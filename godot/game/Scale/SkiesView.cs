@@ -36,6 +36,8 @@ public partial class SkiesView : Node3D
     /// <summary>Where the sun stands that is a thing to swallow: the light turns there while the hero leaves the air.</summary>
     public Vector3 ToSun { get; private set; } = Vector3.Up;
     public void Apply(List<SimEvent> events) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && skies.Of(e.Target) is > 0 and var n) flying.Add(new Fly { Orb = n, To = world.Monsters[e.Actor] }); }
+    /// <summary>What was gone before the picture began (story, chapter 13: the solar system) is not drawn.</summary>
+    public void Forget() { for (int n = 1; n < skies.Orbs.Count; n++) if (!world.Food.Alive[skies.Orbs[n].Food] && parts.TryGetValue(n, out var p)) foreach (var (lot, slot) in p) lot.Mesh.SetInstanceTransform(slot, new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), lot.All[slot].t.Origin)); }
     public void Follow(float hero, float dt)
     {
         float shown = Num.Smooth(MathF.Log(1.2e5f), MathF.Log(1.2e6f), MathF.Log(MathF.Max(1, hero))), cosmos = 0.16f + 0.84f * Num.Smooth(MathF.Log(4e6f), MathF.Log(4e7f), MathF.Log(MathF.Max(1, hero))); if (Warming) shown = 1; if (MathF.Abs(shown - was) > 0.002f || MathF.Abs(cosmos - wasC) > 0.002f) { was = shown; wasC = cosmos; ball.SetShaderParameter(Names.Of("shown"), shown); card.SetShaderParameter(Names.Of("shown"), shown); card.SetShaderParameter(Names.Of("cosmos"), cosmos); } Visible = shown > 0.002f || Warming; if (!Visible && flying.Count == 0) return; { var at = skies.Out || Ball.At == Vector2.Zero ? new Vector2(skies.TopX, skies.TopZ) : Ball.At; Position = new Vector3(at.X, 0, at.Y); } lots[2].Node.Visible = hero > 1.2e7f || Warming; lots[0].Node.Visible = hero < 2.5e8f;

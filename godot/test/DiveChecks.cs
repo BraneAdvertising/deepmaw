@@ -4,7 +4,7 @@ namespace Deepmaw.Tests;
 /// <summary>Diving (core/Monster/Monster.Dive.cs) far out at sea, on the real island: down, to the bed, up again, out in a leap, and who sees it.</summary>
 static class DiveChecks
 {
-    static (World w, Monster m) At(float r, float off) { var w = new World(5); float d = w.Island.CoastAt(1) + off; var m = w.Add(new Monster(Species.Deepmaw, MathF.Cos(1) * d, MathF.Sin(1) * d, r, MathF.PI / 2 - 1)); for (int i = 0; i < 120; i++) One(w, m); return (w, m); }
+    static (World w, Monster m) At(float r, float off) { var w = new World(5); const float th = 4; /* the shelf: at 1 lies the trench, 490 m deep */ float d = w.Island.CoastAt(th) + off; var m = w.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.PI / 2 - th)); for (int i = 0; i < 120; i++) One(w, m); return (w, m); }
     static void One(World w, Monster m) { m.Step(w, World.Dt); w.Events.Clear(); }
 
     public static void Run()
