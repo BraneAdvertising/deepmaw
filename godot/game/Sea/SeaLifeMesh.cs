@@ -15,7 +15,7 @@ public sealed class SeaLifeMesh
     ArrayMesh Done()
     {
         var n = new Vector3[v.Count]; for (int i = 0; i < ix.Count; i += 3) { var k = (v[ix[i + 1]] - v[ix[i]]).Cross(v[ix[i + 2]] - v[ix[i]]); n[ix[i]] += k; n[ix[i + 1]] += k; n[ix[i + 2]] += k; } for (int i = 0; i < n.Length; i++) n[i] = n[i].LengthSquared() > 1e-20f ? n[i].Normalized() : Vector3.Up;
-        var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = v.ToArray(); a[(int)Mesh.ArrayType.Normal] = n; a[(int)Mesh.ArrayType.Color] = c.ToArray(); a[(int)Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a); return m;
+        var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = v.ToArray(); a[(int)Mesh.ArrayType.Normal] = n; a[(int)Mesh.ArrayType.Color] = c.ToArray(); a[(int)Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a); return m;
     }
     static float At((float z, float y, float w, float up, float down)[] p, float t, Func<(float z, float y, float w, float up, float down), float> f)
     {   // smooth through the given stations

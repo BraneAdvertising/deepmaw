@@ -22,7 +22,7 @@ public partial class SeaAnimal : Node3D
     public static bool Ready(string kind)
     {
         if (scenes.ContainsKey(kind)) return true; if (still) { Scene(kind); return true; } string path = $"res://assets/sea_life/{kind}.glb"; if (asked.Add(kind)) { ResourceLoader.LoadThreadedRequest(path); return false; }
-        if (ResourceLoader.LoadThreadedGetStatus(path) != ResourceLoader.ThreadLoadStatus.Loaded) return false; scenes[kind] = (PackedScene)ResourceLoader.LoadThreadedGet(path); return true;
+        if (Held.LoadStatus(path) != ResourceLoader.ThreadLoadStatus.Loaded) return false; scenes[kind] = (PackedScene)ResourceLoader.LoadThreadedGet(path); return true;
     }
     public static int Loaded => scenes.Count;
     /// <summary>The three meshes of a kind, finest first.</summary>
@@ -44,7 +44,10 @@ public partial class SeaAnimal : Node3D
         foreach (var a in Player.GetAnimationList()) if (a.EndsWith("swim")) { swim = a; Player.GetAnimation(a).LoopMode = Animation.LoopModeEnum.Linear; Player.Play(a); Player.Seek(GD.Randf() * Player.CurrentAnimationLength, true); }
     }
     /// <summary>Which level is drawn from where to where.</summary>
-    public void Ranges() { for (int i = 0; i < 3; i++) if (level[i] != null) { level[i].VisibilityRangeBegin = i == 0 ? 0 : Ends[i - 1] * Length; level[i].VisibilityRangeEnd = Ends[i] * Length; level[i].ExtraCullMargin = Length * .2f; } }
+    float grown = 1;
+    /// <summary>How many times larger than in life it is shown: the limits between its three forms are in metres and must grow with it, or a giant is drawn in its roughest form from close by.</summary>
+    public void Grown(float k) { if (k > 0.95f * grown && k < 1.05f * grown) return; grown = k; Ranges(); }
+    public void Ranges() { float Length = this.Length * grown; for (int i = 0; i < 3; i++) if (level[i] != null) { level[i].VisibilityRangeBegin = i == 0 ? 0 : Ends[i - 1] * Length; level[i].VisibilityRangeEnd = Ends[i] * Length; level[i].ExtraCullMargin = Length * .2f; } }
     /// <summary>What it costs from this far away (in lengths).</summary>
     public int TrianglesAt(float lengths) => lengths < Ends[0] ? tris[0] : lengths < Ends[1] ? tris[1] : lengths < Ends[2] ? tris[2] : 0;
     public bool Can(string clip) => Player != null && Player.HasAnimation(swim[..^4] + clip);
@@ -54,7 +57,7 @@ public partial class SeaAnimal : Node3D
     /// <summary>Plants and jellies get a shader of their own; the pictures stay those of the model.</summary>
     static void Dress(string kind, MeshInstance3D m)
     {
-        string s = kind.StartsWith("kelp") || kind is "sea_grass" or "anemone" ? "sway" : kind == "sea_fan" ? "fan" : kind.EndsWith("jelly") ? "jelly" : null; if (s == null) return;
+        string s = kind.StartsWith("kelp") || kind is "sea_grass" or "anemone" ? "sway" : kind == "sea_fan" ? "fan" : kind.EndsWith("jelly") ? "jelly" : kind is "sperm_whale" or "humpback" or "fin_whale" or "blue_whale" or "orca" or "megalodon" or "giant_squid" or "nightgape" ? "hide" : null; if (s == null) return;
         for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) { var t = Shaded(m, s, i); if (s is "sway" or "fan") { t.SetShaderParameter("height", m.GetAabb().Size.Y); if (kind is "sea_fan" or "anemone") { t.SetShaderParameter("current", new Vector2(.05f, .02f)); t.SetShaderParameter("through", kind == "sea_fan" ? new Color(.7f, .3f, .4f) : new Color(.6f, .5f, .3f)); } } m.SetSurfaceOverrideMaterial(i, t); }
     }
 

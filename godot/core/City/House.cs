@@ -51,7 +51,7 @@ public sealed class House
         for (int y = 0, k = 0; y < Ny; y++) for (int z = 0; z < Nz; z++) for (int x = 0; x < Nx; x++, k++) if (Within((Xs[x] + Xs[x + 1]) / (2 * w) - 0.5f, (Ys[y] + Ys[y + 1]) / 2, (Zs[z] + Zs[z + 1]) / (2 * d) - 0.5f)) { Cells[k] = 1; Whole++; }
         Count = Whole; Was = (byte[])Cells.Clone(); bool Within(float x, float y, float z) => Kind.Of(Shape) is { } k ? k.Inside(x * k.W, y / h * k.H, z * k.D) : Inside(Shape, x, y, z, h);
     }
-    static bool Inside(int shape, float x, float y, float z, float h)
+    internal static bool Inside(int shape, float x, float y, float z, float h)
     {
         float ax = MathF.Abs(x), az = MathF.Abs(z), v = y / h; return shape switch { 1 => MathF.Max(ax, az) < (v < 0.42f ? 0.5f : v < 0.8f ? 0.38f : 0.25f), 2 => x < 0.05f || y < 4.4f || z < 0.02f && v < 0.72f, 4 => v < 0.94f ? az < 0.36f || ax < 0.36f : MathF.Max(ax, az) < 0.3f, _ => true };
     }

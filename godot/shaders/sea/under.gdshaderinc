@@ -5,8 +5,11 @@ global uniform vec4 sea_sun;     // direction to the sun as it stands seen from 
 global uniform vec4 sea_tint;    // colour of the water at eye level near the surface, and metres one can see
 float un1(float x) { return fract(sin(x * 12.9898) * 43758.547); }
 float unoise(float x, float k) { float i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(un1(mod(i, 512.0) + k), un1(mod(i + 1.0, 512.0) + k), f); }
+/* 1 for bodies of ordinary size. A giant sees farther and dives deeper before it gets dark, or it would not see its own tail: all lengths in the water shrink for it by this much */
+float giant() { return max(1.0, sea_tint.w / 75.0); }
 /* light that comes from direction v when nothing stands there; deep: metres the lens lies under the surface, much: 0..1 how much water lies that way */
 vec3 water_light(vec3 v, float deep, float much, vec3 eye) {
+	deep /= giant(); eye /= giant();
 	vec3 even = sea_tint.rgb * exp(-deep * vec3(0.055, 0.022, 0.012)), up = (even * 1.5 + vec3(0.05, 0.16, 0.17) * exp(-deep * 0.03) * (0.15 + sea_sun.w)), down = even * vec3(0.12, 0.26, 0.42);
 	vec3 c = mix(even, up, smoothstep(0.0, 0.95, v.y)); c = mix(c, down, smoothstep(0.08, -0.7, v.y)); float s = max(dot(v, sea_sun.xyz), 0.0), power = sea_sun.w * exp(-deep * 0.03) * (1.0 - 0.7 * sea_gale); c += up * power * (0.35 * pow(s, 5.0) + 0.7 * pow(s, 30.0));
 	if (power > 0.02) {   // shafts stand round the direction of the sun and wander with the lens and the waves
@@ -16,7 +19,7 @@ vec3 water_light(vec3 v, float deep, float much, vec3 eye) {
 	return c; }
 /* share of what stands l metres away that is lost in the haze */
 float water_haze(float l) { return 1.0 - exp(-1.25 * pow(l / sea_tint.w, 1.45)); }
-vec3 water_keep(float l) { return exp(-l * vec3(0.085, 0.016, 0.012)); }
+vec3 water_keep(float l) { return exp(-l / giant() * vec3(0.085, 0.016, 0.012)); }
 /* the surface seen from below: the world above squeezed into a round window whose rim the waves break up, round it the mirror of the deep. v: from the eye to the surface, n: slope of the surface (up), above: what stands
    in the direction the light comes from, taken by the caller; win: how much of the window shows here */
 float water_window(vec3 v, vec3 n) { return smoothstep(0.64, 0.71, dot(v, n)); }

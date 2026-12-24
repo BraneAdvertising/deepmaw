@@ -46,7 +46,7 @@ public partial class SeaView : MeshInstance3D
                 int side = a / E; float t = (a % E) / (float)E * 2 - 1, h = island.Half - island.Cell + (r == 0 ? 0 : 14 * (MathF.Pow(1.62f, r) - 1)); var (x, z) = side switch { 0 => (t, -1f), 1 => (1f, t), 2 => (-t, 1f), _ => (-1f, -t) }; x *= h; z *= h; v[r * A + a] = new Vector3(x, H(x, z) - (r == 0 ? 0.25f : 0.1f), z); n[r * A + a] = new Vector3(H(x - 4, z) - H(x + 4, z), 8, H(x, z - 4) - H(x, z + 4)).Normalized();
             }
         for (int r = 0, k = 0; r + 1 < Rings; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, p = o + A; ix[k++] = o + a; ix[k++] = p + b; ix[k++] = p + a; ix[k++] = o + a; ix[k++] = o + b; ix[k++] = p + b; }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = n; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = n; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr);
         return new MeshInstance3D { Mesh = m, TopLevel = true, CastShadow = ShadowCastingSetting.Off, MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/bed.gdshader") } };
     }
     float gale = -1; readonly Vector4[] w = new Vector4[Core.Sea.Count]; readonly Vector2[] pt = new Vector2[Core.Sea.Count];
@@ -59,6 +59,7 @@ public partial class SeaView : MeshInstance3D
     public void Plunge(float x, float z, float size) { holes[nextHole] = new Vector4(x, z, size, now); nextHole = (nextHole + 1) % holes.Length; lastHole = now; mat.SetShaderParameter(Names.Of("plunge"), holes); mat.SetShaderParameter(Names.Of("plunged"), true); }
     /// <summary>Lays foam on the water: a round patch of radius r, ragged, that dies away like a wake.</summary>
     public void Foam(float x, float z, float r, float strength) => wake.Patch(x, z, r, strength);
+    public void Band(float x0, float z0, float x1, float z1, float r0, float r1, float k) => wake.Band(x0, z0, x1, z1, r0, r1, k, now);
     /// <summary>For pictures that play ahead without drawing: the wakes go on, every sixth step, so that they are as old as the swim.</summary>
     public void Ahead(World world, Monster m) { now = world.Time; if (world.Tick % 6 != 0) return; wake.Begin(m.X, m.Z, m.R, 6 * World.Dt); foreach (var o in world.Monsters) if (o.Alive) wake.Body(o); wake.Arms(6 * World.Dt); }
     /// <summary>A small picture of heights drawn by the card with the same uniforms, for the check against core.</summary>
@@ -69,6 +70,6 @@ public partial class SeaView : MeshInstance3D
         for (int r = 0; r < R; r++) { float d = ring[r]; for (int a = 0; a < S; a++) { float th = (part * W + a + 0.5f * (r & 1)) * Num.Tau / A; v[r * S + a] = new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d); } }   // the same points at both sides of a cut, so no seam
         for (int a = 0; a < W; a++) { ix[q++] = S * R; ix[q++] = a; ix[q++] = a + 1; }
         for (int r = 0; r + 1 < R; r++) for (int a = 0; a < W; a++) { int b = a + 1, o = r * S, n = o + S; ix[q++] = o + a; ix[q++] = n + a; ix[q++] = n + b; ix[q++] = o + a; ix[q++] = n + b; ix[q++] = o + b; }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); return m;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); return m;
     }
 }

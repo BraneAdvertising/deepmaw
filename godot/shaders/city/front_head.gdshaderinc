@@ -7,6 +7,10 @@ const float WALL_M[6] = float[](2.9, 0.95, 3.4, 3.4, 1.7, 1.45); // metres of wa
 const vec3 TINT[8] = vec3[](vec3(1.0), vec3(1.0, 0.95, 0.88), vec3(0.88, 0.92, 1.0), vec3(1.0, 0.9, 0.82), vec3(0.85, 0.85, 0.83), vec3(1.06, 1.03, 0.96), vec3(0.94, 1.0, 0.95), vec3(0.8, 0.78, 0.76));
 const vec3 SHOP[6] = vec3[](vec3(0.45, 0.07, 0.05), vec3(0.05, 0.16, 0.28), vec3(0.06, 0.22, 0.13), vec3(0.62, 0.45, 0.14), vec3(0.1, 0.1, 0.11), vec3(0.5, 0.48, 0.44));
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+/* a lit room behind glass. f: place in the window 0..1 (y up), r: the room's dice, far: 0 near .. 1 so far that a window is a few points. Lamp under the ceiling, darker below, a curtain here and there, somebody's furniture. */
+float lit_room(vec2 f, float r, float far) {
+	float a = fract(r * 71.3), b = fract(r * 173.9), k = mix(0.30, 1.15, smoothstep(0.05, 0.95, f.y)); k += 0.7 * exp(-18.0 * dot(f - vec2(0.25 + 0.5 * a, 0.86), f - vec2(0.25 + 0.5 * a, 0.86)));
+	k *= mix(1.0, 0.38, step(b, 0.45) * step(f.x, 0.18 + 0.5 * a)); k *= mix(0.45, 1.0, step(0.10 + 0.28 * fract(r * 311.7) * step(0.4, fract(f.x * 2.0 + a)), f.y)); return mix(k, 0.72, far); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // The colours of the kit (tools/port/city_kit.py), and how much of each shines at night.
 const vec3 KIT[18] = vec3[](vec3(0.2, 0.115, 0.06), vec3(0.32, 0.12, 0.07), vec3(0.62, 0.61, 0.57), vec3(0.09, 0.095, 0.1), vec3(0.16, 0.34, 0.27), vec3(0.1, 0.105, 0.115), vec3(0.5, 0.46, 0.38), vec3(0.035, 0.05, 0.06), vec3(0.75, 0.6, 0.36), vec3(0.6, 0.05, 0.035), vec3(0.04, 0.16, 0.36), vec3(0.07, 0.2, 0.08), vec3(0.65, 0.42, 0.05), vec3(0.36, 0.355, 0.34), vec3(0.6, 0.4, 0.12), vec3(0.2, 0.08, 0.04), vec3(0.34, 0.06, 0.04), vec3(0.05, 0.24, 0.34));
