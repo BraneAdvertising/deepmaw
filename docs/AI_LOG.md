@@ -4641,3 +4641,5 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Table of all 20 modes: docs/SOUND.md, "All modes": -15.7 (Free Play R 25) to -25.7 LUFS (Survival).
 - Scenes for recording: `--scene=match` (duel from wading ashore to the result), `--scene=star`. Sample docs/art/port/sound_22_ends.ogg (won as DEEPMAW, won as FERROX R 12, lost as SKRITCH, the star).
 - Not verified: anything by ear; the title's track on the result page (code only); the end of Survival with sound; Windows, a real sound card, a guest online (guests have no entrance). On a beach without water near, no surf is heard (SKRITCH R 1.5).
+- tools/port/sound/loud.sh stood in the file twice after a merge with the test lane's change; now once, with the exit code of theirs and all modes.
+- Tests after the last merge: godot/test 301 passed, godot/test/sound 10 passed (before two small last edits: no swimming and wading sounds in space). Cost at 60 pictures a second, Free Play R 12, against 686fc7fb: 0.47 -> 0.44 ms, mixing thread 14.5 -> 14.4 % of a core. Not run: fight, city, modes, scale, story, net, packed builds.

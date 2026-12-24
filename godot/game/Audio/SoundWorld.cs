@@ -92,7 +92,7 @@ public partial class SoundView
         if (now - raid < 24 && !Around.Under) AirRaid(new Vector3(0, 40, 0));
         if (Police != null) for (int i = 0; i < Police.Fleet.Length; i++) { var c = Police.Fleet[i]; if (c.State == Core.Story.Drive.Off || !c.Lights) continue; Siren(100 + i, new Vector3(c.X, MathF.Max(0, world.Island.HeightAt(c.X, c.Z)) + 1.5f, c.Z)); }
         if (world.Life is { } life && Around.Shore > 0.3f) for (int i = 0; i < life.All.Count && i < blown.Length; i++) { if (life.All[i].Kind != SeaLife.Kind.Whale) continue; bool up = life.Breath(i, world.Time) > 0.7f && world.Food.Alive[life.All[i].Food]; if (up && !blown[i] && now > 3) { var q = life.Place(i, world.Time); Play(steam, new Vector3(q.X, 1, q.Z), life.All[i].Size, 0.8f); } blown[i] = up; }
-        if (hero is { Alive: true } h && h.Depth > 0.75f * h.R) { float fast = MathF.Sqrt(h.Vx * h.Vx + h.Vz * h.Vz + h.Vy * h.Vy) / MathF.Max(0.01f, Growth.Speed(h.R)); if (fast > 0.1f && !h.Air) Hold("swim", h.Id, -33 + 5 * MathF.Min(1, fast), V(h), 1.5f, Mathf.Lerp(1.25f, 0.55f, Hearing.Of(h.R)), Around.Under ? "Own" : "Near", h.R); }
+        if (hero is { Alive: true } h && !Around.Space && h.Depth > 0.75f * h.R) { float fast = MathF.Sqrt(h.Vx * h.Vx + h.Vz * h.Vz + h.Vy * h.Vy) / MathF.Max(0.01f, Growth.Speed(h.R)); if (fast > 0.1f && !h.Air) Hold("swim", h.Id, -33 + 5 * MathF.Min(1, fast), V(h), 1.5f, Mathf.Lerp(1.25f, 0.55f, Hearing.Of(h.R)), Around.Under ? "Own" : "Near", h.R); }
     }
     /// <summary>The two nearest flying or rolling ones into pick.</summary>
     int Nearest(Vehicle[] U, bool flying)
