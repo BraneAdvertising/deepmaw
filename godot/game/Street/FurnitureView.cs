@@ -44,11 +44,21 @@ public partial class FurnitureView : Node3D
         }
         return s.Finish(mat, Vector2.Zero);
     }
-    static readonly float[] Tall = { 3, 1.4f, .6f, .9f, .5f, .9f, .8f, .9f, 2, 1.5f, 1.6f, 1.2f, 1.6f, .8f };
+    /// <summary>The photographed car under its cover (Poly Haven, CC0), three levels of detail.</summary>
+    static Mesh[] CoveredCar()
+    {
+        var g = GD.Load<PackedScene>("res://assets/street/covered_car.glb").Instantiate(); var r = new Mesh[3]; ShaderMaterial mat = null; for (int i = 0; i < 3; i++)
+        {
+            var m = (ArrayMesh)((MeshInstance3D)g.FindChild("lod" + i, true, false)).Mesh; if (mat == null) { var b = (BaseMaterial3D)m.SurfaceGetMaterial(0); mat = Surfaces.Mat("street/covered", ("albedo_tex", b.AlbedoTexture), ("normal_tex", b.NormalTexture), ("arm_tex", b.RoughnessTexture)); }
+            var c = new ArrayMesh(); c.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, m.SurfaceGetArrays(0)); c.SurfaceSetMaterial(0, mat); r[i] = c;
+        }
+        g.Free(); return r;
+    }
+    static readonly float[] Tall = { 3, 1.4f, .6f, .9f, .5f, .9f, .8f, .9f, 2, 1.5f, 1.6f, 1.2f, 1.6f, .8f, 2.2f };
     public override void _Ready()
     {
         float h = w.Island.Half; var all = new Aabb(new(-h, -5, -h), new(2 * h, 80, 2 * h)); var mat = Surfaces.Mat("street/thing", ("shop_words", GD.Load<Texture2D>("res://assets/street/words.png"))); int n = Enum.GetValues<Thing>().Length; herds = new Herd[n]; var count = new int[n]; foreach (var i in f.All) count[(int)i.What]++;
-        for (int k = 0; k < n; k++) { var m = Shape((Thing)k, mat); herds[k] = new Herd(this, ((Thing)k).ToString(), all, Math.Max(1, f.All.Count), Tall[k], new Mesh[] { m }, new[] { 7f }, new[] { Math.Max(1, count[k]) }, Math.Max(1, count[k])) { ShadowFrom = 26 }; }
+        for (int k = 0; k < n; k++) { if ((Thing)k == Thing.Covered) { herds[k] = new Herd(this, "Covered", all, Math.Max(1, f.All.Count), Tall[k], CoveredCar(), new[] { 180f, 45, 7 }, new[] { 3, 12, Math.Max(1, count[k]) }, Math.Max(1, count[k])) { ShadowFrom = 20 }; continue; } var m = Shape((Thing)k, mat); herds[k] = new Herd(this, ((Thing)k).ToString(), all, Math.Max(1, f.All.Count), Tall[k], new Mesh[] { m }, new[] { 7f }, new[] { Math.Max(1, count[k]) }, Math.Max(1, count[k])) { ShadowFrom = 26 }; }
         put = new float[f.All.Count][]; for (int i = 0; i < put.Length; i++) { var q = f.All[i]; var a = put[i] = new float[16]; Surfaces.Put(a, 0, q.Yaw, 1, q.X, q.Y + .01f, q.Z); a[12] = i * .6180339f % 1; }
     }
     public void Draw(Camera3D cam, float shadow)
