@@ -131,6 +131,8 @@ public sealed class StoryRun : ISystem
     public void TellScene(string id) { if (id == "fallout") { if (Reactor == null) return; Born(); } var s = id switch { "newsreel" => Scenes.Newsreel(Voice), "opening" => Scenes.Opening(Chapter, Voice, Fill(Chapter.Since), Fill(Chapter.Tip)), "gull" => Scenes.Gull(Voice), "lifeguard" => Scenes.Lifeguard(Voice), "reveal" => Scenes.Reveal(Voice), "fallout" => Scenes.Fallout(Voice), _ => Fort != null ? Scenes.AtSea(Voice) : Scenes.Closing(Last(Chapter), texts.Second, Voice) }; if (id == "lifeguard") Bystander(true); Show(s); if (id == "newsreel" || Chapter.N == 1 && id == "opening" && !risen) riseT = -1; }
     /// <summary>Nothing has begun yet.</summary>
     public void TellWait() { Act = Act.Scene; Hold(true); }
+    /// <summary>a guest: the chapter's clock as the host has it, however slow the own pictures are</summary>
+    public void TellClock(float seconds) { if (Act == Act.Play) Seconds = seconds; }
     public void TellPlay(float seconds) { if (Scene != null || Act != Act.Play) Begin(); Seconds = seconds; }
     public void TellGoal(int i, int count, bool done) { if ((uint)i >= (uint)counts.Length) return; counts[i] = count; if (done && !told[i]) { told[i] = true; if (height[i] > 0) got[i] = true; GoalMet?.Invoke(i); } }
     public void TellEnd(Act a) { Scene = null; Act = a; Hold(true); } public void TellLine(string text) { var l = Voice.Find(text); Spoken.Add(new(l, l.Dur + 0.25f)); }
