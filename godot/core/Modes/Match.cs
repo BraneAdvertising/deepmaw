@@ -67,7 +67,7 @@ public sealed class Match : ISystem
     {
         var L = w.Monsters; for (int i = 0; i < L.Count; i++) for (int j = 0; j < L.Count; j++)
             {
-                var a = L[i]; var b = L[j]; if (i == j || !a.Alive || !b.Alive || Brawl.Down(i) || Brawl.Falling(j)) continue; bool has = Brawl.Seizes(i, j); if (!has && a.R < NeedToSwallow(j) * b.R) continue; float dx = b.X - a.X, dz = b.Z - a.Z;
+                var a = L[i]; var b = L[j]; if (i == j || !a.Alive || !b.Alive || Brawl.Down(i) || Brawl.Falling(j)) continue; bool has = Brawl.Seizes(i, j); if (!has && a.R < NeedToSwallow(j) * b.R) continue; b.Toward(a.X, a.Z, out float dx, out float dz);
                 if (!has && (dx * dx + dz * dz > MathF.Pow(1.15f * a.R + 0.6f * b.R, 2) || MathF.Abs(Num.AngDiff(a.Yaw, MathF.Atan2(dx, dz))) > 1.1f)) continue; if (!Brawl.Seize(i, j)) continue;
                 b.Alive = false; a.Gain(0.9f * b.Mass); Kills[i]++; Brawl.Rest(i); w.Emit(EventKind.Death, b.X, b.Y, b.Z, b.R, j, i); Tell(News.Swallowed, i, j, b.R);
             }
