@@ -4030,3 +4030,18 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Chapter 3 for two with two real programs (PARTY=police, 150 ms, 3 % lost): won on both, same goals, same result. Duel and rematch with names and other monsters (PARTY=duel): passed.
 - Tests: net_test cards 6 PASS, parties all passed; demo/ui.tscn --test 64 PASS. The full net_test on 5c646294: 359 PASS, 0 FAIL.
 - Not verified: as in step 8; typing a name with a gamepad (there is no keyboard on the screen).
+
+## 2026-12-24 Port, lead session, ninth part: two faults that could end the game, twenty merges, the first Windows package
+- Goal: one state of all lanes on port/next, and from it the first Windows package for the owner.
+- Joined since 0b1c40dc, up to 21cf0c5b: story (beach of chapters 1 and 2 with real things, signs to the next meal), online (story for two in chapters 1 to 3, names, another monster in the lobby, crabs run by the host's rules on guests), fight (rivals with character, throw, jaws one can escape), anim (eating, finishers, moves at four sizes), sea (crabs, sperm whale with its skin), sky (thick clouds, storm lights, rooms behind windows, mist), fx (a tower's fall, flames in the monster's colour), audio (default sounds CC0 or synthesis, new score), city, speed, ultra, ui, play, pc, late (new GORMAUL models).
+- **Memory: about 1 GB a minute was lost while houses broke.** Meshes were not let go in City/HouseView.cs and arrays handed to the engine were not disposed. Fixed; two package builds were stopped for it.
+- **Loading crash:** one of three packed Survival starts ended silently after "READY people". The pc lane proved a cause in a tiny project: engine calls with an optional container left out (ArrayMesh.AddSurfaceFromArrays, ResourceLoader.LoadThreadedGetStatus). Repaired with MeshTools and Held; tools/port/loose.sh guards it. Likely, not proven, that this was the crash seen here.
+- Package: 17 sea models were missing because a temporary exclude list had been committed; list restored, tools/port/unused.py refuses a second list. Start-up checks may take 7 minutes and share one set of prepared pictures.
+- Slip: the package of b51681fc was stopped in its start-up checks. The fight and story tests ran beside it, the load went above 200, and the checks for Free Play and Story reached READY but ran into their limit of 150 s without a picture. No crash was seen. The package is being built again from 2beb6f2e plus id files, with no test beside it.
+- Tests, on the states named:
+  - b51681fc: core 253 PASS, city 23, sound 10, same 24, 0 FAIL, LOOSE PASS. Fight and story were stopped before their end to free the machine: 36 and 25 PASS, 0 FAIL up to there.
+  - 5a6b6c64: core 255 PASS, city 23, sound 10, same 24, 0 FAIL.
+  - 20851b64: modes 30 PASS, 1 FAIL (a newcomer wins 89, 57 and 40 %; with the modes lane).
+  - 21cf0c5b: build 0 errors for game and net_test; no test run on it yet. The online lane reports net_test 359 PASS, 0 FAIL on 5c646294.
+- Open: fight and story in full, modes, net_test, perf, scale and play on the newest state; Feast grows too fast because street lamps count as food (modes lane); GORMAUL's mouth, grown face, ear and fur (late lane).
+- Not verified: Windows, any real graphics card, sound by ear, two real computers, the story for two by eye.
