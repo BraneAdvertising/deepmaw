@@ -1,0 +1,49 @@
+using System;
+using Deepmaw.Core;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>Churned water behind every body that swims, drawn into a square picture round the hero: it bends with the path and fades where it was made. The picture is addressed in world places and wraps round, so nothing slides.</summary>
+public sealed class SeaWake
+{
+    const int S = 256; readonly float[] f = new float[S * S]; readonly byte[] b = new byte[S * S * 2]; readonly float[] arm = new float[S * S]; readonly ImageTexture tex; readonly Image img; float side; int cx, cz; bool blank = true;
+    public Texture2D Texture => tex; public Vector3 At => new(cx * Cell, cz * Cell, side); float Cell => side / S;
+    public SeaWake() { img = Image.CreateFromData(S, S, false, Image.Format.Rg8, b); tex = ImageTexture.CreateFromImage(img); }
+    static int W(int i) => i & (S - 1);
+    /// <summary>Moves the square with the hero and lets the foam die away. Call before the bodies are drawn in.</summary>
+    public void Begin(float x, float z, float r, float dt)
+    {
+        float want = 48 * MathF.Max(r, 0.4f); if (side == 0 || want > side * 1.6f || want < side * 0.6f) { side = want; Array.Clear(f); cx = Mathf.RoundToInt(x / Cell); cz = Mathf.RoundToInt(z / Cell); }
+        int nx = Mathf.RoundToInt(x / Cell), nz = Mathf.RoundToInt(z / Cell);
+        if (Math.Abs(nx - cx) >= S || Math.Abs(nz - cz) >= S) { Array.Clear(f); cx = nx; cz = nz; }
+        while (cx != nx) { int g = Math.Sign(nx - cx), c = W(g > 0 ? cx + S / 2 : cx - S / 2 - 1); for (int j = 0; j < S; j++) f[j * S + c] = 0; cx += g; }
+        while (cz != nz) { int g = Math.Sign(nz - cz), c = W(g > 0 ? cz + S / 2 : cz - S / 2 - 1); Array.Clear(f, c * S, S); cz += g; }
+        float k = MathF.Exp(-dt / (3f + 2.2f * MathF.Sqrt(r))); blank = true; for (int i = 0; i < f.Length; i++) { f[i] *= k; if (f[i] > 0.02f) blank = false; }
+    }
+    /* the arms: every body drops a mark at each shoulder a few times a second; the marks run outward with the wave they belong to and fade */
+    const int Marks = 384; readonly float[] mx = new float[Marks], mz = new float[Marks], ox = new float[Marks], oz = new float[Marks], age = new float[Marks], mr = new float[Marks], mk = new float[Marks]; int nextMark; readonly System.Collections.Generic.Dictionary<int, (float x, float z)> last = new();
+    void Drop(Monster m, float pace)
+    {
+        if (last.TryGetValue(m.Id, out var l)) { float dx = m.X - l.x, dz = m.Z - l.z; if (dx * dx + dz * dz < 0.06f * m.R * m.R) return; } last[m.Id] = (m.X, m.Z);
+        float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), v = 0.36f * m.SpeedNow; foreach (float e in stackalloc float[] { -1, 1 }) { int i = nextMark; nextMark = (i + 1) % Marks; mx[i] = m.X + 0.4f * m.R * s + e * 0.55f * m.R * c; mz[i] = m.Z + 0.4f * m.R * c - e * 0.55f * m.R * s; ox[i] = e * c * v; oz[i] = -e * s * v; age[i] = 0; mr[i] = m.R; mk[i] = pace; }
+    }
+    public void Arms(float dt)
+    {
+        Array.Clear(arm); for (int i = 0; i < Marks; i++)
+        {
+            if (mk[i] <= 0) continue; age[i] += dt; float life = 3f + 2.2f * MathF.Sqrt(mr[i]), k = mk[i] * 0.95f * (1 - age[i] / life); if (k <= 0.03f) { mk[i] = 0; continue; } blank = false;
+            float x = mx[i] + ox[i] * age[i], z = mz[i] + oz[i] * age[i], r = MathF.Max(1.6f * Cell, mr[i] * (0.2f + 0.1f * age[i] / life)); int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell); if (Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) continue;
+            for (int b = -n; b <= n; b++) for (int a = -n; a <= n; a++) { float dx = (ix + a) * Cell - x, dz = (iz + b) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + b) * S + W(ix + a); arm[q] = MathF.Max(arm[q], k * (1 - d * d)); }
+        }
+    }
+    public void Body(Monster m)
+    {
+        if (m.Air || m.Depth < 0.15f * m.R) return; float pace = Num.Smooth(0.03f, 0.45f, m.SpeedNow / MathF.Sqrt(9.81f * m.R)) * Num.Clamp01(m.Depth / m.R); if (pace < 0.02f) return; Drop(m, pace);
+        float x = m.X - MathF.Sin(m.Yaw) * 0.9f * m.R, z = m.Z - MathF.Cos(m.Yaw) * 0.9f * m.R, r = 0.62f * m.R; int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell);
+        if (Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) return;
+        for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++) { float dx = (ix + i) * Cell - x, dz = (iz + j) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + j) * S + W(ix + i); f[q] = MathF.Max(f[q], 0.85f * pace * (1 - d * d)); blank = false; }
+    }
+    public void End(ShaderMaterial mat) { for (int i = 0; i < f.Length; i++) { b[2 * i] = (byte)(f[i] * 255); b[2 * i + 1] = (byte)(arm[i] * 255); } if (!blank || !done) { img.SetData(S, S, false, Image.Format.Rg8, b); tex.Update(img); done = blank; } mat.SetShaderParameter("wake_at", At); }
+    bool done;
+}

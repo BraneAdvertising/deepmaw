@@ -7,7 +7,7 @@
 // revived first. Hooks: game.js (resetSession spawns the teammate, checkEnd, the camera focus, the end screen numbers), net.js (snapshots, events, lobby
 // config), survivor.js (onLethal / onKoHit / tickHook, survivalAI targets), evac.js (evacRule), endings.js (scene), ui.js (frame / hud / tag / map).
 import * as THREE from 'three';
-import { clamp, dampAngle } from './util.js'; import { packBody, unpackBody } from './body.js';   /* BODY */
+import { clamp } from './util.js'; import { follow, mirrorCast, rayWord, rayHere, netNow as now } from './netmove.js'; import { packBody, unpackBody } from './body.js';   /* BODY */
 import { HUMAN_PAL, makeHuman, animate as humanAnimate, die as humanDie } from './survivor.js';
 import { Evac, BOARD_D } from './evac.js';
 import { SEA } from './world.js';
@@ -19,7 +19,6 @@ const REVIVE_HP = 0.4, KO_HIT = 5, BOARD_HOLD = 8;   // health after a revive, b
 const CASTS = ['roar', 'dash', 'stomp', 'whirl', 'bite'], EST = ['inbound', 'descend', 'landed', 'boarding', 'leaving'];
 const ST = { ok: 0, ko: 1, dead: 2, aboard: 3, eaten: 4, dying: 5 };
 const f3 = (v) => Math.round((+v || 0) * 1000) / 1000;
-const now = () => performance.now();
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 export const MATE_PAL = Object.assign({}, HUMAN_PAL, { name: 'Your friend', title: 'Survivor', ui: '#62d6ff', glowHex: 0x62d6ff, colors: Object.assign({}, HUMAN_PAL.colors, { glow: '#62d6ff' }) });
 
@@ -42,21 +41,11 @@ class MirrorBrain {
   update(dt) {
     const m = this.m, co = this.co, s = co.mon[m.id]; if (!s) { m.in.x = m.in.z = 0; m.in.breath = false; return; }
     const d = s.d, [, x, z, yaw, fy, vx, vz, ix, iz, look, br, prey] = d; if (s.bd !== d) { s.bd = d; unpackBody(m, d[19]); } /* BODY */
-    if (m.intro <= 0) {
-      const age = Math.min(0.25, (now() - s.at) / 1000), tx = x + vx * age, tz = z + vz * age, dx = tx - m.x, dz = tz - m.z;
-      if (this.snap || Math.hypot(dx, dz) > 6 * m.R + 4) { m.x = tx; m.z = tz; this.snap = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; }
-      m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
-    }
-    m.faceYaw = fy; m.aimYaw = d[17] ?? undefined; m.aimPit = d[18] ?? undefined; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br; m.guardYaw = Math.hypot(ix, iz) > 0.05 && ix * Math.sin(yaw) + iz * Math.cos(yaw) < 0.6 * Math.hypot(ix, iz) ? yaw : undefined;   /* DUEL: the host's monster steps aside or back while it faces its rival */
+    let live = now() - s.at < 450; if (m.intro <= 0) live = follow(m, this, x, z, yaw, vx, vz, s.at, co.net.trip, dt);
+    m.faceYaw = fy; m.aimYaw = d[17] ?? undefined; m.aimPit = d[18] ?? undefined; m.in.x = live ? ix : 0; m.in.z = live ? iz : 0; m.in.look = live ? look : 0; rayHere(m, br, live); m.guardYaw = Math.hypot(ix, iz) > 0.05 && ix * Math.sin(yaw) + iz * Math.cos(yaw) < 0.6 * Math.hypot(ix, iz) ? yaw : undefined;   /* DUEL: the host's monster steps aside or back while it faces its rival */
     this.prey = prey >= 0 ? co.byId(prey) : null; this.huntT = prey >= 0 ? co.g.t + 0.5 : 0;   /* the HUD's 'HUNTING YOU' */
     const c = d.slice(12, 17); if (!this.seen) this.seen = c.slice();
-    for (let i = 0; i < CASTS.length; i++) { const n = c[i] | 0; if (n > (this.seen[i] | 0)) { this.seen[i] = n; this.mirror(CASTS[i], fy); } }
-  }
-  mirror(id, fy) {
-    const m = this.m; if (!m.alive) return;
-    if (id === 'bite') { m.cd.bite = 0; m.bite(); return; }
-    const st = m.stun, air = m.air; m.cd[id] = 0; if (!(m.lvl[id] > 0)) m.lvl[id] = 1; m.stun = 0; m.air = false; if (id === 'roar') m.faceYaw = fy;
-    m.cast(id); m.stun = st; if (id !== 'stomp') m.air = air;
+    for (let i = 0; i < CASTS.length; i++) { const n = c[i] | 0; if (n > (this.seen[i] | 0)) { this.seen[i] = n; mirrorCast(m, CASTS[i], fy); } }
   }
 }
 
@@ -75,8 +64,8 @@ export class Coop {
     // the friend's survivor: moved by the other PC's reports, hurt only there
     mate.tickHook = (dt) => this.remoteTick(dt); mate.hurt = () => 0; mate.stunFor = () => {}; mate.cast = () => false; mate.bite = () => {};
     // swallows: remember the eater; the host reports every swallow (monster or survivor) to the guest
-    const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) { o.eatenBy = a; if (o.human) this.markOut(o, 'eaten'); if (this.host) net.event('sw', a.id, o.id); } };
-    if (this.host) for (const m of this.cpu) this.count(m); else for (const m of this.cpu) { m.brain = new MirrorBrain(m, this); m.isRemote = true; }
+    const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) { o.eatenBy = a; if (o.human) this.markOut(o, 'eaten'); if (this.host) net.event('sw', a.id, o.id); } }; g.swallow.net = true;   /* js/net.js unhook */
+    if (this.host) for (const m of this.cpu) this.count(m); else for (const m of this.cpu) { m.brain = new MirrorBrain(m, this); m.isRemote = true; net.ward(m); }
     try { this.buildUi(); } catch (e) { console.error('coop ui', e); }
   }
   byId(id) { return this.g.monsters.find((m) => m.id === id); }
@@ -106,7 +95,7 @@ export class Coop {
     const st = me.swallowed ? ST.eaten : me.aboard ? ST.aboard : !me.alive ? ST.dead : me.dead ? ST.dying : me.ko ? ST.ko : ST.ok;
     const o = { sv: [f3(me.hp), st, f3(me.bleed || 0), f3(this.rv), this.revN, f3(me.diveT || 0), me.air ? 1 : 0, me.inWater ? 1 : 0, me.inside ? 1 : 0, f3(me.crouch || 0)] };
     if (this.host) {
-      o.mo = this.cpu.map((m) => { const B = m.brain, pr = B && B.prey && B.huntT > g.t ? B.prey.id : -1; return [m.id, f3(m.x), f3(m.z), f3(m.yaw), f3(m.faceYaw ?? m.yaw), f3(m.vx), f3(m.vz), f3(m.in.x), f3(m.in.z), f3(m.in.look || 0), m.in.breath ? 1 : 0, pr, ...(this.cnt[m.id] || [0, 0, 0, 0, 0]), m.mv ? f3(m.mv.yaw) : null, m.mv ? f3(m.mv.pit) : null, packBody(m)]; });   /* MOVES 17, 18: where the beam points; BODY 19: missing limbs */
+      o.mo = this.cpu.map((m) => { const B = m.brain, pr = B && B.prey && B.huntT > g.t ? B.prey.id : -1; return [m.id, f3(m.x), f3(m.z), f3(m.yaw), f3(m.faceYaw ?? m.yaw), f3(m.vx), f3(m.vz), f3(m.in.x), f3(m.in.z), f3(m.in.look || 0), rayWord(m), pr, ...(this.cnt[m.id] || [0, 0, 0, 0, 0]), m.mv ? f3(m.mv.yaw) : null, m.mv ? f3(m.mv.pit) : null, packBody(m)]; });   /* MOVES 17, 18: where the beam points; BODY 19: missing limbs */
       const E = g.evac; if (E) o.ev = [f3(E.left), EST.indexOf(E.state)];
     }
     s.co = o;
@@ -159,7 +148,7 @@ export class Coop {
     this.mateRv = rv;   /* the friend's revive hold on ME (0..1): pauses my bleed-out, fills my bar */
     if (revN > this.seenRev) { this.seenRev = revN; const me = this.me; if (me.ko && me.alive && !me.dead) this.revived(); }
   }
-  reviveHint() { const g = this.g; return document.body.classList.contains('touch') ? 'Hold REVIVE' : g.pad && g.pad.on ? 'Hold X' : 'Hold E'; }
+  reviveHint() { const g = this.g; return document.body.classList.contains('touch') ? 'Hold REVIVE' : g.pad && g.pad.on ? 'Hold ' + g.pad.glyph('X') : 'Hold E'; }
   held() {
     const g = this.g; if (g.paused || (g.cine && g.cine.active)) return false; if (g.keys && g.keys.KeyE) return true;
     const pd = g.pad; if (pd && pd.on && pd.down(2)) return true;
@@ -197,9 +186,7 @@ export class Coop {
     m.anim.t += dt; m.hit = Math.max(0, m.hit - dt * 2.4); m.diveT = Math.max(0, (m.diveT || 0) - dt); if (m.dead > 0) m.dead = Math.max(0.0001, m.dead - dt);
     if (m.aboard) { this.ride(m); return true; }
     if (P) {
-      const [x, y, z, yaw, , vx, vz] = P.me, age = Math.min(0.25, (now() - P.at) / 1000), tx = x + vx * age, tz = z + vz * age, dx = tx - m.x, dz = tz - m.z;
-      if (this.snapMate || Math.hypot(dx, dz) > 6) { m.x = tx; m.z = tz; m.y = y; this.snapMate = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; m.y += (y - m.y) * (1 - Math.exp(-14 * dt)); }
-      m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
+      const [x, y, z, yaw, , vx, vz] = P.me; if (this.snapMate) m.y = y; else m.y += (y - m.y) * (1 - Math.exp(-14 * dt)); this.snap = this.snapMate; this.snapMate = false; follow(m, this, x, z, yaw, vx, vz, P.at, this.net.trip, dt, 6);
     }
     if (S) { m.air = !!S[6]; m.inWater = !!S[7]; m.inside = !!S[8]; m.crouch = +S[9] || 0; /* ---- HOUSE ---- the friend's crouch (older peers send none) */ const dv = S[5] > 0.05; if (dv && !m._dv) m.diveT = S[5]; m._dv = dv; }
     const spd = Math.hypot(m.vx || 0, m.vz || 0); humanAnimate(m, dt, spd, spd > 5); m.updateMouth(); m.applyTransform();

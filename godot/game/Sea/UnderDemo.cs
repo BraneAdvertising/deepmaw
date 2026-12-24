@@ -1,0 +1,32 @@
+using System;
+using Deepmaw.Core;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>The sea from below. SCENE=res://demo/under.tscn bash tools/port/shot.sh out.png --off=120 --up=2 --turn=0 --pitch=0.05 --hour=13 --t=20 [--r=1: a DEEPMAW of that size] [--gale=1]
+/// off: metres from the waterline, up: metres over the bed (--deep=0.1 instead: that far under the surface), turn: 0 looks out to sea; hour above 20: moonlight</summary>
+public partial class UnderDemo : Node3D
+{
+    SeaView view; UnderWater water; Camera3D cam; Core.Sea sea; Island isle; float t; int frames; string shot; bool deepSet;
+    public override void _Ready()
+    {
+        if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
+        shot = Main.Arg("shot"); t = Main.ArgF("t", 20); float hour = Main.ArgF("hour", 13), gale = Main.ArgF("gale", 0), place = Main.ArgF("place", 1); bool night = hour > 20;
+        float up = night ? 0.6f : MathF.Max(0.04f, MathF.Sin((hour - 6) / 12.6f * MathF.PI)), a = place + 0.6f; var to = new Vector3(MathF.Cos(a), up * 1.4f, MathF.Sin(a)).Normalized();
+        Color C(float r, float g, float b) => new(r, g, b); var top = night ? C(0.03f, 0.05f, 0.12f) : C(0.10f, 0.24f, 0.52f).Lerp(C(0.30f, 0.34f, 0.38f), gale); var rim = night ? C(0.10f, 0.14f, 0.24f) : C(0.56f, 0.68f, 0.80f).Lerp(C(0.42f, 0.46f, 0.49f), gale);
+        var sun = new DirectionalLight3D { LightColor = night ? C(0.62f, 0.75f, 1) : C(1, 0.95f, 0.87f), LightEnergy = (night ? 0.16f : 2.2f) * (1 - 0.8f * gale), ShadowEnabled = true, DirectionalShadowMaxDistance = 120 }; AddChild(sun); sun.LookAtFromPosition(Vector3.Zero, -to);
+        AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, AmbientLightSource = Godot.Environment.AmbientSource.Sky, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.25f, GlowEnabled = true, GlowIntensity = 0.4f, Sky = new Sky { SkyMaterial = new ProceduralSkyMaterial { SkyTopColor = top, SkyHorizonColor = rim, GroundBottomColor = rim * 0.4f, GroundHorizonColor = rim } } } });
+        isle = new Island(7, 560); AddChild(new IslandView(isle)); sea = new Core.Sea(isle) { Gale = gale }; AddChild(view = new SeaView(isle, sea)); AddChild(water = new UnderWater()); water.Light(to, night ? 0.04f : up);
+        float d = isle.CoastAt(place) + Main.ArgF("off", 120), x = MathF.Cos(place) * d, z = MathF.Sin(place) * d, bed = isle.HeightAt(x, z), y = Main.Arg("deep") != null ? sea.Height(x, z, t) - Main.ArgF("deep", 1) : bed + Main.ArgF("up", 2), look = place + Main.ArgF("turn", 0);
+        AddChild(cam = new Camera3D { Fov = 60, Far = 20000, Near = 0.05f }); var eye = new Vector3(x, y, z); var ahead = new Vector3(MathF.Cos(look), MathF.Tan(Main.ArgF("pitch", 0.02f)), MathF.Sin(look)); cam.LookAtFromPosition(eye, eye + ahead); cam.MakeCurrent();
+        if (Main.ArgF("r", 0) is var r && r > 0) { var at = eye + ahead * (6.5f * r) - new Vector3(0, 1.3f * r, 0); var m = new Monster(Species.Deepmaw, at.X, at.Z, r, MathF.PI / 2 - look) { Y = at.Y }; m.PrevX = m.X; m.PrevY = m.Y; m.PrevZ = m.Z; var k = new KaijuView(m); AddChild(k); k.Draw(1, 0); k.Rotation = new Vector3(0.9f, MathF.PI / 2 - look, 0); }
+    }
+    public override void _Process(double delta) { if (shot == null) t += (float)delta; Draw(); if (shot != null && ++frames == 6) Take(); }
+    void Draw() { var p = cam.GlobalPosition; view.Follow(p, t); water.Follow(p, sea.Height(p.X, p.Z, t), isle.HeightAt(p.X, p.Z), sea.Gale); }
+    async void Take()
+    {
+        int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.4f); Draw(); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
+        GD.Print($"SHOT {shot} under {water.Under}"); GetTree().Quit();
+    }
+}
