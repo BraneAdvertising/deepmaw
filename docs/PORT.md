@@ -15,7 +15,7 @@ The owner (2026-12-24): "I think it's time we ported this over to a more scalabl
 The first island, day, sunset, night and rain. DEEPMAW hatches on the beach and grows from R 0.4 to R 60: walk, swim, eat people, cars, trees and buildings, bite, tail sweep, heat ray with levels 1 to 3; police and army; one rival (GORMAUL). Buildings break floor by floor. 60 frames per second at 1640 x 923 on a GTX 1660 SUPER, 3 GB of video memory at most, no stall over 50 ms in play. Numbers we cannot measure here (real card) are measured by the owner with a built-in speed test.
 
 ## Rules
-1. Folder `godot/` on branch `port/next`; each lane works on `port/<lane>` and in its own folders. Merge port/next often.
+1. Everything of the port lives in the folder `godot/` (and `tools/port`). Each lane pushes only to the branch its session has had all along (table) and works in its own folders; the lead merges them into `port/next`. Merge port/next into yours often.
 2. `godot/core/`: plain C#, no `using Godot`, System.Numerics only. All rules, numbers, AI, damage, growth, story. Fixed step 60 Hz, seeded random, no allocation per step in hot paths, data in arrays (struct of arrays), work split with Parallel where it is safe. `godot/game/`: the thin Godot side that draws and plays what core says.
 3. Units, sizes, names and numbers are those of the web version (metres, R, tiers), so tuning carries over. When you port a rule, name the js file and line in a comment. Port what a function is FOR, in readable lines; do not transliterate the long lines, and do not carry over workarounds for the browser.
 4. Many things: MultiMesh / RenderingServer with distance bands, never one node per person, car or window. Use what the engine has (occlusion culling, LOD, FSR upscaling, volumetric fog, decals, GPU particles, Jolt physics for a limited number of large pieces) before writing our own.
@@ -29,9 +29,9 @@ The first island, day, sunset, night and rain. DEEPMAW hatches on the beach and 
 ## Lanes
 | lane | branch | owns | job |
 |---|---|---|---|
-| core | port/core | project.godot, csproj, godot/core/{Sim,World,Monster,Food}, godot/game/{Main,Camera,Input}, export, tools/port | skeleton within the first half hour: loop, growth, eating, walking, camera, input (mouse, keys, gamepad), settings, speed test, Windows build |
-| city | port/city | godot/core/City, godot/game/City, shaders/city | the island, streets, buildings with floors and rooms, breaking apart, rubble, trees, props; web: js/city.js, kinds*.js, destroy.js, entities.js |
-| look | port/look | godot/game/Look, shaders/look, quality levels | sun, sky, clouds, rain, night, fog, exposure, glow, materials for wet and dry ground, sharp picture; the look of the whole |
-| kaiju | port/kaiju | godot/game/Kaiju, godot/core/Body | the four GLB monsters, walk, swim, bite, roar, tail sweep, heavy feet, body parts that come off and grow back, wounds |
-| sea | port/sea | godot/game/Sea, shaders/sea | ocean, shore, waves on the beach, wet sand, under water, splashes |
-| fight | port/fight | godot/core/{Combat,Ai}, godot/game/Fx | bites, holds, health, heat ray, explosions, fire, police and army, the rival's behaviour |
+| core | h33/pc | project.godot, csproj, godot/core/{Sim,World,Monster,Food}, godot/game/{Main,Camera,Input}, export, tools/port | skeleton within the first half hour: loop, growth, eating, walking, camera, input (mouse, keys, gamepad), settings, speed test, Windows build |
+| city | h33/build | godot/core/City, godot/game/City, shaders/city | the island, streets, buildings with floors and rooms, breaking apart, rubble, trees, props; web: js/city.js, kinds*.js, destroy.js, entities.js |
+| look | h33/sky | godot/game/Look, shaders/look, quality levels | sun, sky, clouds, rain, night, fog, exposure, glow, materials for wet and dry ground, sharp picture; the look of the whole |
+| kaiju | h33/anim | godot/game/Kaiju, godot/core/Body | the four GLB monsters, walk, swim, bite, roar, tail sweep, heavy feet, body parts that come off and grow back, wounds |
+| sea | h33/nature | godot/game/Sea, shaders/sea | ocean, shore, waves on the beach, wet sand, under water, splashes |
+| fight | h33/fight | godot/core/{Combat,Ai}, godot/game/Fx | bites, holds, health, heat ray, explosions, fire, police and army, the rival's behaviour |
