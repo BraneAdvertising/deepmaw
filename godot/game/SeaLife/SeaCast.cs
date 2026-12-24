@@ -28,36 +28,41 @@ public partial class SeaCast : Node3D
 
     public override void _Ready()
     {
-        for (int k = 0; k < Sorts.Length; k++)
-        {
-            var g = SeaAnimal.Scene(Sorts[k].Kind).Instantiate<Node3D>(); var l = SeaAnimal.Levels(g); body[k] = l[0].Mesh.GetAabb().Size.Z;
-            for (int v = 0; v < 3; v++)
-            {
-                int q = k * 3 + v; var m = SeaAnimal.Shaded(l[v], "swim"); m.SetShaderParameter("body", body[k]); tris[q] = ((ArrayMesh)l[v].Mesh).SurfaceGetArrayIndexLen(0) / 3; data[q] = new float[Cap[v] * 16];
-                AddChild(node[q] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = l[v].Mesh, InstanceCount = Cap[v], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) });
-                node[q].Multimesh.SetInstanceTransform(0, new Transform3D(Basis.Identity, new Vector3(0, -390, 0)));          // drawn once out of sight while the game loads: no shader is made later
-            }
-            g.QueueFree();
-        }
-        foreach (var l in new[] { Turtles, Rays, Sharks, Whales, Squids, new[] { "megalodon", "nightgape" } }) foreach (var k in l) if (!spare.ContainsKey(k)) { spare[k] = new(); var b = Make(k); b.It.Position = new Vector3(0, -390, 0); foreach (var m in SeaAnimal.Levels(b.It)) if (m != null) { m.VisibilityRangeEnd = 0; m.VisibilityRangeBegin = 0; m.ExtraCullMargin = 16000; } warm.Add(b); }
+        School(0); var b = Make("reef_shark"); b.It.Position = new Vector3(0, -390, 0); foreach (var m in SeaAnimal.Levels(b.It)) if (m != null) { m.VisibilityRangeEnd = 0; m.VisibilityRangeBegin = 0; m.ExtraCullMargin = 16000; } warm.Add(b);   // one of each way of drawing, for the shaders; the rest is loaded when it comes near
     }
+    /// <summary>The three crowds of one kind of fish.</summary>
+    void School(int k)
+    {
+        var g = SeaAnimal.Scene(Sorts[k].Kind).Instantiate<Node3D>(); var l = SeaAnimal.Levels(g); body[k] = l[0].Mesh.GetAabb().Size.Z;
+        for (int v = 0; v < 3; v++)
+        {
+            int q = k * 3 + v; var m = SeaAnimal.Shaded(l[v], "swim"); m.SetShaderParameter("body", body[k]); tris[q] = ((ArrayMesh)l[v].Mesh).SurfaceGetArrayIndexLen(0) / 3; data[q] = new float[Cap[v] * 16];
+            AddChild(node[q] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = l[v].Mesh, InstanceCount = Cap[v], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) });
+            node[q].Multimesh.SetInstanceTransform(0, new Transform3D(Basis.Identity, new Vector3(0, -390, 0)));          // drawn once out of sight while the game loads: no shader is made later
+        }
+        g.QueueFree();
+    }
+    /// <summary>Where the light of the nightgape hangs in this picture; null: none is there.</summary>
+    public Vector3? Lure; public float LureSize = 1;
     readonly List<Body> warm = new();
     Body Make(string kind) { var b = new Body { Kind = kind, It = new SeaAnimal(kind) }; AddChild(b.It); foreach (var m in SeaAnimal.Levels(b.It)) if (m != null) m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; return b; }
     static void Rest(Body b, bool rest) { b.It.Visible = !rest; if (b.It.Player is { } p) p.ProcessMode = rest ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit; }
 
-    public void Begin(Vector3 lens) { eye = lens; frame++; Array.Clear(n); if (warm.Count > 0) { foreach (var b in warm) { b.It.Ranges(); Rest(b, true); spare[b.Kind].Push(b); } warm.Clear(); } }
+    public void Begin(Vector3 lens) { eye = lens; frame++; Lure = null; Array.Clear(n); if (warm.Count > 0) { foreach (var b in warm) { b.It.Ranges(); Rest(b, true); if (!spare.TryGetValue(b.Kind, out var s)) spare[b.Kind] = s = new(); s.Push(b); } warm.Clear(); } }
 
     /// <summary>A big animal. id: a number of its own as long as it lives; len: metres; yaw 0 looks along +Z; haste 0 calm .. 1; jaws: 0 shut .. 1 wide open.</summary>
     public void Put(int id, string kind, Vector3 p, float yaw, float pitch, float len, float haste, float jaws)
     {
         if (on.TryGetValue(id, out var b) && b.Kind != kind) { Rest(b, true); spare[b.Kind].Push(b); on.Remove(id); b = null; }
-        if (b == null) { if (!spare.TryGetValue(kind, out var s)) spare[kind] = s = new(); b = s.Count > 0 ? s.Pop() : Make(kind); on[id] = b; Rest(b, false); }
+        if (b == null) { if (!SeaAnimal.Ready(kind)) return; if (!spare.TryGetValue(kind, out var s)) spare[kind] = s = new(); b = s.Count > 0 ? s.Pop() : Make(kind); on[id] = b; Rest(b, false); }
+        if (kind == "nightgape") { var way = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); Lure = p + way * 0.45f * len + Vector3.Up * 0.155f * len; LureSize = 0.085f * len; Lure += (eye - Lure.Value).Normalized() * 0.055f * len; /* before the bulb, not behind it */ }
         b.Seen = frame; b.Far = p.DistanceTo(eye) / len; float k = len / b.It.Length, cp = MathF.Cos(pitch); var to = new Vector3(MathF.Sin(yaw) * cp, MathF.Sin(pitch), MathF.Cos(yaw) * cp); var side = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); b.It.Transform = new Transform3D(new Basis(side, side.Cross(to), -to).Scaled(Vector3.One * k), p);
         if (b.It.Player == null) return; bool bite = jaws > 0.35f && b.It.Can("bite"); if (bite && !b.Biting) b.It.Do("bite"); b.Biting = bite; b.It.Effort = (0.85f + 1.5f * haste) / MathF.Sqrt(MathF.Max(0.2f, k));
     }
     /// <summary>One fish of a shoal. beat: phase of its tail in radians.</summary>
     public void Fish(int sort, Vector3 p, float yaw, float pitch, float len, float look, float haste, float beat)
     {
+        if (node[sort * 3] == null) { if (!SeaAnimal.Ready(Sorts[sort].Kind)) return; School(sort); }
         len *= Sorts[sort].Size; float q = p.DistanceTo(eye) / len; int v = q < 7 ? 0 : q < 26 ? 1 : 2, o = sort * 3 + v; while (n[o] >= Cap[v]) { if (++v > 2) return; o++; }
         int a = n[o]++ * 16; var f = data[o]; float e = len / body[sort], s = MathF.Sin(yaw), c = MathF.Cos(yaw), sp = MathF.Sin(pitch), cp = MathF.Cos(pitch);
         f[a] = -c * e; f[a + 1] = -s * sp * e; f[a + 2] = -s * cp * e; f[a + 3] = p.X; f[a + 4] = 0; f[a + 5] = cp * e; f[a + 6] = -sp * e; f[a + 7] = p.Y; f[a + 8] = s * e; f[a + 9] = -c * sp * e; f[a + 10] = -c * cp * e; f[a + 11] = p.Z; f[a + 12] = beat / Num.Tau % 1; f[a + 13] = 0; f[a + 14] = 0.9f + 0.7f * haste; f[a + 15] = 0.3f + 0.4f * look;
@@ -65,8 +70,8 @@ public partial class SeaCast : Node3D
     public void End()
     {
         gone.Clear(); foreach (var (id, b) in on) if (b.Seen != frame) gone.Add(id); foreach (int id in gone) { var b = on[id]; on.Remove(id); Rest(b, true); b.Biting = false; spare[b.Kind].Push(b); }
-        Triangles = 0; for (int q = 0; q < node.Length; q++) { node[q].Visible = n[q] > 0; node[q].Multimesh.VisibleInstanceCount = n[q]; Triangles += n[q] * tris[q]; if (n[q] > 0) RenderingServer.MultimeshSetBuffer(node[q].Multimesh.GetRid(), data[q]); }
+        Triangles = 0; for (int q = 0; q < node.Length; q++) { if (node[q] == null) continue; node[q].Visible = n[q] > 0; node[q].Multimesh.VisibleInstanceCount = n[q]; Triangles += n[q] * tris[q]; if (n[q] > 0) RenderingServer.MultimeshSetBuffer(node[q].Multimesh.GetRid(), data[q]); }
         foreach (var (_, b) in on) Triangles += b.It.TrianglesAt(b.Far);
     }
-    public override string ToString() { var s = ""; foreach (var (_, b) in on) s += " " + b.Kind; return $"{on.Count} big animals ({s.Trim()}), {Triangles} triangles"; }
+    public override string ToString() { var s = ""; foreach (var (_, b) in on) s += " " + b.Kind; return $"{on.Count} big animals ({s.Trim()}), {Triangles} triangles, {SeaAnimal.Loaded} models in memory"; }
 }

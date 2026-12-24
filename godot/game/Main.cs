@@ -70,8 +70,8 @@ public partial class Main : Node3D
 
     void Waters(float dt)
     {
-        if (World.Match != null && Core.Modes.DayClock.Passes(Setup.Rules.Kind) && !warm) { stage.Look.Hour = Core.Modes.DayClock.At(Setup.Hour, World.Time); if (sound != null) sound.Hour = stage.Look.Hour; } under.Light(stage.Look.SunDir, stage.Look.Day);
-        var eye = camera.GlobalPosition; spray.Shed(World.Monsters, eye, dt); spray.Follow(eye, World.Time); prints.Follow(dt); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); life?.Follow(camera, level, clock.Blend); wrecks.Follow(); glow.Follow(eye, level, World.Time, stage.Look.Day); glow.Lure(eye.Y < level ? hero.Lure() : null, Player.R, level, stage.Look.Day); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
+        if (World.Match != null && Core.Modes.DayClock.Passes(Setup.Rules.Kind) && !warm) stage.Look.Hour = Core.Modes.DayClock.At(Setup.Hour, World.Time); under.Light(stage.Look.SunDir, stage.Look.Day);
+        var eye = camera.GlobalPosition; spray.Shed(World.Monsters, eye, dt); spray.Follow(eye, World.Time); prints.Follow(dt); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); life?.Follow(camera, level, clock.Blend); wrecks.Follow(); glow.Follow(eye, level, World.Time, stage.Look.Day); glow.Lure(1, eye.Y < level ? life?.Lure : null, life?.LureSize ?? 1, level, stage.Look.Day); glow.Lure(0, eye.Y < level ? hero.Lure() : null, Player.R, level, stage.Look.Day); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
     }
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
     async void Warm(CanvasLayer over)

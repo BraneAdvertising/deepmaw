@@ -3517,7 +3517,7 @@ Cost: the picture of the test's torn house has 9732 triangles, before 6138; work
 **Goal (lead session):** seven points after 564077b, merged first (a fast-forward).
 - **All modes:** Story, Survival and Online already build a Stage, so they already had Look. Missing was the sea: Online and Survival had no `UnderWater`, so their water kept the sun of the game before. Both have it now, fed from `Look.SunDir` / `Look.Day` each picture. `Day` falls under closed clouds. Online no longer runs `FarLook` beside `Look.Fit`.
 - **Hero at night:** the edge light lay on the whole back and looked like blue plastic. It is now a true back light (from behind the monster towards the lens), nearly neutral, softer gloss; it also helps in a dark storm by day. Added in Survival and Online, in Story only in chapters without `HeroLight` (both together were too bright, seen in chapter 3).
-- **A day that passes:** `core/Modes/DayClock.cs`: Free Play and Feast, 75 s for an hour of day, 40 s for an hour of night, worked out from the time of the match, so a pause stops it. Off in Duel, Survival, Story, Online. The sun moves in fine steps, the sky picture in coarser ones (every new sky makes the card take its light again). `SoundView.Hour` is new, so crickets and gulls follow.
+- **A day that passes:** `core/Modes/DayClock.cs`: Free Play and Feast, 75 s for an hour of day, 40 s for an hour of night, worked out from the time of the match, so a pause stops it. Off in Duel, Survival, Story, Online. The sun moves in fine steps, the sky picture in coarser ones (every new sky makes the card take its light again). Crickets and gulls follow it (`SoundView` reads `Sky.Hour`).
 - **Bolt:** `game/Look/Bolt.cs`, `shaders/look/bolt.gdshader`: one draw call, bent in the vertex program, six branches; strikes further than 2.4 km stay a flash in the clouds. The setting "Flashing" off or "Less motion" now gives the slow swell; before, `Look.Soft` was wired to nothing.
 - **Point 5 (lit windows on ruins) was already done** by the buildings session. New: lit windows in the far towns (`scale/block.gdshader`), one constant LIT for whole and torn houses.
 - **From high up:** FOUND: the volumetric haze is made for a street (180 m) and laid a pale veil over everything from about R 40 on; it now thins out with the distance of the camera. Shadows of clouds on sea, land, town and trees from 35 m camera height on (`shaders/look/shade.gdshaderinc`, nothing is read in the street); clouds below the head of a giant (`game/Look/Deck.cs`), one draw call, 13 texture readings a pixel, never between the camera and the hero. The map is own work (`tools/port/cloud_map.py`).
@@ -3625,3 +3625,42 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
 - Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 12: the real sea animals of h33/deep taken over
+- Results still owed from step 11, run while h33/nature was being joined, so not on one clean state: story 32, fight 66, modes 30 PASS, no FAIL.
+- h33/deep merged: 92 models in godot/assets/sea_life (117 MB). SeaCast draws the animals and the hunters with them; the bodies made in code stay behind --oldlife. Not taken: its changes to the web version (js/, docs/SEA.md, tools/dev/lab.sh, docs/art/r33), because the web version only gets repairs.
+- Licences: all entries are CC0 or CC-BY 4.0, listed in godot/LICENSES.md. Five plants have no entry because our own script builds them (tools/port/sea_life/plants.py). I did not read the source pages again.
+- Memory (R 2, 700 m out, under water): with all 27 models loaded at the start 1134 MB, with none 509 MB. Two causes, both repaired. (1) A model is now loaded on another thread when its animal first comes near, two at the start for the shaders. (2) The .import files of the pictures were in git without the pictures; Godot then did not take the pictures out of the .glb and put them into the scenes uncompressed. They are no longer kept, and tools/port/textures.py packs these pictures for the card when the game is built, as it does for the monsters. Now 550 MB against 521 MB with --oldlife. Both measured with packed pictures; a working copy that never ran textures.py needs more. A model once loaded stays in memory.
+- Building the game takes longer: packing all pictures took about 14 minutes here, once.
+- The nightgape is the angler giant of that branch, its lure glows and lights its teeth. The orca stands in for the sperm whale, which is not made.
+- Kept from mine: the glowing jellyfish, the reef, the wrecks and the whale skeleton (the scan of a whale fall lies too flat to be seen).
+- Tests on this state: godot/test 194 PASS, scale 17 PASS, no FAIL. story, fight and modes not run again on it.
+- Pictures: docs/art/port/dive_2.jpg.
+- Not verified: loading in play without a hitch (pictures for checks load at once), the first nightgape's shader in play, the built game, motion by eye, a real card, online.
+- Open: most of the 92 models are not used yet (reef fish, corals, octopus, jellies, crabs) but are packed into the game.
+
+## 2026-12-24, round 34, sixth part (lead): second pass over all lanes
+- port/next 5ec190f to 52dcc14: joined sea (twice), online (three times), fight, build (twice), sky, audio, anim, speed, city, play, qa, ultra, late.
+- By hand: Net/OnlineGame.cs (sky: FarLook is gone, the stage does it), Kaiju/KaijuModel.cs (pictures from assets/kaiju/hide, found for joined models too), World/Herd.cs, Street/CrowdView.cs (the city lane's far bodies kept; the ultra lane's 80-triangle body `PeopleSet.Dot` is built but not used), Sea/SeaView.cs, Main.cs, tools/port/textures.py.
+- GORMAUL's engine model of h33/late 2b64ddd converted with tools/port/kaiju_maps.py; that script no longer overwrites him with the web's model unless a folder is given.
+- tools/port/game.sh: removes left-over pictures of older models; textures.py runs BEFORE the import, so a picture is packed for the card once, not twice in every build; settings of git are put back at the end.
+- Tests on 52dcc14: core 209 passed 0 failed. City and scale passed on 000a392. same was stored anew on 46dbc0f (new town) and matched on 16b16d1; not run since. fight, modes, story, net_test not run by me since 1cf33bd. There, each cut off by me before the end: modes 10 PASS; fight 62 PASS, 1 FAIL (army 333 us a step); story 31 PASS, 1 FAIL (2.3 ms and 1504 bytes a step). Four groups ran at once on 4 cores then, so I take both for load; NOT confirmed.
+- Package of 1cf33bd: plays free, story, survival in the Linux twin; its self-test ran out of time (400 s, software drawing beside the tests), so it was not sent.
+- Open: growth (R 5.24 after ten minutes in the town, once 15.29) with the modes lane; package size (368 MB) with speed and sea; net_giants 448 m correction with qa and online.
+- NOT verified: Windows, a real card, sound by ear, two real PCs.
+
+## 2026-12-24 · kaiju lane (h33/anim) · blows of each species, eyes, habits, FERROX as a torpedo
+**Goal (lead session):** poses for each blow, wind-up and finisher; the other three swimmers looked at through a full stroke; faces and eyes that follow the rival; a habit for each species after 6 s without a key.
+**Changed:** `core/Body/Mover.Moods.cs` (new). Blows: DEEPMAW throws its shoulder and rakes, FERROX punches straight, GORMAUL brings both fists down, SKRITCH rakes left and right. New poses for the throw, the leap of the stomp and the bite on one that lies. Head and eyes follow the nearest rival, the foe before all (`Mover.Watch`, set by KaijuView; not one that has dived out of sight). Habits: DEEPMAW stretches and yawns or snaps at its own lure, FERROX tests its joints, GORMAUL beats the ground, SKRITCH washes its face; not with a rival near, and dropped in 0.3 s for a key or a blow.
+**Swimming:** DEEPMAW and SKRITCH need nothing. FERROX's legs hung under it: now locked out straight behind with the thrusters at their ends, and the hull rides the water.
+**Breath in the cold: not done.** The port has no cold weather (Clear, Rain, Storm, Mist), so nothing would call for it.
+**Tests, port/next merged in (31c44854):** godot/test 214 passed, 0 failed (8 new, `HabitChecks.cs`); fight all passed (52 / 49 / 47 / 52 %). modes, city, scale, sound, story, net_test not run (no rule touched here).
+**Pictures:** docs/art/port/kaiju_moods.jpg, kaiju_torpedo.jpg.
+**Not verified:** GORMAUL's throw in a picture; the eyes close up (the head turning is checked and seen); all of it in a played match; a real graphics card.
+**Not verified:** any time on a real card; the day passing by eye (only its arithmetic); clouds, bolt and shadows in motion; Online by eye; Survival by eye with a hunter near; Story chapters other than 3; the last change in StoryGame (edge light off in night chapters) by eye.
+**Merged with port/next 8e3b2b7d:** the online and sound lanes had meanwhile added the water, the edge light and the thunder themselves; theirs is kept.
+**Open:** small zigzag at the hole in storm clouds remains.
+
+### look lane, port part 5, after the merge
+- On the merged state: godot/test "206 passed, 0 failed", city "ALL GOOD", modes exit 0. `tools/port/programs.sh`: Free Play from 17:36 into the night, 60 s, RESULT PASS (0 of 173 pictures waited, 10 specializations in the background); Duel in a storm at R 6, 30 s, RESULT PASS (0 of 87, 5 in the background). Survival at 21:00 looked at in one picture, no hunter in it.
+- net_proof and the level switch were run before the merge, not again after it.
+- One game with everything warmed up takes 8.5 to 9.2 GB with the software card (pictures and buffers included): two at once were killed for lack of memory on a 16 GB machine.

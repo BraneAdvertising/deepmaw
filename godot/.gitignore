@@ -14,6 +14,7 @@ assets/kaiju/joined/
 assets/sea_life/*.jpg
 assets/sea_life/*.png
 assets/sea_life/*.webp
-assets/sea_life/*.jpg.import
-assets/sea_life/*.png.import
-assets/sea_life/*.webp.import
+# pictures that Godot takes out of the .glb files when it imports them. Their .import files must not be kept either: with them there, Godot does not take the pictures out and puts them into the scenes uncompressed
+assets/sea_life/*.jpg*
+assets/sea_life/*.png*
+assets/sea_life/*.webp*
