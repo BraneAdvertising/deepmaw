@@ -37,8 +37,12 @@ public partial class OnlineDemo : Node3D
         _t = PeerTransport.Join(address, port, out Error e); if (_t == null) { _say = "cannot join: " + e; return; } _say = "joining " + address; _sim = new ToySim(7, 0); _g = new GuestSession(_t, _sim, 1, (ulong)_r.NextInt64()); _g.Welcomed = () => { if (_slow > 0) System.Threading.Thread.Sleep((int)(_slow * 1000)); }; _g.Welcomed += () => _say = "in, seat " + (_g.Seat + 1);
     }
 
+    /// <summary>Real time since the last picture. Godot's own delta stops at about an eighth of a second, so on a slow PC the match would fall behind everybody else's.</summary>
+    private double Real(double dt) { ulong t = Time.GetTicksUsec(); double d = _lastPic == 0 ? dt : (t - _lastPic) / 1e6; _lastPic = t; return d; }
+    private ulong _lastPic;
     public override void _Process(double dt)
     {
+        dt = Real(dt);
         if (_picture > 0) System.Threading.Thread.Sleep((int)(1000 * _picture));   // tests: a PC that draws very slowly
         ulong t0 = Time.GetTicksUsec(); _time += dt; if (_g != null && _g.State != _last) { _last = _g.State; GD.Print(string.Create(CultureInfo.InvariantCulture, $"STATE {_last} at {_time:0.0} s, silence {_g.Silence:0.0} s, wire '{_t?.Error}'")); } _pic++; _lan?.Update(dt);
         if (_t == null && _lan != null && (_find || Input.IsKeyPressed(Key.J))) foreach (var f in _lan.Matches.Values) { StartJoin(f.Address, f.Port); break; }
