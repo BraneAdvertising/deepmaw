@@ -15,7 +15,7 @@ namespace Deepmaw.Game.Net;
 public partial class OnlineGame : Node3D
 {
     private World _w = null!; private WorldSim _sim = null!; private PeerTransport? _t; private HostSession? _h; private GuestSession? _g; private LanFinder? _lan; private readonly Clock _clock = new();
-    private FoodView? _food; private ChaseCamera? _cam; private Controls? _ctl; private SeaView? _sea; private readonly Dictionary<int, KaijuView> _bodies = new();
+    private FoodView? _food; private ChaseCamera? _cam; private Controls? _ctl; private SeaView? _sea; private IslesView? _isles; private PlantsView? _plants; private FarLook? _look; private readonly Dictionary<int, KaijuView> _bodies = new();
     private readonly Label _text = new(), _msg = new(); private readonly VBoxContainer _page = new(), _list = new(); private readonly LineEdit _addr = new(); private string _shot = ""; private int _port = PeerTransport.DefaultPort, _players = 4; private double _secs = -1, _t0, _quiet = 1e9, _hint, _worst; private float _r = 0.4f; private bool _bot, _find, _left, _breakList; private uint _seed = 7; private PlayerInput _in; private readonly Random _rnd = new(); private int _species;
     // ---- for the menu (game/Ui/GameLink.cs). Go null = the command line and the page of this file decide, as before
     public string? Go; public int Hero, Seats = 2; public uint Seed = 7; /* Idle: the menu is open, the own monster stands */ public bool Idle;
@@ -58,7 +58,9 @@ public partial class OnlineGame : Node3D
     }
     private void Build()
     {
-        _w = new World(_seed); Scatter.Fill(_w); AddChild(new LookStandIn(16)); AddChild(new IslandView(_w.Island)); AddChild(_sea = new SeaView(_w.Island, new Core.Sea(_w.Island))); AddChild(_food = new FoodView(_w.Food));
+        _w = new World(_seed); Scatter.Fill(_w); _w.Isles = new Isles(_w, true);   // the wide sea is open on every PC, or the lists of things differ
+        IslandView ground; AddChild(new LookStandIn(16)); AddChild(ground = new IslandView(_w.Island)); AddChild(_sea = new SeaView(_w.Island, _w.Sea)); AddChild(_food = new FoodView(_w.Food)); AddChild(_plants = new PlantsView(_w));
+        AddChild(_isles = new IslesView(_w)); _isles.OfHome.AddRange(new Node3D[] { ground, _food, _plants }); _isles.HomeTaken += _sea.NoCoast; _look = new FarLook(this);
     }
     /// <summary>a guest knows its world only after the host's welcome; until then there is nothing to simulate</summary>
     private sealed class Later : INetSim
@@ -92,7 +94,7 @@ public partial class OnlineGame : Node3D
         }
         if (_sim == null || _food == null) return; float blend = _h != null ? _clock.Blend : 1; for (int i = 0; i < _w.Monsters.Count; i++) if (!_bodies.ContainsKey(i)) { var v = new KaijuView(_w.Monsters[i]); AddChild(v); _bodies[i] = v; var l = new Label3D { Text = "Player " + (i + 1), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0012f, FontSize = 40, OutlineSize = 12, NoDepthTest = true }; AddChild(l); _names[i] = l; }
         if (_cam == null && Me >= 0 && Me < _w.Monsters.Count) { AddChild(_cam = new ChaseCamera(_w.Monsters[Me]) { Ground = _w.Island }); AddChild(_ctl = new Controls(_cam)); }
-        _food.Apply(_w.Events); _cam?.Apply(_w.Events); _w.Events.Clear(); foreach (var (i, v) in _bodies) { v.Visible = _w.Monsters[i].Alive; v.Draw(blend, dt); Monster m = _w.Monsters[i]; Label3D l = _names[i]; l.Visible = m.Alive && m.IsPlayer && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } _cam?.Follow(blend, dt); if (_cam != null) _sea?.Follow(_cam.GlobalPosition, _w.Time);
+        _food.Apply(_w.Events); _isles?.Apply(_w.Events); _plants?.Apply(_w.Events); _isles?.Follow(dt); if (Player is { } own) { _look?.Follow(own.R); if (_cam != null) { _plants?.Draw(_cam, own, dt); _sea?.Body(own, _w.Monsters, dt); } } _cam?.Apply(_w.Events); _w.Events.Clear(); foreach (var (i, v) in _bodies) { v.Visible = _w.Monsters[i].Alive; v.Draw(blend, dt); Monster m = _w.Monsters[i]; Label3D l = _names[i]; l.Visible = m.Alive && m.IsPlayer && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } _cam?.Follow(blend, dt); if (_cam != null) _sea?.Follow(_cam.GlobalPosition, _w.Time);
         if (Me >= 0 && Me < _w.Monsters.Count) { int n = 0; foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; _text.Text = $"{Growth.ModelHeight * _w.Monsters[Me].R:F1} m tall    {n} of {_players} players" + (_g != null ? $"    {_g.ViewLag * 1000 / 60} ms" : ""); }
     }
     private int _prey = -1; private double _since;

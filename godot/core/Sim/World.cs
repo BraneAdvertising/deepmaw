@@ -43,6 +43,8 @@ public sealed class World
         for (int i = 0; i < Monsters.Count; i++) if (Monsters[i].Alive) Monsters[i].Step(this, Dt);
         for (int i = 0; i < Systems.Count; i++) Systems[i].Step(this, Dt);
     }
+    /// <summary>Online guest: the clock follows the host's (ships sail by it); the guest never calls Step.</summary>
+    public void At(long tick) { Tick = tick; Time = tick * Dt; }
     public void Emit(EventKind k, float x, float y, float z, float size, int actor, int target = -1) { if (k == EventKind.Death && target >= 0 && target < Monsters.Count) Monsters[target].Frenzy?.Swallowed(); if (Events.Count < 4096) Events.Add(new SimEvent(k, x, y, z, size, actor, target)); }
 }
 
