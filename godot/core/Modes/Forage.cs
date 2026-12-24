@@ -20,6 +20,12 @@ public sealed class Forage
         Head(m, f.X[target], f.Z[target]); return true;
     }
     public static void Head(Monster m, float x, float z) { float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 0.05f * m.R) { m.In.MoveX = m.In.MoveZ = 0; return; } m.In.MoveX = dx / d; m.In.MoveZ = dz / d; }
+    /// <summary>Worth more: what still lacks for the next level of a power that the body is big enough for, or nearly. A power it does not have at all counts most.</summary>
+    static float Craving(Monster m, FoodKind k)
+    {
+        Power p; switch (k) { case FoodKind.Car: case FoodKind.Truck: case FoodKind.Boat: p = Power.Dash; break; case FoodKind.Lamp: p = Power.Ray; break; case FoodKind.Police: case FoodKind.Tank: p = Power.Sweep; break; case FoodKind.Bench: case FoodKind.Debris: p = Power.Stomp; break; default: return 1; }   // people and animals (Atomic) are eaten anyway
+        var q = m.Powers; int l = q.Level(p); return l >= 3 || q.Have(p) >= q.Need(p) || m.R < 0.7f * q.SizeFor(p) ? 1 : l == 0 ? 5 : 2;
+    }
     int Pick(World w, Monster m)
     {
         var f = w.Food; float lo = 0.1f * m.R, best = 0; int b = -1;
@@ -34,7 +40,7 @@ public sealed class Forage
         void Judge(int e)
         {
             float s = f.Size[e]; if (!f.Alive[e] || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
-            float dx = f.X[e] - m.X, dz = f.Z[e] - m.Z, v = MathF.Pow(f.Mass[e], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > best) { best = v; b = e; }
+            float dx = f.X[e] - m.X, dz = f.Z[e] - m.Z, v = Craving(m, (FoodKind)f.Kind[e]) * MathF.Pow(f.Mass[e], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > best) { best = v; b = e; }
         }
     }
 }

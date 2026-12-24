@@ -8,9 +8,9 @@ public partial class RichLine : Control
 {
     enum Kind { Plain, Bold, Cap, Who }
     record struct Bit(string T, Kind K, float W, float X, int Line);
-    readonly List<Bit> bits = new(); int size = 18, lines = 1; float wide, lineH; readonly List<float> widths = new();
+    readonly List<Bit> bits = new(); int size = 18, lines = 1; bool pad; float wide, lineH; readonly List<float> widths = new();
     public string Said { get; private set; } = "";
-    static readonly StyleBoxFlat Field = UiStyle.Box(new Color(0.012f, 0.03f, 0.04f, 0.76f), 4), Cap = UiStyle.Box(UiStyle.Bone, 3);
+    static readonly StyleBoxFlat Field = UiStyle.Box(new Color(0.012f, 0.03f, 0.04f, 0.76f), 4);
     public RichLine() { MouseFilter = MouseFilterEnum.Ignore; }
 
     static Font F(Kind k) => UiStyle.Font(k == Kind.Plain ? 600 : 850); int Px(Kind k) => k is Kind.Cap or Kind.Who ? (int)(size * 0.8f) : size;
@@ -19,8 +19,8 @@ public partial class RichLine : Control
 
     public void Set(string t, int px, float max)
     {
-        if (t == Said && px == size) return; Said = t; size = px; bits.Clear(); widths.Clear(); lineH = px * 1.5f; float x = 0; int line = 0; var kind = Kind.Plain; var word = ""; float space = F(Kind.Plain).GetStringSize(" ", HorizontalAlignment.Left, -1, px).X;
-        void Put() { if (word.Length == 0) return; float w = F(kind).GetStringSize(word, HorizontalAlignment.Left, -1, Px(kind)).X + (kind == Kind.Cap ? px * 0.8f : 0); if (x > 0 && x + w > max) { widths.Add(x - space); x = 0; line++; } bits.Add(new Bit(word, kind, w, x, line)); x += w; word = ""; }
+        if (t == Said && px == size && pad == UiSettings.PadInUse) return; Said = t; pad = UiSettings.PadInUse; size = px; bits.Clear(); widths.Clear(); lineH = px * 1.5f; float x = 0; int line = 0; var kind = Kind.Plain; var word = ""; float space = F(Kind.Plain).GetStringSize(" ", HorizontalAlignment.Left, -1, px).X;
+        void Put() { if (word.Length == 0) return; float w = kind == Kind.Cap ? Glyph.Wide(word, Px(kind)) : F(kind).GetStringSize(word, HorizontalAlignment.Left, -1, Px(kind)).X; if (x > 0 && x + w > max) { widths.Add(x - space); x = 0; line++; } bits.Add(new Bit(word, kind, w, x, line)); x += w; word = ""; }
         foreach (var c in t)
         {
             if (kind == Kind.Cap && c != '}') { word += c; continue; }
@@ -34,7 +34,7 @@ public partial class RichLine : Control
         foreach (var b in bits)
         {
             float x = Size.X / 2 - widths[b.Line] / 2 + b.X, y = 7 + (b.Line + 0.5f) * lineH; int px = Px(b.K); float foot = y + px * 0.36f;
-            if (b.K == Kind.Cap) { DrawStyleBox(Cap, new Rect2(x, y - px * 0.8f, b.W, px * 1.6f)); DrawString(F(b.K), new Vector2(x + size * 0.4f, foot), b.T, HorizontalAlignment.Left, -1, px, UiStyle.Ink); }
+            if (b.K == Kind.Cap) Glyph.Draw(this, b.T, x, y, px);
             else DrawString(F(b.K), new Vector2(x, b.K == Kind.Who ? y + size * 0.36f : foot), b.T, HorizontalAlignment.Left, -1, px, b.K == Kind.Who ? new Color("ffd36b") : b.K == Kind.Bold ? Colors.White : UiStyle.Bone);
         }
     }
