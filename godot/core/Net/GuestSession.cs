@@ -90,7 +90,7 @@ public sealed class GuestSession
         Seat = seat; Actor = actor; Match = match; _hostTick = tick; _view = tick - 6; Tick = tick + 6; State = GuestState.Playing; Welcomed?.Invoke();
     }
 
-    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i != _events) return; while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = r.Var(); e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); if (r.Bad) return; _sim.Apply(e); _events++; } }
+    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i != _events) return; int near = 0; while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); } if (r.Bad) return; _sim.Apply(e); _events++; } }
     public int EventsTaken => _events;
 
     private void TakeSnap(ref BitReader r)

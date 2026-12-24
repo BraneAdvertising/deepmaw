@@ -62,8 +62,8 @@ public abstract partial class ColumnScreen : Control
 public partial class TitleScreen : ColumnScreen
 {
     public Action<MatchSetup> Start; public Action Quit; readonly Dictionary<ModeKind, Picks> picks = new();
-    /// <summary>Starts a chapter by its id. The item is shown when this is set and a chapter can be played (StoryMap, Chapter.Ready), or with AllChapters (demo).</summary>
-    public Action<string> Story; public bool AllChapters;
+    /// <summary>Starts a chapter by its id, from its checkpoint or from its beginning. The item is shown when this is set and a chapter can be played (StoryMap, Chapter.Ready), or with AllChapters (demo).</summary>
+    public Action<string, bool> Story; public bool AllChapters;
     /// <summary>The save; the demo puts one of its own here, which is never written.</summary>
     public Profile Mine; Profile Now => Mine ?? Progress.Keep.Now; void Keep() { if (Mine == null) Progress.Keep.Save(); } bool Can(Chapter c) => AllChapters || c.Ready;
     /// <summary>Online: "host" or an address, the monster, the number of seats; null = the item is not shown. LeftTogether: the player went away from that page.</summary>
@@ -84,10 +84,10 @@ public partial class TitleScreen : ColumnScreen
     // ---- the story: continue on top, every chapter below it
     void StoryPage()
     {
-        var p = Now; var now = StoryMap.Current(p); bool begun = p.Done.Count > 0; Title("Story"); var go = Body.Add(Main(!Can(now) ? "COMING LATER" : begun ? $"CONTINUE: {now.N}. {now.Title}" : "START CHAPTER 1", "continue")); go.Disabled = !Can(now); go.Pressed += () => Story?.Invoke(now.Id); Body.Add(UiStyle.Text(now.Aim, 16, 650, UiStyle.Bone, true));
+        var p = Now; var now = StoryMap.Current(p); bool begun = p.Done.Count > 0; Title("Story"); var go = Body.Add(Main(!Can(now) ? "COMING LATER" : begun ? $"CONTINUE: {now.N}. {now.Title}" : "START CHAPTER 1", "continue")); go.Disabled = !Can(now); var ck = p.Check?.Chapter == now.Id ? p.Check : null; go.Pressed += () => Story?.Invoke(now.Id, true); if (ck != null) go.Text = $"CONTINUE: {now.N}. {now.Title}"; Body.Add(UiStyle.Text(ck != null ? $"Checkpoint: {ck.Name}, {UiSettings.Length((float)ck.Hero.HeightM)}" : now.Aim, 16, 650, UiStyle.Bone, true));
         var f = Body.Add(new VBoxContainer()); f.AddThemeConstantOverride("separation", 6); f.Add(UiStyle.Text("Difficulty", 14, 750, UiStyle.Dim)); f.Add(new Choice(new[] { ("Easy", "Easy"), ("Normal", "Normal"), ("Hard", "Hard") }, p.StoryLevel.ToString(), x => { p.StoryLevel = Enum.Parse<Level>(x); Keep(); }));
-        var v = Scroll(Body); int act = 0; foreach (var c in StoryMap.Chapters) { if (c.Act != act) { act = c.Act; var t = StoryMap.Acts[act - 1]; var h = UiStyle.Text(t[0] + t[1..].ToLower(), 14, 750, UiStyle.Amber); h.CustomMinimumSize = new Vector2(0, 24); h.VerticalAlignment = VerticalAlignment.Bottom; v.Add(h); } v.Add(new ChapterRow(c, StoryMap.Of(p, c), Can(c), () => Story?.Invoke(c.Id))); }
-        if (!begun) return; var over = Body.Add(new Button { Text = "Start over", Name = "over", SizeFlagsHorizontal = SizeFlags.ShrinkBegin }); bool sure = false; over.Pressed += () => { if (!sure) { sure = true; over.Text = "Press again to lose your place in the story"; return; } Rewards.NewStory(p); Keep(); Back(); Go(StoryPage); };
+        var v = Scroll(Body); int act = 0; foreach (var c in StoryMap.Chapters) { if (c.Act != act) { act = c.Act; var t = StoryMap.Acts[act - 1]; var h = UiStyle.Text(t[0] + t[1..].ToLower(), 14, 750, UiStyle.Amber); h.CustomMinimumSize = new Vector2(0, 24); h.VerticalAlignment = VerticalAlignment.Bottom; v.Add(h); } v.Add(new ChapterRow(c, StoryMap.Of(p, c), Can(c), () => Story?.Invoke(c.Id, false))); }
+        if (!begun && ck == null) return; var over = Body.Add(new Button { Text = "Start over", Name = "over", SizeFlagsHorizontal = SizeFlags.ShrinkBegin }); bool sure = false; over.Pressed += () => { if (!sure) { sure = true; over.Text = "Press again to lose your place in the story"; return; } Rewards.NewStory(p); p.Check = null; Keep(); Back(); Go(StoryPage); };
     }
 
     // ---- together: host, matches found in this house, an address
@@ -138,13 +138,13 @@ public partial class TitleScreen : ColumnScreen
 /// <summary>One chapter in the list: number, name, its line, and whether it is done or still closed.</summary>
 public partial class ChapterRow : Button
 {
-    readonly Chapter c; readonly bool open, done;
+    readonly Chapter c; readonly bool open, done, soon;
     public ChapterRow() { }
-    public ChapterRow(Chapter c, Place place, bool can, Action start) { this.c = c; open = place != Place.Locked && can; done = place == Place.Done; Name = "ch_" + c.Id; CustomMinimumSize = new Vector2(0, 52); Disabled = !open; FocusMode = open ? FocusModeEnum.All : FocusModeEnum.None; Pressed += start; }
+    public ChapterRow(Chapter c, Place place, bool can, Action start) { this.c = c; open = place != Place.Locked && can; done = place == Place.Done; soon = !can; Name = "ch_" + c.Id; CustomMinimumSize = new Vector2(0, 52); Disabled = !open; FocusMode = open ? FocusModeEnum.All : FocusModeEnum.None; Pressed += start; }
     public override void _Draw()
     {
         float a = open ? 1 : 0.42f, y = Size.Y / 2; void T(string t, float x, float at, int size, int w, Color k, HorizontalAlignment how = HorizontalAlignment.Left, float wide = -1) => DrawString(UiStyle.Font(w), new Vector2(x, at), t, how, wide, size, new Color(k, k.A * a)); T($"{c.N}", 0, y + 8, 22, 900, UiStyle.Bone, HorizontalAlignment.Center, 48); T(c.Title, 54, y - 2, 17, 850, Colors.White); T(c.Sub, 54, y + 17, 13, 600, UiStyle.Dim);
-        if (done) { var m = new Vector2(Size.X - 26, y); DrawPolyline(new[] { m + new Vector2(-7, 0), m + new Vector2(-2, 6), m + new Vector2(8, -6) }, UiStyle.Lure, 3, true); } else if (!open) { var m = new Vector2(Size.X - 26, y + 3); DrawRect(new Rect2(m - new Vector2(7, 4), new Vector2(14, 11)), new Color(UiStyle.Bone, 0.42f)); DrawArc(m - new Vector2(0, 4), 4.5f, Mathf.Pi, Mathf.Tau, 12, new Color(UiStyle.Bone, 0.42f), 2, true); }
+        if (done) { var m = new Vector2(Size.X - 26, y); DrawPolyline(new[] { m + new Vector2(-7, 0), m + new Vector2(-2, 6), m + new Vector2(8, -6) }, UiStyle.Lure, 3, true); } else if (!open) { if (soon) { T("later", 0, y + 5, 13, 700, UiStyle.Bone, HorizontalAlignment.Right, Size.X - 14); return; } var m = new Vector2(Size.X - 26, y + 3); DrawRect(new Rect2(m - new Vector2(7, 4), new Vector2(14, 11)), new Color(UiStyle.Bone, 0.42f)); DrawArc(m - new Vector2(0, 4), 4.5f, Mathf.Pi, Mathf.Tau, 12, new Color(UiStyle.Bone, 0.42f), 2, true); }
     }
 }
 
@@ -180,7 +180,9 @@ public sealed class EndResult { public string Title = "Victory", Line = ""; publ
     /// <summary>The three big numbers; null = height, things eaten, time.</summary>
     public (string, string)[] Big;
     /// <summary>What this match brought that is new, in one line.</summary>
-    public string News = ""; }
+    public string News = "";
+    /// <summary>What can be done now, the first one is the likely one; null = play again, main menu.</summary>
+    public (string Text, Action Do)[] Buttons; }
 
 /// <summary>The end of a match: the result, three big numbers, the rest small.</summary>
 public partial class EndScreen : Control
@@ -193,7 +195,7 @@ public partial class EndScreen : Control
         v.Add(UiStyle.Text(r.Title.ToUpper(), 60, 900, r.Won ? UiStyle.Gold : UiStyle.Red)); if (r.Line.Length > 0) v.Add(UiStyle.Text(r.Line, 19, 650, UiStyle.Bone, true)); if (r.News.Length > 0) v.Add(UiStyle.Text(r.News, 17, 800, UiStyle.Lure, true)); if (r.Goals.Count > 0) { var st = v.Add(new Block { CustomMinimumSize = new Vector2(0, r.Goals.Count * 27) }); st.Paint = b => { for (int i = 0; i < r.Goals.Count; i++) { bool d = r.Goals[i].Done; b.Star(new Vector2(11, 14 + i * 27), 11, d ? UiStyle.Gold : UiStyle.Faint); b.Say(r.Goals[i].Text, 32, 20 + i * 27, 16, 700, d ? Colors.White : UiStyle.Dim); } }; } var big = v.Add(new HBoxContainer()); foreach (var (n, t) in r.Big ?? new[] { ("Final height", UiSettings.Length(r.HeightM)), ("Things eaten", $"{r.Eaten:N0}"), ("Time", r.Time) }) { var c = big.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); c.AddThemeConstantOverride("separation", 0); c.Add(UiStyle.Text(t, 36, 900, Colors.White)); c.Add(UiStyle.Text(n, 14, 600, UiStyle.Dim)); }
         var g = v.Add(new GridContainer { Columns = 2 }); g.AddThemeConstantOverride("h_separation", 34); g.AddThemeConstantOverride("v_separation", 8); void Line(Node to, string a, string b, int size) { var h = to.Add(new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); var l = h.Add(UiStyle.Text(a, 15, 600, UiStyle.Dim)); l.SizeFlagsHorizontal = SizeFlags.ExpandFill; h.Add(UiStyle.Text(b, size, 800, Colors.White)); }
         foreach (var (a, b) in r.More) Line(g, a, b, 16); if (r.Score.Length > 0) { v.Add(new ColorRect { Color = UiStyle.Faint, CustomMinimumSize = new Vector2(0, 1) }); Line(v, r.Best ? "Score, a new best" : "Score", r.Score, 26); }
-        var row = v.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 10); first = row.Add(Btn("Play again", true)); first.Pressed += () => { if (age > 0.6) Again?.Invoke(); }; var m = row.Add(Btn("Main menu", false)); m.Pressed += () => { if (age > 0.6) Menu?.Invoke(); }; age = 0; Visible = true; first.CallDeferred(Control.MethodName.GrabFocus);
+        var row = v.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 10); first = null; foreach (var (text, act) in r.Buttons ?? new[] { ("Play again", () => Again?.Invoke()), ("Main menu", (Action)(() => Menu?.Invoke())) }) { var q = row.Add(Btn(text, first == null)); first ??= q; q.Pressed += () => { if (age > 0.6) act(); }; } age = 0; Visible = true; first.CallDeferred(Control.MethodName.GrabFocus);
     }
     /* a key still held from the fight must not press a button: both answer only after 0.6 s */
     public override void _Process(double dt) { if (Visible) age += dt; }

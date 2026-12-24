@@ -23,7 +23,7 @@ public partial class UiDemo : Node
         ui.Start += m => { Back("city_" + (m.Hour > 20 ? "night" : "day")); if (m.Hour is > 17 and < 20) Back("sea_sunset"); Fill(4.2f, 0); ui.ShowPlay(); }; ui.Restarted += () => ui.ShowPlay(); ui.ToTitle += () => Back("title"); if (!arg.ContainsKey("test")) All(); if (arg.ContainsKey("shots")) _ = Shots(); else if (arg.ContainsKey("test")) _ = Test();
     }
     string told = "";
-    void All() { ui.Title.Story = id => told = id + " " + ui.Title.Mine.StoryLevel; ui.Title.AllChapters = true; ui.Title.Mine = new(); ui.Title.Together = (where, who, n) => told = $"{where} {who} {n}"; ui.Title.Home(); }
+    void All() { ui.Title.Story = (id, _) => told = id + " " + ui.Title.Mine.StoryLevel; ui.Title.AllChapters = true; ui.Title.Mine = new(); ui.Title.Together = (where, who, n) => told = $"{where} {who} {n}"; ui.Title.Home(); }
     void Back(string n) { var p = $"res://ui/demo/{n}.jpg"; bg.Texture = ResourceLoader.Exists(p) ? GD.Load<Texture2D>(p) : null; }
     static ImageTexture map; static ImageTexture Map()
     {

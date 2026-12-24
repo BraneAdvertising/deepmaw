@@ -130,8 +130,8 @@ public sealed class HostSession
     {
         for (int packets = 0; packets < 4 && g.EventsSent < _log.Count; packets++)   // a late guest gets the past in portions
         {
-            var w = new BitWriter(_out); w.U((uint)Msg.Event, 8); w.U((uint)g.EventsSent, 32); int n = 0;
-            while (g.EventsSent + n < _log.Count && w.Bits < (NetConst.MaxPacket - 30) * 8) { WorldEvent e = _log[g.EventsSent + n++]; w.Bool(true); w.U(e.Kind, 8); w.Var(e.A); w.Var(e.B); w.Var(e.C); w.Var(e.D); }
+            var w = new BitWriter(_out); w.U((uint)Msg.Event, 8); w.U((uint)g.EventsSent, 32); int n = 0, near = 0;
+            while (g.EventsSent + n < _log.Count && w.Bits < (NetConst.MaxPacket - 30) * 8) { WorldEvent e = _log[g.EventsSent + n++]; w.Bool(true); w.U(e.Kind, 8); w.Var(e.A - near); near = e.A; bool more = e.B != 0 || e.C != 0 || e.D != 0; w.Bool(more); if (more) { w.Var(e.B); w.Var(e.C); w.Var(e.D); } }   // a swallowed island is thousands of neighbours: 2 bytes each
             w.Bool(false); Send(g.Peer, _out.AsSpan(0, w.Bytes), true); g.EventsSent += n;
         }
     }
