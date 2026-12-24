@@ -57,7 +57,7 @@ import { meleeClock } from './melee_feel.js'; import { meleeCam, meleeCamReset }
 import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
-import { primeMini } from './tiers/mini.js';   /* SPEED */
+import { SHARD_LIT } from './shards.js'; import { primeMini } from './tiers/mini.js';   /* SPEED */
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
 import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { gapOf } from './apart.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
@@ -333,7 +333,7 @@ export class Game {
       this._stage = 'furnish'; progress(0.4, 'Furnishing every room…'); await yieldUI();
       this.fx = new FX(this.scene, Q); this.nukes = new Nukes(this); /* DESTROY-B4 */ this.fx.setScale(this.H * this.pr, 62 + (this.fovBonus || 0));
       this.grp = new THREE.Group(); this.scene.add(this.grp);
-      this.atlas = makeAtlas({ scale: Q.atlas, aniso: Q.aniso, release: Q.atlas < 1, night: this.world.moodKey === 'night' /* ---- NIGHT ---- lit windows with a halo */ }); this.city.setShadowMode(Q.bldShadow === 'near' ? 'near' : 'all');
+      SHARD_LIT.value = this.world.moodKey === 'night' ? 0.3 : 0; /* rubble by night */ this.atlas = makeAtlas({ scale: Q.atlas, aniso: Q.aniso, release: Q.atlas < 1, night: this.world.moodKey === 'night' /* ---- NIGHT ---- lit windows with a halo */ }); this.city.setShadowMode(Q.bldShadow === 'near' ? 'near' : 'all');
       if (this.scale.last > 0 && !cfg.attract) primeMini();   /* SPEED: the atlas of the next world's cities, painted here and not in one frame of play */
       this.city.attach(this.grp, this.atlas); this.city.setGlow(this.world.mood.glow, 0.55);
       const total = this.city.queue.length;
