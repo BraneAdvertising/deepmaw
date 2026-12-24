@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Deepmaw.Core;
 
 /// <summary>What happened in a step. The engine side turns these into sound, effects and shaking; rules never call the engine.</summary>
-public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death, Unlock }
+public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death, Unlock, Shot }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 
@@ -18,6 +18,8 @@ public sealed class World
     public readonly List<Monster> Monsters = new();
     /// <summary>Lanes add their own systems here (people, traffic, police, buildings, story); they run in this order after the monsters.</summary>
     public readonly List<ISystem> Systems = new();
+    /// <summary>Tanks, launchers, aircraft and what they fire (core/Sim/Army.cs): written by the fight, drawn by the effects.</summary>
+    public readonly Army Army = new();
     /// <summary>What stands in the way of a body; the city sets it.</summary>
     public IObstacles Obstacles;
     /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>

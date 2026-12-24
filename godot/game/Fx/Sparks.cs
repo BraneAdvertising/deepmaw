@@ -50,8 +50,8 @@ public partial class Chunks : MultiMeshInstance3D
     {
         var r = new Rng(11); var v = new Vector3[8]; for (int i = 0; i < 8; i++) v[i] = new Vector3((i & 1) - 0.5f, (i >> 1 & 1) - 0.5f, (i >> 2) - 0.5f) * r.Range(0.62f, 1.12f) + new Vector3(r.Range(-0.12f, 0.12f), r.Range(-0.12f, 0.12f), r.Range(-0.12f, 0.12f));
         int[][] f = { new[] { 0, 1, 3, 2 }, new[] { 5, 4, 6, 7 }, new[] { 4, 0, 2, 6 }, new[] { 1, 5, 7, 3 }, new[] { 2, 3, 7, 6 }, new[] { 4, 5, 1, 0 } }; var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); st.SetSmoothGroup(uint.MaxValue);
-        foreach (var q in f) foreach (int t in new[] { 0, 2, 1, 0, 3, 2 }) { var a = v[q[t]]; st.AddVertex(a); }
-        st.GenerateNormals(); st.SetMaterial(m); var mesh = st.Commit(); if (mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Normal].AsVector3Array()[0].Dot(mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex].AsVector3Array()[0]) < 0) GD.PrintErr("Chunks: faces look inwards"); return mesh;
+        foreach (var q in f) foreach (var t in new[] { new[] { 0, 1, 2 }, new[] { 0, 2, 3 } }) { Vector3 a = v[q[t[0]]], c = v[q[t[1]]], d = v[q[t[2]]]; if ((c - a).Cross(d - a).Dot(a + c + d) > 0) (c, d) = (d, c); st.AddVertex(a); st.AddVertex(c); st.AddVertex(d); }   // clockwise seen from outside
+        st.GenerateNormals(); st.SetMaterial(m); return st.Commit();
     }
     public void Add(Vector3 at, Vector3 v, float size, Color tint, float life, float floor, float heat = 0, float metal = 0, float flat = 1)
     { if (n < most) { var r = new Vector3(GD.Randf() - 0.5f, GD.Randf() - 0.5f, GD.Randf() - 0.5f).Normalized(); p[n++] = new C { P = at, V = v, Axis = r.LengthSquared() < 0.5f ? Vector3.Up : r, Size = size, Tint = tint, Life = life, Floor = floor, Heat = heat, Metal = metal, Flat = flat, Spin = (GD.Randf() - 0.5f) * 14, Angle = GD.Randf() * 6, Seed = n }; } }
