@@ -27,6 +27,7 @@ void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
 	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
 	if (plunged) { o.y += hole(o.xz).x; u.y += hole(u.xz).x; v.y += hole(v.xz).x; }
+	if (look_ball.w > 0.5) o.y -= 0.02 * max(0.0, distance(p, look_ball.xy) - 126000.0);   /* from high up the smooth sea of the look lane lies there (game/Look/FarSea.cs); two at one height tore each other to rings */
 	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(ball(o), 1.0)).xyz; }   // wp stays on the flat world: waves, foam and coast go by it
 vec3 behind(vec2 uv, mat4 inv) { float z = max(textureLod(depth_tex, uv, 0.0).r, 1e-6); /* the sky is far, not nowhere */ vec4 v = inv * vec4(uv * 2.0 - 1.0, z, 1.0); return v.xyz / v.w; }
 // What the water mirrors of the shore, the houses and the monsters: the bent ray is followed through the picture. xyz colour, w how sure. Steps come from the graphics level (Look/Quality.cs), 0 = the sky alone.
@@ -48,11 +49,12 @@ void fragment() {
 	r1 = mix(vec3(0.5), r1, exp(-far * 0.0035)); r2 = mix(vec3(0.5), r2, exp(-far * 0.012)); vec3 r4 = texture(ripples, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / 389.0 - w * time * 0.008).xyz;   // each size of ripple goes before its tile can be made out
 	float calm = mix(0.32, 1.0, smoothstep(0.0, 45.0, s)), gust = 0.65 + 0.7 * r3.z; vec2 sl = ((r1.xy - 0.5) * 0.55 + (r2.xy - 0.5) * 0.42 + (r3.xy - 0.5) * 0.45 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.3) * calm * (1.0 + 0.5 * gale) * gust * (0.6 + 0.8 * r4.z); float flat_far = exp(-far * 0.0006);
 	N = normalize(N + vec3(-sl.x, 0.0, -sl.y) * mix(0.45, 1.0, flat_far));
-	if (eye_wet && CAMERA_POSITION_WORLD.y < wp.y && dot(CAMERA_POSITION_WORLD - wp, N) < 0.0) {   // seen from below (under.gdshaderinc)
-		vec3 eye = CAMERA_POSITION_WORLD, v = normalize(wp - eye); vec2 fine = ((r2.xy - 0.5) * 1.1 + (r1.xy - 0.5) * 0.7) * exp(-far * 0.03); vec3 n = normalize(N + vec3(-fine.x, 0.0, -fine.y)), go = refract(v, -n, 1.33);
+	vec3 face = cross(dFdx(wp), dFdy(wp)); if (face.y < 0.0) face = -face;   // the wave itself says which side one sees: its ripples, asked at a flat angle, said now this, now that, in patches with hard edges
+	if (eye_wet && dot(CAMERA_POSITION_WORLD - wp, face) < 0.0) {   // seen from below (under.gdshaderinc)
+		vec3 eye = CAMERA_POSITION_WORLD, v = normalize(wp - eye); vec3 r5 = texture(ripples, mat2(vec2(0.5, 0.866), vec2(-0.866, 0.5)) * p / 2.3 + w * time * 0.16).xyz, r6 = texture(ripples, p.yx / 0.83 - w * time * 0.31).xyz; vec2 fine = ((r2.xy - 0.5) * 1.1 + (r1.xy - 0.5) * 0.7) * exp(-far * 0.03) + (r5.xy - 0.5) * 0.75 * exp(-far * 0.07) + (r6.xy - 0.5) * 0.45 * exp(-far * 0.2) /* right over the lens the large ones alone leave smooth patches */; vec3 n = normalize(N + vec3(-fine.x, 0.0, -fine.y)), go = refract(v, -n, 1.33);
 		float win = water_window(v, n); vec4 at = PROJECTION_MATRIX * VIEW_MATRIX * vec4(eye + go * 4000.0, 1.0); vec2 look = at.w > 0.0 ? clamp(at.xy / at.w * 0.5 + 0.5, 0.002, 0.998) : SCREEN_UV;
-		vec3 above = textureLod(screen_tex, look, 2.0).rgb, deepc = water_mirror(v, n, max(0.0, wp.y - eye.y), eye); float white = shore_foam(s, shore.y, along(p), shore.w, 1.0); float pat0 = texture(foam_tile, p / 5.3).x;
-		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = mix(mix(deepc, above * vec3(0.86, 0.97, 0.98), win), sea_tint.rgb * 2.2 + 0.12 * sea_sun.w, 0.8 * smoothstep(1.0 - white, 1.22 - 0.72 * white, pat0) * smoothstep(0.0, 0.12, white)); }
+		vec3 above = textureLod(screen_tex, look, 2.0).rgb, deepc = water_mirror(v, n, max(0.0, wp.y - eye.y), eye); deepc = mix(deepc, max(deepc, sea_tint.rgb * 1.25 + vec3(0.05, 0.045, 0.03) * (0.3 + sea_sun.w)), 0.75 * smoothstep(60.0, 8.0, s));   /* in the shallows it mirrors the bright sand */ float white = shore_foam(s, shore.y, along(p), shore.w, 1.0); float pat0 = texture(foam_tile, p / 5.3).x;
+		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = mix(mix(deepc, above * vec3(0.86, 0.97, 0.98), win), mix(deepc, sea_tint.rgb * 2.2 + 0.12 * sea_sun.w, 0.6), 0.7 * smoothstep(0.9 - white, 1.5 - 0.72 * white, pat0) * smoothstep(0.0, 0.12, white)); }
 	else {
 	vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, Vw = ball_turn(normalize(CAMERA_POSITION_WORLD - at), wp, -1.0);   /* seen from the flat world; NORMAL turns with the ball at the end */
 	 N = normalize(N + Vw * max(0.0, 0.06 - dot(N, Vw)) * 1.2); vec3 R = reflect(-Vw, N); R.y = 0.5 * (R.y + sqrt(R.y * R.y + 0.03)); N = normalize(Vw + normalize(R));   // a facet that turns away from the eye is hidden by the one before it: what is seen there mirrors the sky low down

@@ -31,10 +31,10 @@ public static class Growth
     public static float EarlyBonus(float r) => r <= 120 ? StageBonus(0, r) : Ladder.Rate(bonus, r);
     static float StageBonus(int stage, float r) => 1 + 1.4f * (1 - Num.Smooth(1, 6.5f, r));
     public static float RateCap(float r) => r <= 120 ? StageCap(0, r) : Ladder.Rate(cap, r);
-    static float StageCap(int stage, float r) => RateSmall * MathF.Min(1, MathF.Pow(RateR / r, RateExp)) * (stage == 0 ? 1 + 3 * Num.Smooth(6, 30, r) : Ladder.Stages[stage].Pace);
+    static float StageCap(int stage, float r) => RateSmall * MathF.Min(1, MathF.Pow(RateR / r, RateExp)) * (stage == 0 ? 1 + 3 * Num.Smooth(8, 40, r) : Ladder.Stages[stage].Pace);
     /// <summary>In the city meals count more and more from 18 m up, because houses do not grow with the monster (web: lateK, lateGov of the first tier).</summary>
-    public static float LateBonus(float r) => r <= 7 ? 1 : r <= 120 ? StageLate(0, r) : Ladder.Rate(late, r);
-    static float StageLate(int stage, float r) => stage == 0 ? 1 + 45 * Num.Smooth(7, 40, r) : 1;
+    public static float LateBonus(float r) => r <= 8 ? 1 : r <= 120 ? StageLate(0, r) : Ladder.Rate(late, r);
+    static float StageLate(int stage, float r) => stage == 0 ? 1 + 30 * Num.Smooth(8, 40, r) : 1;
     /// <summary>0 hatchling, 1, 2, 3 full grown: which model is shown.</summary>
     public static int Form(float r) => r < 1.8f ? 0 : r < 6 ? 1 : r < 17 ? 2 : 3;
 }
