@@ -40,7 +40,7 @@ public partial class Main : Node3D
 
     public override void _Ready()
     {
-        var began = Stopwatch.StartNew(); Lap.Load(null); shot = Arg("walkshots") == null ? Arg("shot") : null; shotAfter = shot == null ? -1 : ArgF("after", 2); if (shot == null && Arg("walkshots") == null && Arg("reel") == null && Arg("norehearsal") == null) { rehearsal = Rehearsal.Start(); if (Arg("notranslate") == null) translate = Beforehand.Start(); } bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
+        var began = Stopwatch.StartNew(); Lap.Load(null); SeaTiles.Begin(); shot = Arg("walkshots") == null ? Arg("shot") : null; shotAfter = shot == null ? -1 : ArgF("after", 2); if (shot == null && Arg("walkshots") == null && Arg("reel") == null && Arg("norehearsal") == null) { rehearsal = Rehearsal.Start(); if (Arg("notranslate") == null) translate = Beforehand.Start(); } bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
         Setup ??= new MatchSetup { Weather = Enum.TryParse<Weather>(Arg("weather", "clear"), true, out var sky) ? sky : Weather.Clear, Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; if (Enum.TryParse<Species>(Arg("who"), true, out var kind)) Setup.Hero = kind; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules?.Far ?? true); Lap.Load("rules: town, crowd, isles");
