@@ -246,6 +246,91 @@ These are hand counts, not measurements.
 
 
 
+# Rules: what nobody had read
+
+Read-only review of the left-out parts of godot/core. Nothing was edited, built or run. Every find comes from reading only and none was reproduced. All paths are under godot/. I checked REVIEW_DEC24.md and found none of these seven in it.
+
+## Finds, worst first
+
+**1. A story checkpoint is never written to disk when it is made**
+- **Where:** core/Story/StoryRun.cs:274 (`Save`) and game/Story/StoryGame.cs:147.
+- **Cause:** `StoryRun.Save` only sets `Profile.Check = Checked = c` in memory. StoryGame calls `Keep.Save()` only when a chapter is won (:147) and on "From the start" (:154). The other callers of `Keep.Save` / `Keep.Finish` are the end of an ordinary match, the story pages of the menu, and `Tell`, where it erases the checkpoint. The Quit path saves nothing.
+- **In play:** chapter 10, "Outgrow the ISLES" (5,914 m) is reached and the checkpoint made. The player goes to the title and quits, or the game crashes. At the next start the checkpoint is gone and chapter 10 begins again at its entry size (276 m by default). It survives only if something else happens to save first. `Tries++` in `Lose` (:282) is lost the same way.
+- **Repair:** in StoryGame add a field `Checkpoint kept;` and put this in `Panel()` just before the Lost/Won line:
+  `if (Run.Checked != kept) { kept = Run.Checked; if (dir == null && bot == null && (Linked == null || Run.Profile == Keep.Now)) Keep.Save(); }`
+- **Sure:** 97 %. I searched every `Keep.` call in game/.
+
+**2. Opening any chapter from the list deletes the checkpoint of the chapter in progress**
+- **Where:** game/Ui/GameLink.cs:113 (`Tell`) and core/Story/StoryRun.cs:274.
+- **Cause:** `if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); }`. The chapter list passes `goOn = false`.
+- **In play:** with a checkpoint in chapter 10, clicking chapter 2 to replay it silently erases the chapter 10 checkpoint and writes that to disk. A checkpoint made during the replay would overwrite it as well.
+- **Repair, three parts:**
+  - In `Tell`: `if (!goOn && save.Check?.Chapter == id) {...}`
+  - In `StoryRun.Save`, replace the last statement: `Checked = c; if (Profile.Check == null || Profile.Check.Chapter == Chapter.Id || !Profile.Done.Contains(Chapter.Id)) Profile.Check = c;`
+  - In StoryGame.cs:152, so that a replay can still offer its own checkpoint: `check = Run.Profile.Check?.Chapter == Chapter.Id ? Run.Profile.Check : Run.Checked`
+- `Rewards.Finish` already clears only the checkpoint of its own chapter, so it needs no change.
+- **Sure:** 97 %.
+
+**3. "Swallow every rival" is given without swallowing every rival**
+- **Where:** core/Modes/Stars.cs:16, `new(Goal.SwallowAll, kills >= g.Setup.Rivals.Count)`.
+- **In play:**
+  - With 0 rivals, 0 >= 0 is true. Any Free Play match that ends, also by the clock or a defeat, gives the star and the lasting medal.
+  - In the wide world rivals come back after 120 s, so swallowing the same one twice counts as two.
+- **Repair:** count different victims:
+  `var eaten = new HashSet<int>(); foreach (var n in g.Notices) if (n.What == News.Swallowed && n.Who == g.Hero.Id) eaten.Add(n.Whom);`
+  then `new(Goal.SwallowAll, g.Setup.Rivals.Count > 0 && eaten.Count >= g.Setup.Rivals.Count)`.
+  `Rewards.Of` reads the same notices the same way. The only `Notices.Clear` I found is in Rehearsal.
+- **Sure:** 97 % for 0 rivals. About 85 % for the double count: I did not check that a returning rival keeps its id.
+
+**4. In space the hero can dive without a bottom and is safe from every rival there**
+- **Where:** core/Monster/Monster.cs:161-163 (`Fall`) and core/Monster/Monster.Dive.cs:26.
+- **Cause:** in space the ground is -1e10 and `sea = 1.25 R`, so `Depth` is about 1e10 and `deep` is always true.
+- **In play:** holding dive in chapters 12 and 13, or in Free Play off the Earth, sinks the hero at half its pace for as long as the key is held. Below about 1.2 R it is `Hidden`, so rivals ignore it. Beyond 1.6 R nobody can swallow it, and it can eat almost nothing. It is not a trap: on release it rises at 0.4 of its pace, so coming up takes about 1.25 times as long as going down.
+- **Intent:** the port notes say of the web version's swimming "not in space".
+- **Repair:** `bool deep = Depth > 1.27f * R && g > -1e9f;`
+- **Watch for:** `deep` is used again lower in `Fall`, for the plunge after a jump. In space that part would then set `Vy = 0`, which looks right to me.
+- **Sure:** 85 %. I found nothing that masks `In.Down` in space.
+
+**5. "Restart" in the pause menu does not restart a story chapter**
+- **Where:** game/Story/StoryGame.cs:32 with :27.
+- **Cause:** Restart calls `Open(Chapter, null)`, but `_Ready` then does `From ??= save.Check` when the checkpoint belongs to this chapter. "From the start" on the defeat screen sets the checkpoint to null first, for this very reason.
+- **In play:** after a checkpoint, Restart goes back to the checkpoint and never to the chapter's start.
+- **Repair:** `ui.Restarted += () => { if (dir == null && bot == null && save.Check?.Chapter == Chapter.Id) { save.Check = null; Keep.Save(); } Open(Chapter, null); };`
+  If going to the checkpoint is what you want, rename the button instead.
+- **Sure:** 95 % about the behaviour. Whether it is intended is your call.
+
+**6. Free Play in "The city" can be set up so that it never ends**
+- **Where:** core/Modes/Match.cs:139-147 (`Judge`).
+- **In play:** choose Free Play, "The city", no time limit (the default), and either 0 rivals or "Fighting starts: Never". The 90 % devoured ending is for Feast only, there is no clock, and with Truce = float.MaxValue nobody can be swallowed. The only way out is the pause menu. The match then keeps `Ending.None`, so `Rewards.Of` records nothing: no stars, score or tallest.
+- **Repair:** in the devoured line use
+  `(Setup.Kind == ModeKind.Feast || Setup.Kind == ModeKind.Free && !Wide && (Minds.Count == 0 || Setup.Truce > 1e9f)) && Devoured >= 0.9f`
+- **Sure:** 95 % about the logic. It may be meant as a sandbox.
+
+**7. Skipping in the first 0.4 s of a scene silences it without skipping it (small)**
+- **Where:** game/Story/StoryGame.cs:62 and core/Story/StoryRun.cs:128.
+- **Cause:** `SceneRun.Skip` refuses before 0.4 s, but `film.Skipped(); voice.Hush();` run anyway. They remove the title card and stop the voice.
+- **In play:** a player still pressing a button when a scene starts sees it run on without its card and first line.
+- **Repair:** let `StoryRun.Skip()` return bool (false on both early returns). In the solo branch: `else if (!Run.Skip()) { GetViewport().SetInputAsHandled(); return; }`
+- **Sure:** 90 %.
+
+## Dropped after checking
+- **`Profile.Num` clamps at 1e18:** harmless. No saved value gets that high. Chapter 13 has only one required goal, so it never makes a checkpoint, and `Tallest` uses the true size, not the told one.
+
+## Suspected, not proven
+- `Suburb.Branch` avoids gardens but not the `taken` areas, so a side street could be painted through a warehouse row. Farm lanes avoid only paved ground and could cross another farm. Both would be mostly cosmetic.
+- `Rewards.Finish` overwrites the entry of the next chapter on a replay, also with a smaller hero. The comment there suggests this is intended.
+- `MoveK` is 0 while a monster is headless, so one that loses its head under water would hang there until that ends. I did not check whether this can happen.
+
+## Read and found clean
+- **Story:** Scenes and Scene (line counts match the texts, cues survive a skip, no scene that hangs), Crossings, StoryTexts, Voice.
+- **City:** Doors, FarHouses, FarPlan, Joiner, Kinds, and Suburb apart from the above. No endless loop, and no far blocks in each other or in water.
+- **Others:** Pack, Play, Sound, SafeFile (beyond what REVIEW_DEC24 has), Fingerprint, Rehearsal, MatchSetup.
+- **MathF:** sine and cosine give NaN from |x| >= 1e9. `Sea.Height` guards at 1e8, and I found no other caller with such large values in what I read.
+- **State into a second match:** the mutable statics are tuning values, the kit cache, `StoryNet.Voice` and the rehearsal counter. None carries play over.
+
+**Read only in part, so not vouched for:** City/Ruin.cs (most of it; no fault seen), City/KitData (generated data, first parts only), Story/StoryPilot.cs (only the start of its lines; a test player).
+
+
 # Interface, saves, settings
 
 Read-only review of godot (HEAD 34788dc8). I only read and searched. Nothing was edited, built or run, so every finding comes from the code and none was seen in play. Worst first.
