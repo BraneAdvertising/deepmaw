@@ -7,13 +7,13 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>Starts a match, moves the rules on in even steps and lets the views draw the state between two steps.
-/// For tests: -- --shot=file.png --after=3 --r=5 --bot --walk=yaw --size=1280x720 --hour=18</summary>
+/// For tests: -- --shot=file.png --after=3 --r=5 --at=x,z --yaw=a --pitch=b --bot --walk=yaw --size=1280x720 --hour=18 --quality=low</summary>
 public partial class Main : Node3D
 {
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
-    Controls controls; ChaseCamera camera; FoodView food; KaijuView hero; Label hud; SeaView sea;
+    Controls controls; ChaseCamera camera; Stage stage; bool warm; KaijuView hero; Label hud; SeaView sea;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
     public static string Arg(string name, string fallback = null)
@@ -29,31 +29,40 @@ public partial class Main : Node3D
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
         World = new World((uint)ArgF("seed", 7)); Scatter.Fill(World);
-        float th = ArgF("place", 1), r = ArgF("r", 0.4f), d = World.Island.CoastAt(th) - (6 + 3 * r);
+        float th = ArgF("place", MathF.PI / 2), r = ArgF("r", 0.4f), d = World.Island.CoastAt(th) - (6 + 3 * r);
         Player = World.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
-        AddChild(new LookStandIn(ArgF("hour", 16)));
-        AddChild(new IslandView(World.Island));
+        if (Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = World.Island.HeightAt(Player.X, Player.Z); }
+        if (Arg("quality") is string q) Levels.Set(q); AddChild(stage = new Stage(World, ArgF("hour", 16)));
         AddChild(sea = new SeaView(World.Island, World.Sea));
-        AddChild(food = new FoodView(World.Food));
         AddChild(hero = new KaijuView(Player));
         AddChild(camera = new ChaseCamera(Player));
+        camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
         AddChild(controls = new Controls(camera));
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
+        if (shot == null) Warm(layer);
+        if (Arg("play") != null) GetTree().CreateTimer(ArgF("play", 10)).Timeout += () => { GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}, warm {warm}"); GetTree().Quit(); };   // a plain start, as a player has it
         GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
+    }
+
+    /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
+    async void Warm(CanvasLayer over)
+    {
+        warm = true; var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect); over.AddChild(sheet); await stage.Warm(camera); sheet.QueueFree(); warm = false;
     }
 
     public override void _Process(double delta)
     {
+        if (warm) return;
         t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt();
-        if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) Hunt(); World.Step(); food.Apply(World.Events); World.Events.Clear(); }   // a picture: play ahead without drawing
+        if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) Hunt(); World.Step(); stage.Apply(World.Events); World.Events.Clear(); }   // a picture: play ahead without drawing
         int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
-        food.Apply(World.Events); camera.Apply(World.Events); World.Events.Clear();
-        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
+        stage.Apply(World.Events); camera.Apply(World.Events); World.Events.Clear();
+        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); stage.Draw(clock.Blend, camera.GlobalPosition, camera.Arm); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
     }
