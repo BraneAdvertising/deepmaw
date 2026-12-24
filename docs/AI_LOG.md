@@ -1528,3 +1528,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture: docs/art/r33/fx_army.jpg.
 - Not verified: a real GPU, phones by eye, online play with a second player (turrets on the guest's screen), the fort chapter by eye, sound against the later death of helicopters, sunset, R above 8 by eye.
 - Open: docs/FX.md points 9 to 13.
+
+## 2026-12-24 Round 34, lane PLAY: owner's report (docs/FEEDBACK34.md), graphics level and spawns
+- Goal: 1. changing the graphics level crashes the game; 2. the 1.9 s stall right after it; 3. monsters appear next to the player. The commits 07c99e8, 3c316a3 and the one after it stand on origin/main 9ec733c and can go live without the rest of this branch.
+- 1. Measured before: a change between Medium, High and Ultra with a world up made 15 to 33 new programs in one go (44 in the menu), a frame of up to 2.9 s in software, and the rest whenever it came into view. Now Game.setQuality leaves a world that is up alone: resolution at once (glow and ambient shadow off when going down), the level itself in the next build(), after the old world was freed; the settings say so. 0 new programs in six changes, in the menu and in play; six starts at changing levels leave no programs or textures behind.
+- 2. Not reproduced. Growing from R 7 to 11 made no step over 120 ms, neither without a change nor after one, on the old code. The record puts the stall at most 4.6 s after a change, so the same cause is likely, not proven.
+- 3. js/apart.js: one least distance (city 8 x both sizes + 25 m, later worlds 10 x both sizes), used at every start, change of world and return of a rival. Found: 7 body lengths after the map curls into a globe although the rival had been 13 away, 4 in chapter 11, 6 to 10 at a start in worlds 1 to 3, 7.5 m in Free Play "Right away" at the smallest size.
+- Tests: new tools/test/quality.js and spawn.js, both in run_all.sh. On the fix alone, PASS: quality, spawn, truce, ultra on the last commit; smoke, seam, carry life 11 to 12, duel, fight on 3c316a3; restart_chunks, bench, menu on 07c99e8. tools/test/ultra.js changed: it looked for High in a running world, now after the next start.
+- Not verified: the crash itself (software renderer, no Direct3D, no lost context seen), so "fixed" rests on the removed cause; online; phones.
