@@ -22,6 +22,7 @@ run review_slow env PART=slow node review.js
 run review_wet env PART=wet node review.js
 run review_crowd env PART=crowd node review.js
 run review_hide env PART=hide node review.js
+run net_slow node net_slow.js
 run body    node body.js
 run clinch  node clinch.js
 run destruction node destruction.js

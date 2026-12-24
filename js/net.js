@@ -109,7 +109,7 @@ export class Net {
     if (this.slim > 0) { this.slim--; delete s.b; if (s.ev) s.ev = s.ev.slice(-3); }
     this.tr.send(s, (e) => { if (!this.slim) console.warn('net: a report was refused', e.message); this.slim = 40; });   /* the room takes 4096 bytes at most and keeps the old report otherwise: the friend would see a frozen world. Two seconds without what can wait */
     /* it is there but no longer in this match (the page was loaded again, the world could not be built) */
-    if (this.ph === 'play' && g && !this.lost && !bye && this.peer && !this.peer.me) { if (!this.strayAt) this.strayAt = now(); else if (now() - this.strayAt > (this.hadMe ? 3000 : 15000)) this.peerLost(); } else this.strayAt = 0;
+    if (this.ph === 'play' && g && !this.lost && !bye && this.peer && !this.peer.me) { if (!this.strayAt) this.strayAt = now(); else if (now() - this.strayAt > (this.hadMe ? 3000 : this.peer.ph === 'ready' ? 60000 /* built, and slow with its first step: it comes */ : 15000)) this.peerLost(); } else this.strayAt = 0;
     // silence: the other PC closed the page or lost its connection
     if (this.ph === 'play' && g && !this.lost && !bye) { const q = (now() - this.peerAt) / 1000; if (q > LOST_S || (this.goneAt && now() - this.goneAt > GONE_S * 1000)) this.peerLost(); else if (q > WEAK_S && !this.weak) { this.weak = true; this.say('CONNECTION LOST', 'Waiting for your friend\u2026', 'hurt'); } }
   }
