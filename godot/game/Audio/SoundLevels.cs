@@ -10,6 +10,16 @@ public partial class SoundView
 {
     readonly SortedDictionary<string, List<float>> levelsHeard = new(); readonly SortedDictionary<string, (float On, double Sum, float Most)> bedsHeard = new(); readonly List<float> effects = new(); readonly bool trace = Main.Arg("soundtrace") != null; int over; double lastLevels;
     void Heard(string name, float lufs) { if (!levelsHeard.TryGetValue(name, out var l)) levelsHeard[name] = l = new(); l.Add(lufs); if (trace) GD.Print($"AT {now:F2} {name} {lufs:F1}"); }
+    readonly bool mask = Main.Arg("soundmask") != null; readonly SortedDictionary<string, List<(float Over, float At, string By)>> masks = new();
+    /// <summary>--soundmask: by how many LU what matters stands over everything else at the moment it begins. Reckoned from the levels at the ear: single sounds fall 10 LU after 0.8 s, 25 after 2 s; music and beds as they are. Loudness only, not pitch.</summary>
+    void Masked(string name, float lufs, int self)
+    {
+        if (!(name is "hit" or "tear" or "chomp" or "down" or "breath" or "laser" or "nuke" || name.StartsWith("spot.") || name.EndsWith(".roar") || name.EndsWith(".hurt") || name.EndsWith(".die") || name.EndsWith(".hunt"))) return;
+        double sum = 1e-9; float most = -99; string by = ""; void Add(float l, string n) { sum += Math.Pow(10, 0.1 * l); if (l > most) { most = l; by = n; } }
+        for (int i = 0; i < voices.Length; i++) if (i != self && voices[i].P.Playing) { float age = now - voices[i].Began; Add(voices[i].Lufs - (age < 0.8f ? 0 : age < 2 ? 10 : 25), "single"); } foreach (var (k, h) in held) Add(h.Db + h.M, k.Item1); Add(Score.Level - Score.Aside + (Around.Survival ? 4 : 0) + 6 * Mood.Heat, "music"); if (self >= 0 && sting is { Playing: true }) Add(sting.VolumeDb + 9, lastSting);
+        if (!masks.TryGetValue(name, out var l)) masks[name] = l = new(); l.Add((lufs - (float)(10 * Math.Log10(sum)), lufs, by));
+    }
+    void MaskTable() { foreach (var (n, l) in masks) { var near = l.Where(q => q.At > -35).OrderBy(q => q.Over).ToList(); if (near.Count > 0) GD.Print($"MASK {n} {near.Count} median {near[near.Count / 2].Over:F1} worst tenth {near[near.Count / 10].Over:F1} least {near[0].Over:F1}, under -3: {near.Count(q => q.Over < -3)}, mostly by {near.GroupBy(q => q.By).OrderByDescending(g => g.Count()).First().Key}"); } }
     void Levels()
     {
         float dt = (float)Math.Min(0.1, now - lastLevels); lastLevels = now; foreach (var (k, h) in held) { float at = h.Db + h.M; if (at < -60) continue; bedsHeard.TryGetValue(k.Item1, out var b); bedsHeard[k.Item1] = (b.On + dt, b.Sum + dt * MathF.Pow(10, 0.1f * at), MathF.Max(b.On > 0 ? b.Most : -99, at)); }
@@ -18,6 +28,7 @@ public partial class SoundView
     }
     void LevelTable()
     {
+        MaskTable();
         foreach (var (n, l) in levelsHeard) { l.Sort(); GD.Print($"LEVEL {n} {l.Count} {l[l.Count / 2]:F1} {l[^1]:F1}"); } foreach (var (n, b) in bedsHeard) GD.Print($"BED {n} {b.On:F1} {10 * Math.Log10(b.Sum / b.On):F1} {b.Most:F1}");
         effects.Sort(); if (effects.Count > 0) GD.Print($"LIMITER peaks before it: median {effects[effects.Count / 2]:F1}, one in a hundred {effects[(int)(0.99 * effects.Count)]:F1}, most {effects[^1]:F1} dBFS; over its ceiling in {100.0 * over / effects.Count:F1} % of the pictures");
     }
