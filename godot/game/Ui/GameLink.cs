@@ -16,8 +16,10 @@ public partial class GameLink : Node
     static readonly string[] Modes = { "Duel", "Feast", "Free Play", "Survival" }; static readonly string[] Names = { "deepmaw", "ferrox", "gormaul", "skritch" };
     UiRoot ui; Main game; SurvivalGame foot; TitleStage living; Deepmaw.Game.Net.OnlineGame net; bool joined; double since, leaveAt = Main.ArgF("leave", 0); ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new(), part = new();
 
+    void Speed() => GetTree().ChangeSceneToFile("res://game/speed.tscn");
     public override void _Ready()
     {
+        if (Main.Arg("speedtest") != null) { SetProcess(false); CallDeferred(nameof(Speed)); return; }   // the speed test of the real game (Look/SpeedTest.cs)
         if (Main.Arg("same") != null) { foreach (var (what, sum) in Deepmaw.Net.SameWorld.Sums()) GD.Print($"{sum:x16} {what}"); QuitGuard.Now(GetTree()); return; }   // two PCs that print the same can play together (core/Net/SameWorld.cs)
         ProcessMode = ProcessModeEnum.Always; ProcessPriority = 20; bool shot = (Main.Arg("shot") ?? Main.Arg("strip")) != null, direct = shot || Main.Arg("uishot") == null && (Main.Arg("bot") ?? Main.Arg("r") ?? Main.Arg("mode") ?? Main.Arg("walk") ?? Main.Arg("playfor")) != null || Main.Arg("play") != null;
         Log.Begin(); if (Main.Arg("selftest") != null) { AddChild(new SelfTest()); return; }
