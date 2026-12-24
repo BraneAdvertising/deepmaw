@@ -142,8 +142,8 @@ def base_input(mat):
         if not c.is_linked and e.is_linked and max(c.default_value[:3]) < .02: c = e
         return (c.links[0].from_socket if c.is_linked else tuple(c.default_value)), (a.links[0].from_socket if a.is_linked else float(a.default_value))
     e = next((n for n in mat.node_tree.nodes if n.type == 'EMISSION'), None); t = next((n for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE'), None)
-    if e and e.inputs['Color'].is_linked: return e.inputs['Color'].links[0].from_socket, 1.
-    return (t.outputs['Color'], 1.) if t else ((.5, .5, .5, 1), 1.)
+    if e and e.inputs['Color'].is_linked: return e.inputs['Color'].links[0].from_socket, t.outputs['Alpha'] if t else 1.
+    return (t.outputs['Color'], t.outputs['Alpha']) if t else ((.5, .5, .5, 1), 1.)
 
 
 def as_emission(o, what):
@@ -200,7 +200,7 @@ def thickness(o, L):
     from mathutils.bvhtree import BVHTree
     b = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]); w = np.zeros(len(o.data.vertices), np.float32)
     for i, v in enumerate(o.data.vertices):
-        h = b.ray_cast(v.co - v.normal * L * .0008, -v.normal, L * .2); w[i] = 1 - float(ss(.010, .024, (h[3] or L * .2) / L)) if h[0] is not None else .5
+        h = b.ray_cast(v.co - v.normal * L * .0008, -v.normal, L * .2); w[i] = 1 - float(ss(.016, .036, (h[3] or L * .2) / L)) if h[0] is not None else .5
     e = np.empty(len(o.data.edges) * 2, np.int32); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
     for _ in range(2):
         s = w.copy(); n = np.ones_like(w)
@@ -236,7 +236,7 @@ def noise(p, seed=0, octaves=4):
 
 def alive(c, pos, nrm, L, T):
     """From the colours of a scan to those of a living animal. c linear colour, pos metres, nrm the direction of the skin, L length. T: list of steps [name, ...]."""
-    y = .5 - pos[..., 1] / L; z = pos[..., 2] / L; lum = lambda q: (q * (.25, .65, .1)).sum(-1, keepdims=True); med = lambda l: max(1e-3, float(np.median(l[l > 1e-4]))) if (l > 1e-4).any() else 1.
+    lum = lambda q: (q * (.25, .65, .1)).sum(-1, keepdims=True); med = lambda l: max(1e-3, float(np.median(l[l > 1e-4]))) if (l > 1e-4).any() else 1.
     for s in T:
         k, a = s[0], s[1:]
         if k == 'gain': c = c * np.array(a if len(a) == 3 else [a[0]] * 3, np.float32)
@@ -272,6 +272,28 @@ def material(name, col, nor, rough=.4, orm=None, alpha=False, double=False, spec
     else: b.inputs['Roughness'].default_value = rough
     if emit: nt.links.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = emit
     m.use_backface_culling = not double; return m
+
+
+def keep_skins(o, name, look, L, size=1024, k=1., b=0., rough=.12, glow=None):
+    """For clear animals made of many sheets and cards: their own UV and pictures stay, only smaller and in our colours."""
+    def find(m, sock):
+        q = [l.from_node for l in sock.links]; seen = set()
+        while q:
+            n = q.pop(0)
+            if n.type == 'TEX_IMAGE' and n.image: return n.image
+            if n not in seen: seen.add(n); q += [l.from_node for i in n.inputs for l in i.links]
+    def read(im):
+        w, h = im.size
+        if max(w, h) > size: im.scale(max(1, w * size // max(w, h)), max(1, h * size // max(w, h))); w, h = im.size
+        a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(h, w, 4)
+    o.data.uv_layers[0].name = 'UVMap'; o.data.uv_layers['UVMap'].active_render = True; out = []
+    for i, m in enumerate(o.data.materials):
+        p = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None); c = n = None; f = np.ones(3); al = 1.
+        if p: c = find(m, p.inputs['Base Color']) or find(m, p.inputs['Emission Color']); n = find(m, p.inputs['Normal']); f = np.array(p.inputs['Base Color'].default_value[:3]); al = float(p.inputs['Alpha'].default_value)
+        else: c = next((q.image for q in m.node_tree.nodes if q.type == 'TEX_IMAGE' and q.image), None)          # a material without light
+        a = read(c) if c else np.ones((8, 8, 4), np.float32) * np.append(f, al)
+        rgb = alive(linear(a[..., :3]) if c else a[..., :3], None, None, L, look); im = image('%s_%d_color' % (name, i), np.concatenate([srgb(rgb), np.clip(a[..., 3:] * k + b * (a[..., 3:] > .004), 0, 1)], -1), alpha=True, q=88); nm = image('%s_%d_normal' % (name, i), read(n)[..., :3], data=True, q=86) if n else None; say('skin', i, m.name, c and c.name, 'alpha %.2f..%.2f' % (a[..., 3].min(), a[..., 3].max())); out.append(material('%s_%d' % (name, i), im, nm, rough, alpha='blend', double=True, emit=glow))
+    for i, m in enumerate(out): o.data.materials[i] = m
 
 
 # ---------------------------------------------------------------- skeletons and clips
@@ -330,15 +352,18 @@ def spine(L, n=7, root=.32, z=0.):
     return B, c
 
 
-def rig_swim(objs, L, kind='side', n=7, root=.32, amp=.09, wave=1.1, seconds=1.2, head=.25, wings=None, z=0.):
-    """A body that swims by bending: side (fish, sharks) or updown (whales). amp: swing of the tail tip as a part of the length; wings: flippers (parts of the length: x joint, s place along the body, z, tip (x, s, z), from s0 to s1) get a bone each."""
+def rig_swim(objs, L, kind='side', n=7, root=.32, amp=.09, wave=1.1, seconds=1.2, head=.25, wings=None, z=0., jaw=None):
+    """A body that swims by bending: side (fish, sharks) or updown (whales). amp: swing of the tail tip as a part of the length; wings: flippers (parts of the length: x joint, s place along the body, z, tip (x, s, z), from s0 to s1) get a bone each. jaw: dict(s, z: the hinge; s1, z1: middle of the opening at the lips; open: degrees) adds a lower jaw and a clip `bite`."""
     B, c = spine(L, n, root, z); B = [('root', (0, 0, z), (0, L * .1, z), None)] + [(a, b, d, p or 'root') for a, b, d, p in B]; fin = []
+    if jaw: B.append(('jaw', (0, L * (.5 - jaw['s']), jaw['z'] * L), (0, L * (.5 - jaw['s1']), (jaw['z1'] - .02) * L), 'head'))
     if wings:
         w = wings; q = lambda x, sx, zz: (x * L, L * (.5 - sx), zz * L)
         for sd, x in (('L', -1), ('R', 1)): B.append(('fin' + sd, q(x * w['x'], w['s'], w['z']), q(x * w['tip'][0], w['tip'][1], w['tip'][2]), 'root')); fin.append('fin' + sd)
     arm = armature('rig', B)
     for o in objs:
         v = co(o.data); s = .5 - v[:, 1] / L; cuts = [root - (c[1] - c[0]) * 1.6] + c; w = chain_w(s, cuts); W = {'head': w[0]}; W.update({'s%d' % (i + 1): w[i + 1] for i in range(n)})
+        if jaw:
+            u = (s - jaw['s']) / (jaw['s1'] - jaw['s']); line = (jaw['z'] + (jaw['z1'] - jaw['z']) * u) * L; a = ss(-.12, .22, u) * ss(-.0015 * L, .0015 * L, line - v[:, 2]) * (s < jaw['s'] + .03); W['jaw'] = W['head'] * a; W['head'] = W['head'] * (1 - a)
         for f, x in zip(fin, (-1, 1)):
             u = v[:, 0] * x / L; k = wings.get('soft', .025); a = ss(wings['x'] - k * .5, wings['x'] + k, u) * (s > wings['s0']) * (s < wings['s1'])
             for k in W: W[k] = W[k] * (1 - a) if k not in fin else W[k]
@@ -353,7 +378,13 @@ def rig_swim(objs, L, kind='side', n=7, root=.32, amp=.09, wave=1.1, seconds=1.2
         for i in range(n): a = math.atan(slope(m[i], p)); R['s%d' % (i + 1)] = turn(arm, 's%d' % (i + 1), ax, sg * (a - prev)); prev = a
         for f, x in zip(fin, (-1, 1)): R[f] = turn(arm, f, (0, 1, 0), x * math.radians(wings.get('flap', 7)) * math.sin(2 * math.pi * p + 1.2))
         return R
-    clip(arm, 'swim', seconds, pose); return arm
+    clip(arm, 'swim', seconds, pose)
+    if jaw:
+        def bite(p):          # opens and throws the head up, snaps shut, tears to both sides
+            R = pose((p * max(1, round(.9 / seconds * 2)) + 0) % 1 if seconds < 1.8 else p); o = ss(0, .26, p) * (1 - ss(.36, .46, p)); o += .35 * ss(.52, .6, p) * (1 - ss(.66, .74, p)); sh = math.sin(p * 6 * math.pi) * ss(.42, .5, p) * (1 - ss(.85, 1., p)); A = math.radians(jaw.get('open', 30)); o = float(o)
+            R['jaw'] = turn(arm, 'jaw', (1, 0, 0), -A * o * .72); R['head'] = turn(arm, 'head', (1, 0, 0), A * .28 * o) @ turn(arm, 'head', (0, 0, 1), .16 * float(sh)) @ R['head']; return R
+        clip(arm, 'bite', max(.9, min(1.6, seconds * .7)), bite, steps=24)
+    return arm
 
 
 def rig_wings(objs, L, half, y0=.0, n=4, amp=28, wave=.22, seconds=2.4, tail=5, x0=.12, root=.5, lag=.1, tailamp=.06, z=0.):

@@ -11,13 +11,13 @@ def wings(half, **k): return lambda S, o, L: S.rig_wings(o, L, half * L, **k)
 
 # ---- sharks
 SH = dict(tex=2048, lod=BIG, rough=.46)
-R['hammerhead'] = dict(SH, L=3.4, straight=3, look=[('unred', .9), ('sat', .7), ('back', .36, .38, .37, .75, -.1, .7), ('belly', .86, .87, .85, .7, .1, .7), ('gain', 1.05)], rig=side(amp=.085, wave=1.0, seconds=1.7))
-R['reef_shark'] = dict(SH, L=1.8, straight=3, look=[('unred', 1), ('sat', .75), ('back', .42, .43, .42, .7, -.1, .7), ('belly', .88, .88, .86, .75, .1, .7), ('gain', 1.05)], rig=side(amp=.09, wave=1.05, seconds=1.25))
+R['hammerhead'] = dict(SH, L=3.4, straight=3, look=[('unred', .9), ('sat', .7), ('back', .36, .38, .37, .75, -.1, .7), ('belly', .86, .87, .85, .7, .1, .7), ('gain', 1.05)], rig=side(amp=.085, wave=1.0, seconds=1.7, jaw=dict(s=0.0856, z=-0.04, s1=0.064, z1=-0.0438, open=24)))
+R['reef_shark'] = dict(SH, L=1.8, straight=3, look=[('unred', 1), ('sat', .75), ('back', .42, .43, .42, .7, -.1, .7), ('belly', .88, .88, .86, .75, .1, .7), ('gain', 1.05)], rig=side(amp=.09, wave=1.05, seconds=1.25, jaw=dict(s=0.113, z=-0.0351, s1=0.084, z1=-0.0293, open=24)))
 R['swell_shark'] = dict(SH, L=1., tex=1024, lod=(8000, 2400, 500), straight=3, look=[('unred', .35), ('contrast', 1.1)], rough=.5, rig=side(amp=.1, wave=1.25, seconds=1.6))
 R['angel_shark'] = dict(SH, L=1.5, tex=1024, lod=(8000, 2400, 500), straight=2, look=[('unred', .5), ('tint', .55, .47, .36, .35)], rough=.55, rig=side(amp=.08, wave=1.0, seconds=1.8, root=.5))
-R['great_white'] = dict(SH, L=4.8, nose='-Y', straight=2, parts=0, look=[('gain', 1.0)], rig=side(amp=.085, wave=.95, seconds=1.9))
-R['tiger_shark'] = dict(SH, L=4.2, nose='-Y', straight=2, parts=0, look=[('gain', .8), ('contrast', 1.15)], rig=side(amp=.09, wave=1.0, seconds=2.0))
-R['megalodon'] = dict(SH, sub=1, L=16., nose='+Z', up='+Y', straight=2, parts=0, look=[], rig=side(amp=.08, wave=.9, seconds=3.6))
+R['great_white'] = dict(SH, L=4.8, nose='-Y', straight=2, parts=0, look=[('gain', 1.0)], rig=side(amp=.085, wave=.95, seconds=1.9, jaw=dict(s=0.136, z=-0.0965, s1=0.089, z1=-0.1027, open=30)))
+R['tiger_shark'] = dict(SH, L=4.2, nose='-Y', straight=2, parts=0, look=[('gain', .8), ('contrast', 1.15)], rig=side(amp=.09, wave=1.0, seconds=2.0, jaw=dict(s=0.0973, z=-0.0355, s1=0.053, z1=-0.0312, open=28)))
+R['megalodon'] = dict(SH, sub=1, L=16., nose='+Z', up='+Y', straight=2, parts=0, look=[], rig=side(amp=.08, wave=.9, seconds=3.6, jaw=dict(s=0.122, z=-0.0505, s1=0.075, z1=-0.0511, open=32)))
 
 # ---- whales: the fluke beats up and down, slowly
 WH = dict(tex=2048, lod=BIG, rough=.4, parts=0)
@@ -65,16 +65,16 @@ R['sea_turtle'] = dict(L=1.2, nose='-Y', parts=0, tex=2048, lod=(9000, 2800, 600
 
 # ---- fish. Scans of fresh fish; `look` brings back what fades after death
 FT = dict(tex=1024, lod=(4200, 1200, 260), rough=.33, straight=3)
-def fish(n, L, seconds=.7, amp=.09, wave=1.0, look=(), **k): R[n] = dict(FT, L=L, look=list(look), rig=side(amp=amp, wave=wave, seconds=seconds, n=k.pop('bones', 5)), **k)
+def fish(n, L, seconds=.7, amp=.09, wave=1.0, look=(), bones=5, **k): R[n] = {**FT, 'L': L, 'look': list(look), 'rig': side(amp=amp, wave=wave, seconds=seconds, n=bones), **k}
 fish('bluefin_tuna', 2.4, .8, .06, .9, fins=(.24, .27, .30, .6), tex=2048, lod=(7000, 2000, 400), rough=.27, look=[('gain', 1.15), ('back', .10, .15, .24, .6, .2, .9)])
 fish('yellowfin_tuna', 1.8, .75, .06, .9, tex=2048, lod=(7000, 2000, 400), rough=.27, look=[('gain', 1.15), ('sat', 1.3), ('back', .10, .16, .26, .5, .2, .9)])
-fish('barracuda', 1.2, .8, .06, 1.1, rough=.27, look=[('gain', 1.2), ('sat', .7)])
-fish('trevally', .8, .6, .07, look=[('gain', 1.2), ('sat', .8)], rough=.28)
-fish('yellowtail', 1.1, .7, .07, look=[('gain', 1.15), ('sat', 1.2)], rough=.28)
-fish('mackerel', .4, .45, .08, look=[('gain', 1.15), ('sat', 1.3)], rough=.26)
+fish('barracuda', 1.2, .8, .06, 1.1, rough=.27, fins=(.5, .5, .42, .8), look=[('gain', 1.2), ('sat', .7)])
+fish('trevally', .8, .6, .07, fins=(.42, .42, .36, .5), look=[('gain', 1.2), ('sat', .8)], rough=.28)
+fish('yellowtail', 1.1, .7, .07, fins=(.55, .5, .16, .5), look=[('gain', 1.15), ('sat', 1.2)], rough=.28)
+fish('mackerel', .4, .45, .08, fins=(.42, .44, .40, .7), look=[('gain', 1.15), ('sat', 1.3)], rough=.26)
 fish('sardine', .22, .4, .09, fins=(.55, .56, .50, .85), look=[('gain', 1.25), ('sat', 1.2)], rough=.25, lod=(2600, 700, 160))
 fish('parrotfish', .6, .8, fins=(.10, .42, .50, .6), look=[('sat', 1.35), ('gain', 1.25)])
-fish('blacktip_grouper', .4, .9, look=[('sat', 1.15), ('gain', 1.15)])
+fish('blacktip_grouper', .4, .9, fins=(.62, .16, .07, .6), look=[('sat', 1.15), ('gain', 1.15)])
 fish('barred_grouper', .9, 1.1, .08, look=[('sat', 1.1), ('gain', 1.1)])
 fish('snapper', .4, .7, look=[('sat', 1.25), ('gain', 1.2)])
 fish('seabream', .6, .8, look=[('gain', 1.1)])
@@ -111,6 +111,22 @@ R['moon_jelly'] = dict(JZ, L=.45, skip=('Object_4',), look=[('gain', .8, 1.05, 1
 R['crown_jelly'] = dict(JZ, L=.5, look=[('tint', .80, .13, .10, .8), ('gain', 1.2)], fade=al(.85, .25), glow=.12, rig=bell(rim=.72, bell0=.28, squeeze=.2, n=4, wave=.12, seconds=2.4))
 R['spotted_jelly'] = dict(JZ, L=.7, look=[('tint', .55, .60, .72, .5), ('gain', 1.7)], fade=al(.8, .15), rig=bell(rim=.3, squeeze=.2, wave=.09, seconds=2.2))
 R['box_jelly'] = dict(JZ, L=1.4, look=[('gain', .55, .75, .9)], fade=al(.42, .03), rig=bell(rim=.4, squeeze=.16, wave=.12, seconds=1.6))
-R['cauliflower_jelly'] = dict(JZ, src='lion_jelly', L=1.0, lod=(12000, 3200, 640), look=[('sat', .85)], fade=al(.85, .12), rig=bell(rim=.28, squeeze=.17, wave=.09, seconds=2.4))
-R['comb_jelly'] = dict(JZ, L=.4, look=[('gain', 2.2, 2.8, 3.2)], fade=al(.9, .06), glow=.35, rig=bell(rim=.4, squeeze=.04, wave=.1, seconds=3.4))
+R['cauliflower_jelly'] = dict(JZ, src='lion_jelly', L=1.0, lod=(12000, 3200, 640), look=[('sat', .85)], keep=(.95, .03), rig=bell(rim=.28, squeeze=.17, wave=.09, seconds=2.4))
+R['comb_jelly'] = dict(JZ, L=.4, look=[('gain', 2.2, 2.8, 3.2)], keep=(1., 0.), glow=.35, rig=bell(rim=.4, squeeze=.04, wave=.1, seconds=3.4))
 R['siphonophore'] = dict(JZ, L=2.4, lod=(12000, 3200, 640), look=[('tint', .95, .42, .16, .8), ('gain', 2.2)], fade=al(.8, .15), glow=.12, rig=side(amp=.05, wave=1.3, seconds=5., n=9, root=.1, head=.6))
+
+# ---- the big ones: opponents (js/leviathan.js). In life smaller; here they are the size the game gives them
+def _bull(v, L): return np.stack([v[:, 0] * 1.32, v[:, 1], v[:, 2] * 1.22], 1)
+R['bull_shark'] = dict(SH, src='reef_shark', L=3.2, straight=3, shape=_bull, look=[('unred', 1), ('sat', .6), ('back', .36, .36, .35, .75, -.1, .7), ('belly', .84, .84, .81, .75, .1, .7)], rig=side(amp=.08, wave=1., seconds=1.6, jaw=dict(s=0.113, z=-0.0428, s1=0.084, z1=-0.0357, open=26)))
+R['nightgape'] = dict(L=14., src='anglerfish', nose='-X', tex=2048, lod=(12000, 3400, 700), parts=0, rough=.38, look=[('gain', 1.6)], rig=side(amp=.05, wave=.8, seconds=3.2, root=.5, n=4))
+
+# ---- reef fish made by hand by their authors
+def _copper(c, pos, d, L, S):          # the author's fish is violet; the living copperband butterflyfish is silver white with orange bands
+    k = np.clip((c[..., 2:3] - c[..., :1] * .9) * 5, 0, 1); l = (c * (.3, .6, .1)).sum(-1, keepdims=True); return c * (1 - k) * (1.25, .95, .6) + np.array([.86, .88, .84]) * np.clip(l * 2.6 + .18, 0, 1.1) * k
+RF = dict(sub=1, parts=0, straight=0)
+fish('clownfish', .11, .5, .1, nose='-Y', look=[('gain', 1.1)], **RF)
+fish('blue_tang', .24, .7, .08, nose='-Y', look=[('gain', .8, 1.6, 1.9)], **RF)
+fish('butterflyfish', .18, .6, .07, nose='+X', paint=_copper, **RF)
+fish('angelfish', .36, .9, .07, nose='-X', look=[('gain', 1.3)], **RF)
+fish('anglerfish', .22, 1.6, .05, src='anglerfish_b', nose='-X', tex=2048, lod=(8000, 2400, 500), parts=0, straight=0, look=[('gain', .9)], bones=4)
+fish('spiny_angler', .3, 1.8, .05, src='anglerfish_c', nose='-X', lod=(9000, 2600, 560), parts=0, straight=0, look=[('gain', 1.4)], bones=4)

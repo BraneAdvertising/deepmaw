@@ -21,6 +21,10 @@ def build(name):
     if r.get('shape'): S.put(hi.data, r['shape'](S.co(hi.data), L))
     if r.get('add'): hi = S.join([hi] + r['add'](S, L))
     S.smooth(hi); S.say('loaded', S.tris(hi), 'triangles', round(time.time() - t0), 's'); lod = r.get('lod', (9000, 2600, 500)); size = r.get('tex', 1024); ext = L * r.get('ext', .006)
+    if r.get('keep'):
+        S.keep_skins(hi, name, r.get('look', []), L, size, *r['keep'], rough=r.get('rough', .12), glow=r.get('glow')); objs = [S.cut(S.dup(hi, name + '_LOD0'), lod[0])]
+        for i, k in enumerate(lod[1:]): objs.append(S.cut(S.dup(objs[-1], '%s_LOD%d' % (name, i + 1)), k))
+        import bpy; bpy.data.objects.remove(hi); return finish(name, objs, r['rig'](S, objs, L), size, t0)
     lo = S.dup(hi, name + '_LOD0')
     if r.get('remesh'): S.remesh(lo, L * r['remesh'])
     S.cut(lo, lod[0]); skin(S, r, lo, hi, name, size, ext, L); S.say('pictures taken', round(time.time() - t0), 's'); objs = [lo]

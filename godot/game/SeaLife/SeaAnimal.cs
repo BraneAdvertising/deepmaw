@@ -39,14 +39,14 @@ public partial class SeaAnimal : Node3D
     static void Dress(string kind, MeshInstance3D m)
     {
         string s = kind.StartsWith("kelp") || kind == "sea_grass" ? "sway" : kind.EndsWith("jelly") ? "jelly" : null; if (s == null) return;
-        var t = Shaded(m, s); if (s == "sway") t.SetShaderParameter("height", m.GetAabb().Size.Y); m.MaterialOverride = t;
+        for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) { var t = Shaded(m, s, i); if (s == "sway") t.SetShaderParameter("height", m.GetAabb().Size.Y); m.SetSurfaceOverrideMaterial(i, t); }
     }
 
     static readonly Dictionary<Material, ShaderMaterial> made = new();
     /// <summary>The model's own pictures in one of the shaders of shaders/sea_life.</summary>
-    public static ShaderMaterial Shaded(MeshInstance3D m, string shader)
+    public static ShaderMaterial Shaded(MeshInstance3D m, string shader, int surface = 0)
     {
-        var b = (BaseMaterial3D)m.Mesh.SurfaceGetMaterial(0); if (made.TryGetValue(b, out var t)) return t;
-        t = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/sea_life/{shader}.gdshader") }; t.SetShaderParameter("albedo_tex", b.AlbedoTexture); t.SetShaderParameter("normal_tex", b.NormalTexture); if (shader == "swim") t.SetShaderParameter("roughness", b.Roughness); return made[b] = t;
+        var b = (BaseMaterial3D)m.Mesh.SurfaceGetMaterial(surface); if (made.TryGetValue(b, out var t)) return t;
+        t = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/sea_life/{shader}.gdshader") }; t.SetShaderParameter("albedo_tex", b.AlbedoTexture); t.SetShaderParameter("normal_tex", b.NormalTexture); if (shader == "jelly") { t.SetShaderParameter("glow_strength", b.EmissionEnabled ? b.EmissionEnergyMultiplier : 0); t.SetShaderParameter("glow", b.EmissionEnabled ? new Color(.9f, .95f, 1) : new Color(0, 0, 0)); } if (shader == "swim") t.SetShaderParameter("roughness", b.Roughness); return made[b] = t;
     }
 }
