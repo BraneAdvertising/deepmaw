@@ -4,6 +4,7 @@ uniform float half_size = 980.0;
 uniform float time = 0.0;
 uniform vec4 waves[16];
 uniform vec2 wave_t[16];
+uniform float gale = 0.0;   // 0 a fair breeze .. 1 a storm (Core.Sea.Gale)
 const float PERIOD = 7.5;
 #include "shore.gdshaderinc"
 vec3 surface(vec2 p, float cell, out vec4 sh) {

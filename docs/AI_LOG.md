@@ -1695,3 +1695,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: godot/test 10 PASS, probe PASS, the main scene draws without errors.
 - Not verified: a real card, frame time, wakes of rivals by eye, motion beyond the one strip of 2.1 s.
 - Weak: at night the swell away from the moon is faint; by day dark patches remain on the open sea from 16 m, softer than before; a thin dark dashed line under the front of the foam roll (strip, frames 5 to 8); no spray.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 4: core split, wind, first storm (look unfinished)
+- core/Sea/Sea.cs is the swell now, core/Sea/Surf.cs the breakers (sea session's file; both parts of the class Sea). Sea.Gale 0..1 goes from a fair breeze to a storm; uniform "gale" in waves.gdshaderinc. The longest waves are up to 140 m now, so the calm sea differs a little from step 3.
+- Look: far reflection smoother and bluer by day. Storm: white caps and streaks are in, but the caps are blobs that look like ice floes, not breaking crests, and the swell hardly reads as 3 m high: NOT done.
+- Nothing sets Gale in a match yet (weather does not exist in core). Breakers do not grow with it.
+- Tests: godot/test with a new check (higher waves 1.06 m calm, 3.42 m storm, back to the same after); --probe PASS calm and storm. Picture: docs/art/port/sea_4.jpg (storm at R 3, 20, from the beach; half a gale at R 8; fair weather below).
+- Not verified: a real card, frame time, the storm in motion.

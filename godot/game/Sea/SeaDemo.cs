@@ -12,7 +12,7 @@ public partial class SeaDemo : Node3D
     {
         if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
         shot = Main.Arg("shot"); t = Main.ArgF("t", 20); float hour = Main.ArgF("hour", 16); isle = new Island(7, 560); Light(hour);
-        AddChild(new IslandView(isle)); sea = new Core.Sea(isle); AddChild(view = new SeaView(isle, sea));
+        AddChild(new IslandView(isle)); sea = new Core.Sea(isle) { Gale = Main.ArgF("gale", 0) }; AddChild(view = new SeaView(isle, sea));
         float th = Main.ArgF("place", 1), d = isle.CoastAt(th) - Main.ArgF("back", 14), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, look = th + Main.ArgF("turn", 0.35f), p = Main.ArgF("pitch", -0.06f);
         if (Main.ArgF("swim", 0) is var r && r > 0) { Swimmer(isle, sea, r, th); return; }
         AddChild(cam = new Camera3D { Fov = 60, Far = 20000, Near = 0.1f }); var eye = new Vector3(x, MathF.Max(isle.HeightAt(x, z), 0) + Main.ArgF("eye", 1.7f), z); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Cos(look), MathF.Tan(p), MathF.Sin(look))); cam.MakeCurrent();
@@ -27,14 +27,15 @@ public partial class SeaDemo : Node3D
     /// <summary>A light of the demo's own, so that the sea can be judged before the look lane is merged: day, low sun, moon.</summary>
     void Light(float hour)
     {
-        float place = Main.ArgF("place", 1); bool night = hour > 20; float up = night ? 0.45f : MathF.Max(0.035f, MathF.Sin((hour - 6) / 12.6f * MathF.PI)), low = 1 - Num.Smooth(0.05f, 0.45f, up), a = place + (night ? 0.45f : 0.75f - 0.35f * low);
+        float place = Main.ArgF("place", 1); bool night = hour > 20; float gale = Main.ArgF("gale", 0); float up = night ? 0.45f : MathF.Max(0.035f, MathF.Sin((hour - 6) / 12.6f * MathF.PI)), low = 1 - Num.Smooth(0.05f, 0.45f, up), a = place + (night ? 0.45f : 0.75f - 0.35f * low);
         Color C(float r, float g, float b) => new(r, g, b); var top = night ? C(0.07f, 0.11f, 0.21f) : C(0.10f, 0.24f, 0.52f).Lerp(C(0.09f, 0.13f, 0.27f), low); var rim = night ? C(0.21f, 0.28f, 0.39f) : C(0.56f, 0.68f, 0.80f).Lerp(C(0.86f, 0.42f, 0.18f), low);
-        var sun = new DirectionalLight3D { LightColor = night ? C(0.62f, 0.75f, 1) : C(1, 0.95f, 0.87f).Lerp(C(1, 0.5f, 0.22f), low), LightEnergy = night ? 0.42f : 2.2f - 0.9f * low, LightAngularDistance = 0.5f, ShadowEnabled = true, DirectionalShadowMaxDistance = 300 }; AddChild(sun); sun.LookAtFromPosition(Vector3.Zero, new Vector3(-MathF.Cos(a), -up, -MathF.Sin(a)));
+        if (!night) { top = top.Lerp(C(0.30f, 0.34f, 0.38f), gale); rim = rim.Lerp(C(0.42f, 0.46f, 0.49f), gale); }
+        var sun = new DirectionalLight3D { LightColor = night ? C(0.62f, 0.75f, 1) : C(1, 0.95f, 0.87f).Lerp(C(1, 0.5f, 0.22f), low), LightEnergy = night ? 0.42f : (2.2f - 0.9f * low) * (1 - 0.8f * gale), LightAngularDistance = 0.5f, ShadowEnabled = true, DirectionalShadowMaxDistance = 300 }; AddChild(sun); sun.LookAtFromPosition(Vector3.Zero, new Vector3(-MathF.Cos(a), -up, -MathF.Sin(a)));
         AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, AmbientLightSource = Godot.Environment.AmbientSource.Sky, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = night ? 1.5f : 1.25f, GlowEnabled = true, GlowIntensity = 0.4f, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.00018f, FogLightColor = rim, FogSkyAffect = 0, FogAerialPerspective = 0.8f,
             Sky = new Sky { SkyMaterial = new ProceduralSkyMaterial { SkyTopColor = top, SkyHorizonColor = rim, SkyCurve = 0.13f, GroundBottomColor = rim * 0.4f, GroundHorizonColor = rim, SunAngleMax = night ? 3 : 12, SunCurve = 0.05f } } } });
     }
     Monster body; Core.Sea sea; Island isle; int strip, made;
-    /// <summary>--strip=8 --every=0.3: that many pictures with the same camera (file_0.png ...). --bend=0.3: the swimmer turns, in radians a second. --probe: heights of card and rules compared, no picture.</summary>
+    /// <summary>--strip=8 --every=0.3: that many pictures with the same camera (file_0.png ...). --bend=0.3: the swimmer turns, in radians a second. --gale=1: storm. --probe: heights of card and rules compared, no picture.</summary>
     public override void _Process(double delta)
     {
         if (frames == 0 && Main.Arg("probe") != null) { frames = -100000; Probe(); return; } if (frames < 0) return;

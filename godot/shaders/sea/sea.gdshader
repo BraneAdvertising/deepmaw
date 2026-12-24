@@ -22,10 +22,10 @@ void fragment() {
 	vec2 p = shore.xz; float far = length(VERTEX), s = off_shore(p); vec3 N = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); if (N.y < 0.0) N = -N;
 	vec2 w = vec2(0.76, 0.65); vec3 r1 = texture(ripples, p / 23.0 - w * time * 0.055).xyz, r2 = texture(ripples, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 6.1 - w.yx * time * 0.12).xyz, r3 = texture(ripples, mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * p / 71.0 - w * time * 0.022).xyz;
 	r1 = mix(vec3(0.5), r1, exp(-far * 0.0035)); r2 = mix(vec3(0.5), r2, exp(-far * 0.012)); vec3 r4 = texture(ripples, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / 389.0 - w * time * 0.008).xyz;   // each size of ripple goes before its tile can be made out
-	float calm = mix(0.32, 1.0, smoothstep(0.0, 45.0, s)), gust = 0.65 + 0.7 * r3.z; vec2 sl = ((r1.xy - 0.5) * 0.55 + (r2.xy - 0.5) * 0.42 + (r3.xy - 0.5) * 0.45 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.3) * calm * gust * (0.6 + 0.8 * r4.z); float flat_far = exp(-far * 0.0006);
+	float calm = mix(0.32, 1.0, smoothstep(0.0, 45.0, s)), gust = 0.65 + 0.7 * r3.z; vec2 sl = ((r1.xy - 0.5) * 0.55 + (r2.xy - 0.5) * 0.42 + (r3.xy - 0.5) * 0.45 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.3) * calm * (1.0 + 0.5 * gale) * gust * (0.6 + 0.8 * r4.z); float flat_far = exp(-far * 0.0006);
 	N = normalize(N + vec3(-sl.x, 0.0, -sl.y) * mix(0.45, 1.0, flat_far));
 	vec3 Vw = normalize(CAMERA_POSITION_WORLD - wp); N = normalize(N + Vw * max(0.0, 0.06 - dot(N, Vw)) * 1.2); vec3 R = reflect(-Vw, N); R.y = 0.5 * (R.y + sqrt(R.y * R.y + 0.03)); N = normalize(Vw + normalize(R));   // a facet that turns away from the eye is hidden by the one before it: what is seen there mirrors the sky low down
-	float melt = smoothstep(25.0, 700.0, far) * 0.88; vec3 Ns = N; N = normalize(mix(N, normalize(vec3(N.x * 0.35, 1.0, N.z * 0.35)), melt)); float nv = max(dot(normalize(mix(Ns, vec3(0.0, 1.0, 0.0), 0.35 + 0.5 * melt)), Vw), 0.02);   // far off a pixel holds many slopes: what one facet did there becomes roughness
+	float melt = smoothstep(25.0, 700.0, far) * 0.88; vec3 Ns = N; N = normalize(mix(N, normalize(vec3(N.x * 0.35, 1.0, N.z * 0.35)), melt)); float nv = max(dot(normalize(mix(Ns, vec3(0.0, 1.0, 0.0), 0.6 + 0.3 * melt)), Vw), 0.02);   // far off a pixel holds many slopes: what one facet did there becomes roughness
 	// the water between the eye and what lies behind it; the bent look first, the straight one if that would show something in front
 	vec3 bed = behind(SCREEN_UV, INV_PROJECTION_MATRIX); float thick = max(0.0, VERTEX.z - bed.z); vec2 uv = SCREEN_UV + (VIEW_MATRIX * vec4(N.x, 0.0, N.z, 0.0)).xy * vec2(1.0, -1.0) * 0.06 * clamp(thick, 0.0, 1.5) / max(1.0, far * 0.12);
 	vec3 bed2 = behind(uv, INV_PROJECTION_MATRIX); if (bed2.z > VERTEX.z) { uv = SCREEN_UV; bed2 = bed; } float path = length(bed2 - VERTEX), deep = max(0.0, wp.y - (INV_VIEW_MATRIX * vec4(bed, 1.0)).y);
@@ -33,7 +33,8 @@ void fragment() {
 	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep * 0.22)); 
 	// foam: born where the wave falls, left behind it, eaten up from its thin places
 	float fo = shore_foam(s, shore.y, shore.w, deep);
-	fo = max(fo, smoothstep(0.50, 0.95, (wp.y * 0.9 + 0.2) * smoothstep(60.0, 120.0, s) * (0.6 + 0.6 * r3.z)) * 0.55);
+	float cap = wp.y / mix(0.95, 1.5, gale) + mix(0.5, 0.9, gale) * (r3.z - 0.5) + 0.35 * (r4.z - 0.5); fo = max(fo, smoothstep(0.62, 1.15, cap + 0.22 * gale) * smoothstep(60.0, 120.0, s) * mix(0.55, 0.95, gale));   // white caps
+	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
 		float back = -along - 0.6, fade = exp(-max(back, 0.0) / (3.0 + 12.0 * pace)) * step(0.0, back) * (1.0 - body_turn), arm = exp(-pow((side - 0.45 - 0.34 * back) / (0.12 + 0.06 * back), 2.0)) * fade * 0.75; fo = max(fo, body.w * max(ring, pace * arm)); }
