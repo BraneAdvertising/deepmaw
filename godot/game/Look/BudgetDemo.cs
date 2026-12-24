@@ -1,5 +1,5 @@
 // What a picture costs, place by place: bash tools/port/budget.sh (godot/demo/budget.tscn). The running game at a fixed place; numbers that do not depend on the card: triangles, draw calls, shadows, memory, work of the processor.
-//   --spot=beach|walk|street|houses|town|isles|under|fight   --pic=f.png   --quality=high   --size=1920x1080   --play=20 (seconds played for the times)
+//   --spot=beach|walk|street|houses|town|isles|under|fight|rain   --pic=f.png   --quality=high   --size=1920x1080   --play=20 (seconds played for the times)
 // Counts are taken from a picture that stands still, each view's share by hiding it. The times are taken with drawing switched off, so that a software renderer does not disturb them.
 using System;
 using System.Collections.Generic;
@@ -13,23 +13,24 @@ namespace Deepmaw;
 public partial class BudgetDemo : Node3D
 {
     /// <summary>One fixed place. X, Z NaN: where the match starts. The speed test for the owner uses the same list.</summary>
-    public sealed record Spot(string Id, string Text, float R, float X, float Z, float Yaw, float Pitch, bool Fight = false);
+    public sealed record Spot(string Id, string Text, float R, float X, float Z, float Yaw, float Pitch, bool Fight = false, float Hour = 16, string Weather = "clear");
     public static readonly Spot[] Spots =
     {
         new("beach",  "beach, R 0.4",          0.4f, float.NaN, float.NaN, float.NaN, 0.2f), new("walk",   "street, R 0.8", 0.8f, 6, 60, MathF.PI, 0.2f), new("street", "street, R 3", 3, 60, 72, -MathF.PI / 2, 0.22f), new("houses", "street, R 8", 8, 0, 100, MathF.PI, 0.24f),
-        new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("skyline", "over the town, looking ahead, R 20", 20, 0, 200, MathF.PI, 0.24f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.1f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
+        new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.25f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
+        new("rain",   "street, night, rain", 3, 6, 60, MathF.PI, 0.2f, false, 22, "rain"),
     };
-    Main main; Spot spot; int frame; bool still; Rid vp; readonly List<(string name, Node3D node)> views = new(); readonly List<(string name, Count c)> shares = new(); Count all, noShadow; DirectionalLight3D sun; int turn = -1;
+    Main main; Spot spot; int frame; bool still; Vector2I full; Rid vp; readonly List<(string name, Node3D node)> views = new(); readonly List<(string name, Count c)> shares = new(); Count all, noShadow; DirectionalLight3D sun; int turn = -1;
     readonly record struct Count(long Tris, long Calls, long ShadowTris, long ShadowCalls) { public static Count operator -(Count a, Count b) => new(a.Tris - b.Tris, a.Calls - b.Calls, a.ShadowTris - b.ShadowTris, a.ShadowCalls - b.ShadowCalls); public override string ToString() => $"{Tris}|{Calls}|{ShadowTris}|{ShadowCalls}"; }
 
     public override void _Ready()
     {
-        spot = Array.Find(Spots, s => s.Id == Main.Arg("spot", "beach")); GetWindow().Mode = Window.ModeEnum.Windowed; var wh = Main.Arg("size", "1920x1080").Split('x'); GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); vp = GetViewport().GetViewportRid();
+        spot = Array.Find(Spots, s => s.Id == Main.Arg("spot", "beach")); GetWindow().Mode = Window.ModeEnum.Windowed; var wh = Main.Arg("size", "1920x1080").Split('x'); full = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); GetWindow().Size = new Vector2I(480, 270);   /* loading is drawn small */ vp = GetViewport().GetViewportRid();
         AddChild(main = new Main { Name = "Main", Setup = Setup(spot) }); main.AddChild(new Quality()); Stand(main, spot);
     }
     public static MatchSetup Setup(Spot s)
     {
-        var m = new MatchSetup { Seed = 7, Hour = 16, StartR = s.R }; if (!s.Fight) return m; m.Rules = Core.Modes.Setup.Duel(7); m.Rules.StartR = s.R; m.Rules.Truce = 0; m.StartR = s.R; return m;
+        var m = new MatchSetup { Seed = 7, Hour = s.Hour, StartR = s.R }; Main.Force = s.Weather == "clear" ? null : new() { ["weather"] = s.Weather }; if (!s.Fight) return m; m.Rules = Core.Modes.Setup.Duel(7); m.Rules.StartR = s.R; m.Rules.Truce = 0; m.StartR = s.R; return m;
     }
     /// <summary>Puts the hero and the camera of a new match on the place.</summary>
     public static void Stand(Main main, Spot s)
@@ -37,7 +38,7 @@ public partial class BudgetDemo : Node3D
         var I = main.World.Island; float x = s.X, z = s.Z, yaw = s.Yaw; if (s.Id == "beach") { z = I.CoastAt(MathF.PI / 2) - 8; x = 6; yaw = MathF.PI; }
         if (s.Id == "under") { x = 0; for (z = I.CoastAt(MathF.PI / 2); z < I.CoastAt(MathF.PI / 2) + 300 && I.HeightAt(0, z) > -11; z += 2) { } yaw = 2.4f; }
         Put(main.Player, x, z, yaw, I); foreach (var m in main.World.Monsters) if (m != main.Player) Put(m, x + MathF.Sin(yaw) * 5 * s.R, z + MathF.Cos(yaw) * 5 * s.R, yaw + MathF.PI, I);
-        if (s.Fight) main.Player.Powers.SetLevel(Power.Ray, 3); var c = Cam(main); c.Yaw = yaw; c.Pitch = s.Pitch; if (s.Id == "under") { main.Player.Y = main.Player.PrevY = I.HeightAt(x, z); }
+        if (s.Fight) main.Player.Powers.SetLevel(Power.Ray, 3); var c = Cam(main); c.Yaw = yaw; c.Pitch = s.Pitch; if (!InputMap.HasAction("dive")) InputMap.AddAction("dive"); if (s.Id == "under") Input.ActionPress("dive"); else Input.ActionRelease("dive"); if (s.Id == "under") { main.Player.Y = main.Player.PrevY = I.HeightAt(x, z); }
     }
     static void Put(Monster m, float x, float z, float yaw, Island I) { m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = MathF.Max(I.HeightAt(x, z), -0.72f * m.R); m.Yaw = m.PrevYaw = yaw; m.Vx = m.Vz = 0; }
     static ChaseCamera Cam(Main main) => main.GetChildren().OfType<ChaseCamera>().First();
@@ -50,7 +51,7 @@ public partial class BudgetDemo : Node3D
     /// <summary>Every view that draws: the children of Main, and of a plain container (Stage) its children.</summary>
     void Collect(Node n)
     {
-        foreach (var c in n.GetChildren()) if (c is Node3D v and not Camera3D and not Light3D) { if (v.GetType().Name is "Stage" or "Node3D") Collect(v); else if (v is VisualInstance3D || v.FindChildren("*", "VisualInstance3D", true, false).Any(x => x is not Light3D)) views.Add((v.GetType().Name, v)); }
+        foreach (var c in n.GetChildren()) if (c is Node3D v and not Camera3D and not Light3D) { if (v.GetType().Name is "Stage" or "Node3D" or "Look") Collect(v); else if (v is VisualInstance3D || v.FindChildren("*", "VisualInstance3D", true, false).Any(x => x is not Light3D)) views.Add((v.GetType().Name, v)); }
     }
     static long Programs() => (long)(RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsCanvas) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsMesh) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSurface) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsDraw) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSpecialization));
     static long MB(RenderingServer.RenderingInfo i) => (long)(RenderingServer.GetRenderingInfo(i) / 1048576);
@@ -60,7 +61,7 @@ public partial class BudgetDemo : Node3D
     {
         if (turn == -1)
         {
-            if (startTime < 0) { if (Quality.It.Warming || main.World.Time < 0.05f) return; startTime = main.World.Time; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + 0.6f) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
+            if (startTime < 0) { if (Quality.It.Warming || main.World.Time < 0.05f) return; startTime = main.World.Time; GetWindow().Size = full; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + (spot.Id == "under" ? 4 : 1.2f)) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
             main.SetProcess(false); if (still = frame++ > 3) { all = Now(); Collect(main); sun = GetTree().Root.FindChildren("*", "DirectionalLight3D", true, false).OfType<DirectionalLight3D>().FirstOrDefault(l => l.ShadowEnabled); if (Main.Arg("pic") is string f) GetViewport().GetTexture().GetImage().SaveJpg(f, 0.85f); turn = 0; frame = 0; Hide(); } return;
         }
         if (turn < views.Count) { if (frame++ < 3) return; shares.Add((views[turn].name, all - Now())); views[turn].node.Visible = was; turn++; frame = 0; if (turn < views.Count) Hide(); else if (sun != null) sun.ShadowEnabled = false; return; }

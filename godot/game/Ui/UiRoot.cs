@@ -12,6 +12,9 @@ public partial class UiRoot : CanvasLayer
 {
     public event Action<MatchSetup> Start; public event Action Restarted, ToTitle, Quit;
     public Hud Hud { get; private set; } public TitleScreen Title { get; private set; } public PauseScreen Pause { get; private set; } public EndScreen End { get; private set; } public Subtitles Subs { get; private set; } Label fps; string look; Input.MouseModeEnum before;
+    /// <summary>Something covers everything (loading): no HUD, no menu.</summary>
+    public bool Busy { get => busy; set { busy = value; Hud.Visible = !value && Playing && !Pause.Visible; } } bool busy;
+    public PartyScreen Party { get; private set; }
     /// <summary>Set for a match with other people: the menu opens, the game goes on. Line stands in that menu.</summary>
     public bool Live; public string LiveLine = "";
     public bool Playing { get; private set; } [Export] public bool OwnsWindow = true;
@@ -19,7 +22,7 @@ public partial class UiRoot : CanvasLayer
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; Layer = 10; UiSettings.Load(); UiSettings.Apply(GetWindow(), OwnsWindow); GetWindow().SizeChanged += Fit; UiSettings.Changed += OnChanged;
-        MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
+        MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); Party = this.Add(new PartyScreen { Visible = false }); MoveChild(Party, Pause.GetIndex()); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
         Title.Start = m => Start?.Invoke(m); Title.Quit = () => { Quit?.Invoke(); QuitGuard.Now(GetTree()); }; Pause.Resume = () => SetPaused(false); Pause.Restart = () => { SetPaused(false); Restarted?.Invoke(); }; Pause.Quit = () => { SetPaused(false); ShowTitle(); ToTitle?.Invoke(); }; End.Again = () => { End.Visible = false; Restarted?.Invoke(); }; End.Menu = () => { ShowTitle(); ToTitle?.Invoke(); };
         ShowTitle();
     }
@@ -28,13 +31,13 @@ public partial class UiRoot : CanvasLayer
     void OnChanged(string what) { fps.Visible = UiSettings.ShowFps; if (what == "hud" && look != UiSettings.HudLook) MakeHud(); }
     void MakeHud() { var old = Hud; var s = old?.S ?? new HudState(); look = UiSettings.HudLook; Hud = look == "comic" ? new HudComic() : new HudQuiet(); Hud.S = s; Hud.Name = "Hud_" + look; Hud.Visible = Playing; if (old != null) { RemoveChild(old); old.QueueFree(); } AddChild(Hud); MoveChild(Hud, 0); }
 
-    public void ShowTitle() { Playing = false; Hud.Visible = false; End.Visible = false; Pause.Visible = false; Title.Visible = true; Title.Home(); Input.MouseMode = Input.MouseModeEnum.Visible; }
-    public void ShowPlay() { Playing = true; Title.Visible = End.Visible = Pause.Visible = false; Hud.Visible = true; Hud.Coach.Restart(); }
+    public void ShowTitle() { Playing = false; Hud.Visible = false; End.Visible = false; Pause.Visible = false; Party.Visible = false; Title.Visible = true; Title.Home(); Input.MouseMode = Input.MouseModeEnum.Visible; }
+    public void ShowPlay() { Playing = true; Title.Visible = End.Visible = Pause.Visible = false; Hud.Visible = !Busy; Hud.Coach.Restart(); }
     public void ShowEnd(EndResult r) { Playing = false; Hud.Visible = false; End.Show(r); Input.MouseMode = Input.MouseModeEnum.Visible; }
     public void Say(string who, string words, double secs) => Subs.Say(who, words, secs);
     public void SetPaused(bool on)
     {
-        if (!Playing || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
+        if (!Playing || Busy || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Hud.Visible = !on; Subs.Hold = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
     }
     public override void _Process(double dt) { if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
     public override void _Input(InputEvent e) => UiSettings.Saw(e);

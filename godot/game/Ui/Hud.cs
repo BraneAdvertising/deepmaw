@@ -47,7 +47,7 @@ public abstract partial class Hud : Control
         else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add((int)(p.Heat * 40)); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
         else if (b == Goals) { h.Add(S.GoalsTitle); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } }
         else if (b == Notice) { h.Add(S.Notice); h.Add(S.NoticeSub); }
-        else if (b == Map) { h.Add(S.Map); h.Add((int)(S.Yaw * 60)); foreach (var d in S.Dots) { h.Add((int)(d.X * 400)); h.Add((int)(d.Y * 400)); } }
+        else if (b == Map) { h.Add(S.Map); h.Add((int)(S.MapX * 400)); h.Add((int)(S.MapY * 400)); h.Add((int)(S.MapZoom * 300)); h.Add(S.LandsAt); h.Add(S.HomeGone); h.Add((int)(S.Yaw * 60)); foreach (var d in S.Dots) { h.Add((int)(d.X * 400)); h.Add((int)(d.Y * 400)); } }
         else if (b == Frenzy) { h.Add(S.Mult); h.Add((int)(S.MultNext * 60)); h.Add((int)(S.MultLeft * 60)); if (S.Mult > 1) h.Add((int)S.Score); }
         return h.ToHashCode();
     }
@@ -81,6 +81,12 @@ public abstract partial class Hud : Control
     {
         if (!S.Held && !S.Shove) return; float m = b.Size.X / 2; b.Box(new Rect2(0, 0, b.Size.X, b.Size.Y), Dark); string k = UiSettings.Label("bite"), t = (UiSettings.HoldToTap ? "hold it " : "again and again ") + (S.Held ? "to break free" : "to push it back"); float kw = Glyph.Wide(k, 17), w = kw + 12 + b.Wide(t, 19, 850), x = m - w / 2;
         Glyph.Draw(b, k, x, 27, 17); b.Say(t, x + kw + 12, 34, 19, 850, Colors.White); b.Rect(24, 56, b.Size.X - 48, 12, new Color(UiStyle.Bone, 0.16f)); b.Rect(24, 56, (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1), 12, S.Held ? UiStyle.Lure : S.Share >= 0.5f ? Safe : Danger); if (S.Shove) b.Rect(m - 1.5f, 52, 3, 20, Colors.White);
+    }
+    /// <summary>Sea, the first island from its picture, the others as shores of sand with green or a town on them.</summary>
+    protected void DrawLands(Block b, Vector2 c, float r, Color tint)
+    {
+        b.Disc(c, r, new Color("0f4a63") * tint); if (S.Map != null && !S.HomeGone) b.Part(S.Map, c, r, tint, new Vector2(S.MapX, S.MapY), S.MapZoom); if (S.MapZoom > 0.999f) return;
+        foreach (var l in S.Lands) { var p = new Vector2(l.X, l.Y) * 2 * r; float R = Mathf.Max(1.2f, l.R * 2 * r), room = r - p.Length(); if (room < 1) continue; R = Mathf.Min(R, Mathf.Max(room, 1.2f)); if (R > 2.5f) b.Disc(c + p, R, new Color("c8b98a") * tint); b.Disc(c + p, R > 2.5f ? R - 1 : R, new Color("4c7d50") * tint); if (l.Town && R > 4) b.Disc(c + p, R * 0.5f, new Color("9a968a") * tint); }
     }
     void DrawPrompt(Block b)
     {
@@ -145,6 +151,14 @@ public partial class Block : Control
     {
         if (t == null) return; const int n = 48; var p = new Vector2[n]; var uv = new Vector2[n]; for (int i = 0; i < n; i++) { var d = Vector2.FromAngle(i * Mathf.Tau / n); p[i] = c + d * r; uv[i] = new Vector2(0.5f, 0.5f) + d * 0.5f; } DrawColoredPolygon(p, tint, uv, t);
     }
+    /// <summary>A round piece of a picture: at = its middle in the picture, zoom = 1 for all of it, less for more than that (the picture's edge goes on).</summary>
+    public void Part(Texture2D t, Vector2 c, float r, Color tint, Vector2 at, float zoom)
+    {
+        /* only where the picture is: the sea round it is one colour */
+        const int n = 64; var p = new Vector2[n]; var uv = new Vector2[n]; var mid = c + (new Vector2(0.5f, 0.5f) - at) * 2 * r * zoom; float half = r * zoom; for (int i = 0; i < n; i++) { var d = Vector2.FromAngle(i * Mathf.Tau / n); p[i] = mid + d * half; if ((p[i] - c).Length() > r) p[i] = Near(mid, d, c, r, half); uv[i] = at + (p[i] - c) / (2 * r * zoom); }
+        if ((mid - c).Length() < r + half * 0.98f) { if ((mid - c).Length() < r * 0.98f) DrawColoredPolygon(p, tint, uv, t); }
+    }
+    static Vector2 Near(Vector2 from, Vector2 d, Vector2 c, float r, float most) { var o = from - c; float b = o.Dot(d), q = b * b - o.LengthSquared() + r * r; return q <= 0 ? from : from + d * Mathf.Clamp(-b + Mathf.Sqrt(q), 0.01f, most); }
     /// <summary>The part of a disc that a cooldown still covers.</summary>
     public void Pie(Rect2 box, float share, Color c)
     {

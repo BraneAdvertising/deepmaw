@@ -18,11 +18,14 @@ AIM       Eat what is smaller than you, grow, and swallow your rivals.
 
 SLOW?     Settings, Graphics: Low, Medium, High, Ultra. It changes at once.
 
-SEND ME   Please double click "Speed test.cmd" once. It plays five places by
-          itself for about two minutes and then shows the numbers. Press Esc.
+SEND ME   Please double click "Speed test.cmd" once. It plays nine places at
+          every graphics level by itself, about five minutes, then shows a
+          table. Press "Copy the result" and paste it into your message.
+
+          The numbers are also in "DEEPMAW speed test result.txt" beside
+          DEEPMAW.exe.
 
 FILES     Press Windows+R and enter   %APPDATA%\DEEPMAW-game
-          selftest.txt        the numbers of the speed test
           logs\deepmaw.log    what happened in the last game; send it if
                               something went wrong
           Deleting that folder also deletes your progress.

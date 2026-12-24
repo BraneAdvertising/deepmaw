@@ -1,6 +1,6 @@
 """Turns the lines of godot/game/Look/BudgetDemo.cs into tables: budget_table.py <folder with *.log> [file.md to write them into, between <!-- measured --> and <!-- /measured -->]"""
 import os, sys
-ORDER = ["beach", "walk", "street", "houses", "town", "skyline", "isles", "under", "fight"]; GOAL_T, GOAL_C = 2_000_000, 400
+ORDER = ["beach", "walk", "street", "houses", "town", "isles", "under", "fight", "rain"]; GOAL_T, GOAL_C = 2_000_000, 400
 def k(n): n = int(n); return f"{n/1e6:.2f} M" if n >= 1e6 else f"{n/1e3:.0f} k" if n >= 1000 else str(n)
 rows, views, times, parts = [], [], [], []
 for s in ORDER:

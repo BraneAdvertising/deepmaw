@@ -19,6 +19,6 @@ public partial class Rain : MultiMeshInstance3D
         Visible = w.Rain > 0.02f && cam != null && cam.GlobalPosition.Y > 0; if (!Visible) return;
         float h = Math.Clamp(cam.GlobalPosition.Y, 3, 400); arm = h * 1.2f; var fall = new Vector3(0.5f * w.Wind, -1, 0.25f * w.Wind).Normalized(); moved += fall * (11 * MathF.Pow(MathF.Max(0.6f, arm / 14), 0.7f)) * dt;
         void S(string n, Variant v) => mat.SetShaderParameter(n, v); var a = (t.Hor + t.Away) * 0.5f;
-        S("fall", fall); S("moved", moved); S("eye", cam.GlobalPosition); S("ahead", -cam.GlobalBasis.Z); S("arm", arm); S("amount", 0.25f + 0.75f * w.Rain); S("tint", a * 1.25f + new Vector3(.02f, .022f, .026f) + t.Top * 0.3f); S("pixel", 2 * MathF.Tan(Mathf.DegToRad(cam.Fov) / 2) / GetViewport().GetVisibleRect().Size.Y);
+        S("fall", fall); S("moved", moved); S("eye", cam.GlobalPosition); S("ahead", -cam.GlobalBasis.Z); S("arm", arm); S("amount", 0.25f + 0.50f * w.Rain); S("tint", a * (1.25f - .45f * (1 - t.Night)) + new Vector3(.02f, .022f, .026f) + t.Top * 0.3f); S("pixel", 2 * MathF.Tan(Mathf.DegToRad(cam.Fov) / 2) / GetViewport().GetVisibleRect().Size.Y);
     }
 }
