@@ -50,12 +50,13 @@ public sealed class Setup
 /// <summary>How good a computer rival is (web: DIFF in js/ai.js; the fight itself reads Read, Wind, Dodge and Rest).</summary>
 public readonly record struct Skill(float Growth, float Speed, float Aggression, float Read, float Wind, float Dodge, float Rest, float Damage)
 {
-    public static readonly Skill EasyOne = new(0.92f, 0.94f, 0.32f, 0.75f, 0.39f, 0.33f, 1.12f, 1);
+    public static readonly Skill EasyOne = new(0.905f, 0.92f, 0.29f, 0.79f, 0.405f, 0.31f, 1.18f, 1);
+    /// <summary>Set by whole duels in the real town with two test players. The one that plays like a person (core/Play/HumanPilot) counts: it should win about 80, 57, 37 and 22 %; Pilot of skill 0.3 wins more (docs/AI_LOG.md has both).</summary>
     public static Skill Of(Level l) => l switch
     {
         Level.Easy => EasyOne,
-        Level.Hard => new(1.035f, 1.055f, 0.8f, 0.26f, 0.26f, 0.56f, 0.62f, 1),
-        Level.Brutal => new(1.05f, 1.08f, 0.95f, 0.22f, 0.22f, 0.62f, 0.6f, 1),
-        _ => new(1.02f, 1.03f, 0.62f, 0.34f, 0.3f, 0.52f, 0.68f, 1),
+        Level.Hard => new(1.004f, 1.02f, 0.61f, 0.41f, 0.305f, 0.495f, 0.75f, 1),
+        Level.Brutal => new(1.045f, 1.07f, 0.88f, 0.23f, 0.24f, 0.59f, 0.58f, 1),
+        _ => new(0.983f, 0.999f, 0.53f, 0.49f, 0.33f, 0.452f, 0.85f, 1),
     };
 }

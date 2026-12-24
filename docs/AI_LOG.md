@@ -3923,3 +3923,12 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+## 2026-12-24 Port, modes lane (branch h33/modes): how hard the four levels are, and what a street lamp weighs
+- Goal (lead session): a newcomer's first matches are too hard; Feast ends far too large since lamps are food. First and alone, for the owner's next Windows file.
+- core/Modes/Setup.cs, Skill.Of: all four levels set anew on the joined state 20851b64. Damage stays 1. The two test players disagree: against the values of this morning Pilot 0.3 won 52 % on Normal, HumanPilot (play lane, knows nothing of the map) 25 %. The one that plays like a person counts now.
+- Duels in the real town, HumanPilot, 80 each (one standard error 4 to 6 points): Easy 76 %, Normal 52 %, Hard 41 %, Brutal 16 % (wanted 80 / 55 to 60 / 35 to 40 / 20 to 25). Free Play Normal with three rivals: 10 of 24 with the harder values before, not measured again with these. Pilot 0.3 on the meadow now: 94 / 71 / 64 %.
+- core/Street/Poles.cs: a lamp weighs 0.05 of a ball of its size (0.8 before). They still count one each for the Heat Ray. Feast in the real town: R at the end 20.8 to 38.5, middle 35.9 (Pilot, 8 matches); HumanPilot middle 34.4 (24 matches; before: 70 to 76). That is the upper edge of the wanted 15 to 35; below 0.2 the weight hardly matters any more, what is left is the houses' rubble.
+- test/modes: limits of the newcomer check are now a guard against change by accident, the goal stands in the comment. New: `-- townfeast [n] [weight]`. test/play: duel-hard, duel-brutal, free-hard. test/same: the three sums of the match stored anew (the match changed on purpose; ground, waves, houses, things are as before).
+- Tests: see the last line of this entry. Not verified: a person playing, Windows, when exactly the Heat Ray comes now.
+- Results: fight 80 PASS, godot/test 251 PASS, modes 31 PASS, same 24 PASS after storing; 0 FAIL. scale, city, story, net_test not run.
