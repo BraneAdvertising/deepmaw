@@ -38,7 +38,7 @@ public sealed class SeaLife : ISystem
         {
             var o = Of[k]; for (int n = 0; n < o.Count; n++) for (int t = 0; t < 30; t++)
                 {   // a round that lies in deep enough water all the way
-                    float th = r.Range(0, Num.Tau), off = r.Range(o.Off0, o.Off1), d = isle.CoastAt(th) + off, a = o.Loop * r.Range(0.6f, 1.4f), b = a * r.Range(0.35f, 0.9f), turn = r.Range(0, Num.Tau), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, size = o.Size * r.Range(0.8f, 1.2f), high = (Kind)k switch { Kind.Whale => 0.9f, Kind.Squid => r.Range(0.1f, 0.35f), Kind.Turtle => r.Range(0.3f, 0.9f), _ => r.Range(0.25f, 0.8f) };
+                    float th = r.Range(0, Num.Tau), off = r.Range(o.Off0, o.Off1), d = isle.CoastAt(th) + off, a = o.Loop * r.Range(0.6f, 1.4f), b = a * r.Range(0.35f, 0.9f), turn = r.Range(0, Num.Tau), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d; if ((Kind)k == Kind.Squid && n < 6) { float q = r.Range(0, Num.Tau), e = 0.45f * MathF.Sqrt(r.Next()); x = isle.TrenchX + MathF.Cos(q) * e * Island.TrenchLong; z = isle.TrenchZ + MathF.Sin(q) * e * Island.TrenchLong; } /* most of them live in the trench */ float size = o.Size * r.Range(0.8f, 1.2f), high = (Kind)k switch { Kind.Whale => 0.9f, Kind.Squid => r.Range(0.1f, 0.35f), Kind.Turtle => r.Range(0.3f, 0.9f), _ => r.Range(0.25f, 0.8f) };
                     bool wet = MathF.Abs(x) < isle.Half - a && MathF.Abs(z) < isle.Half - a; for (int i = 0; i < 12 && wet; i++) { var (px, pz) = Round(x, z, a, b, turn, i * Num.Tau / 12); wet = isle.HeightAt(px, pz) < -MathF.Max(o.Need, 2.4f * size); } if (!wet) continue;
                     float phase = r.Range(0, Num.Tau), pace = (r.Chance(0.5f) ? 1 : -1) * o.Way * r.Range(0.8f, 1.2f) / a; int food = w.Food.Add((FoodKind)(First + k), x, -5, z, 0, size, o.Worth); All.Add(new Animal((Kind)k, x, z, a, b, turn, phase, pace, high, size, food)); break;
                 }
@@ -89,7 +89,7 @@ public sealed class SeaLife : ISystem
     static float Rise(in Animal a, float time) => a.Kind switch { Kind.Whale => 0.5f + 0.5f * MathF.Cos(time * Num.Tau / 90 + a.Phase * 7), Kind.Turtle => MathF.Pow(0.5f + 0.5f * MathF.Cos(time * Num.Tau / 70 + a.Phase * 5), 3), _ => 0 };
     float Deep(in Animal a, float x, float z, float time)
     {
-        float bed = MathF.Max(isle.HeightAt(x, z), -90), high = a.High + 0.08f * MathF.Sin(0.13f * time + a.Phase * 3); if (a.Kind == Kind.Whale) return Num.Lerp(-22, -0.1f * a.Size, Rise(a, time)); return Num.Lerp(Num.Lerp(bed, 0, Num.Clamp01(high)), 0, Rise(a, time));
+        float bed = MathF.Max(isle.Shelf(x, z), -90) /* over the trench they stay at the height of the shelf: along its wall they would plunge */, high = a.High + 0.08f * MathF.Sin(0.13f * time + a.Phase * 3); if (a.Kind == Kind.Whale) return Num.Lerp(-22, -0.1f * a.Size, Rise(a, time)); return Num.Lerp(Num.Lerp(bed, 0, Num.Clamp01(high)), 0, Rise(a, time));
     }
     /// <summary>How close a whale's back is to the air, 0..1: it blows near 1.</summary>
     public float Breath(int i, float time) => All[i].Kind == Kind.Whale ? Rise(All[i], time) : 0;

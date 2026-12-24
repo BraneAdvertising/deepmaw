@@ -52,13 +52,15 @@ public sealed class Setup
 /// <summary>How good a computer rival is (web: DIFF in js/ai.js; the fight itself reads Read, Wind, Dodge and Rest).</summary>
 public readonly record struct Skill(float Growth, float Speed, float Aggression, float Read, float Wind, float Dodge, float Rest, float Damage)
 {
-    public static readonly Skill EasyOne = new(0.905f, 0.92f, 0.29f, 0.79f, 0.405f, 0.31f, 1.18f, 1);
-    /// <summary>Set by whole duels in the real town with two test players. The one that plays like a person (core/Play/HumanPilot) counts: it should win about 80, 57, 37 and 22 %; Pilot of skill 0.3 wins more (docs/AI_LOG.md has both).</summary>
+    /// <summary>How clever it fights against a person, 0 to 1 (fight lane): sees an opening and uses it, does not run into a raised guard but waits until it drops, and does not snap too early from too far away.</summary>
+    public float Wit { get; init; } = 0.4f;
+    public static readonly Skill EasyOne = new(0.905f, 0.92f, 0.29f, 0.79f, 0.405f, 0.31f, 1.18f, 1) { Wit = 0.1f };
+    /// <summary>Set by whole duels in the real town with two test players. The one that plays like a person (core/Play/HumanPilot) counts: it should win about 80, 62, 41 and 22 %, all four species as the rival (`test/fight -- level 80 Hard`); Pilot of skill 0.3 wins more (docs/AI_LOG.md has both).</summary>
     public static Skill Of(Level l) => l switch
     {
         Level.Easy => EasyOne,
-        Level.Hard => new(1.004f, 1.02f, 0.61f, 0.41f, 0.305f, 0.495f, 0.75f, 1),
-        Level.Brutal => new(1.045f, 1.07f, 0.88f, 0.23f, 0.24f, 0.59f, 0.58f, 1),
-        _ => new(0.983f, 0.999f, 0.53f, 0.49f, 0.33f, 0.452f, 0.85f, 1),
+        Level.Hard => new(1.004f, 1.02f, 0.61f, 0.41f, 0.305f, 0.495f, 0.75f, 1) { Wit = 0.75f },
+        Level.Brutal => new(1.045f, 1.07f, 0.8f, 0.285f, 0.258f, 0.56f, 0.63f, 1) { Wit = 1 },
+        _ => new(0.983f, 0.999f, 0.44f, 0.66f, 0.34f, 0.36f, 1.06f, 1) { Wit = 0.26f },
     };
 }

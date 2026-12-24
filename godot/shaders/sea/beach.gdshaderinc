@@ -19,6 +19,12 @@ float bed_ripple(vec2 p) { float ph = dot(p, vec2(0.83, 0.56)) * 13.5 + 9.0 * sa
 float net(vec2 p, float k) { return 1.0 - abs(2.0 * sand_noise(p + 0.7 * vec2(sin(sea_time * 0.5 + p.y * 1.3 + k), cos(sea_time * 0.43 + p.x * 1.1 + k))) - 1.0); }
 /* light the waves gather on whatever lies under water: a bright moving net; deep: metres of water over it */
 float sea_net(vec2 p, float deep) { float c = min(net(p * 1.5 + sea_time * vec2(0.10, -0.07), 0.0), net(p.yx * 2.1 + sea_time * vec2(-0.09, 0.11), 3.0)); c *= c; return c * c * sqrt(c) * exp(-deep * 0.09) * smoothstep(0.0, 0.5, deep) * sea_sun.w * (1.0 - 0.8 * gale); }
+// steep ground deep down is no sand: rock in layers, with cracks and ledges (the wall of the trench). Seen from two sides and mixed, so nothing is drawn out.
+float rock_side(float t, float h) { float bend = 2.4 * sand_noise(vec2(t * 0.021, h * 0.013) + 5.0); return 0.42 * sand_noise(vec2(h * 0.31 + bend * 3.0, t * 0.035)) + 0.30 * sand_noise(vec2(t * 0.42, h * 0.13) + 30.0) + 0.18 * sand_noise(vec2(t * 1.7, h * 1.3) + 9.0) + 0.10 * sand_noise(vec2(t * 6.1, h * 5.3)); }
+void rock_wall(vec2 p, float h, vec3 n, inout vec3 col, inout float rough, inout vec2 slope) {
+	if (h > -10.0) return; float steep = smoothstep(0.12, 0.45, 1.0 - abs(n.y) + 0.25 * (sand_noise(p * 0.11 + h * 0.05) - 0.5)) * smoothstep(-10.0, -24.0, h); if (steep <= 0.0) return;
+	float k = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 1e-4)), r = mix(rock_side(p.x, h), rock_side(p.y, h), k), up = mix(rock_side(p.x, h + 0.35), rock_side(p.y, h + 0.35), k), ledge = smoothstep(0.52, 0.30, r);
+	col = mix(col, vec3(0.235, 0.215, 0.185) * (0.25 + 1.45 * r) * (1.0 - 0.55 * ledge), steep); rough = mix(rough, 0.9, steep); slope = mix(slope, normalize(n.xz * sign(n.y) + vec2(1e-4)) * (r - up) * 5.0, steep); }
 // h: height of the sand, away: metres to the eye. Changes colour, roughness, gloss and the slope of the surface (x, z)
 void beach(vec2 p, float h, float away, float share, inout vec3 col, inout float rough, inout float gloss, out vec2 slope) {
 	slope = vec2(0.0); if (share <= 0.0) return; float near = exp(-away * 0.035), mid = exp(-away * 0.006);
@@ -29,4 +35,4 @@ void beach(vec2 p, float h, float away, float share, inout vec3 col, inout float
 	float bed = smoothstep(-0.3, -1.0, h) * share; if (bed > 0.0) {   // the sea floor
 		float fine = 1.0 - smoothstep(6.0, 30.0, away), D2 = 0.03, r0 = bed_ripple(p); slope = mix(slope, slope * 0.5 + vec2(bed_ripple(p + vec2(D2, 0.0)) - r0, bed_ripple(p + vec2(0.0, D2)) - r0) / D2 * 0.034 * fine, bed);
 		col *= mix(1.0, (1.0 + (0.34 * r0 - 0.16) * mix(0.4, 1.0, fine)) * (1.0 + 2.6 * sea_net(p + 0.35 * h, -h)) / 0.62, bed); }
-	rough = mix(rough, mix(0.62, 0.10, film), damp * share); gloss = mix(gloss, mix(0.35, 0.5, film), damp * share); }
+	vec3 gx = dFdx(vec3(p.x, h, p.y)), gy = dFdy(vec3(p.x, h, p.y)); rock_wall(p, h, normalize(cross(gx, gy) + vec3(0.0, 1e-7, 0.0)), col, rough, slope); rough = mix(rough, mix(0.62, 0.10, film), damp * share * step(-10.0, h)); gloss = mix(gloss, mix(0.35, 0.5, film), damp * share); }

@@ -8,6 +8,8 @@ namespace Deepmaw;
 public partial class Lamps : Node3D
 {
     public const float Height = 6.8f, Reach = 1.6f; readonly List<(Vector3 at, float yaw)> all; readonly List<SpotLight3D> real = new(); readonly List<Node3D> pools = new(); ShaderMaterial head, pool; public int Lights = 32; float on = -1, wait; readonly List<(float d, int i)> near = new();
+    /// <summary>How well the street lamps light a place, 0 none .. 1 a street; far: metres they count from.</summary>
+    public float Near(float x, float z, float far) { float n = 0; for (int i = 0; i < all.Count && n < 3; i++) { float dx = all[i].at.X - x, dz = all[i].at.Z - z, d = (dx * dx + dz * dz) / (far * far); if (d < 1 && (i >= gone.Length || !gone[i])) n += 1.5f * (1 - d); } return MathF.Min(1, n / 3); }
     public Lamps() { all = new(); }
     public Lamps(List<(Vector3, float)> places) { all = places; }
     /// <summary>One lamp every 24 m on both sides of the streets of an island (a grid of blocks), turned to the road.</summary>

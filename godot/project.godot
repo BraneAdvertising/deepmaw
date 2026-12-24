@@ -103,6 +103,10 @@ look_body_side={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+look_lure={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 look_up={
 "type": "vec4",
 "value": Vector4(0, 1, 0, 0)
