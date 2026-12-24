@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "../look/ball.gdshaderinc"
 // A house that is torn open, or a piece that falls out of one (core/City/Ruin.cs makes the mesh). CUSTOM0 = what the face is (Face), soot 0..1, when the ray burnt the room next to it (s, 0 never), paint 0..1.
 // Its front is the same text as that of whole houses (front.gdshaderinc), so nothing jumps at the first bite. Positions are metres from the middle of the house's foot.
 uniform sampler2DArray facade_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -19,7 +20,7 @@ const vec3 PAINT[9] = vec3[](vec3(0.62, 0.55, 0.42), vec3(0.42, 0.5, 0.44), vec3
 void vertex() {
 	what = CUSTOM0; mp = VERTEX; ln = NORMAL; vec3 n = NORMAL;
 	if (abs(n.y) < 0.4) { TANGENT = normalize(vec3(n.z, 0.0, -n.x)); BINORMAL = vec3(0.0, 1.0, 0.0); } else { TANGENT = vec3(1.0, 0.0, 0.0); BINORMAL = normalize(cross(n, vec3(1.0, 0.0, 0.0))); }
-}
+	VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
 	float shade = what.w > 1.5 ? what.w - 2.0 : what.w; bool lamp_on = what.w > 1.5;   /* the lamp of the room is on */
 	vec3 lit = vec3(0.0); vec4 inst = house; float seed = fract(inst.w) * 1.0001, skin = floor(inst.w); bool shops = skin < 31.5; skin = mod(skin, 32.0); vec3 tint = TINT[int(h1(seed * 91.7) * 7.99)]; int k = int(what.x + 0.5);

@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, shadows_disabled, cull_back;
+#include "ball.gdshaderinc"
 // The light of a lamp on the ground where no real light is spent on it: it takes over as the real one fades out with distance.
 uniform vec3 tint : source_color = vec3(1.0, 0.72, 0.40); uniform float power = 0.0; uniform float real = 60.0; // metres up to which lamps have lights of their own
 varying float k;
-void vertex() { vec3 c = MODEL_MATRIX[3].xyz; k = smoothstep(real * 0.65, real * 0.95, distance(c, CAMERA_POSITION_WORLD)); }
+void vertex() { vec3 c = MODEL_MATRIX[3].xyz; k = smoothstep(real * 0.65, real * 0.95, distance(c, CAMERA_POSITION_WORLD)); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() { float r = length(UV * 2.0 - 1.0); float a = pow(1.0 / (1.0 + 7.0 * r * r), 1.5) * smoothstep(1.0, 0.6, r); ALBEDO = tint * a * power * k; }

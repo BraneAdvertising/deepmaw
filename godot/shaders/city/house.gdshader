@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "../look/ball.gdshaderinc"
 // One house of a MultiMesh. The mesh is a unit house; INSTANCE_CUSTOM = width, depth, height in metres, skin + seed. CUSTOM0.xyz moves a corner by metres (a ledge stays 30 cm deep on every house),
 // CUSTOM0.w = what the face is: 0 wall, 1 flat roof, 2 stone trim, 3 metal, 4 pitched roof. Skins 0..9 are photographed office fronts, 10..15 plain walls with windows drawn here.
 uniform sampler2DArray facade_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -15,7 +16,7 @@ void vertex() {
 	inst = INSTANCE_CUSTOM; kind = CUSTOM0.w; ln = NORMAL;
 	VERTEX = VERTEX * inst.xzy + CUSTOM0.xyz; mp = VERTEX;
 	vec3 n = NORMAL; if (abs(n.y) < 0.4) { TANGENT = normalize(vec3(n.z, 0.0, -n.x)); BINORMAL = vec3(0.0, 1.0, 0.0); } else { TANGENT = vec3(1.0, 0.0, 0.0); BINORMAL = normalize(cross(n, vec3(1.0, 0.0, 0.0))); }
-}
+	VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
 	vec3 lit = vec3(0.0); 
 	float seed = fract(inst.w) * 1.0001, skin = floor(inst.w); bool shops = skin < 31.5; skin = mod(skin, 32.0); vec3 tint = TINT[int(h1(seed * 91.7) * 7.99)];

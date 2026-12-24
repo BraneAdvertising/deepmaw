@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "../look/ball.gdshaderinc"
 #include "../look/shade.gdshaderinc"
 // Trees and bushes (web: js/flora.js). CUSTOM0 says what a corner is (game/World/PlantMeshes.cs); every tree throws its own dice (INSTANCE_CUSTOM.x) for width, height, lean and the boughs it lost.
 uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;   // three cells: oak twig | bough of needles | small leaves. Red: is there a leaf, green: its shade
@@ -29,7 +30,7 @@ void vertex() {
 			leaf = vec2(-sd * (rd.y * V.x - rd.x * V.z < 0.0 ? -1.0 : 1.0), CUSTOM0.z * 2.0 - 1.0); c += S * w; }
 		else { c += w * 0.075 * gust * wind.z * sin(t * vec3(3.1, 2.3, 2.7) + ph * 3.0 + c.zxy * vec3(2.9, 3.7, 2.3)); vec3 F = normalize(V + 0.45 * n + vec3(1e-4, 0.0, 2e-4)), v = n - dot(n, F) * F + vec3(0.07, 0.11, 0.05); v = normalize(v - dot(v, F) * F); vec3 u = cross(v, F);
 			float a = fract(dot(VERTEX - CUSTOM0.y * (A * CUSTOM0.z + B * CUSTOM0.w), vec3(7.13, 3.71, 5.37))) * 6.283; vec2 q = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * CUSTOM0.zw; leaf = CUSTOM0.zw; if (!eye) c -= V * w * 0.5; c += w * (u * q.x + v * q.y); } }
-	VERTEX = c; out_n = normalize((VIEW_MATRIX * M * vec4(n, 0.0)).xyz); }
+	VERTEX = c; out_n = normalize((VIEW_MATRIX * M * vec4(n, 0.0)).xyz); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void fragment() {
