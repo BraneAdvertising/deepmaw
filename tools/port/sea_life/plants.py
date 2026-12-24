@@ -92,12 +92,12 @@ def fan_picture(S, size=1024, seed=3, stem=(.42, .06, .20), tip=(.86, .22, .42))
     """A sea fan grown twig by twig towards free places, with the cross links that make it a net. Colour, height, alpha; the foot is in the middle of the lower edge."""
     from PIL import Image as I, ImageDraw as D
     from scipy.spatial import cKDTree
-    rng = np.random.default_rng(seed); q = rng.random((60000, 2)); a = np.arctan2(q[:, 0] - .5, q[:, 1] * .98 + .02); r = np.hypot(q[:, 0] - .5, q[:, 1]); lim = .50 + .30 * np.cos(a * 1.25) + .035 * np.sin(a * 6 + 1) + .02 * np.sin(a * 15); q = q[(r < np.minimum(lim, .985)) & (np.abs(q[:, 0] - .5) < .49) & (r > .10) & (np.abs(a) < 1.75)]
-    P = [np.array([.5, .0])]; up = [-1]; step = .0062
+    rng = np.random.default_rng(seed); q = rng.random((30000, 2)); a = np.arctan2(q[:, 0] - .5, q[:, 1] * .98 + .02); r = np.hypot(q[:, 0] - .5, q[:, 1]); lim = .50 + .30 * np.cos(a * 1.25) + .035 * np.sin(a * 6 + 1) + .02 * np.sin(a * 15); q = q[(r < np.minimum(lim, .985)) & (np.abs(q[:, 0] - .5) < .49) & (r > .10) & (np.abs(a) < 1.75)]
+    P = [np.array([.5, .0])]; up = [-1]; step = .0075
     for _ in range(16): P.append(P[-1] + [rng.normal() * .0012, step]); up.append(len(P) - 2)
     live = q; idle = 0
     for it in range(400):
-        T = np.array(P); d, i = cKDTree(T).query(live); near = d < .0125; live = live[~near]; d = d[~near]; i = i[~near]; use = d < .07
+        T = np.array(P); d, i = cKDTree(T).query(live); near = d < .0165; live = live[~near]; d = d[~near]; i = i[~near]; use = d < .07
         if not use.any():
             use = d < d.min() + .02 if len(d) else use
             if not use.any(): break
@@ -110,11 +110,11 @@ def fan_picture(S, size=1024, seed=3, stem=(.42, .06, .20), tip=(.86, .22, .42))
     Z = 2; W = size * Z; img = I.new('L', (W, W), 0); hh = I.new('F', (W, W), 0.); d1, d2 = D.Draw(img), D.Draw(hh); order = np.argsort(load); px = lambda p: (p[0] * W, (1 - p[1]) * W)
     ends = np.nonzero(kids == 0)[0]; t = cKDTree(P); n_l = 0
     for k in ends:
-        for j in t.query_ball_point(P[k], .024):
-            if np.hypot(*(P[j] - P[k])) > .012 and j != up[k]: d1.line([px(P[k]), px(P[j])], fill=255, width=int(3.0 * Z)); d2.line([px(P[k]), px(P[j])], fill=.25, width=int(3.0 * Z)); n_l += 1; break
+        for j in t.query_ball_point(P[k], .031):
+            if np.hypot(*(P[j] - P[k])) > .015 and j != up[k]: d1.line([px(P[k]), px(P[j])], fill=255, width=int(5.0 * Z)); d2.line([px(P[k]), px(P[j])], fill=.25, width=int(5.0 * Z)); n_l += 1; break
     for k in order:
         if k == 0: continue
-        w = Z * (3.4 + .30 * load[k] ** .47); d1.line([px(P[k]), px(P[up[k]])], fill=255, width=max(2, int(w))); d2.line([px(P[k]), px(P[up[k]])], fill=float(.3 + .1 * load[k] ** .25), width=max(2, int(w)))
+        w = Z * (5.6 + .42 * load[k] ** .47); d1.line([px(P[k]), px(P[up[k]])], fill=255, width=max(2, int(w))); d2.line([px(P[k]), px(P[up[k]])], fill=float(.3 + .1 * load[k] ** .25), width=max(2, int(w)))
         if w > 5: x, y = px(P[k]); d1.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255); d2.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=float(.3 + .1 * load[k] ** .25))
     f = lambda i: np.asarray(i, np.float32).reshape(size, Z, size, Z).mean((1, 3))[::-1]; al = np.clip(f(img) / 255 * 1.35, 0, 1)[..., None]; h = f(hh); x, y = np.meshgrid(np.linspace(0, 1, size), np.linspace(0, 1, size)); n = S.noise(np.stack([x * 7, y * 7, 0 * x], -1), seed, 4)[..., None]; k = np.clip(S.ss(.32, .85, h)[..., None] + .25 * (n - .5), 0, 1); c = np.array(tip) * (1 - k) + np.array(stem) * k; c = c * (.72 + .56 * n); fine = S.noise(np.stack([x * 260, y * 260, 0 * x], -1), seed + 2, 2)[..., None]; c = c * (.75 + .5 * fine); S.say('sea fan', len(P), 'twigs', n_l, 'links')
     m = al[..., 0] < .02; c = S.fill(c, m) if hasattr(S, 'fill') else c; return c, h, al

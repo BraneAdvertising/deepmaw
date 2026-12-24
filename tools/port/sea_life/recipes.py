@@ -157,8 +157,8 @@ R['anemone'] = dict(L=.45, src=None, make=lambda S, n, L: P.anemone(S, n, L))
 
 # ---- animals of the sea bed (scans); they stand or crawl, nothing in them moves
 def bed(n, L, **k): R[n] = {**dict(nose='-X', up='+Z', base=.0, tex=1024, lod=(5000, 1400, 300), rough=.5, parts=.01), 'L': L, **k}
-bed('sea_cucumber', .3, look=[('gain', 1.1)], rough=.35); bed('bat_star', .16, remesh=.004, look=[('sat', 1.25), ('gain', 1.2)]); bed('sand_star', .2, look=[('gain', 1.1)])
-bed('spiny_lobster', .45, lod=(9000, 2600, 520), look=[('sat', 1.15), ('gain', 1.1)]); bed('snow_crab', .7, span=True, lod=(8000, 2400, 480), look=[('gain', 1.1)]); bed('giant_clam', .5, remesh=.004, look=[('sat', 1.2), ('gain', 1.15)]); bed('conch', .14, look=[('gain', 1.1)])
+bed('sea_cucumber', .3, remesh=.005, look=[('gain', 1.1)], rough=.35); bed('bat_star', .16, remesh=.004, look=[('sat', 1.25), ('gain', 1.2)]); bed('sand_star', .2, remesh=.004, look=[('gain', 1.1)])
+bed('spiny_lobster', .45, remesh=.0022, lod=(9000, 2600, 520), look=[('sat', 1.15), ('gain', 1.1)]); bed('snow_crab', .7, remesh=.0025, span=True, lod=(8000, 2400, 480), look=[('gain', 1.1)]); bed('giant_clam', .5, remesh=.004, look=[('sat', 1.2), ('gain', 1.15)]); bed('conch', .14, span=True, remesh=.005, look=[('gain', 1.1)])
 coral('mushroom_coral', .4, src='coral_feather', flat=1, base=.3, look=[('gain', 1.35), ('sat', 1.15)])
 # ---- the deep bed: a whale that sank (Davidson Seamount) and a boulder with corals and sponges (Sur Ridge), both filmed by divers without a crew
 coral('whale_fall', 11., nose='+X', tex=2048, lod=(9000, 2600, 540), base=.0, ao=.4, look=[('gain', 1.4), ('sat', .9)])

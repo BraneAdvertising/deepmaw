@@ -20,7 +20,7 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(albedo_tex, UV); ALBEDO = c.rgb;
 #ifdef NET
-	ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
+	ALPHA = c.a * (1.0 + 0.45 * max(textureQueryLod(albedo_tex, UV).y, 0.0));   /* far away the smaller pictures would lose the twigs */ ALPHA_SCISSOR_THRESHOLD = 0.42;
 #endif
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = 0.8;
