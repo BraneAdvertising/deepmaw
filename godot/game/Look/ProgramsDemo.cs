@@ -1,6 +1,6 @@
 // Is anything compiled while playing? bash tools/port/programs.sh  (godot/demo/programs.tscn). A whole match with the bot, drawn small, with rivals, blows, rays, falling houses, every size on the way up. Prints each picture in which the
 // engine built a drawing program after the loading was over, with what had just happened.
-//   --mode=free|duel|feast --r=1.1 --seconds=480 --rivals=... --size=320x180
+//   --mode=free|duel|feast --r=1.1 --seconds=480 --rivals=... --size=320x180 --skip=0.25 (0: every picture)
 //   "draw" is what the player feels: the picture waits for it. "surface" and "mesh" are built when something new enters the scene, "specialization" in the background, without anybody waiting: it is printed and does not count as a failure.
 using System;
 using System.Collections.Generic;
@@ -28,6 +28,7 @@ public partial class ProgramsDemo : Node3D
         /* the day runs round in the match, each hour of it in the next weather */
         if (look == null) look = main.FindChildren("*", "", true, false).OfType<Look>().FirstOrDefault(); if (look != null) { look.Hour = (main.Setup.Hour + T * 24 / Main.ArgF("day", 200)) % 24; int k = (int)(T / Main.ArgF("weather_every", 14)); if (k != sky) { sky = k; string name = Skies[k % Skies.Length]; look.Now = LookWeather.Of(name); recent.Add($"weather {name} at {look.Hour:F0} h"); } }
         recent.RemoveAll(x => !x.StartsWith("weather")); if (T > next) { next += 30; recent.Clear(); GD.Print($"AT {T:F0} s R {m.R:F1} alive {main.World.Monsters.Count(x => x.Alive)} houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}"); }
+        float skip = Main.ArgF("skip", 0.25f); if (skip > 0) main.Ahead(() => main.World.Time >= T + skip);   // the time between two pictures is played, not drawn: an effect lasts longer than that
         if (T < Main.ArgF("seconds", 480) && main.World.Match is not { Ending: not Core.Modes.Ending.None } && m.Alive) return;
         GD.Print($"RESULT {(bad == 0 ? "PASS" : "FAIL")} {pictures} pictures, {T:F0} s of a match, {bad} of them waited for new programs; built after loading: {string.Join(" ", names.Zip(total, (n, c) => $"{n} {c}"))}; seen: {string.Join(" ", seen.Select(k => $"{k.Key} {k.Value}"))}; houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}; at the end R {m.R:F1}"); OS.Kill(OS.GetProcessId());
     }
