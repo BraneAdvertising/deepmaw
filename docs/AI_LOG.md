@@ -4508,3 +4508,9 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - godot/test: 296 passed, 0 failed. Build 0 errors.
 - Weak: steam where a giant's ray meets the sea ends in a straight line at the water.
 - Not verified: a real card, in motion, the walk ashore before a match, GORMAUL's fur, FERROX and SKRITCH wet, rain on a wet skin, Story, Survival, Online by eye; a leap at R 90 and more.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 15: the hero as a cloud of dots
+- docs/PORT_LOOK.md point 1, chapter 3 at 0:14. Reproduced at the same moment. Cause: a wall behind the camera pushes it close, and the hero's own parts thinned out by dots up to 0.30 of the camera's arm (shaders/kaiju_lens.gdshaderinc, monster lane).
+- Now only from 0.11 to 0.05 of the arm: the body stays a body. Others in the lens thin out as before. Picture: fx_lens.jpg, before and after.
+- Not solved: the camera stands so close there that the head is out of the picture; that is the camera's (nature lane). Cars, people and other monsters still thin out by dots.
+- Not verified: other places and sizes, whether one ever sees into the body with the lens right at it, in motion. godot/test not repeated (one shader number).
