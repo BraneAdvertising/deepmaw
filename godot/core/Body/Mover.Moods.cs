@@ -79,6 +79,10 @@ public sealed partial class Mover
     /// <summary>GORMAUL throws: it gets both arms under its catch and stands up with it before it lets go.</summary>
     void Heave(Fighter f)
     {
+        if (f.Attack == Attack.Throw && f.Phase == Phase.Recoil && !f.Missed)   /* it follows its own swing, and only then comes down on its hands again */
+        {
+            float q = f.PhaseU, k = 1 - Num.Smooth(0.35f, 0.95f, q), over = Num.Smooth(0, 0.3f, q) * k; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, k); act.ArmsUp += 1.9f * k - 0.5f * over; act.Rear += (four ? 0.45f : 0.1f) * k; act.Bow += -0.2f * (k - over) + 0.3f * over; act.Forward += 0.16f * over; act.Twist -= 0.25f * over; act.NeckX -= 0.15f * k; act.Jaw += 0.5f * k; return;
+        }
         if (f.Attack != Attack.Throw || f.Phase != Phase.Hold) return; float u = f.PhaseU, up = Num.Smooth(0.25f, 0.8f, u) * (1 - Num.Smooth(0.9f, 1, u)), on = Num.Smooth(0, 0.25f, u); act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, on); act.ArmsUp += 0.6f * on + 1.1f * up; act.Rear += 0.12f * on + 0.5f * up; act.Bow -= 0.2f * up; act.Twist += 0.35f * up * MathF.Sin(u * 5);
     }
     /// <summary>The leap that ends in a stomp: drawn together on the way up, spread and stiff on the way down.</summary>
@@ -136,7 +140,7 @@ public sealed partial class Mover
             }
             case Species.Skritch:
             {
-                float rub = MathF.Sin(t * 13), over = MathF.Sin(t * 2.1f); act.Rear += 0.62f * e; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, e); act.ArmsUp += (1.95f + 0.12f * rub) * e; act.Elbow += (0.95f + 0.08f * rub) * e; act.ArmsOut -= 0.3f * e; act.NeckX += (1.15f + 0.1f * rub) * e; act.NeckY += 0.3f * over * e; act.Side += 0.06f * over * e; act.Bow += 0.42f * e; act.Jaw += 0.12f * e; break;
+                float stroke = MathF.Sin(t * 13), over = MathF.Sin(t * 2.1f); act.Rear += 0.7f * e; act.Bow += 0.46f * e; act.NeckX += 0.5f * e; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, e); act.HandLeft = act.HandRight = e; handLift = 1; handTurn = 0.9f; sat = e; washes = new(0, 0.1f + 0.13f * stroke, -0.06f + 0.05f * stroke); act.NeckY += 0.22f * over * e; act.Side += 0.06f * over * e; act.Jaw += 0.12f * e; break;
             }
             default:
                 if (habit == 0)
