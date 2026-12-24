@@ -22,7 +22,7 @@ export const DROP = 0, MIST = 1, FOAM = 2, BUB = 3, SHEET = 4, CROWN = 5, RING =
 const VERT = `attribute vec4 aA, aB, aC, aD;   // aA: start xyz, birth time; aB: velocity xyz, life; aC: size at birth, size at death, gravity, drag; aD: kind, alpha, seed, stretch
 uniform float uT, uSea, uUnder, uTime;
 ${SURF_GLSL}
-float onSurf(vec2 p){ if (uSfA.w <= 0.) return 0.; Coast C = coastAt(p); return C.s > 190. || C.w <= 0. ? 0. : uSfA.w*smoothstep(-0.2, 0.8, C.s)*surfAt(max(C.s, 0.), C.l, C.w).eta; }   /* SHORE: foam rides the surf (js/shore.js) */
+float onSurf(vec2 p){ if (uSfA.w <= 0.) return 0.; Coast C = coastAt(p); float o = swIn(C.s); o = o > 0. ? o*(0.13 + 1.55*uSfB.w)*swell2(p).x : 0.; if (C.s < 190. && C.w > 0.) o += smoothstep(-0.2, 0.8, C.s)*surfAt(max(C.s, 0.), C.l, C.w).eta; return uSfA.w*o; }   /* SHORE: foam rides the surf (js/shore.js) */
 varying vec2 vQ; varying float vA, vK, vS, vU; varying vec3 vW;
 ${BEND_GLSL}
 void main(){
@@ -91,7 +91,7 @@ export function noSurf() { if (!_no) { _no = new THREE.DataTexture(new Float32Ar
 /** the spray material (one per page; never disposed, so its program stays compiled) */
 export function sprayMat() {
   if (_mat) return _mat;
-  _mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uSea: { value: SEA }, uUnder: { value: 0 }, uTint: { value: new THREE.Color(0xeaf6ff) }, uFogC: { value: new THREE.Color(0xbfd6e6) }, uFogD: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLight: { value: 1 }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uSfT: { value: noSurf() }, uSfA: { value: new THREE.Vector4(0, 5.6, 60, 0) }, uSfB: { value: new THREE.Vector4(100, 300, 1000, 0) } },
+  _mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uSea: { value: SEA }, uUnder: { value: 0 }, uTint: { value: new THREE.Color(0xeaf6ff) }, uFogC: { value: new THREE.Color(0xbfd6e6) }, uFogD: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLight: { value: 1 }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uSfT: { value: noSurf() }, uSfW: { value: noSurf() }, uSfC: { value: 1 }, uSfA: { value: new THREE.Vector4(0, 5.6, 60, 0) }, uSfB: { value: new THREE.Vector4(100, 300, 1000, 0) } },
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   return _mat;
 }

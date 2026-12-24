@@ -5,7 +5,7 @@ import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
 import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
-import { Shore, SEA_GLSL, SHORE_VERT, sandShader } from './shore.js';   /* SHORE: the sea seen from the beach */
+import { Shore, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { Beach, sandShader } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
 export const SEA = 0;
@@ -34,11 +34,12 @@ export const MOODS = {
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }`;
 const SKY_FRAG = `
 varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uSunDir,uSunCol,uCloudCol,uFogCol; uniform float uTime,uStars,uCloud,uBelow,uDisc;
+${UW_GLSL}
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+17.1; a*=.5; } return s; }
 void main(){
-  vec3 d = normalize(vDir); float h = d.y;
+  vec3 d = normalize(vDir); float h = d.y; if (uUw.x > 0.) { gl_FragColor = vec4(uwWater(d, 1.), 1.); return; }   /* the lens is under water (js/deepblue.js) */
   vec3 col = mix(uHor, uTop, pow(max(h,0.), 0.42));
   col = mix(col, uGround, smoothstep(0.0,-0.25,h));
   col = mix(col, uFogCol, uBelow*smoothstep(0.0,-0.004,h));   // far-clipped water (camera.far = 2.4/fogDen): below the horizon show the fog colour the water would have had (uBelow = 0: unchanged)
@@ -79,6 +80,9 @@ varying vec2 vP; varying float vGr;
 uniform float uTime,uSc,uAmp,uU,uVA,uVB,uMix; uniform vec3 uSunDir; varying vec3 vWorld,vView,vSun;
 ${BEND_GLSL}
 ${BLAST_GLSL}
+#ifdef DM_SHORE
+${SURF_GLSL}
+#endif
 float swell(vec2 p){ return sin(p.x*0.011+uTime*0.6)*0.32 + sin(p.y*0.017-uTime*0.5+p.x*0.004)*0.26 + sin((p.x+p.y)*0.031+uTime*0.9)*0.11; }
 void main(){ vec4 wp = modelMatrix*vec4(position,1.);
   float dcam = length(wp.xz - cameraPosition.xz)/uU;
@@ -86,7 +90,7 @@ void main(){ vec4 wp = modelMatrix*vec4(position,1.);
   float h = swell(wp.xz/uVA); if (uMix > 0.002) h = mix(h, swell(wp.xz/uVB), uMix);
   wp.y += h*fade*uAmp; { vec2 bg; float bf; wp.y += dmBlast(wp.xz, uTime, bg, bf); } vWorld = wp.xyz;   // ---- ATOMIC SEA ----
 #ifdef DM_SHORE
-  vP = wp.xz; vGr = 0.;
+  vP = wp.xz; vGr = 0.; if (uSfA.w > 0. && fade > 0.) { float si = swIn(coastAt(vP).s); if (si > 0.) wp.y += swell2(vP).x*si*fade*uSfA.w*(0.13 + 1.55*uSfB.w); } vWorld.y = wp.y;
 #endif
   // on the globe the sea is lit and seen in its own flat frame: the view ray and the sun are brought back into it
   vec3 bp = dmBendP(wp.xyz); vView = dmFlatV(cameraPosition - bp, wp.xyz); vSun = dmBend.x > 0. ? normalize(dmFlatV(uSunDir, wp.xyz)) : uSunDir;
@@ -146,10 +150,10 @@ void main(){
   if (uSfA.w > 0.) {   /* SHORE: the sea seen from the beach (js/shore.js); below, the look of the open sea takes over with the hero's size */
     gX = dFdx(vP); gY = dFdy(vP);
 #ifdef DM_FAN
-    if (!inFan(vP)) discard;
+    if (!inFan(vP, 1.)) discard;
     float gd = vGr;
 #else
-    if (inFan(vP)) discard;
+    if (inFan(vP, 1. - clamp(uPd.y*0.0025/max(cameraPosition.y, 0.05), 0.03, 0.35) /* two pixels of overlap */)) discard;
     vec2 uv0 = vP/(2.*uExt)+0.5; float gd = (uv0.x>0.&&uv0.x<1.&&uv0.y>0.&&uv0.y<1.) ? texture2D(uDepthTex, uv0).r*uDepthK : -60.; if (uSea3A.z > 0.) { vec2 sv = vP/(2.*uSea3A.x)+0.5; if (sv.x>0.&&sv.x<1.&&sv.y>0.&&sv.y<1.) gd = max(gd, texture2D(uSea3Tex, sv).r*uSea3A.y); }
 #endif
     float sF = 0., sD = 0., bF = 0.; vec2 sN = vec2(0.), bN = vec2(0.); if (uMonN + uRipN > 0) touchW(t, 0.75, sN, sF, sD); dmBlast(vP, t, bN, bF);
@@ -352,7 +356,7 @@ export class World {
     const skyUniforms = {
       uTop: { value: new THREE.Color(mood.skyTop) }, uHor: { value: new THREE.Color(mood.skyHor) }, uGround: { value: new THREE.Color(mood.skyGround) }, uSunDir: { value: this.sunDir },
       uSunCol: { value: new THREE.Color(mood.sunColor).multiplyScalar(this.moodKey === 'night' ? 0.5 : 1.0) }, uCloudCol: { value: new THREE.Color(mood.cloudCol) }, uTime: { value: 0 }, uStars: { value: mood.stars }, uCloud: { value: mood.cloud },
-      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 },
+      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 }, ...UW,
     };
     this.skyMat = new THREE.ShaderMaterial({ defines: this.waterSeg < 200 ? {} : { DM_HI: 1 }, uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
@@ -486,8 +490,8 @@ export class World {
     });
     Object.assign(this.waterMat.uniforms, blastUniforms(this.waterSeg));   // ---- ATOMIC SEA ----
     if (this.far && !this.def && !this.opts.isle && this.rend) {   /* SHORE: the first island seen from its beach (js/shore.js) */
-      const lite = LO || this.waterSeg < 200, S = (this.shore = yield* Shore.make(this, lite)); S.cube(this.rend, this.skyMat); Object.assign(this.waterMat.uniforms, S.U); this.waterMat.defines.DM_SHORE = 1; if (lite) this.waterMat.defines.DM_LITE = 1; this.waterMat.premultipliedAlpha = true;
-      this.fanMat = new THREE.ShaderMaterial({ uniforms: this.waterMat.uniforms, defines: { ...this.waterMat.defines, DM_FAN: 1 }, vertexShader: SHORE_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+      const lite = LO || this.waterSeg < 200, S = (this.shore = yield* Shore.make(this, lite)); S.beach = yield* Beach.make(this, S, lite); S.cube(this.rend, this.skyMat); Object.assign(this.waterMat.uniforms, S.U); this.waterMat.defines.DM_SHORE = 1; if (lite) this.waterMat.defines.DM_LITE = 1; this.waterMat.premultipliedAlpha = true;
+      this.fanMat = new THREE.ShaderMaterial({ uniforms: this.waterMat.uniforms, defines: { ...this.waterMat.defines, DM_FAN: 1 }, vertexShader: SHORE_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: true /* a lip hangs in front of its own wave */, side: THREE.DoubleSide, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
       group.add(S.mesh(this.fanMat)); this.waterMat.addEventListener('dispose', () => S.dispose()); yield;
     }
     const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); inner.rotateX(-Math.PI / 2);
@@ -540,7 +544,8 @@ export class World {
     this.skyMat.uniforms.uTime.value = time; this.waterMat.uniforms.uTime.value = time; this.updateWaterScale(dt, focusR);   // ---- SMALL START ---- the sea's swell / ripples / foam follow the monster's size, in steps (see updateWaterScale)
     this.sky.position.copy(camera.position);
     if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; }   /* OPEN SEA */
-    if (this.shore) this.shore.update(dt, time, camera, focusR, this.waterMat.uniforms.uGale.value);   /* SHORE */
+    if (this.shore && this.water) this.water.visible = this.waterFar.visible = !(camera.position.y < SEA - 0.01);   /* from below the surface is drawn by js/swim.js (UnderView.ceil) */
+    if (this.shore) { this.shore.update(dt, time, camera, focusR, this.waterMat.uniforms.uGale.value); this.shore.beach.update(focus); }   /* SHORE */
     // shadow frustum follows the focus (snapped to texel grid)
     const uu = UNIT.u, S0 = 34 * uu * Math.max(0.25, Math.min(1, focusR / (1.1 * uu))) + 13 * focusR, sh = this.sun.shadow, cam = sh.camera;
     // the shadow map's texel grid depends on S, so a frustum that follows R continuously makes every shadow edge crawl with each bite: S only changes in jumps (1.2x apart, hysteresis 1.0-1.45x of the ideal)
