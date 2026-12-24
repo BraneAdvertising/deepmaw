@@ -13,7 +13,7 @@ import { UW_GLSL } from './deepblue.js';
 
 export const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }`;
 export const SKY_FRAG = `
-varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uSunDir,uSunCol,uCloudCol,uFogCol; uniform float uTime,uStars,uCloud,uBelow,uDisc,uMoon; uniform sampler2D uSkyT;
+varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uSunDir,uSunCol,uCloudCol,uFogCol; uniform float uTime,uStars,uCloud,uBelow,uDisc,uMoon; uniform vec4 uFl; /* lightning: where to, how bright */ uniform sampler2D uSkyT;
 #ifndef DM_SKYL
 uniform sampler2D uSkyA,uSkyB; uniform float uSkyK;
 #endif
@@ -53,7 +53,7 @@ void main(){
       float g = exp(-b*b*22.)*(.35+1.1*mw.a)*smoothstep(.25,.75,mf.r*.45+mw.r*.6); disc += vec3(.30,.36,.52)*g*.05*sk; }
 #endif
     disc += st*sk; }
-  float open = 1.;
+  float open = 1., lum = .5;
   if (h > -.02) {
     float ov = clamp(uCloud-1.,0.,1.) /* WEATHER: above 1 the sky is overcast: the gaps close, the undersides stay uneven */, uc = min(uCloud,1.);
     vec3 dk = mix(uTop,hz,mix(.62,.30,low)), shade = mix(dk*mix(.72,.62,low) + uCloudCol*mix(.13,.05,low)*(1.-.6*uMoon), uCloudCol*.72 + vec3(.052,.038,.028)*uMoon*(1.-.55*max(h,0.)) /* at night the lights of the city stand in low clouds */, ov), sunny = uCloudCol*mix(mix(1.12,.42,uMoon),.46,low) + uSunCol*(.10+.36*low + pow(s,5.)*.35);
@@ -65,8 +65,10 @@ void main(){
       float on = smoothstep(0.,.2,uCloud), ci = c.w*on; col = mix(col, mix(uCloudCol*.98,sunny,low), ci); open *= 1.-ci*.6;
       /* the picture is a little coarser than the screen: the finest frays of the edges are put back here */
       float a = c.z, fr = texture2D(uSkyT,d.xz/(max(h,0.)+.14)*1.9).g-.5, a1 = clamp(a+fr*1.5*a*(1.-a),0.,1.); c.xy *= (a1/max(a,.004)); a = a1*on; c.xy *= on;
-      vec3 L = (shade*c.x + sunny*c.y)*1.6; float f = smoothstep(.0,.17,h); /* far clouds stand in the haze */ L = mix(mix(hz*a,L,.35),L,f); a *= 1.; col = col*(1.-a) + L; open *= 1.-a; }
+      vec3 L = (shade*c.x + sunny*c.y)*1.6; float f = smoothstep(.0,.17,h); /* far clouds stand in the haze */ L = mix(mix(hz*a,L,.35),L,f); a *= 1.; col = col*(1.-a) + L; open *= 1.-a; lum = smoothstep(.15,.75,(c.x+c.y)*1.6/max(a,.05)); }
 #endif
+    /* lightning stands in the clouds: bright round the bolt, thick parts darker, a weak light far round */
+    if (uFl.w > .002) { vec3 fd = normalize(vec3(uFl.x,.32,uFl.z)); float fa = max(dot(d,fd),0.); col += vec3(.62,.70,1.)*uFl.w*(1.-open)*(.55*pow(fa,26.)+.20*pow(fa,5.)+.03)*(1.-.45*uMoon)*(.18+1.1*lum*lum)*smoothstep(0.,.12,h); }
     /* the edge of a cloud before the sun shines */
     col += uSunCol*pow(s,mix(26.,60.,uMoon))*4.*open*(1.-open)*mix(.45,.30,uMoon);
   }
@@ -99,6 +101,8 @@ void main(){
     g0 = g; }
   float k = smoothstep(.004,mix(.06,.02,ov),h)*mix(uc > .01 ? 1. : 0.,1.,ov); gl_FragColor = sqrt(clamp(vec4(X*k/1.6,Y*k/1.6,(1.-T)*k,ci),0.,1.));
 }`;
+/** the lightning of the moment, shared by every sky: unit vector to it from the lens, brightness (js/weather.js) */
+export const SKYU = { uFl: { value: new THREE.Vector4(0, 1, 0, 0) } };
 const TILES = 8;
 class Dome {
   constructor() { this.n = 0; this.rt = []; this.i = 0; this.tile = 0; this.t = 0; this.key = ''; this.A = { value: null }; this.B = { value: null }; this.K = { value: 0 }; this.fills = 0; }

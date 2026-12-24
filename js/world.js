@@ -4,7 +4,7 @@ import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
-import { SKY_VERT, SKY_FRAG, skySheet, skyDefines, skyDome, skyFill } from './sky.js'; import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
+import { SKY_VERT, SKY_FRAG, skySheet, skyDefines, skyDome, skyFill, SKYU } from './sky.js'; import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
 import { Shore, tilesGen, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader, sandGrit } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
@@ -331,7 +331,7 @@ export class World {
     const skyUniforms = {
       uTop: { value: new THREE.Color(mood.skyTop) }, uHor: { value: new THREE.Color(mood.skyHor) }, uGround: { value: new THREE.Color(mood.skyGround) }, uSunDir: { value: this.sunDir },
       uSunCol: { value: new THREE.Color(mood.sunColor).multiplyScalar(this.moodKey === 'night' ? 0.5 : 1.0) }, uCloudCol: { value: new THREE.Color(mood.cloudCol) }, uTime: { value: 0 }, uStars: { value: mood.stars }, uCloud: { value: mood.cloud },
-      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 }, uMoon: { value: this.moodKey === 'night' ? 1 : 0 }, uSkyT: { value: yield* skySheet() }, ...UW,
+      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 }, uMoon: { value: this.moodKey === 'night' ? 1 : 0 }, uSkyT: { value: yield* skySheet() }, ...SKYU, ...UW,
     };
     this.skyMat = new THREE.ShaderMaterial({ defines: skyDefines(LO || this.waterSeg < 200), uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
