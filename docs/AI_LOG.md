@@ -4990,3 +4990,11 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+
+## 2026-12-24 Port, interface lane (h33/ui), last entry of the day: both tours clean, memory, pictures of the signs
+**Tours in the package of e1a59649:** keys 1082 s, gamepad 1137 s, 40 pictures each, "TOUR all ok" both; hosting a match opens the lobby there too (the package of dde1d655 stayed on Loading, repaired by the online lane).
+**Memory:** `--tour=DIR --only=feast --times=4` now prints what is left on the title after each match. After the first and the second Feast: .NET 7 and 7 MB, engine 410 and 407 MB, card 832 and 836 MB, orphans 0 and 0, nodes 221 and 256. So the game leaves nothing of note behind. The program itself stood at 10.8 and 11.1 GB; that part lies outside the engine's counters, most likely in the software graphics driver (by exclusion, not measured). Only two matches were compared, the run was cut off by its time limit.
+**Changed:** the list of goals grows with its longest line; signs beyond the round map stand at its rim; the sign to food is white (SKRITCH is green); names of arrows at the edge keep apart by their width; the size panel shortens its words before it reaches the clock; the title waits for an online match that is still closing (it had made a second Quality node for 0.4 s); a swallowed rival shows no health; no lessons at grips and 3 s after.
+**Pictures of the running game:** docs/art/port/ui_sign_sky.jpg: the sign at R 40, 300, 5000 with three rivals, the HUD against a bright sky at true 1280 x 800 and 3840 x 2160. (tools/port/shot.sh puts its own --size=960x540 first, a --size after it is not heard; these were made without it.)
+**Tests on b2d81de2 (port/next merged in):** godot/test 305 passed, 0 failed; fight, modes, story and net_proof all passed; interface demo all PASS (82 checks).
+**Not verified:** a real graphics card, a real gamepad, sound, Windows, two real computers, play by a person; memory with a real driver.
