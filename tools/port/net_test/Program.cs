@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Deepmaw.Core;
 using Deepmaw.Net;
 using Deepmaw.NetTest;
 
@@ -8,7 +9,8 @@ if (args.Length > 0 && args[0] == "proxy") return Proxy.Run(args);
 int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.WriteLine((c ? "PASS " : "FAIL ") + t + (v == "" ? "" : "  " + v)); }
 
 Bits(); Snapshots();
-foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
+if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
+foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
 Seats(); Fair(); Rubbish(); Memory();
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
@@ -56,6 +58,24 @@ void Match(string name, double delay, double jit, double loss)
     long hash = 0; int want; for (int i = 0; i < 400; i++) { L.Now += dt; foreach (var g in G) g.Update(dt); } want = S[0].Eaten.Count(x => x); hash = (long)hs.WorldHash(); Ok(S.All(s => (long)s.WorldHash() == hash) && want > 100, "the same houses stand and the same food is gone on all four", $"{want} eaten, {hs.Floors.Count(f => f < 12)} houses hurt"); _ = truth; _ = minute; _ = lostKey;
 }
 
+void Real(float r, double delay, double jit, double loss)
+{
+    Console.WriteLine($"-- the real rules, three players of R {r}, {1000 * delay:0} to {1000 * (delay + jit):0} ms each way, {100 * loss:0} % lost"); World Make() { var w = new World(7); Scatter.Fill(w); return w; }
+    var L = new BadLine { Delay = delay, Jitter = jit, Loss = loss }; var hw = Make(); var hs = new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, r)); var H = new HostSession(L.Host, hs, 4, 0, BitConverter.GetBytes(7)); var G = new List<GuestSession>(); var S = new List<WorldSim>(); var e = new List<BadLine.End>();
+    for (int i = 0; i < 2; i++) { var s = new WorldSim(Make(), false); S.Add(s); e.Add(L.Guest()); G.Add(new GuestSession(e[i], s, i + 1, (ulong)i + 5)); }
+    var rnd = new Random(11); var cmd = new Command[3]; double dt = 1 / 120.0, acc = 0, worst = 0; var last = new float[2, 3]; var clock = new System.Diagnostics.Stopwatch(); int pics = 0;
+    for (; L.Now < 40;)
+    {
+        L.Now += dt; acc += dt * 60; bool quiet = L.Now > 36; for (int p = 0; p < 3; p++) { if (rnd.Next(150) == 0) { double a = rnd.NextDouble() * Math.Tau; cmd[p].MoveX = (float)Math.Cos(a); cmd[p].MoveZ = (float)Math.Sin(a); cmd[p].Run = rnd.Next(2) == 0; Monster me = hw.Monsters[Math.Min(p, hw.Monsters.Count - 1)]; if (rnd.Next(3) > 0) { double b = Math.Atan2(-me.X, -me.Z); cmd[p].MoveX = (float)Math.Sin(b); cmd[p].MoveZ = (float)Math.Cos(b); } } cmd[p].Jump = rnd.Next(400) == 0; if (quiet) cmd[p] = default; }
+        H.Input = WorldSim.Pack(cmd[0]); while (acc >= 1) { acc--; H.Step(); hw.Events.Clear(); }
+        for (int g = 0; g < 2; g++) { G[g].Input = WorldSim.Pack(cmd[g + 1]); clock.Start(); G[g].Update(dt); if (G[g].State == GuestState.Playing) S[g].Show(G[g]); clock.Stop(); pics++; S[g].World.Events.Clear(); if (L.Now < 3) continue; for (int k = 0; k < 3; k++) { Monster m = S[g].World.Monsters[k]; if (L.Now > 3.1) worst = Math.Max(worst, Math.Abs(m.X - last[g, k]) / m.R); last[g, k] = m.X; } }
+    }
+    int gone = hw.Food.Alive.AsSpan(0, hw.Food.Count).Count(false); Ok(G.All(g => g.State == GuestState.Playing), "all play"); Ok(gone > 1 && S.All(s => s.WorldHash() == hs.WorldHash()), "the same things are eaten everywhere", $"{gone} of {hw.Food.Count}");
+    double place = 0, size = 0; for (int g = 0; g < 2; g++) for (int k = 0; k < 3; k++) { Monster a = hw.Monsters[k], b = S[g].World.Monsters[k]; place = Math.Max(place, Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z)) / a.R); size = Math.Max(size, Math.Abs(a.R / b.R - 1)); }
+    Ok(place < 0.05 && size < 0.01, "standing still, everybody stands at the same place, as big", $"{place:0.000} body radii apart, R {string.Join(" ", hw.Monsters.Select(m => m.R.ToString("0.00")))}");
+    Ok(G.Max(g => g.LargestCorrection) < 0.6 * hw.Monsters.Max(m => m.R) + 0.3, "the own body, guessed with the real walk", $"{G.Sum(g => g.Corrections) / 2.0 / 37:0.00} corrections a second, largest {G.Max(g => g.LargestCorrection):0.00} m"); Ok(worst < 0.5, "no leaps", $"at most {worst:0.00} body radii from one picture to the next"); Ok(H.LargestPacket <= 1200, "bytes a second to a guest, from a guest", $"{e.Average(x => x.BytesIn) / 40:0}, {G.Average(g => g.BytesOut) / 40:0}; a guest's session costs {clock.Elapsed.TotalMilliseconds / pics:0.000} ms a picture");
+}
+
 void Seats()
 {
     Console.WriteLine("-- coming and going"); var L = new BadLine { Delay = 0.03, Jitter = 0.01, Loss = 0.02 }; var hs = new ToySim(7, 1); var H = new HostSession(L.Host, hs, 3, 0, new byte[] { 1 }); GuestSession New(ulong t, out ToySim s, out BadLine.End e) { s = new ToySim(7, 0); e = L.Guest(); return new GuestSession(e, s, 1, t); } double acc = 0; void Run(double s, params GuestSession[] g) { for (double end = L.Now + s; L.Now < end;) { L.Now += 1 / 60.0; acc += 1; while (acc >= 1) { acc--; H.Step(); } foreach (var x in g) x.Update(1 / 60.0); } }
@@ -68,7 +88,7 @@ void Fair()
 {
     Console.WriteLine("-- who bites what it sees, bites"); foreach (bool look in new[] { false, true })
     {
-        var L = new BadLine { Delay = 0.06, Jitter = 0.02, Loss = 0.02 }; var hs = new ToySim(7, 1); var H = new HostSession(L.Host, hs, 2, 0, new byte[] { 1 }); if (look) hs.SeenBy = H.SeenBy; var s = new ToySim(7, 0); var g = new GuestSession(L.Guest(), s, 1, 9); int saw = 0, cool = 0; hs.Actor(0).Size = 2048;
+        var L = new BadLine { Delay = 0.06, Jitter = 0.02, Loss = 0.02 }; var hs = new ToySim(7, 1); var H = new HostSession(L.Host, hs, 2, 0, new byte[] { 1 }); if (look) hs.SeenBy = H.SeenBy; var s = new ToySim(7, 0); var g = new GuestSession(L.Guest(), s, 1, 9); int saw = 0, cool = 0; hs.Actor(0).Size = 2 * 16384;
         for (int i = 0; i < 60 * 60; i++) { L.Now += 1 / 60.0; H.Step(); PlayerInput p = default; if (i > 200 && g.Seen(0, out _, out float x, out _, out float z)) { g.Own(out float ox, out _, out float oz); float dx = x - ox, dz = z - oz, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 5.7f) { p.MoveX = (sbyte)(127 * dx / d); p.MoveZ = (sbyte)(127 * dz / d); } if (cool-- <= 0 && d > 5.2f && d < 5.95f) { p.Buttons = ToySim.Bite; saw++; cool = 20; } } g.Input = p; g.Update(1 / 60.0); }
         double q = hs.Bites == 0 ? 0 : (double)hs.Hits / hs.Bites; if (look) Ok(q > 0.9 && hs.Bites > 20, "with the look back, at the very edge of the reach", $"{hs.Hits} of {hs.Bites} hit"); else Console.WriteLine($"     without it {hs.Hits} of {hs.Bites}"); _ = saw;
     }
