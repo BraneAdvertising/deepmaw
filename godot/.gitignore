@@ -13,3 +13,7 @@ assets/kaiju/*.webp
 assets/kaiju/*.webp.import
 speedtest/assets/deepmaw_*
 build.txt
+# pictures that Godot takes out of the .glb files (their .import files are kept: they say how to compress them)
+assets/sea_life/*.jpg
+assets/sea_life/*.png
+assets/sea_life/*.webp
