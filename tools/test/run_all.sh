@@ -61,6 +61,10 @@ run look    node look.js
 run siege   node siege.js
 run fxlook node fxlook.js
 run heat node heat.js
+run late12 env T=1,2 node late.js
+run late35 env T=3,4,5 node late.js
+run latech env T=chain,end node late.js
+run latemem env T=mem4,mem2 node late.js
 run bench node bench.js
 run ultra node ultra.js
 run skin node skin.js
@@ -69,6 +73,14 @@ run desktop_menu env PART=menu node desktop.js
 run desktop_play env PART=play node desktop.js
 run citylife node citylife.js
 run places node places.js
+run net_fight node net_fight.js
+run net_line node net_line.js
+run net_world env PART=world node net_world.js
+run net_tier env PART=tier node net_world.js
+run net_houses node net_houses.js
+run net_coop node net_coop.js
+run net_mix env TIER=1 node net_mix.js
+run net_phone env Q=low,mobile TIER=1 node net_mix.js
 run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js

@@ -1,0 +1,44 @@
+using Godot;
+using System;
+
+namespace Deepmaw.Ui;
+
+/// <summary>
+/// The whole interface as one node. The game adds ui/Ui.tscn, listens to Start / Restarted / ToTitle / Quit, fills Hud.S and Hud.Coach.Did, and calls ShowTitle, ShowPlay, ShowEnd, Say.
+/// Pausing is done here (GetTree().Paused); the interface keeps running while the tree is paused.
+/// </summary>
+public partial class UiRoot : CanvasLayer
+{
+    public event Action<MatchSetup> Start; public event Action Restarted, ToTitle, Quit;
+    public Hud Hud { get; private set; } public TitleScreen Title { get; private set; } public PauseScreen Pause { get; private set; } public EndScreen End { get; private set; } public Subtitles Subs { get; private set; } Label fps; string look; Input.MouseModeEnum before;
+    public bool Playing { get; private set; } [Export] public bool OwnsWindow = true;
+
+    public override void _Ready()
+    {
+        ProcessMode = ProcessModeEnum.Always; Layer = 10; UiSettings.Load(); UiSettings.Apply(GetWindow(), OwnsWindow); GetWindow().SizeChanged += Fit; UiSettings.Changed += OnChanged;
+        MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
+        Title.Start = m => Start?.Invoke(m); Title.Quit = () => { Quit?.Invoke(); GetTree().Quit(); }; Pause.Resume = () => SetPaused(false); Pause.Restart = () => { SetPaused(false); Restarted?.Invoke(); }; Pause.Quit = () => { SetPaused(false); ShowTitle(); ToTitle?.Invoke(); }; End.Again = () => { End.Visible = false; Restarted?.Invoke(); }; End.Menu = () => { ShowTitle(); ToTitle?.Invoke(); };
+        ShowTitle();
+    }
+    public override void _ExitTree() { UiSettings.Changed -= OnChanged; GetWindow().SizeChanged -= Fit; }
+    void Fit() => GetWindow().ContentScaleFactor = UiSettings.Scale(GetWindow().Size);
+    void OnChanged(string what) { fps.Visible = UiSettings.ShowFps; if (what == "hud" && look != UiSettings.HudLook) MakeHud(); }
+    void MakeHud() { var old = Hud; var s = old?.S ?? new HudState(); look = UiSettings.HudLook; Hud = look == "comic" ? new HudComic() : new HudQuiet(); Hud.S = s; Hud.Name = "Hud_" + look; Hud.Visible = Playing; if (old != null) { RemoveChild(old); old.QueueFree(); } AddChild(Hud); MoveChild(Hud, 0); }
+
+    public void ShowTitle() { Playing = false; Hud.Visible = false; End.Visible = false; Pause.Visible = false; Title.Visible = true; Title.Home(); Input.MouseMode = Input.MouseModeEnum.Visible; }
+    public void ShowPlay() { Playing = true; Title.Visible = End.Visible = Pause.Visible = false; Hud.Visible = true; Hud.Coach.Restart(); }
+    public void ShowEnd(EndResult r) { Playing = false; Hud.Visible = false; End.Show(r); Input.MouseMode = Input.MouseModeEnum.Visible; }
+    public void Say(string who, string words, double secs) => Subs.Say(who, words, secs);
+    public void SetPaused(bool on)
+    {
+        if (!Playing || on == Pause.Visible) return; GetTree().Paused = on; Pause.Visible = on; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
+    }
+    public override void _Process(double dt) { if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
+    public override void _Input(InputEvent e) => UiSettings.Saw(e);
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (!Playing || e.IsEcho()) return; if (e.IsActionPressed("pause") || e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { SetPaused(!Pause.Visible); GetViewport().SetInputAsHandled(); }
+        else if (Pause.Visible && e.IsActionPressed("ui_cancel")) { SetPaused(false); GetViewport().SetInputAsHandled(); }
+    }
+    public override void _Notification(int what) { if (what == NotificationApplicationFocusOut && Playing && !Engine.IsEditorHint() && OwnsWindow) SetPaused(true); }
+}
