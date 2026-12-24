@@ -100,6 +100,7 @@ public struct ActorState
 
 /// <summary>Something that happened to the world and stays so: a house lost cells, a thing was eaten, a tier began. Sent once, reliably and in order, and replayed to whoever joins later.</summary>
 /// <summary>From Moment on it is only a moment of a fight (a blow, a throw), B the tick it belongs to: whoever comes later does not get it.</summary>
+/// <summary>A change that every PC must get. Kinds in use, take the next free one: 1 to 3 WorldSim, 4 to 6 and 12 TownNet, 7 to 11 PartyNet, 13 StoryNet, 14 FootNet; next free 15; from 128 on moments of the fight (128 + EventKind), 250 news.</summary>
 public struct WorldEvent { public const byte Moment = 128; public byte Kind; public int A, B, C, D, E, F, G, H, I, J; }
 
 /// <summary>What the net needs of the game. The core lane's simulation implements it; tools/port/net_test has a small stand-in.</summary>
@@ -145,7 +146,7 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 10, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 11, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     public const int SnapEvery = 3;         // 20 snapshots a second
     public const int InputEvery = 2;        // 30 input packets a second, each with the last Repeat steps: two lost in a row cost nothing
     public const int Repeat = 8;
