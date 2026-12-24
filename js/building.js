@@ -80,6 +80,12 @@ class MeshW {
   }
 }
 const _rim = new Rim(), _icD = [1, 1, 1];   // ---- BREAK ----
+/* SPEED: a normal in 4 bytes instead of 12, a colour in 8 instead of 12 (js/cityfar.js has drawn the merged blocks from these since round 31): 32 bytes a corner instead of 44, in memory and on the card.
+   A colour above 1 does not fit and stays as it is. unpack(a): the plain numbers again, three a corner, from corner v0 to v1 */
+const attr4 = (T, n) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new T(n * 4), 4), 3, 0, true);
+export function packN(N, n) { const at = attr4(Int8Array, n), a = at.data.array; for (let i = 0, j = 0, e = n * 3; i < e; i += 3, j += 4) { a[j] = Math.round(N[i] * 127); a[j + 1] = Math.round(N[i + 1] * 127); a[j + 2] = Math.round(N[i + 2] * 127); } return at; }
+export function packC(C, n) { const e = n * 3; for (let i = 0; i < e; i++) if (!(C[i] >= 0 && C[i] <= 1)) return new THREE.BufferAttribute(C, 3); const at = attr4(Uint16Array, n), a = at.data.array; for (let i = 0, j = 0; i < e; i += 3, j += 4) { a[j] = C[i] * 65535 + 0.5; a[j + 1] = C[i + 1] * 65535 + 0.5; a[j + 2] = C[i + 2] * 65535 + 0.5; } return at; }
+export function unpack(at, v0 = 0, v1 = at.count) { if (!at.isInterleavedBufferAttribute) return at.array.subarray(v0 * 3, v1 * 3); const s = at.data.array, k = s instanceof Int8Array ? 1 / 127 : 1 / 65535, o = new Float32Array((v1 - v0) * 3); for (let i = v0 * 4, j = 0; j < o.length; i += 4, j += 3) { o[j] = s[i] * k; o[j + 1] = s[i + 1] * k; o[j + 2] = s[i + 2] * k; } return o; }
 const _w = new MeshW(), _gw = new MeshW(256);   // ---- HOUSE ---- _gw: the glass panes of a glazed section
 
 export class Building {
@@ -758,8 +764,8 @@ export class Building {
   toGeometry(d) {
     if (!d.I.length) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.N, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(d.U, 2)); g.setAttribute('color', new THREE.BufferAttribute(d.C, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setAttribute('normal', packN(d.N, d.vc));
+    g.setAttribute('uv', new THREE.BufferAttribute(d.U, 2)); g.setAttribute('color', packC(d.C, d.vc));
     g.setIndex(new THREE.BufferAttribute(d.I, 1));
     g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }

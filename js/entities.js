@@ -27,7 +27,7 @@ const jit = (t, id) => { const h = Math.imul(id * 2654435761 >>> 0, 1597334677) 
 /* the shadow pass draws the first userData.ns instances of a batch, the picture all of them */
 function SC_ON() { const u = this.userData; u.n0 = this.count; if (u.ns !== undefined) this.count = Math.min(u.ns, this.count); } function SC_OFF() { this.count = this.userData.n0; }
 const mv = (M, C, a, b) => { const o = a * 16, q = b * 16; for (let j = 0; j < 16; j++) M[q + j] = M[o + j]; const o3 = a * 3, q3 = b * 3; C[q3] = C[o3]; C[q3 + 1] = C[o3 + 1]; C[q3 + 2] = C[o3 + 2]; };
-const SLOW = { walker: 1, animal: 1, crab: 1, fish: 1, jelly: 1 };
+const SLOW = { walker: 1, animal: 1, crab: 1, fish: 1, jelly: 1, drift: 1 };
 const ownShadow = (k) => !!(k.geo.userData.leafy || k.cat === 'vehicle' || k === KINDS.lamp || k === KINDS.trafficlight || k === KINDS.powerpole || k === KINDS.antenna);
 export class Entities {
   constructor(group, world, city, fx) {
