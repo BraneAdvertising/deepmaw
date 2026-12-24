@@ -1545,3 +1545,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Pictures: docs/art/r33/story_scenes.jpg (before and after), story_moments.jpg.
 - Not verified: sound by ear and the timing of voice against picture in real time; a real graphics card; phones and upright screens (the page and the titles); online; frame cost (nothing is drawn in ordinary play, a check twice a second; not measured); the titles of chapters 12 and 13 on screen; whether chapters 9 to 13 are now too easy.
 - Open: the hulls of the newsreel are boxy; palms still pass before the hero in chapter 5; no scene of its own at the end of chapter 12.
+
+## 2026-12-24 Round 33, story lane (branch h33/story), part 2: the end of chapter 12, the front page on every screen
+- js/story.js lastLook: chapter 12 closes on the hero walking off as the only light left, until it is one star among the others (two written lines from docs/STORY_SCRIPT.md). No program compiled by it (174 before and after).
+- js/story_paper.js: the page keeps its shape on every screen; upright phones got a tall strip with letters running out of it. Measured as a page of its own, not in the game, at 390x844, 844x390, 1280x720, 3440x1440: it fits and stays clear of the subtitle.
+- Seen on screen now: one written title of chapter 12 ("The red planet. Dry, but filling.").
+- Tests: story.js open PASS; chapter.js solar END=1: errs [].
+- Picture: docs/art/r33/story_ch12_end.jpg.
+- Not verified: the titles of chapter 13; a real phone. Not started: the defeat scenes of the story.
