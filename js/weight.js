@@ -91,7 +91,7 @@ export function weightPose(S, c, M, st, dt) {
 const SWL = 0.68;   /* how far ahead of the body a foot lands in a sweep (rad) */
 function step(w, S, c, M, st, dt) {
   const B = c.bones, mon = S.mon, real = !!(mon && !mon.stub && mon.game && mon.x !== undefined && mon.alive && !mon.swallowed), g = M.group, R = Math.max(1e-6, real ? mon.R : g.scale.x), SW = real && mon.sw && mon.sw.kind !== 'torso' ? mon.sw : null, gx = real ? mon.x + (SW ? mon.mox || 0 : 0) : g.position.x, gY = real ? mon.y : g.position.y, gz = real ? mon.z + (SW ? mon.moz || 0 : 0) : g.position.z, yaw = real ? mon.yaw + (mon.spinOff || 0) : g.rotation.y;
-  const down = st.down || 0, e = down * down * (3 - 2 * down), swim = S.sw || 0, roar = st.roar || 0, heavy = st.heavy || 0, amp = clamp(st.speedN || 0, 0, 1.2), hurt = clamp(st.hurt || 0, 0, 1), eg = st.eg || null, sw = mon && mon.swim, inW = !!(mon && mon.inWater), wade = mon ? mon.wading || 0 : 0;
+  const e = S.dn || 0, swim = S.sw || 0, roar = st.roar || 0, heavy = st.heavy || 0, amp = clamp(st.speedN || 0, 0, 1.2), hurt = clamp(st.hurt || 0, 0, 1), eg = st.eg || null, sw = mon && mon.swim, inW = !!(mon && mon.inWater), wade = mon ? mon.wading || 0 : 0;
   w.ng = 0; w.t += dt; const met = clamp(R / UNIT.u, 0.7, 30); w.sf = Math.sqrt(1.4 / Math.max(1.4, met)); const sf = w.sf;
   // ---- how the body moved: a jump (teleport, new tier, long stall) starts the springs again
   const jump = w.first || dt > 0.3 || Math.abs(R / w.R - 1) > 0.15 || Math.hypot(gx - w.px, gz - w.pz) > (2 + 14 * dt) * R || Math.abs(gY - w.py) > (2 + 14 * dt) * R;
@@ -128,7 +128,7 @@ function step(w, S, c, M, st, dt) {
   const hz0 = w.hz0 + (S.al && S.al.hz || 0); B.hips.position.z = hz0;   /* the pose never writes z: last frame's squash must not reach the feet's targets */
   fk(w); for (const l of w.L) { l.T.copy(w.N[l.e].P); l.F.copy(w.N[l.e].Q); }   /* where the pose wants feet and paws, before the body sinks and leans over them */
   const sc = c.scene.scale.x || 1, oz = c.scene.position.z, oy = c.scene.position.y, air = S.air || 0, duty = S.duty || 0.6 - 0.1 * heavy, run = S.run || 0, SP = STEP[c.sp], whirl = mon && mon.whirlT > 0;
-  const feet = real && S.lod < 2 && !(mon.intro > 0 && mon.y < SEA - 0.1 * R) ? (1 - swim) * (e > 0.002 ? 0 : 1) * (1 - sm(0.02, 0.25, air)) * (whirl && !SW && !(real && mon.sw) ? 0 : 1) : 0; w.k += (feet - w.k) * ease(feet > w.k ? 7 : 16, dt); if (w.k < 0.001) w.k = 0;
+  const feet = real && S.lod < 2 && !(mon.intro > 0 && mon.y < SEA - 0.1 * R) ? (1 - swim) * (1 - sm(0, 0.3, e)) * (1 - sm(0.02, 0.25, air)) * (whirl && !SW && !(real && mon.sw) ? 0 : 1) : 0; w.k += (feet - w.k) * ease(feet > w.k ? 7 : 16, dt); if (w.k < 0.001) w.k = 0;
   const alv = S.al ? S.al.stand : 0, alh = S.al ? S.al.hand : 0; let lo = 9, avB = 0, avF = 0; const moving = amp > 0.04 || (S.vt || 0) > 0.05;
   /* MOVEMENT: a turn. The foot in the air is set down ahead of it by half of what the body will turn while that foot stands */
   w.omS = (w.omS || 0) + (w.om0 - (w.omS || 0)) * ease(8, dt); if (jump) w.omS = 0; const tA = SW ? 0 : clamp(w.omS * 0.5 * duty * TAU / Math.max(1.4, S.cad || 1.4), -0.42, 0.42), cA = Math.cos(tA), sA = Math.sin(tA), trn = Math.min(1, Math.abs(w.omS));
