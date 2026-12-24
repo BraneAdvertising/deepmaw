@@ -4632,3 +4632,15 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Tests after the merge:** core 300 passed, 0 failed ("the street lives" 1.006 and 1.227 ms in two runs), city 31 passed (before the last conflict in TownView.cs, which is drawing only, was solved), same 24 passed.
 - **Not verified:** real frames one after the other (the series are pictures from one running world with steps between them); modes and fight again after this merge; a real card; the cost of one more texture in the fronts.
 - **Commits:** 98e899e4, merge 04fe63fc, and the one of this entry.
+
+## 2026-12-24 Lead session: joins from 04b9b3d5 to 2e487483, checks of the owner's second Windows file (state 471119eb)
+
+- **Goal:** the owner's "go ahead with the port and our full plan"; a second Windows file without the freeze on the title and with a Together duel that opens; join and test what the lanes push.
+- **Joined into port/next** (first-parent list: `git log --first-parent 04b9b3d5..2e487483`): anim, play, audio, pc, build, sky, ui, fx, fight, qa, late, ultra, sea, story, city, and modes by hand (3466fe2d: the whole climb in one world).
+- **By hand:** 3466fe2d (`core/City/Town.cs` Blocks, `core/Food/Food.cs` Show, `game/Scale/IslesView.cs`); `shaders/kaiju_fur.gdshader` and `kaiju_skin.gdshader` (order of two includes only); 0da899fe `IslesView.cs`: the nature lane's growing margin (`Sink`) and the ultra lane's `Deep` work on the same value, now `Deep` marks the entry and `Sink` gives it a box that reaches down; 9d795f9a: `SquidArms.cs`, `IslandView.cs` through `mesh.Surface`.
+- **Changed:** `godot/game/Modes/SurvivalGame.cs` prints WARM and PLAYED and obeys `--playfor`; `tools/port/hammer.sh` fails when a start never finished loading (the stress test of Survival had passed without anything played).
+- **Quick tests on 2e487483:** core 301, city 31, sound 10, same 24 passed, 0 failed; loose.sh PASS.
+- **Second file, package of 471119eb** (320,372,470 bytes): title 0 of 8 starts frozen (75 s each); Together duel through the menu, two programs on this machine: lobby, countdown and match opened on both sides, 0 exceptions, then the kernel stopped the host for lack of memory after about 8 s of play; fight 90, story 48, modes 31, scale 17 passed, 0 failed.
+- **Invalid run, do not count it:** the first stress test of this package ran beside the slow tests and the Together check (load 132 on 4 cores): "0 of 21 finished loading". No process died in it. It is repeated alone.
+- **Open:** memory: a program with the town drawn by the software card holds about 6.7 GB, steady; two of them fill 16 GB, also with `--quality=low`. Without drawing a match holds 0.55 GB. How much of it lies on a real card is not known; the speed lane measures it. "TWO Quality nodes" is printed when Together opens a match (online lane). Swallowed rivals still show a green health bar (interface lane).
+- **Not verified:** Windows, a real graphics card, two real computers, sound by ear; the slow tests on 2e487483; the two hand joins in `IslesView.cs` in a running picture.
