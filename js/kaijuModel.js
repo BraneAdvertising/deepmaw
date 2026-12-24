@@ -16,6 +16,7 @@ let GLTFLoader = null; const gltfMod = () => (GLTFLoader ? Promise.resolve() : i
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { bindKaiju } from '../kaiju/runtime.js';
 import { growthM } from './monsterModel.js';
+import { fleshOut } from './flesh.js';   /* ULTRA lane: finer bodies, scutes, horns */
 import { pickForm, takeGltf, giveGltf, sideTex, giveTex, collect } from './kaijuAssets.js';   /* phone set, shared GLB parses / side maps, freeing */
 import { kzCosmic } from './kaijuCosmic.js';   /* chapters 12-13: the space look */
 import { bitePatch } from './bitemarks.js';   /* MELEE lane: bite marks in the skin */
@@ -42,7 +43,7 @@ function loadPack() { return pack || (pack = Promise.all([fetch(ROOT + 'game.jso
 /** one reference on the shared GLB parse of a form (the phone set on LO / mobile tiers, js/kaijuAssets.js): give it back with giveGltf(key) */
 async function loadGltf(sp, f) {
   const [P] = await Promise.all([loadPack(), gltfMod()]), hi = P.characters[sp].forms[f], lo = pickForm(hi, game), form = P.hasGlb(lo.glb) ? lo : hi, key = form.glb, url = P.glbUrl(form.glb);   /* a host whose asset map lacks the phone file keeps the full set */
-  const g = await takeGltf(key, () => new GLTFLoader().loadAsync(url).catch((e) => { if (url === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }));
+  const g = await takeGltf(key, () => new GLTFLoader().loadAsync(url).catch((e) => { if (url === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }).then((v) => fleshOut(v, sp, form, game)));
   return { g, form, key };
 }
 const _c = new THREE.Color();
