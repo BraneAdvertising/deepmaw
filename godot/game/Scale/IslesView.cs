@@ -16,7 +16,7 @@ public partial class IslesView : Node3D
     /// <summary>What belongs to the first island (ground, streets, things): goes when that is swallowed.</summary>
     public readonly List<Node3D> OfHome = new();
     public event Action HomeTaken;
-    static void Lift(Node3D n) { if (n is MeshInstance3D m) m.SetInstanceShaderParameter("lifted", 1f); foreach (var c in n.GetChildren()) if (c is MeshInstance3D k) k.SetInstanceShaderParameter("lifted", 1f); }
+    static void Lift(Node3D n) { if (n is MeshInstance3D m) m.SetInstanceShaderParameter(Names.Of("lifted"), 1f); foreach (var c in n.GetChildren()) if (c is MeshInstance3D k) k.SetInstanceShaderParameter(Names.Of("lifted"), 1f); }
     public IslesView() { }
     public IslesView(World w) { world = w; isles = w.Isles; }
 
@@ -26,7 +26,7 @@ public partial class IslesView : Node3D
         var block = new BoxMesh { Size = Vector3.One }; block.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/block.gdshader") };
         for (int i = 0; i < all.Count; i++)
         {
-            var o = all[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i]); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter("rise", MathF.Max(40, top[i])); mat.SetShaderParameter("home_at", new Vector2(o.X, o.Z)); m.SurfaceSetMaterial(0, mat);
+            var o = all[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i]); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top[i])); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); m.SurfaceSetMaterial(0, mat);
             var n = new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }; AddChild(n); if (o.Food >= 0) land[o.Food] = n; if (o.Blocks.Count == 0) continue;
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = o.Blocks.Count }; var town = new MultiMeshInstance3D { Multimesh = mm }; n.AddChild(town);
             for (int k = 0; k < o.Blocks.Count; k++) { var b = o.Blocks[k]; uint h = (uint)(k * 7 + i * 131) * 2654435761; mm.SetInstanceTransform(k, new Transform3D(Basis.FromScale(new Vector3(b.W, b.Tall, b.D)), new Vector3(b.X - o.X, b.Y + b.Tall / 2, b.Z - o.Z))); mm.SetInstanceColor(k, Color.FromHsv(0.05f + (h >> 8 & 255) / 2600f, 0.05f + (h >> 16 & 255) / 1700f, 0.42f + (h >> 24 & 255) / 700f)); if (b.Food >= 0) small[b.Food] = (town, k); }
@@ -40,7 +40,7 @@ public partial class IslesView : Node3D
         }
         ships = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Hull(), InstanceCount = isles.Ships.Length }; var fleet = new MultiMeshInstance3D { Multimesh = ships, CustomAabb = new Aabb(new Vector3(-5e4f, -100, -5e4f), new Vector3(1e5f, 400, 1e5f)) }; AddChild(fleet); for (int i = 0; i < isles.Ships.Length; i++) if (isles.Ships[i].Food >= 0) small[isles.Ships[i].Food] = (fleet, i); Sail();
     }
-    static ShaderMaterial Small(Shader s) { var m = new ShaderMaterial { Shader = s }; m.SetShaderParameter("rise", 70f); return m; }
+    static ShaderMaterial Small(Shader s) { var m = new ShaderMaterial { Shader = s }; m.SetShaderParameter(Names.Of("rise"), 70f); return m; }
 
     // ------------------------------------------------------------------ each picture
     void Sail() { for (int i = 0; i < isles.Ships.Length; i++) { var s = isles.Ships[i]; if (!isles.There(s.Food)) continue; var (x, z, yaw) = isles.ShipAt(i, world.Time); ships.SetInstanceTransform(i, new Transform3D(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * s.Length), new Vector3(x, 0, z))); } }

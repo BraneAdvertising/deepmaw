@@ -38,12 +38,12 @@ public partial class HouseView : Node3D
         var mesh = new ArrayMesh(); if (j.I.Length == 0) return mesh; var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = j.P; a[(int)Mesh.ArrayType.Normal] = j.N; a[(int)Mesh.ArrayType.Custom0] = j.D; a[(int)Mesh.ArrayType.Index] = j.I;
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin); return mesh;
     }
-    MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; AddChild(n); n.SetInstanceShaderParameter("house", look(h.Id)); return n; }
+    MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; AddChild(n); n.SetInstanceShaderParameter(Names.Of("house"), look(h.Id)); return n; }
 
     /// <summary>Once per picture. blend: how far between the last two steps.</summary>
     public void Draw(float blend, float time, bool wait = false)
     {
-        skin.SetShaderParameter("match_time", time); breaking.Blows.Clear(); breaking.Landed.Clear();
+        skin.SetShaderParameter(Names.Of("match_time"), time); breaking.Blows.Clear(); breaking.Landed.Clear();
         foreach (var f in breaking.Falls) if (seen.Add(f.Id)) { var h = breaking.Houses[f.House]; if (!drawn.TryGetValue(h.Id, out var d)) drawn[h.Id] = d = new Drawn(); d.Pieces++; Ask(h, f); }
         foreach (var (id, h) in breaking.Houses) { if (!drawn.TryGetValue(id, out var d)) drawn[id] = d = new Drawn(); if (d.Busy || d.Version == h.Version) continue; d.Busy = true; Ask(h, null); }
         if (wait) while (Waiting()) System.Threading.Thread.Sleep(1);

@@ -11,7 +11,7 @@ public static class Rehearsal
     public static Thread Start()
     {
         if (Interlocked.Exchange(ref done, 1) != 0) return null;
-        var t = new Thread(() => { try { Play(8, 40); Play(1, 15); } catch (System.Exception) { /* a rehearsal may never stop the show: the same fault will show itself in the real match */ } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "rehearsal" }; t.Start(); return t;
+        var t = new Thread(() => { try { Play(8, 45); Play(1, 15); } catch (System.Exception) { /* a rehearsal may never stop the show: the same fault will show itself in the real match */ } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "rehearsal" }; t.Start(); return t;
     }
     public static void Play(float r, float seconds)
     {

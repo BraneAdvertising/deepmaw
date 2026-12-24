@@ -44,6 +44,6 @@ public sealed class SeaWake
         if (Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) return;
         for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++) { float dx = (ix + i) * Cell - x, dz = (iz + j) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + j) * S + W(ix + i); f[q] = MathF.Max(f[q], 0.85f * pace * (1 - d * d)); blank = false; }
     }
-    public void End(ShaderMaterial mat) { for (int i = 0; i < f.Length; i++) { b[2 * i] = (byte)(f[i] * 255); b[2 * i + 1] = (byte)(arm[i] * 255); } if (!blank || !done) { img.SetData(S, S, false, Image.Format.Rg8, b); tex.Update(img); done = blank; } mat.SetShaderParameter("wake_at", At); }
+    public void End(ShaderMaterial mat) { for (int i = 0; i < f.Length; i++) { b[2 * i] = (byte)(f[i] * 255); b[2 * i + 1] = (byte)(arm[i] * 255); } if (!blank || !done) { img.SetData(S, S, false, Image.Format.Rg8, b); tex.Update(img); done = blank; } mat.SetShaderParameter(Names.Of("wake_at"), At); }
     bool done;
 }

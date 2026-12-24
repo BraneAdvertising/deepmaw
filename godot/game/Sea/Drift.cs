@@ -34,7 +34,7 @@ public partial class Drift : Node3D
     /// <summary>Once a frame, after the camera. level: height of the water at the lens.</summary>
     public void Follow(Vector3 eye, float level, float dt)
     {
-        bool under = eye.Y < level; if (Visible != under) Visible = under; if (w != null) Monsters(eye, dt, under); if (!under && Alive == 0) return; speckMat.SetShaderParameter("eye", eye); dt = MathF.Min(dt, 0.1f);
+        bool under = eye.Y < level; if (Visible != under) Visible = under; if (w != null) Monsters(eye, dt, under); if (!under && Alive == 0) return; speckMat.SetShaderParameter(Names.Of("eye"), eye); dt = MathF.Min(dt, 0.1f);
         int n = 0; for (int i = 0; i < Max; i++)
         {
             if (life[i] <= 0) continue; life[i] -= dt; if (life[i] <= 0) continue; float age = 1 - life[i] / full[i];
