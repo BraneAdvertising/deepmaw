@@ -26,7 +26,7 @@ public static class Scatter
         }
     }
     /// <summary>Boulders in twos to fives, on the hills and behind the beach, off the streets. Their own dice, so that everything laid down before and after stays where it was.</summary>
-    static void Rocks(World w, int groups = 130)
+    public static void Rocks(World w, int groups = 130)
     {
         var r = new Rng((w.Setup.Seed * 7919) ^ 0x50cc); var I = w.Island;
         for (int g = 0; g < groups; g++)
@@ -39,7 +39,7 @@ public static class Scatter
             }
             float big = MathF.Exp(r.Range(MathF.Log(0.5f), MathF.Log(3.4f))); int n = 2 + r.Int(4); if (ok) for (int i = 0; i < n; i++)
             {
-                float s = i == 0 ? big : big * r.Range(0.14f, 0.5f), a = r.Range(0, Num.Tau), d = i == 0 ? 0 : big * r.Range(0.9f, 2.2f), px = x + MathF.Cos(a) * d, pz = z + MathF.Sin(a) * d, yaw = r.Range(0, Num.Tau), y = I.HeightAt(px, pz); if (OnStreet(px, s) || OnStreet(pz, s) || y < 0.6f) continue; w.Food.Add(FoodKind.Rock, px, y, pz, yaw, s, 0.25f);
+                float s = i == 0 ? big : big * r.Range(0.14f, 0.5f), a = r.Range(0, Num.Tau), d = i == 0 ? 0 : big * r.Range(0.9f, 2.2f), px = x + MathF.Cos(a) * d, pz = z + MathF.Sin(a) * d, yaw = r.Range(0, Num.Tau), y = I.HeightAt(px, pz); if (y < 0.6f || (w.Town != null ? w.Town.Paved(px, pz) || w.Town.Paved(px + s, pz) || w.Town.Paved(px - s, pz) || w.Town.Paved(px, pz + s) || w.Town.Paved(px, pz - s) : OnStreet(px, s) || OnStreet(pz, s))) continue; w.Food.Add(FoodKind.Rock, px, y, pz, yaw, s, 0.25f);
             }
         }
     }
