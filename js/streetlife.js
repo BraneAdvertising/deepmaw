@@ -3,6 +3,7 @@
 //                        who talk, sit, wait. Own random stream, so the layout of everything that was there before does not move. The weight of all people outdoors together stays what it was: the same
 //                        food, shared among more of them (mk on a spawn); the street things weigh next to nothing (kindsStreet.js).
 //   StreetLife           one per Entities: the soft dark under things that stand on the ground, grass on the lawns near the hero, pigeons, steam from the manholes. All instanced, no allocation in play.
+import { placeCity } from './places.js';
 import * as THREE from 'three';
 import { RNG, TAU, hash3 } from './util.js';
 import { LO, fxc, frondFx, PROP_FX } from './model_fx.js';
@@ -16,13 +17,13 @@ const H = 33, Y0 = PLAT + 0.2, YS = PLAT + 0.17, YR = PLAT + 0.04;
 
 // ------------------------------------------------------------------ the dressing
 export function dressStreets(C) {
-  if (LO) return; const rng = new RNG((C.seed * 6151 + 977) >>> 0), dens = C.cfg.density, rich = C.cfg.rich ? 1.7 : 1, grid = new Map(), K = (x, z) => ((Math.floor(x / 4) + 5000) * 20000) + Math.floor(z / 4) + 5000;
+  if (LO) return; try { placeCity(C); } catch (e) { console.error('places', e); } const rng = new RNG((C.seed * 6151 + 977) >>> 0), dens = C.cfg.density, rich = C.cfg.rich ? 1.7 : 1, grid = new Map(), K = (x, z) => ((Math.floor(x / 4) + 5000) * 20000) + Math.floor(z / 4) + 5000;
   const put = (x, z, r) => { const k = K(x, z); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(x, z, r); };
   for (const s of C.spawns) { const k = KINDS[s.k]; if (!k || s.bld || s.swim || s.boat || s.drive || s.walk || (s.area && !s.parked)) continue; put(s.x, s.z, Math.min(2.4, (k.size || 1) * 0.42 * (s.s || 1))); }
   const free = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = grid.get(K(x + i * 4, z + j * 4)); if (a) for (let q = 0; q < a.length; q += 3) if (Math.hypot(a[q] - x, a[q + 1] - z) < a[q + 2] + r) return false; } return true; };
   const inB = (x, z, r) => { for (const b of C.nearBuildings(x, z, r + 0.2, near)) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) return true; return false; }, near = [];
   const add = (k, x, z, yaw, r, y, o) => { if (!free(x, z, r) || inB(x, z, r * 0.8)) return false; put(x, z, r); C.S(k, x, z, { y: y ?? Y0, yaw, s: 1, tintI: rng.int(0, 15), ...o }); return true; };
-  const outside = C.spawns.filter((s) => s.k.startsWith('person')), n0 = outside.length, folk = []; const PK = ['person0', 'person1', 'person2', 'person3', 'person4', 'person5', 'personB0', 'personB1', 'personB2', 'personB3', 'personB4', 'personB5'], who = () => { let i = rng.int(0, 11); if (i === 4 && rng.chance(0.7)) i = 6; if (i === 3 && rng.chance(0.5)) i = 9; return PK[i]; };
+  const outside = C.spawns.filter((s) => s.k.startsWith('person') && !s.mk /* the players of the match weigh next to nothing already (places.js) */), n0 = outside.length, folk = []; const PK = ['person0', 'person1', 'person2', 'person3', 'person4', 'person5', 'personB0', 'personB1', 'personB2', 'personB3', 'personB4', 'personB5'], who = () => { let i = rng.int(0, 11); if (i === 4 && rng.chance(0.7)) i = 6; if (i === 3 && rng.chance(0.5)) i = 9; return PK[i]; };
   const person = (x, z, o) => { const s = { k: who(), x, y: Y0, z, yaw: rng.range(0, TAU), tintI: rng.int(0, 15), s: rng.range(0.94, 1.05), ...o }; C.spawns.push(s); folk.push(s); };
   const stand = (x, z, yaw, sit = 0, oy = 0) => person(x, z, { yaw, area: { x, z, hx: 9, hz: 9 }, stand: { x, z, yaw, sit, oy } });
   const outN = [[0, -1], [1, 0], [0, 1], [-1, 0]];

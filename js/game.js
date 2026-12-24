@@ -109,7 +109,9 @@ export const QUALITY = {
 };
 // defaults for fields a tier does not list (the desktop tiers keep exactly the look they had)
 const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: true, farClip: false, fpsCap: 0, ultra: false };
-const qcfg = (q) => ({ ...QD, ...(QUALITY[q] || QUALITY.medium) });
+/* SEA: the first island's sea per level (js/shore.js): 0 the old one, 1 the plain version of the new one, 2 all of it. Chosen when the world is built; ?sea=old|plain|full overrides it */
+const SEAQ = { mobile: 0, low: 0, medium: 1, high: 2, ultra: 2 }, seaOver = (() => { try { const v = new URLSearchParams(location.search).get('sea'); return v === null ? null : ({ old: 0, plain: 1, full: 2 })[v] ?? Math.min(2, Math.max(0, v | 0)); } catch (e) { return null; } })();
+const qcfg = (q) => ({ ...QD, sea: seaOver ?? SEAQ[q] ?? 1, ...(QUALITY[q] || QUALITY.medium) });
 // Governor ladders: level i = base tier + the changes of levels 1..i (cumulative). Level 0 = best. See governor.js.
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
 const LADDER_DESKTOP = [{}, { pr: 0.85 }, { surf: 0 } /* SURFACES: rooms behind glass, mirrored houses, puddle mirrors */, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
@@ -244,7 +246,7 @@ export class Game {
   // ------------------------------------------------------------------
   // session building
   // ------------------------------------------------------------------
-  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.ultra ? 1 : 0, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
+  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.sea, Q.ultra ? 1 : 0, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
   // ---- SCALE ---- public scale API: displayed (logical) height in metres of a monster with local radius R in the current tier; ascend() = QA hook
   dispH(R) { return dispHTier(R, this.tier); }
   ascend(force, opts) { return this.scale.ascend(force, opts); }
@@ -298,13 +300,13 @@ export class Game {
     this.scale.configure(cfg); // ---- SCALE ----
     if (!reuse && (cfg.startTier | 0) > 0) { await this.scale.buildStart(cfg, progress, yieldUI); } // ---- SCALE ---- ?tier=N: build that tier's world directly
     else if (!reuse) {
-      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.ultra ? 1 : 0].join('|'), keepW = !!this.world && this.worldKey === wkey;
+      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.sea, Q.ultra ? 1 : 0].join('|'), keepW = !!this.world && this.worldKey === wkey;
       if (this.world) this.teardown(keepW);
       const rng = new RNG(cfg.seed * 7 + 1);
       this._stage = 'world'; progress(0.04, 'Shaping the island…'); await yieldUI();
       const a0 = rng.range(0, TAU); this.a0 = a0;
       if (!keepW) {
-        const W = (this.world = new World(cfg.seed, { mood: cfg.mood, sizeMul: cfg.size, sunAz: cfg.attract ? a0 + 0.95 : undefined, defer: true, waterSeg: Q.waterSeg, terrainLod: Q.terrainLod, scale: Q.cityK })); this.worldKey = wkey;
+        const W = (this.world = new World(cfg.seed, { mood: cfg.mood, sizeMul: cfg.size, sunAz: cfg.attract ? a0 + 0.95 : undefined, defer: true, waterSeg: Q.waterSeg, terrainLod: Q.terrainLod, scale: Q.cityK, sea: Q.sea })); this.worldKey = wkey;
         await this.runSliced(W.buildHeightsGen(), () => progress(0.04 + 0.06 * (W.prog || 0), 'Shaping the island…'));
         await this.runSliced(W.buildGen(this.scene, this.renderer), () => progress(0.1 + 0.1 * (W.prog || 0), 'Shaping the island…'));
       }

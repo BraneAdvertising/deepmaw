@@ -1167,12 +1167,37 @@ Goal given: play the game from the first click as a demanding first-time player 
   - js/game.js: grade (olive greens, grey shade), exposure from the eye. js/light.js: dayFrame / dayAfter. js/model_fx.js (shared): LEAF_DAY, darker leaves. js/ultra_glsl.js: uUlD.
   - tools/dev/lab.js (new): a page that stays open for tuning light. tools/test/ultra.js extended.
 - Rejected: three's AgX tone curve, compared on the same view at R 70: flatter and greyer than today's curve.
-- Tests: TESTLINE2
-- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): COSTLINE
+- Tests, on a frozen copy of 45ea213: PASS ultra, weather, smoke, bench, look, alive, light, surfaces, menu, mobile, seam_city, restart_chunks, tris, combat, bounce (15 of 15). The rest of run_all.sh was not run.
+- Dry streets (45ea213, on the lead's order): dmDry in js/surfaces.js. Without rain 0.3 % of the road under water instead of 5.2 % (worked out from the shader's formula), back to today's puddles from SURF.rain 0.25 on; every desktop level
+- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): 1112 against 629 ms, 1.77 x
 - Motion: strips of 8 pictures of walking (R 3), a turn of 180 degrees a second and a bite (R 8) were looked at: no trails behind bodies.
 - Not verified: a real graphics card; the cut-scene lens was compiled but never looked at in a cut-scene; story chapters, online play and the survivor at Ultra.
 - Open problems: single near trees in full sun still lean toward lime. Volumetric light still is the 16-step march of before (its amounts changed, not its method). No parallax. Fast debris smears a little.
 
+## 2026-12-24: round 33, ultra lane, part D: the monsters
+- Who: helper session (ultra lane), on the lead's order
+- Branch / commits: `h33/ultra`, d9ea3ab, 51bb775 and the commit of this entry
+- Goal: the monsters must not be flat dark masses that sink into the shade: skin, light on the body, eyes and mouth, cues of size, for all four species.
+- What was wrong: the rigged models never received the sun's shadows (one height of shade for the whole body), their colour was even from back to belly, and nothing drew their edge at night.
+- Changed:
+  - js/skinlight.js (new): one procedural patch in the materials of the rigged models: scales, basalt, fur, steel (relief, gloss, tone), dark back and pale belly, wet eye and mouth, light through thin edges, a rim from the sky or the lit city, haze about a giant's feet, dust from wrecked houses that water washes off, DEEPMAW's lure as a real local light. At Ultra the sun's shadow maps lie on the body. SKIN.on = 0 shows the picture without the patch.
+  - js/bounce.js: skinK in shadeK, skinPatch in shadePatch. js/light.js: skinTick, birdsTick. None of the biting lane's files is touched.
+  - js/birds.js (new): gulls round a hero from R 18 on, by day, one draw call. js/game.js: one line before the warm-up, one import.
+  - js/ultra.js: the cut-scene lens is sharp at once after a cut.
+  - tools/test/skin.js (new), tools/dev/lab.js: portraits (PO). Pictures: docs/art/r33/monsters_before_after.jpg ("before" is the patch and the body's shadows switched off in the same scene).
+- Cost, software renderer, 640x360, the monster filling the picture, against 45ea213: medium 1.014, high 1.015, ultra 1.028 (ultra before the last change).
+- Shimmer while the camera creeps, old / new (mean change per picture on the body): medium 2.92 / 2.97, high 3.42 / 3.79, ultra 1.53 / 1.50.
+- Texture units of the skin's program after a merge with h33/body: 15 of 16. Trial merge with h33/body: clean apart from this; one fight ran at Ultra without shader errors or late programs.
+- Tests, on a frozen copy of 51bb775: 19 tests started; PASS so far: smoke, combat. The other 17 (skin ultra light kaiju kaiju_assets bounce weather menu restart melee wet_fight weight camera mobile bench seam_city tris) were still running when this was committed; their results follow in a later entry.
+- Not verified: a real graphics card. The lens was looked at with my own camera in a scene played by the cut-scene engine, and its numbers in the opening card of chapter 'beach'; no chapter was watched through. The wet look in rain on the new skin and the dust were tested as numbers, not looked at.
+- Open problems: FERROX and SKRITCH gain less than DEEPMAW and GORMAUL. The pupil does not adapt (it is geometry). No saliva strands. "Thin" is a guess from the angle, not from the thickness.
+
+## 2026-12-24: round 33, ultra lane, part D: test results
+- Who: helper session (ultra lane)
+- Branch / commits: `h33/ultra`, tests of 51bb775; this entry only adds the log
+- Goal: finish the open test line of the entry above.
+- Tests, on a frozen copy of 51bb775, software renderer: PASS smoke, combat, melee, skin, wet_fight, weight, camera, ultra, mobile, light, bench, seam_city, kaiju, tris, kaiju_assets, bounce, weather, menu, restart_chunks (19 of 19). The rest of run_all.sh was not run (surfaces, look and alive last passed on 45ea213, before part D).
+- Not verified, open problems: unchanged from the entry above.
 ## 2026-12-23 Round 33, city lane, second pass (branch h33/city): people up close, office blocks, car glass, wheels
 - Goal, from the lead's review: what still said "game" was people at close range, office blocks with one window grid, shattered glass like a camouflage pattern, wheels with few corners.
 - js/model_people.js (new): one-piece near figure with a modelled head (nose, lips, chin, ears, six kinds of hair), hands with fingers, folds. js/model_life.js: people use it; shirt front, tie, lapels, straps rebuilt. js/print.js: four painted faces. js/reactions.js: the body sinks and sways with the step, idle sway. js/kinds.js: near figure up to 58 px (was 46), two hair styles.
@@ -1276,6 +1301,22 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Open, for their owners (numbers in docs/PLAYTEST.md): 27 FISSION never won by the pilot, 41 and 43 chapter 10 (empty sea, no checkpoint), 47 camera in the hero's own back inside buildings, 49 Feast's slow start.
 - Added after 1050e78, run on b8648f2: look PASS, truce PASS, citylife with Q=high PASS (these replace "not run" above).
 
+## 2026-12-24: round 33, ultra lane, part E, first step: DEEPMAW's shape
+- Who: helper session (ultra lane), on the lead's order. DEEPMAW alone; the other three species wait for the lead's verdict.
+- Branch / commits: `h33/ultra`, 3c3e241 (merge of h33/base), 27f35b4, 99c9ad0, 6092939, 0cdcc94 and the commit of this entry
+- Measured in the files (one radius R = 1; body about 2.6 high; finest level, adult form f2): textures 2048 (f0, f1: 1024). Median texels per R: head 401, trunk 280, limbs 249, tail 250, but fingers and toes 57, soles 145, throat folds 65, claws 111. Young form f0: trunk 143, limbs 131. The rigged file has 55,000 triangles (40,500 of them in what is drawn whole), phone set 14,400. SKRITCH's pelt 96, GORMAUL's rock crust 145 and fingers 98, FERROX's hub, castings, axles and collars 64 to 94.
+- Changed:
+  - js/flesh.js (new): once per form, after its file is parsed: large triangles are split and rounded, then moved: muscles, folds, belly plates, whorls on the tail, brows, lids, lips; about 230 keeled scutes along neck, back and tail, horns on brow and cheek, spurs, barbels; longer teeth and claws, eyes 1.75 x. Skeleton, bone names, binds and materials are the same; weights come from the skin below. Desktop only; phones and low keep the old body. ?flesh=0 switches it off.
+  - js/skinlight.js: creases, tone per plate, horn; the sun's sheen on dry hide is lower and pale skin has a limit; most of the turquoise wash came from this lane's own light through thin skin (part D) and from the lure by day: both cut down.
+  - js/kaijuModel.js: one import, one call in loadGltf. js/body_draw.js (body / fight lane): tearOff() takes the second level of detail, because a piece holds 9000 triangles at most.
+  - tools/test/flesh.js (new, line in run_all.sh). Picture: docs/art/r33/deepmaw_shape.jpg (left 51bb775, right new; Ultra, day).
+- Triangles of the nearest level, before 40,484: ultra 222,000, high 90,000, medium 50,000 (counted at 99c9ad0).
+- Load: about 1 to 1.5 s of work per form at Ultra here, 0.35 s on medium; in play in slices of about 4 ms, the longest single step 40 ms on this busy machine.
+- Cost, software renderer, 640x360, hero alone, against 3c3e241 (99c9ad0; ultra 27f35b4): medium 1.018 from the player's camera, 1.014 near; high 1.059 and 1.137 near (lower quartile 1.077); ultra 1.110, near not measured. A software renderer works vertices on the processor, so it says little about what triangles cost a real card.
+- Known in the body lane's code, without this change too: a torn head gets no piece (tearOff, index -1); the first torn piece compiles one shadow program in play.
+- Tests, software renderer. On 99c9ad0: PASS body, skin, smoke, kaiju, combat, melee, mobile, restart_chunks, light, ultra; kaiju_assets ran out of its 600 s (the next form was built in 4 ms slices, one per frame, and a frame here takes a second or more; 0cdcc94 makes the slices grow with the frame time). flesh.js: PASS just before 99c9ad0. A second round on 0cdcc94 (kaiju_assets, smoke, skin, mobile, body, flesh, kaiju, combat, melee, restart_chunks) was still running when this was committed; its results follow in a later entry.
+- Not verified: a real graphics card; the length of the stall when a form is fetched in play (attributes and upload after js/flesh.js are not cut in slices); swimming, eating, wounds up close and online play with the new body; shimmer of the new relief in motion.
+- Open: detail texture for fingers and toes, blinking with the larger eye not looked at, sunlit thighs still have small bright spots.
 ## 2026-12-24 Round 33, city lane, part 2 (branch h33/city): people, the city from above, torn buildings
 - Goal, from the lead's list A to E: faces and builds up close, a city that looks like one from R 5 to 30, pictures for buildings under attack, small faults, the siege test. h33/base was merged first (4efd08f).
 - A. js/print.js: 12 painted faces (4 people, each calm, staring, screaming); js/model_fx.js picks the row by the pose; js/reactions.js: pose 4 = stands and stares. js/model_people.js, js/model_life.js, js/kinds.js: builds from thin to heavy, neck, sloping shoulders, rounder hair, hands that reach the head, an older woman and an older man.
@@ -1318,3 +1359,92 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests PASS on this code: smoke, check easier, carry life 10 to 11, play 1 and 2, duel, fight. On 9e826b1 also check fort and isles, menu, mobile, truce, combat, carry keep, seam. fight failed once there ("never stuck" 1.47 s, limit 1.2) and passed twice after. body.js fails its GORMAUL limb check on low (known).
 - Not run: run_all.sh as a whole, seam_city since the merge of h33/next, frame cost. story_weather was started and not finished when this was written.
 - Not verified: sound by ear, real graphics card, real phones, a gamepad since the first stage, the changed closing shot of chapter 4, plate and tag texts in play, chapter 7's checkpoint in play, a whole match of Free Play.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 1: open checks, a cheaper surf, sand, light under water
+- Goal (owner's words): "water when you are on the shore at the beginning of the game looks really bad. Waves look bad and it should be photorealistic if I'm on the shore looking at the ocean." The lane is NOT finished: docs/SEA.md is the ranked list with what is open.
+- Step 0, on an untouched copy of cebb3a3: shore.js PASS (13 checks). Chapters spawn, beach, deep (END=0): errs []. Cost, medium, 960x540, day, software renderer, alternating, 7 pairs, ratio of medians to db8e2fb: beach 8.9 (R 0.1), 7.3 (0.76), 9.5 (3), 4.3 (20); town 0.93, 1.22, 1.13, 1.07 (noisy, and it holds every lane's changes).
+- Files:
+  - js/shore.js: no anisotropic filter, level of detail worked out once; a table of waves (Shore.fill) instead of noise per pixel; smooth values per vertex; long swell in groups that follows the gale; single glints; gusts; a lip that is thrown forward; overlap at the fan's rim (the white dashes on the horizon were sky in the seam).
+  - js/beach.js (new): sand tile, damp band, weed and shell lines, map of footprints and tail drag. js/deepblue.js (new): colour of water by direction, shafts, the surface from below.
+  - js/world.js, js/water_fx.js, js/water_spray.js, js/sealife.js: use the above; the sea's sheets are hidden from below; the ground mesh gives way to the sea life's floor (the dark steps at 18 m).
+  - Outside my files: js/swim.js (import, CEIL_GLSL for CEIL_F, UW uniforms, uwLook, uwOff, snow from 0.2 m with a lower opacity), js/abilfx.js (one line in footstep). CEIL_F in js/swim.js is no longer used.
+  - tools/dev: sea.js, lab.sh, job.sh, sea_cost.js; ci.sh pushes the current branch and names this session.
+- Cost now, same method: beach 2.39 (R 0.1), 2.12 (0.76), 2.00 (3), 1.54 (20); town 0.98, 0.98, 1.24, 1.04, single pairs 0.61 to 1.49. The beach is STILL FAR OVER its budget of 8 %; town at R 3 is over 3 % in this noisy run.
+- Tests, exit 0 and errs []: shore, dive, smoke, combat, mobile, restart_chunks, sealife, swim, seam_city. waterfx failed 4 checks (my new surface from below let more through its window: 0.8 for 0.72); value put back, second run exit 0. shore, dive, smoke, combat, mobile, restart_chunks ran before that one-number change, and sealife was running while it was made.
+- ocean.js FAILS: "whirl, dash, stomp, beam and blast reach them", whirl 0. The same with the same numbers on cebb3a3, so not from this lane: the tail sweep does not reach the giants of the sea (moves / fight lane).
+- Not verified: storm (the gale was 0 in my pictures), a wave plunging, footprints in a picture, motion by eye, sunset and R 8 to 70 with the new code, under water at night and in the bigger worlds, low and phones by eye, high and Ultra, the time the table of waves takes on the CPU, a real GPU, tiers 1 and up by eye. No test of its own yet for sand, footprints and the light under water.
+- Pictures: docs/art/r33/sea_before_after.jpg (left cebb3a3, right now; the right pictures under water also show the game's dark vignette, which my tool still hid in the left ones).
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 2: the storm sea
+- Why storm surf was tame: js/weather.js raises the sea (uGale) only for a story chapter that brings its own weather list. In a free-play storm it stayed 0 for the whole match. js/world.js now also gives the shore the wind of any storm (WX.wind); js/weather.js is unchanged, so sea worlds of tier 1 and up still get no heavy sea in a free-play storm (lead's file).
+- js/shore.js: foam is never darker than what the whole sky throws on something white (it was darker than the water in a storm). js/world.js: the calm swell is left out of the coarse sheet. The hard white puffs in my earlier pictures were the growth effect set off by my own tool, not the sea.
+- Tests on this code, exit 0: shore, waterfx, weather, breach, smoke, seam. Not repeated since part 1: dive, combat, mobile, restart_chunks, sealife, swim, seam_city.
+- Cost, 9 pairs, beach, against db8e2fb: 2.58 (R 0.1), 2.09 (0.76), 2.09 (3), 1.36 (20). Within the noise of part 1 (2.39, 2.12, 2.00, 1.54): leaving the calm swell out of the sheet saved nothing that can be measured. STILL FAR OVER 8 %. In one profile at R 0.76 the near sea is about 420 of 1080 ms, spread evenly (ripples 100, foam 70, glints 50, wakes 50), the coarse sheets 145: there is no single big item left, so the budget is only reachable by giving up look, or by a lighter sea on Medium.
+- Picture: docs/art/r33/sea_storm.jpg (R 0.76, feet in the surf). Seen in a storm: R 0.76 and R 8 only.
+- Open, besides docs/SEA.md: fish, corals, spray, monster and sea (step 3), levels (step 4), a test for sand, footprints and the light under water.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 3: a sea per quality level, cost
+- Goal (lead): the beach within 1.25x of db8e2fb on Medium, Low and Mobile within 1.1x, High within 1.5x, before any new look; and a switch per level.
+- The switch: SEAQ in js/game.js, chosen when the world is built (Q.sea, World opts.sea): 0 the old sea, 1 the plain version of the new one, 2 all of it. Now mobile 0, low 0, medium 1, high 2, ultra 2. ?sea=0|1|2 overrides it. To ship Medium with the old sea set medium to 0 there. The light under water (js/deepblue.js) is not part of the switch.
+- Medium leaves out: the lip, the longest and the finest ripple, single glints, the second foam layer, light nets on the bed seen through the water, the mirrored sky cube (two colours instead), two of four sand layers; the fan has 11k instead of 26k corners. Same place, Medium and High: docs/art/r33/sea_medium_high.jpg.
+- All levels: the coarse sheet's triangles under the fan are thrown away before shading; wakes only inside a circle round what stirs the water (js/water_fx.js uTB); the ground's grit is not worked out under sand.
+- Cost, software renderer, 960x540, day, beach, against db8e2fb, ratio of medians: MEDIUM (15 pairs) 1.56 (R 0.1), 1.42 (0.76), 1.52 (3), 1.12 (20): the gate is met only at R 20. LOW (11 pairs) 0.97 (0.76), 1.02 (3): met; mobile not measured. HIGH (9 pairs) 1.96 (0.1), 1.89 (0.76), 1.46 (20): met only at R 20. Single pairs spread widely (Medium 0.79 to 2.40).
+- The town, same tree, sea on against off, Medium, 15 pairs, 1.02 (R 0.76), 1.01 (R 3), single pairs 0.69 to 1.32: no cost that can be told from noise.
+- Texture reads per pixel of the near sea, counted by hand in the source, typical, open water / on the wash: cebb3a3 about 31 / 120 (9 of the 31 with a 6x anisotropic filter), now High about 15 / 20, Medium about 6 / 12; db8e2fb about 4, but some 8 procedural noises. ALU not counted, and no real card measured: there is no basis yet for saying that a real card stays within 1.25.
+- js/world.js holds the late lane's markers (e5a268e to 3e970e7, that file only); one conflict in SKY_FRAG, solved by hand: /*@hor*/ now stands after the under-water line. js/tiers/skydeck.js is not on this branch, so that its hooks still fit is not verified.
+- Tests on this code, exit 0: shore, dive, restart_chunks, mobile, smoke, waterfx, seam (all at Medium's new sea or below). shore.js with ?sea=2: PASS too. Not run on this code: combat, sealife, swim, seam_city, weather, breach, ocean.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 4: the plain sea of the Medium level
+- Goal (lead): Medium gets a plainer sea of the same design at no more than about 1.3x of db8e2fb; High and Ultra keep the full one; Low and Mobile the old one; a switch in the address; the performance test names the sea.
+- js/shore.js: plainSea, a short shader of its own for the near sea on Medium; colour of the water, depth, haze and the two longest waves come from the fan's corners. Per pixel, counted by hand: 2 ripples, up to 4 looks into the table of waves, 1 foam. Without: lip, second foam layer, single glints, finest ripple, mirrored clouds, foam lines left on the sand.
+- js/world.js: the ground's own detail map is not read under sand. js/game.js: ?sea=old|plain|full (or 0|1|2). js/bench.js: info.sea, and the headline of the result says "sea: plain".
+- Found by looking and fixed: at R 0.1 the plain sea painted foam on dry sand above the water line.
+- Cost, software renderer, 960x540, day, beach, 15 pairs, ratio of medians to db8e2fb: 1.28 (R 0.1), 1.19 (0.76), 1.26 (3), 1.11 (20) on the code of this commit; single pairs 0.75 to 1.74. A run before the foam fix gave 1.28, 1.24, 1.29, 1.01. High is as in part 3 (1.96, 1.89, 1.46), over the 1.5 asked for earlier.
+- Pictures: docs/art/r33/sea_medium_high.jpg: Medium plain, Medium full, High; top R 0.1, bottom R 3.
+- Tests on this code, exit 0: shore, smoke, mobile, seam_city, light, bench. Not run on it: dive, waterfx, restart_chunks, combat, sealife, swim, seam, weather, breach, ocean.
+- Seen at R 0.76 at sunset, at night and in a storm: holds; the foam is somewhat too pink at sunset and dull in the storm.
+- Not verified: plain sea at R 8 to 70 by eye; the headline of the performance test in a picture; a real card.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 5: h33/next merged, the pose of a dived swimmer
+- Merged origin/h33/next (2059b98) without conflicts.
+- js/kaijuAnim.js swimLimb: DEEPMAW's hind legs were turned 96 degrees back, and the shins, bent by nature, stood up over the back. Now 60 degrees with the knee opened, small steering strokes: the legs trail beside the root of the tail. SKRITCH had the same fault, smaller; changed likewise. GORMAUL and FERROX are unchanged.
+- js/deepblue.js: fog and the surface from below use the camera that draws (cameraPosition), not the one the game last moved: a staged camera saw the shafts broken at eye level.
+- tools/test/swim_anim.js: new check, for all four monsters, that dived no foot stands higher than hips and chest, in the frame of the body, for longer than a second. My first limit was too loose and let the old pose pass; with the final one cebb3a3 FAILS for deepmaw (+0.09 R) and skritch (+0.17 R), this code passes (-0.52, -0.09).
+- tools/dev/sea.js: RIV=ferrox,gormaul,skritch puts rivals into the match.
+- Tests: on the merge alone, before the pose: smoke, shore, dive, swim_anim exit 0. With the pose: swim_anim (final check), dive, wet_fight exit 0. Not run: combat, breach, sealife, weather, body, melee, moves and the rest.
+- Picture docs/art/r33/sea_swim_pose.jpg: DEEPMAW before, after; SKRITCH after; DEEPMAW afloat. Looked at from the side at R 2 (all four dived) and R 8 (DEEPMAW dived); afloat only DEEPMAW at R 2. NOT looked at: R 0.3 and 20, the other three afloat, the pose in motion.
+- Open: the rest of the list in docs/SEA.md; step 3 (monster and sea) not started.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 6: monster and sea, waves of the later worlds
+- js/world.js touchW (every world): the wake starts at the head but is as long as the body asks; two arms of short crests, soft inside, and a churned trail behind; js/water_fx.js gives the shader the size of the body (uMonV.w) and of the biggest one near (uTB.w), and near the first island the foam of a wake is drawn at that size (js/shore.js).
+- js/water_fx.js: a breaker that meets a wading body is thrown up on the side it comes from (stat.hit); a body that wades out of deep water sheds sheets of water, then drips for ten seconds (stat.off).
+- js/world.js seaw: the six sine waves are gone, in every world: three layers of the beach's tile of random waves, with patches of wind. The corrugated pattern of the isles (tier 1) is gone at R 1.4 and R 20. Seen in tier 1 only.
+- js/world.js: the sheets are hidden from below on Low too (a white line at eye level; the frozen beta still has it on Low and Mobile).
+- tools/test/shore.js: two new checks (breaker, shed water, circle of the wake; a print stays on dry sand and goes in the wash). tools/dev/sea_cost.js: place "under".
+- Tests on this code, exit 0: shore, smoke, mobile, wet_fight, sealife, waterfx, seam, units, dive, ocean. ocean and combat also passed on h33/next merged, before these changes. Not run: seam_city, light, bench, breach, swim, weather, melee, body, moves, chapters isles and world.
+- Cost, software, 960x540, day, ratio of medians to db8e2fb. The light under water alone, before these changes: Low 1.03 (R 0.76), 1.05 (R 3), 15 pairs; Medium 1.03, 1.09, 11 pairs. This code, Medium, 13 pairs: beach 1.29 (R 0.76), 1.30 (R 3); afloat R 3 1.31. Cost in tier 1 and up not measured.
+- Picture docs/art/r33/sea_monster.jpg: wake at R 2 and R 20, surf round a body, footprints and tail drag; bottom: tier 1 before and after.
+- Low under water looked at by eye by day (R 0.76): good.
+- Not verified: tiers 2 and up by eye, the hooks of js/tiers/skydeck.js, the shedding of water and the splash in motion, rivals' wakes.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 7: triangles of the sea seen from land
+- Goal (lead, from the city lane's profile): sea life and the sea mesh cost a quarter of the frame while the hero is on land.
+- js/sealife.js: with the new sea, from above the water, a piece of the bed is drawn only if it can be made out through the surface (depth, angle, what the surface mirrors, size on screen; `through`), asked again when the lens has moved by an eighth of its height, a little early. Low and Mobile (the clear old sea) leave nothing out by this rule: there it would show, tried and measured. Tiers 1 and up are unchanged.
+- js/world.js: the fine sheet lies in 64 blocks that are culled one by one; those wholly inland are hidden; while an atomic wave runs nothing is culled.
+- js/shore.js: a trace of wake foam no longer draws a disc of regular specks round a swimmer seen from above (a fault of part 6).
+- Triangles in one picture, Medium, before (66b0655) and after: town R 8 2.76 M and 2.25 M, town R 20 2.84 M and 2.07 M, town R 70 2.76 M and 1.96 M, beach R 2 857 k and 351 k, beach R 20 1.33 M and 583 k. Of these sea life 355 k, 619 k, 647 k, 365 k, 573 k before and 0, 0, 17 k, 0, 0 after; sheet 231 k before, 80 to 87 k after. 20 to 25 more draw calls. The time saved was NOT measured.
+- Nothing visible is lost: the same instant drawn with and without, Medium, by day, at R 1, 2, 4, 8, 20, 40, 70, on land, over the shallows, straight down: at most 355 of 518400 pixels differ by more than 10 of 255. Not done at sunset, at night, in a storm, on High.
+- tools/test/shore.js: two checks (nothing visible missing and few triangles; the blocks). Its rim check draws the whole sheet by hand now, because the sheet itself no longer draws.
+- Rebuilding the list takes about 0.2 ms here (few pieces), at most ten times a second.
+- Tests on this code, exit 0: shore, smoke, restart_chunks, nuke, seam, dive, mobile, tris, sealife.
+- Light shafts: straight in the game's own camera on Low, Medium and High, docs/art/r33/sea_shafts.jpg.
+- Not verified: popping while walking to the beach or diving, by eye in motion.
+
+## 2026-12-24 Round 33, fight lane (branch h33/fight): contact, blows, clinches, throws, a camera that shows the fight, balance
+- Goal: monster fights that look and feel like a big film, at every size, for all four species, on land and in water. The owner had said eating at monsters "still looks terrible" and "needs vast improvement to make things feel like they are really fighting".
+- Ranked list of what was wrong, what was built against each point, and the numbers: docs/FIGHT.md. Pictures before and after: docs/art/r33/fight_street.jpg, fight_big.jpg, fight_park.jpg (automatic fights, so not the same moments; 8 frames picked out of 16. The old one at R 20 is mostly the cloud of an atomic beam clash).
+- New files: js/contact.js (bodies as balls on the posed bones, they push each other apart; the big sea animals too), js/blows.js (11 kinds of blow, the answer of the struck body, the boss's cooling ray), js/clinch.js (shoving match), js/holds.js (FERROX's claw grip, GORMAUL's lift and throw), tools/test/clinch.js, tools/dev/fight.js (staged strips), tools/dev/duels.js (automatic duels with numbers), docs/FIGHT.md.
+- Changed in the lane: js/melee.js, melee_pose.js, meleecam.js (duel view beside the hero, over roofs, over the hero's back), monster.js, combat_core.js (rayPvp 0.45, rayBoss 0.7, pvpHp 0.6 except in the boss fight, eating heals a fifth while being fought), body.js, duel.js, ai.js, kaijuAnim.js.
+- Insertions outside the lane: js/game.js (weaker red and ability tint; two rays that meet are atomic only every 100 s and only below half health, else a burst), js/camarm.js (one exported function, armFree), tools/test/run_all.sh (one line).
+- Changed tests, set-up only, no limits: melee.js (the rival is moved away before the check that the camera swings back, since the duel view stays near a rival), body.js (slow motion off in the pace check), fight.js (health at most 0.5 before the knock-down hit, since one hit takes at most 0.6). In the new clinch.js the camera check became a line of sight past the hero's body, judged apart and in a clinch; a control without the duel view gave 0.68 and 0.58 for two of three pairs, against 0.9 asked. The throw check keeps escapes and falling rubble out.
+- Tests on the final js (2797814): clinch 11 PASS, melee 22, fight 15, body 24, truce 7, restart_chunks 6, seam_city, wet_fight and moves (43 checks) PASS; smoke, duel, mobile exit 0 without errors. combat: 22 PASS, 1 FAIL ("eating chunks returns mass" 1.021, limit 1.03), then 23 PASS in 3 of 3 repeats and that check passed in 3 more runs; the old build passed 9 of 9. The value depends on how many lumps the test reaches (seen 1.02 to 1.16); lumps and their mass are the same in both builds.
+- Tests on 4936cbd, before the FISSION and balance changes: swim, nuke (18), bounce, weight, alive, kaiju (5) PASS or exit 0. camera on the code of c08374c: exit 0.
+- Cost, software renderer, medium, old against new: 0.99, 0.99, 0.93 (medians), 0.99, 1.03, 1.00 (fastest quarter), rivals not in a clinch. In a close fight the contacts take 0.2 to 0.3 ms of a step (4.3 to 4.5 ms, 9.4 to 9.7 ms). No program compiled by blows, holds or the shoving match (clinch.js).
+- Not run: run_all.sh as a whole; look, breach, dive, cheats, ocean, heat, swim_anim, chapter.js.
+- Not verified: a real GPU, phones, high and ultra, online and co-op with a real second player (the shoving match, the throw and the death roll are off there; blows are not), gamepad and touch, Survival, chapters other than FISSION, Hard and Easy FISSION, sound by ear, motion by eye (strips only), tiers 1 and up by eye, losses of the big sea animals by eye.
+- Open: a duel on Normal lasts about a minute (median 57 s), at the short end of 60 to 120 s, and most end with the first knock-down. h33/play lets nobody be swallowed in Duel below 1.3 times its size, so after that merge duels will be longer: measure again before touching pvpHp. In streets roofs still cover part of the hero at R 8. Monsters are almost black at night (ultra lane). GORMAUL's sweep at R 70 takes about 5 s. No new taunts beyond the roar after a torn limb.
+- Merge with h33/play: a trial merge conflicted only in js/ai.js (two lines: keep both the 'duel' truce of play and fightLen of fight) and this log. story_diff.js sets the boss's ray on top of rayBoss.
+- Commits: 768b73e d7f639b 46cb529 392d182 94e19af 4936cbd c08374c d103842 2797814, merges of h33/body and h33/moves, and the one with this entry.

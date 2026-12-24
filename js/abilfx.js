@@ -387,6 +387,7 @@ export class AbilFX {
     D.sfx('debris', bx, bz, 0.55, R); if (m.isPlayer) fx.addShake(0.14);
   }
   footstep(m, px, pz) {
+    { const B = this.G.world.shore && this.G.world.shore.beach; if (B) B.print(m, px, pz); }   /* SEA: a print in the sand (js/beach.js) */
     const G = this.G, D = this.D, fx = this.fx, R = m.R, U = UNIT.u, M = R / U;   // M, U: thresholds and fixed lengths in city metres (the unit of length changes from world to world)
     if (M >= 2.5 && !D.mobile && !this.space && G.t - (m._fpT ?? -9) > 0.4 && this.nearPlayer(px, pz) && Math.abs(D.gy(px, pz) - m.y) < 0.6 * U) { m._fpT = G.t; fx.decal(DECAL.foot, px, pz, R * 0.95, this._gf, Math.atan2(-Math.cos(m.yaw), Math.sin(m.yaw)), 0.42, 45); }   // a footprint pressed into the street
     if (M >= 4 && !this.space && G.t - (m._dvT ?? -9) > 0.3 && this.nearPlayer(px, pz) && Math.abs(D.gy(px, pz) - m.y) < 0.6 * U) {   // the ground gives way under the weight: a short-lived divot with rubble thrown up around it
