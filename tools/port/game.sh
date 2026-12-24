@@ -14,6 +14,9 @@ python3 -I ../tools/port/credits.py   # the credits page of the menus, from LICE
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log" | sort -u | head -8 | grep .; then echo "FAILED: $P"; exit 1; fi; done
 # the engine's C# layer does not hold what it hands to the engine; in optimised code that is a crash now and then (tools/port/keepalive)
 dotnet run --project ../tools/port/keepalive "$B"/*/data_*/GodotSharp.dll || { echo "FAILED: repairing GodotSharp.dll"; exit 1; }
+# and the game must still start and play with it: a repair that breaks it stops here, NOTEST or not
+T=$(mktemp -d); XDG_DATA_HOME=$T timeout 240 "$B/linux/deepmaw.x86_64" --headless --audio-driver Dummy -- --play --mode=free --bot --quality=low --playfor=5 >out/start.log 2>&1 || true; rm -rf "$T"
+if grep -qE "^ERROR|Exception" out/start.log || ! grep -q "^PLAYED" out/start.log; then echo "FAILED: the packed game does not play with the repaired library, see godot/out/start.log"; grep -m3 -E "^ERROR|Exception" out/start.log | cut -c1-200; exit 1; fi; echo "starts and plays with the repaired library"
 python3 -I ../tools/port/slim.py "$B/windows/DEEPMAW.pck"; python3 -I ../tools/port/slim.py "$B/linux/deepmaw.pck"; dotnet run --project ../tools/port/prune "$B/windows" "$B/linux"   # the big pictures as small originals; the game packs them at its first start
 for P in windows linux; do { sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICENCES.txt; echo; echo "Everything made by others that is in the game:"; echo; cat LICENSES.md; } | sed 's/$/\r/' > "$B/$P/LICENCES.txt"; done
 # the packed game itself must show a picture of three modes without an error in its log (once it was silent: the sounds were not in the package)
