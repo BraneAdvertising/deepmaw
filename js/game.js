@@ -210,9 +210,9 @@ export class Game {
     });
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     // touch devices: window blur must NOT pause (iOS fires it for notification banners / Control Centre); desktop behaviour unchanged
-    window.addEventListener('blur', () => { this.keys = {}; if (!this.touchMode && this.state === 'play' && !this.paused) this.setPaused(true); });
+    window.addEventListener('blur', () => { this.keys = {}; this.mouse.down = 0; if (!this.touchMode && this.state === 'play' && !this.paused) this.setPaused(true); });
     // leaving the page (app switch, lock screen, tab hidden) always pauses, clears every held key/finger and stops the breath loop
-    const away = () => { this.keys = {}; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
+    const away = () => { this.keys = {}; this.mouse.down = 0; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); window.addEventListener('pagehide', away);
     const cv = this.canvas;
     document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was /* a capture that never came about is not a release: the click that asked for it opened the pause menu */ && !this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
@@ -225,7 +225,7 @@ export class Game {
     });
     window.addEventListener('mouseup', (e) => {
       if (this.touchMode) return;
-      if (this.state !== 'play') return; this.mouse.down &= ~(1 << e.button);
+      this.mouse.down &= ~(1 << e.button); /* also in a menu: a button let go there stayed down in the next match */ if (this.state !== 'play') return;
       if (!this.mouse.locked && e.button === 0 && this.mouse.moved < 5 && !this.paused && this.player) this.player.in.bite = true;
     });
     window.addEventListener('mousemove', (e) => {
