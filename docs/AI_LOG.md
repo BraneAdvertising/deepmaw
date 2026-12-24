@@ -5414,3 +5414,9 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 **Not verified:** voyages in the running game, by eye; online; Easy and Hard.
 
 Addition to part 25, on the pushed state 428d3974 (other lanes' work merged in, matches run faster now): 16 Free matches of 900 s: a rival 20 s or more in a far town in 3 of 16 (34, 70 and 102 s); before the merge it was 6 of 16 at the same length. Most rivals grow through R 7 to 16 within one or two minutes and so never count as hungry. No landing before 509 s. modes 57, scale 27 passed on this state; fight, net and the online parts not run again. The setting is `Restless` in core/Modes/Mind.Voyage.cs: larger sends one rival off more often, at the price of an emptier home.
+
+### fight lane: levels set once more on the merged state
+- With port/next 150b563a merged in, the same values gave Hard 60 % and Brutal 34 % (80 duels). The shift came with this evening's first merge (e58c2d47 measured apart: 57.5 / 39 %); which of the other lanes' rules did it was not found out (growth from R 7 to 40 and the slower flight of a worn-out rival changed in it).
+- `core/Modes/Setup.cs`: Hard and Brutal set again by reaction, rest and wit, a little pace. Now, HumanPilot in the real town, all four species: Easy 80 % (80 duels), Normal 62.5 % (80), Hard 41 % (160), Brutal 26 % (160, standard error 3.5; goal 20 to 25). The entry "the four levels" above holds the values of the state before.
+- `test/modes`: the meadow limit for Hard moved to 0.44 to 0.58, as wide as before (measured 52 %).
+- **Known:** story, chapter 3, on the merged state: "most newcomers get away" FAIL, 96 / 78 / 60 % (limit 82 % on Normal); 71 others PASS. No monster fights in that chapter; whether it comes from here is being looked at.
