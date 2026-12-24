@@ -31,11 +31,12 @@ public static class Snapshot
         for (int k = 0; k < NetConst.MaxActors; k++)
         {
             int i = (first + k) % NetConst.MaxActors; uint bit = 1u << i; if ((now.Present & bit) == 0) continue;
-            ref ActorState n = ref now.A[i]; bool old = (bp & bit) != 0; ActorState b = old ? basis!.A[i] : default; uint mask = 0; int bits = 1 + 5 + ActorState.Fields;
-            for (int f = 0; f < ActorState.Fields; f++) { int d = n[f] - Guess(b, f, dt); if (d != 0) { mask |= 1u << f; bits += Cost(d); } }
+            ref ActorState n = ref now.A[i]; bool old = (bp & bit) != 0; ActorState b = old ? basis!.A[i] : default; ulong mask = 0; int bits = 1 + 5 + ActorState.Groups;
+            for (int f = 0; f < ActorState.Fields; f++) { int d = n[f] - Guess(b, f, dt); if (d != 0) { mask |= 1ul << f; bits += Cost(d); } }
+            for (int q = 0; q < ActorState.Groups; q++) if ((mask >> 8 * q & 255) != 0) bits += 8;
             if (old && mask == 0) { Advance(ref held.A[i], dt); continue; }
             if (w.Bits + bits + 1 > maxBits) { if (cut < 0) cut = i; continue; }
-            w.Bool(true); w.U((uint)i, 5); w.U(mask, ActorState.Fields);
+            w.Bool(true); w.U((uint)i, 5); for (int q = 0; q < ActorState.Groups; q++) { uint g = (uint)(mask >> 8 * q & 255); w.Bool(g != 0); if (g != 0) w.U(g, 8); }
             for (int f = 0; f < ActorState.Fields; f++) if ((mask >> f & 1) != 0) w.Var(n[f] - Guess(b, f, dt));
             held.A[i] = n; held.Present |= bit;
         }
@@ -51,7 +52,7 @@ public static class Snapshot
         into.Tick = tick; into.Present = present & bp; uint got = 0;
         while (r.Bool())
         {
-            int i = (int)r.U(5); uint bit = 1u << i, mask = r.U(ActorState.Fields); if (r.Bad || (present & bit) == 0 || (got & bit) != 0) return false; got |= bit;
+            int i = (int)r.U(5); uint bit = 1u << i; ulong mask = 0; for (int q = 0; q < ActorState.Groups; q++) if (r.Bool()) mask |= (ulong)r.U(8) << 8 * q; if (r.Bad || (present & bit) == 0 || (got & bit) != 0) return false; got |= bit;
             ActorState b = (bp & bit) != 0 ? basis!.A[i] : default, n = default;
             for (int f = 0; f < ActorState.Fields; f++) n[f] = unchecked(Guess(b, f, dt) + ((mask >> f & 1) != 0 ? r.Var() : 0));
             into.A[i] = n; into.Present |= bit;

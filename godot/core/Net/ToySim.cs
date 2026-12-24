@@ -40,7 +40,7 @@ public sealed class ToySim : INetSim
     private void Happen(WorldEvent e) { Apply(e); _new.Add(e); }
     private void DoBite(int i, int tick)
     {
-        ref ActorState a = ref _a[i]; Bites++; a.Action = 1; a.ActionTick = tick; float R = a.Size / NetConst.SizeUnit;
+        ref ActorState a = ref _a[i]; Bites++; a.Act = 1; a.ActAt = tick; float R = a.Size / NetConst.SizeUnit;
         for (int k = 0; k < _n; k++) { if (k == i) continue; ActorState o = a.Seat >= 0 && SeenBy != null ? SeenBy(a.Seat, k) : _a[k]; float dx = (o.X - a.X) / NetConst.Unit, dz = (o.Z - a.Z) / NetConst.Unit; if (dx * dx + dz * dz < 2.25f * R * R * 4) { Hits++; _a[k].Health = Math.Max(0, _a[k].Health - 40); a.Target = k; } }
     }
     public int TakeEvents(Span<WorldEvent> into) { int n = Math.Min(into.Length, _new.Count - _taken); for (int i = 0; i < n; i++) into[i] = _new[_taken + i]; _taken += n; if (_taken == _new.Count) { _new.Clear(); _taken = 0; } return n; }
