@@ -3810,3 +3810,14 @@ Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in h
 **Pictures:** joining changed no visible pixel (still views by day and by night). The shadows of railings, awnings and door roofs are gone.
 **Tests:** `godot/test/city` ALL GOOD, core 206 passed, `net_test houses` all passed, `programs.sh --r=20 --seconds=16` RESULT PASS (307 breaks, 47 pictures, 0 waited).
 **Not verified:** a real card; other heavy moments than this one (R 25 to 60 with many falling towers); how the change at 160 m looks in motion.
+
+## 2026-12-24 Port, STREET lane, step 7: a third of the triangles for people and cars (branch h33/city, on port/next b6606f4d)
+
+- **Goal (lead session):** people and cars below 0.8 million triangles at the heaviest moment, without a visible change at the player's camera.
+- **Where they went:** 1316 people far away at 415 triangles each (0.55 million) and 361 shadows of people with the same body, which the card draws in all four shadow maps.
+- **Changed:** `godot/game/Street/PeopleSet.cs` (three bodies of 85 to 105 triangles, made from the far figures in trousers, skirt and of a child), `CrowdView.cs` (below 26 points of a picture 1080 high that body, for shadows always; shadows of people from 19 points on instead of 17; `--parts=1` prints what is drawn of whom, `--farbody=` moves the limit for comparison).
+- **Measured** (software card, High, asked for 1920x1080, seed of the game, `--r=12 --at=0,60 --hour=22 --after=6`): whole scene 3,476,025 -> 2,578,263 triangles, draw calls 823 -> 829. With the crowd hidden 2,172,473: so people and cars 1.30 -> 0.41 million. The build lane's 1.62 million came from another place in the town; it was not measured again there.
+- **Seen in pictures:** the same view of the boulevard with the old and the new far body, twice enlarged: no difference seen; shadows of people close by in the sun: natural.
+- **Tests:** `dotnet run --project godot/test`: 225 passed, 0 failed.
+- **Not verified:** the change of body while moving; a real card.
+- **Commits:** merge 4971e5d4, 1a25f092, and the one of this entry.
