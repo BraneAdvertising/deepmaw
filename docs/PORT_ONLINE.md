@@ -20,7 +20,8 @@ Two to four players. One of them is the host: that PC alone runs the world. No s
 2. Things are known by their number in `Food`: both PCs have to add the same things in the same order. NOT solved yet: things added during a match (police, debris) and people who walk about; each PC would have its own. They need events of their own.
 3. Lasting changes of houses: as `WorldEvent` (kind and four numbers), the city lane says which.
 4. Bites and blows of a player (core/Combat): judge them with `HostSession.SeenBy`. Health, limbs, actions, heat: the fields are in `ActorState`, nobody fills them yet.
-5. The list of changes only grows (about 3 bytes for an eaten thing); it can start anew when a tier ends.
+5. Both PCs make the list of things from the seed. Computers may round differently: a guest compares number, kinds and order with the host's on joining and says so if they differ (WorldSim.ListOf). Never let a rounded place decide whether a thing exists; whether two different computers really agree has not been tried.
+6. The list of changes only grows (about 3 bytes for an eaten thing); it can start anew when a tier ends.
 
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
@@ -36,7 +37,9 @@ A host's step costs about 1 microsecond and 7 bytes of memory for the net itself
 
 With the real rules (three players, 40 s, eating, running, jumping): own body set right by at most 1 cm at R 0.4, 2 cm at R 12 (60 to 90 ms, 3 % lost), 3 cm at R 40 (100 to 150 ms, 5 % lost); at rest everybody stands at exactly the same place; the same things are eaten everywhere; 1 500 to 2 600 bytes a second to a guest.
 
-Real programs, real island (REAL=1): one host and three guests, R 3, 60 to 90 ms, 3 % lost: same world on all four, same places, own body set right by 0.4 m at most, largest packet 124 bytes.
+Real programs, real island (REAL=1): one host and three guests, R 3, 60 to 90 ms, 3 % lost: same world on all four, same places, largest packet about 125 bytes. Own body set right by 0.4 to 0.8 m at most when the players keep apart.
+
+**Weak spot: bodies that touch.** Two of R 3 that push each other: 3 corrections a second, the largest 1.2 m (rules alone); four programs whose players run for the same meals: up to 1.5 m in three runs (up to 3.1 m before the guess met the others at their newest reported place instead of where they are drawn). The picture eases it away in about a tenth of a second. The fight lane's holds and throws must therefore not be guessed: while `Rooted` or held, a guest follows the host.
 
 Real programs, stand-in world (tools/port/net_proof.js): one host and three guests, four Godot processes on one machine over ENet, the guests through a UDP line of 60 to 90 ms each way with 3 % lost: same world on all four at the end, corrections at most 0.45 m, 1 to 2 % of inputs late, largest packet 202 bytes, a fifth player is refused. Local search: found and joined in one test on one machine.
 
@@ -58,11 +61,11 @@ Recommendation: address and same house now, UPnP as a small extra, Steam when th
 ## Try it
 ```
 bash tools/port/setup.sh && . ~/.dmport/env.sh     # setup.sh is on port/next
-bash tools/port/net_demo.sh /tmp/netdemo
-$GODOT --path godot demo/online_game.tscn           # the real island; build godot/DEEPMAW.csproj first
-$GODOT --path /tmp/netdemo demo/online.tscn        # stand-in world: H host, J join a match in this house; WASD, shift, left mouse button
-$GODOT --path /tmp/netdemo demo/online.tscn -- --join=192.168.1.20
+(cd godot && dotnet build DEEPMAW.csproj && $GODOT --headless --path . --import)
+$GODOT --path godot demo/online_game.tscn           # the real island
+$GODOT --path godot demo/online.tscn                # stand-in world: H host, J join a match in this house; WASD, shift, left mouse button
+$GODOT --path godot demo/online_game.tscn -- --join=192.168.1.20
 (cd tools/port/net_test && dotnet run -c Release)   # rules, bad lines, rubbish, memory: about 15 s
-node tools/port/net_proof.js /tmp/netdemo 60 30 3   # real programs: about 30 s
+node tools/port/net_proof.js $PWD/godot 60 30 3   # real programs: about 30 s
 REAL=1 EXTRA="--r=3" node tools/port/net_proof.js $PWD/godot 60 30 3
 ```
