@@ -86,6 +86,8 @@ public sealed partial class Town
         }
     }
     void Fell(int i, float when) { var h = Buildings[i]; h.Down = when; Buildings[i] = h; }
+    /// <summary>The first island is swallowed: its houses are nobody's food and in nobody's way any more. Those on other islands stay.</summary>
+    internal void HomeSunk(float now) { for (int i = 0; i < Here; i++) if (Buildings[i].Down <= 0) Fell(i, MathF.Max(0.001f, now)); }
     /// <summary>The island is swallowed: nothing of its town stands any more, ruins included.</summary>
     internal void FarSunk(int isle, float now)
     {

@@ -4251,3 +4251,11 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 After merging port/next (its new view of the town from above and its islets kept; TownView, IslesView, sums.txt joined by hand): city 29, scale 17 passed; same: "list for a match" stored anew, then all passed; the other parts were not run again on the merged state. Pictures of the far town, of R 8 among its houses and of the first town from above taken again and looked at: 0.65, 0.60 and 2.16 million triangles, 329, 266 and 575 draw calls.
 
 Addition to part 17, films in the running game (tools/dev: `--reel`, a picture every 0.7 to 3 s): R 20 swims from z 850 to z 1163 towards the nearest far town; the change from light to full houses lies at about z 1130, nothing is seen of it in the eight pictures. R 9 runs through the first block: houses open, dust, one stays standing (docs/art/port/city_11.jpg, first row). R 28 runs into the largest town and tears the foot of its highest tower (second and third row). No error lines. Not seen: that tower falling, and a whole swim with landing in one film.
+
+## 2026-12-24, port, city lane (branch h33/build), part 18: ruins on other islands stay when the first island is swallowed
+
+- `godot/game/City/HouseView.cs`, `World/Stage.cs`: what stands or lies on the first island hangs in a node of its own (`Home`), which flies into the mouth; ruins, falling houses and dust of the other islands are drawn on.
+- `core/Scale/Isles.cs`, `core/City/FarHouses.cs`: then the houses of the first town are gone for the rules as well (before, they could still be bitten in the empty sea), and those of the far towns still stand in the way (before, nothing did).
+- Tests: city 30 (one new), core 275, same 24, scale 17, net_giants 84 passed, 0 failed. story, fight, modes, net not run again.
+- Seen in two pictures with a temporary line that broke five far houses and gave the first island away (not committed): the island flies off, the five ruins stay. Not verified: the same in a real match by a real giant, and online.
+- Part 16, answer of the speed lane: its own runs show Low in most places too; it merges the repair and makes the measuring tools check their level.

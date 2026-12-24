@@ -165,6 +165,6 @@ public sealed class Isles : ISystem
         if (!Open) return; Sail(w.Time);
         for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; if (All[i].Blocks.Count > 0) w.Town?.FarSunk(i, w.Time); foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); }
         w.Town?.FarStep(w.Time, Follows);
-        if (!homeTaken && !HomeThere) { homeTaken = true; w.Obstacles = null; if (Follows) return; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
+        if (!homeTaken && !HomeThere) { homeTaken = true; if (w.Town != null && w.Town == w.Obstacles) w.Town.HomeSunk(w.Time); /* the far towns still stand in the way */ else w.Obstacles = null; if (Follows) return; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
     }
 }
