@@ -4427,3 +4427,18 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - **Not verified:** Windows itself, a real card, sound by ear, two real PCs, a real router with "Friend elsewhere"; the new GORMAUL on the live beta was not looked at in a browser after publishing.
 - **For the main game later:** its asset map still points at the old GORMAUL; the eight new models must be uploaded there too. Only with the owner's word.
 - **Commits:** 382cffc9, f2484cf2, c64b85b1, 058efa37, 04b9b3d5 and this one.
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the gaps: throws, giants, hatchlings, rest
+- Goal (lead session): throws to their end, idle and roar, blows at 0.4 and 90 m, the rest of GORMAUL's moves.
+- Looked at from the side, eight pictures each: at 90 m blow, sweep, throw, stomp of GORMAUL and the bite of DEEPMAW; at 0.4 m bite and blow of DEEPMAW, blow of FERROX and SKRITCH, throw of GORMAUL; at 20 m the throw; idling of all four; getting up of GORMAUL (20 m) and SKRITCH (3 m). Roars were seen in the entrances (DEEPMAW, GORMAUL) and the ends (SKRITCH).
+- Mended: after a throw GORMAUL was back on its knuckles at once, now both arms follow the swing (Mover.Moods.cs, Heave); SKRITCH washing itself held its paws beside its ears, now it bends its snout to them.
+- Not looked at: 0.4 and 90 m for the other pairings; FERROX's roar; GORMAUL's eating and swimming at 90 m.
+- Picture: docs/art/port/kaiju_rest.jpg (throw, then idling of the four, getting up twice).
+- Tests: godot/test 289 passed, 1 failed. FAIL  the street lives  2116 of 3000 people and 473 of 500 c
+## 2026-12-24 Play lane (branch h33/play), part 6: the engine version, round 2
+- Goal (lead): chapters 4 to 6, large sizes and the isles, Together with two programs, a gamepad; then "the first evening" on the newest state, ranked, the worst five first.
+- docs/PLAYTEST_PORT.md: round 2 on top, round 1 kept below with what became of its points. Pictures in docs/art/port/play/r2_*.jpg.
+- Tools: PlayDriver.cs plays Together (--go=Together,host,o_Duel,open and Together,@match, LIVE=1 for real seconds), with a gamepad (--pad), chapters already done (--unlock=...), and goes on to the next chapter. HumanPilot.cs taps when it is seized lying down (it did not in round 1) and looks farther when large. test/play: hunters, loose, grab, claws, camera.
+- Main results on c6c6fc76: Together, Duel, never opens when started from the title (3 of 3 tries, both programs); cause and a tested one-line fix sent to the online lane, not in this branch. First Free Play Easy won 4:25, Duel 1:58, chapters 1 to 3 in 86, 72 and 100 s, Survival lost at 1:44. Newcomer wins of 24: Free Play Easy 14, Normal 11; Duel Easy 15, Normal 7.
+- Trap: two programs with the software card need 7 to 10 GB each on High; a machine with 16 GB kills them. Low and 960x540 fit twice.
+- Tests: builds 0 errors. The other lanes' tests were not run.
+- Not verified: sound, frame rate, loading time, a real card; the gamepad in pause, set-up and Together pages (tour killed for memory); chapters 4 to 6 and the isles on the newest state; more than two people online.
