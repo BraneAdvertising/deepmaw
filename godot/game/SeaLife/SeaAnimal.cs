@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 
-namespace Deepmaw.SeaLife;
+namespace Deepmaw.SeaModels;
 
 /// <summary>One animal or plant out of assets/sea_life: takes the level of detail by distance and keeps its swimming clip going. Nose -Z, metres. Made by tools/port/sea_life.</summary>
 public partial class SeaAnimal : Node3D
@@ -38,8 +38,8 @@ public partial class SeaAnimal : Node3D
     /// <summary>Plants and jellies get a shader of their own; the pictures stay those of the model.</summary>
     static void Dress(string kind, MeshInstance3D m)
     {
-        string s = kind.StartsWith("kelp") || kind == "sea_grass" ? "sway" : kind.EndsWith("jelly") ? "jelly" : null; if (s == null) return;
-        for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) { var t = Shaded(m, s, i); if (s == "sway") t.SetShaderParameter("height", m.GetAabb().Size.Y); m.SetSurfaceOverrideMaterial(i, t); }
+        string s = kind.StartsWith("kelp") || kind is "sea_grass" or "anemone" ? "sway" : kind == "sea_fan" ? "fan" : kind.EndsWith("jelly") ? "jelly" : null; if (s == null) return;
+        for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) { var t = Shaded(m, s, i); if (s is "sway" or "fan") { t.SetShaderParameter("height", m.GetAabb().Size.Y); if (kind is "sea_fan" or "anemone") { t.SetShaderParameter("current", new Vector2(.05f, .02f)); t.SetShaderParameter("through", kind == "sea_fan" ? new Color(.7f, .3f, .4f) : new Color(.6f, .5f, .3f)); } } m.SetSurfaceOverrideMaterial(i, t); }
     }
 
     static readonly Dictionary<Material, ShaderMaterial> made = new();

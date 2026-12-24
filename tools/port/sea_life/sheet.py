@@ -15,7 +15,8 @@ W, H = map(int, O['cell'].split('x')); cols = int(O['cols']); rows = -(-len(name
 def shot(name, W, H, view, lod, phase, clipname='swim', head=0):
     bpy.ops.wm.read_factory_settings(use_empty=True); import addon_utils; addon_utils.enable('cycles'); bpy.ops.import_scene.gltf(filepath=os.path.join(DIR, name.split(':')[0] + '.glb')); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get('SEA_THREADS', 3)); sc.cycles.samples = int(O['samples']); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     M = [o for o in sc.objects if o.type == 'MESH' and '_LOD' in o.name]; n = {}
-    for o in M:
+    for o in M:          # the vertex colours of the plants steer their swaying, they are no paint
+        for a in o.data.color_attributes: a.data.foreach_set('color', [1.] * (4 * len(a.data)))
         k = int(o.name.split('_LOD')[1][0]); n[k] = n.get(k, 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
         if k != lod: o.hide_render = True
     for o in sc.objects:

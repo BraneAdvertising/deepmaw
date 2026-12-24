@@ -99,7 +99,7 @@ fish('dory', .14, .8, look=[('gain', 1.15)], lod=(2600, 700, 160))
 # ---- plants
 import plants as P
 R['kelp'] = dict(L=14., src=None, make=lambda S, n, L: P.kelp(S, n, L))
-R['kelp_young'] = dict(L=5., src=None, make=lambda S, n, L: P.kelp(S, n, L, stipes=3, step=.26, seed=8, tex=512))
+R['kelp_young'] = dict(L=5., src=None, make=lambda S, n, L: P.kelp(S, n, L, stipes=4, step=.17, seed=8, tex=512, blade=.8))
 R['sea_grass'] = dict(L=.9, src=None, make=lambda S, n, L: P.grass(S, n, L))
 
 # ---- jellies: clear bells, so the picture keeps its alpha. nose +Y = top of the bell = the way they swim
@@ -129,7 +129,6 @@ fish('blue_tang', .24, .7, .08, nose='-Y', look=[('gain', .8, 1.6, 1.9)], **RF)
 fish('butterflyfish', .18, .6, .07, nose='+X', paint=_copper, **RF)
 fish('angelfish', .36, .9, .07, nose='-X', look=[('gain', 1.3)], **RF)
 fish('anglerfish', .22, 1.6, .05, src='anglerfish_b', nose='-X', tex=2048, lod=(8000, 2400, 500), parts=0, straight=0, look=[('gain', .9)], bones=4)
-fish('spiny_angler', .3, 1.8, .05, src='anglerfish_c', nose='-X', lod=(9000, 2600, 560), parts=0, straight=0, look=[('gain', 1.4)], bones=4)
 
 # ---- corals and sponges. Scans of living reefs keep their colours; scans of bare skeletons get the skin of the living colony: `deep` in the hollows and low down, `tip` where it grows
 def living(deep, tip, k0=.45, k1=1., rough=.35, mott=.25):
@@ -146,13 +145,21 @@ def coral(n, L, **k): R[n] = {**CO, 'L': L, **k}
 coral('coral_elkhorn_reef', 2.4, tex=2048, lod=(8000, 2300, 480), look=[('sat', 1.15), ('gain', 1.15)])
 coral('coral_brain_reef', 1.8, drop=ring(.36, -.01, .0), look=[('gain', 1.5), ('sat', 1.1)])
 coral('coral_pavona', 1.3, drop=ring(.46), look=[('gain', 1.5), ('sat', 1.15)])
-coral('coral_lettuce', 1.5, lod=(7000, 2000, 420), look=[('sat', 1.2), ('gain', 1.1)])
 coral('sponge_barrel', 3.2, drop=ring(.24, -.005, .0), look=[('gain', 1.4), ('sat', 1.1)])
-coral('coral_elkhorn', 1.7, lod=(5000, 1400, 300), paint=living((.50, .33, .14), (.86, .72, .46), .6, 1.05))
-coral('coral_staghorn', 1.4, lod=(9000, 2600, 520), thicket=dict(n=11, spread=.3, tilt=42, seed=4), tex=2048, paint=living((.44, .30, .14), (.90, .80, .62), .5, 1.05))
-coral('coral_birch', 1.0, lod=(9000, 2600, 520), thicket=dict(n=8, spread=.2, tilt=38, seed=2, size=(.5, 1.)), paint=living((.33, .25, .42), (.66, .62, .95), .45, 1.))
-coral('coral_bush', .6, drop=lambda v: v[:, 2] < -.205, look=[], paint=living((.60, .23, .26), (.95, .56, .56), .5, 1.))
+coral('coral_staghorn', 1.4, lod=(9000, 2600, 520), thicket=dict(n=11, spread=.3, tilt=42, seed=4), tex=2048, ao=.35, paint=living((.66, .48, .25), (1., .93, .76), .35, .9))
+coral('coral_birch', 1.0, lod=(9000, 2600, 520), thicket=dict(n=8, spread=.2, tilt=38, seed=2, size=(.5, 1.)), ao=.35, paint=living((.56, .47, .70), (.92, .90, 1.), .4, .95))
+coral('coral_bush', .6, drop=lambda v: v[:, 2] < -.205, look=[], paint=living((.66, .28, .30), (1., .72, .68), .55, 1.))
 coral('coral_cladocora', .55, paint=living((.40, .34, .10), (.62, .72, .26), .5, 1.))
-coral('coral_brain', .7, base=.12, paint=living((.34, .33, .12), (.62, .55, .24), .3, 1.))
-coral('coral_star', .7, rot=(35, 0, 0), base=.15, paint=living((.50, .24, .10), (.78, .44, .18), .3, 1.))
+coral('coral_star', .7, rot=(35, 0, 0), base=.28, paint=living((.50, .24, .10), (.78, .44, .18), .3, 1.))
 coral('sponge_tube', .8, rot=(0, 0, 0), look=[('gain', 1.3)], paint=living((.55, .42, .06), (.95, .80, .18), .3, .9))
+R['sea_fan'] = dict(L=1.1, src=None, make=lambda S, n, L: P.sea_fan(S, n, L))
+R['anemone'] = dict(L=.45, src=None, make=lambda S, n, L: P.anemone(S, n, L))
+
+# ---- animals of the sea bed (scans); they stand or crawl, nothing in them moves
+def bed(n, L, **k): R[n] = {**dict(nose='-X', up='+Z', base=.0, tex=1024, lod=(5000, 1400, 300), rough=.5, parts=.01), 'L': L, **k}
+bed('sea_cucumber', .3, look=[('gain', 1.1)], rough=.35); bed('bat_star', .16, remesh=.004, look=[('sat', 1.25), ('gain', 1.2)]); bed('sand_star', .2, look=[('gain', 1.1)])
+bed('spiny_lobster', .45, lod=(9000, 2600, 520), look=[('sat', 1.15), ('gain', 1.1)]); bed('snow_crab', .7, span=True, lod=(8000, 2400, 480), look=[('gain', 1.1)]); bed('giant_clam', .5, remesh=.004, look=[('sat', 1.2), ('gain', 1.15)]); bed('conch', .14, look=[('gain', 1.1)])
+coral('mushroom_coral', .4, src='coral_feather', flat=1, base=.3, look=[('gain', 1.35), ('sat', 1.15)])
+# ---- the deep bed: a whale that sank (Davidson Seamount) and a boulder with corals and sponges (Sur Ridge), both filmed by divers without a crew
+coral('whale_fall', 11., nose='+X', tex=2048, lod=(9000, 2600, 540), base=.0, ao=.4, look=[('gain', 1.4), ('sat', .9)])
+coral('deep_coral_rock', 3., tex=2048, lod=(9000, 2600, 540), look=[('gain', 1.35), ('sat', 1.15)])

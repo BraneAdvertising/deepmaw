@@ -83,6 +83,13 @@ def base(o, sink=.02):
     v = co(o.data); z0 = np.quantile(v[:, 2], .01); v[:, 2] -= z0 + sink * (v[:, 2].max() - z0); v[:, :2] -= (v[:, :2].min(0) + v[:, :2].max(0)) / 2; put(o.data, v)
 
 
+def lay_flat(o, L):
+    """Turns a dish shaped thing so that it lies flat, the round side up; L across."""
+    v = co(o.data); v = v - v.mean(0); _, _, V = np.linalg.svd(v[::max(1, len(v) // 20000)], full_matrices=False); V = V * np.sign(np.linalg.det(V)); v = v @ V.T; r = np.hypot(v[:, 0], v[:, 1]); mid = v[r < np.quantile(r, .3), 2].mean(); rim = v[r > np.quantile(r, .9), 2].mean()
+    if mid < rim: v = v * [1, -1, -1]
+    put(o.data, (v * L / np.ptp(v[:, 0])).astype(np.float32))
+
+
 def thicket(o, L, n=8, spread=.2, tilt=30, size=(.6, 1.), seed=1, limit=36000):
     """A colony out of one branch: copies that lean outwards from one foot; L across."""
     import bpy

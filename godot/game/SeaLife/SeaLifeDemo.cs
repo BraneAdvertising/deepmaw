@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
-namespace Deepmaw.SeaLife;
+namespace Deepmaw.SeaModels;
 
 /// <summary>Sea life on its own: godot --path godot demo/sea_life.tscn -- [--show=line|school|giants|reef] [--only=great_white,orca] [--shot=file.png] [--after=1.5] [--size=1280x720] [--night]
 /// Prints what each model costs. Without --shot: hold the right mouse button and use W A S D to swim round.</summary>

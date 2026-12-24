@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace Deepmaw.SeaLife;
+namespace Deepmaw.SeaModels;
 
 /// <summary>A school of one kind of fish in one draw call. Every fish keeps its own place in a cloud that stretches, turns and folds; the cloud splits round a hunter, bunches up when it is near, and closes again behind it. O(n) a frame, no neighbours searched.</summary>
 public partial class School : MultiMeshInstance3D
