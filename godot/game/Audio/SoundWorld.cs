@@ -92,7 +92,7 @@ public partial class SoundView
         if (now - raid < 24 && !Around.Under) AirRaid(new Vector3(0, 40, 0));
         if (Police != null) for (int i = 0; i < Police.Fleet.Length; i++) { var c = Police.Fleet[i]; if (c.State == Core.Story.Drive.Off || !c.Lights) continue; Siren(100 + i, new Vector3(c.X, MathF.Max(0, world.Island.HeightAt(c.X, c.Z)) + 1.5f, c.Z)); }
         if (world.Life is { } life && Around.Shore > 0.3f) for (int i = 0; i < life.All.Count && i < blown.Length; i++) { if (life.All[i].Kind != SeaLife.Kind.Whale) continue; bool up = life.Breath(i, world.Time) > 0.7f && world.Food.Alive[life.All[i].Food]; if (up && !blown[i] && now > 3) { var q = life.Place(i, world.Time); Play(steam, new Vector3(q.X, 1, q.Z), life.All[i].Size, 0.8f); } blown[i] = up; }
-        if (hero is { Alive: true } h && h.Depth > 0.75f * h.R) { float fast = MathF.Sqrt(h.Vx * h.Vx + h.Vz * h.Vz + h.Vy * h.Vy) / MathF.Max(0.01f, Growth.Speed(h.R)); if (fast > 0.1f && !h.Air) Hold("swim", h.Id, -33 + 5 * MathF.Min(1, fast), V(h), 1.5f, Mathf.Lerp(1.25f, 0.55f, Hearing.Of(h.R)), Around.Under ? "Own" : "Near", h.R); }
+        if (hero is { Alive: true } h && !Around.Space && h.Depth > 0.75f * h.R) { float fast = MathF.Sqrt(h.Vx * h.Vx + h.Vz * h.Vz + h.Vy * h.Vy) / MathF.Max(0.01f, Growth.Speed(h.R)); if (fast > 0.1f && !h.Air) Hold("swim", h.Id, -33 + 5 * MathF.Min(1, fast), V(h), 1.5f, Mathf.Lerp(1.25f, 0.55f, Hearing.Of(h.R)), Around.Under ? "Own" : "Near", h.R); }
     }
     /// <summary>The two nearest flying or rolling ones into pick.</summary>
     int Nearest(Vehicle[] U, bool flying)
@@ -167,7 +167,7 @@ public partial class SoundView
     {
         int kind = (uint)e.Target < (uint)world.Food.Count ? world.Food.Kind[e.Target] : 3; if (Boat(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } it ? eat[(int)it.Species] : gulp, at, r, 0.9f); return; } var k = Food(e.Target); if ((Core.Story.Shore.TribeOf(kind) & Core.Story.Tribe.Person) != 0) k = FoodKind.Person; bool big = e.Size > 0.35f * r; float v = Math.Clamp(e.Size / (1.25f * r), 0.3f, 1);
         if (k is FoodKind.Car or FoodKind.Truck) { Play(metal, at, r, big ? 0.9f : 0.4f); if (big) Play(crash, at, r, 0.6f); } else if (k == FoodKind.Lamp) { Play(lamp, at, r, r < 14 ? 1 : 0.6f); return; } else if (k == FoodKind.Debris) Play(scoop, at, r, big ? v : 0.45f); else if (big || r < 14) Play(crunch, at, r, big ? v : r < 2.5f ? 0.5f : 0.35f);
-        if (big) Play(Who(e.Actor) is { } who ? eat[(int)who.Species] : gulp, at, r, 0.9f); if (e.Size > 0.5f && r > 1 && k is FoodKind.Person or FoodKind.Animal) Play(bones, at, r, 0.7f); if (e.Size > 60) { Play(collapse, at, e.Size, 1); Play(quake, at, r, 0.8f); }
+        if (big) Play(Who(e.Actor) is { } who ? eat[(int)who.Species] : gulp, at, r, 0.9f); if (e.Size > 0.5f && r > 1 && k is FoodKind.Person or FoodKind.Animal) Play(bones, at, r, 0.7f); if (e.Size > MathF.Max(60, 0.7f * r)) { Play(collapse, at, e.Size, 1); Play(quake, at, r, 0.8f); }
     }
     /// <summary>With a target a whole house went over (core/City/TownFall.cs); without one the size tells how many rooms a blow took out (core/City/Breaking.cs).</summary>
     void Broken(in SimEvent e, Vector3 at)
