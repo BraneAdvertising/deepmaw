@@ -2037,3 +2037,23 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: the suite as a whole on this branch; the ram in motion by eye; distant shadows at sunset, at night, on High and Ultra, and their cost; sealife's halves and the new run_all.sh lines have not been run through run_all.sh. melee's camera jump (1.38 and 3.62 R on 0abe16e) did not come back at 6 spots: no cause found.
 - Open: the suite is not shorter yet (about 90 min; idea: h.js title: false skips the title world; audio_distance could run its two worlds side by side); no soak runs done; main-mode runs in progress when this was written.
 - Commits: 31adc2d 74e2571 05694a0 5078a63 f57cabc e8593cb 5715333 68b497a 55fbac1 07f4588 b25635b and the one with this entry.
+
+## 2026-12-24: test lane, web beta checked twice, the port's rule tests and pictures
+- Who: test lane, automated session of round 33
+- Branch / commits: `h33/qa`, everything after b25635b up to the commit with this entry
+- Goal: a green h33/next; then the port: rule tests in one command, pictures of every mode and chapters 1 to 6 with a ranked list
+- Changed:
+  - tests on h33/qa: wet_fight, fight, carry, clinch (each size in its own body, at most 2 misses), gait, nature, h.js `title: false` in about 41 tests
+  - tools/port/all.sh: all rule tests of the port with one command; core, perf and scale are timed alone at the end; `play` only when named (it has no checks); limit 1500 s
+  - docs/PORT_LOOK.md with sheets in docs/art/port_look: 18 points, and what changed on c64b85b1
+  - h33/next 22b5b174 merged
+- Tests, web:
+  - 6a3a043 with the ram fix: 84 of 115 run before a 2-hour limit cut it, 72 PASS, 12 FAIL. On a959d53c those 12 and the missing ones PASS, except online tests that come and go: net_world 2 of 2 (live version 1 of 2), net_fight 1 of 2 (live 1 of 2). GO given
+  - 22b5b174 (d455efc3): gait_1, gait_8, gait_40, skin, clinch, melee, kaiju_assets, smoke, smoke_low, swim_anim, carry_2: 11 of 11 PASS. GO given
+- Tests, port (all.sh):
+  - b51681fc: net_fights and net FAIL (own body leaps 9.43 m; came with fbad91e9 and 3eacf384), net also the duel by the clock; perf FAIL beside other work, 18 passed alone
+  - 355a0ca7: modes FAIL (newcomer's win rate 88 / 57 / 38 %); core, perf, net FAIL beside picture runs, PASS alone
+  - 686fc7fb: 14 of 14 PASS, 779 s
+- Not verified: the port in motion, Together and chapters 7 and 8 by eye, High and Ultra pictures; GORMAUL's new face by eye; the full web suite on d455efc3 (running when this was written)
+- Open problems / next steps: no soak runs yet; whether the suite is shorter is not known until the full run ends; melee's camera jump never came back, no cause; net_fight comes and goes on the live version too
+- Own mistake: the first version of the picture script (scratch, not in the repo) ended Godot by name, against the lane's rule. It only met this session's own programs; it now ends them by process id
