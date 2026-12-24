@@ -18,7 +18,7 @@
 // DISTANCE (att): one law for every sound placed in the world. The listener is the camera; distance is measured in 3D (the camera's height over the hero counts)
 // in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
 // u = distance / (L * carry), carry = a little of the cue's own reach (reach^0.12: a roar carries only a bit further than a footstep) and the sqrt of the source's size against the hero's.
-// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.5 with an air loss that grows with distance (the law: -8 dB at 2 L,
+// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.62 with an air loss that grows with distance (the law: -9 dB at 2 L,
 // -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -7 / -14..-16 / -23..-27, one sound alone about
 // -8 / -17..-21 / -28..-32, tools/test/audio_distance.js; the 2 L figure is the far path's, see FAR PATH below); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
 // Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
@@ -53,7 +53,7 @@ const kr = (f) => { try { f.frequency.automationRate = 'k-rate'; f.Q.automationR
 
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const AT_U0 = 1.0, AT_N = 12, AT_P = 1.5, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
+const AT_U0 = 1.0, AT_N = 12, AT_P = 1.62, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
 const AT_HUGE = 4, AH_U0 = 1.2, AH_P = 1.7, AH_UC = 30, AH_CE = 0.35;   /* DISTANCE (huge events, reach >= AT_HUGE: the blasts, the charge, the great beam, the air raid): the older, longer law, 10 dB per doubling, cut at 30 x reach^0.35 */
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const sm01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -194,7 +194,7 @@ export class GameAudio {
   // ---------- recorded samples (snd/*.mp3): fetched once after the context exists; everything falls back to the synth until they arrive ----------
   loadSamples() {
     if (this.smp || !this.ctx || typeof fetch !== 'function') return; this.smp = {}; this.growlT = 8;
-    for (const n of ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4', 'police', 'ambulance', 'airraid', 'swim', 'growl', 'growl2', 'atomic', 'stomp', 'nuke_charge', 'nuke_laser', 'nuke_ex1', 'nuke_ex2']) fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
+    for (const n of ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4', 'police', 'ambulance', 'airraid', 'swim', 'growl', 'growl2', 'atomic', 'stomp', 'nuke_charge', 'nuke_laser', 'nuke_ex1', 'nuke_ex2']) this.sndLoad(n).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
   }
   /** one-shot sample: distance-attenuated, optional slice (off, dur) with a fade out. Returns { s, g } or null. */
   sample(name, x, z, vol = 1, rate = 1, off = 0, dur = 0, carry = 0, held = false) {   /* carry: the recording's reach (DISTANCE: 1 a footstep, 2-3 a roar or a collapse); 0 = that of the cue it plays for. held: a sound that follows its source (see follow) */
@@ -242,7 +242,7 @@ export class GameAudio {
   beamSnd(key, on, x, z) {
     const M = this.beamS || (this.beamS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
     if (old) { M.delete(key); for (const o of [old, old.ini]) { if (!o) continue; try { const t = c.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0.0001, t + 0.16); o.s.stop(t + 0.2); } catch (e) { /* ended */ } } }   /* the ignition crack (3 s) goes with it */
-    if (on) { this._rs = key && key.R > 0 ? key.R : 0; const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6, 2, true), ini = this.laserInit ? this.laserInit(x, z) : null; this._rs = 0; if (ini) ini.cy = 2.5; if (a) { a.cy = 2; a.ini = ini; M.set(key, a); } }   /* LOOPS: held: follow() keeps the beam and its crack on the monster every frame */
+    if (on) { this._rs = key && key.R > 0 ? key.R : 0; const bB = this.big(key && key.R);   /* a titan's ray is deeper and stronger than a hatchling's */ const a = this.sample('atomic', x, z, 0.5 * du(0.45, 1, bB / 0.6), fq(1, 0.68, bB), 0.75, 5.6, 2, true), ini = this.laserInit ? this.laserInit(x, z) : null; this._rs = 0; if (ini) ini.cy = 2.5; if (a) { a.cy = 2; a.ini = ini; M.set(key, a); } }   /* LOOPS: held: follow() keeps the beam and its crack on the monster every frame */
   }
   /** a sample that has to cut through everything (charging, the great beam, atomic blasts): its own bus, straight to the master */
   bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02, rate = 1, held = false) {
@@ -325,7 +325,7 @@ export class GameAudio {
   loadTrack(n) { const T = this.trk || (this.trk = {}); if (T[n] !== undefined || !this.ctx || typeof fetch !== 'function') return; T[n] = null; fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) T[n] = b; else this.trkMissed(n); }).catch(() => this.trkMissed(n)); }
   trkMissed(n) { (this.trkMiss || (this.trkMiss = {}))[n] = true; if (!['mus_breath', 'mus_menu', 'mus_space', 'mus_survival'].includes(n)) this.trkFail = true; }
   score(P, tier, tense) {   /* tense (SURVIVAL): only the dark score, never the starter loop, not even while the dark one loads */
-    const c = this.ctx; if (!c || !this.master || !P) return; const t = c.currentTime, R = P.R; if (!tense) this.loadTrack('mus_small'); if (R > 1.6 && !tense) this.loadTrack('mus_breath');
+    const c = this.ctx; if (!c || !this.master || !P) return; const t = c.currentTime, R = P.R; if (!tense && !(this.trkBig && R > 3.8) && !(tier || R > 4.6)) this.loadTrack('mus_small'); if (R > 1.6 && !tense) this.loadTrack('mus_breath');
     let BN = tense ? 'mus_survival' : tier >= 4 ? 'mus_space' : 'mus_big'; if (R > 2.4 || tier || tense) this.loadTrack(BN); if (BN === 'mus_space' && !(this.trk && this.trk.mus_space)) BN = 'mus_big'; else if (BN !== 'mus_big' && this.trkMiss && this.trkMiss[BN]) BN = 'mus_big';   /* survival and space have their own scores; the old big loop if theirs will not load */
     if (BN === 'mus_big' && (R > 2.4 || tier || tense)) this.loadTrack('mus_big');
     if (!this.trkBus) { this.trkBus = c.createGain(); this.trkBus.gain.value = 1; this.trkBus.connect(this.musOut || this.master); } if (!this.layG) this.scoreInit(c);
@@ -335,6 +335,7 @@ export class GameAudio {
     for (const n of ['mus_small', 'mus_big', 'mus_space', 'mus_survival']) {
       const w = n === BN ? k : n === 'mus_small' ? 1 - k : 0; if (!L[n] && !w) continue; this.trkRun(n, MUS_LV * w * (TRK[n].lv || 1) * (1 - 0.12 * H), w ? 1.6 : 2.2, n === 'mus_small' ? this.trkBus : this.trkF);
     }
+    if (this.trkBig && T.mus_small && T[BN] && !L.mus_small) T.mus_small = undefined;   /* 70 MB: the small hero's score is let go once the big one has taken over; it loads again if the hero shrinks */
     this.trkF.frequency.setTargetAtTime(tense ? 20000 : 2600 * Math.pow(8, sm01(H / 0.45)), t, 1.2);   /* calm: the big score lies behind a veil */
     this.trkOn = L[BN] && k > 0.5 ? BN : L.mus_small ? 'mus_small' : L[BN] ? BN : null;
     { const l = this.trkOn && L[this.trkOn]; if (l && !this.muted) this.layers(l, H); }

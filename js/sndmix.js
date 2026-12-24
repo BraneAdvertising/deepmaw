@@ -87,7 +87,22 @@ export const VOICE = {
 export const CR_LV = 0.62, CR_SUB = 0.42;   /* the bus of the cries and its sub-bass */
 const CRY = new Set(['roar', 'hurt']);
 
+/** long files that lose nothing at half the rate (they are dark, or came at 24 kHz): half the memory */
+const HALF = new Set(['growl2', 'airraid', 'ambulance', 'bot_idle', 'ape_growl_s', 'crowd_panic']);
+/** files that are played in a circle: [from, to, crossfade] s: the end is blended into what comes before the start, so the circle has no gap */
+export const CIRCLE = { swim: [0.25, 21.7, 0.2], airraid: [10, 50, 2], bot_idle: [0.6, 36.6, 0.4], crowd_panic: [0.3, 20.6, 0.25], panic1: [0.1, 7.3, 0.1], panic2: [0.35, 7.7, 0.15] };
+/** the part from..to of a buffer, its last x seconds blended into the x seconds before `from` */
+export function circle(c, b, from, to, x) {
+  const sr = b.sampleRate, a = Math.round(from * sr), z = Math.min(b.length, Math.round(to * sr)), n = z - a, k = Math.min(Math.round(x * sr), a, n >> 1), o = c.createBuffer(b.numberOfChannels, n, sr);
+  for (let ch = 0; ch < b.numberOfChannels; ch++) { const s = b.getChannelData(ch), d = o.getChannelData(ch); d.set(s.subarray(a, z)); for (let i = 0; i < k; i++) { const w = (i + 1) / k * Math.PI / 2; d[n - k + i] = d[n - k + i] * Math.cos(w) + s[a - k + i] * Math.sin(w); } } return o;
+}
+
 export const SNDMIX = {
+  /** fetch and decode one effect */
+  async sndLoad(n) {
+    const r = await fetch(new URL('../snd/' + n + '.mp3', import.meta.url)); if (!r.ok) return null; const raw = await r.arrayBuffer(); let b = null; const OC = globalThis.OfflineAudioContext;
+    if (HALF.has(n) && OC) { try { b = await new OC(1, 1, 24000).decodeAudioData(raw.slice(0)); } catch (e) { b = null; } } if (!b) b = await this.ctx.decodeAudioData(raw); const q = CIRCLE[n]; return q && b ? circle(this.ctx, b, ...q) : b;
+  },
   /** the bus of the monsters' voices and the gains that step back under them; called once from init0 */
   mixInit(c, dk) {
     this.crDk = dk(this.fxDk);   /* an atomic blast still takes the air from a roar */

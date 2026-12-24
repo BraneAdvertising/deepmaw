@@ -12,7 +12,7 @@ export const BANK = {
   /** fetch + decode one file into this.smp (once); playing it before it arrives is a silent no-op */
   want(n) {
     const W = this.wanted || (this.wanted = new Set()); if (W.has(n) || !this.ctx || typeof fetch !== 'function') return; W.add(n); if (!this.smp) this.smp = {};
-    fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
+    this.sndLoad(n).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
   },
   /** at the start of a match: the files this match can use (its monsters, its mode) */
   prep(g) {
@@ -122,7 +122,7 @@ export const BANK = {
   /** the title screen's music (needs the audio context: started by the first click or key) */
   menuMusic(on) {
     if (!this.ctx || !this.master) return; this.loadTrack('mus_menu'); const c = this.ctx, t = c.currentTime;
-    if (!on) { if (this.menuL) { const l = this.menuL; this.menuL = null; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, 0.4); try { l.s.stop(t + 2.5); } catch (e) { /* ended */ } } this.menuWant = false; return; }
+    if (!on) { if (this.menuL) { const l = this.menuL; this.menuL = null; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, 0.4); try { l.s.stop(t + 2.5); } catch (e) { /* ended */ } } this.menuWant = false; if (this.trk && this.trk.mus_menu) this.trk.mus_menu = undefined;   /* 47 MB of title music are not carried through the match */ return; }
     this.menuWant = true; if (this.menuL) return; const go = (k) => { if (!this.menuWant || this.menuL) return; const b = this.trk && this.trk.mus_menu; if (!b) { if (k > 0) setTimeout(() => go(k - 1), 400); return; }
       const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.musOut || this.master); s.start(); g.gain.setTargetAtTime(this.muted ? 0 : 0.17, c.currentTime, 0.8); const ml = this.menuL = { s, g }; if (this.regLoop) this.regLoop('menu', s, g, { kind: 'music', onStop: () => { if (this.menuL === ml) this.menuL = null; } }); }; go(40);
   },

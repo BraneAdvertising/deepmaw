@@ -4,6 +4,7 @@
 //   duck     a roar of a titan takes at least 4 dB off a steady effect and off the score, and gives them back
 //   rooms    under water the highs of an effect go and the voice bus keeps them; a street answers longer than the open; the beds of the places lie between -48 and -30, below every step of a monster of R 2 or more; muted: silence
 //   score    the seams of the tracks leave no hole, also when the frame loop sleeps through one; calm < hunt < fight < boss in heat and loudness, rising within 3 s, never two tempi at once after a change of size
+//   loops    looped recordings go round without a gap or a click
 //   clip     no sample of anything rendered here reaches 1
 // The parts of later steps (rooms, ambience, music) are added below as they come. Usage: node tools/test/sound.js   Prints PASS / FAIL.
 const lab = require('../dev/sndlab.js'), GOAL = require('../dev/sndgoal.js'), { measure } = require('../dev/snd.js'), { play } = require('../dev/scorelab.js');
@@ -42,6 +43,8 @@ const lab = require('../dev/sndlab.js'), GOAL = require('../dev/sndgoal.js'), { 
     for (const [n, q] of [['mus_small', sm], ['mus_space', sp], ['mus_small, frame loop asleep for 5 s', gap]]) { const v = q.S.slice(4, 13), m = v.reduce((a, b) => a + b) / v.length; ok(Math.min(...v) > m - 5, `score: no hole at the seam of ${n}: lowest second ${Math.min(...v)}, mean ${m.toFixed(1)}`); }
     { const c = st.cut.map((m) => m.S), h = [7, 16, 28, 42].map((i) => st.heat[i]); ok(c[1] > c[0] + 1.5 && c[2] > c[1] + 0.5 && c[3] > c[2] + 1.5 && h[0] < 0.05 && h[1] > 0.25 && h[2] > 0.6 && h[3] > 0.85, `score: calm, hunt, fight, boss at ${c.join(' / ')}, heat ${h.join(' / ')}`); }
     ok(ch.all.pk < 0.4 && ch.S[20] > -40, `score: small to big at R 4.7 and no way back at R 4.2, level afterwards ${ch.S[20]}`);
+    const C = await L.run(async () => { const X = await import('/js/sndmix.js'), A = { ctx: new OfflineAudioContext(2, 64, 48000), sndLoad: X.SNDMIX.sndLoad }, out = {}; let mb = 0; for (const n of [...Object.keys(X.CIRCLE), 'growl2', 'ambulance', 'ape_growl_s']) { const b = await A.sndLoad(n), d = b.getChannelData(0), sr = b.sampleRate, N = Math.round(0.1 * sr), rms = (a) => { let s = 0; for (let i = 0; i < N; i++) { const v = d[(a + i + d.length) % d.length]; s += v * v; } return 10 * Math.log10(s / N + 1e-12); }; mb += b.length * b.numberOfChannels * 4 / 1048576; let step = 0, big = 0; for (let i = 1; i < d.length; i++) big = Math.max(big, Math.abs(d[i] - d[i - 1])); step = Math.abs(d[0] - d[d.length - 1]); if (X.CIRCLE[n]) out[n] = [Math.round(rms(-N)), Math.round(rms(0)), step <= big]; } return { out, mb: Math.round(mb) }; });
+    ok(Object.values(C.out).every((q) => Math.abs(q[0] - q[1]) <= 12 && q[0] > -52 && q[2]) && C.mb < 90, `loops: level before and after the seam ${JSON.stringify(C.out)}; the nine long files take ${C.mb} MB decoded`);
     ok(pk < 1, `clip: highest sample ${pk}`); ok(!L.errs.length, 'no errors ' + L.errs.slice(0, 3).join(' | '));
   } catch (e) { ok(false, 'crashed: ' + (e.stack || e)); } finally { await L.close(); }
   console.log(fails ? `RESULT ${fails} failed` : 'RESULT all passed'); process.exit(fails ? 1 : 0);
