@@ -10,15 +10,15 @@ namespace Deepmaw.Ui;
 public abstract partial class Hud : Control
 {
     public HudState S = new();
-    protected Block Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Marks, Prompt; double acc; bool marked;
+    protected Block Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Marks, Prompt, Fight; double acc; bool marked;
     public Coach Coach;
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; Theme = UiStyle.Theme();
         Marks = Put(DrawMarks, Vector2.Zero, Vector2.Zero, 0, 0); Marks.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Frenzy = Put(DrawFrenzy, new(24, -190), new(230, 80), 0, 1);
-        Prompt = Put(DrawPrompt, new(-300, -196), new(600, 44), 0.5f, 1); var dark = this.Add(new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Visible = false, Name = "Dark" }); dark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MoveChild(dark, 0); under = dark;
-        Me = Put(b => { if (S.Foot != null) DrawFoot(b); else DrawMe(b); }, new(24, 22), new(400, 130), 0, 0); Goals = Put(DrawGoals, new(24, 176), new(290, 320), 0, 0); Top = Put(DrawTop, new(-140, 0), new(280, 100), 0.5f, 0); Foes = Put(DrawFoes, new(-274, 22), new(250, 320), 1, 0);
+        Fight = Put(DrawFight, new(-230, 34), new(460, 84), 0.5f, 0.5f); Prompt = Put(DrawPrompt, new(-300, -196), new(600, 44), 0.5f, 1); var dark = this.Add(new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Visible = false, Name = "Dark" }); dark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MoveChild(dark, 0); under = dark;
+        Me = Put(b => { if (S.Foot != null) DrawFoot(b); else { DrawMe(b); if (S.Lost.Length > 0) b.Say(S.Lost, 120, 124, 14, 800, UiStyle.Amber, -1, 0.6f); } }, new(24, 22), new(400, 130), 0, 0); Goals = Put(DrawGoals, new(24, 176), new(290, 320), 0, 0); Top = Put(DrawTop, new(-140, 0), new(280, 100), 0.5f, 0); Foes = Put(DrawFoes, new(-274, 22), new(250, 320), 1, 0);
         Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(b => { if (S.Foot != null) DrawTools(b); else DrawClaws(b); }, new(-240, -128), new(480, 118), 0.5f, 1); Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
         Coach = this.Add(new Coach { Name = "Coach" }); UiSettings.Changed += OnChanged;
     }
@@ -34,16 +34,17 @@ public abstract partial class Hud : Control
         if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; Marks.QueueRedraw(); }   // they move with the camera
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
         if ((acc += dt) < 1 / 15.0) return; acc = 0; Redraw(); }
-    public void Redraw() { foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt }) if (b != null && b.Stale(Key(b))) b.QueueRedraw(); }
+    public void Redraw() { foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) if (b != null && b.Stale(Key(b))) b.QueueRedraw(); }
 
     /// <summary>A number that changes when a block has to be drawn again.</summary>
     int Key(Block b)
     {
         var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Dive); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
-        if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add((int)(S.HeightM * 100)); h.Add((int)(S.EatsUpToM * 100)); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); }
+        if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add((int)(S.HeightM * 100)); h.Add((int)(S.EatsUpToM * 100)); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); h.Add(S.Lost); }
+        else if (b == Fight) { h.Add(S.Held); h.Add(S.Shove); h.Add((int)(S.Share * 100)); }
         else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add((int)(S.World * 500)); }
         else if (b == Foes) foreach (var r in S.Rivals) { h.Add(r.Name); h.Add((int)(r.Health * 100)); h.Add((int)(r.HeightM * 10)); h.Add((int)(r.Ratio * 50)); h.Add(r.Dead); h.Add(r.Truce); h.Add(r.Word); h.Add(r.Alarm); }
-        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
+        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add((int)(p.Heat * 40)); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
         else if (b == Goals) { h.Add(S.GoalsTitle); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } }
         else if (b == Notice) { h.Add(S.Notice); h.Add(S.NoticeSub); }
         else if (b == Map) { h.Add(S.Map); h.Add((int)(S.Yaw * 60)); foreach (var d in S.Dots) { h.Add((int)(d.X * 400)); h.Add((int)(d.Y * 400)); } }
@@ -61,7 +62,7 @@ public abstract partial class Hud : Control
     }
     // ------------------------------------------------------------------ a person on foot
     static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Dive"), ("run", "Sprint"), ("dive", "Crouch") };
-    static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2), Cap = UiStyle.Box(UiStyle.Bone, 3);
+    static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2);
     void DrawFoot(Block b)
     {
         var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody has seen you", Safe) };
@@ -72,12 +73,18 @@ public abstract partial class Hud : Control
         const float s = 74, gap = 16; float x = b.Size.X / 2 - (5 * s + 4 * gap) / 2; var f = S.Foot; for (int i = 0; i < 5; i++)
         {
             var (act, name) = Tools[i]; bool on = i switch { 0 => f.Use.Length > 0, 1 => f.Flares > 0, 2 => !f.Dive, 3 => !f.Winded, _ => true }, now = i == 3 && f.Sprint || i == 4 && f.Crouch || i == 0 && f.Use.Length > 0; b.Box(new Rect2(x, 46, s, 52), now ? Lit : Dark); b.Say(name, x + s / 2, 82, 15, 800, on ? Colors.White : new Color(UiStyle.Bone, 0.38f), 0);
-            var k = UiSettings.Label(act); float kw = Mathf.Max(24, b.Wide(k, 13, 850) + 14); b.Box(new Rect2(x + s / 2 - kw / 2, 36, kw, 22), Cap); b.Say(k, x + s / 2, 52, 13, 850, UiStyle.Ink, 0); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
+            var k = UiSettings.Label(act); Glyph.Draw(b, k, x + s / 2 - Glyph.Wide(k, 13) / 2, 47, 13); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
         }
+    }
+    /// <summary>What the hands have to do now, big and in the middle: tap to get out of the jaws, tap to win the shoving.</summary>
+    void DrawFight(Block b)
+    {
+        if (!S.Held && !S.Shove) return; float m = b.Size.X / 2; b.Box(new Rect2(0, 0, b.Size.X, b.Size.Y), Dark); string k = UiSettings.Label("bite"), t = (UiSettings.HoldToTap ? "hold it " : "again and again ") + (S.Held ? "to break free" : "to push it back"); float kw = Glyph.Wide(k, 17), w = kw + 12 + b.Wide(t, 19, 850), x = m - w / 2;
+        Glyph.Draw(b, k, x, 27, 17); b.Say(t, x + kw + 12, 34, 19, 850, Colors.White); b.Rect(24, 56, b.Size.X - 48, 12, new Color(UiStyle.Bone, 0.16f)); b.Rect(24, 56, (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1), 12, S.Held ? UiStyle.Lure : S.Share >= 0.5f ? Safe : Danger); if (S.Shove) b.Rect(m - 1.5f, 52, 3, 20, Colors.White);
     }
     void DrawPrompt(Block b)
     {
-        if (S.Foot is not { Use.Length: > 0 } f) return; var k = UiSettings.Label("sweep"); float kw = Mathf.Max(28, b.Wide(k, 16, 900) + 16), w = kw + 12 + b.Wide(f.Use, 18, 800), x = b.Size.X / 2 - w / 2; b.Box(new Rect2(x - 16, 2, w + 32, 40), Dark); b.Box(new Rect2(x, 8, kw, 28), Cap); b.Say(k, x + kw / 2, 28, 16, 900, UiStyle.Ink, 0); b.Say(f.Use, x + kw + 12, 28, 18, 800, Colors.White);
+        if (S.Foot is not { Use.Length: > 0 } f) return; var k = UiSettings.Label("sweep"); float kw = Glyph.Wide(k, 16), w = kw + 12 + b.Wide(f.Use, 18, 800), x = b.Size.X / 2 - w / 2; b.Box(new Rect2(x - 16, 2, w + 32, 40), Dark); Glyph.Draw(b, k, x, 22, 16); b.Say(f.Use, x + kw + 12, 28, 18, 800, Colors.White);
     }
 
     readonly Vector2[] placed = new Vector2[8]; int put; /* where the arrows at the edge ended up */ public System.ReadOnlySpan<Vector2> Arrows => placed.AsSpan(0, put);
@@ -97,6 +104,7 @@ public abstract partial class Hud : Control
                 if (put < placed.Length) placed[put++] = at;
                 b.DrawColoredPolygon(new[] { at + dir * 17, at - dir * 9 + s * 13, at - dir * 9 - s * 13 }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + dir * 13, at - dir * 7 + s * 9.5f, at - dir * 7 - s * 9.5f }, col); float w = b.Wide(m.Text, 14, 800) / 2; b.Say(m.Text, Mathf.Clamp(at.X, w + 14, b.Size.X - w - 14), at.Y + (dir.Y > 0.4f ? -20 : 32), 14, 800, Colors.White, 0, 0.65f);
             }
+            else if (m.Kind == HudState.MarkKind.Bounty) { b.Star(at - new Vector2(0, 16), 17, new Color(0, 0, 0, 0.6f)); b.Star(at - new Vector2(0, 16), 13, col); b.Say(m.Text, at.X, at.Y - 36, 14, 800, Colors.White, 0, 0.65f); }
             else { b.DrawColoredPolygon(new[] { at, at + new Vector2(-10, -15), at + new Vector2(0, -30), at + new Vector2(10, -15) }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + new Vector2(0, -4), at + new Vector2(-7, -15), at + new Vector2(0, -26), at + new Vector2(7, -15) }, col); b.Say(m.Text, at.X, at.Y - 36, 14, 800, Colors.White, 0, 0.65f); }
         }
     }

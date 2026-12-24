@@ -26,7 +26,7 @@ public partial class SeaLifeView : Node3D
     }
     static float Beat(int k) => k switch { 0 => 11, 1 => 1.9f, 2 => 1.7f, 3 => 3.4f, 4 => 0.95f, _ => 2.2f };
     /// <summary>Once a frame, after the camera. level: height of the water at the lens.</summary>
-    int warm; public void Follow(Camera3D cam, float level)
+    int warm; public void Follow(Camera3D cam, float level, float blend = 1)
     {
         if (w?.Life == null || warm++ < 2) return; float time = float.IsNaN(Time) ? w.Time : Time; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; bool under = eye.Y < level; float height = MathF.Max(0, eye.Y), open = MathF.Atan(MathF.Tan(cam.Fov * MathF.PI / 360) * 2.05f) + 0.12f; Array.Clear(n);
         var all = w.Life.All; for (int i = 0; i < all.Count; i++)
@@ -39,6 +39,11 @@ public partial class SeaLifeView : Node3D
             float beat = time * Beat(k) + a.Phase * 5; if (k == 0) { Shoal(i, a, c, p.Yaw, p.Haste, time); continue; }
             Put(k, c, p.Yaw, k == 5 ? p.Pitch + (p.Haste > 0.3f ? MathF.PI * Num.Smooth(0.3f, 0.8f, p.Haste) : 0) /* it turns its arms to the prey */ : p.Pitch, len, i * 0.618f % 1, p.Haste, beat);
         }
+        if (w.Match?.Hunters is { } pack) foreach (var h in pack.All)
+            {   // those that go for a swimmer in a match
+                if (!h.Live) continue; int k = h.Kind switch { Core.Combat.Beast.OldBull => 4, Core.Combat.Beast.ColossalSquid => 5, _ => 3 }; var c = new Vector3(Num.Lerp(h.PrevX, h.X, blend), Num.Lerp(h.PrevY, h.Y, blend), Num.Lerp(h.PrevZ, h.Z, blend)); c.Y += w.Sea.Height(c.X, c.Z, time) * MathF.Exp(0.18f * MathF.Min(0, c.Y));
+                if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
+            }
         Triangles = 0; for (int k = 0; k < SeaLife.Kinds; k++) { node[k].Visible = n[k] > 0; node[k].Multimesh.VisibleInstanceCount = n[k]; Triangles += n[k] * tris[k]; if (n[k] > 0) RenderingServer.MultimeshSetBuffer(node[k].Multimesh.GetRid(), data[k]); }
     }
     /// <summary>They mill round their middle and go the way of the shoal; frightened they press into a ball.</summary>

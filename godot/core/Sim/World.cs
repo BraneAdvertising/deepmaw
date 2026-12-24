@@ -6,7 +6,11 @@ namespace Deepmaw.Core;
 /// <summary>What happened in a step. The engine side turns these into sound, effects and shaking; rules never call the engine.</summary>
 public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death, Unlock,
     /* fight (core/Combat): Size is the strength in metres of the one who does it */ Blow, Clash, Tear, Down, Up, Sweep, Ray, Throw, Free, Miss, Dash, Quake, Charge, Blast, Fizzle,
-    /* a body pushed a tree over (Food.Felled) */ Fell }
+    /* a body pushed a tree over (Food.Felled) */ Fell,
+    /* the army (core/Combat/Army.cs): Actor is the index in Army.Units, Target the monster. Impact: Size is the radius of the blast */ Siren, Shot, Impact, Wreck,
+    /* online: a thing that seemed eaten is still there */ Back,
+    /* a smaller one is seized before it is swallowed: Actor has it, Target struggles; if it gets away: Free */ Seize,
+    /* hunters of the sea (core/Combat/Hunters.cs): Actor is the index in Hunters.All, Size its length. Seen first, about to come, has bitten, beaten or eaten */ Fin, Lunge, Maul, Beaten }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 
@@ -23,7 +27,7 @@ public sealed class World
     /// <summary>What stands in the way of a body; the city sets it.</summary>
     public IObstacles Obstacles;
     /// <summary>Set by Scatter.Fill; null in tests of a bare island.</summary>
-    public Town Town; public Crowd Crowd;
+    public Town Town; public Crowd Crowd; public Breaking Breaking;
     /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>
     public readonly List<SimEvent> Events = new(256);
     public readonly Rng Rng;

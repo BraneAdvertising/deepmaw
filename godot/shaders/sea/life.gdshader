@@ -5,7 +5,7 @@ uniform int kind = 0;   // 0 fish, 1 turtle, 2 manta, 3 shark, 4 whale, 5 squid
 uniform sampler2D coast;
 uniform float half_size = 980.0;
 #include "beach.gdshaderinc"
-varying vec3 op; varying vec3 wp; varying vec3 wn; varying vec4 vc; varying vec4 own; varying vec3 on;
+varying vec3 op; varying vec3 wp; varying vec3 wn; varying vec4 vc; varying vec4 own; varying vec3 on; varying float gape;
 vec3 swim(vec3 p, vec4 c, vec4 k) {
 	float h = k.y, beat = k.z;
 	if (kind == 0 || kind == 3) { float b = c.g, a = (kind == 0 ? 0.075 : 0.060) * (1.0 + 0.5 * h) * (0.12 + b * b); p.x += a * sin(beat - 4.6 * b); }
@@ -16,6 +16,7 @@ vec3 swim(vec3 p, vec4 c, vec4 k) {
 	return p; }
 void vertex() {
 	vc = COLOR; own = INSTANCE_CUSTOM; op = VERTEX; on = NORMAL; vec3 t = normalize(cross(NORMAL, abs(NORMAL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), b = cross(NORMAL, t);
+	gape = 0.0; if (kind == 3 && COLOR.r < 0.2) { gape = smoothstep(-0.006, -0.010, VERTEX.y - 0.012 * smoothstep(0.40, 0.46, VERTEX.z)) * step(0.33, VERTEX.z); VERTEX.y -= gape * INSTANCE_CUSTOM.y * 0.42 * (VERTEX.z - 0.33); VERTEX.z -= gape * INSTANCE_CUSTOM.y * 0.35 * max(0.0, VERTEX.z - 0.40); }   // the lower jaw swings down
 	VERTEX = swim(VERTEX, COLOR, INSTANCE_CUSTOM); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); int k = int(i.x) + int(i.y) * 157 + int(i.z) * 113 * 157;
 	return mix(mix(mix(rnd(k), rnd(k + 1), f.x), mix(rnd(k + 157), rnd(k + 158), f.x), f.y), mix(mix(rnd(k + 17741), rnd(k + 17742), f.x), mix(rnd(k + 17898), rnd(k + 17899), f.x), f.y), f.z); }
@@ -30,6 +31,7 @@ void fragment() {
 	else if (kind == 2) { float q = abs(op.x), patch_ = smoothstep(0.03, 0.0, abs(op.z - 0.17 + 0.35 * abs(q - 0.24)) - 0.03 + 0.03 * a) * smoothstep(0.10, 0.17, q) * smoothstep(0.42, 0.33, q); col = mix(vec3(0.018, 0.022, 0.028), vec3(0.55), patch_); float spot = smoothstep(0.62, 0.7, n3(vec3(op.xz * 14.0, own.x * 30.0))) * smoothstep(0.35, 0.1, q); if (extra && under > 0.0) col = mix(vec3(0.60, 0.67, 0.65), vec3(0.05), max(spot, smoothstep(0.6, 0.95, q))); rough = 0.5; }
 	else if (kind == 3) { float line = op.y + 0.022 + 0.014 * (a - 0.5) + 0.02 * sin(op.z * 21.0); col = mix(vec3(0.66, 0.66, 0.63), vec3(0.135, 0.15, 0.16) * (0.75 + 0.5 * a), smoothstep(-0.006, 0.006, line)); if (fin) { col = vec3(0.13, 0.145, 0.155) * (0.8 + 0.4 * a); if (op.y < -0.05 && under > 0.0) col = vec3(0.36, 0.37, 0.36); }
 		else { for (int i = 0; i < 5; i++) { float z = 0.245 - 0.013 * float(i) + 0.10 * abs(op.y); col *= 1.0 - 0.65 * smoothstep(0.0022, 0.0008, abs(op.z - z)) * step(abs(op.y - 0.004), 0.030) * fine; } float jaw = abs(op.y + 0.022 + 0.55 * max(0.0, 0.40 - op.z)); col *= 1.0 - 0.8 * smoothstep(0.004, 0.001, jaw) * smoothstep(0.335, 0.345, op.z) * smoothstep(0.462, 0.45, op.z); }
+		if (!fin && own.y > 0.08 && op.z > 0.335 && gape > 0.04 && gape < 0.96) { float tooth = abs(fract((abs(op.x) - op.z) * 95.0) - 0.5) * 2.0; col = mix(vec3(0.10, 0.018, 0.018), vec3(0.26, 0.06, 0.05), min(gape, 1.0 - gape) * -1.6 + 0.8); if (gape < 0.24 * tooth || gape > 1.0 - 0.2 * tooth) col = vec3(0.80, 0.78, 0.70); }
 		col *= 0.9 + 0.2 * b; rough = 0.45; }
 	else if (kind == 4) { col = vec3(0.045, 0.055, 0.065) * (0.7 + 0.7 * a); float pale = smoothstep(0.35, 0.75, under + 0.5 * (a - 0.5)); col = mix(col, vec3(0.42, 0.43, 0.42), pale * smoothstep(-0.25, 0.1, op.z)); if (extra) col = mix(vec3(0.05), vec3(0.60, 0.61, 0.60), smoothstep(0.35, 0.65, n3(op * 26.0) + 0.35 * under)); if (fin && op.z < -0.4 && under > 0.0) col = mix(vec3(0.05), vec3(0.55), smoothstep(0.45, 0.6, n3(op * 30.0 + own.x * 50.0)));
 		float groove = abs(fract(atan(op.x, -op.y) * 11.0) - 0.5) * 2.0; if (vc.r < 0.1) col *= mix(1.0, 0.35 + 0.65 * smoothstep(0.0, 0.35, groove), smoothstep(0.1, 0.4, under) * smoothstep(0.03, 0.10, op.z) * fine); float knob = smoothstep(0.72, 0.80, n3(op * 75.0)) * smoothstep(0.30, 0.40, op.z); col = mix(col, vec3(0.30, 0.30, 0.28), 0.7 * knob); col *= 0.9 + 0.2 * b; rough = 0.36; }

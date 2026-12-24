@@ -5,7 +5,7 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>The sea from below. SCENE=res://demo/under.tscn bash tools/port/shot.sh out.png --off=120 --up=2 --turn=0 --pitch=0.05 --hour=13 --t=20 [--r=1: a DEEPMAW of that size] [--gale=1]
-/// off: metres from the waterline, up: metres over the bed (--deep=0.1 instead: that far under the surface), turn: 0 looks out to sea, --reef=6: that many metres before the nearest large reef head (--weed=kelp or grass: before that); --swim=3: the lens moves on that fast and turns, for the cost of the reef in motion; hour above 20: moonlight; --animal=shoal|turtle|manta|shark|whale|squid [--beside=1.3: that many of its lengths away, --round=0.9: angle from its nose; --prey=1: a DEEPMAW of that size where it hunts]</summary>
+/// off: metres from the waterline, up: metres over the bed (--deep=0.1 instead: that far under the surface), turn: 0 looks out to sea, --reef=6: that many metres before the nearest large reef head (--weed=kelp or grass: before that); --swim=3: the lens moves on that fast and turns, for the cost of the reef in motion; hour above 20: moonlight; --animal=shoal|turtle|manta|shark|whale|squid [--beside=1.3: that many of its lengths away, --round=0.9: angle from its nose; --prey=1: a DEEPMAW of that size where it hunts] [--hunter=GreatWhite --long=6: one of core/Combat/Hunters as well]</summary>
 public partial class UnderDemo : Node3D
 {
     SeaView view; UnderWater water; ReefView corals; Drift drift; SeaLifeView life; Monster hero; Camera3D cam; Core.Sea sea; Island isle; float t; int frames; Reef.Piece at0; string shot; bool deepSet;
@@ -22,11 +22,15 @@ public partial class UnderDemo : Node3D
         AddChild(cam = new Camera3D { Fov = 60, Far = 20000, Near = 0.05f }); var eye = new Vector3(x, y, z); var ahead = new Vector3(MathF.Cos(look), MathF.Tan(Main.ArgF("pitch", 0.02f)), MathF.Sin(look)); cam.LookAtFromPosition(eye, eye + ahead); cam.MakeCurrent();
         if (Enum.TryParse<SeaLife.Kind>(Main.Arg("animal"), true, out var kind))
         {
-            var w = new World(7); Scatter.Fill(w); w.At((long)(t * 60)); AddChild(life = new SeaLifeView(w) { Time = t }); float near = 1e9f; int one = -1; for (int i = 0; i < w.Life.All.Count; i++) { if (w.Life.All[i].Kind != kind) continue; var q = w.Life.Place(i, t); float f = (q.X - x) * (q.X - x) + (q.Z - z) * (q.Z - z); if (f < near) { near = f; one = i; } }
+            var w = new World(7); Scatter.Fill(w); w.Life.Hunting = true; w.At((long)(t * 60)); AddChild(life = new SeaLifeView(w) { Time = t }); float near = 1e9f; int one = -1; for (int i = 0; i < w.Life.All.Count; i++) { if (w.Life.All[i].Kind != kind) continue; var q = w.Life.Place(i, t); float f = (q.X - x) * (q.X - x) + (q.Z - z) * (q.Z - z); if (f < near) { near = f; one = i; } }
             var p = w.Life.Place(one, t); float len = w.Life.All[one].Size * (kind == SeaLife.Kind.Shoal ? 4 : SeaLife.Of[(int)kind].Long), far = Main.ArgF("beside", 1.3f) * len, b = p.Yaw + Main.ArgF("round", 0.9f); var c = new Vector3(p.X, p.Y, p.Z); var from = c + new Vector3(MathF.Sin(b) * far, Main.ArgF("over", 0.12f) * len, MathF.Cos(b) * far); from.Y = Math.Clamp(from.Y, isle.HeightAt(from.X, from.Z) + 0.4f, Main.ArgF("over", 0.12f) > 1 ? 100 : -0.6f); cam.LookAtFromPosition(from, c); GD.Print($"{kind} {one} at {c}, {len:F1} m");
             if (Main.ArgF("prey", 0) is var small && small > 0)
             {   // a small swimmer in the middle of its round: it is hunted
                 var m = w.Add(new Monster(Species.Deepmaw, w.Life.All[one].X, w.Life.All[one].Z, small, 0.6f)); for (int i = 0; i < 30; i++) w.Step(); t = w.Time; life.Time = t; var k = new KaijuView(m); AddChild(k); k.Draw(1, 0); p = w.Life.Place(one, t); var o = new Vector3(m.X, m.Y + m.R, m.Z); var side = new Vector3(p.X - m.X, 0, p.Z - m.Z).Normalized(); from = o - side * 8 * small + side.Cross(Vector3.Up) * 4 * small + Vector3.Up * Main.ArgF("over", 0.12f) * 10; cam.LookAtFromPosition(from, o + side * 5); GD.Print($"prey at {o}, depth {m.Depth:F1}, hunter at {p}");
+            }
+            if (Enum.TryParse<Core.Combat.Beast>(Main.Arg("hunter"), true, out var beast))
+            {   // one of those of a match, posed before the lens
+                w.Match = new Core.Modes.Match(w, Core.Modes.Setup.Free(7), new Core.Combat.Brawl(), null); var h = w.Match.Hunters.All[0]; float l = Main.ArgF("long", 6); var ahead1 = -cam.Basis.Z; h.Live = true; h.Kind = beast; h.Length = l; h.Jaws = 1; h.X = h.PrevX = cam.Position.X + ahead1.X * 1.1f * l; h.Y = h.PrevY = cam.Position.Y + (ahead1.Y * 1.1f - 0.05f) * l; h.Z = h.PrevZ = cam.Position.Z + ahead1.Z * 1.1f * l; h.Yaw = MathF.Atan2(-ahead1.X, -ahead1.Z) + 0.6f;
             }
         }
         if (Main.ArgF("r", 0) is var r && r > 0) { var at = eye + ahead * (6.5f * r) - new Vector3(0, 1.3f * r, 0); var m = new Monster(Species.Deepmaw, at.X, at.Z, r, MathF.PI / 2 - look) { Y = at.Y }; hero = m; m.PrevX = m.X; m.PrevY = m.Y; m.PrevZ = m.Z; var k = new KaijuView(m); AddChild(k); k.Draw(1, 0); k.Rotation = new Vector3(0.9f, MathF.PI / 2 - look, 0); }

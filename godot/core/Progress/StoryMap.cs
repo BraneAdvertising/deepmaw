@@ -48,7 +48,7 @@ public static class StoryMap
             Aim = "Eat in the back streets. Stay out of the torchlight.", Tip = "Get out of their sight, then out of the circle on the map, and they lose you. Or grow until they cannot stop you.",
             After = "The papers call it \"the Harbor Beast\". The army is reading the papers.",
             Goals = new ChapterGoal[] { new("people", "Eat people", Count: 10), new("cops", "Eat police officers", Count: 2), new("size", "Grow to {height}", HeightM: 3.703), new("shake", "Lose the police", Last: true) }, Or = new("big", "or outgrow them: {height}", HeightM: 6.808),
-            EnterM = 1.748, LeastM = 1.748, MostM = 2.99, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "night",
+            EnterM = 1.748, LeastM = 1.748, MostM = 2.99, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "night", Ready = true,
         },
         new("mercy", 4, 2, "ST. MERCY", "Visiting hours are over.", 0.30f, 0.57f)
         {

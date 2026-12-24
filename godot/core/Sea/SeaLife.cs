@@ -51,12 +51,14 @@ public sealed class SeaLife : ISystem
     }
     static float Lot(int i, int salt) => ((uint)(i * 73856093 ^ salt * 19349663) * 2654435761u >> 8) / 16777216f;
 
+    /// <summary>Do sharks and squid of this list go for small swimmers? Off in a match: there core/Combat/Hunters does the hunting. It must be the same on host and guests.</summary>
+    public bool Hunting;
     /// <summary>Seconds between two attacks of one hunter, and the part of that time it rushes in and out again.</summary>
     public const float Hunt = 11, Rush = 4.2f;
     /// <summary>How far a hunter's rush has come at this time: 0 on its round, 1 at the throat of its prey; only the first of three hunts is meant.</summary>
     static float RushAt(int i, float time) { float t = (time + Lot(i, 5) * Hunt) % Hunt; return t >= Rush ? 0 : MathF.Pow(MathF.Sin(MathF.PI * t / Rush), 1.6f); }
     /// <summary>Who hunts whom: a hunter only goes for a monster in the water that is clearly too small to eat it.</summary>
-    static bool Hunts(in Animal a, Monster m) => a.Kind is Kind.Shark or Kind.Squid && a.Size > 1.12f * m.MaxFood && m.R > 0.1f * a.Size && m.Alive && m.Depth > (a.Kind == Kind.Squid ? 9 : 0.9f) * m.R && m.Depth > 2;
+    bool Hunts(in Animal a, Monster m) => Hunting && a.Kind is Kind.Shark or Kind.Squid && a.Size > 1.12f * m.MaxFood && m.R > 0.1f * a.Size && m.Alive && m.Depth > (a.Kind == Kind.Squid ? 9 : 0.9f) * m.R && m.Depth > 2;
 
     /// <summary>Where animal i is at this time: place, the way it looks, and how much it hurries (0 calm .. 1).</summary>
     public (float X, float Y, float Z, float Yaw, float Pitch, float Haste) Place(int i, float time)
