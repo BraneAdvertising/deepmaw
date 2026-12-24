@@ -157,7 +157,7 @@ export const T4 = {
     starterPacks(ctx, 26); if (w.homeMode) starterPacks(ctx, 28, { x: E.x, z: E.z, r0: E.rad + 1.2, r1: 30 }); yield; landmarks(ctx); yield;
     const mil = game && game.cfg ? game.cfg.military !== false : true;
     /* PACE: a bot needed 220 s from R 1.4 to 4.7 (a bite every 3 s) and 60 s for the last two thirds of the stage: a pass of small and middling bodies first, so there is always a next bite */
-    { const lo = ctx.sLo, hi = ctx.sHi, G = groups(false); ctx.sLo = 0.7; ctx.sHi = 7; yield* scatterByMass(ctx, G, Math.max(1, ctx.budget - ctx.mass) * 0.06, { alpha: 2.1 }); ctx.sLo = lo; ctx.sHi = hi; }
+    { const lo = ctx.sLo, hi = ctx.sHi, G = groups(false).filter((q) => /^t4_(dust|rock|iceball|comet|moon|moonlet|wisp|flare)$/.test(q.kind)); ctx.sLo = 0.7; ctx.sHi = 7; yield* scatterByMass(ctx, G, Math.max(1, ctx.budget - ctx.mass) * 0.06, { alpha: 2.1 }); ctx.sLo = lo; ctx.sHi = hi; }
     yield* scatterByMass(ctx, groups(mil), Math.max(1, ctx.budget - ctx.mass), { alpha: 1.5 });
   },
   /** spawn angles snap to the 12 starter-pack angles; the hero faces the Sun */

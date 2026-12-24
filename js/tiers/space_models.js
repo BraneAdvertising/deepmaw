@@ -43,7 +43,7 @@ function soften(m, i0) {
   for (let i = i0; i < n.length; i++) n[i] = N[i - i0];
   for (let i = i0; i < c.length; i += 3) { const t = Math.max(c[i], c[i + 1], c[i + 2]); if (t > 0.22 && t < 1.05) { const k = (0.22 + (t - 0.22) * 0.12) / t; c[i] *= k; c[i + 1] *= k; c[i + 2] *= k; } }
 }
-const round = (seg) => (seg >= 8 ? 28 : seg >= 6 ? 16 : 7);
+const round = (seg) => (seg >= 8 ? 18 : seg >= 6 ? 10 : 5);
 for (const key of ['t4_cubesat', 't4_sat', 't4_telescope', 't4_station', 't4_habring', 't4_outpost', 't4_probe', 't4_lander', 't4_rocket', 't4_shuttle', 't4_freighter', 't4_solarsat', 't4_astro']) {
   const k = KINDS[key]; if (!k || LO) continue; const old = k.build; k.build0 = k.build0 || old; k.geo = undefined;
   k.build = (m) => { const i0 = m.p.length, cyl = m.cyl, cone = m.cone, sph = m.sph; m.cyl = function (a, b, h, x, y, z, col, seg = 8, o) { return cyl.call(this, a, b, h, x, y, z, col, round(seg), o); }; m.cone = function (r, h, x, y, z, col, seg = 6, o) { return cone.call(this, r, h, x, y, z, col, round(seg), o); }; m.sph = function (r, x, y, z, col, o, seg = 6) { return sph.call(this, r, x, y, z, col, o, seg * 2); }; old(m); delete m.cyl; delete m.cone; delete m.sph; soften(m, i0); };

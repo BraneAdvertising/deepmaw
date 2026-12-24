@@ -115,7 +115,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     const f = insert(mat.fragmentShader, 'sea', {
       decl: `#define OFFSH 24.\nuniform float uHi, uDk, uDH, uFar; ${FIELD}`,
       // from here up, and far out at any height (hiL), the ripples are below a pixel: the six wave trains, the lace and their second copy are not computed at all
-      waves: 'float hiL = max(uHi, uFar*smoothstep(500., 2600., dM)); bool nearSea = hiL < .985; if (nearSea) ', near: 'if (nearSea)', touch: 'lc *= 1.-hiL; tN *= 1.-.88*uHi;',
+      waves: 'float hiL = max(uHi, uFar*smoothstep(70., 480., dM)); bool nearSea = hiL < .985; if (nearSea) ', near: 'if (nearSea)', touch: 'lc *= 1.-hiL; tN *= 1.-.88*uHi;',
       normal: 'vec4 hiF = vec4(.5); vec2 hiO = normalize(vSun).xz/max(normalize(vSun).y,.22)*uDH; if (uHi+uFar>.01) hiF = cloudAt(vWorld.xz+hiO); float wind = hiF.z; slope *= mix(1.,.02,hiL);',
       foam: 'crest *= 1.-hiL; tFoam *= mix(1.,.25+.5*smoothstep(.4,.7,wind),uHi);',
       light: `if (uHi+uFar>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*hiL*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+hiL*.42*(wind-.5); }

@@ -72,7 +72,7 @@ export const T1 = {
   *populateGen(game, ctx) {
     const w = ctx.world, rng = ctx.rng, Q = (game && game.Q) || {}, mob = !!Q.fpsCap, k = w.unit, seed = (game.cfg.seed | 0) >>> 0;
     const prev = game.world && !game.world.tierId && game.city && game.city.buildings ? { world: game.world, city: game.city } : null;
-    const mats = (w.mats = miniMats(w.mood.glow || 0)); w.pendingKill = []; w.level = 1; ctx.sLo = mob ? 0.2 : 0.12;
+    const mats = (w.mats = miniMats(w.mood.glow || 0)); if (mats.scars && prev) mats.scars.amt.value = 0; w.pendingKill = []; w.level = 1; ctx.sLo = mob ? 0.2 : 0.12;
     const wopts = prev ? { ...prev.world.opts, terrainLod: false } : { mood: w.moodKey, sizeMul: 1, scale: Q.cityK || 1 }, base = wopts.scale ?? 1, stride = mob ? 5 : 3;
     // ---- the home island at the origin
     let home;
