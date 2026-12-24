@@ -12,7 +12,7 @@ namespace Deepmaw;
 /// The rules play as always; only the moment is chosen.</summary>
 public partial class FxGame : Node3D
 {
-    Main main; string scene, pic; float[] times; int taken, frames; bool busy; float since = -1, waited; Vehicle v; int no; Vector3 place; bool asked;
+    Main main; string scene, pic; float[] times; int taken, frames; bool busy; float since = -1, waited; Vehicle v; int no; Vector3 place; bool asked; Soldier man;
     public override void _Ready()
     {
         scene = Main.Arg("scene", "atomic"); pic = Main.Arg("pic", "fx.png"); times = Main.Arg("times", "1").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); float r = Main.ArgF("r", scene == "atomic" ? 20 : 9);
@@ -33,6 +33,7 @@ public partial class FxGame : Node3D
         {
             case "atomic": return main.Effects.SinceBlast < 0.05f;
             case "flesh": return asked;
+            case "soldiers": { int k = 0; foreach (var s in a.Soldiers) if (s.Live && s.Aim > 0.9f) k++; if (k < 4) return false; foreach (var s in a.Soldiers) if (s.Live && s.Fired > main.World.Time - 0.04f) { place = new Vector3(s.X, s.Y, s.Z); man = s; return true; } return false; }
             case "water": return main.World.Match.Brawl is Brawl b && b[p.Id].Beam.Lit;
             default:
                 var kind = scene == "launcher" ? Unit.Launcher : scene == "jet" ? Unit.Jet : Main.Arg("kind") == "heli" ? Unit.Gunship : Unit.Tank;
@@ -43,13 +44,14 @@ public partial class FxGame : Node3D
     {
         if (busy) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } const float dt = 1 / 30f;
         if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { since = 0; GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > 90) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
-        while (since < times[taken]) { main._Process(dt); since += dt; } View(); busy = true; Take();
+        while (since < times[taken]) { main._Process(dt); since += dt; } View(); main.Again(); busy = true; Take();
     }
     void View()
     {
         var cam = GetViewport().GetCamera3D(); var p = main.Player; var me = new Vector3(p.X, p.Y, p.Z);
         if (scene is "launcher" or "jet") { var o = new Vector3(v.X, v.Y + 1.5f, v.Z); float c = scene == "jet" ? 24 : 15, q = v.Yaw + (scene == "jet" ? 2.3f : 0.9f); cam.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.3f * c, MathF.Cos(q) * c), o); }
         else if (scene == "wreck") { if (v.Falling >= 0 && v.Live) place = new Vector3(v.X, v.Y, v.Z); var o = place + Vector3.Up * 1.5f; float c = Main.ArgF("far", 17), q = Main.ArgF("side", 0.8f); cam.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); }
+        else if (scene == "soldiers") { if (man.Live) place = new Vector3(man.X, man.Y, man.Z); var o = place + Vector3.Up * 1.1f; float c = Main.ArgF("far", 5), q = man.Yaw + Main.ArgF("side", 1.9f); cam.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.12f * c, MathF.Cos(q) * c), o); }
         else if (scene == "flesh") { float q = p.Yaw + 2.4f, c = Main.ArgF("far", 5) * p.R; var o = me + Vector3.Up * 0.8f * p.R; cam.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.5f * c, MathF.Cos(q) * c), o); }
         else if (scene == "water") { float q = p.Yaw + 0.9f; var o = me + new Vector3(MathF.Sin(p.Yaw), 0.6f, MathF.Cos(p.Yaw)) * 2 * p.R; cam.LookAtFromPosition(o + new Vector3(-MathF.Sin(q) * 7 * p.R, 2.2f * p.R, -MathF.Cos(q) * 7 * p.R), o); }
         else if (Main.Arg("wide") != null) { var o = me + new Vector3(MathF.Sin(p.Yaw), 0.35f, MathF.Cos(p.Yaw)) * 9 * p.R; float q = p.Yaw + Main.ArgF("side", 0.6f), c = Main.ArgF("wide", 24) * p.R; cam.LookAtFromPosition(o + new Vector3(-MathF.Sin(q) * c, 0.3f * c, -MathF.Cos(q) * c), o + Vector3.Up * 3 * p.R); }

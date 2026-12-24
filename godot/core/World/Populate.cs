@@ -5,9 +5,10 @@ namespace Deepmaw.Core;
 /// <summary>Fills a world with the real town: houses, people, cars, trees, and small animals on the beach where a hatchling starts. (Scatter is the old stand-in; Survival and the online scene still use it.)</summary>
 public static class Populate
 {
-    public static void Town(World w, bool animals = true)
+    /// <summary>hospital: chapter 4 builds the wing of the hospital itself, its place is left empty (Town.Hospital).</summary>
+    public static void Town(World w, bool animals = true, bool hospital = false)
     {
-        var I = w.Island; var r = w.Rng; var t = w.Town = new Town(I, (uint)(r.Next() * 1e6f)); w.Obstacles = t;
+        var I = w.Island; var r = w.Rng; var t = w.Town = new Town(I, (uint)(r.Next() * 1e6f), hospital); w.Obstacles = t;
         for (int i = 0; i < t.Trees.Count; i++) { var q = t.Trees[i]; q.Food = w.Food.Add(FoodKind.Tree, q.X, q.Y, q.Z, q.Turn, 1.9f * q.Size, 0.18f); w.Food.Form[q.Food] = q.Form; t.Trees[i] = q; }
         if (animals) for (int i = 0; i < 1400; i++) { float th = r.Range(0, Num.Tau), d = I.CoastAt(th) - r.Range(1, 26); Animal(MathF.Cos(th) * d, MathF.Sin(th) * d, r.Range(0.03f, 0.22f)); }
         // more of them where the boulevard meets the sea: the first meals

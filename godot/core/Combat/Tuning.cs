@@ -24,7 +24,7 @@ public static class Tuning
     /// <summary>How long a player's jaws are drawn back (a Normal rival: 0.3): it starts at once, but biting without a thought is answered.</summary>
     public static float PlayerWind = 0.3f;
     // the heat ray: levels 1 to 3 differ in width most of all (the owner's wish: level 1 thin, level 3 thick)
-    public static readonly float[] RayWidth = { 0.12f, 0.24f, 0.44f }, RayDamage = { 0.066f, 0.082f, 0.098f }, RayDrain = { 0.26f, 0.22f, 0.18f };
+    public static readonly float[] RayWidth = { 0.25f, 0.4f, 0.6f }, RayDamage = { 0.066f, 0.082f, 0.098f }, RayDrain = { 0.26f, 0.22f, 0.18f };
     public const float RayPvp = 0.45f, RayFill = 0.2f, RayLock = 2.2f, RayBurnLimb = 0.21f;
     // the sweep
     public const float SweepDamage = 0.085f, SweepPerLevel = 0.03f, SweepPush = 8.5f;

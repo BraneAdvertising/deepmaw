@@ -150,7 +150,7 @@ export function homeSeam(game, prev, pack, site, yTop) {
       st.envNow = g.scene.environmentIntensity;
       if (cancelled && st.bed) { const m = st.bed; st.bed = null; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
       if (cancelled && st.atmo) { const m = st.atmo; st.atmo = null; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
-      if (cancelled && st.sv) { look(g, 0); ow.fogK = 1; ow.ampK = 1; ow.waterFar.visible = true; ow.setLateSky(!!g.Q.lateSky); BEND.reset(); BEND.live = false; }
+      if (cancelled && st.sv) { look(g, 0); SPU.uFade.value = 1; for (const m of spaceMats) m.visible = true; /* a new match may begin in space */ ow.fogK = 1; ow.ampK = 1; ow.waterFar.visible = true; ow.setLateSky(!!g.Q.lateSky); BEND.reset(); BEND.live = false; }
     },
     fix(g) { setOff(g); },
     /** in the sea's numbers: where a monster stands on the drawn globe is where it is from now on (off the far side: beside the globe, in the air; it falls) */

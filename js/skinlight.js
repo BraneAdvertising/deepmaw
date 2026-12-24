@@ -1,7 +1,7 @@
 /* THE MONSTERS' SKIN AND THE LIGHT ON IT (round 33). One patch in the materials of the four rigged species (js/kaijuModel.js), hooked in by js/bounce.js, which already gives them the light of their street.
    No textures (their shaders have no unit left), no lights, no geometry. Everything sits in the body's own bind space (vBmP, vWtN: js/bitemarks.js, js/weight.js), in shares of its height, so it neither swims on a
    moving limb nor changes its size on the body when the monster grows; each size of detail fades before it gets finer than a pixel.
-     hide      scales (DEEPMAW), basalt with pores and fine cracks (GORMAUL), oily strands (SKRITCH), brushed and scratched steel with run-down grime (FERROX): relief, uneven gloss, tone per scale
+     hide      scales (DEEPMAW), leather with pores (GORMAUL), oily strands (SKRITCH), brushed and scratched steel with run-down grime (FERROX): relief, uneven gloss, tone per scale
      colour    darker back, pale belly, large patches of another hue, brighter than before: a body must read against a street in the shade
      light     Ultra: the sun's real shadows on the body itself (the head shades the chest). All: the sky from above on ridges, a rim from the sky behind it, light through thin edges against the sun
      eye       a wet film with the sky's window in it, dark at the lids, the iris lit from the far side; mouth: wet flesh, darker towards the throat
@@ -18,7 +18,7 @@ export const SKIN = { on: { value: 1 } /* 0: as before (tests, pictures) */ };
 const TONE = {
   deepmaw: { belly: [1.75, 1.6, 1.42], back: [0.78, 0.86, 0.95], hue: [1.5, 1.2, 0.72], thru: [0.05, 0.24, 0.21] },
   ferrox: { belly: [1.15, 1.13, 1.1], back: [1.3, 1.3, 1.32], hue: [1.12, 1.0, 0.86], thru: [0, 0, 0] },
-  gormaul: { belly: [1.18, 1.08, 1.0], back: [1.05, 1.05, 1.1], hue: [0.86, 0.97, 1.16], thru: [0.12, 0.05, 0.02] },
+  gormaul: { belly: [1.24, 1.22, 1.22], back: [1.06, 1.08, 1.13], hue: [0.9, 0.97, 1.1], thru: [0.08, 0.04, 0.03] },
   skritch: { belly: [1.12, 1.08, 1.04], back: [0.86, 0.95, 0.92], hue: [1.12, 1.08, 0.82], thru: [0.6, 0.14, 0.09] },
 };
 const V4 = () => ({ value: new THREE.Vector4() }), V3 = () => ({ value: new THREE.Vector3() });
@@ -51,9 +51,9 @@ if ( uSkOn > 0.0 && uWtM.x > 0.3 ) {
       /* panels: sheets of every size with a dark gap between them, each a little different, a rivet in some corners. In the bind pose, so they turn with their part */
       vec3 an = abs( bn ); vec2 q = an.x > an.y && an.x > an.z ? p.zy : an.y > an.z ? p.xz : p.xy; vec2 cs = vec2( 0.2, 0.13 ), id = floor( q / cs + vec2( 0.5 * mod( floor( q.y / cs.y ), 2.0 ), 0.0 ) ), pf = fract( q / cs + vec2( 0.5 * mod( floor( q.y / cs.y ), 2.0 ), 0.0 ) ); vec3 ph = skH3( vec3( id, floor( dot( an, vec3( 1.0, 2.0, 3.0 ) ) ) ) ); if ( ph.x > 0.55 ) { float sx = step( 0.5, pf.x ); pf.x = fract( pf.x * 2.0 ); cs.x *= 0.5; ph = fract( ph + 0.37 * sx ); } vec2 ed = min( pf, 1.0 - pf ) * cs; float e = min( ed.x, ed.y ), gap = ( 1.0 - smoothstep( 0.0018, 0.0018 + max( 0.0016, 1.2 * fw ), e ) ) * w1 * step( uWtM.y, 1.5 ), rv = ( 1.0 - smoothstep( 0.0042, 0.0058, length( ed - 0.014 ) ) ) * w2 * step( 0.4, ph.y );
       tone = ( 0.9 + 0.2 * br ) * ( 1.0 - 0.45 * run ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.42, 0.43 ), 0.7 * sc ); metalnessFactor = mix( metalnessFactor, 0.9, sc ); gl = 0.34 * run + 0.2 * ( mid - 0.5 ) + 0.14 * ( br - 0.5 ) - 0.22 * sc; hg = - 0.0016 * sc + 0.0006 * br - 0.005 * gap + 0.0022 * rv; tone *= ( 1.0 - 0.8 * gap ) * ( 0.84 + 0.32 * ph.z ); gl += 0.12 * ( ph.y - 0.5 ) + 0.3 * gap; metalnessFactor *= 1.0 - 0.6 * gap; }
-    else if ( uSkA.x < 2.5 ) { /* basalt: pores, a net of fine cracks, flakes that catch the light */
-      vec3 c = w1 > 0.0 ? skCell( p * 15.0 ) : vec3( 0.4, 0.7, 0.5 ); float cr = 1.0 - smoothstep( 0.0, 0.09, c.y - c.x ), po = mix( 0.5, bmN3( p * 58.0 ), w2 ), fl = mix( 0.5, bmN3( p * vec3( 34.0, 90.0, 34.0 ) ), w2 ), gr = mix( 0.5, bmN3( p * 150.0 ), w3 );
-      hg = w1 * ( - 0.0022 * cr + 0.012 * ( mid - 0.5 ) + 0.002 * c.z ) + 0.008 * ( po - 0.5 ) * w2 + 0.002 * gr * w3; tone = ( 1.0 - 0.62 * cr * w1 ) * ( 0.8 + 0.4 * po ) * ( 0.86 + 0.28 * c.z ) * ( 0.9 + 0.2 * gr ); gl = 0.24 * ( po - 0.5 ) - 0.22 * smoothstep( 0.62, 0.8, fl ) * w2 + 0.12 + 0.5 * cr * w1; }
+    else if ( uSkA.x < 2.5 ) { /* an ape's hide: fine leather, pores, a little unevenness; its rock, cracks and hair are in the model and its maps */
+      vec3 c = w2 > 0.0 ? skCell( p * 88.0 ) : vec3( 0.4, 0.7, 0.5 ); float g1 = smoothstep( 0.0, 0.22, c.y - c.x ), po = mix( 0.5, bmN3( p * 150.0 ), w3 );
+      hg = w1 * 0.004 * ( mid - 0.5 ) + w2 * 0.0007 * g1 + w3 * 0.0008 * po; tone = mix( 1.0, 0.86 + 0.16 * g1, w2 ) * ( 0.94 + 0.12 * mid ) * ( 0.94 + 0.12 * po ); gl = 0.12 * ( mid - 0.5 ) - 0.08 * g1 * w2 + 0.04; }
     else { /* fur: strands that run back along the body, clumped with grease */
       float q = p.z * 5.0 + 1.6 * big; vec3 s = vec3( p.x * 1.0 + 0.12 * sin( q ), p.y + 0.35 * abs( p.x ), p.z * 0.11 ); float cl = mix( 0.5, bmN3( s * 21.0 ), w1 ), st = mix( 0.5, bmN3( s * 90.0 ), w2 ), fi = mix( 0.5, bmN3( s * 230.0 ), w3 ), bare = smoothstep( 0.12, 0.3, col.r - col.g );   /* pink skin has no fur */
       float k = 1.0 - 0.8 * bare; hg = k * ( 0.013 * cl * w1 + 0.007 * st * w2 + 0.0022 * fi * w3 ) + bare * 0.004 * ( mid - 0.5 ) * w1; tone = mix( 1.0, ( 0.6 + 0.8 * cl ) * ( 0.66 + 0.68 * st ) * ( 0.8 + 0.4 * fi ), k ) * mix( 1.0, 0.86 + 0.28 * mid, bare ); gl = k * ( 0.2 - 0.5 * smoothstep( 0.45, 0.8, cl ) ) - 0.12 * bare; }
@@ -75,7 +75,7 @@ else if ( uSkOn > 0.0 && uWtM.y < 0.5 ) { /* the eye: a clear film over the pain
 const LIGHT = `
 if ( uSkOn > 0.0 ) { vec3 V = normalize( vViewPosition ), U = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ); float nv = clamp( dot( normal, V ), 0.0, 1.0 ), up = 0.5 + 0.5 * dot( normal, U );
   if ( uSkA.x != 1.0 && uWtM.x > 0.75 ) reflectedLight.directSpecular *= mix( uSkA.x > 1.5 && uSkA.x < 2.5 ? 0.3 : 0.42, 1.0, uWtA.x );   /* the sun's sheen on dry hide would bleach its colour */
-  if ( uWtM.x > 0.75 ) { vec3 sn = normalize( mix( normalize( vNormal ) * faceDirection, normal, 0.2 ) ); float fr = pow( 1.0 - clamp( dot( sn, V ), 0.0, 1.0 ), 3.5 ); reflectedLight.indirectSpecular += uSkR * fr * ( 0.25 + 0.75 * up ) * uSkOn;
+  if ( uWtM.x > 0.75 ) { vec3 sn = normalize( mix( normalize( vNormal ) * faceDirection, normal, 0.2 ) ); float fr = pow( 1.0 - clamp( dot( sn, V ), 0.0, 1.0 ), 3.5 ); reflectedLight.indirectSpecular += uSkR * fr * ( 0.25 + 0.75 * up ) * uSkOn * ( 1.0 - 0.75 * step( 0.55, uWtM.y ) * step( uWtM.y, 0.75 ) );   /* hair (0.6) catches less of the rim */
   #if NUM_DIR_LIGHTS > 0
     { vec3 L = directionalLights[ 0 ].direction; float bk = pow( clamp( - dot( V, L ), 0.0, 1.0 ), 3.0 ), wr = clamp( ( dot( normal, L ) + 0.45 ) / 1.45, 0.0, 1.0 ) - clamp( dot( normal, L ), 0.0, 1.0 ); reflectedLight.directDiffuse += directionalLights[ 0 ].color * uSkT * ( skThin * skThin * bk * 0.35 + 0.012 * wr * ( 1.0 - uWtM.y ) * step( 0.01, uSkT.x ) ) * ( 1.0 - uKzS.z ) * uSkOn * 0.32; }
   #endif

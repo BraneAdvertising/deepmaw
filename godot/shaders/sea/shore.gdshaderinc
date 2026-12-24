@@ -28,7 +28,7 @@ Wave wave_at(float s, float x, int j, float u) {   // x: periods since its crest
 	float wf = mix(mix(0.40, 0.13, smoothstep(0.15, 0.85, w.k)), 0.07, w.broken), a = x < 0.0 ? min(-x / wf, 1.0) : min(x / 0.48, 1.0); w.p = pow(max(0.5 + 0.5 * cos(3.14159265 * a), 1e-5), x < 0.0 ? 1.15 : mix(1.9, 1.25, w.broken)); return w; }
 float trough(float s) { float H = 0.8 * surf_size(s), d = 0.8 * bed_depth(s); return 0.26 * H * d / sqrt(H * H + d * d + 1e-9); }
 float run_size(int j, float u) { return 0.46 * (1.0 + 0.8 * gale) * wave_size(j, u) * (0.62 + 0.45 * ring(u, 1200, j + 12000) + 0.31 * ring(u, 4100, j + 15000)); }   // the edge of the wash runs up in tongues
-float run_up(float q, float u) { float n = floor(q), f = q - n; return run_size(int(n), u) * pow(f + 0.02, 0.45) * exp(-3.2 * f) - 0.02; }   // up the sand fast, back slowly
+float run_up(float q, float u) { float n = floor(q), f = q - n; return max(run_size(int(n), u) * smoothstep(0.0, 0.2, f) * pow(f + 1e-6, 0.45) * exp(-3.2 * f), run_size(int(n) - 1, u) * pow(f + 1.0, 0.45) * exp(-3.2 * (f + 1.0))) - 0.02; }   // up the sand fast, back slowly. It starts from what the wave before left: a jump here ran along the beach as a straight edge in the water
 float breaker(float s, float q, float u) { int j = int(floor(q + 0.5)); Wave w = wave_at(s, q - float(j), j, u); return w.h * w.p - trough(s) + run_up(q, u) * (1.0 - smoothstep(1.0, 14.0, s)); }
 // moves a point of the sea s metres off the waterline: adds to its height y and its shift d; sh = metres off, phase, place along the coast, how far the lip hangs over (m)
 void shore_wave(vec2 p, float s, inout float y, inout vec2 d, out vec4 sh) {
@@ -43,6 +43,6 @@ float shore_foam(float s, float q, float u, float lip, float deep) {
 		int j = int(floor(q + 0.5)) - i; float x = q - float(j); if (x < -0.12) continue; Wave w = wave_at(s, x, j, u); float age = max(x, 0.0) * PERIOD;
 		float c = x < 0.0 ? smoothstep(-0.088, -0.050, x) /* down to the foot of the front */ : mix(exp(-age / 1.1), 0.62 * exp(-age / 5.0), smoothstep(0.0, 1.6, age)); fo = max(fo, w.broken * c * (1.02 + 0.3 * gale)); fo = max(fo, w.plunge * smoothstep(0.9, 1.1, w.k) * smoothstep(0.9, 1.0, w.p) * 0.8); }
 	fo = max(fo, lip * 0.75 * smoothstep(0.5, 1.0, lip)); fo *= smoothstep(-0.02, 0.05, deep);
-	float f = fract(q), fresh = 1.0 - smoothstep(0.1, 0.55, f); return max(fo, (1.0 - smoothstep(0.004, 0.02 + 0.05 * fresh, deep)) * step(s, 14.0) * mix(0.42, 0.72, fresh)); }   // the edge of the wash: white while it runs up, threads while it drains
+	float f = fract(q), fresh = (1.0 - smoothstep(0.1, 0.55, f)) * smoothstep(0.0, 0.14, f); return max(fo, (1.0 - smoothstep(0.004, 0.02 + 0.05 * fresh, deep)) * step(s, 14.0) * mix(0.42, 0.72, fresh)); }   // the edge of the wash: white while it runs up, threads while it drains
 // light that comes through the thin top of a wave that stands up, 0..1
 float shore_glow(float s, float q, float u) { int j = int(floor(q + 0.5)); float x = q - float(j); Wave w = wave_at(s, x, j, u); return smoothstep(0.35, 0.95, w.p) * smoothstep(0.55, 0.95, w.k) * (1.0 - 0.8 * w.broken) * (x < 0.02 ? 1.0 : 0.35); }
