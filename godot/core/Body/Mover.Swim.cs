@@ -23,12 +23,15 @@ public sealed partial class Mover
     public float Stroke { get; private set; }
     /// <summary>0 at the surface .. 1 wholly under it.</summary>
     public float Dived { get; private set; }
-    float slant; bool leaps; float strength, curve, brake, lastV, swimPitch, bank, wading, shakeFor, over, gasp, floorAt; bool afloat, soaked;
+    float slant, flew, tumble; bool leaps, drops, aired; float strength, curve, brake, lastV, swimPitch, bank, wading, shakeFor, over, gasp, floorAt; bool afloat, soaked;
 
+    /// <summary>1 fresh out of the water .. 0 dry, and how high on the model it is wet.</summary>
+    public float Wet { get; private set; } public float WetLine { get; private set; }
     /// <summary>How far it swims, and how hard. Before the trunk is posed.</summary>
     void Float(Monster m, float vm, float r, float dt)
     {
-        var W = water[(int)Species]; float deep = m.Depth / r, slow = MathF.Max(0.5f, soft); leaps = m.Air && Swim > 0.5f && deep > 0.5f; /* out of the water in a leap: still a swimmer */ if (m.Air && !leaps || deep < W.Stand && !leaps) afloat = false; else if (deep > W.Stand + 0.15f) afloat = true;
+        var W = water[(int)Species]; float deep = m.Depth / r, slow = MathF.Max(0.5f, soft); if (!m.Air) drops = false; else if (!aired) drops = m.Vy < 0.05f * r && m.Burst <= 0; aired = m.Air; /* it has run off an edge of the sea bed or an island: that is no leap, the water carries it on */
+        leaps = m.Air && !drops && Swim > 0.5f && deep > 0.5f; /* out of the water in a leap: still a swimmer */ if (m.Air && !leaps && !(drops && deep > W.Stand) || deep < W.Stand && !leaps) afloat = false; else if (deep > W.Stand + 0.15f) afloat = true;
         bool lies = afloat && lying < 0.2f; over = fresh ? lies ? 1 : 0 : Num.Clamp01(over + (lies ? 1.3f : -1.2f) * (C.Machine ? 0.75f : 1) * slow * dt); Swim = Num.Smooth(0, 1, over);   // eased at both ends: a body does not snap from one bearing to the other
         wading = Num.Damp(wading, m.Air ? 0 : Num.Smooth(0.15f, 0.7f, MathF.Min(deep, 1)) * (1 - Swim), 5, dt); brake = Num.Damp(brake, Swim * Num.Clamp01((lastV - vm) / dt / 1.2f), 5, dt); lastV = vm;
         float size = Math.Clamp(1.25f - 0.2f * (MathF.Log10(MathF.Max(0.3f, r)) - 1), 0.5f, 1.45f); Stroke += W.Beat * size * (0.4f + 0.6f * Math.Clamp(vm / 1.1f, 0, 1.5f)) * dt; if (Stroke > 4096) Stroke -= 4096;
@@ -37,6 +40,8 @@ public sealed partial class Mover
         if (fresh) { swimPitch = Num.Lerp(W.Idle, W.Way, Num.Clamp01(vm / 0.8f)); strength = 0.3f + 0.7f * Math.Clamp(vm / 1.1f, 0, 1.2f); }   // the first picture is a settled one
         Dived = Num.Damp(Dived, Num.Smooth(0.1f, 0.9f, m.Sunk / r), 6, dt); float way = -MathF.Atan2(m.Vy / r, MathF.Max(0.7f, vm)) * (leaps ? 1 : 0.8f); slant = Num.Damp(slant, leaps || m.Sunk > 0.05f * r ? Math.Clamp(way, -1.15f, 1.05f) : 0, (leaps ? 5 : 3.2f) * slow, dt); if (fresh) { Dived = Num.Smooth(0.1f, 0.9f, m.Sunk / r); slant = 0; }   // the body lies along its way: nose down when it dives, up when it rises, over in a leap
         Buoy(m, py, r, vm, dt);
+        /* the skin: wet up to where the water stood, and dry again in half a minute */
+        if (deep > 0.08f) { float line = Swim > 0.3f || m.Sunk > 0 || leaps ? 3.2f : (py + m.Depth - Root.Y) / r + 0.12f; WetLine = Wet > 0.05f ? MathF.Max(WetLine, line) : line; Wet = MathF.Min(1, Wet + 3 * dt); if (fresh) Wet = 1; } else Wet = MathF.Max(0, Wet - dt / 28);
         // out of the water: an animal shakes it off, the big ones slowly
         if (Swim > 0.7f) soaked = true; else if (soaked && deep < 0.12f && !m.Air) { soaked = false; if (!C.Machine) shakeFor = 1; }
         if (shakeFor > 0) { shakeFor -= dt * MathF.Max(0.3f, soft) / 1.1f; if (Swim > 0.3f || lying > 0) shakeFor = 0; float k = Bell(0, 1, MathF.Max(0, shakeFor)) * (Species == Species.Skritch ? 1 : 0.7f), t = time * 26 * (0.3f + 0.7f * soft); act.Side += 0.2f * k * MathF.Sin(t); act.Twist += 0.1f * k * MathF.Sin(t - 0.8f); act.NeckY += 0.3f * k * MathF.Sin(t + 0.7f); act.Tail += 0.05f * k * MathF.Sin(t - 1.6f); act.Crouch += 0.06f * k; }
@@ -59,7 +64,7 @@ public sealed partial class Mover
     /// <summary>Where the feet of the model are when it floats: under the surface by its ride, but not in the bed.</summary>
     float Afloat(Monster m, float y, float r)
     {
-        var W = water[(int)Species]; float sea = y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
+        var W = water[(int)Species]; float sea = drops && Sea != null ? Sea(px, pz) : y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
     }
 
     /// <summary>Whatever the body does, the mouth is kept over the water, and mouth and throat off the ground that rises before them: back and neck lift them as far as they can. Not while it bites or lies.</summary>

@@ -11,6 +11,8 @@ for r in Z:
         m=re.match(r'(LEVEL|BED) (\S+) (\S+) (\S+) (\S+)',l)
         if m: D.setdefault((m[1],m[2]),{})[r]=(float(m[3]),float(m[4]),float(m[5]))
         if l.startswith(('LIMITER','SOUNDS')): print('R',r,l.strip()[:150])
+[print('FAIL R',r,'no sound was logged') for r in Z if not any(r in v for v in D.values())]
 print('| sound |',' | '.join('R '+r for r in Z),'|\n|---|'+'---|'*len(Z))
 for (k,n),v in sorted(D.items()): print('|',n+(' (lasting)' if k=='BED' else ''),'|',' | '.join(f"{v[r][1]:.0f} ({v[r][0]:.0f}{' s' if k=='BED' else ''})" if r in v else '-' for r in Z),'|')
+sys.exit(any(not any(r in v for v in D.values()) for r in Z))
 P

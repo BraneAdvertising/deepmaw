@@ -6,7 +6,8 @@
 #   play is a measuring tool without checks (its numbers need eyes): it runs only when it is named, and then ends as "printed no check".
 # The programs are found, not listed: every project below godot/test and every tools/port/*_test. A new one is in at once.
 cd "$(dirname "$0")/../.."; ROOT=$PWD; [ -f ~/.dmport/env.sh ] && . ~/.dmport/env.sh; command -v dotnet >/dev/null || { echo "FAIL  no dotnet: bash tools/port/setup.sh"; exit 2; }
-O=$ROOT/tools/port/out; mkdir -p "$O"; rm -f "$O"/*.txt "$O"/*.res; C=$(nproc); J=${J:-$((C > 4 ? 4 : C > 1 ? C - 1 : 1))}; T=${T:-1500}
+O=$ROOT/tools/port/out; mkdir -p "$O"; [ "$1" = list ] || rm -f "$O"/*.txt "$O"/*.res
+C=$(nproc); J=${J:-$((C > 4 ? 4 : C > 1 ? C - 1 : 1))}; T=${T:-1500}
 declare -A PROJ ARGS; NAMES=()
 add() { NAMES+=("$1"); PROJ[$1]=$2; ARGS[$1]=$3; }
 for p in $(find godot/test tools/port/*_test -name '*.csproj' -not -path '*/obj/*' -not -path '*/bin/*' | sort); do d=$(dirname $p); n=$(basename $d); [ "$d" = godot/test ] && n=core; n=${n%_test}; add $n $p ""
@@ -31,5 +32,6 @@ ALONE=" core perf scale "   # they measure time: one after the other, at the end
 for n in "${NAMES[@]}"; do [[ "$ALONE" == *" $n "* ]] && continue; while [ $(jobs -rp | wc -l) -ge $J ]; do wait -n; done; one $n & done; wait
 for n in "${NAMES[@]}"; do [[ "$ALONE" == *" $n "* ]] && one $n; done
 if [ -n "$ENGINE" ]; then s=$SECONDS; f=$O/engine.txt; { dotnet build godot/DEEPMAW.csproj -nologo -v:quiet && { "$GODOT" --headless --path godot --import; timeout $T xvfb-run -a "$GODOT" --path godot --audio-driver Dummy res://demo/ui.tscn -- --test; }; } > "$f" 2>&1; r=$?; good=$(grep -cE '^ *(PASS|ok)\b' "$f"); if [ $r = 0 ] && [ $good -gt 0 ] && ! grep -qE '^ *FAIL|SCRIPT ERROR|Unhandled' "$f"; then w=PASS; else w=FAIL; fi; { printf '%s  %-12s %4d s  %3d passed  exit code %d\n' $w engine_ui $((SECONDS - s)) $good $r; [ $w = FAIL ] && grep -E '^ *FAIL|SCRIPT ERROR|error CS|Unhandled' "$f" | sort -u | head -12 | cut -c1-400 | sed 's/^/        /'; } > "$f.res"; cat "$f.res"; fi
-B=$(cat "$O"/*.res | grep -c '^FAIL'); A=$(cat "$O"/*.res | grep -cE '^(PASS|FAIL)'); echo "$([ $B = 0 ] && echo PASS || echo FAIL)  all: $((A - B)) of $A parts, $((SECONDS - S0)) s, $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- godot tools/port 2>/dev/null || echo ' with changes')"
+B=$(cat "$O"/*.res | grep -c '^FAIL'); A=$(cat "$O"/*.res | grep -cE '^(PASS|FAIL)'); [ $A = ${#NAMES[@]} ] || [ -n "$ENGINE" -a $A -gt 0 ] || B=$((B + 1))   # a part without a result, or no part at all, is a failure
+echo "$([ $B = 0 ] && echo PASS || echo FAIL)  all: $((A - B)) of $A parts, $((SECONDS - S0)) s, $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- godot tools/port 2>/dev/null || echo ' with changes')"
 [ $B = 0 ]

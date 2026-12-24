@@ -8,6 +8,6 @@ H=$(git ls-files -s godot | grep -E '\.import$|\.(png|jpg|svg|ttf|webp|glb|hdr|o
 S="$*"; [ -n "$S" ] || S="beach walk street houses town isles giant under fight rain clouds battle"
 for s in $S; do
   timeout ${T:-900} xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path $P --audio-driver Dummy --fixed-fps 15 res://demo/budget.tscn -- --spot=$s --quality=${LEVEL:-high} --size=${SIZE:-1920x1080} --pic="$O/$s.jpg" --play=${PLAY:-20} >"$O/$s.log" 2>&1   # it ends itself with a kill: closing the engine takes long
-  grep "^FAIL" "$O/$s.log"; grep -q "^TIME" "$O/$s.log" || { echo "FAIL $s: no result, see $O/$s.log"; grep -m3 -E "ERROR|Exception" "$O/$s.log"; }
+  grep "^FAIL" "$O/$s.log" && bad=1; grep -q "^TIME" "$O/$s.log" || { echo "FAIL $s: no result, see $O/$s.log"; bad=1; grep -m3 -E "ERROR|Exception" "$O/$s.log"; }
 done
-python3 -I tools/port/budget_table.py "$O" ${WRITE:+docs/PORT_BUDGET.md}
+python3 -I tools/port/budget_table.py "$O" ${WRITE:+docs/PORT_BUDGET.md} && [ -z "$bad" ]

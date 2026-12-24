@@ -5,7 +5,7 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>Monsters side by side in the real town, for looking at a new model beside an old one.
-/// SCENE=res://demo/pair.tscn bash tools/port/shot.sh out.png --who=gormaul,deepmaw --r=8 --hour=14|22 --weather=clear|rain --near=1 (one face) --turn=0.4</summary>
+/// SCENE=res://demo/pair.tscn bash tools/port/shot.sh out.png --who=gormaul,deepmaw --r=8 --hour=14|22 --weather=clear|rain --near=1 (one face) --turn=0.4 --wounds=1 --charge=1 (both 0 to 1)</summary>
 public partial class PairDemo : Node3D
 {
     World w; Stage stage; Camera3D cam; float r; int wait = 24; readonly System.Collections.Generic.List<KaijuView> views = new(); string shot; Vector3 mid; float yaw;
@@ -26,7 +26,8 @@ public partial class PairDemo : Node3D
     }
     public override void _Process(double delta)
     {
-        foreach (var v in views) v.Draw(1, 1 / 15f); if (--wait > 0) return;
+        foreach (var v in views) { v.Draw(1, 1 / 15f); foreach (var n in v.FindChildren("*", "MeshInstance3D", true, false)) { var q = (MeshInstance3D)n; for (int i = 0; i < q.GetSurfaceOverrideMaterialCount(); i++) if (q.GetSurfaceOverrideMaterial(i) is ShaderMaterial h) { h.SetShaderParameter("hurt", Main.ArgF("wounds", 0)); h.SetShaderParameter("charge", Main.ArgF("charge", 0)); } } }
+        if (--wait > 0) return;
         GetViewport().GetTexture().GetImage().SavePng(shot ?? "user://pair.png"); GD.Print($"SHOT {shot}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); SetProcess(false); GetTree().Quit();
     }
 }

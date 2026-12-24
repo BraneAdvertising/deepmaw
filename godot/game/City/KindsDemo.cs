@@ -11,7 +11,7 @@ public partial class KindsDemo : Node3D
     public override void _Ready()
     {
         if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
-        (string, Variant)[] T() => new (string, Variant)[] { ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")) }; var whole = Surfaces.Mat("city/house", T()); var torn = Surfaces.Mat("city/ruin", T());
+        (string, Variant)[] T() => new (string, Variant)[] { ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("shop_words", GD.Load<Texture2D>("res://assets/street/words.png")) }; var whole = Surfaces.Mat("city/house", T()); var torn = Surfaces.Mat("city/ruin", T());
         bool far = Main.Arg("far") != null, open = Main.Arg("torn") != null; float x = 0, high = 0, y0 = Island.Plate; int from = (int)Main.ArgF("from", 0), to = Math.Min(Kind.All.Length, from + (int)Main.ArgF("count", 99)); var r = new Rng(9);
         for (int i = from; i < to; i++)
         {

@@ -37,7 +37,7 @@ public sealed class KaijuModel
     }
     float Bump => who == Species.Gormaul ? 1 : 0.89f;
     /// <summary>One of the form's pictures (assets/kaiju/hide, cut out of the model by tools/port/kaiju_maps.py).</summary>
-    Texture2D Picture(string n) => GD.Load<Texture2D>($"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp") /* path may be the joined model of the package */;
+    Texture2D Picture(string n) => Sized.Load($"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp") /* path may be the joined model of the package */;
     /// <summary>The model's own pictures in the shader that can also show wounds and the charge (shaders/kaiju_skin.gdshader). One for each monster.</summary>
     ShaderMaterial Hide(string part)
     {
