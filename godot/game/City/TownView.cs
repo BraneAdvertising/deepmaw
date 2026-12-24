@@ -9,7 +9,7 @@ namespace Deepmaw;
 /// A house that something breaks is taken out of here and drawn by HouseView.</summary>
 public partial class TownView : Node3D
 {
-    const float Piece = 200; readonly Town town; readonly List<GeometryInstance3D> fine = new(), plain = new(), fineOwn = new(), plainOwn = new(); (MultiMesh a, MultiMesh b, int slot, Vector3 mid, (int, int) at)[] where; OccluderInstance3D[] hide;
+    /* on far islands larger ones: less stands in the way there, and fewer are drawn */ float Piece => from == 0 ? 200 : 420; readonly Town town; readonly List<GeometryInstance3D> fine = new(), plain = new(), fineOwn = new(), plainOwn = new(); (MultiMesh a, MultiMesh b, int slot, Vector3 mid, (int, int) at)[] where; OccluderInstance3D[] hide;
     public TownView() { }
     public TownView(Town t) { town = t; count = t.Here; }
     /// <summary>Only the houses from .. from + count - 1: a town on a far island (FarTownView). Their boxes hide nothing.</summary>
@@ -17,7 +17,7 @@ public partial class TownView : Node3D
     readonly int from, count; static ArrayMesh[] nearShapes, farShapes; static ShaderMaterial skin;
     /// <summary>The material of whole houses, one for all towns.</summary>
     public static ShaderMaterial Skin() => skin ??= Surfaces.Mat("city/house", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
-    static (int, int) At(Building b) => ((int)Mathf.Floor(b.X / Piece), (int)Mathf.Floor(b.Z / Piece));
+    (int, int) At(Building b) => ((int)Mathf.Floor(b.X / Piece), (int)Mathf.Floor(b.Z / Piece));
 
     public override void _Ready()
     {
@@ -96,7 +96,7 @@ public partial class TownView : Node3D
     {
         if (off != null) off[house] = !on; var (n, f, slot, mid, _) = where[house - from]; var b = town.Buildings[house]; var tr = on ? new Transform3D(new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2), new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
     }
-    public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = 0.7f * r + 141; foreach (var n in plain) n.VisibilityRangeBegin = 0.7f * r + 141; float o = r * Small + 141; foreach (var n in fineOwn) n.VisibilityRangeEnd = o; foreach (var n in plainOwn) n.VisibilityRangeBegin = o; }
+    public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = 0.7f * r + 0.7071f * Piece; foreach (var n in plain) n.VisibilityRangeBegin = 0.7f * r + 0.7071f * Piece; float o = r * Small + 0.7071f * Piece; foreach (var n in fineOwn) n.VisibilityRangeEnd = o; foreach (var n in plainOwn) n.VisibilityRangeBegin = o; }
     /// <summary>Railings, awnings, furniture: how far they are drawn, as a share of the reach of the fine houses (350 m at High).</summary>
     public const float Small = 0.46f;
 }
