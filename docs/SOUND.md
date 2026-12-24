@@ -13,6 +13,21 @@ Kept by the sound lane. Nobody in this lane can hear: everything here is measure
 7. **Nothing steps back for a roar.** Only the atomic blast and voice lines duck the rest.
 8. **Loops with a gap**: files whose start is silent for 0.1 to 0.4 s (swim, airraid, bot_idle) loop with a hole.
 
+## How it works now
+
+| File | Holds |
+|---|---|
+| js/audio.js | the engine: buses, voice budget, distance law, the synthesised cues |
+| js/sndmix.js | TRIM: the level of every cue at five sizes; FILE and START: recordings brought to one level, silence at their head skipped; VOICE: who cries how; the bus of the cries, and the duck under a roar |
+| js/ambience.js | under water, street and open field, echo; beds of town, sea, wind, the deep, space; birds, gulls, crickets, far calls of the deep |
+| js/score.js | seamless loops, the change between small and big, heat (calm, hunted, fight, boss), drums and low tones on the beat of the running track |
+| js/footfall.js, js/sndbank.js, js/audioloops.js, js/vo.js | steps, recorded events, register of loops, spoken lines |
+
+- **Change a level**: edit `tools/dev/sndgoal.js`, then `FIT=1 node tools/dev/snd.js step,hit` writes TRIM. Do not turn a cue up by hand by more than 10 dB: it saturates, sounds flat and stops falling with distance. Make the cue itself longer or wider instead.
+- **See a level**: `node tools/dev/snd.js` (all cues), `tools/dev/air.js` (places), `tools/dev/scorelab.js` (music); `WAV=1` writes wav files and spectrogram sheets to tools/dev/out/. `tools/dev/sndcost.js`: cost.
+- **Test**: `tools/test/sound.js`; also audio_distance, audio_leak, audio_stress.
+- **Add a cue**: a line in K (js/audio.js) and `_name`, a goal, a fit.
+
 ## The recorded files
 
 Origin as far as git tells (full history, 2026-12-24). No file carries a tag that names an author, and **no commit names a source or a licence for any of them**: the owner has to fill that in before a sale. "Used" = a line of code plays it; all are used.
@@ -85,7 +100,7 @@ Origin as far as git tells (full history, 2026-12-24). No file carries a tag tha
 | spot_far | 15.9 | -7 | Survival, story police | uploaded by the owner (a5f24df) as "spotted - far away" |
 | spot_mid | 10.9 | -5 | Survival, story police | uploaded by the owner (a5f24df) as "spotted - medium distance" |
 | spot_near | 13.1 | -6 | Survival, story police | uploaded by the owner (a5f24df) as "spotted - close up" |
-| step_person | 0.5 | -55 | Survival, own steps | uploaded by the owner (a5f24df) as "footsteps_person" |
+| step_person | 0.5 | -55 (raised by 30 dB in play) | Survival, own steps | uploaded by the owner (a5f24df) as "footsteps_person" |
 | stomp | 1.9 | -7 | monster footsteps, quake | in the first import (f2b1606), nothing said about it |
 | swim | 22.1 | -19 | swimming, loop | in the first import (f2b1606), nothing said about it |
 `snd/vo/*.mp3` (16 files, 32 kHz mono): spoken story lines, Japanese, one file per chapter (c1 to c11, prologue p, cut-scenes x1 to x4), added in da70a8f as "recorded takes ... cut into lines by speech recognition". Who speaks is not said. Used by js/vo.js.

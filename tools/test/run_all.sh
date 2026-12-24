@@ -22,6 +22,7 @@ run duel    node duel.js
 run audio_leak node audio_leak.js
 run audio_stress node audio_stress.js
 run audio_distance node audio_distance.js
+run sound node sound.js
 run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js

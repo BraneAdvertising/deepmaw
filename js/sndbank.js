@@ -1,6 +1,7 @@
 // THE SOUND BANK: the recorded sounds that came after the first set (snd/*.mp3), and the game events they belong to.
 // Mixed into GameAudio (audio.js). Files load when a match needs them (prep), not at start: a phone has no room for all of them decoded.
 //   ape_*  GORMAUL (the ape)   rat_*  SKRITCH (the rat)   bot_*  FERROX (the machine)   dm_*  DEEPMAW
+import { FILE, START } from './sndmix.js';
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), pick = (a) => a[(Math.random() * a.length) | 0];
 const COMMON = ['gulp', 'bone1', 'bone2', 'bone3', 'grab', 'grab_growl', 'crumble', 'car_alarm', 'boat_big', 'boat_small', 'crowd_panic', 'cine_impact', 'cine_whoosh', 'end_defeat', 'grow', 'level_up', 'laser_init', 'nuke_wind', 'pvp'];
 const SURV = ['heartbeat', 'panic1', 'panic2', 'step_person', 'spot_near', 'spot_mid', 'spot_far', 'lost_you'];
@@ -23,7 +24,7 @@ export const BANK = {
   flat(n, vol = 1, rate = 1, off = 0, dur = 0) {
     const b = this.smp && this.smp[n], c = this.ctx; if (!b || !c || this.muted || !this.master) return null;
     if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.voxBus || this.master); }   /* MIX BUS: under the limiter */
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.03);
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; vol *= this._trim * (FILE[n] ? Math.pow(10, FILE[n] / 20) : 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.03);
     if (dur > 0) { g.gain.setValueAtTime(vol, t + dur * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
     s.connect(g); g.connect(this.flatBus); s.start(t, Math.min(off, b.duration - 0.05)); if (dur > 0) s.stop(t + dur + 0.05); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; return { s, g };
   },
@@ -42,11 +43,6 @@ export const BANK = {
     const S = this.smp; if (!S) return false; const sp = src && src.palKey, B = this.big(R), now = this.ctx ? this.ctx.currentTime : 0, T = this.bT || (this.bT = {});
     const gap = (k, s) => { if (now - (T[k] || -1e9) < s) return false; T[k] = now; return true; };
     switch (name) {
-      case 'roar':
-        if (sp === 'gormaul') { const L = B > 0.5, n = L ? pick(['ape_roar_l1', 'ape_roar_l2']) : pick(['ape_roar_m1', 'ape_roar_m2']); if (S[n]) { this.sample(n, x, z, 0.95 * vol, L ? clamp(1.25 - 0.35 * B, 0.85, 1) : clamp(1.35 - 0.8 * B, 1, 1.3), 0, 0, 2.5); return true; } }   /* DISTANCE: carry 2.5 */
-        if (sp === 'skritch') { const n = B < 0.36 ? 'rat_roar_s' : 'rat_roar'; if (S[n]) { this.sample(n, x, z, 0.95 * vol, B < 0.36 ? 1 : clamp(1.2 - 0.4 * B, 0.85, 1.05), 0, 0, 2.5); return true; } }
-        return false;
-      case 'hurt': if (sp === 'ferrox' && S.bot_hurt) { if (gap('bh', 1.2)) this.sample('bot_hurt', x, z, 0.7 * vol, clamp(1.15 - 0.35 * B, 0.8, 1.15)); return true; } return false;
       case 'step': if (sp === 'ferrox') { const n = B > 0.5 ? 'bot_step_l' : 'bot_step_m'; if (S[n]) { this.sample(n, x, z, 0.85 * vol, clamp(1.1 - 0.3 * B, 0.8, 1.1) * rnd(0.96, 1.04)); return true; } } return false;
       case 'gulp': if (S.gulp) { if (gap('gu', vol >= 1 ? 0.7 : 1.4)) this.sample('gulp', x, z, 0.8 * vol, 0.74 * clamp(1.15 - 0.4 * B, 0.75, 1.1)); return true; } return false;   /* slowed and pitched down; at most one gulp every 1.4 s (0.7 s for a feast), eating a crowd is not a drum roll */
       case 'bones': { const n = pick(['bone1', 'bone2', 'bone3']); if (S[n] && gap('bn', 0.9) && Math.random() < 0.6) this.sample(n, x, z, 0.8 * vol, clamp(1.2 - 0.5 * B, 0.75, 1.2) * rnd(0.95, 1.05)); return true; }
@@ -111,7 +107,7 @@ export const BANK = {
     this.loopTo('panic1', winded ? 0.45 : 0, 0.6); this.loopTo('panic2', !winded && running ? 0.32 : 0, 0.8);
     // footsteps: one per stride on dry ground
     const dx = P.x - st.px, dz = P.z - st.pz; st.px = P.x; st.pz = P.z; const mv = Math.hypot(dx, dz);
-    if (live && mv < 5 && !P.inWater && !P.air && !P.ko && !P.inVehicle) { st.acc += mv; const sprint = mv / Math.max(dt, 1e-3) > 5; if (st.acc > (sprint ? 1.25 : 0.95)) { st.acc = 0; if (S.step_person) this.flat('step_person', (sprint ? 0.42 : 0.28) * (P.crouch > 0.5 ? 0.5 : 1), rnd(0.9, 1.1)); } } else st.acc = 0;
+    if (live && mv < 5 && !P.inWater && !P.air && !P.ko && !P.inVehicle) { st.acc += mv; const sprint = mv / Math.max(dt, 1e-3) > 5; if (st.acc > (sprint ? 1.25 : 0.95)) { st.acc = 0; if (S.step_person) this.flat('step_person', (sprint ? 0.6 : 0.4) * (P.crouch > 0.5 ? 0.5 : 1), rnd(0.9, 1.1)); } } else st.acc = 0;
   },
   /** SPOTTED (by distance: close / medium / far) and LOST YOU: loud, on their own path to the master, the score pulled down under them */
   svSting(kind, d) {
