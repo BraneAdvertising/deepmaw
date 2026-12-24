@@ -29,7 +29,7 @@ public sealed class GuestSession
     public int Corrections { get; private set; }
     public float LargestCorrection { get; private set; }
     /// <summary>the same as a share of the body's radius at that moment</summary>
-    public float LargestShare { get; private set; }
+    public float LargestShare { get; set; }
     /// <summary>pictures so far, and those for which the next state was not there yet: then something may be shown a few steps late</summary>
     public int Pictures { get; private set; }
     public int Starved { get; private set; }
@@ -67,7 +67,7 @@ public sealed class GuestSession
     private void Step()
     {
         Tick++; _sinceHeard++; if (_sinceHeard > Patience) { State = GuestState.Lost; return; }
-        int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
+        if (_sinceHeard > NetConst.Rate) Input = new PlayerInput { AimYaw = Input.AimYaw }; /* no word for a second: the host has let go of the body long ago, so it does not run on here either, to be pulled back afterwards */ int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
         if (Tick % NetConst.InputEvery == 0) SendInput(); int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
     }
 
