@@ -197,7 +197,7 @@ public partial class SoundView : Node3D
     }
     void Beds(float dt)
     {
-        if (Silent) return; var A = Around; float gust = 0.72f + 0.28f * MathF.Sin(now * 0.37f + 2 * MathF.Sin(now * 0.11f)); float L(float full, float w) => w < 0.02f ? -80 : full + Mathf.LinearToDb(w); float dry = A.Under ? 0 : 1;
+        if (Silent) return; var A = Around; float gust = 0.72f + 0.28f * MathF.Sin(now * 0.37f + 2 * MathF.Sin(now * 0.11f)); float L(float full, float w) => w < 0.02f ? -80 : full + Mathf.LinearToDb(w); if (world != null) A.Space = world.Isles != null && (Ball.Space > 0.6f || world.Isles.Skies is { Out: true }); float dry = A.Under || A.Space ? 0 : 1;   /* no air, no surf, no birds */
         Hold("traffic", 0, L(-38, dry * A.Town * (1 - A.High) * (A.Night ? 0.5f : 1))); Hold("city", 0, L(-39, dry * A.Town * (0.4f + 0.6f * A.High))); Hold("surf", 0, L(-36 + 7 * A.Gale, dry * A.Shore)); Hold("wind", 0, L(-36, dry * (A.Space ? 0 : MathF.Min(1.5f, 0.12f + 0.88f * A.High + A.Gale)) * gust)); Hold("rain", 0, L(-30, dry * A.Rain)); Hold("deep", 0, A.Under ? -36 : -80); Hold("space", 0, A.Space ? -36 : -80);
         Hold("gulls", 0, L(-42, dry * A.Shore * (A.Night || A.Rain > 0.3f ? 0 : 1))); Hold("crickets", 0, L(-46, dry * (A.Night ? 1 : 0) * (1 - A.Shore) * (1 - A.High) * (1 - 0.8f * A.Town)));
         if (A.Under != wasUnder && now > 1) { wasUnder = A.Under; Play((hero?.R ?? 1) > 6 ? bigsplash : splash, ear, hero?.R ?? 1, 0.5f); }

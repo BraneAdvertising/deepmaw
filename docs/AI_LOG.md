@@ -4571,3 +4571,12 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
 
 
+
+## 2026-12-24 Port, sound lane (branch h33/audio): first and last sounds of a match, all modes measured
+- Goal (from the lead): sound for the monsters that come ashore and for the last swallow; the loudness table over all modes; run credits.py after every new sound (done, no new source this time).
+- game/Audio/SoundEnds.cs, new pack godot/assets/sound/ends (free.py ends, no new recordings): sea breaking on a wading body, water that runs off, the first foot in wet sand, the roar with two echoes from the town; bones, gulp, the winner's one roar (before: two within a second), a low note in the key of the track that is held into the result page while match and music fade; there the title's track comes in (GameLink.cs). KaijuView.Coming, Main.Enter/Closing, SurvivalGame.Closing call it.
+- The way of the star (core/Scale/Finale.cs) had no sound at all: fire, burst, hole, last breath.
+- Mended on the way: in space one heard surf, wind, gulls and the town; continents-sized monsters set off a falling house with every mouthful over 60 m; harbour, church and farms are silent above R 250.
+- Table of all 20 modes: docs/SOUND.md, "All modes": -15.7 (Free Play R 25) to -25.7 LUFS (Survival).
+- Scenes for recording: `--scene=match` (duel from wading ashore to the result), `--scene=star`. Sample docs/art/port/sound_22_ends.ogg (won as DEEPMAW, won as FERROX R 12, lost as SKRITCH, the star).
+- Not verified: anything by ear; the title's track on the result page (code only); the end of Survival with sound; Windows, a real sound card, a guest online (guests have no entrance). On a beach without water near, no surf is heard (SKRITCH R 1.5).
