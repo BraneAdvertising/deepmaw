@@ -212,3 +212,80 @@ ArmyView.Draw builds `"name" + far` strings per unit. I left it out as small.
 ## Not read
 core/Combat steps, core/Ai/Duelist.cs, core/Body/Mover.cs, SeaLife.Step, and the story and online views. Mover and the fight code run for all 32 fighters, so they are the largest gap in this review.
 
+
+
+# Rules: bodies, fights, modes
+
+REVIEW of Body, the fight rules and Modes in godot. Everything comes from reading and searching only. I edited, built, ran and committed nothing.
+
+There is no `core/Fight` folder. The fight rules are in `core/Combat` and the rival AI is in `core/Ai`, so I read those. Paths below are relative to godot/.
+
+Seven finds survive, worst first. A to C bite only at very large sizes. F and G are less sure.
+
+**A. Rays hit everything late in the cosmos: core/Combat/Brawl.cs:397-398 (`Meet`), used at :376 (heat ray) and :358 (Atomic Breath)**
+- **Cause:** `Meet` returns `1e9f` for "missed", and the callers test `t < len`. The ray length is about 9.1 / 10.7 / 12.4 R at level 1 / 2 / 3, and the Atomic is 1.6 times the level 3 length. Once `len` passes 1e9 m, a miss counts as a hit.
+- **Values:** ray from R of about 1.1e8 / 9.3e7 / 8.1e7 m (level 1 / 2 / 3), Atomic from about 5.05e7 m. The ladder's top is 5.42e8 m.
+- **In play:** the ray hurts a living opponent wherever it stands, even behind the shooter, so a rival's ray cannot be dodged. The Atomic always lands its full direct hit, and its blast is placed 1e9 m along the line. This is late Free Play in space. Story chapter 13 starts at about 2.6e7 m on the same Match and Brawl, so it is exposed if the sizes there grow past these limits.
+- **Repair:** return `float.PositiveInfinity` in place of all three `1e9f` in `Meet`.
+- **Sure:** very, on the arithmetic. I found only these two callers in the file.
+
+**B. Rivals go blind late in the cosmos: core/Modes/Mind.cs:87**
+- **Cause:** `td = 1e9f, pd = 1e9f, ed = 1e9f` are the starting "nearest" distances, so nobody farther off than 1e9 m is seen as threat, prey or equal. The intended ranges are 9 R (threat) and 12 R (prey, equal).
+- **Values:** starts at R of about 8e7 m. At R 5e8 a rival sees only 2 R.
+- **In play:** rivals do not flee a player 1.3 times their size until it is on them, do not go for prey, and do not answer a bite or ray from farther off. Seeking still works, because `Choose` has no such limit.
+- **Repair:** `td = float.MaxValue, pd = float.MaxValue, ed = float.MaxValue`.
+- **Sure:** very, on the arithmetic. The effect on play is inferred.
+
+**C. Torn flesh is lost in space: core/Combat/Brawl.cs:271 (`Drop`)**
+- **Cause:** flesh is laid at `w.Island.HeightAt(x, z)`, which is -1e10 in space (core/Scale/Isles.cs:164). `Monster.Eat` (core/Monster/Monster.cs:180) needs `|Food.Y - Y| <= 2R + size`, which is at most about 1.1e9.
+- **Values:** every size from R of about 1.3e6 m (`Skies.Leaves`) upward, in Free Play. Chapters 12 and 13 start above that size too.
+- **In play:** all flesh from bites, knock-downs (12 % of the mass is shed, 70 % of that dropped) and finishers can never be eaten. `Forage.Pick` ignores height, so rivals can walk to it, stand about 1.2 s, then give up.
+- **Repair:** `float y = w.Island.HeightAt(x, z); if (y < -1e9f) y = o.Y;` and pass `y` to `Food.Add`.
+- **Sure:** very, for space. Over deep sea the flesh also sinks to the bed, which may be intended.
+
+**D. The glowing core does nothing for a rival: core/Modes/Happenings.cs:23 (`Of`) and :48 (`FoeBoost`)**
+- **Cause:** the comment says the match applies `Of(id)`, but a search of godot finds no caller. Only the hero's value is used (:27).
+- **In play:** the news says a rival got the core, but it gets none of its 1.25x growth for 24 s.
+- **Repair:** in core/Modes/Mind.cs:80, multiply the assigned `M.GrowthMul` by `(g.Happenings?.Of(M.Id) ?? 1)`. Do not do it in `Match.Step`: `Decide` sets the value only every 0.3 s, so it would compound.
+- **Sure:** yes, it is dead code. The repair makes rivals a little stronger, so balance needs measuring again.
+
+**E. Bounty paid for somebody else's kill: core/Modes/Happenings.cs:57 (`BountyStep`)**
+- **Cause:** when the bounty rival is dead it pays if `g.Kills[g.Hero.Id] > 0`, which counts any earlier kill.
+- **In play:** Free Play with 2 or 3 rivals. The hero swallowed A earlier and C swallows bounty B. The player still reads "Bounty earned", and `Won` goes up.
+- **Repair:** store `had = g.Kills[g.Hero.Id]` in a field when the bounty starts (`Weak`), then test `> had`.
+- **Sure:** yes. The effect is small.
+
+**F. An "untouchable" returning mate can be swallowed: core/Combat/Brawl.cs:195-196 (`Seize`) and core/Modes/Match.cs:107 (`Swallows`)**
+- **Cause:** neither looks at `Fighter.Safe`. `Match.Return` (Match.cs:37) gives a returning story mate 4 s of it, and getting up gives 1.5 s.
+- **Values:** the mate returns at up to 0.7 of the partner's size, so a rival of 0.91 of the partner or more (ratio 1.3) can seize it at once. That costs one of 3 lives.
+- **Repair:** add `|| v.Safe > 0 && v.Down <= 0` to the return-false condition at Brawl.cs:196. The `q > Morsel` line before it, and `Swallows`, would still bypass this and need the same test if safety is meant to be complete.
+- **Sure:** medium. The code path is certain, but it may be deliberate, and the repair changes balance.
+
+**G. Host and guest clocks drift apart (outside my folders): core/Sim/World.cs:64 against :69**
+- **Cause:** the host does `Time += Dt` in float, while a guest uses `Time = tick * Dt`.
+- **Values:** by my hand calculation about +0.34 % between 1024 and 2048 s, so about 3.5 s apart after 34 minutes. It reverses above 2048 s (about -0.39 %).
+- **In play:** things that follow `w.Time`, such as ships (`Sail(w.Time)`) and waves, would stand elsewhere on the guest.
+- **Repair:** `Tick++; Time = Tick * Dt;`
+- **Sure:** medium. I did not run the arithmetic, and I did not follow what the guest code corrects.
+
+**Checked and refuted, or only latent**
+- **Match.cs:100:** the Feast `GrowthMul *= Sated` compounds each step for rivals, but both the menu and PartySetup give Feast 0 rivals. It would bite if Feast ever got rivals.
+- **Matches that never end:** only Free Play in the city with "No limit" and fighting "Never" (or 0 rivals), which the player chose. Survival always ends. A Duel without limit ends by swallowing.
+- **Food slots:** never reused, so the prize cannot turn into another thing.
+- **No fault found in:** `Mind` fleeing with `foe = -1`, `Falling` staying true, `StartBite`'s own `1e9f` (reach is at most 9.2e8), the int cast in Collateral (it saturates on net10), and `Mover` slopes in space.
+
+**Read in full; no surviving fault beyond the finds above**
+- core/Modes (13 files), core/Body (12 files), core/Monster
+- core/Combat: Brawl, Fighter, Tuning, Turns, Finishers, Parts, Collateral
+- core/Ai: Duelist, Steer
+- core/Sim: Num, World, Powers
+- core/Scale: Ladder, Finale
+
+**Clean by topic**
+- **Second match:** the state in Match, Brawl, Mind, Survival and Mover is per instance. The mutable statics I found are tuning values, assigned only in test/modes/Program.cs.
+- **Determinism:** searching Modes, Combat, Ai, Monster and Sim for System.Math trig, Random, DateTime, Dictionary and HashSet found nothing. Body uses System.Numerics quaternions and a Dictionary of bone names, for the picture only as far as I read. I did not search for rules that read Mover.
+- **Numbers:** mass, force and distance products stay finite up to R 5.4e8 m (mass about 7e26). The ladder ends there, so I did not check up to your 1e10 m.
+
+**Not covered**
+- **Only parts or search hits:** core/MathF.cs, core/World/Island.cs, core/Food/Food.cs, core/Scale/Skies.cs and Isles.cs, core/Net (PartyNet, FightNet), core/Story (Heavens, StoryRun), core/Play/Lead.cs, core/City, and the menu.
+- **Not read:** core/Combat/Army.cs, Hunters.cs and Soldiers.cs.
