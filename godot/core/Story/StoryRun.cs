@@ -18,6 +18,10 @@ public sealed class StoryRun : ISystem
 
     public readonly World World; public readonly Chapter Chapter; public readonly Profile Profile; public readonly Monster Hero; public readonly Voice Voice; public readonly ShoreLife Shore; public readonly Places Places; public readonly Life Entry; public readonly Rigour Rigour; public readonly Police Police; public readonly ICover Town; public readonly Crossings Net; public readonly Checkpoint From;
     readonly ChapterTexts texts; readonly int[] counts; readonly bool[] got, told; readonly double[] height; readonly Rng rnd; readonly Queue<Scene> soon = new();
+    /// <summary>A second player's monster (online), or null: what both eat counts, a size is reached when one of them has it, falls are shared.</summary>
+    public Monster Friend { get; private set; }
+    /// <summary>Online, on a guest: the host's word moves the chapter (core/Net/StoryNet.cs), nothing is judged here.</summary>
+    public bool Follows;
     public Act Act { get; private set; } = Act.Scene; public SceneRun Scene { get; private set; } public float Seconds { get; private set; } public Life Leaves { get; private set; } public List<Reward> Rewards { get; private set; }
     /// <summary>Cues that came due and lines that are spoken now; the caller empties both.</summary>
     public readonly List<Cue> Cues = new(); public readonly List<Spoken> Spoken = new(); public Checkpoint Checked { get; private set; }
@@ -53,7 +57,16 @@ public sealed class StoryRun : ISystem
     void Show(Scene s) { Places.Choose(); Scene = new SceneRun(s); Act = Act.Scene; Hold(true); }
     void Begin() { Scene = null; Act = Act.Play; Places.Sunk = false; riseT = MathF.Max(riseT, 0); Hold(false); }
     /// <summary>While a scene runs the hero stands, eats nothing and cannot be hurt.</summary>
-    void Hold(bool on) { Shore.Safe = on; if (on) { Hero.In = default; Hero.GrowthMul = 0; } else Hero.GrowthMul = 1; }
+    void Hold(bool on) { Shore.Safe = on; if (on) { Hero.In = default; Hero.GrowthMul = 0; } else Hero.GrowthMul = 1; if (Friend != null) { if (on) Friend.In = default; Friend.GrowthMul = Hero.GrowthMul; } }
+    /// <summary>Somebody comes to play along: as big as the hero is now, beside it.</summary>
+    public Monster Join()
+    {
+        var h = Hero; float a = h.Yaw + MathF.PI / 2, d = 1.4f * h.R + 0.3f; Friend = World.Add(new Monster(h.Species, h.X + MathF.Sin(a) * d, h.Z + MathF.Cos(a) * d, h.R, h.Yaw) { IsPlayer = true, GrowthMul = h.GrowthMul }); for (int i = 0; i < 5; i++) { Friend.Powers.SetLevel((Power)i, h.Powers.Level((Power)i)); Friend.Powers.SetHave((Power)i, h.Powers.Have((Power)i)); } Friend.Powers.Allowed = h.Powers.Allowed; Shore.Friend = Friend; return Friend;
+    }
+    /// <summary>On a guest: that monster is the friend.</summary>
+    public void Take(Monster m) { Friend = m; Shore.Friend = m; }
+    /// <summary>The bigger of the two.</summary>
+    float Best => Friend is { Alive: true } f ? MathF.Max(f.R, Hero.R) : Hero.R;
 
     /// <summary>Once per picture, in real seconds, before the world's steps.</summary>
     public void Frame(float dt)
@@ -61,7 +74,7 @@ public sealed class StoryRun : ISystem
         if (riseT >= 0) riseT += dt; if (speaking > 0) speaking -= dt; if (Scene == null) return; int was = Cues.Count; Scene.Step(dt, Cues); Hear(was); if (Scene.Over) After();
     }
     public void Skip() { if (Scene == null) return; int was = Cues.Count; if (!Scene.Skip(Cues)) return; bool reel = Scene.Scene.Id == "newsreel"; Hear(was); speaking = 0; if (Scene.Over) After(); if (reel && Act == Act.Scene) Say("Newsreel skipped. History happened anyway."); }
-    void After() { string id = Scene.Scene.Id; Scene = null; if (id == "newsreel") { Profile.SeenIntro = true; Places.Sunk = false; } if (ending) { Act = Act.Won; return; } if (soon.Count > 0) Next(); else Begin(); }
+    void After() { string id = Scene.Scene.Id; Scene = null; if (Follows) { if (id == "newsreel") Places.Sunk = false; return; } if (id == "newsreel") { Profile.SeenIntro = true; Places.Sunk = false; } if (ending) { Act = Act.Won; return; } if (soon.Count > 0) Next(); else Begin(); }
     void Hear(int from)
     {
         for (int i = from; i < Cues.Count; i++) switch (Cues[i].Kind)
@@ -70,6 +83,18 @@ public sealed class StoryRun : ISystem
                 case CueKind.Sink: Places.Sunk = true; break; case CueKind.Rise: Places.Sunk = false; if (riseT < 0) riseT = 0; risen = true; break; case CueKind.Scare: Shore.Scare = Cues[i].Value; break;
             }
     }
+    // ---- online: what the host tells its guest (core/Net/StoryNet.cs)
+    /// <summary>A line outside of the scenes was said.</summary>
+    public event Action<string> Uttered; public static readonly string[] SceneIds = { "newsreel", "opening", "gull", "lifeguard", "closing" };
+    public void TellScene(string id) { var s = id switch { "newsreel" => Scenes.Newsreel(Voice), "opening" => Scenes.Opening(Chapter, Voice, Fill(Chapter.Since), Fill(Chapter.Tip)), "gull" => Scenes.Gull(Voice), "lifeguard" => Scenes.Lifeguard(Voice), _ => Scenes.Closing(Last(Chapter), texts.Second, Voice) }; if (id == "lifeguard") Bystander(true); Show(s); if (id == "newsreel" || Chapter.N == 1 && id == "opening" && !risen) riseT = -1; }
+    /// <summary>Nothing has begun yet.</summary>
+    public void TellWait() { Act = Act.Scene; Hold(true); }
+    public void TellPlay(float seconds) { if (Scene != null || Act != Act.Play) Begin(); Seconds = seconds; }
+    public void TellGoal(int i, int count, bool done) { if ((uint)i >= (uint)counts.Length) return; counts[i] = count; if (done && !told[i]) { told[i] = true; if (height[i] > 0) got[i] = true; GoalMet?.Invoke(i); } }
+    public void TellEnd(Act a) { Scene = null; Act = a; Hold(true); } public void TellLine(string text) { var l = Voice.Find(text); Spoken.Add(new(l, l.Dur + 0.25f)); }
+    public bool Told(int i) => told[i];
+    /// <summary>The friend has gone, or is back beside the hero.</summary>
+    public void Part(bool away) { if (Friend == null) return; Friend.Alive = !away; Shore.Friend = away ? null : Friend; if (!away) { var h = Hero; float a = h.Yaw + MathF.PI / 2, d = 1.4f * h.R + 0.3f; Friend.X = Friend.PrevX = h.X + MathF.Sin(a) * d; Friend.Z = Friend.PrevZ = h.Z + MathF.Cos(a) * d; Friend.Y = Friend.PrevY = h.Y; Friend.Downed = 0; } }
     public (Vector3 Eye, Vector3 Look, float Fov) View() => Places.Set(Scene.Now());
 
     // ------------------------------------------------------------------ goals
@@ -80,9 +105,9 @@ public sealed class StoryRun : ISystem
     /// <summary>Everything is done but losing the police.</summary>
     public bool OnlyShake { get { for (int i = 0; i < counts.Length; i++) if (Chapter.Goals[i].Id == "shake") return Others(i); return false; } }
     /// <summary>The chapter's other way out: so big that nobody can stop it.</summary>
-    public bool Outgrown => Chapter.Or is { HeightM: > 0 } o && Growth.ModelHeight * Hero.R >= o.HeightM;
+    public bool Outgrown => Chapter.Or is { HeightM: > 0 } o && Growth.ModelHeight * Best >= o.HeightM;
     /// <summary>0..1 of the way.</summary>
-    public float Share(int i) => height[i] > 0 ? got[i] ? 1 : (float)Math.Min(1, Growth.ModelHeight * Hero.R / height[i]) : Num.Clamp01(counts[i] / (float)Math.Max(1, Chapter.Goals[i].Count));
+    public float Share(int i) => height[i] > 0 ? got[i] ? 1 : (float)Math.Min(1, Growth.ModelHeight * Best / height[i]) : Num.Clamp01(counts[i] / (float)Math.Max(1, Chapter.Goals[i].Count));
     /// <summary>What counts for a goal. Chapter 2 asks for what lives on the sand: with the fish its marks led out to sea and nobody saw the beach.</summary>
     static bool Counts(string chapter, string goal, int kind) { var t = Core.Story.Shore.TribeOf(kind); return goal switch { "sea" => chapter == "beach" ? (t & Tribe.Sand) != 0 : (t & Tribe.Life) != 0 && (t & (Tribe.Dog | Tribe.Person)) == 0, "dog" => (t & Tribe.Dog) != 0, "people" => (t & Tribe.Person) != 0 && (t & Tribe.Officer) == 0, "cops" => (t & Tribe.Officer) != 0, _ => false }; }
     public bool Wanted(int kind) { for (int i = 0; i < counts.Length; i++) if (!Met(i) && Counts(Chapter.Id, Chapter.Goals[i].Id, kind)) return true; return false; }
@@ -91,9 +116,9 @@ public sealed class StoryRun : ISystem
     int read; SimEvent last; float look, beatAt, quiet, speaking; int ambient, stander; bool beaten; readonly HashSet<string> said = new();
     public void Step(World w, float dt)
     {
-        /* the list is emptied by the caller, not in every step: go on behind the last one seen */
-        var E = w.Events; int i0 = read > 0 && E.Count >= read && E[read - 1] == last ? read : 0; for (int i = i0; i < E.Count; i++) { var e = E[i]; if (e.Kind == EventKind.Eat && e.Actor == Hero.Id && e.Target >= 0) Ate(e.Target); } read = E.Count; if (read > 0) last = E[read - 1];
-        if (Act != Act.Play) return; Seconds += dt; quiet += dt; float h = Growth.ModelHeight * Hero.R; if (Hero.Downed > 0) Hero.In = default;
+        if (Follows) return; /* the list is emptied by the caller, not in every step: go on behind the last one seen */
+        var E = w.Events; int i0 = read > 0 && E.Count >= read && E[read - 1] == last ? read : 0; for (int i = i0; i < E.Count; i++) { var e = E[i]; if (e.Kind == EventKind.Eat && e.Target >= 0 && (e.Actor == Hero.Id || Friend != null && e.Actor == Friend.Id)) Ate(e.Target, e.Actor == Hero.Id ? Hero : Friend); } read = E.Count; if (read > 0) last = E[read - 1];
+        if (Act != Act.Play) return; Seconds += dt; quiet += dt; float h = Growth.ModelHeight * Best; if (Hero.Downed > 0) Hero.In = default; if (Friend is { Downed: > 0 }) Friend.In = default;
         for (int i = 0; i < height.Length; i++) if (height[i] > 0 && !got[i] && h >= height[i] - 1e-4) got[i] = true;
         for (int i = 0; i < told.Length; i++) if (!told[i] && Met(i) && !Chapter.Goals[i].Last) { told[i] = true; Reached(i); }
         if (Police != null) { Police.Wanted = false; for (int i = 0; i < counts.Length; i++) if (Chapter.Goals[i].Id == "cops") Police.Wanted = !Met(i); }
@@ -101,7 +126,7 @@ public sealed class StoryRun : ISystem
         if (Calm) { if (AllMet() || Outgrown) { Win(); return; } if (want != null) { Save(want); want = null; } }
         if ((look -= dt) > 0) return; look = 0.5f; Beat(); Remarks();
     }
-    void Ate(int f) { Shore.Ate(f); int k = World.Food.Kind[f]; if (Act != Act.Play) return; Police?.Ate(f); for (int i = 0; i < counts.Length; i++) if (Counts(Chapter.Id, Chapter.Goals[i].Id, k)) counts[i]++; }
+    void Ate(int f, Monster by) { Shore.Ate(f, by); int k = World.Food.Kind[f]; if (Act != Act.Play) return; Police?.Ate(f); for (int i = 0; i < counts.Length; i++) if (Counts(Chapter.Id, Chapter.Goals[i].Id, k)) counts[i]++; }
     public event Action<int> GoalMet; string want;
     void Reached(int i)
     {
@@ -112,7 +137,7 @@ public sealed class StoryRun : ISystem
     /// <summary>A moment in which nobody minds a scene.</summary>
     bool Calm => Hero.Alive && Hero.Downed <= 0 && !Hero.Air && Hero.Health >= 0.35f;
     /// <summary>Once its size is reached the hero fills up, so that a long stay does not finish the next chapter in advance (web: appetite).</summary>
-    void Appetite() { if (Chapter.Or != null) return; /* growing on is a way out here */ for (int i = 0; i < height.Length; i++) if (height[i] > 0) { float h = Growth.ModelHeight * Hero.R, g = (float)height[i]; Hero.GrowthMul = 1 - Num.Clamp01((h - g) / ((Full - 1) * g)); return; } }
+    void Appetite() { if (Chapter.Or != null) return; /* growing on is a way out here */ for (int i = 0; i < height.Length; i++) if (height[i] > 0) { float g = (float)height[i]; Hero.GrowthMul = 1 - Num.Clamp01((Growth.ModelHeight * Hero.R - g) / ((Full - 1) * g)); if (Friend != null) Friend.GrowthMul = 1 - Num.Clamp01((Growth.ModelHeight * Friend.R - g) / ((Full - 1) * g)); return; } }
 
     void Beat()
     {
@@ -130,7 +155,7 @@ public sealed class StoryRun : ISystem
 
     // ------------------------------------------------------------------ voices
     /// <summary>Goals speak at once; everything else waits until nobody speaks, and each line is said once.</summary>
-    void Say(string text, bool now = false) { if (text == null || !said.Add(text) || speaking > 0 && !now) return; var l = Voice.Find(text); Spoken.Add(new(l, l.Dur + 0.25f)); speaking = l.Dur + 0.6f; quiet = 0; }
+    void Say(string text, bool now = false) { if (text == null || !said.Add(text) || speaking > 0 && !now) return; var l = Voice.Find(text); Spoken.Add(new(l, l.Dur + 0.25f)); speaking = l.Dur + 0.6f; quiet = 0; Uttered?.Invoke(text); }
     void Remarks()
     {
         if (speaking > 0) return; var F = World.Food;

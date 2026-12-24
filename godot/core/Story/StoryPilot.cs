@@ -5,10 +5,11 @@ namespace Deepmaw.Core.Story;
 public sealed class StoryPilot
 {
     readonly StoryRun g; readonly float skill; readonly Rng rnd; readonly int[] near = new int[512]; int prey = -1; float until, stuck, idle, dodge, dx0, dz0; readonly int[] skip = new int[6]; int skips;
-    public StoryPilot(StoryRun run, float skill, uint seed) { g = run; this.skill = skill; rnd = new Rng(seed * 131 + 7); }
+    /// <summary>who: plays the friend instead of the hero</summary>
+    readonly bool friend; public StoryPilot(StoryRun run, float skill, uint seed, bool friend = false) { this.friend = friend; g = run; this.skill = skill; rnd = new Rng(seed * 131 + 7); }
     public void Step(World w)
     {
-        var m = g.Hero; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
+        var m = friend ? g.Friend : g.Hero; if (m == null) return; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
         if (g.Police != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Police.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = g.Police.Net.X(g.Police.Net.Column(m.X)); nz = g.Police.Net.Z(g.Police.Net.Row(m.Z)); } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; if (wedged > 0.8f) { wedged = 0; free = 1.5f; again = 0; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (Town(w, m)) return; }
         /* something raises its claws: out of the way, if it notices */
         if (dodge <= 0) foreach (int f in g.Shore.Winding) { float ax = m.X - F.X[f], az = m.Z - F.Z[f], a = MathF.Sqrt(ax * ax + az * az) + 1e-3f; if (a < 1.2f * F.Size[f] + m.R && rnd.Chance(skill * 0.12f)) { dodge = 0.7f; dx0 = ax / a; dz0 = az / a; } }
