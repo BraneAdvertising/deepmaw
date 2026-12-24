@@ -143,7 +143,7 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 7, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 8, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     public const int SnapEvery = 3;         // 20 snapshots a second
     public const int InputEvery = 2;        // 30 input packets a second, each with the last Repeat steps: two lost in a row cost nothing
     public const int Repeat = 8;

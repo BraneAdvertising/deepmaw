@@ -13,8 +13,10 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
 {
     /// <summary>Houses that something has begun to break, as rooms (core/City/Breaking.cs). The others are whole boxes.</summary>
     public readonly Dictionary<int, House> Opened = new(); internal World World;
-    House IHouses.Open(int id) { var h = new House(id, Buildings[id]); Opened[id] = h; return h; }
-    void IHouses.Shut(int id) => Opened.Remove(id);
+    /* Houses that were opened for a blow that then took no room: whole as before (House.Carve writes nothing without taking one), kept for the next blow beside them instead of being made anew, up to 400 KB a second. */
+    readonly House[] spare = new House[12]; int spares;
+    House IHouses.Open(int id) { House h = null; for (int i = 0; i < spare.Length; i++) if (spare[i]?.Id == id) { h = spare[i]; spare[i] = null; break; } Opened[id] = h ??= new House(id, Buildings[id]); return h; }
+    void IHouses.Shut(int id) { if (Opened.Remove(id, out var h) && h.Count == h.Whole) spare[spares++ % spare.Length] = h; }
     void IHouses.Gone(int id) { var b = Buildings[id]; b.Down = MathF.Max(0.001f, World?.Time ?? 1); Buildings[id] = b; }
     public const float BlockW = 88, BlockD = 56, Street = 16, PitchX = BlockW + Street, PitchZ = BlockD + Street, HalfBoulevard = 22, Walk = 3.2f;
     public const int Cols = 16, Rows = 22, HalfCols = Cols / 2, HalfRows = Rows / 2;

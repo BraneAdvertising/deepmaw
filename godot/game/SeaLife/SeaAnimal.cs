@@ -17,6 +17,14 @@ public partial class SeaAnimal : Node3D
     public SeaAnimal(string kind) { Kind = kind; }
     public static PackedScene Scene(string kind) => scenes.TryGetValue(kind, out var s) ? s : scenes[kind] = GD.Load<PackedScene>($"res://assets/sea_life/{kind}.glb");
 
+    static readonly HashSet<string> asked = new(); static readonly bool still = Main.Arg("shot") != null;   // pictures for a check wait for everything
+    /// <summary>Is this model there? Asked for the first time it is fetched from the disk on another thread, so nothing is in memory that was never near.</summary>
+    public static bool Ready(string kind)
+    {
+        if (scenes.ContainsKey(kind)) return true; if (still) { Scene(kind); return true; } string path = $"res://assets/sea_life/{kind}.glb"; if (asked.Add(kind)) { ResourceLoader.LoadThreadedRequest(path); return false; }
+        if (ResourceLoader.LoadThreadedGetStatus(path) != ResourceLoader.ThreadLoadStatus.Loaded) return false; scenes[kind] = (PackedScene)ResourceLoader.LoadThreadedGet(path); return true;
+    }
+    public static int Loaded => scenes.Count;
     /// <summary>The three meshes of a kind, finest first.</summary>
     public static MeshInstance3D[] Levels(Node root)
     {

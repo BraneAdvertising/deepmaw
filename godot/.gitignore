@@ -8,13 +8,13 @@ speedtest/assets/deepmaw_*
 # pictures that Godot takes out of the .glb files when it imports them
 assets/kaiju/*.webp
 assets/kaiju/*.webp.import
-# the second skin (tools/port/kaiju_maps.py) is kept: nothing makes it by itself
-!assets/kaiju/*_hurt.webp
-!assets/kaiju/*_torn.webp
-!assets/kaiju/*_when.webp
 build.txt
 assets/kaiju/joined/
 # pictures that Godot takes out of the .glb files (their .import files are kept: they say how to compress them)
 assets/sea_life/*.jpg
 assets/sea_life/*.png
 assets/sea_life/*.webp
+# pictures that Godot takes out of the .glb files when it imports them. Their .import files must not be kept either: with them there, Godot does not take the pictures out and puts them into the scenes uncompressed
+assets/sea_life/*.jpg*
+assets/sea_life/*.png*
+assets/sea_life/*.webp*

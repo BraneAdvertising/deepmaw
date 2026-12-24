@@ -1,0 +1,23 @@
+using Deepmaw.Ui;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>Ten slow seconds although the picture is as small as the level allows: a line at the lower edge offers the next lower level, F9 or the Back button takes it. It never switches by itself, asks once for each level and goes after fifteen seconds.
+/// Quality makes it; it works in every mode, because it needs no part of the interface.</summary>
+public partial class LevelOffer : CanvasLayer
+{
+    readonly Quality of; double left = 15; bool down = true;
+    public LevelOffer() { }
+    public LevelOffer(Quality q) { of = q; Layer = 60; ProcessMode = ProcessModeEnum.Always; }
+    static string Name(LookLevel l) => char.ToUpper(l.Id[0]) + l.Id[1..];
+    public override void _Ready()
+    {
+        var c = new CenterContainer { AnchorLeft = 0, AnchorRight = 1, AnchorTop = 1, AnchorBottom = 1, OffsetTop = -230, OffsetBottom = -170, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(c); var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.012f, 0.04f, 0.055f, 0.86f), 4, null, 1, 22, 11)); c.AddChild(p);
+        p.AddChild(UiStyle.Text($"{Name(Quality.Now)} is too much for this computer here.   {(UiSettings.PadInUse ? "Back" : "F9")}: change to {Name(Quality.Below)}", 19, 700));
+    }
+    public override void _Process(double dt)
+    {
+        if (!of.Offer || (left -= dt) < 0) { of.Decline(); QueueFree(); return; } bool now = Input.IsKeyPressed(Key.F9) || Input.IsJoyButtonPressed(0, JoyButton.Back); if (now && !down) { of.Lighter(); QueueFree(); return; } down = now;
+    }
+}
