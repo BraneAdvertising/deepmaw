@@ -2904,3 +2904,15 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Tests on the merged code: godot/test 1 FAIL ("houses stop the small", R 3 at x 43); modes 2 FAIL (newcomer 70 / 45 / 33 %; Feast R 22.3, 17 % eaten); story 31 PASS, 1 FAIL (police, 100 / 100 / 83 %); scale 12 PASS. The same four fail on untouched port/next f4d8bba (houses, police and newcomer with the same numbers, Feast there R 20.2), so they are not from this branch. godot/test/fight not run.
 - Pictures: life_1.jpg, life_2.jpg (a hunter posed before the lens, not one met in play).
 - Not verified: a hunter met on screen in a running match (two tries at sea, none in the frame); online: guests do not get the hunters' places as far as I can see (nothing about them in core/Net), so they would not see them.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 10: surf on all other islands; the sea bed has no edge any more
+- New core/Sea/Coasts.cs: a grid of 80 m squares names the nearest of the 95 islands and about 2000 islets, and a table holds their waterlines. Sea.Height uses it beyond the first island, shore.gdshaderinc reads the same tables (game/Sea/CoastTables.cs), so breakers, wash and foam come in everywhere with no new meshes or draw calls. Near the first island nothing is looked up. A swallowed island loses its surf.
+- isle.gdshader (play lane's): the beaches near the lens have the grain, wet wash and bed ripples of the first island. IslesView.cs: gives it the tables; the shape and turn of the islets now come from Isles.IsletRim and IsletYaw, so that rules and picture agree.
+- sea.gdshader: foam reaches down to the foot of a breaking front, and sunlight comes through it. Before, that foot was a blue band on the first beach too.
+- The straight edge of the sea bed: IslandView.cs rounded its number of squares down, so 40 m of ground were missing on two sides; fixed. Beyond it SeaView draws a bed that falls away (one draw call, 4224 triangles).
+- demo/sea.tscn --isle=40: the beach of another island; with --probe too.
+- Tests: --probe PASS on the first island (final shader); at islands 0, 40 and islet 1767 PASS before the foam change, which does not touch the heights. godot/test: one new check PASS (12220 waterlines lie on the ground's own, tables made in 77 ms), 1 FAIL ("houses stop the small", also on untouched port/next). scale 12 PASS. modes, story and fight not run again.
+- Game started twice, on the beach and at sea at R 30, no errors: 964486 triangles, 155 calls at sea.
+- Picture docs/art/port/coasts_1.jpg.
+- Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
+- Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.

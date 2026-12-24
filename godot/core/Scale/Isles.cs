@@ -27,6 +27,8 @@ public sealed class Isles : ISystem
     public readonly int Home = -1;
     /// <summary>False: islands and ships are only a view (modes that end with the city).</summary>
     public readonly bool Open;
+    /// <summary>Which coast is nearest: for the surf.</summary>
+    public readonly Coasts Coasts;
     readonly World world; readonly Food food; readonly Island home; bool homeTaken; readonly bool[] taken;
     const float Square = 2000; readonly int side; readonly List<int>[] at;   // which islands (index) and islets (-1 - index) touch a square of the sea
 
@@ -68,7 +70,7 @@ public sealed class Isles : ISystem
             float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0.004f, 0.8f)) * Reach, way = r.Range(300, 900), len = r.Chance(0.4f) ? r.Range(60, 130) : r.Range(180, 330), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (d < home.R0 * 2.2f + way || !Free(x, z, way + len) || !Clear(x, z, way + len)) continue;
             ships.Add(new Ship { X = x, Z = z, Way = way, Phase = r.Range(0, Num.Tau), Turn = (r.Chance(0.5f) ? 1 : -1) * r.Range(5, 9) / way, Length = len, Food = open ? food.Add(ShipKind, x, 0, z, 0, 0.42f * len, 0.25f) : -1 });
         }
-        Ships = ships.ToArray(); taken = new bool[All.Count]; home.Beyond = this; w.Systems.Add(this); Sail(0);
+        Ships = ships.ToArray(); taken = new bool[All.Count]; Coasts = new Coasts(this); home.Beyond = this; w.Systems.Add(this); Sail(0);
     }
     static float Far(float x, float z) => MathF.Sqrt(x * x + z * z);
     bool Free(float x, float z, float r) { if (Far(x, z) < home.Half + r) return false; foreach (var o in All) if (Far(o.X - x, o.Z - z) < 1.4f * o.R0 + r) return false; return true; }
@@ -101,6 +103,11 @@ public sealed class Isles : ISystem
     static float Height(Isle o, float dx, float dz) { float fx = (dx + o.Half) / o.Cell, fz = (dz + o.Half) / o.Cell; if (!(fx >= 0 && fz >= 0 && fx < o.N - 1 && fz < o.N - 1)) return -1e9f; int i = (int)fx, j = (int)fz, k = j * o.N + i; fx -= i; fz -= j; return Num.Lerp(Num.Lerp(o.H[k], o.H[k + 1], fx), Num.Lerp(o.H[k + o.N], o.H[k + o.N + 1], fx), fz); }
     /// <summary>Height of an islet of size 1 at q of its radius: a low dome with a beach, below the water a cone. The view draws the same line.</summary>
     public static float IsletAt(float q) => q < 1 ? 0.24f * (1 - q * q) * (0.55f + 0.45f * (1 - q)) : -0.35f * (q - 1);
+
+    static readonly Noise rim = new(5);
+    /// <summary>Waterline of an islet of size 1 in the direction (c, s), before it is turned by IsletYaw.</summary>
+    public static float IsletRim(float c, float s) => 1 + 0.16f * rim.Fbm(c * 1.6f + 9, s * 1.6f, 3);
+    public static float IsletYaw(int i) => i * 2.4f % Num.Tau;
 
     // ------------------------------------------------------------------ rules
     public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex];

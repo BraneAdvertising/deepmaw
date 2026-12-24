@@ -22,11 +22,11 @@ public partial class IslesView : Node3D
 
     public override void _Ready()
     {
-        var shader = GD.Load<Shader>("res://shaders/scale/isle.gdshader"); var all = isles.All; var arrays = new Godot.Collections.Array[all.Count]; var top = new float[all.Count]; Parallel.For(0, all.Count, i => arrays[i] = Land(all[i], out top[i]));
+        var shader = GD.Load<Shader>("res://shaders/scale/isle.gdshader"); var shores = CoastTables.Of(isles.Coasts); var all = isles.All; var arrays = new Godot.Collections.Array[all.Count]; var top = new float[all.Count]; Parallel.For(0, all.Count, i => arrays[i] = Land(all[i], out top[i]));
         var block = new BoxMesh { Size = Vector3.One }; block.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/block.gdshader") };
         for (int i = 0; i < all.Count; i++)
         {
-            var o = all[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i]); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter("rise", MathF.Max(40, top[i])); mat.SetShaderParameter("home_at", new Vector2(o.X, o.Z)); m.SurfaceSetMaterial(0, mat);
+            var o = all[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i]); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter("rise", MathF.Max(40, top[i])); mat.SetShaderParameter("home_at", new Vector2(o.X, o.Z)); shores.Give(mat); m.SurfaceSetMaterial(0, mat);
             var n = new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }; AddChild(n); if (o.Food >= 0) land[o.Food] = n; if (o.Blocks.Count == 0) continue;
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = o.Blocks.Count }; var town = new MultiMeshInstance3D { Multimesh = mm }; n.AddChild(town);
             for (int k = 0; k < o.Blocks.Count; k++) { var b = o.Blocks[k]; uint h = (uint)(k * 7 + i * 131) * 2654435761; mm.SetInstanceTransform(k, new Transform3D(Basis.FromScale(new Vector3(b.W, b.Tall, b.D)), new Vector3(b.X - o.X, b.Y + b.Tall / 2, b.Z - o.Z))); mm.SetInstanceColor(k, Color.FromHsv(0.05f + (h >> 8 & 255) / 2600f, 0.05f + (h >> 16 & 255) / 1700f, 0.42f + (h >> 24 & 255) / 700f)); if (b.Food >= 0) small[b.Food] = (town, k); }
@@ -36,11 +36,11 @@ public partial class IslesView : Node3D
         foreach (var (key, l) in squares)
         {
             var mid = new Vector3(key.Item1 * 12000 + 6000, 0, key.Item2 * 12000 + 6000); var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = islet, InstanceCount = l.Count }; var part = new MultiMeshInstance3D { Multimesh = mm, Position = mid }; AddChild(part);
-            for (int k = 0; k < l.Count; k++) { var q = isles.Islets[l[k]]; mm.SetInstanceTransform(k, new Transform3D(new Basis(Vector3.Up, l[k] * 2.4f).Scaled(Vector3.One * q.Size), new Vector3(q.X, 0, q.Z) - mid)); if (q.Food >= 0) small[q.Food] = (part, k); }
+            for (int k = 0; k < l.Count; k++) { var q = isles.Islets[l[k]]; mm.SetInstanceTransform(k, new Transform3D(new Basis(Vector3.Up, Isles.IsletYaw(l[k])).Scaled(Vector3.One * q.Size), new Vector3(q.X, 0, q.Z) - mid)); if (q.Food >= 0) small[q.Food] = (part, k); }
         }
         ships = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Hull(), InstanceCount = isles.Ships.Length }; var fleet = new MultiMeshInstance3D { Multimesh = ships, CustomAabb = new Aabb(new Vector3(-5e4f, -100, -5e4f), new Vector3(1e5f, 400, 1e5f)) }; AddChild(fleet); for (int i = 0; i < isles.Ships.Length; i++) if (isles.Ships[i].Food >= 0) small[isles.Ships[i].Food] = (fleet, i); Sail();
     }
-    static ShaderMaterial Small(Shader s) { var m = new ShaderMaterial { Shader = s }; m.SetShaderParameter("rise", 70f); return m; }
+    ShaderMaterial Small(Shader s) { var m = new ShaderMaterial { Shader = s }; CoastTables.Of(isles.Coasts).Give(m); m.SetShaderParameter("rise", 70f); return m; }
 
     // ------------------------------------------------------------------ each picture
     void Sail() { for (int i = 0; i < isles.Ships.Length; i++) { var s = isles.Ships[i]; if (!isles.There(s.Food)) continue; var (x, z, yaw) = isles.ShipAt(i, world.Time); ships.SetInstanceTransform(i, new Transform3D(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * s.Length), new Vector3(x, 0, z))); } }
@@ -83,7 +83,7 @@ public partial class IslesView : Node3D
     static ArrayMesh Islet()
     {
         const int A = 28, R = 9; var v = new Vector3[A * R + 1]; var nn = new Vector3[v.Length]; var c = new Color[v.Length]; var ix = new List<int>(); var n = new Core.Noise(5);
-        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = (r + 1) * 1.35f / R, cs = MathF.Cos(th), sn = MathF.Sin(th), wob = 1 + 0.16f * n.Fbm(cs * 1.6f + 9, sn * 1.6f, 3), h = Isles.IsletAt(q) * (q < 1 ? 0.8f + 0.9f * (0.5f + 0.5f * n.Fbm(cs * q * 3 + 4, sn * q * 3, 3)) : 1); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
+        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = (r + 1) * 1.35f / R, cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = Isles.IsletAt(q) * (q < 1 ? 0.8f + 0.9f * (0.5f + 0.5f * n.Fbm(cs * q * 3 + 4, sn * q * 3, 3)) : 1); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
         v[A * R] = new Vector3(0, 0.27f, 0); c[A * R] = Colors.Red; for (int a = 0; a < A; a++) { ix.Add(A * R); ix.Add(a); ix.Add((a + 1) % A); } for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, p = o + A; ix.Add(o + a); ix.Add(p + a); ix.Add(p + b); ix.Add(o + a); ix.Add(p + b); ix.Add(o + b); }
         for (int t = 0; t < ix.Count; t += 3) { var f = (v[ix[t + 2]] - v[ix[t]]).Cross(v[ix[t + 1]] - v[ix[t]]); for (int k = 0; k < 3; k++) nn[ix[t + k]] += f; } for (int i = 0; i < nn.Length; i++) nn[i] = nn[i].Normalized();
         var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Pack(v, nn, c, ix.ToArray())); return m;
