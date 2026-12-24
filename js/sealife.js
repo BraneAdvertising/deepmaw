@@ -483,7 +483,7 @@ export class SeaLife {
    *  vm: how far the lens may move before this is asked again */
   through(x, y, z, r) {
     const d = SEA - y, W = this.world; if (d <= 0.2 || !W.shore) return true; /* the old sea (low levels) is clear enough to see them, and has few */ const h = Math.max(0.1, Math.hypot(x - this.vx, z - this.vz) - r - this.vm), cy = this.vy + this.vm, D = Math.hypot(h, cy), e = 1 - cy / D, e4 = e * e * e * e, F = 0.02 + 0.98 * e4 * e, w = W.shore ? W.shore.w : 0, U = W.waterMat.uniforms.uU.value || 1;
-    const T = Math.max(w > 0 ? Math.exp(-0.5 * d * (1.05 + 9 * e4)) * (1 - F) : 0, w < 1 ? 0.71 * Math.exp(-0.62 * d / U) * (1 - 0.6 * F) * (U > 1.4 ? 0.25 : 1) /* from the height of a giant the patches have the colour of the water over them: measured, nothing is missed */ : 0); return T * Math.min(1, r / D / 0.01) > (this.faint ?? 0.1);
+    const T = Math.max(w > 0 ? Math.exp(-0.5 * d * (1.05 + 9 * e4)) * (1 - F) : 0, w < 1 ? 0.71 * Math.exp(-0.62 * d / U) * (1 - 0.6 * F) * (U > 1.4 ? 0.25 : 1) /* from the height of a giant the patches have the colour of the water over them: measured, nothing is missed */ : 0); return T * Math.min(1, r / D / 0.01) > (this.faint ?? (W.shore.mid ? 0.1 : 0.03)) /* the full sea shows its bed with more contrast */;
   }
   rebuild() {
     const tiles = [...this.tiles.values()].filter((t) => t.done).sort((a, b) => a.d - b.d), F = this.fam;

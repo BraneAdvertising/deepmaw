@@ -16,6 +16,7 @@ import { attachKaijuModel } from './kaijuModel.js';   /* KAIJU: the prototype is
 import { PITCH } from './city.js';
 import { PLAT, SEA } from './world.js';
 import { weatherCue } from './weather.js';
+import { shoot } from './story_paper.js';
 import { fmtDist } from './units.js';   /* the Units setting */
 
 const Y0 = PLAT + 0.2, HALF = 116, PROTO_SEED = 1957;
@@ -356,7 +357,7 @@ export class Fort extends MilSys {
         on: [{ t: 0, do: 'fn', fn: () => { P.yaw = sa; P.vx = P.vz = 0; P.invuln = Math.max(P.invuln || 0, 30); walk = 1; if (pr) stand(); } }, { t: 0.3, do: 'sfx', name: 'bigsplash', who: 'hero' }, ...(S1 ? S1.on : [{ t: 0.6, do: 'caption', text: 'The sea had made it. The sea would hide it.', dur: 3.2 }])] },
       { dur: D2, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.95, 4.4, 1.7], look: { at: 'proto', off: [0, 1.2, 0] }, fov: 44 }, to: { at: 'hero', orbit: [0.8, 3.8, 1.5], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 } },   /* from out at sea, past the hero's shoulder, back at the shore */
         tick: (ctx, u, rdt) => { walk = u < 0.5 ? 0.5 : 0; if (pr) this.placeProto(rdt); },
-        on: [{ t: 0.4, do: 'fn', fn: eyeFx }, { t: 0.5, do: 'fn', fn: () => { if (pr) { pr.st.roar = 0.6; try { this.robotRoar(pr.x, pr.z); } catch (e) { /* quiet */ } } } }, ...(S2 ? S2.on : [{ t: 0.6, do: 'caption', text: 'Above, the machine waited. Machines are patient.', dur: 3.2 }])] },
+        on: [{ t: 0.4, do: 'fn', fn: eyeFx }, { t: 2.4, do: 'fn', fn: () => shoot(g) }, { t: 0.5, do: 'fn', fn: () => { if (pr) { pr.st.roar = 0.6; try { this.robotRoar(pr.x, pr.z); } catch (e) { /* quiet */ } } } }, ...(S2 ? S2.on : [{ t: 0.6, do: 'caption', text: 'Above, the machine waited. Machines are patient.', dur: 3.2 }])] },
       { dur: D3, ease: 'sine', occlude: false, cam: { from: { at: 'proto', orbit: [0.35, 3.4, 1.5], look: { at: 'proto', off: [0, 1.6, 0] }, fov: 46 }, to: { at: 'proto', orbit: [0.2, 4.2, 1.2], look: { at: 'proto', off: [0, 1.5, 0] }, fov: 44 } },
         tick: (ctx, u, rdt) => { walk = 0; if (pr) { pr.st.roar = Math.max(0, pr.st.roar - rdt); this.placeProto(rdt); } },
         on: [...(S3 ? S3.on : [{ t: 0.4, do: 'caption', text: 'So are trenches.', dur: 1.8 }, Object.assign({ t: 2.2 }, done)]), { t: D3 - 0.9, do: 'fade', to: 'black', dur: 0.8 }] },
