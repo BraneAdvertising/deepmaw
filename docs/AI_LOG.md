@@ -4045,3 +4045,10 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
   - 21cf0c5b: build 0 errors for game and net_test; no test run on it yet. The online lane reports net_test 359 PASS, 0 FAIL on 5c646294.
 - Open: fight and story in full, modes, net_test, perf, scale and play on the newest state; Feast grows too fast because street lamps count as food (modes lane); GORMAUL's mouth, grown face, ear and fur (late lane).
 - Not verified: Windows, any real graphics card, sound by ear, two real computers, the story for two by eye.
+
+## 2026-12-24 Port, lead session: the first Windows package went to the owner
+- State: 2beb6f2e, DEEPMAW-windows.zip, 315,330,535 bytes, 527 MB unpacked, sha256 begins 04bcfd5c3a2eb6ba. Without the online step 9 (21cf0c5b), which came later.
+- Checks in the Linux twin, software renderer: Free Play, Story and Survival start and show a picture; self-test PACKED PASS (six places, late programs 0, no error in the log); every member of the zip reads without a fault.
+- "Killed" at the end of check-story.log is QuitGuard.cs ending the process three seconds after Quit, not a crash.
+- Seen: the self-test held 11.3 GB on this machine (7.7 GB in an earlier build) and stayed level for its last half minute; C# 185 MB, card 484 MB of it. Guess: the software card's compiled programs (535); not looked into. The speed lane's packed game without a window stayed near 2.2 GB for an hour.
+- Not verified: Windows, a real graphics card, sound by ear. Fight and story tests in full are running on 72fa2b74, not on the package's own commit.
