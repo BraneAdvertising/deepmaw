@@ -28,7 +28,7 @@ export function stepSnd(au, x, z, vol, R, src) {
   const c = au.ctx, S = au.smp; if (!c || !S || au.muted) return false;
   const fer = src && src.palKey === 'ferrox', B = au.big(R), n = fer ? (B > 0.5 ? 'bot_step_l' : 'bot_step_m') : 'stomp', b = S[n]; if (!b) return false;
   vol = Number.isFinite(vol) ? vol : 1; if (au._sc && au._sc.tier > 0) vol = Math.max(vol, 0.8);   /* the later tiers re-base R to ~1.4: a continent's footfall is never faint */
-  const sh = stepShape(B), A = au.att ? au.att(x, z, 1.4) : { g: 1, fc: 20000, pan: 0, dl: 0 }, near = A.g, fc = A.fc, pan = A.pan, dl = A.dl, uS = A.u, t = c.currentTime + dl;   /* DISTANCE (audio.js att): level, low-pass, pan and arrival delay of a step at the listener */
+  const sh = stepShape(B), A = au.att ? au.att(x, z, 2.4) : { g: 1, fc: 20000, pan: 0, dl: 0 }, near = A.g, fc = A.fc, pan = A.pan, dl = A.dl, uS = A.u, t = c.currentTime + dl;   /* DISTANCE (audio.js att): level, low-pass, pan and arrival delay of a step at the listener */
   const v = (fer ? 1.35 : 0.9) * vol * near * (au._trim || 1), gSub = sh.sub && au.dGain ? au.dGain(x, z, Math.min(1.2, vol), 1.6) : 0, lvl = Math.max(v, gSub); const cut = 0.01 * Math.min(1, au._trim || 1); if (!(lvl >= cut)) return true;
   if (sh.rumble) { const Ab = au.att ? au.att(x, z, 1.6) : null; stepBed(au, B, sh.rumble, Math.min(1.2, vol) * (au._trim || 1) * (Ab ? Ab.gs : 1), Ab ? Ab.u : 0); }   /* before the voice opens: the bed is nobody's voice */
   const r = au.vBegin ? au.vBegin('step', src && src.isPlayer ? 5 : 2.5, lvl, sh.sub ? sh.sub.dur : 0.6) : null; if (au.vBegin && !r) return true;   /* no room: a far step is the first to go */
