@@ -25,7 +25,7 @@ public partial class SoundView
         if (Camp == null) return; foreach (var b in Camp.Bangs) { volley += 1; if (now > shotAt && Play(rifle, new Vector3(b.X, b.Y, b.Z), volley > 6 ? 0.7f : 1)) shotAt = now + (0.05f + 0.035f * MathF.Min(9, volley)) * (0.5f + GD.Randf()); }
     }
     /// <summary>dB that bring each chapter to about -20.5 LUFS, all but the voices: measured over 150 s played by the test player (tools/port/sound/loud.sh). A giant's chapter was 8 LU louder than that of the hatchling.</summary>
-    public static float TrimOf(string chapter) => chapter switch { "spawn" => 5, "beach" => 4.8f, "wanted" => 1.6f, "mercy" => 1.2f, "fort" => -2.7f, "deep" => 2.6f, "titans" => -4.3f, "isles" => -2.6f, "solar" or "horizon" => 1.4f, "world" => -1.2f, _ => 0 };
+    public static float TrimOf(string chapter) => chapter switch { "spawn" => 4.2f, "beach" => 4.8f, "wanted" => 1.6f, "mercy" => 1.2f, "fort" => -2.7f, "deep" => 2.6f, "titans" => -3.1f, "isles" => -2.6f, "solar" or "horizon" => 1.4f, "world" => -1.2f, _ => 0 };
     /// <summary>How hot the hunt of the story is, for the music.</summary>
     float Hunted()
     {
