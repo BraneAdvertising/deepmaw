@@ -151,7 +151,7 @@ public sealed partial class WorldSim
     }
 
     // the own monster: what its player pressed is shown at once, until the host has spoken about that tick
-    private int _askAt = -1, _heardTick = -1; private ushort _held; private bool _struck, _dead; private float _bound; private ActorState _guessed;
+    private int _askAt = -1; private ushort _held; private bool _struck, _dead; private float _bound; private ActorState _guessed;
     /// <summary>Guest, once per picture: the own fighter. While the fight has hold of the body, it is drawn at the moment at which the others are drawn; otherwise in its player's present.</summary>
     private void OwnFight(GuestSession g, Monster m, Fighter f, float seconds)
     {
