@@ -237,7 +237,7 @@ export function walker(E, e, dt, ctx) {
   if (rx.m && !rx.m.alive) rx.m = null; rx.s = s; if (rx.hd && s !== 3) unhide(e, rx);
   if (s === 0) return calm(E, e, dt);
   const m = rx.m, hasM = !!m;
-  { let p = 0; if (s === 3) p = rx.trip > 0 || rx.hd ? 0 : rx.go > 0 ? (rx.h > 0.55 ? 2 : 0) : rx.lk > 0 && rx.h > 0.6 ? 3 : rx.h < 0.12 ? 2 : 7; else if (s === 1) p = rx.ph ? 1 : rx.h > 0.8 ? 3 : rx.h < 0.16 ? 2 : 0; else if (s === 2) p = rx.ph ? 1 : 0; if (s === 3 || e.stand) e.oy = Math.max(0, e.oy); E.pose(e, p); }   /* CITY LIFE: run, film, point, hands on the head */
+  { let p = 0; if (s === 3) p = rx.trip > 0 || rx.hd ? 4 : rx.go > 0 ? (rx.h > 0.55 ? 2 : 4) : rx.lk > 0 && rx.h > 0.6 ? 3 : rx.h < 0.12 ? 2 : 7; else if (s === 1) p = rx.ph ? 1 : rx.h > 0.8 ? 3 : rx.h < 0.16 ? 2 : 4; else if (s === 2) p = rx.ph ? 1 : 4; if (s === 3 || e.stand) e.oy = Math.max(0, e.oy); E.pose(e, p); }   /* CITY LIFE: run, film, point, hands on the head */
   if (s === 3) { // ---- flee: speed grows with panic; crowds spread out; a few trip ----
     if (rx.trip > 0) { rx.trip -= dt; e.pitch = damp(e.pitch, 1.35, 14, dt); e.oy = 0.03; if (rx.trip <= 0) { e.pitch = 0.2; rx.hp = null; rx.hby = 0; const D = S.down, i = D.indexOf(e); if (i >= 0) D.splice(i, 1); } return; }
     const sx = hasM ? m.x : e.x, sz = hasM ? m.z : e.z;
