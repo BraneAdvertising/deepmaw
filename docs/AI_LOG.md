@@ -3891,3 +3891,9 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Triangles of the whole picture: 2.39 M in the fields (R 8), 4.36 M above the town (R 30; 2.87 M before merging port/next, cause not looked for), 1.1 to 2.5 M at sea. Low quality not measured.
 - Tests (after the merge): core 252 (new: tracks), city 23, scale 17, sound 10 PASS, 0 FAIL; same: sums stored again. modes 30 PASS, 1 FAIL (duels on the meadow: 57 % won on Normal); plain port/next 20851b64 fails with the same numbers, so not from here.
 - Not verified when this was written: net_test, fight, play, story (running); rain on ploughed fields not looked at; real card; other seeds than 7.
+
+### Nature lane, 2026-12-24: farm country, the open points of the entry above (code as in fa2e1092)
+- Tests: fight 80 PASS, story 42 PASS, 0 FAIL. play ran to its end; it judges nothing, it prints how practice players fare. net_test 323 PASS, 1 FAIL (parties, "duel by the clock: the bigger one has won", both ate 0); plain port/next 20851b64 fails the same.
+- Seen: rain on ploughed fields (puddles in the hollows); an islet in flight, its trees rise with it.
+- Cost on Low, all plants of the picture: 0.27 M triangles in the fields (R 8), 0.15 M at sea (R 60). The 4.36 M above the town did not come again (2.92 M at the same place), so it was something passing.
+- Open: islets of the second sea without trees; real card; motion by eye; other seeds than 7.
