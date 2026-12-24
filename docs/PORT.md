@@ -36,6 +36,24 @@ The first island, day, sunset, night and rain. DEEPMAW hatches on the beach and 
 | sea | h33/nature | godot/game/Sea, shaders/sea | ocean, shore, waves on the beach, wet sand, under water, splashes |
 | fight | h33/fight | godot/core/{Combat,Ai}, godot/game/Fx | bites, holds, health, heat ray, explosions, fire, police and army, the rival's behaviour |
 
+## Difficulty: numbers to carry over (web version, measured with a bot on 2026-12-24; table in docs/PLAYTEST.md)
+Source: js/story_diff.js `SDIFF`, js/story_late.js `pace`. A new engine changes how a fight goes, so take these as the start and measure again; the targets are what counts.
+
+| | Easy | Normal | Hard |
+|---|---|---|---|
+| damage the hero takes, everywhere | x 0.6 | x 1 | x 1.3 |
+| rivals' AI on the ladder easy, normal, hard, brutal | one step down | as the chapter says | one step up |
+| chapters 9 to 11: above this many times the hero's size a rival hardly grows | 1.05 | 1.22 | 1.7 |
+| FERROX (ch. 8): its heat ray / its blows, on top of the first row | 0.35 / 0.8 | 1.45 / 1.45 | 1.45 / 1.45 |
+| FERROX: effect of the hero's blows on it | 1.35 | 0.84 | 0.78 |
+| FERROX: AI, temper | normal, 0.5 | hard, 0.9 | brutal, 0.95 |
+| the hero's knock-down at which the fight is lost | 6 | 3 | 3 |
+| FERROX fight won by the bot | 3 of 3 | 6 of 8 | 5 of 13 |
+| target | almost always | 60 to 70 %, 2 to 4 minutes | rarely |
+
+Rivals' size at the start, times the hero's: ch. 9 GORMAUL 0.82, SKRITCH 0.79; ch. 10 and 11 0.9 and 0.9; ch. 12 0.9; ch. 13 0.74. Two rules that came out of play: (1) nobody eats while an introduction runs, on every showing, the retry included; (2) a monster set down in a world stands at least `minGap` away (js/apart.js: 8 x (R1 + R2) + 25 m in the city, 10 x (R1 + R2) in the larger worlds).
+Known weakness, do not copy: outside chapter 8 the levels differ in health lost, not in chapters lost.
+
 ## Free sources checked from our machines on 2026-12-24
 | what | where | licence | state |
 |---|---|---|---|
