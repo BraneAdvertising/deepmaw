@@ -2463,3 +2463,9 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Tests: godot/test/fight/HouseChecks.cs, 6 checks; test/fight and test/modes all pass (newcomer 86 / 58 / 34 %).
 - Measured apart from the repository, with the real town and the breaking houses of h33/build fe2df1a: newcomer 96 / 71 / 46 % (Easy, Normal, Hard), only 24 duels each, so 9 points more or less; Normal median 108 s. Ambushes hardly happen there (0 to 0.08 a match; 0.07 to 0.2 on the stand-in): for the modes lane to look at.
 - Not verified: on screen; the cost of many bored houses at once; that the pieces look right.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the duel view
+- In the picture of a duel the rival's back stood between the eye and the hero. New: godot/game/Camera/FightView.cs, from duelView in js/meleecam.js: in a fight the eye stands aside, looks between the two and goes a little further back; steering and aim do not change, and it does nothing while the hero breathes fire or charges. `camera.Fight.Still = true` switches it off (reduced motion): not wired to the settings yet.
+- Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
+- Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
+- Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.

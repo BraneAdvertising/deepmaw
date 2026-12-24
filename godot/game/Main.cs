@@ -75,13 +75,13 @@ public partial class Main : Node3D
         if (warm) return;
         t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt();
-        if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) Hunt(); World.Step(); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); World.Events.Clear(); }   // a picture: play ahead without drawing
+        if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); World.Events.Clear(); }   // a picture: play ahead without drawing
         int n = shot != null || strip != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); isles.Follow((float)delta); look.Follow(Player.R); camera.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, (float)delta); }
-        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); stage.Draw(clock.Blend, camera, Player, (float)delta); splash.Draw((float)delta); Waters((float)delta);
+        if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); stage.Draw(clock.Blend, camera, Player, (float)delta); splash.Draw((float)delta); Waters((float)delta);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
         if (playFor > 0 && World.Time >= playFor) { playFor = 0; GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); GetTree().Quit(); }
