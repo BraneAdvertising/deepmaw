@@ -10,7 +10,7 @@ public enum Finish : byte { None, Gulp, Smash, Gnaw, Harvest }
 public sealed partial class Brawl
 {
     public const float FinishTime = 3;
-    static Finish Way(Species s) => s switch { Species.Gormaul => Finish.Smash, Species.Skritch => Finish.Gnaw, Species.Ferrox => Finish.Harvest, _ => Finish.Gulp };
+    internal static Finish Way(Species s) => s switch { Species.Gormaul => Finish.Smash, Species.Skritch => Finish.Gnaw, Species.Ferrox => Finish.Harvest, _ => Finish.Gulp };
     /// <summary>When something happens in it, in shares of its length: the two smashes, the bites, the burst of light at the end.</summary>
     public static readonly float[] Smashes = { 0.34f, 0.62f }, Gnaws = { 0.2f, 0.32f, 0.44f, 0.56f, 0.68f, 0.8f, 0.92f }; public const float Bursts = 0.86f;
 
