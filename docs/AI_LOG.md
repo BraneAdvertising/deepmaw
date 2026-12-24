@@ -4167,3 +4167,9 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Pictures: docs/art/port/story_6.jpg
 - Not verified: the sonar's sound, the wave motion of the boats and the leap in motion, a real graphics card, a human player. Core, city, fight, net tests not run on this state.
 - Chapter 8 is in the tree and can be played, but it is not finished (no picture looked at, balance open).
+
+## 2026-12-24, port, city lane (branch h33/build), part 16: the budget tool measured Low instead of High
+
+- `godot/game/Look/BudgetDemo.cs`: no second `Quality` beside the one Main makes. With two, the loading tour remembered the level while the first one was still walking through all of them, and set Low at the end (seen in a trace of `budget.sh isles`; also Low in the run for a view over the sea). So the table in docs/PORT_BUDGET.md that says High is most likely one of Low. `QualityDemo.cs:20` has the same second Quality, not changed.
+- The same view over the sea, R 150: 1.37 million triangles by the tool at Low, 4.50 million by the game's own counter at High. The outlines of the far towns (part 14) are 36 to 76 thousand of 4.0 to 4.5 million.
+- **Not verified yet:** that the tool now ends at High; four places are being measured while this is written, the numbers follow in the next part. The table in docs/PORT_BUDGET.md is still the old one. That players are not hit was read in the code, not played.
