@@ -35,7 +35,7 @@ export function initPrefs(game, audio, settings, save, o) {
   $('m-win').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; try { const p = b.dataset.v === '1' ? document.documentElement.requestFullscreen() : document.fullscreenElement && document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* not allowed here */ } });
   if (DESK) $('m-cap-row').style.display = 'none'; else {   /* frame limit: frames that come too early are skipped */
     const frame = game.raf; let due = 0, per = 0; const limited = (ts) => { if (!per) return frame(ts); if (ts < due - 1.5) { requestAnimationFrame(limited); return; } due = Math.max(due + per, ts); return frame(ts); };
-    seg('m-cap', [0, 30, 60, 120].includes(settings.cap) ? settings.cap : 0, (v) => { settings.cap = +v; per = settings.cap ? 1000 / settings.cap : 0; if (per && game.raf === frame) game.raf = limited; game.capMs = per; if (game.governor) { game.governor.cap = per; game.governor.reset(); } }); }
+    seg('m-cap', [0, 30, 60, 120].includes(settings.cap) ? settings.cap : 0, (v) => { settings.cap = +v; per = settings.cap ? 1000 / settings.cap : 0; if (per && game.raf === frame) game.raf = limited; game.userCap = per; /* not game.capMs: that gate on top of this one dropped every second frame that was due (20 fps for 30) */ if (game.governor) { game.governor.cap = per; game.governor.reset(); } }); }
   range('m-fov', or(settings.fov, 62), (v) => v + '\u00b0', (v) => { settings.fov = v; game.fovSet = v; });
   seg('m-ui', settings.ui || 1, (v) => { settings.ui = own = +v || 1; fitUi(); });
   seg('m-bw', settings.bw ? 1 : 0, (v) => { settings.bw = +v; document.body.classList.toggle('bw', v === '1'); });

@@ -36,7 +36,7 @@ function ferroxSwim(B, k) {
   const n = B.neck_1; if (n) { const p = n.userData.p0 || (n.userData.p0 = n.position.clone()); n.position.set(p.x, p.y + 0.38 * k, p.z - 0.54 * k); }
   for (const s of [1, -1]) { const S = s > 0 ? 'L' : 'R', u = B['upperarm_' + S], t = B['thigh_' + S]; if (u) { const x = u.userData.x0 === undefined ? (u.userData.x0 = u.position.x) : u.userData.x0; u.position.x = x - s * 0.14 * clamp((Math.abs(x) - 0.6) / 0.35, 0, 1) * k; } if (t) t.rotation.z -= s * 27 * D2R * k; }
 }
-const fr = (q) => (((q / TAU) % 1) + 1) % 1;
+const fr = (q) => (((q / TAU) % 1) + 1) % 1, real = (m) => !!(m && !m.stub && m.speed && m.vx !== undefined);
 function breast(q) {   /* one breaststroke cycle: pull (out to the sides and back at shoulder height, the elbows bending), recovery (hands in under the chin, shot forward), glide; the frog kick drives into the glide. GORMAUL's fore limbs are huge: swung straight down under the chest (or up over the back) they read as the whole body tipping over, so the hands stay within about 0.5 R of shoulder height (measured on the dived model: forward 75 reaches level ahead, raise lifts the hand as well as spreading it, the elbow bend lifts it) */
   const u = fr(q); let arm, raise, elb, hip, knee;
   if (u < 0.34) { const v = u / 0.34, s = Math.sin(Math.PI * v); arm = 75 - 60 * (1 - (1 - v) * (1 - v)); raise = 6 + 44 * s; elb = 15 + 80 * v * v; }
@@ -149,17 +149,20 @@ export function poseKaiju(S, c, M, st, dt) {
   if (S.px !== undefined && S.pR > 0) { const d = Math.hypot(g.position.x - S.px, g.position.z - S.pz) / R; if (d < 2.5 && Math.abs(R / S.pR - 1) < 0.2) v = d / dt; }
   S.px = g.position.x; S.pz = g.position.z; S.pR = R;
   if (mon && !mon.stub && mon.vx !== undefined) { const vc = Math.hypot(mon.vx, mon.vz) / R; if (vc > 0.01) v = vc; }   /* a Monster: its walking speed (Monster.update itself surges and slows the body with the stride: the measured speed would feed back) */
-  let vt = 0; const yw = g.rotation.y; if (S.yw !== undefined && dt > 0) { let dy = yw - S.yw; dy -= Math.round(dy / TAU) * TAU; vt = swp && swp.kind !== 'torso' ? 0 : Math.min(4, Math.abs(dy) / dt * ((S.shift || 0) + 0.6 * ri.legL)); } S.yw = yw;   /* turning on the spot: the hips swing round the body's centre (ahead of them, see Slot.shift), so the legs step */
+  let vt = 0; const yw = g.rotation.y; if (S.yw !== undefined && dt > 0) { let dy = yw - S.yw; dy -= Math.round(dy / TAU) * TAU; vt = swp && swp.kind !== 'torso' ? 0 : Math.min(4, Math.abs(dy) / dt * ((S.shift || 0) * (1 - 0.6 * heavy) + 0.6 * ri.legL)); } S.yw = yw;   /* turning on the spot: the hips swing round the body's centre (ahead of them, see Slot.shift), so the legs step */
   S.vt = damp(S.vt || 0, vt * up * (1 - swim), 6, dt); v = Math.hypot(v, S.vt);
   S.v = damp(S.v || 0, v, 8, dt);
   // cadence: the procedural stride rate (Monster.update a.stride: about 1.4 R per step for a heavy body, slowing as it grows) is the slow, heavy walk
   // that sells the size; a light body may step up to twice as often where its feet would otherwise skate far. The stance (a share duty of the cycle,
   // in which the planted foot sweeps back at the body's speed: linear for a light body, sinusoidal for a heavy one, whose body Monster.update slows as
   // a foot lands at st.phase = 0, pi) covers the ground with a long stride (up to Acap of hip swing) and a slow swing; past that the foot slips a little.
-  const duty = 0.6 - 0.1 * heavy, Amax = (quad ? 24 : 30) * (1 - 0.12 * heavy), Acap = quad ? 42 : 46, reach = (a) => 2 * ri.legK * Math.sin(a * D2R);
+  const duty0 = 0.6 - 0.1 * heavy, Amax = (quad ? 24 : 30) * (1 - 0.12 * heavy), Acap = quad ? 42 : 46, reach = (a) => 2 * ri.legK * Math.sin(a * D2R);
   let A = Amax * clamp(Math.max(amp, S.vt * 0.8), 0, 1) * up * (1 - air) * (1 - swim);
-  const base = st.stride > 0 ? st.stride : 0; let rate = base;
-  if (S.v > 0 && A > 1) { const lock = TAU * duty * S.v / reach(Acap); rate = base > 0 ? clamp(lock, base, base * (2 - clamp(heavy, 0, 1))) : lock; A = Math.max(A, Math.min(Acap, Math.asin(clamp(TAU * duty * S.v / Math.max(rate, 1e-3) / (2 * ri.legK), 0, 0.99)) / D2R)); }
+  let base = st.stride > 0 ? st.stride : 0; let duty = duty0;
+  if (S.vt > 0.05 && real(mon)) base = Math.max(base, Math.min(1.1 * S.vt / (1.5 - 1.06 * heavy), clamp(mon.speed() / (R * (1.5 - 1.06 * heavy)), 1.4, 7.5 - 4.2 * heavy)));   /* MOVEMENT: a turn is stepped as quickly as the walk steps at full pace, never quicker */
+  let rate = base;
+  if (S.v > 0 && A > 1) { const lock = TAU * duty0 * S.v / reach(Acap); rate = base > 0 ? clamp(lock, base, base * (2 - clamp(heavy, 0, 1))) : lock; if (!swimOn) duty = clamp(1.12 * rate * reach(Acap) / (TAU * S.v), Math.min(duty0, 0.27 + 0.8 * heavy), duty0); /* MOVEMENT: a body too quick for its legs runs: the foot stays on the ground only as long as the leg can follow it, and the body flies between two steps. The step rate is untouched */ A = Math.max(A, Math.min(Acap, Math.asin(clamp(TAU * duty * S.v / Math.max(rate, 1e-3) / (2 * ri.legK), 0, 0.99)) / D2R)); }
+  duty = S.duty = damp(S.duty || duty0, duty, 9, dt); const run = S.run = (1 - sm(0.4, 0.5, duty)) * up * (1 - air) * (1 - swim);
   S.cad = rate;   /* tests: the cadence in rad/s (two steps per cycle) */
   if (swim > 0.01) rate = rate * (1 - swim) + swim * (2.2 + 2.4 * clamp(S.v, 0, 2));
   if (flail) rate = 2.6 * TAU;
@@ -179,7 +182,7 @@ export function poseKaiju(S, c, M, st, dt) {
     const side = i ? 'R' : 'L', sg = i ? -1 : 1, off = i ? Math.PI : 0, [s, sw1] = wave(ph + off);
     // hind legs
     let hip = A * s + crouch * 25 + air * 38 - 10 * hv * up * (i ? 0 : 1) * amp;
-    let knee = 30 * amp * sw1 * up * (1 - swim) + crouch * 40 + air * 62 + (i ? 0 : 10 * hv * up);
+    let knee = (30 + 40 * run) * amp * sw1 * up * (1 - swim) + crouch * 40 + air * 62 + (i ? 0 : 10 * hv * up);
     let sP = null; if (swim > 0.01 || tread > 0.01) { sP = swimLimb(sp, quad, i, sq, swK, swD, swAir, SA ? SA.turn : 0, SA ? SA.brake || 0 : 0); const trd = sp === 'ferrox' ? 0 : tread; hip = hip * (1 - swim) + swim * sP.hip + trd * (18 + 16 * Math.sin(sq + off)); knee += swim * sP.knee + trd * (35 + 20 * Math.max(0, Math.cos(sq + off))); }
     if (flail) { hip = 30 * Math.sin(ph + off) + 20; knee = 40 + 35 * sw1; }
     // fore limbs: arms (bipeds) or front legs (quadrupeds)
@@ -233,12 +236,16 @@ export function poseKaiju(S, c, M, st, dt) {
   const gnd = up * (1 - air) * (1 - swim); if (gnd > 0.01 && B.foot_L && B.foot_R) {
     c.scene.updateMatrixWorld(true); _inv.copy(c.scene.matrixWorld).invert();
     const yl = _a.setFromMatrixPosition(B.foot_L.matrixWorld).applyMatrix4(_inv).y, yr = _a.setFromMatrixPosition(B.foot_R.matrixWorld).applyMatrix4(_inv).y;
-    B.hips.position.y += clamp(ri.footY0 - Math.min(yl, yr), -0.5 * hy, 0.5 * hy) * gnd;
+    let gy = clamp(ri.footY0 - Math.min(yl, yr), -0.5 * hy, 0.5 * hy);
+    if (gy < 0 && S.lod < 2 && real(mon)) gy *= 1 - 0.7 * clamp(ag * 1.5, 0, 1) * (1 - crouch);   /* MOVEMENT: a walking body keeps its height: the legs reach for the ground (feet: js/weight.js), it does not sink until a straight leg touches */
+    if (run > 0.001) {   /* MOVEMENT: in a run the body does not sink onto the lower foot: it rides at the height of the standing leg and flies in an arc from step to step (free fall over the time both feet are off) */
+      const u = fr(ph) % 0.5, fl = u > duty && duty < 0.49 ? (u - duty) / (0.5 - duty) : 0, T = (0.5 - duty) * TAU / Math.max(1, rate), h = Math.min(0.13, 9.8 * UNIT.u * T * T / (8 * R)); if (S.hgv === undefined || !(S.run0 > 0.001)) S.hgv = gy; if (!fl) S.hgv = damp(S.hgv, gy, 14, dt); gy += (S.hgv + 4 * h * fl * (1 - fl) - gy) * run; }
+    S.run0 = run; B.hips.position.y += gy * gnd;
   }
   B.hips.position.y += -imp * 0.075 + Math.sin(t * 1.4) * 0.012 * idle;   /* the weight landing on a heavy step, breathing */
 
   // ---------------- spine: lean, roar arch, flinch, twist into the turn, breathing; a swimmer undulates
-  let bend = (4 * ag + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && (roar || S.gs) ? rear * 0.2 : 0);
+  let bend = (4 * ag + 7 * run + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && (roar || S.gs) ? rear * 0.2 : 0);
   if (sp === 'ferrox') bend *= 1 - 0.9 * swim;   /* the spine is braced by the plates */
   if (eg) bend += 5 * (eg.lunge || 0) * Math.max(0, eg.dip || 0) - 3 * (eg.toss || 0);
   const twist = (lean * 14 + Math.cos(ph) * 5 * ag) * up + swim * Math.cos(sq) * (sp === 'gormaul' ? -9 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle;

@@ -14,10 +14,10 @@ import { KINDS } from './kinds.js';
 import { PITCH } from './city.js';
 import { GRID, siegeMode, powerSetup, powerTick, powerOff, powerDead } from './power.js';   /* POWER: blocks whose light has failed */
 
-const POOL_R = 17;      /* m: where a lamp's pool has faded to nothing */
-const POOL_H = 5.2;     /* m: the falloff height of a pool (smaller = tighter pool; a little under the real 6.8 m, so the far side of a street stays darker than the lamp side) */
+const POOL_R = 14.5;      /* m: where a lamp's pool has faded to nothing */
+const POOL_H = 3.9;     /* m: the falloff height of a pool (smaller = tighter pool; a little under the real 6.8 m, so the far side of a street stays darker than the lamp side) */
 const HEAD_Z = 1.2;     /* m: the lamp head hangs this far in front of its pole (kinds.js / model_props.js lamp) */
-const GAIN = 1.9;       /* pool brightness (times the surface colour) */
+const GAIN = 2.5;       /* pool brightness (times the surface colour) */
 const MARGIN = 24;      /* m of black around the city (clamped lookups outside the map read black) */
 
 const U = { uDmNLm: { value: null }, uDmNLr: { value: new THREE.Vector4(0, 0, 1, 1) } /* x0, z0, 1 / width, 1 / depth */, uDmNLk: { value: new THREE.Vector3(0, 0, 1.6) } /* gain, ground y, wall step (m) */, uDmPw: { value: null }, uDmNLs: { value: new THREE.Vector2(1, 1) } /* 1 / width, 1 / depth again, for the fragment stage */ };
@@ -70,7 +70,7 @@ function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.h
 /* one lamp's pool, seen from above: the light on the ground under a lamp POOL_H up, faded out at POOL_R. Stored as its square root (the shaders square it): smoother dark end in 8 bits */
 function sprite() {
   const n = 64, c = mk(n, n), g = c.getContext('2d'), gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-  for (let i = 0; i <= 20; i++) { const u = i / 20, r = u * POOL_R, e = Math.min(1, Math.max(0, (u - 0.5) / 0.5)), I = Math.pow(1 / (1 + (r / POOL_H) * (r / POOL_H)), 1.5) * (1 - e * e * (3 - 2 * e)), v = Math.sqrt(I) * 0.9; gr.addColorStop(u, `rgb(${Math.round(255 * v)},${Math.round(222 * v)},${Math.round(172 * v)})`); }
+  for (let i = 0; i <= 20; i++) { const u = i / 20, r = u * POOL_R, e = Math.min(1, Math.max(0, (u - 0.5) / 0.5)), I = Math.pow(1 / (1 + (r / POOL_H) * (r / POOL_H)), 1.5) * (1 - e * e * (3 - 2 * e)), v = Math.sqrt(I) * 0.9; gr.addColorStop(u, `rgb(${Math.round(255 * v)},${Math.round(214 * v)},${Math.round(156 * v)})`); }
   g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.fillStyle = gr; g.fillRect(0, 0, n, n); return c;
 }
 const lampOk = (e) => !!e.alive && !e.phys && !e.abs && !(e.top && e.top.s > 0) && !powerDead(e.x, e.z);
@@ -87,7 +87,7 @@ function paint(x0, z0, x1, z1) {
   /* window light on the pavement and up the wall: three stacked bands along the footprint, strongest at the wall */
   for (const b of B) {
     if (b.x1 + 6 < x0 || b.x0 - 6 > x1 || b.z1 + 6 < z0 || b.z0 - 6 > z1 || bldState(b) < 2) continue;
-    const f = Math.min(1.15, Math.max(0, (b.litChance ?? 0.5) * (b.litMul ?? 1) / 0.55)); if (f < 0.08) continue; const v = 0.17 * Math.sqrt(f);
+    const f = Math.min(1.15, Math.max(0, (b.litChance ?? 0.5) * (b.litMul ?? 1) / 0.55)); if (f < 0.08) continue; const v = 0.2 * Math.sqrt(f);
     c.strokeStyle = `rgb(${Math.round(255 * v)},${Math.round(206 * v)},${Math.round(150 * v)})`;
     for (const w of [2.4, 5.5, 10]) { c.lineWidth = w * k; c.strokeRect(X(b.x0), Z(b.z0), (b.x1 - b.x0) * k, (b.z1 - b.z0) * k); }
   }

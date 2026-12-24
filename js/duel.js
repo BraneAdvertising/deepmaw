@@ -40,7 +40,7 @@ export class Duel {
   tick(dt) {
     const b = this.b, m = this.m, G = this.G, o = b.rival; if (b.mode !== 'fight' || !this.can(o)) { this.release(); return false; }
     const S = this.S, D = b.d, R = m.R, dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, ang = Math.atan2(dx, dz), rch = reach(m, o), ring = S.ring * rch;
-    if (!this.active || this.o !== o) { this.active = true; this.o = o; this.press = 0; this.brT = 0; this.pd = d; this.close = 0; this.h = ang; this.ev = ''; this.mel = this.held = false; this.was.cd = o.cd.bite; this.set('approach'); }
+    if (!this.active || this.o !== o) { this.active = true; this.o = o; this.press = 0; this.brT = 0; this.pd = d; this.close = 0; this.h = ang; this.ev = ''; this.mel = this.held = false; this.was.cd = o.cd.bite; this.set('approach'); if (this.pounce) { this.pounce = false; if (m.lvl.dash && m.cd.dash <= 0) m.cast('dash'); this.rest = 0; this.run(o, 'snap'); } /* out of an ambush (js/instinct.js): no walk in, no stare */ }
     this.t += dt; this.rest -= dt; this.close += ((this.pd - d) / Math.max(dt, 1e-3) - this.close) * Math.min(1, 6 * dt); this.pd = d; const off = Math.abs(angDiff(m.yaw, ang)); b.breathHold = false; m.in.breath = false; m.in.look = 0; m.braced = (this.guardT -= dt) > 0;
     if (m.lock) { m.guardYaw = undefined; m.in.x = Math.sin(ang); m.in.z = Math.cos(ang); m.in.breath = false; m.in.bite = false; m.wind = null; this.ev = ''; this.locked = true; return true; }   /* FIGHT: shoulder against shoulder */ if (this.locked) { this.locked = false; if (m.stun > 0) this.dazed = true; else this.run(o, 'snap'); }
     if (headless(m)) { m.guardYaw = undefined; m.in.x = m.in.z = 0; m.low = 0; this.dazed = this.fell = true; return true; }   /* BODY: no head */
