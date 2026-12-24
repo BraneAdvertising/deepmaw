@@ -2325,6 +2325,39 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not run: run_all.sh as a whole, citylife on high and low after this. Not verified: a real graphics card (the branch with KHR_parallel_shader_compile has never run here), phones, online, frame cost of the road change.
 - Commits: 2257b4f, 238df33, 970da89, 4e9dc82 and the one that adds this entry.
 
+## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 2: lightning, snow, even drift, h33/next merged
+- Lightning (js/sky.js uFl, js/weather.js): it stands in the clouds, bright round the bolt, instead of turning the whole sky grey; a thinner bolt that tapers.
+- Snow, a new weather in Free Play, Feast and Duel (js/snow.js new, js/weather.js, js/wx.js WX.snow and WX.white): flakes come from the same draw call as the rain; whatever faces up under the open sky turns white, in patches that close; two wheel tracks in each lane; nothing under roofs. Compiled only in a match with snow. A story chapter can ask for it (snow: 0..1 in its cfg.wx). It is not among the kinds of "changing".
+- js/sky.js: each of the two dome pictures is shifted by its age, so clouds drift evenly and no edge doubles while one fades into the other; a tile every tenth of a second.
+- tools/test/sky.js: 4 more checks (snow). tools/test/weather.js: the menu row has six weathers, named; the rain's draw calls are counted while no time passes (a dome tile was counted by chance).
+- Cost, software, 960x540, Medium, ratio of medians to 8b32cd8, before the last merge: clear day street 1.02 and beach 0.97 (32 frames a build), night beach 1.00, rain street 1.01 and beach 1.00. Snow, street: 1.07 against a clear match of the old build. Single short runs scatter up to 1.10.
+- Tests, exit 0: weather, menu on c202f54; light, shore, mobile on 6b68945; ui on 3bf2837; on the merge 54dc233 smoke, sky, mobile, seam_city, light, restart_chunks, combat, look, seam, late. menu.js failed once on 3bf2837 (3 more geometries after two duels, limit 2) and passed on c202f54 (1 more); the unchanged 8b32cd8 has 2 more: near its limit without this lane.
+- Pictures: docs/art/r33/sky_snow_lightning_mist.jpg.
+- Looked at by eye: Low, Medium, High, Ultra; stage 1 at R 2, 20 and 60; clouds over 24 s as a row of six pictures. On the merge also the late lane's cloud deck over the new sky.
+- Not verified: a real graphics card; phones by eye; stages 2 and 3 by eye; the change from one weather to the next by eye; snow in co-op or online (there is no weather online); cost in stage 1; story chapters by eye; run_all.sh as a whole.
+- Not started: day passing into night within a match. Window light, lamp pools, bounced light and the far shadows are made once when a world is built, so this touches the building, ultra and speed lanes: the lead should decide.
+- For the city lane: the broken streaks of lamps in wet streets are still blotchy when seen steeply (js/surfaces.js dmLamps, the lead's file).
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 1: sky, clouds, moon, lamps, rain in Godot
+- Goal (lead, docs/PORT.md): replace LookStandIn; day, sunset, night and rainy night of the same places at R 0.4 and R 8.
+- Free work used (godot/LICENSES.md): cloud noise and density function of clayjohn/godot-volumetric-cloud-demo (MIT); moon map (MIT) and the ESO Milky Way (CC BY 4.0, NEEDS A CREDIT IN THE GAME) through Sky3D. Sky3D itself and "Clouds for Little Planets" were NOT tried in 4.8. The demo's own way, 54 to 96 steps for each pixel, was rejected on reading, not by measurement.
+- godot/game/Look: Look.cs (sun, moon, sky, fog, exposure; Hour and Now may change at any time), Tones.cs (the light of an hour, mixed by the height of the sun; under clouds), SkyDome.cs (the clouds of the whole sky as a picture, 1 of 256 tiles every 20th of a second, two pictures fade over, each shifted by its age), Lamps.cs (all lamps glow and throw a pool, the nearest 12 to 64 have real lights), Rain.cs, LookLevels.cs (Low, Medium, High, Ultra as data), LookDemo.cs with demo/look.tscn (stand-in city; --view=street|sky|sun|high|dome, --day=60).
+- godot/shaders/look: dome, sky, rain, pool, lamphead, wet.gdshaderinc (lk_wet: wet ground for any material), two stand-ins for the demo.
+- Outside the lane: Main.cs (Look instead of LookStandIn, --weather=, --level=, lamps, waits before quitting), shaders/ground.gdshader (include and one call), project.godot (three shader globals), LICENSES.md. LookStandIn.cs is still there, unused by Main.
+- Fault found: the game often did not end after a picture (5 of 6 runs in rain at night or on Low, always at shutdown, never in 16 runs of the old state). Quitting now waits until the compile counters stand still (Look.Settled): 6 of 6 end. That Godot cannot quit while it compiles in the background is my inference, not proven; quitting from the menu does not wait yet.
+- tools/port/look.sh: several pictures, two at a time.
+- Tests: core tests godot/test/city and modes passed (before the last changes, which touch no rules); godot/test/CoreTests not run. Pictures: docs/art/port/look_1.jpg (left stand-in, right new), look_2.jpg.
+- Not verified: card time (the budget is 6 ms on a GTX 1660 SUPER; nothing here can measure it); switching levels in play; a day passing (--day) by eye; clouds in motion; storm and mist; lightning is in the sky shader but nothing sets it off yet.
+- Open: monsters nearly black at night; sand very bright by day at R 0.4; the moon's glint on the sea stays bright in rain (sea shader, probably); windows of the stand-in are flat.
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 2: switching levels, lightning, night
+- Switching the level in play (demo/look.tscn -- --switch): the slowest picture after a change took 0.40 to 1.83 s in software, because the clouds were drawn again in one go. Now the new picture grows tile by tile while the old clouds stay: 0.29 to 0.57 s, where an ordinary picture takes 0.19 to 0.37 s; nothing compiled in play after Look.Warm(). Real card not measured. My first measurement was worthless (the engine caps delta at about 150 ms) and was replaced by a real clock.
+- Look.Warm() draws every level for two pictures behind the loading screen; Main does NOT call it yet (there is no loading screen).
+- Lightning (Now.Storm above 0.5): at most one in 4 s, two flickers, a soft swell with Look.Soft; Look.Thunder tells the sound lane when and how near. No visible bolt yet.
+- Night: a weak light without shadow from beyond the hero, so that it keeps an edge. By day a little less exposure (sand). Rain finer from high up, less haze in rain.
+- Faults of my own found by eye and fixed: that weak light mirrored as a white tongue in wet streets, and lit up the haze of Ultra.
+- Not verified: a passing day, clouds in motion, levels in the game itself (only in the demo), card time. Open: hero in rainy night still too dark; a small zigzag at the edge of a hole in storm clouds.
+- Picture: docs/art/port/look_3.jpg (lightning, dusk, storm, mist, rainy street, night at R 2).
 ## 2026-12-24 Round 33, movement lane (branch h33/anim), part 1: feet, falling and rising, roars, body carriage, hills
 - Goal (docs/ROUND33.md, "The movement lane"): weight and personality in how the four monsters stand, walk, turn, stop, wade, climb, roar and get up; feet that do not slide or sink; the step rate untouched.
 - First a measuring tool, tools/dev/gait.js (strips and numbers for the four at R 1, 8, 40; gj.sh keeps its page open, pairs.py makes before / after sheets, animcost.js times the poses). Ranked, worst first: swinging feet dragged on the ground or up to 0.3 R under it; no foot contact when wading; feet skating in turns; everything skating at R 1; get-up in half a second; roars switched on and off; SKRITCH's hind feet in the air uphill; a take-off and landing every frame downhill at R 8.
@@ -2641,6 +2674,17 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: anything by hand, a real gamepad (events were made by the program), trembling, a real graphics card, cost of the title scene, that Survival is as hard in the real town as the modes lane measured on its stand-in (houses now stop the monsters), the chapter-failed screen by eye, sound.
 - Seen, not mine: in the duel at 1:08 the camera is inside the hero's head when a wall is behind it.
 - Open: the small map shows only the first island (wish of the modes lane); World scale as a choice; online does not carry Dash, Stomp and Atomic; the person, parked cars, lids and helicopter are still plain shapes.
+## 2026-12-24 Port, look lane (branch h33/sky), part 3: the look in the real town, one set of levels
+- Merged port/next 0d25b41. Look reads game/Look/Quality.cs (Quality.Now, Changed, WantSsr when wet); LookLevels.cs is gone. Only the size of the cloud picture, the number of drops and of lamps with real lights stay in Look.cs (Parts).
+- Stage.cs uses Look instead of LookStandIn, Main has --weather=; FarLook.cs hands its factor to Look.Far, or it would write back the haze of another hour.
+- Lamps.Of(town): lamps along the town's streets and the boulevard. CITY LANE'S FILES, small insertions: shaders/city/house.gdshader (lit windows in the evening, on the photographed fronts too, wet walls), shaders/city/ground.gdshader (wet streets).
+- Night brighter in the shade.
+- Correction to part 1: core found the cause of the hang at quitting: one background thread on 4 cores (low_priority_thread_ratio, now 0.75), not the compiling as such.
+- Levels in play (demo, software): slowest picture after a switch 0.24 to 0.62 s.
+- Tests: godot/test and test/city exit 0. test/modes: 1 check FAILS ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %), with the same numbers on unchanged port/next.
+- Picture: docs/art/port/look_4.jpg (day, sunset, night, rainy night at R 3, dusk at R 30, beach at R 0.4).
+- Not verified: card time; Story, Survival and Online still use their own light; ruins at night (they have no lit windows); a passing day; the sea's light does not follow Look yet. Walls in the shade are nearly black at night.
+
 ## 2026-12-24 · core lane (h33/pc) · triangles of the street from 6.65 to 2.14 million
 **Cause:** the crowd was one batch as large as the island, drawn whole into every ring of the shadow map: 3.6 of 4.7 million shadow triangles at R 3.
 **Changed:** `game/Street/CrowdView.cs` (near: fine, with shadow, small bounds; far: rough mesh, no shadow, only what the camera sees), `StreetShapes.cs` (rough versions), `game/Scale/IslesView.cs` (islands cast shadows only from R 30 on), `game/World/IslandView.cs` (squares four times as large), `Stage.cs`; new `game/World/Parts.cs` (`--shot=... --parts` prints what each part costs, camera and shadows apart). The speed lane (h33/ultra) made the crowd smaller at the same time; its version replaces this one when it is merged.
@@ -2796,3 +2840,12 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Tests:** godot/test/same all passed, also with AVX, FMA, or all special instructions of the processor switched off (DOTNET_EnableHWIntrinsic=0). Town, sea and a duel take 1.9 s with ours and with the system's functions; a single sine takes two to three times as long. net_test all passed; giants 12 other loss patterns, none over the limit. Four programs, TOWN=1, 150 to 180 ms, 3 % lost: all passed. The game without a window prints the stored sums. One guest with pictures: 34 s of drawing beforehand on the software renderer, stayed in the match. fight 27, scale 12, city 15, story 24 PASS; godot/test and modes one FAIL each, as reported before.
 **Not verified:** Windows, the built package with `--same`, an ARM processor; the FIGHT=1 proof was not run again after this change; how long the drawing beforehand takes on a real card. During it the own monster stands on the beach and could be attacked.
 **Not covered:** System.Numerics in core/Body and core/Story (poses, story) may still differ between PCs; nothing online is decided by them.
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 4: core's join taken over; daylight shade, monsters at night, head lamps
+- Core (h33/pc fc02953) and I joined the look into the town at the same time. Theirs is the base now: Look.cs, Lamps.cs, SkyLevels.cs, Stage, Main and both city shaders; my own join of part 3 is replaced (its picture look_4.jpg shows the old one). Carried over: lightning, night fill light, cloud pictures that grow quietly when the level changes, haze fixes, brighter night.
+- Shade by day: 42 % of the light in the shade now comes warm from sunlit walls and streets instead of the blue sky; a little less contrast and saturation.
+- Look.Edge(monster): a cool edge light at night that lights monsters only (render layer 19). Main calls it for all of them.
+- game/Look/HeadLamps.cs, shaders/look/beam.gdshader: head lamps on the road, all cars in one draw call, nothing by day. shaders/street/car.gdshader: lamps glow at night. shaders/city/house.gdshader: windows half as bright.
+- Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
+- Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
+- Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.

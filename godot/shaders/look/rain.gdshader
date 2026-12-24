@@ -5,7 +5,7 @@ uniform vec3 fall = vec3(0.0, -1.0, 0.0); uniform vec3 moved; uniform vec3 eye; 
 varying float alpha;
 void vertex() {
 	vec4 r = INSTANCE_CUSTOM; bool near = r.w < 0.25; float B = near ? 1.3 * arm + 5.0 : 4.2 * arm + 14.0; vec3 c = eye + ahead * 0.38 * B; vec3 q = fract(r.xyz + (moved - c) / B) - 0.5; vec3 w = c + q * B; float d = distance(w, eye);
-	float len = (near ? 0.055 : 0.036) * B * (0.7 + 0.6 * fract(r.w * 57.3)), wide = (near ? 0.0016 : 0.0012) * B, seen = max(wide, pixel * d * 1.1);
+	float len = (near ? 0.055 : 0.036) * B * (0.7 + 0.6 * fract(r.w * 57.3)), wide = (near ? 0.0016 : 0.0012) * B * mix(1.0, 0.45, smoothstep(8.0, 60.0, arm)), seen = max(wide, pixel * d * 1.1);
 	alpha = (1.0 - smoothstep(0.36, 0.5, max(abs(q.x), max(abs(q.y), abs(q.z))))) * smoothstep(0.05, 0.3, d / B) * max(wide / seen, 0.16) * step(fract(r.w * 13.7), amount) * (near ? 0.35 : 0.5);
 	vec3 s = normalize(cross(fall, w - eye)); VERTEX = w - fall * len * (0.5 - VERTEX.y) + s * VERTEX.x * seen; MODELVIEW_MATRIX = VIEW_MATRIX;
 }
