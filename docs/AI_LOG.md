@@ -2260,6 +2260,27 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not run: run_all.sh as a whole, citylife on high and low after this. Not verified: a real graphics card (the branch with KHR_parallel_shader_compile has never run here), phones, online, frame cost of the road change.
 - Commits: 2257b4f, 238df33, 970da89, 4e9dc82 and the one that adds this entry.
 
+## 2026-12-24 Port, look lane (branch h33/sky), part 1: sky, clouds, moon, lamps, rain in Godot
+- Goal (lead, docs/PORT.md): replace LookStandIn; day, sunset, night and rainy night of the same places at R 0.4 and R 8.
+- Free work used (godot/LICENSES.md): cloud noise and density function of clayjohn/godot-volumetric-cloud-demo (MIT); moon map (MIT) and the ESO Milky Way (CC BY 4.0, NEEDS A CREDIT IN THE GAME) through Sky3D. Sky3D itself and "Clouds for Little Planets" were NOT tried in 4.8. The demo's own way, 54 to 96 steps for each pixel, was rejected on reading, not by measurement.
+- godot/game/Look: Look.cs (sun, moon, sky, fog, exposure; Hour and Now may change at any time), Tones.cs (the light of an hour, mixed by the height of the sun; under clouds), SkyDome.cs (the clouds of the whole sky as a picture, 1 of 256 tiles every 20th of a second, two pictures fade over, each shifted by its age), Lamps.cs (all lamps glow and throw a pool, the nearest 12 to 64 have real lights), Rain.cs, LookLevels.cs (Low, Medium, High, Ultra as data), LookDemo.cs with demo/look.tscn (stand-in city; --view=street|sky|sun|high|dome, --day=60).
+- godot/shaders/look: dome, sky, rain, pool, lamphead, wet.gdshaderinc (lk_wet: wet ground for any material), two stand-ins for the demo.
+- Outside the lane: Main.cs (Look instead of LookStandIn, --weather=, --level=, lamps, waits before quitting), shaders/ground.gdshader (include and one call), project.godot (three shader globals), LICENSES.md. LookStandIn.cs is still there, unused by Main.
+- Fault found: the game often did not end after a picture (5 of 6 runs in rain at night or on Low, always at shutdown, never in 16 runs of the old state). Quitting now waits until the compile counters stand still (Look.Settled): 6 of 6 end. That Godot cannot quit while it compiles in the background is my inference, not proven; quitting from the menu does not wait yet.
+- tools/port/look.sh: several pictures, two at a time.
+- Tests: core tests godot/test/city and modes passed (before the last changes, which touch no rules); godot/test/CoreTests not run. Pictures: docs/art/port/look_1.jpg (left stand-in, right new), look_2.jpg.
+- Not verified: card time (the budget is 6 ms on a GTX 1660 SUPER; nothing here can measure it); switching levels in play; a day passing (--day) by eye; clouds in motion; storm and mist; lightning is in the sky shader but nothing sets it off yet.
+- Open: monsters nearly black at night; sand very bright by day at R 0.4; the moon's glint on the sea stays bright in rain (sea shader, probably); windows of the stand-in are flat.
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 2: switching levels, lightning, night
+- Switching the level in play (demo/look.tscn -- --switch): the slowest picture after a change took 0.40 to 1.83 s in software, because the clouds were drawn again in one go. Now the new picture grows tile by tile while the old clouds stay: 0.29 to 0.57 s, where an ordinary picture takes 0.19 to 0.37 s; nothing compiled in play after Look.Warm(). Real card not measured. My first measurement was worthless (the engine caps delta at about 150 ms) and was replaced by a real clock.
+- Look.Warm() draws every level for two pictures behind the loading screen; Main does NOT call it yet (there is no loading screen).
+- Lightning (Now.Storm above 0.5): at most one in 4 s, two flickers, a soft swell with Look.Soft; Look.Thunder tells the sound lane when and how near. No visible bolt yet.
+- Night: a weak light without shadow from beyond the hero, so that it keeps an edge. By day a little less exposure (sand). Rain finer from high up, less haze in rain.
+- Faults of my own found by eye and fixed: that weak light mirrored as a white tongue in wet streets, and lit up the haze of Ultra.
+- Not verified: a passing day, clouds in motion, levels in the game itself (only in the demo), card time. Open: hero in rainy night still too dark; a small zigzag at the edge of a hole in storm clouds.
+- Picture: docs/art/port/look_3.jpg (lightning, dusk, storm, mist, rainy street, night at R 2).
+
 ## 2026-12-24 Round 33, movement lane (branch h33/anim), part 1: feet, falling and rising, roars, body carriage, hills
 - Goal (docs/ROUND33.md, "The movement lane"): weight and personality in how the four monsters stand, walk, turn, stop, wade, climb, roar and get up; feet that do not slide or sink; the step rate untouched.
 - First a measuring tool, tools/dev/gait.js (strips and numbers for the four at R 1, 8, 40; gj.sh keeps its page open, pairs.py makes before / after sheets, animcost.js times the poses). Ranked, worst first: swinging feet dragged on the ground or up to 0.3 R under it; no foot contact when wading; feet skating in turns; everything skating at R 1; get-up in half a second; roars switched on and off; SKRITCH's hind feet in the air uphill; a take-off and landing every frame downhill at R 8.
@@ -2509,6 +2530,36 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Tests before the merge below: core 54, city 13, fight 27, scale 12, sound 9, story 24 PASS; modes 1 FAIL and net_test 3 FAIL, the four known from port/next with the same numbers.
 - Seen: docs/art/port/fields_isles.jpg. Not verified: frame time on a real card; anything in motion; story scene and monsters in Survival after the KaijuView change (online and sea demo seen); an island with its woods being swallowed.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): houses in a fight
+- Goal, from the lead: houses as cover.
+- core/Combat/Collateral.cs (new, ISystem after Brawl and Army): the ray bores room by room (about 0.8 s a room at R 3, 0.3 s at R 8, faster at higher levels), tail, dash, thrown bodies, stomp, Atomic Breath and shells break rooms through Breaking.Strike. Below R 1.92 a body only scratches. It looks for a Breaking in World.Systems and does nothing without one.
+- Brawl.Walls: a ray ends at a house. Match sets it to World.Obstacles when that also answers ICover: what stops a body stops a ray (the test runner's stand-in houses stop neither). Beam.Wall says that a house stops the beam.
+- Duelist: hit by a ray, it steps to the side where a house comes between, if there is one. Army: Streets.Of(Town), the streets of the real town.
+- Tests: godot/test/fight/HouseChecks.cs, 6 checks; test/fight and test/modes all pass (newcomer 86 / 58 / 34 %).
+- Measured apart from the repository, with the real town and the breaking houses of h33/build fe2df1a: newcomer 96 / 71 / 46 % (Easy, Normal, Hard), only 24 duels each, so 9 points more or less; Normal median 108 s. Ambushes hardly happen there (0 to 0.08 a match; 0.07 to 0.2 on the stand-in): for the modes lane to look at.
+- Not verified: on screen; the cost of many bored houses at once; that the pieces look right.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the duel view
+- In the picture of a duel the rival's back stood between the eye and the hero. New: godot/game/Camera/FightView.cs, from duelView in js/meleecam.js: in a fight the eye stands aside, looks between the two and goes a little further back; steering and aim do not change, and it does nothing while the hero breathes fire or charges. `camera.Fight.Still = true` switches it off (reduced motion): not wired to the settings yet.
+- Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
+- Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
+- Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): grabbing a smaller one
+- From js/melee_grab.js: before a monster swallows another one it has it in its jaws for 1.1 s; the prey pulls itself free with bite pressed again and again (5 to 7 pulls at the limit of size, more for bigger eaters, no chance from 3.5 times the size on). Rivals get away by chance (on top of their Dodge), a beaten one never. From 8 times the size on it is a morsel and goes down at once. Who gets away has lost flesh, is untouchable for 1 s and safe from this eater for 3.5 s.
+- It is one more Attack, `Seize`, always in Phase.Hold, the prey has Holder: poses, HUD and the online state read it as any hold. New event Seize; getting away is Free as before. Every swallow goes through it: the prey is moved to the jaws and lifted.
+- Changed: core/Combat/Brawl.cs, Fighter.cs, Tuning.cs; insertions: core/Sim/World.cs (event), core/Modes/IBrawl.cs (Seize, Seizes, Held), core/Modes/Match.cs (Swallows asks first), core/Modes/Pilot.cs (the test player pulls when it is about to be swallowed, a newcomer 2.8 times a second).
+- Tests: godot/test/fight/SeizeChecks.cs, 6 checks; test/fight, test/modes (newcomer 86 / 58 / 34 %) and test (52) all pass; the game builds.
+- Seen on the way: if the test player also pulls during ordinary bites, a newcomer wins 68 instead of 58 % on Normal (500 duels). Whoever really hammers the key there has that advantage.
+- Not verified: on screen, online, five different ways of holding as on the web (here one for all species).
+
+## 2026-12-24 Port, fight lane (branch h33/fight): hunters of the sea, rules only
+- godot/core/Combat/Hunters.cs, from js/leviathan.js with its sizes: bull, tiger and great white shark, megatooth, old bull whale, colossal squid, nightgape, by the size of the swimmer and the depth of the water. They circle and are seen, stop and open their jaws, rush in a nearly straight line, pass, and must turn. Nothing in the first 40 s of a match or the first 10 s of a swim, none on land or on somebody who lies beaten, one per swimmer, three in all. They wound (never below 8 % health) and never swallow. Bites, tail, dash, stomp and ray hurt them; at 35 % they flee; one that is small enough is eaten whole; a beaten one leaves pieces of flesh.
+- Not carried over: the squid holds nobody (it bites, 13 % instead of 6.5 % a hit), hunters lose no body parts, no ribbon of a dark shape on the water, no names called out.
+- Insertions: core/Sim/World.cs (events Fin, Lunge, Maul, Beaten), core/Modes/Setup.cs (Hunters = true), core/Modes/Match.cs (makes them, Match.Hunters).
+- Tests: godot/test/fight/SeaChecks.cs, 8 checks (91 % of the rushes hit who stays, 1 % who swims aside at the warning); test/fight and test/modes all pass, newcomer 86 / 58 / 34 %.
+- Not verified: on screen (nobody draws them yet), the giants in really deep water, a hero that dives, rivals that should swim aside (they do not).
+
 ## 2026-12-24 Port, interface lane (branch h33/ui): gamepad, living title, first five minutes, accessibility; story and Survival in the real game
 - Goal (lead): gamepad through everything with pictures and remapping; a title with the real engine scene; the coach for the engine version; accessibility. Also: messages of the fight, story and modes lanes.
 - Merged h33/fight, h33/online, port/next (town, sky, quality levels, story).
@@ -2534,24 +2585,23 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - The surface is drawn "from below" only when the lens is under water (`eye_wet`, set by SeaView.Follow); before, backs of crests showed as thin green lines.
 - Seen: docs/art/port/sea_low_eye.jpg (3, 5, 7 s; under water), also at 1.7 m, at sunset, and from the sea towards the land. `--probe --gale=1` PASS. No rules touched, rules tests not run again. Not verified: the story scene itself, the moment the lens crosses the surface, a real card.
 
+## 2026-12-24 Port, look lane (branch h33/sky), part 3: the look in the real town, one set of levels
+- Merged port/next 0d25b41. Look reads game/Look/Quality.cs (Quality.Now, Changed, WantSsr when wet); LookLevels.cs is gone. Only the size of the cloud picture, the number of drops and of lamps with real lights stay in Look.cs (Parts).
+- Stage.cs uses Look instead of LookStandIn, Main has --weather=; FarLook.cs hands its factor to Look.Far, or it would write back the haze of another hour.
+- Lamps.Of(town): lamps along the town's streets and the boulevard. CITY LANE'S FILES, small insertions: shaders/city/house.gdshader (lit windows in the evening, on the photographed fronts too, wet walls), shaders/city/ground.gdshader (wet streets).
+- Night brighter in the shade.
+- Correction to part 1: core found the cause of the hang at quitting: one background thread on 4 cores (low_priority_thread_ratio, now 0.75), not the compiling as such.
+- Levels in play (demo, software): slowest picture after a switch 0.24 to 0.62 s.
+- Tests: godot/test and test/city exit 0. test/modes: 1 check FAILS ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %), with the same numbers on unchanged port/next.
+- Picture: docs/art/port/look_4.jpg (day, sunset, night, rainy night at R 3, dusk at R 30, beach at R 0.4).
+- Not verified: card time; Story, Survival and Online still use their own light; ruins at night (they have no lit windows); a passing day; the sea's light does not follow Look yet. Walls in the shade are nearly black at night.
+
 ## 2026-12-24 · core lane (h33/pc) · triangles of the street from 6.65 to 2.14 million
 **Cause:** the crowd was one batch as large as the island, drawn whole into every ring of the shadow map: 3.6 of 4.7 million shadow triangles at R 3.
 **Changed:** `game/Street/CrowdView.cs` (near: fine, with shadow, small bounds; far: rough mesh, no shadow, only what the camera sees), `StreetShapes.cs` (rough versions), `game/Scale/IslesView.cs` (islands cast shadows only from R 30 on), `game/World/IslandView.cs` (squares four times as large), `Stage.cs`; new `game/World/Parts.cs` (`--shot=... --parts` prints what each part costs, camera and shadows apart). The speed lane (h33/ultra) made the crowd smaller at the same time; its version replaces this one when it is merged.
 **Numbers (High, 960 x 540, software drawing), camera + shadows:** R 0.4: 1.80 million triangles, 264 calls. R 3: 2.14 million, 343 calls (before: 6.65 million, 441). R 20, before the larger squares: 2.36 million, 551 calls.
 **Tests:** builds; duel from a plain start plays and closes (exit 0); pictures at R 0.4 and 3 looked at, nobody missing at the edges. The rule tests were not run again: no rule was changed.
 **Not verified:** a real graphics card; the step from the fine to the rough version while walking (only still pictures were looked at).
-
-## 2026-12-24 Port, look lane (branch h33/sky), part 1: sky, clouds, moon, lamps, rain in Godot
-- Goal (lead, docs/PORT.md): replace LookStandIn; day, sunset, night and rainy night of the same places at R 0.4 and R 8.
-- Free work used (godot/LICENSES.md): cloud noise and density function of clayjohn/godot-volumetric-cloud-demo (MIT); moon map (MIT) and the ESO Milky Way (CC BY 4.0, NEEDS A CREDIT IN THE GAME) through Sky3D. Sky3D itself and "Clouds for Little Planets" were NOT tried in 4.8. The demo's own way, 54 to 96 steps for each pixel, was rejected on reading, not by measurement.
-- godot/game/Look: Look.cs (sun, moon, sky, fog, exposure; Hour and Now may change at any time), Tones.cs (the light of an hour, mixed by the height of the sun; under clouds), SkyDome.cs (the clouds of the whole sky as a picture, 1 of 256 tiles every 20th of a second, two pictures fade over, each shifted by its age), Lamps.cs (all lamps glow and throw a pool, the nearest 12 to 64 have real lights), Rain.cs, LookLevels.cs (Low, Medium, High, Ultra as data), LookDemo.cs with demo/look.tscn (stand-in city; --view=street|sky|sun|high|dome, --day=60).
-- godot/shaders/look: dome, sky, rain, pool, lamphead, wet.gdshaderinc (lk_wet: wet ground for any material), two stand-ins for the demo.
-- Outside the lane: Main.cs (Look instead of LookStandIn, --weather=, --level=, lamps, waits before quitting), shaders/ground.gdshader (include and one call), project.godot (three shader globals), LICENSES.md. LookStandIn.cs is still there, unused by Main.
-- Fault found: the game often did not end after a picture (5 of 6 runs in rain at night or on Low, always at shutdown, never in 16 runs of the old state). Quitting now waits until the compile counters stand still (Look.Settled): 6 of 6 end. That Godot cannot quit while it compiles in the background is my inference, not proven; quitting from the menu does not wait yet.
-- tools/port/look.sh: several pictures, two at a time.
-- Tests: core tests godot/test/city and modes passed (before the last changes, which touch no rules); godot/test/CoreTests not run. Pictures: docs/art/port/look_1.jpg (left stand-in, right new), look_2.jpg.
-- Not verified: card time (the budget is 6 ms on a GTX 1660 SUPER; nothing here can measure it); switching levels in play; a day passing (--day) by eye; clouds in motion; storm and mist; lightning is in the sky shader but nothing sets it off yet.
-- Open: monsters nearly black at night; sand very bright by day at R 0.4; the moon's glint on the sea stays bright in rain (sea shader, probably); windows of the stand-in are flat.
 
 ## 2026-12-24 · core lane (h33/pc) · speed lane and look lane joined: sky, weather and night over the real town, inside the triangle budget
 **Merged:** h33/ultra 35be527 (its crowd and tree drawing replaces mine; joined with the felled trees and rocks of the nature lane; its KaijuPack stays unused, because the kaiju lane's KaijuModel already makes one mesh), h33/sky d98bbbe.
@@ -2625,21 +2675,6 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Known weak: right against the camera at R 0.4 a thin dust cloud still shows a few square steps. Ray end on bodies and at sea never ran. Water splashes belong to Sea/Splashes.Burst, not called yet.
 - Next: tanks, launchers, helicopters, jets and soldiers with levels of detail and their wrecks.
 
-## 2026-12-24 Port, fight lane (branch h33/fight): houses in a fight
-- Goal, from the lead: houses as cover.
-- core/Combat/Collateral.cs (new, ISystem after Brawl and Army): the ray bores room by room (about 0.8 s a room at R 3, 0.3 s at R 8, faster at higher levels), tail, dash, thrown bodies, stomp, Atomic Breath and shells break rooms through Breaking.Strike. Below R 1.92 a body only scratches. It looks for a Breaking in World.Systems and does nothing without one.
-- Brawl.Walls: a ray ends at a house. Match sets it to World.Obstacles when that also answers ICover: what stops a body stops a ray (the test runner's stand-in houses stop neither). Beam.Wall says that a house stops the beam.
-- Duelist: hit by a ray, it steps to the side where a house comes between, if there is one. Army: Streets.Of(Town), the streets of the real town.
-- Tests: godot/test/fight/HouseChecks.cs, 6 checks; test/fight and test/modes all pass (newcomer 86 / 58 / 34 %).
-- Measured apart from the repository, with the real town and the breaking houses of h33/build fe2df1a: newcomer 96 / 71 / 46 % (Easy, Normal, Hard), only 24 duels each, so 9 points more or less; Normal median 108 s. Ambushes hardly happen there (0 to 0.08 a match; 0.07 to 0.2 on the stand-in): for the modes lane to look at.
-- Not verified: on screen; the cost of many bored houses at once; that the pieces look right.
-
-## 2026-12-24 Port, fight lane (branch h33/fight): the duel view
-- In the picture of a duel the rival's back stood between the eye and the hero. New: godot/game/Camera/FightView.cs, from duelView in js/meleecam.js: in a fight the eye stands aside, looks between the two and goes a little further back; steering and aim do not change, and it does nothing while the hero breathes fire or charges. `camera.Fight.Still = true` switches it off (reduced motion): not wired to the settings yet.
-- Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
-- Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
-- Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.
-
 ## 2026-12-24 Web, story lane: rivals wait at every start of a chapter (branch h33/story, on h33/next)
 
 - Found by the play lane: only the first time a chapter was opened in a visit did the rivals wait for the introduction; after a defeat or Restart they ate alone for 13 to 22 s while the hero was held.
@@ -2675,3 +2710,20 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Tests:** godot/test/same all passed, also with AVX, FMA, or all special instructions of the processor switched off (DOTNET_EnableHWIntrinsic=0). Town, sea and a duel take 1.9 s with ours and with the system's functions; a single sine takes two to three times as long. net_test all passed; giants 12 other loss patterns, none over the limit. Four programs, TOWN=1, 150 to 180 ms, 3 % lost: all passed. The game without a window prints the stored sums. One guest with pictures: 34 s of drawing beforehand on the software renderer, stayed in the match. fight 27, scale 12, city 15, story 24 PASS; godot/test and modes one FAIL each, as reported before.
 **Not verified:** Windows, the built package with `--same`, an ARM processor; the FIGHT=1 proof was not run again after this change; how long the drawing beforehand takes on a real card. During it the own monster stands on the beach and could be attacked.
 **Not covered:** System.Numerics in core/Body and core/Story (poses, story) may still differ between PCs; nothing online is decided by them.
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 4: core's join taken over; daylight shade, monsters at night, head lamps
+- Core (h33/pc fc02953) and I joined the look into the town at the same time. Theirs is the base now: Look.cs, Lamps.cs, SkyLevels.cs, Stage, Main and both city shaders; my own join of part 3 is replaced (its picture look_4.jpg shows the old one). Carried over: lightning, night fill light, cloud pictures that grow quietly when the level changes, haze fixes, brighter night.
+- Shade by day: 42 % of the light in the shade now comes warm from sunlit walls and streets instead of the blue sky; a little less contrast and saturation.
+- Look.Edge(monster): a cool edge light at night that lights monsters only (render layer 19). Main calls it for all of them.
+- game/Look/HeadLamps.cs, shaders/look/beam.gdshader: head lamps on the road, all cars in one draw call, nothing by day. shaders/street/car.gdshader: lamps glow at night. shaders/city/house.gdshader: windows half as bright.
+- Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
+- Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
+- Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.
+
+## 2026-12-24 Port, land and sea (branch h33/nature): the weather of the match reaches sky, sea and trees
+- The weather chosen in the menu did nothing: Main read only --weather, and nothing set World.Sea.Gale. Now World takes it from MatchSetup.Weather (storm 1, rain 0.3), Stage gives the same weather to the sky (also in Survival), --weather fills the setup. Waves are part of the rules, so this is in core. Online starts its world from the seed alone and stays calm.
+- Merged port/next f4d8bba: PlantsView keeps the herds of the core lane and my falling leaves; Stage, KaijuView, SeaView, ground.gdshader both sides.
+- godot/test/same: the stored sums are new, because fields, hedges and boulders change what lies on the island; ground, waves and houses kept their sums.
+- Seen: docs/art/port/storm_land.jpg (storm in the wheat, on the beach; clear day). The full scene needs so much memory now that three at a time were killed on this machine: one at a time.
+- Tests: city, fight 62, scale, sound PASS. New check "the weather of the match moves the sea" PASS. FAIL, all of them also on plain port/next f4d8bba with the same numbers: core 1 ("houses stop the small", R 3 at x 43, limit 40), modes 2 (newcomer 70 / 45 / 33 %; Feast never won), story 1 (police 100 / 100 / 83 %). net_test 1: the giants test that depends on the loss pattern (459 m, limit 360).
+- Not verified: real card, motion, Survival in a storm, thunder and wind sounds (SoundView has its own Gale, not linked by me).

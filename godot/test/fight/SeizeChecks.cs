@@ -1,0 +1,21 @@
+using System; using System.Linq; using Deepmaw.Core; using Deepmaw.Core.Combat; using Deepmaw.Core.Modes;
+/// <summary>Being swallowed is a fight as well: the grab before the swallow (Brawl.Seize).</summary>
+static class SeizeChecks
+{
+    /// <summary>An eater of size q beside a prey of size 1 in a match without a truce. pull: seconds between two pulls, 0: it does not pull.</summary>
+    static (Match g, World w, Brawl b, float eaten, bool seized, bool free) Meet(float q, float pull, uint seed = 3, bool preyIsHero = true, Level level = Level.Normal, float down = 0)
+    {
+        var s = Setup.Duel(seed, Species.Gormaul, level); s.Truce = 0; s.StartR = 3; s.Army = false; s.Events = false; var w = new World(seed); var b = new Brawl(); var g = new Match(w, s, b); var rival = g.Minds[0].M; var prey = preyIsHero ? g.Hero : rival; var eater = preyIsHero ? rival : g.Hero;
+        eater.Mass = Growth.MassOf(3 * q); eater.R = eater.PrevR = eater.PeakR = 3 * q; w.Step(); w.Events.Clear(); if (down > 0) b[prey.Id].Down = down; prey.X = 0; prey.Z = 0; eater.X = 0; eater.Z = -0.75f * (eater.R + prey.R); eater.Yaw = 0; bool seized = false, free = false; float at = 0, next = 0, t0 = w.Time;
+        for (int i = 0; i < 120 && prey.Alive && !free; i++) { if (pull > 0 && w.Time >= next) { prey.In.Bite = true; next = w.Time + pull; } if (!preyIsHero) eater.In = default; w.Step(); foreach (var e in w.Events) { if (e.Kind == EventKind.Seize) { seized = true; at = w.Time; } if (e.Kind == EventKind.Free) free = true; } w.Events.Clear(); if (!seized) { eater.X = 0; eater.Z = -0.75f * (eater.R + prey.R); eater.Yaw = 0; prey.X = prey.Z = 0; } }
+        return (g, w, b, prey.Alive ? -1 : w.Time - (at > 0 ? at : t0), seized, free);
+    }
+    public static void Run(Action<string, bool, string> Check)
+    {
+        { var r = Meet(1.5f, 0); Check("grab: a smaller one is held for about a second, then swallowed", r.seized && r.eaten is > 0.9f and < 1.4f, $"{r.eaten:F2} s"); }
+        { var r = Meet(1.5f, 0.09f); Check("grab: who pulls hard enough gets away, hurt but alive", r.free && r.eaten < 0 && r.b.Health(0) is > 0.1f and < 1, $"health {r.b.Health(0):F2}"); for (int i = 0; i < 150; i++) { r.w.Step(); r.w.Events.Clear(); } Check("grab: and is not seized again at once", r.g.Hero.Alive, ""); }
+        { var r = Meet(4.5f, 0.08f); Check("grab: far too big: no chance", r.eaten > 0 && !r.free, ""); }
+        { var r = Meet(9, 0.08f); Check("grab: a morsel goes down at once", r.eaten is >= 0 and < 0.2f && !r.seized, $"{r.eaten:F2} s"); }
+        { int Away(Level l, float down) => Enumerable.Range(1, 300).Count(i => Meet(1.4f, 0, (uint)i, false, l, down).free); int e = Away(Level.Easy, 0), h = Away(Level.Brutal, 0), d = Away(Level.Brutal, 3); Check("grab: rivals get away now and then, the better ones more often, a beaten one never", e is > 2 and < 45 && h > e && h < 100 && d == 0, $"Easy {e / 3f:F0} %, Brutal {h / 3f:F0} %, beaten {d}"); }
+    }
+}

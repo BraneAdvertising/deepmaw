@@ -41,19 +41,20 @@ public partial class Main : Node3D
         var began = Stopwatch.StartNew(); shot = Arg("shot"); shotAfter = shot == null ? -1 : ArgF("after", 2); bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
-        Setup ??= new MatchSetup { Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules == null);   // a match ends with the city; walking free goes on
+        Setup ??= new MatchSetup { Weather = Enum.TryParse<Weather>(Arg("weather", "clear"), true, out var sky) ? sky : Weather.Clear, Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules == null);   // a match ends with the city; walking free goes on
         float th = ArgF("place", MathF.PI / 2), r = Setup.StartR, d = World.Island.CoastAt(th) - (6 + 3 * r);
         if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Combat.Brawl(), World.Town); Player = World.Match.Hero; }
         else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
         Player.Frenzy = new Frenzy();
         if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = World.Island.HeightAt(Player.X, Player.Z); }
-        AddChild(stage = new Stage(World, Setup.Hour, Arg("weather", "clear"))); AddChild(new Quality());
+        AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality());
         AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); AddChild(drift = new Drift(World)); AddChild(splash = new Splashes(World) { Sea = sea });
         AddChild(isles = new IslesView(World)); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; AddChild(fx = new Fx { Ground = (x, z) => MathF.Max(0, World.Island.HeightAt(x, z)) });
         AddChild(hero = new KaijuView(Player)); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
         if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
         Fx.Body(hero); foreach (var (_, v) in others) Fx.Body(v);
+        Look.Edge(hero); foreach (var (_, v) in others) Look.Edge(v);
         AddChild(camera = new ChaseCamera(Player));
         camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
         AddChild(controls = new Controls(camera));
