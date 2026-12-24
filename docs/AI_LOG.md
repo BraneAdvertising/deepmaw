@@ -5004,3 +5004,20 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+
+## 2026-12-24: late lane (h33/late), GORMAUL, sixth pass, engine and web
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: 134f7b43 (tools), and the commits after it
+- Goal (lead, 18:21 and 21:14 UTC): by the owner's picture: short broad snout, one brow ridge with small thorns at its ends, dense fine hair, thick hands and a real fist, cut chest and belly, flat rock plates; beside the two pictures; then the web's copy.
+- Changed:
+  - `tools/ape/ape.py`: `short()` draws everything below the eyes back and out; two round nostrils that look forward; a lower single ridge, smaller eyes; longer lower canines; thicker fingers, thumb and palm; deeper cuts between chest and belly muscles; thicker ear shell.
+  - `tools/ape/rig.py`: jaw and lip shapes follow the new muzzle; `heat` tries again larger and shaken by 0.0002 when Blender finds no weights (form 2 failed that way, and the build scripts went on with the old mesh of form 2 without a word: seen in the picture, built again).
+  - `tools/ape/parts.py`, `mesh.py`: twice as many, shorter and narrower locks, one flat strip each; a crest, a beard, hair on neck and nape; flatter plates, short thorns.
+  - `tools/ape/paint.py`: darker wet leather, veins on the upper arm.
+  - `tools/ape/glb.py`: `sane()`: corners without a normal or tangent made an invalid pixel, which the bloom turned into a white square on the titan's hand. All twelve files mended (170 to 258 corners each, 0 left).
+  - `godot/shaders/kaiju_fur.gdshader`: the tips of the hair thin out in a fine grain instead of a hard cut (merged with the wet hides of port/next).
+  - `godot/assets/kaiju/gormaul_*`, `hide/gormaul_*`; `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`.
+- Triangles: engine f0 38,748, f1 38,794, f2 58,622, f3 59,427. Web f0 25,448, f1 25,594, f2 39,922, f3 41,627; 17 draws.
+- For the fist: `x_finger_1`, `x_finger_2` turned by about +62 degrees round x, `x_thumb` (20, 0, -30 on the right). The thumb lies beside the fist, not across it.
+- Tests: godot/test 305 passed, 0 failed (before the corners were mended). Web tests: see the next addition.
+- Not verified: a real graphics card, frame time (the hair has twice as many strips, the same triangles), Windows, phones by eye, the roar in motion.
