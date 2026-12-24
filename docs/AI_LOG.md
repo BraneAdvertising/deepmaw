@@ -1958,3 +1958,19 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
 - Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
 - Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.
+
+## 2026-12-24 · modes lane (h33/modes) · the port's progress: save file, medals, rewards, story map
+**Goal (from the lead session):** core/Progress and game/Progress: a save that survives a half-written file, medals and their conditions, end-of-match rewards, the story chapters as data for the interface.
+**Merged** origin/port/next (conflicts in this log and godot/test/Program.cs: both sides kept; the two checks there were the same in another order).
+**New**
+- `godot/core/Progress/SafeFile.cs`: writes beside the old file, pushes it to the disk, then changes the names; the version before stays as .bak, a broken one is put aside as .broken and never becomes the backup. The reader takes the first whole one of file, .new, .bak.
+- `Profile.cs`: records per mode, medals, who beat whom, monsters earned, chapters done and how the hero enters the next one. Nonsense in the file becomes "nothing yet"; what a newer version wrote is kept.
+- `Rewards.cs`: what a finished match or chapter adds and what of it is news. Medals add up over matches (the web kept only the best match). A win on Hard now gives its medal (the end screen shows another goal in that place, so it could never be earned).
+- `StoryMap.cs`: the 13 chapters; texts, goals and sizes were taken from the running web code by a script, not typed. Places on the map are a first guess. `Ready` is false for all: no chapter can be played in the port yet.
+- `godot/game/Progress/Keep.cs`: where the file is (user://progress.json). Pictures and the bot do not touch it, except with --saveas=<file>.
+- `godot/test/modes/ProgressChecks.cs`: 14 checks, run with the others.
+**Changed, created by others:** `godot/game/Ui/GameLink.cs`: Finish asks Keep for the news; its own best.cfg is gone (old scores are taken over once).
+**Decisions for the lead:** (1) settings stay in settings.cfg: they belong to the computer, progress to the player. (2) The web locks no monster. The profile records which ones were earned (swallow one, or win FISSION / THREE TITANS), nothing is locked by it.
+**Tests:** godot/test/modes "all passed" (27 checks, 14.6 s beside another program); godot/test 13 PASS; DEEPMAW.csproj builds without warnings; one bot duel in the engine ran to its end by the clock and wrote the file with the right mode, win, score, height and medal.
+**Not verified:** a real power cut (cut-off files were made by hand, at every seventh byte), Windows and macOS (renaming over a file is done differently there), reading an old best.cfg, the save read again by a second start of the engine, Survival's and a chapter's end in the engine, how the news look on the end screen (no words yet). A checkpoint inside a chapter is not stored.
+**Commit:** 64aef81 and the one with this entry.
