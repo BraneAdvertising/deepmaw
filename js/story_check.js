@@ -61,7 +61,7 @@ export class Checks {
     if (this.say && (this.say.t -= dt) <= 0) { const h = g.hud; if (h && h.toast) h.toast('CHECKPOINT', this.say.s, 'tier'); this.say = null; }
     if ((this.acc = (this.acc || 0) + dt) < 0.25) return; this.acc = 0; let left = 0;
     for (const gl of st.ch.goals) { if (gl.optional || gl.last) continue; const ok = st.goalState(gl).ok; if (!ok) left++; else if (!this.met[gl.id]) { this.met[gl.id] = true; this.want = NAMES[gl.id] || 'A goal is met'; } }
-    if (st.fission && st.fission.phase !== this.phase) { if (st.fission.phase > this.phase && !this.want) this.want = 'Its armour is cracking'; this.phase = st.fission.phase; }
+    if (st.fission && st.fission.phase !== this.phase) { if (st.fission.phase > this.phase && !this.want) this.want = 'Its armor is cracking'; this.phase = st.fission.phase; }
     if (g.tier !== this.tier) { this.tier = g.tier; this.mark = this.passed(); this.want = 'A bigger world'; } else { const n = this.passed(); if (n > this.mark) { this.mark = n; if (!this.want) this.want = 'Growing well'; } }
     if (!this.want || !this.M.t.includes(g.tier) || (!left && st.ch.id !== 'fort')) return;   /* nothing left to do: the chapter ends now (the fort still has its way out) */
     if (!P.alive || P.downed > 0 || P.hp < 0.25 || P.swallowed || (g.cine && g.cine.active) || (g.scale && g.scale.cin)) return; this.save(this.want); this.want = '';

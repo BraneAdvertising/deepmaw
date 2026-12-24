@@ -31,6 +31,12 @@ const H = require('./h.js');
     ck('recharge zeroes every cooldown', o.cd, o.cd);
     ck('win outside story says so', /Story/.test(o.winMsg), o.winMsg);
     ck('game keeps running after the cheats', o.after.state === 'play' && o.after.alive, o.after);
+    const q = await t.page.evaluate(async () => { const g = window.__dm, o = {}, click = (k) => { document.querySelector(`#p-cheats [data-ch="${k}"]`).click(); return document.getElementById('p-ch-msg').textContent; }, st = (n) => { for (let i = 0; i < n; i++) g.step(1 / 30); };
+      const M = window.__menu; await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR: 5, growth: 1, hero: 'deepmaw', truce: 120, apart: 420, rivals: [{ pal: 'gormaul', diff: 'normal' }] }, () => {}); g.begin(); g.paused = false; for (const m of g.monsters) m.intro = 0; g.player.hurt = () => 0; st(10);
+      o.prize = click('e-prize'); st(30); o.cur = g.events.cur && g.events.cur.k; click('e-dare'); st(30); o.cur2 = g.events.cur && g.events.cur.k; click('e-bounty'); o.sent = click('e-revenge'); const R = g.monsters[1], d0 = Math.hypot(R.x - g.player.x, R.z - g.player.z); st(300); o.d = [Math.round(d0), Math.round(Math.hypot(R.x - g.player.x, R.z - g.player.z))]; o.truce = g.cfg.truce; o.surv = click('e-search'); return o; });
+    ck('events at once', q.cur === 'prize' && q.cur2 === 'dare', q); ck('a rival sent to the hero comes', q.d[1] < q.d[0] - 60 && q.truce === 120, q.d); ck('the search says it is for Survival', /Survival/.test(q.surv), q.surv);
+    const f = await t.page.evaluate(() => { const c = (n, v) => { const b = document.querySelector(`#cfg .seg[data-name="${n}"] button[data-v="${v}"]`); if (b) b.click(); return !!b; }; document.querySelector('#modes .mode[data-m="free"]').click(); return [c('stier', 2), c('evt', 0), c('truce', 99999), c('start', 20)]; });
+    ck('Free Play offers later worlds, no events, no fighting, big starts', f.every(Boolean), f);
     await t.load('?seed=7&q=low&kaiju=0&beta=0'); const main = await t.page.evaluate(() => !!document.getElementById('p-cheats'));
     ck('no panel in the main game', !main, main);
   } catch (e) { bad++; console.log('FAIL exception', e.message); }

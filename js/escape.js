@@ -10,6 +10,7 @@
 import { clamp, lerp } from './util.js';
 import { KINDS } from './kinds.js';
 import { SEA } from './world.js';
+import { label as keyLabel } from './keys.js';   /* the player may have moved the keys */
 
 export const ESC = {
   lull: [60, 36, 20],      // seconds of peace before the next search: Wary, Hungry, Relentless
@@ -53,7 +54,7 @@ export class Escape {
   /** one monster on its way to a spot or looking about there. false: it gives up */
   step(o, q, dt) {
     if (!o.alive || o.downed > 0 || (q.t += dt) > q.T) return false; const d = Math.hypot(q.x - o.x, q.z - o.z); if (d > 0.9 * o.R + 2 && !q.at) return true;
-    q.at += dt; if (q.lure) return this.g.t < q.lure; if (q.at < ESC.look) return true; if (q.n + 1 >= (this.aggr > 0.8 ? ESC.spots : ESC.spots - 1) || !q.h || !q.h.alive) return false; this.lead(o, q.h, q.n + 1); return true;
+    q.at += dt; if (q.lure) return this.g.t < q.lure; if (q.at < ESC.look) return true; if (q.n + 1 >= (this.stat.searches < 2 ? 1 : this.aggr > 0.8 ? ESC.spots : ESC.spots - 1) /* the very first visit is short: it teaches the plate and the keys */ || !q.h || !q.h.alive) return false; this.lead(o, q.h, q.n + 1); return true;
   }
   /** a noise or a light: everybody in reach who does not see the person this very moment goes there */
   lure(x, z, reach, secs) {
@@ -84,7 +85,7 @@ export class Escape {
   use() {
     const g = this.g, P = g.player; if (!this.solo || !P.alive || P.dead || P.stun > 0 || this.under > 0) return false; const e = this.find(P); if (!e) return false;
     if (e.k === KINDS.manhole) return this.down(P, e); this.used.add(e);
-    if (FLARESET.has(e.k)) { this.flares = Math.min(5, this.flares + 1); g.hud.toast('FLARE FOUND', 'Press Q to throw it. They go to the light', 'ability'); g.audio.play('ui', null, null, 0.9); return true; }
+    if (FLARESET.has(e.k)) { this.flares = Math.min(5, this.flares + 1); g.hud.toast('FLARE FOUND', `Press ${keyLabel('roar')} to throw it. They go to the light`, 'ability'); g.audio.play('ui', null, null, 0.9); return true; }
     this.car = { e, t: ESC.alarm, s: 0 }; this.stat.alarms++; const n = this.lure(e.x, e.z, ESC.hearCar, ESC.alarm); g.hud.toast('CAR ALARM', n ? 'They heard it. Get away from here' : 'Nobody near enough to hear it', 'tier'); return true;
   }
   flare() {
@@ -95,7 +96,7 @@ export class Escape {
   down(P, e) {
     const g = this.g, L = KINDS.manhole.batch ? KINDS.manhole.batch.list : []; let b = null, bs = -1e9; for (const h of L) { if (!h.alive || h.abs) continue; const d = Math.hypot(h.x - P.x, h.z - P.z); if (d < ESC.holeD[0] || d > ESC.holeD[1]) continue; let s = -0.1 * d + 8 * Math.random(); for (const m of g.monsters) if (!m.human && m.alive) s += 0.5 * Math.min(140, Math.hypot(m.x - h.x, m.z - h.z)); if (g.city.solidAt && g.city.solidAt(h.x, h.y + 1, h.z)) continue; if (s > bs) { bs = s; b = h; } }
     if (!b) { g.hud.toast('BLOCKED', 'This shaft leads nowhere', 'tier'); this.holeT = 4; return false; }
-    this.to = { x: b.x, z: b.z }; this.under = ESC.under; this.holeT = ESC.holeCd; this.stat.holes++; this.up = false; P.inside = true; P.invuln = Math.max(P.invuln, ESC.under + 0.8); P.model.group.visible = false; P.vx = P.vz = P.kx = P.kz = 0; g.fadeTarget = 0; g.sfx('metal', e.x, e.z, 0.8, 0.8); return true;
+    this.to = { x: b.x, z: b.z }; this.under = ESC.under; this.holeT = ESC.holeCd; this.stat.holes++; this.up = false; P.inside = true; P.invuln = Math.max(P.invuln, ESC.under + 2); P.model.group.visible = false; P.vx = P.vz = P.kx = P.kz = 0; g.fadeTarget = 0; g.sfx('metal', e.x, e.z, 0.8, 0.8); return true;
   }
   below(P, dt) {
     const g = this.g; this.under -= dt; P.in.x = P.in.z = 0; P.vx = P.vz = 0; P.stamina = Math.min(1, P.stamina + 0.3 * dt); this.hud(false); if (!this.up && this.under < 0.75) { this.up = true; P.x = this.to.x; P.z = this.to.z; P.y = P.ground(P.x, P.z, g.ents.groundY(P.x, P.z) + 1); P.vy = 0; P.air = false; g.camCur = null; g.fadeTarget = 1; for (const o of g.monsters) if (o.brain && o.brain.prey === P) { o.brain.prey = null; o.brain.huntT = 0; o.brain.goalT = 0; } }
@@ -103,8 +104,8 @@ export class Escape {
   }
   hud(on) {
     if (!this.el) { const host = document.getElementById('hud'); if (!host) return; const d = (this.el = document.createElement('div')); d.id = 'sv-use'; d.style.cssText = 'position:absolute;left:50%;bottom:calc(var(--sab,0px) + 168px);transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:rgba(14,10,8,.72);color:#ffe9b8;font:800 15px/1.2 var(--round,system-ui);letter-spacing:.03em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s'; host.appendChild(d); const f = (this.fl = document.createElement('div')); f.id = 'sv-flares'; f.style.cssText = 'position:absolute;right:calc(var(--sar,0px) + 22px);bottom:calc(var(--sab,0px) + 128px);color:#ff9a80;font:800 15px/1.2 var(--round,system-ui);letter-spacing:.03em;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none'; host.appendChild(f); }
-    const g = this.g, e = this.near, tc = g.touchMode, pd = g.pad && g.pad.on, k = tc ? 'USE' : pd ? 'X' : 'E', t = !on || !e ? '' : `${k}   ${e.k === KINDS.manhole ? 'Climb down the manhole' : FLARESET && FLARESET.has(e.k) ? 'Search for a flare' : 'Set off the car alarm'}`;
-    if (t !== this.txt) { this.txt = t; if (t) this.el.textContent = t; this.el.style.opacity = t ? 1 : 0; } const q = on ? this.flares : -1; if (q !== this.n) { this.n = q; this.fl.textContent = q > 0 ? `${tc ? 'FLARE' : pd ? 'Y' : 'Q'}   Flare × ${q}` : ''; }
+    const g = this.g, e = this.near, tc = g.touchMode, pd = g.pad && g.pad.on, k = tc ? 'USE' : pd ? 'X' : keyLabel('whirl'), t = !on || !e ? '' : `${k}   ${e.k === KINDS.manhole ? 'Climb down the manhole' : FLARESET && FLARESET.has(e.k) ? 'Search for a flare' : 'Set off the car alarm'}`;
+    if (t !== this.txt) { this.txt = t; if (t) this.el.textContent = t; this.el.style.opacity = t ? 1 : 0; } const q = on ? this.flares : -1; if (q !== this.n) { this.n = q; this.fl.textContent = q > 0 ? `${tc ? 'FLARE' : pd ? 'Y' : keyLabel('roar')}   Flare × ${q}` : ''; }
   }
 }
 let CARSET = null, FLARESET = null;

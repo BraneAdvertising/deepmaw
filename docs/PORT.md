@@ -52,3 +52,11 @@ The first island, day, sunset, night and rain. DEEPMAW hatches on the beach and 
 | rooms behind windows | interior mapping shader in the Godot asset library | MIT (reported) | check |
 | modelling, sculpting, baking, rigging | Blender as a Python module: pip install bpy==5.3.1 (Python 3.13) | GPL tool, what it makes is ours | installs from PyPI |
 Not reachable from here: kenney.nl, poly.pizza, sonniss.com. Claude's "3D Builds" makes CAD parts for real objects (STEP, STL, 3MF: no textures, no skeleton, not meant for game art), so it is not used.
+
+## The skeleton (STEP A, runs since 2026-12-24 05:25 UTC)
+`bash tools/port/setup.sh; . ~/.dmport/env.sh; dotnet build godot/DEEPMAW.csproj; $GODOT --path godot --import` (once), then
+- rules without the engine: `dotnet run --project godot/test` (prints PASS / FAIL),
+- a picture: `bash tools/port/shot.sh out.png --r=8 --after=4 --bot --hour=17` (25 to 40 s; plays ahead without drawing, then draws the last frames), your own scene with `SCENE=res://demo/x.tscn`.
+- If Godot says "VK_KHR_xlib_surface not found", or "switching to OpenGL", the pictures are NOT from the real renderer: run setup.sh again (it now installs Mesa's software card, apt package mesa-vulkan-drivers). Pictures must say "Vulkan ... Forward+".
+
+How it hangs together: `core/Sim/World.cs` holds everything of a match and steps at 60 Hz; add yours with `World.Systems.Add(ISystem)`. Bodies of the city: `World.Obstacles` (IObstacles). Things to eat: `Food` (arrays plus a grid). What happened: `World.Events`, read by the views, cleared each frame. `Monster.In` (Command) is all a player, a computer or a guest can do. `game/Main.cs` wires views; each view gets `Blend` to stand between two steps. The stand-ins to replace: LookStandIn (look), SeaView and shaders/sea_standin (sea), IslandView, FoodView, Scatter (city, street), KaijuView (kaiju). Keep their constructor shape or change Main.cs in one line and say so.

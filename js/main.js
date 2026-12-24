@@ -10,7 +10,7 @@ import * as DEV from './device.js'; // namespace import: device.js is owned by t
 import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
-import { Net, connect, newCode, cleanCode } from './net.js';
+import { Net, connect, newCode, cleanCode, unhook as netUnhook } from './net.js';
 import { MenuDeep } from './menu_deep.js';   /* the title screen's backdrop: DEEPMAW under its own sea */
 import { installCheats } from './cheats.js';   /* beta: cheat panel in the pause menu */   /* the Units setting */
 
@@ -50,9 +50,10 @@ const deep = new MenuDeep(game); window.__dmDeep = deep;
 game.stepAttract = (dt) => { if (deep.grp && deep.step(dt)) return; Game.prototype.stepAttract.call(game, dt); };
 let attractCfg = null, busy = false, firstStart = true;
 const save = () => store.set('dm_settings', settings);
+if (params.get('hud') !== 'a') document.body.classList.add('hudb');   /* the quiet dark HUD, like the menus (docs/UI.md); ?hud=a shows the old one */
 
 function progress(p, t) { $('l-bar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; if (t) $('l-txt').textContent = t; }
-function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold the breath button to') : inText(t); } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
+function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold RAY to') : inText(t); } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
 
 async function toMenu() { { const so = document.getElementById('story-obj'); if (so) so.style.display = 'none'; }
   if (audio.stopLoops) audio.stopLoops();   /* LOOPS (audioloops.js): the game's loops end with the game, not when the title world has been built */
@@ -81,26 +82,28 @@ async function startGame(cfg) {
   try { await game.build(cfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; busy = false; return; }
   if (cfg.net && net) { net.attach(game); const ok = await netWaitStart(); if (!ok) { busy = false; toMenu(); return; } }
   $('p-restart').classList.toggle('hidden', !!cfg.net);
-  game.begin(); if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
+  if (game.qNote) game.qNote(); game.begin(); if (cfg.net && net) net.begin(); game.firstFrames(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
 }
 $('m-start').addEventListener('click', () => { if (menu.mode === 'online') return netStart(); startGame(menu.cfg()); });
 
 // ---------------- online duel lobby (js/net.js) ----------------
-let net = null, netCode = null, netQ = null; const netKind = params.get('net') === 'bc' ? 'bc' : 'room';
+let net = null, netCode = null; const netKind = params.get('net') === 'bc' ? 'bc' : 'room';
 const NET_ERR = { desktop: 'Playing with a friend is not in the PC version yet. It works in the browser version of DEEPMAW.', offsite: 'Online play works on the game’s claude.ai page: open it there while signed in.', noroom: 'Can’t connect. Both players must be signed in to claude.ai, and your friend must be invited to this game from its Share menu (people who only have the public link can’t connect).', join: 'Couldn’t open the match. Try again.' };
 const netStatus = (t, cls = '') => { const e = $('net-status'); if (e) { e.textContent = t; e.className = 'netstat ' + cls; } };
 const palName = (k) => ({ deepmaw: 'Deepmaw', gormaul: 'Gormaul', skritch: 'Skritch', ferrox: 'Ferrox' })[k] || 'Your friend';
-function netClose() { if (net) net.close(); net = null; }
+function netClose() { netPend = null; if (net) net.close(); net = null; }
 function netUi() {
   if (menu.mode !== 'online') return; const host = (menu.netRole || 'host') === 'host'; const c = $('net-code'); if (c && netCode) c.textContent = netCode;
-  if (!net) return; net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel';   /* co-op Survival: the survivor look, the host's game */
+  if (!net) return; net.q = game.quality; net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel';   /* co-op Survival: the survivor look, the host's game */
   if (host) netStatus(net.peer ? `${menu.ngame === 'coop' ? 'Your friend' : palName(net.peer.pal)} has joined. Press START MATCH.` : 'Waiting for your friend to join…', net.peer ? 'ok' : '');
   else netStatus(net.peer ? (net.peer.ph === 'build' ? 'The host started the match…' : `Connected to the host (${net.peer.gm === 'coop' ? 'Survival co-op' : palName(net.peer.pal)}). Waiting for them to start…`) : 'Looking for the host…', net.peer ? 'ok' : '');
   // the guest builds as soon as the host starts
-  if (!host && net.peer && net.peer.ph === 'build' && net.peer.cfg && net.ph === 'lobby' && !busy) { const cfg = net.guestCfg(); if (cfg) { net.ph = 'build'; netQ = game.quality; if (cfg.q && cfg.q !== game.quality) game.setQuality(cfg.q); cfg.seedSet = true; startGame(cfg); } }
+  if (!host && net.peer && net.peer.ph === 'build' && net.peer.cfg && net.ph === 'lobby' && !busy) { const cfg = net.guestCfg(); if (cfg) { net.ph = 'build'; /* each PC keeps its own quality level (js/game.js netShape) */ cfg.seedSet = true; startGame(cfg); } }
 }
-async function netOpen(role, code) {
-  netClose(); netStatus('Connecting…'); const tr = await connect(code, netKind);
+let netPend = null;   /* one attempt at a time: choosing a monster while the room still answered opened it twice, and the forgotten link went on saying "lobby" all through the match */
+function netOpen(role, code) { const key = role + code; if (netPend && netPend.key === key) return netPend.p; const me = (netPend = { key }); me.p = netOpen1(role, code, me).finally(() => { if (netPend === me) netPend = null; }); return me.p; }
+async function netOpen1(role, code, me) {
+  if (net) { net.close(); net = null; } netStatus('Connecting…'); const tr = await connect(code, netKind); if (netPend !== me) { if (tr.leave) tr.leave(); return null; }
   if (tr.error) { netStatus(NET_ERR[tr.error] || NET_ERR.join, 'bad'); const c = $('net-code'); if (c) c.textContent = '\u2014'; return null; }
   if (menu.mode !== 'online') { tr.leave(); return null; }
   net = new Net(role, code, tr); net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel'; net.onChange = netUi; netUi(); return net;
@@ -135,8 +138,7 @@ function netWaitStart() {
   });
 }
 function netAfterMatch() {
-  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
-  if (netQ && netQ !== game.quality) game.setQuality(netQ); netQ = null;
+  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; netUnhook(game); if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
 }
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
 const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch });   /* every setting, the pause menu's pages, keys, the size of the interface */

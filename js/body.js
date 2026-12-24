@@ -116,7 +116,7 @@ function wound(v, b, c, site, x, y, z, nx, ny, nz, r, dk, kind, cap) {
   woundAt(c, w, site); W.push(w); touch(b); return w;
 }
 /** limb k is gone from s on */
-function lose(G, v, k, s, by, how) {
+function lose(G, v, k, s, by, how) { if (how !== 'net' && G.net && G.net.guest) return false;   /* ONLINE: on the guest's PC a part comes off when the host says so (js/net.js) */
   const b = rec(v), p = b.L[k], c = kzOf(v), L = c && limbs(c)[k]; if (c && !L) return false; const s0 = L ? L.s0 : 0.3; s = p.id === 'head' ? s0 : clamp(s - 0.05, s0, s0 + 0.3); p.cut = p.len; if (p.len >= 1) p.cut = s; const pre = p.len; let pr = null; if (c && L && pre >= 1) pr = piece(G, by, v, c, k, s, null, by ? by.R / v.R : 0, how);
   p.len = p.cut = s; p.hp = 0; p.t = G.t; p.t0 = G.t; p.thin = 0; p.heat = how === 'burn' ? 1 : 0; p.seed = how === 'burn' ? -1 - Math.random() * 8 : 1 + Math.random() * 9; p.by = by; b.W = b.W.filter((w) => !(w.k === k && w.s > s - 0.12)); count(b); touch(b);
   /* the mass that goes with it lies on the ground, or in the mouth that tore it off */

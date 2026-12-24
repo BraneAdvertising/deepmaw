@@ -93,6 +93,8 @@ export class Combo {
   }
   /** the hero swallowed a rival monster */
   swallow(a, o) { if (!this.live(a) || !o) return; const r = Math.min(o.mass * 0.9 / Math.max(a.mass, 1e-9), 4), pts = FRENZY.pts * r * this.mult; this.score += pts; this.add(FRENZY.rival); this.chainPts += pts; }
+  /** an event of js/events.js was won: a share of the score so far (at least a floor), returned as points */
+  bonus(k) { if (!this.on) return 0; const p = Math.round(Math.max(1500, k * this.score) / 100) * 100; this.score += p; return p; }
   add(n) {
     const was = this.mult; this.chain += n; this.bites += n; this.mult = multOf(this.chain); this.timer = this.full = this.window(); this.brkT = 0;
     if (this.mult > this.bestMult) this.bestMult = this.mult; if (this.chain > this.bestChain) this.bestChain = this.chain;
