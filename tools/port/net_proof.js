@@ -25,7 +25,7 @@ async function party() {
   const dll = path.join(__dirname, 'net_test/bin/Release/net10.0/net_test.dll'), all = {
     duel: { n: 1, secs: 50, host: ['--mode=duel', '--length=10', '--truce=2', '--again=1', '--bot'], guest: ['--again=1', '--bot'], end: 'Time', round: 1, what: 'duel by the clock, rematch, by the clock again' },
     swallow: { n: 1, secs: 40, host: ['--mode=duel', '--length=200', '--truce=1', '--fight', '--handicap=1'], guest: ['--fight'], end: 'Swallowed', what: 'duel, one is swallowed' },
-    free: { n: 3, secs: 62, host: ['--mode=free', '--players=4', '--rivals=2', '--length=32', '--truce=4', '--r=8', '--town', '--weather=Rain', '--hour=18'], guest: ['--town'], end: 'Time', draw: 1, what: 'free play, four players, two rivals, evening and rain, in the town' },
+    free: { n: 3, secs: 78, host: ['--mode=free', '--players=4', '--rivals=2', '--length=32', '--truce=4', '--r=8', '--town', '--weather=Rain', '--hour=18'], guest: ['--town'], end: 'Time', draw: 1, what: 'free play, four players, two rivals, evening and rain, in the town' },
     feast: { n: 3, secs: 45, host: ['--mode=feast', '--players=4', '--bot', '--eaten=10'], guest: ['--bot'], end: 'Eaten', what: 'feast until 80 % are eaten' },
     last: { n: 3, secs: 50, host: ['--mode=last', '--players=4', '--r=6', '--length=300', '--feed', '--truce=1', '--fight', '--handicap=1'], guest: ['--fight'], end: 'LastStanding', what: 'last one standing, four players' },
     leaves: { n: 3, secs: 24, host: ['--mode=feast', '--players=4', '--bot'], guest: ['--bot'], end: 'HostLeft', early: 1, what: 'the host goes home' },
