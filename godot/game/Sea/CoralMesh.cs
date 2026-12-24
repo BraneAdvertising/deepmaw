@@ -94,7 +94,7 @@ public sealed class CoralMesh
     }
     void Fan(Rng r)
     {
-        void Grow(Vector3 p, float a, float len, float rad, int left) { var (end, _) = Limb(p, new Vector3(MathF.Sin(a), MathF.Cos(a), r.Range(-0.06f, 0.06f)), Vector3.Zero, len, rad, rad * 0.7f, 3, 1, 0, left == 0 ? 0.5f : 0, p.Y * 0.8f, (p.Y + len) * 0.8f, 1, false); if (left == 0) return; for (int i = 0; i < 2; i++) Grow(end, a + (i == 0 ? -1 : 1) * r.Range(0.14f, 0.42f), len * r.Range(0.72f, 0.92f), rad * 0.7f, left - 1); }
+        void Grow(Vector3 p, float a, float len, float rad, int left) { var (end, _) = Limb(p, new Vector3(MathF.Sin(a), MathF.Cos(a), r.Range(-0.06f, 0.06f)), Vector3.Zero, len, rad, rad * 0.7f, 3, 1, 0, left == 0 ? 0.5f : 0, p.Y * 0.8f, (p.Y + len * MathF.Cos(a)) * 0.8f, 1, false); if (left == 0) return; for (int i = 0; i < 2; i++) Grow(end, a + (i == 0 ? -1 : 1) * r.Range(0.14f, 0.42f), len * r.Range(0.72f, 0.92f), rad * 0.7f, left - 1); }
         for (int i = 0; i < 3; i++) Grow(new Vector3(0, -0.03f, 0), (i - 1) * 0.42f, 0.24f, 0.022f, 4);
     }
     void Sponge(Rng r) { for (int i = 0; i < 5; i++) { float a = i * 1.7f, d = i == 0 ? 0 : 0.14f, h = r.Range(0.35f, 0.75f), w = r.Range(0.05f, 0.075f); var p = new Vector3(MathF.Cos(a) * d, -0.03f, MathF.Sin(a) * d); var lean = new Vector3(MathF.Cos(a) * 0.25f, 1, MathF.Sin(a) * 0.25f); var (end, dir) = Limb(p, lean, new Vector3(0, 0.3f, 0), h, w * 0.8f, w, 9, 4, 0, 0.45f, 0, 0.03f, 0.5f, false); Limb(end, -dir, Vector3.Zero, h * 0.35f, w * 0.78f, w * 0.5f, 9, 1, 0.2f, 0, 0.03f, 0.03f, 0.1f, false); } }
