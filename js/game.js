@@ -1,3 +1,4 @@
+import { tick as ultraTick, watchShaders } from './ultrarule.js';   /* who gets Ultra */
 import { warmPlantDepth } from './model_fx.js';
 import { SvBeats } from './svcine.js';
 import { Escape } from './escape.js';
@@ -147,7 +148,7 @@ export class Game {
     this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 };
     this.world = null; this.city = null; this.ents = null; this.fx = null; this.destroy = null; this.testHooks();
     this.tier = 0; this.tierDef = TIERS[0]; this.zoomK = 1; this.scale = new TierRuntime(this); this.cine = new Cine(this); this.endings = new Endings(this); registerActions(this.cine, this.endings); this.sessionId = 0; this.combo = new Combo(this); /* FRENZY */ /* ---- CINE ---- */ // ---- SCALE ---- ascension state: g.tier (public), g.tierDef, g.scale (TierRuntime)
-    this.initPerf(); this.setupComposer(); this.bindInput(); this.setupGovernor(); this.applySize(); this.bindPerfEvents();
+    watchShaders(this.renderer); this.initPerf(); this.setupComposer(); this.bindInput(); this.setupGovernor(); this.applySize(); this.bindPerfEvents();
     this.lastTs = 0; this.raf = (ts) => this.frame(ts); requestAnimationFrame(this.raf);
   }
   testHooks() { window.__dm = this; }
@@ -599,7 +600,7 @@ export class Game {
       c1 = performance.now(); this.render(dt);
     } catch (e) { BB.error('render', e); if (!this._err) { this._err = true; console.error('frame error', e); } }
     const c2 = performance.now(); BB.frame(iv, c1 - c0, c2 - c1);   /* the flight recorder: caught errors, stalls and a snapshot a second (js/blackbox.js) */
-    this.perfFeed(ts, iv, c2 - c0);
+    this.perfFeed(ts, iv, c2 - c0); if (this.ultra) ultraTick(this, ts, iv);
   }
   // feed the governor with (rAF-to-rAF interval of rendered frames, JS ms spent in the frame); pause / menus / background are not load
   perfFeed(ts, iv, cpu) {
