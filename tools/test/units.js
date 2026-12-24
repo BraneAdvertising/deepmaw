@@ -9,7 +9,7 @@ const H = require('./h.js');
     await t.load('?seed=7&q=low&kaiju=0'); await t.manual();
     const o = await t.page.evaluate(async () => {
       const g = window.__dm, U = await import('./js/units.js'), S = await import('./js/scale.js'), util = await import('./js/util.js'), ST = await import('./js/story.js'); g.raf = () => {};
-      const out = { def: U.unitsName(), seg: !!document.querySelector('#m-units button[data-v="imperial"]') && !!document.querySelector('#p-units button[data-v="imperial"]') };
+      const out = { def: U.unitsName(), seg: !!document.querySelector('#m-units button[data-v="imperial"]') && !!document.querySelector('#m-units button[data-v="imperial"]') };
       const goal = (id, gid) => { const c = ST.CHAPTERS.find((x) => x.id === id); const gl = c && (c.goals.find((x) => x.id === gid) || (c.alt && c.alt.id === gid ? c.alt : null)); return gl ? gl.text : null; };
       const sample = () => ({ h276: S.fmtDispLen(276), h2k: S.fmtDispLen(2000), h6e6: S.fmtDispLen(6e6), h1e10: S.fmtDispLen(1e10), hAU: S.fmtDispLen(1.5e13), hLY: S.fmtDispLen(2e17), small: S.fmtDispLen(0.1), size8: util.fmtSize(8),
         d300: U.fmtDist(300), d1500: U.fmtDist(1500), spawn: goal('spawn', 'size'), wanted: goal('wanted', 'size'), alt: goal('wanted', 'big'), titans: goal('titans', 'size'), isles: goal('isles', 'isles'), help: (document.querySelector('[data-len="13"]') || {}).textContent });
@@ -18,7 +18,7 @@ const H = require('./h.js');
       for (let i = 0; i < 20; i++) g.step(1 / 30);
       const hud = () => ({ height: document.getElementById('h-height').textContent, eat: document.getElementById('h-eat').textContent });
       out.hud0 = hud();
-      g.setPaused(true); document.querySelector('#p-units button[data-v="imperial"]').click();   /* the pause menu, mid-game */
+      g.setPaused(true); document.querySelector('#m-units button[data-v="imperial"]').click();   /* the pause menu, mid-game */
       out.hudP = hud(); g.setPaused(false); for (let i = 0; i < 3; i++) g.step(1 / 30); out.hud1 = hud();
       out.saved = (JSON.parse(localStorage.getItem('dm_settings') || '{}') || {}).units; out.menuOn = (document.querySelector('#m-units button.on') || {}).dataset?.v;
       out.i1 = sample();

@@ -13,7 +13,7 @@ export function setGore(on) { GORE.on = !!on; }
 
 const N = 8, V4 = THREE.Vector4;
 /** teeth of the attacker: number of scallops around the bite + how deep they are (fraction), and how much longer than wide it is */
-const TEETH = { deepmaw: 11.5, gormaul: 6.3, skritch: 2.2, ferrox: 14.75 }, LONG = { deepmaw: 1.12, gormaul: 1.05, skritch: 1.55, ferrox: 1 };
+const TEETH = { deepmaw: 11.5, gormaul: 6.3, skritch: 2.2, ferrox: 14.75 }, LONG = { deepmaw: 1.6, gormaul: 1.5, skritch: 1.7, ferrox: 1.5 };
 /** torn flesh, glow, bruise of the victim (linear-ish RGB) */
 const FLESH = { deepmaw: [[0.10, 0.055, 0.14], [0.25, 0.85, 1.0], [0.16, 0.08, 0.22]], gormaul: [[0.16, 0.05, 0.045], [1.0, 0.45, 0.12], [0.18, 0.07, 0.13]], skritch: [[0.13, 0.07, 0.05], [0.55, 1.0, 0.25], [0.2, 0.08, 0.16]], ferrox: [[0.02, 0.022, 0.026], [1.0, 0.6, 0.2], [0.03, 0.03, 0.035]] };
 const maxMarks = (G) => (LO || (G && (G.quality === 'low' || (G.Q && G.Q.mobile))) ? 3 : N);
@@ -46,7 +46,7 @@ export function tickMarks(m, c) {
   U.uBmK.value = LO || G.quality === 'low' || (G.Q && G.Q.mobile) ? 0 : 1; let n = 0;
   for (let i = L.length - 1; i >= 0; i--) { const q = L[i], a = (G.t - q.t) / q.life; if (a >= 1 || a < -0.01) { L.splice(i, 1); } }
   for (const q of L) {
-    if (n >= N) break; if (q.form !== c.form) reseat(q, c); const s = G.t - q.t, a = s / q.life, pop = Math.min(1, s / 0.12), open = pop * (1 - 0.85 * smoothstep(0.3, 0.92, a)) * smoothstep(1, 0.93, a), br = pop * (1 - smoothstep(0.55, 1, a)), gl = Math.exp(-s / 5) * 0.9 + 0.22 * (1 - smoothstep(0.2, 0.7, a));
+    if (n >= N) break; if (q.form !== c.form) reseat(q, c); const s = G.t - q.t, a = s / q.life, pop = Math.min(1, s / 0.12), open = pop * (1 - 0.85 * smoothstep(0.3, 0.92, a)) * smoothstep(1, 0.93, a), br = pop * (1 - smoothstep(0.55, 1, a)), gl = Math.exp(-s / 5) * 0.9 ; /* gone after a few seconds */
     U.uBmP.value[n].set(q.x, q.y, q.z, q.r); U.uBmD.value[n].set(q.nx, q.ny, q.nz, q.k); U.uBmA.value[n].set(q.ax, q.ay, q.az, TEETH[q.kind] || 9.4); U.uBmS.value[n].set(open, br, gl, q.seed + (LONG[q.kind] || 1) * 10); n++;
   }
   U.uBmN.value = n;
@@ -75,14 +75,14 @@ const FRAG = `
   if ( uBmN > 0 ) { float bmH = 0.0; for ( int i = 0; i < ${N}; i ++ ) { if ( i >= uBmN ) break; vec3 bd = vBmP - uBmP[i].xyz; float br = uBmP[i].w; bd /= br; float bl = dot( bd, bd ); if ( bl > 7.5 ) continue;
     vec3 bn = uBmD[i].xyz, ba = normalize( uBmA[i].xyz - bn * dot( bn, uBmA[i].xyz ) ), bb = cross( bn, ba ); float lng = floor( uBmS[i].w ) * 0.1, sd = fract( uBmS[i].w ), o = uBmS[i].x, h = dot( bd, bn );
     vec2 uv = vec2( dot( bd, ba ) / lng, dot( bd, bb ) * lng ); float q = sqrt( dot( uv, uv ) + 0.35 * h * h ), an = atan( uv.y, uv.x ), nt = floor( uBmA[i].w ), am = fract( uBmA[i].w );
-    float ns = bmN3( vBmP * ( 7.0 / br ) + sd * 9.0 ), sc = sqrt( abs( sin( an * nt * 0.5 + sd * 3.0 ) ) ), ed = o * ( 0.86 + 0.42 * am * ( sc - 0.6 ) + 0.1 * ( ns - 0.5 ) );
+    float ns = bmN3( vBmP * ( 7.0 / br ) + sd * 9.0 ), sc = sqrt( abs( sin( an * nt * 0.5 + sd * 3.0 ) ) ), ed = o * ( 0.6 + 0.3 * am * ( sc - 0.6 ) + 0.42 * ( ns - 0.5 ) );
     float cut = o > 0.03 ? 1.0 - smoothstep( ed - 0.05, ed + 0.02, q ) : 0.0, dep = cut * smoothstep( ed, ed * 0.25, q ), rim = ( 1.0 - cut ) * ( 1.0 - smoothstep( ed + 0.02, ed + 0.13, q ) ) * min( 1.0, o * 3.0 );
     float bru = uBmS[i].y * uBmD[i].w * ( 1.0 - smoothstep( 0.7, 1.75 + 0.3 * ns, q ) );
     float pa = ( fract( an * nt / 6.2832 + sd ) - 0.5 ) * 6.2832 / nt * 1.22, pit = uBmS[i].y * ( 1.0 - smoothstep( 0.045, 0.1, length( vec2( ( q - 1.22 ) * 0.7, pa ) ) ) ) * smoothstep( 0.35, 0.55, abs( uv.y ) );
     vec3 dw = normalize( vec3( 0.0, - 1.0, 0.0 ) + bn * bn.y + vec3( 1e-4 ) ); float dy = dot( bd, dw ), dx = dot( bd, cross( bn, dw ) ), st = bmN3( vec3( dx * 9.0, sd * 31.0, dy * 0.4 ) ), drip = uBmS[i].z * ( 1.0 - cut ) * smoothstep( 0.66, 0.74, st ) * smoothstep( 0.3, 0.6, dy ) * ( 1.0 - smoothstep( 0.9 + 1.4 * st, 1.3 + 1.6 * st, dy ) ) * ( 1.0 - smoothstep( 0.55, 0.85, abs( dx ) ) );
     if ( uBmV < 0.5 ) {
       diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.42 + uBmB * 0.4, 0.75 * bru ); float qe = q / max( ed, 0.02 ), fb = mix( bmN3( vBmP * ( 13.0 / br ) * 0.5 + bn * 3.0 ), bmN3( vec3( an * 6.0 + 4.0 * ns, qe * 2.2, sd * 7.0 ) ), smoothstep( 0.3, 0.8, qe ) ), core = cut * ( 1.0 - smoothstep( 0.1, 0.62, qe + 0.3 * ( ns - 0.5 ) ) );
-      vec3 fl = uBmF * mix( 0.35, 2.3, smoothstep( 0.3, 0.7, fb ) ) * ( 0.45 + 0.75 * smoothstep( 1.0, 0.55, qe ) ); diffuseColor.rgb = mix( diffuseColor.rgb, fl, cut ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.05, 0.8 * rim ); diffuseColor.rgb = mix( diffuseColor.rgb, uBmF * 0.4, 0.9 * pit ); diffuseColor.rgb = mix( diffuseColor.rgb, uBmG * 0.16 + uBmF * 0.6, 0.7 * drip );
+      vec3 fl = uBmF * mix( 0.35, 2.3, smoothstep( 0.3, 0.7, fb ) ) * ( 0.45 + 0.75 * smoothstep( 1.0, 0.55, qe ) ); diffuseColor.rgb = mix( diffuseColor.rgb, fl, cut ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.6 + uBmF * 0.3, 0.8 * rim ); diffuseColor.rgb = mix( diffuseColor.rgb, uBmF * 0.4, 0.55 * pit ); diffuseColor.rgb = mix( diffuseColor.rgb, uBmG * 0.16 + uBmF * 0.6, 0.7 * drip );
       roughnessFactor = mix( roughnessFactor, 0.5, max( cut, drip ) ); metalnessFactor *= 1.0 - max( cut, drip );
       bmE += uBmG * uBmS[i].z * ( core * ( 0.09 + 0.2 * smoothstep( 0.45, 0.8, fb ) ) * ( 0.85 + 0.15 * sin( uBmT * 5.0 + sd * 9.0 ) ) + 0.045 * cut * smoothstep( 0.6, 0.8, fb ) + 0.05 * drip );
     } else {
