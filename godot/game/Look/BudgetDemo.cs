@@ -20,13 +20,18 @@ public partial class BudgetDemo : Node3D
         new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.25f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
         new("rain",   "street, night, rain", 3, 6, 60, MathF.PI, 0.2f, false, 22, "rain"),
     };
-    Main main; Spot spot; int frame; bool still; Vector2I full; Rid vp; readonly List<(string name, Node3D node)> views = new(); readonly List<(string name, Count c)> shares = new(); Count all, noShadow; DirectionalLight3D sun; int turn = -1;
+    /// <summary>Views from high up, for budget.sh alone: over the town, and from the town across the sea.</summary>
+    public static readonly Spot[] High =
+    {
+        new("over30", "over the town, R 30", 30, 0, 330, MathF.PI, 0.42f), new("over60", "over the town, R 60", 60, 0, 480, MathF.PI, 0.4f), new("sea60", "across the sea, R 60", 60, 0, 0, 0.3f, 0.28f), new("sea100", "across the sea, R 100", 100, 0, 0, 0.3f, 0.28f), new("sea150", "across the sea, R 150", 150, 0, 0, 0.3f, 0.28f),
+    };
+    readonly string asked = Main.Arg("quality", "high"); Main main; Spot spot; int frame; bool still; Vector2I full; Rid vp; readonly List<(string name, Node3D node)> views = new(); readonly List<(string name, Count c)> shares = new(); Count all, noShadow; DirectionalLight3D sun; int turn = -1;
     readonly record struct Count(long Tris, long Calls, long ShadowTris, long ShadowCalls) { public static Count operator -(Count a, Count b) => new(a.Tris - b.Tris, a.Calls - b.Calls, a.ShadowTris - b.ShadowTris, a.ShadowCalls - b.ShadowCalls); public override string ToString() => $"{Tris}|{Calls}|{ShadowTris}|{ShadowCalls}"; }
 
     public override void _Ready()
     {
-        spot = Array.Find(Spots, s => s.Id == Main.Arg("spot", "beach")); GetWindow().Mode = Window.ModeEnum.Windowed; var wh = Main.Arg("size", "1920x1080").Split('x'); full = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); GetWindow().Size = new Vector2I(480, 270);   /* loading is drawn small */ vp = GetViewport().GetViewportRid();
-        AddChild(main = new Main { Name = "Main", Setup = Setup(spot) }); main.AddChild(new Quality()); Stand(main, spot);
+        spot = Array.Find(Spots, s => s.Id == Main.Arg("spot", "beach")) ?? Array.Find(High, s => s.Id == Main.Arg("spot")); GetWindow().Mode = Window.ModeEnum.Windowed; var wh = Main.Arg("size", "1920x1080").Split('x'); full = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); GetWindow().Size = new Vector2I(480, 270);   /* loading is drawn small */ vp = GetViewport().GetViewportRid();
+        AddChild(main = new Main { Name = "Main", Setup = Setup(spot) }); Stand(main, spot);
     }
     public static MatchSetup Setup(Spot s)
     {
@@ -61,8 +66,8 @@ public partial class BudgetDemo : Node3D
     {
         if (turn == -1)
         {
-            if (startTime < 0) { if (Quality.It.Warming || main.World.Time < 0.05f) return; startTime = main.World.Time; GetWindow().Size = full; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + (spot.Id == "under" ? 4 : 1.2f)) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
-            main.SetProcess(false); if (still = frame++ > 3) { all = Now(); Collect(main); sun = GetTree().Root.FindChildren("*", "DirectionalLight3D", true, false).OfType<DirectionalLight3D>().FirstOrDefault(l => l.ShadowEnabled); if (Main.Arg("pic") is string f) GetViewport().GetTexture().GetImage().SaveJpg(f, 0.85f); turn = 0; frame = 0; Hide(); } return;
+            if (startTime < 0) { if (main.Loading || Quality.It == null || Quality.It.Warming || Quality.It.Picking || main.World.Time < 0.05f) return; Quality.It.Set(Quality.Find(asked)); startTime = main.World.Time; GetWindow().Size = full; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + (spot.Id == "under" ? 4 : 1.2f)) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
+            if (Quality.Wrong(this, asked) is { } bad) { GD.Print($"FAIL {spot.Id}: {bad}"); OS.Kill(OS.GetProcessId()); return; } main.SetProcess(false); if (still = frame++ > 3) { all = Now(); Collect(main); sun = GetTree().Root.FindChildren("*", "DirectionalLight3D", true, false).OfType<DirectionalLight3D>().FirstOrDefault(l => l.ShadowEnabled); if (Main.Arg("pic") is string f) GetViewport().GetTexture().GetImage().SaveJpg(f, 0.85f); turn = 0; frame = 0; Hide(); } return;
         }
         if (turn < views.Count) { if (frame++ < 3) return; shares.Add((views[turn].name, all - Now())); views[turn].node.Visible = was; turn++; frame = 0; if (turn < views.Count) Hide(); else if (sun != null) sun.ShadowEnabled = false; return; }
         if (turn == views.Count) { if (frame++ < 3) return; noShadow = Now(); if (sun != null) sun.ShadowEnabled = true; turn++; Report(); Play(); OS.Kill(OS.GetProcessId()); }
@@ -70,8 +75,21 @@ public partial class BudgetDemo : Node3D
     bool was; void Hide() { was = views[turn].node.Visible; views[turn].node.Visible = false; }
     void Report()
     {
+        if (Quality.Wrong(this, asked) is { } bad) { GD.Print($"FAIL {spot.Id}: {bad}"); OS.Kill(OS.GetProcessId()); return; }
         var c = GetViewport().GetCamera3D().GlobalPosition; GD.Print($"PLACE|{spot.Id}|{spot.Text}|{Quality.Now.Id}|{GetViewport().Scaling3DScale:F2}|{main.Player.R:F2}|{c.X:F0},{c.Y:F1},{c.Z:F0}"); GD.Print($"ALL|{all}"); GD.Print($"MEMORY|{MB(RenderingServer.RenderingInfo.VideoMemUsed)}|{MB(RenderingServer.RenderingInfo.TextureMemUsed)}|{MB(RenderingServer.RenderingInfo.BufferMemUsed)}|{Programs()}");
-        foreach (var g in shares.GroupBy(s => s.name).Select(g => (g.Key, g.Aggregate(new Count(), (a, b) => new(a.Tris + b.c.Tris, a.Calls + b.c.Calls, a.ShadowTris + b.c.ShadowTris, a.ShadowCalls + b.c.ShadowCalls)))).OrderByDescending(g => g.Item2.Tris)) GD.Print($"VIEW|{g.Key}|{g.Item2}"); GD.Print($"REST|{noShadow}");
+        foreach (var g in shares.GroupBy(s => s.name).Select(g => (g.Key, g.Aggregate(new Count(), (a, b) => new(a.Tris + b.c.Tris, a.Calls + b.c.Calls, a.ShadowTris + b.c.ShadowTris, a.ShadowCalls + b.c.ShadowCalls)))).OrderByDescending(g => g.Item2.Tris)) GD.Print($"VIEW|{g.Key}|{g.Item2}"); GD.Print($"REST|{noShadow}"); Heaps();
+    }
+
+    /// <summary>The largest heaps of triangles in the picture, by view and mesh (worked out from the boxes, without the engine's own rougher versions and without shadows).</summary>
+    void Heaps()
+    {
+        var cam = GetViewport().GetCamera3D(); var planes = cam.GetFrustum(); var sum = new Dictionary<string, (long tris, int nodes, long things)>(); foreach (var (name, view) in views) foreach (var n in view.FindChildren("*", "GeometryInstance3D", true, false).OfType<GeometryInstance3D>())
+        {
+            if (!n.IsVisibleInTree()) continue; Mesh mesh; int count = 1; if (n is MultiMeshInstance3D { Multimesh: { } mm }) { mesh = mm.Mesh; count = mm.VisibleInstanceCount < 0 ? mm.InstanceCount : mm.VisibleInstanceCount; } else if (n is MeshInstance3D mi) mesh = mi.Mesh; else continue; if (mesh == null || count == 0) continue; var box = n.GlobalTransform * (n.CustomAabb.HasVolume() ? n.CustomAabb : n.GetAabb());
+            float d = cam.GlobalPosition.DistanceTo(box.GetCenter()); if (n.VisibilityRangeEnd > 0 && d > n.VisibilityRangeEnd || d < n.VisibilityRangeBegin) continue; bool seen = true; foreach (var p in planes) { var c = new Vector3(p.Normal.X > 0 ? box.Position.X : box.End.X, p.Normal.Y > 0 ? box.Position.Y : box.End.Y, p.Normal.Z > 0 ? box.Position.Z : box.End.Z); if (p.DistanceTo(c) > n.ExtraCullMargin) { seen = false; break; } } if (!seen) continue;
+            long t = 0; for (int q = 0; q < mesh.GetSurfaceCount(); q++) t += mesh is ArrayMesh a ? a.SurfaceGetArrayIndexLen(q) / 3 : ((int[])mesh.SurfaceGetArrays(q)[(int)Mesh.ArrayType.Index]).Length / 3; string key = $"{name}, mesh of {t}"; var old = sum.GetValueOrDefault(key); sum[key] = (old.tris + t * count, old.nodes + 1, old.things + count);
+        }
+        foreach (var (k, v) in sum.OrderByDescending(x => x.Value.tris).Take(14)) GD.Print($"HEAP|{k}|{v.tris}|{v.nodes} nodes|{v.things} things");
     }
 
     // ---------------------------------------------------------------- times: the hero walks and turns, the rules and the views work, nothing is drawn

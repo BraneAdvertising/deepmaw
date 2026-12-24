@@ -17,7 +17,7 @@ public partial class QualityDemo : Node3D
     public override void _Ready()
     {
         test = Main.Arg("test"); if (test == "live") { Ui.UiSettings.Path = "user://quality_demo.cfg"; Quality.ForgetPick(); }
-        AddChild(main = new Main { Name = "Main" }); main.AddChild(new Quality()); Quality.WantSsr = Main.Arg("wet") != null; Houses(); if (test == "live") { Quality.It.TooSlow += () => GD.Print("LIVE too slow at the smallest picture"); Quality.Changed += () => GD.Print($"LIVE level {Quality.Now.Id}"); } CallDeferred(nameof(Extras)); if (test != "switch") return;
+        AddChild(main = new Main { Name = "Main" }); Quality.WantSsr = Main.Arg("wet") != null; Houses(); if (test == "live") { Quality.It.TooSlow += () => GD.Print("LIVE too slow at the smallest picture"); Quality.Changed += () => GD.Print($"LIVE level {Quality.Now.Id}"); } CallDeferred(nameof(Extras)); if (test != "switch") return;
         foreach (string id in new[] { "low", "medium", "high", "ultra", "high", "medium", "low", "ultra" }) plan.Add((id, () => Quality.It.Set(Quality.Find(id))));
         foreach (float s in new[] { 0.85f, 0.65f, 0.5f, 1f }) plan.Add(($"scale {s}", () => GetViewport().Scaling3DScale = s));
         foreach (string x in new[] { "sdfgi", "ssil", "ssr", "air" }) { plan.Add(($"{x} on", () => Turn(x, true))); plan.Add(($"{x} off", () => Turn(x, false))); }
