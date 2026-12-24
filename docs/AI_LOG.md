@@ -3126,3 +3126,15 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - core/Combat/Army.cs: a shell does not grow with its target (Hide: from R 14 on it does less and less, and takes no more flesh than at R 14); whoever swims more than 250 m off the coast is left alone; After(id) says how many armed vehicles see a monster and answer to it, for the mind of a rival. core/Combat/Brawl.cs: a hit of 2 % or less does not stop wounds from closing. Below R 14 nothing changes.
 - Two new checks (both failed before): R 45 keeps its health and mass under fire, and the army lets go of who swims out. test/fight all pass; test/modes has the same 2 FAIL as before (newcomer 72 / 43 / 31 %, Feast), the newer state is on h33/modes.
 - Not verified: the Free Play match of the modes lane (three monsters from R 45, seed 2); between R 14 and R 45 nothing was measured; at R 45 the army now does no lasting harm at all.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 10: surf on all other islands; the sea bed has no edge any more
+- New core/Sea/Coasts.cs: a grid of 80 m squares names the nearest of the 95 islands and about 2000 islets, and a table holds their waterlines. Sea.Height uses it beyond the first island, shore.gdshaderinc reads the same tables (game/Sea/CoastTables.cs), so breakers, wash and foam come in everywhere with no new meshes or draw calls. Near the first island nothing is looked up. A swallowed island loses its surf.
+- isle.gdshader (play lane's): the beaches near the lens have the grain, wet wash and bed ripples of the first island. IslesView.cs: gives it the tables; the shape and turn of the islets now come from Isles.IsletRim and IsletYaw, so that rules and picture agree.
+- sea.gdshader: foam reaches down to the foot of a breaking front, and sunlight comes through it. Before, that foot was a blue band on the first beach too.
+- The straight edge of the sea bed: IslandView.cs rounded its number of squares down, so 40 m of ground were missing on two sides; fixed. Beyond it SeaView draws a bed that falls away (one draw call, 4224 triangles).
+- demo/sea.tscn --isle=40: the beach of another island; with --probe too.
+- Tests: --probe PASS on the first island (final shader); at islands 0, 40 and islet 1767 PASS before the foam change, which does not touch the heights. godot/test: one new check PASS (12220 waterlines lie on the ground's own, tables made in 77 ms), 1 FAIL ("houses stop the small", also on untouched port/next). scale 12 PASS. modes, story and fight not run again.
+- Game started twice, on the beach and at sea at R 30, no errors: 964486 triangles, 155 calls at sea.
+- Picture docs/art/port/coasts_1.jpg.
+- Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
+- Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.
