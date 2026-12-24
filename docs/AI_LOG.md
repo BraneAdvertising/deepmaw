@@ -5151,6 +5151,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 **Tests** on this state (port/next 3e93f7cc merged in): city 33, story 59, fight 91, modes 31, net 539 passed, 0 failed; core 305, same 24, scale 24 in part 23. perf, sound, quality, play, net_houses, net_giants, net_fights not run after part 23.
 **Not verified:** computer players there in the running game, seen by eye; online.
 
+
 ## 2026-12-24 Port, ONLINE lane, step 13: chapters 9 and 10 for two, street furniture, rubble and the bitten helicopter on guests (branch h33/online)
 
 - **Goal (lead session):** pictures of chapters 4 to 8 on a guest; chapters 9 and 10 for two; a bitten helicopter that is held on the guest's side too.

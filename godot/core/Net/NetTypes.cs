@@ -159,6 +159,11 @@ public static class NetConst
     public const int LostTicks = 15 * Rate; // silence after which a peer counts as gone in play: a PC may stand still for some seconds
     public const int LobbyTicks = 60 * Rate; // ... and in the lobby, where nobody waits for its steps
     public const int BuildTicks = 120 * Rate; // ... but one who has not said yet that it is awake builds the island and its first pictures, and cannot speak meanwhile
+    /// <summary>Metres as a whole number: exact steps up to 1900 km (sizes: 116 km), beyond that steps of a six-millionth of the value, up to the end of the cosmos.</summary>
+    public static int Pack(float v, float unit) { double a = Math.Abs((double)v * unit); if (a <= Line) return (int)Math.Round((double)v * unit); int c = Line + (int)Math.Min(240e6, Math.Round(Math.Log2(a / Line) * Octave)); return v < 0 ? -c : c; }
+    public static float Unpack(int i, float unit) { int a = i == int.MinValue ? int.MaxValue : Math.Abs(i); if (a <= Line) return i / unit; double v = Line * Math.Pow(2, (a - Line) / Octave) / unit; return (float)(i < 0 ? -v : v); }
+    public static float At(int i) => Unpack(i, Unit); /* a place, a way, a speed */ public static float Big(int i) => Unpack(i, SizeUnit); /* a body's size */
+    private const int Line = 1900000000; private const double Octave = 4e6;
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
 internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card, Awake }
