@@ -1,0 +1,34 @@
+using System; using System.Collections.Generic; using System.Diagnostics; using System.Globalization; using System.Linq;
+using Deepmaw.Core; using Godot;
+
+namespace Deepmaw;
+
+/// <summary>A check of the way up: -- --strip=folder [--at=60,120,...] --bot --r=26. The bot eats its way to each height (metres) and a picture is taken; round 276 m, where the web changes worlds, twelve
+/// pictures in a row are compared with each other. Prints how long the rules and the island view took at most in one picture.</summary>
+public partial class Strip : Node
+{
+    readonly Main main; readonly string dir; readonly float[] at; int i, settle; Image last; readonly List<string> row = new(); int across = -1; double worstWork; float worstAt;
+    public Strip() { }
+    public Strip(Main m, string d) { main = m; dir = d; at = (Main.Arg("at") ?? "80,140,200,270,300,420,800,1500").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); ProcessPriority = -5; Directory(); }
+    /* the camera looks back to the first island, so that the old city can be seen getting small */
+    void Directory() => System.IO.Directory.CreateDirectory(dir);
+    float Height => main.Player.R * Growth.ModelHeight; bool busy;
+    /// <summary>Main tells it how long the work of a picture took (rules and island view, without drawing).</summary>
+    int steps; public void Work(double ms) { if (++steps > 120 && ms > worstWork) { worstWork = ms; worstAt = Height; } }
+    public override void _Process(double delta)
+    {
+        if (busy) return; if (settle > 0) { if (GetViewport().GetCamera3D() is ChaseCamera c && across is not (>= 0 and < 12)) { c.Yaw = MathF.Atan2(-main.Player.X, -main.Player.Z) + 0.22f; c.Pitch = 0.3f; } settle--; if (settle == 0) Take(); return; }
+        if (i >= at.Length) { GD.Print($"WORK most in one step (the first 120 left out: they are compiled then) {worstWork:F1} ms at {worstAt:F0} m"); GetTree().Quit(); return; }
+        if (across < 0 && at[i] > 276) { main.Ahead(() => Height >= 274.2f); across = 0; last = null; settle = 14; return; }
+        if (across is >= 0 and < 12) { settle = 1; return; }
+        if (across == 12) { across = 13; GD.Print("ACROSS " + string.Join(" | ", row)); }
+        main.Ahead(() => Height >= at[i]); settle = 14;
+    }
+    async void Take()
+    {
+        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var im = GetViewport().GetTexture().GetImage(); var m = main.Player; float arm = (GetViewport().GetCamera3D().GlobalPosition - new Vector3(m.X, m.Y + 1.35f * m.R, m.Z)).Length() / m.R;
+        if (across is >= 0 and < 12) { var small = (Image)im.Duplicate(); small.Resize(160, 90, Image.Interpolation.Bilinear); float diff = 0; if (last != null) { var a = small.GetData(); var b = last.GetData(); int n = Math.Min(a.Length, b.Length); for (int k = 0; k < n; k++) diff += Math.Abs(a[k] - b[k]); diff /= n; } last = small; row.Add($"{Height:F2} m diff {diff:F2} camera {arm:F3} R speed {m.Speed:F0} draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); across++; }
+        else { im.SavePng($"{dir}/{i}_{at[i]:F0}m.png"); GD.Print($"STRIP {at[i]:F0} m at {main.World.Time:F0} s, camera {arm:F3} R, home there {main.World.Isles.HomeThere}, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB"); i++; }
+        busy = false;
+    }
+}

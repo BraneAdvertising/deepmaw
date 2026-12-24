@@ -29,6 +29,6 @@ public partial class ChaseCamera : Camera3D
         float cp = MathF.Cos(Pitch), sp = MathF.Sin(Pitch); var pos = target + new Vector3(-MathF.Sin(Yaw) * cp, sp, -MathF.Cos(Yaw) * cp) * arm;
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z); pos.Y = Math.Max(pos.Y, Math.Max(ground, 0) + 0.12f * arm * 0.5f + 0.1f);
         shake = Num.Damp(shake, 0, 6, dt); pos += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * arm;
-        Near = Math.Clamp(0.05f * r, 0.03f, 2); Far = 9000 + 100 * r; LookAtFromPosition(pos, target);
+        Near = Math.Clamp(0.05f * r, 0.03f, 2); Far = 9000 + 150 * r; LookAtFromPosition(pos, target);
     }
 }
