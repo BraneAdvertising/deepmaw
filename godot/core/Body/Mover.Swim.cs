@@ -69,7 +69,7 @@ public sealed partial class Mover
     void SwimTrunk()
     {
         if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k, at = (swimPitch * (1 - 0.6f * Dived) + slant + (C.Machine ? 0.045f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
-        P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, bank * k) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
+        P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, bank * k + rolls) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
         if (W.Lie > 0)
         {
             P.Hips.Y -= rest * (1 - MathF.Cos(lie1)); P.Hips.Z += (rest - 1.5f) * MathF.Sin(lie1); P.NeckShift = new Vector3(0, 0.38f, -0.54f) * k;   // the head runs up its collar: at rest it sits low before the chest, lying down that is under it

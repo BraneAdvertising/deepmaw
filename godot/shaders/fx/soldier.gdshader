@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "../look/ball.gdshaderinc"
 // A soldier: the police figure of the street (game/Street/PeopleSet.cs, its movements, the function `bones` is theirs) in camouflage, with helmet, vest and pack that hang on the same bones, and a rifle.
 // The rifle (part 7) is not skinned: it lies in the right hand and points where the man looks, up by the pitch. INSTANCE_CUSTOM as in street/person, but w = own number (0..0.98) + step of the pitch (0..96, 1/40 rad, 48 is level).
 uniform sampler2DArray moves : filter_nearest, repeat_disable; uniform int figure = 0; uniform bool rough = false; uniform vec3 hand; // where the right hand is in the resting pose
@@ -28,7 +29,7 @@ void vertex() {
 	shade = COLOR.rgb * COLOR.rgb * 4.0; VERTEX *= 0.97 + 0.07 * dice(s, 1.0); float sk = dice(s, 9.0); vec3 skin = mix(vec3(0.58, 0.36, 0.26), vec3(0.16, 0.08, 0.05), sk * sk);
 	tone = part < 0.5 ? skin : part < 1.5 || part > 5.5 && part < 6.5 ? vec3(0.125, 0.125, 0.075) : part < 2.5 ? vec3(0.115, 0.112, 0.07) : part < 3.5 ? vec3(0.05, 0.036, 0.024) : part < 4.5 ? vec3(0.03, 0.02, 0.014) : part < 5.5 ? vec3(0.07, 0.072, 0.048) : vec3(0.022, 0.022, 0.024);
 	if (part > 7.5) { tone = part < 8.5 ? vec3(0.10, 0.105, 0.062) : vec3(0.075, 0.078, 0.046); } if (part > 4.5 && part < 5.5) shade = vec3(1.0);
-}
+	VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
 	#define H(q) fract(sin(dot(i + q, vec3(127.1, 311.7, 74.7))) * 43758.5453)
 	return mix(mix(mix(H(e.xxx), H(e.yxx), f.x), mix(H(e.xyx), H(e.yyx), f.x), f.y), mix(mix(H(e.xxy), H(e.yxy), f.x), mix(H(e.xyy), H(e.yyy), f.x), f.y), f.z); }
