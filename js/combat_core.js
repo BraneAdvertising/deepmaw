@@ -9,6 +9,7 @@ export const CMB = {
   // ---- health ----
   hpMass: 0.12,        // a hit that removes this fraction of the victim's current mass empties a full health bar
   maxHit: 0.45,        // one hit from the world (car, crab, shell...) removes at most this much hp
+  bossHp: 0.72,        // the same in FISSION: js/story_diff.js is tuned on this and on rayBoss, leave both
   pvpHp: 0.6,         // FIGHT: a blow or bite of a monster takes this share of the health it used to: hands strike too now, and a duel of equals should last a minute or two
   maxHitPvp: 0.6,      // one hit from a monster removes at most this much hp
   regenDelay: 3.0,     // seconds without damage before hp starts to come back
@@ -33,7 +34,7 @@ export const CMB = {
   // ---- monster vs monster ----
   windBite: 0.28, windWhirl: 0.3,   // AI wind-up (telegraph) before a bite / tail whirl
   brace: 0.55,         // a CPU monster that read the attack and planted its feet (Monster.braced, js/duel.js) takes this share of it and is not staggered
-  rayPvp: 0.45, rayBoss: 0.7, /* FIGHT: between two monsters / the ray of a story boss, whose strength the story sets */         // the heat ray against another monster (it used to decide a fight of equals from ten body lengths away in four seconds: bites, dodges and charges never happened). Story bosses take it in full
+  rayPvp: 0.45, rayBoss: 0.6, /* FIGHT: between two monsters / the ray of a story boss, whose strength the story sets */         // the heat ray against another monster (it used to decide a fight of equals from ten body lengths away in four seconds: bites, dodges and charges never happened). Story bosses take it in full
   clashStun: 0.7, clashKb: 9,
   stunMax: 1.4, stunGap: 2.5,       // longest stun from one hit; seconds after a stun ends before the same monster can be stunned again (no stun-locking)
   // ---- knock-overs ----
@@ -59,7 +60,7 @@ const _col = new THREE.Color(), _meat = new THREE.Color();
 export function worldList(G, key) { const of = key + 'Of'; if (G[of] !== G.ents || !G[key]) { G[key] = []; G[of] = G.ents; } return G[key]; }
 export function hpLoss(m, amount, hpAmt, isMon, boss = false) {
   if (m.downed > 0) return 0;
-  const raw = hpAmt >= 0 ? hpAmt : amount * (isMon && !boss /* FISSION is balanced by itself (js/story_diff.js) */ ? CMB.pvpHp : 1) / (CMB.hpMass * Math.max(1e-9, m.mass));
+  const raw = hpAmt >= 0 ? hpAmt : amount * (isMon ? (boss ? CMB.bossHp : CMB.pvpHp) : 1) / (CMB.hpMass * Math.max(1e-9, m.mass));
   return Math.min(raw, isMon ? CMB.maxHitPvp : CMB.maxHit);
 }
 
