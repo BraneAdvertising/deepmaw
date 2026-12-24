@@ -84,7 +84,7 @@ public sealed partial class Crowd : ISystem
         if (Behave(w, i, dt, gd, gx, gz, ref v, ref dx, ref dz)) { Vx[i] = Vz[i] = 0; return; }
         dx += sx * 0.9f; dz += sz * 0.9f; Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(dx, dz)) * MathF.Min(1, dt * 7); Vx[i] = MathF.Sin(Yaw[i]) * v; Vz[i] = MathF.Cos(Yaw[i]) * v;
         if (town.Island.Inland(x + Vx[i] * 0.6f, z + Vz[i] * 0.6f) < 6) { float l = MathF.Sqrt(x * x + z * z) + 1; Yaw[i] = MathF.Atan2(-x / l, -z / l); Vx[i] = -x / l * v; Vz[i] = -z / l * v; }   // not into the sea
-        if (x < x0 - 8 || x > x1 + 8 || z < z0 - 8 || z > z1 + 8) { int nc = Town.ColAt(x), nr = Town.RowAt(z); if (town.At(nc, nr) != 0) block[i] = nr * Town.Cols + nc; }
+        if (over[i] == 0) if (x < x0 - 8 || x > x1 + 8 || z < z0 - 8 || z > z1 + 8) { int nc = Town.ColAt(x), nr = Town.RowAt(z); if (town.At(nc, nr) != 0) block[i] = nr * Town.Cols + nc; }
     }
     /// <summary>Houses are walls for people as well, on their block's side of the pavement (parks are open).</summary>
     void Solid(int i)
@@ -101,12 +101,17 @@ public sealed partial class Crowd : ISystem
         for (float a = 0; a <= 24; a += CarCell) for (int j = chead[CarKey(ax ? at + d * a : laneNow[i], ax ? laneNow[i] : at + d * a)]; j >= 0; j = cnext[j]) { if (j == i) continue; float along = ((ax ? Cx[j] : Cz[j]) - at) * d, side = MathF.Abs((ax ? Cz[j] : Cx[j]) - laneNow[i]); if (along > 0 && side < 1.9f) free = MathF.Min(free, along - half - Half(CarKind[j]) - 1.6f); }
         // the light at the next crossing: 72 m or 104 m apart, the boulevard in the middle
         float mid, wide = 8; if (ax) { float k = at * d, c0 = Town.HalfBoulevard + Town.BlockW + 8; if (k < 0 && k > -c0) { mid = 0; wide = Town.HalfBoulevard; } else mid = k < 0 ? -c0 - MathF.Floor((-k - c0) / Town.PitchX) * Town.PitchX : c0 + MathF.Ceiling(MathF.Max(0, k - c0) / Town.PitchX) * Town.PitchX; mid *= d; } else mid = MathF.Ceiling(at * d / Town.PitchZ) * Town.PitchZ * d;
-        float line = (mid - at) * d - wide - half - 1.5f; if (line > -1.2f && line < 26 && GreenX(w.Time, ax ? mid : MathF.Round(lane[i] / 8), ax ? MathF.Round(lane[i] / 8) : mid) != ax) free = MathF.Min(free, MathF.Max(0, line));
+        float line = (mid - at) * d - wide - half - 5; if (line > -1.2f && line < 26 && Light(w.Time, ax ? mid : StreetX(lane[i]), ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : mid, ax) is var show && (show == 2 || show == 1 && line > v * v / 12)) free = MathF.Min(free, MathF.Max(0, line));
         foreach (var m in w.Monsters) { if (!m.Alive || m.R < 0.3f) continue; float along = ((ax ? m.X : m.Z) - at) * d, side = MathF.Abs((ax ? m.Z : m.X) - laneNow[i]); if (along > -1 && along < 60 && side < 1.2f + m.R) free = MathF.Min(free, MathF.Max(0, along - half - 1.5f * m.R - 3)); }
         if (town.World?.Breaking is { Mounds.Changes: > 0 }) for (float a = 1; a <= 19; a += 3) { float q = at + d * (half + a); if (Rubble(ax ? q : laneNow[i], ax ? laneNow[i] : q) > 0.5f) { free = MathF.Min(free, MathF.Max(0, a - 3)); break; } }   // a fallen house bars the road
         float go = Math.Clamp(MathF.Sqrt(MathF.Max(0, 9 * free)), 0, top); v = go < v ? MathF.Max(go, v - 9 * dt) : MathF.Min(go, v + 2.6f * dt);
         if (!Road(ax, lane[i], at + d * (half + 7))) { v = MathF.Min(v, 3); if (!Road(ax, lane[i], at + d * half)) { cd[i] = (sbyte)-cd[i]; float c = ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : MathF.Abs(lane[i]) < 20 ? 0 : MathF.CopySign(Town.HalfBoulevard + Town.BlockW + 8 + MathF.Round((MathF.Abs(lane[i]) - 118) / Town.PitchX) * Town.PitchX, lane[i]); lane[i] = 2 * c - lane[i]; d = -d; } }
         Cv[i] = v; s[i] = at + d * v * dt; float ln = laneNow[i], dl = Math.Clamp(lane[i] - ln, -v * dt, v * dt); laneNow[i] = ln + dl; Put(i); float side2 = dl / MathF.Max(1e-5f, dt), yaw = ax ? MathF.Atan2(d * v + (v < 0.1f ? d : 0), side2) : MathF.Atan2(side2, d * v + (v < 0.1f ? d : 0)); Cyaw[i] += Num.AngDiff(Cyaw[i], yaw) * MathF.Min(1, dt * 4);
     }
-    static bool GreenX(float time, float x, float z) { int h = (int)MathF.Round(x / 8) * 7 + (int)MathF.Round(z / 8) * 5; return (time + (h & 7) * 1.9f) % 22 < 9.5f; }
+    /// <summary>What the lights at the crossing with its middle at (cx, cz) show to those who drive along x (or along z): 0 go, 1 amber, 2 stop. Never go for both. game/Street/FurnitureView.cs shows the same.</summary>
+    /// <summary>Where a crossing is in its round of 22 s: at 0 those along x may go, at 11 those along z.</summary>
+    static float Clock(float time, float cx, float cz) { int h = (int)MathF.Round(cx / 8) * 7 + (int)MathF.Round(cz / 8) * 5; return (time + (h & 7) * 1.9f) % 22; }
+    public static int Light(float time, float cx, float cz, bool alongX) { float p = (Clock(time, cx, cz) + (alongX ? 0 : 11)) % 22; return p < 8.5f ? 0 : p < 10.5f ? 1 : 2; }
+    /// <summary>The middle of the street a lane along z belongs to.</summary>
+    static float StreetX(float lane) => MathF.Abs(lane) < 20 ? 0 : MathF.CopySign(Town.HalfBoulevard + Town.BlockW + 8 + MathF.Round((MathF.Abs(lane) - 118) / Town.PitchX) * Town.PitchX, lane);
 }
