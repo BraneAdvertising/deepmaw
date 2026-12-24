@@ -28,7 +28,7 @@ public sealed partial class Sea
     /// <summary>Height of the water at (x, z); over dry sand it is the height the water would have, compare it with the ground.</summary>
     public float Height(float x, float z, float time)
     {
-        if (MathF.Abs(x) > 1e8f || MathF.Abs(z) > 1e8f) return Tide;   /* off the Earth there are no waves; from about 1e9 m on their sums were no numbers, and the picture lost the hero */
+        if (!(MathF.Abs(x) + MathF.Abs(z) < 1e8f)) return Tide;   // as far out as space there are no waves, and an angle of a billion has no sine any more: from R 2e8 on the body's picture was no number
         float s = -island.Inland(x, z), u = -1; if (island.Beyond != null && MathF.Max(MathF.Abs(x), MathF.Abs(z)) > island.Half && island.Beyond.Coasts.At(x, z, out float near, out float at)) { s = near; u = at; }
         float open = Num.Smooth(4, 70, s), y = Tide;
         if (open > 0) for (int i = 0; i < Count; i++) y += open * A[i] * MathF.Cos(K[i] * (Dx[i] * x + Dz[i] * z) - W[i] * time + P[i]);

@@ -74,12 +74,12 @@ public sealed class StoryRun : ISystem
         }
         if (c.Id == "titans")
         {
-            Titans.Rebuild(w.Food); var b = new Combat.Brawl(); var m = new Match(w, Titans.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); w.Fights = b; w.Troops = m.Army; m.Army.Might *= Rigour.Harm; m.Spared = Rigour.Falls - 1; Titans.Temper(b, m, p.StoryLevel); Net = Crossings.Of(w.Town);
+            Titans.Rebuild(w.Food); var b = new Combat.Brawl(); var m = new Match(w, Titans.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); w.Fights = b; w.Troops = m.Army; m.Army.Might *= Rigour.Harm; m.Spared = Rigour.Falls - 1; m.Lives = Rigour.Falls; Titans.Temper(b, m, p.StoryLevel); Own = b[Hero.Id].Skill; Net = Crossings.Of(w.Town);
             Titans = new Titans(w, m, Shore, p.StoryLevel, Pace); Titans.Said += Hear; w.Systems.Add(Titans);
         }
         if (c.Id is "isles" or "world")
         {
-            var b = new Combat.Brawl(); var m = new Match(w, Voyage.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); m.Spared = Rigour.Falls - 1; Titans.Temper(b, m, p.StoryLevel); w.Fights = b; Voyage = new Voyage(w, m, Shore, c.Id == "world", p.StoryLevel >= Level.Hard); Voyage.Said += s => Say(s); w.Systems.Add(Voyage);
+            var b = new Combat.Brawl(); var m = new Match(w, Voyage.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); m.Spared = Rigour.Falls - 1; m.Lives = Rigour.Falls; Titans.Temper(b, m, p.StoryLevel); Own = b[Hero.Id].Skill; w.Fights = b; Voyage = new Voyage(w, m, Shore, c.Id == "world", p.StoryLevel >= Level.Hard); Voyage.Said += s => Say(s); w.Systems.Add(Voyage);
         }
         if (space)
         {
@@ -108,13 +108,13 @@ public sealed class StoryRun : ISystem
     /// <summary>Somebody comes to play along: as big as the hero is now, beside it.</summary>
     public Monster Join()
     {
-        var h = Hero; var (a, d) = Free(); Friend = World.Add(new Monster(h.Species, h.X + MathF.Sin(a) * d, h.Z + MathF.Cos(a) * d, h.R, h.Yaw) { IsPlayer = true, GrowthMul = h.GrowthMul }); for (int i = 0; i < 5; i++) { Friend.Powers.SetLevel((Power)i, h.Powers.Level((Power)i)); Friend.Powers.SetHave((Power)i, h.Powers.Have((Power)i)); } Friend.Powers.Allowed = h.Powers.Allowed; Shore.Friend = Friend; World.Mates = true; if (World.Fights is { } fights) fights.Enter(Friend, Own, false); return Friend;
+        var h = Hero; var (a, d) = Free(); Friend = World.Add(new Monster(h.Species, h.X + MathF.Sin(a) * d, h.Z + MathF.Cos(a) * d, h.R, h.Yaw) { IsPlayer = true, GrowthMul = h.GrowthMul }); for (int i = 0; i < 5; i++) { Friend.Powers.SetLevel((Power)i, h.Powers.Level((Power)i)); Friend.Powers.SetHave((Power)i, h.Powers.Have((Power)i)); } Friend.Powers.Allowed = h.Powers.Allowed; Shore.Friend = Friend; World.Mates = true; if (World.Fights is { } fights) fights.Enter(Friend, Own, false); if (Match != null) Match.Second = Friend; return Friend;
     }
     /// <summary>On a guest: that monster is the friend.</summary>
     /* how a player fights in this chapter */ public Skill Own { get; private set; } = new(1, 1, 0, 0.3f, 0.12f, 0, 1, 1);
     /// <summary>Beside the hero, on the side where no house stands.</summary>
     (float a, float d) Free() { var h = Hero; float d = 1.4f * h.R + 0.3f; if (Town != null) for (int k = 0; k < 8; k++) { float a = h.Yaw + MathF.PI / 2 + k * MathF.PI / 4 * 3; if (!Town.Solid(h.X + MathF.Sin(a) * d, h.Y + 1, h.Z + MathF.Cos(a) * d)) return (a, d); } return (h.Yaw + MathF.PI / 2, d); }
-    public void Take(Monster m) { Friend = m; Shore.Friend = m; World.Mates = true; }
+    public void Take(Monster m) { Friend = m; Shore.Friend = m; World.Mates = true; if (Match != null) Match.Second = m; }
     /// <summary>The bigger of the two.</summary>
     float Best => Friend is { Alive: true } f ? MathF.Max(f.R, Hero.R) : Hero.R;
     /// <summary>How fast a meal becomes size. Chapter 4 would be over in 50 s.</summary>
@@ -201,8 +201,10 @@ public sealed class StoryRun : ISystem
     bool AllMet() { for (int i = 0; i < counts.Length; i++) if (!Chapter.Goals[i].Bonus && !Met(i)) return false; return true; }
     /// <summary>A moment in which nobody minds a scene.</summary>
     bool Calm => Hero.Alive && Hero.Downed <= 0 && !Hero.Air && Hero.Health >= 0.35f;
+    /// <summary>Two together where everybody swallows whoever is much smaller (chapters 9 and 10): a meal makes more of the smaller one, so that it keeps up.</summary>
+    float Catch(Monster m, Monster o) => Match != null && o is { Alive: true } && o.R > m.R ? MathF.Min(6, MathF.Pow(o.R / m.R, 3)) : 1;
     /// <summary>Once its size is reached the hero fills up, so that a long stay does not finish the next chapter in advance (web: appetite).</summary>
-    void Appetite() { if (Heavens != null) { Hero.GrowthMul = Heavens.Last ? 1.3f : 1; return; } if (Chapter.Id == "world") { Hero.GrowthMul = Voyage.Held ? 0 : Voyage.Killed > 0 ? 1.5f : 1; return; } if (Chapter.Or != null) return; /* growing on is a way out here */ for (int i = height.Length - 1; i >= 0; i--) /* the last size: chapter 10 has two */ if (height[i] > 0) { float g = (float)height[i]; Hero.GrowthMul = Pace * (1 - Num.Clamp01((Growth.ModelHeight * Hero.R - g) / ((Full - 1) * g))); if (Friend != null) Friend.GrowthMul = Pace * (1 - Num.Clamp01((Growth.ModelHeight * Friend.R - g) / ((Full - 1) * g))); return; } }
+    void Appetite() { if (Heavens != null) { Hero.GrowthMul = Heavens.Last ? 1.3f : 1; return; } if (Chapter.Id == "world") { Hero.GrowthMul = Voyage.Held ? 0 : Voyage.Killed > 0 ? 1.5f : 1; return; } if (Chapter.Or != null) return; /* growing on is a way out here */ for (int i = height.Length - 1; i >= 0; i--) /* the last size: chapter 10 has two */ if (height[i] > 0) { float g = (float)height[i]; Hero.GrowthMul = Catch(Hero, Friend) * Pace * (1 - Num.Clamp01((Growth.ModelHeight * Hero.R - g) / ((Full - 1) * g))); if (Friend != null) Friend.GrowthMul = Catch(Friend, Hero) * Pace * (1 - Num.Clamp01((Growth.ModelHeight * Friend.R - g) / ((Full - 1) * g))); return; } }
 
     void Beat()
     {

@@ -10,7 +10,7 @@ public sealed class Voyage : ISystem
 {
     readonly World w; readonly Monster hero; readonly ShoreLife life; public readonly Match Match; public event Action<string> Said; float t, next = 9, told = -99, had, since; int page; bool lost; readonly bool last; readonly string[] pages;
     static readonly string[] Pages = { "ALL AREAS. MONSTER. ROUGH, BECOMING VERY ROUGH.", "FERRY SERVICE SUSPENDED. FERRY ALSO SUSPENDED.", "GIANT RAT CAN SWIM. EXPERTS: \"OF COURSE IT CAN.\"", "LIGHTHOUSE KEEPER FILES NOISE COMPLAINT.", "MAPMAKERS WORK OVERTIME, MOSTLY ERASING.", "NAVY \"MONITORING SITUATION\" FROM ANOTHER OCEAN.", "VOLCANO ERUPTS. GIANT APE UNIMPRESSED.", "WORLD LEADERS AGREE TO MEET SOMEWHERE INLAND." };
-    public Monster Ape => Match.Minds[0].M; public Monster Rat => Match.Minds[1].M; public bool Eaten => Match.Ending == Ending.Lost; public int Swallowed => Match.Kills[hero.Id]; int burnt; /// <summary>Rivals the hero has killed, either way.</summary>
+    public Monster Ape => Match.Minds[0].M; public Monster Rat => Match.Minds[1].M; public bool Eaten => Match.Ending == Ending.Lost; public int Swallowed => Match.Taken; int burnt; /// <summary>Rivals the hero has killed, either way.</summary>
     public int Killed => Swallowed + burnt; /// <summary>Big enough to leave, but nobody has died yet.</summary>
     public bool Held { get; private set; } public bool Left => w.Isles.Skies is { Out: true };
     static readonly string[] Late = { "ALL THREE NOW VISIBLE FROM THE MOON.", "CONTINENT DOWNGRADED TO \"LARGE ISLAND\".", "WORLD GOVERNMENTS VOTE 97 TO 0 TO PANIC.", "MOUNTAIN RANGE EATEN. SKIING CANCELLED.", "SCIENTISTS URGE CALM, BOARD ROCKET.", "WEATHER CANCELLED UNTIL FURTHER NOTICE.", "THIS STATION NOW BROADCASTS FROM A BOAT." };
@@ -30,7 +30,7 @@ public sealed class Voyage : ISystem
     public void Ate(int f) { if (last || lost || w.Food.Kind[f] != (byte)Isles.IsleKind) return; lost = true; next = MathF.Max(next, 7); Said?.Invoke("ISLAND NATION REPORTED MISSING, PRESUMED LUNCH."); }
     public void Step(World _, float dt)
     {
-        if (life.Safe) { Match.Elapsed = 0; foreach (var q in Match.Minds) { q.M.In = default; q.M.GrowthMul = 0; } return; } t += dt; if (last) Earth(dt); else Ambush(dt);
+        if (life.Safe) { Match.Elapsed = 0; foreach (var q in Match.Minds) { q.M.In = default; q.M.GrowthMul = 0; } return; } t += dt; Match.Mates(dt, life.Friend != null); if (last) Earth(dt); else Ambush(dt);
         if ((next -= dt) <= 0) { next = 26; Said?.Invoke(pages[page++ % pages.Length]); }
     }
     /// <summary>Chapter 10: once in each sea (Hard: twice) one of the two has grown on something big, comes up from below beside the hero and wants it: a third bigger, and at it for half a minute. Who runs lives, who is felled is swallowed.</summary>

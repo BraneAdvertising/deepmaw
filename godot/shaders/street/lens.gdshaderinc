@@ -3,6 +3,6 @@
 global uniform float kaiju_arm;
 bool before_monster(vec3 v, vec2 pixel) {
 	if (kaiju_arm <= 0.0) return false; vec3 q = v / kaiju_arm; float depth = -q.z; if (depth > 0.9) return false;
-	float there = min(smoothstep(0.55, 1.0, length(v) / min(0.95 * kaiju_arm, 5.5)), max(smoothstep(0.16, 0.30, length(q.xy)), smoothstep(0.72, 0.9, depth)));
+	float there = min(smoothstep(0.55, 1.0, length(v) / min(0.95 * kaiju_arm, 5.5)), max(smoothstep(0.27, 0.36, length(q.xy * vec2(0.8, 1.0))), smoothstep(0.72, 0.9, depth)));
 	return there < 1.0 && there <= fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }

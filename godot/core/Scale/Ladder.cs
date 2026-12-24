@@ -30,7 +30,7 @@ public static class Ladder
     public static float RadiusOf(double h)
     {
         float a = Stages[4].From, b = Stages[5].From, c = Stages[5].To; double ha = Growth.ModelHeight * (double)a; const double hb = 3e12, hc = 1e26; if (h <= ha) return (float)(h / Growth.ModelHeight);
-        return (float)(h <= hb ? a * Math.Pow(b / (double)a, Math.Log(h / ha) / Math.Log(hb / ha)) : b * Math.Pow(c / (double)b, Math.Log(h / hb) / Math.Log(hc / hb)));
+        return h <= hb ? a * MathF.Pow(b / a, MathF.Log((float)(h / ha)) / MathF.Log((float)(hb / ha))) : b * MathF.Pow(c / b, MathF.Log((float)(h / hb)) / MathF.Log((float)(hc / hb)));   // our own maths, so that every computer gets the same
     }
     public static int StageOf(float r) { int i = 0; while (i + 1 < Stages.Length && r >= Stages[i + 1].From) i++; return i; }
     /// <summary>0 at the size where the stage begins, 1 once its own laws hold alone.</summary>
