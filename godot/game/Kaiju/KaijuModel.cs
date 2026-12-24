@@ -48,7 +48,7 @@ public sealed class KaijuModel
     StandardMaterial3D Plain(string part)
     {
         var orm = Picture("orm"); var m = new StandardMaterial3D { ResourceName = part, AlbedoTexture = Picture("skin"), NormalEnabled = true, NormalTexture = Picture("relief"), NormalScale = Bump, RoughnessTexture = orm, RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Green, Roughness = 1, MetallicTexture = orm, MetallicTextureChannel = BaseMaterial3D.TextureChannel.Blue, Metallic = 1, AOEnabled = true, AOTexture = orm, AOTextureChannel = BaseMaterial3D.TextureChannel.Red, EmissionEnabled = true, EmissionTexture = Picture("light"), Emission = Colors.White, EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
-        if (part == "fur") { m.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor; m.AlphaScissorThreshold = 0.42f; m.CullMode = BaseMaterial3D.CullModeEnum.Disabled; } return m;
+        if (part == "fur") { m.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor; m.AlphaScissorThreshold = 0.5f; m.CullMode = BaseMaterial3D.CullModeEnum.Disabled; } return m;
     }
     static T Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) { var r = Find<T>(c); if (r != null) return r; } return null; }
 }

@@ -3637,6 +3637,14 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
 - Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.
+
+## 2026-12-24 · speed lane (h33/speed) · port: cost of the merges, loading, memory, exported game
+**Goal** (lead session): find and cut what the last merges cost; loading time; memory by part; the exported game with falling houses. All numbers: docs/PORT_SPEED.md, first section.
+**Fault found:** export_presets.cfg said `build.txtassets/sound/*.pak` (a comma missing), so build.txt and the recorded sounds (cues.pak, beds.pak) were not asked for in exported games. Fixed; the name cues.pak is in the new Linux build. Not listened to.
+**Changed:** Main.cs (command line read once, load marks), Look/Lap.cs (`Lap.Load`, with `--load`), Stage.cs (load marks), names through `Names.Of` in eleven views, Kaiju/KaijuBake.cs + demo/bake.tscn (new), KaijuPack.cs (`Store`, `Stored`), KaijuModel.cs (`File`: joined form if there is one, else the .glb), Ui/Ahead.cs, tools/port/game.sh (joins before the export, takes the files away after it), .gitignore, export_presets.cfg.
+**Tests:** godot/test 191 passed, 0 failed (before the last merge); godot/test/perf PERF PASS; Windows and Linux builds made; the Linux build plays 20 s without a window and 1 s with the software card, no error; pictures raw against packed 0.20, .glb against joined 0.09 mean difference of 255, one view each.
+**Not verified:** a real PC or card, Windows, the length of the drawing tour on a real card, the sounds by ear, two monsters of the same species in the exported game (their breaking plates use their own copies, as before), Story, Survival and online in the exported game.
+**Tried and dropped:** joining on worker threads (no gain).
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 12: the real sea animals of h33/deep taken over
 - Results still owed from step 11, run while h33/nature was being joined, so not on one clean state: story 32, fight 66, modes 30 PASS, no FAIL.
 - h33/deep merged: 92 models in godot/assets/sea_life (117 MB). SeaCast draws the animals and the hunters with them; the bodies made in code stay behind --oldlife. Not taken: its changes to the web version (js/, docs/SEA.md, tools/dev/lab.sh, docs/art/r33), because the web version only gets repairs.
@@ -3668,6 +3676,15 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 **Tests, port/next merged in (31c44854):** godot/test 214 passed, 0 failed (8 new, `HabitChecks.cs`); fight all passed (52 / 49 / 47 / 52 %). modes, city, scale, sound, story, net_test not run (no rule touched here).
 **Pictures:** docs/art/port/kaiju_moods.jpg, kaiju_torpedo.jpg.
 **Not verified:** GORMAUL's throw in a picture; the eyes close up (the head turning is checked and seen); all of it in a played match; a real graphics card.
+
+## 2026-12-24 · kaiju lane (h33/anim) · the engine's GORMAUL from h33/late; what the fight lane saw in its strips
+**Merged:** h33/late 2b64ddd2. Its finer ape (up to 60k triangles, 4K colour and relief) went through `tools/port/kaiju_maps.py <his .glb files>`, which takes the pictures out as for the others; his _hurt, _torn, _when are the late lane's, moved to assets/kaiju/hide. KaijuModel.cs and kaiju_import.sh kept from here, with the late lane's "preserve alpha test coverage" for his hair and its cut at 0.5. GORMAUL has tail bones in the small forms now; he still sweeps with his arms.
+**The fight lane's five points:** (1) DEEPMAW rams with its skull from the side, SKRITCH rises, leans in and rakes; (2) fists are laid on the victim's trunk, back and knees bend for a small one, arm sweeps go lower for it; (3) guard is a pose of its own for each species, readable from behind; (4) a beaten one falls away from the blow, by Monster.KnockX/KnockZ (from straight ahead or behind still by chance); (5) heads look down at small rivals (to 44 degrees, was 16).
+**Also:** GORMAUL beats his breast in the roar, with the late lane's angles, slower the bigger he is.
+**Tests:** godot/test 218 passed, 0 failed (4 new: the side of the fall); fight all passed (52 / 49 / 47 / 52 %). modes, city, scale, sound, story, net_test not run.
+**Pictures:** docs/art/port/kaiju_blows.jpg (against equal, half and double size), kaiju_guard.jpg (from behind, and the roar).
+**Not verified:** video memory and loading time with the 4K ape; arm sweeps against a small one in a picture; a played match; a real graphics card.
+**Open:** fur shows neither wounds nor charge light; finger bones not used.
 **Not verified:** any time on a real card; the day passing by eye (only its arithmetic); clouds, bolt and shadows in motion; Online by eye; Survival by eye with a hunter near; Story chapters other than 3; the last change in StoryGame (edge light off in night chapters) by eye.
 **Merged with port/next 8e3b2b7d:** the online and sound lanes had meanwhile added the water, the edge light and the thunder themselves; theirs is kept.
 **Open:** small zigzag at the hole in storm clouds remains.
