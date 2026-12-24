@@ -3223,3 +3223,15 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
+
+## 2026-12-24 Port, STREET lane, step 2: shared far shapes, ten vehicles (branch h33/city, on port/next 564077b)
+- Goal, from the lead: one far and shadow shape for the people, then cars of at least eight kinds with police car, ambulance, fire engine, bus and taxi.
+- Far shapes: game/Street/CrowdView.cs, PeopleSet.cs, shaders/street/person.gdshader; three silhouettes (trousers, skirt, child) stand for the twelve figures far away and in every shadow, three (car, van, bus) for the ten vehicles. game/World/Herd.cs (core lane's): Put now tells whether it drew, and can draw a shadow only.
+- Vehicles: game/Street/CarShapes.cs (new, own work): saloon, van, bus, hatchback, offroader, pickup, taxi, police car, ambulance, fire engine from a few cross sections each, three levels, wheels with spokes, arches, doors, lamps, plates, mirrors. shaders/street/car.gdshader rewritten: lacquer, dirt, liveries, blue lights. core/Street/Crowd.cs: kinds 3 to 9 are new, 0 to 2 mean what they did (HeadLamps unchanged); the same throws of the dice as before. Mind.cs: Alarm, the blue lights turn while people run and 20 s after.
+- demo/street.tscn: --cars shows one of each.
+- Cost of people, cars, animals and shadows together, High, software card: R 0.4 72 draw calls (was 122) and 707k triangles (689k); R 3 62 (112) and 635k (612k); R 20 34 (88) and 374k (368k).
+- Tests: godot/test 191 passed, 0 failed.
+- Pictures: docs/art/port/street_2.jpg (day from the front and the back, R 0.4, 3, 20 with the game's camera, night in the rain).
+- Weak: windows are dark, nobody sits inside; the steps of the mesh show at the edge of the rear lamps; the van's side stripe and lamp overlap; only a flattened car, no dents; far away a fire engine has the outline of a short bus. The headlight pool of the look lane still knows only car and bus.
+- Not verified: a real graphics card, blue lights in motion, a flattened car of the new kinds by eye, online (SameTest numbers change), the exported game.
+- Not started: road surface and crossings, lamps and signs, shop fronts, doors, waiting at crossings, dogs and pigeons, 600 cars and 3000 people.

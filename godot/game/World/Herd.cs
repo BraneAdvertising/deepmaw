@@ -33,15 +33,16 @@ public sealed class Herd
     }
     /// <summary>What a thing's size on the screen must be for a shadow.</summary>
     public float ShadowFrom = 13;
-    public void Put(int thing, float scale)
+    /// <summary>True: it is in the picture. shade: another herd draws it, this one only its shadow.</summary>
+    public bool Put(int thing, float scale, bool shadeOnly = false)
     {
-        if (thing >= seen.Length) return; var a = One; float x = a[3] - eye.X, y = a[7] - eye.Y, z = a[11] - eye.Z, s = size * scale, d = MathF.Sqrt(x * x + y * y + z * z) + 1e-3f, px = s * focal / d; int k = 0; while (k < pic.Length && px < until[k]) k++; if (k == pic.Length) return;
-        if (d < 3 * s || MathF.Acos(Math.Clamp((x * dir.X + y * dir.Y + z * dir.Z) / d, -1, 1)) < open + MathF.Asin(MathF.Min(1, s / d)))
+        if (thing >= seen.Length) return false; bool drawn = false; var a = One; float x = a[3] - eye.X, y = a[7] - eye.Y, z = a[11] - eye.Z, s = size * scale, d = MathF.Sqrt(x * x + y * y + z * z) + 1e-3f, px = s * focal / d; int k = 0; while (k < pic.Length && px < until[k]) k++; if (k == pic.Length) return false;
+        if (!shadeOnly) if (d < 3 * s || MathF.Acos(Math.Clamp((x * dir.X + y * dir.Y + z * dir.Z) / d, -1, 1)) < open + MathF.Asin(MathF.Min(1, s / d)))
         {
             if (seen[thing] == tick - 1 && bin[thing] is byte b && b < k && px > until[b] * 0.87f) k = b;   // no flicker between two meshes at the limit
-            while (k < pic.Length && !Take(pic[k], thing)) k++; if (k < pic.Length) { seen[thing] = tick; bin[thing] = (byte)k; }
+            while (k < pic.Length && !Take(pic[k], thing)) k++; if (k < pic.Length) { seen[thing] = tick; bin[thing] = (byte)k; drawn = true; }
         }
-        if (px > ShadowFrom && d < dark * 1.1f + s && Take(shade, thing)) shaded[thing] = tick;
+        if (px > ShadowFrom && d < dark * 1.1f + s && Take(shade, thing)) shaded[thing] = tick; return drawn;
     }
     bool Take(Bin b, int thing)
     {
