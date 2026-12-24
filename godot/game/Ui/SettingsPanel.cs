@@ -28,6 +28,7 @@ public partial class SettingsPanel : VBoxContainer
     /// <summary>Up from the first row comes back to the tab of this page, not to the one that happens to stand above; down from the tab goes into the page.</summary>
     void Way()
     {
+        for (int i = 0; i < pages.Count; i++) { var t = pages[i].b; t.FocusNeighborLeft = t.GetPathTo(pages[Mathf.Max(0, i - 1)].b); t.FocusNeighborRight = t.GetPathTo(pages[Mathf.Min(pages.Count - 1, i + 1)].b); }   // in a low window the engine finds Back nearer than the next tab
         var (tab, p) = pages[at]; Control first = null; foreach (var row in p.GetChild(0).GetChild(0).GetChildren()) { foreach (var n in row.FindChildren("*", "Control", true, false)) if (n is Control { FocusMode: FocusModeEnum.All } c) { first ??= c; c.FocusNeighborTop = c.GetPathTo(tab); } if (first != null) break; } if (first != null) tab.FocusNeighborBottom = tab.GetPathTo(first);
     }
     public void FocusFirst() => pages[at].b.GrabFocus();

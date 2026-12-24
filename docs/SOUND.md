@@ -138,3 +138,6 @@ Still missing: a real house coming down, large sheets of glass, tearing flesh, t
 - **Water:** the surface parts two worlds (`Waterline`): what is on its other side is 13 dB fainter and dull; the hero's own voice under water has a bus of its own (`Own`) and stays loud.
 - **Spoken lines** all lie at the same loudness: `python3 tools/port/sound/lines.py` after new recordings.
 - **Loudness of every mode:** `bash tools/port/sound/loud.sh [mode...]`.
+- **Voices, steps, screams, crowd, brick:** `python3 tools/port/sound/free.py [voices,steps,town]`, only from CC0 masters in tools/snd_src/free and synthesis. Five states: mutter (calm), hunt, hurt, die, roar (triumphant); six grounds: sand, grass, street, wet, shallow, rubble (heaps of a fallen house and roofs).
+- **Walls:** skins 0 to 9 of core/City are glass, from 40 m up on steel; 12 and 13 plaster; the others brick (`SoundWorld.WallOf`).
+- **Rare moments** in the real game: `demo/sound_play.tscn -- --scene=dive|beast|pistols`. `--soundlog` also prints what sound costs, and every picture in which it took more than 4 ms; `--nosound` leaves it out to compare.

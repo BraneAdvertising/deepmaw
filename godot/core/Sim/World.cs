@@ -37,6 +37,8 @@ public sealed class World
 
     /// <summary>The choices this match was started with, and the rules that judge it (null without rules).</summary>
     public readonly MatchSetup Setup; public Modes.Match Match;
+    /// <summary>Who fights here and which army answers: those of the match, or the story's own (it has no match).</summary>
+    public Combat.Brawl Fights { get => fights ?? Match?.Brawl as Combat.Brawl; set => fights = value; } public Combat.Army Troops { get => troops ?? Match?.Army; set => troops = value; } Combat.Brawl fights; Combat.Army troops;
     /// <summary>The sea and the islands beyond the first one; null: none.</summary>
     public Isles Isles;
     /// <summary>The reefs of the first island; null: none (core/Sea).</summary>

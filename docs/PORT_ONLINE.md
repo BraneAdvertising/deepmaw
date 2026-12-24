@@ -80,12 +80,18 @@ The host chooses mode, hour, weather, rivals and length before it opens the lobb
 | Feast | 2 to 4 | back after 5 s at a third of the size, never smaller than at the start | 80 % of the food eaten, or 12 minutes; order by food eaten |
 | Free | 2 to 4, 0 to 3 rivals | as Feast | as Feast |
 | Last | 3 or 4, 0 to 3 rivals | out, watches the others | one left, no player left, or 12 minutes |
+| Survive | 2 to 4 people on foot, 1 to 3 monsters | out, watches a friend | the helicopter leaves (after 5 minutes and 45 s), all who can still come are in it, or nobody is left |
 
 A host who leaves ends the match with a result for all. If its program dies, each guest shows what it knew. A guest whose line is cut is waited for 60 s; its program knocks again by itself every 8 s for 40 s (`Rejoining`), builds the world anew and plays on; checked with real programs, a cut of 18 s in a duel (PARTY=cut). One who says goodbye is gone at once. Fewer than two people: over. New players may come into a running Feast or Free, not into Duel or Last. When all say yes at the end, the same people play again in a new world.
 
 For an interface, the same on every PC:
 - `OnlineGame`: `Party`, `Rules` (the WorldSim, null without a match), `Me`, `Watched`, `Round` (counts up with a rematch: the world is a new one then), `HostGone`; to call: `Host(PartySetup)`, `Yes` (ready, later rematch), host only `StartMatch()`. `OwnPages = false` keeps the plain pages of `PartyPages.cs` away.
 - `Rules`: `Stage`, `StartsIn`, `Roster[seat]` (In, Waiting, Yes, Species, Actor), `Seated`, `AllYes`, `BackIn(actor)` (seconds, 0 it is there, -1 never), `Match` (Left, Elapsed, Devoured, Notices), `End`, `Standings` (best first).
+
+## Survival together (core/Net/FootNet.cs, core/Modes/Survival.cs)
+People are not monsters: they are actors of their own (number 24 + seat). A guest guesses its own person ahead with the same `Survival.Walk` the host runs; use, flare, manhole, who is hunted and who is down are the host's word, told with their step. The guest's `Survival` is never stepped but filled, so `SurvivalGame.cs` and the HUD read the same object as alone (`OnlineGame.Walk`).
+Only together: a monster that walks over somebody it does not hunt knocks them down; they bleed for 30 s, a friend within 2.4 m who holds the use key helps them up in 3 s (js/coop.js). Swallowed is out for good. The web version had a health bar as well (debris, cars); the port has none, alone or together.
+Checked: net_test `foot` (three matches, 30 or 150 ms and more each way, 3 % lost): the friend 0.02 m off on average, 0.14 at most; the monsters 0.05 m; who is hunted, cars, flares, falls and the table the same on both; about 35 kbit/s. Two real programs: PARTY=foot.
 
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:

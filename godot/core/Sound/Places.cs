@@ -9,7 +9,7 @@ public enum Kin : byte { Body, Breaking, Siren, Town, Always }
 /// What breaks may hold five at most under a storm, sirens have two and the town three that nobody can take.</summary>
 public sealed class Places
 {
-    public const int All = 48, ForSirens = 2, ForTown = 3, ForBreaking = 5;
+    public const int All = 48, ForSirens = 2, ForTown = 3, ForBreaking = 5, MostBreaking = 12;
     public struct Place { public bool Taken; public Kin Kin; public float Score, From, Until; public int Name; }
     public readonly Place[] At = new Place[All];
     public int Stolen, Refused, StolenFromTown;
@@ -26,6 +26,7 @@ public sealed class Places
             if (p.Kin is Kin.Siren or Kin.Town or Kin.Always) continue;
             float s = p.Score * (1 - 0.6f * Num.Clamp01((now - p.From) / MathF.Max(0.1f, p.Until - p.From))); if (s < ws) { ws = s; weak = i; }
         }
+        if (kin == Kin.Breaking && same >= MostBreaking) { Refused++; return -1; }
         if (kin == Kin.Siren && same >= ForSirens || kin == Kin.Town && same >= ForTown) { Refused++; return -1; }
         // the reserved places that nobody uses just now stay free
         int kept = kin is Kin.Siren or Kin.Town or Kin.Always ? 0 : Math.Max(0, ForSirens - Count(Kin.Siren, now)) + Math.Max(0, ForTown - Count(Kin.Town, now));

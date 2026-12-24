@@ -55,13 +55,13 @@ public partial class KaijuView : Node3D
         if (shown != m.Form) { if (shown >= 0) bodies[shown].Node.Visible = false; bodies[shown = m.Form].Node.Visible = true; }
         float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; float nx = Num.Lerp(m.PrevX, m.X, blend), ny = Num.Lerp(m.PrevY, m.Y, blend), nz = Num.Lerp(m.PrevZ, m.Z, blend);
         /* a rival that is small in the picture gets a new pose only every second or fourth time; between them it is carried along as it is. Not while it fights, is held, falls or has just changed its form */
-        owed += dt; if (!m.IsPlayer && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { Position += new Vector3(nx - lastX, ny - lastY, nz - lastZ); (lastX, lastY, lastZ) = (nx, ny, nz); return; }
-        dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Match?.Brawl is Brawl b ? b[m.Id] : null;
+        owed += dt; if (!m.IsPlayer && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); Position = placed; (lastX, lastY, lastZ) = (nx, ny, nz); return; }
+        dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Fights is { } b ? b[m.Id] : null;
         if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(f.Phase == Phase.Hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? o.Mover.PlaceOf(f.Site) : o.Mover.Nearest(new(m.X, m.Y, m.Z)), o.Fighter?.Down > 0);   // the jaws go to the place they bite
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
         mv.Update(m, ground, nx, ny, nz, m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
         float left = Left(out var mouth); var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
-        Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root);
+        Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root); placed = root;
         var it = bodies[shown]; var body = it.Bones; Dress(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }
@@ -75,7 +75,7 @@ public partial class KaijuView : Node3D
     {
         mouth = null; if (Fighter is { Holder: >= 0 } f) foreach (var o in live) if (o.m.Id == f.Holder && o.Fighter != null && o.Fighter.Victim == m.Id) { if (o.Fighter.Finish is Finish.None or Finish.Gulp or Finish.Smash && o.Mover != null) { var q = o.Mover.MouthAt; mouth = new Vector3(q.X, q.Y, q.Z); } return Brawl.Left(o.Fighter); } return 1;
     }
-    float owed, lastX, lastY, lastZ, seen; int skipped, posed = -1; public static bool Saving = Main.Arg("everypose") == null; /// <summary>For measuring: how many poses were worked out.</summary>
+    Vector3 placed; float owed, lastX, lastY, lastZ, seen; int skipped, posed = -1; public static bool Saving = Main.Arg("everypose") == null; /// <summary>For measuring: how many poses were worked out.</summary>
     public static long Posed;
     /// <summary>A new pose every so many pictures: 2 from a tenth of the picture's height down, 4 from a twentieth.</summary>
     int Every() => seen < 20 || Fighter is { } f && (f.Attack != Attack.None || f.Holder >= 0 || f.Down > 0 || f.Stun > 0 || f.SweepT >= 0 || f.RayTime > 0 || f.Flying) || m.Air ? 1 : seen < 40 ? 2 : 4;

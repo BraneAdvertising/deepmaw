@@ -22,8 +22,8 @@ public sealed class Farm
     {
         var r = new Rng(seed ^ 0xfa53); var n = new Noise(seed + 9); for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
             {
-                float dice = r.Next(), what = r.Next(), lo = 1e9f, hi = -1e9f; bool ok = true; for (int b = 0; b <= 4 && ok; b++) for (int a = 0; a <= 4 && ok; a++) { var (x, z) = From((i + a / 4f) * W + (a - 2) * 0.7f, (j + b / 4f) * D + (b - 2) * 0.7f); ok = isle.Inland(x, z) > 42 && !paved(x, z) && (MathF.Abs(x) > 40 || z < 0); float h = isle.HeightAt(x, z); lo = MathF.Min(lo, h); hi = MathF.Max(hi, h); }
-                var (mx, mz) = From((i + 0.5f) * W, (j + 0.5f) * D); if (!ok || hi - lo > 9.5f || dice > 0.88f || n.Fbm(mx * 0.008f, mz * 0.008f, 2) < -0.3f) continue;
+                float dice = r.Next(), what = r.Next(), lo = 1e9f, hi = -1e9f; bool ok = true; for (int b = 0; b <= 4 && ok; b++) for (int a = 0; a <= 4 && ok; a++) { var (x, z) = From((i + a / 4f) * W + (a - 2) * 0.7f, (j + b / 4f) * D + (b - 2) * 0.7f); ok = isle.Inland(x, z) > 42 && !paved(x, z) && (MathF.Abs(x) > 130 || z < 0) /* the wood on the way from the landing beach: Town.Grove */; float h = isle.HeightAt(x, z); lo = MathF.Min(lo, h); hi = MathF.Max(hi, h); }
+                var (mx, mz) = From((i + 0.5f) * W, (j + 0.5f) * D); if (!ok || hi - lo > 9.5f || dice > 0.66f || n.Fbm(mx * 0.008f, mz * 0.008f, 2) < -0.3f) continue;
                 Parcels[j * N + i] = (byte)(what < 0.28f ? Kind.Wheat : what < 0.42f ? Kind.Ploughed : what < 0.64f ? Kind.Rows : what < 0.78f ? Kind.Orchard : Kind.Pasture); Count++;
             }
     }
