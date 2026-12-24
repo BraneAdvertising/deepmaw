@@ -41,17 +41,21 @@ public sealed class StoryStart
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte PStory = 13; private enum Tale { Scene, Play, Skip, Goal, Line, End, Stander, Wall, Block, Past, Hall, Post } private const int Beasts = 14, BeastBits = 10 + 18 + 18 + 8 + 8 + 1; private const float Fine = 128;
+    private const byte PStory = 13; private enum Tale { Scene, Play, Skip, Goal, Line, End, Stander, Wall, Block, Past, Hall, Post, Words, Core } private const int Beasts = 14, BeastBits = 10 + 18 + 18 + 8 + 8 + 1; private const float Fine = 64; /* boats sail up to 1.2 km out: 2 km fit */
     /// <summary>the chapter, null in every other mode</summary>
     public StoryRun? Story { get; private set; }
-    private static readonly string[] AllLines = StoryTexts.Lines().Concat(new[] { /* StoryRun.Hear(Ward) and Ate say these themselves */ "Code Grey, ground floor. Code Grey is not a drill.", "Bay 2, unloading now. Why is everyone leaving?", "Front desk to anyone. It's in Reception. It's big.", "All staff to the stairwells. Quietly. Do not run.", "Correction. Run.", "It took the patient and the bed." }).Distinct().ToArray(); private string _scene = ""; private StoryAct _act = StoryAct.Scene; private readonly int[] _count = new int[16]; private readonly bool[] _goal = new bool[16]; private bool _skip; private int[][]? _beastAt;
+    private static readonly string[] AllLines = StoryTexts.Lines().Distinct().ToArray(); private string _scene = ""; private StoryAct _act = StoryAct.Scene; private readonly int[] _count = new int[16]; private readonly bool[] _goal = new bool[16]; private bool _skip; private int[][]? _beastAt;
 
     private void StoryBegins(PartySetup party)
     {
-        Story = party.Tale!.Begin(World, _host); Array.Fill(_count, -1); if (World.Fights is { } own) { Brawl = own; Fights(Story.Hero.Id); } Take(Story.Hero.Id); if (!_host) Story.TellWait(); if (_host) Story.Uttered += s => { int i = Array.IndexOf(AllLines, s); if (i >= 0) Say(Tale.Line, i); };
+        Story = party.Tale!.Begin(World, _host); Array.Fill(_count, -1); if (World.Fights is { } own) { Brawl = own; Fights(Story.Hero.Id); } Take(Story.Hero.Id); if (!_host) Story.TellWait(); if (_host) Story.Uttered += s => { int i = Array.IndexOf(AllLines, s); if (i >= 0) Say(Tale.Line, i); else Spell(s); };
     }
     private void Say(Tale what, int b = 0, int c = 0, int d = 0) => _new.Add(new WorldEvent { Kind = PStory, A = (int)what, B = _tick, C = b, D = c, E = d });
     private void Fights(int id) { _f[id] = Brawl[id]; _c[id] = new Count(); }
+    /// <summary>a line that stands in no list: as text, 28 bytes in each change, the last one says so</summary>
+    private void Spell(string s) { byte[] all = System.Text.Encoding.UTF8.GetBytes(s); if (all.Length > 400) return; Span<byte> b = stackalloc byte[28]; for (int at = 0; at < all.Length; at += 28) { b.Clear(); int n = Math.Min(28, all.Length - at); all.AsSpan(at, n).CopyTo(b); int I(int k, Span<byte> q) => BitConverter.ToInt32(q[(4 * k)..]); _new.Add(new WorldEvent { Kind = PStory, A = (int)Tale.Words, B = _tick, C = n | (at + n == all.Length ? 256 : 0), D = I(0, b), E = I(1, b), F = I(2, b), G = I(3, b), H = I(4, b), I = I(5, b), J = I(6, b) }); } }
+    private readonly List<byte> _spelt = new();
+    private string? Read(in WorldEvent e) { Span<byte> b = stackalloc byte[28]; int[] q = { e.D, e.E, e.F, e.G, e.H, e.I, e.J }; for (int k = 0; k < 7; k++) BitConverter.TryWriteBytes(b[(4 * k)..], q[k]); foreach (byte x in b[..Math.Clamp(e.C & 255, 0, 28)]) _spelt.Add(x); if (_spelt.Count > 420) _spelt.Clear(); if ((e.C & 256) == 0) return null; string s = System.Text.Encoding.UTF8.GetString(_spelt.ToArray()); _spelt.Clear(); return s; }
     private int StoryJoin(int seat)
     {
         Monster m; if (seat == 0) m = Story!.Hero; else if (Story!.Friend == null) m = Story.Join(); else { m = Story.Friend; Story.Part(false); }
@@ -80,7 +84,7 @@ public sealed partial class WorldSim
         ShoreLife? s = Story?.Shore; if (s == null || w.Bits + 4 > bits) return; int n = 0, count = Math.Min(s.Count, 1024), most = Math.Min(Beasts, (bits - w.Bits - 4) / BeastBits); Food f = World.Food; Monster? me = null; for (int i = 0; i < World.Monsters.Count; i++) if (_seat[i] == seat) me = World.Monsters[i]; if (me == null) most = 0; _beastAt ??= new int[NetConst.MaxPlayers][]; int[] told = _beastAt[seat] ??= new int[1024]; float near = me == null ? 1 : 3 + 6 * me.R;
         for (int i = 0; i < count && most > 0; i++)
         {
-            int e = s.Index(i); if (!f.Alive[e] || !s.Moves(i)) continue; float dx = f.X[e] - me!.X, dz = f.Z[e] - me.Z, u = (dx * dx + dz * dz) / (near * near), k = (_tick - told[i]) / (1 + 3 * u) * (s.Raised(i) ? 3 : 1); if (n == most && k <= _score[n - 1]) continue; int at = n < most ? n++ : n - 1; for (; at > 0 && _score[at - 1] < k; at--) { _score[at] = _score[at - 1]; _best[at] = _best[at - 1]; } _score[at] = k; _best[at] = i;
+            int e = s.Index(i); if (!f.Alive[e] || !s.Moves(i)) continue; float dx = f.X[e] - me!.X, dz = f.Z[e] - me.Z, u = s.HabitOf(e) == Habit.Sail ? 0.5f /* a boat is seen from far away: all of them in turn */ : (dx * dx + dz * dz) / (near * near), k = (_tick - told[i]) / (1 + 3 * u) * (s.Raised(i) ? 3 : 1); if (n == most && k <= _score[n - 1]) continue; int at = n < most ? n++ : n - 1; for (; at > 0 && _score[at - 1] < k; at--) { _score[at] = _score[at - 1]; _best[at] = _best[at - 1]; } _score[at] = k; _best[at] = i;
         }
         w.U((uint)n, 4); for (int q = 0; q < n; q++) { int i = _best[q], e = s.Index(i); told[i] = _tick; w.U((uint)i, 10); w.U(Spot18(f.X[e]), 18); w.U(Spot18(f.Z[e]), 18); w.U((uint)Turn16(f.Yaw[e]) >> 8, 8); w.U((uint)Turn16(s.Aim(i)) >> 8, 8); w.Bool(s.Raised(i)); }
     }
@@ -101,7 +105,7 @@ public sealed partial class WorldSim
     private readonly List<WorldEvent> _tale = new(); private double _storyAt = -1;
     private void StoryShow(GuestSession s)
     {
-        StoryRun g = Story!; ShoreLife life = g.Shore; double view = s.ViewTick; float passed = _storyAt < 0 ? 0 : (float)Math.Clamp((view - _storyAt) / NetConst.Rate, 0, 0.5); _storyAt = view; if (g.Friend == null) foreach (Monster m in World.Monsters) if (m.Id != g.Hero.Id && m != g.Fort?.Proto) { g.Take(m); break; } life.Friend = g.Friend is { Alive: true } ? g.Friend : null;
+        StoryRun g = Story!; ShoreLife life = g.Shore; double view = s.ViewTick; float passed = _storyAt < 0 ? 0 : (float)Math.Clamp((view - _storyAt) / NetConst.Rate, 0, 0.5); _storyAt = view; if (g.Friend == null) foreach (Monster m in World.Monsters) if (m.Id != g.Hero.Id && m.Species == g.Hero.Species) { g.Take(m); break; } life.Friend = g.Friend is { Alive: true } ? g.Friend : null;
         if (Stage == PartyPhase.Play) g.Frame(passed); for (int i = 0; i < _tale.Count; i++) { WorldEvent e = _tale[i]; if (e.B > view) continue; _tale.RemoveAt(i--); Told1(e, view); }
         /* they walk in the step of the own body, as the people of the town do */
         int to = s.Tick; if (_shoreTick < 0 || to - _shoreTick > 60 || to < _shoreTick) _shoreTick = to - 1; long shown = World.Tick; for (; _shoreTick < to; _shoreTick++) { World.At(_shoreTick + 1); life.Step(World, World.Dt); var (x, z) = _past.Count >= 64 ? (_past[0].x, _past[0].z) : (new float[life.Count], new float[life.Count]); if (_past.Count >= 64) _past.RemoveAt(0); for (int i = 0; i < x.Length; i++) { int e = life.Index(i); x[i] = World.Food.X[e]; z[i] = World.Food.Z[e]; } _past.Add((_shoreTick + 1, x, z)); } World.At(shown);
@@ -113,6 +117,8 @@ public sealed partial class WorldSim
             case Tale.Stander: g.Places.Witness = new(e.C / NetConst.Unit, World.Island.HeightAt(e.C / NetConst.Unit, e.D / NetConst.Unit), e.D / NetConst.Unit); break;
             case Tale.Scene: if ((uint)e.C < (uint)StoryRun.SceneIds.Length) { var at = g.Places.Witness; g.TellScene(StoryRun.SceneIds[e.C]); g.Places.Witness = at; if (late > 0.1f) g.Frame(late); } break;
             case Tale.Block: g.Cordon?.Told(e.C, e.D / NetConst.Unit, e.E / NetConst.Unit, 12); break; case Tale.Past: g.Cordon?.TellOut(); break; case Tale.Post: g.Fort?.Post(e.C); break; case Tale.Skip: g.Skip(); break; case Tale.Play: g.TellPlay(e.C / 60f + late); break; case Tale.Goal: g.TellGoal(e.C, e.D, e.E != 0); break;
+            case Tale.Core: g.Reactor?.Tell(Math.Max(1, e.C & 3), e.C >> 2 & 15, (e.C & 64) != 0, (e.C & 128) != 0); break;
+            case Tale.Words: if (Read(e) is { } said && late < 3) g.TellLine(said); break;
             case Tale.Line: if (late < 3 && (uint)e.C < (uint)AllLines.Length) g.TellLine(AllLines[e.C]); break; case Tale.End: g.TellEnd(e.C == (int)StoryAct.Won ? StoryAct.Won : StoryAct.Lost); break;
         }
     }

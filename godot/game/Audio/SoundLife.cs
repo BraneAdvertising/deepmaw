@@ -60,10 +60,10 @@ public partial class SoundView
             float land = town.Farm.At(ear.X, ear.Z) != Farm.Kind.None ? 0.6f : 0, park = town.At(Town.ColAt(ear.X), Town.RowAt(ear.Z)) == 2 ? 0.8f : 0; green = MathF.Max(MathF.Max(land, park), Num.Smooth(0, 4, g));
         }
         if (nearCrane >= 0) { var at = Top(nearCrane, 0) with { Y = 1 }; if (HeardAt(at, 2.6f, 4).Gain > 0.06f) Hold("dock", 0, -35 + 4 * A.Gale, at, 2.6f, 1, "Town", 4); if (now > craneAt && calm) { craneAt = now + 9 + 14 * GD.Randf(); Play(crane, Top(nearCrane, 0.6f), 4); } }
-        float birdsong = green * small * (A.Under || A.Night || A.Rain > 0.3f || !calm ? 0 : 1) * (1 - A.High) * (hour < 9 ? 1 : 0.6f); garden = Num.Lerp(garden, birdsong, 1 - MathF.Exp(-dt / 1.5f)); if (garden > 0.03f) Hold("garden", 0, -41 + Mathf.LinearToDb(garden));
+        float birdsong = green * small * (A.Under || A.Night || A.Rain > 0.3f || !calm ? 0 : 1) * (1 - A.High) * (hour < 9 ? 1 : 0.6f); garden = Num.Lerp(garden, birdsong, 1 - MathF.Exp(-dt / 1.5f)); if (garden > 0.03f) Hold("garden", 0, -38 + Mathf.LinearToDb(garden));
         if (nearBarn >= 0 && !A.Under)
         {
-            var at = Top(nearBarn, 0.3f); if (day && HeardAt(at, 1.6f, 1).Gain * small > 0.06f) Hold("hens", 0, -38 + Mathf.LinearToDb(small), at, 1.6f, 1, "Town", 1);
+            var at = Top(nearBarn, 0.3f); if (day && HeardAt(at, 1.6f, 1).Gain * small > 0.06f) Hold("hens", 0, -35 + Mathf.LinearToDb(small), at, 1.6f, 1, "Town", 1);
             if (now > barnAt) { bool dawn = hour is > 4.5f and < 8.5f; barnAt = now + (dawn ? 7 : 16) + 14 * GD.Randf(); Play(dawn || day && GD.Randf() < 0.3f ? rooster : sheep, at, 1, small * (0.7f + 0.3f * GD.Randf())); }
         }
         if (now > dogAt)   // a dog behind one of the houses near by; in an alarm all of them

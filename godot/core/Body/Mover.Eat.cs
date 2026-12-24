@@ -59,7 +59,7 @@ public sealed partial class Mover
             {
                 float open = Bell(there - 0.22f, 0.74f, t) + Bell(0.94f, 1.16f, t), tug = Bell(0.68f, 0.88f, t) + 0.7f * Bell(1.1f, 1.28f, t), chew = Num.Smooth(1.16f, 1.24f, t) * off + Bell(0.76f, 0.95f, t);
                 act.Bow += 0.3f * down * low * k; act.Crouch += 0.12f * down * low * k; act.NeckX += (0.22f * down * low + 0.16f * open - 0.34f * tug) * k; act.NeckY += (0.4f * aside * down + 0.14f * e.Side * lift * (1 - Num.Smooth(1.2f, 1.4f, t)) + 0.05f * chew * MathF.Sin(t * 19)) * k; act.Rear += 0.16f * lift * off * k * (1 - walk) * (1 - Swim); act.Side -= 0.05f * e.Side * lift * off * k;
-                act.Jaw += (0.95f * open + 0.2f * chew * MathF.Abs(MathF.Sin(t * 9.5f))) * k; Hands(ref e, t, lift, k * (1 - Num.Smooth(1.18f, 1.45f, t)), 1.8f); break;
+                act.Jaw += (0.95f * open + 0.2f * chew * MathF.Abs(MathF.Sin(t * 9.5f))) * k; Hands(ref e, t, lift, k * (1 - Num.Smooth(1.18f, 1.45f, t)), 2.45f /* fingers up: the rock of its forearm stays below its face */); act.NeckX -= 0.12f * lift * off * k; break;
             }
             case Species.Skritch:
             {
@@ -88,7 +88,7 @@ public sealed partial class Mover
 
     Vector3 MouthModel => Pose.P[Rig.Head] + Vector3.Transform(Rig.Mouth, Pose.Q[Rig.Head]);
     /// <summary>The palm in the frame of the hand, as the pack marks it.</summary>
-    Vector3 Palm(Rig.Limb l) => Species switch { Species.Ferrox => new(0, 0, 0.42f), Species.Gormaul => new(0, -0.3f, 0.12f), Species.Skritch => new(0, -0.03f, 0.1f), _ => l.Ball };
+    Vector3 Palm(Rig.Limb l) => Species switch { Species.Ferrox => new(0, 0, 0.42f), Species.Gormaul => new(0, -0.42f, 0.12f), Species.Skritch => new(0, -0.03f, 0.1f), _ => l.Ball };
     /// <summary>A hand that goes to what it eats and brings it to the mouth: where the wrist has to be, and how the hand is turned.</summary>
     Vector3 Grab(Rig.Limb l, Vector3 fist, ref Quaternion q)
     {
