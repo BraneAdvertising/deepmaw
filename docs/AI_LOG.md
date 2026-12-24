@@ -3162,3 +3162,20 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Conflicts in Food, Forage, Match, Setup, Populate, Scatter, Main, IslesView, Tuning. `core/Sim/Exact.cs` is gone: the online lane's `core/MathF.cs` does the same for all of core. Might is the fight lane's new fit. My accuracy check of the sines went with Exact; `core/MathF.cs` is checked here only through the fingerprint of the world (new again: animals and fields).
 - The duel runner leaves the swimming animals out (`SeaLife`, more than half the cost of a step on the meadow); without that the suites ran into their time limit and looked green with 4 of 30 checks done.
 - **Tests, each seen to its end:** modes 30, scale 17, fight 66 PASS, no FAIL. godot/test 178 PASS, 1 FAIL ("houses stop the small and fall before the big", was there before). city 17, sound 10 PASS; story 25 PASS but not seen to its end.
+
+## 2026-12-24, port, city lane (branch h33/build), part 7: the stop-gap is gone; no drawing program is built while houses break
+
+**Changed:** `core/City/TownFall.cs` removed; the sinking houses, ready-made heaps and particles in `game/City/TownView.cs`, `TownShapes.Heap` and their two calls in `game/World/Stage.cs` removed. Nothing could reach them any more: only `Breaking` sends `EventKind.Break`, and never with a house as target.
+**My mistake:** the commit b1b0c432 has the message "x". It holds only the removal of `TownFall.cs`; it was made and pushed by accident and is left as it is, because history is not rewritten here.
+**Ram without biting:** was on my list, but the fight lane already does it (`core/Combat/Collateral.cs`: dash, tail, ray, thrown bodies, shock waves, shells). Nothing added.
+**Tests:** `godot/test/city` ALL GOOD. `tools/port/programs.sh --r=14 --seconds=25` (High, software drawing): RESULT PASS, 300 pictures, 3534 breaks, 8 houses down, 0 pictures waited for new programs; 8 specializations were built in the background. That proves the warm-up of the ruin and dust shaders for this run. One picture of the town after the removal looked at.
+**Note for measuring:** `--play=N` now counts seconds of the match; in software drawing 22 s did not fit into 200 s (loading alone took 96 s). The time for handing over meshes was therefore not measured again after the merge.
+
+## 2026-12-24, port, city lane (branch h33/build), part 8: the lumps of a pile are solid; people and cars and the rubble
+
+**Changed**
+- `godot/core/City/Lumps.cs` (new): the lumps a fallen mass breaks into are worked out in the rules (before: in the picture only), with the place where each comes to rest. `Breaking.Lying` keeps the last 8 piles, each for 70 s. A small body goes round a lump, one at least half as wide treads it flat. `HouseView.cs` draws exactly these. No lump is buried under the street any more.
+- `godot/core/Street/Crowd.cs`: people and cars stand on the rubble; a car stops before a heap higher than half a metre.
+- `godot/test/TownChecks.cs`: "houses stop the small" now uses R 1.5 instead of 3. The check had failed since houses became rooms (a mouth takes rooms from R 1.92 on, as in the web game), so that failure came from the city lane, not from h33/pc as I had written: h33/pc already contained my work.
+**Tests:** `godot/test/city` ALL GOOD with two new checks (lumps stop the small and are trodden flat by the big; 16 cars wait before a heap, 0 drive through, nobody stands inside). `net_test houses` all passed. `godot/test/fight` no FAIL (run before the change to the crowd). Core tests: 127 passed, 0 failed.
+**Not verified / known:** the lumps were tested in the rules, not by playing; a car waits for good, nobody clears the road; online a big guest does not tread lumps flat on its own screen by its own guess (it walks without walls), whether lumps go flat at the same moment on two computers was not tested; not looked at: cars before a heap.

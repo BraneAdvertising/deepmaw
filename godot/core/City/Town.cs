@@ -95,6 +95,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
                 if (l > 1e-8f) { l = MathF.Sqrt(l); x += ex / l * (radius - l); z += ez / l * (radius - l); }
                 else if (hw - MathF.Abs(dx) < hd - MathF.Abs(dz)) x = b.X + (dx < 0 ? -hw - radius : hw + radius); else z = b.Z + (dz < 0 ? -hd - radius : hd + radius);
             }
+            if (pass == 0 && World?.Breaking is { Lying.Count: > 0 } br) moved |= br.Push(ref x, ref z, radius, y0, y1);
             if (!moved) return;
         }
     }
