@@ -27,6 +27,8 @@ public partial class Stage : Node3D
     }
     public override void _ExitTree() => Quality.Changed -= Reach;
     /// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
+    /// <summary>Who draws people and cars; Survival gives it its own (game/Street/Guests.cs).</summary>
+    public CrowdView Crowd => crowd;
     void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); houses?.Range(350 * l.Near * TownView.Small); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } if (things != null) things.Fine = l.Things; }
     /// <summary>One house out of the picture, or back (TownView.Away).</summary>
     public void Away(int house, bool away) { if (!w.Town.Opened.ContainsKey(house) && w.Town.Buildings[house].Down <= 0) town?.Away(house, away); }

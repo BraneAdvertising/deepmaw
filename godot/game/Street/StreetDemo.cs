@@ -27,6 +27,13 @@ public partial class StreetDemo : Node3D
     {
         var c = w.Crowd; var f = -cam.GlobalBasis.Z; var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 5), gap = Main.ArgF("gap", 0.8f); int from = (int)Main.ArgF("from", 0), n = (int)Main.ArgF("count", 12), k = 0; for (int g = from; g < from + n; g++) { for (int i = 0; i < c.People; i++) { if (PeopleSet.Of(i) != g % PeopleSet.Civilians || i < g / PeopleSet.Civilians * 400) continue; var p = eye + f * far + r * ((k - (n - 1) / 2f) * gap); c.X[i] = p.X; c.Z[i] = p.Z; c.Y[i] = w.Island.HeightAt(p.X, p.Z); c.Vx[i] = c.Vz[i] = 0; c.Yaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0); c.Doing[i] = deeds[k % deeds.Length]; c.For[i] = 0.5f + k * 0.13f; c.Phase[i] = k * 0.19f; k++; break; } }
     }
+    /// <summary>--guests: what Survival puts into the street (Guests.cs): four players (standing, running, crouching, down), a parked car, an ambulance that rings, two lids. In front of the camera at 2,40.</summary>
+    void Guests(CrowdView v)
+    {
+        float y = w.Island.HeightAt(0, 50); for (int i = 0; i < 4; i++) { var p = new Core.Modes.Person { Vz = i == 1 ? 5 : 0, Crouch = i == 2 ? 1 : 0, Down = i == 3 }; var g = new Guest { Kind = new[] { 9, 5, 2, 7 }[i], Own = (0.37f + i * 0.29f) % 1, At = new(new Basis(Vector3.Up, 2.6f), new(4.4f - i * 1.6f, y, 45)) }; g.Move(p, 0.9f, 1, 1); g.Move(p, 0.9f, 1, 1); v.OtherPeople.Add(g); }
+        v.OtherCars.Add(new Guest { Kind = 0, Own = 0.3f, At = new(new Basis(Vector3.Up, 2.2f), new(5, y, 51)) }); v.OtherCars.Add(new Guest { Kind = 8, Own = 0.6f, Rings = 1, At = new(new Basis(Vector3.Up, 2.6f), new(-1, y, 52)) });
+        foreach (float x in new[] { 2.8f, 1.2f }) stage.AddChild(new MeshInstance3D { Mesh = StreetShapes.Lid(), Position = new(x, y, 43.4f), MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0.35f, Roughness = 0.6f } });
+    }
     /// <summary>--find=wreck | flat | sit: the camera goes to the place with the most of them near each other.</summary>
     void Find(string who)
     {
@@ -44,6 +51,7 @@ public partial class StreetDemo : Node3D
     public override void _Process(double delta)
     {
         if (shot != null) { while (w.Time < after) { Step(); w.Events.Clear(); } } else Step();
+        if (Main.Arg("guests") != null && stage.Crowd is { OtherPeople.Count: 0 } cv) Guests(cv);
         if (Main.Arg("find") is string who && frames < 3) Find(who); if (Main.Arg("cars") != null) Fleet(); if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
     }
     async void Take()
