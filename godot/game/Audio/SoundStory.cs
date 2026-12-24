@@ -10,7 +10,7 @@ public partial class SoundView
 {
     /// <summary>Set by the scene of the story.</summary>
     public Hospital Ward; public Garrison Camp;
-    float wardAt = -99, campAt = -99; bool[] fenceWas, blockWas, workWas; float doorsWas;
+    float wardAt = -99, campAt = -99, volley, shotAt; /* volley: shots of the last second; thirty rifles are not thirty times one, single cracks stand for them all */ bool[] fenceWas, blockWas, workWas; float doorsWas;
     /// <summary>An alarm rings for a while and then only now and again: it is to frighten, not to be endured for ten minutes.</summary>
     static bool Rings(float age, float first, float every, float again) => age >= 0 && (age < first || (age - first) % every > every - again);
     /// <summary>Shots, tasers and walls of the story: once for every step, the rules forget them at the next.</summary>
@@ -22,15 +22,16 @@ public partial class SoundView
             foreach (var z in Ward.Zaps) Play(taser, new Vector3(z.X, z.Y, z.Z), 1);
             foreach (var q in Ward.Fell) { var (x, z) = Ward.Of(0.5f * (q.Ax + q.Bx), 0.5f * (q.Az + q.Bz)); var at = new Vector3(x, Ward.Lot.Y + 2, z); if (q.Lintel) { Play(debris, at, 2, 0.6f); continue; } Play(plaster, at, 3, 1); Play(glass, at, 2, 0.7f); Play(thud, at, 3, 0.8f); }
         }
-        if (Camp != null) foreach (var b in Camp.Bangs) Play(rifle, new Vector3(b.X, b.Y, b.Z), 1);
+        if (Camp == null) return; foreach (var b in Camp.Bangs) { volley += 1; if (now > shotAt && Play(rifle, new Vector3(b.X, b.Y, b.Z), volley > 6 ? 0.7f : 1)) shotAt = now + (0.05f + 0.035f * MathF.Min(9, volley)) * (0.5f + GD.Randf()); }
     }
     /// <summary>How hot the hunt of the story is, for the music.</summary>
     float Hunted()
     {
         float d = Camp is { Alert: > 0.4f } c ? MathF.Min(1, 0.2f + 0.12f * c.Alert + (c.Eyes ? 0.2f : 0)) : 0; if (Ward is { Alert: true } w) { int near = 0; foreach (var n in w.People) if (!n.Gone && n.Mind == Mind.Engage) near++; d = MathF.Max(d, MathF.Min(0.6f, 0.2f + 0.12f * near)); } return d;
     }
-    void Tale()
+    void Tale(float dt)
     {
+        volley *= MathF.Exp(-dt);
         if (Ward is { } h)
         {
             for (int i = 0; i < h.Fleet.Length; i++) { var a = h.Fleet[i]; if (a.State != Trip.Off && a.Lights && a.Speed > 1) Siren(200 + i, new Vector3(a.X, MathF.Max(0, world.Island.HeightAt(a.X, a.Z)) + 1.8f, a.Z), true); }

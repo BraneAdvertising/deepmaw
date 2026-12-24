@@ -4,6 +4,7 @@ State of 2026-12-24. Every clip with title, author, link and licence: `godot/LIC
 
 | Pack in godot/assets/sound | What is in it | Made by | Origin |
 |---|---|---|---|
+| life | eating of each species, finishers, jaws that struggle, lamps, rubble; church, harbour, farm, gardens, dogs, pigeons; hospital, cordon and base of chapters 4 to 6 | tools/port/sound/free.py life | CC0 clips and synthesis |
 | voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |
 | cues, extra | blows, splashes, glass, guns, whooshes, horns, trees, projector | tools/port/sound/bake.js | synthesis of js/audio.js, rendered without any recording; guns, jet, glass and steel from CC0 clips |
 | beds | rubble, surf, traffic, city, wind, rain, gulls, helicopter, engine | tools/port/sound/bake.js | CC0 clips and synthesis |
@@ -19,7 +20,7 @@ Neither script that makes the shipped packs reads the folder snd/ any more (bake
 3. **CC0 is what each uploader said.** Checked twice: in the copy of the data set the clips were fetched from, and in the list its authors publish themselves (Zenodo, record 4060432). **The source pages were not opened:** freesound.org answered 403, and its robots.txt shuts out automatic visitors of this kind by name. Whoever wants to be sure opens the pages in the table below by hand; the licence stands on the right of each page. An uploader can be wrong about what was his to give away: clips that name foreign sources were left out, more cannot be seen from here.
    The collection as a whole (its selection and labels) is under CC BY 4.0. The clips are not touched by that, but a line of thanks costs nothing and removes the question; it stands in `godot/LICENSES.md`, which is packed with the game: "Some sounds were found through FSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra), CC BY 4.0, https://zenodo.org/records/4060432".
 4. **The web version** still plays everything in `snd/`, with the same open questions (table in docs/SOUND.md).
-5. **The title screen has no music yet**; the track for it exists (`mus_menu`).
+5. **The web version's title and the Godot version's** each have `mus_menu`; the Godot one plays its own new track unless `--music=old` is given.
 
 ## Every clip and its source page
 

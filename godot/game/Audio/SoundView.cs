@@ -37,7 +37,7 @@ public partial class SoundView : Node3D
     readonly Later[] later = new Later[40];
     /// <summary>A sound that lasts: it is kept alive by being asked for every frame.</summary>
     sealed class Held { public AudioStreamPlayer3D P; public AudioStreamPlayer Flat; public float Db = -80, Want = -80, Speed = 1; public int Seen; public float M; }
-    readonly Dictionary<(string, int), Held> held = new(); readonly List<(string, int)> gone = new(); int frame; float now, mutter = 5, bird = 3; bool wasUnder; readonly float[] cried = new float[64];
+    readonly Dictionary<(string, int), Held> held = new(); readonly List<(string, int)> gone = new(); int frame; float now, mutter = 5, bird = 3; bool wasUnder; readonly float[] cried = new float[64], weary = new float[64], wearyAt = new float[64];
     int rays; bool rayNear;
 
     Cue hit, bite, chomp, tear, down, jump, thud, quake, splash, bigsplash, wade, gulp, crunch, bones, swallow, whirl, dash, grab, tier, unlock, shell, missile, gun, gunNear, jet, sonic, siren, scream, gasp, horn, crash, window, steel, blast, whoosh, groan, nuke, breach, pistol, thunder, tree, getup, steam, plate;
@@ -141,7 +141,7 @@ public partial class SoundView : Node3D
     public void Engine(int id, Vector3 at, float effort) => Hold("engine", id, -27 + 4 * effort, at, 1.2f, 0.7f + 0.35f * effort, "Near");
     public void Gun(Vector3 at) => Play(HeardAt(at, 1.5f).Far < 1.4f ? gunNear : gun, at, 6); public void Missile(Vector3 at) => Play(missile, at, 1); public void Jet(Vector3 at) => Play(jet, at, 10);
     public void Scream(Vector3 at, float vol = 1) => Play(scream, at, hero?.R ?? 1, vol); public void Horn(Vector3 at) => Play(horn, at, hero?.R ?? 1); public void CarCrash(Vector3 at) => Play(crash, at, hero?.R ?? 1);
-    public void Roar(Monster m) => Play(roar[(int)m.Species], V(m), m.R); public void Hurt(Monster m, float vol = 1) { if (m == null || now - cried[m.Id & 63] < 0.6f) return; cried[m.Id & 63] = now; Play(hurt[(int)m.Species], V(m), m.R, vol); }
+    public void Roar(Monster m) => Play(roar[(int)m.Species], V(m), m.R); public void Hurt(Monster m, float vol = 1) { if (m == null) return; int i = m.Id & 63; float worn = weary[i] * MathF.Exp(-(now - wearyAt[i]) / 10); if (now - cried[i] < 0.6f + 0.6f * worn) return; /* who is shot at for minutes gets hoarse: it cries more and more seldom */ weary[i] = worn + 1; wearyAt[i] = cried[i] = now; Play(hurt[(int)m.Species], V(m), m.R, vol); }
     /// <summary>state: 0 calm, 1 hunting, 2 hurt, 3 dying, 4 triumphant.</summary>
     public void Say(Monster m, Species who, int state) => Play((state switch { 0 => muttering, 1 => hunt, 2 => hurt, 3 => dying, _ => roar })[(int)who], V(m), m.R);
     public void Blow(Vector3 at, float r, float strength = 1) => Play(hit, at, r, strength); public void Tear(Vector3 at, float r) => Play(tear, at, r); public void Sweep(Monster m) => Play(whirl, V(m), m.R); public void Falls(Monster m) => Play(down, V(m), m.R); public void Dash(Monster m) => Play(dash, V(m), m.R); public void Grab(Monster m) => Play(grab, V(m), m.R); public void Flung(Vector3 at, float size) => Play(whoosh, at, size);
