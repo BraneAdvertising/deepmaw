@@ -7,7 +7,8 @@ namespace Deepmaw.Core;
 public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death, Unlock,
     /* fight (core/Combat): Size is the strength in metres of the one who does it */ Blow, Clash, Tear, Down, Up, Sweep, Ray, Throw, Free, Miss, Dash, Quake, Charge, Blast, Fizzle,
     /* a body pushed a tree over (Food.Felled) */ Fell,
-    /* the army (core/Combat/Army.cs): Actor is the index in Army.Units, Target the monster. Impact: Size is the radius of the blast */ Siren, Shot, Impact, Wreck }
+    /* the army (core/Combat/Army.cs): Actor is the index in Army.Units, Target the monster. Impact: Size is the radius of the blast */ Siren, Shot, Impact, Wreck,
+    /* a smaller one is seized before it is swallowed: Actor has it, Target struggles; if it gets away: Free */ Seize }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 

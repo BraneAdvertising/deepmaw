@@ -2469,3 +2469,11 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
 - Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
 - Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): grabbing a smaller one
+- From js/melee_grab.js: before a monster swallows another one it has it in its jaws for 1.1 s; the prey pulls itself free with bite pressed again and again (5 to 7 pulls at the limit of size, more for bigger eaters, no chance from 3.5 times the size on). Rivals get away by chance (on top of their Dodge), a beaten one never. From 8 times the size on it is a morsel and goes down at once. Who gets away has lost flesh, is untouchable for 1 s and safe from this eater for 3.5 s.
+- It is one more Attack, `Seize`, always in Phase.Hold, the prey has Holder: poses, HUD and the online state read it as any hold. New event Seize; getting away is Free as before. Every swallow goes through it: the prey is moved to the jaws and lifted.
+- Changed: core/Combat/Brawl.cs, Fighter.cs, Tuning.cs; insertions: core/Sim/World.cs (event), core/Modes/IBrawl.cs (Seize, Seizes, Held), core/Modes/Match.cs (Swallows asks first), core/Modes/Pilot.cs (the test player pulls when it is about to be swallowed, a newcomer 2.8 times a second).
+- Tests: godot/test/fight/SeizeChecks.cs, 6 checks; test/fight, test/modes (newcomer 86 / 58 / 34 %) and test (52) all pass; the game builds.
+- Seen on the way: if the test player also pulls during ordinary bites, a newcomer wins 68 instead of 58 % on Normal (500 duels). Whoever really hammers the key there has that advantage.
+- Not verified: on screen, online, five different ways of holding as on the web (here one for all species).
