@@ -2076,3 +2076,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Rules, unchanged: a tree (size 1.6 to 3.2) is swallowed whole by a monster from about R 1.3 to 2.6 up, crushed only above about R 36 to 71, and smaller ones walk through it.
 - Not brought over: rocks (core has no kind for them), palms, trees that draw back before the lens, burning.
 - Tests: result in the report. Not verified: a real card, frame time, motion of wind by eye, a crushed tree in a real match (seen in the demo only), night and sunset with plants.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 4: spray of the breakers
+- port/next (with the plants, wakes and breaking crests of h33/nature) merged in; conflicts only in this log and Main.cs.
+- New godot/game/Sea/LipSpray.cs and shaders/sea/spray.gdshader: drops torn off the falling lip and a burst where it lands. It works out from the travel time where the crests stand now (new Sea.Offshore, Sea.Phase) and asks Sea.WaveAt how they break, so spray starts where the drawn wave breaks. At most 2600 cards in one draw call, within about 70 m along the beach of the lens, none when the lens is higher than 60 m.
+- Main.cs and SeaDemo.cs: create and follow it.
+- Checks: godot/test 16 PASS (new: from the travel time of a wave back to its place); sea.tscn --probe PASS; main.tscn wading at R 1.2 without shader errors.
+- Picture docs/art/port/spray_1.jpg (bottom left, storm: before the droplets were made smaller).
+- Not verified: motion by eye (stills only); a real card; the time Follow takes on the processor; spray at a monster's legs.
+- Open: kelp and sea grass, footprints, bubbles, reefs that can be eaten or crushed.
