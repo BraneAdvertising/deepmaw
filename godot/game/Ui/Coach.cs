@@ -20,7 +20,8 @@ public partial class Coach : RichLine
         new("held", _ => "It has you in its jaws. *Press " + K(UiSettings.Label("bite")) + " again and again.*", When: c => c.hud.S.Held, Secs: 3, Now: true),
         new("prize", _ => "The *gold sign* shows a glowing core. Eat it before the others do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
         new("bounty", _ => "The *star* is a rival that is worn out. Bring it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
-        new("dive", _ => K(UiSettings.Label("dive")) + " Dive. *Under water nobody on land sees you.*", c => Input.IsActionPressed("dive"), c => c.Swimming),
+        new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => c.Swimming),
+        new("leap", _ => "Hold " + K(UiSettings.Label("jump")) + " under water: you shoot up and *leap out of the sea.*", c => c.Leapt, c => c.Under || c.known.Contains("dive") && c.Swimming),
         new("use_power", c => $"Your first claw is full: {K(UiSettings.Label(c.Ready()?.Id ?? "dash"))} *{c.Ready()?.Name}*", c => c.Used, c => c.Ready() != null),
         new("ray", _ => "The ray gets hot: *let it cool* before its bar is empty.", When: c => c.hud.S.Powers[4].Level > 0 && c.hud.S.Powers[4].Heat < 0.6f, Secs: 7),
         new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3, Foot: null),
@@ -37,7 +38,7 @@ public partial class Coach : RichLine
 
     readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 1.5; HudState.Power fed; Hud hud;
     /// <summary>Told by the game: the monster swims; a power has been used.</summary>
-    public bool Swimming, Used; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
+    public bool Swimming, Used, Under, Leapt; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
     /// <summary>The line on the screen is known now and does not come back.</summary>
     public void Skip() { if (cur == null) return; Learn(cur.Id); Close(1.2); }
     public override void _UnhandledInput(InputEvent e) { if (cur != null && !Busy && IsVisibleInTree() && e.IsActionPressed("skip")) { Skip(); GetViewport().SetInputAsHandled(); } }
@@ -53,7 +54,7 @@ public partial class Coach : RichLine
     static ConfigFile Load() { var c = new ConfigFile(); c.Load("user://coach.cfg"); return c; }
     void Learn(string id) { if (!known.Add(id)) return; var c = Load(); c.SetValue("coach", "known", string.Join(',', known)); c.Save("user://coach.cfg"); }
     public void Forget() { known.Clear(); Restart(); var c = Load(); c.SetValue("coach", "known", ""); c.Save("user://coach.cfg"); }
-    public void Restart() { Did = new(); late.Clear(); fed = null; Used = false; Close(1.5); }
+    public void Restart() { Did = new(); late.Clear(); fed = null; Used = Leapt = false; Close(1.5); }
     public string Now => cur?.Id ?? "";
     void Close(double wait) { cur = null; gap = wait; Pointed = null; }
 

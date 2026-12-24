@@ -4,7 +4,7 @@
 // over a floor deep enough); counts stay within the caps and the triangle budgets; the hero eats a sea creature and it counts as life (and not as world progress);
 // a school flees a monster big enough to eat it; a restart and a tier change leave no sea life of the old world behind (every creature the system holds is in
 // the live Entities); no new sea-life shader program is linked after the warm-up; draw calls stay bounded over a long swim; no page errors.
-// Usage: node tools/test/sealife.js   (QS=medium,low  TIERS=0,1,2,3)
+// Usage: node tools/test/sealife.js   (QS=medium,low  TIERS=0,1,2,3; run_all.sh runs medium and low as two tests: together they came close to its 900 s)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), { SL_LIB } = require('./sealife_lib.js');
 const ZN = ['sunlit', 'twilight', 'midnight', 'abyss', 'hadal'], ZD = [[2, 150], [250, 900], [1200, 3800], [4200, 5900], [6300, 11000]];
@@ -91,7 +91,7 @@ const ZN = ['sunlit', 'twilight', 'midnight', 'abyss', 'hadal'], ZD = [[2, 150],
       }
     }
     // a tier change: the archipelago grown out of the isles (Free Play, the real swap)
-    { await t.load('?seed=7&q=low'); await t.manual(); await pg.evaluate(SL_LIB);
+    if (/low/.test(process.env.QS || 'low')) /* in two halves (run_all.sh) the one with low does it */ { await t.load('?seed=7&q=low'); await t.manual(); await pg.evaluate(SL_LIB);
       const r = await pg.evaluate(async () => {
         const T = window.SLT, g = window.__dm; await T.build(1); const S = g.sealife, w0 = g.world, e0 = g.ents, P = g.player; const p = T.find(20, 400); if (p) { T.park(p, { camUp: 10, back: -1.5 }); T.run(20); T.unhold(); }
         const n0 = S.count; let i = 0; for (; i < 2500 && g.tier === 1; i++) { const R = Math.min(31, 1.4 + i * 0.02); if (P.R < R) T.setR(R); T.st(1); }

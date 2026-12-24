@@ -40,6 +40,8 @@ public sealed class StoryRun : ISystem
     }
     /// <summary>Keys and heights stand in the texts as {dive}, {height}: the caller may fill in its own words.</summary>
     readonly Func<string, string> Words = s => s; string Fill(string s) => Words(s ?? "");
+    /// <summary>A height in the player's own units: the caller is asked for {length 3.7}; without an answer, metres.</summary>
+    string Size(double m) { string q = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{length {m}}}"), a = Words(q); return a == q ? $"{m:0.##} m" : a; }
 
     // ------------------------------------------------------------------ scenes
     /// <summary>How fast the world runs now.</summary>
@@ -104,7 +106,7 @@ public sealed class StoryRun : ISystem
     void Reached(int i)
     {
         GoalMet?.Invoke(i); var g = Chapter.Goals[i]; if (i < texts.Goal.Length && (height[i] <= 0 || height[i] <= g.HeightM * 1.001)) Say(texts.Goal[i], true);   /* a raised size has no recorded line with its number */
-        if (!g.Bonus && !AllMet()) want = Fill(g.Text).Replace("{height}", $"{height[i]:0.##} m");
+        if (!g.Bonus && !AllMet()) want = Fill(g.Text).Replace("{height}", Size(height[i]));
     }
     bool AllMet() { for (int i = 0; i < counts.Length; i++) if (!Chapter.Goals[i].Bonus && !Met(i)) return false; return true; }
     /// <summary>A moment in which nobody minds a scene.</summary>

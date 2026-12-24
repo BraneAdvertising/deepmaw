@@ -19,17 +19,21 @@ public partial class SelfTest : Node
     readonly List<double> ms = new(); readonly Stopwatch clock = new(); bool take; double gpu, scale; Label text;
     public override void _Ready() { ProcessMode = ProcessModeEnum.Always; var l = new CanvasLayer { Layer = 50 }; AddChild(l); l.AddChild(text = new Label { Position = new Vector2(40, 40) }); text.AddThemeFontSizeOverride("font_size", 22); text.AddThemeConstantOverride("outline_size", 8); text.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.8f)); Run(); }
     public override void _Process(double delta) { if (!take) return; ms.Add(clock.Elapsed.TotalMilliseconds); clock.Restart(); gpu += Quality.It?.GpuMs ?? 0; scale += Quality.It?.Scale ?? 1; }
+    /// <summary>Drawing programs built so far. The first four kinds hold up the picture; the fifth replaces a general one, in the background, while that one draws.</summary>
+    static long[] Built() => Array.ConvertAll(new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }, i => (long)RenderingServer.GetRenderingInfo(i));
     async void Run()
     {
         var o = new StringBuilder(); void Say(string s) { GD.Print("SELFTEST " + s); o.AppendLine(s); text.Text = o + "\n(the test is running, please wait)"; } async Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled); int cap = Engine.MaxFps; Engine.MaxFps = 0; float secs = Main.ArgF("seconds", 12); foreach (var s in Log.Machine()) Say(s); await Frame(); await Frame();
         var t = Stopwatch.StartNew(); var (a, b) = await Task.Run(() => Fingerprint.Run()); Say($"world {a:x16} {b:x16}, 30 s of rules in {t.ElapsedMilliseconds} ms");
+        int which = 0; string only = Main.Arg("places");   // --places=2,4
         foreach (var (name, args) in Places)
         {
+            which++; if (only != null && !only.Contains(which.ToString())) continue;
             Main.Force = new(); foreach (var p in args.Split(' ')) { var kv = p.Split('='); Main.Force[kv[0]] = kv[1]; } t.Restart(); var game = GD.Load<PackedScene>("res://game/main.tscn").Instantiate<Main>(); AddChild(game); await Frame(); while (game.Loading) await Frame(); long loaded = t.ElapsedMilliseconds;
-            for (int i = 0; i < 10; i++) await Frame(); long made = Look.Compiled(); ms.Clear(); gpu = scale = 0; clock.Restart(); take = true; t.Restart(); while (t.Elapsed.TotalSeconds < secs || ms.Count < 5) await Frame(); take = false;
-            double total = 0; foreach (var x in ms) total += x; var by = new List<double>(ms); by.Sort(); int n = ms.Count; double low = 0; int k = Math.Max(1, n / 100); for (int i = 0; i < k; i++) low += by[n - 1 - i]; long late = Look.Compiled() - made;
-            Say($"{name}: {1000 * n / total:F0} pictures a second, slowest hundredth {1000 * k / low:F0}, longest picture {by[n - 1]:F0} ms, card {gpu / n:F1} ms, resolution {100 * scale / n:F0} %, late programs {late}, loading {loaded / 1000.0:F1} s, level {Quality.Now.Id}");
+            for (int i = 0; i < 10; i++) await Frame(); var made = Built(); ms.Clear(); gpu = scale = 0; clock.Restart(); take = true; t.Restart(); while (t.Elapsed.TotalSeconds < secs || ms.Count < 5) await Frame(); take = false;
+            double total = 0; foreach (var x in ms) total += x; var by = new List<double>(ms); by.Sort(); int n = ms.Count; double low = 0; int k = Math.Max(1, n / 100); for (int i = 0; i < k; i++) low += by[n - 1 - i]; var now = Built(); var late = new long[5]; for (int i = 0; i < 5; i++) late[i] = now[i] - made[i];
+            Say($"{name}: {1000 * n / total:F0} pictures a second, slowest hundredth {1000 * k / low:F0}, longest picture {by[n - 1]:F0} ms, card {gpu / n:F1} ms, resolution {100 * scale / n:F0} %, late programs {late[0] + late[1] + late[2] + late[3]}, in the background {late[4]}, loading {loaded / 1000.0:F1} s, level {Quality.Now.Id}");
             RemoveChild(game); game.QueueFree(); await Frame(); await Frame();
         }
         Main.Force = null; Engine.MaxFps = cap; string file = "user://selftest.txt"; using (var f = FileAccess.Open(file, FileAccess.ModeFlags.Write)) f?.StoreString(o.ToString().Replace("\n", "\r\n").Replace("\r\r", "\r"));

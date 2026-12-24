@@ -1,5 +1,6 @@
 // Bakes the sounds of the Godot version: node tools/port/sound/bake.js [part,part]   parts: cues, voices, steps, extra, beds, music   -> godot/assets/sound/<part>.pak + <part>.json
 //   cues     the web version's cues (js/audio.js, synthesised and recorded), each played alone, dry, next to the listener, at five sizes, several takes
+//   (voices and steps are made by free.py from CC0 recordings now; the two parts here are the web version's and are not shipped)
 //   voices   roar, hurt and mutter of the four monsters, at five sizes, every take twice
 //   steps    the footfall at five sizes (FERROX its own), and what the ground adds: sand, grass, street, shallow water
 //   extra    what the web version has no cue for: a tree that is pushed over (and getup, a monster that rises)
@@ -7,7 +8,7 @@
 //   music    the owner's tracks as loops without a seam, and for each three loops of drums and low tones on its beat and in its key: hunted, fight, boss
 // A .pak is the OGG files one after the other; the .json says where each lies: { name, at, len, m, loop, sec }: m = its loudest 400 ms (LUFS) when played at 0 dB, so the game can set every sound to the level it wants.
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process'); const ROOT = path.join(__dirname, '..', '..', '..'); delete process.env.H_ROOT;
-const lab = require(path.join(ROOT, 'tools/dev/sndlab.js')), OUT = path.join(ROOT, 'godot/assets/sound'), TMP = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'bake-')), parts = (process.argv[2] || 'cues,voices,steps,extra,beds,music').split(',');
+const lab = require(path.join(ROOT, 'tools/dev/sndlab.js')), OUT = path.join(ROOT, 'godot/assets/sound'), TMP = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'bake-')), parts = (process.argv[2] || 'cues,extra,beds,music').split(',');
 const S = [[0.3, 0], [2, 0], [8, 0], [40, 0], [5, 3]];
 class Pack {
   constructor(name) { this.name = name; this.L = []; this.B = []; this.at = 0; }
@@ -63,6 +64,10 @@ const FREE = ['heli_loop', 'heli_flyby', 'jet_takeoff_pass', 'tank_shots_far', '
       q(land, 0.4, { f0: 420, f1: 60, q: 0.7, g: 2.4, att: 0.004 }); q(land, 0.9, { buf: 'd', type: 'bandpass', f0: 3600, f1: 900, q: 0.5, g: 2.2, att: 0.012 }); for (let i = 0; i < 9; i++) q(land + 0.02 + 0.5 * r() * r(), 0.03 + 0.04 * r(), { type: 'bandpass', f0: 700 + 1400 * r(), q: 3, g: 1.3 * r(), att: 0.001 });   /* it lands: ground, leaves, branches */
     }]] }); return fin(buf); })); r.forEach((x, k) => x ? P.add('treefall:' + k, x) : console.log('silent treefall', k));
     const up = await run((S) => jobs([0, 1, 2, 3, 4].flatMap((s) => [[s, 0], [s, 1]]), async ([s]) => { const [R, tier] = S[s], { buf } = await LAB.render({ dur: 4, R, tier, smp: [], pre: dry, ev: [[0.02, (A) => A.play('getup', 0, 0, 1, R, { palKey: 'deepmaw', R, isPlayer: true, x: 0, z: 0, id: 0 })]] }); return fin(buf); }), S); up.forEach((x, j) => x ? P.add(`getup.${j >> 1}:${j & 1}`, x) : console.log('silent getup', j));
+    const sea = await run((S) => jobs([0, 1, 2, 3, 4].flatMap((s) => [['breach', s, 0], ['breach', s, 1]]).concat([['pistol', 1, 0], ['pistol', 1, 1], ['pistol', 1, 2]]), async ([w, s]) => { const [R, tier] = S[s], B = [0.116, 0.317, 0.464, 0.634, 0.871][s]; const { buf } = await LAB.render({ dur: w === 'pistol' ? 1.5 : 6, R, tier, smp: [], pre: dry, ev: [[0.02, (A, c) => { const m = A.sfxBus, t = c.currentTime + 0.01, q = (at, d, o) => A.nz(m, t + at, d, o), lo = (a, b) => a * Math.pow(b / a, B), r = 0.9 + 0.2 * Math.random(), T = 0.25 + 0.7 * B;
+      if (w === 'pistol') { q(0, 0.012, { type: 'highpass', f0: 1800, q: 0.7, g: 3, att: 0.0004 }); q(0, 0.09, { type: 'bandpass', f0: 1100 * r, f1: 380, q: 0.7, g: 3, att: 0.0008 }); q(0.02, 0.5, { buf: 'd', type: 'bandpass', f0: 900, f1: 300, q: 0.6, g: 0.5, att: 0.01 }); q(0.14, 0.35, { type: 'bandpass', f0: 620, f1: 300, q: 0.8, g: 0.22, att: 0.03 }); return; }
+      q(0, T, { f0: lo(500, 120), f1: lo(5200, 2300) * r, q: 0.7, g: 1.4, att: T * 0.75 }); q(T * 0.5, 0.35 + 0.5 * B, { buf: 'b', type: 'lowpass', f0: lo(260, 90), f1: 45, q: 0.8, g: 1.2 + 1.5 * B, att: 0.04 });   /* the water swells, then the body is through */
+      q(T * 0.9, T * 1.6, { f0: lo(6500, 3200), f1: lo(1100, 380), q: 0.5, g: 1, att: 0.03 }); q(T * 1.3, 0.8 + 2.2 * B, { buf: 'd', type: 'bandpass', f0: lo(4200, 2000) * r, f1: lo(2100, 900), q: 0.5, g: 1.5, att: 0.2 }); }]] }); return fin(buf); }), S); sea.forEach((x, j) => { const n = j < 10 ? `breach.${j >> 1}:${j & 1}` : `pistol:${j - 10}`; if (x) P.add(n, x); else console.log('silent', n); });
     const film = await run(async () => { const { circle } = await import('/js/sndmix.js'), out = {}, SR = 48000, mono = async (dur, f) => { const c = new OfflineAudioContext(1, Math.ceil(dur * SR), SR); await f(c); return c.startRendering(); };
       for (const n of ['nuke_ex1', 'nuke_ex2', 'nuke_wind']) await LAB.load(n); const put = (c, n, at, g, rate = 1) => { const s = c.createBufferSource(), v = c.createGain(); s.buffer = window.__bufs[n]; s.playbackRate.value = rate; v.gain.value = g; s.connect(v); v.connect(c.destination); s.start(at); };
       out['nuke:0'] = fin(await mono(9, (c) => { put(c, 'nuke_ex1', 0, 1, 0.8); put(c, 'nuke_ex2', 0.03, 0.8, 0.75); put(c, 'nuke_wind', 0.7, 0.5, 0.8); }));

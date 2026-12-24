@@ -12,11 +12,20 @@ uniform vec3 wake_at = vec3(0.0, 0.0, 1.0);   // middle x, z and side of the squ
 uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 #include "waves.gdshaderinc"
 #include "under.gdshaderinc"
+#include "../look/shade.gdshaderinc"
 varying vec3 wp;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
+// Bodies that fell into the water or leapt out of it: x, z, radius, second of it (radius 0: none). First a hole, then the water that closes over it stands up, and rings run out.
+uniform vec4 plunge[4]; uniform bool plunged = false;
+vec2 hole(vec2 p) {   // x height, y how white
+	vec2 o = vec2(0.0); if (plunged) for (int i = 0; i < 4; i++) { vec4 k = plunge[i]; if (k.z <= 0.0) continue; float t = (time - k.w) / sqrt(k.z / 2.4), r = length(p - k.xy) / k.z; if (t < 0.0 || t > 14.0 || r > 12.0) continue;
+		float open = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.7, 1.7, t)), jet = smoothstep(1.4, 2.1, t) * (1.0 - smoothstep(2.3, 3.4, t)), front = 0.9 + 0.95 * t, lip = 0.30 * exp(-2.5 * (r - 1.25) * (r - 1.25)) * open, x = r - front, fade = exp(-0.30 * t) * smoothstep(0.3, 1.2, t) / sqrt(max(r, 0.6));
+		o.x += k.z * (-0.75 * open * exp(-1.6 * r * r) + lip + 0.55 * jet * exp(-5.0 * r * r) + 0.26 * fade * cos(3.6 * x) * exp(-0.55 * x * x)); o.y = max(o.y, max(0.95 * smoothstep(1.7, 1.0, r) * smoothstep(0.1, 0.5, t) * exp(-0.28 * t), 0.75 * fade * exp(-5.0 * (x + 0.1) * (x + 0.1)))); }
+	return o; }
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
 	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
+	if (plunged) { o.y += hole(o.xz).x; u.y += hole(u.xz).x; v.y += hole(v.xz).x; }
 	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(o, 1.0)).xyz; }
 vec3 behind(vec2 uv, mat4 inv) { float z = max(textureLod(depth_tex, uv, 0.0).r, 1e-6); /* the sky is far, not nowhere */ vec4 v = inv * vec4(uv * 2.0 - 1.0, z, 1.0); return v.xyz / v.w; }
 // The lace of foam, never finer than the picture can show: from high up its larger folds are seen. With one size it melted into grey there and every fleck of foam had a hard, full outline.
@@ -37,9 +46,9 @@ void fragment() {
 	float melt = smoothstep(25.0, 700.0, far) * 0.88; vec3 Ns = N; N = normalize(mix(N, normalize(vec3(N.x * 0.35, 1.0, N.z * 0.35)), melt)); float nv = max(dot(normalize(mix(Ns, vec3(0.0, 1.0, 0.0), 0.6 + 0.3 * melt)), Vw), 0.02);   // far off a pixel holds many slopes: what one facet did there becomes roughness
 	// the water between the eye and what lies behind it; the bent look first, the straight one if that would show something in front
 	vec3 bed = behind(SCREEN_UV, INV_PROJECTION_MATRIX); float thick = max(0.0, VERTEX.z - bed.z); vec2 uv = SCREEN_UV + (VIEW_MATRIX * vec4(N.x, 0.0, N.z, 0.0)).xy * vec2(1.0, -1.0) * 0.06 * clamp(thick, 0.0, 1.5) / max(1.0, far * 0.12);
-	vec3 bed2 = behind(uv, INV_PROJECTION_MATRIX); if (bed2.z > VERTEX.z) { uv = SCREEN_UV; bed2 = bed; } float path = length(bed2 - VERTEX), under_it = wp.y - (INV_VIEW_MATRIX * vec4(bed, 1.0)).y, deep = max(under_it, 0.25 * path * smoothstep(0.05, -0.05, under_it));   // seen from low down a wave has the sky or the land behind it, higher than itself: then its thickness counts, or it would be glass
+	vec3 bed2 = behind(uv, INV_PROJECTION_MATRIX); if (bed2.z > VERTEX.z) { uv = SCREEN_UV; bed2 = bed; } float path = length(bed2 - VERTEX), under_it = wp.y - (INV_VIEW_MATRIX * vec4(bed, 1.0)).y, deep = max(under_it, 0.25 * path * smoothstep(0.05, -0.05, under_it)), under2 = wp.y - (INV_VIEW_MATRIX * vec4(bed2, 1.0)).y, deep2 = max(under2, 0.25 * path * smoothstep(0.05, -0.05, under2));   // seen from low down a wave has the sky or the land behind it, higher than itself: then its thickness counts, or it would be glass
 	vec3 keep = exp(-path * vec3(0.42, 0.085, 0.07) - 0.06 * path * smoothstep(40.0, 4.0, s));   // red goes first; stirred sand near the beach
-	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep * 0.22)); 
+	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep2 * 0.22));   // the depth at the bent look: with the straight one a body under water showed twice
 	// foam: born where the wave falls, left behind it, eaten up from its thin places
 	float fo = shore_foam(s, shore.y, along(p), shore.w, deep);
 	float px = length(fwidth(p)), sea_only = smoothstep(60.0, 120.0, s), sharp = mix(0.215, 0.135, gale) /* passed by under 1 % of a fair sea, a tenth of a storm */, torn = 0.10 * (r1.z - 0.5) + 0.10 * (r2.z - 0.5) * exp(-far * 0.01) + 0.05 * (r3.z - 0.5) + 0.10 * (texture(foam_tile, p / 31.0).x - 0.5);   // a crest breaks where waves crowd together, in a ragged strip; behind it the foam thins out into lace
@@ -48,6 +57,7 @@ void fragment() {
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
 		fo = max(fo, body.w * ring); }
+	if (plunged) fo = max(fo, hole(p).y);
 	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
 	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo);
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
@@ -59,6 +69,7 @@ void fragment() {
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
 	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(mix(0.045, 0.34, sqrt(melt)), 0.85, foam); METALLIC = 0.0;
 	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
+	{ float cs = cloud_shade(p); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(N, normalize(N + vec3(t1.y - 0.5, 0.75, t1.z - 0.5) * 0.9), foam), 0.0)).xyz);
 	}
 }

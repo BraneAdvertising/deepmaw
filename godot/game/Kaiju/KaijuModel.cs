@@ -11,9 +11,12 @@ public sealed class KaijuModel
 {
     public readonly Rig Rig; readonly string path; readonly Species who; static readonly Color[] light = { new(0.22f, 0.94f, 1), new(1, 0.23f, 0.29f), new(1, 0.69f, 0.23f), new(0.71f, 1, 0.23f) }; static readonly Dictionary<(Species, int), KaijuModel> made = new();
     public static KaijuModel Of(Species s, int form) => made.TryGetValue((s, form), out var m) ? m : made[(s, form)] = new KaijuModel(s, form);
+    /// <summary>The model of a form: in an exported game the one that is joined already (KaijuBake), in a working copy the .glb.</summary>
+    public static string File(Species s, int form) { string n = $"{s.ToString().ToLowerInvariant()}_f{form}", j = $"{Joined}{n}.scn"; return ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
+    public const string Joined = "res://assets/kaiju/joined/";
     KaijuModel(Species s, int form)
     {
-        who = s; path = $"res://assets/kaiju/{s.ToString().ToLowerInvariant()}_f{form}.glb"; var scene = GD.Load<PackedScene>(path).Instantiate(); var bones = Find<Skeleton3D>(scene); int n = bones.GetBoneCount(); var names = new string[n]; var up = new int[n]; var off = new System.Numerics.Vector3[n];
+        who = s; path = File(s, form); var scene = GD.Load<PackedScene>(path).Instantiate(); var bones = Find<Skeleton3D>(scene); int n = bones.GetBoneCount(); var names = new string[n]; var up = new int[n]; var off = new System.Numerics.Vector3[n];
         for (int i = 0; i < n; i++) { names[i] = bones.GetBoneName(i); up[i] = bones.GetBoneParent(i); var o = bones.GetBoneRest(i).Origin; off[i] = new(o.X, o.Y, o.Z); }
         var mouth = new System.Numerics.Vector3(0, -0.14f, 0.87f); foreach (var a in scene.FindChildren("*anchor_mouth*", "Node3D", true, false).OfType<Node3D>()) { mouth = new(a.Position.X, a.Position.Y, a.Position.Z); break; }
         Rig = new Rig(names, up, off, mouth, s); scene.Free();
@@ -34,7 +37,7 @@ public sealed class KaijuModel
     }
     readonly Dictionary<string, Material> plain = new(); float Bump => who == Species.Gormaul ? 1 : 0.89f;
     /// <summary>One of the form's pictures (assets/kaiju/hide, cut out of the model by tools/port/kaiju_maps.py).</summary>
-    Texture2D Picture(string n) => GD.Load<Texture2D>(path.Replace("kaiju/", "kaiju/hide/")[..^4] + "_" + n + ".webp");
+    Texture2D Picture(string n) => GD.Load<Texture2D>($"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp") /* path may be the joined model of the package */;
     /// <summary>The model's own pictures in the shader that can also show wounds and the charge (shaders/kaiju_skin.gdshader). One for each monster.</summary>
     ShaderMaterial Hide(string part)
     {

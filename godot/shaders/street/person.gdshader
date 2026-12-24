@@ -3,7 +3,7 @@ render_mode cull_disabled;
 // One person of thousands. The card moves the body: CUSTOM0 four bones, CUSTOM1 their weights, `moves` the matrices (x: bone * 3 + row, y: movement * 32 + moment, layer: figure). See tools/port/people.py.
 // INSTANCE_CUSTOM: x this movement and its place in it (movement + 0..1), y the movement before, z how far it has gone over to this one, w a number of its own (0..1).
 // COLOR: rgb a factor for the colour of its part (stored as the root of a quarter), a which part: 0 skin, 1 upper clothes, 2 legs, 3 shoes, 4 hair, 5 a colour of its own, 6 the shirt under a jacket.
-uniform sampler2DArray moves : filter_nearest, repeat_disable; uniform int figure = 0; uniform int role = 0; uniform bool rough = false;
+uniform sampler2DArray moves : filter_nearest, repeat_disable; uniform int figure = 0; uniform bool rough = false;
 global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds
 varying flat vec3 tone; varying flat float part; varying flat float own; varying vec3 at; varying vec3 shade;
 
@@ -20,7 +20,9 @@ const vec3 SKINS[6] = vec3[](vec3(0.60, 0.37, 0.27), vec3(0.52, 0.30, 0.20), vec
 const vec3 HAIRS[7] = vec3[](vec3(0.012, 0.009, 0.008), vec3(0.03, 0.018, 0.011), vec3(0.075, 0.04, 0.02), vec3(0.16, 0.085, 0.035), vec3(0.36, 0.23, 0.10), vec3(0.17, 0.05, 0.02), vec3(0.38, 0.37, 0.36));
 const vec3 TOPS[14] = vec3[](vec3(0.72, 0.71, 0.68), vec3(0.018, 0.02, 0.024), vec3(0.03, 0.055, 0.13), vec3(0.30, 0.035, 0.04), vec3(0.14, 0.15, 0.155), vec3(0.09, 0.14, 0.08), vec3(0.42, 0.29, 0.09), vec3(0.17, 0.30, 0.45), vec3(0.46, 0.40, 0.31), vec3(0.05, 0.18, 0.19), vec3(0.40, 0.18, 0.16), vec3(0.22, 0.12, 0.25), vec3(0.62, 0.52, 0.36), vec3(0.34, 0.36, 0.37));
 const vec3 LEGS[8] = vec3[](vec3(0.03, 0.05, 0.105), vec3(0.055, 0.085, 0.16), vec3(0.018, 0.019, 0.022), vec3(0.24, 0.19, 0.12), vec3(0.09, 0.09, 0.09), vec3(0.11, 0.15, 0.23), vec3(0.075, 0.055, 0.04), vec3(0.16, 0.165, 0.15));
+varying flat int kind;
 void vertex() {
+	int role = rough ? int(INSTANCE_CUSTOM.y + 0.5) : figure; kind = role;   // far away one shape stands for many
 	uvec4 b = uvec4(CUSTOM0 * 255.0 + 0.5); vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0); float k = INSTANCE_CUSTOM.z, s = INSTANCE_CUSTOM.w; at = VERTEX;
 	bones(INSTANCE_CUSTOM.x, b, CUSTOM1, r0, r1, r2, k); if (k < 0.995 && !rough) bones(INSTANCE_CUSTOM.y, b, CUSTOM1, r0, r1, r2, 1.0 - k); else { r0 /= k; r1 /= k; r2 /= k; }
 	vec4 v = vec4(VERTEX, 1.0); VERTEX = vec3(dot(r0, v), dot(r1, v), dot(r2, v)); NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)));
@@ -42,7 +44,7 @@ void bump(vec3 p, float h, inout vec3 n) { vec3 dx = dFdx(p), dy = dFdy(p), a = 
 void fragment() {
 	vec3 c = tone * shade; float r = 0.86, sp = 0.35, near = rough ? 0.0 : 1.0 - smoothstep(6.0, 16.0, -VERTEX.z); bool cloth = part > 0.5 && part < 2.5 || part > 5.5;
 	if (cloth) {
-		if (part < 1.5 && (role == 1 || role == 4 || role == 6 || role == 10)) { float q = dice(own, 20.0); if (q < 0.22) c *= mix(1.0, 0.42, smoothstep(0.42, 0.5, abs(fract(at.y * 14.0) - 0.5) * 2.0)); else if (q < 0.4) { vec2 k = abs(fract(vec2(at.x, at.y) * 17.0) - 0.5) * 2.0; c *= mix(0.55, 1.0, 0.5 * smoothstep(0.45, 0.55, k.x) + 0.5 * smoothstep(0.45, 0.55, k.y)); } }
+		if (part < 1.5 && (kind == 1 || kind == 4 || kind == 6 || kind == 10)) { float q = dice(own, 20.0); if (q < 0.22) c *= mix(1.0, 0.42, smoothstep(0.42, 0.5, abs(fract(at.y * 14.0) - 0.5) * 2.0)); else if (q < 0.4) { vec2 k = abs(fract(vec2(at.x, at.y) * 17.0) - 0.5) * 2.0; c *= mix(0.55, 1.0, 0.5 * smoothstep(0.45, 0.55, k.x) + 0.5 * smoothstep(0.45, 0.55, k.y)); } }
 		if (near > 0.0) { float f = folds(at); c *= mix(1.0, 0.86 + 0.28 * f, near); bump(VERTEX, f * 0.011 * near, NORMAL); c *= mix(1.0, 0.93 + 0.14 * n3(at * 700.0), near * near); }
 		RIM = 0.25; RIM_TINT = 0.6;
 	} else if (part < 0.5) { r = 0.52; sp = 0.4; SSS_STRENGTH = 0.0; c *= mix(1.0, 0.93 + 0.14 * n3(at * 220.0), near); } else if (part > 3.5 && part < 4.5) { r = 0.5; sp = 0.45; c *= mix(1.0, 0.6 + 0.8 * n3(at * vec3(420.0, 30.0, 420.0)), max(near, 0.35)); } else if (part > 2.5 && part < 3.5) { r = 0.5; }
