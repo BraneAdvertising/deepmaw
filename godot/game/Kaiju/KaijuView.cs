@@ -54,6 +54,7 @@ public partial class KaijuView : Node3D
         dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Fights is { } b ? b[m.Id] : null;
         if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(f.Phase == Phase.Hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? o.Mover.PlaceOf(f.Site) : o.Mover.Nearest(new(m.X, m.Y, m.Z)), o.Fighter?.Down > 0);   // the jaws go to the place they bite
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
+        if (mv.Sea == null && World() is World wet) mv.Sea = (x, z) => wet.Sea.Height(x, z, wet.Time);
         mv.Update(m, ground, nx, ny, nz, m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
         float left = Left(out var mouth); var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
         Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root); placed = root;
@@ -62,7 +63,7 @@ public partial class KaijuView : Node3D
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }
         if (mv.Lick != 1 || it.Licks) { it.Licks = mv.Lick != 1; if (it.Tongue == -2) it.Tongue = body.FindBone("tongue_1"); if (it.Tongue >= 0) body.SetBonePoseScale(it.Tongue, new Vector3(1, 1, mv.Lick)); }
         if (mv.Chews != chews) { chews = mv.Chews; var q = mv.ChewAt; Chewed?.Invoke(m, new Vector3(q.X, q.Y, q.Z), mv.ChewSize, (FoodKind)mv.ChewKind); }
-        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, dt);
+        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, m.In.Run, dt);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
     /// <summary>In the jaws of somebody it gets less and less (fight lane, core/Combat/Finishers.cs).</summary>

@@ -3941,3 +3941,14 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test/FleshChecks.cs (new): settled after 1.3 s at 1.4 m and 4.5 s at 20 m for DEEPMAW; a pose costs 0.019 ms, no garbage. Looked at as strips from the side (stop, walk), no tears in the skin.
 - Looked at as well, part 2 of the moves: all blows of GORMAUL at 20 m through the player's camera (tools/dev/fstrip.sh): bite, blow, sweep, stomp, ray, dash, guard. Nothing to mend.
 - Not verified: the cost of the shader on a real card; the wobble in motion (only stills looked at).
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): swimming per species, real buoyancy
+- Goal (lead session): DEEPMAW swims at the surface like a crocodile, FERROX has propellers and a boost, real buoyancy for all.
+- Found by filming (swim, turn, dive, float, boost, in calm and storm): DEEPMAW already lies like a crocodile, head and neck out, driven by back and tail. The rules damp the waves for large bodies (Sea.Under: an 8 m body takes a third of them), so all lay in the sea as if nailed down.
+- core/Body/Mover.Swim.cs, Buoy: the drawn body samples the sea at bow, stern and both sides and rides it on slow springs; the bow lifts at a start and dips at a stop, it bobs after a fall. In the picture only: the rules, and so the fights and the net game, are unchanged. KaijuView gives it the sea.
+- game/Kaiju/FerroxJets.cs: two ducted ship's screws of five blades that turn with the speed, pale wash instead of red fire under water, more of everything with the run key or a dash in the water.
+- Mended: SKRITCH (and a little GORMAUL) sat up out of the water when it ate a fish: my own fault from the eating of this morning; swimmers eat with the jaws alone now.
+- Tests: godot/test/BuoyChecks.cs (new, 4: in waves of 3 m an 8 m body goes up and down 0.38 R, a 40 m one 0.07 R, still in calm water), 4 more in EatChecks.
+- godot/test "the street lives" failed once (2.0 ms a step) while a game was filming beside it; not run alone yet.
+- Pictures: docs/art/port/kaiju_swimming.jpg (rows: DEEPMAW swim and turn, FERROX swim, GORMAUL turn, SKRITCH turn, DEEPMAW and FERROX in a storm), docs/art/port/kaiju_screws.jpg.
+- Not verified: motion between the pictures, a real card, FERROX's lean in a turn after it was cut down (filmed before that).
