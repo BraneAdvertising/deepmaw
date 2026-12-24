@@ -3,6 +3,7 @@
 // Every builder takes `lo` (phones / low tier): the cheap variant keeps the silhouette with a fraction of the triangles.
 import * as THREE from 'three';
 import { fxc } from './model_fx.js';
+import { body as personBody, head as personHead } from './model_people.js';
 
 const SKIN = [0xe9b98f, 0xc98d62, 0x8a583a, 0xeec29c, 0x6b432b, 0xd9a273];
 const HAIR = [0x2a1c12, 0x15110e, 0x6b4a2a, 0xc9a24e, 0x8c8c88, 0x3b2416];
@@ -25,7 +26,6 @@ export function plate(m, w, h, x, y, z, col, o = {}) {
   const P = (u, v) => { const a = u * cz - v * sz, b = u * sz + v * cz; return [x + a * cy, y + b, z - a * sy]; };
   return m.quad(P(-w / 2, -h / 2), P(w / 2, -h / 2), P(w / 2, h / 2), P(-w / 2, h / 2), col, o);
 }
-const frontZ = (E, x, y) => { let z = -1e9; for (const [cx, cy, cz, ax, ay, az] of E) { const u = (x - cx) / ax, v = (y - cy) / ay, w = 1 - u * u - v * v; if (w > 0) z = Math.max(z, cz + az * Math.sqrt(w)); } return z; };
 
 // ------------------------------------------------------------------
 // people
@@ -36,97 +36,48 @@ export function person(m, st, lo) {
   const k = st.h || 1, type = st.type, child = type === 'child', skirt = type === 'woman', shorts = type === 'tourist' || child, long = skirt || !!st.long;   /* long: long hair without the dress */
   const skin = SKIN[[0, 3, 5][st.skin % 3]], hair = HAIR[st.hair % HAIR.length], shoe = st.shoe ?? 0x24201e;
   const hipY = 0.84 * k, kneeY = 0.47 * k, ankY = 0.09 * k, shY = 1.36 * k, hx = 0.092 * k, shX = 0.235 * k * (skirt ? 0.88 : 1), sxF = shX / (0.235 * k);
-  const r = (child ? 0.132 : 0.124 * k), headY = shY + 0.075 * k + r * 1.05;
+  const r = (child ? 0.132 : 0.121 * k), headY = shY + 0.1 * k + r * 1.05;
   const topC = st.fixedTop ?? (st.top ?? 0xffffff), topT = st.fixedTop != null ? 0 : 1, legC = st.legs ?? 0xffffff, legT = st.legs != null ? 0 : 2;
   const LSW = 0.52, ASW = 0.42, SK = fxc(3, 0), tf = fxc(topT, 0), lf = fxc(legT, 0), short = shorts || skirt || type === 'worker';
-  // ---- legs + shoes: swing about the hip ----
-  for (const s of [-1, 1]) {
-    const f = fxc(legT, 0, s * LSW, hipY, 0), fs = fxc(0, 0, s * LSW, hipY, 0), fsk = fxc(3, 0, s * LSW, hipY, 0), x = s * hx;
-    if (skirt) m.cyl(0.068 * k, 0.05 * k, hipY - 0.12 * k - ankY, x, (hipY - 0.12 * k + ankY) / 2, 0, skin, 7, { open: true, fx: fsk });
-    else {
-      const tb = shorts ? kneeY + 0.08 * k : kneeY;
-      m.cyl(0.106 * k, 0.083 * k, hipY + 0.02 * k - tb, x, (hipY + 0.02 * k + tb) / 2, 0, legC, 8, { open: true, fx: f });                       // thigh
-      if (shorts) m.cyl(0.062 * k, 0.047 * k, tb - ankY + 0.02 * k, x, (tb + ankY) / 2, 0.004, skin, 7, { open: true, fx: fsk });             // bare shin
-      else m.cyl(0.083 * k, 0.071 * k, kneeY - ankY + 0.02 * k, x, (kneeY + ankY) / 2, 0, legC, 8, { open: true, fx: f });                   // shin
-    }
-    m.box(0.104 * k, 0.03 * k, 0.27 * k, x, 0.015 * k, 0.042 * k, 0x1a181a, { fx: fs });                                                       // sole
-    m.sph(0.058 * k, x, 0.058 * k, 0.05 * k, shoe, { sx: 0.92, sy: 0.74, sz: 2.05, fx: fs }, 7);                                               // shoe
-  }
-  // ---- hips, belt, waist, chest, shoulders (elliptical) ----
-  const hipC = skirt ? topC : legC, hf = skirt ? tf : lf;
-  m.cyl(0.17 * k, 0.163 * k, 0.21 * k, 0, hipY + 0.045 * k, 0, hipC, 9, { open: true, sz: 0.68, fx: hf });
-  m.sph(0.163 * k, 0, hipY - 0.055 * k, 0, hipC, { sy: 0.4, sz: 0.68, fx: hf }, 7);                                                                // crotch
-  if (!skirt) { m.cyl(0.175 * k, 0.175 * k, 0.036 * k, 0, hipY + 0.135 * k, 0, 0x2a2220, 9, { open: true, sz: 0.69, fx: N0 }); plate(m, 0.045 * k, 0.03 * k, 0, hipY + 0.135 * k, 0.123 * k, 0xc8a84a, { fx: fxc(0, 3) }); }
-  const wT = skirt ? 0.168 : 0.184, wB = skirt ? 0.152 : 0.17;
-  m.cyl(wT * k, wB * k, 0.2 * k, 0, hipY + 0.235 * k, 0, topC, 10, { open: true, sz: 0.64, sx: skirt ? 1 : sxF * 0.97, fx: tf });                // waist
-  m.cyl(0.214 * k, wT * k, shY - hipY - 0.33 * k, 0, (shY + hipY + 0.33 * k) / 2, 0, topC, 10, { open: true, sz: 0.62, sx: sxF, fx: tf });      // chest
-  m.sph(0.214 * k, 0, shY - 0.004 * k, 0, topC, { sx: sxF, sy: 0.34, sz: 0.62, fx: tf }, 8);                                                    // shoulder line
-  if (skirt) { m.cyl(0.166 * k, 0.275 * k, 0.44 * k, 0, hipY - 0.13 * k, 0, topC, 12, { open: true, sz: 0.82, fx: tf }); m.cyl(0.168 * k, 0.168 * k, 0.03 * k, 0, hipY + 0.085 * k, 0, 0x3a2a2a, 10, { open: true, sz: 0.7, fx: N0 }); }   // dress + sash
+  const woman = skirt || !!st.long || !!st.f, legFx = (t, q) => fxc(t, 0, q * LSW, hipY, 0), armFx = (t, q) => fxc(t, 0, -q * ASW, shY, 0);
+  personBody(m, { k, hipY, shY, legC, topC, skin, tf, SK, legFx, armFx, short, skirt, shorts, woman, shoe, topT, legT, tucked: type === 'office', build: st.build || 0 }); const BF = 0.045 * Math.max(0, st.build || 0) * k;
+  if (type === 'office') m.cyl(0.162 * k, 0.162 * k, 0.034 * k, 0, hipY + 0.115 * k, 0, 0x1e1a18, 12, { open: true, sz: 0.69, fx: N0 });
   if (type === 'worker') {   // hi-vis vest with reflective bands
-    m.cyl(0.222 * k, 0.19 * k, 0.36 * k, 0, shY - 0.2 * k, 0, 0xf2a61a, 10, { open: true, sz: 0.66, fx: N0 });
-    for (const y of [shY - 0.26 * k, shY - 0.33 * k]) m.cyl(0.214 * k, 0.21 * k, 0.025 * k, 0, y, 0, 0xd8dade, 10, { open: true, sz: 0.67, fx: fxc(0, 3) });
+    m.cyl(0.222 * k, 0.19 * k + BF * 0.7, 0.36 * k, 0, shY - 0.2 * k, BF * 0.5, 0xf2a61a, 12, { open: true, sz: 0.66 + BF * 2.4, fx: N0 });
+    for (const y of [shY - 0.26 * k, shY - 0.33 * k]) m.cyl(0.214 * k + BF * 0.5, 0.21 * k + BF * 0.6, 0.025 * k, 0, y, BF * 0.5, 0xd8dade, 12, { open: true, sz: 0.68 + BF * 2.4, fx: fxc(0, 3) });
   }
   if (type === 'office') {   // shirt front, collar, tie
-    m.box(0.085 * k, 0.24 * k, 0.02, 0, shY - 0.12 * k, 0.122 * k, 0xf4f4f2, { rx: -0.1, fx: N0 }); m.box(0.032 * k, 0.24 * k, 0.024, 0, shY - 0.14 * k, 0.128 * k, st.tie ?? 0xa02a2a, { rx: -0.1, fx: N0 });
+    const V = [[0.05, 0.052, 0.07], [-0.03, 0.037, 0.119], [-0.11, 0.021, 0.134], [-0.2, 0.002, 0.139]], col = (w, dz, c, F) => { for (let q = 0; q < 3; q++) { const [y0, w0, z0] = V[q], [y1, w1, z1] = V[q + 1], a = w ? Math.min(w0, w * (1 + q * 0.12)) : w0, b = w ? Math.min(w1, w * (1.12 + q * 0.12)) : w1; m.quad([-b * k, shY + y1 * k, (z1 + dz) * k], [b * k, shY + y1 * k, (z1 + dz) * k], [a * k, shY + y0 * k, (z0 + dz) * k], [-a * k, shY + y0 * k, (z0 + dz) * k], c, { fx: F }); } };
+    col(0, 0, 0xeceae4, N0); if (!woman) col(0.012, 0.004, st.tie ?? 0x7a2a2a, N0); for (const s of [-1, 1]) for (let q = 0; q < 3; q++) { const [y0, w0, z0] = V[q], [y1, w1, z1] = V[q + 1], e = 0.03 - q * 0.008; m.quad([s * w1 * k, shY + y1 * k, (z1 + 0.003) * k], [s * (w1 + e) * k, shY + y1 * k, (z1 - 0.002) * k], [s * (w0 + e) * k, shY + y0 * k, (z0 - 0.002) * k], [s * w0 * k, shY + y0 * k, (z0 + 0.003) * k], topC, { shade: 0.78, fx: tf }); m.quad([s * (w1 + e) * k, shY + y1 * k, (z1 - 0.002) * k], [s * w1 * k, shY + y1 * k, (z1 + 0.003) * k], [s * w0 * k, shY + y0 * k, (z0 + 0.003) * k], [s * (w0 + e) * k, shY + y0 * k, (z0 - 0.002) * k], topC, { shade: 0.78, fx: tf }); }
     for (const s of [-1, 1]) m.box(0.036 * k, 0.04 * k, 0.012, s * 0.026 * k, shY + 0.05 * k, 0.062 * k, 0xf4f4f2, { rz: s * 0.6, rx: -0.5, fx: N0 });
   }
-  if (type === 'tourist') { m.box(0.11 * k, 0.075 * k, 0.065 * k, 0.03, shY - 0.31 * k, 0.15 * k, 0x1c1c20, { fx: N0 }); m.cyl(0.024 * k, 0.024 * k, 0.03 * k, 0.03, shY - 0.31 * k, 0.19 * k, 0x2a3a4a, 6, { rx: Math.PI / 2, fx: fxc(0, 2) }); }   // camera
-  // ---- arms: swing about the shoulder, opposite to the legs ----
-  for (const s of [-1, 1]) {
-    const f = fxc(topT, 0, -s * ASW, shY, 0), fk = fxc(3, 0, -s * ASW, shY, 0), ax = s * (shX + 0.03 * k), elY = shY - 0.29 * k;
-    m.sph(0.068 * k, ax - s * 0.014 * k, shY - 0.035 * k, 0, topC, { sz: 0.95, fx: f }, 6);                                                     // deltoid
-    if (short) { m.cyl(0.071 * k, 0.065 * k, 0.13 * k, ax, shY - 0.085 * k, 0, topC, 7, { open: true, rz: s * 0.05, fx: f }); m.cyl(0.055 * k, 0.05 * k, 0.17 * k, ax + s * 0.008 * k, shY - 0.215 * k, 0, skin, 6, { open: true, rz: s * 0.05, fx: fk }); }
-    else m.cyl(0.067 * k, 0.057 * k, 0.3 * k, ax + s * 0.004 * k, shY - 0.15 * k, 0, topC, 7, { open: true, rz: s * 0.05, fx: f });
-    const fc = short ? skin : topC, ff = short ? fk : f;
-    m.sph(0.054 * k, ax + s * 0.012 * k, elY, 0.004 * k, fc, { fx: ff }, 4);                                                                    // elbow
-    m.cyl(0.053 * k, 0.041 * k, 0.26 * k, ax + s * 0.017 * k, elY - 0.125 * k, 0.019 * k, fc, 6, { open: true, rx: -0.15, rz: s * 0.04, fx: ff });   // forearm
-    m.sph(0.046 * k, ax + s * 0.022 * k, elY - 0.29 * k, 0.04 * k, skin, { sx: 0.62, sy: 1.3, sz: 0.95, fx: fk }, 6);                           // hand
-  }
-  // ---- neck, head (cranium + jaw), ears, nose, eyes, brows, mouth ----
-  m.cyl(0.048 * k, 0.056 * k, 0.13 * k, 0, shY + 0.085 * k, 0.004, skin, 7, { open: true, fx: SK });
-  const cy = headY + 0.1 * r, cz = -0.02 * r, fy = headY - 0.32 * r, fzc = 0.15 * r;
-  m.sph(r, 0, cy, cz, skin, { sy: 1.02, sz: 1.06, fx: SK }, 9);
-  m.sph(0.8 * r, 0, fy, fzc, skin, { sx: 0.86, sz: 0.94, fx: SK }, 8);
-  const E = [[0, cy, cz, r, 1.02 * r, 1.06 * r], [0, fy, fzc, 0.688 * r, 0.8 * r, 0.752 * r]], zf = (x, y) => frontZ(E, x, y);
-  if (!skirt) for (const s of [-1, 1]) m.sph(0.21 * r, s * 0.96 * r, headY - 0.04 * r, -0.04 * r, skin, { sx: 0.42, sz: 0.72, shade: 0.9, fx: SK }, 5);   // ears
-  const ny = headY - 0.17 * r; m.sph(0.15 * r, 0, ny, zf(0, ny) - 0.03 * r, skin, { sx: 0.7, sy: 1.25, shade: 0.93, fx: SK }, 5);          // nose
-  const ey = headY + 0.06 * r, my = headY - 0.52 * r;
-  for (const s of [-1, 1]) {
-    const ex = s * 0.36 * r, ez = zf(ex, ey) - 0.012 * r;
-    plate(m, 0.28 * r, 0.17 * r, ex, ey, ez + 0.03 * r, 0xf2efe8, { ry: s * 0.32, fx: N0 });                                                  // eye white
-    plate(m, 0.15 * r, 0.18 * r, ex + s * 0.012 * r, ey, ez + 0.036 * r, 0x2a2018, { ry: s * 0.32, fx: N0 });                                 // iris
-    const bx = s * 0.37 * r, by = ey + 0.25 * r; plate(m, 0.34 * r, 0.075 * r, bx, by, zf(bx, by) + 0.012 * r, hair, { ry: s * 0.32, rz: s * 0.06, fx: N0 });   // brow
-  }
-  plate(m, 0.36 * r, 0.075 * r, 0, my, zf(0, my) + 0.012 * r, 0x8e4640, { fx: N0 });                                                            // mouth
+  if (type === 'tourist') { m.box(0.11 * k, 0.075 * k, 0.065 * k, 0.03, shY - 0.31 * k, 0.15 * k + BF, 0x1c1c20, { fx: N0 }); m.cyl(0.024 * k, 0.024 * k, 0.03 * k, 0.03, shY - 0.31 * k, 0.19 * k + BF, 0x2a3a4a, 6, { rx: Math.PI / 2, fx: fxc(0, 2) }); }   // camera
+  const cy = headY + 0.1 * r, cz = 0.012 * k, hat = type === 'worker' || type === 'tourist' || !!st.cap, style = hat ? 'under' : child ? 'bun' : long ? (st.style || 'long') : st.style || (type === 'office' ? 'part' : 'short');
+  personHead(m, { r: r * 0.98, y: headY + 0.04 * r, z: cz, skin, SK, hair, style, face: st.face ?? (woman ? 1 : child ? 3 : (st.hair + st.skin) % 3 === 2 ? 2 : 0), f: woman || child }); if (hat && long) { }
+  const ey = headY + 0.2 * r, zf = (x) => cz + r * (1.0 - 0.45 * (x / r) * (x / r));
   // ---- hair / hats ----
-  const cap = (tilt, frac, sc = 1.07) => dome(m, r * sc, 0, cy, cz, hair, { rx: tilt, sy: 1.04, sz: 1.04, fx: N0 }, 9, frac);
   if (type === 'worker') {   // hard hat
     dome(m, r * 1.17, 0, cy + 0.14 * r, cz, 0xf2c81a, { sy: 0.86, fx: N0 }, 10, 0.5); m.cyl(r * 1.2, r * 1.2, 0.02 * k, 0, cy + 0.15 * r, cz + 0.1 * r, 0xf2c81a, 10, { sz: 1.2, fx: N0 });
-    m.cyl(r * 0.18, r * 0.18, r * 0.95, 0, cy + 0.95 * r, cz, 0xe0b414, 6, { rx: Math.PI / 2, sx: 1.4, fx: N0 }); dome(m, r * 1.04, 0, cy, cz, hair, { rx: -1.2, fx: N0 }, 8, 0.4);
+    m.cyl(r * 0.18, r * 0.18, r * 0.95, 0, cy + 0.95 * r, cz, 0xe0b414, 6, { rx: Math.PI / 2, sx: 1.4, fx: N0 });
   } else if (type === 'tourist') {   // sun hat + sunglasses
     m.cyl(r * 0.86, r * 1.02, r * 0.62, 0, cy + 0.72 * r, cz, 0xe9dcb8, 10, { fx: N0 }); m.cyl(r * 1.04, r * 1.04, r * 0.14, 0, cy + 0.5 * r, cz, 0x7a5a3a, 10, { open: true, fx: N0 });
     m.cyl(r * 1.8, r * 1.8, 0.016, 0, cy + 0.44 * r, cz, 0xe9dcb8, 14, { fx: N0 });
     for (const s of [-1, 1]) { const ex = s * 0.36 * r; m.box(0.36 * r, 0.24 * r, 0.04 * r, ex, ey + 0.02 * r, zf(ex, ey) + 0.035 * r, 0x101418, { ry: s * 0.32, fx: fxc(0, 2) }); }
     m.box(0.2 * r, 0.05 * r, 0.03 * r, 0, ey + 0.08 * r, zf(0, ey) + 0.03 * r, 0x101418, { fx: N0 });
-  } else if (long && !st.cap) {        // long hair: fringe cap + hair down the back (outer and inner face, so the open shell reads from any side)
-    cap(-0.36, 0.56);
-    for (const sc of [1, -0.96]) shell(m, r * 1.0, r * 1.12, r * 2.25, 0, headY - 0.62 * r, cz - 0.12 * r, hair, 10, Math.PI * 0.4, Math.PI * 1.2, { sx: sc, sz: 0.86 * Math.abs(sc), fx: N0 });
-  } else if (child) {        // short cap + two bunches + bow
-    cap(-0.42, 0.56); for (const s of [-1, 1]) m.sph(r * 0.32, s * 0.98 * r, cy + 0.05 * r, cz - 0.35 * r, hair, { fx: N0 }, 6);
-    m.sph(r * 0.24, r * 0.5, cy + 0.9 * r, cz - 0.1 * r, st.bow ?? 0xe0405a, { sx: 1.6, sz: 0.7, fx: N0 }, 5);
+  } else if (child) { m.sph(r * 0.2, r * 0.5, cy + 0.95 * r, cz - 0.1 * r, st.bow ?? 0xb0405a, { sx: 1.6, sz: 0.7, fx: N0 }, 5);
   } else if (st.cap) {      // a peaked cap or a knitted one
-    dome(m, r * 1.13, 0, cy + 0.08 * r, cz, st.cap, { sy: 0.95, rx: -0.12, fx: N0 }, 9, 0.5); if (st.peak) m.box(r * 1.3, r * 0.08, r * 0.9, 0, cy + 0.28 * r, cz + r * 1.25, st.cap, { rx: 0.18, shade: 0.8, fx: N0 }); else m.cyl(r * 1.14, r * 1.12, r * 0.3, 0, cy + 0.12 * r, cz, st.cap, 9, { open: true, shade: 0.8, fx: N0 }); dome(m, r * 1.04, 0, cy, cz, hair, { rx: -1.25, fx: N0 }, 8, 0.4);
-  } else cap(type === 'office' ? -0.52 : -0.45, 0.55, type === 'office' ? 1.06 : 1.08);
+    dome(m, r * 1.13, 0, cy + 0.08 * r, cz, st.cap, { sy: 0.95, rx: -0.12, fx: N0 }, 9, 0.5); if (st.peak) m.box(r * 1.3, r * 0.08, r * 0.9, 0, cy + 0.28 * r, cz + r * 1.25, st.cap, { rx: 0.18, shade: 0.8, fx: N0 }); else m.cyl(r * 1.14, r * 1.12, r * 0.3, 0, cy + 0.12 * r, cz, st.cap, 9, { open: true, shade: 0.8, fx: N0 });
+  }
   /* CITY LIFE: a coat's skirts, a hood, a handbag, a scarf; the phone and the umbrella everybody carries folded away (model_fx.js: poses) */
-  if (st.coat) { m.cyl(0.176 * k, 0.215 * k, 0.42 * k, 0, hipY - 0.06 * k, 0, topC, 11, { open: true, sz: 0.76, fx: tf }); m.box(0.012 * k, 0.8 * k, 0.012, 0.012 * k, hipY + 0.16 * k, 0.142 * k, 0x1a1816, { rx: -0.03, fx: N0 }); for (const s of [-1, 1]) m.box(0.07 * k, 0.17 * k, 0.014, s * 0.05 * k, shY - 0.05 * k, 0.118 * k, topC, { rz: -s * 0.35, rx: -0.2, shade: 0.8, fx: tf }); }
+  if (st.coat) { m.cyl(0.176 * k, 0.225 * k, 0.42 * k, 0, hipY - 0.06 * k, 0, topC, 12, { open: true, sz: 1.02, fx: tf }); m.box(0.012 * k, 0.8 * k, 0.012, 0.012 * k, hipY + 0.16 * k, 0.142 * k, 0x1a1816, { rx: -0.03, fx: N0 }); for (const s of [-1, 1]) m.box(0.07 * k, 0.17 * k, 0.014, s * 0.05 * k, shY - 0.05 * k, 0.118 * k, topC, { rz: -s * 0.35, rx: -0.2, shade: 0.8, fx: tf }); }
   if (st.hood) { m.sph(0.115 * k, 0, shY + 0.05 * k, -0.09 * k, topC, { sx: 1.25, sy: 0.6, sz: 0.8, shade: 0.8, fx: tf }, 7); m.box(0.2 * k, 0.1 * k, 0.02, 0, hipY + 0.2 * k, 0.122 * k, topC, { shade: 0.82, fx: tf }); for (const s of [-1, 1]) m.box(0.008, 0.14 * k, 0.008, s * 0.03 * k, shY - 0.08 * k, 0.13 * k, 0xe8e6e0, { fx: N0 }); }
   if (st.scarf) m.cyl(0.078 * k, 0.096 * k, 0.1 * k, 0, shY + 0.075 * k, 0.012 * k, st.scarf, 8, { fx: N0 });
-  if (st.purse) { m.box(0.09 * k, 0.2 * k, 0.26 * k, 0.29 * k, hipY - 0.0 * k, 0.0, st.purse, { fx: N0 }); m.box(0.012, 0.56 * k, 0.03, 0.24 * k, shY - 0.27 * k, 0, st.purse, { rz: -0.2, shade: 0.7, fx: N0 }); }
+  if (st.purse) { m.box(0.09 * k, 0.2 * k, 0.26 * k, 0.29 * k, hipY - 0.0 * k, 0.0, st.purse, { fx: N0 }); for (const q of [-1, 1]) limb(m, [0.13 * k, shY + 0.05 * k, q * 0.075 * k], [0.285 * k, hipY + 0.09 * k, q * 0.09 * k], 0.009, 0.009, st.purse, 4, { open: true, fx: N0 }); }
   if (!child) { const pf = fxc(0, 0, 0.405, shY, 0), uf = fxc(0, 0, 0.415, shY, 0), px = 0.0, py = 1.45 * k, pz = 0.6 * k; m.box(0.155, 0.078, 0.009, px, py, pz, 0x0f1012, { fx: pf }); m.box(0.14, 0.066, 0.002, px, py, pz - 0.006, 0x7a9ab0, { fx: fxc(0, 4, 0.405, shY, 0) });
     const ux = -0.12 * k, uy = 2.02 * k, uz = 0.12 * k, H = [-0.27 * k, 1.2 * k, 0.45 * k], R = 0.56, C = st.umb ?? 0x1c1e24, n = 8; limb(m, H, [ux, uy + 0.06, uz], 0.008, 0.008, 0x2a2a2c, 4, { open: true, fx: uf }); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, A = [ux + Math.cos(a) * R, uy - 0.12, uz + Math.sin(a) * R], B = [ux + Math.cos(b) * R, uy - 0.12, uz + Math.sin(b) * R], T = [ux, uy + 0.1, uz]; m.tri(T, B, A, C, { shade: i & 1 ? 1 : 0.86, fx: uf }); m.tri(T, A, B, C, { shade: 0.5, fx: uf }); } }
   if (st.bag) {             // backpack + straps
     m.box(0.27 * k, 0.33 * k, 0.13 * k, 0, shY - 0.2 * k, -0.17 * k, st.bag, { fx: N0 }); m.box(0.24 * k, 0.12 * k, 0.05 * k, 0, shY - 0.28 * k, -0.25 * k, st.bag, { shade: 0.85, fx: N0 });
-    for (const s of [-1, 1]) m.box(0.035 * k, 0.3 * k, 0.24 * k, s * 0.1 * k, shY - 0.06 * k, -0.02 * k, 0x3a2a1a, { rx: 0.15, fx: N0 });
+    for (const s of [-1, 1]) { const x = s * 0.115 * k, w = 0.019 * k, P = [[-0.05, -0.125], [0.03, -0.098], [0.062, -0.03], [0.05, 0.04], [-0.01, 0.1], [-0.1, 0.134], [-0.2, 0.142], [-0.3, 0.128], [-0.34, 0.06]]; for (let q = 0; q < P.length - 1; q++) { const [a, b] = P[q], [c, d] = P[q + 1], y0 = shY + a * k, y1 = shY + c * k; m.quad([x - w, y1, d * k], [x + w, y1, d * k], [x + w, y0, b * k], [x - w, y0, b * k], 0x3a2a1a, { fx: N0 }); m.quad([x + w, y1, d * k], [x - w, y1, d * k], [x - w, y0, b * k], [x + w, y0, b * k], 0x3a2a1a, { fx: N0 }); } }
   }
 }
 /** the cheap figure (phones / low tier): same proportions and colours, about a third of the triangles */

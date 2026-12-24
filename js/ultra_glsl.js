@@ -10,13 +10,14 @@ export const UL = {
   V: { value: new THREE.Matrix4() },            /* this frame's view space -> the last one's */
   P: { value: new THREE.Vector4(1, 1, 0, 0) },  /* the last projection: x, y scale; reach of a ray, thickness of things, both in world units */
   K: { value: new THREE.Vector4(0, 0, 1, 0) },  /* reflections on (0..1), frame number for the noise, height of the picture in pixels, highest mip */
+  D: { value: new THREE.Vector4(0, 1, 1, 1) },  /* DAYLIGHT: how much of it (0 night .. 1), colour of road and roof, wear of walls, relief of near surfaces (1 = as designed) */
   S: new Float32Array(4),                       /* sun: penumbra in map widths per unit of depth (sharp map, far map), frame number, widest blur of the search in map widths */
 };
 { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; UL.hist.value = t; }
-export const ssrUniforms = (sh) => { sh.uniforms.uUlH = UL.hist; sh.uniforms.uUlV = UL.V; sh.uniforms.uUlP = UL.P; sh.uniforms.uUlK = UL.K; };
+export const ssrUniforms = (sh) => { sh.uniforms.uUlH = UL.hist; sh.uniforms.uUlV = UL.V; sh.uniforms.uUlP = UL.P; sh.uniforms.uUlK = UL.K; sh.uniforms.uUlD = UL.D; };
 export const SSR_GLSL = `
 #ifdef SHADOWMAP_TYPE_PCF
-uniform highp sampler2D uUlH; uniform mat4 uUlV; uniform vec4 uUlP, uUlK;
+uniform highp sampler2D uUlH; uniform mat4 uUlV; uniform vec4 uUlP, uUlK, uUlD;
 float dmSrD = 1e9;   /* how far away the last hit was */
 float dmIgn( vec2 p ) { return fract( 52.9829189 * fract( dot( p + 5.588238 * uUlK.y, vec2( 0.06711056, 0.00583715 ) ) ) ); }
 /* P, D: where the ray starts and where it goes (view space), pl: the mirror's own plane (what lies in it or behind it is not a hit), blur: 0 a mirror .. 1 rough. rgb: what it meets, a: how sure */
@@ -37,6 +38,8 @@ vec4 dmSSR( vec3 P, vec3 D, vec3 pl, float blur ) {
   vec2 ed = smoothstep( vec2( 0.0 ), vec2( 0.07, 0.1 ), uv ) * smoothstep( vec2( 0.0 ), vec2( 0.07, 0.03 ), 1.0 - uv );
   vec3 c = textureLod( uUlH, uv, clamp( blur * ( 1.5 + 14.0 * far ), 0.0, uUlK.w ) ).rgb; return vec4( min( c, vec3( 12.0 ) ), ed.x * ed.y * ( 1.0 - smoothstep( 0.75, 1.0, far ) ) * uUlK.x );
 }
+#else
+uniform vec4 uUlD;   /* DAYLIGHT: the colour of road and roof is for every desktop level */
 #endif
 `;
 /* ---- the sun's shadows: the branch of three's getShadow that belongs to SHADOWMAP_TYPE_PCF, replaced ---- */

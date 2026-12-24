@@ -70,10 +70,11 @@ const VDEF = `attribute vec4 bdA; uniform float uBdOn; uniform vec4 uBdL[${NP}];
 const VERT = `
   vBdK = vec2( - 9.0, 0.0 ); if ( uBdOn > 0.5 && bdA.w > 0.02 ) { float bw = bdA.w * 8.0; int bp = int( floor( bw ) ) - 1; float bs = ( fract( bw ) - 0.01 ) / 0.98; vec4 bl = uBdL[ bp ]; if ( bl.x < 1.0 ) { transformed += ( bdA.xyz * ${SC.toFixed(1)} - position ) * bl.y * smoothstep( bl.w, bl.x, bs ); vBdK = vec2( ( bs - bl.x ) * bl.z, 1.0 ); } }
 `;
-const FDEF = `uniform float uBdOn; uniform int uBdN; uniform vec4 uBdH[${NW}], uBdD[${NW}], uBdI[${NW}]; uniform vec3 uBdF, uBdG; uniform float uBdV, uBdC; varying vec2 vBdK; float bdE = 0.0, bdQ = 0.0; vec2 bdHt = vec2( 0.0 );
+const FDEF = `uniform float uBdNear; uniform float uBdOn; uniform int uBdN; uniform vec4 uBdH[${NW}], uBdD[${NW}], uBdI[${NW}]; uniform vec3 uBdF, uBdG; uniform float uBdV, uBdC; varying vec2 vBdK; float bdE = 0.0, bdQ = 0.0; vec2 bdHt = vec2( 0.0 );
 `;
 /* before the textures: what is gone is gone. bdE: how near the torn edge is, bdHt: heat and char there */
 const FCUT = `
+  if ( uBdNear > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < uBdNear ) discard;   /* the camera sits in its back (js/camarm.js ownBack) */
   if ( uBdOn > 0.5 ) { float bn = bmN3( vBmP * 17.0 ) - 0.5;
     if ( vBdK.y > 0.001 ) { float k = vBdK.x + 0.05 * bn; if ( k > 0.0 && vBdK.y > 0.5 ) discard; bdE = vBdK.y * smoothstep( - 0.085, - 0.005, k ); }
     for ( int i = 0; i < ${NW}; i ++ ) { if ( i >= uBdN ) break; vec3 d = vBmP - uBdH[i].xyz; float r = uBdH[i].w, h = dot( d, uBdD[i].xyz ); vec3 t = d - uBdD[i].xyz * h; float hh = min( h, 0.0 ) / uBdD[i].w, q = sqrt( dot( t, t ) + hh * hh ) / r; if ( q > 2.2 || h > 1.5 * r ) continue;
@@ -125,7 +126,7 @@ const RW = 7, RS = 8, VW = (RW * (ANG + 1)), VS = (RS * (ANG + 1)), NV = VW * NW
 /** everything the body engine keeps for one creature (made while it loads) */
 export function bodyOf(c) {
   if (c.BD) return c.BD; limbAttr(c); const v4 = (n) => Array.from({ length: n }, () => new V4()), sp = c.sp || 'deepmaw', meat = meatUniforms(sp);
-  const skin = { uBdOn: { value: 0 }, uBdN: { value: 0 }, uBdL: { value: v4(NP) }, uBdH: { value: v4(NW) }, uBdD: { value: v4(NW) }, uBdI: { value: v4(NW) }, uBdF: meat.uMl, uBdG: meat.uMg, uBdV: meat.uMv, uBdC: { value: 1 } }; for (const q of skin.uBdL.value) q.set(1, 0, 1, 1);
+  const skin = { uBdNear: { value: 0 }, uBdOn: { value: 0 }, uBdN: { value: 0 }, uBdL: { value: v4(NP) }, uBdH: { value: v4(NW) }, uBdD: { value: v4(NW) }, uBdI: { value: v4(NW) }, uBdF: meat.uMl, uBdG: meat.uMg, uBdV: meat.uMv, uBdC: { value: 1 } }; for (const q of skin.uBdL.value) q.set(1, 0, 1, 1);
   const U = (c.BD = { skin, meat, on: false, ver: -1, shadow: false }); U.depth = depthMat(U); U.mat = meatMat(U);
   const g = new THREE.BufferGeometry(), F = (n, k) => new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', F(NV, 3)); g.setAttribute('normal', F(NV, 3)); g.setAttribute('aB', F(NV, 3)); g.setAttribute('aM', F(NV, 4)); g.setAttribute('skinWeight', F(NV, 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(NV * 4), 4).setUsage(THREE.DynamicDrawUsage));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array((NW * (RW - 1) + NP * (RS - 1)) * ANG * 6), 1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 3); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 8);
@@ -217,12 +218,12 @@ export function propMat(c, name) {
 const _m = new M4(), _mb = new M4(), _mi = new M4();
 /** limb k from s on (or, k < 0, the hide inside wound w) as a Group in a frame at the tear: +X along the limb (or out of the skin), 1 unit = the victim's R. Null when there is nothing */
 export function tearOff(c, k, s, w, R) {
-  const B = limbsOf(c), l = k >= 0 ? B[k] : null, K = skel(c); if (k >= 0 && !l) return null; let lod = 9; c.scene.traverse((o) => { if (o.isSkinnedMesh && o.visible && o.userData.lod !== undefined && o.userData.lod < lod) lod = o.userData.lod; }); if (lod > 2) lod = 1; const want = LO ? Math.max(1, lod) : lod; c.scene.updateMatrixWorld(true);
+  const B = limbsOf(c), l = k >= 0 ? B[k] : null, K = skel(c); if (k >= 0 && !l) return null; let lod = 9; c.scene.traverse((o) => { if (o.isSkinnedMesh && o.visible && o.userData.lod !== undefined && o.userData.lod < lod) lod = o.userData.lod; }); if (lod > 2) lod = 1; const want = Math.max(1, lod); /* never the finest skin (js/flesh.js): a piece has 9000 triangles at most */ c.scene.updateMatrixWorld(true);
   /* the frame: where it tears, in the world */
   const mats = K.bones.map((b, i) => new M4().multiplyMatrices(b.matrixWorld, K.boneInverses[i])), org = new V3(), dir = new V3(); if (l) { const sg = axisAt(l, s, _ax, _d), mm = mats[l.bi[sg]]; org.copy(_ax).applyMatrix4(mm); axisAt(l, 1, _p, null); let n = l.bi.length - 1; dir.copy(_p).applyMatrix4(mats[l.bi[n]]).sub(org); if (dir.length() < 0.05 * R) dir.copy(_d).transformDirection(mm); dir.normalize(); } else { siteBlend(mats, w, _m); org.set(w.x, w.y, w.z).applyMatrix4(_m); dir.set(w.nx, w.ny, w.nz).transformDirection(_m); }
   const y = new V3(0, 1, 0); if (Math.abs(dir.y) > 0.9) y.set(1, 0, 0); const z = new V3().crossVectors(dir, y).normalize(); y.crossVectors(z, dir); _mi.makeBasis(dir, y, z).setPosition(org).scale(_v.set(R, R, R)); const X = _mi.clone(); _mi.invert();
   const out = { skin: [[], [], []], hard: [[], [], []] }, N = new V3(); let tris = 0;
-  c.scene.traverse((o) => { if (!o.isSkinnedMesh || o.userData.bdOwn || o.userData.lod !== want || !o.visible || /broken/.test(o.name)) return; const a = o.geometry.attributes, I = o.geometry.index && o.geometry.index.array; if (!I || !a.uv) return; const T = o.material.name === 'skin' || o.material.name === 'armor' || o.material.name === 'mouth' ? out.skin : out.hard;
+  c.scene.traverse((o) => { if (!o.isSkinnedMesh || o.userData.bdOwn || o.userData.lod !== want || (want === lod && !o.visible) || /broken/.test(o.name)) return; const a = o.geometry.attributes, I = o.geometry.index && o.geometry.index.array; if (!I || !a.uv) return; const T = o.material.name === 'skin' || o.material.name === 'armor' || o.material.name === 'mouth' ? out.skin : out.hard;
     const inn = (i) => { if (l) { const q = a.bdA.getW(i) * 8; return Math.floor(q) === k + 1 && (q - Math.floor(q) - 0.01) / 0.98 > s; } _p.set(a.position.getX(i) - w.x, a.position.getY(i) - w.y, a.position.getZ(i) - w.z); const h = _p.x * w.nx + _p.y * w.ny + _p.z * w.nz; return h > -0.6 * w.r && h < 1.4 * w.r && _p.lengthSq() - h * h < 1.15 * w.r * w.r; };
     for (let i = 0; i < I.length; i += 3) { if (!inn(I[i]) || !inn(I[i + 1]) || !inn(I[i + 2])) continue; if (++tris > 9000) return; for (let q = 0; q < 3; q++) { const j = I[i + q]; const e = _m.elements; for (let r = 0; r < 16; r++) e[r] = 0; for (let b = 0; b < 4; b++) { const x = a.skinWeight.getComponent(j, b); if (x > 0) { const f = mats[a.skinIndex.getComponent(j, b)].elements; for (let r = 0; r < 16; r++) e[r] += f[r] * x; } } _p.fromBufferAttribute(a.position, j).applyMatrix4(_m).applyMatrix4(_mi); N.fromBufferAttribute(a.normal, j).transformDirection(_m).transformDirection(_mi); T[0].push(_p.x, _p.y, _p.z); T[1].push(N.x, N.y, N.z); T[2].push(a.uv.getX(j), a.uv.getY(j)); } }
   });

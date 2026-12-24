@@ -125,7 +125,8 @@ function calm(E, e, dt) {
     e.x = clamp(e.x, a.x - a.hx - 0.2, a.x + a.hx + 0.2); e.z = clamp(e.z, a.z - a.hz - 0.2, a.z + a.hz + 0.2);
     if (e.indoor) e.y = e.fixedY; else e.y = E.groundY(e.x, e.z);
   }
-  e.oy = e.idle > 0 ? 0 : bob(t, e.phase, 7, 0.04);
+  if (e.idle > 0) { e.oy = 0; if (rx) e.pitch = damp(e.pitch, 0, 6, dt); e.roll = 0.02 * Math.sin(t * 0.7 + e.phase); return; }   /* CITY LIFE: weight in the walk: the body sinks when the legs are apart and leans over the leg that carries it (the same stride as model_fx.js: 4.3 radians a metre) */
+  { const q = Math.sin((e.x + e.z * 0.83) * 4.3 / Math.max(0.05, e.s)); e.oy = -0.052 * q * q * e.s; e.roll = 0.035 * Math.cos((e.x + e.z * 0.83) * 4.3 / Math.max(0.05, e.s)); e.pitch = 0.045; return; }
   if (rx) { e.pitch = damp(e.pitch, 0, 6, dt); e.roll = damp(e.roll, 0, 6, dt); }
 }
 // ---- SIEGE ---- people in the street of a city under attack: they spill over the kerb, cross to the next block away from the monster (so a street fills with a stream of runners),
@@ -236,7 +237,7 @@ export function walker(E, e, dt, ctx) {
   if (rx.m && !rx.m.alive) rx.m = null; rx.s = s; if (rx.hd && s !== 3) unhide(e, rx);
   if (s === 0) return calm(E, e, dt);
   const m = rx.m, hasM = !!m;
-  { let p = 0; if (s === 3) p = rx.trip > 0 || rx.hd ? 0 : rx.go > 0 ? (rx.h > 0.55 ? 2 : 0) : rx.lk > 0 && rx.h > 0.6 ? 3 : rx.h < 0.12 ? 2 : 7; else if (s === 1) p = rx.ph ? 1 : rx.h > 0.8 ? 3 : rx.h < 0.16 ? 2 : 0; else if (s === 2) p = rx.ph ? 1 : 0; if (s === 3 || e.stand) e.oy = Math.max(0, e.oy); E.pose(e, p); }   /* CITY LIFE: run, film, point, hands on the head */
+  { let p = 0; if (s === 3) p = rx.trip > 0 || rx.hd ? 4 : rx.go > 0 ? (rx.h > 0.55 ? 2 : 4) : rx.lk > 0 && rx.h > 0.6 ? 3 : rx.h < 0.12 ? 2 : 7; else if (s === 1) p = rx.ph ? 1 : rx.h > 0.8 ? 3 : rx.h < 0.16 ? 2 : 4; else if (s === 2) p = rx.ph ? 1 : 4; if (s === 3 || e.stand) e.oy = Math.max(0, e.oy); E.pose(e, p); }   /* CITY LIFE: run, film, point, hands on the head */
   if (s === 3) { // ---- flee: speed grows with panic; crowds spread out; a few trip ----
     if (rx.trip > 0) { rx.trip -= dt; e.pitch = damp(e.pitch, 1.35, 14, dt); e.oy = 0.03; if (rx.trip <= 0) { e.pitch = 0.2; rx.hp = null; rx.hby = 0; const D = S.down, i = D.indexOf(e); if (i >= 0) D.splice(i, 1); } return; }
     const sx = hasM ? m.x : e.x, sz = hasM ? m.z : e.z;

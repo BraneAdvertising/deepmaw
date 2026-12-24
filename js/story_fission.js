@@ -13,11 +13,13 @@ import * as THREE from 'three';
 import { buildMonster, animateMonster } from './monsterModel.js';
 import { attachKaijuModel } from './kaijuModel.js';   /* KAIJU: the newborns in their GLB forms */
 import { rToMass, clamp } from './util.js';
+import { startMeltdown } from './atomic_kill.js';
+import { SDIFF, diffOf } from './story_diff.js';
 import { SEA } from './world.js';
 
 export const BOSS = { ratio: 1.1, downLong: 8, roarCd: 28, introT: 6, names: ['', 'ARMOURED', 'OVERHEATING', 'REACTOR EXPOSED'] };
 const CSS = `#fis-boss{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:6;width:min(460px,40vw);text-align:center;pointer-events:none;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#fff3e0;text-shadow:0 2px 0 #23243a,0 0 8px rgba(0,0,0,.6)}
-#fis-boss .hd{display:flex;justify-content:space-between;gap:10px}#fis-boss .hd b{color:#ff6a5a}#fis-boss .hd i{font-style:normal;color:#ffd76a}
+#fis-boss .hd,#fis-boss .tip{background:rgba(12,8,14,.62);border-radius:7px;padding:3px 9px}#fis-boss .tip{display:inline-block}#fis-boss .hd{display:flex;justify-content:space-between;gap:10px}#fis-boss .hd b{color:#ff8a7a}#fis-boss .hd i{font-style:normal;color:#ffd76a}
 #fis-boss .bar{position:relative;height:15px;margin-top:4px;border:3px solid #23243a;border-radius:10px;background:#3b2a3a;overflow:hidden;box-shadow:0 3px 0 #23243a}
 #fis-boss .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff7a5a,#c8283a);transition:width .25s}
 #fis-boss .seg{position:absolute;top:0;bottom:0;width:3px;background:#23243a}
@@ -30,7 +32,8 @@ export class Fission {
   constructor(g, story) {
     this.g = g; this.story = story; this.t = 0; this.phase = 1; this.downs = 0; this.wasDown = false; this.deadT = 0; this.site = null; this.el = null; this.html = '';
     this.grp = new THREE.Group(); this.grp.name = 'fission'; g.scene.add(this.grp);
-    this.setup(); this.buildActors(); this.warm(); this.ui();
+    this.setup(); const c = g.cfg.cp, B = this.boss; if (c && B && c.sys.phase > 1) { this.phase = Math.min(3, c.sys.phase | 0); this.downs = this.phase - 1; B.lvl.roar = this.phase - 1; B.cd.roar = 12; B.speedMul *= this.phase > 2 ? 1.1 * 1.06 : 1.1; }   /* CHECKPOINT: the fight goes on in the phase it had reached */
+    this.buildActors(); this.warm(); this.ui();
   }
   get boss() { return this._boss || (this._boss = this.g.monsters.find((m) => !m.isPlayer && m.palKey === 'ferrox') || null); }
   /** the hero on the harbour quay facing the sea, FERROX rising out of the water in front of it; abilities for a titan's fight */
@@ -48,7 +51,8 @@ export class Fission {
       B.startMass = B.mass * 0.6;   /* the AI brawls only once it is "fed" (massTarget > 1.3 x startMass) */
       const BL = B.lvl; for (const [k, v] of [['breath', 2], ['dash', 1], ['stomp', 2], ['whirl', 1]]) BL[k] = Math.max(BL[k] || 0, v); BL.roar = 0;
       B.akGuard = () => (this.phase < 3 ? 'Its armour held. Knock it down again to expose the reactor.' : null);
-      if (B.brain && B.brain.d) B.brain.d = Object.assign({}, B.brain.d, { aggr: 0.95, react: 0.25 });
+      B.swallowCheck = () => {};   /* the card promises that neither can swallow the other. The size lock below runs after the monsters have moved: in the frame a knock-down blew the hero small, FERROX was 1.12 x its size and took it whole */
+      if (B.brain && B.brain.d) B.brain.d = Object.assign({}, B.brain.d, { react: 0.25 });   /* its temper and its skill: js/story_diff.js */
     }
   }
   // ------------------------------------------------------------------ the newborns (model-only actors for the closing scene)
@@ -92,6 +96,8 @@ export class Fission {
     if (B && B.alive && !B.meltdown && B.intro <= 0) {
       // size lock: always a little bigger than the hero (no swallowing either way: only the atomic kill ends it)
       const tm = rToMass(BOSS.ratio * P.R); B.massTarget = tm; B.mass += (tm - B.mass) * Math.min(1, 1.5 * dt); if (P.R > B.R * 1.08) B.mass = rToMass(P.R * 1.08); if (B.R > P.R * BOSS.ratio * 1.01) { B.mass = rToMass(P.R * BOSS.ratio); B.R = P.R * BOSS.ratio; }   /* and a ceiling: when the hero is blown small (a direct atomic hit takes most of its bulk) FERROX shrinks with it at once, so it never gets big enough to swallow the downed hero */   /* eases back after a knock-down sheds mass; hard floor: never swallowable (combat_core downSwallow 1.12) */
+      /* it does not eat itself well again while the hero is away eating: within a phase it wins back a fifth of its health at most. It was at 100 % again eight seconds after a lost round, so only one perfect round could ever break its armour */
+      if (this.capP !== this.phase || B.downed > 0) { this.capP = this.phase; this.cap = 1; } else { this.cap = Math.min(this.cap, B.hp + 0.2); if (B.hp > this.cap) B.hp = this.cap; }
       const br = B.brain; if (br) { br.peaceT = 0; if (br.mode === 'fight') br.fightT0 = g.t; }   /* a boss never walks off to graze */
       const down = B.downed > 0; const vo = this.story && this.story.vo;   /* STORY:voice FERROX's own lines */
       if (vo && vo.ready && !this.lastT) { const l = vo.cut && vo.cut.x3 ? vo.cut.x3.filter((r) => r.voice === 'ferrox') : []; this.lastT = l.length ? l.reduce((a, r) => a + r.dur + 0.32, 0.25) : -1; if (this.lastT > 0) B.akMelt = Math.max(3.6, this.lastT); }   /* its core takes as long to go as its last words take to say */
@@ -99,10 +105,17 @@ export class Fission {
       if (down && !this.wasDown) { this.wasDown = true; this.downs++; this.onDown(); } else if (!down && this.wasDown) { this.wasDown = false; this.onUp(); }
       if (this.phase >= 3 && (this.glowT = (this.glowT || 0) - dt) <= 0) { this.glowT = 0.14; const c = B.chest, k = 0.5 + 0.5 * Math.sin(this.t * 5); g.fx.glow(c.x, c.y, c.z, B.R * (0.7 + 0.5 * k), 0.16, down ? 0xb8ff9a : 0xff5a3a, 1.2 + k); if (down) g.fx.sparks(c.x, c.y, c.z, Math.min(3, B.R * 0.2), 3, 0xb8ff9a); }
     }
+    this.falls(P, B);
     if (B && B.dead === 'meltdown' && !this.deadT) { this.deadT = this.t; const vo = this.story && this.story.vo; if (vo) { vo.q.length = 0; vo.goal(1); } }   /* STORY:voice "FERROX destroyed. The reactor has other plans." as the reactor goes */
     if (B && B.meltdown && !this.site) { this.site = { x: B.x, z: B.z }; const vo = this.story && this.story.vo; if (vo) vo.sayCut('x3', 'ferrox'); }   /* STORY:voice its last words */
     this.bar();
   }
+  /** the hero may be knocked down only so often (js/story_diff.js): the last time the machine stands over it and burns its core out */
+  falls(P, B) {
+    const on = P.downed > 0; if (on === !!this.pDown) return; this.pDown = on; if (!on || !B || !B.alive || B.meltdown || P.meltdown) return; const g = this.g, n = this.left = this.maxFalls() - (this.fell = (this.fell || 0) + 1);
+    if (n <= 0) { startMeltdown(g, P, B); P.deathMsg = 'FERROX knocked you down once too often and burned your core out.'; } else if (g.hud && g.hud.toast) g.hud.toast(n === 1 ? 'THE NEXT FALL IS YOUR LAST' : `${n} FALLS LEFT`, 'Break off and eat to heal. It finishes what stays on the ground', 'hurt');
+  }
+  maxFalls() { return SDIFF[diffOf(this.g.cfg.sdiff)].boss.falls; }
   onDown() {
     const g = this.g, B = this.boss, vo = this.story && this.story.vo; if (vo) { vo.event('ferrox:down'); if (this.phase >= 3) vo.event('rivaldown'); }   /* STORY:voice */
     if (this.phase >= 3) { B.downed = Math.max(B.downed, BOSS.downLong); B.stun = Math.max(B.stun, 1); if (g.hud && g.hud.toast) g.hud.toast('REACTOR EXPOSED', 'It is down. Charge your atomic breath and hit it!', 'tier'); g.fx.ring(B.x, B.y + 0.4 * B.R, B.z, B.R * 5, 0xb8ff9a, 1.2); if (g.audio) g.audio.play('levelup', null, null, 0.6); }
@@ -135,7 +148,7 @@ export class Fission {
     if (html !== this.html) { this.html = html; el.innerHTML = html; }
   }
   /** story panel extra line */
-  hud() { const B = this.boss; if (!B) return ''; const P = this.g.player, r = P && P.lvl.roar ? (P.cd.roar > 0 ? `${Math.ceil(P.cd.roar)} s` : 'READY') : '-'; return `<div class="g" style="margin-top:7px"><i>☢</i><span>Atomic breath</span><b>${r}</b></div>`; }
+  hud() { const B = this.boss; if (!B) return ''; const P = this.g.player, r = P && P.lvl.roar ? (P.cd.roar > 0 ? `${Math.ceil(P.cd.roar)} s` : 'READY') : '-'; return `<div class="g" style="margin-top:7px"><i>☢</i><span>Atomic breath</span><b>${r}</b></div><div class="g"><i>✖</i><span>Falls left</span><b>${Math.max(0, this.maxFalls() - (this.fell || 0))}</b></div>`; }
   /** the goals (story.js) */
   armourGoal() { const n = Math.min(2, this.phase - 1); return { ok: this.phase >= 3, txt: `${n}/2` }; }
   killGoal() { const ok = !!this.deadT && this.t - this.deadT > 4.2;   /* long enough for the narrator's line over the blast */ return { ok, txt: ok ? '' : this.boss && this.boss.meltdown ? 'critical' : '' }; }
@@ -144,9 +157,10 @@ export class Fission {
   card() {
     const g = this.g, ch = this.story.ch, P = g.player, B = this.boss; if (!g.cine) return null;
     const bossA = () => ({ x: B ? B.x : P.x, y: B ? Math.max(B.y, SEA - 0.6 * B.R) : P.y, z: B ? B.z : P.z, R: B ? B.R : P.R, yaw: B ? B.yaw : 0 });
+    const since = this.story.carry ? this.story.carry.since() : '', sd = since ? 6.6 : 3.4;
     const shots = [
-      { dur: 3.4, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },
-        on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }] },
+      { dur: sd, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },
+        on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }, ...(since ? [{ t: 0.8, do: 'caption', text: since, dur: 5.6 }] : [])] },
       { dur: 5.2, ease: 'sine', timeScale: 1, occlude: false, cam: { from: { at: bossA, orbit: [0.35, 6, 0.5], look: { at: bossA, off: [0, 1.0, 0] }, fov: 40 }, to: { at: bossA, orbit: [0.2, 4.6, 0.8], look: { at: bossA, off: [0, 1.7, 0] }, fov: 44 } },
         on: [{ t: 0.2, do: 'caption', text: 'Something is coming up the harbour.', dur: 2 }, { t: 2.6, do: 'card', title: 'FERROX', sub: 'ENGINE OF RUIN', dur: 2.4, style: 'defeat' }] },
       { dur: 4, blend: 0.8, ease: 'sine', occlude: false, cam: { at: 'hero', orbit: [Math.PI * 0.82, 3.4, 1.6], look: { at: bossA, off: [0, 1.4, 0] }, fov: 50 }, on: [{ t: 0.2, do: 'caption', text: ch.tip, dur: 3.6 }] },

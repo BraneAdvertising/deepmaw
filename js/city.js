@@ -21,6 +21,7 @@ const WALL_PAL = {
   warehouse: [0xc4c8cc, 0xb0b8c0, 0xcfc8b8],
   industrial: [0xb8bcc0, 0xa8b0b8, 0xc8c4b8],
 };
+const LP = [0, 1, 2, 3].map(() => ({ x: 0.5, z: 0.5, yaw: 0.5 })); LP.i = 0;
 const ROOF_PAL = { house: [0x8a3f32, 0x5a4a44, 0x3e4650, 0x6a4a30], other: [0x6a6c70, 0x5a5e62, 0x7a766e] };
 const INT_PAL = [0xf0e8da, 0xd8e4ec, 0xeadcd0, 0xe0e8d8, 0xf0dcc8, 0xd8d8ec];
 
@@ -141,6 +142,19 @@ export class City {
       for (let s = -1; s <= 1; s += 2) for (let k = -5; k <= 5; k += 2) {
         if (n.adj.some((a) => a.z === n.z && Math.sign(a.x - n.x) === s)) this.gquad(n.x + s * (ROAD / 2 - 1.2) - 0.8, n.z + k - 0.5, n.x + s * (ROAD / 2 - 1.2) + 0.8, n.z + k + 0.5, y + 0.01, line);
         if (n.adj.some((a) => a.x === n.x && Math.sign(a.z - n.z) === s)) this.gquad(n.x + k - 0.5, n.z + s * (ROAD / 2 - 1.2) - 0.8, n.x + k + 0.5, n.z + s * (ROAD / 2 - 1.2) + 0.8, y + 0.01, line);
+      }
+    }
+    /* CITY LIFE: what is painted on a street, seen from above: lines beside the parked cars with a tick per bay, arrows before the crossings, a bus lane on some avenues */
+    const G = this.ground, poly = (P) => { const c = this.gcol(line), v = this.gv; for (const [x, z] of P) { G.P.push(x, y + 0.012, z); G.N.push(0, 1, 0); G.C.push(c.r, c.g, c.b); G.U.push(x / 6, z / 6); } G.I.push(v, v + 1, v + 2); this.gv += 3; };
+    if (!LO) for (const [a, b] of this.edges) {
+      const hz = a.z === b.z, L0 = (hz ? Math.min(a.x, b.x) : Math.min(a.z, b.z)) + ROAD / 2, L1 = (hz ? Math.max(a.x, b.x) : Math.max(a.z, b.z)) - ROAD / 2, c = hz ? a.z : a.x, row = Math.round(c / PITCH - 0.5), hs = hash3(row, hz ? 1 : 2, 91), h1 = hash3(row, Math.round((L0 + L1) / 2 / PITCH), hz ? 93 : 94), bus = hs < 0.24;
+      const q = (s0, s1, l0, l1) => { const u0 = Math.min(l0, l1), u1 = Math.max(l0, l1); if (hz) this.gquad(s0, c + u0, s1, c + u1, y + 0.012, line); else this.gquad(c + u0, s0, c + u1, s1, y + 0.012, line); };
+      for (const s of [-1, 1]) { const l = s * (ROAD / 2 - 3.3);
+        if (bus) { q(L0 + 9, L1 - 9, l - 0.09, l + 0.09); for (let t = L0 + 16; t < L1 - 14; t += 18) { const m = s * (ROAD / 2 - 1.75); q(t, t + 2.4, m - 0.7, m - 0.55); q(t, t + 2.4, m + 0.55, m + 0.7); q(t, t + 0.18, m - 0.7, m + 0.7); q(t + 2.22, t + 2.4, m - 0.7, m + 0.7); } }
+        else if (h1 < 0.72) { for (let t = L0 + 8; t <= L1 - 8; t += 6) q(t - 0.06, t + 0.06, s * (ROAD / 2 - 0.2), s * (ROAD / 2 - 2.9)); }
+        /* right-hand traffic: the arrow points at the end it drives to */
+        const dir = hz ? s : -s, e = dir > 0 ? L1 : L0, m = s * 2.75, k = hash3(row + s, Math.round(e / PITCH), hz ? 95 : 96); const at = (t, w) => (hz ? [e - dir * t, c + m + w] : [c + m + w, e - dir * t]), tri = (A, B, C) => { const cr = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); poly(cr < 0 ? [A, B, C] : [A, C, B]); };
+        for (const t of [8, 20]) { if (dir > 0) q(e - t - 2.6, e - t, m - 0.08, m + 0.08); else q(e + t, e + t + 2.6, m - 0.08, m + 0.08); if (k < 0.7) tri(at(t - 1.3, 0), at(t, -0.42), at(t, 0.42)); if (k > 0.45) { const o = s * 1; tri(at(t + 1, o * 1.15), at(t + 0.45, o * 0.45), at(t + 1.55, o * 0.45)); if (dir > 0) q(e - t - 1.08, e - t - 0.92, m, m + o * 0.5); else q(e + t + 0.92, e + t + 1.08, m, m + o * 0.5); } }
       }
     }
     for (const [a, b] of this.edges) {
@@ -370,10 +384,9 @@ export class City {
   people(x, z, ctx, rng) { this.S('person' + rng.int(0, 5), x, z, { y: PLAT + 0.2, area: ctx.area }); }
   loopPos(b, s, edge) { // position along the sidewalk loop at parameter s (0..8*edge)
     const L = 2 * edge; s = ((s % (4 * L)) + 4 * L) % (4 * L); const side = Math.floor(s / L), t = s - side * L - edge;
-    if (side === 0) return { x: b.cx + t, z: b.cz - edge, yaw: Math.PI / 2 };
-    if (side === 1) return { x: b.cx + edge, z: b.cz + t, yaw: 0 };
-    if (side === 2) return { x: b.cx - t, z: b.cz + edge, yaw: -Math.PI / 2 };
-    return { x: b.cx - edge, z: b.cz - t, yaw: Math.PI };
+    const p = LP[LP.i = (LP.i + 1) & 3];   /* SPEED: four objects in turn; nobody keeps one */
+    if (side === 0) { p.x = b.cx + t; p.z = b.cz - edge; p.yaw = Math.PI / 2; } else if (side === 1) { p.x = b.cx + edge; p.z = b.cz + t; p.yaw = 0; } else if (side === 2) { p.x = b.cx - t; p.z = b.cz + edge; p.yaw = -Math.PI / 2; } else { p.x = b.cx - edge; p.z = b.cz - t; p.yaw = Math.PI; }
+    return p;
   }
 
   scatterOutside() {

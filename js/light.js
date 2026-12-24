@@ -8,6 +8,9 @@ import { UNIT, clamp } from './util.js';
 import { LO } from './model_fx.js';
 import { SEA, PLAT } from './world.js';
 import { WX } from './wx.js';
+import { birdsTick } from './birds.js';
+import { skinTick } from './skinlight.js';
+import { dayFrame, dayAfter, dayState } from './daylight.js';   /* DAYLIGHT: Ultra only */
 import { lightHold, lightLine, lightTick, lightClear } from './locallight.js';
 import { bounceTick, bounceState as BS, shadeMonster } from './bounce.js';
 
@@ -71,11 +74,11 @@ const LV0 = {};
 /** once per frame, right before the scene is drawn (Game.render); lightAfter() right after it */
 export function lightFrame(G, dt) {
   if (G.paused) dt = 0; const w = G.world; if (!w || !w.sun) return;
-  skyDark(G, w.mode === 'space' || !w.skyMat ? 0 : clamp(Math.max(WX.dark, WX.noSun || 0), 0, 1));
+  dayFrame(G); skyDark(G, w.mode === 'space' || !w.skyMat ? 0 : clamp(Math.max(WX.dark, WX.noSun || 0), 0, 1));
   if (LO) return;
-  bounceTick(G, dt); if (BS.ready) for (const m of G.monsters) if (m.alive && !m.human) shadeMonster(m, dt);
+  bounceTick(G, dt); birdsTick(G, dt); for (const m of G.monsters) if (!m.human && m.model) { if (BS.ready && m.alive) shadeMonster(m, dt); const c = m.model.kz && m.model.kz.cur; if (c && c.K) skinTick(G, m, c, c.K, dt); }
   const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), night = w.moodKey === 'night', lv = G.lvlState || LV0; if (!low) monsterLights(G); lightTick(dt, G.camera.position, 1, low ? 0 : lv.pr < 0.8 ? 3 : G.quality === 'medium' ? 6 : 8 /* fewer slots on the governor's lower rungs */, (night ? 0.6 : 0.55) * (G.hud && G.hud.feel && G.hud.feel.reduced ? 0.4 : 1));
-  eye(G, dt);
+  eye(G, dt); if (G.ultra && dayState.eye) G.grade.uniforms.uExp.value = 1;
 }
-export function lightAfter() { undark(); }
+export function lightAfter() { undark(); dayAfter(); }
 export function lightOff() { sv.on = false; lightClear(); EYE.w = null; }

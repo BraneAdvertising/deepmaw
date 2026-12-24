@@ -3,6 +3,7 @@
 //                        who talk, sit, wait. Own random stream, so the layout of everything that was there before does not move. The weight of all people outdoors together stays what it was: the same
 //                        food, shared among more of them (mk on a spawn); the street things weigh next to nothing (kindsStreet.js).
 //   StreetLife           one per Entities: the soft dark under things that stand on the ground, grass on the lawns near the hero, pigeons, steam from the manholes. All instanced, no allocation in play.
+import { placeCity } from './places.js';
 import * as THREE from 'three';
 import { RNG, TAU, hash3 } from './util.js';
 import { LO, fxc, frondFx, PROP_FX } from './model_fx.js';
@@ -16,13 +17,13 @@ const H = 33, Y0 = PLAT + 0.2, YS = PLAT + 0.17, YR = PLAT + 0.04;
 
 // ------------------------------------------------------------------ the dressing
 export function dressStreets(C) {
-  if (LO) return; const rng = new RNG((C.seed * 6151 + 977) >>> 0), dens = C.cfg.density, rich = C.cfg.rich ? 1.7 : 1, grid = new Map(), K = (x, z) => ((Math.floor(x / 4) + 5000) * 20000) + Math.floor(z / 4) + 5000;
+  if (LO) return; try { placeCity(C); } catch (e) { console.error('places', e); } const rng = new RNG((C.seed * 6151 + 977) >>> 0), dens = C.cfg.density, rich = C.cfg.rich ? 1.7 : 1, grid = new Map(), K = (x, z) => ((Math.floor(x / 4) + 5000) * 20000) + Math.floor(z / 4) + 5000;
   const put = (x, z, r) => { const k = K(x, z); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(x, z, r); };
   for (const s of C.spawns) { const k = KINDS[s.k]; if (!k || s.bld || s.swim || s.boat || s.drive || s.walk || (s.area && !s.parked)) continue; put(s.x, s.z, Math.min(2.4, (k.size || 1) * 0.42 * (s.s || 1))); }
   const free = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = grid.get(K(x + i * 4, z + j * 4)); if (a) for (let q = 0; q < a.length; q += 3) if (Math.hypot(a[q] - x, a[q + 1] - z) < a[q + 2] + r) return false; } return true; };
   const inB = (x, z, r) => { for (const b of C.nearBuildings(x, z, r + 0.2, near)) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) return true; return false; }, near = [];
   const add = (k, x, z, yaw, r, y, o) => { if (!free(x, z, r) || inB(x, z, r * 0.8)) return false; put(x, z, r); C.S(k, x, z, { y: y ?? Y0, yaw, s: 1, tintI: rng.int(0, 15), ...o }); return true; };
-  const outside = C.spawns.filter((s) => s.k.startsWith('person')), n0 = outside.length, folk = []; const PK = ['person0', 'person1', 'person2', 'person3', 'person4', 'person5', 'personB0', 'personB1', 'personB2', 'personB3', 'personB4', 'personB5'], who = () => { let i = rng.int(0, 11); if (i === 4 && rng.chance(0.7)) i = 6; if (i === 3 && rng.chance(0.5)) i = 9; return PK[i]; };
+  const outside = C.spawns.filter((s) => s.k.startsWith('person') && !s.mk /* the players of the match weigh next to nothing already (places.js) */), n0 = outside.length, folk = []; const PK = ['person0', 'person1', 'person2', 'person3', 'person4', 'person5', 'personB0', 'personB1', 'personB2', 'personB3', 'personB4', 'personB5'], who = () => { let i = rng.int(0, 11); if (i === 4 && rng.chance(0.7)) i = 6; if (i === 3 && rng.chance(0.5)) i = 9; return PK[i]; };
   const person = (x, z, o) => { const s = { k: who(), x, y: Y0, z, yaw: rng.range(0, TAU), tintI: rng.int(0, 15), s: rng.range(0.94, 1.05), ...o }; C.spawns.push(s); folk.push(s); };
   const stand = (x, z, yaw, sit = 0, oy = 0) => person(x, z, { yaw, area: { x, z, hx: 9, hz: 9 }, stand: { x, z, yaw, sit, oy } });
   const outN = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -74,6 +75,8 @@ function lawnAt(C, x, z) {
   if (b.kind === 'park') return Math.abs(X) < 2.1 || Math.abs(Z) < 2.1 ? 0 : 1; if (b.kind !== 'houses' && b.kind !== 'apartments') return 0;
   if (b.paved) for (const p of b.paved) if (x > p[0] && x < p[2] && z > p[1] && z < p[3]) return 0; for (const q of C.nearBuildings(x, z, 0.1, _nb)) if (x > q.x0 - 0.05 && x < q.x1 + 0.05 && z > q.z0 - 0.05 && z < q.z1 + 0.05) return 0; return 1;
 }
+/** height of the open meadow at (x, z), or -1: outside the blocks and their streets, above the beach, not on rock */
+function meadowAt(C, x, z) { const i = Math.round(x / 80), j = Math.round(z / 80); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const b = C.blocks.get(C.bkey(i + a, j + c)); if (b && Math.abs(x - b.cx) < 48 && Math.abs(z - b.cz) < 48) return -1; } const W = C.world, h = W.heightAt(x, z); if (h < 2.5 || h > 36) return -1; const u = W.heightAt(x + 1.5, z) - h, v = W.heightAt(x, z + 1.5) - h; return u * u + v * v > 0.7 ? -1 : h; }
 const _nb = [], _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
 // ------------------------------------------------------------------ near the hero
@@ -130,7 +133,7 @@ export class StreetLife {
     const cp = cam.position, dx = P.x - cp.x, dz = P.z - cp.z, d = Math.hypot(dx, dz) || 1, look = Math.min(9, 4 + d * 0.4), fx = cp.x + dx / d * look, fz = cp.z + dz / d * look, ix = Math.floor(fx / GC), iz = Math.floor(fz / GC);
     if (ix !== this.gx || iz !== this.gz) { this.gx = ix; this.gz = iz; this.todo = GN; this.row = 0; }
     if (this.todo > 0) { const A = this.gm, HN = GN >> 1; let ch = false; const t0 = performance.now();
-      while (this.todo > 0) { const j = iz - HN + this.row, mj = ((j % GN) + GN) % GN; for (let i = ix - HN; i < ix + HN; i++) { const mi = ((i % GN) + GN) % GN, k = mj * GN + mi; if (this.gi[k * 2] === i && this.gi[k * 2 + 1] === j) continue; this.gi[k * 2] = i; this.gi[k * 2 + 1] = j; const h1 = hash3(i, j, 1), h2 = hash3(i, j, 2), h3 = hash3(i, j, 5), x = (i + h1) * GC, z = (j + h2) * GC, o = k * 16; const s = lawnAt(this.city, x, z) ? 0.65 + 0.75 * h3 : 0; const a = h1 * 6.28, c = Math.cos(a) * s * 1.25, q = Math.sin(a) * s * 1.25; A[o] = c; A[o + 1] = 0; A[o + 2] = -q; A[o + 3] = 0; A[o + 4] = 0; A[o + 5] = s; A[o + 6] = 0; A[o + 7] = 0; A[o + 8] = q; A[o + 9] = 0; A[o + 10] = c; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = Y0 - 0.012; A[o + 14] = z; A[o + 15] = 1; const t = 0.72 + 0.4 * h3, u = 0.92 + 0.22 * h2, CA = this.gc; CA[k * 3] = t * u; CA[k * 3 + 1] = t; CA[k * 3 + 2] = t * 0.85; ch = true; }
+      while (this.todo > 0) { const j = iz - HN + this.row, mj = ((j % GN) + GN) % GN; for (let i = ix - HN; i < ix + HN; i++) { const mi = ((i % GN) + GN) % GN, k = mj * GN + mi; if (this.gi[k * 2] === i && this.gi[k * 2 + 1] === j) continue; this.gi[k * 2] = i; this.gi[k * 2 + 1] = j; const h1 = hash3(i, j, 1), h2 = hash3(i, j, 2), h3 = hash3(i, j, 5), x = (i + h1) * GC, z = (j + h2) * GC, o = k * 16; const lawn = lawnAt(this.city, x, z), my = lawn ? -1 : meadowAt(this.city, x, z), s = lawn ? 0.65 + 0.75 * h3 : my > 0 ? 0.8 + 1.1 * h3 * h3 : 0; const a = h1 * 6.28, c = Math.cos(a) * s * 1.25, q = Math.sin(a) * s * 1.25; A[o] = c; A[o + 1] = 0; A[o + 2] = -q; A[o + 3] = 0; A[o + 4] = 0; A[o + 5] = s; A[o + 6] = 0; A[o + 7] = 0; A[o + 8] = q; A[o + 9] = 0; A[o + 10] = c; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = my > 0 ? my - 0.03 : Y0 - 0.012; A[o + 14] = z; A[o + 15] = 1; const t = 0.72 + 0.4 * h3, u = 0.92 + 0.22 * h2, CA = this.gc; CA[k * 3] = t * u * (my > 0 ? 1.12 : 1); CA[k * 3 + 1] = t * (my > 0 ? 1.3 : 1); CA[k * 3 + 2] = t * 0.85; ch = true; }
         this.row++; this.todo--; if (this.todo > 0 && performance.now() - t0 > 1.2) break; }
       if (ch) { const DM = W.instanceMatrix.array, DC = W.instanceColor.array; let n = 0; for (let k = 0; k < GN * GN; k++) { if (!(A[k * 16 + 5] > 0)) continue; const o = n * 16, q = k * 16; for (let e = 0; e < 16; e++) DM[o + e] = A[q + e]; DC[n * 3] = this.gc[k * 3]; DC[n * 3 + 1] = this.gc[k * 3 + 1]; DC[n * 3 + 2] = this.gc[k * 3 + 2]; n++; }   /* only the tufts that stand on a lawn are drawn */
         W.count = this.stats.grass = n; if (n) { const im = W.instanceMatrix, ic = W.instanceColor; im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; ic.clearUpdateRanges(); ic.addUpdateRange(0, n * 3); ic.needsUpdate = true; } } }

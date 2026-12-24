@@ -4,6 +4,8 @@ import { Game, QUALITY } from './game.js';
 import { openBench } from './bench.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
+import { dropCheck, easier, storyCfg } from './story.js';
+import { withDiff } from './story_diff.js';
 import * as DEV from './device.js'; // namespace import: device.js is owned by the PERF agent, every call is guarded
 import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
@@ -81,7 +83,6 @@ async function startGame(cfg) {
   if (cfg.net && net) { net.attach(game); const ok = await netWaitStart(); if (!ok) { busy = false; toMenu(); return; } }
   $('p-restart').classList.toggle('hidden', !!cfg.net);
   game.begin(); if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
-  const hint = $('h-hint'); hint.style.opacity = 1;
 }
 $('m-start').addEventListener('click', () => { if (menu.mode === 'online') return netStart(); startGame(menu.cfg()); });
 
@@ -143,7 +144,7 @@ $('help-close').addEventListener('click', () => $('help').classList.add('hidden'
 
 // settings. The quality buttons are generated from the QUALITY object (ascending cost; "Mobile" appears as soon as the tier exists)
 const QORDER = ['mobile', 'low', 'medium', 'high', 'ultra'];
-for (const id of ['m-q', 'p-q']) { const keys = Object.keys(QUALITY).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)); $(id).innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${(QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1)}</button>`).join(''); }
+for (const id of ['m-q', 'p-q']) { const keys = Object.keys(QUALITY).filter((k) => k !== 'mobile' || wantTouch || settings.q === 'mobile' /* a PC does not offer 'Mobile' */).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)); $(id).innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${(QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1)}</button>`).join(''); }
 const qSeg = (id) => { const el = $(id); const set = (q) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === q)); set(settings.q); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); set(settings.q); $('m-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); $('p-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); }); };
 qSeg('m-q'); qSeg('p-q');
 // picture: colour, or black and white ("1954")
@@ -161,18 +162,31 @@ qSeg('m-q'); qSeg('p-q');
   setU(settings.units); for (const id of ['m-units', 'p-units']) { const el = $(id); if (el) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setU(b.dataset.v); save(); }); } }
 for (const id of ['m-vol', 'p-vol']) { const el = $(id); el.value = settings.vol; el.addEventListener('input', () => { settings.vol = +el.value; audio.setVolume(settings.vol); $('m-vol').value = settings.vol; $('p-vol').value = settings.vol; save(); }); }
 
+/* look speed, look direction, fullscreen: the title screen's settings and the pause menu show the same values */
+{ const setS = (v) => { settings.sens = Math.min(2.5, Math.max(0.25, +v || 1)); game.lookK = settings.sens; for (const id of ['m-sens', 'p-sens']) $(id).value = settings.sens; }, seg = (id, on) => $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === !!on));
+  setS(settings.sens); for (const id of ['m-sens', 'p-sens']) $(id).addEventListener('input', (e) => { setS(e.target.value); save(); });
+  const setI = (on) => { settings.inv = on ? 1 : 0; game.lookY = on ? -1 : 1; for (const id of ['m-inv', 'p-inv']) seg(id, on); }; setI(settings.inv === 1); for (const id of ['m-inv', 'p-inv']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setI(b.dataset.v === '1'); save(); });
+  const showW = () => { for (const id of ['m-win', 'p-win']) seg(id, !!document.fullscreenElement); }; document.addEventListener('fullscreenchange', showW); showW();
+  for (const id of ['m-win', 'p-win']) { if (!document.fullscreenEnabled) { const r = $(id).closest('.mn-row') || $(id); r.style.display = 'none'; } $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; try { const p = b.dataset.v === '1' ? document.documentElement.requestFullscreen() : document.fullscreenElement && document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* not allowed here */ } }); } }
+
 // pause / end buttons
 $('p-resume').addEventListener('click', () => { game.setPaused(false); game.requestLock(); });
 try { installCheats(game); } catch (e) { console.warn('cheats', e); }
 $('p-mute').addEventListener('click', () => { audio.setMuted(!audio.muted); hud.setMuted(audio.muted); });
 // on touch, Restart / Quit need a second tap (a stray thumb must not throw the run away); desktop acts on the first click as before
 const confirmed = (id, fn) => { const el = $(id), label = el.textContent; let t = 0; el.addEventListener('click', () => { if (!game.touchMode || t) { clearTimeout(t); t = 0; el.textContent = label; fn(); return; } el.textContent = 'Tap again to confirm'; t = setTimeout(() => { t = 0; el.textContent = label; }, 3000); }); };
-confirmed('p-restart', () => { const cfg = Object.assign({}, game.cfg); $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
+/** Restart, Play again: a story chapter begins at its beginning, and its checkpoint is forgotten */
+const fromStart = () => { const c = game.cfg; if (c && c.story) dropCheck(); return Object.assign({}, c && c.cpBase || c); };
+confirmed('p-restart', () => { const cfg = fromStart(); $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
+confirmed('p-check', () => { const cfg = game.story && game.story.checkCfg(); if (!cfg) return; $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
+/* two defeats in one chapter: one step easier, from the last checkpoint or from the start */
+$('e-easy').addEventListener('click', () => { const d = easier(), id = game.cfg && game.cfg.story; if (!id) return; const c = game.checkCfg, cfg = c ? withDiff(Object.assign({}, c, { cpBase: storyCfg(id), rivals: storyCfg(id).rivals.filter((r) => c.rivals.some((x) => x.pal === r.pal)) }), d, true) : storyCfg(id); $('end').classList.add('hidden'); startGame(cfg); });
+$('e-check').addEventListener('click', () => { const cfg = game.checkCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(cfg); });   /* STORY: from the last checkpoint */
 confirmed('p-quit', () => { if (game.net) netClose(); game.state = 'idle'; audio.stopMusic(); toMenu(); });
 // vibration on/off (only present where navigator.vibrate exists; mobile.js removes the rows elsewhere)
 for (const id of ['m-hap', 'p-hap']) { const el = $(id); if (!el) continue; const set = () => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === (settings.haptic !== false))); set(); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.haptic = b.dataset.v === '1'; dmHaptic.enabled = settings.haptic; save(); for (const x of ['m-hap', 'p-hap']) { const o = $(x); if (o) o.querySelectorAll('button').forEach((y) => y.classList.toggle('on', y.dataset.v === b.dataset.v)); } if (settings.haptic) dmHaptic('ability'); }); }
 $('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(Object.assign({}, cfg)); });   /* STORY: next chapter */
-$('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = Object.assign({}, game.cfg); $('end').classList.add('hidden'); startGame(cfg); });
+$('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = fromStart(); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
 /* the performance test (js/bench.js): Settings, or ?bench=1 */
 const bench = () => openBench(game, { q: settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });

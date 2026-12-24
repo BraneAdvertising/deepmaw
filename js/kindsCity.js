@@ -1,7 +1,8 @@
 import { KINDS } from './kinds.js';
-import { LO } from './model_fx.js';
-import { semi, hatch, suv, pickup } from './model_veh.js';
+import { LO, fxc } from './model_fx.js';
+import { semi, hatch, suv, pickup, panel } from './model_veh.js';
 import { oak, bigtree } from './model_props.js';
+import { PR, SURF } from './print.js';
 
 // ------------------------------------------------------------------
 // ---- CITY ---- extra edible kinds for the bigger tier-0 island: mid and large things that keep a steady supply
@@ -56,6 +57,19 @@ def('ferris', 'structure', (m) => {
   const gc = [0xe0503a, 0x3a8ad0, 0xf0c030, 0x50b060];
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; m.box(2.6, 2.2, 5.6, Math.cos(a) * R, cy + Math.sin(a) * R - 1.2, 0, gc[i % 4]); }
 }, { name: 'Ferris wheel', size: 50, massMul: 0.05, solid: true });
+/* CITY LIFE: the wheel itself is a thing of its own (js/places.js: it turns, and it can roll away). The stand keeps the size and the mass of the whole */
+if (!LO) {
+  const k = KINDS.ferris, CAB = [0xb8402f, 0x2f6fa8, 0xd8a830, 0x4a8a50]; k.build0 = k.build;
+  k.build = (m) => { for (const z of [-4.6, 4.6]) { for (const s of [-1, 1]) { m.box(1.0, 27.5, 0.8, s * 6.2, 12.4, z, 0x8d949b, { rz: s * 0.49 }); m.box(0.5, 13, 0.4, s * 3.4, 9, z, 0x7a8088, { rz: -s * 0.9 }); } m.box(15, 0.7, 0.5, 0, 8, z, 0x7a8088); m.cyl(1.3, 1.3, 1.6, 0, 25, z, 0x3a3e44, 14, { rx: Math.PI / 2 }); } m.box(24, 0.7, 12, 0, 0.35, 0, 0x8a5a3a); m.box(5, 2.8, 2.4, -8, 2, 7, 0xb8402f); m.box(5.4, 0.3, 2.9, -8, 3.5, 7, 0xe8e0cc); };
+  const R = 21, wheel = (m, n) => { for (const z of [-3.4, 3.4]) { for (let i = 0; i < 8; i++) m.box(0.22, R * 2, 0.22, 0, 0, z, 0xd8d8d2, { rz: i * Math.PI / 8 }); for (const q of [R, R * 0.62]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, x0 = Math.cos(a) * q, y0 = Math.sin(a) * q, x1 = Math.cos(b) * q, y1 = Math.sin(b) * q, w = q === R ? 0.42 : 0.24; m.box(Math.hypot(x1 - x0, y1 - y0) + 0.1, w, w, (x0 + x1) / 2, (y0 + y1) / 2, z, 0xe4e2da, { rz: Math.atan2(y1 - y0, x1 - x0) }); } }
+    m.cyl(1.0, 1.0, 9.6, 0, 0, 0, 0x4a4e55, 14, { rx: Math.PI / 2 }); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = Math.cos(a) * R, y = Math.sin(a) * R; m.box(0.24, 0.24, 6.8, x, y, 0, 0xc8c8c2); m.box(2.3, 1.1, 4.4, x, y - 1.7, 0, CAB[i % 4], { fx: fxc(0, 1) }); m.box(2.5, 0.2, 4.6, x, y - 0.1, 0, 0xf0ece0); for (const [u, v] of [[-1, -2], [1, -2], [-1, 2], [1, 2]]) m.box(0.1, 1.2, 0.1, x + u, y - 0.7, v, 0xd8d8d2); if (n > 20) for (const z of [-3.7, 3.7]) m.sph(0.24, Math.cos(a + 0.2) * R, Math.sin(a + 0.2) * R, z, 0xffe6a0, { fx: fxc(0, 4) }, 5); } };
+  def('ferrisWheel', 'structure', (m) => wheel(m, 32), { name: 'Big wheel', size: 44, massMul: 1e-7, deco: true, buildFar: (m) => wheel(m, 16), farPx: 260 });
+  const FAN = [0xb83a30, 0x2f5f9a, 0xe8e2d0, 0xd8a830, 0x3a3e48, 0x6a8a5a], SK = [0xe0b08a, 0xb88058, 0x8d5a3a];
+  def('fans', 'structure', (m) => { m.box(3.3, 0.7, 1.9, 0, -0.35, 0, 0x9a988f); for (let i = 0; i < 6; i++) { const x = -1.35 + i * 0.54, c = FAN[(i * 5 + 2) % 6]; m.box(0.4, 0.62, 0.3, x, 0.75, 0, c); m.box(0.34, 0.2, 0.55, x, 0.42, 0.22, 0x2f3440); m.sph(0.13, x, 1.22, 0.02, SK[(i * 2) % 3], {}, 6); m.box(0.24, 0.12, 0.25, x, 1.32, -0.01, i % 3 ? 0x2a2018 : c); if (i % 3 === 1) for (const s of [-1, 1]) m.box(0.09, 0.62, 0.09, x + s * 0.25, 1.3, 0, c, { rz: s * -0.2 }); } }, { name: 'Fans', size: 3.3, massMul: 1e-7, deco: true });
+  def('scoreboard', 'structure', (m) => { for (const x of [-4, 4]) m.box(0.4, 5, 0.4, x, 2.5, 0, 0x4a4e55); m.box(11.4, 5.9, 0.6, 0, 7, 0, 0x1c1e22); panel(m, PR.score, 0, 7, 0.33, 10.8, 5.4, 'z', 1, { surf: SURF.printLit }); m.box(11.8, 0.2, 1.2, 0, 10.1, 0.2, 0x3a3e44); }, { name: 'Scoreboard', size: 12, massMul: 1e-7, deco: true });
+  def('towercrane', 'structure', (m) => { const Y = 0xd8a020, lat = (x0, y0, z0, x1, y1, z1, w) => { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dy, dz), n = Math.max(3, Math.round(L / 2.4)), v = Math.abs(dy) > Math.abs(dz); for (const [a, b] of [[-w, -w], [w, -w], [-w, w], [w, w]]) v ? m.box(0.16, L, 0.16, x0 + a, (y0 + y1) / 2, z0 + b, Y) : m.box(0.14, 0.14, L, x0 + a, y0 + b, (z0 + z1) / 2, Y); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, s = i & 1 ? 1 : -1; if (v) for (const q of [-w, w]) { m.box(w * 2.6, 0.09, 0.09, x0, y0 + dy * t, z0 + q, Y, { rz: s * 0.8 }); m.box(0.09, 0.09, w * 2.6, x0 + q, y0 + dy * t, z0, Y, { rx: s * 0.8 }); } else for (const q of [-w, w]) m.box(0.08, 0.08, w * 2.8, x0 + q, y0, z0 + dz * t, Y, { rx: s * 0.8 }); } };
+    lat(0, 0, 0, 0, 20, 0, 0.8); lat(0, 20.8, 1, 0, 20.8, 32, 0.6); lat(0, 20.8, -1, 0, 20.8, -11, 0.6); m.box(2.4, 2.2, 3, 0, 19.6, -10, 0x7a7c80); m.box(1.5, 1.9, 1.7, 1.5, 19.4, 0.8, 0xe8e6de); m.box(1.55, 0.9, 1.2, 1.55, 19.7, 1.2, 0x1c2b3a); m.box(0.5, 6, 0.5, 0, 24, 0, Y); for (const [z, L] of [[12, 24.6], [-5, 11]]) m.box(0.07, 0.07, L, 0, 24, z > 0 ? 11 : -5, 0x3a3e44, { rx: z > 0 ? 0.25 : -0.55 }); m.box(0.07, 11, 0.07, 0, 14.6, 23, 0x2a2c30); for (let i = 0; i < 3; i++) m.box(0.3, 0.3, 6, (i - 1) * 0.5, 9, 23, 0x8a5a48); }, { name: 'Tower crane', size: 33, massMul: 1e-7, deco: true });
+}
 def('castle', 'structure', (m) => {
   m.box(16, 22, 16, 0, 11, 0, 0x9a968c); m.box(17, 1.4, 17, 0, 22.5, 0, 0x7a766c); m.cone(10, 9, 0, 27.5, 0, 0x7a3a3a, 4, { ry: Math.PI / 4 });
   for (const [x, z] of [[-17, -17], [17, -17], [-17, 17], [17, 17]]) { m.cyl(4, 4.4, 20, x, 10, z, 0xa8a498, 10); m.cone(5, 8, x, 24, z, 0x7a3a3a, 10); }
@@ -93,3 +107,5 @@ if (!LO && KINDS.car && !KINDS.car.tier) {
   const c = KINDS.car, o = { yawOff: c.yawOff, ai: c.ai, speed: c.speed, name: c.name, tint: c.tint, massMul: c.massMul, build0: c.build0 || c.build, boom: 2.2, carVar: true };
   for (const [k, f] of [['carH', hatch], ['carS', suv], ['pickup', pickup]]) def(k, 'vehicle', (m) => f(m, false), { ...o, buildFar: (m) => f(m, true), farPx: 95 });
 }
+/* CITY LIFE: tall things of the works, the harbour and the stadium can be knocked over (js/places.js: they crush what they fall on) */
+if (!LO) for (const [n, t] of [['gantry', 0.35], ['smokestack', 0.4], ['stadiumlight', 0.6], ['crane', 0.4]]) if (KINDS[n]) KINDS[n].topple = t;
