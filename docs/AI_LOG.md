@@ -4726,3 +4726,14 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Picture: docs/art/port/kaiju_beaten.jpg.
 - Tests: godot/test 302 passed, 0 failed (a first run failed on FERROX falling away from a blow from the side; it leans 0.3 to that side now, the check asks for that and for back and face, HabitChecks.cs). test/fight not run again (only poses changed).
 - Not verified: in the running game with the slow motion; getting up from the face.
+## 2026-12-24, port, city lane (branch h33/build), part 20: rubble on far islands; what a landing there costs
+
+- `core/City/Mounds.cs`: every far town gets a field of rubble of its own when the first wall falls there; asked, filled and emptied through the one of the first island, so walking, sound, online play and eating follow the same rule. `FarHouses.cs`, `Isles.cs`: a swallowed island takes its field along. `HouseView.cs`, `MoundView.cs`: drawn on worker threads as at home. Picture: docs/art/port/city_13.jpg (a house felled for the picture, the heap behind it).
+- `Look/ProgramsDemo.cs`: the last line also tells the place.
+**Landing on a second island, measured.** Our own work for one picture (`demo/match.tscn`, no drawing, 4 slow cores):
+  - R 10 swims to the nearest far town, lands and takes its first bites (40 s): middle 4.40 ms, 99 % 6.15, longest 7.3 ms; none over 8 ms.
+  - R 25 to 33 through the largest far town, towers falling (35 s, two runs): longest 26 and 36 ms, 12 and 19 of 2100 pictures over 8 ms; the same walk through the first town: longest 30 ms, 180 of 2100 over 8.
+  - In a third run with clocks inside, the long steps of the houses were almost all waiting for the worker that judges what still stands. This program plays pictures back to back; in play the worker has 0.1 s. Rules alone, second run in one process: longest step 1.4 ms.
+  - Drawing programs: R 10, landing and 339 breaks in 16 s at the far town (end at -1011, 2733): 0 of 47 pictures waited for a new program.
+**Not verified:** what the card itself does at a landing (first drawing of meshes and pictures) on real hardware; the web version, where the players saw the stalls, was not looked at.
+**Tests of part 20** after merging port/next (afd1175e): city 32, core 300, scale 24, same 24, net_houses 44, net_giants 84, net_fights 80, fight 91, modes 31 passed, 0 failed. story 47 passed, 1 FAIL ("deep: ... nobody is ever stuck", longest 1500 s); net 508 passed, 4 FAIL (story for two, deep: "what the friend eats counts" and "its meals vanish at once", twice). An untouched copy of port/next (04da2aac) gives the same failures with the same numbers: chapter 7, not from this branch. perf, sound, quality and play were not run.
