@@ -1958,3 +1958,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
 - Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
 - Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.
+
+## 2026-12-24 Port, branch h33/nature, step 5: breaking crests, wake arms for all, trees and grass
+- Sea: crests turn white where the waves crowd together (measured steepness: a tenth of a storm sea, under 1 % of a fair one), with lace behind; both arms of a wake for every swimmer, bending with the path. From high up (R 20) the storm still looks speckled.
+- Plants (web: js/flora.js, js/flora_models.js, js/meadow.js, written anew in C# and Godot's shader language): godot/game/World/{PlantMeshes,PlantsView,PlantsDemo}.cs, shaders/plants/{plant,grass}.gdshader, assets/plants/leaves.png (our own picture, painted by js/flora.js), demo/plants.tscn. Fir, oak, birch, bush; near and far shape, one draw call each; wind, crowns lean out of the player's way, every tree its own shape; crushed trees fall, lie 7 s and sink. Grass is placed by the card itself in two layers.
+- Numbers: triangles near 202, 338, 184, 146, far 60, 104, 68, 56 (fir, oak, birch, bush); sorting 3000 trees 1.1 ms here, done when the camera has moved 4 m. 3000 trees are about 0.3 million triangles before shadows. The 2 ms on a middle card are NOT measured and not estimated from anything but these counts.
+- Outside my folders: game/Main.cs (three calls), game/World/FoodView.cs (skips trees), shaders/ground.gdshader (grass darker, lush and dry patches).
+- Rules, unchanged: a tree (size 1.6 to 3.2) is swallowed whole by a monster from about R 1.3 to 2.6 up, crushed only above about R 36 to 71, and smaller ones walk through it.
+- Not brought over: rocks (core has no kind for them), palms, trees that draw back before the lens, burning.
+- Tests: result in the report. Not verified: a real card, frame time, motion of wind by eye, a crushed tree in a real match (seen in the demo only), night and sunset with plants.
