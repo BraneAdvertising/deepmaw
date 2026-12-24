@@ -2242,3 +2242,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: test/fight 27 PASS; test and test/modes without FAIL; DEEPMAW.csproj builds. A duel ran in the engine (Vulkan, Forward+, software card) up to second 62: docs/art/port/fight_first.jpg, taken before stomp and Atomic Breath were added. GORMAUL is drawn with the red stand-in model of the kaiju lane.
 - Not verified: the two new powers drawn or played by hand, whether the controls send Dash, Stomp, Atomic, more than two monsters, fights in water, a real graphics card.
 - Next: police and army, houses as cover, sea animals, grabbing a much smaller one; difficulty of whole matches (too easy, see the entry above).
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 6: refill of the reef over several frames; kelp and sea grass
+- ReefView.cs: a refill looks through one square after the other and stops after 0.35 ms a frame (1.2 ms while the lens turns fast), then hands one shape after the other to the card. All at once only at the start and after a jump. Longest frame in 600 steps of swimming and turning, twice: 0.52 and 0.53 ms in a debug build on this machine (an earlier run, before the plants were refined: 1.77 ms; a whole refill had taken 3 ms).
+- New kinds Kelp and Grass in core/Sea/Reef.cs: 21174 plants, kelp 5 to 22 m deep and nearly up to the surface, sea grass 2.6 to 10 m, none on the reefs or in the harbour. Shapes in CoralMesh.cs, colours and sway in coral.gdshader (the top of the kelp follows the swell late). At most 20 draw calls for everything that grows.
+- Cost, main.tscn, wading at R 2 at the spot of step 5: 58676 triangles for reef and plants. Placing everything: 250 to 400 ms once at the start (was 146 ms).
+- Changed check in godot/test: plants must end below the surface too; they are exempt from "on its rock", since they grow in sand. PASS, nothing FAILs.
+- demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
+- Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
+- Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
