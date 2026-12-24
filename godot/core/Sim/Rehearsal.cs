@@ -6,12 +6,12 @@ namespace Deepmaw.Core;
 /// before the player can notice. It owns its world and touches nothing else, so it may run on another thread.</summary>
 public static class Rehearsal
 {
-    static int done;
+    static int done; static Thread running;
     /// <summary>Starts it in the background, once in the life of the program. Everything it leaves behind is translated code.</summary>
     public static Thread Start()
     {
-        if (Interlocked.Exchange(ref done, 1) != 0) return null;
-        var t = new Thread(() => { try { Play(8, 45); Play(1, 15); } catch (System.Exception) { /* a rehearsal may never stop the show: the same fault will show itself in the real match */ } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "rehearsal" }; t.Start(); return t;
+        if (Interlocked.Exchange(ref done, 1) != 0) return running;
+        var t = new Thread(() => { try { Play(8, 45); Play(1, 15); } catch (System.Exception) { /* a rehearsal may never stop the show: the same fault will show itself in the real match */ } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "rehearsal" }; running = t; t.Start(); return t;
     }
     public static void Play(float r, float seconds)
     {
