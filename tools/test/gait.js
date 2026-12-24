@@ -20,4 +20,4 @@ for (const k in D) { const o = D[k], [R, act, sp] = k.split('/'), q = sp === 'go
   if (act === 'fall') ck(o.dn > (R === '1' ? 0.2 : 0.5) && o.dn < 1.2, k + ': it topples in a time that fits its size (s)', o.dn);
   if (act === 'getup') { const a = o.up; ck(a > (R === '1' ? 0.4 : 0.9) && a < (R === '1' ? 1.3 : 2.1), k + ': it gets up in a time that fits its size (s)', a); ck(o.jerk < (R === '1' ? 9 : 5), k + ': and does not jump up', o.jerk); }
   if (act === 'stop' || act === 'stand') ck(o.slip < 0.4, k + ': feet stay when it stops', o.slip); }
-ck(n > (process.env.R ? 20 * process.env.R || process.env.ACT.split(',').length : 60), 'all of them were measured', n); console.log(ok ? 'PASS gait ' + n : 'FAIL gait'); process.exit(ok ? 0 : 1);
+ck(n > (process.env.ACT ? 0 : process.env.R ? 20 * process.env.R.split(',').length : 60), 'all of them were measured', n); console.log(ok ? 'PASS gait ' + n : 'FAIL gait'); process.exit(ok ? 0 : 1);

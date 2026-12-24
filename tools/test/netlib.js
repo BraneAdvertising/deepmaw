@@ -36,7 +36,7 @@ function fakeRoom(me) {
 function driver() {
   const g = window.__dm; if (!window.__play) window.__play = { k: 1, n: 0, max: 0, log: [], toasts: [] }; const D = window.__play; g.raf = () => {}; if (D.on) return; D.on = true;
   const ot = g.hud.toast.bind(g.hud); g.hud.toast = (a, b, ...r) => { D.toasts.push([+g.elapsed.toFixed(1), a, b]); return ot(a, b, ...r); };
-  let last = performance.now(); const loop = () => { const t = performance.now(); let dt = Math.min(0.25, (t - last) / 1000); last = t; if (D.k) while (dt > 0.004) { const s = Math.min(1 / 25, dt); dt -= s; const c = performance.now(); try { if (g.state === 'play' || g.state === 'end') { if (D.each) D.each(s); if (g.state === 'play') g.step(s); } } catch (e) { console.error('step', e); } D.max = Math.max(D.max, performance.now() - c); D.n++; } setTimeout(loop, 12); }; loop();
+  let last = performance.now(); const loop = () => { const t = performance.now(), gap = (t - last) / 1000; if (gap > 0.25) { D.lost = (D.lost || 0) + gap - 0.25; (D.gaps = D.gaps || []).push([+g.elapsed.toFixed(1), +gap.toFixed(2)]); } /* the page stood still: the game drops that time */ let dt = Math.min(0.25, gap); last = t; if (D.k) while (dt > 0.004) { const s = Math.min(1 / 25, dt); dt -= s; const c = performance.now(); try { if (g.state === 'play' || g.state === 'end') { if (D.each) D.each(s); if (g.state === 'play') g.step(s); } } catch (e) { console.error('step', e); } D.max = Math.max(D.max, performance.now() - c); D.n++; } setTimeout(loop, 12); }; loop();
 }
 exports.start = async function (o = {}) {
   const rooms = new Map(), net = { lag: 0, jit: 0, loss: 0, cut: false, n: 0, lost: 0, bytes: {} };

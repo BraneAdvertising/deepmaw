@@ -2,7 +2,7 @@
 //   rule: js/apart.js minGap (grows with both sizes). Distances are printed in metres of the world and in hero radii.
 const H = require('./h.js'); let bad = 0; const OLD = process.env.OLD === '1', ok = (c, t) => { console.log((OLD ? '     ' : c ? 'PASS ' : 'FAIL ') + t); if (!c && !OLD) bad++; };
 (async () => {
-  const t = await H.start({ viewport: { width: 480, height: 270 } }), p = t.page; const R3 = ['gormaul', 'skritch', 'ferrox'].map((pal) => ({ pal, diff: 'normal' }));
+  const t = await H.start({ title: false, viewport: { width: 480, height: 270 } }), p = t.page; const R3 = ['gormaul', 'skritch', 'ferrox'].map((pal) => ({ pal, diff: 'normal' }));
   try {
     await t.load('?q=low&seed=7'); await p.evaluate(async (old) => { const g = window.__dm; g.raf = () => {}; const A = old ? null : await import('./js/apart.js'); window.__gap = () => { const P = g.player; return g.monsters.filter((m) => m !== P && m.alive && !m.leftBehind).map((m) => { const d = Math.hypot(m.x - P.x, m.z - P.z); return [m.palKey, +d.toFixed(1), +(d / P.R).toFixed(1), +(m.R / P.R).toFixed(2), A ? d >= 0.97 * A.minGap(g, P, m) : true]; }); };
       window.__go = async (c) => { g.state = 'idle'; await g.build(c, () => {}); g.begin(); g.raf = () => {}; if (g.cine.active) g.cine.skip(); const a = window.__gap(); return a; }; }, OLD);

@@ -131,7 +131,7 @@ export class Net {
     return Object.assign({}, h, { net: { role: 'guest' }, hero: this.pal, rivals: [{ pal: h.hero, diff: 'normal' }] });
   }
   /** after Game.build: hook the session */
-  attach(g) {
+  attach(g) { this.heardW = this.heardB = this.peerState = null; /* the last reports of the match before: they froze a Survive together after a duel, fed the friend all it ate before, and made its first blows count for nothing */
     unhook(g);
     this.g = g; g.net = this; this.ph = 'built'; this.lost = this.weak = this.pz = false; this.auth = null; this.ev = []; this.evN = 0; this.evSeen = 0; this.cnt = { roar: 0, dash: 0, stomp: 0, whirl: 0, bite: 0 };
     this.houses = new NetHouses(g); this.co = this.world = null; if (g.cfg && g.cfg.coop) { this.co = new Coop(this, g); return; }   /* co-op Survival: js/coop.js hooks the session */
@@ -160,7 +160,7 @@ export class Net {
   preStep(dt) {
     if (this.heardB) { this.houses.hear(this.heardB); this.heardB = null; }
     if (this.co) this.co.preStep(dt);
-    if (this.heardW) { this.world.add(this.heardW); this.heardW = null; }
+    if (this.heardW) { const w = this.heardW; this.heardW = null; if (this.world) this.world.add(w); }
     if (!this.guest || !this.auth || !this.g) return; const g = this.g, a = this.auth; this.auth = null;
     if (a.tl >= 0) g.timeLeft = a.tl; g.eatenMass = a.em; if (a.el > 0 && Math.abs(a.el + this.trip - g.elapsed) > 0.3) g.elapsed = a.el + this.trip;   /* one clock: it opens the fighting (js/duel.js) and turns the weather */
     if (a.pg && g.scale && !g.scale.pre && !g.scale.cin && (g.tier | 0) === a.tier) { try { g.scale.startPregen(); } catch (e) { /* the host's tier change will build it */ } }   // build the next tier alongside the host

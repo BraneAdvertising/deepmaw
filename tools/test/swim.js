@@ -7,7 +7,7 @@
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ device: process.env.DEV || 'desktop', viewport: { width: 960, height: 540 } }); const pg = t.page; let ok = true;
+  const t = await H.start({ title: false, device: process.env.DEV || 'desktop', viewport: { width: 960, height: 540 } }); const pg = t.page; let ok = true;
   const fail = (m) => { ok = false; console.log('FAIL', m); };
   try {
     const setup = async () => {

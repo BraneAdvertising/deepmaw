@@ -1,7 +1,7 @@
 // The city's answer to the monster (js/siege.js, js/power.js, crowd and traffic in js/reactions.js and js/trafficReact.js): numbers, no pictures.  node siege.js   (H_ROOT, H_PORT)
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ viewport: { width: 480, height: 270 } }), pg = t.page; let bad = 0; const ok = (n, v, i) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (i !== undefined ? '  ' + JSON.stringify(i) : '')); };
+  const t = await H.start({ title: false, viewport: { width: 480, height: 270 } }), pg = t.page; let bad = 0; const ok = (n, v, i) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (i !== undefined ? '  ' + JSON.stringify(i) : '')); };
   try {
     await t.load('?seed=7&q=medium'); await t.manual();
     await pg.evaluate(async () => {

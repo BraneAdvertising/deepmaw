@@ -3,7 +3,7 @@
 //  a part off after a few good ones, not at once; the head only from a beaten one; everything grows back in time; the heat ray digs a crater, deeper in small ones; sea animals lose and take parts; whole again; online.
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ viewport: { width: 320, height: 200 } }), pg = t.page; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + (x === '' ? '' : ' ' + (typeof x === 'string' ? x : JSON.stringify(x)))); };
+  const t = await H.start({ title: false, viewport: { width: 320, height: 200 } }), pg = t.page; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + (x === '' ? '' : ' ' + (typeof x === 'string' ? x : JSON.stringify(x)))); };
   try {
     await t.load('?seed=7&q=low'); await t.manual();
     await pg.evaluate(async () => {

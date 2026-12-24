@@ -6,7 +6,7 @@
 const H = require('./h.js');
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); return c; };
 async function run(q, fn) {
-  const t = await H.start({ device: 'desktop', viewport: { width: 640, height: 360 } }); const pg = t.page;
+  const t = await H.start({ title: false, device: 'desktop', viewport: { width: 640, height: 360 } }); const pg = t.page;
   try { await t.load('?seed=7&q=' + q); await t.manual(); await pg.evaluate(async () => { window.A = await import('./js/kaijuAssets.js'); window.U = await import('./js/util.js'); }); await fn(pg); }
   catch (e) { ok(false, 'exception ' + String(e && e.stack || e).slice(0, 300)); }
   finally { ok(!t.errs.length, q + ' no page errors ' + JSON.stringify(t.errs.slice(0, 4))); await t.stop(); }

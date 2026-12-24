@@ -14,7 +14,7 @@
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), { SL_LIB } = require('./sealife_lib.js');
 (async () => {
-  const t = await H.start({ device: 'desktop', viewport: { width: 640, height: 360 } }); const pg = t.page; let ok = true;
+  const t = await H.start({ title: false, device: 'desktop', viewport: { width: 640, height: 360 } }); const pg = t.page; let ok = true;
   const fail = (m) => { ok = false; console.log('FAIL', m); };
   const runs = (process.env.TIERS || '0,1,2').split(',').map((x) => ['medium', +x]); if (process.env.LOW !== '0') runs.push(['low', 1]);
   try {
