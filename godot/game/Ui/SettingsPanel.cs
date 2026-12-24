@@ -50,7 +50,7 @@ public partial class SettingsPanel : VBoxContainer
     {
         Pick("Graphics", new[] { ("low", "Low"), ("medium", "Medium"), ("high", "High"), ("ultra", "Ultra") }, UiSettings.Quality, v => { UiSettings.Quality = v; note.Text = Notes[v]; }, "quality"); var ind = page.Add(new MarginContainer()); ind.AddThemeConstantOverride("margin_left", 144); ind.AddThemeConstantOverride("margin_top", -8); note = ind.Add(UiStyle.Text(Notes.GetValueOrDefault(UiSettings.Quality, ""), 13, 600, UiStyle.Dim, true));
         Pick("Window", new[] { ("full", "Full screen"), ("window", "Window") }, UiSettings.Window, v => UiSettings.Window = v, "window");
-        int n = DisplayServer.GetName() == "headless" ? 1 : DisplayServer.GetScreenCount(); if (n > 1) { var o = new (string, string)[Mathf.Min(n, 4)]; for (int i = 0; i < o.Length; i++) o[i] = ($"{i}", $"{i + 1}"); monitors = Pick("Monitor", o, $"{UiSettings.Monitor}", v => UiSettings.Monitor = int.Parse(v), "monitor"); }
+        int n = DisplayServer.GetName() == "headless" ? 1 : DisplayServer.GetScreenCount(); if (n > 1) { var o = new (string, string)[Mathf.Min(n, 4)]; for (int i = 0; i < o.Length; i++) o[i] = ($"{i}", $"{i + 1}"); monitors = Pick("Monitor", o, $"{(UiSettings.Monitor < 0 ? DisplayServer.GetPrimaryScreen() : UiSettings.Monitor)}", v => UiSettings.Monitor = int.Parse(v), "monitor"); }
         Pick("Frame limit", new[] { ("0", "None"), ("30", "30"), ("60", "60"), ("120", "120") }, $"{UiSettings.Cap}", v => UiSettings.Cap = int.Parse(v), "cap"); Slide("Field of view", 50, 80, 1, UiSettings.Fov, v => $"{v:0}\u00b0", v => UiSettings.Fov = v, "fov");
         Pick("Size of text", new[] { ("0", "Auto"), ("0.85", "Small"), ("1", "Normal"), ("1.2", "Large") }, UiSettings.TextSize <= 0 ? "0" : UiSettings.TextSize < 0.95f ? "0.85" : UiSettings.TextSize > 1.1f ? "1.2" : "1", v => UiSettings.TextSize = Num(v), "text"); Toggle("Frame rate", "Hide", "Show", UiSettings.ShowFps, v => UiSettings.ShowFps = v, "fps");
     }
@@ -59,7 +59,7 @@ public partial class SettingsPanel : VBoxContainer
     {
         Slide("Volume", 0, 1, 0.05f, UiSettings.Volume, Pc, v => UiSettings.Volume = v, "sound"); Slide("Music", 0, 1, 0.05f, UiSettings.Music, Pc, v => UiSettings.Music = v, "sound"); Slide("Effects", 0, 1, 0.05f, UiSettings.Effects, Pc, v => UiSettings.Effects = v, "sound"); Slide("Voices", 0, 1, 0.05f, UiSettings.Voices, Pc, v => UiSettings.Voices = v, "sound");
         Toggle("New music", "Off", "On", UiSettings.NewMusic, v => UiSettings.NewMusic = v, "sound");
-        Pick("Subtitles", new[] { ("0.85", "Small"), ("1", "Normal"), ("1.35", "Large") }, UiSettings.Subtitles < 0.95f ? "0.85" : UiSettings.Subtitles > 1.1f ? "1.35" : "1", v => UiSettings.Subtitles = Num(v), "subtitles");
+        Pick("Subtitles", new[] { ("0", "Off"), ("0.85", "Small"), ("1", "Normal"), ("1.35", "Large") }, UiSettings.Subtitles < 0.5f ? "0" : UiSettings.Subtitles < 0.95f ? "0.85" : UiSettings.Subtitles > 1.1f ? "1.35" : "1", v => UiSettings.Subtitles = Num(v), "subtitles"); Pick("Behind them", new[] { ("0", "Nothing"), ("0.76", "Dark"), ("1", "Black") }, UiSettings.SubField < 0.3f ? "0" : UiSettings.SubField > 0.9f ? "1" : "0.76", v => UiSettings.SubField = Num(v), "subtitles");
     }
     void Controls()
     {

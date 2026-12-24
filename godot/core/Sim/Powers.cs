@@ -42,8 +42,15 @@ public sealed class Powers
 
     public bool Use(Power p) { int i = (int)p; if (!Ready(p)) return false; wait[i] = waitMax[i] = Waits[i][level[i] - 1]; return true; }
 
+    /// <summary>What was eaten since the match began, for the page at the end; no rule asks for it.</summary>
+    public enum Meal { People, Animals, Vehicles, Trees, Army, Storeys, Islands, Worlds } public readonly int[] Menu = new int[8];
+    void Count_(FoodKind k)
+    {
+        int n = (int)k; var t = n is >= 16 and <= 22 or 60 or 61 ? Story.Tribe.Thing : Story.Shore.TribeOf(n); int g = n is 16 or 17 or 18 ? 6 : n is 60 or 61 ? 7 : n == 19 ? 2 : n is 20 or 22 ? 5 : n == 21 ? 3 : k switch { FoodKind.Person => 0, FoodKind.Animal or FoodKind.Fish => 1, FoodKind.Car or FoodKind.Truck or FoodKind.Boat => 2, FoodKind.Tree => 3, FoodKind.Police or FoodKind.Tank => 4, _ => (t & Story.Tribe.Person) != 0 ? 0 : (t & Story.Tribe.Life) != 0 ? 1 : -1 }; if (g >= 0) Menu[g]++;
+    }
     public void Ate(FoodKind k)
     {
+        Count_(k);
         switch (k)
         {
             case FoodKind.Person: case FoodKind.Animal: case FoodKind.Fish: have[(int)Power.Atomic]++; break;
@@ -57,7 +64,7 @@ public sealed class Powers
     /// <summary>What was eaten before (the story carries it from chapter to chapter).</summary>
     public void SetHave(Power p, int n) => have[(int)p] = Math.Max(0, n);
     /// <summary>For what is not a thing in Food: a storey of a building for Stomp, for example.</summary>
-    public void Add(Power p, int n = 1) => have[(int)p] += n;
+    public void Add(Power p, int n = 1) { have[(int)p] += n; if (p == Power.Stomp) Menu[(int)Meal.Storeys] += n; }
 
     public void Step(World w, Monster m, float dt)
     {

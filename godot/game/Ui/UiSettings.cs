@@ -15,9 +15,9 @@ public static class UiSettings
     public static event Action<string> Changed;
 
     // picture
-    public static string Quality = "high"; public static string Window = "full"; public static int Monitor = 0; public static int Cap = 0; public static float Fov = 62; public static float TextSize = 0; public static bool ShowFps;
+    public static string Quality = "high"; public static string Window = "full"; public static int Monitor = -1; /* -1: the main screen */ public static int Cap = 0; public static float Fov = 62; public static float TextSize = 0; public static bool ShowFps;
     // sound
-    public static float Volume = 0.8f, Music = 1, Effects = 1, Voices = 1; public static float Subtitles = 1; /* off: the tracks of the web version */ public static bool NewMusic;
+    public static float Volume = 0.8f, Music = 1, Effects = 1, Voices = 1; public static float Subtitles = 1, SubField = 0.76f; /* off: the tracks of the web version */ public static bool NewMusic;
     // controls
     public static float LookSpeed = 1; public static bool InvertLook, Vibration = true;
     /// <summary>PressOnce: running, guarding, crouching and the heat ray stay on after one press until the next. HoldToTap: holding the key counts as pressing it again and again.</summary>
@@ -70,7 +70,7 @@ public static class UiSettings
     public static void Saw(InputEvent e)
     {
         bool? pad = e switch { InputEventJoypadButton => true, InputEventJoypadMotion m => Mathf.Abs(m.AxisValue) > 0.4f ? true : null, InputEventKey or InputEventMouseButton => false, InputEventMouseMotion mm => mm.Relative.LengthSquared() > 9 ? false : null, _ => null };
-        if (pad is not { } p || p == PadInUse) return; PadInUse = p; if (p) { Pad = e.Device; var n = Input.GetJoyName(e.Device).ToLower(); sony = n.Contains("ps4") || n.Contains("ps5") || n.Contains("dual") || n.Contains("sony"); }
+        if (pad == true) Pad = e.Device; if (pad is not { } p || p == PadInUse) return; PadInUse = p; if (p) { Pad = e.Device; var n = Input.GetJoyName(e.Device).ToLower(); sony = n.Contains("ps4") || n.Contains("ps5") || n.Contains("dual") || n.Contains("sony"); }
         Changed?.Invoke("device");
     }
     /// <summary>The key or button of an action, as the player has to press it now. A gamepad's button is read from the input map, whoever put it there.</summary>
@@ -112,12 +112,15 @@ public static class UiSettings
     static readonly (string sec, string key, Func<Variant> get, Action<Variant> set)[] Table =
     {
         ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
-        ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "new_music", () => NewMusic, v => NewMusic = v.AsBool()), ("sound", "subtitles", () => Subtitles, v => Subtitles = Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)),
+        ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "new_music", () => NewMusic, v => NewMusic = v.AsBool()), ("sound", "subtitles", () => Subtitles, v => Subtitles = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)), ("sound", "subtitle_field", () => SubField, v => SubField = Mathf.Clamp(v.AsSingle(), 0, 1)),
+        ("controls", "look_speed", () => LookSpeed, v => LookSpeed = Mathf.Clamp(v.AsSingle(), 0.25f, 2.5f)), ("controls", "invert_look", () => InvertLook, v => InvertLook = v.AsBool()), ("controls", "vibration", () => Vibration, v => Vibration = v.AsBool()), ("controls", "press_once", () => PressOnce, v => PressOnce = v.AsBool()), ("controls", "hold_to_tap", () => HoldToTap, v => HoldToTap = v.AsBool()),
+        ("game", "flashing", () => Flashing, v => Flashing = v.AsBool()), ("game", "hints", () => Hints, v => Hints = v.AsBool()),
         ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())),
     };
     static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;
     public static void Load()
     {
+        /* numbers and capitals as they are written here, not as the PC's language would: "1.4 m" beside "1.5 million km", SKRITCH without a dotted I */ System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         cfg = new ConfigFile(); if (Core.Progress.SafeFile.Read(ProjectSettings.GlobalizePath(Path), Whole, out _) is { } text && cfg.Parse(text) == Error.Ok)
         {
             foreach (var (s, k, _, set) in Table) if (cfg.HasSectionKey(s, k)) set(cfg.GetValue(s, k));
@@ -143,10 +146,14 @@ public static class UiSettings
     {
         w.ContentScaleFactor = Scale(w.Size); Engine.MaxFps = Cap;
         Bus("Master", Volume); Bus("Music", Music); Bus("Effects", Effects); Bus("Voices", Voices);
-        if (!window || DisplayServer.GetName() == "headless") return; int m = Mathf.Clamp(Monitor, 0, DisplayServer.GetScreenCount() - 1); if (w.CurrentScreen != m) w.CurrentScreen = m;
-        var mode = Window == "window" ? Godot.Window.ModeEnum.Windowed : Godot.Window.ModeEnum.Fullscreen; if (w.Mode != mode) w.Mode = mode;
+        if (!window || DisplayServer.GetName() == "headless") return; int m = Monitor < 0 ? DisplayServer.GetPrimaryScreen() : Mathf.Clamp(Monitor, 0, DisplayServer.GetScreenCount() - 1); if (w.CurrentScreen != m) w.CurrentScreen = m;
+        var mode = Window == "window" ? Godot.Window.ModeEnum.Windowed : Godot.Window.ModeEnum.Fullscreen; if (w.Mode != mode) w.Mode = mode; if (mode == Godot.Window.ModeEnum.Windowed) { var u = DisplayServer.ScreenGetUsableRect(m); if (u.Size.X > 0 && (w.Size.X > u.Size.X || w.Size.Y > u.Size.Y)) { w.Size = u.Size * 9 / 10; w.Position = u.Position + u.Size / 20; } }
     }
-    static void Bus(string name, float v) { int i = AudioServer.GetBusIndex(name); if (i < 0) return; AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(v, 0.0001f))); AudioServer.SetBusMute(i, v <= 0); }
+    static void Bus(string name, float v) { int i = AudioServer.GetBusIndex(name); if (i < 0) return; AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(v, 0.0001f))); AudioServer.SetBusMute(i, v <= 0 || Muted && name == "Master"); }
+    /// <summary>The key "Sound off". Not written down: the next start is heard again.</summary>
+    public static bool Muted { get; private set; } public static void Mute(bool on) { Muted = on; Bus("Master", Volume); }
+    /// <summary>For checks: tells everybody that something was changed, without writing it down.</summary>
+    public static void Touch(string what) => Changed?.Invoke(what);
     public static void Set(string what, Action change, Window w) { change(); Save(); Apply(w, what is "window" or "monitor"); Changed?.Invoke(what); }
 
     /// <summary>How tall a kaiju of radius r is said to be.</summary>
@@ -154,12 +161,12 @@ public static class UiSettings
     /// <summary>From where the Earth is left on the told length runs ahead of the drawn one, up to light years (core Ladder.Height).</summary>
     static string FarLength(double h)
     {
-        const double AU = 1.495978707e11, LY = 9.4607e15; string N(double v) => v < 10 ? v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(v).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        const double AU = 1.495978707e11, LY = 9.4607e15; if (Imperial && h < 0.3 * AU) return h < 1e9 ? N(h / 1609.344) + " mi" : N(h / 1609.344e6) + " million mi"; string N(double v) => v < 10 ? v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(v).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
         return h < 1e9 ? N(h / 1000) + " km" : h < 0.3 * AU ? N(h / 1e9) + " million km" : h < 0.1 * LY ? N(h / AU) + " AU" : h < 1e6 * LY ? N(h / LY) + " light years" : h < 1e9 * LY ? N(h / LY / 1e6) + " million light years" : h < 8e25 ? N(h / LY / 1e9) + " billion light years" : "the universe";
     }
     public static string Length(float m)
     {
-        if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) { double far = Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight); if (!Imperial || far > 9e6) return FarLength(far); }
+        if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) { double far = Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight); return FarLength(far); }
         if (Imperial) { float ft = m * 3.28084f; return ft < 1 ? $"{ft * 12:0} in" : ft < 10 ? $"{ft:0.0} ft" : ft < 5280 ? $"{ft:0} ft" : $"{ft / 5280:0.0} mi"; }
         return m < 0.995f ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
     }

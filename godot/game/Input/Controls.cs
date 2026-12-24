@@ -23,7 +23,7 @@ public partial class Controls : Node
         Button("guard", JoyButton.LeftShoulder, 0, Key.G); Button("breath", JoyButton.RightShoulder, MouseButton.Right, Key.F); Button("zoom_in", JoyButton.DpadUp, MouseButton.WheelUp); Button("zoom_out", JoyButton.DpadDown, MouseButton.WheelDown); Button("pause", JoyButton.Start, 0, Key.Escape);
         if (Main.Arg("shot") == null) Input.MouseMode = Input.MouseModeEnum.Captured;
     }
-    static void Add(string a, InputEvent e) { if (!InputMap.HasAction(a)) InputMap.AddAction(a, 0.2f); InputMap.ActionAddEvent(a, e); }
+    static void Add(string a, InputEvent e) { e.Device = -1; /* whichever controller, not only the first; and the wheel of the mouse */ if (!InputMap.HasAction(a)) InputMap.AddAction(a, 0.2f); InputMap.ActionAddEvent(a, e); }
     static void Keys(string a, Key[] keys) { foreach (var k in keys) Add(a, new InputEventKey { PhysicalKeycode = k }); }
     static void Axis(string a, JoyAxis axis, float dir, params Key[] keys) { Keys(a, keys); Add(a, new InputEventJoypadMotion { Axis = axis, AxisValue = dir }); }
     static void Button(string a, JoyButton pad, MouseButton mouse, params Key[] keys) { Keys(a, keys); Add(a, new InputEventJoypadButton { ButtonIndex = pad }); if (mouse != 0) Add(a, new InputEventMouseButton { ButtonIndex = mouse }); }

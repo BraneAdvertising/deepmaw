@@ -17,13 +17,19 @@ public static class Safety
     /// <summary>Before the first world is built, after the settings were read.</summary>
     public static void Begin()
     {
-        if (Tests || !FileAccess.FileExists(Mark)) return; string at = FileAccess.GetFileAsString(Mark); Clear(); GD.Print($"The last start stopped while loading ({at}).");
+        if (Tests || !FileAccess.FileExists(Mark)) return; string at = FileAccess.GetFileAsString(Mark); if (Running(at)) return; /* a second double click while the first copy is still loading: no crash, and the flag is not ours */ Clear(); GD.Print($"The last start stopped while loading ({at}).");
         if (at.Contains(" low") || !at.Contains(' ')) { Again = at.Contains(" low"); return; }   // it was Low already: that was not the reason
         Lowered = true; Ui.UiSettings.Quality = "low"; Ui.UiSettings.Save(); Quality.Keep(); GD.Print("Graphics are set to Low.");
     }
-    public static void Loading() { if (Tests) return; using var f = FileAccess.Open(Mark, FileAccess.ModeFlags.Write); f?.StoreString($"{Time.GetDatetimeStringFromSystem()} {Ui.UiSettings.Quality}"); }
+    public static void Loading() { if (Tests) return; using var f = FileAccess.Open(Mark, FileAccess.ModeFlags.Write); f?.StoreString($"{Time.GetDatetimeStringFromSystem()} {Ui.UiSettings.Quality} {System.Environment.ProcessId}"); }
+    /// <summary>Is the copy of the game that wrote this line still at work?</summary>
+    public static bool Running(string at)
+    {
+        var p = at.Split(' '); if (p.Length < 3 || !int.TryParse(p[2], out int id) || id == System.Environment.ProcessId) return false;
+        try { using var q = System.Diagnostics.Process.GetProcessById(id); using var own = System.Diagnostics.Process.GetCurrentProcess(); return q.ProcessName == own.ProcessName; } catch (Exception) { return false; }
+    }
     /// <summary>Loading is over, or the player closed the game in the ordinary way.</summary>
-    public static void Clear() { if (FileAccess.FileExists(Mark)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(Mark)); }
+    public static void Clear() { if (FileAccess.FileExists(Mark) && !Running(FileAccess.GetFileAsString(Mark))) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(Mark)); }
 
     public static async void Tell(Node to)
     {

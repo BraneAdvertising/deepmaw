@@ -17,11 +17,14 @@ public static class Keep
 
     static Profile Load()
     {
-        if (Mute) return new Profile(); var t = SafeFile.Read(At, Profile.Whole, out var from); if (from is ".new" or ".bak") GD.Print($"save: read from the {from} copy"); if (t != null) return Profile.FromText(t);
+        if (Mute) return new Profile(); if (!Lock(At)) { Safe = false; Other = true; GD.Print("save: the game is open a second time, this copy writes nothing"); } var t = SafeFile.Read(At, Profile.Whole, out var from); if (from is ".new" or ".bak") GD.Print($"save: read from the {from} copy"); if (t != null) return Profile.FromText(t);
         var p = new Profile(); var old = new ConfigFile(); if (old.Load("user://best.cfg") == Error.Ok) foreach (var k in System.Enum.GetValues<ModeKind>()) if (old.HasSectionKey("best", k.ToString())) p.Of(k).Score = old.GetValue("best", k.ToString()).AsDouble();   // best scores from before there was a save
         return p;
     }
-    public static bool Save() { if (Mute) return true; Safe = SafeFile.Write(At, Now.ToText(), Profile.Whole); if (!Safe) GD.PushWarning("save: could not be written"); return Safe; }
+    /// <summary>Another copy of the game is open and holds the save: whoever wrote last would wipe out the other's progress, so only the first one writes.</summary>
+    public static bool Other { get; private set; } static System.IO.FileStream held;
+    public static bool Lock(string path) { if (held != null) return true; try { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))); held = new System.IO.FileStream(path + ".lock", System.IO.FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None); return true; } catch (System.IO.IOException) { return false; } catch (System.UnauthorizedAccessException) { return true; /* no rights in the folder: that is told when the save is written */ } }
+    public static bool Save() { if (Mute) return true; if (Other) return false; Safe = SafeFile.Write(At, Now.ToText(), Profile.Whole); if (!Safe) GD.PushWarning("save: could not be written"); return Safe; }
 
     static object last; static List<Reward> news;
     /// <summary>The end of a match: what it brought, already saved. Asking twice about the same match counts it once.</summary>
