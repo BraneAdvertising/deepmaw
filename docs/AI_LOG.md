@@ -4817,3 +4817,44 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Pictures:** docs/art/port/sea_fight.jpg (squid, fluke, squid at night, jaw, nightgape, the great shark), docs/art/port/sea_close.jpg.
 - **Not verified:** a real graphics card, above all what ten arms (about 80,000 triangles, estimated) and up to 1500 pieces of spray cost there; motion by eye; a hold seen by a second player online; story and modes were not run again.
 - **Commits:** 16c58177, the one before the merge, and the one of this entry.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 14: out of the sea
+- Goal (lead, the owner's wish): bursting out of the sea with water sheeting off the back for two or three seconds, wet footprints, a dark wet skin that dries. And: dust and splash of giants (R 90, 160, 300) never more than a moment before the hero.
+- The leap itself (hold jump under water), its splash and the prints in sand were there already. New: game/Fx/FxWet.cs, in every mode through the stage. It looks where the drawn body stands against the sea, so it should also hold for monsters that walk ashore before a match (KaijuView.Enter): not tried.
+- Water: falls off back, flanks and jaw for about 2.6 s. Sea/LipSpray.cs (sea lane): its own drops off a wet body halved and smaller, the two together were a hail of white dots.
+- Skin: shaders/look/soak.gdshaderinc, used by kaiju_skin and kaiju_fur (monster lane's files; KaijuView.Soak sets it): dark and shining up to the height the water reached, bright films while it runs, dries in patches in about 40 s, a giant slower. Eyes, mouth and visor unchanged.
+- Prints: shining wet feet on street (seen) and grass (hidden by the blades), 26 s; on sand by the water the old ones.
+- Giants: walking at R 90, 160, 300 with the game's own camera, dust and splashes stay at the feet. My new water did cover the back of a giant for seconds; from R 12 to 60 on it falls only off the flanks and is gone sooner.
+- Picture: fx_emerge.jpg: the leap at R 6; wet and dry side by side at R 3; prints; R 160.
+- demo/fx_game.tscn --scene=burst (leap), --scene=trod [--dry=1] [--chase=1] (wet through the street).
+- Cost: 0.4 to 0.5 ms on one core, 0.3 layers at most, software card.
+- godot/test: 296 passed, 0 failed. Build 0 errors.
+- Weak: steam where a giant's ray meets the sea ends in a straight line at the water.
+- Not verified: a real card, in motion, the walk ashore before a match, GORMAUL's fur, FERROX and SKRITCH wet, rain on a wet skin, Story, Survival, Online by eye; a leap at R 90 and more.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 15: the hero as a cloud of dots
+- docs/PORT_LOOK.md point 1, chapter 3 at 0:14. Reproduced at the same moment. Cause: a wall behind the camera pushes it close, and the hero's own parts thinned out by dots up to 0.30 of the camera's arm (shaders/kaiju_lens.gdshaderinc, monster lane).
+- Now only from 0.11 to 0.05 of the arm: the body stays a body. Others in the lens thin out as before. Picture: fx_lens.jpg, before and after.
+- Not solved: the camera stands so close there that the head is out of the picture; that is the camera's (nature lane). Cars, people and other monsters still thin out by dots.
+- Not verified: other places and sizes, whether one ever sees into the body with the lens right at it, in motion. godot/test not repeated (one shader number).
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 16: one wetness, no straight cuts at the sea
+- Goal (lead): steps 14 and 15 were not joined because the kaiju lane had built wet hides at the same time. port/next merged; one of the two is left.
+- How wet and how high: the core alone (Mover.Wet, WetLine). The look: shaders/kaiju_wet.gdshaderinc, theirs with my darker, smoother hide, drying in patches and bright films while water runs. My soak.gdshaderinc is gone. It dries in 28 s now (the core's number), not 40 as written in step 14. Rain as they had it. Not asked: no rule of theirs changed.
+- Fx/FxWet.cs keeps the sheets of water, the drops and the wet prints; KaijuView.Run tells the hide that water runs. It runs each time the body has come out by another third of its size.
+- Sea/LipSpray.cs: only a few of its own drops off a wet body are left (240, then 60, now 14 a second); they buried the body in white dots.
+- Walk ashore before a match: water runs off the hero from about 1.5 s on, seen for DEEPMAW at R 3 by day. fx_ashore_cut.jpg, upper row.
+- All four wet, by day and by night, R 3: fx_wet_four.jpg.
+- The straight line at the foot of a ray's steam and of a blast over the sea: the sea writes depth and cut the flat clouds. Over water they now fade towards the surface (Puffs.Sea, puff.gdshader). fx_ashore_cut.jpg, lower row. The explosion of chapter 8 is the same Atomic blast; its own scene was NOT looked at.
+- godot/test: 301 passed, 0 failed. Build 0 errors.
+- Not verified: a real card, in motion, the other three walking ashore, rain on a wet hide, Online.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 17: helicopters and the story's people in the mouth
+- Goal (lead): held and chewed like the tanks.
+- Helicopters and jets: core/Combat/Army.cs (fight lane) notes a bitten flyer as the last meal (Monster.Ate, Meals), by the number Army.EatenFlyer; only the pictures read that note. ArmyView draws it in the jaws with a stopped rotor. If the flyer is too small or too large for the mouth it bursts as before. Seen: GORMAUL, R 9: fx_heli.jpg.
+- The story's people (Story/CastView.cs, story lane): soldiers, officers, hospital staff, patients, bathers. Checked in chapter 4: the log said a surgeon was drawn as prey for twelve pictures, and he is seen in the falling pose. NOT seen: one of them in the mouth itself; in a series of story pictures the bodies move much slower than the match. Soldiers of chapters 5 and 6 go the same way in the code, not seen.
+- What they have in their hands disappears when they are taken.
+- Online: a guest whose host bites a helicopter still sees it burst (no meal is sent for it).
+- godot/test: see the line below. Build 0 errors.
+- Not verified: jets, a real card, in motion.
+- godot/test for step 17: 301 passed, 0 failed.
