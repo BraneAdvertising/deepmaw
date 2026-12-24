@@ -31,8 +31,8 @@ void main(){
   float s = max(dot(d,uSunDir),0.), low = (1.-smoothstep(.2,.55,uSunDir.y))*(1.-uMoon), px = length(fwidth(d))*.8;
   float az = dot(normalize(d.xz+1e-5),normalize(uSunDir.xz+1e-5));
   /* an evening is not orange all the way round: opposite the sun the horizon is rose and slate */
-  vec3 hz = mix(uHor, uHor*vec3(.60,.62,.98), low*smoothstep(.55,-.9,az));
-  vec3 col = mix(hz, uTop, pow(max(h,0.), mix(.42,.5,low)));
+  vec3 hz = mix(uHor, uHor*vec3(.50,.66,1.35), low*smoothstep(.55,-.9,az)); float gt = pow(max(h,0.), mix(.42,.5,low));
+  vec3 col = mix(hz, uTop, gt); col += low*gt*(1.-gt)*vec3(-.10,.16,.17)*min(uHor.r,1.);   /* between the orange and the blue lies a pale green-gold, not magenta */
   col = mix(col, uGround, smoothstep(0.0,-0.25,h));
   col = mix(col, uFogCol, uBelow*smoothstep(0.0,-0.004,h));   // far-clipped water (camera.far = 2.4/fogDen): below the horizon show the fog colour the water would have had (uBelow = 0: unchanged)
   /*@air*/
