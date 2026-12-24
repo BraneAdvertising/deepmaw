@@ -37,19 +37,15 @@ varying vec3 vShO; varying vec3 vShN; varying vec2 vShV;
 #ifdef DM_TILE
 varying vec4 vShT;
 #endif
-uniform float uShLit;
 float dmShN( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec4 k = vec4( 0.0, 1.0, 0.0, 0.0 );
 #define dmH0( q ) fract( sin( dot( i + q, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 )
  return mix( mix( mix( dmH0( k.xxx ), dmH0( k.yxx ), f.x ), mix( dmH0( k.xyx ), dmH0( k.yyx ), f.x ), f.y ), mix( mix( dmH0( k.xxy ), dmH0( k.yxy ), f.x ), mix( dmH0( k.xyy ), dmH0( k.yyy ), f.x ), f.y ), f.z ); }
 `;
 /** the material of the pieces. tiled: masonry shows the facade tile aTile of `map` on its outer face */
-/** by night the loose pieces get some of the light of the lamps and the lit rooms they fall past (they are too small and too quick for the map of js/nightlight.js): set by Game.build */
-export const SHARD_LIT = { value: 0 };
 export function shardMaterial({ map = null, tiled = false, glass = true } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tiled ? map : null, roughness: 0.88, metalness: 0.02, flatShading: true });
   if (tiled) m.defines = { ...(m.defines || {}), DM_TILE: '' };
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uShLit = SHARD_LIT;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VH).replace('#include <begin_vertex>', `vec3 transformed = aVar.y > 2.5 ? position / ${CORE} : dmSh( position, aVar.x, aVar.y ); vShO = transformed + aVar.x * 7.0; vShN = normal; vShV = aVar;
 #ifdef DM_TILE
 vShT = aTile;
@@ -63,17 +59,17 @@ vShT = aTile;
  vec3 dmC = vec3( 1.0 );
 #endif
  float dmK = vShV.y, dmG = dmShN( vShO * 6.0 ) * 0.6 + dmShN( vShO * 19.0 ) * 0.4; float dmOut = 0.0;
- if ( dmK < 0.5 || dmK > 2.5 ) dmC *= 0.86 + 0.62 * dmG;   /* the instance colours reach this shader only since round 33: tuned with them */
+ if ( dmK < 0.5 || dmK > 2.5 ) dmC *= 0.6 + 0.6 * dmG;
  else if ( dmK < 1.5 ) { dmOut = step( 0.5, vShN.z ); float dmB = step( 0.5, - vShN.z ) * step( 0.5, fract( vShV.x * 3.0 ) );
-   float dmDt = dmShN( vShO * 2.3 + 3.0 ); vec3 dmR = vec3( 0.27, 0.248, 0.215 ) * ( 0.45 + 0.9 * dmG ) * ( 0.7 + 0.5 * dmDt ); float dmHi = max( dmC.r, max( dmC.g, dmC.b ) ); dmR = mix( dmR, dmC * ( 0.55 + 0.6 * dmG ), max( 0.18 + 0.4 * dmB, smoothstep( 0.45, 0.7, ( dmHi - min( dmC.r, min( dmC.g, dmC.b ) ) ) / max( dmHi, 1e-3 ) ) ) );   /* RUBBLE: brick and wood are brick and wood all the way through, only a painted wall is concrete inside */
+   float dmDt = dmShN( vShO * 2.3 + 3.0 ); vec3 dmR = vec3( 0.17, 0.155, 0.133 ) * ( 0.45 + 0.9 * dmG ) * ( 0.7 + 0.5 * dmDt ); float dmHi = max( dmC.r, max( dmC.g, dmC.b ) ); dmR = mix( dmR, dmC * ( 0.55 + 0.6 * dmG ), max( 0.18 + 0.4 * dmB, smoothstep( 0.45, 0.7, ( dmHi - min( dmC.r, min( dmC.g, dmC.b ) ) ) / max( dmHi, 1e-3 ) ) ) );   /* RUBBLE: brick and wood are brick and wood all the way through, only a painted wall is concrete inside */
 #ifdef DM_TILE
    vec3 dmF = dmC * texture2D( map, vShT.xy + clamp( vMapUv, 0.02, 0.98 ) * vShT.zw ).rgb;
 #else
-   vec3 dmF = dmC * ( 0.72 + 0.6 * dmG );
+   vec3 dmF = dmC * ( 0.5 + 0.55 * dmG );
 #endif
    dmC = mix( dmR, mix( dmF * 0.72, dmR, smoothstep( 0.56, 0.68, dmDt * 0.7 + dmG * 0.3 ) ), dmOut ); }   /* what comes down is dirty, and its paint has come off in places */
  diffuseColor.rgb *= dmC;
-`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if ( dmK < 1.5 || dmK > 2.5 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 1.0, 0.8, 0.55 ) * uShLit * ( 0.55 + 0.45 * normal.y );').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if ( dmK > 1.5 && dmK < 2.5 ) roughnessFactor = 0.08;');
+`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if ( dmK > 1.5 && dmK < 2.5 ) roughnessFactor = 0.08;');
     if (glass) f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #if NUM_DIR_LIGHTS > 0
  if ( dmK > 1.5 && dmK < 2.5 ) { vec3 dmV = normalize( vViewPosition ), dmHv = normalize( dmV + directionalLights[ 0 ].direction ); float dmS = abs( dot( normal, dmHv ) ); totalEmissiveRadiance += directionalLights[ 0 ].color * ( smoothstep( 0.93, 0.995, dmS ) * 1.7 ); }
@@ -81,6 +77,6 @@ vShT = aTile;
 `);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'dm-shard-4' + (tiled ? 't' : '') + (glass ? 'g' : '');
+  m.customProgramCacheKey = () => 'dm-shard-3' + (tiled ? 't' : '') + (glass ? 'g' : '');
   return m;
 }
