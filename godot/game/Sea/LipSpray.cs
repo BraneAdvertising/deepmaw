@@ -41,9 +41,10 @@ public partial class LipSpray : MultiMeshInstance3D
         foreach (var real in all)
         {
             var m = KaijuView.Seen(real); int i = m.Id & 63; if (!m.Alive) { wet[i] = 0; continue; } bool lies = !m.Air && (m.Sunk > 0.25f * m.R || m.Depth > 0.4f * m.R); if (lies) { wet[i] = 1; continue; } if (wet[i] <= 0) continue; wet[i] -= dt / (1.6f + 0.5f * MathF.Sqrt(m.R)); if ((eye - new Vector3(m.X, m.Y, m.Z)).Length() > 60 + 25 * m.R) continue;
-            float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), n = 14 /* a few drops; the sheets are Fx/FxWet.cs */ * wet[i] * wet[i] * dt + r.Next(); for (int k = 0; k < (int)n; k++)
+            /* a small one drips all over; from a giant it runs off in strings along both flanks and behind him, for a few seconds, and never as a curtain */
+            float big = Num.Smooth(4, 40, m.R), s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), n = Num.Lerp(14 /* a few drops; the sheets are Fx/FxWet.cs */, 300, big) * wet[i] * wet[i] * dt + r.Next(); wet[i] -= big * 0.12f * dt; for (int k = 0; k < (int)n; k++)
             {   // from the back, the flanks and the jaws, in strings
-                float along = r.Range(-1.9f, 1.5f) * m.R, side = r.Range(-0.55f, 0.55f) * m.R, up = r.Range(0.35f, 1.0f) * (along > 0 ? 2.1f : 1.5f) * m.R; Drop(new Vector3(m.X + s * along + c * side, m.Y + up, m.Z + c * along - s * side), new Vector3(m.Vx * 0.8f + r.Range(-0.5f, 0.5f), m.Vy * 0.75f - r.Range(0, 1.2f), m.Vz * 0.8f + r.Range(-0.5f, 0.5f)), r.Range(0.10f, 0.24f) * m.R, r.Range(0.5f, 1.0f) * MathF.Sqrt(MathF.Max(0.5f, m.R)));
+                float along = r.Range(-1.9f, 1.5f) * m.R, u = r.Range(-1, 1f), side = Num.Lerp(0.55f * u, 0.62f * MathF.Sign(u) * (0.72f + 0.28f * MathF.Abs(u)), big) * m.R, up = r.Range(0.35f, 1.0f) * (along > 0 ? 2.1f : 1.5f) * m.R; Drop(new Vector3(m.X + s * along + c * side, m.Y + up, m.Z + c * along - s * side), new Vector3(m.Vx * 0.8f + r.Range(-0.5f, 0.5f), m.Vy * 0.75f - r.Range(0, 1.2f), m.Vz * 0.8f + r.Range(-0.5f, 0.5f)), r.Range(0.10f, 0.24f) * Num.Lerp(1, 0.34f, big) * m.R, r.Range(0.5f, 1.0f) * MathF.Sqrt(MathF.Max(0.5f, m.R)));
             }
         }
     }
