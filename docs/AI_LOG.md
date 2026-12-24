@@ -4186,3 +4186,7 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 **Goal** (lead session): an hour of soak test on newest port/next; the first start on a full or protected disk or broken off; long single pictures; loading and video memory since 000a392c. Numbers: docs/PORT_SPEED.md, first section.
 **Changed:** HouseView.cs, MoundView.cs (memory), Town.cs, Breaking.cs (lines of sight, blows), Fx.cs, SoundMix.cs, Prepared.cs, Main.cs (last stop of the loading tour, a collection behind the sheet), Soak.cs, Lap.cs, unused.py (leaves out what git does not know: a package here had grown to 552 MB from left-over pictures), mip levels for the coral ground, the sea fan and the moon. New tests: SightChecks.cs, a late stage in godot/test/perf, soak.sh, firststart.sh.
 **Not verified:** Windows (its messages for a full or protected disk, OneDrive), a real card, a disk that fills up while the files are written, whether the 150 MB between the two rounds go on growing after an hour.
+
+### fight lane, after merging port/next (64efdd0f)
+- One conflict in game/Ui/GameLink.cs: the player's name from the interface lane and my line about company both kept.
+- Tests on the merged state: fight all passed; godot/test 275 passed, 0 failed; same all passed (stored sums unchanged); net_test all passed; story all passed; DEEPMAW.csproj 0 errors; modes 1 FAILED (88 / 57 / 38 %, Skill.Of, the modes lane is on it).
