@@ -44,7 +44,7 @@ public sealed class Duelist
             case Mood.Approach:   // from afar it runs, facing where it goes; near the ring it takes its guard
                 guard = !flees && d < 2.2f * reach; run = flees || d > 2.6f * reach ? 1 : 0; want = at + (!flees && d > 1.6f * reach ? a.Style.Flank * turn : 0); if (flees && d < 0.95f * reach) { if (off < 0.7f && a.Rest <= 0) c.Bite = true; break; } if (d > 1.15f * reach && closing < 0.25f * m.Speed && v.M.SpeedNow > 0.4f * v.M.Speed)   // it runs away: a leap after it, or the ray in its back
                 {
-                    if (d < 1.3f * reach + DashFar * m.R && off < 0.5f && g.CanDash(a) && w.Rng.Chance((1 + 3 * a.Skill.Aggression) * dt)) { c.Dash = true; Set(Mood.Rush, 1.4f); heading = at; break; }
+                    if (d < DashReach(m.R, o.R) && off < 0.5f && g.CanDash(a) && w.Rng.Chance((1 + 3 * a.Skill.Aggression) * dt)) { c.Dash = true; Set(Mood.Rush, 1.4f); heading = at; break; }
                     if (d < 0.85f * RayLength(m.R, a.RayLevel) && off < 0.6f && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance((0.4f + 1.6f * a.Style.Ray) * dt)) { Set(Mood.Ray, w.Rng.Range(1.6f, 2.8f)); break; }
                 }
                 if (!flees && d < 1.25f * ring) { if (!stared && w.Rng.Chance(0.7f)) Set(Mood.Stare, w.Rng.Range(0.7f, 1.3f)); else Ring(w, a); stared = true; } break;
@@ -55,7 +55,7 @@ public sealed class Duelist
             case Mood.Tell:   // the warning before the big one: rooted, and at the end it no longer turns
                 pace = 0; if (t < 0.7f * until) heading = at; if (t > until) { Set(Mood.Rush, 2.6f); run = 1; } break;
             case Mood.Rush:
-                run = 1; if (t < 0.35f || a.Skill.Aggression > 0.8f) heading += Num.AngDiff(heading, at) * MathF.Min(1, 3 * dt); want = heading; guard = false; if (d > 1.2f * reach && d < reach + DashFar * m.R && off < 0.4f && g.CanDash(a) && w.Rng.Chance((a.Style.Turns ? 4 : 1.6f) * dt)) c.Dash = true; if (d < 0.92f * reach && off < 0.75f && a.Rest <= 0) { c.Bite = true; break; } if (t > until || t > 0.4f && MathF.Cos(Num.AngDiff(heading, at)) < 0.1f) Set(Mood.Recover, 0.7f * a.Skill.Rest); break;
+                run = 1; if (t < 0.35f || a.Skill.Aggression > 0.8f) heading += Num.AngDiff(heading, at) * MathF.Min(1, 3 * dt); want = heading; guard = false; if (d > 1.2f * reach && d < DashReach(m.R, o.R) && off < 0.4f && g.CanDash(a) && w.Rng.Chance((a.Style.Turns ? 4 : 1.6f) * dt)) c.Dash = true; if (d < 0.92f * reach && off < 0.75f && a.Rest <= 0) { c.Bite = true; break; } if (t > until || t > 0.4f && MathF.Cos(Num.AngDiff(heading, at)) < 0.1f) Set(Mood.Recover, 0.7f * a.Skill.Rest); break;
             case Mood.Recover: pace = 0; guard = false; if (t > until) Out(w, a); break;   // it missed: a moment to punish it
             case Mood.Trade:
                 pace = d > 0.8f * reach ? 0.8f : 0; trade -= dt; if (d < 0.95f * reach && off < 0.7f && a.Rest <= 0 && rest <= 0) { c.Bite = true; rest = a.Skill.Rest * hurry * w.Rng.Range(0.25f, 0.7f); } else if (d < 0.9f * reach && w.Rng.Chance(0.7f * a.Style.Sweep * dt)) c.Sweep = true; else if (g.CanStomp(a) && w.Rng.Chance(0.5f * a.Style.Lunge * dt)) c.Stomp = true; if (d > 1.6f * reach || trade < 0) Out(w, a); break;

@@ -21,6 +21,8 @@ public static class Tuning
     public const float Chomp = 0.081f, Heavy = 0.55f, CapMass = 2.2f, QuickShare = 0.55f, FreeShare = 0.45f, ClashShare = 0.3f, Tie = 0.055f, TearAt = 0.7f, Guard = 1, FreeGuard = 2.2f, VictimMove = 0.3f;
     public const float BiteGap = 0.35f, BlowPower = 0.8f;
     public const float Brace = 0.55f;
+    /// <summary>Radii a second at which the other one is thrown back when a piece comes off, and by a blow with the arm; it slides about a third of that far.</summary>
+    public static float TearPush = 3.2f, BlowPush = 4.4f;
     /// <summary>How long a player's jaws are drawn back (a Normal rival: 0.3): it starts at once, but biting without a thought is answered.</summary>
     public static float PlayerWind = 0.3f;
     // the heat ray: levels 1 to 3 differ in width most of all (the owner's wish: level 1 thin, level 3 thick)
@@ -29,7 +31,13 @@ public static class Tuning
     // the sweep
     public const float SweepDamage = 0.085f, SweepPerLevel = 0.03f, SweepPush = 8.5f;
     // the dash: a leap along the ground that rams what it meets
-    public const float DashFar = 2.6f, DashTime = 0.45f, RamShare = 0.35f, RamPush = 6;
+    public const float DashFar = 2.8f, DashTime = 0.45f, RamShare = 0.35f, RamPush = 6;
+    /// <summary>Radii a second during the leap: the same all the way, so that it still hits hard at the end.</summary>
+    public static float DashSpeed(float r) => DashFar / (DashTime * SizeTime(r));
+    /// <summary>From how far a leap still reaches somebody.</summary>
+    public static float DashReach(float ra, float rv) => (DashFar - 0.5f) * ra + 0.72f * (ra + rv);
+    /// <summary>A guard held towards the bite: the jaws slip off. What gets through, and how much longer the biter stands there open. Whoever is this much bigger bites through it; a throw always does.</summary>
+    public const float WardShare = 0.3f, WardOpen = 1.5f, WardBig = 1.6f;
     /// <summary>What a beam on its body leaves of a runner's speed.</summary>
     public const float RaySlow = 0.6f;
     // the stomp: a leap, and a wave through the ground where it lands
@@ -62,7 +70,7 @@ public static class Tuning
 public sealed record Style(float Ring, float Pace, float CircleMin, float CircleMax, float HoldMin, float HoldMax, float Lunge, float Tell, float Second, float BackTime, float BackPace, float Flank, float Ray, float Sweep, float Meet, float Grit, bool Turns, float Blows)
 {
     /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
-    public static readonly float[] Might = { 1.127f, 1.176f, 1.073f, 0.702f };
+    public static readonly float[] Might = { 1.195f, 1.1f, 1.09f, 0.697f };
     static readonly Style[] all =
     {
         new(1.22f, 0.42f, 1.2f, 2.4f, 0.3f, 0.8f, 0.75f, 0.62f, 0.2f, 0.9f, 0.7f, 0, 0.5f, 0.7f, 0.55f, 1.2f, false, 0.25f),      // DEEPMAW bites and holds
