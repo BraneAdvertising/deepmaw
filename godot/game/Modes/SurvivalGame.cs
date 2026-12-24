@@ -89,7 +89,7 @@ public partial class SurvivalGame : Node3D
     /// <summary>The night has ended: one sees by whom, or the helicopter climbs away. False: that is over, or a key was pressed.</summary>
     public bool Closing(double dt)
     {
-        if (!shutdown) { shutdown = true; eye0 = Eye.Position; if (Game.Ending == Ending.Lost) for (int i = Game.Notices.Count - 1; i >= 0 && star == null; i--) if (Game.Notices[i] is { What: News.Swallowed } n) foreach (var (m, v) in views) if (m.Id == n.Who) { star = v; killer = m; v.Cried = q => sound?.Roar(q); } if (star == null && Game.Ending == Ending.Lost) return false; }
+        if (!shutdown) { shutdown = true; eye0 = Eye.Position; if (Game.Ending == Ending.Lost) for (int i = Game.Notices.Count - 1; i >= 0 && star == null; i--) if (Game.Notices[i] is { What: News.Swallowed } n) foreach (var (m, v) in views) if (m.Id == n.Who) { star = v; killer = m; v.Cried = q => sound?.Roar(q); } if (star == null && Game.Ending == Ending.Lost) return false; sound?.Closes(killer, Game.Ending != Ending.Lost, killer != null); }
         closing += dt; if (star != null && closing - dt < 0.7 && closing >= 0.7) star.Finale(true); return closing < (star != null ? 3.6 : 4) && !(closing > 0.8 && (Hit("ui_accept") || Hit("jump")));
     }
     /// <summary>The last look: the camera draws back before the monster that did it, or follows the helicopter.</summary>

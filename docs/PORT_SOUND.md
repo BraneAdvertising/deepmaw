@@ -6,6 +6,7 @@ State of 2026-12-24. Every clip with title, author, link and licence: `godot/LIC
 |---|---|---|---|
 | life | eating of each species, finishers, jaws that struggle, lamps, rubble; church, harbour, farm, gardens, dogs, pigeons; hospital, cordon and base of chapters 4 to 6 | tools/port/sound/free.py life | CC0 clips and synthesis |
 | deep | old bull, squid, nightgape, slaps and spouts; boats, the machine of chapters 7 and 8; doors of houses | tools/port/sound/free.py deep | CC0 clips and synthesis |
+| ends | wading ashore, water that runs off, the first foot on sand; the low note under winner and loser; star, hole and the end of the cosmos | tools/port/sound/free.py ends | CC0 clips already listed below, and synthesis |
 | voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |
 | cues, extra | blows, splashes, glass, guns, whooshes, horns, trees, projector | tools/port/sound/bake.js | synthesis of js/audio.js, rendered without any recording; guns, jet, glass and steel from CC0 clips |
 | beds | rubble, surf, traffic, city, wind, rain, gulls, helicopter, engine | tools/port/sound/bake.js | CC0 clips and synthesis |

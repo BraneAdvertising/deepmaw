@@ -29,7 +29,7 @@ public partial class SoundView
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
         if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
-        Forces(); Country(dt); Tale(dt); OpenSea(); Boats(dt);
+        Forces(); Country(dt); Tale(dt); OpenSea(); Boats(dt); Wading(dt);
     }
     readonly int[] foes = new int[64]; readonly float[] roared = new float[64];
     /// <summary>Whoever goes for somebody says so, once and not again for a while; the winner of a fall as well.</summary>
@@ -37,7 +37,7 @@ public partial class SoundView
     {
         int i = m.Id & 63, foe = f.Foe + 1; if (foes[i] == foe) return; foes[i] = foe; if (foe > 0 && Who(f.Foe) is { Alive: true } o && MathF.Abs(o.X - m.X) + MathF.Abs(o.Z - m.Z) < 14 * MathF.Max(m.R, o.R)) Boast(m, 14, true);
     }
-    void Boast(Monster m, float rest, bool hunting = false) { if (m == null || !m.Alive || roared[m.Id & 63] > now) return; roared[m.Id & 63] = now + rest * (0.8f + 0.5f * GD.Randf()); if (hunting) Play(hunt[(int)m.Species], V(m), m.R); else Roar(m); }
+    void Boast(Monster m, float rest, bool hunting = false) { if (m == null || !m.Alive || ending >= 0 || roared[m.Id & 63] > now) return; roared[m.Id & 63] = now + rest * (0.8f + 0.5f * GD.Randf()); if (hunting) Play(hunt[(int)m.Species], V(m), m.R); else Roar(m); }
     /// <summary>The far end of a ray that meets a house or the ground: crumbs and the roar of what melts.</summary>
     void Burn(Monster m, in Beam b) { if (world.Town != null && world.Town.Paved(b.ToX, b.ToZ)) Play(impact, new Vector3(b.ToX, b.ToY, b.ToZ), MathF.Max(1, 0.4f * m.R), 0.35f); }
 
@@ -104,9 +104,10 @@ public partial class SoundView
     public void Apply(List<SimEvent> events) { long a = System.Diagnostics.Stopwatch.GetTimestamp(); Happened(events); applied += System.Diagnostics.Stopwatch.GetTimestamp() - a; }
     void Happened(List<SimEvent> events)
     {
-        if (hit == null) return;
+        if (hit == null) return; bool falls = Star();   /* a whole cosmos falls in: that is one sound, not a thousand bites */
         foreach (var e in events)
         {
+            if (falls && e.Kind is (EventKind.Eat or EventKind.Death)) continue;
             var at = new Vector3(e.X, e.Y, e.Z); var m = Who(e.Actor); var o = Who(e.Target); float r = m?.R ?? 1;
             if (e.Kind is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten or EventKind.Rifle) { Enemy(e, at); continue; }   // Actor counts vehicles or beasts here, not monsters
             switch (e.Kind)
@@ -139,7 +140,7 @@ public partial class SoundView
                 case EventKind.Fizzle: Play(steam, at, r); break;
                 case EventKind.Break: Broken(e, at); break;
                 case EventKind.Boom: if (o is { Carried: true } && m?.Species == Species.Ferrox) { Play(burst, at, r); break; } Play(e.Size > 6 ? blast : e.Size > 2.5f ? explode : boom, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.08f * e.Size, 0.4f, 1.1f)); break;
-                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); if (o.Species != Species.Deepmaw) Play(eat[(int)o.Species], at, o.R); Roar(o); if (o == hero) Score.Triumph(); } break;
+                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); if (o.Species != Species.Deepmaw) Play(eat[(int)o.Species], at, o.R); if (world.Match is not { Ending: not Core.Modes.Ending.None }) Roar(o); /* the last one roars when it has swallowed */ if (o == hero) Score.Triumph(); } break;
             }
         }
     }
