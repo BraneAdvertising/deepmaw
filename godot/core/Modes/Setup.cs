@@ -50,8 +50,8 @@ public readonly record struct Skill(float Growth, float Speed, float Aggression,
     public static Skill Of(Level l) => l switch
     {
         Level.Easy => EasyOne,
-        Level.Hard => new(1.03f, 1.05f, 0.7f, 0.3f, 0.26f, 0.54f, 0.76f, 1.08f),
-        Level.Brutal => new(1.05f, 1.08f, 0.95f, 0.22f, 0.22f, 0.62f, 0.66f, 1.12f),
-        _ => new(1, 1, 0.45f, 0.5f, 0.3f, 0.47f, 0.87f, 1.03f),
+        Level.Hard => new(1.03f, 1.05f, 0.75f, 0.28f, 0.26f, 0.55f, 0.68f, 1.16f),
+        Level.Brutal => new(1.05f, 1.08f, 0.95f, 0.22f, 0.22f, 0.62f, 0.6f, 1.22f),
+        _ => new(1.01f, 1.01f, 0.55f, 0.42f, 0.3f, 0.48f, 0.76f, 1.13f),
     };
 }

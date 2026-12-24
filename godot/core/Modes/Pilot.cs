@@ -9,7 +9,10 @@ public sealed class Pilot
     /// <summary>False: it never runs from a fight to heal (to see what running is worth).</summary>
     public bool Runs = true;
     public Pilot(Match m, float skill, uint seed) { g = m; this.skill = skill; rnd = new Rng(seed * 31 + 5); }
-    public void Step(World w)
+    readonly Ai.Steer way = new();
+    /// <summary>A person sees the house in its way.</summary>
+    public void Step(World w) { Play(w); if (g.Hero.Alive) way.Bend(w, g.Hero); }
+    void Play(World w)
     {
         var P = g.Hero; if (!P.Alive || g.Brawl.Down(P.Id)) { P.In = default; return; } P.In.Run = P.In.Breath = P.In.Sweep = P.In.Dash = false; Monster foe = null; float fd = 1e9f; if (g.Open) foreach (var q in g.Minds) if (q.M.Alive && !q.Hidden) { float d = MathF.Sqrt((q.M.X - P.X) * (q.M.X - P.X) + (q.M.Z - P.Z) * (q.M.Z - P.Z)); if (d < fd) { fd = d; foe = q.M; } }
         float hp = g.Brawl.Health(P.Id); if (hp < 0.35f && Runs) rest = true; else if (hp > 0.75f) rest = false; if (foe != null && g.Brawl.Down(foe.Id)) rest = false;

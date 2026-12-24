@@ -32,4 +32,5 @@ public static class Exact
     public static float Pow(float a, float b) => a <= 0 ? 0 : (float)E(b * L(a));
     public static float Cbrt(float a) => Pow(a, 1 / 3f);
     public static float Log(float a) => (float)L(a);
+    public static float Exp(float a) => (float)E(a);
 }

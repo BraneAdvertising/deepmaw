@@ -21,6 +21,7 @@ public sealed class Mind
     float think, until, next, ran, rest, felt = -99, x, z, wait; int foe = -1, prize = -1, falls; bool well = true;
     /// <summary>It smells blood: somebody hurt this much, who is worse off than itself, it runs after faster (by Chase times its aggression). Without it running away and healing beat every fight: a newcomer won 97 % of the Normal duels that way and 60 % by standing.</summary>
     public static float Scent = 0.5f, Chase = 0.4f;
+    public readonly Ai.Steer Way = new();
     public int Outings, Ambushes, Pounces, Revenges, Prizes, LastStands;
 
     public Mind(Match match, Monster m, Skill s, RivalSetup v) { g = match; M = m; Skill = s; Nature = Nature.Of(m.Species); growth = s.Growth * v.Growth; speed = m.SpeedMul; think = 0.1f * m.Id; }

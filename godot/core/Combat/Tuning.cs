@@ -60,7 +60,7 @@ public static class Tuning
 public sealed record Style(float Ring, float Pace, float CircleMin, float CircleMax, float HoldMin, float HoldMax, float Lunge, float Tell, float Second, float BackTime, float BackPace, float Flank, float Ray, float Sweep, float Meet, float Grit, bool Turns, float Blows)
 {
     /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
-    public static readonly float[] Might = { 1.147f, 1.157f, 1.090f, 0.691f };
+    public static readonly float[] Might = { 1.147f, 1.185f, 1.090f, 0.655f };
     static readonly Style[] all =
     {
         new(1.22f, 0.42f, 1.2f, 2.4f, 0.3f, 0.8f, 0.75f, 0.62f, 0.2f, 0.9f, 0.7f, 0, 0.5f, 0.7f, 0.55f, 1.2f, false, 0.25f),      // DEEPMAW bites and holds
