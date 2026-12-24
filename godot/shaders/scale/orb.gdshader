@@ -60,4 +60,4 @@ void fragment() {
 		col = vec3(0.0); glow = mix(hot * hot * vec3(1.0, 0.75, 0.6), mix(hot, vec3(1.0), 0.22), clamp(heat * edge, 0.0, 1.0)) * heat * (0.30 + 0.85 * edge) * 1.75 + hot * pow(1.0 - mu, 5.0) * 1.2; N = NORMAL; }
 	else { col = vec3(0.0); rough = 1.0; glow = vec3(1.0, 0.66, 0.34) * (4.5 * exp(-pow((mu - 0.16) * 16.0, 2.0)) + 0.5 * pow(1.0 - mu, 9.0)); }   // a hole: nothing, and the thin ring of light that went round it
 	if (h != 0.0) N = relief(N, VERTEX, h * big_ * mix(0.35, 1.0, fine));
-	NORMAL = N; ALBEDO = col; ROUGHNESS = rough; SPECULAR = 0.25; float lit = smoothstep(-0.25, 0.6, day); EMISSION = glow + air * (rim * (0.03 + 0.85 * lit) + 0.10 * pow(1.0 - mu, 1.5) * lit); ALPHA = shown; }
+	NORMAL = N; ALBEDO = col; ROUGHNESS = rough; SPECULAR = 0.25; float lit = smoothstep(-0.25, 0.6, day); EMISSION = glow + air * (rim * (0.03 + 0.85 * lit) + 0.10 * pow(1.0 - mu, 1.5) * lit); ALPHA = smoothstep(0.75 * fract(dice * 7.3), 0.75 * fract(dice * 7.3) + 0.25, shown); /* one after the other: all at once they were ghosts, one seen through the next; cloud.gdshader does the same */ if (ALPHA < 0.004) discard; }
