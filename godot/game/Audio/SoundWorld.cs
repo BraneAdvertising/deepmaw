@@ -16,7 +16,7 @@ public partial class SoundView
 
     void Listen(float dt)
     {
-        var A = Around; brawl ??= world.Match?.Brawl as Brawl;
+        var A = Around; brawl ??= world.Fights;
         if (brawl != null) foreach (var m in world.Monsters)
             {
                 if (!m.Alive || brawl[m.Id] is not { } f) continue; Challenge(m, f); if (f.Beam.Lit) { Ray(m.Id, new Vector3(f.Beam.X, f.Beam.Y, f.Beam.Z), m.R, f.Beam.Level); if (f.Beam.Hit < 0) Burn(m, f.Beam); }

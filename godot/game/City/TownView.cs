@@ -29,11 +29,13 @@ public partial class TownView : Node3D
     }
     /// <summary>A house that is open to the sky hides nothing any more; called when the city lane takes over its picture.</summary>
     public void Open(int house) { Show(house, false); Hide(where[house].at); }
+    /// <summary>Leaves a whole house out of the picture while it stands between the lens and what it looks at.</summary>
+    public void Away(int house, bool away) { if (!(away ? left.Add(house) : left.Remove(house))) return; Show(house, !away); Hide(where[house].at); } readonly HashSet<int> left = new();
     void Hide((int, int) at)
     {
         var v = new List<Vector3>(); var ix = new List<int>(); for (int q = 0; q < town.Buildings.Count; q++)
         {
-            var b = town.Buildings[q]; if (At(b) != at || b.Down > 0 || town.Opened.ContainsKey(q)) continue; if (Kind.Of(b.Shape) is { } own) { foreach (var p in own.Blocks) if (p.Y1 > 9) { float kx = 0.98f * b.W / own.W, kz = 0.98f * b.D / own.D; Hide8(b.X + p.X0 * kx, b.Y + p.Y0, b.Z + p.Z0 * kz, b.X + p.X1 * kx, b.Y + p.Y1 - 0.4f, b.Z + p.Z1 * kz); } continue; }
+            var b = town.Buildings[q]; if (At(b) != at || b.Down > 0 || left.Contains(q) || town.Opened.ContainsKey(q)) continue; if (Kind.Of(b.Shape) is { } own) { foreach (var p in own.Blocks) if (p.Y1 > 9) { float kx = 0.98f * b.W / own.W, kz = 0.98f * b.D / own.D; Hide8(b.X + p.X0 * kx, b.Y + p.Y0, b.Z + p.Z0 * kz, b.X + p.X1 * kx, b.Y + p.Y1 - 0.4f, b.Z + p.Z1 * kz); } continue; }
             if (b.H < 9 || b.Shape == 2) continue; float s = b.Shape == 4 ? 0.7f : 0.98f, h = b.Y + (b.Shape == 1 ? b.H * 0.42f : b.Shape == 3 ? b.H - 3 : b.H * 0.93f), w = b.W * s / 2, d = b.D * s / 2; Hide8(b.X - w, b.Y, b.Z - d, b.X + w, h, b.Z + d);
         }
         void Hide8(float x0, float y0, float z0, float x1, float y1, float z1) { int k = v.Count; for (int i = 0; i < 8; i++) v.Add(new((i & 1) != 0 ? x1 : x0, (i & 2) != 0 ? y1 : y0, (i & 4) != 0 ? z1 : z0)); foreach (int i in new[] { 0, 2, 3, 0, 3, 1, 5, 7, 6, 5, 6, 4, 4, 6, 2, 4, 2, 0, 1, 3, 7, 1, 7, 5, 2, 6, 7, 2, 7, 3 }) ix.Add(k + i); }

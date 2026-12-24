@@ -17,7 +17,7 @@ public sealed class FightView
 
     public void Follow(World w, Monster who, float yaw, float arm, float dt)
     {
-        var b = w?.Match?.Brawl as Brawl; var me = b?[who.Id]; bool fire = me != null && (me.RayTime > 0 || me.Charge >= 0); var now = me == null || fire || Still || !who.Alive ? null : Foe(w, b, who, me);
+        var b = w?.Fights; var me = b?[who.Id]; bool fire = me != null && (me.RayTime > 0 || me.Charge >= 0); var now = me == null || fire || Still || !who.Alive ? null : Foe(w, b, who, me);
         if (now != null) { if (foe != now && weight < 0.2f) look = 0; foe = now; held = 0.8f; } else if ((held -= dt) <= 0 || fire) held = 0;
         bool on = held > 0 && foe is { Alive: true }; weight = Num.Damp(weight, on ? 1 : 0, on ? 3 : 1.8f, dt);
         if (!on) { Swing = Num.Damp(Swing, 0, 1.8f, dt); Shift = Shift.Lerp(Vector3.Zero, 1 - MathF.Exp(-1.8f * dt)); Far = Num.Damp(Far, 1, 1.8f, dt); return; }

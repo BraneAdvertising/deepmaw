@@ -99,6 +99,8 @@ public partial class Fx : Node3D
         for (int i = Many(1.2f * r + 12); i > 0; i--) { var d = new Vector3(N(), U() * 0.9f, N()); var p = at + new Vector3(d.X * r, 1, d.Z * r); Chunks.Add(p, d * R(2, 1.1f * sp), R(0.12f, 0.6f) * MathF.Sqrt(s) * 0.7f, c * R(0.55f, 1.1f), R(8, 14), Ground(p.X, p.Z), 0, 0, R(0.35f, 1)); } Shake?.Invoke(at, Num.Clamp01(r / 40));
     }
     /// <summary>A place that burns for some seconds: flames, a column of smoke, embers. size: radius of the seat of the fire.</summary>
+    /// <summary>What burns within r of a place goes out (what it burnt on has moved away).</summary>
+    public void Quench(Vector3 at, float r) => blazes.RemoveAll(b => b.At.DistanceTo(at) < r);
     public void Fire(Vector3 at, float size, float seconds) { for (int i = 0; i < blazes.Count; i++) if (blazes[i].At.DistanceTo(at) < 0.8f * MathF.Max(size, blazes[i].Size)) { var b = blazes[i]; b.Left = MathF.Max(b.Left, seconds); b.Size = MathF.Max(b.Size, MathF.Min(size, b.Size * 1.15f)); blazes[i] = b; return; } if (blazes.Count < 64) blazes.Add(new Blaze { At = at, Size = size, Left = seconds, Phase = U() * 9 }); }
     void Burn(ref Blaze b, float dt)
     {
