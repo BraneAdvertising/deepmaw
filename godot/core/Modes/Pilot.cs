@@ -18,7 +18,7 @@ public sealed class Pilot
             if (!big && !rest && (close || small && fd < 60 * P.R || hunt || g.Setup.Kind == ModeKind.Duel && g.Elapsed > g.Setup.Truce + 20 && fd < 40 * P.R + 60))
             {
                 /* a bite is being drawn back: does it notice, and in time? */
-                bool wind = g.Brawl is Sparring s && s.Winding(foe.Id); if (wind && seen < 0) { seen = 0; react = rnd.Chance(skill) ? 0.32f - 0.22f * skill : 9; } if (!wind) seen = -1; else if ((seen += World.Dt) > react && fd < 1.3f * Sparring.Reach(foe, P)) { dodge = 0.55f; seen = -99; if (rnd.Chance(0.5f)) side = -side; }
+                bool wind = g.Brawl.Winding(foe.Id); if (wind && seen < 0) { seen = 0; react = rnd.Chance(skill) ? 0.32f - 0.22f * skill : 9; } if (!wind) seen = -1; else if ((seen += World.Dt) > react && fd < 1.3f * Sparring.Reach(foe, P)) { dodge = 0.55f; seen = -99; if (rnd.Chance(0.5f)) side = -side; }
                 if ((dodge -= World.Dt) > 0) { P.In.MoveX = -dx + dz * side; P.In.MoveZ = -dz - dx * side; P.In.Run = true; return; }
                 P.In.Run = fd > 5 * P.R; float reach = Sparring.Reach(P, foe); bool in_ = fd < (0.8f + 0.12f * skill) * reach; P.In.MoveX = dx * (fd < 0.55f * reach ? 0.1f : 1); P.In.MoveZ = dz * (fd < 0.55f * reach ? 0.1f : 1); if (in_ && w.Time > biteAt) { P.In.Bite = true; biteAt = w.Time + 0.8f + 0.9f * (1 - skill) * rnd.Next() + (1 - skill) * 0.5f; } return;
             }

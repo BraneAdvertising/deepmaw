@@ -60,8 +60,8 @@ public sealed class Profile
             if (st["enter"] is JsonObject at) foreach (var c in StoryMap.Chapters) if (LifeOf(at[c.Id]) is { } l) p.Enter[c.Id] = l;
             if (st["check"] is JsonObject k && k["chapter"] is JsonValue cv && cv.TryGetValue(out string ch) && StoryMap.Find(ch) is { } own && LifeOf(k["hero"]) is { } hero)
             {
-                p.Check = new Checkpoint { Chapter = ch, Hero = hero, Tries = Int(k["tries"]), Name = k["name"] is JsonValue nv && nv.TryGetValue(out string name) ? name : "" };
-                foreach (var g in own.Goals) if (k["counts"] is JsonObject n && Int(n[g.Id]) is > 0 and var had) p.Check.Counts[g.Id] = had; foreach (var g in Texts(k["got"])) if (Array.Exists(own.Goals, q => q.Id == g)) p.Check.Got.Add(g);
+                p.Check = new Checkpoint { Chapter = ch, Hero = hero, Tries = Math.Min(99, Int(k["tries"])), Name = k["name"] is JsonValue nv && nv.TryGetValue(out string name) ? name : "" };
+                foreach (var g in own.Goals) if (k["counts"] is JsonObject n && Int(n[g.Id]) is > 0 and var had) p.Check.Counts[g.Id] = Math.Min(1000000, had); foreach (var g in Texts(k["got"])) if (Array.Exists(own.Goals, q => q.Id == g)) p.Check.Got.Add(g);
             }
         }
         return p;

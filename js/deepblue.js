@@ -57,6 +57,7 @@ const ramp = (T, d, out) => { const x = Math.log(1 + Math.max(0, d)); for (let i
 export function uwLook(W, fog, cam, dm, bedM, nt, u, t) {
   const U = UW, sh = (1 - smoothstep(12, 60, bedM)) * (1 - smoothstep(4, 32, dm)), k = Math.exp(-dm / 60), gale = (W.waterMat && W.waterMat.uniforms.uGale && W.waterMat.uniforms.uGale.value) || 0, n = nt ? 0.2 : 1 - 0.45 * Math.min(1, gale);
   if (!nt) { fog.color.multiplyScalar(0.62); fog.color.lerp(TQL, 0.65 * sh); fog.color.multiplyScalar(1 - 0.4 * Math.min(1, gale)); }
+  if (nt) { const f = fog.color; f.setRGB(f.r * 0.34, f.g * 0.40, f.b * 0.66); }   /* moonlight: dark and blue, never turquoise */
   U.uUwB.value.copy(fog.color); ramp(DN, dm, U.uUwA.value).lerp(TQD, 0.8 * sh).multiplyScalar(n); U.uUwC.value.copy(fog.color).multiplyScalar(1.35).lerp(_c.copy(UPB).lerp(UPC, 0.35 + 0.5 * sh).multiplyScalar(n), 0.75 * k);
   const S = _s.copy(W.sunDir || U.uUwS.value); { const h = Math.hypot(S.x, S.z) || 1e-3, si = Math.min(0.72, h / 1.33 / Math.max(1e-3, S.length())); S.set(S.x / h * si, Math.sqrt(1 - si * si), S.z / h * si); }   /* the sun stands higher seen from the water */
   U.uUwS.value.copy(S); U.uUwU.value.set(S.y, -Math.hypot(S.x, S.z), 0); { const h = Math.hypot(S.x, S.z) || 1, cx = S.x / h, cz = S.z / h; U.uUwU.value.set(cx * S.y, -h, cz * S.y); U.uUwV.value.set(-cz, 0, cx); }
