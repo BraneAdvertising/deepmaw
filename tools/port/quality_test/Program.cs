@@ -1,4 +1,4 @@
-// Rules of the graphics levels against made-up graphics cards: dotnet run --project godot/test/quality
+// Rules of the graphics levels against made-up graphics cards: dotnet run --project tools/port/quality_test
 using System;
 using Deepmaw;
 

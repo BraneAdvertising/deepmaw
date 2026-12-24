@@ -1,4 +1,4 @@
-// The rules behind the graphics levels, without the engine: tested by godot/test/quality.
+// The rules behind the graphics levels, without the engine: tested by tools/port/quality_test.
 using System;
 
 namespace Deepmaw;
