@@ -3373,6 +3373,18 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - New check in ShoreChecks.cs, "the wash runs up the sand without a jump": 8.6 cm with the old formula (FAIL), 0.1 cm now. core 180 PASS, 1 FAIL (houses stop the small, known). same: only the sum of the waves changed, stored again. `--probe --gale=1` PASS. The picture of the same moment has no edge any more. Not run: the other suites, storm on the beach, the wash in motion by eye.
 - beach.gdshaderinc dry_time: the damp sand follows the slower rise, or it would darken before the water comes. Seen once (R 1, 2.6 s).
 
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 12: the real sea animals of h33/deep taken over
+- Results still owed from step 11, run while h33/nature was being joined, so not on one clean state: story 32, fight 66, modes 30 PASS, no FAIL.
+- h33/deep merged: 92 models in godot/assets/sea_life (117 MB). SeaCast draws the animals and the hunters with them; the bodies made in code stay behind --oldlife. Not taken: its changes to the web version (js/, docs/SEA.md, tools/dev/lab.sh, docs/art/r33), because the web version only gets repairs.
+- Licences: all entries are CC0 or CC-BY 4.0, listed in godot/LICENSES.md. Five plants have no entry because our own script builds them (tools/port/sea_life/plants.py). I did not read the source pages again.
+- Memory (R 2, 700 m out, under water): with all 27 models loaded at the start 1134 MB, with none 509 MB. Two causes, both repaired. (1) A model is now loaded on another thread when its animal first comes near, two at the start for the shaders. (2) The .import files of the pictures were in git without the pictures; Godot then did not take the pictures out of the .glb and put them into the scenes uncompressed. They are no longer kept, and tools/port/textures.py packs these pictures for the card when the game is built, as it does for the monsters. Now 550 MB against 521 MB with --oldlife. Both measured with packed pictures; a working copy that never ran textures.py needs more. A model once loaded stays in memory.
+- Building the game takes longer: packing all pictures took about 14 minutes here, once.
+- The nightgape is the angler giant of that branch, its lure glows and lights its teeth. The orca stands in for the sperm whale, which is not made.
+- Kept from mine: the glowing jellyfish, the reef, the wrecks and the whale skeleton (the scan of a whale fall lies too flat to be seen).
+- Tests on this state: godot/test 194 PASS, scale 17 PASS, no FAIL. story, fight and modes not run again on it.
+- Pictures: docs/art/port/dive_2.jpg.
+- Not verified: loading in play without a hitch (pictures for checks load at once), the first nightgape's shader in play, the built game, motion by eye, a real card, online.
+- Open: most of the 92 models are not used yet (reef fish, corals, octopus, jellies, crabs) but are packed into the game.
 ## 2026-12-24 Port, STREET lane, step 3: road, lights, things on the pavement, life (branch h33/city)
 - Goal, from the lead: road surface and crossings first, then lamps, signs and shop fronts, then what makes a street alive; far steps of cars earlier, no inner wheel parts at the second step, a driver's outline.
 - shaders/city/ground.gdshader (mine since today): patches with sealed rims, tar in the cracks, tracks of tyres, dirty gutters with drains, covers, worn paint, stop lines, arrows, parking strips, yellow lines, zebras; pavement of slabs with kerb stones, studs at the crossings, tree pits; more water stands in tracks and gutters. All worked out from the place, no pictures added.
@@ -3664,3 +3676,17 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - On the merged state: godot/test "206 passed, 0 failed", city "ALL GOOD", modes exit 0. `tools/port/programs.sh`: Free Play from 17:36 into the night, 60 s, RESULT PASS (0 of 173 pictures waited, 10 specializations in the background); Duel in a storm at R 6, 30 s, RESULT PASS (0 of 87, 5 in the background). Survival at 21:00 looked at in one picture, no hunter in it.
 - net_proof and the level switch were run before the merge, not again after it.
 - One game with everything warmed up takes 8.5 to 9.2 GB with the software card (pictures and buffers included): two at once were killed for lack of memory on a 16 GB machine.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 13: real corals and dwellers on the reef; the sea models shrunk
+- New game/SeaLife/ReefCast.cs, still.gdshader: thirteen real models (corals, sponges, sea fan, anemone, clam, starfish, crab, lobster) on the reef heads within 42 m of the lens, three stages of detail; octopus, moray, lionfish, puffer and stingray alone at some heads; five pods of dolphins off the coast. All follows from the number of the head and the clock. Only a picture: they cannot be eaten and give way to monsters. A coral goes with its head.
+- Cost in one picture on the reef: 72544 triangles for these corals, 26756 for the eleven big animals, 520036 in all, 69 draw calls.
+- New tools/port/sea_life/pack.py: 46 of 92 models stay, the others are out of godot/assets (they can be made again with build.py, and are in the history); licence lines of those removed are cut. Pictures lie beside the models as .webp, at most 2048 for giants, 1024 for big animals and corals, 512 for small ones, with import settings in git that pack them quickly. No second pass, textures.py is as on port/next. The folder went from 187 MB (with what Godot had taken out) to 36 MB with 49 models, before three more were removed.
+- Tests: godot/test and godot/test/scale run on this state, no FAIL. story, fight, modes not run again. Game started twice, no errors.
+- Pictures: docs/art/port/reef_3.jpg.
+- Not verified: import time of a fresh copy (here mixed with other pictures), dolphins leaping, motion by eye, the exported game (next), a real card.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 14: three minutes of swimming in the exported game
+- New game/Sea/SwimLog.cs: `--keys=swim --playfor=180` lets the hero walk into the sea, swim out, dive and leap, and go down into the deep; at the end the longest pictures and what was made in them are printed. Works in the exported game.
+- Linux export of this state (tools/port/game.sh's steps without textures.py, so the monsters' pictures were in their quick form): 734 MB unpacked, 676 MB of it the game file. Not zipped, so nothing said about the 200 MB.
+- Run without drawing (--headless, R 1.5, 180 s, down to 88 m): 26073 pictures, middle 7 ms, 99 of 100 under 8 ms, longest 33 ms at 0.1 s; in the sea the longest was 25 ms at 174.3 s, with nothing made in it (cause not looked for). 51 pieces were made in play, the longest took 0.9 ms, none in a picture over 9 ms. So fetching the models does not stop the processor. This says nothing about sending pictures to the card.
+- The same with drawing (software) was still running at this commit.

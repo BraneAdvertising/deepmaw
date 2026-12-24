@@ -93,7 +93,7 @@ public partial class Main : Node3D
         if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); Lap.Mark("monsters"); camera.Follow(clock.Blend, (float)delta); Lap.Mark("camera"); if (Arg("close") != null && Nearest() is { } near) { float c = ArgF("close", 12), q = near.Yaw + 0.7f; var o = new Vector3(near.X, near.Y + 1.5f, near.Z); camera.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); } sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); Lap.Mark("sea"); stage.Draw(clock.Blend, camera, Player, (float)delta); Lap.Mark("stage"); splash.Draw((float)delta); Lap.Mark("splashes"); Waters((float)delta); Lap.Mark("under water, reef, drift");  Lap.Mark("effects");
         hud.Text = $"{Ui.UiSettings.Length(Growth.ModelHeight * Player.R)} tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls"; Lap.Mark("text");
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
-        if (playFor > 0 && World.Time >= playFor) { playFor = 0; GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); QuitGuard.Now(GetTree()); }
+        SwimLog.Frame(Player, World.Time); if (playFor > 0 && World.Time >= playFor) { playFor = 0; SwimLog.Tell(); GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); QuitGuard.Now(GetTree()); }
     }
     /// <summary>Plays on without drawing until something is so (tests).</summary>
     public IslesView Isles => isles;
@@ -121,7 +121,7 @@ public partial class Main : Node3D
     public Action Drive; public Fx Effects => stage.Fx; Fx fx => stage.Fx; public void ByHand() => shot = null; /* for a camera that was put somewhere else: who is in the picture is decided anew */ public void Again() => stage.Draw(1, camera, Player, 0);
     void Breathe()
     {
-        Drive?.Invoke();
+        Drive?.Invoke(); if (SwimLog.On) SwimLog.Drive(Player, World, camera);
         if (Arg("keys") == "breach") { bool leap = World.Time > shotAfter - ArgF("lead", 2.5f); Player.In.Down = !leap; Player.In.Jump = leap && World.Time < shotAfter - ArgF("lead", 2.5f) + 3.3f; }   // for pictures: down, then up and out of the water --lead seconds before the end
         if (Nearest() is { } v) camera.Yaw = MathF.Atan2(v.X - Player.X, v.Z - Player.Z) + ArgF("side", 0.35f);   // --look=army [--kind=Tank]: the camera turns to the nearest vehicle; --close=12: it stands beside it
         int l = (int)ArgF("breath", 0); if (l == 0 || World.Match?.Brawl is not Core.Combat.Brawl b || b[Player.Id] is not { } f) return; Player.Powers.SetLevel(Power.Ray, l); f.Heat = 1; f.HeatLock = 0; Player.In = default; Player.In.Breath = true; Player.In.AimYaw = ArgF("yaw", Player.Yaw) + ArgF("aim", 0) * MathF.Sin(World.Time * 1.3f); Player.In.AimPitch = ArgF("rise", 0);
