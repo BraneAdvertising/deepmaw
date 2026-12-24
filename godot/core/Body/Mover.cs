@@ -28,7 +28,7 @@ public sealed partial class Mover
     /// <summary>One picture. The place is that of the monster between two steps of the rules.</summary>
     public void Update(Monster m, IGround ground, float x, float y, float z, float yaw, float r, float dt, Combat.Fighter fight = null)
     {
-        dt = Math.Clamp(dt, 1e-4f, 0.1f); time += dt; Landed = 0; float size = Math.Clamp(r, 0.7f, 30); soft = MathF.Sqrt(1.4f / MathF.Max(1.4f, size));
+        dt = Math.Clamp(dt, 1e-4f, 0.1f); time += dt; Landed = 0; float size = Math.Clamp(r, 0.7f, 60); soft = MathF.Sqrt(1.4f / MathF.Max(1.4f, size));
         float hs = MathF.Sin(yaw), hc = MathF.Cos(yaw); Acts(m, fight, r, dt); yaw += spin; float s = MathF.Sin(yaw), c = MathF.Cos(yaw); bool jump = fresh || MathF.Abs(r / Scale - 1) > 0.2f || MathF.Abs(x - px) + MathF.Abs(z - pz) + MathF.Abs(y - py) > (3 + 20 * dt) * r;
         float ax = 0, az = 0, ay = 0, turned = 0;
         if (jump) { vx = m.Vx / r; vz = m.Vz / r; omega = 0; }
@@ -62,7 +62,7 @@ public sealed partial class Mover
 
         // ---- blows to the masses: speeding up, stopping, landing, footfalls
         float af = ax * s + az * c, al = ax * c - az * s; lean.V -= (af > 0 ? 0.2f : 0.34f) * af; tilt.V += 0.2f * al; neckX.V -= (af > 0 ? 0.16f : 0.34f) * af - 0.6f * ay; neckY.V -= 0.02f * omega * dt * 60; danglerX.V -= 0.8f * af; danglerZ.V += 0.8f * al - 0.3f * turned * 6; squash.V -= 1.4f * ay;
-        hung = fight is { Holder: >= 0 } && y > g0 + 0.25f * r && m.Depth <= 0; /* lifted off the ground by the jaws of another */ Step(m, ground, jump, walking, w, stride, rate, s, c, r, dt);
+        thud = ay; hung = fight is { Holder: >= 0 } && y > g0 + 0.25f * r && m.Depth <= 0; /* lifted off the ground by the jaws of another */ Step(m, ground, jump, walking, w, stride, rate, s, c, r, dt);
         float k = C.Stiff * soft; squash.Step(0, 1.4f * k, C.Damping, dt); lean.Step(0, k, C.Damping, dt); tilt.Step(-Math.Clamp(0.05f * vm * omega, -0.1f, 0.1f), k, 0.5f, dt); neckX.Step(0, 1.3f * k, C.Damping, dt); neckY.Step(0, 1.1f * k, 0.5f, dt); danglerX.Step(0, 8 * soft, 0.16f, dt); danglerZ.Step(0, 8 * soft, 0.16f, dt);
         Mimic(m, fight, r, dt); Trunk(m, w, dt); OpenUp(); Breathe(m, ground, y, r, dt); if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); MouthToPaws(); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); world = ground; Legs(m, s, c, r, dt); world = null; hasAim = false; Serve(r, dt); Follow(m, w, turned, af, al, ground, s, c, r, dt); fresh = false;
     }
@@ -200,6 +200,7 @@ public sealed partial class Mover
     }
 
     /// <summary>The tail is a chain of slow followers that keep their heading in the world: a turn leaves it behind, a stop runs down to its tip, and it lies on the ground it drags over. Lure and ears nod after the head.</summary>
+    float thud;
     void Follow(Monster m, float w, float turned, float af, float al, IGround ground, float s, float c, float r, float dt)
     {
         int n = Rig.Tail.Length; var P = Pose;
@@ -233,6 +234,6 @@ public sealed partial class Mover
         float lx = Math.Clamp(danglerX.X, -0.4f, 0.4f), lz = Math.Clamp(danglerZ.X, -0.4f, 0.4f);
         for (int i = 0; i < Rig.Lure.Length; i++) P.Turn[Rig.Lure[i]] = Pose.Euler((0.3f + 0.2f * i) * lx + 0.06f * MathF.Sin(time * 1.7f + i), 0, (0.3f + 0.12f * i) * lz + 0.05f * MathF.Sin(time * 1.1f + i));
         for (int i = 0; i < Rig.Ears.Length; i++) P.Turn[Rig.Ears[i]] = Pose.Euler(0.4f * lx - 0.2f * walk, 0, 0.4f * lz);
-        if (Swim > 0 && wave[(int)Species].Tip > 0) SwimWave(false); P.Solve();
+        if (Swim > 0 && wave[(int)Species].Tip > 0) SwimWave(false); Loose(m, af, al, thud, r, dt); P.Solve();
     }
 }

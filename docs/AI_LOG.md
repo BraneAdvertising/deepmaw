@@ -3832,3 +3832,11 @@ Goal: a Windows file for the owner; all lanes on one state.
 - Stairs in front of houses are only in the picture, the rules and this lane's ground do not know them: small monsters walk through them.
 - Net test (tools/port/net_test) on this branch at b221e060's parent: 11 FAIL; on an untouched port/next 302b40a5's second parent: 12 FAIL, the same kinds (knock-downs begin and end, hunters' moods). So none from the leap out of the sea.
 - Pictures: docs/art/port/kaiju_reel20.jpg (GORMAUL 20 m), docs/art/port/kaiju_roof.jpg.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): loose flesh, rattling plates, slower giants
+- Goal (lead session): every move judged by weight: longer follow-through and settling of hips, tail, fur and plates on larger bodies.
+- core/Body/Mover.Flesh.cs (new, after js/weight.js): belly, throat, thighs and flanks are lagging masses kicked by footfalls, stops, landings and blows; quills and gill fans shiver; FERROX's cowls, stacks and shutters rattle instead. shaders/kaiju_flesh.gdshaderinc moves skin and fur (FERROX and distant bodies: off).
+- core/Body/Mover.cs: springs go on getting slower up to 60 m (before: 30 m).
+- Tests: godot/test/FleshChecks.cs (new): settled after 1.3 s at 1.4 m and 4.5 s at 20 m for DEEPMAW; a pose costs 0.019 ms, no garbage. Looked at as strips from the side (stop, walk), no tears in the skin.
+- Looked at as well, part 2 of the moves: all blows of GORMAUL at 20 m through the player's camera (tools/dev/fstrip.sh): bite, blow, sweep, stomp, ray, dash, guard. Nothing to mend.
+- Not verified: the cost of the shader on a real card; the wobble in motion (only stills looked at).

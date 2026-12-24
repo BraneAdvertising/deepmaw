@@ -57,7 +57,7 @@ public partial class KaijuView : Node3D
         mv.Update(m, ground, nx, ny, nz, m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
         float left = Left(out var mouth); var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
         Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root); placed = root;
-        var it = bodies[shown]; var body = it.Bones; Dress(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
+        var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }
         if (mv.Lick != 1 || it.Licks) { it.Licks = mv.Lick != 1; if (it.Tongue == -2) it.Tongue = body.FindBone("tongue_1"); if (it.Tongue >= 0) body.SetBonePoseScale(it.Tongue, new Vector3(1, 1, mv.Lick)); }
@@ -84,6 +84,13 @@ public partial class KaijuView : Node3D
         int broken = Mathf.FloorToInt(mv.Broken * (b.Plates.Count + 0.99f)); while (b.Broken < broken && b.Broken < b.Plates.Count) b.Pack.Break(b.Plates[b.Broken++], true); while (b.Broken > broken) b.Pack.Break(b.Plates[--b.Broken], false);
         if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("charge"), b.Lit); }
         if (Mathf.Abs(b.Hurt - mv.Wounds) > 0.006f || mv.Wounds == 0 && b.Hurt != 0) { b.Hurt = mv.Wounds; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("hurt"), b.Hurt); }
+    }
+    readonly Vector4[] softAt = new Vector4[Mover.Softs], softBy = new Vector4[Mover.Softs], softLate = new Vector4[Mover.Softs]; bool soft;
+    /// <summary>Belly, throat, thighs and flanks to the skin and the fur, while they move and are near enough to be seen.</summary>
+    void Flesh(Body b, Mover mv)
+    {
+        bool on = mv.Wobble > 0.001f && level == 0; if (!on && !soft) return; soft = on; for (int i = 0; i < Mover.Softs; i++) { var a = mv.SoftAt[i]; var y = mv.SoftBy[i]; var z = mv.SoftLate[i]; softAt[i] = new(a.X, a.Y, a.Z, a.W); softBy[i] = new(y.X, y.Y, y.Z, y.W); softLate[i] = new(z.X, z.Y, z.Z, z.W); }
+        void Give(ShaderMaterial h) { h.SetShaderParameter(Names.Of("fleshy"), on ? 1f : 0f); if (!on) return; h.SetShaderParameter(Names.Of("flesh_at"), softAt); h.SetShaderParameter(Names.Of("flesh_by"), softBy); h.SetShaderParameter(Names.Of("flesh_late"), softLate); } foreach (var h in b.Hides) Give(h); if (b.Plain.TryGetValue("fur", out var fur)) Give(fur);
     }
     int level; FerroxJets jets;
     /// <summary>What is torn off is drawn in to a stump; it grows out again from there.</summary>
