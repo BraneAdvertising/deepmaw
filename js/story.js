@@ -120,6 +120,11 @@ function save(p) { const s = JSON.stringify(p); try { localStorage.setItem(KEY, 
 /** has a story been started? (the menu's "Continue") */
 export function hasProgress() { const p = progress(); return p.seen || p.done.length > 0; }
 /** "New story": forget which chapters are done, and show the newsreel again */
+/** defeats of one chapter in this visit: after the second one (and every one after it) the end screen offers a step down in difficulty */
+const FELL = {}; export const fellIn = (id) => { FELL[id] = (FELL[id] || 0) + 1; };
+export function fellTwice(id) { return FELL[id] >= 2 && progress().diff !== 'easy'; }
+/** one step easier, for this and all later chapters (the menu changes it back). Returns its name */
+export function easier() { const d = progress().diff === 'hard' ? 'normal' : 'easy'; setDiff(d); return d; }
 export function setDiff(k) { const p = progress(); if (p.diff !== diffOf(k)) { p.diff = diffOf(k); save(p); } }
 export function resetProgress() { save({ done: [], seen: false, at: {}, diff: progress().diff }); try { localStorage.removeItem('dm_story_rival'); } catch (e) { /* private mode */ } }
 /** the saved chapter from its beginning again: its checkpoint is forgotten */
@@ -370,7 +375,7 @@ export class Story {
   }
   keepCheck(c) { const p = progress(); p.cp = c; save(p); }
   /** Game.endScreen / the pause menu: the match from the last checkpoint, or null */
-  checkCfg(fell) { return this.check && !this.done ? this.check.cfg(fell) : null; }
+  checkCfg(fell) { if (fell) fellIn(this.ch.id); return this.check && !this.done ? this.check.cfg(fell) : null; }
   /** the end screen's buttons: the next chapter if it is playable */
   nextCfg() { const nx = nextOf(this.ch.id), ok = this.done && nx && nx.ready; if (ok && this.carry) { try { this.carry.endBlock(nx); } catch (e) { console.error('carry', e); } } return ok ? storyCfg(nx.id) : null; }
   /** Game.endScreen, before it reads the hero's numbers */

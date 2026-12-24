@@ -14,7 +14,7 @@ const PREY = [['boat', 5], ['fishboat', 4], ['sailboat', 4], ['whale', 7]];
 
 export class Deep {
   constructor(g, story) {
-    this.g = g; this.story = story; this.ambush = 0; this.rams = 0; this.t = 0; this.revealed = false; this.prey = []; this.preyT = 2; this.flash = 0;
+    this.g = g; this.story = story; this.ambush = 0; this.rams = 0; if (g.cfg.cp) { this.ambush = Math.min(6, g.cfg.cp.sys.ambush | 0); this.rams = g.cfg.cp.sys.rams | 0; } this.t = 0; this.revealed = false; this.prey = []; this.preyT = 2; this.flash = 0;
     const P = g.player, night = g.cfg.mood === 'night';
     this.sw = new Swimmer(P, g, { player: true, open: OPEN, openK: 0.45 /* the hero dives sooner than the machine can follow */, onStrike: (k, x) => this.onStrike(k, x) });
     this.view = new UnderView(g, { night }); this.view.warm(); this.input = new DiveInput(g, this.sw);
