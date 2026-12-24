@@ -37,8 +37,15 @@ public sealed class HostSession
         if (match.Length > 1000) throw new ArgumentException("match settings too long");
         _net = net; _sim = sim; _seats = Math.Clamp(players, 1, NetConst.MaxPlayers); _match = match.ToArray(); _g = new Guest[_seats]; _in = new PlayerInput[_seats];
         for (int i = 0; i < _seats; i++) _g[i] = new Guest { Seat = i }; for (int i = 0; i < Ring; i++) _past[i] = new Frame();
-        _g[0].In = true; _g[0].Actor = sim.Join(0, species);
+        _g[0].In = true; _g[0].Species = species; _g[0].Actor = sim.Join(0, species);
     }
+    /// <summary>Another match with the same people: everybody keeps the seat, gets the word, builds the new world and comes in again.</summary>
+    public HostSession(HostSession old, INetSim sim, ReadOnlySpan<byte> match) : this(old._net, sim, old._seats, old._g[0].Species, match)
+    {
+        for (int s = 1; s < _seats; s++) { Guest o = old._g[s]; if (!o.In) continue; _g[s].Token = o.Token; _g[s].GoneAt = 0; var w = new BitWriter(_out); w.U((uint)Msg.Again, 8); Send(o.Peer, _out.AsSpan(0, w.Bytes), true); }
+    }
+    /// <summary>the line of that seat is cut, but it may still come back</summary>
+    public bool Waiting(int seat) => !_g[seat].In && _g[seat].GoneAt >= 0;
     /// <summary>every lasting change so far, in order</summary>
     public IReadOnlyList<WorldEvent> Log => _log;
     public int ActorOf(int seat) => _g[seat].Actor;
@@ -95,6 +102,7 @@ public sealed class HostSession
     private void Hello(int peer, ref BitReader r)
     {
         int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (r.Bad) return;
+        if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (_g[s].In && _g[s].Token == token) { if (_g[s].Peer == peer) return; int was = _g[s].Peer; Leave(_g[s], true); _net.Drop(was); }   // it noticed the cut line sooner than this side
         Guest? seat = null; if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Token == token) seat = _g[s];   // back after a lost line: the old place
         if (seat == null && ver == NetConst.Version && !Closed) { for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
         var w = new BitWriter(_out);

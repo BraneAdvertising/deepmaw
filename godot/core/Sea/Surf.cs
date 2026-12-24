@@ -41,7 +41,7 @@ public sealed partial class Sea
     /// <summary>The edge of the wash runs up in tongues.</summary>
     float RunSize(int j, float u) => 0.46f * (1 + 0.8f * Gale) * WaveSize(j, u) * (0.62f + 0.45f * Ring(u, 1200, j + 12000) + 0.31f * Ring(u, 4100, j + 15000));
     /// <summary>The wash: up the sand fast, back slowly. Height of its edge over the still sea.</summary>
-    float RunUp(float q, float u) { float n = MathF.Floor(q), f = q - n; return RunSize((int)n, u) * MathF.Pow(f + 0.02f, 0.45f) * MathF.Exp(-3.2f * f) - 0.02f; }
+    float RunUp(float q, float u) { float n = MathF.Floor(q), f = q - n; return MathF.Max(RunSize((int)n, u) * Num.Smooth(0, 0.2f, f) * MathF.Pow(f + 1e-6f, 0.45f) * MathF.Exp(-3.2f * f), RunSize((int)n - 1, u) * MathF.Pow(f + 1, 0.45f) * MathF.Exp(-3.2f * (f + 1))) - 0.02f; }
 
     /// <summary>Which wave is where: a crest passes this place whenever it is a whole number, and that number is the wave (see WaveAt).</summary>
     public float Phase(float s, float x, float z, float time) => (time + Travel(s)) / Period + Bend(x, z);

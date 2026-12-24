@@ -12,9 +12,11 @@ public sealed class HudState
     public readonly List<Rival> Rivals = new();
     public readonly List<Goal> Goals = new(); public string GoalsTitle = "";
     public readonly List<MapDot> Dots = new(); public Godot.Texture2D Map; public float Yaw;
+    /// <summary>Which part of the picture Map the small map shows: the place in its middle (0..1 of the picture) and how large (1 = all of it). Lands: islands beyond it, from the map's middle, 1 = its whole width. LandsAt changes with them.</summary>
+    public float MapX = 0.5f, MapY = 0.5f, MapZoom = 1; public bool HomeGone; public int LandsAt; public readonly List<Land> Lands = new(); public struct Land { public float X, Y, R; public bool Town; }
     public int Mult = 1; public float MultNext, MultLeft; public double Score;   // the frenzy: x2 to x10, 0..1 to the next, 0..1 of the time left
     /// <summary>Signs over the world: X, Y 0..1 on the screen; Off = outside it, then Angle points there. Moved for every picture.</summary>
-    public readonly List<Mark> Marks = new(); public enum MarkKind { Prize, Bounty, Rival } public struct Mark { public MarkKind Kind; public float X, Y, Angle; public bool Off; public string Species, Text; }
+    public readonly List<Mark> Marks = new(); public enum MarkKind { Prize, Bounty, Rival, Goal } public struct Mark { public MarkKind Kind; public float X, Y, Angle; public bool Off; public string Species, Text; }
     /// <summary>Set while the player is a person on foot (Survival); the blocks show that person instead of a monster. Danger: 0 unseen, 1 searched for, 2 seen.</summary>
     public Walker Foot; public sealed class Walker { public float Stamina = 1, LidWait, Under; public bool Winded, Sprint, Crouch, Dive; public int Flares, Danger; public string Use = ""; }
     /// <summary>A fight that needs the player's hands: Held = in a rival's jaws, Shove = shoving match. Share 0..1: how nearly free, or who is winning (0.5 = even). Lost: the parts that are gone, in words.</summary>

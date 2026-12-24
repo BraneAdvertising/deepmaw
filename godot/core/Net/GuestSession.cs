@@ -3,7 +3,7 @@ using System;
 
 namespace Deepmaw.Net;
 
-public enum GuestState { Connecting, Playing, Refused, Ended, Lost }
+public enum GuestState { Connecting, Playing, Refused, Ended, Lost, /* the host begins another match: make a new session with the same token */ Again }
 
 /// <summary>
 /// A guest's side. Its own body answers at once (predicted with the host's own rule, set right when the host's word differs, the difference eased away); everybody else is shown a moment in the past,
@@ -82,6 +82,7 @@ public sealed class GuestSession
             var r = new BitReader(_buf.AsSpan(0, len)); var m = (Msg)r.U(8);
             if (m == Msg.Refused) { Why = (Refusal)r.U(8); State = GuestState.Refused; }
             else if (m == Msg.Bye) State = GuestState.Ended;
+            else if (m == Msg.Again) { if (State == GuestState.Playing) { State = GuestState.Again; return; } }
             else if (m == Msg.Welcome && State == GuestState.Connecting) Welcome(ref r);
             else if (State != GuestState.Playing) continue;
             else if (m == Msg.Event) TakeEvents(ref r);
@@ -135,7 +136,7 @@ public sealed class GuestSession
         Frame? lo = null, hi = null; uint bit = 1u << actor; foreach (Frame f in _snap) { if (f.Tick < 0 || (f.Present & bit) == 0) continue; if (f.Tick <= _view) { if (lo == null || f.Tick > lo.Tick) lo = f; } else if (hi == null || f.Tick < hi.Tick) hi = f; }
         a = default; x = y = z = 0; if (lo == null && hi == null) return false; if (lo == null) { lo = hi; hi = null; } ref ActorState p = ref lo!.A[actor]; a = p;
         const int alive = (int)ActorFlags.Alive; if (hi != null && (hi.A[actor].Flags & lo!.A[actor].Flags & alive) == 0) { x = p.X / NetConst.Unit; y = p.Y / NetConst.Unit; z = p.Z / NetConst.Unit; _sim.Between(ref a, hi.A[actor], _view); }   // swallowed, or back at the beach: it does not glide there
-        else if (hi != null) { ref ActorState q = ref hi.A[actor]; float u = (float)((_view - lo.Tick) / (hi.Tick - lo.Tick)); x = (p.X + (q.X - p.X) * u) / NetConst.Unit; y = (p.Y + (q.Y - p.Y) * u) / NetConst.Unit; z = (p.Z + (q.Z - p.Z) * u) / NetConst.Unit; a.Yaw = p.Yaw + (int)(Turn(q.Yaw - p.Yaw) * u); a.Size = p.Size + (int)((q.Size - (float)p.Size) * u); _sim.Between(ref a, q, _view); }
+        else if (hi != null) { ref ActorState q = ref hi.A[actor]; float u = (float)((_view - lo.Tick) / (hi.Tick - lo.Tick)); if (Math.Abs((long)q.X - p.X) + Math.Abs((long)q.Z - p.Z) > 20L * p.Size / 16 + 20 * 1024) u = 0;   /* put somewhere else: it does not glide there */ x = (p.X + (q.X - p.X) * u) / NetConst.Unit; y = (p.Y + (q.Y - p.Y) * u) / NetConst.Unit; z = (p.Z + (q.Z - p.Z) * u) / NetConst.Unit; a.Yaw = p.Yaw + (int)(Turn(q.Yaw - p.Yaw) * u); a.Size = p.Size + (int)((q.Size - (float)p.Size) * u); _sim.Between(ref a, q, _view); }
         else { float t = (float)Math.Clamp(_view - lo.Tick, 0, NetConst.Rate / 4) / NetConst.Rate; x = (p.X + p.VX * t) / NetConst.Unit; y = (p.Y + p.VY * t) / NetConst.Unit; z = (p.Z + p.VZ * t) / NetConst.Unit; }
         return true;
     }

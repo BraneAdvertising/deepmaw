@@ -68,7 +68,7 @@ public sealed partial class Mover
     /// <summary>Trunk, neck and hips in the water; the pose on foot is already there and gives way by Swim.</summary>
     void SwimTrunk()
     {
-        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k, at = (swimPitch * (1 - 0.6f * Dived) + slant) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
+        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k, at = (swimPitch * (1 - 0.6f * Dived) + slant + (C.Machine ? 0.045f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
         P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, bank * k) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
         if (W.Lie > 0)
         {
@@ -108,6 +108,10 @@ public sealed partial class Mover
     /// <summary>A limb in the water, blended over the limb that stands (degrees: forward, outward, elbow or knee).</summary>
     void SwimLimb(Rig.Limb l)
     {
+        if (C.Machine && !l.Fore)   // no stroke: both legs locked out straight behind, close together, the thrusters at their ends
+        {
+            var h = Pose.Q[Rig.Hips]; var back = Vector3.Normalize(Vector3.Transform(new Vector3((l.Left ? -1 : 1) * 0.10f, -1, -0.06f), h)); var to = Vector3.Lerp(Pose.P[l.End], Pose.P[l.Upper] + 0.985f * l.Length * back, Swim); var turn = Quaternion.Slerp(Pose.Q[l.End], h * Quaternion.CreateFromAxisAngle(Vector3.UnitX, 1.25f), Swim); Pose.Reach(l, to, turn); if (l.Toe >= 0) Pose.Bone(l.Toe); return;
+        }
         float half = l.Left ? 0 : 0.5f, a = Num.Tau * (Stroke + half), s = MathF.Sin(a), c = MathF.Cos(a), k = strength, k2 = 0.55f + 0.45f * MathF.Min(1.2f, k), fin = MathF.Max(brake, MathF.Max(0, (l.Left ? 1 : -1) * curve)), arm, raise, elbow, hip, knee, spread = 4;
         switch (Species)
         {

@@ -51,8 +51,9 @@ public struct ActorState
     public int Stride { readonly get => _f[19]; set => _f[19] = value; }   // 1/4096 turns
     public int Rooted { readonly get => _f[20]; set => _f[20] = value; }   // ticks the feet stay planted
     public int Depth { readonly get => _f[21]; set => _f[21] = value; }   // of the water it stood in one step ago
-    public int MoveK { readonly get => _f[22]; set => _f[22] = value; }   // 1/1000: what wounds and holds leave of walking
-    public int TurnK { readonly get => _f[23]; set => _f[23] = value; }   // 1/1000
+    public int MoveK { readonly get => _f[22] & 0xffff; set => _f[22] = _f[22] & ~0xffff | Math.Clamp(value, 0, 0xffff); }   // 1/1000: what wounds and holds leave of walking
+    public int TurnK { readonly get => _f[22] >> 16; set => _f[22] = _f[22] & 0xffff | Math.Clamp(value, 0, 0x7fff) << 16; }   // 1/1000
+    public int Sunk { readonly get => _f[23]; set => _f[23] = value; }   // under the place where it would float, as X
     public int GuardYaw { readonly get => _f[24]; set => _f[24] = value; }   // 65536: none
     public int Speedy { readonly get => _f[25]; set => _f[25] = value; }   // 1/1000: SpeedMul
     public int DownAt { readonly get => _f[26]; set => _f[26] = value; }   // tick at which it was beaten last
@@ -142,7 +143,7 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 5, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 8, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     public const int SnapEvery = 3;         // 20 snapshots a second
     public const int InputEvery = 2;        // 30 input packets a second, each with the last Repeat steps: two lost in a row cost nothing
     public const int Repeat = 8;
@@ -152,5 +153,5 @@ public static class NetConst
     public const int BuildTicks = 60 * Rate; // ... but one who has just come in (not yet heard for five seconds) builds the island and its first pictures, and cannot speak meanwhile
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again }
 public enum Refusal : byte { Full = 1, Version, Closed }

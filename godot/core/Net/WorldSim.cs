@@ -12,10 +12,10 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim : INetSim
 {
-    public const byte Gone = 1, Fallen = 2, New = 3; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128, Dash = 256, Stomp = 512, Atomic = 1024;
+    public const byte Gone = 1, Fallen = 2, New = 3; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128, Dash = 256, Stomp = 512, Atomic = 1024, /* ready in the lobby, another match at the end */ Yes = 2048;
     public readonly World World; private readonly bool _host; private readonly ActorState[] _a = new ActorState[NetConst.MaxActors]; private readonly int[] _seat = new int[NetConst.MaxActors]; private readonly List<WorldEvent> _new = new(256); private int _taken; private bool[] _was = Array.Empty<bool>(), _lay = Array.Empty<bool>(); private Monster? _guess;
     /// <summary>born: makes the body of a player who comes to that seat (species as asked)</summary>
-    public WorldSim(World world, bool host, Func<int, int, Monster>? born = null) { World = world; _host = host; Array.Fill(_seat, -1); _make = born ?? ((seat, species) => Shore(world, seat, species)); Watch(); _first = _seen; for (int i = 0; i < world.Monsters.Count; i++) Take(i); if (host) { world.Systems.Add(Brawl); world.Systems.Add(new Rules { S = this }); Brawl.Eyes = Eyes; } else Brawl.Open = false; ForcesBegin(); TownBegins(); }
+    public WorldSim(World world, bool host, Func<int, int, Monster>? born = null, PartySetup? party = null) { World = world; Party = party; _host = host; Array.Fill(_seat, -1); _make = born ?? ((seat, species) => Shore(world, seat, species)); Watch(); _first = _seen; for (int i = 0; i < world.Monsters.Count; i++) Take(i); if (party != null) { world.Match = Match = new Core.Modes.Match(world, party.Rules(), Brawl, world.Town, host); } if (host) { if (party == null) { world.Systems.Add(Brawl); world.Systems.Add(new Rules { S = this }); } Brawl.Eyes = Eyes; } else Brawl.Open = false; ForcesBegin(); TownBegins(); }
     private readonly Func<int, int, Monster> _make;
     /// <summary>side by side on the beach</summary>
     public static Monster Shore(World w, int seat, int species, float r = 0.4f) { float th = 1 + seat * MathF.Max(6, 3.2f * r) / w.Island.CoastAt(1), d = w.Island.CoastAt(th) - (6 + 3 * r); return new Monster((Species)Math.Clamp(species, 0, 3), MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))); }
@@ -30,15 +30,15 @@ public sealed partial class WorldSim : INetSim
     // ---- host
     public void Step(int tick, ReadOnlySpan<PlayerInput> inputs)
     {
-        _tick = tick; int before = World.Events.Count; for (int i = 0; i < Math.Min(World.Monsters.Count, NetConst.MaxActors); i++) { int s = _seat[i]; if (s >= 0 && s < inputs.Length) World.Monsters[i].In = Unpack(inputs[s]); }
-        World.Step(); int n = Math.Min(World.Monsters.Count, NetConst.MaxActors); for (int i = 0; i < n; i++) { Take(i); if (_seat[i] >= 0) { Put(World.Monsters[i], _a[i]); PutFight(World.Monsters[i], _a[i]); } } Missing(); TownStep(); Moments(before);
+        _tick = tick; int before = World.Events.Count; for (int i = 0; i < Math.Min(World.Monsters.Count, NetConst.MaxActors); i++) { int s = _seat[i]; if (s >= 0 && s < inputs.Length) { PlayerInput p = inputs[s]; if (Party != null) { Voted(s, (p.Buttons & Yes) != 0); if (Frozen) { p.MoveX = p.MoveZ = 0; p.Buttons = 0; } } World.Monsters[i].In = Unpack(p); } }
+        PartyBefore(); World.Step(); PartyAfter();  int n = Math.Min(World.Monsters.Count, NetConst.MaxActors); for (int i = 0; i < n; i++) { Take(i); if (_seat[i] >= 0) { Put(World.Monsters[i], _a[i]); PutFight(World.Monsters[i], _a[i]); } } Missing(); TownStep(); Moments(before);
     }
     public int ActorCount => Math.Min(World.Monsters.Count, NetConst.MaxActors);
     public ref ActorState Actor(int i) => ref _a[i];
     public int Join(int seat, int species)
     {
-        for (int i = 0; i < _seat.Length; i++) if (_seat[i] == -2 - seat) { _seat[i] = seat; World.Monsters[i].IsPlayer = true; return i; }
-        Monster m = World.Add(_make(seat, species)); m.IsPlayer = true; _seat[m.Id] = seat; Enter(m, false); Take(m.Id); Put(m, _a[m.Id]); return m.Id;
+        for (int i = 0; i < _seat.Length; i++) if (_seat[i] == -2 - seat) { _seat[i] = seat; World.Monsters[i].IsPlayer = true; Sat(seat, i); return i; }
+        Monster m = World.Add(_make(seat, species)); m.IsPlayer = true; _seat[m.Id] = seat; Enter(m, false); Take(m.Id); Put(m, _a[m.Id]); Sat(seat, m.Id); return m.Id;
     }
     /// <summary>the body stays where it is, for its player to come back to or for the computer to take (core/Ai: IsPlayer is false now)</summary>
     public void Leave(int seat) { for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat) { _seat[i] = -2 - seat; World.Monsters[i].IsPlayer = false; World.Monsters[i].In = default; } }
@@ -46,9 +46,9 @@ public sealed partial class WorldSim : INetSim
     {
         Monster m = World.Monsters[i]; ref ActorState a = ref _a[i]; a.X = Q(m.X); a.Y = Q(m.Y); a.Z = Q(m.Z); a.VX = Q(m.Vx); a.VY = Q(m.Vy); a.VZ = Q(m.Vz); a.Yaw = Turn16(m.Yaw); a.AimYaw = Turn16(m.In.AimYaw); a.AimPitch = (int)(m.In.AimPitch * 1000);
         a.Size = (int)MathF.Round(m.R * NetConst.SizeUnit); a.Flags = (m.Alive ? (int)ActorFlags.Alive : 0) | (m.Air ? (int)ActorFlags.Air : 0) | (m.Depth > 0.3f * m.R ? (int)ActorFlags.Water : 0); a.Food = (int)(1000 * m.Stomach / m.Mass);
-        a.KnockX = Q(m.KnockX); a.KnockZ = Q(m.KnockZ); a.Heavy = (int)MathF.Round(m.Heavy * 4096); a.Stride = (int)MathF.Round(m.Stride * 4096); a.Rooted = (int)MathF.Round(m.RootedFor * NetConst.Rate); a.Species = (int)m.Species; a.Depth = Q(m.Depth); a.Turning = (int)MathF.Round(m.Turning * 1000); a.Seat = _seat[i] >= 0 ? _seat[i] : -1; TakeFight(i, ref a);
+        a.KnockX = Q(m.KnockX); a.KnockZ = Q(m.KnockZ); a.Heavy = (int)MathF.Round(m.Heavy * 4096); a.Stride = (int)MathF.Round(m.Stride * 4096); a.Rooted = (int)MathF.Round(m.RootedFor * NetConst.Rate); a.Species = (int)m.Species; a.Depth = Q(m.Depth); a.Sunk = Q(m.Sunk); a.Turning = (int)MathF.Round(m.Turning * 1000); a.Seat = _seat[i] >= 0 ? _seat[i] : -1; TakeFight(i, ref a);
     }
-    private static void Put(Monster m, in ActorState a) { m.X = a.X / NetConst.Unit; m.Y = a.Y / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.Vx = a.VX / NetConst.Unit; m.Vy = a.VY / NetConst.Unit; m.Vz = a.VZ / NetConst.Unit; m.Yaw = a.Yaw * (Num.Tau / 65536); m.KnockX = a.KnockX / NetConst.Unit; m.KnockZ = a.KnockZ / NetConst.Unit; m.Heavy = a.Heavy / 4096f; m.Stride = a.Stride / 4096f; m.RootedFor = a.Rooted / (float)NetConst.Rate; m.Depth = a.Depth / NetConst.Unit; m.Turning = a.Turning * 0.001f; m.Air = (a.Flags & (int)ActorFlags.Air) != 0; }
+    private static void Put(Monster m, in ActorState a) { m.X = a.X / NetConst.Unit; m.Y = a.Y / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.Vx = a.VX / NetConst.Unit; m.Vy = a.VY / NetConst.Unit; m.Vz = a.VZ / NetConst.Unit; m.Yaw = a.Yaw * (Num.Tau / 65536); m.KnockX = a.KnockX / NetConst.Unit; m.KnockZ = a.KnockZ / NetConst.Unit; m.Heavy = a.Heavy / 4096f; m.Stride = a.Stride / 4096f; m.RootedFor = a.Rooted / (float)NetConst.Rate; m.Depth = a.Depth / NetConst.Unit; m.Sunk = a.Sunk / NetConst.Unit; m.Turning = a.Turning * 0.001f; m.Air = (a.Flags & (int)ActorFlags.Air) != 0; }
 
     // ---- what is gone for good. Compared with the last step in blocks, so it needs no word from whoever removes something and loses nothing
     private void Watch() { Food f = World.Food; if (_was.Length != f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); Array.Copy(f.Alive, _was, f.Count); if (_lay.Length != f.Felled.Length) Array.Resize(ref _lay, f.Felled.Length); Array.Copy(f.Felled, _lay, f.Count); _seen = f.Count; }
@@ -65,7 +65,7 @@ public sealed partial class WorldSim : INetSim
     // ---- guest
     public void Apply(in WorldEvent e)
     {
-        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms) { _hits.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
+        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
         if (e.Kind == Fallen) { Food t = World.Food; if ((uint)e.A < (uint)t.Count && !t.Felled[e.A]) { t.Fell(e.A, e.B * (Num.Tau / 65536)); World.Emit(EventKind.Fell, t.X[e.A], t.Y[e.A], t.Z[e.A], t.Size[e.A], -1, e.A); } return; }
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
@@ -77,22 +77,23 @@ public sealed partial class WorldSim : INetSim
         int own = Own; Monster g = _guess ??= new Monster((Species)s.Species, 0, 0, 1); float r = s.Size / NetConst.SizeUnit; g.Id = own; g.R = r; g.Mass = Growth.MassOf(r); Put(g, s); PutFight(g, s); g.In = Unpack(input);
         Monster? me = own >= 0 && own < World.Monsters.Count ? World.Monsters[own] : null; int n = World.Events.Count; bool alive = me != null && me.Alive; if (me != null) me.Alive = false;   // not in its own way
         long shown = World.Tick; World.At(tick); Newest(); IObstacles was = World.Obstacles; if (was != null && World.Breaking != null && g.R >= Breaking.BiteR && !(tick < s.DownEnd)) { _noWalls.Real = was; World.Obstacles = _noWalls; } g.Move(World, World.Dt); World.Obstacles = was; GuessFight(ref s, g, input, tick); Back(); World.At(shown);   /* the waves of that tick, not of the picture */ if (me != null) me.Alive = alive; World.Events.RemoveRange(n, World.Events.Count - n);   // a guess makes no noise: Show does
-        s.X = Q(g.X); s.Y = Q(g.Y); s.Z = Q(g.Z); s.VX = Q(g.Vx); s.VY = Q(g.Vy); s.VZ = Q(g.Vz); s.Yaw = Turn16(g.Yaw); s.AimYaw = input.AimYaw; s.KnockX = Q(g.KnockX); s.KnockZ = Q(g.KnockZ); s.Heavy = (int)MathF.Round(g.Heavy * 4096); s.Stride = (int)MathF.Round(g.Stride * 4096); s.Rooted = (int)MathF.Round(g.RootedFor * NetConst.Rate); s.Depth = Q(g.Depth); s.Turning = (int)MathF.Round(g.Turning * 1000); s.Flags = g.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air;
+        s.X = Q(g.X); s.Y = Q(g.Y); s.Z = Q(g.Z); s.VX = Q(g.Vx); s.VY = Q(g.Vy); s.VZ = Q(g.Vz); s.Yaw = Turn16(g.Yaw); s.AimYaw = input.AimYaw; s.KnockX = Q(g.KnockX); s.KnockZ = Q(g.KnockZ); s.Heavy = (int)MathF.Round(g.Heavy * 4096); s.Stride = (int)MathF.Round(g.Stride * 4096); s.Rooted = (int)MathF.Round(g.RootedFor * NetConst.Rate); s.Depth = Q(g.Depth); s.Sunk = Q(g.Sunk); s.Turning = (int)MathF.Round(g.Turning * 1000); s.Flags = g.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air;
     }
     /// <summary>The others are drawn in the past, but my body meets them at their newest reported place. Tried and measured (net_test, Scuffle): guessing them further ahead, by speed or by the way covered, makes the corrections
     /// up to three times as large, because bodies that push each other change direction all the time.</summary>
     private void Newest()
     {
         if (_from == null || _from.Latest.Tick < 0) { _n = 0; return; } Frame f = _from.Latest; _n = World.Monsters.Count;
-        for (int i = 0; i < _n; i++) { Monster m = World.Monsters[i]; _keep[i] = (m.X, m.Z, m.R, m.Mass); if (i == Own || i >= NetConst.MaxActors || (f.Present >> i & 1) == 0) continue; ref ActorState a = ref f.A[i]; m.X = a.X / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.R = a.Size / NetConst.SizeUnit; m.Mass = Growth.MassOf(m.R); }
+        for (int i = 0; i < _n; i++) { Monster m = World.Monsters[i]; _keep[i] = (m.X, m.Z, m.R, m.Mass, m.Y, m.Yaw); if (i == Own || i >= NetConst.MaxActors || (f.Present >> i & 1) == 0) continue; ref ActorState a = ref f.A[i]; m.X = a.X / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.R = a.Size / NetConst.SizeUnit; m.Mass = Growth.MassOf(m.R); m.Y = a.Y / NetConst.Unit; m.Yaw = a.Yaw * (Num.Tau / 65536); }
     }
-    private void Back() { for (int i = 0; i < _n; i++) { Monster m = World.Monsters[i]; (m.X, m.Z, m.R, m.Mass) = _keep[i]; } }
-    private readonly (float, float, float, float)[] _keep = new (float, float, float, float)[NetConst.MaxActors * 4]; private int _n; private GuestSession? _from;
+    private void Back() { for (int i = 0; i < _n; i++) { Monster m = World.Monsters[i]; (m.X, m.Z, m.R, m.Mass, m.Y, m.Yaw) = _keep[i]; } }
+    private readonly (float, float, float, float, float, float)[] _keep = new (float, float, float, float, float, float)[NetConst.MaxActors * 4]; private int _n; private GuestSession? _from;
     public int Own = -1;
     /// <summary>Guest, once per picture before drawing: the world's monsters as the session shows them. Previous and present place are the same, so the views need no change.</summary>
     public void Show(GuestSession g)
     {
-        World.At((long)g.ViewTick); World.Isles?.Step(World, 0); double now = g.ViewTick; float passed = (float)Math.Clamp((now - _shownAt) / NetConst.Rate, 0, 0.25); _shownAt = now; int view = (int)Math.Floor(now); TownFollows(view, g.CompleteTo);   // ships, and what goes with a swallowed island: from the clock and the list, as on the host
+        if (g.Latest.Tick < 0) return;   // no word about anybody yet: a body made now would be of the wrong species, in the middle of the island
+        World.At((long)g.ViewTick); if (World.Isles != null) { World.Isles.Follows = true; World.Isles.Step(World, 0); } World.Life?.Step(World, 0); double now = g.ViewTick; float passed = (float)Math.Clamp((now - _shownAt) / NetConst.Rate, 0, 0.25); _shownAt = now; int view = (int)Math.Floor(now); TownFollows(view, g.CompleteTo);   // ships, and what goes with a swallowed island: from the clock and the list, as on the host
         Own = g.Actor; _from = g; for (int i = 0; i < NetConst.MaxActors; i++)
         {
             ActorState a; float x, y, z; if (i == g.Actor) a = g.Own(out x, out y, out z); else if (!g.Seen(i, out a, out x, out y, out z)) { if (i < World.Monsters.Count) World.Monsters[i].Alive = false; continue; }

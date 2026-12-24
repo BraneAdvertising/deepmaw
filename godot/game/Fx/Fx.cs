@@ -158,7 +158,7 @@ public partial class Fx : Node3D
 
     // ---- every frame ----------------------------------------------------------------------------------------------
     /// <summary>Turns what happened in the rules into effects.</summary>
-    public void Apply(List<SimEvent> events, World w)
+    public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null)
     {
         foreach (var e in events)
         {
@@ -170,8 +170,13 @@ public partial class Fx : Node3D
                 // Break: the city raises the dust of its houses itself (game/City/HouseView.cs)
                 case EventKind.Shot:
                 {
-                    if (w.Troops is not { } army || e.Actor < 0 || e.Actor >= army.Units.Length) break; var v = army.Units[e.Actor]; float a = v.Yaw + v.Turret, f = MathF.Cos(v.Gun); var d = new Vector3(MathF.Sin(a) * f, MathF.Sin(v.Gun), MathF.Cos(a) * f); bool rocket = v.Kind != Core.Combat.Unit.Tank;
+                    if (army == null || e.Actor < 0 || e.Actor >= army.Units.Length) break; var v = army.Units[e.Actor]; float a = v.Yaw + v.Turret, f = MathF.Cos(v.Gun); var d = new Vector3(MathF.Sin(a) * f, MathF.Sin(v.Gun), MathF.Cos(a) * f); bool rocket = v.Kind != Core.Combat.Unit.Tank;
                     Muzzle(at, d, rocket ? 1.6f : 2.8f, !v.Flies); if (v.Kind == Core.Combat.Unit.Launcher) Backblast(at - d * 5, -d, 2.2f); break;
+                }
+                case EventKind.Rifle:   // a burst: three rounds on their way, one flash
+                {
+                    if (e.Target < 0 || e.Target >= w.Monsters.Count) break; var m = w.Monsters[e.Target]; var d = new Vector3(m.X, m.ChestY, m.Z) - at; float l = MathF.Max(1, d.Length() - 0.6f * m.R); d = d.Normalized(); Flash(at + d * 0.1f, 0.34f, 0.06f, 1.6f, U() < 0.5f ? Pic.Star : Pic.Glow); Light(at, 5, new Color(1, 0.75f, 0.45f), 1.2f, 0.08f);
+                    for (int i = 0; i < 3; i++) { var way = (d + new Vector3(N(), N(), N()) * 0.012f).Normalized(); Shot(at + way * i * 7, way * 240, MathF.Max(0.02f, (l - 7 * i) / 240), 0.022f); } Sparks.Add(at + d * l, new Vector3(N(), U(), N()) * 3, 0.25f, 0.02f, Ember, 7); break;
                 }
                 case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) Water?.Invoke(e.X, e.Z, 0.5f * e.Size, 1.3f); else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
                 case EventKind.Blast: Atomic(at, e.Size, e.Actor, w); break;
@@ -189,9 +194,9 @@ public partial class Fx : Node3D
     /// <summary>A hit on the water at (x, z): size in metres, strength. The sea sets it (Splashes.Burst).</summary>
     public Action<float, float, float, float> Water;
     /// <summary>The rays of all monsters, from what the fight says (Fighter.Beam).</summary>
-    public void Rays(World w, float blend, float dt)
+    public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt)
     {
-        if (w.Fights is not { } fights) return; int id = 0;
+        if (fights == null) return; int id = 0;
         if (stroke.Left > 0 && stroke.Id >= 0 && stroke.Id < w.Monsters.Count) { stroke.Left -= dt; var m = w.Monsters[stroke.Id]; var o = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.95f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.95f * m.R); var d = stroke.To - o; float l = d.Length(); if (l > 1) rays[^1].Set(o, d / l, l, 0.62f * m.R, 3, Hue(m.Species)); }   // the stroke itself
         foreach (var m in w.Monsters) if (m.Alive && fights[m.Id] is { Charge: >= 0 } b)   // the charge: light gathers in the throat, streaks run into it
         {

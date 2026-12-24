@@ -26,16 +26,22 @@ public partial class StreetDemo : Node3D
     {
         var c = w.Crowd; var f = -cam.GlobalBasis.Z; var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 5), gap = Main.ArgF("gap", 0.8f); int from = (int)Main.ArgF("from", 0), n = (int)Main.ArgF("count", 12), k = 0; for (int g = from; g < from + n; g++) { for (int i = 0; i < c.People; i++) { if (PeopleSet.Of(i) != g % PeopleSet.Civilians || i < g / PeopleSet.Civilians * 400) continue; var p = eye + f * far + r * ((k - (n - 1) / 2f) * gap); c.X[i] = p.X; c.Z[i] = p.Z; c.Y[i] = w.Island.HeightAt(p.X, p.Z); c.Vx[i] = c.Vz[i] = 0; c.Yaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0); c.Doing[i] = deeds[k % deeds.Length]; c.For[i] = 0.5f + k * 0.13f; c.Phase[i] = k * 0.19f; k++; break; } }
     }
+    /// <summary>--cars: one of each vehicle in two rows across the view, --turn turned; --near how far.</summary>
+    void Fleet()
+    {
+        var c = w.Crowd; var f = -cam.GlobalBasis.Z; f = new Vector3(f.X, 0, f.Z).Normalized(); var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 14), gap = Main.ArgF("gap", 4.4f); for (int i = 0; i < c.Cars; i++) if ((new Vector3(c.Cx[i], eye.Y, c.Cz[i]) - eye).Length() < 70) { c.Cx[i] = 9000; }
+        for (int k = 0; k < CarShapes.Kinds; k++) for (int i = 0; i < c.Cars; i++) if (c.CarKind[i] == new[] { 0, 3, 6, 7, 4, 5, 1, 8, 9, 2 }[k] && w.Food.Alive[c.CarFood[i]]) { bool back = k > 4; var p = eye + f * (far + (back ? 11 : 0)) + r * (((k % 5) - 2) * gap * (back ? 1.35f : 1)); c.Cx[i] = p.X; c.Cz[i] = p.Z; c.Cy[i] = w.Island.HeightAt(p.X, p.Z); c.Cyaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0.6f); break; }
+    }
     void Step() { var t = System.Diagnostics.Stopwatch.GetTimestamp(); w.Step(); double q = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds; if (++steps > 60) { ms += q; worst = Math.Max(worst, q); } }
     public override void _Process(double delta)
     {
         if (shot != null) { while (w.Time < after) { Step(); w.Events.Clear(); } } else Step();
-        if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
+        if (Main.Arg("cars") != null) Fleet(); if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
     }
     async void Take()
     {
         string file = shot; shot = null; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); var c = w.Crowd; var by = Enumerable.Range(0, c.People).Where(i => w.Food.Alive[c.PersonFood[i]]).GroupBy(i => c.Doing[i]).Select(g => $"{g.Key} {g.Count()}");
         GD.Print($"SHOT {file} {string.Join(", ", by)}; a step {ms / Math.Max(1, steps - 60):F2} ms, worst {worst:F1}; draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB"); foreach (var n in stage.OfHome) if (n is CrowdView v) GD.Print("SHOT " + v); long[] Now() => new[] { (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame), (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) };
-        var with = Now(); foreach (var n in stage.OfHome) if (n is CrowdView v) v.Visible = false; for (int i = 0; i < 4; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var less = Now(); GD.Print($"SHOT people, cars and animals with their shadows: {with[0] - less[0]} draw calls, {with[1] - less[1]} triangles"); GetTree().Quit();
+        var with = Now(); foreach (var n in stage.OfHome) if (n is CrowdView or FurnitureView or AnimalsView) n.Visible = false; for (int i = 0; i < 4; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var less = Now(); GD.Print($"SHOT people, vehicles, animals, things with their shadows: {with[0] - less[0]} draw calls, {with[1] - less[1]} triangles"); GetTree().Quit();
     }
 }

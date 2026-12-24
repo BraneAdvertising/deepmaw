@@ -57,7 +57,7 @@ import { meleeClock } from './melee_feel.js'; import { meleeCam, meleeCamReset }
 import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
-import { primeMini } from './tiers/mini.js';   /* SPEED */
+import { SHARD_LIT } from './shards.js'; import { primeMini } from './tiers/mini.js';   /* SPEED */
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
 import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { gapOf } from './apart.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
@@ -333,7 +333,7 @@ export class Game {
       this._stage = 'furnish'; progress(0.4, 'Furnishing every room…'); await yieldUI();
       this.fx = new FX(this.scene, Q); this.nukes = new Nukes(this); /* DESTROY-B4 */ this.fx.setScale(this.H * this.pr, 62 + (this.fovBonus || 0));
       this.grp = new THREE.Group(); this.scene.add(this.grp);
-      this.atlas = makeAtlas({ scale: Q.atlas, aniso: Q.aniso, release: Q.atlas < 1, night: this.world.moodKey === 'night' /* ---- NIGHT ---- lit windows with a halo */ }); this.city.setShadowMode(Q.bldShadow === 'near' ? 'near' : 'all');
+      SHARD_LIT.value = this.world.moodKey === 'night' ? 0.3 : 0; /* rubble by night */ this.atlas = makeAtlas({ scale: Q.atlas, aniso: Q.aniso, release: Q.atlas < 1, night: this.world.moodKey === 'night' /* ---- NIGHT ---- lit windows with a halo */ }); this.city.setShadowMode(Q.bldShadow === 'near' ? 'near' : 'all');
       if (this.scale.last > 0 && !cfg.attract) primeMini();   /* SPEED: the atlas of the next world's cities, painted here and not in one frame of play */
       this.city.attach(this.grp, this.atlas); this.city.setGlow(this.world.mood.glow, 0.55);
       const total = this.city.queue.length;
@@ -370,7 +370,7 @@ export class Game {
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
-    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.clash = null; /* a beam clash holds two monsters of the old match and its long pause */ this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
+    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.late = null; { const e = document.getElementById('lt-goal'); if (e) e.textContent = ''; } /* the goals of a late stage (js/tiers/late_play.js) belonged to the old match: a story chapter or an online match kept their line and their pay */ this.clash = null; this.slowT = 0; /* a beam clash holds two monsters of the old match and its long pause */ this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
       const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.max(60, 1.08 * gapOf(this, sR0, sR0 * Math.max(1, +rv.size || 1))) /* near, not beside: one could rise 21 m from a small hero */ / W.coastR(this.spawnAngles[0]) : rv && (cfg.mode === 'duel' || cfg.mode === 'free') && cfg.apart > 0 && this.tier === 0 ? (cfg.mode === 'free' && !(i % 2) ? -1 : 1) * Math.ceil(i / 2) * Math.max(cfg.apart, 16 * sR0) /* a colossus needs more room */ / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */

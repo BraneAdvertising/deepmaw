@@ -15,11 +15,11 @@ public partial class ReelStage : Node3D
         AddChild(ring = new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = 0.93f, OuterRadius = 1, Rings = 96, RingSegments = 8 }, Position = new(d.X, 1, d.Z), Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(1, 1, 1, 0.7f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded } });
         AddChild(glow = new OmniLight3D { Position = new(d.X, 90, d.Z), OmniRange = 900, LightEnergy = 0, LightColor = new Color(1, 0.93f, 0.8f) });
     }
-    public void Sun(Vector3 to) => cloud.SetShaderParameter("to_sun", to);
+    public void Sun(Vector3 to) => cloud.SetShaderParameter(Names.Of("to_sun"), to);
     public void Blast() { age = 0; tower.Visible = false; }
     public void Step(float dt)
     {
-        t += dt; if (age >= 0) age += dt; cloud.SetShaderParameter("age", MathF.Max(0, age)); glow.LightEnergy = age < 0 ? 0 : 60 * MathF.Exp(-1.3f * age); ring.Visible = age is > 0.05f and < 9; if (ring.Visible) { float r = 95 * age; ring.Scale = new(r, 9 * MathF.Exp(-0.25f * age), r); ((StandardMaterial3D)ring.MaterialOverride).AlbedoColor = new Color(1, 1, 1, 0.6f * MathF.Exp(-0.35f * age)); }
+        t += dt; if (age >= 0) age += dt; cloud.SetShaderParameter(Names.Of("age"), MathF.Max(0, age)); glow.LightEnergy = age < 0 ? 0 : 60 * MathF.Exp(-1.3f * age); ring.Visible = age is > 0.05f and < 9; if (ring.Visible) { float r = 95 * age; ring.Scale = new(r, 9 * MathF.Exp(-0.25f * age), r); ((StandardMaterial3D)ring.MaterialOverride).AlbedoColor = new Color(1, 1, 1, 0.6f * MathF.Exp(-0.35f * age)); }
         foreach (var (n, sway, far) in all) { float w = 0.012f * sway, k = age < 0 ? 0 : MathF.Max(0, age - far / 95), a = k > 0 ? 0.3f * MathF.Exp(-0.42f * k) * MathF.Sin(1.9f * k) * MathF.Min(1, 1.5f * k) : 0;   /* the blast's sea reaches it and lays it over */ n.Rotation = new(0.4f * w * MathF.Sin(0.9f * t + 2 * far) + 0.35f * a, n.Rotation.Y, w * MathF.Sin(0.7f * t + far) + a * MathF.Min(1, sway)); n.Position = new(n.Position.X, 0.25f * sway * MathF.Sin(0.8f * t + far) + 4 * a, n.Position.Z); }
         float y = boat.Rotation.Y; boat.Position += new Vector3(MathF.Sin(y), 0, MathF.Cos(y)) * 5 * dt;
     }

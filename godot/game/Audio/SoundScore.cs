@@ -29,7 +29,7 @@ public sealed class SoundScore
         foreach (var t in tracks)
         {
             if (t.Player == null) continue; bool on = t.Name == want; t.Now = Mathf.MoveToward(t.Now, on ? 1 : 0, dt / 5); if (t.Now <= 0) { if (t.Player.Playing) t.Player.Stop(); continue; } if (!t.Player.Playing) t.Player.Play();
-            t.Player.VolumeDb = Mathf.LinearToDb(MathF.Sin(t.Now * MathF.PI / 2)) - Aside; float calm = t.Name == "mus_big" ? -2.5f * (1 - Num01(mood.Heat / 0.45f)) : 0; t.Sync.SetSyncStreamVolume(0, Level - t.M + calm - mood.Heat);
+            t.Player.VolumeDb = Mathf.LinearToDb(MathF.Sin(t.Now * MathF.PI / 2)) - Aside; float calm = t.Name == "mus_big" ? -2.5f * (1 - Num01(mood.Heat / 0.45f)) : 0; t.Sync.SetSyncStreamVolume(0, Level + (t.Name == "mus_survival" ? 4 : 0) - t.M + calm - mood.Heat);
             for (int i = 0; i < 3; i++) { float w = i == 0 ? mood.Hunt : i == 1 ? mood.Fight : mood.Boss; t.Layer[i] += (w - t.Layer[i]) * (1 - MathF.Exp(-dt / 0.5f)); t.Sync.SetSyncStreamVolume(i + 1, t.Layer[i] < 0.01f ? -80 : LayerLevel[i] - t.LayerM[i] + LayerDb + Mathf.LinearToDb(t.Layer[i])); }
         }
     }
