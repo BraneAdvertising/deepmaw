@@ -1,0 +1,83 @@
+// Matches played by Core.Play.HumanPilot (a person who does not know where the food lies), nothing drawn: where is it stuck, boring, unfair?
+// dotnet run -c Release --project godot/test/play -- duel|feast|free|survival [matches=12] [trace: seed]
+using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Threading.Tasks; using Deepmaw.Core; using Deepmaw.Core.Combat; using Deepmaw.Core.Modes; using Deepmaw.Core.Play;
+string mode = args.Length > 0 ? args[0] : "duel"; int n = args.Length > 1 ? int.Parse(args[1]) : 12; uint one = args.Length > 2 ? uint.Parse(args[2]) : 0; CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture; CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if (one > 0) { Console.WriteLine(Run(one, true).Line); return; }
+if (mode == "good") { foreach (float k in new[] { 0.3f, 0.85f }) { var a = new Match[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var b = new Pilot(g, k, s.Seed); while (g.Ending == Ending.None) { b.Step(w); w.Step(); w.Events.Clear(); } a[i] = g; }); Console.WriteLine($"Feast in the real town, Modes.Pilot {k}: eaten " + string.Join(' ', a.Select(g => $"{100 * g.Devoured:F0}%")) + "  R " + string.Join(' ', a.Select(g => $"{g.Hero.PeakR:F0}"))); } return; }
+if (mode == "weak") { Weak(n); return; }
+if (mode == "survival") { Foot(n); return; }
+if (mode == "claws") { var k = new int[8, 5]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); int lamps = 0, total = w.Food.Count; for (int j = 0; j < total; j++) if (w.Food.Kind[j] == (byte)FoodKind.Lamp) lamps++; var g = w.Match = new Match(w, s, new Brawl(), w.Town); var b = new HumanPilot(g, s.Seed); var at = new float[5]; while (g.Ending == Ending.None) { b.Step(w); w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Unlock && e.Actor == 0 && at[e.Target] == 0) at[e.Target] = w.Time; w.Events.Clear(); } lock (Console.Out) Console.WriteLine($"seed {i + 1}: lamps in the world {lamps} of {total} things; " + string.Join("  ", Enumerable.Range(0, 5).Select(q => $"{(Power)q} level {g.Hero.Powers.Level((Power)q)} meals {g.Hero.Powers.Have((Power)q)} first at {(at[q] > 0 ? $"{at[q]:F0} s" : "never")}"))); }); return; }
+if (mode == "camera") { Eye(n); return; }
+if (mode == "loose") { int away = 0, wild = 0; float far = 0; for (uint i = 1; i <= n; i++) { float d = Loose(1.5f, i); if (d < 0) continue; away++; far = MathF.Max(far, d); if (d > 60) wild++; } Console.WriteLine($"tore itself out of the jaws {away} of {n} times; two seconds later more than 60 m away: {wild}, farthest {far:F0} m"); return; }
+if (mode == "grab") { foreach (float rate in new[] { 4f, 5, 6, 7, 8, 9, 11 }) Console.WriteLine($"{rate} taps a second: " + string.Join("   ", new[] { 1.3f, 1.5f, 1.8f, 2.2f }.Select(q => $"{q} x its size {100 * Enumerable.Range(1, n).Count(i => Grab(q, rate, (uint)i)) / n} %"))); return; }
+if (mode == "runaway") { Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var x = Fast((uint)i + 1); if (x != null) lock (Console.Out) Console.WriteLine(x); }); return; }
+var r = new Out[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => r[i] = Run((uint)i + 1, false)); foreach (var x in r) Console.WriteLine(x.Line);
+float Med(Func<Out, float> f) { var a = r.Select(f).OrderBy(v => v).ToArray(); return a[a.Length / 2]; }
+Console.WriteLine($"== {mode}: won {r.Count(x => x.G.Ending == Ending.Won)}, lost {r.Count(x => x.G.Ending == Ending.Lost)}, time {r.Count(x => x.G.Ending == Ending.Time)} of {n}; length {Med(x => x.G.Elapsed):F0} s, first meal {Med(x => x.First):F0} s, longest hunger {Med(x => x.Gap):F0} s, wedged {Med(x => x.P.Wedged):F0} times, {Med(x => x.Wedge):F0} s, end R {Med(x => x.G.Hero.PeakR):F1}");
+
+Out Run(uint seed, bool trace)
+{
+    var s = mode switch { "duel" => Setup.Duel(seed, (Species)(1 + seed % 3)), "feast" => Setup.Feast(seed), _ => Setup.Free(seed, 3) };
+    var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var p = new HumanPilot(g, seed); var P = g.Hero;
+    var o = new Out { G = g, P = p, First = -1 }; float last = 0, said = -1; int ate = 0; var time = new float[7]; var spots = new List<string>(); float ax = P.X, az = P.Z, at = 0; int falls = 0, seized = 0, freed = 0, hits = 0, hurt = 0, unlock = 0; float grew5 = P.R; var sizes = new List<string>(); int heard = 0;
+    while (g.Ending == Ending.None && w.Time < 1850)
+    {
+        p.Step(w); time[(int)p.Now] += World.Dt; if (p.Now == HumanPilot.Doing.Unstick) o.Wedge += World.Dt; w.Step();
+        foreach (var e in w.Events) { if (e.Kind == EventKind.Seize && e.Target == P.Id) seized++; else if (e.Kind == EventKind.Free && (e.Target == P.Id || e.Actor == P.Id)) freed++; else if (e.Kind == EventKind.Hurt && e.Actor == P.Id) hurt++; else if (e.Kind == EventKind.Down && e.Actor == P.Id) falls++; else if (e.Kind == EventKind.Unlock && e.Actor == P.Id) unlock++; }
+        w.Events.Clear(); if (P.Eaten > ate) { if (o.First < 0) o.First = w.Time; if (w.Time - last > o.Gap) { o.Gap = w.Time - last; o.GapAt = w.Time; } last = w.Time; ate = P.Eaten; }
+        if (w.Time - at > 60) { at = w.Time; sizes.Add($"{P.R:F1}"); }
+        while (trace && heard < g.Notices.Count) { var q = g.Notices[heard++]; Console.WriteLine($"   {q.At,5:F0} NEWS {q.What} {q.Who} {q.Whom} {q.Value:F1}"); }
+        if (trace && w.Time - said > 5) { said = w.Time; var near = g.Minds.Where(q => q.M.Alive).Select(q => $"{q.M.Species} R{q.M.R:F1} hp{g.Brawl.Health(q.M.Id):F2} d{MathF.Sqrt((q.M.X - P.X) * (q.M.X - P.X) + (q.M.Z - P.Z) * (q.M.Z - P.Z)):F0}{(q.Hidden ? " hidden" : "")}"); Console.WriteLine($"{w.Time,5:F0} {p.Now,-8} R{P.R:F2} hp{g.Brawl.Health(P.Id):F2} at {P.X:F0},{P.Z:F0} y{P.Y:F1} v{P.SpeedNow:F1} eaten {P.Eaten} | {string.Join(" ; ", near)}"); }
+    }
+    if (w.Time - last > o.Gap) { o.Gap = w.Time - last; o.GapAt = w.Time; }
+    o.Line = $"{seed,3} {g.Ending,-5} {g.Elapsed,5:F0} s  R {P.R:F1} peak {P.PeakR:F1} [{string.Join(' ', sizes)}] eaten {P.Eaten} first {o.First:F0}s hunger {o.Gap:F0}s@{o.GapAt:F0} world {100 * g.Devoured:F0}% kills {g.Kills[P.Id]} | falls {g.Falls[P.Id]} seized {seized} hurt {hurt} guard {p.Guards} step {p.Steps} unseen {p.Missed} taps {p.Taps} | wedged {p.Wedged} ({o.Wedge:F0}s) unlocks {unlock} | " + string.Join(' ', Enum.GetNames<HumanPilot.Doing>().Select((k, i) => $"{k} {100 * time[i] / w.Time:F0}")) + " | " + string.Join(' ', g.Minds.Select(q => $"{q.M.Species}{(q.M.Alive ? "" : "+")} {q.M.R:F1}"));
+    return o;
+}
+
+// a body that moves faster than 60 m/s for a tenth of a second: what is it doing?
+string Fast(uint seed)
+{
+    var s = Setup.Duel(seed, (Species)(1 + seed % 3)); var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = new HumanPilot(g, seed); int run = 0; string was = "", now = "";
+    while (g.Ending == Ending.None && w.Time < 480) { p.Step(w); w.Step(); w.Events.Clear(); var P = g.Hero; float v = MathF.Sqrt((P.X - P.PrevX) * (P.X - P.PrevX) + (P.Z - P.PrevZ) * (P.Z - P.PrevZ)) * 60; string S(int i) { var a = b[i]; return $"[{a.M.Species} lock {a.Lock} t {a.LockT:F2}/{a.LockEnd:F2} push {a.LockPush:F2} freeAt {a.FreeAt:F2} holder {a.Holder} att {a.Attack} {a.Phase} down {a.Down:F2} stun {a.Stun:F2} at {a.M.X:F1},{a.M.Z:F1} knock {a.M.KnockX:F1},{a.M.KnockZ:F1} v {a.M.Vx:F1},{a.M.Vz:F1} pulls {a.Pulls}]"; } was = now; now = S(0) + S(1); if (v > 60) { if (++run == 6) return $"seed {seed} t {w.Time:F1} {v:F0} m/s {now}"; } else run = 0; }
+    return null;
+}
+// how often a person tears itself out of the jaws: it understands after 0.25 to 0.5 s, then taps with small irregularities; full health, standing
+bool Grab(float q, float rate, uint seed)
+{
+    var r = new Random((int)seed); var s = Setup.Duel(seed); s.Truce = 0; s.StartR = 3; s.Army = false; s.Events = false; var w = new World(seed); var b = new Brawl(); var g = new Match(w, s, b); var P = g.Hero; var o = g.Minds[0].M; o.Mass = Growth.MassOf(3 * q); o.R = o.PrevR = o.PeakR = 3 * q; w.Step(); w.Events.Clear(); P.X = P.Z = o.X = 0; o.Z = -0.75f * (o.R + P.R); o.Yaw = 0; float next = -1;
+    for (int i = 0; i < 150 && P.Alive; i++) { P.In = default; if (next > 0 && w.Time >= next) { P.In.Bite = true; next = w.Time + (0.8f + 0.4f * r.NextSingle()) / rate; } w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Seize) next = w.Time + 0.25f + 0.25f * r.NextSingle(); else if (e.Kind == EventKind.Free) return true; w.Events.Clear(); } return false;
+}
+// where the hero (R 3) is two seconds after it got away, or -1
+float Loose(float q, uint seed)
+{
+    var s = Setup.Duel(seed); s.Truce = 0; s.StartR = 3; s.Army = false; s.Events = false; var w = new World(seed); var b = new Brawl(); var g = new Match(w, s, b); var P = g.Hero; var o = g.Minds[0].M; o.Mass = Growth.MassOf(3 * q); o.R = o.PrevR = o.PeakR = 3 * q; w.Step(); w.Events.Clear(); P.X = P.Z = o.X = 0; o.Z = -0.75f * (o.R + P.R); o.Yaw = 0; float x = 0, z = 0; int since = -1;
+    for (int i = 0; i < 400 && since < 120; i++) { P.In = default; if (since < 0 && i % 6 == 0) P.In.Bite = true; w.Step(); if (since < 0) foreach (var e in w.Events) if (e.Kind == EventKind.Free) { since = 0; x = P.X; z = P.Z; } w.Events.Clear(); if (since >= 0) since++; } return since < 0 ? -1 : MathF.Sqrt((P.X - x) * (P.X - x) + (P.Z - z) * (P.Z - z));
+}
+// Feast: how long the hero has hardly any health left, and what that costs it
+void Weak(int n)
+{
+    Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var p = new HumanPilot(g, s.Seed); float low = 0, from = -1, lost = 0, was = 0; while (g.Ending == Ending.None) { p.Step(w); w.Step(); w.Events.Clear(); if (g.Brawl.Health(0) < 0.12f) { low += World.Dt; if (from < 0) from = w.Time; } if (g.Hero.Mass < was) lost += was - g.Hero.Mass; was = g.Hero.Mass; } lock (Console.Out) Console.WriteLine($"seed {i + 1}: under 12 % health for {low:F0} of 600 s, first at {from:F0} s; the army took {lost / g.Hero.Mass:F2} times its final weight; end R {g.Hero.R:F1}, peak {g.Hero.PeakR:F1}, falls {g.Falls[0]}"); });
+}
+// Survival by the test runner of core/Modes, with the default setup, in the real town; street and spots as game/Modes/SurvivalGame.cs lays them
+void Foot(int n)
+{
+    foreach (float skill in new[] { 0f, 0.3f, 0.6f, 0.9f }) { var a = new Survival[n]; var still = new float[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Survival((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = new Survival(w, s, w.Town); Street(w, g.Person); Spots(w, g, s.Seed); var b = new Runner(g, skill, s.Seed); while (g.Ending == Ending.None && w.Time < 700) { b.Step(World.Dt); w.Step(); w.Events.Clear(); bool calm = true; foreach (var h in g.Hunters) calm &= h.State == Hunt.Feed; if (calm) still[i] += World.Dt; } a[i] = g; }); var t = a.Select(g => g.Elapsed).OrderBy(v => v).ToArray();
+        Console.WriteLine($"skill {skill}: outlasted {100 * a.Count(g => g.Rescue >= 0) / n} %, helicopter {100 * a.Count(g => g.Escaped) / n} %, length {t[n / 10]:F0} / {t[n / 2]:F0} / {t[9 * n / 10]:F0} s; chases {a.Average(g => g.Chases):F1}, searches {a.Average(g => g.Searches):F1}, nobody after it {100 * still.Sum() / a.Sum(g => g.Elapsed):F0} % of the time"); }
+}
+// copied from game/Modes/SurvivalGame.cs (Street, Fill)
+void Street(World w, Person p)
+{
+    var town = w.Town; float x0 = p.X, z0 = p.Z, best = 1e9f; for (int k = -Town.HalfRows; k <= Town.HalfRows; k++) for (int c = 0; c < Town.Cols; c++) { if (town.At(c, k + Town.HalfRows) == 0 && town.At(c, k + Town.HalfRows - 1) == 0) continue; float q = k * Town.PitchZ + 5, x = Math.Clamp(x0, Town.ColX(c) + 6, Town.ColX(c) + Town.BlockW - 6), d = MathF.Sqrt((x - x0) * (x - x0) + (q - z0) * (q - z0)); if (d < best && !town.Solid(x, w.Island.HeightAt(x, q) + 1, q)) { best = d; p.X = x; p.Z = q; } } p.Y = w.Island.HeightAt(p.X, p.Z);
+}
+void Spots(World w, Survival g, uint seed)
+{
+    var town = w.Town; var r = new Rng(seed + 91); for (int row = 0; row < Town.Rows; row++) for (int c = 0; c < Town.Cols; c++) { if (town.At(c, row) == 0) continue; float x0 = Town.ColX(c), kerb = Town.RowZ(row) - 1.6f; for (int k = 0; k < 3; k++) if (r.Chance(0.7f)) g.Spots.Add(new Spot { Kind = r.Chance(0.12f) ? SpotKind.RescueCar : SpotKind.Car, X = x0 + 8 + 26 * k + r.Range(0, 18), Z = kerb }); if (r.Chance(0.7f)) g.Spots.Add(new Spot { Kind = SpotKind.Lid, X = x0 + r.Range(8, 80), Z = kerb - 6.4f }); }
+}
+// the arm of game/Camera/ChaseCamera.cs behind the body: how often a house shortens it to so little that the eye stands in the hero's own body
+void Eye(int n)
+{
+    foreach (var kind in new[] { "feast", "free" }) { var cnt = new long[5, 3]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = kind == "feast" ? Setup.Feast((uint)i + 1) : Setup.Free((uint)i + 1, 3); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var P = g.Hero; var b = new HumanPilot(g, s.Seed); float room = 1; int k = 0;
+            while (g.Ending == Ending.None && w.Time < 600) { b.Step(w); float yaw = P.In.AimYaw; w.Step(); w.Events.Clear(); if (++k % 6 != 0) continue; float arm = 4.8f * P.R + 5.5f * Growth.Small(P.R), sp = MathF.Sin(0.24f), cp = MathF.Cos(0.24f), free = 1; for (int j = 1; j <= 16; j++) { float a = arm * j / 16; if (w.Town.Solid(P.X - MathF.Sin(yaw) * cp * a, P.Y + 1.35f * P.R + sp * a, P.Z - MathF.Cos(yaw) * cp * a)) { free = MathF.Max(0.22f, (j - 1) / 16f); break; } } room = free < room ? free : Num.Damp(room, free, 1.6f, 0.1f); int z = P.R < 2 ? 0 : P.R < 5 ? 1 : P.R < 10 ? 2 : P.R < 20 ? 3 : 4; lock (cnt) { cnt[z, 0]++; if (room * arm < 1.6f * P.R) cnt[z, 1]++; if (room < 0.6f) cnt[z, 2]++; } } });
+        Console.WriteLine($"{kind}: " + string.Join("   ", Enumerable.Range(0, 5).Select(z => $"R {new[] { "under 2", "2 to 5", "5 to 10", "10 to 20", "over 20" }[z]}: eye within 1.6 R of the chest {100f * cnt[z, 1] / Math.Max(1, cnt[z, 0]):F1} %, arm under 60 % {100f * cnt[z, 2] / Math.Max(1, cnt[z, 0]):F0} %"))); }
+}
+class Out { public Match G; public HumanPilot P; public string Line; public float First, Gap, GapAt, Wedge; }
