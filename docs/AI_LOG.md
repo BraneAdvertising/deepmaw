@@ -3223,3 +3223,14 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
+
+## 2026-12-24 · kaiju lane (h33/anim) · wounded hide, charge light, FERROX's thrusters; big bodies no longer sit down
+**Goal (lead session):** thrusters in water and dash, wounded hide, charge glow; then start, stop, turn and blows of all four side by side at R 1.4, 8, 40, with weight that grows with size.
+**Hide:** `shaders/kaiju_skin.gdshader` shows the pack's second skin place by place as health falls (`Mover.Wounds`), and lets the light of the charge run along the body. Its pictures are cut from kaiju/*/*_maps.webp by `tools/port/kaiju_maps.py` (half size, three per form, 10 MB in all). `tools/port/kaiju_import.sh` stores all pictures of the monsters compressed for the graphics card: the same view showed 498 MB of video memory instead of 638 (port/next had changed in between as well).
+**Thrusters:** `game/Kaiju/FerroxJets.cs`: two ducts behind the shins while it swims, two burners on its back in the dash. No bubbles or foam from them yet.
+**Weight** (`core/Body/Mover.cs`; pictures side by side showed what single strips had hidden): at a start, a hard turn and a blow the hips of big bodies went down to half their height, because the standing foot was left far behind. Now one foot goes at once with half a step; a foot in the air follows the uneven clock of the steps instead of seconds counted at lift-off (foot slip of DEEPMAW at R 8: 0.025 instead of about 0.07, walking); a shove is caught with quick steps; the hips have a higher floor. The first blow of a match used to get no reaction at all.
+**New checks:** `test/FeelChecks.cs` (12; `dotnet run --project godot/test -- feel` prints the table). A half turn takes 0.62 / 1.95 / 3.33 s at R 1.4 / 8 / 40, full pace 0.27 / 0.33 / 0.58 s; those come from the rules and were not changed.
+**Tests, port/next 564077b merged in:** godot/test 203 passed, 0 failed; fight and story: see their exit codes in the report of this step, no FAIL; modes, city, scale, sound, net_test not run (the rules were not touched).
+**Pictures:** docs/art/port/kaiju_wounds.jpg, kaiju_weight.jpg (before and after).
+**Not verified:** a real graphics card; the thrusters and wounds in a match; GORMAUL at R 40 still goes down to 0.46 of its hip height at a start.
+**Open:** the new GORMAUL model has not come on h33/late (no new files in kaiju/gormaul).
