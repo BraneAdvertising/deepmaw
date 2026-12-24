@@ -97,6 +97,7 @@ public partial class Main : Node3D
         string file = Arg("shot"); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(file);
         if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
+
         GetTree().Quit();
     }
     int prey = -1; Core.Modes.Pilot pilot;
