@@ -92,7 +92,8 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     this.low = new THREE.Mesh(this.mesh.geometry, this.lowMat); this.low.frustumCulled = false; this.low.matrixAutoUpdate = this.low.matrixWorldAutoUpdate = false; this.lowScene = new THREE.Scene(); this.lowScene.matrixWorldAutoUpdate = false; this.lowScene.add(this.low);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); this.compMat.uniforms.uPic.value = this.rt.texture; this.camM = new Float32Array(32); this.stamp = this.done = 0;
     this.mat.addEventListener('dispose', () => { this.rt.dispose(); this.lowMat.dispose(); this.unhook(); });
-    this.hook = (gl, scene, cam, rt) => this.shade(gl, cam, rt); if (world.rend) this.paint(world.rend, new THREE.PerspectiveCamera());   /* links its program now, not in play */
+    this.hook = (gl, scene, cam, rt) => this.shade(gl, cam, rt);
+    { const w = new THREE.Mesh(this.mesh.geometry, this.lowMat); w.visible = false; w.frustumCulled = false; w.name = 'skydeckWarm'; w.userData.ownScene = this.lowScene; world.isleGroup.add(w); }   /* never shown: it is there so that the warm-up links the small picture's program with all the others, in slices */
     this.trail = []; this.shT = 0; this.storms = []; this.hi = 0; this.alt = 0; this.dk = 0; this.lights = null; this.patchWater(world.waterMat); this.patchSky(world.skyMat); this.coarseSea(world.water);
   }
   unhook() { const S = this.hooked; if (S && S.onBeforeRender === this.hook) S.onBeforeRender = THREE.Object3D.prototype.onBeforeRender; this.hooked = null; }
