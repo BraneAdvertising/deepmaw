@@ -62,6 +62,20 @@ public partial class ArmyView : Node3D
         }
     }
 
+    readonly Dictionary<int, (Unit Kind, float Turret, float Gun, float No)> known = new(); readonly float[] hold = new float[16];
+    void Body(Unit kind, in Transform3D body, float turret, float gun, float kick, string far, float no, int i)
+    {
+        switch (kind)
+        {
+            case Unit.Tank:
+                var hull = body * new Transform3D(new Basis(new Vector3(MathF.Cos(turret), 0, -MathF.Sin(turret)), -0.035f * kick), Vector3.Zero); b["tank_hull" + far].Add(hull, 0, 0, no); var tur = hull * Turn(turret, 0, new Vector3(0, TurretY, TurretZ)); b["tank_turret" + far].Add(tur, 0, 0, no);
+                b["tank_gun" + far].Add(tur * Turn(0, gun, new Vector3(0, GunY, GunZ)) * At(0, 0, -0.45f * kick), 0, 0, no); break;
+            case Unit.Launcher: b["sam_truck" + far].Add(body, 0, 0, no); b["sam_box" + far].Add(body * Turn(turret, gun, new Vector3(0, BoxY, BoxZ)), 0, 0, no); break;
+            case Unit.Gunship: case Unit.Eye: b["heli" + far].Add(body, 0, 0, no); b["rotor"].Add(body * new Transform3D(Basis.FromScale(new Vector3(6.3f, 1, 6.3f)), new Vector3(0, 3.88f, -0.05f)), spin + i); break;
+            case Unit.Jet: b["jet" + far].Add(body, 0, 0, no); break;
+            case Unit.Patrol: b["patrol" + far].Add(body * Turn(-Num.Tau / 4, 0, Vector3.Zero), 0, 0, no); break;
+        }
+    }
     public void Draw(Core.Combat.Army a, Camera3D eye, float blend, float dt)
     {
         spin = (spin + 34 * dt) % Num.Tau; var e = eye.GlobalPosition;
@@ -71,18 +85,15 @@ public partial class ArmyView : Node3D
             var u = a.Units[i]; ref var s = ref seen[i]; if (!u.Live) { s = default; continue; }
             var p = new Vector3(Num.Lerp(u.PrevX, u.X, blend), Num.Lerp(u.PrevY, u.Y, blend), Num.Lerp(u.PrevZ, u.Z, blend)); float kick = u.Recoil * u.Recoil; bool near = p.DistanceTo(e) < Near; string far = near ? "" : "_far"; float no = i * 0.7f;
             var body = new Transform3D(new Basis(Vector3.Up, u.Yaw) * new Basis(Vector3.Right, u.Kind == Unit.Gunship || u.Kind == Unit.Eye ? MathF.Min(0.22f, 0.008f * u.Speed) : 0) * new Basis(Vector3.Back, -u.Roll), p);
-            switch (u.Kind)
-            {
-                case Unit.Tank:
-                    var hull = body * new Transform3D(new Basis(new Vector3(MathF.Cos(u.Turret), 0, -MathF.Sin(u.Turret)), -0.035f * kick), Vector3.Zero); b["tank_hull" + far].Add(hull, 0, 0, no); var tur = hull * Turn(u.Turret, 0, new Vector3(0, TurretY, TurretZ)); b["tank_turret" + far].Add(tur, 0, 0, no);
-                    b["tank_gun" + far].Add(tur * Turn(0, u.Gun, new Vector3(0, GunY, GunZ)) * At(0, 0, -0.45f * kick), 0, 0, no); break;
-                case Unit.Launcher: b["sam_truck" + far].Add(body, 0, 0, no); b["sam_box" + far].Add(body * Turn(u.Turret, u.Gun, new Vector3(0, BoxY, BoxZ)), 0, 0, no); break;
-                case Unit.Gunship: case Unit.Eye: b["heli" + far].Add(body, 0, 0, no); b["rotor"].Add(body * new Transform3D(Basis.FromScale(new Vector3(6.3f, 1, 6.3f)), new Vector3(0, 3.88f, -0.05f)), spin + i); float up = p.Y - fx.Ground(p.X, p.Z); if (near && up < 26 && (s.Dust -= dt) < 0) { s.Dust = 0.16f; fx.Wash(p, 1 - up / 26); } break;
-                case Unit.Jet: b["jet" + far].Add(body, 0, 0, no); break;
-                case Unit.Patrol: b["patrol" + far].Add(body * Turn(-Num.Tau / 4, 0, Vector3.Zero), 0, 0, no); break;
-            }
+            Body(u.Kind, body, u.Turret, u.Gun, kick, far, no, i); if (u.Food >= 0) known[u.Food] = (u.Kind, u.Turret, u.Gun, no);
+            if (u.Kind is Unit.Gunship or Unit.Eye) { float up = p.Y - fx.Ground(p.X, p.Z); if (near && up < 26 && (s.Dust -= dt) < 0) { s.Dust = 0.16f; fx.Wash(p, 1 - up / 26); } }
             if (u.Falling >= 0) { if (s.At.DistanceTo(p) > 1.6f) { fx.Trail(p + new Vector3(0, 2, 0), 1.5f); s.At = p; } }
             else if (!u.Flies && near && u.Speed > 1.5f && (s.Dust -= dt) < 0) { s.Dust = 0.22f; for (int k = -1; k <= 1; k += 2) fx.TrackDust(body * new Vector3((u.Kind == Unit.Patrol ? 0.8f : 1.4f) * k, 0.3f, u.Kind == Unit.Patrol ? -2 : -3.2f), MathF.Min(1, u.Speed / 10)); }
+        }
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++)   // in the jaws or the hands (Street/CrowdView.cs does the same with cars)
+        {
+            ref readonly var e1 = ref eater.Prey(j); if ((FoodKind)e1.Kind is not (FoodKind.Tank or FoodKind.Police) || !known.TryGetValue(e1.Food, out var k)) continue; CrowdView.Held(hold, e1, 1, k.Kind == Unit.Patrol ? 0.75f : 1.3f);
+            Body(k.Kind, new Transform3D(new Basis(new Vector3(hold[0], hold[4], hold[8]), new Vector3(hold[1], hold[5], hold[9]), new Vector3(hold[2], hold[6], hold[10])), new Vector3(hold[3], hold[7], hold[11])), k.Turret, k.Gun, 0, "", k.No, 0);
         }
         if (a != null) for (int i = 0; i < a.Shots.Length && i < tails.Length; i++)
         {

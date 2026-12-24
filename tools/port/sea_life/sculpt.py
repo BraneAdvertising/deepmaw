@@ -31,7 +31,7 @@ def sperm_whale(S, L):
         m = q.modifiers.new('s', 'SMOOTH'); m.iterations = 6; m.factor = .5; S.pick(q); bpy.ops.object.modifier_apply(modifier=m.name)
         S.smooth(q); v = S.co(q.data); nr = np.empty(len(v) * 3, np.float32); q.data.vertices.foreach_get('normal', nr); nr = nr.reshape(-1, 3); v = v / L; sv = .5 - v[:, 1]; an = np.arctan2(v[:, 2], v[:, 0]); on = S.ss(.27, .37, sv) * S.ss(.97, .84, sv) * (np.abs(v[:, 0]) < np.interp(sv, s, w) * 1.06)
         # prune skin: long shallow furrows that run along the body, broken up; the head is smooth with dents
-        k = np.stack([np.cos(an) * 3.2, np.sin(an) * 3.2, v[:, 1] * 11], 1); n1 = S.noise(k * 2.1 + 3 * (S.noise(v * 14, 3)[:, None] - .5), 5, 3); ridge = 1 - np.abs(n1 - .5) * 5; dent = S.noise(v * 22, 9, 4) - .5; fine = S.noise(v * 95, 4, 3) - .5; d = on * np.clip(ridge, -.4, 1) * .0017 + dent * .0016 + fine * .0005
+        k = np.stack([np.cos(an) * 3.2, np.sin(an) * 3.2, v[:, 1] * 11], 1); n1 = S.noise(k * 2.1 + 3 * (S.noise(v * 14, 3)[:, None] - .5), 5, 3); ridge = 1 - np.abs(n1 - .5) * 5; dent = S.noise(v * 22, 9, 4) - .5; fine = S.noise(v * 95, 4, 3) - .5; d = on * np.clip(ridge, -.4, 1) * .0025 + dent * .0016 + fine * .0005
         S.put(q.data, (v + nr * d[:, None]) * L); q.data.materials.clear()
     parts = [o, o2]
     for i in range(22):          # teeth, only in the lower jaw
@@ -52,12 +52,15 @@ def bull_skin(c, pos, d, L, S):
     k = S.ss(.60, .72, S.noise(p * 13, 11, 4)) * S.ss(-.02, -.07, p[..., 2]) * S.ss(.36, .5, s); base = base * (1 - k[..., None]) + np.array([.30, .29, .27]) * k[..., None]
     lips = S.ss(.265, .235, s) * S.ss(-.040, -.050, p[..., 2]) * S.ss(.036, .024, np.abs(p[..., 0])); lips = lips * (.55 + .7 * (S.noise(p * 40, 13, 3) - .1)); lips = np.clip(lips, 0, 1)[..., None]; base = base * (1 - lips) + np.array([.46, .42, .39]) * lips
     rng = np.random.default_rng(12); m = np.zeros(s.shape, np.float32); R = .07
-    def line(s0, a0, ang, ln, wd, st):
+    wob = S.noise(p * 34, 21, 3); rag = S.noise(p * 85, 22, 4); skip = S.noise(p * 48, 23, 3); healed = S.noise(p * 7, 24, 2)
+    def line(s0, a0, ang, ln, wd, st, bow=.05):
         nonlocal m
-        da = (an - a0 + math.pi) % (2 * math.pi) - math.pi; x = (s - s0); y = da * R; u = x * math.cos(ang) + y * math.sin(ang); v = -x * math.sin(ang) + y * math.cos(ang) + .05 * u * u / ln; m = np.maximum(m, st * S.ss(wd, wd * .35, np.abs(v)) * S.ss(ln / 2, ln / 2 * .7, np.abs(u)))
+        da = (an - a0 + math.pi) % (2 * math.pi) - math.pi; x = (s - s0); y = da * R; u = x * math.cos(ang) + y * math.sin(ang); v = -x * math.sin(ang) + y * math.cos(ang) + bow * u * u / ln + .0022 * (wob - .5); near = np.abs(u) / (ln / 2)
+        w1 = wd * (.35 + 1.5 * rag) * (1 - .75 * np.clip(near, 0, 1) ** 2)          # a tooth drags: it goes in, skips, comes out thin; never two alike, never a ruled line
+        m = np.maximum(m, st * S.ss(w1, w1 * .15, np.abs(v)) * S.ss(1, .72, near) * S.ss(.30, .52, skip + .25 * (1 - near)))
     for g in range(34):          # groups of parallel rakes, most on the head
-        head = rng.random() < .72; s0 = rng.uniform(.02, .3) if head else rng.uniform(.3, .85); a0 = rng.uniform(-.7, 3.8); ang = rng.normal() * .5; ln = rng.uniform(.02, .09); gap = rng.uniform(.0035, .006)
-        for i in range(rng.integers(1, 6)): line(s0 + rng.normal() * .003 - math.sin(ang) * gap * i, a0 + math.cos(ang) * gap * i / R, ang, ln * rng.uniform(.7, 1.1), rng.uniform(.0006, .0012), rng.uniform(.35, .95))
+        head = rng.random() < .72; s0 = rng.uniform(.02, .3) if head else rng.uniform(.3, .85); a0 = rng.uniform(-.7, 3.8); ang = rng.normal() * .5; ln = rng.uniform(.02, .11); gap = rng.uniform(.003, .006); bow = rng.normal() * .55
+        for i in range(rng.integers(1, 5)): line(s0 + rng.normal() * .007 - math.sin(ang) * gap * i, a0 + math.cos(ang) * gap * (i + rng.normal() * .22) / R, ang + rng.normal() * .10, ln * rng.uniform(.35, 1.15), rng.uniform(.0004, .0013), rng.uniform(.18, .85), bow + rng.normal() * .15)
     for g in range(46):          # sucker marks round the mouth
         s0 = rng.uniform(.01, .2); a0 = (rng.choice([0, math.pi]) + rng.normal() * .45); da = (an - a0 + math.pi) % (2 * math.pi) - math.pi; r = np.hypot(s - s0, da * R); q = rng.uniform(.0018, .0045); m = np.maximum(m, rng.uniform(.3, .8) * S.ss(.0011, .0004, np.abs(r - q)))
-    m = (m * (.55 + .8 * n2))[..., None]; m = np.clip(m, 0, 1); base = base * (1 - m) + np.array([.42, .40, .37]) * m; return np.where(keep[..., None], c, base)
+    m = (m * (.45 + .8 * n2) * (.55 + .7 * healed))[..., None]; m = np.clip(m, 0, 1); base = base * (1 - m) + np.array([.30, .285, .27]) * m; return np.where(keep[..., None], c, base)
