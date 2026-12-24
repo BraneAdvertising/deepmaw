@@ -2069,6 +2069,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
 - Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
 - Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.
+## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
+- godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
+- godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
+- Picture: docs/art/port/city_1.jpg: a ray's hole, a monster of R 8 going through a house, a house opened to its rooms. Drawn with Vulkan Forward+ on a software card.
+- godot/test/city: 13 checks, all pass at the last run. Numbers there and in the demo are from a busy machine.
+- NOT done: the real town (Town.cs of the core lane is not pushed), whole houses in MultiMesh, dust, glass, furniture, rubble in the picture, sound; a falling tower was not looked at in a picture. NOT verified: a real card, two computers with the same match.
+- Known: handing a mesh to the card took up to 90 ms on the software card, measured while pictures wait for all meshes at once; not measured in ordinary play.
+
 
 ## 2026-12-24 Port, online lane, step 3: the guess when bodies touch; the same island on both PCs is checked
 - Correction to step 2: "own body set right by 0.4 m at most" with four programs came from a run in which the players hardly touched. Repeated runs gave up to 3.1 m when they pushed each other for the same food.
@@ -2132,6 +2140,8 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Windows zip 173 MB built, never started. Draw calls 900 to 1400 on High, about 690 on Low; most of the kaiju's come from its unjoined parts (speedtest/src/Giant.cs joins them).
 - Not verified: Windows, a real card, frame rate, a whole match by hand, mouse and gamepad, switching levels from the settings screen (UiSettings does not call Levels.Set yet), whether rivals find their way between houses.
 - Open: the hero glides without a walk (kaiju lane), houses fall whole, eaten people simply disappear, cars and people are plain, Survival and online still use the old stand-in town, a fallen house hides what is behind it no longer but its heap is not solid.
+
+
 ## 2026-12-24 Port, branch h33/nature, step 6: h33/sea merged, splashes
 - h33/sea 61aacde merged (the shore half: breaking lip, wet sand, under water). Both sides kept in Main.cs and sea.gdshader; the light under water takes Setup.Hour. Web files came with it: web tests smoke and shore exit 0.
 - New: game/Sea/Splashes.cs, shaders/sea/splash.gdshader: 220 pieces a burst, flown by the picture card from number and age, ten bursts at most, made at the start. Set off by EventKind.Splash and by steps in shallow water; Splashes.Burst(x, z, size, strength) for others (blasts, shells). Demo: demo/sea.tscn --splash=2 --age=0.3.

@@ -9,8 +9,13 @@ public struct TreeSpot { public float X, Y, Z, Size, Turn; public int Food; }
 
 /// <summary>The town on the island's flat plate: a boulevard along z through the middle, a grid of streets, blocks of houses, parks, trees; high in the middle, low at the rim.
 /// Streets along x have their middle at z = 72 k, streets along z at x = +-(118 + 104 k); the boulevard is x -22 .. 22. shaders/city/ground.gdshader paints the same numbers.</summary>
-public sealed class Town : IObstacles, Modes.ICover
+public sealed class Town : IObstacles, Modes.ICover, IHouses
 {
+    /// <summary>Houses that something has begun to break, as rooms (core/City/Breaking.cs). The others are whole boxes.</summary>
+    public readonly Dictionary<int, House> Opened = new(); internal World World;
+    House IHouses.Open(int id) { var h = new House(id, Buildings[id]); Opened[id] = h; return h; }
+    void IHouses.Shut(int id) => Opened.Remove(id);
+    void IHouses.Gone(int id) { var b = Buildings[id]; b.Down = MathF.Max(0.001f, World?.Time ?? 1); Buildings[id] = b; }
     public const float BlockW = 88, BlockD = 56, Street = 16, PitchX = BlockW + Street, PitchZ = BlockD + Street, HalfBoulevard = 22, Walk = 3.2f;
     public const int Cols = 16, Rows = 22, HalfCols = Cols / 2, HalfRows = Rows / 2;
     public readonly Island Island; public readonly List<Building> Buildings = new(); public readonly List<TreeSpot> Trees = new();
@@ -81,7 +86,7 @@ public sealed class Town : IObstacles, Modes.ICover
         {
             int n = Near(x, z, radius, f); bool moved = false; for (int k = 0; k < n; k++)
             {
-                ref var b = ref all[f[k]]; if (y0 > b.Y + b.H - 0.3f) continue; float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
+                ref var b = ref all[f[k]]; if (y0 > b.Y + b.H - 0.3f) continue; if (Opened.TryGetValue(f[k], out var o)) { moved |= o.Collide(ref x, ref z, radius, y0, y1); continue; } float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
                 if (l > 1e-8f) { l = MathF.Sqrt(l); x += ex / l * (radius - l); z += ez / l * (radius - l); }
                 else if (hw - MathF.Abs(dx) < hd - MathF.Abs(dz)) x = b.X + (dx < 0 ? -hw - radius : hw + radius); else z = b.Z + (dz < 0 ? -hd - radius : hd + radius);
             }
@@ -90,11 +95,11 @@ public sealed class Town : IObstacles, Modes.ICover
     }
     public float FloorAt(float x, float z, float y, float radius)
     {
-        Span<int> f = stackalloc int[32]; int n = Near(x, z, radius * 0.3f, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = b.Y + b.H; if (t <= y + 0.3f && !(top >= t)) top = t; } return top;
+        Span<int> f = stackalloc int[32]; int n = Near(x, z, radius * 0.3f, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = Opened.TryGetValue(f[k], out var o) ? o.FloorAt(x, z, y) : b.Y + b.H; if (t <= y + 0.3f && !(top >= t)) top = t; } return top;
     }
 
     // ---------------------------------------------------------------- what the modes ask (core/Modes/ICover.cs)
-    public bool Solid(float x, float y, float z) { Span<int> f = stackalloc int[8]; int n = Near(x, z, 0, f); for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; if (y < b.Y + b.H) return true; } return false; }
+    public bool Solid(float x, float y, float z) { Span<int> f = stackalloc int[8]; int n = Near(x, z, 0, f); for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; if (y < b.Y + b.H && (!Opened.TryGetValue(f[k], out var o) || o.Solid(x, y, z))) return true; } return false; }
     public bool Blocks(float ax, float ay, float az, float bx, float by, float bz)
     {
         float dx = bx - ax, dy = by - ay, dz = bz - az, l = MathF.Sqrt(dx * dx + dz * dz); int n = Math.Max(1, (int)(l / 3));

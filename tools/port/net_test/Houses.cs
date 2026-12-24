@@ -1,0 +1,36 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Deepmaw.Core;
+using Deepmaw.Net;
+
+namespace Deepmaw.NetTest;
+
+/// <summary>Four players walk through the real town and eat their way through houses. After every step the list of all rooms of all houses on every guest is compared with the host's at that step; the fourth comes when half is done.</summary>
+public static class Houses
+{
+    public static void Run(Action<bool, string, string> ok, float R, double delay, double jit, double loss, int secs = 60, bool spoil = false)
+    {
+        Console.WriteLine($"-- houses: four players of R {R} in the town, {delay * 1000:0} to {(delay + jit) * 1000:0} ms each way, {loss * 100:0} % lost, {secs} s{(spoil ? ", one PC computes differently" : "")}"); World Make() { var w = new World(7); Populate.Town(w); return w; }
+        var L = new BadLine { Delay = delay, Jitter = jit, Loss = loss }; World hw = Make(); var hs = new WorldSim(hw, true, (s, k) => { float a = 1.2f + s * 0.25f, d = hw.Island.CoastAt(a) - 90; return new Monster((Species)k, MathF.Cos(a) * d, MathF.Sin(a) * d, R, a + MathF.PI) { GrowthMul = 0 }; }); var H = new HostSession(L.Host, hs, 4, 0, new byte[] { 1 }); hs.SeenBy = H.SeenBy;
+        var S = new List<WorldSim>(); var G = new List<GuestSession>(); var sums = new Dictionary<int, ulong>(); int compared = 0, wrong = 0, firstWrong = -1, late = 0, pictures = 0; double leap = 0; var last = new Dictionary<int, (float, float)>(); int rooms = 0;
+        Command Walk(Monster m, int seat) { float a = 0.9f * seat + (float)L.Now * 0.05f, x = 230 * MathF.Cos(a) - m.X, z = 230 * MathF.Sin(a) - m.Z, d = MathF.Sqrt(x * x + z * z) + 1; return new Command { MoveX = x / d, MoveZ = z / d, Run = true }; }
+        for (int i = 0; i < secs * 60 + 180; i++)
+        {
+            bool quiet = i >= secs * 60; if (S.Count < 2 && i == S.Count * 30 || S.Count == 2 && i == secs * 30) { var s = new WorldSim(Make(), false); if (WorldSim.ListOf(s.World) != WorldSim.ListOf(hw)) ok(S.Count == 2, "the same town", ""); S.Add(s); G.Add(new GuestSession(L.Guest(), s, S.Count, (ulong)S.Count + 3)); s.Compared = t => { if (!sums.TryGetValue(t, out ulong h)) return; compared++; if (h != s.TownHash()) { wrong++; if (firstWrong < 0) firstWrong = t; } }; }
+            L.Now += 1 / 60.0; H.Input = quiet ? default : WorldSim.Pack(Walk(hw.Monsters[0], 0)); H.Step(); hw.Events.Clear(); hw.Breaking.Blows.Clear(); hw.Breaking.Landed.Clear(); sums[H.Tick] = hs.TownHash(); rooms = hw.Breaking.Houses.Values.Sum(h => h.Whole - h.Count);
+            for (int k = 0; k < S.Count; k++)
+            {
+                GuestSession g = G[k]; WorldSim s = S[k]; g.Input = quiet || g.State != GuestState.Playing || s.World.Monsters.Count <= g.Actor ? default : WorldSim.Pack(Walk(s.World.Monsters[g.Actor], k + 1)); g.Update(1 / 60.0); if (g.State != GuestState.Playing) continue; s.Show(g); s.World.Events.Clear(); s.World.Breaking.Blows.Clear(); s.World.Breaking.Landed.Clear();
+                if (spoil && k == 0 && i == 700) { House h = s.World.Breaking.Houses.Values.First(q => q.Count > 20); for (int c = 0, n = 0; n < 5; c++) if (h.Take(c)) n++; }
+                if (i > 300 && k < 2) { pictures++; if (s.TownTick < (int)Math.Floor(g.ViewTick)) late++; Monster m = s.World.Monsters[g.Actor]; if (last.TryGetValue(k, out var p)) leap = Math.Max(leap, Math.Sqrt((m.X - p.Item1) * (m.X - p.Item1) + (m.Z - p.Item2) * (m.Z - p.Item2))); last[k] = (m.X, m.Z); }
+            }
+        }
+        int hit = hw.Breaking.Houses.Count, down = hw.Town.Buildings.Count(b => b.Down > 0); ok(hit > 10 && rooms > 200, "houses break", $"{hit} houses hit, {down} gone, {rooms} rooms");
+        ok(spoil ? wrong < compared / 4 : wrong == 0 && compared > 4000, spoil ? "  a PC that has lost other rooms is set right" : "the same rooms on every guest after every step", $"{compared} comparisons, {wrong} differ{(firstWrong >= 0 ? ", first at step " + firstWrong : "")}, houses set right {string.Join(" ", S.Select(s => s.HousesSetRight))}");
+        ok(S.All(s => s.TownHash() == hs.TownHash() && s.World.Town.Buildings.Select(b => b.Down > 0).SequenceEqual(hw.Town.Buildings.Select(b => b.Down > 0))) && G.All(g => g.State == GuestState.Playing), "at the end the same town, also for who came in the middle", $"hash {hs.TownHash():x}");
+        ok(late < pictures / 50, "the houses keep up with the picture", $"behind in {100.0 * late / Math.Max(1, pictures):0.0} % of the pictures"); ok(leap < 0.25 * R + 0.5, "the own body walks through what it eats without leaps", $"at most {leap:0.00} m a picture, corrections {string.Join(" ", G.Select(g => $"{g.Corrections / (double)secs:0.0}/s max {g.LargestCorrection:0.00}"))} m");
+        ok(H.LargestPacket <= NetConst.MaxPacket, "packets", $"largest {H.LargestPacket} bytes, {H.BytesOut * 8 / 1000 / secs / 3} kbit/s to each guest, {H.Log.Count} changes");
+    }
+}

@@ -21,7 +21,7 @@ public sealed class HostSession
     }
     private readonly ITransport _net; private readonly INetSim _sim; private readonly Guest[] _g; private readonly PlayerInput[] _in; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
     private readonly List<WorldEvent> _log = new(1024); private readonly WorldEvent[] _ev = new WorldEvent[256]; private readonly Frame[] _past = new Frame[Ring]; private readonly Frame _now = new();
-    private readonly int _seats; private readonly byte[] _match;
+    private readonly int[] _told = new int[Ring]; private readonly int _seats; private readonly byte[] _match;
     public int Tick { get; private set; }
     public PlayerInput Input;                                 // the host's own player
     public long BytesOut { get; private set; }
@@ -54,7 +54,7 @@ public sealed class HostSession
         _sim.Step(Tick, _in);
         for (int n; (n = _sim.TakeEvents(_ev)) > 0;) { for (int i = 0; i < n; i++) _log.Add(_ev[i]); if (n < _ev.Length) break; }
         _now.Tick = Tick; _now.Present = 0; int c = Math.Min(_sim.ActorCount, NetConst.MaxActors); for (int i = 0; i < c; i++) { _now.A[i] = _sim.Actor(i); _now.Present |= 1u << i; }
-        _past[Tick % Ring].CopyFrom(_now);
+        _past[Tick % Ring].CopyFrom(_now); _told[Tick % Ring] = _log.Count;
         for (int s = 1; s < _seats; s++)
         {
             Guest g = _g[s]; if (!g.In) { if (g.GoneAt >= 0 && Tick - g.GoneAt > 60 * NetConst.Rate) { g.Token = 0; g.GoneAt = -1; } continue; }
@@ -87,6 +87,7 @@ public sealed class HostSession
             if (m == Msg.Hello) { if (g == null) Hello(peer, ref r); }
             else if (g == null) continue;
             else if (m == Msg.Input) TakeInput(g, ref r);
+            else if (m == Msg.Doubt) { int id = (int)r.U(16); if (!r.Bad) _sim.Doubted(id); }
             else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
         }
     }
@@ -123,19 +124,28 @@ public sealed class HostSession
         Frame? basis = null; if (g.Acked >= 0 && Tick - g.Acked < 250) foreach (Frame f in g.Held) if (f.Tick == g.Acked) basis = f;
         g.Snap = (g.Snap + 1) % g.Held.Length; Frame held = g.Held[g.Snap]; if (held == basis) { g.Snap = (g.Snap + 1) % g.Held.Length; held = g.Held[g.Snap]; }
         var w = new BitWriter(_out); w.U((uint)Msg.Snap, 8); w.U((uint)Tick, 32); w.U((uint)(basis == null ? 0 : Tick - basis.Tick), 8);
-        w.Bool(g.Newest >= 0); w.U((uint)g.Seq, 16); w.U((uint)(Math.Clamp((long)g.Newest - Tick, -32000, 32000) + 32768), 16); w.U((uint)g.Missing & 255, 8);   // which of the guest's packets came last and how many ticks early it was: it sets its clock by this, and by how many were missing
-        Snapshot.Write(ref w, _now, basis, held, g.First, NetConst.MaxPacket * 8 - 8, out int cut); g.First = cut >= 0 ? cut : 0;
-        if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
+        w.Bool(g.Newest >= 0); w.U((uint)g.Seq, 16); w.U((uint)(Math.Clamp((long)g.Newest - Tick, -32000, 32000) + 32768), 16); w.U((uint)g.Missing & 255, 8); w.VarU((uint)_log.Count);   // which of the guest's packets came last and how many ticks early it was: it sets its clock by this, and by how many were missing
+        Snapshot.Write(ref w, _now, basis, held, g.First, NetConst.MaxPacket * 8 - 9, out int cut); g.First = cut >= 0 ? cut : 0;
+        Again(ref w, g); if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
     }
 
     private void SendEvents(Guest g)
     {
         for (int packets = 0; packets < 4 && g.EventsSent < _log.Count; packets++)   // a late guest gets the past in portions
         {
-            var w = new BitWriter(_out); w.U((uint)Msg.Event, 8); w.U((uint)g.EventsSent, 32); int n = 0, near = 0;
-            while (g.EventsSent + n < _log.Count && w.Bits < (NetConst.MaxPacket - 30) * 8) { WorldEvent e = _log[g.EventsSent + n++]; if (e.Kind >= WorldEvent.Moment && Tick - e.B > 2 * NetConst.Rate) e = new WorldEvent { A = near };   /* long past: only its number counts */ w.Bool(true); w.U(e.Kind, 8); w.Var(e.A - near); near = e.A; bool more = e.B != 0 || e.C != 0 || e.D != 0 || e.E != 0; w.Bool(more); if (more) { w.Var(e.B); w.Var(e.C); w.Var(e.D); w.Var(e.E); } }   // a swallowed island is thousands of neighbours: 2 bytes each
-            w.Bool(false); Send(g.Peer, _out.AsSpan(0, w.Bytes), true); g.EventsSent += n;
+            var w = new BitWriter(_out); w.U((uint)Msg.Event, 8); g.EventsSent += Changes(ref w, g.EventsSent, (NetConst.MaxPacket - 70) * 8); Send(g.Peer, _out.AsSpan(0, w.Bytes), true);
         }
+    }
+    /// <summary>The changes of the last moments once more with every snapshot: a lost packet is made good 50 ms later, not a round trip later (houses must break in time with the picture).</summary>
+    private void Again(ref BitWriter w, Guest g)
+    {
+        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 60 && w.Bits < (NetConst.MaxPacket - 400) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
+    }
+    private int Changes(ref BitWriter w, int from, int bits)
+    {
+            int n = 0, near = 0; w.U((uint)from, 32);
+            while (from + n < _log.Count && w.Bits < bits) { WorldEvent e = _log[from + n++]; if (e.Kind >= WorldEvent.Moment && Tick - e.B > 2 * NetConst.Rate) e = new WorldEvent { A = near };   /* long past: only its number counts */ w.Bool(true); w.U(e.Kind, 8); w.Var(e.A - near); near = e.A; bool more = e.B != 0 || e.C != 0 || e.D != 0 || e.E != 0; w.Bool(more); if (more) { w.Var(e.B); w.Var(e.C); w.Var(e.D); w.Var(e.E); bool most = (e.F | e.G | e.H | e.I | e.J) != 0; w.Bool(most); if (most) { w.Var(e.F); w.Var(e.G); w.Var(e.H); w.Var(e.I); w.Var(e.J); } } }   // a swallowed island is thousands of neighbours: 2 bytes each
+            w.Bool(false); return n;
     }
     private void Send(int peer, ReadOnlySpan<byte> d, bool reliable) { BytesOut += d.Length; LargestPacket = Math.Max(LargestPacket, d.Length); _net.Send(peer, d, reliable); }
 

@@ -99,7 +99,7 @@ public struct ActorState
 
 /// <summary>Something that happened to the world and stays so: a house lost cells, a thing was eaten, a tier began. Sent once, reliably and in order, and replayed to whoever joins later.</summary>
 /// <summary>From Moment on it is only a moment of a fight (a blow, a throw), B the tick it belongs to: whoever comes later does not get it.</summary>
-public struct WorldEvent { public const byte Moment = 128; public byte Kind; public int A, B, C, D, E; }
+public struct WorldEvent { public const byte Moment = 128; public byte Kind; public int A, B, C, D, E, F, G, H, I, J; }
 
 /// <summary>What the net needs of the game. The core lane's simulation implements it; tools/port/net_test has a small stand-in.</summary>
 public interface INetSim
@@ -118,6 +118,9 @@ public interface INetSim
     void PredictOwn(ref ActorState own, in PlayerInput input, int tick);
     /// <summary>guest: a is the older of two states around the moment that is drawn; take from the newer one what had begun by then</summary>
     void Between(ref ActorState a, in ActorState newer, double view);
+    /// <summary>guest: the number of a house whose rooms are not the host's, -1 none; it goes to the host, which answers with a change like any other</summary>
+    int Doubt();
+    void Doubted(int id);
     /// <summary>buttons that mean one press: if the packet with it came too late, it counts in the next step</summary>
     ushort Presses { get; }
 }
@@ -144,5 +147,5 @@ public static class NetConst
     public const int BuildTicks = 60 * Rate; // ... but one who has just come in (not yet heard for five seconds) builds the island and its first pictures, and cannot speak meanwhile
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt }
 public enum Refusal : byte { Full = 1, Version, Closed }

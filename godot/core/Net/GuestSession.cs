@@ -63,7 +63,7 @@ public sealed class GuestSession
     {
         Tick++; _sinceHeard++; if (_sinceHeard > NetConst.LostTicks) { State = GuestState.Lost; return; }
         int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
-        if (Tick % NetConst.InputEvery == 0) SendInput();
+        if (Tick % NetConst.InputEvery == 0) SendInput(); int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
     }
 
     private void SendInput()
@@ -95,14 +95,16 @@ public sealed class GuestSession
         Seat = seat; Actor = actor; Match = match; _hostTick = tick; _view = tick - 6; Tick = tick + 6; State = GuestState.Playing; Welcomed?.Invoke();
     }
 
-    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i != _events) return; int near = 0; while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); } if (r.Bad) return; _sim.Apply(e); _events++; } }
-    public int EventsTaken => _events;
+    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i > _events) return; int near = 0;   /* what is known already is only read over */ while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); if (r.Bool()) { e.F = r.Var(); e.G = r.Var(); e.H = r.Var(); e.I = r.Var(); e.J = r.Var(); } } if (r.Bad) return; if (i++ < _events) continue; _sim.Apply(e); _events++; } }
+    public int EventsTaken => _events; private readonly int[] _logAt = new int[32];
+    /// <summary>up to this step every lasting change is here (a snapshot says how many there were)</summary>
+    public int CompleteTo { get { int t = -1; for (int i = 0; i < _snap.Length; i++) if (_snap[i].Tick > t && _logAt[i] <= _events) t = _snap[i].Tick; return t; } }
 
     private void TakeSnap(ref BitReader r)
     {
-        int tick = (int)r.U(32), back = (int)r.U(8); bool heard = r.Bool(); int seq = (int)r.U(16), early = (int)r.U(16) - 32768, missed = (int)r.U(8); if (r.Bad || tick <= _newest) return; Frame? basis = null; if (back > 0) { foreach (Frame f in _snap) if (f.Tick == tick - back) basis = f; if (basis == null) return; }
-        if (!Snapshot.Read(ref r, basis, _scratch, tick)) return;
-        _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
+        int tick = (int)r.U(32), back = (int)r.U(8); bool heard = r.Bool(); int seq = (int)r.U(16), early = (int)r.U(16) - 32768, missed = (int)r.U(8), told = (int)r.VarU(); if (r.Bad || tick <= _newest) return; Frame? basis = null; if (back > 0) { foreach (Frame f in _snap) if (f.Tick == tick - back) basis = f; if (basis == null) return; }
+        if (!Snapshot.Read(ref r, basis, _scratch, tick)) return; if (r.Bool() && !r.Bad) TakeEvents(ref r);
+        _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); _logAt[_head] = told; bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
         double off = tick - _hostTick; if (first || Math.Abs(off) > 30) _hostTick = tick; else { _jit += (Math.Min(12, Math.Abs(off)) - _jit) * 0.05; _hostTick += off * 0.1; }
         if (!first) _gap = Math.Max(Math.Min(12, tick - old), _gap - 0.002);
         if (Tick <= tick && !first) { Tick = tick + 10; _lead = Lead(); _from = _seq; _sure = false; Rebase(); }   // this PC stood still (built the island, was asleep): behind the host's present no input can be in time
