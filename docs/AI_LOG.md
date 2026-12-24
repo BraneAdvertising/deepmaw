@@ -1456,3 +1456,15 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Seen by eye: the ray at R 8 by day and at night, the blast of 6 m by day, the atomic breath by day (unchanged but for the new fire shader).
 - Not verified: the ray at other sizes and by the other species, sunset, rain, Low and phones by eye, a real GPU. The added fires can burn plants near the hole and count as the shooter's; the effect on growth was not measured.
 - Open: points 10 (shock ring), 11 (soldiers, jeep), 12 (craters).
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 3: soldiers, the patrol car, the ray of a giant
+- Goal: the same moments at R 20 and 40 and at sunset; point 11 of docs/FX.md.
+- New: js/model_soldier.js (parts for the soldier on the old rig), tools/dev/fxtroop.js (soldiers in a story chapter, from the player's camera or from three metres with CLOSE=1). Changed: js/model_army.js (patrol: the jeep's new body), js/army.js (registers it, quieter paint), js/rayfx.js (fire, smoke and burning time grow with the beam: at R 40 the tower had only a neat round hole), js/military.js (tracer: a 4.5 m streak at 260 m/s instead of a line from gun to target), tools/test/fxlook.js (one check).
+- Insertion outside the lane: js/npc.js (import, one line in partsOf, the soldier's aiming pose: both hands on the rifle).
+- Tests on this code, exit 0, no FAIL: fxlook (18 checks), chapter CH=cordon, CH=fort and CH=wanted (END=0), check PART=fort, smoke, siege, citylife, destruction, mobile, restart_chunks, combat, places.
+- Cost, software renderer, medium, 960x540, cordon chapter, 34 soldiers alive and 4 of them placed in front of the hero, 18 frames each, old 7818647 against this code (parts 1 to 3): ratio of medians 1.012, of the fastest quarter 1.000; 46k more triangles, one draw call less.
+- Picture: docs/art/r33/fx_soldiers.jpg (close-ups are from a free camera with thinner fog; from the player's camera at R 2 the soldiers are small).
+- Seen: heat ray at R 40 by day before and after. The ray at R 20 at sunset and the launcher at R 20 by day were looked at once, before the last change of the ray; shots at the hero are hidden by the hero's own body there.
+- Noticed, not mine: when a test sets the hero to R 40 at once, 10 shader programs are compiled afterwards, in 7818647 just the same. Whether that happens when the hero grows normally was not checked.
+- Not verified: a real GPU, phones by eye, online, soldiers walking and running by eye, night and rain with soldiers, the ray of the other species.
+- Open: point 12 (craters), point 10 (shock ring, js/nuke.js).
