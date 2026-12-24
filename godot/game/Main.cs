@@ -45,7 +45,7 @@ public partial class Main : Node3D
         Player.Frenzy = new Frenzy();
         AddChild(new LookStandIn(Setup.Hour));
         AddChild(new IslandView(World.Island));
-        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(splash = new Splashes(World)); { float h = MathF.Sin((Setup.Hour - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
+        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(new ReefView(new Reef(World.Island, 7), World.Island)); AddChild(splash = new Splashes(World)); { float h = MathF.Sin((Setup.Hour - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
         AddChild(food = new FoodView(World.Food)); AddChild(plants = new PlantsView(World));
         AddChild(hero = new KaijuView(Player)); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
         if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
