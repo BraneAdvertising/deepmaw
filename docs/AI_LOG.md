@@ -2763,3 +2763,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
   - ZIP and index check gave 16/16 audio copies and links, 8/8 durations, 17/17 archive entries matched, 1274678 bytes. `git diff --cached --check -- art/sfx` exited 0.
 - **Not verified** Event wiring and balance in a live match, physical speaker playback and phones. These are standalone candidates. No JS changed, so the full browser suite was not run.
 - **Open problems / next steps** Sound blocked an additional shell-crunch bite, which is omitted. No existing game sounds were replaced.
+
+## 2026-12-24 — Compare friend with main and Josh’s Godot port
+- **Who** Caleb Telander with Codex
+- **Branch / commits** `friend` at `1557180e` before this log entry, `main` at `63b5d333`, `port/next` at `81ada4dc`.
+- **Goal** Check whether friend includes everything on main and where Josh’s Godot work lives.
+- **Changed** Appended this comparison to `docs/AI_LOG.md`. No game changes or merges. Left the existing local deletion of `art/Abyssal-360.mp4` untouched.
+- **Tests** Checked the remote heads with `git ls-remote`. The low-priority fetch of `port/next` advanced the tracking branch from `382cffc9` to `81ada4dc`. `git rev-list --left-right --count HEAD...origin/main` returned 119 and 0. `git diff --quiet origin/main HEAD -- godot tools/port` exited 0. Both Godot trees had 64 files and tree ID `2b7e4468618e25c96b8078fbbffecce563822af4`. The browser comparison under `js/` and `index.html` listed 27 differing files. `git ls-tree` counted 1,718 files under `godot/` on `port/next`. Its `StoryMap.cs` contained 13 chapters and 13 occurrences of `Ready = true`.
+- **Not verified** Gameplay parity, Godot builds and performance. No game tests run for this documentation change.
+- **Open problems / next steps** The shared Godot prototype starts on an island. The newer native menus, story and combat remain on `port/next`. Its C# species list has Deepmaw, Ferrox, Gormaul and Skritch. Abyssal remains a browser addition on friend.
