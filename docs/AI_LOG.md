@@ -5302,3 +5302,10 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - R 300 filmed again at 2 s: FERROX runs in the shallows, his feet at the height his distance asks for.
 - Tests, merged with port/next of 22:13 (75d2da60): godot/test 391 passed, 0 failed; test/fight all passed; net_test all passed, 543 PASS.
 - Not verified: the fight in the shallows filmed; how it feels to a player who flees into the sea; a graphics card.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): GORMAUL's new hands
+- The new engine models (191b8c6d) have thick fingers, but the pose could only open them: he struck, beat his breast and threw with a half open hand. Mover.Eat.cs, Serve: a fist (62 degrees, thumb beside it, the model lane's angles) for the blow, the breast and the throw, 60 % closed round what he eats, open again on the ground.
+- Eating: with the shorter snout the hand hid the whole face; it comes from below the lips now, eyes and nose stay in sight. Seen at R 3 and 40.
+- New godot/test/HandChecks.cs: fingers 0, 62, 0 degrees before, in and after a blow at R 1, 8 and 90.
+- Picture: docs/art/port/kaiju_hands.jpg (eating at R 3, breast, eating at R 40).
+- Seen, not mine: black dots round his outline in the scene without smoothing between pictures, from the new thinning hair tips (kaiju_fur.gdshader).
