@@ -91,6 +91,7 @@ public partial class TitleScreen : ColumnScreen
     Deepmaw.Game.Net.LanFinder finder; VBoxContainer found; Label status; int shown = -1; string friendHero = "deepmaw"; int seats = 2; string typed = "";
     public void OpenTogether() => Go(TogetherPage);
     /// <summary>One line under the page: connecting, or why it did not work.</summary>
+    public string TogetherLine => IsInstanceValid(status) ? status.Text : "";
     public void TogetherSays(string s) { if (status != null && IsInstanceValid(status)) { status.Text = s; status.Visible = s.Length > 0; } }
     void TogetherPage()
     {

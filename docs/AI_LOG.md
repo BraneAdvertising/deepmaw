@@ -1968,3 +1968,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
 - Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
 - Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.
+
+## 2026-12-24 Port, online lane, step 3: the guess when bodies touch; the same island on both PCs is checked
+- Correction to step 2: "own body set right by 0.4 m at most" with four programs came from a run in which the players hardly touched. Repeated runs gave up to 3.1 m when they pushed each other for the same food.
+- godot/core/Net/WorldSim.cs: a guest's guess now meets the others at their newest reported place, not where they are drawn. Guessing them ahead was tried and made it worse (together 34 to 51 m of corrections in 30 s against 19 m), so it is not in. Since then three runs of four programs: 1.4, 0.9 and 1.5 m at most, R 3. Bodies that touch stay the weak spot.
+- The host sends a check of its list of things (number, kinds, order); a guest whose PC built another island says so and leaves. Tried with a forced difference (--other-island). Two really different computers: not tried.
+- The proof compared worlds at different moments (a digesting monster still grows and eats): it now compares after equally many changes.
+- tools/port/net_demo.sh removed (the real project exists).
+- Tests: net_test all passed; net_proof REAL=1 all passed three times. With the stand-in world: all passed once.
