@@ -5182,3 +5182,10 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Chapters 11, 12, 13 at 4, 15, 30 s of play looked at. One fault: chapter 12 at 30 s, a planet before the hero's head. `shaders/scale/orb.gdshader`: bodies in space open before the hero like cars in the street (street/lens.gdshaderinc). Seen again at 4, 30, 34 s.
 - Seen, not mine: from about 15 s of chapter 12 on, and in 13, the hero is pale grey without his own colour (light, kaiju look); "GORMAUL" and its size run into each other above 10,000 km; the map shows nothing.
 - Sheet: docs/art/port/camera_space.jpg (R 4000, R 5e6, leaving the Earth, chapter 12 before and after). story 59 PASS, 0 FAIL on 9dd7c5fd. After the change of the shader no tests were run, no rules changed; whether a program is built in mid-play was not measured.
+
+## 2026-12-24 Port, land (branch h33/nature): grass from close by
+- Goal (lead, 21:52 UTC, the owner's rule: look at the community's work first): grass at R 0.4 and 3, noon and evening, without more triangles.
+- Looked for: grass projects for Godot 4. GodotGrass shows no licence in what I found and was not opened or used; a MIT one (chaoticbyte, blades with translucency) and OpenGrass (MIT) were found, not opened: ours already places its tufts on the card without a multimesh of blades. Taken were ideas only, as others describe them from the talk "Procedural Grass in Ghost of Tsushima" (GDC 2021) and from GPUOpen's article on procedural grass; the code is our own, so nothing to enter in LICENSES.md.
+- `shaders/plants/grass.gdshader`: blades close by are half as wide again; the normal is rounded across the flat blade and turns up again far off; neighbours within 1.7 m share a direction and a tone; darker at the foot, light through the tips. Wind in gusts and grass that lies down under the hero were there before.
+- Seen: before and after at three places, noon and 17.6 h: docs/art/port/grass_close.jpg. Triangles: the same mesh, 1.15 M and 1.36 M in the whole picture (before 1.15 and 1.39).
+- Not verified: frame time; night and storm with the new blades; a real card.
