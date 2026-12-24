@@ -66,7 +66,7 @@ export function blowStance(m, e, out) {
 }
 /** the moment it should land: is the place still within reach, and in front of it? */
 export function blowFar(m, e) {
-  const D = BLOW[e.bl], c = kzOf(m), vc = kzOf(e.v); if (!c || !vc) return true; sitePos(vc, e.site, _p, _n); if (D.arm) wpos(c.bones['upperarm_' + (D.arm === 2 ? 'L' : armSide(e))], _s); else mouthPt(c, 0.5, _s); if ((_p.x - _s.x) * Math.sin(m.yaw) + (_p.z - _s.z) * Math.cos(m.yaw) < -0.25 * m.R) return true; /* behind its shoulder: no arm bends that way */ if (D.hop) _s.y += D.hop * m.R; /* it leaps: the pose adds the height later in this step */ return _s.distanceTo(_p) > (D.arm ? 1.15 * armReach(c, 'L', m.R) + (0.5 + (D.arm === 2 ? 0.45 : 0)) * m.R : 1.6 * m.R);
+  const D = BLOW[e.bl], c = kzOf(m), vc = kzOf(e.v); if (!c || !vc) return true; sitePos(vc, e.site, _p, _n); if (D.arm) wpos(c.bones['upperarm_' + (D.arm === 2 ? 'L' : armSide(e))], _s); else mouthPt(c, 0.5, _s); if ((_p.x - _s.x) * Math.sin(m.yaw) + (_p.z - _s.z) * Math.cos(m.yaw) < (D.arm ? -0.25 : -1.1) * m.R) return true; /* behind its shoulder: no arm bends that way */ if (D.hop) _s.y += D.hop * m.R; /* it leaps: the pose adds the height later in this step */ return _s.distanceTo(_p) > (D.arm ? 1.15 * armReach(c, 'L', m.R) + (0.5 + (D.arm === 2 ? 0.45 : 0)) * m.R : 1.6 * m.R);
 }
 /** phase of the blow: wu 0..1 wound up, st 0..1 on its way, fo 0..1 follow-through (all of the current stroke) */
 const PH = { wu: 0, st: 0, fo: 0, on: 0 };
@@ -144,6 +144,12 @@ export function skid(G, m, dt) {
   if (M > 3) G.sfx('thud', m.x, m.z, 0.3, m.R);
 }
 
+/** a story boss's heat ray burns for RAY.on seconds at most, then the machine lets off steam for RAY.off: the moment to come close. (Its ray from 200 m away was 97 % of all damage in FISSION.) */
+export const RAY = { on: 2.4, off: 5 };
+export function bossRay(G, m, dt) {
+  if (m.breathOn) { if ((m._rayT = (m._rayT || 0) + dt) > RAY.on) { m._rayT = 0; m.heatLock = Math.max(m.heatLock, RAY.off); m._vent = RAY.off; G.sfx('sizzle', m.x, m.z, 0.9, m.R); } } else m._rayT = Math.max(0, (m._rayT || 0) - 0.5 * dt);
+  if (m._vent > 0) { const t = m._vent; m._vent -= dt; if (Math.floor(t * 5) !== Math.floor(m._vent * 5)) { const s = Math.floor(t * 5) & 1 ? 1 : -1, c = Math.cos(m.yaw), n = Math.sin(m.yaw); G.fx.steam(m.x + c * s * 0.7 * m.R - n * 0.4 * m.R, m.y + 2 * m.R, m.z - n * s * 0.7 * m.R - c * 0.4 * m.R, 0.35 * m.R, 2); } }
+}
 /** two heat rays have pushed against each other: the knot between them bursts. Both are thrown back, their rays choked; no crater, no cloud (Game.breathClash) */
 export function beamBurst(G, C, R) {
   const F = G.fx, x = C.x, y = C.y, z = C.z; F.flash(x, y, z, 0.9 * R, 0xe8f8ff); F.shock(x, y, z, 2.6 * R, 0.6, 0xcfeeff, 0.5, 0.1); F.sparks(x, y, z, Math.min(5, 0.5 * R), 26, 0xcfeeff); G.sfx('hit', x, z, 1, R); G.sfx('thud', x, z, 1, R);
