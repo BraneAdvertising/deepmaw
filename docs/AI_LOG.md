@@ -3223,3 +3223,23 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
+
+## 2026-12-24, port, city lane (branch h33/build), part 9: 18 more kinds of houses, landmarks, the hospital of chapter 4
+
+**Goal (from the lead session):** more variety of houses, 12 to 16 types made by script, silhouette first, a hospital for story chapter 4.
+
+**Changed** (after merging origin/port/next 564077bc)
+- `tools/port/city_kit.py` (new): 31 parts modelled in Blender 5.3.1 by script (water tank, fire escape, balcony, spire, dome, glass vault, clock, helipad, signs ...), 8365 triangles together, written to `godot/core/City/KitData.cs`. Our own work, no foreign files. Blender is only needed to change them.
+- `godot/core/City/Kinds.cs` (new): each kind is described once, as blocks and parts; rooms (`House`), ruin (`Ruin`), picture near and far (`TownShapes`), what it hides (`TownView`) follow from it. The picture near by is the untouched ruin itself. Every part belongs to one room and goes with it.
+  In the rows: tank, corner (dome), deco (116 m and a spire), flats, court, twins, wedge, hotel, terrace, mansard, boards. Alone on a block: hospital (tower and wing), station, opera, needle (134 m), 2 schools, 2 churches. The five old shapes stay.
+- `godot/core/City/Town.cs`: `Places`, `Alone`, `Variety`, `Hospital`, `Square`; `Populate.Town(w, hospital: true)` leaves the hospital's wing out for the story. The plan of the streets is as before, but the houses are others: 364 instead of 433.
+- Shaders: colours of the kit, signs and clocks shine at night, houses without shops. `game/City/KindsDemo.cs`, `demo/kinds.tscn`: all kinds side by side (`--from --count --far --torn`).
+- `godot/core/City/Breaking.cs`: a second `if (Follows) return;` had come in with a merge, so online guests got no rubble (port/next 564077bc has this fault). Removed.
+- Changed checks: `TreesChecks` allows trees on the open ground round a landmark; `TownChecks` "fall before the big" counts houses more than half gone (19 of 21), because only 1 is gone completely in the new town; `net_test/Houses.cs` compares a guest with the host at the guest's own step, not with the host a moment later.
+
+**Tests:** `godot/test/city` ALL GOOD, with two new checks (every kind fills its foot and every part hangs on a room; the hospital is there in 40 of 40 towns, its wing empty for the story). Core 191 passed, 0 failed. Modes and story: all passed (run before the last changes to Breaking and the checks). Fight: no FAIL (same). `net_test houses` all passed. `net_test` in full: 3 FAIL (scuffle, island, same things left), the same three with the same numbers on 564077bc.
+Whole house against opened one, one street: 0.002 % of the pixels differ by more than 24.
+Cost, same two views before and after: 480 to 670 and 531 to 709 draw calls, 2.10 to 2.35 and 2.65 to 2.73 million triangles, whole scene, software drawing.
+
+**Not verified:** a real card; the hospital was not looked at in the town; win rates of the modes in the new town; `test/same` not run (its stored sums must be made again, the town is another one); the tower of the hospital is 28.7 m, 30 with the pad, not 31.
+**Seen, not fixed:** in the online test monsters of R 16 that stand still drift up to 4 m in 20 s and go on biting; cause not looked for.
