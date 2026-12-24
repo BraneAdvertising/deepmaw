@@ -15,6 +15,9 @@
 //  3. An upgrade is an experiment (GPU cost is invisible while vsync-locked). A degrade within `memory` seconds of an upgrade INTO the current level
 //     bans that level for banBase s, doubling up to banMax and decaying after 5 quiet minutes: stops 10-second flapping on a marginal device.
 //     holdAgain: the clean seconds asked before going back to a level that has failed once (default: holdUp). A passing heavy moment is still made up for quickly.
+//  3b. cuts > 0: a second scale for the script. When the script alone misses the budget (p90 cpu > cutAt x budget), fewer pixels gain nothing: `cut` goes up instead (onCut), one step at a time, and the level
+//     stays. At the last cut the level only moves if the frame is far longer than its script (the card is slow too). A cut is taken back after cutHold s of script under cutBack x budget; one that had to be made again
+//     within a minute waits twice as long each time.
 //  4. Ignore frames that are not caused by render load: the first `skip` frames after reset, 12 frames after every change, any interval > 250 ms.
 export class Governor {
   constructor(o) {
@@ -29,6 +32,7 @@ export class Governor {
     this.banBase = o.banBase ?? 30; this.banMax = o.banMax ?? 240; this.memory = o.memory ?? 60;
     this.ban = new Array(this.n).fill(0); this.banDur = new Array(this.n).fill(this.banBase); this.banAt = []; this.arrivedUp = [];
     this.t0 = null; this.lastChange = -1e9; this.badSince = null; this.goodSince = null; this.skip = o.skip ?? 60; this.changes = []; this.upAttempts = 0; this.last = null;
+    this.cuts = o.cuts || 0; this.cut = 0; this.onCut = o.onCut || (() => {}); this.cutAt = o.cutAt || 0.92; this.cutBack = o.cutBack || 0.6; this.cutHold = this.cutHold0 = o.cutHold || 12; this.lightSince = null; this.cutOffAt = -1e9;
   }
   budget(level = this.level) { return Math.max(this.cap || 0, this.vsync * (this.ks[level] || 1)); }   /* cap: the player's own frame limit in ms a frame; a picture held at 30 is not a slow machine */
   setVsync(ms, ks, floor) { if (ms > 0) this.vsync = ms; if (ks) this.ks = ks.slice(); if (floor !== undefined) this.floor = floor; if (this.level > this.floor) this.level = this.floor; this.reset(); }
@@ -49,7 +53,13 @@ export class Governor {
     this.last = { iv, cp, T };
     const bad = iv > T * this.downK || cp > T * this.cpuK, good = iv <= T * this.upK && cp <= Tu * this.upCpuK;
     this.badSince = bad ? (this.badSince ?? t) : null; this.goodSince = good ? (this.goodSince ?? t) : null;
+    const script = this.cuts > 0 && cp > T * this.cutAt, light = this.cut > 0 && cp <= T * this.cutBack; this.lightSince = light ? (this.lightSince ?? t) : null;
     if (t - this.lastChange < this.minGap) return;
+    if (bad && script && t - this.badSince >= this.holdDown) {
+      if (this.cut < this.cuts) { if (t - this.cutOffAt < 60) this.cutHold = Math.min(300, this.cutHold * 2); return this.setCut(this.cut + 1, 'script ' + cp.toFixed(1) + ' ms of ' + iv.toFixed(1), t); }
+      if (iv < Math.max(cp * 1.3, Math.ceil(cp / this.vsync) * this.vsync * 1.15)) return;   /* the script is the limit and nothing is left to cut: fewer pixels would only look worse */
+    }
+    if (light && t - this.lightSince >= this.cutHold) { this.cutOffAt = t; return this.setCut(this.cut - 1, 'script light', t); }
     // degrade (fast). A degrade that follows an upgrade INTO the current level within `memory` s means the upgrade was a failed experiment: ban that level.
     if (bad && this.badSince !== null && t - this.badSince >= this.holdDown && this.level < this.floor) {
       const L = this.level, up = this.arrivedUp[L], failed = up !== undefined && t - up < this.memory;
@@ -62,6 +72,7 @@ export class Governor {
   }
   // user / test override (does not touch ban state); `silent` skips the callback
   force(level, silent) { level = Math.max(0, Math.min(this.n - 1, level)); if (level === this.level) return; this.level = level; this.win.length = 0; this.badSince = this.goodSince = null; this.skip = 12; if (!silent) this.onChange(level, 0, 'forced'); }
+  setCut(c, why, t) { this.cut = c; this.lastChange = t; this.changes.push({ t: +(t - this.t0).toFixed(1), level: this.level, cut: c, why }); this.win.length = 0; this.badSince = this.goodSince = this.lightSince = null; this.skip = 12; this.onCut(c, why); }
   set(lv, dir, why, t) { this.level = lv; this.lastChange = t; this.changes.push({ t: +(t - this.t0).toFixed(1), level: lv, why }); this.win.length = 0; this.badSince = this.goodSince = null; this.skip = 12; this.onChange(lv, dir, why); }
 }
 

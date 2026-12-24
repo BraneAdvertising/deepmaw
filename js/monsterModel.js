@@ -300,6 +300,16 @@ export function* buildMonsterGen(key, seed = 1) {
 
   // ---------- parameter application ----------
   let curM = -1, Pm = KEYS[0]; const ZERO = [0, 0, 0];
+  /* SPEED: the meshes of the limbs, built anew at every bit of growth (12 MB a second at R 20). Under a GLB body nobody sees them: they wait until this body is shown */
+  function skins(P) { const Lg = P.legs, A = P.arms, N = P.neck, TL = P.tail; M.stale = false;
+    swapGeo(legL.mesh, limbTube([Lg.l1, Lg.l2], (s, L) => { const t = s / L, e = Lg.l1 / L, knee = Math.exp(-Math.pow((s - Lg.l1) / 0.12, 2)) * 0.03, calf = Math.exp(-Math.pow((t - e - 0.16) / 0.13, 2)) * 0.13 * Lg.r1; return Lg.r1 * (1 - 0.56 * t) * (t > 0.88 ? 0.72 + 0.28 * (1 - t) / 0.12 : 1) + knee + calf; }, { capStart: true, rings: 26 })); swapGeo(legR.mesh, legL.mesh.geometry.clone());
+    swapGeo(armL.mesh, limbTube([A.l1, A.l2], (s, L) => { const t = s / L, e = A.l1 / L, g1 = (c, w) => Math.exp(-Math.pow((t - c) / w, 2)); return A.r * (1.04 - 0.4 * t + 0.3 * g1(0.06, 0.15) + 0.17 * g1(e + 0.15, 0.12) - 0.07 * g1(e, 0.06)) * (t > 0.92 ? 0.8 + 0.2 * (1 - t) / 0.08 : 1); }, { capStart: true, rings: 26 })); swapGeo(armR.mesh, armL.mesh.geometry.clone());
+    { const tot = N.l + 0.27, g = tube((t) => [0, -0.12 + tot * t, -0.02 * t], () => N.r, { rings: 6, sides: 14, capStart: false, capEnd: false, ref: [1, 0, 0] }); skinByT(g, [(N.l + 0.12) / tot], 0.18); swapGeo(neckMesh, g); }
+    swapGeo(tailMesh, (() => { const g = tube((t) => [0, 0.0, -TL.l * t], (t) => tailRad(P, t), { rings: 30, sides: 12, aspect: 0.92, capStart: false, capEnd: true, ref: [1, 0, 0] }); const joints = []; for (let q = 1; q < TAILN; q++) joints.push(q / TAILN); skinByT(g, joints, 0.5 / TAILN); return g; })());
+  }
+  function setRestsAll(P) { const Lg = P.legs, A = P.arms, N = P.neck, seg = P.tail.l / TAILN;
+    for (const L of [legL, legR]) setRests(L.mesh, [[0, 0, 0], [0, -Lg.l1, 0], [0, -Lg.l1 - Lg.l2, 0]]); for (const L of [armL, armR]) setRests(L.mesh, [[0, 0, 0], [0, -A.l1, 0], [0, -A.l1 - A.l2, 0]]);
+    setRests(neckMesh, [[0, 0, 0], [0, N.l, 0]]); setRests(tailMesh, tailBones.map((_, q) => [0, 0, -seg * q])); }
   function applyParams(P, m, force) {
     Pm = P; const i = Math.min(2, Math.floor(m)), f = m - i;
     // morph: base = form0; target k (index k-1) = form k.  weight(form i)=1-f, weight(form i+1)=f
@@ -315,13 +325,7 @@ export function* buildMonsterGen(key, seed = 1) {
     neck.position.set(0, T.h * 0.96 - TR[2][1], 0.12); head.position.set(0, N.l, 0.0); head.scale.setScalar(H.s);
     tailRoot.position.set(0, 0.04, -0.34); const seg = TL.l / TAILN; for (let q = 1; q < TAILN; q++) tailBones[q].position.set(0, 0, -seg);
     // limbs
-    const legFn = (s, L) => { const t = s / L; return Lg.r1 * (1 - 0.22 * t) * (s > L - 0.22 ? 0.62 + 0.38 * (L - s) / 0.22 : 1) * (s < Lg.l1 ? 1 : 1) - 0.0; };
-    swapGeo(legL.mesh, limbTube([Lg.l1, Lg.l2], (s, L) => { const t = s / L, e = Lg.l1 / L, knee = Math.exp(-Math.pow((s - Lg.l1) / 0.12, 2)) * 0.03, calf = Math.exp(-Math.pow((t - e - 0.16) / 0.13, 2)) * 0.13 * Lg.r1; return Lg.r1 * (1 - 0.56 * t) * (t > 0.88 ? 0.72 + 0.28 * (1 - t) / 0.12 : 1) + knee + calf; }, { capStart: true, rings: 26 })); swapGeo(legR.mesh, legL.mesh.geometry.clone());
-    for (const L of [legL, legR]) setRests(L.mesh, [[0, 0, 0], [0, -Lg.l1, 0], [0, -Lg.l1 - Lg.l2, 0]]);
-    swapGeo(armL.mesh, limbTube([A.l1, A.l2], (s, L) => { const t = s / L, e = A.l1 / L, g1 = (c, w) => Math.exp(-Math.pow((t - c) / w, 2)); return A.r * (1.04 - 0.4 * t + 0.3 * g1(0.06, 0.15) + 0.17 * g1(e + 0.15, 0.12) - 0.07 * g1(e, 0.06)) * (t > 0.92 ? 0.8 + 0.2 * (1 - t) / 0.08 : 1); }, { capStart: true, rings: 26 })); swapGeo(armR.mesh, armL.mesh.geometry.clone());
-    for (const L of [armL, armR]) setRests(L.mesh, [[0, 0, 0], [0, -A.l1, 0], [0, -A.l1 - A.l2, 0]]);
-    { const tot = N.l + 0.27, g = tube((t) => [0, -0.12 + tot * t, -0.02 * t], () => N.r, { rings: 6, sides: 14, capStart: false, capEnd: false, ref: [1, 0, 0] }); skinByT(g, [(N.l + 0.12) / tot], 0.18); swapGeo(neckMesh, g); setRests(neckMesh, [[0, 0, 0], [0, N.l, 0]]); }
-    swapGeo(tailMesh, (() => { const g = tube((t) => [0, 0.0, -TL.l * t], (t) => tailRad(P, t), { rings: 30, sides: 12, aspect: 0.92, capStart: false, capEnd: true, ref: [1, 0, 0] }); const joints = []; for (let q = 1; q < TAILN; q++) joints.push(q / TAILN); skinByT(g, joints, 0.5 / TAILN); return g; })()); setRests(tailMesh, tailBones.map((_, q) => [0, 0, -seg * q]));
+    if (!force && !root.visible && M.kz && M.kz.cur) M.stale = true; else skins(P); setRestsAll(P);
     footL.scale.setScalar(Lg.foot * (0.8 + Lg.r1)); footR.scale.copy(footL.scale); handL.scale.setScalar(A.hand * (0.7 + A.r * 2.2)); handR.scale.copy(handL.scale);
     footL.position.set(0, -0.02, 0); footR.position.copy(footL.position); handL.position.set(0, -0.02, 0); handR.position.copy(handL.position);
     // hips height from leg reach (neutral pose)
@@ -359,6 +363,7 @@ export function* buildMonsterGen(key, seed = 1) {
   }
   function poseNeutral() { animateMonster(M, { t: 0, phase: 0.4, stride: 0, speedN: 0, eat: 0, roar: 0, breath: 0, crouch: 0, hit: 0, air: 0, turn: 0, look: 0, tailSwing: 0, charge: 0, R: null }, 0.0001, true); }
   M.applyParams = applyParams; M.keyAt = (m) => { const i = Math.min(2, Math.floor(m)); return mix(KEYS[i], KEYS[i + 1], m - i); };
+  M.skins = () => skins(Pm);
   M.setM = (m, force) => { if (!force && Math.abs(m - curM) < 0.0015) return; curM = m; M.m = m; applyParams(M.keyAt(m), m, !!force); const i = Math.min(2, Math.floor(m)), f = m - i, a = norms[i], b = norms[i + 1]; const H = a.H + (b.H - a.H) * f, mn = a.minY + (b.minY - a.minY) * f; M.norm = 2.3 / H; root.scale.setScalar(M.norm * (1 + 0.06 * M.pulse)); root.position.y = -mn * M.norm; };
   M.attachOff = false; M.setAttachLod = (off) => { off = !!off; if (off === M.attachOff) return; M.attachOff = off; setAttachLayers(root, off); };
   for (let k = 0; k < 4; k++) { norms.push(measure(k)); yield; }
@@ -372,7 +377,7 @@ export function* buildMonsterGen(key, seed = 1) {
 const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _p = new THREE.Vector3();
 export function animateMonster(M, st, dt, silent) {
   if (!silent && st.R != null) {
-    const m = growthM(st.R); M.setM(m);
+    const m = growthM(st.R); M.setM(m); if (M.stale && M.root.visible) M.skins();
     const form = m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3;
     if (M.form === -1) M.form = form;
     if (form > M.form && !M.suppressEvolve) { M.form = form; M.flash = 1; M.pulse = 1; if (M.onEvolve) M.onEvolve(form); } else if (form < M.form) M.form = form;
