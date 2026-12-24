@@ -16,7 +16,7 @@ import { clamp, lerp, smoothstep, angDiff, TAU } from './util.js';
 import { LO } from './model_fx.js';
 import { GORE } from './bitemarks.js';
 import { popBig, dropPieces } from './combat_core.js';
-import { sitesOf, sitePos, mouthPt } from './melee_rig.js';
+import { sitesOf, sitePos, mouthPt, handPt } from './melee_rig.js';
 import { bodyHud } from './body_hud.js';
 import { drawBody, limbs, limbAt, limbR, axisAt, woundAt, nearSite, toBind, tearOff, limbPoint, NW } from './body_draw.js';
 
@@ -39,8 +39,8 @@ export const KINDS = {
 KINDS.quad = Object.fromEntries(Object.entries(KINDS.biped).map(([k, p]) => [k, k.startsWith('arm') ? { ...p, move: 0.74, turn: 0.85, tough: 1.15 } : k.startsWith('leg') ? { ...p, move: 0.68 } : p]));
 const KIND_OF = { deepmaw: 'biped', ferrox: 'biped', gormaul: 'quad', skritch: 'quad' };
 export const BODY = {
-  hit: 0.52,            // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): two or three chomps on the same arm
-  limb: 0.55,           // how much sooner jaws go for a limb than for the trunk (js/melee_rig.js pickSite score)
+  hit: 0.58,            // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): two or three chomps on the same arm
+  limb: 0.7,           // how much sooner jaws go for a limb than for the trunk (js/melee_rig.js pickSite score)
   near: 0.8,            // share of a bite into the trunk that the limb next to it takes
   quick: 0.5, fin: 1.6, // share of a quick bite; a bite into somebody on the ground
   heal: 0.03,           // strength a part that is still on gets back per second out of danger
@@ -83,16 +83,16 @@ export function mayBehead(a, v) { const q = a.R / v.R, G = v.game; if (v.human |
 /** js/melee_rig.js pickSite: added to the score of skin point i (lower = bitten sooner): nothing to bite where the limb is gone; a wounded limb draws the next bite; the neck of a beaten one draws the last */
 export function siteBias(v, c, i, a, head) {
   const T = siteLimbs(c), k = T.k[i], b = v.body; if (k < 0) { if (b) { const S = sitesOf(c), x = S.P[i * 3], y = S.P[i * 3 + 1], z = S.P[i * 3 + 2]; for (const w of b.W) if (w.r > 0.2 && (x - w.x) ** 2 + (y - w.y) ** 2 + (z - w.z) ** 2 < 0.4 * w.r * w.r) return 0.35; } return 0; }
-  if (k === 0) return head ? -2.4 : b && b.L[0].len < 1 ? 50 : 0; const p = b && b.L[k], lb = T.s[i] < 0.75 ? -BODY.limb : 0; if (!p) return lb; if (p.len < 1) return T.s[i] > p.len - 0.06 ? 50 : 0.8; return lb - 0.9 * (1 - p.hp);
+  if (k === 0) return head ? -2.4 : b && b.L[0].len < 1 ? 50 : 0.7;   /* not into the face */ const p = b && b.L[k], lb = T.s[i] < 0.75 ? -BODY.limb : 0; if (!p) return lb; if (p.len < 1) return T.s[i] > p.len - 0.06 ? 50 : 0.8; return lb - 1.7 * (1 - p.hp);   /* FIGHT: a mouth that has tasted an arm comes back to that arm */
 }
 
 // ------------------------------------------------------------------------------------------------ losing
 /** a mouth tore a piece out of v: site = skin point (or -1), rad = radius of the bite (R of the victim), share of a full chomp. Returns what happened: { part, off, piece } */
 const _res = { part: null, off: false, piece: false };
 export function biteBody(G, a, v, site, rad, share, o) {
-  _res.part = null; _res.off = _res.piece = false; const b = rec(v); if (!b) return _res; const c = kzOf(v), q = a.R / v.R, pow = Math.pow(clamp(q, 0.12, 2.6), 1.3) * share * (o.quick ? BODY.quick : 1) * (o.fin ? BODY.fin : 1) * gripK(a); b.hits += pow; let k = -1, s = 0.4, w = null;
+  _res.part = null; _res.off = _res.piece = false; const b = rec(v); if (!b) return _res; const c = kzOf(v); if (c && !(site < sitesOf(c).n)) site = -1; /* it grew into another form during the bite: that point is gone */ const q = a.R / v.R, pow = Math.pow(clamp(q, 0.12, 2.6), 1.3) * share * (o.quick ? BODY.quick : 1) * (o.fin ? BODY.fin : 1) * gripK(a); b.hits += pow; let k = -1, s = 0.4, w = null;
   if (c && site >= 0) {
-    const T = siteLimbs(c), S = sitesOf(c), L = limbs(c); k = T.k[site]; s = T.s[site]; const lim = k >= 0 && L[k] ? 0.82 * limbR(L[k], s, -1) : k === 0 ? 0.3 : v.palKey === 'ferrox' ? 0.28 : 0.44, i3 = site * 3; let x = S.P[i3], y = S.P[i3 + 1], z = S.P[i3 + 2]; if (o.jit) { x += (Math.random() - 0.5) * 1.6 * rad; y += (Math.random() - 0.5) * 1.6 * rad; z += (Math.random() - 0.5) * 1.6 * rad; }
+    const T = siteLimbs(c), S = sitesOf(c), L = limbs(c); k = T.k[site]; s = T.s[site]; const lim = k >= 0 && L[k] ? 0.82 * limbR(L[k], s, -1) : k === 0 ? 0.15 /* FIGHT: a notch in the face, not a hole where the snout was */ : v.palKey === 'ferrox' ? 0.28 : 0.44, i3 = site * 3; let x = S.P[i3], y = S.P[i3 + 1], z = S.P[i3 + 2]; if (o.jit) { x += (Math.random() - 0.5) * 1.6 * rad; y += (Math.random() - 0.5) * 1.6 * rad; z += (Math.random() - 0.5) * 1.6 * rad; }
     w = wound(v, b, c, site, x, y, z, S.N[i3], S.N[i3 + 1], S.N[i3 + 2], Math.min(lim, rad), k >= 0 ? 0.9 : 0.72, 'bite', k >= 0 ? lim * 1.1 : v.palKey === 'ferrox' ? 0.3 : 0.5);
   } else k = guess(v, a);
   if (k >= b.L.length) k = -1; if (k < 0 || k === 0 && !mayBehead(a, v)) { const j = c && site >= 0 && !o.quick ? nearLimb(v, b, c, site) : -1; if (j > 0) { const p = b.L[j]; p.hp -= BODY.near * BODY.hit * pow / p.d.tough; p.by = a; p.t = G.t; if (p.hp <= 0 && (b.hits > 1.5 || q > 1.6) && o.last) { _res.part = p.id; lose(G, v, j, 0.3, a, 'bite'); _res.off = true; touch(b); return _res; } p.hp = Math.max(0.02, p.hp); }
@@ -104,7 +104,7 @@ export function biteBody(G, a, v, site, rad, share, o) {
 }
 const touch = (b) => { b.ver++; };
 /** a bite into the trunk or the neck also tears at the limb that starts there: the nearest one, if it is near. That is where the next bite goes (siteBias) */
-function nearLimb(v, b, c, site) { sitePos(c, site, _p, _n); let j = -1, bd = (1.3 * v.R) ** 2; for (let i = 1; i < b.L.length; i++) { if (b.L[i].len < 1 || !limbPoint(c, i, 0.25, _q, _d)) continue; const d = _q.distanceToSquared(_p) * (i > 4 ? 1.5 : 1); if (d < bd) { bd = d; j = i; } } return j; }
+function nearLimb(v, b, c, site) { sitePos(c, site, _p, _n); let j = -1, bd = (1.3 * v.R) ** 2; for (let i = 1; i < b.L.length; i++) { if (b.L[i].len < 1 || !limbPoint(c, i, 0.25, _q, _d)) continue; const d = _q.distanceToSquared(_p) * (i > 4 ? 1.5 : 1) * (0.35 + 0.65 * b.L[i].hp) /* FIGHT: the one that is torn already goes on tearing */; if (d < bd) { bd = d; j = i; } } return j; }
 /** without a rigged model: by where the biter stands and how high it reaches */
 function guess(v, a) { const dx = a.x - v.x, dz = a.z - v.z, sd = dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw), f = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw); if (f < -0.7 * Math.abs(sd) && hasPart(v, 'tail') && Math.random() < 0.6) return 5; if (Math.random() < 0.4) return -1; const low = a.R < 0.7 * v.R || Math.random() < 0.4; return (low ? 3 : 1) + (sd > 0 ? 0 : 1); }
 function wound(v, b, c, site, x, y, z, nx, ny, nz, r, dk, kind, cap) {
@@ -141,7 +141,7 @@ function piece(G, a, v, c, k, s, w, q, how) {
   if (!GORE.on && k < 0) return null; const L = pieces(G); let g = null; try { g = tearOff(c, k, s, w, v.R); } catch (e) { console.warn('body piece', e); } if (!g) return null; while (L.length >= MAXP) { dropPiece(L[0], true); L.shift(); }
   const F = g.userData.frame, x = { g, k, by: null, v, t: 0, mode: 'fall', R: v.R, len: g.userData.len, vx: 0, vy: 0, vz: 0, sp: (Math.random() - 0.5) * 3, ax: Math.random() * TAU, mass: 0, tint: v.pal.glowHex, e: null, T: 1, q0: new THREE.Quaternion(), rad: k >= 0 ? limbR(limbs(c)[k], s, -1) : w.r * 0.6, grip: 0 };
   F.decompose(g.position, g.quaternion, _x); g.scale.setScalar(v.R); x.q0.copy(g.quaternion); G.scene.add(g);
-  const holds = a && how !== 'burn' && kzOf(a) && !headless(a) && q > (k >= 0 ? 0.55 : 0.25); if (holds) { for (const y of L) if (y.mode === 'mouth' && y.by === a) y.t = Math.max(y.t, y.T * 0.72);   /* the last mouthful goes down first */ x.mode = 'mouth'; x.by = a; const b = clamp(Math.log2(1 + a.R / 3) / 5, 0, 1); x.T = (k >= 0 ? 1.7 : 0.75) + (k >= 0 ? 1.8 : 0.9) * b; x.grip = k >= 0 ? 0.32 : 0.1; }
+  const holds = a && how !== 'burn' && kzOf(a) && !headless(a) && q > (k >= 0 ? 0.55 : 0.25); if (holds) { for (const y of L) if (y.mode === 'mouth' && y.by === a) y.t = Math.max(y.t, y.T * 0.72);   /* the last mouthful goes down first */ x.mode = 'mouth'; x.by = a; const b = clamp(Math.log2(1 + a.R / 3) / 5, 0, 1); x.T = (k >= 0 ? 1.7 : 0.75) + (k >= 0 ? 1.8 : 0.9) * b; x.grip = k >= 0 ? 0.32 : 0.1; if (a.palKey === 'ferrox') { x.hand = true; x.T = 1.1 + 0.8 * b; } }
   else { const sq = Math.sqrt(v.R), f = _d.set(1, 0, 0).applyQuaternion(g.quaternion); x.vx = f.x * 0.8 * v.R; x.vz = f.z * 0.8 * v.R; x.vy = 1.4 * sq; }
   L.push(x); return x;
 }
@@ -150,7 +150,7 @@ function tickPieces(G, dt) {
   const L = pieces(G); for (let i = L.length - 1; i >= 0; i--) {
     const x = L[i], g = x.g; x.t += dt; if (x.dead) { L.splice(i, 1); continue; }
     if (x.mode === 'mouth') {
-      const a = x.by, c = kzOf(a); if (!a.alive || !c || headless(a) || a.downed > 0 || a.caught || (a.stun > 0.2 && x.t < 0.6 * x.T)) { fall(x); continue; } const u = x.t / x.T; if (u >= 1) { if (x.mass > 0) { a.massTarget += x.mass * (a.growth ?? 1); a.score += x.mass; a.hp = Math.min(1, a.hp + 0.06); } G.sfx('gulp', a.x, a.z, 0.8, a.R); dropPiece(x); L.splice(i, 1); continue; }
+      const a = x.by, c = kzOf(a); if (!a.alive || !c || headless(a) || a.downed > 0 || a.caught || (a.stun > 0.2 && x.t < 0.6 * x.T)) { fall(x); continue; } const u = x.t / x.T; if (x.hand) { /* FIGHT: a machine eats no flesh: it looks at what it has in its claw and throws it away */ handPt(c, 'R', _p); if (u >= 1 || lost(a, 'armR') > 0.25) { fall(x); x.vx += Math.cos(a.yaw) * -2.2 * a.R + Math.sin(a.yaw) * 1.2 * a.R; x.vz += Math.sin(a.yaw) * 2.2 * a.R + Math.cos(a.yaw) * 1.2 * a.R; continue; } _x.set(0.25 * Math.sin(x.t * 7) * (1 - u), -1, 0.15).normalize(); _z.crossVectors(_x, _y.set(0, 0, 1)).normalize(); _y.crossVectors(_z, _x); _m4.makeBasis(_x, _y, _z); _qa.setFromRotationMatrix(_m4); g.quaternion.copy(x.q0).slerp(_qa, smoothstep(0, 0.35, u)); _x.set(1, 0, 0).applyQuaternion(g.quaternion); g.position.copy(_p).addScaledVector(_x, -0.12 * x.len * x.R); continue; } if (u >= 1) { if (x.mass > 0) { a.massTarget += x.mass * (a.growth ?? 1); a.score += x.mass; a.hp = Math.min(1, a.hp + 0.06); } G.sfx('gulp', a.x, a.z, 0.8, a.R); dropPiece(x); L.splice(i, 1); continue; }
       mouthPt(c, lerp(0.25, 1, smoothstep(0.62, 1, u)), _p); _m4.extractRotation(c.bones.head.matrixWorld); _x.set(1, 0, 0).transformDirection(_m4); const sg = x.sp > 0 ? 1 : -1, big = x.len * x.R / a.R;   /* across the jaws, the far end hanging; at the end it goes in lengthwise */
       const fw = _y.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); _x.multiplyScalar(sg); _x.y -= 0.55 * Math.min(1, big); _x.addScaledVector(fw, 0.35 + 1.1 * smoothstep(0.6, 0.8, u)).normalize(); _x.y += 0.12 * Math.sin(x.t * 15) * (1 - u); _x.normalize(); _z.crossVectors(_x, _y.set(0, 1, 0)).normalize(); _y.crossVectors(_z, _x); _m4.makeBasis(_x, _y, _z); _qa.setFromRotationMatrix(_m4);
       g.quaternion.copy(x.q0).slerp(_qa, smoothstep(0, 0.3, u)); const k = 1 - 0.75 * smoothstep(0.6, 1, u), gr = lerp(0, x.grip, smoothstep(0, 0.3, u)) * (1 + 0.6 * smoothstep(0.55, 0.95, u)) * x.len * x.R * k; _x.set(1, 0, 0).applyQuaternion(g.quaternion); g.position.copy(_p).addScaledVector(_x, -gr); g.scale.setScalar(x.R * k); a._chewP = 1 - u; a.chew = Math.max(a.chew || 0, 0.12);
