@@ -14,17 +14,17 @@ public sealed class HumanPilot
     public Doing Now { get; private set; } = Doing.Search;
     /// <summary>Counted for the report.</summary>
     public int Guards, Steps, Missed, Taps, Wedged;
-    readonly Match g; readonly Rng rnd; readonly int[] near = new int[1024], skip = new int[8]; int skips, prey = -1, foe = -1, coreSeen;
+    readonly Match g; readonly Rng rnd; readonly int[] near = new int[8192], skip = new int[8]; int skips, prey = -1, foe = -1, coreSeen;
     float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ; bool wound, held;
     public HumanPilot(Match m, uint seed) { g = m; rnd = new Rng(seed * 57 + 11); Array.Fill(skip, -1); nextRead = rnd.Range(12, 25); }
 
     public void Step(World w)
     {
-        const float dt = World.Dt; var P = g.Hero; P.In = default; if (!P.Alive || g.Brawl.Down(P.Id)) { held = false; return; }
+        const float dt = World.Dt; var P = g.Hero; P.In = default; if (!P.Alive) return; bool lies = g.Brawl.Down(P.Id); if (lies && !Caught(P)) { held = false; return; }
         eye += Math.Clamp(Num.AngDiff(eye, P.Yaw), -2.5f * dt, 2.5f * dt); P.In.AimYaw = eye;   // the camera comes after the body
 
         /* caught: it takes a moment to understand, then the key is hammered */
-        bool caught = false; foreach (var q in g.Minds) caught |= g.Brawl.Seizes(q.M.Id, P.Id); if (g.Brawl is Combat.Brawl b0 && b0[P.Id] is { } me) caught |= me.Holder >= 0 || me.Lock >= 0;
+        bool caught = Caught(P);
         if (caught) { if (!held) { held = true; tapAt = w.Time + rnd.Range(0.3f, 0.6f); } if (w.Time >= tapAt) { P.In.Bite = true; Taps++; tapAt = w.Time + rnd.Range(0.14f, 0.24f); } return; } held = false;
 
         Monster near_ = null; float fd = 1e9f; foreach (var q in g.Minds) if (q.M.Alive && !q.Hidden) { float d = Dist(P, q.M.X, q.M.Z); if (d < fd) { fd = d; near_ = q.M; } }
@@ -46,10 +46,11 @@ public sealed class HumanPilot
         Head(P, turnTo); P.In.Run = true; Watch(w, P, dt);
     }
 
+    bool Caught(Monster P) { foreach (var q in g.Minds) if (g.Brawl.Seizes(q.M.Id, P.Id)) return true; return g.Brawl is Combat.Brawl b && b[P.Id] is { } me && (me.Holder >= 0 || me.Lock >= 0); }
     /// <summary>What the picture shows of food: in front, not too small to notice, no house before it. The nearest big thing wins, not the best one.</summary>
     int Seen(World w, Monster P)
     {
-        var F = w.Food; int best = -1; float bs = 0, far = MathF.Min(260, 25 + 22 * P.R); int n = F.Near(P.X, P.Z, far, near);
+        var F = w.Food; int best = -1; float bs = 0, far = P.R < 11 ? 25 + 22 * P.R : MathF.Max(260, 14 * P.R); int n = F.Near(P.X, P.Z, far, near, 0.12f * P.R); if (n == 0 && P.R > 20) n = F.Near(P.X, P.Z, 60 * P.R, near, 0.12f * P.R);
         for (int k = 0; k < n; k++)
         {
             int f = near[k]; float s = F.Size[f]; if (s > P.MaxFood || s < 0.12f * P.R || Array.IndexOf(skip, f) >= 0) continue; float dx = F.X[f] - P.X, dz = F.Z[f] - P.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (s / (d + 3 * P.R) < 0.004f) continue;
