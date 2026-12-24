@@ -18,7 +18,7 @@ dotnet publish DEEPMAW.csproj -c ExportRelease -r osx-arm64 --self-contained tru
 E=$(ls "$C/MacOS" | head -1); unzip -p "$TPL" macos_template.app/Contents/MacOS/godot_macos_release.arm64 > "$O/arm64"; "$R" macho-universal-create -o "$O/both" "$C/MacOS/$E" "$O/arm64" >/dev/null 2>&1; mv "$O/both" "$C/MacOS/$E"; rm "$O/arm64"; chmod 755 "$C/MacOS/$E"
 dotnet run --project ../tools/port/keepalive "$C"/Resources/data_*/GodotSharp.dll || { echo "FAILED: repairing GodotSharp.dll"; exit 1; }
 python3 -I ../tools/port/slim.py "$C/Resources/DEEPMAW.pck"; dotnet run --project ../tools/port/prune "$C/Resources"
-{ sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICENCES.txt; echo; echo "Everything made by others that is in the game:"; echo; cat LICENSES.md; } > "$C/Resources/LICENCES.txt"
+python3 -I ../tools/port/licences.py "$C/Resources/LICENCES.txt" || exit 1
 python3 -I - "$C/Info.plist" <<'P'
 import plistlib, sys
 p = plistlib.load(open(sys.argv[1], 'rb')); p['LSArchitecturePriority'] = ['arm64', 'x86_64']; p['LSMinimumSystemVersion'] = '14.0'; p['LSMinimumSystemVersionByArchitecture'] = {'arm64': '14.0', 'x86_64': '14.0'}   # .NET 10 asks for macOS 14

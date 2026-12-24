@@ -5585,3 +5585,9 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Tests: godot/test 397 passed, 0 failed (state 6827dfa2); godot/test/sound 12 PASS; menu click with `--clicktest`.
 - **Not verified:** anything by ear; servo, clunk, zap, fire and the news chord in a running match; Windows, packed build, online guest.
 - Added 23:49 UTC: measured again after the last change, 95 s each: chapter 9 -20.5, chapter 1 -19.9, Duel -16.5 LUFS. Heard in running matches since: servo, zap, fire, ooh, skid, the news chord; staged: the great beam (`nuke.beam`) and clunk, see the report.
+
+## 2026-12-24 Port, sound lane (branch h33/audio): small gaps of docs/RIGHTS.md closed (points 4, 5, 6, 7, 9, 10)
+- 8 jellyfish pictures with their .import files deleted; no .cs, .tscn, .gdshader or .json of the game names them (only the recipes of tools/port/sea_life do).
+- tools/port/credits.py: the texts for moon, rings of rain and clouds, the wave spectrum of three.js, the sentence for the flatback turtle.
+- New tools/port/licences.py, called by game.sh and mac.sh: LICENCES.txt is made from the credits page instead of LICENSES.md, so no internal note and no mail address gets in (it stops if one does), and ends with the third-party notices of .NET.
+- Checked: the file was made and read here (110 KB); both scripts pass `bash -n`. **Not verified:** no package was built and unpacked. The voices, music and effects whose source is open are not named in LICENCES.txt; the credits page names them.
