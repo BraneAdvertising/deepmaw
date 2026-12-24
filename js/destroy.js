@@ -534,7 +534,16 @@ export class Destruction {
     this.charSphere(x, y, z, R * 1.8, 230);
     this._ex = { x, y, z, R: R * 1.9, power, by, src }; G.ents.query(x, z, R * 1.9, this._qEx);
     this.ignite(x, gy + 0.3, z, Math.max(1.5, R * 0.55), 6 + R * 1.2, by);
+    if (R >= 3.4 && gy > SEA + 0.05 && y - gy < R) this.craterRim(x, gy, z, R);
     this.blackout(x, z, 18 + R * 3); this.juice(clamp(R / 3, 0.6, 3), x, z, by);
+  }
+  // the road is torn up round a big blast: plates of asphalt that stand and lean outward in a broken ring, clods thrown further out (loose pieces of js/fx.js: they go with the pool)
+  craterRim(x, gy, z, R) {
+    const fx = this.game.fx, P = this.game.player, n = fx.nn(Math.round(7 + 1.1 * Math.min(10, R))), a0 = Math.random() * TAU; if (P && Math.hypot(P.x - x, P.z - z) > 300 + 8 * P.R) return;
+    for (let i = 0; i < n; i++) {
+      if (Math.random() < 0.18) continue; const a = a0 + (i + 0.5 * Math.random()) / n * TAU, d = R * (0.62 + 0.2 * Math.random()), s = R * (0.28 + 0.24 * Math.random()), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (this.game.city.solidAt && this.game.city.solidAt(px, gy + 1, pz)) continue;
+      fx.husk(px, this.gy(px, pz) + s * 0.2, pz, s, [0x4d4a44, 0x67625a, 0x3f3c37][i % 3], [1, 0.26, 0.7 + 0.5 * Math.random()], 70 + 40 * Math.random(), -a, 0.45 + 0.45 * Math.random()); }
+    fx.chips(x, gy + 0.4, z, R * 0.5, 8, 0x3a3631, 0, 0, 7 + R);
   }
   exQuery(e) {
     const c = this._ex; if (!e.alive || e.abs || e === c.src || e.indoor || e.furn) return; const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz); if (d > c.R) return; const f = 1 - d / c.R, G = this.game, ents = G.ents;
