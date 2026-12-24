@@ -33,7 +33,7 @@ public static class Safety
 
     public static async void Tell(Node to)
     {
-        var l = new CanvasLayer { Layer = 90 }; to.AddChild(l); var t = new Label { Text = Again ? $"The last start did not finish. The newest driver for the graphics card helps most.\nIf it happens again, send us the log: {LogFile}" : "The last start did not finish, so the graphics are on Low now.\nSettings, Picture brings them back.", HorizontalAlignment = HorizontalAlignment.Right }; t.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 28); t.GrowHorizontal = Control.GrowDirection.Begin; t.GrowVertical = Control.GrowDirection.Begin;
+        var l = new CanvasLayer { Layer = 90 }; to.AddChild(l); var t = new Label { Text = Again ? $"The last start did not finish. The newest driver for the graphics card helps most.\nIf it happens again, send us the log: {LogFile}" : "The game did not finish loading last time, so graphics are now Low.\nChange: Settings, Picture.", HorizontalAlignment = HorizontalAlignment.Right }; t.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, 28); t.GrowHorizontal = Control.GrowDirection.Begin; t.GrowVertical = Control.GrowDirection.Begin;
         t.AddThemeFontSizeOverride("font_size", 20); t.AddThemeConstantOverride("outline_size", 8); t.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.7f)); l.AddChild(t); await to.ToSignal(to.GetTree().CreateTimer(14), SceneTreeTimer.SignalName.Timeout); l.QueueFree();
     }
 
@@ -44,10 +44,10 @@ public static class Safety
         var l = new CanvasLayer { Layer = 100 }; to.AddChild(l); var back = new ColorRect { Color = new Color(0.02f, 0.05f, 0.07f) }; back.SetAnchorsPreset(Control.LayoutPreset.FullRect); l.AddChild(back);
         var mid = new CenterContainer(); mid.SetAnchorsPreset(Control.LayoutPreset.FullRect); back.AddChild(mid); var box = new VBoxContainer { CustomMinimumSize = new Vector2(760, 0) }; box.AddThemeConstantOverride("separation", 18); mid.AddChild(box);
         void Text(string s, int size, Color c) { var t = new Label { Text = s, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(760, 0) }; t.AddThemeFontSizeOverride("font_size", size); t.AddThemeColorOverride("font_color", c); box.AddChild(t); }
-        var pale = new Color(0.8f, 0.86f, 0.88f); Text("DEEPMAW cannot draw on this computer yet", 34, Colors.White);
+        var pale = new Color(0.8f, 0.86f, 0.88f); Text("DEEPMAW cannot run on this computer yet", 34, Colors.White);
         Text($"The graphics driver does not offer Vulkan, which the game needs. The card found: {RenderingServer.GetVideoAdapterName()}.", 20, pale);
         Text("What helps in most cases:\n1.  Install the newest driver from the maker of the card (NVIDIA, AMD or Intel), then restart the computer.\n2.  On a laptop with two graphics cards, choose the faster one: Windows Settings, System, Display, Graphics.\n3.  Do not start the game through Remote Desktop.", 20, pale);
-        Text("Cards from about 2016 on can do it. A log for asking is in " + ProjectSettings.GlobalizePath("user://logs"), 16, new Color(0.55f, 0.64f, 0.68f));
+        Text("Most cards since 2016 support it. The log file is in " + ProjectSettings.GlobalizePath("user://logs"), 16, new Color(0.55f, 0.64f, 0.68f));
         var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 16); box.AddChild(row); Button B(string s, Action a) { var b = new Button { Text = s, CustomMinimumSize = new Vector2(200, 48) }; b.AddThemeFontSizeOverride("font_size", 20); b.Pressed += a; row.AddChild(b); return b; }
         B("Close", () => QuitGuard.Now(to.GetTree())).GrabFocus(); B("Show the log folder", () => OS.ShellOpen(ProjectSettings.GlobalizePath("user://logs")));
         if (Main.Arg("page") is string file) Shot(to, file);

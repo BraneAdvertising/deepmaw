@@ -4,7 +4,7 @@ Needs macOS 14 or newer. Runs on Macs with Apple's processor (M1 and newer) and 
 Nobody has started this version on a real Mac yet. If something goes wrong, please tell us what you see.
 
 START
-1. Double click the .zip. DEEPMAW.app lies beside it. Drag it into the folder Applications.
+1. Double click the .zip. DEEPMAW.app appears. Drag it into the folder Applications.
 2. Double click DEEPMAW. The Mac refuses the first time, because the game has no paid signature from Apple.
    Click "Done" (not "Move to Trash").
 3. Open System Settings, Privacy & Security, scroll down to "DEEPMAW was blocked". Click "Open Anyway",
@@ -14,7 +14,7 @@ If there is no such line: open the program Terminal, type this and press Return,
    xattr -dr com.apple.quarantine /Applications/DEEPMAW.app
 
 The very first start takes a few minutes: the game prepares its pictures once and needs about 1 GB of free
-disk space. Later starts are quick. Too slow? Settings, Graphics: Low.
+disk space. Later starts are quick. Too slow? Settings, Picture, Graphics: Low.
 
 KEYS      W A S D or arrows   move          Mouse        look around
           Left button or J    bite          Right button or F   heat ray (hold)

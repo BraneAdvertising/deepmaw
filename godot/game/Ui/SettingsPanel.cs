@@ -43,7 +43,7 @@ public partial class SettingsPanel : VBoxContainer
         var r = Row(name); var s = r.Add(new HSlider { MinValue = lo, MaxValue = hi, Step = step, Value = now, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, FocusMode = FocusModeEnum.All }); var v = r.Add(UiStyle.Text(say(now), 14, 800)); v.CustomMinimumSize = new Vector2(52, 0); v.HorizontalAlignment = HorizontalAlignment.Right; v.VerticalAlignment = VerticalAlignment.Center;
         s.ValueChanged += x => { v.Text = say((float)x); UiSettings.Set(what, () => set((float)x), GetWindow()); };
     }
-    static string Pc(float v) => $"{v * 100:0} %";
+    static string Pc(float v) => $"{v * 100:0}%";
 
     // ------------------------------------------------------------------ pages
     void Picture()
@@ -52,19 +52,19 @@ public partial class SettingsPanel : VBoxContainer
         Pick("Window", new[] { ("full", "Full screen"), ("window", "Window") }, UiSettings.Window, v => UiSettings.Window = v, "window");
         int n = DisplayServer.GetName() == "headless" ? 1 : DisplayServer.GetScreenCount(); if (n > 1) { var o = new (string, string)[Mathf.Min(n, 4)]; for (int i = 0; i < o.Length; i++) o[i] = ($"{i}", $"{i + 1}"); monitors = Pick("Monitor", o, $"{(UiSettings.Monitor < 0 ? DisplayServer.GetPrimaryScreen() : UiSettings.Monitor)}", v => UiSettings.Monitor = int.Parse(v), "monitor"); }
         Pick("Frame limit", new[] { ("0", "None"), ("30", "30"), ("60", "60"), ("120", "120") }, $"{UiSettings.Cap}", v => UiSettings.Cap = int.Parse(v), "cap"); Slide("Field of view", 50, 80, 1, UiSettings.Fov, v => $"{v:0}\u00b0", v => UiSettings.Fov = v, "fov");
-        Pick("Size of text", new[] { ("0", "Auto"), ("0.85", "Small"), ("1", "Normal"), ("1.2", "Large") }, UiSettings.TextSize <= 0 ? "0" : UiSettings.TextSize < 0.95f ? "0.85" : UiSettings.TextSize > 1.1f ? "1.2" : "1", v => UiSettings.TextSize = Num(v), "text"); Toggle("Frame rate", "Hide", "Show", UiSettings.ShowFps, v => UiSettings.ShowFps = v, "fps");
+        Pick("Text size", new[] { ("0", "Auto"), ("0.85", "Small"), ("1", "Normal"), ("1.2", "Large") }, UiSettings.TextSize <= 0 ? "0" : UiSettings.TextSize < 0.95f ? "0.85" : UiSettings.TextSize > 1.1f ? "1.2" : "1", v => UiSettings.TextSize = Num(v), "text"); Toggle("Frame rate", "Hide", "Show", UiSettings.ShowFps, v => UiSettings.ShowFps = v, "fps");
     }
     static float Num(string v) => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
     void Sound()
     {
         Slide("Volume", 0, 1, 0.05f, UiSettings.Volume, Pc, v => UiSettings.Volume = v, "sound"); Slide("Music", 0, 1, 0.05f, UiSettings.Music, Pc, v => UiSettings.Music = v, "sound"); Slide("Effects", 0, 1, 0.05f, UiSettings.Effects, Pc, v => UiSettings.Effects = v, "sound"); Slide("Voices", 0, 1, 0.05f, UiSettings.Voices, Pc, v => UiSettings.Voices = v, "sound");
-        Toggle("New music", "Off", "On", UiSettings.NewMusic, v => UiSettings.NewMusic = v, "sound");
+        Toggle("Soundtrack", "Original", "New", UiSettings.NewMusic, v => UiSettings.NewMusic = v, "sound");
         Pick("Subtitles", new[] { ("0", "Off"), ("0.85", "Small"), ("1", "Normal"), ("1.35", "Large") }, UiSettings.Subtitles < 0.5f ? "0" : UiSettings.Subtitles < 0.95f ? "0.85" : UiSettings.Subtitles > 1.1f ? "1.35" : "1", v => UiSettings.Subtitles = Num(v), "subtitles"); Pick("Behind them", new[] { ("0", "Nothing"), ("0.76", "Dark"), ("1", "Black") }, UiSettings.SubField < 0.3f ? "0" : UiSettings.SubField > 0.9f ? "1" : "0.76", v => UiSettings.SubField = Num(v), "subtitles");
     }
     void Controls()
     {
         Slide("Look speed", 0.25f, 2.5f, 0.05f, UiSettings.LookSpeed, Pc, v => UiSettings.LookSpeed = v, "look"); Toggle("Invert look", "Off", "On", UiSettings.InvertLook, v => UiSettings.InvertLook = v, "look"); Toggle("Vibration", "Off", "On", UiSettings.Vibration, v => UiSettings.Vibration = v, "vibration");
-        Pick("Run, guard, ray", new[] { ("0", "Hold"), ("1", "Press once") }, UiSettings.PressOnce ? "1" : "0", v => { UiSettings.PressOnce = v == "1"; UiSettings.LetGo(); }, "press"); Pick("Quick presses", new[] { ("0", "Tap"), ("1", "Hold") }, UiSettings.HoldToTap ? "1" : "0", v => UiSettings.HoldToTap = v == "1", "tap");
+        Pick("Run, guard, ray", new[] { ("0", "Hold"), ("1", "Toggle") }, UiSettings.PressOnce ? "1" : "0", v => { UiSettings.PressOnce = v == "1"; UiSettings.LetGo(); }, "press"); Pick("Rapid taps", new[] { ("0", "Tap"), ("1", "Hold") }, UiSettings.HoldToTap ? "1" : "0", v => UiSettings.HoldToTap = v == "1", "tap");
         keyGrid = page.Add(new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill }); keyGrid.AddThemeConstantOverride("h_separation", 8); keyGrid.AddThemeConstantOverride("v_separation", 6);
         foreach (var a in UiSettings.Actions) { var b = keyGrid.Add(new Button { Name = "key_" + a.Id, SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, Text = a.Name }); b.AddThemeFontSizeOverride("font_size", 14); b.Add(new KeyPicture(12) { Name = "cap", AnchorLeft = 1, AnchorRight = 1, AnchorTop = 0.5f, AnchorBottom = 0.5f, OffsetRight = -8 }); var id = a.Id; b.Pressed += () => Wait(id, b); }
         var reset = page.Add(new Button { Text = "Reset keys and buttons", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Name = "reset_keys" }); reset.Pressed += UiSettings.ResetKeys; DrawKeys();
@@ -77,7 +77,7 @@ public partial class SettingsPanel : VBoxContainer
     ulong since; public override void _Process(double dt) { if (waiting != null && Time.GetTicksMsec() - since > 6000) Done(); }   // whoever changes their mind waits a moment: every button can be the answer
     void GamePage()
     {
-        Pick("Units", new[] { ("0", "Metric"), ("1", "Imperial") }, UiSettings.Imperial ? "1" : "0", v => UiSettings.Imperial = v == "1", "units"); Toggle("Colour-blind", "Off", "On", UiSettings.ColourBlind, v => UiSettings.ColourBlind = v, "colours"); Slide("Camera shake", 0, 1, 0.1f, UiSettings.Shake, Pc, v => UiSettings.Shake = v, "shake"); Pick("Motion", new[] { ("0", "Full"), ("1", "Less") }, UiSettings.LessMotion ? "1" : "0", v => UiSettings.LessMotion = v == "1", "motion"); Toggle("Flashing", "Off", "On", UiSettings.Flashing, v => UiSettings.Flashing = v, "flashing"); Toggle("Hints", "Off", "On", UiSettings.Hints, v => UiSettings.Hints = v, "hints"); Toggle("Gore", "Off", "Soft", UiSettings.Gore, v => UiSettings.Gore = v, "gore");
+        Pick("Units", new[] { ("0", "Metric"), ("1", "Imperial") }, UiSettings.Imperial ? "1" : "0", v => UiSettings.Imperial = v == "1", "units"); Toggle("Color-blind", "Off", "On", UiSettings.ColourBlind, v => UiSettings.ColourBlind = v, "colours"); Slide("Camera shake", 0, 1, 0.1f, UiSettings.Shake, Pc, v => UiSettings.Shake = v, "shake"); Pick("Motion", new[] { ("0", "Full"), ("1", "Less") }, UiSettings.LessMotion ? "1" : "0", v => UiSettings.LessMotion = v == "1", "motion"); Toggle("Flashing", "Off", "On", UiSettings.Flashing, v => UiSettings.Flashing = v, "flashing"); Toggle("Hints", "Off", "On", UiSettings.Hints, v => UiSettings.Hints = v, "hints"); Toggle("Gore", "Off", "Soft", UiSettings.Gore, v => UiSettings.Gore = v, "gore");
     }
 
     public override void _Input(InputEvent e)

@@ -44,7 +44,7 @@ public static class Prepared
     public static async void Make(Node on, Action then)
     {
         var l = new CanvasLayer { Layer = 100 }; on.AddChild(l); var back = new ColorRect { Color = new Color(0.02f, 0.05f, 0.07f) }; l.AddChild(back); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var mid = new CenterContainer(); back.AddChild(mid); mid.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(620, 0) }; box.AddThemeConstantOverride("separation", 16); mid.AddChild(box); const string Wait = "Preparing the pictures for your graphics card.\nOnly at the first start."; var text = new Label { Text = Wait, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart }; text.AddThemeFontSizeOverride("font_size", 24); box.AddChild(text);
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(620, 0) }; box.AddThemeConstantOverride("separation", 16); mid.AddChild(box); const string Wait = "Unpacking the graphics for your PC.\nOnly the first time."; var text = new Label { Text = Wait, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart }; text.AddThemeFontSizeOverride("font_size", 24); box.AddChild(text);
         var bar = new ProgressBar { MaxValue = all.Count + 8 * forms.Count, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 14) }; box.AddChild(bar); var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Visible = false }; row.AddThemeConstantOverride("separation", 24); box.AddChild(row); var again = new Button { Text = "Try again" }; row.AddChild(again); var end = new Button { Text = "Close" }; row.AddChild(end); end.Pressed += () => on.GetTree().Quit(); bool pressed = false; again.Pressed += () => pressed = true;
         // the window is closed half way: the threads must be done with the engine before it goes; what was begun is thrown away at the next start
         void Leave() { stop = true; try { work?.Wait(5000); } catch (Exception) { /* it was stopped */ } } on.TreeExiting += Leave;
@@ -68,7 +68,7 @@ public static class Prepared
                 }
                 why.Add($"{at}\n{bad}"); GD.Print($"NOT PREPARED in {at}: {bad}");
             }
-            text.Text = $"DEEPMAW has to put {whole / 1048576 + Meshes} MB of prepared pictures on this computer once, and none of these folders took them:\n\n{string.Join("\n\n", why)}\n\nPlease make room and try again, or unpack the game into another folder."; text.AddThemeFontSizeOverride("font_size", 18); bar.Hide(); row.Show(); again.GrabFocus();
+            text.Text = $"DEEPMAW has to put {whole / 1048576 + Meshes} MB of game data on this computer, but could not write to any of these folders:\n\n{string.Join("\n\n", why)}\n\nPlease make room and try again, or unpack the game into another folder."; text.AddThemeFontSizeOverride("font_size", 18); bar.Hide(); row.Show(); again.GrabFocus();
             pressed = false; while (!pressed) await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); row.Hide(); bar.Show(); text.Text = Wait; text.AddThemeFontSizeOverride("font_size", 24);
         }
     }

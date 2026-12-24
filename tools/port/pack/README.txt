@@ -17,9 +17,9 @@ KEYS      W A S D or arrows   move          Mouse        look around
           Powers come one after the other while you grow.
 
 AIM       Eat what is smaller than you, grow, and swallow your rivals.
-          Easiest to begin with: Free Play.
+          Best place to start: Story.
 
-DOES NOT  "The driver does not offer Vulkan": install the newest graphics driver
+DOES NOT  "DEEPMAW cannot run on this computer yet": install the newest driver
 START?    from NVIDIA, AMD or Intel, restart the PC.
           Nothing happens at all: did you unpack the folder, or start it from
           inside the zip? Unpack first. Does your virus scanner hold it back?
@@ -41,7 +41,7 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
              Friend somewhere else: press "Friend elsewhere". The game asks
              your router to let your friend in and shows an address. Press
              "Copy the address" and send it to your friend.
-          5. When your friend stands in the list: Begin.
+          5. When your friend is in the list: Start.
 
           Who joins:
           Title page: Together. In the same house the match stands in the
@@ -56,13 +56,13 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
           Neither of you can open one: install Tailscale (free for private
           use) on both PCs, sign in, share your PC with your friend there,
           and type the 100.x.x.x address it shows for the host's PC.
-          "Your friend has another version": both unpack the same file again.
+          "different versions of the game": both unpack the same file again.
           "Nobody answers": step 3, and is the match still open?
 
           If the line breaks for a moment, the game connects again by itself.
           Your router closes the door again when you leave the match.
 
-SLOW?     Settings, Graphics: Low, Medium, High, Ultra. It changes at once.
+SLOW?     Settings, Picture, Graphics: Low, Medium, High or Ultra.
 
 SEND ME   Please double click "Speed test.cmd" once. It plays eleven
           places at every graphics level by itself, five to six minutes, then
