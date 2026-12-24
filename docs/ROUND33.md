@@ -67,7 +67,18 @@ The owner wants the game polished toward a commercial PC release (Steam or simil
 - **desktop** (h33/desktop, worktree r33-desktop, ports 9270-9279): the standalone desktop app and everything that ties the game to claude.ai. Owns a new folder desktop/, js/net.js, js/channel*.js, new platform files.
 No paid services, no accounts, no publishing by any lane. Never put the owner's name or the project's name into requests to outside services.
 
+## More cloud lanes
+- **play** (h33/play): plays the whole game, keeps docs/PLAYTEST.md, small isolated bug fixes only.
+- **late** (h33/late): stages 1 to 5 after the city (isles, world, solar system, cosmos). Owns js/tiers/*. NOT js/story*.js or js/endings.js (carry), NOT js/world.js and the shared sea shader (shore): list what you need there.
+- **city** (h33/city): the city at eye level: people, vehicles, street furniture, trees and plants, building variety and detail, rubble and dust. Owns js/city.js, js/entities.js, js/traffic*.js, js/reactions.js and the files that build people, cars, trees and props. NOT js/surfaces.js (lead), NOT light, post effects or presets (ultra). The ultra lane leaves street life and vegetation to this lane.
+
 ## Reporting (cloud sessions)
 - Push after every commit: the machine is thrown away when the session ends, and the lead only sees what is on GitHub.
 - When you finish, or when you are blocked, send ONE short message to the lead session `session_011f7t7QEo9LhESXWacVTVGU` with the send_message tool of claude-code-remote (if you have it), and leave the same report as the last entry of docs/AI_LOG.md on your branch. Put before/after picture sheets (small JPEGs, at most 400 KB each) in docs/art/r33/ on your branch.
 - Never publish to an artifact, never merge into main, never open a pull request, never start further sessions, never use paid services.
+
+## The fight lane (h33/fight), started after the biting engine and the laser
+Branch h33/fight = h33/base + h33/body + h33/moves. It owns the files of the lanes body and moves (their list is above) once those lanes have reported; until then they may still push small fixes to h33/body and h33/moves: fetch and merge those two branches now and then. Owner's demand: monsters must feel as if they are really fighting. Brief of the points in docs/FIGHT.md (written by the lane itself first). In js/coop.js the host's array holds 17, 18 = where the beam points, 19 = missing limbs.
+
+## The sea lane (h33/sea), after the shore lane
+Branch h33/sea = h33/base with everything merged. Owns js/shore.js, js/world.js, js/water_fx.js, js/water_spray.js, js/farsea.js, js/sealife*.js. The late lane patches the sea worlds' copy of WATER_FRAG and SKY_FRAG by matching text (js/tiers/skydeck.js, on h33/late): after changing those shaders look for its warning "hooks missing" once h33/late is merged.

@@ -8,7 +8,7 @@ const DZ = 0.18; // stick dead zone (radial)
 const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 export const PAD_GLYPH = { roar: 'Y', dash: 'B', stomp: 'A', whirl: 'X', breath: 'LT' };
 const CAST = [[B.Y, 'roar'], [B.B, 'dash'], [B.A, 'stomp'], [B.X, 'whirl']];
-const OVERLAYS = ['ctx-lost', 'help', 'end', 'pause', 'menu'];
+const OVERLAYS = ['dm-note' /* js/platform.js */, 'ctx-lost', 'help', 'end', 'pause', 'menu'];
 const FOCUSABLE = 'button, input[type=range], .linkbtn, [tabindex]:not([tabindex="-1"])';
 
 function stick(x, y) { const m = Math.hypot(x, y); if (m < DZ) return [0, 0]; const k = Math.min(1, (m - DZ) / (1 - DZ)) / m; return [x * k, y * k]; }
@@ -91,7 +91,8 @@ export class Pad {
     }
     if (this.hit(B.A)) { if (!f) this.focus(items.find((e) => e.matches('.mode.on')) || items.find((e) => e.matches('.btn.pri')) || items[0]); /* STORY:pad */ else if (f.type !== 'range') f.click(); }
     if (this.hit(B.B)) {
-      if (root.id === 'help') root.classList.add('hidden');
+      if (root.id === 'dm-note') { const b = root.querySelector('[data-back]'); if (b) b.click(); }
+      else if (root.id === 'help') root.classList.add('hidden');
       else if (root.id === 'pause') { const r = document.getElementById('p-resume'); if (r) r.click(); }
       else if (root.id === 'menu') { const bk = root.querySelector('.mn-view:not(.hidden) .mn-back'); if (bk) bk.click(); }   /* the title screen: B goes back one view */
     }
@@ -102,8 +103,8 @@ export class Pad {
     const a = f.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
     for (const el of items) {
       if (el === f) continue; const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = x - ax, dy = y - ay;
-      const main = d === 'u' ? -dy : d === 'd' ? dy : d === 'l' ? -dx : dx, side = d === 'u' || d === 'd' ? Math.abs(dx) : Math.abs(dy);
-      if (main < 4) continue; const s = main + side * 2.2; if (s < bs) { bs = s; best = el; }
+      const main = d === 'u' ? -dy : d === 'd' ? dy : d === 'l' ? -dx : dx, ud = d === 'u' || d === 'd', side = ud ? Math.max(0, r.left - a.right, a.left - r.right) : Math.max(0, r.top - a.bottom, a.top - r.bottom);   /* the gap beside it: 0 when they stand over (next to) each other, so a wide slider in the next row is not skipped */
+      if (main < 4) continue; const s = main + side * 2.2 + (ud ? Math.abs(dx) : Math.abs(dy)) * 0.25; if (s < bs) { bs = s; best = el; }
     }
     return best;
   }

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { LO, DETAIL, WIND } from './model_fx.js';
 import { TILE } from './textures.js';
+import { SSR_GLSL, ssrUniforms } from './ultra_glsl.js';   /* ULTRA: true mirrors, only in programs of that level */
 import { WXU } from './wx.js';   /* rain, wet: read by the DM_WX parts, compiled only in a match with weather (js/weather.js) */
 
 export const SURF = { wet: { value: 1 } /* 0 dries the streets (tests) */, rain: { value: 0 } /* js/weather.js: 0 dry .. 1 soaked, on top of wet */, glass: { value: 1 } /* 0: the plain tile colour in the panes (tests) */, det: DETAIL.u /* 1 full; 0: no rooms, no mirrored houses, no puddle mirror, no window reveals or wall streaks (skipped by a branch on this uniform: no recompile). The governor's ladder drops it on a slow GPU (LADDER_DESKTOP `surf`, eased in windTick) */ };
@@ -25,6 +26,8 @@ float dmSN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 
 float dmPaintLeft( vec2 p, float n1, float n3, float fw ) { return smoothstep( 0.4, 0.56, 0.5 * dmSN( p * 1.7 + 5.0 ) + 0.3 * n3 + 0.2 * mix( 0.5, dmSN( p * 13.0 ), 1.0 - smoothstep( 0.02, 0.09, fw ) ) - 0.1 + 0.1 * n1 ); }
 float dmWater( vec2 p, float n3, float low, float th ) { return 0.36 * dmSN( p * 0.11 + 19.0 ) + 0.42 * dmSN( p * 0.29 + 5.0 ) + 0.22 * dmSN( p * 0.55 + 7.7 ) + 0.035 * ( n3 - 0.5 ) + 0.17 * low - th; }
 const float DM_RW = 7.0;   /* half the width of a road */
+/* a dry day leaves a few small puddles in the gutters (0.3 % of the road, 5 % after a shower); r: SURF.rain */
+float dmDry( float r ) { return 0.13 * ( 1.0 - smoothstep( 0.0, 0.25, r ) ); }
 /* how low the ground lies: 1 at the kerb, 0 at the crown of the road; crossings drain to their corners */
 float dmLow( vec2 a ) { bool x = a.x < DM_RW, z = a.y < DM_RW; float k = x && z ? length( DM_RW - a ) + 0.8 : x ? DM_RW - a.x : z ? DM_RW - a.y : 4.0; return exp( - max( k, 0.0 ) * 0.85 ); }
 float dmLum( vec3 c ) { return dot( c, vec3( 0.3, 0.59, 0.11 ) ); }
@@ -40,7 +43,8 @@ vec4 dmRow( float s, float y, float w, float row, float tall, vec3 amb, vec3 sun
   float win = mix( 0.34, dmBox( f.x, 0.18, 0.82, max( w * 0.37, 0.01 ) ) * dmBox( f.y, 0.26, 0.8, max( w * 0.31, 0.01 ) ), lod ), on = mix( 0.42, step( 0.58, dmR1( ic + row * 7.0 ) ), lod );
   vec3 col = alb * ( amb + sun * smoothstep( 3.0, 20.0, y ) ); col = mix( col, amb * vec3( 0.3, 0.34, 0.4 ), win * 0.85 );
   col += glow * win * on * mix( vec3( 1.0, 0.7, 0.38 ), vec3( 0.75, 0.86, 1.0 ), step( 0.72, h.y ) );
-  if ( y < 4.2 ) { vec3 n = 0.5 + 0.5 * cos( 6.283 * ( h.x * 3.0 + vec3( 0.0, 0.33, 0.67 ) ) ); col += glow * ( 0.1 + 0.75 * n * dmBox( y, 2.9, 3.8, max( w, 0.02 ) ) ) * step( 0.35, h.x ) * mix( 1.0, step( 0.12, fract( s / 4.7 ) ), lod ); }   /* shop fronts and their signs */
+  if ( y < 4.2 ) { vec3 n = h.y < 0.4 ? vec3( 1.0, 0.8, 0.52 ) : h.y < 0.62 ? vec3( 0.86, 0.92, 1.0 ) : h.y < 0.82 ? vec3( 0.95, 0.3, 0.2 ) : vec3( 0.3, 0.72, 0.68 );   /* signs: mostly warm or cool white, some red, some teal */
+    col += glow * ( 0.1 + mix( 0.62, 0.16, smoothstep( 0.08, 0.7, w ) ) * n * dmBox( y, 2.9, 3.8, max( w, 0.02 ) ) ) * step( 0.35, h.x ) * mix( 1.0, step( 0.12, fract( s / 4.7 ) ), lod ); }   /* shop fronts and their signs */
   return vec4( col, a ); }
 `;
 
@@ -50,7 +54,7 @@ varying vec3 vDmLP, vDmLN, vDmUp; uniform float uDmGlass, uDmDet;
 #ifdef DM_WX
 uniform vec4 uDmWx; uniform vec4 uDmWnd;
 #endif
-` + LIB + `
+` + LIB + SSR_GLSL + `
 float dmCH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float dmCN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( mix( dmCH( i ), dmCH( i + vec3( 1, 0, 0 ) ), f.x ), mix( dmCH( i + vec3( 0, 1, 0 ) ), dmCH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
@@ -120,7 +124,28 @@ float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0, dmFar = 0.0, dmPane = 0.0, dmCoat =
 #endif
 }
 `;
+const FAC_DAY = `
+#ifdef SHADOWMAP_TYPE_PCF
+/* ULTRA, DAYLIGHT: walls and roofs that have stood in the weather. Every size of it fades before it gets finer than a pixel */
+float dmRel = 0.0;
+if ( uUlD.z > 0.0 ) { float fw = length( fwidth( vDmLP ) ), tn = floor( vMapUv.x * 8.0 ) + 8.0 * ( 7.0 - floor( vMapUv.y * 8.0 ) ), hy = vDmLP.y - PLATF, al = dot( vDmLP, vec3( dmLN.z, 0.0, - dmLN.x ) ), wall = ( 1.0 - dmGl ) * dmOut, up = 1.0 - abs( dmLN.y ), k = uUlD.z; bool roof = dmLN.y > 0.3;
+  float w1 = 1.0 - smoothstep( 0.5, 2.0, fw ), w2 = 1.0 - smoothstep( 0.12, 0.5, fw ), w3 = 1.0 - smoothstep( 0.012, 0.05, fw ), a = dmCN( vDmLP * 0.06 + 3.0 ), b = mix( 0.5, dmCN( vDmLP * 0.45 + 9.0 ), w1 ), c = mix( 0.5, dmCN( vDmLP * 3.1 ), w2 ), d = mix( 0.5, dmCN( vDmLP * 24.0 ), w3 );
+  if ( roof ) { /* felt and gravel: warm grey, sheets laid side by side, ponds that dried and left a rim */
+    float g = dmLum( diffuseColor.rgb ), sheet = dmR1( floor( vec2( vDmLP.x / 1.1, vDmLP.z / 9.0 ) ) ), pond = dmSN( vDmLP.xz * 0.16 + 11.0 ); vec3 felt = vec3( 1.04, 1.0, 0.93 ) * clamp( g * 2.1 + 0.035, 0.0, 0.62 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( felt, diffuseColor.rgb * 1.3, 0.35 ), uUlD.y * ( 1.0 - dmGl ) );
+    diffuseColor.rgb *= mix( 1.0, ( 0.84 + 0.24 * sheet * w1 + 0.08 * ( 1.0 - w1 ) ) * ( 0.72 + 0.56 * a ) * ( 0.8 + 0.4 * b ) * ( 0.88 + 0.24 * c ) * ( 1.0 - 0.3 * smoothstep( 0.62, 0.72, pond ) + 0.18 * smoothstep( 0.05, 0.0, abs( pond - 0.63 ) ) ), min( k, 1.0 ) * ( 1.0 - dmGl ) ); roughnessFactor = mix( roughnessFactor, 0.8 + 0.18 * b, 1.0 - dmGl ); dmRel = ( c * 0.02 + d * 0.004 ) * ( 1.0 - dmGl ); }
+  else { float col = floor( al / 3.0 ), st = mix( 0.5, dmCN( vec3( al * 1.9, vDmLP.y * 0.09, dmLN.x * 9.0 + dmLN.z * 5.0 ) ), w1 ), pan = mix( 0.5, dmR1( vec2( col, floor( hy / 3.0 ) + dmLN.x * 31.0 ) ), w1 ), hb = dmR1( floor( vDmLP.xz / 40.0 + 0.5 ) );
+    float base = exp( - max( hy, 0.0 ) * 0.55 ), run = smoothstep( 0.5, 0.86, st ) * smoothstep( 0.35, 0.75, a + 0.35 * hb ), tile = dmTuv.y;
+    vec3 t = vec3( 1.0 ) * ( 0.86 + 0.2 * a + 0.14 * ( b - 0.5 ) + 0.13 * ( pan - 0.5 ) + 0.1 * ( c - 0.5 ) + 0.16 * ( d - 0.5 ) ); t *= mix( vec3( 1.0 ), vec3( 0.62, 0.57, 0.5 ), 0.75 * run ); t *= mix( vec3( 1.0 ), vec3( 0.55, 0.5, 0.44 ), base * ( 0.55 + 0.45 * b ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), t, wall * up * min( k, 1.0 ) ); roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor + 0.3 * ( b - 0.5 ) + 0.25 * run, 0.35, 1.0 ), wall ); dmRel = ( c * 0.014 + d * 0.0035 ) * wall * up; }
+}
+#else
+if ( uUlD.y > 0.0 && dmLN.y > 0.3 ) { float g = dmLum( diffuseColor.rgb ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 1.04, 1.0, 0.93 ) * clamp( g * 1.9 + 0.03, 0.0, 0.62 ), diffuseColor.rgb * 1.2, 0.35 ), uUlD.y * ( 1.0 - dmGl ) ); }
+#endif
+`.replace('PLATF', PLAT.toFixed(1));
 const FAC_NRM = `#include <normal_fragment_maps>
+#ifdef SHADOWMAP_TYPE_PCF
+if ( dmRel > 0.0 && uUlD.w > 0.0 ) { vec3 sx = dFdx( vViewPosition ), sy = dFdy( vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ), hx = dFdx( dmRel ) * dmMpu * uUlD.w, hy = dFdy( dmRel ) * dmMpu * uUlD.w; vec3 n = abs( dt ) * normal + sign( dt ) * ( hx * r1 + hy * r2 ); if ( dot( n, n ) > 1e-20 ) normal = normalize( mix( normal, normalize( n ), 0.8 ) ); }
+#endif
 if ( dmJamb > 0.0 ) normal = normalize( mix( normal, dmJN, dmJamb ) );
 if ( dmGl > 0.01 ) { vec3 fnv = normalize( vNormal ), q = vDmLP * 0.42, wb = vec3( 0.0 ), tl = dmR3( vec3( dmPane * 97.0, dmId.x, dmId.y ) ) - 0.5; if ( uDmDet > 0.0 && dmFar < 1.0 ) wb = ( vec3( dmCN( q + 3.1 ), dmCN( q + 11.7 ), dmCN( q.zxy + 5.5 ) ) - 0.5 ) * uDmDet;
   normal = normalize( mix( normal, fnv + ( 0.05 * wb + 0.03 * tl ) * ( 1.0 - 0.8 * dmFar ), dmGl ) );
@@ -160,6 +185,9 @@ if ( dmGl > 0.01 ) {
   if ( uDmDet > 0.0 ) { vec3 hz = mix( refl, amb * 1.6, 0.5 ), g1 = vec3( 0.12 ) * glow; float y2 = hy + rl.y * t2, y1 = hy + rl.y * t1, tg = rl.y < -0.001 ? hy / - rl.y : 1e6;
     if ( y2 < 150.0 && y2 > 0.0 ) { vec4 r2 = dmRow( al + rl.x * t2, y2, px * ( dist + t2 ), dmId.z + 5.0, 125.0, amb, sun * backlit, g1 ); refl = mix( refl, mix( r2.rgb, hz, 0.35 ), r2.a ); }
     if ( y1 < 50.0 ) { if ( tg < t1 ) refl = vec3( 0.1, 0.1, 0.105 ) * ( amb + sun * 0.3 * max( sl.y, 0.0 ) ) * ( 1.0 + 1.4 * step( 0.55, abs( tg * rl.z / 23.0 - 0.5 ) * 2.0 ) ); else { vec4 r1 = dmRow( al + rl.x * t1, y1, px * ( dist + t1 ), dmId.z, 48.0, amb, sun * backlit, g1 ); refl = mix( refl, r1.rgb, r1.a ); } } } refl = mix( rs, refl, uDmDet );
+#ifdef SHADOWMAP_TYPE_PCF
+  if ( dmGl > 0.05 && uDmDet > 0.0 ) { vec4 sr = dmSSR( - vViewPosition, normalize( mix( rv, reflect( - gV, gN ), 0.5 * dmFar ) ), gN, 0.03 ); refl = mix( refl, sr.rgb, sr.a ); }   /* ULTRA: what really stands across the street */
+#endif
   /* the room: one or two bays wide */
   vec3 raw = totalEmissiveRadiance, inn = amb * 0.15 + raw;
   float sh = sl.z > 0.02 ? clamp( dmLum( reflectedLight.directDiffuse ) / max( dmLum( sun ) * sl.z * dmLum( diffuseColor.rgb ) * ( 1.0 - metalnessFactor ), 1e-4 ), 0.0, 1.0 ) * smoothstep( 0.02, 0.1, sl.z ) : 0.0;   /* how much sun reaches the pane (its shadows, clouds) */
@@ -192,12 +220,12 @@ export function facadeFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.uDmGlass = SURF.glass; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
+    ssrUniforms(sh); sh.uniforms.uDmGlass = SURF.glass; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmLN, vDmUp;').replace('#include <project_vertex>', '#include <project_vertex>\n vDmLP = position; vDmLN = normal; vDmUp = ( modelViewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF + FAC_DAY).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.85 * dmGl;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-7';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-8';
   mat.needsUpdate = true; return mat;
 }
 
@@ -208,14 +236,14 @@ const STR_VERT = `
  { vec3 c = color; float mx = max( c.r, max( c.g, c.b ) ), mn = min( c.r, min( c.g, c.b ) ); vDmSf = distance( c, ${C3(0x4b4b4d)} ) < 0.004 ? 1.0 : distance( c, ${C3(0x56575b)} ) < 0.004 ? 4.0 : ( distance( c, ${C3(0xe8e4d0)} ) < 0.01 || distance( c, ${C3(0xe0b020)} ) < 0.01 ) ? 2.0 : mx - mn < 0.09 && mn > 0.1 ? 3.0 : 0.0; }
 `;
 const STR_HEAD = `
-varying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf; uniform float uDmWet, uDmDet;
+varying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf; uniform float uDmWet, uDmDet, uDmRn;
 #ifdef DM_WX
 uniform vec4 uDmWx; uniform vec4 uDmWnd;
 #endif
 #ifdef DM_NL
 uniform vec4 uDmNLr;
 #endif
-` + LIB + `
+` + LIB + SSR_GLSL + `
 #ifdef DM_WX
 /* rings of raindrops on standing water: slope of the surface at p (metres); three sizes of cell, each drop at its own place and moment */
 vec2 dmDrops( vec2 p, float t, float n ) { vec2 s = vec2( 0.0 ); for ( int j = 0; j < 3; j ++ ) { float cs = 0.34 + 0.13 * float( j ); vec2 g = p / cs + float( j ) * 17.3, c = floor( g ); float r0 = dmR1( c + 3.0 ), tt = t * ( 1.5 + 0.7 * r0 ) + r0 * 9.0, k = fract( tt ), e = floor( tt ); vec3 h = dmR3( vec3( c, mod( e, 613.0 ) ) ); if ( h.z > n ) continue;
@@ -250,7 +278,7 @@ if ( dmCls > 0 ) {
     diffuseColor.rgb *= ( 0.8 + 0.26 * n1 + 0.14 * n2 ) * mix( 1.0, 0.92 + 0.16 * dmR1( floor( g ) ), fd ) * ( 1.0 - 0.42 * fd * ( 1.0 - smoothstep( 0.012, 0.03 + dmFwp, d ) ) ) * ( 1.0 - 0.2 * smoothstep( 0.62, 0.8, dmSN( p * 0.8 + 60.0 ) ) );
   }
   /* rain water that has not dried yet: thin films in the gutters, in the corners of crossings and in a few hollows; damp asphalt round them */
-  if ( uDmWet > 0.0 ) { float v = dmWater( p, n3, dmCls == 3 ? 0.0 : low, dmCls == 3 ? 0.81 : 0.74 /* about 6 % of the road is wet, no puddle over some 60 m2 */ ) - ( 1.0 - uDmWet )
+  if ( uDmWet > 0.0 ) { float v = dmWater( p, n3, dmCls == 3 ? 0.0 : low, dmCls == 3 ? 0.81 : 0.74 /* about 6 % of the road is wet, no puddle over some 60 m2 */ ) - ( 1.0 - uDmWet ) - dmDry( uDmRn )
 #ifdef DM_WX
       + 0.075 * uDmWx.y   /* rain: the hollows fill and run together */
 #endif
@@ -264,6 +292,16 @@ if ( dmCls > 0 ) {
 #endif
     diffuseColor.rgb *= mix( 1.0, 0.5, dmDamp ) * mix( 1.0, 0.72, dmPud ); }
 }
+`;
+const STR_DAY = `
+#ifdef SHADOWMAP_TYPE_PCF
+/* ULTRA, DAYLIGHT: a dry road is mid grey and warm; near by it is made of stones in tar */
+if ( dmCls > 0 && uUlD.y > 0.0 ) { float dry = 1.0 - max( 0.8 * dmDamp, dmPud ), w = 1.0 - smoothstep( 0.006, 0.03, dmFwp ), w2 = 1.0 - smoothstep( 0.04, 0.16, dmFwp ); vec2 p = vDmLP.xz; float s1 = mix( 0.5, dmSN( p * 62.0 ), w ), s2 = mix( 0.5, dmSN( p * 17.0 + 5.0 ), w2 ), big = dmSN( p * 0.045 + 21.0 );
+  if ( dmCls != 3 ) { float paint = dmCls == 2 ? 0.0 : 1.0; vec3 c = diffuseColor.rgb * mix( 1.15, 2.15, paint ) * vec3( 1.05, 1.0, 0.93 ) + 0.012 * paint; c *= 0.86 + 0.3 * big; c *= 1.0 + paint * ( 0.95 * ( s1 - 0.5 ) + 0.4 * ( s2 - 0.5 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, c, uUlD.y * ( 0.45 + 0.55 * dry ) ); }
+  else diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.27, 1.21, 1.11 ) * ( 0.88 + 0.26 * big ) * ( 1.0 + 0.35 * ( s1 - 0.5 ) + 0.3 * ( s2 - 0.5 ) ), uUlD.y * ( 0.45 + 0.55 * dry ) ); }
+#else
+if ( dmCls > 0 && uUlD.y > 0.0 ) diffuseColor.rgb *= mix( vec3( 1.0 ), dmCls == 3 ? vec3( 1.2, 1.15, 1.06 ) : dmCls == 2 ? vec3( 1.15 ) : vec3( 1.95, 1.86, 1.73 ), uUlD.y * ( 1.0 - 0.55 * max( 0.8 * dmDamp, dmPud ) ) );
+#endif
 `;
 const STR_ROUGH = `#include <roughnessmap_fragment>
 roughnessFactor = mix( roughnessFactor, 0.52, max( dmPol, dmDamp * 0.85 ) ); 
@@ -335,6 +373,11 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   if ( fk > 0.0 ) { vec3 sL = vec3( 0.0 ); float hk = 2.7; for ( int j = 0; j < 7; j ++ ) { vec3 L = texture2D( uDmNLm, ( vDmLP.xz + rl.xz * ( hk / rl.y ) - uDmNLr.xy ) * uDmNLr.zw ).rgb; L *= L; L *= L; float d = float( j ) - 3.0; sL += L * L * exp( - 0.16 * d * d ); hk *= 1.34; } lampR = mix( lampR, min( sL * 2.7, vec3( 3.0 ) ) * vec3( 1.0, 0.82, 0.55 ), fk * ( 1.0 - 0.7 * dmPud ) ); }   /* a lamp mirrored in rough wet stone: smeared over a range of heights = one long soft streak toward the viewer */
   #endif
   #endif
+#ifdef SHADOWMAP_TYPE_PCF
+  /* ULTRA: what really stands there. Wet stone without a puddle smears it along the line of sight: each pixel looks through its own tilt of the film, and the temporal filter makes a streak of them */
+  { float sm = 1.0 - dmPud; vec3 sn = nn; if ( sm > 0.0 ) { float a = dmIgn( gl_FragCoord.xy + 17.0 ) - 0.5, b = dmIgn( gl_FragCoord.yx + 71.0 ) - 0.5; vec3 vh = normalize( gV - gU * dot( gV, gU ) ); sn = normalize( mix( nn, normal, 0.12 * sm ) + ( vh * a * 0.16 + cross( gU, vh ) * b * 0.035 ) * sm * clamp( 3.0 * cv, 0.15, 1.0 ) ); }
+    vec3 sv = reflect( - gV, sn ); sv += gU * max( 0.01 - dot( sv, gU ), 0.0 ); vec4 sr = dmSSR( - vViewPosition + gU * 0.01 * mpu, normalize( sv ), gU, 0.25 * sm ); refl = mix( refl, sr.rgb, sr.a ); lampR *= 1.0 - sr.a * ( 1.0 - smoothstep( 10.0, 28.0, dmSrD / mpu ) ); /* lamp heads are too small for the ray and keep their own streaks, unless something stands close by */ F = mix( F, min( F * 1.25, 1.0 ), sr.a ); }
+#endif
   outgoingLight = mix( outgoingLight, outgoingLight * 0.45 + ( refl + lampR ) * F + reflectedLight.directSpecular, dmPud * uDmDet );
   outgoingLight += ( refl * ( 0.22 + 0.5 * fk ) + lampR * ( 0.05 + 0.4 * fk ) ) * F * uDmDet * dmDamp * ( 1.0 - dmPud );
 }
@@ -347,12 +390,12 @@ export function streetFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
+    ssrUniforms(sh); sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmRn = SURF.rain; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf;').replace('#include <project_vertex>', '#include <project_vertex>' + STR_VERT);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL + STR_DAY).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.6 * dmPud;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-2';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-4';
   mat.needsUpdate = true; return mat;
 }
 
@@ -363,8 +406,8 @@ export function paintFx(mat) {
     sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmRn = SURF.rain;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvDmPx = ( modelMatrix * q ).xz; }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx; uniform float uDmWet, uDmRn;' + LIB).replace('#include <color_fragment>', `#include <color_fragment>
-{ vec2 p = vDmPx; float fw = length( fwidth( p ) ), n1 = dmSN( p * 0.11 + 3.1 ), n2 = mix( 0.5, dmSN( p * 0.55 + 7.7 ), 1.0 - smoothstep( 0.4, 1.4, fw ) ), n3 = mix( 0.5, dmSN( p * 2.6 ), 1.0 - smoothstep( 0.1, 0.35, fw ) ), v = dmWater( p, n3, dmLow( abs( mod( p, 80.0 ) - 40.0 ) ), 0.74 ) - ( 1.0 - uDmWet ) + 0.075 * uDmRn;
+{ vec2 p = vDmPx; float fw = length( fwidth( p ) ), n1 = dmSN( p * 0.11 + 3.1 ), n2 = mix( 0.5, dmSN( p * 0.55 + 7.7 ), 1.0 - smoothstep( 0.4, 1.4, fw ) ), n3 = mix( 0.5, dmSN( p * 2.6 ), 1.0 - smoothstep( 0.1, 0.35, fw ) ), v = dmWater( p, n3, dmLow( abs( mod( p, 80.0 ) - 40.0 ) ), 0.74 ) - ( 1.0 - uDmWet ) - dmDry( uDmRn ) + 0.075 * uDmRn;
   diffuseColor.rgb *= ( 0.62 + 0.2 * n2 ) * mix( 1.0, 0.5, max( smoothstep( -0.085, 0.004, v ), 0.9 * uDmRn ) ); diffuseColor.a = ( 0.22 + 0.7 * dmPaintLeft( p, n1, n3, fw ) ) * ( 1.0 - 0.7 * smoothstep( 0.0, max( 0.012, fw * 0.02 ), v ) ); }`);
   };
-  mat.customProgramCacheKey = () => 'dm-paint-1'; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => 'dm-paint-2'; mat.needsUpdate = true; return mat;
 }

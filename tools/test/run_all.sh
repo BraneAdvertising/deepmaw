@@ -11,6 +11,7 @@ run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = aud
 run smoke   node smoke.js
 run combat  node combat.js
 run melee   node melee.js
+run body    node body.js
 run destruction node destruction.js
 run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
@@ -37,6 +38,7 @@ run wet_fight node wet_fight.js
 run swim_anim node swim_anim.js
 run sealife node sealife.js
 run ocean   node ocean.js
+run shore   node shore.js
 run tris    node tris.js
 run waterfx node waterfx.js
 run units   node units.js
@@ -45,6 +47,7 @@ run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
 run weight  node weight.js
+run moves  node moves.js
 run truce   node truce.js
 run fight   node fight.js
 run speed   node speed.js
@@ -54,6 +57,12 @@ run look    node look.js
 run siege   node siege.js
 run storywx node story_weather.js
 run heat node heat.js
+run bench node bench.js
+run ultra node ultra.js
+run desktop_menu env PART=menu node desktop.js
+run desktop_play env PART=play node desktop.js
+run citylife node citylife.js
+run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js
 run carry_rules env PART=rules node carry.js

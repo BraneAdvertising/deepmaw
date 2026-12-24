@@ -5,6 +5,7 @@ import { CELL_MASS } from './building.js';
 import { SWALLOW, CELL_EAT_R, EAT_MAX, EAT_MIN, pvpOpen } from './monster.js';
 import { CMB, downNeed } from './combat_core.js';
 import { SEA } from './world.js';   // ---- P1:combat ----
+import { headless, moveK } from './body.js';   /* BODY: missing limbs */
 import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 
 // rbUp = largest rubber-band boost when the human is bigger (default 1.45); Easy gets none so it never catches up on its own.
@@ -27,13 +28,18 @@ export class Brain {
     this.bl = new Map(); this.unT = 0; this.unDir = 0; // goal blacklist (object -> expiry in G.t) and "get unstuck" steering state
     this.mem = new Map(); this.foe = null; this.hideT = 0; this.searchT = 0; this.duel = new Duel(this); this.tire = 0; this.tireAt = 24 + Math.random() * 8; this.tireT = 0; this.fellN = false; this.sOrb = Math.random() * 6.283;   /* SWIM: where each monster was last seen (a diver is lost), the monster it last fought, hiding / searching clocks */
   }
+  /** BODY: js/body.js took a part of it. It breaks off to lick its wounds more often than not, unless the other one is worse off, or it can no longer run */
+  lostPart(id, by) {
+    const m = this.m, G = this.G, D = this.d, foe = by || this.foe; this.t = 0; if (id !== 'head') this.duel.maimed(id, by); if (m.akGuard || id === 'head' || !foe) return; const worse = foe.body && foe.body.n > (m.body ? m.body.n : 1) || foe.hp < m.hp - 0.25 || headless(foe);
+    if (!worse && moveK(m) > 0.5 && Math.random() < 0.75 - 0.35 * D.aggr) { this.tire = 0; this.tireT = G.t + 7 + Math.random() * 6; }
+  }
   isBad(o) { const t = this.bl.get(o); return t !== undefined && t > this.G.t; }
   /** ---- SCALE ---- (tier worlds) true when a monster of this size cannot reach e vertically: its mouth window is [y - 0.6, y + 2.3 R] with y = max(ground, SEA - 0.72 R) at e's spot (see Monster.eatEntities).
    *  Without it a forager picks things it can never eat (a static satellite on the seabed of a sea world) and stands next to them for ever. */
   unreach(e) { const m = this.m, y = Math.max(this.G.world.heightAt(e.x, e.z), -0.72 * m.R); return e.y > y + 2.3 * m.R || e.y + e.size * 0.5 < y - 0.6 * skR(m.R); }
   refreshElig() {
     const R = this.m.R, lo = EAT_MIN * R * 2.5, hi = EAT_MAX * R * 0.95, small = skR(R) < 1 || this.G.tier > 0;   /* ---- SCALE ---- so do the things of a sea world: every island, land and islet is an instance of one kind at its own scale */   // ---- SMALL START ---- below the reference size scaled-down instances (a 0.25 crab) hide behind their kind's base size: judge them by instance
-    this.elig = KIND_LIST.filter((k) => k.batch && k.batch.list.length && !k.furn && !k.sea /* SEALIFE: the sea's own life (js/sealife.js) is out of a walker's reach */ && k.cat !== 'military' && k.ai !== 'jet' && (small || k.ai !== 'fish') && k.ai !== 'jelly' && k.name !== 'Whale' && (small ? anyFits(k.batch.list, lo, hi) : k.size >= lo && k.size <= hi));
+    this.elig = KIND_LIST.filter((k) => k.batch && k.batch.list.length && !k.furn && !k.deco /* CITY LIFE: street things weigh nothing */ && !k.sea /* SEALIFE: the sea's own life (js/sealife.js) is out of a walker's reach */ && k.cat !== 'military' && k.ai !== 'jet' && (small || k.ai !== 'fish') && k.ai !== 'jelly' && k.name !== 'Whale' && (small ? anyFits(k.batch.list, lo, hi) : k.size >= lo && k.size <= hi));
     this.eligTier = this.m.lastTier;
   }
   pickForage() {
@@ -49,7 +55,7 @@ export class Brain {
     }
     // nearby entity candidates (spatial query) - strongly preferred
     { let cs = -1, cb = null; const mx = m.maxSize * 0.95, mn = m.minSize * 2.5;
-      G.ents.query(m.x, m.z, (60 + 9 * R) * Math.max(sk, 0.3), (e) => { if (!e.alive || e.abs || e.indoor || e.furn || e.k.sea || this.isBad(e) || e.size > mx || e.size < mn || e.k.cat === 'military' || e.k.ai === 'jet' || (e.k.ai === 'fish' && sk >= 1) || e.k.ai === 'jelly') return; if (G.tier > 0 && this.unreach(e)) return; /* ---- SCALE ---- */ const d = Math.hypot(e.x - m.x, e.z - m.z); const s = Math.pow(Math.max(0.05, e.mass * mk), 0.6) / (d + 10 * sk + R); if (s > cs) { cs = s; cb = e; } });
+      G.ents.query(m.x, m.z, (60 + 9 * R) * Math.max(sk, 0.3), (e) => { if (!e.alive || e.abs || e.indoor || e.furn || e.k.deco || e.k.sea || this.isBad(e) || e.size > mx || e.size < mn || e.k.cat === 'military' || e.k.ai === 'jet' || (e.k.ai === 'fish' && sk >= 1) || e.k.ai === 'jelly') return; if (G.tier > 0 && this.unreach(e)) return; /* ---- SCALE ---- */ const d = Math.hypot(e.x - m.x, e.z - m.z); const s = Math.pow(Math.max(0.05, e.mass * mk), 0.6) / (d + 10 * sk + R); if (s > cs) { cs = s; cb = e; } });
       if (cb) { const s = cs * 40 * (R < CELL_EAT_R ? 1.6 : 0.5); if (s > bs) { bs = s; best = { x: cb.x, z: cb.z, kind: 'ent', e: cb }; } } }
     // far entity candidates
     const el = this.elig; if (el.length) for (let i = 0; i < 24; i++) {
@@ -66,7 +72,7 @@ export class Brain {
     this.goal = best; this.goalT = 9 + Math.random() * 5;
   }
   update(dt) {
-    const m = this.m, G = this.G; if (!m.alive || m.intro > 0) { m.in.x = m.in.z = 0; return; }
+    const m = this.m, G = this.G; if (!m.alive || m.intro > 0 || headless(m)) { m.in.x = m.in.z = 0; return; }
     this.t -= dt; this.goalT -= dt; m.in.breath = this.breathHold ? true : false; m.in.look = 0;
     // rubber-band vs. human
     this.catchT -= dt; if (this.catchT <= 0) {
@@ -121,7 +127,7 @@ export class Brain {
       if (o === m || !o.alive || o.intro > 0 || o.human) continue; const dist = Math.hypot(o.x - m.x, o.z - m.z);   /* SURVIVAL: the person is prey only through survivalAI */
       if (!this.perceive(o, dist)) continue;   /* SWIM: a monster with its head under the surface is unseen (felt only when it brushes past) */
       // ---- P1:combat ---- health changes the picture: a DOWNED rival my own size is prey (it can be swallowed right now); I am no prey for a monster that is itself on the ground
-      const down = o.downed > 0.25;
+      const down = o.downed > 0.25 || headless(o);   /* BODY */
       if (m.R >= (down ? downNeed(G) : SWALLOW) * o.R * 1.0) { if (dist < pd) { pd = dist; prey = o; } } else if (o.R >= SWALLOW * m.R * 0.97 && !down) { if (dist < td) { td = dist; threat = o; } } else if (dist < rd) { rd = dist; rival = o; }
     }
     // ---- P1:combat ---- badly hurt and the rival is in better shape: break off (the flee branch bends toward food, and eating heals); a hurt / downed rival is pressed

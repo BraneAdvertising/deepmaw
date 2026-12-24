@@ -1,6 +1,7 @@
 import { setGore } from './bitemarks.js';
 import { setMeter } from './framemeter.js';
 import { Game, QUALITY } from './game.js';
+import { openBench } from './bench.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
 import * as DEV from './device.js'; // namespace import: device.js is owned by the PERF agent, every call is guarded
@@ -85,7 +86,7 @@ $('m-start').addEventListener('click', () => { if (menu.mode === 'online') retur
 
 // ---------------- online duel lobby (js/net.js) ----------------
 let net = null, netCode = null, netQ = null; const netKind = params.get('net') === 'bc' ? 'bc' : 'room';
-const NET_ERR = { offsite: 'Online play works on the game’s claude.ai page: open it there while signed in.', noroom: 'Can’t connect. Both players must be signed in to claude.ai, and your friend must be invited to this game from its Share menu (people who only have the public link can’t connect).', join: 'Couldn’t open the match. Try again.' };
+const NET_ERR = { desktop: 'Playing with a friend is not in the PC version yet. It works in the browser version of DEEPMAW.', offsite: 'Online play works on the game’s claude.ai page: open it there while signed in.', noroom: 'Can’t connect. Both players must be signed in to claude.ai, and your friend must be invited to this game from its Share menu (people who only have the public link can’t connect).', join: 'Couldn’t open the match. Try again.' };
 const netStatus = (t, cls = '') => { const e = $('net-status'); if (e) { e.textContent = t; e.className = 'netstat ' + cls; } };
 const palName = (k) => ({ deepmaw: 'Deepmaw', gormaul: 'Gormaul', skritch: 'Skritch', ferrox: 'Ferrox' })[k] || 'Your friend';
 function netClose() { if (net) net.close(); net = null; }
@@ -140,7 +141,7 @@ $('m-help').addEventListener('click', () => $('help').classList.remove('hidden')
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
 
 // settings. The quality buttons are generated from the QUALITY object (ascending cost; "Mobile" appears as soon as the tier exists)
-const QORDER = ['mobile', 'low', 'medium', 'high'];
+const QORDER = ['mobile', 'low', 'medium', 'high', 'ultra'];
 for (const id of ['m-q', 'p-q']) { const keys = Object.keys(QUALITY).filter((k) => k !== 'mobile' || wantTouch || settings.q === 'mobile' /* a PC does not offer 'Mobile' */).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)); $(id).innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${(QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1)}</button>`).join(''); }
 const qSeg = (id) => { const el = $(id); const set = (q) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === q)); set(settings.q); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); set(settings.q); $('m-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); $('p-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); }); };
 qSeg('m-q'); qSeg('p-q');
@@ -179,7 +180,10 @@ for (const id of ['m-hap', 'p-hap']) { const el = $(id); if (!el) continue; cons
 $('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(Object.assign({}, cfg)); });   /* STORY: next chapter */
 $('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = Object.assign({}, game.cfg); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
+/* the performance test (js/bench.js): Settings, or ?bench=1 */
+const bench = () => openBench(game, { q: settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
+$('m-bench').addEventListener('click', bench);
 document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('help').classList.contains('hidden')) $('help').classList.add('hidden'); });
 $('c').addEventListener('click', () => { if (game.state === 'play' && !game.paused && !game.mouse.locked && !game.lockFail) game.requestLock(); });
 
-toMenu();
+toMenu().then(() => { if (params.get('bench') && !busy) bench(); });

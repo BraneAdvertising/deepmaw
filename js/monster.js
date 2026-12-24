@@ -12,6 +12,7 @@ import { grabFx } from './eatfx.js';
 import { tryGrab, heldTick } from './melee_grab.js';   /* MELEE: held before it is swallowed, and may break free */
 import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
 import { canUse, moveK } from './body.js';   /* BODY: lost parts */
+import { aimTick, aimDir, ignite, quench, moveAfter, sweepStart, sweepTick, sweepStep, pivotOff, sizeT } from './moves.js';   /* MOVES: the aimed beam and the tail sweep */
 import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
 import { shoveEntity, worldHazards } from './combat_world.js';                  // ---- P1:combat ---- knock-over + the world fights back
 export const formOfR = (R) => { const m = growthM(R); return m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3; };
@@ -67,7 +68,7 @@ export const ABIL = {
   stomp:  { id: 'stomp',  cat: 'structure', name: 'Quake Stomp',   key: 'SPACE', th: [40, 300, 2500], R: [6, 9, 12], cd: [9, 8, 7],    icon: '▼', desc: 'Leap and slam: shatters low floors, flings everything, stuns rivals.' },
   regen:  { id: 'regen',  cat: 'nature',    name: 'Verdant Skin',  key: 'PASSIVE', th: [5, 40, 150],  R: [1.7, 5, 10], cd: [0, 0, 0],    icon: '✚', desc: 'Heals wounds over time and hardens your hide.' },
   breath: { id: 'breath', cat: 'energy',    name: 'Heat Ray', key: 'F',     th: [2, 15, 60],    R: [2.8, 6.5, 12], cd: [0, 0, 0],    icon: '≋', desc: 'Hold to burn a beam through buildings, military and rivals.' },
-  whirl:  { id: 'whirl',  cat: 'military',  name: 'Tail Whirl',    key: 'E',     th: [1, 6, 12],     R: [4, 8, 12], cd: [8, 7, 6],    icon: '↻', desc: 'Spin your tail: flings everything, hurts rivals, swats missiles.' },
+  whirl:  { id: 'whirl',  cat: 'military',  name: 'Tail Sweep',    key: 'E',     th: [1, 6, 12],     R: [4, 8, 12], cd: [8, 7, 6],    icon: '↻', desc: 'Plant your feet and swing: one heavy blow all the way round. Throws rivals, cars and missiles.' },
 };
 /** seconds: when a computer rival may own the Atomic Breath (Monster.roarHeld), and the wait before its first shot */
 export const AI_ROAR = { fight: 120, hero: 60, max: 420, first: 40 };
@@ -119,9 +120,7 @@ export class Monster {
     s *= this.speedMul * (this.swimK || 1) * moveK(this) /* BODY */;   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
     if (this.dashT > 0) s *= 2.0 + 0.25 * Math.max(0, this.lvl.dash - 1);
     if (this.wading > 0) s *= 1 - (0.2 + 0.18 * skR(this.R)) * this.wading;   // ---- SMALL START ---- a hatchling wades almost as fast as it walks (a fish swims ~0.9 m/s)
-    if (this.breathOn) s *= 0.7;
-    if (this.nukeT > 0 || this.nukeFire > 0) s = 0;
-    if (this.whirlT > 0) s *= 0.5;
+    if (this.breathOn || this.sw || this.nukeT > 0 || this.nukeFire > 0) s = 0;   /* MOVES: whoever fires or swings stands on its feet */
     if (this.stun > 0) s *= 0.15;
     if (this.hp < CMB.limpHp) s *= 1 - CMB.limpSlow * (1 - this.hp / CMB.limpHp);   // ---- P1:combat ---- a badly hurt monster limps
     return s;
@@ -134,13 +133,13 @@ export class Monster {
   }
   updateMouth() {
     const R = this.R, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-    const mo = this.model.mouth, my = mo ? mo.y : 1.62, mz = (mo ? mo.z : 0.93) + 0.12;
-    this.mouthPos.set(this.x + fx * mz * R, this.y + my * R, this.z + fz * mz * R);
+    const mo = this.model.mouth, mk = this.model.mvK || 0, my = mo ? mo.y : 1.62, mz = (mo ? mo.z : 0.93) + 0.12;
+    this.mouthPos.set(this.x + fx * mz * R, this.y + my * R, this.z + fz * mz * R); if (mk > 0) { const t = this.model.mouthT, x = t.x * mk, y = lerp(my, t.y, mk), z = lerp(mz, t.z, mk); this.mouthPos.set(this.x + (fx * z + fz * x) * R, this.y + y * R, this.z + (fz * z - fx * x) * R); }   /* MOVES: while it aims, the mouth is where the turned head has it */
     this.chest.set(this.x + fx * 0.3 * R, this.y + 1.2 * R, this.z + fz * 0.3 * R);
     const ck = this.model.chestK; if (ck) this.chest.set(this.x + fx * ck.z * R, this.y + ck.y * R, this.z + fz * ck.z * R);   /* KAIJU: the GLB's chest anchor */
   }
   applyTransform() {
-    const g = this.model.group; g.position.set(this.x, this.y, this.z); g.rotation.set(0, this.yaw + this.spinOff, 0); g.scale.setScalar(this.R);
+    const g = this.model.group; pivotOff(this); g.position.set(this.x + (this.mox || 0), this.y, this.z + (this.moz || 0)); g.rotation.set(0, this.yaw + this.spinOff, 0); g.scale.setScalar(this.R);
   }
 
   // ------------------------------------------------------------------
@@ -213,7 +212,7 @@ export class Monster {
   /** ---- P1:combat ---- telegraphed attack (AI): rears back for t seconds, then bites / casts. Returns false when it cannot start. */
   windup(id, t) {
     if (this.wind || this.stun > 0 || this.downed > 0 || this.intro > 0 || this.air) return false; if (id === 'bite' ? this.cd.bite > 0 : !this.can(id)) return false;
-    this.wind = { id, t }; const G = this.game; G.fx.glow(this.mouthPos.x, this.mouthPos.y, this.mouthPos.z, this.R * 1.3, t + 0.1, this.pal.glowHex, 1.6); return true;
+    if (id === 'whirl') t = Math.min(t, 0.1);   /* MOVES: the sweep winds up by itself */ this.wind = { id, t }; const G = this.game; G.fx.glow(this.mouthPos.x, this.mouthPos.y, this.mouthPos.z, this.R * 1.3, t + 0.1, this.pal.glowHex, 1.6); return true;
   }
   /** ---- P1:combat ---- wounds smoke and spit embers (existing emitters only), more the lower the health */
   woundFx(dt) {
@@ -252,7 +251,7 @@ export class Monster {
     const R = this.R, can = this.stun <= 0;
     // ---- movement ----
     let ix = this.in.x, iz = this.in.z; const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
-    const rooted = this.nukeT > 0 || this.nukeFire > 0;   // charging / firing the big breath: feet planted
+    const firing = aimTick(this, dt), rooted = firing || !!this.sw;   /* MOVES: a beam or a sweep: the feet are planted, only neck and torso aim (js/moves.js) */
     if (!can || rooted) { ix = 0; iz = 0; }
     const sp = this.speed(); const want = il > 0.05 && !rooted ? 1 : 0;
     // weight: from about house size up a monster cannot pivot or change direction freely. It turns at a limited rate, walks where it faces, and each footfall checks its advance.
@@ -260,16 +259,15 @@ export class Monster {
     let tvx = ix * sp, tvz = iz * sp, hd = 0; const face = this.guardYaw !== undefined && can && !rooted && !this.air && this.whirlT <= 0 && !this.breathOn;   /* DUEL: footwork: the body faces the rival, the feet step aside (0.7) or back (0.55 of the pace) */
     if (face && want) { const c = (ix * Math.sin(this.yaw) + iz * Math.cos(this.yaw)) / Math.max(0.05, il), k = c > 0 ? 0.7 + 0.3 * c * c : 0.7 + 0.15 * c; tvx *= k; tvz *= k; this.anim.rev = c < -0.35 ? -1 : c > -0.15 ? 1 : this.anim.rev; } else this.anim.rev = 1;
     if (hv > 0 && want && can && !face && this.whirlT <= 0 && !this.breathOn) { hd = angDiff(this.yaw, Math.atan2(ix, iz)); const al = Math.max(0, Math.cos(hd)), k = Math.min(1, il) * (0.2 + 0.8 * al * Math.sqrt(al)); tvx = lerp(tvx, Math.sin(this.yaw) * sp * k, hv); tvz = lerp(tvz, Math.cos(this.yaw) * sp * k, hv); }
-    const lam = (this.air ? 1.2 : (want ? PACE.lamBase : PACE.lamStop) * (this.dashT > 0 ? PACE.dashLam : 1)) / (1 + PACE.lamHeavy * heavyR(R)); // big monsters are heavier (up to 60 m: past that the weight stays, see heavyR) (slower to start/stop), dash stays snappy
+    const lam = (this.air ? 1.2 : (want ? PACE.lamBase : PACE.lamStop) * (this.dashT > 0 ? PACE.dashLam : 1)) / (1 + PACE.lamHeavy * heavyR(R)) * (rooted ? 1.6 : 1); // big monsters are heavier (up to 60 m: past that the weight stays, see heavyR) (slower to start/stop), dash stays snappy
     this.vx = damp(this.vx, tvx, lam, dt); this.vz = damp(this.vz, tvz, lam, dt);
     this.kx = damp(this.kx, 0, 3.5, dt); this.kz = damp(this.kz, 0, 3.5, dt);
     const spd = Math.hypot(this.vx, this.vz), gait = this.swim && this.swim.on ? this.swim.pulse ?? 1 /* SWIM: no footfalls in the water: the speed follows the strokes */ : 1 - 0.55 * this.heavy * Math.cos(2 * this.anim.phase) * clamp(spd / Math.max(0.01, 0.45 * sp), 0, 1);   // the body all but halts as a foot lands, then heaves forward
-    let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt;
+    let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt; if (this.sw) { const q = sweepStep(this) * R; if (this.sw.kind === 'torso') { this.vx = Math.sin(this.yaw) * q; this.vz = Math.cos(this.yaw) * q; /* FERROX really walks these steps */ } nx = this.x + (Math.sin(this.yaw) * q + this.kx) * dt; nz = this.z + (Math.cos(this.yaw) * q + this.kz) * dt; }
     const turnMax = lerp(7, 1.25, hv) / (1 + 0.012 * Math.max(0, hR - 9));
     if (face) { const gd = angDiff(this.yaw, this.guardYaw), rt = clamp(gd * 5, -Math.min(turnMax, 3.2), Math.min(turnMax, 3.2)); this.guardW = damp(this.guardW || 0, rt, 7, dt); this.yaw += this.guardW * dt; this.anim.turn = damp(this.anim.turn, clamp(gd * 0.8, -1, 1), 6, dt); }
     else if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }
-    else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && this.whirlT <= 0 && !this.breathOn) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, (this.swim && this.swim.on ? 3.2 : 9) / (1 + 0.02 * heavyR(R)), dt);   /* SWIM: a long body swims round in an arc, it does not spin on the spot */  this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else this.anim.turn = damp(this.anim.turn, 0, 6, dt);
-    if (this.breathOn && this.faceYaw !== undefined) { const d = angDiff(this.yaw, this.faceYaw), mx = lerp(8, 1.7, hv) * dt; this.yaw += clamp(d * (1 - Math.exp(-8 * dt)), -mx, mx); }   /* a titan sweeps its beam slowly */
+    else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && !rooted) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, (this.swim && this.swim.on ? 3.2 : 9) / (1 + 0.02 * heavyR(R)), dt);   /* SWIM: a long body swims round in an arc, it does not spin on the spot */  this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else if (!firing) this.anim.turn = damp(this.anim.turn, 0, 6, dt);
     // collisions: buildings (small), big entities, other monsters
     const p = { x: nx, z: nz };
     if (R < CELL_EAT_R) G.city.collide(p, 0.5 * R, this.y + 0.35, this.y + Math.min(2.3 * R, FH * 0.92));
@@ -314,10 +312,10 @@ export class Monster {
     a.eat = damp(a.eat, this.eatT > 0 ? 1 : 0, 14, dt); a.roar = damp(a.roar, this.roarT > 0 ? 1 : 0, 10, dt); a.breath = damp(a.breath, this.breathOn || this.nukeFire > 0 ? 1 : 0, 10, dt);
     a.crouch = damp(a.crouch, this.stompState === 1 ? 0 : Math.max(this.inWater ? 0.18 * this.wading : 0, 0.75 * this.low), this.low > 0 ? 5 : 8, dt); a.hit = this.hit; a.air = damp(a.air, this.air ? 1 : 0, 10, dt);
     a.hurt = damp(a.hurt, 1 - this.hp, 4, dt); a.down = damp(a.down, this.downed > 0.4 ? 1 : 0, this.downed > 0 ? 8 : 4.5, dt); a.wind = damp(a.wind, this.wind ? 1 : 0, 18, dt); this.woundFx(dt);   // ---- P1:combat ---- injury drives the model
-    a.look = damp(a.look, this.guardYaw !== undefined && this.duelAt !== undefined ? clamp(angDiff(this.yaw, this.duelAt) / 0.55, -1.8, 1.8) /* DUEL: the eyes stay on the rival */ : clamp(this.in.look || 0, -1, 1), 5, dt); a.charge = damp(a.charge, this.dashT > 0 || this.whirlT > 0 ? 1 : this.nukeT > 0 ? 0.3 + 1.5 * (1 - this.nukeT / this.nukeDur) : 0, 8, dt);
-    if (this.whirlT > 0) { this.spinOff += dt * TAU * 2.4; } else { this.spinOff = damp(this.spinOff, Math.round(this.spinOff / TAU) * TAU, 8, dt); if (Math.abs(this.spinOff) < 0.001) this.spinOff = 0; }
+    a.look = damp(a.look, this.guardYaw !== undefined && this.duelAt !== undefined ? clamp(angDiff(this.yaw, this.duelAt) / 0.55, -1.8, 1.8) /* DUEL: the eyes stay on the rival */ : clamp(this.in.look || 0, -1, 1), 5, dt); a.charge = damp(a.charge, this.dashT > 0 ? 1 : this.nukeT > 0 ? 0.3 + 1.5 * (1 - this.nukeT / this.nukeDur) : 0, 8, dt);
+    if (!this.sw) { this.spinOff = damp(this.spinOff, Math.round(this.spinOff / TAU) * TAU, 8, dt); if (Math.abs(this.spinOff) < 0.001) this.spinOff = 0; }
     a.R = PACE.formLatch ? Math.max(R, FORM_R[this.maxForm] || 0, G.tier > 0 ? 17 : 0 /* ---- SCALE ---- full form in every tier world */) : R; animateMonster(this.model, a, dt); { const gl = 1 + 0.18 * G.tier; this.tierGlow = this.tierGlow === undefined ? gl : damp(this.tierGlow, gl, 0.4, dt); /* eased over a few seconds: the hide must not flash at the change of world */ if (this.tierGlow !== 1) this.model.U.uGlowAmt.value *= this.tierGlow; } // ---- SCALE ---- the creature glows brighter each ascension // latch: a monster that evolved never reverts to an earlier form
-    this.updateMouth(); this.applyTransform();
+    this.updateMouth(); this.applyTransform(); if (this.mv || this.sw) moveAfter(this, dt, pvpOpen);   /* MOVES: the beam and the blow, on the finished pose */
     // tier change
     const tr = this.tierOf(this.R); if (tr !== this.lastTier) { if (tr > this.lastTier) G.onTier(this, this.R); this.lastTier = tr; }
   }
@@ -450,7 +448,7 @@ export class Monster {
   }
 
   swallowCheck() {
-    const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G)) return; if (this.subm && !(this.swim && this.swim.free)) return;
+    const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G) || !canUse(this, 'bite') /* BODY: no head, no meal */) return; if (this.subm && !(this.swim && this.swim.free)) return;
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || (o.subm && !(o.swim && o.swim.free)) /* STORY:water chapter 7's own swimmers are safe under the surface */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
       if (this.R < (o.downed > 0 ? downNeed(G) : SWALLOW) * o.R || latched(o, this) || this.clutch) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
@@ -474,14 +472,14 @@ export class Monster {
         const L = this.lvl.stomp, R = this.R; this.vy = Math.sqrt(2 * jumpG(R) * (0.7 + 0.12 * L) * R) + 2 * UNIT.u; this.stompState = 1; this.air = true; this.startCd('stomp');
         this.vx += Math.sin(this.yaw) * R * 0.5; this.vz += Math.cos(this.yaw) * R * 0.5; this.game.sfx('jump', this.x, this.z, 0.7); return true;
       }
-      case 'whirl': this.whirlT = 0.95; this.whirlHitT = 0; this.startCd('whirl'); this.game.sfx('whirl', this.x, this.z, 0.9); return true;
+      case 'whirl': this.dashT = 0; sweepStart(this); this.startCd('whirl'); this.cd.whirl += 0.6 * this.whirlT; this.cdMax.whirl = this.cd.whirl; return true;
     }
     return false;
   }
   // ---- the big breath: stand, charge, one colossal beam, an atomic explosion on the first thing it hits ----
   castNuke(aim) {
     const G = this.game, L = this.lvl.roar; this.startCd('roar'); this.nukeDur = [3.4, 3.1, 2.8][L - 1]; this.nukeT = this.nukeDur; this.nukeHushed = false; this.nukeAim = aim || null; this.nukeFx = 0;
-    this.dashT = 0; if (this.breathOn) { this.breathOn = false; G.sndBeam(this, false); }
+    this.dashT = 0; if (this.breathOn) { this.breathOn = false; G.sndBeam(this, false); quench(this); }
     G.sndCharge(this, true, this.nukeDur - NUKE_HUSH); G.fx.ring(this.x, this.y + 0.4, this.z, 3 * this.R, this.pal.glowHex, 0.9); return true;
   }
   updateNuke(dt, can) {
@@ -489,7 +487,6 @@ export class Monster {
     if (this.nukeT > 0) {
       if (!can || this.downed > 0) { this.nukeT = 0; this.cd.roar = Math.min(this.cd.roar, 15); G.sndCharge(this, false); return; }   // knocked out of it: the charge is lost
       this.nukeT -= dt; const k = clamp(1 - this.nukeT / this.nukeDur, 0, 1), q = this.nukeAim; if (q && q.alive) this.faceYaw = Math.atan2(q.x - this.x, q.z - this.z);
-      if (this.faceYaw !== undefined) { const d = angDiff(this.yaw, this.faceYaw), mx = 0.85 * dt; this.yaw += clamp(d, -mx, mx); }
       // light gathers in the throat, sparks are drawn in, the ground trembles
       G.fx.glow(o.x, o.y, o.z, R * (0.5 + 1.9 * k * k), 0.1, k > 0.8 ? 0xffffff : this.pal.glowHex, 1.2 + 2.2 * k);
       this.nukeFx -= dt; if (this.nukeFx <= 0) { this.nukeFx = 0.07; const a = Math.random() * TAU, rr = R * (1.6 + 2 * Math.random()), py = this.y + R * (0.4 + 2 * Math.random());
@@ -500,18 +497,17 @@ export class Monster {
       if (this.nukeT <= 0) { this.nukeT = 0; this.fireNuke(); }
     }
     if (this.nukeFire > 0) {
-      this.nukeFire -= dt; const B = this.nukeBeam, u = clamp(this.nukeFire / 0.35, 0, 1), w = B.w * (0.25 + 0.75 * u), n = Math.min(44, Math.ceil(B.len / Math.max(2, w * 0.9)));
-      for (let i = 0; i < n; i++) { const t = (i + Math.random()) / n * B.len, px = o.x + B.dx * t, py = o.y + B.dy * t, pz = o.z + B.dz * t; G.fx.beam(px, py, pz, B.dx * R * 2, B.dy * R * 2, B.dz * R * 2, w * 1.5, 0x9feaff); if (i % 2 === 0) G.fx.beam(px, py, pz, B.dx * R * 2, B.dy * R * 2, B.dz * R * 2, w * 0.7, 0xffffff); }
-      G.fx.glow(o.x + B.dx * w, o.y + B.dy * w, o.z + B.dz * w, w * 3.2, 0.12, 0xffffff, 3); if (this.isPlayer) G.fx.addShake(0.25 * u);
+      this.nukeFire -= dt; const B = this.nukeBeam, u = clamp(this.nukeFire / 0.35, 0, 1), w = B.w * (0.4 + 0.6 * u); if (G.fx.rays) G.fx.rays.draw(this, o, B, B.len, 0.62 * w, 0x6fd8ff, u, true);   /* BEAM */
+      G.fx.glow(o.x + B.dx * w * 0.5, o.y + B.dy * w * 0.5, o.z + B.dz * w * 0.5, w * 1.7, 0.08, 0xbfefff, 1.6); if (this.isPlayer) G.fx.addShake(0.25 * u);
       if (this.nukeFire <= 0) this.nukeFire = 0;
     }
   }
   fireNuke() {
-    const G = this.game, R = this.R, o = this.mouthPos, len = 26 * R + 60; let yaw = this.yaw, pitch = -0.07, best = null, bd = 1e9;
-    for (const m of G.monsters) { if (m === this || !m.alive || m.intro > 0) continue; const dx = m.chest.x - o.x, dz = m.chest.z - o.z, d = Math.hypot(dx, dz); if (d > len || d < 0.5 * R || d >= bd) continue; if (Math.abs(angDiff(yaw, Math.atan2(dx, dz))) < (this.isPlayer ? 0.17 : 0.3)) { bd = d; best = m; } }   // a rival close to the line of fire is aimed at properly
+    const G = this.game, R = this.R, o = this.mouthPos, len = 26 * R + 60 * UNIT.u, a = aimDir(this); let yaw = Math.atan2(a.x, a.z), pitch = Math.asin(clamp(a.y, -1, 1)), best = null, bd = 1e9;   /* MOVES: where the head points */
+    for (const m of G.monsters) { if (m === this || !m.alive || m.intro > 0) continue; const dx = m.chest.x - o.x, dz = m.chest.z - o.z, d = Math.hypot(dx, dz); if (d > len || d < 0.5 * R || d >= bd) continue; if (Math.abs(angDiff(yaw, Math.atan2(dx, dz))) < (this.isPlayer ? 0.12 : 0.3) && Math.abs(pitch - Math.atan2(m.chest.y - o.y, d)) < (this.isPlayer ? 0.16 : 0.5)) { bd = d; best = m; } }   // a rival close to the line of fire is aimed at properly
     if (best) { yaw = Math.atan2(best.chest.x - o.x, best.chest.z - o.z); pitch = Math.atan2(best.chest.y - o.y, bd); }
     const cp = Math.cos(pitch), dir = { x: Math.sin(yaw) * cp, y: Math.sin(pitch), z: Math.cos(yaw) * cp }, h = nukeRay(G, this, o, dir, len);
-    this.nukeFire = 1.15; this.nukeBeam = { dx: dir.x, dy: dir.y, dz: dir.z, len: Math.max(R, h.t), w: 0.6 * R + 2 }; this.roarT = 1.3; this.kx -= dir.x * R * 1.6; this.kz -= dir.z * R * 1.6;
+    this.nukeFire = 1.15; this.nukeBeam = { dx: dir.x, dy: dir.y, dz: dir.z, x: dir.x, y: dir.y, z: dir.z, len: Math.max(R, h.t), w: 0.6 * R + 2 * UNIT.u }; this.kx -= dir.x * R * 0.7; this.kz -= dir.z * R * 0.7; if (this.mv) { this.mv.kick = 1.6; this.mv.yaw = yaw; this.mv.pit = pitch; this.mv.smoke = 2.5 * sizeT(this); }
     G.sndLaser(this); G.fx.flash(o.x, o.y, o.z, R * 5, 0xffffff); G.atomic(h.x, h.y, h.z, 1.5 * R, this, null, { nuke: true }); if (this.isPlayer) G.fx.addShake(1.3);
   }
   shockwave() {
@@ -539,30 +535,15 @@ export class Monster {
     G.destroy.abil.swipe(this, dt); G.destroy.abil.dash(this, dt); // DESTROY-B4: plow capsule, shoved / flipped vehicles, scrape marks
     G.destroy.abil.regen(this, dt); // DESTROY-B4: Verdant Skin sprouts / repairs scorch
     // whirl
-    if (this.whirlT > 0) {
-      if (this.inWater && G.sealife && G.sealife.lev) G.sealife.lev.struck(this, this.chest.x, this.chest.y, this.chest.z, 2.4 * this.R, 1.2, 'whirl'); this.whirlT -= dt; this.whirlHitT -= dt; G.destroy.abil.whirl(this, this.lvl.whirl, dt); // DESTROY-B4: tail sweep carves cells every frame, wind streaks, thrown debris
-      if (this.whirlHitT <= 0) {
-        this.whirlHitT = 0.15; const L = this.lvl.whirl, rad = (2.7 + 0.25 * (L - 1)) * R + 2, maxS = this.maxSize * 4;
-        G.ents.query(this.x, this.z, rad, (e) => {
-          if (!e.alive || e.abs || e.size > maxS || e.indoor || e.furn || e.k.ai === 'jet') return; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 1; if (d > rad || d < 0.6 * R) return;
-          if (e.size <= this.maxSize && e.k.cat !== 'life') return; if (e.y > this.y + 1.6 * R) return;
-          const tx = -dz / d, tz = dx / d; if (e.size > this.maxSize && e.k.cat !== 'life' && shoveEntity(G, e, this, dx / d * 0.7 + tx * 0.7, dz / d * 0.7 + tz * 0.7, 3.4, (3 + 0.5 * R) * Math.max(0.15, skR(R)))) return;   // ---- P1:combat ---- the tail sweeps a similar-size thing off its feet
-          G.ents.launch(e, (dx / d * 0.7 + tx * 0.7) * (10 + R * 0.8), 5 + Math.random() * 8 + R * 0.4, (dz / d * 0.7 + tz * 0.7) * (10 + R * 0.8), 6, this);
-        });
-        const a0 = this.spinOff; // DESTROY-B4: (the three sample spheres moved to AbilFX.whirl, which sweeps the tail path every frame)
-        for (const o of G.monsters) { if (o === this || !o.alive || !pvpOpen(G)) continue; const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < rad + o.R * 0.5) { if (G.t - (o._whT || 0) > 0.45) { o._whT = G.t; o.hurt(this, (0.03 + 0.012 * L) * this.mass, 'whirl', o.x - this.x, o.z - this.z); o.stunFor(0.6); G.sfx('hit', o.x, o.z, 1); } } }
-        G.killProjectilesNear(this.x, this.y + R, this.z, rad);
-        G.fx.dust(this.x + Math.sin(a0 + 3) * rad * 0.7, this.y + 0.3, this.z + Math.cos(a0 + 3) * rad * 0.7, R * 0.8, 3, 0xc8c0b0);
-      }
-    }
+    if (this.whirlT > 0 && !this.sw) { sweepStart(this); if (this.inWater && G.sealife && G.sealife.lev && G.sealife.lev.struck(this, this.chest.x, this.chest.y, this.chest.z, 2.4 * R, 1.2, 'whirl')) this.sw.lev = true; }   /* whirlT set from outside starts a sweep too */
+    if (this.sw) sweepTick(this, dt);   /* MOVES: js/moves.js; the blow lands in moveAfter, where the tail really passes */
     // breath
     const L = this.lvl.breath; this.heatLock = Math.max(0, this.heatLock - dt);
-    const want = L > 0 && this.in.breath && can && canUse(this, 'breath') && this.heatLock <= 0 && this.intro <= 0 && this.stompState === 0 && this.heat > 0.04 && !this.air && !(this.nukeT > 0 || this.nukeFire > 0);
-    if (want && !this.breathOn) { this.breathOn = true; this.breathT = 0; G.sndBeam(this, true); }
-    if (!want && this.breathOn) { this.breathOn = false; G.sndBeam(this, false); if (this.heat <= 0.04) { this.heatLock = 2.0; } }
+    const want = L > 0 && this.in.breath && can && !this.sw && canUse(this, 'breath') && this.heatLock <= 0 && this.intro <= 0 && this.stompState === 0 && this.heat > 0.04 && !this.air && !(this.nukeT > 0 || this.nukeFire > 0);
+    if (want && !this.breathOn) { this.breathOn = true; this.breathT = 0; }
+    if (!want && this.breathOn) { this.breathOn = false; G.sndBeam(this, false); quench(this); if (this.heat <= 0.04) { this.heatLock = 2.0; } }
     if (this.breathOn) {
-      this.heat -= dt * [0.26, 0.22, 0.18][L - 1]; if (this.heat <= 0) { this.heat = 0; this.breathOn = false; G.sndBeam(this, false); this.heatLock = 2.2; }
-      this.breathT += dt; this.fireBreath(dt, L);
+      this.breathT += dt; if (ignite(this)) { this.heat -= dt * [0.26, 0.22, 0.18][L - 1]; if (this.heat <= 0) { this.heat = 0; this.breathOn = false; G.sndBeam(this, false); quench(this); this.heatLock = 2.2; } }   /* MOVES: it draws breath first; the beam itself: moveAfter */
     } else if (this.heat < 1) this.heat = Math.min(1, this.heat + dt * (this.heatLock > 0 ? 0.1 : 0.2) * (1 + 0.3 * L));
     // bite
     if (this.wind) { const w = this.wind; w.t -= dt; if (this.stun > 0) this.wind = null; else if (w.t <= 0) { this.wind = null; if (w.id === 'bite') this.bite(); else this.cast(w.id); } }   // ---- P1:combat ---- AI attacks are telegraphed
@@ -579,37 +560,4 @@ export class Monster {
     }
   }
   hurtOther(o, amount, kind, dx, dz) { return o.hurt(this, amount, kind, dx, dz); }
-
-  fireBreath(dt, L) {
-    const G = this.game, R = this.R; const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-    const len = (10 + 7 * R) * (1 + 0.18 * (L - 1)) + 10, w = 0.35 * R + 1.1 + 0.3 * L, pitch = -0.1;
-    const dir = { x: fx * Math.cos(pitch), y: Math.sin(pitch), z: fz * Math.cos(pitch) }; const o = this.mouthPos;
-    this.beam = { ox: o.x, oy: o.y, oz: o.z, dx: dir.x, dy: dir.y, dz: dir.z, len, w };
-    // visuals
-    const n = Math.min(30, Math.ceil(len / Math.max(1.5, w * 1.1)));
-    for (let i = 0; i < n; i++) { const t = (i + Math.random()) / n * len; G.fx.beam(o.x + dir.x * t, o.y + dir.y * t, o.z + dir.z * t, dir.x * 8 * R * 0.2, dir.y * 3, dir.z * 8 * R * 0.2, w * (0.7 + 0.8 * t / len), 0x8fe8ff); }
-    G.fx.glow(o.x + dir.x * w, o.y + dir.y * w, o.z + dir.z * w, w * 2.4, 0.12, 0xffffff, 2);
-    if (Math.random() < 0.6) { const t = len * (0.6 + 0.4 * Math.random()); G.fx.sparks(o.x + dir.x * t, o.y + dir.y * t, o.z + dir.z * t, Math.min(3, w * 0.3), 3, 0x9ad8ff); }
-    this.beamT = (this.beamT || 0) - dt; if (this.beamT > 0) return; this.beamT = 0.09;
-    const tickDt = 0.09;
-    // monsters
-    for (const m of G.monsters) {
-      if (m === this || !m.alive || m.intro > 0 || !pvpOpen(G)) continue; const rx = m.x - o.x, rz = m.z - o.z, d = Math.hypot(rx, rz); if (d > len + m.R) continue;
-      const t = clamp(rx * dir.x + rz * dir.z, 0, len), px = o.x + dir.x * t, pz = o.z + dir.z * t, dd = Math.hypot(m.x - px, m.z - pz); const py = o.y + dir.y * t;
-      if (dd < w + 0.55 * m.R && py < m.y + 2.4 * m.R + w && py > m.y - w) { m.hurt(this, (0.05 + 0.016 * L) * this.mass * tickDt, 'breath', 0, 0); m.hit = Math.max(m.hit, 0.5); { const rr = clamp(R / Math.max(0.01, m.R), 0.15, 3), pk = 1.75 * m.R * Math.pow(rr, 1.2) * tickDt * (1 + 0.15 * (L - 1)); m.kx += dir.x * pk; m.kz += dir.z * pk; }   /* SIZE BALANCE: the beam shoves a smaller rival back along it and barely moves a bigger one */ G.fx.fire(m.chest.x, m.chest.y, m.chest.z, m.R * 0.5, 2); G.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(3, m.R * 0.3), 2, 0xffa040); }
-    }
-    if (G.sealife && G.sealife.lev) G.sealife.lev.beam(this, o, dir, len, w, 0.11 + 0.03 * L);
-    // entities along the beam
-    let budget = 26; const midx = o.x + dir.x * len * 0.5, midz = o.z + dir.z * len * 0.5;
-    G.ents.query(midx, midz, len * 0.5 + w + 8, (e) => {
-      if (budget <= 0 || !e.alive || e.abs) return; if (e.k.cat === 'life' && e.size < this.minSize) return; if (e.k.ai === 'static' && e.size < this.minSize) return;
-      const rx = e.x - o.x, rz = e.z - o.z, t = rx * dir.x + rz * dir.z; if (t < 0 || t > len) return; const px = o.x + dir.x * t, pz = o.z + dir.z * t, dd = Math.hypot(e.x - px, e.z - pz); if (dd > w + e.r * 0.5) return;
-      const py = o.y + dir.y * t; if (e.y > py + w + e.size || e.y + e.size < py - w - 6) return;
-      if (e.size > this.maxSize * 2.5) return; if (e.indoor || e.furn) return;
-      budget--; G.blast(e, this);
-    });
-    // buildings along the beam
-    if (L >= 1) G.destroy.abil.breath(this, o, dir, len, w, L); // DESTROY-B4: carve + char + ignite along the beam (limited penetration; L3 pierces)
-    if (this.isPlayer) G.fx.addShake(0.12 + Math.min(0.18, R * 0.004));
-  }
 }
