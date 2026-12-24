@@ -1245,3 +1245,13 @@ Goal given: play the game from the first click as a demanding first-time player 
 - Texture reads per pixel of the near sea, counted by hand in the source, typical, open water / on the wash: cebb3a3 about 31 / 120 (9 of the 31 with a 6x anisotropic filter), now High about 15 / 20, Medium about 6 / 12; db8e2fb about 4, but some 8 procedural noises. ALU not counted, and no real card measured: there is no basis yet for saying that a real card stays within 1.25.
 - js/world.js holds the late lane's markers (e5a268e to 3e970e7, that file only); one conflict in SKY_FRAG, solved by hand: /*@hor*/ now stands after the under-water line. js/tiers/skydeck.js is not on this branch, so that its hooks still fit is not verified.
 - Tests on this code, exit 0: shore, dive, restart_chunks, mobile, smoke, waterfx, seam (all at Medium's new sea or below). shore.js with ?sea=2: PASS too. Not run on this code: combat, sealife, swim, seam_city, weather, breach, ocean.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 4: the plain sea of the Medium level
+- Goal (lead): Medium gets a plainer sea of the same design at no more than about 1.3x of db8e2fb; High and Ultra keep the full one; Low and Mobile the old one; a switch in the address; the performance test names the sea.
+- js/shore.js: plainSea, a short shader of its own for the near sea on Medium; colour of the water, depth, haze and the two longest waves come from the fan's corners. Per pixel, counted by hand: 2 ripples, up to 4 looks into the table of waves, 1 foam. Without: lip, second foam layer, single glints, finest ripple, mirrored clouds, foam lines left on the sand.
+- js/world.js: the ground's own detail map is not read under sand. js/game.js: ?sea=old|plain|full (or 0|1|2). js/bench.js: info.sea, and the headline of the result says "sea: plain".
+- Found by looking and fixed: at R 0.1 the plain sea painted foam on dry sand above the water line.
+- Cost, software renderer, 960x540, day, beach, 15 pairs, ratio of medians to db8e2fb: 1.28 (R 0.1), 1.19 (0.76), 1.26 (3), 1.11 (20) on the code of this commit; single pairs 0.75 to 1.74. A run before the foam fix gave 1.28, 1.24, 1.29, 1.01. High is as in part 3 (1.96, 1.89, 1.46), over the 1.5 asked for earlier.
+- Pictures: docs/art/r33/sea_medium_high.jpg: Medium plain, Medium full, High; top R 0.1, bottom R 3.
+- Tests on this code, exit 0: shore, smoke, mobile, seam_city, light, bench. Not run on it: dive, waterfx, restart_chunks, combat, sealife, swim, seam, weather, breach, ocean.
+- Seen at R 0.76 at sunset, at night and in a storm: holds; the foam is somewhat too pink at sunset and dull in the storm.
+- Not verified: plain sea at R 8 to 70 by eye; the headline of the performance test in a picture; a real card.

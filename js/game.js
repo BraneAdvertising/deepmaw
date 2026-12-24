@@ -108,8 +108,8 @@ export const QUALITY = {
 };
 // defaults for fields a tier does not list (the desktop tiers keep exactly the look they had)
 const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: true, farClip: false, fpsCap: 0, ultra: false };
-/* SEA: the first island's sea per level (js/shore.js): 0 the old one, 1 the plain version of the new one, 2 all of it. Chosen when the world is built; ?sea=0|1|2 overrides it */
-const SEAQ = { mobile: 0, low: 0, medium: 1, high: 2, ultra: 2 }, seaOver = (() => { try { const v = new URLSearchParams(location.search).get('sea'); return v === null ? null : Math.min(2, Math.max(0, v | 0)); } catch (e) { return null; } })();
+/* SEA: the first island's sea per level (js/shore.js): 0 the old one, 1 the plain version of the new one, 2 all of it. Chosen when the world is built; ?sea=old|plain|full overrides it */
+const SEAQ = { mobile: 0, low: 0, medium: 1, high: 2, ultra: 2 }, seaOver = (() => { try { const v = new URLSearchParams(location.search).get('sea'); return v === null ? null : ({ old: 0, plain: 1, full: 2 })[v] ?? Math.min(2, Math.max(0, v | 0)); } catch (e) { return null; } })();
 const qcfg = (q) => ({ ...QD, sea: seaOver ?? SEAQ[q] ?? 1, ...(QUALITY[q] || QUALITY.medium) });
 // Governor ladders: level i = base tier + the changes of levels 1..i (cumulative). Level 0 = best. See governor.js.
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];

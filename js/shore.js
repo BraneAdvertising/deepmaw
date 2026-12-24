@@ -115,7 +115,11 @@ vec4 washAt(float l, float w, float u){ float j = floor(u); vec4 o = vec4(1e3, 0
 // ------------------------------------------------------------------------------------------------ the fan in front of the camera, vertex side
 export const SHORE_VERT = `
 uniform vec4 uPc, uPd; uniform highp sampler2D uHg; uniform vec4 uHgA; uniform sampler2D uRipT, uFoam; uniform float uTime, uAmp, uVA, uVB, uMix, uU; uniform vec3 uSunDir;
-varying vec3 vWorld, vView, vSun; varying vec2 vP; varying float vGr; varying vec4 vC, vD, vE, vF; varying float vU;   /* vC: metres off the shore, place along it, share of surf, phase; vD: phase at the shore, gusts, slope of the swell; vE: out to sea, height of the swell */
+varying vec3 vWorld, vView, vSun; varying vec2 vP; varying float vGr; varying vec4 vC, vD, vE, vF; varying float vU;
+#ifdef DM_MID
+varying vec4 vG; varying vec3 vB, vL; uniform vec3 uShallow, uDeep, uSunCol, uSkyHor, uSkyTop; uniform float uNight, uFogDen, uGale;   /* vG: what comes through the water, haze, haze of the horizon, how far waves run up; vB: light of the water; vL: colour of foam */
+#endif
+   /* vC: metres off the shore, place along it, share of surf, phase; vD: phase at the shore, gusts, slope of the swell; vE: out to sea, height of the swell */
 ${SURF_GLSL}
 float swell(vec2 p){ return sin(p.x*0.011+uTime*0.6)*0.32 + sin(p.y*0.017-uTime*0.5+p.x*0.004)*0.26 + sin((p.x+p.y)*0.031+uTime*0.9)*0.11; }
 uniform float uPc2;
@@ -143,6 +147,16 @@ void main(){
   }
   if (g > y - 0.02 - 0.0025*r) y = g + 0.0025 + 0.0022*r;                                       // on the sand: just over the ground
   if (C.s < -(10. + 9.*uSfA.x)) y = g - 1.;                                                       // far inland: under it
+#ifdef DM_MID
+  { vec3 V = cameraPosition - vec3(p.x, y, p.y); float D = length(V), h0 = uSfA.x, day = 1. - uNight; V /= D; float dep = max(y - g, 0.), z = 1. - max(V.y, 0.), tb = vF.y*0.9 + 0.5*smoothstep(6., 0., C.s)*h0; z *= z;
+    vec3 L = normalize(uSunDir), sE = uSunCol*(uNight > 0.5 ? 0.9 : 3.), am = mix(uSkyHor, uSkyTop, 0.45), lit = am*0.62 + sE*0.30*max(L.y, 0.12); const vec3 W = vec3(0.3, 0.55, 0.15);
+    vec3 a1 = mix(uShallow, vec3(dot(uShallow, W)), 0.42)*0.55, a2 = mix(uDeep, vec3(dot(uDeep, W)), 0.28)*vec3(0.95, 1.05, 0.85), a3 = mix(uShallow, uDeep, 0.78); a3 = mix(a3, vec3(dot(a3, W)), 0.3)*vec3(0.75, 0.82, 0.68);
+    vB = mix(mix(a1, a3, smoothstep(0.4, 5., dep)), a2, smoothstep(3., 20., dep)) + vec3(0.05, 0.035, 0.012)*tb*lit; float bk = max(dot(-V.xz, L.xz)/max(length(V.xz)*length(L.xz), 1e-3), 0.), th = smoothstep(0.25, 0.95, vF.x)*smoothstep(0.02, 0.35, abs(vF.w))*(1. - 0.75*vF.y);
+    vB += mix(uShallow, vec3(0.25, 0.75, 0.55), 0.4)*(th*(0.14 + 0.6*bk*bk) + (0.13 + 1.55*uSfB.w)*swIn(C.s)*0.10*smoothstep(0.1, 1., s2.x)*(0.3 + 1.6*bk*bk))*day*dot(lit, vec3(0.4));
+    vG = vec4(exp(-dep*(1.05 + 9.*z*z)*(0.5 + 1.1*tb)), 1. - exp(-pow(D*uFogDen, 2.)), 1. - exp(-pow(D/(4600. - 3300.*min(uGale, 1.)), 1.7)), 6.44*pow(h0*1.25 + 1e-4, 0.8)); vL = max((am*0.82 + sE*0.30*smoothstep(-0.2, 0.9, L.y)), mix(uSkyHor, uSkyTop, 0.9)*1.0); vE.w = sfWarp(psi)/uSfA.y;
+    /* slopes that are smooth over a cell of the fan: the long swell and the longest ripple */
+    vec4 q = textureLod(uRipT, mat2(0.94, 0.34, -0.34, 0.94)*p/29. + vec2(-0.075, 0.02)*uTime, max(log2(cell*8.8), 0.)); vD.zw = s2.yz*(0.13 + 1.55*uSfB.w)*swIn(C.s) + vec2(0.94*q.x + 0.34*q.y, -0.34*q.x + 0.94*q.y)*0.06*(1. + 0.55*uSfB.w)*smoothstep(0.05, 1.6, dep); }
+#endif
   p += sh; vWorld = vec3(p.x, y, p.y); vView = cameraPosition - vWorld; vSun = uSunDir;
   gl_Position = projectionMatrix*viewMatrix*vec4(vWorld, 1.); }
 `;
@@ -293,6 +307,32 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   c = mix(c, foamC, fa); a = mix(a, 1., fa*0.96);
   if (beach && C.s < 0.4*X && S.P < 0.05) { float ge = abs(dot(gX, C.n)) + abs(dot(gY, C.n)), fd = clamp((C.s - o.x)/max(ge, 1e-4), 0., 1.); c = mix(sky*F, c, fd); a = mix(1. - 0.54*(1. - F), a, fd); }   /* the edge of the sheet, one pixel soft */
   return vec4(c, a); }
+#if defined(DM_FAN) && defined(DM_MID)
+varying vec4 vG; varying vec3 vB, vL;
+/* THE PLAIN SEA of the Medium level, near the lens: the same waves, wash and wet sand. Light, depth and haze come from the vertices; a pixel looks up three ripples, the waves that touch it and the foam once. Premultiplied, like shoreSea */
+vec4 plainSea(vec3 V, vec2 tN, float tF, float tD, vec2 bN, float bF){
+  float s = vC.x, X = vG.w, h0 = uSfA.x, w = vC.z; if (s < -X*1.35) discard; vec2 p = vP; float ar = max(abs(gX.x*gY.y - gX.y*gY.x), 1e-12), px = sqrt(ar)*1.5; gL = 0.5*log2(ar) + 0.25; fL = gL;
+#ifdef DM_LITE
+  fL -= 1.;
+#endif
+  float dep = max(vWorld.y - vGr, 0.), film = 1., wet = 0., fresh = 0., cv = 0., fr = 1e3, up = 0.; bool beach = s < X + 1.5 && w > 0.;
+  if (beach) { float u = vE.w, j = floor(u);
+    for (int i = 0; i < 2; i++) { float jj = j - float(i), a = (u - jj)*uSfA.y; vec4 wv = sfWv(jj, vC.y); float Xr = sfReach(wv, w), q = 1. - min(a/SF_UP, 1.), run = 1. - q*q, f = -Xr*max(a < SF_UP ? run : 1. - 1.3*pow((a - SF_UP)/SF_DN, 1.6), -0.45); if (f < fr) { fr = f; up = 1. - smoothstep(0.4, SF_UP + 1.2, a); }
+      float c = smoothstep(-0.03 - 0.25*px, 0.05 + px, s + Xr*run); wet = max(wet, c); fresh = max(fresh, c*smoothstep(9., 2., a)); }
+    wet = max(wet, 0.9*smoothstep(-0.75*X, 0.05*X, s)); fresh = max(fresh, 0.6*smoothstep(-0.12*X, 0.1*X, s)); float e = s - fr; film = max(smoothstep(0., 0.03 + px, e), s > 0. ? smoothstep(0.004, 0.02, dep) : 0.);
+    cv = film*max(exp(-max(e, 0.)/(0.05 + 0.32*h0))*(0.3 + 0.7*up), (0.16 + 0.5*up)*exp(-max(e, 0.)/(0.5 + 2.4*X))*smoothstep(4. + X, 0.5, s)); }
+  float gale = uSfB.w, sh = smoothstep(0.01, 0.35, dep), gs = mix(0.45, 1.5, vD.y)*(1. + 0.55*gale); vec4 R3 = ripl(p, 8.7, 4.879, vec2(0.7, 0.71), vec2(-0.13, -0.045), 0.068*gs*sh), R = R3 + ripl(p, 2.3, 6.798, vec2(0.5, -0.866), vec2(-0.24, 0.07), 0.066*gs*mix(0.18, 1., sh));
+  vec2 sl = (R.xy*(1. + 0.8*vF.y) + tN*0.55 + bN + vD.zw + vE.xy*vF.w)*mix(0.15, 1., film)*uSfA.w; vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float nv = max(dot(N, V), 0.04), vr = R.w + 0.0015, m = 1. - nv, m2 = m*m, F = 0.02 + 0.98*m2*m2*m/(1. + 9.*sqrt(vr));
+  vec3 sky = mix(uSkyHor, uSkyTop, sqrt(clamp(2.*nv*N.y - V.y + 0.3*sqrt(vr), 0., 1.))), H = normalize(V + normalize(vSun)); vec2 zs = -H.xz/max(H.y, 0.05) - sl; float sp = exp(-dot(zs, zs)/(vr + 0.0004))*(0.02 + 0.3*pow(1. - max(dot(V, H), 0.), 4.))/((vr + 0.0004)*nv); vec3 sun = uSunCol*min(sp*(uNight > 0.5 ? 0.05 : 0.16), 2.2);
+  /* foam: the wave that breaks here, what the one before it left, the sheet on the sand, white caps, wakes: one cover, one look */
+  if (s < 110. && s > -0.5 && w > 0.) { float x = vU - floor(vU + 0.5), age = max(x, 0.)*uSfA.y; if (vF.y > 0.01) cv = max(cv, film*1.05*vF.y*(x < 0. ? smoothstep(-0.085, -0.02, x) : mix(exp(-age/1.1), 0.62*exp(-age/5.5), min(age/1.6, 1.))));
+    if (s < 60.) { float d = max(-vGr, 0.) + ${D0}, H1 = h0*sfWv(floor(vU + 0.5) - 1., vC.y).x*w*pow(2./d, 0.22), g2 = x*uSfA.y + uSfA.y; cv = max(cv, film*smoothstep(-0.5, 0.6, s)*smoothstep(0.84, 1.1, H1/(0.8*d + 0.1*H1))*0.62*exp(-g2/5.5)); } }
+  if (gale > 0.05) cv = max(cv, 0.9*smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, R3.z*4.5 + vE.z*gale*0.9)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale));
+  cv = max(cv, film*max(tF*0.85, bF));   /* nothing of it on sand the water has left */ vec2 fm = vec2(0.); if (cv > 0.01) fm = foamCut(vec2(vC.y*uSfB.z*1.9 + uTime*0.06, s - (beach ? 0.75*max(fr, -X) : 0.)), 3.0, min(cv, 0.97), 0.12, vec4(0.)); float fa = fm.x*(0.8 + 0.2*fm.y);
+  float T = vG.x; vec3 cw = (1. - F)*vB*(1. - 0.25*tD)*(1. - T) + F*sky + sun; float aw = 1. - (1. - F)*T*mix(0.46, 0.2, min(dep*0.83, 1.));
+  if (film < 0.999) { float g = wet*mix(0.12, 1., fresh); if (wet < 0.01) discard; cw = mix((sky*F + sun*0.6)*g, cw, film); aw = mix(1. - (1. - 0.46*wet)*(1. - F*g), aw, film); }
+  cw = mix(cw, vL*(0.42 + 0.62*fm.y), fa); aw = mix(aw, 1., fa*0.96); cw = mix(cw, uFogCol*aw, vG.y); return vec4(mix(cw, uSkyHor*aw, vG.z), aw); }
+#endif
 `;
 
 // ------------------------------------------------------------------------------------------------ JS side

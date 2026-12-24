@@ -165,7 +165,11 @@ void main(){
     vec2 uv0 = vP/(2.*uExt)+0.5; float gd = (uv0.x>0.&&uv0.x<1.&&uv0.y>0.&&uv0.y<1.) ? texture2D(uDepthTex, uv0).r*uDepthK : -60.; if (uSea3A.z > 0.) { vec2 sv = vP/(2.*uSea3A.x)+0.5; if (sv.x>0.&&sv.x<1.&&sv.y>0.&&sv.y<1.) gd = max(gd, texture2D(uSea3Tex, sv).r*uSea3A.y); }
 #endif
     float sF = 0., sD = 0., bF = 0.; vec2 sN = vec2(0.), bN = vec2(0.); if (uMonN + uRipN > 0 && distance(vP, uTB.xy) < uTB.z) touchW(t, 0.75, sN, sF, sD); dmBlast(vP, t, bN, bF);
+#if defined(DM_FAN) && defined(DM_MID)
+    shc = plainSea(V, sN, sF, sD, bN, bF); if (uSfA.w >= 1.) { gl_FragColor = shc; return; }
+#else
     shc = shoreSea(V, dist, gd, sN, sF, sD, bN, bF); float f0 = 1.-exp(-pow(dist*uFogDen,2.)); shc = vec4(mix(shc.rgb, uFogCol*shc.a, f0), shc.a); f0 = 1.-exp(-pow(dist/(4600. - 3300.*min(uGale, 1.)), 1.7)); if (f0 > 0.004) shc.rgb = mix(shc.rgb, skyAt(vec3(-V.x, 0.02, -V.z), 0.01)*shc.a, f0);   /* the far sea melts into the haze over the horizon */
+#endif
     if (uSfA.w >= 1.) { gl_FragColor = shc; return; }
   }
 #endif
@@ -418,7 +422,8 @@ export class World {
     this.terrainMat.onBeforeCompile = (sh) => {
       sh.uniforms.uDetW = { value: new THREE.Vector3() }; this.terrainShader = sh;
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uDetW;\nvoid main() {')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\nif (uDetW.x + uDetW.y + uDetW.z > 0.001) { vec3 iv = 1.0 / max(textureLod(map, vec2(0.5), 8.0).rgb, vec3(0.02)); vec3 c1 = clamp(texture2D(map, vMapUv * 3.0).rgb * iv, 0.45, 1.9), c2 = clamp(texture2D(map, vMapUv * 9.0 + 0.37).rgb * iv, 0.45, 1.9), c3 = clamp(texture2D(map, vMapUv * 27.0 + 0.71).rgb * iv, 0.45, 1.9); diffuseColor.rgb *= mix(vec3(1.0), c1, uDetW.x) * mix(vec3(1.0), c2, uDetW.y) * mix(vec3(1.0), c3, uDetW.z); }\n#endif');
+        .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\nif (uDetW.x + uDetW.y + uDetW.z > 0.001 DM_NOSAND) { vec3 iv = 1.0 / max(textureLod(map, vec2(0.5), 8.0).rgb, vec3(0.02)); vec3 c1 = clamp(texture2D(map, vMapUv * 3.0).rgb * iv, 0.45, 1.9), c2 = clamp(texture2D(map, vMapUv * 9.0 + 0.37).rgb * iv, 0.45, 1.9), c3 = clamp(texture2D(map, vMapUv * 27.0 + 0.71).rgb * iv, 0.45, 1.9); diffuseColor.rgb *= mix(vec3(1.0), c1, uDetW.x) * mix(vec3(1.0), c2, uDetW.y) * mix(vec3(1.0), c3, uDetW.z); }\n#endif');
+      sh.fragmentShader = sh.fragmentShader.replace('DM_NOSAND', this.shore ? '&& ( uSandK < 0.5 || vSandW.y > 1.1 || vSandW.y < -0.8 )' : '');   /* sand has grains of its own */
       if (this.shore) sandShader(sh, this.shore);   /* SHORE */
     };
     this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : '');
