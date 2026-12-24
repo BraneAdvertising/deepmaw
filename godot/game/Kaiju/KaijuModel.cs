@@ -27,16 +27,28 @@ public sealed class KaijuModel
         var scene = GD.Load<PackedScene>(path).Instantiate<Node3D>(); bones = Find<Skeleton3D>(scene); pack = KaijuPack.Of(scene, path); var own = new Dictionary<Material, Material>(); var room = new Aabb(new(-2.6f, -1, -4.2f), new(5.2f, 5, 8.4f)); foreach (var s in pack.Shadows) s.CustomAabb = room;
         foreach (var p in pack.Pictures)
         {
-            p.CustomAabb = room; for (int i = 0; i < p.Mesh.GetSurfaceCount(); i++) if (p.Mesh.SurfaceGetMaterial(i) is BaseMaterial3D b) { b.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic; if (b.ResourceName is "eye" or "mouth" or "visor") continue; if (!own.TryGetValue(b, out var g)) { var h = Hide((StandardMaterial3D)b); own[b] = g = h; hides.Add(h); } p.SetSurfaceOverrideMaterial(i, g); }
+            p.CustomAabb = room; for (int i = 0; i < p.Mesh.GetSurfaceCount(); i++) if (p.Mesh.SurfaceGetMaterial(i) is { } b)
+            {
+                string part = b.ResourceName; if (part is "eye" or "mouth" or "visor" or "fur") { if (!plain.TryGetValue(part, out var q)) plain[part] = q = Plain(part); p.SetSurfaceOverrideMaterial(i, q); continue; }
+                if (!own.TryGetValue(b, out var g)) { var h = Hide(part); own[b] = g = h; hides.Add(h); } p.SetSurfaceOverrideMaterial(i, g);
+            }
         }
         return scene;
     }
-    /// <summary>The model's own pictures in the shader that can also show wounds and the charge (shaders/kaiju_skin.gdshader).</summary>
-    ShaderMaterial Hide(StandardMaterial3D b)
+    readonly Dictionary<string, Material> plain = new(); float Bump => who == Species.Gormaul ? 1 : 0.89f;
+    /// <summary>One of the form's pictures (assets/kaiju/hide, cut out of the model by tools/port/kaiju_maps.py).</summary>
+    Texture2D Picture(string n) => GD.Load<Texture2D>($"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp") /* path may be the joined model of the package */;
+    /// <summary>The model's own pictures in the shader that can also show wounds and the charge (shaders/kaiju_skin.gdshader). One for each monster.</summary>
+    ShaderMaterial Hide(string part)
     {
-        var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_skin.gdshader"), ResourceName = b.ResourceName }; string more = $"res://assets/kaiju/{System.IO.Path.GetFileNameWithoutExtension(path)}"; /* the model itself may be the joined one */ Texture2D T(string n) => GD.Load<Texture2D>(more + n + ".webp");
-        h.SetShaderParameter("skin", b.AlbedoTexture); h.SetShaderParameter("relief", b.NormalTexture); h.SetShaderParameter("orm", b.RoughnessTexture); h.SetShaderParameter("light", b.EmissionTexture); h.SetShaderParameter("bump", b.NormalScale); h.SetShaderParameter("hurt_skin", T("_hurt")); h.SetShaderParameter("hurt_relief", T("_torn")); h.SetShaderParameter("when", T("_when"));
-        h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); return h;
+        var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_skin.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm", "light", "when" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("hurt_skin", Picture("hurt")); h.SetShaderParameter("hurt_relief", Picture("torn"));
+        h.SetShaderParameter("bump", Bump); h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); return h;
+    }
+    /// <summary>Eyes, mouth, visor and fur never change: one for all monsters of the form.</summary>
+    StandardMaterial3D Plain(string part)
+    {
+        var orm = Picture("orm"); var m = new StandardMaterial3D { ResourceName = part, AlbedoTexture = Picture("skin"), NormalEnabled = true, NormalTexture = Picture("relief"), NormalScale = Bump, RoughnessTexture = orm, RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Green, Roughness = 1, MetallicTexture = orm, MetallicTextureChannel = BaseMaterial3D.TextureChannel.Blue, Metallic = 1, AOEnabled = true, AOTexture = orm, AOTextureChannel = BaseMaterial3D.TextureChannel.Red, EmissionEnabled = true, EmissionTexture = Picture("light"), Emission = Colors.White, EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
+        if (part == "fur") { m.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor; m.AlphaScissorThreshold = 0.42f; m.CullMode = BaseMaterial3D.CullModeEnum.Disabled; } return m;
     }
     static T Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) { var r = Find<T>(c); if (r != null) return r; } return null; }
 }
