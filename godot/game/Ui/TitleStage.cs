@@ -20,7 +20,7 @@ public partial class TitleStage : Node3D
     {
         at = Main.Arg("monster") is string s ? Math.Max(0, Array.FindIndex(Shows, x => x.Who.ToString().Equals(s, StringComparison.OrdinalIgnoreCase))) : 0; Ahead.Want(Shows[at].Who, 3);
         var making = System.Threading.Tasks.Task.Run(() => { var q = new World(new MatchSetup { Seed = 7, Hour = Hour }); Scatter.Fill(q, 600, 60, 2200); return q; });   // plain C#: beside the pictures
-        todo.Enqueue(() => { if (!making.IsCompleted) { Again(); return; } w = making.Result; AddChild(new LookStandIn(Hour)); AddChild(new Quality()); });   // the levels are drawn once here, behind the still picture, not at the first match
+        todo.Enqueue(() => { if (!making.IsCompleted || IsInstanceValid(Quality.It) && Quality.It.IsInsideTree() /* an online match that was just left is still closing its line */) { Again(); return; } w = making.Result; AddChild(new LookStandIn(Hour)); AddChild(new Quality()); });   // the levels are drawn once here, behind the still picture, not at the first match
         todo.Enqueue(() => AddChild(new IslandView(w.Island))); todo.Enqueue(() => AddChild(sea = new SeaView(w.Island, w.Sea))); todo.Enqueue(() => AddChild(new FoodView(w.Food))); todo.Enqueue(() => AddChild(plants = new PlantsView(w)));
         todo.Enqueue(() => { if (!Ahead.Ready(Shows[at].Who, 3)) { Again(); return; } Enter(); }); todo.Enqueue(() => { AddChild(cam = new Camera3D { Fov = 42, Near = 0.5f, Far = 9000 }); Aim(); cam.MakeCurrent(); Lamp(); });
         var l = new CanvasLayer { Layer = 0 }; AddChild(l); l.AddChild(dark = new ColorRect { Color = new Color(0, 0.01f, 0.02f, 0), MouseFilter = Control.MouseFilterEnum.Ignore }); dark.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
