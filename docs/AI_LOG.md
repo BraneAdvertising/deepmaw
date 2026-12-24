@@ -2515,3 +2515,13 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Pictures:** docs/art/port/kaiju_walk.jpg, kaiju_fight.jpg, kaiju_four.jpg (before and after), kaiju_grapple.jpg.
 **Not verified:** a real graphics card; a person playing; the three new models inside a match (only in the demo scene); feet on roofs and rubble.
 **Open:** swimming and leaving the water (next), wounds, charge glow, blinking, coarser meshes far away, a roar called by the rules, hopping on one leg.
+
+## 2026-12-24 · core lane (h33/pc) · all lanes in one game; self-test, log file and a first Windows package
+**Merged:** h33/sky 209c1fb, h33/ultra 4ae5c65, h33/nature a86fd2c, h33/anim 89505ef.
+**New:** `game/SelfTest.cs` (`DEEPMAW.exe -- --selftest [--seconds=12] [--quit]`: five places, pictures a second, slowest hundredth, card time, drawing programs built late, loading time, fingerprint of the world; result in selftest.txt beside the save), `core/Sim/Fingerprint.cs`, `game/Log.cs` (build, machine and otherwise silent errors into logs/deepmaw.log; the last five are kept), `tools/port/pack/` (README with the keys, "Speed test.cmd").
+**Changed:** the save now lies in %APPDATA%\DEEPMAW-game (project.godot); the loading tour draws night and rain too, and all levels only for the first match of a program run; `--playfor=n` (called `--play=n` in an earlier entry of this day) for a timed start, because `--play` belongs to the interface; `Look.Fit` moves the shadow reach in steps; `Look/Lamps.cs` keeps the pieces of 200 m; `game/World/Parts.cs` is gone (tools/port/budget.sh does it); `tools/port/game.sh` writes the build number, README and all licences into the zip.
+**Fault found in the package:** the single-file build unpacked its .NET part into a cache at the first start; three first starts at once crashed two of them. The files now lie beside the program; three at once start and close.
+**Tests:** core 127, city 13, fight 28, modes 29, scale 13, sound 9, story 25, quality 15 lines with PASS, no FAIL; net_test 1 FAIL (own body, 448.9 m: the case the nature lane describes, depends on the pattern of losses). Duel from the start scene: tour, 3 s of play, closes (exit 0). Self-test in the packed Linux program before the last merges: late programs 0 in the first four places (the fifth was still running when I looked; unpacked it was 0 as well).
+**Numbers (High, 960 x 540, software drawing):** street 1.69 million triangles / 336 calls, duel 1.57 / 315. Later matches load in about 6 s here, the first in about 40 to 65 s, nearly all of it software drawing.
+**Not verified:** Windows, a real graphics card, a person playing.
+**Pictures:** docs/art/port/game_fight.jpg, game_match.jpg.
