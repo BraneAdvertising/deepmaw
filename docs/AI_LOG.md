@@ -1257,3 +1257,31 @@ Goal given: play the game from the first click as a demanding first-time player 
   - The isles at the smallest sizes still show the old regular wave pattern: the new sea fades in from about 125 m of body radius and is complete at 800 m. The carrier group is hard to make out in its picture.
   - Solar stage: the test bot only held its size in 30 s (R 3.00 to 3.04), so growth there may be too slow.
   - The bright flash behind the monster in stage 1 at night is an explosion of things being eaten, gone within half a second.
+
+## 2026-12-24: round 33, late lane, part 2: merge, cost, land, pace, the ending
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, 2e20a46, 3e970e7 (merge of h33/base e5a268e), 34998fd, e1857af, a6b6368, 71ed86e, 469c5cc, 7def19b, 4352b71, a6a0a81, and the commit of this entry. a6b6368, 71ed86e and 7def19b were saved unfinished; use the head of the branch.
+- Goal: merge the base; seas within 3 % on medium, solar and cosmos within 10 % on high and 3 % below; the picture faults the lead listed; a pace that does not drag; the end of the game as its best picture.
+- Changed:
+  - `js/world.js` (sea lane's file): named markers `/*@name*/` in SKY_FRAG and WATER_FRAG. `js/tiers/skydeck.js` inserts its lines only there; a missing marker is named in the console ("shader hooks missing"). Four declarations in WATER_FRAG became declare-then-assign for this.
+  - `js/tiers/skydeck.js`: clouds with billowed edges, folds and a shadow clear of them, painted at half size once a frame (drawn directly on the curling globe); closed cyclones with an eye; ripples stay round the monster instead of running to the horizon; far shores and clear air skipped.
+  - `js/tiers/relief.js` (new; not on phones): ridges, forest, rivers, roads and beaches on the lands, footprints that stay, burnt ground. In the isles it fades in after the hand-off from the city. `js/tiers/mini.js`, `t1_isles.js`, `isles_world.js`: hooked up; islands that are slivers from orbit are left out.
+  - `js/tiers/late_play.js`, `drift.js`: footprints, towns that burn round a monster, a wave when one falls at sea, a moon knocked loose in the solar system.
+  - `js/tiers/spacekit.js`, `spacemat.js`, `space_models.js`, `t4_*.js`, `t5_*.js`, `spaceplace.js`: thin Milky Way and nebulae with filaments, different per stage; sunlit side for the hero; distant and tiny bodies of the cosmos recede; smooth grey probes; more small food in the solar system (and a little in the cosmos); space guns ignore a monster below R 3.2.
+  - `js/starform.js`: star with a boiling face and a crown, torn cloud of gas, a black hole that bends light; built and warmed at session start. Low and mobile keep the old hole and cloud, with the new star surface.
+  - `tools/test/late.js`: new checks (clouds painted once a frame, footprints, burning town, wave, loose moon) and T=end (the finale). `tools/dev/`: lateparts, landshot, finaleshot, foodmap, lateprof_cpu.
+- Correction: 34998fd claimed half size clouds but skipped them whenever a game started in a sea stage; e1857af is where they really run.
+- Tests:
+  - 469c5cc: seam, seam_city, smoke, mobile, speed, combat, units, look, restart_chunks, tris, shore, melee, late.js T=3, 5, chain, mem4, mem2, chapters titans, isles, world, solar, horizon (END=0) and horizon with its ending: 23 of 23 PASS.
+  - 4352b71: seam, seam_city, smoke, tris, late.js T=1, 2, 3, 4, end, mem4, chapters isles, solar: 12 of 12 PASS.
+  - a6a0a81 (last js change): seam, smoke, mobile, restart_chunks, late.js T=4, 5, chain, end, chapters solar, horizon: 10 of 10 PASS.
+  - tools/test/run_all.sh as a whole was NOT run.
+- Frame time new / merged base (e5a268e), software renderer, 960x540, day, monster R 2 / R 20:
+  - medium: isles 0.68 (R 2.4, one run); archipelago 1.00 / 0.92, continents 1.06 / 0.87, cosmos 1.03 / 0.96 (medians of three, 4352b71); solar 1.10 / 0.96 (median of five, a6a0a81; single runs 1.03 to 1.13).
+  - high, R 2: solar 1.11, cosmos 1.05 (medians of three, a6a0a81); archipelago 1.06, continents 1.09 (one run, 4352b71).
+  - MISSED: solar with a small monster (goal 1.03 on medium, 1.10 on high), continents with a small monster on medium. The solar extra is the per-pixel shading of rocks and planets.
+  - Game logic (step) in the solar system at R 20: about 15 ms against 8 to 9 in the base. The cause was not looked into; the added small bodies are the likely one.
+- Pace, one bot run per stage before the food change: isles about 285 s, archipelago 170 to 240, continents 205 to 280, solar about 430, over half of it below R 4.7. Edible mass within 12 R in the solar system, in units of the monster's own mass, median: 0.04 / 0.10 / 0.16 at R 1.5 / 2.2 / 3.2 before, 0.15 / 0.25 / 0.37 after (0.2 to 0.36 in the sea stages); that was measured before the extra food was limited to rocks, ice, moons and gas. Whole-stage bot runs after the change were too noisy to give a time (one 325 s, one still at R 10 after 400 s).
+- Pictures: docs/art/r33/late_part2.jpg (left column: before the round, at a different size in the isles, solar and cosmos rows; the rest: now), late_ending.jpg. In the globe row the new picture was taken before the world had started to curl. late_space.jpg and late_seas.jpg show an earlier state.
+- Not verified: a real graphics card, real phones, online, sound, motion by eye, whether the fights and the pace feel right to a person. The credits were not looked at. In the first picture of the ending the HUD still covers the star: the picture tool runs faster than the HUD's fade, so this may not happen in play, but it was not checked at real speed.
+- Open problems / next steps: solar shading and step cost; continents at small size; the wave trains close to the monster in the isles belong to the sea lane; `h33/sea` conflicts with this branch in docs/AI_LOG.md, js/water_spray.js and js/world.js (trial merge on 2026-12-24): keep the markers.

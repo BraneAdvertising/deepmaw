@@ -28,4 +28,4 @@ Written from pictures taken through the player's own camera (tools/dev/late.js, 
 - Only 'move and absorb'. The guns there are a single shot a second for the whole stage.
 
 ## What is done about it
-See the entry "round 33, late lane" in docs/AI_LOG.md for the state of each point, the costs and what is not verified. Pictures: docs/art/r33/late_seas.jpg, late_space.jpg, late_events.jpg.
+See the entry "round 33, late lane" in docs/AI_LOG.md for the state of each point, the costs and what is not verified. Pictures: docs/art/r33/late_seas.jpg, late_space.jpg, late_events.jpg, late_part2.jpg, late_ending.jpg.
