@@ -19,6 +19,7 @@ public sealed partial class Crowd
     /// <summary>The doors of the blocks, block by block; not where a table or a tub bars the way.</summary>
     void FindDoors()
     {
+        FindSteps();
         Inside = new byte[People]; GoesTo = new short[People]; Doors.Clear(); doorsOf = new int[town.Block.Length + 1]; var of = new List<Gate>[town.Block.Length];
         for (int k = 0; k < town.Doors.Count; k++)
         {
@@ -33,10 +34,10 @@ public sealed partial class Crowd
     bool Quiet(in Gate d) => town.Buildings[d.House].Down <= 0 && !town.Opened.ContainsKey(d.House); bool Usable(in Gate d) => Quiet(d) && town.Open(d.Id);
 
     /// <summary>Takes a walker to a door near by; in fear it looks further and runs.</summary>
-    void Seek(int i, int beat, float gd)
+    void Seek(int i, int beat, float gd, bool hears = false)
     {
-        bool afraid = Fear[i] > 0.3f; if (Inside[i] != 0 || over[i] != 0 || down[i] > 0 || Doors.Count == 0 || Dice(i, beat * 7 + 83) > (afraid ? 0.35f : 0.013f) || afraid && gd < 9) return;
-        int a = doorsOf[block[i]], b = doorsOf[block[i] + 1], at = -1; float best = afraid ? 10 : 5; for (int k = a; k < b; k++) { var d = Doors[k]; float x = d.X - X[i], z = d.Z - Z[i], q = MathF.Sqrt(x * x + z * z); if (q < best && Usable(d)) { best = q; at = k; } } if (at >= 0) { GoesTo[i] = (short)at; Inside[i] = 1; }
+        bool afraid = Fear[i] > 0.3f; if (Inside[i] != 0 || over[i] != 0 || down[i] > 0 || Doors.Count == 0 || !hears && Dice(i, beat * 7 + 83) > (afraid ? 0.35f : 0.013f) || afraid && gd < 9) return;
+        int a = doorsOf[block[i]], b = doorsOf[block[i] + 1], at = -1; float best = afraid || hears ? 10 : 5; for (int k = a; k < b; k++) { var d = Doors[k]; float x = d.X - X[i], z = d.Z - Z[i], q = MathF.Sqrt(x * x + z * z); if (q < best && Usable(d)) { best = q; at = k; } } if (at >= 0) { GoesTo[i] = (short)at; Inside[i] = 1; }
     }
     /// <summary>True: it is on its way through a door, dx and dz tell where to.</summary>
     bool Through(int i, float dt, float gd, ref float v)

@@ -135,3 +135,9 @@ The owner's recordings in snd/ are not in this list: git names no source for the
 | tools/snd_src/free/horn_ferry.ogg | Staten Island Ferry Horn (Close).mp3 | nathanvladimirovich | https://freesound.org/s/261847/ | 0.1 to 3.3 s, high-pass 60 Hz, +2 dB, 48 kHz | horn of a ferry |
 | tools/snd_src/free/hull_knock.ogg | _boat_ prow_contact_small.wav | vnss | https://freesound.org/s/100400/ | 9 to 27.0 s, high-pass 60 Hz, +1 dB, 48 kHz | hull of a boat, struck |
 | tools/snd_src/free/drain_gurgle.ogg | drain gurgle 02.aiff | Kneedless | https://freesound.org/s/222879/ | 10 to 21.0 s, high-pass 80 Hz, +3 dB, 48 kHz | throat of the squid, water that runs off |
+| tools/snd_src/free/typewriter.ogg | typewriter at work.wav | NHumphrey | https://freesound.org/s/204465/ | 2.3 to 5.7 s, high-pass 120 Hz, +11 dB, 48 kHz | headlines at sea, chapter 10 |
+| tools/snd_src/free/typewriter_ding.ogg | Typewriter Ding.wav | NHumphrey | https://freesound.org/s/204466/ | 0.1 to 1.3 s, high-pass 120 Hz, +10 dB, 48 kHz | the same |
+| tools/snd_src/free/press_paper.ogg | caja1.wav | suzenako | https://freesound.org/s/388558/ | 0 to 2.1 s, high-pass 60 Hz, -1 dB, 48 kHz | printing press, headlines of chapter 9 |
+| tools/snd_src/free/newspaper_open.ogg | newspaper_open_point.wav | rambler52 | https://freesound.org/s/332112/ | 0.25 to 1.9 s, high-pass 100 Hz, +14 dB, 48 kHz | the same |
+| tools/snd_src/free/harbour_sails.ogg | Harbor Ambience 2 | cliftonmcarlson | https://freesound.org/s/254130/ | 0 to 26.5 s, high-pass 60 Hz, +16 dB, 48 kHz | boats at anchor before the beach |
+| tools/snd_src/free/crank_squeak.ogg | Turn crank_Squeak_Old_Metal_Machine_Loop.wav | AslakHostaker | https://freesound.org/s/395041/ | 0 to 7.3 s, high-pass 120 Hz, +7 dB, 48 kHz | rotors and tank tracks between teeth |

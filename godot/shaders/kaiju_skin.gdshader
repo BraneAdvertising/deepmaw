@@ -22,5 +22,5 @@ void fragment() {
 	}
 	if (charge > 0.0) { float lit = smoothstep(0.0, 0.12, charge * 1.12 - w.g); float veins = w.b * w.b * mix(0.45, 1.0, smoothstep(0.15, 0.5, dot(c, vec3(0.6)))); e = e * (1.0 + 1.8 * charge) + colour * colour * veins * lit * 1.7; }
 	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine);
-	ALBEDO = c; ROUGHNESS = body_wet(o.g); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e * glow + body_light(c, n, bump, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX);
+	ALBEDO = c; ROUGHNESS = body_wet(o.g); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e * glow + body_light(VERTEX, c, n, bump, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX);
 }

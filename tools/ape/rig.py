@@ -9,7 +9,7 @@ for s in 'LR': PARENT.update({'thigh_' + s: 'hips', 'shin_' + s: 'thigh_' + s, '
 for s in 'LR': PARENT.update({'x_chg_fist_' + s: 'hand_' + s, 'x_chg_ulna_' + s: 'forearm_' + s, 'x_chg_cap_' + s: 'chest', 'x_chg_vent_' + s: 'chest'})
 def digits(J, a):
     """three finger chains per hand: where they leave the palm and their first joint (left side), after ape.hand"""
-    L = lambda x, y: float(x + (y - x) * ape.THICK(a)); g = L(.74, 1.24); kn = J['claws_L']; k = lambda i: kn + V((-.125 + .086 * i) * g, .055 * g, .035 * g); return dict(x_thumb=(J['hand_L'] + V(-.085 * g, -.06 * g, .05 * g), kn + V(-.235 * g, .03 * g, .05 * g)), x_finger_1=((k(0) + k(1)) / 2, (k(0) + k(1)) / 2 + V(-.01 * g, -.10 * g, .10)), x_finger_2=((k(2) + k(3)) / 2, (k(2) + k(3)) / 2 + V(.01 * g, -.10 * g, .09)))
+    L = lambda x, y: float(x + (y - x) * ape.THICK(a)); g = L(.74, 1.24); kn = J['claws_L']; k = lambda i: kn + V((-.138 + .096 * i) * g, .055 * g, .035 * g); return dict(x_thumb=(J['hand_L'] + V(-.085 * g, -.06 * g, .05 * g), kn + V(-.235 * g, .03 * g, .05 * g)), x_finger_1=((k(0) + k(1)) / 2, (k(0) + k(1)) / 2 + V(-.01 * g, -.10 * g, .10)), x_finger_2=((k(2) + k(3)) / 2, (k(2) + k(3)) / 2 + V(.01 * g, -.10 * g, .09)))
 def bones(J):
     P = dict(PARENT); Q = {k: np.asarray(J[k], float) for k in P}; a = J['_a']
     for n, (p, e) in digits(J, a).items():
@@ -42,8 +42,8 @@ def relax(v, f, W, n=2):
     return W
 def jawmask(v, J, a):
     """how much of the head's skin follows the jaw"""
-    g = ape.HEAD(a); q = (v - J['head']) / g; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; ym = -.086 + .015 * np.clip((.345 - z) / .275, 0, 1); front = ss(.13, .27, z) * ss(.135, .100, x); band = .060 + (.004 - .060) * front
-    S = lambda P: np.min([np.linalg.norm(np.stack([x, y, z], 1) - A - np.clip(((np.stack([x, y, z], 1) - A) @ (B - A)) / ((B - A) @ (B - A)), 0, 1)[:, None] * (B - A), axis=1) for A, B in zip(P[:-1], P[1:])], 0); lu = S([V(0, -.057, .366), V(.062, -.055, .344), V(.108, -.062, .284)]) - .025; ll = S([V(0, -.112, .354), V(.056, -.110, .334), V(.104, -.104, .268)]) - .021; y = np.where((front > .5) & (np.minimum(lu, ll) < .02), ym + np.clip(ll - lu, -1, 1), y)      # on the lips: whichever lip is nearer
+    g = ape.HEAD(a); q = (v - J['head']) / g; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; ym = -.086 + .015 * np.clip((.31 - z) / .24, 0, 1); front = ss(.13, .25, z) * ss(.170, .130, x); band = .060 + (.004 - .060) * front
+    S = lambda P: np.min([np.linalg.norm(np.stack([x, y, z], 1) - A - np.clip(((np.stack([x, y, z], 1) - A) @ (B - A)) / ((B - A) @ (B - A)), 0, 1)[:, None] * (B - A), axis=1) for A, B in zip(P[:-1], P[1:])], 0); h_ = ape.short; lu = S([h_(0, -.066, .364), h_(.062, -.064, .342), h_(.108, -.062, .284)]) - .025; ll = S([h_(0, -.112, .354), h_(.056, -.110, .334), h_(.104, -.104, .268)]) - .021; y = np.where((front > .5) & (np.minimum(lu, ll) < .02), ym + np.clip(ll - lu, -1, 1), y)      # on the lips: whichever lip is nearer
     return ss(ym + band, ym - band, y) * ss(-.02, .10, z) * ss(-.34, -.23, y + .35 * np.minimum(0, z - .12))
 def top4(W, names, order):
     k = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, k, 1); w[w < .004] = 0; w /= w.sum(1, keepdims=True); m = np.array([order.index(n) for n in names]); return m[k] * (w > 0), w
@@ -58,9 +58,9 @@ def shapes(v, n, J, a, part):
     g = ape.HEAD(a); q = (v - J['head']) / g; sx = np.sign(q[:, 0] + 1e-9); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; O = {}; L = lambda p, r: float(p + (r - p) * a)
     B = lambda c, r: np.exp(-(((np.stack([x, y, z], 1) - V(*c)) / V(*r)) ** 2).sum(1)); up = lambda k, dx, dy, dz: np.stack([sx * dx * k, dy * k, dz * k], 1) * g; jm = jawmask(v, J, a)
     if part == 'head_skin':
-        ul = B((.04, -.052, .37), (.10, .030, .07)) * (1 - jm); ll = B((.04, -.115, .35), (.10, .035, .07)) * jm; co = B((.125, -.075, .22), (.045, .050, .07)); br = B((.070, .195, .325), (.085, .045, .07)); ck = B((.135, -.02, .19), (.05, .07, .08)); no = B((.060, .040, .36), (.035, .035, .05))
+        ul = B((.05, -.056, .325), (.125, .030, .07)) * (1 - jm); ll = B((.05, -.115, .310), (.125, .035, .07)) * jm; co = B((.155, -.075, .21), (.045, .050, .07)); br = B((.070, .180, .315), (.085, .045, .07)); ck = B((.135, -.02, .19), (.05, .07, .08)); no = B((.072, .044, .318), (.035, .035, .05))
         O['jaw_open_fix'] = up(co, -.012, .0, .020) + up(B((.15, -.05, .10), (.05, .07, .07)), .016, 0, 0); O['lip_upper_up'] = up(ul, 0, .030, .006); O['lip_lower_down'] = up(ll, 0, -.028, .006); L_ = (sx > 0)
-        sn = up(ul * ss(.0, .05, x), .004, .036, .004) + up(B((.075, .045, .31), (.04, .04, .05)), .0, .016, .010) + up(co, .010, .012, -.004)
+        sn = up(ul * ss(.0, .05, x), .004, .036, .004) + up(B((.092, .045, .285), (.04, .04, .05)), .0, .016, .010) + up(co, .010, .012, -.004)
         for s, m in (('L', L_), ('R', ~L_)): O['snarl_' + s] = sn * m[:, None]
         O['mouth_wide'] = up(co, .022, .004, -.012) + up(ul + ll, .006, 0, -.006); O['mouth_funnel'] = up(co, -.026, 0, .020) + up(ul + ll, -.004, 0, .026); O['cheek_puff'] = up(ck, .036, 0, .006); O['nostril_flare'] = up(no, .014, .005, .004); O['brow_angry'] = up(br, -.004, -.022, .010); O['brow_pain'] = up(B((.02, .18, .32), (.04, .04, .06)), 0, .022, .004) - up(B((.13, .19, .27), (.04, .04, .06)), 0, .014, 0); O['squint'] = up(B((.09, .085, .30), (.05, .022, .05)), 0, .014, .004) + up(B((.09, .165, .31), (.05, .022, .05)), 0, -.010, .004)
         for s, m in (('L', L_), ('R', ~L_)): O['wound_eye_' + s] = (up(B((.09, .160, .30), (.045, .03, .05)), 0, -.014, .010) + up(B((.09, .090, .30), (.045, .025, .05)), 0, .012, .010)) * m[:, None]
