@@ -1,0 +1,42 @@
+using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; using Deepmaw.Core; using Deepmaw.Core.Combat; using Deepmaw.Core.Modes; using Deepmaw.Core.Play;
+/// <summary>Free Play with three rivals and the play lane's test player: who fights whom, and how a fight of three or four goes. `-- crowd 12`</summary>
+static class Crowd
+{
+    public sealed class Sum { public float Time, Any, Rivals, Three, HeroTwo, Both, Quiet; public int Blows, Struck, Thirds, Won, Seized, Matches; public float[] Attack = new float[4]; public void Add(Sum o) { Time += o.Time; Any += o.Any; Rivals += o.Rivals; Three += o.Three; HeroTwo += o.HeroTwo; Both += o.Both; Blows += o.Blows; Struck += o.Struck; Thirds += o.Thirds; Won += o.Won; Seized += o.Seized; Matches += o.Matches; } }
+    static bool Busy(Fighter a) => a.Attack != Attack.None && a.Phase != Phase.Recoil || a.SweepT >= 0 || a.DashT > 0 || a.Stomping || a.Beam.Lit;
+    public static Sum Free(int n, float most = 600)
+    {
+        var all = new Sum(); Parallel.For(1, n + 1, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+        {
+            uint seed = (uint)i; var s = Setup.Free(seed, 3); var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = new HumanPilot(g, seed); var q = new Sum { Matches = 1 }; var P = g.Hero;
+            while (g.Ending == Ending.None && w.Time < most)
+            {
+                p.Step(w); w.Step(); int k = w.Monsters.Count; bool any = false, riv = false; int on = 0, busy = 0; for (int j = 0; j < k; j++) if (b[j] is { } a && a.M.Alive && a.Foe >= 0 && w.Monsters[a.Foe].Alive) { float d = MathF.Sqrt(MathF.Pow(a.M.X - w.Monsters[a.Foe].X, 2) + MathF.Pow(a.M.Z - w.Monsters[a.Foe].Z, 2)); if (d > 8 * MathF.Max(a.M.R, w.Monsters[a.Foe].R)) continue; any = true; if (a.Foe != P.Id) riv = true; else { on++; if (Busy(a)) busy++; } }
+                bool three = false; for (int v = 0; v < k; v++) { int c = 0; for (int j = 0; j < k; j++) if (b[j] is { } a && a.M.Alive && a.Foe == v) c++; if (c > 1 || c == 1 && b[v] is { } y && y.Foe >= 0 && b[y.Foe] is { } z && z.Foe != v) three = true; }
+                q.Time += World.Dt; if (any) q.Any += World.Dt; if (riv) q.Rivals += World.Dt; if (three) q.Three += World.Dt; if (on > 1) { q.HeroTwo += World.Dt; if (busy > 1) q.Both += World.Dt; }
+                foreach (var e in w.Events) if (e.Kind is EventKind.Hurt or EventKind.Tear && e.Target >= 0) { q.Blows++; if (e.Actor == P.Id) q.Struck++; } else if (e.Kind == EventKind.Seize && e.Target == P.Id) q.Seized++; w.Events.Clear();
+            }
+            if (g.Ending == Ending.Won) q.Won++; lock (all) all.Add(q);
+        });
+        return all;
+    }
+    public static void Run(Action<string, bool, string> Check)
+    {
+        var one = Gang(1, 32); var two = Gang(2, 32); var three = Gang(3, 32);
+        Check("company: two or three on one take turns", two.both < 0.06f && three.both < 0.06f, $"strike at once {two.both:P0} and {three.both:P0} of the time");
+        Check("company: more of them are more dangerous, but not twice as much", two.len < one.len && three.len < one.len && three.len > 0.5f * one.len, $"one that stands still is down after {one.len:F0} / {two.len:F0} / {three.len:F0} s against one, two, three");
+        var r = Free(6, 400); Check("company: in Free Play rivals fight each other, not only the hero", r.Rivals > 0.04f * r.Time, $"{r.Rivals / r.Time:P0} of the time; two on the hero {r.HeroTwo / r.Time:P1}");
+    }
+    public static void Print(int n) { var r = Free(n); Console.WriteLine($"{r.Matches} Free Play with three rivals, {r.Won} won, {r.Time / r.Matches:F0} s each: somebody fights {r.Any / r.Time:P0} of the time, rivals each other {r.Rivals / r.Time:P0}, three or more in one fight {r.Three / r.Time:P0}, two on the hero {r.HeroTwo / r.Time:P1}, of that both strike at once {r.Both / MathF.Max(0.1f, r.HeroTwo):P0}; blows {r.Blows / (float)r.Matches:F0} a match, on the hero {r.Struck / (float)r.Matches:F0}, seized {r.Seized}"); }
+    /// <summary>All against one at once, on the plain: does the one get a chance to answer? Foes n on number 0, no other minds.</summary>
+    public static (float both, float gap, float len, float hits) Gang(int foes, int n)
+    {
+        var L = new (float both, float gap, float len, float hits)[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+        {
+            var w = new World((uint)i + 1); var b = new Brawl(); var P = w.Add(new Monster(Species.Deepmaw, 0, 0, 5, 0) { IsPlayer = true, R = 6, Mass = Growth.MassOf(6), PeakR = 6 }); b.Enter(P, Skill.Of(Level.Normal), false); for (int k = 0; k < foes; k++) { float a = k * Num.Tau / foes; var m = w.Add(new Monster((Species)(1 + (k + i) % 3), MathF.Sin(a) * 30, MathF.Cos(a) * 30, 5, a + MathF.PI) { R = 6, Mass = Growth.MassOf(6), PeakR = 6 }); foreach (var p in new[] { Power.Ray, Power.Sweep, Power.Dash }) m.Powers.SetLevel(p, 1); b.Enter(m, Skill.Of(Level.Normal), true); b.Fight(m.Id, 0); } w.Systems.Add(b);
+            float busy = 0, one = 0, last = 0; int hits = 0; var gaps = new List<float>(); while (w.Time < 90 && b[0].Falls == 0) { w.Step(); int c = 0; for (int k = 1; k <= foes; k++) if (Busy(b[k])) c++; if (c > 0) one += World.Dt; if (c > 1) busy += World.Dt; foreach (var e in w.Events) if (e.Kind is EventKind.Hurt or EventKind.Tear && e.Actor == 0) { hits++; gaps.Add(w.Time - last); last = w.Time; } w.Events.Clear(); }
+            L[i] = (busy / MathF.Max(0.1f, one), gaps.Count == 0 ? 0 : gaps.Average(), w.Time, hits);
+        });
+        return (L.Average(x => x.both), L.Average(x => x.gap), L.Average(x => x.len), L.Average(x => x.hits));
+    }
+}

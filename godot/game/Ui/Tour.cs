@@ -54,6 +54,7 @@ public partial class Tour : Node
         {
             await Until(() => Ui()?.Title.IsVisibleInTree() == true, 60); await Wait(1); await Press("down"); await Press("up"); Ok(UiSettings.PadInUse == pad, "the pictures show the device in hand"); await Wait(Main.ArgF("look", 8)); await Shot("title");
             if (Want("settings")) await Settings(); if (Want("howto")) { await Reach("How_to_play"); await Press("ok"); await Shot("howto"); await Press("back"); await Title("how to play"); await Top(); }
+            if (Want("credits")) { await Reach("Credits"); await Press("ok"); await Pictures(3); Ok(Focus() == "credits" && GetTree().Root.FindChild("credits", true, false) is CreditsPage { Works: > 100 }, "credits: the list is in the package", Focus()); for (int k = 0; k < 6; k++) await Press("down"); await Shot("credits"); await Press("back"); await Title("credits"); await Top(); }
             if (Want("story")) await Story(); foreach (var (m, item) in new[] { (ModeKind.Duel, "Duel"), (ModeKind.Feast, "Feast"), (ModeKind.Free, "Free_Play"), (ModeKind.Survival, "Survival") }) if (Want(m.ToString().ToLower())) await Match(m, item); if (Want("together")) await Together();
         }
         catch (Exception e) { Ok(false, "the tour broke off", e.ToString()); }
