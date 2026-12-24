@@ -107,7 +107,7 @@ public sealed partial class Mover
                 float fx = to.X - home.X, fz = to.Z - home.Z, far = MathF.Sqrt(fx * fx + fz * fz), lim = 0.56f * l.Span * r + (left * MathF.Sqrt(mvx * mvx + mvz * mvz)); if (far > lim) { to.X = home.X + fx * lim / far; to.Z = home.Z + fz * lim / far; }
                 to.Y = Height(ground, to.X, to.Z, r);
                 {   /* not into the corner under a step nor against its wall: a little further from it */
-                    float d = 0.16f * r, before = Height(ground, to.X - s * d, to.Z - c * d, r) - to.Y, after = Height(ground, to.X + s * d, to.Z + c * d, r) - to.Y, shift = before > 0.11f * r && before > after ? 0.9f * d : after > 0.11f * r ? -0.9f * d : 0;
+                    float d = 0.16f * r, toe = l.Fore ? d : MathF.Max(d, l.Ball.Z * r + 0.04f * r) /* as far as the ball of the foot */, before = Height(ground, to.X - s * d, to.Z - c * d, r) - to.Y, near = Height(ground, to.X + s * d, to.Z + c * d, r) - to.Y, after = Height(ground, to.X + s * toe, to.Z + c * toe, r) - to.Y, shift = before > 0.11f * r && before > after ? 0.9f * d : near > 0.11f * r ? -0.9f * d : after - near > 0.08f * r ? -(toe - d) : 0;
                     if (shift != 0) { to.X += s * shift; to.Z += c * shift; to.Y = Height(ground, to.X, to.Z, r); }
                 }
                 f.To = f.Air < 0.35f || walking ? Vector3.Lerp(f.To, to, 1 - MathF.Exp(-18 * dt)) : f.To; f.To.Y = to.Y; f.ToYaw = Yaw + turn;
