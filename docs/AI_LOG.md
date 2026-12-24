@@ -4644,3 +4644,14 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Picture: docs/art/port/kaiju_throw300.jpg (throw from the flight to getting up, DEEPMAW and SKRITCH; Survival's two ends).
 - Not verified: slow motion and Closing one after the other in a real match; a throw into the sea; GORMAUL's swimming from the front; a graphics card; a person playing.
 - Tests, on the merged state: godot/test 301 passed, 0 failed; test/fight all passed. net_test not run.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the beaten one
+- Goal (the fight lane's wishes for the end of a fight): a loser that staggers, a beaten FERROX that lies, a wind-up of DEEPMAW one can see.
+- FERROX is as broad as it is high: on its side it seemed to sit. It goes over like a tower now, on its back when hit from the front, on its face when hit from behind (Mover.Acts.cs, Mover.cs). Seen in the scene from the side, front and back, at R 8 and 90, with the finishers of SKRITCH and GORMAUL.
+- Everybody beaten: the last blow throws the head back and the arms wide, a breath long, then the knees give way (FallAndRise). Seen on FERROX and DEEPMAW.
+- DEEPMAW draws further back and up before its blow (Strike).
+- demo/kaiju.tscn --act=fall takes --knock=2 (hit from behind). PlayDriver takes a picture every 0.4 s from the last blow on.
+- Looked at without finding a fault: at R 90 blows of FERROX, SKRITCH and DEEPMAW and the sweep of FERROX, at R 0.4 bites of FERROX and SKRITCH, the blow of GORMAUL, the sweep of DEEPMAW.
+- Picture: docs/art/port/kaiju_beaten.jpg.
+- Tests: godot/test 302 passed, 0 failed (a first run failed on FERROX falling away from a blow from the side; it leans 0.3 to that side now, the check asks for that and for back and face, HabitChecks.cs). test/fight not run again (only poses changed).
+- Not verified: in the running game with the slow motion; getting up from the face.
