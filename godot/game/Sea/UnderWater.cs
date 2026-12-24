@@ -26,7 +26,7 @@ public partial class UnderWater : Node3D
     public static float Big(float r) => MathF.Max(1, r / 5.5f);
     /// <summary>Once a frame, after the camera. level: height of the water over the lens; bed: height of the ground there; clear: how much farther one sees than a small animal would (a hero of 46 m is filmed from 150 m).</summary>
     public void Follow(Vector3 eye, float level, float bed, float gale, float r = 1, float clear = 1)
-    {
+    { if (global::Deepmaw.Ball.Space > 0.5f) level = -1e30f; /* no water among the stars: the light for bodies under water made the monsters pale grey there */
         Under = eye.Y < level + 0.25f; Visible = Under; float shallow = 1 - Num.Smooth(12, 60, (level - bed) / Big(r)), night = 1 - Num.Smooth(0, 0.25f, strength);
         var tint = new Vector3(0.010f, 0.075f, 0.120f).Lerp(new Vector3(0.022f, 0.190f, 0.200f), shallow) * Num.Lerp(1, 0.10f, night) * (1 - 0.45f * gale) * MathF.Min(2, MathF.Sqrt(clear)); if (night > 0) tint = new Vector3(tint.X * Num.Lerp(1, 0.6f, night), tint.Y * Num.Lerp(1, 0.75f, night), tint.Z * Num.Lerp(1, 1.5f, night));   // moonlight is blue, never turquoise
         RenderingServer.GlobalShaderParameterSet(Names.Of("sea_sun"), new Vector4(sun.X, sun.Y, sun.Z, strength)); RenderingServer.GlobalShaderParameterSet(Names.Of("sea_tint"), new Vector4(tint.X, tint.Y, tint.Z, Num.Lerp(75, 48, shallow) * (1 - 0.35f * gale) * Big(r) * clear));

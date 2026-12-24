@@ -46,7 +46,7 @@ public partial class KaijuView : Node3D
     /// <summary>For demos without a match: it stands on this island.</summary>
     public KaijuView(Monster monster, Island isle) { m = monster; ground = new WorldGround(isle); }
     /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
-    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public readonly Dictionary<string, ShaderMaterial> Plain = new(); public bool Own; public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks; public Vector2 Water; public float Lit; }
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public readonly Dictionary<string, ShaderMaterial> Plain = new(); public bool Own; public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks; public Vector2 Water, Space; public float Lit; }
     public override void _Ready()
     {
         if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
@@ -102,8 +102,18 @@ public partial class KaijuView : Node3D
         int broken = Mathf.FloorToInt(mv.Broken * (b.Plates.Count + 0.99f)); while (b.Broken < broken && b.Broken < b.Plates.Count) b.Pack.Break(b.Plates[b.Broken++], true); while (b.Broken > broken) b.Pack.Break(b.Plates[--b.Broken], false);
         if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("charge"), b.Lit); }
         var wet = new Vector2(Mathf.Snapped(mv.Wet, 0.02f), mv.WetLine); if (Mathf.Abs(b.Water.X - wet.X) > 0.015f || wet.X > 0.5f && Mathf.Abs(b.Water.Y - wet.Y) > 0.03f) { b.Water = wet; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("water"), wet); if (b.Plain.TryGetValue("fur", out var coat)) coat.SetShaderParameter(Names.Of("water"), wet); }
+        { var far = Far(); if (Mathf.Abs(b.Space.X - far.X) > 0.004f || Mathf.Abs(b.Space.Y - far.Y) > 0.004f || far == Vector2.Zero && b.Space != far) { b.Space = far; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("space"), far); if (b.Plain.TryGetValue("fur", out var coat)) coat.SetShaderParameter(Names.Of("space"), far); } }
         if (Mathf.Abs(b.Hurt - mv.Wounds) > 0.006f || mv.Wounds == 0 && b.Hurt != 0) { b.Hurt = mv.Wounds; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("hurt"), b.Hurt); }
     }
+    /// <summary>The form of space (shaders/kaiju_space.gdshaderinc): how far it is, from the size of a continent to where the air ends; how far the cracks have opened, near the end of the way and in the hero's last seconds.</summary>
+    Vector2 Far()
+    {
+        if (Showing is { } set) return set; if (m.R < Ladder.Stages[3].From) return Vector2.Zero; float r = Mathf.Log(m.R); float Log(float x) => Mathf.Log(x); var w = World(); float to = Ladder.Stages[^1].To, end = Num.Smooth(Log(to * 0.12f), Log(to), r);
+        if (w?.Isles?.Skies is { } sky && m.R >= Ladder.Stages[4].From) end = Mathf.Max(end, 0.8f * Num.Smooth(0.60f, 0.80f, sky.Eaten)); if (w?.Match?.Finale is { } f && f.Who == m) end = Mathf.Max(end, Num.Smooth(-0.5f, 1.6f, f.T));
+        return new(Num.Smooth(Log(Ladder.Stages[3].From * 1.5f), Log(Ladder.Stages[4].From * 1.2f), r), 0.9f * end);
+    }
+    /// <summary>For the picture tools: this and nothing else.</summary>
+    public static Vector2? Showing;
     readonly Vector4[] softAt = new Vector4[Mover.Softs], softBy = new Vector4[Mover.Softs], softLate = new Vector4[Mover.Softs]; bool soft;
     /// <summary>Belly, throat, thighs and flanks to the skin and the fur, while they move and are near enough to be seen.</summary>
     void Flesh(Body b, Mover mv)
