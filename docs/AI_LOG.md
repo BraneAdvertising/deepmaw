@@ -4567,3 +4567,16 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Tests: godot/test on the merged state 278 passed, 0 failed; build 0 errors; import without errors. Not run: fight, modes, city, story, net_test.
 - Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
+
+## 2026-12-24 Port, STREET lane, step 10: words on shops and boards, three things looked at in motion (branch h33/city, on port/next 04da2aac)
+
+- **Goal (lead session):** modes, fight and city tests with step 8 in; pictures from running scenes of what step 8 listed as not seen in motion, and mending; no blank boards on seeds 1 to 12.
+- **Tests asked for** (state 7202f4c8, port/next f2484cf2): `godot/test/modes` 31 passed, `fight` 90 passed, `city` 30 passed, no FAIL. So the calmer walkers changed no check there.
+- **Boards:** every shop sign was random white blocks (some by chance empty), the blue plates and the kiosk's board were blank, the speed sign had two bars. Now words: `tools/port/words.py` draws `godot/assets/street/words.png` (24 ordinary shops, 8 for boards) with Inter, which is in the game already (SIL OFL, line in `godot/LICENSES.md`). `shaders/city/front.gdshaderinc` and `front_head.gdshaderinc`, `game/City/TownView.cs`, `HouseView.cs`, `KindsDemo.cs` (build lane's files: the words and one texture handed over), `shaders/street/thing.gdshader`, `game/Street/FurnitureView.cs`. Open shops light their sign at night. The seeds 1 to 12 were not looked at one by one: the number of the word is always one of the 24, whatever the seed, and the boards have fixed words. Seen on seed 7. The white boards on the beach of chapters 1 and 2 (playtest #7) are the story lane's things and not touched.
+- **Lens at R 0.4, six pictures 0.2 s apart:** wheels and bumpers of a car that drove through the camera hung in the air. `shaders/street/lens.gdshaderinc`: everything nearer than 5.5 m (or than the monster, if that is less) thins out. A faint grain of wheels is still there. R 3 looked at as well: nothing missing.
+- **People leaving a house that is hit, six pictures 0.4 s apart:** they come out and run, the street with them. Fault left: at landmarks with steps before the door (a school) they run through the steps, not over them.
+- **Creeping in Survival at 21:00, four moments:** stooped, legs in turn. `--creep=way` in `game/Modes/SurvivalGame.cs` (for pictures: the test player never creeps).
+- **Demo:** `game/Street/StreetDemo.cs`: `--series=6 --every=0.2`, `--hit=1`, `--find=sign|kiosk|shelter`. Picture: `docs/art/port/street_8.jpg`.
+- **Tests after the merge:** core 300 passed, 0 failed ("the street lives" 1.006 and 1.227 ms in two runs), city 31 passed (before the last conflict in TownView.cs, which is drawing only, was solved), same 24 passed.
+- **Not verified:** real frames one after the other (the series are pictures from one running world with steps between them); modes and fight again after this merge; a real card; the cost of one more texture in the fronts.
+- **Commits:** 98e899e4, merge 04fe63fc, and the one of this entry.
