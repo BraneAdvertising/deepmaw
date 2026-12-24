@@ -20,11 +20,11 @@ const BODY = [['b-arm', 'Lose an arm'], ['b-leg', 'Lose a leg'], ['b-tail', 'Los
 
 export function installCheats(game) {
   if (!BETA || typeof document === 'undefined') return;
-  const card = document.querySelector('#pause .card'); if (!card || document.getElementById('p-cheats')) return;
+  const card = document.querySelector('#pause .pz-main'); if (!card || document.getElementById('p-cheats')) return;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'p-cheats';
   box.innerHTML = '<div class="ch-t">Cheats · beta only</div><div class="ch-g">' + BTNS.map(([k, t]) => `<button type="button" class="btn" data-ch="${k}">${t}</button>`).join('') + '</div><div class="ch-g" style="margin-top:6px"><button type="button" class="btn on" data-ch="b-who">Body of: YOU</button>' + BODY.map(([k, t]) => `<button type="button" class="btn" data-ch="${k}">${t}</button>`).join('') + '</div><div class="ch-g" style="margin-top:6px">' + HAPPEN.map(([k, t]) => `<button type="button" class="btn" data-ch="${k}">${t}</button>`).join('') + '</div><div class="ch-m" id="p-ch-msg"></div>';
-  const row1 = card.querySelector(':scope > .row'); (row1 || card.firstChild).after(box);   /* right under Resume / Restart / Quit: visible without scrolling on a phone */
+  card.appendChild(box);
   const msg = (t) => { const e = document.getElementById('p-ch-msg'); if (e) e.textContent = t; };
   let god = false, rival = false;
   const whom = (P) => { if (!rival) return P; let b = null, d = 1e18; for (const m of game.monsters) if (m !== P && m.alive && !m.human) { const q = Math.hypot(m.x - P.x, m.z - P.z); if (q < d) { d = q; b = m; } } return b; };

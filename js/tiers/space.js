@@ -10,6 +10,7 @@ import { KINDS } from '../kinds.js';
 import { clamp, lerp, smoothstep } from '../util.js';
 import { matsOf } from './mini.js';
 import { radialTexture } from './spacekit.js';
+import { surfMat, gasMat, SPU } from './spacemat.js';
 import { freeObject } from '../scale.js';
 
 export const KS = 1.4 / 30;
@@ -94,7 +95,7 @@ export function homeSeam(game, prev, pack, site, yTop) {
   // countries ("ghosts"). They fade in with the space sky instead: plain alpha blending, but drawn in the opaque pass like the sea bed (no sorting; the globe's sea is
   // drawn after them and stays behind or in front as before) and set here, before the pack's warm compile: the program is the one they keep for good (at opacity 1
   // the blend is a no-op), so nothing is compiled later. A screen-door dissolve (alpha hash) read as static on the screen.
-  const fadeMats = pack.ents ? [pack.ents.propMat, pack.ents.glowMat].filter(Boolean) : [];
+  const fadeMats = pack.ents ? [pack.ents.propMat, pack.ents.glowMat].filter(Boolean) : [], spaceMats = [surfMat(), gasMat()];   // the bodies' own materials fade by a uniform (spacemat.js SPU.uFade)
   for (const m of fadeMats) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.needsUpdate = true; }   // (faded out from begin(): a swap without a preview keeps them as they are)
   // the air ring and the sea bed exist before the preview starts, so the pack's warm compile sees them (carry): built in begin() they linked their programs mid-seam and again at the swap
   const mkGlobe = () => { if (!st.atmo) st.atmo = makeAtmo(); if (!st.bed) st.bed = makeBed(RP, _c.copy(ow.waterMat.uniforms.uDeep.value).multiplyScalar(0.85).getHex()); };
@@ -116,7 +117,7 @@ export function homeSeam(game, prev, pack, site, yTop) {
     g.renderer.toneMappingExposure = lerp(sv.exp, nw.mood.exposure, a); if (g.bloom) { g.bloom.strength = lerp(sv.bS, nw.mood.bloom, a); g.bloom.threshold = lerp(sv.bT, 0.95, a); }
     // the solar system's floor is a plane at the camera's feet: drawn through the day fog it was a pale sheet with a hard edge across the sky at eye level; it comes in once the air is space's
     const fl = smoothstep(0.45, 1, a); nw.terrainMat.opacity = fl; nw.floor.visible = fl > 0.002;
-    const fo = smoothstep(0.55, 0.85, a); for (const m of fadeMats) { m.opacity = fo; m.visible = fo > 0.004; }   // late and quick: through air that is still half day's they stay fogged silhouettes, and a long dissolve reads as static
+    const fo = smoothstep(0.55, 0.85, a); for (const m of fadeMats) { m.opacity = fo; m.visible = fo > 0.004; } SPU.uFade.value = fo; for (const m of spaceMats) m.visible = fo > 0.004;   // late and quick: through air that is still half day's they stay fogged silhouettes, and a long dissolve reads as static
   };
   const S = {
     K, off, state: st,
@@ -131,7 +132,7 @@ export function homeSeam(game, prev, pack, site, yTop) {
         fogCol: sc.fog ? sc.fog.color.clone() : new THREE.Color(0), env: sc.environmentIntensity ?? 1, exp: g.renderer.toneMappingExposure, bS: g.bloom ? g.bloom.strength : 0, bT: g.bloom ? g.bloom.threshold : 1,
         wFog: U.uFogCol.value.clone(), wSun: U.uSunCol.value.clone(), wTop: U.uSkyTop.value.clone(), wHor: U.uSkyHor.value.clone() };
       mkGlobe(); ow.group.add(st.atmo); ow.group.add(st.bed);
-      st.skyPar = nw.sky.parent; sc.add(nw.sky); nw.sky.renderOrder = -9; nw.floor.renderOrder = -8; st.s = 0; st.a = 0; setOff(g); look(g, 0);
+      ow.setLateSky(false);   /* the day sky first, the next one over it: drawn late (SPEED) it painted the day over space again and the globe stood in front of a grey wall */ st.skyPar = nw.sky.parent; sc.add(nw.sky); nw.sky.renderOrder = -9; nw.floor.renderOrder = -8; st.s = 0; st.a = 0; setOff(g); look(g, 0);
     },
     tick(g, pk, dt) {
       const P = g.player, tgt = sm5((P.R - 4) / 20);
@@ -144,12 +145,12 @@ export function homeSeam(game, prev, pack, site, yTop) {
     },
     ready: () => st.s >= 0.9995,
     end(g, pk, cancelled) {
-      for (const m of fadeMats) { m.opacity = 1; m.visible = true; }
+      for (const m of fadeMats) { m.opacity = 1; m.visible = true; } SPU.uFade.value = 1; for (const m of spaceMats) m.visible = true;
       if (st.skyPar) st.skyPar.add(nw.sky); nw.sky.renderOrder = -10; nw.sky.visible = true; nw.skyMat.uniforms.uFade.value = 1; nw.floor.renderOrder = -7; nw.floor.visible = true; nw.terrainMat.opacity = 1;
       st.envNow = g.scene.environmentIntensity;
       if (cancelled && st.bed) { const m = st.bed; st.bed = null; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
       if (cancelled && st.atmo) { const m = st.atmo; st.atmo = null; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
-      if (cancelled && st.sv) { look(g, 0); ow.fogK = 1; ow.ampK = 1; ow.waterFar.visible = true; BEND.reset(); BEND.live = false; }
+      if (cancelled && st.sv) { look(g, 0); ow.fogK = 1; ow.ampK = 1; ow.waterFar.visible = true; ow.setLateSky(!!g.Q.lateSky); BEND.reset(); BEND.live = false; }
     },
     fix(g) { setOff(g); },
     /** in the sea's numbers: where a monster stands on the drawn globe is where it is from now on (off the far side: beside the globe, in the air; it falls) */
@@ -193,7 +194,7 @@ export function homeSeam(game, prev, pack, site, yTop) {
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 /** every kind of tier `from` gets a twin in tier `to` (same model): what is left of a world goes on existing in the next one, K times smaller */
 export function mirrorKinds(from, to) {
-  for (const key of Object.keys(KINDS)) { const k = KINDS[key]; if (k.tier !== from || k.mirrorOf) continue; const nk = 't' + to + 'm_' + key.replace(/^t\d+_/, ''); if (!KINDS[nk]) KINDS[nk] = { ...k, tier: to, mirrorOf: key, drift: undefined, geo: undefined, batch: undefined, id: undefined }; }
+  for (const key of Object.keys(KINDS)) { const k = KINDS[key]; if (k.tier !== from || k.mirrorOf) continue; const nk = 't' + to + 'm_' + key.replace(/^t\d+_/, ''); if (!KINDS[nk]) KINDS[nk] = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(k), ...Object.getOwnPropertyDescriptors({ tier: to, mirrorOf: key, drift: undefined, geo: undefined, batch: undefined, id: undefined }) }) /* descriptors: a kind's material stays a getter (space_models.js) */; }
 }
 const mirrorOfKey = new Map();
 const twin = (k, to) => { if (!mirrorOfKey.size) for (const key in KINDS) if (KINDS[key].mirrorOf) mirrorOfKey.set(KINDS[KINDS[key].mirrorOf], key); const t = mirrorOfKey.get(k); return t && KINDS[t].tier === to ? t : null; };
@@ -221,7 +222,7 @@ export function spaceSeam(game, prev, pack, site) {
   const SKY_C = ['uTop', 'uHor', 'uGround', 'uFogCol', 'uBandCol', 'uNebA', 'uNebB', 'uSunCol'], SKY_F = ['uBandAmt', 'uNebAmt', 'uStars'];
   const look = (g, a) => {
     const sv = st.sv, sc = g.scene, U = ow.skyMat.uniforms, N = nw.skyMat.uniforms;
-    for (const k of SKY_C) U[k].value.copy(sv.sky[k]).lerp(N[k].value, a); for (const k of SKY_F) U[k].value = lerp(sv.sky[k], N[k].value, a); U.uBandN.value.copy(sv.sky.uBandN).lerp(N.uBandN.value, a).normalize();
+    for (const k of SKY_C) U[k].value.copy(sv.sky[k]).lerp(N[k].value, a); for (const k of SKY_F) U[k].value = lerp(sv.sky[k], N[k].value, a); U.uBandN.value.copy(sv.sky.uBandN).lerp(N.uBandN.value, a).normalize(); U.uGlowB.value = N.uGlow.value; U.uGlowK.value = a;   /* the next sky's baked glow */
     ow.sunAmtK = lerp(1, ((nw.sp.sky && nw.sp.sky.sunAmt) ?? 0) > 0 ? 1 : 0, a);
     ow.sun.color.copy(sv.sunCol).lerp(nw.sun.color, a); ow.sun.intensity = lerp(sv.sunI, nw.sun.intensity, a); ow.keyElev = lerp(sv.keyElev, nw.keyElev, a); ow.keySide = lerp(sv.keySide, nw.keySide, a);
     ow.hemi.color.copy(sv.hemiSky).lerp(nw.hemi.color, a); ow.hemi.groundColor.copy(sv.hemiGr).lerp(nw.hemi.groundColor, a); ow.hemi.intensity = lerp(sv.hemiI, nw.hemi.intensity, a);

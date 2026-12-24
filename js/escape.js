@@ -10,6 +10,7 @@
 import { clamp, lerp } from './util.js';
 import { KINDS } from './kinds.js';
 import { SEA } from './world.js';
+import { label as keyLabel } from './keys.js';   /* the player may have moved the keys */
 
 export const ESC = {
   lull: [60, 36, 20],      // seconds of peace before the next search: Wary, Hungry, Relentless
@@ -84,7 +85,7 @@ export class Escape {
   use() {
     const g = this.g, P = g.player; if (!this.solo || !P.alive || P.dead || P.stun > 0 || this.under > 0) return false; const e = this.find(P); if (!e) return false;
     if (e.k === KINDS.manhole) return this.down(P, e); this.used.add(e);
-    if (FLARESET.has(e.k)) { this.flares = Math.min(5, this.flares + 1); g.hud.toast('FLARE FOUND', 'Press Q to throw it. They go to the light', 'ability'); g.audio.play('ui', null, null, 0.9); return true; }
+    if (FLARESET.has(e.k)) { this.flares = Math.min(5, this.flares + 1); g.hud.toast('FLARE FOUND', `Press ${keyLabel('roar')} to throw it. They go to the light`, 'ability'); g.audio.play('ui', null, null, 0.9); return true; }
     this.car = { e, t: ESC.alarm, s: 0 }; this.stat.alarms++; const n = this.lure(e.x, e.z, ESC.hearCar, ESC.alarm); g.hud.toast('CAR ALARM', n ? 'They heard it. Get away from here' : 'Nobody near enough to hear it', 'tier'); return true;
   }
   flare() {
@@ -103,8 +104,8 @@ export class Escape {
   }
   hud(on) {
     if (!this.el) { const host = document.getElementById('hud'); if (!host) return; const d = (this.el = document.createElement('div')); d.id = 'sv-use'; d.style.cssText = 'position:absolute;left:50%;bottom:calc(var(--sab,0px) + 168px);transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:rgba(14,10,8,.72);color:#ffe9b8;font:800 15px/1.2 var(--round,system-ui);letter-spacing:.03em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s'; host.appendChild(d); const f = (this.fl = document.createElement('div')); f.id = 'sv-flares'; f.style.cssText = 'position:absolute;right:calc(var(--sar,0px) + 22px);bottom:calc(var(--sab,0px) + 128px);color:#ff9a80;font:800 15px/1.2 var(--round,system-ui);letter-spacing:.03em;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none'; host.appendChild(f); }
-    const g = this.g, e = this.near, tc = g.touchMode, pd = g.pad && g.pad.on, k = tc ? 'USE' : pd ? 'X' : 'E', t = !on || !e ? '' : `${k}   ${e.k === KINDS.manhole ? 'Climb down the manhole' : FLARESET && FLARESET.has(e.k) ? 'Search for a flare' : 'Set off the car alarm'}`;
-    if (t !== this.txt) { this.txt = t; if (t) this.el.textContent = t; this.el.style.opacity = t ? 1 : 0; } const q = on ? this.flares : -1; if (q !== this.n) { this.n = q; this.fl.textContent = q > 0 ? `${tc ? 'FLARE' : pd ? 'Y' : 'Q'}   Flare × ${q}` : ''; }
+    const g = this.g, e = this.near, tc = g.touchMode, pd = g.pad && g.pad.on, k = tc ? 'USE' : pd ? 'X' : keyLabel('whirl'), t = !on || !e ? '' : `${k}   ${e.k === KINDS.manhole ? 'Climb down the manhole' : FLARESET && FLARESET.has(e.k) ? 'Search for a flare' : 'Set off the car alarm'}`;
+    if (t !== this.txt) { this.txt = t; if (t) this.el.textContent = t; this.el.style.opacity = t ? 1 : 0; } const q = on ? this.flares : -1; if (q !== this.n) { this.n = q; this.fl.textContent = q > 0 ? `${tc ? 'FLARE' : pd ? 'Y' : keyLabel('roar')}   Flare × ${q}` : ''; }
   }
 }
 let CARSET = null, FLARESET = null;

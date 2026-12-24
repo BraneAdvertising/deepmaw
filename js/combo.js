@@ -131,7 +131,7 @@ export class Combo {
     if (r && r.width > 10 && r.height > 10) { d.style.top = d.style.left = ''; const f = d.getBoundingClientRect(), h = Math.max(74, f.height), w = Math.max(210, f.width), H = window.innerHeight, W = window.innerWidth, low = document.getElementById('h-abil'), a = low && low.getBoundingClientRect(), touch = document.body.classList.contains('touch');
       const floor = touch ? H * 0.56 /* the thumb stick is below */ : a && a.height > 10 && a.left < r.left + w ? a.top : H - 20;
       if (f.top < r.bottom + 14 && f.top + h > r.top - 8 && f.left < r.right + 10) { if (r.bottom + 16 + h < floor) top = Math.round(r.bottom + 16) + 'px'; else if (r.right + 16 + w < W * 0.62) { left = Math.round(r.right + 18) + 'px'; top = Math.round(Math.min(Math.max(r.top, 8), floor - h)) + 'px'; } else top = Math.round(r.bottom + 10) + 'px'; } }
-    d.style.top = top; d.style.left = left;
+    { const z = window.__dmUz || 1; d.style.top = top && z !== 1 ? parseFloat(top) / z + 'px' : top; d.style.left = left && z !== 1 ? parseFloat(left) / z + 'px' : left; }
   }
   draw() {
     const d = this.ensure(); if (!d) return;

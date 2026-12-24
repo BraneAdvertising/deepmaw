@@ -63,7 +63,7 @@ import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGe
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, SIEGE, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
-import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js';   /* SIEGE: the city's answer, step by step */
+import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js'; import { armySetup, armyOff, armyTick, armyShot, shotTrail, shotHit, shotDraw, armyDown } from './army.js';   /* SIEGE: the city's answer, step by step */
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
 import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endings.js';
 import { aimCam } from './aim.js'; import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
@@ -188,7 +188,7 @@ export class Game {
     let base = Math.min(window.devicePixelRatio || 1, Q.pr); if (Q.prBudget) base = Math.min(base, Math.sqrt(Q.prBudget / Math.max(1, w * h)));   // phone: ~450 k pixels whatever the screen
     this.prCap = base; const pr = Math.max(Math.min(base, 0.5), base * (this.prFactor || 1)); this.pr = pr;
     this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(pr); this.composer.setSize(w, h);
-    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.fx) this.fx.setScale(h * pr, 62 + (this.fovBonus || 0));
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.fx) this.fx.setScale(h * pr, (this.fovSet || 62) + (this.fovBonus || 0));
     if (this.governor) this.governor.reset();
   }
 
@@ -258,7 +258,7 @@ export class Game {
     const sc = this.scene, wg = keepWorld && this.world ? this.world.group : null;
     if (this.sealife) { this.sealife.dispose(); this.sealife = null; }   /* SEALIFE */
     const free = freeNode;   // ---- CITY ---- (body moved to the module-level freeNode: resetSession uses it too)
-    nightOff(); siegeOff(); bounceOff(); lightOff(); if (this.ents) this.ents.disposeAll();
+    nightOff(); siegeOff(); armyOff(); bounceOff(); lightOff(); if (this.ents) this.ents.disposeAll();
     if (wg) { for (const ch of sc.children.slice()) { if (ch === wg) continue; ch.traverse(free); sc.remove(ch); } }
     else {
       sc.traverse(free);
@@ -289,7 +289,7 @@ export class Game {
   async warmup() {
     try {
       Story.prewarm(this); prewarmEvac(this); this.ensureProjMesh(); { const T = this.ents && this.ents.traffic; if (T && T.game) T.ensureViz(); }   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
-      if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } let wf = null; try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; } let wu = null; try { wu = warmUnder(); this.scene.add(wu); } catch (e) { wu = null; } let wb = null; try { wb = warmBeam(); this.scene.add(wb); } catch (e) { wb = null; } let ww = null; try { ww = warmWater(); this.scene.add(ww); } catch (e) { ww = null; } let wj = null; try { wj = warmHull(); this.scene.add(wj); } catch (e) { wj = null; } /* FERROX's swim hull and thruster pods */ /* the sea spray's shader */ /* the victory beam's shader */ /* SWIM: the deep look's materials (kept, never disposed) */ try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); { const pd = warmPlantDepth(), fog = this.scene.fog; if (pd) { this.scene.fog = null; try { this.renderer.compile(pd, this.camera, this.scene); } finally { this.scene.fog = fog; } pd.geometry.dispose(); } }   /* the shadow pass knows no fog: the plants' shadow as it is really drawn */ } finally { if (rt) this.renderer.setRenderTarget(null); if (wf) this.scene.remove(wf); if (wu) this.scene.remove(wu); if (wb) this.scene.remove(wb); if (ww) this.scene.remove(ww); if (wj) this.scene.remove(wj); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
+      if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); this.scene.traverse((o) => { if (o.userData.ownScene) this.renderer.compile(o, this.camera, o.userData.ownScene); }); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } let wf = null; try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; } let wu = null; try { wu = warmUnder(); this.scene.add(wu); } catch (e) { wu = null; } let wb = null; try { wb = warmBeam(); this.scene.add(wb); } catch (e) { wb = null; } let ww = null; try { ww = warmWater(); this.scene.add(ww); } catch (e) { ww = null; } let wj = null; try { wj = warmHull(); this.scene.add(wj); } catch (e) { wj = null; } /* FERROX's swim hull and thruster pods */ /* the sea spray's shader */ /* the victory beam's shader */ /* SWIM: the deep look's materials (kept, never disposed) */ try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); { const pd = warmPlantDepth(), fog = this.scene.fog; if (pd) { this.scene.fog = null; try { this.renderer.compile(pd, this.camera, this.scene); } finally { this.scene.fog = fog; } pd.geometry.dispose(); } }   /* the shadow pass knows no fog: the plants' shadow as it is really drawn */ } finally { if (rt) this.renderer.setRenderTarget(null); if (wf) this.scene.remove(wf); if (wu) this.scene.remove(wu); if (wb) this.scene.remove(wb); if (ww) this.scene.remove(ww); if (wj) this.scene.remove(wj); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
     } catch (e) { console.warn('compileAsync failed', e); }
   }
   async build(cfg, progress = () => {}) {
@@ -329,7 +329,7 @@ export class Game {
       this._stage = 'ents'; progress(0.8, 'Populating the streets…'); await yieldUI();
       this.ents = new Entities(this.grp, this.world, this.city, this.fx); this.ents.game = this; this.ents.bindHooks(); /* ---- CARS ---- traffic reaches audio / hud / monsters through this */ this.ents.setView(Q.entCull, Q.entShadow);
       await this.runSliced(this.ents.setupGen(this.city.spawns), () => progress(0.8 + 0.08 * (this.ents.prog || 0), 'Populating the streets…'));
-      this.destroy = new Destruction(this); try { nightSetup(this); siegeSetup(this); await this.runSliced(bounceGen(this)); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
+      this.destroy = new Destruction(this); try { nightSetup(this); siegeSetup(this); armySetup(this); await this.runSliced(bounceGen(this)); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
       this.builtKey = this.key(cfg); this.freshWorld = true;
       // progress denominator ignores far-offshore ships (never edible)
       let ship = 0; for (const k of KIND_LIST) if (k.batch && k.size > 60) for (const e of k.batch.list) ship += e.mass; this.progMass = Math.max(1, this.city.totalMass - ship);
@@ -359,7 +359,7 @@ export class Game {
     this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
-      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : rv && (cfg.mode === 'duel' || cfg.mode === 'free') && cfg.apart > 0 && this.tier === 0 ? (cfg.mode === 'free' && !(i % 2) ? -1 : 1) * Math.ceil(i / 2) * cfg.apart / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
+      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.max(60, 6 + 14 * sR0 * Math.max(1, +rv.size || 1)) /* near, not beside: one could rise 21 m from a small hero */ / W.coastR(this.spawnAngles[0]) : rv && (cfg.mode === 'duel' || cfg.mode === 'free') && cfg.apart > 0 && this.tier === 0 ? (cfg.mode === 'free' && !(i % 2) ? -1 : 1) * Math.ceil(i / 2) * Math.max(cfg.apart, 16 * sR0) /* a colossus needs more room */ / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
       const ang = near ? this.spawnAngles[0] + near : this.spawnAngles[i], r = W.coastR(ang) - 2.5 + (cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? Math.min(62.5 * Math.pow(skR(sR0), 1.5), 0.6 * sR0) /* 'Right away': everybody rises in the shallows, where rivals fight with footwork (js/duel.js); from 60 m out they swam for part of the first fight (R 8: 8-9 s of the first 40, now 0-2.5) */ : 62.5 * Math.pow(skR(sR0), 1.5)) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
       if (this.tier > 0) { const t = this.scale.startSpot(i, !isP, diff); x = t.x; z = t.z; yaw = t.yaw; sR = t.R; } // ---- SCALE ---- a ?tier=N session starts at that tier's spawn / start size
       if (rv && this.tier === 0) sR = Math.max(0.04, sR * clamp(+rv.size || 1, 0.25, 4));   // Free Play: the rival's own starting size (x the hero's)
@@ -393,7 +393,7 @@ export class Game {
   // ------------------------------------------------------------------
   sfx(name, x, z, vol = 1, R = 1, src = null) { if (this.state !== 'play' && !this.attract) return; this.audio.play(name, x, z, vol, R, src); }
   feedAdd(m, name, n = 1) { if (!m.isPlayer) return; this.feedAgg.set(name, (this.feedAgg.get(name) || 0) + n); if (name === 'Building chunk') this.hud.feel?.chunk(this, m); }
-  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.combo.eat(m, e.chunk ? e.mass : m.lastGain); /* FRENZY: what the meal added to the hero (gain() leaves it in lastGain; a shed chunk is plain mass) */ this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); if (this.story) this.story.onEat(e); /* STORY: chapter goals count what the hero swallows */ } }
+  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.combo.eat(m, e.chunk ? e.mass : m.lastGain); /* FRENZY: what the meal added to the hero (gain() leaves it in lastGain; a shed chunk is plain mass) */ this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); if (this.story) this.story.onEat(e); /* STORY: chapter goals count what the hero swallows */ if (this.late && this.tier > 0) this.late.eat(e); /* LATE: goals of the later stages (js/tiers/late_play.js) */ } }
   onAbility(m, id, L) {
     if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; if (id === 'roar' && L === 1) { showNukeUnlock(this); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 7, 1.4, 0xd8ff3a); return; } this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('levelup', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
   }
@@ -466,10 +466,10 @@ export class Game {
   sndHush(m, pre) { const A = this.audio, P = this.player; if (!A.hush || !this.sndOk()) return; if (m === P || (P && Math.hypot(P.x - m.x, P.z - m.z) < 12 * m.R + 12 * P.R + 60)) A.hush(pre, 2.4); }
   sndLaser(m) { const A = this.audio; if (A.nukeLaser && this.sndOk()) A.nukeLaser(m.x, m.z); }
   blast(e, m) {
-    const sz = e.size; if (!e.k.sea) this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
+    if (armyDown(this, e, m)) return; /* FX: what flies goes down first */ const sz = e.size; if (!e.k.sea) this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
     this.destroy.entBlast(e, m); // DESTROY-B4: fuel / vehicles / electrics explode (chain), plants burn
     const bk = skR(m.R); this.fx.flash(e.x, e.y + sz * 0.4, e.z, Math.max(2 * bk, sz), 0xffe0a0); this.fx.fire(e.x, e.y, e.z, Math.max(1 * bk, sz * 0.4), 3); this.fx.smoke(e.x, e.y + sz * 0.5, e.z, Math.max(1.5 * bk, sz * 0.6), 2); this.fx.sparks(e.x, e.y + sz * 0.4, e.z, Math.min(4, sz * 0.4), 6);   // ---- SMALL START ---- minimum blast sizes scale with a small monster
-    if (sz > 2) this.fx.burstDebris(e.x, e.y + sz * 0.4, e.z, sz * 0.5, Math.min(8, 3 + sz), [e.tint || 0x777777, 0x333333, 0x998877], 6); if (sz > 2.5) this.sfx('boom', e.x, e.z, clamp(sz / 10, 0.3, 1), 1);
+    if (sz > 2) this.fx.burstDebris(e.x, e.y + sz * 0.4, e.z, sz * 0.3, Math.min(8, 3 + sz), [e.tint && e.tint !== 0xffffff ? e.tint : 0x4a4a40, 0x26241f, 0x5a5146], 6); if (sz > 2.5) this.sfx('boom', e.x, e.z, clamp(sz / 10, 0.3, 1), 1);
     this.ents.remove(e);
   }
   swallow(a, o) {
@@ -491,10 +491,10 @@ export class Game {
     const spd = type === 'shell' ? 90 : 62; const tx = target.chest.x + target.vx * 0.3, ty = target.chest.y, tz = target.chest.z + target.vz * 0.3;
     let dx = tx - from.x, dy = ty - from.y, dz = tz - from.z; const d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d;
     this.projectiles.push({ type, x: from.x, y: from.y, z: from.z, vx: dx * spd, vy: dy * spd + (type === 'missile' ? 12 : 0), vz: dz * spd, target, life: 7, spd, shooter, trail: 0 });
-    this.fx.flash(from.x, from.y, from.z, 2.5, 0xffd890); this.sfx(type, from.x, from.z, 0.8);
+    armyShot(this, type, from, dx, dy, dz, shooter); this.sfx(type, from.x, from.z, 0.8);
   }
   explodeProjectile(p, hitMon) {
-    const big = p.type === 'missile'; this.fx.flash(p.x, p.y, p.z, big ? 7 : 5, 0xffd890); this.fx.fire(p.x, p.y, p.z, big ? 2.5 : 1.8, 6); this.fx.smoke(p.x, p.y + 1, p.z, 3, 3); this.fx.sparks(p.x, p.y, p.z, 2.5, 10); this.fx.dust(p.x, p.y, p.z, 4, 3, 0x888070);
+    const big = p.type === 'missile'; shotHit(this, p, hitMon);
     this.sfx('boom', p.x, p.z, 0.8); if (!hitMon) this.destroy.breakSphere(p.x, p.y, p.z, big ? 4.5 : 3.2, null, 0, 120, 1e9);
   }
   updateProjectiles(dt) {
@@ -503,13 +503,13 @@ export class Game {
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i]; p.life -= dt;
       if (p.type === 'missile' && p.target && p.target.alive) { const tx = p.target.chest.x - p.x, ty = p.target.chest.y - p.y, tz = p.target.chest.z - p.z, d = Math.hypot(tx, ty, tz) || 1; const k = Math.min(1, 2.6 * dt); p.vx += (tx / d * p.spd - p.vx) * k; p.vy += (ty / d * p.spd - p.vy) * k; p.vz += (tz / d * p.spd - p.vz) * k; }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.trail -= dt; if (p.trail <= 0) { p.trail = 0.04; this.fx.smoke(p.x, p.y, p.z, p.type === 'missile' ? 1.1 : 0.7, 1, 0x999999); if (p.type === 'missile') this.fx.fire(p.x, p.y, p.z, 0.6, 1); }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.trail -= dt; if (p.trail <= 0) shotTrail(this, p);
       let hit = false;
       for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (p.shooter && p.shooter.isMonster)) continue; const dx = p.x - m.x, dz = p.z - m.z; const dh = Math.hypot(dx, dz); if (dh < 0.62 * m.R + 1 && p.y > m.y - 1 && p.y < m.y + 2.35 * m.R + 1) { m.hurt(null, (p.type === 'missile' ? 0.008 : 0.005) * m.mass + 0.3, 'shell', dx, dz, p.type === 'missile' ? CMB.missileHp : CMB.shellHp); m.stunFor(0.12);   /* ---- P1:combat ---- military fire costs health too */ hit = true; if (m.isPlayer) { this.fx.addShake(0.5); } break; } }
       if (!hit && p.y < this.ents.groundY(p.x, p.z) + 0.2) hit = 'ground';
       if (hit || p.life <= 0) { this.explodeProjectile(p, hit === true); list.splice(i, 1); continue; }
     }
-    if (!mesh) return; for (const p of list) { if (n >= 128) break; _d.set(p.vx, p.vy, p.vz).normalize(); _q.setFromUnitVectors(_up, _d); _p.set(p.x, p.y, p.z); _m.compose(_p, _q, _s); mesh.setMatrixAt(n++, _m); } mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+    shotDraw(this, list); if (mesh) mesh.count = 0;
   }
   ensureProjMesh() {
     if (this.projMesh && this.projMesh.parent === this.scene) return; const g = new THREE.CylinderGeometry(0.18, 0.18, 2.4, 6); g.rotateX(Math.PI / 2);
@@ -633,7 +633,7 @@ export class Game {
     const live = this.liveMons(); let maxR = 1; for (const m of live) maxR = Math.max(maxR, m.R);
     tickTopples(this, dt); tickHazards(this, dt); this._chT = (this._chT || 0) - dt; if (this._chT <= 0) { this._chT = 1; tickChunks(this); }   // ---- P1:combat ---- knock-overs, creature attacks, stale shed chunks
     this.ents.update(dt, this.t, { game: this, monsters: live, maxR, fire: (type, from, target, shooter) => this.fire(type, from, target, shooter) });
-    this.destroy.tick(dt); nightTick(this, dt); siegeTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
+    this.destroy.tick(dt); nightTick(this, dt); siegeTick(this, dt); armyTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
     const f = (this.coop && this.coop.focus()) || (P && P.alive ? P : (live[0] || P));   /* co-op: a spectator follows the teammate */
     this.city.processBuildQueue(this.quality === 'low' ? 3 : 5, this.fx, f.x, f.z);
     this.destroy.afterBuild(); // DESTROY-B4: scorch tint on freshly rebuilt sections
@@ -709,7 +709,7 @@ export class Game {
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
     if (!P.human) ownBack(P, P.intro > 0 || f !== P ? 99 * R : Math.hypot(cam.position.x - P.x, cam.position.y - P.y - 1.1 * R, cam.position.z - P.z), dt);
-    cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
+    cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = (this.fovSet || 62) + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
   }
   checkEnd(dt) {
     if (this.ended) return; if (this.net && this.net.guest) return; /* online guest: the host's PC decides the end */ const cfg = this.cfg, P = this.player;
@@ -811,6 +811,7 @@ export class Game {
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
     this.governor = new Governor({ levels: n, ks, vsyncMs: mob ? 1000 / this.displayHz : 1000 / 60, floor, start: Math.min(start, floor), onChange: (lvl, dir, why) => this.onGovChange(lvl, dir, why), ...(mob ? {} : { downFactor: 1.75, upFactor: 1.15, cpuFactor: 99, upCpuFactor: 99 }) });   // desktop ladder only changes the pixel ratio (GPU): a JS-heavy frame that still makes 60 fps must not cost resolution
+    this.governor.cap = this.capMs || 0;
     this.prFactor = 1; this.applyLevelState();
   }
   onDisplayHz(ms) { this.setDisplayHz(snapHz(ms)); }
