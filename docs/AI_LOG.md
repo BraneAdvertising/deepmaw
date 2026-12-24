@@ -4620,6 +4620,13 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
 
+
+## 2026-12-24 Port, interface lane (h33/ui), third entry of the day: the coach's order, rows of choices
+**Goal (lead, from the play lane's list, no. 5, 7, 22):** the first lesson was "Hold to dive"; rows of choices were entered at the first value.
+**Changed:** game/Ui/Coach.cs: walk, look, eat (food near), run, bite (something too big near); diving after eating was learned and 2 s in the water, or hunted in the water; claws after eating; a line goes 0.7 s after it was done; 12 s on the screen count as learned, in every later chapter too; "Small islands are food now" from R 25 when an islet fits into the jaws. core/Play/Lead.cs `Around` tells what is near, GameLink.cs and StoryGame.cs ask twice a second. game/Ui/UiStyle.cs `Choice.Land`: up and down land on what is chosen, also for the monsters.
+**Tests:** interface demo all PASS (80 checks), godot/test 296 passed, 0 failed (port/next e0196d8d merged in). fight, modes, story, net_proof not run.
+**Size on 4K:** Auto gives the same share of the picture at 3840 x 2160 as at 1920 x 1080 (compared side by side); 1280 x 800 in ui_sizes.jpg is drawn as a handheld, a step larger.
+**Not verified:** the new order in a played chapter 1; the islands line in a running match.
 ## 2026-12-24 Port, effects lane (branch h33/fx), step 13: soldiers and army vehicles in the mouth
 - Goal (lead): they vanished at once when eaten. port/next merged first.
 - Fx/SoldierView.cs and Fx/ArmyView.cs draw them where the eater's pose has them (Mover.Prey, CrowdView.Held, now internal), like the street's people and cars. ArmyView: the parts of a machine are put together in one place (Body) for both cases.
@@ -4727,6 +4734,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Picture: docs/art/port/kaiju_beaten.jpg.
 - Tests: godot/test 302 passed, 0 failed (a first run failed on FERROX falling away from a blow from the side; it leans 0.3 to that side now, the check asks for that and for back and face, HabitChecks.cs). test/fight not run again (only poses changed).
 - Not verified: in the running game with the slow motion; getting up from the face.
+
 ## 2026-12-24, port, city lane (branch h33/build), part 20: rubble on far islands; what a landing there costs
 
 - `core/City/Mounds.cs`: every far town gets a field of rubble of its own when the first wall falls there; asked, filled and emptied through the one of the first island, so walking, sound, online play and eating follow the same rule. `FarHouses.cs`, `Isles.cs`: a swallowed island takes its field along. `HouseView.cs`, `MoundView.cs`: drawn on worker threads as at home. Picture: docs/art/port/city_13.jpg (a house felled for the picture, the heap behind it).
@@ -4767,3 +4775,13 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Drawn title page (software card), Together, host, open, a guest without a screen:** lobby, countdown, play, pictures; "TWO Quality" 0 times.
 - **net_test**, two seeds a chapter: 519 passed and 2 failed (the two "too few meals" checks of chapter 7, now judged by the shoal part); with the changes after it only the parts deep and shoal were run again: 0 failed. Chapter 6 played alone by the test player is the same line for line as before `SeaFor` (12 of 12 lines). One line in eight with 10 % of the packets lost has a burst that sets the own body right by about two metres (16 lines, the same in commit 55927434): the limit of that one line is now 2.5 m, of the others still 1 m.
 - **Not verified:** a real router, Windows and its firewall, two computers, a real card, a gamepad; "loading…" in the lobby with real pictures on the guest (only in net_test); ears.
+## 2026-12-24, port, city lane (branch h33/build), part 21: far towns, what the lead saw in the picture
+
+- `shaders/scale/isle.gdshader`: yards are plots side by side, paved or green, with straight kerbs instead of soft spots; squares have four beds. `Scale/IsleTrees.cs`: 26 trees tried for each park (fewer stand, the paths stay free), four for each square, none in the streets.
+- `core/City/Kinds.cs`, `FarHouses.cs`: a stone monument in the middle of each square (kind "monument"). `FarPlan.cs`, `core/Scale/Isles.cs`: two ships at the quay, one before the harbour, as food like the other ships.
+- `City/FarTownView.cs`, `Look/Lamps.cs`: two street lamps for each piece of street; near by with the real lights of the first town, which move over to the town the lens is in; from the sea as points of light. The windows were lit already.
+- `docs/PORT.md`: where the street lines, crossings, parks, doors and houses of the far towns are.
+**Pictures:** docs/art/port/city_14.jpg. Cost: 0.92 to 1.28 million triangles, 119 to 446 draw calls. The shadows of the houses in one herd (graphics lane) are merged in; nothing of the houses' shadows is left for this lane but the ruins.
+**Tests:** city 32 (the check of the rooms now takes the far houses too: 3315), core 301, scale 24, same 24, net_houses 44, net_giants 84 passed, 0 failed. Numbers stored anew because there are new ships and monuments: same ("houses", "things", "list for a match"), scale (fingerprint of seed 5). story, fight, modes, net not run.
+**Landing with a filled cache of drawing programs** (`programs.tscn`, R 10, evening, 14 s, 551 breaks, end at -1010, 2715): 0 of 42 pictures waited. With an empty cache: still running when this was written.
+**Not verified:** a real card; the lamps while somebody walks from the first town to another; no lamp falls when it is trodden on.
