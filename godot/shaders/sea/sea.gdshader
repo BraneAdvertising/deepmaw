@@ -4,7 +4,8 @@ render_mode cull_disabled, depth_draw_always, specular_schlick_ggx;
 uniform sampler2DArray film_a : filter_linear_mipmap_anisotropic, repeat_enable;   // the fine waves of a real wind sea, a film (game/Sea/SeaSpectrum.cs): slope x, slope z, foam left by the folding, height
 uniform sampler2DArray film_b : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool spectrum = true;   // false: the tiles that were here before, for comparison
-vec4 film(sampler2DArray t, vec2 uv, float turn) { float f = fract(turn) * 64.0, i = floor(f); vec4 c = mix(texture(t, vec3(uv, i)), texture(t, vec3(uv, mod(i + 1.0, 64.0))), f - i); return vec4((c.xy - 0.5) * 2.0, c.z, c.w - 0.5); }
+uniform bool film_rich = true;   // false on Low: a third of the reads
+vec4 film(sampler2DArray t, vec2 uv, float turn) { float f = fract(turn) * 64.0, i = floor(f); vec4 c = texture(t, vec3(uv, i)); if (film_rich) c = mix(c, texture(t, vec3(uv, mod(i + 1.0, 64.0))), f - i); return vec4((c.xy - 0.5) * 2.0, c.z, c.w - 0.5); }
 uniform sampler2D ripples : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
@@ -53,7 +54,7 @@ void fragment() {
 	r1 = mix(vec3(0.5), r1, exp(-far * 0.0035)); r2 = mix(vec3(0.5), r2, exp(-far * 0.012)); vec3 r4 = texture(ripples, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / 389.0 - w * time * 0.008).xyz;   // each size of ripple goes before its tile can be made out
 	float calm = mix(0.32, 1.0, smoothstep(0.0, 45.0, s)), gust = 0.65 + 0.7 * r3.z; vec2 sl = ((r1.xy - 0.5) * 0.55 + (r2.xy - 0.5) * 0.42 + (r3.xy - 0.5) * 0.45 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.3) * calm * (1.0 + 0.5 * gale) * gust * (0.6 + 0.8 * r4.z); float flat_far = exp(-far * 0.0006);
 	float folded = 0.0, tops = 0.0; if (spectrum) {   // two films, the wide one a second time 2.7 times larger, turned, and slower by the root of that, as waves are
-		const mat2 T = mat2(vec2(0.891, 0.454), vec2(-0.454, 0.891)); vec4 a = film(film_a, p / 37.0, time / 9.0), b = film(film_b, T * p / 7.3 + 0.37, time / 4.0), c = film(film_a, T * p / 99.9 + 0.19, time / 14.8); b.xy = b.xy * T; c.xy = c.xy * T;
+		const mat2 T = mat2(vec2(0.891, 0.454), vec2(-0.454, 0.891)); vec4 a = film(film_a, p / 37.0, time / 9.0), b = film(film_b, T * p / 7.3 + 0.37, time / 4.0), c = film_rich ? film(film_a, T * p / 99.9 + 0.19, time / 14.8) : vec4(0.0); b.xy = b.xy * T; c.xy = c.xy * T;
 		float puff = (0.55 + 0.9 * r3.z) * (0.6 + 0.8 * r4.z) * calm * (1.0 + 0.6 * gale); sl = (a.xy + b.xy * exp(-far * 0.012) + 0.75 * c.xy) * puff + ((r3.xy - 0.5) * 0.30 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.22) * calm; folded = max(a.z, 0.85 * c.z) * mix(0.75, 1.15, gale) * (0.55 + 0.9 * r3.z); tops = a.w + c.w; }
 	N = normalize(N + vec3(-sl.x, 0.0, -sl.y) * mix(0.45, 1.0, flat_far));
 	vec3 face = cross(dFdx(wp), dFdy(wp)); if (face.y < 0.0) face = -face;   // the wave itself says which side one sees: its ripples, asked at a flat angle, said now this, now that, in patches with hard edges

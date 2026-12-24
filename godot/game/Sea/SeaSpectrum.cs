@@ -33,7 +33,7 @@ public static class SeaSpectrum
     }
     static Image[] Film(float side, float loop, float shortest, float longest, int seed)
     {
-        const int M = N * N; var r = new Rng((uint)(seed * 977)); float dk = Num.Tau / side; var kx = new float[M]; var kz = new float[M]; var hr = new float[M]; var hi = new float[M]; var turn = new int[M]; float Gauss() => MathF.Sqrt(-2 * MathF.Log(MathF.Max(1e-7f, r.Next()))) * MathF.Cos(Num.Tau * r.Next());
+        var began = System.Diagnostics.Stopwatch.StartNew(); const int M = N * N; var r = new Rng((uint)(seed * 977)); float dk = Num.Tau / side; var kx = new float[M]; var kz = new float[M]; var hr = new float[M]; var hi = new float[M]; var turn = new int[M]; float Gauss() => MathF.Sqrt(-2 * MathF.Log(MathF.Max(1e-7f, r.Next()))) * MathF.Cos(Num.Tau * r.Next());
         for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
             {
                 int q = j * N + i; kx[q] = (i < N / 2 ? i : i - N) * dk; kz[q] = (j < N / 2 ? j : j - N) * dk; float k = MathF.Sqrt(kx[q] * kx[q] + kz[q] * kz[q]), g0 = Gauss(), g1 = Gauss(); if (k < 1e-5f || i == N / 2 || j == N / 2) continue; float l = Num.Tau / k, band = Num.Smooth(shortest * 0.85f, shortest * 1.15f, l) * (1 - Num.Smooth(longest * 0.85f, longest * 1.15f, l));
@@ -64,7 +64,7 @@ public static class SeaSpectrum
             var d = new byte[M * 4]; byte B(float x) => (byte)Math.Clamp((int)MathF.Round(x * 255), 0, 255); for (int q = 0; q < M; q++) { d[4 * q] = B(0.5f + film[f][3 * q] / (2 * Slope)); d[4 * q + 1] = B(0.5f + film[f][3 * q + 1] / (2 * Slope)); d[4 * q + 2] = B(kept[f][q]); d[4 * q + 3] = B(0.5f + 0.5f * film[f][3 * q + 2] / tall); }
             var im = Image.CreateFromData(N, N, false, Image.Format.Rgba8, d); im.GenerateMipmaps(); pics[f] = im;
         });
-        float v2 = 0, most = 0, folded = 0; foreach (var p in film) for (int q = 0; q < p.Length; q += 3) { v2 += p[q] * p[q] + p[q + 1] * p[q + 1]; most = MathF.Max(most, MathF.Abs(p[q])); } foreach (var p in fold) foreach (float x in p) if (x > 0.5f) folded++; Told += $"tile {side} m: slope {MathF.Sqrt(v2 / (Frames * M)):F3} on average, {most:F2} at most, {100 * folded / (Frames * M):F2} % folded, highest {tall:F3} m; "; return pics;
+        float v2 = 0, most = 0, folded = 0; foreach (var p in film) for (int q = 0; q < p.Length; q += 3) { v2 += p[q] * p[q] + p[q + 1] * p[q + 1]; most = MathF.Max(most, MathF.Abs(p[q])); } foreach (var p in fold) foreach (float x in p) if (x > 0.5f) folded++; Told += $"tile {side} m: slope {MathF.Sqrt(v2 / (Frames * M)):F3} on average, {most:F2} at most, {100 * folded / (Frames * M):F2} % folded, highest {tall:F3} m, {began.ElapsedMilliseconds} ms; "; return pics;
     }
     /// <summary>For tests and logs.</summary>
     public static string Told = "";

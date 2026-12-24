@@ -20,7 +20,8 @@ public partial class SeaView : MeshInstance3D
         if (island.Beyond is { } far) { others = CoastTables.Of(far.Coasts); others.Give(mat); } AddChild(bed = Bed()); Waves(); Quality.Changed += Mirror; Mirror();
     }
     /// <summary>Whether the sea mirrors the shore too is a matter of the graphics level; a value, no other shader.</summary>
-    void Mirror() => mat.SetShaderParameter(Names.Of("mirror_steps"), Main.Arg("mirror") is string n ? int.Parse(n) : Quality.Now.SeaMirror);
+    void Mirror() { mat.SetShaderParameter(Names.Of("film_rich"), Quality.Now.Road > 0 /* not on Low */); Mirrors(); }
+    void Mirrors() => mat.SetShaderParameter(Names.Of("mirror_steps"), Main.Arg("mirror") is string n ? int.Parse(n) : Quality.Now.SeaMirror);
     public override void _ExitTree() => Quality.Changed -= Mirror;
     CoastTables others;
     const int Wedges = 8; readonly MeshInstance3D[] wedge = new MeshInstance3D[Wedges];
