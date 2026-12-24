@@ -17,12 +17,53 @@ Two to four players. One of them is the host: that PC alone runs the world. No s
 
 ### What other lanes have to keep in mind
 1. What moves a body belongs into `Monster.Move` (walking, falling, swimming), read only from the body, its command, the island and the obstacles. A guest runs it several times for one step when it sets itself right: no counting, no dice in there. New state that steers the walk needs a field in `ActorState` (now: knock-back, weight, stride, planted feet).
-2. Things are known by their number in `Food`: both PCs have to add the same things in the same order. NOT solved yet: things added during a match (police, debris) and people who walk about; each PC would have its own. They need events of their own.
-3. Lasting changes of houses: as `WorldEvent` (kind and four numbers), the city lane says which.
-4. Bites and blows of a player (core/Combat): judge them with `HostSession.SeenBy`. Health, limbs, actions, heat: the fields are in `ActorState`, nobody fills them yet.
-5. Both PCs make the list of things from the seed. Computers may round differently: a guest compares number, kinds and order with the host's on joining and says so if they differ (WorldSim.ListOf). Never let a rounded place decide whether a thing exists; whether two different computers really agree has not been tried.
-6. Whatever `Monster.Move` reads from the step before must be in `ActorState` (the depth of the water was missing), and what depends on time must ask `World.Time`: a guest sets it for every step it guesses. Not sent yet: MoveK, TurnK, GuardYaw, SpeedMul (lost limbs, guard).
+2. Things are known by their number in `Food`: both PCs have to add the same things in the same order. Things added during a match (torn flesh, prizes) are sent by `WorldSim` by itself, in their order. Things that move: see People and cars.
+3. Houses: see the next section. Whatever breaks rooms goes through `Breaking.Strike` on the host; it is sent by itself.
+4. Bites and blows of a player (core/Combat): judge them with `HostSession.SeenBy`. Done for core/Combat (next section).
+5. Both PCs make the list of things from the seed; a guest compares number, kinds, order and the houses' shapes with the host's on joining (WorldSim.ListOf). So that two systems compute alike, core has its own sine, power and the like (godot/core/MathF.cs); godot/test/same checks it, and the game prints the sums with `-- --same`: two PCs that print the same can play together. Not yet compared on Windows.
+6. Whatever `Monster.Move` reads from the step before must be in `ActorState` (the depth of the water was missing), and what depends on time must ask `World.Time`: a guest sets it for every step it guesses. MoveK, TurnK, GuardYaw and SpeedMul are sent since fights are online.
 7. The list of changes only grows (about 2 bytes for an eaten thing); it can start anew when a tier ends.
+
+## Fights (core/Net/FightNet.cs)
+The host alone runs `Brawl`. It sends no running clocks but steps of the match: "this hold began at 583", "it is up again at 906". Every PC shows a thing when its own picture gets to that step, so news that comes late by a different amount on every line does not matter as long as it comes before the picture does (a guest draws the others 0.3 to 0.6 s in the past anyway).
+- **A body that is held, thrown, dazed, down or in a shoving match belongs to the fight.** Its own player sees it where and when everybody else does; in all other moments it answers at once. The change from one to the other is a glide.
+- **The own keys** are answered in the same picture: `Brawl.Ask` starts the swing, sweep, dash; the host's word replaces it a moment later. The swing waits at its end until the picture has come to what the host says of it. About one shown bite in eight was refused in the check: the monster was already held or dazed, and its player could not know yet.
+- **Judging:** for a guest's choice of victim, the moment its jaws close, and its ray, the others stand for that instant where this guest saw them (`Brawl.Eyes`), at most 0.4 s and one body radius back.
+- A press whose packet comes too late counts in the next step instead of being lost, and is never played twice.
+- **Moments** (blow, throw, tear, quake, ...) come as events with their step and reach `World.Events` of every PC when its picture is there. Newcomers do not get old ones.
+- Swallowing between players: the numbers of `Modes.Match` for a duel; who is swallowed is back at the beach after 5 s, as small as it began. Which online modes there are and how they end is for the modes lane to say.
+- **For pictures and sounds:** read `WorldSim.Brawl[id]` (the `Fighter`), on host and guest alike. Attack, phase, T, Down, Fall, Holder, Beam, Parts are filled on a guest too. Not filled: Computer minds (Say), Chomps, Hits, `Powers.Have`.
+
+Compared: every beginning and end, step by step, bots of equal size with powers of level 2.
+
+| check | line, each way | compared | falls, holds, throws, shoving | sweeps, rays, bites |
+|---|---|---|---|---|
+| four Godot programs, R 3, 40 s | 150 to 180 ms, 3 % lost | 138 to 146 per guest | 0 steps apart, none missing | 0 steps apart |
+| net_test, R 3 / R 14 / R 5 with growth, 120 s each | 150 to 180 ms, 3 % lost | all | 0 steps apart, none missing | at most 2 % more than one step apart; what lasts under five steps may not be shown |
+
+A guest's data in a fight: about 20 kbit/s, largest packet 306 bytes. The own body in a fight is set right 5 to 7 times a second, by up to 7 m at R 3 (a throw one has not heard of yet); drawn, it moves at most 1.2 m from one picture to the next. There were no throws in the four-program run; net_test had a few.
+
+## Houses (core/Net/TownNet.cs)
+The host sends every hit that took rooms (`Breaking.Told`), on a grid of 1.6 cm, with its step. Every PC strikes the same and works out with core/City/Breaking what hangs free, what gives way and when. Nobody sends rooms.
+- A guest's houses run at the step its picture shows, and only as far as all changes are known (a snapshot says how many there were).
+- The changes of the last 10 steps go out again with every snapshot, so a lost packet is made good after 50 ms instead of a round trip. Before that the houses were behind the picture in 15 % of the pictures at 150 ms and 3 % lost, now in none.
+- In case a PC computes differently: once a second the host sends a sum of every house that changed, and of four others in turn. A guest whose sum differs asks for that house and gets it room by room. Tried by taking five rooms away on one PC: mended after about a second. In all other runs it was never needed.
+- Where a landing mass strikes comes from the host; the way it falls is each PC's own picture.
+- From R 1.92 a body eats its way, so a guest's guess walks through walls it does not yet know to be open.
+- A new hit: call `Strike` on the host in the step in which it happens, before or after `Breaking.Step`, both are right.
+
+## People and cars (core/Net/CrowdNet.cs)
+Who is eaten is a lasting change by its number in `Food`. Where they walk, every PC works out with the same core/Street/Crowd in the step of its own body; with every snapshot the host gives the true place of 16, near this guest first, the rest in turn.
+What one eats oneself vanishes in the same picture and comes back if the host does not confirm it (in the checks: 811 shown at once, 1 given back). Things of 20 m and more and rocks wait for the host. What others eat vanishes when the word is here, up to half a second before their jaws get there in the picture.
+
+Compared (bots that walk through the town; net_test `houses`, net_proof.js `TOWN=1`):
+
+| check | line, each way | rooms | people and cars |
+|---|---|---|---|
+| net_test, R 9, 60 s, a third guest comes after 30 s | 150 to 180 ms, 3 % lost | 89 houses, 6 786 rooms; list compared after every step, 9 177 times: always the same | 129 eaten, the same; within 8 R of a player 0.4 m off on average, 0.6 % by more than 3 m |
+| four Godot programs, R 8 | 150 to 180 ms, 3 % lost | 59 houses; list compared twice a second, 59 or 60 times per guest: always the same | 79 people and 19 cars eaten, the same |
+
+About 50 kbit/s to a guest in the town, half of it for people and cars. Largest packet 1 146 bytes.
 
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
@@ -46,7 +87,7 @@ Real programs, real island (REAL=1): one host and three guests, R 3, 60 to 90 ms
 
 Real programs, stand-in world (tools/port/net_proof.js): one host and three guests, four Godot processes on one machine over ENet, the guests through a UDP line of 60 to 90 ms each way with 3 % lost: same world on all four at the end, corrections at most 0.45 m, 1 to 2 % of inputs late, largest packet 202 bytes, a fifth player is refused. Local search: found and joined in one test on one machine.
 
-NOT verified: two machines, a home router, the firewall question Windows asks at the first hosting, a real line, fights, people and cars that move, police, buildings (not in core yet), other species than DEEPMAW online (no models yet), the name tags over friends by eye, a gamepad on the page.
+NOT verified: two machines, a home router, the firewall question Windows asks at the first hosting, a real line, police, two PCs that really compute differently (Windows and Linux), other species than DEEPMAW online (no models yet), the name tags over friends by eye, a gamepad on the page.
 
 ## How friends find each other for free
 | way | cost | what friends do | state, source |
@@ -71,4 +112,6 @@ $GODOT --path godot demo/online_game.tscn -- --join=192.168.1.20
 (cd tools/port/net_test && dotnet run -c Release)   # rules, bad lines, rubbish, memory: about 15 s
 node tools/port/net_proof.js $PWD/godot 60 30 3   # real programs: about 30 s
 REAL=1 EXTRA="--r=3" node tools/port/net_proof.js $PWD/godot 60 30 3
+FIGHT=1 REAL=1 EXTRA="--r=3" node tools/port/net_proof.js $PWD/godot 150 30 3   # they fight: about a minute
+TOWN=1 REAL=1 EXTRA="--r=8" node tools/port/net_proof.js $PWD/godot 150 30 3    # they walk through houses
 ```

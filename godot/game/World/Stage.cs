@@ -16,7 +16,7 @@ public partial class Stage : Node3D
     public override void _Ready()
     {
         AddChild(look = new Look(hour, weather)); if (w.Town != null) look.Light(Lamps.Of(w.Town)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); if (w.Breaking != null) { AddChild(houses = HouseView.Of(w)); houses.Took = town.Open; } } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
-        foreach (var n in new Node3D[] { ground, town, crowd, food, plants }) if (n != null) OfHome.Add(n);
+        foreach (var n in new Node3D[] { ground, town, houses, crowd, food, plants }) if (n != null) OfHome.Add(n);
         Quality.Changed += Reach; Reach();
     }
     public override void _ExitTree() => Quality.Changed -= Reach;

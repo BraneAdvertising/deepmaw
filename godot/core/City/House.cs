@@ -64,6 +64,8 @@ public sealed class House
     public bool Has(int x, int y, int z) => (uint)x < (uint)Nx && (uint)y < (uint)Ny && (uint)z < (uint)Nz && Cells[At(x, y, z)] != 0;
     public bool Solid(float x, float y, float z) => Has(Field(Xs, x - X0), Field(Ys, y - Y0), Field(Zs, z - Z0));
     public (float X, float Y, float Z) Middle(int k) { int y = k / Layer, r = k - y * Layer; int i = r % Nx, j = r / Nx; return (X0 + (Xs[i] + Xs[i + 1]) / 2, Y0 + (Ys[y] + Ys[y + 1]) / 2, Z0 + (Zs[j] + Zs[j + 1]) / 2); }
+    /// <summary>Online: the rooms as the host has them.</summary>
+    public void Become(int k, bool there) { if (Cells[k] != 0 == there) return; Cells[k] = (byte)(there ? 1 : 0); Count += there ? 1 : -1; Version++; }
     public bool Take(int k) { if (Cells[k] == 0) return false; Cells[k] = 0; Count--; Version++; return true; }
 
     /// <summary>A number 0..1 that belongs to this room of this house for good.</summary>

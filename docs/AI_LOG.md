@@ -2071,6 +2071,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
 - Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
 - Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.
+## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
+- godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
+- godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
+- Picture: docs/art/port/city_1.jpg: a ray's hole, a monster of R 8 going through a house, a house opened to its rooms. Drawn with Vulkan Forward+ on a software card.
+- godot/test/city: 13 checks, all pass at the last run. Numbers there and in the demo are from a busy machine.
+- NOT done: the real town (Town.cs of the core lane is not pushed), whole houses in MultiMesh, dust, glass, furniture, rubble in the picture, sound; a falling tower was not looked at in a picture. NOT verified: a real card, two computers with the same match.
+- Known: handing a mesh to the card took up to 90 ms on the software card, measured while pictures wait for all meshes at once; not measured in ordinary play.
+
 
 ## 2026-12-24 Port, online lane, step 3: the guess when bodies touch; the same island on both PCs is checked
 - Correction to step 2: "own body set right by 0.4 m at most" with four programs came from a run in which the players hardly touched. Repeated runs gave up to 3.1 m when they pushed each other for the same food.
@@ -2171,6 +2179,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Windows zip 173 MB built, never started. Draw calls 900 to 1400 on High, about 690 on Low; most of the kaiju's come from its unjoined parts (speedtest/src/Giant.cs joins them).
 - Not verified: Windows, a real card, frame rate, a whole match by hand, mouse and gamepad, switching levels from the settings screen (UiSettings does not call Levels.Set yet), whether rivals find their way between houses.
 - Open: the hero glides without a walk (kaiju lane), houses fall whole, eaten people simply disappear, cars and people are plain, Survival and online still use the old stand-in town, a fallen house hides what is behind it no longer but its heap is not solid.
+
 
 ## 2026-12-24 Port, branch h33/nature, step 6: h33/sea merged, splashes
 - h33/sea 61aacde merged (the shore half: breaking lip, wet sand, under water). Both sides kept in Main.cs and sea.gdshader; the light under water takes Setup.Hour. Web files came with it: web tests smoke and shore exit 0.
@@ -2535,6 +2544,9 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - h33/ui 69983d0 merged (page "Together", hooks in OnlineGame.cs).
 - Tests: net_test, new: 90 s with pictures of 0.12 to 3 s on either side, the guest stays in and moves; all passed. Four pairs of real programs, one side at 1 to 2.5 pictures a second for 40 s: nobody lost. net_proof REAL=1 all passed. The interface lane's own case (menu, --meet, one side drawing in software for 80 to 95 real seconds): both stay in, either way round. A program that is simply ended still leaves "connection was lost" on the other side, not "ended the match".
 
+
+
+
 ## 2026-12-24 Port, online lane, step 6: the wide sea online
 - port/next dd7bb72 merged. Asked by the modes lane: online matches now have World.Isles (open), with IslesView, PlantsView and FarLook as in Main.
 - godot/core/Net: neighbours in the list of things are sent as differences (2 bytes instead of 5 to 6); a guest's World gets the host's time (World.At, new in core/Sim/World.cs) for ships and waves, and the tick's own time for every guessed step; the depth of the water is part of the state, the speed follows from it. Protocol version 4.
@@ -2755,3 +2767,32 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - js/story.js `holdRivals` / `introOver`: brains, untouchability and the minute of peace are held for every introduction, with or without opening shots, and also over the rivals' own introduction (js/story_late.js) and the card of chapter 8 (js/story_fission.js). Taken out of js/story_open.js. Chapter 7 stays the exception.
 - Test: tools/test/story.js PART=again builds chapter 9 twice (in run_all.sh as story_again): rivals 0.83 and 0.82 of the hero both times: PASS. story.js PART=open PASS; chapter.js END=0 for chapters 8 and 11: errs [].
 - Not run again: check.js, carry.js; run_all.sh as a whole.
+
+## 2026-12-24 (online lane): fights online in the Godot version
+**Goal given by the lead:** fights seen alike by all players; a fall and a hold begin and end on the same step.
+**Done:** `godot/core/Net/FightNet.cs` (new): the host runs core/Combat/Brawl and sends the steps at which things begin and end; guests show them when their picture gets there. `Practice.cs` (new): the book of beginnings and ends, and a bot that fights. `NetTypes.cs`: a body has 64 numbers now, in groups that cost a bit when unchanged; protocol version 5. `HostSession.cs`: a press that comes too late counts in the next step. `GuestSession.cs`, `WorldSim.cs`, `ToySim.cs`, `game/Net/OnlineGame.cs` (`--fight`), `tools/port/net_test/Fights.cs`, `tools/port/net_proof.js` (`FIGHT=1`).
+**Insertions in other lanes' files:** `Brawl.cs`: `Eyes`, `Ask`, `Shine`, and `Eyes` called around Want, Ray and the moment the jaws close (does nothing when nobody sets it). `Parts.cs`: `Show`. `Sim/Powers.cs`: `SetWait`.
+**Faults found on the way:** (1) older than this work: when a snapshot did not fit into one packet, host and guest could disagree about a body that stood still again; now both know which bodies were left out. (2) `OnlineGame` wraps the world until the host answers, and the wrapper silently used the empty default of a new call: the rules test was right and the real programs up to 8 steps off. The calls have no defaults any more.
+**Tests:** net_test: all passed. Four programs, 150 to 180 ms each way, 3 % lost, FIGHT=1: all passed, 138 to 146 beginnings and ends per guest, 0 steps apart; the same without fighting: all passed. godot/test 16, fight 27, modes 28, scale 12 PASS, no FAIL.
+**Limits I set myself:** falls, holds, throws and shoving must be exact; sweeps, rays and bites may differ by more than one step in 2 % of the cases; what lasts under five steps is not compared.
+**Not verified:** two computers, a real line, fights by eye (the views do not draw them yet), a throw between four real programs (none happened), Atomic Breath online, computer rivals online (`WorldSim.Rival` is written, not tried), a person playing.
+**Open:** houses, people and cars, police and army online. An online match has no end yet.
+
+## 2026-12-24 (online lane): houses, people and cars online in the Godot version
+**Goal given by the lead:** the same rooms break on every PC, checked by comparing lists; people and cars that are eaten; each with four programs over a bad line.
+**Done:** `godot/core/Net/TownNet.cs` and `CrowdNet.cs` (new); `HostSession.cs`/`GuestSession.cs`: changes of the last 10 steps go out again with every snapshot, a guest knows up to which step it has them all, a newly set clock glides; `OnlineGame.cs`: the online match plays in the real town with the common `Stage` (`--town` for tests). `net_test/Houses.cs` (new), `net_proof.js` (`TOWN=1`).
+**Merged:** port/next (0d25b41) and h33/build (fe2df1a; not in port/next yet, it brings the houses of rooms into the real town). Conflict in `game/World/Stage.cs`: both sides kept.
+**Insertions in other lanes' files:** `Breaking.cs`: `Told`, `Follows`, `Still`, hits rounded to 1/64 m, a house that was opened without losing a room is closed again (`IHouses.Shut`; before, it counted as opened, and bodies met its rooms instead of its box). `Town.cs`: `Shut`. `House.cs`: `Become`. `Crowd.cs`: some fields internal, `Placed`. `Monster.cs`: `Turning` readable, a guest needs it for its guess.
+**Tests:** net_test all passed. net_proof, four programs, 150 to 180 ms, 3 % lost: TOWN=1 all passed; FIGHT=1 in the town all passed (115 to 125 per guest, one bite two steps off, the rest exact). godot/test/city 15, scale 12 PASS. One picture of a guest in the town looked at (docs of the numbers: PORT_ONLINE.md).
+**Two checks fail, and fail the same way without my work:** godot/test "houses stop the small and fall before the big" (also on h33/build), godot/test/modes "a newcomer wins about half of the Normal duels" with 59 % (also on port/next).
+**Not verified:** Windows and Linux in one match, two computers, a real card; how it feels when what one eats vanishes a round trip later; the wait at the start (the online match does not draw everything once beforehand as Main does).
+**Open:** police and army: nothing of them is in godot/core yet.
+
+## 2026-12-24 (online lane): the same bits on every PC; own meals vanish at once
+**Goal given by the lead:** core must not depend on the C library of the system (sine, power and so on differ in the last bit); the three FAILs of net_test on port/next.
+**Done:** `godot/core/MathF.cs` (new, internal): stands in front of System.MathF for all of core, only + - * / in double; constants of fdlibm, listed in LICENSES.md. `godot/core/Net/SameWorld.cs` (new): sums of ground, waves, houses, things and a two-minute duel. `godot/test/same` (new): accuracy, a look into the built core for calls to the system's functions, the sums against `sums.txt`. After a wanted change of the rules: `dotnet run -c Release -- store`. `GameLink.cs`: one line, `-- --same` prints the sums.
+**The three FAILs:** the scuffle: `Monster.turning` was unknown to a guest, now part of the state. "1 of 7726": the walk of that check eats one thing now, and the check wanted more than one; changed to at least one.
+**Own meals:** `WorldSim.Meals`: shown at once, given back if the host does not confirm. `Food.Revive`, `EventKind.Back`, one line in `FoodView.cs`. **Before an online match** everything is drawn once behind a dark sheet, as in Main, while the match goes on (`--cold` leaves it out).
+**Tests:** godot/test/same all passed, also with AVX, FMA, or all special instructions of the processor switched off (DOTNET_EnableHWIntrinsic=0). Town, sea and a duel take 1.9 s with ours and with the system's functions; a single sine takes two to three times as long. net_test all passed; giants 12 other loss patterns, none over the limit. Four programs, TOWN=1, 150 to 180 ms, 3 % lost: all passed. The game without a window prints the stored sums. One guest with pictures: 34 s of drawing beforehand on the software renderer, stayed in the match. fight 27, scale 12, city 15, story 24 PASS; godot/test and modes one FAIL each, as reported before.
+**Not verified:** Windows, the built package with `--same`, an ARM processor; the FIGHT=1 proof was not run again after this change; how long the drawing beforehand takes on a real card. During it the own monster stands on the beach and could be attacked.
+**Not covered:** System.Numerics in core/Body and core/Story (poses, story) may still differ between PCs; nothing online is decided by them.

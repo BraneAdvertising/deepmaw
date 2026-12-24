@@ -14,6 +14,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     /// <summary>Houses that something has begun to break, as rooms (core/City/Breaking.cs). The others are whole boxes.</summary>
     public readonly Dictionary<int, House> Opened = new(); internal World World;
     House IHouses.Open(int id) { var h = new House(id, Buildings[id]); Opened[id] = h; return h; }
+    void IHouses.Shut(int id) => Opened.Remove(id);
     void IHouses.Gone(int id) { var b = Buildings[id]; b.Down = MathF.Max(0.001f, World?.Time ?? 1); Buildings[id] = b; }
     public const float BlockW = 88, BlockD = 56, Street = 16, PitchX = BlockW + Street, PitchZ = BlockD + Street, HalfBoulevard = 22, Walk = 3.2f;
     public const int Cols = 16, Rows = 22, HalfCols = Cols / 2, HalfRows = Rows / 2;

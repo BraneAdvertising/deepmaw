@@ -38,7 +38,7 @@ public sealed class Monster
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
     public Frenzy Frenzy;
-    int lastFoot; float turning; readonly int[] near = new int[256];
+    int lastFoot; float turning; /* online: part of the state a guest guesses from */ public float Turning { get => turning; set => turning = value; } readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }

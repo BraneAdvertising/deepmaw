@@ -3,6 +3,7 @@
 Everything here is allowed in a commercial game. Rules: docs/PORT.md, rule 7.
 | item | author | source | licence | version / date | our files | changes |
 |---|---|---|---|---|---|---|
+| fdlibm (polynomials of sine, exponential, logarithm, arc tangent) | Sun Microsystems, Inc. | https://www.netlib.org/fdlibm/ | fdlibm notice: use, copy, modify and distribute freely if the notice is kept; the notice stands in the file | 5.3 | godot/core/MathF.cs | written anew in C#, only the constants and the way of reducing are theirs |
 | Godot Engine 4.8 | Godot Engine contributors | https://godotengine.org | MIT | 4.8 stable | engine | none |
 | Coral Ground 02 (colour, normals, 1k) | Rob Tuytel, Poly Haven | https://polyhaven.com/a/coral_ground_02 | CC0 1.0 (https://polyhaven.com/license, read 2026-12-24) | fetched 2026-12-24 | godot/assets/sea/coral_ground_02_*.jpg | renamed only |
 | Inter (variable font) | The Inter Project Authors | https://github.com/google/fonts/tree/main/ofl/inter (from https://github.com/rsms/inter) | SIL Open Font License 1.1, text in godot/ui/fonts/Inter-OFL.txt | 4.1, fetched 2026-12-24 | godot/ui/fonts/Inter.ttf | file renamed, content unchanged |
