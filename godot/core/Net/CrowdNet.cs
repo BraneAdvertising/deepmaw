@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using Deepmaw.Core;
+using Deepmaw.Core.Modes;
 
 namespace Deepmaw.Net;
 
@@ -19,7 +20,7 @@ public sealed partial class WorldSim
     private void Few16(int seat, ref BitWriter w, int bits)
     {
         Crowd? c = World.Crowd; if (c == null || c.People + c.Cars == 0 || c.People > 4096 || c.Cars > 512 || w.Bits + 5 + OneBits > bits) { w.U(0, 5); return; }
-        _toldAt ??= new int[NetConst.MaxPlayers][]; int[] told = _toldAt[seat] ??= new int[c.People + c.Cars]; Monster? me = null; for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat && i < World.Monsters.Count) me = World.Monsters[i]; float mx = me?.X ?? 0, mz = me?.Z ?? 0, near = 8 * (me?.R ?? 1) + 15;
+        _toldAt ??= new int[NetConst.MaxPlayers][]; int[] told = _toldAt[seat] ??= new int[c.People + c.Cars]; Monster? me = null; for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat && i < World.Monsters.Count) me = World.Monsters[i]; Person? walker = At(seat); float mx = walker?.X ?? me?.X ?? 0, mz = walker?.Z ?? me?.Z ?? 0, near = walker != null ? 60 : 8 * (me?.R ?? 1) + 15;
         int n = 0, most = Math.Min(Few, (bits - w.Bits - 5) / OneBits); bool[] alive = World.Food.Alive;
         for (int i = 0; i < told.Length; i++)
         {

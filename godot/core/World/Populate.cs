@@ -13,7 +13,7 @@ public static class Populate
         if (animals) for (int i = 0; i < 1400; i++) { float th = r.Range(0, Num.Tau), d = I.CoastAt(th) - r.Range(1, 26); Animal(MathF.Cos(th) * d, MathF.Sin(th) * d, r.Range(0.03f, 0.22f)); }
         // more of them where the boulevard meets the sea: the first meals
         if (animals) for (int i = 0; i < 220; i++) { float x = r.Range(-45, 45), z = I.CoastAt(MathF.PI / 2) - r.Range(0.5f, 30); if (I.Inland(x, z) > 0.5f) Animal(x, z, r.Range(0.05f, 0.3f)); }
-        w.Crowd = new Crowd(w, t); w.Systems.Add(w.Crowd); w.Systems.Add(w.Furniture = new Furniture(w, t)); t.World = w; w.Systems.Add(w.Breaking = new Breaking(w, t)); Scatter.Rocks(w); Waters.Fill(w);
+        w.Crowd = new Crowd(w, t); w.Systems.Add(w.Crowd); w.Systems.Add(w.Furniture = new Furniture(w, t)); w.Crowd.Seat(w.Furniture); t.World = w; w.Systems.Add(w.Breaking = new Breaking(w, t)); Scatter.Rocks(w); Waters.Fill(w); w.Poles = new Poles(w, t);
         void Animal(float x, float z, float s) => w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), s);
     }
 }

@@ -15,9 +15,9 @@ public sealed class FightView
     public bool Still;
     float weight, held, look, side = 1; Monster foe;
 
-    public void Follow(World w, Monster who, float yaw, float arm, float dt)
+    public void Follow(World w, Brawl fights, Monster who, float yaw, float arm, float dt)
     {
-        var b = w?.Fights; var me = b?[who.Id]; bool fire = me != null && (me.RayTime > 0 || me.Charge >= 0); var now = me == null || fire || Still || !who.Alive ? null : Foe(w, b, who, me);
+        var b = fights ?? w?.Fights; var me = b?[who.Id]; bool fire = me != null && (me.RayTime > 0 || me.Charge >= 0); var now = me == null || fire || Still || !who.Alive ? null : Foe(w, b, who, me);
         if (now != null) { if (foe != now && weight < 0.2f) look = 0; foe = now; held = 0.8f; } else if ((held -= dt) <= 0 || fire) held = 0;
         bool on = held > 0 && foe is { Alive: true }; weight = Num.Damp(weight, on ? 1 : 0, on ? 3 : 1.8f, dt);
         if (!on) { Swing = Num.Damp(Swing, 0, 1.8f, dt); Shift = Shift.Lerp(Vector3.Zero, 1 - MathF.Exp(-1.8f * dt)); Far = Num.Damp(Far, 1, 1.8f, dt); return; }
@@ -34,7 +34,8 @@ public sealed class FightView
         Monster best = null; float bd = 1e9f; foreach (var o in w.Monsters)
         {
             if (o == who || !o.Alive || b[o.Id] is not { } a || o.R < 0.3f * who.R || o.R > 3 * who.R) continue; float d = MathF.Sqrt((o.X - who.X) * (o.X - who.X) + (o.Z - who.Z) * (o.Z - who.Z)); if (d > 7 * MathF.Max(o.R, who.R) || d > bd) continue;
-            if (a.Foe == who.Id || a.HurtBy == who.Id && w.Time - a.HurtAt < 6 || me.HurtBy == o.Id && w.Time - me.HurtAt < 6) { bd = d; best = o; }
+            bool ahead = b.Open && d < 3.4f * MathF.Max(o.R, who.R) && MathF.Cos(Num.AngDiff(who.Yaw, MathF.Atan2(o.X - who.X, o.Z - who.Z))) > 0.3f;   /* before the first blow as well */
+            if (ahead || me.Victim == o.Id || a.Victim == who.Id || a.Foe == who.Id || a.HurtBy == who.Id && w.Time - a.HurtAt < 6 || me.HurtBy == o.Id && w.Time - me.HurtAt < 6) { bd = d; best = o; }
         }
         return best;
     }

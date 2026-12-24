@@ -5,7 +5,7 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>The sea from below. SCENE=res://demo/under.tscn bash tools/port/shot.sh out.png --off=120 --up=2 --turn=0 --pitch=0.05 --hour=13 --t=20 [--r=1: a DEEPMAW of that size] [--gale=1]
-/// off: metres from the waterline, up: metres over the bed (--deep=0.1 instead: that far under the surface), turn: 0 looks out to sea, --reef=6: that many metres before the nearest large reef head (--weed=kelp or grass: before that); --swim=3: the lens moves on that fast and turns, for the cost of the reef in motion; hour above 20: moonlight; --animal=shoal|turtle|manta|shark|whale|squid [--beside=1.3: that many of its lengths away, --round=0.9: angle from its nose; --prey=1: a DEEPMAW of that size where it hunts] [--wreck=Bow|Stern|Trawler|Plane|Bones; --hunter=GreatWhite --long=6: one of core/Combat/Hunters as well]</summary>
+/// off: metres from the waterline, up: metres over the bed (--deep=0.1 instead: that far under the surface), turn: 0 looks out to sea, --reef=6: that many metres before the nearest large reef head (--weed=kelp or grass: before that); --swim=3: the lens moves on that fast and turns, for the cost of the reef in motion; hour above 20: moonlight; --animal=shoal|turtle|manta|shark|whale|squid [--beside=1.3: that many of its lengths away, --round=0.9: angle from its nose; --prey=1: a DEEPMAW of that size where it hunts] [--full: with all animals and real corals; --wreck=Bow|Stern|Trawler|Plane|Bones; --hunter=GreatWhite --long=6: one of core/Combat/Hunters as well]</summary>
 public partial class UnderDemo : Node3D
 {
     SeaView view; UnderWater water; ReefView corals; Drift drift; SeaLifeView life; GlowView glow; Monster hero; Camera3D cam; Core.Sea sea; Island isle; float t; int frames; Reef.Piece at0; string shot; bool deepSet;
@@ -25,6 +25,7 @@ public partial class UnderDemo : Node3D
         {
             var w = new World(7); Scatter.Fill(w); AddChild(new WreckView(w)); foreach (var q in w.Wrecks.All) GD.Print(q.ToString()); var o = w.Wrecks.All.Find(q => q.Kind == hulk); float b = o.Yaw + Main.ArgF("round", 0.9f), far = Main.ArgF("beside", 0.8f) * o.Long; var c = new Vector3(o.X, o.Y + 0.12f * o.Long, o.Z); var from = c + new Vector3(MathF.Sin(b) * far, Main.ArgF("over", 0.12f) * o.Long, MathF.Cos(b) * far); from.Y = MathF.Max(from.Y, isle.HeightAt(from.X, from.Z) + 0.8f); cam.LookAtFromPosition(from, c);
         }
+        if (Main.Arg("full") != null) { var w = new World(7); Scatter.Fill(w); w.At((long)(t * 60)); AddChild(life = new SeaLifeView(w) { Time = t }); }
         if (Enum.TryParse<SeaLife.Kind>(Main.Arg("animal"), true, out var kind))
         {
             var w = new World(7); Scatter.Fill(w); w.Life.Hunting = true; w.At((long)(t * 60)); AddChild(life = new SeaLifeView(w) { Time = t }); float near = 1e9f; int one = -1; for (int i = 0; i < w.Life.All.Count; i++) { if (w.Life.All[i].Kind != kind) continue; var q = w.Life.Place(i, t); float f = (q.X - x) * (q.X - x) + (q.Z - z) * (q.Z - z); if (f < near) { near = f; one = i; } }

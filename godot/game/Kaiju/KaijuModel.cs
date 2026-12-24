@@ -12,7 +12,7 @@ public sealed class KaijuModel
     public readonly Rig Rig; readonly string path; readonly Species who; static readonly Color[] light = { new(0.22f, 0.94f, 1), new(1, 0.23f, 0.29f), new(1, 0.69f, 0.23f), new(0.71f, 1, 0.23f) }; static readonly Dictionary<(Species, int), KaijuModel> made = new();
     public static KaijuModel Of(Species s, int form) => made.TryGetValue((s, form), out var m) ? m : made[(s, form)] = new KaijuModel(s, form);
     /// <summary>The model of a form: in an exported game the one that is joined already (KaijuBake), in a working copy the .glb.</summary>
-    public static string File(Species s, int form) { string n = $"{s.ToString().ToLowerInvariant()}_f{form}", j = $"{Joined}{n}.scn"; return ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
+    public static string File(Species s, int form) { string n = $"{s.ToString().ToLowerInvariant()}_f{form}", j = $"{Joined}{n}.scn"; return Prepared.Forms is { } own && FileAccess.FileExists(own + n + ".scn") ? own + n + ".scn" : ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
     public const string Joined = "res://assets/kaiju/joined/";
     KaijuModel(Species s, int form)
     {
@@ -48,7 +48,7 @@ public sealed class KaijuModel
     StandardMaterial3D Plain(string part)
     {
         var orm = Picture("orm"); var m = new StandardMaterial3D { ResourceName = part, AlbedoTexture = Picture("skin"), NormalEnabled = true, NormalTexture = Picture("relief"), NormalScale = Bump, RoughnessTexture = orm, RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Green, Roughness = 1, MetallicTexture = orm, MetallicTextureChannel = BaseMaterial3D.TextureChannel.Blue, Metallic = 1, AOEnabled = true, AOTexture = orm, AOTextureChannel = BaseMaterial3D.TextureChannel.Red, EmissionEnabled = true, EmissionTexture = Picture("light"), Emission = Colors.White, EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
-        if (part == "fur") { m.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor; m.AlphaScissorThreshold = 0.42f; m.CullMode = BaseMaterial3D.CullModeEnum.Disabled; } return m;
+        if (part == "fur") { m.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor; m.AlphaScissorThreshold = 0.5f; m.CullMode = BaseMaterial3D.CullModeEnum.Disabled; } return m;
     }
     static T Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) { var r = Find<T>(c); if (r != null) return r; } return null; }
 }

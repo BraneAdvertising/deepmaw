@@ -58,13 +58,14 @@ public partial class Look : Node3D
     public void Use(LookLevel l)
     {
         Level = l; if (env == null) return;
+        env.Sky.RadianceSize = l.Dome < 1000 ? Sky.RadianceSizeEnum.Size128 : Sky.RadianceSizeEnum.Size256;   // 26 MB less on Low and Medium (demo/look.tscn -- --mem)
         next?.QueueFree(); next = null; SkyDome Make(bool quiet) { Aim(); var d = new SkyDome(l.Dome, 16) { Quiet = quiet, Sun = SunDir, Cover = Cover(), Heavy = Now.Dark * Now.Dark }; if (quiet) d.Km = dome.Km; AddChild(d); return d; }
         if (dome == null) { dome = Make(false); dome.Changed = Pictures; Pictures(); } else if (dome.Size != l.Dome) next = Make(true);   // the old clouds stay until the new picture is whole
         env.SsaoRadius = MathF.Min(16, 1.6f * far); env.SsaoIntensity = 1.8f; env.SsaoPower = 1.4f; env.SsrMaxSteps = Math.Max(8, l.MirrorSteps); env.SsrFadeIn = 0.1f; env.SsrFadeOut = 1.5f; env.SsrDepthTolerance = 0.6f; rain.Count(l.Drops);
         if (lamps != null) lamps.Lights = l.Lights;
     }
     /// <summary>Street lamps: (foot of the pole, where the head points).</summary>
-    public void Light(System.Collections.Generic.List<(Vector3, float)> places) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Lights = Level.Lights }); }
+    public void Light(System.Collections.Generic.List<(Vector3, float)> places, System.Func<int, bool> stands = null) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Stands = stands, Lights = Level.Lights }); }
     /// <summary>Pipelines the renderer has compiled so far.</summary>
     public static long Compiled() { long n = 0; foreach (var i in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += (long)RenderingServer.GetRenderingInfo(i); return n; }
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>
@@ -81,7 +82,7 @@ public partial class Look : Node3D
     void Apply()
     {
         skyToo = !last.Equals(skyLast) || !(MathF.Abs(Hour - skyAt) < .012f); if (skyToo) { skyAt = Hour; skyLast = last; } Aim(); var t = Tone; float d = Now.Dark;
-        sun.LookAtFromPosition(Vector3.Zero, -SunDir); sun.LightColor = C(t.Sun); sun.LightEnergy = t.Power * Mathf.SmoothStep(-0.01f, 0.05f, SunDir.Y); sun.Visible = sun.LightEnergy > 0.004f; sun.LightVolumetricFogEnergy = 1.2f; sun.ShadowOpacity = 1 - 0.75f * d * d; sun.LightSpecular = 0.7f * (1 - 0.95f * d);
+        sun.LookAtFromPosition(Vector3.Zero, -SunDir); sun.LightColor = C(t.Sun); sun.LightEnergy = t.Power * Mathf.SmoothStep(-0.01f, 0.05f, SunDir.Y); sun.Visible = sun.LightEnergy > 0.004f; sun.LightVolumetricFogEnergy = 1.2f; sun.ShadowOpacity = 1 - 0.75f * d * d; sun.LightSpecular = 0.7f * (1 - 0.95f * d) * (1 - t.Night * Mathf.SmoothStep(0.1f, 0.5f, d)); /* no moon in the puddles under rain clouds: it was a white spot that stayed at one place of the screen */
         void S(string n, Variant v) { if (skyToo) sky.SetShaderParameter(Names.Of(n), v); }
         S("top", t.Top); S("horizon", t.Hor); S("away", t.Away); S("mid", t.Mid); S("ground", t.Ground); S("sun_col", t.Sun * MathF.Min(1, t.Power / 1.7f) * (1 - t.Night) * (1 - .97f * d)); S("disc", 1 - d); S("night", t.Night * (1 - 0.9f * Mathf.SmoothStep(0.2f, 0.7f, d))); S("lit", t.Lit); S("shade", t.Shade); S("city", new Vector3(.017f, .0145f, .0135f) * t.Night * d);
         env.AmbientLightSkyContribution = 1 - (.10f + .32f * Mathf.SmoothStep(.05f, .40f, t.Up)) /* a low sun leaves the shade to the blue sky */ * (1 - t.Night) * (1 - d); env.AmbientLightColor = C((t.Sun * MathF.Min(1, t.Power / 2.6f) * new Vector3(.95f, .92f, .86f) + t.Away * .35f) * .62f); env.AmbientLightEnergy = t.Ambient * (1 + .25f * (1 - t.Night) * (1 - d));   /* shade is not lit by the blue sky alone: sunlit walls and streets give warm light back */ env.TonemapExposure = t.Exposure; env.GlowIntensity = 0.30f + 0.10f * t.Night; env.GlowBloom = 0.01f; env.AdjustmentContrast = 1.05f; env.AdjustmentSaturation = 1.22f - 0.12f * d - (.22f - .19f * d) * t.Night; /* by moonlight colours fade */
