@@ -59,7 +59,7 @@ public partial class SettingsPanel : VBoxContainer
     {
         Slide("Volume", 0, 1, 0.05f, UiSettings.Volume, Pc, v => UiSettings.Volume = v, "sound"); Slide("Music", 0, 1, 0.05f, UiSettings.Music, Pc, v => UiSettings.Music = v, "sound"); Slide("Effects", 0, 1, 0.05f, UiSettings.Effects, Pc, v => UiSettings.Effects = v, "sound"); Slide("Voices", 0, 1, 0.05f, UiSettings.Voices, Pc, v => UiSettings.Voices = v, "sound");
         Toggle("New music", "Off", "On", UiSettings.NewMusic, v => UiSettings.NewMusic = v, "sound");
-        Pick("Subtitles", new[] { ("0.85", "Small"), ("1", "Normal"), ("1.35", "Large") }, UiSettings.Subtitles < 0.95f ? "0.85" : UiSettings.Subtitles > 1.1f ? "1.35" : "1", v => UiSettings.Subtitles = Num(v), "subtitles");
+        Pick("Subtitles", new[] { ("0", "Off"), ("0.85", "Small"), ("1", "Normal"), ("1.35", "Large") }, UiSettings.Subtitles < 0.5f ? "0" : UiSettings.Subtitles < 0.95f ? "0.85" : UiSettings.Subtitles > 1.1f ? "1.35" : "1", v => UiSettings.Subtitles = Num(v), "subtitles"); Pick("Behind them", new[] { ("0", "Nothing"), ("0.76", "Dark"), ("1", "Black") }, UiSettings.SubField < 0.3f ? "0" : UiSettings.SubField > 0.9f ? "1" : "0.76", v => UiSettings.SubField = Num(v), "subtitles");
     }
     void Controls()
     {

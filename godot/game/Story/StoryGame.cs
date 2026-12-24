@@ -150,6 +150,7 @@ public partial class StoryGame : Node3D
     void End()
     {
         var hero = Me;         bool won = Run.Act == Core.Story.Act.Won; var next = StoryMap.After(Chapter); var check = Run.Profile.Check?.Chapter == Chapter.Id ? Run.Profile.Check : null; var r = new EndResult { Won = won, Title = won ? "Chapter complete" : "Chapter failed", Line = won ? Chapter.After : "You have fallen too often.", HeightM = Growth.ModelHeight * hero.PeakR, Eaten = hero.Eaten, Time = $"{(int)Run.Seconds / 60}:{(int)Run.Seconds % 60:00}", News = Run.Rewards == null ? "" : Words.Of(Run.Rewards) };
+        r.Hero(hero, "");
         for (int i = 0; i < Math.Min(Run.GoalCount, ui.Hud.S.Goals.Count); i++) r.Goals.Add((ui.Hud.S.Goals[i].Text, Run.Met(i))); (string, Action) Go(string t, Chapter c, Checkpoint from) => (t, () => Open(c, from)); var menu = ("Main menu", (Action)(() => GetTree().ChangeSceneToFile("res://game/start.tscn")));
         r.Buttons = won ? next is { Ready: true } ? new[] { Go($"Chapter {next.N}: {next.Title}", next, null), menu } : new[] { menu, Go("Play it again", Chapter, null) } : check != null ? new[] { Go("From the checkpoint", Chapter, check), ("From the start", () => { Run.Profile.Check = null; if (dir == null && bot == null) Keep.Save(); Open(Chapter, null); }), menu } : new[] { Go("Try again", Chapter, null), menu };
         if (Linked != null)

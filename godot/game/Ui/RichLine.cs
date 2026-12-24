@@ -11,6 +11,7 @@ public partial class RichLine : Control
     readonly List<Bit> bits = new(); int size = 18, lines = 1; bool pad; float wide, lineH; readonly List<float> widths = new();
     public string Said { get; private set; } = "";
     static readonly StyleBoxFlat Field = UiStyle.Box(new Color(0.012f, 0.03f, 0.04f, 0.76f), 4);
+    protected virtual StyleBox Under => Field;
     public RichLine() { MouseFilter = MouseFilterEnum.Ignore; }
 
     static Font F(Kind k) => UiStyle.Font(k == Kind.Plain ? 600 : 850); int Px(Kind k) => k is Kind.Cap or Kind.Who ? (int)(size * 0.8f) : size;
@@ -30,7 +31,7 @@ public partial class RichLine : Control
     }
     public override void _Draw()
     {
-        if (bits.Count == 0) return; DrawStyleBox(Field, new Rect2(Vector2.Zero, Size));
+        if (bits.Count == 0) return; if (Under is { } f) DrawStyleBox(f, new Rect2(Vector2.Zero, Size));
         foreach (var b in bits)
         {
             float x = Size.X / 2 - widths[b.Line] / 2 + b.X, y = 7 + (b.Line + 0.5f) * lineH; int px = Px(b.K); float foot = y + px * 0.36f;
