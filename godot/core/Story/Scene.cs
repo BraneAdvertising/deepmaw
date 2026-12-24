@@ -4,9 +4,10 @@ namespace Deepmaw.Core.Story;
 /// <summary>
 /// What a camera place is measured from. Hero: x = the angle round it from where it faces (radians), y = height and z = distance in its own size R; the look point (0, height in R, 0).
 /// Shore: x metres along the coast, y metres above ground or sea, z metres out to sea (negative: inland), from where the hero starts. Reel: x across the view, y above the sea, z metres from the device toward the shore.
+/// Avenue: a long street of the town, Street: the one the hero steps out on; x to the side, y above the ground, z metres along it.
 /// Witness: from a bystander, z toward the hero, x to the side; the look point: z = 0 the bystander .. 1 the hero, y above the ground.
 /// </summary>
-public enum Stand { Hero, Shore, Reel, Witness }
+public enum Stand { Hero, Shore, Reel, Witness, Avenue, Street }
 public readonly record struct Cam(Stand Stand, Vector3 Eye, Vector3 Look, float Fov);
 
 public enum CueKind
@@ -81,6 +82,9 @@ public sealed class Places
         this.w = w; this.hero = hero; Home = new(hero.X, 0, hero.Z); HomeYaw = hero.Yaw; Out = new(MathF.Cos(angle), 0, MathF.Sin(angle)); Along = new(-Out.Z, 0, Out.X);
         Device = Home + 540 * Out; Deep = Home + 1240 * Out; Deep.Y = w.Island.HeightAt(Deep.X, Deep.Z) + 9 * hero.R;
     }
+    Vector3 avenue, street, ahead;
+    /// <summary>Chapter 3: the crossing where the hero steps out and the way inland along its street.</summary>
+    public void Streets(float x, float z, float dx, float dz) { ahead = new(dx, 0, dz); street = new Vector3(x, 0, z) - 20 * ahead; avenue = new Vector3(x, 0, z) + new Vector3(-dz, 0, dx) * Scatter.Block - 64 * ahead; }
     public Vector3 HeroAt => Sunk ? Deep : new(hero.X, hero.Y, hero.Z); public float HeroYaw => Sunk ? MathF.Atan2(-Out.X, -Out.Z) : hero.Yaw;
     float Floor(float x, float z) => MathF.Max(0, w.Island.HeightAt(x, z));
     public (Vector3 Eye, Vector3 Look, float Fov) Set(in Cam c)
@@ -90,6 +94,7 @@ public sealed class Places
         switch (c.Stand)
         {
             case Stand.Shore: return (Shore(c.Eye), Shore(c.Look), c.Fov);
+            case Stand.Avenue: case Stand.Street: { var o = c.Stand == Stand.Avenue ? avenue : street; var side = new Vector3(-ahead.Z, 0, ahead.X); Vector3 P(Vector3 p) { var q = o + p.Z * ahead + p.X * side; q.Y = Floor(q.X, q.Z) + p.Y; return q; } return (P(c.Eye), P(c.Look), c.Fov); }
             case Stand.Reel: return (Reel(c.Eye), Reel(c.Look), c.Fov);
             case Stand.Witness:
             {

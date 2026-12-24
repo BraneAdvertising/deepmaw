@@ -7,7 +7,9 @@ namespace Deepmaw;
 /// <summary>Mouse, keys and gamepad become one Command. Actions live in Godot's input map, so the settings screen can change them.</summary>
 public partial class Controls : Node
 {
-    readonly ChaseCamera camera; Vector2 mouse;
+    readonly ChaseCamera camera; Vector2 mouse; readonly System.Collections.Generic.Dictionary<string, ulong> press = new();
+    /// <summary>A press lasts a few pictures: at 144 a second not every picture has a step of the rules. The rules take it once.</summary>
+    bool Press(string a) { if (!InputMap.HasAction(Names.Of(a))) return false; ulong now = Time.GetTicksMsec(); if (Input.IsActionJustPressed(Names.Of(a))) press[a] = now + 50; return press.TryGetValue(a, out var end) && now < end; }
     public float MouseSpeed = 0.0026f, StickSpeed = 2.6f; public bool InvertY;
     public Controls() { }
     public Controls(ChaseCamera c) { camera = c; }
@@ -33,18 +35,16 @@ public partial class Controls : Node
         else if (e.IsActionPressed("zoom_out")) camera.Zoom = Math.Min(2.2f, camera.Zoom * 1.1f);
         else if (e.IsActionPressed("pause")) Input.MouseMode = Input.MouseMode == Input.MouseModeEnum.Captured ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
-    /* made once: a text that becomes a name in every picture is garbage with a finalizer, 40 to 80 KB a second */
-    static readonly StringName NLookLeft = "look_left", NLookRight = "look_right", NLookUp = "look_up", NLookDown = "look_down", NLeft = "left", NRight = "right", NBack = "back", NForward = "forward", NRun = "run", NJump = "jump", NBite = "bite", NSweep = "sweep", NBreath = "breath", NGuard = "guard";
 
     public Command Read()
     {
-        var stick = Input.GetVector(NLookLeft, NLookRight, NLookUp, NLookDown) * StickSpeed * (float)GetProcessDeltaTime();
+        var stick = Input.GetVector(Names.Of("look_left"), Names.Of("look_right"), Names.Of("look_up"), Names.Of("look_down")) * StickSpeed * (float)GetProcessDeltaTime();
         camera.Yaw -= mouse.X * MouseSpeed + stick.X; camera.Pitch = Math.Clamp(camera.Pitch + (mouse.Y * MouseSpeed + stick.Y) * (InvertY ? -1 : 1), -0.25f, 1.35f); mouse = Vector2.Zero;
-        var mv = Input.GetVector(NLeft, NRight, NBack, NForward); float s = MathF.Sin(camera.Yaw), c = MathF.Cos(camera.Yaw);
+        var mv = Input.GetVector(Names.Of("left"), Names.Of("right"), Names.Of("back"), Names.Of("forward")); float s = MathF.Sin(camera.Yaw), c = MathF.Cos(camera.Yaw);
         return new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
-            Run = Input.IsActionPressed(NRun), Jump = Input.IsActionPressed(NJump), Bite = Input.IsActionPressed(NBite), Sweep = Input.IsActionPressed(NSweep), Breath = Input.IsActionPressed(NBreath), Guard = Input.IsActionPressed(NGuard),
+            Run = Ui.UiSettings.Held("run"), Dash = Press("run"), Stomp = Press("jump"), Atomic = Press("atomic"), Up = Input.IsActionPressed(Names.Of("jump")), Down = InputMap.HasAction(Names.Of("dive")) && Ui.UiSettings.Held("dive"), Jump = Input.IsActionPressed(Names.Of("jump")), Bite = Input.IsActionPressed(Names.Of("bite")) && (!Ui.UiSettings.HoldToTap || Time.GetTicksMsec() % 180 < 60), Sweep = Input.IsActionPressed(Names.Of("sweep")), Breath = Ui.UiSettings.Held("breath"), Guard = Ui.UiSettings.Held("guard"),
         };
     }
 }

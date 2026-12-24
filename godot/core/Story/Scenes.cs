@@ -36,7 +36,7 @@ public static class Scenes
             new(f.T + 0.2f, Reel(170, 430, 16, 10, 0, 125, 60), Reel(130, 470, 30, 10, 0, 140, 57), f.Done) { Shake = 0.004f },
             new(0.7f, Reel(130, 470, 30, 10, 0, 140, 57), Reel(130, 470, 30, 10, 0, 140, 57), g.Done),
             new(h.T + 0.65f, Hero(0.75f, 15, 5, 1.4f, 40), Hero(0.35f, 5.5f, 1.7f, 1.5f, 38), h.Done),
-            new(i.T + 0.3f, Hero(0.6f, 10, 2.2f, 1.2f, 42), Hero(0.2f, 6.4f, 1.5f, 1.3f, 42), i.Done),
+            new(i.T + 0.3f, Hero(1.75f, 10.5f, 2.6f, 1.1f, 42), Hero(1.3f, 7, 1.9f, 1.25f, 42), i.Done),
         }) { SkipTo = 8 };
     }
 
@@ -53,18 +53,21 @@ public static class Scenes
             }
         }
         var card = new Row(v, 0.4f); card.Do(CueKind.Rise).Do(CueKind.Fade, 0, 0.3f); if (o.Length == 0 && c.N > 1) card.Card(c.Title, $"CHAPTER {c.N}", 2.6f, 2.2f); if (since.Length > 0) card.Say(since, 0.25f); card.Say(tip, 0.1f);
-        shots.Add(new(card.T, Hero(0.9f, 8.4f, 2.1f, 1.25f, 44), Hero(0.4f, 6.6f, 1.7f, 1.3f, 44), card.Done) { Slow = 0.6f }); return new("opening", shots.ToArray()) { SkipTo = shots.Count - 1 };
+        bool small = c.N == 1;   /* a hatchling is filmed along the beach: looking out to sea the lens would stand below the crests */
+        shots.Add(new(card.T, small ? Hero(1.3f, 8.4f, 2.2f, 1.2f, 44) : Hero(0.9f, 8.4f, 2.1f, 1.25f, 44), small ? Hero(1.05f, 6.8f, 1.9f, 1.25f, 44) : Hero(0.4f, 6.6f, 1.7f, 1.3f, 44), card.Done) { Slow = 0.6f }); return new("opening", shots.ToArray()) { SkipTo = shots.Count - 1 };
     }
     readonly record struct View(Cam From, Cam To, int Lines, float Least = 0);
     static View[] Of(string chapter) => chapter switch
     {
         /* a holiday beach at sunset, seen from the dunes, along the sand, and then from the water */
         "beach" => new View[] { new(Shore(104, -78, 19, -60, 6, 0, 46), Shore(76, -70, 12, -60, 6, 0, 42), 1, 4), new(Shore(-34, -38, 1.9f, 70, 24, 1, 42), Shore(-26, -36, 1.7f, 70, 14, 1, 40), 1), new(Shore(26, 30, 0.7f, 4, -40, 3, 44), Shore(14, 16, 0.5f, 0, -40, 3, 40), 1) },
+        /* a street downtown at night, then low over the asphalt, at the height of what is coming */
+        "wanted" => new View[] { new(new(Stand.Avenue, new(0, 13, 4), new(0, 8, 150), 48), new(Stand.Avenue, new(0, 8, 22), new(0, 7, 150), 46), 2), new(new(Stand.Street, new(2.5f, 0.7f, 6), new(-2, 5, 90), 52), new(Stand.Street, new(2.5f, 0.8f, 16), new(-2, 5, 90), 50), 1) },
         _ => Array.Empty<View>(),   // chapter 1 has none: the newsreel is its opening
     };
 
     /// <summary>The first one to notice: a gull, and this is what it sees.</summary>
-    public static Scene Gull(Voice v) { var r = new Row(v, 0.2f).Say("A gull circles overhead, doing arithmetic."); return new("gull", new Shot[] { new(MathF.Max(4, r.T), Hero(2.2f, 6, 9, 0, 40), Hero(0.7f, 5.2f, 6.4f, 0.4f, 32), r.Done) { Slow = 0.6f } }); }
+    public static Scene Gull(Voice v) { var r = new Row(v, 0.2f).Say("A gull circles overhead, doing arithmetic."); return new("gull", new Shot[] { new(MathF.Max(4, r.T), Hero(2.6f, 9, 30, 0, 30), Hero(1.5f, 7, 21, 0, 24), r.Done) { Slow = 0.6f } }); }
     /// <summary>Somebody on the beach looks twice, and the beach empties.</summary>
     public static Scene Lifeguard(Voice v)
     {

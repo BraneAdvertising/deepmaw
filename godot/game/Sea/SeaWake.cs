@@ -25,8 +25,12 @@ public sealed class SeaWake
     const int Marks = 384; readonly float[] mx = new float[Marks], mz = new float[Marks], ox = new float[Marks], oz = new float[Marks], age = new float[Marks], mr = new float[Marks], mk = new float[Marks]; int nextMark; readonly System.Collections.Generic.Dictionary<int, (float x, float z)> last = new();
     void Drop(Monster m, float pace)
     {
-        if (last.TryGetValue(m.Id, out var l)) { float dx = m.X - l.x, dz = m.Z - l.z; if (dx * dx + dz * dz < 0.06f * m.R * m.R) return; } last[m.Id] = (m.X, m.Z);
-        float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), v = 0.36f * m.SpeedNow; foreach (float e in stackalloc float[] { -1, 1 }) { int i = nextMark; nextMark = (i + 1) % Marks; mx[i] = m.X + 0.4f * m.R * s + e * 0.55f * m.R * c; mz[i] = m.Z + 0.4f * m.R * c - e * 0.55f * m.R * s; ox[i] = e * c * v; oz[i] = -e * s * v; age[i] = 0; mr[i] = m.R; mk[i] = pace; }
+        if (last.TryGetValue(m.Id, out var l)) { float dx = m.X - l.x, dz = m.Z - l.z, d2 = dx * dx + dz * dz; if (d2 < 0.06f * m.R * m.R) return; int n = d2 < 36 * m.R * m.R ? Math.Min(24, (int)(MathF.Sqrt(d2) / (0.245f * m.R))) : 1; for (int i = 1; i < n; i++) { float t = 1 - i / (float)n; Mark(m, pace, l.x + dx * i / n, l.z + dz * i / n, t * MathF.Sqrt(d2) / MathF.Max(0.1f, m.SpeedNow)); } }   // a slow picture leaves no gaps in the line
+        last[m.Id] = (m.X, m.Z); Mark(m, pace, m.X, m.Z, 0);
+    }
+    void Mark(Monster m, float pace, float px, float pz, float old)
+    {
+        float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), v = 0.36f * m.SpeedNow; foreach (float e in stackalloc float[] { -1, 1 }) { int i = nextMark; nextMark = (i + 1) % Marks; mx[i] = px + 0.4f * m.R * s + e * 0.55f * m.R * c; mz[i] = pz + 0.4f * m.R * c - e * 0.55f * m.R * s; ox[i] = e * c * v; oz[i] = -e * s * v; age[i] = old; mr[i] = m.R; mk[i] = pace; }
     }
     public void Arms(float dt)
     {
@@ -36,6 +40,12 @@ public sealed class SeaWake
             float x = mx[i] + ox[i] * age[i], z = mz[i] + oz[i] * age[i], r = MathF.Max(1.6f * Cell, mr[i] * (0.2f + 0.1f * age[i] / life)); int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell); if (Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) continue;
             for (int b = -n; b <= n; b++) for (int a = -n; a <= n; a++) { float dx = (ix + a) * Cell - x, dz = (iz + b) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + b) * S + W(ix + a); arm[q] = MathF.Max(arm[q], k * (1 - d * d)); }
         }
+    }
+    public void Patch(float x, float z, float r, float k)
+    {
+        if (side == 0) return; int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell); if (n > S / 4 || Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) return;
+        for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++) { float dx = (ix + i) * Cell - x, dz = (iz + j) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + j) * S + W(ix + i); f[q] = MathF.Max(f[q], k * MathF.Min(1, 3 * (1 - d)) * (0.55f + 0.45f * d)); }
+        blank = false;
     }
     public void Body(Monster m)
     {
