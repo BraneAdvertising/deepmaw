@@ -2074,3 +2074,22 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Own mistakes: the first GO for 22b5b174 left out six runs of swim_anim and GORMAUL by eye, both done afterwards. The engine scripts were pushed before they had been tried; when they were joined with other lanes' versions, 12 files on port/next held both versions one after the other (a2016075 to 7e408f6f). Repaired in da56df9a
 - Not verified: speedtest.sh; the port in motion and Together by eye; whether GORMAUL's foot jump is new in 22b5b174
 - Open: the whole web suite on 22b5b174 (stopped twice for more urgent orders); soak runs; checks that look at an empty list inside the page are not found by EMPTY
+
+## 2026-12-24: test lane, online matches in a row repaired, Mac, GORMAUL's last web models
+- Who: test lane, automated session of round 33
+- Branch / commits: `h33/qa` a80e98b5, 087e0a53 and the one with this entry; h33/next ce123b0d merged
+- Goal: the lead's orders of 19:26 to 23:43 UTC: web beta online and in Safari, red tests with their cause, the new models, code read for the faults the port had
+- Changed:
+  - js/net.js: Net.attach forgets the last reports of the match before, preStep survives one without a world. They stopped the host's world in Survive together after a duel, fed the friend all it had eaten before, and made its first bites count for nothing
+  - js/game.js: keys are let go with Cmd on a Mac; fight labels start with the new clock. js/power.js: so does the transformer's bang
+  - tools/test/net_twice.js (new): four matches in a row, one with the friend as host. safari.js (new). net_fight.js: judges a fall only in a film in which neither page stood still, up to five tries. netlib.js counts standstills
+- Tests:
+  - net_twice: f01f7848 without the repair 2 FAIL (duel after duel), with it all passed. First version on 95f05eb6: TypeError in Net.preStep on every step in Survive together, gone with the repair
+  - GORMAUL's models of 191b8c6d on 95f05eb6: kaiju_assets, skin, clinch, gait_40, melee, swim_anim PASS
+  - safari.js Low, Medium, High PASS (Chromium made to behave like Safari, no real Safari)
+  - web suite on a80e98b5: 32 of about 120 tests ran before the time was over; red were review_hide, siege, gait_40 (time), net_line, net_houses; all but net_line passed when repeated with less beside them
+  - online alone, before the change of the test: net_fight 1 of 4 on 22b5b174 and 1 of 3 on a959d53c, net_line 2 of 4 and 3 of 3
+  - port/next 1178ed67 with two brackets repaired: 14 of 14 parts
+  - with ce123b0d: smoke PASS; the sixth street person looked at, a grown tourist; menu and citylife: see the lead's message
+- Not verified: the changed net_fight has not run; the last change of net_twice (Survive together with the same host) has not run; labels and bang not tested on their own; real Safari; whether net_line is only the slow machine
+- Open: findings from reading, not tried: a guest's lunge from under water does not count on the host (net.js CASTS has none); a small diver on the bed cannot be swallowed by a wading giant (monster.js:457); online duels have no "Fighting starts" choice, nothing counts for 200 to 300 s (net.js hostCfg); soak runs never done; the suite is not shorter

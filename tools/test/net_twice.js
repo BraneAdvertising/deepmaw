@@ -16,7 +16,7 @@ const N = require('./netlib.js'), P = require('./netprobe.js'), C = N.checks(), 
     await eat(G); await sl(800); let s = await fat(H); C.ok(s.fed >= 2.5, 'the friend has eaten a lot in the first match, and the host knows', s);
     await over(1); await again('duel'); await start(H, G, 'duel after duel');
     await eat(G); await sl(500); await over(2); await again('duel', G, H); await start(G, H, 'the friend is the host now');
-    await eat(H); await sl(500); await over(3, G); await again('coop'); await sl(500);
+    await eat(H); await sl(500); await over(3, G); await again('coop', G, H); /* the same host and code as in the duel before: that is what froze */ await sl(500);
     const see = () => m.both(() => window.__dm.monsters.map((x) => [x.x, x.z])), way = (a, b) => a.map((q, i) => q.reduce((s, p, k) => s + (b[i][k] ? Math.hypot(p[0] - b[i][k][0], p[1] - b[i][k][1]) : 0), 0)); const a = await see(); await sl(4000); const d = way(a, await see()); C.ok(d[0] > 1 && d[1] > 1, 'Survive together after a duel: the monsters move on both PCs', d.map((x) => +x.toFixed(1)));
   } catch (e) { C.ok(false, 'EXC ' + e.message); }
   C.ok(!H.errs.length && !G.errs.length, 'no errors', [H.errs.slice(0, 3), G.errs.slice(0, 3)]); await m.stop(); C.end(); process.exit(); })();
