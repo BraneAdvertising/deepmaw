@@ -15,8 +15,10 @@ public sealed class Match : ISystem
     /// <summary>In a duel every fall makes the loser easier to swallow: 1.3 standing, then 1.15, 1.0 and so on when it lies there. One mistake does not end the match, and it cannot go on for ever either
     /// (the web version kept 1.3 for ever: a beaten rival ran about until the clock was out).</summary>
     public const float FallStep = 0.15f, FallLeast = 0.7f, DownSwallow = 1.12f;
-    /// <summary>The player who lies there in the wide world: a fall costs flesh and time, but not at once the whole way of half an hour (of the first eight climbs that were lost, half ended lying).</summary>
-    public const float WideSwallow = 1.3f;
+    /// <summary>The player who lies there in the wide world can be swallowed by one of its own size: a fall is the danger of the way.</summary>
+    public const float WideSwallow = 1;
+    /// <summary>How much faster the player grows in the wide world: half an hour is meant for the whole way.</summary>
+    public const float WideGrowth = 1.35f;
 
     /// <summary>Seconds a duellist stays down longer for every fall it has had before, and the most: a beaten one that is felled from afar was up again before the winner came, up to fifteen times.</summary>
     public const float StayDown = 2.5f, StayMost = 10;
@@ -81,7 +83,7 @@ public sealed class Match : ISystem
         foreach (var m in w.Monsters) { bool d = m.Alive && Brawl.Down(m.Id); if (d && !wasDown[m.Id]) { Falls[m.Id]++; if (Wide && m == Hero) foreach (var q in Minds) if (q.M.Alive) q.Content(); if (Setup.Kind == ModeKind.Duel) Brawl.Stay(m.Id, MathF.Min(StayMost, StayDown * (Falls[m.Id] - 1))); Tell(News.Down, m.Id, Brawl.HurtBy(m.Id)); } wasDown[m.Id] = d; }
         if (Open) Swallows(w);
         for (int i = 0; i < Minds.Count; i++) { Minds[i].Step(w, dt); if (Minds[i].M.Alive && !Minds[i].AtGrips && !Minds[i].AtHouse) Minds[i].Way.Bend(w, Minds[i].M); }   // whoever set the command, the mind or the fight: round the houses
-        if (Wide) Follow(w, dt); Happenings?.Step(w, dt); if (Wide && Happenings != null /* it sets the number anew in every step */) Hero.GrowthMul *= 1 + 0.45f * Num.Smooth(6, 20, Hero.R) * (1 - Num.Smooth(100, 200, Hero.R)); /* half an hour is meant for the whole way: the last third of the city took too much of it */ if (Setup.Kind == ModeKind.Feast) foreach (var m in w.Monsters) if (m.Alive) m.GrowthMul = (Happenings != null ? m.GrowthMul : 1) * Sated(m.R); Judge(w, dt);
+        if (Wide) Follow(w, dt); Happenings?.Step(w, dt); if (Wide && Happenings != null /* it sets the number anew in every step */) Hero.GrowthMul *= WideGrowth * (1 + 0.45f * Num.Smooth(6, 20, Hero.R) * (1 - Num.Smooth(100, 200, Hero.R))); /* half an hour is meant for the whole way: the last third of the city took too much of it */ if (Setup.Kind == ModeKind.Feast) foreach (var m in w.Monsters) if (m.Alive) m.GrowthMul = (Happenings != null ? m.GrowthMul : 1) * Sated(m.R); Judge(w, dt);
     }
 
     void Swallows(World w)
@@ -96,7 +98,7 @@ public sealed class Match : ISystem
 
     /// <summary>Free Play in the wide world: nobody is the last one standing there, the way itself has an end.</summary>
     public bool Wide => !Party && Setup.Far && Setup.Kind == ModeKind.Free; readonly float[] gone = new float[16];
-    /// <summary>Another one of its kind comes, a little smaller than the player and out of sight. Newcomers: how many came.</summary>
+    /// <summary>Another one of its kind comes, about as large as the player and out of sight. Newcomers: how many came.</summary>
     public int Newcomers { get; private set; }
     /// <summary>The end of the way has begun: star, supernova, hole.</summary>
     public Finale Finale { get; private set; }
@@ -104,7 +106,7 @@ public sealed class Match : ISystem
     {
         if (Setup.Again <= 0 || !Hero.Alive) return; foreach (var q in Minds)
         {
-            var m = q.M; if (m.Alive) { gone[m.Id] = 0; continue; } if ((gone[m.Id] += dt) < Setup.Again) continue; float r = Hero.R * w.Rng.Range(0.62f, 0.9f), a = w.Rng.Range(0, Num.Tau), x, z;
+            var m = q.M; if (m.Alive) { gone[m.Id] = 0; continue; } if ((gone[m.Id] += dt) < Setup.Again) continue; float r = Hero.R * w.Rng.Range(0.8f, 1.1f), a = w.Rng.Range(0, Num.Tau), x, z;
             if (Hero.R < 60 && w.Island.R0 > 0) { float far = -1; x = z = 0; for (int k = 0; k < 12; k++) { float b = a + k * Num.Tau / 12, d = w.Island.CoastAt(b) + 3 * r + 10, ex = MathF.Cos(b) * d, ez = MathF.Sin(b) * d, l = MathF.Abs(MathF.Sqrt((ex - Hero.X) * (ex - Hero.X) + (ez - Hero.Z) * (ez - Hero.Z)) - 45 * Hero.R - 150); if (far < 0 || l < far) { far = l; x = ex; z = ez; } } }
             else { x = Hero.X + MathF.Cos(a) * 45 * Hero.R; z = Hero.Z + MathF.Sin(a) * 45 * Hero.R; }
             m.R = m.PrevR = m.PeakR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; m.Form = Growth.Form(r); m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = w.Isles?.Skies is { Out: true } ? 0 : MathF.Max(w.Island.HeightAt(x, z), -1.25f * r); m.Yaw = m.PrevYaw = MathF.Atan2(Hero.X - x, Hero.Z - z); m.Vx = m.Vy = m.Vz = m.KnockX = m.KnockZ = m.RootedFor = 0; m.GuardYaw = float.NaN; m.MoveK = m.TurnK = m.Health = 1; m.Downed = 0; m.Air = false; m.In = default; m.Alive = true;

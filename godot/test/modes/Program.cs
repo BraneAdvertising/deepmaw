@@ -32,7 +32,7 @@ if (mode == "feast") Console.WriteLine(Line(Many(n, Setup.Feast, 0.3f)));
 if (mode == "free") Console.WriteLine(Line(Many(n, City, 0.3f)));
 if (mode == "survival") foreach (float a in new[] { 0.25f, 0.55f, 0.9f }) foreach (float k in new[] { 0f, 0.3f, 0.6f, 0.85f }) Console.WriteLine($"appetite {a} skill {k}: {Hide(n, a, k)}");
 if (mode == "cost") Climb.Cost(args.Length > 1 ? uint.Parse(args[1]) : 1, args.Length > 2 ? float.Parse(args[2]) : 10000);   // what each system costs for a hero of that radius
-if (mode == "climbs") Console.WriteLine(Climb.All(n, args.Length > 2 ? float.Parse(args[2]) : 0.3f));
+if (mode == "climbs") Console.WriteLine(Climb.All(n, args.Length > 2 ? args[2] == "human" ? -1 : float.Parse(args[2]) : 0.3f, 60, args.Length > 3 ? Enum.Parse<Level>(args[3], true) : Level.Normal));
 if (mode == "climb") { if (args.Length > 3) Climb.Trace = float.Parse(args[3]); var o = new string[n]; uint only = args.Length > 4 ? uint.Parse(args[4]) : 0; Parallel.For(0, n, i => o[i] = Climb.Run(only > 0 ? only : (uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f, args.Length > 5 ? float.Parse(args[5]) : 60)); foreach (var l in o) Console.WriteLine(l); }   // the whole way in Free Play as it is shipped: climb [n] [skill]
 int bad = 0; if (mode == "")
 {
