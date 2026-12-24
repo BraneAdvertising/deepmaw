@@ -1,0 +1,32 @@
+using System;
+using System.Collections.Generic;
+using Deepmaw.Net;
+
+namespace Deepmaw.NetTest;
+
+/// <summary>One host and its guests in one process, in simulated time: delay, uneven delay, loss, both ways. Reliable packets arrive in order, later when a copy was lost, as with ENet.</summary>
+public sealed class BadLine
+{
+    public double Now, Delay, Jitter, Loss; public bool Cut; private readonly Random _r = new(5); public long Sent, Lost;
+    internal sealed record Box(double At, int Peer, byte[]? Data, NetSignal Sig);
+    public sealed class End : ITransport
+    {
+        internal readonly List<Box> In = new(); private readonly BadLine _l; internal readonly int Id; internal readonly Dictionary<int, End> To = new(); internal readonly Dictionary<int, double> LastSure = new(); internal End(BadLine l, int id) { _l = l; Id = id; } public long BytesIn;
+        public void Send(int peer, ReadOnlySpan<byte> d, bool reliable)
+        {
+            if (!To.TryGetValue(peer, out End? o)) return; double at = _l.Now + _l.Delay + _l._r.NextDouble() * _l.Jitter; _l.Sent++;
+            if (reliable) { while (_l._r.NextDouble() < _l.Loss) at += 2 * _l.Delay + 0.05; at = Math.Max(at, o.LastSure.GetValueOrDefault(Id)); o.LastSure[Id] = at; if (_l.Cut) return; }
+            else if (_l.Cut || _l._r.NextDouble() < _l.Loss) { _l.Lost++; return; }
+            o.In.Add(new Box(at, Id, d.ToArray(), NetSignal.Data)); o.BytesIn += d.Length + 28 + 8;   // UDP and IP, ENet's own few bytes
+        }
+        public bool Poll(byte[] b, out int peer, out int len, out NetSignal sig)
+        {
+            int k = -1; for (int i = 0; i < In.Count; i++) if (In[i].At <= _l.Now && (k < 0 || In[i].At < In[k].At)) k = i;
+            peer = len = 0; sig = NetSignal.Data; if (k < 0) return false; Box x = In[k]; In.RemoveAt(k); peer = x.Peer; sig = x.Sig; if (x.Data != null) { x.Data.CopyTo(b, 0); len = x.Data.Length; } return true;
+        }
+        public void Drop(int peer) { if (To.Remove(peer, out End? o)) { o.To.Remove(Id); o.In.Add(new Box(_l.Now + _l.Delay, Id, null, NetSignal.Gone)); } }
+        public void Vanish() { foreach (End o in To.Values) o.To.Remove(Id); To.Clear(); }
+    }
+    public readonly End Host; private int _id; public BadLine() { Host = new End(this, 0); }
+    public End Guest() { var e = new End(this, ++_id); e.To[0] = Host; Host.To[e.Id] = e; Host.In.Add(new Box(Now, e.Id, null, NetSignal.Connected)); return e; }
+}
