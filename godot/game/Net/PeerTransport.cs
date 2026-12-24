@@ -15,7 +15,7 @@ public sealed class PeerTransport : ITransport, IDisposable
     private PeerTransport(MultiplayerPeer p, bool host)
     {
         _p = p; _host = host;
-        p.PeerConnected += id => { if (host && id is <= 1 or > int.MaxValue) { p.DisconnectPeer((int)id); return; } /* a client names its own number: only sound ones */ Tune((int)id); _was = true; _signals.Enqueue((In(id), NetSignal.Connected)); };
+        p.PeerConnected += id => { Tune((int)id); _was = true; _signals.Enqueue((In(id), NetSignal.Connected)); };
         p.PeerDisconnected += id => _signals.Enqueue((In(id), NetSignal.Gone));
     }
     /// <summary>null and why, if the port is taken</summary>
@@ -48,7 +48,7 @@ public sealed class PeerTransport : ITransport, IDisposable
             _polled = true; if (_p.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Disconnected) _p.Poll(); var st = _p.GetConnectionStatus(); if (st == MultiplayerPeer.ConnectionStatus.Connected && _wait.Count > 0) { foreach (byte[] w in _wait) Send(0, w, true); _wait.Clear(); }
             if (!_host && st == MultiplayerPeer.ConnectionStatus.Disconnected && !_was && Error == "") { Error = "no answer"; _signals.Enqueue((0, NetSignal.Gone)); }
         }
-        if (_p.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Disconnected) while (_p.GetAvailablePacketCount() > 0) { int from = _p.GetPacketPeer(); byte[] d = _p.GetPacket(); if (d.Length > b.Length || _host && from <= 1) continue; d.CopyTo(b, 0); peer = In(from); len = d.Length; return true; }
+        if (_p.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Disconnected) while (_p.GetAvailablePacketCount() > 0) { int from = _p.GetPacketPeer(); byte[] d = _p.GetPacket(); if (d.Length > b.Length) continue; d.CopyTo(b, 0); peer = In(from); len = d.Length; return true; }
         if (_signals.TryDequeue(out var s)) { peer = s.peer; sig = s.s; return true; }
         _polled = false; return false;                        // the caller has emptied it: look at the socket again next time
     }

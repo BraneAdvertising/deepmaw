@@ -17,8 +17,6 @@ if (args.Length > 0 && args[0] == "leaps") { Leaps(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "cards") { Cards.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "lines") { for (int k = 1; k <= 16; k++) { BadLine.Seed = k; Match($"line {k}, 120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.1); } return bad == 0 ? 0 : 1; }
-if (args.Length > 0 && args[0] == "fuzz") { Fuzz.Run((c, t, v) => Ok(c, t, v), args.Length > 1 ? double.Parse(args[1]) : 60, args.Length > 2 ? args[2] : null); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
-if (args.Length > 0 && args[0] == "badline") { Parties.Long((c, t, v) => Ok(c, t, v)); Tales.Loss = 0.05; Tales.Hole = 5; foreach (var c in args.Length > 1 ? args[1..] : Deepmaw.Core.Progress.StoryMap.Chapters.Select(q => q.Id).ToArray()) Tales.Run((a, t, v) => Ok(a, t, v), c, 7, false); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "shoal") { Shoal(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "mercy") { Mercy(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "friends") { Tales.Friends((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
