@@ -3473,6 +3473,17 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Open: the suite is not shorter yet (about 90 min; idea: h.js title: false skips the title world; audio_distance could run its two worlds side by side); no soak runs done; main-mode runs in progress when this was written.
 - Commits: 31adc2d 74e2571 05694a0 5078a63 f57cabc e8593cb 5715333 68b497a 55fbac1 07f4588 b25635b and the one with this entry.
 
+## 2026-12-24 Port, land (branch h33/nature): the walk from beach to town, a storm one feels, far forests
+- Goal: the lead's list of 11:13 UTC, points 4, 1, 3 and 5. Point 2 (gardens, pots, benches) not begun: the build lane's new kinds of houses with gardens came in with this merge, to be looked at first.
+- game/World/WalkShots.cs (new): many pictures from one start: `-- --shot=x --walkshots=folder --stops="x,z,R,yaw;..." --size=800x450 [--weather=storm]`.
+- The walk, 12 places before and 10 after, looked at one by one: 150 m of empty meadow lay between beach and town; bare rectangles without grass; far grass was plain dark green. Now: Town.Grove, a wood with clearings, bushes and a winding way; Town.Paved counts a street only where the ground paints one (before, a whole ring round the town); flowers in patches (grass.gdshader); the ground has the colour of the grass where no blades stand (city/ground.gdshader). Farm.cs: no fields between beach and town, fewer elsewhere (202 with seed 7 before the merge).
+- 40 straight walks through the wood at R 0.4 and 1: none stuck, 2 % slower at most. A step of the rules costs the same as on port/next (0.33 to 0.68 against 0.37 to 0.93 ms, first minute at R 0.4).
+- Storm: gust.gdshaderinc (new), fronts that run over grass and trees; wet leaves, bark and rocks (look_wet); Blown.cs, blown.gdshader (new): torn leaves over land, spume by the sea, 700 pieces, one draw call.
+- Cost in the middle of the wood, plants, grass and rocks only, before the merge: low 0.23, medium 0.37, high 0.46, ultra 0.63 million triangles; the rest of the picture 0.95, 1.50, 2.05, 2.72. Grass by quality level had been made by another lane at the same time: theirs is kept, mine removed, so the numbers for the grass have to be taken again.
+- Forests of the far islands at R 45, 60 and 110: good enough, left as they are. Islets have no trees. Seen there, not mine: the haze lies even over the hero's own back.
+- Seen: docs/art/port/walk_beach_town.jpg, storm_meadow.jpg, far_forests.jpg, all from before the merge with port/next 000a392; after it only the build was checked, no picture.
+- Tests after the merge: core 209, city 21, modes 31, scale 17, sound 10, story 32 PASS, 0 FAIL; same: sums stored again (things and matches changed, ground and waves not). fight: 72 PASS, 0 FAIL when its time of 400 s was over, with other programs running; net_test, perf, play: not finished when this was written.
+- Added after the push of 61dde4f: fight 73 and net_test 256 PASS, 0 FAIL, exit code 0 (run alone). perf and play stopped by me before they were done: no result. One picture after the merge seen (R 0.8 at 0,420): wood, flowers and the new houses are right. It needs far more than before: loading 9.6 s where it was 4 to 6 s, video memory 1169 MB where it was about 500, 100 s until a picture on this machine. This came with port/next 000a392; which part of it, not looked into.
 
 ## 2026-12-24: GORMAUL for the engine version
 - Who: automated Claude Code session (cloud), tasked by the round's lead session
@@ -3490,6 +3501,19 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
 - Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 12: the real sea animals of h33/deep taken over
+- Results still owed from step 11, run while h33/nature was being joined, so not on one clean state: story 32, fight 66, modes 30 PASS, no FAIL.
+- h33/deep merged: 92 models in godot/assets/sea_life (117 MB). SeaCast draws the animals and the hunters with them; the bodies made in code stay behind --oldlife. Not taken: its changes to the web version (js/, docs/SEA.md, tools/dev/lab.sh, docs/art/r33), because the web version only gets repairs.
+- Licences: all entries are CC0 or CC-BY 4.0, listed in godot/LICENSES.md. Five plants have no entry because our own script builds them (tools/port/sea_life/plants.py). I did not read the source pages again.
+- Memory (R 2, 700 m out, under water): with all 27 models loaded at the start 1134 MB, with none 509 MB. Two causes, both repaired. (1) A model is now loaded on another thread when its animal first comes near, two at the start for the shaders. (2) The .import files of the pictures were in git without the pictures; Godot then did not take the pictures out of the .glb and put them into the scenes uncompressed. They are no longer kept, and tools/port/textures.py packs these pictures for the card when the game is built, as it does for the monsters. Now 550 MB against 521 MB with --oldlife. Both measured with packed pictures; a working copy that never ran textures.py needs more. A model once loaded stays in memory.
+- Building the game takes longer: packing all pictures took about 14 minutes here, once.
+- The nightgape is the angler giant of that branch, its lure glows and lights its teeth. The orca stands in for the sperm whale, which is not made.
+- Kept from mine: the glowing jellyfish, the reef, the wrecks and the whale skeleton (the scan of a whale fall lies too flat to be seen).
+- Tests on this state: godot/test 194 PASS, scale 17 PASS, no FAIL. story, fight and modes not run again on it.
+- Pictures: docs/art/port/dive_2.jpg.
+- Not verified: loading in play without a hitch (pictures for checks load at once), the first nightgape's shader in play, the built game, motion by eye, a real card, online.
+- Open: most of the 92 models are not used yet (reef fish, corals, octopus, jellies, crabs) but are packed into the game.
 
 ## 2026-12-24, round 34, sixth part (lead): second pass over all lanes
 - port/next 5ec190f to 52dcc14: joined sea (twice), online (three times), fight, build (twice), sky, audio, anim, speed, city, play, qa, ultra, late.
@@ -3738,3 +3762,11 @@ Goal: a Windows file for the owner; all lanes on one state.
 - Not verified: sound and voices by ear; a real graphics card (warm-up time, frame rate); a gamepad; a human player; chapters 5 and 6 on Hard over more than 12 lives.
 - Open: on a small window the subtitle covers the last lines of the goals; the army's shells glare close to the camera in chapter 5; the machine of Hangar 9 has no unfinished look yet; the stored sums of `same` and `net_giants` are red on port/next itself.
 - Next: chapter 7 (deep), if the lead wants it.
+
+## 2026-12-24 Port, land (branch h33/nature): gardens, parks, country roads
+- Goal: point 2 of the lead's list, agreed with the city lane (h33/build): it lays out roads, houses, fences and lots, this lane plants. h33/build merged; Town.Paved in its version (both lanes had made the same correction), my wood keeps off its lots and roads.
+- core/World/Gardens.cs (new): fruit trees, a tree at the front, hedges inside the back fence, shrubs, beds of flowers and vegetables for the 147 lots; 103 trees along the roads out of town (seed 7). Replaces Suburb.PlantStandIn, which nobody calls now. Beds are only drawn, by the grass.
+- Benches, planters and tables stood on the pavements already (core/Street/Furniture.cs of the street lane). Added there: benches and bins along the paths of the parks.
+- grass.gdshader: the kind of growth is read without blending; before, tall tufts stood on kerbs, drives and park paths, because the way from "nothing" to "lawn" led through "tall meadow".
+- Seen, eight and then six places one by one: docs/art/port/gardens_park.jpg. Seen there, not mine: the camera goes behind garden fences and looks at boards; it avoids houses, not fences.
+- Tests: core 218 (new: gardens), city 23, modes 31, scale 17, sound 10 PASS, 0 FAIL; same: sums stored again. story, net_test, fight: still running when this was written. Not verified: real card, motion, other seeds than 7, fields: only 48 are left, the suburbs took their ground.
