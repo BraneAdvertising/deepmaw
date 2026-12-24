@@ -3923,3 +3923,8 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+## 2026-12-24 · speed lane (h33/speed) · port: soak test, first start, long pictures
+**Goal** (lead session): an hour of soak test on newest port/next; the first start on a full or protected disk or broken off; long single pictures; loading and video memory since 000a392c. Numbers: docs/PORT_SPEED.md, first section.
+**Changed:** HouseView.cs, MoundView.cs (memory), Town.cs, Breaking.cs (lines of sight, blows), Fx.cs, SoundMix.cs, Prepared.cs, Main.cs (last stop of the loading tour, a collection behind the sheet), Soak.cs, Lap.cs, unused.py (leaves out what git does not know: a package here had grown to 552 MB from left-over pictures), mip levels for the coral ground, the sea fan and the moon. New tests: SightChecks.cs, a late stage in godot/test/perf, soak.sh, firststart.sh.
+**Not verified:** Windows (its messages for a full or protected disk, OneDrive), a real card, a disk that fills up while the files are written, whether the 150 MB between the two rounds go on growing after an hour.
