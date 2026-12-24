@@ -13,7 +13,7 @@ public sealed class HostSession
     private const int Ring = 64;                             // ticks of inputs and of history
     private sealed class Guest
     {
-        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard, Seq;
+        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard, Seq; public bool Awake;
         public ulong Token; public bool In; public int GoneAt = -1;
         public PlayerInput Last; public int LastTick = -1, SeenTick = -1; public ushort Owed; public readonly PlayerInput[] In_ = new PlayerInput[Ring]; public readonly int[] InTick = new int[Ring];
         public readonly Frame[] Held = new Frame[32]; public int Late, Missing;
@@ -42,8 +42,17 @@ public sealed class HostSession
     /// <summary>Another match with the same people: everybody keeps the seat, gets the word, builds the new world and comes in again.</summary>
     public HostSession(HostSession old, INetSim sim, ReadOnlySpan<byte> match) : this(old._net, sim, old._seats, old._g[0].Species, match)
     {
-        for (int s = 1; s < _seats; s++) { Guest o = old._g[s]; if (!o.In) continue; _g[s].Token = o.Token; _g[s].GoneAt = 0; var w = new BitWriter(_out); w.U((uint)Msg.Again, 8); Send(o.Peer, _out.AsSpan(0, w.Bytes), true); }
+        for (int s = 1; s < _seats; s++) { Guest o = old._g[s]; if (!o.In) continue; _g[s].Token = o.Token; _g[s].GoneAt = 0; if (old._again) continue; var w = new BitWriter(_out); w.U((uint)Msg.Again, 8); Send(o.Peer, _out.AsSpan(0, w.Bytes), true); }
     }
+    private bool _again;
+    /// <summary>ticks a guest may be silent before its seat is given up: longer in the lobby</summary>
+    public int Patience = NetConst.LostTicks;
+    /// <summary>it is in, but still builds the island and its first pictures</summary>
+    public bool Loading(int seat) => seat > 0 && _g[seat].In && !_g[seat].Awake;
+    /// <summary>seconds without a word from a guest that is in and ready; 0 for everybody else</summary>
+    public float Quiet(int seat) => seat > 0 && seat < _seats && _g[seat] is { In: true, Awake: true } g ? (Tick - g.LastHeard) / (float)NetConst.Rate : 0;
+    /// <summary>Tells everybody that another match comes, before its world is built: that can take longer than a guest waits for a word. They knock again and are let in when the new session stands.</summary>
+    public void Announce() { if (_again) return; _again = true; for (int s = 1; s < _seats; s++) if (_g[s].In) { var w = new BitWriter(_out); w.U((uint)Msg.Again, 8); Send(_g[s].Peer, _out.AsSpan(0, w.Bytes), true); } }
     /// <summary>the line of that seat is cut, but it may still come back</summary>
     public bool Waiting(int seat) => !_g[seat].In && _g[seat].GoneAt >= 0;
     /// <summary>every lasting change so far, in order</summary>
@@ -67,7 +76,7 @@ public sealed class HostSession
         for (int s = 1; s < _seats; s++)
         {
             Guest g = _g[s]; if (!g.In) { if (g.GoneAt >= 0 && Tick - g.GoneAt > 60 * NetConst.Rate) { g.Token = 0; g.GoneAt = -1; } continue; }
-            if (Tick - g.LastHeard > (g.Heard < 5 * NetConst.Rate / NetConst.InputEvery ? NetConst.BuildTicks : NetConst.LostTicks)) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
+            if (Tick - g.LastHeard > (g.Awake ? Patience : NetConst.BuildTicks)) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
             SendEvents(g); if ((Tick + s) % NetConst.SnapEvery == 0 || _sim.Urgent) SendSnap(g);   // not all guests in the same tick
         }
     }
@@ -96,6 +105,7 @@ public sealed class HostSession
             if (m == Msg.Hello) { if (g == null) Hello(peer, ref r); }
             else if (g == null) continue;
             else if (m == Msg.Input) TakeInput(g, ref r);
+            else if (m == Msg.Awake) { g.Awake = true; g.LastHeard = Tick; }
             else if (m == Msg.Card) { int kind = (int)r.U(8); string name = CardText.Read(ref r); if (!r.Bad) { g.Species = kind; _sim.Card(g.Seat, kind, name); } }
             else if (m == Msg.Doubt) { int id = (int)r.U(16); if (!r.Bad) _sim.Doubted(id); }
             else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
@@ -104,14 +114,14 @@ public sealed class HostSession
 
     private void Hello(int peer, ref BitReader r)
     {
-        int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (ver == NetConst.Version) { if (r.U(32) != NetConst.Build) ver = -1; if (r.Bad) return; } /* any other version gets its answer, whatever else it said */
+        string name = ""; int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (ver == NetConst.Version) { if (r.U(32) != NetConst.Build) ver = -1; else name = CardText.Read(ref r); if (r.Bad) return; } /* any other version gets its answer, whatever else it said */
         if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (_g[s].In && _g[s].Token == token) { if (_g[s].Peer == peer) return; int was = _g[s].Peer; Leave(_g[s], true); _net.Drop(was); }   // it noticed the cut line sooner than this side
         Guest? seat = null; if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Token == token) seat = _g[s];   // back after a lost line: the old place
-        if (seat == null && ver == NetConst.Version && !Closed) { for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
+        if (seat == null && ver == NetConst.Version && !Closed) { /* a seat with no body of somebody else first */ for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0 && _g[s].Actor < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
         var w = new BitWriter(_out);
         if (seat == null) { w.U((uint)Msg.Refused, 8); w.U((uint)(ver != NetConst.Version ? Refusal.Version : Closed ? Refusal.Closed : Refusal.Full), 8); Send(peer, _out.AsSpan(0, w.Bytes), true); return; }
-        seat.In = true; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = seat.SeenTick = Tick; seat.Owed = 0; seat.Newest = seat.Acked = -1; seat.Heard = seat.Seq = 0; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
-        seat.Actor = _sim.Join(seat.Seat, species);
+        seat.In = true; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = seat.SeenTick = Tick; seat.Owed = 0; seat.Newest = seat.Acked = -1; seat.Heard = seat.Seq = 0; seat.Awake = false; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
+        seat.Actor = _sim.Join(seat.Seat, species); if (name.Length > 0) _sim.Card(seat.Seat, species, name);
         w.U((uint)Msg.Welcome, 8); w.U((uint)seat.Seat, 4); w.U((uint)seat.Actor, 5); w.U((uint)Tick, 32); w.U((uint)_match.Length, 10); foreach (byte b in _match) w.U(b, 8); Send(peer, _out.AsSpan(0, w.Bytes), true); Changed?.Invoke(seat.Seat, true);
     }
 

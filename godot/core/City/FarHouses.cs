@@ -25,6 +25,11 @@ public sealed partial class Town
         {
             var o = isles.All[i]; if (o.Blocks.Count == 0) continue; int from = blocks.Count; float reach = 0;
             for (int k = 0; k < o.Blocks.Count; k++) { var b = o.Blocks[k]; int first = Buildings.Count; Fill(isles, b, new Rng(seed ^ (uint)(i * 7919 + k * 104729 + 77))); float h = MathF.Max(b.W, b.D) / 2 + 1; blocks.Add(new FarBlock { X = b.X, Z = b.Z, Half = h, First = first, Count = Buildings.Count - first, Food = b.Food, Isle = i }); reach = MathF.Max(reach, Dist(b.X - o.X, b.Z - o.Z) + 1.5f * h); }
+            if (o.Plan is { } plan) for (int k = 0; k < plan.N; k++) for (int c = 0; c < plan.N; c++) if (plan.At(c, k) == FarPlan.Square)
+            {   // a monument in the middle of a square
+                float x = o.X + c * FarPlan.Pitch - o.R0, z = o.Z + k * FarPlan.Pitch - o.R0; var m = Kind.Of(Kind.Shape("monument")); blocks.Add(new FarBlock { X = x, Z = z, Half = m.W / 2 + 1, First = Buildings.Count, Count = 1, Food = isles.Open ? food.Add(Isles.BlockKind, x, isles.HeightAt(x, z), z, 0, 20, 0.05f) : -1, Isle = i });
+                Buildings.Add(new Building { X = x, Z = z, Y = isles.HeightAt(x, z) - 0.4f, W = m.W, D = m.D, H = m.H, Shape = Kind.Shape("monument"), Skin = m.Skins[0], Seed = 0.4f });
+            }
             if (o.Plan is { Port: true } p)
             {   // the harbour is a block of its own
                 var g = new Rng(seed ^ (uint)(i * 6151 + 5)); int first = Buildings.Count; float hx = o.X + p.YardX, hz = o.Z + p.YardZ, far = 0; foreach (var (name, x, z, turn, y) in p.Harbour)
@@ -96,10 +101,11 @@ public sealed partial class Town
     }
     void Fell(int i, float when) { var h = Buildings[i]; h.Down = when; Buildings[i] = h; }
     /// <summary>The first island is swallowed: its houses are nobody's food and in nobody's way any more. Those on other islands stay.</summary>
-    internal void HomeSunk(float now) { for (int i = 0; i < Here; i++) if (Buildings[i].Down <= 0) Fell(i, MathF.Max(0.001f, now)); }
+    internal void HomeSunk(float now) { World?.Breaking?.Mounds.Sink(-1); for (int i = 0; i < Here; i++) if (Buildings[i].Down <= 0) Fell(i, MathF.Max(0.001f, now)); }
     /// <summary>The island is swallowed: nothing of its town stands any more, ruins included.</summary>
     internal void FarSunk(int isle, float now)
     {
+        World?.Breaking?.Mounds.Sink(isle);
         for (int k = 0; k < FarBlocks.Length; k++) { ref var b = ref FarBlocks[k]; if (b.Isle != isle) continue; if (b.Food >= 0) farFood.Remove(b.Food); b.State = FarState.Swallowed; for (int i = b.First; i < b.First + b.Count; i++) { if (Opened.TryGetValue(i, out var h)) for (int c = 0; c < h.Cells.Length; c++) h.Take(c); Fell(i, MathF.Max(0.001f, now)); } }
     }
 }

@@ -229,10 +229,10 @@ public partial class Subtitles : RichLine
     public override void _Ready() { AnchorLeft = AnchorRight = 0.5f; AnchorTop = AnchorBottom = 1; OffsetTop = OffsetBottom = -205; Visible = false; }
     public void Say(string who, string words, double secs) { int s = (int)(20 * UiSettings.Subtitles); Set((who.Length > 0 ? $"^{Clean(who).ToUpper()}^  " : "") + Clean(words), s, 34 * s); left = secs; Visible = words.Length > 0; }
     /// <summary>Told by UiRoot: down to here, in pixels from the top, the left edge belongs to the list of goals. A line at that height stands beside it, not on it.</summary>
-    public float Below;
+    public float Below, Beside = 290;
     public override void _Process(double dt)
     {
-        if (Visible && (left -= dt) <= 0) Visible = false; if (!Visible) return; var wide = GetParentAreaSize().X; bool beside = Below > 0 && Position.Y < Below + 6; float push = beside ? Mathf.Clamp(330 - (wide - Size.X) / 2, 0, Mathf.Max(0, (wide - Size.X) / 2 - 12)) : 0;
+        if (Visible && (left -= dt) <= 0) Visible = false; if (!Visible) return; var wide = GetParentAreaSize().X; bool beside = Below > 0 && Position.Y < Below + 6; float push = beside ? Mathf.Clamp(Beside + 40 - (wide - Size.X) / 2, 0, Mathf.Max(0, (wide - Size.X) / 2 - 12)) : 0;
         float half = Size.X / 2; if (Mathf.Abs(OffsetLeft - (push - half)) > 0.5f) { OffsetLeft = push - half; OffsetRight = push + half; }
     }
 }

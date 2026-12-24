@@ -18,6 +18,10 @@ public partial class ChaseCamera : Camera3D
     public World Scene; public Core.Combat.Brawl Fights;
     /// <summary>The houses it must not stand in; Main's own without this.</summary>
     public Town Houses;
+    /// <summary>What it must not stand in where that is more, or less, than the town's houses (story).</summary>
+    public Func<float, float, float, bool> Shut; bool Solid(Town t, float x, float y, float z) => Shut != null ? Shut(x, y, z) : t.Solid(x, y, z);
+    /// <summary>Monsters and cars that may stand in the way, in scenes other than Main.</summary>
+    public World Around;
     /// <summary>Stands aside in a fight (fight lane).</summary>
     public readonly FightView Fight = new();
     public ChaseCamera() { }
@@ -52,7 +56,7 @@ public partial class ChaseCamera : Camera3D
         // a house between the hero and the eye: come closer at once, go back slowly
         float free = Math.Max(Least(r), Free(town, target, dir)); room = free < room ? start ? free : Num.Damp(room, free, 14, dt) : Num.Damp(room, free, 1.6f, dt); var pos = target + dir * arm * room;
         // while it breathes fire the eye goes over a shoulder, and the point it looks at goes along: the ray is seen beside the head and one still aims the same way
-        bool fire = who.Alive && who.Powers.Active(Power.Ray); aside = Num.Damp(aside, fire ? 1 : 0, fire ? 5 : 2, dt); if (aside > 0.01f) { var right = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); if (aside < 0.1f && town != null) { var q = pos + right * 1.5f * r; hand = town.Solid(q.X, q.Y, q.Z) ? -1 : 1; } var by = right * hand * 1.25f * r + Vector3.Up * 0.55f * r; look = aside * by; pos += look; } else look = Vector3.Zero;
+        bool fire = who.Alive && who.Powers.Active(Power.Ray); aside = Num.Damp(aside, fire ? 1 : 0, fire ? 5 : 2, dt); if (aside > 0.01f) { var right = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); if (aside < 0.1f && (town != null || Shut != null)) { var q = pos + right * 1.5f * r; hand = Solid(town, q.X, q.Y, q.Z) ? -1 : 1; } var by = right * hand * 1.25f * r + Vector3.Up * 0.55f * r; look = aside * by; pos += look; } else look = Vector3.Zero;
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), over = 0.06f * arm + 0.1f; dip = start ? who.Hidden ? 1 : 0 : Num.Damp(dip, who.Hidden ? 1 : who.Sunk > 0.6f * r ? dip : 0, 2.5f, dt); /* it follows a diver down, and stays over the water else */ float keep = Math.Max(ground, 0) + over, below = Math.Max(ground + over, Math.Min(pos.Y, -0.5f * r));
         pos.Y = Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip));
         shake = Num.Damp(shake, 0, 6, dt); pos += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm;
@@ -63,11 +67,11 @@ public partial class ChaseCamera : Camera3D
     static Vector3 Way(float yaw, float pitch) { float c = MathF.Cos(pitch); return new Vector3(-MathF.Sin(yaw) * c, MathF.Sin(pitch), -MathF.Cos(yaw) * c); }
     /// <summary>The shortest arm that still stands outside the hero's own head and spikes.</summary>
     float Least(float r) => Math.Clamp(3.5f * r / arm, 0.3f, 0.8f);
-    float Free(Town t, Vector3 from, Vector3 dir) { if (t != null) for (int i = 1; i <= 16; i++) { var q = from + dir * arm * (i / 16f); if (t.Solid(q.X, q.Y, q.Z)) return Math.Max(0, i - 1.6f) / 16f; } return 1; }
+    float Free(Town t, Vector3 from, Vector3 dir) { if (t != null || Shut != null) for (int i = 1; i <= 16; i++) { var q = from + dir * arm * (i / 16f); if (Solid(t, q.X, q.Y, q.Z)) return Math.Max(0, i - 1.6f) / 16f; } return 1; }
     /// <summary>0..1: how much another monster stands between the hero and an eye in that direction, or about the eye itself. A much smaller one does not count.</summary>
     float Crowded(Vector3 dir)
     {
-        var w = (GetParent() as Main)?.World ?? Scene; if (w == null) return 0; float most = 0;
+        var w = (GetParent() as Main)?.World ?? Scene ?? Around; if (w == null) return 0; float most = 0;
         foreach (var o in w.Monsters)
         {
             if (o == who || !o.Alive || o.R < 0.25f * who.R || o.Hidden) continue; var q = new Vector3(o.X, o.Y + 1.15f * o.R, o.Z) - target; float at = q.Dot(dir); if (at < 0.25f * arm || at > arm + 1.5f * o.R) continue;
@@ -75,19 +79,25 @@ public partial class ChaseCamera : Camera3D
         }
         return most;
     }
-    /// <summary>How much of a small body the garden fences hide from an eye there: 1 if boards stand before the feet, the middle and the head, 0 if at most one of them is hidden. Fences are too low to count as walls.</summary>
+    /// <summary>How much of a small body garden fences and large vehicles hide from an eye there: 1 if they stand before the feet, the middle and the head, 0 if at most one of them is hidden. They are too low, or too quick, to count as walls.</summary>
     float Boarded(Town t, Vector3 dir, float f, float r)
     {
-        if (t == null || r > 2.5f) return 0; var eye = target + dir * arm * f; if (eye.Y > target.Y + 14) return 0; float reach = arm + 30; Span<bool> hid = stackalloc bool[3];
-        foreach (var q in t.Edge.Boards)
+        if (r > 2.5f) return 0; var eye = target + dir * arm * f; if (eye.Y > target.Y + 14) return 0; float reach = arm + 30; Span<bool> hid = stackalloc bool[3]; Vector3 Of(int k) => target + Vector3.Up * r * (k == 0 ? -0.9f : k == 1 ? -0.2f : 0.5f) - eye;
+        /* buses, vans and lorries, standing or crawling: what drives past only thins out (shaders/street/lens.gdshaderinc), or the eye would swing with the traffic */
+        var w = (GetParent() as Main)?.World ?? Scene ?? Around; if (w?.Crowd is { } g) for (int i = 0; i < g.Cars; i++)
+            {
+                byte kind = g.CarKind[i]; if (Crowd.Tall(kind) < 2 || MathF.Abs(g.Cv[i]) > 2.5f || MathF.Abs(g.Cx[i] - target.X) > reach || MathF.Abs(g.Cz[i] - target.Z) > reach || !w.Food.Alive[g.CarFood[i]]) continue; float s = MathF.Sin(g.Cyaw[i]), c = MathF.Cos(g.Cyaw[i]), half = Crowd.Half(kind) + 0.3f, wide = Crowd.Wide(kind) + 0.3f, top = g.Cy[i] + Crowd.Tall(kind) + 0.2f;
+                for (int k = 0; k < 3; k++) { if (hid[k]) continue; var b = Of(k); for (int j = 0; j < 14; j++) { var q = eye + b * (j / 14f); if (q.Y > top) continue; float dx = q.X - g.Cx[i], dz = q.Z - g.Cz[i]; if (MathF.Abs(dx * s + dz * c) < half && MathF.Abs(dx * c - dz * s) < wide) { hid[k] = true; break; } } }
+            }
+        if (t != null) foreach (var q in t.Edge.Boards)
         {
             if (MathF.Abs(q.X0 - target.X) > reach || MathF.Abs(q.Z0 - target.Z) > reach || t.Buildings[q.House].Down > 0) continue; float top = t.Buildings[q.House].Y + Suburb.BoardsHigh, ex = q.X1 - q.X0, ez = q.Z1 - q.Z0;
-            for (int k = 0; k < 3; k++) { if (hid[k]) continue; var b = target + Vector3.Up * r * (k == 0 ? -0.9f : k == 1 ? -0.2f : 0.5f) - eye; float n = b.X * ez - b.Z * ex; if (MathF.Abs(n) < 1e-5f) continue; float gx = q.X0 - eye.X, gz = q.Z0 - eye.Z, u = (gx * ez - gz * ex) / n, v = (gx * b.Z - gz * b.X) / n; if (u is > 0 and < 1 && v is > 0 and < 1 && eye.Y + b.Y * u < top) hid[k] = true; }
+            for (int k = 0; k < 3; k++) { if (hid[k]) continue; var b = Of(k); float n = b.X * ez - b.Z * ex; if (MathF.Abs(n) < 1e-5f) continue; float gx = q.X0 - eye.X, gz = q.Z0 - eye.Z, u = (gx * ez - gz * ex) / n, v = (gx * b.Z - gz * b.X) / n; if (u is > 0 and < 1 && v is > 0 and < 1 && eye.Y + b.Y * u < top) hid[k] = true; }
         }
-        int c = (hid[0] ? 1 : 0) + (hid[1] ? 1 : 0) + (hid[2] ? 1 : 0); return c < 2 ? 0 : c / 3f;
+        int all = (hid[0] ? 1 : 0) + (hid[1] ? 1 : 0) + (hid[2] ? 1 : 0); return all < 2 ? 0 : all / 3f;
     }
     /// <summary>Is the whole body seen from there, not only its middle?</summary>
-    bool Sees(Town t, Vector3 dir, float f, float r) { if (t == null) return true; var eye = target + dir * arm * f; var side = dir.Cross(Vector3.Up).Normalized() * 1.2f * r; if (t.Solid(eye.X + side.X, eye.Y, eye.Z + side.Z) || t.Solid(eye.X - side.X, eye.Y, eye.Z - side.Z)) return false; /* right beside a wall, which would fill half the picture */ for (int k = -1; k <= 1; k += 2) for (int i = 1; i < 8; i++) { var q = (target + side * k).Lerp(eye, i / 8f); if (t.Solid(q.X, q.Y, q.Z)) return false; } return true; }
+    bool Sees(Town t, Vector3 dir, float f, float r) { if (t == null && Shut == null) return true; var eye = target + dir * arm * f; var side = dir.Cross(Vector3.Up).Normalized() * 1.2f * r; if (Solid(t, eye.X + side.X, eye.Y, eye.Z + side.Z) || Solid(t, eye.X - side.X, eye.Y, eye.Z - side.Z)) return false; /* right beside a wall, which would fill half the picture */ for (int k = -1; k <= 1; k += 2) for (int i = 1; i < 8; i++) { var q = (target + side * k).Lerp(eye, i / 8f); if (Solid(t, q.X, q.Y, q.Z)) return false; } return true; }
     /// <summary>With a wall close behind, coming closer would end inside the hero. Then the eye goes round to a side or up over the roofs, whichever is the smaller change, and comes back when there is room. Yaw, by which one steers and aims, is not touched.</summary>
     void Find(Town t, float yaw, float Pitch, float r, float dt)
     {
