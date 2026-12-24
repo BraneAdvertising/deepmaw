@@ -80,7 +80,7 @@ public sealed class Herd
     {
         for (int i = 0; i < b.Top; i++) { int w = b.Who[i]; if (w >= 0 && (stamp[w] != tick || (k >= 0 && bin[w] != k))) Drop(b, w); }
         for (int moves = 0; moves < 12 && b.Top - b.Count > 8 + b.Count / 4; moves++) { while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top == b.Count || b.Top == 0) break; int from = b.Top - 1, to = Hole(b); if (to >= from) break; Array.Copy(b.Buf, from * W, b.Buf, to * W, W); Array.Clear(b.Buf, from * W, W); int w = b.Who[from]; b.Who[to] = w; b.At[w] = to; b.Who[from] = -1; b.Top--; b.News = true; }
-        while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top > 0 && b.News) RenderingServer.MultimeshSetBuffer(b.Mesh.GetRid(), b.Buf); if (b.Mesh.VisibleInstanceCount != b.Top) b.Mesh.VisibleInstanceCount = b.Top; b.Node.Visible = b.Top > 0; b.News = false;
+        while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top > 0 && b.News) RenderingServer.MultimeshSetBuffer(b.Mesh.GetRid(), b.Buf); if (b.Mesh.VisibleInstanceCount != b.Top) b.Mesh.VisibleInstanceCount = b.Top; b.Node.Visible = b.Top > 0 || EmptyGuard.Loading; b.News = false;
     }
     public override string ToString() => $"{string.Join(" + ", Array.ConvertAll(pic, b => $"{b.Count}x{b.Tris}"))}{(shade == null ? "" : $", shadows {shade.Count}x{shade.Tris}")}";
 }
