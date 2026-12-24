@@ -19,8 +19,8 @@ public partial class SoundView
         var A = Around; brawl ??= world.Fights;
         if (brawl != null) foreach (var m in world.Monsters)
             {
-                if (!m.Alive || brawl[m.Id] is not { } f) continue; Challenge(m, f); Grips(m, f); if (f.Beam.Lit) { Ray(m.Id, new Vector3(f.Beam.X, f.Beam.Y, f.Beam.Z), m.R, f.Beam.Level); if (f.Beam.Hit < 0) Burn(m, f.Beam); }
-                if (f.Charge >= 0) { float u = Num.Clamp01(f.Charge / Tuning.AtomicCharge(m.R)); Hold("charge", m.Id, -30 + 12 * u, V(m), 2.5f, Mathf.Lerp(1, 0.6f, Hearing.Of(m.R)) * (0.85f + 0.3f * u), "Near", m.R); }
+                if (!m.Alive || brawl[m.Id] is not { } f) continue; Challenge(m, f); Grips(m, f); if (f.Beam.Lit) { Ray(m.Id, new Vector3(f.Beam.X, f.Beam.Y, f.Beam.Z), m.R, f.Beam.Level); if (f.Beam.Hit < 0) Burn(m, f.Beam); else if (Who(f.Beam.Hit) is { Alive: true } burnt) Play(sizzle, new Vector3(f.Beam.ToX, f.Beam.ToY, f.Beam.ToZ), burnt.R); }
+                if (f.Charge >= 0) { float u = Num.Clamp01(f.Charge / Tuning.AtomicCharge(m.R)); if (!held.ContainsKey(("charge", m.Id))) { Play(wind, V(m), m.R); if (m.Species == Species.Ferrox) Play(load, V(m), m.R); } Hold("charge", m.Id, -30 + 12 * u, V(m), 2.5f, Mathf.Lerp(1, 0.6f, Hearing.Of(m.R)) * (0.85f + 0.3f * u), "Near", m.R); }
             }
         if (Houses != null)
         {
@@ -29,7 +29,7 @@ public partial class SoundView
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
         if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
-        Forces(); Country(dt); Tale(dt); OpenSea(); Boats(dt); Wading(dt);
+        Forces(); Country(dt); Tale(dt); OpenSea(); Boats(dt); Wading(dt); OnTheBeach(dt); Owned(dt);
     }
     readonly int[] foes = new int[64]; readonly float[] roared = new float[64];
     /// <summary>Whoever goes for somebody says so, once and not again for a while; the winner of a fall as well.</summary>
@@ -112,10 +112,10 @@ public partial class SoundView
             if (e.Kind is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten or EventKind.Rifle) { Enemy(e, at); continue; }   // Actor counts vehicles or beasts here, not monsters
             switch (e.Kind)
             {
-                case EventKind.Seize: Play(grab, at, r); Play(chomp, at, r, 0.7f); Hurt(o, 0.7f); break;
+                case EventKind.Seize: Play(grab, at, r); Play(chomp, at, r, 0.7f); if (m != null && m.Species != Species.Ferrox) Play(grabGrowl, at, r); Hurt(o, 0.7f); break;
                 case EventKind.Step: Footfall(m, at); break;
                 case EventKind.Eat: Eaten(e, at, r); break;
-                case EventKind.Crush: if (Food(e.Target) is FoodKind.Car or FoodKind.Truck) CarCrash(at); else if (r < 10) Play(pop, at, r, 0.25f); break;
+                case EventKind.Crush: if (Food(e.Target) is FoodKind.Car or FoodKind.Truck) { CarCrash(at); if (GD.Randf() < 0.25f) CarAlarm(at); } else if (r < 10) Play(pop, at, r, 0.25f); break;
                 case EventKind.Fell: Play(tree, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.2f * e.Size, 0.4f, 1)); break;
                 case EventKind.Jump: Play(jump, at, r); break;
                 case EventKind.Land: Play(r > 6 && e.Size > r ? quake : thud, at, r, Math.Clamp(e.Size / MathF.Max(0.1f, r), 0.3f, 1.1f)); break;
@@ -145,8 +145,8 @@ public partial class SoundView
         }
     }
     /// <summary>A person on foot (Survival): one step.</summary>
-    public void PersonStep(Vector3 at, bool running, bool sneaking) { float v = sneaking ? 0.25f : running ? 0.9f : 0.6f; Play(step[2], at, 0.25f, 0.5f * v); Play(ground[(int)GroundOf(at)], at, 0.25f, v); }
-    public void Explosion(Vector3 at, float r) => Play(blast, at, r); public void Hiss(Vector3 at) => Hold("molten", 7, -34, at, 1, 1.6f, "Near"); public void CarAlarm(Vector3 at) => Play(Bank.Cue("carAlarm", Kin.Town, 2, 1.5f, 1), at, 1); public void Splash(Vector3 at, float r) => Play(splash, at, r);
+    public void PersonStep(Vector3 at, bool running, bool sneaking) { float v = sneaking ? 0.25f : running ? 0.9f : 0.6f; Play(Bank.Has("step.person") ? person : step[2], at, 0.25f, Bank.Has("step.person") ? v : 0.5f * v); Play(ground[(int)GroundOf(at)], at, 0.25f, v); }
+    public void Explosion(Vector3 at, float r) => Play(blast, at, r); public void Hiss(Vector3 at) => Hold("molten", 7, -34, at, 1, 1.6f, "Near"); public void CarAlarm(Vector3 at) => Play(alarm, at, 1); public void Splash(Vector3 at, float r) => Play(splash, at, r);
     /// <summary>Skins 0 to 9 are office fronts of glass, 12 and 13 plaster, the others brick (core/City/Kinds.cs); offices from 40 m up hang on a steel frame.</summary>
     static Wall WallOf(in Building b) => (b.Skin & 31) < 10 ? b.H > 40 ? Wall.Steel : Wall.Glass : (b.Skin & 31) is 12 or 13 ? Wall.Plaster : Wall.Brick;
     void Enemy(in SimEvent e, Vector3 at)
@@ -156,7 +156,7 @@ public partial class SoundView
             case EventKind.Siren: if (Abyss == null) raid = now; break;   /* in chapter 7 it is the machine that has seen somebody (Boats) */
             case EventKind.Shot: if (e.Size > 1.2f) Missile(at); else Gun(at); break;
             case EventKind.Impact: Play(e.Size > 4 ? explode : boom, at, e.Size, 0.8f); break;
-            case EventKind.Wreck: Play(explode, at, MathF.Max(2, e.Size)); Play(steel, at, MathF.Max(2, e.Size), 0.8f); break;
+            case EventKind.Wreck: if (Swallows(e)) break; Play(explode, at, MathF.Max(2, e.Size)); Play(steel, at, MathF.Max(2, e.Size), 0.8f); break;
             case EventKind.Rifle: Play(pistol, at, 1, 0.9f); break;
             default: Hunter(e, at); break;
         }
@@ -165,7 +165,7 @@ public partial class SoundView
     FoodKind Food(int i) => (uint)i < (uint)world.Food.Count ? (FoodKind)world.Food.Kind[i] : FoodKind.Tree;
     void Eaten(in SimEvent e, Vector3 at, float r)
     {
-        int kind = (uint)e.Target < (uint)world.Food.Count ? world.Food.Kind[e.Target] : 3; if (Boat(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } it ? eat[(int)it.Species] : gulp, at, r, 0.9f); return; } var k = Food(e.Target); if ((Core.Story.Shore.TribeOf(kind) & Core.Story.Tribe.Person) != 0) k = FoodKind.Person; bool big = e.Size > 0.35f * r; float v = Math.Clamp(e.Size / (1.25f * r), 0.3f, 1);
+        int kind = (uint)e.Target < (uint)world.Food.Count ? world.Food.Kind[e.Target] : 3; if (Orbs(e.Target, at, e.Size, r, e.Actor == hero?.Id)) return; if (Boat(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } it ? eat[(int)it.Species] : gulp, at, r, 0.9f); return; } if (Chews(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } eats ? eat[(int)eats.Species] : gulp, at, r, 0.8f); return; } var k = Food(e.Target); if ((Core.Story.Shore.TribeOf(kind) & Core.Story.Tribe.Person) != 0) k = FoodKind.Person; bool big = e.Size > 0.35f * r; float v = Math.Clamp(e.Size / (1.25f * r), 0.3f, 1);
         if (k is FoodKind.Car or FoodKind.Truck) { Play(metal, at, r, big ? 0.9f : 0.4f); if (big) Play(crash, at, r, 0.6f); } else if (k == FoodKind.Lamp) { Play(lamp, at, r, r < 14 ? 1 : 0.6f); return; } else if (k == FoodKind.Debris) Play(scoop, at, r, big ? v : 0.45f); else if (big || r < 14) Play(crunch, at, r, big ? v : r < 2.5f ? 0.5f : 0.35f);
         if (big) Play(Who(e.Actor) is { } who ? eat[(int)who.Species] : gulp, at, r, 0.9f); if (e.Size > 0.5f && r > 1 && k is FoodKind.Person or FoodKind.Animal) Play(bones, at, r, 0.7f); if (e.Size > MathF.Max(60, 0.7f * r)) { Play(collapse, at, e.Size, 1); Play(quake, at, r, 0.8f); }
     }

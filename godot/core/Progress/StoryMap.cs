@@ -31,7 +31,7 @@ public static class StoryMap
             Since = "",
             Aim = "Eat what is smaller than you.", Tip = "Touch what is smaller than you to eat it. Crabs pinch, jellyfish sting, big fish bite.",
             After = "The crabs will remember you.",
-            Goals = new ChapterGoal[] { new("sea", "Eat sea creatures", Count: 25), new("size", "Grow to {height}", HeightM: 0.7015) },
+            Goals = new ChapterGoal[] { new("sea", "Eat sea creatures", Count: 25), new("size", "Grow to {height}", HeightM: 0.7015), new("escape", "Get away from the big fish") },
             EnterM = 0.23, LeastM = 0.23, MostM = 0.23, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "day", Ready = true,
         },
         new("beach", 2, 1, "BEACH BULLY", "Up the sand, where the dogs are.", 0.13f, 0.74f)
@@ -39,7 +39,7 @@ public static class StoryMap
             Since = "By evening the shallows were empty. The sand was not.",
             Aim = "Go up the sand and outgrow the dogs.", Tip = "Dogs bite and people kick while they are bigger than you. Grow, then turn the tables.",
             After = "Somebody called the police about \"a thing on the beach\".",
-            Goals = new ChapterGoal[] { new("sea", "Eat beach critters", Count: 15), new("dog", "Eat a dog", Count: 1, Bonus: true), new("size", "Grow to the size of a person", HeightM: 1.748) },
+            Goals = new ChapterGoal[] { new("sea", "Eat beach critters", Count: 15), new("dog", "Eat a dog", Count: 1, Bonus: true), new("size", "Grow to the size of a person", HeightM: 1.748), new("fright", "Scare people off the beach", Count: 12) },
             EnterM = 0.69, LeastM = 0.69, MostM = 1.15, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "sunset", Ready = true,
         },
         new("wanted", 3, 2, "MOST WANTED", "The police are looking for you.", 0.22f, 0.66f)
@@ -111,8 +111,8 @@ public static class StoryMap
             Since = "You ate your way to the far side of the world. More sea, some land, and the same two faces.",
             Aim = "Kill one rival. Then outgrow the Earth.", Tip = "Knock a rival down, then swallow it or hit it with a fully charged atomic breath. Then grow until the world is a ball under your feet.",
             After = "Two monsters left the Earth. Nobody was left to miss them.",
-            Goals = new ChapterGoal[] { new("kill", "Kill a rival kaiju"), new("size", "Grow to {height}: the Earth curls under your feet", HeightM: 2.71561e06), new("leave", "Step off the Earth") },
-            EnterM = 1.267e05, LeastM = 1.267e05, MostM = 1.991e05, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "day", Rivals = new[] { Species.Gormaul, Species.Skritch },
+            Goals = new ChapterGoal[] { new("kill", "Kill a rival kaiju"), new("size", "Outgrow the Earth: {height}", HeightM: 2.71561e06), new("leave", "Step off the Earth") },
+            Ready = true, EnterM = 1.267e05, LeastM = 1.267e05, MostM = 1.991e05, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "day", Rivals = new[] { Species.Gormaul, Species.Skritch },
         },
         new("solar", 12, 6, "SOLAR FEAST", "The Sun is just big enough.", 0.80f, 0.30f)
         {
@@ -120,7 +120,7 @@ public static class StoryMap
             Aim = "Eat the planets, then the Sun.", Tip = "Planets are marbles now. Keep away from your rival while it is bigger, then grow big enough to swallow the Sun at the center.",
             After = "With a star burning inside you, you are big enough to take on the last kaiju.",
             Goals = new ChapterGoal[] { new("planets", "Eat planets", Count: 3), new("size", "Grow big enough for the Sun"), new("sun", "Swallow the Sun") },
-            EnterM = 2.71561e06, LeastM = 2.71561e06, MostM = 2.1141e07, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "night",
+            Ready = true, EnterM = 2.71561e06, LeastM = 2.71561e06, MostM = 2.1141e07, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "night",
         },
         new("horizon", 13, 6, "EVENT HORIZON", "Eat everything.", 0.90f, 0.12f)
         {
@@ -128,7 +128,7 @@ public static class StoryMap
             Aim = "Eat the rest.", Tip = "Eat stars, then galaxies. The more of the universe is inside you, the brighter you burn. At 80% you become a star.",
             After = "There is nothing left.",
             Goals = new ChapterGoal[] { new("pct", "Devour 80% of the universe"), new("rival", "Eat the last kaiju", Bonus: true) },
-            EnterM = 2.82262e12, LeastM = 7.33727e11, MostM = 2.47297e14, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "night",
+            Ready = true, EnterM = 2.82262e12, LeastM = 7.33727e11, MostM = 2.47297e14, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "night",
         },
     };
     public static Chapter Find(string id) => Array.Find(Chapters, c => c.Id == id);

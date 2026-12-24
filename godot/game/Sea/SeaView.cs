@@ -16,11 +16,12 @@ public partial class SeaView : MeshInstance3D
         mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/sea.gdshader") }; for (int k = 0; k < Wedges; k++) AddChild(wedge[k] = new MeshInstance3D { Mesh = Rings(k), CastShadow = ShadowCastingSetting.Off, ExtraCullMargin = 100, MaterialOverride = mat }); foreach (var q in wedge) RenderingServer.InstanceSetIgnoreCulling(q.GetInstance(), true); /* Cull() decides */
         const int S = 1024; var b = new float[S * S]; float h = island.Half; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) b[j * S + i] = island.Inland(-h + (i + 0.5f) * 2 * h / S, -h + (j + 0.5f) * 2 * h / S); });
         var bytes = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, bytes, 0, bytes.Length); mat.SetShaderParameter(Names.Of("coast"), ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rf, bytes))); mat.SetShaderParameter(Names.Of("half_size"), h);
-        wake = new SeaWake(); mat.SetShaderParameter(Names.Of("wake"), wake.Texture); mat.SetShaderParameter(Names.Of("ripples"), SeaTiles.Ripples()); mat.SetShaderParameter(Names.Of("foam_tile"), SeaTiles.Foam());
+        wake = new SeaWake(); mat.SetShaderParameter(Names.Of("wake"), wake.Texture); mat.SetShaderParameter(Names.Of("ripples"), SeaTiles.Ripples()); mat.SetShaderParameter(Names.Of("film_a"), SeaSpectrum.A()); mat.SetShaderParameter(Names.Of("film_b"), SeaSpectrum.B()); if (Main.Arg("oldripples") != null) mat.SetShaderParameter(Names.Of("spectrum"), false); if (Main.Arg("shot") != null) GD.Print("READY " + SeaSpectrum.Told); mat.SetShaderParameter(Names.Of("foam_tile"), SeaTiles.Foam());
         if (island.Beyond is { } far) { others = CoastTables.Of(far.Coasts); others.Give(mat); } AddChild(bed = Bed()); Waves(); Quality.Changed += Mirror; Mirror();
     }
     /// <summary>Whether the sea mirrors the shore too is a matter of the graphics level; a value, no other shader.</summary>
-    void Mirror() => mat.SetShaderParameter(Names.Of("mirror_steps"), Main.Arg("mirror") is string n ? int.Parse(n) : Quality.Now.SeaMirror);
+    void Mirror() { mat.SetShaderParameter(Names.Of("film_rich"), Quality.Now.Road > 0 /* not on Low */); Mirrors(); }
+    void Mirrors() => mat.SetShaderParameter(Names.Of("mirror_steps"), Main.Arg("mirror") is string n ? int.Parse(n) : Quality.Now.SeaMirror);
     public override void _ExitTree() => Quality.Changed -= Mirror;
     CoastTables others;
     const int Wedges = 8; readonly MeshInstance3D[] wedge = new MeshInstance3D[Wedges];

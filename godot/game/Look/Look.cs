@@ -33,7 +33,7 @@ public partial class Look : Node3D
         AddChild(edge = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightCullMask = EdgeLayer, LightSpecular = .8f, LightVolumetricFogEnergy = 0, LightColor = cold });   // for the monsters alone: from behind them towards the lens, so that it draws their outline and leaves the body in the light of the street
         sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter(Names.Of("moon_tex"), GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter(Names.Of("milky_tex"), GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter(Names.Of("shape_tex"), GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter(Names.Of("wind"), SkyDome.Wind);
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-            TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
+            TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrLuminanceCap = 6 /* one mirrored lamp must not flood its surroundings */, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
         AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain()); AddChild(bolt = new Bolt()); AddChild(deck = new Deck()); AddChild(mist = new Mist()); AddChild(beyond = new FarSea());
         Quality.Changed += Follow; Level = Quality.Now; Use(Level); Apply();
     }
@@ -48,7 +48,8 @@ public partial class Look : Node3D
     /// <summary>Daylight 0..1, for the sea.</summary>
     public float Day => MathF.Max(0.04f, MathF.Sin((Hour - 6) / 12 * MathF.PI) * (1 - .85f * Now.Dark * Now.Dark) /* closed clouds: no net of light on the bed */);
     /// <summary>The hero in this picture, for what surrounds its feet.</summary>
-    public void Feet(Core.Monster hero, float blend) => mist.Follow(hero, Tone, MathF.Min(1, .7f * Now.Rain + Now.Fog), blend, Warming);
+    public void Feet(Core.Monster hero, float blend) { if (lamps != null && LampLight > 0 && seconds - counted > .3f) { counted = seconds; lit = lamps.Near(hero.X, hero.Z, 45 + 4 * hero.R); } mist.Follow(hero, Tone, MathF.Min(1, .7f * Now.Rain + Now.Fog), blend, Warming); }
+    float lit = 1, near = 1, counted = -9;   /* street lamps round the hero: on a dark beach a body lit as in the street looked pasted on */
     /// <summary>While everything is drawn once behind the dark sheet: also what is seen only later.</summary>
     public bool Warming;
     public float ShadowReach => sun.DirectionalShadowMaxDistance;
@@ -75,6 +76,13 @@ public partial class Look : Node3D
     public static long Compiled() { long n = 0; foreach (var i in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += (long)RenderingServer.GetRenderingInfo(i); return n; }
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>
     public static async System.Threading.Tasks.Task Settled(Node n) { long last = -1; for (int calm = 0, i = 0; calm < 8 && i < 240; i++) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); calm = c == last ? calm + 1 : 0; last = c; } GD.Print($"compiled {last}"); }
+    /// <summary>The end of every loading (Stage.Warm): what the warm-up has ordered is built by other threads, and the last of it (23 "mesh" programs) came up to four seconds into the match when the machine was busy. Waits until none has come for a while; a software card takes seconds for one. Those made from finished ones ("specialization") count too: they stand before the others in the same line.</summary>
+    public static async System.Threading.Tasks.Task Built(Node n)
+    {
+        if (DisplayServer.GetName() == "headless") { Readying.End(); return; } ulong calm = RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu ? 2500u : 250u, from = Time.GetTicksMsec(), since = from; long first = Compiled(), last = first;
+        while (Time.GetTicksMsec() is var now && now - since < calm && now - from < 60000) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); Readying.Built(); if (c != last) { last = c; since = Time.GetTicksMsec(); } } Readying.End();
+        if (last > first) GD.Print($"BUILT {last - first} more programs at the end of loading, {Time.GetTicksMsec() - from} ms");
+    }
     float Cover() => Mathf.Lerp(0.44f, 1, Mathf.SmoothStep(0, 0.55f, Now.Dark));
     void Pictures() { sky.SetShaderParameter(Names.Of("dome_a"), dome.A); sky.SetShaderParameter(Names.Of("dome_b"), dome.B); }
     Vector3 star = Vector3.Up; float toStar, high;
@@ -113,14 +121,20 @@ public partial class Look : Node3D
     public void Strike(float side = float.NaN, float km = 1) { boltNext = 0; wantSide = side; wantKm = km; }
     float wantSide = float.NaN, wantKm;
     /// <summary>For the test scene: the monsters as a flat mask. Old: the night as it was before, to compare.</summary>
-    public bool Mask; public static bool Old; Vector4 bs, bl, bd;
+    public bool Mask; public static bool Old = Main.Arg("oldlight") != null; Vector4 bs, bl, bd, was; /* set by game/Sea/GlowView.cs */ public static Vector4 Lure; public static float LurePower;
     /// <summary>What sky, bright clouds over the town and the wet street throw onto the monsters at night (shaders/look/body.gdshaderinc).</summary>
     void Bodies()
     {
-        float d = Now.Dark, k = Old ? 0 : MathF.Max(Tone.Night, .30f * Mathf.SmoothStep(.7f, 1, d)), town = LampLight * k; var a = new Vector3(.62f, .78f, 1) * (.19f * (1 - d) + .090f * d) + new Vector3(1, .74f, .50f) * .035f * d * town / MathF.Max(k, .01f);
-        var low = (new Vector3(.62f, .78f, 1) * .05f + new Vector3(1, .66f, .36f) * (.05f + .050f * Wet) * LampLight); var s = new Vector2(SunDir.X, SunDir.Z).Normalized();
-        a *= k; low *= k; float rim = .22f; if (high > 0) { a += new Vector3(.24f, .28f, .36f) * high * (1 + .9f * toStar); low += new Vector3(.12f, .20f, .34f) * high * (1 - .15f * toStar) /* the blue ball below, until it is left behind */; rim = Mathf.Lerp(rim, .45f, high); } /* above the air: stars and the ball; a body was black there wherever the sun did not reach */
+        float d = Now.Dark, k = Old ? 0 : MathF.Max(Tone.Night, .30f * Mathf.SmoothStep(.7f, 1, d)), town = LampLight * k * near; FootShade.Need = Old || UnderWater.Deep >= 0 || high > 0 ? 0 : .8f * MathF.Max(Tone.Night, .7f * Mathf.SmoothStep(.55f, 1, d)); var a = new Vector3(.62f, .78f, 1) * (.72f + .28f * near) * (.19f * (1 - d) + .090f * d) + new Vector3(1, .74f, .50f) * .035f * d * town / MathF.Max(k, .01f);
+        var low = (new Vector3(.62f, .78f, 1) * .05f + new Vector3(1, .66f, .36f) * (.05f + .050f * Wet) * LampLight * near); var s = new Vector2(SunDir.X, SunDir.Z).Normalized();
+        a *= k; low *= k; float rim = .22f; if (high > 0) { a += new Vector3(.24f, .28f, .36f) * high * (1 + 1.8f * toStar); low += new Vector3(.12f, .20f, .34f) * high * (1 + .5f * toStar) /* the blue ball below, until it is left behind */; rim = Mathf.Lerp(rim, .45f, high); } /* above the air: stars and the ball; a body was black there wherever the sun did not reach */
         var x = new Vector4(a.X, a.Y, a.Z, Mask ? 1 : 0); var y = new Vector4(low.X, low.Y, low.Z, rim); var z = new Vector4(s.X, s.Y, Old ? 0 : .8f * Wet, 0);
+        if (UnderWater.Deep is >= 0 and var down && !Old)   // under water: light from above, a rim, the lure. The layer over the picture (sea/under_dim) takes the light of day out of everything with the depth; what a body gives itself is lifted by just that share
+        {
+            float K(float least, float fade) => 1 / Mathf.Lerp(least, 1, MathF.Exp(-down * fade)); var up = new Vector3(K(.03f, .040f), K(.07f, .021f), K(.12f, .015f));
+            x = new Vector4(1.5f * up.X, 2.1f * up.Y, 1.9f * up.Z, x.W); y = new Vector4(.05f * up.X, .16f * up.Y, .22f * up.Z, .34f); z.W = 1.6f * LurePower * up.Y;
+        }
+        var lure = UnderWater.Deep >= 0 && !Old ? Lure : default; if (lure != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_lure"), was = lure);
         if (x != bs) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), bs = x); if (y != bl) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_street"), bl = y); if (z != bd) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_side"), bd = z);
     }
     static readonly Color cold = new(.80f, .87f, 1), warm = new(1, .70f, .42f);
@@ -135,10 +149,10 @@ public partial class Look : Node3D
         if (!last.Equals(Now) || MathF.Abs(Hour - shown) > 0.002f || float.IsNaN(shown)) { shown = Hour; last = Now; Apply(); }
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
         Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), MathF.Max(1.9f * low, .7f * high)); edge.LightColor = cold.Lerp(warm, low * (1 - high)); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
-        Bodies();
+        near = Mathf.MoveToward(near, lit, dt * .7f); Bodies();
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
-        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
+        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt, lamps, LampLight); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
         bool misty = env.VolumetricFogDensity > 0.0002f || Warming; if (misty != Quality.WantAir) { Quality.WantAir = misty; Quality.It?.Refresh(); }   /* a clear day needs none */
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }

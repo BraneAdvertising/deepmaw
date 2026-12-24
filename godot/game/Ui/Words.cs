@@ -7,6 +7,7 @@ namespace Deepmaw.Ui;
 /// <summary>What the rules of a match say, in words. The rules send News and Goals, no text; every sentence of a match stands here.</summary>
 public static class Words
 {
+    public const string Seen = "It sees you";
     public static string Name(Species s) => s.ToString().ToUpperInvariant();
     /// <summary>The big line and the small one for a piece of news; empty = nothing to say. who and whom are monsters of the world, or null.</summary>
     public static (string big, string small) Of(News n, Monster who, Monster whom, float value, Monster hero, Dare dare = Dare.Eat)
@@ -20,7 +21,7 @@ public static class Words
             News.Grudge => mine ? ($"{a} has a grudge", "It will come back for you") : ("", ""),
             News.Revenge => mine ? ($"{a} wants revenge", "") : ("", ""),
             News.Ambush => mine || whom == null ? ("Ambush!", a.Length > 0 ? $"{a} was waiting for you" : "") : ("", ""),
-            News.Arrives => (a.Length > 0 ? $"Another {a}" : "", "It came out of the sea"), News.CoreLies => ("A core is glowing", "Eat it before the others do"), News.CoreEaten => me ? ("Core eaten", "You grow faster for a while") : (a.Length > 0 ? $"{a} got the core" : "The core is gone", ""), News.CoreCold => ("The core went cold", ""),
+            News.Arrives => (a.Length > 0 ? $"Another {a}" : "", "It came out of the sea"), News.Alone => ("You ate them all", "Nobody is left to stop you. Keep growing"), News.CoreLies => ("A core is glowing", "Eat it before the others do"), News.CoreEaten => me ? ("Core eaten", "You grow faster for a while") : (a.Length > 0 ? $"{a} got the core" : "The core is gone", ""), News.CoreCold => ("The core went cold", ""),
             News.Bounty => (b.Length > 0 && !mine ? $"{b} is worn out" : a.Length > 0 && !me ? $"{a} is worn out" : "A rival is worn out", "Bring it down now for a reward"), News.BountyPaid => ("Bounty earned", ""), News.BountyLost => ("It got away", ""),
             News.Dare => ("A dare", dare == Dare.Eat ? $"Eat {value:0} things before the time is up" : $"Grow by {value * 100:0} % before the time is up"), News.DareDone => ("Dare won", "It counts toward your stars"), News.DareLost => ("Dare lost", ""),
             _ => ("", ""),
@@ -35,7 +36,7 @@ public static class Words
     /// <summary>Survival: the news as the person hears it.</summary>
     public static (string big, string small) Of(News n, Monster who) => n switch
     {
-        News.Spotted => ("It sees you", $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
+        News.Spotted => (Seen, $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
     };
     /// <summary>The same with friends: whose news it is.</summary>
     public static (string big, string small) Together(Notice q, World w, int me, System.Func<int, string> called)
