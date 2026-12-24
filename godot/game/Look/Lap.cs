@@ -9,10 +9,26 @@ public static class Lap
 {
     public sealed class Part { public double Ms, Worst; public long Bytes; public int N; }
     public static readonly Dictionary<string, Part> Parts = new(); public static bool On; static long t, bytes;
+    /// <summary>--handles: in every 20th picture a collection before and after each part counts what it left for the finalizers: names, value wrappers and nodes of the engine that nobody let go of. Times mean nothing then.</summary>
+    public static readonly Dictionary<string, long> Waiting = new(); public static bool Handles; public static int Counted; static bool now; static long own;
+    static long Dead() { GC.Collect(); long n = GC.GetGCMemoryInfo(GCKind.Any).FinalizationPendingCount; GC.WaitForPendingFinalizers(); return n; }
+    /// <summary>--handles=names: which ones, from the engine library's own list of everything that waits to be let go (its class DisposablesTracker, read by reflection).</summary>
+    public static readonly Dictionary<string, int> Which = new(); public static bool Who; static HashSet<object> before = new(); static System.Collections.IDictionary[] lists;
+    static void Look(string part)
+    {
+        lists ??= Array.ConvertAll(new[] { "OtherInstances", "GodotObjectInstances", "_otherInstances", "_godotObjectInstances" }, n => typeof(Godot.Node).Assembly.GetType("Godot.DisposablesTracker")?.GetProperty(n, (System.Reflection.BindingFlags)60)?.GetValue(null) as System.Collections.IDictionary ?? typeof(Godot.Node).Assembly.GetType("Godot.DisposablesTracker")?.GetField(n, (System.Reflection.BindingFlags)60)?.GetValue(null) as System.Collections.IDictionary);
+        var all = new HashSet<object>(); foreach (var l in lists) if (l != null) foreach (var k in l.Keys)
+        {
+            all.Add(k); if (part == null || before.Contains(k)) continue; var a = new object[1]; k.GetType().GetMethod("TryGetTarget").Invoke(k, a); string n = part + ": " + (a[0] == null ? "gone" : a[0].GetType().Name + (a[0] is Godot.StringName or Godot.NodePath ? " " + a[0] : "")); Which[n] = Which.GetValueOrDefault(n) + 1;
+        }
+        before = all;
+    }
+    /// <summary>Once a picture, before its first part.</summary>
+    public static void Picture(int i) { now = Handles && i % 20 == 0; if (now) { Counted++; Dead(); own = Dead(); own = Math.Min(own, Dead()); if (Who) Look(null); }   /* the counting itself leaves a few */ }
     public static void Start() { if (!On) return; bytes = GC.GetAllocatedBytesForCurrentThread(); t = Stopwatch.GetTimestamp(); }
     public static void Mark(string name)
     {
-        if (!On) return; double ms = Stopwatch.GetElapsedTime(t).TotalMilliseconds; long b = GC.GetAllocatedBytesForCurrentThread() - bytes; if (!Parts.TryGetValue(name, out var p)) Parts[name] = p = new Part();
+        if (!On) return; if (now && Who) Look(name); if (now) Waiting[name] = Waiting.GetValueOrDefault(name) + Math.Max(0, Dead() - own); double ms = Stopwatch.GetElapsedTime(t).TotalMilliseconds; long b = GC.GetAllocatedBytesForCurrentThread() - bytes; if (!Parts.TryGetValue(name, out var p)) Parts[name] = p = new Part();
         p.Ms += ms; p.Bytes += b; p.N++; if (ms > p.Worst) p.Worst = ms; Start();
     }
     static double from = -1; static long ram, card;

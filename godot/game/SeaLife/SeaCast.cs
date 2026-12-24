@@ -31,7 +31,7 @@ public partial class SeaCast : Node3D
 
     public override void _Ready()
     {
-        School(0); var b = Make("reef_shark"); b.It.Position = new Vector3(0, -390, 0); foreach (var m in SeaAnimal.Levels(b.It)) if (m != null) { m.VisibilityRangeEnd = 0; m.VisibilityRangeBegin = 0; m.ExtraCullMargin = 16000; } warm.Add(b);   // one of each way of drawing, for the shaders; the rest is loaded when it comes near
+        School(0); foreach (string kind in new[] { "reef_shark", "orca" /* the skin of the giants */ }) { var b = Make(kind); b.It.Position = new Vector3(0, -390, 0); foreach (var m in SeaAnimal.Levels(b.It)) if (m != null) { m.VisibilityRangeEnd = 0; m.VisibilityRangeBegin = 0; m.ExtraCullMargin = 16000; } warm.Add(b); }   // one of each way of drawing, for the shaders; the rest is loaded when it comes near
     }
     /// <summary>The three crowds of one kind of fish.</summary>
     void School(int k)

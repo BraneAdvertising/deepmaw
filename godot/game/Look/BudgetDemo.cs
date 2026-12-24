@@ -18,7 +18,9 @@ public partial class BudgetDemo : Node3D
     {
         new("beach",  "beach, R 0.4",          0.4f, float.NaN, float.NaN, float.NaN, 0.2f), new("walk",   "street, R 0.8", 0.8f, 6, 60, MathF.PI, 0.2f), new("street", "street, R 3", 3, 60, 72, -MathF.PI / 2, 0.22f), new("houses", "street, R 8", 8, 0, 100, MathF.PI, 0.24f),
         new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.25f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
+        new("giant",  "over the isles, R 600", 600, 0, 900, MathF.PI, 0.24f),
         new("rain",   "street, night, rain", 3, 6, 60, MathF.PI, 0.2f, false, 22, "rain"),
+        new("clouds", "above the clouds, R 1200", 1200, 0, 9000, MathF.PI, 0.3f, false, 14), new("battle", "battle, everything, R 14", 14, 0, -60, 0.2f, 0.24f, false, 17.6f),
     };
     Main main; Spot spot; int frame; bool still; Vector2I full; Rid vp; readonly List<(string name, Node3D node)> views = new(); readonly List<(string name, Count c)> shares = new(); Count all, noShadow; DirectionalLight3D sun; int turn = -1;
     readonly record struct Count(long Tris, long Calls, long ShadowTris, long ShadowCalls) { public static Count operator -(Count a, Count b) => new(a.Tris - b.Tris, a.Calls - b.Calls, a.ShadowTris - b.ShadowTris, a.ShadowCalls - b.ShadowCalls); public override string ToString() => $"{Tris}|{Calls}|{ShadowTris}|{ShadowCalls}"; }
@@ -30,11 +32,12 @@ public partial class BudgetDemo : Node3D
     }
     public static MatchSetup Setup(Spot s)
     {
-        var m = new MatchSetup { Seed = 7, Hour = s.Hour, StartR = s.R }; Main.Force = s.Weather == "clear" ? null : new() { ["weather"] = s.Weather }; if (!s.Fight) return m; m.Rules = Core.Modes.Setup.Duel(7); m.Rules.StartR = s.R; m.Rules.Truce = 0; m.StartR = s.R; return m;
+        var m = new MatchSetup { Seed = 7, Hour = s.Hour, StartR = s.R }; Main.Force = s.Weather == "clear" ? null : new() { ["weather"] = s.Weather }; if (s.Id == "battle") { Main.Force = new() { ["battle"] = "1", ["at"] = "0,-60", ["yaw"] = "0.2" }; m.Rules = Core.Modes.Setup.Free(7, 3); m.Rules.StartR = s.R; return m; } if (!s.Fight) return m; m.Rules = Core.Modes.Setup.Duel(7); m.Rules.StartR = s.R; m.Rules.Truce = 0; m.StartR = s.R; return m;
     }
     /// <summary>Puts the hero and the camera of a new match on the place.</summary>
     public static void Stand(Main main, Spot s)
     {
+        if (s.Id == "battle") return;   // Fx/Battle.cs leads the hero and has played 26 s already
         var I = main.World.Island; float x = s.X, z = s.Z, yaw = s.Yaw; if (s.Id == "beach") { z = I.CoastAt(MathF.PI / 2) - 8; x = 6; yaw = MathF.PI; }
         if (s.Id == "under") { x = 0; for (z = I.CoastAt(MathF.PI / 2); z < I.CoastAt(MathF.PI / 2) + 300 && I.HeightAt(0, z) > -11; z += 2) { } yaw = 2.4f; }
         Put(main.Player, x, z, yaw, I); foreach (var m in main.World.Monsters) if (m != main.Player) Put(m, x + MathF.Sin(yaw) * 5 * s.R, z + MathF.Cos(yaw) * 5 * s.R, yaw + MathF.PI, I);
