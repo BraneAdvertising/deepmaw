@@ -77,7 +77,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        if (warm || paused) return;
+        if (warm) return;
         t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt();
         if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) Hunt(); World.Step(); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); World.Events.Clear(); }   // a picture: play ahead without drawing
@@ -96,7 +96,7 @@ public partial class Main : Node3D
     {
         for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); stage.Apply(World.Events); isles.Apply(World.Events); isles.Follow(World.Dt); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
     }
-    Strip strip; float playFor; bool paused;
+    Strip strip; float playFor;
     async void TakeShot()
     {
         string file = Arg("shot"); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
