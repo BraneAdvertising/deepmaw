@@ -4867,6 +4867,19 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
   - Drawing programs: R 10, landing and 339 breaks in 16 s at the far town (end at -1011, 2733): 0 of 47 pictures waited for a new program.
 **Not verified:** what the card itself does at a landing (first drawing of meshes and pictures) on real hardware; the web version, where the players saw the stalls, was not looked at.
 **Tests of part 20** after merging port/next (afd1175e): city 32, core 300, scale 24, same 24, net_houses 44, net_giants 84, net_fights 80, fight 91, modes 31 passed, 0 failed. story 47 passed, 1 FAIL ("deep: ... nobody is ever stuck", longest 1500 s); net 508 passed, 4 FAIL (story for two, deep: "what the friend eats counts" and "its meals vanish at once", twice). An untouched copy of port/next (04da2aac) gives the same failures with the same numbers: chapter 7, not from this branch. perf, sound, quality and play were not run.
+## 2026-12-24 · Port: story lane, chapter 11 WORLDBREAKER (branch h33/story)
+- Who: the story session (cloud); goal: the story up to the edge of the Earth.
+- core/Story/Voyage.cs: the same wide world, from 127 km. The two rivals keep up with the hero (0.82 of its size, so none can be swallowed standing); one has to die, swallowed or by the Atomic Breath while it lies there. Until then the Earth holds the hero at 2,770 km. After it the one that is left is out of danger (`Match.Kept`), there is a truce, and both grow until the hero steps off the Earth (Skies.Out). If two have eaten the Earth bare too early, the hero grows on slowly by itself after 40 s without a meal; without that every seventh test game never ended.
+- StoryGame: the ball of the Earth, the sky above the air, the hero turns to the sun in the last scene (it stood there black). Other lanes' files: Modes/Match.cs (`Kept`).
+- Repaired: ten tools in tools/port (budget, climb, look, loose, match, night, play, soak, speedtest, story_play .sh) held their old and their new version one after the other since a merge and ran twice; only the new one is kept (the first nine compared with 3e78f579: identical).
+- Pictures: docs/art/port/story_10.jpg.
+## 2026-12-24 · Port: story lane, chapters 12 SOLAR FEAST and 13 EVENT HORIZON: the story is whole (branch h33/story)
+- Who: the story session (cloud); goal: the story to its end.
+- core/Story/Heavens.cs (new): off the Earth by the rules of Free Play. 12: three planets, then the Sun once the mouth is wide enough; the kaiju that left with the hero stays too small for it; the Sun ends the chapter even if planets are missing (else it could not be finished any more). 13: the cosmos without the solar system, until four fifths are eaten or the hero has outgrown it; then star, burst and hole of core/Scale/Finale.cs, black, and the last line. There is no recorded voice for these two: their lines are read, as in the web version.
+- Which kaiju survives chapter 11 is kept in the save (Life.Gone); if the hero swallows it in 12 it cuts its way out for 13, as the web tells it. Heights in the save beyond the Earth are the told ones (Ladder.Height), with the way back in Ladder.RadiusOf. Chapter 11 ends with the recorded scene of the push off the Earth.
+- **A fault of every mode, repaired:** core/Sea/Sea.cs Height gave no number (NaN) from about 1e9 m on, and the hero vanished from the picture in the cosmos. Seen in the story; Free Play uses the same function, not looked at there.
+- Other lanes' files, small: Scale/SkiesView.cs `Forget`, IslesView.cs `NoEarth` (what was swallowed before the picture began), Look/Ball.cs (no rim of air once the ball is swallowed), Scale/Ladder.cs `RadiusOf`.
+- Pictures: docs/art/port/story_11.jpg, story_12.jpg.
 
 ## 2026-12-24 Lead session: second and third Windows file sent to the owner
 
@@ -5089,3 +5102,15 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - `game/City/HouseView.cs` (`Together`): torn houses that have been quiet for 0.6 s throw their shadows from one mesh for the region, joined on a worker; a house that is being bitten keeps its own until then, so nothing flickers.
 - Measured at High, 960x540: battle 486 draw calls (611 before), shadow calls of the houses 16 (127 before), 2.14 million triangles. Home street, R 8: 387 calls, 1.77 million (718 and 2.16 in the afternoon; most of it the graphics lane's herds). Water before the largest far harbour: 372 (577). Goal 400: met but for the battle.
 - port/next merged. Tests: city 32, core 305, same 24, scale 24 passed, 0 failed; the others not run. Seen: two still pictures. Not verified: the change-over in motion, a real card.
+## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
+- Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
+- Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
+- Chapter 1: after 16 sea creatures a big fish comes for the hatchling; it cannot follow into water under 70 cm and gives up after 26 s (Shore.cs Send, Hunt; goal "Get away from the big fish"; warning and red dot on the map). Growth slower: 175 s of play instead of 86.
+- Chapter 2: new goal "Scare people off the beach" (12). 150 s instead of 72; Normal 100 %, Hard about 70 % of 16.
+- Chapter 3: a wound heals at a quarter while the police look for the hero. About 170 s instead of 100; 66 to 75 % of 12 on Normal BEFORE that quarter (it was an eighth then); not measured again alone.
+- Hard and Brutal in chapters 1 and 2: hunters notice from farther off and stay longer; Easy and Normal are gentler on the beach.
+- Lessons: diving is taught to the hatchling only after twelve meals. Gull: small, over the beach. Newsreel: more light on the hero's face.
+- Chapter 5 begins 110 m before the nearest roadblock, looking at it, no longer in the meadow. Test player, 8 each: Normal 87 / 100 %, Hard newcomer 87 %, median 131 to 181 s, first roadblock down after 13 to 20 s.
+- Chapter 8: the camera starts half to the side, so that the hero does not cover FERROX.
+- Chapter 10: once in each sea (Hard: also a third time) one of the two comes up beside the hero and grows past it, for 18 s; hunters of the sea up to 2 km. Newcomer / good player: Normal 80 / 100 %, Hard 60 / 70 % of 10 each. An army of the lands at 20 km is not built.
+- Pictures: docs/art/port/story_1b.jpg.
