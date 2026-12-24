@@ -28,7 +28,7 @@ vec3 uwWater(vec3 v, float k){
 #endif
   return c; }
 /* col: a lit surface at w (world). Red goes first, then the shape melts into the water behind it */
-vec3 uwFog(vec3 col, vec3 w){ vec3 d = w - uUwP.xyz; float l = length(d), m = l/uUwP.w; vec3 v = d/max(l, 1e-5); float f = 1. - exp(-pow(l*uUw.w, 1.45)*1.25); col *= exp(-m*vec3(0.085, 0.016, 0.012)); return mix(col, uwWater(v, f), f); }
+vec3 uwFog(vec3 col, vec3 w){ vec3 d = w - cameraPosition; float l = length(d), m = l/uUwP.w; vec3 v = d/max(l, 1e-5); float f = 1. - exp(-pow(l*uUw.w, 1.45)*1.25); col *= exp(-m*vec3(0.085, 0.016, 0.012)); return mix(col, uwWater(v, f), f); }
 `;
 /** wp: the name of the varying with the world position */
 export function uwPatch(sh, wp) {
@@ -41,13 +41,13 @@ ${UW_GLSL}
 float dmH(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 vec3 dmN3(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*(3.-2.*f), du = 6.*f*(1.-f); float a = dmH(i), b = dmH(i+vec2(1.,0.)), c = dmH(i+vec2(0.,1.)), d = dmH(i+vec2(1.,1.)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y, du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx)); }
 void main(){
-  vec3 d = vW - uCam; float L = length(d); vec3 v = d/max(L,1e-6); vec2 p = vW.xz/uU; float px = max(length(dFdx(p)), length(dFdy(p)));
+  vec3 d = vW - cameraPosition; /* the camera that draws, also a staged one */ float L = length(d); vec3 v = d/max(L,1e-6); vec2 p = vW.xz/uU; float px = max(length(dFdx(p)), length(dFdy(p)));
   vec2 g = vec2(0.); float f = 0.55, a = 0.30, cr = 0.; mat2 m = mat2(0.8,0.6,-0.6,0.8); vec2 q = p;
   for (int i = 0; i < 4; i++) { float lod = 1. - smoothstep(0.15, 0.6, px*f); if (lod <= 0.) break; vec3 n = dmN3(q*f + vec2(uT*0.22*float(i+1), -uT*0.17)); vec2 s = (n.yz)*a*lod; for (int j = 0; j < i; j++) s = s*m; g += s; cr += (1. - abs(2.*n.x - 1.))*lod; q = m*q; f *= 2.1; a *= 0.62; }
   vec3 N = normalize(vec3(g.x*0.55, 1., g.y*0.55)); float c = dot(v, N);   /* from the water side: the way out is up */
   float win = smoothstep(0.655, 0.70, c)*uK; vec3 T = refract(v, -N, 1.33); float up = clamp(T.y, 0., 1.);
   vec3 sky = mix(uSky*1.25, uSky*0.85, up) + uSunC*(pow(max(dot(normalize(vec3(v.x, v.y, v.z) + vec3(g.x, 0., g.y)*0.35), uUwS), 0.), 90.)*7. + pow(max(dot(v, uUwS), 0.), 9.)*0.5)*uUw.y;
-  vec3 r = reflect(v, -N); r.y = -abs(r.y); vec3 mir = uwWater(r, 1.)*1.12 + uUwC*0.30*uUw.y*pow(clamp(cr*0.42, 0., 1.), 5.)*uK;   /* total reflection: the deep, brightened where the waves gather light */
+  vec3 r = reflect(v, -N); r.y = -abs(r.y); vec3 mir = uwWater(r, 0.12 /* the shafts are not mirrored: they would stand there as arrow heads */)*1.12 + uUwC*0.30*uUw.y*pow(clamp(cr*0.42, 0., 1.), 5.)*uK;   /* total reflection: the deep, brightened where the waves gather light */
   vec3 col = mix(mir, sky, win); float fo = 1. - exp(-pow(L*uFogD*(1. - 0.35*win), 1.45)*1.25); col = mix(col, uwWater(v, fo), fo);
   gl_FragColor = vec4(col, mix(1.0, 0.72, win)); }`;
 

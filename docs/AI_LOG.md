@@ -1343,3 +1343,12 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Tests on this code, exit 0: shore, smoke, mobile, seam_city, light, bench. Not run on it: dive, waterfx, restart_chunks, combat, sealife, swim, seam, weather, breach, ocean.
 - Seen at R 0.76 at sunset, at night and in a storm: holds; the foam is somewhat too pink at sunset and dull in the storm.
 - Not verified: plain sea at R 8 to 70 by eye; the headline of the performance test in a picture; a real card.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 5: h33/next merged, the pose of a dived swimmer
+- Merged origin/h33/next (2059b98) without conflicts.
+- js/kaijuAnim.js swimLimb: DEEPMAW's hind legs were turned 96 degrees back, and the shins, bent by nature, stood up over the back. Now 60 degrees with the knee opened, small steering strokes: the legs trail beside the root of the tail. SKRITCH had the same fault, smaller; changed likewise. GORMAUL and FERROX are unchanged.
+- js/deepblue.js: fog and the surface from below use the camera that draws (cameraPosition), not the one the game last moved: a staged camera saw the shafts broken at eye level.
+- tools/test/swim_anim.js: new check, for all four monsters, that dived no foot stands higher than hips and chest, in the frame of the body, for longer than a second. My first limit was too loose and let the old pose pass; with the final one cebb3a3 FAILS for deepmaw (+0.09 R) and skritch (+0.17 R), this code passes (-0.52, -0.09).
+- tools/dev/sea.js: RIV=ferrox,gormaul,skritch puts rivals into the match.
+- Tests: on the merge alone, before the pose: smoke, shore, dive, swim_anim exit 0. With the pose: swim_anim (final check), dive, wet_fight exit 0. Not run: combat, breach, sealife, weather, body, melee, moves and the rest.
+- Picture docs/art/r33/sea_swim_pose.jpg: DEEPMAW before, after; SKRITCH after; DEEPMAW afloat. Looked at from the side at R 2 (all four dived) and R 8 (DEEPMAW dived); afloat only DEEPMAW at R 2. NOT looked at: R 0.3 and 20, the other three afloat, the pose in motion.
+- Open: the rest of the list in docs/SEA.md; step 3 (monster and sea) not started.
