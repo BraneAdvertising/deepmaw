@@ -4404,3 +4404,16 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Not looked at: 0.4 and 90 m for the other pairings; FERROX's roar; GORMAUL's eating and swimming at 90 m.
 - Picture: docs/art/port/kaiju_rest.jpg (throw, then idling of the four, getting up twice).
 - Tests: godot/test 289 passed, 1 failed. FAIL  the street lives  2116 of 3000 people and 473 of 500 c
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): FERROX's win, giants at the edge of the sea bed, wet hides, the end of Survival
+- Goal (lead session): why FERROX hangs in the air at R 300; a real win pose for it; GORMAUL sinking while it comes ashore; water running off; the skyline beside the hero; entrance and end for story and Survival.
+- R 300: nobody had thrown FERROX. Giants run over ledges of the sea bed, the rules let them drop up to 0.85 R there, and the picture showed the flat pose of a leap. Now such a drop is no leap and the body stays at the surface (Mover.Swim.cs; a check for each species in BuoyChecks.cs). Two bodies in one place: only the crowded start of a test at R 300 on a 560 m island; in 60 s of play none came nearer than 1.1 R. A body that is thrown turns over once in flight (Tumble, Mover.Moods.cs).
+- GORMAUL sinking to the chin: its pose, not a hollow. In slow walking the feet came down too early and trailed, and the hips followed (Mover.cs); filmed again, it stays at its height.
+- FERROX's triumph (Mover.Cheer): cannons up one after the other, a stamp with each, the core flares; the slump of a loser twitches now and then. The sheet of four equal pictures was "lost by the clock", not a win.
+- Wet hides: dark and shining up to the line the water reached, dry in 28 s (shaders/kaiju_wet.gdshaderinc); drops run off during the entrance (LipSpray.cs); prints on sand.
+- The entrance ends with the camera turned 15 degrees, so that the land and houses stand beside the hero.
+- Survival (SurvivalGame.Closing, one line in GameLink.cs): whoever is swallowed sees the camera draw back from the hunter, which roars; after a rescue the helicopter climbs away. `--last=SECONDS` with `--shot` takes a picture of it.
+- Story: nothing added. Every chapter opens and closes with its own directed scenes.
+- Picture: docs/art/port/kaiju_ends2.jpg (FERROX wins; FERROX and GORMAUL come ashore; the end of Survival).
+- Tests: godot/test 300 passed, 0 failed, run before the last small change (FERROX's arms one after the other); after it body 145, buoy 8, entrance 12, feel 12, none failed. test/fight: all passed. net_test not run.
+- Not verified: the helicopter's climb on screen; FERROX's arms one after the other on film; prints on grass or streets (there are none); a throw at R 300 to its landing; a person playing; a graphics card.

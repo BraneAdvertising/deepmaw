@@ -90,8 +90,8 @@ public partial class Main : Node3D
     /// <summary>Everybody comes ashore, the hero before the camera (picture only: core/Body/Entrance.cs).</summary>
     public void Enter()
     {
-        void Tread(Monster m, Vector3 at) { tread.Clear(); tread.Add(new(EventKind.Step, at.X, at.Y, at.Z, m.R, m.Id, -1)); stage.Apply(tread); camera.Apply(tread); sound?.Apply(tread); }
-        hero.Enter(World); hero.Trod = Tread; hero.Cried = m => sound?.Roar(m); foreach (var (m, v) in others) { v.Enter(World); v.Trod = Tread; v.Cried = q => sound?.Roar(q); }
+        void Tread(Monster m, Vector3 at) { tread.Clear(); tread.Add(new(EventKind.Step, at.X, at.Y, at.Z, m.R, m.Id, -1)); stage.Apply(tread); prints.Apply(tread); camera.Apply(tread); sound?.Apply(tread); }
+        camera.Yaw = Player.Yaw + 0.26f; /* it ends with the town beside the hero, not behind its back */ hero.Enter(World); hero.Trod = Tread; hero.Cried = m => sound?.Roar(m); foreach (var (m, v) in others) { v.Enter(World); v.Trod = Tread; v.Cried = q => sound?.Roar(q); }
     }
     double closing; bool closed;
     /// <summary>The match has ended: the game goes on for a moment, so that one sees how. False: that is over, or the player pressed a key.</summary>
