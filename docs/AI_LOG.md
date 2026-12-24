@@ -2958,3 +2958,27 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Rubble can be eaten but is not ground to walk on, and the lumps in the pile are only a picture.
 - The step from the whole house to the house of rooms was not compared side by side; bricks near by are still too large.
 - The ruin and dust shaders are not yet drawn once in loading. Tail and ray do not call `Breaking.Strike` yet. Online: same ruins on two computers not tested. `core/City/TownFall.cs` is unused and still there.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 2: the army's machines; a program that did not end
+- Who: automated session of the owner's team; goal from the lead: tanks, launchers, helicopters and jets as game models with levels of detail.
+- Models: our own from the web version (js/model_army.js), written as GLB by tools/port/army_glb.js into godot/assets/army (1.7 MB): full, far and wreck versions. Triangles full / far: tank 4636 / 544, launcher 2284 / 374, helicopter 1876 / 704, jet 860 / 244, patrol car 1264 / 308.
+- godot/core/Sim/Army.cs: the army as plain data (World.Army: Units, Shells, Muzzle) and the new event Shot. The fight lane fills it: a shot is a Shell, Unit.Fired and Shot at the muzzle; a hit is Boom; a dead machine gets Alive = false, Wreck = true. Nobody fills it yet: the real game shows no army.
+- godot/game/Fx/ArmyView.cs: one draw call for each part and distance. Turret and gun aim, recoil, dust under moving tracks and under a low rotor, rocket tails; a dead tank blows up, throws its turret, burns and cools down. shaders/fx/army.gdshader, rotor.gdshader.
+- Fx.cs: softer dust at guns and in rings, Backblast, TrackDust, Wash. Sparks.cs: the flying pieces had missing faces, repaired. The tip of the gun flash is no longer cut off.
+- FOUND: the real game often does not end after Quit: all threads sleep in the engine's clean-up, the process stays. Counted, not ended within 5 s after the picture: with this lane's step 1, 7 of 8; with the army 5 of 6, without it 8 of 10; all effects off 0 of 4; any one of the three particle lists alone 0 to 1 of 5 or 6; port/next 351c1c1 without effects 1 of 8 (there the monster's model failed to load, so not a clean comparison). Waiting 2 or 15 s before Quit does not help. The cause was not found; it looks like a race in Godot 4.8 that more objects make likelier.
+- godot/game/QuitGuard.cs works round it: Quit, and the process ends itself if the engine has not after 3 s. With it 10 of 10 runs ended. Used in Main's picture and in demo/fx only. The other places still call GetTree().Quit(), among them the title's Quit (game/Ui/UiRoot.cs) and online (game/Net/OnlineGame.cs); closing the window is not covered either.
+- Picture: docs/art/port/fx_army.jpg (close by day; R 8 at dusk). Demo: demo/fx.tscn -- --show=army [--look=12].
+- Tests: build 0 errors; godot/test 15 PASS (before QuitGuard, which does not touch core); demo at R 3 and R 8 and the real game at R 8 without an error line. Web, on the merge with port/next (040286a): smoke, combat, fxlook exit 0, no FAIL.
+- Not verified: a real card; whether the hang happens on Windows; movement (stills only); night; helicopter wrecks and the patrol car by eye; machines on slopes. A dead jet has no wreck, it stays as nothing but its blast and fire.
+- Next: soldiers, water hits through Sea/Splashes.Burst, a real scene in the city.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 3: joined with the real fight, town and light
+- port/next (f4d8bba) merged. The fight lane had brought its own army, ray and events, so the duplicates of steps 1 and 2 are gone again: core/Sim/Army.cs, core/Sim/RayState.cs, Monster.Ray, my event Shot. The entries above describe them as they were then.
+- game/Fx/ArmyView.cs now draws Match.Army (Vehicle, Shell) and keeps the wrecks itself, from the event Wreck until the Debris in World.Food is eaten. Fx.Rays draws Fighter.Beam. New in Fx.Apply: Shot, Impact (on water: Sea/Splashes.Burst), Blast, Quake, Dash. Break is left to the city, which raises the dust of its houses itself.
+- Drawn width of the ray 0.25 / 0.4 / 0.6 R, as the owner wanted it on the web; what it touches is Tuning.RayWidth 0.12 / 0.24 / 0.44 R: the picture is wider than the rule.
+- Main.cs: ArmyView wired, QuitGuard in both places that quit, --breath=1..3 [--aim --rise] for pictures of the ray (with --mode).
+- Picture: docs/art/port/fx_in_city.jpg: above the real game, ray level 3 at R 14 by day, level 2 at R 6 by night; below the demo in the look lane's light.
+- Tests: build 0 errors. godot/test: 126 PASS, 1 FAIL ("houses stop the small and fall before the big"); pure port/next fails the same check with the same numbers. Real game 3 times and demo 2 times without an error line.
+- Not verified: army, wrecks, hits on water, Blast and Quake IN the real game (the pictures there show none of them; the code ran only in the demo or not at all), online, a real card, movement.
+- Known: the hero does not show in demo/fx.tscn since the merge (new KaijuView, cause not looked for). From straight behind, the monster's head hides most of its ray: a matter for the camera.
+- Next: the army in the real game by eye, soldiers.
