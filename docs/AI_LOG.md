@@ -1938,3 +1938,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Open: GORMAUL still slips most in turns (about 1.2 R per second at R 8). FERROX lies on its side rather upright. A giant can still be rising about 0.5 s after it may act.
 - Commits: f4f128e 974cb16 fbdd08e 3161317 1c689fd 36cc59b and the one with this entry. f4f128e alone has a NaN heading when a heavy monster turns in the first 0.2 s of a match; 974cb16 fixes it.
 - Results on the merged code 36cc59b: gait, weight, alive, smoke, clinch, moves, combat, fight exit 0. body: 1 FAIL in the first run ("a chomp takes longer the bigger they are": R 20 1.87 s), then PASS in 2 of 2 finished repeats (2.70 s); plain h33/next passed 2 of 2 (2.73 s). Probably a CPU tearing itself loose early, NOT proven. Before the merge, on 1c689fd's code: seam_city, restart_chunks, mobile exit 0 too. swim and kaiju exit 0 on code a little older (before the last tail and landing fixes). melee, wet_fight, duel only on earlier steps. run_all.sh as a whole was not run.
+### h33/fx, after merging h33/next at 9d943b3
+- One conflict, in this log only (both sides kept). index.html: script list written again (227 files, tools/preload.mjs check: right).
+- Tests on the merge, three at a time, exit 0, no FAIL: fxlook, net_houses, smoke, combat, destruction, ui, siege, restart_chunks, seam_city, chapter CH=fort, mobile. net_fight (4 checks of durations) and net_coop ("the host leaves") failed in that run; alone, one after the other, both pass on clean h33/next and on the merge: once each. They do not stand a busy machine.
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 4: craters; the last of the web effects
+- js/destroy.js craterRim: a blast of 3.4 m and up on land leaves plates of road standing in a broken ring (at most about 18 loose pieces, 70 to 110 s). Picture docs/art/r33/fx_crater.jpg (taken before the plates were made one step darker).
+- Heat ray commit e1a7005: fxlook, moves and mobile exit 0, no FAIL, on a clean copy of that commit.
+- tools/test/smoke_fire.js: its last check ("restart: clean air") failed now and then: the one puff was the hero's own breath on a cold night (js/alive.js vapour; same colour, and it fails on h33/cand 7dc8f39 too). The check now switches the breath off; 3 of 3 runs pass.
+- Tests with the craters and the thicker ray together, exit 0, no FAIL: fxlook, destruction, combat, smoke, chapter CH=fort, mobile, moves; smoke_fire after the repair. Before the ray was merged in also seam_city, restart_chunks, nuke. Cost of the craters not measured.
+- Not verified: craters at night, by a giant, on slopes and in the later worlds.
+- By order of the lead no more new web effects from this lane. Open in docs/FX.md: point 10.
