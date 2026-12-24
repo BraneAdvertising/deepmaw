@@ -132,13 +132,22 @@ public partial class StoryGame : Node3D
     /// <summary>The next goal as a sign over the world, or at the edge of the picture where it lies.</summary>
     void Sign()
     {
-        var hero = Me;         var marks = ui.Hud.S.Marks; marks.Clear(); if (!Run.Playing || Run.Army == null && Run.Hospital is not { Seen: false } || !Run.Next(out float x, out float z)) return; float dx = x - hero.X, dz = z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 14 + 3 * hero.R) return;
-        var at = new Vector3(x, MathF.Max(0, world.Island.HeightAt(x, z)) + 5, z); var size = GetViewport().GetVisibleRect().Size; bool behind = chase.IsPositionBehind(at); var q = behind ? Vector2.Zero : chase.UnprojectPosition(at) / size; var l = chase.GlobalTransform.AffineInverse() * at; marks.Add(new() { Kind = HudState.MarkKind.Goal, X = q.X, Y = q.Y, Off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = "deepmaw", Text = UiSettings.Length(MathF.Round(d / 5) * 5) });
+        var hero = Me; var marks = ui.Hud.S.Marks; marks.Clear(); if (!Run.Playing) return; var kind = HudState.MarkKind.Goal; string word = "";
+        if (!Run.Next(out float x, out float z))
+        {
+            /* what a goal counts: the nearest of it, looked up twice a second; with only growing left, where there is food */
+            if (Run.Hospital != null || Run.Fort is { Revealed: true }) return;
+            if (world.Time > askAt || world.Time < askAt - 1) { askAt = world.Time + 0.5f; asked = Core.Play.Lead.Nearest(world, hero, Run.Wanted, out askX, out askZ); }
+            if (asked) { x = askX; z = askZ; } else { lead.Step(world, hero); if (!lead.On) return; x = lead.X; z = lead.Z; kind = HudState.MarkKind.Food; word = "Food  "; }
+        }
+        float dx = x - hero.X, dz = z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 14 + 3 * hero.R) return;
+        var at = new Vector3(x, MathF.Max(0, world.Island.HeightAt(x, z)) + 5, z); var size = GetViewport().GetVisibleRect().Size; bool behind = chase.IsPositionBehind(at); var q = behind ? Vector2.Zero : chase.UnprojectPosition(at) / size; var l = chase.GlobalTransform.AffineInverse() * at; marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = "deepmaw", Text = word + UiSettings.Length(MathF.Round(d / 5) * 5) });
     }
+    readonly Core.Play.Lead lead = new(); float askAt, askX, askZ; bool asked;
     /// <summary>What the player has done, so that a hint goes when it has been followed (as in Ui/GameLink.cs).</summary>
     void Lessons()
     {
-        var c = ui.Hud.Coach; c.Busy = !Run.Playing; if (x0 > 1e8f) { x0 = hero.X; z0 = hero.Z; yaw0 = chase.Yaw; } c.Swimming = hero.Depth > 1.3f * hero.R; c.Under = hero.Sunk > 0.4f * hero.R; if (hero.Air && c.Swimming) c.Leapt = true; for (int i = 0; i < 5; i++) if (hero.Powers.Cooldown((Power)i) > 0 || hero.Powers.Active((Power)i)) c.Used = true;
+        var c = ui.Hud.Coach; c.Busy = !Run.Playing; c.Chased = Run.Police is { Level: > 0, Eyes: true }; if (x0 > 1e8f) { x0 = hero.X; z0 = hero.Z; yaw0 = chase.Yaw; } c.Swimming = hero.Depth > 1.3f * hero.R; c.Under = hero.Sunk > 0.4f * hero.R; if (hero.Air && c.Swimming) c.Leapt = true; for (int i = 0; i < 5; i++) if (hero.Powers.Cooldown((Power)i) > 0 || hero.Powers.Active((Power)i)) c.Used = true;
         c.Did.Eaten = hero.Eaten; c.Did.Walked += Mathf.Sqrt((hero.X - x0) * (hero.X - x0) + (hero.Z - z0) * (hero.Z - z0)) / Math.Max(0.1f, hero.R); x0 = hero.X; z0 = hero.Z; c.Did.Turned += Math.Abs(Mathf.AngleDifference(yaw0, chase.Yaw)); yaw0 = chase.Yaw; if (Input.IsActionJustPressed("bite")) c.Did.Bites++;
     }
     float x0 = 1e9f, z0, yaw0;

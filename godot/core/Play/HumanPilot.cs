@@ -16,6 +16,8 @@ public sealed class HumanPilot
     public int Guards, Steps, Missed, Taps, Wedged;
     readonly Match g; readonly Rng rnd; readonly int[] near = new int[1024], skip = new int[8]; int skips, prey = -1, foe = -1, coreSeen;
     float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ; bool wound, held;
+    /// <summary>Set: it follows the sign to food as well (Lead); null: it does not look at it.</summary>
+    public Lead Sign;
     public HumanPilot(Match m, uint seed) { g = m; rnd = new Rng(seed * 57 + 11); Array.Fill(skip, -1); nextRead = rnd.Range(12, 25); }
 
     public void Step(World w)
@@ -38,6 +40,7 @@ public sealed class HumanPilot
         /* a duel, or a smaller one: it goes and looks for the rival */
         if (near_ != null && g.Open && hp > 0.6f && (g.Setup.Kind == ModeKind.Duel && near_.R < 1.15f * P.R && g.Elapsed > g.Setup.Truce + 25 || P.R > g.NeedToSwallow(near_.Id) * near_.R)) { Now = Doing.Goal; Head(P, MathF.Atan2(near_.X - P.X, near_.Z - P.Z)); P.In.Run = true; Watch(w, P, dt); return; }
 
+        if (Sign != null) { Sign.Step(w, P); if (Sign.On) { Now = Doing.Goal; Head(P, MathF.Atan2(Sign.X - P.X, Sign.Z - P.Z)); P.In.Run = true; Watch(w, P, dt); return; } }
         var F = w.Food; if (prey >= 0 && (!F.Alive[prey] || F.Size[prey] > P.MaxFood)) { prey = -1; think = rnd.Range(0.1f, 0.5f); } if (prey >= 0 && (tries += dt) > 8) { skip[skips++ % skip.Length] = prey; prey = -1; }
         if (prey < 0 && (think -= dt) <= 0) { prey = Seen(w, P); think = 0.4f; tries = 0; if (prey >= 0) Now = Doing.Eat; }
         if (prey >= 0) { float d = Dist(P, F.X[prey], F.Z[prey]); Head(P, MathF.Atan2(F.X[prey] - P.X, F.Z[prey] - P.Z)); P.In.Run = d > 4 * P.R + 2; Watch(w, P, dt); return; }
