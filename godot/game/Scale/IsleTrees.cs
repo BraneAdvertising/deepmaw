@@ -8,6 +8,8 @@ namespace Deepmaw;
 /// <summary>Woods of the islands beyond the first one: palms in one quarter of the sea, firs, red autumn woods and oaks in the others. They hang on their island, so they go with it when it is swallowed; only to look at.</summary>
 public static class IsleTrees
 {
+    /// <summary>Group of all of them: never drawn beyond their range, and gone when the hero is very large.</summary>
+    public static readonly StringName Woods = "isle_woods";
     static ArrayMesh[] shapes, specks;
     /// <summary>The light mesh that stands for a tree of these woods far off.</summary>
     public static Mesh SpeckOf(float x, float z) => specks[Look(x, z)];
@@ -43,7 +45,7 @@ public static class IsleTrees
             }
         }
         if (n == 0) return null; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = shapes[look], InstanceCount = n }; mm.Buffer = buf.AsSpan(0, n * 20).ToArray();
-        var node = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 1.4f * o.R0 + 3200 }; on.AddChild(node); return node;
+        var node = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 1.4f * o.R0 + 3200 }; node.AddToGroup(Woods); on.AddChild(node); return node;
     }
 
     /// <summary>The trees of one islet: which places of a picture's list are its, and where they stood.</summary>
@@ -65,6 +67,6 @@ public static class IsleTrees
         }
         if (at.Count == 0) { node.Free(); return null; } var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = shapes[look], InstanceCount = at.Count };
         var buf = new float[at.Count * 20]; for (int i = 0; i < at.Count; i++) { var (b, o) = (at[i].Basis, at[i].Origin); int e = i * 20; buf[e] = b.X.X; buf[e + 1] = b.Y.X; buf[e + 2] = b.Z.X; buf[e + 3] = o.X; buf[e + 4] = b.X.Y; buf[e + 5] = b.Y.Y; buf[e + 6] = b.Z.Y; buf[e + 7] = o.Y; buf[e + 8] = b.X.Z; buf[e + 9] = b.Y.Z; buf[e + 10] = b.Z.Z; buf[e + 11] = o.Z; buf[e + 12] = tints[i].R; buf[e + 13] = tints[i].G; buf[e + 14] = tints[i].B; buf[e + 15] = 1; buf[e + 16] = dice[i]; } mm.Buffer = buf;
-        node.Multimesh = mm; return node;
+        node.AddToGroup(Woods); node.Multimesh = mm; return node;
     }
 }
