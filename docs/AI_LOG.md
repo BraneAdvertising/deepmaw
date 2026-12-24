@@ -4494,3 +4494,17 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Stronger bites: DEEPMAW twice the drops, bigger, and a wet mist; GORMAUL twice the scraps, bigger, more dust.
 - Seen: a patrol car with DEEPMAW, FERROX, GORMAUL at R 9, a soldier with SKRITCH at R 3.5: docs/art/port/fx_held.jpg. The soldier hangs a little in front of the teeth; that place comes from the pose (monster lane).
 - Not verified: tank, launcher; the sparks of the grinder and the stronger bites by eye; helicopters (they still burst when bitten); the story's own soldiers (another view, unchanged); in motion; godot/test (follows with the next step).
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 14: out of the sea
+- Goal (lead, the owner's wish): bursting out of the sea with water sheeting off the back for two or three seconds, wet footprints, a dark wet skin that dries. And: dust and splash of giants (R 90, 160, 300) never more than a moment before the hero.
+- The leap itself (hold jump under water), its splash and the prints in sand were there already. New: game/Fx/FxWet.cs, in every mode through the stage. It looks where the drawn body stands against the sea, so it should also hold for monsters that walk ashore before a match (KaijuView.Enter): not tried.
+- Water: falls off back, flanks and jaw for about 2.6 s. Sea/LipSpray.cs (sea lane): its own drops off a wet body halved and smaller, the two together were a hail of white dots.
+- Skin: shaders/look/soak.gdshaderinc, used by kaiju_skin and kaiju_fur (monster lane's files; KaijuView.Soak sets it): dark and shining up to the height the water reached, bright films while it runs, dries in patches in about 40 s, a giant slower. Eyes, mouth and visor unchanged.
+- Prints: shining wet feet on street (seen) and grass (hidden by the blades), 26 s; on sand by the water the old ones.
+- Giants: walking at R 90, 160, 300 with the game's own camera, dust and splashes stay at the feet. My new water did cover the back of a giant for seconds; from R 12 to 60 on it falls only off the flanks and is gone sooner.
+- Picture: fx_emerge.jpg: the leap at R 6; wet and dry side by side at R 3; prints; R 160.
+- demo/fx_game.tscn --scene=burst (leap), --scene=trod [--dry=1] [--chase=1] (wet through the street).
+- Cost: 0.4 to 0.5 ms on one core, 0.3 layers at most, software card.
+- godot/test: 296 passed, 0 failed. Build 0 errors.
+- Weak: steam where a giant's ray meets the sea ends in a straight line at the water.
+- Not verified: a real card, in motion, the walk ashore before a match, GORMAUL's fur, FERROX and SKRITCH wet, rain on a wet skin, Story, Survival, Online by eye; a leap at R 90 and more.

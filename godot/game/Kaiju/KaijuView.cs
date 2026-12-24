@@ -29,6 +29,13 @@ public partial class KaijuView : Node3D
     public System.Action<Monster> Cried; public System.Action<Monster, Vector3> Trod;
     /// <summary>The match is over: the winner roars, who has lost without being swallowed hangs its head.</summary>
     public void Finale(bool won) { if (won) { Mover?.Roar(2.4f); Cried?.Invoke(m); } else sulk = 1; }
+    public Monster Of => m; Vector4 soak; float runs;
+    /// <summary>Water on the hide (game/Fx/FxWet.cs, shaders/look/soak.gdshaderinc): how wet, up to what height in radii, how much still runs off.</summary>
+    public void Soak(float wet, float line, float run, float dt)
+    {
+        if (shown < 0) return; runs = run > 0 ? runs + dt : 0; var v = new Vector4(Mathf.Round(wet * 200) / 200, Mathf.Round(line * 50) / 50, run, runs); if (v == soak && soaked == shown) return; soak = v; soaked = shown; var it = bodies[shown]; foreach (var h in it.Hides) h.SetShaderParameter(Names.Of("soak"), v); foreach (var h in it.Plain.Values) h.SetShaderParameter(Names.Of("soak"), v);
+    }
+    int soaked = -1;
     public KaijuView() { }
     public KaijuView(Monster monster) { m = monster; }
     /// <param name="g">what the feet stand on; without it the island of the match</param>

@@ -17,7 +17,7 @@ public partial class FxGame : Node3D
     {
         scene = Main.Arg("scene", "atomic"); pic = Main.Arg("pic", "fx.png"); times = Main.Arg("times", "1").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); float r = Main.ArgF("r", scene.StartsWith("atomic") ? 20 : 9);
         Main.Force = new() { ["shot"] = "none", ["after"] = "0" }; var rules = scene == "duel" ? Core.Modes.Setup.Duel(7) : Core.Modes.Setup.Free(7, 0); if (scene is "duel" or "chew") Main.Force["bot"] = "1"; rules.StartR = r; if (Main.Arg("hero") is string who) rules.Hero = Enum.Parse<Species>(who, true); AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = Main.ArgF("hour", 15), Weather = Enum.Parse<Weather>(Main.Arg("weather", "clear"), true), StartR = r, Rules = rules } }); Main.Force = null; main.ByHand(); main.SetProcess(false); main.Drive = Drive;
-        var p = main.Player; if (scene == "wet") { const float a = 3.0f; float d = main.World.Island.CoastAt(a); while (main.World.Island.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > -1.1f * r) d += 0.1f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(-p.X, -p.Z); } else if (scene is "water" or "atomicsea") { float a = 1.2f, d = main.World.Island.CoastAt(a) - 0.4f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(p.X, p.Z); } else if (scene != "duel") { p.X = 0; p.Z = scene == "tower" ? 230 : -60; p.Yaw = Main.ArgF("yaw", 0); } p.PrevX = p.X; p.PrevZ = p.Z; p.PrevYaw = p.Yaw; p.Y = p.PrevY = main.World.Island.HeightAt(p.X, p.Z);
+        var p = main.Player; if (scene is "wet" or "burst") { const float a = 3.0f; float d = main.World.Island.CoastAt(a); while (main.World.Island.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > (scene == "burst" ? -Main.ArgF("deep", 5) : -1.1f) * r && d < 900) d += 0.1f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(-p.X, -p.Z); } else if (scene is "water" or "atomicsea") { float a = 1.2f, d = main.World.Island.CoastAt(a) - 0.4f * r; p.X = MathF.Cos(a) * d; p.Z = MathF.Sin(a) * d; p.Yaw = MathF.Atan2(p.X, p.Z); } else if (scene != "duel") { p.X = 0; p.Z = scene == "tower" ? 230 : -60; p.Yaw = Main.ArgF("yaw", 0); } p.PrevX = p.X; p.PrevZ = p.Z; p.PrevYaw = p.Yaw; p.Y = p.PrevY = main.World.Island.HeightAt(p.X, p.Z);
     }
     void Drive()
     {
@@ -29,7 +29,9 @@ public partial class FxGame : Node3D
         if (Main.Arg("columns") == "0") main.Effects.Columns = false;
         if (scene == "tower" && main.World.Time > cutAt && mass == null) { Fell(cut++); cutAt = main.World.Time + 1.5f; }
         if (scene == "held" && asked) { p.In.MoveX = MathF.Sin(p.Yaw) * 0.4f; p.In.MoveZ = MathF.Cos(p.Yaw) * 0.4f; p.In.Bite = true; }
-        if (scene == "wet") { p.In.MoveX = MathF.Sin(p.Yaw); p.In.MoveZ = MathF.Cos(p.Yaw); if (since > 0.9f) p.In.MoveX = p.In.MoveZ = 0; }
+        if (scene == "burst") { float w1 = main.World.Time; if (p.Burst > 0.1f && !asked) { asked = true; cutAt = w1; } p.In.Down = w1 < 4; p.In.Jump = !asked && w1 >= 4; if (asked || w1 > 3) { p.In.MoveX = MathF.Sin(p.Yaw); p.In.MoveZ = MathF.Cos(p.Yaw); } }
+        if (scene == "trod") { p.In.MoveX = 0; p.In.MoveZ = 0.6f; if (!asked && main.World.Time > 0.6f) { asked = true; if (Main.Arg("dry") == null) main.Effects.Drench(main.Body); } }
+        if (scene == "wet") { p.In.MoveX = MathF.Sin(p.Yaw); p.In.MoveZ = MathF.Cos(p.Yaw); if (since > Main.ArgF("stop", 0.9f)) p.In.MoveX = p.In.MoveZ = 0; }
         if (scene == "town") { p.Powers.SetLevel(Power.Ray, 3); float w = main.World.Time; f.Heat = w < 9 ? 1 : 0; p.In.Breath = w is > 0.8f and < 9; p.Yaw = p.In.AimYaw = Main.ArgF("yaw", 0) + 0.7f * MathF.Sin(w * 0.9f); p.In.AimPitch = 0.05f + 0.1f * MathF.Sin(w * 2.1f); }   // a fight's worth of fire, then it is left alone
         if (scene == "water") { p.Powers.SetLevel(Power.Ray, 3); f.Heat = 1; p.In.Breath = true; p.In.AimPitch = -0.35f; }
     }
@@ -56,6 +58,7 @@ public partial class FxGame : Node3D
                 if (!any) return false; asked = true; cutAt = main.World.Time + 1.2f; float yaw = p.Yaw; p.X = p.PrevX = x - MathF.Sin(yaw) * 1.1f * p.R; p.Z = p.PrevZ = z - MathF.Cos(yaw) * 1.1f * p.R; return false;
             }
             case "chew": { if (main.Effects.Chews <= seen) return false; seen = main.Effects.Chews; place = main.Effects.Chewed; return main.World.Time > Main.ArgF("from", 1) && place.DistanceTo(new Vector3(p.X, p.Y + p.R, p.Z)) < 3 * p.R; }
+            case "burst": case "trod": return asked;
             case "wet": return main.World.Time > 0.5f && main.World.Island.HeightAt(p.X, p.Z) > 0.05f * p.R;
             case "soldiers": { int k = 0; foreach (var s in a.Soldiers) if (s.Live && s.Aim > 0.9f) k++; if (k < 4) return false; foreach (var s in a.Soldiers) if (s.Live && s.Fired > main.World.Time - 0.04f) { place = new Vector3(s.X, s.Y, s.Z); man = s; return true; } return false; }
             case "water": case "town": return main.World.Match.Brawl is Brawl b && b[p.Id].Beam.Lit;
@@ -78,6 +81,7 @@ public partial class FxGame : Node3D
         else if (scene == "duel") { var m = main.World.Monsters; var u = new Vector3(m[0].X, m[0].Y, m[0].Z); var o = new Vector3(m[1].X, m[1].Y, m[1].Z); float l = u.DistanceTo(o), c = Main.ArgF("far", 1) * (0.9f * l + 5 * p.R), q = MathF.Atan2(o.X - u.X, o.Z - u.Z) + 1.35f; var mid = (u + o) / 2 + Vector3.Up * 1.2f * p.R; q += Main.ArgF("side", 0); cam.LookAtFromPosition(mid + new Vector3(MathF.Sin(q), 0.32f, MathF.Cos(q)) * c, mid); }
         else if (scene == "tower") { float back = Main.ArgF("far", 115), y = main.World.Island.HeightAt(0, tower.Z + back); cam.LookAtFromPosition(new Vector3(Main.ArgF("off", 5) * MathF.Sign(tower.X), y + Main.ArgF("eye", 9), tower.Z + back), new Vector3(tower.X * 0.35f, y + Main.ArgF("aim", 20), tower.Z)); }
         else if (scene == "held") { float c = Main.ArgF("far", 4.2f) * p.R, q = p.Yaw + Main.ArgF("side", 0.9f); var o = me + new Vector3(MathF.Sin(p.Yaw) * 0.6f, 1.2f, MathF.Cos(p.Yaw) * 0.6f) * p.R; cam.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.25f * c, MathF.Cos(q) * c), o); }
+        else if (Main.Arg("chase") == null && (scene is "burst" or "trod") || scene == "wet" && Main.Arg("far") != null) { float c = Main.ArgF("far", 7) * p.R, q = p.Yaw + Main.ArgF("side", 1.1f); var o = me + Vector3.Up * 0.9f * p.R; var eye = o + new Vector3(MathF.Sin(q) * c, 0.22f * c, MathF.Cos(q) * c); eye.Y = MathF.Max(eye.Y, MathF.Max(0, main.World.Island.HeightAt(eye.X, eye.Z)) + 0.35f * p.R); cam.LookAtFromPosition(eye, o); }
         else if (scene == "chew") { float c = Main.ArgF("far", 3.2f) * p.R, q = p.Yaw + Main.ArgF("side", 0.9f); cam.LookAtFromPosition(place + new Vector3(MathF.Sin(q) * c, 0.12f * c, MathF.Cos(q) * c), place - Vector3.Up * 0.2f * p.R); }
         else if (scene == "wreck") { if (v.Falling >= 0 && v.Live) place = new Vector3(v.X, v.Y, v.Z); var o = place + Vector3.Up * 1.5f; float c = Main.ArgF("far", 17), q = Main.ArgF("side", 0.8f); cam.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); }
         else if (scene == "soldiers") { if (man.Live) place = new Vector3(man.X, man.Y, man.Z); var o = place + Vector3.Up * 1.1f; float c = Main.ArgF("far", 5), q = man.Yaw + Main.ArgF("side", 1.9f); cam.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.12f * c, MathF.Cos(q) * c), o); }
@@ -88,6 +92,6 @@ public partial class FxGame : Node3D
     async void Take()
     {
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); string f = pic.Replace(".png", $"_{taken}.png"); GetViewport().GetTexture().GetImage().SavePng(f); var fx = main.Effects;
-        GD.Print($"SHOT {f} {since:F2} s after; puffs {fx.Puffs.Count} ({fx.Puffs.Hidden} left out) in {fx.Puffs.Layers:F2} layers, dropped {fx.Puffs.Dropped}, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, fires {fx.Fires}, crept {fx.Crept}, columns {fx.Pillars}, falls {fx.Topples}, front {fx.Rollers}, panes {fx.Panes}, bites {fx.Chews}, effects {fx.CpuMs:F2} ms on one core"); busy = false; if (++taken >= times.Length) { busy = true; QuitGuard.Now(GetTree()); }
+        GD.Print($"SHOT {f} {since:F2} s after; puffs {fx.Puffs.Count} ({fx.Puffs.Hidden} left out) in {fx.Puffs.Layers:F2} layers, dropped {fx.Puffs.Dropped}, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, fires {fx.Fires}, crept {fx.Crept}, columns {fx.Pillars}, falls {fx.Topples}, front {fx.Rollers}, panes {fx.Panes}, bites {fx.Chews}, wet {fx.WetOf(main.Body)}, prints {fx.WetPrints}, effects {fx.CpuMs:F2} ms on one core"); busy = false; if (++taken >= times.Length) { busy = true; QuitGuard.Now(GetTree()); }
     }
 }
