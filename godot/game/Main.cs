@@ -115,7 +115,7 @@ public partial class Main : Node3D
     string Troops() { if (World.Match?.Army is not { } a) return "none"; var t = ""; foreach (var u in a.Units) if (u.Live) t += $"{u.Kind} {MathF.Sqrt((u.X - Player.X) * (u.X - Player.X) + (u.Z - Player.Z) * (u.Z - Player.Z)):F0} m, "; return $"[{t}fired {a.Fired} struck {a.Struck} lost {a.Lost}]"; }
     /// <summary>--breath=1..3: the hero breathes at that level without tiring, ahead swinging by --aim radians, raised by --rise (pictures of the ray; needs --mode).</summary>
     /// <summary>demo/fx_game.tscn: called before each step, after the keys were read.</summary>
-    public Action Drive; public Fx Effects => stage.Fx; Fx fx => stage.Fx; public void ByHand() => shot = null;
+    public Action Drive; public Fx Effects => stage.Fx; Fx fx => stage.Fx; public void ByHand() => shot = null; /* for a camera that was put somewhere else: who is in the picture is decided anew */ public void Again() => stage.Draw(1, camera, Player, 0);
     void Breathe()
     {
         Drive?.Invoke();

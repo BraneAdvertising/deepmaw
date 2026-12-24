@@ -171,6 +171,11 @@ public partial class Fx : Node3D
                     if (army == null || e.Actor < 0 || e.Actor >= army.Units.Length) break; var v = army.Units[e.Actor]; float a = v.Yaw + v.Turret, f = MathF.Cos(v.Gun); var d = new Vector3(MathF.Sin(a) * f, MathF.Sin(v.Gun), MathF.Cos(a) * f); bool rocket = v.Kind != Core.Combat.Unit.Tank;
                     Muzzle(at, d, rocket ? 1.6f : 2.8f, !v.Flies); if (v.Kind == Core.Combat.Unit.Launcher) Backblast(at - d * 5, -d, 2.2f); break;
                 }
+                case EventKind.Rifle:   // a burst: three rounds on their way, one flash
+                {
+                    if (e.Target < 0 || e.Target >= w.Monsters.Count) break; var m = w.Monsters[e.Target]; var d = new Vector3(m.X, m.ChestY, m.Z) - at; float l = MathF.Max(1, d.Length() - 0.6f * m.R); d = d.Normalized(); Flash(at + d * 0.1f, 0.34f, 0.06f, 1.6f, U() < 0.5f ? Pic.Star : Pic.Glow); Light(at, 5, new Color(1, 0.75f, 0.45f), 1.2f, 0.08f);
+                    for (int i = 0; i < 3; i++) { var way = (d + new Vector3(N(), N(), N()) * 0.012f).Normalized(); Shot(at + way * i * 7, way * 240, MathF.Max(0.02f, (l - 7 * i) / 240), 0.022f); } Sparks.Add(at + d * l, new Vector3(N(), U(), N()) * 3, 0.25f, 0.02f, Ember, 7); break;
+                }
                 case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) Water?.Invoke(e.X, e.Z, 0.5f * e.Size, 1.3f); else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
                 case EventKind.Blast: Atomic(at, e.Size, e.Actor, w); break;
                 case EventKind.Quake: Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;

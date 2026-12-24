@@ -2602,6 +2602,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
 - New check in godot/test/fight/SeizeChecks.cs: before the fix 120 repeats in two seconds and 49.9 radii a second, after it none and 6.2. test/fight and test/modes all pass (newcomer 86 / 58 / 34 %); the game builds.
 - Not verified: on screen, online after this change.
+
+
 ### h33/nature, after merging port/next (Survival in the town)
 - KaijuView and SurvivalGame from port/next: another lane had fixed the undrawn monsters at the same time. Stage.Draw takes `watched`, or trees between you and the hunter in Survival would vanish.
 - Tests: core 54, city 13, modes 30, fight 27, scale 12, sound 9, story 24 PASS, exit code 0. net_test 88 PASS, 3 FAIL (known: "the same things are eaten" twice, "the guess holds in a scuffle"). Survival started, town and land drawn. Not started after this merge: online, story scene.
@@ -2610,6 +2612,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Reported by the story lane: with the lens at 25 cm only the foam of a breaker was drawn above the horizon, its face was see-through. Seen again with demo/sea.tscn --eye=0.25 --back=3. Cause: sea.gdshader measured the water downwards from what lies behind it; behind a wave above the horizon is sky, higher than the wave, so the water had no depth. Now the length of the way through counts there.
 - The surface is drawn "from below" only when the lens is under water (`eye_wet`, set by SeaView.Follow); before, backs of crests showed as thin green lines.
 - Seen: docs/art/port/sea_low_eye.jpg (3, 5, 7 s; under water), also at 1.7 m, at sunset, and from the sea towards the land. `--probe --gale=1` PASS. No rules touched, rules tests not run again. Not verified: the story scene itself, the moment the lens crosses the surface, a real card.
+
+
 
 ## 2026-12-24 Port, fight lane (branch h33/fight): a freed prey was freed again in every step
 - Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
@@ -2841,6 +2845,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - core/Combat/Army.cs: a shell does not grow with its target (Hide: from R 14 on it does less and less, and takes no more flesh than at R 14); whoever swims more than 250 m off the coast is left alone; After(id) says how many armed vehicles see a monster and answer to it, for the mind of a rival. core/Combat/Brawl.cs: a hit of 2 % or less does not stop wounds from closing. Below R 14 nothing changes.
 - Two new checks (both failed before): R 45 keeps its health and mass under fire, and the army lets go of who swims out. test/fight all pass; test/modes has the same 2 FAIL as before (newcomer 72 / 43 / 31 %, Feast), the newer state is on h33/modes.
 - Not verified: the Free Play match of the modes lane (three monsters from R 45, seed 2); between R 14 and R 45 nothing was measured; at R 45 the army now does no lasting harm at all.
+
+
 ## 2026-12-24 · modes lane (h33/modes) · the archipelago (to 127 km), islands that count in matches, the same world on every PC
 **Goal (from the lead session):** the next stage prepared on other threads; islands real in matches; think about float precision; report the longest frame with drawing. From the online session: a world that cannot differ between two computers.
 **New:** `core/Sim/Exact.cs`; the second sea in `core/Scale/Isles.cs` (154 islands and lands, 3604 islets, 685 forests and cities in both seas together); `IslesView` makes the pictures of the second sea in play. `docs/art/port/scale_archipelago.jpg` (3, 5.5, 9, 20, 50, 110 km).
@@ -3084,6 +3090,8 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Seen: docs/art/port/storm_land.jpg (storm in the wheat, on the beach; clear day). The full scene needs so much memory now that three at a time were killed on this machine: one at a time.
 - Tests: city, fight 62, scale, sound PASS. New check "the weather of the match moves the sea" PASS. FAIL, all of them also on plain port/next f4d8bba with the same numbers: core 1 ("houses stop the small", R 3 at x 43, limit 40), modes 2 (newcomer 70 / 45 / 33 %; Feast never won), story 1 (police 100 / 100 / 83 %). net_test 1: the giants test that depends on the loss pattern (459 m, limit 360).
 - Not verified: real card, motion, Survival in a storm, thunder and wind sounds (SoundView has its own Gale, not linked by me).
+
+
 ## 2026-12-24, port, city lane (branch h33/build), part 6: merged with h33/pc; one front for whole and torn houses; the same rubble online
 
 **Goal:** bring the city lane up to the merged game (look, night, fight, online) before going on.
@@ -3224,6 +3232,12 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): soldiers, wider ray, army and giants
+- From the lead. Ray: Tuning.RayWidth 0.25 / 0.4 / 0.6 R, as wide as it is drawn (the check for "thin at level 1" now asks for these widths). Measured on 400 duels a level with the old and the new width: 66 / 34 / 26 / 12 % against 66 / 32 / 26 / 13 %: no difference. The backs of c0809f64 make none either (65 / 33 / 27 / 12 % without them).
+- Soldiers: core/Combat/Soldiers.cs (part of Army, 96 fixed places Army.Soldiers): squads of six from R 3, at most 48, run up the streets, spread, kneel within sight and fire bursts (event Rifle, no shell); run from who comes near, and from giants (R 14) for good. Tail, dash, ray, waves knock them over; they are persons in World.Food, not in the Crowd. Only a match sends them (Army.March): online play does not carry them yet.
+- Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
+- Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
+- Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
 ## 2026-12-24 Port, effects lane (branch h33/fx), step 6: effects, army and debris in every scene
 - Goal (lead): Fx, ArmyView and DebrisView also in Story, Survival and Online, in one shared place. port/next 564077b merged.
 - godot/game/World/Stage.cs makes, feeds and draws all three; Main's own wiring is gone. A scene that has a Stage has them. Stage.Fights and Stage.Troops: for scenes whose fight and army are not in World.Match (online: core/Net). Stage.Fx.Water: where there are Splashes (Main, Online). Stage.Effects(blend, dt): for pictures that play ahead without drawing.
@@ -3232,3 +3246,12 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - godot/test: 191 PASS, 0 FAIL. No core file differs from port/next.
 - Not verified: a blast, ray or shot in Story, Survival or Online by eye (they ran without one in the picture); a guest online; the cost in these scenes; shells on water in Story and Survival (no Splashes there: nothing is seen).
 - Next: soldiers, as soon as the fight lane has Army.Soldiers.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 7: soldiers on foot
+- h33/fight f9b3eaa4 (core/Combat/Soldiers.cs) merged. The rules are theirs; this lane draws.
+- godot/game/Fx/SoldierView.cs, shaders/fx/soldier.gdshader: the police figure of the street lane with its own movements (idle, walk, run, fall; "film", both hands before the face, serves for aiming) in camouflage. Helmet, vest, pouches, pack and rifle are made in code, cut to the size of the figure's bones; the rifle lies in the right hand and points at the monster with the pitch of the rules. Three levels of detail, only what is in the picture. Drawn through the stage, so in every scene that has an army.
+- Fx: the event Rifle gives a flash, three tracers and a spark where they hit.
+- demo/fx_game.tscn --scene=soldiers. The demo now lets the game choose anew who is in the picture after it has moved the camera; before, people and soldiers were missing in it.
+- Picture: docs/art/port/fx_soldiers.jpg, both from the real game, R 6.
+- godot/test: 191 PASS, 0 FAIL. Build 0 errors.
+- Not verified: running, falling and lying soldiers by eye, flash and tracers by eye, soldiers eaten, night, movement, the cost of 48 soldiers; online they do not come yet (Army.March, fight lane).
