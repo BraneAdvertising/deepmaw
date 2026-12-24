@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>DEEPMAW</title>
-<meta name="claude:search" content="DEEPMAW is a 3D kaiju game: rise from the ocean as a giant monster and devour a procedurally generated island city with fully furnished buildings. What you eat unlocks abilities (dash, quake stomp, heat ray, tail whirl, a charged atomic breath). Modes: a Story mode in 13 chapters with Japanese voice lines and English subtitles (it opens with a 1950s atomic test at sea, you start as a tiny sea creature dodging crabs and dogs, then outgrow the police, a hospital, the army and its secret robot, two rival monsters, the Earth, the Sun and the universe); Hunt, with Duel against a rival monster, Feast (alone against the clock), fully customizable Free Play with up to three CPU monsters and a choice of weather (rain, storm, mist), Survival (play as a person, outlast up to four growing, fighting CPU monsters, then reach the rescue helicopter); and Together, online play with a friend on another PC (a duel, or Survival co-op). Monsters can dive and swim at any depth to hide or ambush, through a sea with real depth zones and life: coral reefs and kelp forests, glowing twilight swarms, anglerfish and giant squid, vent fields and trench creatures. The title screen is a live underwater scene where DEEPMAW circles in the dark. Every ending plays a short skippable cut-scene: swallowing the last rival, being devoured, escaping by helicopter, or eating the whole universe. Plays with mouse and keyboard, touch, or a gamepad.">
+<meta name="claude:search" content="DEEPMAW is a 3D kaiju game: rise from the ocean as a giant monster and devour a procedurally generated island city with fully furnished buildings. What you eat unlocks abilities (dash, quake stomp, heat ray, tail sweep, a charged atomic breath). Modes: a Story mode in 13 chapters with Japanese voice lines and English subtitles (it opens with a 1950s atomic test at sea, you start as a tiny sea creature dodging crabs and dogs, then outgrow the police, a hospital, the army and its secret robot, two rival monsters, the Earth, the Sun and the universe); Hunt, with Duel against a rival monster, Feast (alone against the clock), fully customizable Free Play with up to three CPU monsters and a choice of weather (rain, storm, mist), Survival (play as a person, outlast up to four growing, fighting CPU monsters, then reach the rescue helicopter); and Together, online play with a friend on another PC (a duel, or Survival co-op). Monsters can dive and swim at any depth to hide or ambush, through a sea with real depth zones and life: coral reefs and kelp forests, glowing twilight swarms, anglerfish and giant squid, vent fields and trench creatures. The title screen is a live underwater scene where DEEPMAW circles in the dark. Every ending plays a short skippable cut-scene: swallowing the last rival, being devoured, escaping by helicopter, or eating the whole universe. Plays with mouse and keyboard, touch, or a gamepad.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#02080e">
 <style>
@@ -79,7 +79,8 @@ body.pad :focus{outline:4px solid var(--acc);outline-offset:3px}body.pad .mode:f
 .logo .lure-halo{animation:lglow 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes lglow{0%,100%{opacity:.78;transform:scale(.92)}45%{opacity:1;transform:scale(1.06)}70%{opacity:.9;transform:scale(1)}}
 #loading .logo{width:min(80vw,560px)}
-#menu{position:fixed;inset:0;z-index:30;display:flex;align-items:stretch;--mn-ink:#ece5d3;--mn-dim:rgba(236,229,211,.56);--mn-line:rgba(236,229,211,.22);--mn-lure:#56e3ff;
+#menu,#pause,#help{--mn-ink:#ece5d3;--mn-dim:rgba(236,229,211,.66);--mn-line:rgba(236,229,211,.22);--mn-lure:#56e3ff}
+#menu{position:fixed;inset:0;z-index:30;display:flex;align-items:stretch;
   background:linear-gradient(90deg,rgba(0,4,6,.84) 0%,rgba(0,4,6,.6) 24%,rgba(0,4,6,.16) 46%,rgba(0,4,6,0) 62%)}
 #menu .mn-col{width:clamp(330px,34vw,520px);flex:none;display:flex;flex-direction:column;gap:clamp(12px,3.2vh,34px);min-height:0;padding:clamp(20px,6vh,66px) 0 clamp(16px,4vh,40px) clamp(22px,5.5vw,96px);box-sizing:content-box}
 #menu .mn-logo{flex:none}
@@ -88,18 +89,18 @@ body.pad :focus{outline:4px solid var(--acc);outline-offset:3px}body.pad .mode:f
 .mn-view{display:flex;flex-direction:column;min-height:0;animation:mnIn .3s ease-out}
 @keyframes mnIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #mv-main{gap:clamp(2px,1.2vh,12px);margin-top:.6vh}
-#menu .mn-item,#menu .mode{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:5px 0 5px 28px;color:var(--mn-ink);transform:none;-webkit-mask:none;mask:none;filter:none;transition:transform .28s ease,color .2s}
-#menu .mn-item b,#menu .mode b{position:relative;font-family:var(--disp);font-weight:900;font-style:normal;text-transform:uppercase;letter-spacing:.015em;line-height:.92;font-size:clamp(28px,3vw,42px);text-shadow:0 2px 18px rgba(0,0,0,.6);color:inherit}
-#menu .mn-item span,#menu .mode span{font-family:var(--ui);font-weight:600;font-style:normal;text-transform:none;font-size:clamp(13px,1.02vw,15px);line-height:1.32;letter-spacing:.005em;color:var(--mn-dim);max-width:30em}
-#menu .mn-story b{font-size:clamp(50px,5.8vw,88px);letter-spacing:0}
-#menu .mn-hunt b{font-size:clamp(34px,3.8vw,58px)}
-#menu .mn-sm{padding-top:3px;padding-bottom:3px}
-#menu .mn-sm b{font-size:clamp(17px,1.5vw,22px);letter-spacing:.16em;color:rgba(236,229,211,.8)}
-#menu .mn-item b::before,#menu .mode b::before{content:'';position:absolute;left:-24px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#effdff;box-shadow:0 0 5px 2px var(--mn-lure),0 0 22px 7px rgba(26,168,204,.42);opacity:0;transform:scale(.3);transition:opacity .22s,transform .3s}
-#menu .mn-sm b::before{left:-22px;width:8px;height:8px;margin-top:-4px}
-#menu .mn-item:hover,#menu .mode:hover,#menu .mn-item:focus-visible,#menu .mode:focus-visible,body.pad #menu .mn-item:focus,body.pad #menu .mode:focus{transform:translateX(8px);color:#fff;outline:none}
-#menu .mn-item:hover b::before,#menu .mode:hover b::before,#menu .mn-item:focus-visible b::before,#menu .mode:focus-visible b::before,body.pad #menu .mn-item:focus b::before,body.pad #menu .mode:focus b::before{opacity:1;transform:none}
-#menu .mn-item:hover span,#menu .mode:hover span,#menu .mn-item:focus-visible span,#menu .mode:focus-visible span{color:rgba(236,229,211,.82)}
+:is(#menu,#pause) .mn-item,:is(#menu,#pause) .mode{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:5px 0 5px 28px;color:var(--mn-ink);transform:none;-webkit-mask:none;mask:none;filter:none;transition:transform .28s ease,color .2s}
+:is(#menu,#pause) .mn-item b,:is(#menu,#pause) .mode b{position:relative;font-family:var(--disp);font-weight:900;font-style:normal;text-transform:uppercase;letter-spacing:.015em;line-height:.92;font-size:clamp(28px,3vw,42px);text-shadow:0 2px 18px rgba(0,0,0,.6);color:inherit}
+:is(#menu,#pause) .mn-item span,:is(#menu,#pause) .mode span{font-family:var(--ui);font-weight:600;font-style:normal;text-transform:none;font-size:clamp(13px,1.02vw,15px);line-height:1.32;letter-spacing:.005em;color:var(--mn-dim);max-width:30em}
+:is(#menu,#pause) .mn-story b{font-size:clamp(50px,5.8vw,88px);letter-spacing:0}
+:is(#menu,#pause) .mn-hunt b{font-size:clamp(34px,3.8vw,58px)}
+:is(#menu,#pause) .mn-sm{padding-top:3px;padding-bottom:3px}
+:is(#menu,#pause) .mn-sm b{font-size:clamp(17px,1.5vw,22px);letter-spacing:.16em;color:rgba(236,229,211,.8)}
+:is(#menu,#pause) .mn-item b::before,:is(#menu,#pause) .mode b::before{content:'';position:absolute;left:-24px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#effdff;box-shadow:0 0 5px 2px var(--mn-lure),0 0 22px 7px rgba(26,168,204,.42);opacity:0;transform:scale(.3);transition:opacity .22s,transform .3s}
+:is(#menu,#pause) .mn-sm b::before{left:-22px;width:8px;height:8px;margin-top:-4px}
+:is(#menu,#pause) .mn-item:hover,:is(#menu,#pause) .mode:hover,:is(#menu,#pause) .mn-item:focus-visible,:is(#menu,#pause) .mode:focus-visible,body.pad :is(#menu,#pause) .mn-item:focus,body.pad :is(#menu,#pause) .mode:focus{transform:translateX(8px);color:#fff;outline:none}
+:is(#menu,#pause) .mn-item:hover b::before,:is(#menu,#pause) .mode:hover b::before,:is(#menu,#pause) .mn-item:focus-visible b::before,:is(#menu,#pause) .mode:focus-visible b::before,body.pad :is(#menu,#pause) .mn-item:focus b::before,body.pad :is(#menu,#pause) .mode:focus b::before{opacity:1;transform:none}
+:is(#menu,#pause) .mn-item:hover span,:is(#menu,#pause) .mode:hover span,:is(#menu,#pause) .mn-item:focus-visible span,:is(#menu,#pause) .mode:focus-visible span{color:rgba(236,229,211,.82)}
 #menu .mn-list .mode.on b::before{opacity:.5;transform:scale(.6)}
 .mn-top{display:flex;align-items:center;gap:16px;margin-bottom:clamp(10px,2.4vh,22px);flex:none}
 .mn-back{flex:none;display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.25);border:1px solid var(--mn-line);border-radius:999px;color:var(--mn-ink);font:800 12px/1 var(--ui);letter-spacing:.16em;text-transform:uppercase;padding:9px 15px 9px 13px;transition:border-color .2s,color .2s}
@@ -112,18 +113,18 @@ body.pad :focus{outline:4px solid var(--acc);outline-offset:3px}body.pad .mode:f
 .mn-row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:14px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--mn-dim)}
 .mn-row .seg{flex-wrap:wrap;gap:6px}.mn-row .seg button{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}.mn-row input[type=range]{width:100%;accent-color:var(--mn-lure)}
 .mn-links{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:4px}.mn-links .linkbtn{white-space:nowrap}
-#menu .linkbtn{text-align:left;color:var(--mn-ink);font-style:normal;text-decoration-thickness:1px;text-underline-offset:5px;letter-spacing:.08em;font-size:14px}
-#menu .linkbtn:hover,#menu .linkbtn:focus-visible{color:#fff;text-decoration-color:var(--mn-lure);outline:none}
+:is(#menu,#pause) .linkbtn{text-align:left;color:var(--mn-ink);font-style:normal;text-decoration-thickness:1px;text-underline-offset:5px;letter-spacing:.08em;font-size:14px}
+:is(#menu,#pause) .linkbtn:hover,:is(#menu,#pause) .linkbtn:focus-visible{color:#fff;text-decoration-color:var(--mn-lure);outline:none}
 #mv-setup{flex:1 1 auto}
 .mn-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 12px 12px 2px;scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.25) transparent}
 #menu #cfg{gap:13px;padding-top:0}
 #menu .fld label{color:var(--mn-dim);font-size:11px;letter-spacing:.18em}
 #menu .hint{color:var(--mn-dim);font-size:12.5px;line-height:1.45}
-#menu .seg button{background:rgba(236,229,211,.05);border:1px solid var(--mn-line);border-radius:4px;color:rgba(236,229,211,.82);box-shadow:none;font:800 14px/1.1 var(--ui);font-style:normal;text-transform:none;padding:8px 10px;transform:none}
-#menu .seg button:hover{filter:none;border-color:rgba(86,227,255,.7);color:#fff}
-#menu .seg button.on{background:var(--mn-ink);border-color:var(--mn-ink);color:#04080a}
-#menu .seg.pick button{padding:6px 4px 7px}
-#menu .seg.pick canvas{box-shadow:none;border:1px solid var(--mn-line)}
+:is(#menu,#pause) .seg button{background:rgba(236,229,211,.05);border:1px solid var(--mn-line);border-radius:4px;color:rgba(236,229,211,.82);box-shadow:none;font:800 14px/1.1 var(--ui);font-style:normal;text-transform:none;padding:8px 10px;transform:none}
+:is(#menu,#pause) .seg button:hover{filter:none;border-color:rgba(86,227,255,.7);color:#fff}
+:is(#menu,#pause) .seg button.on{background:var(--mn-ink);border-color:var(--mn-ink);color:#04080a}
+:is(#menu,#pause) .seg.pick button{padding:6px 4px 7px}
+:is(#menu,#pause) .seg.pick canvas{box-shadow:none;border:1px solid var(--mn-line)}
 #menu .fld.rv{border:1px dashed var(--mn-line);background:rgba(0,0,0,.28);border-radius:6px}
 #menu input[type=text],#menu input:not([type]){background:rgba(0,0,0,.42);border:1px solid var(--mn-line);border-radius:4px;box-shadow:none;color:var(--mn-ink)}
 #menu .chap{border-radius:4px;border:1px solid var(--mn-line);background:rgba(0,0,0,.34);color:var(--mn-ink);box-shadow:none;padding:9px 12px}
@@ -140,9 +141,9 @@ body.touch #menu:not([data-view="main"]) .mn-logo{display:none}
 body.touch #mv-main{margin-top:auto;gap:8px}
 body.touch .mn-row{grid-template-columns:86px minmax(0,1fr);gap:10px}body.touch .mn-row .seg button{font-size:13px;padding-left:6px;padding-right:6px;flex-basis:40%}
 body.touch .mn-back{min-height:44px;padding:10px 16px 10px 14px}
-body.touch #menu .mn-item,body.touch #menu .mode{min-height:44px;justify-content:center}
-body.touch #menu .mn-item:hover,body.touch #menu .mode:hover,body.touch #menu .mn-item:focus-visible,body.touch #menu .mode:focus-visible{transform:none}
-body.touch #menu .mn-item:active b::before,body.touch #menu .mode:active b::before{opacity:1;transform:none}
+body.touch :is(#menu,#pause) .mn-item,body.touch :is(#menu,#pause) .mode{min-height:44px;justify-content:center}
+body.touch :is(#menu,#pause) .mn-item:hover,body.touch :is(#menu,#pause) .mode:hover,body.touch :is(#menu,#pause) .mn-item:focus-visible,body.touch :is(#menu,#pause) .mode:focus-visible{transform:none}
+body.touch :is(#menu,#pause) .mn-item:active b::before,body.touch :is(#menu,#pause) .mode:active b::before{opacity:1;transform:none}
 body.touch #m-start{min-height:56px;margin-top:10px}
 body.touch .mn-row{grid-template-columns:96px minmax(0,1fr)}
 @media (orientation:landscape){
@@ -150,16 +151,16 @@ body.touch .mn-row{grid-template-columns:96px minmax(0,1fr)}
   body.touch #menu .mn-col{flex:none;width:min(50vw,440px);padding:calc(var(--sat) + 10px) 0 calc(var(--sab) + 8px) max(18px,var(--sal));gap:8px}
   body.touch #menu .logo{width:min(30vw,250px)}
   body.touch #mv-main{margin-top:0;gap:2px}
-  body.touch #menu .mn-story b{font-size:min(5.6vw,12vh)}body.touch #menu .mn-hunt b{font-size:min(4vw,9vh)}
-  body.touch #menu .mn-item span,body.touch #menu .mode span{font-size:12px}
+  body.touch :is(#menu,#pause) .mn-story b{font-size:min(5.6vw,12vh)}body.touch :is(#menu,#pause) .mn-hunt b{font-size:min(4vw,9vh)}
+  body.touch :is(#menu,#pause) .mn-item span,body.touch :is(#menu,#pause) .mode span{font-size:12px}
   body.touch .mn-top{margin-bottom:6px}body.touch .mn-h{font-size:22px}
   body.touch #m-start{min-height:48px;padding:12px 16px;margin-top:6px}
 }
 @media (orientation:landscape) and (max-height:430px){
-  body.touch #menu .mn-item span,body.touch #menu .mode span{display:none}
+  body.touch :is(#menu,#pause) .mn-item span,body.touch :is(#menu,#pause) .mode span{display:none}
   body.touch #menu .mn-list .mode span{display:block;font-size:11px}
 }
-@media (min-width:1001px) and (max-height:820px){body:not(.touch) #menu .mn-col{gap:12px;padding-top:3vh}body:not(.touch) #menu .logo{width:min(100%,360px)}body:not(.touch) #menu .mn-story b{font-size:min(5.8vw,9.5vh)}}
+@media (min-width:1001px) and (max-height:820px){body:not(.touch) #menu .mn-col{gap:12px;padding-top:3vh}body:not(.touch) #menu .logo{width:min(100%,360px)}body:not(.touch) :is(#menu,#pause) .mn-story b{font-size:min(5.8vw,9.5vh)}}
 @media (prefers-reduced-motion:reduce){.logo .lure-halo,.mn-view{animation:none!important}}
   background:radial-gradient(130% 80% at 50% 0,rgba(255,255,255,.1),rgba(255,255,255,0) 62%),var(--tex),linear-gradient(180deg,var(--plate1),var(--plate2));
   box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.4),0 0 0 2px var(--bone3),0 0 0 5px var(--edge),0 6px 0 5px rgba(0,0,0,.4);transition:transform .14s cubic-bezier(.2,1.6,.4,1),filter .14s}
@@ -177,7 +178,7 @@ body[data-stage="0"] .overlay .seg button:not(.on){background:linear-gradient(18
 .hint{font-size:12px;font-weight:600;line-height:1.35;color:var(--ink2);margin-top:2px}
 .rvs{display:flex;align-items:center;gap:10px}.rvs span{flex:0 0 64px;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--bone2)}#menu .rvs input[type=range]{flex:1;width:auto;min-width:0}.rvs b{flex:0 0 52px;color:var(--acc);font-weight:900;text-align:right}
 #menu input[type=text],#menu input:not([type]){background:#0d0907;border:3px solid var(--edge);border-radius:7px;padding:8px 10px;color:var(--bone);font-size:16px;font-weight:700;box-shadow:inset 0 3px 5px rgba(0,0,0,.7),0 0 0 2px var(--bone3);-webkit-user-select:text;user-select:text}
-#menu input[type=range]{accent-color:var(--acc);width:70%}
+:is(#menu,#pause) input[type=range]{accent-color:var(--acc);width:70%}
 #growthv{margin-left:10px;color:var(--acc)}
 .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:.04em}
 .foot .seg button{min-width:0;flex:none;padding:3px 10px 4px;font-size:13px}
@@ -187,7 +188,7 @@ body[data-stage="0"] .overlay .seg button:not(.on){background:linear-gradient(18
 
 /* =============================================== overlays (pause, end, help) =============================================== */
 .overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(4,3,2,.5),rgba(4,3,2,.9))}
-.card{min-width:min(92vw,460px);max-width:min(92vw,640px);padding:26px 30px 24px;display:flex;flex-direction:column;gap:13px;max-height:92vh;overflow:auto;animation:cardin .34s cubic-bezier(.2,1.5,.4,1)}
+.card{min-width:min(92vw,460px);max-width:min(92vw,640px);padding:26px 30px 24px;display:flex;flex-direction:column;gap:13px;max-height:calc(92vh / var(--uz,1));overflow:auto;animation:cardin .34s cubic-bezier(.2,1.5,.4,1)}
 @keyframes cardin{from{transform:scale(.86) rotate(-1.5deg);opacity:0}}
 .card h2{font-size:52px;letter-spacing:.02em;line-height:1;text-align:center;color:var(--bone);text-shadow:var(--ol),0 6px 0 rgba(0,0,0,.45)}
 .card .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -195,7 +196,7 @@ body[data-stage="0"] .overlay .seg button:not(.on){background:linear-gradient(18
 .btn:hover{transform:translateY(-2px);filter:brightness(1.2)}
 .btn:active{transform:translateY(3px)}
 .btn.pri{background:linear-gradient(180deg,#ff9c3e 0,#f2541b 46%,#b3200c 100%);color:#fff6dc;text-shadow:var(--ol);box-shadow:inset 0 2px 0 rgba(255,235,170,.55),inset 0 -5px 0 rgba(90,0,0,.45),0 0 0 2px var(--bone2),0 4px 0 2px rgba(0,0,0,.45),0 0 22px rgba(255,100,30,.35)}
-body[data-stage="0"] .btn{background:linear-gradient(180deg,#fff,#ffe2b0);color:var(--ink);text-shadow:none}
+body[data-stage="0"] #end .btn{background:linear-gradient(180deg,#fff,#ffe2b0);color:var(--ink);text-shadow:none}
 #end .card{align-items:stretch}
 #end h2{font-size:clamp(54px,9vw,96px);transform:rotate(-3deg);margin:4px 0 2px;animation:stamp .5s cubic-bezier(.2,1.7,.3,1) .12s both}
 @keyframes stamp{from{transform:rotate(-12deg) scale(3);opacity:0}}
@@ -214,14 +215,14 @@ body:not(.touch) #end .card .row{position:sticky;bottom:-24px;margin:0 -30px -24
 #e-stats .sc span{color:#3a2a14}#e-stats .sc b{color:#120b05;font-size:24px;font-style:italic}
 #hud #e-stats .f-grow b,#e-stats .f-grow b{color:#ffe14a;font-size:20px;font-style:italic;text-align:center}
 body[data-stage="0"] #e-stats{background:rgba(44,41,80,.08);box-shadow:none}body[data-stage="0"] #e-stats b{color:var(--ink)}
-#pause h2{color:var(--acc)}
+
 #help .card{max-width:780px}
 #help h2{font-size:34px}
 .help-g{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:17px;font-weight:600;align-items:center}
 kbd{display:inline-block;min-width:30px;text-align:center;padding:1px 8px 3px;border-radius:6px;background:linear-gradient(180deg,var(--bone),var(--bone2));border:2px solid var(--edge);box-shadow:0 3px 0 var(--edge);color:#120b05;font-family:inherit;font-weight:900;font-size:.82em;font-style:normal;line-height:1.3}
 .help p{color:var(--ink);font-size:17px;font-weight:600;line-height:1.38}
 .help p b{color:var(--acc);font-weight:900}
-body[data-stage="0"] .help p b,body[data-stage="0"] #pause h2{color:#0d7f98}
+body[data-stage="0"] .help p b{color:#0d7f98}
 
 /* =============================================== HUD =============================================== */
 #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
@@ -504,13 +505,13 @@ body[data-stage="5"]:not(.touch) #hud::before{opacity:.8;animation:embers 14s li
    and --sf = max(--s, 1) are set from JS (touch.js measure()).
    ===================================================================================================================== */
 .hapw{display:flex;align-items:center;gap:10px}
-.card .row .unitw{color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:.04em;flex:none}.card .row .unitw .seg button{min-width:0;flex:none;padding:3px 10px 4px;font-size:13px}body.touch #pause .row .unitw .seg button{min-height:44px;padding:8px 7px;font-size:14px}body.touch #pause .row #p-mute{flex:1 1 0;min-width:0}
+.card .row .unitw{color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:.04em;flex:none}.card .row .unitw .seg button{min-width:0;flex:none;padding:3px 10px 4px;font-size:13px}
 body.touch{--lift:4px}
 body.touch .seg button:hover{filter:none}
 body.touch .btn:hover{transform:none;filter:none}body.touch #m-start:hover{transform:none;filter:none}
 body.touch .btn:active,body.touch .seg button:active,body.touch .mode:active,body.touch #m-start:active,body.touch .linkbtn:active{filter:brightness(1.3)}
 body.touch #cfg{display:flex;flex-direction:column;gap:12px}
-body.touch #pause .foot{gap:6px 12px}body.touch #pause .foot input[type=range]{flex:1 1 120px;width:auto}body.touch #pause .foot>span:nth-of-type(2){flex:0 0 100%}body.touch #pause .row .btn{padding:10px 8px;font-size:15px}
+
 body:not(.surv) .surv-only,body.surv .no-surv{display:none!important}
 body.surv #h-abil,body.surv .pt-rg,body.surv .pt-lv,body.surv #t-arc .tb[data-a=roar],body.surv #t-arc .tb[data-a=whirl]{display:none!important}
 #cfg .seg.pick,body.touch #cfg .seg.pick[data-name]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#cfg .seg.pick:has(> button:nth-child(5)),body.touch #cfg .seg.pick[data-name]:has(> button:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}#cfg .seg.pick:has(> button:nth-child(5)) span{font-size:12px}
@@ -519,7 +520,7 @@ body.touch .seg button,body.touch .seg.sm button,body.touch .foot .seg button{fl
 body.touch .seg.sm button{min-width:48px;font-size:13px;padding:6px 8px}
 body.touch .linkbtn{min-height:44px;padding:10px 8px;display:inline-flex;align-items:center}
 body.touch input[type=range]{height:44px;min-width:110px}
-body.touch #menu input[type=range]{width:min(100%,260px)}
+body.touch :is(#menu,#pause) input[type=range]{width:min(100%,260px)}
 body.touch #menu input[type=text],body.touch #menu input:not([type]){min-height:44px}
 body.touch .fld.rv{padding:8px}
 @media (orientation:landscape){
@@ -533,7 +534,7 @@ body.touch .btn{min-height:48px;font-size:16px;padding:9px 14px 11px}
 body.touch #help .card .row,body.touch #end .card .row{position:sticky;bottom:-16px;margin:0 -18px -16px;padding:10px 18px 16px;background:linear-gradient(180deg,rgba(22,16,12,0),var(--plate2) 30%)}
 body.touch .help p{font-size:15px}
 body.touch .help-g{font-size:15px;gap:6px 12px}
-body.touch .help-g.tg{grid-template-columns:minmax(80px,auto) 1fr}body.touch .help-g.tg span:nth-child(odd){color:var(--acc);font-weight:900}body.touch[data-stage="0"] #pause .help-g.tg span:nth-child(odd){color:#0b6781}
+body.touch .help-g.tg{grid-template-columns:minmax(80px,auto) 1fr}body.touch .help-g.tg span:nth-child(odd){color:var(--acc);font-weight:900}
 body.touch #e-msg{font-size:16px}
 body.touch #e-stats div{font-size:15px}
 @media (orientation:landscape){
@@ -544,13 +545,6 @@ body.touch #e-stats div{font-size:15px}
   body.touch #e-stats .ab,body.touch #e-stats .sc{grid-column:1/4}
   body.touch #e-stats div{font-size:14px;padding:2px 0}
   body.touch .help p{font-size:14px}
-}
-@media (orientation:landscape) and (max-height:430px){
-  /* pause card: two columns (actions | settings) so Resume, Sound, Graphics and Vibration are all on one short landscape screen; the controls legend lives in How to play */
-  body.touch #pause .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:6px 18px;width:min(100%,780px);align-content:start}
-  body.touch #pause .card>h2{grid-column:1/-1}
-  body.touch #pause .card>.row{grid-column:1}body.touch #pause .card>.foot{grid-column:2}
-  body.touch #pause .card>.help{display:none}
 }
 /* ---------- compact HUD; key hint + ability bar are replaced by the thumb buttons ---------- */
 body.touch #h-hint,body.touch #h-abil{display:none!important}
@@ -656,10 +650,10 @@ body[data-stage="0"] #tut .tl b,body[data-stage="0"] #chip-snd,body[data-stage="
 #ctx-lost .btn{min-height:56px;font-size:20px}
 
 /* hatchling: no hard outlines on the lettering that sits on the cream plates */
-body[data-stage="0"] #pause h2,body[data-stage="0"] .pt-lv,body[data-stage="0"] #t-chip{text-shadow:none}
-body[data-stage="0"] .btn:not(.pri){text-shadow:none}
+body[data-stage="0"] .pt-lv,body[data-stage="0"] #t-chip{text-shadow:none}
+body[data-stage="0"] #end .btn:not(.pri){text-shadow:none}
 /* menu, loading, help: always the titan skin, whatever the last run left on the body */
-#menu,#loading,#help,#ctx-lost{--plate1:#35281f;--plate2:#16100c;--edge:#070403;--trim:#c9b383;--ink:#fff4d8;--ink2:#cbb894;--inset:rgba(0,0,0,.42);--rad:9px;--sk:-8deg;--tooth:9px;--glow:rgba(0,0,0,0);--lift:6px;--acc:#38f0ff;color:var(--ink);
+#menu,#loading,#help,#pause,#ctx-lost{--plate1:#35281f;--plate2:#16100c;--edge:#070403;--trim:#c9b383;--ink:#fff4d8;--ink2:#cbb894;--inset:rgba(0,0,0,.42);--rad:9px;--sk:-8deg;--tooth:9px;--glow:rgba(0,0,0,0);--lift:6px;--acc:#38f0ff;color:var(--ink);
   --tex:radial-gradient(circle at 50% 110%,rgba(0,0,0,0) 6px,rgba(0,0,0,.2) 6.5px,rgba(0,0,0,0) 8px) 0 0/14px 9px,radial-gradient(circle at 50% 110%,rgba(0,0,0,0) 6px,rgba(0,0,0,.2) 6.5px,rgba(0,0,0,0) 8px) 7px 4.5px/14px 9px}
 #help .help p b{color:var(--acc)}
 .slot .key.w{font-size:10px;letter-spacing:.02em;left:-10px}
@@ -683,8 +677,8 @@ body.touch #hud #t-dots i{width:calc(5px*var(--sf));height:calc(5px*var(--sf));b
 #t-arc .tb i .ico{width:1em;height:1em}
 #h-hint{font-size:13px;line-height:1.7;max-width:300px}
 /* phone fixes: pause actions keep their own height, four graphics choices on one line, end stats stay on one line each */
-body.touch #pause .card>.row{align-self:start}
-body.touch #pause .foot .seg button,body.touch #menu .foot .seg button{min-width:44px;padding:8px 7px;font-size:14px}
+
+body.touch #menu .foot .seg button{min-width:44px;padding:8px 7px;font-size:14px}
 body.touch #e-stats span{font-size:10px;letter-spacing:.05em}
 body.touch #e-stats .sc b{font-size:18px}
 /* black-and-white picture ("1954"): one overlay drains the colour from everything under it (game, HUD, menus), adds contrast, a vignette and film grain */
@@ -707,8 +701,6 @@ body.touch #h-top{padding-top:calc(var(--sat) + 8px)}
 @media (orientation:landscape){
   body.touch #cfg .seg[data-name="hero"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   body.touch #cfg .seg[data-name="hero"] button{min-width:0;padding:8px 2px;font-size:13px}
-}
-@media (orientation:landscape) and (max-height:430px){
 }
 
 /* ---- ATOMIC BREATH: unlock takeover (js/nukeui.js) and the hazard-glow button ---- */
@@ -752,8 +744,48 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 @keyframes nknewt{0%{transform:scale(.6);filter:brightness(3)}45%{transform:scale(1.45)}100%{transform:none;filter:none}}
 .tb.nk-new{animation-name:nknewt}
 @keyframes nkcall{0%{opacity:0;transform:translateX(-50%) translateY(10px) scale(.7)}100%{opacity:1;transform:translateX(-50%)}}
+
+/* ---- the interface grows with the screen (js/prefs.js sets --uz: 1 up to 900 lines, 1.2 at 1080, 1.6 at 1440, 2.4 at 2160, times the player's own size) ---- */
+#hud,#menu,#loading,.overlay,#feel,#story-obj,#fis-boss,#mel-grab,#dm-aim,.nk-call.fx{zoom:var(--uz,1)}
+/* ---- settings: four short pages ---- */
+.st-tabs{display:flex;gap:18px;flex:none;border-bottom:1px solid var(--mn-line);margin:0 0 4px}
+.st-tabs button{background:none;border:0;padding:4px 0 10px;margin-bottom:-1px;border-bottom:3px solid transparent;font:800 14px/1 var(--ui);color:var(--mn-dim)}
+.st-tabs button:hover,.st-tabs button:focus-visible{color:#fff;outline:none;border-color:rgba(86,227,255,.6)}.st-tabs button.on{color:var(--mn-ink);border-color:var(--mn-ink)}
+.st-pane{display:flex;flex-direction:column;gap:13px}.st-pane:not(.on){display:none}
+.st-note{font-size:12.5px;font-weight:600;line-height:1.4;color:var(--mn-dim);margin:-7px 0 0 118px;letter-spacing:0;text-transform:none}
+.mn-row{letter-spacing:0;text-transform:none;font-size:14px;color:rgba(236,229,211,.86)}
+.mn-row .rv{display:flex;align-items:center;gap:12px}.mn-row .rv b{flex:0 0 46px;text-align:right;font-weight:800;color:var(--mn-ink);font-variant-numeric:tabular-nums}
+.kb-list{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+.kb-list button{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(236,229,211,.05);border:1px solid var(--mn-line);border-radius:4px;padding:5px 6px 5px 10px;color:rgba(236,229,211,.86);font:700 13px/1.1 var(--ui);text-align:left}
+.kb-list button:hover,.kb-list button:focus-visible{border-color:rgba(86,227,255,.7);color:#fff;outline:none}
+.kb-list button b{min-width:34px;padding:4px 7px;border-radius:3px;background:var(--mn-ink);color:#04080a;text-align:center;font-weight:900;font-size:12px;white-space:nowrap}
+.kb-list button.wait{border-color:var(--mn-lure);color:#fff}.kb-list button.wait b{background:var(--mn-lure)}
+/* ---- pause: the title screen's own list over the stopped game ---- */
+#pause{justify-content:flex-start;align-items:stretch;background:linear-gradient(90deg,rgba(0,4,6,.9) 0%,rgba(0,4,6,.74) 30%,rgba(0,4,6,.28) 62%,rgba(0,4,6,.2) 100%)}
+#pause .pz{width:clamp(330px,34vw,470px);box-sizing:content-box;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:24px 0 24px clamp(22px,5.5vw,96px);animation:mnIn .22s ease-out}
+#pause .pz-main{display:flex;flex-direction:column;gap:5px}
+#pause .pz-h{font:900 46px/1 var(--disp);text-transform:uppercase;color:var(--mn-ink);margin:0}
+#pause .pz-sub{font-size:14px;font-weight:700;color:var(--mn-dim);margin:6px 0 20px}
+#pause .mn-item b{font-size:26px;line-height:1.1}
+#pause .pz-set{display:flex;flex-direction:column;min-height:0;flex:0 1 auto}
+#pause .mn-set{padding-right:10px}
+body.touch #pause .pz{width:auto;flex:1 1 auto;min-width:0;box-sizing:border-box;padding:calc(var(--sat) + 14px) max(18px,var(--sar)) calc(var(--sab) + 12px) max(20px,var(--sal))}
+body.touch #pause{background:rgba(0,4,6,.86);padding:0}
+body.touch #pause .mn-item{min-height:44px}body.touch #pause .pz-h{font-size:34px}body.touch #pause .pz-sub{margin-bottom:10px}
+body.touch .st-tabs{gap:14px}body.touch .st-tabs button{min-height:44px;font-size:15px}body.touch .st-note{margin-left:0}
+body.touch .mn-row{grid-template-columns:96px minmax(0,1fr);gap:10px}
+body.touch .mn-row .seg{flex-wrap:nowrap}body.touch .mn-row .seg button{min-width:0}body.touch #m-q{gap:4px}body.touch #m-q button{min-width:0;flex:1 1 0;padding:8px 2px;font-size:12.5px}
+#pause .btn{background:rgba(236,229,211,.08);border:1px solid var(--mn-line);border-radius:4px;box-shadow:none;color:var(--mn-ink);font-style:normal;text-shadow:none;text-transform:none}
+/* ---- less motion, chosen in the settings (the system's own wish is handled by the media rules) ---- */
+body.calm .hw.hit1,body.calm .hw.hit2,body.calm #hud.stage-pop *,body.calm .hw.h1:not(.dead) .hp,body.calm #hud.low::after,body.calm #hud::before,body.calm .pt-rel,body.calm .hw.foe.danger::before,body.calm #bwfx::after,body.calm .slot .ic,body.calm .slot .sl-t::after,body.calm .slot .sl-t::before,body.calm .tb::before,body.calm .hw.me .pt,body.calm .card,body.calm #end h2,body.calm .mn-view,body.calm .pz,body.calm .toast,body.calm .f-toast,body.calm #f-combo b,body.calm #f-chain b,body.calm #f-chain,body.calm #h-height{animation:none!important}
+body.calm #f-flash{display:none!important}
+/* ---- colour-blind safe: blue = you can eat it, orange = it can eat you; the health bar goes blue, yellow, orange ---- */
+body.cb .hw{--hpc1:#bfe6ff;--hpc2:#3f9fe6;--hpc3:#0b4f86}body.cb .hw.h2{--hpc1:#fff6b0;--hpc2:#f0e442;--hpc3:#8f8300}body.cb .hw.h1{--hpc1:#ffd0a0;--hpc2:#e8780a;--hpc3:#7a3400}
+body.cb .hw.foe.prey .pt-rel{background:#56b4e9}body.cb .hw.foe.prey .hw-rel em{color:#7cc8f5}body.cb .hw.foe.danger .pt-rel{background:#ff8c1a;color:#120b05}body.cb .hw.foe.danger .hw-rel em{color:#ffa348}
+body.cb[data-stage="0"] .hw.foe.prey .hw-rel em{color:#0b5c94}body.cb[data-stage="0"] .hw.foe.danger .hw-rel em{color:#a04400}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+<!-- preload:start (tools/preload.mjs) --><link rel="modulepreload" href="./js/abilfx.js"><link rel="modulepreload" href="./js/ai.js"><link rel="modulepreload" href="./js/aim.js"><link rel="modulepreload" href="./js/air_glsl.js"><link rel="modulepreload" href="./js/alive.js"><link rel="modulepreload" href="./js/army.js"><link rel="modulepreload" href="./js/atmos.js"><link rel="modulepreload" href="./js/atomic_kill.js"><link rel="modulepreload" href="./js/audio.js"><link rel="modulepreload" href="./js/audioloops.js"><link rel="modulepreload" href="./js/bc7.js"><link rel="modulepreload" href="./js/beach.js"><link rel="modulepreload" href="./js/beam.js"><link rel="modulepreload" href="./js/bench.js"><link rel="modulepreload" href="./js/bend.js"><link rel="modulepreload" href="./js/birds.js"><link rel="modulepreload" href="./js/bitemarks.js"><link rel="modulepreload" href="./js/blackbox.js"><link rel="modulepreload" href="./js/blows.js"><link rel="modulepreload" href="./js/body.js"><link rel="modulepreload" href="./js/body_draw.js"><link rel="modulepreload" href="./js/body_hud.js"><link rel="modulepreload" href="./js/body_pose.js"><link rel="modulepreload" href="./js/body_sea.js"><link rel="modulepreload" href="./js/bounce.js"><link rel="modulepreload" href="./js/breakup.js"><link rel="modulepreload" href="./js/building.js"><link rel="modulepreload" href="./js/camarm.js"><link rel="modulepreload" href="./js/channel.js"><link rel="modulepreload" href="./js/cheats.js"><link rel="modulepreload" href="./js/cine.js"><link rel="modulepreload" href="./js/city.js"><link rel="modulepreload" href="./js/cityPlan.js"><link rel="modulepreload" href="./js/cityfar.js"><link rel="modulepreload" href="./js/clinch.js"><link rel="modulepreload" href="./js/combat_core.js"><link rel="modulepreload" href="./js/combat_world.js"><link rel="modulepreload" href="./js/combo.js"><link rel="modulepreload" href="./js/contact.js"><link rel="modulepreload" href="./js/coop.js"><link rel="modulepreload" href="./js/credits.js"><link rel="modulepreload" href="./js/daylight.js"><link rel="modulepreload" href="./js/deepblue.js"><link rel="modulepreload" href="./js/destroy.js"><link rel="modulepreload" href="./js/device.js"><link rel="modulepreload" href="./js/duel.js"><link rel="modulepreload" href="./js/eatfx.js"><link rel="modulepreload" href="./js/endings.js"><link rel="modulepreload" href="./js/entities.js"><link rel="modulepreload" href="./js/entrance.js"><link rel="modulepreload" href="./js/envfx.js"><link rel="modulepreload" href="./js/escape.js"><link rel="modulepreload" href="./js/evac.js"><link rel="modulepreload" href="./js/farsea.js"><link rel="modulepreload" href="./js/feel.js"><link rel="modulepreload" href="./js/ferrox_hull.js"><link rel="modulepreload" href="./js/ferrox_jets.js"><link rel="modulepreload" href="./js/finish.js"><link rel="modulepreload" href="./js/flesh.js"><link rel="modulepreload" href="./js/footfall.js"><link rel="modulepreload" href="./js/fort.js"><link rel="modulepreload" href="./js/framemeter.js"><link rel="modulepreload" href="./js/fx.js"><link rel="modulepreload" href="./js/fx_marks.js"><link rel="modulepreload" href="./js/game.js"><link rel="modulepreload" href="./js/governor.js"><link rel="modulepreload" href="./js/heat.js"><link rel="modulepreload" href="./js/holds.js"><link rel="modulepreload" href="./js/indoor.js"><link rel="modulepreload" href="./js/interior.js"><link rel="modulepreload" href="./js/kaijuAnim.js"><link rel="modulepreload" href="./js/kaijuAssets.js"><link rel="modulepreload" href="./js/kaijuCosmic.js"><link rel="modulepreload" href="./js/kaijuModel.js"><link rel="modulepreload" href="./js/keys.js"><link rel="modulepreload" href="./js/kinds.js"><link rel="modulepreload" href="./js/kindsCity.js"><link rel="modulepreload" href="./js/kindsStreet.js"><link rel="modulepreload" href="./js/leviathan.js"><link rel="modulepreload" href="./js/leviathan_models.js"><link rel="modulepreload" href="./js/light.js"><link rel="modulepreload" href="./js/locallight.js"><link rel="modulepreload" href="./js/main.js"><link rel="modulepreload" href="./js/melee.js"><link rel="modulepreload" href="./js/melee_eat.js"><link rel="modulepreload" href="./js/melee_feel.js"><link rel="modulepreload" href="./js/melee_grab.js"><link rel="modulepreload" href="./js/melee_pose.js"><link rel="modulepreload" href="./js/melee_rig.js"><link rel="modulepreload" href="./js/meleecam.js"><link rel="modulepreload" href="./js/menu_deep.js"><link rel="modulepreload" href="./js/military.js"><link rel="modulepreload" href="./js/mobile.js"><link rel="modulepreload" href="./js/model_army.js"><link rel="modulepreload" href="./js/model_fx.js"><link rel="modulepreload" href="./js/model_life.js"><link rel="modulepreload" href="./js/model_people.js"><link rel="modulepreload" href="./js/model_props.js"><link rel="modulepreload" href="./js/model_soldier.js"><link rel="modulepreload" href="./js/model_veh.js"><link rel="modulepreload" href="./js/monster.js"><link rel="modulepreload" href="./js/monsterGeo.js"><link rel="modulepreload" href="./js/monsterModel.js"><link rel="modulepreload" href="./js/monsterSkin.js"><link rel="modulepreload" href="./js/moves.js"><link rel="modulepreload" href="./js/music.js"><link rel="modulepreload" href="./js/net.js"><link rel="modulepreload" href="./js/netmove.js"><link rel="modulepreload" href="./js/networld.js"><link rel="modulepreload" href="./js/nightlight.js"><link rel="modulepreload" href="./js/npc.js"><link rel="modulepreload" href="./js/nuke.js"><link rel="modulepreload" href="./js/nuke_rules.js"><link rel="modulepreload" href="./js/nuke_sea.js"><link rel="modulepreload" href="./js/nukeui.js"><link rel="modulepreload" href="./js/pad.js"><link rel="modulepreload" href="./js/places.js"><link rel="modulepreload" href="./js/platform.js"><link rel="modulepreload" href="./js/police.js"><link rel="modulepreload" href="./js/power.js"><link rel="modulepreload" href="./js/prefs.js"><link rel="modulepreload" href="./js/print.js"><link rel="modulepreload" href="./js/rayfx.js"><link rel="modulepreload" href="./js/reactions.js"><link rel="modulepreload" href="./js/rim.js"><link rel="modulepreload" href="./js/rubble.js"><link rel="modulepreload" href="./js/rumble.js"><link rel="modulepreload" href="./js/scale.js"><link rel="modulepreload" href="./js/scorch.js"><link rel="modulepreload" href="./js/sealife.js"><link rel="modulepreload" href="./js/sealife_models.js"><link rel="modulepreload" href="./js/shadowproxy.js"><link rel="modulepreload" href="./js/shards.js"><link rel="modulepreload" href="./js/shore.js"><link rel="modulepreload" href="./js/siege.js"><link rel="modulepreload" href="./js/skinlight.js"><link rel="modulepreload" href="./js/smoke_draw.js"><link rel="modulepreload" href="./js/sndbank.js"><link rel="modulepreload" href="./js/social.js"><link rel="modulepreload" href="./js/species/deepmaw.js"><link rel="modulepreload" href="./js/species/ferrox.js"><link rel="modulepreload" href="./js/species/gormaul.js"><link rel="modulepreload" href="./js/species/index.js"><link rel="modulepreload" href="./js/species/skritch.js"><link rel="modulepreload" href="./js/ssao.js"><link rel="modulepreload" href="./js/starform.js"><link rel="modulepreload" href="./js/starpct.js"><link rel="modulepreload" href="./js/story.js"><link rel="modulepreload" href="./js/story_carry.js"><link rel="modulepreload" href="./js/story_check.js"><link rel="modulepreload" href="./js/story_cosmic.js"><link rel="modulepreload" href="./js/story_deep.js"><link rel="modulepreload" href="./js/story_diff.js"><link rel="modulepreload" href="./js/story_fission.js"><link rel="modulepreload" href="./js/story_hospital.js"><link rel="modulepreload" href="./js/story_late.js"><link rel="modulepreload" href="./js/story_marks.js"><link rel="modulepreload" href="./js/story_pods.js"><link rel="modulepreload" href="./js/streetlife.js"><link rel="modulepreload" href="./js/stress.js"><link rel="modulepreload" href="./js/surfaces.js"><link rel="modulepreload" href="./js/survivor.js"><link rel="modulepreload" href="./js/svcine.js"><link rel="modulepreload" href="./js/swim.js"><link rel="modulepreload" href="./js/textures.js"><link rel="modulepreload" href="./js/tiers/bathy.js"><link rel="modulepreload" href="./js/tiers/drift.js"><link rel="modulepreload" href="./js/tiers/index.js"><link rel="modulepreload" href="./js/tiers/isles_world.js"><link rel="modulepreload" href="./js/tiers/kept.js"><link rel="modulepreload" href="./js/tiers/kit.js"><link rel="modulepreload" href="./js/tiers/late_play.js"><link rel="modulepreload" href="./js/tiers/mini.js"><link rel="modulepreload" href="./js/tiers/noise3.js"><link rel="modulepreload" href="./js/tiers/relief.js"><link rel="modulepreload" href="./js/tiers/seas.js"><link rel="modulepreload" href="./js/tiers/skydeck.js"><link rel="modulepreload" href="./js/tiers/space.js"><link rel="modulepreload" href="./js/tiers/space_models.js"><link rel="modulepreload" href="./js/tiers/spacegeo.js"><link rel="modulepreload" href="./js/tiers/spacekit.js"><link rel="modulepreload" href="./js/tiers/spacemat.js"><link rel="modulepreload" href="./js/tiers/spaceplace.js"><link rel="modulepreload" href="./js/tiers/t1_isles.js"><link rel="modulepreload" href="./js/tiers/t4_models.js"><link rel="modulepreload" href="./js/tiers/t4_solar.js"><link rel="modulepreload" href="./js/tiers/t4_world.js"><link rel="modulepreload" href="./js/tiers/t5_cosmos.js"><link rel="modulepreload" href="./js/tiers/t5_models.js"><link rel="modulepreload" href="./js/tiers/t5_world.js"><link rel="modulepreload" href="./js/tierui.js"><link rel="modulepreload" href="./js/tierworld.js"><link rel="modulepreload" href="./js/torn.js"><link rel="modulepreload" href="./js/touch.js"><link rel="modulepreload" href="./js/traffic.js"><link rel="modulepreload" href="./js/trafficNet.js"><link rel="modulepreload" href="./js/trafficReact.js"><link rel="modulepreload" href="./js/trafficViz.js"><link rel="modulepreload" href="./js/ui.js"><link rel="modulepreload" href="./js/ui_art.js"><link rel="modulepreload" href="./js/ui_menuart.js"><link rel="modulepreload" href="./js/ui_portrait.js"><link rel="modulepreload" href="./js/ultra.js"><link rel="modulepreload" href="./js/ultra_glsl.js"><link rel="modulepreload" href="./js/units.js"><link rel="modulepreload" href="./js/util.js"><link rel="modulepreload" href="./js/vo.js"><link rel="modulepreload" href="./js/water_fx.js"><link rel="modulepreload" href="./js/water_spray.js"><link rel="modulepreload" href="./js/weather.js"><link rel="modulepreload" href="./js/weight.js"><link rel="modulepreload" href="./js/world.js"><link rel="modulepreload" href="./js/wreckage.js"><link rel="modulepreload" href="./js/wx.js"><link rel="modulepreload" href="./kaiju/runtime.js"><link rel="modulepreload" href="./lib/addons/postprocessing/EffectComposer.js"><link rel="modulepreload" href="./lib/addons/postprocessing/MaskPass.js"><link rel="modulepreload" href="./lib/addons/postprocessing/OutputPass.js"><link rel="modulepreload" href="./lib/addons/postprocessing/Pass.js"><link rel="modulepreload" href="./lib/addons/postprocessing/RenderPass.js"><link rel="modulepreload" href="./lib/addons/postprocessing/ShaderPass.js"><link rel="modulepreload" href="./lib/addons/postprocessing/UnrealBloomPass.js"><link rel="modulepreload" href="./lib/addons/shaders/CopyShader.js"><link rel="modulepreload" href="./lib/addons/shaders/LuminosityHighPassShader.js"><link rel="modulepreload" href="./lib/addons/shaders/OutputShader.js"><link rel="modulepreload" href="./lib/addons/utils/SkeletonUtils.js"><link rel="modulepreload" href="./lib/three.module.min.js"><!-- preload:end -->
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
@@ -788,32 +820,50 @@ body.nk-back #c{transition:filter 1.3s ease-in}
       <p class="mn-note">Each player needs their own computer and this game open on its claude.ai page.</p></div>
     <div class="mn-view hidden" id="mv-settings" data-v="settings"><div class="mn-top"><button class="mn-back" type="button" aria-label="Back">Back</button><h3 class="mn-h">Settings</h3></div>
       <div class="mn-set">
-        <div class="mn-row"><span>Graphics</span><div class="seg" id="m-q" data-name="q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium" class="on">Medium</button><button type="button" data-v="high">High</button></div></div>
-        <div class="mn-row"><span>Volume</span><input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></div>
-        <div class="mn-row nt"><span>Look speed</span><input type="range" id="m-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"></div>
-        <div class="mn-row nt"><span>Look up / down</span><div class="seg" id="m-inv"><button type="button" data-v="0" class="on">Normal</button><button type="button" data-v="1">Inverted</button></div></div>
-        <div class="mn-row nt"><span>Window</span><div class="seg" id="m-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Fullscreen</button></div></div>
-        <div class="mn-row"><span>Picture</span><div class="seg" id="m-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div></div>
-        <div class="mn-row"><span>Gore</span><div class="seg" id="m-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div></div>
-        <div class="mn-row"><span>Frame rate</span><div class="seg" id="m-fps"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">Show</button></div></div>
-        <div class="mn-row unitw"><span>Units</span><div class="seg" id="m-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></div>
-        <div class="mn-row touch-only hapw" id="m-hap-wrap"><span>Vibration</span><div class="seg" id="m-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></div>
-        <div class="mn-row mn-links"><button class="linkbtn" id="m-help" type="button">Controls and how to play</button><button class="linkbtn" id="m-bench" type="button">Performance test</button><button class="linkbtn touch-only" id="m-full" type="button">Fullscreen</button></div>
+        <div class="st-tabs" role="tablist"><button type="button" data-tab="picture" class="on">Picture</button><button type="button" data-tab="sound">Sound</button><button type="button" data-tab="controls">Controls</button><button type="button" data-tab="game">Game</button></div>
+        <div class="st-pane on" data-pane="picture">
+          <div class="mn-row"><span>Graphics</span><div class="seg" id="m-q" data-name="q"></div></div>
+          <p class="st-note" id="m-q-note"></p>
+          <div class="mn-row nt"><span>Window</span><div class="seg" id="m-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Full screen</button></div></div>
+          <div class="mn-row nt" id="m-cap-row"><span>Frame limit</span><div class="seg" id="m-cap"><button type="button" data-v="0" class="on">None</button><button type="button" data-v="30">30</button><button type="button" data-v="60">60</button><button type="button" data-v="120">120</button></div></div>
+          <div class="mn-row nt"><span>Field of view</span><div class="rv"><input type="range" id="m-fov" min="50" max="80" step="1" value="62" aria-label="Field of view"><b id="m-fov-v"></b></div></div>
+          <div class="mn-row nt"><span>Text size</span><div class="seg" id="m-ui"><button type="button" data-v="0.85">Small</button><button type="button" data-v="1" class="on">Normal</button><button type="button" data-v="1.2">Large</button></div></div>
+          <div class="mn-row"><span>Colours</span><div class="seg" id="m-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div></div>
+          <div class="mn-row"><span>Frame rate</span><div class="seg" id="m-fps"><button type="button" data-v="0" class="on">Hide</button><button type="button" data-v="1">Show</button></div></div>
+        </div>
+        <div class="st-pane" data-pane="sound">
+          <div class="mn-row"><span>Volume</span><div class="rv"><input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"><b id="m-vol-v"></b></div></div>
+          <div class="mn-row"><span>Music</span><div class="rv"><input type="range" id="m-vmus" min="0" max="1" step="0.05" value="1" aria-label="Music volume"><b id="m-vmus-v"></b></div></div>
+          <div class="mn-row"><span>Effects</span><div class="rv"><input type="range" id="m-vsfx" min="0" max="1" step="0.05" value="1" aria-label="Effects volume"><b id="m-vsfx-v"></b></div></div>
+          <div class="mn-row"><span>Voices</span><div class="rv"><input type="range" id="m-vvox" min="0" max="1" step="0.05" value="1" aria-label="Voice volume"><b id="m-vvox-v"></b></div></div>
+          <div class="mn-row"><span>Subtitles</span><div class="seg" id="m-subs"><button type="button" data-v="0.85">Small</button><button type="button" data-v="1" class="on">Normal</button><button type="button" data-v="1.35">Large</button></div></div>
+        </div>
+        <div class="st-pane" data-pane="controls">
+          <div class="mn-row nt"><span>Look speed</span><div class="rv"><input type="range" id="m-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"><b id="m-sens-v"></b></div></div>
+          <div class="mn-row nt"><span>Invert look</span><div class="seg" id="m-inv"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">On</button></div></div>
+          <div class="mn-row touch-only hapw" id="m-hap-wrap"><span>Vibration</span><div class="seg" id="m-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></div>
+          <div class="nt kb-only"><div class="kb-list" id="m-keys"></div></div>
+          <div class="help-g pad-only"><span><kbd>Left stick</kbd></span><span>move</span><span><kbd>Right stick</kbd></span><span>look</span><span><kbd data-pad="LB">LB</kbd> <kbd data-pad="RB">RB</kbd></span><span>zoom</span><span><kbd data-pad="RT">RT</kbd></span><span>bite</span><span><kbd data-pad="LT">LT</kbd></span><span>Heat Ray (hold)</span><span><kbd data-pad="Y">Y</kbd></span><span>Atomic Breath</span><span><kbd data-pad="A">A</kbd></span><span>Quake Stomp</span><span><kbd data-pad="B">B</kbd></span><span>Surge Dash</span><span><kbd data-pad="X">X</kbd></span><span>Tail Whirl</span><span><kbd>D-pad down</kbd></span><span>dive</span></div>
+          <div class="help-g tg touch-only"><span>Left thumb</span><span>move</span><span>Right thumb</span><span>look, pinch to zoom</span><span>Tap / BITE</span><span>bite</span><span>Round buttons</span><span>powers, they appear as you eat</span></div>
+          <button class="linkbtn nt kb-only" id="m-keys-reset" type="button">Reset keys</button>
+        </div>
+        <div class="st-pane" data-pane="game">
+          <div class="mn-row unitw"><span>Units</span><div class="seg" id="m-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></div>
+          <div class="mn-row"><span>Colour-blind</span><div class="seg" id="m-cb"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">On</button></div></div>
+          <div class="mn-row"><span>Camera shake</span><div class="rv"><input type="range" id="m-shake" min="0" max="1" step="0.1" value="1" aria-label="Camera shake"><b id="m-shake-v"></b></div></div>
+          <div class="mn-row"><span>Motion</span><div class="seg" id="m-calm"><button type="button" data-v="0" class="on">Full</button><button type="button" data-v="1">Less</button></div></div>
+          <div class="mn-row"><span>Gore</span><div class="seg" id="m-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div></div>
+          <div class="mn-row mn-links"><button class="linkbtn" id="m-help" type="button">How to play</button><button class="linkbtn" id="m-bench" type="button">Performance test</button><button class="linkbtn touch-only" id="m-full" type="button">Fullscreen</button></div>
+        </div>
       </div></div>
     <div class="mn-view hidden" id="mv-setup" data-v="setup"><div class="mn-top"><button class="mn-back" type="button" aria-label="Back">Back</button><h3 class="mn-h" id="mn-setup-h">Setup</h3></div>
       <div class="mn-scroll"><div id="cfg"></div></div><button id="m-start" type="button">Start</button></div>
   </div>
 </div>
 
-<div id="pause" class="overlay hidden"><div class="card"><h2>PAUSED</h2>
-  <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn hidden" id="p-check">Last checkpoint</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
-  <div class="row"><button class="btn" id="p-mute">Sound: ON</button><span class="hapw unitw"><span>Units</span><div class="seg" id="p-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></span></div>
-  <div class="foot"><span>Volume</span><input type="range" id="p-vol" min="0" max="1" step="0.05" value="0.8"><span>Graphics</span><div class="seg" id="p-q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div><span>Picture</span><div class="seg" id="p-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div><span>Gore</span><div class="seg" id="p-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div><span>Frame rate</span><div class="seg" id="p-fps"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">Show</button></div></div>
-  <div class="foot nt"><span>Look speed</span><input type="range" id="p-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"><span>Up / down</span><div class="seg" id="p-inv"><button type="button" data-v="0" class="on">Normal</button><button type="button" data-v="1">Inverted</button></div><div class="seg" id="p-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Fullscreen</button></div></div>
-  <div class="foot touch-only hapw" id="p-hap-wrap"><span>Vibration</span><div class="seg" id="p-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></div>
-  <div class="help touch-only" style="margin-top:6px"><div class="help-g tg"><span>Left thumb</span><span>move</span><span>Right thumb</span><span>look · pinch to zoom</span><span>Tap / BITE</span><span>bite</span><span>Round buttons</span><span>powers (appear as you eat) · hold BREATH</span></div></div>
-  <div class="help kb-only" style="margin-top:6px"><div class="help-g"><span><kbd>WASD</kbd></span><span>move</span><span><kbd>Mouse</kbd></span><span>look · <kbd>Wheel</kbd> zoom</span><span><kbd>LMB</kbd> / <kbd>J</kbd></span><span>bite</span><span><kbd>Q</kbd> atomic breath · <kbd>Shift</kbd> dash · <kbd>Space</kbd> stomp</span><span>(when unlocked)</span><span><kbd>E</kbd> tail whirl · <kbd>F</kbd>/<kbd>RMB</kbd> heat ray</span><span>(when unlocked)</span></div></div>
-  <div class="help pad-only" style="margin-top:6px"><div class="help-g pad-only"><span><kbd>Left stick</kbd></span><span>move</span><span><kbd>Right stick</kbd></span><span>look · <kbd>LB</kbd> / <kbd>RB</kbd> zoom</span><span><kbd>RT</kbd></span><span>bite (hold to keep biting)</span><span><kbd>LT</kbd></span><span>Heat Ray (hold)</span><span><kbd>Y</kbd></span><span>Atomic Breath</span><span><kbd>A</kbd> · <kbd>B</kbd> · <kbd>X</kbd></span><span>stomp · dash · tail whirl</span><span><kbd>Start</kbd></span><span>pause · in menus <kbd>D-pad</kbd> moves, <kbd>A</kbd> picks, <kbd>B</kbd> backs out</span></div></div>
+<div id="pause" class="overlay hidden"><div class="pz">
+  <div class="pz-main"><h2 class="pz-h">Paused</h2><p class="pz-sub" id="p-sub"></p><button class="mn-item" id="p-resume" type="button"><b>Resume</b></button><button class="mn-item hidden" id="p-check" type="button"><b>Last checkpoint</b></button><button class="mn-item" id="p-restart" type="button"><b>Restart</b></button><button class="mn-item" id="p-set" type="button"><b>Settings</b></button><button class="mn-item" id="p-help" type="button"><b>How to play</b></button><button class="mn-item" id="p-quit" type="button"><b>Quit to menu</b></button></div>
+  <div class="pz-set hidden"><div class="mn-top"><button class="mn-back" id="p-back" type="button" aria-label="Back">Back</button><h3 class="mn-h">Settings</h3></div><div class="pz-box"></div></div>
 </div></div>
 
 <div id="end" class="overlay hidden"><div class="card"><h2 id="e-title">VICTORY</h2><div id="e-msg"></div><div id="e-stats"></div>

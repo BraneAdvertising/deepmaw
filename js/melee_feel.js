@@ -27,7 +27,7 @@ const CSS = `#mel-grab{position:fixed;left:50%;bottom:26%;transform:translateX(-
 export function grabPrompt(G, f) {
   if (f < 0) { if (shown) { shown = false; el.classList.remove('on'); } return; } if (typeof document === 'undefined' || !document.body) return;
   if (!el) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); el = document.createElement('div'); el.id = 'mel-grab'; el.innerHTML = '<span></span><i><u></u></i>'; document.body.appendChild(el); txt = el.firstChild; bar = el.querySelector('u'); }
-  const w = G.touchMode ? 'TAP <b>BITE</b> TO BREAK FREE' : G.pad && G.pad.on ? 'TAP <b>RT</b> TO BREAK FREE' : 'TAP <b>J</b> OR CLICK TO BREAK FREE'; if (w !== lastW) { lastW = w; txt.innerHTML = w; }
+  const w = G.touchMode ? 'TAP <b>BITE</b> TO BREAK FREE' : G.pad && G.pad.on ? 'TAP <b>' + G.pad.glyph('RT') + '</b> TO BREAK FREE' : 'TAP <b>J</b> OR CLICK TO BREAK FREE'; if (w !== lastW) { lastW = w; txt.innerHTML = w; }
   if (!shown) { shown = true; el.classList.add('on'); lastF = -1; } f = clamp(f, 0, 1); if (Math.abs(f - lastF) > 0.01) { lastF = f; bar.style.transform = `scaleX(${f.toFixed(2)})`; }
 }
 export const promptOn = () => shown;

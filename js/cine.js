@@ -43,7 +43,7 @@ const ease = (name, u) => (EASE[name] || EASE.inOut)(clamp(u, 0, 1));
 
 const CSS = `
 /* the frame: scope bars (2.39:1, at most 13 % of the height each), --cbk = how far they are in (0..1, set per frame), --cbn = the bar height now */
-#cine{position:fixed;inset:0;z-index:36;pointer-events:none;display:none;overflow:hidden;font-family:var(--ui,system-ui,sans-serif);--cbh:clamp(24px,calc((100vh - 100vw / 2.39) / 2),13vh);--cbk:0;--cbn:calc(var(--cbh) * var(--cbk));--sub:clamp(14px,min(calc(8px + 1.1vw),4.6vh),26px)}
+#cine{position:fixed;inset:0;z-index:36;pointer-events:none;display:none;overflow:hidden;font-family:var(--ui,system-ui,sans-serif);--cbh:clamp(24px,calc((100vh - 100vw / 2.39) / 2),13vh);--cbk:0;--cbn:calc(var(--cbh) * var(--cbk));--sub:calc(clamp(14px,min(calc(8px + 1.1vw),4.6vh),26px)*var(--subk,1)*var(--uz,1))}
 #cine.on{display:block;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cine .cb{position:absolute;left:0;right:0;height:var(--cbh);background:#000;will-change:transform}
 #cine .cb.t{top:0;transform:translateY(-100%)}#cine .cb.b{bottom:0;transform:translateY(100%)}

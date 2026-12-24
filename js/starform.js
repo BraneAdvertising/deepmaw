@@ -16,6 +16,9 @@ import { KIND_LIST, KINDS } from './kinds.js';
 import { TIERS } from './tiers/index.js';
 import { Stream, Nova, Hole, Void, dotTex, droneSfx, novaSfx } from './story_cosmic.js';
 
+import { gasCard, GS } from './tiers/spacemat.js';
+import { noise3, N3_GLSL } from './tiers/noise3.js';
+import { coronaMat } from './tiers/spacekit.js';
 import { STAR_AT } from './starpct.js';   // 0.8: the share of the universe's mass that must be gone before the star ignites
 export { STAR_AT };
 const RIVAL_K = 0.35;         // kaiju that will not become the star burn this much dimmer
@@ -42,15 +45,13 @@ export const isStarMsg = (msg) => /became a star/i.test(msg || '');
 // the star's surface: slow granulation, darker toward the limb, whitening with uHeat
 const STAR_V = 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vP = position; gl_Position = projectionMatrix * viewMatrix * wp; }';
 const STAR_F = `uniform float uT, uOp, uHeat; varying vec3 vN; varying vec3 vV; varying vec3 vP;
-float sh( vec3 p ) { return fract( sin( dot( p, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ); }
-float sn( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
-  return mix( mix( mix( sh( i ), sh( i + vec3( 1.0, 0.0, 0.0 ) ), f.x ), mix( sh( i + vec3( 0.0, 1.0, 0.0 ) ), sh( i + vec3( 1.0, 1.0, 0.0 ) ), f.x ), f.y ),
-              mix( mix( sh( i + vec3( 0.0, 0.0, 1.0 ) ), sh( i + vec3( 1.0, 0.0, 1.0 ) ), f.x ), mix( sh( i + vec3( 0.0, 1.0, 1.0 ) ), sh( i + vec3( 1.0, 1.0, 1.0 ) ), f.x ), f.y ), f.z ); }
-void main(){ float mu = clamp( dot( normalize( vN ), normalize( vV ) ), 0.0, 1.0 );
-  float gr = sn( vP * 4.5 + vec3( 0.0, uT * 0.3, 0.0 ) ) * 0.6 + sn( vP * 10.0 - vec3( uT * 0.45 ) ) * 0.4;
-  vec3 c = mix( vec3( 1.0, 0.5, 0.12 ), vec3( 1.0, 0.95, 0.8 ), smoothstep( 0.3, 0.75, gr ) * 0.75 + 0.25 * mu );
-  c = mix( c, vec3( 1.0 ), uHeat ) * ( 0.35 + 0.75 * sqrt( mu ) ) * ( 0.85 + 0.9 * uHeat );
-  gl_FragColor = vec4( c, uOp ); }`;
+${N3_GLSL}
+// the face of a star: boiling grains between dark lanes, slow currents, spots with bright rims, darker and redder toward the limb; uHeat: blue-white before the end
+void main(){ float mu = clamp( dot( normalize( vN ), normalize( vV ) ), 0.0, 1.0 ); vec3 p = normalize( vP ), w = p * 2.2 + 0.7 * ( n4( p * 1.7 + uT * 0.03 ).rgb - 0.5 );
+  vec4 a = n4( w * 2.6 + vec3( 0.0, uT * 0.06, 0.0 ) ), b = n4( p * 17.0 + a.rgb * 1.5 + uT * 0.10 ), d = n4( p * 39.0 - uT * 0.16 );
+  float gr = 0.55 * b.r + 0.30 * d.g + 0.35 * ( a.g - 0.5 ), lane = smoothstep( 0.30, 0.62, gr ), spot = smoothstep( 0.71, 0.80, fb( w * 1.5 + 5.0 ) + 0.10 * d.r ), fac = smoothstep( 0.62, 0.71, fb( w * 1.5 + 5.0 ) ) * ( 1.0 - spot );
+  vec3 c = mix( vec3( 0.95, 0.20, 0.02 ), vec3( 1.0, 0.62, 0.20 ), lane ) + vec3( 1.0, 0.75, 0.4 ) * fac * 0.8 * b.g; c *= 1.0 - 0.8 * spot; c *= mix( vec3( 0.55, 0.20, 0.06 ), vec3( 1.25 ), pow( mu, 0.55 ) );
+  c = mix( c, vec3( 0.80, 0.90, 1.0 ) * ( 0.75 + 0.7 * lane ), uHeat ) * ( 1.05 + 1.5 * uHeat ); gl_FragColor = vec4( c, uOp ); }`;
 const sprite = (c, test) => new THREE.SpriteMaterial({ map: dotTex(), color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: test, fog: false, toneMapped: false });
 const layer1 = (o) => { o.traverse((c) => { c.layers.enable(1); c.frustumCulled = false; }); return o; };
 
@@ -88,7 +89,7 @@ export class StarForm {
     K.gg = new THREE.PlaneGeometry(2, 2); K.gg.rotateX(-Math.PI / 2);
     K.ground = new THREE.Mesh(K.gg, new THREE.MeshBasicMaterial({ map: dotTex(), color: 0xffa040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, toneMapped: false }));
     K.sg = new THREE.SphereGeometry(1, low ? 28 : 44, low ? 14 : 22);
-    K.ball = new THREE.Mesh(K.sg, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uHeat: { value: 0 } }, vertexShader: STAR_V, fragmentShader: STAR_F, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    K.ball = new THREE.Mesh(K.sg, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uHeat: { value: 0 }, uN3: { value: noise3() } }, vertexShader: STAR_V, fragmentShader: STAR_F, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     K.corona.renderOrder = 4; K.ground.renderOrder = 3; K.spill.renderOrder = 6; K.ball.renderOrder = 5; K.flare.renderOrder = 6;
     for (const o of [K.ground, K.corona, K.spill, K.ball, K.flare]) { o.visible = false; grp.add(o); K.own.push(o); }
     layer1(grp); g.scene.add(grp);
@@ -96,11 +97,15 @@ export class StarForm {
     const Z = { x: 0, y: 0, z: 0 };
     K.nova = new Nova(g, Z, 1); K.nova.grp.visible = false; K.hole = new Hole(g, Z, 1); K.hole.grp.visible = false; K.hole.disc2.scale.setScalar(0.9);   /* the second (lensed) ring: turned to the camera every frame (stepFinale), it rings the hole without crossing its face, so the hole reads black */
     K.pull = new Stream(g, low ? 140 : 300, (s) => { s.sx = s.sy = s.sz = 0; s.dur = 1; }, () => Z, { swirl: 0.6, size: () => 1, cols: [[1, 1, 1], [0.75, 0.85, 1], [1, 0.8, 0.6], [0.9, 0.7, 1]] }); K.pull.pts.visible = false;
+    if (!low) {   // the hole bends the light of its own disc and the supernova leaves a cloud of torn gas: the same shaders as the bodies of the cosmos (js/tiers/spacemat.js)
+      const L = (K.lens = gasCard(GS.hole)); L.scale.setScalar(3.85); L.renderOrder = 9; K.hole.grp.add(L); K.hole.disc.visible = K.hole.disc2.visible = K.hole.ball.visible = false; L.rotation.set(0.32, 0, 0.14);
+      const N = (K.cloud = gasCard(GS.remnant)); N.renderOrder = 7; K.nova.grp.add(N); K.nova.rem.visible = false; const J = (K.veil = gasCard(GS.planetary)); J.renderOrder = 7; K.nova.grp.add(J); const Q = (K.crown = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), coronaMat(0.22))); Q.renderOrder = 4.5; Q.visible = false; grp.add(Q); K.gas = [L, N, J, Q]; for (const o of K.gas) layer1(o);
+    }
     try { if (g.renderer && g.renderer.initTexture) g.renderer.initTexture(dotTex()); } catch (e) { /* uploaded on first draw */ }
   }
   dropKit() {
     const K = this.kit; if (!K) return; this.kit = null; const g = this.g;
-    try { g.scene.remove(K.grp); for (const o of K.own) o.material.dispose(); K.gg.dispose(); K.sg.dispose(); K.nova.dispose(); K.hole.dispose(); K.pull.dispose(); } catch (e) { console.error('star kit dispose', e); }
+    try { g.scene.remove(K.grp); for (const o of K.own) o.material.dispose(); K.gg.dispose(); K.sg.dispose(); if (K.gas) for (const o of K.gas) { o.geometry.dispose(); o.material.dispose(); if (o.parent) o.parent.remove(o); } K.nova.dispose(); if (K.crown) K.crown.visible = false; K.hole.dispose(); K.pull.dispose(); } catch (e) { console.error('star kit dispose', e); }
   }
   /** the game's score falls silent for the finale and stays silent through the end screen / credits (Game.step would restart it every step): until the next session */
   hush(on) {
@@ -164,7 +169,7 @@ export class StarForm {
       // 3. SUPERNOVA
       { dur: 4.4, timeScale: 0.5, ease: 'expoOut', shake: 1.4, cam: { from: { at: C, orbit: [0.7, 9, 2.4], look: { at: C, off: [0, 0, 0] }, fov: 56 }, to: { at: C, orbit: [0.9, 60, 14], look: { at: C, off: [0, 0, 0] }, fov: 62 } },
         on: [{ t: 0, do: 'fade', to: 'white', alpha: 1, dur: 0.08 }, { t: 0, do: 'fn', fn: () => { F.ball = 0; self.startNova(F); novaSfx(g, S); try { g.fx.addShake(2); } catch (e) { /* none */ } } }, { t: 0.15, do: 'fade', to: 'none', dur: 1.6 },
-          { t: 1.3, do: 'card', title: 'SUPERNOVA', sub: mine ? 'You burned brighter than everything you ever ate.' : 'Too bright to last.', dur: 2.6, style: 'cosmic' }, { t: 0, do: 'haptic', ms: 120 }] },
+          { t: 1.3, do: 'card', title: 'SUPERNOVA', sub: mine ? 'You burned brighter than everything you ever ate.' : 'Too bright to last.', dur: 2.6, style: 'cosmic', pos: 'low' }, { t: 0, do: 'haptic', ms: 120 }] },
       // 4. collapse: the light falls back in and a hole opens where the star was
       { dur: 4.0, timeScale: 0.6, ease: 'sine', shake: 0.3, cam: { from: { at: C, orbit: [1.1, 26, 6], look: { at: C, off: [0, 0, 0] }, fov: 56 }, to: { at: C, orbit: [1.3, 11, 2.6], look: { at: C, off: [0, 0, 0] }, fov: 50 } },
         on: [{ t: 0, do: 'fn', fn: () => { K.nova.fade(); self.startHole(F); droneSfx(g, 11, false); } }, { t: 0.6, do: 'caption', text: 'What was left fell inward, and kept falling.', dur: 3.0 }] },
@@ -214,10 +219,11 @@ export class StarForm {
     // the star
     const B = K.ball, bu = B.material.uniforms; B.visible = F.ball > 0.01 && !F.done; K.flare.visible = B.visible;
     if (B.visible) { const p = 1 + 0.03 * Math.sin(this.t * 3.1); B.position.set(C.x, C.y, C.z); B.scale.setScalar(R * F.bs * p); bu.uT.value = this.t; bu.uOp.value = F.ball; bu.uHeat.value = F.heat;
-      K.flare.position.set(C.x, C.y, C.z); K.flare.scale.set(R * F.bs * 9, R * F.bs * 0.9, 1); K.flare.material.opacity = 0.55 * F.ball; }
-    if (F.hide && !F.done) { const on = F.ball > 0.01; K.corona.visible = K.spill.visible = on; if (on) { K.corona.position.set(C.x, C.y, C.z); K.corona.scale.setScalar(R * F.bs * 4.6); K.corona.material.opacity = 0.9; K.spill.position.set(C.x, C.y, C.z); K.spill.scale.setScalar(R * F.bs * 11); K.spill.material.opacity = 0.3 + 0.3 * F.heat; } K.ground.visible = false; }
-    if (F.nova) K.nova.update(rdt);
-    if (F.hole) { K.hole.R = R * 1.15 * F.holeK; K.hole.update(rdt); K.hole.disc2.quaternion.copy(this.g.camera.quaternion); }
+      K.flare.position.set(C.x, C.y, C.z); K.flare.scale.set(R * F.bs * 9, R * F.bs * 0.9, 1); K.flare.material.opacity = (K.crown ? 0.22 : 0.55) * F.ball; if (K.crown) { K.crown.position.set(C.x, C.y, C.z); K.crown.scale.setScalar(R * F.bs * p / 0.11); K.crown.quaternion.copy(this.g.camera.quaternion); K.crown.material.uniforms.uA.value = F.ball * (0.55 + 0.6 * F.heat); } }
+    if (K.crown) K.crown.visible = B.visible;
+    if (F.hide && !F.done) { const on = F.ball > 0.01; K.corona.visible = K.spill.visible = on; if (on) { K.corona.position.set(C.x, C.y, C.z); K.corona.scale.setScalar(R * F.bs * 4.6); K.corona.material.opacity = K.crown ? 0.18 : 0.9; K.spill.position.set(C.x, C.y, C.z); K.spill.scale.setScalar(R * F.bs * 11); K.spill.material.opacity = (K.crown ? 0.10 : 0.3) + 0.3 * F.heat; } K.ground.visible = false; }
+    if (F.nova) { K.nova.update(rdt); if (K.cloud) { const N = K.nova, t = N.t, out = 1 - sstep(N.fadeAt || 99, (N.fadeAt || 99) + 1.1, t); N.ring.material.uniforms.uOp.value *= 0.3; K.cloud.scale.setScalar(R * (1.5 + 30 * (1 - Math.exp(-t * 0.55)))); K.cloud.material.uniforms.uFade.value = 1.5 * sstep(0.25, 1.3, t) * out; K.veil.scale.setScalar(R * (1 + 15 * (1 - Math.exp(-t * 0.5)))); K.veil.material.uniforms.uFade.value = 0.9 * sstep(0.5, 1.6, t) * out; } }
+    if (F.hole) { K.hole.R = R * 1.15 * F.holeK; K.hole.update(rdt); K.hole.disc2.quaternion.copy(this.g.camera.quaternion); if (K.lens) { K.lens.material.uniforms.uFade.value = Math.min(1, K.hole.k * 1.3); K.hole.ball.visible = F.holeK > 1.5; K.hole.glow.material.opacity *= 0.35; } }
     if (F.pull) K.pull.update(rdt);
     // the kaiju that go in
     if (F.vt >= 0 && F.vt < 1) {
@@ -229,7 +235,7 @@ export class StarForm {
   }
   /** the scene is over (played or skipped): only the black is left; the kit stays hidden until the next session */
   endFinale(F) {
-    F.done = true; F.boost = 0; const K = this.kit; if (K) { for (const o of K.own) o.visible = false; K.nova.grp.visible = false; K.hole.grp.visible = false; K.pull.pts.visible = false; } F.nova = F.hole = F.pull = false;
+    F.done = true; F.boost = 0; const K = this.kit; if (K) { for (const o of K.own) o.visible = false; if (K.crown) K.crown.visible = false; K.nova.grp.visible = false; K.hole.grp.visible = false; K.pull.pts.visible = false; } F.nova = F.hole = F.pull = false;
     if (F.br) for (const [m, b] of F.br) if (m.brain === null) m.brain = b;
     this.log.push(['finale end']);
   }
