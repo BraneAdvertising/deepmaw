@@ -1601,6 +1601,39 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: a real GPU, phones by eye, online play with a second player (turrets on the guest's screen), the fort chapter by eye, sound against the later death of helicopters, sunset, R above 8 by eye.
 - Open: docs/FX.md points 9 to 13.
 
+## 2026-12-24 Round 33, story lane (branch h33/story), part 1: openings, turns and endings of the 13 chapters
+- Goal (lead): the 13 chapters as a story one wants to finish. Began with pictures of opening, middle and end of every chapter through the player's camera (tools/dev/story_shots.js), ranked, worked from the top.
+- What was weakest: (1) every chapter opened with the same turn round the monster, its head under the upper bar, the title across its body, and the narrator's recorded lines about the place were read out later over the first steps; (2) the newsreel showed two pleasure boats, and "Four miles below, something drank the light" was said over sand; (3) every closing scene blended from behind the monster to before it, straight through its body, and all ended alike; (4) the finale: the black hole was cut in half by the floor of the universe, its last shot was a grey slab; (5) most chapters had no moment of their own in the middle.
+- New files: js/story_open.js (openings), js/story_reel.js (test site of the newsreel), js/story_paper.js (front page, photograph, album for the credits), js/story_beats.js (small scenes, written titles in space), tools/test/story.js, tools/dev/story_shots.js, story_lab.js (a chapter held open for work on scenes), pairs.py. docs/STORY.md has a section on how a chapter opens, turns and closes.
+- Changed in the lane: js/story.js (card, closing scenes, prologue, shorter tips that name only the button in use, chapter 4 begins facing the hospital), js/cine.js (skipTo, jump), js/story_carry.js (no growth while the introduction runs), story_deep.js, story_fission.js (SKRITCH is born in a street one can see into, the last shot stands clear of the wreck), story_late.js, story_cosmic.js, js/starform.js.
+- Insertions outside the lane: js/vo.js (3: lines usable at once when they are loaded), js/reactions.js (2: a scripted fright, chapter 2 only), js/fort.js (2: photograph), tools/test/run_all.sh (3 lines). On-screen spelling: harbor, armor, center.
+- New storage key: dm_story_photos (at most 12 small pictures, New story clears it).
+- Changes play: rivals no longer eat during the introduction, so in chapters 9 to 13 they begin smaller against the hero than before (chapter 9: 59 m against 69 m; before, about 79 m against 70 m). The numbers of the play lane were tuned with the head start. Chapter 11's minute of peace now begins with play.
+- Found by tests and fixed: nobody ran in the beach scene; the hero grew during the longer introduction; a card that was cut short left the hero of chapter 7 under water for seconds.
+- Tests, h33/next (f97882b) merged, last code of the lane: story.js open, reel, beat PASS; smoke errs []; combat 23 PASS; restart_chunks PASS; seam_city PASS; mobile ERRS []; carry life 11-13 PASS; carry full, chapter 7, PASS; check fission OK.
+- Tests on slightly earlier commits of the lane, not repeated: carry rules, keep, list, life 1-4, 4-7, 7-9, 9-10 PASS; carry full 2-7 1 FAIL (chapter 7, fixed, that chapter repeated: PASS); story_weather ALL OK; menu (beta) no FAIL; check all: 1 FAIL, it looked for the old spelling "armour" (the text in the test is changed, the check is the same); chapter.js END=1 spawn, fort, titans, world, horizon errs [].
+- menu with H_BETA=0: first run 1 FAIL ("no growth over the last cycles", 319 to 322 geometries), second run all PASS. The untouched f97882b failed the same check in the one run made (275 to 278): it comes and goes without this lane. After a story game 187 to 190 geometries, base 193.
+- Not run: run_all.sh as a whole, carry full 8-13, life 10-11, chapter.js for the other chapters, play.js, survival and online tests.
+- Pictures: docs/art/r33/story_scenes.jpg (before and after), story_moments.jpg.
+- Not verified: sound by ear and the timing of voice against picture in real time; a real graphics card; phones and upright screens (the page and the titles); online; frame cost (nothing is drawn in ordinary play, a check twice a second; not measured); the titles of chapters 12 and 13 on screen; whether chapters 9 to 13 are now too easy.
+- Open: the hulls of the newsreel are boxy; palms still pass before the hero in chapter 5; no scene of its own at the end of chapter 12.
+
+## 2026-12-24 Round 33, story lane (branch h33/story), part 2: the end of chapter 12, the front page on every screen
+- js/story.js lastLook: chapter 12 closes on the hero walking off as the only light left, until it is one star among the others (two written lines from docs/STORY_SCRIPT.md). No program compiled by it (174 before and after).
+- js/story_paper.js: the page keeps its shape on every screen; upright phones got a tall strip with letters running out of it. Measured as a page of its own, not in the game, at 390x844, 844x390, 1280x720, 3440x1440: it fits and stays clear of the subtitle.
+- Seen on screen now: one written title of chapter 12 ("The red planet. Dry, but filling.").
+- Tests: story.js open PASS; chapter.js solar END=1: errs [].
+- Picture: docs/art/r33/story_ch12_end.jpg.
+- Not verified: the titles of chapter 13; a real phone. Not started: the defeat scenes of the story.
+
+## 2026-12-24 Round 33, story lane (branch h33/story), part 3: last web piece, the first minute
+- Asked by the lead (play lane's finding): the newsreel took over a minute, the first minute of play brought 1 to 3 creatures.
+- js/story.js: the newsreel runs 36 s (71 s before; asked for were about 30); its other recorded lines are no longer used. Chapter 1 goes straight to the hero's card (js/story_open.js has no entry for it any more). firstBites: 16 small shells round the hero.
+- Measured with a pilot that walks to the nearest edible thing, chapter 1, low quality off, one run: first bite after 1.0 s, the tenth after 31.6 s.
+- Credits: no line says any more that all sound is synthesised (since part 1).
+- Tests: story.js reel PASS. Not run again: the rest.
+
+
 ## 2026-12-23: round 33, late lane: the stages after the city
 - Who: automated Claude Code session (cloud), started by the round's lead session
 - Branch / commits: `h33/late`, 876d6c0 b8324f5 682912f e2ff873 609afc3 6199d89 463ba02 219d40d, and the commit of this entry
@@ -2112,6 +2145,19 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Rules, unchanged: a tree (size 1.6 to 3.2) is swallowed whole by a monster from about R 1.3 to 2.6 up, crushed only above about R 36 to 71, and smaller ones walk through it.
 - Not brought over: rocks (core has no kind for them), palms, trees that draw back before the lens, burning.
 - Tests: result in the report. Not verified: a real card, frame time, motion of wind by eye, a crushed tree in a real match (seen in the demo only), night and sunset with plants.
+
+## 2026-12-24 · Port: story lane, chapters 1 and 2 (branch h33/story)
+
+- **Goal given:** the story in core/Story and game/Story: chapters as data plus a small set of rules, first SPAWN and BEACH BULLY played from start to end by a test player, with the camera shots, cards, newsreel and voice lines of the web version.
+- **Rules (godot/core/Story, no engine):** `StoryRun` one chapter being played (goals, sizes that stay reached, a scene in the middle, appetite, difficulty, checkpoint, defeat, what the hero takes along); `Scene` / `Scenes` shots and cues as data; `Voice` the recorded lines from lines.json; `StoryTexts` who says what when; `Shore` the food ladder of the beach and its animals; `StoryPilot` the test player. Titles, goals and entry sizes stay in core/Progress/StoryMap.cs, there is no second copy.
+- **Changed elsewhere:** core/Progress/Profile.cs + Rewards.cs (`Profile.Check`, a checkpoint in the save; version stays 1), StoryMap.cs (spawn and beach are `Ready`), core/Sim/Powers.cs (shore animals count for the Atomic Breath, `SetHave`), game/World/FoodView.cs (kinds from 16 up have views of their own; before it would have thrown), game/Ui/GameLink.cs (`Chart` is public).
+- **On the screen (godot/game/Story, demo/story.tscn):** the test site with ships, tower and a cloud marched in a shader; black and white film; the deep; title cards; subtitles; voices through radio, loudspeaker or newsreel filters; the goals in the interface's own panel. Models exported from the web version by tools/port/story_assets.mjs.
+- **New against the web, my decision:** three big fish hunt in chapter 1 and six grown dogs in chapter 2 (without them nobody was ever hurt); a third knock-down (Easy 6, Hard 2) loses the chapter, for which failure lines were recorded but never used.
+- **Tests:** `dotnet run -c Release --project godot/test/story`: all passed (24 checks). `godot/test/modes`: all passed. `-- play 24` (24 lives for each difficulty and skill): chapter 1 takes the test player 96 to 109 s (median), chapter 2 72 to 75 s, all won; blows taken fall from about 2.5 to 1 with skill; nobody was knocked down.
+- **Pictures:** docs/art/port/story_1.jpg. Take more with `bash tools/port/story_shots.sh <dir> beach opening:3,play:20,closing:2`.
+- **Not verified:** how it sounds (no sound device here), a real graphics card and its frame rate, a gamepad, a human player: the test player is quick and never loses, so difficulty is only roughly set.
+- **Open:** roars in scenes make no sound and the hero has no animation yet (other lanes); streets of the stand-in ground run over the beach until the city stands there; chapter 3 needs streets, police and people; origin and licence of the voices.
+
 ## 2026-12-24 Isles: the dark belt between beach and sea; tests of the candidate (branch h33/sea)
 - a0d416e, js/world.js: sand goes on under the water in terrainColor (first island and the isles); landColor keeps the old colours (archipelago, continents: no dark line there). Picture docs/art/r33/shore_isles.jpg, before and after.
 - Looked at: isles on Medium and High by day, on Medium at sunset; archipelago on Medium and High; continents on Medium and High. Not looked at: night, Low, Ultra.
