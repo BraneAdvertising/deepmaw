@@ -49,13 +49,13 @@ public partial class IslesView : Node3D
     /// <summary>A thing is left out where it would be smaller than about three points of the picture.</summary>
     T Seen<T>(T n, float size) where T : GeometryInstance3D { n.VisibilityRangeEnd = 320 * size; seen.Add(new Low { N = n }); if (loose) RenderingServer.InstanceSetIgnoreCulling(n.GetInstance(), true); return n; }
     /* On the ball (Look/Ball.cs) a far thing is drawn lower than its box says. The engine is told by how much, a few things a picture: one wide margin for all doubled the draw calls. */
-    sealed class Low { public GeometryInstance3D N; public Vector2 At; public bool Known; public float Margin; } readonly List<Low> seen = new(); int turn;
+    sealed class Low { public GeometryInstance3D N; public Vector2 At; public bool Known, Deep; public float Margin; public Aabb Box; } readonly List<Low> seen = new(); int turn;
     void Sink()
     {
         for (int i = Math.Min(24, seen.Count); i > 0; i--)
         {
             if (turn >= seen.Count) turn = 0; var o = seen[turn]; if (!IsInstanceValid(o.N)) { seen[turn] = seen[^1]; seen.RemoveAt(seen.Count - 1); if (seen.Count == 0) return; continue; } turn++;
-            if (!o.Known) { if (!o.N.IsInsideTree()) continue; var p = o.N.GlobalPosition; o.At = new Vector2(p.X, p.Z); o.Known = true; } float a = MathF.Min(3, o.At.DistanceTo(Ball.At) * Ball.K), low = Ball.K <= 0 ? 0 : 1.15f * (1 - MathF.Cos(a)) / Ball.K + 20; if (MathF.Abs(low - o.Margin) > 0.08f * o.Margin + 5) o.N.ExtraCullMargin = o.Margin = low;
+            if (!o.Known) { if (!o.N.IsInsideTree()) continue; var p = o.N.GlobalPosition; o.At = new Vector2(p.X, p.Z); o.Known = true; } float a = MathF.Min(3, o.At.DistanceTo(Ball.At) * Ball.K), low = Ball.K <= 0 ? 0 : 1.15f * (1 - MathF.Cos(a)) / Ball.K + 20; if (MathF.Abs(low - o.Margin) > 0.08f * o.Margin + 5) { o.Margin = low; if (o.Deep) o.N.CustomAabb = new Aabb(o.Box.Position + Vector3.Down * low, o.Box.Size + new Vector3(0, low, 0)); else o.N.ExtraCullMargin = low; }
         }
     }
     /// <summary>The ground plan of a town for the shader: one point for each square.</summary>
@@ -66,10 +66,12 @@ public partial class IslesView : Node3D
     }
     /// <summary>From some kilometres up a land stands far from where the engine believes (the shaders put it on the ball), farther than a margin can make good: from then on that is no judge of what is in the picture.</summary>
     void Loose() { if (loose) return; loose = true; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) RenderingServer.InstanceSetIgnoreCulling(((GeometryInstance3D)n).GetInstance(), true); }
+    /// <summary>For a mesh with rougher versions of itself: its box reaches down to where the ball of the Earth may take it. ExtraCullMargin would do that to all sides, and then the camera always stands in the box and the engine draws the finest version however far off it is.</summary>
+    void Deep(MeshInstance3D n) { var o = seen[^1]; o.Deep = true; o.Box = n.Mesh.GetAabb(); } /* right after Seen(n); Sink() does the rest */
     void Isle(int i, Godot.Collections.Array a, float top)
     {
         var o = isles.All[i]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); if (o.Plan != null) Streets(o.Plan, mat); m.SurfaceSetMaterial(0, mat);
-        var n = Seen(new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }, o.R0); if (o.Food >= 0) { if (!isles.There(o.Food)) return; land[o.Food] = n; } if (Main.Arg("noplants") == null) { if (IsleTrees.Grow(o, n) is { } trees) far.Add(new(trees, IsleTrees.FineOf(o.X, o.Z), IsleTrees.SpeckOf(o.X, o.Z), 8, 1.2f * o.R0, new Vector3(o.X, 0, o.Z))); } AddChild(n);
+        var n = Seen(new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }, o.R0); Deep(n); if (o.Food >= 0) { if (!isles.There(o.Food)) return; land[o.Food] = n; } if (Main.Arg("noplants") == null) { if (IsleTrees.Grow(o, n) is { } trees) far.Add(new(trees, IsleTrees.FineOf(o.X, o.Z), IsleTrees.SpeckOf(o.X, o.Z), 8, 1.2f * o.R0, new Vector3(o.X, 0, o.Z))); } AddChild(n);
         if (o.Blocks.Count > 0 && world.Town is { FarBlocks.Length: > 0 }) { var t = new FarTownView(world.Town, i, n.Position); n.AddChild(t); towns.Add(t); }
         else if (o.Blocks.Count > 0)
         {
@@ -181,10 +183,12 @@ public partial class IslesView : Node3D
     static ArrayMesh Plain(BoxMesh b) { var a = b.GetMeshArrays(); var c = new Color[((Vector3[])a[(int)Mesh.ArrayType.Vertex]).Length]; Array.Fill(c, new Color(0.84f, 0.8f, 0.76f)); var o = new Godot.Collections.Array(); o.Resize((int)Mesh.ArrayType.Max); o[(int)Mesh.ArrayType.Vertex] = a[(int)Mesh.ArrayType.Vertex]; o[(int)Mesh.ArrayType.Normal] = a[(int)Mesh.ArrayType.Normal]; o[(int)Mesh.ArrayType.Color] = c; o[(int)Mesh.ArrayType.Index] = a[(int)Mesh.ArrayType.Index]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, o); m.SurfaceSetMaterial(0, b.Material); return m; }
     /// <summary>The islands stand a kilometre away: their shadows are worked out only for a hero whose shadows reach that far.</summary>
     void Shade(bool on) { if (on == shade) return; shade = on; fleet.CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off; }   // the islands: Look/ShadowGuard.cs by their distance; the islets: World/Herd.cs
+    /// <summary>The Earth was swallowed before the picture began (story, chapter 13).</summary>
+    public void NoEarth(Monster who) { by = who; Ball.Swallow(1, new Vector2(who.X, who.Z)); Gone = Deck.Off = true; foreach (var c in GetChildren()) if (c != skies && c is Node3D q) q.Visible = false; skies?.Forget(); }
     /// <param name="ahead">false: nothing of the next sea is made in this call (tests that play on without drawing)</param>
     public void Follow(float dt, bool ahead = true)
     {
-        Sink(); if (towns.Count > 0 && GetViewport()?.GetCamera3D() is { } eye) foreach (var t in towns) t.Follow(eye.GlobalPosition);
+        Sink(); if (towns.Count > 0 && GetViewport()?.GetCamera3D() is { } eye) foreach (var t in towns) t.Follow(eye);
         float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30);
         if (ahead) { float r = 0; foreach (var m in world.Monsters) if (m.Alive) r = MathF.Max(r, m.R); Prepare(r); }
         if (!isles.HomeThere && !homeOff && isles.Open) { homeOff = true; if (!flying.Exists(f => OfHome.Contains(f.Node))) { HomeTaken?.Invoke(); foreach (var n in OfHome) n.Visible = false; } }

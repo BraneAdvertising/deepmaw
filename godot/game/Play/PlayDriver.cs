@@ -60,6 +60,7 @@ public partial class PlayDriver : Node
     void Match(Main g, float dt)
     {
         if (g.Loading || g.World?.Match == null) { See(false); return; } var cam = Find<ChaseCamera>(g); var P = g.Player; var w = g.World; menuT = 0; if (human == null) { human = new HumanPilot(w.Match, seed); Say($"loaded, mouse {Input.MouseMode}"); }
+        if (w.Match.Ending != Ending.None || g.Knock.Close > 0.05f) { if (w.Match.Ending != Ending.None) LetGo(); if (clockT >= endAt) { endAt = clockT + 0.4; Say($"the end: {w.Match.Ending} at {w.Time:F1} s, close {g.Knock.Close:F2}"); Take($"end_{clockT:0000.0}"); } else See(false); if (w.Match.Ending != Ending.None) return; }   /* the last blow and what follows it: a picture every 0.4 s */
         human.Step(w); var c = P.In; P.In = default; bool moves = c.MoveX * c.MoveX + c.MoveZ * c.MoveZ > 0.01f; Turn(cam, human.Now is HumanPilot.Doing.Fight ? c.AimYaw : moves ? MathF.Atan2(c.MoveX, c.MoveZ) : cam.Yaw, dt); Walk(cam, c.MoveX, c.MoveZ);
         Hold(Key.Shift, c.Run || c.Dash); Hold(MouseButton.Left, c.Bite); Hold(MouseButton.Right, c.Breath); Hold(Key.G, c.Guard); Hold(Key.E, c.Sweep); Hold(Key.Space, c.Stomp);
         Shots(w.Time, $"R {P.R:F2} at {P.X:F0},{P.Z:F0} eaten {P.Eaten} health {w.Match.Brawl.Health(P.Id):F2} does {human.Now} wedged {human.Wedged}");
@@ -91,7 +92,7 @@ public partial class PlayDriver : Node
         else { if (prey < 0) { float bs = 0; int n = F.Near(P.X, P.Z, 25 + 15 * P.R, near, 0.12f * P.R); for (int k = 0; k < n; k++) { int f = near[k]; if (F.Size[f] > P.MaxFood) continue; float d = MathF.Sqrt((F.X[f] - P.X) * (F.X[f] - P.X) + (F.Z[f] - P.Z) * (F.Z[f] - P.Z)), v = F.Size[f] / (d + 2 * P.R) * dice.Range(0.5f, 1); if (v > bs) { bs = v; prey = f; } } preyT = 0; } if (prey >= 0) yaw = MathF.Atan2(F.X[prey] - P.X, F.Z[prey] - P.Z); else { if ((wanderT -= dt) < 0) { wanderT = 4; wander = MathF.Atan2(-P.X, -P.Z) + dice.Range(-1, 1); } yaw = wander; } }
         if (bite) bitT = 0; Turn(cam, yaw, dt); Walk(cam, walk ? MathF.Sin(yaw) : 0, walk ? MathF.Cos(yaw) : 0); Hold(MouseButton.Left, bite); Shots(started, $"R {P.R:F2} at {P.X:F0},{P.Z:F0} eaten {P.Eaten} alive {P.Alive} foe {(foe == null ? "-" : $"R {foe.R:F2} at {fd:F0} m")}");
     }
-    double started; bool shotDue;
+    double started; bool shotDue; double endAt;
     double sceneNext; int chapters = (int)Main.ArgF("chapters", 1);
     /// <summary>A picture when it is time; otherwise nothing is drawn, so that minutes of play take less.</summary>
     void Shots(double t, string what)

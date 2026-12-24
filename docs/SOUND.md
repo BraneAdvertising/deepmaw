@@ -179,3 +179,36 @@ Still missing: a real house coming down, large sheets of glass, tearing flesh, t
 Changed because of it: bell, horns, missiles and shells fainter for giants; doors silent from R 25 up; the sound of a new power -18 to -21; garden birds, hens, dogs and small mouthfuls 3 dB louder. Still low: dogs, hens and gardens are only heard from beside them (they are out of town, the test player is not).
 
 Nothing clips: `--scene=brawl` (the hero and three of its size in one heap): peaks before the limiter at most -4.3, -2.8, -2.5 and -1.1 dBFS at R 1, 8, 40 and 300; the limiter (-1.5) works in 0, 0, 0 and 0.5 % of the pictures.
+
+### All modes
+
+`bash tools/port/sound/loud.sh`: 40 s of each, played by the test player without a screen (LUFS, LU, dBFS; 2026-12-24; the test player's 40 s, not a whole match):
+
+| Mode | whole | loudest 3 s | range | peak |
+|---|---|---|---|---|
+| Duel, R 6 | -20.1 | -16.8 | 6.5 | -3.3 |
+| Feast | -24.6 | -23.3 | 2.4 | -9.0 |
+| Free Play, R 2 | -24.0 | -22.5 | 3.1 | -6.2 |
+| Free Play, R 12 | -16.7 | -15.1 | 8.6 | -1.5 |
+| Free Play, R 25 | -15.7 | -14.5 | 9.0 | -1.5 |
+| Free Play, R 60 | -19.4 | -16.0 | 9.5 | -4.0 |
+| Free Play, R 300 | -16.5 | -14.9 | 3.2 | -1.5 |
+| Free Play among continents, R 40 km | -18.4 | -16.8 | 4.3 | -3.5 |
+| Free Play in space, R 30 000 km | -20.5 | -16.5 | 9.1 | -4.2 |
+| Free Play, R 4, storm | -21.2 | -19.0 | 4.0 | -6.0 |
+| Free Play, R 5, diving | -21.9 | -18.1 | 6.9 | -5.2 |
+| Survival | -25.7 | -22.6 | 4.7 | -9.4 |
+| Chapter 2 | -24.9 | -22.5 | 6.3 | -9.3 |
+| Chapter 3 | -23.7 | -21.1 | 4.3 | -7.2 |
+| Chapter 4 | -22.8 | -19.7 | 4.3 | -6.7 |
+| Chapter 5 | -24.8 | -22.4 | 6.9 | -6.8 |
+| Chapter 6 | -21.7 | -17.8 | 7.2 | -4.9 |
+| Chapter 7 | -22.6 | -19.3 | 6.1 | -6.3 |
+| Chapter 8 | -23.1 | -19.0 | 5.3 | -4.7 |
+| Online, host | -24.0 | -23.0 | 1.4 | -9.0 |
+
+Quietest to loudest: 10 LU, Survival (a person who hides) to a brawl at R 25. Nothing was levelled out further: big monsters are to be louder.
+
+### First and last
+
+`SoundEnds.cs`, pack `ends`. The picture tells which body comes ashore (`KaijuView.Coming`), for the rules stand it on the beach from the start: `Seen()` gives the one that is heard. `Greets()` is a roar with two echoes from the town, `Closes()` the end: bones, gulp, the winner's roar and a low note in the key of the track (rising fifth for a win, sinking for a loss); match and music fade over it within 3.5 s, the note rings into the result page, where the title's track comes in. The way of the star (`core/Scale/Finale.cs`): fire, burst, hole, and the last breath; what falls into the hole makes no sound of its own. In space there is no surf, wind or town. Staged: `demo/sound_play.tscn -- --scene=match [--who=ferrox] [--r=12] [--lose]`, `--scene=star`.

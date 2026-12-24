@@ -28,13 +28,13 @@ public sealed class SoundMix
     public void Roar(float a, float seconds) { if (a < 0.08f) return; duck = MathF.Max(duck, a); duckFor = MathF.Max(duckFor, seconds); }
     float now, speech;
     /// <summary>Somebody speaks: everything but the voice steps back a little (the music more, SoundScore.Aside).</summary>
-    public bool Talk;
+    public bool Talk; /* the match is over: everything of it goes, 0 to 1 */ public float Leave; float left;
     /// <summary>street: houses higher than the ear stand close, 0..1.</summary>
     public void Step(float dt, bool under, float street, bool space)
     {
         duckFor -= dt; if (duckFor <= 0) duck *= MathF.Exp(-dt / 0.45f); now += (duck - now) * (1 - MathF.Exp(-dt / 0.05f));
         AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.Of("Hits")), -3 * now); AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.Of("Tune")), -6 * now);
-        float say = speech; speech = Mathf.MoveToward(speech, Talk ? 1 : 0, dt / 0.35f); if (speech != say) AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.Of("World")), -4 * speech); cut *= MathF.Pow((under ? 620 : 20500) / cut, 1 - MathF.Exp(-dt / (under ? 0.05f : 0.09f))); lens.CutoffHz = cut; lensMusic.CutoffHz = MathF.Max(900, cut);
+        float say = speech; speech = Mathf.MoveToward(speech, Talk ? 1 : 0, dt / 0.35f); if (speech != say || left != Leave) { left = Leave; AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.Of("World")), -4 * speech - 50 * left); } cut *= MathF.Pow((under ? 620 : 20500) / cut, 1 - MathF.Exp(-dt / (under ? 0.05f : 0.09f))); lens.CutoffHz = cut; lensMusic.CutoffHz = MathF.Max(900, cut);
         float k = 1 - MathF.Exp(-dt / 0.4f); wet += ((under ? 0.28f : space ? 0.22f : 0.03f + 0.17f * street) - wet) * k; room.Wet = wet; room.RoomSize = under ? 0.85f : space ? 0.9f : 0.35f + 0.25f * street; room.Damping = under ? 0.9f : 0.55f;
         back += ((under || space ? -60 : -26 + 14 * street) - back) * k; echo.Tap1LevelDb = back; echo.Tap2LevelDb = back - 5;
     }
