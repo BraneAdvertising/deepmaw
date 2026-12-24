@@ -120,7 +120,7 @@ public sealed class Monster
         }
     }
     /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
-    public void Gain(float mass, float filling = 1) { Frenzy?.Ate(mass * GrowthMul / Mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
+    public void Gain(float mass, float filling = 1) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {

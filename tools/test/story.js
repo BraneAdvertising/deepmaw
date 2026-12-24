@@ -1,13 +1,14 @@
 // The story's scenes (js/story_open.js, story_reel.js, story_paper.js, js/cine.js skipTo). PART=open (default): chapter 2 opens on its place, a first skip leads to the hero's card, a second into play, the narrator does not
 // repeat himself, Play again goes straight to the card, the closing scene shows the front page with a photograph and leaves nothing behind. PART=reel: the newsreel's test site comes and goes, the hero is back where it was.
 process.env.H_PORT = process.env.H_PORT || '8890';
+const H = require('./h.js'), start = H.start; H.start = async (o) => { const t = await start(o); await t.page.addInitScript(() => { const si = window.setInterval; window.setInterval = (fn, ms, ...a) => (/lastUpd/.test(String(fn)) ? 0 : si(fn, ms, ...a)); }); return t; };   /* no watchdog: js/cine.js ends a scene whose first picture takes 8 s, which happens on a busy machine */
 const C = require('./common.js'), PART = process.env.PART || 'open'; let bad = 0;
 const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'PASS ' : 'FAIL ') + n + (x !== undefined ? '  ' + JSON.stringify(x) : '')); };
 (async () => {
   const done = { open: ['spawn'], beat: ['spawn'], reel: [] }[PART], t = await C.startChapter(PART === 'reel' ? 'spawn' : 'beach', done), p = t.page;
   const ev = (f, a) => p.evaluate(f, a), fr = (n) => ev((n) => { const g = window.__dm; for (let k = 1; k < n && g.state === 'play'; k++) { g.pad.poll(1 / 30); g.step(1 / 30); } return window.__fr(1); }, n);   /* the last step is drawn, the others only counted: drawing takes a second here */
   try {
-    await ev(() => { window.st = () => { const g = window.__dm, c = g.cine.active; return c ? { id: c.scene.id, i: c.i, to: c.scene.skipTo | 0, n: c.shots.length, cap: document.querySelector('#cine .cs').textContent } : null; }; setInterval(() => { const a = window.__dm.cine.active; if (a) a.lastUpd = performance.now(); }, 200); });
+    await ev(() => { window.st = () => { const g = window.__dm, c = g.cine.active; return c ? { id: c.scene.id, i: c.i, to: c.scene.skipTo | 0, n: c.shots.length, cap: document.querySelector('#cine .cs').textContent } : null; }; });
     if (PART === 'open') {
       let s = null; for (let i = 0; i < 12 && !(s = await ev(() => st())); i++) await fr(2);
       ok('the chapter opens on shots of its place before the hero', s && s.id === 'story-card' && s.to >= 2 && s.n === s.to + 1, s); await fr(45); s = await ev(() => st());
