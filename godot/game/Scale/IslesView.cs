@@ -65,7 +65,7 @@ public partial class IslesView : Node3D
         m.SetShaderParameter(Names.Of("ground_col"), Surfaces.Layers("ground_col")); if (!p.Port) return; m.SetShaderParameter(Names.Of("beach_road"), new Vector4(p.RoadX0, p.RoadZ0, p.RoadX1, p.RoadZ1)); m.SetShaderParameter(Names.Of("yard"), new Vector4(p.YardX, p.YardZ, p.YardW, p.YardD));
     }
     /// <summary>From some kilometres up a land stands far from where the engine believes (the shaders put it on the ball), farther than a margin can make good: from then on that is no judge of what is in the picture.</summary>
-    void Loose() { if (loose) return; loose = true; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) RenderingServer.InstanceSetIgnoreCulling(((GeometryInstance3D)n).GetInstance(), true); }
+    void Loose() { if (loose) return; loose = true; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) if (!n.IsInGroup(IsleTrees.Woods)) /* without culling their range does not count either: all 1956 groves were drawn, 13.6 million triangles at R 2000 */ RenderingServer.InstanceSetIgnoreCulling(((GeometryInstance3D)n).GetInstance(), true); }
     /// <summary>For a mesh with rougher versions of itself: its box reaches down to where the ball of the Earth may take it. ExtraCullMargin would do that to all sides, and then the camera always stands in the box and the engine draws the finest version however far off it is.</summary>
     void Deep(MeshInstance3D n) { var o = seen[^1]; o.Deep = true; o.Box = n.Mesh.GetAabb(); } /* right after Seen(n); Sink() does the rest */
     void Isle(int i, Godot.Collections.Array a, float top)
@@ -184,6 +184,9 @@ public partial class IslesView : Node3D
     /// <summary>A block of houses as a plain box, white, so that the colour of the block shows.</summary>
     static ArrayMesh Plain(BoxMesh b) { var a = b.GetMeshArrays(); var c = new Color[((Vector3[])a[(int)Mesh.ArrayType.Vertex]).Length]; Array.Fill(c, new Color(0.84f, 0.8f, 0.76f)); var o = new Godot.Collections.Array(); o.Resize((int)Mesh.ArrayType.Max); o[(int)Mesh.ArrayType.Vertex] = a[(int)Mesh.ArrayType.Vertex]; o[(int)Mesh.ArrayType.Normal] = a[(int)Mesh.ArrayType.Normal]; o[(int)Mesh.ArrayType.Color] = c; o[(int)Mesh.ArrayType.Index] = a[(int)Mesh.ArrayType.Index]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, o); m.SurfaceSetMaterial(0, b.Material); return m; }
     /// <summary>The islands stand a kilometre away: their shadows are worked out only for a hero whose shadows reach that far.</summary>
+    bool green = true;
+    /// <summary>From R 700 on the eye is 3.4 km away and a tree lower than two points of the picture: the woods of the islands go.</summary>
+    void Green(bool on) { if (on == green) return; green = on; foreach (var n in GetTree().GetNodesInGroup(IsleTrees.Woods)) ((Node3D)n).Visible = on; }
     void Shade(bool on) { if (on == shade) return; shade = on; fleet.CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off; }   // the islands: Look/ShadowGuard.cs by their distance; the islets: World/Herd.cs
     /// <summary>The Earth was swallowed before the picture began (story, chapter 13).</summary>
     public void NoEarth(Monster who) { by = who; Ball.Swallow(1, new Vector2(who.X, who.Z)); Gone = Deck.Off = true; foreach (var c in GetChildren()) if (c != skies && c is Node3D q) q.Visible = false; skies?.Forget(); }
@@ -191,7 +194,7 @@ public partial class IslesView : Node3D
     public void Follow(float dt, bool ahead = true)
     {
         Sink(); if (towns.Count > 0 && GetViewport()?.GetCamera3D() is { } eye) foreach (var t in towns) t.Follow(eye);
-        float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30);
+        float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30); Green(hero < 700); Green(hero < 700);
         if (ahead) { float r = 0; foreach (var m in world.Monsters) if (m.Alive) r = MathF.Max(r, m.R); Prepare(r); }
         if (!isles.HomeThere && !homeOff && isles.Open) { homeOff = true; if (!flying.Exists(f => OfHome.Contains(f.Node))) { HomeTaken?.Invoke(); foreach (var n in OfHome) n.Visible = false; } }
         if (hero > 2000) Loose();
