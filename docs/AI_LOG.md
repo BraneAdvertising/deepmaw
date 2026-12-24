@@ -3686,3 +3686,8 @@ Goal: a Windows file for the owner; all lanes on one state.
 - **Not verified:** any real graphics card (what the road switch saves is not measured); online (3000 people and 500 cars change its stored fingerprints); the exported game; cars trodden flat were not seen in a picture; night and rain on dents; movement seen only in single pictures and numbers.
 - **Open:** doors with people going in and out (with the build session), shop fronts and words on signs.
 - **Commits:** 586309f4, merge 021c9267, and the one of this entry.
+## 2026-12-24 · speed lane (h33/speed) · port: first events, title, size of the package
+**Goal** (lead session): pictures of 5 to 10 ms at first events; loading behind the title; a package below 200 MB without a visible loss.
+**Done**, numbers in docs/PORT_SPEED.md: Look/Beforehand.cs; Ui/Ahead.cs `Common`; the package went from 368 MB (the lead's figure) to 226 MB. New: core/Pack/Blocks.cs, game/Look/Prepared.cs (first start), PackDemo, FormsDemo, tools/port/pictures.py, unused.py, slim.py, prune. Changed: game.sh, export_presets.cfg (the .pck lies beside the .exe now), KaijuBake.cs, KaijuModel.cs, GameLink.cs (one line), SoundBank.cs, SeaCast.cs, the .import files of the sea pictures (quick form). Removed: tools/port/textures.py.
+**Tests:** Windows and Linux builds; the packed Linux game plays Free, Story and Survival from an empty player folder without an error. In one run Survival ended with "21 RID allocations leaked at exit" while two builds overlapped; not seen again in 4 runs.
+**Not verified:** Windows itself, a real card, a full disk at the first start, a player folder that cannot be written.

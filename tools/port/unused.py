@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # What the game never loads stays out of the package: python3 -I tools/port/unused.py   writes it into exclude_filter of export_presets.cfg; game.sh runs it and puts the file back afterwards.
 #   - sea animals whose name stands in no program text outside the demos (a model is loaded by its name in quotes: SeaAnimal.Scene, SeaCast.Sorts), with their pictures
-#   - the monsters' .glb files: the package has them joined (KaijuBake.cs)
+#   - the monsters' .glb files: slim.py puts them in as plain files, not as imported scenes (Prepared.cs)
 #   - pictures of ui/demo that only the demo of the interface shows
 import glob, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../godot'))

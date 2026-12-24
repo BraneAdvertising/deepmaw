@@ -9,11 +9,11 @@ namespace Deepmaw;
 /// first match loads, without running any. The rules are played instead (core/Sim/Rehearsal.cs), which also covers what depends on the values. Off with --notranslate.</summary>
 public static class Beforehand
 {
-    static int begun; public static int Methods { get; private set; } public static double Seconds { get; private set; }
+    static Thread running; static int begun; public static int Methods { get; private set; } public static double Seconds { get; private set; }
     public static Thread Start()
     {
-        if (Interlocked.Exchange(ref begun, 1) != 0) return null;
-        var t = new Thread(All) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "translate" }; t.Start(); return t;
+        if (Interlocked.Exchange(ref begun, 1) != 0) return running;
+        var t = new Thread(All) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "translate" }; running = t; t.Start(); return t;
     }
     static void All()
     {
