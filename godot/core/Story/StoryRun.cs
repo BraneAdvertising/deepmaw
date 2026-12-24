@@ -69,9 +69,11 @@ public sealed class StoryRun : ISystem
     /// <summary>Somebody comes to play along: as big as the hero is now, beside it.</summary>
     public Monster Join()
     {
-        var h = Hero; float a = h.Yaw + MathF.PI / 2, d = 1.4f * h.R + 0.3f; Friend = World.Add(new Monster(h.Species, h.X + MathF.Sin(a) * d, h.Z + MathF.Cos(a) * d, h.R, h.Yaw) { IsPlayer = true, GrowthMul = h.GrowthMul }); for (int i = 0; i < 5; i++) { Friend.Powers.SetLevel((Power)i, h.Powers.Level((Power)i)); Friend.Powers.SetHave((Power)i, h.Powers.Have((Power)i)); } Friend.Powers.Allowed = h.Powers.Allowed; Shore.Friend = Friend; return Friend;
+        var h = Hero; var (a, d) = Free(); Friend = World.Add(new Monster(h.Species, h.X + MathF.Sin(a) * d, h.Z + MathF.Cos(a) * d, h.R, h.Yaw) { IsPlayer = true, GrowthMul = h.GrowthMul }); for (int i = 0; i < 5; i++) { Friend.Powers.SetLevel((Power)i, h.Powers.Level((Power)i)); Friend.Powers.SetHave((Power)i, h.Powers.Have((Power)i)); } Friend.Powers.Allowed = h.Powers.Allowed; Shore.Friend = Friend; return Friend;
     }
     /// <summary>On a guest: that monster is the friend.</summary>
+    /// <summary>Beside the hero, on the side where no house stands.</summary>
+    (float a, float d) Free() { var h = Hero; float d = 1.4f * h.R + 0.3f; if (Town != null) for (int k = 0; k < 8; k++) { float a = h.Yaw + MathF.PI / 2 + k * MathF.PI / 4 * 3; if (!Town.Solid(h.X + MathF.Sin(a) * d, h.Y + 1, h.Z + MathF.Cos(a) * d)) return (a, d); } return (h.Yaw + MathF.PI / 2, d); }
     public void Take(Monster m) { Friend = m; Shore.Friend = m; }
     /// <summary>The bigger of the two.</summary>
     float Best => Friend is { Alive: true } f ? MathF.Max(f.R, Hero.R) : Hero.R;
@@ -104,7 +106,7 @@ public sealed class StoryRun : ISystem
     public void TellEnd(Act a) { Scene = null; Act = a; Hold(true); } public void TellLine(string text) { var l = Voice.Find(text); Spoken.Add(new(l, l.Dur + 0.25f)); }
     public bool Told(int i) => told[i];
     /// <summary>The friend has gone, or is back beside the hero.</summary>
-    public void Part(bool away) { if (Friend == null) return; Friend.Alive = !away; Shore.Friend = away ? null : Friend; if (!away) { var h = Hero; float a = h.Yaw + MathF.PI / 2, d = 1.4f * h.R + 0.3f; Friend.X = Friend.PrevX = h.X + MathF.Sin(a) * d; Friend.Z = Friend.PrevZ = h.Z + MathF.Cos(a) * d; Friend.Y = Friend.PrevY = h.Y; Friend.Downed = 0; } }
+    public void Part(bool away) { if (Friend == null) return; Friend.Alive = !away; Shore.Friend = away ? null : Friend; if (!away) { var h = Hero; var (a, d) = Free(); Friend.X = Friend.PrevX = h.X + MathF.Sin(a) * d; Friend.Z = Friend.PrevZ = h.Z + MathF.Cos(a) * d; Friend.Y = Friend.PrevY = h.Y; Friend.Downed = 0; } }
     public (Vector3 Eye, Vector3 Look, float Fov) View() => Places.Set(Scene.Now());
 
     // ------------------------------------------------------------------ goals
@@ -138,7 +140,7 @@ public sealed class StoryRun : ISystem
         if (Calm) { if (AllMet() || Outgrown) { Win(); return; } if (want != null) { Save(want); want = null; } }
         if ((look -= dt) > 0) return; look = 0.5f; Beat(); Remarks();
     }
-    void Ate(int f, Monster by) { Shore.Ate(f, by); int k = World.Food.Kind[f]; if (Act != Act.Play) return; Police?.Ate(f); Army?.Ate(f); if (Hospital != null) { string q = Hospital.Ate(f); for (int i = 0; i < counts.Length; i++) { string id = Chapter.Goals[i].Id; if (q != null && (id == q || q == "medic" && id == "staff")) counts[i]++; } if (q == "pats" && speaking <= 0) Say("It took the patient and the bed."); return; } for (int i = 0; i < counts.Length; i++) if (Counts(Chapter.Id, Chapter.Goals[i].Id, k)) counts[i]++; }
+    void Ate(int f, Monster by) { Shore.Ate(f, by); int k = World.Food.Kind[f]; if (Act != Act.Play) return; Police?.Ate(f, by); Army?.Ate(f); if (Hospital != null) { string q = Hospital.Ate(f); for (int i = 0; i < counts.Length; i++) { string id = Chapter.Goals[i].Id; if (q != null && (id == q || q == "medic" && id == "staff")) counts[i]++; } if (q == "pats" && speaking <= 0) Say("It took the patient and the bed."); return; } for (int i = 0; i < counts.Length; i++) if (Counts(Chapter.Id, Chapter.Goals[i].Id, k)) counts[i]++; }
     public event Action<int> GoalMet; string want;
     void Reached(int i)
     {

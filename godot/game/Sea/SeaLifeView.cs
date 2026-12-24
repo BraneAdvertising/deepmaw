@@ -46,7 +46,7 @@ public partial class SeaLifeView : Node3D
         if (w.Match?.Hunters is { } pack) foreach (var h in pack.All)
             {   // those that go for a swimmer in a match
                 if (!h.Live) continue; int k = h.Kind switch { Core.Combat.Beast.OldBull => 4, Core.Combat.Beast.ColossalSquid => 5, Core.Combat.Beast.Nightgape => Gape, _ => 3 }; var c = new Vector3(Num.Lerp(h.PrevX, h.X, blend), Num.Lerp(h.PrevY, h.Y, blend), Num.Lerp(h.PrevZ, h.Z, blend)); c.Y += w.Sea.Height(c.X, c.Z, time) * MathF.Exp(0.18f * MathF.Min(0, c.Y));
-                if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; if (cast != null) { cast.Put(100000 + Array.IndexOf(pack.All, h), SeaModels.SeaCast.Of(h.Kind), c, h.Yaw, 0, h.Length, MathF.Min(1, 0.3f + 0.7f * h.Jaws), h.Jaws); continue; } if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
+                if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; Stir(Array.IndexOf(pack.All, h), h, c, time); if (cast != null) { cast.Put(100000 + Array.IndexOf(pack.All, h), SeaModels.SeaCast.Of(h.Kind), c, h.Yaw, 0, h.Length, MathF.Min(1, 0.3f + 0.7f * h.Jaws), h.Jaws); continue; } if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
             }
         if (cast != null) { SeaModels.ReefCast.Loners(cast, w, eye, to, time, under); cast.End(); reef.Follow(cam, level); Triangles = cast.Triangles + reef.Triangles; return; }
         Triangles = 0; for (int k = 0; k < Looks; k++) { node[k].Visible = n[k] > 0; node[k].Multimesh.VisibleInstanceCount = n[k]; Triangles += n[k] * tris[k]; if (n[k] > 0) RenderingServer.MultimeshSetBuffer(node[k].Multimesh.GetRid(), data[k]); }
@@ -67,6 +67,18 @@ public partial class SeaLifeView : Node3D
         f[o] = c * len; f[o + 1] = -s * sp * len; f[o + 2] = s * cp * len; f[o + 3] = p.X; f[o + 4] = 0; f[o + 5] = cp * len; f[o + 6] = sp * len; f[o + 7] = p.Y; f[o + 8] = -s * len; f[o + 9] = -c * sp * len; f[o + 10] = c * cp * len; f[o + 11] = p.Z; f[o + 12] = look; f[o + 13] = haste; f[o + 14] = beat % (200 * MathF.PI); f[o + 15] = len;
     }
     void Blow(int i, Vector3 c, float yaw, float len, float time) { bool up = w.Life.Breath(i, time) > 0.97f; if (up && !blown[i]) splash?.Burst(c.X + MathF.Sin(yaw) * 0.3f * len, c.Z + MathF.Cos(yaw) * 0.3f * len, 0.05f * len, 3.2f); blown[i] = up; }
+    readonly float[] nextSpray = new float[8], nextBlow = new float[8]; readonly bool[] awash = new bool[8];
+    /// <summary>What a big one does to the surface: foam along its back and behind its tail, spray before its head when it rushes, a burst where it breaks through, the breath of the old bull.</summary>
+    void Stir(int i, Core.Combat.Hunter h, Vector3 c, float time)
+    {
+        if (splash?.Sea == null) return; float L = h.Length, s = MathF.Sin(h.Yaw), co = MathF.Cos(h.Yaw), back = c.Y + 0.085f * L; bool up = back > -0.02f * L; float fast = Num.Clamp01(h.Speed / (0.9f * MathF.Sqrt(9.81f * 0.1f * L))), rush = h.Mood == Core.Combat.Chase.Rush ? 1 : 0;
+        if (up && !awash[i]) { splash.Sea.Plunge(c.X + s * 0.2f * L, c.Z + co * 0.2f * L, 0.09f * L); for (int e = -1; e <= 1; e += 2) splash.Burst(c.X + (s * 0.3f + co * 0.09f * e) * L, c.Z + (co * 0.3f - s * 0.09f * e) * L, 0.05f * L, 0.7f); } awash[i] = up; if (!up) return;
+        bool squid = h.Kind == Core.Combat.Beast.ColossalSquid; void Foam(float along, float side, float r, float k) { for (int e = -1; e <= 1; e += 2) splash.Sea.Foam(c.X + (s * along + co * side * e) * L, c.Z + (co * along - s * side * e) * L, r * L, k); }   // along both flanks, where the skin leaves the water
+        float wide = squid ? 0.045f : 0.075f; Foam(0.46f, 0.5f * wide, 0.05f, 0.45f + 0.5f * fast); Foam(0.32f, wide, 0.035f, 0.35f + 0.5f * fast); Foam(0.16f, 1.1f * wide, 0.035f, 0.3f + 0.45f * fast); Foam(0, 1.15f * wide, 0.035f, 0.3f + 0.45f * fast); Foam(-0.16f, wide, 0.035f, 0.35f + 0.45f * fast); Foam(-0.32f, 0.5f * wide, 0.045f, 0.4f + 0.5f * fast); Foam(-0.5f, 0.02f, 0.08f, 0.45f + 0.5f * fast);
+        if (rush > 0 && time > nextSpray[i]) { nextSpray[i] = time + 0.02f * MathF.Sqrt(L) + 0.1f; for (int e = -1; e <= 1; e++) splash.Burst(c.X + (s * (0.52f - 0.05f * e * e) + co * 0.07f * e) * L, c.Z + (co * (0.52f - 0.05f * e * e) - s * 0.07f * e) * L, 0.035f * L, 0.8f); }
+        if (h.Kind == Core.Combat.Beast.OldBull && rush == 0 && time > nextBlow[i]) { nextBlow[i] = time + 7 + 3 * (i & 1); splash.Burst(c.X + s * 0.44f * L, c.Z + co * 0.44f * L, 0.018f * L, 4.5f); }
+        if (nextSpray[i] > time + 60) nextSpray[i] = nextBlow[i] = 0;   // a new match
+    }
     /// <summary>Air and a cloud where one was eaten.</summary>
     public void Apply(List<SimEvent> events, Drift drift) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] is >= SeaLife.First and < SeaLife.First + SeaLife.Kinds) drift.Bubbles(new Vector3(e.X, e.Y, e.Z), MathF.Min(4, 1.2f * e.Size), 22); }
     public Vector3? Lure => cast?.Lure; public float LureSize => cast?.LureSize ?? 1;
