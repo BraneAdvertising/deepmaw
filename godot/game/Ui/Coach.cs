@@ -10,13 +10,17 @@ public partial class Coach : RichLine
     /// <summary>What the player has done since the match began; the game adds to it.</summary>
     public sealed class Deeds { public float Walked, Turned; public int Eaten, Bites; }
     public Deeds Did = new(); public string Pointed { get; private set; }
-    record Step(string Id, Func<Coach, string> Say, Func<Coach, bool> Done = null, Func<Coach, bool> When = null, float Secs = 9, bool Now = false);
+    record Step(string Id, Func<Coach, string> Say, Func<Coach, bool> Done = null, Func<Coach, bool> When = null, float Secs = 9, bool Now = false, bool? Foot = false);   // Foot: true = only as a person, false = only as a monster, null = both
     static readonly Step[] Steps =
     {
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
         new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
-        new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3),
-        new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f),
+        new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3, Foot: null),
+        new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f, Foot: null),
+        new("seen", c => $"*It has seen you.* Get behind a house. {K(UiSettings.Label("atomic"))} throws a flare it runs to.", When: c => c.hud.S.Foot is { Danger: 2 }, Secs: 8, Now: true, Foot: true),
+        new("hide", _ => "They only chase what they *see*. Keep houses between you and them.", When: c => c.Did.Walked > 3, Secs: 8, Foot: true),
+        new("use", c => "Cars and manholes help: *a car alarm draws them away, a manhole brings you elsewhere.*", When: c => c.hud.S.Foot is { Use.Length: > 0 }, Secs: 9, Foot: true),
+        new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
         new("eat", _ => "Touch things *smaller than you* to eat them. *You grow.*", c => c.Did.Eaten >= 8),
         new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1),
         new("power", c => $"{Food(c.Power())} fill this claw: *{c.Power()?.Name}*", When: c => c.Power() != null),
@@ -45,10 +49,10 @@ public partial class Coach : RichLine
     public void Tick(double dt)
     {
         Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null ? 1 : 0, (float)dt * 4)); if (known.Count >= Steps.Length && cur == null) return; if (Busy) { if (cur != null) Close(1); return; }
-        foreach (var s in Steps) if (s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);
+        bool foot = hud.S.Foot != null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);
         if (cur != null) { t += dt; bool ok = cur.Done != null ? cur.Done(this) : t >= cur.Secs; if (ok && t > 1.2) { Learn(cur.Id); Close(1.2); return; } if (t > 24) { late.Add(cur.Id); Close(6); return; } }
         else if ((gap -= dt) > 0) return;
-        Step next = null; foreach (var s in Steps) if (!known.Contains(s.Id) && !late.Contains(s.Id) && (cur == null || s == cur || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
+        Step next = null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && !known.Contains(s.Id) && !late.Contains(s.Id) && (cur == null || s == cur || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
         if (next == null) return; if (next != cur) { cur = next; t = 0; } var say = next.Say(this); Set(say, 18, 900); Pointed = next.Id == "power" ? fed?.Id : null;
     }
 }

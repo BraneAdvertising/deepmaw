@@ -26,6 +26,12 @@ public sealed class Monster
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
     public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
+    /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
+    public float Health = 1, Downed;
+    /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
+    public readonly Powers Powers = new();
+    /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
+    public Frenzy Frenzy;
     int lastFoot; readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
@@ -40,7 +46,7 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Move(w, dt); if (!Air) Eat(w); Digest(w, dt);
+        Move(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
     public void Move(World w, float dt) { Walk(w, dt); Fall(w, dt); }
@@ -89,7 +95,7 @@ public sealed class Monster
     void Fall(World w, float dt)
     {
         float g = w.Island.HeightAt(X, Z), roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
-        Depth = MathF.Max(0, Island.Sea - g); float floor = MathF.Max(g, Island.Sea - 1.25f * R);   // a swimmer floats with its back out of the water
+        float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float floor = MathF.Max(g, sea - 1.25f * R);   // a swimmer floats with its back out of the water
         if (In.Jump && !Air && RootedFor <= 0) { Vy = MathF.Sqrt(2 * Growth.Gravity(R) * (0.9f * R + 0.5f * Growth.Small(R))); Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)
         {
@@ -103,17 +109,18 @@ public sealed class Monster
     void Eat(World w)
     {
         float reach = 0.95f * R + 0.12f * Growth.Small(R), s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), mx = X + s * 0.45f * R, mz = Z + c * 0.45f * R;
-        int n = w.Food.Near(mx, mz, reach * 0.6f, near);
+        int n = w.Food.Near(mx, mz, reach * 0.6f, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
             int e = near[k]; float size = w.Food.Size[e]; if (size > MaxFood || MathF.Abs(w.Food.Y[e] - Y) > 2 * R + size) continue;
             bool crumb = size < Growth.EatMin * R;
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
-            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R)); Eaten++; }
+            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Powers.Ate((FoodKind)w.Food.Kind[e]); }
             w.Food.Remove(e);
         }
     }
-    public void Gain(float mass) => Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1));
+    /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
+    public void Gain(float mass, float filling = 1) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {
