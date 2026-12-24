@@ -7,6 +7,7 @@ namespace Deepmaw.Ui;
 /// <summary>What the rules of a match say, in words. The rules send News and Goals, no text; every sentence of a match stands here.</summary>
 public static class Words
 {
+    public const string Seen = "It sees you";
     public static string Name(Species s) => s.ToString().ToUpperInvariant();
     /// <summary>The big line and the small one for a piece of news; empty = nothing to say. who and whom are monsters of the world, or null.</summary>
     public static (string big, string small) Of(News n, Monster who, Monster whom, float value, Monster hero, Dare dare = Dare.Eat)
@@ -35,7 +36,7 @@ public static class Words
     /// <summary>Survival: the news as the person hears it.</summary>
     public static (string big, string small) Of(News n, Monster who) => n switch
     {
-        News.Spotted => ("It sees you", $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
+        News.Spotted => (Seen, $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
     };
     /// <summary>The same with friends: whose news it is.</summary>
     public static (string big, string small) Together(Notice q, World w, int me, System.Func<int, string> called)

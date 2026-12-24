@@ -14,7 +14,7 @@ public partial class KaijuView : Node3D
     sealed class Level : IGround { public float HeightAt(float x, float z, float y) => y; }
     readonly World given; /// <summary>Without a world (demos): as high as the monster itself. A body on no ground was never drawn.</summary>
     sealed class Flat : IGround { readonly Monster m; public Flat(Monster who) { m = who; } public float HeightAt(float x, float z, float y) => m.Y; }
-    readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
+    FootShade foot; readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
     /// <summary>Its side of the fight; without it, that of the match.</summary>
     public Fighter Fighter;
     public Mover Mover => shown < 0 ? null : movers[shown];
@@ -74,7 +74,7 @@ public partial class KaijuView : Node3D
         if (mv.Sea == null && World() is World wet) mv.Sea = (x, z) => wet.Sea.Height(x, z, wet.Time);
         mv.Droop = sulk; mv.Update(who, ground, nx, ny, nz, who.PrevYaw + Num.AngDiff(who.PrevYaw, who.Yaw) * blend, r, dt, Fighter); if (enter != null && mv.Landed != 0) Trod?.Invoke(m, new Vector3(nx, ny, nz));
         float left = Left(out var mouth); var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
-        Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root); placed = root;
+        Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root); placed = root; if (foot == null) AddChild(foot = new FootShade(m)); foot.Follow(new Vector3(nx, ny, nz), mv.Yaw, FootShade.Need > 0 ? ground.HeightAt(nx, nz, ny + 0.2f * r) : ny);
         var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }

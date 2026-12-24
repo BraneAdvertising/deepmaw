@@ -44,14 +44,15 @@ public sealed class Voyage : ISystem
         w.Emit(EventKind.Splash, raider.X, 0, raider.Z, 2 * hero.R, raider.Id); Match.Tell(News.Ambush, raider.Id, hero.Id);
     }
     /// <summary>Chapter 11: the breath kills who lies there; after the first death nobody comes in its place; without one nobody leaves.</summary>
+    public void TellHeld(bool killed) => Held = last && !killed && Match.Big.R > 1.02f * Ladder.Stages[4].From; /* a guest */
     void Earth(float dt)
     {
-        var b = (Combat.Brawl)Match.Brawl;
-        for (int i = 0; i < b.Waves; i++) { ref readonly var q = ref b.WaveAt(i); if (Killed > 0 || q.Ground || q.By != hero.Id || q.R < 3.5f * hero.R) continue; foreach (var k in Match.Minds) { var m = k.M; if (!m.Alive || b[m.Id].Down <= 0) continue; float dx = q.X - m.X, dy = q.Y - m.Y - 0.6f * m.R, dz = q.Z - m.Z; if (dx * dx + dy * dy + dz * dz > MathF.Pow(0.4f * q.R + 0.5f * m.R, 2)) continue; m.Alive = false; burnt++; b.Rest(m.Id); w.Emit(EventKind.Death, m.X, m.Y, m.Z, m.R, m.Id, hero.Id); } }
+        var b = (Combat.Brawl)Match.Brawl; var hero = Match.Big; /* two together: the bigger one is the measure */
+        for (int i = 0; i < b.Waves; i++) { ref readonly var q = ref b.WaveAt(i); if (Killed > 0 || q.Ground || q.By != this.hero.Id && q.By != Match.Second?.Id || q.R < 3.5f * w.Monsters[q.By].R) continue; foreach (var k in Match.Minds) { var m = k.M; if (!m.Alive || b[m.Id].Down <= 0) continue; float dx = q.X - m.X, dy = q.Y - m.Y - 0.6f * m.R, dz = q.Z - m.Z; if (dx * dx + dy * dy + dz * dz > MathF.Pow(0.4f * q.R + 0.5f * m.R, 2)) continue; m.Alive = false; burnt++; b.Rest(m.Id); w.Emit(EventKind.Death, m.X, m.Y, m.Z, m.R, m.Id, q.By); } }
         /* they keep up with the hero (web: follow): too big to be swallowed standing, 1.3 times, so one of them has to be felled; the one that is left comes along to the edge of the world and is out of reach even lying */
         float keep = Killed > 0 ? 0.92f : 0.82f; foreach (var k in Match.Minds) { var m = k.M; if (!m.Alive || m.R >= keep * hero.R) continue; m.Mass += (Growth.MassOf((keep + 0.01f) * hero.R) - m.Mass) * MathF.Min(1, 0.7f * dt); m.R = Growth.RadiusOf(m.Mass); m.PeakR = MathF.Max(m.PeakR, m.R); }
         if (Killed > 0) { if (Match.Kept < 0) foreach (var k in Match.Minds) if (k.M.Alive) { Match.Kept = k.M.Id; Match.Setup.Again = 0; Match.Setup.Truce = float.MaxValue; /* the two that are left let each other be: they want off this planet */ Said?.Invoke("TWO MONSTERS REMAIN. OFFICIALS CALL IT PROGRESS."); break; } Held = false;
-            /* two have eaten the Earth bare before one of them was big enough: then the rest of it, ground and sea, does it slowly */ if (hero.Eaten > had) { had = hero.Eaten; since = t; } if (t - since > 40) hero.Gain(0.03f * hero.Mass * dt); return;
+            /* two have eaten the Earth bare before one of them was big enough: then the rest of it, ground and sea, does it slowly */ int eaten = this.hero.Eaten + (Match.Second?.Eaten ?? 0); if (eaten > had) { had = eaten; since = t; } if (t - since > 40) { hero.Gain(0.03f * hero.Mass * dt); } return;
         }
         Held = hero.R > 1.02f * Ladder.Stages[4].From; if (Held && t - told > 40) { told = t; Said?.Invoke("Big enough. Pick a rival. Either will do."); } foreach (var k in Match.Minds) if (k.M.Alive && b[k.M.Id].Down > 0) Said?.Invoke("Rival down. Charge the breath. Do not miss.");
     }
