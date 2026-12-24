@@ -79,6 +79,7 @@ run net_world env PART=world node net_world.js
 run net_tier env PART=tier node net_world.js
 run net_houses node net_houses.js
 run net_coop node net_coop.js
+run net_again node net_again.js
 run net_mix env TIER=1 node net_mix.js
 run net_phone env Q=low,mobile TIER=1 node net_mix.js
 run citylife_low env Q=low node citylife.js
