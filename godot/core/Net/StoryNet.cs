@@ -27,7 +27,7 @@ public sealed class StoryStart
         if (b.Length < 36 || b[0] < 1 || b[0] > StoryMap.Chapters.Length || b[1] > (byte)Level.Brutal) return null; var s = new StoryStart { Chapter = StoryMap.Chapters[b[0] - 1], Level = (Level)b[1], Newsreel = (b[2] & 1) != 0 }; double h = BitConverter.ToDouble(b[3..]); if (!(h > 0.01 && h < 1e6)) return null; s.Hero.HeightM = h; for (int i = 0; i < 5; i++) { s.Hero.Levels[i] = Math.Min(3, (int)b[11 + 5 * i]); float n = BitConverter.ToSingle(b[(12 + 5 * i)..]); s.Hero.Counts[i] = n is >= 0 and < 1e9f ? n : 0; }
         if ((b[2] & 2) == 0) return s; int at = 36; s.From = new Checkpoint { Chapter = s.Chapter.Id, Hero = s.Hero }; foreach (ChapterGoal g in s.Chapter.Goals) { if (at + 3 > b.Length) return null; if (b[at] != 0) s.From.Got.Add(g.Id); int n = BitConverter.ToUInt16(b[(at + 1)..]); if (n > 0) s.From.Counts[g.Id] = n; at += 3; } return s;
     }
-    public World Build(uint seed) { var w = new World(new MatchSetup { Seed = seed, Hour = Chapter.Light switch { "sunset" => 17.6f, "night" => 21, _ => 14 } }); Populate.Town(w, false); return w; }
+    public World Build(uint seed) { var w = new World(new MatchSetup { Seed = seed, Hour = Chapter.Light switch { "sunset" => 17.6f, "night" => 21, _ => 14 } }); Populate.Town(w, false, Chapter.Id == "mercy"); return w; }
     /// <summary>The chapter in that world. A guest gets one that follows.</summary>
     public StoryRun Begin(World w, bool host)
     {

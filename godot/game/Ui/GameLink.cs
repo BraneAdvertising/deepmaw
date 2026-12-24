@@ -109,7 +109,8 @@ public partial class GameLink : Node
     /// <summary>True while there is a match to show. Until the own monster is there the title screen stays.</summary>
     bool Online()
     {
-        if (net.Over) { string why = net.Line; bool was = joined; Stop(); if (was) { Alive(); ui.ShowTitle(); ui.Title.OpenTogether(); } ui.Party.Visible = false; ui.Title.TogetherSays(why.Length > 0 ? why : "The match could not be opened."); return false; }
+        if (net.Over) { ui.Visible = true; string why = net.Line; bool was = joined; Stop(); if (was) { Alive(); ui.ShowTitle(); ui.Title.OpenTogether(); } ui.Party.Visible = false; ui.Title.TogetherSays(why.Length > 0 ? why : "The match could not be opened."); return false; }
+        if (net.Tale != null) { net.ToTitle ??= () => { Stop(); ui.Visible = true; ui.ShowTitle(); Alive(); }; if (!joined) { Still(); joined = true; back.Visible = false; ui.Live = true; Input.MouseMode = Input.MouseModeEnum.Visible; ui.ShowPlay(); } bool lobby = net.Rules is { Stage: Deepmaw.Net.PartyPhase.Lobby }; ui.Visible = lobby; if (lobby) Party(); return false; }   // the chapter has an interface of its own
         if (net.Walk is { Controls: not null } on) { net.Idle = ui.Pause.Visible; since += GetProcessDeltaTime(); if (foot != on || !joined) { Still(); joined = true; since = 0; ui.Live = true; ui.LiveLine = net.Hosting ? $"Friends can join at {Address()}" : ""; Afoot(on); } Party(); return ui.Playing; }
         var p = net.Player; if (p == null || net.Eye == null) return false; net.Idle = ui.Pause.Visible; since += GetProcessDeltaTime(); if (leaveAt > 0 && since > leaveAt) { leaveAt = 0; ui.SetPaused(false); ui.ShowTitle(); Stop(); Alive(); return false; }
         if (joined && cam != net.Eye) joined = false;   // another match with the same people: a new world, camera and controls
@@ -130,7 +131,7 @@ public partial class GameLink : Node
         {
             var rows = new System.Collections.Generic.List<PartyScreen.Row>(); for (int i = 0; i < set.Players; i++) { var t = q.Roster[i]; rows.Add(t.In ? new(Id(t.Species), t.Actor == net.Me ? "You" : $"Player {i + 1}", q.Foot != null ? "on foot" : Words.Name(t.Species), t.Waiting ? "line cut" : i == 0 ? "host" : t.Yes ? "ready" : "not ready", t.Actor == net.Me, i == 0 || t.Yes) : new("", "Free place", "", "", false, false)); }
             int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set.Kind) + (set.Rivals > 0 ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? $"\nFriends in this house see the match in their list. Others join at {Address()}." : "\nThe host begins the match.");
-            P.Set($"L{q.Seated} {ready} {net.Yes}", PartyScreen.Name(set.Kind), true, line, rows, net.Hosting ? new[] { (q.Seated < 2 ? "Waiting for friends" : ready < q.Seated - 1 ? "Begin now" : "Begin", q.Seated > 1, (Action)(() => net.StartMatch())), ("Leave", true, leave) } : new[] { (net.Yes ? "Not ready after all" : "I am ready", true, (Action)(() => net.Yes = !net.Yes)), ("Leave", true, leave) });
+            P.Set($"L{q.Seated} {ready} {net.Yes}", PartyScreen.Name(set.Kind), true, line, rows, net.Hosting ? new[] { (q.Seated < 2 && q.Story == null ? "Waiting for friends" : q.Seated < 2 ? "Begin alone, a friend may come later" : ready < q.Seated - 1 ? "Begin now" : "Begin", q.Seated > 1 || q.Story != null, (Action)(() => net.StartMatch())), ("Leave", true, leave) } : new[] { (net.Yes ? "Not ready after all" : "I am ready", true, (Action)(() => net.Yes = !net.Yes)), ("Leave", true, leave) });
         }
         else if (end)
         {
