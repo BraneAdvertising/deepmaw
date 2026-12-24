@@ -110,6 +110,7 @@ public sealed partial class WorldSim : INetSim
             if (i == g.Actor) OwnFight(g, m, _f[i]!, passed); else { m.In.AimYaw = a.AimYaw * (Num.Tau / 65536); m.In.AimPitch = a.AimPitch * 0.001f; Fill(_f[i]!, a, view); }
             if (MathF.Floor(m.Stride * 2) != foot && !m.Air) World.Emit(EventKind.Step, x, y, z, r, i); int form = Growth.Form(m.PeakR); if (form != m.Form) { m.Form = form; World.Emit(EventKind.Grow, x, y, z, r, i); }
         }
+        foreach (Monster m in World.Monsters) m.Carried = Brawl[m.Id] is { Holder: >= 0 } held && Brawl[held.Holder] is { Attack: Core.Combat.Attack.Seize };   // it lies in somebody's jaws: no body pushes it away
         if (Story != null) StoryShow(g); CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
     }
     // ---- a guest's own meals: gone at once in its picture, a round trip before the host's word; back again if that word does not come
