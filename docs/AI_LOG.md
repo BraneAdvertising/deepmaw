@@ -4584,3 +4584,9 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
 
 
+## 2026-12-24 Port, interface lane (h33/ui), third entry of the day: the coach's order, rows of choices
+**Goal (lead, from the play lane's list, no. 5, 7, 22):** the first lesson was "Hold to dive"; rows of choices were entered at the first value.
+**Changed:** game/Ui/Coach.cs: walk, look, eat (food near), run, bite (something too big near); diving after eating was learned and 2 s in the water, or hunted in the water; claws after eating; a line goes 0.7 s after it was done; 12 s on the screen count as learned, in every later chapter too; "Small islands are food now" from R 25 when an islet fits into the jaws. core/Play/Lead.cs `Around` tells what is near, GameLink.cs and StoryGame.cs ask twice a second. game/Ui/UiStyle.cs `Choice.Land`: up and down land on what is chosen, also for the monsters.
+**Tests:** interface demo all PASS (80 checks), godot/test 296 passed, 0 failed (port/next e0196d8d merged in). fight, modes, story, net_proof not run.
+**Size on 4K:** Auto gives the same share of the picture at 3840 x 2160 as at 1920 x 1080 (compared side by side); 1280 x 800 in ui_sizes.jpg is drawn as a handheld, a step larger.
+**Not verified:** the new order in a played chapter 1; the islands line in a running match.

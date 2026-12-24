@@ -50,6 +50,12 @@ public sealed class Lead
         return best > 0;
     }
 
+    /// <summary>What lies within a few steps, for the lessons: something to eat, and something a little too big for it.</summary>
+    public static (bool Food, bool Big) Around(World w, Monster m)
+    {
+        Span<int> near = stackalloc int[128]; int n = w.Food.Near(m.X, m.Z, 9 * m.R + 2, near, 0.12f * m.R); bool food = false, big = false; for (int i = 0; i < n; i++) { float s = w.Food.Size[near[i]]; if (s < 0.97f * m.MaxFood) food = true; else if (s < 3 * m.MaxFood) big = true; } return (food, big);
+    }
+
     /// <summary>The nearest thing that counts and fits into the jaws.</summary>
     public static bool Nearest(World w, Monster m, Func<int, bool> wanted, out float x, out float z)
     {
