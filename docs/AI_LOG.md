@@ -2938,3 +2938,23 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - A second setting up of the sound, as in a second match: same loudness (-16.6 / -16.6 and -21.0 / -20.8 LUFS; `demo/sound.tscn -- --again`).
 - Tests: godot/test/sound 10 PASS, build 0 errors. The other test programs were not run again (only sound files, StoryGame.cs and the demo changed). Not verified: by ear, a real sound card, a guest online, an exported game played.
 - **Free sounds, second search:** commons.wikimedia.org answers 429 to every request. archive.org was searched by title for entries marked CC0: nothing usable, and the mark cannot be trusted there (Nintendo, Nickelodeon and Sound Ideas recordings carry it, uploaded by others). Nothing was downloaded. A real house collapse, a crowd in panic, tank tracks and a reptile are still missing.
+## 2026-12-24, port, city lane (branch h33/build), part 2: the houses of rooms in the real town
+
+**Goal (from the lead session):** bring the houses of rooms into the real town: bite, ram and collapse in play with dust, a falling tower looked at by eye, handing meshes to the card at most 2 ms per picture.
+
+**Changed**
+- `godot/core/City/Breaking.cs`: the jaws clear the way for the head as well as the chest for the body (a monster of R 12 stuck in a tower); a mass that topples strikes along its whole length, and its rubble lies along that line (before: one round spot).
+- `godot/core/City/Town.cs`, `core/World/Populate.cs`, `core/Sim/World.cs`, `game/World/Stage.cs`, `game/City/TownView.cs`: the town opens a house as rooms when it is first hit (commit 810d98c).
+- `godot/game/City/HouseView.cs`: a falling mass breaks into up to 12 torn lumps while it turns; they slump into a pile. Meshes are finished on worker threads; a house being eaten is redrawn at most ten times a second.
+- `godot/shaders/city/dust.gdshader`: puffs close to the camera fade, so that one can see from inside the cloud.
+- Pictures: `docs/art/port/city_2.jpg` (a tower falls, 4 moments; the town with R 13, 14, 20, 50).
+
+**Tests:** `dotnet run -c Release --project godot/test/city`: ALL GOOD, 15 PASS. In the game (software drawing) the monster of R 12 that had stood at x 20 is at x 113 after 6 s and at x 261 after 14 s. My first pictures after that fix still showed it stuck: the game had not been rebuilt, only the test project.
+Handing over meshes in ordinary play (13 s of the match, R 14 walking through the town): 297 meshes, 3 pictures over 2 ms, worst 3.1 ms (before: 268, 104 over, worst 13.9). This was measured before the last change to lumps and dust, and it does not see work the engine does later in the frame.
+
+**Open, not met**
+- Draw calls: whole scene 1100 to 1170 with little broken, 1489 and 1649 with much falling (R 20, R 14, after 5 s). The city's own share was not measured apart; the budget is 1000 for the city. Leaving out the shadows of small lumps changed next to nothing (1667 to 1649).
+- Nothing measured on a real graphics card; card time unknown.
+- Rubble can be eaten but is not ground to walk on, and the lumps in the pile are only a picture.
+- The step from the whole house to the house of rooms was not compared side by side; bricks near by are still too large.
+- The ruin and dust shaders are not yet drawn once in loading. Tail and ray do not call `Breaking.Strike` yet. Online: same ruins on two computers not tested. `core/City/TownFall.cs` is unused and still there.

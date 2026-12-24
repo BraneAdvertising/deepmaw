@@ -169,14 +169,16 @@ public sealed class Breaking : ISystem
 
     void Land(Fall f)
     {
-        f.Landed = true; if (Landed.Count < 64) Landed.Add(f); if (Follows) return; float reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.6f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach, r = Math.Clamp(f.Wide * 0.7f, 3, 22), g = world.Island.HeightAt(x, z);
-        int hit = 0; if (f.Rooms.Length >= SmallGroup) hit = Strike(BlowKind.Fall, x, g + 2, z, x, g + MathF.Min(f.Tall * 0.3f, 12), z, r, f.By, 360);
-        Heap(f, x, g, z, r, f.Mass + hit * RoomMass);
+        // a mass that toppled strikes along its whole length, one that sank or dropped only where it stood
+        f.Landed = true; if (Landed.Count < 64) Landed.Add(f); if (Follows) return; float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall, r = Math.Clamp(f.Wide * 0.5f, 3, 18), x0 = f.HingeX + f.DirX * lies * 0.3f, z0 = f.HingeZ + f.DirZ * lies * 0.3f, x1 = f.HingeX + f.DirX * lies * 0.95f, z1 = f.HingeZ + f.DirZ * lies * 0.95f, x = (x0 + x1) / 2, z = (z0 + z1) / 2, g = world.Island.HeightAt(x, z);
+        if (f.Sinks) { x0 = x1 = x = f.MidX; z0 = z1 = z = f.MidZ; r = Math.Clamp(f.Wide * 0.7f, 3, 22); }
+        int hit = 0; if (f.Rooms.Length >= SmallGroup) hit = Strike(BlowKind.Fall, x0, g + MathF.Min(r * 0.8f, 8), z0, x1, g + MathF.Min(r * 0.8f, 8), z1, r, f.By, 360);
+        Heap(f, x0, z0, x1, z1, r, f.Mass + hit * RoomMass);
     }
     /// <summary>All of its mass lies there as rubble that can be eaten: nothing of the world is lost by breaking it.</summary>
-    void Heap(Fall f, float x, float g, float z, float r, float mass)
+    void Heap(Fall f, float x0, float z0, float x1, float z1, float r, float mass)
     {
         int n = Math.Clamp((int)(mass / RoomMass) / 10, 1, 40); float each = mass / n, size = Growth.RadiusOf(each * 0.5f); var h = Houses[f.House]; Rubble += mass;
-        for (int i = 0; i < n; i++) { float a = h.Hash(f.Id, i, 1) * Num.Tau, d = MathF.Sqrt(h.Hash(f.Id, i, 2)) * r * 1.4f, px = x + MathF.Cos(a) * d, pz = z + MathF.Sin(a) * d; int e = world.Food.Add(FoodKind.Debris, px, world.Island.HeightAt(px, pz), pz, a, size); world.Food.Mass[e] = each * Feeds; }
+        for (int i = 0; i < n; i++) { float a = h.Hash(f.Id, i, 1) * Num.Tau, d = MathF.Sqrt(h.Hash(f.Id, i, 2)) * r * 1.3f, u = h.Hash(f.Id, i, 3), px = x0 + (x1 - x0) * u + MathF.Cos(a) * d, pz = z0 + (z1 - z0) * u + MathF.Sin(a) * d; int e = world.Food.Add(FoodKind.Debris, px, world.Island.HeightAt(px, pz), pz, a, size); world.Food.Mass[e] = each * Feeds; }
     }
 }
