@@ -12,13 +12,14 @@ uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 #include "waves.gdshaderinc"
 #include "under.gdshaderinc"
 varying vec3 wp;
-varying vec2 fold;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
-	vec2 f1, f2; vec3 o = surface(p, cell, a, f1), u = surface(p + vec2(e, 0.0), cell, b, f2), v = surface(p + vec2(0.0, e), cell, b, f2);
-	fold = f1; wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(o, 1.0)).xyz; }
+	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
+	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(o, 1.0)).xyz; }
 vec3 behind(vec2 uv, mat4 inv) { float z = textureLod(depth_tex, uv, 0.0).r; vec4 v = inv * vec4(uv * 2.0 - 1.0, z, 1.0); return v.xyz / v.w; }
+// The lace of foam, never finer than the picture can show: from high up its larger folds are seen. With one size it melted into grey there and every fleck of foam had a hard, full outline.
+vec3 lace(vec2 q, float grow) { float o = floor(grow), k = exp2(-o); vec2 x = dFdx(q) * k, y = dFdy(q) * k; return mix(textureGrad(foam_tile, q * k, x, y).xyz, textureGrad(foam_tile, q * k * 0.5 + 0.37, x * 0.5, y * 0.5).xyz, grow - o); }
 void fragment() {
 	vec2 p = shore.xz; float far = length(VERTEX), s = off_shore(p); vec3 N = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); if (N.y < 0.0) N = -N;
 	vec2 w = vec2(0.76, 0.65); vec3 r1 = texture(ripples, p / 23.0 - w * time * 0.055).xyz, r2 = texture(ripples, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 6.1 - w.yx * time * 0.12).xyz, r3 = texture(ripples, mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * p / 71.0 - w * time * 0.022).xyz;
@@ -40,14 +41,14 @@ void fragment() {
 	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep * 0.22)); 
 	// foam: born where the wave falls, left behind it, eaten up from its thin places
 	float fo = shore_foam(s, shore.y, along(p), shore.w, deep);
-	float sea_only = smoothstep(60.0, 120.0, s), sharp = mix(0.215, 0.135, gale) /* passed by under 1 % of a fair sea, a tenth of a storm */, torn = 0.10 * (r1.z - 0.5) + 0.10 * (r2.z - 0.5) * exp(-far * 0.01) + 0.05 * (r3.z - 0.5);   // a crest breaks where waves crowd together, in a ragged strip; behind it the foam thins out into lace
-	fo = max(fo, sea_only * max(0.95 * smoothstep(sharp, sharp + 0.075, fold.x + torn), 0.52 * smoothstep(sharp - 0.03, sharp + 0.07, fold.y + torn)));
-	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
+	float px = length(fwidth(p)), sea_only = smoothstep(60.0, 120.0, s), sharp = mix(0.215, 0.135, gale) /* passed by under 1 % of a fair sea, a tenth of a storm */, torn = 0.10 * (r1.z - 0.5) + 0.10 * (r2.z - 0.5) * exp(-far * 0.01) + 0.05 * (r3.z - 0.5) + 0.10 * (texture(foam_tile, p / 31.0).x - 0.5);   // a crest breaks where waves crowd together, in a ragged strip; behind it the foam thins out into lace
+	vec2 fold = sea_only > 0.0 ? crowd(p, px) : vec2(0.0); fo = max(fo, sea_only * max(mix(0.95, 0.8, smoothstep(30.0, 220.0, far)) * smoothstep(sharp, sharp + 0.17, fold.x + torn), 0.52 * smoothstep(sharp - 0.03, sharp + 0.09, fold.y + torn)));
+	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.35, 0.75, texture(foam_tile, along / vec2(260.0, 73.0) + 0.21).x + 0.5 * (r3.z - 0.5)) * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
 		fo = max(fo, body.w * ring); }
 	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
-	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); vec3 t1 = texture(foam_tile, drift / 5.3).xyz, t2 = texture(foam_tile, drift.yx / 1.7 + 0.3).xyz; float pat = 0.62 * t1.x + 0.38 * t2.x, foam = smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo);
+	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo);
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
 	float fres = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
 	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);

@@ -1,5 +1,5 @@
 // What a picture costs, place by place: bash tools/port/budget.sh (godot/demo/budget.tscn). The running game at a fixed place; numbers that do not depend on the card: triangles, draw calls, shadows, memory, work of the processor.
-//   --spot=beach|walk|street|houses|town|isles|under|fight   --pic=f.png   --quality=high   --size=1920x1080   --play=20 (seconds played for the times)
+//   --spot=beach|walk|street|houses|town|isles|under|fight|rain   --pic=f.png   --quality=high   --size=1920x1080   --play=20 (seconds played for the times)
 // Counts are taken from a picture that stands still, each view's share by hiding it. The times are taken with drawing switched off, so that a software renderer does not disturb them.
 using System;
 using System.Collections.Generic;
@@ -13,11 +13,12 @@ namespace Deepmaw;
 public partial class BudgetDemo : Node3D
 {
     /// <summary>One fixed place. X, Z NaN: where the match starts. The speed test for the owner uses the same list.</summary>
-    public sealed record Spot(string Id, string Text, float R, float X, float Z, float Yaw, float Pitch, bool Fight = false);
+    public sealed record Spot(string Id, string Text, float R, float X, float Z, float Yaw, float Pitch, bool Fight = false, float Hour = 16, string Weather = "clear");
     public static readonly Spot[] Spots =
     {
         new("beach",  "beach, R 0.4",          0.4f, float.NaN, float.NaN, float.NaN, 0.2f), new("walk",   "street, R 0.8", 0.8f, 6, 60, MathF.PI, 0.2f), new("street", "street, R 3", 3, 60, 72, -MathF.PI / 2, 0.22f), new("houses", "street, R 8", 8, 0, 100, MathF.PI, 0.24f),
         new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.25f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
+        new("rain",   "street, night, rain", 3, 6, 60, MathF.PI, 0.2f, false, 22, "rain"),
     };
     Main main; Spot spot; int frame; bool still; Vector2I full; Rid vp; readonly List<(string name, Node3D node)> views = new(); readonly List<(string name, Count c)> shares = new(); Count all, noShadow; DirectionalLight3D sun; int turn = -1;
     readonly record struct Count(long Tris, long Calls, long ShadowTris, long ShadowCalls) { public static Count operator -(Count a, Count b) => new(a.Tris - b.Tris, a.Calls - b.Calls, a.ShadowTris - b.ShadowTris, a.ShadowCalls - b.ShadowCalls); public override string ToString() => $"{Tris}|{Calls}|{ShadowTris}|{ShadowCalls}"; }
@@ -29,7 +30,7 @@ public partial class BudgetDemo : Node3D
     }
     public static MatchSetup Setup(Spot s)
     {
-        var m = new MatchSetup { Seed = 7, Hour = 16, StartR = s.R }; if (!s.Fight) return m; m.Rules = Core.Modes.Setup.Duel(7); m.Rules.StartR = s.R; m.Rules.Truce = 0; m.StartR = s.R; return m;
+        var m = new MatchSetup { Seed = 7, Hour = s.Hour, StartR = s.R }; Main.Force = s.Weather == "clear" ? null : new() { ["weather"] = s.Weather }; if (!s.Fight) return m; m.Rules = Core.Modes.Setup.Duel(7); m.Rules.StartR = s.R; m.Rules.Truce = 0; m.StartR = s.R; return m;
     }
     /// <summary>Puts the hero and the camera of a new match on the place.</summary>
     public static void Stand(Main main, Spot s)

@@ -8,14 +8,14 @@ namespace Deepmaw;
 /// <summary>Everything of the world that is not a kaiju, the sea or the interface: light, ground, houses, trees, people and cars. Main makes one, hands it the events and draws it once a picture.</summary>
 public partial class Stage : Node3D
 {
-    readonly World w; readonly float hour; LookStandIn look; TownView town; PlantsView plants; FoodView food; CrowdView crowd; Vector3 stand;
+    readonly World w; readonly float hour; Look look; public Look Look => look; readonly string weather; TownView town; PlantsView plants; FoodView food; CrowdView crowd; Vector3 stand;
     /// <summary>What goes with the first island when a kaiju swallows it whole.</summary>
     public readonly List<Node3D> OfHome = new(); bool gone; public void NoTown() => gone = true;
     public Stage() { }
-    public Stage(World world, float hourOfDay) { w = world; hour = hourOfDay; }
+    public Stage(World world, float hourOfDay, string weatherNow = "clear") { w = world; hour = hourOfDay; weather = weatherNow; }
     public override void _Ready()
     {
-        AddChild(look = new LookStandIn(hour)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
+        AddChild(look = new Look(hour, weather)); if (w.Town != null) look.Light(Lamps.Of(w.Town)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
         foreach (var n in new Node3D[] { ground, town, crowd, food, plants }) if (n != null) OfHome.Add(n);
         Quality.Changed += Reach; Reach();
     }
@@ -25,9 +25,13 @@ public partial class Stage : Node3D
     public void Apply(List<SimEvent> events) { town?.Apply(events); food.Apply(events); plants.Apply(events); }
     public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { look.Fit(cam.Arm, FarLook.K(hero.R)); if (gone) return; crowd?.Draw(blend, cam, look.ShadowReach); Lap.Mark("crowd"); town?.Draw(w.Time + (blend - 1) * World.Dt); Lap.Mark("town"); plants.Draw(cam, hero, dt, null, look.ShadowReach); Lap.Mark("plants"); }
     /// <summary>Waits for the trial of the first start, then draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
+    static bool toured;
     public async Task Warm(ChaseCamera cam, Monster hero, System.Action also)
     {
-        var q = Quality.It; while (q.Warming || q.Picking) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); var was = Quality.Now; var at = cam.GlobalTransform; float fz = w.Island.CoastAt(Mathf.Pi / 2); foreach (var l in Quality.Levels) { q.Set(l); foreach (var (p, to) in new[] { (new Vector3(0, 9, fz - 5), new Vector3(0, 12, 0)), (new Vector3(4, 7, 40), new Vector3(0, 9, -80)), (new Vector3(60, 160, 260), new Vector3(0, 0, 0)), (new Vector3(20, 14, fz + 50), new Vector3(0, 0, fz - 30)), (new Vector3(0, -3, fz + 45), new Vector3(0, -7, fz + 90)) }) { cam.LookAtFromPosition(p, to); Draw(1, cam, hero, 0); also(); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } }
+        var q = Quality.It; while (q.Warming || q.Picking) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); var was = Quality.Now; var at = cam.GlobalTransform; float fz = w.Island.CoastAt(Mathf.Pi / 2); float hr = look.Hour; var sky = look.Now; foreach (var l in toured ? new[] { was } : Quality.Levels) { q.Set(l); look.Hour = hr; look.Now = sky; foreach (var (p, to) in new[] { (new Vector3(0, 9, fz - 5), new Vector3(0, 12, 0)), (new Vector3(4, 7, 40), new Vector3(0, 9, -80)), (new Vector3(60, 160, 260), new Vector3(0, 0, 0)), (new Vector3(20, 14, fz + 50), new Vector3(0, 0, fz - 30)), (new Vector3(0, -3, fz + 45), new Vector3(0, -7, fz + 90)) }) { cam.LookAtFromPosition(p, to); Draw(1, cam, hero, 0); also(); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
+            /* night and rain: lamps, drops and mirrors have programs of their own */
+            look.Hour = 22; look.Now = LookWeather.Of("rain"); cam.LookAtFromPosition(new Vector3(4, 7, 40), new Vector3(0, 5, -80)); Draw(1, cam, hero, 0); also(); for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
+        toured = true; look.Hour = hr; look.Now = sky; look.Dry(sky);
         q.Set(was); cam.GlobalTransform = at;
     }
 }

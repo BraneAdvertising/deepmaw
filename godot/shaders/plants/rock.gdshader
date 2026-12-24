@@ -9,7 +9,7 @@ void vertex() { float s = length(MODEL_MATRIX[1].xyz); op = VERTEX * s; size = s
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void fragment() {
-	vec3 c = COLOR.rgb * 1.35, p = op + dice * vec3(37.0, 19.0, 53.0); float fw = length(fwidth(op)), up = normalize(wn).y;
+	vec3 c = COLOR.rgb * 1.08, p = op + dice * vec3(37.0, 19.0, 53.0); float fw = length(fwidth(op)), up = normalize(wn).y;
 	float w1 = 1.0 - smoothstep(0.25, 0.7, fw * 2.2), w2 = 1.0 - smoothstep(0.25, 0.7, fw * 6.0), w3 = 1.0 - smoothstep(0.25, 0.7, fw * 17.0), w4 = 1.0 - smoothstep(0.25, 0.7, fw * 60.0);
 	float big = noise(p * 0.55), mid = w1 > 0.0 ? mix(0.5, noise(p * vec3(2.0, 2.9, 2.0) + 4.0), w1) : 0.5, fin = w2 > 0.0 ? mix(0.5, noise(p * 6.0 + 9.0), w2) : 0.5, gr = w3 > 0.0 ? mix(0.5, noise(p * 17.0), w3) : 0.5, sp = w4 > 0.0 ? mix(0.5, noise(p * 60.0), w4) : 0.5;
 	float a = dice * 9.0, bd = dot(p, normalize(vec3(0.4 * cos(a), 1.0, 0.4 * sin(a)))) * 7.0 + 3.5 * big + 1.6 * mid, bed = mix(0.5, 0.5 + 0.5 * sin(bd), w1);
