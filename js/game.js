@@ -149,8 +149,13 @@ export class Game {
   // ------------------------------------------------------------------
   // Switch the quality tier (also at runtime): rebuilds the composer + governor, applies every runtime-switchable setting immediately.
   // Structural settings (atlas size, water grid, terrain LOD index sets) belong to the built world: key() includes them, so the next build() rebuilds.
+  /** the graphics level. While a world is up (a match, the title's world) it is NOT changed: another shadow type, other passes and other material variants make the graphics card build dozens of programs in one frame and
+   *  the rest whenever they come into view; on Direct3D that took seconds and ended in a crash. Only what needs no new program follows at once (resolution, glow and ambient shadow off when going down); the level itself is
+   *  taken by the next build(), after the old world has been freed. Returns true when it has taken effect */
   setQuality(q) {
     if (!QUALITY[q]) q = 'medium';
+    if (this.world) { this.nextQ = q === this.quality ? null : q; this.applySize(); this.applyLevelState(); return !this.nextQ; }
+    this.nextQ = null;
     this.quality = q; const Q = (this.Q = qcfg(q));
     this.setupComposer(); this.setupGovernor(); this.applySize(); this.applyQuality();
     if (this.world && this.world.sun) { this.world.sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (this.world.sun.shadow.map) { this.world.sun.shadow.map.dispose(); this.world.sun.shadow.map = null; } }
@@ -181,7 +186,7 @@ export class Game {
   // resize() is debounced (150 ms: iOS fires several transient resize events per orientation change); applySize() is the immediate version
   resize() { clearTimeout(this._rsT); this._rsT = setTimeout(() => this.applySize(), 150); }
   applySize() {
-    clearTimeout(this._rsT); const Q = this.Q, w = window.innerWidth, h = window.innerHeight; this.W = w; this.H = h;
+    clearTimeout(this._rsT); const Q = this.nextQ ? { pr: qcfg(this.nextQ).pr, prBudget: qcfg(this.nextQ).prBudget } : this.Q /* the resolution of the level that waits (setQuality) */, w = window.innerWidth, h = window.innerHeight; this.W = w; this.H = h;
     let base = Math.min(window.devicePixelRatio || 1, Q.pr); if (Q.prBudget) base = Math.min(base, Math.sqrt(Q.prBudget / Math.max(1, w * h)));   // phone: ~450 k pixels whatever the screen
     this.prCap = base; const pr = Math.max(Math.min(base, 0.5), base * (this.prFactor || 1)); this.pr = pr;
     this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(pr); this.composer.setSize(w, h);
@@ -294,6 +299,7 @@ export class Game {
     // The work is sliced into <= ~12 ms chunks (runSliced / the furnish loop) with a MessageChannel yield between them; this.buildStats records the chunk lengths.
     if (this.story) { try { this.story.remove(); } catch (e) { console.error('story', e); } this.story = null; }   /* STORY: end the old chapter (police officers, cruisers, panel) while its Entities still exist: a quit or restart mid-chapter used to dispose them later against the NEW world's Entities */
     weatherOff(this);   /* WEATHER: the last match's goes, and gives back what it changed */
+    if (this.nextQ) { const q = this.nextQ; if (this.world) this.teardown(false); this.setQuality(q); }   /* the level chosen while the last world was up (setQuality): the old world is freed first */
     const Q = this.Q, yieldUI = () => yieldTask(), bs = (this.buildStats = { slices: 0, maxChunk: 0, maxChunkAt: '', maxStep: 0, maxStepAt: '', compile: 0, t0: performance.now() });
     const reuse = this.world && this.builtKey === this.key(cfg) && this.freshWorld;
     this.cfg = cfg; this.attract = false; this.state = 'loading'; this.fadeTarget = 1;
@@ -826,8 +832,8 @@ export class Game {
   applyLevelState() {
     const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q;
     const pf = st.pr ?? 1; if (pf !== this.prFactor) { this.prFactor = pf; this.applySize(); }
-    if (this.bloom) this.bloom.enabled = st.bloom !== false;
-    if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false; } /* LIGHT AND AIR: the haze stays when the AO goes */ if (this.ultra) { this.ultra.mirror = st.ssr === 0 ? 0 : 1; this.ao.bounce = st.gi === 0 ? 0 : 1; }   // ---- AO ---- the desktop ladder drops it with the resolution
+    const down = this.nextQ ? qcfg(this.nextQ) : Q; if (this.bloom) this.bloom.enabled = st.bloom !== false && !!down.bloom;
+    if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false && !!down.ao; } /* LIGHT AND AIR: the haze stays when the AO goes */ if (this.ultra) { this.ultra.mirror = st.ssr === 0 ? 0 : 1; this.ao.bounce = st.gi === 0 ? 0 : 1; }   // ---- AO ---- the desktop ladder drops it with the resolution
     this.entPxBase = this.entPx = st.px ?? Q.entPx; this.rivalAlways = !!st.rival; this.playerAlways = !!st.plr;
     if (this.city) this.setBldShadow(this.bldShadowMode());
     this.updateCap();

@@ -82,7 +82,7 @@ async function startGame(cfg) {
   try { await game.build(cfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; busy = false; return; }
   if (cfg.net && net) { net.attach(game); const ok = await netWaitStart(); if (!ok) { busy = false; toMenu(); return; } }
   $('p-restart').classList.toggle('hidden', !!cfg.net);
-  game.begin(); if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
+  qNote(); game.begin(); if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
 }
 $('m-start').addEventListener('click', () => { if (menu.mode === 'online') return netStart(); startGame(menu.cfg()); });
 
@@ -145,7 +145,9 @@ $('help-close').addEventListener('click', () => $('help').classList.add('hidden'
 // settings. The quality buttons are generated from the QUALITY object (ascending cost; "Mobile" appears as soon as the tier exists)
 const QORDER = ['mobile', 'low', 'medium', 'high', 'ultra'];
 for (const id of ['m-q', 'p-q']) { const keys = Object.keys(QUALITY).filter((k) => k !== 'mobile' || wantTouch || settings.q === 'mobile' /* a PC does not offer 'Mobile' */).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)); $(id).innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${(QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1)}</button>`).join(''); }
-const qSeg = (id) => { const el = $(id); const set = (q) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === q)); set(settings.q); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); set(settings.q); $('m-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); $('p-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); }); };
+/* a level chosen while a world is up takes full effect when the next one is built (Game.setQuality): say so */
+const qNote = () => { const on = !!game.nextQ; $('p-qn').classList.toggle('hidden', !on); $('m-qn').classList.toggle('hidden', !on); if (on) $('p-qn').textContent = `${QUALITY[game.nextQ].name}: full effect from the next match, chapter or restart.`; };
+const qSeg = (id) => { const el = $(id); const set = (q) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === q)); set(settings.q); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); qNote(); set(settings.q); $('m-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); $('p-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); }); };
 qSeg('m-q'); qSeg('p-q');
 // picture: colour, or black and white ("1954")
 { const setBW = (on) => { settings.bw = on ? 1 : 0; document.body.classList.toggle('bw', !!on); for (const id of ['m-bw', 'p-bw']) $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === !!on)); };
