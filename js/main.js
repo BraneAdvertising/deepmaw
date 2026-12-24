@@ -50,6 +50,7 @@ const deep = new MenuDeep(game); window.__dmDeep = deep;
 game.stepAttract = (dt) => { if (deep.grp && deep.step(dt)) return; Game.prototype.stepAttract.call(game, dt); };
 let attractCfg = null, busy = false, firstStart = true;
 const save = () => store.set('dm_settings', settings);
+if (params.get('hud') === 'b') document.body.classList.add('hudb');   /* a proposal to look at, docs/UI.md */
 
 function progress(p, t) { $('l-bar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; if (t) $('l-txt').textContent = t; }
 function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold RAY to') : inText(t); } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }

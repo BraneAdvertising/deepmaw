@@ -8,7 +8,7 @@ const SIZE = process.env.SIZE || '1280x720', TAG = process.env.TAG || 'now', BET
   const wh = SIZE.split('x').map(Number), phone = SIZE.startsWith('phone'), t = await H.start(phone ? { device: SIZE === 'phone' ? 'iphone' : 'iphone-land' } : { viewport: { width: wh[0], height: wh[1] } }), p = t.page;
   const shot = async (n) => { if (only && !only.includes(n)) return; await p.waitForTimeout(250); await p.screenshot({ path: path.join(OUT, `${TAG}_${SIZE}_${n}.png`), timeout: 200000 }); console.log('shot', n); };
   const js = (f, a) => p.evaluate(f, a);
-  await p.goto(`http://localhost:${H.PORT}/index.html?seed=7&q=low&beta=${BETA}`);
+  await p.goto(`http://localhost:${H.PORT}/index.html?seed=7&q=${process.env.Q || 'low'}&beta=${BETA}${process.env.FLAGS || ''}`);
   if (want('menu')) { await p.waitForFunction(() => window.__dm, null, { timeout: 120000 }); await shot('loading'); }
   await p.waitForFunction(() => window.__dm && window.__dm.state === 'attract' && window.__dmDeep && window.__dmDeep.on && document.getElementById('loading').classList.contains('hidden'), null, { timeout: 300000 });
   if (want('menu')) {

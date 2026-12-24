@@ -14,5 +14,17 @@ Pictures of every screen before any change: `docs/art/r33/ui/before_menus.jpg`, 
 | 8 | Phone, How to play | The "Got it" button is empty: white letters on white | Fixed (light letters on a light button, also on the cheats) |
 | 9 | Phone, play | The countdown chip and the big words lie over the rivals' plates; the Atomic button lies over the ray button | Fixed: chip and words stand beside the rivals; the Atomic button has its own place. The buttons RAY and SWEEP now have the names of the powers |
 | 10 | Settings on a phone | Five graphics levels in three rows | Fixed: one row |
-| 11 | All cards in play | The light "hatchling" skin of the HUD (cream, rounded, comic) next to a dark photorealistic world. A question of taste | for the owner |
-| 12 | Title screen | The right two thirds are nearly black; the monster is hard to make out | for the owner |
+| 11 | All cards in play | The light "hatchling" skin of the HUD (cream, rounded, comic) next to a dark photorealistic world. A question of taste | Choice 1 below |
+| 12 | Title screen | The right two thirds are nearly black; the monster is hard to make out | Choice 2 below |
+
+## Choices for the owner (nothing is switched on)
+
+1. **HUD in play**: `docs/art/r33/ui/choice_hud.jpg`, left as it is, right a plain dark one in the look of the menus. To try it: add `?hud=b` to the address. Computer screens only so far. Recommended: the right one. It covers less of the picture and looks the same as the menus; the price is that the HUD no longer changes its look as the monster grows.
+2. **Title screen**: `docs/art/r33/ui/choice_title.jpg`, left as it is, right with light on the monster. To try it: `?title=b`. Recommended: the right one.
+
+## Still open
+
+- Changing the buttons of a gamepad (Steam does it for its players).
+- The checklist of the story keeps its cream card in the present HUD.
+- On a phone the first lesson (three bubbles) and the coach are two different looks.
+- Nobody new to the game has tried the coach.
