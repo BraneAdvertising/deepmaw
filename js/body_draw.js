@@ -8,6 +8,7 @@ import { clamp, lerp, smoothstep } from './util.js';
 import { LO } from './model_fx.js';
 import { skel, sitesOf, siteMat } from './melee_rig.js';
 import { GORE, bmOf } from './bitemarks.js';
+import { KZN } from '../kaiju/runtime.js';
 
 export const NW = 8, NP = 6;            // wounds and limbs a shader knows
 const ANG = 22, SC = 8;                 // points around a bowl or a stump; range of the packed axis points
@@ -213,7 +214,8 @@ export function nearSite(c, x, y, z) { const S = sitesOf(c); let b = -1, bd = 1e
 // ------------------------------------------------------------------------------------------------ the torn piece: the real limb (or patch of hide), frozen in the pose it had
 /** plain materials of the piece, with the creature's own textures */
 export function propMat(c, name) {
-  const U = bodyOf(c), P = U.pm || (U.pm = {}); if (P[name]) return P[name]; const s = c.mats.find((m) => m.name === name) || c.mats[0]; const m = (P[name] = new THREE.MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, metalnessMap: s.metalnessMap, emissiveMap: s.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: s.roughness, metalness: s.metalness, side: THREE.DoubleSide })); m.name = 'piece_' + name; return m;
+  const U = bodyOf(c), P = U.pm || (U.pm = {}); if (P[name]) return P[name]; const s = c.mats.find((m) => m.name === name) || c.mats[0]; const m = (P[name] = new THREE.MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, metalnessMap: s.metalnessMap, emissiveMap: s.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: s.roughness, metalness: s.metalness, side: THREE.DoubleSide })); m.name = 'piece_' + name;
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = KZN + sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.split('texture2D( normalMap, vNormalMapUv ).xyz').join('kzN( texture2D( normalMap, vNormalMapUv ).xyz )')); }; m.customProgramCacheKey = () => 'kz-piece'; return m;   /* SPEED: normal maps without blue (js/bc7.js) */
 }
 const _m = new M4(), _mb = new M4(), _mi = new M4();
 /** limb k from s on (or, k < 0, the hide inside wound w) as a Group in a frame at the tear: +X along the limb (or out of the skin), 1 unit = the victim's R. Null when there is nothing */

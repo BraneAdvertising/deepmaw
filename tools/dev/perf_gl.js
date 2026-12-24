@@ -3,7 +3,7 @@
 module.exports = () => {
   const P = WebGL2RenderingContext.prototype, M = (window.__glm = { tex: new Map(), rb: new Map(), buf: new Map(), up: 0, upBuf: 0 });
   const bpp = { 0x8058: 4, 0x8C43: 4, 0x8C41: 3, 0x8051: 3, 0x881A: 8, 0x881B: 6, 0x8814: 16, 0x8815: 12, 0x822D: 2, 0x822F: 4, 0x822E: 4, 0x8230: 8, 0x8229: 1, 0x822B: 2, 0x8C3A: 4, 0x8059: 4, 0x81A5: 2, 0x81A6: 4, 0x8CAC: 4, 0x88F0: 4, 0x8CAD: 8, 0x1908: 4, 0x1907: 3, 0x8D7C: 4, 0x8D70: 16, 0x8D76: 8, 0x8235: 4, 0x8236: 4, 0x8C3D: 4,
-    0x83F0: 0.5, 0x83F1: 0.5, 0x83F2: 1, 0x83F3: 1, 0x8E8C: 1, 0x8E8D: 1 };
+    0x83F0: 0.5, 0x83F1: 0.5, 0x83F2: 1, 0x83F3: 1, 0x8E8C: 1, 0x8E8D: 1, 0x8DBD: 1, 0x8DBB: 0.5 };
   const B = { 3553: 32873, 34067: 34068, 32879: 32874, 35866: 35869 }, T = (t) => (t >= 34069 && t <= 34074 ? 34067 : t), cur = (gl, t) => gl.getParameter(B[T(t)] || 32873);
   const note = (gl, t, l, f, w, h, d) => { const x = cur(gl, t); if (!x) return; let e = M.tex.get(x); if (!e) M.tex.set(x, (e = { s: {}, w: 0, h: 0, f })); if (l === 0) { e.w = w; e.h = h; e.f = f; e.d = d; } e.s[t + '/' + l] = w * h * d * (bpp[f] || 4); };
   const o = {}; for (const k of ['texImage2D', 'texImage3D', 'texStorage2D', 'texStorage3D', 'compressedTexImage2D', 'generateMipmap', 'deleteTexture', 'renderbufferStorage', 'renderbufferStorageMultisample', 'deleteRenderbuffer', 'bufferData', 'bufferSubData', 'deleteBuffer', 'texSubImage2D']) o[k] = P[k];

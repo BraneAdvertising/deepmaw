@@ -30,8 +30,11 @@ export const takeGltf = (key, load) => take(gl, key, load);
 export const giveGltf = (key) => give(gl, key);
 /** a side map shared by every creature of that form (flipY false, sRGB for colour maps, as kaiju/runtime.js loads them) */
 const loader = new THREE.TextureLoader();
-export const sideTex = (url, srgb) => take(tx, url, () => loader.loadAsync(url).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }));
-export const giveTex = (url) => give(tx, url);
+/* SPEED: these maps are the same file for the forms 0 and 1, and for 2 and 3: fetched and held once (tools/test/speed.js compares the files) */
+export const SAME = { deepmaw: ['order', 'charge_emissive', 'wounded_emissive'], skritch: ['order', 'wounded_emissive'] };
+export const sameAs = (url) => { const m = /(deepmaw|skritch)_f([13])(_lo)?_(\w+)\.webp$/.exec(url); return m && SAME[m[1]].includes(m[4]) ? url.slice(0, m.index) + `${m[1]}_f${m[2] - 1}${m[3] || ''}_${m[4]}.webp` : url; };
+export const sideTex = (u0, srgb, url = sameAs(u0)) => take(tx, url, () => loader.loadAsync(url).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }));
+export const giveTex = (url) => give(tx, sameAs(url));
 
 function freeGltf(g) {
   const seen = new Set();

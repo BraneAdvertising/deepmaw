@@ -18,6 +18,7 @@ import { bindKaiju } from '../kaiju/runtime.js';
 import { growthM } from './monsterModel.js';
 import { fleshOut } from './flesh.js';   /* ULTRA lane: finer bodies, scutes, horns */
 import { pickForm, takeGltf, giveGltf, sideTex, giveTex, collect } from './kaijuAssets.js';   /* phone set, shared GLB parses / side maps, freeing */
+import { canPack, pack as packTex } from './bc7.js';   /* SPEED: maps compressed on the graphics card */
 import { kzCosmic } from './kaijuCosmic.js';   /* chapters 12-13: the space look */
 import { bitePatch } from './bitemarks.js';   /* MELEE lane: bite marks in the skin */
 import { bodyPose } from './body_pose.js';   /* BODY: limping, crawling, headless; last of all poses */
@@ -32,6 +33,7 @@ const qp = typeof location !== 'undefined' ? new URLSearchParams(location.search
 export const KAIJU_ON = qp !== '0';   /* the rigged kaiju models are on in every build (main and beta); ?kaiju=0 falls back to the procedural monsters */
 const SPECIES = ['deepmaw', 'ferrox', 'gormaul', 'skritch'], QUAD = { gormaul: 1, skritch: 1 };
 const MAPS = ['wounded_basecolor', 'wounded_normal', 'wounded_orm', 'wounded_emissive', 'charge_emissive', 'order'];
+const PACK = { map: false, roughnessMap: false, metalnessMap: false, aoMap: false, wounded_orm: false, emissiveMap: false, normalMap: true, wounded_basecolor: false, wounded_emissive: false, charge_emissive: false, wounded_normal: true, order: true };   /* true: BC5 (red and green only) */
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const kaijuStats = { loads: 0, fails: 0, swaps: 0, prefetch: 0, prepMs: 0, ms: 0, frames: 0, log: [] };
 let pack = null, game = null; const live = new Set();
@@ -84,9 +86,11 @@ async function warm(c) {
   const G = game, r = G && G.renderer; if (!r || !G.camera) return;
   const rt = G.composer && G.composer.readBuffer, sc = G.scene, un = bodyWarm(c);
   try { if (rt) r.setRenderTarget(rt); const p = r.compileAsync(c.scene, G.camera, sc); if (rt) r.setRenderTarget(null); await p; } catch (e) { if (rt) r.setRenderTarget(null); /* the first frame compiles it */ } un();
-  const seen = new Set(); const up = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); try { r.initTexture(t); } catch (e) { /* drawn later */ } } };
-  for (const m of c.mats) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) up(m[k]);
-  if (c.U) for (const k of MAPS) up(c.U[k] && c.U[k].value);
+  /* SPEED: a quarter of the memory: colours, roughness and metal as BC7, normals and the order map (two channels each) as BC5. Ultra keeps them as they are.
+     In the middle of play one map a frame, not a form's ten (200 MB) in one */
+  const seen = new Set(), bc = !(G.Q && G.Q.ultra) && canPack(r), up = async (t, k) => { if (!t || !t.isTexture || seen.has(t)) return; seen.add(t); if (G.state === 'play' && !r.properties.get(t).__webglTexture) await new Promise((q) => setTimeout(q, 24)); try { r.initTexture(t); if (bc && PACK[k] !== undefined) packTex(r, t, PACK[k]); } catch (e) { /* drawn later */ } };
+  for (const m of c.mats) for (const k of ['roughnessMap', 'metalnessMap', 'aoMap', 'map', 'normalMap', 'emissiveMap']) await up(m[k], k);
+  if (c.U) for (const k of MAPS) await up(c.U[k] && c.U[k].value, k);
 }
 
 /** Monster constructor: give a monster's procedural model a kaiju slot (nothing is loaded here) */
