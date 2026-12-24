@@ -3247,3 +3247,12 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Weak: windows are dark, nobody sits inside; the steps of the mesh show at the edge of the rear lamps; the van's side stripe and lamp overlap; only a flattened car, no dents; far away a fire engine has the outline of a short bus. The headlight pool of the look lane still knows only car and bus.
 - Not verified: a real graphics card, blue lights in motion, a flattened car of the new kinds by eye, online (SameTest numbers change), the exported game.
 - Not started: road surface and crossings, lamps and signs, shop fronts, doors, waiting at crossings, dogs and pigeons, 600 cars and 3000 people.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 6: effects, army and debris in every scene
+- Goal (lead): Fx, ArmyView and DebrisView also in Story, Survival and Online, in one shared place. port/next 564077b merged.
+- godot/game/World/Stage.cs makes, feeds and draws all three; Main's own wiring is gone. A scene that has a Stage has them. Stage.Fights and Stage.Troops: for scenes whose fight and army are not in World.Match (online: core/Net). Stage.Fx.Water: where there are Splashes (Main, Online). Stage.Effects(blend, dt): for pictures that play ahead without drawing.
+- KaijuView marks its bodies itself (Fx.Body), also forms that are made later.
+- Seen: Story chapter 3 at 15 s, Survival at 25 s, Online as host at R 14 (a jet of the army in the sky), Main (tank blown up). No error or exception of ours in the logs.
+- godot/test: 191 PASS, 0 FAIL. No core file differs from port/next.
+- Not verified: a blast, ray or shot in Story, Survival or Online by eye (they ran without one in the picture); a guest online; the cost in these scenes; shells on water in Story and Survival (no Splashes there: nothing is seen).
+- Next: soldiers, as soon as the fight lane has Army.Soldiers.
