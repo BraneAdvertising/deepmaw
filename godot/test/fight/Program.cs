@@ -5,6 +5,7 @@ string mode = args.Length > 0 ? args[0] : ""; int num = args.Length > 1 ? int.Pa
 void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 var all = Enum.GetValues<Species>();
 
+if (args.Length > 0 && args[0] == "jaws") { Jaws.Print(args.Length > 1 ? int.Parse(args[1]) : 48, args.Length > 2); return 0; }
 if (mode == "character") { Character.Print(); return 0; }
 if (mode == "army") { ArmyChecks.Run(Check); HouseChecks.Run(Check); SeizeChecks.Run(Check); SeaChecks.Run(Check); return bad; }   // only police and army
 if (mode == "table")
