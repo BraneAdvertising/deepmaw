@@ -5662,3 +5662,9 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Faces filmed after all: DEEPMAW, GORMAUL and SKRITCH roar with bared teeth, lips and tongue: nothing to add. A blow hardly showed: now the mouth is torn open and the head jerks aside for about half a second (Mover.Face.cs, ache; a quarter of it while they attack). Picture: docs/art/port/kaiju_faces2.jpg.
 - Tests, on the merge 37f02284 (port/next of 23:20): test/fight all passed, net_test all passed (691 PASS). godot/test 457 passed, 0 failed, run again after the faces.
 - Not verified: gallop and knuckles in the running game and online; FERROX's face; a graphics card; a person playing.
+## 2026-12-24, port, city lane (branch h33/build), part 26: the quay in the first town; shops with something behind the glass
+
+- `core/City/Town.cs`: the step rule of part 25 holds for every quay, also at home. Chapter 9 keeps its end (276 m), so no number was stored anew. Tests: city 34, story 72, same 24 passed, 0 failed.
+- `shaders/city/front.gdshaderinc`: behind each shop window and door lies a room 3.4 m deep with shelves, goods, tiles and lamps, worked out along the line of sight, for whole and torn houses; up to 55 m, faded out at 90. No geometry: 1,609,941 triangles and 429 draw calls by day, 1,597,644 and 465 at night, both the same before and after. Our own work, no foreign parts.
+- Pictures before (left) and after (right), R 1, noon and night: docs/art/port/city_15.jpg.
+- Not verified: the cost of the longer shader on a real card; the look in motion; phones or weak cards.

@@ -160,6 +160,7 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
         int start = n; for (int k = Outer(z - r), k1 = Outer(z + r); k <= k1; k++) for (int c = Outer(x - r), c1 = Outer(x + r); c <= c1; c++) if (outer[k * OuterN + c] is { } l) foreach (int i in l)
                     { if (n == found.Length) return n; var b = Buildings[i]; if (b.Down > 0 || MathF.Abs(x - b.X) > b.W / 2 + r || MathF.Abs(z - b.Z) > b.D / 2 + r || found[start..n].Contains(i)) continue; found[n++] = i; } return n;
     }
+    static readonly int Quay = Kind.Shape("quay");
     public void Collide(ref float x, ref float z, float radius, float y0, float y1)
     {
         Span<int> f = stackalloc int[64]; var all = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Buildings);
@@ -167,7 +168,7 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
         {
             int n = Near(x, z, radius, f); bool moved = false; for (int k = 0; k < n; k++)
             {
-                ref var b = ref all[f[k]]; float step = f[k] >= Here ? 0.4f * radius : 0; /* only in the far towns: in the first one it changed the course of chapter 9 */ if (y0 + step > b.Y + b.H - 0.3f || f[k] >= Here && Mouthful(f[k], Growth.EatMax * 2 * radius)) continue; /* the body of a monster is half its R; whoever can swallow the block is not stopped by it */ if (Opened.TryGetValue(f[k], out var o)) { moved |= o.Collide(ref x, ref z, radius, y0, y1, step); continue; } float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
+                ref var b = ref all[f[k]]; float step = f[k] >= Here || b.Shape >= Quay && b.Shape < Quay + 4 ? 0.4f * radius : 0; /* the far towns and every quay; for all houses of the first town it changed the course of chapter 9 */ if (y0 + step > b.Y + b.H - 0.3f || f[k] >= Here && Mouthful(f[k], Growth.EatMax * 2 * radius)) continue; /* the body of a monster is half its R; whoever can swallow the block is not stopped by it */ if (Opened.TryGetValue(f[k], out var o)) { moved |= o.Collide(ref x, ref z, radius, y0, y1, step); continue; } float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
                 if (l > 1e-8f) { l = MathF.Sqrt(l); x += ex / l * (radius - l); z += ez / l * (radius - l); }
                 else if (hw - MathF.Abs(dx) < hd - MathF.Abs(dz)) x = b.X + (dx < 0 ? -hw - radius : hw + radius); else z = b.Z + (dz < 0 ? -hd - radius : hd + radius);
             }
