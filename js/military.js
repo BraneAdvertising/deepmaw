@@ -92,8 +92,8 @@ export class MilSys {
     this.g = g; this.story = story; this.o = o; this.t = 0; this.night = g.cfg && g.cfg.mood === 'night'; this.alert = o.alert || 0; this.troops = []; this.squads = []; this.seq = 0; this.radio = []; this.lk = null; this.lastSeen = -1e9; this.seenNow = false; this.seenEver = false; this.spotGap = -1e9; this.cineGap = -1e9;
     this.dispT = o.firstSquad ?? 12; this.beats = new SvBeats(g); this.soldiersEaten = 0; this.wasHot = false; this.flags = {};
     this.group = new THREE.Group(); this.group.name = 'military'; g.scene.add(this.group);
-    this.tracers = []; const tm = new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }), tg = new THREE.BoxGeometry(0.05, 0.05, 1);
-    for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(tg, tm); m.visible = false; m.frustumCulled = false; m.userData.life = 0; this.group.add(m); this.tracers.push(m); }
+    this.tracers = []; const tm = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 3, 1.1), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), tg = new THREE.CylinderGeometry(0.03, 0.008, 1, 5); tg.rotateX(Math.PI / 2);
+    for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(tg, tm); m.visible = false; m.frustumCulled = false; m.userData.life = 0; m.userData.a = new THREE.Vector3(); m.userData.b = new THREE.Vector3(); this.group.add(m); this.tracers.push(m); }
     const q = markTex('?', '#ffd23a'), x = markTex('!', '#ff4a3a'); this.markMat = q ? { q: new THREE.SpriteMaterial({ map: q, depthTest: false, transparent: true }), x: new THREE.SpriteMaterial({ map: x, depthTest: false, transparent: true }) } : null;
     this.unhook = hookCarve(g, (ax, ay, az, bx, by, bz, r, culprit) => { if (culprit && culprit === g.player) this.onCarve(ax, ay, az, bx, by, bz, r, culprit); });
   }
@@ -163,7 +163,7 @@ export class MilSys {
     g.fire('missile', { x: _v.x, y: _v.y, z: _v.z }, P, null); g.fx.smoke(_v.x - Math.sin(e.yaw) * 1.2, _v.y, _v.z - Math.cos(e.yaw) * 1.2, 1.4, 3, 0xaaaaaa);
     if ((this.rkSay = (this.rkSay || 0) - 1) <= 0) { this.rkSay = 3; this.say('TROOPER: Rocket out!'); }
   }
-  tracer(a, b) { const t = this.tracers.find((x) => !x.visible) || this.tracers[0]; const len = a.distanceTo(b); t.position.copy(a).lerp(b, 0.5); t.lookAt(b); t.scale.set(1, 1, len); t.visible = true; t.userData.life = 0.06; }
+  tracer(a, b) { const t = this.tracers.find((x) => !x.visible) || this.tracers[0]; const u = t.userData, len = a.distanceTo(b); u.a.copy(a); u.b.copy(b); u.len = len; u.s = 0; u.life = len / 260; t.position.copy(a); t.lookAt(b); t.scale.set(1, 1, Math.min(4.5, len)); t.visible = true; }   /* a round on its way: a short streak at 260 m a second, not a line from gun to target */
   setMark(tr, kind) {
     if (!this.markMat) return; if (!kind) { if (tr.mark) tr.mark.visible = false; return; }
     if (!tr.mark) { tr.mark = new THREE.Sprite(this.markMat.q); tr.mark.scale.set(0.6, 0.6, 1); tr.mark.position.set(0, 2.35, 0); tr.mark.renderOrder = 9; tr.h.root.add(tr.mark); }
@@ -240,7 +240,7 @@ export class MilSys {
   tickArmy(dt) {
     const g = this.g, P = g.player; if (!P) return; this.t += dt; this.seenNow = false;
     for (const tr of this.troops) this.tickTrooper(tr, dt);
-    for (const t of this.tracers) if (t.visible && (t.userData.life -= dt) <= 0) t.visible = false;
+    for (const t of this.tracers) if (t.visible) { const u = t.userData; if ((u.life -= dt) <= -0.02) t.visible = false; else { u.s = Math.min(u.len, u.s + 260 * dt); const l = Math.min(4.5, u.s); t.scale.z = Math.max(0.3, l); t.position.copy(u.a).lerp(u.b, Math.max(0, u.s - l * 0.5) / Math.max(0.01, u.len)); } }
     const ago = this.t - this.lastSeen;
     if (!this.seenNow && ago > 12 && this.alert > 0) this.alert = Math.max(this.o.alertFloor || 0, this.alert - dt * (this.alert > 2 ? 0.06 : 0.04));
     const hot = this.alert >= 2; if (this.wasHot && !hot && this.seenEver) this.onLost(); this.wasHot = hot;

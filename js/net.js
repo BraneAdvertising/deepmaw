@@ -17,6 +17,8 @@ const CASTS = ['roar', 'dash', 'stomp', 'whirl', 'bite'];
 const LV = ['roar', 'dash', 'stomp', 'regen', 'breath', 'whirl'], CNT = ['life', 'vehicle', 'structure', 'nature', 'energy', 'military'];
 const f3 = (v) => Math.round(v * 1000) / 1000, f6 = (v) => +(+v).toPrecision(7);
 
+/** the hooks of a match (Net.attach, Coop) out of the game again: they stayed for good, so a second match told everything twice and the old monsters were never let go */
+export function unhook(g) { for (const [o, k] of [[g, 'swallow'], [g, 'end'], [g.scale, 'swap']]) if (o && Object.hasOwn(o, k) && o[k].net) delete o[k]; }
 /** a 4-letter match code without look-alike letters */
 export function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
 export function cleanCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); }
@@ -52,7 +54,7 @@ class RemoteBrain {
     if (!sameTier) this.snapNext = true;
     let live = (now() - s.at) / 1000 < 0.45; if (m.intro <= 0 && sameTier) { this.snap = this.snapNext; live = follow(m, this, x, z, yaw, vx, vz, s.at, this.net.trip, dt); this.snapNext = false; }
     m.faceYaw = fy; m.aimYaw = ay ?? undefined; m.aimPit = ap ?? undefined; m.in.x = live ? ix : 0; m.in.z = live ? iz : 0; m.in.look = live ? look : 0; rayHere(m, br, live);
-    { const sw = m.swim, q = s.sw; if (sw) { if (q && sameTier) { sw.dive = !!(q[0] || q[2]); if (s !== this.sy) { const p = this.sy, w = p && p.sw && s.at > p.at ? (q[1] - p.sw[1]) / Math.max(0.04, (s.at - p.at) / 1000) : 0; this.vy = p ? this.vy + (w - this.vy) * 0.5 : 0; this.sy = s; } sw.netY = sw.dive ? +q[1] + 0.45 * this.vy : null; /* a swimmer eases towards a depth (js/swim.js stepFree): aimed that far ahead it arrives in time */ /* also while it still rises: it was drawn afloat here and hidden there */ } else sw.netY = null; } }   /* SWIM: the other monster's dive and its depth (absent from an older build: it swims at the surface) */
+    { const sw = m.swim, q = s.sw; if (sw) { if (q && sameTier) { sw.dive = !!q[0]; if (s !== this.sy) { const p = this.sy, w = p && p.sw && s.at > p.at ? (q[1] - p.sw[1]) / Math.max(0.04, (s.at - p.at) / 1000) : 0; this.vy = p ? this.vy + (w - this.vy) * 0.5 : 0; this.sy = s; } if (q[0] || q[2]) { const t = Math.min(0.3, (now() - s.at) / 1000 + this.net.trip); m.y += (+q[1] + this.vy * t - m.y) * (1 - Math.exp(-12 * dt)); sw.netY = sw.dive ? m.y + this.vy / 3 : null; } else sw.netY = null; /* followed like its place; js/swim.js stepFree turns the rest (a third of the speed ahead) back into that speed, so it goes on evenly between reports */  } else sw.netY = null; } }   /* SWIM: the other monster's dive and its depth (absent from an older build: it swims at the surface) */
     // abilities the other PC's monster used: counters, so a dropped update loses nothing
     const c = s.c || []; if (!this.seen) this.seen = c.slice();
     for (let i = 0; i < CASTS.length; i++) { const n = c[i] | 0; if (n > (this.seen[i] | 0)) { this.seen[i] = n; mirrorCast(m, CASTS[i], fy); } }
@@ -65,17 +67,19 @@ export class Net {
     this.role = role; this.host = role === 'host'; this.guest = !this.host; this.code = code; this.tr = tr;
     this.ph = 'lobby'; this.pal = 'deepmaw'; this.cfg = null; this.peer = null; this.peerState = null; this.peerAt = 0; this.g = null;
     this.cnt = { roar: 0, dash: 0, stomp: 0, whirl: 0, bite: 0 }; this.ev = []; this.evN = 0; this.evSeen = 0; this.allowAsc = false; this.allowSwallow = false; this.allowEnd = false;
-    this.onChange = null; this.lost = false; this.closed = false; this.n = 0; this.trip = 0; this.echo = null; this.goneAt = 0; this.weak = false; this.bgAt = 0; this.slim = 0;
+    this.onChange = null; this.lost = false; this.closed = false; this.n = 0; this.trip = 0; this.echo = null; this.goneAt = 0; this.weak = false; this.bgAt = 0; this.slim = 0; this.id = Math.random().toString(36).slice(2, 10); this.seat = null; this.full = false; this.strayAt = 0;
     tr.onPeers((list) => this.hear(list));
     this.iv = setInterval(() => this.tick(), 1000 / HZ);
   }
   get other() { return this.host ? 'g' : 'h'; }
   hear(list) {
-    const o = list.find((p) => p.dm && p.dm.v === V && p.dm.r === this.other && p.dm.code === this.code);
+    let o = null; const all = list.filter((p) => p.dm && p.dm.v === V && p.dm.r === this.other && p.dm.code === this.code);
+    if (this.host) { o = all.find((p) => p.dm.id === this.seat); if (!o && (this.ph === 'lobby' || this.lost)) o = all[0] || null; if (o && this.ph === 'lobby') this.seat = o.dm.id; }   /* the first who comes has the seat, and keeps it for the match */
+    else { o = all.find((p) => p.dm.to === this.id) || all[0] || null; const f = !!(o && o.dm.to && o.dm.to !== this.id); if (f !== this.full) { this.full = f; this.onChange && setTimeout(() => this.onChange(), 0); } }
     const was = this.peer; this.peer = o ? o.dm : null;
     if (o) { const t = now(); if (o.dm.n !== this.hn || o.dm.n === undefined) { this.hn = o.dm.n; this.peerAt = t; this.echo = o.dm.ts === undefined ? null : [o.dm.ts, t]; if (o.dm.te) { const r = (t - o.dm.te[0] - o.dm.te[1]) / 2000; if (r >= 0 && r < 2) this.trip = this.trip ? this.trip + (r - this.trip) * 0.1 : r; } }
       this.goneAt = 0; if (this.weak) { this.weak = false; this.say('CONNECTED AGAIN', '', 'ability'); } if (this.g && this.ph === 'play' && !this.lost && !!o.dm.pz !== !!this.pz) { this.pz = !!o.dm.pz; if (this.pz) this.say('YOUR FRIEND PAUSED', 'The match goes on', 'tier'); }
-      if (o.dm.me) this.peerState = { me: o.dm.me, c: o.dm.c, tier: o.dm.tr | 0, at: this.peerAt, sw: Array.isArray(o.dm.sw) ? o.dm.sw : null }; if (this.host && this.world && o.dm.w) this.heardW = o.dm.w; if (o.dm.b && this.houses && this.g && this.ph === 'play') this.heardB = o.dm.b; if (this.co) this.co.hear(o.dm); if (this.guest) this.fromHost(o.dm); if (o.dm.bye && this.ph === 'play' && !this.lost) this.peerLost(); }
+      if (o.dm.me) this.hadMe = true; if (o.dm.me) this.peerState = { me: o.dm.me, c: o.dm.c, tier: o.dm.tr | 0, at: this.peerAt, sw: Array.isArray(o.dm.sw) ? o.dm.sw : null }; if (this.host && this.world && o.dm.w) this.heardW = o.dm.w; if (o.dm.b && this.houses && this.g && this.ph === 'play') this.heardB = o.dm.b; if (this.co) this.co.hear(o.dm); if (this.guest) this.fromHost(o.dm); if (o.dm.bye && this.ph === 'play' && !this.lost) this.peerLost(); }
     else if (!this.goneAt) this.goneAt = now();
     if (!!was !== !!this.peer || (o && was && (was.ph !== o.dm.ph || was.pal !== o.dm.pal || was.gm !== o.dm.gm))) this.onChange && this.onChange();
   }
@@ -88,7 +92,7 @@ export class Net {
   /** what this PC tells the other, 20 times a second. bye: the last word before leaving */
   tick(bye) {
     if (!bye) this.behind();
-    if (this.closed) return; const g = this.g, s = { v: V, r: this.host ? 'h' : 'g', code: this.code, ph: this.ph, pal: this.pal, lk: this.look || 'hoodie', gm: this.gm || 'duel', q: this.q, n: ++this.n, ts: Math.round(now()) };   /* lk: the survivor look, gm: the host's game (duel / coop) */
+    if (this.closed) return; const g = this.g, s = { v: V, r: this.host ? 'h' : 'g', code: this.code, ph: this.ph, pal: this.pal, lk: this.look || 'hoodie', gm: this.gm || 'duel', q: this.q, id: this.id, to: this.host ? this.seat : undefined, n: ++this.n, ts: Math.round(now()) };   /* lk: the survivor look, gm: the host's game (duel / coop) */
     if (bye === true) s.bye = 1; if (this.echo) s.te = [this.echo[0], Math.round(now() - this.echo[1])];   /* n: every report differs (a player who stands still is not a silent one); ts, te: the round trip */
     if (this.cfg && this.host && this.ph !== 'play' && this.ph !== 'end') s.cfg = this.cfg; if (g && g.paused) s.pz = 1;
     if (g && g.player && (this.ph === 'play' || this.ph === 'end')) {
@@ -104,6 +108,8 @@ export class Net {
     if (this.co && s.me) this.co.report(s);   /* co-op: survivor state, revives; the host adds the monsters and the evacuation */
     if (this.slim > 0) { this.slim--; delete s.b; if (s.ev) s.ev = s.ev.slice(-3); }
     this.tr.send(s, (e) => { if (!this.slim) console.warn('net: a report was refused', e.message); this.slim = 40; });   /* the room takes 4096 bytes at most and keeps the old report otherwise: the friend would see a frozen world. Two seconds without what can wait */
+    /* it is there but no longer in this match (the page was loaded again, the world could not be built) */
+    if (this.ph === 'play' && g && !this.lost && !bye && this.peer && !this.peer.me) { if (!this.strayAt) this.strayAt = now(); else if (now() - this.strayAt > (this.hadMe ? 3000 : 15000)) this.peerLost(); } else this.strayAt = 0;
     // silence: the other PC closed the page or lost its connection
     if (this.ph === 'play' && g && !this.lost && !bye) { const q = (now() - this.peerAt) / 1000; if (q > LOST_S || (this.goneAt && now() - this.goneAt > GONE_S * 1000)) this.peerLost(); else if (q > WEAK_S && !this.weak) { this.weak = true; this.say('CONNECTION LOST', 'Waiting for your friend\u2026', 'hurt'); } }
   }
@@ -126,6 +132,7 @@ export class Net {
   }
   /** after Game.build: hook the session */
   attach(g) {
+    unhook(g);
     this.g = g; g.net = this; this.ph = 'built'; this.lost = this.weak = this.pz = false; this.auth = null; this.ev = []; this.evN = 0; this.evSeen = 0; this.cnt = { roar: 0, dash: 0, stomp: 0, whirl: 0, bite: 0 };
     this.houses = new NetHouses(g); this.co = this.world = null; if (g.cfg && g.cfg.coop) { this.co = new Coop(this, g); return; }   /* co-op Survival: js/coop.js hooks the session */
     const me = g.player, other = g.monsters.find((m) => m !== me); this.me = me; this.rm = other;
@@ -133,14 +140,14 @@ export class Net {
     const oc = me.cast.bind(me); me.cast = (id) => { const r = oc(id); if (r) this.cnt[id]++; return r; };
     const ob = me.bite.bind(me); me.bite = () => { const c0 = me.cd.bite; ob(); if (me.cd.bite > c0 + 0.01) this.cnt.bite++; };
     if (this.host) {
-      const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) this.event('sw', a.id, o.id); };
-      const en = g.end.bind(g); g.end = (kind, msg) => { if (g.ended) return; const win = kind === 'victory' ? 0 : kind === 'defeat' ? 1 : -1; this.event('end', win, isStarMsg(msg) ? 'star' /* the universe stage's star ending (js/starform.js) */ : /time/i.test(msg) ? 'time' : /outgrew|behind/i.test(msg) ? 'outgrown' : /lost/i.test(msg) ? 'lost' : 'swallow'); this.ph = 'end'; en(kind, msg); };
-      const sp = g.scale.swap.bind(g.scale); g.scale.swap = (pack) => { this.event('asc', pack.id, g.monsters.map((m) => [m.id, m.x, m.z, m.yaw, m.mass, m.massTarget])); const r = sp(pack); if (this.world) this.world.tier(pack.id); return r; };
+      const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) this.event('sw', a.id, o.id); }; g.swallow.net = true;
+      const en = g.end.bind(g); g.end = (kind, msg) => { if (g.ended) return; const win = kind === 'victory' ? 0 : kind === 'defeat' ? 1 : -1; this.event('end', win, isStarMsg(msg) ? 'star' /* the universe stage's star ending (js/starform.js) */ : /time/i.test(msg) ? 'time' : /outgrew|behind/i.test(msg) ? 'outgrown' : /lost/i.test(msg) ? 'lost' : 'swallow'); this.ph = 'end'; en(kind, msg); }; g.end.net = true;
+      const sp = g.scale.swap.bind(g.scale); g.scale.swap = (pack) => { this.event('asc', pack.id, g.monsters.map((m) => [m.id, m.x, m.z, m.yaw, m.mass, m.massTarget])); const r = sp(pack); if (this.world) this.world.tier(pack.id); return r; }; g.scale.swap.net = true;
     }
   }
   /** guest: ability levels come from the host's word only (this PC counts its own meals and used to announce a level, lose it 50 ms later and announce it again) */
   ward(m) { guard(m, m === this.me && this.world ? (l, a) => this.world.took(l, a) : null); m.unlockAbility = () => {}; m.dnN = m.stN = 0; m.dnOk = -9; }
-  begin() { this.ph = 'play'; this.peerAt = now(); if (this.co) this.co.begin(); }
+  begin() { this.hadMe = false; this.strayAt = 0; this.ph = 'play'; this.peerAt = now(); if (this.co) this.co.begin(); }
 
   // ---------------- guest: apply the host's word ----------------
   fromHost(dm) {

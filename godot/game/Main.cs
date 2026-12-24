@@ -45,7 +45,7 @@ public partial class Main : Node3D
         Player.Frenzy = new Frenzy();
         AddChild(new LookStandIn(Setup.Hour));
         AddChild(new IslandView(World.Island));
-        AddChild(sea = new SeaView(World.Island, new Core.Sea(World.Island)));
+        AddChild(sea = new SeaView(World.Island, World.Sea));
         AddChild(food = new FoodView(World.Food));
         AddChild(hero = new KaijuView(Player)); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); }
         AddChild(camera = new ChaseCamera(Player));
@@ -65,7 +65,7 @@ public partial class Main : Node3D
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         food.Apply(World.Events); camera.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, (float)delta); }
-        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
+        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
     }

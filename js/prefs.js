@@ -1,5 +1,6 @@
 // PREFS: the settings and the pause menu. One panel (index.html .mn-set, four short pages) serves the title screen and the pause menu: it moves to whichever is open.
 // Everything is saved in 'dm_settings'. Also here: the size of the interface on big screens (--uz), and the arrow keys in the pause, help and end screens.
+import { may as ultraMay } from './ultrarule.js';
 import { setGore } from './bitemarks.js';
 import { setMeter } from './framemeter.js';
 import { QUALITY } from './game.js';
@@ -29,13 +30,16 @@ export function initPrefs(game, audio, settings, save, o) {
 
   // ---- picture
   { const keys = Object.keys(QUALITY).filter((k) => k !== 'mobile' || o.touch || settings.q === 'mobile' /* a PC does not offer 'Mobile' */).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)), nm = (k) => (QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1);
-    $('m-q').innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${nm(k)}</button>`).join(''); const light = (q) => q === 'low' || q === 'mobile', q0 = light(settings.q); const say = (q) => { isOn('m-q', q); $('m-q-note').textContent = light(q) !== q0 ? 'Complete after you reload the game.' : QNOTE[q] || ''; };   /* LO (js/model_fx.js) is decided once, when the page loads */ say(settings.q);
-    $('m-q').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); say(settings.q); }); }
+    $('m-q').innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${nm(k)}</button>`).join(''); const light = (q) => q === 'low' || q === 'mobile', q0 = light(settings.q); /* LO (js/model_fx.js) is decided once, when the page loads */ const say = (q) => { isOn('m-q', q); $('m-q-note').textContent = light(q) !== q0 ? 'Complete after you reload the game.' : game.nextQ ? `${nm(game.nextQ)}: full effect from the next match, chapter or restart.` : QNOTE[q] || ''; }; say(settings.q); game.qNote = () => say(settings.q);   /* a level chosen while a world is up waits for the next one (Game.setQuality) */
+    $('m-q').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v === 'ultra' && settings.q !== 'ultra' && !ultraMay()) { if (game.state === 'play') $('m-q-note').textContent = 'Ultra opens when this computer has passed the performance test at Ultra. You find the test in the settings of the main menu.'; else o.bench('ultra'); return; }   /* js/ultrarule.js */
+      settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); say(settings.q); });
+    window.addEventListener('dm-ultra-fail', () => { settings.q = 'high'; save(); say('high'); game.hud.toast('ULTRA IS TOO SLOW HERE', 'This computer cannot hold it. The next match starts at High.'); }); }
   const showW = () => isOn('m-win', document.fullscreenElement ? 1 : 0); document.addEventListener('fullscreenchange', showW); showW(); if (!document.fullscreenEnabled || DESK) $('m-win').closest('.mn-row').style.display = 'none';   /* the desktop app brings its own Display row (js/platform.js) */
   $('m-win').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; try { const p = b.dataset.v === '1' ? document.documentElement.requestFullscreen() : document.fullscreenElement && document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* not allowed here */ } });
   if (DESK) $('m-cap-row').style.display = 'none'; else {   /* frame limit: frames that come too early are skipped */
     const frame = game.raf; let due = 0, per = 0; const limited = (ts) => { if (!per) return frame(ts); if (ts < due - 1.5) { requestAnimationFrame(limited); return; } due = Math.max(due + per, ts); return frame(ts); };
-    seg('m-cap', [0, 30, 60, 120].includes(settings.cap) ? settings.cap : 0, (v) => { settings.cap = +v; per = settings.cap ? 1000 / settings.cap : 0; if (per && game.raf === frame) game.raf = limited; game.capMs = per; if (game.governor) { game.governor.cap = per; game.governor.reset(); } }); }
+    seg('m-cap', [0, 30, 60, 120].includes(settings.cap) ? settings.cap : 0, (v) => { settings.cap = +v; per = settings.cap ? 1000 / settings.cap : 0; if (per && game.raf === frame) game.raf = limited; game.userCap = per; /* not game.capMs: that gate on top of this one dropped every second frame that was due (20 fps for 30) */ if (game.governor) { game.governor.cap = per; game.governor.reset(); } }); }
   range('m-fov', or(settings.fov, 62), (v) => v + '\u00b0', (v) => { settings.fov = v; game.fovSet = v; });
   seg('m-ui', settings.ui || 1, (v) => { settings.ui = own = +v || 1; fitUi(); });
   seg('m-bw', settings.bw ? 1 : 0, (v) => { settings.bw = +v; document.body.classList.toggle('bw', v === '1'); });

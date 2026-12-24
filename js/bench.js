@@ -1,11 +1,12 @@
 /* PERFORMANCE TEST (round 33): Settings, "Performance test", or ?bench=1. Six fixed scenes in two worlds built from one seed; the camera and the monsters follow fixed paths in real time, so a slow
    machine shows fewer frames of the same film and finishes in the same time. Per scene: frames per second, the slowest 1 %, the worst frame, how long the processor (CPU) and the graphics card (GPU) worked
    on a frame, the speed without the limit of the display ("flat out": the same picture drawn again and again), draw calls, triangles, hitches and shaders compiled in play.
-   Nothing is stored and nothing is sent. The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
+   Nothing is sent; only whether the computer passed at Ultra is kept (js/ultrarule.js). The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
 import { rToMass } from './util.js';
 import { SEA } from './world.js';
 import { LO } from './model_fx.js';
 import { QUALITY } from './game.js';
+import { passed } from './ultrarule.js';
 
 export const BENCH_V = 1;
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k);
@@ -107,7 +108,7 @@ export async function runBench(g, o = {}) {
   const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   let err = null;
   try {
-    Math.random = rngOf(4242); if (o.q && o.q !== g.quality) g.setQuality(o.q); g.governor.enabled = false; I.autoReset = false; let world = -1;
+    Math.random = rngOf(4242); if (o.q && o.q !== g.quality) g.setQuality(o.q); g.governor.enabled = false; sav.lv = g.governor.level; g.governor.force(0); /* SPEED: the test runs at full level whatever level the last match ended at */ I.autoReset = false; let world = -1;
     for (let i = 0; i < list.length && !J.stop; i++) {
       S = list[i];
       if (S.world !== world) { world = S.world; const s = S, t0 = performance.now(); S = null; say('Building the world…', i / list.length, true); await g.build(cfgOf(WORLDS[world]), (p) => say('Building the world… ' + Math.round(p * 100) + ' %', i / list.length, true)); load.push((performance.now() - t0) / 1000); if (J.stop) break;
@@ -133,9 +134,9 @@ export async function runBench(g, o = {}) {
   const gi = gpuInfo(gl), c = g.canvas, Q = g.Q, info = { q: Q.name, sea: ['old', 'plain', 'full'][Q.sea] || '', w: c.width, h: c.height, cw: window.innerWidth, ch: window.innerHeight, pr: +g.pr.toFixed(2), dpr: +(window.devicePixelRatio || 1).toFixed(2), hz: g.displayHz, msaa: Q.msaa, gpu: gi.name, soft: gi.soft, browser: browser(), cores: navigator.hardwareConcurrency || 0, timer: !!tm.x };
   /* everything back */
   document.removeEventListener('visibilitychange', vis); tm.dispose(); Math.random = sav.rnd; I.autoReset = sav.auto; for (const n in own) delete g[n]; camOff(); g.keys = {}; g.state = 'idle'; g.camera.fov = 62; try { g.audio.stopMusic(); if (g.audio.loop) g.audio.loop('breath', false); } catch (e) { /* no sound */ }
-  if (g.quality !== sav.q) g.setQuality(sav.q); else if (g.governor) { g.governor.enabled = true; g.governor.reset(); }
+  if (g.quality !== sav.q) g.setQuality(sav.q); else if (g.governor) { g.governor.force(sav.lv || 0); g.governor.enabled = true; g.governor.reset(); }
   g.raf = sav.raf; g.lastTs = performance.now(); requestAnimationFrame(g.raf); running = null;
-  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); res.text = report(res); return res;
+  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); if (info.q === QUALITY.ultra.name) { const v = passed(res); if (v) res.verdict.push(v); } res.text = report(res); return res;
 }
 export function stopBench() { if (running) running.stop = true; }
 

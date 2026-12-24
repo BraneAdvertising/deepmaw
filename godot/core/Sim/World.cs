@@ -13,6 +13,7 @@ public sealed class World
 {
     public const float Dt = 1f / 60f;
     public readonly Island Island;
+    public readonly Sea Sea;
     public readonly Food Food;
     public readonly List<Monster> Monsters = new();
     /// <summary>Lanes add their own systems here (people, traffic, police, buildings, story); they run in this order after the monsters.</summary>
@@ -29,7 +30,7 @@ public sealed class World
     public readonly MatchSetup Setup; public Modes.Match Match;
 
     public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; }
-    public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Food = new Food(Island.Half); }
+    public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }
 
     public Monster Add(Monster m) { m.Id = Monsters.Count; Monsters.Add(m); m.Y = m.PrevY = MathF.Max(Island.HeightAt(m.X, m.Z), -0.72f * m.R); return m; }
 

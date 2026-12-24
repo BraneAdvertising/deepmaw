@@ -18,6 +18,7 @@ import { bindKaiju } from '../kaiju/runtime.js';
 import { growthM } from './monsterModel.js';
 import { fleshOut } from './flesh.js';   /* ULTRA lane: finer bodies, scutes, horns */
 import { pickForm, takeGltf, giveGltf, sideTex, giveTex, collect } from './kaijuAssets.js';   /* phone set, shared GLB parses / side maps, freeing */
+import { canPack, pack as packTex } from './bc7.js';   /* SPEED: maps compressed on the graphics card */
 import { kzCosmic } from './kaijuCosmic.js';   /* chapters 12-13: the space look */
 import { bitePatch } from './bitemarks.js';   /* MELEE lane: bite marks in the skin */
 import { bodyPose } from './body_pose.js';   /* BODY: limping, crawling, headless; last of all poses */
@@ -32,6 +33,7 @@ const qp = typeof location !== 'undefined' ? new URLSearchParams(location.search
 export const KAIJU_ON = qp !== '0';   /* the rigged kaiju models are on in every build (main and beta); ?kaiju=0 falls back to the procedural monsters */
 const SPECIES = ['deepmaw', 'ferrox', 'gormaul', 'skritch'], QUAD = { gormaul: 1, skritch: 1 };
 const MAPS = ['wounded_basecolor', 'wounded_normal', 'wounded_orm', 'wounded_emissive', 'charge_emissive', 'order'];
+const PACK = { map: false, roughnessMap: false, metalnessMap: false, aoMap: false, wounded_orm: false, emissiveMap: false, normalMap: true, wounded_basecolor: false, wounded_emissive: false, charge_emissive: false, wounded_normal: true, order: true };   /* true: BC5 (red and green only) */
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const kaijuStats = { loads: 0, fails: 0, swaps: 0, prefetch: 0, prepMs: 0, ms: 0, frames: 0, log: [] };
 let pack = null, game = null; const live = new Set();
@@ -53,13 +55,19 @@ function oneSkeleton(scene) {
   let s0 = null, b0 = null; scene.traverse((o) => { if (!o.isSkinnedMesh || !o.skeleton) return; const s = o.skeleton; if (!s0) { s0 = s; b0 = o.bindMatrix; return; }
     if (s !== s0 && s.bones.length === s0.bones.length && o.bindMatrix.equals(b0) && s.bones.every((b, i) => b === s0.bones[i] && s.boneInverses[i].equals(s0.boneInverses[i]))) o.skeleton = s0; });
 }
+/** SPEED: three.js keeps one current program per material. Meshes of one material that need different programs (number of morph targets, colours ...) made it work out the program anew at every switch,
+ *  some 36 times per creature and frame. So: a copy of the material for each kind of mesh, in the picture and in the shadow maps (the number of programs stays the same) */
+const shapeOf = (o) => { const g = o.geometry, a = g.attributes, m = g.morphAttributes, n = m.position || m.normal || m.color; return [o.isSkinnedMesh ? 's' : 'm', n ? n.length : 0, m.normal ? 1 : 0, m.color ? 1 : 0, a.color ? a.color.itemSize : 0, a.tangent ? 1 : 0].join(); };
+const depths = new Map(); function depthOf(s) { let d = depths.get(s); if (!d) depths.set(s, (d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }))); return d; }
 /** one independently driven creature: a clone of the cached GLB (geometry and GLB textures shared), its own materials, skeleton and uniforms */
-async function creature(sp, f) {
+/* SPEED: on the title screen and in the menu's portraits nobody is hurt or charging: the six side maps (2.8 MB a form) are not fetched, one black dot stands in */
+let dot = null; const blank = () => dot || ((dot = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), (dot.needsUpdate = true), dot);
+async function creature(sp, f, show = false) {
   const { g, form, key } = await loadGltf(sp, f), mm = new Map(), urls = []; let scene, c;
   try {
     scene = skClone(g.scene); oneSkeleton(scene);
-    scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { let c = mm.get(o.material); if (!c) { c = o.material.clone(); mm.set(o.material, c); } o.material = c; } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-    c = await bindKaiju({ scene }, form, ROOT + sp + '/', (u, srgb) => { urls.push(u); return sideTex(u, srgb); });   /* side maps shared by every creature of the form */
+    scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { const s = o.isMesh ? shapeOf(o) : '', q = o.material.uuid + s; let c = mm.get(q); if (!c) { c = o.material.clone(); mm.set(q, c); } o.material = c; if (s) o.customDepthMaterial = o.userData.dep = depthOf(s); } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });   /* SPEED: one material per program */
+    c = await bindKaiju({ scene }, form, ROOT + sp + '/', (u, srgb) => { if (show) return blank(); urls.push(u); return sideTex(u, srgb); });   /* side maps shared by every creature of the form */
   } catch (e) { giveGltf(key); for (const u of urls) giveTex(u); throw e; }
   c.form = form; c.f = f; c.sp = sp; c.side = {};
   if (form.minLOD) { const set = c.setLOD; c.setLOD = (L) => set(Math.max(form.minLOD, L)); c.setLOD(0); }   /* the phone set has no LOD0 meshes */
@@ -84,9 +92,11 @@ async function warm(c) {
   const G = game, r = G && G.renderer; if (!r || !G.camera) return;
   const rt = G.composer && G.composer.readBuffer, sc = G.scene, un = bodyWarm(c);
   try { if (rt) r.setRenderTarget(rt); const p = r.compileAsync(c.scene, G.camera, sc); if (rt) r.setRenderTarget(null); await p; } catch (e) { if (rt) r.setRenderTarget(null); /* the first frame compiles it */ } un();
-  const seen = new Set(); const up = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); try { r.initTexture(t); } catch (e) { /* drawn later */ } } };
-  for (const m of c.mats) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) up(m[k]);
-  if (c.U) for (const k of MAPS) up(c.U[k] && c.U[k].value);
+  /* SPEED: a quarter of the memory: colours, roughness and metal as BC7, normals and the order map (two channels each) as BC5. Ultra keeps them as they are.
+     In the middle of play one map a frame, not a form's ten (200 MB) in one */
+  const seen = new Set(), bc = !(G.Q && G.Q.ultra) && canPack(r), up = async (t, k) => { if (!t || !t.isTexture || seen.has(t)) return; seen.add(t); if (G.state === 'play' && !r.properties.get(t).__webglTexture) await new Promise((q) => setTimeout(q, 24)); try { r.initTexture(t); if (bc && PACK[k] !== undefined) packTex(r, t, PACK[k]); } catch (e) { /* drawn later */ } };
+  for (const m of c.mats) for (const k of ['roughnessMap', 'metalnessMap', 'aoMap', 'map', 'normalMap', 'emissiveMap']) await up(m[k], k);
+  if (c.U) for (const k of MAPS) await up(c.U[k] && c.U[k].value, k);
 }
 
 /** Monster constructor: give a monster's procedural model a kaiju slot (nothing is loaded here) */
@@ -107,7 +117,7 @@ export function attachKaijuModel(M, key, g, forms = []) {
  *  again unless a game had already loaded that form (a menu visit must not keep four large forms resident) */
 export async function kaijuShowcase(sp, f = 2, g) {
   if (!KAIJU_ON || !SPECIES.includes(sp)) return null; if (g) game = g;
-  const c = await creature(sp, f); await warm(c);
+  const c = await creature(sp, f, true); await warm(c);
   c.setLOD(0); c.setDamage(0); c.setCharge(0); c.setJaw(c.form.jaw.rest + 16); c.setTurn(0); for (const k of ['snarl_L', 'snarl_R']) c.morph(k, 0.45); c.morph('brow_angry', 0.6);
   const group = new THREE.Group(); group.add(c.scene); group.updateMatrixWorld(true); const a = c.side.anchor_mouth, mouth = { x: 0, y: 1.6, z: 1 };
   if (a) { _v.setFromMatrixPosition(a.matrixWorld); mouth.x = _v.x; mouth.y = _v.y; mouth.z = _v.z; }
@@ -140,7 +150,7 @@ function warmDraw(g, L) {
 
 class Slot {
   constructor(mon, M) { this.sid = mon.game && mon.game.sessionId; live.add(this); this.mon = mon; this.M = M; this.cur = null; this.f = -1; this.ready = new Map(); this.busy = new Map(); this.lod = -1; this.dmg = -1; this.down = 0; this.chg = 0; this.boost = new THREE.Color(0); this.t0 = performance.now(); this.lost = false; }
-  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f).then(async (c) => { const t1 = performance.now(); await warm(c); if (this.dead) { c.free(); throw new Error('kaiju: session over'); } this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { if (!this.dead) { kaijuStats.fails++; this.lost = true; } }); this.busy.set(f, p); } return p; }
+  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f, !!(game && game.cfg && game.cfg.attract)).then(async (c) => { const t1 = performance.now(); await warm(c); if (this.dead) { c.free(); throw new Error('kaiju: session over'); } this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { if (!this.dead) { kaijuStats.fails++; this.lost = true; } }); this.busy.set(f, p); } return p; }
   mount(c) {
     const M = this.M, old = this.cur; if (old === c) return; if (old) { M.group.remove(old.scene); this.ready.delete(old.f); old.free(); collect(); }
     c.K.uKzB.value = this.boost; if (this.cz) kzCosmic(c, this.cz[0], this.cz[1], M); this.cur = c; this.f = c.f; M.group.add(c.scene); M.root.visible = false; this.lod = -1; this.dmg = -1; kaijuStats.swaps++; if (this.onSwap) try { this.onSwap(c); } catch (e) { /* listener */ }

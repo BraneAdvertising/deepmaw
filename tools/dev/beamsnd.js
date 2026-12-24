@@ -1,0 +1,17 @@
+// The sounds the game asks for while the hero holds the heat ray on houses: node tools/dev/beamsnd.js [R]  (MIL=1: army, rivals, the ray sweeps)  -> calls per second and cue; the calls go to tools/dev/out/beam_<R>.json (tools/dev/beamlab.js renders them)
+const H = require('../test/h.js'), fs = require('fs'), path = require('path');
+(async () => {
+  const R = +(process.argv[2] || 8), t = await H.start({ viewport: { width: 480, height: 270 } }), pg = t.page;
+  try {
+    await t.load('?seed=7&q=low'); await pg.mouse.click(200, 130); await t.manual(); await pg.evaluate(() => window.__dm.audio.init());
+    const r = await pg.evaluate(async ({ R, mil }) => {
+      const g = window.__dm, A = g.audio; await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: !!mil, startR: R, growth: 1, hero: 'deepmaw', rivals: mil ? [{ pal: 'gormaul', diff: 'hard' }, { pal: 'ferrox', diff: 'hard' }] : [], reach: 'cosmos', startTier: 0 }, () => {}); g.begin(); g.paused = false; const P = g.player;
+      let best = null, bd = 1e18; const S = new Set(); for (const a of g.city.bgrid.values()) for (const b of a) S.add(b); for (const b of S) { if (b.count < 200) continue; const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, d = Math.abs(b.topY - b.baseY - 3 * R) + 0.02 * Math.hypot(x, z); if (d < bd) { bd = d; best = { b, x, z }; } }
+      P.lvl.breath = 3; P.lvl.dash = 1; const put = () => { const b = best.b; P.x = best.x; P.z = b.z1 + 4 * R; P.y = g.world.heightAt(P.x, P.z); P.vx = P.vz = 0; P.yaw = Math.PI; g.camYaw = Math.PI; }; put(); g.step(1 / 30); g.render(1 / 30);
+      const direct = {}, log = [], play = A.play.bind(A), sb = A.beamSnd.bind(A); let T = 0; A.play = (n, x, z, v = 1, r, src) => { log.push([+T.toFixed(3), n, x == null ? null : +x.toFixed(1), z == null ? null : +z.toFixed(1), +(+v).toFixed(2), r === undefined ? null : +(+r).toFixed(2), src ? 1 : 0]); }; for (const f of ['sample', 'voice', 'noise', 'tone', 'nz', 'os', 'cue', 'bigSmp']) { const f0 = A[f].bind(A); A[f] = (...a) => { direct[f] = (direct[f] || 0) + 1; const e = new Error().stack.split('\n')[2] || ''; const w = f + ' ' + (e.match(/js\/[\w/]+\.js:\d+/) || [''])[0]; direct[w] = (direct[w] || 0) + 1; return f0(...a); }; } A.feel = (n, a, b) => { log.push([+T.toFixed(3), 'f:' + n, a || 0, b || 0, 1, 0, 0]); }; A.beamSnd = (k, on, x, z) => { log.push([+T.toFixed(3), on ? '+beam' : '-beam', x, z, 1, R, 1]); };
+      const n0 = best.b.count; let lit = 0; for (let i = 0; i < 240; i++) { T = i / 30; g.keys.KeyF = i > 6; P.heat = Math.max(P.heat, 0.6); if (mil) { g.camYaw = Math.PI + 0.9 * Math.sin(i / 26); } if (i < 8) put(); g.step(1 / 30); if (i % 10 === 0) g.render(1 / 30); if (P.breathOn) lit++; }
+      const c = A.cam; return { direct, log, lit, cam: { x: c.x, z: c.z, yaw: c.yaw, R: c.R, h: c.h, L: c.L, hr: c.hr }, P: [P.x, P.z, P.R], cells: [n0, best.b.count] };
+    }, { R, mil: +process.env.MIL || 0 });
+    const by = {}; for (const q of r.log) by[q[1]] = (by[q[1]] || 0) + 1; fs.mkdirSync(path.join(__dirname, 'out'), { recursive: true }); fs.writeFileSync(path.join(__dirname, 'out', `beam_${R}.json`), JSON.stringify(r)); console.log('R', R, 'frames with the ray', r.lit, 'of 240, cells of the house', r.cells.join(' -> '), 'calls in 8 s', r.log.length, JSON.stringify(by), 'direct', JSON.stringify(r.direct), 'errs', t.errs.length);
+  } catch (e) { console.log('crashed', e.message.slice(0, 500)); } finally { await t.stop(); }
+})();

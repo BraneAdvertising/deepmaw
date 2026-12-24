@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { UNIT } from './util.js';
 import { AIR, lookOf } from './atmos.js';
+import { WX } from './wx.js';
 
 export const AIR_GLSL = `
 uniform vec4 uAir;        // 1 / haze length (0: no air), 1 / height falloff, sun scatter, shaft depth
 uniform vec4 uAirS;       // reach of the march, sea level, shafts on (0 / 1), most haze anything can get
 uniform mat4 uAirW, uAirM, uAirF; // view -> world, world -> sharp shadow map, world -> far shadow map
 uniform vec2 uAirX;        // far map on (0 / 1), how thick the air is for the shafts (1 / length)
-uniform vec3 uAirSun, uAirCol, uAirDir, uAirB; uniform vec4 uAirN; /* WEATHER (js/weather.js): the light left under the clouds, low in the sky toward the sun (0: none); banks of mist: how uneven (0: none), 1 / size of a bank, drift x, z */ uniform sampler2D tShadow, tShadowF;
+uniform vec3 uAirSun, uAirCol, uAirDir, uAirB, uAirE; /* uAirE: tint of the air on the side away from a low sun */ uniform vec4 uAirN; /* WEATHER (js/weather.js): the light left under the clouds, low in the sky toward the sun (0: none); banks of mist: how uneven (0: none), 1 / size of a bank, drift x, z */ uniform sampler2D tShadow, tShadowF;
 float airTau(vec3 o, vec3 dir, float d){ float k = dir.y * uAir.y; float g = exp(-max(o.y - uAirS.y, 0.) * uAir.y); float x = k * d; return uAir.x * g * d * (abs(x) < 1e-3 ? 1. : (1. - exp(-clamp(x, -40., 40.))) / x); }
 float airH2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float airVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(airH2(i), airH2(i + vec2(1., 0.)), f.x), mix(airH2(i + vec2(0., 1.)), airH2(i + vec2(1., 1.)), f.x), f.y); }
@@ -37,15 +38,16 @@ vec3 airMix(vec3 c, vec3 vp, bool sky, float lit){
   float tau = airTau(o, dir, d) * (sky ? 0.5 : 1.); if (uAirN.x > 0. && !sky) tau *= airBank(o, dir, d); float T = max(exp(-tau), 1. - uAirS.w), dn = min(d, uAirS.x), ph = airPhase(dot(dir, uAirDir));
   float near = 1. - exp(-airTau(o, dir, dn) * uAirX.y);              // the shafts live in the near air, a few times thicker than the haze: dust and spray over a city under attack
   float lt = mix(1., lit, uAir.w); vec3 sun = uAirSun * (uAir.z * ph);
-  c = c * T * (1. - 0.22 * near * (1. - lt)) + uAirCol * (1. - T) + sun * (near * lt + 0.6 * (1. - T));
-  if (uAirB.x > 0.) { float az = dot(normalize(dir.xz + 1e-5), normalize(uAirDir.xz + 1e-5)), a2 = atan(dir.x, dir.z), rag = airVn(vec2(a2 * 5., dir.y * 26.)) * 0.6 + airVn(vec2(a2 * 13., dir.y * 60.)) * 0.4, e = dir.y + (rag - 0.5) * 0.07;   /* the last of the evening: a torn strip of clear sky under the clouds, in the haze of what stands before it */
+  float az = dot(normalize(dir.xz + 1e-5), normalize(uAirDir.xz + 1e-5)); vec3 ac = uAirCol * mix(uAirE, vec3(1.), smoothstep(-0.85, 0.55, az));
+  c = c * T * (1. - 0.22 * near * (1. - lt)) + ac * (1. - T) + sun * (near * lt + 0.6 * (1. - T));
+  if (uAirB.x > 0.) { float a2 = atan(dir.x, dir.z), rag = airVn(vec2(a2 * 5., dir.y * 26.)) * 0.6 + airVn(vec2(a2 * 13., dir.y * 60.)) * 0.4, e = dir.y + (rag - 0.5) * 0.07;   /* the last of the evening: a torn strip of clear sky under the clouds, in the haze of what stands before it */
     float g = smoothstep(-0.1, 1., az); c += uAirB * (g * g * smoothstep(-0.05, 0.03, dir.y) * (1. - smoothstep(0.03, 0.15, e)) * (sky ? 1. : 0.75 * (1. - T) * (1. - T))); }
   return c;
 }
 `;
 const _c = new THREE.Color();
 export function airUniforms() {
-  return { uAir: { value: new THREE.Vector4() }, uAirS: { value: new THREE.Vector4(1, 0, 0, 0.8) }, uAirW: { value: new THREE.Matrix4() }, uAirM: { value: new THREE.Matrix4() }, uAirSun: { value: new THREE.Color(1, 1, 1) }, uAirCol: { value: new THREE.Color(0.7, 0.8, 1) }, uAirDir: { value: new THREE.Vector3(0, 1, 0) }, tShadow: { value: null }, tShadowF: { value: null }, uAirF: { value: new THREE.Matrix4() }, uAirX: { value: new THREE.Vector2(0, 4) }, uAirB: { value: new THREE.Color(0, 0, 0) }, uAirN: { value: new THREE.Vector4() } };
+  return { uAir: { value: new THREE.Vector4() }, uAirS: { value: new THREE.Vector4(1, 0, 0, 0.8) }, uAirW: { value: new THREE.Matrix4() }, uAirM: { value: new THREE.Matrix4() }, uAirSun: { value: new THREE.Color(1, 1, 1) }, uAirCol: { value: new THREE.Color(0.7, 0.8, 1) }, uAirDir: { value: new THREE.Vector3(0, 1, 0) }, tShadow: { value: null }, tShadowF: { value: null }, uAirF: { value: new THREE.Matrix4() }, uAirX: { value: new THREE.Vector2(0, 4) }, uAirB: { value: new THREE.Color(0, 0, 0) }, uAirE: { value: new THREE.Color(1, 1, 1) }, uAirN: { value: new THREE.Vector4() } };
 }
 /** the frame's air for world w seen from cam by a hero of radius R (world units). No air under water, in space, or without a sun that casts shadows. */
 export function setAir(U, w, cam, R) {
@@ -56,6 +58,7 @@ export function setAir(U, w, cam, R) {
   U.uAirS.value.set(Math.min(S * (AIR.b[2] > 0 ? 5 : 1.9), 460 * u + 12 * R), sea, map ? 1 : 0, 0.95);
   U.uAirW.value.copy(cam.matrixWorld); U.uAirDir.value.copy(w.sunDir); U.uAirSun.value.copy(sun.color);
   const F = w.skyMat.uniforms.uHor ? w.skyMat.uniforms.uHor.value : _c.setRGB(0.6, 0.7, 0.85); U.uAirCol.value.setRGB(F.r * lerpK(am[0], aK), F.g * lerpK(am[1], aK), F.b * lerpK(am[2], aK)); if (X) { U.uAirB.value.copy(X.band); U.uAirN.value.copy(X.bank); } else { U.uAirB.value.setRGB(0, 0, 0); U.uAirN.value.set(0, 0, 0, 0); }
+  { const d = w.moodKey === 'sunset' ? 1 - WX.dark : 0; U.uAirE.value.setRGB(1 - 0.42 * d, 1 - 0.20 * d, 1 + 0.25 * d); }
   if (map) { U.uAirM.value.copy(sh.matrix); U.tShadow.value = map.texture; } else U.tShadow.value = null;
 }
 const lerpK = (a, k) => 1 + (a - 1) * k;
