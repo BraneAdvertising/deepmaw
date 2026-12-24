@@ -3923,3 +3923,16 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+## 2026-12-24, port, city lane (branch h33/build), part 14: the towns of the far islands
+
+**Goal (from the lead session):** the towns on the far islands and later stages from the same kinds of houses, as light shapes.
+
+**Changed**
+- `godot/game/City/FarTown.cs` (new): eight block shapes in a box of 1 x 1 x 1: low rows with gables, middling blocks, towers, and a crowd of towers for the cities of the next sea.
+- `godot/game/Scale/IslesView.cs`: the blocks of a town are sorted by shape into several MultiMeshes and turned by half; the rules of the islands (where blocks stand, what they are worth) are unchanged.
+- port/next merged (Stage.cs, TownView.cs: its versions kept).
+
+**Pictures:** docs/art/port/city_8.jpg (day, night; R 25). 112 and 108 draw calls, 1.07 million triangles there. Looking over the sea from the first town (R 60 to 150 near -543, 1939): 4.06 to 4.35 million triangles, 484 to 556 draw calls. That is over the limit of 4 million; no value from before was measured and the shares were not looked into.
+**Tests:** `tools/port/all.sh` on e902affc: 11 of 15 parts passed. The four others: core ("the street lives", 3 people in walls), modes ("a newcomer wins nearly half of the Normal duels", 89 / 57 / 40 %), net ("the bigger one has won"), play (printed no check). This branch had no difference to port/next in core or tests at that commit, so they are not from here; why they fail was not looked into.
+**Not verified:** a real card; eating these towns by a person at the keyboard. The blocks stand far apart, because the islands' rules put them so.
