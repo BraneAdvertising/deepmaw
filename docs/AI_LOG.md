@@ -5810,3 +5810,5 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 
 ### fight lane: REVIEW_DEC24, A
 - `Brawl.Meet`: "missed" is now PositiveInfinity instead of 1e9; at R 3e8 a ray hit who stood behind the shooter (health 0.85, now 1.00; new check in `test/fight/Giants.cs`, `-- bigrun`). Only the giants' part of test/fight run on this commit. C, F, 1, 2, 4, 6, 10, 14: not done.
+
+Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 errors, godot/test 397 passed, 0 failed, scene tower at night looked at. Noticed: the same view needs 898 and 1084 draw calls after joining, 387 and 477 before. The effects are the same on both sides, so it came with port/next; which part was not looked for.
