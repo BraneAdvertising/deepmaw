@@ -18,5 +18,6 @@ public partial class FarSea : MeshInstance3D
     /// <summary>It is drawn; it hides the waves altogether, so that they need not be drawn.</summary>
     public static bool Seen { get; private set; } public static bool Over { get; private set; } static bool Sees(float eye) => !Deck.Off /* the Earth is swallowed */ && Ball.K > 0 && MathF.Sqrt(2 * eye / Ball.K) > 90e3f;
     /// <summary>After Ball.Follow. It lies round the point the ball touches, so its rings stay even; its patterns go by the place on the Earth.</summary>
+    public override void _ExitTree() => Seen = Over = false;
     public void Follow(float eye, Vector3 sun, bool warm) { Seen = FarSea.Sees(eye); Over = Seen && eye > 72e3f; Visible = Seen || warm; solid.Visible = Over || warm; Transparency = Over && !warm ? 1 : 0; if (Visible) { Position = new Vector3(Ball.At.X, 0, Ball.At.Y); foreach (var m in new[] { (ShaderMaterial)MaterialOverride, (ShaderMaterial)solid.MaterialOverride }) { m.SetShaderParameter(Names.Of("cover"), Mathf.SmoothStep(25e3f, 70e3f, eye)); m.SetShaderParameter(Names.Of("sun"), sun); m.SetShaderParameter(Names.Of("lift"), 1.5f * Mathf.SmoothStep(1.5e6f, 6e6f, eye)); } } }
 }

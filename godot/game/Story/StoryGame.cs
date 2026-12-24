@@ -31,10 +31,19 @@ public partial class StoryGame : Node3D
         AddChild(shore = new ShoreView(world, Run.Shore)); if (Run.Police != null) AddChild(police = new PoliceView(world, Run.Police)); if (Run.Hospital != null) AddChild(ward = new WardView(Run.Hospital, Chapter.Light == "night")); AddChild(cast = new CastView(world, Run.Shore, Run.Police, (IReadOnlyList<Actor>)Run.Hospital?.People ?? Run.Army?.Troops)); if (Run.Army != null) { fx = stage.Fx; AddChild(lines_ = new CordonView(world, Run.Army)); if (Run.Fort != null) { AddChild(works = new FortView(world, Run.Fort, fx)); AddChild(proto = new KaijuView(Run.Fort.Proto, world)); proto.Visible = false; } } if (Run.Abyss != null) AddChild(abyss = new AbyssView(world, Run.Abyss, sea, stage.Splash)); AddChild(body = new KaijuView(hero, world)); if (own == null) Look.Edge(body); /* night chapters have a lamp of their own for it */ if (Chapter.N <= 2) AddChild(gulls = new GullView(world.Island, body)); AddChild(chase = new ChaseCamera(Me) { Ground = world.Island, Around = world, Shut = Run.Town != null ? Walls : null }); AddChild(controls = new Controls(chase)); AddChild(lens = new Camera3D { Near = 0.05f, Far = 12000 });
         if (Chapter.N == 1 && (Run.Scene?.Scene.Id == "newsreel" || Linked != null && film0)) { AddChild(reel = new ReelStage(Run.Places)); reel.Sun(stage.Look.SunDir); } Deep(); AddChild(voice = new VoiceBox()); Run.GoalMet += _ => sound?.Goal(); if (dir == null) AddChild(sound = new Sounds.SoundView(world, Me) { Sky = stage.Look, Birds = stage.Pets, Police = Run.Police, Ward = Run.Hospital, Camp = Run.Army, Abyss = Run.Abyss, Reactor = Run.Reactor, Swimmers = abyss?.Life, Trim = Sounds.SoundView.TrimOf(Chapter.Id) }); if (sound != null && Run.Titans != null) Run.Titans.Said += _ => sound.Headline(false); if (sound != null && Run.Voyage != null) Run.Voyage.Said += _ => sound.Headline(true);AddChild(film = new FilmView()); ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = dir == null && Main.Arg("size") == null; AddChild(ui); ui.ShowPlay(); if (Linked != null) { ui.Live = true; ui.Restarted += () => Onward?.Invoke(Chapter, null); ui.ToTitle += () => Home?.Invoke(); } else { ui.Restarted += () => Open(Chapter, null); ui.ToTitle += () => GetTree().ChangeSceneToFile("res://game/start.tscn"); }
         if (dir == null) Warm();
+        Safety.Break("chapter"); Stands = true;
         if (Linked == null && (Main.Arg("bot") != null || dir != null)) bot = new StoryPilot(Run, Main.ArgF("skill", 0.6f), world.Setup.Seed); GD.Print($"READY {began.ElapsedMilliseconds} ms, chapter {Chapter.N}, {world.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
     }
     /// <summary>Everything is drawn once behind black before the first scene: the world at the levels of quality, then what only the story has.</summary>
+    /// <summary>The chapter was built to its end (an error in _Ready is only written down by the engine).</summary>
+    public bool Stands { get; private set; }
     async void Warm()
+    {
+        Safety.Loading(); try { await GetReady(); } catch (System.Exception e) { GD.PushError($"Loading was cut short, the story begins: {e}"); }
+        Safety.Clear();
+        if (warming && IsInstanceValid(this) && IsInsideTree()) { warming = false; deep.Visible = false; film.Film = false; ui.Hud.Visible = true; if (isles?.Skies != null) isles.Skies.Warming = false; }
+    }
+    async System.Threading.Tasks.Task GetReady()
     {
         if (Main.Arg("cold") != null) return; /* pictures of the space chapters by the software card, which would take half an hour to get ready */
         var began = System.Diagnostics.Stopwatch.StartNew(); warming = true; ui.Busy = true; /* no menu before there is a chapter */ film.Fade(1, 0); film.Step(0, false, ""); ui.Hud.Visible = false; if (isles?.Skies != null) { isles.Skies.Warming = true; isles.Skies.Follow(0, 0); } await Unveil.Show(this); try { await stage.Warm(chase, hero, () => { sea.Follow(chase.GlobalPosition, 0); under.Follow(chase.GlobalPosition, 0, world.Island.HeightAt(chase.GlobalPosition.X, chase.GlobalPosition.Z), 0); }); } catch (System.Exception x) { GD.PushError($"The tour before the scene was cut short, the story begins: {x}"); } if (!IsInsideTree()) return;
@@ -54,7 +63,13 @@ public partial class StoryGame : Node3D
         for (int i = 0; i < 700; i++) dust.SetInstanceTransform(i, new Transform3D(Basis.FromScale(Vector3.One * r.Range(0.4f, 1.6f)), new Vector3(r.Range(-13, 13), r.Range(-3, 9), r.Range(-13, 13)) * R)); deep.AddChild(new MultiMeshInstance3D { Multimesh = dust, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.5f, 0.7f, 0.75f), Roughness = 1 } });
         float yaw = MathF.Atan2(-Run.Places.Out.X, -Run.Places.Out.Z); var f = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); deep.AddChild(new OmniLight3D { Position = (f * 3.4f + Vector3.Up * 2.3f) * R /* before the face: over the skull it burnt out to white */, LightColor = new Color(0.45f, 0.95f, 1), LightEnergy = 2.7f, OmniRange = 12 * R, OmniAttenuation = 1, ShadowEnabled = true }); deep.AddChild(new OmniLight3D { Position = (f * -2.5f + Vector3.Up * 3.5f) * R, LightColor = new Color(0.1f, 0.35f, 0.6f), LightEnergy = 0.7f, OmniRange = 9 * R });
     }
-    void Open(Chapter c, Checkpoint from) { Input.MouseMode = Input.MouseModeEnum.Captured; var n = new StoryGame { Chapter = c, From = from, Name = "Story" }; GetParent().AddChild(n); QueueFree(); }
+    /// <summary>After the button's own work, and this chapter leaves before the next one is built: going, it takes back what is shared (the roof of the rain, who draws the debris), and must not take it from the new one.</summary>
+    void Open(Chapter c, Checkpoint from) { if (opening) return; opening = true; Input.MouseMode = Input.MouseModeEnum.Captured; Callable.From(() => Next(c, from)).CallDeferred(); }
+    bool opening; void Next(Chapter c, Checkpoint from)
+    {
+        var up = GetParent(); var tree = GetTree(); up.RemoveChild(this); QueueFree(); var n = new StoryGame { Chapter = c, From = from, Name = "Story" }; up.AddChild(n); if (n.Stands) return;
+        up.RemoveChild(n); n.QueueFree(); Safety.After = "The chapter could not begin"; Input.MouseMode = Input.MouseModeEnum.Visible; tree.Paused = false; tree.ChangeSceneToFile("res://game/start.tscn");
+    }
 
     public override void _Input(InputEvent e)
     {
@@ -186,7 +201,7 @@ public partial class StoryGame : Node3D
     /// <summary>The circle the police search, on the map: red while they see the hero, amber while they look, gone when they have lost it.</summary>
     void Circle()
     {
-        if (Run.Police == null) return; var P = Run.Police; float r = P.Level > 0 ? P.AreaR : 0; var now = new Vector3(P.Lx + (P.Eyes ? 0.5f : 0), r, P.Lz); if (now.DistanceTo(drawn) < 3) return; drawn = now; plain ??= map.GetImage(); var im = (Image)plain.Duplicate(); float wide = world.Island.R0 * 2.84f, n = im.GetWidth(), k = n / wide; var c = P.Eyes ? new Color(1, 0.25f, 0.18f) : new Color(1, 0.78f, 0.25f);
+        if (Run.Police == null) return; var P = Run.Police; float r = P.Level > 0 ? P.AreaR : 0; var now = new Vector3(P.Lx + (P.Eyes ? 0.5f : 0), r, P.Lz); if (now.DistanceTo(drawn) < 3) return; drawn = now; plain ??= map.GetImage(); using var im = (Image)plain.Duplicate(); float wide = world.Island.R0 * 2.84f, n = im.GetWidth(), k = n / wide; var c = P.Eyes ? new Color(1, 0.25f, 0.18f) : new Color(1, 0.78f, 0.25f);
         float x0 = (P.Lx / wide + 0.5f) * n, y0 = (P.Lz / wide + 0.5f) * n, q = r * k; if (q > 0) for (int j = (int)(y0 - q - 2); j <= y0 + q + 2; j++) for (int i = (int)(x0 - q - 2); i <= x0 + q + 2; i++) { if (i < 0 || j < 0 || i >= n || j >= n) continue; float d = MathF.Sqrt((i - x0) * (i - x0) + (j - y0) * (j - y0)), a = d < q ? 0.28f : 0; a = MathF.Max(a, 1 - MathF.Abs(d - q) / 1.6f); if (a > 0) im.SetPixel(i, j, im.GetPixel(i, j).Lerp(c, MathF.Min(1, a))); }
         map.Update(im);
     }

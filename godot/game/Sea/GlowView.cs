@@ -12,6 +12,7 @@ public partial class GlowView : Node3D
     public int Shown { get; private set; }
     public GlowView() { }
     public GlowView(Island island) { isle = island; }
+    public override void _ExitTree() { Look.Lure = default; Look.LurePower = 0; }
     public override void _Ready()
     {
         var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/jelly.gdshader"), RenderPriority = 111 };

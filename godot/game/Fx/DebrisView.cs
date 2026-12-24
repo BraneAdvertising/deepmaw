@@ -17,7 +17,7 @@ public partial class DebrisView : Node3D
     /// <summary>Metres from the eye at which pieces are left out.</summary>
     public float Reach = 500;
     /// <summary>True while a scene draws its debris this way; the others keep the plain shapes of FoodView. Set it before the stage is built.</summary>
-    public static bool On; public override void _ExitTree() => On = false;
+    public static bool On; static DebrisView now; public override void _EnterTree() => now = this; /* the old stage may leave after the new one has come */ public override void _ExitTree() { if (now == this) { On = false; now = null; } }
     public DebrisView() { }
     public DebrisView(World world, Fx effects) { w = world; fx = effects; }
     public override void _Ready()

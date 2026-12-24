@@ -27,11 +27,11 @@ public partial class GameLink : Node
         if (Main.Arg("tour") != null && !GetTree().Root.HasNode("Tour")) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new Tour { Name = "Tour" });
         if (Main.Arg("uishot") != null || shot || Main.Arg("tour") != null) UiSettings.Path = "user://no_settings.cfg";   // pictures always look the same
         var l = this.Add(new CanvasLayer { Layer = 0 }); back = l.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, Texture = GD.Load<Texture2D>("res://ui/demo/title.jpg") }); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = !shot && Main.Arg("tour") == null && Main.Arg("uishot") == null && Main.Arg("size") == null; AddChild(ui); ui.Start += Load; ui.Restarted += Begin; ui.ToTitle += () => { Stop(); Alive(); }; ui.Title.Together = Meet; ui.Title.Story = Tell; ui.Title.LeftTogether = () => { if (net != null && !joined) Stop(); }; ui.Title.Home(); UiSettings.Changed += Apply;
+        ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = !shot && Main.Arg("tour") == null && Main.Arg("uishot") == null && Main.Arg("size") == null; AddChild(ui); ui.Start += Load; ui.Restarted += TryBegin; ui.ToTitle += () => { Stop(); Alive(); }; ui.Title.Together = Meet; ui.Title.Story = Tell; ui.Title.LeftTogether = () => { if (net != null && !joined) Stop(); }; ui.Title.Home(); UiSettings.Changed += Apply;
         if (!direct) { AddChild(new Sounds.TitleMusic { Match = () => chapter || (game != null || foot != null || joined) && !covered && !ui.End.Visible }); if (Main.Arg("titlerec") != null) GetTree().CreateTimer(Main.ArgF("titlefor", 10)).Timeout += async () => { await Choose("duel"); if (Main.Arg("length") != null && game != null) game.World.Match.Setup.Length = Main.ArgF("length", 0); /* on to the result page, whose track is recorded as well */ }; }
-        Safety.Begin(); if (Safety.Lowered) Safety.Tell(this); First();
+        if (Safety.After is { } went) { Safety.After = null; Safety.Trouble(this, went); } Safety.Begin(); if (Safety.Lowered || Safety.Again) Safety.Tell(this); First();
         if (Main.Arg("rounds") != null) Rounds((int)Main.ArgF("rounds", 4));
-        if (Main.Arg("story") is string tale) Tell(tale, false); else if (Main.Arg("meet") is string where) { ui.Title.OpenTogether(); Meet(where, "deepmaw", new Deepmaw.Net.PartySetup { Kind = Enum.Parse<Deepmaw.Net.PartyKind>(Main.Arg("party", "Free"), true), Players = (int)Main.ArgF("players", 3), Rivals = (int)Main.ArgF("rivals", 0), Length = Main.ArgF("length", 0) }); } else if (direct) Begin(); else Alive(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
+        if (Main.Arg("story") is string tale) Tell(tale, false); else if (Main.Arg("meet") is string where) { ui.Title.OpenTogether(); Meet(where, "deepmaw", new Deepmaw.Net.PartySetup { Kind = Enum.Parse<Deepmaw.Net.PartyKind>(Main.Arg("party", "Free"), true), Players = (int)Main.ArgF("players", 3), Rivals = (int)Main.ArgF("rivals", 0), Length = Main.ArgF("length", 0) }); } else if (direct) TryBegin(); else Alive(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
     }
     public override void _ExitTree() => UiSettings.Changed -= Apply;
     /// <summary>The first pictures of the program are the most dangerous ones: until they are drawn the start counts as unfinished.</summary>
@@ -49,7 +49,6 @@ public partial class GameLink : Node
     }
     void Apply(string what)
     {
-        if (what == "quality" && game != null) Callable.From(() => game?.Level()).CallDeferred();   /* after Quality has set it */
         if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined) return; eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
     }
     /// <summary>The island as a map: 256 x 256, drawn once.</summary>
@@ -110,7 +109,8 @@ public partial class GameLink : Node
     /// <summary>A chapter of the story lane (game/Story/StoryGame.cs). It has an interface of its own; its way back to the title opens this scene anew.</summary>
     async void Tell(string id, bool goOn)
     {
-        await Sign(); chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
+        if (loading) return; loading = true; try { await Sign(); } finally { loading = false; } chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
+        if (GetNodeOrNull<Deepmaw.Story.StoryGame>("Story") is { Stands: false } half) { RemoveChild(half); half.QueueFree(); Back("The chapter could not begin", new InvalidOperationException("the chapter was not built to its end")); }
     }
 
     // ------------------------------------------------------------------ Together: a match of the online lane (game/Net/OnlineGame.cs)
@@ -202,7 +202,8 @@ public partial class GameLink : Node
         return ("Friend elsewhere", d is not { State: Deepmaw.Game.Net.Door.Is.Asking }, () => { copied = false; net.OpenDoor(); });
     }
     /// <summary>This computer's address in the house. For friends elsewhere it is not enough (docs/PORT_ONLINE.md).</summary>
-    static string Address() { foreach (var a in IP.GetLocalAddresses()) if (a.StartsWith("192.168.") || a.StartsWith("10.") || a.StartsWith("172.") && a.Split('.') is { Length: 4 } q && int.TryParse(q[1], out int n) && n is >= 16 and < 32) return a; return "this computer's address"; }
+    static string addr; static ulong addrAt; /* the lobby writes it in every picture */ static string Address() { if (addr == null || Godot.Time.GetTicksMsec() - addrAt > 2000) { addr = Find(); addrAt = Godot.Time.GetTicksMsec(); } return addr; }
+    static string Find() { foreach (var a in IP.GetLocalAddresses()) if (a.StartsWith("192.168.") || a.StartsWith("10.") || a.StartsWith("172.") && a.Split('.') is { Length: 4 } q && int.TryParse(q[1], out int n) && n is >= 16 and < 32) return a; return "this computer's address"; }
 
     // ------------------------------------------------------------------ Survival: a person on foot
     void OnFoot()
@@ -286,11 +287,17 @@ public partial class GameLink : Node
         {
             coverFor += GetProcessDeltaTime(); if (coverFor > 20 && slow != null && !slow.Visible) slow.Visible = true; if (coverFor > 20 && Input.IsActionJustPressed("ui_cancel")) { coverFor = 0; Stop(); ui.Visible = true; ui.ShowTitle(); Alive(); return; }
         }
-        if (on && covered && count != null) { bool some = Unveil.All > 0; count.Visible = some; count.Text = $"{Unveil.Done} of {Unveil.All}" + (Unveil.Seconds > 8 ? "\nThe first time takes longer: the graphics card prepares everything once." : ""); }
+        if (on && covered && count != null) { bool some = Unveil.All > 0; count.Visible = some; count.Text = $"{Unveil.Done} of {Unveil.All}" + (Unveil.Seconds > 8 ? "\nThe first time takes longer: the graphics card prepares everything once." : "") + (Unveil.Seconds > 150 ? "\nNothing moves any more? Close the game and start it again, it then takes the lowest graphics." : ""); }
         if (on && ready != null) ready.Value = Readying.Share; if (on == covered) return; covered = on; coverFor = 0; if (slow != null) slow.Visible = false; if (cover == null) { var l = new CanvasLayer { Layer = 25 }; AddChild(l); cover = l.Add(new ColorRect { Color = new Color(0.008f, 0.03f, 0.04f), MouseFilter = Control.MouseFilterEnum.Stop }); cover.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var t = cover.Add(UiStyle.Text("Loading", 30, 900, Colors.White)); t.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); t.GrowHorizontal = Control.GrowDirection.Both; t.GrowVertical = Control.GrowDirection.Both; count = cover.Add(UiStyle.Text("", 17, 600, UiStyle.Bone)); count.HorizontalAlignment = HorizontalAlignment.Center; count.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); count.GrowHorizontal = Control.GrowDirection.Both; count.OffsetTop = 34; count.OffsetBottom = 80; slow = cover.Add(UiStyle.Text("Your computer is still preparing the pictures. The first time can take a minute or two.\nEscape: back to the title.", 17, 600, UiStyle.Bone)); slow.HorizontalAlignment = HorizontalAlignment.Center; slow.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); slow.GrowHorizontal = Control.GrowDirection.Both; slow.OffsetTop = 90; slow.OffsetBottom = 150; slow.Visible = false; }
         ready ??= Readying.Bar(cover, 28); if (on) Readying.Begin(); cover.GetParent<CanvasLayer>().Visible = on; ui.Busy = on;
     }
-    bool loading; async void Load(MatchSetup m) { if (loading) return; loading = true; setup = m; await Sign(); Begin(); loading = false; }
+    bool loading; async void Load(MatchSetup m) { if (loading) return; loading = true; try { setup = m; await Sign(); TryBegin(); } finally { loading = false; } }
+    /// <summary>A match that cannot be built must not leave the player with a dead button or an empty screen.</summary>
+    void TryBegin()
+    {
+        try { Begin(); if (game is { Stands: false } && foot == null) throw new InvalidOperationException("the match was not built to its end"); } catch (Exception e) { Back("The match could not begin", e); }
+    }
+    void Back(string what, Exception e) { GD.PushError($"{what}: {e}"); GetTree().Paused = false; chapter = false; Stop(); ui.Visible = true; ui.ShowTitle(); Alive(); Safety.Trouble(this, what); }
     /// <summary>--choose=duel: the player's own way, from the title over the set-up screen and START into the match.</summary>
     async System.Threading.Tasks.Task Choose(string mode)
     {

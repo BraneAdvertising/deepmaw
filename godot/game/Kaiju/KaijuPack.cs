@@ -49,7 +49,7 @@ public sealed partial class KaijuPack
         foreach (var n in form.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) if (n.HasMeta("part"))
             {
                 var a = n.GetMeta("part").AsGodotArray(); var j = new Joined { Mesh = (ArrayMesh)n.Mesh, Skin = n.Skin, Name = a[0].AsString(), Stage = a[1].AsInt32(), Shadow = a[2].AsBool() }; foreach (var q in a[3].AsGodotArray()) { var o = q.AsGodotArray(); j.Parts.Add((o[0].AsString(), o[1].AsInt32(), o[2].AsInt32(), o[3].AsByteArray())); }
-                if (!j.Shadow && !first) { n.Mesh = j.Mesh = (ArrayMesh)j.Mesh.Duplicate(); foreach (var (_, surface, from, by) in j.Parts) RenderingServer.MeshSurfaceUpdateIndexRegion(j.Mesh.GetRid(), surface, from, by); }
+                if (!j.Shadow) { if (!first) n.Mesh = j.Mesh = (ArrayMesh)j.Mesh.Duplicate(); /* the first one too: plates that broke in the last match are still out of the mesh that Ahead keeps */ foreach (var (_, surface, from, by) in j.Parts) RenderingServer.MeshSurfaceUpdateIndexRegion(j.Mesh.GetRid(), surface, from, by); }
                 n.CastShadow = j.Shadow ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : GeometryInstance3D.ShadowCastingSetting.Off; p.all.Add((j, n)); (j.Shadow ? p.Shadows : p.Pictures).Add(n);
             }
         foreach (var part in p.Parts) if (part.EndsWith("_broken")) p.Show(part, false); p.Lod(0); return p;
