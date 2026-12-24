@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 // A house that is torn open, or a piece that falls out of one (core/City/Ruin.cs makes the mesh). CUSTOM0 = what the face is (Face), soot 0..1, when the ray burnt the room next to it (s, 0 never), paint 0..1.
-// Its front is drawn by the same lines as the fronts of whole houses (speedtest/shaders/building.gdshader), so nothing jumps at the first bite. Positions are metres from the middle of the house's foot.
+// Its front is drawn by the same lines as the fronts of whole houses (shaders/city/house.gdshader: change both), so nothing jumps at the first bite. Positions are metres from the middle of the house's foot.
 uniform sampler2DArray facade_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray facade_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray wall_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -56,6 +56,9 @@ void fragment() {
 	else if (k == 4) { col = vec3(0.66, 0.65, 0.61) * (0.85 + 0.2 * grit); }
 	else if (k == 5) { vec3 uv = vec3((abs(ln.y) > 0.5 ? mp.xz : vec2(u, -mp.y)) / 2.2, 2.0); vec3 t = texture(wall_col, uv).rgb; col = mix(vec3(dot(t, vec3(0.33))), t, 0.6) * (0.65 + 0.75 * grit) * (0.75 + 0.45 * what.w); if (skin > 9.5 && skin < 11.5 && abs(ln.y) < 0.5) col *= vec3(1.0, 0.62, 0.48); nr = texture(wall_nrm, uv).rgb; }
 	else if (k == 6) { col = mix(vec3(0.2, 0.085, 0.045), vec3(0.1, 0.09, 0.085), grit); metal = 0.3; nr = vec3(0.5, 0.5, 0.7); }
+	else if (k == 8) { vec3 uv = vec3((u + mp.z * step(0.4, abs(ln.y))) / 4.0, mp.y / 4.0, 2.0); col = texture(wall_col, uv).rgb * mix(vec3(0.95), tint, 0.6) * 1.15; nr = texture(wall_nrm, uv).rgb; }
+	else if (k == 9) { col = mix(vec3(0.42, 0.43, 0.44), vec3(0.6, 0.6, 0.58), h1(seed * 9.0 + floor(mp.x))) * (0.85 + 0.15 * step(0.5, fract(mp.y * 6.0))); nr = vec3(0.5, 0.5, 0.5); metal = 0.35; }
+	else if (k == 10) { vec3 uv = vec3(mp.z / 3.0, mp.x / 3.0, 4.0); vec3 rt = h1(seed * 19.0) < 0.5 ? vec3(1.9, 1.05, 0.8) : vec3(1.2, 1.2, 1.25); col = texture(ground_col, uv).rgb * rt; nr = texture(ground_nrm, uv).rgb; }
 	else { vec2 g = mp.xz / 0.33, w = fwidth(g); float c = mod(floor(g.x) + floor(g.y), 2.0); c = mix(c, 0.5, clamp(max(w.x, w.y) * 1.5 - 0.3, 0.0, 1.0)); vec2 e = min(fract(g), 1.0 - fract(g)); float j = smoothstep(0.0, 0.03 + w.x, min(e.x, e.y)); col = mix(vec3(0.33, 0.37, 0.38), vec3(0.62, 0.62, 0.58), c) * mix(0.6, 1.0, j); nr = vec3(0.5, 0.5, 0.3); spec = 0.6; }
 	if (k >= 2 && k <= 4 || k == 7) { float dust = smoothstep(0.35, 0.85, noise(mp * 0.9) * 0.7 + grit * 0.5 + (ln.y > 0.5 ? 0.12 : 0.0)); col = mix(col, vec3(0.38, 0.355, 0.31), dust * 0.65); nr.b = mix(nr.b, 0.95, dust); }
 	/* soot, and edges that still glow */
