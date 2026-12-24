@@ -90,7 +90,7 @@ export function siteBias(v, c, i, a, head) {
 /** a mouth tore a piece out of v: site = skin point (or -1), rad = radius of the bite (R of the victim), share of a full chomp. Returns what happened: { part, off, piece } */
 const _res = { part: null, off: false, piece: false };
 export function biteBody(G, a, v, site, rad, share, o) {
-  _res.part = null; _res.off = _res.piece = false; const b = rec(v); if (!b) return _res; const c = kzOf(v), q = a.R / v.R, pow = Math.pow(clamp(q, 0.12, 2.6), 1.3) * share * (o.quick ? BODY.quick : 1) * (o.fin ? BODY.fin : 1) * gripK(a); b.hits += pow; let k = -1, s = 0.4, w = null;
+  _res.part = null; _res.off = _res.piece = false; const b = rec(v); if (!b) return _res; const c = kzOf(v); if (c && !(site < sitesOf(c).n)) site = -1; /* it grew into another form during the bite: that point is gone */ const q = a.R / v.R, pow = Math.pow(clamp(q, 0.12, 2.6), 1.3) * share * (o.quick ? BODY.quick : 1) * (o.fin ? BODY.fin : 1) * gripK(a); b.hits += pow; let k = -1, s = 0.4, w = null;
   if (c && site >= 0) {
     const T = siteLimbs(c), S = sitesOf(c), L = limbs(c); k = T.k[site]; s = T.s[site]; const lim = k >= 0 && L[k] ? 0.82 * limbR(L[k], s, -1) : k === 0 ? 0.15 /* FIGHT: a notch in the face, not a hole where the snout was */ : v.palKey === 'ferrox' ? 0.28 : 0.44, i3 = site * 3; let x = S.P[i3], y = S.P[i3 + 1], z = S.P[i3 + 2]; if (o.jit) { x += (Math.random() - 0.5) * 1.6 * rad; y += (Math.random() - 0.5) * 1.6 * rad; z += (Math.random() - 0.5) * 1.6 * rad; }
     w = wound(v, b, c, site, x, y, z, S.N[i3], S.N[i3 + 1], S.N[i3 + 2], Math.min(lim, rad), k >= 0 ? 0.9 : 0.72, 'bite', k >= 0 ? lim * 1.1 : v.palKey === 'ferrox' ? 0.3 : 0.5);
