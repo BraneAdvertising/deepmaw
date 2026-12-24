@@ -29,7 +29,7 @@ public partial class Stage : Node3D
     /// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
     /// <summary>Who draws people and cars; Survival gives it its own (game/Street/Guests.cs).</summary>
     public CrowdView Crowd => crowd;
-    void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } if (things != null) things.Fine = l.Things; }
+    void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); houses?.Range(350 * l.Near * TownView.Small); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } if (things != null) things.Fine = l.Things; }
     /// <summary>One house out of the picture, or back (TownView.Away).</summary>
     public void Away(int house, bool away) { if (!w.Town.Opened.ContainsKey(house) && w.Town.Buildings[house].Down <= 0) town?.Away(house, away); }
     public void Apply(List<SimEvent> events) { Lap.Mark("town events"); food.Apply(events); Lap.Mark("food events"); plants.Apply(events); Lap.Mark("plant events"); Fx.Apply(events, w, Force); army.Apply(events, Force); debris.Apply(events); Splash.Apply(events); Lap.Mark("effect events"); }

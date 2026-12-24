@@ -3473,6 +3473,17 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Open: the suite is not shorter yet (about 90 min; idea: h.js title: false skips the title world; audio_distance could run its two worlds side by side); no soak runs done; main-mode runs in progress when this was written.
 - Commits: 31adc2d 74e2571 05694a0 5078a63 f57cabc e8593cb 5715333 68b497a 55fbac1 07f4588 b25635b and the one with this entry.
 
+## 2026-12-24 Port, land (branch h33/nature): the walk from beach to town, a storm one feels, far forests
+- Goal: the lead's list of 11:13 UTC, points 4, 1, 3 and 5. Point 2 (gardens, pots, benches) not begun: the build lane's new kinds of houses with gardens came in with this merge, to be looked at first.
+- game/World/WalkShots.cs (new): many pictures from one start: `-- --shot=x --walkshots=folder --stops="x,z,R,yaw;..." --size=800x450 [--weather=storm]`.
+- The walk, 12 places before and 10 after, looked at one by one: 150 m of empty meadow lay between beach and town; bare rectangles without grass; far grass was plain dark green. Now: Town.Grove, a wood with clearings, bushes and a winding way; Town.Paved counts a street only where the ground paints one (before, a whole ring round the town); flowers in patches (grass.gdshader); the ground has the colour of the grass where no blades stand (city/ground.gdshader). Farm.cs: no fields between beach and town, fewer elsewhere (202 with seed 7 before the merge).
+- 40 straight walks through the wood at R 0.4 and 1: none stuck, 2 % slower at most. A step of the rules costs the same as on port/next (0.33 to 0.68 against 0.37 to 0.93 ms, first minute at R 0.4).
+- Storm: gust.gdshaderinc (new), fronts that run over grass and trees; wet leaves, bark and rocks (look_wet); Blown.cs, blown.gdshader (new): torn leaves over land, spume by the sea, 700 pieces, one draw call.
+- Cost in the middle of the wood, plants, grass and rocks only, before the merge: low 0.23, medium 0.37, high 0.46, ultra 0.63 million triangles; the rest of the picture 0.95, 1.50, 2.05, 2.72. Grass by quality level had been made by another lane at the same time: theirs is kept, mine removed, so the numbers for the grass have to be taken again.
+- Forests of the far islands at R 45, 60 and 110: good enough, left as they are. Islets have no trees. Seen there, not mine: the haze lies even over the hero's own back.
+- Seen: docs/art/port/walk_beach_town.jpg, storm_meadow.jpg, far_forests.jpg, all from before the merge with port/next 000a392; after it only the build was checked, no picture.
+- Tests after the merge: core 209, city 21, modes 31, scale 17, sound 10, story 32 PASS, 0 FAIL; same: sums stored again (things and matches changed, ground and waves not). fight: 72 PASS, 0 FAIL when its time of 400 s was over, with other programs running; net_test, perf, play: not finished when this was written.
+- Added after the push of 61dde4f: fight 73 and net_test 256 PASS, 0 FAIL, exit code 0 (run alone). perf and play stopped by me before they were done: no result. One picture after the merge seen (R 0.8 at 0,420): wood, flowers and the new houses are right. It needs far more than before: loading 9.6 s where it was 4 to 6 s, video memory 1169 MB where it was about 500, 100 s until a picture on this machine. This came with port/next 000a392; which part of it, not looked into.
 
 ## 2026-12-24: GORMAUL for the engine version
 - Who: automated Claude Code session (cloud), tasked by the round's lead session
@@ -3490,6 +3501,19 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
 - Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 12: the real sea animals of h33/deep taken over
+- Results still owed from step 11, run while h33/nature was being joined, so not on one clean state: story 32, fight 66, modes 30 PASS, no FAIL.
+- h33/deep merged: 92 models in godot/assets/sea_life (117 MB). SeaCast draws the animals and the hunters with them; the bodies made in code stay behind --oldlife. Not taken: its changes to the web version (js/, docs/SEA.md, tools/dev/lab.sh, docs/art/r33), because the web version only gets repairs.
+- Licences: all entries are CC0 or CC-BY 4.0, listed in godot/LICENSES.md. Five plants have no entry because our own script builds them (tools/port/sea_life/plants.py). I did not read the source pages again.
+- Memory (R 2, 700 m out, under water): with all 27 models loaded at the start 1134 MB, with none 509 MB. Two causes, both repaired. (1) A model is now loaded on another thread when its animal first comes near, two at the start for the shaders. (2) The .import files of the pictures were in git without the pictures; Godot then did not take the pictures out of the .glb and put them into the scenes uncompressed. They are no longer kept, and tools/port/textures.py packs these pictures for the card when the game is built, as it does for the monsters. Now 550 MB against 521 MB with --oldlife. Both measured with packed pictures; a working copy that never ran textures.py needs more. A model once loaded stays in memory.
+- Building the game takes longer: packing all pictures took about 14 minutes here, once.
+- The nightgape is the angler giant of that branch, its lure glows and lights its teeth. The orca stands in for the sperm whale, which is not made.
+- Kept from mine: the glowing jellyfish, the reef, the wrecks and the whale skeleton (the scan of a whale fall lies too flat to be seen).
+- Tests on this state: godot/test 194 PASS, scale 17 PASS, no FAIL. story, fight and modes not run again on it.
+- Pictures: docs/art/port/dive_2.jpg.
+- Not verified: loading in play without a hitch (pictures for checks load at once), the first nightgape's shader in play, the built game, motion by eye, a real card, online.
+- Open: most of the 92 models are not used yet (reef fish, corals, octopus, jellies, crabs) but are packed into the game.
 
 ## 2026-12-24, round 34, sixth part (lead): second pass over all lanes
 - port/next 5ec190f to 52dcc14: joined sea (twice), online (three times), fight, build (twice), sky, audio, anim, speed, city, play, qa, ultra, late.
@@ -3727,3 +3751,62 @@ Goal: a Windows file for the owner; all lanes on one state.
 - **Not verified:** Survival online with two or more on the screen; the dive and being helped up in motion; an alarm set off in a real match (only in the line-up); real graphics card.
 - **Commits:** 1dc1da70, merge 5da6c94d, and the one of this entry.
 - **Open:** a crouching person holds its hands over its head (the movement of the frightened crowd); a pose of its own would suit creeping better.
+
+## 2026-12-24 · Port: story lane, chapters 4, 5 and 6 on the merged world (branch h33/story)
+- Who: the story session (cloud), for the lead session of round 33
+- Branch / commits: h33/story, 85c254ed (rules and pictures of the three chapters), 88604744 (merge of port/next 5081c8b1), and the commit of this entry
+- Goal: "chapter 4 mercy, chapter 5 cordon with the fight session's army, chapter 6 fort, each played from start to end by your test player, with a picture sheet"; "the police matter 100/100/83 %, please settle"
+- Changed:
+  - core/Story/Hospital.cs, Garrison.cs, Fort.cs (new), StoryRun, StoryPilot, Police, Scenes, Shore, StoryTexts: the rules of chapters 4 to 6. game/Story/CastView, WardView, CordonView, FortView and shaders/story: the picture. assets/story/{ward,army,fort}.glb and voices.
+  - Chapter 4 now stands on the town's own lot (`Town.Hospital`, `Populate.Town(..., hospital: true)`): tower, sign and the bay's roof are the city lane's, the wing with its rooms is the story's. A town without a lot gets one cleared, as before. Porch and benches end with the pavement; the stair doors no longer stand in the way when the camera looks in from behind.
+  - Balance: police in chapter 4 hits 2.4 times as hard as in chapter 3 (was 3: on the new lot too many were caught); chapter 5: the hero grows a quarter faster and shells do 0.24 of their harm (was 0.28), because the last metre took minutes.
+  - The police check: its 24 lives were too few and gave chance results. 168 lives now, limits 82 to 98 % on Normal. The police itself was at the plan already.
+  - Hints: the story's gold sign was explained as "a glowing core"; it has a kind of its own now (`MarkKind.Goal`). Hints that ask for something go when the player has done it (story never told the coach).
+  - Found after the merge: shaders/street/person.gdshader took a person's clothes from the figure's number, so soldiers wore orange vests. New setting `outfit` for the story's people.
+  - Small additions in files of other lanes: Combat/Army.cs (Might, Friend, Within, Launch), Sim/World.cs (Fights, Troops), City/TownView.cs and World/Stage.cs (Away), Fx/Fx.cs (Quench), Look/Rain.cs (a dry room), Audio/SoundWorld.cs, Camera/FightView.cs, Kaiju/KaijuView.cs (read World.Fights), Ui/HudState.cs (MarkKind.Goal).
+- Tests (`tools/port/all.sh` on 88604744): 12 of 15 parts passed. story 42 passed, core 217, city 21, fight 73, modes 31, net 259, net_fights 80, net_houses 44, perf 15, scale 17, sound 10, quality 14. The three others:
+  - `same`: 3 FAIL (the match after 40, 80 and 120 s has other sums than stored). A clean copy of port/next 5081c8b1 fails with the same three sums: not from this branch. The stored sums are left alone.
+  - `net_giants`: 2 FAIL (own body, 448.4 m and 414.9 m). The same two with the same numbers on the clean copy of port/next.
+  - `play`: "printed no check" when started without a word; not looked into.
+- Newcomer / good test player: police in chapter 3 100 / 89 / 83 % on Easy / Normal / Hard; chapter 4 Normal 93 / 85 % of 60 each; chapter 5 Normal 100 / 75 %, Hard 66 / 50 % of 12 each; chapter 6 Normal 100 % of 5, Hard 83 / 75 % of 12 each. In chapter 6 on Hard the good player needs 541 s in the middle (the newcomer 180 s): it fights the army for minutes before it goes for the base. Looks like a habit of the test player, not looked into.
+- Pictures: docs/art/port/story_3.jpg (chapter 4), story_4.jpg (chapter 5), story_5.jpg (chapter 6)
+- Real start with the test player (`tools/port/story_play.sh`, 200 s each, software card): chapters 4, 5 and 6 print READY (3.6 to 3.8 s) and WARM (58, 53 and 51 s), no error lines.
+- After the full test run only the picture was changed (person.gdshader, CastView, WardView, StoryGame): built, seen in the pictures, the rule tests not run again.
+- Not verified: sound and voices by ear; a real graphics card (warm-up time, frame rate); a gamepad; a human player; chapters 5 and 6 on Hard over more than 12 lives.
+- Open: on a small window the subtitle covers the last lines of the goals; the army's shells glare close to the camera in chapter 5; the machine of Hangar 9 has no unfinished look yet; the stored sums of `same` and `net_giants` are red on port/next itself.
+- Next: chapter 7 (deep), if the lead wants it.
+
+## 2026-12-24 Port, land (branch h33/nature): gardens, parks, country roads
+- Goal: point 2 of the lead's list, agreed with the city lane (h33/build): it lays out roads, houses, fences and lots, this lane plants. h33/build merged; Town.Paved in its version (both lanes had made the same correction), my wood keeps off its lots and roads.
+- core/World/Gardens.cs (new): fruit trees, a tree at the front, hedges inside the back fence, shrubs, beds of flowers and vegetables for the 147 lots; 103 trees along the roads out of town (seed 7). Replaces Suburb.PlantStandIn, which nobody calls now. Beds are only drawn, by the grass.
+- Benches, planters and tables stood on the pavements already (core/Street/Furniture.cs of the street lane). Added there: benches and bins along the paths of the parks.
+- grass.gdshader: the kind of growth is read without blending; before, tall tufts stood on kerbs, drives and park paths, because the way from "nothing" to "lawn" led through "tall meadow".
+- Seen, eight and then six places one by one: docs/art/port/gardens_park.jpg. Seen there, not mine: the camera goes behind garden fences and looks at boards; it avoids houses, not fences.
+- Tests: core 218 (new: gardens), city 23, modes 31, scale 17, sound 10 PASS, 0 FAIL; same: sums stored again. story, net_test, fight: still running when this was written. Not verified: real card, motion, other seeds than 7, fields: only 48 are left, the suburbs took their ground.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 15: smaller normal maps, the sperm whale
+- port/next 97ed7084 or newer joined. Normal maps of the sea animals 512, giants 1024 (tools/port/sea_life/pack.py): imported 96 -> 75 MB. godot/test 221 PASS.
+- The sperm whale is our own work: sculpted by tools/port/sea_life/sculpt.py, which h33/deep had written but not built (bpy 5.3.1 from PyPI, 80 s). 12998 / 3571 / 712 triangles. It is the Old Bull of the hunters and one of five whales. No free model was looked for, as this one was ready. Picture docs/art/port/sperm_whale.jpg (posed).
+## 2026-12-24 · sound lane (h33/audio) · rights: nothing of doubtful origin in the shipped sounds; new music; tour for the owner
+- Goal (lead session): replace every recording without proven origin, music last with the old one behind a switch; a one-minute tour of voices and steps; the step in loudness in chapter 3. Merged port/next 97ed7084 first.
+- **Packs:** new `flesh` (gulp, swallow, bones, grab, crumble, topple, collapse, crash, car alarm) and `loops` (ray, charge, swim, sirens, air raid, atomic blast) from CC0 clips; `cues` and `extra` rendered again by the web engine without any recording. Checked: eleven cues rendered, the engine held no recording and asked for none; bake.js now stops if a file from snd/ is asked for. What is still open is in `docs/PORT_SOUND.md`: the spoken lines, the old music, the web version.
+- **Music:** `tools/port/sound/music.py`, all of it written and synthesised there: five tracks on one theme, 48 to 80 s, layers hunted, fight, giant, and a call of victory when the hero swallows a rival. Old music: `--music=old`, or "Old music.cmd" beside the Windows game. It is still in the package for that.
+- **Tour:** docs/art/port/voices_and_steps_tour.mp3 (60 s, 1.4 MB; also sound_18_tour.ogg). The new music: sound_19_score.ogg. All other samples recorded again.
+- **Chapter 3:** spoken lines lay 3 dB higher than reckoned (one channel, heard on two). Largest step up in the first 45 s after the opening: 3.3 LU (was 5.4), 6.1 LU at the first spoken word. Chapter 2: 4.9.
+- Loudness, whole, LUFS (before): Duel -19.5 (-21.0), Free Play R 2 -24.5 (-24.5), R 12 -18.3 (-22.1), R 25 -15.5 (-15.8), storm -20.8 (-21.7), Survival -25.8 (-26.1), Story 2 -24.5 (-22.8), Story 3 -22.4 (-21.8). One run each; the course of a match differs from run to run.
+- Files of others: tools/port/game.sh (copies Old music.cmd), tools/port/pack.
+- Not verified: by ear, the music above all: it was written by rule and never heard. The title screen still has no music.
+
+## 2026-12-24, port, city lane (branch h33/build), part 13: fewer triangles, no hitch when a house is opened
+
+**Goal (from the lead session):** measure the hand-over of meshes and the city's share again; the whole scene under 4 million triangles at High in the heaviest moment.
+
+**Changed**
+- `godot/core/City/Joiner.cs` (new), called by `Ruin.Build`: flat rectangles side by side that look the same become one.
+- `Ruin.Build(rough)`: without furniture, bent steel and small parts. `TownView.cs`, `HouseView.cs`: small parts and furniture up to about 160 m at High; shadows are always thrown by the rough version. Fences count as outline.
+- `TownView.cs`: every house has an occluder of its own; the instances are written one by one instead of as a whole buffer.
+
+**Measured** (software drawing, High, R 12 in the town at night, 6 s): whole scene 5.13 million triangles before, about 3.95 after. Parts left out one at a time before the last two changes, when it was 4.04: people and cars 1.62 million, opened houses 0.56 (before 1.10), town 0.44 (before 0.99), ground 0.46, plants 0.41. Draw calls 933 before, about 997 after.
+Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in handing over houses, worst 40 ms. Cause: a MultiMesh whose buffer was set as a whole is read back from the card when one instance is changed (up to 26 ms when a house is taken out). After: 1 picture over 2 ms, worst 3.5; the part "town, houses" 0.13 ms on average (0.42 before). My first guess, the shared occluder, was wrong; its change stays, it does no harm.
+**Pictures:** joining changed no visible pixel (still views by day and by night). The shadows of railings, awnings and door roofs are gone.
+**Tests:** `godot/test/city` ALL GOOD, core 206 passed, `net_test houses` all passed, `programs.sh --r=20 --seconds=16` RESULT PASS (307 breaks, 47 pictures, 0 waited).
+**Not verified:** a real card; other heavy moments than this one (R 25 to 60 with many falling towers); how the change at 160 m looks in motion.

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "../look/ball.gdshaderinc"
 // One of the vehicles (game/Street/CarShapes.cs). INSTANCE_CUSTOM: seed, dents (0 to 3, and in the fraction / 0.9 where, 0.5 the front; 4 trodden flat), braking (2: empty at the kerb, lights out; from there to 3 its alarm lights all lamps), coat (0 by number, 1 taxi, 2 white, 3 red) + 0.5 while the blue lights turn. CUSTOM0: r part, g tone.
 global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds (game/Look/Look.cs)
 varying flat vec4 inst; varying flat float part; varying flat float tone; varying vec3 lp; varying vec3 le; varying flat vec2 seat; varying float crack;
@@ -6,7 +7,7 @@ const vec3 PAINT[10] = vec3[](vec3(0.66), vec3(0.014), vec3(0.15, 0.16, 0.17), v
 const vec3 BAND[4] = vec3[](vec3(0.012, 0.03, 0.12), vec3(0.75, 0.2, 0.01), vec3(0.75, 0.6, 0.02), vec3(0.72));
 void vertex() { inst = INSTANCE_CUSTOM; part = CUSTOM0.r; tone = CUSTOM0.g; float hurt = floor(inst.y); crack = 0.0; if (hurt > 0.5 && hurt < 3.5) {   // the side that was hit is pushed in, in creases
 		float a = (fract(inst.y) / 0.9 - 0.5) * TAU; vec2 d = vec2(sin(a), cos(a)), at = VERTEX.xz / vec2(1.0, 2.3); float k = smoothstep(0.35, 1.1, dot(at, d)) * hurt, w = fract(sin(dot(floor(VERTEX * 3.3), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.xz -= d * k * (0.09 + 0.11 * w) * vec2(1.0, 1.7); VERTEX.y -= k * 0.05 * w * step(0.7, VERTEX.y); NORMAL = normalize(NORMAL + (vec3(w, fract(w * 7.0), fract(w * 13.0)) - 0.5) * 0.7 * min(1.0, k)); crack = k; }
-	if (hurt > 3.5) { float w = fract(sin(dot(floor(VERTEX * 2.5), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.y = VERTEX.y * 0.16 + w * 0.13; VERTEX.xz *= 1.12; NORMAL = normalize(NORMAL + vec3(w - 0.5, 0.4, 0.5 - w)); } lp = VERTEX; seat = CUSTOM0.ba; le = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; }
+	if (hurt > 3.5) { float w = fract(sin(dot(floor(VERTEX * 2.5), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.y = VERTEX.y * 0.16 + w * 0.13; VERTEX.xz *= 1.12; NORMAL = normalize(NORMAL + vec3(w - 0.5, 0.4, 0.5 - w)); } lp = VERTEX; seat = CUSTOM0.ba; le = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1, 1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 void fragment() {
 	int coat = int(inst.w), p = int(part + 0.5); float live = (1.0 - step(2.5, inst.y)) * (1.0 - step(1.5, inst.z)), ring = max(0.0, inst.z - 2.0), turn = step(0.4, fract(inst.w)), r = 0.3, m = 0.0, s = 0.5; EMISSION = vec3(0.0);
