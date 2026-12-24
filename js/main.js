@@ -10,7 +10,7 @@ import * as DEV from './device.js'; // namespace import: device.js is owned by t
 import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
-import { Net, connect, newCode, cleanCode } from './net.js';
+import { Net, connect, newCode, cleanCode, unhook as netUnhook } from './net.js';
 import { MenuDeep } from './menu_deep.js';   /* the title screen's backdrop: DEEPMAW under its own sea */
 import { installCheats } from './cheats.js';   /* beta: cheat panel in the pause menu */   /* the Units setting */
 
@@ -135,7 +135,7 @@ function netWaitStart() {
   });
 }
 function netAfterMatch() {
-  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
+  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; netUnhook(game); if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
   if (netQ && netQ !== game.quality) game.setQuality(netQ); netQ = null;
 }
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));

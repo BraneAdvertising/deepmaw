@@ -16,6 +16,8 @@ const LV = ['roar', 'dash', 'stomp', 'regen', 'breath', 'whirl'], CNT = ['life',
 const f3 = (v) => Math.round(v * 1000) / 1000, f6 = (v) => +(+v).toPrecision(7);
 const now = () => performance.now();
 
+/** the hooks of a match (Net.attach, Coop) out of the game again: they stayed for good, so a second match told everything twice and the old monsters were never let go */
+export function unhook(g) { for (const [o, k] of [[g, 'swallow'], [g, 'end'], [g.scale, 'swap']]) if (o && Object.hasOwn(o, k) && o[k].net) delete o[k]; }
 /** a 4-letter match code without look-alike letters */
 export function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
 export function cleanCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); }
@@ -122,6 +124,7 @@ export class Net {
   }
   /** after Game.build: hook the session */
   attach(g) {
+    unhook(g);
     this.g = g; g.net = this; this.ph = 'built'; this.lost = false; this.ev = []; this.evN = 0; this.evSeen = 0; this.cnt = { roar: 0, dash: 0, stomp: 0, whirl: 0, bite: 0 };
     this.co = null; if (g.cfg && g.cfg.coop) { this.co = new Coop(this, g); return; }   /* co-op Survival: js/coop.js hooks the session */
     const me = g.player, other = g.monsters.find((m) => m !== me); this.me = me; this.rm = other;
@@ -129,9 +132,9 @@ export class Net {
     const oc = me.cast.bind(me); me.cast = (id) => { const r = oc(id); if (r) this.cnt[id]++; return r; };
     const ob = me.bite.bind(me); me.bite = () => { const c0 = me.cd.bite; ob(); if (me.cd.bite > c0 + 0.01) this.cnt.bite++; };
     if (this.host) {
-      const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) this.event('sw', a.id, o.id); };
-      const en = g.end.bind(g); g.end = (kind, msg) => { if (g.ended) return; const win = kind === 'victory' ? 0 : kind === 'defeat' ? 1 : -1; this.event('end', win, isStarMsg(msg) ? 'star' /* the universe stage's star ending (js/starform.js) */ : /time/i.test(msg) ? 'time' : /outgrew|behind/i.test(msg) ? 'outgrown' : /lost/i.test(msg) ? 'lost' : 'swallow'); this.ph = 'end'; en(kind, msg); };
-      const sp = g.scale.swap.bind(g.scale); g.scale.swap = (pack) => { this.event('asc', pack.id, g.monsters.map((m) => [m.id, m.x, m.z, m.yaw, m.mass, m.massTarget])); return sp(pack); };
+      const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) this.event('sw', a.id, o.id); }; g.swallow.net = true;
+      const en = g.end.bind(g); g.end = (kind, msg) => { if (g.ended) return; const win = kind === 'victory' ? 0 : kind === 'defeat' ? 1 : -1; this.event('end', win, isStarMsg(msg) ? 'star' /* the universe stage's star ending (js/starform.js) */ : /time/i.test(msg) ? 'time' : /outgrew|behind/i.test(msg) ? 'outgrown' : /lost/i.test(msg) ? 'lost' : 'swallow'); this.ph = 'end'; en(kind, msg); }; g.end.net = true;
+      const sp = g.scale.swap.bind(g.scale); g.scale.swap = (pack) => { this.event('asc', pack.id, g.monsters.map((m) => [m.id, m.x, m.z, m.yaw, m.mass, m.massTarget])); return sp(pack); }; g.scale.swap.net = true;
     }
   }
   begin() { this.ph = 'play'; this.peerAt = now(); if (this.co) this.co.begin(); }
