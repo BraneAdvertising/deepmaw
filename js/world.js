@@ -513,7 +513,7 @@ export class World {
       group.add(S.mesh(this.fanMat)); this.waterMat.addEventListener('dispose', () => S.dispose()); yield;
     }
     const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); inner.rotateX(-Math.PI / 2);
-    this.water = new THREE.Mesh(inner, this.waterMat); this.water.position.y = SEA; this.water.renderOrder = 2; group.add(this.water);
+    this.water = new THREE.Mesh(inner, this.waterMat); this.water.position.y = SEA; this.water.renderOrder = 2; group.add(this.water); if (this.far && !this.def && !this.noDepth) this.splitWater(inner, isz, iseg);
     // the far sea is a FRAME around the fine sheet, never under it: two 40,000-unit triangles cannot hold a height to better than a few
     // thousandths of a unit, which at the widest seas is taller than a whole inherited island — the far sheet drew over the land
     const outer = frameGeo(20000, isz * 0.49);
@@ -525,6 +525,17 @@ export class World {
     }
   }
 
+  /** SEA: the fine sheet in blocks (its children; the sheet itself then draws nothing), so that what is behind the lens is not worked on. They share its corners. A block that lies wholly inland is hidden: nobody sees water under the town */
+  splitWater(geo, size, seg) {
+    const B = 8, src = geo.index.array, per = Math.ceil(seg / B), c = size / seg; this.waterBlocks = []; let m = 1e9; for (let k = 0; k < 720; k++) m = Math.min(m, this.coastR(k * TAU / 720)); this.innerR = m - 45;
+    for (let by = 0; by < B; by++) for (let bx = 0; bx < B; bx++) {
+      const x0 = bx * per, x1 = Math.min(seg, x0 + per), y0 = by * per, y1 = Math.min(seg, y0 + per); if (x1 <= x0 || y1 <= y0) continue; const ix = new Uint32Array((x1 - x0) * (y1 - y0) * 6); let o = 0;
+      for (let y = y0; y < y1; y++) { const a = (y * seg + x0) * 6, n = (x1 - x0) * 6; ix.set(src.subarray ? src.subarray(a, a + n) : src.slice(a, a + n), o); o += n; }
+      const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); const w = (x1 - x0) * c, h = (y1 - y0) * c, cx = -size / 2 + x0 * c + w / 2, cz = -size / 2 + y0 * c + h / 2, r = 0.5 * Math.hypot(w, h);
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), r + 12); const me = new THREE.Mesh(g, this.waterMat); me.renderOrder = 2; me.name = 'seaBlock'; this.water.add(me); this.waterBlocks.push({ me, x: cx, z: cz, r });
+    }
+    geo.setDrawRange(0, 0);
+  }
   setFog(density) { const d = density * (this.fogK ?? 1); this.scene.fog.density = d; this.waterMat.uniforms.uFogDen.value = d; this.fogFar = 2.4 / density; }   // fogFar: view depth where exp(-(d*den)^2) < 0.4 %
 
   /** The water's pattern scale must NOT follow the monster's size continuously: every bite changes R, and a scale applied to world coordinates in the hundreds
@@ -561,7 +572,7 @@ export class World {
     if (this.terrainShader) { const L = Math.log(1 / Math.max(0.1, skR(focusR))) / Math.log(3), a = 0.85, hat = (j) => a * Math.max(0, 1 - Math.abs(L - j)); this.terrainShader.uniforms.uDetW.value.set(hat(1), hat(2), hat(3)); }   // L = size in steps of x3 below the reference size
     this.skyMat.uniforms.uTime.value = time; this.waterMat.uniforms.uTime.value = time; this.updateWaterScale(dt, focusR);   // ---- SMALL START ---- the sea's swell / ripples / foam follow the monster's size, in steps (see updateWaterScale)
     this.sky.position.copy(camera.position);
-    if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; }   /* OPEN SEA */
+    if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; { const bl = this.waterBlocks && this.waterMat.uniforms.uBlast.value, on = !!bl && (bl[3] > 0 || bl[7] > 0); if (this.waterBlocks && on !== this._bBl) { this._bBl = on; for (const b of this.waterBlocks) b.me.frustumCulled = !on; } }   /* a blast wave stands far over the blocks' own bounds */ if (this.waterBlocks && (wx !== this._bx || wz !== this._bz)) { this._bx = wx; this._bz = wz; for (const b of this.waterBlocks) b.me.visible = Math.hypot(b.x + wx, b.z + wz) + b.r > this.innerR; } }   /* OPEN SEA */
     if (this.far && !this.def && this.water && this.waterFar) this.water.visible = this.waterFar.visible = !(camera.position.y < SEA - 0.01);   /* from below the surface is drawn by js/swim.js (UnderView.ceil) */
     if (this.shore) { const wd = WX.on ? 0.9 * smoothstep(0.3, 0.85, WX.wind.length()) : 0; this.shGale = (this.shGale ?? wd) + (wd - (this.shGale ?? wd)) * (1 - Math.exp(-0.4 * dt)); this.shore.update(dt, time, camera, focusR, Math.max(this.waterMat.uniforms.uGale.value, this.shGale)); /* js/weather.js raises uGale only for a chapter's own weather: here the wind of any storm does */ this.shore.beach.update(focus); }   /* SHORE */
     // shadow frustum follows the focus (snapped to texel grid)

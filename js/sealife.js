@@ -466,22 +466,31 @@ export class SeaLife {
      metres of water and shows nothing of its bed; what lies outside the view is left out too, with a margin that covers a quick turn between two looks (ten a second). Under water nothing is left out */
   seen(cam, dt) {
     if (this.under) { if (this.sig !== 0) { this.sig = 0; for (const t of this.tiles.values()) t.off = false; this.rebuild(); } return; }
-    this.seenT = (this.seenT || 0) - dt; if (this.seenT > 0 && this.sig) return; this.seenT = 0.1;
+    this.shoal = !!this.world.far && !this.world.def; this.seenT = (this.seenT || 0) - dt; if (this.seenT > 0 && this.sig) return; this.seenT = 0.1;
     const e = cam.matrixWorld.elements, cx = cam.position.x, cy = cam.position.y - SEA, cz = cam.position.z, fx = -e[8], fy = -e[9], fz = -e[10], tv = Math.tan(cam.fov * Math.PI / 360), half = Math.atan(tv * Math.hypot(1, cam.aspect || 1.6)) + 0.35, rT = 0.75 * (this.tT || this.tileM(this.lv));
-    let sig = 17; for (const t of this.tiles.values()) {
+    /* first island: how much of the bed comes through is worked out piece by piece (rebuild), again when the lens has moved by an eighth of its height, a little early: the limit is far below what the eye can see */
+    const st = Math.max(3, 0.125 * cy); if (this.shoal) { this.vx = cx; this.vy = cy; this.vz = cz; this.vm = 1.3 * st; }
+    let sig = this.shoal ? (Math.imul(Math.round(cx / st), 73856093) ^ Math.imul(Math.round(cz / st), 19349663) ^ Math.imul(Math.round(Math.log(Math.max(1, cy)) * 9), 83492791)) | 0 : 17; for (const t of this.tiles.values()) {
       const dx = t.x - cx, dz = t.z - cz, h = Math.hypot(dx, dz), near = Math.max(0, h - rT); let on = cy > near * 0.0875;
       if (on && near > 0) { const l = Math.hypot(h, cy) || 1, a = Math.acos(clamp((dx * fx - cy * fy + dz * fz) / l, -1, 1)); on = a < half + Math.asin(Math.min(1, rT / l)); }
       t.off = !on; if (on) sig = (Math.imul(sig, 31) + t.key) | 0;
     }
     sig = sig || 1; if (sig !== this.sig) { this.sig = sig; this.rebuild(); }
   }
+  /** can a piece of the bed (radius r, y: the height that all but its tips stay under) be made out from above? What comes through the surface under a line of sight that rises by sin e: in the sea of js/shore.js
+   *  exp(-d (1.05 + 9 (1 - sin e)^4) / 2), in the old one 0.03 + 0.71 exp(-0.62 d) (d in the sea's own unit); less what the surface mirrors. A piece that is faint and only a few pixels wide is not drawn.
+   *  vm: how far the lens may move before this is asked again */
+  through(x, y, z, r) {
+    const d = SEA - y, W = this.world; if (d <= 0.2 || !W.shore) return true; /* the old sea (low levels) is clear enough to see them, and has few */ const h = Math.max(0.1, Math.hypot(x - this.vx, z - this.vz) - r - this.vm), cy = this.vy + this.vm, D = Math.hypot(h, cy), e = 1 - cy / D, e4 = e * e * e * e, F = 0.02 + 0.98 * e4 * e, w = W.shore ? W.shore.w : 0, U = W.waterMat.uniforms.uU.value || 1;
+    const T = Math.max(w > 0 ? Math.exp(-0.5 * d * (1.05 + 9 * e4)) * (1 - F) : 0, w < 1 ? 0.71 * Math.exp(-0.62 * d / U) * (1 - 0.6 * F) * (U > 1.4 ? 0.25 : 1) /* from the height of a giant the patches have the colour of the water over them: measured, nothing is missed */ : 0); return T * Math.min(1, r / D / 0.01) > (this.faint ?? 0.1);
+  }
   rebuild() {
     const tiles = [...this.tiles.values()].filter((t) => t.done).sort((a, b) => a.d - b.d), F = this.fam;
-    for (const k in F) F[k].n = 0;
+    for (const k in F) F[k].n = 0; const cut = !this.under && this.shoal && this.vx !== undefined;
     for (const t of tiles) {
       const L = t.list; if (!L || t.off) continue;
       for (let i = 0; i < L.length; i += 8) {
-        const f = F[L[i]]; if (!f || f.n >= f.cap) continue; const s = L[i + 5];
+        const f = F[L[i]]; if (!f || f.n >= f.cap) continue; const s = L[i + 5]; if (cut && !this.through(L[i + 1], L[i + 2] + 0.7 * (f.top > 0 ? f.top : 0) * s, L[i + 3], s * (f.rad || (f.rad = (f.mesh.geometry.boundingSphere || (f.mesh.geometry.computeBoundingSphere(), f.mesh.geometry.boundingSphere)).radius)))) continue;
         _e.set(0, L[i + 4], 0, 'YXZ'); _q.setFromEuler(_e); _p.set(L[i + 1], L[i + 2], L[i + 3]); _s.set(s, s * L[i + 6], s); _m4.compose(_p, _q, _s);
         f.mesh.setMatrixAt(f.n, _m4); f.mesh.setColorAt(f.n, f.tint[L[i + 7] % f.tint.length]); f.n++;
       }
