@@ -25,6 +25,8 @@ public sealed class Match : ISystem
     public Happenings Happenings { get; private set; }
     /// <summary>Police and army, or null.</summary>
     public Combat.Army Army { get; }
+    /// <summary>What hunts in the sea, or null.</summary>
+    public Combat.Hunters Hunters { get; }
     public float Elapsed { get; private set; }
     public float Left => Setup.Length > 0 ? MathF.Max(0, Setup.Length - Elapsed) : float.PositiveInfinity;
     public Ending Ending { get; private set; }
@@ -43,7 +45,7 @@ public sealed class Match : ISystem
             var m = Place(v.Species, a0 + away / I.CoastAt(a0), r); m.SpeedMul = k.Speed * v.Speed; Arm(m, v.Powers); brawl.Enter(m, k, true); Minds.Add(new Mind(this, m, k, v));
         }
         for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i]) FoodAtStart += w.Food.Mass[i];
-        if (s.Events) Happenings = new Happenings(this); w.Systems.Add(brawl); if (brawl is Combat.Brawl fights) { fights.Walls = w.Obstacles as ICover; /* what stops a body stops a ray */ if (s.Army) w.Systems.Add(Army = new Combat.Army(w, fights, cover)); w.Systems.Add(new Combat.Collateral(fights, Army)); } w.Systems.Add(this);
+        if (s.Events) Happenings = new Happenings(this); w.Systems.Add(brawl); if (brawl is Combat.Brawl fights) { fights.Walls = w.Obstacles as ICover; /* what stops a body stops a ray */ if (s.Army) w.Systems.Add(Army = new Combat.Army(w, fights, cover)); w.Systems.Add(new Combat.Collateral(fights, Army)); if (s.Hunters) w.Systems.Add(Hunters = new Combat.Hunters(w, fights)); } w.Systems.Add(this);
     }
     static void Arm(Monster m, int level) { if (level > 0) { m.Powers.SetLevel(Power.Dash, level); m.Powers.SetLevel(Power.Sweep, level); m.Powers.SetLevel(Power.Ray, level); } }
     Monster Place(Species k, float angle, float r) { float d = World.Island.CoastAt(angle) - 10 - r; return World.Add(new Monster(k, MathF.Cos(angle) * d, MathF.Sin(angle) * d, r, angle + MathF.PI)); }

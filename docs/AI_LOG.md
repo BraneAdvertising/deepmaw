@@ -2477,3 +2477,10 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Tests: godot/test/fight/SeizeChecks.cs, 6 checks; test/fight, test/modes (newcomer 86 / 58 / 34 %) and test (52) all pass; the game builds.
 - Seen on the way: if the test player also pulls during ordinary bites, a newcomer wins 68 instead of 58 % on Normal (500 duels). Whoever really hammers the key there has that advantage.
 - Not verified: on screen, online, five different ways of holding as on the web (here one for all species).
+
+## 2026-12-24 Port, fight lane (branch h33/fight): hunters of the sea, rules only
+- godot/core/Combat/Hunters.cs, from js/leviathan.js with its sizes: bull, tiger and great white shark, megatooth, old bull whale, colossal squid, nightgape, by the size of the swimmer and the depth of the water. They circle and are seen, stop and open their jaws, rush in a nearly straight line, pass, and must turn. Nothing in the first 40 s of a match or the first 10 s of a swim, none on land or on somebody who lies beaten, one per swimmer, three in all. They wound (never below 8 % health) and never swallow. Bites, tail, dash, stomp and ray hurt them; at 35 % they flee; one that is small enough is eaten whole; a beaten one leaves pieces of flesh.
+- Not carried over: the squid holds nobody (it bites, 13 % instead of 6.5 % a hit), hunters lose no body parts, no ribbon of a dark shape on the water, no names called out.
+- Insertions: core/Sim/World.cs (events Fin, Lunge, Maul, Beaten), core/Modes/Setup.cs (Hunters = true), core/Modes/Match.cs (makes them, Match.Hunters).
+- Tests: godot/test/fight/SeaChecks.cs, 8 checks (91 % of the rushes hit who stays, 1 % who swims aside at the warning); test/fight and test/modes all pass, newcomer 86 / 58 / 34 %.
+- Not verified: on screen (nobody draws them yet), the giants in really deep water, a hero that dives, rivals that should swim aside (they do not).

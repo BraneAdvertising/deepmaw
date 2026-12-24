@@ -23,6 +23,8 @@ public sealed class Setup
     public bool Events = true;
     /// <summary>The city defends itself (core/Combat/Army.cs).</summary>
     public bool Army = true;
+    /// <summary>Sharks and worse hunt whoever swims (core/Combat/Hunters.cs).</summary>
+    public bool Hunters = true;
     /// <summary>Dash, tail sweep and heat ray the hero begins with, 0 to 3.</summary>
     public int Powers;
     public readonly List<RivalSetup> Rivals = new();
