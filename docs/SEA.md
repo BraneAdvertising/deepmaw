@@ -17,7 +17,7 @@ Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7
 | 11 | Corals stand alone on bare sand, little life in them | open |
 | 12 | The shore line far along the beach is stepped | not looked at again |
 | 13 | Footprints, drying line | in the code; footprints NOT yet seen in a picture |
-| 14 | DEEPMAW dived: the hind legs are bent up, feet above the back (js/swim.js) | open |
+| 14 | DEEPMAW dived: the hind legs are bent up, feet above the back | done (js/kaijuAnim.js swimLimb), SKRITCH too; docs/art/r33/sea_swim_pose.jpg |
 | 15 | Brown clouds under water look like dust; bubbles or silt belong there | open |
 
 Tools: `tools/dev/lab.sh TAG mood weather [R]` opens a page that stays open, `tools/dev/job.sh TAG name 'return await V(0.76,"stand")'` sets a view and takes a picture; `tools/dev/sea_cost.js` compares two checkouts.

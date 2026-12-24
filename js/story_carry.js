@@ -42,7 +42,7 @@ export const ENTRY = {
   isles: { n: 10, t: 1, r: 1.4, lo: 1.4, hi: 2.2, lv: LV(3, 3, 3, 3, 3, 2), floor: LV(0, 0, 0, 0, 0, 1), since: 'Nothing left to eat ashore. All three of you waded out, toward the lights of other towns.', aim: 'Wade out. Eat the islands, one after another.' },
   world: { n: 11, t: 3, r: 1.4, lo: 1.4, hi: 2.2, lv: LV(3, 3, 3, 3, 3, 3), floor: LV(0, 0, 0, 0, 0, 1), since: 'You ate your way to the far side of the world. More sea, some land, and the same two faces.', aim: 'Kill one rival. Then outgrow the Earth.' },
   solar: { n: 12, t: 4, r: 1.4, lo: 1.4, hi: 2.2, lv: LV(3, 3, 3, 3, 3, 3), floor: LV(0, 0, 0, 0, 0, 1), since: 'You stepped off the Earth. {rival} stepped off behind you. Below, the lights went out.', aim: 'Eat the planets, then the Sun.' },
-  horizon: { n: 13, t: 5, get r() { return T5R(SUN_SWELL); }, get lo() { return T5R(22); }, hi: 2.2, lv: LV(3, 3, 3, 3, 3, 3), floor: LV(0, 0, 0, 0, 0, 1), since: 'The Sun is out. It is inside you. {rival} followed the only light left: yours.', aim: 'Eat the rest.' },
+  horizon: { n: 13, t: 5, get r() { return T5R(SUN_SWELL); }, get lo() { return T5R(22); }, hi: 2.2, lv: LV(3, 3, 3, 3, 3, 3), floor: LV(0, 0, 0, 0, 0, 1), since: 'The Sun is out. It is inside you. {rival} followed the only light left: yours.', again: 'The Sun is out. It is inside you. So was {rival}, until it cut its way out. Now it follows the only light left: yours.', aim: 'Eat the rest.' },
 };
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
@@ -54,6 +54,8 @@ export function cleanAt(at) {
 }
 /** abilities as text: ['Dash', 'Heat Ray II', ...] */
 export const abilNames = (lvl) => IDS.filter((k) => lvl[k] > 0).map((k) => ABIL[k].name + ROMAN[clamp(lvl[k] | 0, 0, 3)]);
+/** the totals of one life: what it has eaten and how long it has been played */
+export const lifeText = (r) => { const m = Math.max(1, Math.round((r.secs || 0) / 60)); return `${Math.round(r.eaten || 0).toLocaleString('en-US')} things eaten in ${m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'}`; };
 export const heightText = (h) => fmtDispLen(h);
 
 /** the entry state of a chapter from its record (null: the state of a normal player). Plain data, it lives in cfg.carry */
@@ -88,7 +90,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** one running chapter (Story.begin makes it) */
 export class Carry {
   constructor(story) {
-    const g = story.g, P = g.player; this.st = story; this.g = g; this.E = ENTRY[story.ch.id]; this.C = (g.cfg && g.cfg.carry) || entryOf(story.ch.id, null); this.rec = null; this.told = false; this.fullT = false; this.on = !!P && !P.human; this.pace = this.on ? this.paceOf() : 1; this.base = P ? P.growth * this.pace : 1; if (this.pace < 1) { P.growth = this.base; if (story.ch.id === 'titans') for (const m of g.monsters) if (m !== P) m.growth *= this.pace; /* a race: the newborns wait along */ }
+    const g = story.g, P = g.player; this.st = story; this.g = g; this.E = ENTRY[story.ch.id]; this.C = (g.cfg && g.cfg.carry) || entryOf(story.ch.id, null); this.rec = null; this.land = 1; /* what a meal is worth where the hero stands (js/story_deep.js sets it): Carry alone writes P.growth */ this.told = false; this.fullT = false; this.on = !!P && !P.human; this.pace = this.on ? this.paceOf() : 1; this.base = P ? P.growth * this.pace : 1; if (this.pace < 1) { P.growth = this.base; if (story.ch.id === 'titans') for (const m of g.monsters) if (m !== P) m.growth *= this.pace; /* a race: the newborns wait along */ }
     if (typeof document !== 'undefined' && !document.getElementById('carry-css')) { const s = document.createElement('style'); s.id = 'carry-css'; s.textContent = CSS; document.head.appendChild(s); }
     /* before FISSION the Atomic Breath does not come, however much has been eaten: something is lit in its throat, and that is said once */
     if (this.on && this.E.n < 8) P.roarHeld = () => { if (!this.told && P.R >= ABIL.roar.R[0] && !(g.cine && g.cine.active)) { this.told = true; if (g.hud && g.hud.toast) g.hud.toast('SOMETHING GLOWS IN YOUR THROAT', 'Not yet. It has not drunk enough of the sea floor.', 'tier'); } return true; };
@@ -106,8 +108,8 @@ export class Carry {
     return (this.rg = r);
   }
   tick() {
-    const g = this.g, P = g.player, r = this.on && this.range(); if (!r || !P || this.rec) return; const k = P.R <= r[0] ? 1 : 1 - smoothstep(r[0], r[1], P.R);
-    P.growth = this.base * k; if (k < 1) { const top = rToMass(r[1]); if (P.massTarget > top) P.massTarget = Math.max(P.mass, top);
+    const g = this.g, P = g.player, r = this.on && this.range(); if (!P || !this.on || this.rec) return; if (!r) { if (this.land !== this.landWas) { this.landWas = this.land; P.growth = this.base * this.land; } return; } const k = P.R <= r[0] ? 1 : 1 - smoothstep(r[0], r[1], P.R);
+    P.growth = this.base * this.land * k; if (k < 1) { const top = rToMass(r[1]); if (P.massTarget > top) P.massTarget = Math.max(P.mass, top);
       if (!this.fullT && k < 0.75) { this.fullT = true; if (g.hud && g.hud.toast) g.hud.toast('FULL', this.st.ch.id === 'fission' ? 'Enough eaten. The machine is waiting.' : 'It will not grow much more here. Finish the chapter.', 'tier'); } }
   }
   /** the chapter is won: what the hero is now is what it carries on. Nothing digests, heals or hurts any more while the closing scene runs */
@@ -124,6 +126,7 @@ export class Carry {
   /** what happened since the last chapter ('' for the first) */
   since() {
     const C = this.C, n = (k) => { const m = this.g.monsters.find((x) => x.palKey === k); return (m && m.name) || k.toUpperCase(); }, rv = this.g.monsters.find((m) => !m.isPlayer && m.alive), here = C.gone.filter((k) => this.g.monsters.some((m) => !m.isPlayer && m.palKey === k));
+    if (here.length && this.E.again && rv) return this.E.again.replace('{rival}', rv.name);   /* one text for a rival that was swallowed and is back, not two that contradict each other */
     let s = this.E.since.replace('{rival}', rv ? rv.name : 'The other one'); if (here.length && this.E.n > 9) s += here.length > 1 ? ' You had swallowed them both. Neither agreed with you.' : ` You had swallowed ${n(here[0])}. It did not agree with you.`; return s;
   }
   stripHtml() {
@@ -140,7 +143,7 @@ export class Carry {
   endBlock(next) {
     const st = typeof document !== 'undefined' && document.getElementById('e-stats'), r = this.rec; if (!st || !r || !next) return; const last = [...st.querySelectorAll('.ab')].filter((x) => !x.classList.contains('f-grow')).pop(); if (last) last.remove();
     const N = ENTRY[next.id], row = (cls, a, b) => `<div class="${cls}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`, have = abilNames(r.lvl), nw = {}; for (const k of r.got) nw[k] = r.lvl[k];
-    const h = `<div class="ab cy">` + row('cy1', 'Carried on', [heightText(r.h), ...have].join(' · ')) + (r.got.length ? row('cy2', 'New in this chapter', abilNames(nw).join(' · ')) : '') + (N && N.aim ? row('cy2', `Next: ${next.title}`, N.aim) : '') + '</div>';
+    const h = `<div class="ab cy">` + row('cy1', 'Carried on', [heightText(r.h), ...have].join(' · ')) + (r.got.length ? row('cy2', 'New in this chapter', abilNames(nw).join(' · ')) : '') + row('cy2', 'This life so far', lifeText(r)) + (N && N.aim ? row('cy2', `Next: ${next.title}`, N.aim) : '') + '</div>';
     const gr = st.querySelector('.f-grow'); if (gr) gr.insertAdjacentHTML('afterend', h); else st.insertAdjacentHTML('afterbegin', h);   /* at the top: on a small screen the rest scrolls */
   }
   dispose() { const P = this.g.player; if (P && Object.prototype.hasOwnProperty.call(P, 'roarHeld')) delete P.roarHeld; }

@@ -8,7 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { dayGrade } from './daylight.js'; import { createUltra, EYE as UEYE } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
+import { birdsSetup } from './birds.js'; import { dayGrade } from './daylight.js'; import { createUltra, EYE as UEYE } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
@@ -43,9 +43,10 @@ import { SwimSys, warmUnder } from './swim.js';   /* SWIM: swimming and diving i
 import { warmWater } from './water_spray.js';   /* SEA SPRAY: the spray program, compiled at warm-up */
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
+import { prewarmEvac } from './evac.js';   /* SURVIVAL: the rescue's shaders */
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';
-import { meleeTick } from './melee.js';   /* MELEE */
+import { meleeTick } from './melee.js'; import { beamBurst } from './blows.js';   /* MELEE */
 import { bodyTick } from './body.js';   /* BODY */
 import { grabsTick } from './melee_grab.js';
 import { meleeClock } from './melee_feel.js'; import { meleeCam, meleeCamReset } from './meleecam.js';
@@ -53,7 +54,7 @@ import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multip
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
-import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
 import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
@@ -284,7 +285,7 @@ export class Game {
   // compile every shader program behind the loading screen instead of in the first rendered frame
   async warmup() {
     try {
-      Story.prewarm(this); this.ensureProjMesh(); { const T = this.ents && this.ents.traffic; if (T && T.game) T.ensureViz(); }   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
+      Story.prewarm(this); prewarmEvac(this); this.ensureProjMesh(); { const T = this.ents && this.ents.traffic; if (T && T.game) T.ensureViz(); }   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
       if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } let wf = null; try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; } let wu = null; try { wu = warmUnder(); this.scene.add(wu); } catch (e) { wu = null; } let wb = null; try { wb = warmBeam(); this.scene.add(wb); } catch (e) { wb = null; } let ww = null; try { ww = warmWater(); this.scene.add(ww); } catch (e) { ww = null; } let wj = null; try { wj = warmHull(); this.scene.add(wj); } catch (e) { wj = null; } /* FERROX's swim hull and thruster pods */ /* the sea spray's shader */ /* the victory beam's shader */ /* SWIM: the deep look's materials (kept, never disposed) */ try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); { const pd = warmPlantDepth(), fog = this.scene.fog; if (pd) { this.scene.fog = null; try { this.renderer.compile(pd, this.camera, this.scene); } finally { this.scene.fog = fog; } pd.geometry.dispose(); } }   /* the shadow pass knows no fog: the plants' shadow as it is really drawn */ } finally { if (rt) this.renderer.setRenderTarget(null); if (wf) this.scene.remove(wf); if (wu) this.scene.remove(wu); if (wb) this.scene.remove(wb); if (ww) this.scene.remove(ww); if (wj) this.scene.remove(wj); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
     } catch (e) { console.warn('compileAsync failed', e); }
   }
@@ -343,6 +344,7 @@ export class Game {
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     if (!this.nukes && this.fx) this.nukes = new Nukes(this);   /* a game started in a later tier (?tier=N, story chapters with startTier) is built by scale.buildStart, which made no blast rig: its atomic blasts had no cloud at all */
     try { weatherSetup(this); } catch (e) { console.error('weather', e); }   /* WEATHER: before the warm-up, which compiles it */
+    try { birdsSetup(this); } catch (e) { console.error('birds', e); }   /* gulls round a giant: before the warm-up, which compiles them */
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
@@ -354,7 +356,7 @@ export class Game {
     this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
-      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
+      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : rv && cfg.mode === 'duel' && cfg.apart > 0 && this.tier === 0 ? cfg.apart / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
       const ang = near ? this.spawnAngles[0] + near : this.spawnAngles[i], r = W.coastR(ang) - 2.5 + (cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? Math.min(62.5 * Math.pow(skR(sR0), 1.5), 0.6 * sR0) /* 'Right away': everybody rises in the shallows, where rivals fight with footwork (js/duel.js); from 60 m out they swam for part of the first fight (R 8: 8-9 s of the first 40, now 0-2.5) */ : 62.5 * Math.pow(skR(sR0), 1.5)) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
       if (this.tier > 0) { const t = this.scale.startSpot(i, !isP, diff); x = t.x; z = t.z; yaw = t.yaw; sR = t.R; } // ---- SCALE ---- a ?tier=N session starts at that tier's spawn / start size
       if (rv && this.tier === 0) sR = Math.max(0.04, sR * clamp(+rv.size || 1, 0.25, 4));   // Free Play: the rival's own starting size (x the hero's)
@@ -427,7 +429,7 @@ export class Game {
     if (!hit) { C.t = Math.max(0, C.t - dt * 2); return; }
     C.t += dt; const k = Math.min(1, C.t / 0.9), R = C.a.R + C.b.R;
     this.fx.glow(C.x, C.y, C.z, R * (0.9 + 2.6 * k), 0.12, 0xffffff, 2.6); this.fx.sparks(C.x, C.y, C.z, Math.min(5, R * 0.35), 3 + (4 * k | 0), 0xbfefff); if (k > 0.4) this.fx.shock(C.x, C.y, C.z, R * (1 + 2 * k), 0.25, 0xcfeeff, 0.35, 0.1);
-    if (C.t >= 0.9) { C.t = 0; C.cd = 7; this.atomic(C.x, C.y, C.z, R, C.a, C.b); }
+    if (C.t >= 0.9) { C.t = 0; C.cd = 7; if (!(C.big <= this.elapsed && this.elapsed - C.big < 100) && (C.a.hp < 0.5 || C.b.hp < 0.5 || C.a.nukeT > 0 || C.b.nukeT > 0 || !(C.a.isPlayer || C.b.isPlayer || C.a.brain || C.b.brain))) { C.big = this.elapsed; this.atomic(C.x, C.y, C.z, R, C.a, C.b); } else beamBurst(this, C, R); }   /* FIGHT: the atomic clash is a rare thing, for the end of a fight; between two of them the knot of light bursts and throws both back */
   }
   /** an atomic explosion: two beams meeting (a, b = the two monsters) or a charged breath landing (o.nuke: a = the caster, who is spared) */
   atomic(x, y, z, R, a, b, o) {
@@ -703,6 +705,7 @@ export class Game {
     aimCam(this, dt, desired, look); cam.position.copy(desired);   /* MOVES: beside the shoulder while a beam runs (js/aim.js) */
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
+    if (!P.human) ownBack(P, P.intro > 0 || f !== P ? 99 * R : Math.hypot(cam.position.x - P.x, cam.position.y - P.y - 1.1 * R, cam.position.z - P.z), dt);
     cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
   }
   checkEnd(dt) {
@@ -744,14 +747,14 @@ export class Game {
     res.combo = this.combo.result(); /* FRENZY: run score, best frenzy, personal best */ res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
-    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
+    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; this.checkCfg = this.story && kind === 'defeat' ? this.story.checkCfg(true) : null; this.hud.endCheck(this.checkCfg, !!(this.story && kind !== 'victory')); /* CHECKPOINT */ if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
   }
 
   render(dt) {
     if (this.ctxLost) return;
     const G = this.grade.uniforms, P = this.player;
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
-    G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
+    G.uHurt.value = P ? 0.42 * Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 0.5 : 0;   /* FIGHT: a warm edge, not a red picture: the blow itself must be seen */
     this.prepareView(dt || 0.016);
     { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); if (this.ultra) { G1.uCon.value += 0.05; G1.uSh.value.multiplyScalar(1.14); G1.uHi.value.multiplyScalar(1.03); } dayGrade(this, G1); /* ULTRA: corners are truly dark now, so the open shade may be a little lighter */ } }
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016); lightFrame(this, dt || 0.016);   /* LIGHT AND AIR */
