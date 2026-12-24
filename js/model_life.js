@@ -36,22 +36,22 @@ export function person(m, st, lo) {
   const k = st.h || 1, type = st.type, child = type === 'child', skirt = type === 'woman', shorts = type === 'tourist' || child, long = skirt || !!st.long;   /* long: long hair without the dress */
   const skin = SKIN[[0, 3, 5][st.skin % 3]], hair = HAIR[st.hair % HAIR.length], shoe = st.shoe ?? 0x24201e;
   const hipY = 0.84 * k, kneeY = 0.47 * k, ankY = 0.09 * k, shY = 1.36 * k, hx = 0.092 * k, shX = 0.235 * k * (skirt ? 0.88 : 1), sxF = shX / (0.235 * k);
-  const r = (child ? 0.132 : 0.124 * k), headY = shY + 0.075 * k + r * 1.05;
+  const r = (child ? 0.132 : 0.121 * k), headY = shY + 0.1 * k + r * 1.05;
   const topC = st.fixedTop ?? (st.top ?? 0xffffff), topT = st.fixedTop != null ? 0 : 1, legC = st.legs ?? 0xffffff, legT = st.legs != null ? 0 : 2;
   const LSW = 0.52, ASW = 0.42, SK = fxc(3, 0), tf = fxc(topT, 0), lf = fxc(legT, 0), short = shorts || skirt || type === 'worker';
   const woman = skirt || !!st.long || !!st.f, legFx = (t, q) => fxc(t, 0, q * LSW, hipY, 0), armFx = (t, q) => fxc(t, 0, -q * ASW, shY, 0);
-  personBody(m, { k, hipY, shY, legC, topC, skin, tf, SK, legFx, armFx, short, skirt, shorts, woman, shoe, topT, legT, tucked: type === 'office' });
+  personBody(m, { k, hipY, shY, legC, topC, skin, tf, SK, legFx, armFx, short, skirt, shorts, woman, shoe, topT, legT, tucked: type === 'office', build: st.build || 0 }); const BF = 0.045 * Math.max(0, st.build || 0) * k;
   if (type === 'office') m.cyl(0.162 * k, 0.162 * k, 0.034 * k, 0, hipY + 0.115 * k, 0, 0x1e1a18, 12, { open: true, sz: 0.69, fx: N0 });
   if (type === 'worker') {   // hi-vis vest with reflective bands
-    m.cyl(0.222 * k, 0.19 * k, 0.36 * k, 0, shY - 0.2 * k, 0, 0xf2a61a, 10, { open: true, sz: 0.66, fx: N0 });
-    for (const y of [shY - 0.26 * k, shY - 0.33 * k]) m.cyl(0.214 * k, 0.21 * k, 0.025 * k, 0, y, 0, 0xd8dade, 10, { open: true, sz: 0.67, fx: fxc(0, 3) });
+    m.cyl(0.222 * k, 0.19 * k + BF * 0.7, 0.36 * k, 0, shY - 0.2 * k, BF * 0.5, 0xf2a61a, 12, { open: true, sz: 0.66 + BF * 2.4, fx: N0 });
+    for (const y of [shY - 0.26 * k, shY - 0.33 * k]) m.cyl(0.214 * k + BF * 0.5, 0.21 * k + BF * 0.6, 0.025 * k, 0, y, BF * 0.5, 0xd8dade, 12, { open: true, sz: 0.68 + BF * 2.4, fx: fxc(0, 3) });
   }
   if (type === 'office') {   // shirt front, collar, tie
     const V = [[0.05, 0.052, 0.07], [-0.03, 0.037, 0.119], [-0.11, 0.021, 0.134], [-0.2, 0.002, 0.139]], col = (w, dz, c, F) => { for (let q = 0; q < 3; q++) { const [y0, w0, z0] = V[q], [y1, w1, z1] = V[q + 1], a = w ? Math.min(w0, w * (1 + q * 0.12)) : w0, b = w ? Math.min(w1, w * (1.12 + q * 0.12)) : w1; m.quad([-b * k, shY + y1 * k, (z1 + dz) * k], [b * k, shY + y1 * k, (z1 + dz) * k], [a * k, shY + y0 * k, (z0 + dz) * k], [-a * k, shY + y0 * k, (z0 + dz) * k], c, { fx: F }); } };
     col(0, 0, 0xeceae4, N0); if (!woman) col(0.012, 0.004, st.tie ?? 0x7a2a2a, N0); for (const s of [-1, 1]) for (let q = 0; q < 3; q++) { const [y0, w0, z0] = V[q], [y1, w1, z1] = V[q + 1], e = 0.03 - q * 0.008; m.quad([s * w1 * k, shY + y1 * k, (z1 + 0.003) * k], [s * (w1 + e) * k, shY + y1 * k, (z1 - 0.002) * k], [s * (w0 + e) * k, shY + y0 * k, (z0 - 0.002) * k], [s * w0 * k, shY + y0 * k, (z0 + 0.003) * k], topC, { shade: 0.78, fx: tf }); m.quad([s * (w1 + e) * k, shY + y1 * k, (z1 - 0.002) * k], [s * w1 * k, shY + y1 * k, (z1 + 0.003) * k], [s * w0 * k, shY + y0 * k, (z0 + 0.003) * k], [s * (w0 + e) * k, shY + y0 * k, (z0 - 0.002) * k], topC, { shade: 0.78, fx: tf }); }
     for (const s of [-1, 1]) m.box(0.036 * k, 0.04 * k, 0.012, s * 0.026 * k, shY + 0.05 * k, 0.062 * k, 0xf4f4f2, { rz: s * 0.6, rx: -0.5, fx: N0 });
   }
-  if (type === 'tourist') { m.box(0.11 * k, 0.075 * k, 0.065 * k, 0.03, shY - 0.31 * k, 0.15 * k, 0x1c1c20, { fx: N0 }); m.cyl(0.024 * k, 0.024 * k, 0.03 * k, 0.03, shY - 0.31 * k, 0.19 * k, 0x2a3a4a, 6, { rx: Math.PI / 2, fx: fxc(0, 2) }); }   // camera
+  if (type === 'tourist') { m.box(0.11 * k, 0.075 * k, 0.065 * k, 0.03, shY - 0.31 * k, 0.15 * k + BF, 0x1c1c20, { fx: N0 }); m.cyl(0.024 * k, 0.024 * k, 0.03 * k, 0.03, shY - 0.31 * k, 0.19 * k + BF, 0x2a3a4a, 6, { rx: Math.PI / 2, fx: fxc(0, 2) }); }   // camera
   const cy = headY + 0.1 * r, cz = 0.012 * k, hat = type === 'worker' || type === 'tourist' || !!st.cap, style = hat ? 'under' : child ? 'bun' : long ? (st.style || 'long') : st.style || (type === 'office' ? 'part' : 'short');
   personHead(m, { r: r * 0.98, y: headY + 0.04 * r, z: cz, skin, SK, hair, style, face: st.face ?? (woman ? 1 : child ? 3 : (st.hair + st.skin) % 3 === 2 ? 2 : 0), f: woman || child }); if (hat && long) { }
   const ey = headY + 0.2 * r, zf = (x) => cz + r * (1.0 - 0.45 * (x / r) * (x / r));

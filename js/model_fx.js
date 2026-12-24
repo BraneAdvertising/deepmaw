@@ -114,11 +114,12 @@ vDmSurf = dmSurf; vDmRoom = 0.0;
     float A = abs( aFx.y ); if ( aFx.z > 0.55 && A > 0.4 && A < 0.53 && A != 0.5 ) { float sd = sign( aFx.y ), fw = sign( instanceMatrix[2].x + 0.83 * instanceMatrix[2].z + 1e-4 ), run = dmPose > 6.5 ? 1.0 : 0.0;
       if ( A > 0.51 ) { dmJy = aFx.z * 0.56; float lift = max( 0.0, - sd * fw * cos( ph ) ); dmAng *= 1.0 + 0.75 * run; dmJ = ( 0.75 + 0.75 * run ) * lift + 0.12 * run; if ( dmPose > 5.5 && dmPose < 6.5 ) { dmAng = - 1.42; dmJ = 1.4; } }
       else if ( A > 0.417 ) { dmJy = aFx.z * 0.787; dmJ = - 0.22 - 1.15 * run; dmAng *= 1.0 + 0.9 * run; float rt = step( 0.0, sd );
-        if ( dmPose > 0.5 && dmPose < 1.5 ) { dmAng = - 1.35; dmJ = - 0.5; dmHide = 2.0; } else if ( dmPose > 1.5 && dmPose < 2.5 ) { dmAng = - 2.35 + 0.06 * sin( ph ); dmJ = - 1.5; dmHide = 2.0; } else if ( dmPose > 2.5 && dmPose < 3.5 ) { if ( rt > 0.5 ) { dmAng = - 1.62; dmJ = 0.0; } }
+        if ( dmPose > 0.5 && dmPose < 1.5 ) { dmAng = - 1.35; dmJ = - 0.5; dmHide = 2.0; } else if ( dmPose > 1.5 && dmPose < 2.5 ) { dmAng = - 2.2 + 0.06 * sin( ph ); dmJ = - 2.15; dmHide = 2.0; } else if ( dmPose > 2.5 && dmPose < 3.5 ) { if ( rt > 0.5 ) { dmAng = - 1.62; dmJ = 0.0; } }
         else if ( dmPose > 4.5 && dmPose < 5.5 ) { if ( rt > 0.5 ) { dmAng = - 0.7; dmJ = - 1.3; } } else if ( dmPose > 5.5 && dmPose < 6.5 ) { dmAng = - 0.55; dmJ = - 0.75; } }
       else { dmAng = 0.0; dmHide = A > 0.41 ? ( dmPose > 4.5 && dmPose < 5.5 ? 0.0 : 1.0 ) : ( dmPose > 0.5 && dmPose < 1.5 ? 0.0 : 1.0 ); } } }
 #endif
 ` + (LO ? '' : `if ( dmSurf < 4.5 ) vDmLf = vec2( dmHash, dmDent );
+else if ( dmSurf > 19.5 && dmSurf < 22.5 && aFx.y < - 0.5 ) { if ( dmPose > 0.5 && dmPose < 7.5 && dmPose != 5.0 && dmPose != 6.0 ) { vDmLf.x -= 0.5; if ( dmPose == 1.0 || dmPose == 4.0 ) vDmLf.y += 0.0625; } }   /* a face: staring or screaming (print.js faceX1, faceX2) */
 else if ( dmSurf > 19.5 && dmSurf < 22.5 ) { float n = floor( aFx.y + 1e-4 ); vDmLf.y -= ( aFx.y - n ) * floor( fract( dmHash * 7.31 ) * n * 0.9999 ); }
 #ifdef USE_INSTANCING
 else if ( dmSurf > 22.5 ) { vec3 f = instanceMatrix[0].xyz; float l = max( length( f ), 1e-4 ), a = - dot( instanceMatrix[3].xyz, f ) / ( l * l * max( abs( aFx.y ), 0.05 ) ), c = cos( a ), s = sin( a ); vec2 q = vec2( aFx.z * c - aFx.w * s, aFx.z * s + aFx.w * c );
