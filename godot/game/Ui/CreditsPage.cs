@@ -29,7 +29,7 @@ public partial class CreditsPage : RichTextLabel
                 Say($"{r.a}, {r.l}{(r.c == 1 ? ", changed" : "")}\n", 13, 600, UiStyle.Dim); if (r.u.Length > 0) Say(r.u + "\n", 12, 500, UiStyle.Dim); AddText("\n");
             }
         }
-        Head("Licences"); Say("CC0 1.0: creativecommons.org/publicdomain/zero/1.0\nCC BY 4.0: creativecommons.org/licenses/by/4.0\n\n", 13, 600, UiStyle.Dim); foreach (var n in all.texts) { Say(n.name + "\n", 15, 700, UiStyle.Bone); Say(n.text + "\n\n", 12, 500, UiStyle.Dim); }
+        Head("Licenses"); Say("CC0 1.0: creativecommons.org/publicdomain/zero/1.0\nCC BY 4.0: creativecommons.org/licenses/by/4.0\n\n", 13, 600, UiStyle.Dim); foreach (var n in all.texts) { Say(n.name + "\n", 15, 700, UiStyle.Bone); Say(n.text + "\n\n", 12, 500, UiStyle.Dim); }
         Say("Godot Engine, and all others named here under the MIT licence\n", 15, 700, UiStyle.Bone); Say(Engine.GetLicenseText().Trim() + "\n\n", 12, 500, UiStyle.Dim);
         Head("Inside the Godot Engine"); var used = new SortedSet<string>(StringComparer.Ordinal); foreach (var c in Engine.GetCopyrightInfo())
         {

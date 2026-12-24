@@ -29,7 +29,7 @@ public static class StoryMap
         new("spawn", 1, 1, "SPAWN", "Something new is in the water.", 0.07f, 0.86f)
         {
             Since = "",
-            Aim = "Eat what is smaller than you.", Tip = "Touch what is smaller than you to eat it. Crabs pinch, jellyfish sting, big fish bite.",
+            Aim = "Eat what is smaller than you.", Tip = "Touch things half your size to eat them. Crabs pinch, jellyfish sting, big fish bite.",
             After = "The crabs will remember you.",
             Goals = new ChapterGoal[] { new("sea", "Eat sea creatures", Count: 25), new("size", "Grow to {height}", HeightM: 0.7015), new("escape", "Get away from the big fish") },
             EnterM = 0.23, LeastM = 0.23, MostM = 0.23, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "day", Ready = true,
@@ -45,7 +45,7 @@ public static class StoryMap
         new("wanted", 3, 2, "MOST WANTED", "The police are looking for you.", 0.22f, 0.66f)
         {
             Since = "Same evening. It followed the smell of dinner into town.",
-            Aim = "Eat in the back streets. Stay out of the torchlight.", Tip = "Get out of their sight, then out of the circle on the map, and they lose you. Or grow until they cannot stop you.",
+            Aim = "Eat in the back streets. Avoid the flashlights.", Tip = "Get out of their sight, then out of the circle on the map, and they lose you. Or grow until they cannot stop you.",
             After = "The papers call it \"the Harbor Beast\". The army is reading the papers.",
             Goals = new ChapterGoal[] { new("people", "Eat people", Count: 10), new("cops", "Eat police officers", Count: 2), new("size", "Grow to {height}", HeightM: 3.703), new("shake", "Lose the police", Last: true) }, Or = new("big", "or outgrow them: {height}", HeightM: 6.808),
             EnterM = 1.748, LeastM = 1.748, MostM = 2.99, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "night", Ready = true,
@@ -61,7 +61,7 @@ public static class StoryMap
         new("cordon", 5, 3, "CONTAINMENT", "They have drawn a line around the city.", 0.38f, 0.67f)
         {
             Since = "Two days asleep under the harbor. The army used them to draw a line.",
-            Aim = "Come out of the water and break the line.", Tip = "Smash the checkpoints on the red line and eat what shoots at you. The tanks come once you are big enough to scare them.",
+            Aim = "Come out of the water and break the line.", Tip = "Smash the roadblocks on the red line and eat what shoots at you. The tanks come once you are big enough to scare them.",
             After = "The cordon is broken. The army falls back along the shore to Fort Calder.",
             Goals = new ChapterGoal[] { new("rb", "Smash roadblocks", Count: 3), new("sold", "Eat soldiers", Count: 12), new("armor", "Eat an army vehicle", Count: 1, Bonus: true), new("out", "Break out of the cordon"), new("size", "Grow to {height}", HeightM: 18.4) },
             Ready = true, EnterM = 6.9, LeastM = 6.9, MostM = 11.5, Levels = new[] { 0, 1, 0, 0, 1 }, Light = "day",
@@ -87,7 +87,7 @@ public static class StoryMap
             Since = "A week on the sea floor, by the old test site. What it drank there has reached its throat. Ashore, the army finished its machine.",
             Aim = "Come ashore and kill the machine with your new Atomic Breath.", Tip = "Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your atomic breath ({atomic}) while it is down.",
             After = "The blast made two more of you.",
-            Goals = new ChapterGoal[] { new("armour", "Break FERROX's armor"), new("kill", "Atomic breath on a downed FERROX") },
+            Goals = new ChapterGoal[] { new("armour", "Break FERROX's armor"), new("kill", "Blast FERROX while it is down") },
             Ready = true, EnterM = 69, LeastM = 69, MostM = 96.6, Levels = new[] { 1, 3, 3, 3, 3 }, Given = new[] { 1, 2, 2, 1, 2 }, Light = "sunset", Rivals = new[] { Species.Ferrox }, Opens = new[] { Species.Ferrox },
         },
         new("titans", 9, 5, "THREE TITANS", "The blast made two more of you.", 0.68f, 0.58f)
@@ -111,7 +111,7 @@ public static class StoryMap
             Since = "You ate your way to the far side of the world. More sea, some land, and the same two faces.",
             Aim = "Kill one rival. Then outgrow the Earth.", Tip = "Knock a rival down, then swallow it or hit it with a fully charged atomic breath. Then grow until the world is a ball under your feet.",
             After = "Two monsters left the Earth. Nobody was left to miss them.",
-            Goals = new ChapterGoal[] { new("kill", "Kill a rival kaiju"), new("size", "Outgrow the Earth: {height}", HeightM: 2.71561e06), new("leave", "Step off the Earth") },
+            Goals = new ChapterGoal[] { new("kill", "Kill a rival"), new("size", "Outgrow the Earth: {height}", HeightM: 2.71561e06), new("leave", "Step off the Earth") },
             Ready = true, EnterM = 1.267e05, LeastM = 1.267e05, MostM = 1.991e05, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "day", Rivals = new[] { Species.Gormaul, Species.Skritch },
         },
         new("solar", 12, 6, "SOLAR FEAST", "The Sun is just big enough.", 0.80f, 0.30f)
@@ -127,7 +127,7 @@ public static class StoryMap
             Since = "The Sun is out. It is inside you. {rival} followed the only light left: yours.", SinceAgain = "The Sun is out. It is inside you. So was {rival}, until it cut its way out. Now it follows the only light left: yours.",
             Aim = "Eat the rest.", Tip = "Eat stars, then galaxies. The more of the universe is inside you, the brighter you burn. At 80% you become a star.",
             After = "There is nothing left.",
-            Goals = new ChapterGoal[] { new("pct", "Devour 80% of the universe"), new("rival", "Eat the last kaiju", Bonus: true) },
+            Goals = new ChapterGoal[] { new("pct", "Devour 80% of the universe"), new("rival", "Eat the last rival", Bonus: true) },
             Ready = true, EnterM = 2.82262e12, LeastM = 7.33727e11, MostM = 2.47297e14, Levels = new[] { 3, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "night",
         },
     };

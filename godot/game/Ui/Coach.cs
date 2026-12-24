@@ -19,27 +19,29 @@ public partial class Coach : RichLine
         /* the first minute: walk, look, eat, run, bite. Everything after that waits until the thing itself is there */
         new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3, Foot: null),
         new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f, Foot: null),
-        new("eat", _ => "Touch things *smaller than you* to eat them. *You grow.*", c => c.Did.Eaten >= 5, c => c.FoodNear),
-        new("run", _ => K(UiSettings.Label("run")) + " Hold to run", c => c.Ran > 0.6f, c => c.known.Contains("eat")),
+        new("eat", _ => "Touch things *half your size* to eat them. *You grow.*", c => c.Did.Eaten >= 5, c => c.FoodNear),
+        new("run", _ => K(UiSettings.Label("run")) + " Hold to run. Tap it to dash, once that is unlocked.", c => c.Ran > 0.6f, c => c.known.Contains("eat")),
         new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1, c => c.BigNear),
         new("guard", _ => K(UiSettings.Label("guard")) + " Hold to guard: *step back or aside without turning your back.*", c => Input.IsActionPressed("guard"), c => c.Near(_ => true) && c.known.Contains("bite")),
-        new("prize", _ => "A glowing core has landed: follow the *gold sign* to the *column of light* and eat it before the others do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
-        new("bounty", _ => "The *star* is a rival that is worn out. Bring it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
-        new("chased", _ => "They chase you while they *see* you. Get houses between you and them, or go under water, until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
+        new("prize", _ => "A glowing core has landed: follow the *gold sign* and eat it before your rivals do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
+        new("bounty", _ => "The *star* marks a tired rival. Knock it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
+        new("chased", _ => "They chase you while they *see* you. Hide behind buildings or dive until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
         new("islands", _ => "*Small islands are food now.* Follow the *white sign* out to sea and swim into one.", When: c => c.Islands, Secs: 9, Now: true),
-        new("food", _ => "You hardly grow here. The *white sign* leads to where there is much for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
-        new("goal", _ => "The *gold sign* leads to what the goal asks for.", When: c => c.Marked(HudState.MarkKind.Goal), Secs: 7),
+        new("food", _ => "Not much left here. The *white sign* points to more food for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
+        new("frenzy", _ => "Eat fast to keep the *frenzy* going. It multiplies your score.", When: c => c.known.Contains("eat") && c.hud.S.Mult >= 2, Secs: 6),
+        new("end", _ => "Outgrow the city, the sea, the Earth. *Eat it all.*", When: c => c.known.Contains("bite") && c.hud.S.Mode == "Free Play", Secs: 7),
+        new("goal", _ => "The *gold sign* points to your next goal.", When: c => c.Marked(HudState.MarkKind.Goal), Secs: 7),
         new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => !c.Space && (c.known.Contains("eat") && c.swum > 2 || c.Chased && c.swum > 0)),
         new("leap", _ => "Hold " + K(UiSettings.Label("jump")) + " under water: you shoot up and *leap out of the sea.*", c => c.Leapt, c => !c.Space && (c.Under || c.known.Contains("dive") && c.Swimming)),
-        new("use_power", c => $"Your first claw is full: {K(UiSettings.Label(c.Ready()?.Id ?? "dash"))} *{c.Ready()?.Name}*", c => c.Used, c => c.Ready() != null),
+        new("use_power", c => $"Your power is ready: {K(UiSettings.Label(c.Ready()?.Id ?? "dash"))} *{c.Ready()?.Name}*", c => c.Used, c => c.Ready() != null),
         new("ray", _ => "The ray gets hot: *let it cool* before its bar is empty.", When: c => c.hud.S.Powers[4].Level > 0 && c.hud.S.Powers[4].Heat < 0.6f, Secs: 7),
         new("hide", _ => "They only chase what they *see*. Keep houses between you and them.", When: c => c.Did.Walked > 3, Secs: 8, Foot: true),
-        new("use", c => "Cars and manholes help: *a car alarm draws them away, a manhole brings you elsewhere.*", When: c => c.hud.S.Foot is { Use.Length: > 0 }, Secs: 9, Foot: true),
+        new("use", c => "Cars and manholes help: *a car alarm draws them away, a manhole gets you away.*", When: c => c.hud.S.Foot is { Use.Length: > 0 }, Secs: 9, Foot: true),
         new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
-        new("power", c => $"{Food(c.Power())} fill this claw: *{c.Power()?.Name}*", When: c => c.known.Contains("eat") && c.Power() != null),
+        new("power", c => $"{Food(c.Power())} unlock *{c.Power()?.Name}*", When: c => c.known.Contains("eat") && c.Power() != null),
     };
     static string K(string k) => "{" + k + "}";
-    static string Food(HudState.Power p) => p?.Id switch { "dash" => "Cars", "stomp" => "Buildings", "sweep" => "Soldiers and tanks", "ray" => "Street lamps and power poles", _ => "People and animals" };
+    static string Food(HudState.Power p) => p?.Id switch { "dash" => "Cars", "stomp" => "Buildings", "sweep" => "Soldiers and tanks", "ray" => "Streetlights and power poles", _ => "People and animals" };
 
     readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 0.6; HudState.Power fed; Hud hud;
     /// <summary>Told by the game: the monster swims; a power has been used.</summary>

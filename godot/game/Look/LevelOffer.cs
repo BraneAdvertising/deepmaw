@@ -14,7 +14,7 @@ public partial class LevelOffer : CanvasLayer
     public override void _Ready()
     {
         c = new CenterContainer { AnchorLeft = 0, AnchorRight = 1, AnchorTop = 1, AnchorBottom = 1, OffsetTop = -230, OffsetBottom = -170, MouseFilter = Control.MouseFilterEnum.Ignore }; AddChild(c); var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.012f, 0.04f, 0.055f, 0.86f), 4, null, 1, 22, 11)); c.AddChild(p);
-        p.AddChild(UiStyle.Text($"{Name(Quality.Now)} is too much for this computer here.   {(UiSettings.PadInUse ? "Back" : "F9")}: change to {Name(Quality.Below)}", 19, 700));
+        p.AddChild(UiStyle.Text($"{Name(Quality.Now)} is running slowly here.   {(UiSettings.PadInUse ? UiSettings.PadName((int)JoyButton.Back) : "F9")}: change to {Name(Quality.Below)}", 19, 700));
     }
     public override void _Process(double dt)
     {
