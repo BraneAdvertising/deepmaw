@@ -2552,3 +2552,10 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Seen: docs/art/port/nature_in_town.jpg (park, boulevard, meadow).
 - Tests: core 53 (new: rocks outside the town, avenue of one kind), city 13, fight 27, scale 12, sound 9 PASS, exit code 0; story 24 PASS when run alone (its time limit of 0.6 ms a step failed at 0.759 ms with four programs at once, alone 0.048 ms). modes 1 FAIL and net_test 3 FAIL: the four of the step before, with the same numbers.
 - Not verified: frame time on a real card; the online scene and Survival after this merge (not started again).
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 8: reefs that can be eaten and crushed; a smaller sea mesh
+- Reef heads are food (kind 24 in World.Food, put in at the end of Scatter.Fill, so host and guests have the same list): eaten by a monster they fit, crushed by a giant; what grew on a head goes with it, sand and bubbles go up. Worth 0.012 of a thing of that size: with 0.04 they were 23 % of the food of the island, now 8 %. Feast is won at 90 % eaten, so this moves its goal a little: for the play lane to judge. Kelp and sea grass are not food.
+- core/Sea/Reef.cs: the heads are known at once, everything on them is added by Dress on another thread. World.Reef.
+- SeaView.cs (nature session's file, told): eight wedges instead of one circle, those outside the picture hidden. Two views compared with the old mesh: every pixel equal; 488078 to 253718 triangles from the beach, no gain looking steeply down (464610).
+- Tests: godot/test 47 PASS, 0 FAIL (new: who can eat a reef head, same reefs on every PC). modes 27 PASS and 1 FAIL ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %): the same numbers before my change; scale 12 and story 24 PASS (these three run with worth 0.04, not again with 0.012). sea.tscn --probe PASS.
+- Picture docs/art/port/reef_eat_1.jpg: R 4 among reefs and kelp from above, after eating five things.
+- Not verified: the moment of eating by eye; online with a second player; the time the heads take while loading; a real card.
