@@ -6,6 +6,12 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## State of 2026-12-24, 23:45
+**Warm-up of chapter 11 against chapter 10** (High, 320 x 180, software card, driver cache empty): up to the same stop of the tour 328.0 and 327.8 s, the same 330 programs while unveiling and 84 after it. The long one of the online lane did not come back; what the lanes merged since has cured it. With the cache filled chapter 11 takes 75 s. Chapters 12 and 13 not measured.
+**Ten minutes of Free Play from R 0.3** (`PLAY=600 bash tools/port/match.sh free:0.3`, processor side, 32 MB budget for collections): 36,000 pictures, middle 1.8 ms, 99 % 3.4 to 3.7. Over 12 ms: 7 in the first run (longest 22.5), 3 in the second (14.6). Second run, with every rule timed: one collection and two times falling houses (`Breaking`, 11 to 12 ms at R 55 to 80). First run: three with a collection, four in the rules, not split. Something else was computing beside the second run, so part of its times is not the game's.
+**The package**, 431 MB as a zip (348 before the last merge), of that in MB: town pictures 74, monster pictures 68, translated shaders 55 (new, for the first start), sound of the game 41, the engine 37, monster shapes 36, the option "New music" 35 (26 of it new), sea animals 10. Twice in it: 0.8 MB. Taken out: pictures of two jellies whose model is gone, 9 MB. What could go: the option "New music" as a separate file (35 MB).
+**From the double click, first start** (Low, 1280 x 720, software card, nothing prepared): pictures packed 16.5 s, about 3 s more to the set-up screen; START to the world standing 5.1 s, largest parts rules 1.55, isles 0.70, other monsters 0.61; then the programs, 121 s on this card. Nothing cut in this round.
+
 ## State of 2026-12-24, late evening: memory on the card, programs, the first minute
 **What lies on the card**, MB at rest at 1280 x 720, counted by the engine (`tools/port/memory.sh <name> <seconds> --quality=low --mode=free --r=1 --cardlist=130`, one at a time, nothing beside it):
 | | title | town, R 1 | second sea, R 300 | continents, R 60 000 |
