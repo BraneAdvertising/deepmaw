@@ -24,7 +24,7 @@ public static class Snapshot
     /// <summary>held: becomes what the receiver will have after reading. first: with which actor to begin</summary>
     public static void Write(ref BitWriter w, Frame now, Frame? basis, Frame held, int first, int maxBits, out int cut)
     {
-        cut = -1; uint bp = basis?.Present ?? 0; int dt = basis == null ? 0 : now.Tick - basis.Tick; uint had = bp & now.Present;
+        cut = -1; uint cuts = 0, bp = basis?.Present ?? 0; int dt = basis == null ? 0 : now.Tick - basis.Tick; uint had = bp & now.Present;
         if (basis != null) held.CopyFrom(basis); else held.Clear();
         held.Tick = now.Tick; held.Present = had;
         w.U(now.Present, NetConst.MaxActors);
@@ -35,14 +35,14 @@ public static class Snapshot
             for (int f = 0; f < ActorState.Fields; f++) { int d = n[f] - Guess(b, f, dt); if (d != 0) { mask |= 1ul << f; bits += Cost(d); } }
             for (int q = 0; q < ActorState.Groups; q++) if ((mask >> 8 * q & 255) != 0) bits += 8;
             if (old && mask == 0) { Advance(ref held.A[i], dt); continue; }
-            if (w.Bits + bits + 1 > maxBits) { if (cut < 0) cut = i; continue; }
+            if (w.Bits + bits + 1 > maxBits) { if (cut < 0) cut = i; cuts |= bit; continue; }
             w.Bool(true); w.U((uint)i, 5); for (int q = 0; q < ActorState.Groups; q++) { uint g = (uint)(mask >> 8 * q & 255); w.Bool(g != 0); if (g != 0) w.U(g, 8); }
             for (int f = 0; f < ActorState.Fields; f++) if ((mask >> f & 1) != 0) w.Var(n[f] - Guess(b, f, dt));
             held.A[i] = n; held.Present |= bit;
         }
         w.Bool(false);
         // what was cut keeps the receiver's old state, moved on by the same guess
-        if (cut >= 0) for (int i = 0; i < NetConst.MaxActors; i++) { uint bit = 1u << i; if ((had & bit) != 0 && !Same(held.A[i], now.A[i]) && Same(held.A[i], basis!.A[i])) Advance(ref held.A[i], dt); }
+        for (int i = 0; i < NetConst.MaxActors; i++) if ((had & cuts & 1u << i) != 0) Advance(ref held.A[i], dt);
     }
 
     public static bool Read(ref BitReader r, Frame? basis, Frame into, int tick)
@@ -62,6 +62,5 @@ public static class Snapshot
     }
 
     private static void Advance(ref ActorState a, int dt) { ActorState b = a; a.X = Guess(b, 0, dt); a.Y = Guess(b, 1, dt); a.Z = Guess(b, 2, dt); }
-    private static bool Same(in ActorState a, in ActorState b) { for (int f = 0; f < ActorState.Fields; f++) if (a[f] != b[f]) return false; return true; }
     private static int Cost(int d) { uint z = (uint)((d << 1) ^ (d >> 31)); int n = 5; while ((z >>= 4) != 0) n += 5; return n; }
 }

@@ -19,7 +19,7 @@ public sealed class ToySim : INetSim
     /// <summary>the world stops changing here (tests compare it afterwards)</summary>
     public int QuietFrom = int.MaxValue;
     public ToySim(uint seed, int rivals) { _seed = seed; Array.Fill(Floors, (byte)12); _rivals = rivals; for (int i = 0; i < rivals; i++) Spawn(-1); }
-    private int Spawn(int seat) { int i = _n++; _a[i] = new ActorState { Seat = seat, X = (int)((i * 9 - 20) * NetConst.Unit), Z = (int)(i % 3 * 8 * NetConst.Unit), Size = (int)(2 * NetConst.SizeUnit), Health = 1000, Flags = (int)ActorFlags.Alive, Target = -1, LimbsA = -1, LimbsB = -1 }; return i; }
+    private int Spawn(int seat) { int i = _n++; _a[i] = new ActorState { Seat = seat, X = (int)((i * 9 - 20) * NetConst.Unit), Z = (int)(i % 3 * 8 * NetConst.Unit), Size = (int)(2 * NetConst.SizeUnit), Health = 1000, Flags = (int)ActorFlags.Alive, HeldAt = -1, LimbsA = -1, LimbsB = -1 }; return i; }
     public int ActorCount => _n;
     public ref ActorState Actor(int i) => ref _a[i];
     public int Join(int seat, int species) { for (int i = 0; i < _n; i++) if (_a[i].Seat == -2 - seat) { _a[i].Seat = seat; return i; } return Spawn(seat); }
@@ -41,7 +41,7 @@ public sealed class ToySim : INetSim
     private void DoBite(int i, int tick)
     {
         ref ActorState a = ref _a[i]; Bites++; a.Act = 1; a.ActAt = tick; float R = a.Size / NetConst.SizeUnit;
-        for (int k = 0; k < _n; k++) { if (k == i) continue; ActorState o = a.Seat >= 0 && SeenBy != null ? SeenBy(a.Seat, k) : _a[k]; float dx = (o.X - a.X) / NetConst.Unit, dz = (o.Z - a.Z) / NetConst.Unit; if (dx * dx + dz * dz < 2.25f * R * R * 4) { Hits++; _a[k].Health = Math.Max(0, _a[k].Health - 40); a.Target = k; } }
+        for (int k = 0; k < _n; k++) { if (k == i) continue; ActorState o = a.Seat >= 0 && SeenBy != null ? SeenBy(a.Seat, k) : _a[k]; float dx = (o.X - a.X) / NetConst.Unit, dz = (o.Z - a.Z) / NetConst.Unit; if (dx * dx + dz * dz < 2.25f * R * R * 4) { Hits++; _a[k].Health = Math.Max(0, _a[k].Health - 40); a.HeldAt = k; } }
     }
     public int TakeEvents(Span<WorldEvent> into) { int n = Math.Min(into.Length, _new.Count - _taken); for (int i = 0; i < n; i++) into[i] = _new[_taken + i]; _taken += n; if (_taken == _new.Count) { _new.Clear(); _taken = 0; } return n; }
     public void Apply(in WorldEvent e) { if (e.Kind == 1 && (uint)e.A < Food) Eaten[e.A] = true; else if (e.Kind == 2 && (uint)e.A < Houses) Floors[e.A] = (byte)Math.Clamp(e.B, 0, 12); }

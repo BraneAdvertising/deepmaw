@@ -21,9 +21,10 @@ public struct PlayerInput : IEquatable<PlayerInput>
 /// </summary>
 public struct ActorState
 {
-    public const int Fields = 56, Groups = 7;   // sent in groups of 8: a group in which nothing changed costs one bit
+    public const int Fields = 64, Groups = 8;   // sent in groups of 8: a group in which nothing changed costs one bit
     [System.Runtime.CompilerServices.InlineArray(Fields)] private struct Row { private int _first; }
     private Row _f;
+    internal static ref int At(ref ActorState a, int i) => ref System.Runtime.CompilerServices.Unsafe.Add(ref System.Runtime.CompilerServices.Unsafe.As<ActorState, int>(ref a), i);
     public int this[int i] { readonly get => _f[i]; set => _f[i] = value; }
     public int X { readonly get => _f[0]; set => _f[0] = value; }
     public int Y { readonly get => _f[1]; set => _f[1] = value; }
@@ -51,7 +52,7 @@ public struct ActorState
     public int TurnK { readonly get => _f[23]; set => _f[23] = value; }   // 1/1000
     public int GuardYaw { readonly get => _f[24]; set => _f[24] = value; }   // 65536: none
     public int Speedy { readonly get => _f[25]; set => _f[25] = value; }   // 1/1000: SpeedMul
-    public int Change { readonly get => _f[26]; set => _f[26] = value; }   // tick of the last change of anything that begins or ends in a fight: Act to SweepAt
+    public int DownAt { readonly get => _f[26]; set => _f[26] = value; }   // tick at which it was beaten last
     public int Act { readonly get => _f[27]; set => _f[27] = value; }   // attack, phase, part and yes/no things, see WorldSim
     public int ActAt { readonly get => _f[28]; set => _f[28] = value; }   // tick at which that phase began
     public int Times { readonly get => _f[29]; set => _f[29] = value; }   // ticks: wind-up, contact
@@ -80,13 +81,22 @@ public struct ActorState
     public int Wait3 { readonly get => _f[52]; set => _f[52] = value; }
     public int Falls { readonly get => _f[53]; set => _f[53] = value; }   // how often it has been beaten
     public int Eaten { readonly get => _f[54]; set => _f[54] = value; }
-    public int Target { readonly get => _f[55]; set => _f[55] = value; }   // free
+    public int HeldAt { readonly get => _f[55]; set => _f[55] = value; }   // tick at which jaws closed on it or let go
+    public int RayAt { readonly get => _f[56]; set => _f[56] = value; }   // tick at which it drew breath for the heat ray, 0: it does not fire
+    public int StunAt { readonly get => _f[57]; set => _f[57] = value; }
+    public int ProneAt { readonly get => _f[58]; set => _f[58] = value; }
+    public int DashAt { readonly get => _f[59]; set => _f[59] = value; }
+    public int LockAt { readonly get => _f[60]; set => _f[60] = value; }   // tick at which a shoving match began or ended
+    public int HurtAt { readonly get => _f[61]; set => _f[61] = value; }
+    public int Pulls { readonly get => _f[62]; set => _f[62] = value; }   // quarters of a pull: done, needed (12 bits each)
+    public int By { readonly get => _f[63]; set => _f[63] = value; }   // who hurt it last, who threw it: 6 bits each, 63 nobody
 }
 
 [Flags] public enum ActorFlags { Alive = 1, Down = 2, Air = 4, Water = 8, Dive = 16, Ray = 32, Swallowed = 64, Computer = 128 }
 
 /// <summary>Something that happened to the world and stays so: a house lost cells, a thing was eaten, a tier began. Sent once, reliably and in order, and replayed to whoever joins later.</summary>
-public struct WorldEvent { public byte Kind; public int A, B, C, D; }
+/// <summary>From Moment on it is only a moment of a fight (a blow, a throw), B the tick it belongs to: whoever comes later does not get it.</summary>
+public struct WorldEvent { public const byte Moment = 128; public byte Kind; public int A, B, C, D, E; }
 
 /// <summary>What the net needs of the game. The core lane's simulation implements it; tools/port/net_test has a small stand-in.</summary>
 public interface INetSim
@@ -103,6 +113,10 @@ public interface INetSim
     void Apply(in WorldEvent e);
     /// <summary>guest: the part of a step that only concerns the own body (walking, turning, water). The SAME code the host's Step uses, or the guest's guess drifts</summary>
     void PredictOwn(ref ActorState own, in PlayerInput input, int tick);
+    /// <summary>guest: a is the older of two states around the moment that is drawn; take from the newer one what had begun by then</summary>
+    void Between(ref ActorState a, in ActorState newer, double view) { }
+    /// <summary>buttons that mean one press: if the packet with it came too late, it counts in the next step</summary>
+    ushort Presses => 0;
 }
 
 /// <summary>Datagrams between numbered peers. ENet in the game (godot/game/Net), a simulated bad line in the tests.</summary>

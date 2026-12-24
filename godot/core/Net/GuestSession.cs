@@ -90,7 +90,7 @@ public sealed class GuestSession
         Seat = seat; Actor = actor; Match = match; _hostTick = tick; _view = tick - 6; Tick = tick + 6; State = GuestState.Playing; Welcomed?.Invoke();
     }
 
-    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i != _events) return; int near = 0; while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); } if (r.Bad) return; _sim.Apply(e); _events++; } }
+    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i != _events) return; int near = 0; while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); } if (r.Bad) return; _sim.Apply(e); _events++; } }
     public int EventsTaken => _events;
 
     private void TakeSnap(ref BitReader r)
@@ -126,7 +126,7 @@ public sealed class GuestSession
     {
         Frame? lo = null, hi = null; uint bit = 1u << actor; foreach (Frame f in _snap) { if (f.Tick < 0 || (f.Present & bit) == 0) continue; if (f.Tick <= _view) { if (lo == null || f.Tick > lo.Tick) lo = f; } else if (hi == null || f.Tick < hi.Tick) hi = f; }
         a = default; x = y = z = 0; if (lo == null && hi == null) return false; if (lo == null) { lo = hi; hi = null; } ref ActorState p = ref lo!.A[actor]; a = p;
-        if (hi != null) { ref ActorState q = ref hi.A[actor]; float u = (float)((_view - lo.Tick) / (hi.Tick - lo.Tick)); x = (p.X + (q.X - p.X) * u) / NetConst.Unit; y = (p.Y + (q.Y - p.Y) * u) / NetConst.Unit; z = (p.Z + (q.Z - p.Z) * u) / NetConst.Unit; a.Yaw = p.Yaw + (int)(Turn(q.Yaw - p.Yaw) * u); a.Size = p.Size + (int)((q.Size - (float)p.Size) * u); }
+        if (hi != null) { ref ActorState q = ref hi.A[actor]; float u = (float)((_view - lo.Tick) / (hi.Tick - lo.Tick)); x = (p.X + (q.X - p.X) * u) / NetConst.Unit; y = (p.Y + (q.Y - p.Y) * u) / NetConst.Unit; z = (p.Z + (q.Z - p.Z) * u) / NetConst.Unit; a.Yaw = p.Yaw + (int)(Turn(q.Yaw - p.Yaw) * u); a.Size = p.Size + (int)((q.Size - (float)p.Size) * u); _sim.Between(ref a, q, _view); }
         else { float t = (float)Math.Clamp(_view - lo.Tick, 0, NetConst.Rate / 4) / NetConst.Rate; x = (p.X + p.VX * t) / NetConst.Unit; y = (p.Y + p.VY * t) / NetConst.Unit; z = (p.Z + p.VZ * t) / NetConst.Unit; }
         return true;
     }
