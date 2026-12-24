@@ -3934,3 +3934,13 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: net_test wanted 27 PASS 0 FAIL, tale and all others in the full run named in the commit; StoryTest `play 6 wanted` gives the same 12 lines as before the change.
 - Not verified: Windows, two computers, a real graphics card, a gamepad on the pages, how hard chapters are for two, chapter 3 for two as a picture.
 - Open: chapters 4 to 6 know one hero; crowd trodden flat (`Lumps`) is not sent.
+
+## 2026-12-24 Port, online lane (branch h33/online), step 9: names, another monster in the lobby, crabs for guests
+- Goal (lead): names and changing the monster in the lobby; the duel test that failed after the crabs came.
+- core/Net/CardNet.cs (new), HostSession, GuestSession, WorldSim, PartyNet: a guest tells its name (12 characters, letters, digits, blank, - _ . ; the host cleans it) and its monster. In the lobby the monster changes at once on every PC with its way of fighting, at the end it counts for the rematch, never in the middle of a match. Protocol version 12, kind 15 (names), next free 16.
+- Menu (files of the ui lane, small insertions): Your name on the page Together (setting `called`), a button "Be FERROX" (the next monster) in the lobby and at the end; names in the lists, over the bodies and in the notices. No name: "Player 2" as before.
+- **Crabs (core/World/Scurry.cs) on guests: a real fault, found through the duel test.** A guest ran them only in the picture; as food they lay at home, so it guessed its meals at the wrong place: 20 of 30 given back, crabs 1.15 m from where the host had them. Now it runs them by the host's rules in the step of its own body (WorldSim.CrabsFollow, nothing is sent): 0 of 28 given back, 0.29 m (the guest's clock is ahead). The test's own eater was at fault as well: it took another crab in every step, stood in the middle of the ring and got none; it keeps to its prey now.
+- **Correction to step 8:** the lead reports that the crash still comes in a packed game while loading, right after "READY people", with the guard in SoundView.cs in. So the guard is not a cure, and the cause named there is at best one of several. The pc lane has it.
+- Chapter 3 for two with two real programs (PARTY=police, 150 ms, 3 % lost): won on both, same goals, same result. Duel and rematch with names and other monsters (PARTY=duel): passed.
+- Tests: net_test cards 6 PASS, parties all passed; demo/ui.tscn --test 64 PASS. The full net_test on 5c646294: 359 PASS, 0 FAIL.
+- Not verified: as in step 8; typing a name with a gamepad (there is no keyboard on the screen).
