@@ -12,6 +12,8 @@ public partial class Main : Node3D
 {
     public World World { get; private set; }
     public Monster Player { get; private set; }
+    /// <summary>The match being played (game/Modes), or null on the bare island.</summary>
+    public ModeView Mode { get; private set; }
     readonly Clock clock = new();
     Controls controls; ChaseCamera camera; FoodView food; KaijuView hero; Label hud; SeaView sea;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
@@ -28,15 +30,16 @@ public partial class Main : Node3D
         var began = Stopwatch.StartNew(); shot = Arg("shot"); shotAfter = shot == null ? -1 : ArgF("after", 2); bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
-        World = new World((uint)ArgF("seed", 7)); Scatter.Fill(World);
+        World = new World(ModeView.Next?.Seed ?? (uint)ArgF("seed", 7)); Scatter.Fill(World);
         float th = ArgF("place", 1), r = ArgF("r", 0.4f), d = World.Island.CoastAt(th) - (6 + 3 * r);
-        Player = World.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
+        if (ModeView.Next != null) { Mode = new ModeView(World, ModeView.Next); Player = Mode.Match.Hero; }
+        else Player = World.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
-        AddChild(new LookStandIn(ArgF("hour", 16)));
+        AddChild(new LookStandIn(ArgF("hour", Mode != null ? ModeView.NextHour : 16)));
         AddChild(new IslandView(World.Island));
         AddChild(sea = new SeaView(World.Island, new Core.Sea(World.Island)));
         AddChild(food = new FoodView(World.Food));
-        AddChild(hero = new KaijuView(Player));
+        AddChild(hero = new KaijuView(Player)); if (Mode != null) AddChild(Mode);
         AddChild(camera = new ChaseCamera(Player));
         AddChild(controls = new Controls(camera));
         var layer = new CanvasLayer(); AddChild(layer);
@@ -53,7 +56,7 @@ public partial class Main : Node3D
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         food.Apply(World.Events); camera.Apply(World.Events); World.Events.Clear();
-        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
+        hero.Draw(clock.Blend, (float)delta); hero.Visible = Player.Alive; Mode?.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
     }
@@ -67,6 +70,7 @@ public partial class Main : Node3D
     int prey = -1;
     void Hunt()
     {
+        if (Mode != null) { Mode.Drive(); return; }
         var f = World.Food; var m = Player;
         if (prey < 0 || !f.Alive[prey])
         {

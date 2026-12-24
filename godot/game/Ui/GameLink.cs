@@ -11,12 +11,12 @@ namespace Deepmaw.Ui;
 public partial class GameLink : Node
 {
     static readonly string[] Forms = { "Mawlet", "Trenchling", "Deepmaw", "Abyssal Titan" };
-    UiRoot ui; Main game; ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; float yaw0, x0, z0; double began;
+    UiRoot ui; Main game; ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; float yaw0, x0, z0; double began, over;
 
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; var l = this.Add(new CanvasLayer { Layer = 0 }); back = l.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, Texture = GD.Load<Texture2D>("res://ui/demo/title.jpg") }); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = Main.Arg("uishot") == null; AddChild(ui); ui.Start += _ => Begin(); ui.Restarted += Begin; ui.ToTitle += Stop; UiSettings.Changed += Apply; if (Main.Arg("play") != null) Begin(); if (Main.Arg("uishot") is string f) Shot(f);
+        ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = Main.Arg("uishot") == null; AddChild(ui); ui.Start += m => { ModeView.Next = ModeView.From(m); Begin(); }; ui.Restarted += Begin; ui.ToTitle += Stop; UiSettings.Changed += Apply; if (Main.Arg("play") is string play) { if (play == "1") Begin(); else ui.Title.Start(new MatchSetup { Mode = play, Seed = (ulong)Main.ArgF("seed", 7), StartHeight = play == "duel" ? 5 : 2.5f }); /* what the START button does */ } if (Main.Arg("uishot") is string f) Shot(f);
     }
     public override void _ExitTree() => UiSettings.Changed -= Apply;
     void Stop() { if (game != null) { game.QueueFree(); game = null; } back.Visible = true; Input.MouseMode = Input.MouseModeEnum.Visible; }
@@ -44,10 +44,11 @@ public partial class GameLink : Node
         s.Mode = "Free Play"; s.Clock = $"{sec / 60}:{sec % 60:00}"; s.Progress = $"{p.Eaten:N0} things eaten"; s.World = 0; s.Map = map; s.Yaw = Mathf.Pi / 2 - cam.Yaw;
         s.Dots.Clear(); foreach (var m in game.World.Monsters) if (m.Alive) s.Dots.Add(new() { X = m.X / w + 0.5f, Y = m.Z / w + 0.5f, Me = m == p, Species = m.Species.ToString().ToLower() });
         var d = ui.Hud.Coach.Did; d.Eaten = p.Eaten; d.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; d.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) d.Bites++;
+        if (game.Mode is { } mode) { s.Species = p.Species.ToString().ToLowerInvariant(); s.Name = s.Species.ToUpperInvariant(); if (p.Species != Species.Deepmaw) s.Form = ""; mode.Fill(s, (float)dt); if (mode.Match.Ending == Core.Modes.Ending.None) over = 0; else if ((over += dt) > 2) { over = 0; ui.ShowEnd(mode.Result()); game.ProcessMode = ProcessModeEnum.Disabled; } }   /* game/Modes */
     }
     async void Shot(string file)
     {
-        float after = Main.ArgF("after", 4); for (int i = 0; i < 2000 && (game == null ? i < 20 : game.World.Time < after); i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (Main.Arg("paused") != null) { ui.SetPaused(true); for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
+        float after = Main.ArgF("after", 4); for (int i = 0; i < 2000 && (game == null ? i < 20 : game.World.Time < after && ui.Playing /* or the match is over */); i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (Main.Arg("paused") != null) { ui.SetPaused(true); for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); GD.Print($"SHOT {file} R {game?.Player.R:F2} scale {GetWindow().ContentScaleFactor}"); GetTree().Quit();
     }
 }

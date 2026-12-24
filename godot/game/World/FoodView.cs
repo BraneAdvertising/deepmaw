@@ -28,11 +28,12 @@ public partial class FoodView : Node3D
     }
     void Place(int i)
     {
+        if (!food.Alive[i]) { kinds[food.Kind[i]].Multimesh.SetInstanceTransform(slot[i], new Transform3D(Basis.FromScale(Vector3.One * 1e-6f), new Vector3(0, -500, 0))); return; }   // eaten before the first picture
         float s = food.Size[i], lift = (FoodKind)food.Kind[i] switch { FoodKind.Person => 1.75f, FoodKind.Tree => 1.6f, _ => 0.5f };
         kinds[food.Kind[i]].Multimesh.SetInstanceTransform(slot[i], new Transform3D(new Basis(Vector3.Up, food.Yaw[i]).Scaled(Vector3.One * s), new Vector3(food.X[i], food.Y[i] + lift * s, food.Z[i])));
     }
     public void Apply(List<SimEvent> events)
     {
-        foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0) kinds[food.Kind[e.Target]].Multimesh.SetInstanceTransform(slot[e.Target], new Transform3D(Basis.FromScale(Vector3.One * 1e-6f), new Vector3(e.X, -500, e.Z)));
+        foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < slot.Length)   /* later ones are drawn by who made them (game/Modes) */ kinds[food.Kind[e.Target]].Multimesh.SetInstanceTransform(slot[e.Target], new Transform3D(Basis.FromScale(Vector3.One * 1e-6f), new Vector3(e.X, -500, e.Z)));
     }
 }
