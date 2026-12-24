@@ -82,7 +82,7 @@ const BR = [0x9c5a45, 0x8a4c3c, 0xa8674e, 0x7d4a40];
 export function rubbleTint(b, kind, id = 0) { const w = b && b.wallCol ? b.wallCol : 0x9a968c, mix = (p, q, k) => { let o = 0; for (const s of [16, 8, 0]) o |= Math.round(((p >> s) & 255) * (1 - k) + ((q >> s) & 255) * k) << s; return o; }; return kind === 'rubbleBrick' ? mix(BR[((b && b.seed) >>> 3) & 3], w, 0.1) : mix(w, 0x807a70, 0.12 + 0.2 * hsh(id, 5)); }
 
 /* ---------------- the entity material's part (js/model_fx.js; desktop only): vDmSurf = surf + size x 0.03, vDmLf = the piece's own flat coordinates */
-export const RUBBLE_VERT = 'if ( dmSurf > 9.5 ) { float s = 1.0;\n#ifdef USE_INSTANCING\n s = length( instanceMatrix[1].xyz );\n#endif\n vDmSurf += clamp( s, 0.3, 14.0 ) * 0.03 + 0.001; }\n';
+export const RUBBLE_VERT = 'if ( dmSurf > 9.5 && dmSurf < 15.5 ) { float s = 1.0;\n#ifdef USE_INSTANCING\n s = length( instanceMatrix[1].xyz );\n#endif\n vDmSurf += clamp( s, 0.3, 14.0 ) * 0.03 + 0.001; }\n';
 export const RUBBLE_FRAG = `
 float dmRubble( inout vec3 c, float sf, vec3 op, vec2 lf, float fwo, vec3 N, float wet ) {   /* returns the relief height in the model's own units */
   float k = floor( sf ), sc = ( fract( sf ) - 0.001 ) / 0.03, fw = fwo * sc, h = 0.0, up = dot( N, viewMatrix[1].xyz ); vec3 P = op * sc; vec2 uv = lf * sc; float g = dmGrain( P * 1.4 ), m = dmGrain( op * 3.1 + 5.0 ), cr = abs( dmN3( op * vec3( 5.3, 4.1, 5.3 ) + 2.0 ) - 0.5 ) + 0.35 * abs( dmN3( op * 13.0 + 1.0 ) - 0.5 );   /* m, cr: stains and cracks as large as the heap, so a big slab is not a plain sheet when its grit is finer than a pixel */

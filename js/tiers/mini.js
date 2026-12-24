@@ -214,7 +214,7 @@ function addDecor(isl, mats, by) {
   isl.decor = [];
   for (const k in by) {
     const K = KINDS[k], list = by[k]; if (!K || !K.geo || !list.length) continue;
-    const im = new THREE.InstancedMesh(K.geo, mats.prop, list.length);
+    const im = new THREE.InstancedMesh(K.geoFar && K.cat === 'nature' ? K.geoFar : K.geo /* NATURE: an island's trees are small on the screen */, mats.prop, list.length);
     for (let i = 0; i < list.length; i++) { const s = list[i], sc = s.s ?? 1; _e.set(0, (s.yaw ?? 0) + (K.yawOff || 0), 0); _q.setFromEuler(_e); _m.compose(_p.set(s.x, s.y, s.z), _q, _s.set(sc, sc, sc)); im.setMatrixAt(i, _m); }
     im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6 && !LO; if (K.geo.userData.leafy) im.customDepthMaterial = plantDepth(); im.receiveShadow = true; im.frustumCulled = LO; if (LO) im.computeBoundingSphere(); isl.group.add(im); isl.decor.push(im);   /* phones: no tree shadows (as the city's own trees on a phone, js/game.js entShadow), and culled by its bounds in the main and the shadow pass */
   }
