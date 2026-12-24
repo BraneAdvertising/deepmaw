@@ -66,7 +66,7 @@ export function blowStance(m, e, out) {
 }
 /** the moment it should land: is the place still within reach, and in front of it? */
 export function blowFar(m, e) {
-  const D = BLOW[e.bl], c = kzOf(m), vc = kzOf(e.v); if (!c || !vc) return true; sitePos(vc, e.site, _p, _n); if (D.arm) wpos(c.bones['upperarm_' + (D.arm === 2 ? 'L' : armSide(e))], _s); else mouthPt(c, 0.5, _s); if ((_p.x - _s.x) * Math.sin(m.yaw) + (_p.z - _s.z) * Math.cos(m.yaw) < (D.arm ? -0.25 : -1.1) * m.R) return true; /* behind its shoulder: no arm bends that way */ if (D.hop) _s.y += D.hop * m.R; /* it leaps: the pose adds the height later in this step */ return _s.distanceTo(_p) > (D.arm ? 1.15 * armReach(c, 'L', m.R) + (0.5 + (D.arm === 2 ? 0.45 : 0)) * m.R : 1.6 * m.R);
+  const D = BLOW[e.bl], c = kzOf(m), vc = kzOf(e.v); if (!c || !vc) return true; sitePos(vc, e.site, _p, _n); if (D.arm) wpos(c.bones['upperarm_' + (D.arm === 2 ? 'L' : armSide(e))], _s); else mouthPt(c, 0.5, _s); if ((_p.x - _s.x) * Math.sin(m.yaw) + (_p.z - _s.z) * Math.cos(m.yaw) < (D.arm ? -0.25 : -1.1) * m.R) return true; /* behind its shoulder: no arm bends that way */ if (D.hop) _s.y += D.hop * m.R; /* it leaps: the pose adds the height later in this step */ return _s.distanceTo(_p) > (D.arm ? 1.15 * armReach(c, 'L', m.R) + (0.5 + (D.arm === 2 ? 0.45 : 0)) * m.R : 2.1 * m.R);
 }
 /** phase of the blow: wu 0..1 wound up, st 0..1 on its way, fo 0..1 follow-through (all of the current stroke) */
 const PH = { wu: 0, st: 0, fo: 0, on: 0 };
