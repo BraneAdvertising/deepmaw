@@ -10,10 +10,10 @@ global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds
 varying flat vec3 tone; varying flat float part; varying flat float own; varying vec3 at; varying vec3 shade;
 
 float dice(float s, float k) { return fract(sin(s * 917.31 + k * 78.233) * 43758.5453); }
-void bones(float m, uvec4 b, vec4 w, inout vec4 r0, inout vec4 r1, inout vec4 r2, float share) {
+void bones(float m, uvec4 b, vec4 w, inout vec4 r0, inout vec4 r1, inout vec4 r2, float share, bool holds) {
 	float row = floor(m) * 32.0, f = fract(m) * 32.0; int y0 = int(row + floor(f)); bool once = int(m) == 8; int y1 = int(row + (once ? min(floor(f) + 1.0, 31.0) : mod(floor(f) + 1.0, 32.0))); f = fract(f);
 	int n = rough ? 2 : 4; float sum = rough ? max(w.x + w.y, 0.001) : 1.0;
-	for (int i = 0; i < n; i++) { if (w[i] < 0.004) continue; int x = int(b[i]) * 3; float k = w[i] / sum * share;
+	for (int i = 0; i < n; i++) { if (w[i] < 0.004) continue; int x = int(b[i]) * 3; float k = w[i] / sum * share; if (holds && x >= 24 && x <= 30) { int h = 11 * 32; r0 += texelFetch(moves, ivec3(x, h, figure), 0) * k; r1 += texelFetch(moves, ivec3(x + 1, h, figure), 0) * k; r2 += texelFetch(moves, ivec3(x + 2, h, figure), 0) * k; continue; }   // the right arm as one who talks holds it
 		vec4 a0 = texelFetch(moves, ivec3(x, y0, figure), 0), a1 = texelFetch(moves, ivec3(x + 1, y0, figure), 0), a2 = texelFetch(moves, ivec3(x + 2, y0, figure), 0);
 		if (!rough) { a0 = mix(a0, texelFetch(moves, ivec3(x, y1, figure), 0), f); a1 = mix(a1, texelFetch(moves, ivec3(x + 1, y1, figure), 0), f); a2 = mix(a2, texelFetch(moves, ivec3(x + 2, y1, figure), 0), f); }
 		r0 += a0 * k; r1 += a1 * k; r2 += a2 * k; }
@@ -25,9 +25,13 @@ const vec3 LEGS[8] = vec3[](vec3(0.03, 0.05, 0.105), vec3(0.055, 0.085, 0.16), v
 varying flat int kind;
 void vertex() {
 	int role = outfit >= 0 ? outfit : rough ? int(INSTANCE_CUSTOM.y + 0.5) : figure; kind = role;   // far away one shape stands for many
-	uvec4 b = uvec4(CUSTOM0 * 255.0 + 0.5); vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0); float k = INSTANCE_CUSTOM.z, s = INSTANCE_CUSTOM.w; at = VERTEX;
-	bones(INSTANCE_CUSTOM.x, b, CUSTOM1, r0, r1, r2, k); if (k < 0.995 && !rough) bones(INSTANCE_CUSTOM.y, b, CUSTOM1, r0, r1, r2, 1.0 - k); else { r0 /= k; r1 /= k; r2 /= k; }
+	uvec4 b = uvec4(CUSTOM0 * 255.0 + 0.5); vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0); float k = INSTANCE_CUSTOM.z, s = INSTANCE_CUSTOM.w; at = VERTEX; bool holds = !rough && s >= 2.0; if (holds) s -= 2.0; float before = INSTANCE_CUSTOM.y, look = 0.0; if (!rough && before > 90.0) { look = before - 100.0; k = 1.0; }
+	bones(INSTANCE_CUSTOM.x, b, CUSTOM1, r0, r1, r2, k, holds); if (k < 0.995 && !rough) bones(INSTANCE_CUSTOM.y, b, CUSTOM1, r0, r1, r2, 1.0 - k, holds); else { r0 /= k; r1 /= k; r2 /= k; }
 	vec4 v = vec4(VERTEX, 1.0); VERTEX = vec3(dot(r0, v), dot(r1, v), dot(r2, v)); NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)));
+	if (look != 0.0) {   // looks over the shoulder: the head turns about the neck, chest and arms a little with it
+		float turn = 0.0; for (int i = 0; i < 4; i++) { int q = int(b[i]); turn += CUSTOM1[i] * (q == 4 ? 1.0 : q == 3 ? 0.6 : q == 2 || q > 4 && q < 11 ? 0.28 : 0.0); }
+		int y = int(floor(INSTANCE_CUSTOM.x)) * 32 + int(fract(INSTANCE_CUSTOM.x) * 32.0); vec4 o = vec4(0.0, 1.45, 0.0, 1.0); vec2 c = vec2(dot(texelFetch(moves, ivec3(9, y, figure), 0), o), dot(texelFetch(moves, ivec3(11, y, figure), 0), o));
+		float a = look * turn, cs = cos(a), sn = sin(a); vec2 p = VERTEX.xz - c; VERTEX.xz = c + vec2(p.x * cs + p.y * sn, p.y * cs - p.x * sn); NORMAL.xz = vec2(NORMAL.x * cs + NORMAL.z * sn, NORMAL.z * cs - NORMAL.x * sn); }
 	part = floor(COLOR.a * 16.0); own = s; shade = COLOR.rgb * COLOR.rgb * 4.0; VERTEX *= 0.94 + 0.12 * dice(s, 1.0);
 	bool dark = role == 0; vec3 suit = LEGS[int(dice(s, 2.0) * 3.99) == 3 ? 4 : 2] * mix(1.0, 2.2, dice(s, 3.0));
 	vec3 top = dark ? suit : TOPS[int(dice(s, 4.0) * 13.99)] * mix(0.8, 1.15, dice(s, 5.0)), legs = dark ? suit : LEGS[int(dice(s, 6.0) * 7.99)] * mix(0.8, 1.25, dice(s, 7.0));

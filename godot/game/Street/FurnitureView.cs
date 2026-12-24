@@ -17,7 +17,7 @@ public partial class FurnitureView : Node3D
         var d = (b - a).Normalized(); var u = MathF.Abs(d.Y) > 0.9f ? Vector3.Right : d.Cross(Vector3.Up).Normalized(); var v = d.Cross(u); Vector3 P(Vector3 c, float r, int i) => c + (u * MathF.Cos(i * MathF.Tau / n) + v * MathF.Sin(i * MathF.Tau / n)) * r;
         for (int i = 0; i < n; i++) { s.Quad(P(a, ra, i + 1), P(b, rb, i + 1), P(b, rb, i), P(a, ra, i), part); if (cap) { s.Quad(P(b, rb, i), P(b, rb, i + 1), b, b, part); s.Quad(P(a, ra, i + 1), P(a, ra, i), a, a, part); } }
     }
-    static void Dome(CarShapes.Skin s, Vector3 c, float r, float h, float part, int n = 9, int m = 3, float rough = 0) { Vector3 P(int i, int k) { i %= n; float a = i * MathF.Tau / n, e = k * MathF.PI / 2 / m, q = 1 + rough * MathF.Sin(i * 5.3f + k * 2.7f); return c + V(MathF.Cos(a) * MathF.Cos(e) * r * q, MathF.Sin(e) * h * q, MathF.Sin(a) * MathF.Cos(e) * r * q); } for (int k = 0; k < m; k++) for (int i = 0; i < n; i++) s.Quad(P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k), part); }
+    internal static void Dome(CarShapes.Skin s, Vector3 c, float r, float h, float part, int n = 9, int m = 3, float rough = 0) { Vector3 P(int i, int k) { i %= n; float a = i * MathF.Tau / n, e = k * MathF.PI / 2 / m, q = 1 + rough * MathF.Sin(i * 5.3f + k * 2.7f); return c + V(MathF.Cos(a) * MathF.Cos(e) * r * q, MathF.Sin(e) * h * q, MathF.Sin(a) * MathF.Cos(e) * r * q); } for (int k = 0; k < m; k++) for (int i = 0; i < n; i++) s.Quad(P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k), part); }
     static ArrayMesh Shape(Thing t, Material mat)
     {
         var s = new CarShapes.Skin(); switch (t)
