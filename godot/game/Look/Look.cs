@@ -113,7 +113,7 @@ public partial class Look : Node3D
     public void Strike(float side = float.NaN, float km = 1) { boltNext = 0; wantSide = side; wantKm = km; }
     float wantSide = float.NaN, wantKm;
     /// <summary>For the test scene: the monsters as a flat mask. Old: the night as it was before, to compare.</summary>
-    public bool Mask; public static bool Old; Vector4 bs, bl, bd;
+    public bool Mask; public static bool Old = Main.Arg("oldlight") != null; Vector4 bs, bl, bd, was; /* set by game/Sea/GlowView.cs */ public static Vector4 Lure; public static float LurePower;
     /// <summary>What sky, bright clouds over the town and the wet street throw onto the monsters at night (shaders/look/body.gdshaderinc).</summary>
     void Bodies()
     {
@@ -121,6 +121,12 @@ public partial class Look : Node3D
         var low = (new Vector3(.62f, .78f, 1) * .05f + new Vector3(1, .66f, .36f) * (.05f + .050f * Wet) * LampLight); var s = new Vector2(SunDir.X, SunDir.Z).Normalized();
         a *= k; low *= k; float rim = .22f; if (high > 0) { a += new Vector3(.24f, .28f, .36f) * high * (1 + .9f * toStar); low += new Vector3(.12f, .20f, .34f) * high * (1 - .15f * toStar) /* the blue ball below, until it is left behind */; rim = Mathf.Lerp(rim, .45f, high); } /* above the air: stars and the ball; a body was black there wherever the sun did not reach */
         var x = new Vector4(a.X, a.Y, a.Z, Mask ? 1 : 0); var y = new Vector4(low.X, low.Y, low.Z, rim); var z = new Vector4(s.X, s.Y, Old ? 0 : .8f * Wet, 0);
+        if (UnderWater.Deep is >= 0 and var down && !Old)   // under water: light from above, a rim, the lure. The layer over the picture (sea/under_dim) takes the light of day out of everything with the depth; what a body gives itself is lifted by just that share
+        {
+            float K(float least, float fade) => 1 / Mathf.Lerp(least, 1, MathF.Exp(-down * fade)); var up = new Vector3(K(.03f, .040f), K(.07f, .021f), K(.12f, .015f));
+            x = new Vector4(1.5f * up.X, 2.1f * up.Y, 1.9f * up.Z, x.W); y = new Vector4(.05f * up.X, .16f * up.Y, .22f * up.Z, .34f); z.W = 1.6f * LurePower * up.Y;
+        }
+        var lure = UnderWater.Deep >= 0 && !Old ? Lure : default; if (lure != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_lure"), was = lure);
         if (x != bs) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), bs = x); if (y != bl) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_street"), bl = y); if (z != bd) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_side"), bd = z);
     }
     static readonly Color cold = new(.80f, .87f, 1), warm = new(1, .70f, .42f);
