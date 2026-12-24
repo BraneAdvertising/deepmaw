@@ -56,6 +56,7 @@ run truce   node truce.js
 run fight   node fight.js
 run speed   node speed.js
 run weather node weather.js
+run sky     node sky.js
 run alive   node alive.js
 run look    node look.js
 run siege   node siege.js
