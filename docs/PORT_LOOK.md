@@ -65,6 +65,14 @@ New, chapters 7 and 8 ([sheet](art/port_look/ch7_8.jpg)):
 Good: the title pictures of 7 and 8; FERROX on the shore in the rain; the light of chapter 8.
 The first three now: 19, 1, 4. Not looked at: movement and Together.
 
+## The far lands after the joining by hand, on 7e408f6f ([sheet](art/port_look/far.jpg): R 40, 300, 5000 from above to below; one still each, 11 h, clear)
+No holes in the sea, no island that floats, is sunk or cut off, no hard edge between near and far sea; coasts have their shallow water at all three sizes. In order as far as stills show.
+| # | How bad | Where | What one sees | Lane |
+|---|---|---|---|---|
+| 3 | open | R 300, 2 s after the start | FERROX still in the air, its shadow far below on the sea, another monster through it | kaiju, fight |
+| 23 | small | R 40 | a dark, straight-edged square of dots on the root of the hero's tail | kaiju, look |
+| 24 | small | R 5000 | the cloud field on the right has a fine regular comb pattern | sky |
+
 ## Good, please keep
 Title cards of chapters 2, 3 and 5. The beach of chapters 1 and 2, now real things instead of toys. The town at night from R 20 (old). Water, wet sand and foam at every size. R 60 over the coast (old): scale is felt at once. Hero's skin in every light. Fields run up to hedges now, no more razor-edged rectangles.
 

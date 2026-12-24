@@ -2057,3 +2057,20 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: the port in motion, Together and chapters 7 and 8 by eye, High and Ultra pictures; GORMAUL's new face by eye; the full web suite on d455efc3 (running when this was written)
 - Open problems / next steps: no soak runs yet; whether the suite is shorter is not known until the full run ends; melee's camera jump never came back, no cause; net_fight comes and goes on the live version too
 - Own mistake: the first version of the picture script (scratch, not in the repo) ended Godot by name, against the lane's rule. It only met this session's own programs; it now ends them by process id
+
+## 2026-12-24: test lane, checks that passed without anything run, repair of doubled engine scripts, port looked at again
+- Who: test lane, automated session of round 33
+- Branch / commits: `h33/qa` 3e78f579, 3c6b6903, e0aad431, da56df9a and the one with this entry
+- Goal: the lead's orders of 17:29 to 18:43 UTC: short list and GORMAUL by eye on 22b5b174, all.sh on newest port/next, picture list again, tests that pass when nothing ran must fail
+- Changed:
+  - tools/test/h.js: FAIL when the game was never loaded; prints EMPTY where `every` looks at an empty list. run_all.sh: a log without a passed check, and a run without a test, FAIL
+  - tools/test/smoke.js, chapter.js (END=0): had no check, have one now. mobile.js: stopped before the end screen and passed; plays to it now. menu.js: says that it loaded the page. swim_anim.js: V=1 prints the size of the largest bone jump
+  - tools/port: all, budget, climb, look, loose, match, night, play, shot, soak, speedtest, story_play, story_shots, sound/levels, loud, samples: no result means FAIL and exit code 1. loose.sh also finds script files with two heads
+  - docs/PORT_LOOK.md: third look, chapters 7 and 8, far lands
+- Tests:
+  - 22b5b174: swim_anim 15 of 17 PASS (aground, foot_L: FERROX 0.428, GORMAUL 0.405, limit 0.35), a959d53c 16 of 16; GORMAUL's four forms looked at in stills, in order; smoke, mobile, titans PASS with the new checks
+  - port/next 04da2aac: 12 of 14 parts; story FAIL (deep, Hard, seed 40 never ends, 1 of 68 lives), net FAIL (chapter 7 for two: too few meals for the limits of the check)
+  - engine scripts with a Godot that does nothing: 13 of the 14 tried fail as they should, speedtest not tried; with the real Godot on 7e408f6f all but speedtest: exit code 0
+- Own mistakes: the first GO for 22b5b174 left out six runs of swim_anim and GORMAUL by eye, both done afterwards. The engine scripts were pushed before they had been tried; when they were joined with other lanes' versions, 12 files on port/next held both versions one after the other (a2016075 to 7e408f6f). Repaired in da56df9a
+- Not verified: speedtest.sh; the port in motion and Together by eye; whether GORMAUL's foot jump is new in 22b5b174
+- Open: the whole web suite on 22b5b174 (stopped twice for more urgent orders); soak runs; checks that look at an empty list inside the page are not found by EMPTY
