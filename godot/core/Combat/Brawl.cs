@@ -344,6 +344,8 @@ public sealed partial class Brawl : IBrawl
         }
     }
     public bool CanAtomic(Fighter a) => a.M.Powers.Ready(Power.Atomic) && a.Able && !a.Busy && !a.M.Air && a.Parts.CanFire;
+    /// <summary>The story lets a computer fighter charge one (chapter 8).</summary>
+    public void Fire(int id) => StartAtomic(f[id]);
     void StartAtomic(Fighter a) { if (!CanAtomic(a)) return; a.Charge = 0; a.AimYaw = a.M.Yaw; a.AimPitch = 0; w.Emit(EventKind.Charge, a.M.X, a.M.ChestY, a.M.Z, a.M.R, a.M.Id); }
     /// <summary>It stands and charges. A blow that dazes it, a hold or a fall breaks the charge, and most of the waiting is spared (web: js/monster.js nukeT).</summary>
     void Atomic(Fighter a, float dt)

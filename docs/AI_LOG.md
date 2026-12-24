@@ -1,6 +1,13 @@
+# AI work log
 
-## 2026-12-24 · Port: story lane, what the play lane found in chapters 1 to 3 (branch h33/story)
-- Who: the story session (cloud); goal: the play lane's list (docs/PLAYTEST_PORT.md on h33/play), numbers in brackets. port/next 17b96d6f merged in.
+Every AI session appends one entry at the bottom. Never edit or delete earlier entries. Copy this template:
+
+```
+
+## YYYY-MM-DD: <short title>
+- Who: <human name/handle> with <tool, e.g. Claude Code, Cursor>
+- Branch / commits: <branch>, <hash> <hash> ...
+- Goal: <what the human asked for, in their words if possible>
 - Changed:
   - <file>: <what and why>
 - Tests: <command> -> <exact result, e.g. "6 PASS", "combat 23 PASS", "FAIL titans: errs [...]">
@@ -3967,6 +3974,9 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Stairs in front of houses are only in the picture, the rules and this lane's ground do not know them: small monsters walk through them.
 - Net test (tools/port/net_test) on this branch at b221e060's parent: 11 FAIL; on an untouched port/next 302b40a5's second parent: 12 FAIL, the same kinds (knock-downs begin and end, hunters' moods). So none from the leap out of the sea.
 - Pictures: docs/art/port/kaiju_reel20.jpg (GORMAUL 20 m), docs/art/port/kaiju_roof.jpg.
+## 2026-12-24 · Port: story lane, what the play lane found in chapters 1 to 3 (branch h33/story)
+- Who: the story session (cloud); goal: the play lane's list (docs/PLAYTEST_PORT.md on h33/play), numbers in brackets. port/next 17b96d6f merged in.
+- Changed:
   - (7) The beach is no longer made of toys. tools/port/shore_assets.py -> assets/story/beach.glb: barrel, bin, crate, bucket, can and bottle are free scans (Poly Haven, CC0); dog, cone, parasol, lounger, surfboard and sandcastle are modelled anew. The dog's legs walk as far as it goes (shaders/story/beach.gdshader). Fish, crab, shrimp and starfish are the sea life lane's models. Small shells, caps and the like keep the web's shapes with a surface of plastic. Sizes for the rules are unchanged.
   - Beach things between the lens and the hero go in a fine pattern (shaders/story/aside.gdshaderinc); before, a parasol could fill the picture.
   - (9) The white spot on the wet street was not HeroLight: with its shine at 0 it was still there. It was the moon, mirrored in the puddles under rain clouds. Look/Look.cs: no shine of the moon when it is overcast.
@@ -4144,3 +4154,16 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Real programs, 150 ms, 3 % lost: chapters 3 and 4 won on both with the same goals.
 - Full net_test: 438 PASS, 0 FAIL. FightTests 80 PASS, 0 FAIL. Real programs, chapter 5: won on both; chapter 6: still running when this was written. StoryTest `play 4 fort`: still running.
 - Not verified: chapters 4 to 6 for two as a picture on a guest, two computers, Windows, a real graphics card, how hard they are for two (nothing is made harder for two players), a human player.
+## 2026-12-24 · Port: story lane, chapter 7 INTO THE DEEP (branch h33/story)
+- Who: the story session (cloud); goal of the lead: "chapter 7 (deep), with the sea lane's animals and squid; then 8 (fission) and 9 (titans)", each step pushed.
+- Repair: my commit 20080a42 had emptied this log but for its own entry (a merge step wrote an empty file). It is whole again: the version of port/next plus my entries; checked against a29039bf and 17b96d6f, no line missing.
+- Changed:
+  - core/Story/Abyss.cs (new): the machine walks the coast, goes for what it sees, searches with sonar where it lost the hero (who swims fast nearby is heard, who lies still is not), dives after a hero it has found and leaps at a swimmer. Boats (trawler, yacht, ferry) and the sea lane's whales, sharks, mantas and squid are the prey; taken by a hero who comes up from below they count as an ambush. Coming up under the machine rams it. Ashore a meal is worth an eighth.
+  - Shore.cs: Habit.Sail and the three boats, modelled in tools/port/shore_assets.py. StoryPilot: swims, hides, listens for the ping, strikes, rams.
+  - game/Story/AbyssView.cs, shaders/story/sonar.gdshader: the machine, the rings of the sonar, reef, animals, drift, wrecks. A storm by day.
+  - Files of other lanes: Sea/UnderWater.cs and under_dim / under_haze: `clear`, how much farther a giant sees (1 = as before); at 46 m the hero was a black shape before black. city/ground.gdshader and sea/bed.gdshader: rain and cloud shade do not darken the ground under water, and the open bed is as dark as the island's: there was a straight bright edge across the sea floor at 980 m. **The bed is darker than before in every mode**, please look at it once.
+  - The subtitle stands beside a long list of goals, not on it (small windows).
+- Tests: story suite "all passed", 633.8 s (other work ran beside it). Chapter 7 from start to end 168 s of play. Test player on Normal 91 / 91 % of 12 each, Hard 91 / 100 %, Easy 100 %; median 114 to 197 s.
+- Pictures: docs/art/port/story_6.jpg
+- Not verified: the sonar's sound, the wave motion of the boats and the leap in motion, a real graphics card, a human player. Core, city, fight, net tests not run on this state.
+- Chapter 8 is in the tree and can be played, but it is not finished (no picture looked at, balance open).
