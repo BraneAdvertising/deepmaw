@@ -3822,3 +3822,13 @@ Goal: a Windows file for the owner; all lanes on one state.
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): every move looked at in the running game, part 1
+- Goal (lead session): every move once from the player's camera at R 0.4, 3, 20 and 90, eight pictures each, with the new GORMAUL; mend what is stiff, slides or goes into the ground; stairs of houses and slopes too.
+- Tool: tools/dev/reel.sh (game/Scale/Reel.cs), one film after the other: one game takes 5 to 8 GB on the software card, three at once were killed for lack of memory.
+- Looked at, each as walk, run, turn, about turn, jump, eat: GORMAUL 0.4, 3, 20, 90 m; SKRITCH 0.4, 3; DEEPMAW 3, 90; FERROX 3, 20 (at 90 without eating); GORMAUL on a low roof, DEEPMAW on the beach slope.
+- Found and mended: on a low roof or on rubble the model stood in the house at street level, because the picture knew only the island (core/Body/WorldGround.cs, godot/test/RoofChecks.cs, 4 checks); the legs in a jump kept one pose.
+- Found, not this lane's: at R 0.4 a passing car fills the lens for up to a second; dropping off a pitched roof the eye was inside the tiles in one picture; at R 90 the shadows of the whole city were missing in 2 of 8 pictures of one film (being looked into).
+- Stairs in front of houses are only in the picture, the rules and this lane's ground do not know them: small monsters walk through them.
+- Net test (tools/port/net_test) on this branch at b221e060's parent: 11 FAIL; on an untouched port/next 302b40a5's second parent: 12 FAIL, the same kinds (knock-downs begin and end, hunters' moods). So none from the leap out of the sea.
+- Pictures: docs/art/port/kaiju_reel20.jpg (GORMAUL 20 m), docs/art/port/kaiju_roof.jpg.

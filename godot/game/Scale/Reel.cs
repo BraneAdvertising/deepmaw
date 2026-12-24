@@ -3,7 +3,7 @@ using Deepmaw.Core; using Godot;
 
 namespace Deepmaw;
 
-/// <summary>Films moves as the player sees them, in the running game: -- --reel=file.png --acts=walk,run,turn,jump,eat --who=gormaul --r=3 --at=4,40 [--yaw=3.14 --n=8 --sea=x,z]. A row of the picture for each act.
+/// <summary>Films moves as the player sees them, in the running game: -- --reel=file.png --acts=walk,run,turn,jump,eat --who=gormaul --r=3 --at=4,40 [--yaw=3.14 --n=8 --sea=x,z --len=seconds filmed --up=metres above the ground, for a roof]. A row of the picture for each act.
 /// Only the pictures of the film are drawn; between them the rules, the bodies and the camera go on in steps of a fifteenth of a second.</summary>
 public sealed class Reel
 {
@@ -31,10 +31,10 @@ public sealed class Reel
     /// <summary>One call a frame of the engine: goes on to the next picture. play: one fifteenth of a second of the game.</summary>
     public void Step(Action<float> play)
     {
-        if (act >= acts.Length) return; string a = acts[act]; var (lead, len) = Times(a);
+        if (act >= acts.Length) return; string a = acts[act]; var (lead, len) = Times(a); len = Main.ArgF("len", len);
         if (!started)
         {
-            started = true; t = -lead; var p = main.Player; var o = Wet(a) ? sea : at; float r = main.Start; p.R = p.PrevR = r; p.Mass = Growth.MassOf(r); p.X = p.PrevX = o.X; p.Z = p.PrevZ = o.Y; p.Y = p.PrevY = Wet(a) ? -1.25f * r : main.World.Island.HeightAt(o.X, o.Y); p.Vx = p.Vz = p.Vy = 0; p.Sunk = 0; p.Air = false; p.Yaw = p.PrevYaw = Wet(a) ? yaw + MathF.PI : yaw; main.Eye.Yaw = p.Yaw; main.Eye.Pitch = Main.ArgF("pitch", 0.22f); if (a == "roar") main.Body.Mover?.Roar(1.4f);
+            started = true; t = -lead; var p = main.Player; var o = Wet(a) ? sea : at; float r = main.Start; p.R = p.PrevR = r; p.Mass = Growth.MassOf(r); p.X = p.PrevX = o.X; p.Z = p.PrevZ = o.Y; p.Y = p.PrevY = Wet(a) ? -1.25f * r : main.World.Island.HeightAt(o.X, o.Y) + Main.ArgF("up", 0); p.Vx = p.Vz = p.Vy = 0; p.Sunk = 0; p.Air = false; p.Yaw = p.PrevYaw = Wet(a) ? yaw + MathF.PI : yaw; main.Eye.Yaw = p.Yaw; main.Eye.Pitch = Main.ArgF("pitch", 0.22f); if (a == "roar") main.Body.Mover?.Roar(1.4f);
         }
         if (Main.Arg("hud") == null) foreach (var c in main.GetTree().Root.FindChildren("*", "CanvasLayer", true, false)) ((CanvasLayer)c).Visible = false; float next = len * taken / n; do { play(Dt); t += Dt; if (a is "lens" or "between" && main.World.Monsters.Count > 1) { var o = main.World.Monsters[1]; var p = main.Player; float b = a == "lens" ? 4.2f : 2.6f; o.R = o.PrevR = p.R * Main.ArgF("victim", 1); o.X = o.PrevX = p.X - MathF.Sin(yaw + 0.25f) * b * p.R; o.Z = o.PrevZ = p.Z - MathF.Cos(yaw + 0.25f) * b * p.R; o.Y = o.PrevY = main.World.Island.HeightAt(o.X, o.Z); o.In = default; o.Yaw = o.PrevYaw = yaw; } } while (t < next); shoot = true;
     }
