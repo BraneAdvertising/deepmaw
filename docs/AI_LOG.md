@@ -3773,3 +3773,65 @@ Goal: a Windows file for the owner; all lanes on one state.
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 15: smaller normal maps, the sperm whale
 - port/next 97ed7084 or newer joined. Normal maps of the sea animals 512, giants 1024 (tools/port/sea_life/pack.py): imported 96 -> 75 MB. godot/test 221 PASS.
 - The sperm whale is our own work: sculpted by tools/port/sea_life/sculpt.py, which h33/deep had written but not built (bpy 5.3.1 from PyPI, 80 s). 12998 / 3571 / 712 triangles. It is the Old Bull of the hunters and one of five whales. No free model was looked for, as this one was ready. Picture docs/art/port/sperm_whale.jpg (posed).
+
+## 2026-12-24 · sound lane (h33/audio) · rights: nothing of doubtful origin in the shipped sounds; new music; tour for the owner
+- Goal (lead session): replace every recording without proven origin, music last with the old one behind a switch; a one-minute tour of voices and steps; the step in loudness in chapter 3. Merged port/next 97ed7084 first.
+- **Packs:** new `flesh` (gulp, swallow, bones, grab, crumble, topple, collapse, crash, car alarm) and `loops` (ray, charge, swim, sirens, air raid, atomic blast) from CC0 clips; `cues` and `extra` rendered again by the web engine without any recording. Checked: eleven cues rendered, the engine held no recording and asked for none; bake.js now stops if a file from snd/ is asked for. What is still open is in `docs/PORT_SOUND.md`: the spoken lines, the old music, the web version.
+- **Music:** `tools/port/sound/music.py`, all of it written and synthesised there: five tracks on one theme, 48 to 80 s, layers hunted, fight, giant, and a call of victory when the hero swallows a rival. Old music: `--music=old`, or "Old music.cmd" beside the Windows game. It is still in the package for that.
+- **Tour:** docs/art/port/voices_and_steps_tour.mp3 (60 s, 1.4 MB; also sound_18_tour.ogg). The new music: sound_19_score.ogg. All other samples recorded again.
+- **Chapter 3:** spoken lines lay 3 dB higher than reckoned (one channel, heard on two). The radio's extra 2 dB are gone as well. In three runs of 55 s the largest step up in play was 4.8, 3.6 and 4.9 LU (one earlier run 5.2, before the change 5.4), each time where somebody begins to speak over a quiet street; 4 to 6 LU at the very first word. So it is a little better, not gone: less would make the lines hard to follow. Chapter 2: 4.9.
+- Loudness, whole, LUFS (before): Duel -19.5 (-21.0), Free Play R 2 -24.5 (-24.5), R 12 -18.3 (-22.1), R 25 -15.5 (-15.8), storm -20.8 (-21.7), Survival -25.8 (-26.1), Story 2 -24.5 (-22.8), Story 3 -22.4 (-21.8). One run each; the course of a match differs from run to run.
+- Files of others: tools/port/game.sh (copies Old music.cmd), tools/port/pack.
+- Not verified: by ear, the music above all: it was written by rule and never heard. The title screen still has no music.
+
+## 2026-12-24, port, city lane (branch h33/build), part 13: fewer triangles, no hitch when a house is opened
+
+**Goal (from the lead session):** measure the hand-over of meshes and the city's share again; the whole scene under 4 million triangles at High in the heaviest moment.
+
+**Changed**
+- `godot/core/City/Joiner.cs` (new), called by `Ruin.Build`: flat rectangles side by side that look the same become one.
+- `Ruin.Build(rough)`: without furniture, bent steel and small parts. `TownView.cs`, `HouseView.cs`: small parts and furniture up to about 160 m at High; shadows are always thrown by the rough version. Fences count as outline.
+- `TownView.cs`: every house has an occluder of its own; the instances are written one by one instead of as a whole buffer.
+
+**Measured** (software drawing, High, R 12 in the town at night, 6 s): whole scene 5.13 million triangles before, about 3.95 after. Parts left out one at a time before the last two changes, when it was 4.04: people and cars 1.62 million, opened houses 0.56 (before 1.10), town 0.44 (before 0.99), ground 0.46, plants 0.41. Draw calls 933 before, about 997 after.
+Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in handing over houses, worst 40 ms. Cause: a MultiMesh whose buffer was set as a whole is read back from the card when one instance is changed (up to 26 ms when a house is taken out). After: 1 picture over 2 ms, worst 3.5; the part "town, houses" 0.13 ms on average (0.42 before). My first guess, the shared occluder, was wrong; its change stays, it does no harm.
+**Pictures:** joining changed no visible pixel (still views by day and by night). The shadows of railings, awnings and door roofs are gone.
+**Tests:** `godot/test/city` ALL GOOD, core 206 passed, `net_test houses` all passed, `programs.sh --r=20 --seconds=16` RESULT PASS (307 breaks, 47 pictures, 0 waited).
+**Not verified:** a real card; other heavy moments than this one (R 25 to 60 with many falling towers); how the change at 160 m looks in motion.
+
+## 2026-12-24 Port, STREET lane, step 6: Survival with real people, cars and covers (branch h33/city, port/next joined)
+
+- **Goal (play lane's list, #8, by way of the lead session):** in Survival the person was a capsule, the cars one can use were two boxes, the manholes thick yellow discs.
+- **Files:** `godot/game/Street/Guests.cs` (new: persons and cars that are not of the crowd are drawn with it, by the same meshes and in the same draw calls; the movements of a player: stand, walk, run, creep, dive, lie, be helped up), `game/Street/CrowdView.cs`, `game/World/Stage.cs` (`Crowd`), `game/Modes/SurvivalGame.cs` (modes lane's file: only the drawing of person, cars and lids; four players are four different figures), `game/Street/StreetShapes.cs` (`Lid`: iron cover with studs, frame, worn yellow ring to find it by), `shaders/street/car.gdshader` (parked: empty and dark; an alarm lights all its lamps), `game/Street/StreetDemo.cs` (`--guests=1`). The car with flares is an ambulance now. The helicopter is still a stand-in.
+- **Rules are unchanged:** nothing in core was touched by this step.
+- **Also:** step 5 had committed `assets/sea_life/sea_fan_sea_fan_color.webp` and its import file by mistake (left over from an older import, nothing refers to them); taken out again.
+- **Tests after the merge:** `dotnet run --project godot/test`: 224 passed, 0 failed.
+- **Seen in pictures:** Survival played by the test player at 3, 14, 30, 55 s by day and 90 s at 21:00; the line-up of all poses, parked car, ringing ambulance and lids by day and at 22:00 (`docs/art/port/street_5.jpg`).
+- **Not verified:** Survival online with two or more on the screen; the dive and being helped up in motion; an alarm set off in a real match (only in the line-up); real graphics card.
+- **Commits:** 1dc1da70, merge 5da6c94d, and the one of this entry.
+- **Open:** a crouching person holds its hands over its head (the movement of the frightened crowd); a pose of its own would suit creeping better.
+## 2026-12-24 · look lane (h33/sky), port part 7 · clouds with thickness, a giant that stands in the water
+**Goal (lead session):** the clouds below looked like a flat white stencil; the hero at R 1200 to 2500 like a cut-out before the sea. Before that: does anything float above the bent horizon on port/next 97ed7084?
+- **FOUND:** `cloud_map.png` was imported without mip levels, so every "softer reading far off" in the shaders did nothing: that was the hard, ragged grain. `mipmaps/generate=true` now (milkyway.jpg too). Whoever reads a picture with `textureLod`: look into its .import, Godot's default is off.
+- **Clouds** (`shaders/look/deck.gdshader`, `shade.gdshaderinc`, `game/Look/Deck.cs`): a ray walks down through a field of heights, long steps above the clouds, short ones inside: 12 / 16 / 24 / 36 steps on Low .. Ultra, about 5 texture readings a step above and 15 inside. Lit tops, shaded sides, grey feet, towers in large systems, haze to the horizon, shadows on the sea from the same field, moved by the sun. Heights grow with the eye: 500 m of thickness first, 9 km at most.
+- **Contact with the water:** in `sea.gdshader` from R 40 to 220 on: white water where a leg cuts the surface (from the depth picture, so it fits every monster; flat shelves of islands left out), loose foam and darker water round the body. `game/Look/Mist.cs`, `mist.gdshader`: 26 soft sprites in one draw call round the legs, only in water.
+- **Ball:** army, soldiers, rotors, chunks, flesh, smoke, sparks, dust, cars, people, animals, street things, wrecks and the sea bed bend now too. Home island with harbour and suburbs seen from 3.8 km at R 200: sits on the sea. The veil over the hero's back at R 45 (nature lane, far_forests.jpg) was the old haze; not there any more in a new picture.
+- `tools/port/look.sh` takes one picture at a time now (J=2 for two): with the whole town two games do not fit into 16 GB.
+**Picture:** docs/art/port/look_8.jpg, left before, right now: R 2500, R 1200, R 600; last row the clouds alone from 2.6 and 12 km.
+**Tests:** builds; no core file changed. programs.sh, story, Survival and Online NOT run on this state.
+**Not verified:** a real card (the clouds are the dearest thing in the picture from R 600 on, 24 steps on High); motion; story and Survival under the ball; vehicles and smoke seen from far away; the storm zigzag.
+**Open:** fine level lines on near clouds in still pictures; FSR 2 may take them away in play, not seen.
+Correction to part 13: commit 8890ff14 stood at 4.06 million triangles, not 3.95, because the fences had become part of the outline. Now only their panels are, the posts are drawn near by; the old plain houses change to their simple form at 0.7 of the reach. Measured on this state: 3.98 million (R 12, night, 997 draw calls), 3.64 million (R 30 in the town by day, 799). `godot/test/city` ALL GOOD. The limit is met by a hair; the largest single part are people and cars with about 1.6 million.
+
+## 2026-12-24 Port, lead session, eighth part: the package repaired, chapters 1 to 6 joined, a guard for the engine crash
+- **Goal (owner):** "Go ahead with the port and our full plan."; the first Windows file, then lanes joined as they come.
+- **Tests on 97ed7084 (missing in the seventh part):** fight 76 PASS 0 FAIL, story 42 PASS 0 FAIL.
+- **Joined since:** online (Survival for two, Story for two chapters 1 and 2), story (chapters 4 to 6), ui, sea, ultra, pc, play, city (lamps can be eaten; Survival with real people and cars), speed (package), fx, nature (gardens), sky (clouds with thickness), audio (CC0 or made sounds, new music), build (fewer triangles). Not joined on purpose: h33/fight 3452cbe7 (rivals with a character), which waits for the modes lane's numbers.
+- **Package, cause of a failed check:** `godot/export_presets.cfg` had been committed on the speed lane with the temporary list of one build in it; 17 of the 46 sea models stayed out and Free Play died with "No loader found for resource: coral_staghorn.glb". Clean list restored (4b94d452); `tools/port/unused.py` stops when a list is already there; `tools/port/game.sh` hides the file from git while it runs (21745f05).
+- **Engine crash:** found by the online lane from a trace and the engine's source (AudioServer frees bus details the mixer may still read). Guard in `godot/game/Audio/SoundView.cs`. The crash could not be forced, so it is not proven that the guard ends it, nor that the crash while loading is the same one.
+- **By hand:** `core/City/Town.cs` (gardens and wood), `game/City/TownView.cs` (hiding per house together with the story's `Away`), `game/World/Stage.cs`. Sums of `test/same` stored anew after the gardens.
+- **Tests on 0b1c40dc:** core 225 passed, 0 failed; same all passed. On b6606f4d also city ALL GOOD, sound without FAIL. Package from 30788acb: free, story and survival start and play when packed.
+- **Not verified:** fight, story, modes, scale, perf and net_test on the state after these merges; the package's long self-test (running at the time of this entry); Windows; a real graphics card; any sound by ear.
+- **Open:** growth in Feast with edible lamps (R 70 to 76 instead of 9 to 33, city lane); bites too hard to escape and Normal too hard (fight and modes lanes).
+- **Commits:** 4b94d452, 21745f05, merges 68abfe04 to 0b1c40dc.
+**Sound lane, merged with port/next after 97ed7084:** packed Linux game played without a screen, 30 s, with the new and with the old music: exit 0, no errors, -21.2 and -21.3 LUFS. One frame of 33 ms spent in sound in the first run, 13 ms in the second (both ran at once on 4 cores). godot/test/sound 10 PASS. godot/test 223 passed, 1 FAILED twice: "the street lives" (3 people in walls, 1.6 ms a step); nothing under godot/core differs from port/next here. City, fight, modes, scale, story, net_test, packed.sh not run.
