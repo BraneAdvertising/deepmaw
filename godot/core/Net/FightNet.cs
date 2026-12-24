@@ -124,7 +124,7 @@ public sealed partial class WorldSim
     /// <summary>a: the state just before the moment that is drawn, q: one after it. Whatever had begun by then is taken over; what is still to come is not told yet.</summary>
     public void Between(ref ActorState a, in ActorState q, double view)
     {
-        const int alive = (int)ActorFlags.Alive; if ((q.Flags & alive) == 0 && (a.Flags & alive) != 0 && -q.Health <= view) { a.Flags = q.Flags; a.Health = q.Health; }
+        if (a.Species == Walker) { PersonBetween(ref a, q, view); return; } const int alive = (int)ActorFlags.Alive; if ((q.Flags & alive) == 0 && (a.Flags & alive) != 0 && -q.Health <= view) { a.Flags = q.Flags; a.Health = q.Health; }
         if (q.ActAt <= view) { a.Act = q.Act; a.ActAt = q.ActAt; a.Times = q.Times; a.Times2 = q.Times2; a.Tied = a.Tied & ~63 | q.Tied & 63; } else if (q.ActAt == a.ActAt) a.Act = q.Act;
         if (q.HeldAt <= view) { a.HeldAt = q.HeldAt; a.Tied = a.Tied & ~(63 << 6) | q.Tied & 63 << 6; a.Pulls = q.Pulls; } if (q.LockAt <= view) { a.LockAt = q.LockAt; a.Tied = a.Tied & ~(63 << 12) | q.Tied & 63 << 12; }
         if (q.DownAt <= view) { a.DownAt = q.DownAt; a.DownEnd = q.DownEnd; a.FallEnd = q.FallEnd; a.Falls = q.Falls; if (a.Health >= 0 && q.Health >= 0) a.Health = q.Health; } if (q.StunAt <= view) { a.StunAt = q.StunAt; a.StunEnd = q.StunEnd; } if (q.ProneAt <= view) { a.ProneAt = q.ProneAt; a.ProneEnd = q.ProneEnd; } if (q.DashAt <= view) { a.DashAt = q.DashAt; a.DashEnd = q.DashEnd; }

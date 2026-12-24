@@ -106,7 +106,7 @@ public partial class OnlineGame : Node3D
     /// <summary>a guest knows its world only after the host's welcome; until then there is nothing to simulate</summary>
     private sealed class Later : INetSim
     {
-        public INetSim? Real; private ActorState _none; public void Step(int t, ReadOnlySpan<PlayerInput> i) => Real?.Step(t, i); public int ActorCount => Real?.ActorCount ?? 0; public ref ActorState Actor(int i) { if (Real != null) return ref Real.Actor(i); return ref _none; }
+        public INetSim? Real; private ActorState _none; public void Step(int t, ReadOnlySpan<PlayerInput> i) => Real?.Step(t, i); public int ActorCount => Real?.ActorCount ?? 0; public bool There(int i) => Real?.There(i) ?? false; public ref ActorState Actor(int i) { if (Real != null) return ref Real.Actor(i); return ref _none; }
         public int Join(int s, int k) => Real!.Join(s, k); public void Leave(int s) => Real?.Leave(s); public int TakeEvents(Span<WorldEvent> x) => Real?.TakeEvents(x) ?? 0; public void Apply(in WorldEvent e) => Real?.Apply(e); public void PredictOwn(ref ActorState s, in PlayerInput p, int t) => Real?.PredictOwn(ref s, p, t); public void Between(ref ActorState a, in ActorState q, double v) => Real?.Between(ref a, q, v); public ushort Presses => Real?.Presses ?? 0; public bool Urgent => Real?.Urgent ?? false; public void Extra(int seat, ref BitWriter w, int bits) => Real?.Extra(seat, ref w, bits); public void TakeExtra(ref BitReader r, int tick, int now) => Real?.TakeExtra(ref r, tick, now); public int Doubt() => Real?.Doubt() ?? -1; public void Doubted(int id) => Real?.Doubted(id);
     }
     /// <summary>are this species' models in the game yet? (the kaiju lane adds them)</summary>
