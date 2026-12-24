@@ -4605,3 +4605,11 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Stronger bites: DEEPMAW twice the drops, bigger, and a wet mist; GORMAUL twice the scraps, bigger, more dust.
 - Seen: a patrol car with DEEPMAW, FERROX, GORMAUL at R 9, a soldier with SKRITCH at R 3.5: docs/art/port/fx_held.jpg. The soldier hangs a little in front of the teeth; that place comes from the pose (monster lane).
 - Not verified: tank, launcher; the sparks of the grinder and the stronger bites by eye; helicopters (they still burst when bitten); the story's own soldiers (another view, unchanged); in motion; godot/test (follows with the next step).
+
+## 2026-12-24 · fight lane (h33/fight) · the end of a fight
+**Goal (lead session):** what one sees and hears in the last two seconds before a knock-out: slower time, camera, weight, fitting the anim lane's falls.
+**Changed:** `game/Camera/KnockOut.cs` (new). While a blow comes down on somebody with less than 10 % health, time goes to 0.6; at the hit it almost stands (0.08 for 0.11 s); then the body falls so slowly that the fall is seen for about two seconds; when its weight is on the ground the ground jolts and time is itself again. The eye comes 24 % closer, not with "less motion". What one hears sinks in pitch by up to 35 %, music too (AudioServer.PlaybackSpeedScale), and is reset when the game pauses or is left. Only for fights of the hero, never online, never in Story or Survival; the rules take the same steps.
+Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps real time), `FightView.cs`, `ChaseCamera.cs` (one factor). In the interface lane's files: `GameLink.cs` ("GORMAUL is down" waits until it lies), `Hud.cs` (no sign for a rival one sees at the rim of the picture: it lay across that line).
+**Fits the falls of the anim lane** (Tuning.FallTime): GORMAUL R 7 1.93 s from the hit to the ground, measured in the running game. Computed, not measured: DEEPMAW R 2 1.7 s, R 60 1.7 s, FERROX R 60 2.3 s, plus about 0.2 s each.
+**Picture:** docs/art/port/fight_end.jpg, 0.4 s from one to the next by the watcher's clock.
+**Not verified:** the sound by ear; the hero's own fall; the feel in the hand; a gamepad.
