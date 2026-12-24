@@ -33,7 +33,19 @@ Hitches, bot from R 1.1 (75 s of play, 4474 frames): longest frame 783 ms, 27 ov
 1. **Graphics memory of large monsters** (892 MB): ten 2048 maps per form, a second form loaded ahead.
 2. **The first frames of play** (0.8 to 0.9 s): the first step builds sea life and the deepest point of the sea, the first picture sends 20 to 69 MB of textures and reads back every program, all after the loading screen has begun to go.
 3. **Tier 1**: 17 ms a step, 205 MB of garbage a second, nearly all of it asking for the height of the sea floor for things that drift.
-4. **Garbage everywhere**: 11 to 18 MB/s because three.js works out the program of two-sided see-through materials anew, twice per object and frame; 9 to 12 MB/s in Entities.write.
+4. **Garbage everywhere**: 11 to 18 MB/s because meshes with different numbers of morph targets shared one material, so three.js worked out the program anew about 38 times a frame (first blamed on two-sided see-through materials: wrong, there are none in the city); 9 to 12 MB/s in Entities.write.
 5. **Programs linked in play** at large sizes (11).
 6. **Entities.cull** 2.2 to 2.7 ms a frame, updateMatrixWorld 1.0 to 2.6 ms.
 7. Loading: 193 script files one by one; the title fetches a large form.
+
+## What was done
+1. **js/bc7.js**: the ten maps of a monster form are compressed on the graphics card when they are loaded: colours, roughness and metal as BC7 (mode 6), normals and the order map as BC5. A large form: 213 to 53 MB. Nothing extra is downloaded. Without the formats (phones) or on Ultra the maps stay as they were; `?bc=0` switches it off. Tried and dropped: the city's atlas. Its roughness map also says which panes are glass, and the windows changed.
+2. Files that are identical in two forms are fetched and held once (`SAME` in js/kaijuAssets.js).
+3. In play, a form's maps go to the card one a frame.
+4. `Game.firstFrames`: the first three frames are made behind the loading screen; every program is read back there; the city's atlas, FERROX's hull and the atlas of the next world too.
+5. Drifting things (`landTop`, `isSea` in js/tiers/isles_world.js) no longer ask how deep the sea is. Compared with the old answer at 60,000 points in tiers 1, 2 and 3: no difference.
+6. One copy of a monster's material for each kind of mesh: 38 program look-ups a frame to 8.
+7. Houses and island cities: normals and colours in 12 bytes a corner instead of 24. 97 of 791 house meshes keep the old form (colours above 1).
+8. The title screen and the menu's portraits do not fetch wound and charge maps.
+9. `tools/preload.mjs` writes the list of scripts into index.html. Last script at 0.37 s instead of 0.86 s on HTTP/2 with 80 ms delay; no gain on HTTP/1.1.
+10. Governor: a level that has failed is left alone for longer, and a PC starts at the level it ended at. Simulated only (tools/dev/gov_sim.mjs), with guessed costs per level.
