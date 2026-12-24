@@ -44,7 +44,7 @@ public struct Standing { public int Place, Actor; public bool Alive, Player; pub
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte PStart = 7, PRoster = 8, PProgress = 9, PStanding = 10, POver = 11, PNews = 250; public const int CountTicks = 3 * NetConst.Rate; public const float Devour = 0.8f, ReturnShare = 1f / 3;
+    private const byte PStart = 7, PRoster = 8, PProgress = 9, PStanding = 10, POver = 11, PNews = 250; public const int CountTicks = 3 * NetConst.Rate; public const float Devour = 0.6f /* the houses count as well now, six sevenths of the island */, ReturnShare = 1f / 3;
     public PartySetup? Party { get; } public Match? Match { get; private set; }
     public PartyPhase Stage { get; private set; } public PartyEnd End { get; private set; }
     /// <summary>best first; filled when the match is over</summary>

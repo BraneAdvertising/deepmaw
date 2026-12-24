@@ -21,7 +21,7 @@ public sealed partial class WorldSim
     }
     private void BlocksFell()
     {
-        HallsFell();
+        HallsFell(); CoreTells();
         if (Story?.Cordon is not { } c) return; _blockTold ??= new bool[c.Blocks.Count]; for (int i = 0; i < _blockTold.Length; i++) if (c.Blocks[i].Broken && !_blockTold[i]) { _blockTold[i] = true; Say(Tale.Block, i, Q(c.Blocks[i].FromX), Q(c.Blocks[i].FromZ)); } if (c.Out && !_outTold) { _outTold = true; Say(Tale.Past); }
     }
 

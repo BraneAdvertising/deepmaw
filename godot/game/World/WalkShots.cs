@@ -3,7 +3,7 @@ using Deepmaw.Core; using Godot;
 
 namespace Deepmaw;
 
-/// <summary>Many pictures from one start, to walk a way by eye: -- --shot=x --walkshots=folder --stops="x,z,size R,yaw;..." The hero is set down at each place, looks along yaw (0 = +Z) and the picture is taken behind it once it has settled. A fifth number: the nearest islet is swallowed and has been flying for so many seconds.</summary>
+/// <summary>Many pictures from one start, to walk a way by eye: -- --shot=x --walkshots=folder --stops="x,z,size R,yaw;..." The hero is set down at each place, looks along yaw (0 = +Z) and the picture is taken behind it once it has settled. A fifth number below 0: the player hunts (--bot) until an islet, an island or a tree is swallowed for real, and so many pictures in a row are taken from there. Above 0: the nearest islet is swallowed and has been flying for so many seconds.</summary>
 public partial class WalkShots : Node
 {
     readonly Main main; readonly string dir; readonly List<float[]> stops; int i, wait = -1; bool busy;
@@ -16,8 +16,9 @@ public partial class WalkShots : Node
     public override void _Process(double delta)
     {
         if (busy) return; if (i >= stops.Count) { QuitGuard.Now(GetTree()); busy = true; return; }
-        if (wait < 0) { Set(stops[i]); wait = 9; return; } if (wait == 2 && stops[i].Length > 4) Swallow(stops[i][4]); if (--wait == 0) Take(); else if (GetViewport().GetCamera3D() is ChaseCamera c) c.Yaw = stops[i][3];
+        if (row > 0) { Take(); return; } if (wait < 0) { Set(stops[i]); wait = (int)Main.ArgF("settle", 9); return; } if (wait == 3 && main.Isles.Left > 0) return; if (wait == 1 && stops[i].Length > 4 && stops[i][4] < 0) { int before = Isles(); var p = main.Player; float t = main.World.Time; main.Ahead(() => Isles() < before || main.World.Time > t + 90); row = (int)-stops[i][4]; if (GetViewport().GetCamera3D() is ChaseCamera k) k.Yaw = p.Yaw + 1.35f; } if (wait == 2 && stops[i].Length > 4 && stops[i][4] > 0) Swallow(stops[i][4]); if (--wait == 0) Take(); else if (GetViewport().GetCamera3D() is ChaseCamera c) c.Yaw = stops[i][3];
     }
+    int row; int Isles() { int n = 0; foreach (var q in main.World.Isles.Islets) if (main.World.Isles.There(q.Food)) n++; return n; }
     void Swallow(float s)
     {
         var p = main.Player; int best = -1; float bd = 1e18f; foreach (var q in main.World.Isles.Islets) if (q.Food >= 0 && main.World.Food.Alive[q.Food]) { float d = (q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z); if (d < bd) { bd = d; best = q.Food; } }
@@ -25,7 +26,7 @@ public partial class WalkShots : Node
     }
     async void Take()
     {
-        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{i:00}.png"); var p = main.Player;
-        GD.Print($"PLACE {i:00} at {p.X:F0},{p.Z:F0} R {p.R:F2} draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); i++; wait = -1; busy = false;
+        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{i:00}{(row > 0 ? "_" + (20 - row) : "")}.png"); var p = main.Player;
+        GD.Print($"PLACE {i:00} at {p.X:F0},{p.Z:F0} R {p.R:F2} draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); if (row > 0 && --row > 0) { busy = false; return; } i++; wait = -1; busy = false;
     }
 }

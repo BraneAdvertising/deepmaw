@@ -10,24 +10,26 @@ namespace Deepmaw;
 public partial class FarTownView : Node3D
 {
     static readonly float Near = Main.ArgF("farnear", 1400); /* metres from the shore; the word is for comparing pictures */ readonly Town town; readonly int isle, first, count; readonly Vector3 at; readonly float reach; readonly List<MultiMeshInstance3D> light = new(); (MultiMesh of, int slot)[] where; bool[] shown; TownView fine; int turn; bool near;
-    static ShaderMaterial skin; static readonly ArrayMesh[] shapes = new ArrayMesh[Kind.First];
+    static ShaderMaterial skin; static readonly ArrayMesh[] shapes = new ArrayMesh[Kind.Shapes];
     public FarTownView() { }
     /// <summary>at: the middle of the island, whose child this is; isle: its number in Isles.All.</summary>
     public FarTownView(Town t, int isle, Vector3 at)
     {
         town = t; this.isle = isle; this.at = at; first = int.MaxValue; int last = 0; foreach (var b in t.FarBlocks) if (b.Isle == isle) { first = Math.Min(first, b.First); last = Math.Max(last, b.First + b.Count); reach = MathF.Max(reach, new Vector2(b.X - at.X, b.Z - at.Z).Length() + b.Half); } count = Math.Max(0, last - first);
     }
-    static int Plain(int shape) => shape < Kind.First ? shape : 0;
-    static Color Look(in Building b) { bool odd = (Kind.Turn(b.Shape) & 1) != 0; return new Color(odd ? b.D : b.W, odd ? b.W : b.D, b.H, Kind.Paint(b)); }
+    static int Plain(int shape) => shape < Kind.First ? shape : Kind.Of(shape).Edge ? Kind.Straight(shape) /* cranes and quays are no boxes */ : 0;
+    static ArrayMesh Body(int s) => shapes[s] ??= TownShapes.House(s, false, skin);
+    static bool Turned(in Building b) => Plain(b.Shape) >= Kind.First; static Basis Way(in Building b) => Turned(b) ? new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2) : Basis.Identity;
+    static Color Look(in Building b) { bool odd = Turned(b) && (Kind.Turn(b.Shape) & 1) != 0; return new Color(odd ? b.D : b.W, odd ? b.W : b.D, b.H, Kind.Paint(b)); }
     bool Stands(int id) => town.Buildings[id].Down <= 0 && !town.Opened.ContainsKey(id);
 
     public override void _Ready()
     {
-        if (count == 0) return; if (skin == null || !IsInstanceValid(skin)) { skin = TownView.Skin(); for (int i = 0; i < shapes.Length; i++) shapes[i] = TownShapes.House(i, false, skin); }
-        var of = new List<int>[Kind.First]; for (int i = first; i < first + count; i++) (of[Plain(town.Buildings[i].Shape)] ??= new()).Add(i); where = new (MultiMesh, int)[count]; shown = new bool[count];
+        if (count == 0) return; if (skin == null || !IsInstanceValid(skin)) { skin = TownView.Skin(); Array.Clear(shapes); }
+        var of = new List<int>[Kind.Shapes]; for (int i = first; i < first + count; i++) (of[Plain(town.Buildings[i].Shape)] ??= new()).Add(i); where = new (MultiMesh, int)[count]; shown = new bool[count];
         for (int s = 0; s < of.Length; s++)
         {
-            if (of[s] is not { } l) continue; var mm = Surfaces.Many(shapes[s], l.Count); for (int k = 0; k < l.Count; k++) { var b = town.Buildings[l[k]]; mm.SetInstanceTransform(k, new Transform3D(Basis.Identity, new Vector3(b.X, b.Y, b.Z) - at)); mm.SetInstanceCustomData(k, new Color(b.W, b.D, b.H, Kind.Paint(b))); where[l[k] - first] = (mm, k); shown[l[k] - first] = true; }
+            if (of[s] is not { } l) continue; var mm = Surfaces.Many(Body(s), l.Count); for (int k = 0; k < l.Count; k++) { var b = town.Buildings[l[k]]; mm.SetInstanceTransform(k, new Transform3D(Way(b), new Vector3(b.X, b.Y, b.Z) - at)); mm.SetInstanceCustomData(k, Look(b)); where[l[k] - first] = (mm, k); shown[l[k] - first] = true; }
             var n = new MultiMeshInstance3D { Multimesh = mm, VisibilityRangeEnd = 64000, ExtraCullMargin = 4000, CustomAabb = new Aabb(new(-reach, -10, -reach), new(2 * reach, 260, 2 * reach)) }; AddChild(n); light.Add(n);
         }
         AddChild(fine = new TownView(town, first, count) { Position = -at, Visible = false }); for (int i = first; i < first + count; i++) if (!Stands(i)) Show(i, false);
@@ -43,15 +45,15 @@ public partial class FarTownView : Node3D
     /// <summary>One house out of the picture, or back.</summary>
     public void Show(int house, bool on)
     {
-        int i = house - first; shown[i] = on; var (mm, slot) = where[i]; var b = town.Buildings[house]; mm.SetInstanceTransform(slot, on ? new Transform3D(Basis.Identity, new Vector3(b.X, b.Y, b.Z) - at) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0))); fine.Show(house, on);
+        int i = house - first; shown[i] = on; var (mm, slot) = where[i]; var b = town.Buildings[house]; mm.SetInstanceTransform(slot, on ? new Transform3D(Way(b), new Vector3(b.X, b.Y, b.Z) - at) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0))); fine.Show(house, on);
     }
     /// <summary>A block is swallowed: its houses leave the town and come back as one body of their own, for the way into the mouth. Null if nothing of it stood.</summary>
     public Node3D Take(in Town.FarBlock b)
     {
-        var mid = new Vector3(b.X, 0, b.Z); Node3D all = null; for (int s = 0; s < Kind.First; s++)
+        var mid = new Vector3(b.X, 0, b.Z); Node3D all = null; for (int s = 0; s < Kind.Shapes; s++)
         {
             var l = new List<int>(); for (int i = b.First; i < b.First + b.Count; i++) if (shown[i - first] && Plain(town.Buildings[i].Shape) == s) l.Add(i); if (l.Count == 0) continue; mid.Y = town.Buildings[l[0]].Y; all ??= new Node3D { Position = mid };
-            var mm = Surfaces.Many(shapes[s], l.Count); for (int k = 0; k < l.Count; k++) { var h = town.Buildings[l[k]]; mm.SetInstanceTransform(k, new Transform3D(Basis.Identity, new Vector3(h.X, h.Y, h.Z) - all.Position)); mm.SetInstanceCustomData(k, new Color(h.W, h.D, h.H, Kind.Paint(h))); } all.AddChild(new MultiMeshInstance3D { Multimesh = mm, CustomAabb = new Aabb(new(-60, -20, -60), new(120, 280, 120)), ExtraCullMargin = 400 });
+            var mm = Surfaces.Many(Body(s), l.Count); for (int k = 0; k < l.Count; k++) { var h = town.Buildings[l[k]]; mm.SetInstanceTransform(k, new Transform3D(Way(h), new Vector3(h.X, h.Y, h.Z) - all.Position)); mm.SetInstanceCustomData(k, Look(h)); } all.AddChild(new MultiMeshInstance3D { Multimesh = mm, CustomAabb = new Aabb(new(-60, -20, -60), new(120, 280, 120)), ExtraCullMargin = 400 });
         }
         for (int i = b.First; i < b.First + b.Count; i++) if (shown[i - first]) Show(i, false); return all;
     }

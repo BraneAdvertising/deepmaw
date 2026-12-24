@@ -99,6 +99,7 @@ public sealed class SeaLife : ISystem
     public int Bites { get; private set; }
     public void Step(World _, float dt)
     {
+        if (w.Isles is { HomeThere: false }) return;
         float time = w.Time; for (int i = 0; i < All.Count; i++)
         {
             var a = All[i]; if (!w.Food.Alive[a.Food]) continue; Monster close = null; float best = 90 * 90; for (int k = 0; k < w.Monsters.Count; k++) { var m = w.Monsters[k]; float dx = w.Food.X[a.Food] - m.X, dz = w.Food.Z[a.Food] - m.Z, q = dx * dx + dz * dz - 60 * m.R * m.R; if (m.Alive && q < best) { best = q; close = m; } }

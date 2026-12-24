@@ -29,7 +29,7 @@ public partial class SoundView
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
         if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
-        Forces(); Country(dt); Tale(dt);
+        Forces(); Country(dt); Tale(dt); OpenSea(); Boats(dt);
     }
     readonly int[] foes = new int[64]; readonly float[] roared = new float[64];
     /// <summary>Whoever goes for somebody says so, once and not again for a while; the winner of a fall as well.</summary>
@@ -63,7 +63,7 @@ public partial class SoundView
         // people: a third of them each time
         Vector3 sum = default, calm = default; float all = 0, talk = 0; int pick = -1; float best = 0; turnP = (turnP + 1) % 3; for (int i = turnP; i < crowd.People; i += 3)
         {
-            if (!world.Food.Alive[crowd.PersonFood[i]]) continue; float dx = crowd.X[i] - ear.X, dz = crowd.Z[i] - ear.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > far) continue; if (crowd.Fear[i] < 0.35f) { float u = 1 / (1 + d / arm); talk += u; calm += u * new Vector3(crowd.X[i], crowd.Y[i] + 1.6f, crowd.Z[i]); continue; } float w = crowd.Fear[i] / (1 + d / arm); sum += w * new Vector3(crowd.X[i], crowd.Y[i] + 1.6f, crowd.Z[i]); all += w; float s = d < 2.5f * arm ? w * GD.Randf() : 0; if (s > best) { best = s; pick = i; }
+            if (!world.Food.Alive[crowd.PersonFood[i]] && crowd.Inside.Length == 0) continue; float dx = crowd.X[i] - ear.X, dz = crowd.Z[i] - ear.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > far) continue; if (d < 6 * arm) Door(crowd, i); if (crowd.Inside.Length > 0 && crowd.Inside[i] == 2 || !world.Food.Alive[crowd.PersonFood[i]]) continue; if (crowd.Fear[i] < 0.35f) { float u = 1 / (1 + d / arm); talk += u; calm += u * new Vector3(crowd.X[i], crowd.Y[i] + 1.6f, crowd.Z[i]); continue; } float w = crowd.Fear[i] / (1 + d / arm); sum += w * new Vector3(crowd.X[i], crowd.Y[i] + 1.6f, crowd.Z[i]); all += w; float s = d < 2.5f * arm ? w * GD.Randf() : 0; if (s > best) { best = s; pick = i; }
         }
         crowdNow = Num.Lerp(crowdNow, Num.Smooth(3, 22, all), 0.3f); if (all > 0) crowdAt = crowdAt.Lerp(sum / all, 0.4f); talkNow = Num.Lerp(talkNow, Num.Smooth(1, 14, talk) * (1 - 0.8f * crowdNow), 0.15f); if (talk > 0) talkAt = talkAt.Lerp(calm / talk, 0.3f); if (crowdNow > 0.25f && before < 0.05f) Play(gasp, crowdAt, 1, 0.8f); before = Num.Lerp(before, crowdNow, 0.05f);
         if (pick >= 0 && now > scare) { scare = now + 0.35f + 1.2f * GD.Randf() / (0.25f + crowdNow);   /* singly heard within two arms; behind that they are part of the roar of the crowd */ Scream(new Vector3(crowd.X[pick], crowd.Y[pick] + 1.6f, crowd.Z[pick]), 0.8f); }
@@ -152,23 +152,20 @@ public partial class SoundView
     {
         switch (e.Kind)
         {
-            case EventKind.Siren: raid = now; break;
+            case EventKind.Siren: if (Abyss == null) raid = now; break;   /* in chapter 7 it is the machine that has seen somebody (Boats) */
             case EventKind.Shot: if (e.Size > 1.2f) Missile(at); else Gun(at); break;
             case EventKind.Impact: Play(e.Size > 4 ? explode : boom, at, e.Size, 0.8f); break;
             case EventKind.Wreck: Play(explode, at, MathF.Max(2, e.Size)); Play(steel, at, MathF.Max(2, e.Size), 0.8f); break;
             case EventKind.Rifle: Play(pistol, at, 1, 0.9f); break;
-            case EventKind.Fin: Play(groan, at with { Y = -0.4f * e.Size }, 0.17f * e.Size, 0.7f); break;   // something heavy turns in the water
-            case EventKind.Lunge: Play(muttering[0], at, 0.2f * e.Size, 1.1f); Play(bigsplash, at with { Y = 0 }, 0.2f * e.Size, 0.8f); break;
-            case EventKind.Maul: Play(chomp, at, 0.2f * e.Size); Play(tear, at, 0.2f * e.Size); Hurt(Who(e.Target)); break;
-            case EventKind.Beaten: Play(hit, at, 0.2f * e.Size); Play(hurt[0], at, 0.2f * e.Size, 0.8f); break;
+            default: Hunter(e, at); break;
         }
     }
     Monster Who(int id) => id >= 0 && id < world.Monsters.Count ? world.Monsters[id] : null;
     FoodKind Food(int i) => (uint)i < (uint)world.Food.Count ? (FoodKind)world.Food.Kind[i] : FoodKind.Tree;
     void Eaten(in SimEvent e, Vector3 at, float r)
     {
-        var k = Food(e.Target); bool big = e.Size > 0.35f * r; float v = Math.Clamp(e.Size / (1.25f * r), 0.3f, 1);
-        if (k is FoodKind.Car or FoodKind.Truck) { Play(metal, at, r, big ? 0.9f : 0.4f); if (big) Play(crash, at, r, 0.6f); } else if (k == FoodKind.Lamp) { Play(lamp, at, r, r < 14 ? 1 : 0.6f); return; } else if (k == FoodKind.Debris) Play(scoop, at, r, big ? v : 0.45f); else if (big || r < 14) Play(crunch, at, r, big ? v : 0.35f);
+        int kind = (uint)e.Target < (uint)world.Food.Count ? world.Food.Kind[e.Target] : 3; if (Boat(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } it ? eat[(int)it.Species] : gulp, at, r, 0.9f); return; } var k = Food(e.Target); if ((Core.Story.Shore.TribeOf(kind) & Core.Story.Tribe.Person) != 0) k = FoodKind.Person; bool big = e.Size > 0.35f * r; float v = Math.Clamp(e.Size / (1.25f * r), 0.3f, 1);
+        if (k is FoodKind.Car or FoodKind.Truck) { Play(metal, at, r, big ? 0.9f : 0.4f); if (big) Play(crash, at, r, 0.6f); } else if (k == FoodKind.Lamp) { Play(lamp, at, r, r < 14 ? 1 : 0.6f); return; } else if (k == FoodKind.Debris) Play(scoop, at, r, big ? v : 0.45f); else if (big || r < 14) Play(crunch, at, r, big ? v : r < 2.5f ? 0.5f : 0.35f);
         if (big) Play(Who(e.Actor) is { } who ? eat[(int)who.Species] : gulp, at, r, 0.9f); if (e.Size > 0.5f && r > 1 && k is FoodKind.Person or FoodKind.Animal) Play(bones, at, r, 0.7f); if (e.Size > 60) { Play(collapse, at, e.Size, 1); Play(quake, at, r, 0.8f); }
     }
     /// <summary>With a target a whole house went over (core/City/TownFall.cs); without one the size tells how many rooms a blow took out (core/City/Breaking.cs).</summary>
