@@ -36,6 +36,24 @@ The first island, day, sunset, night and rain. DEEPMAW hatches on the beach and 
 | sea | h33/nature | godot/game/Sea, shaders/sea | ocean, shore, waves on the beach, wet sand, under water, splashes |
 | fight | h33/fight | godot/core/{Combat,Ai}, godot/game/Fx | bites, holds, health, heat ray, explosions, fire, police and army, the rival's behaviour |
 
+## Difficulty: numbers to carry over (web version, measured with a bot on 2026-12-24; table in docs/PLAYTEST.md)
+Source: js/story_diff.js `SDIFF`, js/story_late.js `pace`. A new engine changes how a fight goes, so take these as the start and measure again; the targets are what counts.
+
+| | Easy | Normal | Hard |
+|---|---|---|---|
+| damage the hero takes, everywhere | x 0.6 | x 1 | x 1.3 |
+| rivals' AI on the ladder easy, normal, hard, brutal | one step down | as the chapter says | one step up |
+| chapters 9 to 11: above this many times the hero's size a rival hardly grows | 1.05 | 1.22 | 1.7 |
+| FERROX (ch. 8): its heat ray / its blows, on top of the first row | 0.35 / 0.8 | 1.45 / 1.45 | 1.45 / 1.45 |
+| FERROX: effect of the hero's blows on it | 1.35 | 0.84 | 0.78 |
+| FERROX: AI, temper | normal, 0.5 | hard, 0.9 | brutal, 0.95 |
+| the hero's knock-down at which the fight is lost | 6 | 3 | 3 |
+| FERROX fight won by the bot | 3 of 3 | 6 of 8 | 5 of 13 |
+| target | almost always | 60 to 70 %, 2 to 4 minutes | rarely |
+
+Rivals' size at the start, times the hero's: ch. 9 GORMAUL 0.82, SKRITCH 0.79; ch. 10 and 11 0.9 and 0.9; ch. 12 0.9; ch. 13 0.74. Two rules that came out of play: (1) nobody eats while an introduction runs, on every showing, the retry included; (2) a monster set down in a world stands at least `minGap` away (js/apart.js: 8 x (R1 + R2) + 25 m in the city, 10 x (R1 + R2) in the larger worlds).
+Known weakness, do not copy: outside chapter 8 the levels differ in health lost, not in chapters lost.
+
 ## Free sources checked from our machines on 2026-12-24
 | what | where | licence | state |
 |---|---|---|---|
@@ -60,3 +78,29 @@ Not reachable from here: kenney.nl, poly.pizza, sonniss.com. Claude's "3D Builds
 - If Godot says "VK_KHR_xlib_surface not found", or "switching to OpenGL", the pictures are NOT from the real renderer: run setup.sh again (it now installs Mesa's software card, apt package mesa-vulkan-drivers). Pictures must say "Vulkan ... Forward+".
 
 How it hangs together: `core/Sim/World.cs` holds everything of a match and steps at 60 Hz; add yours with `World.Systems.Add(ISystem)`. Bodies of the city: `World.Obstacles` (IObstacles). Things to eat: `Food` (arrays plus a grid). What happened: `World.Events`, read by the views, cleared each frame. `Monster.In` (Command) is all a player, a computer or a guest can do. `game/Main.cs` wires views; each view gets `Blend` to stand between two steps. The stand-ins to replace: LookStandIn (look), SeaView and shaders/sea_standin (sea), IslandView, FoodView, Scatter (city, street), KaijuView (kaiju). Keep their constructor shape or change Main.cs in one line and say so.
+
+**Checks**: one file per lane beside `godot/test/Program.cs`: a static class with a name ending in `Checks` and `public static void Run()`; it is found by itself. Do not edit `Program.cs`. Slow or separate sets get a folder with a project of their own.
+
+## The town in the game (core lane, 2026-12-24)
+- `Populate.Town(world)` (core/World/Populate.cs) fills a match with the real town; `Scatter.Fill` is the old stand-in and stays only for Survival and the online scene.
+- `core/City/Town.cs`: the plan. `World.Town.Buildings[i]` (place, size, Shape, Skin, Seed, Down), `Near(x, z, r, span)` = houses near a point without garbage, `Paved`, `Meadow` (may grass stand here), `Solid / Blocks / House` (= Modes.ICover), walls and roofs for every body (World.Obstacles). Storeys are 3.5 m high, windows every 2.5 to 3.4 m.
+- `core/City/TownFall.cs`: stop-gap, a house up to 1.25 R comes down whole and feeds a little (EventKind.Break, Target = house). The buildings lane replaces it. `TownView.Show(house, false)` hides one house so that somebody else can draw it.
+- **Towns on the far islands** (city lane): `core/City/FarPlan.cs`, one for each island with a town: `World.Isles.All[i].Plan` (null elsewhere). `Plan.Streets`: a list of `Street(X0, Z0, X1, Z1, Half)`, metres from the middle of the island (add `Isle.X`, `Isle.Z`); a piece runs from one crossing to the next, 66 m; `Half` 4 = middle line to kerb, one lane each way, then pavement up to 6.4 m; the last piece may be the road to the beach (`Half` 3.6, no pavement). `Plan.Of(x, z)`: 0 nothing, 1 houses, 2 park, 3 square. `Plan.Harbour`, `Plan.Moored`: quays and ships. Ground: `World.Island.HeightAt`. The houses are `World.Town.Buildings` from `Town.Here` on, in blocks (`Town.FarBlocks`, `core/City/FarHouses.cs`); rubble as at home (`World.Breaking.Mounds`). Seen in `game/City/FarTownView.cs`, painted by `shaders/scale/isle.gdshader`.
+- **Doors** of the first town: `Town.Doors`, `Town.Open(door)` (`core/City/Doors.cs`).
+- `core/Street/Crowd.cs`: 2400 people and 260 cars as entries of World.Food. 0.2 ms a step, no garbage.
+- `game/World/Stage.cs`: everything of the world that is not a kaiju, the sea or the interface. Main makes one. Distances come from `game/Look/Quality.cs` (graphics lane).
+- `Main`: `--at=x,z --yaw= --pitch= --quality= --play=seconds` for tests. A plain start draws everything once at every level behind a dark sheet.
+- The game for Windows: `bash tools/port/game.sh`.
+
+**Quitting and background work (project.godot, `threading/worker_pool/low_priority_thread_ratio=0.75`): do not remove.** The engine's default gives background work 30 % of its threads, one on a 4-core computer; with enough different materials that one waits for itself and the game never closes.
+
+**Who sets what in the picture:** `Look/Quality.cs` alone sets the window's resolution and upscaling, shadow map, shadow splits, and which effects are on. `Look/Look.cs` sets sun, sky, air, tones, rain, wetness, lamps, and follows Quality's level (`SkyLevels.cs`). `Stage.Draw` calls `Look.Fit` for the reach of shadows and haze. Keep `LightAngularDistance` at 0: a wide sun shows as dots with the cheap shadow filter.
+
+## The Mac file (tools/port/mac.sh)
+`bash tools/port/setup.sh templates mac` once, then `bash tools/port/mac.sh`: godot/out/mac/DEEPMAW-mac.zip, about 372 MB, about two minutes on 4 cores. No Mac, no Apple account, no cost.
+- One app for Apple's and Intel's processors. Godot exports the Intel half; the arm64 engine from the template is joined to it and .NET for arm64 is published beside it, because Godot refuses an arm64 export without a second copy of 457 pictures in ETC2/ASTC. The Mac reads BC7 and S3TC on both kinds of processor: the engine asks the card (supportsBCTextureCompression) and unpacks them itself if not.
+- Signed ad hoc with rcodesign (free, MPL-2.0, only a tool), without Apple's hardened runtime, with the rights .NET needs. Not notarized: the player has to allow the first start in System Settings (pack/README-mac.txt).
+- The renderer is Metal on Apple's processors, Vulkan through MoltenVK on Intel's (the engine's own choice). The translated shaders are not in this file: translating for Metal needs Apple's tools, so the first start is longer.
+- Save folder: ~/Library/Application Support/DEEPMAW-game. Needs macOS 14: that is what .NET 10 supports; the libraries themselves would allow 13 (arm64) and 12 (Intel).
+- Together, Mac with Windows: the core has its own sine, power and so on and no fused multiply-add. godot/test/same for arm64 under qemu (one processor, TieredCompilation=0): all eight sums, up to 120 s of a duel, bit for bit the stored ones.
+- `tools/port/mac_check.py` checks structure, processors, signatures, seal, plist. Never started on a real Mac.

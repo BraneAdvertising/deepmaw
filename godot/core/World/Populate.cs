@@ -1,0 +1,19 @@
+using System;
+
+namespace Deepmaw.Core;
+
+/// <summary>Fills a world with the real town: houses, people, cars, trees, and small animals on the beach where a hatchling starts. (Scatter is the old stand-in; Survival and the online scene still use it.)</summary>
+public static class Populate
+{
+    /// <summary>hospital: chapter 4 builds the wing of the hospital itself, its place is left empty (Town.Hospital).</summary>
+    public static void Town(World w, bool animals = true, bool hospital = false)
+    {
+        var I = w.Island; var r = w.Rng; var t = w.Town = new Town(I, (uint)(r.Next() * 1e6f), hospital); w.Obstacles = t;
+        for (int i = 0; i < t.Trees.Count; i++) { var q = t.Trees[i]; q.Food = w.Food.Add(FoodKind.Tree, q.X, q.Y, q.Z, q.Turn, 1.9f * q.Size, 0.18f); w.Food.Form[q.Food] = q.Form; t.Trees[i] = q; }
+        if (animals) for (int i = 0; i < 1400; i++) { float th = r.Range(0, Num.Tau), d = I.CoastAt(th) - r.Range(1, 26); Animal(MathF.Cos(th) * d, MathF.Sin(th) * d, r.Range(0.03f, 0.22f)); }
+        // more of them where the boulevard meets the sea: the first meals
+        if (animals) for (int i = 0; i < 220; i++) { float x = r.Range(-45, 45), z = I.CoastAt(MathF.PI / 2) - r.Range(0.5f, 30); if (I.Inland(x, z) > 0.5f) Animal(x, z, r.Range(0.05f, 0.3f)); }
+        w.Crowd = new Crowd(w, t, beach: animals); w.Systems.Add(w.Crowd); w.Systems.Add(w.Furniture = new Furniture(w, t)); w.Crowd.Seat(w.Furniture); t.World = w; w.Systems.Add(w.Breaking = new Breaking(w, t)); Scatter.Rocks(w); Waters.Fill(w); w.Poles = new Poles(w, t);
+        void Animal(float x, float z, float s) => w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), s);
+    }
+}

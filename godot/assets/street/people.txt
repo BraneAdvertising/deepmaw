@@ -1,0 +1,3 @@
+clips idle walk run panic stare film point cower fall fly sit talk drive crouch creep
+frames 32 bones 17
+figures suit tee hoodie worker elder dress office coat casual runner boy girl police fire

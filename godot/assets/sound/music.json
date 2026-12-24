@@ -1,0 +1,23 @@
+[
+{"name": "mus_small", "at": 0, "len": 1060053, "m": -10.5, "sec": 73.846, "loop": 0},
+{"name": "mus_small.hunt", "at": 1060053, "len": 255648, "m": -11.2, "sec": 18.462, "loop": 0},
+{"name": "mus_small.fight", "at": 1315701, "len": 291815, "m": -13.4, "sec": 18.462, "loop": 0},
+{"name": "mus_small.boss", "at": 1607516, "len": 286472, "m": -10.9, "sec": 18.462, "loop": 0},
+{"name": "mus_small.triumph", "at": 1893988, "len": 109476, "m": -9.9, "sec": 6.985},
+{"name": "mus_big", "at": 2003464, "len": 929037, "m": -10.9, "sec": 62.609, "loop": 0},
+{"name": "mus_big.hunt", "at": 2932501, "len": 293336, "m": -13.0, "sec": 20.87, "loop": 0},
+{"name": "mus_big.fight", "at": 3225837, "len": 304032, "m": -14.2, "sec": 20.87, "loop": 0},
+{"name": "mus_big.boss", "at": 3529869, "len": 344837, "m": -11.6, "sec": 20.87, "loop": 0},
+{"name": "mus_big.triumph", "at": 3874706, "len": 114331, "m": -11.0, "sec": 7.257},
+{"name": "mus_survival", "at": 3989037, "len": 1088997, "m": -11.4, "sec": 80.0, "loop": 0},
+{"name": "mus_survival.hunt", "at": 5078034, "len": 355173, "m": -13.0, "sec": 26.667, "loop": 0},
+{"name": "mus_survival.fight", "at": 5433207, "len": 379440, "m": -14.8, "sec": 26.667, "loop": 0},
+{"name": "mus_survival.boss", "at": 5812647, "len": 440797, "m": -10.8, "sec": 26.667, "loop": 0},
+{"name": "mus_survival.triumph", "at": 6253444, "len": 125688, "m": -10.0, "sec": 7.953},
+{"name": "mus_space", "at": 6379132, "len": 948896, "m": -10.8, "sec": 64.0, "loop": 0},
+{"name": "mus_space.hunt", "at": 7328028, "len": 433382, "m": -12.9, "sec": 32.0, "loop": 0},
+{"name": "mus_space.fight", "at": 7761410, "len": 447600, "m": -14.4, "sec": 32.0, "loop": 0},
+{"name": "mus_space.boss", "at": 8209010, "len": 501836, "m": -11.0, "sec": 32.0, "loop": 0},
+{"name": "mus_space.triumph", "at": 8710846, "len": 117655, "m": -10.4, "sec": 7.696},
+{"name": "mus_menu", "at": 8828501, "len": 689713, "m": -10.9, "sec": 48.0, "loop": 0}
+]

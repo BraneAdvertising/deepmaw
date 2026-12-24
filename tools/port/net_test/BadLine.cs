@@ -7,7 +7,7 @@ namespace Deepmaw.NetTest;
 /// <summary>One host and its guests in one process, in simulated time: delay, uneven delay, loss, both ways. Reliable packets arrive in order, later when a copy was lost, as with ENet.</summary>
 public sealed class BadLine
 {
-    public double Now, Delay, Jitter, Loss; public bool Cut; private readonly Random _r = new(5); public long Sent, Lost;
+    public double Now, Delay, Jitter, Loss; public bool Cut; public static int Seed = 5; private readonly Random _r = new(Seed); public long Sent, Lost;
     internal sealed record Box(double At, int Peer, byte[]? Data, NetSignal Sig);
     public sealed class End : ITransport
     {

@@ -1,0 +1,64 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>What the game holds on the card and beside it. --memory=5: a MEM line every so many real seconds. --cardlist=30: after so many seconds (a comma between several) everything that hangs on the scene, largest first, and what the picture itself takes. tools/port/memory.sh runs it.
+/// With a software card the card's memory lies in the program, and beside it the machine code that its driver makes for every drawing program: "driver" in the MEM line, which no real card needs there. Known only with --extra-gpu-memory-tracking.</summary>
+public partial class CardBook : Node
+{
+    readonly ulong began = Time.GetTicksMsec(); double next; readonly Queue<double> lists = new(); double every;
+    public static void Begin(Node on) { if (Main.Arg("memory") != null || Main.Arg("cardlist") != null) on.AddChild(new CardBook { ProcessMode = ProcessModeEnum.Always }); }
+    public override void _Ready() { every = Main.ArgF("memory", 5); foreach (var s in (Main.Arg("cardlist") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) lists.Enqueue(double.Parse(s, System.Globalization.CultureInfo.InvariantCulture)); }
+    public override void _Process(double dt)
+    {
+        double t = (Time.GetTicksMsec() - began) / 1000.0; if (t >= next) { next = t + every; GD.Print(FormattableString.Invariant($"MEM {t:F0} s, {Quality.Now.Id}: {Line()}")); } if (lists.Count > 0 && t >= lists.Peek()) { lists.Dequeue(); List(t); }
+    }
+    static double Mb(double b) => b / 1048576;
+    public static string Line()
+    {
+        var d = RenderingServer.GetRenderingDevice(); if (d == null) return Log.Memory(); double M(RenderingDevice.MemoryType m) => Mb(d.GetMemoryUsage(m));
+        return FormattableString.Invariant($"card {M(RenderingDevice.MemoryType.Total):F0} (pictures {M(RenderingDevice.MemoryType.Textures):F0}, buffers {M(RenderingDevice.MemoryType.Buffers):F0}), driver {Mb(d.GetDriverTotalMemory()):F0}, whole program {System.Environment.WorkingSet / 1048576}, engine {OS.GetStaticMemoryUsage() / 1048576}, C# {GC.GetTotalMemory(false) / 1048576}, programs {Deepmaw.Look.Compiled()}");
+    }
+    sealed record Thing(string Kind, string Name, double Bytes, string What);
+    void List(double at)
+    {
+        var d = RenderingServer.GetRenderingDevice(); if (d == null) return; var seen = new HashSet<ulong>(); var all = new List<Thing>(); void Walk(Node n) { Look(n, n.Name, d, seen, all); foreach (var c in n.GetChildren(true)) Walk(c); } Walk(GetTree().Root);
+        double sum = all.Sum(x => x.Bytes); GD.Print(FormattableString.Invariant($"CARDLIST {at:F0} s, {Quality.Now.Id}: {all.Count} things in the scene, {Mb(sum):F0} MB; {Line()}"));
+        foreach (var g in all.GroupBy(Group).OrderByDescending(g => g.Sum(x => x.Bytes)).Take(16)) GD.Print(FormattableString.Invariant($"  group {Mb(g.Sum(x => x.Bytes)),7:F1} MB  {g.Count(),4}  {g.Key}"));
+        foreach (var x in all.OrderByDescending(x => x.Bytes).Take((int)Main.ArgF("top", 20))) GD.Print(FormattableString.Invariant($"  large {Mb(x.Bytes),7:F1} MB  {x.Kind,-8} {x.Name}  {x.What}"));
+    }
+    static string Group(Thing x) { string s = x.Name; int i = s.IndexOf("res://"); if (i < 0) return x.Kind + " made by the game"; s = s[(i + 6)..]; var p = s.Split('/'); return x.Kind + " " + string.Join('/', p.Take(Math.Min(2, p.Length - 1))); }
+    /// <summary>One object of the engine and every resource it holds, once each.</summary>
+    static void Look(GodotObject o, string owner, RenderingDevice d, HashSet<ulong> seen, List<Thing> all)
+    {
+        if (o == null || !seen.Add(o.GetInstanceId())) return; string name = o is Resource { ResourcePath: { Length: > 0 } path } ? path : owner;
+        try { if (o is Texture t) Picture(t, name, d, all); else if (o is Mesh m) Shape(m, name, all); else if (o is MultiMesh mm) { int one = 12 + (mm.UseColors ? 4 : 0) + (mm.UseCustomData ? 4 : 0); all.Add(new("herd", name, 4.0 * one * mm.InstanceCount, $"{mm.InstanceCount} places")); } } catch (Exception e) { GD.Print($"  not counted: {name} {e.Message}"); }
+        foreach (var p in o.GetPropertyList()) { var type = (Variant.Type)(long)p["type"]; if (type != Variant.Type.Object && type != Variant.Type.Array) continue; string key = (string)p["name"]; if (key is "owner" or "script" or "multiplayer") continue; Into(o.Get(key), $"{name} {key}", d, seen, all); }
+        if (o is MeshInstance3D mi && mi.Mesh != null) for (int i = 0; i < mi.GetSurfaceOverrideMaterialCount(); i++) Look(mi.GetSurfaceOverrideMaterial(i), name, d, seen, all);
+        if (o is ArrayMesh am) for (int i = 0; i < am.GetSurfaceCount(); i++) Look(am.SurfaceGetMaterial(i), name, d, seen, all);
+        if (o is ShaderMaterial { Shader: { } sh } sm) foreach (var q in sh.GetShaderUniformList()) { var u = q.AsGodotDictionary(); var ut = (Variant.Type)(long)u["type"]; if (ut is Variant.Type.Object or Variant.Type.Array) Into(sm.GetShaderParameter((string)u["name"]), $"{name} {u["name"]}", d, seen, all); }
+    }
+    static void Into(Variant v, string owner, RenderingDevice d, HashSet<ulong> seen, List<Thing> all)
+    {
+        if (v.VariantType == Variant.Type.Object) { var o = v.AsGodotObject(); if (o is Resource) Look(o, owner, d, seen, all); }
+        else if (v.VariantType == Variant.Type.Array) foreach (var q in v.AsGodotArray()) if (q.VariantType == Variant.Type.Object) Into(q, owner, d, seen, all);
+    }
+    static void Picture(Texture t, string name, RenderingDevice d, List<Thing> all)
+    {
+        var r = RenderingServer.TextureGetRdTexture(t.GetRid()); if (!r.IsValid || !d.TextureIsValid(r)) return; var f = d.TextureGetFormat(r); string kind = f.Format.ToString(); double texel = Texel(kind), sum = 0; for (int i = 0; i < f.Mipmaps; i++) sum += texel * Math.Max(1, f.Width >> i) * Math.Max(1, f.Height >> i) * Math.Max(1, f.Depth >> i);
+        all.Add(new("picture", name, sum * f.ArrayLayers, $"{f.Width} x {f.Height}{(f.Depth > 1 ? $" x {f.Depth}" : "")}{(f.ArrayLayers > 1 ? $", {f.ArrayLayers} layers" : "")}, {f.Mipmaps} sizes, {kind}"));
+    }
+    static double Texel(string k)
+    {
+        if (k.StartsWith("Bc")) return k.StartsWith("Bc1") || k.StartsWith("Bc4") ? 0.5 : 1; if (k.StartsWith("Astc4X4") || k.StartsWith("Etc2R8G8B8A8")) return 1; if (k.StartsWith("Etc2")) return 0.5; if (k.StartsWith("E5") || k.StartsWith("B10") || k.StartsWith("A2")) return 4;
+        double bits = 0; foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(k.Split("Pack")[0], "[RGBAD](\\d+)")) bits += int.Parse(m.Groups[1].Value); return bits / 8;
+    }
+    static void Shape(Mesh m, string name, List<Thing> all)
+    {
+        if (m is not ArrayMesh a) return; double b = 0; long points = 0; for (int i = 0; i < a.GetSurfaceCount(); i++) { uint f = (uint)a.SurfaceGetFormat(i); int n = a.SurfaceGetArrayLen(i), ix = a.SurfaceGetArrayIndexLen(i); points += n; var g = (RenderingServer.ArrayFormat)f; b += (double)n * (RenderingServer.MeshSurfaceGetFormatVertexStride(g, n) + RenderingServer.MeshSurfaceGetFormatNormalTangentStride(g, n) + RenderingServer.MeshSurfaceGetFormatAttributeStride(g, n) + RenderingServer.MeshSurfaceGetFormatSkinStride(g, n)) + ix * (n > 65535 ? 4.0 : 2); }
+        int shapes = a.GetBlendShapeCount(); all.Add(new("shape", name, b, $"{points} points{(shapes > 0 ? $", {shapes} faces not counted" : "")}"));
+    }
+}

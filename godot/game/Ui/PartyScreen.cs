@@ -1,0 +1,40 @@
+using System;
+using System.Collections.Generic;
+using Deepmaw.Net;
+using Godot;
+
+namespace Deepmaw.Ui;
+
+/// <summary>Lobby and result of an online match: a title, one line, who is there with their monsters, and what can be done. GameLink fills it; it is built anew only when the key changes, and the light stays where it was.</summary>
+public partial class PartyScreen : Control
+{
+    /// <summary>Species "" = a free place. Lit: ready, or still alive at the end.</summary>
+    public readonly record struct Row(string Species, string Name, string What, string Right, bool Me, bool Lit);
+    /// <summary>instead of a species: a person on foot</summary>
+    public const string OnFoot = "person";
+    static string read = ""; /// <summary>--read: prints what stands on the screen, for tests with several programs (tools/port/net_pages.js)</summary>
+    public static void Read(string what) { if (what == read || Main.Arg("read") == null) return; read = what; GD.Print("READS " + what); }
+    string key = ""; int light; bool moved; double age;
+    public static string Name(PartyKind k) => k switch { PartyKind.Duel => "Duel", PartyKind.Feast => "Feast", PartyKind.Free => "Free Play", PartyKind.Survive => "Survival", PartyKind.Story => "Story", _ => "Last one standing" };
+    public static string About(PartyKind k) => k switch { PartyKind.Duel => "Two players. Swallow the other one; when the clock runs out, the bigger one wins.", PartyKind.Feast => "Who eats the most? Whoever is swallowed comes back after five seconds.", PartyKind.Free => "Like Feast, with computer rivals and the islands beyond.", PartyKind.Survive => "You are people on foot. Hide from the monsters until the helicopter comes, and help each other up.", PartyKind.Story => "Play a chapter of your story with a friend. What both of you eat counts, and you fall together. The host's saved game goes on.", _ => "Three or four players. Whoever is swallowed is out." };
+    public static string Why(PartyEnd e) => e switch { PartyEnd.Swallowed => "Swallowed whole.", PartyEnd.Time => "The time is up.", PartyEnd.Eaten => "Most of the island is eaten.", PartyEnd.LastStanding => "Only one is left.", PartyEnd.PlayersLeft => "The others have left.", PartyEnd.HostLeft => "The host has left.", PartyEnd.Rescued => "The helicopter got away.", PartyEnd.ChapterWon => "Chapter complete.", PartyEnd.ChapterLost => "You have fallen too often.", PartyEnd.LineLost => "The connection to the host was lost. This is what your computer knew.", _ => "" };
+    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Theme = UiStyle.Theme(); }
+    public override void _Process(double dt) { if (!Visible) { key = ""; return; } age += dt; }
+
+    public void Set(string now, string title, bool good, string line, List<Row> rows, (string Text, bool On, Action Do)[] buttons)
+    {
+        now = title + now; foreach (var r in rows) now += r.ToString(); if (now == key) return; if (Main.Arg("read") != null) { string all = $"{title} / {line.Replace("\n", " / ")}"; foreach (var r in rows) all += $" [{r.Name}, {r.What}, {r.Right}]"; foreach (var b in buttons) all += b.On ? $" <{b.Text}>" : $" ({b.Text})"; Read(all); } bool first = key.Length == 0 || !key.StartsWith(title); key = now; if (first) { light = 0; age = 0; } else if (GetViewport().GuiGetFocusOwner() is Button f && IsAncestorOf(f)) light = moved ? 0 : f.GetIndex();   /* it stood beside only because the first button was off */
+        foreach (var c in GetChildren()) { RemoveChild(c); c.QueueFree(); } this.Add(new ColorRect { Color = new Color(0, 0.01f, 0.02f, 0.5f) }).SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); var mid = this.Add(new CenterContainer()); mid.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); var p = mid.Add(new PanelContainer { CustomMinimumSize = new Vector2(760, 0) }); p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.012f, 0.04f, 0.055f, 0.95f), 4, UiStyle.Faint, 1, 36, 28)); var v = p.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 12);
+        v.Add(UiStyle.Text(title.ToUpper(), 48, 900, good ? UiStyle.Gold : UiStyle.Bone)); if (line.Length > 0) v.Add(UiStyle.Text(line, 16, 620, UiStyle.Bone, true)); foreach (var r in rows) v.Add(Line(r));
+        var row = v.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 10); for (int i = 0; i < buttons.Length; i++) { var (text, on, act) = buttons[i]; var b = row.Add(EndScreen.Btn(text, i == 0)); b.Disabled = !on; b.FocusMode = on ? FocusModeEnum.All : FocusModeEnum.None; b.Pressed += () => { if (age > 0.6) act(); }; if (i == 0 && !on) b.Modulate = new Color(1, 1, 1, 0.45f); }
+        var at = row.GetChildOrNull<Button>(light); if (at == null || at.Disabled) foreach (var c in row.GetChildren()) if (c is Button { Disabled: false } q) { at = q; break; } moved = at != null && at.GetIndex() != light && light == 0; at?.CallDeferred(Control.MethodName.GrabFocus);
+    }
+    static Block Line(Row r)
+    {
+        var b = new Block { CustomMinimumSize = new Vector2(0, 54), MouseFilter = MouseFilterEnum.Ignore }; b.Paint = p =>
+        {
+            bool there = r.Species.Length > 0; p.Box(new Rect2(0, 0, p.Size.X, 54), UiStyle.Box(new Color(UiStyle.Bone, r.Me ? 0.12f : 0.05f), 4)); var c = new Vector2(32, 27); if (!there) { p.Arc(c, 21, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.25f), 2); p.Say(r.Name, 66, 33, 17, 650, UiStyle.Dim); return; }
+            p.Disc(c, 22, new Color("0b2630")); if (r.Species == OnFoot) { var bone = new Color(UiStyle.Bone, r.Lit ? 1 : 0.55f); p.Disc(c + new Vector2(0, -8), 5.5f, bone); p.Disc(c + new Vector2(0, 5), 7.5f, bone); p.Box(new Rect2(c.X - 7.5f, c.Y + 5, 15, 9), UiStyle.Box(bone, 1)); } else p.Face(UiStyle.Portrait(r.Species), c, 22, new Color(1, 1, 1, r.Lit ? 1 : 0.55f)); p.Say(r.Name, 66, 34, 19, 850, r.Me ? UiStyle.Amber : Colors.White); p.Say(r.What, 230, 33, 15, 700, UiStyle.Dim); p.Say(r.Right, p.Size.X - 18, 33, 16, 750, r.Lit ? Colors.White : UiStyle.Dim, 1);
+        }; return b;
+    }
+}

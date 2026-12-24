@@ -1,0 +1,150 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using Deepmaw.Core;
+using Deepmaw.Core.Combat;
+using Deepmaw.Core.Modes;
+
+namespace Deepmaw.Net;
+
+public enum PartyKind : byte { /* two; who is swallowed has lost */ Duel, /* who eats most; swallowed ones come back */ Feast, /* the same with computer rivals, and out to sea */ Free, /* three or four; nobody comes back */ Last, /* people on foot against the monsters, until the helicopter comes (FootNet.cs) */ Survive, /* a chapter of the story for two (StoryNet.cs) */ Story }
+public enum PartyPhase : byte { Lobby, Countdown, Play, Over }
+public enum PartyEnd : byte { None, Swallowed, Time, Eaten, LastStanding, PlayersLeft, HostLeft, /* seen by a guest only */ LineLost, /* on foot: somebody got away in the helicopter */ Rescued, ChapterWon, ChapterLost }
+
+/// <summary>What the host chose. It goes to every guest with the welcome, so that all build the same world.</summary>
+public sealed class PartySetup
+{
+    public PartyKind Kind = PartyKind.Free; public uint Seed = 7; public float Hour = 16; public Weather Weather; public int Players = 4, Rivals; public Level Level = Level.Normal;
+    /// <summary>seconds; 0: as the mode has it</summary>
+    public float Length, Truce = -1, StartR;
+    /// <summary>PartyKind.Story: which chapter, and where it begins</summary>
+    public StoryStart? Tale;
+    public const int Bytes = 24;
+    /// <summary>seats and rivals as the mode allows them</summary>
+    public PartySetup Fit() { Players = Kind is PartyKind.Duel or PartyKind.Story ? 2 : Math.Clamp(Players, Kind == PartyKind.Last ? 3 : 2, NetConst.MaxPlayers); Rivals = Kind is PartyKind.Duel or PartyKind.Feast or PartyKind.Story ? 0 : Math.Clamp(Rivals, Kind == PartyKind.Survive ? 1 : 0, 3); if (!(Hour >= 0 && Hour < 24)) Hour = 16; if ((uint)Weather > (uint)Weather.Mist) Weather = Weather.Clear; if ((uint)Level > (uint)Level.Brutal) Level = Level.Normal; return this; }
+    public byte[] Write() { var b = new byte[Bytes]; BitConverter.TryWriteBytes(b.AsSpan(0), Seed); b[4] = (byte)Kind; b[5] = (byte)Weather; b[6] = (byte)Players; b[7] = (byte)Rivals; b[8] = (byte)Level; BitConverter.TryWriteBytes(b.AsSpan(9), (ushort)(Hour * 100)); BitConverter.TryWriteBytes(b.AsSpan(11), (ushort)Math.Clamp(Length, 0, 65535)); BitConverter.TryWriteBytes(b.AsSpan(13), (short)Math.Clamp(Truce, -1, 32000)); BitConverter.TryWriteBytes(b.AsSpan(15), StartR); return Kind == PartyKind.Story && Tale != null ? [.. b, .. Tale.Write()] : b; }
+    public static PartySetup? Read(ReadOnlySpan<byte> b)
+    {
+        if (b.Length < Bytes || b[4] > (byte)PartyKind.Story) return null; float r = BitConverter.ToSingle(b[15..]); StoryStart? tale = b[4] == (byte)PartyKind.Story ? StoryStart.Read(b[Bytes..]) : null; if (b[4] == (byte)PartyKind.Story && tale == null) return null; return new PartySetup { Tale = tale, Seed = BitConverter.ToUInt32(b), Kind = (PartyKind)b[4], Weather = (Weather)b[5], Players = b[6], Rivals = b[7], Level = (Level)b[8], Hour = BitConverter.ToUInt16(b[9..]) / 100f, Length = BitConverter.ToUInt16(b[11..]), Truce = BitConverter.ToInt16(b[13..]), StartR = r is >= 0 and < 1000 ? r : 0 }.Fit();
+    }
+    public Setup Rules()
+    {
+        if (Kind == PartyKind.Survive) { Setup f = Setup.Survival(Seed, Rivals); f.Appetite = Level switch { Level.Easy => 0.3f, Level.Normal => 0.55f, Level.Hard => 0.8f, _ => 1 }; if (Length > 0) f.Length = Length; if (Truce >= 0) f.Truce = Truce; if (StartR > 0) f.StartR = StartR; return f; }
+        Setup s = Kind switch { PartyKind.Duel => Setup.Duel(Seed), PartyKind.Feast => Setup.Feast(Seed), _ => Setup.Free(Seed, Rivals, Level) }; if (Kind == PartyKind.Duel) s.Rivals.Clear(); else { s.Length = 720; if (Kind != PartyKind.Feast) s.Truce = 60; } if (Kind == PartyKind.Last) { s.Far = false; s.Powers = 1; foreach (RivalSetup v in s.Rivals) v.Powers = 1; }
+        s.Events = false; if (Length > 0) s.Length = Length; if (Truce >= 0) s.Truce = Truce; if (StartR > 0) s.StartR = StartR; return s;
+    }
+    public World Build() { if (Kind == PartyKind.Story) return (Tale ??= new StoryStart()).Build(Seed); Setup s = Rules(); var w = new World(new MatchSetup { Rules = s, Hour = Hour, Weather = Weather }); Populate.Town(w); if (Kind == PartyKind.Survive) return w; w.Isles = new Isles(w, s.Far); return w; }
+}
+/// <summary>One line of the result, for players and computer rivals alike, best first.</summary>
+public struct Standing { public int Place, Actor; public bool Alive, Player; public Species Species; public float Devoured, PeakR, R; public int Eaten, Kills, Falls; }
+
+/// <summary>
+/// A match of two to four players: lobby, countdown, play, result, another one. The host decides everything; guests get it as changes and show it when their picture has come to that step. What the interface needs is in
+/// Stage, Roster, StartsIn, Match (clock, news, share eaten), End and Standings, on every PC alike.
+/// </summary>
+public sealed partial class WorldSim
+{
+    private const byte PStart = 7, PRoster = 8, PProgress = 9, PStanding = 10, POver = 11, PNews = 250; public const int CountTicks = 3 * NetConst.Rate; public const float Devour = 0.6f /* the houses count as well now, six sevenths of the island */, ReturnShare = 1f / 3;
+    public PartySetup? Party { get; } public Match? Match { get; private set; }
+    public PartyPhase Stage { get; private set; } public PartyEnd End { get; private set; }
+    /// <summary>best first; filled when the match is over</summary>
+    public readonly List<Standing> Standings = new();
+    public struct SeatState { public bool In, /* the line is cut, it may come back */ Waiting, Yes; public Species Species; public int Actor; }
+    /// <summary>who sits where; Yes: ready in the lobby, or wants another match at the end</summary>
+    public readonly SeatState[] Roster = new SeatState[NetConst.MaxPlayers];
+    /// <summary>everybody stands still: before the start and after the end</summary>
+    public bool Frozen => Party != null && Stage != PartyPhase.Play;
+    public float StartsIn => Stage == PartyPhase.Countdown ? MathF.Max(0, _startTick - (float)_nowTick) / NetConst.Rate : 0;
+    /// <summary>seconds until that monster is back, 0: it is there, -1: never</summary>
+    public float BackIn(int actor) { if (Story != null) return 0; if (Is(actor)) return Stage == PartyPhase.Play && actor - OnFoot < Foot!.People.Count && !Foot.People[actor - OnFoot].Alive ? -1 : 0; if ((uint)actor >= (uint)World.Monsters.Count || World.Monsters[actor].Alive || Stage != PartyPhase.Play) return 0; if (!Returns) return -1; if (_host) return MathF.Max(0.01f, _back[actor]); int died = -_a[actor].Health; return MathF.Max(0.01f, ComeBack - (float)(_nowTick - died) / NetConst.Rate); }
+    private bool Returns => Party != null && Party.Kind is PartyKind.Feast or PartyKind.Free;
+    /// <summary>all who are here want another match</summary>
+    public bool AllYes { get { int n = 0; foreach (SeatState p in Roster) { if (!p.In) continue; n++; if (!p.Yes) return false; } return n > 1; } }
+    public int Seated { get { int n = 0; foreach (SeatState p in Roster) if (p.In) n++; return n; } }
+    /// <summary>host: the line of a seat that is not in may still come back (HostSession.Waiting)</summary>
+    public Func<int, bool>? Waiting;
+    /// <summary>host: that guest still loads (HostSession.Loading); the match begins when nobody does any more</summary>
+    public Func<int, bool>? Loading;
+    public bool AnyLoading { get { if (Loading != null) for (int s = 0; s < Roster.Length; s++) if (Roster[s].In && Loading(s)) return true; return false; } }
+    /// <summary>host: nobody new may come in any more</summary>
+    public bool Shut => Party != null && (Stage == PartyPhase.Over || Stage != PartyPhase.Lobby && !Returns && Story == null);
+
+    // ---- host
+    private int _startTick, _toldShare = -1, _outs; private double _nowTick; private readonly float[] _size = new float[NetConst.MaxActors]; private readonly int[] _out = new int[NetConst.MaxActors]; private readonly bool[] _lived = new bool[NetConst.MaxActors], _goneFor = new bool[NetConst.MaxActors]; private int _news;
+    private void Seat(int seat, SeatState p) { SeatState was = Roster[seat]; if (was.In == p.In && was.Waiting == p.Waiting && was.Yes == p.Yes && was.Actor == p.Actor && was.Species == p.Species) return; Known(); Roster[seat] = p; Vacant(seat); _new.Add(new WorldEvent { Kind = PRoster, A = seat, B = (p.In ? 1 : 0) | (p.Waiting ? 2 : 0) | (p.Yes ? 4 : 0) | (int)p.Species << 3, C = p.Actor + 1 }); }
+    private void Sat(int seat, int actor) { if (Party == null || seat >= Roster.Length) return; Seat(seat, new SeatState { In = true, Species = Is(actor) ? 0 : World.Monsters[actor].Species, Actor = actor }); if (Is(actor) || Story != null) return; if (Stage == PartyPhase.Play && World.Monsters[actor] is { Alive: true } m && !_lived[actor]) Dress(m, Spot(actor), Match!.Setup.StartR); }
+    private void Voted(int seat, bool yes) { if (seat >= Roster.Length || Stage is not (PartyPhase.Lobby or PartyPhase.Over)) return; SeatState p = Roster[seat]; if (p.In && p.Yes != yes) { p.Yes = yes; Seat(seat, p); } }
+    /// <summary>The host presses start (or all seats are taken and ready). false: not enough people.</summary>
+    public bool Start()
+    {
+        if (Party == null || !_host || Stage != PartyPhase.Lobby || AnyLoading || Seated < (Story != null ? 1 : 2)) return false; if (Story != null) { Counting(); return true; } if (Foot != null) { FootStart(); Counting(); return true; } if (Match == null) return false; float r = Match.Setup.StartR; List<Monster> L = World.Monsters; int n = 0;
+        for (int i = 0; i < L.Count && i < NetConst.MaxActors; i++) if (_seat[i] >= 0) { n++; } _slots = n + Match.Setup.Rivals.Count; int slot = 0; for (int i = 0; i < L.Count && i < NetConst.MaxActors; i++) if (_seat[i] >= 0) { Dress(L[i], Slot(slot++), r); _lived[i] = true; }
+        foreach (RivalSetup v in Match.Setup.Rivals) { var (x, z, yaw) = Slot(slot++); Monster m = Match.Rival(v, x, z, yaw); _f[m.Id] = Brawl[m.Id]; _c[m.Id] = new Count(); _seat[m.Id] = -1; _lived[m.Id] = true; Take(m.Id); }
+        Counting(); return true;
+    }
+    private void Counting()
+    {
+        _startTick = _tick + CountTicks; Stage = PartyPhase.Countdown; for (int s = 0; s < Roster.Length; s++) if (Roster[s].Yes) { SeatState p = Roster[s]; p.Yes = false; Seat(s, p); } _new.Add(new WorldEvent { Kind = PStart, A = _startTick });
+    }
+    private int _slots = 1; private float _first0 = -1;
+    /// <summary>places along the shore, as far apart as the mode wants or as the island allows</summary>
+    private (float x, float z, float yaw) Slot(int k) { if (_first0 < 0) _first0 = 1; float round = Num.Tau * World.Island.R0, apart = MathF.Min(Match!.Setup.Apart, round / Math.Max(1, _slots)); return Beach(_first0 + k * apart / World.Island.R0); }
+    private (float x, float z, float yaw) Beach(float a) { float d = World.Island.CoastAt(a) - 10 - Match!.Setup.StartR; return (MathF.Cos(a) * d, MathF.Sin(a) * d, a + MathF.PI); }
+    /// <summary>the place at the shore that is farthest from whoever could eat it</summary>
+    private (float x, float z, float yaw) Spot(int who) { (float, float, float) best = default; float far = -1; for (int k = 0; k < 24; k++) { var p = Beach(k * Num.Tau / 24 + 0.05f * who); float near = 1e9f; foreach (Monster m in World.Monsters) if (m.Alive && m.Id != who) near = MathF.Min(near, MathF.Sqrt((m.X - p.x) * (m.X - p.x) + (m.Z - p.z) * (m.Z - p.z)) - 3 * m.R); if (near > far) { far = near; best = p; } } return best; }
+    /// <summary>puts a body somewhere, as new, that big</summary>
+    private void Dress(Monster m, (float x, float z, float yaw) at, float r)
+    {
+        m.R = m.PrevR = r; m.PeakR = MathF.Max(r, m.Alive ? r : m.PeakR); m.Mass = Growth.MassOf(r); m.Stomach = 0; m.Form = Growth.Form(m.PeakR); m.X = m.PrevX = at.x; m.Z = m.PrevZ = at.z; m.Y = m.PrevY = MathF.Max(World.Island.HeightAt(at.x, at.z), -0.72f * r); m.Yaw = m.PrevYaw = at.yaw; m.Vx = m.Vy = m.Vz = m.KnockX = m.KnockZ = m.RootedFor = 0; m.GuardYaw = float.NaN; m.MoveK = m.TurnK = m.Health = 1; m.Air = false; m.Alive = true; _lived[m.Id] = true;
+        bool pc = _f[m.Id]?.Computer ?? false; Skill sk = _f[m.Id]?.Skill ?? Human; if (!pc) Match.Arm(m, Match!.Setup.Powers); Brawl.Enter(m, sk, pc); _f[m.Id] = Brawl[m.Id]; _c[m.Id] ??= new Count(); _f[m.Id]!.Safe = 3;
+    }
+    private void PartyBefore() { if (Party == null || Match == null) return; _nowTick = _tick; if (Stage == PartyPhase.Countdown && _tick >= _startTick) { Stage = PartyPhase.Play; Match.Running = true; } int big = -1; for (int i = 0; i < _seat.Length && i < World.Monsters.Count; i++) if (_seat[i] >= 0 && World.Monsters[i].Alive && (big < 0 || World.Monsters[i].R > World.Monsters[big].R)) big = i; if (big < 0) for (int i = 0; i < _seat.Length && big < 0; i++) if (_seat[i] >= 0) big = i; if (big >= 0) Match.Hero = World.Monsters[big]; }
+    private void PartyAfter()
+    {
+        if (Party == null || Match == null) return; List<Monster> L = World.Monsters; int n = Math.Min(L.Count, NetConst.MaxActors);
+        for (int s = 0; s < Roster.Length; s++) { SeatState p = Roster[s]; if (p.Actor < 0 || p is { In: false, Waiting: false }) continue; bool here = p.Actor < n && _seat[p.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != p.In || may != p.Waiting) { p.In = here; p.Waiting = may; p.Yes &= here; Seat(s, p); if (!here && !may && p.Actor < n) { _goneFor[p.Actor] = true; if (L[p.Actor].Alive && Stage != PartyPhase.Over) { L[p.Actor].Alive = false; _size[p.Actor] = L[p.Actor].R; _out[p.Actor] = ++_outs; } } } }
+        if (Stage != PartyPhase.Play) { _news = Match.Notices.Count; return; }
+        for (; _news < Match.Notices.Count; _news++) { Notice q = Match.Notices[_news]; _new.Add(new WorldEvent { Kind = PNews, A = (int)q.What, B = _tick, C = q.Who + 1, D = q.Whom + 1, E = (int)MathF.Round(q.Value * 256) }); }
+        for (int i = 0; i < n; i++)
+        {
+            Monster m = L[i]; if (m.Alive) { _size[i] = m.R; _back[i] = 0; _out[i] = 0; continue; } if (!_lived[i]) continue; if (_out[i] == 0) { _out[i] = ++_outs; _back[i] = Returns && !_goneFor[i] ? ComeBack : 0; Swallowed[i]++; }
+            if (_back[i] > 0 && (_back[i] -= World.Dt) <= 0 && !_goneFor[i]) { float peak = m.PeakR; Dress(m, Spot(i), MathF.Max(Match.Setup.StartR, _size[i] * ReturnShare)); m.PeakR = MathF.Max(peak, m.R); }
+        }
+        int share = (int)(Match.Devoured * 1000); if (share != _toldShare) { _toldShare = share; _new.Add(new WorldEvent { Kind = PProgress, A = share }); } Judge(n);
+    }
+    private void Judge(int n)
+    {
+        int alive = 0, people = 0, here = 0; for (int i = 0; i < n; i++) if (World.Monsters[i].Alive && _lived[i]) { alive++; if (_seat[i] != -1) people++; } foreach (SeatState p in Roster) if (p.In || p.Waiting) here++;
+        PartyEnd e = here < 2 ? PartyEnd.PlayersLeft : Party!.Kind == PartyKind.Duel && alive < 2 ? PartyEnd.Swallowed : Party.Kind == PartyKind.Last && (alive < 2 || people == 0) ? PartyEnd.LastStanding : Returns && Match!.Devoured >= Devour ? PartyEnd.Eaten : Match!.Left <= 0 ? PartyEnd.Time : PartyEnd.None; if (e != PartyEnd.None) Finish(e);
+    }
+    /// <summary>host: the match ends now (also when the host goes home); everybody gets the result</summary>
+    public void Finish(PartyEnd why)
+    {
+        if (Party == null || Match == null && Foot == null && Story == null || Stage is not (PartyPhase.Play or PartyPhase.Countdown)) return; Stage = PartyPhase.Over; End = why; if (Match != null) Match.Running = false; if (Foot != null) Foot.Waits = true; Brawl.Open = false; Rank(); foreach (Standing s in Standings) _new.Add(new WorldEvent { Kind = PStanding, A = s.Actor, B = s.Place | (s.Alive ? 16 : 0) | (s.Player ? 32 : 0) | (int)s.Species << 6, C = BitConverter.SingleToInt32Bits(s.Devoured), D = BitConverter.SingleToInt32Bits(s.PeakR), E = BitConverter.SingleToInt32Bits(s.R), F = s.Eaten, G = s.Kills, H = s.Falls }); _new.Add(new WorldEvent { Kind = POver, A = _tick, B = (int)why });
+    }
+    private void Rank()
+    {
+        if (Story != null) { StoryRank(); return; } if (Foot != null) { FootRank(); return; } Standings.Clear(); int n = Math.Min(World.Monsters.Count, NetConst.MaxActors); for (int i = 0; i < n; i++) { Monster m = World.Monsters[i]; if (_host && !_lived[i]) continue; Standings.Add(new Standing { Actor = i, Alive = m.Alive, Player = _seat[i] != -1 || !_host && m.IsPlayer, Species = m.Species, Devoured = (float)m.Devoured, PeakR = m.PeakR, R = m.Alive || !_host ? m.R : _size[i], Eaten = m.Eaten, Kills = Match!.Kills[i], Falls = Match.Falls[i] }); }
+        bool size = !Returns || !_host; Standings.Sort((a, b) => { int c; if (size) { if ((c = b.Alive.CompareTo(a.Alive)) != 0) return c; if (!a.Alive && _host && (c = _out[b.Actor].CompareTo(_out[a.Actor])) != 0) return c; if ((c = b.R.CompareTo(a.R)) != 0) return c; } else if ((c = b.Devoured.CompareTo(a.Devoured)) != 0) return c; return a.Actor.CompareTo(b.Actor); }); for (int i = 0; i < Standings.Count; i++) { Standing s = Standings[i]; s.Place = i + 1; Standings[i] = s; }
+    }
+
+    // ---- guest
+    private int _overTick = int.MaxValue; private PartyEnd _overWhy; private readonly List<Standing> _result = new();
+    private void PartyApply(in WorldEvent e)
+    {
+        if (e.Kind == PStart) { _startTick = e.A; if (Stage == PartyPhase.Lobby) Stage = PartyPhase.Countdown; }
+        else if (e.Kind == PRoster) { Known(); if ((uint)e.A < (uint)Roster.Length) { Roster[e.A] = new SeatState { In = (e.B & 1) != 0, Waiting = (e.B & 2) != 0, Yes = (e.B & 4) != 0, Species = (Species)Math.Clamp(e.B >> 3, 0, 3), Actor = e.C - 1 }; Vacant(e.A); } }
+        else if (e.Kind == PProgress) { if (Match != null) Match.Devoured = Math.Clamp(e.A, 0, 1000) / 1000f; }
+        else if (e.Kind == PStanding) { if (_result.Count < NetConst.MaxActors) _result.Add(new Standing { Actor = e.A, Place = e.B & 15, Alive = (e.B & 16) != 0, Player = (e.B & 32) != 0, Species = (Species)Math.Clamp(e.B >> 6, 0, 3), Devoured = BitConverter.Int32BitsToSingle(e.C), PeakR = BitConverter.Int32BitsToSingle(e.D), R = BitConverter.Int32BitsToSingle(e.E), Eaten = e.F, Kills = e.G, Falls = e.H }); }
+        else if (e.Kind == POver) { _overTick = e.A; _overWhy = (PartyEnd)Math.Clamp(e.B, 0, (int)PartyEnd.ChapterLost); }
+    }
+    private void Told(in WorldEvent e, double view) { Match? m = Match ?? Story?.Match; if (m == null || view - e.B > 5 * NetConst.Rate || e.A > (int)News.Arrives) return; m.Tell((News)e.A, e.C - 1, e.D - 1, e.E / 256f); }
+    private void PartyFollows(double view)
+    {
+        if (Party != null && (Foot != null || Story != null)) { _nowTick = view; if (Stage == PartyPhase.Countdown && view >= _startTick) Stage = PartyPhase.Play; if (view >= _overTick) Close(_overWhy); return; } if (Party == null || Match == null) return; _nowTick = view; if ((uint)Own < (uint)World.Monsters.Count) Match.Hero = World.Monsters[Own]; if (Stage == PartyPhase.Countdown && view >= _startTick) Stage = PartyPhase.Play; if (Stage == PartyPhase.Play) Match.Elapsed = (float)Math.Max(0, (view - _startTick) / NetConst.Rate); if (view >= _overTick) Close(_overWhy);
+        for (int i = 0; i < World.Monsters.Count && i < NetConst.MaxActors; i++) { Match.Falls[i & 15] = _f[i]?.Falls ?? 0; if (_from != null) _a[i].Health = _from.Latest.A[i].Health; }
+    }
+    private void Close(PartyEnd why) { if (Stage == PartyPhase.Over) return; Stage = PartyPhase.Over; End = why; if (_result.Count > 0) { Standings.Clear(); Standings.AddRange(_result); } else Rank(); }
+    /// <summary>Guest: the host has said goodbye or is gone. With its result if that came, otherwise with what this PC knows. false: there was no match to end.</summary>
+    public bool HostGone(bool goodbye) { if (_host || Party == null) return false; if (Stage == PartyPhase.Over) return true; if (_overTick != int.MaxValue) { Close(_overWhy); return true; } if (Stage != PartyPhase.Play) return false; Close(goodbye ? PartyEnd.HostLeft : PartyEnd.LineLost); return true; }
+}

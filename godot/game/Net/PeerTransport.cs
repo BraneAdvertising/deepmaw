@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using Deepmaw.Net;
@@ -21,8 +22,14 @@ public sealed class PeerTransport : ITransport, IDisposable
     public static PeerTransport? Host(int port, int guests, out Error e) { var p = new ENetMultiplayerPeer(); e = p.CreateServer(port, guests + 2, 2); return e == Godot.Error.Ok ? new PeerTransport(p, true) : null; }   // two more than seats: who comes too many is told so instead of waiting for nothing
     public static PeerTransport? Join(string address, int port, out Error e) { var p = new ENetMultiplayerPeer(); e = p.CreateClient(address, port, 2); return e == Godot.Error.Ok ? new PeerTransport(p, false) : null; }
 
-    /// <summary>ENet throws unreliable packets away by itself when the line becomes uneven, just when they are needed: off. And it is told to notice a dead line after 5 to 10 seconds.</summary>
-    private void Tune(int id) { if (_p is ENetMultiplayerPeer e && e.GetPeer(id) is { } q) { q.ThrottleConfigure(5000, 32, 0); q.SetTimeout(32, 5000, 10000); } }
+    /// <summary>ENet throws unreliable packets away by itself when the line becomes uneven, just when they are needed: off. And it is told to be patient: a PC that builds the island says nothing for a while. Who is gone is judged by the sessions, after ten seconds of silence in play.</summary>
+    /// <summary>guest: the line to the host stands (it may still not have let us in)</summary>
+    public bool Up => !_host && _p.GetConnectionStatus() == MultiplayerPeer.ConnectionStatus.Connected;
+    /// <summary>guest: it has had the host on the line once</summary>
+    public bool Known => _was;
+    private void Tune(int id) { if (_p is ENetMultiplayerPeer e && e.GetPeer(id) is { } q) { q.ThrottleConfigure(5000, 32, 0); q.SetTimeout(32, 130000, 180000); } }
+    /// <summary>what was sent goes out now: the program will not come by for a while</summary>
+    public void Flush() { if (_p is ENetMultiplayerPeer e) e.Host?.Flush(); }
     private int In(long id) => _host ? (int)id : 0;
     private int Out(int peer) => _host ? peer : 1;
 

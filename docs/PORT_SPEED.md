@@ -1,0 +1,130 @@
+# The processor's side of the port, measured in whole matches (speed lane)
+
+Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
+- `dotnet run -c Release --project godot/test/perf` : the rules without the engine, system by system, five matches, PASS / FAIL, about 15 s. One match cold: `-- --mode=free --r=8 --minutes=3`, with the rehearsal: add `--rehearse`.
+- `bash tools/port/match.sh free:0.4 free:8 duel:5` : the whole game without a window, every view timed with `Lap` (`Lap.Mark("name")` after a part), and what the longest pictures did.
+
+**What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
+
+## State of 2026-12-24, night
+**Leftover engine handles** (what waits for .NET's finalizers, and makes a collection long). Two makers, both gone; a new one is found with `MORE=--handles=names bash tools/port/match.sh free:60000` (part by part) or `--census=40` in the soak (everything, sound included):
+| | before | after |
+|---|---|---|
+| left per second, match.sh, R 60 000 / R 12 | about 1,600 / 890 | 100 / 40 |
+| waiting after 40 s of the whole game, R 12 | 28,700 | 170 |
+| most waiting at a collection in play | 157,959 | below 800 |
+| longest collection in play, this machine's large budget | 101 and 152 ms | none over 40 ms in an hour |
+| with a budget like a PC's (32 MB, `DOTNET_GCgen0size=0x2000000`) | 25 to 33 ms | 11 to 17 ms |
+
+They were: the moving flesh (`KaijuView.Flesh`: three arrays wrapped anew for every material of every monster in every picture) and the held sounds (`SoundView.Hold`: the bus by plain text in every picture). My first figure for the effects, 420 a second, was the counting itself.
+**The repaired GodotSharp.dll** (pc lane, tools/port/keepalive, version 6b3b155b) costs nothing measurable: middle picture 2.53 -> 2.56 ms at R 12, 1.90 -> 1.88 at R 60 000, three runs each in turn, equal runs differ by up to 0.3 ms. Leftover handles the same.
+**Memory: nothing leaks.** Two hours in the packed game, the same six matches four times (`MORE='--again --each=300' bash tools/port/soak.sh 120 12,60,1.1,130,2600,60000`), everything collected after each match, MB in rounds 1 / 2 / 3 / 4:
+| after the match from R | whole program | engine, in use | let go, kept by the C library | C# held | engine objects |
+|---|---|---|---|---|---|
+| 12 | 1529 / 2116 / 2222 / 2214 | 841 / 873 / 873 / 873 | 190 / 539 / 583 / 597 | 319 / 395 / 392 / 367 | 13043 / 13187 / 13184 / 13182 |
+| 130 | 2019 / 2114 / 2143 / 2154 | 609 / 612 / 612 / 612 | 736 / 821 / 853 / 871 | 342 / 356 / 344 / 335 | 12756 / 12760 / 12758 / 12766 |
+| 60 000 | 1969 / 2089 / 2169 / 2182 | 625 / 626 / 626 / 627 | 748 / 814 / 839 / 857 | 493 / 502 / 526 / 515 | 14919 / 14913 / 14909 / 14913 |
+
+What grew by 150 MB was memory that the game had let go of and the C library (Linux) had not given back. `Log.GiveBack` now does that behind the loading picture: 280 to 840 MB a match in 0.1 to 0.2 s; after the same matches the program holds 1.2 to 1.7 GB instead of 1.5 to 2.25. On Windows only the .NET half of it works; how its heap behaves is not known.
+**The card's memory** (the same package drawn at 320 x 180, High, software card, matches of 3 s from R 12 and R 60 000 in turn), rounds 1 / 2 / 3: 982.1 / 1064.2 / 1064.2 MB after R 12, 938.9 / 939.6 / 939.6 after R 60 000. The 82 MB of the second round come with 30 more resources and then stay as they are.
+**Loading:** the grass map asked a million places about every garden, 0.50 s; now the gardens are drawn in one by one beside the rest of the loading, every place the same (GrassChecks). The sea's two tiles are made on other threads and kept, 0.18 s. Packed game, High, 1920x1080, software card: READY 7.5 -> 4.9 and 5.7 s (two runs). START from the menu pressed at once, without a card: 2.9 s, then 1.9 s of waiting for the reef and the rehearsal, which is over sooner for whoever stays in the menu longer. What is left is spread or is the pictures on their way to the card.
+
+## State of 2026-12-24, evening
+**One hour of play** (`tools/port/soak.sh`, packed game, no window, 12 matches one after the other, starts from R 1.1 to 60 000, twice round): the whole program stays between 2.1 and 2.3 GB from the third match on; the second round lies about 150 MB above the first. Middle picture 0.8 to 2.9 ms, 99 % 2.9 to 7.1, over 8 ms 89 of 212 389, over 40 ms three (two at the first picture of a Continents match, one collection).
+- **Memory grew by 1 GB a minute among falling houses** (10 GB after 42 minutes). Cause: my own change of this morning. An array given to the engine (`a[i] = array`) is a copy in the engine's memory until .NET collects; with arrays used again .NET hardly ever collects, and it cannot see how much hangs on them. Now `using Variant v = array;` and `mesh.Dispose()` once the node has it.
+- **The army in the late stages** cost 2.5 to 3.3 ms a step, up to 190 ms a picture on one seed: lines of sight tested a point every 3 m over 60 km. Now only where houses stand: 0.01 ms, the same answers on 3000 lines (godot/test/SightChecks.cs).
+- **Values read back by name in every picture** (GetShaderParameter, GetMeta, GetBusIndex) made up to 5000 engine handles a second and collections of 45 to 115 ms. Keep such a value in a field.
+- Collections, with a budget like an ordinary PC's (32 MB): 25 to 33 ms, two or three a minute among falling houses. A smaller budget halves that, but the packed game ignores the setting.
+
+**The first start** (`tools/port/firststart.sh`): 200 pictures and 16 monsters in about 14 s on 4 cores, 377 MB of pictures. Tried: an empty folder, a file cut short, killed after 3, 9 and 13 s, closed half way, a full disk, a folder that may not be written, no place at all. It writes into the player's folder, else beside the game, else into the folder for passing files; if none takes them there is a page with the reasons and "Try again".
+
+**Loading and the card's memory** (High, 1920x1080, `--load`, direct start without the title): READY 7.9 s in a working copy, 7.5 in the packed game, both with the software card taking in the pictures. In the working copy 3.7 s are the monsters, which the packed game has joined; there the rest is spread: stage 0.9, isles 0.9, others 0.9, people 0.7, rules 0.6, plants 0.6. The card holds about 870 MB before the picture buffers: monsters 434, town and ground 136, isles 111, picture settings 59, sky 41. The rehearsal and the translation beside the loading cost nothing measurable.
+**The two long pictures after the start** come only in the first match of a program, and the engine builds no drawing program in them: the software card has not drawn that view yet. The loading tour now ends with it: 10.8 -> 2.5 s and 2.1 -> 2.2 s there. Whether a real card has such pictures at all is not known.
+
+## State of 2026-12-24, midday (port/next 564077bc and what is below; the older tables further down are from the morning)
+**The exported game** (Linux build, no window, 60 s, houses, army, hunters, sea life, 73 islands in it):
+| match | middle ms | 99 % | longest | over 4 ms of 3600 | garbage KB/s |
+|---|---|---|---|---|---|
+| free, R 8 (twice) | 1.31, 1.38 | 2.5, 2.7 | 6.6, 6.7 | 6, 5 | 85 |
+| free, R 40 | 1.01 | 2.2 | 10.4 | 9 | 169 |
+| duel, R 5 | 1.20 | 1.7 | 6.2 | 4 | 49 |
+
+Dearest: rules 0.32 to 0.41 ms, plants 0.19 to 0.38, sea 0.18 to 0.22, people and cars 0.2. The longest pictures are "other events" (splashes, sound, drift, sea life, effects, army, debris, camera), at the same moments in both runs: probably the first time each kind of event is handled; not split further.
+**What the merges cost in the rules** (godot/test/perf, quiet machine, PERF PASS): SeaLife 0.01 to 0.03 ms a step, Army up to 0.015, Breaking up to 0.018, Hunters and Isles next to nothing; the crowd went from 0.21 to 0.24 to 0.37. R 40: longest step 5.1 and 1.9 ms, 212 to 215 KB/s. The 20.7 ms and 340 KB/s of the lead's loaded machine did not come back here.
+**What they cost in the views:** garbage was back at 740 to 830 KB/s. `Main.Arg` asked the engine for the command line several times in every picture (now read once), and new code used plain texts for names (now `Names.Of`). 85 in the exported game.
+
+**After the merge of the afternoon** (port/next with 18 more kinds of houses): R 40 made 408 KB/s and failed. Every blow beside a house that took no room built the whole house as rooms and threw it away; Town.cs keeps the last 12 of those now. 51 KB/s, every match ends the same as before. godot/test/perf now counts only what is thrown away, not what is kept.
+
+**Loading**, START to READY (`--load` prints LOAD lines, every part with time and memory): working copy with raw pictures 9.0 s, of that monsters 5.7; exported game 3.8 s, monsters 0.8. Then the drawing tour, which only a real card can time.
+- Joining the 150 to 180 meshes of each form cost 2.2 s at every start. Nearly all of it is reading meshes back from the engine, so threads did not help (tried, taken out). `tools/port/game.sh` now joins them once (KaijuBake.cs, 2.4 s, 54 MB in the package) and the game loads them joined. Same picture (mean difference 0.09 of 255).
+- Next: isles 0.4 to 0.7 s, sea 0.4, plants 0.2. All on the main thread except the shapes of the isles.
+
+**Memory**
+| | main memory | card |
+|---|---|---|
+| exported game without a renderer, 20 s of play | **883 MB** at most | none |
+| exported game, High, 320x180, software card, after the tour | 7.3 GB | 828 MB (pictures 556, buffers 191) |
+| one test picture, working copy, software card | 6.5 GB | 749 MB |
+
+So the game itself stays far below 2.5 GB. The 5.5 GB on top come with drawing on the software card (its memory and probably its translated shaders), which no player has. For us it means: **two pictures at a time on 16 GB, not three.** The card's number is without the picture buffers of 1920x1080.
+
+## The package (zip for Windows, 2026-12-24 afternoon)
+| | zipped MB | |
+|---|---|---|
+| sea animals' models | 186 -> 8 | a fresh copy never wrote their pictures, so Godot put them uncompressed into the models. `tools/port/pictures.py` takes them out before the import |
+| 61 of 92 sea animals | in the above | never loaded by the game: `tools/port/unused.py` leaves them out (they stay in git) |
+| pictures of monsters and sea animals | 281 -> 53 | they go in as small .webp and .jpg files (`tools/port/slim.py`); the player's PC packs them once |
+| monsters' models | 104 -> 24 | plain .glb instead of joined and imported scenes; joined at the first start |
+| .NET | 38 -> 22 | `tools/port/prune` takes out what cannot be reached from our code, and the debugger's files |
+
+**The first start** (game/Look/Prepared.cs, core/Pack/Blocks.cs, KaijuBake.cs): a page with a bar, 9 s for 160 pictures on 4 cores and about 4 s for 16 monsters, once for each version of the pictures. It writes 407 MB into the player's folder (%APPDATA%/DEEPMAW-game). With too little space there it says so and closes.
+- Packing in C#: 0.07 to 0.6 s a picture on one core. Error against the original 37 to 50 dB, the engine's own encoder 35 to 48 on the same ten pictures: better on 5, equal on 2, worse on 3 (by at most 2.7 dB). `res://demo/pack.tscn` measures it.
+- Joined from a plain .glb or from the editor's import: all 16 forms have the same points, normals, bones, shapes and parts (`res://demo/forms.tscn`; two different forms fail it).
+- A build takes about 2 minutes instead of 10 or more: the slow import of the fine form is gone, and with it tools/port/textures.py.
+
+**First events:** the first sound, blast or splash cost 3 to 7 ms because .NET translates a method at its first call. `Look/Beforehand.cs` does all 8371 methods on another thread while the match loads (1.5 s). Pictures over 4 ms at R 40: 8 -> 1 of 2700; longest 10 to 11 -> 5.7 ms.
+**Behind the title** (`Ui/Ahead.cs`, `Common`) now begin: that translation, the rehearsal, the recordings, the pictures of town, sky, sea and effects, plants, army, fish and big sea animals. Measured before the big sea animals were on the list: START to READY 4.1 -> 3.5 s in a working copy without a window.
+
+## Rules alone (seed 7, warm)
+| match | middle ms a step | 99 % | longest, 3 runs |
+|---|---|---|---|
+| free, R 0.4 | 0.22 to 0.23 | 0.34 to 0.44 | 2.2 to 2.9 |
+| free, R 8 | 0.21 to 0.23 | 0.35 to 0.45 | 1.0 to 3.5 |
+| free, R 40 | 0.22 to 0.26 | 0.32 to 0.45 | 0.7 |
+| duel, R 5 | 0.20 to 0.23 | 0.28 to 0.40 | 1.1 to 1.5 |
+| feast, R 1 | 0.20 to 0.21 | 0.30 to 0.35 | 0.7 to 1.8 |
+
+Garbage 0.1 to 0.3 KB a second, no collection. The crowd (2400 people, 260 cars) is about 95 % of it, everything else together about 0.01 to 0.03 ms. Nothing here is worth cutting. (Table from before falling houses came in; with them: middle 0.24 to 0.27 ms, longest 0.6 to 2.1, garbage up to 210 KB a second.)
+
+## Everything together, with falling houses (Free Play from R 8, 60 s, project folder, one match at a time)
+Middle 1.1 ms a picture, 99 % 1.9, longest 7.1, 3 of 3600 pictures over 4 ms, garbage 263 KB a second, 1 collection.
+The web version needs 22 to 36 ms of script on the owner's PC. Other machine, and that figure contains three.js' work for the card: not like for like.
+
+Most expensive now, for each lane:
+| part | ms a picture | longest | garbage KB/s | lane |
+|---|---|---|---|---|
+| rules (mostly the crowd) | 0.34 | 3.5 | 84, from broken houses | core, city |
+| sea (SeaView, SeaWake) | 0.20 | 3.0 | 0 | sea |
+| people and cars (CrowdView, Herd) | 0.20 | 0.5 | 0 | ultra |
+| plants (PlantsView, Herd) | 0.14 | 0.5 | 0 | ultra |
+| effects (Fx) | 0.10 | 1.2 | 0 | fx |
+| monsters (KaijuView) | 0.07 | 0.6 | 0 | kaiju |
+| isles, under water, reef | 0.06 | 1.5 | 0 | sea, scale |
+| town, houses (HouseView, dust) | 0.03 | 1.6 | 151 | city |
+
+Nothing here is worth more work before the card's side is known on a real PC. When houses fall, single parts take about 4 ms now and then, each time another one: probably the worker threads crowding this machine's four cores (not proven).
+
+## What was cut
+1. **The exported game ran its rules unoptimised.** .NET optimizes only a configuration called "Release"; the engine exports as "ExportRelease", so core/Core.csproj was built like a debug version in every game handed out so far. One line in Core.csproj. Any further plain .NET project the game refers to needs the same line.
+2. **First times.** .NET translates a method when it first runs: 15 to 30 ms for the first step, up to 11 ms for later firsts. `core/Sim/Rehearsal.cs` plays two short hidden matches on another thread while the world loads (1.4 s of background work): longest step of the rules afterwards 1.4 to 4.4 ms (six runs). Off with `--norehearsal`.
+3. **Names.** `SetShaderParameter("wind", v)` makes a new StringName each time, about 70 000 a minute; that fits single pictures of 9 to 13 ms which came with 3 to 5 MB of garbage at once and went away with the names (that it is the engine's list of live objects growing is an inference). Use `Names.Of("wind")` (game/Look/Names.cs) for everything set in every picture.
+4. **Broken houses.** HouseView packed each new mesh on the main thread (up to 9 ms) into new arrays large enough to start a full collection. Both now happen on the worker thread, with arrays that are lent and taken back. Same match, loops still swapped in both: pictures over 4 ms 234 -> 21 to 34 of 3600, 99 % 5.5 -> 2.6 to 3.6 ms, houses 0.40 -> 0.04 ms, full collections 17 -> 1 a minute. Same instant with a torn house drawn by old and new code: mean difference 1.1 of 255; two runs of the old code differ by 15.
+5. **Loops** are translated for good when they first run (`TieredCompilationQuickJitForLoops=false` in DEEPMAW.csproj), instead of being swapped once in the middle of a match. Three pairs in the exported game: longest 7.0 to 8.9 -> 3.1 to 4.1 ms, middle 0.69 -> 0.85 to 0.99. Taken because a stutter is felt and 0.2 ms are not. It works only in the exported game; match.sh sets the same thing for the project folder. (Exported figures are from before falling houses came in.)
+
+## Mistakes to avoid
+- A 20 ms step showed up in every first measurement: it was the measuring loop itself being swapped. Such loops carry `[MethodImpl(AggressiveOptimization)]`.
+- `dotnet build` makes a debug build in which the rules cost twice as much; match.sh builds with `-p:Optimize=true`.
+- What the project folder shows is not what players get: measure once in the exported game (it refuses a scene path and leaves demo/ out, so a throwaway build needs the scene copied to game/ and set as main scene).
+
+## Not measured
+Uploads and drawing, a real PC, Windows, the exported game with falling houses, Story and Survival, more than 76 s with the views, growing from the city into the isles with the views.
