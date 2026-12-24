@@ -1,0 +1,113 @@
+"""The parts that stand on and hang from the houses of the town (water tanks, spires, balconies, signs ...), modelled by script in Blender.
+Run:  python3.13 -m venv ~/.dmport/blender/v; pip install bpy==5.3.1;  python tools/port/city_kit.py   writes godot/core/City/KitData.cs (with -- picture.png also a picture of all parts)
+Every part stands on the ground at 0,0 and looks towards -y in Blender (+z in the game). Parts marked "unit" fill a box of 1 x 1 x 1 and are stretched where they are used. All of it is our own work."""
+import bpy, bmesh, math, struct, base64, sys, os
+from mathutils import Matrix, Vector
+
+C = dict(wood=0, brick=1, white=2, steel=3, copper=4, slate=5, stone=6, glass=7, warm=8, red=9, blue=10, awning=11, yellow=12, concrete=13, gold=14, rust=15)
+parts = {}
+
+class Part:
+    def __init__(s, name): s.bm = bmesh.new(); s.lay = s.bm.faces.layers.int.new('c'); parts[name] = s
+    def paint(s, geom, col):
+        for f in {f for v in geom if isinstance(v, bmesh.types.BMVert) for f in v.link_faces}: f[s.lay] = C[col]
+    def box(s, x0, y0, z0, x1, y1, z1, col, bevel=0):
+        g = bmesh.ops.create_cube(s.bm, size=1, matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), 1))); s.paint(g['verts'], col)
+        if bevel:
+            e = list({e for v in g['verts'] for e in v.link_edges}); r = bmesh.ops.bevel(s.bm, geom=e, offset=bevel, segments=1, affect='EDGES'); 
+            for f in r['faces']: f[s.lay] = C[col]
+        return s
+    def cone(s, x, y, z0, z1, r0, r1, n, col, turn=0.0, caps=True):
+        g = bmesh.ops.create_cone(s.bm, cap_ends=caps, segments=n, radius1=r0, radius2=r1, depth=z1 - z0, matrix=Matrix.Translation((x, y, (z0 + z1) / 2)) @ Matrix.Rotation(turn, 4, 'Z')); s.paint(g['verts'], col); return s
+    def bar(s, a, b, r, col, n=4):
+        a, b = Vector(a), Vector(b); d = b - a; m = Matrix.Translation((a + b) / 2) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4(); g = bmesh.ops.create_cone(s.bm, cap_ends=False, segments=n, radius1=r, radius2=r, depth=d.length, matrix=m); s.paint(g['verts'], col); return s
+    def ball(s, x, y, z, r, col, u=8, v=6, sz=1): g = bmesh.ops.create_uvsphere(s.bm, u_segments=u, v_segments=v, radius=r, matrix=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((1, 1, sz, 1))); s.paint(g['verts'], col); return s
+    def face(s, pts, col): f = s.bm.faces.new([s.bm.verts.new(p) for p in pts]); f[s.lay] = C[col]; return s
+    def spin(s, prof, n, col):
+        """a turned body: prof = [(radius, height), ...] from the top down"""
+        rings = [[s.bm.verts.new((r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z)) for i in range(n)] if r > 1e-4 else [s.bm.verts.new((0, 0, z))] for r, z in prof]
+        for q, (a, b) in enumerate(zip(rings, rings[1:])):
+            for i in range(n):
+                j = (i + 1) % n; v = ([a[i], b[i], b[j], a[j]] if len(a) > 1 and len(b) > 1 else [a[0], b[i], b[j]] if len(b) > 1 else [a[i], b[0], a[j]]); f = s.bm.faces.new(v); f[s.lay] = C[col if isinstance(col, str) else col[q]]
+        return s
+
+GLYPH = {'A': '01110 10001 10001 11111 10001 10001 10001', 'C': '01111 10000 10000 10000 10000 10000 01111', 'E': '11111 10000 10000 11110 10000 10000 11111', 'H': '10001 10001 10001 11111 10001 10001 10001', 'L': '10000 10000 10000 10000 10000 10000 11111',
+         'M': '10001 11011 10101 10101 10001 10001 10001', 'N': '10001 11001 10101 10101 10011 10001 10001', 'O': '01110 10001 10001 10001 10001 10001 01110', 'R': '11110 10001 10001 11110 10100 10010 10001', 'S': '01111 10000 10000 01110 00001 00001 11110',
+         'T': '11111 00100 00100 00100 00100 00100 00100', 'Y': '10001 10001 01010 00100 00100 00100 00100', '.': '00000 00000 00000 00000 00000 01100 01100', ' ': '00000 ' * 7, 'P': '11110 10001 10001 11110 10000 10000 10000', 'D': '11110 10001 10001 10001 10001 10001 11110', 'I': '01110 00100 00100 00100 00100 00100 01110'}
+def text(p, words, px, col, y=0.0, z0=0.0, thick=0.18):
+    w = len(words) * 6 * px - px
+    for k, ch in enumerate(words):
+        for r, row in enumerate(GLYPH[ch].split()):
+            i = 0
+            while i < 5:
+                if row[i] == '1':
+                    j = i
+                    while j < 5 and row[j] == '1': j += 1
+                    x = -w / 2 + (k * 6 + i) * px; z = z0 + (6 - r) * px; p.box(x, y - thick, z, x + (j - i) * px, y, z + px, col); i = j
+                else: i += 1
+    return w
+def rail(p, x0, y0, x1, y1, z, h, col='steel', step=0.75):
+    p.bar((x0, y0, z + h), (x1, y1, z + h), 0.045, col); n = max(1, round(math.hypot(x1 - x0, y1 - y0) / step))
+    for i in range(n + 1): t = i / n; p.bar((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z), (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z + h), 0.03, col, 3)
+
+# ---- on roofs
+p = Part('tank'); [p.bar((a * 1.35, b * 1.35, 0), (a * 1.15, b * 1.15, 2.6), 0.1, 'steel') for a in (1, -1) for b in (1, -1)]
+[p.bar((a * 1.3, -1.3, 0.3), (-a * 1.18, -1.18, 2.4), 0.04, 'steel', 3) for a in (1, -1)]; [p.bar((a * 1.3, 1.3, 0.3), (-a * 1.18, 1.18, 2.4), 0.04, 'steel', 3) for a in (1, -1)]
+p.cone(0, 0, 2.55, 2.75, 1.75, 1.75, 14, 'steel').cone(0, 0, 2.75, 5.9, 1.6, 1.5, 14, 'wood').cone(0, 0, 5.9, 7.1, 1.8, 0.08, 14, 'slate'); [p.cone(0, 0, z, z + 0.09, 1.64, 1.63, 14, 'steel', caps=False) for z in (3.3, 4.2, 5.1)]
+p = Part('stairs'); p.box(-1.6, -2.2, 0, 1.6, 2.2, 2.5, 'stone').box(-0.5, -2.27, 0, 0.5, -2.2, 2.05, 'steel'); p.face([(-1.75, -2.4, 2.5), (1.75, -2.4, 2.5), (1.75, 2.4, 3.3), (-1.75, 2.4, 3.3)], 'slate').face([(-1.75, 2.4, 3.3), (1.75, 2.4, 3.3), (1.75, 2.4, 2.4), (-1.75, 2.4, 2.4)], 'stone').face([(1.6, -2.2, 2.45), (1.6, 2.2, 2.45), (1.6, 2.2, 3.25)], 'stone').face([(-1.6, 2.2, 2.45), (-1.6, -2.2, 2.45), (-1.6, 2.2, 3.25)], 'stone')
+p = Part('fan'); p.box(-1.1, -0.9, 0.25, 1.1, 0.9, 1.5, 'white', 0.06).cone(0, 0, 1.5, 1.72, 0.7, 0.7, 12, 'steel').cone(0, 0, 1.72, 1.76, 0.2, 0.2, 8, 'white'); [p.box(a - 0.1, -0.8, 0, a + 0.1, 0.8, 0.25, 'steel') for a in (0.8, -0.8)]
+p = Part('mast'); [p.bar((0.9 * math.cos(a), 0.9 * math.sin(a), 0), (0.12 * math.cos(a), 0.12 * math.sin(a), 14), 0.07, 'steel', 3) for a in (0, 2.094, 4.189)]
+for k in range(7):
+    z = k * 2; r0, r1 = 0.9 - 0.78 * z / 14, 0.9 - 0.78 * (z + 2) / 14; [p.bar((r0 * math.cos(a), r0 * math.sin(a), z), (r1 * math.cos(a + 2.094), r1 * math.sin(a + 2.094), z + 2), 0.04, 'steel', 3) for a in (0, 2.094, 4.189)]
+p.cone(0, 0, 14, 19, 0.09, 0.03, 5, 'steel').ball(0, 0, 14.1, 0.28, 'red', 6, 4)
+p = Part('pad'); p.cone(0, 0, 0.9, 1.25, 5.2, 5.4, 24, 'concrete').cone(0, 0, 1.25, 1.27, 4.7, 4.7, 24, 'yellow').cone(0, 0, 1.27, 1.29, 4.35, 4.35, 24, 'steel'); [p.box(x, -1.9, 1.29, x + 0.7, 1.9, 1.31, 'white') for x in (-1.6, 0.9)]; p.box(-0.9, -0.35, 1.29, 0.9, 0.35, 1.31, 'white')
+[p.bar((3.6 * math.cos(a), 3.6 * math.sin(a), 0), (3.9 * math.cos(a), 3.9 * math.sin(a), 0.95), 0.12, 'steel') for a in [k * math.pi / 3 for k in range(6)]]; [p.ball(5.25 * math.cos(a), 5.25 * math.sin(a), 1.32, 0.13, 'red', 5, 3) for a in [k * math.pi / 4 for k in range(8)]]
+p = Part('billboard'); p.box(-4.6, -0.15, 1.6, 4.6, 0.15, 5.8, 'steel').box(-4.4, -0.24, 1.8, 4.4, -0.15, 5.6, 'blue').box(-3.9, -0.28, 2.2, -1.2, -0.24, 5.2, 'warm').box(-0.6, -0.28, 4.2, 3.9, -0.24, 5.1, 'white').box(-0.6, -0.28, 2.4, 2.6, -0.24, 3.1, 'white'); [p.bar((x, 0, 0), (x, 0, 1.7), 0.12, 'steel') for x in (-3.6, 0, 3.6)]; [p.bar((x, 2.0, 0), (x, 0.1, 4.6), 0.08, 'steel') for x in (-3.6, 0, 3.6)]
+p = Part('hotel'); w = text(p, 'HOTEL', 0.55, 'red', 0, 1.3, 0.3); [p.bar((x, 0.1, 0), (x, 0.1, 5.1), 0.09, 'steel') for x in (-w / 2 + 1, 0, w / 2 - 1)]; [p.bar((-w / 2, 0.1, z), (w / 2, 0.1, z), 0.07, 'steel') for z in (1.2, 5.2)]; [p.bar((x, 1.8, 0), (x, 0.1, 4), 0.07, 'steel') for x in (-w / 2 + 1, w / 2 - 1)]
+p = Part('garden'); p.box(-3, -2, 0, 3, 2, 0.5, 'concrete').box(-2.8, -1.8, 0.45, 2.8, 1.8, 0.56, 'awning'); [p.ball(x, y, 1.1, r, 'awning', 7, 5) for x, y, r in ((-1.8, 0.4, 0.9), (0.3, -0.5, 0.7), (1.9, 0.6, 1.0))]
+# ---- crowns, stretched (unit)
+p = Part('spire'); p.spin([(0, 1), (0.016, 0.93), (0.05, 0.86), (0.03, 0.85), (0.22, 0.42), (0.3, 0.4), (0.3, 0.36), (0.36, 0.16), (0.46, 0.14), (0.46, 0.08), (0.5, 0.0)], 8, ['gold', 'gold', 'gold', 'copper', 'gold', 'gold', 'copper', 'stone', 'stone', 'stone'])
+p = Part('pyramid'); q = 0.54; [p.face([(0, 0, 1), (a[0] * q, a[1] * q, 0), (b[0] * q, b[1] * q, 0)], 'copper') for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)))]; p.ball(0, 0, 0.99, 0.03, 'gold', 6, 4); p.box(-0.55, -0.55, -0.03, 0.55, 0.55, 0.02, 'stone')
+p = Part('dome'); p.spin([(0, 1), (0.02, 0.92), (0.07, 0.9), (0.075, 0.76), (0.11, 0.75)] + [(0.46 * math.sin(a), 0.2 + 0.56 * math.cos(a)) for a in (0.3, 0.6, 0.9, 1.2, 1.4, 1.57)] + [(0.5, 0.19), (0.5, 0.0)], 16, ['gold', 'gold', 'warm', 'gold'] + ['copper'] * 6 + ['stone', 'stone'])
+p = Part('vault'); n = 14; pts = [(0.5 * math.cos(math.pi * i / n), 0.98 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+[p.face([(0.5, pts[i][0], pts[i][1]), (0.5, pts[i + 1][0], pts[i + 1][1]), (-0.5, pts[i + 1][0], pts[i + 1][1]), (-0.5, pts[i][0], pts[i][1])][::-1], 'glass' if i % 7 in (2, 3, 4) else 'copper') for i in range(n)]; [p.face([(s * 0.499, y, z) for y, z in (pts if s > 0 else pts[::-1])], 'glass') for s in (1, -1)]
+for k in range(9):
+    x = -0.5 + k / 8
+    for i in range(n): p.bar((x, pts[i][0] * 1.012, pts[i][1] * 1.012), (x, pts[i + 1][0] * 1.012, pts[i + 1][1] * 1.012), 0.008, 'steel', 3)
+[p.bar((s * 0.502, 0.5 * y, 0), (s * 0.502, 0.5 * y, 0.98 * math.sqrt(1 - y * y)), 0.007, 'white', 3) for s in (1, -1) for y in (-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75)]
+p = Part('gable'); q = 0.54
+p.face([(-q, -q, -0.04), (q, -q, -0.04), (q, 0, 1), (-q, 0, 1)], 'slate').face([(q, q, -0.04), (-q, q, -0.04), (-q, 0, 1), (q, 0, 1)], 'slate').face([(0.5, -0.5, 0), (0.5, 0.5, 0), (0.5, 0, 0.96)], 'stone').face([(-0.5, 0.5, 0), (-0.5, -0.5, 0), (-0.5, 0, 0.96)], 'stone')
+p = Part('wedge'); p.face([(-0.5, -0.5, 0), (0.5, -0.5, 0), (0.5, 0.5, 1), (-0.5, 0.5, 1)], 'glass').face([(0.5, 0.5, 0), (-0.5, 0.5, 0), (-0.5, 0.5, 1), (0.5, 0.5, 1)], 'steel').face([(0.5, -0.5, 0), (0.5, 0.5, 0), (0.5, 0.5, 1)], 'steel').face([(-0.5, 0.5, 0), (-0.5, -0.5, 0), (-0.5, 0.5, 1)], 'steel')
+[p.bar((-0.5 + k / 6, -0.5, 0.005), (-0.5 + k / 6, 0.5, 1.005), 0.008, 'white', 3) for k in range(7)]; [p.bar((-0.5, -0.5 + k / 5, k / 5 + 0.005), (0.5, -0.5 + k / 5, k / 5 + 0.005), 0.007, 'white', 3) for k in range(6)]
+p = Part('saucer'); p.spin([(0, 1), (0.012, 0.99), (0.02, 0.52), (0.09, 0.5), (0.16, 0.4), (0.42, 0.33), (0.49, 0.3), (0.5, 0.28), (0.47, 0.2), (0.5, 0.19), (0.44, 0.13), (0.2, 0.0)], 20, ['red', 'white', 'white', 'white', 'concrete', 'white', 'white', 'warm', 'white', 'concrete', 'concrete'])
+p = Part('mansard'); [p.face([(a[0] * 0.52, a[1] * 0.52, 0), (b[0] * 0.52, b[1] * 0.52, 0), (b[0] * 0.44, b[1] * 0.44, 1), (a[0] * 0.44, a[1] * 0.44, 1)], 'slate') for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)))]; p.face([(-0.44, -0.44, 1), (0.44, -0.44, 1), (0.44, 0.44, 1), (-0.44, 0.44, 1)], 'slate')
+for s in (1, -1):
+    for k in range(5): x = -0.36 + k * 0.18; p.box(x - 0.045, s * 0.44, 0.12, x + 0.045, s * 0.515, 0.8, 'stone').box(x - 0.03, s * 0.515, 0.2, x + 0.03, s * 0.518, 0.68, 'warm' if k % 2 else 'glass')
+# ---- on walls: they stand out towards -y from the wall at y = 0
+p = Part('balcony'); p.box(-1.7, -1.35, -0.18, 1.7, 0, 0, 'concrete'); rail(p, -1.65, -1.3, 1.65, -1.3, 0, 1.05); rail(p, -1.65, -1.3, -1.65, 0, 0, 1.05); rail(p, 1.65, -1.3, 1.65, 0, 0, 1.05)
+p = Part('loggia'); p.box(-0.5, -1.5, -0.2, 0.5, 0, 0, 'white').box(-0.5, -1.5, 0, 0.5, -1.4, 0.95, 'white').box(-0.5, -1.53, 0.95, 0.5, -1.37, 1.02, 'steel')
+p = Part('escape'); p.box(-2.1, -1.25, -0.07, 2.1, -0.08, 0, 'rust'); rail(p, -2.1, -1.25, 2.1, -1.25, 0, 0.95, 'rust', 1.0); rail(p, -2.1, -1.25, -2.1, 0, 0, 0.95, 'rust', 1.2); rail(p, 2.1, -1.25, 2.1, 0, 0, 0.95, 'rust', 1.2)
+[p.bar((-1.6, y, 0), (1.5, y, 3.45), 0.05, 'rust') for y in (-1.1, -0.5)]; [p.box(-1.6 + 3.1 * t - 0.12, -1.1, 3.45 * t - 0.03, -1.6 + 3.1 * t + 0.12, -0.5, 3.45 * t, 'rust') for t in [k / 9 for k in range(1, 9)]]
+p = Part('blade'); p.box(-0.18, -1.9, 0, 0.18, -0.25, 8.4, 'blue'); [p.box(-0.24, -1.6, z, 0.24, -0.55, z + 1.05, 'warm') for z in (0.5, 2.0, 3.5, 5.0, 6.5)]; p.box(-0.22, -2.0, 8.4, 0.22, -0.15, 8.7, 'red'); [p.bar((0, -0.4, z), (0, 0, z), 0.08, 'steel') for z in (1, 7.4)]
+p = Part('awning'); 
+for k in range(6): x = -1.8 + k * 0.6; p.face([(x, -1.3, -0.75), (x + 0.6, -1.3, -0.75), (x + 0.6, 0, 0), (x, 0, 0)], 'awning' if k % 2 else 'white').face([(x, -1.3, -1.0), (x + 0.6, -1.3, -1.0), (x + 0.6, -1.3, -0.75), (x, -1.3, -0.75)], 'awning' if k % 2 else 'white')
+p = Part('clock'); g = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=20, radius1=1.7, radius2=1.7, depth=0.24, matrix=Matrix.Translation((0, -0.12, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'X')); p.paint(g['verts'], 'gold'); g = bmesh.ops.create_cone(p.bm, cap_ends=True, segments=20, radius1=1.45, radius2=1.45, depth=0.1, matrix=Matrix.Translation((0, -0.24, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'X')); p.paint(g['verts'], 'warm')
+p.bar((0, -0.33, 0), (0.75, -0.33, 0.5), 0.07, 'steel').bar((0, -0.33, 0), (-0.25, -0.33, 1.2), 0.05, 'steel'); [p.box(1.25 * math.sin(a) - 0.06, -0.32, 1.25 * math.cos(a) - 0.06, 1.25 * math.sin(a) + 0.06, -0.28, 1.25 * math.cos(a) + 0.06, 'steel') for a in [k * math.pi / 6 for k in range(12)]]
+p = Part('column'); p.box(-0.6, -0.6, 0, 0.6, 0.6, 0.35, 'stone').spin([(0.42, 7.3), (0.42, 7.1), (0.5, 0.55), (0.56, 0.35)], 12, 'stone').box(-0.62, -0.62, 7.3, 0.62, 0.62, 7.6, 'stone')
+p = Part('pediment'); p.box(-0.5, -0.5, 0, 0.5, 0.5, 0.16, 'stone').face([(-0.5, -0.5, 0.16), (0.5, -0.5, 0.16), (0, -0.5, 1)], 'stone').face([(-0.53, -0.54, 0.16), (-0.53, 0.5, 0.16), (0, 0.5, 1.05), (0, -0.54, 1.05)], 'stone').face([(0.53, 0.5, 0.16), (0.53, -0.54, 0.16), (0, -0.54, 1.05), (0, 0.5, 1.05)], 'stone')
+p = Part('canopy'); p.box(-4.2, -6, 4.0, 4.2, 0, 4.4, 'white', 0.05).box(-4.25, -6.05, 4.1, 4.25, -6, 4.32, 'red'); [p.cone(x, -5.5, 0, 4.0, 0.18, 0.18, 8, 'steel') for x in (-3.8, 3.8)]; [p.box(x - 0.6, -4.6, 3.96, x + 0.6, -1.4, 4.0, 'warm') for x in (-2, 2)]
+p = Part('podium'); p.box(-0.5, -0.5, 0, 0.5, 0.5, 1, 'stone')
+p = Part('steps'); [p.box(-3.4, -0.4 * (4 - k), 0, 3.4, 0, 0.18 * (k + 1), 'stone') for k in range(4)]
+for name, words, px, col in (('mercy', 'ST. MERCY', 0.24, 'blue'), ('school', 'SCHOOL', 0.2, 'steel'), ('central', 'CENTRAL', 0.32, 'gold'), ('opera', 'OPERA', 0.3, 'gold')): p = Part(name); w = text(p, words, px, 'warm' if name == 'mercy' else col, -0.12, 0.12); name != 'opera' and p.box(-w / 2 - 0.35, -0.12, -0.2, w / 2 + 0.35, 0, 7 * px + 0.45, dict(mercy='blue', school='white', central='steel')[name])
+
+out = []; total = 0; picture = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else None
+for name, p in parts.items():
+    bmesh.ops.triangulate(p.bm, faces=p.bm.faces[:]); bmesh.ops.remove_doubles(p.bm, verts=p.bm.verts[:], dist=1e-5); bmesh.ops.dissolve_degenerate(p.bm, dist=1e-6, edges=p.bm.edges[:]); bmesh.ops.triangulate(p.bm, faces=p.bm.faces[:]); p.bm.verts.index_update()
+    v = [(w.co.x, w.co.z, -w.co.y) for w in p.bm.verts]; big = max(abs(c) for q in v for c in q); b = struct.pack('<fHH', big, len(v), len(p.bm.faces)) + b''.join(struct.pack('<3h', *(round(c / big * 32767) for c in q)) for q in v)
+    b += b''.join(struct.pack('<3HB', *(l.vert.index for l in f.loops), f[p.lay]) for f in p.bm.faces); total += len(p.bm.faces); out.append((name, base64.b64encode(b).decode(), len(p.bm.faces))); print(f'{name:10} {len(v):5} points {len(p.bm.faces):5} triangles')
+here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../godot/core/City/KitData.cs')
+with open(here, 'w') as f:
+    f.write('namespace Deepmaw.Core;\n\n/// <summary>Made by tools/port/city_kit.py (Blender); do not edit. Each part: name and its points and triangles, read by Kit.</summary>\ninternal static class KitData\n{\n    public static readonly (string Name, string Data)[] All =\n    {\n')
+    for n, d, _ in out: f.write(f'        ("{n}", "{d}"),\n')
+    f.write('    };\n}\n')
+print('all', total, 'triangles,', os.path.getsize(here) // 1024, 'KB')

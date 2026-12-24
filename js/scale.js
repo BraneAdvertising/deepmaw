@@ -157,7 +157,8 @@ export class TierRuntime {
     try { for (const t of pack.world.textures()) { const w0 = performance.now(); if (r.initTexture) r.initTexture(t); const wd = performance.now() - w0; if (wd > 8) (pack.warmSlow || (pack.warmSlow = [])).push(['texture ' + (t.image && t.image.width) + 'x' + (t.image && t.image.height), 1, Math.round(wd)]); yield; } } catch (e) { console.warn('warm tex', e); }
     /* SLICES: the first question to a program waits until it is linked, and for every link asked for before it. Asked one by one, each in a step of its own (and only once it is ready, where the browser can tell), no step pays for more than one program */
     const par = !!(r.extensions && r.extensions.has && r.extensions.has('KHR_parallel_shader_compile') && r.compileAsync), asked = new WeakSet(), depthOf = new Map(); for (const q of r.info.programs || []) asked.add(q);
-    const settle = function* () { for (const q of (r.info.programs || []).slice()) { if (asked.has(q)) continue; asked.add(q); if (par) { const t1 = performance.now(); while (q.program && !q.isReady() && performance.now() - t1 < 10000) yield 'wait'; } if (q.program) { try { q.getUniforms(); q.getAttributes(); } catch (e) { console.warn('program', e); } } yield; } };
+    const settle = function* () { for (const q of (r.info.programs || []).slice()) { if (asked.has(q)) continue; asked.add(q); if (par) { const t1 = performance.now(); while (q.program && !q.isReady() && performance.now() - t1 < 10000) yield 'wait'; } if (q.program) { try { q.getUniforms(); q.getAttributes(); } catch (e) { console.warn('program', e); } } yield 'wait'; } };   /* 'wait': the frame goes on. One new program a frame: it costs this thread nothing, but the graphics side a lot, and several in one frame add up */
+    const drawn = new Set(), first = (o) => { const ms = Array.isArray(o.material) ? o.material : [o.material], k = ms.map((m) => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.castShadow ? 's' : '') + (o.customDepthMaterial ? 'd' : ''); if (drawn.has(k)) return false; drawn.add(k); return true; };
     // programs first. Two kinds of drawables: the new world (pack.scene; hidden ones too: entity views start invisible) and the PERSISTENT objects that live in the live scene (monsters, fx, projectile mesh):
     // their programs are keyed by the world's lights / fog / environment, so a world of another lighting class (T4+: the sun casts no shadow) recompiles ALL of them in the first live frame (~20 programs: a
     // multi-second freeze on a phone). Both are compiled against the pack's scene state now. With KHR_parallel_shader_compile everything compiles in the background (compileAsync, polled); without it a
@@ -211,7 +212,7 @@ export class TierRuntime {
         for (const o of ch) o.visible = true; const w0 = performance.now();
         if (pack.world.sun) scene.updateMatrixWorld(); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(prevRT);
         const wd = performance.now() - w0; if (wd > 8) (pack.warmSlow || (pack.warmSlow = [])).push([(ch[0].name || ch[0].type) + (ch[0].isInstancedMesh ? '*' + ch[0].count : '') + ' v' + (ch[0].geometry && ch[0].geometry.attributes.position ? ch[0].geometry.attributes.position.count : 0) + ' ' + (ch[0].material && (ch[0].material.type + (ch[0].material.map ? ' map' : ''))), ch.length, Math.round(wd)]);   // diagnostics for tools/t_pregen.js
-        for (const o of ch) o.visible = false; yield;
+        for (const o of ch) o.visible = false; yield first(ch[0]) ? 'wait' : undefined;
       }
     } catch (e) { console.warn('warm render', e); } finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } r.setRenderTarget(prevRT); rt.dispose(); for (const m of depthOf.values()) m.dispose(); }
     yield;
@@ -251,7 +252,7 @@ export class TierRuntime {
     const g = this.g, mob = !!g.Q.fpsCap; if (this.pregenMs) return this.pregenMs;
     const base = mob ? 1.2 : 2, cap = mob ? 6 : 9; let ms = base;
     if (waiting) ms = cap * 1.6;
-    else { const rr = rEff, want = clamp((rr - (this.preFrom ?? 0.4)) / (this.preSpan ?? 0.5), 0, 1), behind = clamp((want - this.pregenFrac()) * 3, 0, 1); ms = base + (cap - base) * behind; ms *= g.preK || 1; /* SPEED: script time is short (game.js CUTS) */ if (rr >= 0.97) ms = Math.max(ms, cap); }
+    else { const rr = rEff, want = clamp((rr - (this.preFrom ?? 0.4)) / (this.preSpan ?? 0.5), 0, 1), behind = clamp((want - this.pregenFrac()) * 3, 0, 1); ms = base + (cap - base) * behind; if (rr >= 0.97) ms = Math.max(ms, cap); }
     return rdt > 0.045 ? ms * 0.6 : ms;   // a frame already past 45 ms: slow, but never zero (a device under 22 fps must still finish the build before the player gets there)
   }
   pregenSync() { this.startPregen(); const p = this.pre; if (!p) return null; this.sync = true; try { while (!p.done && this.pre === p) this.stepPregen(1e9); } finally { this.sync = false; } return p.pack; }

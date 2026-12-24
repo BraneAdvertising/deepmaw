@@ -1,12 +1,54 @@
 shader_type spatial;
-// One of 3000 people. INSTANCE_CUSTOM: place in the step, pace, seed, -. CUSTOM0: r which limb (0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm), g height of its joint, b what it is (0 shirt, 1 trousers, 2 skin, 3 hair, 4 shoes)
-varying flat vec3 tone;
-vec3 pick(float s) { return 0.5 + 0.5 * cos(TAU * (s + vec3(0.0, 0.33, 0.67))); }
-void vertex() {
-	float l = CUSTOM0.r, run = smoothstep(2.0, 4.5, INSTANCE_CUSTOM.y), s = INSTANCE_CUSTOM.z, sw = sin(INSTANCE_CUSTOM.x) * mix(0.5, 0.95, run); vec3 v = VERTEX; float a = l == 1.0 || l == 4.0 ? sw : l == 2.0 || l == 3.0 ? -sw : 0.0; if (l > 2.5) a = a * 0.8 - run * 0.9;
-	if (l > 0.5) { v.y -= CUSTOM0.g; if (l < 2.5 && v.y < -0.42) { float k = max(0.0, -cos(INSTANCE_CUSTOM.x + (l == 1.0 ? 0.0 : PI))) * mix(0.7, 1.4, run); float y = v.y + 0.42; v = vec3(v.x, -0.42 + y * cos(k) , v.z + y * sin(k)); } float c = cos(a), q = sin(a); v = vec3(v.x, v.y * c - v.z * q, v.y * q + v.z * c); NORMAL = vec3(NORMAL.x, NORMAL.y * c - NORMAL.z * q, NORMAL.y * q + NORMAL.z * c); v.y += CUSTOM0.g; }
-	v.z += run * v.y * 0.12; v.y += abs(cos(INSTANCE_CUSTOM.x)) * 0.04 * (1.0 + run); v *= 0.92 + 0.16 * fract(s * 7.3); VERTEX = v; float b = CUSTOM0.b;
-	vec3 shirt = mix(vec3(dot(pick(s * 3.0), vec3(0.33))), pick(s * 3.0), 0.55) * mix(0.12, 0.7, fract(s * 13.7)), legs = mix(vec3(0.03, 0.045, 0.09), vec3(0.25, 0.21, 0.16), fract(s * 5.9)) * mix(0.5, 1.2, fract(s * 9.1)), skin = mix(vec3(0.72, 0.48, 0.36), vec3(0.16, 0.085, 0.05), pow(fract(s * 17.3), 1.6)), hair = mix(vec3(0.02, 0.014, 0.01), vec3(0.32, 0.2, 0.09), pow(fract(s * 23.9), 3.0));
-	tone = b < 0.5 ? shirt : b < 1.5 ? legs : b < 2.5 ? skin : b < 3.5 ? hair : vec3(0.03);
+render_mode cull_disabled;
+// One person of thousands. The card moves the body: CUSTOM0 four bones, CUSTOM1 their weights, `moves` the matrices (x: bone * 3 + row, y: movement * 32 + moment, layer: figure). See tools/port/people.py.
+// INSTANCE_CUSTOM: x this movement and its place in it (movement + 0..1), y the movement before, z how far it has gone over to this one, w a number of its own (0..1).
+// COLOR: rgb a factor for the colour of its part (stored as the root of a quarter), a which part: 0 skin, 1 upper clothes, 2 legs, 3 shoes, 4 hair, 5 a colour of its own, 6 the shirt under a jacket.
+uniform sampler2DArray moves : filter_nearest, repeat_disable; uniform int figure = 0; uniform bool rough = false;
+global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds
+varying flat vec3 tone; varying flat float part; varying flat float own; varying vec3 at; varying vec3 shade;
+
+float dice(float s, float k) { return fract(sin(s * 917.31 + k * 78.233) * 43758.5453); }
+void bones(float m, uvec4 b, vec4 w, inout vec4 r0, inout vec4 r1, inout vec4 r2, float share) {
+	float row = floor(m) * 32.0, f = fract(m) * 32.0; int y0 = int(row + floor(f)); bool once = int(m) == 8; int y1 = int(row + (once ? min(floor(f) + 1.0, 31.0) : mod(floor(f) + 1.0, 32.0))); f = fract(f);
+	int n = rough ? 2 : 4; float sum = rough ? max(w.x + w.y, 0.001) : 1.0;
+	for (int i = 0; i < n; i++) { if (w[i] < 0.004) continue; int x = int(b[i]) * 3; float k = w[i] / sum * share;
+		vec4 a0 = texelFetch(moves, ivec3(x, y0, figure), 0), a1 = texelFetch(moves, ivec3(x + 1, y0, figure), 0), a2 = texelFetch(moves, ivec3(x + 2, y0, figure), 0);
+		if (!rough) { a0 = mix(a0, texelFetch(moves, ivec3(x, y1, figure), 0), f); a1 = mix(a1, texelFetch(moves, ivec3(x + 1, y1, figure), 0), f); a2 = mix(a2, texelFetch(moves, ivec3(x + 2, y1, figure), 0), f); }
+		r0 += a0 * k; r1 += a1 * k; r2 += a2 * k; }
 }
-void fragment() { ALBEDO = tone; ROUGHNESS = 0.8; SPECULAR = 0.3; }
+const vec3 SKINS[6] = vec3[](vec3(0.60, 0.37, 0.27), vec3(0.52, 0.30, 0.20), vec3(0.39, 0.215, 0.135), vec3(0.255, 0.13, 0.075), vec3(0.13, 0.062, 0.036), vec3(0.64, 0.42, 0.33));
+const vec3 HAIRS[7] = vec3[](vec3(0.012, 0.009, 0.008), vec3(0.03, 0.018, 0.011), vec3(0.075, 0.04, 0.02), vec3(0.16, 0.085, 0.035), vec3(0.36, 0.23, 0.10), vec3(0.17, 0.05, 0.02), vec3(0.38, 0.37, 0.36));
+const vec3 TOPS[14] = vec3[](vec3(0.72, 0.71, 0.68), vec3(0.018, 0.02, 0.024), vec3(0.03, 0.055, 0.13), vec3(0.30, 0.035, 0.04), vec3(0.14, 0.15, 0.155), vec3(0.09, 0.14, 0.08), vec3(0.42, 0.29, 0.09), vec3(0.17, 0.30, 0.45), vec3(0.46, 0.40, 0.31), vec3(0.05, 0.18, 0.19), vec3(0.40, 0.18, 0.16), vec3(0.22, 0.12, 0.25), vec3(0.62, 0.52, 0.36), vec3(0.34, 0.36, 0.37));
+const vec3 LEGS[8] = vec3[](vec3(0.03, 0.05, 0.105), vec3(0.055, 0.085, 0.16), vec3(0.018, 0.019, 0.022), vec3(0.24, 0.19, 0.12), vec3(0.09, 0.09, 0.09), vec3(0.11, 0.15, 0.23), vec3(0.075, 0.055, 0.04), vec3(0.16, 0.165, 0.15));
+varying flat int kind;
+void vertex() {
+	int role = rough ? int(INSTANCE_CUSTOM.y + 0.5) : figure; kind = role;   // far away one shape stands for many
+	uvec4 b = uvec4(CUSTOM0 * 255.0 + 0.5); vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0); float k = INSTANCE_CUSTOM.z, s = INSTANCE_CUSTOM.w; at = VERTEX;
+	bones(INSTANCE_CUSTOM.x, b, CUSTOM1, r0, r1, r2, k); if (k < 0.995 && !rough) bones(INSTANCE_CUSTOM.y, b, CUSTOM1, r0, r1, r2, 1.0 - k); else { r0 /= k; r1 /= k; r2 /= k; }
+	vec4 v = vec4(VERTEX, 1.0); VERTEX = vec3(dot(r0, v), dot(r1, v), dot(r2, v)); NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)));
+	part = floor(COLOR.a * 16.0); own = s; shade = COLOR.rgb * COLOR.rgb * 4.0; VERTEX *= 0.94 + 0.12 * dice(s, 1.0);
+	bool dark = role == 0; vec3 suit = LEGS[int(dice(s, 2.0) * 3.99) == 3 ? 4 : 2] * mix(1.0, 2.2, dice(s, 3.0));
+	vec3 top = dark ? suit : TOPS[int(dice(s, 4.0) * 13.99)] * mix(0.8, 1.15, dice(s, 5.0)), legs = dark ? suit : LEGS[int(dice(s, 6.0) * 7.99)] * mix(0.8, 1.25, dice(s, 7.0));
+	if (role == 1 || role == 2 || role == 8) legs = LEGS[int(dice(s, 6.0) * 2.99) == 2 ? 5 : int(dice(s, 6.0) * 2.99)] * mix(0.8, 1.4, dice(s, 7.0));   // jeans
+	if (role == 3) { top = TOPS[dice(s, 4.0) < 0.5 ? 2 : 13]; legs = LEGS[dice(s, 6.0) < 0.5 ? 0 : 7]; } if (role == 7) top = TOPS[int(dice(s, 4.0) * 5.99) + 1] * 0.9; if (role == 9) legs = LEGS[2];
+	if (role == 12) { top = vec3(0.028, 0.038, 0.075); legs = vec3(0.014, 0.018, 0.032); } if (role == 13) { top = legs = vec3(0.19, 0.145, 0.055); }
+	vec3 hair = HAIRS[int((role == 4 ? 0.9 : dice(s, 8.0) * 0.95) * 6.99)]; float sk = dice(s, 9.0); vec3 skin = SKINS[int(sk * 5.99)] * mix(0.9, 1.1, dice(s, 10.0)); if (sk > 0.33 && sk < 0.84 && role != 4) hair = HAIRS[int(dice(s, 8.0) * 1.99)];
+	tone = part < 0.5 ? skin : part < 1.5 ? top : part < 2.5 ? legs : part < 3.5 ? (dice(s, 11.0) < 0.4 && (role == 1 || role == 2 || role == 8 || role == 9 || role == 10) ? vec3(0.42) : vec3(0.026, 0.02, 0.017)) : part < 4.5 ? hair : part < 5.5 ? vec3(1.0) : (dice(s, 12.0) < 0.7 ? vec3(0.7, 0.71, 0.72) : vec3(0.36, 0.46, 0.6));
+}
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
+	#define H(q) fract(sin(dot(i + q, vec3(127.1, 311.7, 74.7))) * 43758.5453)
+	return mix(mix(mix(H(e.xxx), H(e.yxx), f.x), mix(H(e.xyx), H(e.yyx), f.x), f.y), mix(mix(H(e.xxy), H(e.yxy), f.x), mix(H(e.xyy), H(e.yyy), f.x), f.y), f.z); }
+// folds: long ones that hang, finer ones at the joints
+float folds(vec3 p) { float a = n3(p * vec3(24.0, 7.0, 24.0) + own * 40.0), b = n3(p * vec3(52.0, 21.0, 52.0) + 7.0); return a * 0.68 + b * 0.32; }
+void bump(vec3 p, float h, inout vec3 n) { vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); n = normalize(abs(d) * n - clamp(g, -abs(d) * 0.9, abs(d) * 0.9)); }
+void fragment() {
+	vec3 c = tone * shade; float r = 0.86, sp = 0.35, near = rough ? 0.0 : 1.0 - smoothstep(6.0, 16.0, -VERTEX.z); bool cloth = part > 0.5 && part < 2.5 || part > 5.5;
+	if (cloth) {
+		if (part < 1.5 && (kind == 1 || kind == 4 || kind == 6 || kind == 10)) { float q = dice(own, 20.0); if (q < 0.22) c *= mix(1.0, 0.42, smoothstep(0.42, 0.5, abs(fract(at.y * 14.0) - 0.5) * 2.0)); else if (q < 0.4) { vec2 k = abs(fract(vec2(at.x, at.y) * 17.0) - 0.5) * 2.0; c *= mix(0.55, 1.0, 0.5 * smoothstep(0.45, 0.55, k.x) + 0.5 * smoothstep(0.45, 0.55, k.y)); } }
+		if (near > 0.0) { float f = folds(at); c *= mix(1.0, 0.86 + 0.28 * f, near); bump(VERTEX, f * 0.011 * near, NORMAL); c *= mix(1.0, 0.93 + 0.14 * n3(at * 700.0), near * near); }
+		RIM = 0.25; RIM_TINT = 0.6;
+	} else if (part < 0.5) { r = 0.52; sp = 0.4; SSS_STRENGTH = 0.0; c *= mix(1.0, 0.93 + 0.14 * n3(at * 220.0), near); } else if (part > 3.5 && part < 4.5) { r = 0.5; sp = 0.45; c *= mix(1.0, 0.6 + 0.8 * n3(at * vec3(420.0, 30.0, 420.0)), max(near, 0.35)); } else if (part > 2.5 && part < 3.5) { r = 0.5; }
+	else r = max(shade.r, shade.b) < 0.2 && at.y > 1.4 ? 0.12 : 0.55;
+	float wet = look_wet.y * (part < 0.5 ? 0.5 : 1.0); c *= mix(1.0, cloth ? 0.62 : 0.85, wet); r = mix(r, r * 0.62, wet);
+	ALBEDO = min(c, vec3(0.86)); ROUGHNESS = r; SPECULAR = sp;
+}

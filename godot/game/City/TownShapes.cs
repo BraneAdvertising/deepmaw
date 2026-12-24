@@ -33,10 +33,9 @@ public static class TownShapes
             float x = Mathf.Lerp(x0, x1, g.Range(0.25f, 0.75f)), z = Mathf.Lerp(z0, z1, g.Range(0.28f, 0.72f)), w = g.Range(0.7f, 2.2f), d = g.Range(0.7f, 1.8f), k = g.Range(0.9f, 2.4f); Box(m, V(x, y1, z), V(-w, 0, -d), V(x, y1, z), V(w, k, d), i == 0 ? Trim : Metal, Metal); if (i == 0) Box(m, V(x, y1, z), V(-w * 0.4f, k, -d * 0.4f), V(x, y1, z), V(-w * 0.4f + 0.12f, k + 4.5f, -d * 0.4f + 0.12f), Metal, Metal);
         }
     }
-    public const int Houses = 5;
     public static ArrayMesh House(int shape, bool near, Material mat)
     {
-        var m = new Mesher(); var g = new Rng((uint)(shape * 7 + 3)); const float e = 0.5f;
+        if (Core.Kind.Of(shape) is { } kind) return Own(kind, shape, near, mat); var m = new Mesher(); var g = new Rng((uint)(shape * 7 + 3)); const float e = 0.5f;
         switch (shape)
         {
             case 0: Tower(m, -e, -e, e, e, 0, 1, near, 5, g); if (near) { Ledge(m, -e, -e, e, e, 4.1f); } break;
@@ -54,16 +53,23 @@ public static class TownShapes
         }
         return m.Done(mat);
     }
+    /// <summary>A kind of core/City/Kinds.cs. Near: the untouched ruin itself, so that nothing changes at the first bite. Far: its blocks and the parts that make its outline.</summary>
+    static ArrayMesh Own(Core.Kind k, int shape, bool near, Material mat)
+    {
+        var m = new Mesher(); Vector3 size = new(k.W, k.H, k.D);
+        if (near)
+        {
+            var r = new Core.RuinMesh(); var h = new Core.House(0, new Core.Building { W = k.W, D = k.D, H = k.H, Shape = shape, Skin = k.Skins[0], Seed = 0.5f }); new Core.Ruin().Build(h, h.Cells, r);
+            for (int i = 0; i < r.Points; i++) { var f = (Core.Face)(int)r.Data[i * 4]; float what = f switch { Core.Face.Front => Wall, Core.Face.Roof => Flat, Core.Face.Metal => Metal, Core.Face.Slope => Pitched, Core.Face.Kit => Kit + r.Data[i * 4 + 3] * 0.99f, _ => Trim }; m.Vert(new Vector3(r.Pos[i * 3], r.Pos[i * 3 + 1], r.Pos[i * 3 + 2]) / size, new(r.Nor[i * 3], r.Nor[i * 3 + 1], r.Nor[i * 3 + 2]), 0, 0, 0, what); }
+            for (int i = 0; i < r.Corners; i += 3) m.Tri(r.Index[i], r.Index[i + 1], r.Index[i + 2]); return m.Done(mat);
+        }
+        foreach (var b in k.Blocks) Box(m, V(b.X0 / k.W, b.Y0 / k.H, b.Z0 / k.D), default, V(b.X1 / k.W, b.Y1 / k.H, b.Z1 / k.D), default, Wall, Flat);
+        foreach (var s in k.Stands) if (s.Far) Core.Ruin.Emit(s, 1, 1, (x, y, z, nx, ny, nz, c) => m.Vert(new Vector3(x, y, z) / size, new(nx, ny, nz), 0, 0, 0, Kit + (c + 0.5f) / 16 * 0.99f), m.Tri); return m.Done(mat);
+    }
+    const float Kit = 5;
     static void Ledge(Mesher m, float x0, float z0, float x1, float z1, float y)
     {
         Box(m, V(x0, 0, z1), V(-0.35f, y - 0.2f, 0), V(x1, 0, z1), V(0.35f, y + 0.12f, 0.35f), Trim, Trim, true); Box(m, V(x0, 0, z0), V(-0.35f, y - 0.2f, -0.35f), V(x1, 0, z0), V(0.35f, y + 0.12f, 0), Trim, Trim, true);
         Box(m, V(x0, 0, z0), V(-0.35f, y - 0.2f, 0), V(x0, 0, z1), V(0, y + 0.12f, 0), Trim, Trim, true); Box(m, V(x1, 0, z0), V(0, y - 0.2f, 0), V(x1, 0, z1), V(0.35f, y + 0.12f, 0), Trim, Trim, true);
-    }
-
-    /// <summary>What is left of a house: a heap over the unit square, one unit high.</summary>
-    public static ArrayMesh Heap(Material mat)
-    {
-        var m = new Mesher(); var g = new Rng(3); for (int i = 0; i < 70; i++) { float a = g.Range(0, Mathf.Tau), r = Mathf.Sqrt(g.Next()) * 0.52f, x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r, top = Mathf.Max(0.05f, (1 - r * 1.7f)) * g.Range(0.5f, 1), w = g.Range(0.5f, 2.2f), d = g.Range(0.4f, 1.6f), h = g.Range(0.15f, 0.9f); Box(m, V(x, top * 0.6f, z), V(-w, -h, -d), V(x, top, z), V(w, h, d), i % 3 == 0 ? Metal : Trim, i % 4 == 0 ? Flat : Trim); }
-        return m.Done(mat);
     }
 }

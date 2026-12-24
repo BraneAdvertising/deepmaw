@@ -24,7 +24,7 @@ public static class Tuning
     /// <summary>How long a player's jaws are drawn back (a Normal rival: 0.3): it starts at once, but biting without a thought is answered.</summary>
     public static float PlayerWind = 0.3f;
     // the heat ray: levels 1 to 3 differ in width most of all (the owner's wish: level 1 thin, level 3 thick)
-    public static readonly float[] RayWidth = { 0.12f, 0.24f, 0.44f }, RayDamage = { 0.066f, 0.082f, 0.098f }, RayDrain = { 0.26f, 0.22f, 0.18f };
+    public static readonly float[] RayWidth = { 0.25f, 0.4f, 0.6f }, RayDamage = { 0.066f, 0.082f, 0.098f }, RayDrain = { 0.26f, 0.22f, 0.18f };
     public const float RayPvp = 0.45f, RayFill = 0.2f, RayLock = 2.2f, RayBurnLimb = 0.21f;
     // the sweep
     public const float SweepDamage = 0.085f, SweepPerLevel = 0.03f, SweepPush = 8.5f;
@@ -62,7 +62,7 @@ public static class Tuning
 public sealed record Style(float Ring, float Pace, float CircleMin, float CircleMax, float HoldMin, float HoldMax, float Lunge, float Tell, float Second, float BackTime, float BackPace, float Flank, float Ray, float Sweep, float Meet, float Grit, bool Turns, float Blows)
 {
     /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
-    public static readonly float[] Might = { 1.147f, 1.185f, 1.090f, 0.655f };
+    public static readonly float[] Might = { 1.127f, 1.176f, 1.073f, 0.702f };
     static readonly Style[] all =
     {
         new(1.22f, 0.42f, 1.2f, 2.4f, 0.3f, 0.8f, 0.75f, 0.62f, 0.2f, 0.9f, 0.7f, 0, 0.5f, 0.7f, 0.55f, 1.2f, false, 0.25f),      // DEEPMAW bites and holds

@@ -38,7 +38,8 @@ public sealed class House
     public House(int id, in Building b)
     {
         Id = id; Shape = b.Shape; float w = b.W, d = b.D, h = b.H; const float s = 3.5f; Span = b.Skin >= 10 ? 3 : 4;
-        (Xs, Ys, Zs) = b.Shape switch
+        if (Kind.Of(b.Shape) is { } own) { float kx = w / own.W, kz = d / own.D, ky = h / own.H; Xs = Lines(Room, Array.ConvertAll(own.Lines(0), v => v * kx)); Ys = Lines(s, Array.ConvertAll(own.Lines(1), v => v * ky)); Zs = Lines(Room, Array.ConvertAll(own.Lines(2), v => v * kz)); }
+        else (Xs, Ys, Zs) = b.Shape switch
         {
             1 => (Lines(Room, 0, 0.12f * w, 0.25f * w, 0.75f * w, 0.88f * w, w), Lines(s, 0, 0.42f * h, 0.8f * h, h), Lines(Room, 0, 0.12f * d, 0.25f * d, 0.75f * d, 0.88f * d, d)),
             2 => (Lines(Room, 0, 0.55f * w, w), Lines(s, 0, 4.4f, 0.72f * h, h), Lines(Room, 0, 0.52f * d, d)),
@@ -47,8 +48,8 @@ public sealed class House
             _ => (Lines(Room, 0, w), Lines(s, 0, h), Lines(Room, 0, d)),
         };
         Nx = Xs.Length - 1; Ny = Ys.Length - 1; Nz = Zs.Length - 1; Cx = w / Nx; Cy = Ys[Ny] / Ny; Cz = d / Nz; X0 = b.X - w / 2; Y0 = b.Y; Z0 = b.Z - d / 2; int n = Nx * Ny * Nz; Cells = new byte[n]; Soot = new byte[n]; Burnt = new float[n];
-        for (int y = 0, k = 0; y < Ny; y++) for (int z = 0; z < Nz; z++) for (int x = 0; x < Nx; x++, k++) if (Inside(b.Shape, (Xs[x] + Xs[x + 1]) / (2 * w) - 0.5f, (Ys[y] + Ys[y + 1]) / 2, (Zs[z] + Zs[z + 1]) / (2 * d) - 0.5f, h)) { Cells[k] = 1; Whole++; }
-        Count = Whole; Was = (byte[])Cells.Clone();
+        for (int y = 0, k = 0; y < Ny; y++) for (int z = 0; z < Nz; z++) for (int x = 0; x < Nx; x++, k++) if (Within((Xs[x] + Xs[x + 1]) / (2 * w) - 0.5f, (Ys[y] + Ys[y + 1]) / 2, (Zs[z] + Zs[z + 1]) / (2 * d) - 0.5f)) { Cells[k] = 1; Whole++; }
+        Count = Whole; Was = (byte[])Cells.Clone(); bool Within(float x, float y, float z) => Kind.Of(Shape) is { } k ? k.Inside(x * k.W, y / h * k.H, z * k.D) : Inside(Shape, x, y, z, h);
     }
     static bool Inside(int shape, float x, float y, float z, float h)
     {
@@ -64,6 +65,8 @@ public sealed class House
     public bool Has(int x, int y, int z) => (uint)x < (uint)Nx && (uint)y < (uint)Ny && (uint)z < (uint)Nz && Cells[At(x, y, z)] != 0;
     public bool Solid(float x, float y, float z) => Has(Field(Xs, x - X0), Field(Ys, y - Y0), Field(Zs, z - Z0));
     public (float X, float Y, float Z) Middle(int k) { int y = k / Layer, r = k - y * Layer; int i = r % Nx, j = r / Nx; return (X0 + (Xs[i] + Xs[i + 1]) / 2, Y0 + (Ys[y] + Ys[y + 1]) / 2, Z0 + (Zs[j] + Zs[j + 1]) / 2); }
+    /// <summary>Where the last hit came from; what falls free falls away from it.</summary>
+    public float HitX, HitZ;
     /// <summary>Online: the rooms as the host has them.</summary>
     public void Become(int k, bool there) { if (Cells[k] != 0 == there) return; Cells[k] = (byte)(there ? 1 : 0); Count += there ? 1 : -1; Version++; }
     public bool Take(int k) { if (Cells[k] == 0) return false; Cells[k] = 0; Count--; Version++; return true; }

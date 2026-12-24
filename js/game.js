@@ -57,7 +57,7 @@ import { meleeClock } from './melee_feel.js'; import { meleeCam, meleeCamReset }
 import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
-import { primeMini } from './tiers/mini.js';   /* SPEED */
+import { SHARD_LIT } from './shards.js'; import { primeMini } from './tiers/mini.js';   /* SPEED */
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
 import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { gapOf } from './apart.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
@@ -123,9 +123,6 @@ const qcfg = (q) => ({ ...QD, sea: seaOver ?? SEAQ[q] ?? 1, ...(QUALITY[q] || QU
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
 const LADDER_DESKTOP = [{}, { pr: 0.85 }, { surf: 0 } /* SURFACES: rooms behind glass, mirrored houses, puddle mirrors */, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
 const LADDER_ULTRA = [{}, { pr: 0.85 }, { ssr: 0 }, { gi: 0 }, { pr: 0.7 }, { surf: 0, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }];   /* ULTRA: resolution first (the temporal filter hides most of it), then the mirrors, the bounce light, and on down the desktop ladder */
-/* SPEED: what costs script time, step by step (governor `cut`), measured at R 52: people and animals 4 ms a frame, building the next world ahead 3.6 ms. Those first, they do not show: half: people and animals away from
-   the monsters move every other frame; pre: share of the time for the next world while there is time; sim: how near far things begin to move in larger steps; then small props and the shadows of single houses */
-const CUTS = [{}, { half: 1, pre: 0.6 }, { half: 1, pre: 0.4, sim: 0.4, px: 2.5 }, { half: 1, pre: 0.3, sim: 0.25, px: 4, shadow: 'near' }], SHN = { all: 0, near: 1, off: 2 };
 const levelState = (lad, L) => { const s = {}; for (let i = 0; i <= L && i < lad.length; i++) Object.assign(s, lad[i]); return s; };
 // macrotask yield through a MessageChannel (setTimeout(0) is clamped to >= 4 ms once nested); falls back to setTimeout
 const yieldTask = (() => { let ch = null; const q = []; return () => new Promise((res) => { if (typeof MessageChannel === 'undefined') { setTimeout(res, 0); return; } if (!ch) { ch = new MessageChannel(); ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; } q.push(res); ch.port2.postMessage(0); }); })();
@@ -336,7 +333,7 @@ export class Game {
       this._stage = 'furnish'; progress(0.4, 'Furnishing every room…'); await yieldUI();
       this.fx = new FX(this.scene, Q); this.nukes = new Nukes(this); /* DESTROY-B4 */ this.fx.setScale(this.H * this.pr, 62 + (this.fovBonus || 0));
       this.grp = new THREE.Group(); this.scene.add(this.grp);
-      this.atlas = makeAtlas({ scale: Q.atlas, aniso: Q.aniso, release: Q.atlas < 1, night: this.world.moodKey === 'night' /* ---- NIGHT ---- lit windows with a halo */ }); this.city.setShadowMode(Q.bldShadow === 'near' ? 'near' : 'all');
+      SHARD_LIT.value = this.world.moodKey === 'night' ? 0.3 : 0; /* rubble by night */ this.atlas = makeAtlas({ scale: Q.atlas, aniso: Q.aniso, release: Q.atlas < 1, night: this.world.moodKey === 'night' /* ---- NIGHT ---- lit windows with a halo */ }); this.city.setShadowMode(Q.bldShadow === 'near' ? 'near' : 'all');
       if (this.scale.last > 0 && !cfg.attract) primeMini();   /* SPEED: the atlas of the next world's cities, painted here and not in one frame of play */
       this.city.attach(this.grp, this.atlas); this.city.setGlow(this.world.mood.glow, 0.55);
       const total = this.city.queue.length;
@@ -373,7 +370,7 @@ export class Game {
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
-    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.clash = null; /* a beam clash holds two monsters of the old match and its long pause */ this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
+    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.late = null; { const e = document.getElementById('lt-goal'); if (e) e.textContent = ''; } /* the goals of a late stage (js/tiers/late_play.js) belonged to the old match: a story chapter or an online match kept their line and their pay */ this.clash = null; this.slowT = 0; /* a beam clash holds two monsters of the old match and its long pause */ this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
       const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.max(60, 1.08 * gapOf(this, sR0, sR0 * Math.max(1, +rv.size || 1))) /* near, not beside: one could rise 21 m from a small hero */ / W.coastR(this.spawnAngles[0]) : rv && (cfg.mode === 'duel' || cfg.mode === 'free') && cfg.apart > 0 && this.tier === 0 ? (cfg.mode === 'free' && !(i % 2) ? -1 : 1) * Math.ceil(i / 2) * Math.max(cfg.apart, 16 * sR0) /* a colossus needs more room */ / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
@@ -827,7 +824,7 @@ export class Game {
     /* SPEED: a PC too starts where it ended, not at the top with 12 slow seconds */ { try { const s = JSON.parse(localStorage.getItem('dm_gov') || 'null'); if (s && s.q === this.quality && s.n === n) start = Math.max(0, Math.min(n - 1, s.lvl | 0)); } catch (e) { /* storage blocked */ } }
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
-    this.governor = new Governor({ levels: n, ks, vsyncMs: mob ? 1000 / this.displayHz : 1000 / 60, floor, start: Math.min(start, floor), onChange: (lvl, dir, why) => this.onGovChange(lvl, dir, why), ...(mob ? {} : { downFactor: 1.75, upFactor: 1.15, cpuFactor: 99, upCpuFactor: 99, cuts: CUTS.length - 1, onCut: (c, why) => { this.applyLevelState(); BB.mark('script cut ' + c + ' (' + why.slice(0, 40) + ')'); }, holdAgain: 30, memory: 1200, banBase: 90, banMax: 1200 /* SPEED: a level that failed is left alone for longer: half the changes on a borderline machine (tools/dev/gov_sim.mjs) */ }) });   // desktop ladder only changes the pixel ratio (GPU): a JS-heavy frame that still makes 60 fps must not cost resolution
+    this.governor = new Governor({ levels: n, ks, vsyncMs: mob ? 1000 / this.displayHz : 1000 / 60, floor, start: Math.min(start, floor), onChange: (lvl, dir, why) => this.onGovChange(lvl, dir, why), ...(mob ? {} : { downFactor: 1.75, upFactor: 1.15, cpuFactor: 99, upCpuFactor: 99, holdAgain: 30, memory: 1200, banBase: 90, banMax: 1200 /* SPEED: a level that failed is left alone for longer: half the changes on a borderline machine (tools/dev/gov_sim.mjs) */ }) });   // desktop ladder only changes the pixel ratio (GPU): a JS-heavy frame that still makes 60 fps must not cost resolution
     this.governor.cap = this.userCap || 0;   /* the player's own frame limit (js/prefs.js) outlives a new governor */
     this.prFactor = 1; this.applyLevelState();
   }
@@ -845,7 +842,7 @@ export class Game {
   saveGov() { this._govSaveAt = 0; try { localStorage.setItem('dm_gov', JSON.stringify({ q: this.quality, n: this.ladder.length, lvl: this.governor.level, hz: this.displayHz })); } catch (e) { /* storage blocked */ } }
   // push the level's settings onto the renderer / scene
   applyLevelState() {
-    const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q; const ct = CUTS[g ? g.cut | 0 : 0]; if (ct.px) st.px = Math.max(st.px || 0, ct.px); if (ct.shadow && !(SHN[st.shadow] >= SHN[ct.shadow])) st.shadow = ct.shadow; this.preK = ct.pre || 1; if (this.ents) { this.ents.simK = ct.sim || 1; this.ents.half = !!ct.half; }
+    const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q;
     const pf = st.pr ?? 1; if (pf !== this.prFactor) { this.prFactor = pf; this.applySize(); }
     const down = this.nextQ ? qcfg(this.nextQ) : Q; if (this.bloom) this.bloom.enabled = st.bloom !== false && !!down.bloom;
     if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false && !!down.ao; } /* LIGHT AND AIR: the haze stays when the AO goes */ if (this.ultra) { this.ultra.mirror = st.ssr === 0 ? 0 : 1; this.ao.bounce = st.gi === 0 ? 0 : 1; }   // ---- AO ---- the desktop ladder drops it with the resolution

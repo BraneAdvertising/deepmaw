@@ -4,7 +4,7 @@
 import glob, os, re, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../godot')); n = 0
 for p in sorted(glob.glob('assets/kaiju/*.webp.import')):
-    s = open(p).read(); normal, glow = '_normal' in p, '_emissive' in p
+    s = open(p).read(); normal, glow = '_normal' in p or '_torn' in p, '_emissive' in p
     t = re.sub(r'compress/mode=\d', 'compress/mode=2', s)
     t = re.sub(r'compress/high_quality=\w+', 'compress/high_quality=' + ('false' if normal or glow else 'true'), t)
     t = re.sub(r'compress/normal_map=\d', 'compress/normal_map=' + ('1' if normal else '2'), t)

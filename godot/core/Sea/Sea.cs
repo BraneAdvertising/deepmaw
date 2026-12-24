@@ -28,9 +28,10 @@ public sealed partial class Sea
     /// <summary>Height of the water at (x, z); over dry sand it is the height the water would have, compare it with the ground.</summary>
     public float Height(float x, float z, float time)
     {
-        float s = -island.Inland(x, z), open = Num.Smooth(4, 70, s), y = Tide;
+        float s = -island.Inland(x, z), u = -1; if (island.Beyond != null && MathF.Max(MathF.Abs(x), MathF.Abs(z)) > island.Half && island.Beyond.Coasts.At(x, z, out float near, out float at)) { s = near; u = at; }
+        float open = Num.Smooth(4, 70, s), y = Tide;
         if (open > 0) for (int i = 0; i < Count; i++) y += open * A[i] * MathF.Cos(K[i] * (Dx[i] * x + Dz[i] * z) - W[i] * time + P[i]);
-        return s > 130 ? y : y + Breaker(s, Bend(x, z), time, Along(x, z));
+        return s > 130 ? y : y + Breaker(s, Bend(x, z), time, u < 0 ? Along(x, z) : u);
     }
     /// <summary>The water that carries a body of this size: a big one lies across several waves and hardly feels the short ones.</summary>
     public float Under(float x, float z, float r, float time) => Height(x, z, time) / (1 + 0.03f * r * r);
