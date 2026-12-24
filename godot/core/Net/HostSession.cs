@@ -102,6 +102,7 @@ public sealed class HostSession
     private void Hello(int peer, ref BitReader r)
     {
         int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (r.Bad) return;
+        if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (_g[s].In && _g[s].Token == token) { if (_g[s].Peer == peer) return; int was = _g[s].Peer; Leave(_g[s], true); _net.Drop(was); }   // it noticed the cut line sooner than this side
         Guest? seat = null; if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Token == token) seat = _g[s];   // back after a lost line: the old place
         if (seat == null && ver == NetConst.Version && !Closed) { for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
         var w = new BitWriter(_out);

@@ -81,7 +81,7 @@ The host chooses mode, hour, weather, rivals and length before it opens the lobb
 | Free | 2 to 4, 0 to 3 rivals | as Feast | as Feast |
 | Last | 3 or 4, 0 to 3 rivals | out, watches the others | one left, no player left, or 12 minutes |
 
-A host who leaves ends the match with a result for all. If its program dies, each guest shows what it knew. A guest whose line is cut is waited for 60 s; one who says goodbye is gone at once. Fewer than two people: over. New players may come into a running Feast or Free, not into Duel or Last. When all say yes at the end, the same people play again in a new world.
+A host who leaves ends the match with a result for all. If its program dies, each guest shows what it knew. A guest whose line is cut is waited for 60 s; its program knocks again by itself every 8 s for 40 s (`Rejoining`), builds the world anew and plays on; checked with real programs, a cut of 18 s in a duel (PARTY=cut). One who says goodbye is gone at once. Fewer than two people: over. New players may come into a running Feast or Free, not into Duel or Last. When all say yes at the end, the same people play again in a new world.
 
 For an interface, the same on every PC:
 - `OnlineGame`: `Party`, `Rules` (the WorldSim, null without a match), `Me`, `Watched`, `Round` (counts up with a rematch: the world is a new one then), `HostGone`; to call: `Host(PartySetup)`, `Yes` (ready, later rematch), host only `StartMatch()`. `OwnPages = false` keeps the plain pages of `PartyPages.cs` away.

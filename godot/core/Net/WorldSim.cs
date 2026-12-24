@@ -92,6 +92,7 @@ public sealed partial class WorldSim : INetSim
     /// <summary>Guest, once per picture before drawing: the world's monsters as the session shows them. Previous and present place are the same, so the views need no change.</summary>
     public void Show(GuestSession g)
     {
+        if (g.Latest.Tick < 0) return;   // no word about anybody yet: a body made now would be of the wrong species, in the middle of the island
         World.At((long)g.ViewTick); if (World.Isles != null) { World.Isles.Follows = true; World.Isles.Step(World, 0); } World.Life?.Step(World, 0); double now = g.ViewTick; float passed = (float)Math.Clamp((now - _shownAt) / NetConst.Rate, 0, 0.25); _shownAt = now; int view = (int)Math.Floor(now); TownFollows(view, g.CompleteTo);   // ships, and what goes with a swallowed island: from the clock and the list, as on the host
         Own = g.Actor; _from = g; for (int i = 0; i < NetConst.MaxActors; i++)
         {
