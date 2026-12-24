@@ -4980,3 +4980,14 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+
+## 2026-12-24 Port, ONLINE lane, step 13: chapters 9 and 10 for two, street furniture, rubble and the bitten helicopter on guests (branch h33/online)
+
+- **Goal (lead session):** pictures of chapters 4 to 8 on a guest; chapters 9 and 10 for two; a bitten helicopter that is held on the guest's side too.
+- **Chapters 9 and 10 for two** (`core/Modes/Match.cs` Second, Mates, Return; `core/Story/Titans.cs`, `Voyage.cs`, `StoryRun.cs` Catch; `core/Modes/Pilot.cs`; `core/Net/StoryNet.cs`; `game/Story/StoryGame.cs` Together = 10): who is swallowed comes back beside the other after six seconds, the third time it is lost. The screen of the swallowed one says so. net_test `titans` (seeds 7, 9), `isles` (seeds 1, 2, 3, 7), `gulped`: won on both PCs with the same scenes, goals, lines and news; the clocks agree. Before the smaller one was helped to catch up, one of four pairs lost chapter 10; after it none, and nobody was swallowed.
+- **Helicopter:** the word of the wreck puts it into the biter's jaws on every PC (`core/Net/ArmyNet.cs` Act), and it no longer flies on beside itself for a moment. net_test `forces`: held at the same step on both guests.
+- **Benches, bins, signs** never fell on a guest, and rubble trodden flat by others stood on: both now follow from the bodies a guest sees (`WorldSim.Trodden`). net_test `houses`: 0 to 6 of 52 to 128 things differ, no lump of rubble does. What fell before a late guest came still stands on its PC.
+- **Clock of a chapter** on a slow guest: showed 0:04 after two minutes, now the host's.
+- **Pictures:** PICS
+- **net_test, whole**, on be423d88: 540 passed, 0 failed. After the merge of 21:36 UTC: `isles` again, 0 failed.
+- **Not verified:** chapters 9 and 10 with people; the held helicopter in a drawn picture on a guest; a real card, two computers.
