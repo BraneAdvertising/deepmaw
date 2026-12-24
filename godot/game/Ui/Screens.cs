@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Deepmaw.Core;
 using Deepmaw.Core.Modes;
+using Deepmaw.Core.Progress;
 
 namespace Deepmaw.Ui;
 
@@ -61,14 +62,16 @@ public abstract partial class ColumnScreen : Control
 public partial class TitleScreen : ColumnScreen
 {
     public Action<MatchSetup> Start; public Action Quit; readonly Dictionary<ModeKind, Picks> picks = new();
-    /// <summary>Starts a chapter by its id at a difficulty. The story comes later in the port: its item is shown only when this is set.</summary>
-    public Action<string, string> Story;
+    /// <summary>Starts a chapter by its id. The item is shown when this is set and a chapter can be played (StoryMap, Chapter.Ready), or with AllChapters (demo).</summary>
+    public Action<string> Story; public bool AllChapters;
+    /// <summary>The save; the demo puts one of its own here, which is never written.</summary>
+    public Profile Mine; Profile Now => Mine ?? Progress.Keep.Now; void Keep() { if (Mine == null) Progress.Keep.Save(); } bool Can(Chapter c) => AllChapters || c.Ready;
     /// <summary>Online: "host" or an address, the monster, the number of seats; null = the item is not shown. LeftTogether: the player went away from that page.</summary>
     public Action<string, string, int> Together; public Action LeftTogether;
     public override void _Ready() { base._Ready(); Home(); }
     public void Home() => Root(() =>
     {
-        Title("", true); Body.AddThemeConstantOverride("separation", 8); if (Story != null) Item("Story", () => Go(StoryPage), 66, Chapters.Started ? $"Chapter {Chapters.Current.N}, {Chapters.Current.Title}" : "Thirteen chapters, from the shallows to the end of everything"); Item("Hunt", () => Go(Modes), Story != null ? 46 : 66, "Duel, Feast, Free Play, Survival"); if (Together != null) Item("Together", OpenTogether, 46, "Two to four players, each on their own computer"); Item("Settings", () => Go(ShowSettings), 24); Item("How to play", () => Go(ShowHowTo), 24); Item("Quit", () => Quit?.Invoke(), 24);
+        Title("", true); Body.AddThemeConstantOverride("separation", 8); bool story = Story != null && Array.Exists(StoryMap.Chapters, Can); if (story) { var c = StoryMap.Current(Now); Item("Story", () => Go(StoryPage), 66, Now.Done.Count > 0 ? $"Chapter {c.N}: {c.Title}" : "Thirteen chapters, from the shallows to the end of everything"); } Item("Hunt", () => Go(Modes), story ? 46 : 66, "Duel, Feast, Free Play, Survival"); if (Together != null) Item("Together", OpenTogether, 46, "Two to four players, each on their own computer"); Item("Settings", () => Go(ShowSettings), 24); Item("How to play", () => Go(ShowHowTo), 24); Item("Quit", () => Quit?.Invoke(), 24); if (Mine == null && !Progress.Keep.Safe) Body.Add(UiStyle.Text("Your progress cannot be saved: the disk is full or closed to the game.", 15, 700, UiStyle.Amber, true));
     });
     void Modes() { Title("Hunt"); Item("Duel", () => Setup(ModeKind.Duel, "Duel"), 34, "Outgrow one rival and swallow it before it swallows you"); Item("Feast", () => Setup(ModeKind.Feast, "Feast"), 34, "No rivals. Eat as much as you can before the clock runs out"); Item("Free Play", () => Setup(ModeKind.Free, "Free Play"), 34, "Choose the rivals, their number and your size"); Item("Survival", () => Setup(ModeKind.Survival, "Survival"), 34, "You are a person in the street. Stay out of sight until the helicopter comes"); }
     public void OpenSettings(int page = 0) { Go(ShowSettings); Settings.Open(page); Settings.FocusFirst(); }
@@ -81,10 +84,10 @@ public partial class TitleScreen : ColumnScreen
     // ---- the story: continue on top, every chapter below it
     void StoryPage()
     {
-        Title("Story"); var now = Chapters.Current; var go = Body.Add(Main(Chapters.Started ? $"CONTINUE: {now.N}. {now.Title.ToUpper()}" : "START CHAPTER 1", "continue")); go.Pressed += () => Story?.Invoke(now.Id, Chapters.Level);
-        var f = Body.Add(new VBoxContainer()); f.AddThemeConstantOverride("separation", 6); f.Add(UiStyle.Text("Difficulty", 14, 750, UiStyle.Dim)); f.Add(new Choice(new[] { ("Easy", "Easy"), ("Normal", "Normal"), ("Hard", "Hard") }, Chapters.Level, x => Chapters.Level = x));
-        var v = Scroll(Body); string act = ""; foreach (var c in Chapters.All) { if (c.Act != act) { act = c.Act; var h = UiStyle.Text(act, 14, 750, UiStyle.Amber); h.CustomMinimumSize = new Vector2(0, 24); h.VerticalAlignment = VerticalAlignment.Bottom; v.Add(h); } v.Add(new ChapterRow(c, () => Story?.Invoke(c.Id, Chapters.Level))); }
-        if (!Chapters.Started) return; var over = Body.Add(new Button { Text = "Start over", Name = "over", SizeFlagsHorizontal = SizeFlags.ShrinkBegin }); bool sure = false; over.Pressed += () => { if (!sure) { sure = true; over.Text = "Press again to lose your place in the story"; return; } Chapters.Forget(); Back(); Go(StoryPage); };
+        var p = Now; var now = StoryMap.Current(p); bool begun = p.Done.Count > 0; Title("Story"); var go = Body.Add(Main(!Can(now) ? "COMING LATER" : begun ? $"CONTINUE: {now.N}. {now.Title}" : "START CHAPTER 1", "continue")); go.Disabled = !Can(now); go.Pressed += () => Story?.Invoke(now.Id); Body.Add(UiStyle.Text(now.Aim, 16, 650, UiStyle.Bone, true));
+        var f = Body.Add(new VBoxContainer()); f.AddThemeConstantOverride("separation", 6); f.Add(UiStyle.Text("Difficulty", 14, 750, UiStyle.Dim)); f.Add(new Choice(new[] { ("Easy", "Easy"), ("Normal", "Normal"), ("Hard", "Hard") }, p.StoryLevel.ToString(), x => { p.StoryLevel = Enum.Parse<Level>(x); Keep(); }));
+        var v = Scroll(Body); int act = 0; foreach (var c in StoryMap.Chapters) { if (c.Act != act) { act = c.Act; var t = StoryMap.Acts[act - 1]; var h = UiStyle.Text(t[0] + t[1..].ToLower(), 14, 750, UiStyle.Amber); h.CustomMinimumSize = new Vector2(0, 24); h.VerticalAlignment = VerticalAlignment.Bottom; v.Add(h); } v.Add(new ChapterRow(c, StoryMap.Of(p, c), Can(c), () => Story?.Invoke(c.Id))); }
+        if (!begun) return; var over = Body.Add(new Button { Text = "Start over", Name = "over", SizeFlagsHorizontal = SizeFlags.ShrinkBegin }); bool sure = false; over.Pressed += () => { if (!sure) { sure = true; over.Text = "Press again to lose your place in the story"; return; } Rewards.NewStory(p); Keep(); Back(); Go(StoryPage); };
     }
 
     // ---- together: host, matches found in this house, an address
@@ -95,9 +98,9 @@ public partial class TitleScreen : ColumnScreen
     public void TogetherSays(string s) { if (status != null && IsInstanceValid(status)) { status.Text = s; status.Visible = s.Length > 0; } }
     void TogetherPage()
     {
-        Title("Together"); void H(string t) => Body.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); Body.AddThemeConstantOverride("separation", 9); H("Your monster"); Body.Add(new Faces(false, friendHero, x => friendHero = x));
-        H("Players"); Body.Add(new Choice(new[] { ("2", "2"), ("3", "3"), ("4", "4") }, seats.ToString(), x => seats = int.Parse(x))); var host = Body.Add(Main("HOST A MATCH", "host")); host.Pressed += () => { TogetherSays("Opening the match\u2026"); Together?.Invoke("host", friendHero, seats); };
-        H("Matches in this house"); found = Body.Add(new VBoxContainer()); shown = -1; finder?.Dispose(); finder = new(false); H("Or a friend's address"); var row = Body.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 8); var a = row.Add(new LineEdit { Name = "address", PlaceholderText = "192.168.1.20", Text = typed, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 46), MaxLength = 80 }); var join = row.Add(new Button { Text = "Join", Name = "join", CustomMinimumSize = new Vector2(110, 0) });
+        Title("Together"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void H(string t) => page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); H("Your monster"); page.Add(new Faces(false, friendHero, x => friendHero = x));
+        H("Players"); page.Add(new Choice(new[] { ("2", "2"), ("3", "3"), ("4", "4") }, seats.ToString(), x => seats = int.Parse(x))); var host = page.Add(Main("HOST A MATCH", "host")); host.Pressed += () => { TogetherSays("Opening the match\u2026"); Together?.Invoke("host", friendHero, seats); };
+        H("Matches in this house"); found = page.Add(new VBoxContainer()); shown = -1; finder?.Dispose(); finder = new(false); H("Or a friend's address"); var row = page.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 8); var a = row.Add(new LineEdit { Name = "address", PlaceholderText = "192.168.1.20", Text = typed, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 46), MaxLength = 80 }); var join = row.Add(new Button { Text = "Join", Name = "join", CustomMinimumSize = new Vector2(110, 0) });
         void Typed() { typed = a.Text.Trim(); if (typed.Length == 0) { TogetherSays("Type the address your friend sees in the pause menu."); return; } Join(typed); } a.TextSubmitted += _ => Typed(); join.Pressed += Typed; status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false;
     }
     void Join(string to) { TogetherSays("Connecting\u2026"); Together?.Invoke(to, friendHero, 0); }
@@ -135,12 +138,12 @@ public partial class TitleScreen : ColumnScreen
 /// <summary>One chapter in the list: number, name, its line, and whether it is done or still closed.</summary>
 public partial class ChapterRow : Button
 {
-    readonly Chapters.Chapter c; readonly bool open, done;
+    readonly Chapter c; readonly bool open, done;
     public ChapterRow() { }
-    public ChapterRow(Chapters.Chapter c, Action start) { this.c = c; open = Chapters.IsOpen(c); done = Chapters.IsDone(c.Id); Name = "ch_" + c.Id; CustomMinimumSize = new Vector2(0, 52); Disabled = !open; FocusMode = open ? FocusModeEnum.All : FocusModeEnum.None; Pressed += start; }
+    public ChapterRow(Chapter c, Place place, bool can, Action start) { this.c = c; open = place != Place.Locked && can; done = place == Place.Done; Name = "ch_" + c.Id; CustomMinimumSize = new Vector2(0, 52); Disabled = !open; FocusMode = open ? FocusModeEnum.All : FocusModeEnum.None; Pressed += start; }
     public override void _Draw()
     {
-        float a = open ? 1 : 0.42f, y = Size.Y / 2; void T(string t, float x, float at, int size, int w, Color k, HorizontalAlignment how = HorizontalAlignment.Left, float wide = -1) => DrawString(UiStyle.Font(w), new Vector2(x, at), t, how, wide, size, new Color(k, k.A * a)); T($"{c.N}", 0, y + 8, 22, 900, UiStyle.Bone, HorizontalAlignment.Center, 48); T(c.Title, 54, y - 2, 17, 850, Colors.White); T(c.Line, 54, y + 17, 13, 600, UiStyle.Dim);
+        float a = open ? 1 : 0.42f, y = Size.Y / 2; void T(string t, float x, float at, int size, int w, Color k, HorizontalAlignment how = HorizontalAlignment.Left, float wide = -1) => DrawString(UiStyle.Font(w), new Vector2(x, at), t, how, wide, size, new Color(k, k.A * a)); T($"{c.N}", 0, y + 8, 22, 900, UiStyle.Bone, HorizontalAlignment.Center, 48); T(c.Title, 54, y - 2, 17, 850, Colors.White); T(c.Sub, 54, y + 17, 13, 600, UiStyle.Dim);
         if (done) { var m = new Vector2(Size.X - 26, y); DrawPolyline(new[] { m + new Vector2(-7, 0), m + new Vector2(-2, 6), m + new Vector2(8, -6) }, UiStyle.Lure, 3, true); } else if (!open) { var m = new Vector2(Size.X - 26, y + 3); DrawRect(new Rect2(m - new Vector2(7, 4), new Vector2(14, 11)), new Color(UiStyle.Bone, 0.42f)); DrawArc(m - new Vector2(0, 4), 4.5f, Mathf.Pi, Mathf.Tau, 12, new Color(UiStyle.Bone, 0.42f), 2, true); }
     }
 }
@@ -175,7 +178,9 @@ public partial class PauseScreen : ColumnScreen
 
 public sealed class EndResult { public string Title = "Victory", Line = ""; public bool Won = true; public float HeightM; public int Eaten; public string Time = ""; public List<(string, string)> More = new(); public string Score = ""; public bool Best; public int Stars; public List<(string Text, bool Done)> Goals = new();
     /// <summary>The three big numbers; null = height, things eaten, time.</summary>
-    public (string, string)[] Big; }
+    public (string, string)[] Big;
+    /// <summary>What this match brought that is new, in one line.</summary>
+    public string News = ""; }
 
 /// <summary>The end of a match: the result, three big numbers, the rest small.</summary>
 public partial class EndScreen : Control
@@ -185,7 +190,7 @@ public partial class EndScreen : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Theme = UiStyle.Theme(); foreach (var c in GetChildren()) c.QueueFree(); this.Add(new ColorRect { Color = new Color(0, 0.01f, 0.02f, 0.62f) }).SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var mid = this.Add(new CenterContainer()); mid.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); var p = mid.Add(new PanelContainer { CustomMinimumSize = new Vector2(720, 0) }); p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.012f, 0.04f, 0.055f, 0.95f), 4, UiStyle.Faint, 1, 40, 32)); var v = p.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 12);
-        v.Add(UiStyle.Text(r.Title.ToUpper(), 60, 900, r.Won ? UiStyle.Gold : UiStyle.Red)); if (r.Line.Length > 0) v.Add(UiStyle.Text(r.Line, 19, 650, UiStyle.Bone, true)); if (r.Goals.Count > 0) { var st = v.Add(new Block { CustomMinimumSize = new Vector2(0, r.Goals.Count * 27) }); st.Paint = b => { for (int i = 0; i < r.Goals.Count; i++) { bool d = r.Goals[i].Done; b.Star(new Vector2(11, 14 + i * 27), 11, d ? UiStyle.Gold : UiStyle.Faint); b.Say(r.Goals[i].Text, 32, 20 + i * 27, 16, 700, d ? Colors.White : UiStyle.Dim); } }; } var big = v.Add(new HBoxContainer()); foreach (var (n, t) in r.Big ?? new[] { ("Final height", UiSettings.Length(r.HeightM)), ("Things eaten", $"{r.Eaten:N0}"), ("Time", r.Time) }) { var c = big.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); c.AddThemeConstantOverride("separation", 0); c.Add(UiStyle.Text(t, 36, 900, Colors.White)); c.Add(UiStyle.Text(n, 14, 600, UiStyle.Dim)); }
+        v.Add(UiStyle.Text(r.Title.ToUpper(), 60, 900, r.Won ? UiStyle.Gold : UiStyle.Red)); if (r.Line.Length > 0) v.Add(UiStyle.Text(r.Line, 19, 650, UiStyle.Bone, true)); if (r.News.Length > 0) v.Add(UiStyle.Text(r.News, 17, 800, UiStyle.Lure, true)); if (r.Goals.Count > 0) { var st = v.Add(new Block { CustomMinimumSize = new Vector2(0, r.Goals.Count * 27) }); st.Paint = b => { for (int i = 0; i < r.Goals.Count; i++) { bool d = r.Goals[i].Done; b.Star(new Vector2(11, 14 + i * 27), 11, d ? UiStyle.Gold : UiStyle.Faint); b.Say(r.Goals[i].Text, 32, 20 + i * 27, 16, 700, d ? Colors.White : UiStyle.Dim); } }; } var big = v.Add(new HBoxContainer()); foreach (var (n, t) in r.Big ?? new[] { ("Final height", UiSettings.Length(r.HeightM)), ("Things eaten", $"{r.Eaten:N0}"), ("Time", r.Time) }) { var c = big.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); c.AddThemeConstantOverride("separation", 0); c.Add(UiStyle.Text(t, 36, 900, Colors.White)); c.Add(UiStyle.Text(n, 14, 600, UiStyle.Dim)); }
         var g = v.Add(new GridContainer { Columns = 2 }); g.AddThemeConstantOverride("h_separation", 34); g.AddThemeConstantOverride("v_separation", 8); void Line(Node to, string a, string b, int size) { var h = to.Add(new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); var l = h.Add(UiStyle.Text(a, 15, 600, UiStyle.Dim)); l.SizeFlagsHorizontal = SizeFlags.ExpandFill; h.Add(UiStyle.Text(b, size, 800, Colors.White)); }
         foreach (var (a, b) in r.More) Line(g, a, b, 16); if (r.Score.Length > 0) { v.Add(new ColorRect { Color = UiStyle.Faint, CustomMinimumSize = new Vector2(0, 1) }); Line(v, r.Best ? "Score, a new best" : "Score", r.Score, 26); }
         var row = v.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 10); first = row.Add(Btn("Play again", true)); first.Pressed += () => { if (age > 0.6) Again?.Invoke(); }; var m = row.Add(Btn("Main menu", false)); m.Pressed += () => { if (age > 0.6) Menu?.Invoke(); }; age = 0; Visible = true; first.CallDeferred(Control.MethodName.GrabFocus);

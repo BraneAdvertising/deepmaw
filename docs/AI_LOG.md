@@ -1976,3 +1976,34 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - The proof compared worlds at different moments (a digesting monster still grows and eats): it now compares after equally many changes.
 - tools/port/net_demo.sh removed (the real project exists).
 - Tests: net_test all passed; net_proof REAL=1 all passed three times. With the stand-in world: all passed once.
+## 2026-12-24 · modes lane (h33/modes) · the port's progress: save file, medals, rewards, story map
+**Goal (from the lead session):** core/Progress and game/Progress: a save that survives a half-written file, medals and their conditions, end-of-match rewards, the story chapters as data for the interface.
+**Merged** origin/port/next (conflicts in this log and godot/test/Program.cs: both sides kept; the two checks there were the same in another order).
+**New**
+- `godot/core/Progress/SafeFile.cs`: writes beside the old file, pushes it to the disk, then changes the names; the version before stays as .bak, a broken one is put aside as .broken and never becomes the backup. The reader takes the first whole one of file, .new, .bak.
+- `Profile.cs`: records per mode, medals, who beat whom, monsters earned, chapters done and how the hero enters the next one. Nonsense in the file becomes "nothing yet"; what a newer version wrote is kept.
+- `Rewards.cs`: what a finished match or chapter adds and what of it is news. Medals add up over matches (the web kept only the best match). A win on Hard now gives its medal (the end screen shows another goal in that place, so it could never be earned).
+- `StoryMap.cs`: the 13 chapters; texts, goals and sizes were taken from the running web code by a script, not typed. Places on the map are a first guess. `Ready` is false for all: no chapter can be played in the port yet.
+- `godot/game/Progress/Keep.cs`: where the file is (user://progress.json). Pictures and the bot do not touch it, except with --saveas=<file>.
+- `godot/test/modes/ProgressChecks.cs`: 14 checks, run with the others.
+**Changed, created by others:** `godot/game/Ui/GameLink.cs`: Finish asks Keep for the news; its own best.cfg is gone (old scores are taken over once).
+**Decisions for the lead:** (1) settings stay in settings.cfg: they belong to the computer, progress to the player. (2) The web locks no monster. The profile records which ones were earned (swallow one, or win FISSION / THREE TITANS), nothing is locked by it.
+**Tests:** godot/test/modes "all passed" (27 checks, 14.6 s beside another program); godot/test 13 PASS; DEEPMAW.csproj builds without warnings; one bot duel in the engine ran to its end by the clock and wrote the file with the right mode, win, score, height and medal.
+**Not verified:** a real power cut (cut-off files were made by hand, at every seventh byte), Windows and macOS (renaming over a file is done differently there), reading an old best.cfg, the save read again by a second start of the engine, Survival's and a chapter's end in the engine, how the news look on the end screen (no words yet). A checkpoint inside a chapter is not stored.
+**Commit:** 64aef81 and the one with this entry.
+**Checked afterwards:** the engine was started again with that save cut off after 300 bytes and a whole .bak beside it: it read the .bak, wrote a whole file equal to the one before, and kept the broken one as .broken. (So "read again by a second start" above is verified; this start was a picture run with --uishot --end.)
+
+## 2026-12-24 Port, interface lane (branch h33/ui): Survival on foot, story list, Together page, one score scale
+- Goal (lead): Survival in the menu, then the story's chapter list, then a page to host and join; the score smaller and on the same scale in all modes (a good five-minute match near 10,000).
+- Merged: port/next, h33/modes (64aef81 and later), h33/online (ae41372).
+- New: godot/game/Modes/SurvivalGame.cs (core/Modes/Survival on the screen; houses, person, cars, lids and helicopter are STAND-INS of plain shapes; monsters walk through the houses). Set-up, HUD, coach lines, words and end screen for it.
+- Story page from core/Progress/StoryMap (list, difficulty, continue, start over with a second press). It is NOT in the game's menu yet, because no chapter is Ready; the demo shows it.
+- Together page in the menu; matches online have the real HUD, a menu that does not stop the match, and the way back with the reason in words.
+- Score: core/Sim/Frenzy.cs. A plain factor did not do: the old score counted a meal's share of the own mass, so nearly all of it came in the first two minutes. Now a meal counts by its own size (mass to the power 0.4, times 8, times the frenzy), a rival 500 times the frenzy. Medians of 24 matches a mode with the modes' test player (skill 0.3) after 5 minutes: Duel 7,300 (only 5 matches lasted so long), Feast 13,400, Free Play 9,000. Best scores kept from before are on the old scale.
+- End screen: what is new (first win over a species, fastest win, tallest, first time for a goal), from Progress.Keep. Settings are written with SafeFile now.
+- Files of other lanes changed: godot/game/Net/OnlineGame.cs (fields for the menu, Leave, _ExitTree; agreed with the online lane), core/Monster/Monster.cs (Gain gives the frenzy the mass), test/Program.cs.
+- Tests on the final code: interface demo 45 checks PASS. godot/test 13 PASS and godot/test/modes all passed ran before the last change, which was only the layout of the Together page. Host and guests as programs of their own through the menu, without a screen: joined, 19 s together, host left, reason shown; dead address and full match said so.
+- FAILS, not from this lane: tools/port/net_proof.js REAL=1 EXTRA="--r=3" 60 30 3, "inputs missing at their turn" about 100 %, on the online lane's own ae41372 as well (3 of 3 runs). And a guest that really draws (software card, very slow) lost the host after 4 and 12 s, twice of two; without drawing it stays. Both reported to the online lane.
+- Pictures: docs/art/port/ui_survival.jpg, ui_story_together.jpg.
+- Not verified: anything played by hand, Survival's feel and camera with a mouse, flare / alarm / manhole / dive by eye, a real gamepad, two real computers, a real graphics card, sound, the news line after a real match (only in the demo), a crash while settings are written.
+- Not done: the settings page's graphics levels. game/Look/Levels.cs is not pushed by the core lane yet (h33/pc d042b64 has only the speed test's); the call goes into UiSettings.Apply.
