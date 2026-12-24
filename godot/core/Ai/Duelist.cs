@@ -139,6 +139,7 @@ public sealed class Duelist
     static bool Shore(World w, Monster m, Monster o, ref float want)
     {
         if (m.Depth > 0.6f * m.R && o.Depth > 0.4f * o.R) return false;   /* both swim: then they fight there, and do not turn home in the middle of it */
+        if (o.Depth > 0.3f * o.R && MathF.Cos(Num.AngDiff(want, MathF.Atan2(o.X - m.X, o.Z - m.Z))) > 0.25f) return false;   /* forward to a foe that stands in the water: whoever stood half a body deep was safe, the rival trod to and fro on the beach for ever */
         if (m.R > 45) return false;   /* from 100 m up the sea is no obstacle, and home may be far away or eaten */ float s = 3 * m.R; if (w.Island.HeightAt(m.X + MathF.Sin(want) * s, m.Z + MathF.Cos(want) * s) > -0.4f * m.R) return false; float home = MathF.Atan2(-m.X, -m.Z); if (MathF.Cos(Num.AngDiff(want, home)) > 0.2f) return false; want += Num.AngDiff(want, home) * 0.7f; return true;
     }
 }
