@@ -1,0 +1,28 @@
+// MEDALS AND RECORDS of the four hunt modes. A match can earn three stars; the end screen names all three, the missing ones too: that is what the next match is for. The best result of a mode is kept in
+// dm_medals ({ mode: { stars, n, ... } }) and stands on the mode's button in the menu. Offline only. Reads the game when it ends; costs nothing while it runs except two counters.
+import { remember, memory } from './instinct.js';
+const KEY = 'dm_medals', store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+/** what goes on in a match that nobody else counts */
+export class Medals {
+  constructor(g) { this.g = g; const c = g.cfg; this.on = !!c && !c.story && !g.net && !c.net && !c.attract; this.falls = 0; this.minHp = 1; this.under = false; this.down = false; this.took = 0; }
+  tick() { if (!this.on) return; const P = this.g.player; if (!P) return; const d = P.downed > 0; if (d && !this.down) this.falls++; this.down = d; if (P.alive && P.hp < this.minHp) this.minHp = P.hp; if (!P.human) for (const m of this.g.monsters) if (m !== P && m.alive && m.R > 1.1 * P.R) this.under = true; }
+  /** three things to do in this mode: [text, done, how it went] */
+  goals(res) {
+    const g = this.g, c = g.cfg, win = res.kind === 'victory', E = g.events ? g.events.stat : {}, hard = (c.rivals || []).some((r) => r.diff === 'hard' || r.diff === 'brutal'), t = res.time;
+    if (c.mode === 'survival') { const s = res.surv || {}, out = !!s.evac; return [['Outlast the clock', out || win, mmss(t)], ['Reach the helicopter', s.evac === 'escaped', ''], ['Never lose half your health', this.minHp > 0.5 && out, Math.round(100 * this.minHp) + ' %']]; }
+    if (c.mode === 'duel') return [['Swallow your rival', win && g.player.kills > 0, ''], ['Never be knocked down', win && this.falls === 0, this.falls ? this.falls + (this.falls > 1 ? ' falls' : ' fall') : ''], hard ? ['Inside five minutes', win && t < 300, mmss(t)] : ['Win on Hard or Brutal', false, '']];
+    if (c.mode === 'solo') { const full = c.reach && c.reach !== 'city'; return full ? [['Leave the island', (res.tierInfo && res.tierInfo.reached) > 0, ''], ['Win five events', (E.mine | 0) + (E.done | 0) >= 5, `${Math.min(5, (E.mine | 0) + (E.done | 0))} of 5`], ['Eat it all', win, '']] : [['Eat half the island', res.pct >= 0.5, Math.round(100 * res.pct) + ' %'], ['Win five events', (E.mine | 0) + (E.done | 0) >= 5, `${Math.min(5, (E.mine | 0) + (E.done | 0))} of 5`], ['Eat it all inside seven minutes', win && t < 420, win ? mmss(t) : '']]; }
+    const n = (c.rivals || []).length; if (!n) return null; return [['Be the last or the largest', win, ''], ['Swallow every rival yourself', g.player.kills >= n, `${g.player.kills} of ${n}`], ['Never be knocked down', win && this.falls === 0, this.falls ? this.falls + (this.falls > 1 ? ' falls' : ' fall') : '']];
+  }
+  /** Game.endScreen, after HUD.showEnd: the stars on the card, the record in the store */
+  show(res) {
+    if (!this.on || this.done) return; this.done = true; const g = this.g, L = this.goals(res); remember(g, res.kind); const box = document.getElementById('e-stats'); if (!L || !box) return; const k = g.cfg.mode, all = store.get(), r = all[k] || { stars: 0, n: 0, wins: 0 }, s = L.filter((x) => x[1]).length, best = s > r.stars; r.n++; if (res.kind === 'victory') { r.wins++; if (k !== 'survival' && !(res.time >= r.fast)) r.fast = Math.round(res.time); } r.stars = Math.max(r.stars, s); all[k] = r; store.set(all); this.stars = s;
+    if (!document.getElementById('md-css')) { const st = document.createElement('style'); st.id = 'md-css'; st.textContent = '#e-stats .md{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:8px 14px}#e-stats .md p{display:flex;gap:9px;align-items:center;margin:0;font-weight:800;opacity:.62;text-align:left}#e-stats .md p.ok{opacity:1}#e-stats .md p i{font-style:normal;font-size:20px;line-height:1;width:22px;color:inherit;opacity:.45}#e-stats .md p.ok i{color:#ffb400;opacity:1;-webkit-text-stroke:1px #5a3000}#e-stats .md p em{margin-left:auto;font-style:normal;opacity:.8}'; document.head.appendChild(st); }
+    const d = document.createElement('div'); d.className = 'md'; d.innerHTML = L.map((x) => `<p class="${x[1] ? 'ok' : ''}"><i>${x[1] ? '\u2605' : '\u2606'}</i>${x[0]}<em>${x[2] || ''}</em></p>`).join('') + (best && s ? `<p class="ok"><i></i>${s === 3 ? 'All three stars!' : `Your best here: ${s} of 3 stars`}</p>` : ''); box.insertBefore(d, box.firstChild);
+    if (k === 'duel') { const o = g.monsters.find((m) => m !== g.player); if (o) { const q = memory(o.palKey), e = document.createElement('div'); e.innerHTML = `<span>You against ${o.name}</span><b>${q.won} : ${q.lost}</b>`; box.appendChild(e); } }
+  }
+}
+/** the menu: the best result on a mode's button */
+export function menuStars(root) { const all = store.get(); root.querySelectorAll('.mode[data-m]').forEach((b) => { const r = all[b.dataset.m]; if (b.dataset.net) return; let e = b.querySelector('.md-s'); if (!r || !r.n) { if (e) e.remove(); return; } if (!e) { e = document.createElement('em'); e.className = 'md-s'; e.style.cssText = 'font-style:normal;color:#ffb400;letter-spacing:.1em;margin-left:.6em;font-size:.82em;-webkit-text-stroke:.6px #5a3000'; const h = b.querySelector('b'); (h || b).appendChild(e); } e.textContent = '\u2605'.repeat(r.stars) + '\u2606'.repeat(3 - r.stars); }); }
