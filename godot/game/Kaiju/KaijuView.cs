@@ -20,7 +20,7 @@ public partial class KaijuView : Node3D
     public Mover Mover => shown < 0 ? null : movers[shown];
     /// <summary>All monsters on show; and each bite that goes through something small: who, where, how large it was, what it was. For crumbs, sparks and sounds.</summary>
     public static IReadOnlyList<KaijuView> Live => live; public static event System.Action<Monster, Vector3, float, FoodKind> Chewed; int chews;
-    Entrance enter; float sulk;
+    Entrance enter; float sulk; /* the body that comes ashore, while it does */ public Monster Coming => enter?.Ghost;
     /// <summary>The start of a match: it comes ashore in the picture (core/Body/Entrance.cs).</summary>
     public void Enter(World w) => enter = new Entrance(w, m);
     /// <summary>The body that is really shown for a monster: at the start of a match that is the one that comes ashore.</summary>
