@@ -14,7 +14,7 @@ public readonly record struct Burst(float X, float Y, float Z, float R, int By, 
 
 /// <summary>The rules of a fight between monsters: health, chomps that hold and tear, blows, throws, the shoving match, tail sweep, heat ray, knock-downs, lost parts.
 /// A system of the world: it runs after the monsters have walked and sets what they may do in the next step. It never allocates in a step.</summary>
-public sealed class Brawl : IBrawl
+public sealed partial class Brawl : IBrawl
 {
     Fighter[] f = new Fighter[8]; Duelist[] minds = new Duelist[8]; World w; int n;
     public bool Open { get; set; } = true;
@@ -74,7 +74,7 @@ public sealed class Brawl : IBrawl
     /// <summary>What time does to a body: falls, daze, healing, parts that grow back; and what is left of its walk.</summary>
     void Body(Fighter a, float dt)
     {
-        var m = a.M; float now = w.Time; a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
+        var m = a.M; m.Carried = false; float now = w.Time; a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
         float have = m.Mass + m.Stomach, ate = have - a.fed; a.fed = have; bool hot = now - a.HurtAt < 6; float calm = Calm(m) ? 1 : Hunted;
         if (ate > 0 && a.Health < 1) a.Health = MathF.Min(1, a.Health + MathF.Min(EatHealMost, EatHeal * ate / m.Mass) * (hot ? EatHot : 1) * calm);
         if (a.Down <= 0 && a.Health < 1 && now - MathF.Max(a.HurtAt, a.ShelledAt) > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * calm * dt);
@@ -191,19 +191,19 @@ public sealed class Brawl : IBrawl
         if (w == null || v.freedFrom == id && w.Time - v.freedAt < SeizeSafe || w.Time < a.seizeAt || a.Lock >= 0 || a.Holder >= 0 || v.Holder >= 0 && v.Holder != id || a.Stomping || a.Charge >= 0 || a.SweepT >= 0 || o.Air || m.Air) return false;
         if (a.Attack != Attack.None) End(a); if (v.Attack != Attack.None) End(v); if (v.Lock >= 0) { f[v.Lock].Lock = -1; v.Lock = -1; } v.SweepT = -1; v.Beam.Lit = false; v.RayTime = 0; v.DashT = 0;
         a.Attack = Attack.Seize; a.Phase = Phase.Hold; a.T = 0; a.Hold = SeizeTime; a.Recoil = Num.Lerp(0.24f, 0.95f, Big(m.R)); a.Victim = prey; a.Torn = a.Missed = false; v.Holder = id; v.Pulls = 0; bool down = v.Down > 0;
-        v.PullsNeeded = q >= SeizeNever ? 60 : (SeizePulls + SeizePullsQ * MathF.Max(0, q - 1.3f)) * w.Rng.Range(0.8f, 1.35f) * (1.2f - 0.2f * v.Health) * (down ? 1.3f : 1) * a.Parts.Grip;
+        v.PullsNeeded = q >= SeizeNever ? 60 : (SeizePulls + SeizePullsQ * MathF.Max(0, q - 1.3f)) * w.Rng.Range(0.8f, 1.35f) * (1.2f - 0.2f * v.Health) * (down ? 2.6f : 1) * a.Parts.Grip; a.Finish = down ? Way(m.Species) : Finish.None; if (down) { a.Hold = FinishTime; a.finishAt = w.Time; }
         /* a rival gets away with a chance of its skill; whoever lies beaten does not */
         float p = down || !v.Computer ? 0 : (0.05f + 0.45f * MathF.Max(0, v.Skill.Dodge - 0.3f)) * Num.Clamp01(1 - (q - 1.3f) / 1.6f) * (0.5f + 0.5f * v.Health); v.FreeAt = w.Rng.Chance(p) ? SeizeTime * w.Rng.Range(0.55f, 0.95f) : -1;
         w.Emit(EventKind.Seize, o.X, o.ChestY, o.Z, m.R, id, prey); return false;
     }
     void Clutch(Fighter a, Fighter v, float dt)
     {
-        var m = a.M; var o = v.M; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), k = 1 - MathF.Exp(-9 * dt), far = 0.75f * m.R + 0.35f * o.R, up = m.Y + MathF.Max(0, 1.9f * m.R - 0.6f * o.R) * Num.Smooth(0, 0.7f, a.T); m.RootedFor = MathF.Max(m.RootedFor, 0.05f); o.RootedFor = MathF.Max(o.RootedFor, 0.05f);
+        if (a.Finish != Finish.None && Finishes(a, v, dt)) return; var m = a.M; var o = v.M; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), k = 1 - MathF.Exp(-9 * dt), far = 0.75f * m.R + 0.35f * o.R, up = m.Y + MathF.Max(0, 1.9f * m.R - 0.6f * o.R) * Num.Smooth(0, 0.7f, a.T); m.RootedFor = MathF.Max(m.RootedFor, 0.05f); o.RootedFor = MathF.Max(o.RootedFor, 0.05f); o.Carried = true;
         if (!v.Computer ? v.Pulls >= v.PullsNeeded : v.FreeAt > 0 && a.T >= v.FreeAt)
         {
             Tear(a, v, SeizeTorn); Free(a, v, s, c); v.freedFrom = m.Id; v.freedAt = w.Time; a.seizeAt = w.Time + SeizeAgain; v.Safe = MathF.Max(v.Safe, 1); return;
         }
-        o.X += (m.X + s * far - o.X) * k; o.Z += (m.Z + c * far - o.Z) * k; o.Y += (up - o.Y) * k; o.Vx = o.Vz = o.Vy = o.KnockX = o.KnockZ = 0; if (a.T > a.Hold + 0.3f) { Back(a); a.seizeAt = w.Time + SeizeAgain; }   // nobody swallows it: let go
+        if (a.Finish == Finish.None) { o.X += (m.X + s * far - o.X) * k; o.Z += (m.Z + c * far - o.Z) * k; o.Y += (up - o.Y) * k; } o.Vx = o.Vz = o.Vy = o.KnockX = o.KnockZ = 0; if (a.T > a.Hold + 0.3f) { Back(a); a.seizeAt = w.Time + SeizeAgain; }   // nobody swallows it: let go
     }
     void Back(Fighter a) { Unhold(a); a.Phase = Phase.Recoil; a.T = 0; }
     void End(Fighter a) { Unhold(a); a.Attack = Attack.None; a.Victim = -1; a.Rest = MathF.Max(a.Rest, BiteGap * SizeTime(a.M.R)); if (a.Computer) a.M.GuardYaw = float.NaN; }

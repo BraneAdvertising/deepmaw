@@ -40,17 +40,17 @@ public partial class FightDemo : Node3D
         var f = b[0]; var g = b[1]; switch (act)
         {
             case "sweep": a.In.Sweep = true; break; case "dash": a.In.Dash = true; break; case "stomp": a.In.Stomp = true; break; case "throw": f.Chomps = Tuning.ThrowEvery - 1; a.In.Bite = true; break; case "quick": g.NoHold = 1; a.In.Bite = true; break;
-            case "down": g.Health = 0.02f; a.In.Bite = true; break; case "seize": g.Down = 4; b.Seize(0, 1); break; case "ray": break; default: a.In.Bite = true; break;
+            case "down": g.Health = 0.02f; a.In.Bite = true; break; case "seize": b.Seize(0, 1); break; case "finish": g.Down = 4; g.FallTime = 0.5f; b.Seize(0, 1); break; case "ray": break; default: a.In.Bite = true; break;
         }
     }
-    void Step(bool on) { a.In.Breath = on && act == "ray" && w.Time < start + 1.3f; a.In.AimYaw = 0; v.In.Guard = act == "guard"; v.In.AimYaw = MathF.PI; w.Step(); }
+    void Step(bool on) { if (act == "finish" && !on && w.Time > 0.1f) b[1].Down = 4; a.In.Breath = on && act == "ray" && w.Time < start + 1.3f; a.In.AimYaw = 0; v.In.Guard = act == "guard"; v.In.AimYaw = MathF.PI; w.Step(); }
     /// <summary>How long it lasts until both stand quiet again, worked out without pictures; and a seed in which the rules choose the wanted blow.</summary>
     (float, uint) Length(string line)
     {
         for (uint seed = 5; seed < 60; seed++)
         {
             Stage(line, seed, false); start = 1; while (w.Time < start) Step(false); Order(); Step(true); var f = b[0]; if (act == "blow" && f.Attack != Core.Combat.Attack.Blow || act == "throw" && f.Attack != Core.Combat.Attack.Throw) continue;
-            float end = 0; for (int i = 0; i < 400; i++) { Step(true); bool busy = f.Busy || f.DashT > 0 || f.RayTime > 0 || a.Air || v.Air || MathF.Abs(v.KnockX) + MathF.Abs(v.KnockZ) > 0.25f * v.R || b[1].Prone > 0 || b[1].Fall > 0; if (busy) end = w.Time; } return (MathF.Min(end + 0.25f - start, 6), seed);
+            float end = 0; for (int i = 0; i < 400; i++) { Step(true); bool busy = f.Busy || f.DashT > 0 || f.RayTime > 0 || a.Air || v.Air || MathF.Abs(v.KnockX) + MathF.Abs(v.KnockZ) > 0.25f * v.R || b[1].Prone > 0 || b[1].Fall > 0; if (busy) end = w.Time; } return (act == "finish" ? Brawl.FinishTime : MathF.Min(end + 0.25f - start, 6), seed);
         }
         return (1.5f, 5);
     }
