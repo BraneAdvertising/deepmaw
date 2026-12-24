@@ -7,10 +7,14 @@ namespace Deepmaw.Core;
 /// Plain lists, made once from the seed; the view draws them, the rules may eat from them.</summary>
 public sealed class Reef
 {
-    public enum Kind : byte { Head, Rubble, Branch, Table, Brain, Fan, Sponge, Soft }
-    public const int Kinds = 8;
-    /// <summary>One piece: place, turn, size in metres, height share, and a number 0..1 for its colour.</summary>
-    public readonly record struct Piece(Kind Kind, float X, float Y, float Z, float Yaw, float Size, float Tall, float Tint);
+    public enum Kind : byte { Head, Rubble, Branch, Table, Brain, Fan, Sponge, Soft, Kelp, Grass }
+    public const int Kinds = 10;
+    /// <summary>One piece: place, turn, size in metres, height share (kelp: height in metres), and a number 0..1 for its colour.</summary>
+    public readonly record struct Piece(Kind Kind, float X, float Y, float Z, float Yaw, float Size, float Tall, float Tint)
+    {
+        /// <summary>How tall it stands over its foot, in metres.</summary>
+        public float High => Kind == Kind.Kelp ? Tall : Size * Tall;
+    }
     public readonly List<Piece> Pieces = new();
     public int Heads { get; private set; }
     const float Spacing = 6.6f, From = 3.6f, To = 24;
@@ -36,6 +40,20 @@ public sealed class Reef
                 if (isle.Harbour(MathF.Atan2(z, x)) > 0.2f || noise.Fbm(x / 70 + 11, z / 70 - 4, 3) < -0.06f) continue;   // reefs come in patches, none in the harbour
                 Head(isle, r, x, y, z, all);
             }
+        Weeds(isle, seed, noise);
+    }
+    /// <summary>What grows in the sand where no reef stands: kelp in woods that reach almost to the surface, sea grass in meadows in the shallows.</summary>
+    void Weeds(Island isle, uint seed, Noise noise)
+    {
+        foreach (var (kind, space, from, to) in new[] { (Kind.Kelp, 2.3f, 5f, 22f), (Kind.Grass, 1.05f, 2.6f, 10f) })
+        {
+            int n = (int)(isle.Half / space); for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++)
+                {
+                    var r = new Rng((uint)(seed * 31 + (int)kind * 7907 + (i + 4096) * 73856093 + (j + 4096) * 19349663)); if (r.Chance(0.2f)) continue; float x = (i + r.Next()) * space, z = (j + r.Next()) * space, y = isle.HeightAt(x, z); if (y > -from || y < -to || isle.Harbour(MathF.Atan2(z, x)) > 0.2f) continue;
+                    if (noise.Fbm(x / 70 + 11, z / 70 - 4, 3) > -0.10f) continue; float patch = kind == Kind.Kelp ? noise.Fbm(x / 60 - 13, z / 60 + 2, 3) - 0.12f : noise.Fbm(x / 30 + 5, z / 30 + 9, 3); if (patch < 0.12f * r.Next()) continue;   // the woods thin out at their edge
+                    Pieces.Add(kind == Kind.Kelp ? new Piece(kind, x, y - 0.05f, z, r.Range(0, Num.Tau), r.Range(0.8f, 1.25f), MathF.Min(14, (-y - 0.7f) * r.Range(0.6f, 0.97f)), r.Next()) : new Piece(kind, x, y - 0.03f, z, r.Range(0, Num.Tau), r.Range(0.8f, 1.5f), r.Range(0.7f, 1.2f), r.Next()));
+                }
+        }
     }
     void Head(Island isle, Rng r, float x, float y, float z, float all)
     {
