@@ -19,6 +19,7 @@ public sealed partial class Crowd
     /// <summary>The doors of the blocks, block by block; not where a table or a tub bars the way.</summary>
     void FindDoors()
     {
+        FindSteps();
         Inside = new byte[People]; GoesTo = new short[People]; Doors.Clear(); doorsOf = new int[town.Block.Length + 1]; var of = new List<Gate>[town.Block.Length];
         for (int k = 0; k < town.Doors.Count; k++)
         {

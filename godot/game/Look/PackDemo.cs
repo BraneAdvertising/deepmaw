@@ -19,7 +19,7 @@ public partial class PackDemo : Node
         // the half size that Low and Medium load (KaijuModel.Smaller) against the original made half as large
         foreach (string f in new[] { "deepmaw_f3_skin", "deepmaw_f3_relief", "gormaul_f3_skin", "ferrox_f3_skin" })
         {
-            string p = $"res://assets/kaiju/hide/{f}.webp"; bool two = f.EndsWith("relief"); var s = KaijuModel.Smaller(p); if (s == null) { GD.Print($"{f}: stays as it is, {GD.Load<Texture2D>(p).GetWidth()}"); continue; }
+            string p = $"res://assets/kaiju/hide/{f}.webp"; bool two = f.EndsWith("relief"); var s = Sized.Load(p, 2048); if (s == null) { GD.Print($"{f}: stays as it is, {GD.Load<Texture2D>(p).GetWidth()}"); continue; }
             var raw = Prepared.Read(FileAccess.GetFileAsBytes(p), p); raw.Convert(Image.Format.Rgba8); raw.GenerateMipmaps(two); var half = Image.CreateFromData(raw.GetWidth() / 2, raw.GetHeight() / 2, true, Image.Format.Rgba8, raw.GetData().AsSpan((int)raw.GetMipmapOffset(1)).ToArray()); var i = s.GetImage(); i.Decompress(); GD.Print($"{f}: {s.GetWidth()} instead of {raw.GetWidth()}, {Noise(half, i, two):F1} dB");
         }
         GetTree().Quit();
