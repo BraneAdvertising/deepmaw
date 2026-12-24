@@ -4980,3 +4980,13 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+
+## 2026-12-24 Lead session: joins from 7e408f6f to 65a6c4f9; checks of the third file; fourth file begun
+
+- **Third file, 7e408f6f, the checks after it was sent:** fight 91, story 56, modes 31, scale 24 passed, 0 failed; net_test 517 passed, 5 FAILED: two "deep" (a boat lay on the sea floor for one picture on the guest, mended in 322a5dba), two outdated limits of silence (10 and 14 s, the rule is 15 s now), one "own body answers at once" (leap, mended in b8964cbf); packed self-test PASS; perf 17 of 18 (Free Play R 40 longest step 12.7 ms, limit 12, while other builds ran). Together: NOT checked by the lead, `play.sh` stood in its file twice.
+- **Known in the third file:** the steeper growth of 3eabc346 leaves about 1 test player in 20 of chapter 7 stuck; taken back in eed37558.
+- **Joined:** modes, online, ui, build, story (chapter 10), anim, sea, fx (one wet hide), sky (space), speed, city (beach), late (bodies in space), nature, qa. By hand: `KaijuModel.cs` (two lanes had written a reader for smaller pictures: `Look/Sized.cs` stays), `tools/port/net_test/Tales.cs` (two limits mixed by a merge, the test did not build), the test lane's scripts taken whole, sums of `same` stored anew (guests on the beach).
+- **Slow tests on e62fb53c:** fight 91, story 59, modes 31, scale 24, net_test 520, perf 18: 743 passed, 0 failed. Quick tests on 65a6c4f9: core 305, city 32, sound 10, same 24, loose PASS. Two pictures looked at: R 8 at 23:00 in rain, R 460,000 on the Earth: right.
+- **Changed:** the lead's push check builds every slow test too.
+- **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
+- **Not verified:** Windows, a real graphics card, a Mac, two real computers.
