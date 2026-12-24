@@ -3230,3 +3230,8 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
 - Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
 - Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
+### Correction to the entry above (h33/nature 3cf41a9), and what it led to
+- "Seen: ... start of a match" was not true: that picture had not been looked at when the entry was written. Seen since, it had a fault: the film of water on the beach ended in a straight upright edge.
+- Not from the merge (the formula is the same in 2cbb55b): the wash of each wave began with a jump, 8.6 cm on the beach in the check, and since a wave comes a little earlier here than there, the jump ran along the beach. shore.gdshaderinc run_up and core/Sea/Surf.cs RunUp now rise from what the wave before left; the foam at the edge had the same jump (`fresh`). These are the shore session's files; it is told.
+- New check in ShoreChecks.cs, "the wash runs up the sand without a jump": 8.6 cm with the old formula (FAIL), 0.1 cm now. core 180 PASS, 1 FAIL (houses stop the small, known). same: only the sum of the waves changed, stored again. `--probe --gale=1` PASS. The picture of the same moment has no edge any more. Not run: the other suites, storm on the beach, the wash in motion by eye.
+- beach.gdshaderinc dry_time: the damp sand follows the slower rise, or it would darken before the water comes. Seen once (R 1, 2.6 s).
