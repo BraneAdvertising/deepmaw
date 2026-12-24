@@ -27,9 +27,9 @@ def strip(f):
     assert not any('meshopt' in e or 'draco' in e for e in used)
     t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); out += b'\0' * (-len(out) % 4); open(f'godot/assets/kaiju/{name}.glb', 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(out)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(out), b'BIN\0') + out); return len(b), len(t) + len(out)
 
-# GORMAUL's engine model is larger than the web's (tools/ape/engine.py): only with a folder of its own as argument, never from the web's kaiju/
+# The engine's models are finer than the web's (GORMAUL: tools/ape/engine.py; DEEPMAW, SKRITCH, FERROX: tools/hero/finer.py <species> <form> <folder>): models only from a folder given as argument, never from the web's kaiju/
 for f in sorted(glob.glob(src + '/kaiju/*/*_f[0-3].glb')):
-    if src == '.' and 'gormaul' in f: continue
+    if src == '.': continue
     print(os.path.basename(f), *strip(f))
 for f in sorted(glob.glob(src + '/kaiju/*/*_f[0-3]_maps.webp')):
     if src == '.' and 'gormaul' in f: continue

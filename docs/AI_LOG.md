@@ -3682,3 +3682,19 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Tests: web, on h33/next 472a020e with these models: body, kaiju, kaiju_assets, swim_anim (85), skin, melee, weight, smoke, combat, alive, units, restart_chunks, speed, mobile, wet_fight, moves (43): no FAIL. With the two builds before: swim_anim failed 3 of 4 runs on a jump of a DEEPMAW tail tip or the FERROX head, alive once on SKRITCH ("comes back when it heals" 0.86 / 0.93); no failure named GORMAUL. Engine: godot/test 217 passed, 0 failed; build 0 errors.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, phones by eye, run_all.sh as a whole, story chapters, the web models on this branch's own js (it carries port/next).
 - Open: hair still reads as clumps; the small form shows little lava by day on the web; one dark shard between the fingers in the reaching pose; swim_anim is unsteady for DEEPMAW and FERROX. Next: DEEPMAW for the engine (60k triangles, 4K), then SKRITCH and FERROX.
+
+## 2026-12-24: late lane (h33/late), finer engine copies of DEEPMAW, SKRITCH and FERROX
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`, the commit that holds this entry
+- Goal (lead, 12:06 UTC): after GORMAUL the same care for the other three in the engine version (60k triangles, 4K), DEEPMAW first, his face and shape exactly as the owner knows them.
+- Changed:
+  - `tools/hero/finer.py` (new): reads the web's model, keeps every vertex, bone, name and shape, adds vertices only in the middle of edges whose surface curves away from the straight line (not across hard edges, not in the mouth), and paints pictures of twice the size: pores, fine wrinkles, scratches, worn rims, darker seams, wetness in patches. FERROX gets scratches and grain only. The detail lies in the space of the body, so it has no seams.
+  - `tools/hero/check.py` (new): compares the copies with the originals.
+  - `godot/assets/kaiju/{deepmaw,skritch,ferrox}_f0..3.glb` and their `_skin`, `_relief`, `_orm` in `hide/`. `_light`, `_hurt`, `_torn`, `_when` are unchanged.
+  - `tools/port/kaiju_maps.py`: without a folder it no longer writes models at all, or it would put the web's coarser ones back.
+  - Sheets: `docs/art/port/finer_deepmaw.jpg`, `finer_three.jpg` (left before, right after).
+- Triangles of the finest level (without broken pieces): forms 2 and 3: DEEPMAW 40,080 -> 58,380 / 58,394, SKRITCH 44,350 -> 58,368 / 58,372, FERROX 37,256 -> 58,392 / 58,402; forms 0 and 1: 18,300 to 19,004 -> about 29,900. Lower levels unchanged. Colour and relief 4096 (forms 0 and 1: 2048), the third picture (occlusion, roughness, metal) keeps its size.
+- Cost: files of the three 68.8 -> 115.1 MB. By arithmetic, not measured: colour and relief of one large form take about 45 MB on the card instead of 11.
+- Tests: tools/hero/check.py: 12 PASS (old vertices, shapes and weights identical). godot/test 217 passed, 0 failed. Import without errors. fight, modes, city, story, net_test not run (no rule touched).
+- Not verified: a real graphics card, frame time, memory measured on a card, the Windows package and its size, wounds and charge light on the new pictures by eye, jaws and turns by eye in motion.
+- Open: the gain is clear on DEEPMAW close up, smaller on SKRITCH and FERROX. If memory or package size is short, SKRITCH and FERROX can go back to 2048 pictures and keep their triangles.
