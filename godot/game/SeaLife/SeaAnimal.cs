@@ -44,7 +44,10 @@ public partial class SeaAnimal : Node3D
         foreach (var a in Player.GetAnimationList()) if (a.EndsWith("swim")) { swim = a; Player.GetAnimation(a).LoopMode = Animation.LoopModeEnum.Linear; Player.Play(a); Player.Seek(GD.Randf() * Player.CurrentAnimationLength, true); }
     }
     /// <summary>Which level is drawn from where to where.</summary>
-    public void Ranges() { for (int i = 0; i < 3; i++) if (level[i] != null) { level[i].VisibilityRangeBegin = i == 0 ? 0 : Ends[i - 1] * Length; level[i].VisibilityRangeEnd = Ends[i] * Length; level[i].ExtraCullMargin = Length * .2f; } }
+    float grown = 1;
+    /// <summary>How many times larger than in life it is shown: the limits between its three forms are in metres and must grow with it, or a giant is drawn in its roughest form from close by.</summary>
+    public void Grown(float k) { if (k > 0.95f * grown && k < 1.05f * grown) return; grown = k; Ranges(); }
+    public void Ranges() { float Length = this.Length * grown; for (int i = 0; i < 3; i++) if (level[i] != null) { level[i].VisibilityRangeBegin = i == 0 ? 0 : Ends[i - 1] * Length; level[i].VisibilityRangeEnd = Ends[i] * Length; level[i].ExtraCullMargin = Length * .2f; } }
     /// <summary>What it costs from this far away (in lengths).</summary>
     public int TrianglesAt(float lengths) => lengths < Ends[0] ? tris[0] : lengths < Ends[1] ? tris[1] : lengths < Ends[2] ? tris[2] : 0;
     public bool Can(string clip) => Player != null && Player.HasAnimation(swim[..^4] + clip);

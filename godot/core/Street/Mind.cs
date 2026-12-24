@@ -57,6 +57,7 @@ public sealed partial class Crowd
         float fear = Fear[i]; int beat = (int)(w.Tick / (Think * 20)) + i;   // a new throw of the dice every second, not for all at once
         if (gd < 1e8f && fear > 0.85f && gd < 2.4f * seenR + 2 && Dice(i, 7) < 0.16f) { Do(i, Deed.Cower, dt); return true; }
         if (fear > 0.7f && For[i] > 1 && w.Tick / Think % 20 == i % 20 && Dice(i, beat * 3 + 5) < 0.035f) { down[i] = FallTime + Lies; Do(i, Deed.Fall, 0); return true; }
+        if (w.Tick / Think % 20 == i % 20 && !Sits[i] && !Stands[i]) Seek(i, beat, gd);
         if (fear > 0.3f) { Alarm = 20; over[i] = 0; Sits[i] = false; Stands[i] = false; Do(i, Dice(i, 9) < 0.35f ? Deed.Panic : Deed.Run, dt); return false; }
         // seen from afar: some stop and stare, film or point; the others go their way, a little faster
         float sight = Math.Clamp(20 * seenR, 14, 220); if (seen < sight && !(Sits[i] && seen > 0.4f * sight) && Dice(i, 11) < 0.62f && Dice(i, 100 + (beat >> 3)) < 0.75f)

@@ -70,7 +70,7 @@ public sealed partial class Army : ISystem
     public float Might = 1; /// <summary>A monster of the army's own (Hangar 9): nobody shoots at it.</summary>
     public Monster Friend;
     readonly Streets streets; readonly Rng r; readonly int[] have = new int[6], want = new int[6];
-    float think = 3, called, refill;
+    float think = 3, called, refill; bool over;
     /// <summary>Shells that ended in this step without hitting a monster, for the houses.</summary>
     public int Burst { get; private set; } readonly Burst[] bursts = new Burst[16]; public ref readonly Burst BurstAt(int i) => ref bursts[i];
 
@@ -86,11 +86,13 @@ public sealed partial class Army : ISystem
 
     public void Step(World _, float dt)
     {
-        Burst = 0; Patience(dt); if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
+        Burst = 0; if (w.Isles is { HomeThere: false }) /* its island is swallowed: nobody is left to come, and looking for a giant's feet cost 30 ms a step */ { if (!over) { over = true; foreach (var v in Units) v.Live = false; for (int i = 0; i < Shots.Length; i++) Shots[i].Live = false; foreach (var s in Soldiers) s.Live = false; } return; } Patience(dt); if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
         for (int i = 0; i < Units.Length; i++) if (Units[i].Live) Drive(i, Units[i], dt);
         for (int i = 0; i < Shots.Length; i++) if (Shots[i].Live) Fly(ref Shots[i], dt);
         StepSoldiers(dt);
     }
+    /// <summary>The first island has been swallowed whole: nothing drives there any more, only jets and gunships still come.</summary>
+    bool NoHome => w.Island.Beyond is { HomeThere: false };
 
     // ---------------------------------------------------------------- a nuisance for giants, no more
     /// <summary>What the whole army may take from one monster in a minute, as a share of its health: a quarter from R 20 on, more for smaller ones, no limit up to Giant.</summary>
@@ -115,12 +117,12 @@ public sealed partial class Army : ISystem
     void Muster()
     {
         float most = 0; Monster biggest = null; foreach (var m in w.Monsters) if (m.Alive && m != Friend && m.R > most) { most = m.R; biggest = m; }
-        Array.Clear(have); foreach (var v in Units) if (v.Live) have[(int)v.Kind]++; if (biggest == null || most < Cordon) return; bool war = most > Hostile;
+        Array.Clear(have); foreach (var v in Units) if (v.Live) have[(int)v.Kind]++; if (biggest == null || most < Cordon || w.Island.Beyond is { HomeThere: true } && w.Island.Inland(biggest.X, biggest.Z) < -6 * Offshore) return; /* far out among the isles nobody follows */ bool war = most > Hostile;
         want[(int)Unit.Patrol] = Math.Min(6, 1 + (int)(most * 0.4f)); want[(int)Unit.Eye] = most >= EyeAt && most < Gunships ? 1 : 0;
         want[(int)Unit.Tank] = war ? Math.Min(9, (int)(most / 2.2f)) + (most < Gunships ? 1 : 0) : 0; want[(int)Unit.Launcher] = most >= Rockets ? Math.Min(4, (int)(most / 6)) : 0;
         want[(int)Unit.Gunship] = most >= Gunships ? Math.Min(5, (int)(most / 5)) : 0; want[(int)Unit.Jet] = most >= Jets ? Math.Min(3, (int)(most / 12) + 1) : 0;
         if (war && !Called) { Called = true; called = w.Time; think = 0.6f; w.Emit(EventKind.Siren, biggest.X, biggest.Y, biggest.Z, biggest.R, -1, biggest.Id); }
-        if (w.Time < refill) return;
+        if (NoHome) want[(int)Unit.Patrol] = want[(int)Unit.Tank] = want[(int)Unit.Launcher] = 0; if (w.Time < refill) return;
         for (int k = 0; k < 6; k++) if (have[k] < want[k] && Send((Unit)k, biggest) && w.Time - called > Rush) { refill = w.Time + (k == 0 ? 2 : Refill * 0.5f); return; }
     }
     bool Send(Unit k, Monster m)

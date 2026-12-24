@@ -83,6 +83,22 @@ look_flash={
 "type": "vec4",
 "value": Vector4(1, 0, 0, 0)
 }
+look_body_sky={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+look_body_street={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+look_body_side={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+look_up={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
 look_ball={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

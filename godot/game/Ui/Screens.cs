@@ -103,10 +103,10 @@ public partial class TitleScreen : ColumnScreen
     public void TogetherSays(string s) { if (status != null && IsInstanceValid(status)) { status.Text = s; status.Visible = s.Length > 0; } }
     void TogetherPage()
     {
-        Title("Together"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void H(string t) => page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); H("Your monster"); page.Add(new Faces(false, friendHero, x => friendHero = x)); H("Your name"); var called = page.Add(new LineEdit { Name = "called", PlaceholderText = "Player", Text = UiSettings.Called, MaxLength = Deepmaw.Net.CardText.Most, CustomMinimumSize = new Vector2(0, 46) }); called.TextChanged += t => UiSettings.Set("called", () => UiSettings.Called = Deepmaw.Net.CardText.Clean(t), GetWindow());
+        Title("Together"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void H(string t) => page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); H("Your monster"); page.Add(new Faces(false, friendHero, x => friendHero = x)); H("Your name"); var called = page.Add(new LineEdit { Name = "called", PlaceholderText = "Player", Text = UiSettings.Called, MaxLength = Deepmaw.Net.CardText.Most, CustomMinimumSize = new Vector2(0, 46) }); Letters.For(called, this, false); called.TextChanged += t => UiSettings.Set("called", () => UiSettings.Called = Deepmaw.Net.CardText.Clean(t), GetWindow());
         var host = page.Add(Main("HOST A MATCH", "host")); host.Pressed += () => Go(HostPage);
         H("Matches in this house"); found = page.Add(new VBoxContainer()); shown = -1; finder?.Dispose(); finder = new(false); H("Or a friend's address"); var row = page.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 8); var a = row.Add(new LineEdit { Name = "address", PlaceholderText = "192.168.1.20", Text = typed, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 46), MaxLength = 80 }); var join = row.Add(new Button { Text = "Join", Name = "join", CustomMinimumSize = new Vector2(110, 0) });
-        void Typed() { typed = a.Text.Trim(); if (typed.Length == 0) { TogetherSays("Type the address your friend sees in the pause menu."); return; } Join(typed); } a.TextSubmitted += _ => Typed(); join.Pressed += Typed; status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false;
+        Letters.For(a, this, true); void Typed() { typed = a.Text.Trim(); if (typed.Length == 0) { TogetherSays("Type the address your friend sees in the pause menu."); return; } Join(typed); } a.TextSubmitted += _ => Typed(); join.Pressed += Typed; status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false;
     }
     /// <summary>What the host chooses before the match is opened: the friends' computers build the same world from it.</summary>
     void HostPage()
@@ -227,5 +227,11 @@ public partial class Subtitles : RichLine
     public bool Hold { set { Visible = !value && left > 0; SetProcess(!value); } }
     public override void _Ready() { AnchorLeft = AnchorRight = 0.5f; AnchorTop = AnchorBottom = 1; OffsetTop = OffsetBottom = -205; Visible = false; }
     public void Say(string who, string words, double secs) { int s = (int)(20 * UiSettings.Subtitles); Set((who.Length > 0 ? $"^{Clean(who).ToUpper()}^  " : "") + Clean(words), s, 34 * s); left = secs; Visible = words.Length > 0; }
-    public override void _Process(double dt) { if (Visible && (left -= dt) <= 0) Visible = false; }
+    /// <summary>Told by UiRoot: down to here, in pixels from the top, the left edge belongs to the list of goals. A line at that height stands beside it, not on it.</summary>
+    public float Below;
+    public override void _Process(double dt)
+    {
+        if (Visible && (left -= dt) <= 0) Visible = false; if (!Visible) return; var wide = GetParentAreaSize().X; bool beside = Below > 0 && Position.Y < Below + 6; float push = beside ? Mathf.Clamp(330 - (wide - Size.X) / 2, 0, Mathf.Max(0, (wide - Size.X) / 2 - 12)) : 0;
+        float half = Size.X / 2; if (Mathf.Abs(OffsetLeft - (push - half)) > 0.5f) { OffsetLeft = push - half; OffsetRight = push + half; }
+    }
 }

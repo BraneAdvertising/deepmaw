@@ -35,10 +35,11 @@ public sealed partial class Crowd
         {
             var q = f.All[i]; if (q.What is not (Thing.Bench or Thing.Table) || Dice(i, 60) < 0.4f) continue; float s = MathF.Sin(q.Yaw), c = MathF.Cos(q.Yaw); for (int k = -1; k <= 1; k += 2)
             {
-                if (Dice(i * 2 + k, 61) < 0.35f) continue; while (p < People && (Stands[p] || Sits[p])) p++; if (p >= People) return; bool table = q.What == Thing.Table; float a = (table ? 0.7f : 0.42f) * k, at = table ? 0 : 0.02f;
+                if (Dice(i * 2 + k, 61) < 0.35f) continue; while (p < People && (Stands[p] || Sits[p])) p++; if (p >= People) { FindDoors(); return; } bool table = q.What == Thing.Table; float a = (table ? 0.7f : 0.42f) * k, at = table ? 0 : 0.02f;
                 X[p] = q.X + c * a + s * at; Z[p] = q.Z - s * a + c * at; Y[p] = q.Y; Yaw[p] = table ? q.Yaw - k * MathF.PI / 2 : q.Yaw; Vx[p] = Vz[p] = 0; int bc = Town.ColAt(X[p]), br = Town.RowAt(Z[p]); if (town.At(bc, br) != 0) block[p] = br * Town.Cols + bc; Sits[p] = true; Doing[p] = Deed.Sit; food.Move(PersonFood[p], X[p], Y[p], Z[p], Yaw[p]); p += 3;
             }
         }
+        FindDoors();
     }
 
     /// <summary>Every thing stands in the list of each cell from which somebody could look at it: one look, one cell.</summary>
@@ -84,7 +85,7 @@ public sealed partial class Crowd
     void Burst(float x, float z, float reach, float power)
     {
         for (int i = 0; i < Cars; i++) { if (Wreck[i] == 3 || !food.Alive[CarFood[i]]) continue; float dx = Cx[i] - x, dz = Cz[i] - z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.1f; if (d > reach + 1.5f) continue; float k = power * (1.15f - 0.75f * MathF.Min(1, d / reach)) / Weight(CarKind[i]); Hit(i, dx / d * k, k * (0.45f + 0.4f * Dice(i, 70)), dz / d * k, true); }
-        for (int i = 0; i < People; i++) { if (Air[i] > 0 || !food.Alive[PersonFood[i]]) continue; float dx = X[i] - x, dz = Z[i] - z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.1f; if (d > reach) continue; float k = power * (1.2f - 0.7f * d / reach); Vx[i] = dx / d * k; Vz[i] = dz / d * k; py[i] = k * (0.5f + 0.35f * Dice(i, 71)); Air[i] = 0.01f; thrown++; Sits[i] = Stands[i] = false; over[i] = 0; Do(i, Deed.Fly, 0); Fear[i] = 1; }
+        for (int i = 0; i < People; i++) { if (Air[i] > 0 || Inside[i] == 2 || !food.Alive[PersonFood[i]]) continue; float dx = X[i] - x, dz = Z[i] - z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.1f; if (d > reach) continue; float k = power * (1.2f - 0.7f * d / reach); Vx[i] = dx / d * k; Vz[i] = dz / d * k; py[i] = k * (0.5f + 0.35f * Dice(i, 71)); Air[i] = 0.01f; Inside[i] = 0; thrown++; Sits[i] = Stands[i] = false; over[i] = 0; Do(i, Deed.Fly, 0); Fear[i] = 1; }
     }
     void Hit(int i, float x, float up, float z, bool dent)
     {

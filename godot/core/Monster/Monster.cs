@@ -76,7 +76,7 @@ public sealed partial class Monster
             tx = Num.Lerp(tx, MathF.Sin(Yaw) * sp * k, Heavy); tz = Num.Lerp(tz, MathF.Cos(Yaw) * sp * k, Heavy);
         }
         float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
-        Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); { float drag = Air ? 0.5f : 3.5f; /* in the air nothing brakes it */ KnockX = Num.Damp(KnockX, 0, drag, dt); KnockZ = Num.Damp(KnockZ, 0, drag, dt); }
+        Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); { float drag = Air ? 0.5f : 3.5f / Growth.Inertia(R); /* in the air nothing brakes it */ KnockX = Num.Damp(KnockX, 0, drag, dt); KnockZ = Num.Damp(KnockZ, 0, drag, dt); }
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
         if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); turning = Num.Damp(turning, Math.Clamp(hd * 3.4f, -turnMax, turnMax), 8, dt); t = Num.Lerp(t, turning, guard ? 0 : Heavy);   // a heavy body gathers way into a turn (web: turnW)
             Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
@@ -87,11 +87,11 @@ public sealed partial class Monster
         w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
         foreach (var o in w.Monsters)
         {
-            if (o == this || !o.Alive || o.Carried || Carried) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
+            if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
         Trunks(w, ref nx, ref nz, dt);
-        Bump(w, ref nx, ref nz, dt); X = nx; Z = nz;
+        Bump(w, ref nx, ref nz, dt); w.Isles?.Edge(ref nx, ref nz); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
         Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
@@ -138,7 +138,7 @@ public sealed partial class Monster
         if (Downed > 0) return; float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), k = 1 - MathF.Exp(-30 * dt);
         foreach (var o in w.Monsters)
         {
-            if (o == this || !o.Alive || o.Carried || Carried) continue; float far = Behind + o.Behind + 2 * (R + o.R); if ((nx - o.X) * (nx - o.X) + (nz - o.Z) * (nz - o.Z) > far * far || MathF.Abs(o.Y - Y) > 1.5f * MathF.Max(R, o.R)) continue;
+            if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float far = Behind + o.Behind + 2 * (R + o.R); if ((nx - o.X) * (nx - o.X) + (nz - o.Z) * (nz - o.Z) > far * far || MathF.Abs(o.Y - Y) > 1.5f * MathF.Max(R, o.R)) continue;
             float os = MathF.Sin(o.Yaw), oc = MathF.Cos(o.Yaw), share = k * o.Mass / (o.Mass + Mass);
             for (int q = 1; q < 4; q++)   /* its trunk against my jaws, my trunk against its jaws, trunk against trunk */
             {
@@ -159,7 +159,7 @@ public sealed partial class Monster
     void Fall(World w, float dt)
     {
         float g = w.Island.HeightAt(X, Z), roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
-        float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
+        float sea = g < -1e9f ? 1.25f * R /* in space it swims where it stood */ : g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
         if (!Air && deep && (In.Down && RootedFor <= 0 && Downed <= 0 || Y < top - 0.25f * R || MathF.Abs(Vy) > 0.3f * R)) { Dive(w, top, g, dt); if (!Air) Sunk = MathF.Max(0, top - Y); return; }
         if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)

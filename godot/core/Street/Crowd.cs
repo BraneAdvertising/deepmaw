@@ -5,7 +5,7 @@ namespace Deepmaw.Core;
 /// <summary>The people and cars of the town. Each is an entry of World.Food, so whoever is big enough can eat them; this system moves them. People walk round their blocks and run from what is bigger than they are;
 /// cars keep lane and distance, obey the lights, stop before a body in the road and turn where the street ends. Everyone moves in every step but thinks in every third, in turns.</summary>
 /// <summary>What a person does, in the order of the movements in assets/street/people_moves.bin (tools/port/people.py).</summary>
-public enum Deed : byte { Idle, Walk, Run, Panic, Stare, Film, Point, Cower, Fall, Fly, Sit, Talk, Drive }
+public enum Deed : byte { Idle, Walk, Run, Panic, Stare, Film, Point, Cower, Fall, Fly, Sit, Talk, Drive, Crouch, Creep }
 
 public sealed partial class Crowd : ISystem
 {
@@ -22,13 +22,13 @@ public sealed partial class Crowd : ISystem
     public Crowd(World w, Town t, int people = 3000, int cars = 500)
     {
         town = t; food = w.Food; var g = new Rng(w.Rng.Next() > 0.5f ? 91u : 17u); int blocks = 0; foreach (var b in t.Block) if (b != 0) blocks++; if (blocks == 0) people = cars = 0; People = people; Cars = cars;
-        PersonFood = new int[people]; X = new float[people]; Z = new float[people]; Y = new float[people]; Vx = new float[people]; Vz = new float[people]; Yaw = new float[people]; Phase = new float[people]; Fear = new float[people]; pace = new float[people]; off = new float[people]; dir = new sbyte[people]; block = new int[people]; next = new int[people]; Mind(people); Garage(cars, people);
+        PersonFood = new int[people]; X = new float[people]; Z = new float[people]; Y = new float[people]; Vx = new float[people]; Vz = new float[people]; Yaw = new float[people]; Phase = new float[people]; Fear = new float[people]; pace = new float[people]; off = new float[people]; dir = new sbyte[people]; block = new int[people]; next = new int[people]; Mind(people); Garage(cars, people); Inside = new byte[people]; GoesTo = new short[people]; calm = new bool[people];
         CarFood = new int[cars]; CarKind = new byte[cars]; Cx = new float[cars]; Cz = new float[cars]; Cy = new float[cars]; Cyaw = new float[cars]; Cv = new float[cars]; s = new float[cars]; lane = new float[cars]; laneNow = new float[cars]; cd = new sbyte[cars]; alongX = new bool[cars]; cnext = new int[cars];
         Array.Fill(head, -1); Array.Fill(chead, -1);   // the lists of neighbours are built in every third step: empty until then
         for (int i = 0; i < people; i++)
         {
             int b; do { b = g.Chance(0.3f) ? g.Int(Town.Rows) * Town.Cols + Town.HalfCols - g.Int(2) : g.Int(t.Block.Length); } while (t.Block[b] == 0);
-            block[i] = b; dir[i] = (sbyte)(g.Chance(0.5f) ? 1 : -1); off[i] = g.Range(-1.1f, 1.3f); pace[i] = g.Range(1.05f, 1.75f); Phase[i] = g.Range(0, 1); Around(Town.ColX(b % Town.Cols), Town.RowZ(b / Town.Cols), 1.6f + off[i], g.Next() * 2 * (Town.BlockW + Town.BlockD), out X[i], out Z[i]); Y[i] = t.Island.HeightAt(X[i], Z[i]); Stand(i, x: ref X[i], z: ref Z[i]); PersonFood[i] = food.Add(FoodKind.Person, X[i], Y[i], Z[i], 0, 0.5f, 0.9f);
+            block[i] = b; dir[i] = (sbyte)(g.Chance(0.5f) ? 1 : -1); off[i] = g.Range(-1.1f, 1.3f); pace[i] = g.Range(1.05f, 1.75f); Phase[i] = g.Range(0, 1); Around(Town.ColX(b % Town.Cols), Town.RowZ(b / Town.Cols), 1.6f + off[i], g.Next() * 2 * (Town.BlockW + Town.BlockD), out X[i], out Z[i]); Y[i] = t.Island.HeightAt(X[i], Z[i]); Stand(i, x: ref X[i], z: ref Z[i]); Solid(i); PersonFood[i] = food.Add(FoodKind.Person, X[i], Y[i], Z[i], 0, 0.5f, 0.9f);
         }
         for (int i = 0; i < cars; i++)
         {
@@ -62,35 +62,43 @@ public sealed partial class Crowd : ISystem
 
     public void Step(World w, float dt)
     {
-        Alarm = MathF.Max(0, Alarm - dt); int turn = (int)(w.Tick % Think); if (turn == 0) { Array.Fill(head, -1); for (int i = 0; i < People; i++) if (food.Alive[PersonFood[i]]) { int k = Key(X[i], Z[i], Cell, Gw); next[i] = head[k]; head[k] = i; } }
+        if (w.Isles is { HomeThere: false }) { Alarm = 0; return; }
+        Alarm = MathF.Max(0, Alarm - dt); int turn = (int)(w.Tick % Think); if (turn == 0) { Array.Fill(head, -1); scared = false; for (int i = 0; i < People; i++) if (food.Alive[PersonFood[i]] && Inside[i] != 2) { scared |= Fear[i] > 0.55f; int k = Key(X[i], Z[i], Cell, Gw); next[i] = head[k]; head[k] = i; } }
         Array.Fill(chead, -1); for (int i = 0; i < Cars; i++) if (food.Alive[CarFood[i]]) { int k = CarKey(Cx[i], Cz[i]); cnext[i] = chead[k]; chead[k] = i; }
-        Blows(w, dt); for (int i = 0; i < People; i++)
+        long third = w.Tick / Think; Blows(w, dt); for (int i = 0; i < People; i++)
         {
-            int e = PersonFood[i]; if (!food.Alive[e]) continue; if (Air[i] > 0) { Sail(i, dt); continue; } if (i % Think == turn) Decide(w, i, dt * Think); X[i] += Vx[i] * dt; Z[i] += Vz[i] * dt; Phase[i] += MathF.Sqrt(Vx[i] * Vx[i] + Vz[i] * Vz[i]) * dt * (Doing[i] is Deed.Run or Deed.Panic ? 1 / 2.5f : 1 / 1.05f); if (i % Think == turn) { if (!Sits[i]) { Beside(i); Solid(i); } Y[i] = Ground(X[i], Z[i]); food.Move(e, X[i], Y[i], Z[i], Yaw[i]); }
+            int e = PersonFood[i]; if (!food.Alive[e]) continue; if (Inside[i] == 2) { if (i % Think == turn) Indoors(w, i); continue; } if (Air[i] > 0) { Sail(i, dt); continue; } bool now = Turn(i, turn, third); if (now) Decide(w, i, dt * Think * (calm[i] ? 2 : 1)); X[i] += Vx[i] * dt; Z[i] += Vz[i] * dt; if (Vx[i] == 0 && Vz[i] == 0) { if (!now) continue; } else Phase[i] += MathF.Sqrt(Vx[i] * Vx[i] + Vz[i] * Vz[i]) * dt * (Doing[i] is Deed.Run or Deed.Panic ? 1 / 2.5f : 1 / 1.05f); if (now) { if (!Sits[i] && Inside[i] == 0) { Beside(i); Solid(i); } Y[i] = Ground(X[i], Z[i]); food.Move(e, X[i], Y[i], Z[i], Yaw[i]); }
         }
         for (int i = 0; i < Cars; i++) if (Wreck[i] != 0) { if (food.Alive[CarFood[i]]) Tumble(w, i, dt); } else if (food.Alive[CarFood[i]]) { Drive(w, i, dt); food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); }
     }
+    bool scared; bool[] calm = Array.Empty<bool>();   // somebody is afraid; and who walks far from every monster: such a one thinks ten times a second instead of twenty (nobody can see the difference from there)
+    /// <summary>Is it this one's turn to think?</summary>
+    bool Turn(int i, int turn, long third) => i % Think == turn && (!calm[i] || (third + i & 1) == 0);
     void Decide(World w, int i, float dt)
     {
         float x = X[i], z = Z[i]; int c = block[i] % Town.Cols, r = block[i] / Town.Cols; float x0 = Town.ColX(c), z0 = Town.RowZ(r), x1 = x0 + Town.BlockW, z1 = z0 + Town.BlockD, m = 1.6f + off[i], v = pace[i], dx, dz;
         // whom to run from: the nearest monster that is no longer smaller than a dog
-        float gx = 0, gz = 0, gd = 1e9f; seen = 1e9f; foreach (var o in w.Monsters) { if (!o.Alive || o.R < 0.3f) continue; float ox = x - o.X, oz = z - o.Z, od = MathF.Sqrt(ox * ox + oz * oz) + 0.01f; if (od < seen) { seen = od; seenR = o.R; seenX = ox / od; seenZ = oz / od; } if (o.R < 0.55f) continue; if (od < Math.Clamp(6.5f * o.R, 7, 95) && od < gd) { gd = od; gx = ox / od; gz = oz / od; } }
+        float gx = 0, gz = 0, gd = 1e9f, clear = 1e9f; seen = 1e9f; foreach (var o in w.Monsters) { if (!o.Alive || o.R < 0.3f) continue; float ox = x - o.X, oz = z - o.Z, od = MathF.Sqrt(ox * ox + oz * oz) + 0.01f; clear = MathF.Min(clear, od - Math.Clamp(20 * o.R, 14, 220)); if (od < seen) { seen = od; seenR = o.R; seenX = ox / od; seenZ = oz / od; } if (o.R < 0.55f) continue; if (od < Math.Clamp(6.5f * o.R, 7, 95) && od < gd) { gd = od; gx = ox / od; gz = oz / od; } }
         Fear[i] = gd < 1e8f ? MathF.Min(1, Fear[i] + dt * 2.5f) : MathF.Max(0, Fear[i] - dt * 0.18f); float fear = Fear[i];
+        calm[i] = clear > 90 && fear == 0 && !scared && over[i] == 0 && Inside[i] == 0;
         float dn = z - z0, ds = z1 - z, dw = x - x0, de = x1 - x, q = MathF.Min(MathF.Min(dn, ds), MathF.Min(dw, de)); int d = dir[i];
         if (!Sits[i] && !Stands[i] && over[i] == 0) m = q == dn ? Past(x, z, d, 0, 0, 1, q, m) : q == ds ? Past(x, z, -d, 0, 0, -1, q, m) : q == de ? Past(x, z, 0, d, -1, 0, q, m) : Past(x, z, 0, -d, 1, 0, q, m);   // round the furniture
         if (q == dn) { dx = d; dz = (m - dn) * 0.7f; } else if (q == ds) { dx = -d; dz = (ds - m) * 0.7f; } else if (q == de) { dz = d; dx = (de - m) * 0.7f; } else { dz = -d; dx = (m - dw) * 0.7f; }
         if (fear > 0.05f) { v += fear * 4; if (gd < 1e8f) { dx = dx * (1 - fear * 0.8f) + gx * fear * 1.6f; dz = dz * (1 - fear * 0.8f) + gz * fear * 1.6f; } }
-        int bx = (int)MathF.Floor(x / Cell), bz = (int)MathF.Floor(z / Cell); float sx = 0, sz = 0; caught = 0;
-        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int j = head[((bx + a) & (Gw - 1)) + ((bz + b) & (Gw - 1)) * Gw]; j >= 0; j = next[j]) { if (j == i) continue; float ox = x - X[j], oz = z - Z[j], o = ox * ox + oz * oz; if (Fear[j] > 0.55f && Fear[j] > caught) caught = Fear[j]; if (o > 1.4f || o < 1e-6f) continue; o = MathF.Sqrt(o); float p = (1.18f - o) / o; sx += ox * p; sz += oz * p; }
+        // others beside it are given way to (1.2 m); as far as 4 m away their fear counts, but only while somebody is afraid at all
+        float sx = 0, sz = 0, look = scared ? Cell : 1.19f; caught = 0; int a0 = (int)MathF.Floor((x - look) / Cell), a1 = (int)MathF.Floor((x + look) / Cell), b0 = (int)MathF.Floor((z - look) / Cell), b1 = (int)MathF.Floor((z + look) / Cell);
+        for (int a = a0; a <= a1; a++) for (int b = b0; b <= b1; b++) for (int j = head[(a & (Gw - 1)) + (b & (Gw - 1)) * Gw]; j >= 0; j = next[j]) { float ox = x - X[j], oz = z - Z[j], o = ox * ox + oz * oz; if (j == i) continue; if (Fear[j] > 0.55f && Fear[j] > caught) caught = Fear[j]; if (o > 1.4f || o < 1e-6f) continue; o = MathF.Sqrt(o); float p = (1.18f - o) / o; sx += ox * p; sz += oz * p; }
+        if (Through(i, dt, gd, ref v)) return;
         if (Behave(w, i, dt, gd, gx, gz, ref v, ref dx, ref dz)) { Vx[i] = Vz[i] = 0; return; }
         dx += sx * 0.9f; dz += sz * 0.9f; Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(dx, dz)) * MathF.Min(1, dt * 7); Vx[i] = MathF.Sin(Yaw[i]) * v; Vz[i] = MathF.Cos(Yaw[i]) * v;
         if (town.Island.Inland(x + Vx[i] * 0.6f, z + Vz[i] * 0.6f) < 6) { float l = MathF.Sqrt(x * x + z * z) + 1; Yaw[i] = MathF.Atan2(-x / l, -z / l); Vx[i] = -x / l * v; Vz[i] = -z / l * v; }   // not into the sea
         if (over[i] == 0) if (x < x0 - 8 || x > x1 + 8 || z < z0 - 8 || z > z1 + 8) { int nc = Town.ColAt(x), nr = Town.RowAt(z); if (town.At(nc, nr) != 0) block[i] = nr * Town.Cols + nc; }
     }
     /// <summary>Houses are walls for people as well, on their block's side of the pavement (parks are open).</summary>
+const float Clear = Town.Walk - 0.3f;   // half a body before the wall
     void Solid(int i)
     {
-        int c = Town.ColAt(X[i]), r = Town.RowAt(Z[i]); if (town.At(c, r) != 1) return; float x0 = Town.ColX(c) + Town.Walk, x1 = x0 + Town.BlockW - 2 * Town.Walk, z0 = Town.RowZ(r) + Town.Walk, z1 = z0 + Town.BlockD - 2 * Town.Walk, a = X[i] - x0, b = x1 - X[i], e = Z[i] - z0, f = z1 - Z[i], m = MathF.Min(MathF.Min(a, b), MathF.Min(e, f)); if (m <= 0) return;
+        int c = Town.ColAt(X[i]), r = Town.RowAt(Z[i]); if (town.At(c, r) != 1) return; float x0 = Town.ColX(c) + Clear, x1 = x0 + Town.BlockW - 2 * Clear, z0 = Town.RowZ(r) + Clear, z1 = z0 + Town.BlockD - 2 * Clear, a = X[i] - x0, b = x1 - X[i], e = Z[i] - z0, f = z1 - Z[i], m = MathF.Min(MathF.Min(a, b), MathF.Min(e, f)); if (m <= 0) return;
         if (m == a) X[i] = x0; else if (m == b) X[i] = x1; else if (m == e) Z[i] = z0; else Z[i] = z1;
     }
     static byte KindOf(float u) => (byte)(u < 0.28f ? 0 : u < 0.46f ? 3 : u < 0.6f ? 4 : u < 0.66f ? 5 : u < 0.74f ? 6 : u < 0.87f ? 1 : u < 0.895f ? 7 : u < 0.91f ? 8 : u < 0.92f ? 9 : u < 0.94f ? 1 : 2);
@@ -107,7 +115,7 @@ public sealed partial class Crowd : ISystem
         if (town.World?.Breaking is { Mounds.Changes: > 0 }) for (float a = 1; a <= 19; a += 3) { float q = at + d * (half + a); if (Rubble(ax ? q : laneNow[i], ax ? laneNow[i] : q) > 0.5f) { free = MathF.Min(free, MathF.Max(0, a - 3)); break; } }   // a fallen house bars the road
         float go = Math.Clamp(MathF.Sqrt(MathF.Max(0, 9 * free)), 0, top); v = go < v ? MathF.Max(go, v - 9 * dt) : MathF.Min(go, v + 2.6f * dt);
         if (!Road(ax, lane[i], at + d * (half + 7))) { v = MathF.Min(v, 3); if (!Road(ax, lane[i], at + d * half)) { cd[i] = (sbyte)-cd[i]; float c = ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : MathF.Abs(lane[i]) < 20 ? 0 : MathF.CopySign(Town.HalfBoulevard + Town.BlockW + 8 + MathF.Round((MathF.Abs(lane[i]) - 118) / Town.PitchX) * Town.PitchX, lane[i]); lane[i] = 2 * c - lane[i]; d = -d; } }
-        Cv[i] = v; s[i] = at + d * v * dt; float ln = laneNow[i], dl = Math.Clamp(lane[i] - ln, -v * dt, v * dt); laneNow[i] = ln + dl; Put(i); float side2 = dl / MathF.Max(1e-5f, dt), yaw = ax ? MathF.Atan2(d * v + (v < 0.1f ? d : 0), side2) : MathF.Atan2(side2, d * v + (v < 0.1f ? d : 0)); Cyaw[i] += Num.AngDiff(Cyaw[i], yaw) * MathF.Min(1, dt * 4);
+        Cv[i] = v; s[i] = at + d * v * dt; float ln = laneNow[i], dl = Math.Clamp(lane[i] - ln, -v * dt, v * dt); laneNow[i] = ln + dl; Put(i); float side2 = dl / MathF.Max(1e-5f, dt), yaw = dl == 0 ? ax ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI : ax ? MathF.Atan2(d * v + (v < 0.1f ? d : 0), side2) : MathF.Atan2(side2, d * v + (v < 0.1f ? d : 0)); if (yaw != Cyaw[i]) Cyaw[i] += Num.AngDiff(Cyaw[i], yaw) * MathF.Min(1, dt * 4);
     }
     /// <summary>What the lights at the crossing with its middle at (cx, cz) show to those who drive along x (or along z): 0 go, 1 amber, 2 stop. Never go for both. game/Street/FurnitureView.cs shows the same.</summary>
     /// <summary>Where a crossing is in its round of 22 s: at 0 those along x may go, at 11 those along z.</summary>

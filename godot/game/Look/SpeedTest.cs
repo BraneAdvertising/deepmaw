@@ -34,7 +34,7 @@ public partial class SpeedTest : Node
             await Next(3); same = await Task.Run(() => { var (a, z) = Fingerprint.Run(); return $"{a:x16} {z:x16}"; }); var sw = Stopwatch.StartNew(); await Load(Places[0]); loading = (float)sw.Elapsed.TotalSeconds; var levels = (Main.Arg("levels") ?? "low,medium,high,ultra").Split(','); int all = Places.Length * levels.Length, done = 0;
             foreach (var s in Places)
             {
-                if (s.Fight || s.Weather != "clear") { Cover(true); await Load(s); }
+                if (s.Fight || s.Weather != "clear" || s.Id is "clouds" or "battle") { Cover(true); await Load(s); }
                 foreach (var l in levels) { Quality.It.Dynamic = false; Quality.It.Set(Quality.Find(l)); GetViewport().Scaling3DScale = Quality.Now.Max; Place(s); big.Text = $"{s.Text}  ·  {l}"; small.Text = $"{++done} of {all}"; await Next(12); int late = Late(); await Measure(secs, s.Fight); rows.Add(Sum(s, l, Late() - late)); if (Quality.Wrong(this, l) is { } bad) { rows[^1].Level = Quality.Now.Id + "?"; trouble = $"{s.Text}, {l}: {bad}. This row is not valid."; } }
             }
             Cover(true); await Load(Places[0]); var street = Places.First(s => s.Id == "street"); foreach (var l in new[] { "low", "ultra", "medium", "high", "low" }) { Place(street); big.Text = "Switching to " + l; small.Text = ""; await Next(10); int late = Late(); Clear(); run = true; await Next(2); Quality.It.Set(Quality.Find(l)); await Wait(1.2f); run = false; switches.Add((l, ms.Max(), Late() - late)); }
@@ -50,7 +50,7 @@ public partial class SpeedTest : Node
         if (main != null) { main.QueueFree(); main = null; await Next(3); } main = new Main { Name = "Main", Setup = BudgetDemo.Setup(s) }; AddChild(main); foreach (var n in main.GetChildren().OfType<CanvasLayer>()) n.Layer = -1; bar.Value = 30; var sw = Stopwatch.StartNew(); while (main.Loading) { bar.Value = Math.Min(95, 30 + sw.Elapsed.TotalSeconds * 2); await Next(1); }
         foreach (var n in main.GetChildren().OfType<CanvasLayer>()) foreach (var c in n.GetChildren().OfType<Label>()) c.Visible = false; Input.MouseMode = Input.MouseModeEnum.Visible; RenderingServer.ViewportSetMeasureRenderTime(vp, true); Cover(false);
     }
-    void Place(BudgetDemo.Spot s) { var p = main.Player; p.Mass = Growth.MassOf(s.R); p.R = p.PrevR = p.PeakR = s.R; p.Form = Growth.Form(s.R); BudgetDemo.Stand(main, s); }
+    void Place(BudgetDemo.Spot s) { if (s.Id == "battle") return; var p = main.Player; p.Mass = Growth.MassOf(s.R); p.R = p.PrevR = p.PeakR = s.R; p.Form = Growth.Form(s.R); BudgetDemo.Stand(main, s); }
     async Task Measure(float s, bool ray) { Clear(); Input.ActionPress("forward"); if (ray) Input.ActionPress("breath"); run = true; await Wait(s); while (ms.Count < 8) await Next(1); run = false; Input.ActionRelease("forward"); if (ray) Input.ActionRelease("breath"); }
     void Clear() { ms.Clear(); gpu.Clear(); cpu.Clear(); code.Clear(); seen = 0; }
     public override void _Process(double delta)
@@ -80,7 +80,7 @@ public partial class SpeedTest : Node
     {
         var ui = new CanvasLayer { Layer = 100 }; AddChild(ui); var top = new VBoxContainer { Position = new(34, 24) }; ui.AddChild(top); top.AddChild(big = UiStyle.Text("", 34, 700)); top.AddChild(small = UiStyle.Text("", 18, 600, UiStyle.Dim)); foreach (var l in new[] { big, small }) { l.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.7f)); l.AddThemeConstantOverride("shadow_offset_y", 2); }
         cover = new ColorRect { Color = new Color(0.008f, 0.03f, 0.05f) }; cover.SetAnchorsPreset(Control.LayoutPreset.FullRect); ui.AddChild(cover); var cc = new CenterContainer(); cc.SetAnchorsPreset(Control.LayoutPreset.FullRect); cover.AddChild(cc); var mid = new VBoxContainer { CustomMinimumSize = new(560, 0) }; mid.AddThemeConstantOverride("separation", 16); cc.AddChild(mid);
-        foreach (var l in new[] { UiStyle.Text("DEEPMAW", 64, 800), UiStyle.Text("Speed test. It runs by itself for about five minutes.\nPlease leave the mouse and the keyboard alone until the table appears.", 18, 600, UiStyle.Dim) }) { l.HorizontalAlignment = HorizontalAlignment.Center; mid.AddChild(l); } mid.AddChild(bar = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new(560, 8), Value = 5 });
+        foreach (var l in new[] { UiStyle.Text("DEEPMAW", 64, 800), UiStyle.Text("Speed test. It runs by itself for five to six minutes.\nPlease leave the mouse and the keyboard alone until the table appears.", 18, 600, UiStyle.Dim) }) { l.HorizontalAlignment = HorizontalAlignment.Center; mid.AddChild(l); } mid.AddChild(bar = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new(560, 8), Value = 5 });
         end = new CenterContainer { Visible = false }; end.SetAnchorsPreset(Control.LayoutPreset.FullRect); ui.AddChild(end); var p = new PanelContainer(); p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.01f, 0.035f, 0.05f, 0.92f), 6, null, 1, 40, 28)); end.AddChild(p); p.AddChild(card = new VBoxContainer()); card.AddThemeConstantOverride("separation", 14);
     }
     /// <summary>Places down, levels across: pictures a second, and the slowest 1 % behind it.</summary>

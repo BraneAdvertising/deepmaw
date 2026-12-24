@@ -16,7 +16,7 @@ public struct Morsel
 /// <summary>How each species eats (web: js/eatfx.js, js/melee_eat.js). DEEPMAW lashes its tongue out, snaps and throws its head back; FERROX hands it into the grinder; GORMAUL picks it up, bites it in two and chews; SKRITCH gnaws it small between its paws, or in its jaws while it runs. And the ends the rules give a beaten one (Combat/Finishers.cs).</summary>
 public sealed partial class Mover
 {
-    const int MostMorsels = 3; readonly Morsel[] morsels = new Morsel[MostMorsels]; int meals = -1, tongue = -2, thumbL, thumbR, palmL, palmR; float eat, handLift, handTurn; Vector3 handTo; float tongueRest;
+    const int MostMorsels = 3; readonly Morsel[] morsels = new Morsel[MostMorsels]; int meals = -1, tongue = -2, thumbL, thumbR, palmL, palmR; float eat, handLift, handTurn; Vector3 washes; Vector3 handTo; float tongueRest;
     /// <summary>How many things are on their way into the mouth (after Update).</summary>
     public int Morsels { get; private set; }
     public ref readonly Morsel Prey(int i) => ref morsels[i];
@@ -45,7 +45,7 @@ public sealed partial class Mover
                 morsels[Morsels++] = new Morsel { Food = a.Food, Kind = a.Kind, Size = a.Size, Yaw = a.Yaw, Share = q, From = new(a.X, a.Y + 0.6f * a.Size, a.Z), Left = 1, Side = side > 0 ? 1 : -1, Both = q > 0.45f || Species == Species.Skritch, Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, a.Yaw), At = new(a.X, a.Y + 0.6f * a.Size, a.Z) };
             }
         }
-        int n = Lead(); eat = Num.Damp(eat, n >= 0 && !busy ? 1 : 0, 16 * slow, dt); Grinding = 0; lash = sat = 0; if (n < 0 || eat < 0.01f) return;
+        int n = Lead(); eat = Num.Damp(eat, n >= 0 && !busy ? 1 : 0, 16 * slow, dt); Grinding = 0; lash = sat = 0; washes = default; if (n < 0 || eat < 0.01f) return;
         ref var e = ref morsels[n]; float t = e.T, w = eat * Math.Clamp(e.Share / 0.3f, 0.4f, 1) * (1 - 0.6f * Swim), k = eat; var to = ToModel(e.From); float low = Num.Clamp01((1.7f - to.Y) / 1.6f) * (1 - Swim), aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z - Pose.P[Rig.Neck1].Z)), -0.6f, 0.6f); var (has, there) = When;
         float down = Num.Smooth(0, 0.8f * has, t) * (1 - Num.Smooth(has, there, t)), lift = Num.Smooth(has, there, t), off = 1 - Num.Smooth(whole - 0.35f, whole, t);
         switch (Species)
@@ -58,12 +58,12 @@ public sealed partial class Mover
             case Species.Gormaul:
             {
                 float open = Bell(there - 0.22f, 0.74f, t) + Bell(0.94f, 1.16f, t), tug = Bell(0.68f, 0.88f, t) + 0.7f * Bell(1.1f, 1.28f, t), chew = Num.Smooth(1.16f, 1.24f, t) * off + Bell(0.76f, 0.95f, t);
-                act.Bow += 0.3f * down * low * k; act.Crouch += 0.12f * down * low * k; act.NeckX += (0.22f * down * low + 0.16f * open - 0.34f * tug) * k; act.NeckY += (0.4f * aside * down + 0.14f * e.Side * lift * (1 - Num.Smooth(1.2f, 1.4f, t)) + 0.05f * chew * MathF.Sin(t * 19)) * k; act.Rear += 0.16f * lift * off * k * (1 - walk); act.Side -= 0.05f * e.Side * lift * off * k;
-                act.Jaw += (0.95f * open + 0.2f * chew * MathF.Abs(MathF.Sin(t * 9.5f))) * k; Hands(ref e, t, lift, k * (1 - Num.Smooth(1.18f, 1.45f, t)), 1.8f); break;
+                act.Bow += 0.3f * down * low * k; act.Crouch += 0.12f * down * low * k; act.NeckX += (0.22f * down * low + 0.16f * open - 0.34f * tug) * k; act.NeckY += (0.4f * aside * down + 0.14f * e.Side * lift * (1 - Num.Smooth(1.2f, 1.4f, t)) + 0.05f * chew * MathF.Sin(t * 19)) * k; act.Rear += 0.16f * lift * off * k * (1 - walk) * (1 - Swim); act.Side -= 0.05f * e.Side * lift * off * k;
+                act.Jaw += (0.95f * open + 0.2f * chew * MathF.Abs(MathF.Sin(t * 9.5f))) * k; Hands(ref e, t, lift, k * (1 - Num.Smooth(1.18f, 1.45f, t)), 2.45f /* fingers up: the rock of its forearm stays below its face */); act.NeckX -= 0.12f * lift * off * k; break;
             }
             case Species.Skritch:
             {
-                float still = 1 - Num.Smooth(0.08f, 0.4f, walk), sit = still * lift * off * k, gnaw = lift * off * k, tooth = MathF.Sin(t * 46);
+                float still = (1 - Num.Smooth(0.08f, 0.4f, walk)) * (1 - Swim) /* nobody sits up in the water */, sit = still * lift * off * k, gnaw = lift * off * k, tooth = MathF.Sin(t * 46);
                 act.Bow += 0.2f * down * low * k; act.NeckX += 0.3f * down * low * k; act.NeckY += 0.8f * aside * down * k; act.Jaw += 0.8f * Num.Smooth(0, 0.6f * has, t) * (1 - Num.Smooth(has, has + 0.06f, t)) * k + gnaw * (0.3f + 0.17f * tooth); act.NeckX += gnaw * (0.045f * tooth - (1 - still) * 0.14f); act.NeckY += gnaw * (1 - still) * 0.12f * MathF.Sin(t * 21);
                 sat = sit; act.Rear += 0.72f * sit; act.Bow += 0.5f * sit; act.NeckX += 0.55f * sit; act.Tail += 0.02f * sit * MathF.Sin(t * 5); if (sit > 0.01f) { act.FreeLeft = MathF.Max(act.FreeLeft, sit); act.FreeRight = MathF.Max(act.FreeRight, sit); act.HandLeft = act.HandRight = sit; handLift = 1; handTurn = 0.9f; } break;
             }
@@ -80,7 +80,7 @@ public sealed partial class Mover
     int Lead() { int n = -1; for (int i = 0; i < Morsels; i++) if (n < 0 || morsels[i].T < morsels[n].T) n = i; return n; }
     void Hands(ref Morsel e, float t, float lift, float k, float curl)
     {
-        k *= Num.Smooth(0, 0.12f, t); if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
+        k *= Num.Smooth(0, 0.12f, t) * (1 - Swim) /* a swimmer needs its arms and eats with its jaws */; if (k < 0.01f) return; if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
         if (Species == Species.Gormaul) { float open = Num.Smooth(0, 0.14f, t) * (1 - Num.Smooth(0.18f, 0.28f, t)) * k; Fingers(true, act.HandLeft > 0 ? open : 0); Fingers(false, act.HandRight > 0 ? open : 0); }
     }
     readonly int[] fingers = new int[6]; float fingerL, fingerR;
@@ -88,12 +88,12 @@ public sealed partial class Mover
 
     Vector3 MouthModel => Pose.P[Rig.Head] + Vector3.Transform(Rig.Mouth, Pose.Q[Rig.Head]);
     /// <summary>The palm in the frame of the hand, as the pack marks it.</summary>
-    Vector3 Palm(Rig.Limb l) => Species switch { Species.Ferrox => new(0, 0, 0.42f), Species.Gormaul => new(0, -0.3f, 0.12f), Species.Skritch => new(0, -0.03f, 0.1f), _ => l.Ball };
+    Vector3 Palm(Rig.Limb l) => Species switch { Species.Ferrox => new(0, 0, 0.42f), Species.Gormaul => new(0, -0.42f, 0.12f), Species.Skritch => new(0, -0.03f, 0.1f), _ => l.Ball };
     /// <summary>A hand that goes to what it eats and brings it to the mouth: where the wrist has to be, and how the hand is turned.</summary>
     Vector3 Grab(Rig.Limb l, Vector3 fist, ref Quaternion q)
     {
         float k = l.Left ? act.HandLeft : act.HandRight; if (k <= 0) return fist; float side = l.Left ? 1 : -1; bool two = act.HandLeft > 0 && act.HandRight > 0; var head = Pose.Q[Rig.Head];
-        q = Quaternion.Slerp(q, Pose.Q[Rig.Chest] * Pose.Euler(handTurn * handLift, 0, 0), k); Vector3 mouth = MouthModel + Vector3.Transform(new Vector3(two ? side * 0.16f : side * 0.05f, Species == Species.Skritch ? -0.06f : -0.08f, 0.1f), head), from = handTo + new Vector3(two ? side * 0.2f : 0, 0, 0);
+        q = Quaternion.Slerp(q, Pose.Q[Rig.Chest] * Pose.Euler(handTurn * handLift, 0, 0), k); Vector3 mouth = MouthModel + Vector3.Transform(new Vector3(two ? side * 0.16f : side * 0.05f, Species == Species.Skritch ? -0.06f : -0.08f, 0.1f) + washes, head), from = handTo + new Vector3(two ? side * 0.2f : 0, 0, 0);
         var a = Pose.P[l.Upper]; var d = Vector3.Lerp(from, mouth, handLift) + Vector3.UnitZ * 0.12f * MathF.Sin(MathF.PI * handLift) - Vector3.Transform(Palm(l), q) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
     }
     Vector3 PalmAt(Rig.Limb l) => Pose.P[l.End] + Vector3.Transform(Palm(l), Pose.Q[l.End]);

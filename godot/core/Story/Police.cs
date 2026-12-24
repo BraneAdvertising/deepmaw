@@ -34,7 +34,7 @@ public sealed class Police : ISystem
     }
     void Say(Radio s) { if (!Follows) Said?.Invoke(s); }
     /// <summary>Two together (life.Friend): the one nearer to this place that is on its feet. An officer goes for that one, and whoever is down is only taken when the other one is not on its feet either.</summary>
-    public Monster One(float x, float z) { if (life.Friend is not { Alive: true } f) return hero; if (f.Downed > 0 != hero.Downed > 0) return f.Downed > 0 ? hero : f; return (f.X - x) * (f.X - x) + (f.Z - z) * (f.Z - z) < (hero.X - x) * (hero.X - x) + (hero.Z - z) * (hero.Z - z) ? f : hero; }
+    public Monster One(float x, float z) => life.Friend == null ? hero : life.Nearer(x, z);
     /// <summary>Online, on a guest: nothing moves by itself, the host's word is laid on (core/Net/PoliceNet.cs).</summary>
     public bool Follows; public void Tell(float heat, float lx, float lz, bool eyes, bool leaving, float noticed, int eaten) { Heat = heat; Lx = lx; Lz = lz; Eyes = eyes; Leaving = leaving; Noticed = noticed; Eaten = eaten; }
     /// <summary>On a guest the shots are only light and noise: an officer who sees somebody fires by itself.</summary>

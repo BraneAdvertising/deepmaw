@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2y2hyqt24cin"
-path="res://.godot/imported/coral_ground_02_nor.jpg-e372ef840a56075c74569b0324054960.ctex"
+path.bptc="res://.godot/imported/coral_ground_02_nor.jpg-e372ef840a56075c74569b0324054960.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sea/coral_ground_02_nor.jpg"
-dest_files=["res://.godot/imported/coral_ground_02_nor.jpg-e372ef840a56075c74569b0324054960.ctex"]
+dest_files=["res://.godot/imported/coral_ground_02_nor.jpg-e372ef840a56075c74569b0324054960.bptc.ctex"]
 
 [params]
 

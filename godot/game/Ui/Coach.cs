@@ -17,7 +17,6 @@ public partial class Coach : RichLine
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
         new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
         new("guard", _ => K(UiSettings.Label("guard")) + " Hold to guard: *step back or aside without turning your back.*", c => Input.IsActionPressed("guard"), c => c.Near(_ => true) && c.known.Contains("bite")),
-        new("held", _ => "It has you in its jaws. *Press " + K(UiSettings.Label("bite")) + " again and again.*", When: c => c.hud.S.Held, Secs: 3, Now: true),
         new("prize", _ => "A glowing core has landed: follow the *gold sign* to the *column of light* and eat it before the others do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
         new("bounty", _ => "The *star* is a rival that is worn out. Bring it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
         new("chased", _ => "They chase you while they *see* you. Get houses between you and them, or go under water, until they lose you.", When: c => c.Chased, Secs: 9, Now: true),

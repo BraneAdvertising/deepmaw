@@ -21,15 +21,15 @@ public sealed partial class WorldSim
 
     private void ForcesBegin()
     {
-        if (World.Town == null || Foot != null || Story != null) return; if (Match != null) { Army = Match.Army; Hunters = Match.Hunters; if (Army != null) Army.March = true; if (_host || Army == null || Hunters == null) return; } else { Brawl.Walls = World.Obstacles as ICover; Army = new Army(World, Brawl, World.Town); Hunters = new Hunters(World, Brawl); } if (_host) { World.Systems.Add(Army); World.Systems.Add(new Collateral(Brawl, Army)); World.Systems.Add(Hunters); return; }
-        _unit = new Word[Army.Units.Length, Kept]; _hunter = new Word[Hunters.Most, Kept]; for (int i = 0; i < Army.Units.Length; i++) for (int k = 0; k < Kept; k++) _unit[i, k].Tick = -1; for (int i = 0; i < Hunters.Most; i++) for (int k = 0; k < Kept; k++) _hunter[i, k].Tick = -1;
+        if (World.Town == null || Foot != null) return; if (Story != null) { Army = World.Troops; if (_host || Army == null) return; } else if (Match != null) { Army = Match.Army; Hunters = Match.Hunters; if (Army != null) Army.March = true; if (_host || Army == null || Hunters == null) return; } else { Brawl.Walls = World.Obstacles as ICover; Army = new Army(World, Brawl, World.Town); Hunters = new Hunters(World, Brawl); } if (_host) { World.Systems.Add(Army); World.Systems.Add(new Collateral(Brawl, Army)); World.Systems.Add(Hunters); return; }
+        _unit = new Word[Army.Units.Length, Kept]; if (Story == null) _hunter = new Word[Hunters.Most, Kept]; for (int i = 0; i < Army.Units.Length; i++) for (int k = 0; k < Kept; k++) _unit[i, k].Tick = -1; if (_hunter != null) for (int i = 0; i < Hunters.Most; i++) for (int k = 0; k < Kept; k++) _hunter[i, k].Tick = -1;
     }
 
     // ---- host
     private static uint Far(float v, float per, int bits) => (uint)Math.Clamp((long)MathF.Round(v * per) + (1L << bits - 1), 0, (1L << bits) - 1); private static float Far(uint v, float per, int bits) => (v - (float)(1L << bits - 1)) / per;
     private void Forces(int seat, ref BitWriter w, int bits)
     {
-        bool say = Army != null && (_tick / NetConst.SnapEvery & 1) == 0 && w.Bits + 1 + 32 + Hunters.Most <= bits; w.Bool(say); if (!say) return; Vehicle[] U = Army!.Units; uint live = 0; for (int i = 0; i < U.Length; i++) if (U[i].Live) live |= 1u << i; w.U(live, 32); uint sea = 0; for (int i = 0; i < Hunters.Most; i++) if (Hunters!.All[i].Live) sea |= 1u << i; w.U(sea, Hunters.Most);
+        bool say = Army != null && (_tick / NetConst.SnapEvery & 1) == 0 && w.Bits + 1 + 32 + Hunters.Most <= bits; w.Bool(say); if (!say) return; Vehicle[] U = Army!.Units; uint live = 0; for (int i = 0; i < U.Length; i++) if (U[i].Live) live |= 1u << i; w.U(live, 32); uint sea = 0; if (Hunters != null) for (int i = 0; i < Hunters.Most; i++) if (Hunters.All[i].Live) sea |= 1u << i; w.U(sea, Hunters.Most);
         for (int i = 0; i < Hunters.Most; i++)
         {
             if ((sea >> i & 1) == 0) continue; bool fits = w.Bits + 1 + HunterBits + Hunters.Most + U.Length <= bits; w.Bool(fits); if (!fits) continue; Hunter h = Hunters!.All[i];
@@ -49,11 +49,11 @@ public sealed partial class WorldSim
     private static float Angle(uint v, int bits) => v * (Num.Tau / (1 << bits));
     private void TakeForces(ref BitReader r, int tick)
     {
-        if (!r.Bool() || _unit == null || _hunter == null) return; uint live = r.U(32), sea = r.U(Hunters.Most); if (r.Bad) return;
+        if (!r.Bool() || _unit == null) return; uint live = r.U(32), sea = r.U(Hunters.Most); if (r.Bad) return;
         for (int i = 0; i < 32; i++) if ((live >> i & 1) == 0) Keep(_unit, _unitAt, i, new Word { Tick = tick });
         for (int i = 0; i < Hunters.Most; i++)
         {
-            if ((sea >> i & 1) == 0) { Keep(_hunter, _hunterAt, i, new Word { Tick = tick }); continue; } if (!r.Bool()) continue;
+            if (_hunter == null) break; /* the story has none, and tells of none */ if ((sea >> i & 1) == 0) { Keep(_hunter, _hunterAt, i, new Word { Tick = tick }); continue; } if (!r.Bool()) continue;
             var q = new Word { Tick = tick, Live = true, Kind = (int)r.U(3), Mood = (int)r.U(3), X = Far(r.U(28), 16, 28), Z = Far(r.U(28), 16, 28), Y = Far(r.U(18), 16, 18), Yaw = Angle(r.U(10), 10), A = r.U(17) / 8f, B = r.U(5) / 31f, C = r.U(6) / 63f, Target = (int)r.U(6) - 1 }; if (r.Bad || q.Kind > (int)Beast.Nightgape || q.Mood > (int)Chase.Flee) return; Keep(_hunter, _hunterAt, i, q);
         }
         while (r.Bool())
@@ -73,14 +73,14 @@ public sealed partial class WorldSim
     private double _forcesAt = -1;
     private void ForcesFollow(double view)
     {
-        if (Army == null || _unit == null || _hunter == null) return; float dt = _forcesAt < 0 ? 0 : (float)Math.Clamp((view - _forcesAt) / NetConst.Rate, 0, 0.25); _forcesAt = view; Food f = World.Food; MenFollow(view, dt);
+        if (Army == null || _unit == null) return; float dt = _forcesAt < 0 ? 0 : (float)Math.Clamp((view - _forcesAt) / NetConst.Rate, 0, 0.25); _forcesAt = view; Food f = World.Food; MenFollow(view, dt);
         for (int i = 0; i < Army.Units.Length; i++)
         {
             Vehicle v = Army.Units[i]; bool was = v.Live; v.Live = Round(_unit, i, view, out Word a, out float u, out Word b); if (!v.Live) continue; if (!was || (int)v.Kind != a.Kind) { v.Age = 0; v.Recoil = 0; v.Falling = -1; } v.Kind = (Unit)a.Kind; v.Age += dt; v.Recoil = MathF.Max(0, v.Recoil - dt / 1.1f); v.Food = a.Food < f.Count ? a.Food : -1; v.Falling = !a.Falling ? -1 : v.Falling < 0 ? 0 : v.Falling + dt;
             float x = Num.Lerp(a.X, b.X, u), y = Num.Lerp(a.Y, b.Y, u), z = Num.Lerp(a.Z, b.Z, u); if (b.Tick > a.Tick) v.Speed = MathF.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z)) * NetConst.Rate / (b.Tick - a.Tick); v.X = v.PrevX = x; v.Y = v.PrevY = y; v.Z = v.PrevZ = z; v.Yaw = a.Yaw + Num.AngDiff(a.Yaw, b.Yaw) * u; v.Turret = Num.AngDiff(0, a.A + Num.AngDiff(a.A, b.A) * u); v.Gun = Num.AngDiff(0, a.B + Num.AngDiff(a.B, b.B) * u); v.Roll = Num.AngDiff(0, a.C + Num.AngDiff(a.C, b.C) * u);
             if (v.Food >= 0) { if (!f.Alive[v.Food]) v.Live = false; else if ((FoodKind)f.Kind[v.Food] is FoodKind.Police or FoodKind.Tank) f.Move(v.Food, x, y, z, v.Yaw); }
         }
-        for (int i = 0; i < Hunters.Most; i++)
+        if (_hunter != null) for (int i = 0; i < Hunters.Most; i++)
         {
             Hunter h = Hunters!.All[i]; h.Live = Round(_hunter, i, view, out Word a, out float u, out Word b); if (!h.Live) continue; if ((int)h.Mood != a.Mood) h.T = 0; h.T += dt; h.Kind = (Beast)a.Kind; h.Mood = (Chase)a.Mood; h.Length = a.A; h.Jaws = Num.Lerp(a.B, b.B, u); h.Hurt = a.C < h.Health ? 0 : h.Hurt + dt; h.Health = a.C; h.Target = Known(a.Target); if (b.Tick > a.Tick) h.Speed = MathF.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z)) * NetConst.Rate / (b.Tick - a.Tick);
             h.X = h.PrevX = Num.Lerp(a.X, b.X, u); h.Y = h.PrevY = Num.Lerp(a.Y, b.Y, u); h.Z = h.PrevZ = Num.Lerp(a.Z, b.Z, u); h.Yaw = a.Yaw + Num.AngDiff(a.Yaw, b.Yaw) * u;
