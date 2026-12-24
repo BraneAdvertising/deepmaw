@@ -17,7 +17,7 @@ public partial class SurvivalGame : Node3D
     /// <summary>Metres on foot, for the end screen.</summary>
     public float Walked => Me.Moved;
     /// <summary>Online (game/Net/OnlineGame.cs): world and rules are given and moved by the match, this node only draws and reads the keys. Mine: place of the own person in Game.People. Between: how far the picture is between two steps.</summary>
-    public World Of; public Survival Linked; public Func<int> Mine; public Func<float> Between;
+    public World Of; public Survival Linked; /* how a person is called, by number */ public Func<int, string> Called = k => $"Player {k + 1}"; public Func<int> Mine; public Func<float> Between;
     public Person Me { get { int i = Mine?.Invoke() ?? 0; return i >= 0 && i < Game.People.Count ? Game.People[i] : Game.Person; } }
     /// <summary>Whom the camera follows: oneself, or, once one is out or away, a friend who is still down there.</summary>
     public Person Seen { get { var me = Me; if (me.Here) return me; foreach (var q in Game.People) if (q.Here) return q; return me; } }
@@ -53,7 +53,7 @@ public partial class SurvivalGame : Node3D
     Figure Somebody(int no)
     {
         var g = new Figure { Body = new Guest { Kind = Looks[no & 3], Own = (0.37f + no * 0.29f) % 1 } }; stage.Crowd?.OtherPeople.Add(g.Body);
-        if (Linked != null) { AddChild(g.Name = new Label3D { Text = $"Player {no + 1}", Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0011f, FontSize = 40, OutlineSize = 12, NoDepthTest = true, Visible = false }); } return g;
+        if (Linked != null) { AddChild(g.Name = new Label3D { Text = Called(no), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0011f, FontSize = 40, OutlineSize = 12, NoDepthTest = true, Visible = false }); } return g;
     }
     void Helicopter()
     {
@@ -101,7 +101,7 @@ public partial class SurvivalGame : Node3D
         for (int k = 0; k < figures.Count && k < Game.People.Count; k++)
         {
             var q = Game.People[k]; var f = figures[k]; if (Dist(f.Px, f.Pz, q.X, q.Z) > 3) { f.Px = q.X; f.Py = q.Y; f.Pz = q.Z; } /* through a manhole: no gliding */ var here = new Vector3(Num.Lerp(f.Px, q.X, blend), Num.Lerp(f.Py, q.Y, blend), Num.Lerp(f.Pz, q.Z, blend)); if (q == p) at = here; f.Body.Seen = q.Here && q.Under <= 0; bool dive = q.DiveLeft > 0; f.Body.At = new Transform3D(Basis.FromEuler(new Vector3(dive ? 1.15f : 0, q.Yaw, 0)), here + Vector3.Up * (dive ? 0.45f : 0.02f)); f.Body.Move(q, q.Moved - (1 - blend) * q.Speed * World.Dt, World.Time, dt);
-            if (f.Name != null) { f.Name.Visible = q.Here && q != p; f.Name.Position = here + Vector3.Up * 2.3f; f.Name.Text = q.Down ? q.Help > 0 ? $"Player {k + 1}  {q.Help * 100:0} %" : $"Player {k + 1}  down, {MathF.Ceiling(q.Bleed):0} s" : $"Player {k + 1}"; f.Name.Modulate = q.Down ? new Color(1, 0.4f, 0.3f) : Colors.White; }
+            if (f.Name != null) { f.Name.Visible = q.Here && q != p; f.Name.Position = here + Vector3.Up * 2.3f; f.Name.Text = q.Down ? q.Help > 0 ? $"{Called(k)}  {q.Help * 100:0} %" : $"{Called(k)}  down, {MathF.Ceiling(q.Bleed):0} s" : Called(k); f.Name.Modulate = q.Down ? new Color(1, 0.4f, 0.3f) : Colors.White; }
         }
         foreach (var (g, x, z) in parked) g.Rings = alarmLeft > 0 && Dist(x, z, Game.AlarmX, Game.AlarmZ) < 0.1f && (!Ui.UiSettings.Flashing || World.Time % 0.7f < 0.35f) ? Ui.UiSettings.Flashing ? 1 : 0.5f : 0;
         if (p.Down) low = 1.1f;
