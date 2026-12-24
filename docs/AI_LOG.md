@@ -2546,3 +2546,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: anything by hand, a real gamepad (events were made by the program), trembling, a real graphics card, cost of the title scene, that Survival is as hard in the real town as the modes lane measured on its stand-in (houses now stop the monsters), the chapter-failed screen by eye, sound.
 - Seen, not mine: in the duel at 1:08 the camera is inside the hero's head when a wall is behind it.
 - Open: the small map shows only the first island (wish of the modes lane); World scale as a choice; online does not carry Dash, Stomp and Atomic; the person, parked cars, lids and helicopter are still plain shapes.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): a freed prey was freed again in every step
+- Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
+- New check in godot/test/fight/SeizeChecks.cs: before the fix 120 repeats in two seconds and 49.9 radii a second, after it none and 6.2. test/fight and test/modes all pass (newcomer 86 / 58 / 34 %); the game builds.
+- Not verified: on screen, online after this change.
