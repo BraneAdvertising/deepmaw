@@ -30,7 +30,7 @@ public partial class SeaView : MeshInstance3D
     public ShaderMaterial Probe(Vector4 area) { var p = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/probe.gdshader") }; foreach (var n in new[] { "coast", "half_size", "time", "waves", "wave_t", "gale" }) p.SetShaderParameter(n, mat.GetShaderParameter(n)); p.SetShaderParameter("area", area); return p; }
     static ArrayMesh Rings()
     {
-        const int A = 448; var ring = new System.Collections.Generic.List<float>(); for (float d = 0.5f; d < 130000; d *= d is > 5 and < 90 ? 1.013f : 1.05f) ring.Add(d); int R = ring.Count; /* finest where the breakers stand */ var v = new Vector3[A * R + 1]; var ix = new int[A * 3 + (R - 1) * A * 6]; int q = 0; v[A * R] = Vector3.Zero;
+        const int A = 448; var ring = new System.Collections.Generic.List<float>(); for (float d = 0.5f; d < 1500000; d *= d is > 5 and < 90 ? 1.013f : d < 15000 ? 1.05f : 1.12f) ring.Add(d); int R = ring.Count; /* finest where the breakers stand */ var v = new Vector3[A * R + 1]; var ix = new int[A * 3 + (R - 1) * A * 6]; int q = 0; v[A * R] = Vector3.Zero;
         for (int r = 0; r < R; r++) { float d = ring[r]; for (int a = 0; a < A; a++) { float th = (a + 0.5f * (r & 1)) * Num.Tau / A; v[r * A + a] = new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d); } }
         for (int a = 0; a < A; a++) { ix[q++] = A * R; ix[q++] = a; ix[q++] = (a + 1) % A; }
         for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, n = o + A; ix[q++] = o + a; ix[q++] = n + a; ix[q++] = n + b; ix[q++] = o + a; ix[q++] = n + b; ix[q++] = o + b; }

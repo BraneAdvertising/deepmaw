@@ -73,9 +73,10 @@ public partial class Main : Node3D
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
     }
     /// <summary>Plays on without drawing until something is so (tests).</summary>
+    public IslesView Isles => isles;
     public void Ahead(Func<bool> until)
     {
-        for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); food.Apply(World.Events); isles.Apply(World.Events); plants.Apply(World.Events); isles.Follow(World.Dt); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
+        for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); food.Apply(World.Events); isles.Apply(World.Events); plants.Apply(World.Events); isles.Follow(World.Dt, false); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
     }
     Strip strip;
     async void TakeShot()
@@ -90,10 +91,10 @@ public partial class Main : Node3D
     {
         if (pilot != null) { pilot.Step(World); return; }   // in a match the test player fights and runs as well
         var f = World.Food; var m = Player;
-        if (prey < 0 || !f.Alive[prey])
+        if (prey < 0 || !f.Alive[prey] || World.Tick % 600 == 0)   // every ten seconds anew: a small thing inside its turning circle it would go round for ever
         {
-            prey = -1; float best = float.MaxValue;
-            for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.12f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, q = (dx * dx + dz * dz) / (f.Size[i] * f.Size[i]); if (q < best) { best = q; prey = i; } }
+            prey = -1; float best = 0;
+            for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.12f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, q = MathF.Pow(f.Mass[i], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (q > best) { best = q; prey = i; } }
         }
         if (prey >= 0) { m.In.MoveX = f.X[prey] - m.X; m.In.MoveZ = f.Z[prey] - m.Z; }
     }
