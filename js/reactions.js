@@ -8,7 +8,8 @@
 // Cost model: far people run the old cheap path (no per-monster work); entities update through delegations in entities.js.
 // Per-entity state lives in one lazily created object (e.rx / e.mr); the hot paths allocate nothing.
 import * as THREE from 'three';
-import { awareness, fear, milAggro, rNotice, rPanic, ringR, rBack, MIL_ON, FLEE_ON } from './social.js';
+import { CROWD, awareness, fear, milAggro, rNotice, rPanic, ringR, rBack, MIL_ON, FLEE_ON } from './social.js';
+import { WX } from './wx.js';
 import { clamp, damp, dampAngle, angDiff, skR, REF_R } from './util.js';
 import { PLAT } from './world.js';
 import { pvpOpen, EAT_MAX } from './monster.js';
@@ -20,7 +21,7 @@ const bob = (t, ph, f, a) => Math.abs(Math.sin(t * f + ph)) * a;
 // ------------------------------------------------------------------
 // shared per-Entities state + per-frame preparation
 // ------------------------------------------------------------------
-function newState() { return { max: 0, hostile: [null, null, null, null, null, null, null, null], nh: 0, flash: null, nNote: 0, tOoh: -99, tScream: -99, tSiren: -99, stats: { notice: 0, flee: 0, stare: 0 } }; }
+function newState() { return { max: 0, hostile: [null, null, null, null, null, null, null, null], nh: 0, flash: null, nNote: 0, tOoh: -99, tScream: -99, tSiren: -99, down: [], stats: { notice: 0, flee: 0, stare: 0 } }; }
 // Called once per Entities.update: caches the three social curves on every monster (m.sAw / m.sFear / m.sMil) and the hostile list.
 export function prepare(E, mons, dt) {
   const S = E.rxs || (E.rxs = newState()); let mx = 0, nh = 0;
@@ -31,7 +32,7 @@ export function prepare(E, mons, dt) {
     { const pf = on ? Math.min(1, Math.max(0, (m.R - 0.9) / 0.6)) * 0.6 : 0; if (pf > m.sFear) m.sFear = pf; if (pf > m.sAw) m.sAw = pf; }
     if (m.subm) { m.sAw = -1; m.sFear = 0; m.sMil = 0; }   /* STORY:water a swimmer with its head under the surface is seen by nobody (js/swim.js) */
     if (a > 0.004) mx = Math.max(mx, rNotice(m.R) * 1.25); if (f > 0.004) mx = Math.max(mx, rPanic(m.R, 1));
-    if (g > MIL_ON && nh < 8) S.hostile[nh++] = m;
+    if (g > MIL_ON && nh < 8 && !m.subm) S.hostile[nh++] = m;   /* SWIM: tanks, helicopters and jets do not shoot at what they cannot see */
   }
   S.nh = nh; S.max = mx > 0 ? mx + 8 : 0; S.nNote = Math.max(0, S.nNote - dt * 0.7);
   if (S.flash) S.flash.update(dt);
@@ -105,10 +106,18 @@ const sfx = (m, name, x, z, v) => { const G = m && m.game; if (G && G.sfx) G.sfx
 // ------------------------------------------------------------------
 // the old everyday behaviour (walk the sidewalk loop / wander an area), used whenever nobody is reacting
 function calm(E, e, dt) {
-  const w = e.walk, a = e.area, sp = e.spd, t = E.t, rx = e.rx;
+  const w = e.walk, a = e.area, sp = e.spd, t = E.t, rx = e.rx; const rainy = WX.rain > 0.15 && !e.indoor && !e.stand && hz(e.id, 21) < 0.62; if (rainy ? e.pose !== 5 : e.pose && !e.stand) E.pose(e, rainy ? 5 : 0);   /* CITY LIFE: umbrellas up */
+  if (e.stand) {   /* CITY LIFE: sits, waits or talks where it was put; walks back there after a fright */
+    const q = e.stand, dx = q.x - e.x, dz = q.z - e.z, d = Math.hypot(dx, dz);
+    if (d > 0.12) { if (e.pose) E.pose(e, 0); const st = Math.min(d, sp * dt); e.x += dx / d * st; e.z += dz / d * st; e.yaw = dampAngle(e.yaw, Math.atan2(dx, dz), 8, dt); e.oy = 0; e.y = E.groundY(e.x, e.z); return; }
+    if (q.y === undefined) q.y = e.y; e.y = q.y; E.pose(e, q.sit ? 6 : hz(e.id, 22) < 0.14 ? 1 : 0); e.oy = q.oy; e.yaw = dampAngle(e.yaw, q.yaw + 0.22 * Math.sin(t * 0.5 + e.phase) * Math.sin(t * 0.23 + e.phase * 2), 4, dt); e.pitch = q.sit ? 0 : 0.03 * Math.sin(t * 0.8 + e.phase); e.roll = 0; return;
+  }
+  if (rx && rx.hd) unhide(e, rx);
+  if (rx && rx.xw) { e.yaw = dampAngle(e.yaw, crossing(E, e, rx, 2.2, dt), 10, dt); e.oy = bob(t, e.phase, 7, 0.04); e.pitch = damp(e.pitch, 0, 6, dt); return; }
+  if (w && rx && rx.of) { rx.of = Math.abs(rx.of) < 0.03 ? 0 : damp(rx.of, 0, 1.2, dt); w.s += w.dir * sp * dt; const ty = onLoop(E, e, w, rx.of); e.yaw = dampAngle(e.yaw, ty, 14, dt); e.oy = bob(t, e.phase, 7, 0.04); e.pitch = damp(e.pitch, 0, 6, dt); e.roll = damp(e.roll, 0, 6, dt); return; }
   if (w) {
-    if (Math.random() < dt * 0.02) w.dir = -w.dir;
-    w.s += w.dir * sp * dt; const p = E.city.loopPos(w.b, w.s, w.edge); e.x = p.x; e.z = p.z; const ty = p.yaw + (w.dir < 0 ? Math.PI : 0); e.yaw = rx ? dampAngle(e.yaw, ty, 14, dt) : ty; e.y = PLAT + 0.2;
+    if (!w.g && Math.random() < dt * 0.02) w.dir = -w.dir;
+    w.s += w.dir * sp * dt; const p = E.city.loopPos(w.b, w.s, w.edge), L2 = 2 * w.edge, u = ((w.s % L2) + L2) % L2, k = Math.min(1, u, L2 - u), of = (w.lat || 0) * k; e.x = p.x + Math.cos(p.yaw) * of; e.z = p.z - Math.sin(p.yaw) * of;   /* CITY LIFE: not all on one line */ const ty = p.yaw + (w.dir < 0 ? Math.PI : 0); e.yaw = rx ? dampAngle(e.yaw, ty, 14, dt) : ty; e.y = PLAT + 0.2;
   } else if (a) {
     if (e.tx === undefined || Math.hypot(e.tx - e.x, e.tz - e.z) < 0.6 || Math.random() < dt * 0.05) { if (Math.random() < 0.55) { e.tx = e.x; e.tz = e.z; e.idle = 1 + Math.random() * 3; } else { e.tx = a.x + (Math.random() * 2 - 1) * a.hx; e.tz = a.z + (Math.random() * 2 - 1) * a.hz; if (wet(E, e, e.tx, e.tz)) { e.tx = e.x; e.tz = e.z; e.idle = 1 + Math.random() * 2; } } }
     if (e.idle > 0) e.idle -= dt;
@@ -116,9 +125,31 @@ function calm(E, e, dt) {
     e.x = clamp(e.x, a.x - a.hx - 0.2, a.x + a.hx + 0.2); e.z = clamp(e.z, a.z - a.hz - 0.2, a.z + a.hz + 0.2);
     if (e.indoor) e.y = e.fixedY; else e.y = E.groundY(e.x, e.z);
   }
-  e.oy = e.idle > 0 ? 0 : bob(t, e.phase, 7, 0.04);
+  if (e.idle > 0) { e.oy = 0; if (rx) e.pitch = damp(e.pitch, 0, 6, dt); e.roll = 0.02 * Math.sin(t * 0.7 + e.phase); return; }   /* CITY LIFE: weight in the walk: the body sinks when the legs are apart and leans over the leg that carries it (the same stride as model_fx.js: 4.3 radians a metre) */
+  { const q = Math.sin((e.x + e.z * 0.83) * 4.3 / Math.max(0.05, e.s)); e.oy = -0.052 * q * q * e.s; e.roll = 0.035 * Math.cos((e.x + e.z * 0.83) * 4.3 / Math.max(0.05, e.s)); e.pitch = 0.045; return; }
   if (rx) { e.pitch = damp(e.pitch, 0, 6, dt); e.roll = damp(e.roll, 0, 6, dt); }
 }
+// ---- SIEGE ---- people in the street of a city under attack: they spill over the kerb, cross to the next block away from the monster (so a street fills with a stream of runners),
+// look back, press themselves into doorways and pull each other up. Only while CROWD.on; one small object per crossing, nothing per frame.
+function onLoop(E, e, w, of) { const p = E.city.loopPos(w.b, w.s, w.edge), c = Math.cos(p.yaw), s = Math.sin(p.yaw); e.x = p.x + c * of; e.z = p.z - s * of; e.y = of > 2.4 ? E.groundY(e.x, e.z) : PLAT + 0.2; return p.yaw + (w.dir < 0 ? Math.PI : 0); }   /* of: metres from the walking line towards the road */
+function crossing(E, e, rx, v, dt) {
+  const q = rx.xw, dx = q.x - e.x, dz = q.z - e.z, d = Math.hypot(dx, dz), st = v * dt;
+  if (d <= st + 0.05) { e.x = q.x; e.z = q.z; rx.xw = null; rx.of = 0; rx.rd = 0; e.walk = { b: q.b, s: q.s, dir: q.dir, edge: q.edge, lat: 0 }; e.y = PLAT + 0.2; return e.yaw; }
+  e.x += dx / d * st; e.z += dz / d * st; e.y = E.groundY(e.x, e.z); return Math.atan2(dx, dz);
+}
+const loopS = (b, x, z, g) => { const t = (v) => clamp(v, -g, g) + g, L = 2 * g; const X = x - b.cx, Z = z - b.cz; return Math.abs(X) > Math.abs(Z) ? (X > 0 ? L + t(Z) : 3 * L + t(-Z)) : Z < 0 ? t(X) : 2 * L + t(-X); };
+function tryCross(E, e, rx, w, sx, sz) {   /* at a corner: the neighbour block that lies best away from (sx, sz) */
+  const b = w.b, g = w.edge, X = e.x - b.cx, Z = e.z - b.cz; if (!b.sp && b.i === undefined) return false; if (Math.abs(X) < g - 4 || Math.abs(Z) < g - 4 || !E.city.blocks) return false;
+  const ax = e.x - sx, az = e.z - sz, d = Math.hypot(ax, az) || 1, ux = Math.sign(X), uz = Math.sign(Z), sX = ax * ux / d, sZ = az * uz / d, alongX = sX > sZ; if ((alongX ? sX : sZ) < 0.3) return false;
+  const n = E.city.blocks.get(E.city.bkey(b.i + (alongX ? ux : 0), b.j + (alongX ? 0 : uz))); if (!n || (n.sp && n.sp.blocks && n.sp.blocks.length > 1)) return false;
+  const x = n.cx + (alongX ? -ux : ux) * g, z = n.cz + (alongX ? uz : -uz) * g; if (Math.hypot(x - e.x, z - e.z) > 45) return false;
+  /* on along the street: the side of the new block that leads further away */
+  const s = loopS(n, x, z, g), p1 = E.city.loopPos(n, s + 2, g), p2 = E.city.loopPos(n, s - 2, g); rx.xw = { b: n, s, edge: g, x, z, dir: Math.hypot(p1.x - sx, p1.z - sz) > Math.hypot(p2.x - sx, p2.z - sz) ? 1 : -1 }; CROWD.stats.cross++; return true;
+}
+function doorway(E, e, rx, w) {   /* the wall beside the pavement; false when there is none */
+  const p = E.city.loopPos(w.b, w.s, w.edge), c = Math.cos(p.yaw), s = Math.sin(p.yaw); for (let q = 0.8; q < 7; q += 0.6) if (E.city.solidAt(p.x - c * q, PLAT + 1.2, p.z + s * q)) { rx.hd = { of: -Math.max(0, q - 0.95), t: 7 + 9 * rx.h, yaw: Math.atan2(c, -s), sy: e.sy }; CROWD.stats.hide++; return true; } return false;
+}
+function unhide(e, rx) { e.sy = rx.hd.sy; rx.hd = null; }
 // ---- LIFE ---- open water (sea / lake) at (x, z): area walkers and grazing animals do not walk into it (one height lookup, only when a target is picked or while fleeing)
 const wet = (E, e, x, z) => !e.indoor && E.world.heightAt(x, z) < 0.05;
 /** ---- LIFE ---- flee target inside a box area: straight away from (sx, sz), turned by `spread`; when the area edge (or water) leaves less than minRun metres that way,
@@ -139,9 +170,10 @@ function fleeTarget(E, e, a, sx, sz, spread, dist, minRun, dry) {
 // move away from (sx, sz) at speed v: loop walkers pick the sidewalk direction that increases the distance (re-evaluated 2.5x per second), area walkers run to a point 14 m out
 function awayStep(E, e, rx, sx, sz, v, dt, spread) {
   const w = e.walk, a = e.area;
+  if (w && rx.xw) return crossing(E, e, rx, v, dt);
   if (w) {
-    rx.rd -= dt; if (rx.rd <= 0) { rx.rd = 0.4; const p1 = E.city.loopPos(w.b, w.s + 2 * w.dir, w.edge), p2 = E.city.loopPos(w.b, w.s - 2 * w.dir, w.edge); const da = Math.hypot(p1.x - sx, p1.z - sz), db = Math.hypot(p2.x - sx, p2.z - sz); if (db > da + 0.5) w.dir = -w.dir; }
-    w.s += w.dir * v * dt; const p = E.city.loopPos(w.b, w.s, w.edge); e.x = p.x; e.z = p.z; e.y = PLAT + 0.2; return p.yaw + (w.dir < 0 ? Math.PI : 0);
+    rx.rd -= dt; if (rx.rd <= 0) { rx.rd = 0.4; if (CROWD.on && rx.s === 3 && tryCross(E, e, rx, w, sx, sz)) return crossing(E, e, rx, v, dt); const p1 = E.city.loopPos(w.b, w.s + 2 * w.dir, w.edge), p2 = E.city.loopPos(w.b, w.s - 2 * w.dir, w.edge); const da = Math.hypot(p1.x - sx, p1.z - sz), db = Math.hypot(p2.x - sx, p2.z - sz); if (db > da + 0.5) w.dir = -w.dir; }
+    w.s += w.dir * v * dt; if (CROWD.on || rx.of) { rx.of = damp(rx.of || 0, CROWD.on && rx.s === 3 ? -0.5 + 4.6 * hz(e.id, 16) : 0, 1.1, dt); return onLoop(E, e, w, rx.of); } const p = E.city.loopPos(w.b, w.s, w.edge); e.x = p.x; e.z = p.z; e.y = PLAT + 0.2; return p.yaw + (w.dir < 0 ? Math.PI : 0);
   }
   if (a) {
     fleeTarget(E, e, a, sx, sz, spread, 14, 2.5, true);
@@ -161,6 +193,20 @@ function towardStep(E, e, rx, sx, sz, v, dt) {
   if (a) { const dx = sx - e.x, dz = sz - e.z, d = Math.hypot(dx, dz) || 1; e.x = clamp(e.x + dx / d * v * dt, a.x - a.hx - 0.2, a.x + a.hx + 0.2); e.z = clamp(e.z + dz / d * v * dt, a.z - a.hz - 0.2, a.z + a.hz + 0.2); e.y = e.indoor ? e.fixedY : E.groundY(e.x, e.z); }
 }
 
+/* a fleeing person's own mind in the streets (true: it does something else than run this frame) */
+function street(E, e, rx, S, m, dt) {
+  const d = Math.hypot(m.x - e.x, m.z - e.z);
+  if (rx.hd) { const q = rx.hd; q.t -= dt; if (q.t <= 0 || d < 7 + 1.5 * m.R || !e.walk) { unhide(e, rx); rx.nh = E.t + 25; return false; } rx.of = damp(rx.of || 0, q.of, 3.5, dt); onLoop(E, e, e.walk, rx.of); const in0 = Math.abs(rx.of - q.of) < 0.25; e.yaw = dampAngle(e.yaw, in0 ? q.yaw + 0.5 * Math.sin(E.t * 0.9 + e.phase) : q.yaw + Math.PI, 9, dt); e.sy = damp(e.sy, in0 ? 0.68 * q.sy : q.sy, 7, dt); e.pitch = damp(e.pitch, in0 ? 0.12 : 0.2, 7, dt); e.roll = 0; e.oy = in0 ? 0.02 * Math.sin(E.t * 9 + e.phase) + 0.02 : bob(E.t, e.phase, 9, 0.08); return true; }
+  if (rx.hp) {   /* helping somebody up */
+    const o = rx.hp, ro = o.rx; if (!o.alive || o.abs || !ro || !(ro.trip > 0) || d < 6 + 1.6 * m.R) { rx.hp = null; return false; }
+    const dx = o.x - e.x, dz = o.z - e.z, q = Math.hypot(dx, dz); e.yaw = dampAngle(e.yaw, Math.atan2(dx, dz), 10, dt); if (q > 0.9) { const v = Math.min(q - 0.8, 4.5 * dt); e.x += dx / q * v; e.z += dz / q * v; e.y = E.groundY(e.x, e.z); e.oy = bob(E.t, e.phase, 9, 0.08); rx.ht = 0; } else { rx.ht = (rx.ht || 0) + dt; e.pitch = damp(e.pitch, 0.75, 6, dt); e.oy = 0; if (rx.ht > 1.1 && ro.trip > 0.25) ro.trip = 0.25; }
+    if (e.walk) { e.walk.s = loopS(e.walk.b, e.x, e.z, e.walk.edge); rx.of = clamp((Math.max(Math.abs(e.x - e.walk.b.cx), Math.abs(e.z - e.walk.b.cz)) - e.walk.edge), -2, 6); } return true;
+  }
+  rx.mt = (rx.mt || 0.3 * rx.h) - dt; if (rx.lk > 0) rx.lk -= dt; if (rx.mt > 0) return false; rx.mt = 0.35;
+  for (const o of S.down) if (o !== e && o.rx && !o.rx.hby && o.alive && !rx.xw && hz(e.id, 15) < 0.6 && Math.abs(o.x - e.x) < 7 && Math.abs(o.z - e.z) < 7 && d > 9 + 2 * m.R) { o.rx.hby = 1; rx.hp = o; rx.ht = 0; CROWD.stats.help++; return false; }
+  if (e.walk && !rx.xw && hz(e.id, 14) < 0.24 && !(E.t < rx.nh) && d > 14 + 2.2 * m.R && Math.random() < 0.2 && doorway(E, e, rx, e.walk)) return false;
+  if (!(rx.lk > 0) && d > 10 + 1.5 * m.R && Math.random() < 0.07) { rx.lk = 0.55 + 0.4 * rx.h; CROWD.stats.look++; } return false;
+}
 /** ---- P1:combat ---- a walker is bowled over: lies flat for `dur` seconds, then scrambles up and runs. (ux, uz, push): optional shove in metres */
 export function knockFlat(E, e, dur, ux = 0, uz = 0, push = 0) {
   if (e.ai !== 'walker' || !e.alive || e.abs) return false; const rx = e.rx || (e.rx = newRx(e)); rx.s = 3; rx.t = dur + 2 + 2 * rx.h; rx.trip = dur; rx.p = Math.max(rx.p, 0.6); e.hzM = null;
@@ -188,20 +234,22 @@ export function walker(E, e, dt, ctx) {
       rx.m = sMN; rx.t = 3 + 4 * rx.h; s = sDN < rBack(sMN.R) ? 2 : 1;
     } else if (s !== 0) { rx.t -= dt; if (rx.t <= 0) { s = 0; rx.m = null; } else if (s === 2) s = 1; }
   }
-  if (rx.m && !rx.m.alive) rx.m = null; rx.s = s;
+  if (rx.m && !rx.m.alive) rx.m = null; rx.s = s; if (rx.hd && s !== 3) unhide(e, rx);
   if (s === 0) return calm(E, e, dt);
   const m = rx.m, hasM = !!m;
+  { let p = 0; if (s === 3) p = rx.trip > 0 || rx.hd ? 4 : rx.go > 0 ? (rx.h > 0.55 ? 2 : 4) : rx.lk > 0 && rx.h > 0.6 ? 3 : rx.h < 0.12 ? 2 : 7; else if (s === 1) p = rx.ph ? 1 : rx.h > 0.8 ? 3 : rx.h < 0.16 ? 2 : 4; else if (s === 2) p = rx.ph ? 1 : 4; if (s === 3 || e.stand) e.oy = Math.max(0, e.oy); E.pose(e, p); }   /* CITY LIFE: run, film, point, hands on the head */
   if (s === 3) { // ---- flee: speed grows with panic; crowds spread out; a few trip ----
-    if (rx.trip > 0) { rx.trip -= dt; e.pitch = damp(e.pitch, 1.35, 14, dt); e.oy = 0.03; if (rx.trip <= 0) e.pitch = 0.2; return; }
+    if (rx.trip > 0) { rx.trip -= dt; e.pitch = damp(e.pitch, 1.35, 14, dt); e.oy = 0.03; if (rx.trip <= 0) { e.pitch = 0.2; rx.hp = null; rx.hby = 0; const D = S.down, i = D.indexOf(e); if (i >= 0) D.splice(i, 1); } return; }
     const sx = hasM ? m.x : e.x, sz = hasM ? m.z : e.z;
     if (rx.go > 0) { // ---- LIFE ---- startle: a beat of turning to look, flinching back, then the bolt (each person has their own reaction time, so a crowd does not move as one)
       rx.go -= dt; e.yaw = dampAngle(e.yaw, Math.atan2(sx - e.x, sz - e.z), 10, dt); e.pitch = damp(e.pitch, -0.22, 14, dt); e.roll = damp(e.roll, 0, 8, dt); e.oy = rx.go > 0.06 ? 0.05 * Math.min(1, rx.go * 6) : 0; return;
     }
+    if (CROWD.on && hasM && street(E, e, rx, S, m, dt)) return;
     const sp = (3.6 + 2.8 * Math.min(1, rx.p)) * rx.vm * (rx.kid ? 0.78 : 1); rx.v = Math.min(sp, (rx.v || 0) + 10 * dt);   // ---- LIFE ---- break into a run (~0.4 s to full speed), own top speed per person
-    const ty = awayStep(E, e, rx, sx, sz, rx.v, dt, (rx.h - 0.5) * 1.1 + 0.32 * Math.sin(t * 0.8 + e.phase)); e.yaw = dampAngle(e.yaw, ty, 12, dt);
+    const ty = awayStep(E, e, rx, sx, sz, rx.v, dt, (rx.h - 0.5) * 1.1 + 0.32 * Math.sin(t * 0.8 + e.phase)); e.yaw = dampAngle(e.yaw, rx.lk > 0 ? ty + clamp(angDiff(ty, Math.atan2(sx - e.x, sz - e.z)), -1.9, 1.9) : ty, rx.lk > 0 ? 7 : 12, dt);
     const run = rx.v / sp, f = 9 + 1.6 * rx.v;   // stride rate grows with speed; lean, sway and bounce with it
     e.pitch = damp(e.pitch, 0.08 + 0.16 * run, 8, dt); e.roll = Math.sin(t * f * 0.5 + e.phase) * 0.07 * run; e.oy = bob(t, e.phase, f * 0.5, 0.03 + 0.1 * run);
-    if (rx.p > 0.5 && Math.random() < dt * 0.02 * rx.p) rx.trip = 1.3 + Math.random();
+    if (rx.p > 0.5 && Math.random() < dt * 0.02 * rx.p) { rx.trip = 1.3 + Math.random(); if (CROWD.on && S.down.length < 8) { rx.trip += 2.5; S.down.push(e); } }
     rx.sc -= dt; if (rx.sc <= 0) { rx.sc = 4 + 6 * rx.h; if (rx.p > 0.3 && t - S.tScream > 1.3) { S.tScream = t; sfx(m, 'scream', e.x, e.z, 0.4 + 0.4 * rx.p); } }
     return;
   }
@@ -319,12 +367,18 @@ export function milPick(e, opts) {
 export function heli(E, e, dt, ctx) {
   const m = alert(E, e), mr = e.mr; let tgt = m;
   if (!tgt) { tgt = e.target && e.target.alive ? e.target : null; if (!tgt || ((E.frame + e.id) & 63) === 0) tgt = E.nearestMon(e, ctx.monsters)[0]; }
+  if (e.police && e.target && e.target.alive) tgt = e.target;
   if (!tgt) return; e.target = tgt;
   if (E.t - mr.born < 2.2 + 2 * hz(e.id, 8)) { e.y = damp(e.y, E.groundY(e.x, e.z) + 0.3, 3, dt); return; }   // rotors spooling up on the pad: the lift-off is visible
-  e.orb = (e.orb || Math.random() * 6) + dt * 0.35; const rad = (m ? 35 : 80) + tgt.R * 4, alt = 12 + tgt.R * 2.0;
+  if (!e.od) e.od = e.id & 1 ? 1 : -1; e.pb = (e.pb || 0) - dt; if (e.pb <= 0 && E.city.solidAt) {   /* SIEGE: it does not fly through houses: something ahead makes it climb, a tower makes it turn round */
+    e.pb = 0.3; const vx = e.x - (e.ox ?? e.x), vz = e.z - (e.oz ?? e.z), v = Math.hypot(vx, vz) || 1; e.ox = e.x; e.oz = e.z; let b = 0; for (let s = 0; s <= 24; s += 8) if (E.city.solidAt(e.x + vx / v * s, e.y + 1.5, e.z + vz / v * s)) { b = s ? 1 : 2; break; }
+    if (b) { if (!(e.cl > 0) && E.city.solidAt(e.x + vx / v * 16, e.y + 24, e.z + vz / v * 16)) e.od = -e.od; e.cl = 2.2; }
+  }
+  if (e.cl > 0) { e.cl -= dt; e.y += 11 * dt; }
+  e.orb = (e.orb || Math.random() * 6) + dt * 0.35 * e.od; const rad = e.leave ? 700 : (e.police ? 30 : m ? 35 : 80) + tgt.R * (e.police ? 3.2 : 4), L = e.sl, alt = 12 + tgt.R * 2.0 + (e.police ? 7 + 0.6 * tgt.R : 0) + (L && !L.seen && L.lost > 0 ? 9 : 0);   /* SIEGE: the police keep closer and higher; a crew that has lost it climbs for a better view */
   const tx = tgt.x + Math.cos(e.orb) * rad, tz = tgt.z + Math.sin(e.orb) * rad; const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz) || 1; const sp = Math.min(e.spd, d * 0.8 + 2);
-  e.x += dx / d * sp * dt; e.z += dz / d * sp * dt; e.y = damp(e.y, E.groundY(e.x, e.z) + alt, 1, dt); e.yaw = dampAngle(e.yaw, Math.atan2(tgt.x - e.x, tgt.z - e.z), 2, dt); e.roll = Math.sin(E.t) * 0.06;
-  mr.ft -= dt; if (m && mr.act && mr.ft <= 0 && ctx.fire && MD < rad * 3 + 60) { mr.ft = 4 + Math.random() * 2; ctx.fire('missile', { x: e.x, y: e.y, z: e.z }, tgt, e); }
+  e.x += dx / d * sp * dt; e.z += dz / d * sp * dt; if (!(e.cl > 0)) e.y = damp(e.y, E.groundY(e.x, e.z) + alt, 0.8, dt); e.yaw = dampAngle(e.yaw, Math.atan2(tgt.x - e.x, tgt.z - e.z), 2, dt); e.roll = Math.sin(E.t) * 0.06;
+  mr.ft -= dt; if (m && mr.act && !e.police && mr.ft <= 0 && ctx.fire && MD < rad * 3 + 60) { mr.ft = 4 + Math.random() * 2; ctx.fire('missile', { x: e.x, y: e.y, z: e.z }, tgt, e); }
 }
 export function jet(E, e, dt, ctx) {
   e.x += Math.sin(e.yaw) * e.spd * dt; e.z += Math.cos(e.yaw) * e.spd * dt;

@@ -1,10 +1,13 @@
-import { chapterListHtml, storyStartHtml, hasProgress as storyHas, resetProgress as storyReset, current as storyCurrent, chapter as storyChapter, storyCfg, CHAPTERS as STORY_CHAPTERS, STORY_CSS } from './story.js';
+import { checkText } from './story_check.js';
+import { chapterListHtml, storyStartHtml, hasProgress as storyHas, resetProgress as storyReset, current as storyCurrent, chapter as storyChapter, storyCfg, continueCfg as storyContinue, setDiff as storySetDiff, fellTwice as storyFellTwice, progress as storyProgress, CHAPTERS as STORY_CHAPTERS, STORY_CSS } from './story.js';
 import { BETA } from './channel.js';
 import { ABIL, CAT_ABIL, CAT_NAMES, START_R, EAT_MAX, SWALLOW, pvpOpen } from './monster.js';
 import { PALETTES, growthM } from './monsterModel.js';
 import { DIFF } from './ai.js';
 import { PITCH } from './city.js';
 import { clamp, fmtTime, fmtSize, fmtNum, TAU } from './util.js';
+import { WEATHERS } from './weather.js';
+import { SEA_EDGE0 } from './farsea.js';   /* OPEN SEA */
 import { ICON, paintFallback } from './ui_art.js';
 import { snapPortrait } from './ui_portrait.js';
 import { fillPortraits, paintSculpt } from './ui_menuart.js';
@@ -132,7 +135,7 @@ export class HUD {
     this.tierUI.update(g, true); if (g.player) { this.setForm(g.player); this.setStage(stageOf(g, g.player)); }
   } // ---- SCALE ---- after an ascension: new minimap, chip, dots
   showHud(on) { this.root.classList.toggle('hidden', !on); document.body.classList.toggle('playing', on); }
-  showPause(p) { $('pause').classList.toggle('hidden', !p); if (p) $('p-mute').textContent = this.game && this.game.audio.muted ? 'Sound: OFF' : 'Sound: ON'; }
+  showPause(p) { $('pause').classList.toggle('hidden', !p); if (p) { const g = this.game, c = g && g.story && g.story.checkCfg ? g.story.checkCfg() : null; $('p-check').classList.toggle('hidden', !c); }   /* STORY: the last checkpoint */ if (p) $('p-mute').textContent = this.game && this.game.audio.muted ? 'Sound: OFF' : 'Sound: ON'; }
   setMuted(m) { if ($('p-mute')) $('p-mute').textContent = m ? 'Sound: OFF' : 'Sound: ON'; }
   setForm(m) { const fm = m.pal.forms[formOf(m)]; put($('h-name'), document.body.classList.contains('touch') ? fm : `${m.name} · ${fm}`); }   // phones: the form title alone (the full line was clipped)
   get feel() { return FEEL; } // the game reaches the Katamari-feel layer through hud.feel (optional-chained there)
@@ -164,7 +167,7 @@ export class HUD {
     for (let i = 1; i < this.ws.length; i++) {
       const w = this.ws[i], m = w.m, ratio = P.R / m.R; let tag, rc, badge;
       if (!m.alive) { tag = 'DEVOURED'; rc = ''; badge = ICON.skull; } else if (!open) { tag = 'TRUCE'; rc = 'truce'; badge = ratio >= 1 ? ICON.down : ICON.up; }
-      else if (ratio >= SWALLOW) { tag = 'SWALLOW IT!'; rc = 'prey'; badge = ICON.bite; } else if (ratio <= 1 / SWALLOW) { tag = 'RUN!'; rc = 'danger'; badge = ICON.skull; }
+      else if (ratio >= SWALLOW) { tag = m.subm && !P.subm ? 'DIVE AFTER IT!' : 'SWALLOW IT!'; rc = 'prey'; badge = ICON.bite; } else if (ratio <= 1 / SWALLOW) { tag = 'RUN!'; rc = 'danger'; badge = ICON.skull; }
       else if (ratio >= 1) { tag = `${ratio.toFixed(2)}× · need ${SWALLOW}×`; rc = 'small'; badge = ICON.down; } else { tag = `${(1 / ratio).toFixed(2)}× your size`; rc = 'big'; badge = ICON.up; }
       w.rc = rc; put(w.tag, tag); put(w.sz, m.alive ? (g.tier > 0 ? fmtDispLen(dispH(m.R, g.tier)) : fmtSize(m.R)) : '—'); if (w.rel._b !== badge) { w.rel._b = badge; w.rel.innerHTML = badge; }
     }
@@ -186,7 +189,7 @@ export class HUD {
       if (ready && !s.was && s.seen) { s.popT = this.clock; if (id === 'roar' && L > 0 && !P.human) { if (P.palKey === 'ferrox' && this.game && this.game.audio) this.game.audio.play('botready', null, null, 1); this.toast('ATOMIC BREATH READY', this.game && this.game.touchMode ? 'Tap ☢ to charge it' : 'Press Q to charge it', 'ability'); this.flashSlot('roar'); } } s.was = ready; s.seen = true;   // back off cooldown: a pop you can feel in the corner of your eye
       cls(s.el, 'slot' + (L === 0 ? ' locked' : '') + (szg ? ' szgate' : '') + (ready ? ' ready' : '') + (act ? ' active' : '') + (this.clock - (s.popT === undefined ? -9 : s.popT) < 0.5 ? ' pop' : '') + (s.el.classList.contains('flash') ? ' flash' : ''));
     }
-    const hint = $('h-hint'), ho = this.hintT < 28 ? (this.hintT > 24 ? ((28 - this.hintT) / 4).toFixed(2) : '1') : '0'; sv(hint, 'opacity', ho);
+    const hint = $('h-hint'), ho = this.hintT < 28 && !(g.story && g.story.ch.n > 2) /* the story teaches the keys in its first two chapters, not in all 13 */ ? (this.hintT > 24 ? ((28 - this.hintT) / 4).toFixed(2) : '1') : '0'; sv(hint, 'opacity', ho);
     if (this.mapAcc > 0.12) { this.mapAcc = 0; this.drawMap(g); }
   }
   survTick(g, P) {   /* SURVIVAL HUD: stamina, the clock, and what each monster is doing about you */
@@ -216,7 +219,7 @@ export class HUD {
     const ang = Math.atan2(y, x), m = Math.max(Math.abs(x), Math.abs(y), 0.001); const ex = clamp(x / m * 0.93, -0.93, 0.93), ey = clamp(y / m * 0.86, -0.86, 0.86);
     const W = window.innerWidth || 1, H = window.innerHeight || 1; let fx = ex * 0.5 + 0.5, fy = 0.5 - ey * 0.5;
     // keep the pointer off the HUD panels (rects re-read once a second, never per frame): park it just past the panel's inner edge
-    if (!this._rects || this.clock - this._rT > 1 || this._rW !== W) { this._rT = this.clock; this._rW = W; this._rects = []; for (const id of ['h-map', 'h-foes', 'h-size', 'story-obj' /* STORY the goals panel, under the size plate */, 'h-top', 'h-abil']) { try { const r = document.getElementById(id).getBoundingClientRect(); if (r.width > 10 && r.height > 10) this._rects.push(r); } catch (e) {} } }
+    if (!this._rects || this.clock - this._rT > 1 || this._rW !== W) { this._rT = this.clock; this._rW = W; this._rects = []; for (const id of ['h-map', 'h-foes', 'h-size', 'story-obj' /* STORY the goals panel, under the size plate */, 'h-top', 'h-abil', 'frz' /* the frenzy panel lay over the rival's tag */]) { try { const r = document.getElementById(id).getBoundingClientRect(); if (r.width > 10 && r.height > 10) this._rects.push(r); } catch (e) {} } }
     for (const r of this._rects) { const px = fx * W, py = fy * H; if (px > r.left - 70 && px < r.right + 70 && py > r.top - 34 && py < r.bottom + 40) fy = r.top > H * 0.5 ? Math.max(0.08, (r.top - 56) / H) : Math.min(0.92, (r.bottom + 46) / H); }
     a._o = 1; a.style.opacity = 1; a.style.left = (fx * 100).toFixed(2) + '%'; a.style.top = (fy * 100).toFixed(2) + '%'; a.style.setProperty('--r', (-ang + Math.PI / 2) + 'rad'); { const mk = g.story && g.story.marks; a.style.setProperty('--c', (mk && mk.colFor && mk.colFor(best)) || best.pal.ui); this.arrowM = best; if (mk && mk.hideFor) mk.hideFor(best); } /* STORY a rival a goal is about: the tag takes the goal's colour and is its one marker while it is out of view (story_marks.js leaves its pin off) */ a.style.setProperty('--k', (ex / 0.93).toFixed(2));
     put(a.firstElementChild, best.name + ' · ' + dispLocal(g, bd)); // ---- SCALE ----
@@ -264,7 +267,7 @@ export class HUD {
     const M = this.isleMap, W = M.W, P = g.player, f = P && P.alive ? P : (g.monsters.find((m) => m.alive) || P);
     let dead = 0; for (const o of W.isles) if (o.dead) dead++; if (dead !== M.dead) this.paintIsleMap();
     // the view: wider with the hero's size, never losing the hero, never leaving the sea
-    const want = clamp(M.ext0 * Math.pow(Math.max(1, f.R / M.R0), 1.25), M.ext0, M.E); M.ext += (want - M.ext) * 0.06;
+    let nr = 1e9; for (const o of W.isles) if (!o.dead) nr = Math.min(nr, Math.max(0, Math.hypot(o.cx - f.x, o.cz - f.z) - o.rad) + 0.4 * o.rad); const want = clamp(Math.max(M.ext0 * Math.pow(Math.max(1, f.R / M.R0), 1.25), nr < 1e9 ? 2.2 * nr : 0 /* out at sea it widens until the nearest land is on it: it was an empty blue disc */), M.ext0, M.E); M.ext += (want - M.ext) * 0.06;
     const dx = f.x - M.cx, dz = f.z - M.cz, d = Math.hypot(dx, dz), lim = 0.55 * M.ext; if (d > lim) { const k = (d - lim) / d; M.cx += dx * k * 0.3; M.cz += dz * k * 0.3; }
     const cl = Math.max(0, M.E - M.ext); M.cx = clamp(M.cx, -cl, cl); M.cz = clamp(M.cz, -cl, cl);
     const s = S / (2 * M.ext); this.mapS = s; this.mapExt = M.ext; this.mapCx = M.cx; this.mapCz = M.cz;
@@ -285,12 +288,19 @@ export class HUD {
   drawMap(g) {
     const c = this.mapX, S = this.mapC.width; c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 1, 0, TAU); c.clip();
     if (this.isleMap) return this.drawMapIsles(g, c, S);
-    c.drawImage(this.mapBaseCanvas, 0, 0);
-    const toM = (x, z) => [(x + this.mapExt) * this.mapS, (z + this.mapExt) * this.mapS], bw = (PITCH - 14) * this.mapS;
+    /* OPEN SEA: out at sea the map zooms out so that the island and the swimmer both stay on it, with the reef banks as pale spots and the reach of the swim as a faint ring */
+    const P0 = g.player, F = g.world.far, zw = F && P0 ? Math.max(1, Math.hypot(P0.x, P0.z) / (0.86 * this.mapExt)) : 1; this.mapZ = this.mapZ > 0 && Math.abs(this.mapZ - zw) < 1.5 ? this.mapZ + (zw - this.mapZ) * 0.35 : zw; if (this.mapZ < 1.01) this.mapZ = 1;
+    const Z = this.mapZ, ext = this.mapExt * Z, ms = this.mapS / Z, toM = (x, z) => [(x + ext) * ms, (z + ext) * ms], bw = (PITCH - 14) * ms;
+    if (Z > 1) {
+      c.fillStyle = '#0d3a58'; c.fillRect(0, 0, S, S); const [ox, oz] = toM(0, 0); c.strokeStyle = 'rgba(160,215,235,0.28)'; c.lineWidth = 1.5; c.setLineDash([5, 5]); c.beginPath(); c.arc(ox, oz, SEA_EDGE0 * ms, 0, TAU); c.stroke(); c.setLineDash([]);
+      for (const m of F.marks) { if (m.type !== 'bank' && !(m.type === 'mount' && m.top < 130)) continue; const [px, pz] = toM(m.x, m.z), r = Math.max(2.5, m.r * 1.5 * ms); c.fillStyle = m.type === 'bank' ? 'rgba(110,215,205,0.75)' : 'rgba(70,140,170,0.6)'; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); }
+      const w = S / Z; c.save(); c.beginPath(); c.arc(S / 2, S / 2, w / 2 - 1, 0, TAU); c.clip(); c.drawImage(this.mapBaseCanvas, (S - w) / 2, (S - w) / 2, w, w); c.restore();
+      if (g.world.guests) for (const q of g.world.guests) { if (q.up <= 0) continue; const [px, pz] = toM(q.cx, q.cz); c.fillStyle = '#c9b27c'; c.beginPath(); c.arc(px, pz, Math.max(2, q.rad * 0.85 * ms), 0, TAU); c.fill(); c.fillStyle = '#5f8f3e'; c.beginPath(); c.arc(px, pz, Math.max(1.2, q.rad * 0.7 * ms), 0, TAU); c.fill(); }
+    } else c.drawImage(this.mapBaseCanvas, 0, 0);
     this.mapT += 0.12; if (this.mapT > 0.5 || !this.mapF) { this.mapT = 0; this.mapF = true; for (const o of this.mapBlocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += b.count; n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
     for (const o of this.mapBlocks.values()) { const [px, pz] = toM(o.x, o.z); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
     for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
-    if (g.evac && g.evac.map) g.evac.map(c, toM); if (g.coop) g.coop.map(c, toM); if (g.story && g.story.police && g.story.police.map) g.story.police.map(c, toM, this.mapS); if (g.story && g.story.marks) g.story.marks.map(c, toM);   /* objective markers */   /* STORY police: the search area */ /* ---- CINE ---- the landing zone on the minimap */
+    if (g.evac && g.evac.map) g.evac.map(c, toM); if (g.coop) g.coop.map(c, toM); if (g.story && g.story.police && g.story.police.map) g.story.police.map(c, toM, ms); if (g.story && g.story.marks) g.story.marks.map(c, toM);   /* objective markers */   /* STORY police: the search area */ /* ---- CINE ---- the landing zone on the minimap */
     c.restore();
   }
   // ---------------- end screen ----------------
@@ -302,16 +312,19 @@ export class HUD {
     $('e-stats').innerHTML = rows.map((x) => `<div${x[0] === 'Best' ? ' class="sc"' : ''}><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
     this.showHud(false);
   }
+  /** the end screen after a lost chapter: from the last checkpoint (if there is one), or from its start */
+  endCheck(cfg, lost) { const b = $('e-check'), a = $('e-again'); if (!b) return; b.classList.toggle('hidden', !cfg); a.classList.toggle('pri', !cfg); a.textContent = cfg ? 'From the start' : lost ? 'Try again' : 'Play again'; { const n = this.game && this.game.cfg && this.game.cfg.story && lost ? storyFellTwice(this.game.cfg.story) : false, e = $('e-easy'); if (e) e.classList.toggle('hidden', !n); }   /* offered, never forced */ if (cfg) $('e-msg').textContent += ` Checkpoint: ${checkText(cfg.cp)}.`; }
   showEnd(r, g) {
     if (r.surv) return this.showEndSurv(r, g);
     const e = $('end'); e.classList.remove('hidden'); e.className = 'overlay ' + r.kind; $('e-title').textContent = r.kind === 'victory' ? (g && g.cfg && g.cfg.story ? 'CHAPTER COMPLETE' : 'VICTORY') : r.kind === 'defeat' ? (g && g.cfg && g.cfg.story ? 'CHAPTER FAILED' : 'DEVOURED') : 'TIME UP'; $('e-msg').textContent = r.msg;
     const key = 'dm_best_' + r.mode + (r.tierInfo && r.tierInfo.last > 0 ? '_' + r.tierInfo.last : '') /* ---- SCALE ---- ladder runs (reach planet / cosmos) are tier-weighted: own best-score key, the classic key stays for reach = city */, best = store.get(key) || { score: 0 }; const isBest = r.score > best.score; if (isBest) store.set(key, { score: r.score, size: r.peak, pct: r.pct });
     const rows = [['Final height', fmtSize(r.peak)], [r.tierInfo && r.tierInfo.reached > 0 ? 'Scale devoured' : 'World devoured', (r.pct * 100).toFixed(0) + '%'], ['Things eaten', fmtNum(r.items)], ['Buildings razed', fmtNum(r.bldgs)], ['Rivals swallowed', r.kills], ['Time', fmtTime(Math.floor(r.time))], ['Score', fmtNum(r.score) + (isBest ? '  ★ NEW BEST' : `   (best ${fmtNum(best.score)})`)]];
+    const cb = r.combo; if (cb) rows.splice(rows.length - 1, 1, ['Best frenzy', cb.mult > 1 ? `×${cb.mult} · ${cb.chain} bites` : 'none'], ['Score', cb.score.toLocaleString('en-US') + (cb.isBest ? '  ★ NEW BEST' : cb.best ? `   (best ${cb.best.toLocaleString('en-US')})` : '')]);   /* FRENZY (js/combo.js): the run score is what you ate x the frenzy multiplier; personal best per mode in 'dm_best' */
     const gr = r.grow; if (gr && gr.maxSize > 0) rows.splice(1, 0, ['Largest eaten', `${gr.maxName} · ${fmtLen(gr.maxSize)}`]);
     // ---- SCALE ---- the ladder: scale reached (+ displayed size) and the time / score per tier
     const ti = r.tierInfo; if (ti && (ti.last > 0 || ti.reached > 0)) { rows.splice(1, 0, ['Scale reached', `${ti.name} (${fmtLen(ti.disp)})`]); if (ti.tiers.length > 1) rows.splice(2, 0, ['Per tier', ti.tiers.map((t) => `${t.name} ${fmtTime(Math.floor(t.t1 - t.t0))}`).join(' · ')]); }
     const head = gr ? `<div class="ab f-grow"><b>${gr.mult >= 1.05 ? `You grew ${fmtMult(gr.mult)}${/[⁰¹²³⁴⁵⁶⁷⁸⁹]$/.test(fmtMult(gr.mult)) ? '' : '×'} — from ${fmtLen(gr.startH)} to ${fmtLen(gr.peakH)}` : `You stayed at ${fmtLen(gr.startH)}`}</b></div>` : ''; // ---- SCALE ---- fmtMult: 12 / 4,500 / 3.2 million / 1.2×10²⁷ instead of the raw number
-    $('e-stats').innerHTML = head + rows.map((x) => `<div${x[0] === 'Score' ? ' class="sc"' : ''}><span>${x[0]}</span><b>${x[1]}</b></div>`).join('') + `<div class="ab"><span>Abilities</span><b>${r.abilities.length ? r.abilities.join(' · ') : 'none'}</b></div>`;
+    $('e-stats').innerHTML = head + rows.map((x) => `<div${x[0] === 'Score' ? ` class="sc${cb && cb.isBest ? ' nb' : ''}"` : x[0] === 'Best frenzy' ? ' class="fz"' : ''}><span>${x[0]}</span><b>${x[1]}</b></div>`).join('') + `<div class="ab"><span>Abilities</span><b>${r.abilities.length ? r.abilities.join(' · ') : 'none'}</b></div>`;
     this.showHud(false);
   }
 }
@@ -327,21 +340,31 @@ const rng = (id, min, max, step, val, lab = '') => `<div class="rvs">${lab ? `<s
 const HEROES = Object.values(PALETTES).map(({ key, name }) => [key, name[0]+name.slice(1).toLowerCase()]);
 const RIVALS = [['random', 'Random'], ...HEROES];
 const DIFFS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['brutal', 'Brutal']];
+const STORY_DIFFS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
+const FEAST_SIZES = [[0.1, '23 cm'], [1.1, '2.5 m'], [2.18, '5 m'], [5, '11 m']];   /* from 23 cm the first two minutes brought 5 cm: a hatchling's start is the story's, here it is a choice */
+const DUEL_SIZES = [[0.1, '23 cm'], [1.1, '2.5 m'], [2.18, '5 m'], [5, '11 m'], [20, '46 m']];   /* the duel begins at a size that can fight */
 const MOODS = [['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']];
 const TIMERS = [[300, '5:00'], [480, '8:00'], [720, '12:00'], [1200, '20:00'] /* ---- SCALE ---- */, [2400, '40:00'], [3600, '60:00'], [0, 'None']]; // duel match length; the default follows World scale (8:00 city, 40:00 planet, 60:00 cosmos): an 8-minute duel never leaves the first city
 const SOLO_TIMERS = [[1200, '20:00'], [1620, '27:00'], [2400, '40:00'], [3600, '60:00'], [5400, '90:00']]; // ---- CITY ---- + ---- SCALE ---- the bigger island takes the pace bot ~33 % longer (840 s -> 1120 s to devour 90 %); the ladder adds ~20 min of human-bot play on top, so the Solo limits run 20..90 min
 const REACH = [['city', 'Island only'], ['planet', 'To Earth'], ['cosmos', 'To the stars']]; // ---- SCALE ---- "World scale": how far the ladder goes
 const SIZES = [[0.75, 'Small'], [1, 'Medium'], [1.2, 'Large']];
 const DENS = [[0.7, 'Sparse'], [1, 'Normal'], [1.25, 'Dense']];
+// the title screen's lists (index.html #menu): HUNT holds the single-player modes, TOGETHER the online ones
+const HUNT = [['duel', 'Duel', 'One rival monster wakes on the far shore. Outgrow it and swallow it before it swallows you.'], ['solo', 'Feast', 'No rivals. Eat as much as you can, the island first, then the world, before the clock runs out.'], ['free', 'Free Play', 'Choose up to three rivals, their size and speed, the clock and how fast you grow.'], ['survival', 'Survival', 'You are a person in the street. Stay out of the monsters\' sight until the helicopter comes.']];
+const TOGETHER = [['duel', 'Online duel', 'Host a match. You and a friend each play a monster on the same island.'], ['coop', 'Survive together', 'Host a match. You both play people and pull each other up until the helicopter comes.'], ['join', 'Join a friend', 'Type the four-letter code your friend\'s game shows.']];
 
 export class Menu {
   constructor(onStart) {
     this.onStart = onStart; this.mode = 'duel'; this.root = $('menu'); this.free = { n: 2 }; this.surv = { n: 2 }; this.hero = 'deepmaw'; try { const h = localStorage.getItem('dm_hero'); if (h && HEROES.some((x) => x[0] === h)) this.hero = h; } catch (e) { /* private mode */ }
-    this.build(); this.select('duel');
+    this.view = 'main'; this.from = {}; this.build(); this.select('duel'); this.show('main', null, true);
   }
   build() {
-    $('modes').innerHTML = [['story', 'STORY', 'From a speck in the surf to the end of everything.'], ['duel', 'DUEL', 'Rise. Outgrow. Swallow the rival monster whole.'], ['solo', 'SOLO FEAST', 'Devour the world before the clock runs out.'], ['free', 'FREE PLAY', 'Up to 3 rival monsters. Your rules.'], ['survival', 'SURVIVAL', 'You are human. Outlast the monsters.'], ['online', 'ONLINE', 'Duel a friend, or survive together. Each on their own PC.']].map(([k, t, d]) => `<button class="mode" data-m="${k}"><i class="mi">${ICON[{ story: 'roar', duel: 'skull', solo: 'clock', free: 'bite', survival: 'person', online: 'skull' }[k]]}</i><b>${t}</b><span>${d}</span></button>`).join('');
-    $('modes').querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { this.select(b.dataset.m); this.ui(); }));
+    $('modes').innerHTML = HUNT.map(([k, t, d]) => `<button class="mode" data-m="${k}" type="button"><b>${t}</b><span>${d}</span></button>`).join('');
+    $('modes-net').innerHTML = TOGETHER.map(([k, t, d]) => `<button class="mode" data-m="online" data-net="${k}" type="button"><b>${t}</b><span>${d}</span></button>`).join('');
+    this.root.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { const n = b.dataset.net; if (n) { this.netRole = n === 'join' ? 'join' : 'host'; if (n !== 'join') this.ngame = n; } this.select(b.dataset.m); this.ui(); this.show('setup', b); }));
+    this.root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { this.ui(); this.show(b.dataset.go, b); }));
+    this.root.querySelectorAll('.mn-back').forEach((b) => b.addEventListener('click', () => { this.ui(); this.back(); }));
+    document.addEventListener('keydown', (e) => this.key(e));
     this.root.addEventListener('input', (e) => { const t = e.target; if (t && t.type === 'range') { const b = $(t.id + 'v'); if (b) b.textContent = fmtX(t.value); } });
     this.root.addEventListener('click', (e) => { const chp = e.target.closest('.chap'); if (chp && chp.dataset.sm) { const had = document.activeElement === chp; this.storyPick = chp.dataset.sm; this.select('story'); this.ui(); if (had) { const nf = this.root.querySelector(`.chap[data-sm="${chp.dataset.sm}"]`); if (nf) nf.focus({ preventScroll: true }); } return; } /* main build: Continue / New story */ if (chp && !chp.disabled) { const had = document.activeElement === chp; this.storyCh = chp.dataset.ch; this.select('story'); this.ui(); if (had) { const nf = this.root.querySelector(`.chap[data-ch="${chp.dataset.ch}"]`); if (nf) nf.focus({ preventScroll: true }); } /* STORY:pad the list is re-rendered: keep pad / keyboard focus on the picked chapter */ return; } const b = e.target.closest('.seg button'); if (!b) return; const s = b.parentElement; s.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); this.ui(); if (s.dataset.name === 'n') { this.free.n = +b.dataset.v; this.renderFree(); } if (s.dataset.name === 'sn') { this.surv.n = +b.dataset.v; this.renderSurv(); } if (s.dataset.name === 'net') { this.netRole = b.dataset.v; this.select('online'); return; } if (s.dataset.name === 'ngame') { this.ngame = b.dataset.v; this.select('online'); if (this.onNet) this.onNet('game'); return; } if (s.dataset.name === 'look') { this.look = b.dataset.v; if (this.onNet) this.onNet('look'); }
       if (s.dataset.name === 'hero') { this.hero = b.dataset.v; if (this.onNet) this.onNet('hero'); try { localStorage.setItem('dm_hero', this.hero); } catch (e) { /* private mode */ } }
@@ -350,23 +373,61 @@ export class Menu {
   }
   ui() { if (window.__dm && window.__dm.audio) { window.__dm.audio.init(); window.__dm.audio.play('ui', null, null, 0.6); } }
   select(m) {
-    this.mode = m; this.timerTouched = false; $('modes').querySelectorAll('.mode').forEach((b) => b.classList.toggle('on', b.dataset.m === m)); const p = $('cfg');
+    this.mode = m; this.timerTouched = false; this.root.querySelectorAll('.mn-list .mode').forEach((b) => b.classList.toggle('on', b.dataset.m === m && (m !== 'online' || b.dataset.net === this.netKey()))); const p = $('cfg'); { const h = $('mn-setup-h'); if (h) h.textContent = m === 'online' ? (TOGETHER.find((x) => x[0] === this.netKey()) || TOGETHER[0])[1] : m === 'story' ? 'Story' : (HUNT.find((x) => x[0] === m) || HUNT[0])[1]; }
     if (m === 'online') { const host = (this.netRole || 'host') === 'host';
       p.innerHTML = field('Online', seg('net', [['host', 'Host a match'], ['join', 'Join a match']], host ? 'host' : 'join')) + (host
-        ? field('Match code', '<div id="net-code" class="netcode">\u2026</div><div class="hint">Give this code to your friend. They pick ONLINE, then Join a match.</div>') + '<div id="net-status" class="netstat"></div>' + field('Game', seg('ngame', [['duel', 'Duel'], ['coop', 'Survival co-op']], this.ngame === 'coop' ? 'coop' : 'duel')) + (this.ngame === 'coop' ? this.survHtml() + '<div class="hint">Co-op: you and your friend are both people. A crushing blow knocks you down instead of killing you: your friend holds E (pad X, touch REVIVE) next to you to pull you up. Being swallowed is final. When the clock runs out, a helicopter comes for you both.</div>' : field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 1200)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'))
+        ? field('Match code', '<div id="net-code" class="netcode">\u2026</div><div class="hint">Give this code to your friend. On their computer they open Together, then Join a friend.</div>') + '<div id="net-status" class="netstat"></div>' + field('Game', seg('ngame', [['duel', 'Duel'], ['coop', 'Survival co-op']], this.ngame === 'coop' ? 'coop' : 'duel')) + (this.ngame === 'coop' ? this.survHtml() + '<div class="hint">Co-op: you and your friend are both people. A crushing blow knocks you down instead of killing you: your friend holds E (pad X, touch REVIVE) next to you to pull you up. Being swallowed is final. When the clock runs out, a helicopter comes for you both.</div>' : field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 1200)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'))
         : field('Match code', '<input id="net-in" class="netin" placeholder="ABCD" maxlength="4" autocomplete="off" spellcheck="false">') + '<div id="net-status" class="netstat"></div>' + field('Your look (Survival co-op)', seg('look', [['hoodie', 'Hoodie'], ['jacket', 'Jacket'], ['hivis', 'Hi-vis'], ['suit', 'Office']], this.look || 'jacket')));
     }
-    else if (m === 'story') { if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = STORY_CSS; document.head.appendChild(s); } this.storyCh = this.storyCh || storyCurrent().id; if (BETA) p.innerHTML = field('Chapter', chapterListHtml(this.storyCh)) + '<div class="hint">You are DEEPMAW. Each chapter ends when you reach its size and goals. Beta preview: every chapter is open.</div>';
-      else { if (!storyHas() || !this.storyPick) this.storyPick = storyHas() ? 'cont' : 'new'; p.innerHTML = field('Story', storyStartHtml(this.storyPick)) + '<div class="hint">You are DEEPMAW. Each chapter ends when you reach its size and goals; finishing one opens the next.</div>'; } }
-    else if (m === 'duel') p.innerHTML = field('Rival', pseg('rival', RIVALS, 'random')) + field('Difficulty', seg('diff', DIFFS, 'normal')) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 3600)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
+    else if (m === 'story') { if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = STORY_CSS; document.head.appendChild(s); } this.storyCh = this.storyCh || storyCurrent().id; if (BETA) p.innerHTML = field('Chapter', chapterListHtml(this.storyCh)) + field('Difficulty', seg('sdiff', STORY_DIFFS, storyProgress().diff)) + '<div class="hint">You play DEEPMAW. A chapter ends when you reach its size and finish its goals. Beta build: every chapter is open.</div>';
+      else { if (!storyHas() || !this.storyPick) this.storyPick = storyHas() ? 'cont' : 'new'; p.innerHTML = field('Story', storyStartHtml(this.storyPick)) + field('Difficulty', seg('sdiff', STORY_DIFFS, storyProgress().diff)) + '<div class="hint">You play DEEPMAW. A chapter ends when you reach its size and finish its goals. Finishing a chapter opens the next one.</div>'; } }
+    else if (m === 'duel') p.innerHTML = field('Rival', pseg('rival', RIVALS, 'random')) + field('Difficulty', seg('diff', DIFFS, 'normal')) + field('Starting size', seg('start', DUEL_SIZES, 2.18)) + field('Fighting starts', seg('truce', [[0, 'At once'], [30, 'After 0:30'], [120, 'After 2:00'], ['auto', 'After 3 to 5 min']], 30)) + field('Match length', seg('timer', TIMERS, 480)) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('Weather', seg('wx', WEATHERS, 'clear')) + field('World scale', seg('reach', REACH, 'city')) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
     else if (m === 'survival') p.innerHTML = this.survHtml() + '<div class="hint">The monsters grow and fight each other. They only come for you if they see you: keep buildings between you and them until the clock runs out. Shift sprints, Space jumps, click or Q dives, hold C to crouch out of sight (pad B).</div>';
-    else if (m === 'solo') p.innerHTML = field('Time limit', seg('timer', SOLO_TIMERS, 5400)) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
-    else { p.innerHTML = field('Rival monsters', seg('n', [[0, '0'], [1, '1'], [2, '2'], [3, '3']], this.free.n)) + '<div id="frivals"></div>' + field('Time limit', seg('timer', [[0, 'None'], [300, '5:00'], [480, '8:00'], [900, '15:00'], [1200, '20:00'], [1800, '30:00'], [2700, '45:00'], [3600, '60:00']], 1800)) + field('Time of day', seg('mood', MOODS, 'day')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Starting size', seg('start', [[0.05, 'Mite'], [0.1, 'Hatchling'], [0.4, 'Small'], [1.1, 'Person'], [5, 'Huge']], 0.1)) + field('Your growth speed', rng('growth', 0.25, 4, 0.25, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'); this.renderFree(); }
+    else if (m === 'solo') p.innerHTML = field('Time limit', seg('timer', SOLO_TIMERS, 1620)) + field('Starting size', seg('start', FEAST_SIZES, 1.1)) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('Weather', seg('wx', WEATHERS, 'clear')) + field('World scale', seg('reach', REACH, 'city')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
+    else { p.innerHTML = field('Rival monsters', seg('n', [[0, '0'], [1, '1'], [2, '2'], [3, '3']], this.free.n)) + '<div id="frivals"></div>' + field('Time limit', seg('timer', [[0, 'None'], [300, '5:00'], [480, '8:00'], [900, '15:00'], [1200, '20:00'], [1800, '30:00'], [2700, '45:00'], [3600, '60:00']], 1800)) + field('Time of day', seg('mood', MOODS, 'day')) + field('Weather', seg('wx', WEATHERS, 'clear')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Starting size', seg('start', [[0.05, 'Mite'], [0.1, 'Hatchling'], [0.4, 'Small'], [1.1, 'Person'], [5, 'Huge']], 1.1 /* from 23 cm five minutes brought 18 cm, and the rivals were three times as big by then */)) + field('Your growth speed', rng('growth', 0.25, 4, 0.25, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'); this.renderFree(); }
     const coopHost = m === 'online' && (this.netRole || 'host') === 'host' && this.ngame === 'coop';   /* online co-op Survival: you are a person, not a monster */
     if (m !== 'survival' && m !== 'story' && !coopHost) p.insertAdjacentHTML('afterbegin', field('Your monster', pseg('hero', HEROES, this.hero))); else this.renderSurv();
-    const st = $('m-start'); if (st) st.textContent = m === 'story' ? (BETA ? `BEGIN CHAPTER ${storyChapter(this.storyCh).n}` : this.storyPick === 'new' ? 'BEGIN THE STORY' : `CONTINUE · CHAPTER ${storyCurrent().n}`) : m === 'survival' ? 'TRY TO SURVIVE' : m !== 'online' ? 'RISE FROM THE DEEP' : (this.netRole || 'host') === 'host' ? 'START MATCH' : 'JOIN MATCH';
+    const st = $('m-start'); if (st) st.textContent = m === 'story' ? (BETA ? `Start chapter ${storyChapter(this.storyCh).n}` : this.storyPick === 'new' ? (storyHas() ? 'Start over at chapter 1' : 'Start chapter 1') : `Continue chapter ${storyCurrent().n}`) : m !== 'online' ? ({ duel: 'Start duel', solo: 'Start feast', free: 'Start free play', survival: 'Start survival' })[m] || 'Start' : (this.netRole || 'host') === 'host' ? 'Start match' : 'Join match';
     if (this.onNet) this.onNet('mode');
     fillPortraits(p);
+  }
+  netKey() { return (this.netRole || 'host') === 'join' ? 'join' : this.ngame === 'coop' ? 'coop' : 'duel'; }
+  /** switch the visible view: main | hunt | together | settings | setup. `from` is the button that opened it (Back returns focus to it) */
+  show(v, from, quiet) {
+    const prev = this.view; if (v !== 'main' && from) this.from[v] = { el: from, view: prev };
+    this.view = v; this.root.dataset.view = v; this.root.querySelectorAll('.mn-view').forEach((el) => el.classList.toggle('hidden', el.dataset.v !== v));
+    if (v === 'main') this.storySub();
+    if (v === 'setup') { const sc = this.root.querySelector('.mn-scroll'); if (sc) sc.scrollTop = 0; }
+    if (!quiet) this.focusIn(v, from && from._back ? from : null);
+  }
+  back() {
+    if (this.view === 'main') return false; const f = this.from[this.view], to = this.view === 'setup' ? (f && f.view && f.view !== 'setup' ? f.view : 'main') : 'main';
+    const el = f && f.el; if (el) el._back = true; this.show(to, el || null); if (el) el._back = false; return true;
+  }
+  /** keyboard / pad focus: the item that opened the view when going back, else the first item of the view */
+  focusIn(v, el) {
+    if (this.root.classList.contains('hidden')) return; const view = this.root.querySelector(`.mn-view[data-v="${v}"]`); if (!view) return;
+    const first = (...q) => { for (const s of q) { const e = view.querySelector(s); if (e && !e.closest('.hidden')) return e; } return null; };   /* by priority, not document order: Back comes first in the markup */
+    const t = el && view.contains(el) ? el : v === 'setup' ? first('#cfg .on', '#cfg button', '#cfg input', '#m-start') : first('.mode.on', '.mn-item', '.mode', '.seg .on', 'input', 'button:not(.mn-back)', 'button');
+    if (t) try { t.focus({ preventScroll: true }); if (v === 'setup' && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } catch (e) { /* not focusable */ }
+  }
+  /** keyboard on the title screen: arrows move between items (nearest on screen, the gamepad's rule), Esc / Backspace go back */
+  key(e) {
+    if (this.root.classList.contains('hidden')) return; const help = $('help'); if (help && !help.classList.contains('hidden')) return;
+    const t = e.target, typing = t && (t.tagName === 'INPUT' && t.type !== 'range' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+    if (e.code === 'Escape' || (e.code === 'Backspace' && !typing)) { if (this.back()) { e.preventDefault(); this.ui(); } return; }
+    const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (!d || typing || (t && t.type === 'range' && (d === 'l' || d === 'r'))) return;
+    const view = this.root.querySelector(`.mn-view[data-v="${this.view}"]`), pad = window.__dm && window.__dm.pad; if (!view) return; e.preventDefault();
+    const items = pad ? pad.items(view) : [...view.querySelectorAll('button, input')]; if (!items.length) return; const f = items.includes(document.activeElement) ? document.activeElement : null;
+    let n = !f ? items[0] : pad ? pad.nearest(f, items, d) : items[(items.indexOf(f) + (d === 'u' || d === 'l' ? items.length - 1 : 1)) % items.length];
+    if (n && f && pad && n.matches('.chap') && !f.matches('.chap')) { const on = items.find((x) => x.matches('.chap.on')); if (on) n = on; }
+    if (n) try { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); } catch (err) { /* not focusable */ }
+  }
+  /** STORY's line on the main list: where the story stands */
+  storySub() {
+    const el = $('mn-story-sub'); if (!el) return; const tc = (s) => String(s).toLowerCase().replace(/(^|\s|-)(\S)/g, (a, b, c) => b + c.toUpperCase()), n = STORY_CHAPTERS.length;
+    if (BETA) { el.textContent = `${n} chapters, all open in the beta`; return; }
+    const c = storyCurrent(); el.textContent = storyHas() ? `Continue chapter ${c.n}: ${tc(c.title)}` : `${n} chapters. Chapter 1: ${tc(STORY_CHAPTERS[0].title)}`;
   }
   survHtml() { return field('Monsters', seg('sn', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], this.surv.n)) + '<div id="srivals"></div>' + field('Survive for', seg('timer', [[180, '3:00'], [300, '5:00'], [480, '8:00'], [720, '12:00'], [1200, '20:00']], 300)) + field('Monster size at start', seg('msz', [[0.4, 'Small'], [1.2, 'Your size'], [3, 'Big'], [8, 'Huge']], 1.2)) + field('Monster growth', seg('mgr', [[1, 'Normal'], [2, 'Fast'], [4, 'Frenzy']], 2)) + field('Monsters are', seg('aggr', [[0.25, 'Wary'], [0.55, 'Hungry'], [0.9, 'Relentless']], 0.55)) + field('Your look', seg('look', [['hoodie', 'Hoodie'], ['jacket', 'Jacket'], ['hivis', 'Hi-vis'], ['suit', 'Office']], this.look || 'hoodie')) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'); }   /* SURVIVAL settings (also the host's co-op settings in ONLINE) */
   renderSurv() {   /* SURVIVAL: one species picker per monster (choices survive a change of count) */
@@ -382,22 +443,24 @@ export class Menu {
     const sv = (name, def) => (keep.seg[name] !== undefined ? keep.seg[name] : def), rv = (id, def) => (keep.rng[id] !== undefined ? keep.rng[id] : def);
     let h = '';
     if (this.free.n > 0) {
-      h += field('Rival start size', seg('rsz', [[0.5, 'Half'], [1, 'Same'], [2, 'Double'], [4, '4×']], sv('rsz', 1))) + field('Rival catch-up help', seg('rb', [[1, 'On'], [0, 'Off']], sv('rb', 1)) + '<div class="hint">On: a rival eases off when far ahead of you and hurries when far behind. Off: pure growth speed.</div>');
+      h += field('Monsters can fight', seg('truce', [[0, 'Right away'], [30, 'After 0:30'], [60, 'After 1:00'], [120, 'After 2:00'], ['auto', 'After 3 to 5 min']], sv('truce', 'auto')) + '<div class="hint">Right away: your rivals also start close to you.</div>') + field('Rival start size', seg('rsz', [[0.5, 'Half'], [1, 'Same'], [2, 'Double'], [4, '4×']], sv('rsz', 1))) + field('Rival catch-up help', seg('rb', [[1, 'On'], [0, 'Off']], sv('rb', 1)) + '<div class="hint">On: a rival eases off when far ahead of you and hurries when far behind. Off: pure growth speed.</div>');
     }
     for (let i = 0; i < this.free.n; i++) h += `<div class="fld rv"><label>Rival ${i + 1}</label>${pseg('rp' + i, HEROES, sv('rp' + i, pals[i]))}${seg('rd' + i, DIFFS, sv('rd' + i, 'normal'), 'sm')}${rng('rg' + i, 0.25, 4, 0.25, rv('rg' + i, 1), 'Growth')}${rng('rs' + i, 0.5, 1.5, 0.05, rv('rs' + i, 1), 'Speed')}</div>`;
     box.innerHTML = h; fillPortraits(box);
   }
   val(name, def) { const s = this.root.querySelector(`.seg[data-name="${name}"] .on`); return s ? s.dataset.v : def; }
   cfg() {
-    if (this.mode === 'story') { if (BETA) return storyCfg(this.storyCh || storyCurrent().id);   /* STORY: each chapter has a fixed world */
+    if (this.mode === 'story') { storySetDiff(this.val('sdiff', storyProgress().diff)); if (BETA) return storyCfg(this.storyCh || storyCurrent().id);   /* STORY: each chapter has a fixed world */
       if (this.storyPick === 'new' || !storyHas()) { storyReset(); this.storyPick = 'cont'; return storyCfg(STORY_CHAPTERS.find((c) => c.ready).id); }   /* main build: a new story starts over (cfg() is only asked for when a game starts) */
-      return storyCfg(storyCurrent().id); }
+      return storyContinue(); }
     const m = this.mode, seedT = ($('seed') && $('seed').value.trim()) || ''; const seed = seedT && !isNaN(+seedT) ? Math.abs(Math.floor(+seedT)) % 1000000 + 1 : 1 + Math.floor(Math.random() * 999999);
     const cfg = { mode: m, seed, reach: this.val('reach', 'cosmos') /* ---- SCALE ---- */, mood: this.val('mood', 'sunset'), size: +this.val('size', 1), density: +this.val('dens', 1), timer: +this.val('timer', 480), military: +this.val('mil', 1) === 1, rivals: [], startR: START_R, growth: 1, hero: this.val('hero', this.hero || 'deepmaw') };
-    if (m === 'duel') { let pal = this.val('rival', 'random'); if (pal === 'random') { const o = HEROES.map((x) => x[0]).filter((x) => x !== cfg.hero); pal = o[Math.floor(Math.random() * o.length)]; } cfg.rivals = [{ pal, diff: this.val('diff', 'normal') }]; }
+    if (m === 'duel' || m === 'solo' || m === 'free') { const wx = this.val('wx', 'clear'); if (wx !== 'clear') cfg.weather = wx; }   /* js/weather.js; not there = clear */
+    if (m === 'duel') { let pal = this.val('rival', 'random'); if (pal === 'random') { const o = HEROES.map((x) => x[0]).filter((x) => x !== cfg.hero); pal = o[Math.floor(Math.random() * o.length)]; } cfg.rivals = [{ pal, diff: this.val('diff', 'normal') }]; cfg.startR = +this.val('start', 2.18); const tr = this.val('truce', '30'); if (tr !== 'auto') { cfg.truce = +tr; cfg.apart = 300; } /* 'After 3 to 5 min' is the old duel: opposite shores */ }
     const coop = m === 'online' && (this.netRole || 'host') === 'host' && this.ngame === 'coop'; if (coop) cfg.coop = true;   /* online co-op Survival: net.js hostCfg turns this into a survival match */
     if (m === 'survival' || coop) { const aggr = +this.val('aggr', 0.55), diff = aggr < 0.4 ? 'easy' : aggr > 0.8 ? 'hard' : 'normal'; for (let i = 0; i < this.surv.n; i++) cfg.rivals.push({ pal: this.val('sp' + i, HEROES[i % HEROES.length][0]), diff, growth: 1, speed: 1, size: 1 }); cfg.startR = +this.val('msz', 1.2); cfg.aiGrowth = +this.val('mgr', 2); cfg.aggr = aggr; cfg.look = this.val('look', 'hoodie'); this.look = cfg.look; cfg.noCatchup = true; cfg.reach = 'city'; cfg.timer = +this.val('timer', 300); }
-    if (m === 'free') { const rsz = +this.val('rsz', 1), num = (id, d) => { const e = $(id); return e ? +e.value : d; }; for (let i = 0; i < this.free.n; i++) cfg.rivals.push({ pal: this.val('rp' + i, 'gormaul'), diff: this.val('rd' + i, 'normal'), growth: num('rg' + i, 1), speed: num('rs' + i, 1), size: rsz }); cfg.startR = +this.val('start', 0.1); cfg.growth = num('growth', 1); cfg.noCatchup = +this.val('rb', 1) === 0; }
+    if (m === 'solo') cfg.startR = +this.val('start', 1.1);
+    if (m === 'free') { const rsz = +this.val('rsz', 1), num = (id, d) => { const e = $(id); return e ? +e.value : d; }; for (let i = 0; i < this.free.n; i++) cfg.rivals.push({ pal: this.val('rp' + i, 'gormaul'), diff: this.val('rd' + i, 'normal'), growth: num('rg' + i, 1), speed: num('rs' + i, 1), size: rsz }); cfg.startR = +this.val('start', 1.1); cfg.growth = num('growth', 1); cfg.noCatchup = +this.val('rb', 1) === 0; const tr = this.val('truce', 'auto'); if (tr !== 'auto' && cfg.rivals.length) cfg.truce = +tr; }
     return cfg;
   }
 }

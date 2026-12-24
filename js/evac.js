@@ -78,18 +78,28 @@ function pickLZ(g, P) {
   best.y = gy(best.x, best.z); return best;
 }
 
-// ------------------------------------------------------------------ rotor sound: filtered noise, chopped ~12 times a second, level by distance (silent when there is no audio)
-function rotorSound(audio) {
+// ------------------------------------------------------------------ rotor sound: filtered noise, chopped ~12 times a second, level by distance (silent when there is no audio); low-pass and pan from the listener (audio.js att) every step
+export function rotorSound(audio, key = 'evac', o = {}) {   /* SIEGE: o.lease: the loop ends by itself when nobody sets it any more; o.rate: blade beats per second; o.gain */
   const c = audio && audio.ctx, out = audio && (audio.sfxBus || audio.master); if (!c || !out) return null;
   try {
     const len = c.sampleRate, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8;
-    const chop = c.createGain(); chop.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 12.5; const lfoG = c.createGain(); lfoG.gain.value = 0.45; lfo.connect(lfoG); lfoG.connect(chop.gain);
-    const vol = c.createGain(); vol.gain.value = 0; src.connect(lp); lp.connect(chop); chop.connect(vol); vol.connect(out); src.start(); lfo.start();
-    if (audio.regLoop) audio.regLoop('evac', [src, lfo], vol, { nodes: [vol, chop, lp, lfoG] });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
-    return { set(v) { try { vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9, c.currentTime, 0.15); } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
+    const chop = c.createGain(); chop.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = o.rate || 12.5; const lfoG = c.createGain(); lfoG.gain.value = 0.45; lfo.connect(lfoG); lfoG.connect(chop.gain);
+    const vol = c.createGain(); vol.gain.value = 0; const dlp = c.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 20000; dlp.Q.value = 0.5; const pn = c.createStereoPanner ? c.createStereoPanner() : null;
+    src.connect(lp); lp.connect(chop); chop.connect(vol); vol.connect(dlp); if (pn) { dlp.connect(pn); pn.connect(out); } else dlp.connect(out); src.start(); lfo.start();
+    if (audio.regLoop) audio.regLoop(key, [src, lfo], vol, { lease: o.lease || 0, onStop: o.onStop, nodes: [vol, chop, lp, lfoG, dlp, pn].filter(Boolean) });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
+    return { set(v, x, z) { try { const t = c.currentTime; if (o.lease && audio.touchLoop) audio.touchLoop(key); vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9 * (o.gain || 1) * (o.lease && audio.att && Number.isFinite(x) ? audio.att(x, z, 2).g : 1), t, 0.15); const A = audio.att && Number.isFinite(x) ? audio.att(x, z, 2) : null; if (A) { dlp.frequency.setTargetAtTime(A.fc, t, 0.05); if (pn) pn.pan.setTargetAtTime(A.pan, t, 0.05); } } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
   } catch (e) { return null; }
+}
+
+/** Game.warmup, behind the loading screen: a Survival match gets its helicopter and its landing marks now, hidden far below, instead of six shader programs in the frame the clock runs out. They are drawn once in the
+ *  first frame (still black), because the shadow's programs are made only by drawing; the rescue then takes these same objects. Any other game clears what the last match left */
+export function prewarmEvac(g) {
+  const old = g._evWarm; if (old) { g._evWarm = null; for (const x of [old.H, old.Mk]) { try { if (x.grp.parent) x.grp.parent.remove(x.grp); if (x.dispose) x.dispose(); else x.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } catch (e) { /* gone */ } } }
+  if (!g.cfg || g.cfg.mode !== 'survival' || g.cfg.attract || !g.scene) return; const w = (g._evWarm = { H: buildHeli(), Mk: buildMarker(), cull: [] }); let last = null;
+  for (const x of [w.H, w.Mk]) { x.grp.position.set(0, -900, 0); x.grp.traverse((o) => { if (o.isMesh) { w.cull.push([o, o.frustumCulled]); o.frustumCulled = false; last = o; } }); g.scene.add(x.grp); }
+  if (last) last.onAfterRender = () => { last.onAfterRender = () => {}; setTimeout(() => { if (g._evWarm !== w) return; w.H.grp.visible = w.Mk.grp.visible = false; for (const [o, c] of w.cull) o.frustumCulled = c; }, 0); };
 }
 
 export class Evac {
@@ -98,7 +108,7 @@ export class Evac {
     this.lz = o.lz ? { x: o.lz.x, y: o.lz.y, z: o.lz.z } : pickLZ(g, P);
     // come in from the sea side of the landing zone, high and fast
     const a0 = Math.atan2(this.lz.z, this.lz.x), ax = Math.cos(a0), az = Math.sin(a0); this.from = { x: this.lz.x + ax * FAR, z: this.lz.z + az * FAR };
-    this.H = buildHeli(); this.Mk = buildMarker(); g.scene.add(this.H.grp); g.scene.add(this.Mk.grp);
+    const w = g._evWarm; g._evWarm = null; this.H = w ? w.H : buildHeli(); this.Mk = w ? w.Mk : buildMarker(); if (w) { for (const [o, c] of w.cull) o.frustumCulled = c; this.H.grp.visible = this.Mk.grp.visible = true; } g.scene.add(this.H.grp); g.scene.add(this.Mk.grp);
     this.Mk.grp.position.set(this.lz.x, this.lz.y, this.lz.z);
     this.act = { x: this.from.x, y: this.lz.y + ALT, z: this.from.z, R: H_R, yaw: Math.atan2(this.lz.x - this.from.x, this.lz.z - this.from.z), alive: true };
     this.lzAct = { x: this.lz.x, y: this.lz.y, z: this.lz.z, R: H_R, yaw: this.act.yaw };
@@ -133,7 +143,7 @@ export class Evac {
     else if (!this.result && P && P.alive && !P.dead && (this.state === 'landed' || (this.state === 'descend' && low < 3)) && this.heliDist < BOARD_D) { this.result = 'escaped'; this.state = 'boarding'; this.st = 0; g.end('victory', 'You reached the helicopter and escaped the city.'); }
     else if (!this.result && this.left <= 0 && P && P.alive && !P.dead) { this.result = 'stranded'; g.end('victory', 'You outlasted the clock, but the helicopter had to leave without you.'); }
     this.place(dt);
-    if (this.snd) { const cam = g.camera.position, d = Math.hypot(cam.x - A.x, cam.y - A.y, cam.z - A.z); this.snd.set(1 / (1 + d / 45)); }
+    if (this.snd) { const cam = g.camera.position, d = Math.hypot(cam.x - A.x, cam.y - A.y, cam.z - A.z); this.snd.set(1 / (1 + d / 45), A.x, A.z); }
   }
   sunward() { const w = this.g.world, s = (w && w.sunDir) || { x: 1, z: 0.3 }; let x = s.x, z = s.z, l = Math.hypot(x, z); if (l < 0.1) { x = 1; z = 0; l = 1; } return { x: x / l, z: z / l }; }
   depart() { if (this.state === 'leaving') return; this.state = 'leaving'; this.st = 0; this.leaveY0 = Math.max(0, this.act.y - this.lz.y); }

@@ -21,6 +21,57 @@ The story walks the player up the size ladder. Each chapter is one playable map.
 | 12 | **Solar Feast** | stage 4 | | Solar system | The rival's **cosmic form** | Finale cut-scene: you eat the Sun and become big enough |
 | 13 | **Event Horizon** | stage 5 | | Cosmos | The last cosmic rival | 80% of the universe devoured (the hero brightens as the share grows). Then star, supernova, black hole, black screen, credits. |
 
+### One continuous life
+
+The hero is the same animal from chapter 1 to chapter 13 (`js/story_carry.js`). When a chapter is won its exact height in real metres, its ability levels, the counts toward the next level, its body form and the totals of its life are saved as the way it ENTERS the next chapter (`dm_story`, field `at`, one record per chapter). The end screen shows them as "Carried on", the next start card shows them again, and the height on the HUD is the same number.
+
+- **Next chapter, Continue and the chapter list** all use the record of the chapter: how the last finished run of the chapter before it ended. Finishing that one again overwrites it. **Restart** and **Play again** give the entry state, not the state at death. **New story** clears everything.
+- **No record** (an old save, or the beta's open list): the size the chapter was made for and the abilities a normal player has by then (`ENTRY[...].lv`).
+- **Full.** Once the chapter's size goal is met the appetite fades and ends at 1.2 x the goal, so a long stay does not finish the next chapter's size goal in advance. A size goal is never closer than 1.2 x the size you come in with (only chapter 4 after the big way out of chapter 3 needs that; its recorded "7 m" line is then not said).
+- **A big entry does not make a chapter short.** A hero that comes in bigger than the size the chapter was made for grows more slowly there (`Carry.paceOf`), so the size goal takes about as long as from the normal size. St. Mercy's tower has up to five more floors that come down the stairs in groups (none at 3.7 m, all five from 4.8 m), with more staff and patients to eat and more police cars. CONTAINMENT asks for up to six roadblocks in place of three.
+- **Atomic Breath** belongs to FISSION. Before it the hero's throat glows and it is told "not yet"; a week at the old test site (between 7 and 8) gives it, and from then on it stays. Rivals still wait for theirs.
+- **The machine** in chapter 7 is 85 m whatever you bring. The FISSION boss, the newborns and the rivals of the bigger worlds keep their ratio to you.
+- **The Sun** swells you to the edge of the solar system (chapter 12): chapter 13 begins at that height.
+
+| # | You come in with (R) | Abilities of a normal player | Place, time, weather | What happened since (start card) |
+|---|---|---|---|---|
+| 1 | 0.1 | none | shallows, day | (newsreel) |
+| 2 | 0.3 to 0.36 | none | the same beach, that evening | The shallows were empty. The sand was not. |
+| 3 | 0.76 to 0.9 | none | downtown, 11:40 PM, rain | It followed the smell of dinner into town. |
+| 4 | 1.6 to 3 | none | the hospital, 2:10 AM, rain, thunder | It followed the ambulances. |
+| 5 | 3 to 4.3 | Dash, Heat Ray, Verdant Skin | shore, day three, morning mist | Two days asleep under the harbour. The army drew a line. |
+| 6 | 8 to 9.6 | II in most | shore by the fort, sunset of the same day, a front | It walked behind the trucks. |
+| 7 | 20 to 24 | III in most | the sea, the morning after, the same storm | It swam all night. The storm kept up. |
+| 8 | 30 to 37 | all, Atomic Breath new | harbour quay, a week later, sunset, clear | A week at the old test site. The army finished its machine. |
+| 9 | 22 to 58 | all | rebuilt city, a month later, sunset | You slept. The other two ate. |
+| 10 | 276 m and up | all | islands, day | All three waded out. |
+| 11 | 127 km and up | all | the far side of the world, day | You ate your way there. The same two faces. |
+| 12 | 2,700 km and up | all | the solar system | You stepped off the Earth, a rival behind you. |
+| 13 | the height the Sun gave | all | the cosmos | The Sun is out. It is inside you. |
+
+A rival you swallowed in chapter 9 or 10 is back in the next one; the start card says it did not agree with you.
+
+### Checkpoints
+
+Chapters 6 and 8 to 13 remember the hero after each big step (`js/story_check.js`: a goal met, a new world reached, a size passed). A defeat then offers **From the last checkpoint** and **From the start**; the pause menu has **Last checkpoint** too, and Continue in the main menu goes on from it after the game was closed. Size, form, abilities, score, goals, the share of the world eaten and swallowed rivals come back; health is full; the world is built fresh. Living rivals return at the size they had against the hero, at most 1.15 x its size, 1 x after one defeat from there, 0.85 x after two.
+
+### Difficulty
+
+Easy, Normal or Hard, above the chapters in the menu (`js/story_diff.js`). It changes what a hit costs the hero (0.6, 1, 1.3) and how good the rivals are (one step down or up). FISSION has numbers of its own, and a limit: at the 6th, 3rd or 2nd knock-down (from the start or the last checkpoint) FERROX burns the hero's core out. The falls left are on the panel.
+
+### Weather
+
+A chapter may bring its own weather as data (`js/story.js`: `cfg.weather` = its name, `cfg.wx` = a list of states with `at` seconds or `on` a cue, `turn` = how long the change takes, and `rain dark fog wind storm every far sea`). It runs on match time, so a restart begins it again; no lightning strikes while a cut-scene runs. The police and the soldiers see exactly as they do in clear weather.
+
+| Chapter | Weather | Why |
+|---|---|---|
+| 3 Most Wanted | steady rain, pouring after a minute | a hunted night in wet streets |
+| 4 St. Mercy | the same rain; a thunderstorm far off comes nearer | the wards empty; the wing keeps the rain out |
+| 5 Containment | morning mist that lifts in three minutes | soldiers on every bridge |
+| 6 Fort Calder | a dark front, rain, then a storm on the cue `reveal` | the storm breaks when Hangar 9 opens |
+| 7 Into the Deep | the same storm at sea by day, a heavy swell | the hunter in the lightning |
+| all others | clear | |
+
 ## New technology, by build phase
 
 1. **Story framework.** Story menu with chapter select and saved progress, chapter cards, objectives panel, chapter-complete flow, prologue cut-scene, chapters 1–2.
@@ -30,7 +81,7 @@ The story walks the player up the size ladder. Each chapter is one playable map.
    Built (`js/story_hospital.js`): ST. MERCY GENERAL replaces the nearest city block to the hero (a walk-in wing with lobby/reception, a six-bed ward, ICU, emergency and an operating room, plus a tower with the red cross and a helipad). Walls cut away between camera and hero, and the roof lifts while you are inside. Twenty people at their posts (patients in beds and gurneys, nurses doing rounds, doctors, surgeons, a receptionist, two security guards on patrol). Once someone sees you, CODE BLACK goes over the PA: staff run for the exits and into the streets, some hide in corners, bedridden patients cower, guards try a taser while you are small and radio the police (chapter 3 police start calm and come back with the heat). Until then ambulances drive in with sirens, pull into the bay, open the rear doors and wheel a patient into Emergency. Synthesized PA chime, heart monitors, flatline, taser. Goals: eat 5 staff, eat 4 patients, leave nobody inside, grow to 7 m (bonus: a paramedic).
 4. **Military.** Soldiers on foot, cordon, military base district (bunkers, hangars, radar, barracks), base-destruction goal, Proto FERROX reveal cut-scene. Chapters 5–6.
    Objective markers (`js/story_marks.js`): every open goal has a colour (the ◆ on its row of the goals panel); the nearest few of its targets carry a pin of that colour on screen, at the screen edge with the distance when they are out of view, and a diamond on the minimap. Targets still too big to eat are dimmed. Goals name their targets with `test` (a kind of thing to eat) or `mk` (a function returning points: roadblocks, base structures, the way out of a search area or cordon, the sea).
-   Continuity between chapters: a chapter may start on land (`cfg.startIn: 'city' | 'shore'`) and may end on the hero walking off toward where the next one begins (`exit: 'inland' | 'sea'`). Chapter 2 walks up into town, 3 starts on a street corner, 4 ends heading for the shore, 5 and 6 start on the shore, 6 ends in the sea and 7 and 8 rise from it.
+   Continuity between chapters: a chapter may start on land (`cfg.startIn: 'city' | 'shore'`) and may end on the hero walking off toward where the next one begins (`exit: 'inland' | 'sea'`). Chapter 2 walks up into town, 3 starts on a street corner, 4 and 5 end heading for the shore, 5 and 6 start on the shore, 6 ends in the sea and 7 and 8 rise from it.
 5. **Water.** Monsters small enough for the water swim and dive, with underwater movement and look, surfacing ambushes, and AI that uses it. Chapter 7.
    Built (`js/swim.js`, `js/story_deep.js`): in water deeper than about its radius a monster that carries a Swimmer floats and swims faster than it wades; DIVE (C, D-pad down or left-stick click, a DIVE thumb button) sinks it until its head is under the surface: HIDDEN (people, boats and fish ignore it, it cannot be swallowed, it eats nothing). Biting while hidden bursts up in a surfacing lunge that snatches the boats and whales above and rams monsters. Under the surface the camera follows it down: teal fog, the surface seen from below, a vignette, bubbles, a muffled mix. Chapter 7: PROTO FERROX (FERROX held in its Proto Mk-I body, about 85 m tall) patrols the coast, chases what it sees, loses a hidden swimmer, searches with sonar pings (a hidden swimmer that moves fast is heard), lurks under the water where the sea is deep and lunges out at a swimmer that surfaces near it. Only active in that chapter.
 6. **Atomic kill.** A downed, battered kaiju can be killed outright by atomic breath (hard to set up). Boss fight. GORMAUL / SKRITCH birth cut-scene. Chapter 8.

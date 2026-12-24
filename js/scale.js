@@ -4,9 +4,11 @@
 import { UNITS, fmtImpLen } from './units.js';   /* the Units setting */
 import * as THREE from 'three';
 import { TIERS } from './tiers/index.js';
+import { takeGuests, guestTick, guestsDone } from './farsea.js';   /* OPEN SEA */
 import { BEND } from './bend.js';
 import { ensureTierKinds, activateTierKinds, kindsOfTier, makeCtx, supplyTable, entityY } from './tiers/kit.js';
 import { KINDS, KIND_LIST, buildKind } from './kinds.js';
+import { warmChunks } from './combat_core.js';   /* MELEE lane */
 import { TierWorld, TierCity } from './tierworld.js';
 import { Entities } from './entities.js';
 import { FX } from './fx.js';
@@ -62,8 +64,10 @@ export function fmtMult(x) {
 // comparison lines above Eiffel (feel.js owns the small ones): [displayed height m, text]
 export const BIG_REFS = [[828, 'the Burj Khalifa'], [8849, 'Mount Everest'], [2.1e4, 'Manhattan'], [5e4, 'a metropolis'], [3.5e5, 'Switzerland'], [1.1e6, 'France'], [3.47e6, 'the Moon'], [1.27e7, 'the Earth'], [1.4e8, 'Jupiter'],
   [1.39e9, 'the Sun'], [AU, "Earth's orbit"], [9e12, "Neptune's orbit"], [LY, 'a light-year'], [1e18, 'a nebula'], [9.5e20, 'the Milky Way'], [9.5e22, 'the Local Group'], [9.5e23, 'a supercluster'], [8.8e26, 'the observable universe']];
+/** chapter 12: while the Sun hangs in the sky, too big to swallow, the size line does not call the hero 24 times the Sun */
+export const CMPF = { sun: false };
 export function compareBig(H) {
-  let t = null; for (const r of BIG_REFS) if (H >= r[0]) t = r; if (!t) return null;
+  let t = null; for (const r of BIG_REFS) if (H >= r[0] && !(CMPF.sun && r[0] > 1e9 && r[0] < LY)) t = r; if (!t) return null;
   const ratio = H / t[0]; if (t[1] === 'the observable universe') return 'As wide as ' + t[1];
   if (ratio >= 2) return ratio < 1e3 ? `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}× ${t[1]}` : `${fmtMult(ratio)}× ${t[1]}`;
   return /^(the|a) /.test(t[1]) ? (['the Moon', 'the Earth', 'Jupiter', 'the Sun'].includes(t[1]) ? 'Bigger than ' + t[1] : 'As wide as ' + t[1]) : 'As wide as ' + t[1];
@@ -143,6 +147,7 @@ export class TierRuntime {
     }
     ents.entMass = ctx.mass; pack.entMass = ctx.mass; pack.n = plan.length;
     // visible-set mode (mobile): create the per-kind view meshes now, so the warm render / compile sees their programs
+    warmChunks(ents);   /* MELEE lane: the piece a bite tears off, compiled with the tier (no other glowing kind may be on show here) */
     if (ents.view) for (const k of kindsOfTier(pack.id)) { const b = k.batch; if (b && b.list.length) ents.ensureView(b, k, b.list.length); }
   }
   /** upload warm-up: init textures, compile programs (async where supported), draw the detached scene piecewise into a tiny target so GL buffers exist before the swap */
@@ -242,7 +247,7 @@ export class TierRuntime {
     const p = this.pre; if (!p) return; this.pre = null; try { p.gen.return(); } catch (e) { /* generator already finished */ }
     if (p.pack) this.endPreview(p.pack, true);
     const bp = p.bpack || p.pack, w = bp && bp.world;   // bpack exists from the first slice on (p.pack only once the build finished): a mid-build cancel must free the environment map / shadow map too
-    const free = () => { try { p.scene.traverse(freeObject); if (w && w.envRT) w.envRT.dispose(); if (w && w.sun && w.sun.shadow.map) w.sun.shadow.map.dispose(); } catch (e) { /* already freed */ } };
+    const free = () => { try { p.scene.traverse(freeObject); if (w && w.envRT) w.envRT.dispose(); if (w && w.sun && w.sun.shadow.map) w.sun.shadow.map.dispose(); if (w && w.farSun && w.farSun.shadow.map) w.farSun.shadow.map.dispose(); } catch (e) { /* already freed */ } };
     if (bp && bp.compiling) { bp.afterCompile = free; setTimeout(() => { const f = bp.afterCompile; if (f) { bp.afterCompile = null; f(); } }, 60000); } else free();   // compileAsync still polling its materials: free when it settles (60 s safety net)
     this.clearTierBatches(p.id);   // only the pregen's OWN tier kinds (KIND_LIST holds the LIVE tier's kinds: never touch their batches)
   }
@@ -354,13 +359,13 @@ export class TierRuntime {
   // or announced, so the frame after the swap is the frame before it.
   startPreview(pack) {
     const g = this.g, S = pack.seam, pv = (this.pv = new THREE.Group()); pv.scale.setScalar(1 / S.K); pv.userData.preview = true;
-    const back = (pv.userData.back = []); for (const o of S.show(pack)) { back.push([o, o.parent]); pv.add(o); } g.scene.add(pv); if (S.begin) S.begin(g, pack, pv); this.placePreview(S); pv.updateMatrixWorld(true); this.pvT = 0; this.log.push(['preview', +g.elapsed.toFixed(1), pack.id]);
+    const back = (pv.userData.back = []); for (const o of S.show(pack)) { back.push([o, o.parent]); pv.add(o); } g.scene.add(pv); if (S.begin) S.begin(g, pack, pv); if (!this.tier && g.world.far && pack.world.isles) takeGuests(g.world, pack.world, S.K, g.monsters);   /* OPEN SEA: its islands are solid here too */ this.placePreview(S); pv.updateMatrixWorld(true); this.pvT = 0; this.log.push(['preview', +g.elapsed.toFixed(1), pack.id]);
   }
   /** the preview group: the next world, drawn in the live world's numbers (new = old * K + off) */
   placePreview(S) { const pv = this.pv, O = S.off, K = S.K; if (pv && O) pv.position.set(-O.x / K, -O.y / K, -O.z / K); }
   tickPreview(pack, dt) {
     const g = this.g, S = pack.seam, P = g.player, K = S.K, nw = pack.world, ow = g.world; if (!this.pv || !ow) return;
-    if (S.tick) S.tick(g, pack, dt); this.placePreview(S);
+    if (S.tick) S.tick(g, pack, dt); this.placePreview(S); guestTick(g, dt);
     this.pvT -= dt; if (this.pvT <= 0 && ow.waterMat && !S.off) {
       this.pvT = 0.4; const px = P.x * K, pz = P.z * K;
       if (nw.cullIsles) nw.cullIsles(px, pz, (ow.fogFar || 1e9) * K, P.R * K);
@@ -372,12 +377,13 @@ export class TierRuntime {
     const ents = pack.ents; if (ents && ents.view) {
       const c = this.pvCam || (this.pvCam = new THREE.PerspectiveCamera()), cam = g.camera; c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near * K; c.far = cam.far * K; c.updateProjectionMatrix();
       c.position.copy(cam.position).multiplyScalar(K); if (S.off) c.position.add(S.off); c.quaternion.copy(cam.quaternion); c.updateMatrixWorld(true);
-      ents.cull(c, (S.far ? S.far(g) : (ow.fogFar || 40000)) * K, g.entPx, (g.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), null, kindsOfTier(pack.id));
+      /* small things of the next world come in one by one while the hero grows: in the city the smallest drawn size is up to 3 times the base (Game.cityPx), after the swap it is the base */ const b = g.entPxBase ?? g.Q.entPx, px = g.tier ? g.entPx : lerp(g.entPx, b, smoothstep(0.5, 0.95, P.R / this.def.rAsc));
+      ents.cull(c, (S.far ? S.far(g) : (ow.fogFar || 40000)) * K, px, (g.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), null, kindsOfTier(pack.id));
     }
   }
   /** take the preview apart: the pack's groups go back under the pack (dispose: a cancelled pregen frees them with the rest) */
   endPreview(pack, dispose) {
-    const pv = this.pv; if (!pv) return; this.pv = null; const S = pack.seam, ow = this.g.world;
+    const pv = this.pv; if (!pv) return; this.pv = null; const S = pack.seam, ow = this.g.world; guestsDone(ow);
     if (S && S.end) { try { S.end(this.g, pack, !!dispose); } catch (e) { console.warn('seam end', e); } }
     for (const [o, par] of pv.userData.back || []) { pv.remove(o); (par || pack.scene).add(o); }
     if (pv.parent) pv.parent.remove(pv);
@@ -394,18 +400,18 @@ export class TierRuntime {
     for (const m of kept.mats) (m.userData || (m.userData = {})).keep = true; for (const t of kept.texs) if (!t.userData.shared) { t.userData.shared = true; t.userData._kept = true; }
     // 2. the sea and the shadow frustum keep their state (same pattern, same texel grid), in the new numbers
     for (const k of ['wLv', 'wLvPrev', 'wUn', 'wUnPrev', 'wMix']) if (ow[k] !== undefined) nw[k] = ow[k];
-    if (ow.wSq !== undefined) { nw.wSq = ow.wSq * K; nw.wU = ow.wU * K; } if (ow._sLog !== undefined) nw._sLog = ow._sLog + Math.log(K);
+    if (ow.wSq !== undefined) { nw.wSq = ow.wSq * K; nw.wU = ow.wU * K; } if (ow.swA !== undefined) nw.swA = ow.swA * K; if (O || ow.swO) nw.swO = { x: (ow.swO ? ow.swO.x * K : 0) + (O ? O.x : 0), z: (ow.swO ? ow.swO.z * K : 0) + (O ? O.z : 0) }; if (ow._sLog !== undefined) nw._sLog = ow._sLog + Math.log(K);
     // 3. containers
+    const pm = g.projMesh; g.projMesh = null;   // the shell mesh belongs to no world: freeing it here made the next frame link its program again
     this.dropOld({ ents: g.ents, world: ow });
     for (const m of kept.mats) delete m.userData.keep; for (const t of kept.texs) if (t.userData._kept) { delete t.userData._kept; delete t.userData.shared; }
-    activateTierKinds(to); nw.attach(g.scene); g.scene.add(pack.grp); this.adopt(pack);
+    activateTierKinds(to); nw.attach(g.scene); g.scene.add(pack.grp); g.fx.carry = true; try { this.adopt(pack); } finally { g.fx.carry = false; } if (pm) { g.projMesh = pm; pm.count = 0; }
     if (S.after) S.after(g, pack);
     // 4. every monster: same place, same pose, same relative size
     for (const m of g.monsters) this.rescaleOne(m, K, B, O, S, g);
     for (const m of g.monsters) { m.leftBehind = !g.net && m !== P && m.alive && m.R < 0.2 * P.R; if (g.net && m !== P && m.alive) this.netCatchUp(m, P, B); }   /* ONLINE: two players, nobody is left behind (see netCatchUp) */
-    // 5. particles and camera
-    const fx = g.fx; for (const p of [fx.norm, fx.add, fx.sm]) if (p && p.pos) { for (const a of [p.pos, p.vel, p.size, p.s0, p.s1, p.g]) if (a) for (let i = 0; i < a.length; i++) a[i] *= K; if (O && p.pos) { const a = p.pos; for (let i = 0; i + 2 < a.length; i += 3) { a[i] += O.x; a[i + 1] += O.y; a[i + 2] += O.z; } } for (const a of [p.pa, p.sa]) if (a) a.needsUpdate = true; }
-    if (fx.debris) fx.debris.length = 0; if (fx.debrisMesh) fx.debrisMesh.count = 0;
+    // 5. particles, debris, marks on the ground, rings and spray on the sea; then the camera
+    g.fx.rescale(K, O); if (g.waterfx) g.waterfx.rescale(K, O, nw);
     g.camTarget.multiplyScalar(K); if (g.camCur) g.camCur.multiplyScalar(K); g.camDist *= K; if (g._armDd !== undefined) g._armDd *= K; g.camera.position.multiplyScalar(K); g.zoomK = 1;
     if (O) { g.camTarget.add(O); if (g.camCur) g.camCur.add(O); g.camera.position.add(O); }
     if (S.settled) S.settled(g, pack);
@@ -431,6 +437,7 @@ export class TierRuntime {
     if (S && S.place) S.place(g, m);   // (in the old numbers: a seam may move a monster first, e.g. off the far side of a globe)
     m.x *= K; m.z *= K; m.y *= K; m.groundY *= K; m.vx *= K; m.vz *= K; m.vy *= K; m.kx *= K; m.kz *= K; if (m.startPos) { m.startPos.x *= K; m.startPos.z *= K; }
     if (O) { m.x += O.x; m.z += O.z; m.y += O.y; m.groundY += O.y; if (m.startPos) { m.startPos.x += O.x; m.startPos.z += O.z; } }
+    { const w = m.swim; if (w) { for (const k of ['vyS', 'vMaxL', 'heave', 'bobV', 'offY', 'hi', 'lo', 'G', 'netY']) if (typeof w[k] === 'number') w[k] *= K; if (w.br) { w.br.G *= K; w.br.v0 *= K; } } }   // a swimmer's own speeds and heights: left in the old unit, a sink rate of a few cm/s became a plunge of a third of the body
     m.toy = null; m.lastTier = m.tierOf(m.R); m._prevR = m.R; m._lodFar = false; m.eatBudget = 0; m.updateMouth(); m.applyTransform();
     if (m.brain) { const b = m.brain; b.goal = null; b.goalT = 0; b.tgt = null; b.rival = null; if (b.bl) b.bl.clear(); b.arriveT = 0; b.eligTier = -99; b.elig = []; b.stuckT = 0; b.lastPos = { x: m.x, z: m.z }; b.unT = 0; b.catchT = 0; }
   }
@@ -438,12 +445,12 @@ export class TierRuntime {
     const g = this.g; try { old.ents.disposeAll(); } catch (e) { console.warn('dispose ents', e); }
     for (const k of KIND_LIST) k.batch = null;   // the OLD tier's kinds (the pregen batches belong to the new tier's kinds, which are not in KIND_LIST yet)
     const w = old.world; for (const o of [w && w.group, g.grp, g.projMesh]) if (o) { o.traverse(freeObject); if (o.parent) o.parent.remove(o); }
-    if (w) { if (w.envRT) { w.envRT.dispose(); w.envRT = null; } if (w.sun && w.sun.shadow.map) { w.sun.shadow.map.dispose(); w.sun.shadow.map = null; } }
+    if (w) { if (w.envRT) { w.envRT.dispose(); w.envRT = null; } if (w.sun && w.sun.shadow.map) { w.sun.shadow.map.dispose(); w.sun.shadow.map = null; } if (w.farSun && w.farSun.shadow.map) { w.farSun.shadow.map.dispose(); w.farSun.shadow.map = null; } }
     g.scene.environment = null; g.scene.fog = null; for (const a of g.swallowAnims) a.m.model.group.visible = false; g.swallowAnims.length = 0;
   }
   clearFX(fx) {
     for (const p of [fx.norm, fx.add, fx.sm]) if (p && p.life) { p.life.fill(0); if (p.size) p.size.fill(0); for (const a of [p.pa, p.ca, p.sa]) if (a) a.needsUpdate = true; }
-    if (fx.debris) fx.debris.length = 0; if (fx.debrisMesh) fx.debrisMesh.count = 0; fx.shake = 0;
+    if (fx.debris) fx.debris.length = 0; if (fx.debrisMesh) fx.debrisMesh.count = 0; fx.shake = 0; if (fx.clearBlast) fx.clearBlast();
   }
   announce(B) {
     const g = this.g, f = g.hud.feel; const sub = B.tagline + ((B.nowEdible || B.kinds).length ? '  \u00b7  now edible: ' + (B.nowEdible || B.kinds).slice(0, 3).join(', ') : '');

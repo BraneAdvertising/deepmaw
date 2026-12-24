@@ -9,7 +9,7 @@ import { def, KINDS, scatterByMass, defaultBudget, TAU } from './kit.js';
 import { Noise } from '../util.js';
 import { IslesWorld } from './isles_world.js';
 import { miniMats, islandDataGen, islandMeshGen, placeIsland, grabIsland, grabTown, wildData, landData, landUV, cloneIsle, matsOf } from './mini.js';
-import { K1 } from './t1_isles.js';
+import { K1, aboveSea } from './t1_isles.js';
 
 export const KS = 1.4 / 30;
 const unitOf = (n) => K1 * Math.pow(KS, n - 1), RV = 2400, PLATE = 3.2, DUST = 0.45;
@@ -20,8 +20,8 @@ for (const n of [2, 3]) {
   def(T(n, 'city'), 'structure', KINDS.t1_isle.build, { tier: n, name: 'City', size: 1.9, massMul: 4, passable: true });
   // the small fry that is NEW at this height: seen from kilometres up a sea rock is a low dark skerry with a green cap and an islet a low wooded cay —
   // a boulder or a pine tree the size of a town would give the scale away (the boulders and islets inherited from below keep their own models)
-  def(T(n, 'skerry'), 'nature', (m) => { m.ico(0.42, 0, 0.0, 0, 0x5d5a52, { sy: 0.42 }); m.ico(0.25, 0.3, 0.0, 0.18, 0x4f4c46, { sy: 0.4 }); m.ico(0.2, -0.28, 0.0, -0.2, 0x66625a, { sy: 0.35 }); m.sph(0.24, 0.02, 0.1, 0.0, 0x55793a, { sy: 0.3 }, 8); }, { tier: n, name: 'Sea rock', size: 0.8, massMul: 1.6, pxCap: 3 });
-  def(T(n, 'cay'), 'nature', (m) => { m.cyl(0.5, 0.62, 0.03, 0, 0.0, 0, 0xd8c48e, 14); m.sph(0.47, 0, 0.0, 0, 0x5f8f3e, { sy: 0.2 }, 12); m.sph(0.26, 0.12, 0.03, -0.06, 0x2f5a2c, { sy: 0.3 }, 9); m.sph(0.17, -0.2, 0.03, 0.14, 0x2f5a2c, { sy: 0.28 }, 8); m.ico(0.1, 0.26, 0.04, 0.2, 0x5d5a52, { sy: 0.6 }); }, { tier: n, name: 'Islet', size: 1, massMul: 4, pxCap: 3 });   // massMul 4 like an island: an islet is worth what an island of its width is
+  def(T(n, 'skerry'), 'nature', aboveSea((m) => { m.ico(0.42, 0, 0.0, 0, 0x5d5a52, { sy: 0.42 }); m.ico(0.25, 0.3, 0.0, 0.18, 0x4f4c46, { sy: 0.4 }); m.ico(0.2, -0.28, 0.0, -0.2, 0x66625a, { sy: 0.35 }); m.sph(0.24, 0.02, 0.1, 0.0, 0x55793a, { sy: 0.3 }, 8); }), { tier: n, name: 'Sea rock', size: 0.8, massMul: 1.6, pxCap: 3 });
+  def(T(n, 'cay'), 'nature', aboveSea((m) => { m.cyl(0.5, 0.62, 0.03, 0, 0.0, 0, 0xd8c48e, 14); m.sph(0.47, 0, 0.0, 0, 0x5f8f3e, { sy: 0.2 }, 12); m.sph(0.26, 0.12, 0.03, -0.06, 0x2f5a2c, { sy: 0.3 }, 9); m.sph(0.17, -0.2, 0.03, 0.14, 0x2f5a2c, { sy: 0.28 }, 8); m.ico(0.1, 0.26, 0.04, 0.2, 0x5d5a52, { sy: 0.6 }); }), { tier: n, name: 'Islet', size: 1, massMul: 4, pxCap: 3 });   // massMul 4 like an island: an islet is worth what an island of its width is
   // what stands ON a land at this height (a monster that is still smaller than the land finds its food there): woods, mountain country, and from the third sea whole city regions
   def(T(n, 'woods'), 'nature', (m) => { const G = [0x2f5a2c, 0x38662f, 0x27502a, 0x3f6f33]; for (const [x, z, r, i] of [[0, 0, 0.3, 0], [0.26, 0.1, 0.22, 1], [-0.24, 0.14, 0.24, 2], [0.06, -0.27, 0.23, 3], [-0.2, -0.2, 0.2, 1], [0.3, -0.18, 0.17, 2], [0.02, 0.3, 0.2, 3], [-0.36, -0.02, 0.15, 0]]) m.sph(r, x, 0.01, z, G[i], { sy: 0.36 }, 7); }, { tier: n, name: 'Forest', size: 1, massMul: 2.4, passable: true, pxCap: 3 });
   def(T(n, 'massif'), 'nature', (m) => {
@@ -197,7 +197,7 @@ function seaTier(n, F) {
         }
         w.nFeat = nf;
       }
-      w.finishIsles(); w.nLand = li; w.nTown = w.towns.length; w.nSeaCity = ci; w.nSmall = wi;
+      yield* w.buildBathy(mob); w.finishIsles(); w.nLand = li;   /* ---- DEEP SEA ---- */ w.nTown = w.towns.length; w.nSeaCity = ci; w.nSmall = wi;
     },
     /** islands eaten whole take what stands on them along (credited to the world %, not to the eater a second time) */
     tierTick(game, dt, pack) {
@@ -235,7 +235,7 @@ function seaTier(n, F) {
             const o = r.src; r.src = null;
             if (!o || o.dead || o.disposed || !o.group) { const e = r.e; r.e = null; drop(e); w.takeIsle(r); continue; }
             const g0 = o.group; if (g0.parent) g0.parent.remove(g0); w.isleGroup.add(g0); r.group = g0; g0.visible = true;
-            for (const f of ['land', 'under', 'ground', 'bld', 'bldLo', 'decor', 'detail', 'retained', 'clone']) if (o[f] !== undefined) r[f] = o[f];
+            for (const f of ['land', 'under', 'ground', 'bld', 'bldLo', 'bldSh', 'decor', 'detail', 'retained', 'clone']) if (o[f] !== undefined) r[f] = o[f];
             if (o.kids) { r.kids = o.kids.filter((t) => !t.dead); for (const t of r.kids) { t.e = null; t.wx *= KS; t.wz *= KS; t.rad *= KS; t.lod = undefined; t.land = r; } }
             placeIsland(r, r.cx, r.cz, r.rot, r.k); o.group = null; o.disposed = true; o.dead = true;
           }

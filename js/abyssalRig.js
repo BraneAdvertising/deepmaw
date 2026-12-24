@@ -443,9 +443,12 @@ export async function bindAbyssal(scene) {
     // During discharge the usual roar would throw the head skyward.
     // Aim the open mouth along the beam, with the throat behind the fangs.
     const beam = firing ? mon.nukeBeam : null;
-    const pitch = beam ? Math.asin(clamp(beam.dy,-.55,.55)) : -.07;
-    const yaw = beam ? Math.atan2(beam.dx,beam.dz)-mon.yaw : 0;
-    const turn = clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)), -.6,.6);
+    // Meet the crosshair on the downswing so the head doesn't snap when the ray locks.
+    const aim = beam ? 1 : mon.nukeT > 0 ? ease(1 - mon.nukeT/.35) : 0;
+    const target = beam ? Math.asin(clamp(beam.dy,-1,1)) : mon.mv?.pit ?? -.07;
+    const pitch = -.07 + aim * (clamp(target,-.58,.58) + .07);
+    const yaw = (beam ? Math.atan2(beam.dx,beam.dz) : mon.mv?.yaw ?? mon.yaw) - mon.yaw;
+    const turn = aim * clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)), -.6,.6);
     bones.neck.rotation.x = bones.neck.rotation.x*(1-brace) - .144*gape - .083*snap - .045*haunches - .53*neckLift;
     bones.neck.rotation.y = bones.neck.rotation.y*(1-brace) + turn*.34;
     // Share the turn along the neck. The two rotations compose to the same

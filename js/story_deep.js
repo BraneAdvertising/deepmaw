@@ -8,13 +8,13 @@ import { clamp, angDiff } from './util.js';
 import { Swimmer, UnderView, DiveInput } from './swim.js';
 import { fmtDist } from './units.js';   /* the Units setting */
 
-const AMBUSH_N = 6;
+const AMBUSH_N = 6, LAND = 0.12;   /* LAND: how much of its worth a meal ashore gives in this chapter */
 const OPEN = 16;   /* m of water from which the sea is 'the deep' for a body of any size (Swimmer.eff): the hero can always dive, however big it has grown */
 const PREY = [['boat', 5], ['fishboat', 4], ['sailboat', 4], ['whale', 7]];
 
 export class Deep {
   constructor(g, story) {
-    this.g = g; this.story = story; this.ambush = 0; this.rams = 0; this.t = 0; this.revealed = false; this.prey = []; this.preyT = 2; this.flash = 0;
+    this.g = g; this.story = story; this.ambush = 0; this.rams = 0; if (g.cfg.cp) { this.ambush = Math.min(6, g.cfg.cp.sys.ambush | 0); this.rams = g.cfg.cp.sys.rams | 0; } this.t = 0; this.revealed = false; this.prey = []; this.preyT = 2; this.flash = 0;
     const P = g.player, night = g.cfg.mood === 'night';
     this.sw = new Swimmer(P, g, { player: true, open: OPEN, openK: 0.45 /* the hero dives sooner than the machine can follow */, onStrike: (k, x) => this.onStrike(k, x) });
     this.view = new UnderView(g, { night }); this.view.warm(); this.input = new DiveInput(g, this.sw);
@@ -49,9 +49,10 @@ export class Deep {
     return n;
   }
   // ------------------------------------------------------------------ story hooks
-  onEat(e) { const s = this.sw; if (s && (s.lunging || this.g.t - (s.lungeEnd || -9) < 0.6)) { this.ambush++; if (this.ambush === AMBUSH_N) this.story.toast({ text: 'Ambush prey from below' }); } }
+  onEat() { /* counted by the strike (onStrike), not by the mouthful: one burst through a school was "10/6" and the goal was over at once */ }
   onStrike(k, x) {
     const g = this.g;
+    if (k === 'grab' && x > 0 && this.ambush < AMBUSH_N && ++this.ambush === AMBUSH_N) this.story.toast({ text: 'Ambush prey from below' });
     if (k === 'grab' && x > 0) { const h = g.hud; if (h && h.toast) h.toast('AMBUSH', x > 1 ? `${x} snatched from below` : 'Snatched from below', 'tier'); }
     if (k === 'ram' && x === this.h) { this.rams++; if (this.rams === 1) this.story.toast({ text: 'Ram FERROX from below (bonus)', optional: true }); }
   }
@@ -60,6 +61,8 @@ export class Deep {
     const g = this.g, P = g.player; this.t += dt; this.view.tick(dt); this.input.tick(dt);
     if (this.sw.lunging) this.sw.lungeEnd = g.t;
     if (!this.revealed && this.t > 0.6 && !(g.cine && g.cine.active) && P && P.intro <= 0) { this.revealed = true; this.reveal(); }
+    /* this is the sea's chapter: what stands ashore hardly feeds it. Without this a walk into town outgrew the machine in 53 seconds, without one dive */
+    if (P && P.alive) { const ashore = !this.sw.on && !this.sw.lunging && !P.air; { const C = this.story && this.story.carry; if (C) C.land = ashore ? LAND : 1; } if (ashore && this.revealed && this.t > 14 && !this.landT) { this.landT = 1; const h = g.hud; if (h && h.toast) h.toast('SLIM PICKINGS ASHORE', 'Little here fills you any more. The big meals are out at sea', 'tier'); } }
     this.preyT -= dt; if (this.preyT <= 0) { this.preyT = 9; this.spawnPrey(false); }
     if (this.h && this.h.brain && this.h.brain.tickHud) this.h.brain.tickHud(dt);
   }

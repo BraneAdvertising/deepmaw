@@ -3,6 +3,8 @@ const H = require('./h.js');
 const TAG=process.env.TAG||'mg';
 (async()=>{ const t=await H.start({device:process.env.DEV||'desktop'}); try{ await t.load('?seed=7&q='+(process.env.Q||'medium')); await t.manual();
  const run=async(fn,arg)=>t.page.evaluate(fn,arg);
+ const boot=await run(()=>{ const g=window.__dm; return {quality:g.quality,gl:g.renderer.getContext().getError()}; });
+ if(boot.quality!==(process.env.Q||'medium') || boot.gl!==0) throw Error('Graphics startup '+JSON.stringify(boot));
  const RS=(process.env.RS||'0.3,3,15').split(',').map(Number);
  await run(async()=>{ const g=window.__dm; g.raf=()=>{}; const U=await import('./js/util.js'); window.U=U;
   await g.build({mode:'duel',seed:7,mood:'day',size:1,density:1,timer:600,military:true,startR:0.1,growth:1,hero:'deepmaw',rivals:[{pal:'magmaw',diff:'normal'}],reach:'cosmos',startTier:0},()=>{});

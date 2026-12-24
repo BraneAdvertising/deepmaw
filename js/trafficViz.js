@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { segPoint, MODE_DEAD, MODE_WRECK } from './trafficNet.js';
 import { KINDS } from './kinds.js';
-import { PROP_FX } from './model_fx.js';
+import { PROP_FX, LO } from './model_fx.js';
+import { standing } from './siege.js'; import { CROWD } from './social.js'; import { powerAt, GRID } from './power.js';   /* SIEGE: cruisers standing across the road; signals without power */
+import { paintFx } from './surfaces.js'; import { nightFx } from './nightlight.js';   // ---- SURFACES ---- worn stop lines, lit by the street lamps
 
 // ---- lamp table (heading frame: f forward, s to the right, h height; sizes: w across, g height, d depth). Positions follow the baked lamps of the kind models.
 const mk = (hf, hs, hh, hw, hg, tf, ts, th, tw, tg, bs, bh, sirens) => ({ hf, hs, hh, hw, hg, tf, ts, th, tw, tg, bs, bh, sirens: sirens || null, hd: 1 });
@@ -66,7 +68,7 @@ export class TrafficViz {
     this.tr = tr; this.group = tr.ents.group; this.t = 0; this.acc = 0; this.heads = []; this.meshes = []; this.geos = []; this.mats = []; this.tex = null;
     this.stats = { lamps: 0, cones: 0, heads: 0, stopLines: 0, vis: 0 };
     this.nl = 0; this.nc = 0; this.cam = null; this.on = { lamps: true, cones: false, signals: true };
-    this.buildSignals(); this.buildStopLines(); this.buildLamps(); this.buildCones();
+    this.buildSignals(); this.buildStopLines(); this.buildLamps(); this.buildCones(); this.buildDoors();
   }
   add(m) { this.group.add(m); this.meshes.push(m); return m; }
 
@@ -103,7 +105,7 @@ export class TrafficViz {
     if (!this.lm) return;
     const H = this.heads, sg = this.tr.cfg.signals, arr = this.lm.instanceColor.array; let dirty = false;
     for (let i = 0; i < H.length; i++) {
-      const h = H[i]; const st = sg ? h.lane.sg : 2; if (st === h.st && !force) continue; h.st = st; dirty = true;
+      const h = H[i]; const st = GRID.cut && powerAt(h.lane.node.x + (h.lane.ax < h.lane.node.x ? -9 : 9), h.lane.node.z + (h.lane.az < h.lane.node.z ? -9 : 9)) < 0.3 ? 3 /* dark */ : sg ? h.lane.sg : 2; if (st === h.st && !force) continue; h.st = st; dirty = true;
       for (let k = 0; k < 3; k++) { const lit = (k === 0 && st === 0) || (k === 1 && st === 1) || (k === 2 && st === 2), C = lit ? LENS_ON[k] : LENS_OFF[k], o = (i * 3 + k) * 3; arr[o] = C[0]; arr[o + 1] = C[1]; arr[o + 2] = C[2]; }
     }
     if (dirty) this.lm.instanceColor.needsUpdate = true;
@@ -126,7 +128,7 @@ export class TrafficViz {
     const tr = this.tr, lanes = tr.net.lanes, list = []; for (const l of lanes) if (l.node && l.node.ins.length >= 3 && l.len > 20) list.push(l);
     this.stats.stopLines = list.length; if (!list.length) return;
     const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); this.geos.push(g);
-    const m = new THREE.MeshStandardMaterial({ color: 0xe6e2d2, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.mats.push(m);
+    const m = new THREE.MeshStandardMaterial({ color: 0xe6e2d2, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.mats.push(m); if (!LO) { paintFx(m); if (tr.ents.world && tr.ents.world.moodKey === 'night') nightFx(m, 'ground'); }
     const mesh = this.add(instanced(g, m, list.length, false)); mesh.count = list.length; mesh.receiveShadow = true;
     for (let i = 0; i < list.length; i++) {
       const l = list[i]; segPoint(l, l.len - 0.38, 0, _o);
@@ -156,6 +158,13 @@ export class TrafficViz {
     this.coneM = this.add(instanced(g, m, CONE_CAP, false)); this.coneM.visible = false; this.coneM.renderOrder = 2;
   }
 
+  // ---------- SIEGE: the open doors of the cars people ran away from ----------
+  buildDoors() { const g = new GB(); g.box(0.44, 0.44, 0, 0.88, 0.62, 0.06, 0xffffff); g.box(0.4, 0.93, 0, 0.7, 0.36, 0.035, 0x202a34); const q = g.build(); this.geos.push(q); this.doorM = this.add(instanced(q, this.tr.ents.propMat, 32, true)); this.doorM.visible = false; this.nd = 0; }
+  door(e, T) {
+    if (this.nd > 30) return; const sc = e.s || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), rx = -cs, rz = sn, big = T.bs > 0.92, w = (big ? 1.0 : 0.88) * sc, f = (big ? T.hf - 1.5 : 0.62) * sc;
+    for (let q = -1; q <= 1; q += 2) { if (q > 0 && e.id % 3 === 0) continue; _q.setFromAxisAngle(_up, Math.atan2(-(rz * q * 0.94 - cs * 0.34), rx * q * 0.94 - sn * 0.34)); _m.compose(_p.set(e.x + sn * f + rx * q * w, e.y + 0.12, e.z + cs * f + rz * q * w), _q, _s.set(1, big ? 1.5 : 1.1, 1)); this.doorM.setMatrixAt(this.nd, _m); this.doorM.setColorAt(this.nd++, _c.set(e.tint === undefined ? 0x888888 : e.tint)); }
+  }
+
   // ---------- per frame ----------
   update(dt, t) {
     const tr = this.tr, g = tr.game, Q = g && g.Q; this.t = t;
@@ -165,24 +174,24 @@ export class TrafficViz {
     this.cam = g && g.camera ? g.camera.position : null;
     this.paintSignals(false);
     this.acc += dt; if (this.acc > 0.6) { this.acc = 0; this.checkProps(); }
-    if (this.on.lamps) this.lamps(dt, t, mood, mobile); else { this.lampM.visible = false; this.coneM.visible = false; }
+    if (this.on.lamps) this.lamps(dt, t, mood, mobile); else { this.lampM.visible = false; this.coneM.visible = false; if (this.doorM) this.doorM.visible = false; }
   }
 
   lamps(dt, t, mood, mobile) {
-    const tr = this.tr, vs = tr.vs, cam = this.cam, cx = cam ? cam.x : 0, cz = cam ? cam.z : 0, range = cam ? (mobile ? 130 : 240) : 1e9, r2 = range * range;
+    const tr = this.tr, vs = tr.vs, cam = this.cam, cx = cam ? cam.x : 0, cz = cam ? cam.z : 0, range = cam ? (mobile ? 130 : CROWD.on && !(tr.game && tr.game.tier) ? 380 : 240) : 1e9, r2 = range * range;
     const cr = mobile ? 0 : 130, cr2 = cr * cr, cones = this.on.cones;
     const mA = this.lampM.instanceMatrix.array, cA = this.lampM.instanceColor.array, kA = this.coneM.instanceMatrix.array;
-    const blinkOn = ((t * 2.7) | 0) & 1, ph = ((t * 4.6) | 0) & 1, night = mood === 'night', sunset = mood === 'sunset'; let n = 0, nk = 0;
+    this.nd = 0; const blinkOn = ((t * 2.7) | 0) & 1, ph = ((t * 4.6) | 0) & 1, night = mood === 'night', sunset = mood === 'sunset'; let n = 0, nk = 0;
     const k0 = Math.min(1, dt * 10);
-    for (let i = 0; i < vs.length; i++) {
-      const v = vs[i]; if (v.mode === MODE_DEAD) continue; const T = LAMP[v.key]; if (!T) continue; const e = v.e;
+    for (let i = 0, nv = vs.length, N = nv + (standing.ents === tr.ents ? standing.length : 0); i < N; i++) {
+      const v = i < nv ? vs[i] : standing[i - nv]; if (v.mode === MODE_DEAD) continue; const T = LAMP[v.key]; if (!T) continue; const e = v.e;
       const ddx = e.x - cx, ddz = e.z - cz, d2 = ddx * ddx + ddz * ddz; if (d2 > r2) continue;
       if (n > LAMP_CAP - 12) break;
-      const wreck = v.mode === MODE_WRECK, sc = e.s || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), rx = -cs, rz = sn, y0 = e.y + (e.oy || 0);
+      const left = v.mode === MODE_WRECK && v.abandoned && !e.phys; if (left && CROWD.on && T.hs !== 0) this.door(e, T); const wreck = v.mode === MODE_WRECK && !(left && CROWD.on), sc = e.s || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), rx = -cs, rz = sn, y0 = e.y + (e.oy || 0);
       const on = !wreck && (night || (sunset && (((v.id * 2654435761) >>> 0) % 100) < 60));
       // brake lamps: braking or standing still on the road
-      const bt = !wreck && (v.acc < -0.9 || v.spd < 0.35) ? 1 : 0; v.brake += (bt - v.brake) * k0; const brk = v.brake > 0.5;
-      const hz = v.blink === 2, bl = (hz || v.blink !== 0) && blinkOn === 1, left = hz || v.blink < 0, right = hz || v.blink > 0;
+      const bt = !wreck && !left && (v.acc < -0.9 || v.spd < 0.35) ? 1 : 0; v.brake += (bt - v.brake) * k0; const brk = v.brake > 0.5;
+      const hz = v.blink === 2, bl = (hz || v.blink !== 0) && blinkOn === 1, bL = hz || v.blink < 0, bR = hz || v.blink > 0;
       // head lamps (night / sunset)
       if (on) {
         const f = T.hf * sc, h = y0 + T.hh * sc;
@@ -199,15 +208,16 @@ export class TrafficViz {
       // indicators / hazards (front and rear outer corners)
       if (bl && T.bs > 0) {
         const hh = y0 + T.bh * sc, fs = T.hf * sc, rs = T.tf * sc;
-        if (left) { const s = -T.bs * sc; n = this.emit(mA, cA, n, e.x + sn * fs + rx * s, hh, e.z + cs * fs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); n = this.emit(mA, cA, n, e.x + sn * rs + rx * s, hh, e.z + cs * rs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); }
-        if (right) { const s = T.bs * sc; n = this.emit(mA, cA, n, e.x + sn * fs + rx * s, hh, e.z + cs * fs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); n = this.emit(mA, cA, n, e.x + sn * rs + rx * s, hh, e.z + cs * rs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); }
+        if (bL) { const s = -T.bs * sc; n = this.emit(mA, cA, n, e.x + sn * fs + rx * s, hh, e.z + cs * fs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); n = this.emit(mA, cA, n, e.x + sn * rs + rx * s, hh, e.z + cs * rs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); }
+        if (bR) { const s = T.bs * sc; n = this.emit(mA, cA, n, e.x + sn * fs + rx * s, hh, e.z + cs * fs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); n = this.emit(mA, cA, n, e.x + sn * rs + rx * s, hh, e.z + cs * rs + rz * s, cs, sn, 0.16, 0.12, 0.03, AMBER, 1); }
       }
       // sirens: responders that were dispatched (flash alternately left / right)
       if (v.em && T.sirens) {
-        const S = T.sirens;
-        for (let q = 0; q < S.length; q++) { const a = S[q]; if (((ph + q + (v.id & 1)) & 1) !== 0) continue; n = this.emit(mA, cA, n, e.x + sn * a[0] * sc + rx * a[1] * sc, y0 + a[2] * sc + 0.02, e.z + cs * a[0] * sc + rz * a[1] * sc, cs, sn, 0.54, 0.13, 0.34, SIR[a[3]], 1); }
+        const S = T.sirens, far = CROWD.on ? 1 + Math.sqrt(d2) / 55 : 1;   /* SIEGE: the glare of a blue light carries further than its size */
+        for (let q = 0; q < S.length; q++) { const a = S[q]; if (((ph + q + (v.id & 1)) & 1) !== 0) continue; n = this.emit(mA, cA, n, e.x + sn * a[0] * sc + rx * a[1] * sc, y0 + a[2] * sc + 0.02, e.z + cs * a[0] * sc + rz * a[1] * sc, cs, sn, 0.54 * far, 0.13 * far, 0.34 * far, SIR[a[3]], 1); }
       }
     }
+    const D = this.doorM; D.count = this.nd; D.visible = this.nd > 0; if (this.nd) { D.instanceMatrix.needsUpdate = true; D.instanceColor.needsUpdate = true; }
     this.nl = n; this.nc = nk; this.stats.lamps = n; this.stats.cones = nk;
     const L = this.lampM; L.count = n; L.visible = n > 0; if (n) { L.instanceMatrix.clearUpdateRanges(); L.instanceMatrix.addUpdateRange(0, n * 16); L.instanceMatrix.needsUpdate = true; L.instanceColor.clearUpdateRanges(); L.instanceColor.addUpdateRange(0, n * 3); L.instanceColor.needsUpdate = true; }
     const K = this.coneM; K.count = nk; K.visible = nk > 0; if (nk) { K.instanceMatrix.clearUpdateRanges(); K.instanceMatrix.addUpdateRange(0, nk * 16); K.instanceMatrix.needsUpdate = true; this.coneMat.opacity = mood === 'night' ? 0.3 : 0.17; }

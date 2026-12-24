@@ -37,19 +37,30 @@ export function worldDone(g) {
 // ================================================================================================ scene fx (meshes the scenes add; updated on real time, always disposed)
 // soft beam: bright where the surface faces the viewer, transparent at the silhouette edges, fading toward the top
 const BEAM_V = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vY = position.y; gl_Position = projectionMatrix * viewMatrix * wp; }';
-const BEAM_F = 'uniform vec3 uCol; uniform float uOp; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 1.6) * uOp * (1.0 - smoothstep(0.55, 1.0, vY)) * smoothstep(0.0, 0.015, vY); gl_FragColor = vec4(uCol * a, a); }';
-class SkyBeam {   // the winner's beam fired straight into the sky
+const BEAM_F = 'uniform vec3 uCol; uniform float uOp; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 1.6) * uOp * (1.0 - smoothstep(0.55, 1.0, vY)) * smoothstep(0.0, 0.0015, vY); gl_FragColor = vec4(uCol * a, a); }';
+const _sp = new THREE.Vector3(), _sd = new THREE.Vector3(), _sq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+const BEAM_MAT = (c, o) => new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(c) }, uOp: { value: o } }, vertexShader: BEAM_V, fragmentShader: BEAM_F, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+let _warmBeam = null;
+/** Game.warmup: a mesh with the beam's material, so its program is compiled with the world, not when the beam fires (kept, never disposed, so the program stays) */
+export function warmBeam() { if (!_warmBeam) { _warmBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.01, 3, 1, true), BEAM_MAT(0xffffff, 0)); _warmBeam.frustumCulled = false; } return _warmBeam; }
+class SkyBeam {   // the winner's beam fired into the sky from inside its open jaws: the head is thrown back (Monster.sky, posed in js/kaijuAnim.js), the beam follows the axis of the mouth
   constructor(g, m, dur) {
     this.g = g; this.m = m; this.dur = dur; this.t = 0; const col = new THREE.Color(m.pal && m.pal.glowHex !== undefined ? m.pal.glowHex : 0x7ae0ff);
     const geo = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true); geo.translate(0, 0.5, 0); this.geo = geo;
-    const mk = (c, o) => new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(c) }, uOp: { value: o } }, vertexShader: BEAM_V, fragmentShader: BEAM_F, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const mk = BEAM_MAT;
     this.core = new THREE.Mesh(geo, mk(new THREE.Color(1, 1, 1).lerp(col, 0.25), 0.95)); this.glow = new THREE.Mesh(geo, mk(col, 0.45));
     for (const o of [this.core, this.glow]) { o.frustumCulled = false; o.renderOrder = 5; g.scene.add(o); }
   }
+  /** where the throat is and which way the open mouth points, in the world */
+  aim() {
+    const m = this.m, sk = m.model && m.model.sky, g = m.model && m.model.group; if (sk && g && sk.on) { g.updateMatrixWorld(true); _sp.copy(sk.p).applyMatrix4(g.matrixWorld); _sd.copy(sk.d).transformDirection(g.matrixWorld); }
+    else { _sp.copy(m.mouthPos); _sd.set(0, 1, 0); }
+    _sq.setFromUnitVectors(_up, _sd); return _sp;
+  }
   update(rdt) {
-    const m = this.m, R = m.R, p = m.mouthPos; this.t += rdt; const t = this.t, grow = clamp(t / 0.35, 0, 1), fade = clamp((this.dur - t) / 0.6, 0, 1), H = 140 * R * grow, w = R * (0.13 + 0.03 * Math.sin(t * 40)) * (0.4 + 0.6 * fade);
-    this.core.position.set(p.x, p.y, p.z); this.glow.position.copy(this.core.position); this.core.scale.set(w, H, w); this.glow.scale.set(w * 2.6, H, w * 2.6); this.glow.material.uniforms.uOp.value = 0.5 * fade; this.core.material.uniforms.uOp.value = 1.1 * fade;
-    this._g = (this._g || 0) - rdt; if (this._g <= 0 && fade > 0) { this._g = 0.12; this.g.fx.glow(p.x, p.y, p.z, R * 1.6, 0.3, m.pal ? m.pal.glowHex : 0x7ae0ff, 1.8); }
+    const m = this.m, R = m.R, p = this.aim(); this.t += rdt; const t = this.t, grow = clamp(t / 0.35, 0, 1), fade = clamp((this.dur - t) / 0.6, 0, 1), H = 140 * R * grow, w = R * (0.13 + 0.03 * Math.sin(t * 40)) * (0.4 + 0.6 * fade);
+    this.core.position.set(p.x, p.y, p.z); this.glow.position.copy(this.core.position); this.core.quaternion.copy(_sq); this.glow.quaternion.copy(_sq); this.core.scale.set(w, H, w); this.glow.scale.set(w * 2.6, H, w * 2.6); this.glow.material.uniforms.uOp.value = 0.5 * fade; this.core.material.uniforms.uOp.value = 1.1 * fade;
+    this._g = (this._g || 0) - rdt; if (this._g <= 0 && fade > 0) { this._g = 0.12; this.g.fx.glow(p.x + _sd.x * 0.35 * R, p.y + _sd.y * 0.35 * R, p.z + _sd.z * 0.35 * R, R * 1.3, 0.3, m.pal ? m.pal.glowHex : 0x7ae0ff, 1.8); }
     return t < this.dur;
   }
   dispose() { for (const o of [this.core, this.glow]) { this.g.scene.remove(o); o.material.dispose(); } this.geo.dispose(); }
@@ -132,7 +143,7 @@ export class Endings {
       on: [{ t: 0, do: 'haptic', ms: 60 }] });
     shots.push({ dur: 3.3, timeScale: 0.65, ease: 'sine', shake: 0.6,
       cam: { from: { at: 'hero', orbit: [2.3, 6.8, 0.45], look: { at: 'hero', off: [0, 1.8, 0] }, fov: 52 }, to: { at: 'hero', orbit: [0.85, 5.8, 0.3], look: { at: 'hero', off: [0, 2.2, 0] }, fov: 56 } },
-      on: [{ t: 0.3, do: 'roar', who: 'hero', dur: 2.8, shake: 0.9 }, { t: 0.8, do: 'skybeam', who: 'hero', dur: 4.6 }, { t: 0.8, do: 'ring', who: 'hero', size: 7, col: P.pal ? P.pal.glowHex : 0xffffff }, { t: 0.8, do: 'sfx', name: 'boom', who: 'hero', vol: 0.7 }] });
+      on: [{ t: 0, do: 'headback', who: 'hero' }, { t: 0.3, do: 'roar', who: 'hero', dur: 2.8, shake: 0.9 }, { t: 0.95, do: 'skybeam', who: 'hero', dur: 4.6 }, { t: 0.95, do: 'ring', who: 'hero', size: 7, col: P.pal ? P.pal.glowHex : 0xffffff }, { t: 0.8, do: 'sfx', name: 'boom', who: 'hero', vol: 0.7 }] });
     shots.push({ dur: 3.4, ease: 'sine', shake: 0.3,
       cam: { from: { at: 'hero', orbit: [0.32, 8.6, 0.15], look: { at: 'hero', off: [0, 3.4, 0] }, fov: 60 }, to: { at: 'hero', orbit: [0.2, 10.8, 0.3], look: { at: 'hero', off: [0, 5.4, 0] }, fov: 62 } },
       on: [{ t: 0.15, do: 'card', title, sub, dur: 2.4, style: 'victory' }, { t: 0.15, do: 'sfx', name: 'win' }, { t: 2.7, do: 'fade', to: 'black', alpha: 0.6, dur: 0.7 }] });
@@ -242,5 +253,6 @@ export class Endings {
 
 // actions the ending scenes use on top of cine.js's built-ins
 export function registerActions(cine, endings) {
+  cine.actions.headback = (ctx, ev) => { const m = cine.actor(ctx, ev.who); if (m && !m.human) { m.sky = true; endings.addFx({ update: () => m.sky, dispose() { m.sky = false; } }); } };   /* the head goes all the way back until the scene is over (js/kaijuAnim.js) */
   cine.actions.skybeam = (ctx, ev) => { const m = cine.actor(ctx, ev.who); if (m && m.mouthPos) { endings.addFx(new SkyBeam(ctx.g, m, ev.dur ?? 3)); ctx.g.fx.flash(m.mouthPos.x, m.mouthPos.y, m.mouthPos.z, m.R * 3, 0xffffff); } };
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>DEEPMAW</title>
-<meta name="claude:search" content="DEEPMAW is a 3D kaiju game in the spirit of Katamari: rise from the ocean as a giant monster and devour a procedurally generated island city with fully furnished buildings. What you eat unlocks abilities (dash, quake stomp, heat ray, tail whirl, a charged atomic breath). Modes: a Story mode in 13 chapters with Japanese voice lines and English subtitles (it opens with a 1950s atomic test at sea, you start as a tiny sea creature dodging crabs and dogs, then outgrow the police, a hospital, the army and its secret robot, two rival monsters, the Earth, the Sun and the universe), Duel against a rival monster, Solo Feast against the clock, fully customizable Free Play with up to three CPU monsters, Survival (play as a person, outlast up to four growing, fighting CPU monsters, then reach the rescue helicopter), and Online play with a friend on another PC (a duel, or Survival co-op). Every ending plays a short skippable cut-scene: swallowing the last rival, being devoured, escaping by helicopter, or eating the whole universe. Plays with mouse and keyboard, touch, or a gamepad.">
+<meta name="claude:search" content="DEEPMAW is a 3D kaiju game: rise from the ocean as a giant monster and devour a procedurally generated island city with fully furnished buildings. What you eat unlocks abilities (dash, quake stomp, heat ray, tail sweep, a charged atomic breath). Modes: a Story mode in 13 chapters with Japanese voice lines and English subtitles (it opens with a 1950s atomic test at sea, you start as a tiny sea creature dodging crabs and dogs, then outgrow the police, a hospital, the army and its secret robot, two rival monsters, the Earth, the Sun and the universe); Hunt, with Duel against a rival monster, Feast (alone against the clock), fully customizable Free Play with up to three CPU monsters and a choice of weather (rain, storm, mist), Survival (play as a person, outlast up to four growing, fighting CPU monsters, then reach the rescue helicopter); and Together, online play with a friend on another PC (a duel, or Survival co-op). Monsters can dive and swim at any depth to hide or ambush, through a sea with real depth zones and life: coral reefs and kelp forests, glowing twilight swarms, anglerfish and giant squid, vent fields and trench creatures. The title screen is a live underwater scene where DEEPMAW circles in the dark. Every ending plays a short skippable cut-scene: swallowing the last rival, being devoured, escaping by helicopter, or eating the whole universe. Plays with mouse and keyboard, touch, or a gamepad.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#02080e">
 <style>
@@ -48,6 +48,7 @@ button,.mode,.seg button,.linkbtn,input[type=range]{touch-action:manipulation}
 .ico{display:block;width:1em;height:1em;fill:currentColor}
 body:not(.touch) .touch-only{display:none!important}
 body.touch .kb-only{display:none!important}
+body.touch .nt{display:none!important}   /* mouse and stick settings: not on a touch screen */
 body:not(.pad) .pad-only{display:none!important}
 .netcode{font-family:var(--disp);font-weight:900;font-style:italic;font-size:40px;letter-spacing:.22em;color:var(--acc);text-shadow:var(--ol)}
 #menu input.netin{font-size:30px;letter-spacing:.3em;text-transform:uppercase;width:8.2em;font-weight:900}
@@ -62,16 +63,9 @@ body.pad :focus{outline:4px solid var(--acc);outline-offset:3px}body.pad .mode:f
 .dz,.card h2,#h-timer,#h-height,.mode b,#m-start,#menu .right h3,.btn,.slot .key,#h-name,.hw-nm,.pt-lv,.hw-rel em,#t-chip,.hp-ko,.tb s{font-family:var(--disp);font-weight:900;font-style:italic;text-transform:uppercase}
 
 /* =============================================== loading =============================================== */
-#loading{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 62%,#123b4a 0%,#06161d 55%,#020507 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s}
-#loading::before{content:'';position:absolute;inset:0;background:conic-gradient(from -32deg at 50% 100%,#04090c 64deg,rgba(0,0,0,0) 0) 0 0/8.34vw 9vh repeat-x,conic-gradient(from 148deg at 50% 0,#04090c 64deg,rgba(0,0,0,0) 0) 0 100%/8.34vw 9vh repeat-x;pointer-events:none}
+#loading{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse 90% 70% at 50% -8%,#0d2c35 0%,#041116 46%,#010304 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s}
 #loading.fade{opacity:0;pointer-events:none}
-.logo{display:block;line-height:0;filter:drop-shadow(0 0 22px rgba(56,240,255,.35))}
 .logo-svg{display:block;width:100%;height:auto;overflow:visible}
-.logo-shine{animation:lshine 5.5s ease-in-out infinite}
-@keyframes lshine{0%,62%{transform:translateX(0)}100%{transform:translateX(900px)}}
-.logo-eye{animation:leye 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes leye{0%,88%,100%{transform:scaleY(1)}93%{transform:scaleY(.08)}}
-#loading .logo{width:min(78vw,620px)}
 #l-bar{position:relative;width:min(480px,72vw);height:22px;border-radius:5px;background:#0b0706;border:3px solid var(--edge);box-shadow:0 0 0 2px var(--bone2),0 0 0 5px var(--edge),0 6px 0 5px rgba(0,0,0,.4);overflow:hidden;transform:skewX(-10deg)}
 #l-bar i{display:block;height:100%;width:0;background:linear-gradient(180deg,#d8feff 0,var(--acc) 38%,#0f8aa6 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.6);transition:width .2s}
 #l-bar::after{content:'';position:absolute;inset:0;background:conic-gradient(from -30deg at 50% 100%,#0b0706 60deg,rgba(0,0,0,0) 0) 0 0/16px 9px repeat-x,conic-gradient(from 150deg at 50% 0,#0b0706 60deg,rgba(0,0,0,0) 0) 8px 100%/16px 9px repeat-x}
@@ -79,24 +73,96 @@ body.pad :focus{outline:4px solid var(--acc);outline-offset:3px}body.pad .mode:f
 #l-tip{position:relative;color:#d9cdb0;font-size:17px;font-weight:600;max-width:600px;text-align:center;min-height:44px;padding:0 20px}
 
 /* =============================================== menu =============================================== */
-#menu{position:fixed;inset:0;z-index:30;display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,440px);gap:40px;padding:4vh 5vw;align-items:center;background:linear-gradient(90deg,rgba(4,6,8,.9) 0%,rgba(4,6,8,.52) 46%,rgba(4,6,8,0) 78%),linear-gradient(0deg,rgba(4,6,8,.75),rgba(4,6,8,0) 30%)}
-#menu .left{display:flex;flex-direction:column;gap:16px;max-width:520px}
-#menu .logo{width:min(44vw,520px)}
-.tag{display:inline-block;white-space:nowrap;font-size:clamp(12px,1.3vw,17px);font-weight:900;font-style:italic;letter-spacing:.42em;color:#0b0706;text-transform:uppercase;margin-top:2px;padding:4px 6px 4px 16px;background:linear-gradient(180deg,var(--bone),var(--bone2));border:3px solid var(--edge);transform:skewX(-10deg);box-shadow:0 4px 0 rgba(0,0,0,.45)}
-#modes{display:flex;flex-direction:column;gap:13px;margin-top:8px}
-.mode{position:relative;display:grid;grid-template-columns:54px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;padding:11px 20px 12px 14px;border:3px solid var(--edge);border-radius:var(--rad);color:var(--ink);
+/* r23 title screen: one column of plain bone-white type over the live deep-water scene (js/menu_deep.js); the lure dot marks the item under the cursor / focus.
+   Views (#menu[data-view]): main -> hunt | together | settings -> setup (the mode's options and Start). js/ui.js Menu.show() switches them. */
+.logo{display:block;line-height:0}
+.logo .lure-halo{animation:lglow 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes lglow{0%,100%{opacity:.78;transform:scale(.92)}45%{opacity:1;transform:scale(1.06)}70%{opacity:.9;transform:scale(1)}}
+#loading .logo{width:min(80vw,560px)}
+#menu{position:fixed;inset:0;z-index:30;display:flex;align-items:stretch;--mn-ink:#ece5d3;--mn-dim:rgba(236,229,211,.56);--mn-line:rgba(236,229,211,.22);--mn-lure:#56e3ff;
+  background:linear-gradient(90deg,rgba(0,4,6,.84) 0%,rgba(0,4,6,.6) 24%,rgba(0,4,6,.16) 46%,rgba(0,4,6,0) 62%)}
+#menu .mn-col{width:clamp(330px,34vw,520px);flex:none;display:flex;flex-direction:column;gap:clamp(12px,3.2vh,34px);min-height:0;padding:clamp(20px,6vh,66px) 0 clamp(16px,4vh,40px) clamp(22px,5.5vw,96px);box-sizing:content-box}
+#menu .mn-logo{flex:none}
+#menu .logo{width:min(100%,440px);transition:width .3s ease}
+#menu:not([data-view="main"]) .logo{width:min(66%,290px)}
+.mn-view{display:flex;flex-direction:column;min-height:0;animation:mnIn .3s ease-out}
+@keyframes mnIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#mv-main{gap:clamp(2px,1.2vh,12px);margin-top:.6vh}
+#menu .mn-item,#menu .mode{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:5px 0 5px 28px;color:var(--mn-ink);transform:none;-webkit-mask:none;mask:none;filter:none;transition:transform .28s ease,color .2s}
+#menu .mn-item b,#menu .mode b{position:relative;font-family:var(--disp);font-weight:900;font-style:normal;text-transform:uppercase;letter-spacing:.015em;line-height:.92;font-size:clamp(28px,3vw,42px);text-shadow:0 2px 18px rgba(0,0,0,.6);color:inherit}
+#menu .mn-item span,#menu .mode span{font-family:var(--ui);font-weight:600;font-style:normal;text-transform:none;font-size:clamp(13px,1.02vw,15px);line-height:1.32;letter-spacing:.005em;color:var(--mn-dim);max-width:30em}
+#menu .mn-story b{font-size:clamp(50px,5.8vw,88px);letter-spacing:0}
+#menu .mn-hunt b{font-size:clamp(34px,3.8vw,58px)}
+#menu .mn-sm{padding-top:3px;padding-bottom:3px}
+#menu .mn-sm b{font-size:clamp(17px,1.5vw,22px);letter-spacing:.16em;color:rgba(236,229,211,.8)}
+#menu .mn-item b::before,#menu .mode b::before{content:'';position:absolute;left:-24px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#effdff;box-shadow:0 0 5px 2px var(--mn-lure),0 0 22px 7px rgba(26,168,204,.42);opacity:0;transform:scale(.3);transition:opacity .22s,transform .3s}
+#menu .mn-sm b::before{left:-22px;width:8px;height:8px;margin-top:-4px}
+#menu .mn-item:hover,#menu .mode:hover,#menu .mn-item:focus-visible,#menu .mode:focus-visible,body.pad #menu .mn-item:focus,body.pad #menu .mode:focus{transform:translateX(8px);color:#fff;outline:none}
+#menu .mn-item:hover b::before,#menu .mode:hover b::before,#menu .mn-item:focus-visible b::before,#menu .mode:focus-visible b::before,body.pad #menu .mn-item:focus b::before,body.pad #menu .mode:focus b::before{opacity:1;transform:none}
+#menu .mn-item:hover span,#menu .mode:hover span,#menu .mn-item:focus-visible span,#menu .mode:focus-visible span{color:rgba(236,229,211,.82)}
+#menu .mn-list .mode.on b::before{opacity:.5;transform:scale(.6)}
+.mn-top{display:flex;align-items:center;gap:16px;margin-bottom:clamp(10px,2.4vh,22px);flex:none}
+.mn-back{flex:none;display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.25);border:1px solid var(--mn-line);border-radius:999px;color:var(--mn-ink);font:800 12px/1 var(--ui);letter-spacing:.16em;text-transform:uppercase;padding:9px 15px 9px 13px;transition:border-color .2s,color .2s}
+.mn-back::before{content:'';width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.mn-back:hover,.mn-back:focus-visible{border-color:var(--mn-lure);color:#fff;outline:none}
+.mn-h{font:900 clamp(24px,2.4vw,36px)/1 var(--disp);text-transform:uppercase;font-style:normal;color:var(--mn-ink);letter-spacing:.02em;text-shadow:0 2px 16px rgba(0,0,0,.6)}
+.mn-list{display:flex;flex-direction:column;gap:clamp(8px,2vh,20px);min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 0 4px}
+.mn-note{font-size:13px;font-weight:600;line-height:1.45;color:var(--mn-dim);margin:18px 0 0 28px;max-width:30em}
+.mn-set{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;padding:2px 4px 6px 2px}
+.mn-row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:14px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--mn-dim)}
+.mn-row .seg{flex-wrap:wrap;gap:6px}.mn-row .seg button{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}.mn-row input[type=range]{width:100%;accent-color:var(--mn-lure)}
+.mn-links{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:4px}.mn-links .linkbtn{white-space:nowrap}
+#menu .linkbtn{text-align:left;color:var(--mn-ink);font-style:normal;text-decoration-thickness:1px;text-underline-offset:5px;letter-spacing:.08em;font-size:14px}
+#menu .linkbtn:hover,#menu .linkbtn:focus-visible{color:#fff;text-decoration-color:var(--mn-lure);outline:none}
+#mv-setup{flex:1 1 auto}
+.mn-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 12px 12px 2px;scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.25) transparent}
+#menu #cfg{gap:13px;padding-top:0}
+#menu .fld label{color:var(--mn-dim);font-size:11px;letter-spacing:.18em}
+#menu .hint{color:var(--mn-dim);font-size:12.5px;line-height:1.45}
+#menu .seg button{background:rgba(236,229,211,.05);border:1px solid var(--mn-line);border-radius:4px;color:rgba(236,229,211,.82);box-shadow:none;font:800 14px/1.1 var(--ui);font-style:normal;text-transform:none;padding:8px 10px;transform:none}
+#menu .seg button:hover{filter:none;border-color:rgba(86,227,255,.7);color:#fff}
+#menu .seg button.on{background:var(--mn-ink);border-color:var(--mn-ink);color:#04080a}
+#menu .seg.pick button{padding:6px 4px 7px}
+#menu .seg.pick canvas{box-shadow:none;border:1px solid var(--mn-line)}
+#menu .fld.rv{border:1px dashed var(--mn-line);background:rgba(0,0,0,.28);border-radius:6px}
+#menu input[type=text],#menu input:not([type]){background:rgba(0,0,0,.42);border:1px solid var(--mn-line);border-radius:4px;box-shadow:none;color:var(--mn-ink)}
+#menu .chap{border-radius:4px;border:1px solid var(--mn-line);background:rgba(0,0,0,.34);color:var(--mn-ink);box-shadow:none;padding:9px 12px}
+#menu .chap small{color:var(--mn-dim);opacity:1}#menu .chap .n{color:var(--mn-dim)}
+#menu .chap:hover,#menu .chap:focus-visible,body.pad #menu .chap:focus{border-color:rgba(86,227,255,.7);outline:none}
+#menu .chap.on{background:var(--mn-ink);border-color:var(--mn-ink);color:#04080a;box-shadow:none}#menu .chap.on small,#menu .chap.on .n{color:rgba(4,8,10,.7)}
+#m-start{flex:none;position:relative;margin-top:14px;padding:17px 20px 16px;border:0;border-radius:3px;background:var(--mn-ink,#ece5d3);color:#04080a;font:900 clamp(17px,1.5vw,21px)/1 var(--disp);font-style:normal;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 0 0 1px rgba(236,229,211,.9);transition:background .2s,box-shadow .2s}
+#m-start:hover,#m-start:focus-visible,body.pad #m-start:focus{background:#fff;box-shadow:0 0 0 1px #fff,0 0 30px rgba(86,227,255,.4);outline:none}
+#m-start:active{background:#cfc8b6}
+body.touch #menu{background:linear-gradient(180deg,rgba(0,4,6,.7) 0%,rgba(0,4,6,.2) 34%,rgba(0,4,6,.3) 56%,rgba(0,4,6,.86) 100%)}
+body.touch #menu .mn-col{width:auto;flex:1 1 auto;min-width:0;padding:calc(var(--sat) + 18px) max(18px,var(--sar)) calc(var(--sab) + 14px) max(20px,var(--sal));gap:14px;box-sizing:border-box}
+body.touch #menu .logo{width:min(72vw,330px)}
+body.touch #menu:not([data-view="main"]) .mn-logo{display:none}
+body.touch #mv-main{margin-top:auto;gap:8px}
+body.touch .mn-row{grid-template-columns:86px minmax(0,1fr);gap:10px}body.touch .mn-row .seg button{font-size:13px;padding-left:6px;padding-right:6px;flex-basis:40%}
+body.touch .mn-back{min-height:44px;padding:10px 16px 10px 14px}
+body.touch #menu .mn-item,body.touch #menu .mode{min-height:44px;justify-content:center}
+body.touch #menu .mn-item:hover,body.touch #menu .mode:hover,body.touch #menu .mn-item:focus-visible,body.touch #menu .mode:focus-visible{transform:none}
+body.touch #menu .mn-item:active b::before,body.touch #menu .mode:active b::before{opacity:1;transform:none}
+body.touch #m-start{min-height:56px;margin-top:10px}
+body.touch .mn-row{grid-template-columns:96px minmax(0,1fr)}
+@media (orientation:landscape){
+  body.touch #menu{background:linear-gradient(90deg,rgba(0,4,6,.86) 0%,rgba(0,4,6,.55) 40%,rgba(0,4,6,0) 70%)}
+  body.touch #menu .mn-col{flex:none;width:min(50vw,440px);padding:calc(var(--sat) + 10px) 0 calc(var(--sab) + 8px) max(18px,var(--sal));gap:8px}
+  body.touch #menu .logo{width:min(30vw,250px)}
+  body.touch #mv-main{margin-top:0;gap:2px}
+  body.touch #menu .mn-story b{font-size:min(5.6vw,12vh)}body.touch #menu .mn-hunt b{font-size:min(4vw,9vh)}
+  body.touch #menu .mn-item span,body.touch #menu .mode span{font-size:12px}
+  body.touch .mn-top{margin-bottom:6px}body.touch .mn-h{font-size:22px}
+  body.touch #m-start{min-height:48px;padding:12px 16px;margin-top:6px}
+}
+@media (orientation:landscape) and (max-height:430px){
+  body.touch #menu .mn-item span,body.touch #menu .mode span{display:none}
+  body.touch #menu .mn-list .mode span{display:block;font-size:11px}
+}
+@media (min-width:1001px) and (max-height:820px){body:not(.touch) #menu .mn-col{gap:12px;padding-top:3vh}body:not(.touch) #menu .logo{width:min(100%,360px)}body:not(.touch) #menu .mn-story b{font-size:min(5.8vw,9.5vh)}}
+@media (prefers-reduced-motion:reduce){.logo .lure-halo,.mn-view{animation:none!important}}
   background:radial-gradient(130% 80% at 50% 0,rgba(255,255,255,.1),rgba(255,255,255,0) 62%),var(--tex),linear-gradient(180deg,var(--plate1),var(--plate2));
   box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.4),0 0 0 2px var(--bone3),0 0 0 5px var(--edge),0 6px 0 5px rgba(0,0,0,.4);transition:transform .14s cubic-bezier(.2,1.6,.4,1),filter .14s}
-.mode .mi{grid-row:1/3;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--bone2);background:#0d0907;border:3px solid var(--edge);box-shadow:0 0 0 2px var(--bone3),inset 0 3px 6px rgba(0,0,0,.8)}
-.mode b{font-size:25px;letter-spacing:.03em;line-height:1;text-shadow:var(--ol),0 5px 0 rgba(0,0,0,.4)}
-.mode span{color:var(--ink2);font-size:15px;font-weight:600;line-height:1.2}
-.mode:hover{transform:translateX(7px) rotate(-.600deg);filter:brightness(1.12)}
-.mode.on{transform:translateX(12px) scale(1.03);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -4px 0 rgba(0,0,0,.4),0 0 0 2px var(--acc),0 0 0 5px var(--edge),0 6px 0 5px rgba(0,0,0,.4),0 0 30px rgba(56,240,255,.35);-webkit-mask:radial-gradient(circle at calc(100% + 4px) 50%,rgba(0,0,0,0) 19px,#000 20px);mask:radial-gradient(circle at calc(100% + 4px) 50%,rgba(0,0,0,0) 19px,#000 20px)}
-.mode.on b{color:var(--acc)}
-.mode.on .mi{color:var(--acc);box-shadow:0 0 0 2px var(--acc),inset 0 3px 6px rgba(0,0,0,.8),0 0 16px var(--acc)}
-#menu .right{display:flex;flex-direction:column;gap:13px;padding:20px 20px 18px;max-height:92vh;overflow:auto}
-#menu .right h3{font-size:22px;letter-spacing:.06em;color:var(--bone);text-shadow:var(--ol),0 5px 0 rgba(0,0,0,.4);padding-bottom:10px;border-bottom:3px solid var(--edge);position:relative}
-#menu .right h3::after{content:'';position:absolute;left:0;right:0;bottom:-11px;height:8px;background:conic-gradient(from 150deg at 50% 0,var(--edge) 60deg,rgba(0,0,0,0) 0) 0 0/12px 8px repeat-x}
 #cfg{display:flex;flex-direction:column;gap:9px;padding-top:4px}
 .fld{display:flex;flex-direction:column;gap:4px}
 .fld label{font-size:12px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--bone2)}
@@ -105,6 +171,7 @@ body.pad :focus{outline:4px solid var(--acc);outline-offset:3px}body.pad .mode:f
 .seg.pick button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 4px 6px;min-width:62px}.seg.pick canvas{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2a3d44,#0a1114 70%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}.seg.pick button.on canvas{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),0 0 10px rgba(159,247,255,.65)}.seg.pick span{font-size:14px;line-height:1}
 .seg.sm button{padding:4px 8px 5px;font-size:13px;min-width:50px}
 .seg button:hover{filter:brightness(1.25)}
+body[data-stage="0"] .overlay .seg button:not(.on){background:linear-gradient(180deg,#fffdf6,#f1dfba);color:var(--ink)}   /* the hatchling's pale menus: grey on black was unreadable */
 .seg button.on{background:linear-gradient(180deg,#eaffff 0,var(--acc) 30%,#12a0be 100%);color:#04161c;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 0 rgba(0,0,0,.2),0 1px 0 rgba(0,0,0,.5);transform:translateY(2px)}
 .fld.rv{padding:9px;border:3px dashed var(--bone3);border-radius:10px;gap:6px;background:rgba(0,0,0,.2)}
 .hint{font-size:12px;font-weight:600;line-height:1.35;color:var(--ink2);margin-top:2px}
@@ -112,14 +179,6 @@ body.pad :focus{outline:4px solid var(--acc);outline-offset:3px}body.pad .mode:f
 #menu input[type=text],#menu input:not([type]){background:#0d0907;border:3px solid var(--edge);border-radius:7px;padding:8px 10px;color:var(--bone);font-size:16px;font-weight:700;box-shadow:inset 0 3px 5px rgba(0,0,0,.7),0 0 0 2px var(--bone3);-webkit-user-select:text;user-select:text}
 #menu input[type=range]{accent-color:var(--acc);width:70%}
 #growthv{margin-left:10px;color:var(--acc)}
-/* the start button is a mouth: bone teeth top and bottom that close a little when you go for it */
-#m-start{position:sticky;bottom:2px;flex:none;z-index:3;margin-top:10px;padding:19px 18px 20px;border-radius:10px;border:3px solid var(--edge);background:linear-gradient(180deg,#ff9c3e 0,#f2541b 46%,#b3200c 100%);font-size:26px;letter-spacing:.03em;color:#fff6dc;text-shadow:var(--ol),0 5px 0 rgba(0,0,0,.35);box-shadow:inset 0 3px 0 rgba(255,235,170,.55),inset 0 -6px 0 rgba(90,0,0,.45),0 0 0 2px var(--bone2),0 0 0 5px var(--edge),0 7px 0 5px rgba(0,0,0,.42),0 0 34px rgba(255,100,30,.4);transition:transform .12s cubic-bezier(.2,1.6,.4,1),filter .12s}
-#m-start::before,#m-start::after{content:'';position:absolute;left:8px;right:8px;height:11px;pointer-events:none;transition:transform .14s;filter:drop-shadow(0 1px 0 var(--edge))}
-#m-start::before{top:-3px;background:conic-gradient(from 150deg at 50% 100%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 0) 0 0/20px 11px,conic-gradient(from -30deg at 50% 100%,var(--bone) 60deg,rgba(0,0,0,0) 0) 0 0/20px 11px repeat-x}
-#m-start::after{bottom:-3px;background:conic-gradient(from 150deg at 50% 0,var(--bone) 60deg,rgba(0,0,0,0) 0) 10px 0/20px 11px repeat-x}
-#m-start:hover{transform:scale(1.03) rotate(-.500deg);filter:brightness(1.1)}
-#m-start:hover::before{transform:translateY(3px)}#m-start:hover::after{transform:translateY(-3px)}
-#m-start:active{transform:scale(.98)}#m-start:active::before{transform:translateY(7px)}#m-start:active::after{transform:translateY(-7px)}
 .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:.04em}
 .foot .seg button{min-width:0;flex:none;padding:3px 10px 4px;font-size:13px}
 .linkbtn{background:none;border:none;color:var(--bone);font-size:15px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.06em;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;padding:4px}
@@ -144,6 +203,9 @@ body[data-stage="0"] .btn{background:linear-gradient(180deg,#fff,#ffe2b0);color:
 #end.defeat h2{color:#ff4a36;text-shadow:var(--ol),0 7px 0 #4a0500,0 0 46px rgba(255,60,40,.75)}
 #end.time h2{color:#ffb23c;text-shadow:var(--ol),0 7px 0 #5a2c00,0 0 46px rgba(255,160,50,.7)}
 #e-msg{text-align:center;color:var(--ink);font-size:19px;font-weight:700}
+/* the buttons are always on the screen, however long the list above them is (at 1280x720 "Next chapter" was below the edge of the card); a low window gets a smaller title */
+body:not(.touch) #end .card .row{position:sticky;bottom:-24px;margin:0 -30px -24px;padding:12px 30px 24px;background:linear-gradient(180deg,rgba(22,16,12,0),var(--plate2) 26%);z-index:2}
+@media (max-height:860px){body:not(.touch) #end h2{font-size:clamp(34px,7.4vh,60px);margin:0}body:not(.touch) #end .card{gap:9px;padding-top:18px;max-width:min(92vw,760px)}body:not(.touch) #e-msg{font-size:17px}body:not(.touch) #e-stats{gap:2px 20px;margin:2px 0;padding:9px 14px}body:not(.touch) #e-stats div:not(.sc){font-size:15.5px;padding:3px 0}}
 #e-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;margin:6px 0;padding:12px 14px;border-radius:8px;border:3px solid var(--edge);background:rgba(0,0,0,.32);box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
 #e-stats div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px dotted rgba(201,179,131,.3);padding:4px 0;font-size:17px}
 #e-stats span{color:var(--ink2);font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}#e-stats b{color:var(--bone);font-weight:900;text-align:right}
@@ -319,6 +381,10 @@ body[data-stage="0"] #h-map{border-color:#fff}
 #h-feed div{animation:feedin .28s cubic-bezier(.2,1.6,.4,1);color:#fff6dc;transition:opacity .6s,transform .6s;--edge:#070403}
 #h-feed div::before{content:'';display:inline-block;width:0;height:0;border-left:6px solid rgba(0,0,0,0);border-right:6px solid rgba(0,0,0,0);border-top:12px solid var(--acc);margin-right:7px;transform:translateY(1px)}
 #h-feed div.out{opacity:0;transform:translateX(-10px)}
+/* a story chapter on a PC: the checklist is open on the left, so the top panel only names the chapter (phones fold the list to one line and keep the counter) */
+body.story-on:not(.touch) #h-timer,body.story-on:not(.touch) #h-top .bar,body.story-on:not(.touch) #h-pct{display:none}body.story-on:not(.touch) #h-top{min-width:0;padding:12px 18px 7px;gap:2px}
+body.story-on:not(.touch) #h-feed{left:calc(var(--story-r,336px) + 16px);top:200px}   /* beside the story's checklist, not over it and the frenzy panel under it */
+body.story-on:not(.touch) #f-chain{left:calc(var(--story-r,336px) + 16px);top:384px}body.story-on:not(.touch) #f-band{padding-top:122px}   /* the wrecking spree goes under the feed, the big words under the DIGESTING chip */
 @keyframes feedin{from{transform:translateX(-22px) scale(1.3);opacity:0}}
 #h-toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:90vw}
 .toast{text-align:center;animation:tin .4s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s,transform .5s}
@@ -422,9 +488,7 @@ body[data-stage="5"]:not(.touch) #hud::before{opacity:.8;animation:embers 14s li
 @keyframes lvstamp{0%{transform:translateX(-50%) scale(3.4) rotate(-14deg);opacity:0}}
 
 /* STORY:tv the STORY mode and its chapter list overflow a 720p / TV browser screen: a tighter menu on short non-touch screens, and the menu scrolls (a pad's focus scrolls it) instead of clipping */
-@media (min-width:1001px) and (max-height:860px){body:not(.touch) #menu{overflow-y:auto;padding:3vh 5vw}body:not(.touch) #menu .left{gap:10px}body:not(.touch) #menu .logo{width:min(34vw,380px)}body:not(.touch) #modes{gap:8px;margin-top:2px}body:not(.touch) .mode{padding:6px 18px 7px 12px;grid-template-columns:44px 1fr}body:not(.touch) .mode .mi{width:44px;height:44px;font-size:24px}body:not(.touch) .mode b{font-size:21px}body:not(.touch) .mode span{font-size:14px}body:not(.touch) #menu .right{max-height:94vh;padding:14px 18px 12px;gap:9px}}
 @media (max-width:1000px){
-  #menu{grid-template-columns:1fr;overflow:auto;align-items:start}#menu .logo{width:min(70vw,420px)}
   body:not(.touch) #h-map{width:118px;height:118px;right:16px;bottom:auto;top:16px}
   body:not(.touch) #h-foes{top:154px;right:14px}
   body:not(.touch) .hw.foe{min-width:190px;grid-template-columns:minmax(110px,auto) 56px}body:not(.touch) .hw.foe>.pt{--ps:56px}
@@ -442,22 +506,9 @@ body[data-stage="5"]:not(.touch) #hud::before{opacity:.8;animation:embers 14s li
 .hapw{display:flex;align-items:center;gap:10px}
 .card .row .unitw{color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:.04em;flex:none}.card .row .unitw .seg button{min-width:0;flex:none;padding:3px 10px 4px;font-size:13px}body.touch #pause .row .unitw .seg button{min-height:44px;padding:8px 7px;font-size:14px}body.touch #pause .row #p-mute{flex:1 1 0;min-width:0}
 body.touch{--lift:4px}
-body.touch .mode:hover{transform:none;filter:none}body.touch .mode.on:hover{transform:translateX(6px) scale(1.02)}
-body.touch .mode.on{transform:translateX(6px) scale(1.02)}
 body.touch .seg button:hover{filter:none}
 body.touch .btn:hover{transform:none;filter:none}body.touch #m-start:hover{transform:none;filter:none}
-body.touch #m-start:hover::before,body.touch #m-start:hover::after{transform:none}
 body.touch .btn:active,body.touch .seg button:active,body.touch .mode:active,body.touch #m-start:active,body.touch .linkbtn:active{filter:brightness(1.3)}
-/* ---------- menu: portrait = one scrolling column + fixed Start bar; landscape = two columns, setup card scrolls, Start sticky ---------- */
-body.touch #menu{display:flex;flex-direction:column;gap:12px;align-items:stretch;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:calc(var(--sat) + 12px) max(16px,var(--sar)) calc(var(--sab) + 104px) max(16px,var(--sal));background:linear-gradient(180deg,rgba(4,6,8,.8),rgba(4,6,8,.6))}
-body.touch #menu .left{display:contents}
-body.touch #menu .left>div:first-child{order:1}
-body.touch #modes{order:2;margin-top:0;gap:12px;padding:0 8px 0 6px}
-body.touch #menu .right{order:3;max-height:none;overflow:visible;padding:14px;gap:12px;margin:4px 6px}
-body.touch #menu .foot{order:4;gap:10px 14px}
-body.touch #menu .logo{width:min(72vw,330px)}
-body.touch .tag{font-size:10px;letter-spacing:.3em;margin-top:4px}
-body.touch .mode{padding:8px 14px 9px 10px;grid-template-columns:42px 1fr;column-gap:10px}body.touch .mode .mi{width:42px;height:42px;font-size:23px}body.touch .mode b{font-size:19px}body.touch .mode span{font-size:13px;line-height:1.2}
 body.touch #cfg{display:flex;flex-direction:column;gap:12px}
 body.touch #pause .foot{gap:6px 12px}body.touch #pause .foot input[type=range]{flex:1 1 120px;width:auto}body.touch #pause .foot>span:nth-of-type(2){flex:0 0 100%}body.touch #pause .row .btn{padding:10px 8px;font-size:15px}
 body:not(.surv) .surv-only,body.surv .no-surv{display:none!important}
@@ -472,21 +523,7 @@ body.touch input[type=range]{height:44px;min-width:110px}
 body.touch #menu input[type=range]{width:min(100%,260px)}
 body.touch #menu input[type=text],body.touch #menu input:not([type]){min-height:44px}
 body.touch .fld.rv{padding:8px}
-body.touch #m-start{position:fixed;left:max(20px,var(--sal));right:max(20px,var(--sar));bottom:calc(var(--sab) + 16px);z-index:6;margin:0;min-height:58px;padding:12px 16px;font-size:21px}
-body.touch #menu:not(.hidden)::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--sab) + 96px);background:linear-gradient(rgba(4,6,8,0),rgba(4,6,8,.94) 45%);pointer-events:none;z-index:5}
 @media (orientation:landscape){
-  body.touch #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr);gap:18px;align-items:stretch;overflow:hidden;padding:calc(var(--sat) + 10px) max(16px,var(--sar)) calc(var(--sab) + 12px) max(16px,var(--sal));background:linear-gradient(90deg,rgba(4,6,8,.86) 0%,rgba(4,6,8,.5) 100%)}
-  body.touch #menu:not(.hidden)::after{display:none}
-  body.touch #menu .left{display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;max-width:none;touch-action:pan-y;padding:0 12px 6px 6px}
-  body.touch #menu .left>div:first-child,body.touch #modes,body.touch #menu .foot,body.touch #menu .right{order:0}
-  body.touch #modes{gap:11px;padding:4px 6px 0 6px}
-  body.touch #menu .logo{width:min(34vw,300px)}
-  body.touch .tag{font-size:9px}
-  body.touch .mode{padding:5px 12px 6px 8px}body.touch .mode b{font-size:17px}body.touch .mode span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  body.touch .mode .mi{width:34px;height:34px;font-size:19px}body.touch .mode{grid-template-columns:34px 1fr}
-  body.touch #menu .right{display:flex;flex-direction:column;min-height:0;max-height:calc(100% - 12px);overflow-y:auto;overflow-x:hidden;padding:10px 12px;gap:8px;touch-action:pan-y;margin:5px 6px 6px}
-  body.touch #menu .right h3{font-size:17px;padding-bottom:7px}
-  body.touch #m-start{position:sticky;left:auto;right:auto;bottom:6px;margin:8px 4px 6px;min-height:56px;flex:none;font-size:20px}
 }
 /* ---------- overlays: pause / end / help cards must fit and keep their buttons reachable ---------- */
 body.touch .overlay{padding:calc(var(--sat) + 10px) max(12px,var(--sar)) calc(var(--sab) + 12px) max(12px,var(--sal))}
@@ -497,7 +534,7 @@ body.touch .btn{min-height:48px;font-size:16px;padding:9px 14px 11px}
 body.touch #help .card .row,body.touch #end .card .row{position:sticky;bottom:-16px;margin:0 -18px -16px;padding:10px 18px 16px;background:linear-gradient(180deg,rgba(22,16,12,0),var(--plate2) 30%)}
 body.touch .help p{font-size:15px}
 body.touch .help-g{font-size:15px;gap:6px 12px}
-body.touch .help-g.tg{grid-template-columns:minmax(80px,auto) 1fr}body.touch .help-g.tg span:nth-child(odd){color:var(--acc);font-weight:900}
+body.touch .help-g.tg{grid-template-columns:minmax(80px,auto) 1fr}body.touch .help-g.tg span:nth-child(odd){color:var(--acc);font-weight:900}body.touch[data-stage="0"] #pause .help-g.tg span:nth-child(odd){color:#0b6781}
 body.touch #e-msg{font-size:16px}
 body.touch #e-stats div{font-size:15px}
 @media (orientation:landscape){
@@ -510,10 +547,6 @@ body.touch #e-stats div{font-size:15px}
   body.touch .help p{font-size:14px}
 }
 @media (orientation:landscape) and (max-height:430px){
-  body.touch .mode:not(.on) span{display:none}
-  body.touch .mode{padding:3px 12px 4px 8px;min-height:44px}body.touch .mode:not(.on){grid-template-rows:auto}body.touch .mode:not(.on) .mi{grid-row:1}
-  body.touch #menu .logo{width:min(30vw,250px)}
-  body.touch #menu .foot{gap:2px 10px}
   /* pause card: two columns (actions | settings) so Resume, Sound, Graphics and Vibration are all on one short landscape screen; the controls legend lives in How to play */
   body.touch #pause .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:6px 18px;width:min(100%,780px);align-content:start}
   body.touch #pause .card>h2{grid-column:1/-1}
@@ -677,14 +710,6 @@ body.touch #h-top{padding-top:calc(var(--sat) + 8px)}
   body.touch #cfg .seg[data-name="hero"] button{min-width:0;padding:8px 2px;font-size:13px}
 }
 @media (orientation:landscape) and (max-height:430px){
-  body.touch .tag{display:none}
-  body.touch #menu .logo{width:min(24vw,190px)}
-  body.touch #menu .left{gap:6px}
-  body.touch #modes{gap:8px}
-  body.touch #menu .foot{font-size:12px;gap:4px 8px}
-  body.touch #menu .foot .seg button{min-height:36px;min-width:40px;padding:4px 7px;font-size:13px}
-  body.touch #menu .foot .linkbtn{min-height:36px;padding:4px 6px}
-  body.touch #menu .foot input[type=range]{height:36px;min-width:80px;width:90px}
 }
 
 /* ---- ATOMIC BREATH: unlock takeover (js/nukeui.js) and the hazard-glow button ---- */
@@ -750,34 +775,42 @@ body.nk-back #c{transition:filter 1.3s ease-in}
   <div id="h-claw"><i></i><i></i><i></i></div>
 </div>
 
-<div id="menu" class="hidden">
-  <div class="left">
-    <div><div class="logo" role="img" aria-label="DEEPMAW"><svg class="logo-svg" viewBox="-14 -22 636 150" role="img" aria-label="DEEPMAW">
-<defs><linearGradient id="lg1a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".42" stop-color="var(--lg1,#9ff7ff)"/><stop offset=".78" stop-color="var(--lg2,#17a6c4)"/><stop offset="1" stop-color="var(--lg3,#0a5a78)"/></linearGradient>
-<linearGradient id="lg1b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="lg1c"><g><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g></clipPath></defs>
-<g transform="skewX(-9)">
-<g transform="translate(7 10)" fill="#020507" opacity=".9" stroke="#020507" stroke-width="16" stroke-linejoin="miter"><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g>
-<g fill="#06131b" stroke="#06131b" stroke-width="16" stroke-linejoin="miter"><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g>
-<g fill="url(#lg1a)" stroke="var(--lg0,#eaffff)" stroke-width="2.500" stroke-linejoin="miter"><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g>
-<g clip-path="url(#lg1c)"><path d="M-20 60H616V110H-20Z" fill="#00121c" opacity=".28"/><path class="logo-shine" d="M-80 -10H-30L-70 110H-120Z" fill="url(#lg1b)"/>
-<g stroke="#06131b" stroke-width="5.500" stroke-linecap="round" opacity=".92"><path d="M182 -6 150 104"/><path d="M204 -6 172 104"/><path d="M226 -6 194 104"/></g></g>
-<g transform="translate(35 50)"><ellipse rx="9.500" ry="14" fill="var(--lg1,#9ff7ff)"/><ellipse rx="2.600" ry="11.500" fill="#020507"/><ellipse class="logo-eye" rx="9.500" ry="14" fill="none" stroke="#fff" stroke-width="1.500" opacity=".8"/></g>
-</g></svg></div><div class="tag">Rise. Devour. Ascend.</div></div>
-    <div id="modes"></div>
-    <div class="foot"><button class="linkbtn" id="m-help">How to play</button><span>Graphics</span>
-      <div class="seg" id="m-q" data-name="q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium" class="on">Medium</button><button type="button" data-v="high">High</button></div>
-      <span>Volume</span><input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8"><span>Picture</span><div class="seg" id="m-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div><span class="hapw unitw"><span>Units</span><div class="seg" id="m-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></span>
-      <span class="touch-only hapw" id="m-hap-wrap"><span>Vibration</span><div class="seg" id="m-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></span>
-      <button class="linkbtn touch-only" id="m-full" type="button">Fullscreen</button></div>
+<div id="menu" class="hidden" data-view="main">
+  <div class="mn-col">
+    <div class="mn-logo"><div class="logo" role="img" aria-label="DEEPMAW"><svg class="logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-10 -64 554 174" role="img" aria-label="DEEPMAW"><defs><radialGradient id="lgm1"><stop offset="0" stop-color="#f2feff"/><stop offset=".16" stop-color="#bff7ff"/><stop offset=".32" stop-color="#56e3ff" stop-opacity=".55"/><stop offset=".62" stop-color="#1aa8cc" stop-opacity=".16"/><stop offset="1" stop-color="#0a6f8c" stop-opacity="0"/></radialGradient></defs><g fill="#ece5d3" fill-rule="evenodd"><path transform="translate(0.00 0.00) scale(1)" d="M0 0H38C56 0 66 11 66 30V70C66 89 56 100 38 100H0ZM25 22H34C39 22 41 25 41 31V69C41 75 39 78 34 78H25Z"/><path transform="translate(73.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(132.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(191.00 0.00) scale(1)" d="M0 0H38C55 0 62 10 62 28V36C62 54 55 64 38 64H25V100H0ZM25 21H34C38 21 39 24 39 28V36C39 40 38 43 34 43H25Z"/><path transform="translate(260.00 0.00) scale(1)" d="M0 0H28L44 50L60 0H88V100H64V46L52 84H36L24 46V100H0Z"/><path transform="translate(355.00 0.00) scale(1)" d="M20 0H52L72 100H48L45 82H27L24 100H0ZM30 62H42L36 30Z"/><path transform="translate(434.00 0.00) scale(1)" d="M0 0H24L31 54L40 0H60L69 54L76 0H100L84 100H60L50 50L40 100H16Z"/></g><g class="lure"><path d="M272.0 0C270.0 -40 244.0 -64 224.0 -54C222.0 -52 222.0 -48 222.0 -30" fill="none" stroke="#ece5d3" stroke-width="2.6" stroke-linecap="round" opacity=".62"/><circle class="lure-halo" cx="222.0" cy="-24" r="27" fill="url(#lgm1)"/><circle cx="222.0" cy="-24" r="6.2" fill="#effdff"/></g></svg></div></div>
+    <div class="mn-view" id="mv-main" data-v="main">
+      <button class="mode mn-item mn-story" data-m="story" type="button"><b>Story</b><span id="mn-story-sub">13 chapters</span></button>
+      <button class="mn-item mn-hunt" data-go="hunt" type="button"><b>Hunt</b><span>Duel, Feast, Free Play, Survival</span></button>
+      <button class="mn-item mn-sm" data-go="together" type="button"><b>Together</b><span>Online, with a friend on another computer</span></button>
+      <button class="mn-item mn-sm" data-go="settings" type="button"><b>Settings</b></button>
+    </div>
+    <div class="mn-view hidden" id="mv-hunt" data-v="hunt"><div class="mn-top"><button class="mn-back" type="button" aria-label="Back">Back</button><h3 class="mn-h">Hunt</h3></div><div class="mn-list" id="modes"></div></div>
+    <div class="mn-view hidden" id="mv-together" data-v="together"><div class="mn-top"><button class="mn-back" type="button" aria-label="Back">Back</button><h3 class="mn-h">Together</h3></div><div class="mn-list" id="modes-net"></div>
+      <p class="mn-note">Each player needs their own computer and this game open on its claude.ai page.</p></div>
+    <div class="mn-view hidden" id="mv-settings" data-v="settings"><div class="mn-top"><button class="mn-back" type="button" aria-label="Back">Back</button><h3 class="mn-h">Settings</h3></div>
+      <div class="mn-set">
+        <div class="mn-row"><span>Graphics</span><div class="seg" id="m-q" data-name="q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium" class="on">Medium</button><button type="button" data-v="high">High</button></div></div>
+        <div class="mn-row"><span>Volume</span><input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></div>
+        <div class="mn-row nt"><span>Look speed</span><input type="range" id="m-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"></div>
+        <div class="mn-row nt"><span>Look up / down</span><div class="seg" id="m-inv"><button type="button" data-v="0" class="on">Normal</button><button type="button" data-v="1">Inverted</button></div></div>
+        <div class="mn-row nt"><span>Window</span><div class="seg" id="m-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Fullscreen</button></div></div>
+        <div class="mn-row"><span>Picture</span><div class="seg" id="m-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div></div>
+        <div class="mn-row"><span>Gore</span><div class="seg" id="m-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div></div>
+        <div class="mn-row"><span>Frame rate</span><div class="seg" id="m-fps"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">Show</button></div></div>
+        <div class="mn-row unitw"><span>Units</span><div class="seg" id="m-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></div>
+        <div class="mn-row touch-only hapw" id="m-hap-wrap"><span>Vibration</span><div class="seg" id="m-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></div>
+        <div class="mn-row mn-links"><button class="linkbtn" id="m-help" type="button">Controls and how to play</button><button class="linkbtn" id="m-bench" type="button">Performance test</button><button class="linkbtn touch-only" id="m-full" type="button">Fullscreen</button></div>
+      </div></div>
+    <div class="mn-view hidden" id="mv-setup" data-v="setup"><div class="mn-top"><button class="mn-back" type="button" aria-label="Back">Back</button><h3 class="mn-h" id="mn-setup-h">Setup</h3></div>
+      <div class="mn-scroll"><div id="cfg"></div></div><button id="m-start" type="button">Start</button></div>
   </div>
-  <div class="right"><h3>SET THE HUNT</h3><div id="cfg"></div><button id="m-start" type="button">RISE FROM THE DEEP</button></div>
 </div>
 
 <div id="pause" class="overlay hidden"><div class="card"><h2>PAUSED</h2>
-  <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
+  <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn hidden" id="p-check">Last checkpoint</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
   <div class="row"><button class="btn" id="p-mute">Sound: ON</button><span class="hapw unitw"><span>Units</span><div class="seg" id="p-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></span></div>
-  <div class="foot"><span>Volume</span><input type="range" id="p-vol" min="0" max="1" step="0.05" value="0.8"><span>Graphics</span><div class="seg" id="p-q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div><span>Picture</span><div class="seg" id="p-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div></div>
+  <div class="foot"><span>Volume</span><input type="range" id="p-vol" min="0" max="1" step="0.05" value="0.8"><span>Graphics</span><div class="seg" id="p-q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div><span>Picture</span><div class="seg" id="p-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div><span>Gore</span><div class="seg" id="p-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div><span>Frame rate</span><div class="seg" id="p-fps"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">Show</button></div></div>
+  <div class="foot nt"><span>Look speed</span><input type="range" id="p-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"><span>Up / down</span><div class="seg" id="p-inv"><button type="button" data-v="0" class="on">Normal</button><button type="button" data-v="1">Inverted</button></div><div class="seg" id="p-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Fullscreen</button></div></div>
   <div class="foot touch-only hapw" id="p-hap-wrap"><span>Vibration</span><div class="seg" id="p-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></div>
   <div class="help touch-only" style="margin-top:6px"><div class="help-g tg"><span>Left thumb</span><span>move</span><span>Right thumb</span><span>look · pinch to zoom</span><span>Tap / BITE</span><span>bite</span><span>Round buttons</span><span>powers (appear as you eat) · hold BREATH</span></div></div>
   <div class="help kb-only" style="margin-top:6px"><div class="help-g"><span><kbd>WASD</kbd></span><span>move</span><span><kbd>Mouse</kbd></span><span>look · <kbd>Wheel</kbd> zoom</span><span><kbd>LMB</kbd> / <kbd>J</kbd></span><span>bite</span><span><kbd>Q</kbd> atomic breath · <kbd>Shift</kbd> dash · <kbd>Space</kbd> stomp</span><span>(when unlocked)</span><span><kbd>E</kbd> tail whirl · <kbd>F</kbd>/<kbd>RMB</kbd> heat ray</span><span>(when unlocked)</span></div></div>
@@ -785,17 +818,19 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 </div></div>
 
 <div id="end" class="overlay hidden"><div class="card"><h2 id="e-title">VICTORY</h2><div id="e-msg"></div><div id="e-stats"></div>
-  <div class="row"><button class="btn pri hidden" id="e-next">Next chapter</button><button class="btn pri" id="e-again">Play again</button><button class="btn" id="e-menu">Main menu</button></div></div></div>
+  <div class="row"><button class="btn pri hidden" id="e-next">Next chapter</button><button class="btn pri hidden" id="e-check">From the last checkpoint</button><button class="btn hidden" id="e-easy">Make it easier</button><button class="btn pri" id="e-again">Play again</button><button class="btn" id="e-menu">Main menu</button></div></div></div>
 
 <div id="help" class="overlay hidden"><div class="card help"><h2>HOW TO PLAY</h2>
-  <p>You are a monster born of the deep. <b>Touch things smaller than you and you eat them</b> — passively, like a Katamari — and grow. Things bigger than about <b>1.25× your size</b> are off-limits (they block you); things tiny compared to you are simply crushed, giving nothing. Eating pieces of buildings exposes the interiors; while you're small enough you can walk right inside. Unsupported floors collapse.</p>
-  <p><b>What you eat unlocks powers:</b> life → Atomic Breath (stand still, charge, one colossal blast) · vehicles → Surge Dash · structures → Quake Stomp · energy → Heat Ray · military → Tail Whirl · nature → Verdant Skin (regeneration). Each upgrades twice more.</p>
-  <p><b>Evolution:</b> your monster changes form as it grows — a cute hatchling, then a juvenile around <b data-len="5">5 m</b>, an adult around <b data-len="13">13 m</b> and a titan around <b data-len="30">30 m</b>. Each evolution is bigger, meaner and glows brighter, and rivals evolve too.</p>
-  <p><b>Reading the screen:</b> your monster's face, health and size sit top-left; the leaf on its portrait is Verdant Skin. Rivals line up top-right: a <b>green fang</b> means you can swallow that one, a <b>red skull</b> means it can swallow you.</p>
-  <p><b>Duel:</b> a rival monster rose from the opposite side of the island. Grow to <b>1.3×</b> its size and touch it to swallow it whole — but if it gets 1.3× bigger than you, run.</p>
-  <div class="help-g tg touch-only"><span>Left thumb</span><span>Drag anywhere on the left half: floating stick, move relative to the camera</span><span>Right thumb</span><span>Drag on the right half to orbit the camera; pinch with two fingers to zoom</span><span>Tap / BITE</span><span>Tap the world (or the big BITE button, hold to repeat): bite, hurts rivals, steals mass</span><span>Round buttons</span><span>Powers appear here as you eat their food: Dash, Stomp, Roar, Whirl; hold BREATH to burn</span><span>❚❚</span><span>Pause (top of the screen)</span></div>
-  <div class="help-g kb-only"><span><kbd>W A S D</kbd></span><span>Move (relative to camera)</span><span><kbd>Mouse</kbd> / <kbd>←↑↓→</kbd></span><span>Orbit camera · <kbd>Wheel</kbd> zoom</span><span><kbd>LMB</kbd> / <kbd>J</kbd></span><span>Bite — hurts rivals, steals mass</span><span><kbd>Q</kbd></span><span>Atomic Breath — rooted while it charges, then an atomic explosion where the beam lands</span><span><kbd>Shift</kbd></span><span>Surge Dash</span><span><kbd>Space</kbd></span><span>Quake Stomp</span><span><kbd>E</kbd></span><span>Tail Whirl</span><span><kbd>F</kbd> / <kbd>RMB</kbd> hold</span><span>Heat Ray</span><span><kbd>P</kbd> / <kbd>Esc</kbd></span><span>Pause · <kbd>M</kbd> mute</span></div>
-  <div class="help-g pad-only"><span><kbd>Left stick</kbd></span><span>move</span><span><kbd>Right stick</kbd></span><span>look · <kbd>LB</kbd> / <kbd>RB</kbd> zoom</span><span><kbd>RT</kbd></span><span>bite (hold to keep biting)</span><span><kbd>LT</kbd></span><span>Heat Ray (hold)</span><span><kbd>Y</kbd></span><span>Atomic Breath</span><span><kbd>A</kbd> · <kbd>B</kbd> · <kbd>X</kbd></span><span>stomp · dash · tail whirl</span><span><kbd>Start</kbd></span><span>pause · in menus <kbd>D-pad</kbd> moves, <kbd>A</kbd> picks, <kbd>B</kbd> backs out</span></div>
+  <p>You are a monster from the deep sea. <b>Touch anything smaller than you and you eat it</b>, just by walking into it, and you grow. Things more than about <b>1.25 times your size</b> block your way; things far smaller than you are simply crushed and give nothing. Biting chunks out of buildings opens them up, and while you are small enough you can walk inside. Floors with nothing under them fall in.</p>
+  <p><b>What you eat gives you powers:</b> people and animals give Atomic Breath (stand still, charge, one huge blast); vehicles give Surge Dash; buildings give Quake Stomp; street lamps, power poles and other electric things give Heat Ray; the military gives Tail Whirl; trees and plants give Verdant Skin (you heal). Each power gets stronger twice more.</p>
+  <p><b>Growing up:</b> your monster changes shape as it grows. It starts as a small hatchling, becomes a juvenile at about <b data-len="5">5 m</b>, an adult at about <b data-len="13">13 m</b> and a titan at about <b data-len="30">30 m</b>. Each new form is bigger, meaner and glows brighter. Rivals grow up too.</p>
+  <p><b>Reading the screen:</b> your monster's face, health and size are at the top left; the leaf on the portrait is Verdant Skin. Rivals are listed at the top right: a <b>green fang</b> means you can swallow that one, a <b>red skull</b> means it can swallow you.</p>
+  <p><b>Duel:</b> a rival monster came ashore on the far side of the island. Grow to <b>1.3 times</b> its size and touch it to swallow it whole. If it gets 1.3 times bigger than you, run.</p>
+  <p><b>Diving:</b> out in deep water, press <kbd>C</kbd> to dive (controller: <b>D-pad down</b> or click the <b>left stick</b>; touch: the <b>DIVE</b> button). Your whole body goes under, and nobody on land can see you: people calm down, the police and the army lose you, and rivals lose track of you unless they come close; one that finds you dives after you. Once under, <b>hold <kbd>C</kbd> to go deeper</b> and <b>hold <kbd>Space</kbd> to rise</b> (controller: hold <b>D-pad down</b> to sink, <b>D-pad up</b> or <b>A</b> to rise; touch: hold <b>SINK</b> or <b>RISE</b>). Moving forward also follows the camera a little: look down from above to swim down, look up from below to swim up. You can go all the way to the sea floor; keep rising at the top to break the surface, or tap <kbd>C</kbd> (or <b>RISE</b>) to come straight up. <b>Bite under water</b> to snap at a rival or a sea beast in front of you; with nothing in front, a bite near the surface bursts out at prey above you. You swallow a much smaller rival by swimming into it. The deeper you go, the darker it gets: bright blue near the top, deep blue at a few hundred metres, black below a kilometre. Seas are shallow near the coast and kilometres deep further out, so the bigger you grow, the deeper the water you need; once no sea in your world can cover you, you can only wade.</p>
+  <p><b>The open sea:</b> you can swim far out from the very start, over reefs, a long slope and a deep basin. Sharks hunt near the shore; bigger things hunt in the deep. They circle first, then rush in a straight line: swim sideways out of it. An arrow at the edge of the screen points to a hunter you cannot see. Bite back: a beaten one flees, a dead one is a huge meal.</p>
+  <div class="help-g tg touch-only"><span>Left thumb</span><span>Drag anywhere on the left half: a floating stick, moves you relative to the camera</span><span>Right thumb</span><span>Drag on the right half to turn the camera; pinch with two fingers to zoom</span><span>Tap / BITE</span><span>Tap the world (or the big BITE button, hold to repeat): bite, hurts rivals, steals mass</span><span>Round buttons</span><span>Powers appear here as you eat their food: Dash, Stomp, Roar, Whirl; hold BREATH to burn</span><span>DIVE / RISE / SINK</span><span>In deep water: tap DIVE to go under, then hold SINK or RISE to change depth</span><span>&#10074;&#10074;</span><span>Pause (top of the screen)</span></div>
+  <div class="help-g kb-only"><span><kbd>W A S D</kbd></span><span>Move (relative to the camera)</span><span><kbd>Mouse</kbd> / <kbd>&larr;&uarr;&darr;&rarr;</kbd></span><span>Turn the camera &middot; <kbd>Wheel</kbd> zoom</span><span><kbd>LMB</kbd> / <kbd>J</kbd></span><span>Bite: hurts rivals, steals mass</span><span><kbd>Q</kbd></span><span>Atomic Breath: you stand still while it charges, then it explodes where the beam lands</span><span><kbd>Shift</kbd></span><span>Surge Dash</span><span><kbd>Space</kbd></span><span>Quake Stomp (under water: rise)</span><span><kbd>E</kbd></span><span>Tail Whirl</span><span><kbd>F</kbd> / <kbd>RMB</kbd> hold</span><span>Heat Ray</span><span><kbd>C</kbd></span><span>Dive; under water hold to sink, tap to surface</span><span><kbd>P</kbd> / <kbd>Esc</kbd></span><span>Pause &middot; <kbd>M</kbd> mute</span></div>
+  <div class="help-g pad-only"><span><kbd>Left stick</kbd></span><span>move</span><span><kbd>Right stick</kbd></span><span>look &middot; <kbd>LB</kbd> / <kbd>RB</kbd> zoom</span><span><kbd>RT</kbd></span><span>bite (hold to keep biting)</span><span><kbd>LT</kbd></span><span>Heat Ray (hold)</span><span><kbd>Y</kbd></span><span>Atomic Breath</span><span><kbd>A</kbd> &middot; <kbd>B</kbd> &middot; <kbd>X</kbd></span><span>stomp &middot; dash &middot; tail whirl</span><span><kbd>D-pad</kbd></span><span>down: dive, hold to sink &middot; up (or <kbd>A</kbd>): rise</span><span><kbd>Start</kbd></span><span>pause &middot; in menus <kbd>D-pad</kbd> moves, <kbd>A</kbd> picks, <kbd>B</kbd> backs out</span></div>
   <div class="row"><button class="btn pri" id="help-close">Got it</button></div></div></div>
 
 <!-- touch-only chips / overlays (shown by js/mobile.js) -->
@@ -804,19 +839,9 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 <div id="tut" class="hidden"><div class="tl tl1"><b>Drag left</b><span>to move</span></div><div class="tl tl2"><b>Drag right</b><span class="no-surv">to look &middot; tap to bite</span><span class="surv-only">to look &middot; tap to dive</span></div><div class="tl tl3"><b class="no-surv">Buttons appear</b><span class="no-surv">as you grow</span><b class="surv-only">Sprint &amp; jump</b><span class="surv-only">to get away</span></div><button id="tut-skip" type="button">Skip</button></div>
 <div id="ctx-lost" class="overlay hidden" style="z-index:70"><div class="card"><h2>GRAPHICS INTERRUPTED</h2><p style="text-align:center;font-size:18px">The device paused the 3D view (low memory or an app switch).</p><div class="row"><button class="btn pri" type="button">Tap to reload</button></div></div></div>
 
-<div id="loading"><div class="logo" role="img" aria-label="DEEPMAW"><svg class="logo-svg" viewBox="-14 -22 636 150" role="img" aria-label="DEEPMAW">
-<defs><linearGradient id="lg2a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".42" stop-color="var(--lg1,#9ff7ff)"/><stop offset=".78" stop-color="var(--lg2,#17a6c4)"/><stop offset="1" stop-color="var(--lg3,#0a5a78)"/></linearGradient>
-<linearGradient id="lg2b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="lg2c"><g><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g></clipPath></defs>
-<g transform="skewX(-9)">
-<g transform="translate(7 10)" fill="#020507" opacity=".9" stroke="#020507" stroke-width="16" stroke-linejoin="miter"><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g>
-<g fill="#06131b" stroke="#06131b" stroke-width="16" stroke-linejoin="miter"><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g>
-<g fill="url(#lg2a)" stroke="var(--lg0,#eaffff)" stroke-width="2.500" stroke-linejoin="miter"><path transform="translate(0 0)" d="M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z"/><path transform="translate(77 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(150 0)" d="M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z"/><path transform="translate(223 0)" d="M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z"/><path transform="translate(300 0)" d="M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z"/><path transform="translate(399 0)" d="M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z"/><path transform="translate(492 0)" d="M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z"/></g>
-<g clip-path="url(#lg2c)"><path d="M-20 60H616V110H-20Z" fill="#00121c" opacity=".28"/><path class="logo-shine" d="M-80 -10H-30L-70 110H-120Z" fill="url(#lg2b)"/>
-<g stroke="#06131b" stroke-width="5.500" stroke-linecap="round" opacity=".92"><path d="M182 -6 150 104"/><path d="M204 -6 172 104"/><path d="M226 -6 194 104"/></g></g>
-<g transform="translate(35 50)"><ellipse rx="9.500" ry="14" fill="var(--lg1,#9ff7ff)"/><ellipse rx="2.600" ry="11.500" fill="#020507"/><ellipse class="logo-eye" rx="9.500" ry="14" fill="none" stroke="#fff" stroke-width="1.500" opacity=".8"/></g>
-</g></svg></div><div id="l-bar"><i></i></div><div id="l-txt">Loading…</div><div id="l-tip"></div></div>
+<div id="loading"><div class="logo" role="img" aria-label="DEEPMAW"><svg class="logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-10 -64 554 174" role="img" aria-label="DEEPMAW"><defs><radialGradient id="lgm2"><stop offset="0" stop-color="#f2feff"/><stop offset=".16" stop-color="#bff7ff"/><stop offset=".32" stop-color="#56e3ff" stop-opacity=".55"/><stop offset=".62" stop-color="#1aa8cc" stop-opacity=".16"/><stop offset="1" stop-color="#0a6f8c" stop-opacity="0"/></radialGradient></defs><g fill="#ece5d3" fill-rule="evenodd"><path transform="translate(0.00 0.00) scale(1)" d="M0 0H38C56 0 66 11 66 30V70C66 89 56 100 38 100H0ZM25 22H34C39 22 41 25 41 31V69C41 75 39 78 34 78H25Z"/><path transform="translate(73.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(132.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(191.00 0.00) scale(1)" d="M0 0H38C55 0 62 10 62 28V36C62 54 55 64 38 64H25V100H0ZM25 21H34C38 21 39 24 39 28V36C39 40 38 43 34 43H25Z"/><path transform="translate(260.00 0.00) scale(1)" d="M0 0H28L44 50L60 0H88V100H64V46L52 84H36L24 46V100H0Z"/><path transform="translate(355.00 0.00) scale(1)" d="M20 0H52L72 100H48L45 82H27L24 100H0ZM30 62H42L36 30Z"/><path transform="translate(434.00 0.00) scale(1)" d="M0 0H24L31 54L40 0H60L69 54L76 0H100L84 100H60L50 50L40 100H16Z"/></g><g class="lure"><path d="M272.0 0C270.0 -40 244.0 -64 224.0 -54C222.0 -52 222.0 -48 222.0 -30" fill="none" stroke="#ece5d3" stroke-width="2.6" stroke-linecap="round" opacity=".62"/><circle class="lure-halo" cx="222.0" cy="-24" r="27" fill="url(#lgm2)"/><circle cx="222.0" cy="-24" r="6.2" fill="#effdff"/></g></svg></div><div id="l-bar"><i></i></div><div id="l-txt">Loading…</div><div id="l-tip"></div></div>
 
+<script type="module" src="./js/platform.js"></script>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>

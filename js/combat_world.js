@@ -5,6 +5,7 @@
 //  2. The world fights back: a creature / mover / falling object clearly bigger than a monster (size > CMB.hazBig x maxSize) can hurt it. The rule is
 //     data driven: the attack comes from the kind's ai (or an optional kind field `haz`: 'pinch' | 'kick' | 'bite' | 'zap' | 'none'), never from a kind name.
 //     Every attack has a telegraph (wind-up), a per-attacker cooldown, and the victim gets CMB.envInv seconds of mercy after each hit.
+import { smash, fell } from './wreckage.js';   // ---- CITY LIFE ----
 import { clamp, damp, dampAngle, skR } from './util.js';
 import { CMB, worldList } from './combat_core.js';
 import { SEA } from './world.js';
@@ -89,7 +90,7 @@ export function shoveEntity(G, e, m, ux, uz, pw, vn) {
   }
   t.va = Math.min(9, t.va + pw * t.f * 2.6);
   const sl = Math.min(1.2, 0.35 + 0.4 * pw) * vn, sv = t.vx * ux + t.vz * uz; if (sv < sl) { t.vx += ux * (sl - sv); t.vz += uz * (sl - sv); }
-  if (pw > 0.6 && now - t.sT > 0.6) { t.sT = now; G.sfx(k.cat === 'vehicle' ? 'metal' : 'thud', e.x, e.z, clamp(0.25 + 0.2 * pw, 0.25, 0.9), e.size); G.fx.dust(e.x, e.y + 0.05 * e.size, e.z, clamp(e.size * 0.3, 0.05, 6), 2); }
+  if (pw > 0.6 && now - t.sT > 0.6) { t.sT = now; smash(G, e, pw, ux, uz, m); /* CITY LIFE */ G.sfx(k.cat === 'vehicle' ? 'metal' : 'thud', e.x, e.z, clamp(0.25 + 0.2 * pw, 0.25, 0.9), e.size); G.fx.dust(e.x, e.y + 0.05 * e.size, e.z, clamp(e.size * 0.3, 0.05, 6), 2); }
   return true;
 }
 /** a flung thing that lands may stay lying down (called from Entities.updatePhys when a static object comes to rest) */
@@ -100,7 +101,7 @@ export function landLying(G, e, vx, vz) {
 }
 function settle(G, e, t, lying) {
   const ents = G.ents; t.vx = t.vz = 0; t.va = 0;
-  if (lying) { t.s = 2; t.a = t.max; if (e.k.cat === 'vehicle') e.wreck = true; } else e.top = null;
+  if (lying) { t.s = 2; t.a = t.max; if (e.k.cat === 'vehicle') { e.wreck = true; smash(G, e, 1.6, t.ux, t.uz); } else fell(G, e, t.ux, t.uz); /* CITY LIFE */ } else e.top = null;
   if (t.rel && (e.k.ai === 'car' || e.k.ai === 'tank')) ents.traffic.settle(e);
   ents.write(e);
 }

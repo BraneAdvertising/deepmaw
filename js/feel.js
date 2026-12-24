@@ -44,7 +44,7 @@ export const TUNE = {
   capAbility: 8, capText: 7, capInfo: 6, // sliding 60 s window: ability toasts are held at 8 shown, 'YOU GROW' text waits at 7, low-priority info is dropped at 6 (evolution / swallow / showdown are never capped)
   abilityAfterBanner: 2.2,             // ability toasts wait this long after an evolution banner
   toastLife: 3.0, bannerLife: 2.6,
-  comboWin: 1.5, comboMin: 4, comboMilestones: [10, 25, 50, 100],
+  comboWin: 1.5, comboMin: Infinity, comboMilestones: [],   // the pickup counter and its milestone chords gave way to the feeding frenzy (js/combo.js); the pickup pitch ladder stays
   chainWin: 4.0, chainAt: [3, 7, 14, 24, 38, 60],   // rampage chain: weighted destruction events inside a 4 s window; the label steps up at these totals
   mouthful: 0.75, feast: 0.92,                    // a pickup this big relative to the widest thing the mouth takes gets the heavy treatment (kick, ring, label; feast: + hit-stop)
   flashGap: 1.4, popGap: 0.45,                      // min seconds between two impact frames / two label pops
@@ -150,7 +150,7 @@ body:not(.playing) #feel{display:none}
 }
 @media (max-width:520px) and (orientation:portrait){
   #e-stats{grid-template-columns:1fr;gap:2px}
-  #e-stats .ab,#e-stats .f-grow{grid-column:1}
+  #e-stats .ab,#e-stats .f-grow,#e-stats .sc{grid-column:1}
   #f-chain{top:calc(55% + 3.4em + 18px)}
   #f-combo{top:55%} /* the full-width band (chip + banner + 2 toasts) reaches ~48 % of a 320x568 screen: keep the counter below it */
 }
@@ -189,7 +189,7 @@ class Feel {
     this.c = 0; this.cLast = -99; this.cDirty = false; this.cShown = -1; this.pickT = -99; this.chunkT = -99; this.msT = -99;
     this.d = 0; this.dLast = -99; this.dTier = -1; this.dTxt = ''; this.dOn = false; this.dBest = 0; this.popT = -99; this.popI = 0; this.flashT = -99; this.stopT = -99; this.chompT = -99; this.nibT = -99;
     const P = this.P; this.Rd = P ? P.R : 1; this.startR = P ? massToR(P.startMass) : 1.1; this.prevH = 2.3 * this.startR;
-    this.maxSize = 0; this.maxName = ''; this.maxKind = ''; this.runStartH = SIZE.h ? SIZE.h(this.startR) : 2.3 * this.startR; // ---- SCALE ----
+    this.maxSize = 0; this.maxName = ''; this.maxKind = ''; this.runStartH = this.refH = SIZE.h ? SIZE.h(this.startR) : 2.3 * this.startR; /* refH: the height the size multiple counts from */ // ---- SCALE ----
     this.dgOn = false; this.dgTxt = ''; this.dgW = -1;
     this.sdOpened = false; this.sdChip = ''; this.sdCheck = 0; this.sdTotal = 0;
     this.chapterT = 0; this.chapterDone = false; this.hhTxt = ''; this.hhMult = null; this.cmpTxt = null; this.rdPrev = -1; this.dgMT = -1; this.banUntil = 0;
@@ -300,12 +300,12 @@ class Feel {
   cinStart(g) { try { this.c = 0; this.cDirty = true; this.d = 0; this.dTier = -1; if (this.pend) this.pend.clear(); if (this.abilQ) this.abilQ.length = 0; if (this.dom) { this.ban.classList.remove('on'); this.banUntil = 0; this.comboEl.classList.remove('on', 'big', 'p1', 'p2'); } } catch (e) { /* cosmetic */ } }
   // ---- SCALE ---- after an ascension (Game.scale swap): the camera arm, the read-out reference and the size multiple restart at the new tier's scale
   rebase(g) {
-    const P = g.player; this.cdInit = false; this.kx = 0; this.kv = 0; this.kickMul = 1; this.Rd = P.R; this.startR = massToR(P.startMass); this.prevH = SIZE.h ? SIZE.h(P.R) : 2.3 * P.R;
+    const P = g.player; this.cdInit = false; this.kx = 0; this.kv = 0; this.kickMul = 1; this.Rd = P.R; this.startR = massToR(P.startMass); this.refH = SIZE.h ? SIZE.h(this.startR) : 2.3 * this.startR; this.prevH = SIZE.h ? SIZE.h(P.R) : 2.3 * P.R;
     this.rdPrev = -1; this.hhTxt = ''; this.hhMult = null; this.cmpTxt = null; this.tierN = 0; this.lastTextTier = 0; this.pend.clear(); this.lastBeatT = g.elapsed; this.lastEvolveT = -99; this.dgOn = false; this.dgW = -1; this.dgMT = -1; this.c = 0; this.cDirty = true;
   }
 
   // ---------------------------------------------------------------- camera helpers
-  /** ---- ONE WORLD ---- the world was re-based by K (every length x K): the camera state follows, nothing is reset, so the picture does not move */
+  /** ---- ONE WORLD ---- the world was re-based by K (every length x K): the camera state follows, nothing is reset, so the picture does not move (nor does the size multiple start again at nothing: refH stays) */
   rescale(g, K) { const P = g.player; this.cdAuto *= K; this.Rd = P.R; this.rdPrev = -1; this.startR = massToR(P.startMass); this.prevH = SIZE.h ? SIZE.h(P.R) : 2.3 * P.R; this.pend.clear(); }
   frame(R) { const k = skU(R); return FLAGS.framing ? TUNE.frameA * R + TUNE.frameB * k : 4.8 * R + 5.5 * k; }   // ---- SMALL START ---- the constant part of the arm scales down with the hero
   camDist(fr, bm, dt) { // fr = framing distance (auto part), bm = user zoom * breath multiplier. Returns the steady camera distance.
@@ -430,7 +430,7 @@ class Feel {
     const Rd = this.Rd; // text only when the displayed radius moved by > 0.15 % (no string work in the steady state)
     if (!(Math.abs(Rd - this.rdPrev) < 0.0015 * Rd)) {
       this.rdPrev = Rd; const txt = fmtSize(Rd); if (txt !== this.hhTxt) { this.hhTxt = txt; this.hhNode.nodeValue = txt; }
-      const mult = SIZE.h ? SIZE.h(Rd) / SIZE.h(this.startR) : Rd / this.startR, mt = mult >= 1.05 ? '×' + (SIZE.mult && SIZE.h ? SIZE.mult(mult) : mult < 10 ? mult.toFixed(1) : Math.round(mult)) : ''; if (mt !== this.hhMult) { this.hhMult = mt; this.hhX.textContent = mt; } // ---- SCALE ---- multiple of the tier's start size
+      const mult = (SIZE.h ? SIZE.h(Rd) : 2.3 * Rd) / this.refH, mt = mult >= 1.05 ? '×' + (SIZE.mult && SIZE.h ? SIZE.mult(mult) : mult < 10 ? mult.toFixed(1) : Math.round(mult)) : ''; if (mt !== this.hhMult) { this.hhMult = mt; this.hhX.textContent = mt; } // ---- SCALE ---- multiple of the size at the start
       if (this.cmpEl) { const H = SIZE.h ? SIZE.h(Rd) : 2.3 * Rd, cm = SIZE.cmp && SIZE.h && H >= 828 ? SIZE.cmp(H) : compare(H); // ---- SCALE ---- above the Eiffel Tower: Burj, Everest ... the observable universe
        if (cm !== this.cmpTxt) { this.cmpTxt = cm; this.cmpEl.textContent = cm; } }
     }

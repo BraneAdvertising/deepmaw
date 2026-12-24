@@ -205,7 +205,7 @@ const H = require('./h.js');
       const cooling = pose(), plume = cloud();
       track(88);
       return {idle, tail, dip, lift, braced, cancelled, interruptedSteam, arcing, peak, dim, pullDown, downswing, hush, approaching, launch, firing,
-        alignment, paws, recoil, steps, cooling, recovered:pose(), counts, impact, plume};
+        alignment, pitch:Math.asin(ray.dy), paws, recoil, steps, cooling, recovered:pose(), counts, impact, plume};
     });
     console.log('atomic',blast);
     assert(blast.braced.hips < blast.idle.hips-.15 && blast.braced.spread>.5);
@@ -237,8 +237,10 @@ const H = require('./h.js');
       && blast.pullDown.headPitch > peak.headPitch+.07, 'neck pulls down while the muzzle tips up');
     assert(braced.neckPitch > braced.headPitch+.22 && downswing.neckPitch < downswing.headPitch-.22,
       'neck leads the skull up and then pulls it down into aim');
-    for (const pose of [peak, launch, blast.cancelled])
-      assert(Math.abs(pose.headPitch-pose.neckPitch)<.04, 'head catches up at the peak, at discharge and after interruption');
+    for (const pose of [peak, blast.cancelled])
+      assert(Math.abs(pose.headPitch-pose.neckPitch)<.04, 'head catches up at the peak and after interruption');
+    assert(Math.abs(launch.headPitch-launch.neckPitch-.081-blast.pitch)<.005 &&
+      Math.abs(approaching.headPitch-launch.headPitch)<.02, 'muzzle meets the aimed shot without a last-frame snap');
     assert(peak.hips<launch.hips-.13 && peak.chest<-.28 && peak.jaw>.8 && peak.mouth>launch.mouth+.5,
       'sink the hips and lift the open mouth before dropping into aim');
     assert(peak.hook>.4 && peak.tip>.15, 'tail bends forward and back at peak charge');
@@ -295,6 +297,40 @@ const H = require('./h.js');
     assert(reuse.draws<=6 && reuse.vertices<=4000);
     assert(reuse.reused && reuse.fresh && reuse.independent);
     assert(reuse.detached && reuse.cleared);
+    // Fight in both directions. Only the pack rig has the bind data for skin contacts.
+    const mixed = await page.evaluate(async cfg => {
+      const g = __dm;
+      await g.build(cfg);
+      g.begin();
+      g.paused = false;
+      const [a,b] = g.monsters;
+      for (let i=0; i<500 && (a.intro>0 || b.intro>0); i++) g.step(1/30);
+      g.elapsed = 1e4;
+      const road = g.city.edges.filter(([v,w]) => v.x === w.x && w.z > v.z)
+        .sort(([v],[w]) => Math.hypot(v.x,v.z)-Math.hypot(w.x,w.z))[0][0];
+      for (const m of [a,b]) {
+        m.brain = null;
+        m.growth = 0;
+        m.eatEntities = m.eatBuildings = m.swallowCheck = () => {};
+      }
+      const hit = (m,v) => {
+        for (const q of [a,b]) {
+          q.x = road.x; q.z = road.z + (q===a ? 0 : 1.8*a.R);
+          q.y = q.ground(q.x,q.z,0); q.yaw = q===a ? 0 : Math.PI;
+          q.stun = q.invuln = q.vx = q.vz = q.kx = q.kz = q.cd.bite = 0;
+        }
+        for (let i=0; i<5; i++) g.step(1/30);
+        const before = v.hp; // At starting size a bite takes health without reducing mass.
+        m.bite();
+        const target = m.mel?.v;
+        for (let i=0; i<120 && m.mel?.on; i++) g.step(1/30);
+        g.render(1/30);
+        return target === v && !m.mel.on && !m.mel.miss && v.hp < before;
+      };
+      return [!!a.model.kz.cur?.pose, !!b.model.kz.cur?.BD, hit(a,b), hit(b,a)];
+    }, H.cfg({hero:'abyssal',military:false,rivals:[{pal:'deepmaw',diff:'normal'}]}));
+    console.log('mixed rigs, Abyssal bites, Deepmaw bites',mixed);
+    assert.deepEqual(mixed,[true,true,true,true]);
     await t.load('?beta=0&q=low&seed=7');
     assert.equal(await page.locator('[data-name="hero"] [data-v="abyssal"]').count(),0);
     assert.deepEqual(t.errs,[]);

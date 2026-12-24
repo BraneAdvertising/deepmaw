@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Model } from './kinds.js';
 import { clamp, TAU, RNG } from './util.js';
+import { shardGeometry, shardMaterial, SHARD } from './shards.js';   /* ---- BREAK ---- */
+import { tileUV } from './textures.js';
 
 // ------------------------------------------------------------------
 // EnvFX: the GPU side of the environment effects (everything is parented under the FX group, so Game.teardown frees it with the scene traverse):
@@ -101,7 +103,10 @@ void main(){ float kd = floor(vDec.x + 0.5), cx = mod(kd, 4.), cy = floor(kd * 0
 #include <fog_fragment>
 }`;
 const RING_V = `attribute vec4 aRing; attribute vec3 aCol; varying vec2 vUv; varying vec4 vR; varying vec3 vC; void main(){ vUv = uv; vR = aRing; vC = aCol; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`;
-const RING_F = `varying vec2 vUv; varying vec4 vR; varying vec3 vC; void main(){ vec2 p = vUv * 2. - 1.; float d = length(p); float w = vR.z; float edge = smoothstep(1. - 2.2 * w, 1. - w, d) * (1. - smoothstep(1. - w * 0.35, 1., d)); float fill = (1. - smoothstep(0., 1., d)) * 0.10 * (1. - vR.x); float a = clamp(edge + fill, 0., 1.) * vR.y; if (a < 0.004) discard; gl_FragColor = vec4(vC * (1. + edge), a); }`;
+const RING_F = `varying vec2 vUv; varying vec4 vR; varying vec3 vC;
+float h1(float n){ return fract(sin(n*127.1)*43758.5453); } float rn(float a, float p){ float x = a*p, i = floor(x), f = x - i; f = f*f*(3. - 2.*f); return mix(h1(mod(i, p) + p), h1(mod(i + 1., p) + p), f); }
+void main(){ vec2 p = vUv * 2. - 1.; float d = length(p), a0 = atan(p.y, p.x)*0.1591549 + 0.5, n = rn(a0, 9.)*0.6 + rn(a0, 31.)*0.4;   /* a broken front, not a drawn circle */
+  float w = vR.z*(0.6 + 0.8*n), o = 1. - (1. - n)*0.09, e = (d - o + w)/w, edge = e*e*step(0., e)*(1. - smoothstep(o, o + 0.05 + 0.1*vR.x, d))*(0.35 + 0.65*n); float a = clamp(edge, 0., 1.)*vR.y*0.5*(1. - vR.x*0.6); if (a < 0.004) discard; gl_FragColor = vec4(vC * (0.8 + edge*0.6), a); }`;
 
 export class EnvFX {
   constructor(group, o = {}) {
@@ -123,7 +128,8 @@ export class EnvFX {
     this.ringMesh = new THREE.InstancedMesh(rg, this.ringMat, this.rcap); this.ringMesh.count = 0; this.ringMesh.frustumCulled = false; this.ringMesh.renderOrder = 6; this.ringMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(this.ringMesh); this.rhead = 0;
     // ---- blocks (toppling chunks, flying chunks)
     this.bcap = mob ? 900 : 2400; const wt = new THREE.CanvasTexture(windowCanvas()); wt.colorSpace = THREE.SRGBColorSpace; wt.anisotropy = 2;
-    this.blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.85, metalness: 0.05 }), this.bcap);
+    this.blocks = new THREE.InstancedMesh(shardGeometry(this.bcap, 2, true), shardMaterial({ map: wt, tiled: true, glass: false }), this.bcap); this.bmap = wt;   /* ---- BREAK ---- broken blocks: the building's own facade tile outside, concrete inside */
+    { const v = this.blocks.geometry.attributes.aVar.array; for (let i = 0; i < this.bcap; i++) { v[i * 2] = (i * 0.61803) % 1; v[i * 2 + 1] = SHARD.masonry; } }
     this.blocks.count = 0; this.blocks.frustumCulled = false; this.blocks.castShadow = !mob; this.blocks.receiveShadow = true; this.blocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.blocks.setColorAt(0, new THREE.Color(1, 1, 1)); this.blocks.instanceColor.setUsage(THREE.DynamicDrawUsage); group.add(this.blocks);
     this.bfree = new Int32Array(this.bcap); this.bfn = 0; this.bhi = 0; this.bused = 0; this.bdirty = false; this._z = new Float32Array(16);
@@ -137,12 +143,22 @@ export class EnvFX {
     this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this.t = 0;
   }
   setBudget(k) { this.k = k; }
+  clearBlocks() { this.bfn = this.bhi = this.bused = 0; this.blocks.count = 0; this.blocks.instanceMatrix.array.fill(0); this.bdirty = true; }
   // drop everything (a new Destruction takes over, e.g. a tier swap that keeps the FX object): blocks, decals, rings and sprouts of the old world must not linger
   reset() {
-    this.bfn = this.bhi = this.bused = 0; this.blocks.count = 0; this.blocks.instanceMatrix.array.fill(0); this.bdirty = true;
+    this.clearBlocks();
     this.dn = this.dhead = 0; this.decMesh.count = 0; this.dlife.fill(0); this.dheat.fill(0); this.hot = 0;
     this.rl.fill(0); this.ringMesh.count = 0; this._ringDirty = false;
     this.sn = this.shead = 0; this.sprMesh.count = 0; this.sprAlive = 0;
+  }
+
+  /** ---- ONE WORLD ---- every length becomes `K` times what it was, then moves by O: marks on the ground, shock rings and sprouts stay where they are in the picture */
+  rescale(K, O) {
+    const ox = O ? O.x : 0, oy = O ? O.y : 0, oz = O ? O.z : 0, e = this.decMesh.instanceMatrix.array;
+    for (let i = 0; i < this.dn; i++) { const o = i * 16; e[o] *= K; e[o + 2] *= K; e[o + 8] *= K; e[o + 10] *= K; e[o + 12] = e[o + 12] * K + ox; e[o + 13] = e[o + 13] * K + oy; e[o + 14] = e[o + 14] * K + oz; }
+    this.decMesh.instanceMatrix.needsUpdate = true;
+    const L = this.rl; for (let i = 0; i < this.rcap; i++) { const o = i * 12; L[o] = L[o] * K + ox; L[o + 1] = L[o + 1] * K + oy; L[o + 2] = L[o + 2] * K + oz; L[o + 3] *= K; L[o + 4] *= K; }
+    const d = this.sdat; for (let i = 0; i < this.sn; i++) { const o = i * 12; d[o] = d[o] * K + ox; d[o + 1] = d[o + 1] * K + oy; d[o + 2] = d[o + 2] * K + oz; d[o + 3] *= K; }
   }
 
   // ---------------- decals ----------------
@@ -166,6 +182,10 @@ export class EnvFX {
     const a = this.blocks.instanceMatrix.array; a.fill(0, i * 16, i * 16 + 16); a[i * 16 + 15] = 1; this.bfree[this.bfn++] = i; this.bused--; this.bdirty = true;
     if (this.bused === 0) { this.bfn = 0; this.bhi = 0; this.blocks.count = 0; }
   }
+  /** ---- BREAK ---- which way a block shows its facade is part of its shape; hide: drawn by a mesh instead (Breakup), the block only carries the position */
+  /** the city's atlas for the blocks (null: the plain window pattern) */
+  setAtlas(tex) { const m = this.blocks.material; m.map = tex || this.bmap; this.tiled = !!tex; if (!tex) { const t = this.blocks.geometry.attributes.aTile; for (let i = 0; i < this.bcap; i++) { t.array[i * 4] = t.array[i * 4 + 1] = 0; t.array[i * 4 + 2] = t.array[i * 4 + 3] = 1; } t.needsUpdate = true; } }
+  setBlockTile(i, tile) { if (!this.tiled) return; const t = this.blocks.geometry.attributes.aTile, u = tileUV(tile), o = i * 4; t.array[o] = u[0]; t.array[o + 1] = u[1]; t.array[o + 2] = u[2] - u[0]; t.array[o + 3] = u[3] - u[1]; t.needsUpdate = true; }
   setBlockColor(i, r, g, b) { const a = this.blocks.instanceColor.array; a[i * 3] = r; a[i * 3 + 1] = g; a[i * 3 + 2] = b; this.blocks.instanceColor.needsUpdate = true; }
   // ---------------- sprouts ----------------
   sprout(x, y, z, size, r, g, b, life = 70) {

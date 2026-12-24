@@ -17,7 +17,7 @@ exports.start = async function (o = {}) {
   try { fs.writeFileSync(path.join(OUT, 'pids.txt'), String(b.process() && b.process().pid) + '\n'); } catch (e) { /* ignore */ }
   const dev = o.device || 'desktop'; let ctx;
   if (dev === 'iphone') ctx = await b.newContext({ ...devices['iPhone 13'] }); else if (dev === 'iphone-land') ctx = await b.newContext({ ...devices['iPhone 13 landscape'] }); else ctx = await b.newContext({ viewport: o.viewport || { width: 1280, height: 720 } });
-  const page = await ctx.newPage(); const errs = [], warns = [];
+  const page = await ctx.newPage(); page.setDefaultTimeout(180000); /* a picture can take more than the usual 30 s when several tests share the machine */ const errs = [], warns = [];
   page.on('console', (m) => { const t = m.text(); if (IGN.test(t)) return; if (m.type() === 'error') errs.push('console.error: ' + t.slice(0, 300)); else if (m.type() === 'warning') warns.push(t.slice(0, 200)); else if (o.echo) console.log('[page]', t.slice(0, 200)); });
   page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 4).join('|')));
   const t = { b, ctx, page, errs, warns, srv, dev };

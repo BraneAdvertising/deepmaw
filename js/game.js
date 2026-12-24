@@ -1,3 +1,4 @@
+import { warmPlantDepth } from './model_fx.js';
 import { SvBeats } from './svcine.js';
 import { Story, preloadVoice } from './story.js';
 import { BEND } from './bend.js';
@@ -7,14 +8,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { birdsSetup } from './birds.js'; import { dayGrade } from './daylight.js'; import { createUltra, EYE as UEYE } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
 import { World, MOODS, SEA, PLAT } from './world.js';
+import { CityShadow, drawOrder } from './shadowproxy.js';
+import { CityFar } from './cityfar.js';
+import { seaSight } from './farsea.js';   /* OPEN SEA */
 import { City, PITCH } from './city.js';
 import { Entities } from './entities.js';
 import { CMB, tickChunks } from './combat_core.js';            // ---- P1:combat ----
 import { tickTopples, tickHazards } from './combat_world.js';   // ---- P1:combat ----
 import { FX } from './fx.js';
+import { SmokePass } from './smoke_draw.js';   /* SMOKE */
 import { Nukes } from './nuke.js';
 import { BB } from './blackbox.js';
 import { Pad } from './pad.js';
@@ -31,24 +38,41 @@ import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
 import { prepKaiju } from './kaijuModel.js';   /* KAIJU */
 import { formOfR, pvpOpen } from './monster.js';
+import { SeaLife } from './sealife.js';   /* SEALIFE: corals, kelp, fish and the deep's own creatures in every sea world */
+import { SwimSys, warmUnder } from './swim.js';   /* SWIM: swimming and diving in every mode */
+import { warmWater } from './water_spray.js';   /* SEA SPRAY: the spray program, compiled at warm-up */
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
+import { prewarmEvac } from './evac.js';   /* SURVIVAL: the rescue's shaders */
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
-import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
+import { swallowAnim, swallowTick } from './eatfx.js';
+import { meleeTick } from './melee.js'; import { beamBurst } from './blows.js';   /* MELEE */
+import { bodyTick } from './body.js';   /* BODY */
+import { grabsTick } from './melee_grab.js';
+import { meleeClock } from './melee_feel.js'; import { meleeCam, meleeCamReset } from './meleecam.js';
+import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
-import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView } from './indoor.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
+import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
-import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
-import { dangerLevel, warmFlash } from './reactions.js';
+import { milAggro, MIL_ON, SIEGE, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
+import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js';   /* SIEGE: the city's answer, step by step */
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
-import { Endings, registerActions, shownPct, worldDone } from './endings.js';   // ---- CINE ---- match endings + survival evacuation
+import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endings.js';
+import { aimCam } from './aim.js'; import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uCon: { value: 1 }, uExp: { value: 1 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uGrn: { value: new THREE.Vector3(0, 0, 0) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb; uniform vec3 uTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb,uCon,uExp; uniform vec3 uTint,uSh,uHi,uGrn;
+  #ifdef DM_DAY
+  uniform sampler2D tEye; uniform vec2 uEye;
+  #endif
+  varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   vec3 dmSafe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.) : clamp(c, vec3(0.), vec3(64.)); }   /* a NaN / Inf pixel (Apple GPUs, half floats) never reaches the screen */
   void main(){ vec2 c=vUv-0.5; float r=length(c); vec2 off=c*uAb*r*0.02;
@@ -58,7 +82,15 @@ const GRADE = {
     { vec2 px=1.0/vec2(textureSize(tDiffuse,0)); vec3 nb=dmSafe(texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb+texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb)*0.25;
       float ln=dot(nb,vec3(.2126,.7152,.0722)); float k=1.0+0.45*clamp((l-ln)/max(max(l,ln),0.03),-0.3,0.3); col*=k; l*=k; }   /* ---- GFX ---- a light unsharp mask on brightness: texture detail reads at screen size */
   #endif
-    col=mix(vec3(l),col,uSat); col*=uTint;
+    col=mix(vec3(l),col,uSat); col*=uTint*uExp;
+  #ifdef DM_DAY
+    if(uEye.y>0.) col*=mix(1.,clamp(pow(uEye.x/exp(texelFetch(tEye,ivec2(0),0).r),0.78),0.55,1.8),uEye.y);
+  #endif
+    { float g=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); col*=pow(g/0.2,(uCon-1.)*smoothstep(0.0,0.16,g))*mix(uSh,uHi,smoothstep(0.04,0.75,g)); }   /* LIGHT AND AIR: contrast around mid grey, cool shadows, warm lights */
+  #ifdef DM_SHARP
+    { float mg=max(col.r,col.b), gx=max(col.g-mg,0.); col.g-=gx*uGrn.x; col.r+=gx*uGrn.x*0.16; col*=1.-uGrn.y*clamp(gx/max(col.g,1e-3),0.,1.);   /* DAYLIGHT: leaves and grass are olive, not neon */
+      float lb=dot(col,vec3(.2126,.7152,.0722)), bx=max(col.b-max(col.r,col.g),0.); col.b-=bx*uGrn.z*(1.-smoothstep(0.08,0.4,lb)); }   /* and the shade is cool grey, not blue paint */
+  #endif
     col*=1.0-uVig*smoothstep(0.3,0.95,r*1.3);
     col=mix(col,vec3(1.0,0.1,0.06)*max(l,0.25),uHurt*smoothstep(0.15,0.85,r*1.4)*0.75);
     col+=(h(vUv*vec2(1280.,720.)+uTime)-0.5)*0.012;
@@ -69,16 +101,21 @@ export const QUALITY = {
   low: { pr: 0.7, msaa: 0, bloom: false, shadow: 1024, name: 'Low' },
   medium: { pr: 1.0, msaa: 2, bloom: true, ao: true, shadow: 2048, name: 'Medium' },
   high: { pr: 1.5, msaa: 4, bloom: true, ao: true, shadow: 2048, name: 'High' },
+  /* for real graphics cards, off unless chosen: js/ultra.js. Its material variants are chosen when a world is built */
+  ultra: { pr: 1.5, msaa: 2, bloom: true, ao: true, shadow: 4096, aniso: 16, ultra: true, name: 'Ultra' },
   // phone tier (MOBILE_REPORT 6.2). pr = hard cap, prBudget = pixel budget (pr <= sqrt(prBudget / (cssW * cssH))); bloomHalf = bloom works at half the usual size;
   // atlas/aniso/waterSeg/terrainLod are structural (applied when the world is built), the rest switches at runtime (setQuality / governor).
   mobile: { pr: 1.25, prBudget: 450000, msaa: 0, bloom: true, bloomHalf: true, shadow: 1024, atlas: 0.5, aniso: 2, waterSeg: 113, terrainLod: true, lodNear: 100, lodYK: 0, cityK: 1, bldShadow: 'near', entCull: true, entPx: 3, entKeep: 0, entShadow: false, lateSky: true, farClip: true, fpsCap: 60, name: 'Mobile' },
 };
 // defaults for fields a tier does not list (the desktop tiers keep exactly the look they had)
-const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: false, farClip: false, fpsCap: 0 };
-const qcfg = (q) => ({ ...QD, ...(QUALITY[q] || QUALITY.medium) });
+const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: true, farClip: false, fpsCap: 0, ultra: false };
+/* SEA: the first island's sea per level (js/shore.js): 0 the old one, 1 the plain version of the new one, 2 all of it. Chosen when the world is built; ?sea=old|plain|full overrides it */
+const SEAQ = { mobile: 0, low: 0, medium: 1, high: 2, ultra: 2 }, seaOver = (() => { try { const v = new URLSearchParams(location.search).get('sea'); return v === null ? null : ({ old: 0, plain: 1, full: 2 })[v] ?? Math.min(2, Math.max(0, v | 0)); } catch (e) { return null; } })();
+const qcfg = (q) => ({ ...QD, sea: seaOver ?? SEAQ[q] ?? 1, ...(QUALITY[q] || QUALITY.medium) });
 // Governor ladders: level i = base tier + the changes of levels 1..i (cumulative). Level 0 = best. See governor.js.
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
-const LADDER_DESKTOP = [{}, { pr: 0.85 }, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
+const LADDER_DESKTOP = [{}, { pr: 0.85 }, { surf: 0 } /* SURFACES: rooms behind glass, mirrored houses, puddle mirrors */, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
+const LADDER_ULTRA = [{}, { pr: 0.85 }, { ssr: 0 }, { gi: 0 }, { pr: 0.7 }, { surf: 0, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }];   /* ULTRA: resolution first (the temporal filter hides most of it), then the mirrors, the bounce light, and on down the desktop ladder */
 const levelState = (lad, L) => { const s = {}; for (let i = 0; i <= L && i < lad.length; i++) Object.assign(s, lad[i]); return s; };
 // macrotask yield through a MessageChannel (setTimeout(0) is clamped to >= 4 ms once nested); falls back to setTimeout
 const yieldTask = (() => { let ch = null; const q = []; return () => new Promise((res) => { if (typeof MessageChannel === 'undefined') { setTimeout(res, 0); return; } if (!ch) { ch = new MessageChannel(); ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; } q.push(res); ch.port2.postMessage(0); }); })();
@@ -90,8 +127,8 @@ function freeNode(o) {
   if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); } if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k].value; if (v && v.isTexture) v.dispose(); } m.dispose(); } }
 }
 export class Game {
-  constructor(canvas, audio, hud) {
-    this.canvas = canvas; this.audio = audio; this.hud = hud; this.quality = 'medium'; this.pr = 1; this.prCap = 1; this.state = 'boot'; this.t = 0; this.paused = false;
+  constructor(canvas, audio, hud, quality = 'medium') {
+    this.canvas = canvas; this.audio = audio; this.hud = hud; this.quality = quality; this.pr = 1; this.prCap = 1; this.state = 'boot'; this.t = 0; this.paused = false;
     initKinds();
     // WebKit bug 276959: 'high-performance' makes iOS Safari pick a worse path; phones have one GPU anyway
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: isTouchDevice() ? 'default' : 'high-performance', stencil: false });
@@ -103,8 +140,9 @@ export class Game {
     this.attract = false; this.fade = 1; this.fadeTarget = 1; this.projectiles = []; this.swallowAnims = []; this.milList = []; this.milT = 3;
     this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 };
     this.world = null; this.city = null; this.ents = null; this.fx = null; this.destroy = null; this.testHooks();
-    this.tier = 0; this.tierDef = TIERS[0]; this.zoomK = 1; this.scale = new TierRuntime(this); this.cine = new Cine(this); this.endings = new Endings(this); registerActions(this.cine, this.endings); this.sessionId = 0; /* ---- CINE ---- */ // ---- SCALE ---- ascension state: g.tier (public), g.tierDef, g.scale (TierRuntime)
-    this.initPerf(); this.setupComposer(); this.bindInput(); this.setupGovernor(); this.applySize(); this.bindPerfEvents();
+    this.tier = 0; this.tierDef = TIERS[0]; this.zoomK = 1; this.scale = new TierRuntime(this); this.cine = new Cine(this); this.endings = new Endings(this); registerActions(this.cine, this.endings); this.sessionId = 0; this.combo = new Combo(this); /* FRENZY */ /* ---- CINE ---- */ // ---- SCALE ---- ascension state: g.tier (public), g.tierDef, g.scale (TierRuntime)
+    // Build the selected passes once. Replacing them at boot can free programs still linking on Metal.
+    this.initPerf(); this.setupComposer(); this.bindInput(); this.setupGovernor(); this.applySize(); this.applyQuality(); this.bindPerfEvents();
     this.lastTs = 0; this.raf = (ts) => this.frame(ts); requestAnimationFrame(this.raf);
   }
   testHooks() { window.__dm = this; }
@@ -121,21 +159,25 @@ export class Game {
   setAO(on) { this.aoForce = on === undefined ? undefined : !!on; this.setupComposer(); this.applySize(); this.applyLevelState(); }   // ---- AO ---- QA / settings hook: true / false forces it, undefined goes back to the tier + ?ao= rule
   setupComposer() {
     const Q = this.Q || (this.Q = qcfg(this.quality)); const r = this.renderer;
+    r.shadowMap.type = Q.ultra ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;   /* ULTRA: the sign by which every program knows its level (js/ultra_glsl.js); before the passes compile theirs */
     if (this.composer) { for (const p of this.composer.passes) if (p.dispose) p.dispose(); this.composer.renderTarget1.dispose(); this.composer.renderTarget2.dispose(); }   // passes too: every setQuality used to leak the bloom chain (11 textures)
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.msaa });
     this.composer = new EffectComposer(r, rt); this.renderPass = new RenderPass(this.scene, this.camera); this.composer.addPass(this.renderPass);
     // ---- AO ---- depth-only SSAO between the scene and the bloom (needs depth textures on both composer buffers); null = off (low / mobile tier, ?ao=0, or it failed)
-    this.ao = null; if (this.aoForce !== undefined ? this.aoForce : aoWanted(Q)) { this.ao = createAO(this.composer, this.camera, () => { this.ao = null; }); if (this.ao) this.composer.addPass(this.ao); }
+    this.ultra = null; let ul = null; if (Q.ultra && !(this.aoForce === false)) { ul = createUltra(this, this.composer, this.camera, () => { this.ao = null; if (this.ultra) { this.ultra.enabled = false; UL.K.value.x = 0; } }); }   /* ULTRA */
+    this.ao = null; if (ul) { this.ao = ul.ao; this.composer.addPass(this.ao); } else if (this.aoForce !== undefined ? this.aoForce : aoWanted(Q)) { this.ao = createAO(this.composer, this.camera, () => { this.ao = null; }); if (this.ao) this.composer.addPass(this.ao); }
+    this.smokePass = null; if (this.ao) { try { this.smokePass = new SmokePass(this); this.composer.addPass(this.smokePass); } catch (e) { console.warn('smoke pass', e); this.smokePass = null; } }   /* SMOKE: puffs and flames, sorted, soft against the depth of the frame */
+    if (ul) { this.ultra = ul.ul; this.composer.addPass(this.ultra); }   /* ULTRA: after everything that belongs to the scene, before the glow */
     this.bloom = null;
     if (Q.bloom) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.6, 0.95);
       if (Q.bloomHalf) { const sz = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => sz(Math.max(2, w >> 1), Math.max(2, h >> 1)); }   // bloom chain at half the usual size
-      if (this.ao) { const ao = this.ao; Object.defineProperty(this.bloom, 'sourceFromWrite', { get: () => ao.enabled && ao.didSwap }); }   // ---- AO ---- bloom extracts from the AO-free scene (AO dims the ambient light only, not the glow)
+      if (this.ao && !ul) { const ao = this.ao; Object.defineProperty(this.bloom, 'sourceFromWrite', { get: () => ao.enabled && ao.didSwap }); }   // ---- AO ---- bloom extracts from the AO-free scene (AO dims the ambient light only, not the glow)
       { const hp = this.bloom.materialHighPassFilter, src = hp.fragmentShader, A = 'vec4 texel = texture2D( tDiffuse, vUv );';   /* ---- FLICKER ---- the bloom chain blurs one bad pixel into a black block: clean what it reads */
         if (src.includes(A)) { hp.fragmentShader = src.replace(A, A + ' if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.); texel = clamp(texel, vec4(0.), vec4(64.));'); hp.needsUpdate = true; } }
       this.composer.addPass(this.bloom);
     }
-    this.grade = new ShaderPass(Q.fpsCap || this.quality === 'low' ? GRADE : { ...GRADE, defines: { DM_SHARP: 1 } }); this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(Q.fpsCap || this.quality === 'low' ? GRADE : { ...GRADE, defines: Q.ultra ? { DM_SHARP: 1, DM_DAY: 1 } : { DM_SHARP: 1 } }); if (Q.ultra) { const U = this.grade.uniforms; U.tEye = UEYE.tex; U.uEye = UEYE.k; } this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
   }
   // resize() is debounced (150 ms: iOS fires several transient resize events per orientation change); applySize() is the immediate version
   resize() { clearTimeout(this._rsT); this._rsT = setTimeout(() => this.applySize(), 150); }
@@ -152,6 +194,7 @@ export class Game {
   // input
   // ------------------------------------------------------------------
   bindInput() {
+    this.lookK = this.lookK || 1; this.lookY = this.lookY || 1;   /* the look speed and direction settings (js/main.js): mouse and right stick */
     this.pad = new Pad(this);
     const gameKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyC']);
     window.addEventListener('keydown', (e) => {
@@ -172,8 +215,8 @@ export class Game {
     const away = () => { this.keys = {}; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); window.addEventListener('pagehide', away);
     const cv = this.canvas;
-    document.addEventListener('pointerlockchange', () => { this.mouse.locked = document.pointerLockElement === cv; if (!this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
-    document.addEventListener('pointerlockerror', () => { this.lockFail = true; this.mouse.locked = false; });
+    document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was /* a capture that never came about is not a release: the click that asked for it opened the pause menu */ && !this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
+    document.addEventListener('pointerlockerror', () => { if (this._relock) { this._relock = false; return; } this.lockFail = true; this.mouse.locked = false; });
     cv.addEventListener('mousedown', (e) => {
       if (this.touchMode) return; // touch devices drive the game through js/touch.js pointer events
       if (this.state !== 'play' || (this.cine && this.cine.active) /* ---- CINE ---- */) return; this.mouse.down |= 1 << e.button; this.mouse.moved = 0; this.mouse.drag = false;
@@ -194,7 +237,9 @@ export class Game {
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('wheel', (e) => { if (this.state === 'play') { this.zoom = clamp(this.zoom * Math.exp(e.deltaY * 0.001), 0.55, 2.2); e.preventDefault(); } }, { passive: false });
   }
-  requestLock() { if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
+  /** after a cut-scene: the mouse back without a click. A refusal changes nothing (the next click asks again) */
+  relock() { if (this.touchMode || this.paused || document.pointerLockElement) return; this._relock = true; try { const p = this.canvas.requestPointerLock(); if (p && p.then) p.then(() => { this._relock = false; }, () => { this._relock = false; }); } catch (e) { this._relock = false; } }
+  requestLock() { this._relock = false; if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
   setPaused(p) {
     if (this.state !== 'play') return; if (p && this.cine && this.cine.active) return; /* ---- CINE ---- no pause menu over a cut-scene (Escape skips it) */ this.paused = p; this.hud.showPause(p); if (this.audio && this.audio.sfxLevel) this.audio.sfxLevel(p); if (p) { if (this.touch) this.touch.clear(); try { document.exitPointerLock(); } catch (e) {} this.audio.loop('breath', false); } else { this.lockFail = false; this.audio.resume(); }
   }
@@ -202,22 +247,23 @@ export class Game {
   // ------------------------------------------------------------------
   // session building
   // ------------------------------------------------------------------
-  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
+  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.sea, Q.ultra ? 1 : 0, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
   // ---- SCALE ---- public scale API: displayed (logical) height in metres of a monster with local radius R in the current tier; ascend() = QA hook
   dispH(R) { return dispHTier(R, this.tier); }
   ascend(force, opts) { return this.scale.ascend(force, opts); }
   // keepWorld: free the city, entities, fx and monsters but keep the (stateless) World objects (heights, terrain, water, sky, env map): a restart with the same world key skips ~half the build
   teardown(keepWorld) {
     const sc = this.scene, wg = keepWorld && this.world ? this.world.group : null;
+    if (this.sealife) { this.sealife.dispose(); this.sealife = null; }   /* SEALIFE */
     const free = freeNode;   // ---- CITY ---- (body moved to the module-level freeNode: resetSession uses it too)
     // Detach pooled clouds before freeNode visits the scene's shared textures and geometry.
     if (this.nukes) { this.nukes.dispose(); this.nukes = null; }
-    nightOff(); if (this.ents) this.ents.disposeAll();
+    nightOff(); siegeOff(); bounceOff(); lightOff(); if (this.ents) this.ents.disposeAll();
     if (wg) { for (const ch of sc.children.slice()) { if (ch === wg) continue; ch.traverse(free); sc.remove(ch); } }
     else {
       sc.traverse(free);
       if (this.world && this.world.envRT) this.world.envRT.dispose(); if (sc.environment) sc.environment = null;
-      if (this.world && this.world.sun && this.world.sun.shadow.map) this.world.sun.shadow.map.dispose();
+      if (this.world && this.world.sun && this.world.sun.shadow.map) this.world.sun.shadow.map.dispose(); if (this.world && this.world.farSun && this.world.farSun.shadow.map) this.world.farSun.shadow.map.dispose();
     }
     for (const k of KIND_LIST) k.batch = null;
     this.scale.teardown(); // ---- SCALE ---- cancel a pregen, back to tier 0 (kind tables, size hooks, flash)
@@ -242,23 +288,40 @@ export class Game {
   async warmup() {
     try {
       const afterCompile = Story.prewarm(this), r = this.renderer;
+      prewarmEvac(this);
       this.ensureProjMesh();
+      const traffic = this.ents?.traffic;
+      if (traffic?.game) traffic.ensureViz();
       if (r.compileAsync && this.world) {
         // Match the scene pass (linear output, no tone mapping). Canvas programs have different cache keys.
         const t0 = performance.now(), rt = this.composer?.readBuffer, prev = r.getRenderTarget();
-        let wg = null, wf = null, timer, compiled;
+        const temporary = [];
+        let wg = null, timer, compiled;
         try {
           if (rt) r.setRenderTarget(rt);
           try { wg = this.nukes?.warmGroup?.(); if (wg) this.scene.add(wg); } catch (e) { wg = null; }
-          try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; }
+          for (const make of [warmFlash, warmUnder, warmBeam, warmWater, warmHull]) {
+            try {
+              const group = make();
+              this.scene.add(group);
+              temporary.push(group);
+            } catch (e) { console.warn('effect warmup failed', make.name, e); }
+          }
           compiled = await Promise.race([
             r.compileAsync(this.scene, this.camera).then(() => true),
             new Promise(resolve => { timer = setTimeout(() => resolve(false), 8000); })
           ]);
+          // Shadow passes draw the plants without scene fog.
+          const pd = r.compile && warmPlantDepth(), fog = this.scene.fog;
+          if (pd) {
+            this.scene.fog = null;
+            try { r.compile(pd, this.camera, this.scene); }
+            finally { this.scene.fog = fog; pd.geometry.dispose(); }
+          }
         } finally {
           clearTimeout(timer);
           if (rt) r.setRenderTarget(prev);
-          if (wf) this.scene.remove(wf);
+          for (const group of temporary) this.scene.remove(group);
           if (wg) { this.scene.remove(wg); this.nukes._warm = wg; }   // keep the compiled programs alive
         }
         if (this.buildStats) this.buildStats.compile = performance.now() - t0;
@@ -271,19 +334,20 @@ export class Game {
     { const OLD = { magmaw: 'gormaul', voidjaw: 'skritch', bonewraith: 'ferrox' }; if (cfg) { if (cfg.hero && !PALETTES[cfg.hero]) cfg.hero = 'deepmaw'; for (const r of cfg.rivals || []) if (!PALETTES[r.pal]) r.pal = OLD[r.pal] || 'gormaul'; } }   /* saved menus may still name a retired species */
     // The work is sliced into <= ~12 ms chunks (runSliced / the furnish loop) with a MessageChannel yield between them; this.buildStats records the chunk lengths.
     if (this.story) { try { this.story.remove(); } catch (e) { console.error('story', e); } this.story = null; }   /* STORY: end the old chapter (police officers, cruisers, panel) while its Entities still exist: a quit or restart mid-chapter used to dispose them later against the NEW world's Entities */
+    weatherOff(this);   /* WEATHER: the last match's goes, and gives back what it changed */
     const Q = this.Q, yieldUI = () => yieldTask(), bs = (this.buildStats = { slices: 0, maxChunk: 0, maxChunkAt: '', maxStep: 0, maxStepAt: '', compile: 0, t0: performance.now() });
     const reuse = this.world && this.builtKey === this.key(cfg) && this.freshWorld;
     this.cfg = cfg; this.attract = false; this.state = 'loading'; this.fadeTarget = 1;
     this.scale.configure(cfg); // ---- SCALE ----
     if (!reuse && (cfg.startTier | 0) > 0) { await this.scale.buildStart(cfg, progress, yieldUI); } // ---- SCALE ---- ?tier=N: build that tier's world directly
     else if (!reuse) {
-      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK].join('|'), keepW = !!this.world && this.worldKey === wkey;
+      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.sea, Q.ultra ? 1 : 0].join('|'), keepW = !!this.world && this.worldKey === wkey;
       if (this.world) this.teardown(keepW);
       const rng = new RNG(cfg.seed * 7 + 1);
       this._stage = 'world'; progress(0.04, 'Shaping the island…'); await yieldUI();
       const a0 = rng.range(0, TAU); this.a0 = a0;
       if (!keepW) {
-        const W = (this.world = new World(cfg.seed, { mood: cfg.mood, sizeMul: cfg.size, sunAz: cfg.attract ? a0 + 0.95 : undefined, defer: true, waterSeg: Q.waterSeg, terrainLod: Q.terrainLod, scale: Q.cityK })); this.worldKey = wkey;
+        const W = (this.world = new World(cfg.seed, { mood: cfg.mood, sizeMul: cfg.size, sunAz: cfg.attract ? a0 + 0.95 : undefined, defer: true, waterSeg: Q.waterSeg, terrainLod: Q.terrainLod, scale: Q.cityK, sea: Q.sea })); this.worldKey = wkey;
         await this.runSliced(W.buildHeightsGen(), () => progress(0.04 + 0.06 * (W.prog || 0), 'Shaping the island…'));
         await this.runSliced(W.buildGen(this.scene, this.renderer), () => progress(0.1 + 0.1 * (W.prog || 0), 'Shaping the island…'));
       }
@@ -291,8 +355,8 @@ export class Game {
       this._stage = 'city'; progress(0.2, 'Raising the city…'); await yieldUI();
       const nR = Math.max(1, (cfg.rivals || []).length); this.spawnAngles = []; for (let i = 0; i <= nR; i++) this.spawnAngles.push(a0 + (i * TAU) / (nR + 1));
       if (cfg.mode === 'duel') this.spawnAngles = [a0, a0 + Math.PI];
-      this.city = new City(this.world, cfg.seed, { density: cfg.density, spawnAngles: this.spawnAngles }); const C = this.city;
-      await this.runSliced(C.generateGen(), () => progress(0.2 + 0.2 * (C.prog || 0), 'Raising the city…'));
+      this.city = new City(this.world, cfg.seed, { density: cfg.density, rich: this.quality !== 'medium' /* CITY LIFE: more people on the high levels (none on low: LO) */, spawnAngles: this.spawnAngles }); const C = this.city;
+      await this.runSliced(C.generateGen(), () => progress(0.2 + 0.2 * (C.prog || 0), 'Raising the city…')); if (this.world.shore) this.world.shore.quays(C.supers); /* SHORE: no surf at the quays */
       this._stage = 'furnish'; progress(0.4, 'Furnishing every room…'); await yieldUI();
       this.fx = new FX(this.scene, Q); this.nukes = new Nukes(this); /* DESTROY-B4 */ this.fx.setScale(this.H * this.pr, 62 + (this.fovBonus || 0));
       this.grp = new THREE.Group(); this.scene.add(this.grp);
@@ -303,7 +367,7 @@ export class Game {
       this._stage = 'ents'; progress(0.8, 'Populating the streets…'); await yieldUI();
       this.ents = new Entities(this.grp, this.world, this.city, this.fx); this.ents.game = this; this.ents.bindHooks(); /* ---- CARS ---- traffic reaches audio / hud / monsters through this */ this.ents.setView(Q.entCull, Q.entShadow);
       await this.runSliced(this.ents.setupGen(this.city.spawns), () => progress(0.8 + 0.08 * (this.ents.prog || 0), 'Populating the streets…'));
-      this.destroy = new Destruction(this); try { nightSetup(this); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
+      this.destroy = new Destruction(this); try { nightSetup(this); siegeSetup(this); await this.runSliced(bounceGen(this)); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
       this.builtKey = this.key(cfg); this.freshWorld = true;
       // progress denominator ignores far-offshore ships (never edible)
       let ship = 0; for (const k of KIND_LIST) if (k.batch && k.size > 60) for (const e of k.batch.list) ship += e.mass; this.progMass = Math.max(1, this.city.totalMass - ship);
@@ -317,19 +381,24 @@ export class Game {
     progress(0.94, 'Waking the deep…'); await prepKaiju(this);   /* KAIJU: each monster's GLB form, before the warm-up compile (the title screen's hero too) */
     this.applyQuality(); if (this.governor) this.governor.reset();
     this._stage = 'compile'; progress(0.96, 'Compiling shaders…'); await yieldUI();
+    if (this.sealife) { this.sealife.dispose(); this.sealife = null; } if (!cfg.attract) { try { this.sealife = new SeaLife(this); } catch (e) { console.error('sealife', e); this.sealife = null; } }   /* SEALIFE: made before the warm-up so its shaders compile behind the loading screen */
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     if (!this.nukes && this.fx) this.nukes = new Nukes(this);   /* a game started in a later tier (?tier=N, story chapters with startTier) is built by scale.buildStart, which made no blast rig: its atomic blasts had no cloud at all */
+    try { weatherSetup(this); } catch (e) { console.error('weather', e); }   /* WEATHER: before the warm-up, which compiles it */
+    try { birdsSetup(this); } catch (e) { console.error('birds', e); }   /* gulls round a giant: before the warm-up, which compiles them */
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
   resetSession(cfg) { if (cfg && cfg.story) preloadVoice(this, cfg.story); /* STORY:voice */
+    if (this.swim) { this.swim.dispose(); this.swim = null; }   /* SWIM */
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
-    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */
+    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
-      const ang = this.spawnAngles[i], sR0 = cfg.startR ?? START_R, r = W.coastR(ang) - 2.5 + 62.5 * Math.pow(skR(sR0), 1.5) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
+      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : rv && cfg.mode === 'duel' && cfg.apart > 0 && this.tier === 0 ? cfg.apart / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
+      const ang = near ? this.spawnAngles[0] + near : this.spawnAngles[i], r = W.coastR(ang) - 2.5 + (cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? Math.min(62.5 * Math.pow(skR(sR0), 1.5), 0.6 * sR0) /* 'Right away': everybody rises in the shallows, where rivals fight with footwork (js/duel.js); from 60 m out they swam for part of the first fight (R 8: 8-9 s of the first 40, now 0-2.5) */ : 62.5 * Math.pow(skR(sR0), 1.5)) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
       if (this.tier > 0) { const t = this.scale.startSpot(i, !isP, diff); x = t.x; z = t.z; yaw = t.yaw; sR = t.R; } // ---- SCALE ---- a ?tier=N session starts at that tier's spawn / start size
       if (rv && this.tier === 0) sR = Math.max(0.04, sR * clamp(+rv.size || 1, 0.25, 4));   // Free Play: the rival's own starting size (x the hero's)
       const m = new Monster(this, { id: i, pal, player: isP, x, z, yaw, startR: sR, intro: isP ? 3.4 : 3.4 + i * 0.4 });
@@ -341,7 +410,8 @@ export class Game {
     else this.player = mk(guest ? 1 : 0, cfg.hero || 'deepmaw', true);
     (cfg.rivals || []).forEach((rv, i) => mk(guest && cfg.mode !== 'survival' ? 0 : i + 1, rv.pal, false, rv.diff, rv));
     this.player.spawnAng = this.spawnAngles[this.player.id]; if (this.tier > 0) this.scale.afterStart(this.monsters); // ---- SCALE ----
-    this.camYaw = this.player.yaw; this.camPitch = 0.34; this.zoom = 1; this.camSmooth = 0; this.camCur = null; this.lastTier = 0; this.hud.reset && this.hud.reset(this);
+    if (cfg.carry) Story.applyCarry(this);   /* STORY: the size and abilities the hero brings from the last chapter */
+    this.camYaw = this.player.yaw; this.camPitch = 0.34; this.zoom = 1; meleeCamReset(); this.camSmooth = 0; this.camCur = null; this.lastTier = 0; this.hud.reset && this.hud.reset(this);
     this.camPos.set(this.player.x, 6, this.player.z); this.camTarget.set(this.player.x, 2, this.player.z);
     this.milList.length = 0; this._milResp = 0;
   }
@@ -354,20 +424,20 @@ export class Game {
   }
   // SOCIAL: feed the score the hero's stage (social.stage of R and tier) and the combat pressure; also called by begin() so a new game starts in ITS stage, never the previous game's
   pushScene() { const P = this.player; if (!P || !this.world) return; const sc = this._scene || (this._scene = { stage: 0, form: 0, tier: 0, danger: 0, mood: 'day' }), T = this.tier | 0; sc.stage = socialStage(P.R, T); sc.form = P.model.form | 0; sc.tier = T; sc.danger = dangerLevel(this); sc.mood = this.world.moodKey; this.audio.setScene(sc); }
-  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.story) this.story.remove(); this.story = this.cfg && this.cfg.story ? new Story(this) : null; /* STORY (js/story.js): started at the end of begin() */ if (this.hud && this.hud.modeLabel) this.hud.modeLabel(this); /* STORY: chapter title in the HUD mode label */ if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); if (this.story) this.story.begin(); beginEntrances(this); /* ENTRANCE: after every start position is final */ }
+  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.story) this.story.remove(); this.story = this.cfg && this.cfg.story ? new Story(this) : null; /* STORY (js/story.js): started at the end of begin() */ if (this.hud && this.hud.modeLabel) this.hud.modeLabel(this); /* STORY: chapter title in the HUD mode label */ if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); if (this.story) this.story.begin(); beginEntrances(this); /* ENTRANCE: after every start position is final */ if (this.swim) this.swim.dispose(); this.swim = new SwimSys(this); /* SWIM: after Story.begin (chapter 7 brings its own) */ }
 
   // ------------------------------------------------------------------
   // hooks used by monsters / destruction
   // ------------------------------------------------------------------
   sfx(name, x, z, vol = 1, R = 1, src = null) { if (this.state !== 'play' && !this.attract) return; this.audio.play(name, x, z, vol, R, src); }
   feedAdd(m, name, n = 1) { if (!m.isPlayer) return; this.feedAgg.set(name, (this.feedAgg.get(name) || 0) + n); if (name === 'Building chunk') this.hud.feel?.chunk(this, m); }
-  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); if (this.story) this.story.onEat(e); /* STORY: chapter goals count what the hero swallows */ } }
+  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.combo.eat(m, e.chunk ? e.mass : m.lastGain); /* FRENZY: what the meal added to the hero (gain() leaves it in lastGain; a shed chunk is plain mass) */ this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); if (this.story) this.story.onEat(e); /* STORY: chapter goals count what the hero swallows */ } }
   onAbility(m, id, L) {
     if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; if (id === 'roar' && L === 1) { showNukeUnlock(this); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 7, 1.4, 0xd8ff3a); return; } this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('levelup', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
   }
   onEvolve(m, f) {
     if (this.state !== 'play' || f <= (m.maxForm ?? -1)) return; m.maxForm = f; const nm = m.pal.forms[f] || '', big = m.R;
-    this.fx.flash(m.x, m.y + big * 1.3, m.z, big * 5, 0xffffff); this.fx.glow(m.x, m.y + big * 1.4, m.z, big * 7, 1.2, m.pal.glowHex);
+    this.fx.flash(m.x, m.y + big * 1.3, m.z, big * 5, 0xffffff); this.fx.glow(m.x, m.y + big * 1.4, m.z, big * 7, 1.2, m.pal.glowHex, 1);
     this.fx.ring(m.x, m.y + 0.4, m.z, big * 9, m.pal.glowHex, 1.3); this.fx.ring(m.x, m.y + 0.4, m.z, big * 5, 0xffffff, 0.9); this.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(6, big * 0.5), 26, m.pal.glowHex);
     m.roarT = 1.4; this.sfx('roar', m.x, m.z, 1, big, m); this.sfx('unlock', m.x, m.z, 0.8, big);
     if (m.isPlayer) { this.fx.addShake(1.6); this.slowT = 1.1; this.audio.play('tier', null, null, 1); if (this.hud.feel) this.hud.feel.evolve(this, m, f, nm); else { this.hud.banner && this.hud.banner(`EVOLVED — ${nm.toUpperCase()}`); this.hud.toast('EVOLUTION', `${m.name} has become ${nm}`, 'ability'); } this.hud.setForm && this.hud.setForm(m); }
@@ -384,8 +454,8 @@ export class Game {
     m._prevR = R;
   }
   onBuildingGone(b, m) { this.stats.bldgs++; this.hud.feel?.bld(this, b, m); if (b.ny >= 14 && m && m.isPlayer) this.hud.toast('TOWER DEVOURED', `${b.ny} floors reduced to rubble`, 'tier'); }
-  onCollapse(b, n) { this.stats.collapses++; if (n > 600 && this.player && Math.hypot(this.player.x - b.cx, this.player.z - b.cz) < 400) this.hud.banner && this.hud.banner('STRUCTURAL COLLAPSE'); }
-  crush(e, m) { this.ents.remove(e); if (!e.chunk) this.eatenMass += e.mass; { const sk = skR(m ? m.R : 1.1); if (e.size > 0.15 * sk) this.fx.dust(e.x, e.y, e.z, Math.max(0.6 * sk, e.size), 1); } }   // ---- SMALL START ---- dust minimum scales with a small monster
+  onCollapse(b, n) { siegeFall(this, b, n); this.stats.collapses++; if (n > 600 && this.player && Math.hypot(this.player.x - b.cx, this.player.z - b.cz) < 400) this.hud.banner && this.hud.banner('STRUCTURAL COLLAPSE'); }
+  crush(e, m) { this.ents.remove(e); if (!e.chunk && !e.k.sea) this.eatenMass += e.mass;   /* sea life is not world progress */ { const sk = skR(m ? m.R : 1.1); if (e.size > 0.15 * sk) this.fx.dust(e.x, e.y, e.z, Math.max(0.6 * sk, e.size), 1); } }   // ---- SMALL START ---- dust minimum scales with a small monster
   // two atomic beams that cross: a knot of light grows where they meet, then an atomic explosion injures everything inside its radius (both monsters included)
   breathClash(dt) {
     const M = this.monsters, C = this.clash || (this.clash = { t: 0, cd: 0 }); C.cd = Math.max(0, C.cd - dt); let hit = false;
@@ -400,7 +470,7 @@ export class Game {
     if (!hit) { C.t = Math.max(0, C.t - dt * 2); return; }
     C.t += dt; const k = Math.min(1, C.t / 0.9), R = C.a.R + C.b.R;
     this.fx.glow(C.x, C.y, C.z, R * (0.9 + 2.6 * k), 0.12, 0xffffff, 2.6); this.fx.sparks(C.x, C.y, C.z, Math.min(5, R * 0.35), 3 + (4 * k | 0), 0xbfefff); if (k > 0.4) this.fx.shock(C.x, C.y, C.z, R * (1 + 2 * k), 0.25, 0xcfeeff, 0.35, 0.1);
-    if (C.t >= 0.9) { C.t = 0; C.cd = 7; this.atomic(C.x, C.y, C.z, R, C.a, C.b); }
+    if (C.t >= 0.9) { C.t = 0; C.cd = 7; if (!(C.big <= this.elapsed && this.elapsed - C.big < 100) && (C.a.hp < 0.5 || C.b.hp < 0.5 || C.a.nukeT > 0 || C.b.nukeT > 0 || !(C.a.isPlayer || C.b.isPlayer || C.a.brain || C.b.brain))) { C.big = this.elapsed; this.atomic(C.x, C.y, C.z, R, C.a, C.b); } else beamBurst(this, C, R); }   /* FIGHT: the atomic clash is a rare thing, for the end of a fight; between two of them the knot of light bursts and throws both back */
   }
   /** an atomic explosion: two beams meeting (a, b = the two monsters) or a charged breath landing (o.nuke: a = the caster, who is spared) */
   atomic(x, y, z, R, a, b, o) {
@@ -416,7 +486,7 @@ export class Game {
     }
     // the destruction (js/nuke.js): everything inside `core` is erased, things out to 1.3 rad are thrown back
     if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core, nuke ? y : null); D.juice(3, x, z, a);
-    const out = rad * 1.3;
+    const out = rad * 1.3; if (this.sealife && this.sealife.lev) this.sealife.lev.blast(a, x, y, z, out);   /* the hunters of the sea */
     for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (nuke && m === a)) continue; let dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > out + m.R) continue;
       if (nuke && atomicKill(this, m, a, d, core)) continue;   /* STORY:atomic a charged breath on a DOWNED kaiju melts it down (cfg.atomicKill only: js/atomic_kill.js) */
       if (d < 0.3 * m.R) { const ax = a ? m.x - a.x : 1, az = a ? m.z - a.z : 0, al = Math.hypot(ax, az) || 1; dx = ax / al * d; dz = az / al * d; if (!a || al < 0.01) { dx = d; dz = 0; } }   /* dead-centre hit: push away from the caster */
@@ -440,7 +510,7 @@ export class Game {
   sndHush(m, pre) { const A = this.audio, P = this.player; if (!A.hush || !this.sndOk()) return; if (m === P || (P && Math.hypot(P.x - m.x, P.z - m.z) < 12 * m.R + 12 * P.R + 60)) A.hush(pre, 2.4); }
   sndLaser(m) { const A = this.audio; if (A.nukeLaser && this.sndOk()) A.nukeLaser(m.x, m.z); }
   blast(e, m) {
-    const sz = e.size; this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
+    const sz = e.size; if (!e.k.sea) this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
     this.destroy.entBlast(e, m); // DESTROY-B4: fuel / vehicles / electrics explode (chain), plants burn
     const bk = skR(m.R); this.fx.flash(e.x, e.y + sz * 0.4, e.z, Math.max(2 * bk, sz), 0xffe0a0); this.fx.fire(e.x, e.y, e.z, Math.max(1 * bk, sz * 0.4), 3); this.fx.smoke(e.x, e.y + sz * 0.5, e.z, Math.max(1.5 * bk, sz * 0.6), 2); this.fx.sparks(e.x, e.y + sz * 0.4, e.z, Math.min(4, sz * 0.4), 6);   // ---- SMALL START ---- minimum blast sizes scale with a small monster
     if (sz > 2) this.fx.burstDebris(e.x, e.y + sz * 0.4, e.z, sz * 0.5, Math.min(8, 3 + sz), [e.tint || 0x777777, 0x333333, 0x998877], 6); if (sz > 2.5) this.sfx('boom', e.x, e.z, clamp(sz / 10, 0.3, 1), 1);
@@ -448,10 +518,10 @@ export class Game {
   }
   swallow(a, o) {
     if (o.swallowed) return; if (this.net && this.net.guest && !this.net.allowSwallow) return; /* online guest: swallows come from the host's PC */ o.swallowed = true; o.alive = false; o.in.x = o.in.z = 0; if (o.human) o.deathMsg = `${a.name} swallowed you whole.`; this.stats.kills += a.isPlayer ? 1 : 0; a.kills++;
-    a.massTarget += o.mass * 0.9; a.score += o.mass; this.swallowAnims.push(swallowAnim(this, a, o));   /* ---- EAT FX ---- clamp, lift, shake, gulp (eatfx.js) */
+    a.massTarget += o.mass * 0.9; a.score += o.mass; if (a.isPlayer) this.combo.swallow(a, o); /* FRENZY */ this.swallowAnims.push(swallowAnim(this, a, o));   /* ---- EAT FX ---- clamp, lift, shake, gulp (eatfx.js) */
     this.fx.flash(a.mouthPos.x, a.mouthPos.y, a.mouthPos.z, a.R * 3, 0xffe8c0); this.fx.ring(a.x, a.y + 0.5, a.z, a.R * 5, a.pal.glowHex, 0.9); this.sfx('chomp', a.x, a.z, 1, a.R); if (o.palKey === 'gormaul') this.sfx('apedeath', o.x, o.z, 1, o.R); a.eatT = 1; /* ---- EAT FX ---- the swallow sound plays at the gulp and the roar after it (swallowTick) */
     if (a.isPlayer || o.isPlayer) { this.fx.addShake(1.3); this.hud.feel?.swallowed(this, a, o); }
-    this.hud.toast(a.isPlayer ? `${o.name} DEVOURED` : `${a.name} DEVOURED ${o.isPlayer ? 'YOU' : o.name}`, a.isPlayer ? 'You swallowed your rival whole' : '', 'swallow');
+    this.hud.toast(a.isPlayer ? `${o.name} ${a.palKey === 'ferrox' ? 'HARVESTED' : 'DEVOURED'}` : `${a.name} ${a.palKey === 'ferrox' ? 'HARVESTED' : 'DEVOURED'} ${o.isPlayer ? 'YOU' : o.name}`, a.isPlayer ? a.palKey === 'ferrox' ? 'Melted down in your furnace' : 'You swallowed your rival whole' : '', 'swallow');
   }
   killProjectilesNear(x, y, z, r) { for (let i = this.projectiles.length - 1; i >= 0; i--) { const p = this.projectiles[i]; if (Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - y) < r) { this.explodeProjectile(p, false); this.projectiles.splice(i, 1); } } }
   projectilesNear(x, z, r) { for (const p of this.projectiles) if (Math.hypot(p.x - x, p.z - z) < r) return true; return false; }
@@ -500,14 +570,14 @@ export class Game {
     const burst = this._milResp && T - this._milResp < 14 ? 3 : 1;              // the first seconds of a response spawn several units per tick
     const count = (name) => this.milList.filter((e) => e.k.name === KINDS[name].name).length;
     const want = { jeep: Math.min(8, 2 + Math.floor(R * 0.4)), tank: hos.length ? Math.min(9, Math.floor(Rh / 2.2)) : 0, sam: Rh >= 6 ? Math.min(4, Math.floor(Rh / 6)) : 0, heli: Rh >= 5 ? Math.min(5, Math.floor(Rh / 5)) : 0, jet: Rh >= 10 ? Math.min(3, Math.floor(Rh / 12) + 1) : 0 };
-    if (T < 18) want.jeep = Math.min(want.jeep, 1);
+    if (T < 18) want.jeep = Math.min(want.jeep, 1); const sg = siegeMode(this); let col = null; if (sg && Rh < SIEGE.gunship && want.heli) { want.heli = 0; want.tank++; }   /* SIEGE: the gunships are a step of their own; until then one more tank */
     const near = lv.length ? lv[(Math.random() * lv.length) | 0] : this.player, tgt = hos.length ? hos[(Math.random() * hos.length) | 0] : near, nodes = this.city.nodeList || [...this.city.roadNodes.values()];
     const pick = (c, lo, hi) => { for (let i = 0; i < 20; i++) { const n = nodes[(Math.random() * nodes.length) | 0]; if (!n) return null; const d = Math.hypot(n.x - c.x, n.z - c.z); if (d > lo && d < hi && n.adj && n.adj.length) return n; } return null; };
     for (const name of ['jeep', 'tank']) {
       const c = name === 'tank' ? tgt : near;
       for (let k = 0; k < (name === 'tank' ? burst : 1) && count(name) < want[name]; k++) {
-        const n = name === 'tank' ? pick(c, 120 + c.R * 6, 320 + c.R * 14) : pick(c, 40 + c.R * 4, 280 + c.R * 12); if (!n) break; const nx = n.adj[(Math.random() * n.adj.length) | 0];
-        const e = this.ents.add(name, n.x, PLAT + 0.04, n.z, { drive: { a: n, b: nx, t: 0, v: 0, lane: 1 }, yaw: Math.atan2(nx.x - n.x, nx.z - n.z) }); if (e) this.milList.push(e);
+        const n = name === 'tank' ? (sg && col) || (col = pick(c, 120 + c.R * 6, 320 + c.R * 14)) /* SIEGE: a column: they come up the same street, one behind the other */ : pick(c, 40 + c.R * 4, 280 + c.R * 12); if (!n) break; const nx = n.adj[name === 'tank' && sg ? 0 : (Math.random() * n.adj.length) | 0];
+        const e = this.ents.add(name, n.x, PLAT + 0.04, n.z, { drive: { a: n, b: nx, t: name === 'tank' && sg ? 58 - 14 * k : 0, v: 0, lane: 1 }, yaw: Math.atan2(nx.x - n.x, nx.z - n.z) }); if (e) this.milList.push(e);
       }
     }
     if (count('sam') < want.sam) { const n = pick(tgt, 130 + tgt.R * 6, 340 + tgt.R * 12); if (n) { const e = this.ents.add('sam', n.x + 6, PLAT + 0.1, n.z + 6, { drive: { a: n, b: n.adj[0], t: 0, v: 0, lane: 1 } }); if (e) { e.parked = true; e.ai = 'tank'; this.milList.push(e); } } }
@@ -515,7 +585,7 @@ export class Game {
       const n = pick(tgt, 150 + tgt.R * 8, 420 + tgt.R * 14); let x, z; if (n) { x = n.x + 8; z = n.z + 8; } else { const a = Math.random() * TAU, d = 150 + tgt.R * 8; x = tgt.x + Math.cos(a) * d; z = tgt.z + Math.sin(a) * d; }
       const e = this.ents.add('heli', x, this.ents.groundY(x, z) + 0.3, z, {}); if (e) this.milList.push(e);
     }
-    if (count('jet') < want.jet && Math.random() < 0.5) { const a = Math.random() * TAU, d = 900; const x = tgt.x + Math.cos(a) * d, z = tgt.z + Math.sin(a) * d; const e = this.ents.add('jet', x, 70 + tgt.R * 4, z, { yaw: Math.atan2(tgt.x - x, tgt.z - z) }); if (e) { e.spd = 110; this.milList.push(e); } }
+    if (count('jet') < want.jet && Math.random() < 0.5) { const a = Math.random() * TAU, d = 900; const x = tgt.x + Math.cos(a) * d, z = tgt.z + Math.sin(a) * d; const e = this.ents.add('jet', x, (sg ? 46 + tgt.R * 3 : 70 + tgt.R * 4), z, { yaw: Math.atan2(tgt.x - x, tgt.z - z) }); if (e) { e.spd = 110; this.milList.push(e); } }
   }
 
   // ------------------------------------------------------------------
@@ -576,6 +646,7 @@ export class Game {
     // ---- SCALE ---- ascension: the game clock slows during the cinematic, the runtime runs on real dt and (between steps, before anything caches world refs) may swap the tier
     const rdt = dt; if (this.scale.cin) dt *= this.scale.timeScale; this.scale.update(rdt);
     if (this.cine && this.cine.active) { this.cine.update(rdt); dt *= this.cine.timeScale; } // ---- CINE ---- the cut-scene clock runs on real time; the world runs at the scene's time scale (slow motion)
+    dt *= meleeClock(this, rdt);   /* MELEE: hit-stop and slow motion of a big bite; 1 online, in cut-scenes and while ascending */
     this.t += dt; this.elapsed += dt; const P = this.player, mons = this.monsters;
     // input
     if (this.net) this.net.preStep(dt);
@@ -587,14 +658,16 @@ export class Game {
       const sy = Math.sin(this.camYaw), cy = Math.cos(this.camYaw); P.in.x = sy * fz - cy * fx; P.in.z = cy * fz + sy * fx; P.in.look = fx;   // camera right = (-cos yaw, 0, sin yaw): D / stick-right move to the screen's right (the old signs were mirrored)
       P.in.breath = !!(k.KeyF || (this.mouse.locked && (this.mouse.down & 2))); P.faceYaw = this.camYaw;   /* the beam, and the charged breath, aim where the camera looks */
       if (this.touchMode && this.touch && this.touch.breath) P.in.breath = true; // BREATH thumb button (hold)
-      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6, 0.05, 1.35); this.lastMouseT = this.t; } }
-      this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, 0.05, 1.35);
+      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8 * this.lookK; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
+      this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, this.pitchLo ?? 0.05, 1.35);
     }
     if (this.scale.cin && P) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; } // ---- SCALE ---- input is locked while ascending
     if (this.cine && this.cine.active) this.cine.input(P); // ---- CINE ---- input is locked during a cut-scene (the scene may steer the hero)
-    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
+    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032 * this.lookK; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
+    if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
+    meleeTick(this, dt); grabsTick(this, dt); bodyTick(this, dt);   /* MELEE: clinches: tether, tear and the exact contact, on the final poses */
     // swallow animations
     for (let i = this.swallowAnims.length - 1; i >= 0; i--) {
       if (swallowTick(this, this.swallowAnims[i], dt)) this.swallowAnims.splice(i, 1);   /* ---- EAT FX ---- */
@@ -604,29 +677,29 @@ export class Game {
     const live = this.liveMons(); let maxR = 1; for (const m of live) maxR = Math.max(maxR, m.R);
     tickTopples(this, dt); tickHazards(this, dt); this._chT = (this._chT || 0) - dt; if (this._chT <= 0) { this._chT = 1; tickChunks(this); }   // ---- P1:combat ---- knock-overs, creature attacks, stale shed chunks
     this.ents.update(dt, this.t, { game: this, monsters: live, maxR, fire: (type, from, target, shooter) => this.fire(type, from, target, shooter) });
-    this.destroy.tick(dt); nightTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
+    this.destroy.tick(dt); nightTick(this, dt); siegeTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
     const f = (this.coop && this.coop.focus()) || (P && P.alive ? P : (live[0] || P));   /* co-op: a spectator follows the teammate */
     this.city.processBuildQueue(this.quality === 'low' ? 3 : 5, this.fx, f.x, f.z);
     this.destroy.afterBuild(); // DESTROY-B4: scorch tint on freshly rebuilt sections
     this.fx.update(dt, this.world, this.city, (x, z) => this.ents.groundY(x, z)); if (this.nukes) this.nukes.update(dt);
     (this.waterfx || (this.waterfx = new WaterFX(this))).update(dt); // ---- P1:water ----
     // feed flush
-    this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : k + 's') : k}`); } this.feedAgg.clear(); }
+    this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : /shelf$/i.test(k) ? k.slice(0, -1) + 'ves' : /(ch|sh|x)$/i.test(k) ? k + 'es' : /^rubble$/i.test(k) ? k : k + 's') : k}`); } this.feedAgg.clear(); }
     this.updateCamera(dt);
     // world visuals
-    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R);
+    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R + seaSight(this.world, f.x, f.z)); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); weatherTick(this, dt); /* WEATHER */ if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
     // audio
-    this.audio.setListener(this.camera.position.x, this.camera.position.z, this.camYaw, this.camera.position.y * 0.05 + f.R * 0.5);
+    this.listen(f);
     this.audio.loop('breath', !!(P && P.alive && P.breathOn), P && P.x, P && P.z, P && P.R); if (this.audio.ambient) this.audio.ambient(P, dt); if (this.audio.survTick && P && P.human) this.audio.survTick(this, P, dt); if (this.svBeats && P && P.human) this.svBeats.tick(); /* SPOTTED / LOST YOU beats (svcine.js) */   /* SURVIVAL: feet, breath, heartbeat, spotted / lost */
     { const op = this.state === 'play' && this.cfg.mode !== 'survival' && this.monsters.filter((m) => m.alive && !m.human).length > 1 && pvpOpen(this); if (op && this._pvpWas === false) this.audio.play('pvp', null, null, 1); this._pvpWas = !!op; }   /* the monsters may now fight each other */ if (this.audio.score) this.audio.score(P, this.tier, this.cfg.mode === 'survival');
     // air-raid siren: one per city, mounted on its clock tower (else the lighthouse / observation tower); sounds once a monster is big enough to alarm the city (military on or off) and until the tower is eaten
     this._airT = (this._airT || 0) - dt; if (this._airT <= 0 && this.audio.airraid) { this._airT = 0.5; const C = this.city || this; if (C._airK === undefined) C._airK = [KINDS.clocktower, KINDS.lighthouse, KINDS.obstower].find((k) => k && k.batch && k.batch.list.some((e) => e.alive && !e.abs)) || null; const K = C._airK, L = K && K.batch ? K.batch.list : null; let b = null, bd = 1e18;
       if (L && P && (this.tier > 0 || live.some((m) => m.R >= 2))) for (const e of L) { if (!e.alive || e.abs) continue; const d = (e.x - P.x) ** 2 + (e.z - P.z) ** 2; if (d < bd) { bd = d; b = e; } }
-      this.audio.airraid(!!b && this.state === 'play', b ? b.x : 0, b ? b.z : 0); }
+      this.audio.airraid(airRaid(this, !!b) && !!b && this.state === 'play', b ? b.x : 0, b ? b.z : 0); }
     this.pushScene(); // SOCIAL: music stage from the hero's size, danger = engaged military / incoming fire / rival
     // mode logic
     if (this.endings) this.endings.tick(this, dt); // ---- CINE ---- finale pre-triggers (the last swallow plays in slow motion), survival evacuation, scene fx
-    this.checkEnd(dt);
+    this.checkEnd(dt); this.combo.tick(dt); /* FRENZY: timer + HUD */
     this.hud.update(this, dt);
   }
   stepAttract(dt) {
@@ -642,6 +715,8 @@ export class Game {
     this.world.setFog(1.98 / (700 + 90 * R) * 1.3); this.world.update(dt, this.t, cam, { x: p.x, y: p.y + R, z: p.z }, R);
     this.audio.setListener(cam.position.x, cam.position.z, 0, 5);
   }
+  /** the audio listener = the camera; distances are measured against the chase arm (>= 5 radii of the followed monster), so sound falls off alike at every tier (audio.js att) */
+  listen(f) { const c = this.camera.position; this.audio.setListener(c.x, c.z, this.camYaw, c.y * 0.05 + f.R * 0.5, c.y - f.y, Math.max(this.camDist || 0, 5 * f.R), f.R); }
   updateCamera(dt, still) {
     const P = this.player, cam = this.camera; if (!P) return; if (this.cine && this.cine.active && this.cine.camera(cam, dt)) { indoorView(this, null); return; } /* ---- CINE ---- the cut-scene owns the camera */ const R = P.R; const f = (this.coop && this.coop.focus()) || (P.alive ? P : (this.liveMons()[0] || P));   /* co-op: the spectator camera follows the teammate */
     const sk = skU(R), U = UNIT.u, distBase = (4.8 * R + 5.5 * sk) * this.zoom * (this.camK || 1) * (P.human ? 0.62 : 1) /* SURVIVAL: a person is filmed from closer */ * (1 + 0.15 * smoothstep(0, 1, P.anim.breath));
@@ -658,22 +733,27 @@ export class Game {
       desired.set(P.x + Math.sin(a) * d, Math.max(SEA + 0.9 * sk, 0.35 * R + 1.0 * sk + u * R * 1.2), P.z + Math.cos(a) * d); this.camYaw = P.yaw; this.camDist = distBase; this.camSmooth = 1.3; this.camCur = null;
     } else {
       look.set(tgt.x, tgt.y + 0.1 * R, tgt.z);
-      const pe = this.camPitch, cp = Math.cos(pe), sp = Math.sin(pe), d = this.camDist; const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+      const MC = meleeCam(this, P, f, tgt, this.camDist, this.camPitch, dt), my = this.camYaw + MC.off;   /* MELEE: a bite and a meal are seen from the flank (js/meleecam.js); steering keeps camYaw */
+      let pe = MC.pitch, cp = Math.cos(pe), sp = Math.sin(pe); const d = MC.d; const fx = Math.sin(my), fz = Math.cos(my); const t0x = tgt.x, t0y = tgt.y, t0z = tgt.z; if (tgt.mx) { tgt.x += tgt.mx; tgt.y += tgt.my; tgt.z += tgt.mz; look.set(tgt.x, tgt.y + 0.1 * R, tgt.z); }
       let dd = d; // arm collision for small monsters
-      const camR = 45 * U;   // ---- CITY ---- BASE3 tested the camera arm against buildings only for R < 9; the new landmark towers (up to ~200 m) put the camera of an R 10..40 monster inside a tower, so the test runs up to R 45
+      const armM = !P.human && !this.uwCam, camR = armM ? 0 : 45 * U;   // ---- CITY ---- BASE3 tested the camera arm against buildings only for R < 9; the new landmark towers (up to ~200 m) put the camera of an R 10..40 monster inside a tower, so the test runs up to R 45
       if (R < camR) { const N = 24, pad = 0.55 * sk + 0.2 * R; for (let i = 1; i <= N; i++) { const t = i / N, x = tgt.x - fx * cp * d * t, y = tgt.y + sp * d * t, z = tgt.z - fz * cp * d * t; if (this.city.camSolidAt(x, y, z) || this.city.camSolidAt(x - fz * pad, y, z + fx * pad) || this.city.camSolidAt(x + fz * pad, y, z - fx * pad)) { dd = Math.max(1.2 * Math.max(sk, 0.1) + 1.2 * R, d * t - pad * 2.2); break; } } }
       { const pa = this._armDd; if (pa !== undefined && pa < dd) dd = Math.min(dd, pa + (dd - pa) * (1 - Math.exp(-5 * dt))); this._armDd = dd < d - 0.01 ? dd : undefined; } // a wall hit still snaps the arm in at once, but a release eases out: an arm that flips hit/miss every frame at a building edge used to strobe the camera by +-30 m
+      if (armM) { const A = armTick(this, tgt, fx, fz, pe, d, R, dt, canCut(this)); pe = A.pitch ?? pe; cp = Math.cos(pe); sp = Math.sin(pe); dd = A.dd > 0.985 * d ? d : A.dd; } else armReset();   /* js/camarm.js: over, in, or cut open */
       if (F && F.kickMul !== 1 && dd === d) { const kd = d * F.kickMul; if (R >= camR || !this.city.camSolidAt(tgt.x - fx * cp * kd, tgt.y + sp * kd, tgt.z - fz * cp * kd)) dd = kd; } // kick pull-back is applied AFTER the arm-collision test (never fed into it, so it cannot flip hit/miss and pop the camera) and only where the kicked spot is clear
       if (IK > 0) dd = indoorArm(this, d, dd, pe, tgt.y, IK);   /* ---- HOUSE ---- */
       desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd); if (IK > 0) indoorShoulder(desired, look, fx, fz, IK);
       if (R < camR && IK < 0.5 && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
-      const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.city.groundY(desired.x, desired.z), SEA) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
+      if (armM && this.monsters.length > 1) overRivals(this.monsters, f, desired);   /* not inside another monster (js/camarm.js) */
+      const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.uwCam ? -1e9 : this.city.groundY(desired.x, desired.z), this.uwCam ? -1e9 : SEA /* SWIM: a diving hero's camera goes under too (js/swim.js UnderView.freeCam keeps it over the sea floor) */) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
+      tgt.x = t0x; tgt.y = t0y; tgt.z = t0z;
     }
-    cam.position.copy(desired);
+    aimCam(this, dt, desired, look); cam.position.copy(desired);   /* MOVES: beside the shoulder while a beam runs (js/aim.js) */
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
-    cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix();
+    if (!P.human) ownBack(P, P.intro > 0 || f !== P ? 99 * R : Math.hypot(cam.position.x - P.x, cam.position.y - P.y - 1.1 * R, cam.position.z - P.z), dt);
+    cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
   }
   checkEnd(dt) {
     if (this.ended) return; if (this.net && this.net.guest) return; /* online guest: the host's PC decides the end */ const cfg = this.cfg, P = this.player;
@@ -707,31 +787,35 @@ export class Game {
     this.endScreen(kind, msg, false);
   }
   endScreen(kind, msg, filmed) {
-    this.state = 'end'; const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
+    this.state = 'end'; if (this.story) this.story.settle(kind); /* STORY: the end screen shows what is carried on */ const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
     try { document.exitPointerLock(); } catch (e) {}
     const res = { kind, msg, mode: this.cfg.mode, time: this.endT ?? this.elapsed, size: P.R, peak: P.peakR, mass: P.mass, pct: this.worldPctShown(), items: this.stats.items, bldgs: this.stats.bldgs, kills: P.kills, score: Math.round(P.score), abilities: Object.entries(P.lvl).filter(([k, v]) => v > 0).map(([k, v]) => ABIL[k].name + ' ' + roman[v]) };
     if (P.human) { const ms = this.monsters.filter((m) => m !== P && !m.human); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer, evac: this.evac ? this.evac.result || 'eaten' : '' }; if (this.coop) res.surv.coop = this.coop.result(); }   /* SURVIVAL: end-screen numbers */
-    res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
+    res.combo = this.combo.result(); /* FRENZY: run score, best frenzy, personal best */ res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
-    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
+    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; this.checkCfg = this.story && kind === 'defeat' ? this.story.checkCfg(true) : null; this.hud.endCheck(this.checkCfg, !!(this.story && kind !== 'victory')); /* CHECKPOINT */ if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
   }
 
   render(dt) {
     if (this.ctxLost) return;
     const G = this.grade.uniforms, P = this.player;
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
-    G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
+    G.uHurt.value = P ? 0.42 * Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 0.5 : 0;   /* FIGHT: a warm edge, not a red picture: the blow itself must be seen */
     this.prepareView(dt || 0.016);
-    if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
+    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); if (this.ultra) { G1.uCon.value += 0.05; G1.uSh.value.multiplyScalar(1.14); G1.uHi.value.multiplyScalar(1.03); } dayGrade(this, G1); /* ULTRA: corners are truly dark now, so the open shade may be a little lighter */ } }
+    if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016); lightFrame(this, dt || 0.016);   /* LIGHT AND AIR */
+    if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on
-    this.composer.render(dt);
+    if (this.fx) this.fx.frame(this.camera, this);   /* SMOKE */
+    if (this.ultra) this.ultra.begin();
+    this.composer.render(dt); if (this.ultra) this.ultra.end(); this.air.after(); lightAfter(); if (this.city && this.city.shadowBox) this.city.shadowBox.after();
   }
   // Per-frame prep of what gets drawn (mobile tier + governor levels): rival attachment LOD, entity visible sets, near-player building shadow casters.
   prepareView(dt) {
     const Q = this.Q, cam = this.camera, cp = cam.position;
     /* a giant hero sees the whole city at once (about 2,100 draw calls and 5.7 M triangles a frame at 200 m, measured): props that are specks on screen leave the visible set earlier (x1 at R 25 to x3 from R 75), and only the buildings round the hero cast shadows (R 60 on, R 52 off) */
-    { const R = this.player ? this.player.R : 0, b = this.entPxBase ?? Q.entPx; this.entPx = b > 0 ? Math.min(Math.max(12, b), b * clamp(R / 25, 1, 3)) : b; const big = this.bigHero ? R > 52 : R >= 60; if (big !== !!this.bigHero) { this.bigHero = big; if (this.city) this.setBldShadow(this.bldShadowMode()); } }
+    { const R = this.player ? this.player.R : 0, b = this.entPxBase ?? Q.entPx; /* ONE WORLD: the size of a city metre is not the size of a unit of the bigger worlds, hence the tier test (their own kinds are few and big) */ this.entPx = this.tier ? b : this.cityPx(R); const big = this.bigHero ? R > 52 : R >= 60; if (big !== !!this.bigHero) { this.bigHero = big; if (this.city) this.setBldShadow(this.bldShadowMode()); } }
     if (Q.fpsCap) {                                // monster attachment LOD (eyes, teeth, claws, plates, horns, species features): rivals beyond 6R + 25 m, or all rivals at governor level >= 1
       for (const m of this.monsters) {
         const md = m.model; if (!md || !md.setAttachLod) continue; if (m.isPlayer) { md.setAttachLod(this.playerAlways); continue; }
@@ -741,11 +825,15 @@ export class Game {
     }
     if (this.ents && this.ents.view && this.world) { const kp = this._keep || (this._keep = { x: 0, z: 0, r: 0 }), tg = this.world.sun.target.position; kp.x = tg.x; kp.z = tg.z; kp.r = this.Q.entKeep ? Math.min(this.world.shadowS || 47, this.Q.entKeep) : 0;   // ---- CITY ---- entities near the shadow focus keep casting when off screen
       this.ents.cull(cam, this.world.fogFar || 40000, this.entPx, (this.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), kp.r > 0 ? kp : null); }
+    if (this.world && this.world.isles) cullKept(this, this.world.isles);
+    if (this.city && this.city.shadowBox && this.world.sun) this.city.shadowBox.frame(this.world); if (this.city && this.city.farMesh && this.player && !this.tier) this.city.farMesh.frame(this.player.x, this.player.z, this.player.R, this.world, this.city.shadowBox.coarse);   /* SPEED: boxes instead of houses in the shadow maps */
     if (this.city && this.city.shadowMode === 'near' && this.world) {
       this._shT = (this._shT || 0) - dt; if (this._shT <= 0) { this._shT = 0.25; const t = this.world.sun.target.position; this.city.updateShadowCasters(t.x, t.z, this.world.shadowS || 47, this.bigHero && !Q.fpsCap ? 0.45 : 0.6); }
     }
   }
-  camFar() { const w = this.world; return this.Q.farClip && w && w.fogFar ? Math.max(300, w.fogFar) : 40000; }
+  /** smallest thing on screen (CSS px) that a city still draws for a hero of R city metres; the home island of the sea world goes on with it (js/tiers/kept.js) */
+  cityPx(R) { const b = this.entPxBase ?? this.Q.entPx; return b > 0 ? Math.min(Math.max(12, b), b * clamp(R / 25, 1, 3)) : b; }
+  camFar() { const w = this.world, sc = this.scale, S = sc && sc.pv && sc.pre && sc.pre.pack && sc.pre.pack.seam; /* while the next world is shown behind this one: at least as far as that world will see from its first frame (300 of its units), or its far things appear all at once at the swap */ return this.Q.farClip && w && w.fogFar ? Math.max(S && S.K > 0 ? 300 / S.K : 300, w.fogFar) : 40000; }
 
   // ------------------------------------------------------------------
   // performance: governor, display refresh, frame cap, context loss. API for UI / tests:
@@ -762,7 +850,7 @@ export class Game {
     const k60 = capK(hz, 75), k30 = capK(hz, 38); return { ks: this.ladder.map((_, i) => (i === n - 1 ? k30 : k60)), floor: k30 === k60 ? n - 2 : n - 1 };   // 30 Hz display: the 30 fps level is meaningless
   }
   setupGovernor() {
-    const Q = this.Q, mob = !!Q.fpsCap, lad = (this.ladder = mob ? LADDER_MOBILE : this.quality === 'high' ? LADDER_DESKTOP.slice(0, 4) : this.quality === 'medium' ? LADDER_DESKTOP.slice(0, 5) : LADDER_DESKTOP), n = lad.length; let start = 0;
+    const Q = this.Q, mob = !!Q.fpsCap, lad = (this.ladder = mob ? LADDER_MOBILE : Q.ultra ? LADDER_ULTRA : this.quality === 'high' ? LADDER_DESKTOP.slice(0, 5) : this.quality === 'medium' ? LADDER_DESKTOP.slice(0, 6) : LADDER_DESKTOP.filter((r) => r.surf === undefined)), n = lad.length; let start = 0;
     if (mob) { try { const s = JSON.parse(localStorage.getItem('dm_gov') || 'null'); if (s && s.q === this.quality && s.n === n) start = Math.max(0, Math.min(n - 1, s.lvl | 0)); } catch (e) { /* storage blocked */ } }
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
@@ -786,7 +874,7 @@ export class Game {
     const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q;
     const pf = st.pr ?? 1; if (pf !== this.prFactor) { this.prFactor = pf; this.applySize(); }
     if (this.bloom) this.bloom.enabled = st.bloom !== false;
-    if (this.ao) this.ao.enabled = !this.ao.failed && st.ao !== false;   // ---- AO ---- the desktop ladder drops it with the resolution
+    if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false; } /* LIGHT AND AIR: the haze stays when the AO goes */ if (this.ultra) { this.ultra.mirror = st.ssr === 0 ? 0 : 1; this.ao.bounce = st.gi === 0 ? 0 : 1; }   // ---- AO ---- the desktop ladder drops it with the resolution
     this.entPxBase = this.entPx = st.px ?? Q.entPx; this.rivalAlways = !!st.rival; this.playerAlways = !!st.plr;
     if (this.city) this.setBldShadow(this.bldShadowMode());
     this.updateCap();
@@ -798,6 +886,7 @@ export class Game {
   // push the tier's runtime-switchable settings onto the built world (after build() and on setQuality)
   applyQuality() {
     const Q = this.Q, w = this.world;
+    drawOrder(this); if (this.city && !this.city.isTierCity && !this.city.shadowBox && this.city.group && this.city.buildings && !this.tier) { this.city.shadowBox = new CityShadow(this.city); this.city.farMesh = new CityFar(this.city); }   /* SPEED */
     if (w) { w.setLateSky(Q.lateSky); w.setFarClip(Q.farClip); w.setTerrainLod(Q.terrainLod, Q.lodNear, Q.lodYK); }
     if (this.ents) this.ents.setView(Q.entCull, Q.entShadow);
     if (this.city) { this.city.shadowMode = '?'; this.applyLevelState(); }   // force setBldShadow to re-apply the mode

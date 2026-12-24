@@ -31,6 +31,7 @@
 // While a scene plays: body.cine hides the HUD / touch layer, gameplay input is locked (Game.step / input handlers check cine.active), pausing is refused, the camera is
 // driven from here (Game.updateCamera asks cine.camera first) and the world runs at cine.timeScale. Everything is restored on finish, also after an error, a skip or an abort.
 import * as THREE from 'three';
+import { SEA } from './world.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -95,7 +96,7 @@ export class Cine {
 
   // ---------------------------------------------------------------- lifecycle
   play(scene, ctx = {}) {
-    if (this.active) this.finish('replaced'); if (this.g && this.g.audio && this.g.audio.cutMark) this.g.audio.cutMark();   /* a skipped scene ends its own sounds */ { const vo = this.g && this.g.story && this.g.story.vo; if (vo && scene) vo.onScene(scene.id); }   /* STORY:voice a cut-scene with recorded lines */
+    if (this.active) { ctx.relock = this.active.relock; this.active.relock = false; this.finish('replaced'); } if (this.g && this.g.audio && this.g.audio.cutMark) this.g.audio.cutMark();   /* a skipped scene ends its own sounds */ { const vo = this.g && this.g.story && this.g.story.vo; if (vo && scene) vo.onScene(scene.id); }   /* STORY:voice a cut-scene with recorded lines */
     return new Promise((resolve) => {
       const g = this.g, S = { scene, ctx, shots: (scene.shots || []).filter(Boolean), i: -1, st: 0, T: 0, real: 0, resolve, yaw0: new Map(), fired: null, ts: 1, card: null, cap: null, fade: { col: '#000', a: 0, from: 0, to: 0, t0: 0, dur: 0 }, bars: 0, hold: 0, lastUpd: performance.now() };
       ctx.g = g; ctx.cine = this; ctx.actors = ctx.actors || {}; ctx.scene = scene;
@@ -104,7 +105,7 @@ export class Cine {
         if (g.paused && g.setPaused) g.setPaused(false);   // a pause menu left open (online) must not sit over the scene
         this.active = S; this.timeScale = 1; S.ts = 1;
         g.keys = {}; if (g.mouse) { g.mouse.down = 0; g.mouse.dx = g.mouse.dy = 0; } if (g.touch && g.touch.clear) g.touch.clear();
-        try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* none */ }
+        S.relock = !!(ctx.relock || (g.mouse && g.mouse.locked)); try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* none */ }
         if (scene.hideHud !== false) document.body.classList.add('cine');
         const d = this.dom; d.root.classList.add('on'); d.skip.classList.remove('on'); d.skip.textContent = g.touchMode ? 'Tap to skip' : g.pad && g.pad.on ? 'Press any button to skip' /* STORY:pad */ : 'Press any key to skip';
         d.card.style.opacity = 0; d.cap.style.opacity = 0; d.fade.style.transition = 'none'; d.fade.style.opacity = 0; for (const b of d.bars) b.style.transition = 'none';
@@ -140,6 +141,7 @@ export class Cine {
       if (g.camera && this.pose.ok) { const c = g.camera; _a.subVectors(this.pose.look, this.pose.pos); if (Math.hypot(_a.x, _a.z) > 1e-6) g.camYaw = Math.atan2(_a.x, _a.z); }
       g.camCur = null; g.camSmooth = 0.9; g.keys = {};
     } catch (e) { console.error('cine finish', e); }
+    if (S.relock && g.relock && g.state === 'play' && !g.ended) g.relock();   /* the scene let go of the mouse: it takes it back, or the camera would be dead after every cut-scene until a click (which also bites) */
     this.pose.ok = false; this.log.push(['end', S.scene.id || '?', why, +S.T.toFixed(2)]); { const vo = this.g && this.g.story && this.g.story.vo; if (vo && vo.sceneEnd) vo.sceneEnd(S.scene.id, why); }   /* STORY:voice */
     { const au = this.g && this.g.audio; if (au && au.cutStop) { if (why === 'skip') au.cutStop(); else au.cutEnd(); } }   /* skipped: the scene's sounds stop with it */
     try { S.resolve({ why, skipped: why === 'skip' }); } catch (e) { /* resolved */ }
@@ -175,7 +177,7 @@ export class Cine {
   }
   shot(S) { return S.shots[Math.min(S.i, S.shots.length - 1)]; }
   enterShot(S, i) {
-    S.i = i; S.st = 0; S.fired = new Set(); S.occK = 1; S.occY = 0; const sh = S.shots[i]; if (!sh) return;
+    S.i = i; S.st = 0; S.fired = new Set(); S.occK = 1; S.occY = 0; S.under = null; S.ux = 0; S.uy = undefined; const sh = S.shots[i]; if (!sh) return;
     if (this.pose.ok) { this.prev.pos.copy(this.pose.pos); this.prev.look.copy(this.pose.look); this.prev.fov = this.pose.fov; }
     if (sh.snapTime && sh.timeScale !== undefined) S.ts = sh.timeScale;
     this.log.push(['shot', S.scene.id || '?', i, +S.T.toFixed(2)]); if (i > 0 && this.g && this.g.audio) this.g.audio.play('cine_whoosh', null, null, 0.6);   /* a cut */
@@ -226,10 +228,17 @@ export class Cine {
           this.evalKey(S, Object.assign(k, { look: A.look }), _a, _b); const fa = A.fov ?? 55; this.evalKey(S, k.look === B.look ? k : Object.assign({}, k, { look: B.look }), _c, _d); P.pos.copy(_c); P.look.lerpVectors(_b, _d, e); fov = lerp(fa, B.fov ?? fa, e);
         } else { const fa = this.evalKey(S, A, _a, _b), fb = this.evalKey(S, B, _c, _d); P.pos.lerpVectors(_a, _c, e); P.look.lerpVectors(_b, _d, e); fov = lerp(fa, fb, e); }
       } else fov = this.evalKey(S, C, P.pos, P.look);
-      // keep the lens above the ground / sea
-      const g = this.g, R0 = (this.actor(S.ctx, (C.to || C.from || C).at) || {}).R || 1; let gy = -1e9;
-      try { gy = Math.max(g.world && g.world.heightAt ? g.world.heightAt(P.pos.x, P.pos.z) : -1e9, g.city && g.city.groundY ? g.city.groundY(P.pos.x, P.pos.z) : -1e9, S.ctx.sea ?? -1e9); } catch (e) { /* no ground query */ }
-      if (gy > -1e8 && P.pos.y < gy + 0.12 * R0) P.pos.y = gy + 0.12 * R0;
+      // keep the lens above the ground / sea. SWIM: a shot that opens on a subject under the water films it under the water (kept off the sea floor), every other one
+      // from over the surface; the side is chosen once per shot, and the lens never sits in the thin band at the waterline (no frame cut in half by the surface)
+      const g = this.g, sub = this.actor(S.ctx, (C.to || C.from || C).at) || {}, R0 = sub.R || 1, band0 = Math.max(0.05 * R0, 3 * (cam.near || 0.1)); let gy = -1e9; if (S.under === null || S.under === undefined) S.under = !!sub.subm; else if (S.under && !sub.subm) { S.under = false; S.ux = 1; if (S.uy === undefined) S.uy = SEA - band0; }   /* the subject came up: the lens follows it out, eased across the surface (S.ux) */
+      const band = band0, hw = (x, z) => (g.world && g.world.heightAt ? g.world.heightAt(x, z) : -1e9);
+      if (S.under) { try { const fl = hw(P.pos.x, P.pos.z); if (P.pos.y < fl + 0.3 * R0) P.pos.y = fl + 0.3 * R0; } catch (e) { /* no ground query */ } if (P.pos.y > SEA - band) P.pos.y = SEA - band; S.uy = P.pos.y; }
+      else {
+        try { gy = Math.max(hw(P.pos.x, P.pos.z), g.city && g.city.groundY ? g.city.groundY(P.pos.x, P.pos.z) : -1e9); } catch (e) { /* no ground query */ }
+        if (gy > -1e8 && P.pos.y < gy + 0.12 * R0) P.pos.y = gy + 0.12 * R0;
+        const sea = S.ctx.sea; if (sea !== undefined && sea !== null && P.pos.y < sea + 0.2 * R0) P.pos.y = sea + 0.2 * R0; else if (Math.abs(P.pos.y - SEA) < band && hw(P.pos.x, P.pos.z) < SEA) P.pos.y = SEA + band;
+        if (S.ux > 0) { const e = S.ux * S.ux * (3 - 2 * S.ux); P.pos.y = P.pos.y + (S.uy - P.pos.y) * e; S.ux = Math.max(0, S.ux - (dt || 1 / 30) / 0.8); }   /* coming out from under: eased up through the surface over 0.8 s */
+      }
       if (sh.occlude !== false && S.scene.occlude !== false) this.unblock(S, P, R0, dt);
       // blend from the previous shot
       const bl = sh.blend || 0; if (bl > 0 && S.st < bl) { const b = ease('inOut', S.st / bl); P.pos.lerpVectors(this.prev.pos, P.pos, b); P.look.lerpVectors(this.prev.look, P.look, b); fov = lerp(this.prev.fov, fov, b); }
@@ -301,7 +310,7 @@ export const ACTIONS = {
   stinger(ctx, ev) { const au = ctx.g.audio; if (au && au.stinger) au.stinger(ev.name); },
   shake(ctx, ev) { ctx.g.fx.addShake(ev.amt ?? 0.8); },
   flash(ctx, ev, cine) { const p = posOf(cine, ctx, ev); if (p) ctx.g.fx.flash(p.x, p.y, p.z, (ev.size ?? 3) * p.R, ev.col ?? 0xfff0c0); },
-  ring(ctx, ev, cine) { const a = cine.actor(ctx, ev.who); if (a) ctx.g.fx.ring(a.x, a.y + (ev.h ?? 0.4) * (a.R || 1), a.z, (ev.size ?? 5) * (a.R || 1), ev.col ?? 0xffffff, ev.life ?? 0.9); },
+  ring(ctx, ev, cine) { const a = cine.actor(ctx, ev.who); if (a) { let y = a.y + (ev.h ?? 0.4) * (a.R || 1); if (a.swim && a.swim.on && !a.subm) y = Math.max(y, SEA + 0.05 * (a.R || 1)); /* SWIM: a swimmer's ring on the water, not under it */ ctx.g.fx.ring(a.x, y, a.z, (ev.size ?? 5) * (a.R || 1), ev.col ?? 0xffffff, ev.life ?? 0.9); } },
   card(ctx, ev, cine) { cine.card(ev); },
   caption(ctx, ev, cine) { cine.caption(ev); },
   fade(ctx, ev, cine) { cine.fadeTo(ev); },

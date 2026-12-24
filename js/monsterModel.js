@@ -414,6 +414,13 @@ export function animateMonster(M, st, dt, silent) {
     tl[i].rotation.x = Math.sin(t * 1.3 - i * 0.5) * 0.03 + (i === 0 ? 0.05 + 0.4 * Pm.tail.curl : 0.06 * Pm.tail.curl * 3) - 0.035 * (i > 0) + (air ? 0.02 : 0) - crouch * 0.01;
   }
   p.tailRoot.rotation.y = st.tailSwing;
+  // SWIM (js/swim.js Swimmer.animTick writes st.sw): legs trail and kick, arms paddle, the spine and the tail swing with the stroke and curve into turns
+  { const SW = st.sw, sw = SW ? SW.w * (1 - SW.rear) * (1 - (st.down || 0)) : 0; if (sw > 0.01) { const q = SW.ph, k = 0.4 + 0.6 * clamp(SW.v, 0, 1.2) + 0.3 * (SW.burst || 0), L = (a, b) => a + (b - a) * sw, tn = SW.turn || 0, fish = SW.sp === 'deepmaw';
+    for (const [leg, off] of [[p.legL, 0], [p.legR, Math.PI]]) { const s1 = Math.sin(q + off); leg.thigh.rotation.x = L(leg.thigh.rotation.x, (fish ? -0.35 : -0.1) + (fish ? 0.12 : 0.35) * k * s1); leg.knee.rotation.x = L(leg.knee.rotation.x, -0.35 - 0.45 * Math.max(0, Math.cos(q + off))); leg.ankle.rotation.x = L(leg.ankle.rotation.x, 0.7); }
+    for (const [arm, off, side] of [[p.armL, Math.PI, 1], [p.armR, 0, -1]]) { const s1 = Math.sin(q + off); arm.sh.rotation.x = L(arm.sh.rotation.x, fish ? 0.5 + 0.12 * k * s1 : -0.5 + 0.75 * k * s1); arm.sh.rotation.z = L(arm.sh.rotation.z, side * (fish ? 0.15 : 0.3 + 0.25 * Math.max(0, s1))); arm.el.rotation.x = L(arm.el.rotation.x, fish ? -1.1 : -0.45 - 0.45 * Math.max(0, -s1)); }
+    p.spine.rotation.y += sw * (Math.sin(q) * (fish ? 0.1 : 0.05) * k + tn * 0.15);
+    for (let i = 0; i < tl0; i++) tl[i].rotation.y = L(tl[i].rotation.y, Math.sin(q - 1.6 - i * 0.6) * (0.06 + 0.04 * i) * k * (fish ? 1.3 : 0.6) + tn * 0.1 * (1 + 0.2 * i));
+  } }
   // blink + eyes
   M.blinkT -= dt; if (M.blinkT < 0) { M.blink = 1; M.blinkT = (1.8 + Math.random() * 3.2) * (1 + (1 - cute) * 1.5); }
   M.blink = Math.max(0, M.blink - dt * 7); const bl = Math.sin(Math.min(1, M.blink) * Math.PI), eyeS = 1 - 0.85 * (M.blink > 0 ? bl : 0);

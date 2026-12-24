@@ -19,7 +19,7 @@ const INIT = () => {
   window.__live = () => {
     const A = window.__dm && window.__dm.audio, names = new Map();
     if (A) for (const tab of [A.smp, A.trk]) if (tab) for (const k in tab) if (tab[k]) names.set(tab[k], k);
-    if (A && A.noiseBuf) names.set(A.noiseBuf, '(noise)'); if (A && A.brownBuf) names.set(A.brownBuf, '(brown)');
+    if (A && A.noiseBuf) names.set(A.noiseBuf, '(noise)'); if (A && A.deepBuf) names.set(A.deepBuf, '(deep)');   /* the title screen's drone (js/menu_deep.js) */ if (A && A.brownBuf) names.set(A.brownBuf, '(brown)');
     const out = [];
     for (const r of window.__AL) {
       if (!r.started || r.ended) continue; const loop = r.osc || r.n.loop; if (!loop) continue; const now = r.ctx.currentTime;
@@ -79,7 +79,7 @@ const INIT = () => {
       await pg.waitForFunction(() => window.__dm.state === 'attract' && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 180000 });
       await pg.waitForTimeout(3500); /* the fades and the scheduled stops play out */
       const menu = await pg.evaluate(() => { const A = window.__dm.audio; return { live: window.__live(), menuMusic: !!A.menuL }; });
-      const bad = menu.live.filter((x) => x !== 'loop:mus_menu');
+      const bad = menu.live.filter((x) => x !== 'loop:mus_menu' && x !== 'loop:(deep)');   /* the title music and the title screen's drone belong on the menu */
       console.log(sp, 'on the menu', JSON.stringify(menu));
       ok(bad.length === 0, sp + ': after Quit no game loop or oscillator is left running on the title screen ' + JSON.stringify(bad));
       if (sp === 'ferrox' && si === 0) {
@@ -93,7 +93,7 @@ const INIT = () => {
         await pg.evaluate(() => document.getElementById('e-menu').click());
         await pg.waitForFunction(() => window.__dm.state === 'attract' && !document.getElementById('menu').classList.contains('hidden'), null, { timeout: 180000 });
         await pg.waitForTimeout(3500);
-        const m2 = (await pg.evaluate(() => window.__live())).filter((x) => x !== 'loop:mus_menu');
+        const m2 = (await pg.evaluate(() => window.__live())).filter((x) => x !== 'loop:mus_menu' && x !== 'loop:(deep)');
         ok(m2.length === 0, 'ferrox: after the end screen -> Main menu nothing is left running ' + JSON.stringify(m2));
       }
     }

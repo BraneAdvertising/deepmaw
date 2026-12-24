@@ -36,7 +36,7 @@ function snap() {
     if (g.world && g.worldPct) o.eaten = Math.round(g.worldPct() * 100);
     if (performance.memory) o.heapMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
     o.ctxLost = !!g.ctxLost;
-    { const A = g.audio, c = A && A.ctx; if (c) { const ps = c.playoutStats; o.au = { st: c.state, v: A.voices | 0, src: A.srcLive | 0, stolen: A.stats ? A.stats.stolen | 0 : 0, drop: A.stats ? A.stats.dropped | 0 : 0, lim: A.lim ? +A.lim.reduction.toFixed(1) : 0, lat: +((c.baseLatency || 0) + (c.outputLatency || 0)).toFixed(3) }; if (ps) { o.au.under = ps.underrunEvents ?? ps.fallbackFramesEvents; o.au.underS = +(+(ps.underrunDuration ?? ps.fallbackDuration ?? 0)).toFixed(2); } } }   /* AUDIO: voices, live sources, limiter, dropouts (Chrome's playout stats when it has them) */
+    { const A = g.audio, c = A && A.ctx; if (c) { const ps = c.playoutStats; o.au = { st: c.state, v: A.voices | 0, src: A.srcLive | 0, stolen: A.stats ? A.stats.stolen | 0 : 0, drop: A.stats ? A.stats.dropped | 0 : 0, cull: A.stats ? A.stats.culled | 0 : 0, lsn: A.cam ? +(A.cam.L || 0).toPrecision(3) : 0, lim: A.lim ? +A.lim.reduction.toFixed(1) : 0, lat: +((c.baseLatency || 0) + (c.outputLatency || 0)).toFixed(3) }; if (ps) { o.au.under = ps.underrunEvents ?? ps.fallbackFramesEvents; o.au.underS = +(+(ps.underrunDuration ?? ps.fallbackDuration ?? 0)).toFixed(2); } } }   /* AUDIO: voices, live sources, limiter, dropouts (Chrome's playout stats when it has them) */
   } catch (e) { o.snapErr = String(e).slice(0, 120); }
   return o;
 }

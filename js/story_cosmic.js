@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { KINDS } from './kinds.js';
 import { rToMass, massToR } from './util.js';
 import { growthM } from './monsterModel.js';
+import { SUN_SWELL } from './story_carry.js';
+import { CMPF } from './scale.js';
 import SPECIES from './species/index.js';
 import { STAR_AT } from './starpct.js';
 
@@ -234,13 +236,16 @@ function creditsToMenu(g) {
 }
 
 // ================================================================================================ the chapters
+/** the share of the universe eaten, in percent, with as many digits as it takes to see it move: it read 0% for the first four minutes of the last chapter, however much was eaten */
+const share = (v) => (v <= 0 ? '0%' : v >= 10 ? Math.floor(v + 1e-6) + '%' : v >= 1 ? v.toFixed(1) + '%' : v.toFixed(Math.min(7, 1 - Math.floor(Math.log10(v)))) + '%');
 export class Cosmic {
   constructor(g, story) {
-    this.g = g; this.st = story; this.ch = story.ch.id; this.t = 0; this.fx = []; this.sunDone = false; this.sunCine = false; this.rivalEaten = false; this.uniEaten = false; this.planets = 0;
+    this.g = g; this.st = story; this.ch = story.ch.id; this.t = 0; this.fx = []; this.sunDone = false; this.sunCine = false; this.rivalEaten = false; this.uniEaten = false; this.planets = 0; if (g.cfg.cp && story.got.rival) this.rivalEaten = true;   /* CHECKPOINT */
     const P = g.player; this.rival = g.monsters.find((m) => m !== P) || null; if (this.ch === 'solar' && this.rival) keepRival(this.rival.palKey || (this.rival.pal && this.rival.pal.key));
     if (this.ch === 'horizon' && P) {   // the hero has the Sun inside it: it starts the cosmos bigger than its rival
-      this.setR(P, 1.9); if (this.rival) this.setR(this.rival, 1.15);
+      if (this.rival) { this.setR(this.rival, P.R / 1.35); this.rival.startMass = this.rival.mass; }   /* the hero's size is the one the Sun left it with (js/story_carry.js); the rival, held under the Sun's size in chapter 12, is small enough to be swallowed */
     }
+    CMPF.sun = this.ch === 'solar';
     for (const m of g.monsters) applyCosmic(m, 1);
     this.warm();
   }
@@ -290,6 +295,9 @@ export class Cosmic {
         views.push(o); o.visible = true; o.count = 1;
       }
       for (const { p } of g.world.layers) if (!p.visible) { dust.push(p); p.visible = true; }
+      // The entrance can emit smoke on its first step. Upload the hidden puff buffers with the star dust.
+      const draw = g.fx?.draw;
+      if (draw) for (const p of [draw.small, draw.vol]) if (!p.visible) { dust.push(p); p.visible = true; }
       g.scene.traverseVisible((o) => { if (o.geometry && o.frustumCulled) { uncull.push(o); o.frustumCulled = false; } });
       const { x, y, z, R, yaw } = g.player, cam = new THREE.PerspectiveCamera(46, 1, 0.05, 40000);
       cam.position.set(x + 5 * R * Math.sin(yaw + 0.9), y + 2 * R, z + 5 * R * Math.cos(yaw + 0.9));
@@ -340,7 +348,7 @@ export class Cosmic {
     if (!fresh || !fresh.length) return; const r = g.renderer, rt = g.composer && g.composer.readBuffer, prev = r.getRenderTarget();
     try { if (rt) r.setRenderTarget(rt); for (const o of fresh) r.compile(o, g.camera, g.scene); } catch (e) { console.warn('cosmic warm', e); } finally { if (rt) r.setRenderTarget(prev); }
   }
-  dispose() { this.clearFx(); if (this.vd) { this.vd.dispose(); this.vd = null; } Cosmic.unwarm(this.g); }
+  dispose() { CMPF.sun = false; this.clearFx(); if (this.vd) { this.vd.dispose(); this.vd = null; } Cosmic.unwarm(this.g); }
   addFx(f) { this.fx.push(f); return f; }
   stepFx(rdt) { for (let i = this.fx.length - 1; i >= 0; i--) { let keep = true; try { keep = this.fx[i].update(rdt); } catch (e) { console.error('cosmic fx', e); keep = false; } if (!keep) { try { this.fx[i].dispose(); } catch (e) { /* gone */ } this.fx.splice(i, 1); } } }
   clearFx() { for (const f of this.fx) { try { f.dispose(); } catch (e) { console.error('cosmic fx dispose', e); } } this.fx = []; }
@@ -350,14 +358,14 @@ export class Cosmic {
   goal(id) {
     const P = this.g.player, rv = this.rival;
     if (id === 'sun') return { ok: this.sunDone, txt: this.sunDone ? '' : P && P.R >= SUN_R ? 'go to it' : 'too small' };
-    if (id === 'pct') { const p = this.g.worldPct(), ok = p >= STAR_AT; return { ok, txt: `${Math.floor(Math.min(p, STAR_AT) * 100 + 1e-6)}%` }; }   /* reads 80% (and ticks) the moment the finale fires */
+    if (id === 'pct') { const p = this.g.worldPct(), ok = p >= STAR_AT; return { ok, txt: share(Math.min(p, STAR_AT) * 100) }; }   /* reads 80% (and ticks) the moment the finale fires */
     if (id === 'rival') return { ok: this.rivalEaten, txt: this.rivalEaten ? '' : !rv ? '' : P.R >= 1.3 * rv.R ? 'catch it' : rv.R >= 1.3 * P.R ? 'too big' : 'grow' };
     return { ok: false, txt: '' };
   }
   hud() {
     const P = this.g.player, rv = this.rival; if (!P || !rv || !rv.alive || this.rivalEaten) return '';
     const big = rv.R >= 1.3 * P.R, small = P.R >= 1.3 * rv.R, d = Math.hypot(rv.x - P.x, rv.z - P.z) / Math.max(1, P.R);
-    return `<div class="g"><i>${big ? '!' : small ? '•' : '·'}</i><span style="color:${rv.pal ? rv.pal.ui : '#b5542a'}">${rv.name}${big ? ' is bigger: keep away' : small ? ' is smaller: eat it' : ' is your size'}</span><b>${d < 12 ? 'near' : ''}</b></div>`;
+    return `<div class="g"><i>${big ? '!' : small ? '•' : '·'}</i><span style="font-weight:800;color:${big ? '#b3261e' : small ? '#2f7a2f' : '#23243a'}">${rv.name}${big ? ' is bigger: keep away' : small ? ' is smaller: eat it' : ' is your size'}</span><b>${d < 12 ? 'near' : ''}</b></div>`;
   }
   onEat(e) {
     const k = e && e.k; if (!k) return;
@@ -385,10 +393,11 @@ export class Cosmic {
     const k = KINDS.t4_sun, size = (sunE ? sunE.size : k ? k.size : 33), S = sunE ? { x: sunE.x, y: sunE.y + size * 0.0, z: sunE.z, R: size * 0.5 } : { x: P.mouthPos.x, y: P.mouthPos.y, z: P.mouthPos.z, R: P.R };
     const W = g.world, rv = this.rival, freeze = [];
     const mouth = () => P.mouthPos, onSurf = (s) => { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, h = Math.sqrt(1 - u * u), r = S.R * (0.9 + 0.25 * Math.random()); s.sx = S.x + Math.cos(a) * h * r; s.sy = S.y + u * r; s.sz = S.z + Math.sin(a) * h * r; s.dur = 0.9 + Math.random() * 0.8; };
+    let sunM = 0; const full = (u) => { if (!sunM) return; const m = rToMass(SUN_SWELL); P.mass = Math.max(P.mass, sunM + (m - sunM) * u); P.massTarget = Math.max(P.massTarget, P.mass); if (u >= 1) { P.mass = P.massTarget = m; P.R = massToR(m); } };   /* it grows in the shot after the gulp */
     let stream = null; const upd = (ctx, u, rdt) => { self.stepFx(rdt); P.eatT = Math.max(P.eatT || 0, 0.8); };
     const swallow = () => {
       const e = sunE && sunE.alive && !sunE.abs ? sunE : self.sun(); if (e) { const m = e.mass; g.ents.beginAbsorb(e, P, 2.4); P.gain(m, e.cat, 1, e); g.eatenMass += m; g.onEat(P, e); }
-      P.massTarget = Math.max(P.massTarget, rToMass(29)); P.invuln = Math.max(P.invuln || 0, 8);
+      sunM = P.mass; P.massTarget = rToMass(SUN_SWELL); /* the Sun swells the hero to the edge of this world: chapter 13 begins at that height */ P.invuln = Math.max(P.invuln || 0, 8);
     };
     const shots = [
       { dur: 3.4, blend: 0.6, ease: 'sine', timeScale: 0.4, cam: { from: { at: 'hero', orbit: [2.5, 2.9, 1.0], look: { at: 'sun' }, fov: 52 }, to: { at: 'hero', orbit: [2.2, 2.3, 0.9], look: { at: 'sun' }, fov: 48 } },
@@ -400,14 +409,14 @@ export class Cosmic {
       { dur: 4.2, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.45, 3.4, 1.2], look: { at: 'hero', off: [0, 1.3, 0] }, fov: 48 }, to: { at: 'hero', orbit: [0.75, 5.0, 1.6], look: { at: 'hero', off: [0, 1.5, 0] }, fov: 52 } },
         on: [{ t: 0, do: 'fade', to: 'none', dur: 1.2 }, { t: 0, do: 'fn', fn: () => { if (stream) stream.stop(); } }, { t: 0.3, do: 'ring', who: 'hero', size: 8, col: 0xffc860 }, { t: 0.3, do: 'sfx', name: 'grow', who: 'hero' },
           { t: 0.5, do: 'card', title: 'THE SUN IS EATEN', sub: 'A star burns inside you now.', dur: 2.6, style: 'cosmic' }, { t: 1.4, do: 'roar', who: 'hero', dur: 2.2, shake: 0.5 }],
-        tick: upd },
+        tick: (ctx, u, rdt) => { upd(ctx, u, rdt); full(sstep(0.05, 0.9, u)); } },
     ];
     if (rv && rv.alive) shots.push({ dur: 3.4, ease: 'sine', cam: { from: { at: 'rival', orbit: [0.5, 4, 1.4], look: { at: 'rival', off: [0, 1, 0] }, fov: 46 }, to: { at: 'rival', orbit: [0.3, 3.2, 1.2], look: { at: 'rival', off: [0, 1, 0] }, fov: 44 } },
       on: [{ t: 0.2, do: 'caption', text: `In the dark, ${rv.name} looks up. You are big enough for it now.`, dur: 3 }, { t: 0.4, do: 'roar', who: 'rival', dur: 1.6 }], tick: upd });
     const mid = () => ({ x: (P.x + S.x) / 2, y: P.y + P.R, z: (P.z + S.z) / 2, R: P.R });
     const sc = { id: 'story-sun', letterbox: true, skippable: true, skipAfter: 1, shots,
       onStart: () => { P.invuln = Math.max(P.invuln || 0, 30); P.yaw = Math.atan2(S.x - P.x, S.z - P.z); if (rv && rv.alive) { freeze.push([rv, rv.brain]); rv.brain = null; rv.in.x = rv.in.z = 0; rv.invuln = Math.max(rv.invuln || 0, 30); } },
-      onEnd: () => { for (const [m, b] of freeze) if (m.brain === null) m.brain = b; P.invuln = 2; if (rv) rv.invuln = 2; if (self.sun()) swallow(); if (W) { W.haloK = 0; W.sunAmtK = 0; } self.clearFx(); self.sunCine = false; self.sunDone = true; } };
+      onEnd: () => { for (const [m, b] of freeze) if (m.brain === null) m.brain = b; P.invuln = 2; if (rv) rv.invuln = 2; if (self.sun() || !sunM) swallow(); full(1); if (W) { W.haloK = 0; W.sunAmtK = 0; } self.clearFx(); self.sunCine = false; self.sunDone = true; CMPF.sun = false; } };
     g.cine.play(sc, { actors: { hero: P, rival: rv, sun: S, mid } });
   }
 

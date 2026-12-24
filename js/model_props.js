@@ -1,6 +1,6 @@
 // ---- MODELS ---- street furniture and plants with more to look at from ankle height. Same footprints as the simple models they replace (kinds.js keeps the old sizes).
 import * as THREE from 'three';
-import { fxc, leafFx, barkFx, frondFx } from './model_fx.js';
+import { fxc, leafFx, barkFx, frondFx, cardFx, cardBasis } from './model_fx.js';
 
 const N0 = fxc(0, 0), GL = fxc(0, 2), CH = fxc(0, 3), LP = fxc(0, 4), T1 = fxc(1, 0);
 const IRON = 0x33373d, WOOD = 0x8a5a30;
@@ -20,13 +20,24 @@ const sprays = (m, n, r, x, y, z, col, sy = 1, fx = SPRAY) => { let s = (Math.ab
 /** leafy blob (canopy, bush): lumpy, darker underneath, lighter on top, with a few leaf sprays standing out of it. o.fx: its leaf code, o.lump: how lumpy, o.sprays: how many */
 const blob = (m, r, x, y, z, col, o = {}, ws = 7, hs = 5) => { const i0 = m.p.length / 3; m._add(new THREE.SphereGeometry(r, ws, hs), x, y, z, col, { fx: LEAF, ...o }); lump(m, i0, x, y, z, o.lump ?? 0.13); sprays(m, o.sprays ?? (ws >= 7 ? 6 : 3), r, x, y, z, col, o.sy ?? 1); const sy = r * (o.sy ?? 1); m.shadeY(i0, y - sy, y + sy, o.lo ?? 0.58, o.hi ?? 1.12); };
 
+/** ---- SURFACES ---- one leaf card (2 triangles): middle c, outward direction d, half size h */
+const card = (m, c, d, h, col, shade, needle) => { const [A, B] = cardBasis(d), v0 = m.n.length, f0 = m.f.length, K = [[-1, -1], [1, -1], [1, 1], [-1, 1]], q = K.map(([u, v]) => [c[0] + h * (A[0] * u + B[0] * v), c[1] + h * (A[1] * u + B[1] * v), c[2] + h * (A[2] * u + B[2] * v)]);
+  m.quad(q[0], q[1], q[2], q[3], col, { shade }); for (let j = v0; j < m.n.length; j += 3) { m.n[j] = d[0]; m.n[j + 1] = d[1]; m.n[j + 2] = d[2]; } [0, 1, 2, 0, 2, 3].forEach((k, i) => { const F = cardFx(needle, h, K[k][0], K[k][1]); for (let e = 0; e < 4; e++) m.f[f0 + i * 4 + e] = F[e]; }); };
+/** a crown: balls = [r, x, y, z, colour, squeeze]; the first `core` of them get a dark core (so no sky shows through the middle), and n leaf cards are spread over the outside of them all */
+const crown = (m, balls, n, core, seg = [6, 4], big = 0.6) => {
+  let y0 = 1e9, y1 = -1e9, area = 0, sd = (balls[0][0] * 7919 + n * 31) >>> 0; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  balls.forEach(([r, x, y, z, col, sy], i) => { y0 = Math.min(y0, y - r * sy); y1 = Math.max(y1, y + r * sy); area += r * r; if (i < core) blob(m, r * 0.76, x, y, z, col, { sy, sprays: 0, lo: 0.3, hi: 0.72 }, i ? 5 : seg[0], i ? 3 : seg[1]); });
+  const S = []; for (const [r, x, y, z, col, sy] of balls) { const k = Math.round(260 * r * r / area); for (let i = 0; i < k; i++) { const uy = 1 - 2 * (i + 0.5) / k, a = i * 2.39996, h = Math.sqrt(1 - uy * uy), d = [Math.cos(a) * h, uy, Math.sin(a) * h], q = 0.8 + 0.12 * rnd(), c = [x + d[0] * r * q, y + d[1] * r * q * sy, z + d[2] * r * q];
+    if (balls.some((b) => b[1] !== x && Math.hypot(c[0] - b[1], (c[1] - b[2]) / b[5], c[2] - b[3]) < b[0] * 0.72)) continue; S.push([c, d, col]); } }   /* hidden inside another ball */
+  const h0 = big * Math.sqrt(area * 12.566 * S.length / 260 / n); for (let i = 0; i < n; i++) { const [c, d, col] = S[Math.min(S.length - 1, Math.floor((i + 0.5) * S.length / n))], t = (c[1] - y0) / (y1 - y0); card(m, c, d, h0 * (0.85 + 0.3 * rnd()), col, (0.55 + 0.62 * t) * (0.86 + 0.28 * rnd())); } };
+
 export function lamp(m) {
   m.cyl(0.16, 0.2, 0.5, 0, 0.25, 0, IRON, 6, { fx: N0 });
   m.cyl(0.055, 0.085, 6.3, 0, 3.65, 0, 0x4a4e55, 6, { open: true, fx: N0 });
   m.cyl(0.05, 0.055, 0.5, 0, 6.72, 0.17, 0x4a4e55, 4, { open: true, rx: 0.75, fx: N0 }); m.cyl(0.045, 0.05, 0.75, 0, 6.93, 0.68, 0x4a4e55, 4, { open: true, rx: 1.45, fx: N0 });   // swept arm
   m.box(0.34, 0.1, 0.74, 0, 6.93, 1.2, 0x3a3e45, { fx: N0 }); m.box(0.4, 0.05, 0.86, 0, 6.985, 1.2, 0x3a3e45, { fx: N0 });   // head + hood
   m.box(0.28, 0.06, 0.62, 0, 6.85, 1.2, 0xfff0c0, { fx: fxc(1, 4) }); // lens goes dark at impact
-  m.box(0.02, 0.5, 0.34, 0.075, 2.5, 0, 0x2f6fb0, { fx: N0 });                                                              // banner plate
+  m.box(0.1, 0.32, 0.012, 0, 0.72, 0.112, 0x3c4046, { fx: N0 });                                                            // access door
 }
 export function trafficlight(m) {
   m.cyl(0.13, 0.17, 0.45, 0, 0.225, 0, 0x2a2d33, 8, { fx: N0 }); m.cyl(0.07, 0.09, 4.7, 0, 2.8, 0, 0x3a3e45, 8, { open: true, fx: N0 });
@@ -79,24 +90,24 @@ export function billboard(m) {
   for (const x of [-5, 5]) m.box(0.2, 5.3, 0.2, x, 9.9, -0.25, 0x55585e, { fx: N0 });
 }
 // ---------- plants (whole model takes the instance tint, like the simple ones) ----------
-export function tree(m) {
-  m.cyl(0.22, 0.34, 3.4, 0, 1.7, 0, 0x6b4a2c, 6, { open: true, fx: BARK }); m.cyl(0.34, 0.52, 0.4, 0, 0.2, 0, 0x5d4026, 6, { open: true, fx: BARK });
-  m.cyl(0.09, 0.15, 1.7, 0.55, 3.5, 0.2, 0x6b4a2c, 4, { open: true, rz: -0.75, fx: BARK }); m.cyl(0.08, 0.13, 1.6, -0.5, 3.7, -0.25, 0x6b4a2c, 4, { open: true, rz: 0.7, rx: -0.3, fx: BARK });
-  blob(m, 2.3, 0, 5.0, 0, 0x3f8a3a, { sy: 0.86 }, 8, 5); blob(m, 1.6, 1.45, 4.15, 0.6, 0x4a9a42, { sy: 0.9 }, 6, 4); blob(m, 1.5, -1.38, 4.4, -0.7, 0x377a32, { sy: 0.9 }, 6, 4);
-  blob(m, 1.3, 0.2, 5.75, -1.1, 0x44923e, { sy: 0.85 }, 5, 3); blob(m, 1.25, -0.5, 4.3, 1.3, 0x4c9c46, { sy: 0.85 }, 5, 3);
+export function tree(m, far) {
+  m.cyl(0.22, 0.34, 3.4, 0, 1.7, 0, 0x5b4a3b, 6, { open: true, fx: BARK }); m.cyl(0.34, 0.52, 0.4, 0, 0.2, 0, 0x4d3f33, 6, { open: true, fx: BARK });
+  m.cyl(0.09, 0.15, 1.7, 0.55, 3.5, 0.2, 0x5b4a3b, 4, { open: true, rz: -0.75, fx: BARK }); m.cyl(0.08, 0.13, 1.6, -0.5, 3.7, -0.25, 0x5b4a3b, 4, { open: true, rz: 0.7, rx: -0.3, fx: BARK });
+  crown(m, [[2.2, 0, 5.0, 0, 0x4a6a33, 0.86], [1.6, 1.45, 4.15, 0.6, 0x587739, 0.9], [1.5, -1.38, 4.4, -0.7, 0x3f5b2c, 0.9], [1.3, 0.2, 5.75, -1.1, 0x4f7035, 0.85], [1.25, -0.5, 4.3, 1.3, 0x5c7b3e, 0.85]], far ? 34 : 92, far ? 2 : 3, far ? [5, 3] : [6, 4]);
 }
-export function treeS(m) {
-  m.cyl(0.1, 0.19, 1.9, 0, 0.95, 0, 0x6b4a2c, 6, { open: true, fx: BARK });
-  blob(m, 1.22, 0, 2.8, 0, 0x5aa040, { sy: 0.94 }, 7, 4); blob(m, 0.85, 0.72, 2.35, 0.3, 0x70b050, {}, 5, 3); blob(m, 0.7, -0.5, 3.1, -0.3, 0x64a848, {}, 5, 3);
+export function treeS(m, far) {
+  m.cyl(0.1, 0.19, 1.9, 0, 0.95, 0, 0x5b4a3b, 6, { open: true, fx: BARK });
+  crown(m, [[1.16, 0, 2.8, 0, 0x6b8240, 0.94], [0.85, 0.72, 2.35, 0.3, 0x7c914e, 1], [0.7, -0.5, 3.1, -0.3, 0x738a45, 1]], far ? 18 : 49, far ? 1 : 2, [5, 3]);
 }
-export function bush(m) {
-  blob(m, 0.7, 0, 0.55, 0, 0x3f7a35, { sy: 0.8 }, 7, 4); blob(m, 0.5, 0.45, 0.4, 0.2, 0x4a8a3c, {}, 5, 3); blob(m, 0.45, -0.4, 0.4, -0.2, 0x377030, {}, 5, 3); blob(m, 0.36, 0.05, 0.8, 0.3, 0x55963f, {}, 4, 3);
+export function bush(m, far) {
+  crown(m, [[0.66, 0, 0.5, 0, 0x445e2f, 0.8], [0.48, 0.45, 0.4, 0.2, 0x506b35, 0.9], [0.43, -0.4, 0.38, -0.2, 0x3a522a, 0.9], [0.34, 0.05, 0.8, 0.3, 0x5b763b, 1]], far ? 16 : 54, far ? 1 : 2, far ? [5, 3] : [6, 4]);
 }
-export function pine(m) {
-  m.cyl(0.16, 0.34, 3.0, 0, 1.5, 0, 0x5a3e28, 6, { open: true, fx: BARK }); const NEEDLE = leafFx(0.24, 2.2);
-  for (let i = 0; i < 5; i++) { const i0 = m.p.length / 3, r = 2.24 - i * 0.42, y = 3.0 + i * 1.55, h = 2.9 - i * 0.12; m.cone(r, h, 0, y, 0, i % 2 ? 0x2f6a3a : 0x275c32, 10, { open: true, ry: i * 0.5, fx: NEEDLE });
-    for (let j = i0 * 3, P = m.p; j < P.length; j += 3) if (P[j + 1] < y - h / 2 + 0.01) { const k = Math.round((Math.atan2(P[j], P[j + 2]) - i * 0.5) / (Math.PI / 5)); if (k & 1) { P[j] *= 0.7; P[j + 2] *= 0.7; P[j + 1] += h * 0.1; } }   /* every other corner of the skirt pulled in: boughs, not a lampshade */
-    m.shadeY(i0, y - h / 2, y + h / 2, 0.6, 1.16); }
+export function pine(m, far) {
+  m.cyl(0.16, 0.34, 3.0, 0, 1.5, 0, 0x4c3d31, 6, { open: true, fx: BARK }); const NEEDLE = leafFx(0.24, 2.2);
+  for (let i = 0; i < 5; i++) { const i0 = m.p.length / 3, r = (2.24 - i * 0.42) * (far ? 1 : 0.74), y = 3.0 + i * 1.55, h = 2.9 - i * 0.12; m.cone(r, h, 0, y, 0, i % 2 ? 0x344e39 : 0x2b422f, 8, { open: true, ry: i * 0.5, fx: NEEDLE });
+    for (let j = i0 * 3, P = m.p; j < P.length; j += 3) if (P[j + 1] < y - h / 2 + 0.01) { const k = Math.round((Math.atan2(P[j], P[j + 2]) - i * 0.5) / (Math.PI / 4)); if (k & 1) { P[j] *= 0.7; P[j + 2] *= 0.7; P[j + 1] += h * 0.1; } }   /* every other corner of the skirt pulled in: boughs, not a lampshade */
+    m.shadeY(i0, y - h / 2, y + h / 2, far ? 0.5 : 0.35, far ? 1 : 0.8);
+    if (i < 4) for (let k = 0, n = far ? 4 : 10 - i * 2 + (i > 1 ? 1 : 0); k < n; k++) { const a = k / n * 6.283 + i * 0.7, d = [Math.sin(a) * 0.94, -0.34, Math.cos(a) * 0.94], R = (2.24 - i * 0.42) * (0.5 + 0.18 * (k % 2)); card(m, [d[0] * R, y - h * (0.36 - 0.24 * (k % 3) / 2), d[2] * R], d, 1.12 - i * 0.13, i % 2 ? 0x3a573f : 0x314c36, 0.9 + 0.25 * (k % 3) / 2, true); } }   /* boughs of needles round each tier */
 }
 export function palm(m) {
   const RING = barkFx(1); for (let i = 0; i < 6; i++) m.cyl(0.165 - i * 0.012, 0.2 - i * 0.012, 1.42, i * i * 0.02, 0.7 + i * 1.37, 0, i % 2 ? 0x9a7a4e : 0x8a6c44, 6, { open: true, rz: -0.03 - i * 0.02, fx: RING });
@@ -104,7 +115,7 @@ export function palm(m) {
   const T = (a, b, c, col, shade) => { const n0 = m.f.length; m.tri(a[0], b[0], c[0], col, { shade }); if (m.f.length > n0) [a, b, c].forEach((q, j) => { const F = frondFx(q[1], q[2]); for (let e = 0; e < 4; e++) m.f[n0 + j * 4 + e] = F[e]; }); };
   const cx = 0.5, cy = 8.2;
   for (let i = 0; i < 9; i++) {   // fronds: two-segment arcs with a leaflet V
-    const an = i / 9 * Math.PI * 2 + 0.2, ca = Math.cos(an), sa = Math.sin(an), L1 = 1.6, L2 = 1.55, w = 0.42, px = -sa, pz = ca, g = i % 2 ? 0x4a9a3a : 0x3f8a34;
+    const an = i / 9 * Math.PI * 2 + 0.2, ca = Math.cos(an), sa = Math.sin(an), L1 = 1.6, L2 = 1.55, w = 0.42, px = -sa, pz = ca, g = i % 2 ? 0x5c7838 : 0x4e6931;
     const A = [cx, cy, 0], B = [cx + sa * L1, cy + 0.45, ca * L1], C = [cx + sa * (L1 + L2), cy - 0.3, ca * (L1 + L2)], q = (P, s, d) => [P[0] + px * s * w, P[1] - d, P[2] + pz * s * w];
     const a = [A, 0, 0], b = [B, 0, 0.5], c = [C, 0, 1];
     for (const s of [-1, 1]) { const b1 = [q(B, s, 0.22), 1, 0.5], c1 = [q(C, s * 0.25, 0.1), 1, 1]; if (s > 0) { T(a, b, b1, g, 1); T(b, c, c1, g, 0.9); T(b, c1, b1, g, 0.9); T(a, b1, b, g, 0.7); T(b, c1, c, g, 0.65); T(b, b1, c1, g, 0.65); } else { T(a, b1, b, g, 1); T(b, c1, c, g, 0.9); T(b, b1, c1, g, 0.9); T(a, b, b1, g, 0.7); T(b, c, c1, g, 0.65); T(b, c1, b1, g, 0.65); } }
@@ -112,15 +123,13 @@ export function palm(m) {
   for (const [x, z] of [[0.3, 0.15], [0.7, -0.1], [0.5, 0.25]]) m.sph(0.17, x, 7.95, z, 0x6a4a2a, {}, 5);
 }
 // the two big trees of the city tier (kindsCity.js keeps their simple shapes for size and mass)
-export function oak(m) {
-  m.cyl(0.42, 0.62, 5.2, 0, 2.6, 0, 0x5b3e24, 7, { open: true, fx: BARK }); m.cyl(0.62, 0.95, 0.7, 0, 0.35, 0, 0x4f3620, 7, { open: true, fx: BARK });
-  m.cyl(0.16, 0.26, 2.8, 1.0, 5.2, 0.3, 0x5b3e24, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.15, 0.24, 2.6, -0.9, 5.4, -0.4, 0x5b3e24, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
-  blob(m, 3.7, 0, 7.1, 0, 0x4a8a3a, { sy: 0.85 }, 9, 6); blob(m, 2.6, 2.4, 5.8, 0.6, 0x56a046, { sy: 0.9 }, 7, 4); blob(m, 2.4, -2.2, 6.0, -0.8, 0x3a7a30, { sy: 0.9 }, 7, 4);
-  blob(m, 2.0, 0.3, 8.4, -1.8, 0x4c9240, { sy: 0.85 }, 6, 4); blob(m, 1.9, -0.7, 6.2, 2.1, 0x52983f, { sy: 0.85 }, 6, 4);
+export function oak(m, far) {
+  m.cyl(0.42, 0.62, 5.2, 0, 2.6, 0, 0x4f4135, 7, { open: true, fx: BARK }); m.cyl(0.62, 0.95, 0.7, 0, 0.35, 0, 0x43372d, 7, { open: true, fx: BARK });
+  m.cyl(0.16, 0.26, 2.8, 1.0, 5.2, 0.3, 0x4f4135, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.15, 0.24, 2.6, -0.9, 5.4, -0.4, 0x4f4135, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
+  crown(m, [[3.55, 0, 7.1, 0, 0x4e6a33, 0.85], [2.6, 2.4, 5.8, 0.6, 0x5c783b, 0.9], [2.4, -2.2, 6.0, -0.8, 0x415a2b, 0.9], [2.0, 0.3, 8.4, -1.8, 0x536f36, 0.85], [1.9, -0.7, 6.2, 2.1, 0x587338, 0.85]], far ? 44 : 135, far ? 2 : 3, far ? [5, 3] : [7, 4]);
 }
-export function bigtree(m) {
-  m.cyl(0.8, 1.25, 9.4, 0, 4.7, 0, 0x5b3e24, 8, { open: true, fx: BARK }); m.cyl(1.25, 1.9, 1.2, 0, 0.6, 0, 0x4f3620, 8, { open: true, fx: BARK });
-  m.cyl(0.3, 0.5, 5, 1.9, 9.2, 0.6, 0x5b3e24, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.28, 0.46, 4.8, -1.8, 9.6, -0.8, 0x5b3e24, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
-  blob(m, 6.3, 0, 12.5, 0, 0x3a7a34, { sy: 0.85 }, 10, 6); blob(m, 4.6, 4.4, 10, 1.4, 0x46903e, { sy: 0.9 }, 8, 5); blob(m, 4.4, -4.2, 10.5, -1.8, 0x2f6a2c, { sy: 0.9 }, 8, 5); blob(m, 3.6, 0.6, 16, 1, 0x56a04a, { sy: 0.9 }, 7, 4);
-  blob(m, 3.4, 0.8, 11, -4.4, 0x3f8438, { sy: 0.85 }, 6, 4); blob(m, 3.2, -1.2, 10.2, 4.6, 0x4a9442, { sy: 0.85 }, 6, 4);
+export function bigtree(m, far) {
+  m.cyl(0.8, 1.25, 9.4, 0, 4.7, 0, 0x4f4135, 8, { open: true, fx: BARK }); m.cyl(1.25, 1.9, 1.2, 0, 0.6, 0, 0x43372d, 8, { open: true, fx: BARK });
+  m.cyl(0.3, 0.5, 5, 1.9, 9.2, 0.6, 0x4f4135, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.28, 0.46, 4.8, -1.8, 9.6, -0.8, 0x4f4135, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
+  crown(m, [[6.0, 0, 12.5, 0, 0x425b2e, 0.85], [4.6, 4.4, 10, 1.4, 0x4f6c35, 0.9], [4.4, -4.2, 10.5, -1.8, 0x374f28, 0.9], [3.6, 0.6, 16, 1, 0x5c783d, 0.9], [3.4, 0.8, 11, -4.4, 0x486331, 0.85], [3.2, -1.2, 10.2, 4.6, 0x526f37, 0.85]], far ? 54 : 176, far ? 3 : 4, far ? [6, 4] : [8, 5]);
 }

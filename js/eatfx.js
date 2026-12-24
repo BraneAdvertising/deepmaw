@@ -5,6 +5,7 @@
 //     the plain shrink-into-the-mouth path in Entities.update.
 //   * a swallowed MONSTER (or the survivor) is clamped in the jaws, lifted, shaken and gulped down into the throat (Game.swallowAnims, ~1.45 s).
 // All distances are in units of the eater's R (or the prey's own size), so it reads the same at every scale. No allocation per frame: records are pooled.
+import { eatStart, eatTick } from './melee_eat.js';   /* MELEE */
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, angDiff, TAU } from './util.js';
 import { animateMonster } from './monsterModel.js';
@@ -102,14 +103,16 @@ export function grabTick(r, e, dt) {
 const SW_A = 0.3, SW_B = 0.95, SW_D = 1.45;   /* clamp | lift + shake | gulp (seconds) */
 /** Game.swallow: the record Game.swallowAnims keeps (fields m / by are read elsewhere) */
 export function swallowAnim(G, a, o) {
+  if (o.eatRec && o.eatRec.by === a) { const s = o.eatRec; o.eatRec = null; return s; }   /* MELEE: it was held first (js/melee_grab.js): the consume goes on from there */
   const g = egOf(a), grp = o.model.group, hum = !!(o.model && o.model.human), s0 = o.R;
   const mid = hum ? 0.95 / Math.max(1e-6, s0) : 1.05, Y = a.yaw + (a.spinOff || 0);
   const s = { m: o, by: a, t: 0, sx: o.x, sy: o.y, sz: o.z, s0, mid, hum, yaw0: o.yaw + (o.spinOff || 0), side: Math.random() < 0.5 ? -1 : 1, ev: 0, at: a.anim.t, done: false, kH: Math.min(1, 0.45 * a.R / Math.max(1e-6, s0)), yawT: 0, dip: 0 };
   holdPt(a, 0, 0, _h); const dx = o.x - a.x, dz = o.z - a.z; s.yawT = clamp(angDiff(Y, Math.atan2(dx, dz)), -0.4, 0.4); s.dip = clamp((_h.y - (o.y + 1.1 * s0)) / a.R, -0.4, 1.2);
-  grp.rotation.order = 'YXZ'; g.sw = s; return s;
+  grp.rotation.order = 'YXZ'; eatStart(G, s); if (!s.gl) g.sw = s; return s;   /* MELEE: two GLB monsters: js/melee_eat.js. A person, or the procedural models: the clamp, lift, shake, gulp below */
 }
 /** Game.step: advance one swallow; returns true when the victim is gone */
 export function swallowTick(G, s, dt) {
+  if (s.gl) return eatTick(G, s, dt);
   const a = s.by, o = s.m, grp = o.model.group, R = a.R; s.t += dt; s.at = a.anim.t; const T = s.t;
   if (T >= SW_D || !(R > 0)) { grp.visible = false; s.done = true; if (a.alive && a.anim.eg && a.anim.eg.sw === s) { a.roarT = 0.9; G.sfx('roar', a.x, a.z, 1, R, a); } return true; }
   const g = a.anim.eg || egOf(a), Y = a.yaw + (a.spinOff || 0), hy = Y, hr = s.side * Math.PI / 2;
