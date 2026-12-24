@@ -221,7 +221,7 @@ public partial class GameLink : Node
         if (b == null || b[m.Id] is not { } a || a.Foe < 0) return; int on = b.Against(p.Id);
         if (a.Foe == p.Id) { if (on > 1) { r.Word = b.Waits(m.Id) ? "Waits for its turn" : $"{on} against you"; r.Alarm = 1; } return; }
         if (r.Ratio >= HudState.Swallow || b[a.Foe] is not { } v || !v.M.Alive || (v.M.X - m.X) * (v.M.X - m.X) + (v.M.Z - m.Z) * (v.M.Z - m.Z) > 64 * m.R * m.R) return;
-        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} % left";
+        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} %";
     }
     static readonly string[] PartNames = { "head", "left arm", "right arm", "left leg", "right leg", "tail" };
     /// <summary>The own body in a fight: held, shoving, and what has been torn off.</summary>
