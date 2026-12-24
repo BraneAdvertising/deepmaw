@@ -184,7 +184,7 @@ export class Story {
   static prewarm(g) { try { const id = g.cfg && g.cfg.story, c = id ? chapter(id).cfg : null; Cosmic.prewarm(g, !!(c && c.cosmic)); } catch (e) { console.error('story prewarm', e); } }   /* STORY:cosmic */
   // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
   begin() {
-    const g = this.g; if (!this.vo) { try { { const imp = UNITS.imperial; UNITS.imperial = false; const gt = this.ch.goals.map((x) => x.text); UNITS.imperial = imp; this.vo = new Vo(g, 'c' + this.ch.n, gt); }   /* the recorded lines are matched on the metric wording */ this.vg = {}; } catch (e) { console.error('voice', e); } }   /* STORY:voice */ if (this.ch.id === 'spawn') this.firstBites(); if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity(); else if (this.ch.cfg && this.ch.cfg.startIn === 'shore') this.startOnShore(); if (this.ch.make && !this.sys) { try { this.sys = this.ch.make(g, this); } catch (e) { console.error('story sys', e); } }   /* STORY:military: a chapter's own system (Cordon, Fort) */
+    const g = this.g; if (!this.vo) { try { { const imp = UNITS.imperial; UNITS.imperial = false; const gt = this.ch.goals.map((x) => x.text); UNITS.imperial = imp; this.vo = new Vo(g, 'c' + this.ch.n, gt); }   /* the recorded lines are matched on the metric wording */ this.vg = {}; } catch (e) { console.error('voice', e); } }   /* STORY:voice */ if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity(); else if (this.ch.cfg && this.ch.cfg.startIn === 'shore') this.startOnShore(); if (this.ch.make && !this.sys) { try { this.sys = this.ch.make(g, this); } catch (e) { console.error('story sys', e); } }   /* STORY:military: a chapter's own system (Cordon, Fort) */
     if (this.ch.cfg && this.ch.cfg.cosmic && !this.cosmic) { try { this.cosmic = new Cosmic(g, this); } catch (e) { console.error('cosmic', e); } }   /* STORY:cosmic */
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); const P = g.player, h = this.hosp; if (P && Number.isFinite(h.cx)) g.camYaw = P.yaw = Math.atan2(h.cx - P.x, h.cz - P.z); /* it looks at the hospital, not at the hill behind it */ } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
@@ -207,12 +207,6 @@ export class Story {
         run.then((r) => { if (this.gone) return; /* quit or restarted during the prologue */ if (r && r.skipped && this.vo) { this.vo.hush(); this.vo.speak('Newsreel skipped. History happened anyway.'); } if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); });
       });
     } else card();
-  }
-  /** chapter 1: the first bite comes in the first seconds. Small shells lie round the hero, nearer than anything that bites back */
-  firstBites() {
-    const g = this.g, P = g.player; if (!P || !g.ents || g.cfg.cp) return 0; let n = 0;
-    for (let i = 0; i < 16; i++) { const a = P.yaw + (i % 2 ? 1 : -1) * i * 0.4, d = 0.7 + 0.22 * i, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; let y = 0; try { y = g.ents.groundY(x, z); } catch (e) { continue; } if (g.ents.add(['periwinkle', 'cockle', 'mussel', 'hermit'][i % 4], x, y, z, { yaw: a * 7, s: i % 4 === 3 ? 0.8 : 1 })) n++; }
-    return n;
   }
   /** chapters that open on land by the water (the cordon is drawn round where the beast came ashore): the hero stands on the first dry ground between its sea start and the city */
   startOnShore() {
@@ -310,7 +304,7 @@ export class Story {
     if (O) shots.unshift(...O.shots); else if (this.hosp && this.hosp.cardShots) shots.unshift(...this.hosp.cardShots());   /* STORY:hospital an establishing shot of the hospital first */
     if (g.cfg.truce0) g.cfg = Object.assign({}, g.cfg, { truce: g.cfg.truce0, truce0: 0 }); const c0 = g.cfg, t0 = g.elapsed || 0;   /* Restart takes the last match's cfg */
     if (this.carry) this.carry.hold(true);
-    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: (ctx, why) => { const P = g.player, e = P && P.ent; if (why !== 'done' && P && P.intro > 0 && e && e.hold !== undefined) { e.go = true; P.introT = Math.max(P.introT || 0, 0.75 * P.intro); } /* who skips wants to play: an entrance that waited for its shot is nearly over */ if (O) { O.onEnd(); if (c0.truce > 0) g.cfg = Object.assign({}, c0, { truce: c0.truce + g.elapsed - t0, truce0: c0.truce }); /* the minute of peace begins when play does */ } if (this.carry) this.carry.hold(false); } }, { actors: { hero: g.player } });
+    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: () => { if (O) { O.onEnd(); if (c0.truce > 0) g.cfg = Object.assign({}, c0, { truce: c0.truce + g.elapsed - t0, truce0: c0.truce }); /* the minute of peace begins when play does */ } if (this.carry) this.carry.hold(false); } }, { actors: { hero: g.player } });
     if (land && pr && pr.then) pr.then(() => { if (g.story === this && g.player && !g.ended) g.camYaw = g.player.yaw; }, () => {});   /* skipped or not, play starts looking where the hero looks */
     return pr;
   }
@@ -343,29 +337,29 @@ export class Story {
     /* STORY:voice the newsreel follows its recorded lines: a caption stays up for as long as its line takes to say (or to read, when there is no recording) */
     const vo = this.vo, len = (t) => (vo && vo.durOf(t)) || Math.max(1.5, 0.8 + t.replace(/^[A-Z ]+: /, '').length * 0.05);
     const seq = (t0, items) => { let t = t0; const on = []; for (const it of items) { if (typeof it === 'number') t += it; else if (typeof it === 'string') { const d = len(it); on.push({ t, do: 'caption', text: it, dur: d + 0.25 }); t += d + 0.42; } else { on.push(Object.assign({}, it, { t })); t += it.hold || 0; } } return { on, end: t }; };
-    /* half a minute, then play: the first five minutes decide whether somebody goes on (it ran for 70 s) */
-    const A = seq(0.4, [{ do: 'card', title: 'OPERATION DEEPWATER', sub: 'a test of the new device', dur: 2.6, style: 'time', hold: 0.3 }, '1954 · SOMEWHERE IN THE PACIFIC']);
-    const A2 = seq(0.1, ['Our boys prepare a very large firework.']);
-    const B = seq(0.1, ['CONTROL: All ships report they are a safe distance away.']);
-    const B2 = seq(0.1, [{ do: 'caption', text: 'THREE', dur: 0.7 }, { do: 'fn', fn: beep, hold: 0.85 }, { do: 'caption', text: 'TWO', dur: 0.7 }, { do: 'fn', fn: beep, hold: 0.85 }, { do: 'caption', text: 'ONE', dur: 0.7 }, { do: 'fn', fn: beep, hold: 0.85 }]);
-    const C1 = seq(2, ['OBSERVER: Is the water supposed to glow like that?']);
-    const C2 = seq(0.1, ['The test was a success, they said.']);
+    const A = seq(0.5, ['THE BRIGHT TOMORROW NEWSREEL · REEL 7', '1954 · SOMEWHERE IN THE PACIFIC', { do: 'card', title: 'OPERATION DEEPWATER', sub: 'a test of the new device', dur: 2, style: 'time', hold: 2.2 }]);
+    const A2 = seq(0.2, ['Our boys prepare a very large firework.', 'The fish were not consulted.']);
+    const B = seq(0.2, ['CONTROL: Weather is fine. Instruments are fine. Proceed.', 'CONTROL: All ships report they are a safe distance away.']);
+    const B2 = seq(0.1, ['CONTROL: We will define "safe" afterwards. Start the count.', 'OBSERVER: Dark glasses on. Optimism on.', 0.2,
+      { do: 'caption', text: 'THREE', dur: 0.8 }, { do: 'fn', fn: beep, hold: 1 }, { do: 'caption', text: 'TWO', dur: 0.8 }, { do: 'fn', fn: beep, hold: 1 }, { do: 'caption', text: 'ONE', dur: 0.8 }, { do: 'fn', fn: beep, hold: 1 }]);
+    const C1 = seq(2.6, ['OBSERVER: Is the water supposed to glow like that?']);
+    const C2 = seq(0.1, ['CONTROL: Log it as "within expectations".', 'The test was a success, they said.', 'CONTROL: Somebody write down "success" before lunch.', 'The sea boiled for an hour. Then it stopped. Mostly.']);
     /* four miles down: the hero hangs in black water, its lure the only light. Then the shallows, where it comes up */
     const home = { x: P.x, y: P.y, z: P.z, yaw: P.yaw }, bed = (() => { try { return g.world.heightAt(bx + dx * 700, bz + dz * 700); } catch (e) { return -60; } })(), deepAt = { x: bx + dx * 700, y: bed + 9 * P.R, z: bz + dz * 700 }; let down = false;
     const sink = () => { down = true; Object.assign(P, deepAt); P.yaw = 0; if (P.applyTransform) P.applyTransform(); }, rise = () => { if (!down) return; down = false; Object.assign(P, home); if (P.applyTransform) P.applyTransform(); };
-    const D1 = seq(0.5, ['Nobody looked down.', 'Four miles below, something drank the light.']);
-    const E = seq(0.4, [{ do: 'fn', fn: () => { if (P.ent) P.ent.go = true; } } /* ENTRANCE: now it rises */, { do: 'ring', who: 'hero', size: 3 }, { do: 'flash', who: 'hero', size: 4, col: 0x9ff0ff }, { do: 'sfx', name: 'tier', who: 'hero', hold: 1.2 }, { do: 'card', title: 'DEEPMAW', sub: 'spawn of the trench', dur: 2.4, style: 'cosmic', pos: 'low', hold: 2.2 }]);
+    const D1 = seq(1.2, ['Nobody looked down.', 'Four miles below, something drank the light.']);
+    const E = seq(0.4, [{ do: 'fn', fn: () => { if (P.ent) P.ent.go = true; } } /* ENTRANCE: now it rises */, { do: 'ring', who: 'hero', size: 3 }, { do: 'flash', who: 'hero', size: 4, col: 0x9ff0ff }, { do: 'sfx', name: 'tier', who: 'hero', hold: 1.2 }, { do: 'card', title: 'DEEPMAW', sub: 'spawn of the trench', dur: 2.4, style: 'cosmic', pos: 'low', hold: 2.7 }, 'It was small. It was hungry. It was not on any chart.']);
     const reelT = (c, u, rdt) => { if (reel) reel.tick(rdt); }, cold = { x: deepAt.x, y: deepAt.y, z: deepAt.z, R: P.R, yaw: 0, subm: true };
     const shots = [
       { dur: A.end + 0.1, ease: 'sine', occlude: false, tick: reelT, cam: { from: V([-14, 390, 8], [4, 0, 27], 40), to: V([4, 330, 9], [4, 0, 29], 38) }, on: [{ t: 0, do: 'fn', fn: () => bw(true) }, { t: 0, do: 'fade', to: 'black', alpha: 1, dur: 0.01 }, { t: 0.05, do: 'fade', to: 'none', dur: 1.2 }, ...A.on] },
       { dur: A2.end, ease: 'sine', occlude: false, tick: reelT, cam: { from: V([30, 52, 5], [0, 0, 24], 52), to: V([13, 27, 45], [0, 0, 52], 44) }, on: A2.on },
       { dur: B.end, ease: 'linear', occlude: false, tick: reelT, cam: { from: V([132, 334, 9], [34, 190, 14], 44), to: V([116, 328, 10], [14, 160, 16], 42) }, on: B.on },
       { dur: B2.end, ease: 'linear', occlude: false, tick: reelT, cam: { from: V([8, 330, 13], [0, 0, 30], 34), to: V([6, 312, 13], [0, 0, 31], 25) }, on: B2.on },
-      { dur: Math.max(5, C1.end), ease: 'out', shake: 1, occlude: false, tick: reelT, cam: { from: V([10, 400, 12], [0, 0, 45], 42), to: V([26, 470, 22], [0, 0, 100], 58) }, on: [{ t: 0, do: 'fn', fn: blast }, ...C1.on] },
+      { dur: Math.max(5.2, C1.end), ease: 'out', shake: 1, occlude: false, tick: reelT, cam: { from: V([10, 400, 12], [0, 0, 45], 42), to: V([26, 470, 22], [0, 0, 100], 58) }, on: [{ t: 0, do: 'fn', fn: blast }, ...C1.on] },
       { dur: C2.end + 0.2, ease: 'sine', shake: 0.3, occlude: false, tick: reelT, cam: { from: V([170, 430, 16], [10, 0, 125], 60), to: V([130, 470, 30], [10, 0, 140], 57) }, on: C2.on },
-      { dur: 0.7, ease: 'linear', occlude: false, tick: reelT, cam: V([130, 470, 30], [10, 0, 140], 57), on: [{ t: 0, do: 'fade', to: 'black', dur: 0.6 }] },
+      { dur: 1.3, ease: 'linear', occlude: false, tick: reelT, cam: V([130, 470, 30], [10, 0, 140], 57), on: [{ t: 0, do: 'fade', to: 'black', dur: 1.1 }] },
       { dur: D1.end + 0.7, ease: 'sine', occlude: false, cam: { from: { at: cold, orbit: [0.75, 15, 5], look: { at: cold, off: [0, 1.4, 0] }, fov: 40 }, to: { at: cold, orbit: [0.35, 5.5, 1.7], look: { at: cold, off: [0, 1.5, 0] }, fov: 38 } },
-        on: [{ t: 0, do: 'fn', fn: () => { bw(false); if (reel) { reel.dispose(); reel = null; } sink(); } }, { t: 0.2, do: 'fade', to: 'black', alpha: 0.3, dur: 1.4 }, ...D1.on, { t: D1.end + 0.05, do: 'fade', to: 'black', dur: 0.6 }] },
+        on: [{ t: 0, do: 'fn', fn: () => { bw(false); if (reel) { reel.dispose(); reel = null; } sink(); } }, { t: 0.2, do: 'fade', to: 'black', alpha: 0.3, dur: 2.2 }, ...D1.on, { t: D1.end + 0.05, do: 'fade', to: 'black', dur: 0.6 }] },
       { dur: E.end + 0.3, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 10, 2.2], look: { at: 'hero', off: [0, 1.2, 0] }, fov: 42 }, to: { at: 'hero', orbit: [0.2, 6.4, 1.5], look: { at: 'hero', off: [0, 1.3, 0] }, fov: 42 } },
         on: [{ t: 0, do: 'fn', fn: rise }, { t: 0, do: 'fade', to: 'none', dur: 1 }, ...E.on] },
     ];
@@ -411,17 +405,12 @@ export class Story {
   }
   /** a closing picture of the chapter's own, with its closing lines C (null: none) */
   lastLook(C) {
-    const g = this.g, P = g.player, id = this.ch.id;
-    if (id === 'solar') {   /* the Sun is out: the only light left walks away into the dark until it is one star among the others */
-      const d = 9.5; let gl = 0; return [{ dur: d, ease: 'inOut', timeScale: 0.7, occlude: false, tick: (c, u, rdt) => { if ((gl -= rdt) <= 0) { gl = 0.16; g.fx.glow(P.x, P.y + 1.3 * P.R, P.z, P.R * (2.2 + 14 * u), 0.5, 0xffd9a0, 0.5 + 0.9 * u); } } /* it shines more the farther it goes */, cam: { from: { at: 'hero', orbit: [Math.PI - 0.5, 9, 2.6], look: { at: 'hero', off: [0, 1.2, 0] }, fov: 45 }, to: { at: 'hero', orbit: [Math.PI - 0.15, 120, 38], look: { at: 'hero', off: [0, 1.2, 0] }, fov: 38 } },
-        on: [{ t: 0.6, do: 'caption', text: 'The Sun set once more, permanently.', dur: 2.8 }, { t: 4.2, do: 'caption', text: 'It is dark, and you are not.', dur: 3.4 }, { t: d - 1.1, do: 'fade', to: 'black', dur: 1 }] }];
-    }
-    if (!C) return null; const sh = (o, c) => [Object.assign({ dur: Math.max(4.6, C.end - 2 + 0.4), ease: 'sine', occlude: false, on: [...C.on.map((e) => Object.assign({}, e, { t: Math.max(0.4, e.t - 2) })), { t: Math.max(4.6, C.end - 2 + 0.4) - 0.8, do: 'fade', to: 'black', dur: 0.7 }] }, o, { cam: c })];
+    const g = this.g, P = g.player, id = this.ch.id; if (!C) return null; const sh = (o, c) => [Object.assign({ dur: Math.max(4.6, C.end - 2 + 0.4), ease: 'sine', occlude: false, on: [...C.on.map((e) => Object.assign({}, e, { t: Math.max(0.4, e.t - 2) })), { t: Math.max(4.6, C.end - 2 + 0.4) - 0.8, do: 'fade', to: 'black', dur: 0.7 }] }, o, { cam: c })];
     try {
       if (id === 'spawn') {   /* a crab on the sand watches it go */
         let crab = null, bd = 1e9; g.ents.query(P.x, P.z, 90, (e) => { if (!e.alive || e.abs || e.k.ai !== 'crab' || e.y < SEA + 0.05) return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d > 2 && d < bd) { bd = d; crab = e; } }); if (!crab) return null;
-        const e = crab, yaw = Math.atan2(P.x - e.x, P.z - e.z), A = { get x() { return e.x; }, get y() { return e.y; }, get z() { return e.z; }, R: 1, yaw }, look = { at: A, off: [0, 0.08, 2.4] }, z = Math.max(0.7, 2.6 * e.size);   /* from behind it, just over the sand, at its own pace */
-        return sh({}, { from: { at: A, orbit: [Math.PI - 0.3, z * 1.5, 0.5], look, fov: 38 }, to: { at: A, orbit: [Math.PI - 0.12, z, 0.38], look, fov: 36 } });
+        const e = crab, s = Math.max(0.12, e.size), dx = (P.x - e.x) / bd, dz = (P.z - e.z) / bd, k = (b, a, h) => ({ at: [e.x - dx * b * s - dz * a * s, e.y + h * s, e.z - dz * b * s + dx * a * s], off: [0, 0, 0], world: true, R: 1, look: [e.x + dx * 6 * s, e.y + 0.5 * s, e.z + dz * 6 * s], fov: 40 });
+        return sh({}, { from: k(5.5, 1.2, 1.5), to: k(4, 0.8, 1.1) });
       }
       if (id === 'deep') {   /* it turned around: the coast, and what stands on it, over its shoulder */
         const h = this.deep && this.deep.h, t = h && h.alive ? { x: h.x, y: h.y + h.R, z: h.z } : { x: 0, y: 30, z: 0 }, yaw = Math.atan2(t.x - P.x, t.z - P.z), A = { get x() { return P.x; }, get y() { return Math.max(P.y, SEA - 0.9 * P.R); }, get z() { return P.z; }, get R() { return P.R; }, yaw };

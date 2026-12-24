@@ -13,7 +13,7 @@ import { relief } from './relief.js';
 import { City } from '../city.js';
 import { DECOR_LV, packN, packC, unpack } from '../building.js';
 import { KINDS, KIND_LIST } from '../kinds.js';
-import { makeAtlasGen, makeDetailTexture } from '../textures.js';
+import { makeAtlas, makeDetailTexture } from '../textures.js';
 import { RNG, TAU } from '../util.js';
 import { bendable } from '../bend.js';
 import { keepViews } from './kept.js';
@@ -68,10 +68,10 @@ function landMat() {
 /** give a land's ground cover its coordinates: live units at birth (k = model metre -> live unit) */
 export function landUV(isl, k) { const g = isl.land.geometry, P = g.attributes.position.array, U = g.attributes.uv.array, ox = (isl.seed % 977) * 0.37, oz = (isl.seed % 613) * 0.53; for (let i = 0, j = 0; i < P.length; i += 3, j += 2) { U[j] = P[i] * k + ox; U[j + 1] = P[i + 2] * k + oz; } g.attributes.uv.needsUpdate = true; }
 /** SPEED: painting these takes 150 ms in one piece: done behind the loading screen of the city (Game.build) and handed to the first miniMats. A world that comes later paints its own */
-let primed = null; const paint = function* () { const a = yield* makeAtlasGen({ scale: 0.5, aniso: 2 }); yield; const ground = makeDetailTexture(23, 256, 160, 22); yield; const terrain = makeDetailTexture(11, 256, 150, 28); yield; return { a, ground, terrain }; };   /* SLICES: a little at a time when it has to be done in play */
-export function primeMini() { if (primed) return; const p = paint(); for (;;) { const q = p.next(); if (q.done) { primed = q.value; return; } } }
-export function* miniMatsGen(glow = 0) {
-  const T0 = primed; primed = null; const T = T0 || (yield* paint()), a = T.a;
+let primed = null; const paint = () => ({ a: makeAtlas({ scale: 0.5, aniso: 2 }), ground: makeDetailTexture(23, 256, 160, 22), terrain: makeDetailTexture(11, 256, 150, 28) });
+export function primeMini() { if (!primed) primed = paint(); }
+export function miniMats(glow = 0) {
+  const T = primed || paint(), a = T.a; primed = null;
   const M = {
     atlas: a,
     bld: new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: glow, roughnessMap: a.orm, metalnessMap: a.orm, roughness: 1, metalness: 1, vertexColors: true, envMapIntensity: 0.9 }),
@@ -111,7 +111,7 @@ export const bldBox = (b) => ({ cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, w:
 const SK_DS = LO ? [150, 700, 2600] : [90, 360, 1000, 2600], SK_A = new THREE.Color(), SK_B = new THREE.Color();
 /** the sea-life floor patch's colour at depth d metres and steepness st (js/sealife.js updateFloor), so the flank is the same sand and rock as the bed it meets */
 const bedColor = (d, st, c) => { if (d < 60) c.set(0xe2d4aa).lerp(SK_B.set(0xb8aa88), Math.max(0, d) / 60); else if (d < 1000) c.set(0xb8aa88).lerp(SK_B.set(0x7a7064), (d - 60) / 940); else if (d < 5000) c.set(0x7a7064).lerp(SK_B.set(0x5a4e44), (d - 1000) / 4000); else c.set(0x5a4e44).lerp(SK_B.set(0x6a6460), Math.min(1, (d - 5000) / 4000)); if (st > 0.25) c.lerp(SK_B.set(0x4a4642), Math.min(1, (st - 0.25) * 2.5)); return c; };
-function* skirtOf(pos, nor, col, uv, M, inc) {
+function skirtOf(pos, nor, col, uv, M, inc) {
   const Q = M - 1, nV = M * M, vid = new Int32Array(nV).fill(-1), verts = [], acc = [], edges = [], ed = [];
   const inq = (a, b) => a >= 0 && b >= 0 && a < Q && b < Q && inc[b * Q + a] === 1;
   const rim = (p, q, da, db) => { for (const v of [p, q]) { if (vid[v] < 0) { vid[v] = verts.length; verts.push(v); acc.push(0, 0); } acc[vid[v] * 2] += da; acc[vid[v] * 2 + 1] += db; } edges.push(p, q); ed.push(da, db); };
@@ -119,18 +119,18 @@ function* skirtOf(pos, nor, col, uv, M, inc) {
     if (inc[b * Q + a] !== 1) continue; const v00 = b * M + a, v10 = v00 + 1, v01 = v00 + M, v11 = v01 + 1;
     if (!inq(a + 1, b)) rim(v10, v11, 1, 0); if (!inq(a - 1, b)) rim(v00, v01, -1, 0); if (!inq(a, b + 1)) rim(v01, v11, 0, 1); if (!inq(a, b - 1)) rim(v00, v10, 0, -1);
   }
-  yield; const n = verts.length, K = SK_DS.length, D = new Float32Array(n * 2), nb = Array.from({ length: n }, () => []);
+  const n = verts.length, K = SK_DS.length, D = new Float32Array(n * 2), nb = Array.from({ length: n }, () => []);
   for (let k = 0; k < n; k++) { const v = verts[k], x = pos[v * 3], z = pos[v * 3 + 2], rl = Math.hypot(x, z) || 1, al = Math.hypot(acc[k * 2], acc[k * 2 + 1]) || 1; let dx = acc[k * 2] / al + 0.35 * x / rl, dz = acc[k * 2 + 1] / al + 0.35 * z / rl; const l = Math.hypot(dx, dz) || 1; D[k * 2] = dx / l; D[k * 2 + 1] = dz / l; }
   for (let i = 0; i < edges.length; i += 2) { const a = vid[edges[i]], b = vid[edges[i + 1]]; nb[a].push(b); nb[b].push(a); }
   for (let it = 0; it < 24; it++) { const S = D.slice(); for (let k = 0; k < n; k++) { let dx = S[k * 2], dz = S[k * 2 + 1]; for (const j of nb[k]) { dx += 0.5 * S[j * 2]; dz += 0.5 * S[j * 2 + 1]; } const l = Math.hypot(dx, dz) || 1; D[k * 2] = dx / l; D[k * 2 + 1] = dz / l; } }
   // the rim itself is a staircase of grid edges: the rows below it start from the rim smoothed along itself (more the deeper the row), so the flank has no teeth
   const B = new Float32Array(n * 2); for (let k = 0; k < n; k++) { B[k * 2] = pos[verts[k] * 3]; B[k * 2 + 1] = pos[verts[k] * 3 + 2]; }
   for (let it = 0; it < 12; it++) { const S = B.slice(); for (let k = 0; k < n; k++) { const L = nb[k]; if (!L.length) continue; let sx = 0, sz = 0; for (const j of L) { sx += S[j * 2]; sz += S[j * 2 + 1]; } B[k * 2] = 0.5 * S[k * 2] + (0.5 * sx) / L.length; B[k * 2 + 1] = 0.5 * S[k * 2 + 1] + (0.5 * sz) / L.length; } }
-  yield; const T = nV + n * K, P2 = new Float32Array(T * 3), N2 = new Float32Array(T * 3), C2 = new Float32Array(T * 3), U2 = new Float32Array(T * 2); P2.set(pos); N2.set(nor); C2.set(col); U2.set(uv);
+  const T = nV + n * K, P2 = new Float32Array(T * 3), N2 = new Float32Array(T * 3), C2 = new Float32Array(T * 3), U2 = new Float32Array(T * 2); P2.set(pos); N2.set(nor); C2.set(col); U2.set(uv);
   let r2 = 0; const c = new THREE.Color(), U = new Uint8Array(T * 3), u8 = (j) => { U[j * 3] = Math.min(255, c.r * 255 + 0.5); U[j * 3 + 1] = Math.min(255, c.g * 255 + 0.5); U[j * 3 + 2] = Math.min(255, c.b * 255 + 0.5); };
   // the colours seen from under the water (IslesWorld.skirt swaps them in): the island's own sea bed runs from the wet sand at the waterline into the sand of the sea-life floor
   // within 1.5 m of depth, so its top has no band of the teal sea-bed colour of terrainColor between the beach and the flank
-  for (let v = 0; v < nV; v++) { if ((v & 8191) === 8191) yield; const h = pos[v * 3 + 1]; c.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]); if (h < -0.05) c.lerp(bedColor(-h, 1 - nor[v * 3 + 1], SK_A), THREE.MathUtils.smoothstep(-h, 0.05, 1.5)); u8(v); }
+  for (let v = 0; v < nV; v++) { const h = pos[v * 3 + 1]; c.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]); if (h < -0.05) c.lerp(bedColor(-h, 1 - nor[v * 3 + 1], SK_A), THREE.MathUtils.smoothstep(-h, 0.05, 1.5)); u8(v); }
   for (let k = 0; k < n; k++) {
     const v = verts[k], y = Math.min(pos[v * 3 + 1], -18), dx = D[k * 2], dz = D[k * 2 + 1];
     for (let r = 0; r < K; r++) {
@@ -175,7 +175,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
     const v00 = b * M + a, v10 = v00 + 1, v01 = v00 + M, v11 = v01 + 1, hm = Math.max(pos[v00 * 3 + 1], pos[v10 * 3 + 1], pos[v01 * 3 + 1], pos[v11 * 3 + 1]);
     if (hm < -18) continue; inc[b * (M - 1) + a] = 1; (hm < -0.05 ? under : land).push(v00, v01, v10, v10, v01, v11);
   }
-  const sk = yield* skirtOf(pos, nor, col, uv, M, inc), nU = under.length; for (const v of sk.idx) under.push(v);   /* ---- DEEP SEA ---- the flank under the shelf, after the sea bed's own triangles */
+  const sk = skirtOf(pos, nor, col, uv, M, inc), nU = under.length; for (const v of sk.idx) under.push(v);   /* ---- DEEP SEA ---- the flank under the shelf, after the sea bed's own triangles */
   const pa = new THREE.BufferAttribute(sk.pos, 3), na = new THREE.BufferAttribute(sk.nor, 3), ca = new THREE.BufferAttribute(sk.col, 3), ua = new THREE.BufferAttribute(sk.uv, 2);
   const tgeo = (idx, r = E * 1.45) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setAttribute('color', ca); g.setAttribute('uv', ua); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), r); return g; };
   const tm = isl.big && mats.land ? mats.land : mats.terrain;
@@ -343,9 +343,9 @@ export function placeIsland(isl, cx, cz, rot, k) {
 }
 
 /** the island record of a LIVE tier-0 world (the one the hero grew up on): no meshes yet, retainCity() moves the real ones in at the swap */
-export function* homeIslandGen(world, city) {   /* SLICES: a generator, a few rows of the depth layer at a time */
+export function homeIsland(world, city) {
   const E = world.E, isl = { seed: world.seed, world, city: null, home: true, E, blds: [], dead: false, group: new THREE.Group(), src: city };
-  const L = LAYER, d = (isl.depth = new Uint16Array(L * L)); for (let j = 0; j < L; j++) { const z = -E + (j / (L - 1)) * 2 * E; for (let i = 0; i < L; i++) { const x = -E + (i / (L - 1)) * 2 * E; d[j * L + i] = THREE.DataUtils.toHalfFloat(abyss(world.heightAt(x, z), Math.hypot(x, z), E)); } if ((j & 7) === 7) yield; }
+  const L = LAYER, d = (isl.depth = new Uint16Array(L * L)); for (let j = 0; j < L; j++) { const z = -E + (j / (L - 1)) * 2 * E; for (let i = 0; i < L; i++) { const x = -E + (i / (L - 1)) * 2 * E; d[j * L + i] = THREE.DataUtils.toHalfFloat(abyss(world.heightAt(x, z), Math.hypot(x, z), E)); } }
   for (const b of city.buildings) if (b.count > 0) isl.blds.push({ ...bldBox(b), alive: true, style: b.style, wallCol: b.wallCol, b });
   return isl;
 }

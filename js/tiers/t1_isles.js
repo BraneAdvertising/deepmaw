@@ -11,7 +11,7 @@ import { IslesWorld } from './isles_world.js';
 import { FAR_E, MOODS } from '../world.js';
 import { lateTick } from './late_play.js';
 import './spaceplace.js';   /* DRIFT.hostile */
-import { miniMatsGen, islandDataGen, islandMeshGen, placeIsland, homeIslandGen, retainCity, eatBuilding, eatHomeBuilding, grabBuilding, grabHomeBuilding, grabIsland, wildData, addBoxLod } from './mini.js';
+import { miniMats, islandDataGen, islandMeshGen, placeIsland, homeIsland, retainCity, eatBuilding, eatHomeBuilding, grabBuilding, grabHomeBuilding, grabIsland, wildData, addBoxLod } from './mini.js';
 
 export const K1 = 1.4 / 120;
 /** the light of the city's evening and night goes on in every sea: with the plain moods the picture dropped to half its brightness at the first re-base and a monster at night was a black shape */
@@ -72,11 +72,11 @@ export const T1 = {
   *populateGen(game, ctx) {
     const w = ctx.world, rng = ctx.rng, Q = (game && game.Q) || {}, mob = !!Q.fpsCap, k = w.unit, seed = (game.cfg.seed | 0) >>> 0;
     const prev = game.world && !game.world.tierId && game.city && game.city.buildings ? { world: game.world, city: game.city } : null;
-    const mats = (w.mats = yield* miniMatsGen(w.mood.glow || 0)); if (mats.scars && prev) mats.scars.amt.value = 0; w.pendingKill = []; w.level = 1; ctx.sLo = mob ? 0.2 : 0.12;
+    const mats = (w.mats = miniMats(w.mood.glow || 0)); if (mats.scars && prev) mats.scars.amt.value = 0; w.pendingKill = []; w.level = 1; ctx.sLo = mob ? 0.2 : 0.12;
     const wopts = prev ? { ...prev.world.opts, terrainLod: false } : { mood: w.moodKey, sizeMul: 1, scale: Q.cityK || 1 }, base = wopts.scale ?? 1, stride = mob ? 5 : 3;
     // ---- the home island at the origin
     let home;
-    if (prev) { home = yield* homeIslandGen(prev.world, prev.city); home.fine = true; yield; addBoxLod(home, mats); yield; }
+    if (prev) { home = homeIsland(prev.world, prev.city); home.fine = true; addBoxLod(home, mats); }
     else { home = yield* islandDataGen(seed, wopts, 1); yield* islandMeshGen(home, mats, { stride }); home.homeMade = true; }
     placeIsland(home, 0, 0, 0, k); w.addIsle(home); w.home = home; addBuildings(ctx, home, w); addIsleEntity(ctx, home, w); yield;
     // ---- sister cities: the same generator, other seeds, other sizes (distance from home, size relative to home)
@@ -142,7 +142,7 @@ export const T1 = {
       }
     }
     if (home.world.far) w.near = { far: home.world.far, K: k, isl: home };   /* OPEN SEA */
-    yield* w.buildBathy(mob); yield; yield* w.finishIsles(); w.nWild = wi;   /* ---- DEEP SEA ---- */
+    yield* w.buildBathy(mob); w.finishIsles(); w.nWild = wi;   /* ---- DEEP SEA ---- */
   },
   /** islands eaten whole: their buildings go with them (credited to the world %, not to the eater a second time) */
   tierTick(game, dt, pack) {

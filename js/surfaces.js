@@ -305,20 +305,13 @@ if ( dmCls > 0 ) {
 }
 `;
 const STR_DAY = `
-#ifdef DM_NL
-#define DM_DAYK 0.16   /* under street lamps there is no sun on the stones: without this the road was four times as bright as its colour, and sandy */
-#define DM_DAYT vec3( 0.93, 1.0, 1.1 )
-#else
-#define DM_DAYK 1.0
-#define DM_DAYT vec3( 1.0 )
-#endif
 #ifdef SHADOWMAP_TYPE_PCF
 /* ULTRA, DAYLIGHT: a dry road is mid grey and warm; near by it is made of stones in tar */
 if ( dmCls > 0 && uUlD.y > 0.0 ) { float dry = 1.0 - max( 0.8 * dmDamp, dmPud ), w = 1.0 - smoothstep( 0.006, 0.03, dmFwp ), w2 = 1.0 - smoothstep( 0.04, 0.16, dmFwp ); vec2 p = vDmLP.xz; float s1 = mix( 0.5, dmSN( p * 62.0 ), w ), s2 = mix( 0.5, dmSN( p * 17.0 + 5.0 ), w2 ), big = dmSN( p * 0.045 + 21.0 );
-  if ( dmCls != 3 ) { float paint = dmCls == 2 ? 0.0 : 1.0; vec3 c = diffuseColor.rgb * mix( 1.15, 2.15, paint ) * vec3( 1.05, 1.0, 0.93 ) + 0.012 * paint; c *= 0.86 + 0.3 * big; c *= 1.0 + paint * ( 0.95 * ( s1 - 0.5 ) + 0.4 * ( s2 - 0.5 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, c * DM_DAYT, mix( DM_DAYK, 1.0, 0.35 ) * uUlD.y * ( 0.45 + 0.55 * dry ) ); }
+  if ( dmCls != 3 ) { float paint = dmCls == 2 ? 0.0 : 1.0; vec3 c = diffuseColor.rgb * mix( 1.15, 2.15, paint ) * vec3( 1.05, 1.0, 0.93 ) + 0.012 * paint; c *= 0.86 + 0.3 * big; c *= 1.0 + paint * ( 0.95 * ( s1 - 0.5 ) + 0.4 * ( s2 - 0.5 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, c, uUlD.y * ( 0.45 + 0.55 * dry ) ); }
   else diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.27, 1.21, 1.11 ) * ( 0.88 + 0.26 * big ) * ( 1.0 + 0.35 * ( s1 - 0.5 ) + 0.3 * ( s2 - 0.5 ) ), uUlD.y * ( 0.45 + 0.55 * dry ) ); }
 #else
-if ( dmCls > 0 && uUlD.y > 0.0 ) diffuseColor.rgb *= mix( vec3( 1.0 ), dmCls == 3 ? vec3( 1.2, 1.15, 1.06 ) : dmCls == 2 ? vec3( 1.15 ) : vec3( 1.95, 1.86, 1.73 ), DM_DAYK * uUlD.y * ( 1.0 - 0.55 * max( 0.8 * dmDamp, dmPud ) ) );
+if ( dmCls > 0 && uUlD.y > 0.0 ) diffuseColor.rgb *= mix( vec3( 1.0 ), dmCls == 3 ? vec3( 1.2, 1.15, 1.06 ) : dmCls == 2 ? vec3( 1.15 ) : vec3( 1.95, 1.86, 1.73 ), uUlD.y * ( 1.0 - 0.55 * max( 0.8 * dmDamp, dmPud ) ) );
 #endif
 `;
 const STR_ROUGH = `#include <roughnessmap_fragment>
@@ -373,7 +366,7 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   vec3 glow = vec3( 0.0 );
   #endif
   { /* the houses along this street: walls 13 m from its middle, gaps at the side streets */
-    vec2 r = rl.xz, sg = sign( r + 1e-5 ), q = dmQ, ar = max( abs( r ), vec2( 1e-3 ) ), tt = ( 13.0 - q * sg ) / ar; float dist = length( vViewPosition ) / mpu, px = length( fwidth( vViewPosition ) ) / length( vViewPosition ) * 0.7; glow *= 1.0 - 0.6 * smoothstep( 16.0, 60.0, dist ) * ( 1.0 - dmPud );   /* far off the lit windows run together: a dark sheen, not a pale fog over the road */
+    vec2 r = rl.xz, sg = sign( r + 1e-5 ), q = dmQ, ar = max( abs( r ), vec2( 1e-3 ) ), tt = ( 13.0 - q * sg ) / ar; float dist = length( vViewPosition ) / mpu, px = length( fwidth( vViewPosition ) ) / length( vViewPosition ) * 0.7;
     vec2 cr = abs( mod( vDmLP.zx + r.yx * tt + 40.0, 80.0 ) - 40.0 ); bool ox = abs( q.x ) < 13.0 && cr.x < 27.5, oz = abs( q.y ) < 13.0 && cr.y < 27.5; if ( ox && oz ) { ox = tt.x < tt.y; oz = ! ox; }
     if ( ox || oz ) { float t = ox ? tt.x : tt.y, s = ox ? vDmLP.z + r.y * t : vDmLP.x + r.x * t, y = rl.y * t, face = max( ox ? - sg.x * sl.x : - sg.y * sl.z, 0.0 ); float bl = fk * ( 1.0 - 0.8 * dmPud ), so = ( 0.35 + 0.035 * t ) * bl; vec4 h = dmRow( s - so, y, px * ( dist + t ) + ( 0.25 + 0.045 * t ) * bl, floor( ( ox ? vDmLP.x : vDmLP.z ) / 80.0 ) * 2.0 + ( ox ? sg.x * 0.5 : sg.y * 0.5 + 40.0 ), 62.0, amb * 1.3, sun * face, glow );
 #ifdef DM_WX
@@ -410,7 +403,7 @@ export function streetFx(mat) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL + STR_DAY).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.6 * dmPud;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-7';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-6';
   mat.needsUpdate = true; return mat;
 }
 

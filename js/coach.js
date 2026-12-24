@@ -28,7 +28,7 @@ export class Coach {
   mark(id) { if (this.lit === id) return; if (this.lit) { const o = document.querySelector(`#h-abil .slot[data-id="${this.lit}"] .sl-t`); if (o) o.classList.remove('coach'); } this.lit = id; if (id) { const n = document.querySelector(`#h-abil .slot[data-id="${id}"] .sl-t`); if (n) n.classList.add('coach'); } }
   hide(gap) { this.cur = null; this.gap = gap; this.el.classList.remove('on'); this.mark(null); }
   tick(g, dt) {
-    if (g !== this.g || !this.el || g.benching) return; const P = g.player; if (!P || !P.alive || P.human || g.ended) { if (this.cur) this.hide(9); return; }
+    if (g !== this.g || !this.el) return; const P = g.player; if (!P || !P.alive || P.human || g.ended) { if (this.cur) this.hide(9); return; }
     if (this.known.size >= STEPS.length) return;
     if (this.px !== null) { const d = Math.hypot(P.x - this.px, P.z - this.pz); if (d < 4 * P.R && (P.in.x || P.in.z)) this.walk += d; let a = g.camYaw - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1 && g.t - (g.lastMouseT || -9) < 0.3 /* the player's hand, not the camera on its own */) this.turn += Math.abs(a); } this.px = P.x; this.pz = P.z; this.yaw = g.camYaw;
     const busy = (g.cine && g.cine.active) || (g.scale && g.scale.cin) || P.intro > 0 || (g.touchMode && !document.getElementById('tut').classList.contains('hidden')) /* the thumbs' own first lesson */; if (busy) { if (this.cur) this.hide(1); return; }

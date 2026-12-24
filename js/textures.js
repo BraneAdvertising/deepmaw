@@ -35,9 +35,7 @@ function speckle(ctx, w, h, rng, n, a0 = 0.05, a1 = 0.12, light = false) {
 
 // opts: scale (canvas size relative to the 1024^2 logical layout; mobile uses 0.5 -> 512^2, 4x less memory), aniso (default 4),
 // release (drop the CPU canvases once uploaded; call the returned regen() after a WebGL context restore to refill them).
-export function makeAtlas(opts = {}) { const g = makeAtlasGen(opts); for (;;) { const q = g.next(); if (q.done) return q.value; } }
-/** SLICES: the same as a generator, a few tiles a step (the next world is painted while you play) */
-export function* makeAtlasGen(opts = {}) {
+export function makeAtlas(opts = {}) {
   const rng = new RNG(1234);
   // ---- MODELS ---- full-size atlases are drawn at twice the layout resolution (crisper frames and mullions next to a small monster) and get a relief pass, see relief()
   const HD = (opts.scale || 1) >= 1 && opts.hd !== false;
@@ -92,7 +90,7 @@ export function* makeAtlasGen(opts = {}) {
     a.fillStyle = '#efe9df'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 300, 0.02, 0.05);
     a.fillStyle = 'rgba(0,0,0,0.25)'; a.fillRect(0, TS - 12, TS, 12); a.fillStyle = 'rgba(255,255,255,0.35)'; a.fillRect(0, TS - 14, TS, 2);
   });
-  yield; T(TILE.EXT, (a, e, o) => wall(a, o));
+  T(TILE.EXT, (a, e, o) => wall(a, o));
   windowTile(TILE.WIN, false, false); windowTile(TILE.WIN_L, true, false);
   windowTile(TILE.WIDE, false, true); windowTile(TILE.WIDE_L, true, true);
   /* CITY LIFE: a storey of a curtain wall is a tall pane over a closed band at the floor (it was a grid of 12 small panes to 3 m: towers read as graph paper) */
@@ -131,7 +129,7 @@ export function* makeAtlasGen(opts = {}) {
     a.fillStyle = '#d7d3c8'; a.fillRect(62, 29, 4, 72);
     e.fillStyle = 'rgb(110,150,200)'; e.fillRect(35, 29, 58, 72); e.fillStyle = '#000'; e.fillRect(62, 29, 4, 72);
   });
-  yield; T(TILE.WOOD, (a) => {
+  T(TILE.WOOD, (a) => {
     a.fillStyle = '#b98a58'; a.fillRect(0, 0, TS, TS);
     for (let r = 0; r < 8; r++) { const t = 0.85 + rng.next() * 0.3; a.fillStyle = `rgb(${185 * t | 0},${138 * t | 0},${88 * t | 0})`; a.fillRect(0, r * 16, TS, 15); a.fillStyle = 'rgba(0,0,0,0.3)'; a.fillRect(0, r * 16 + 15, TS, 1); a.fillRect(rng.next() * TS, r * 16, 1, 15); }
     speckle(a, TS, TS, rng, 200, 0.03, 0.06);
@@ -141,11 +139,11 @@ export function* makeAtlasGen(opts = {}) {
     a.fillStyle = 'rgba(0,0,0,0.15)'; for (let k = 0; k < 4; k++) { a.fillRect(k * 32, 0, 1, TS); a.fillRect(0, k * 32, TS, 1); }
     ormRect(o, 0, 0, TS, TS, 0.35, 0);
   });
-  yield; T(TILE.CARPET, (a) => { a.fillStyle = '#8f98a6'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 1400, 0.04, 0.1); speckle(a, TS, TS, rng, 600, 0.03, 0.08, true); });
+  T(TILE.CARPET, (a) => { a.fillStyle = '#8f98a6'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 1400, 0.04, 0.1); speckle(a, TS, TS, rng, 600, 0.03, 0.08, true); });
   T(TILE.CONC, (a) => { a.fillStyle = '#9a9a98'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 900, 0.04, 0.1); a.fillStyle = 'rgba(0,0,0,0.2)'; a.fillRect(0, 0, TS, 2); a.fillRect(0, 0, 2, TS); });
-  yield; T(TILE.ROOF, (a) => { a.fillStyle = '#9a9c9e'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 1200, 0.05, 0.14); speckle(a, TS, TS, rng, 500, 0.03, 0.1, true); a.fillStyle = 'rgba(255,255,255,0.08)'; a.fillRect(0, 60, TS, 3); });
+  T(TILE.ROOF, (a) => { a.fillStyle = '#9a9c9e'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 1200, 0.05, 0.14); speckle(a, TS, TS, rng, 500, 0.03, 0.1, true); a.fillStyle = 'rgba(255,255,255,0.08)'; a.fillRect(0, 60, TS, 3); });
   T(TILE.CEIL, (a) => { a.fillStyle = '#f2efe8'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 200, 0.02, 0.04); a.fillStyle = 'rgba(0,0,0,0.12)'; a.fillRect(0, 0, TS, 2); });
-  yield; T(TILE.EDGE, (a) => { a.fillStyle = '#b9b6ae'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 500, 0.03, 0.08); });
+  T(TILE.EDGE, (a) => { a.fillStyle = '#b9b6ae'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 500, 0.03, 0.08); });
   const brick = (a, o) => {
     a.fillStyle = '#9a8a7c'; a.fillRect(0, 0, TS, TS);
     for (let r = 0; r < 16; r++) for (let c = -1; c < 8; c++) {
@@ -163,12 +161,12 @@ export function* makeAtlasGen(opts = {}) {
     if (lit) { e.fillStyle = 'rgb(255,200,130)'; e.fillRect(x + 1, y + 1, w - 2, h - 2); e.fillStyle = '#000'; e.fillRect(x + w / 2 - 2, y, 4, h); }
   });
   bwin(TILE.BRICKWIN, false); bwin(TILE.BRICKWIN_L, true);
-  yield; T(TILE.RAMP, (a) => { a.fillStyle = '#8b8c8e'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 600, 0.04, 0.1); for (let k = 0; k < 8; k++) { a.fillStyle = 'rgba(0,0,0,0.25)'; a.fillRect(0, k * 16, TS, 2); a.fillStyle = 'rgba(255,255,255,0.15)'; a.fillRect(0, k * 16 + 2, TS, 2); } });
+  T(TILE.RAMP, (a) => { a.fillStyle = '#8b8c8e'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 600, 0.04, 0.1); for (let k = 0; k < 8; k++) { a.fillStyle = 'rgba(0,0,0,0.25)'; a.fillRect(0, k * 16, TS, 2); a.fillStyle = 'rgba(255,255,255,0.15)'; a.fillRect(0, k * 16 + 2, TS, 2); } });
   T(TILE.SHINGLE, (a) => {
     a.fillStyle = '#9a9a9a'; a.fillRect(0, 0, TS, TS);
     for (let r = 0; r < 8; r++) for (let c = -1; c < 8; c++) { const t = 0.85 + rng.next() * 0.3, x = c * 16 + (r % 2 ? 8 : 0); a.fillStyle = `rgb(${160 * t | 0},${160 * t | 0},${160 * t | 0})`; a.fillRect(x + 1, r * 16 + 1, 14, 14); a.fillStyle = 'rgba(0,0,0,0.25)'; a.fillRect(x, r * 16 + 13, 16, 3); }
   });
-  yield; T(TILE.SIDING, (a) => { a.fillStyle = '#b8bcc0'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 32; k++) { a.fillStyle = k % 2 ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.1)'; a.fillRect(k * 4, 0, 2, TS); } speckle(a, TS, TS, rng, 300, 0.03, 0.08); });
+  T(TILE.SIDING, (a) => { a.fillStyle = '#b8bcc0'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 32; k++) { a.fillStyle = k % 2 ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.1)'; a.fillRect(k * 4, 0, 2, TS); } speckle(a, TS, TS, rng, 300, 0.03, 0.08); });
   const sidw = (i, lit) => T(i, (a, e, o) => {
     a.fillStyle = '#b8bcc0'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 32; k++) { a.fillStyle = k % 2 ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.1)'; a.fillRect(k * 4, 0, 2, TS); }
     const x = 14, y = 20, w = 100, h = 26; a.fillStyle = '#555'; a.fillRect(x - 3, y - 3, w + 6, h + 6); glass(a, x, y, w, h); ormRect(o, x, y, w, h, 0.1, 0.5);
@@ -223,7 +221,7 @@ export function* makeAtlasGen(opts = {}) {
     if (lit) { e.fillStyle = 'rgb(230,200,255)'; e.fillRect(10, 51, TS - 20, 68); }
   });
   shop3(TILE.SHOP3, false); shop3(TILE.SHOP3_L, true);
-  yield; T(TILE.CROWN, (a, e, o) => { a.fillStyle = '#8fb4d8'; a.fillRect(0, 0, TS, TS); for (let c = 0; c < 4; c++) { const g = a.createLinearGradient(c * 32, 0, c * 32 + 30, TS); g.addColorStop(0, '#cfe4f8'); g.addColorStop(1, '#6f98c4'); a.fillStyle = g; a.fillRect(c * 32 + 1, 0, 30, TS); } a.fillStyle = '#e8f0f8'; for (let c = 0; c <= 4; c++) a.fillRect(c * 32 - 1, 0, 3, TS); e.fillStyle = 'rgb(255,236,190)'; e.fillRect(0, 0, TS, TS); e.fillStyle = '#000'; for (let c = 0; c <= 4; c++) e.fillRect(c * 32 - 1, 0, 3, TS); ormRect(o, 0, 0, TS, TS, 0.1, 0.7); });
+  T(TILE.CROWN, (a, e, o) => { a.fillStyle = '#8fb4d8'; a.fillRect(0, 0, TS, TS); for (let c = 0; c < 4; c++) { const g = a.createLinearGradient(c * 32, 0, c * 32 + 30, TS); g.addColorStop(0, '#cfe4f8'); g.addColorStop(1, '#6f98c4'); a.fillStyle = g; a.fillRect(c * 32 + 1, 0, 30, TS); } a.fillStyle = '#e8f0f8'; for (let c = 0; c <= 4; c++) a.fillRect(c * 32 - 1, 0, 3, TS); e.fillStyle = 'rgb(255,236,190)'; e.fillRect(0, 0, TS, TS); e.fillStyle = '#000'; for (let c = 0; c <= 4; c++) e.fillRect(c * 32 - 1, 0, 3, TS); ormRect(o, 0, 0, TS, TS, 0.1, 0.7); });
   const stone = (i, lit) => T(i, (a, e, o) => {
     a.fillStyle = '#b8ad98'; a.fillRect(0, 0, TS, TS); for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) { const x = c * 64 + (r % 2 ? 32 : 0), t = 0.9 + rng.next() * 0.2; a.fillStyle = `rgb(${184 * t | 0},${173 * t | 0},${152 * t | 0})`; a.fillRect(x + 1, r * 32 + 1, 62, 30); }
     for (let c = 0; c < 2; c++) { const x = 12 + c * 62, y = 26, w = 40, h = 78; a.fillStyle = '#7a705e'; a.fillRect(x - 4, y - 4, w + 8, h + 8); glass(a, x, y, w, h); a.fillStyle = '#7a705e'; a.fillRect(x + w / 2 - 1.5, y, 3, h); ormRect(o, x, y, w, h, 0.1, 0.5); mull(o, [x + w / 2 - 1.5, y, 3, h]); if (lit) { e.fillStyle = 'rgb(255,206,140)'; e.fillRect(x + 1, y + 1, w - 2, h - 2); e.fillStyle = '#000'; e.fillRect(x + w / 2 - 1.5, y, 3, h); } }
@@ -232,7 +230,7 @@ export function* makeAtlasGen(opts = {}) {
 
   // ---- MODELS ---- decoration tiles (drawn last: every earlier pixel is unchanged)
   T(TILE.AWN, (a) => { for (let i = 0; i < 8; i++) { a.fillStyle = i % 2 ? '#b4b4b4' : '#ffffff'; a.fillRect(i * 16, 0, 16, TS); } a.fillStyle = 'rgba(0,0,0,0.16)'; a.fillRect(0, TS - 10, TS, 10); a.fillStyle = 'rgba(0,0,0,0.07)'; for (let i = 0; i < 8; i++) a.fillRect(i * 16, 0, 1.5, TS); });
-  yield; T(TILE.SIGN, (a, e) => {
+  T(TILE.SIGN, (a, e) => {
     a.fillStyle = '#23262c'; a.fillRect(0, 0, TS, TS); a.fillStyle = '#f6f1e2'; a.fillRect(7, 7, TS - 14, TS - 14); e.fillStyle = 'rgb(255,236,190)'; e.fillRect(7, 7, TS - 14, TS - 14);
     for (const c of [a, e]) { c.fillStyle = c === a ? '#c8402e' : 'rgb(120,30,20)'; c.fillRect(18, 22, 92, 30); c.fillStyle = c === a ? '#2b3550' : 'rgb(20,26,50)'; for (let i = 0; i < 5; i++) c.fillRect(20 + i * 18, 66, 12, 22); c.fillRect(20, 98, 60, 9); }
   });
@@ -240,7 +238,7 @@ export function* makeAtlasGen(opts = {}) {
     a.fillStyle = '#c9ccd0'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 160, 0.03, 0.06); a.fillStyle = '#8e9298'; a.fillRect(0, 0, TS, 5); a.fillRect(0, TS - 5, TS, 5); a.fillRect(0, 0, 5, TS); a.fillRect(TS - 5, 0, 5, TS);
     a.fillStyle = '#4a4e55'; for (let i = 0; i < 9; i++) a.fillRect(14, 16 + i * 11, TS - 28, 5); a.fillStyle = '#6d7178'; a.fillRect(TS / 2 - 2, 12, 4, TS - 24); ormRect(o, 0, 0, TS, TS, 0.5, 0.6);
   });
-  yield; T(TILE.HELI, (a) => {
+  T(TILE.HELI, (a) => {
     a.fillStyle = '#4b4f55'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 200, 0.04, 0.08); a.strokeStyle = '#e8c62a'; a.lineWidth = 7; a.beginPath(); a.arc(TS / 2, TS / 2, 50, 0, Math.PI * 2); a.stroke();
     a.fillStyle = '#f2f2ee'; a.fillRect(40, 34, 11, 60); a.fillRect(77, 34, 11, 60); a.fillRect(40, 58, 48, 11);
   });
@@ -250,7 +248,7 @@ export function* makeAtlasGen(opts = {}) {
   T(TILE.HANG, (a, e) => { const C = [['#3a2418', '#ecd8b0'], ['#e4dcc8', '#33261c'], ['#1f7a4a', '#f4f8f4'], ['#24406a', '#e8ecf0']]; for (let k = 0; k < 4; k++) { const x = (k & 1) * 64, y = (k >> 1) * 64; for (const c of [a, e]) { const L = c === e; c.save(); c.translate(x, y); if (L) c.globalAlpha = 0.55; c.fillStyle = C[k][0]; c.fillRect(0, 0, 64, 64); c.strokeStyle = c.fillStyle = C[k][1]; c.lineWidth = 2; c.strokeRect(4, 4, 56, 56); c.lineWidth = 5;
     if (k === 0) { c.fillRect(17, 24, 24, 19); c.beginPath(); c.arc(43, 33, 6, -1.5, 1.5); c.stroke(); c.fillRect(13, 46, 34, 3); } else if (k === 1) { c.beginPath(); c.moveTo(22, 14); c.lineTo(38, 42); c.moveTo(42, 14); c.lineTo(26, 42); c.stroke(); c.lineWidth = 3.5; for (const q of [23, 41]) { c.beginPath(); c.arc(q, 47, 5, 0, 7); c.stroke(); } } else if (k === 2) { c.fillRect(26, 14, 12, 36); c.fillRect(14, 26, 36, 12); } else { c.fillRect(13, 18, 18, 28); c.fillRect(33, 18, 18, 28); } c.restore(); } } });
   const clap = (a) => { a.fillStyle = '#dcdad4'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 16; k++) { const t = 226 + rng.next() * 14 | 0; a.fillStyle = `rgb(${t},${t - 2},${t - 7})`; a.fillRect(0, k * 8, TS, 7); a.fillStyle = 'rgba(0,0,0,0.38)'; a.fillRect(0, k * 8 + 6.8, TS, 1.2); if (rng.next() < 0.5) { a.fillStyle = 'rgba(0,0,0,0.25)'; a.fillRect(rng.next() * TS, k * 8, 0.8, 7); } } speckle(a, TS, TS, rng, 160, 0.02, 0.05); };
-  yield; T(TILE.CLAP, (a) => clap(a));
+  T(TILE.CLAP, (a) => clap(a));
   const clapw = (i, lit) => T(i, (a, e, o) => { clap(a); const x = 40, y = 34, w = 48, h = 60; a.fillStyle = '#4c5f58'; a.fillRect(x - 21, y - 3, 15, h + 6); a.fillRect(x + w + 6, y - 3, 15, h + 6); a.fillStyle = 'rgba(0,0,0,0.3)'; for (let k = 0; k < 15; k++) { a.fillRect(x - 19, y + 1 + k * 4, 11, 1.2); a.fillRect(x + w + 8, y + 1 + k * 4, 11, 1.2); }
     a.fillStyle = '#f4f2ea'; a.fillRect(x - 5, y - 6, w + 10, h + 12); a.fillStyle = 'rgba(0,0,0,0.35)'; a.fillRect(x - 6, y + h + 6, w + 12, 2.5); glass(a, x, y, w, h); a.fillStyle = '#f4f2ea'; a.fillRect(x + w / 2 - 1.5, y, 3, h); a.fillRect(x, y + h / 2 - 2, w, 4); a.fillRect(x, y + h * 0.25 - 1, w, 2); a.fillRect(x - 8, y + h + 3, w + 16, 4); ormRect(o, x, y, w, h, 0.1, 0.5); mull(o, [x + w / 2 - 1.5, y, 3, h], [x, y + h / 2 - 2, w, 4], [x, y + h * 0.25 - 1, w, 2]);
     if (lit) { e.fillStyle = 'rgb(255,204,136)'; e.fillRect(x + 1, y + 1, w - 2, h - 2); e.fillStyle = '#000'; e.fillRect(x + w / 2 - 1.5, y, 3, h); e.fillRect(x, y + h / 2 - 2, w, 4); } });
@@ -259,7 +257,7 @@ export function* makeAtlasGen(opts = {}) {
   /* the foot of an office block: a tall pane between stone piers, a transom, a door bar; and the louvres of a plant floor */
   const lobby = (i, lit) => T(i, (a, e, o) => { a.fillStyle = '#8d887e'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 500, 0.03, 0.09); a.fillStyle = 'rgba(0,0,0,0.3)'; for (const y of [32, 64, 96]) a.fillRect(0, y, TS, 1); a.fillStyle = '#5d594f'; a.fillRect(0, TS - 12, TS, 12); a.fillStyle = '#2c2e31'; a.fillRect(16, 10, 96, 108); for (const [x, y, w, h] of [[20, 14, 88, 20], [20, 38, 42, 78], [66, 38, 42, 78]]) { glass(a, x, y, w, h); ormRect(o, x, y, w, h, 0.08, 0.6); if (lit) { const g = e.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgb(255,236,200)'); g.addColorStop(1, 'rgb(230,180,120)'); e.fillStyle = g; e.fillRect(x + 1, y + 1, w - 2, h - 2); } } a.fillStyle = '#b8babc'; a.fillRect(57, 66, 2, 26); a.fillRect(69, 66, 2, 26); });
   lobby(TILE.LOBBY, false); lobby(TILE.LOBBY_L, true);
-  yield; T(TILE.CLOTH, (a) => { a.fillStyle = '#e2ded6'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 32; k++) { a.fillStyle = `rgba(0,0,0,${0.02 + 0.05 * (k & 1)})`; a.fillRect(k * 4, 0, 2, TS); } speckle(a, TS, TS, rng, 300, 0.02, 0.05); });
+  T(TILE.CLOTH, (a) => { a.fillStyle = '#e2ded6'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 32; k++) { a.fillStyle = `rgba(0,0,0,${0.02 + 0.05 * (k & 1)})`; a.fillRect(k * 4, 0, 2, TS); } speckle(a, TS, TS, rng, 300, 0.02, 0.05); });
   T(TILE.LOUV, (a, e, o) => { a.fillStyle = '#3a3e42'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 16; k++) { a.fillStyle = '#7c8287'; a.fillRect(3, 6 + k * 7.4, TS - 6, 3.6); a.fillStyle = 'rgba(0,0,0,0.5)'; a.fillRect(3, 9.6 + k * 7.4, TS - 6, 2); } a.fillStyle = '#5a5f64'; for (const x of [0, 62, TS - 4]) a.fillRect(x, 0, 4, TS); a.fillRect(0, 0, TS, 5); a.fillRect(0, TS - 5, TS, 5); for (let k = 0; k < 18; k++) { a.fillStyle = 'rgba(70,56,40,0.14)'; a.fillRect(rng.next() * TS, 0, 1 + rng.next() * 3, TS); } ormRect(o, 0, 0, TS, TS, 0.5, 0.4); });
   { const sx = (TILE.CONC % COLS) * TS * SC, sy = Math.floor(TILE.CONC / COLS) * TS * SC, dx = (TILE.CONCF % COLS) * TS, dy = Math.floor(TILE.CONCF / COLS) * TS; A.drawImage(cA, sx, sy, TS * SC, TS * SC, dx, dy, TS, TS); O.drawImage(cO, sx, sy, TS * SC, TS * SC, dx, dy, TS, TS); }   /* ---- NIGHT ---- TILE.CONCF: a copy (no random numbers drawn, every other pixel unchanged) */
 
@@ -299,7 +297,7 @@ export function* makeAtlasGen(opts = {}) {
       E.save(); E.beginPath(); E.rect(x, y, TS, TS); E.clip(); E.globalCompositeOperation = 'multiply'; E.drawImage(tA, x, y, TS, TS); E.globalCompositeOperation = 'lighter'; E.globalAlpha = 0.9; E.drawImage(tB, x, y, TS, TS); E.restore();
     }
   }
-  yield; const cN = relief(cA, cO, CW, HD);
+  const cN = relief(cA, cO, CW, HD);
   const out = { map: mkTex(cA, true), emissive: mkTex(cE, true), orm: mkTex(cO, false), normal: cN ? mkTex(cN, false) : null };
   // refill released canvases (same RNG seed, so identical pixels) after a lost WebGL context; the next render re-uploads them
   out.regen = () => { const f = makeAtlas({ ...opts, release: false }); for (const k of ['map', 'emissive', 'orm', 'normal']) if (out[k] && f[k]) { out[k].image = f[k].image; out[k].needsUpdate = true; } };

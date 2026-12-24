@@ -99,7 +99,7 @@ export async function runBench(g, o = {}) {
   const vis = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', vis);
   const lastId = () => { let m = 0; for (const p of I.programs || []) if (p.id > m) m = p.id; return m; };
   /* the game's own loop rests; a click, a key or a lost focus does not reach it */
-  g.raf = () => {}; const own = { benching: true /* the coach teaches nobody here (js/coach.js) */, setPaused() {}, requestLock() {}, checkEnd() {} }; Object.assign(g, own);
+  g.raf = () => {}; const own = { setPaused() {}, requestLock() {}, checkEnd() {} }; Object.assign(g, own);
   /* the camera: put over the one of the running match (js/swim.js has its own there and takes it away with the match) */
   const camOn = () => { const own1 = Object.prototype.hasOwnProperty.call(g, 'updateCamera') ? g.updateCamera : null, base = g.updateCamera; if (base.benchOver !== undefined) return; const f = function (dt, still) { if (S && S.cam) { S.cam(this, k); this.camera.updateMatrixWorld(); } else base.call(this, dt, still); }; f.benchOver = own1; g.updateCamera = f; };
   const camOff = () => { const f = Object.prototype.hasOwnProperty.call(g, 'updateCamera') ? g.updateCamera : null; if (f && f.benchOver !== undefined) { if (f.benchOver) g.updateCamera = f.benchOver; else delete g.updateCamera; } };
