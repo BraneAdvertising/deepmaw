@@ -5,7 +5,7 @@ uniform sampler2D dome_a : filter_linear, repeat_disable; uniform sampler2D dome
 uniform sampler2D moon_tex : filter_linear_mipmap, repeat_disable; uniform sampler2D milky_tex : filter_linear_mipmap, repeat_enable, source_color;
 uniform sampler3D shape_tex : filter_linear_mipmap, repeat_enable;
 global uniform vec4 look_sky;   // dome a -> b 0..1, km drifted since a, since b, seconds
-global uniform vec4 look_ball;   // the last number: how far the horizon lies below eye level (globals, because every new value of the sky's own makes the card take its light again)
+global uniform vec4 look_up;   // upright of whoever looks, away from the middle of the ball; the last number: how far the horizon lies below eye level (globals, because every new value of the sky's own makes the card take its light again)
 global uniform vec2 look_air;   // how much of the air, and of the clouds, is still above: 1 on the ground, 0 in space
 global uniform vec4 look_flash; // lightning: direction x, z, brightness, -
 uniform vec3 top = vec3(0.1, 0.25, 0.6); uniform vec3 horizon = vec3(0.6, 0.75, 0.9); uniform vec3 away = vec3(0.5, 0.6, 0.8); /* horizon opposite the sun */ uniform vec3 mid = vec3(0.0); uniform vec3 ground = vec3(0.2);
@@ -21,10 +21,10 @@ vec3 back(vec3 d, float km) { vec3 p = d * (2.0 / max(d.y, 0.03)); p.xz += wind 
 /* the picture is drawn with scattered steps, a pattern of about three points; four readings a good point apart take its mean, or the edge of a hole in storm clouds shows as a zigzag */
 vec4 calm(sampler2D t, vec2 uv) { vec2 e = 1.0 / vec2(textureSize(t, 0)); return 0.25 * (textureLod(t, uv + e * vec2(0.45, 1.15), 0.0) + textureLod(t, uv + e * vec2(-1.15, 0.45), 0.0) + textureLod(t, uv + e * vec2(-0.45, -1.15), 0.0) + textureLod(t, uv + e * vec2(1.15, -0.45), 0.0)); }
 void sky() {
-	float dip = look_ball.w, air = look_air.x, over = look_air.y; vec3 d = EYEDIR; if (dip > 0.0) { float e = d.y + dip * (1.0 - smoothstep(-dip, 0.75, d.y)); d = vec3(d.xz * sqrt(max(1.0 - e * e, 0.0) / max(1.0 - d.y * d.y, 1e-5)), e).xzy; }   /* everything that hangs on the horizon goes down with it */ float h = d.y, s = max(dot(d, sun_dir), 0.0), px = AT_CUBEMAP_PASS ? 0.01 : length(fwidth(d)) * 0.8;
+	float dip = look_up.w, air = look_air.x, over = look_air.y; vec3 d = EYEDIR; if (dip > 0.0) { float y0 = dot(d, look_up.xyz), e = y0 + dip * (1.0 - smoothstep(-dip, 0.75, y0)); vec2 o = d.xz - look_up.xz * y0; d = vec3(o / max(length(o), 1e-5) * sqrt(max(1.0 - e * e, 0.0)), e).xzy; }   /* everything that hangs on the horizon goes down with it */ float h = d.y, s = max(dot(d, sun_dir), 0.0), px = AT_CUBEMAP_PASS ? 0.01 : length(fwidth(d)) * 0.8;
 	float az = dot(normalize(d.xz + 1e-5), normalize(sun_dir.xz + 1e-5)); vec3 hz = mix(away, horizon, smoothstep(-0.9, 0.7, az)); float t = pow(max(h, 0.0), 0.45);
 	vec3 col = mix(hz, top, t) + mid * t * (1.0 - t); col = mix(col, ground, smoothstep(0.0, -0.2, h));
-	if (air < 1.0) col *= mix(exp(-max(h, 0.0) / (0.010 + 0.4 * air * air)), 1.0, air);   // from high up the blue is a thin rim over the ball
+	if (air < 1.0) { float rim = exp(-max(h, 0.0) / (0.016 + 0.4 * air * air)); col = mix(col * rim + vec3(0.10, 0.28, 0.75) * dot(horizon, vec3(0.33)) * rim * exp(-max(h, 0.0) * 40.0) * 1.6, col, air); }   // from high up the blue is a thin rim over the ball
 	col += sun_col * mix(0.15, 1.0, air) * (pow(s, 6.0) * 0.05 + pow(s, 48.0) * 0.16 + pow(s, 700.0) * 0.9);
 	vec3 far = vec3(0.0); if (!AT_CUBEMAP_PASS) far += sun_col * disc * smoothstep(0.99994, 0.99997, s) * 60.0;
 	float dark = max(night, 1.0 - air); if (dark > 0.01) {

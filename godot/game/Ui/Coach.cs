@@ -17,9 +17,12 @@ public partial class Coach : RichLine
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
         new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
         new("guard", _ => K(UiSettings.Label("guard")) + " Hold to guard: *step back or aside without turning your back.*", c => Input.IsActionPressed("guard"), c => c.Near(_ => true) && c.known.Contains("bite")),
-        new("held", _ => "It has you in its jaws. *Press " + K(UiSettings.Label("bite")) + " again and again.*", When: c => c.hud.S.Held, Secs: 3, Now: true),
-        new("prize", _ => "The *gold sign* shows a glowing core. Eat it before the others do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
+        new("held", _ => "It has you in its jaws. *Press " + K(UiSettings.Label("bite")) + " again and again.*", When: c => c.hud.S.Held && c.hud.S.Hope, Secs: 3, Now: true),
+        new("prize", _ => "A glowing core has landed: follow the *gold sign* to the *column of light* and eat it before the others do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
         new("bounty", _ => "The *star* is a rival that is worn out. Bring it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
+        new("chased", _ => "They chase you while they *see* you. Get houses between you and them, or go under water, until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
+        new("food", _ => "You hardly grow here. The *sign \"Food\"* leads to where there is much for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
+        new("goal", _ => "The *gold sign* leads to what the goal asks for.", When: c => c.Marked(HudState.MarkKind.Goal), Secs: 7),
         new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => c.Swimming),
         new("leap", _ => "Hold " + K(UiSettings.Label("jump")) + " under water: you shoot up and *leap out of the sea.*", c => c.Leapt, c => c.Under || c.known.Contains("dive") && c.Swimming),
         new("use_power", c => $"Your first claw is full: {K(UiSettings.Label(c.Ready()?.Id ?? "dash"))} *{c.Ready()?.Name}*", c => c.Used, c => c.Ready() != null),
@@ -38,7 +41,7 @@ public partial class Coach : RichLine
 
     readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 1.5; HudState.Power fed; Hud hud;
     /// <summary>Told by the game: the monster swims; a power has been used.</summary>
-    public bool Swimming, Used, Under, Leapt; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
+    public bool Swimming, Used, Under, Leapt, Chased; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
     /// <summary>The line on the screen is known now and does not come back.</summary>
     public void Skip() { if (cur == null) return; Learn(cur.Id); Close(1.2); }
     public override void _UnhandledInput(InputEvent e) { if (cur != null && !Busy && IsVisibleInTree() && e.IsActionPressed("skip")) { Skip(); GetViewport().SetInputAsHandled(); } }
@@ -54,7 +57,7 @@ public partial class Coach : RichLine
     static ConfigFile Load() { var c = new ConfigFile(); c.Load("user://coach.cfg"); return c; }
     void Learn(string id) { if (!known.Add(id)) return; var c = Load(); c.SetValue("coach", "known", string.Join(',', known)); c.Save("user://coach.cfg"); }
     public void Forget() { known.Clear(); Restart(); var c = Load(); c.SetValue("coach", "known", ""); c.Save("user://coach.cfg"); }
-    public void Restart() { Did = new(); late.Clear(); fed = null; Used = Leapt = false; Close(1.5); }
+    public void Restart() { Did = new(); late.Clear(); fed = null; Used = Leapt = Chased = false; Close(1.5); }
     public string Now => cur?.Id ?? "";
     void Close(double wait) { cur = null; gap = wait; Pointed = null; }
 

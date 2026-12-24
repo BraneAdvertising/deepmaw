@@ -22,10 +22,16 @@ public static class Prepared
     /// <summary>True if everything is there (or nothing is needed). False: call Make first.</summary>
     public static bool Mount()
     {
-        if (id == "" || !FileAccess.FileExists(List)) return true; if (id == null) Read(); if (!FileAccess.FileExists(Place)) return false; using (var f = FileAccess.Open(Place, FileAccess.ModeFlags.Read)) if (f == null || (long)f.GetLength() != whole) return false; foreach (var n in forms) if (!FileAccess.FileExists(Own + n + ".scn")) return false;
-        if (!ProjectSettings.LoadResourcePack(Place)) return false; GD.Print($"PREPARED {all.Count} pictures and {forms.Count} monsters are there"); Forms = forms.Count > 0 ? Own : null; id = ""; return true;
+        if (id == "" || !FileAccess.FileExists(List)) return true; if (id == null) Read(); foreach (string at in Places()) if (Mount(at)) return true; return false;
     }
-    static string Own => $"user://monsters-{id}/"; static string Place => $"user://pictures-{id}.pck";
+    static bool Mount(string at)
+    {
+        try { if (!File.Exists(Pictures(at)) || new FileInfo(Pictures(at)).Length != whole) return false; foreach (var n in forms) if (!File.Exists(Monsters(at) + n + ".scn")) return false; } catch (Exception) { return false; }
+        if (!ProjectSettings.LoadResourcePack(Pictures(at))) return false; GD.Print($"PREPARED {all.Count} pictures and {forms.Count} monsters are there"); Forms = forms.Count > 0 ? Monsters(at) : null; id = ""; return true;
+    }
+    /// <summary>Where they may lie, in this order: the player's folder, beside the game, the folder for passing files. The first one that takes them is used.</summary>
+    static IEnumerable<string> Places() { yield return OS.GetUserDataDir(); string own = null, temp = null; try { own = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "prepared"); temp = Path.Combine(Path.GetTempPath(), "DEEPMAW-game"); } catch (Exception) { /* a system without them */ } if (own != null) yield return own; if (temp != null) yield return temp; }
+    static string Pictures(string at) => Path.Combine(at, $"pictures-{id}.pck").Replace('\\', '/'); static string Monsters(string at) => Path.Combine(at, $"monsters-{id}").Replace('\\', '/') + "/";
     static void Read()
     {
         var d = Json.ParseString(FileAccess.GetFileAsString(List)).AsGodotDictionary(); id = d["id"].AsString(); foreach (var n in d["forms"].AsStringArray()) forms.Add(n); long names = 4; var got = d["files"].AsGodotArray(); foreach (var q in got) names += 4 + Pad(Encoding.UTF8.GetByteCount(q.AsGodotDictionary()["to"].AsString())) + 36;
@@ -33,39 +39,63 @@ public static class Prepared
     }
     const int Head = 112; static int Pad(int n) => (n + 3) / 4 * 4;
 
-    /// <summary>Shows how far it is, does the work beside the pictures, then calls then.</summary>
+    static volatile bool stop; static Task work;
+    /// <summary>Shows how far it is, does the work beside the pictures, then calls then. If no place takes the files it says why, and the player can try again.</summary>
     public static async void Make(Node on, Action then)
     {
         var l = new CanvasLayer { Layer = 100 }; on.AddChild(l); var back = new ColorRect { Color = new Color(0.02f, 0.05f, 0.07f) }; l.AddChild(back); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var mid = new CenterContainer(); back.AddChild(mid); mid.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(620, 0) }; box.AddThemeConstantOverride("separation", 16); mid.AddChild(box); var text = new Label { Text = "Preparing the pictures for your graphics card.\nOnly at the first start.", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart }; text.AddThemeFontSizeOverride("font_size", 24); box.AddChild(text);
-        var bar = new ProgressBar { MaxValue = all.Count + 8 * forms.Count, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 14) }; box.AddChild(bar); var t = System.Diagnostics.Stopwatch.StartNew(); string to = ProjectSettings.GlobalizePath(Place), dir = Path.GetDirectoryName(to); fault = null; done = 0; var work = Task.Run(() => Work(to, dir));
-        while (!work.IsCompleted) { bar.Value = done; await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); }
-        // the monsters' meshes: about a quarter of a second each, on this thread, because the engine has to be asked for every one
-        if (fault == null) try
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(620, 0) }; box.AddThemeConstantOverride("separation", 16); mid.AddChild(box); const string Wait = "Preparing the pictures for your graphics card.\nOnly at the first start."; var text = new Label { Text = Wait, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart }; text.AddThemeFontSizeOverride("font_size", 24); box.AddChild(text);
+        var bar = new ProgressBar { MaxValue = all.Count + 8 * forms.Count, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 14) }; box.AddChild(bar); var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Visible = false }; row.AddThemeConstantOverride("separation", 24); box.AddChild(row); var again = new Button { Text = "Try again" }; row.AddChild(again); var end = new Button { Text = "Close" }; row.AddChild(end); end.Pressed += () => on.GetTree().Quit(); bool pressed = false; again.Pressed += () => pressed = true;
+        // the window is closed half way: the threads must be done with the engine before it goes; what was begun is thrown away at the next start
+        void Leave() { stop = true; try { work?.Wait(5000); } catch (Exception) { /* it was stopped */ } } on.TreeExiting += Leave;
+        while (true)
+        {
+            var t = System.Diagnostics.Stopwatch.StartNew(); var why = new List<string>(); foreach (string at in Places())
             {
-                foreach (string d in DirAccess.GetDirectoriesAt("user://")) if (d.StartsWith("monsters-") && $"user://{d}/" != Own) try { Directory.Delete(ProjectSettings.GlobalizePath("user://" + d), true); } catch (IOException) { /* another game is using it */ } DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath(Own));
-                foreach (var n in forms) { bar.Value = done += 8; await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); if (FileAccess.FileExists(Own + n + ".scn")) continue; var e = KaijuBake.Save(KaijuBake.Read(FileAccess.GetFileAsBytes($"res://packed/{n}.glb")), Own + "part.scn"); if (e == Error.Ok) e = DirAccess.RenameAbsolute(Own + "part.scn", Own + n + ".scn"); if (e != Error.Ok) throw new Exception($"{n}: {e}"); }
+                string bad = null; done = 0; try { bad = Room(at); } catch (Exception e) { bad = Say(e); }
+                if (bad == null)
+                {
+                    fault = null; work = Task.Run(() => Work(Pictures(at), at)); while (!work.IsCompleted) { bar.Value = done; await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); }
+                    // the monsters' meshes: about a quarter of a second each, on this thread, because the engine has to be asked for every one
+                    if (fault == null) try
+                        {
+                            string to = Monsters(at), part = to + "part.scn"; Directory.CreateDirectory(to);
+                            foreach (var n in forms) { bar.Value = done += 8; await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); if (File.Exists(to + n + ".scn")) continue; var e = KaijuBake.Save(KaijuBake.Read(FileAccess.GetFileAsBytes($"res://packed/{n}.glb")), part); if (e != Error.Ok) throw new IOException($"a monster could not be saved ({e})"); File.Move(part, to + n + ".scn", true); }
+                        }
+                        catch (Exception e) { fault = e; }
+                    if (fault == null && Mount(at)) { on.TreeExiting -= Leave; GD.Print($"PREPARED {all.Count} pictures in {t.Elapsed.TotalSeconds:F1} s, {whole / 1048576} MB in {Pictures(at)}"); l.QueueFree(); then(); return; }
+                    bad = fault != null ? Say(fault) : "what was written there cannot be read back"; Clean(at);
+                }
+                why.Add($"{at}\n{bad}"); GD.Print($"NOT PREPARED in {at}: {bad}");
             }
-            catch (Exception e) { fault = e; }
-        if (fault == null && Mount()) { GD.Print($"PREPARED {all.Count} pictures in {t.Elapsed.TotalSeconds:F1} s, {whole / 1048576} MB in {to}"); l.QueueFree(); then(); return; }
-        GD.PrintErr($"ERROR preparing the pictures: {fault?.Message ?? "the file cannot be read back"}"); text.Text = $"The pictures could not be written to\n{dir}\n\n{fault?.Message}\n\nThe game needs {whole / 1048576 + 50} MB of free space there. Please make room and start it again."; bar.Hide();
-        var end = new Button { Text = "Close" }; box.AddChild(end); end.Pressed += () => on.GetTree().Quit();
+            text.Text = $"DEEPMAW has to put {whole / 1048576 + Meshes} MB of prepared pictures on this computer once, and none of these folders took them:\n\n{string.Join("\n\n", why)}\n\nPlease make room and try again, or unpack the game into another folder."; text.AddThemeFontSizeOverride("font_size", 18); bar.Hide(); row.Show(); again.GrabFocus();
+            pressed = false; while (!pressed) await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); row.Hide(); bar.Show(); text.Text = Wait; text.AddThemeFontSizeOverride("font_size", 24);
+        }
     }
+    const int Meshes = 90;   // MB for the joined monsters and a little air
+    /// <summary>Null if there is room and the folder can be written, else what is wrong.</summary>
+    static string Room(string at)
+    {
+        Directory.CreateDirectory(at); string probe = Path.Combine(at, $"probe-{System.Environment.ProcessId}.tmp"); File.WriteAllText(probe, "x"); File.Delete(probe); long need = whole + Meshes * 1048576L; try { if (File.Exists(Pictures(at))) need -= whole; long free = new DriveInfo(Path.GetFullPath(at)).AvailableFreeSpace; if (free < need) return $"only {free / 1048576} MB are free"; } catch (ArgumentException) { /* a network folder tells nothing about its room */ } catch (IOException) { } return null;
+    }
+    static string Say(Exception e) => e is UnauthorizedAccessException ? "this folder may not be written" : (e.HResult & 0xffff) is 112 or 39 or 28 && e is IOException ? "the disk is full" : e.Message;
+    /// <summary>Half finished things take room and help nobody.</summary>
+    static void Clean(string at) { try { foreach (var f in Directory.GetFiles(at, "pictures-*")) File.Delete(f); if (Directory.Exists(Monsters(at))) Directory.Delete(Monsters(at), true); } catch (Exception) { /* then it stays */ } }
     static void Work(string to, string dir)
     {
         string part = $"{to}.{System.Environment.ProcessId}.part"; try
         {
-            Directory.CreateDirectory(dir); foreach (var old in Directory.GetFiles(dir, "pictures-*")) if (old != to) try { File.Delete(old); } catch (IOException) { /* another game is using it */ }
+            // what another version or a start that was broken off left here
+            foreach (var old in Directory.GetFiles(dir, "pictures-*")) if (Path.GetFileName(old) != Path.GetFileName(to)) try { File.Delete(old); } catch (Exception) { /* another game is using it */ } foreach (var old in Directory.GetDirectories(dir, "monsters-*")) if (Path.GetFileName(old) != $"monsters-{id}") try { Directory.Delete(old, true); } catch (Exception) { }
             using (var f = new FileStream(part, FileMode.Create, System.IO.FileAccess.Write))
             {
                 f.SetLength(whole); var gate = new Lock(); void Put(long at, ReadOnlySpan<byte> b) { lock (gate) { f.Position = at; f.Write(b); } }
-                Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(all, true), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, System.Environment.ProcessorCount - 1) }, e =>
+                Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(all, true), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, System.Environment.ProcessorCount - 1) }, (e, now) =>
                 {
-                    using var i = Read(FileAccess.GetFileAsBytes("res://" + e.From), e.From); if (i.GetWidth() != e.W || i.GetHeight() != e.H) throw new Exception($"{e.From}: another size"); i.Convert(Image.Format.Rgba8); i.GenerateMipmaps(e.Two);
+                    if (stop) { now.Stop(); return; } using var i = Read(FileAccess.GetFileAsBytes("res://" + e.From), e.From); if (i.GetWidth() != e.W || i.GetHeight() != e.H) throw new Exception($"{e.From}: another size"); i.Convert(Image.Format.Rgba8); i.GenerateMipmaps(e.Two);
                     var o = new byte[e.Size]; Ctex(o, e); Blocks.Pack(i.GetData(), e.W, e.H, e.Two, o.AsSpan(52)); Put(e.At, o); Interlocked.Increment(ref done);
                 });
-                Put(0, Index());
-                long dirAt = all.Count > 0 ? all[^1].At + (all[^1].Size + 15) / 16 * 16 : Head; Put(dirAt, Names());
+                if (stop) throw new OperationCanceledException(); Put(0, Index()); long dirAt = all.Count > 0 ? all[^1].At + (all[^1].Size + 15) / 16 * 16 : Head; Put(dirAt, Names()); f.Flush(true);   // on the disk before it gets its name
             }
             File.Move(part, to, true);
         }
