@@ -3625,3 +3625,15 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
 - Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 12: the real sea animals of h33/deep taken over
+- Results still owed from step 11, run while h33/nature was being joined, so not on one clean state: story 32, fight 66, modes 30 PASS, no FAIL.
+- h33/deep merged: 92 models in godot/assets/sea_life (117 MB). SeaCast draws the animals and the hunters with them; the bodies made in code stay behind --oldlife. Not taken: its changes to the web version (js/, docs/SEA.md, tools/dev/lab.sh, docs/art/r33), because the web version only gets repairs.
+- Licences: all entries are CC0 or CC-BY 4.0, listed in godot/LICENSES.md. Five plants have no entry because our own script builds them (tools/port/sea_life/plants.py). I did not read the source pages again.
+- Memory (R 2, 700 m out, under water): with all 27 models loaded at the start 1134 MB, with none 509 MB. Two causes, both repaired. (1) A model is now loaded on another thread when its animal first comes near, two at the start for the shaders. (2) The .import files of the pictures were in git without the pictures; Godot then did not take the pictures out of the .glb and put them into the scenes uncompressed. They are no longer kept, and tools/port/textures.py packs these pictures for the card when the game is built, as it does for the monsters. Now 550 MB against 521 MB with --oldlife. Both measured with packed pictures; a working copy that never ran textures.py needs more. A model once loaded stays in memory.
+- Building the game takes longer: packing all pictures took about 14 minutes here, once.
+- The nightgape is the angler giant of that branch, its lure glows and lights its teeth. The orca stands in for the sperm whale, which is not made.
+- Kept from mine: the glowing jellyfish, the reef, the wrecks and the whale skeleton (the scan of a whale fall lies too flat to be seen).
+- Tests on this state: godot/test 194 PASS, scale 17 PASS, no FAIL. story, fight and modes not run again on it.
+- Pictures: docs/art/port/dive_2.jpg.
+- Not verified: loading in play without a hitch (pictures for checks load at once), the first nightgape's shader in play, the built game, motion by eye, a real card, online.
+- Open: most of the 92 models are not used yet (reef fish, corals, octopus, jellies, crabs) but are packed into the game.
