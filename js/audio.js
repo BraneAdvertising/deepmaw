@@ -18,7 +18,7 @@
 // DISTANCE (att): one law for every sound placed in the world. The listener is the camera; distance is measured in 3D (the camera's height over the hero counts)
 // in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
 // u = distance / (L * carry), carry = a little of the cue's own reach (reach^0.12: a roar carries only a bit further than a footstep) and the sqrt of the source's size against the hero's.
-// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.54 with an air loss that grows with distance (the law: -9 dB at 2 L,
+// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.64 with an air loss that grows with distance (the law: -9 dB at 2 L,
 // -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -7 / -14..-16 / -23..-27, one sound alone about
 // -8 / -17..-21 / -28..-32, tools/test/audio_distance.js; the 2 L figure is the far path's, see FAR PATH below); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
 // Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
@@ -54,7 +54,7 @@ const kr = (f) => { try { f.frequency.automationRate = 'k-rate'; f.Q.automationR
 
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const AT_U0 = 1.0, AT_N = 12, AT_P = 1.54, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
+const AT_U0 = 1.0, AT_N = 12, AT_P = 1.64, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
 const AT_HUGE = 4, AH_U0 = 1.2, AH_P = 1.7, AH_UC = 30, AH_CE = 0.35;   /* DISTANCE (huge events, reach >= AT_HUGE: the blasts, the charge, the great beam, the air raid): the older, longer law, 10 dB per doubling, cut at 30 x reach^0.35 */
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const sm01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -100,10 +100,10 @@ function shaper(c, fn, n = 1024) { const w = c.createWaveShaper(), cv = new Floa
 
 // one-shot table: name -> [min gap (s), voice life (s, at B = 0; grows with B), distance scale, wet (0 dry, 1 room, 2 hall), music duck 0..1, needs the sub layer]
 const K = {
-  step: [0.12, 0.35, 1.4, 2, 0, 1], thud: [0.1, 0.5, 1.6, 2, 0.15, 1], quake: [0.3, 1.4, 3, 2, 0.6, 1], roar: [0.25, 1.6, 3, 2, 0.45, 1], splash: [0.15, 0.6, 1.3, 1, 0, 1], bigsplash: [0.3, 1.0, 2, 2, 0.25, 1], wade: [0.16, 0.5, 1, 1, 0, 0],
+  step: [0.12, 0.35, 1.4, 2, 0, 1], thud: [0.1, 0.5, 1.6, 2, 0.15, 1], quake: [0.3, 1.4, 3, 2, 0.6, 1], roar: [0.25, 1.6, 1.8, 2, 0.45, 1], splash: [0.15, 0.6, 1.3, 1, 0, 1], bigsplash: [0.3, 1.0, 2, 2, 0.25, 1], wade: [0.16, 0.5, 1, 1, 0, 0],
   crunch: [0.05, 0.25, 1, 1, 0, 1], pop: [0.045, 0.1, 1, 0, 0, 0], bite: [0.08, 0.2, 1, 1, 0, 1], chomp: [0.1, 0.4, 1.3, 1, 0.12, 1], gulp: [0.1, 0.35, 1, 1, 0, 1], swallow: [0.3, 1.1, 2.5, 2, 0.5, 1],
   tear: [0.1, 0.45, 1.3, 1, 0.08, 1], plate: [0.1, 0.5, 1.4, 1, 0.1, 1], nibble: [0.05, 0.12, 0.9, 1, 0, 0], clunk: [0.12, 0.4, 1.3, 1, 0.08, 1], servo: [0.2, 0.7, 1.2, 1, 0, 0], harvest: [0.4, 1.0, 1.6, 2, 0.15, 1], steam: [0.3, 0.8, 1.3, 1, 0, 0],   /* MELEE */
-  hit: [0.08, 0.35, 1.5, 1, 0.12, 1], hurt: [0.12, 0.5, 1.8, 1, 0.15, 1], mutter: [1, 2, 2.2, 2, 0, 0], whoosh: [0.15, 0.8, 1.3, 1, 0, 0], down: [0.4, 1.2, 2.5, 2, 0.4, 1], getup: [0.4, 0.7, 1.6, 1, 0, 1], pinch: [0.1, 0.15, 1, 0, 0, 0], zap: [0.1, 0.4, 1.2, 1, 0, 0],
+  hit: [0.08, 0.35, 1.5, 1, 0.12, 1], hurt: [0.12, 0.5, 1.4, 1, 0.15, 1], mutter: [1, 2, 2.2, 2, 0, 0], whoosh: [0.15, 0.8, 1.3, 1, 0, 0], down: [0.4, 1.2, 2.5, 2, 0.4, 1], getup: [0.4, 0.7, 1.6, 1, 0, 1], pinch: [0.1, 0.15, 1, 0, 0, 0], zap: [0.1, 0.4, 1.2, 1, 0, 0],
   dash: [0.2, 0.6, 1.3, 1, 0, 1], jump: [0.2, 0.45, 1.3, 1, 0, 1], whirl: [0.3, 0.95, 1.5, 1, 0.1, 1], breath_on: [0.2, 0.7, 2, 2, 0.3, 1], breath_off: [0.2, 0.6, 2, 2, 0, 0],
   crumble: [0.09, 0.6, 1.5, 2, 0.1, 1], collapse: [0.5, 2.8, 3, 2, 0.6, 1], debris: [0.12, 0.8, 1.4, 1, 0, 0], groan: [0.5, 1.4, 2, 2, 0, 1], rumble: [0.6, 2.2, 3, 2, 0.2, 1], topple: [0.12, 0.7, 1.4, 1, 0.08, 1],
   explode: [0.08, 0.9, 2.2, 2, 0.4, 1], boom: [0.06, 0.8, 2, 2, 0.3, 1], impact: [0.08, 0.4, 1.4, 1, 0, 1], shell: [0.1, 0.35, 1.8, 1, 0, 1], missile: [0.15, 0.9, 1.6, 1, 0, 0],

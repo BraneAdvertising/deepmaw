@@ -12,6 +12,8 @@ public partial class UiRoot : CanvasLayer
 {
     public event Action<MatchSetup> Start; public event Action Restarted, ToTitle, Quit;
     public Hud Hud { get; private set; } public TitleScreen Title { get; private set; } public PauseScreen Pause { get; private set; } public EndScreen End { get; private set; } public Subtitles Subs { get; private set; } Label fps; string look; Input.MouseModeEnum before;
+    /// <summary>Set for a match with other people: the menu opens, the game goes on. Line stands in that menu.</summary>
+    public bool Live; public string LiveLine = "";
     public bool Playing { get; private set; } [Export] public bool OwnsWindow = true;
 
     public override void _Ready()
@@ -32,7 +34,7 @@ public partial class UiRoot : CanvasLayer
     public void Say(string who, string words, double secs) => Subs.Say(who, words, secs);
     public void SetPaused(bool on)
     {
-        if (!Playing || on == Pause.Visible) return; GetTree().Paused = on; Pause.Visible = on; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
+        if (!Playing || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
     }
     public override void _Process(double dt) { if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
     public override void _Input(InputEvent e) => UiSettings.Saw(e);
