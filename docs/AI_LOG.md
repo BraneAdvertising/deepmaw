@@ -5553,3 +5553,19 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - programs.sh on fcc63786, R 3, 22:00, clear, rain, storm, mist: PASS, 0 of 36 pictures waited for new programs. In space it was NOT run through (two tries ended at their time limit while loading).
 **Seen on the way, not mine:** loading step by step (World/Unveil.cs) fell to one thing in a picture on the software card and took over eight minutes; mended by its lane in 7e69dd2f, space.sh uses --atonce.
 **Not verified:** a real graphics card; anything in motion; frame times of the new parts (decal, rain, solid sea, lure); 20 m of depth with R 20 (the lens was above the water); Online by eye.
+## 2026-12-24 (night) Port: the speed lane, part 2 (branch h33/ultra): triangles and draw calls at real High
+
+- **Goal (lead session):** measure again at the true level, then 2 million triangles and 400 draw calls at High; no saving may show.
+- **Invalid:** every number of `budget.sh` before 7b115f25 (a second Quality node: Low or High by chance). Taken out of docs/PORT_BUDGET.md.
+- **Result:** 15 views measured, all under 2 million triangles, 11 under 400 calls. Over: battle 571, beach 417, street R 0.8 403, night rain 403. Table, before and after, and what the rest would cost: docs/PORT_BUDGET.md.
+- **Changed:**
+  - `game/World/Herd.cs`, `game/Look/Quality.cs` (`Rays`): a herd throws only shadows that can fall into the picture. Before, all within reach did, also behind the camera, in every ring of the shadow map. `--allshadows` switches it off. Single nodes gain nothing from this: the engine does it for them.
+  - `game/City/TownView.cs`, `TownShapes.cs` (`Block`), `FarTownView.cs`: the shadows of houses come from plain blocks in one draw call; houses above 350 points on the screen keep that of their own mesh. After the merge the towns of far islands threw no shadow; mended.
+  - `game/World/IslandView.cs`: the ground throws its shadow from a rough mesh of its own, four squares together; flat ground and sea bed throw none.
+  - `game/Look/EmptyGuard.cs` (new): hides empty MultiMeshes, the engine draws them once all the same. `--empties` switches it off.
+  - ExtraCullMargin made far islands always as fine as possible (the engine counts the margin as distance 0); the sky lane's `Sink` had replaced it meanwhile, theirs is kept.
+- **Seen:** pairs of pictures street R 3, across the sea R 100, battle, and a far town at R 8 and R 30: no difference but a few points far down the street and moving effects.
+- **Tests:** core 305 passed, city 32 passed, 0 failed (f6012fe3). programs.sh: see the line below.
+- **Not verified:** a real card (no frame rate is claimed); Low, Medium and Ultra after these changes; far lands at R 40, 300 and 5000 with this code; over the isles at R 600 after the last merge (0.77 M / 217 before it); shadows while the camera turns fast, by eye in motion; pairs for the other views; the parts of all.sh other than core and city.
+- **Open:** video memory of a street at High rose from 885 to 1040 MB with the merge of port/next in the evening; not looked into. Soft white balls float before the lens in the battle, old and new; not looked into.
+- **Commits:** 7d886ab8, d487148e, 6492e083, 8a7c3e55, 316a3d37, f6012fe3 and this one.
