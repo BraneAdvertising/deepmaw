@@ -742,7 +742,7 @@ export class Game {
     res.combo = this.combo.result(); /* FRENZY: run score, best frenzy, personal best */ res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
-    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
+    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; this.checkCfg = this.story && kind === 'defeat' ? this.story.checkCfg(true) : null; this.hud.endCheck(this.checkCfg, !!(this.story && kind !== 'victory')); /* CHECKPOINT */ if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
   }
 
   render(dt) {

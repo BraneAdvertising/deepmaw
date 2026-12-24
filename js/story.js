@@ -16,6 +16,7 @@ import { Fission } from './story_fission.js';   /* STORY:atomic */
 import { Deep } from './story_deep.js';   /* STORY:water chapter 7 */
 import { Marks } from './story_marks.js';   /* objective markers */
 import { Carry, applyCarry, entryOf, cleanAt, ENTRY, heightText } from './story_carry.js';   /* one continuous life: size and abilities from chapter to chapter */
+import { Checks, MARKS, cleanCheck, applyCheck, cfgOf, checkText } from './story_check.js';   /* checkpoints in the long chapters */
 import { ulen, fmtDist, UNITS } from './units.js';   /* the Units setting: lengths in objective texts */
 
 const KEY = 'dm_story';
@@ -113,12 +114,16 @@ export const CHAPTERS = [
 export const chapter = (id) => CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
 let MEM = null;   /* the progress of this visit, when nothing can be stored (private mode): Next chapter still carries everything on */
 /** { done: chapter ids, seen: the newsreel, at: { chapterId: how the hero enters it } (js/story_carry.js) } */
-export function progress() { let p = null; if (MEM !== null) p = MEM; else { try { p = localStorage.getItem(KEY); } catch (e) { p = null; } } try { p = JSON.parse(p || '{}') || {}; } catch (e) { p = {}; } return { done: Array.isArray(p.done) ? p.done.filter((x) => typeof x === 'string') : [], seen: !!p.seen, at: cleanAt(p.at) }; }
+export function progress() { let p = null; if (MEM !== null) p = MEM; else { try { p = localStorage.getItem(KEY); } catch (e) { p = null; } } try { p = JSON.parse(p || '{}') || {}; } catch (e) { p = {}; } return { done: Array.isArray(p.done) ? p.done.filter((x) => typeof x === 'string') : [], seen: !!p.seen, at: cleanAt(p.at), cp: cleanCheck(p.cp) }; }
 function save(p) { const s = JSON.stringify(p); try { localStorage.setItem(KEY, s); MEM = null; } catch (e) { MEM = s; /* private mode, or no room left */ } }
 /** has a story been started? (the menu's "Continue") */
 export function hasProgress() { const p = progress(); return p.seen || p.done.length > 0; }
 /** "New story": forget which chapters are done, and show the newsreel again */
 export function resetProgress() { save({ done: [], seen: false, at: {} }); try { localStorage.removeItem('dm_story_rival'); } catch (e) { /* private mode */ } }
+/** the saved chapter from its beginning again: its checkpoint is forgotten */
+export function dropCheck() { const p = progress(); if (p.cp) { p.cp = null; save(p); } }
+/** the menu's Continue: the chapter the story has reached, from its last checkpoint if it has one */
+export function continueCfg() { const id = current().id, c = progress().cp, cfg = storyCfg(id); return c && c.id === id ? cfgOf(cfg, c) : cfg; }
 /** a chapter can be played once the one before it is done */
 export function unlocked(id) { const i = CHAPTERS.findIndex((c) => c.id === id); if (i <= 0) return true; let j = i - 1; while (j >= 0 && !CHAPTERS[j].ready) j--; /* chapters still being built do not block the ones after them */ return j < 0 || progress().done.includes(CHAPTERS[j].id); }
 /** STORY:voice start loading a chapter's voice files while its world is still being built */
@@ -160,9 +165,9 @@ body.touch #story-obj.ph.open .g span{display:-webkit-box;-webkit-box-orient:ver
 @media (max-height:500px){.chaps{gap:4px}.chap{padding:5px 10px;font-size:13px}.chap small{font-size:11px}.chap .n{font-size:16px}}`;
 
 export class Story {
-  constructor(g) { this.g = g; this.ch = chapter(g.cfg.story); this.cnt = {}; this.got = {}; this.done = false; this.el = null; this.t = 0; }
+  constructor(g) { this.g = g; this.ch = chapter(g.cfg.story); this.cnt = {}; this.got = {}; this.done = false; this.el = null; this.t = 0; const c = g.cfg.cp; if (c) { Object.assign(this.cnt, c.goals); Object.assign(this.got, c.got); } /* CHECKPOINT (js/story_check.js) */ }
   /** Game.warmup, behind the loading screen (the monsters exist, nothing is compiled yet): what a chapter would otherwise compile when it begins. Every game start calls it: a chapter that is not cosmic clears what the last one left. */
-  static applyCarry(g) { try { applyCarry(g); } catch (e) { console.error('story carry', e); } }   /* Game.resetSession */
+  static applyCarry(g) { try { if (g.cfg.cp) applyCheck(g); else applyCarry(g); } catch (e) { console.error('story carry', e); } }   /* Game.resetSession */
   static prewarm(g) { try { const id = g.cfg && g.cfg.story, c = id ? chapter(id).cfg : null; Cosmic.prewarm(g, !!(c && c.cosmic)); } catch (e) { console.error('story prewarm', e); } }   /* STORY:cosmic */
   // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
   begin() {
@@ -174,8 +179,9 @@ export class Story {
     if (this.ch.cfg && this.ch.cfg.deep && !this.deep) { try { this.deep = new Deep(g, this); } catch (e) { console.error('deep', e); } }   /* STORY:water */
     if (isLate(this.ch) && !this.late) { try { this.late = new LateEarth(this); } catch (e) { console.error('late', e); } }   /* STORY:lateearth */
     if (!this.carry) { try { this.carry = new Carry(this); } catch (e) { console.error('carry', e); } }
+    if (MARKS[this.ch.id] && !this.check) { try { if (g.cfg.cp && this.vg) this.ch.goals.forEach((gl, i) => { if (this.got[gl.id]) this.vg[i] = 1; });   /* its line has been said */ this.check = new Checks(this); } catch (e) { console.error('check', e); } }   /* CHECKPOINT */
     this.ui(); const p = progress(), first = this.ch.n === 1;
-    const card = () => { const c = this.card(); if (this.late) this.late.begin(c); };   /* STORY:lateearth the rivals' intro follows the card */
+    const card = () => { if (g.cfg.cp) { this.cardCheck(g.cfg.cp); return; } const c = this.card(); if (this.late) this.late.begin(c); };   /* STORY:lateearth the rivals' intro follows the card */
     if (first && g.cine) {
       /* STORY:voice the newsreel is timed to its recorded lines, so it waits (under black, 2.5 s at most) until they are loaded */
       let cover = null; if (typeof document !== 'undefined') { cover = document.createElement('div'); cover.style.cssText = 'position:fixed;inset:0;background:#000;z-index:60;pointer-events:none'; document.body.appendChild(cover); }
@@ -257,13 +263,14 @@ export class Story {
     if (this.sys) this.sys.tick(dt);   /* STORY:military */
     if (this.fission) this.fission.tick(dt);   /* STORY:atomic */
     if (this.carry) this.carry.tick();   /* the appetite fades once the size goal is met */
+    if (this.check) { try { this.check.tick(dt); } catch (e) { console.error('check', e); this.check = null; } }   /* CHECKPOINT */
     if (this.marks) { try { this.marks.tick(dt); } catch (e) { console.error('marks', e); this.marks.dispose(); this.marks = null; } }   /* objective markers */
     for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= this.goalR(gl); if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
     if ((this.dt = (this.dt || 0) + dt) > 0.2) { this.dt = 0; this.draw(); }
     if ((this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) || (this.ch.alt && this.goalState(this.ch.alt).ok)) && !(g.cine && g.cine.active)) this.complete();   /* every goal, or the chapter's other way out (ch.alt) */
   }
   complete() {
-    this.done = true; if (this.marks) this.marks.hide(); const p = progress(), nx = nextOf(this.ch.id); if (!p.done.includes(this.ch.id)) p.done.push(this.ch.id);
+    this.done = true; if (this.marks) this.marks.hide(); const p = progress(), nx = nextOf(this.ch.id); p.cp = null; if (!p.done.includes(this.ch.id)) p.done.push(this.ch.id);
     try { const r = this.carry && this.carry.freeze(); if (r && nx) p.at[nx.id] = r; } catch (e) { console.error('carry', e); }   /* what it is now is what it starts the next chapter with */ save(p); this.draw();
     this.g.end('victory', this.ch.done || 'Chapter complete.');
   }
@@ -352,6 +359,15 @@ export class Story {
       on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, ...(C ? C.on : [{ t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }])] }];
     return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
   }
+  /** a start from a checkpoint: its name and its size, two seconds, no introductions */
+  cardCheck(c) {
+    const g = this.g, ch = this.ch; if (!g.cine) return null; const sd = this.clearSide([[0.9, 7, 2.6], [Math.PI - 0.4, 5, 1.6]]);
+    return g.cine.play({ id: 'story-check', letterbox: true, skippable: true, skipAfter: 0.3, shots: [{ dur: 2.8, blend: 0, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9 * sd, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [(Math.PI - 0.4) * sd, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 } },
+      on: [{ t: 0.1, do: 'card', title: ch.title, sub: 'FROM THE CHECKPOINT', dur: 2.2, style: 'time' }, { t: 0.3, do: 'caption', text: checkText(c), dur: 2.3 }] }] }, { actors: { hero: g.player } });
+  }
+  keepCheck(c) { const p = progress(); p.cp = c; save(p); }
+  /** Game.endScreen / the pause menu: the match from the last checkpoint, or null */
+  checkCfg(fell) { return this.check && !this.done ? this.check.cfg(fell) : null; }
   /** the end screen's buttons: the next chapter if it is playable */
   nextCfg() { const nx = nextOf(this.ch.id), ok = this.done && nx && nx.ready; if (ok && this.carry) { try { this.carry.endBlock(nx); } catch (e) { console.error('carry', e); } } return ok ? storyCfg(nx.id) : null; }
   /** Game.endScreen, before it reads the hero's numbers */
@@ -366,7 +382,7 @@ export function chapterListHtml(sel) {
 }
 /** menu, main build: "Continue" (the chapter you are on) and "New story" instead of the list */
 export function storyStartHtml(pick) {
-  const has = hasProgress(), c = current(), row = (id, mark, title, sub) => `<button class="chap${pick === id ? ' on' : ''}" data-sm="${id}"><span class="n">${mark}</span><span>${title}<small>${sub}</small></span><span class="st"></span></button>`;
-  return '<div class="chaps">' + (has ? row('cont', '▶', 'CONTINUE', `Chapter ${c.n} · ${c.title}${c.n > 1 ? ' · ' + heightText(entryOf(c.id, progress().at[c.id]).h) : ''}`) : '') + row('new', '★', 'NEW STORY', has ? 'Start again at chapter 1, small. Your saved place, size and abilities are lost.' : 'Start at chapter 1.') + '</div>';
+  const has = hasProgress(), c = current(), cp = progress().cp, row = (id, mark, title, sub) => `<button class="chap${pick === id ? ' on' : ''}" data-sm="${id}"><span class="n">${mark}</span><span>${title}<small>${sub}</small></span><span class="st"></span></button>`;
+  return '<div class="chaps">' + (has ? row('cont', '▶', 'CONTINUE', `Chapter ${c.n} · ${c.title}${cp && cp.id === c.id ? ' · checkpoint: ' + checkText(cp) : c.n > 1 ? ' · ' + heightText(entryOf(c.id, progress().at[c.id]).h) : ''}`) : '') + row('new', '★', 'NEW STORY', has ? 'Start again at chapter 1, small. Your saved place, size and abilities are lost.' : 'Start at chapter 1.') + '</div>';
 }
 export { CSS as STORY_CSS };

@@ -65,7 +65,7 @@ export const LATE = {
 const sm = (u) => u * u * (3 - 2 * u);
 export class LateEarth {
   constructor(story) {
-    this.st = story; this.g = story.g; this.id = story.ch.id; this.got = {}; this.left = false; this.toasted = {}; this.saved = []; this.since = 99;
+    this.st = story; this.g = story.g; this.id = story.ch.id; this.got = {}; this.left = false; this.toasted = {}; this.saved = []; this.since = 99; if (this.g.cfg.cp) for (const gl of story.ch.goals) if (story.got[gl.id]) { this.toasted[gl.id] = true; if (gl.id !== 'kill' && gl.id !== 'gulp') this.got['sz_' + gl.id] = true; }   /* CHECKPOINT: what was met stays met, and is not announced again */
     const sc = this.g.scale;
     if (this.id === 'world' && sc) {   /* the hand-off into the solar system waits for a dead rival (instance override; dispose() removes it) */
       const proto = Object.getPrototypeOf(sc).canAscend; this.sc = sc;

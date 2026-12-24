@@ -1,4 +1,5 @@
-import { chapterListHtml, storyStartHtml, hasProgress as storyHas, resetProgress as storyReset, current as storyCurrent, chapter as storyChapter, storyCfg, CHAPTERS as STORY_CHAPTERS, STORY_CSS } from './story.js';
+import { checkText } from './story_check.js';
+import { chapterListHtml, storyStartHtml, hasProgress as storyHas, resetProgress as storyReset, current as storyCurrent, chapter as storyChapter, storyCfg, continueCfg as storyContinue, CHAPTERS as STORY_CHAPTERS, STORY_CSS } from './story.js';
 import { BETA } from './channel.js';
 import { ABIL, CAT_ABIL, CAT_NAMES, START_R, EAT_MAX, SWALLOW, pvpOpen } from './monster.js';
 import { PALETTES, growthM } from './monsterModel.js';
@@ -134,7 +135,7 @@ export class HUD {
     this.tierUI.update(g, true); if (g.player) { this.setForm(g.player); this.setStage(stageOf(g, g.player)); }
   } // ---- SCALE ---- after an ascension: new minimap, chip, dots
   showHud(on) { this.root.classList.toggle('hidden', !on); document.body.classList.toggle('playing', on); }
-  showPause(p) { $('pause').classList.toggle('hidden', !p); if (p) $('p-mute').textContent = this.game && this.game.audio.muted ? 'Sound: OFF' : 'Sound: ON'; }
+  showPause(p) { $('pause').classList.toggle('hidden', !p); if (p) { const g = this.game, c = g && g.story && g.story.checkCfg ? g.story.checkCfg() : null; $('p-check').classList.toggle('hidden', !c); }   /* STORY: the last checkpoint */ if (p) $('p-mute').textContent = this.game && this.game.audio.muted ? 'Sound: OFF' : 'Sound: ON'; }
   setMuted(m) { if ($('p-mute')) $('p-mute').textContent = m ? 'Sound: OFF' : 'Sound: ON'; }
   setForm(m) { const fm = m.pal.forms[formOf(m)]; put($('h-name'), document.body.classList.contains('touch') ? fm : `${m.name} · ${fm}`); }   // phones: the form title alone (the full line was clipped)
   get feel() { return FEEL; } // the game reaches the Katamari-feel layer through hud.feel (optional-chained there)
@@ -311,6 +312,8 @@ export class HUD {
     $('e-stats').innerHTML = rows.map((x) => `<div${x[0] === 'Best' ? ' class="sc"' : ''}><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
     this.showHud(false);
   }
+  /** the end screen after a lost chapter: from the last checkpoint (if there is one), or from its start */
+  endCheck(cfg, lost) { const b = $('e-check'), a = $('e-again'); if (!b) return; b.classList.toggle('hidden', !cfg); a.classList.toggle('pri', !cfg); a.textContent = cfg ? 'From the start' : lost ? 'Try again' : 'Play again'; if (cfg) $('e-msg').textContent += ` Checkpoint: ${checkText(cfg.cp)}.`; }
   showEnd(r, g) {
     if (r.surv) return this.showEndSurv(r, g);
     const e = $('end'); e.classList.remove('hidden'); e.className = 'overlay ' + r.kind; $('e-title').textContent = r.kind === 'victory' ? (g && g.cfg && g.cfg.story ? 'CHAPTER COMPLETE' : 'VICTORY') : r.kind === 'defeat' ? (g && g.cfg && g.cfg.story ? 'CHAPTER FAILED' : 'DEVOURED') : 'TIME UP'; $('e-msg').textContent = r.msg;
@@ -447,7 +450,7 @@ export class Menu {
   cfg() {
     if (this.mode === 'story') { if (BETA) return storyCfg(this.storyCh || storyCurrent().id);   /* STORY: each chapter has a fixed world */
       if (this.storyPick === 'new' || !storyHas()) { storyReset(); this.storyPick = 'cont'; return storyCfg(STORY_CHAPTERS.find((c) => c.ready).id); }   /* main build: a new story starts over (cfg() is only asked for when a game starts) */
-      return storyCfg(storyCurrent().id); }
+      return storyContinue(); }
     const m = this.mode, seedT = ($('seed') && $('seed').value.trim()) || ''; const seed = seedT && !isNaN(+seedT) ? Math.abs(Math.floor(+seedT)) % 1000000 + 1 : 1 + Math.floor(Math.random() * 999999);
     const cfg = { mode: m, seed, reach: this.val('reach', 'cosmos') /* ---- SCALE ---- */, mood: this.val('mood', 'sunset'), size: +this.val('size', 1), density: +this.val('dens', 1), timer: +this.val('timer', 480), military: +this.val('mil', 1) === 1, rivals: [], startR: START_R, growth: 1, hero: this.val('hero', this.hero || 'deepmaw') };
     if (m === 'duel' || m === 'solo' || m === 'free') { const wx = this.val('wx', 'clear'); if (wx !== 'clear') cfg.weather = wx; }   /* js/weather.js; not there = clear */

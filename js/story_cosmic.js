@@ -238,7 +238,7 @@ function creditsToMenu(g) {
 const share = (v) => (v <= 0 ? '0%' : v >= 10 ? Math.floor(v + 1e-6) + '%' : v >= 1 ? v.toFixed(1) + '%' : v.toFixed(Math.min(7, 1 - Math.floor(Math.log10(v)))) + '%');
 export class Cosmic {
   constructor(g, story) {
-    this.g = g; this.st = story; this.ch = story.ch.id; this.t = 0; this.fx = []; this.sunDone = false; this.sunCine = false; this.rivalEaten = false; this.uniEaten = false; this.planets = 0;
+    this.g = g; this.st = story; this.ch = story.ch.id; this.t = 0; this.fx = []; this.sunDone = false; this.sunCine = false; this.rivalEaten = false; this.uniEaten = false; this.planets = 0; if (g.cfg.cp && story.got.rival) this.rivalEaten = true;   /* CHECKPOINT */
     const P = g.player; this.rival = g.monsters.find((m) => m !== P) || null; if (this.ch === 'solar' && this.rival) keepRival(this.rival.palKey || (this.rival.pal && this.rival.pal.key));
     if (this.ch === 'horizon' && P) {   // the hero has the Sun inside it: it starts the cosmos bigger than its rival
       if (this.rival) { this.setR(this.rival, P.R / 1.35); this.rival.startMass = this.rival.mass; }   /* the hero's size is the one the Sun left it with (js/story_carry.js); the rival, held under the Sun's size in chapter 12, is small enough to be swallowed */

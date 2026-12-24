@@ -30,7 +30,8 @@ export class Fission {
   constructor(g, story) {
     this.g = g; this.story = story; this.t = 0; this.phase = 1; this.downs = 0; this.wasDown = false; this.deadT = 0; this.site = null; this.el = null; this.html = '';
     this.grp = new THREE.Group(); this.grp.name = 'fission'; g.scene.add(this.grp);
-    this.setup(); this.buildActors(); this.warm(); this.ui();
+    this.setup(); const c = g.cfg.cp, B = this.boss; if (c && B && c.sys.phase > 1) { this.phase = Math.min(3, c.sys.phase | 0); this.downs = this.phase - 1; B.lvl.roar = this.phase - 1; B.cd.roar = 12; B.speedMul *= this.phase > 2 ? 1.1 * 1.06 : 1.1; }   /* CHECKPOINT: the fight goes on in the phase it had reached */
+    this.buildActors(); this.warm(); this.ui();
   }
   get boss() { return this._boss || (this._boss = this.g.monsters.find((m) => !m.isPlayer && m.palKey === 'ferrox') || null); }
   /** the hero on the harbour quay facing the sea, FERROX rising out of the water in front of it; abilities for a titan's fight */
