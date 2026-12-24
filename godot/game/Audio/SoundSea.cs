@@ -32,7 +32,7 @@ public partial class SoundView
         {
             case EventKind.Fin: if (voice != null && !arms) Play(voice, at with { Y = -0.5f * r }, r, 0.7f); else Play(groan, at with { Y = -2.4f * r }, r, 0.7f); break;   // something heavy turns in the water
             case EventKind.Lunge: if (voice != null) Play(voice, at, r, 1.1f); else Play(muttering[0], at, 1.2f * r, 1.1f); Play(bigsplash, at with { Y = 0 }, 1.2f * r, 0.8f); break;
-            case EventKind.Maul: if (arms) Play(slap, at, r); else { Play(chomp, at, 1.2f * r); if (kind == Core.Combat.Beast.OldBull) Play(slap, at with { Y = 0 }, r, 0.9f); } Play(tear, at, 1.2f * r); Hurt(Who(e.Target)); break;
+            case EventKind.Maul: if (arms) { Play(slap, at, r); Grips(e.Target); } else { Play(chomp, at, 1.2f * r); if (kind == Core.Combat.Beast.OldBull) Play(slap, at with { Y = 0 }, r, 0.9f); } Play(tear, at, 1.2f * r); Hurt(Who(e.Target)); break;
             case EventKind.Beaten: Play(hit, at, 1.2f * r); if (voice != null) Play(voice, at, r, 0.9f); else Play(hurt[0], at, 1.2f * r, 0.8f); Play(slap, at with { Y = 0 }, r, 0.7f); break;
         }
     }
