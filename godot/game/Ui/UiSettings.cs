@@ -10,7 +10,8 @@ namespace Deepmaw.Ui;
 /// </summary>
 public static class UiSettings
 {
-    const string Path = "user://settings.cfg";
+    /// <summary>The demo and pictures use another file, so that they never touch the player's own.</summary>
+    public static string Path = "user://settings.cfg";
     public static event Action<string> Changed;
 
     // picture
@@ -91,9 +92,10 @@ public static class UiSettings
         ("controls", "look_speed", () => LookSpeed, v => LookSpeed = Mathf.Clamp(v.AsSingle(), 0.25f, 2.5f)), ("controls", "invert", () => InvertLook, v => InvertLook = v.AsBool()), ("controls", "vibration", () => Vibration, v => Vibration = v.AsBool()),
         ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()),
     };
+    static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;
     public static void Load()
     {
-        cfg = new ConfigFile(); if (cfg.Load(Path) == Error.Ok)
+        cfg = new ConfigFile(); if (Core.Progress.SafeFile.Read(ProjectSettings.GlobalizePath(Path), Whole, out _) is { } text && cfg.Parse(text) == Error.Ok)
         {
             foreach (var (s, k, _, set) in Table) if (cfg.HasSectionKey(s, k)) set(cfg.GetValue(s, k));
             foreach (var a in Actions) if (cfg.HasSectionKey("keys", a.Id) && Enum.TryParse<Key>(cfg.GetValue("keys", a.Id).AsString(), out var key)) keys[a.Id] = key;
@@ -103,7 +105,7 @@ public static class UiSettings
     public static void Save()
     {
         foreach (var (s, k, get, _) in Table) cfg.SetValue(s, k, get()); if (cfg.HasSection("keys")) cfg.EraseSection("keys"); foreach (var (id, k) in keys) if (Array.Find(Actions, a => a.Id == id)?.Key != k) cfg.SetValue("keys", id, k.ToString());
-        cfg.Save(Path);
+        Core.Progress.SafeFile.Write(ProjectSettings.GlobalizePath(Path), cfg.EncodeToText(), Whole);   // a file cut off by a crash is never read
     }
 
     // ------------------------------------------------------------------ at work

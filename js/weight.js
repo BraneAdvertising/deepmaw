@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { UNIT } from './util.js';
 import { SEA } from './world.js';
-import { LO } from './model_fx.js';
+import { LO } from './model_fx.js'; import { wadeFloor } from './water_fx.js';
 import { DECAL } from './envfx.js';
 import { rainOn } from './weather.js'; import { WX } from './wx.js';
 import { movePre, movePost, sweepFoot, sweepFall } from './moves.js';
@@ -39,9 +39,10 @@ function build(S, c) {
   // the chains the feet hang on, walked from the hips
   const N = w.N = [], add = (n, p) => { const b = B[n]; if (!b) return -1; N.push({ b, p, P: V(), Q: Q() }); return N.length - 1; };
   const h = add('hips', -1), s1 = add('spine_1', h), s2 = add('spine_2', s1), ch = add('chest', s2); w.iH = h; w.iC = ch; w.n1 = add('neck_1', ch); w.n2 = add('neck_2', w.n1); w.hd0 = add('head', w.n2);
-  w.L = []; const limb = (side, up, lo, en, p, off, y0) => { const a = add(up + side, p), b = add(lo + side, a), e = add(en + side, b); if (e < 0) return; const P = fb[en + side].position; w.L.push({ a, b, e, fore: p === ch, off, y0, sg: side === '_L' ? 1 : -1, T: V(), F: Q(), W: V(), wy: 0, wyaw: 0, dx: 0, dz: 0, dyaw: 0, set: false, plant: 0, k: 0, nx: 0, nz: 0, tx: 0, tz: 0, lift: 0, z0: P[2], err: 0, slip: 0, u: 0, st: false, step: 0 }); };
+  w.L = []; const limb = (side, up, lo, en, p, off, y0) => { const a = add(up + side, p), b = add(lo + side, a), e = add(en + side, b); if (e < 0) return; const P = fb[en + side].position; w.L.push({ a, b, e, fore: p === ch, off, y0, sg: side === '_L' ? 1 : -1, T: V(), F: Q(), W: V(), wy: 0, wyaw: 0, dx: 0, dz: 0, dyaw: 0, set: false, toe: B['toe' + side] && p !== ch ? B['toe' + side] : null, ft: 0, roll: 0, plant: 0, k: 0, nx: 0, nz: 0, tx: 0, tz: 0, lift: 0, z0: P[2], err: 0, slip: 0, u: 0, st: false, step: 0 }); };
   for (const [s, o] of [['_L', 0], ['_R', Math.PI]]) limb(s, 'thigh', 'shin', 'foot', h, o, ri.footY0);
   if (quad) for (const [s, o] of [['_L', Math.PI], ['_R', 0]]) limb(s, 'upperarm', 'forearm', 'hand', ch, o, ri.handY0);
+  for (const l of w.L) if (l.toe) { const t = fb['toe' + (l.sg > 0 ? '_L' : '_R')].position, f = fb['foot' + (l.sg > 0 ? '_L' : '_R')].position; l.ft = clamp(t[2] - f[2], 0.05, 0.6); l.ty = clamp(t[1], 0, 0.3); }
   w.bP = V(); w.bQ = Q(); { const up = []; let o = B.hips.parent; while (o && o !== c.scene) { up.unshift(o); o = o.parent; } for (const p of up) { w.bP.add(_a.copy(p.position).applyQuaternion(w.bQ)); w.bQ.multiply(p.quaternion); } }
   w.span = quad ? Math.max(0.5, (fb.hand_L.position[2] + fb.hand_R.position[2] - fb.foot_L.position[2] - fb.foot_R.position[2]) / 2) : 1;
   // the tail
@@ -77,7 +78,9 @@ function ik(w, l, T, F) {
 }
 
 /** the ground under a world point, for this monster (Monster.ground: terrain, streets and kerbs, ledges it can step on) */
-function gy(w, mon, x, z) { w.ng++; return mon.ground ? mon.ground(x, z, mon.y) : mon.game.ents.groundY(x, z); }
+function gy(w, mon, x, z) { w.ng++; const g = mon.ground ? mon.ground(x, z, mon.y) : mon.game.ents.groundY(x, z); if (!mon.inWater) return g; const W = mon.game.world; return W && W.sea0 === undefined && !(W.wadeK > 0) ? wadeFloor(W, g, mon.R, x, z) : mon.y; }   /* MOVEMENT: in the water the feet go where the body stands (js/water_fx.js wadeFloor); in the sea worlds, whose rule looks at the whole footprint, on the level of the body */
+/** MOVEMENT: how high a foot is carried over the ground in its swing (radii), how far the heel comes up before it leaves and the toes before it lands (radians) */
+const STEP = { deepmaw: { h: 0.17, off: 0.6, toe: 0.24 }, ferrox: { h: 0.13, off: 0.16, toe: 0.06 }, gormaul: { h: 0.13, off: 0.5, toe: 0.2 }, skritch: { h: 0.12, off: 0.55, toe: 0.2 } };
 
 /** once a frame, last of all poses: reads the final bones and adds springs. Same arguments as meleePose */
 export function weightPose(S, c, M, st, dt) {
@@ -88,16 +91,18 @@ export function weightPose(S, c, M, st, dt) {
 const SWL = 0.68;   /* how far ahead of the body a foot lands in a sweep (rad) */
 function step(w, S, c, M, st, dt) {
   const B = c.bones, mon = S.mon, real = !!(mon && !mon.stub && mon.game && mon.x !== undefined && mon.alive && !mon.swallowed), g = M.group, R = Math.max(1e-6, real ? mon.R : g.scale.x), SW = real && mon.sw && mon.sw.kind !== 'torso' ? mon.sw : null, gx = real ? mon.x + (SW ? mon.mox || 0 : 0) : g.position.x, gY = real ? mon.y : g.position.y, gz = real ? mon.z + (SW ? mon.moz || 0 : 0) : g.position.z, yaw = real ? mon.yaw + (mon.spinOff || 0) : g.rotation.y;
-  const down = st.down || 0, e = down * down * (3 - 2 * down), swim = S.sw || 0, roar = st.roar || 0, heavy = st.heavy || 0, amp = clamp(st.speedN || 0, 0, 1.2), hurt = clamp(st.hurt || 0, 0, 1), eg = st.eg || null, sw = mon && mon.swim, inW = !!(mon && mon.inWater), wade = mon ? mon.wading || 0 : 0;
+  const e = S.dn || 0, swim = S.sw || 0, roar = Math.max(st.roar || 0, S.rr ? Math.max(S.rr.k, S.rr.a > 0.02 ? 0.04 : 0) : 0), heavy = st.heavy || 0, amp = clamp(st.speedN || 0, 0, 1.2), hurt = clamp(st.hurt || 0, 0, 1), eg = st.eg || null, sw = mon && mon.swim, inW = !!(mon && mon.inWater), wade = mon ? mon.wading || 0 : 0;
   w.ng = 0; w.t += dt; const met = clamp(R / UNIT.u, 0.7, 30); w.sf = Math.sqrt(1.4 / Math.max(1.4, met)); const sf = w.sf;
   // ---- how the body moved: a jump (teleport, new tier, long stall) starts the springs again
   const jump = w.first || dt > 0.3 || Math.abs(R / w.R - 1) > 0.15 || Math.hypot(gx - w.px, gz - w.pz) > (2 + 14 * dt) * R || Math.abs(gY - w.py) > (2 + 14 * dt) * R;
+  /* MOVEMENT: a kerb or a terrace is stepped onto: the game lifts the body in one or two frames, here it follows in the time of its weight (w.yo, radii) while the feet are already on it */
+  if (jump) w.yo = w.vyS = 0; else { if (real && !mon.air && !(st.air > 0.04) && !(S.sw > 0.1)) { const q = (gY - w.py) / R, v0 = w.vyS || 0; w.yo = clamp((w.yo || 0) - (q - v0 * dt), -0.4, 0.4); w.vyS = v0 + (q / dt - v0) * ease(5, dt); } else w.vyS = 0;   /* the steady climb of a hill is followed at once: only what comes suddenly is softened */ w.yo = (w.yo || 0) * Math.exp(-7 * Math.max(0.5, sf) * dt); } const yS = gY + w.yo * R;
   const cs = Math.cos(yaw), sn = Math.sin(yaw); let dvf = 0, dvl = 0, dvy = 0, dy = 0, dom = 0;
   if (jump) { w.first = false; w.vx = w.vy = w.vz = w.om0 = 0; w.fresh = 3; w.x.fill(0); w.v.fill(0); w.tyv.fill(0); w.tpv.fill(0); w.snap = true; for (const f of w.f) { f.x.set(0, 0, 0); f.v.set(0, 0, 0); f.l.set(0, 0, 0); } for (const l of w.L) { l.set = false; l.dx = l.dz = l.dyaw = 0; l.wy = gY; } w.hd = w.pit = w.lo = w.fo = 0; }
-  else { const k = 1 / (dt * R), vx = (gx - w.px) * k, vy = (gY - w.py) * k, vz = (gz - w.pz) * k; dy = wrap(yaw - w.yaw); const om = clamp(dy / dt, -9, 9);
+  else { const k = 1 / (dt * R), vx = (gx - w.px) * k, vy = (yS - (w.pys === undefined ? yS : w.pys)) * k, vz = (gz - w.pz) * k; dy = wrap(yaw - w.yaw); const om = clamp(dy / dt, -9, 9);
     if (w.fresh > 0) w.fresh--; else { const ax = vx - w.vx, az = vz - w.vz; dvl = clamp(ax * cs - az * sn, -4, 4); dvf = clamp(ax * sn + az * cs, -4, 4); dvy = clamp(vy - w.vy, -6, 6); dom = om - w.om0; }   /* the first frames after a jump only learn the speed */ w.vx = vx; w.vy = vy; w.vz = vz; w.om0 = om; }
   if (SW) { dvf = dvl = 0; dom *= 0.3; w.fresh = 2; }   /* SWEEP: the point of the game circles the hips: no blow to the body */
-  w.px = gx; w.py = gY; w.pz = gz; w.R = R; w.yaw = yaw; const vf = w.vx * sn + w.vz * cs, land = (1 - swim) * (1 - e), D = c.wtU;
+  w.px = gx; w.py = gY; w.pys = yS; w.pz = gz; w.R = R; w.yaw = yaw; const vf = w.vx * sn + w.vz * cs, land = (1 - swim) * (1 - e), D = c.wtU;
   // ---- moments: a landing, a knock, a bite, a roar
   const pr = w.pr, hit = clamp(st.hit || 0, 0, 1), eat = st.eat || 0, thr = eg ? eg.thr || 0 : 0, up = (a, b, th) => a - b > th, r1 = Math.sin(w.t * 91.7) >= 0 ? 1 : -1, x = w.x, v = w.v; let kick = 0;
   if (up(hit, pr.hit, 0.12)) { const k = hit - pr.hit; kick = k; v[SQ] -= 1.1 * k * sf; v[PI] -= 2.1 * k * sf; v[RO] += 1.3 * k * r1 * sf; v[NP] -= 3.0 * k * sf; v[NY] += 3.2 * k * r1 * sf; v[NR] += 2.6 * k * r1 * sf; for (let i = 0; i < w.tn; i++) { const u = (i + 1) / w.tn; w.tyv[i] += r1 * k * 4 * u * sf; w.tpv[i] += k * 1.5 * u * sf; } w.ev = 1; }
@@ -124,35 +129,40 @@ function step(w, S, c, M, st, dt) {
   // ---- the ground under the feet
   const hz0 = w.hz0 + (S.al && S.al.hz || 0); B.hips.position.z = hz0;   /* the pose never writes z: last frame's squash must not reach the feet's targets */
   fk(w); for (const l of w.L) { l.T.copy(w.N[l.e].P); l.F.copy(w.N[l.e].Q); }   /* where the pose wants feet and paws, before the body sinks and leans over them */
-  const sc = c.scene.scale.x || 1, oz = c.scene.position.z, oy = c.scene.position.y, air = S.air || 0, duty = 0.6 - 0.1 * heavy, whirl = mon && mon.whirlT > 0;
-  const feet = real && S.lod < 2 && !(mon.intro > 0 && mon.y < SEA - 0.1 * R) ? (1 - swim) * (e > 0.002 ? 0 : 1) * (inW ? 0 : 1) * (1 - sm(0.02, 0.25, air)) * (whirl && !SW && !(real && mon.sw) ? 0 : 1) : 0; w.k += (feet - w.k) * ease(feet > w.k ? 7 : 16, dt); if (w.k < 0.001) w.k = 0;
-  const alv = S.al ? S.al.stand : 0, alh = S.al ? S.al.hand : 0; let lo = 9, avB = 0, avF = 0; const moving = amp > 0.04 || (S.vt || 0) > 0.05;
+  const sc = c.scene.scale.x || 1, oz = c.scene.position.z, oy = c.scene.position.y, air = S.air || 0, duty = S.duty || 0.6 - 0.1 * heavy, run = S.run || 0, SP = STEP[c.sp], whirl = mon && mon.whirlT > 0;
+  const feet = real && S.lod < 2 && !(mon.intro > 0 && mon.y < SEA - 0.1 * R) ? (1 - swim) * (1 - sm(0, 0.3, e)) * (1 - sm(0.02, 0.25, air)) * (whirl && !SW && !(real && mon.sw) ? 0 : 1) : 0; w.k += (feet - w.k) * ease(feet > w.k ? 7 : 16, dt); if (w.k < 0.001) w.k = 0;
+  const alv = S.al ? S.al.stand : 0, alh = S.al ? S.al.hand : 0; let lo = 9, avB = 0, avF = 0, rwB = 0, rwF = 0; const rb0 = w.rwB, rf0 = w.rwF; const moving = amp > 0.04 || (S.vt || 0) > 0.05;
+  /* MOVEMENT: a turn. The foot in the air is set down ahead of it by half of what the body will turn while that foot stands */
+  w.omS = (w.omS || 0) + (w.om0 - (w.omS || 0)) * ease(8, dt); if (jump) w.omS = 0; const tA = SW ? 0 : clamp(w.omS * 0.5 * duty * TAU / Math.max(1.4, S.cad || 1.4), -0.42, 0.42), cA = Math.cos(tA), sA = Math.sin(tA), trn = Math.min(1, Math.abs(w.omS));
   if (w.k > 0) {
     for (const l of w.L) {
-      const T = l.T, u = l.u = SW ? sweepFoot(SW, l) : fr(S.ph + l.off), stance = SW ? u < 0.55 : u < duty || !moving && alv > 0.02, handOff = l.fore && (alh > 0.05 && (!S.al.handL || l.sg > 0) || roar > 0.05 || (st.wind || 0) > 0.05 || (st.swipe > 0.02 && (st.swipeSide || 1) === l.sg) || S.nk > 0.05 || S.fire > 0.05 || S.dash > 0.3 || S.gs > 0.05);
+      const T = l.T, u = l.u = SW ? sweepFoot(SW, l) : fr(S.ph + l.off), stance = SW ? u < 0.55 : u < duty || !moving && alv > 0.02, handOff = l.fore && (alh > 0.05 && (!S.al.handL || l.sg > 0) || (S.rr ? S.rr.k : roar) > 0.12 || (st.wind || 0) > 0.05 || (st.swipe > 0.02 && (st.swipeSide || 1) === l.sg) || S.nk > 0.05 || S.fire > 0.05 || S.dash > 0.3 || S.gs > 0.05);
       const Tz = T.z * sc + oz, Tx = T.x * sc, fx = gx + R * (Tx * cs + Tz * sn), fz = gz + R * (-Tx * sn + Tz * cs);   /* the posed foot in the world */
       if (!l.set) { l.set = true; l.fx = fx; l.fz = fz; l.ex = l.ez = l.ax = l.az = 0; l.st = false; l.wy = clamp(gy(w, mon, fx, fz), gY - 0.6 * R, gY + 0.6 * R); l.dx = l.dz = l.dyaw = 0; l.lift = 0; }
       if (stance) {
         if (!l.st) { l.st = true; l.W.set(fx + R * l.dx, 0, fz + R * l.dz); l.wyaw = yaw + l.dyaw; l.d0 = 0; l.fx = fx; l.fz = fz; l.W.y = gy(w, mon, l.W.x, l.W.z); slope(w, mon, l, l.W.x, l.W.z, R); l.step = 1; if (SW) sweepFall(mon, l.W.x, l.W.y, l.W.z); if (moving) { const s2 = 0.05 + 0.2 * heavy; w.v[SQ] -= s2 * amp * sf; for (const f of w.f) if (f.side === l.sg || !f.side) f.v.y -= (l.fore ? 0.35 : 0.6) * amp * (0.5 + 0.5 * heavy); if (w.metal) v[RT] += 1.4 * amp * sf; print(w, mon, l, R, yaw); } }
-        { const ex = (fx - l.fx) / R, ez = (fz - l.fz) / R; l.ex = ex * cs - ez * sn; l.ez = ex * sn + ez * cs; }   /* how far the pose carried this foot over the ground during the stance, in the body's frame */ l.dx = (l.W.x - fx) / R; l.dz = (l.W.z - fz) / R; const d = Math.hypot(l.dx, l.dz), dm = 0.1 + (l.fore ? 0.2 : 0.24) * Math.max(Math.min(1, 1.6 * heavy), 1 - amp) * (mel ? 0.25 : 1) + (SW ? 0.4 : 0);   /* a light, fast body outruns its own legs (the walk's cadence is fixed): its feet let go early */ if (d > dm) { const q = dm / d; l.slip += (d - dm) * R; l.dx *= q; l.dz *= q; l.W.x = fx + R * l.dx; l.W.z = fz + R * l.dz; l.W.y = gy(w, mon, l.W.x, l.W.z); } l.dyaw = wrap(l.wyaw - yaw); const lw = SW ? 0.9 : 0.5; if (Math.abs(l.dyaw) > lw) { l.dyaw = clamp(l.dyaw, -lw, lw); l.wyaw = yaw + l.dyaw; } l.d0 = Math.hypot(l.dx, l.dz) + 0.25 * Math.abs(l.dyaw); l.rx = l.dx; l.rz = l.dz; l.ry = l.dyaw; l.lift = 0;
+        { const ex = (fx - l.fx) / R, ez = (fz - l.fz) / R; l.ex = ex * cs - ez * sn; l.ez = ex * sn + ez * cs; }   /* how far the pose carried this foot over the ground during the stance, in the body's frame */ l.dx = (l.W.x - fx) / R; l.dz = (l.W.z - fz) / R; const d = Math.hypot(l.dx, l.dz), dm = 0.1 + (l.fore ? 0.2 : 0.24) * Math.max(Math.min(1, 1.6 * heavy), 1 - amp, 0.8 * run, trn) * (mel ? 0.25 : 1) + (SW ? 0.4 : 0.16 * trn);   /* a light, fast body outruns its own legs (the walk's cadence is fixed): its feet let go early */ if (d > dm) { const q = dm / d; l.slip += (d - dm) * R; l.dx *= q; l.dz *= q; l.W.x = fx + R * l.dx; l.W.z = fz + R * l.dz; l.W.y = gy(w, mon, l.W.x, l.W.z); } l.dyaw = wrap(l.wyaw - yaw); const lw = SW ? 0.9 : 0.5; if (Math.abs(l.dyaw) > lw) { l.dyaw = clamp(l.dyaw, -lw, lw); l.wyaw = yaw + l.dyaw; } l.d0 = Math.hypot(l.dx, l.dz) + 0.25 * Math.abs(l.dyaw); l.rx = l.dx; l.rz = l.dz; l.ry = l.dyaw; l.lift = 0;
         l.wy += (l.W.y - l.wy) * ease(26, dt);
       } else {
         if (l.st) { l.st = false; const m = Math.hypot(l.ex, l.ez), g1 = amp > 0.15 ? 0.5 * Math.min(1, 0.5 / Math.max(1e-6, m)) : 0; l.ax = l.ex * g1; l.az = l.ez * g1; if (l.d0 === undefined) { l.d0 = 0; l.rx = l.rz = l.ry = 0; } }
         const q = SW ? (u - 0.55) / 0.45 : (u - duty) / (1 - duty), f = 1 - sm(0.05, 0.9, q); const ah = sm(0.15, 1, q) * Math.min(1, 2 * amp), ax = l.ax * ah, az = l.az * ah;   /* it lands ahead by half of that, so the planted foot is held as long before the pose as behind it */ l.dx = (l.rx || 0) * f + ax * cs + az * sn; l.dz = (l.rz || 0) * f - ax * sn + az * cs; l.dyaw = (l.ry || 0) * f; l.lift = Math.min(0.12, 0.45 * (l.d0 || 0)) * Math.sin(Math.PI * q) * (1 - 0.7 * amp);
+        if (tA && !SW) { const rx = fx - gx, rz = fz - gz, ah = sm(0.1, 0.95, q); let ox = (rx * cA + rz * sA - rx) / R, oz1 = (rz * cA - rx * sA - rz) / R; const m = Math.hypot(ox, oz1), k = ah * (m > 0.42 ? 0.42 / m : 1); l.dx += ox * k; l.dz += oz1 * k; l.dyaw += tA * ah; }
         if (SW) { const a = SW.side * SWL * sm(0.1, 0.95, q), ca = Math.cos(a), sa = Math.sin(a), hz = (M.hipZ || 0) * R, rx = fx - gx - sn * hz, rz = fz - gz - cs * hz; l.dx = (l.rx || 0) * f + (rx * ca + rz * sa - rx) / R; l.dz = (l.rz || 0) * f + (rz * ca - rx * sa - rz) / R; l.dyaw = (l.ry || 0) * f + a; l.lift = 0.15 * Math.sin(Math.PI * q); }   /* SWEEP: the foot is set down ahead of the turn */
         const wx = fx + R * l.dx, wz = fz + R * l.dz, gh = gy(w, mon, wx, wz); l.wy += (gh - l.wy) * ease(13, dt); if ((w.rr = (w.rr | 0) + 1) % 2 === 0) slope(w, mon, l, wx, wz, R);
       }
-      const hh = (l.wy - gY) / R, ok = Math.abs(hh) < 1 && Math.abs(hh - (l.fore ? w.fo : w.lo)) < 0.6 && !handOff && !(stance && T.y > l.y0 + (l.fore ? 0.35 : 0.3)) ? 1 : 0; l.k += (ok - l.k) * ease(ok > l.k ? 8 : 14, dt); l.plant += ((stance ? 1 : 0) - l.plant) * ease(stance ? 22 : 16, dt); l.h = clamp(hh, -0.9, 0.9);
+      if (SP) { const k = Math.max(Math.min(1, 1.8 * amp), Math.min(1, 1.2 * trn)) * (l.fore ? 0.9 : 1); if (stance) { l.clr = 0; const v = u / duty; l.roll = k * (SP.off * sm(0.62, 1, v) - SP.toe * (1 - sm(0, 0.16, v))); } else { const q = (u - duty) / (1 - duty); l.clr = k * SP.h * Math.sin(Math.PI * Math.pow(q, 0.8)); l.roll = k * (SP.off * (1 - sm(0, 0.45, q)) - SP.toe * sm(0.55, 0.9, q)); } if (!l.toe || SW) l.roll = 0; }
+      const hh = (l.wy - gY) / R, rw = l.fore ? rf0 : rb0, ok = Math.abs(hh) < 1.3 && (rw === undefined || Math.abs(hh - rw) < 0.6) && !handOff && !(stance && T.y > l.y0 + (l.fore ? 0.35 : 0.3)) ? 1 : 0; l.k += (ok - l.k) * ease(ok > l.k ? 8 : 14, dt); l.plant += ((stance ? 1 : 0) - l.plant) * ease(stance ? 22 : 16, dt); l.h = clamp(hh, -1.2, 1.2); if (l.fore) rwF += 0.5 * hh; else rwB += 0.5 * hh;   /* the ground under each pair of feet, as it is: a long body on a hill has its hind feet far below the point of the game */
       l.tx += (l.nx - l.tx) * ease(12, dt); l.tz += (l.nz - l.tz) * ease(12, dt);
       const q = l.h * l.k; if (l.fore) avF += 0.5 * q; else { lo = Math.min(lo, q); avB += 0.5 * q; }
     }
-  } else for (const l of w.L) { l.set = false; l.k = 0; l.h = 0; }
+    w.rwB = rwB; w.rwF = rwF;
+  } else for (const l of w.L) { w.rwB = w.rwF = undefined; l.set = false; l.k = 0; l.h = 0; }
   // the hips go down to the lower foot; a quadruped lies along the slope
   /* the model stands back from the monster's point (Slot.shift: its jaws are over that point), so on a slope its feet are on higher or lower ground than the point: the whole body goes there, and pitches along the slope */
-  if (lo > 8) lo = 0; w.lo = avB; w.fo = avF; const sl = S.shift > 0.3 ? clamp(-avB / S.shift, -0.6, 0.6) : 0, tHd = clamp(Math.max(lo, avB - 0.2), -0.7, 0.7), tPit = w.quad ? clamp(Math.atan2(avF - avB, w.span), -0.45, 0.45) * 0.92 : 0.55 * Math.atan(sl); const kb = ease(7 * Math.max(0.45, sf), dt); w.hd += (tHd * w.k - w.hd) * kb; w.pit += (tPit * w.k - w.pit) * kb;
+  if (lo > 8) lo = 0; w.lo = avB; w.fo = avF; const sl = S.shift > 0.3 ? clamp(-avB / S.shift, -0.6, 0.6) : 0, tHd = clamp(Math.max(lo, avB - 0.2), -1.1, 0.8), tPit = w.quad ? clamp(Math.atan2(avF - avB, w.span), -0.45, 0.45) * 0.92 : 0.55 * Math.atan(sl); const kb = ease(7 * Math.max(0.45, sf), dt); w.hd += (tHd * w.k - w.hd) * kb; w.pit += (tPit * w.k - w.pit) * kb;
   // ---- write the body
   const q0 = calm * land, sq = soft(x[SQ], 0.32) * (0.35 + 0.65 * calm) * land, s1 = Math.sin(S.ph), hips = B.hips; const ws = 0.05 * amp * (0.35 + 0.65 * heavy) * w.k * (w.quad ? 0.6 : 1), sh = s1 * ws, hlim = 0.05 + 0.16 * w.ev;
-  hips.position.y += w.hd - w.rd + Math.max(sq, -0.42 * c.hipY); hips.position.x += sh; hips.position.z = hz0 + (S.mvz || 0) - 0.35 * Math.max(0, -sq);   /* the pose sets x and y every frame, never z */
+  hips.position.y += w.hd + w.yo * w.k - w.rd + Math.max(sq, -0.42 * c.hipY); hips.position.x += sh; hips.position.z = hz0 + (S.mvz || 0) - 0.35 * Math.max(0, -sq);   /* the pose sets x and y every frame, never z */
   const tp = soft(x[PI], 0.16) * land * (0.4 + 0.6 * calm), tr = soft(x[RO], 0.16) * land, bend = Math.max(0, -sq);
   // breathing: slow at rest, quick and deep when it is hurt or has run
   w.sl += ((amp > 0.5 ? 1 : 0) - w.sl) * ease(amp > 0.5 ? 0.25 : 0.12, dt); w.br += dt * (1.5 + 2.6 * hurt + 1.5 * w.sl) * (0.45 + 0.55 * sf) * (1 - 0.6 * (st.breath || 0)); if (w.br > TAU) w.br -= TAU; const al = S.al && S.al.ba > 0 ? S.al : null, bs = al ? al.bv : Math.sin(w.br), ba = (al ? 1.5 * al.ba : 0.35 + 0.9 * hurt + 0.4 * w.sl) * (w.metal ? 0 : 1) * (1 - 0.6 * swim);   /* ALIVE: js/alive.js keeps the breath */
@@ -163,14 +173,16 @@ function step(w, S, c, M, st, dt) {
   // ---- feet and paws back to the ground
   let rd = 0; if (w.k > 0) { fk(w);
     for (const l of w.L) { const k = w.k * l.k; if (k < 0.002) { l.err = 0; continue; } const T = _w.copy(l.T), F = _qF.copy(l.F);
+      { const a = T.y - l.y0, b = l.clr || 0; T.y = l.y0 + (l.st ? Math.max(a, 0) : 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + 0.0016 * b))); }   /* MOVEMENT: carried clear of the ground, never through it */
       T.y += (l.y0 - T.y) * l.plant + l.h + l.lift; T.x += (l.dx * cs - l.dz * sn) / sc; T.z += (l.dx * sn + l.dz * cs) / sc;
+      if (l.roll) { const s = Math.sin(l.roll), k1 = Math.cos(l.roll), h = l.y0 - l.ty, o = h * s + l.ft * (1 - k1), cy = Math.cos(l.dyaw), sy = Math.sin(l.dyaw); F.premultiply(_q.setFromAxisAngle(X, l.roll)); if (l.roll > 0) { T.y += h * (k1 - 1) + l.ft * s; T.z += o * cy; T.x += o * sy; } else T.y -= 0; }   /* the heel comes up over the ball of the foot */
       if (l.dyaw) F.premultiply(_q.setFromAxisAngle(Y, l.dyaw));
       const tx = l.tx * cs - l.tz * sn, tz = l.tx * sn + l.tz * cs; if (Math.abs(tx) + Math.abs(tz) > 1e-4) { _n.set(-tx, 1, -tz).normalize(); _q.setFromUnitVectors(Y, _n); F.premultiply(_q); _t.set(0, l.y0, 0).applyQuaternion(_q); T.x += _t.x; T.y += _t.y - l.y0; T.z += _t.z; }
       const C = w.N[l.e]; if (k < 0.999) { T.lerp(C.P, 1 - k); F.slerp(C.Q, 1 - k); }   /* blended: toward where the leaning body would have carried the foot */
       if (!l.fore && l.plant > 0.5) { const A = w.N[l.a].P, L = w.N[l.b].P.distanceTo(A) + C.P.distanceTo(w.N[l.b].P); rd = Math.max(rd, T.distanceTo(A) - 0.955 * L); }   /* a planted leg that would have to stretch: the hips come down instead */
-      l.err = ik(w, l, T, F); }
+      l.err = ik(w, l, T, F); if (l.toe) l.toe.rotation.x = -0.9 * Math.max(0, l.roll) * k * (l.st ? 1 : 0.7); }
   }
-  w.rd += (clamp(w.rd + 1.3 * rd - (rd > 0 ? 0 : 0.03), 0, w.quad ? 0.09 : 0.14) - w.rd) * ease(8, dt);
+  w.rd += (clamp(w.rd + 1.3 * rd - (rd > 0 ? 0 : 0.03), 0, w.quad ? 0.075 : 0.14) - w.rd) * ease(8, dt);
   // ---- the tail
   if (Tn && tw > 0.002) { let ay = 0, ap = 0; const hx = hips.rotation.x, fl = w.k > 0 && real; let yT = hips.position.y + w.tail0[1] - c.hipY, cp = -hx, cz = w.tail0[2];
     if (fl) { w.ts = (w.ts | 0) + 1; if (w.ts % 3 === 1 || w.tg0 === undefined) { let l0 = 0; for (let i = 0; i < Tn; i++) l0 += w.seg[i]; const q = (cz - 0.55 * l0) * sc + oz, q2 = (cz - l0) * sc + oz; w.tg0 = clamp((gy(w, mon, gx + R * q * sn, gz + R * q * cs) - gY) / R, -0.4, 0.7); w.tg1 = clamp((gy(w, mon, gx + R * q2 * sn, gz + R * q2 * cs) - gY) / R, -0.4, 0.9); w.tl0 = l0; } const kk = ease(9, dt); w.th0 = (w.th0 || 0) + (w.tg0 - (w.th0 || 0)) * kk; w.th1 = (w.th1 || 0) + (w.tg1 - (w.th1 || 0)) * kk; }
@@ -178,7 +190,7 @@ function step(w, S, c, M, st, dt) {
       const dy1 = w.ty[i] - ay - w.ry[i], dp1 = w.tp[i] - ap - w.rp[i]; ay = w.ty[i]; ap = w.tp[i]; let p = w.rp[i] + soft(dp1, 0.2) * tw;
       if (fl) { run += w.seg[i]; const a = run / w.tl0, gh = a < 0.55 ? w.th0 * a / 0.55 : w.th0 + (w.th1 - w.th0) * (a - 0.55) / 0.45, rest = c.form.bones[tl[Math.min(Tn - 1, i + 1)].name].position[1], need = (gh + Math.min(rest, 0.13) * 0.85) * w.k - 9 * (1 - w.k), t1 = cp + p, y1 = yT + w.sdy[i] * Math.cos(t1) + w.seg[i] * Math.sin(t1);
         if (y1 < need) p += clamp((need - y1) / w.seg[i], 0, 0.35); const t2 = cp + p; yT += w.sdy[i] * Math.cos(t2) + w.seg[i] * Math.sin(t2); cp = t2; }
-      tl[i].rotation.set(p, w.ry[i] + soft(dy1, 0.3) * tw, tl[i].rotation.z); }
+      tl[i].rotation.set(p, w.ry[i] + soft(dy1, 0.3) * tw + (i ? 0 : S.tailY || 0), tl[i].rotation.z); }
   }
   // ---- danglers: the lure, the ears, fans and quills; FERROX's plates, rams and cables
   { const lx = soft(x[LX], 0.42), lz = soft(x[LZ], 0.42), L = w.lure; if (L.length) { L[0].rotation.x += 0.35 * lx * (1 - w.busy * 0.5); L[0].rotation.z += 0.35 * lz; if (L[1]) { L[1].rotation.x += 0.55 * lx; L[1].rotation.z = 0.5 * lz; } if (L[2]) L[2].rotation.set(0.7 * lx, 0, 0.6 * lz); }
@@ -194,7 +206,7 @@ function step(w, S, c, M, st, dt) {
 }
 const _qF = Q();
 /** slope of the ground under a foot (rise per unit, world x and z), from four samples about the sole; a step edge does not count as a slope */
-function slope(w, mon, l, x, z, R) { const d = 0.2 * R, a = gy(w, mon, x + d, z), b = gy(w, mon, x - d, z), p = gy(w, mon, x, z + d), q = gy(w, mon, x, z - d); let sx = (a - b) / (2 * d), sz = (p - q) / (2 * d); const s = Math.hypot(sx, sz), m = 0.5; if (s > m) { sx *= m / s; sz *= m / s; } if (s > 1.6) sx = sz = 0; l.nx = sx; l.nz = sz; }
+function slope(w, mon, l, x, z, R) { if (mon.inWater) { l.nx = l.nz = 0; return; } const d = 0.2 * R, a = gy(w, mon, x + d, z), b = gy(w, mon, x - d, z), p = gy(w, mon, x, z + d), q = gy(w, mon, x, z - d); let sx = (a - b) / (2 * d), sz = (p - q) / (2 * d); const s = Math.hypot(sx, sz), m = 0.5; if (s > m) { sx *= m / s; sz *= m / s; } if (s > 1.6) sx = sz = 0; l.nx = sx; l.nz = sz; }
 
 /** a wet foot leaves a damp patch on dry ground (the monster near the camera only, a few seconds) */
 function print(w, mon, l, R, yaw) { if (LO || WX.wet > 0.3 /* the street is as wet as the foot */ || !(w.wet > 0.25) || !mon.isPlayer && !(mon.game.player && Math.hypot(mon.x - mon.game.player.x, mon.z - mon.game.player.z) < 14 * R)) return; const G = mon.game; if (!G.fx || !G.fx.decal || G.world && G.world.mode === 'space' || l.W.y < SEA + 0.02) return; w.gf = w.gf || ((a, b) => G.ents.groundY(a, b)); G.fx.decal(DECAL.scorch, l.W.x, l.W.z, R * (l.fore ? 0.62 : 0.8), w.gf, yaw, 0.42 * sm(0.25, 0.8, w.wet), 9 + 8 * w.wet); w.prints = (w.prints | 0) + 1; }

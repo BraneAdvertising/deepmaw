@@ -1,0 +1,128 @@
+# Sound
+
+Kept by the sound lane. Nobody in this lane can hear: everything here is measured on offline renders of the game's own sound engine (`tools/dev/snd.js`, `tools/dev/sndlab.js`), at the speakers, after all compressors and the limiter. M = loudest 400 ms, K-weighted (LUFS scale).
+
+## What a player notices, worst first (state of 7818647)
+
+1. **Footsteps bury the fight, and size is not heard.** A hatchling of R 0.3 steps at M -15, a titan of R 40 at -15: the same. Beside that a hit is -29 to -21, a bite -33 to -26, a chomp -31 to -24, a tear -28 to -24, the roar -18. The step is the loudest thing in ordinary play at every size. Roars hardly change with size either (-18.3 to -17.5).
+2. **Wrong and repeated voices.** GORMAUL and SKRITCH cry out in pain with DEEPMAW's growl; FERROX, a machine, roars with it too. DEEPMAW's roar is always the same 3.4 s of one file. `ape_roar_l1` and `ape_roar_l2` are the same file byte for byte, so the big GORMAUL has one roar.
+3. **The world is silent.** The town, the sea, birds, crickets, wind and space were made by the synthesised score, which is off since the recorded score came. Between two events there is only music.
+4. **The music knows only the size of the hero.** Calm, hunted, in a fight or at a boss: the same loop. `mus_small` fades out for its last 10 s and starts again, so there is a hole every 3 minutes; `mus_menu` and `mus_space` end in silence too.
+5. **No rooms.** Under water everything sounds as in the air. A street and an open field have the same echo.
+6. **Recordings at very different levels.** Screams from -17 to -4 (13 dB apart, picked at random), the car alarm at -35 (heard at -48: not at all), the steps of the person in Survival at -55 (not at all).
+7. **Nothing steps back for a roar.** Only the atomic blast and voice lines duck the rest.
+8. **Loops with a gap**: files whose start is silent for 0.1 to 0.4 s (swim, airraid, bot_idle) loop with a hole.
+
+## How it works now
+
+| File | Holds |
+|---|---|
+| js/audio.js | the engine: buses, voice budget, distance law, the synthesised cues |
+| js/sndmix.js | TRIM: the level of every cue at five sizes; FILE and START: recordings brought to one level, silence at their head skipped; VOICE: who cries how; the bus of the cries, and the duck under a roar |
+| js/ambience.js | under water, street and open field, echo; beds of town, sea, wind, the deep, space; birds, gulls, crickets, far calls of the deep |
+| js/score.js | seamless loops, the change between small and big, heat (calm, hunted, fight, boss), drums and low tones on the beat of the running track |
+| js/crush.js | many things breaking at once become one continuous sound (rubble, stone, mass, molten hiss under the ray); sirens, screams, horns and alarms have places and a bus of their own |
+| js/footfall.js, js/sndbank.js, js/audioloops.js, js/vo.js | steps, recorded events, register of loops, spoken lines |
+
+- **Change a level**: edit `tools/dev/sndgoal.js`, then `FIT=1 node tools/dev/snd.js step,hit` writes TRIM. Do not turn a cue up by hand by more than 10 dB: it saturates, sounds flat and stops falling with distance. Make the cue itself longer or wider instead.
+- **See a level**: `node tools/dev/snd.js` (all cues), `tools/dev/air.js` (places), `tools/dev/scorelab.js` (music); `WAV=1` writes wav files and spectrogram sheets to tools/dev/out/. `tools/dev/sndcost.js`: cost.
+- **The ray on houses**: `node tools/dev/beamsnd.js 25` records what the running game asks for, `NAME=x node tools/dev/beamlab.js` renders it (H_ROOT = another build to compare).
+- **Test**: `tools/test/sound.js`; also audio_distance, audio_leak, audio_stress.
+- **Add a cue**: a line in K (js/audio.js) and `_name`, a goal, a fit.
+
+## Before and after (LUFS, loudest 400 ms, next to the hero; R 0.3 / 2 / 8 / 40)
+
+| | before | after |
+|---|---|---|
+| step | -15 / -15 / -15 / -15 | -31 / -26 / -21 / -19 |
+| roar of DEEPMAW | -18 / -18 / -18 / -18 | -24 / -19 / -15 / -14 |
+| blow that lands | -29 / -26 / -24 / -22 | -26 / -21 / -18 / -17 |
+| chomp | -31 / -27 / -26 / -24 | -28 / -22 / -19 / -18 |
+| heat ray, held | -17 / -15 / -14 / -13 | -24 / -20 / -19 / -18 |
+| car alarm | -48 | -27 / -27 / -28 / -30 |
+
+Spectrograms: docs/art/r33/sound_places.jpg (places), sound_score.jpg (seams, and calm / hunt / fight / boss), sound_ray.jpg (the ray on houses at R 45, before and after; the calls of one recorded play laid over each other five times). Voices are chosen by chance, so single measurements differ by 2 dB or so.
+
+## The recorded files
+
+Origin as far as git tells (full history, 2026-12-24). No file carries a tag that names an author, and **no commit names a source or a licence for any of them**: the owner has to fill that in before a sale. "Used" = a line of code plays it; all but ape_roar_l2 are used.
+
+| File | s | M | Used for | Origin |
+|---|---|---|---|---|
+| airraid | 77.3 | -6 | siren of the city tower, loop | in the first import (f2b1606), nothing said about it |
+| ambulance | 17.5 | -9 | sirens (4 of 10), 8 s slices | in the first import (f2b1606), nothing said about it |
+| ape_death | 2.0 | -17 | GORMAUL devoured | uploaded by the owner (a5f24df) as "monkey monster death" |
+| ape_growl_l | 8.8 | -9 | GORMAUL idle, large | uploaded by the owner (a5f24df) as "monkey monster growl when large" |
+| ape_growl_m | 1.5 | -11 | GORMAUL idle, medium | uploaded by the owner (a5f24df) as "monkey monster growl when medium" |
+| ape_growl_s | 17.0 | -14 | GORMAUL idle, small, short bits | uploaded by the owner (a5f24df) as "monkey growl small but use quietly and broken up" |
+| ape_roar_l1 | 5.3 | -12 | GORMAUL roar, large | uploaded by the owner (a5f24df) as "monkey monster roar large 1" |
+| ape_roar_l2 | 5.3 | -12 | nothing any more: the same file as ape_roar_l1 | uploaded by the owner (a5f24df) as "monkey monster roar large 2" |
+| ape_roar_m1 | 5.6 | -4 | GORMAUL roar, small | uploaded by the owner (a5f24df) as "monkey monster roar medium" |
+| ape_roar_m2 | 8.0 | -11 | GORMAUL roar, small | uploaded by the owner (a5f24df) as "monkey monster roar medium 2" |
+| atomic | 6.5 | 0 | heat ray | in the first import (f2b1606), nothing said about it |
+| boat_big | 4.2 | -11 | ship horns | uploaded by the owner (a5f24df) as "big boat" |
+| boat_small | 1.3 | -8 | boat horns | uploaded by the owner (a5f24df) as "small boat" |
+| bone1 | 0.6 | -12 | eating | uploaded by the owner (a5f24df) as "bone crunch 1" |
+| bone2 | 0.4 | -15 | eating | uploaded by the owner (a5f24df) as "bone crunch 2" |
+| bone3 | 0.8 | -13 | eating | uploaded by the owner (a5f24df) as "bone crunch 3" |
+| bot_charge | 4.7 | -0 | FERROX atomic charge | uploaded by the owner (a5f24df) as "robot monster - charging atomic - needs to be pitched down a little and quieted" |
+| bot_hurt | 1.5 | -11 | FERROX hurt | uploaded by the owner (a5f24df) as "robot monster - injured" |
+| bot_idle | 38.1 | -18 | FERROX hum, loop | uploaded by the owner (a5f24df) as "robot monster - passive quiet sounds of the robot" |
+| bot_ready | 1.2 | -8 | FERROX atomic ready | uploaded by the owner (a5f24df) as "when atomic is ready on top of just the robot kaiju" |
+| bot_step_l | 2.3 | -10 | FERROX steps, large | uploaded by the owner (a5f24df) as "robot monster - footstep - large" |
+| bot_step_m | 1.2 | -9 | FERROX steps, small | uploaded by the owner (a5f24df) as "robot monster - footstep - medium" |
+| car_alarm | 10.6 | -35 | car alarms | uploaded by the owner (a5f24df) as "car_alarm" |
+| cine_impact | 1.5 | -10 | cut-scenes | uploaded by the owner (a5f24df) as "cine_impact" |
+| cine_whoosh | 2.1 | -14 | cut-scenes | uploaded by the owner (a5f24df) as "cine_whoosh" |
+| crowd_panic | 22.1 | -17 | crowd, loop | uploaded by the owner (a5f24df) as "crowd_panic" |
+| crumble | 7.1 | -14 | falling buildings | uploaded by the owner (a5f24df) as "building_crumble" |
+| dm_growl_l | 8.6 | -14 | DEEPMAW idle, large; roar | uploaded by the owner (a5f24df) as "deepmaw growl when large" |
+| end_defeat | 10.0 | -18 | defeat | uploaded by the owner (a5f24df) as "end_defeat" |
+| grab | 2.0 | -17 | grabbing | uploaded by the owner (a5f24df) as "grab" |
+| grab_growl | 5.6 | -5 | grabbing | uploaded by the owner (a5f24df) as "grabbing growl" |
+| grow | 3.2 | -15 | new size | uploaded by the owner (a5f24df) as "when you grow every next big size" |
+| growl | 7.5 | -12 | DEEPMAW roar, hurt, idle growl | in the first import (f2b1606), nothing said about it |
+| growl2 | 77.1 | -4 | DEEPMAW roar and idle growl, slices | in the first import (f2b1606), nothing said about it |
+| gulp | 0.6 | -18 | swallowing | uploaded by the owner (a5f24df) as "gulp - needs to be slowed and pitched down" |
+| heartbeat | 0.8 | -13 | Survival, loop | uploaded by the owner (a5f24df) as "hearbeat_loop"; changed in 68a88b4 ("new racing heartbeat loop") |
+| laser_init | 3.0 | -10 | heat ray starts | uploaded by the owner (a5f24df) as "stack on top of F lazer as the lazer initialization sound" |
+| level_up | 3.0 | -18 | ability gained | uploaded by the owner (a5f24df) as "level_up" |
+| lost_you | 5.9 | -7 | Survival, story police | uploaded by the owner (a5f24df) as "lost_you" |
+| mus_big | 69.1 | -6 | score from R 3.2 up | in the first import (f2b1606), nothing said about it |
+| mus_breath | 33.8 | -8 | stinger at the first atomic breath | in the first import (f2b1606), nothing said about it |
+| mus_menu | 122.0 | -11 | title screen | uploaded by the owner (a5f24df) as "menu music" |
+| mus_small | 183.6 | -6 | score, small hero | replaced by the owner's upload "replace the cute small music like when you're tiny and on the beach with this" (23820ea) |
+| mus_space | 222.0 | -8 | score, stage 4 and up | uploaded by the owner (a5f24df) as "mus_space" |
+| mus_survival | 97.2 | -10 | score of Survival | uploaded by the owner (a5f24df) as "mus_survival" |
+| nuke_charge | 5.0 | -4 | atomic charge | in the first import (f2b1606), nothing said about it |
+| nuke_ex1 | 2.5 | -4 | atomic blast | in the first import (f2b1606), nothing said about it |
+| nuke_ex2 | 3.6 | -5 | atomic blast, second layer | in the first import (f2b1606), nothing said about it |
+| nuke_laser | 4.0 | -12 | great beam | in the first import (f2b1606), nothing said about it |
+| nuke_wind | 2.7 | -18 | atomic charge, layer | uploaded by the owner (a5f24df) as "layer onto the atomic wind up - re-speed this clip to match the length of time atomic is winding up in animation"; re-encoded to the length of the charge (56a0f5a) |
+| panic1 | 7.5 | -20 | Survival, out of breath | uploaded by the owner (a5f24df) as "breath_panic 1" |
+| panic2 | 8.2 | -16 | Survival, running | uploaded by the owner (a5f24df) as "breath_panic 2" |
+| police | 5.4 | -15 | sirens | in the first import (f2b1606), nothing said about it |
+| pvp | 1.3 | -16 | monsters may fight now | uploaded by the owner (a5f24df) as "when PVP is enabled" |
+| rat_roar | 2.3 | -9 | SKRITCH roar | uploaded by the owner (a5f24df) as "rat monster roar" |
+| rat_roar_s | 4.2 | -15 | SKRITCH roar, small | uploaded by the owner (a5f24df) as "rat monster roar when small" |
+| scream | 2.1 | -17 | crowd screams | in the first import (f2b1606), nothing said about it |
+| scream_m2 | 2.4 | -17 | crowd screams | in the first import (f2b1606), nothing said about it |
+| scream_m3 | 4.7 | -17 | crowd screams | in the first import (f2b1606), nothing said about it |
+| scream_w1 | 2.4 | -13 | crowd screams | in the first import (f2b1606), nothing said about it |
+| scream_w2 | 1.8 | -7 | crowd screams | in the first import (f2b1606), nothing said about it |
+| scream_w3 | 8.1 | -4 | crowd screams | in the first import (f2b1606), nothing said about it |
+| scream_w4 | 2.3 | -4 | crowd screams | in the first import (f2b1606), nothing said about it |
+| spot_far | 15.9 | -7 | Survival, story police | uploaded by the owner (a5f24df) as "spotted - far away" |
+| spot_mid | 10.9 | -5 | Survival, story police | uploaded by the owner (a5f24df) as "spotted - medium distance" |
+| spot_near | 13.1 | -6 | Survival, story police | uploaded by the owner (a5f24df) as "spotted - close up" |
+| step_person | 0.5 | -55 (raised by 30 dB in play) | Survival, own steps | uploaded by the owner (a5f24df) as "footsteps_person" |
+| stomp | 1.9 | -7 | monster footsteps, quake | in the first import (f2b1606), nothing said about it |
+| swim | 22.1 | -19 | swimming, loop | in the first import (f2b1606), nothing said about it |
+`snd/vo/*.mp3` (16 files, 32 kHz mono): spoken story lines, Japanese, one file per chapter (c1 to c11, prologue p, cut-scenes x1 to x4), added in da70a8f as "recorded takes ... cut into lines by speech recognition". Who speaks is not said. Used by js/vo.js.
+
+## Free sounds in store
+
+39 CC0 masters (OGG, 48 kHz, mono, 4.7 MB) lie in `tools/snd_src/free/`, named by purpose; `snd/LICENSES.md` names clip, author and change for each; `tools/snd_src/build.py` makes both. **Nothing in the web version plays them yet.** Chosen by title, description and measured level, not by ear.
+
+Covered: big cats, howler monkeys, an angry dog, rats, ship horns, a mechanical stomp, creaking steel, glass, rubble, bones, a blast, tank and howitzer shots, helicopters, jets, a digger's engine, city, traffic, surf, coast at night, gulls, crickets, rain, wind.
+Still missing: a real house coming down, large sheets of glass, tearing flesh, true under-water ambience, a crowd in panic without laughter, tracks of a tank, a reptile for DEEPMAW, real mountain wind. opengameart.org shuts AI agents out in its robots.txt and was left alone; kenney.nl answered 403; Wikimedia Commons answered 429 (too many requests) and can be tried again; archive.org and NASA answered and were not searched yet.

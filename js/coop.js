@@ -64,7 +64,7 @@ export class Coop {
     // the friend's survivor: moved by the other PC's reports, hurt only there
     mate.tickHook = (dt) => this.remoteTick(dt); mate.hurt = () => 0; mate.stunFor = () => {}; mate.cast = () => false; mate.bite = () => {};
     // swallows: remember the eater; the host reports every swallow (monster or survivor) to the guest
-    const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) { o.eatenBy = a; if (o.human) this.markOut(o, 'eaten'); if (this.host) net.event('sw', a.id, o.id); } };
+    const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) { o.eatenBy = a; if (o.human) this.markOut(o, 'eaten'); if (this.host) net.event('sw', a.id, o.id); } }; g.swallow.net = true;   /* js/net.js unhook */
     if (this.host) for (const m of this.cpu) this.count(m); else for (const m of this.cpu) { m.brain = new MirrorBrain(m, this); m.isRemote = true; net.ward(m); }
     try { this.buildUi(); } catch (e) { console.error('coop ui', e); }
   }
@@ -148,7 +148,7 @@ export class Coop {
     this.mateRv = rv;   /* the friend's revive hold on ME (0..1): pauses my bleed-out, fills my bar */
     if (revN > this.seenRev) { this.seenRev = revN; const me = this.me; if (me.ko && me.alive && !me.dead) this.revived(); }
   }
-  reviveHint() { const g = this.g; return document.body.classList.contains('touch') ? 'Hold REVIVE' : g.pad && g.pad.on ? 'Hold X' : 'Hold E'; }
+  reviveHint() { const g = this.g; return document.body.classList.contains('touch') ? 'Hold REVIVE' : g.pad && g.pad.on ? 'Hold ' + g.pad.glyph('X') : 'Hold E'; }
   held() {
     const g = this.g; if (g.paused || (g.cine && g.cine.active)) return false; if (g.keys && g.keys.KeyE) return true;
     const pd = g.pad; if (pd && pd.on && pd.down(2)) return true;

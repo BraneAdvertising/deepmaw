@@ -38,7 +38,7 @@ const build = (pg, riv, R0 = 1.0) => pg.evaluate(async ({ riv, R0 }) => {
     await pg.evaluate(() => { const P = window.__dm.player; P.mass = P.massTarget = window.U.rToMass(2.8); window.__fr(4); });
     let f = -1; for (let i = 0; i < 80 && f !== 1; i++) { await pg.waitForTimeout(250); f = await pg.evaluate(() => { window.__fr(2); return window.__dm.player.model.kz.f; }); }
     const g1 = await pg.evaluate(() => ({ mem: { ...window.__dm.renderer.info.memory }, cache: window.A.kzCache() })); console.log('grown', JSON.stringify(g1));
-    ok(f === 1 && g1.cache.gltf.length === 1 && /_f1\.glb:1$/.test(g1.cache.gltf[0]) && g1.cache.tex.every((x) => /_f1_/.test(x)), 'growth f0 -> f1 frees the f0 parse and maps: ' + g1.cache.gltf);
+    ok(f === 1 && g1.cache.gltf.length === 1 && /_f1\.glb:1$/.test(g1.cache.gltf[0]) && g1.cache.tex.length === 6 && g1.cache.tex.every((x) => /:1$/.test(x) && (/_(order|charge_emissive|wounded_emissive)\./.test(x) ? /_f0_/ : /_f1_/).test(x)) /* deepmaw's f0 and f1 share three files (kaijuAssets.js SAME) */, 'growth f0 -> f1 frees the f0 parse and maps: ' + g1.cache.gltf);
     ok(g1.mem.textures <= g0.mem.textures + 2 && g1.mem.geometries <= g0.mem.geometries + 20, 'renderer memory after the swap: textures ' + g0.mem.textures + ' -> ' + g1.mem.textures + ', geometries ' + g0.mem.geometries + ' -> ' + g1.mem.geometries);
   });
 })();

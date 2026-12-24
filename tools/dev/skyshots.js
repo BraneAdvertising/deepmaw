@@ -1,0 +1,18 @@
+/* SKY AND WEATHER through the player's own camera. One run = one light and one weather: MOOD=day WXM=clear Q=medium TAG=a VIEWS=street,meadow,beach,r40 node tools/dev/skyshots.js
+   A view: size R, place, yaw 'sun' / 'away' / a number, pitch of the camera (small = looks toward the sky). LOOK=up: the camera is turned to the sky (the player looks up), 'moon': toward the moon or sun.
+   Writes tools/dev/out/<TAG>_<MOOD>_<WXM>_<Q>_<view>.jpg */
+const H=require(process.env.H_ROOT+'/tools/test/h.js'),fs=require('fs');const O=(process.env.OUT||__dirname+'/out')+'/';fs.mkdirSync(O,{recursive:true});
+const mood=process.env.MOOD||'day',wx=process.env.WXM||'clear',q=process.env.Q||'medium',tag=process.env.TAG||'a';
+const V={street:{R:2,x:42,z:0,yaw:0.12,pitch:0.2},streetsun:{R:2,x:42,z:0,yaw:'sun',pitch:0.12},small:{R:0.76,x:42,z:0,yaw:0.12,pitch:0.16},meadow:{R:3,far:1,yaw:'sun',pitch:0.14},meadowaway:{R:3,far:1,yaw:'away',pitch:0.14},beach:{R:2,beach:1,yaw:'sea',pitch:0.14},r8:{R:8,x:42,z:0,yaw:0.12,pitch:0.2},r40:{R:40,x:42,z:0,yaw:'sun',pitch:0.2},r40away:{R:40,x:42,z:0,yaw:'away',pitch:0.2},up:{R:3,far:1,yaw:'away',pitch:0.1,up:0.7},upsun:{R:3,far:1,yaw:'sun',pitch:0.1,up:0.45}};
+(async()=>{const t=await H.start({viewport:{width:+(process.env.W||1280),height:+(process.env.HH||720)}});const p=t.page;const errs=[];p.on('console',m=>{if(/error|shader|not patched|hooks missing/i.test(m.text()))errs.push(m.text().slice(0,900));});try{
+await t.load('?seed=7&q='+q+(process.env.X||''));await t.manual();
+await p.evaluate(async([mood,wx])=>{window.U=await import('./js/util.js');const g=window.__dm;await g.build({mode:'free',seed:7,mood,size:1,density:1,timer:0,military:false,startR:1.1,growth:1,hero:'deepmaw',rivals:[],reach:'cosmos',startTier:0,weather:wx},()=>{});g.begin();g.paused=false;if(g.governor)g.governor.enabled=false;for(let i=0;i<500&&g.monsters.some(m=>m.intro>0);i++)g.step(1/30);
+const st=document.createElement('style');st.textContent='body *:not(canvas):not(:has(canvas)){visibility:hidden!important} #hud *{visibility:hidden!important}';document.head.appendChild(st);},[mood,wx]);
+for(const n of (process.env.VIEWS||'street,meadow,beach,r40').split(',')){const inf=await p.evaluate(async([v,flash])=>{const g=window.__dm,P=g.player,W=g.world,R=v.R,sd=W.sunDir;let x=v.x,z=v.z;if(v.beach){const a=1.2,r=W.coastR(a)-9;x=Math.cos(a)*r;z=Math.sin(a)*r;}else if(v.far){const a=2.6,r=W.coastR(a)*0.72;x=Math.cos(a)*r;z=Math.sin(a)*r;}
+const yaw=v.yaw==='sun'?Math.atan2(sd.x,sd.z):v.yaw==='away'?Math.atan2(-sd.x,-sd.z):v.yaw==='sea'?Math.atan2(x,z):v.yaw;
+for(let i=0;i<150;i++){P.mass=P.massTarget=U.rToMass(R);P.R=R;P.peakR=Math.max(P.peakR,R);P.invuln=9;P.hp=1;P.x=x;P.z=z;P.y=W.heightAt(x,z);g.keys={};g.camYaw=yaw;P.yaw=yaw;g.camPitch=v.pitch;g.step(1/30);if(i%30===0)await new Promise(r=>setTimeout(r,60));}
+g.fade=1;g.fadeTarget=1;if(flash){const w=(await import('./js/weather.js')).weather();if(w){w.strikeNow(3,false);for(let i=0;i<2;i++){P.x=x;P.z=z;g.camYaw=yaw;g.step(1/30);}}}
+if(v.up&&!g._pv0){g._pv0=g.prepareView.bind(g);}if(g._pv0)g.prepareView=v.up?(dt)=>{const c=g.camera;c.rotation.order='YXZ';c.rotation.set(v.up,yaw+Math.PI,0);c.updateMatrixWorld();g._pv0(dt);}:g._pv0;
+for(let i=0;i<3;i++)g.render(1/30);return{R:+P.R.toFixed(2),pitch:+g.camPitch.toFixed(2),calls:g.renderer.info.render.calls,prog:g.renderer.info.programs.length};},[V[n],process.env.FLASH]);
+await p.screenshot({path:`${O}${tag}_${mood}_${wx}_${q}_${n}.jpg`,type:'jpeg',quality:92,timeout:200000});console.log(mood,wx,q,n,JSON.stringify(inf));}
+}catch(e){console.log('ERR',e.message.slice(0,500));}finally{console.log('errs',JSON.stringify([...new Set(errs.concat(t.errs))].slice(0,3)));await t.stop();}})();

@@ -20,6 +20,8 @@ Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7
 | 14 | DEEPMAW dived: the hind legs are bent up, feet above the back | done (js/kaijuAnim.js swimLimb), SKRITCH too; docs/art/r33/sea_swim_pose.jpg |
 | 15 | Brown clouds under water look like dust; bubbles or silt belong there | open |
 | 16 | Monster and sea: no wake at R 2, thin lines and a honeycomb patch at R 20; surf went through the legs | done |
+| 18 | Foam pink at sunset, dull grey in a storm, gone in a night storm | done: docs/art/r33/sea_foam.jpg (top left: before) |
+| 19 | Under water a fine woven grid lies on the sand | open: two sheets of ground fight for the same depth |
 | 17 | Later worlds: corrugated, regular waves | done, seen in tier 1 |
 
 Tools: `tools/dev/lab.sh TAG mood weather [R]` opens a page that stays open, `tools/dev/job.sh TAG name 'return await V(0.76,"stand")'` sets a view and takes a picture; `tools/dev/sea_cost.js` compares two checkouts.

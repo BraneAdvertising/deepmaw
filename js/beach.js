@@ -36,13 +36,13 @@ export function sandShader(sh, S) {
 varying vec3 vSandW; uniform sampler2D uFoam, uSandN, uTrk; uniform highp sampler2D uSfT; uniform vec4 uTrkA, uTrkB; uniform float uSandK, uSandT, uSandD; float sandM = 0., sandWet = 0.; vec2 sandS = vec2( 0. );
 float sandC( vec2 p ) { float r = length( p ), f = ( atan( p.y, p.x ) * ${(1 / TAU).toFixed(12)} + 0.5 ) * ${(NT - 1).toFixed(1)}, k = floor( f ); int i = int( k ); vec4 a = texelFetch( uSfT, ivec2( i, 0 ), 0 ), b = texelFetch( uSfT, ivec2( min( i + 1, ${NT - 1} ), 0 ), 0 ); vec2 c = mix( a.xy, b.xy, f - k ); float g = c.y / max( r, 1. ); return ( r - c.x ) / sqrt( 1. + g * g ); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < smoothstep( -5., -12., vSandW.y ) ) discard;   /* seen from under water the sea life's own floor (just below) takes over: this mesh ends in steps at 18 m */
 { vec2 p = vSandW.xz; vec2 p2 = mat2( 0.829, 0.559, -0.559, 0.829 ) * p, p3 = mat2( 0.292, 0.956, -0.956, 0.292 ) * p; 
 #ifdef DM_LITE
  vec3 a = texture2D( uFoam, p2 / 13.7 ).rgb;
 #else
  vec3 a = 0.5 * ( texture2D( uFoam, p2 / 9.7 ).rgb + texture2D( uFoam, p3 / 23.1 ).rgb );
 #endif
+ if ( uUw.x > 0. && vSandW.y + ( a.b - 0.5 ) * 1.6 < -2.8 ) discard;   /* seen from under water the sea life's own floor takes over along a lobed line (this mesh ends in steps at 18 m) */
  float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * ( uUw.x > 0. ? smoothstep( -7.0, -1.0, y ) : smoothstep( -2.6, -0.9, y ) /* from above, deeper sand is not to be told from the rest */ );
   if ( sandM > 0.002 ) {
   vec4 s1 = texture2D( uSandN, p2 / 2.6 ), s2 = texture2D( uSandN, p3 / 0.43 + 0.3 ); vec2 n1 = ( s1.rg - 0.5 ) * 1.8, n2 = ( s2.rg - 0.5 ) * 1.8; float ht = s1.b, g = s2.b, sp = s1.a, spv = s1.a;
@@ -57,7 +57,7 @@ if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoor
   vec3 q = mix( vec3( 0.40, 0.305, 0.195 ), vec3( 0.60, 0.485, 0.335 ), clamp( 0.45 * a.b + 0.55 * ht, 0., 1. ) ) * ( 0.80 + 0.36 * g ) * ( 0.82 + 0.36 * ht );
   /* the lines of the last two high waters: weed, and shell broken small */
   vec2 wq = p3, wx = dFdx( p3 ), wy = dFdy( p3 ); float ln = 0., weed = 0.; vec3 wcol = vec3( 0. ); vec4 wg = vec4( 0.5 );
-  if ( s > -17. && s < -1.5 ) { vec4 wf = 0.55 * textureGrad( uFoam, wq / 1.37, wx / 1.37, wy / 1.37 ) + 0.45 * textureGrad( uFoam, wq.yx / 0.31, wx.yx / 0.31, wy.yx / 0.31 ); wg = textureGrad( uFoam, wq.yx / 3.9 + 0.4, wx.yx / 3.9, wy.yx / 3.9 ); ln = exp( -pow( ( s + 6.6 + lob * 0.55 + ( wg.b - 0.5 ) * 2.2 ) / 0.42, 2. ) ) + 0.55 * exp( -pow( ( s + 11.6 + lob * 0.7 + ( wg.b - 0.5 ) * 3. ) / 0.6, 2. ) );
+  if ( s > -17. && s < -1.5 ) { vec4 wf = 0.55 * textureGrad( uFoam, wq / 1.37, wx / 1.37, wy / 1.37 ) + 0.45 * textureGrad( uFoam, wq.yx / 0.31, wx.yx / 0.31, wy.yx / 0.31 ); wg = textureGrad( uFoam, wq.yx / 3.9 + 0.4, wx.yx / 3.9, wy.yx / 3.9 ); vec2 lq = vec2( ( s + 6.6 + lob * 0.55 + ( wg.b - 0.5 ) * 2.2 ) / 0.42, ( s + 11.6 + lob * 0.7 + ( wg.b - 0.5 ) * 3. ) / 0.6 ); lq *= lq; /* not pow(): of a negative number it is undefined, black on some cards */ ln = exp( -lq.x ) + 0.55 * exp( -lq.y );
     weed = smoothstep( 0.62, 0.72, wf.a * 0.55 + wf.r * 0.45 + 0.42 * ( ln - 1. ) + 0.25 * ( wg.b - 0.5 ) ) * step( 0.02, ln ); wcol = vec3( 0.055, 0.045, 0.022 ) * ( 0.6 + 1.2 * wf.g ); }
   float near = smoothstep( 1.4, 0.2, abs( s + 6.6 + lob * 0.55 ) );
   if ( spv > 0.1 && s1.b > 0. ) sp = smoothstep( 0.12, 0.3, spv ) * ( 0.35 + 0.65 * near ); else sp = 0.;
@@ -66,7 +66,7 @@ if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoor
 #endif
   q = mix( q, mix( vec3( 0.30, 0.25, 0.22 ), vec3( 0.80, 0.74, 0.65 ), max( s1.a, s2.a ) ), sp );
   q = mix( q, wcol, weed * 0.92 );
-  q *= mix( 1., 0.56, sandWet );
+  q *= mix( 1., 0.72, sandWet );   /* with the film of water over it (js/shore.js) wet sand is half as bright as dry; darker, it stood as a black border between beach and sea */
   /* tracks */
   vec2 td = abs( p - uTrkB.xy ); float te = max( td.x, td.y ) * uTrkA.x * 2.; if ( uTrkB.z > 0. && te < 0.97 ) { vec2 tu = p * uTrkA.x; float e = uTrkA.y, v = texture2D( uTrk, tu ).r - 0.5, vx = texture2D( uTrk, tu + vec2( e, 0. ) ).r - 0.5, vz = texture2D( uTrk, tu + vec2( 0., e ) ).r - 0.5; float k = uTrkB.z * smoothstep( 0.97, 0.85, te ); sandS = sandS * ( 1. - 0.6 * k * smoothstep( 0., 0.2, abs( v ) ) ) + clamp( vec2( vx - v, vz - v ) * uTrkA.z, -1.1, 1.1 ) * k; q *= 1. + k * min( v * 1.15, 0.25 ); }
   diffuseColor.rgb = mix( diffuseColor.rgb, q * diffuse * uSandD, sandM );

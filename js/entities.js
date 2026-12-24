@@ -27,7 +27,7 @@ const jit = (t, id) => { const h = Math.imul(id * 2654435761 >>> 0, 1597334677) 
 /* the shadow pass draws the first userData.ns instances of a batch, the picture all of them */
 function SC_ON() { const u = this.userData; u.n0 = this.count; if (u.ns !== undefined) this.count = Math.min(u.ns, this.count); } function SC_OFF() { this.count = this.userData.n0; }
 const mv = (M, C, a, b) => { const o = a * 16, q = b * 16; for (let j = 0; j < 16; j++) M[q + j] = M[o + j]; const o3 = a * 3, q3 = b * 3; C[q3] = C[o3]; C[q3 + 1] = C[o3 + 1]; C[q3 + 2] = C[o3 + 2]; };
-const SLOW = { walker: 1, animal: 1, crab: 1, fish: 1, jelly: 1 };
+const SLOW = { walker: 1, animal: 1, crab: 1, fish: 1, jelly: 1, drift: 1 };
 const ownShadow = (k) => !!(k.geo.userData.leafy || k.cat === 'vehicle' || k === KINDS.lamp || k === KINDS.trafficlight || k === KINDS.powerpole || k === KINDS.antenna);
 export class Entities {
   constructor(group, world, city, fx) {
@@ -43,7 +43,7 @@ export class Entities {
     this.projectiles = [];
     // visible-set mode (mobile): the per-kind master InstancedMesh stays a CPU-side store (not in the scene); cull() copies only the instances
     // that are inside the frustum, closer than the fog distance and large enough on screen into a small per-kind "view" InstancedMesh each frame.
-    this.view = false; this.entShadow = true; this.lodK = city && city.cfg && city.cfg.rich ? 0.62 : 1; /* CITY LIFE: how early the plain models take over (high levels: later) */ this.cullStats = { total: 0, shown: 0, kinds: 0 };
+    this.view = false; this.entShadow = true; this.lodK = city && city.cfg && city.cfg.rich ? 0.62 : 1; this.nearMax = city && city.cfg && city.cfg.rich ? 1e9 : 16; this.nearCut = 1e9; this.nearD = new Float32Array(17); /* people drawn with the full figure at once: the nearest ones (medium; no limit on the high levels, phones have the plain figure anyway) */ /* CITY LIFE: how early the plain models take over (high levels: later) */ this.cullStats = { total: 0, shown: 0, kinds: 0 };
     this.game = null; this.traffic = new Traffic(this); // ---- CARS ---- traffic simulation (js/traffic.js); game is set by Game.build so it can reach audio / hud
     this.life = new StreetLife(this, world, city);   /* CITY LIFE: contact shadows, grass, pigeons, steam */
     // ---- CITY ---- lazy interiors: buildings whose upper sections were just opened (see Building.dirtySec) wait here to get their floors furnished within a frame or two
@@ -117,23 +117,25 @@ export class Entities {
     const life = this.life && this.life.on && kindList === KIND_LIST ? this.life : null; if (life) life.begin();   /* CITY LIFE */
     /* SPEED: the sharp shadow map covers a square round the hero (about 50 m to each side for a small one): in every batch the things inside it come first, and the shadow pass draws only those (SC_ON) */
     const sun = W && W.sun, SH = sun && sun.castShadow && sun.shadow && sun.shadow.camera, sm4 = SH && SH.matrixWorldInverse ? SH.matrixWorldInverse.elements : null, sO = sm4 && SH.isOrthographicCamera ? Math.max(SH.right, SH.top) + 8 * (W.unit || 1) + 0.12 * Math.max(SH.right, SH.top) : 1e9, l0 = sm4 ? sm4[0] : 0, l4 = sm4 ? sm4[4] : 0, l8 = sm4 ? sm4[8] : 0, l12 = sm4 ? sm4[12] : 0, l1y = sm4 ? sm4[1] : 0, l5 = sm4 ? sm4[5] : 0, l9 = sm4 ? sm4[9] : 0, l13 = sm4 ? sm4[13] : 0;
+    const nMax = kindList === KIND_LIST ? this.nearMax : 1e9, nD = this.nearD, nCut = nMax < 1e9 ? this.nearCut : 1e9; let nN = 0, nAll = 0;
     let total = 0, shown = 0, kinds = 0; const bent = BEND.on && !!this.bent, kp = !!keep, kx = kp ? keep.x : 0, kz = kp ? keep.z : 0, kr2 = kp ? keep.r * keep.r : 0;
     for (const k of kindList) {
       const b = k.batch; if (!b) continue; const L = b.list, nL = L.length, pc = k.pxCap && px > k.pxCap ? px / k.pxCap : 1, tiny = k.furn ? 9 : k.deco ? 5 : 0, tp = tiny > px, g1 = tp ? focal / tiny : f1, g2 = tp ? focal / (tiny * 0.8) : f2, useP = usePx || tp;   /* SPEED: furniture (seen through a window) and the small things of the street leave the picture earlier */   /* pxCap: land kinds of the sea worlds stay drawn down to that many pixels whatever the governor asks (they read as land rising in front of the hero) */
       if (!nL) { if (b.view && b.view.visible) { b.view.visible = false; b.view.count = 0; if (b.twin) b.twin.visible = false; } if (b.viewF) { b.viewF.visible = false; b.viewF.count = 0; } continue; }
       const v = this.ensureView(b, k, nL), dm = v.instanceMatrix.array, dc = v.instanceColor.array, sm = b.mesh.instanceMatrix.array, sc = b.mesh.instanceColor.array, rad = b.rad, vis = b.vis;
-      let n = 0, nf = 0, ns = 0, nfs = 0; const casts = v.castShadow || !!b.twin, sF = k.geo.userData.leafy ? 1e9 : focal / 12 /* a shadow of something under 12 pixels is not worth drawing */, dy = k.mat ? deepY : -1e9, F = b.far, fv = F ? this.ensureFar(b, k, nL) : null, fm = F ? fv.instanceMatrix.array : null, fc = F ? fv.instanceColor.array : null, l1 = F ? focal / (k.farPx * this.lodK) : 0, bl = life && k.blob ? k.blob : null;
+      let n = 0, nf = 0, ns = 0, nfs = 0; const casts = v.castShadow || !!b.twin, sF = k.geo.userData.leafy ? 1e9 : focal / 12 /* a shadow of something under 12 pixels is not worth drawing */, dy = k.mat ? deepY : -1e9, F = b.far, fv = F ? this.ensureFar(b, k, nL) : null, fm = F ? fv.instanceMatrix.array : null, fc = F ? fv.instanceColor.array : null, l0p = F ? focal / (k.farPx * this.lodK) : 0, ppl = F && nMax < 1e9 && k.group === 'person', l1 = ppl && nCut < l0p ? nCut : l0p, bl = life && k.blob ? k.blob : null;
       for (let i = 0; i < nL; i++) {                 // position comes from the master matrix (exactly what the unculled renderer would have drawn)
         const s = i << 4, r = rad[i]; let x = sm[s + 12], y = sm[s + 13], z = sm[s + 14];
         if (y + r < dy) { vis[i] = 0; continue; }   /* SPEED: too deep to be seen from above the water */
         if (bent) { BEND.point(x, y, z, _bp); x = _bp.x; y = _bp.y; z = _bp.z; }
         const d = -(m2 * x + m6 * y + m10 * z + m14);
-        let ok = d - r <= dFog
+        let see = 1, ok = d - r <= dFog
           && a0 * x + b0 * y + c0 * z + d0 >= -r && a1 * x + b1 * y + c1 * z + d1 >= -r && a2 * x + b2 * y + c2 * z + d2 >= -r && a3 * x + b3 * y + c3 * z + d3 >= -r && a4 * x + b4 * y + c4 * z + d4 >= -r;
-        if (!ok && kp) { const dx = x - kx, dz = z - kz; ok = dx * dx + dz * dz < kr2; }   // ---- CITY ---- shadow keep disc
+        if (!ok && kp) { const dx = x - kx, dz = z - kz; ok = dx * dx + dz * dz < kr2; see = 0; }   // ---- CITY ---- shadow keep disc
         if (ok && useP) ok = d <= L[i].size * pc * (vis[i] ? g2 : g1);
         vis[i] = ok ? 1 : 0; if (!ok) continue;
-        if (F && (F[i] = d > L[i].size * l1 * (F[i] ? 0.9 : 1) ? 1 : 0)) { let at = nf; if (casts && d <= L[i].size * sF && Math.abs(l0 * sm[s + 12] + l4 * sm[s + 13] + l8 * sm[s + 14] + l12) < sO + r && Math.abs(l1y * sm[s + 12] + l5 * sm[s + 13] + l9 * sm[s + 14] + l13) < sO + r) { at = nfs++; if (at < nf) mv(fm, fc, at, nf); } const o = at * 16, s3 = i * 3, o3 = at * 3; for (let j = 0; j < 16; j++) fm[o + j] = sm[s + j]; fc[o3] = sc[s3]; fc[o3 + 1] = sc[s3 + 1]; fc[o3 + 2] = sc[s3 + 2]; nf++; continue; }   /* CITY LIFE */
+        if (ppl && see) { const q = d / L[i].size; if (q < l0p) { nAll++; let j = nN < nMax + 1 ? nN++ : nD[nMax] > q ? nMax : -1; if (j >= 0) { while (j > 0 && nD[j - 1] > q) { nD[j] = nD[j - 1]; j--; } nD[j] = q; } } }   /* the nearest nMax + 1 in order: how far the full figure reaches in the next frame */
+        if (F && (F[i] = (ppl && !see) || d > L[i].size * l1 * (F[i] ? 0.9 : 1) ? 1 : 0)) { let at = nf; if (casts && d <= L[i].size * sF && Math.abs(l0 * sm[s + 12] + l4 * sm[s + 13] + l8 * sm[s + 14] + l12) < sO + r && Math.abs(l1y * sm[s + 12] + l5 * sm[s + 13] + l9 * sm[s + 14] + l13) < sO + r) { at = nfs++; if (at < nf) mv(fm, fc, at, nf); } const o = at * 16, s3 = i * 3, o3 = at * 3; for (let j = 0; j < 16; j++) fm[o + j] = sm[s + j]; fc[o3] = sc[s3]; fc[o3 + 1] = sc[s3 + 1]; fc[o3 + 2] = sc[s3 + 2]; nf++; continue; }   /* CITY LIFE */
         if (bl && d < 70) life.blob(L[i], bl);
         let at = n; if (casts && d <= L[i].size * sF && Math.abs(l0 * sm[s + 12] + l4 * sm[s + 13] + l8 * sm[s + 14] + l12) < sO + r && Math.abs(l1y * sm[s + 12] + l5 * sm[s + 13] + l9 * sm[s + 14] + l13) < sO + r) { at = ns++; if (at < n) mv(dm, dc, at, n); }
         const o = at * 16; for (let j = 0; j < 16; j++) dm[o + j] = sm[s + j];
@@ -143,6 +145,7 @@ export class Entities {
       v.count = n; v.visible = n > 0; v.userData.ns = ns; if (fv) fv.userData.ns = nfs; if (b.twin) { b.twin.count = ns; b.twin.visible = ns > 0; }
       if (n) { const im = v.instanceMatrix, ic = v.instanceColor; im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; ic.clearUpdateRanges(); ic.addUpdateRange(0, n * 3); ic.needsUpdate = true; }
     }
+    if (nMax < 1e9) { this.nearCut = nAll > nMax ? (nD[nMax - 1] + nD[nMax]) * 0.5 : 1e9; this.cullStats.near = Math.min(nAll, nMax); }
     if (life) life.end(camera); const cs = this.cullStats; cs.total = total; cs.shown = shown; cs.kinds = kinds;
   }
 
@@ -163,7 +166,7 @@ export class Entities {
     const e = { id: this.nextId++, k, x, y, z, yaw: o.yaw ?? 0, s, sx: 1, sy: 1, sz: 1, oy: 0, pitch: 0, roll: 0, size: k.size * s, r: k.radius * s, mass: k.mass * s * s * s, cat: k.cat, alive: true, slot: b.list.length, hk: null, hi: 0, di: -1, state: 0, abs: null, phys: null, bld: o.bld || null, cell: o.cell || null, spec: o.spec || null, lit: k.glow ? 0 : (o.lit | 0) /* ---- NIGHT ---- 1 / 2: stands in a lit room (model_fx.js PROP_FX.room) */,
       /* SPEED: every field a thing may get later is there from the start, so that all of them have one layout (2468 walkers had 33) */ tint: 0xffffff, ai: undefined, walk: null, area: null, drive: null, boat: null, swim: null, heading: 0.5, phase: 0.5, spd: 0.5, acc: 0.5, fixedY: null, indoor: false, dmin: 1e9, nm: null, fm: 0, stand: null, pose: 0, dent: 0, rx: null, idle: 0.5, tx: undefined, tz: undefined, fs: 0 }; e.idle = 0; e.acc = 0;
     if (o.mk) e.mass *= o.mk; if (o.stand) e.stand = o.stand; /* CITY LIFE */ b.list.push(e);
-    const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = k.cat === 'vehicle' && !k.tier ? jit(tint, e.id) : tint;
+    const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = (k.cat === 'vehicle' || k.cat === 'nature' /* NATURE: its colour is also the dice for its shape (js/flora.js) */) && !k.tier ? jit(tint, e.id) : tint;
     b.mesh.setColorAt(e.slot, litC(_c.set(e.tint), e)); b.cdirty = true;
     if (k.dynScale) { e.size *= o.dscale || 1; e.mass *= (o.dscale || 1) ** 3; }
     this.write(e); b.mesh.count = b.list.length;
@@ -306,7 +309,7 @@ export class Entities {
   // remove entities that were inside the removed cells range; credit = function(e) called for each
   removeInCells(b, x0, y0, z0, x1, y1, z1, credit) {
     const a = b.entities.slice();
-    for (const e of a) { if (!e.cell) continue; const [cx, cy, cz] = e.cell; if (cx >= x0 && cx < x1 && cy >= y0 && cy < y1 && cz >= z0 && cz < z1) { if (credit) credit(e); this.remove(e); } }
+    for (const e of a) { if (!e.cell) continue; const [cx, cy, cz] = e.cell; if (cx >= x0 && cx < x1 && cy >= y0 && cy < y1 && cz >= z0 && cz < z1 && !b.cells[b.ci(cx, cy, cz)] /* a round bite leaves some rooms of the block */) { if (credit) credit(e); this.remove(e); } }
   }
   removeUnsupported(b) { // after collapse: remove entities whose cell is now absent
     for (const e of b.entities.slice()) { if (!e.cell) continue; const [cx, cy, cz] = e.cell; if (!b.cells[b.ci(cx, cy, cz)]) this.remove(e); }

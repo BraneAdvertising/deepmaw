@@ -8,7 +8,8 @@ const args = process.argv.slice(2), want = ['win', 'linux'].filter((x) => args.i
 
 /** what the game needs at run time; notes, the web upload maps and unused tools stay out */
 const GAME = ['index.html', 'js', 'lib', 'kaiju', 'snd'], OUT = /(^|\/)(NOTES\.md|assets(\.main)?\.json|manifest\.json|batch\.js|channel\.beta\.js|_tmp|\.DS_Store)$/;
-exports.copyGame = (to) => { fs.mkdirSync(to, { recursive: true }); for (const n of GAME) fs.cpSync(path.join(ROOT, n), path.join(to, n), { recursive: true, filter: (f) => !OUT.test(f.split(path.sep).join('/')) }); };
+exports.copyGame = (to) => { fs.mkdirSync(to, { recursive: true }); for (const n of GAME) fs.cpSync(path.join(ROOT, n), path.join(to, n), { recursive: true, filter: (f) => !OUT.test(f.split(path.sep).join('/')) });
+  /* the page's text for claude.ai's search has no reader in the app */ const h = path.join(to, 'index.html'), t = fs.readFileSync(h, 'utf8'), u = t.replace(/^<meta name="claude:[^\n]*\n/gm, ''); if (/claude:search/.test(u)) throw new Error('index.html: the search text could not be taken out'); fs.writeFileSync(h, u); };
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((s, e) => s + (e.isDirectory() ? size(path.join(d, e.name)) : e.isSymbolicLink() ? 0 : fs.statSync(path.join(d, e.name)).size), 0), mb = (n) => (n / 1048576).toFixed(0) + ' MB';
 
 async function main() {

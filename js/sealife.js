@@ -21,9 +21,9 @@
 // Game.build makes one (before the shader warm-up, so every program is compiled behind the loading screen), Game.step ticks it, Game.teardown frees it with the
 // scene. Per-world state (schools, tiles, floor) resets whenever the world or its Entities change (restart, tier swap, seam re-base).
 import * as THREE from 'three';
-import { uwPatch } from './deepblue.js'; import { atlas } from './seatex.js';
+import { uwPatch, UW } from './deepblue.js'; import { atlas } from './seatex.js';
 import { KINDS } from './kinds.js';
-import { SPECIES, sceneryModels } from './sealife_models.js';
+import { SPECIES, sceneryModels, headY } from './sealife_models.js';
 import { LO } from './model_fx.js';
 import { Leviathans } from './leviathan.js';   /* the hunters: sharks, the old bull, the colossal squid, the nightgape */
 import { bendable } from './bend.js';
@@ -39,7 +39,7 @@ const FAM_CAP = LO ? 320 : 1100, PTS = LO ? 700 : 2200;
 const FAM_TRI = LO ? 18000 : 160000, LIFE_TRI = LO ? 60000 : 420000, FAM_W = { kelp: 2.5, grove: 2, grass: 1.5, branch: 1.5, brain: 1.3, bommie: 1.5 };
 
 // ------------------------------------------------------------------------------------------------ shaders
-const U = { uT: { value: 0 }, uUnit: { value: 1 }, uLure: { value: new THREE.Vector4() }, uLureC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uSunK: { value: 1 }, uAmbK: { value: 1 }, uWat: { value: new THREE.Color(0, 0, 0) }, uRim: { value: 0 } };
+const U = { uT: { value: 0 }, uUnit: { value: 1 }, uLure: { value: new THREE.Vector4() }, uLureC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uSunK: { value: 1 }, uAmbK: { value: 1 }, uDay: { value: 1 }, uWat: { value: new THREE.Color(0, 0, 0) }, uRim: { value: 0 } };
 const VH = 'attribute vec4 aFx; uniform float uT; uniform float uUnit; varying float vSlG; varying vec3 vSlW;\n#ifdef SL_SKIN\nattribute vec3 aSk; varying vec3 vSk;\n#endif\n';
 const VB = `
 #ifdef SL_SKIN
@@ -67,7 +67,7 @@ vSlG = aFx.x; {
   vSlW = ( modelMatrix * slP ).xyz;
 }
 `;
-const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; uniform float uSunK; uniform float uAmbK; uniform vec3 uWat; uniform float uRim; varying float vSlG; varying vec3 vSlW;\n#ifdef SL_SKIN\nuniform sampler2D uAtlas; varying vec3 vSk; float skA = 1.0, skG = 0.0;\n#endif\n';
+const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; uniform float uSunK; uniform float uAmbK; uniform float uDay; uniform vec3 uWat; uniform float uRim; varying float vSlG; varying vec3 vSlW;\n#ifdef SL_SKIN\nuniform sampler2D uAtlas; varying vec3 vSk; float skA = 1.0, skG = 0.0;\n#endif\n';
 /* corals, rocks, sponges and the sand they stand on: a grown, wet surface instead of flat paint. Patches of algae, knobs, polyps down to millimetres (each octave gone before a pixel holds a period of it),
    colours of living coral (dusty, half as saturated); in the sunlit zone only, below it the pieces keep their own colours and lights */
 const FN = `
@@ -88,8 +88,11 @@ const FCOL = `
   vec3 c = diffuseColor.rgb;
 #ifdef SL_FLOOR
   c *= ( 0.80 + 0.22 * n1 + 0.22 * n2 ) * ( 0.80 + 0.22 * n3 + 0.22 * n4 ); slHt = 0.012 * n2 + 0.0035 * n3 + 0.0011 * n4;
+  { /* ripples the swell leaves in sand: long wandering crests, steeper on one side, flat patches between; coarse dark grains gather in the troughs */
+    float rk = 1.0 - smoothstep( 0.05, 0.15, px ), w1 = slN( vec3( q.xz * 0.21, 4.0 ) ), w2 = slN( vec3( q.xz * 0.9, 9.0 ) ); rk *= smoothstep( 0.22, 0.5, slN( vec3( q.xz * 0.075, 2.0 ) ) ) * ( 1.0 - smoothstep( 25.0, 60.0, -vSlW.y / uUnit ) );
+    if ( rk > 0.0 ) { float ph = dot( q.xz, vec2( 0.83, 0.56 ) ) * 13.5 + 9.0 * w1 + 1.9 * w2, s = 0.5 + 0.5 * sin( ph + 0.45 * sin( ph ) ), rh = s * sqrt( s ); c *= 1.0 + rk * ( 0.30 * rh - 0.16 ); slHt += 0.034 * rk * rh; } }
 #else
-  float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); c = mix( vec3( l ) * vec3( 1.06, 0.93, 0.72 ), c, 0.36 ) * 0.62;
+  float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); c = mix( vec3( l ) * vec3( 1.06, 0.93, 0.72 ), c, 0.42 ) * 0.86;
   c = mix( c, vec3( 0.105, 0.11, 0.055 ), 0.75 * smoothstep( 0.50, 0.72, n1 + 0.25 * ( n2 - 0.5 ) ) ) * ( 0.45 + 1.1 * n2 ) * ( 0.62 + 0.76 * n3 ) * ( 0.75 + 0.5 * n4 ); c += 0.07 * smoothstep( 0.68, 0.92, n3 );
   slHt = 0.034 * n2 + 0.010 * n3 + 0.0022 * n4;
 #endif
@@ -113,12 +116,12 @@ if ( uRim > 0.0 ) { float rk = 1.0 - abs( dot( normal, normalize( vViewPosition 
 #ifndef SL_LO
 #if defined( SL_SCN ) || defined( SL_FLOOR )
 if ( slD < 30.0 ) { vec2 cp = vSlW.xz / uUnit + vSlW.y / uUnit * 0.35; float c = 1.0 - abs( 2.0 * slN( vec3( cp * 1.7, uT * 0.45 ) ) - 1.0 ), c2 = 1.0 - abs( 2.0 * slN( vec3( cp.yx * 2.3 + 7.0, uT * 0.38 + 3.0 ) ) - 1.0 ); c = min( c, c2 );
-  slAdd += diffuseColor.rgb * slAtt * pow( c, 5.0 ) * 1.5 * exp( -slD * 0.09 ) * clamp( 0.3 + 0.8 * dot( normal, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) ), 0.0, 1.0 ); }
+  slAdd += diffuseColor.rgb * slAtt * pow( c, 5.0 ) * 1.5 * uDay * exp( -slD * 0.09 ) * clamp( 0.3 + 0.8 * dot( normal, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) ), 0.0, 1.0 ); }
 #else
-if ( slD < 40.0 ) { vec2 cp = vSlW.xz / uUnit * 0.55; float c = sin( cp.x + sin( cp.y * 0.8 + uT * 0.9 ) ) * sin( cp.y * 1.1 + sin( cp.x * 0.7 - uT * 0.7 ) ); slAdd += diffuseColor.rgb * slAtt * pow( max( c, 0.0 ), 3.0 ) * 0.6 * exp( -slD * 0.08 ); }
+if ( slD < 40.0 ) { vec2 cp = vSlW.xz / uUnit * 0.55; float c = sin( cp.x + sin( cp.y * 0.8 + uT * 0.9 ) ) * sin( cp.y * 1.1 + sin( cp.x * 0.7 - uT * 0.7 ) ); slAdd += diffuseColor.rgb * slAtt * pow( max( c, 0.0 ), 3.0 ) * 0.6 * uDay * exp( -slD * 0.08 ); }
 #endif
 #endif
-vec3 outgoingLight = ( reflectedLight.directDiffuse / max( uSunK, 1e-3 ) + reflectedLight.indirectDiffuse / max( uAmbK, 0.02 ) ) * slAtt * ( 1.0 + 0.8 * exp( -slD * 0.04 ) ) + diffuseColor.rgb * slAtt * 0.5 * exp( -slD * 0.025 ) + totalEmissiveRadiance + slAdd;
+vec3 outgoingLight = ( ( reflectedLight.directDiffuse / max( uSunK, 1e-3 ) + reflectedLight.indirectDiffuse / max( uAmbK, 0.02 ) ) * slAtt * ( 1.0 + 0.8 * exp( -slD * 0.04 ) ) + diffuseColor.rgb * slAtt * 0.5 * exp( -slD * 0.025 ) ) * mix( vec3( 0.15, 0.19, 0.26 ), vec3( 1.0 ), uDay ) + totalEmissiveRadiance + slAdd;
 #ifdef SL_FLOOR
 outgoingLight = mix( outgoingLight, uWat * ( 0.95 + 2.2 * dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) ), smoothstep( 40.0, 500.0, slD ) );
 #endif
@@ -184,7 +187,9 @@ void main() {
 // ------------------------------------------------------------------------------------------------ placement rules (real metres)
 // lv: level of detail (0 small hero, 1 big, 2 huge), sp: site spacing, p: chance of a site, d: floor depth range, hab: biome test, f: [[family, weight, size0, size1, opts]]
 const RULES = [
-  { lv: 0, sp: 2.1, p: 0.85, d: [0.8, 36], hab: 'reef', f: [['branch', 5, 0.5, 1.7], ['table', 2, 0.5, 1.6], ['brain', 3.5, 0.5, 1.8], ['fan', 1.6, 0.6, 1.4], ['soft', 2.6, 0.6, 1.5], ['sponge', 1.4, 0.6, 1.4], ['barrel', 0.6, 0.6, 1.3, { d0: 8 }], ['rock', 0.8, 0.6, 2]] },
+  /* PATCH REEF: heads of dead coral rock, crowded with living corals, rubble round the foot, bare sand between them; only a few corals stand alone */
+  { lv: 0, sp: 6.6, p: 0.86, d: [3.4, 38], hab: 'reef', head: 1, f: [['branch', 5, 0.45, 1.25], ['table', 2.2, 0.5, 1.5], ['brain', 3.2, 0.35, 1.2], ['fan', 1.3, 0.6, 1.2], ['soft', 2.6, 0.5, 1.2], ['sponge', 1.2, 0.5, 1.1], ['barrel', 0.4, 0.5, 1.1, { d0: 8 }]] },
+  { lv: 0, sp: 2.1, p: 0.24, d: [0.8, 36], hab: 'reef', f: [['branch', 5, 0.5, 1.7], ['table', 2, 0.5, 1.6], ['brain', 3.5, 0.5, 1.8], ['fan', 1.6, 0.6, 1.4], ['soft', 2.6, 0.6, 1.5], ['sponge', 1.4, 0.6, 1.4], ['barrel', 0.6, 0.6, 1.3, { d0: 8 }], ['rock', 0.8, 0.6, 2]] },
   { lv: 0, sp: 2.4, p: 0.8, d: [3, 36], hab: 'kelp', f: [['kelp', 6, 0, 0, { kelp: 1 }], ['rock', 1, 0.6, 2.2]] },
   { lv: 0, sp: 1.2, p: 0.75, d: [0.5, 13], hab: 'grass', f: [['grass', 1, 0.8, 1.6]] },
   { lv: 0, sp: 9, p: 0.25, d: [0.6, 190], hab: 'any', f: [['rock', 1, 0.8, 3.2]] },
@@ -209,8 +214,8 @@ const RULES = [
   { lv: 2, sp: -1.0, p: 0.45, d: [220, 1000], hab: 'cwc', f: [['cwctract', 1, -0.2, -0.5]] },
 ];
 // families that live in the sunlit zone stay drawn when the camera is above the water (seen through the shallows)
-const SHALLOW = new Set(['branch', 'table', 'brain', 'fan', 'soft', 'sponge', 'barrel', 'kelp', 'grass', 'rock', 'bommie', 'grove', 'meadow', 'reeftract']);   /* not the kelp canopy: it floats just under the surface and is seen from below (from above, the sea shader's own shallows show the bed) */
-const FAM_ZONE = { branch: [0, 40], table: [0, 40], brain: [0, 40], fan: [0, 200], soft: [0, 200], sponge: [0, 200], barrel: [0, 200], kelp: [0, 40], grass: [0, 15], rock: [0, 1000], cwc: [200, 1000], glass: [1000, 12000], cloud: [1000, 3300], seapen: [200, 6000], crinoid: [1000, 12000], nodules: [3500, 12000], chimney: [1500, 8000], tubeworm: [1500, 8000], bones: [600, 8000], bommie: [0, 40], grove: [0, 40], meadow: [0, 15], garden: [30, 200], mound: [200, 1000], deepgarden: [1000, 12000], ventfield: [1500, 8000], reeftract: [0, 40], canopy: [0, 40], cwctract: [200, 1000] };
+const SHALLOW = new Set(['branch', 'table', 'brain', 'fan', 'soft', 'sponge', 'barrel', 'kelp', 'grass', 'rock', 'head', 'stone', 'bommie', 'grove', 'meadow', 'reeftract']);   /* not the kelp canopy: it floats just under the surface and is seen from below (from above, the sea shader's own shallows show the bed) */
+const FAM_ZONE = { branch: [0, 40], table: [0, 40], brain: [0, 40], fan: [0, 200], soft: [0, 200], sponge: [0, 200], barrel: [0, 200], kelp: [0, 40], grass: [0, 15], rock: [0, 1000], head: [0, 40], stone: [0, 40], cwc: [200, 1000], glass: [1000, 12000], cloud: [1000, 3300], seapen: [200, 6000], crinoid: [1000, 12000], nodules: [3500, 12000], chimney: [1500, 8000], tubeworm: [1500, 8000], bones: [600, 8000], bommie: [0, 40], grove: [0, 40], meadow: [0, 15], garden: [30, 200], mound: [200, 1000], deepgarden: [1000, 12000], ventfield: [1500, 8000], reeftract: [0, 40], canopy: [0, 40], cwctract: [200, 1000] };
 export { FAM_ZONE, LIFE_TRI };
 
 const PT_S = { position: 3, aV: 3, aT: 2, aC: 3, aS: 1 };
@@ -296,6 +301,7 @@ export class SeaLife {
     const R = Math.max(P.R, 0.02), u = this.u, hM = (g.dispH ? g.dispH(R) : 2.3 * R / u), under = cam.position.y < SEA - 0.01;
     this.R = R; this.hM = hM; this.vis = vis; this.under = under; this.camD = Math.max(0, (SEA - cam.position.y) / u);
     { const fc = fog && fog.color, k = under && fc ? 1.2 * smoothstep(150, 1000, this.camD) : 0; U.uAmb.value.setRGB(k && fc.r * k, k && fc.g * k, k && fc.b * k); if (fc) U.uWat.value.copy(fc); U.uRim.value = under ? (LO ? 0.8 : 1) : 0; }
+    { const wu = this.world.waterMat && this.world.waterMat.uniforms, ga = this.world.shore ? this.world.shGale || 0 : (wu && wu.uGale && wu.uGale.value) || 0; U.uDay.value = (g.swim && g.swim.view && g.swim.view.night ? 0.12 : 1) * (1 - 0.6 * Math.min(1, ga)); }   /* moonlight, storm clouds */
     { const vw = g.swim && g.swim.view; U.uSunK.value = vw && vw.under && vw.sunK > 0 ? vw.sunK : 1; U.uAmbK.value = vw && vw.under && vw.ambK > 0 ? vw.ambK : 1; }   /* the dive view (js/swim.js) dims the scene's lights by the camera's depth; each shape here is lit by its own depth instead, so the dimming is undone, not doubled */   /* in the dark the shapes still read against the water: lit a little by the water's own colour (the dive view's fog, js/swim.js) */
     this.Rs = Math.min(vis * (under ? 1.0 : 0.6), 24 * R + 20 * u); this.lvNow = hM < 14 ? 0 : hM < 220 ? 1 : 2;
     this.lure(P, cam);
@@ -452,7 +458,7 @@ export class SeaLife {
         if (this.world.limit && Math.hypot(x, z) > this.world.limit * 1.02) continue;
         const d = this.depthAt(x, z); if (d < r.d[0] || d > r.d[1] || !this.biome(xr, zr, d, r.hab)) continue;
         if (r.vent) { this.vents.push({ x, y: SEA - d * u, z, lv: r.vent, t: 0, key: t.key, r: (r.vent === 3 ? 0.2 * this.hMq : 12) * u }); if (r.vent === 1) this.ventField(list, x, z, a, b, ri, t.key); if (r.vent === 1 || !r.f.length) continue; }
-        if (!r.f.length) continue;
+        if (!r.f.length) continue; if (r.head) { this.reefHead(list, r.f, xr, zr, d, a, b); continue; }
         let tw = 0; for (const f of r.f) tw += f[1]; let q = hash3(a, b, ri * 31 + 13) * tw, F = r.f[0]; for (const f of r.f) { q -= f[1]; if (q <= 0) { F = f; break; } }
         const o = F[4] || {}; if ((o.d0 && d < o.d0) || (o.d1 && d > o.d1)) continue; if (d < 3.4 && this.world.shore) continue;   /* SHORE: bare sand where the waves break */
         const h = hash3(a, b, ri * 31 + 17); let s = F[2] + (F[3] - F[2]) * h, sy = 1, y = SEA - d * u;
@@ -478,10 +484,24 @@ export class SeaLife {
     for (let i = 0; i < 6; i++) { const an = hash3(a, b, ri * 37 + i) * TAU, r = 12 * Math.sqrt(hash3(a, b, ri * 41 + i)), px = x + Math.cos(an) * r * this.u, pz = z + Math.sin(an) * r * this.u, d = this.depthAt(px, pz), s = 0.6 + 1.1 * hash3(a, i, ri); list.push('chimney', px, SEA - d * this.u, pz, an * 3, s * this.u, 1, i); if (i < 4) this.vents.push({ x: px, y: SEA - d * this.u + 6.3 * s * this.u, z: pz, lv: 1, t: 0, r: 0.6 * s * this.u, key }); }
     for (let i = 0; i < (LO ? 7 : 14); i++) { const an = hash3(a, b, ri * 43 + i) * TAU, r = 3 + 14 * Math.sqrt(hash3(a, b, ri * 47 + i)), px = x + Math.cos(an) * r * this.u, pz = z + Math.sin(an) * r * this.u, d = this.depthAt(px, pz); list.push('tubeworm', px, SEA - d * this.u, pz, an * 5, (0.8 + 0.8 * hash3(i, a, b)) * this.u, 1, i); }
   }
+  /** one head of a patch reef at real (xr, zr): the rock, the corals on it, smaller and closer together than those that stand alone, and rubble on the sand round it */
+  reefHead(list, fs, xr, zr, d, a, b) {
+    const u = this.u, R = Math.min(1.3 + 2.1 * hash3(a, b, 61) ** 1.5, (d - 1.2) / 1.1), th = hash3(a, b, 62) * TAU, sy = 0.75 + 0.6 * hash3(a, b, 63), y0 = SEA - d * u, c = Math.cos(th), s = Math.sin(th); if (R < 0.7) return;
+    list.push('head', xr * u, y0, zr * u, th, R * u, sy, (hash3(a, b, 64) * 7) | 0); let tw = 0; for (const f of fs) tw += f[1];
+    for (let i = 0, n = Math.round((LO ? 3 : 5) + (LO ? 2 : 4.5) * R * R * 0.6); i < n; i++) {   /* a spiral with some disorder: they crowd, but none stands in another */
+      const r = 0.93 * Math.sqrt((i + 0.6) / n), an = i * 2.39996 + 0.5 * hash3(a + i, b, 65), x = Math.cos(an) * r, z = Math.sin(an) * r; let q = hash3(a + i, b, 66) * tw, F = fs[0]; for (const f of fs) { q -= f[1]; if (q <= 0) { F = f; break; } } if (F[4] && F[4].d0 && d < F[4].d0) F = fs[0];
+      list.push(F[0], (xr + (x * c + z * s) * R) * u, y0 + (headY(x, z) * sy * R - 0.05) * u, (zr + (z * c - x * s) * R) * u, hash3(a, b + i, 67) * TAU, (F[2] + (F[3] - F[2]) * hash3(a + i, b, 68) ** 1.4) * u, 1, (hash3(a, b + i, 69) * 64) | 0); }
+    for (let i = 0; i < (LO ? 2 : 6); i++) { const an = hash3(a + i, b, 71) * TAU, r = R * (0.95 + 0.55 * hash3(a, b + i, 72)), x = (xr + Math.cos(an) * r) * u, z = (zr + Math.sin(an) * r) * u; list.push('stone', x, this.world.heightAt(x, z) - 0.03 * u, z, an * 3, (0.12 + 0.4 * hash3(a + i, b, 73) ** 2) * u, 0.7, i); }
+  }
   /* SPEED: from above the water only the tiles of bed that can be seen through the surface are drawn. At a glancing angle (under 5 degrees: from a street, from a beach far away) the sea is a mirror over
      metres of water and shows nothing of its bed; what lies outside the view is left out too, with a margin that covers a quick turn between two looks (ten a second). Under water nothing is left out */
   seen(cam, dt) {
-    if (this.under) { if (this.sig !== 0) { this.sig = 0; for (const t of this.tiles.values()) t.off = false; this.rebuild(); } return; }
+    if (this.under) {   /* under water: what the view (with a margin for a quick turn) or the haze hides is left out piece by piece (hid), asked again when the lens has moved or turned a little */
+      const e = cam.matrixWorld.elements, p = cam.position, q = this.uv || (this.uv = { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, half: 0, vm: 0, k: 0 }), st = 2 * this.u + 0.5 * this.R, k = UW.uUw.value.w;
+      if (this.sig === 0 && Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < st && -(e[8] * q.fx + e[9] * q.fy + e[10] * q.fz) > 0.993 && Math.abs(k - q.k) <= 0.15 * q.k) return;
+      q.x = p.x; q.y = p.y; q.z = p.z; q.fx = -e[8]; q.fy = -e[9]; q.fz = -e[10]; q.vm = 1.5 * st; q.k = k; q.half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect || 1.6)) + 0.42;
+      this.sig = 0; for (const t of this.tiles.values()) t.off = false; this.rebuild(); return;
+    }
     this.shoal = !!this.world.far && !this.world.def; this.seenT = (this.seenT || 0) - dt; if (this.seenT > 0 && this.sig) return; this.seenT = 0.1;
     const e = cam.matrixWorld.elements, cx = cam.position.x, cy = cam.position.y - SEA, cz = cam.position.z, fx = -e[8], fy = -e[9], fz = -e[10], tv = Math.tan(cam.fov * Math.PI / 360), half = Math.atan(tv * Math.hypot(1, cam.aspect || 1.6)) + 0.35, rT = 0.75 * (this.tT || this.tileM(this.lv));
     /* first island: how much of the bed comes through is worked out piece by piece (rebuild), again when the lens has moved by an eighth of its height, a little early: the limit is far below what the eye can see */
@@ -498,15 +518,21 @@ export class SeaLife {
    *  vm: how far the lens may move before this is asked again */
   through(x, y, z, r) {
     const d = SEA - y, W = this.world; if (d <= 0.2 || !W.shore) return true; /* the old sea (low levels) is clear enough to see them, and has few */ const h = Math.max(0.1, Math.hypot(x - this.vx, z - this.vz) - r - this.vm), cy = this.vy + this.vm, D = Math.hypot(h, cy), e = 1 - cy / D, e4 = e * e * e * e, F = 0.02 + 0.98 * e4 * e, w = W.shore ? W.shore.w : 0, U = W.waterMat.uniforms.uU.value || 1;
-    const T = Math.max(w > 0 ? Math.exp(-0.5 * d * (1.05 + 9 * e4)) * (1 - F) : 0, w < 1 ? 0.71 * Math.exp(-0.62 * d / U) * (1 - 0.6 * F) * (U > 1.4 ? 0.25 : 1) /* from the height of a giant the patches have the colour of the water over them: measured, nothing is missed */ : 0); return T * Math.min(1, r / D / 0.01) > (this.faint ?? 0.1);
+    const T = Math.max(w > 0 ? Math.exp(-0.5 * d * (1.05 + 9 * e4)) * (1 - F) : 0, w < 1 ? 0.71 * Math.exp(-0.62 * d / U) * (1 - 0.6 * F) * (U > 1.4 ? 0.25 : 1) /* from the height of a giant the patches have the colour of the water over them: measured, nothing is missed */ : 0); return T * Math.min(1, r / D / 0.01) > (this.faint ?? 0.03);
+  }
+  /** under water: is a piece (radius r) outside the view, or lost in the haze (the same law as uwFog in js/deepblue.js; a piece only a few pixels wide goes sooner)? */
+  hid(x, y, z, r) {
+    const q = this.uv, dx = x - q.x, dy = y - q.y, dz = z - q.z, l = Math.hypot(dx, dy, dz), D = l - r - q.vm; if (D <= 0) return false;
+    if (Math.exp(-1.25 * Math.pow(D * q.k, 1.45)) * Math.min(1, r / D / 0.008) < (this.faintU ?? 0.04)) return true;
+    return Math.acos(clamp((dx * q.fx + dy * q.fy + dz * q.fz) / l, -1, 1)) > q.half + Math.asin(Math.min(1, (r + q.vm) / l));
   }
   rebuild() {
     const tiles = [...this.tiles.values()].filter((t) => t.done).sort((a, b) => a.d - b.d), F = this.fam;
-    for (const k in F) F[k].n = 0; const cut = !this.under && this.shoal && this.vx !== undefined;
+    for (const k in F) F[k].n = 0; const cut = !this.under && this.shoal && this.vx !== undefined, wet = this.under && !!this.uv;
     for (const t of tiles) {
       const L = t.list; if (!L || t.off) continue;
       for (let i = 0; i < L.length; i += 8) {
-        const f = F[L[i]]; if (!f || f.n >= f.cap) continue; const s = L[i + 5]; if (cut && !this.through(L[i + 1], L[i + 2] + 0.7 * (f.top > 0 ? f.top : 0) * s, L[i + 3], s * (f.rad || (f.rad = (f.mesh.geometry.boundingSphere || (f.mesh.geometry.computeBoundingSphere(), f.mesh.geometry.boundingSphere)).radius)))) continue;
+        const f = F[L[i]]; if (!f || f.n >= f.cap) continue; const s = L[i + 5]; if (cut || wet) { const r = s * (f.rad || (f.rad = (f.mesh.geometry.boundingSphere || (f.mesh.geometry.computeBoundingSphere(), f.mesh.geometry.boundingSphere)).radius)); if (cut ? !this.through(L[i + 1], L[i + 2] + 0.7 * (f.top > 0 ? f.top : 0) * s, L[i + 3], r) : this.hid(L[i + 1], L[i + 2] + 0.5 * (f.top > 0 ? f.top : 0) * s, L[i + 3], r)) continue; }
         _e.set(0, L[i + 4], 0, 'YXZ'); _q.setFromEuler(_e); _p.set(L[i + 1], L[i + 2], L[i + 3]); _s.set(s, s * L[i + 6], s); _m4.compose(_p, _q, _s);
         f.mesh.setMatrixAt(f.n, _m4); f.mesh.setColorAt(f.n, f.tint[L[i + 7] % f.tint.length]); f.n++;
       }
@@ -526,10 +552,10 @@ export class SeaLife {
     if (A && Math.hypot(cx - A.x, cz - A.z) < A.E * 0.18 && E < A.E * 1.25 && E > A.E * 0.8) return;
     const cs = (2 * E) / (N - 1), x0 = Math.round(cx / cs) * cs - E, z0 = Math.round(cz / cs) * cs - E, W = this.world, u = this.u, g = fl.geometry, P = g.attributes.position.array, Nn = g.attributes.normal.array, C = g.attributes.color.array, hs = this._hs || (this._hs = new Float32Array(N * N));
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) hs[j * N + i] = W.heightAt(x0 + i * cs, z0 + j * cs);
-    const off = 0.08 * cs + 0.05 * u;
+    const off0 = 0.08 * cs + 0.05 * u, first = !W.def;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = j * N + i, h = hs[k], hx = hs[j * N + Math.min(N - 1, i + 1)] - hs[j * N + Math.max(0, i - 1)], hz = hs[Math.min(N - 1, j + 1) * N + i] - hs[Math.max(0, j - 1) * N + i], nx = -hx / (2 * cs), nz = -hz / (2 * cs), nl = Math.hypot(nx, 1, nz);
-      const x = x0 + i * cs, z = z0 + j * cs; P[k * 3] = x; P[k * 3 + 1] = h - off; P[k * 3 + 2] = z; Nn[k * 3] = nx / nl; Nn[k * 3 + 1] = 1 / nl; Nn[k * 3 + 2] = nz / nl;
+      const x = x0 + i * cs, z = z0 + j * cs; P[k * 3] = x; P[k * 3 + 1] = h - (first ? off0 * clamp(1 - (SEA - h - 1.2) / 0.8, 0.06, 1) /* where the ground of the first island is left out (js/beach.js) it lies at the true height, or everything on the bed would float */ : off0); P[k * 3 + 2] = z; Nn[k * 3] = nx / nl; Nn[k * 3 + 1] = 1 / nl; Nn[k * 3 + 2] = nz / nl;
       const d = (SEA - h) / u, st = 1 - 1 / nl, mo = hash3(Math.floor(x / u / 3), Math.floor(z / u / 3), 5) * 0.16 - 0.08;
       if (d < 0) _c.set(0xc8b890); else if (d < 60) _c.set(0xe2d4aa).lerp(_tmpC.set(0xb8aa88), d / 60); else if (d < 1000) _c.set(0xb8aa88).lerp(_tmpC.set(0x7a7064), (d - 60) / 940); else if (d < 5000) _c.set(0x7a7064).lerp(_tmpC.set(0x5a4e44), (d - 1000) / 4000); else _c.set(0x5a4e44).lerp(_tmpC.set(0x6a6460), Math.min(1, (d - 5000) / 4000));
       if (st > 0.25) _c.lerp(_tmpC.set(0x4a4642), Math.min(1, (st - 0.25) * 2.5));

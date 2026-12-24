@@ -30,3 +30,16 @@ Hunted: never. Seen: never. "Close calls 0". From 8 R (18 m tall, reached before
 | Point | Files | What |
 | --- | --- | --- |
 | 1 | js/escape.js, js/survivor.js | When nothing has happened for 60 / 36 / 20 s (Wary, Hungry, Relentless) one monster catches the scent and searches near the person ("SEARCHING · 33 m" on its plate). Only what it sees starts a hunt; it stands and roars 1.5 s first and runs 8.7 m/s after you at most. They grow toward a limit that rises with the clock (R 9 at the end) instead of to 200 m. Ways out: car alarm (E), flares (Q; two, more in police cars, ambulances, fire engines), manholes (E; not on Low and phones, which have no lids). |
+| 2, 6 | js/instinct.js, js/ai.js | After a while of eating a rival picks somebody (grudge, hurt, near, beatable; also other rivals) and goes there. SKRITCH nearly always and DEEPMAW often by ambush: crouched behind a house beside your way, off the map ("OUT OF SIGHT"), then the jump. Hurt and out of your sight it slips off the map. Blows, falls, limbs and stolen prizes add to a grudge; a full one is said out loud and brings it back. GORMAUL is quick to take offence, SKRITCH greedy. How your duels against each species ended is remembered (dm_rivals). |
+| 3, 4 | js/events.js | One thing at a time, a pause of 34 to 56 s between: a glowing core in a street (eaten: faster growth for 24 s, health, powers; rivals run for it too), a bounty on a worn-out or outgrown rival, a dare against the clock. Pin, map, line under the clock. `?event=prize`, `bounty` or `dare` brings one after five seconds. |
+| 5 | js/medals.js, js/combo.js | Three stars a match, all three named on the end card, also the missed ones; the best result stands on the mode's button; Duel shows your tally against that species. |
+| 7 | js/ui.js | Free Play: fighting after 2:00 by default and the rivals 420 m along the shore ("After 3 to 5 min" is the old way). |
+
+## The same matches afterwards (one each, the pilot now runs for a core; the spread between matches is large, so read these as examples)
+| Mode | Before | After |
+| --- | --- | --- |
+| Duel, longest stretch with nothing said and nobody near | 17 s | 24 and 28 s |
+| Free Play, the same | 68 s | 42 s |
+| Free Play, seconds within 12 body lengths of a rival, minutes 3 / 4 / 5 | 0 / 24 / 32 | 61 / 59 / 34 |
+| Feast, longest quiet stretch | 87 s | 27 to 33 s |
+| Feast, island eaten after | 9:08 | 8:13 and 7:29 |
