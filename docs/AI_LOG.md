@@ -1442,3 +1442,12 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Tests on this code, exit 0: sealife, smoke, ocean, tris, dive, shore, mobile.
 - Picture docs/art/r33/sea_fish.jpg: the same twelve kinds before (top) and after.
 - Not verified: how they swim, by eye in motion; the lens rule in motion (an animal may slide aside); Low's models by eye; tiers 1 and up; the kinds of the deep in their own light.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 9: checks of the culling; foam at sunset, night and in a storm
+- js/shore.js: one function for the light on foam (sfWhite) for both seas: half of the cast of a red sky, brighter in a gale, more cover on the breakers in a gale. The Medium sea read uGale, which is 0 on the first island, so its foam never got the storm; it reads the gale of the shore now. At night in a storm Medium's foam is lifted, High's needs no lift.
+- js/sealife.js: what is too faint to be seen through the surface is left out from 0.1 on Medium, from 0.03 on High and Ultra (new).
+- The culling, same frame with and without it, pixels of 518,400 that differ by more than 10 / 25 of 255: Medium at sunset, night and in a storm at most 138 / 0. High before this change 3796 / 650 looking straight down at R 1; with 0.03: 337 / 0, triangles 598 k to 96 k.
+- In motion (walk at R 1, swim at R 2, R 8, turning all the time, five moments each, the list as the game holds it then): Medium at most 295 / 1, High at most 283 / 15. So no popping that could be seen.
+- Tests on this code, exit 0: shore, smoke, sealife, waterfx, mobile.
+- Picture: docs/art/r33/sea_foam.jpg (top left before; then day, sunset on High, night, storm on Medium and High, night storm on Medium and High).
+- Not verified: the cost of this step by measurement (a few multiplications per vertex on Medium, per pixel on High); a real GPU.
+- Found, open: under water a fine woven grid lies on the sand.
