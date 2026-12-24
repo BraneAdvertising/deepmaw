@@ -9,7 +9,7 @@ namespace Deepmaw;
 public partial class ChaseCamera : Camera3D
 {
     Monster who; readonly RandomNumberGenerator rnd = new();
-    public float Yaw, Pitch = 0.24f, Zoom = 1; float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; public Monster Who => who;
+    public float Yaw, Pitch = 0.24f, Zoom = 1; float arm, shake, room = 1, calm, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; public Monster Who => who;
     /// <summary>0..1: it stands before the one it follows instead of behind (entrance, end of a match); steering is not touched. Round: which way it goes there, 1 or -1.</summary>
     public float Ahead, Round = 1; Vector3 target; bool first = true;
     /// <summary>Set by scenes other than Main (online).</summary>
@@ -54,7 +54,7 @@ public partial class ChaseCamera : Camera3D
         var goal = p + Vector3.Up * 1.35f * r + Fight.Shift; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); first = false; var town = Houses ?? (GetParent() as Main)?.World.Town; Find(town, yaw, tilt, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
         var dir = Way(yaw + swing, tilt + lift);
         // a house between the hero and the eye: come closer at once, go back slowly
-        float free = Math.Max(Least(r), Free(town, target, dir)); room = free < room ? start ? free : Num.Damp(room, free, 14, dt) : Num.Damp(room, free, 1.6f, dt); var pos = target + dir * arm * room;
+        float free = Math.Max(Least(r), Free(town, target, dir)); calm = free < room - 0.02f ? 0 : calm + dt; room = free < room ? start ? free : Num.Damp(room, free, 14, dt) : calm > 1.5f ? Num.Damp(room, free, 1.1f, dt) : room; /* goes back only when the way has been free for a while: past door posts and corners it would pump */ var pos = target + dir * arm * room;
         // while it breathes fire the eye goes over a shoulder, and the point it looks at goes along: the ray is seen beside the head and one still aims the same way
         bool fire = who.Alive && who.Powers.Active(Power.Ray); aside = Num.Damp(aside, fire ? 1 : 0, fire ? 5 : 2, dt); if (aside > 0.01f) { var right = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); if (aside < 0.1f && (town != null || Shut != null)) { var q = pos + right * 1.5f * r; hand = Solid(town, q.X, q.Y, q.Z) ? -1 : 1; } var by = right * hand * 1.25f * r + Vector3.Up * 0.55f * r; look = aside * by; pos += look; } else look = Vector3.Zero;
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), over = 0.06f * arm + 0.1f; dip = start ? who.Hidden ? 1 : 0 : Num.Damp(dip, who.Hidden ? 1 : who.Sunk > 0.6f * r ? dip : 0, 2.5f, dt); /* it follows a diver down, and stays over the water else */ float keep = Math.Max(ground, 0) + over, below = Math.Max(ground + over, Math.Min(pos.Y, -0.5f * r));
@@ -103,7 +103,7 @@ public partial class ChaseCamera : Camera3D
     {
         if ((think -= dt) <= 0)
         {
-            think = 0.15f; float need = Math.Min(1, Least(r) + 0.12f), best = -1e9f, s0 = toSwing, l0 = toLift; if (Free(t, target, Way(yaw, Pitch)) >= need && Crowded(Way(yaw, Pitch)) < (s0 == 0 && l0 == 0 ? 0.25f : 0.1f) && Boarded(t, Way(yaw, Pitch), 1, r) == 0) toSwing = toLift = 0;
+            think = 0.15f; float need = Math.Min(1, Least(r) + Num.Lerp(0.34f, 0.12f, Num.Smooth(1.6f, 4, r))) /* a small one, with streets round it, looks for room sooner */, best = -1e9f, s0 = toSwing, l0 = toLift; if (Free(t, target, Way(yaw, Pitch)) >= need && Crowded(Way(yaw, Pitch)) < (s0 == 0 && l0 == 0 ? 0.25f : 0.1f) && Boarded(t, Way(yaw, Pitch), 1, r) == 0) toSwing = toLift = 0;
             else for (int k = 0; k < 4; k++) for (int i = -3; i <= 3; i++)
                 {
                     float s = i * 0.35f, l = Math.Clamp(Pitch + k * 0.34f, Pitch, Math.Max(Pitch, 1.35f)) - Pitch, f = Free(t, target, Way(yaw + s, Pitch + l)), v = -2.2f * Crowded(Way(yaw + s, Pitch + l)) - 2 * Boarded(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) + (f > 0.3f && Sees(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) ? 0 : -1.5f) + 5 * Math.Min(f, need) + 0.4f * f - 0.55f * s * s - 1.3f * l * l /* a little of both rather than straight down */ - 0.35f * (MathF.Abs(s - s0) + MathF.Abs(l - l0)); if (v > best) { best = v; toSwing = s; toLift = l; }
