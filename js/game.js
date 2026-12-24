@@ -213,9 +213,9 @@ export class Game {
     });
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     // touch devices: window blur must NOT pause (iOS fires it for notification banners / Control Centre); desktop behaviour unchanged
-    window.addEventListener('blur', () => { this.keys = {}; if (!this.touchMode && this.state === 'play' && !this.paused) this.setPaused(true); });
+    window.addEventListener('blur', () => { this.keys = {}; this.mouse.down = 0; if (!this.touchMode && this.state === 'play' && !this.paused) this.setPaused(true); });
     // leaving the page (app switch, lock screen, tab hidden) always pauses, clears every held key/finger and stops the breath loop
-    const away = () => { this.keys = {}; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
+    const away = () => { this.keys = {}; this.mouse.down = 0; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); window.addEventListener('pagehide', away);
     const cv = this.canvas;
     document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was /* a capture that never came about is not a release: the click that asked for it opened the pause menu */ && !this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
@@ -228,7 +228,7 @@ export class Game {
     });
     window.addEventListener('mouseup', (e) => {
       if (this.touchMode) return;
-      if (this.state !== 'play') return; this.mouse.down &= ~(1 << e.button);
+      this.mouse.down &= ~(1 << e.button); /* also in a menu: a button let go there stayed down in the next match */ if (this.state !== 'play') return;
       if (!this.mouse.locked && e.button === 0 && this.mouse.moved < 5 && !this.paused && this.player) this.player.in.bite = true;
     });
     window.addEventListener('mousemove', (e) => {
@@ -361,7 +361,7 @@ export class Game {
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
-    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
+    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.clash = null; /* a beam clash holds two monsters of the old match and its long pause */ this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
       const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : rv && cfg.mode === 'duel' && cfg.apart > 0 && this.tier === 0 ? cfg.apart / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
@@ -420,7 +420,7 @@ export class Game {
     if (this.hud.feel) this.hud.feel.tier(this, m, R, arr); else if (arr.length) { this.hud.toast('YOU GROW', 'Now edible: ' + arr.slice(0, 4).map((x) => x[0]).join(', '), 'tier'); this.audio.play('tier', null, null, 1); }
     m._prevR = R;
   }
-  onBuildingGone(b, m) { this.stats.bldgs++; this.hud.feel?.bld(this, b, m); if (b.ny >= 14 && m && m.isPlayer) this.hud.toast('TOWER DEVOURED', `${b.ny} floors reduced to rubble`, 'tier'); }
+  onBuildingGone(b, m) { if (b.goneT) return; b.goneT = true; /* a tower that falls is reported when it breaks off and again when it lands: one building, one call */ this.stats.bldgs++; this.hud.feel?.bld(this, b, m); if (b.ny >= 14 && m && m.isPlayer) this.hud.toast('TOWER DEVOURED', `${b.ny} floors reduced to rubble`, 'tier'); }
   onCollapse(b, n) { siegeFall(this, b, n); this.stats.collapses++; if (n > 600 && this.player && Math.hypot(this.player.x - b.cx, this.player.z - b.cz) < 400) this.hud.banner && this.hud.banner('STRUCTURAL COLLAPSE'); }
   crush(e, m) { this.ents.remove(e); if (!e.chunk && !e.k.sea) this.eatenMass += e.mass;   /* sea life is not world progress */ { const sk = skR(m ? m.R : 1.1); if (e.size > 0.15 * sk) this.fx.dust(e.x, e.y, e.z, Math.max(0.6 * sk, e.size), 1); } }   // ---- SMALL START ---- dust minimum scales with a small monster
   // two atomic beams that cross: a knot of light grows where they meet, then an atomic explosion injures everything inside its radius (both monsters included)
@@ -816,7 +816,7 @@ export class Game {
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
     this.governor = new Governor({ levels: n, ks, vsyncMs: mob ? 1000 / this.displayHz : 1000 / 60, floor, start: Math.min(start, floor), onChange: (lvl, dir, why) => this.onGovChange(lvl, dir, why), ...(mob ? {} : { downFactor: 1.75, upFactor: 1.15, cpuFactor: 99, upCpuFactor: 99, holdAgain: 30, memory: 1200, banBase: 90, banMax: 1200 /* SPEED: a level that failed is left alone for longer: half the changes on a borderline machine (tools/dev/gov_sim.mjs) */ }) });   // desktop ladder only changes the pixel ratio (GPU): a JS-heavy frame that still makes 60 fps must not cost resolution
-    this.governor.cap = this.capMs || 0;
+    this.governor.cap = this.userCap || 0;   /* the player's own frame limit (js/prefs.js) outlives a new governor */
     this.prFactor = 1; this.applyLevelState();
   }
   onDisplayHz(ms) { this.setDisplayHz(snapHz(ms)); }
