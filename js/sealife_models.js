@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { Model, def, KINDS } from './kinds.js';
 import { LO } from './model_fx.js';
 import { RNG } from './util.js';
+import { pad, FEW } from './fishbody.js';
+import { FAUNA } from './seafauna.js';
 
 export const FLAP = -1, PULSE = -2, SWAY = -3;
 const SEG = LO ? 6 : 9, SEG2 = LO ? 5 : 7, Z0 = [0, 0, 0, 0], PI = Math.PI, H = PI / 2;
@@ -32,18 +34,17 @@ const fin = (m, a, b, c, col, o) => m.tri(a, b, c, col, o).tri(a, c, b, col, o);
 const B = (fn) => (m) => { m.fx = Z0; fn(m); };
 /** append the vertices of model s to model d, turned by ry about y (and rx about x), scaled by k, moved to (x, y, z); tint multiplies the colours */
 export function appendXf(d, s, x, y, z, ry, k, rx = 0, tint = null) {
-  const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), tr = tint ? new THREE.Color(tint) : null;
+  const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), tr = tint ? new THREE.Color(tint) : null, dq = pad(d), sq = pad(s);
   for (let i = 0, n = nv(s); i < n; i++) {
     let px = s.p[i * 3], py = s.p[i * 3 + 1], pz = s.p[i * 3 + 2], nx = s.n[i * 3], ny = s.n[i * 3 + 1], nz = s.n[i * 3 + 2];
     let t = py * cx - pz * sx; pz = py * sx + pz * cx; py = t; t = ny * cx - nz * sx; nz = ny * sx + nz * cx; ny = t;
     d.p.push(x + k * (px * cy + pz * sy), y + k * py, z + k * (-px * sy + pz * cy)); d.n.push(nx * cy + nz * sy, ny, -nx * sy + nz * cy);
-    d.c.push(s.c[i * 3] * (tr ? tr.r : 1), s.c[i * 3 + 1] * (tr ? tr.g : 1), s.c[i * 3 + 2] * (tr ? tr.b : 1)); d.f.push(s.f[i * 4], s.f[i * 4 + 1] * k, s.f[i * 4 + 2], s.f[i * 4 + 3] >= 0 ? s.f[i * 4 + 3] / k : s.f[i * 4 + 3]);
+    d.c.push(s.c[i * 3] * (tr ? tr.r : 1), s.c[i * 3 + 1] * (tr ? tr.g : 1), s.c[i * 3 + 2] * (tr ? tr.b : 1)); dq.push(sq[i * 3], sq[i * 3 + 1], sq[i * 3 + 2]); d.f.push(s.f[i * 4], s.f[i * 4 + 1] * k, s.f[i * 4 + 2], s.f[i * 4 + 3] >= 0 ? s.f[i * 4 + 3] / k : s.f[i * 4 + 3]);
   }
   return d;
 }
 
 // ------------------------------------------------------------------------------------------------ fish
-let FEW = false;   /* building a whole school as one model: every fish of it with fewer faces */
 const _hx = new Map(), rgb = (h) => { let c = _hx.get(h); if (!c) { const k = new THREE.Color(h); if (_hx.size > 6000) _hx.clear(); _hx.set(h, (c = [k.r, k.g, k.b])); } return c; };
 /** a smooth surface P(u, v) -> [x, y, z], u and v 0..1 in nu x nv cells, smooth normals from its own slope; col(x, y, z, u, v) -> hex. o.flip: the other side is the outside; o.both: seen from both sides (fins); o.ring: u closes on itself */
 function surf(m, nu, nv, P, col, o = {}) {
@@ -61,7 +62,7 @@ const prof = (t, sm, pd, k) => (t < sm ? Math.pow(Math.sin((H * t) / sm), k) : p
 /** a fish of length L (forward +z): o = { h, w (height / width as fractions of L), back, belly, fin, pat(x, y, z, L, H) -> colour, tail 'fork'|'round'|'lyre'|'shark'|'none',
  *  dors (dorsal height, fraction of H), eye (size), beat (tail beats / s), flex, dots: [[x, y, z, r, colour, glow] in L units], extra(m, L, H, W) } */
 function fishM(m, L, o) {
-  const Hh = L * (o.h || 0.28), W = L * (o.w || 0.16), i0 = nv(m), back = o.back, belly = o.belly ?? 0xf2f6f8, fc = o.fin ?? back, lo = LO || FEW, sml = L < 0.36, na = lo ? 6 : sml ? 8 : 12, nz = lo ? 6 : sml ? 8 : 13, tl = o.tail || 'fork', deep = (o.h || 0.28) > 0.42, sharky = tl === 'shark';
+  const Hh = L * (o.h || 0.28), W = L * (o.w || 0.16), i0 = nv(m), back = o.back, belly = o.belly ?? 0xf2f6f8, fc = o.fin ?? back, lo = LO || FEW.on, sml = L < 0.36, na = lo ? 6 : sml ? 8 : 12, nz = lo ? 6 : sml ? 8 : 13, tl = o.tail || 'fork', deep = (o.h || 0.28) > 0.42, sharky = tl === 'shark';
   const sm0 = o.sm ?? (deep ? 0.42 : sharky ? 0.38 : 0.36), pd = Math.min(0.42, Math.max(0.1, 0.06 / (o.h || 0.28))), z0 = 0.46 * L, z1 = -0.385 * L, kk = o.blunt ?? (deep ? 0.9 : sharky ? 0.72 : 0.68), Pf = (t) => prof(Math.min(1, Math.max(0, t)), sm0, pd, kk), at = (z) => Pf((z0 - z) / (z0 - z1)), mid = (t) => (deep ? 0 : (sharky ? 0.05 : -0.03) * Hh * Math.sin(PI * t));
   const skin = (x, y, z) => { const t = y / Hh + 0.5, p = o.pat ? o.pat(x, y, z, L, Hh) : null; let c = p ?? mix(belly, back, sm(sharky ? 0.4 : 0.3, sharky ? 0.52 : 0.72, t)); if (Math.abs(z - (0.215 + 0.045 * Math.cos((4 * y) / Hh)) * L) < 0.016 * L && Math.abs(y) < 0.3 * Hh) c = mix(c, 0x000000, 0.3); /* the gill cover */ return c; };
   body(m, z0, z1, (t) => { const k = Pf(t); return [0.5 * W * Math.pow(k, 1.15) * (t > sm0 ? 1 - 0.55 * sm(sm0, 1, t) : 1), 0.5 * Hh * k, 0.5 * Hh * k, mid(t)]; }, skin, na, nz);
@@ -84,7 +85,6 @@ function fishM(m, L, o) {
 }
 /** dots: n photophores in a row along the belly (lanternfish, hatchetfish, dragonfish) */
 const row = (n, y, c, r = 0.022, g = 2.4, x = 0.42) => { const a = []; for (let i = 0; i < n; i++) { const z = 0.3 - (0.62 * i) / Math.max(1, n - 1); for (const s of [-1, 1]) a.push([s * x, y, z, r, c, g]); } return a; };
-const band = (z0, z1, c) => (x, y, z, L) => (z > z0 * L && z < z1 * L ? c : null);
 
 // ------------------------------------------------------------------------------------------------ the kinds (edible, category 'life')
 /** every sea creature kind: name -> { zone data for js/sealife.js } */
@@ -95,34 +95,19 @@ const sp = (key, name, build, o) => {
 };
 // o: L real length (m) | d [min, max] depth it swims at (m) | floor: minimum floor depth (m) under it | hab: 'reef' | 'kelp' | 'open' | 'bottom' | 'any'
 //    n [min, max] group size | spd body lengths / s | w abundance weight | glow | ball: the kind that stands for a whole school once the fish are specks
-const pat = {
-  chromis: (x, y, z, L, Hh) => (y > 0.25 * Hh ? 0x2c8ad8 : null),
-  anthias: (x, y, z, L, Hh) => (Math.abs(y + 0.05 * Hh) < 0.06 * Hh && z > 0 ? 0xffe060 : null),
-  butter: (x, y, z, L, Hh) => (z > 0.24 * L && z < 0.32 * L ? 0x141414 : z < -0.22 * L && y > 0 ? 0x141414 : null),
-  clown: (x, y, z, L) => (Math.abs(z - 0.26 * L) < 0.04 * L || Math.abs(z) < 0.045 * L || Math.abs(z + 0.27 * L) < 0.03 * L ? 0xffffff : null),
-  tang: (x, y, z, L, Hh) => (y > 0.05 * Hh && z < 0.2 * L && z > -0.25 * L && Math.abs(y - 0.25 * Hh) < 0.12 * Hh + 0.1 * Math.sin(z * 14 / L) * Hh ? 0x0a1230 : null),
-  parrot: (x, y, z, L, Hh) => (Math.abs(y) < 0.1 * Hh && z > 0.1 * L ? 0xff7ab0 : (Math.sin(z * 24 / L) > 0.6 ? 0x3ac8a8 : null)),
-  grouper: (x, y, z, L) => (Math.sin(x * 40 / L + 1.3) * Math.sin(z * 31 / L) > 0.45 ? 0x4a3420 : null),
-  barra: (x, y, z, L, Hh) => (y > 0 && Math.sin(z * 30 / L) > 0.55 ? 0x3a4652 : null),
-  sardine: (x, y, z, L, Hh) => (y > 0.02 * Hh && y < 0.12 * Hh && Math.sin(z * 40 / L) > 0.7 ? 0x101820 : null),
-  tuna: (x, y, z, L, Hh) => (Math.abs(y) < 0.05 * Hh ? 0x8aa8c0 : null),
-  wshark: (x, y, z, L, Hh) => (y > -0.1 * Hh && Math.sin(x * 70 / L) * Math.sin(z * 60 / L) > 0.72 ? 0xe8eef2 : null),
-  garibaldi: null,
-  rock: (x, y, z, L) => (Math.sin(z * 34 / L) * Math.sin(y * 30 / L + 1) > 0.4 ? 0xb83a28 : null),
-};
-sp('chromis', 'Chromis', (m) => fishM(m, 0.08, { h: 0.38, w: 0.16, back: 0x4fd6c8, belly: 0xc8fff4, fin: 0x6fe0e0, pat: pat.chromis, beat: 7, eye: 0.07 }), { L: 0.08, d: [1, 30], hab: 'reef', n: [14, 26], spd: 2.5, w: 4, ball: 'reefball' });
-sp('anthias', 'Anthias', (m) => fishM(m, 0.1, { h: 0.34, w: 0.15, back: 0xff6a3c, belly: 0xffb0a0, fin: 0xff4fa0, pat: pat.anthias, tail: 'lyre', beat: 6, eye: 0.07 }), { L: 0.1, d: [3, 45], hab: 'reef', n: [12, 24], spd: 2.4, w: 4, ball: 'reefball' });
-sp('butterfly', 'Butterflyfish', (m) => fishM(m, 0.15, { h: 0.72, w: 0.12, back: 0xffe02a, belly: 0xfff4c0, fin: 0xffd010, pat: pat.butter, tail: 'round', dors: 0.25, beat: 4, eye: 0.06 }), { L: 0.15, d: [1, 25], hab: 'reef', n: [2, 4], spd: 1.6, w: 2 });
-sp('clown', 'Clownfish', (m) => fishM(m, 0.1, { h: 0.4, w: 0.18, back: 0xff7a10, belly: 0xffa040, fin: 0xff6a00, pat: pat.clown, tail: 'round', beat: 6, eye: 0.08 }), { L: 0.1, d: [1, 15], hab: 'reef', n: [2, 4], spd: 1.5, w: 2 });
-sp('tang', 'Blue tang', (m) => fishM(m, 0.25, { h: 0.62, w: 0.12, back: 0x2a5cff, belly: 0x5a8cff, fin: 0x1a3ad0, pat: pat.tang, tail: 'fork', dors: 0.18, beat: 3.5, eye: 0.06, tailC: 0xf0c418 }), { L: 0.25, d: [2, 35], hab: 'reef', n: [4, 9], spd: 1.8, w: 2.5 });
-sp('parrot', 'Parrotfish', (m) => fishM(m, 0.5, { h: 0.34, w: 0.17, back: 0x22b89a, belly: 0x8ae8d0, fin: 0xff6aa8, pat: pat.parrot, tail: 'lyre', beat: 2.5, eye: 0.04 }), { L: 0.5, d: [2, 30], hab: 'reef', n: [1, 4], spd: 1.2, w: 1.4, mass: 0.4 });
-sp('grouper', 'Grouper', (m) => fishM(m, 1.1, { h: 0.3, w: 0.2, back: 0x7a5a38, belly: 0xc8a880, fin: 0x6a4a30, pat: pat.grouper, tail: 'round', beat: 1.5, eye: 0.035 }), { L: 1.1, d: [5, 80], hab: 'reef', n: [1, 1], spd: 0.6, w: 0.6, mass: 0.45 });
-sp('barracuda', 'Barracuda', (m) => fishM(m, 1.3, { h: 0.13, w: 0.1, back: 0x8a9aa8, belly: 0xeef2f4, fin: 0x5a6a78, pat: pat.barra, tail: 'fork', dors: 0.6, beat: 2.5, eye: 0.03 }), { L: 1.3, d: [2, 70], hab: 'open', n: [5, 12], spd: 1.1, w: 0.8, mass: 0.25 });
-sp('sardine', 'Sardines', (m) => fishM(m, 0.2, { h: 0.2, w: 0.12, back: 0x3a78b0, belly: 0xf4f8fc, fin: 0x9ab0c8, pat: pat.sardine, beat: 6, eye: 0.06, dors: 0.3 }), { L: 0.2, d: [1, 90], hab: 'open', n: [30, 55], spd: 2.6, w: 3, ball: 'baitball' });
-sp('garibaldi', 'Garibaldi', (m) => fishM(m, 0.3, { h: 0.46, w: 0.16, back: 0xff6a10, belly: 0xff8a2a, fin: 0xff5a00, tail: 'round', beat: 3, eye: 0.06 }), { L: 0.3, d: [2, 30], hab: 'kelp', n: [1, 3], spd: 1.4, w: 2.5 });
-sp('rockfish', 'Rockfish', (m) => fishM(m, 0.45, { h: 0.32, w: 0.18, back: 0xe05a38, belly: 0xffb08a, fin: 0xd04a28, pat: pat.rock, tail: 'round', dors: 0.55, beat: 2, eye: 0.06 }), { L: 0.45, d: [5, 60], hab: 'kelp', n: [2, 6], spd: 0.9, w: 2 });
-sp('reefshark', 'Reef shark', (m) => fishM(m, 1.7, { h: 0.17, w: 0.15, back: 0x8a96a2, belly: 0xf2f4f6, fin: 0x7a8692, tail: 'shark', dors: 1.1, pect: 0.24, beat: 1.4, eye: 0.02, pat: (x, y, z, L, Hh) => (y > 0.55 * Hh && z < -0.05 * L ? 0x101418 : null) }), { L: 1.7, d: [3, 90], hab: 'any', n: [1, 2], spd: 0.7, w: 0.6, mass: 0.3 });
-sp('tuna', 'Bluefin tuna', (m) => fishM(m, 2.2, { h: 0.27, w: 0.2, back: 0x1a2c58, belly: 0xdfe8ee, fin: 0xe8c040, pat: pat.tuna, tail: 'fork', dors: 0.5, beat: 2.6, eye: 0.03 }), { L: 2.2, d: [5, 250], hab: 'open', floor: 60, n: [4, 9], spd: 1.3, w: 0.5, mass: 0.4 });
+sp('chromis', 'Chromis', FAUNA.chromis, { L: 0.08, d: [1, 30], hab: 'reef', n: [14, 26], spd: 2.5, w: 4, ball: 'reefball' });
+sp('anthias', 'Anthias', FAUNA.anthias, { L: 0.1, d: [3, 45], hab: 'reef', n: [12, 24], spd: 2.4, w: 4, ball: 'reefball' });
+sp('butterfly', 'Butterflyfish', FAUNA.butterfly, { L: 0.15, d: [1, 25], hab: 'reef', n: [2, 4], spd: 1.6, w: 2 });
+sp('clown', 'Clownfish', FAUNA.clown, { L: 0.1, d: [1, 15], hab: 'reef', n: [2, 4], spd: 1.5, w: 2 });
+sp('tang', 'Blue tang', FAUNA.tang, { L: 0.25, d: [2, 35], hab: 'reef', n: [4, 9], spd: 1.8, w: 2.5 });
+sp('parrot', 'Parrotfish', FAUNA.parrot, { L: 0.5, d: [2, 30], hab: 'reef', n: [1, 4], spd: 1.2, w: 1.4, mass: 0.4 });
+sp('grouper', 'Grouper', FAUNA.grouper, { L: 1.1, d: [5, 80], hab: 'reef', n: [1, 1], spd: 0.6, w: 0.6, mass: 0.45 });
+sp('barracuda', 'Barracuda', FAUNA.barracuda, { L: 1.3, d: [2, 70], hab: 'open', n: [5, 12], spd: 1.1, w: 0.8, mass: 0.25 });
+sp('sardine', 'Sardines', FAUNA.sardine, { L: 0.2, d: [1, 90], hab: 'open', n: [30, 55], spd: 2.6, w: 3, ball: 'baitball' });
+sp('garibaldi', 'Garibaldi', FAUNA.garibaldi, { L: 0.3, d: [2, 30], hab: 'kelp', n: [1, 3], spd: 1.4, w: 2.5 });
+sp('rockfish', 'Rockfish', FAUNA.rockfish, { L: 0.45, d: [5, 60], hab: 'kelp', n: [2, 6], spd: 0.9, w: 2 });
+sp('reefshark', 'Reef shark', FAUNA.reefshark, { L: 1.7, d: [3, 90], hab: 'any', n: [1, 2], spd: 0.7, w: 0.6, mass: 0.3 });
+sp('tuna', 'Bluefin tuna', FAUNA.tuna, { L: 2.2, d: [5, 250], hab: 'open', floor: 60, n: [4, 9], spd: 1.3, w: 0.5, mass: 0.4 });
 { // sea turtle: shell, head, flippers beating
   sp('turtle', 'Sea turtle', (m) => {
     const L = 1.1, i0 = nv(m); m.sph(0.5, 0, 0, 0, 0x5a6a3a, { sx: 0.78 * L, sy: 0.24 * L, sz: L }, SEG); paint(m, i0, (x, y, z) => (y < -0.02 ? 0xe8d8a0 : Math.sin(x * 14) * Math.sin(z * 12) > 0.35 ? 0x8a7a3a : 0x4e5c30));
@@ -132,47 +117,18 @@ sp('tuna', 'Bluefin tuna', (m) => fishM(m, 2.2, { h: 0.27, w: 0.2, back: 0x1a2c5
     const i2 = nv(m); for (const s of [-1, 1]) m.sph(0.5, s * 0.3, -0.03, -0.48, 0x6a7a4a, { sx: 0.2, sy: 0.04, sz: 0.16 }, 5); anim(m, i2, (x) => [0.03, 2 * PI * 0.7, FLAP]);
   }, { L: 1.1, d: [1, 60], hab: 'any', n: [1, 2], spd: 0.5, w: 0.9, mass: 0.5 });
 }
-const ray = (span, back, belly, manta) => (m) => {   /* a wing with a body in it: thick in the middle, thin and swept to the tips, white below; spots, eyes, gills, horns, a whip of a tail */
-  const Ln = span * 0.62, i0 = nv(m), lo = LO || FEW, nu = lo ? 10 : 26, nw = lo ? 4 : 10, h2 = 0.5 * span, bot = span < 1.5, rng = (x, z) => { const q = Math.sin(Math.round(x * 13 / span) * 12.9898 + Math.round(z * 13 / span) * 78.233) * 43758.5; return q - Math.floor(q); };
-  const lead = (a) => (bot ? 0.46 * Ln * Math.pow(1 - Math.pow(a, 2.2), 0.55) - 0.02 * Ln : (0.40 - 0.10 * a - (manta ? 0.42 : 0.30) * Math.pow(a, 2.3)) * Ln), trail = (a) => (bot ? -0.46 * Ln * Math.pow(1 - Math.pow(a, 2.4), 0.6) - 0.02 * Ln : (-0.42 + 0.46 * Math.pow(a, 0.75) * (1 - 0.35 * a) - (manta ? 0.36 : 0.28) * Math.pow(a, 3)) * Ln);
-  const wing = (sd) => (u, v) => { const q = 2 * u - 1, a = Math.min(0.995, Math.abs(q)), zl = lead(a), zt = Math.min(trail(a), zl - 0.004 * span), z = zl + (zt - zl) * v, pr = Math.pow(4 * v * (1 - v), 0.55) * (1 - 0.35 * v), th = span * (0.022 * Math.pow(1 - a, 0.8) + 0.043 * Math.exp(-Math.pow(a / 0.17, 2))) * pr; return [q * h2, sd > 0 ? th * 1.15 : -0.6 * th, z]; };
-  const top = (x, y, z) => { const a = Math.abs(x) / h2; if (manta) { const sh = Math.abs(z - (0.25 - 0.5 * a) * Ln) < 0.055 * Ln && a > 0.12 && a < 0.62; return sh ? mix(back, 0xc8ccd0, 0.75) : mix(back, 0x000000, 0.25 * a); } const s = !bot && rng(x, z) > 0.74 && a < 0.92; return s ? mix(back, 0xf0f0ea, 0.42) : mix(back, bot && rng(x * 1.7, z) > 0.6 ? 0x5a4a30 : 0x000000, bot ? 0.3 : 0.2 * a); };
-  surf(m, nu, nw, wing(1), top); surf(m, nu, nw, wing(-1), (x, y, z) => { const a = Math.abs(x) / h2; return Math.abs(a - 0.13) < 0.05 && z > 0 && z < 0.24 * Ln ? mix(belly, 0x6a6a70, 0.5) : mix(belly, back, sm(0.6, 1, a) * 0.75); }, { flip: true });
-  if (!bot) for (const s of [-1, 1]) m.sph(0.045 * span, s * 0.055 * span, 0.022 * span, 0.38 * Ln, back, { sx: 0.8, sy: 0.7, sz: manta ? 0.9 : 1.9 }, SEG2);
-  anim(m, i0, (x) => [0.22 * span * Math.pow(Math.min(1, Math.abs(x) / h2), 1.6), 2 * PI * (manta ? 0.35 : 0.6), FLAP]);
-  const i1 = nv(m), t0 = -0.4 * Ln, tL = (manta ? 0.42 : 1.15) * span; body(m, t0, t0 - tL, (t) => { const r = span * (0.013 * (1 - t) + 0.0015); return [r, r, r, 0]; }, () => mix(back, 0x000000, 0.25), 5, lo ? 4 : 9); anim(m, i1, (x, y, z) => [0.05 * span * sm(t0, t0 - tL, z), 2 * PI * 0.5, 2 / span]);
-  if (manta) for (const s of [-1, 1]) finS(m, 4, (t) => [s * (0.075 + 0.02 * t) * span, 0.012 * span - 0.03 * span * t, 0.36 * Ln], (t) => [s * (0.06 + 0.03 * t) * span, 0.004 * span - 0.04 * span * t, 0.62 * Ln - 0.05 * Ln * t], back);
-  for (const s of [-1, 1]) m.sph(0.011 * span, s * (bot ? 0.07 : 0.088) * span, (bot ? 0.05 : 0.026) * span, (bot ? 0.26 : 0.4) * Ln, 0x08080a, {}, 5);
-};
-sp('eagleray', 'Eagle ray', ray(2, 0x2a2e38, 0xf4f4f4, false), { L: 2, d: [2, 60], hab: 'any', n: [1, 4], spd: 0.4, w: 0.8, mass: 0.12 });
-sp('manta', 'Manta ray', ray(5.5, 0x1c2028, 0xeef0f2, true), { L: 5.5, d: [3, 120], hab: 'open', floor: 15, n: [1, 2], spd: 0.25, w: 0.4, mass: 0.1 });
-sp('dolphin', 'Dolphin', (m) => {
-  fishM(m, 2.6, { h: 0.2, w: 0.2, back: 0x6a7a8c, belly: 0xe8ecf0, fin: 0x5a6a7c, tail: 'none', fin1: 1, dors: 0.95, pect: 0.14, beat: 1.4, flex: 0.0, eye: 0.02, extra: (mm, L) => mm.cone(0.05 * L, 0.18 * L, 0, -0.03 * L, 0.5 * L, 0x6a7a8c, 5, { rx: H }) });
-  const i1 = nv(m), L = 2.6; for (const s of [-1, 1]) finS(m, LO ? 3 : 7, (t) => [s * 0.17 * L * t, 0, -0.37 * L - 0.12 * L * Math.pow(t, 1.4)], (t) => [s * 0.17 * L * t, 0, -0.455 * L - 0.04 * L * t * t], 0x5a6a7c, { n2: 2 });
-  anim(m, 0, (x, y, z) => (z < 0 ? [0.12 * L * Math.pow(sm(0, -0.5 * L, z), 1.6), 2 * PI * 1.4, FLAP] : null)); void i1;
-}, { L: 2.6, d: [1, 60], hab: 'open', n: [3, 7], spd: 1.6, w: 0.8, mass: 0.35 });
-sp('hammerhead', 'Hammerhead shark', (m) => fishM(m, 3, { h: 0.15, w: 0.12, back: 0x7a7468, belly: 0xf0eee6, fin: 0x6a645a, tail: 'shark', dors: 1.5, pect: 0.16, beat: 1.1, eye: 0.001, extra: (mm, L) => { mm.sph(0.5, 0, 0, 0.47 * L, 0x7a7468, { sx: 0.3 * L, sy: 0.035 * L, sz: 0.085 * L }, SEG2); for (const s of [-1, 1]) mm.sph(0.011 * L, s * 0.148 * L, 0, 0.475 * L, 0x101010, {}, 4); } }), { L: 3, d: [8, 200], hab: 'open', floor: 25, n: [4, 9], spd: 0.6, w: 0.7, mass: 0.28 });   /* schools over the slope: they mind their own business */
-sp('seal', 'Harbour seal', (m) => {
-  const L = 1.7, i0 = nv(m); m.sph(0.5, 0, 0, 0, 0x6a665e, { sx: 0.27 * L, sy: 0.25 * L, sz: 0.86 * L }, SEG); paint(m, i0, (x, y, z) => (y < -0.06 * L ? 0xb8b0a0 : Math.sin(x * 31 + z * 9) * Math.sin(z * 23 + y * 17) > 0.55 ? 0x38352f : null));
-  m.sph(0.105 * L, 0, 0.03 * L, 0.43 * L, 0x726e66, { sx: 0.95, sy: 0.9, sz: 1.15 }, SEG2); m.sph(0.05 * L, 0, 0.005 * L, 0.535 * L, 0x8a857a, {}, 5); m.sph(0.014 * L, 0, 0.022 * L, 0.582 * L, 0x101010, {}, 4); for (const s of [-1, 1]) m.sph(0.017 * L, s * 0.062 * L, 0.065 * L, 0.51 * L, 0x08080a, {}, 4);
-  for (const s of [-1, 1]) { fin(m, [s * 0.1 * L, -0.06 * L, 0.2 * L], [s * 0.11 * L, -0.07 * L, 0.08 * L], [s * 0.27 * L, -0.13 * L, 0.04 * L], 0x4a463f); fin(m, [s * 0.01 * L, 0, -0.4 * L], [s * 0.02 * L, 0, -0.44 * L], [s * 0.11 * L, 0, -0.62 * L], 0x4a463f); }
-  anim(m, 0, (x, y, z) => (z < 0.05 * L ? [0.09 * L * Math.pow(sm(0.05 * L, -0.6 * L, z), 1.6), 2 * PI * 1.2, SWAY] : null));
-}, { L: 1.7, d: [1, 45], hab: 'any', n: [1, 4], spd: 1.3, w: 0.8, mass: 0.6 });
-sp('stingray', 'Stingray', ray(1.2, 0x9a8660, 0xf2ece0, false), { L: 1.2, d: [1, 60], hab: 'bottom', n: [1, 3], spd: 0.25, w: 0.8, mass: 0.12, hover: 0.25 });
-const whaleM = (L, back, belly, o = {}) => (m) => {
-  const i0 = nv(m), W = L * (o.w || 0.15), Hh = L * (o.h || 0.14), lo = LO, z0 = 0.5 * L, z1 = -0.47 * L, R = (t) => { const k = o.head ? (t < 0.05 ? Math.sqrt(t / 0.05) : t < 0.42 ? 1 : 0.13 + 0.87 * Math.pow(Math.max(0, Math.cos(H * (t - 0.42) / 0.58)), 1.3)) : prof(t, 0.36, 0.13, 0.62), n = o.head && t < 0.33 ? 0.72 : 1; return [0.5 * W * k * n * (t > 0.6 ? 1 - 0.45 * sm(0.6, 1, t) : 1), 0.5 * Hh * k * (o.head && t < 0.4 ? 1.08 : 1), 0.5 * Hh * k * (o.head && t < 0.3 ? 0.72 : 1), 0]; };
-  body(m, z0, z1, R, (x, y, z) => { let c = (o.pat ? o.pat(x, y, z, L) : null) ?? mix(belly, back, sm(-0.3, 0.02, y / Hh)); if (!o.head && z > 0.1 * L && y < -0.12 * Hh) c = mix(c, 0x20262c, Math.sin(Math.atan2(x, -y) * 26) > 0.2 ? 0.35 : 0); /* the pleats of the throat */ if (Math.abs(y + (o.head ? 0.24 : 0.06) * Hh + (z - 0.3 * L) * 0.03) < 0.02 * Hh && z > 0.24 * L) c = mix(c, 0x000000, 0.45); return c; }, lo ? 9 : 20, lo ? 9 : 22);
-  const n = lo ? 3 : 8; finS(m, lo ? 2 : 6, (t) => [0, 0.4 * Hh * (1 - 0.35 * t), (-0.22 - 0.07 * t) * L], (t) => [0, 0.4 * Hh + 0.028 * L * Math.sin(PI * (0.15 + 0.8 * t)), (-0.25 - 0.07 * t) * L], back);
-  for (const s of [-1, 1]) { finS(m, n, (t) => [s * 0.42 * W, -0.22 * Hh, (0.2 - 0.07 * t) * L], (t) => { const q = Math.pow(Math.sin(PI * (0.5 - 0.44 * t)), 1.2); return [s * (0.42 * W + 0.13 * L * q), -0.22 * Hh - 0.045 * L * q, (0.15 - 0.03 * t) * L - 0.1 * L * q]; }, back, { edge: belly });
-    finS(m, n, (t) => [s * 0.135 * L * Math.pow(t, 1), 0, -0.46 * L - 0.085 * L * Math.pow(t, 1.35)], (t) => [s * 0.135 * L * Math.pow(t, 0.95), 0, -0.525 * L - 0.02 * L * Math.pow(t, 2)], back, { n2: 2 }); m.sph(0.006 * L, s * R(0.2)[0] * 0.98, -0.1 * Hh, 0.3 * L, 0x08080a, {}, 5); }
-  anim(m, i0, (x, y, z) => (z < 0.05 * L ? [0.07 * L * Math.pow(sm(0.05 * L, -0.56 * L, z), 1.8), 2 * PI * (o.beat || 0.25), FLAP] : null));
-};
-sp('bluewhale', 'Blue whale', whaleM(25, 0x4a6078, 0x8a9cae, { pat: (x, y, z, L) => (Math.sin(x * 9 / L * 20) * Math.sin(z * 7 / L * 20) > 0.7 ? 0x6a80a0 : null) }), { L: 25, d: [5, 150], hab: 'open', floor: 120, n: [1, 1], spd: 0.15, w: 0.15, mass: 0.2 });
-sp('wshark', 'Whale shark', (m) => fishM(m, 10, { h: 0.2, w: 0.26, back: 0x34485e, belly: 0xe8ecf0, fin: 0x34485e, pat: pat.wshark, tail: 'shark', dors: 0.8, pect: 0.2, beat: 0.4, eye: 0.008, flex: 0.06 }), { L: 10, d: [2, 120], hab: 'open', floor: 40, n: [1, 1], spd: 0.12, w: 0.2, mass: 0.2 });
-sp('sperm', 'Sperm whale', whaleM(15, 0x3a3a40, 0x5a5a60, { head: 1, w: 0.14, h: 0.15, beat: 0.3 }), { L: 15, d: [10, 1600], hab: 'open', floor: 400, n: [1, 2], spd: 0.15, w: 0.25, mass: 0.22 });
-sp('beaked', "Cuvier's beaked whale", whaleM(6.5, 0x5a5048, 0x8a8070, { w: 0.13, h: 0.13, beat: 0.35, pat: (x, y, z, L) => (z > 0.3 * L ? 0xd8d0c0 : Math.sin(x * 40 + z * 13) > 0.93 ? 0xe8e0d0 : null) }), { L: 6.5, d: [10, 3000], hab: 'open', floor: 1000, n: [1, 3], spd: 0.2, w: 0.25, mass: 0.24 });   /* the deepest-diving mammal (2,992 m recorded) */
-sp('sleeper', 'Sleeper shark', (m) => fishM(m, 4, { h: 0.15, w: 0.15, back: 0x3a3c40, belly: 0x55585c, fin: 0x34363a, tail: 'shark', dors: 0.35, pect: 0.14, beat: 0.4, eye: 0.012, eyeC: 0x80a0a0, flex: 0.05 }), { L: 4, d: [200, 2200], hab: 'open', floor: 300, n: [1, 1], spd: 0.12, w: 0.25, mass: 0.3 });
-sp('oarfish', 'Oarfish', (m) => fishM(m, 8, { h: 0.06, w: 0.025, back: 0xc8d4e0, belly: 0xf4f8fc, fin: 0xe83a48, tail: 'none', dors: 1.4, pect: 0.02, beat: 0.5, eye: 0.008, flex: 0.035, pat: (x, y, z, L, Hh) => (Math.sin(z / L * 90) > 0.85 && y > 0 ? 0x5a6878 : null), extra: (mm, L, Hh) => { for (let i = 0; i < 12; i++) mm.box(0.002 * L, 0.04 * L, 0.012 * L, 0, 0.5 * Hh + 0.02 * L, 0.38 * L - i * 0.065 * L, 0xff3040); } }), { L: 8, d: [20, 1000], hab: 'open', floor: 200, n: [1, 1], spd: 0.06, w: 0.15, mass: 0.05 });
+sp('eagleray', 'Eagle ray', FAUNA.eagleray, { L: 2, d: [2, 60], hab: 'any', n: [1, 4], spd: 0.4, w: 0.8, mass: 0.12 });
+sp('manta', 'Manta ray', FAUNA.manta, { L: 5.5, d: [3, 120], hab: 'open', floor: 15, n: [1, 2], spd: 0.25, w: 0.4, mass: 0.1 });
+sp('dolphin', 'Dolphin', FAUNA.dolphin, { L: 2.6, d: [1, 60], hab: 'open', n: [3, 7], spd: 1.6, w: 0.8, mass: 0.35 });
+sp('hammerhead', 'Hammerhead shark', FAUNA.hammerhead, { L: 3, d: [8, 200], hab: 'open', floor: 25, n: [4, 9], spd: 0.6, w: 0.7, mass: 0.28 });   /* schools over the slope: they mind their own business */
+sp('seal', 'Harbour seal', FAUNA.seal, { L: 1.7, d: [1, 45], hab: 'any', n: [1, 4], spd: 1.3, w: 0.8, mass: 0.6 });
+sp('stingray', 'Stingray', FAUNA.stingray, { L: 1.2, d: [1, 60], hab: 'bottom', n: [1, 3], spd: 0.25, w: 0.8, mass: 0.12, hover: 0.25 });
+sp('bluewhale', 'Blue whale', FAUNA.bluewhale, { L: 25, d: [5, 150], hab: 'open', floor: 120, n: [1, 1], spd: 0.15, w: 0.15, mass: 0.2 });
+sp('wshark', 'Whale shark', FAUNA.wshark, { L: 10, d: [2, 120], hab: 'open', floor: 40, n: [1, 1], spd: 0.12, w: 0.2, mass: 0.2 });
+sp('sperm', 'Sperm whale', FAUNA.sperm, { L: 15, d: [10, 1600], hab: 'open', floor: 400, n: [1, 2], spd: 0.15, w: 0.25, mass: 0.22 });
+sp('beaked', "Cuvier's beaked whale", FAUNA.beaked, { L: 6.5, d: [10, 3000], hab: 'open', floor: 1000, n: [1, 3], spd: 0.2, w: 0.25, mass: 0.24 });   /* the deepest-diving mammal (2,992 m recorded) */
+sp('sleeper', 'Sleeper shark', FAUNA.sleeper, { L: 4, d: [200, 2200], hab: 'open', floor: 300, n: [1, 1], spd: 0.12, w: 0.25, mass: 0.3 });
+sp('oarfish', 'Oarfish', FAUNA.oarfish, { L: 8, d: [20, 1000], hab: 'open', floor: 200, n: [1, 1], spd: 0.06, w: 0.15, mass: 0.05 });
 // ---- twilight zone (200-1000 m) ----
 sp('lantern', 'Lanternfish', (m) => fishM(m, 0.08, { h: 0.24, w: 0.14, back: 0x1a2a48, belly: 0x8a9ab8, fin: 0x30405a, beat: 6, eye: 0.11, dots: [...row(5, -0.32, 0x7ad8ff, 0.03, 3), [0.3, 0.05, 0.42, 0.035, 0x9af0ff, 3.4]] }), { L: 0.08, d: [180, 950], hab: 'open', floor: 220, n: [24, 44], spd: 2.4, w: 5, glow: 1, ball: 'lanternball' });
 sp('hatchet', 'Hatchetfish', (m) => fishM(m, 0.07, { h: 0.85, w: 0.12, back: 0x8a9aaa, belly: 0xe8f0f8, fin: 0x6a7a8a, beat: 5, eye: 0.14, dors: 0.15, tail: 'fork', dots: row(6, -0.44, 0x6ae0ff, 0.035, 3) }), { L: 0.07, d: [200, 1100], hab: 'open', floor: 220, n: [6, 14], spd: 1.6, w: 3, glow: 1 });
@@ -274,7 +230,7 @@ sp('hadalcuke', 'Hadal sea cucumber', (m) => { const L = 0.22, i0 = nv(m); m.sph
 const ball = (key, name, of, n, R, o) => {
   const S = SPECIES[of];
   sp(key, name, (m) => {
-    const ones = [of, ...(o.mix || [])].map((k) => { const one = new Model(); FEW = true; try { KINDS[SPECIES[k].kind].build(one); } finally { FEW = false; } return one; }), rng = new RNG(n * 7 + 3), fs = o.fs || 1;
+    const ones = [of, ...(o.mix || [])].map((k) => { const one = new Model(); FEW.on = true; try { KINDS[SPECIES[k].kind].build(one); } finally { FEW.on = false; } return one; }), rng = new RNG(n * 7 + 3), fs = o.fs || 1;
     for (let i = 0; i < n; i++) { const u = rng.next(), v = rng.next(), r = R * Math.cbrt(rng.next()), th = Math.acos(2 * u - 1), ph = 2 * PI * v; appendXf(m, ones[i % ones.length], r * Math.sin(th) * Math.cos(ph), S.hab === 'bottom' ? Math.abs(r * Math.cos(th)) * 0.06 : r * Math.cos(th) * 0.55, r * Math.sin(th) * Math.sin(ph), rng.range(-0.25, 0.25), rng.range(0.8, 1.2) * fs); }
   }, { ...S, ...o, mix: undefined, fs: undefined, L: 2 * R, hover: S.hab === 'bottom' ? 0.03 : S.hover, n: [1, 1], spd: Math.max(0.02, (S.spd * S.L) / (2 * R) * 0.8), ball: null, school: S.kind, mass: (S.mass ?? 0.32) * 0.12 });
 };

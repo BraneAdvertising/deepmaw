@@ -21,7 +21,7 @@
 // Game.build makes one (before the shader warm-up, so every program is compiled behind the loading screen), Game.step ticks it, Game.teardown frees it with the
 // scene. Per-world state (schools, tiles, floor) resets whenever the world or its Entities change (restart, tier swap, seam re-base).
 import * as THREE from 'three';
-import { uwPatch } from './deepblue.js';
+import { uwPatch } from './deepblue.js'; import { atlas } from './seatex.js';
 import { KINDS } from './kinds.js';
 import { SPECIES, sceneryModels } from './sealife_models.js';
 import { LO } from './model_fx.js';
@@ -40,8 +40,11 @@ const FAM_TRI = LO ? 18000 : 160000, LIFE_TRI = LO ? 60000 : 420000, FAM_W = { k
 
 // ------------------------------------------------------------------------------------------------ shaders
 const U = { uT: { value: 0 }, uUnit: { value: 1 }, uLure: { value: new THREE.Vector4() }, uLureC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uSunK: { value: 1 }, uAmbK: { value: 1 }, uWat: { value: new THREE.Color(0, 0, 0) }, uRim: { value: 0 } };
-const VH = 'attribute vec4 aFx; uniform float uT; uniform float uUnit; varying float vSlG; varying vec3 vSlW;\n';
+const VH = 'attribute vec4 aFx; uniform float uT; uniform float uUnit; varying float vSlG; varying vec3 vSlW;\n#ifdef SL_SKIN\nattribute vec3 aSk; varying vec3 vSk;\n#endif\n';
 const VB = `
+#ifdef SL_SKIN
+vSk = aSk;
+#endif
 vSlG = aFx.x; {
   float ph = 0.0;
 #ifdef USE_INSTANCING
@@ -64,7 +67,7 @@ vSlG = aFx.x; {
   vSlW = ( modelMatrix * slP ).xyz;
 }
 `;
-const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; uniform float uSunK; uniform float uAmbK; uniform vec3 uWat; uniform float uRim; varying float vSlG; varying vec3 vSlW;\n';
+const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; uniform float uSunK; uniform float uAmbK; uniform vec3 uWat; uniform float uRim; varying float vSlG; varying vec3 vSlW;\n#ifdef SL_SKIN\nuniform sampler2D uAtlas; varying vec3 vSk; float skA = 1.0, skG = 0.0;\n#endif\n';
 /* corals, rocks, sponges and the sand they stand on: a grown, wet surface instead of flat paint. Patches of algae, knobs, polyps down to millimetres (each octave gone before a pixel holds a period of it),
    colours of living coral (dusty, half as saturated); in the sunlit zone only, below it the pieces keep their own colours and lights */
 const FN = `
@@ -121,15 +124,27 @@ outgoingLight = mix( outgoingLight, uWat * ( 0.95 + 2.2 * dot( diffuseColor.rgb,
 #endif
 outgoingLight += slLu;
 `;
+/* SKINS: the painted picture (js/seatex.js) on the vertex colour. A shining skin mirrors the water round it (a fish's side is a mirror: that is how it hides), a fin lets the water behind it through and glows against the sun */
+const SCOL = `
+{ vec4 sk = texture2D( uAtlas, vSk.xy ); if ( vSk.z > 0.5 ) { diffuseColor.rgb *= sk.rgb; if ( vSk.z < 1.5 ) skG = sk.a; else { if ( sk.a < ( vSk.z < 2.5 ? 0.13 : 0.45 ) ) discard; if ( vSk.z < 2.5 ) skA = sk.a; else skG = 0.55; } } }
+`;
+const SOUT = `
+#ifndef SL_LO
+if ( uUw.x > 0.0 && vSk.z > 0.5 ) { vec3 sv = normalize( vSlW - cameraPosition ), sn = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ); float nv = clamp( - dot( sv, sn ), 0.0, 1.0 ), nd = 1.0 - nv; nd *= nd * nd;
+  if ( vSk.z > 1.5 && vSk.z < 2.5 ) { outgoingLight += diffuseColor.rgb * uUwC * uUw.y * pow( max( dot( sv, uUwS ), 0.0 ), 2.0 ) * 0.9; outgoingLight = mix( uwWater( sv, 0.0 ), outgoingLight, clamp( skA + 0.35 * nd, 0.0, 1.0 ) ); }
+  else { vec3 rf = reflect( sv, sn ); outgoingLight = mix( outgoingLight, uwWater( rf, 0.0 ) * 1.25, skG * ( 0.30 + 0.45 * nd ) ); outgoingLight += ( uUwC + 0.15 ) * uUw.y * skG * ( 1.3 * pow( max( dot( rf, uUwS ), 0.0 ), 42.0 ) + 0.28 * pow( max( dot( rf, uUwS ), 0.0 ), 6.0 ) ); } }
+#endif
+`;
 export function slCompile(sh) {
   for (const k in U) sh.uniforms[k] = U[k];
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VH).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VB);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FH + ((sh.defines && (sh.defines.SL_SCN || sh.defines.SL_FLOOR)) ? FN : '')).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', FOUT);
   uwPatch(sh, 'vSlW');   /* js/deepblue.js */
+  if (sh.defines && sh.defines.SL_SKIN) { sh.uniforms.uAtlas = { value: atlas() }; sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SCOL).replace('outgoingLight += slLu;', SOUT + 'outgoingLight += slLu;'); }
   if ((sh.defines && (sh.defines.SL_SCN || sh.defines.SL_FLOOR))) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FCOL).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FNOR);
 }
 function slMat(o = {}) {
-  const { floor, scn, ...mo } = o, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo }); m.defines = { SL: 1 }; if (LO) m.defines.SL_LO = 1; if (floor) m.defines.SL_FLOOR = 1; if (scn) m.defines.SL_SCN = 1;
+  const { floor, scn, skin, ...mo } = o, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo }); m.defines = { SL: 1 }; if (LO) m.defines.SL_LO = 1; if (floor) m.defines.SL_FLOOR = 1; if (scn) m.defines.SL_SCN = 1; if (skin) m.defines.SL_SKIN = 1;
   m.onBeforeCompile = slCompile; bendable(m); return m;
 }
 // glow particles: sparks of bioluminescence, vent plumes, the deep scattering layer seen from far above. One ring buffer, one draw call; the motion is in the shader.
@@ -204,7 +219,7 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vec
 export class SeaLife {
   constructor(g) {
     this.g = g; this.grp = new THREE.Group(); this.grp.name = 'sealife'; g.scene.add(this.grp);
-    this.matO = slMat(); this.matT = slMat({ transparent: true, opacity: 0.55, depthWrite: false }); this.matF = slMat({ floor: true }); this.matS = slMat({ scn: true });
+    this.matO = slMat({ skin: true }); this.matT = slMat({ skin: true, transparent: true, opacity: 0.55, depthWrite: false }); this.matF = slMat({ floor: true }); this.matS = slMat({ scn: true });
     for (const S of Object.values(SPECIES)) { const k = KINDS[S.kind]; if (k) k.mat = k.slMat === 't' ? this.matT : this.matO; }
     // scenery families
     const C = sceneryModels(); this.fam = {};

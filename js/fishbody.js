@@ -1,6 +1,6 @@
 // BODIES OF FISH (round 33, deep lane): the builders js/sealife_models.js makes its swimmers from. A body is a smooth hull between a back line and a belly line that are given point by point,
 // its skin a painted picture (js/seatex.js): scales in rows with their own shine, gill cover, mouth, side line, markings, dark above and pale below. Fins are thin sheets with rays whose web
-// lets the water shine through; eyes are round, with a ring and a pupil. Beside aFx every vertex carries uv (into the atlas) and aSk: 0 plain, 1 skin, 2 fin or leaf, 3 eye.
+// lets the water shine through; eyes are round, with a ring and a pupil. Beside aFx every vertex carries aSk = (u, v in the atlas, kind of surface: 0 plain, 1 skin, 2 fin or leaf, 3 eye).
 import * as THREE from 'three';
 import { Model } from './kinds.js';
 import { LO } from './model_fx.js';
@@ -14,7 +14,7 @@ const cnt = (m) => m.p.length / 3;
 export const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** uv and kind of surface of every vertex so far (what was made by the plain builders has none) */
 export function pad(m) { if (!m.q) { m.q = []; m.geometry = geom; } while (m.q.length < m.p.length) m.q.push(0); return m.q; }
-function geom() { const g = Model.prototype.geometry.call(this), n = cnt(this), q = pad(this), uv = new Float32Array(n * 2), k = new Float32Array(n); for (let i = 0; i < n; i++) { uv[i * 2] = q[i * 3]; uv[i * 2 + 1] = q[i * 3 + 1]; k[i] = q[i * 3 + 2]; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aSk', new THREE.BufferAttribute(k, 1)); return g; }
+function geom() { const g = Model.prototype.geometry.call(this); g.setAttribute('aSk', new THREE.BufferAttribute(new Float32Array(pad(this)), 3)); return g; }
 
 /** a smooth surface P(u, v) -> [x, y, z], u and v 0..1 in nu x nv cells, smooth normals from its own slope; col(x, y, z, u, v) -> hex. o.flip: the other side is the outside; o.both: seen from both sides (fins);
  *  o.ring: u closes on itself; o.tex: { r (region of the atlas), k (aSk), uv(u, v) -> [s, t] } */
@@ -60,7 +60,7 @@ export function skinTex(key, o, w = 160, h = 64) {
     const l = lineAt(K, t), yr = Math.cos(PI * q), y = yr * (yr > 0 ? l[0] : l[1]), z = 0.46 - 0.845 * t, n = fb(t * 14, q * 7, 5, 3) - 0.5, yy = y + 0.12 * n; let c = mx(belly, side, ss(b0, b1, yy)); c = mx(c, back, ss(k0, k1, yy)); let g = gl * (0.55 + 0.45 * ss(-0.95, -0.2, yr)) * (1 - 0.5 * ss(0.55, 0.95, yr));
     if (o.mark) c = o.mark(c, z, y, t, q) || c; let k = 1 + (o.mot ?? 0.16) * n * 2;
     const tg = gt ? gt - 0.05 * yr * yr - 0.01 * yr : -1, head = gt ? ss(tg + 0.03, tg - 0.01, t) : 0;
-    if (nS && head < 1) { const a = t * nS, b = q * nR, r = Math.floor(b), aa = a + 0.5 * (r & 1), i = Math.floor(aa), fa = aa - i, fb0 = b - r - 0.5, e = fa + 1.5 * fb0 * fb0, ed = ss(0.72, 0.98, e) * (1 - 0.0), s = (1 - head) * (o.sc ?? 1); k *= 1 + s * (0.1 - 0.3 * ed + 0.1 * (rnd(i, r, 3) - 0.5)); g *= 1 + s * (0.7 * (rnd(i, r, 7) - 0.45) - 0.35 * ed); }
+    if (nS && head < 1) { const a = t * nS, b = q * nR, r = Math.floor(b), aa = a + 0.5 * (r & 1), i = Math.floor(aa), fa = aa - i, fb0 = b - r - 0.5, e = fa + 1.5 * fb0 * fb0, ed = ss(0.72, 0.98, e) * (1 - 0.0), s = (1 - head) * (o.sc ?? 1); k *= 1 + s * (0.08 - 0.21 * ed + 0.1 * (rnd(i, r, 3) - 0.5)); g *= 1 + s * (0.7 * (rnd(i, r, 7) - 0.45) - 0.35 * ed); }
     if (gt && !o.slits) { const d = (t - tg) * 40; k *= 1 - 0.42 * Math.exp(-d * d * 2.5) + 0.1 * Math.exp(-(d + 1.4) * (d + 1.4) * 1.5); const d2 = (t - tg * 0.66 - 0.02 * yr) * 46; if (yr < 0.35) k *= 1 - 0.16 * Math.exp(-d2 * d2 * 2); }
     if (o.slits && Math.abs(yr + 0.05) < 0.62) for (let i = 0; i < 5; i++) { const d = (t - 0.205 - i * 0.017 - 0.012 * yr) * 260; k *= 1 - 0.6 * Math.exp(-d * d) * ss(0.62, 0.45, Math.abs(yr + 0.05)); }
     if (o.lat !== 0 && t > 0.2 && !o.slits) { const d = (y - (o.lat ?? 0.12) - 0.18 * ss(0.55, 0.15, t)) * 16; k *= 1 - 0.2 * Math.exp(-d * d) * (0.6 + 0.4 * Math.sin(t * nS * 6.28)); }
@@ -70,7 +70,7 @@ export function skinTex(key, o, w = 160, h = 64) {
   });
 }
 const FT = {}; /** the web of a fin by name */
-export const web = (k) => FT[k] || (FT[k] = k === 'tail' ? finTex('tail', 18, { web: 0.4, ray: 0.45 }) : k === 'soft' ? finTex('soft', 12, { web: 0.34 }) : k === 'spine' ? finTex('spine', 10, { spines: 1, web: 0.5, ray: 0.5 }) : k === 'pect' ? finTex('pect', 9, { web: 0.24, ray: 0.4, w: 64 }) : k === 'dot' ? finTex('dot', 14, { web: 0.62, ray: 0.4, dots: 1 }) : k === 'solid' ? finTex('solid', 26, { web: 1, ray: 0.12 }) : finTex('soft2', 14, { web: 0.6, ray: 0.35 }));
+export const web = (k) => FT[k] || (FT[k] = k === 'tail' ? finTex('tail', 18, { web: 0.4, ray: 0.45 }) : k === 'soft' ? finTex('soft', 12, { web: 0.34 }) : k === 'spine' ? finTex('spine', 10, { spines: 1, web: 0.5, ray: 0.5 }) : k === 'pect' ? finTex('pect', 9, { web: 0.92, ray: 0.4, w: 64 }) /* it lies before the body: the water must not show through it */ : k === 'dot' ? finTex('dot', 14, { web: 0.62, ray: 0.4, dots: 1 }) : k === 'solid' ? finTex('solid', 26, { web: 1, ray: 0.12 }) : finTex('soft2', 14, { web: 0.6, ray: 0.35 }));
 const EY = {}; export const eyeOf = (iris, pupil, o) => { const k = iris + '_' + (pupil ?? 0) + '_' + (o ? JSON.stringify(o) : ''); return EY[k] || (EY[k] = eyeTex(k, iris, pupil ?? 0x050508, o)); };
 
 const SHAPE = {   /* the height of a fin along its root, 0 front .. 1 back */
