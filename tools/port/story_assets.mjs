@@ -24,7 +24,7 @@ function glb(file, list) {
   h.write('glTF'); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + jp.length + bin.length, 8); a.writeUInt32LE(jp.length); a.write('JSON', 4); b.writeUInt32LE(bin.length); b.write('BIN\0', 4); fs.writeFileSync(file, Buffer.concat([h, a, jp, b, bin])); console.log(file, (28 + jp.length + bin.length) >> 10, 'KB');
 }
 const SHORE = 'krill shrimp hopper cap periwinkle cockle minnow mussel pebble urchin hermit seastar can sardine kelp straw bottle flipflop tang bucket beachball fish fish2 crab jelly tuna sandcastle dog barrel bin cone crate person0 person1 person2 person3 person4 person5 umbrella lounger surfboard'.split(' ');
-const out = new URL('../../godot/assets/story/', import.meta.url).pathname; glb(out + 'shore.glb', SHORE.map((k) => [k, K.KINDS[k].geo]));
+const out = new URL('../../godot/assets/story/', import.meta.url).pathname; glb(out + 'shore.glb', SHORE.map((k) => [k, K.KINDS[k === 'person5' ? 'person3' : k].geo /* person5 is a child there: never exported */]));
 const TOWN = 'cop personB0 personB1 personB2 personB3 personB4 personB5 car carS taxi van police hydrant mailbox bench newsrack dumpster lamp trafficlight busstop litter'.split(' '); glb(out + 'town.glb', TOWN.map((k) => [k, K.KINDS[k].geo]));
 const R = await import(root + 'js/story_reel.js'); glb(out + 'reel.glb', [['warship', R.warship()], ['tower', R.tower()], ['launch', R.launch()]]);
 for (const n of [...SHORE, ...TOWN]) { const k = K.KINDS[n]; console.log(`${n} size ${k.size.toFixed(4)} mul ${k.massMul} dims ${k.dims.map((v) => v.toFixed(3))} speed ${k.speed || 0} ai ${k.ai} cat ${k.cat} yoff ${k.yoff || 0} tint ${(k.tint || []).length}`); }

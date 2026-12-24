@@ -5687,3 +5687,11 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Triangles and draw calls: R 1 at night the same as before (1,597,644 / 465), R 1200 at night the same (1,381,613 / 479).
 - Only shaders changed: no rule test run after part 26. Whether the new shader text builds a program in play was not measured. Not verified: a real card, motion.
 - Not begun from the lead's list: balconies, roofs, entrances anew, materials from free libraries, pipes in torn houses.
+## 2026-12-24, port, street lane (branch h33/city), step 15: no children among the people
+
+- Goal (from the lead): nobody who can be eaten, trampled or hurt is a child.
+- Figures 10 and 11 of `godot/assets/street/people.bin` and `people_moves.bin` ("boy", "girl") are gone from the files; in their places stand a second coat and a second office dress, so a number used anywhere (street, beach, quays, the bathers of the story) shows an adult. `PeopleSet.Of` gives 0 to 9 only. `tools/port/people.py` makes no children any more (not run again).
+- `godot/assets/story/shore.glb`: "person5" was a child too (1.40 m). CastView drew other figures instead of it; it now points to person3, and `tools/port/story_assets.mjs` no longer exports it. Its old points lie unused in the file.
+- Words and sounds: names and texts searched (core, game, sound lists) for child, kid, boy, girl, baby, school. Left: "Our boys prepare a very large firework." (soldiers), the landmark house "school" (an empty building). No sound listed as a child's voice; the recordings themselves were NOT listened to.
+- **Still open: the web game.** `js/kinds.js` has a child among its street people (`PERSON_LOOKS[5]`, type 'child'). The web version is closed for this lane; not changed.
+- Test: `godot/test/city` 35 lines PASS, 0 FAIL, new: "no figure among the people is a child" reads the file all people are drawn from (14 figures, the smallest 1.65 m). One picture of a street seen. The core tests were not run again: no rule was touched.
