@@ -5097,6 +5097,16 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 **Pictures of the running game:** docs/art/port/ui_sign_sky.jpg: the sign at R 40, 300, 5000 with three rivals, the HUD against a bright sky at true 1280 x 800 and 3840 x 2160. (tools/port/shot.sh puts its own --size=960x540 first, a --size after it is not heard; these were made without it.)
 **Tests on b2d81de2 (port/next merged in):** godot/test 305 passed, 0 failed; fight, modes, story and net_proof all passed; interface demo all PASS (82 checks).
 **Not verified:** a real graphics card, a real gamepad, sound, Windows, two real computers, play by a person; memory with a real driver.
+## 2026-12-24 · fight lane (h33/fight) · a match to its end on film, one blow of each species
+**A real duel to its end** (`MODE=duel tools/dev/fgame.sh match --seed=6 --skill=0.9`: the test player plays it, pictures from shortly before the last blow; docs/art/port/fight_match.jpg): last blow, slow fall 1.93 s, "GORMAUL is down", DEEPMAW lifts and swallows it at normal speed, then the anim lane's Closing without HUD. The two do not get in each other's way.
+**One blow of each species**, High, 14 h, in the running game (`fgame.sh move --who= --act=`; fight_moves.jpg, fight_bite.jpg, fight_ray.jpg):
+- GORMAUL's throw: clear. It lifts the rival over its head, lets go, the rival flies.
+- SKRITCH's leap (its dash): clear enough; a low ram, the rival is pushed back, not a jump through the air.
+- DEEPMAW: there is **no tongue pull** in a fight, neither here nor on the web (searched in js/ and core/); the tongue is only drawn while eating. Filmed instead: its bite. Clear: draws back, bites, hauls, a red piece comes off.
+- FERROX: there is **no volley** either, here or on the web. Filmed instead: its ray. Was unclear: its broad back hid the ray and the rival. Mended in `game/Camera/ChaseCamera.cs`: while firing the eye stands 2.2 R aside (3.1 for FERROX and GORMAUL; before 1.25) and higher, less in a narrow street. One sees now where the ray lands.
+**Tests** on e58c2d47: story 59 passed, 0 failed.
+**Not verified:** the new firing view in a narrow street in a picture; aiming with it by hand.
+
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): the other pairings at 0.4 and 90 m
 - Goal (lead session): blows of the remaining pairings; the end by swallowing.
 - Sixteen more strips from the side (fstrip.sh, attacker:victim:act). R 90: deepmaw:gormaul chomp, deepmaw:ferrox blow, ferrox:gormaul blow, gormaul:skritch chomp, gormaul:ferrox blow, skritch:deepmaw blow, skritch:gormaul chomp, ferrox:deepmaw chomp. R 0.4: deepmaw:skritch blow, deepmaw:ferrox chomp, ferrox:skritch blow, ferrox:deepmaw sweep, gormaul:deepmaw chomp, gormaul:skritch throw, skritch:gormaul blow, skritch:ferrox sweep. No fault seen, nothing changed.
