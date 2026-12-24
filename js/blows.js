@@ -64,6 +64,10 @@ export function blowStance(m, e, out) {
   const B = c.bones; if (D.arm === 2) { wpos(B.upperarm_L, _s).lerp(wpos(B.upperarm_R, _a), 0.5); } else wpos(B['upperarm_' + armSide(e)], _s);
   const A = armReach(c, 'L', m.R), dy = _p.y - _s.y, r = Math.sqrt(Math.max((0.3 * A) ** 2, (0.86 * A) ** 2 - dy * dy)), dx = _p.x - _s.x, dz = _p.z - _s.z, l = Math.hypot(dx, dz) || 1, w = (l - r) / l; out.x = dx * w; out.z = dz * w;
 }
+/** the moment it should land: is the place still within reach, and in front of it? */
+export function blowFar(m, e) {
+  const D = BLOW[e.bl], c = kzOf(m), vc = kzOf(e.v); if (!c || !vc) return true; sitePos(vc, e.site, _p, _n); if ((_p.x - m.x) * Math.sin(m.yaw) + (_p.z - m.z) * Math.cos(m.yaw) < -0.5 * m.R) return true; if (D.arm) wpos(c.bones['upperarm_' + (D.arm === 2 ? 'L' : armSide(e))], _s); else mouthPt(c, 0.5, _s); return _s.distanceTo(_p) > (D.arm ? 1.15 * armReach(c, 'L', m.R) + (0.5 + (D.arm === 2 ? 0.45 : 0)) * m.R : 1.15 * m.R);
+}
 /** phase of the blow: wu 0..1 wound up, st 0..1 on its way, fo 0..1 follow-through (all of the current stroke) */
 const PH = { wu: 0, st: 0, fo: 0, on: 0 };
 export function phase(e) { const P = PH; if (e.ph === 1) { P.wu = smoothstep(0, 1, clamp(e.t / Math.max(1e-3, e.TW), 0, 1)); P.st = clamp((e.t - e.TW) / Math.max(1e-3, e.T0 - e.TW), 0, 1); P.fo = 0; } else if (e.ph === 2) { P.wu = 1; P.st = 1; P.fo = 0; } else { P.wu = 1; P.st = 1; P.fo = clamp(e.t / Math.max(1e-3, e.T2), 0, 1); } P.on = e.ph === 3 ? 1 - smoothstep(0.35, 1, P.fo) : 1; return P; }
@@ -83,16 +87,16 @@ function hand(c, m, e, D, s, P) {
   const sg = s === 'L' ? 1 : -1, A = armReach(c, s, m.R), W = WAY[D.path], fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), at = (f, o, u, out) => out.set(_s.x + (fx * f + fz * sg * o) * A, _s.y + u * A, _s.z + (fz * f - fx * sg * o) * A); wpos(c.bones['upperarm_' + s], _s); sitePos(kzOf(e.v), e.site, _p, _n); _p.addScaledVector(_n, 0.1 * m.R); if (D.arm === 2) { _p.x += fz * sg * 0.24 * m.R; _p.z -= fx * sg * 0.24 * m.R; }
   const u = accel(m, P.st); at(W[0], W[1], W[2], _a); at(W[3], W[4], W[5], _b); if (e.ph === 1 && P.st <= 0) { return aimHand(c, s, _a, P.wu, 4); }
   if (e.ph === 3) { /* through and past it: along the last stretch of the arc, then the arm comes home */ if (e.miss || e.hx === undefined) { _t.copy(_p); } else _t.set(m.x + e.hx, m.y + e.hy, m.z + e.hz); _d.subVectors(_t, _b).normalize(); const f = Math.sin(Math.PI * Math.min(1, 1.2 * P.fo)) * (D.path === 'jab' ? -0.35 : 0.34) * A; _t.addScaledVector(_d, f); return aimHand(c, s, _t, P.on, 4); }
-  const i = 1 - u; _t.set(0, 0, 0).addScaledVector(_a, i * i).addScaledVector(_b, 2 * i * u).addScaledVector(_p, u * u); let gap = aimHand(c, s, _t, 1, 5); if (P.st >= 0.98 && gap > 0.04 * m.R) { handPt(c, s, _u); _d.subVectors(_t, _u); const l = _d.length(), mx = 0.3 * m.R; if (l > mx) _d.multiplyScalar(mx / l); shift(c, _d); gap = Math.max(0, l - mx); } return gap;
+  const i = 1 - u; _t.set(0, 0, 0).addScaledVector(_a, i * i).addScaledVector(_b, 2 * i * u).addScaledVector(_p, u * u); let gap = aimHand(c, s, _t, 1, 5); if (P.st >= 0.98 && gap > 0.04 * m.R) { handPt(c, s, _u); _d.subVectors(_t, _u); const l = _d.length(), mx = 0.5 * m.R; if (l > mx) _d.multiplyScalar(mx / l); shift(c, _d); gap = Math.max(0, l - mx); } return gap;
 }
-const _o = { k: 0.5, R: 1, max: 0.5, wet: false, quad: false, roll: 0, hands: false };
+const _o = { k: 0.5, R: 1, max: 1, wet: false, quad: false, roll: 0, hands: false };
 /** the striking part onto the skin, on the final matrices (js/melee.js contactPose) */
 export function blowHands(m, e) {
   const c = kzOf(m), D = BLOW[e.bl]; if (!c || !kzOf(e.v)) return; const P = phase(e); kzOf(e.v).scene.updateMatrixWorld(true); const hop = D.hop ? D.hop * m.R * (e.ph === 1 ? Math.sin(Math.PI * 0.5 * P.st) : e.ph === 2 ? 1 : 1 - smoothstep(0, 0.55, P.fo)) : 0; if (hop > 0) shift(c, _w.set(0, hop, 0));
   let gap = 0; if (D.arm === 2) gap = Math.max(hand(c, m, e, D, 'L', P), hand(c, m, e, D, 'R', P)); else if (D.arm) gap = hand(c, m, e, D, armSide(e), P);
   else {   /* the skull: drawn aside (or back), then swung in, the cheek or the brow first */
     const R = m.R, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), sg = e.bs, u = accel(m, P.st); if (e.ph === 3) { if (e.hx === undefined) return; _p.set(m.x + e.hx, m.y + e.hy, m.z + e.hz); _n.set(-fx, 0, -fz); } else sitePos(kzOf(e.v), e.site, _p, _n); const ram = D.path === 'ram'; mouthPt(c, 0.5, _a); _b.copy(_a).addScaledVector(_w.set(fz * sg, 0, -fx * sg), ram ? 0 : 0.75 * R).addScaledVector(_w.set(fx, 0, fz), ram ? -0.35 * R : -0.12 * R); _b.y += (ram ? -0.12 : 0.18) * R; _t.copy(_p).addScaledVector(_n, (ram ? 0.12 : 0.24) * R); const w1 = e.ph === 1 ? (P.st > 0 ? 1 : P.wu) : P.on; if (e.ph === 1) _t.lerpVectors(_b, _t, P.st > 0 ? u : 0);
-    const tilt = ram ? 0 : 1.15 * (P.st > 0 ? 1 - 1.9 * u : 1); _d.set(fx * Math.cos(tilt) + fz * sg * Math.sin(tilt), ram ? -0.5 : -0.12, fz * Math.cos(tilt) - fx * sg * Math.sin(tilt)).normalize(); _o.R = R; _o.quad = !!QUAD[m.palKey]; _o.max = 0.45; gap = aimMouth(c, _t, _d, w1, _o); }
+    const tilt = ram ? 0 : 1.15 * (P.st > 0 ? 1 - 1.9 * u : 1); _d.set(fx * Math.cos(tilt) + fz * sg * Math.sin(tilt), ram ? -0.5 : -0.12, fz * Math.cos(tilt) - fx * sg * Math.sin(tilt)).normalize(); _o.R = R; _o.quad = !!QUAD[m.palKey]; _o.max = 0.95; gap = aimMouth(c, _t, _d, w1, _o); }
   e.gap = gap; if (e.ph === 2) { blowStats.last = gap / Math.min(m.R, e.v.R); blowStats.gap = Math.max(blowStats.gap, blowStats.last); }
 }
 
@@ -101,13 +105,15 @@ export function land(G, m, e, hurt) {
   const v = e.v, D = BLOW[e.bl], R = m.R, mn = Math.min(R, v.R), M = R / UNIT.u, c = kzOf(v), claw = D.path === 'rake'; sitePos(c, e.site, _p, _n); e.bn++; e.torn = true;
   const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), sg = e.bs * (D.tw < 0 ? -1 : 1); let dx = fx, dy = 0, dz = fz; if (D.path === 'hook' || D.path === 'butt' || D.path === 'back' || claw) { const k = claw ? 0.5 : 0.95; dx = fx * 0.55 - fz * sg * k; dz = fz * 0.55 + fx * sg * k; if (claw) dy = -0.5; } else if (D.path === 'over') { dx = fx * 0.35; dz = fz * 0.35; dy = -1; } else if (D.path === 'upper') { dx = fx * 0.6; dz = fz * 0.6; dy = 0.9; }
   const got = hurt(D.pw), q = clamp(R / v.R, 0.4, 2), hl = Math.hypot(dx, dz) || 1, w = clamp(Math.pow(q, 1.3), 0.25, 2); if (!(got > 0)) return got;
-  const br = v.braced ? 0.45 : 1; if (!v.isRemote) { v.kx += dx / hl * D.kn * mn * w * br; v.kz += dz / hl * D.kn * mn * w * br; } if (!m.isRemote && D.off) { m.kx -= fx * D.off * mn; m.kz -= fz * D.off * mn; } if (D.pw > 0.9 && !v.braced && !claw) v.stunFor(0.22 + 0.16 * w); if (v.breathOn && D.pw > 0.9 && !v.akGuard && !v.isRemote) { v.breathOn = false; G.sndBeam(v, false); v.heatLock = Math.max(v.heatLock, 0.5); }
+  const br = v.braced ? 0.45 : 1; e.px = dx / hl * D.kn * mn * w * br; e.pz = dz / hl * D.kn * mn * w * br; e.off2 = D.off ? D.off * mn : 0;   /* it flies when the fist lets go of it (loose), not before */ if (D.pw > 0.9 && !v.braced && !claw) v.stunFor(0.22 + 0.16 * w); if (v.breathOn && D.pw > 0.9 && !v.akGuard && !v.isRemote) { v.breathOn = false; G.sndBeam(v, false); v.heatLock = Math.max(v.heatLock, 0.5); }
   jolt(v, _p, dx, dy, dz, clamp(D.pw * w, 0.2, 1.6) * br); if (m.jl) m.jl.x *= 0.5;
   const mach = m.palKey === 'ferrox', vm = v.palKey === 'ferrox', F = G.fx; G.sfx('hit', _p.x, _p.z, clamp(0.55 + 0.4 * D.pw * q, 0.4, 1), R); if (!claw) G.sfx('thud', _p.x, _p.z, 0.8, Math.max(R, v.R)); else G.sfx('tear', _p.x, _p.z, 0.45, R); if (mach || vm) G.sfx('clunk', _p.x, _p.z, 0.8, R); if (vm && D.pw > 1) G.sfx('plate', _p.x, _p.z, 0.6, R); if (!claw && D.pw > 0.9) G.sfx('hurt', v.x, v.z, 0.6, v.R, v);
   if (F.hitStar) F.hitStar(_p.x, _p.y, _p.z, 0.34 * mn * (claw ? 0.6 : 1), 0xffeed8, dx, dz); F.dust(_p.x, _p.y, _p.z, 0.3 * mn, claw ? 2 : 4, vm ? 0x8d8a86 : 0xb7a994, 0.5); if (mach || vm) F.sparks(_p.x, _p.y, _p.z, Math.min(3, 0.3 * R), 9, 0xffd070); if (mach && F.steam && D.arm) { const cc = kzOf(m); wpos(cc.bones['forearm_' + armSide(e)], _a); F.steam(_a.x, _a.y, _a.z, 0.2 * R, 3); }
   if (GORE.on && c && (claw || mach)) { const i = e.site * 3, S = sitesOf(c); _a.set(0.2, 1, 0.1); addMark(v, S.P[i], S.P[i + 1], S.P[i + 2], clamp(0.13 * q, 0.05, 0.2), S.N[i], S.N[i + 1], S.N[i + 2], _a, claw ? 'skritch' : 'ferrox', claw ? 0.75 : 0.5); if (F.ichor && !vm) F.ichor(_p.x, _p.y, _p.z, 0.4 * mn, v.pal.glowHex, dx, dz, 4); biteBody(G, m, v, e.site, 0.06, D.pw * 0.8, { quick: true, fin: false, last: false, jit: false }); }
   if (M > 5 && D.arm !== 0 && D.path === 'over' && !v.inWater) stamp(G, v, 0.9); if (m.isPlayer || v.isPlayer) { F.addShake((claw ? 0.1 : 0.26 + 0.22 * clamp(M / 30, 0, 1)) * D.pw); const f = G.hud && G.hud.feel; if (f) { if (f.kick && !claw) f.kick(0.018 * D.pw); if (f.haptic) f.haptic(claw ? 8 : 22); } } if (D.pw > 0.98) hitStop(G, 0.3 * D.pw, false, m, v); return got;
 }
+/** the end of the impact: now it is thrown */
+export function loose(m, e) { const v = e.v; if (e.px === undefined) return; if (v && !v.isRemote) { v.kx += e.px; v.kz += e.pz; } if (e.off2 && !m.isRemote) { m.kx -= Math.sin(m.yaw) * e.off2; m.kz -= Math.cos(m.yaw) * e.off2; } e.px = undefined; }
 /** the ground answers to a weight that comes down on it: ring, cracks, posts, cars (js/abilfx.js footstep does what a heavy step does) */
 export function stamp(G, m, k = 1) { const A = G.destroy && G.destroy.abil; if (A && A.footstep && !m.inWater) { m._fsT = m._dvT = -9; A.footstep(m, m.x, m.z); } G.sfx('thud', m.x, m.z, k, m.R); }
 

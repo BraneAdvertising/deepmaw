@@ -57,11 +57,11 @@ export class Duel {
   }
   /** the heat ray is a layer over the footwork: a glow in the throat first (that is the warning), then it burns while the feet or the tail do something else, as long as the head is on the target */
   fire(o, d, ang, off, rch, dt) {
-    const m = this.m, S = this.S, R = m.R, ph = this.ph; if (!m.lvl.breath || ph === 'beam' || ph === 'aim' || ph === 'finish') return; const free = ph !== 'evade' && ph !== 'tell' && ph !== 'hide' && ph !== 'stalk' && ph !== 'stare' && !(S.turn && ph === 'back');
+    const m = this.m, S = this.S, R = m.R, ph = this.ph; if (m.breathOn && !m.akGuard) this.rayT = this.G.t + (S.ray > 0.8 ? 7 : 11) / this.zeal * (0.8 + 0.5 * Math.random());   /* FIGHT: the ray opens a fight or breaks it up; the fight itself is teeth and hands */ if (!m.lvl.breath || ph === 'beam' || ph === 'aim' || ph === 'finish') return; const free = ph !== 'evade' && ph !== 'tell' && ph !== 'hide' && ph !== 'stalk' && ph !== 'stare' && !(S.turn && ph === 'back');
     if (this.glowT > 0) { if (!free || off > 0.8) { this.glowT = 0; return; } this.glowT -= dt; G_glow(this, R * 0.8); if (this.glowT <= 0) this.fireT = (2.2 + 1.6 * Math.random()) * (0.6 + 0.6 * S.ray) * this.zeal; return; }
     if ((this.fireT -= dt) > 0) { if (free && off < 0.55 && m.heat > 0.08) { m.in.breath = true; this.b.breathHold = true; m.faceYaw = ang; } else if (off > 0.9 || m.heat <= 0.08) this.fireT = 0; return; }
     const boss = !!m.akGuard;   /* the machine of FISSION lives by its beam, near and far */
-    if (free && off < (boss ? 0.8 : 0.45) && m.heat > (boss ? 0.25 : this.zeal > 1.2 ? 0.35 : 0.5) && m.heatLock <= 0 && d < (10 + 7 * R) * 0.95 && (boss || d > 0.9 * rch) && Math.random() < (0.6 + 4 * S.ray) * this.zeal * this.zeal * dt) this.glowT = 0.34 * this.wk;
+    if (free && (boss || this.G.t > (this.rayT || 0)) && off < (boss ? 0.8 : 0.45) && m.heat > (boss ? 0.25 : this.zeal > 1.2 ? 0.35 : 0.5) && m.heatLock <= 0 && d < (10 + 7 * R) * 0.95 && (boss || d > 0.9 * rch) && Math.random() < (0.6 + 4 * S.ray) * this.zeal * this.zeal * dt) this.glowT = 0.34 * this.wk;
   }
   // ------------------------------------------------------------------ reading the other one
   sense(o, d, ang, dt) {
@@ -81,7 +81,7 @@ export class Duel {
     if (ev === 'dash') { if (ok) { if (d > 2.2 * rch || S.meet < 0.3) return this.side(o, ang, 0.8); return this.plant(); } if (d < 1.4 * rch) this.bite(D); return; }   /* baited: it snaps from where it stands */
     if (ev === 'stomp') { if (ok) this.set('back', 0.9); return; }
     if (ev === 'whirl') { if (ok) { if (d < 3.4 * m.R + 0.5 * o.R) this.plant(); else { this.set('back', 0.8); this.rest = 0; } } return; }
-    if (ev === 'ray') { if (this.ph === 'aim' || this.ph === 'beam') return; if (m.lvl.breath && m.heat > 0.3 && m.heatLock <= 0 && d > 1.3 * rch && Math.random() < 0.65 + 0.3 * S.ray && d < (10 + 7 * m.R) * 0.95) return this.set('aim', 0.2 * this.wk);   /* beam against beam (Game.breathClash) */
+    if (ev === 'ray') { if (this.ph === 'aim' || this.ph === 'beam') return; if (m.lvl.breath && m.heat > 0.3 && m.heatLock <= 0 && (this.G.t > (this.rayT || 0) || m.akGuard) && d > 1.3 * rch && Math.random() < 0.65 + 0.3 * S.ray && d < (10 + 7 * m.R) * 0.95) return this.set('aim', 0.2 * this.wk);   /* beam against beam (Game.breathClash) */
       if (!ok && Math.random() < 0.35) return; if (d < 2 * rch) return this.run(o, 'snap'); if (d > 1.8 * rch && this.cover(o, ang)) return this.set('hide', 1.6); if (d < 3 * rch) return this.run(o, 'snap'); return this.side(o, ang, 1.1); }
     if (ev === 'rush') { if (this.ph === 'tell' || this.ph === 'aim' || this.ph === 'beam') return;
       if (Math.random() < T(D, 'bait', 0.3)) return void this.bite(D);   /* it bites too early: step in, stop, and it is open */
@@ -111,6 +111,7 @@ export class Duel {
   /** the exchange that just ended was mine */
   after(hit, o, d) {
     const S = this.S; this.rest = (0.5 + 0.6 * Math.random()) * T(this.b.d, 'rest', 1); this.big = '';
+    { const e = this.m.mel; if (hit && e && e.off && !(o.downed > 0.3)) { e.off = false; const m = this.m; m.roarT = 1.1; this.G.sfx('roar', m.x, m.z, 0.9, m.R, m); this.rest = 0.2; return this.set('hold', 1.2); } }   /* FIGHT: it has torn something off: it stands there and lets everybody know */
     if (this.pressed(d)) return this.brawl();
     if (!hit) return this.set('recover', DUEL.recover * this.wk);
     if (o.downed > 0.3 || Math.random() < S.second * (o.hp < 0.4 ? 1.4 : 1)) return this.run(o, 'snap');
@@ -147,7 +148,7 @@ export class Duel {
     this.hid = false; this.feint = Math.random() < T(D, 'feint', 0.1); this.run(o, Math.random() < S.bigP && (S.big !== 'charge' || dash) ? S.big : 'snap');
   }
   /** FERROX plants itself and burns from a distance (the others spit fire on the move: fire()) */
-  ray(o, d, rch, off, p) { const m = this.m; if (!(this.S.ray > 0.8 && m.lvl.breath && m.heat > 0.55 && m.heatLock <= 0 && d < (10 + 7 * m.R) * 0.85 && d > 1.05 * rch && off < 0.5 && Math.random() < p)) return false; this.set('aim', 0.36 * this.wk); return true; }
+  ray(o, d, rch, off, p) { const m = this.m; if (this.G.t < (this.rayT || 0) && !m.akGuard) return false; if (!(this.S.ray > 0.8 && m.lvl.breath && m.heat > 0.55 && m.heatLock <= 0 && d < (10 + 7 * m.R) * 0.85 && d > 1.05 * rch && off < 0.5 && Math.random() < p)) return false; this.set('aim', 0.36 * this.wk); return true; }
   ringUp(o) { const S = this.S, m = this.m; this.laps = (this.laps || 0) + 1; if (Math.random() < 0.55) this.dir = this.freer(o, Math.atan2(o.x - m.x, o.z - m.z), 2 * m.R, -this.dir); if (this.ph !== 'hold' && Math.random() < (S.big === 'brace' ? 0.75 : 0.4)) return this.set('hold', rnd(S.hold) * Math.sqrt(T(this.b.d, 'rest', 1))); this.set('circle', rnd(S.circle) * Math.sqrt(T(this.b.d, 'rest', 1))); }
   // ------------------------------------------------------------------ one frame of footwork
   step(o, d, ang, off, rch, ring, dt) {

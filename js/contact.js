@@ -62,3 +62,13 @@ export function contacts(G, dt) {
     if (!bite) { const wa = b.mass / (a.mass + b.mass), k = 1 - Math.exp(-10 * dt); halt(a, o.x, o.z, k * clamp(2 * wa, 0.1, 1)); halt(b, -o.x, -o.z, k * clamp(2 * (1 - wa), 0.1, 1)); }
   } }
 }
+
+const _d = new V3();
+/** the big animals of the sea (js/leviathan.js) have a body too: one that swims past or rounds a monster is turned aside by it, not through it. Not while it bites, holds or is eaten */
+export function seaContacts(G, dt) {
+  const lev = G.sealife && G.sealife.lev, L = lev && lev.list; if (!CT.on || !L || !L.length || !(dt > 0)) return;
+  for (const m of G.monsters) { if (!m.alive || !m.swim || !m.swim.on || m.human || m.swallowed) continue; const c = kzOf(m); if (!c) continue; let B = null;
+    for (const b of L) { if (b.held || b.st === 'gulp' || b.st === 'dead' || b.st === 'rush' && b.tgt === m || b.st === 'pass' && b.t < 0.5 || b.L < 1.6 * m.R) continue; if (Math.hypot(b.x - m.x, b.y - m.y, b.z - m.z) > 0.55 * b.L + 3 * m.R) continue; if (!B) { m.model.group.updateMatrixWorld(true); B = ballsAt(m, c, WA); }
+      const cp = Math.cos(b.pitch), ax = Math.sin(b.yaw) * cp, ay = Math.sin(b.pitch), az = Math.cos(b.yaw) * cp, H = b.sh && b.sh.half; let mx = 0; for (let i = 0; i < B.n; i++) { if (B.s[i] < 0.6 || WA[i * 4 + 3] <= 0) continue; const j = i * 4, x = WA[j] - b.x, y = WA[j + 1] - b.y, z = WA[j + 2] - b.z, t = clamp(x * ax + y * ay + z * az, -0.36 * b.L, 0.44 * b.L), k = clamp((0.5 - t / b.L) * 40, 0, 40) | 0, r = (H && H[k] ? H[k] : 0.08) * b.L * 0.9 + 0.8 * WA[j + 3]; const qx = x - ax * t, qy = y - ay * t, qz = z - az * t, d = Math.hypot(qx, qy, qz) + 1e-6; if (r - d > mx) { mx = r - d; _d.set(qx / d, qy / d, qz / d); } }
+      if (mx > 0.03 * m.R) { const s = Math.min(mx * (1 - Math.exp(-7 * dt)), 3 * m.R * dt), w = clamp(m.R / (0.3 * b.L), 0.15, 0.8); b.x -= _d.x * s * w; b.y -= _d.y * s * w; b.z -= _d.z * s * w; if (!m.isRemote) { m.x += _d.x * s * (1 - w); m.z += _d.z * s * (1 - w); if (m.subm) m.y += _d.y * s * (1 - w) * 0.6; moved(m); } } } }
+}

@@ -12,7 +12,7 @@ import { grabFx } from './eatfx.js';
 import { tryGrab, heldTick } from './melee_grab.js';   /* MELEE: held before it is swallowed, and may break free */
 import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
 import { crash } from './holds.js'; import { ringK } from './contact.js';   /* FIGHT: bodies with substance */
-import { canUse, moveK } from './body.js';   /* BODY: lost parts */
+import { canUse, moveK, lost } from './body.js';   /* BODY: lost parts */
 import { aimTick, aimDir, ignite, quench, moveAfter, sweepStart, sweepTick, sweepStep, pivotOff, sizeT } from './moves.js';   /* MOVES: the aimed beam and the tail sweep */
 import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
 import { shoveEntity, worldHazards } from './combat_world.js';                  // ---- P1:combat ---- knock-over + the world fights back
@@ -213,7 +213,7 @@ export class Monster {
   /** ---- P1:combat ---- telegraphed attack (AI): rears back for t seconds, then bites / casts. Returns false when it cannot start. */
   windup(id, t) {
     if (this.wind || this.stun > 0 || this.downed > 0 || this.intro > 0 || this.air) return false; if (id === 'bite' ? this.cd.bite > 0 : !this.can(id)) return false;
-    if (id === 'whirl') t = Math.min(t, 0.1);   /* MOVES: the sweep winds up by itself */ this.wind = { id, t }; const G = this.game; G.fx.glow(this.mouthPos.x, this.mouthPos.y, this.mouthPos.z, this.R * 1.3, t + 0.1, this.pal.glowHex, 1.6); return true;
+    if (id === 'whirl') t = Math.min(t, 0.1);   /* MOVES: the sweep winds up by itself */ this.wind = { id, t }; const G = this.game; G.fx.glow(this.mouthPos.x, this.mouthPos.y, this.mouthPos.z, this.R * 0.5, t + 0.1, this.pal.glowHex, 1.1);   /* FIGHT: a gleam between the teeth, not a ball of fog over both */ return true;
   }
   /** ---- P1:combat ---- wounds smoke and spit embers (existing emitters only), more the lower the health */
   woundFx(dt) {
@@ -464,11 +464,11 @@ export class Monster {
   can(id) { return this.lvl[id] > 0 && canUse(this, id) /* BODY */ && this.cd[id] <= 0 && this.stun <= 0 && this.intro <= 0 && this.alive && this.whirlT <= 0 && this.stompState === 0 && !(this.nukeT > 0 || this.nukeFire > 0) && !(this.game.scale && this.game.scale.cin); } // integration: no casts during the ascension cinematic
   startCd(id) { const A = ABIL[id]; this.cdMax[id] = A.cd[Math.max(0, this.lvl[id] - 1)]; this.cd[id] = this.cdMax[id]; }
   cast(id) {
-    if (!this.can(id) || this.air) return false;
+    if (!this.can(id) || this.air) { if (this.isPlayer && !this.brain && this.lvl[id] > 0 && !canUse(this, id) && this.game.t - (this._noT ?? -9) > 3) { this._noT = this.game.t; popBig(this.game, id === 'whirl' && lost(this, 'tail') > 0.3 ? 'NO TAIL, NO SWEEP' : lost(this, 'head') > 0 ? 'NO HEAD' : 'NOT ON THESE LEGS', 1); } return false; }   /* FIGHT: it says why */
     if (id === 'stomp' && this.swim && this.swim.free && this.swim.dive && this.swim.on) return false;   /* SWIM: under the water Space / A rise instead (js/swim.js DiveInput) */
     switch (id) {
       case 'roar': return this.castNuke();
-      case 'dash': this.dashT = 1.2 + 0.35 * (this.lvl.dash - 1); this.startCd('dash'); this.game.sfx('dash', this.x, this.z, 0.8); this.game.fx.glow(this.x, this.y + this.R, this.z, this.R * 3, 0.4, this.pal.glowHex); return true;
+      case 'dash': this.dashT = 1.2 + 0.35 * (this.lvl.dash - 1); this.startCd('dash'); this.game.sfx('dash', this.x, this.z, 0.8); this.game.fx.glow(this.x, this.y + this.R, this.z, this.R * 1.1, 0.3, this.pal.glowHex); return true;
       case 'stomp': {
         const L = this.lvl.stomp, R = this.R; this.vy = Math.sqrt(2 * jumpG(R) * (0.7 + 0.12 * L) * R) + 2 * UNIT.u; this.stompState = 1; this.air = true; this.startCd('stomp');
         this.vx += Math.sin(this.yaw) * R * 0.5; this.vz += Math.cos(this.yaw) * R * 0.5; this.game.sfx('jump', this.x, this.z, 0.7); return true;

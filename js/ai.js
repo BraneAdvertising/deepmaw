@@ -162,7 +162,7 @@ export class Brain {
   }
   /** SWIM: can this monster see o? Seen: its last position is remembered. A submerged monster is felt only within about a body length (js/swim.js m.subm). */
   perceive(o, dist) {
-    if (o.subm && Math.hypot(dist, o.y - this.m.y) > 1.1 * (this.m.R + o.R)) return false;   /* a deep diver is out of reach of the senses even straight below */
+    if (o.subm && Math.hypot(dist, o.y - this.m.y) > (this.m.subm ? 4.5 : 1.1) * (this.m.R + o.R)) return false;   /* FIGHT: two that are both under water feel each other from afar; from the surface a diver is lost */   /* a deep diver is out of reach of the senses even straight below */
     let k = this.mem.get(o); if (!k) { k = { x: 0, z: 0, t: 0 }; this.mem.set(o, k); } k.x = o.x; k.z = o.z; k.t = this.G.t; return true;
   }
   /** SWIM: lost a fight partner under the water less than 12 s ago, and it is still alive and still hidden */

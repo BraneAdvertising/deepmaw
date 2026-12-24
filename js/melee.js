@@ -13,10 +13,10 @@ import { sitesOf, pickSite, sitePos, siteMat, aimMouth, aimHand, mouthPt, armRea
 import { addMark, GORE } from './bitemarks.js';
 import { tap } from './melee_grab.js';
 import { hitStop, grabPrompt } from './melee_feel.js';
-import { contacts } from './contact.js';
+import { contacts, seaContacts } from './contact.js';
 import { pickHold, holdZ, gripPose, throwPose, hurl } from './holds.js';
 import { lockTick, lockStart, lockHands, lockEnd, canLock } from './clinch.js';
-import { SET, setupBlow, blowStance, blowHands, land, jolt, skid } from './blows.js';   /* FIGHT: hands, skulls, and the answer of the body that is hit */
+import { loose, blowFar, SET, setupBlow, blowStance, blowHands, land, jolt, skid } from './blows.js';   /* FIGHT: hands, skulls, and the answer of the body that is hit */
 import { biteBody, siteBias, mayBehead, gripK, lost, headless, partHp } from './body.js';   /* BODY: pieces and limbs come off */
 
 export const MEL = {
@@ -66,7 +66,7 @@ if (!pvpOpen(G)) return false; const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
   if (!v) return false; if (m.lock) { m.lockOut = m.lock; lockEnd(G, m.lock, 'off'); } start(m, v); return true;
 }
 function start(m, v) {
-  const G = m.game, e = melOf(m), c = kzOf(v), S = SPEC[m.palKey] || SPEC.deepmaw; e.on = true; e.by = m; e.v = v; e.ph = REACH; e.t = 0; e.w = 0; e.torn = false; e.nib = 0; e.clash = false; e.miss = false; e.bl = null; e.hold = ''; e.lx = undefined; e.hx = undefined; e.gap = 0; e.q = m.R / v.R; e.fin = v.downed > 0; e.side = Math.random() < 0.5 ? -1 : 1; e.pull = 0; e.jaw = 0; e.lost = 0;
+  const G = m.game, e = melOf(m), c = kzOf(v), S = SPEC[m.palKey] || SPEC.deepmaw; e.on = true; e.by = m; e.v = v; e.ph = REACH; e.t = 0; e.w = 0; e.torn = false; e.nib = 0; e.clash = false; e.miss = false; e.bl = null; e.px = undefined; e.hold = ''; e.lx = undefined; e.hx = undefined; e.gap = 0; e.q = m.R / v.R; e.fin = v.downed > 0; e.side = Math.random() < 0.5 ? -1 : 1; e.pull = 0; e.jaw = 0; e.lost = 0;
   const h = v.melV, held = h && h.on && h.v === v && !h.quick; e.quick = held || G.t < (v.melGuard || 0) || v.air || v.dashT > 0 || v.whirlT > 0 || v.invuln > 0; if (v.stompState) e.quick = true;
   const dx = v.x - m.x, dz = v.z - m.z, d = Math.hypot(dx, dz) || 1; e.fx = dx / d; e.fz = dz / d; e.site = c ? pickSite(c, m.mouthPos, m.R, v.R, m.y, e.fx, e.fz, v.downed > 0, 0.35 * Math.random(), ((h, w) => (i) => siteBias(v, c, i, m, h) + (w ? 1.5 * clamp((0.1 * v.R - sitePos(c, i, _t, _n).y) / v.R, 0, 2) : 0))(mayBehead(m, v), afloat(m) && afloat(v)))   /* two that swim at the surface bite what is above the water, where it can be seen */ : -1;
   site(e, _t, _n); const D = Math.max(0, _t.distanceTo(m.mouthPos) - 0.05 * m.R), b = big(m); e.sx = m.x; e.sz = m.z; e.y0 = m.yaw;
@@ -98,7 +98,7 @@ export function latched(o, by) { const e = o.mel; return !!(e && e.on && e.v ===
 
 // ------------------------------------------------------------------------------------------------ the clock: once per Game.step, after every monster has moved and posed
 export function meleeTick(G, dt) {
-  contacts(G, dt); lockTick(G, dt);   /* FIGHT: bodies stop at each other; two that push lock up */
+  contacts(G, dt); seaContacts(G, dt); lockTick(G, dt);   /* FIGHT: bodies stop at each other; two that push lock up */
   const L = G.monsters; let n = 0; if (G._melTier !== G.tier) { G._melTier = G.tier; for (const m of L) meleeClear(m); }
   for (const m of L) { const e = m.mel; if (e && e.on) { n++; if (!m.alive || !e.v || !e.v.alive || e.v.swallowed || e.v.caught || m.caught || m.intro > 0 || !(dt >= 0) || G.ended && !e.v) { end(m); continue; } step(G, m, e, dt); } }
   for (const m of L) { if (m.jl) skid(G, m, dt); if (m.lock) lockHands(m); }
@@ -111,11 +111,11 @@ function step(G, m, e, dt) {
   if (e.ph === REACH) {
     const u = clamp((e.t - e.TW) / (e.T0 - e.TW), 0, 1), wu = e.TW > 0 ? clamp(e.t / e.TW, 0, 1) : 1; e.w = u * u * (3 - 2 * u); e.back = e.TW > 0.02 ? smoothstep(0, 0.8, wu) * (1 - smoothstep(0, 0.45, u)) : 0; e.jaw = e.TW > 0.02 ? 0.35 * wu + 0.65 * smoothstep(0, 0.5, u) : smoothstep(0, 0.55, u); if (u > 0 || !(e.TW > 0.02)) stance(G, m, e, dt, 1 - Math.pow(1 - e.w, 0.6)); else { m.yaw += angDiff(m.yaw, Math.atan2(e.v.x - m.x, e.v.z - m.z)) * (1 - Math.exp(-5 * dt)); } m.melK = 0.35;
     if (e.t >= e.T0) {
-      site(e, _t, _n); const far = _t.distanceTo(m.mouthPos); if (far > 1.75 * m.R + 0.25 * v.R) { e.miss = true; melStats.misses++; recoil(m, e); return; }   /* it got away: the jaws close on air */
-      const y = v.mel; if (y && y.on && y.v === m && y.ph === REACH) { if (y.arr - e.arr < MEL.tie && e.arr - y.arr < MEL.tie) return clash(G, m, v, e, y); y.miss = true; melStats.beaten++; recoil(v, y); }   /* both were biting: mine got there first */
+      site(e, _t, _n); const far = _t.distanceTo(m.mouthPos); if (e.bl ? blowFar(m, e) : far > 1.75 * m.R + 0.25 * v.R) { e.miss = true; melStats.misses++; whyMiss(G, m, v); recoil(m, e); return; }   /* it got away: the jaws close on air */
+      const y = v.mel; if (y && y.on && y.v === m && y.ph === REACH) { if (y.arr - e.arr < MEL.tie && e.arr - y.arr < MEL.tie) return clash(G, m, v, e, y); y.miss = true; melStats.beaten++; if (v.isPlayer) say(G, v, 'BEATEN TO IT'); recoil(v, y); }   /* both were biting: mine got there first */
       if (e.bl) strikeHome(G, m, e); else contact(G, m, e);
     }
-  } else if (e.ph === HOLD && e.bl) { e.w = 1; m.melK = 0.15; if (e.t >= e.T1) { if (e.bn < e.bN && v.alive && !(v.downed > 0)) { e.bs = -e.bs; e.ph = REACH; e.t = 0.35 * e.TW; e.hx = undefined; e.torn = false; e.arr = G.t + e.T0; } else recoil(m, e); }   /* a flurry: the other paw */
+  } else if (e.ph === HOLD && e.bl) { e.w = 1; m.melK = 0.15; if (!v.isRemote) { v.vx *= 0.7; v.vz *= 0.7; } if (e.t >= e.T1) { loose(m, e); if (e.bn < e.bN && v.alive && !(v.downed > 0)) { e.bs = -e.bs; e.ph = REACH; e.t = 0.35 * e.TW; e.hx = undefined; e.torn = false; e.arr = G.t + e.T0; } else recoil(m, e); }   /* a flurry: the other paw */
   } else if (e.ph === HOLD) {
     const u = clamp(e.t / e.T1, 0, 1); e.w = 1; if (!e.quick && (v.dashT > 0 || v.whirlT > 0 || v.stompState === 1)) { melStats.breaks++; tear(G, m, e, 0.6); recoil(m, e); return; }   /* it tears itself loose */
     if (e.free && !e.torn) { if (v.isPlayer) { e.n = Math.max(0, e.n - 0.5 * dt); G._clinchUI = true; grabPrompt(G, e.n / e.need); } if (v.isPlayer ? e.n >= e.need : e.esc > 0 && e.t >= e.esc) return broke(G, m, v, e); }
@@ -127,6 +127,7 @@ function step(G, m, e, dt) {
     /* the wrench: the victim is pulled about by the hold */
     const w = smoothstep(0.12, 0.3, u) * (1 - smoothstep(MEL.tear, 0.9, u)); e.pull = w * (0.7 + 0.5 * u); if (m.isPlayer || v.isPlayer) G.fx.addShake(0.1 * w * Math.min(1, e.q)); e.hz2 = 1 / (1 + 1.9 * (e.big || 0));
     if (!e.quick && !e.torn && S.n === 1) { const ph = Math.floor(e.t * S.f * 2 * e.hz2 + 0.5); if (u > 0.25 && ph !== e.rip) { e.rip = ph; site(e, _t, _n); if (GORE.on) blood(G, v, _t, _n, 0.35 + 0.3 * u, 4); if (e.big > 0.35) { G.sfx(v.palKey === 'ferrox' ? 'clunk' : 'tear', _t.x, _t.z, 0.35 + 0.35 * u, m.R); } v.hit = Math.max(v.hit, 0.35); } }   /* it gives a little at every pull */
+    if (m.palKey === 'deepmaw' && !e.quick && u < 0.98) rollBoth(m, v, e, u);   /* FIGHT: the death roll of a crocodile, in the water */
     if (!e.quick) tether(G, m, v, e, dt); else stance(G, m, e, dt, 1);
     if (m.palKey === 'ferrox' && (e.fxT = (e.fxT || 0) - dt) <= 0) { e.fxT = 0.05; site(e, _t, _n); G.fx.sparks(_t.x, _t.y, _t.z, Math.min(2.5, 0.25 * m.R), 4, 0xffd070); }
     if (e.t >= e.T1) recoil(m, e);
@@ -137,7 +138,11 @@ function broke(G, m, v, e) {
   melStats.free = (melStats.free || 0) + 1; tear(G, m, e, MEL.freeShare); if (v.downed > 0) return recoil(m, e); const k = Math.min(m.R, v.R); recoil(m, e); v.melGuard = G.t + 2.2; v._bq = -9; m.kx -= e.fx * 4 * k; m.kz -= e.fz * 4 * k; v.kx += e.fx * 3 * k; v.kz += e.fz * 3 * k; m.stunFor(0.45); v.invuln = Math.max(v.invuln, 0.5);
   G.sfx('hit', v.x, v.z, 1, v.R); G.fx.ring(v.x, v.y + 0.4 * v.R, v.z, 1.8 * v.R, v.pal.glowHex, 0.4); if (v.isPlayer) { popBig(G, 'BROKE FREE!', 2); G.fx.addShake(0.45); }
 }
-function recoil(m, e) { const v = e.v; if (v && v.melV === e) { v.melV = null; v.melK = 1; v.melSoft = m.game.t; if (e.ph === HOLD && !e.quick) v.melGuard = m.game.t + MEL.guard; if (m.game.t - (v._bq ?? -9) < 0.7 && !v.isRemote) { v._bq = -9; v.in.bite = true; } } if (e.torn && !e.quick && e.ph === HOLD && v) { const k = 1.7 * Math.min(m.R, v.R); if (!m.isRemote) { m.kx -= e.fx * k; m.kz -= e.fz * k; } if (!v.isRemote) { v.kx += e.fx * k * Math.min(1.4, e.q); v.kz += e.fz * k * Math.min(1.4, e.q); } }   /* it gives all at once: both stagger back */ e.ph = RECOIL; e.t = 0; e.pull = e.hv = e.dv = e.hi = 0; m.melSoft = m.game.t; if (e.v) { site(e, _t, _n); e.hx = _t.x - m.x; e.hy = _t.y - m.y; e.hz = _t.z - m.z; } }
+/** in the water DEEPMAW turns about its own length with what it holds: one full turn during the hold (js/swim.js adds wr to the roll of the body) */
+function rollBoth(m, v, e, u) { const a = m.swim, b = v.swim; if (!a || !a.on || !b || !b.on || e.q < 0.6 || LOW(m.game)) return; const th = TAU * smoothstep(0.16, 0.86, u) * e.side; if (e.wr0 === undefined) { e.wr0 = a.wr || 0; e.wr1 = b.wr || 0; } a.wr = e.wr0 + th; b.wr = e.wr1 + th * (Math.cos(v.yaw - m.yaw) >= 0 ? 1 : -1) * clamp(e.q, 0.4, 1); e.rolled = true; if (m.game.waterfx && m.game.waterfx.bubbles && Math.random() < 0.3) { site(e, _t, _n); if (m.subm) m.game.waterfx.bubbles(_t.x, _t.y, _t.z, 0.3 * m.R, 3, 0, m.R, 0); } }
+const LOW = (G) => !!(G.net || G.coop);
+const unroll = (e) => { if (!e.rolled) return; e.rolled = false; e.wr0 = e.wr1 = undefined; for (const m of [e.by, e.v]) if (m && m.swim) m.swim.wr -= Math.round(m.swim.wr / TAU) * TAU; };
+function recoil(m, e) { unroll(e); if (e.bl) loose(m, e); const v = e.v; if (v && v.melV === e) { v.melV = null; v.melK = 1; v.melSoft = m.game.t; if (e.ph === HOLD && !e.quick) v.melGuard = m.game.t + MEL.guard; if (m.game.t - (v._bq ?? -9) < 0.7 && !v.isRemote) { v._bq = -9; v.in.bite = true; } } if (e.torn && !e.quick && e.ph === HOLD && v) { const k = 1.7 * Math.min(m.R, v.R); if (!m.isRemote) { m.kx -= e.fx * k; m.kz -= e.fz * k; } if (!v.isRemote) { v.kx += e.fx * k * Math.min(1.4, e.q); v.kz += e.fz * k * Math.min(1.4, e.q); } }   /* it gives all at once: both stagger back */ e.ph = RECOIL; e.t = 0; e.pull = e.hv = e.dv = e.hi = 0; m.melSoft = m.game.t; if (e.v) { site(e, _t, _n); e.hx = _t.x - m.x; e.hy = _t.y - m.y; e.hz = _t.z - m.z; } }
 const afloat = (m) => !!(m.swim && m.swim.on && !m.subm && !m.swim.dive);
 /** a chomp between two swimmers at the surface: both work themselves up out of the water with the hauls */
 function heave(m, v, y, dt) { if (!afloat(m) || !afloat(v)) return; const k = 1 - Math.exp(-9 * dt), u = clamp(0.35 * v.R - y, 0, 0.9 * v.R) * k; if (!v.isRemote) { v.y += u + 0.5 * v.R * dt; if (v.swim.vyS < 0) v.swim.vyS = 0; } }
@@ -164,6 +169,7 @@ function contact(G, m, e) {
   if (!e.quick && v.breathOn && e.q > 0.5 && !v.isRemote && !v.akGuard) { v.breathOn = false; G.sndBeam(v, false); v.heatLock = Math.max(v.heatLock, 0.7); }   /* DUEL: a full chomp chokes the heat ray: closing in is the answer to it */
   if (e.quick) melStats.quicks++; else melStats.chomps++; site(e, _t, _n); e.dx = v.x - m.x; e.dz = v.z - m.z;
   /* which side of the victim the jaws are on (its left +) */ const rx = _t.x - v.x, rz = _t.z - v.z; e.vs = Math.sign(rx * Math.cos(v.yaw) - rz * Math.sin(v.yaw)) || 1; e.vf = (rx * Math.sin(v.yaw) + rz * Math.cos(v.yaw)) / v.R;
+  if (!e.quick) jolt(v, _t, e.fx, -0.2, e.fz, 0.45 * clamp(e.q, 0.3, 1.5));   /* FIGHT: the body gives where the jaws strike */
   v.hit = Math.max(v.hit, clamp(0.25 + 0.6 * e.q, 0.2, 0.9)); G.sfx(e.fin ? 'chomp' : 'bite', _t.x, _t.z, clamp(0.6 + 0.4 * e.q, 0.4, 1), m.R); if (v.palKey === 'ferrox' || m.palKey === 'ferrox') G.sfx('clunk', _t.x, _t.z, 0.8, m.R); else G.sfx('bones', _t.x, _t.z, 0.6, m.R); if (m.palKey === 'ferrox') G.sfx('servo', m.x, m.z, 0.8, m.R);
   if (G.fx.hitStar) G.fx.hitStar(_t.x, _t.y, _t.z, Math.min(m.R, 1.2 * v.R) * 0.55, m.palKey === 'ferrox' ? 0xffe0a0 : 0xffe8d0, _n.x * 0.3, _n.z * 0.3); if (GORE.on) blood(G, v, _t, _n, 0.35 * Math.min(1, e.q), 4);
   if (m.isPlayer || v.isPlayer) { G.fx.addShake(0.12 + 0.28 * Math.min(1, v.isPlayer ? e.q : 1 / e.q)); const f = G.hud && G.hud.feel; if (f) { if (f.kick) f.kick(0.015 + 0.02 * Math.min(1, e.q)); if (f.haptic) f.haptic(18); } }
@@ -185,12 +191,16 @@ function tear(G, m, e, share, nib = 0) {
   if (m.isPlayer || v.isPlayer) { G.fx.addShake((nib ? 0.12 : 0.2) + 0.35 * Math.min(1, v.isPlayer ? q : 1)); const f = G.hud && G.hud.feel; if (f && f.kick && !nib) f.kick(0.02 + 0.03 * Math.min(1, q)); }
   if (last && !e.quick) { const big = clamp(rad / 0.36, 0, 1); if (e.fin || big > 0.42 || e.off) hitStop(G, e.off ? 1 : big, e.fin || e.off, m, v); }
   if (e.fin && last) { if (m.isPlayer) popBig(G, 'FINISHER', 3); G.fx.ring(v.x, v.y + 0.3 * v.R, v.z, v.R * 2.2, 0xff6040, 0.6); }
+  if (last && !e.quick && e.hold !== 'throw') { jolt(v, _t, -e.fx, 0.1, -e.fz, 0.7 * clamp(q, 0.3, 1.5)); if (S.n === 1) { _a.set(m.x + e.fx * m.R, m.y + 1.6 * m.R, m.z + e.fz * m.R); jolt(m, _a, -e.fx, 0.25, -e.fz, 0.55); } }   /* it comes away all at once: both rock back from it */
   if (last) { v.hit = Math.max(v.hit, clamp(0.3 + 0.7 * q, 0.25, 1)); if (m.palKey === 'gormaul') m.chew = 0.8; }
 }
 /** a blow lands (js/blows.js) */
 function strikeHome(G, m, e) {
   const v = e.v; e.ph = HOLD; e.t = 0; e.w = 1; melStats.quicks++; if (e.bn === 0) melStats.blows = (melStats.blows || 0) + 1; e.dx = v.x - m.x; e.dz = v.z - m.z; e.lost = 0; land(G, m, e, (pw) => { v._hitFx = G.t; const got = m.hurtOther(v, biteAmount(m, v, MEL.quick * pw) * (1 + MEL.heavy * (e.big || 0)) * gripK(m) * (v.isPlayer && headless(v) ? 0.45 : 1), 'blow', 0, 0); e.lost += Math.max(0, got); return got; });
 }
+/** the player is told why nothing happened: a small word, at most one in 5 seconds */
+function say(G, m, t) { if (!m.isPlayer || G.t - (m._sayT ?? -9) < 5) return; m._sayT = G.t; popBig(G, t, 1); }
+function whyMiss(G, m, v) { G.sfx('whirl', m.x, m.z, 0.35, m.R); if (m.isPlayer) say(G, m, Math.hypot(v.vx + v.kx, v.vz + v.kz) > 0.5 * v.speed() ? 'IT SLIPPED AWAY' : 'OUT OF REACH'); }
 function clash(G, a, b, e, y) {
   melStats.clashes++; const w = b.mass / (a.mass + b.mass); mouth(a, _a); mouth(b, _b); _c.copy(_a).lerp(_b, 0.5); for (const [m, o, x] of [[a, b, e], [b, a, y]]) { x.clash = true; x.cx = _c.x; x.cy = _c.y; x.cz = _c.z; m.biteF = 0; o.hurt(m, biteAmount(m, o, MEL.clash) * gripK(m), 'clash', 0, 0); m.biteF = undefined; const k = (m === a ? w : 1 - w) * (canLock(G, a, b) ? 1.5 : 7) * Math.min(a.R, b.R); m.kx -= x.fx * k; m.kz -= x.fz * k; m.hit = Math.max(m.hit, 0.7); x.miss = true; recoil(m, x); x.hx = _c.x - m.x; x.hy = _c.y - m.y; x.hz = _c.z - m.z; }
   if (canLock(G, a, b)) { a._lkC = G.t; a._lkO = b; }

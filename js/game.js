@@ -410,7 +410,7 @@ export class Game {
     if (!hit) { C.t = Math.max(0, C.t - dt * 2); return; }
     C.t += dt; const k = Math.min(1, C.t / 0.9), R = C.a.R + C.b.R;
     this.fx.glow(C.x, C.y, C.z, R * (0.9 + 2.6 * k), 0.12, 0xffffff, 2.6); this.fx.sparks(C.x, C.y, C.z, Math.min(5, R * 0.35), 3 + (4 * k | 0), 0xbfefff); if (k > 0.4) this.fx.shock(C.x, C.y, C.z, R * (1 + 2 * k), 0.25, 0xcfeeff, 0.35, 0.1);
-    if (C.t >= 0.9) { C.t = 0; C.cd = 7; if (!(C.big <= this.elapsed && this.elapsed - C.big < 100)) { C.big = this.elapsed; this.atomic(C.x, C.y, C.z, R, C.a, C.b); } else beamBurst(this, C, R); }   /* FIGHT: the atomic clash is a rare thing; between two of them the knot of light bursts and throws both back */
+    if (C.t >= 0.9) { C.t = 0; C.cd = 7; if (!(C.big <= this.elapsed && this.elapsed - C.big < 100) && (C.a.hp < 0.5 || C.b.hp < 0.5 || C.a.nukeT > 0 || C.b.nukeT > 0 || !(C.a.isPlayer || C.b.isPlayer || C.a.brain || C.b.brain))) { C.big = this.elapsed; this.atomic(C.x, C.y, C.z, R, C.a, C.b); } else beamBurst(this, C, R); }   /* FIGHT: the atomic clash is a rare thing, for the end of a fight; between two of them the knot of light bursts and throws both back */
   }
   /** an atomic explosion: two beams meeting (a, b = the two monsters) or a charged breath landing (o.nuke: a = the caster, who is spared) */
   atomic(x, y, z, R, a, b, o) {
