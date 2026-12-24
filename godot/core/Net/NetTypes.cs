@@ -37,8 +37,11 @@ public struct ActorState
     public int Size { readonly get => _f[8]; set => _f[8] = value; }   // radius R in 1/16384 of the unit: the speed follows from it
     public int AimYaw { readonly get => _f[9]; set => _f[9] = value; }
     public int AimPitch { readonly get => _f[10]; set => _f[10] = value; }
-    public int Seat { readonly get => _f[11]; set => _f[11] = value; }   // -1 a rival of the computer, else the player's seat
-    public int Species { readonly get => _f[12]; set => _f[12] = value; }
+    public int Kin { readonly get => _f[11]; set => _f[11] = value; }   // seat and species
+    /// <summary>-1 a rival of the computer, else the player's seat</summary>
+    public int Seat { readonly get => (sbyte)Kin - 1; set => Kin = Kin & ~255 | value + 1 & 255; }
+    public int Species { readonly get => Kin >> 8; set => Kin = Kin & 255 | value << 8; }
+    public int Turning { readonly get => _f[12]; set => _f[12] = value; }   // 1/1000 radians a second
     public int Food { readonly get => _f[13]; set => _f[13] = value; }   // eaten and still being digested, 1/1000 of the own mass
     public int Health { readonly get => _f[14]; set => _f[14] = value; }   // 0..1000; of a dead one: minus the tick of its death
     public int Heat { readonly get => _f[15]; set => _f[15] = value; }   // of the throat, 0..1000

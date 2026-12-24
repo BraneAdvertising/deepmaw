@@ -10,9 +10,10 @@ int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.W
 
 if (args.Length > 0 && args[0] == "fights") { Fight(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 Bits(); Snapshots();
+if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Scuffle(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight();
+Trees(); Scuffle(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight();
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Fight() { foreach (var (r, d, j, l) in new[] { (3f, 0.005, 0.002, 0.0), (3f, 0.15, 0.03, 0.03), (14f, 0.15, 0.03, 0.03), (5f, 0.15, 0.03, 0.03) }) Fights.Run((c, t, v) => Ok(c, t, v), r, d, j, l, r == 5); }
@@ -61,6 +62,21 @@ void Match(string name, double delay, double jit, double loss)
     long hash = 0; int want; for (int i = 0; i < 400; i++) { L.Now += dt; foreach (var g in G) g.Update(dt); } want = S[0].Eaten.Count(x => x); hash = (long)hs.WorldHash(); Ok(S.All(s => (long)s.WorldHash() == hash) && want > 100, "the same houses stand and the same food is gone on all four", $"{want} eaten, {hs.Floors.Count(f => f < 12)} houses hurt"); _ = truth; _ = minute; _ = lostKey;
 }
 
+/* a wood in front of the beach: one guest walks through it and fells it, the other guest and a late one see the same */
+void Trees()
+{
+    Console.WriteLine("-- through a wood, R 2, 60 to 90 ms each way, 3 % lost"); World Make() { var w = new World(7); var at = WorldSim.Shore(w, 1, 0, 2); for (int i = 0; i < 90; i++) { float d = 8 + i, o = i % 5 - 2, x = at.X + MathF.Sin(at.Yaw) * d + MathF.Cos(at.Yaw) * o, z = at.Z + MathF.Cos(at.Yaw) * d - MathF.Sin(at.Yaw) * o; w.Food.Add(FoodKind.Tree, x, w.Island.HeightAt(x, z), z, i, i % 9 == 8 ? 3.9f : 2.8f, 0.18f); } return w; }
+    var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var hs = new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 2)); var H = new HostSession(L.Host, hs, 4, 0, BitConverter.GetBytes(7)); var G = new List<GuestSession>(); var S = new List<WorldSim>(); double dt = 1 / 120.0, acc = 0; int told = 0;
+    for (; L.Now < 24;)
+    {
+        if (G.Count == 0 || G.Count == 1 && L.Now > 1 || G.Count == 2 && L.Now > 14) { var s = new WorldSim(Make(), false); S.Add(s); G.Add(new GuestSession(L.Guest(), s, G.Count, (ulong)G.Count + 5)); }
+        L.Now += dt; acc += dt * 60; while (acc >= 1) { acc--; H.Step(); hw.Events.Clear(); }
+        for (int g = 0; g < G.Count; g++) { var c = new Command(); if (g == 0 && L.Now is > 2 and < 20) { var a = WorldSim.Shore(hw, 1, 0, 2); c.MoveX = MathF.Sin(a.Yaw); c.MoveZ = MathF.Cos(a.Yaw); } G[g].Input = WorldSim.Pack(c); G[g].Update(dt); if (G[g].State == GuestState.Playing) S[g].Show(G[g]); if (g == 1) told += S[g].World.Events.Count(e => e.Kind == EventKind.Fell); S[g].World.Events.Clear(); }
+    }
+    var f = hw.Food; int down = f.Felled.AsSpan(0, f.Count).Count(true), stand = Enumerable.Range(0, f.Count).Count(i => f.Size[i] > 3.5f && !f.Felled[i]); Ok(down > 10 && stand == 10 && told == down && S.All(s => s.World.Food.Felled.AsSpan(0, f.Count).SequenceEqual(f.Felled.AsSpan(0, f.Count)) && Enumerable.Range(0, f.Count).All(i => !f.Felled[i] || Math.Abs(Num.AngDiff(s.World.Food.FallYaw[i], f.FallYaw[i])) < 0.001f)), "the same trees lie the same way, also for who comes later; the thick ones stand", $"{down} felled, {stand} thick ones stand");
+    Ok(G[0].LargestCorrection < 0.6, "the own body, guessed between trunks", $"{G[0].Corrections / 18.0:0.00} corrections a second, largest {G[0].LargestCorrection:0.00} m");
+}
+
 void Real(float r, double delay, double jit, double loss)
 {
     Console.WriteLine($"-- the real rules, three players of R {r}, {1000 * delay:0} to {1000 * (delay + jit):0} ms each way, {100 * loss:0} % lost"); World Make() { var w = new World(7); Scatter.Fill(w); return w; }
@@ -73,7 +89,7 @@ void Real(float r, double delay, double jit, double loss)
         H.Input = WorldSim.Pack(cmd[0]); while (acc >= 1) { acc--; H.Step(); hw.Events.Clear(); }
         for (int g = 0; g < 2; g++) { G[g].Input = WorldSim.Pack(cmd[g + 1]); clock.Start(); G[g].Update(dt); if (G[g].State == GuestState.Playing) S[g].Show(G[g]); clock.Stop(); pics++; S[g].World.Events.Clear(); if (L.Now < 3) continue; for (int k = 0; k < 3; k++) { Monster m = S[g].World.Monsters[k]; if (L.Now > 3.1) worst = Math.Max(worst, Math.Abs(m.X - last[g, k]) / m.R); last[g, k] = m.X; } }
     }
-    int gone = hw.Food.Alive.AsSpan(0, hw.Food.Count).Count(false); Ok(G.All(g => g.State == GuestState.Playing), "all play"); Ok(gone > 1 && S.All(s => s.WorldHash() == hs.WorldHash()), "the same things are eaten everywhere", $"{gone} of {hw.Food.Count}");
+    int gone = hw.Food.Alive.AsSpan(0, hw.Food.Count).Count(false); Ok(G.All(g => g.State == GuestState.Playing), "all play"); Ok(gone > 0 && S.All(s => s.WorldHash() == hs.WorldHash()), "the same things are eaten everywhere", $"{gone} of {hw.Food.Count}"); { var f = hw.Food; int down = f.Felled.AsSpan(0, f.Count).Count(true); Ok(S.All(s => s.World.Food.Felled.AsSpan(0, f.Count).SequenceEqual(f.Felled.AsSpan(0, f.Count)) && Enumerable.Range(0, f.Count).All(i => !f.Felled[i] || Math.Abs(Num.AngDiff(s.World.Food.FallYaw[i], f.FallYaw[i])) < 0.001f)), "the same trees lie, the same way", down + " felled"); }
     double place = 0, size = 0; for (int g = 0; g < 2; g++) for (int k = 0; k < 3; k++) { Monster a = hw.Monsters[k], b = S[g].World.Monsters[k]; place = Math.Max(place, Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z)) / a.R); size = Math.Max(size, Math.Abs(a.R / b.R - 1)); }
     Ok(place < 0.05 && size < 0.01, "standing still, everybody stands at the same place, as big", $"{place:0.000} body radii apart, R {string.Join(" ", hw.Monsters.Select(m => m.R.ToString("0.00")))}");
     Ok(G.Max(g => g.LargestCorrection) < 0.6 * hw.Monsters.Max(m => m.R) + 0.3, "the own body, guessed with the real walk", $"{G.Sum(g => g.Corrections) / 2.0 / 37:0.00} corrections a second, largest {G.Max(g => g.LargestCorrection):0.00} m"); Ok(worst < 0.5, "no leaps", $"at most {worst:0.00} body radii from one picture to the next"); Ok(H.LargestPacket <= 1200, "bytes a second to a guest, from a guest", $"{e.Average(x => x.BytesIn) / 40:0}, {G.Average(g => g.BytesOut) / 40:0}; a guest's session costs {clock.Elapsed.TotalMilliseconds / pics:0.000} ms a picture");

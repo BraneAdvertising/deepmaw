@@ -120,10 +120,11 @@ public sealed class GuestSession
         ref ActorState now = ref _pred[Tick % Ring]; float dx = (before.X - now.X) / NetConst.Unit, dy = (before.Y - now.Y) / NetConst.Unit, dz = (before.Z - now.Z) / NetConst.Unit, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (first || d <= 0) return; if (((mine.Flags ^ truth.Flags) & (int)ActorFlags.Alive) != 0) { _ex = _ey = _ez = 0; return; }   // swallowed, or back at the beach
         if (d > 0.01f + 0.01f * now.Size / NetConst.SizeUnit) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0;   // far off: simply be there
     }
-    private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor >= 0 && _newest >= 0) { ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; } }
+    private ActorState _shown; private bool _any;
+    private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor < 0 || _newest < 0) return; ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; float dx = (_shown.X - t.X) / NetConst.Unit, dy = (_shown.Y - t.Y) / NetConst.Unit, dz = (_shown.Z - t.Z) / NetConst.Unit; if (_any && ((_shown.Flags ^ t.Flags) & (int)ActorFlags.Alive) == 0 && MathF.Sqrt(dx * dx + dy * dy + dz * dz) < 8 * t.Size / NetConst.SizeUnit + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0; }   // a glide here too
 
     /// <summary>my own body now, with what is left of a correction laid over it (metres of the tier)</summary>
-    public ActorState Own(out float x, out float y, out float z) { ActorState a = _pred[Tick % Ring]; float t = (float)Math.Min(1, _frac) / NetConst.Rate / NetConst.Unit;   // between two steps it goes on: a 144 Hz picture must not see 60 steps
+    public ActorState Own(out float x, out float y, out float z) { ActorState a = _pred[Tick % Ring]; _shown = a; _any = true; float t = (float)Math.Min(1, _frac) / NetConst.Rate / NetConst.Unit;   // between two steps it goes on: a 144 Hz picture must not see 60 steps
         x = a.X / NetConst.Unit + a.VX * t + _ex; y = a.Y / NetConst.Unit + a.VY * t + _ey; z = a.Z / NetConst.Unit + a.VZ * t + _ez; return a; }
 
     /// <summary>another body as it is to be drawn now. false: it is not there</summary>

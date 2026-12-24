@@ -100,7 +100,7 @@ public sealed partial class WorldSim
     }
 
     // ---------------------------------------------------------------- moments: what is heard and seen for an instant
-    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock || k >= EventKind.Blow;
+    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock || k is >= EventKind.Blow and <= EventKind.Fizzle;
     private void Moments(int from)
     {
         var L = World.Events; for (int i = from; i < L.Count; i++) { SimEvent e = L[i]; if (!IsMoment(e.Kind) || e.Actor < 0) continue; _new.Add(new WorldEvent { Kind = (byte)(WorldEvent.Moment + (int)e.Kind), A = e.Actor + 1 | e.Target + 1 << 8, B = _tick, C = Q(e.X), D = Q(e.Z), E = (int)(e.Size * 256) }); }
