@@ -26,7 +26,7 @@ public partial class DebrisView : Node3D
         var meat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/flesh.gdshader") }; meat.SetShaderParameter(Names.Of("noise"), noise); stone = Many(Chunks.Shape(new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/chunk.gdshader") })); flesh = Many(Lump(meat));
         seen = w.Food.Count; for (int i = 0; i < seen; i++) if ((FoodKind)w.Food.Kind[i] == FoodKind.Debris) Put(i, Sort.Stone, null);
     }
-    MultiMesh Many(Mesh m) { var q = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = Room, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = q, CustomAabb = new Aabb(new Vector3(-3000, -100, -3000), new Vector3(6000, 1500, 6000)) }); return q; }
+    MultiMesh Many(Mesh m) { var q = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = Room, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = q, CustomAabb = Herd.Wide }); return q; }
     /// <summary>A torn lump: a ball pulled long, dented by noise, ragged on the side where it was torn.</summary>
     static ArrayMesh Lump(Material m)
     {

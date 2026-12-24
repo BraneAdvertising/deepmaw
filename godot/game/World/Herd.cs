@@ -9,6 +9,8 @@ namespace Deepmaw;
 /// Once a picture: Begin, Put for each thing that is there, End.</summary>
 public sealed class Herd
 {
+    /// <summary>For herds that follow the players: the far towns lie up to 33 km from the first island, and what leaves its box is not drawn. The cars and people there use the same.</summary>
+    public static readonly Aabb Wide = new(new Vector3(-6e4f, -900, -6e4f), new Vector3(1.2e5f, 10000, 1.2e5f));
     sealed class Bin { public MultiMesh Mesh; public MultiMeshInstance3D Node; public float[] Buf; public int[] Who, At; public int Top, Count, Tris; public bool News; }
     Bin[] pic; readonly Bin shade; readonly int[] seen, shaded; readonly float[] until; readonly float size; readonly byte[] bin; int tick;
     Vector3 eye, dir; float openS, openC, focal, dark;

@@ -21,7 +21,7 @@ public partial class Drift : Node3D
     static MultiMeshInstance3D Many(int n, string shader, int order, out ShaderMaterial m)
     {
         m = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/sea/{shader}.gdshader"), RenderPriority = order };
-        return new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = n, VisibleInstanceCount = 0 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) };
+        return new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = n, VisibleInstanceCount = 0 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = Herd.Wide };
     }
     void Put(Vector3 p, Vector3 v, float s, float t, bool isSand) { int i = next; next = (next + 1) % Max; at[i] = p; go[i] = v; size[i] = s; life[i] = full[i] = t; sand[i] = isSand; }
     float Any(float a) => r.Range(-a, a);

@@ -34,7 +34,7 @@ public partial class Puffs : MultiMeshInstance3D
         /* imported as BC7 with mipmaps (the .import files): the four channels do not belong together, simpler compression makes blocks */ var layers = new Godot.Collections.Array<Image>(); for (int i = 0; i < 3; i++) { var im = GD.Load<Texture2D>($"res://assets/fx/puff{i}.webp").GetImage(); layers.Add(im); }
         var sheet = new Texture2DArray(); sheet.CreateFromImages(layers); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/puff.gdshader"), RenderPriority = 1 }; mat.SetShaderParameter(Names.Of("sheet"), sheet); var lit = new Godot.Collections.Array<Image>(); for (int i = 0; i < 2; i++) lit.Add(GD.Load<Texture2D>($"res://assets/fx/side{i}.webp").GetImage()); var sides = new Texture2DArray(); sides.CreateFromImages(lit); mat.SetShaderParameter(Names.Of("sides"), sides);
         Multimesh = mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = Quad(mat), InstanceCount = most, VisibleInstanceCount = 0 };
-        CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000)); CastShadow = ShadowCastingSetting.Off; GIMode = GIModeEnum.Disabled;
+        CustomAabb = Herd.Wide; CastShadow = ShadowCastingSetting.Off; GIMode = GIModeEnum.Disabled;
     }
     /// <summary>Four corners in the order the shaders count them: bottom left, bottom right, top left, top right.</summary>
     public static ArrayMesh Quad(Material m)

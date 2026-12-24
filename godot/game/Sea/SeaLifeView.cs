@@ -26,7 +26,7 @@ public partial class SeaLifeView : Node3D
         if (Main.Arg("oldlife") == null) { AddChild(cast = new SeaModels.SeaCast()); AddChild(arms = new SquidArms()); AddChild(thrown); AddChild(reef = new SeaModels.ReefCast(w)); return; } var shader = GD.Load<Shader>("res://shaders/sea/life.gdshader"); for (int k = 0; k < Looks; k++)
         {
             var m = new ShaderMaterial { Shader = shader }; m.SetShaderParameter(Names.Of("kind"), k); var mesh = k == Gape ? SeaLifeMesh.Gape() : SeaLifeMesh.Of((SeaLife.Kind)k); tris[k] = mesh.SurfaceGetArrayIndexLen(0) / 3; data[k] = new float[Cap[k] * 16];
-            AddChild(node[k] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = Cap[k], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) });
+            AddChild(node[k] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = Cap[k], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = Herd.Wide });
             node[k].Multimesh.SetInstanceTransform(0, new Transform3D(Basis.Identity, new Vector3(0, -390, 0)));   // one of each is drawn while the game loads, out of sight, so that no shader is made later
         }
     }

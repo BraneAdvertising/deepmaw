@@ -95,12 +95,13 @@ public partial class Quality : Node
     public void Set(LookLevel l)
     {
         Now = l; told = Offer = false; Budget(); gov.Range(l.Min, l.Max); var v = GetViewport(); v.Scaling3DMode = l.Up; v.FsrSharpness = 0.3f; v.ScreenSpaceAA = l.Fxaa ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled; v.MeshLodThreshold = l.Lod; v.Scaling3DScale = gov.Scale;
-        RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); Refresh(); Changed?.Invoke();
+        RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); fitted = null; Refresh(); Changed?.Invoke();
     }
     /// <summary>Sun and air of the running world; called again by whoever puts a new sun or a new Environment into the scene.</summary>
+    DirectionalLight3D fitted;
     public void Refresh()
     {
-        var l = Now; Find(GetTree().Root); if (sun != null) { sun.DirectionalShadowMode = l.FourSplits ? DirectionalLight3D.ShadowMode.Parallel4Splits : DirectionalLight3D.ShadowMode.Parallel2Splits; sun.DirectionalShadowMaxDistance = l.ShadowFar; sun.DirectionalShadowBlendSplits = l.FourSplits; sun.DirectionalShadowSplit1 = l.FourSplits ? 0.05f : 0.22f; sun.DirectionalShadowSplit2 = 0.15f; sun.DirectionalShadowSplit3 = 0.4f; }
+        var l = Now; Find(GetTree().Root); if (sun != null) { sun.DirectionalShadowMode = l.FourSplits ? DirectionalLight3D.ShadowMode.Parallel4Splits : DirectionalLight3D.ShadowMode.Parallel2Splits; sun.DirectionalShadowMaxDistance = fitted == sun ? MathF.Min(sun.DirectionalShadowMaxDistance, l.ShadowFar) : l.ShadowFar; fitted = sun;   /* Look.Fit has set it for this picture already: rain or mist beginning may not undo that, all shadows were coarse for one picture */ sun.DirectionalShadowBlendSplits = l.FourSplits; sun.DirectionalShadowSplit1 = l.FourSplits ? 0.05f : 0.22f; sun.DirectionalShadowSplit2 = 0.15f; sun.DirectionalShadowSplit3 = 0.4f; }
         if (env == null) return; env.SsaoEnabled = l.Ssao; env.SsilEnabled = l.Ssil; env.SsrEnabled = l.Ssr && WantSsr; env.SdfgiEnabled = l.Sdfgi; env.GlowEnabled = l.Glow && WantGlow; env.VolumetricFogEnabled = l.Air && WantAir;
     }
     void Find(Node root)
