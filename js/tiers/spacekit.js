@@ -32,7 +32,7 @@ void main(){
   vec3 d=normalize(vDir); float h=d.y; vec3 col=mix(uTop,uHor,exp(-abs(h)*5.));
   // the glow of the Milky Way and the far nebulae is baked once into a small cube (bakeGlow); a: how thick the stars stand there
   vec4 g=textureCube(uGlow,d); if(uGlowK>.002) g=mix(g,textureCube(uGlowB,d),uGlowK); col+=g.rgb;
-  vec3 st=stars(d,46.,.86,.055)*1.45+stars(d,150.,.84,.055)*(.55+1.0*g.a); if(g.a>.25) st+=stars(d,350.,.60,.065)*(g.a-.25)*1.6; col+=st*uStars*1.7;
+  vec3 st=stars(d,120.,.82,.055)*(.75+1.0*g.a);   /* the few bright ones are the star points (buildDecor shells) */ if(g.a>.25) st+=stars(d,350.,.60,.065)*(g.a-.25)*1.6; col+=st*uStars*1.7;
   float s=max(dot(d,uSunDir),0.); col+=uSunCol*uSunAmt*(pow(s,8.)*.018+pow(s,60.)*.07+pow(s,700.)*.5);
   gl_FragColor=vec4(col,uFade);
 }`;
@@ -58,6 +58,13 @@ function* bakeGlow(U, N) {
   const c = new THREE.CubeTexture(im); c.format = THREE.RGBAFormat; c.type = THREE.HalfFloatType; c.minFilter = c.magFilter = THREE.LinearFilter; c.generateMipmaps = false; c.needsUpdate = true; return c;
 }
 
+/** the corona of a star: streamers round a disc of radius r (share of the card's half size) */
+export function coronaMat(r) {
+  return new THREE.ShaderMaterial({ name: 'corona', uniforms: { uA: { value: 1 }, uTime: SPU.uTime, uN3: { value: noise3() }, uR: { value: r } }, vertexShader: 'varying vec2 vQ; void main(){ vQ=position.xy*2.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: `varying vec2 vQ; uniform float uA,uTime,uR; ${N3_GLSL} void main(){ float r=length(vQ)/uR, e=length(vQ); if(e>1.) discard; vec2 a=vQ/max(e,1e-4); float x=max(r-1.,0.); vec4 A=n4(vec3(a*2.6,uTime*.010+x*.10)), B=n4(vec3(a*8.5,uTime*.02+x*.25)); float st=.62*A.r+.38*B.r, fi=B.g, lo=B.b, pr=smoothstep(.70,.88,B.a)*smoothstep(.16,.0,abs(x-.07-.05*lo));
+ float k=exp(-x*2.1)*(.30+1.5*pow(st*1.55,3.)) *(.55+.9*fi) + exp(-x*13.)*1.3 + .05/(.35+x*x*1.8); k*=1.-smoothstep(.55,1.,e); vec3 c=mix(vec3(1.,.80,.56),vec3(1.,.50,.20),clamp(x*.55,0.,1.)); gl_FragColor=vec4((c*k*1.15+vec3(1.,.26,.10)*pr*2.2)*uA,1.); }`,
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+}
 /** soft radial glow texture: stops = [[t, 'rgba(...)'], ...] (t 0 centre .. 1 edge) */
 export function radialTexture(size, stops) {
   const c = mkCanvas(size, size), g = c.getContext('2d'), h = size / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
@@ -174,10 +181,7 @@ export class SpaceWorld extends TierWorld {
     // ---- glow halos (camera facing quads, additive): the Sun's corona etc. ----
     for (const h of S.halos || []) {
       if (h.corona) {   // the Sun's corona: streamers of the noise field round the disc, brighter close in; one card, no texture
-        const mat = new THREE.ShaderMaterial({ name: 'corona', uniforms: { uA: { value: 1 }, uTime: SPU.uTime, uN3: { value: noise3() }, uR: { value: h.corona / (h.size * 0.5) } }, vertexShader: 'varying vec2 vQ; void main(){ vQ=position.xy*2.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-          fragmentShader: `varying vec2 vQ; uniform float uA,uTime,uR; ${N3_GLSL} void main(){ float r=length(vQ)/uR, e=length(vQ); if(e>1.) discard; vec2 a=vQ/max(e,1e-4); float x=max(r-1.,0.); vec4 A=n4(vec3(a*2.6,uTime*.010+x*.10)), B=n4(vec3(a*8.5,uTime*.02+x*.25)); float st=.62*A.r+.38*B.r, fi=B.g, lo=B.b, pr=smoothstep(.70,.88,B.a)*smoothstep(.16,.0,abs(x-.07-.05*lo));
- float k=exp(-x*2.1)*(.30+1.5*pow(st*1.55,3.)) *(.55+.9*fi) + exp(-x*13.)*1.3 + .05/(.35+x*x*1.8); k*=1.-smoothstep(.55,1.,e); vec3 c=mix(vec3(1.,.80,.56),vec3(1.,.50,.20),clamp(x*.55,0.,1.)); gl_FragColor=vec4((c*k*1.15+vec3(1.,.26,.10)*pr*2.2)*uA,1.); }`,
-          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+        const mat = coronaMat(h.corona / (h.size * 0.5));
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.scale.set(h.size, h.size, 1); mesh.position.set(h.x ?? 0, h.y ?? 0, h.z ?? 0); mesh.frustumCulled = false; mesh.renderOrder = 4; group.add(mesh); this.halos.push({ mesh, mat, cfg: h, rays: null }); continue;
       }
       const tex = radialTexture(256, h.stops || [[0, 'rgba(255,236,190,1)'], [0.12, 'rgba(255,200,120,0.55)'], [0.4, 'rgba(255,140,60,0.16)'], [1, 'rgba(255,100,40,0)']]); this.extraTex.push(tex);

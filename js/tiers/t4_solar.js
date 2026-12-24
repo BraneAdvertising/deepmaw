@@ -154,8 +154,10 @@ export const T4 = {
   *populateGen(game, ctx) {
     const mob = !!(game && game.Q && game.Q.fpsCap);   // phone: no specks below ~0.55 m (they are ~1/3 of the entities and cost the most to draw / cull); the starter packs still hand out small food
     ctx.sLo = mob ? 0.55 : 0.14; ctx.sHi = 20; const w = ctx.world, E = w.sites.byKey.earth; w.homeMode = followsSea(game, w);
-    starterPacks(ctx); if (w.homeMode) starterPacks(ctx, 16, { x: E.x, z: E.z, r0: E.rad + 1.2, r1: 30 }); yield; landmarks(ctx); yield;
+    starterPacks(ctx, 26); if (w.homeMode) starterPacks(ctx, 28, { x: E.x, z: E.z, r0: E.rad + 1.2, r1: 30 }); yield; landmarks(ctx); yield;
     const mil = game && game.cfg ? game.cfg.military !== false : true;
+    /* PACE: a bot needed 220 s from R 1.4 to 4.7 (a bite every 3 s) and 60 s for the last two thirds of the stage: a pass of small and middling bodies first, so there is always a next bite */
+    { const lo = ctx.sLo, hi = ctx.sHi, G = groups(false); ctx.sLo = 0.7; ctx.sHi = 7; yield* scatterByMass(ctx, G, Math.max(1, ctx.budget - ctx.mass) * 0.06, { alpha: 2.1 }); ctx.sLo = lo; ctx.sHi = hi; }
     yield* scatterByMass(ctx, groups(mil), Math.max(1, ctx.budget - ctx.mass), { alpha: 1.5 });
   },
   /** spawn angles snap to the 12 starter-pack angles; the hero faces the Sun */

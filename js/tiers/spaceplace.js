@@ -5,12 +5,12 @@ import { DRIFT } from './drift.js';
 import { TAU, lerp } from './kit.js';
 
 const _from = { x: 0, y: 0, z: 0 };
-/** wander + shoot: military kinds fire at a hero (or rival) big enough to matter (R > 2.2), at most one shot per second across the whole tier, only inside a range that grows with the target */
+/** wander + shoot: military kinds fire at a hero (or rival) big enough to matter (R > 3.2), at most one shot per second across the whole tier, only inside a range that grows with the target */
 DRIFT.hostile = (e, dt, ctx, ents) => {
   DRIFT.wander(e, dt, ctx, ents);
   const d = e.dr; if ((d.cd -= dt) > 0 || !ctx || !ctx.monsters) return;
   const mons = ctx.monsters; let best = null, bd = 1e9;
-  for (let i = 0; i < mons.length; i++) { const m = mons[i]; if (!m.alive || m.intro > 0 || m.R < (d.minR ?? 2.2)) continue; const dx = m.x - e.x, dz = m.z - e.z, q = dx * dx + dz * dz, rg = (d.rg ?? 60) + 5 * m.R; if (q < rg * rg && q < bd) { bd = q; best = m; } }
+  for (let i = 0; i < mons.length; i++) { const m = mons[i]; if (!m.alive || m.intro > 0 || m.R < (d.minR ?? 3.2)) continue; const dx = m.x - e.x, dz = m.z - e.z, q = dx * dx + dz * dz, rg = (d.rg ?? 60) + 5 * m.R; if (q < rg * rg && q < bd) { bd = q; best = m; } }
   if (!best) { d.cd = 0.6; return; }
   if (ents.t - (ents._shotT || -9) < (d.gap ?? 1.0)) { d.cd = 0.3; return; }
   ents._shotT = ents.t; d.cd = d.every * (0.8 + 0.4 * ((e.id * 0.618) % 1));

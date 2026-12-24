@@ -16,7 +16,7 @@ const DISC = 480 * KS + 1.2;   // the solar system's disc, in this world's numbe
 
 const STEP = TAU / 12;
 const OVERSPEND = 1.0;   // knob: the biggest things can lose 0-3 % of their mass to full ground (claims); >1 asks for a little more
-const MID_SHARE = 0.07, MID_ALPHA = 2.2, MID_LO = 1.2;   // extra pass of small / mid things: share of the budget and the alpha of its size spectrum
+const MID_SHARE = 0.09, MID_ALPHA = 2.2, MID_LO = 0.8;   // extra pass of small / mid things: share of the budget and the alpha of its size spectrum
 const LIM = Math.round(430 * U5 * 0.94) - 4;   // things are kept inside the playable disc (hero limit = 0.94 E)
 const { clear, zones, mixPlace, wander, hostile } = spaceKit(LIM);
 
@@ -144,7 +144,7 @@ export const T5 = {
   *populateGen(game, ctx) {
     const w = ctx.world; let site = null;
     if (followsSpace(game, w) && game.tier === 4) { site = w.spawnPoints(1, Math.round((game.a0 ?? 0.4) / STEP) * STEP, 24)[0]; site = { x: site.x, z: site.z }; w.sites.bodies.push({ x: site.x, z: site.z, r: DISC, kind: 'home' }); }   // nothing of this world lies inside the solar system
-    ctx.sLo = 0.14; ctx.sHi = 40; starterPacks(ctx, 12.5, site); yield;
+    ctx.sLo = 0.14; ctx.sHi = 40; starterPacks(ctx, 20, site); yield;
     if (site) yield* mirrorGen(game, ctx, site, 5, game.Q && game.Q.fpsCap ? 0.035 : 0.02);
     ctx.add('t5_universe', 0, 0, { s: 1, yaw: 0 }); yield;                                                   // the finale: ~12 % of the tier's mass, edible from R = 32 on (size 40 <= 1.25 R)
     const mil = game && game.cfg ? game.cfg.military !== false : true;
