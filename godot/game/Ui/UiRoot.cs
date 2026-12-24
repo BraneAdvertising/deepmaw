@@ -13,7 +13,9 @@ public partial class UiRoot : CanvasLayer
     public event Action<MatchSetup> Start; public event Action Restarted, ToTitle, Quit;
     public Hud Hud { get; private set; } public TitleScreen Title { get; private set; } public PauseScreen Pause { get; private set; } public EndScreen End { get; private set; } public Subtitles Subs { get; private set; } Label fps; string look; Input.MouseModeEnum before;
     /// <summary>Something covers everything (loading): no HUD, no menu.</summary>
-    public bool Busy { get => busy; set { busy = value; Hud.Visible = !value && Playing && !Pause.Visible; } } bool busy;
+    public bool Busy { get => busy; set { busy = value; Hud.Visible = !value && Playing && !Pause.Visible; if (!value) Away(); } }
+    /// <summary>The player went to another window while it was loading: the match waits for him behind the menu.</summary>
+    void Away() { if (Playing && looked && OwnsWindow && DisplayServer.GetName() != "headless" && !GetWindow().HasFocus()) SetPaused(true); } bool busy;
     public PartyScreen Party { get; private set; }
     /// <summary>Set for a match with other people: the menu opens, the game goes on. Line stands in that menu.</summary>
     public bool Live; public string LiveLine = "";
@@ -21,12 +23,15 @@ public partial class UiRoot : CanvasLayer
 
     public override void _Ready()
     {
-        ProcessMode = ProcessModeEnum.Always; Layer = 10; UiSettings.Load(); UiSettings.Apply(GetWindow(), OwnsWindow); GetWindow().SizeChanged += Fit; UiSettings.Changed += OnChanged;
+        ProcessMode = ProcessModeEnum.Always; Layer = 10; UiSettings.Load(); UiSettings.Apply(GetWindow(), OwnsWindow && !placed); placed |= OwnsWindow; /* the window is put in its place once, not at every chapter */ Input.JoyConnectionChanged += Joy; GetWindow().SizeChanged += Fit; UiSettings.Changed += OnChanged;
         MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); Party = this.Add(new PartyScreen { Visible = false }); MoveChild(Party, Pause.GetIndex()); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
         Title.Start = m => Start?.Invoke(m); Title.Quit = () => { Quit?.Invoke(); QuitGuard.Now(GetTree()); }; Pause.Resume = () => SetPaused(false); Pause.Restart = () => { SetPaused(false); Restarted?.Invoke(); }; Pause.Quit = () => { SetPaused(false); ShowTitle(); ToTitle?.Invoke(); }; End.Again = () => { End.Visible = false; Restarted?.Invoke(); }; End.Menu = () => { ShowTitle(); ToTitle?.Invoke(); };
         ShowTitle();
     }
-    public override void _ExitTree() { UiSettings.Changed -= OnChanged; GetWindow().SizeChanged -= Fit; }
+    static bool placed;
+    /// <summary>The controller in use was pulled out or its battery is empty.</summary>
+    void Joy(long device, bool there) { if (!there && UiSettings.PadInUse && device == UiSettings.Pad) SetPaused(true); }
+    public override void _ExitTree() { Input.JoyConnectionChanged -= Joy; UiSettings.Changed -= OnChanged; GetWindow().SizeChanged -= Fit; }
     void Fit() => GetWindow().ContentScaleFactor = UiSettings.Scale(GetWindow().Size);
     void OnChanged(string what) { fps.Visible = UiSettings.ShowFps; if (what == "hud" && look != UiSettings.HudLook) MakeHud(); }
     void MakeHud() { var old = Hud; var s = old?.S ?? new HudState(); look = UiSettings.HudLook; Hud = look == "comic" ? new HudComic() : new HudQuiet(); Hud.S = s; Hud.Name = "Hud_" + look; Hud.Visible = Playing; if (old != null) { RemoveChild(old); old.QueueFree(); } AddChild(Hud); MoveChild(Hud, 0); }
@@ -40,11 +45,12 @@ public partial class UiRoot : CanvasLayer
         if (!Playing || Busy || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Hud.Visible = !on; Subs.Hold = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
     }
     public override void _Process(double dt) { Subs.Beside = Hud.GoalsWide; Subs.Below = Hud.Visible && Hud.S.Goals.Count > 0 ? 176 + 40 + 24 * Hud.S.Goals.Count : 0; if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
-    public override void _Input(InputEvent e) => UiSettings.Saw(e);
+    public override void _Input(InputEvent e) { UiSettings.Saw(e); if (Visible && InputMap.HasAction("mute") && e.IsActionPressed("mute") && GetViewport().GuiGetFocusOwner() is not LineEdit) UiSettings.Mute(!UiSettings.Muted); }
     public override void _UnhandledInput(InputEvent e)
     {
         if (!Playing || e.IsEcho()) return; if (e.IsActionPressed("pause") || e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { SetPaused(!Pause.Visible); GetViewport().SetInputAsHandled(); }
         else if (Pause.Visible && e.IsActionPressed("ui_cancel")) { SetPaused(false); GetViewport().SetInputAsHandled(); }
     }
-    public override void _Notification(int what) { if (what == NotificationApplicationFocusOut && Playing && !Engine.IsEditorHint() && OwnsWindow) SetPaused(true); }
+    static bool looked; /* a window that never had the light (a test without a window manager) has not lost it */
+    public override void _Notification(int what) { if (what == NotificationApplicationFocusIn) looked = true; if (what == NotificationApplicationFocusOut && Playing && !Engine.IsEditorHint() && OwnsWindow) SetPaused(true); }
 }

@@ -13,7 +13,7 @@ public static class SafeFile
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))); string fresh = path + ".new";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))); foreach (var p in new[] { path, path + ".new", path + ".bak", path + ".broken" }) if (File.Exists(p) && (File.GetAttributes(p) & FileAttributes.ReadOnly) != 0) File.SetAttributes(p, FileAttributes.Normal); /* write protected, by a copying program for example: Windows would replace none of them */ string fresh = path + ".new";
             /* a whole .new beside a lost or broken main file is the best copy there is: put it in place before it is written over */
             if (!Good(path, whole) && Good(fresh, whole)) { Aside(path); File.Move(fresh, path); }
             using (var f = new FileStream(fresh, FileMode.Create, FileAccess.Write, FileShare.None)) { f.Write(Utf8.GetBytes(text)); f.Flush(true); }
@@ -30,5 +30,8 @@ public static class SafeFile
     }
     static void Aside(string path) { if (File.Exists(path)) File.Move(path, path + ".broken", true); }
     static bool Good(string path, Func<string, bool> whole) { var t = Text(path); return t != null && whole(t); }
-    static string Text(string path) { try { return File.Exists(path) ? File.ReadAllText(path, Utf8) : null; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; } }
+    static string Text(string path)
+    {
+        for (int i = 0; ; i++) try { return File.Exists(path) ? File.ReadAllText(path, Utf8) : null; } catch (IOException) when (i < 5) { System.Threading.Thread.Sleep(60); /* a virus scanner or a cloud folder holds it for a moment */ } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
 }

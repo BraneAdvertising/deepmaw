@@ -5,6 +5,8 @@
     <Nullable>disable</Nullable>
     <RootNamespace>Deepmaw</RootNamespace>
     <LangVersion>latest</LangVersion>
+    <!-- no tables of the PC's language: numbers look alike everywhere, and a Linux without libicu can start the game -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <!-- loops are translated for good when they first run, behind the loading sheet. Exported game, 3 pairs: longest picture 7 to 9 ms -> 3 to 4, the middle one 0.7 -> 0.9 (docs/PORT_SPEED.md) -->
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>

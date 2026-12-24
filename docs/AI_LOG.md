@@ -5578,3 +5578,18 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Not verified:** a real card (no frame rate is claimed); Low, Medium and Ultra after these changes; far lands at R 40, 300 and 5000 with this code; over the isles at R 600 after the last merge (0.77 M / 217 before it); shadows while the camera turns fast, by eye in motion; pairs for the other views; the parts of all.sh other than core and city.
 - **Open:** video memory of a street at High rose from 885 to 1040 MB with the merge of port/next in the evening; not looked into. Soft white balls float before the lens in the battle, old and new; not looked into.
 - **Commits:** 7d886ab8, d487148e, 6492e083, 8a7c3e55, 316a3d37, f6012fe3 and this one.
+
+## 2026-12-24 Port, interface lane (h33/ui): the twelve finds of docs/REVIEW_DEC24.md, "Interface, saves, settings"
+1. **Pause in the solo story:** GameLink.Tell gives the chapter Pausable. Check `$GODOT --headless --path godot -- --tour=DIR --only=chapters --cold`: all 13 chapters open, the clock moves, stands still behind the menu (0.00 s in 1.5 s), goes on. It opens each through Tell; the way from one chapter to the next (StoryGame.Open) is the story lane's and not covered. The errors in that run come from drawing code without a screen.
+2. **Seven settings never saved:** in the table now; the check goes over all 24 public fields by itself.
+3. **Look speed, invert, field of view in the story:** arrive in all 13 chapters (same check). The exception in an online story is guarded, not tried.
+4. **Double click:** the loading flag carries the process id. Tried with two programs: beside a running copy nothing is lowered and the flag stays; after a dead one the graphics go to Low as before.
+5. **Controller that is not the first:** sticks bound to every device; checked with device 3. The wheel worked before as well, that suspicion was wrong.
+6. **Focus lost while loading:** the menu opens when loading ends. NOT tried, needs a window manager.
+7. **Controller pulled out:** the game waits; checked with the engine's signal, no real one.
+8. **M:** switches the sound off and on, and it stays off when a setting changes.
+9. **Window:** put in its place once in a program, not at every chapter; the main screen instead of number 1; never larger than the screen. NOT tried, needs two monitors.
+10. **Write protected or held save:** protection is taken off, a held file is waited for up to 0.3 s; checked on Linux, where write protection does not stop a file from being replaced, so the case of Windows is NOT proven.
+11. **Language of the PC:** InvariantGlobalization; checked by the text that comes out.
+12. **Two copies at once:** the second writes nothing and the title says so; tried with two programs.
+**Tests:** interface demo all PASS, godot/test 400 passed, 0 failed.
