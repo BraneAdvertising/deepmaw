@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "../look/shade.gdshaderinc"
 // Trees and bushes (web: js/flora.js). CUSTOM0 says what a corner is (game/World/PlantMeshes.cs); every tree throws its own dice (INSTANCE_CUSTOM.x) for width, height, lean and the boughs it lost.
 uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;   // three cells: oak twig | bough of needles | small leaves. Red: is there a leaf, green: its shade
 uniform vec4 wind = vec4(0.8, 0.6, 1.0, 0.0);   // direction x, z, strength, seconds
@@ -38,4 +39,4 @@ void fragment() {
 		if (t.r < mix(0.5, cell > 0.5 && cell < 1.5 ? 0.42 : 0.26, min(lod * 0.19, 1.0))) discard;   // far off the threshold goes down with the mean, or trees would thin out
 		col *= mix(vec3(0.62, 0.72, 0.8), vec3(1.42, 1.3, 0.86), smoothstep(0.15, 0.85, t.g)); BACKLIGHT = col * vec3(0.32, 0.31, 0.14); }
 	else if (kind < 0.5) { if (seen < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard; float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); }
-	ALBEDO = col; }
+	ALBEDO = col * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); }

@@ -6,6 +6,34 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## State of 2026-12-24, midday (port/next 564077bc and what is below; the older tables further down are from the morning)
+**The exported game** (Linux build, no window, 60 s, houses, army, hunters, sea life, 73 islands in it):
+| match | middle ms | 99 % | longest | over 4 ms of 3600 | garbage KB/s |
+|---|---|---|---|---|---|
+| free, R 8 (twice) | 1.31, 1.38 | 2.5, 2.7 | 6.6, 6.7 | 6, 5 | 85 |
+| free, R 40 | 1.01 | 2.2 | 10.4 | 9 | 169 |
+| duel, R 5 | 1.20 | 1.7 | 6.2 | 4 | 49 |
+
+Dearest: rules 0.32 to 0.41 ms, plants 0.19 to 0.38, sea 0.18 to 0.22, people and cars 0.2. The longest pictures are "other events" (splashes, sound, drift, sea life, effects, army, debris, camera), at the same moments in both runs: probably the first time each kind of event is handled; not split further.
+**What the merges cost in the rules** (godot/test/perf, quiet machine, PERF PASS): SeaLife 0.01 to 0.03 ms a step, Army up to 0.015, Breaking up to 0.018, Hunters and Isles next to nothing; the crowd went from 0.21 to 0.24 to 0.37. R 40: longest step 5.1 and 1.9 ms, 212 to 215 KB/s. The 20.7 ms and 340 KB/s of the lead's loaded machine did not come back here.
+**What they cost in the views:** garbage was back at 740 to 830 KB/s. `Main.Arg` asked the engine for the command line several times in every picture (now read once), and new code used plain texts for names (now `Names.Of`). 85 in the exported game.
+
+**After the merge of the afternoon** (port/next with 18 more kinds of houses): R 40 made 408 KB/s and failed. Every blow beside a house that took no room built the whole house as rooms and threw it away; Town.cs keeps the last 12 of those now. 51 KB/s, every match ends the same as before. godot/test/perf now counts only what is thrown away, not what is kept.
+
+**Loading**, START to READY (`--load` prints LOAD lines, every part with time and memory): working copy with raw pictures 9.0 s, of that monsters 5.7; exported game 3.8 s, monsters 0.8. Then the drawing tour, which only a real card can time.
+- Joining the 150 to 180 meshes of each form cost 2.2 s at every start. Nearly all of it is reading meshes back from the engine, so threads did not help (tried, taken out). `tools/port/game.sh` now joins them once (KaijuBake.cs, 2.4 s, 54 MB in the package) and the game loads them joined. Same picture (mean difference 0.09 of 255).
+- Next: isles 0.4 to 0.7 s, sea 0.4, plants 0.2. All on the main thread except the shapes of the isles.
+
+**Memory**
+| | main memory | card |
+|---|---|---|
+| exported game without a renderer, 20 s of play | **883 MB** at most | none |
+| exported game, High, 320x180, software card, after the tour | 7.3 GB | 828 MB (pictures 556, buffers 191) |
+| one test picture, working copy, software card | 6.5 GB | 749 MB |
+
+So the game itself stays far below 2.5 GB. The 5.5 GB on top come with drawing on the software card (its memory and probably its translated shaders), which no player has. For us it means: **two pictures at a time on 16 GB, not three.** The card's number is without the picture buffers of 1920x1080.
+Raw monster pictures add about 0.7 GB in a working copy; `python3 tools/port/textures.py` and an import (7 minutes, once) save that and 4 s at every start. The exported game has them packed already.
+
 ## Rules alone (seed 7, warm)
 | match | middle ms a step | 99 % | longest, 3 runs |
 |---|---|---|---|

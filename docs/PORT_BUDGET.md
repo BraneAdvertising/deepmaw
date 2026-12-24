@@ -25,8 +25,10 @@ Compiling: `bash tools/port/programs.sh` plays a match with the bot and must end
 
 - A MultiMesh is culled as a whole. One that spans the map is drawn whole, and again in each of the four shadow maps: five times its triangles. Use `World/Herd.cs` for many small things (people, cars, benches, lamps, rubble): only what is seen, a rougher mesh by size on the screen, shadows from the near ones only.
 - Keep a thing at the same index of its MultiMesh from picture to picture. The engine takes movement from the same index of the last picture; whatever changes places is smeared by FSR. Herd does this.
+- A MultiMesh with VisibleInstanceCount 0 is still drawn once by the engine: hide its node while it is empty.
 - Join meshes that share a material and never move apart (`Kaiju/KaijuPack.cs`: 616 draw calls to 26).
 - Shadows: `CastShadow` stays On where a shadow is wanted; `Look/ShadowGuard.cs` takes it off what is too far from the camera or flat, and gives it back. Never on for things under 0.3 m.
+- The ground and the islands are grids with rougher index lists (`IslandView.Square`, `IslesView.Rougher`): the engine picks them by the error on the screen.
 - Give every node a real box (CustomAabb), or it is never culled.
 - New shaders and materials are drawn once in `Stage.Warm`; else programs.sh fails.
 - No `new`, no LINQ and no closures in what runs every picture.

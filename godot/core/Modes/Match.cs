@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Deepmaw.Core.Modes;
 
 /// <summary>Something the player should be told. Words belong to the interface; the rules only say what happened, to whom, and one number.</summary>
-public enum News { FightingOpen, Down, Swallowed, Grudge, Revenge, Ambush, CoreLies, CoreEaten, CoreCold, Bounty, BountyPaid, BountyLost, Dare, DareDone, DareLost, Spotted, Lost, Lured, Rescue, End }
+public enum News { FightingOpen, Down, Swallowed, Grudge, Revenge, Ambush, CoreLies, CoreEaten, CoreCold, Bounty, BountyPaid, BountyLost, Dare, DareDone, DareLost, Spotted, Lost, Lured, Rescue, End, /* on foot together: somebody is helped up, or was not in time */ Up, Died }
 public readonly record struct Notice(float At, News What, int Who, int Whom, float Value);
 
 /// <summary>One match of Duel, Feast or Free Play: who starts where, when fighting opens, who swallows whom, and how it ends (web: Game.resetSession and checkEnd in js/game.js). Survival is in Survival.cs.</summary>
@@ -35,9 +35,11 @@ public sealed class Match : ISystem
     public float Devoured { get; internal set; }
     public readonly int[] Falls = new int[16], Kills = new int[16]; readonly int things; readonly bool[] wasDown = new bool[16]; bool told; float sweep;
 
+    /// <summary>Everybody comes ashore on both sides of the boulevard, where the town meets the sea. From anywhere on the coast most fights took place on the meadows and the city was only their backdrop.</summary>
+    public static bool ByTown = true;
     public Match(World w, Setup s, IBrawl brawl, ICover cover = null)
     {
-        World = w; Setup = s; Brawl = brawl; brawl.Open = Open; Cover = cover; var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau);
+        World = w; Setup = s; Brawl = brawl; brawl.Open = Open; Cover = cover; var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau); if (w.Town != null && ByTown) a0 = MathF.PI / 2 + w.Rng.Range(-0.12f, 0.12f) - (s.Rivals.Count > 0 ? 0.5f * MathF.Max(s.Apart, 16 * s.StartR) / I.CoastAt(MathF.PI / 2) : 0);
         Hero = Place(s.Hero, a0, s.StartR); Hero.IsPlayer = true; Arm(Hero, s.Powers); brawl.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false);
         for (int i = 0; i < s.Rivals.Count; i++)
         {
