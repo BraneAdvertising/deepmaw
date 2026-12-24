@@ -23,6 +23,8 @@ public sealed class Setup
     public bool Events = true;
     /// <summary>World scale: false ends with the first island (the others are a view), true: whoever outgrows it swims on and eats the islands, up to 127 km. Isles has to be made with the same value.</summary>
     public bool Far;
+    /// <summary>Whoever is swallowed is followed by another of its kind, out of the sea, after this many seconds (0: never). In a wide world the match goes on without rivals, and an empty world is dull.</summary>
+    public float Again = 120;
     /// <summary>The city defends itself (core/Combat/Army.cs).</summary>
     public bool Army = true;
     /// <summary>Sharks and worse hunt whoever swims (core/Combat/Hunters.cs).</summary>
@@ -37,7 +39,7 @@ public sealed class Setup
     public static Setup Feast(uint seed) => new() { Kind = ModeKind.Feast, Seed = seed, StartR = 1.1f, Length = 600, Truce = 0 };   // the web gave 27 minutes for an island that is eaten in under ten: the clock never mattered
     public static Setup Free(uint seed, int rivals = 2, Level level = Level.Normal)
     {
-        var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = 1.1f, Length = 1800, Truce = 120, Apart = 420, Far = true }; Species[] kinds = { Species.Gormaul, Species.Skritch, Species.Ferrox };
+        var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = 0.3f, Length = 0 /* it ends where the way ends */, Truce = 120, Apart = 420, Far = true }; Species[] kinds = { Species.Gormaul, Species.Skritch, Species.Ferrox };
         for (int i = 0; i < rivals; i++) s.Rivals.Add(new RivalSetup { Species = kinds[i % 3], Level = level }); return s;
     }
     public static Setup Survival(uint seed, int monsters = 2)

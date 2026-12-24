@@ -25,6 +25,15 @@ public sealed partial class Town
         {
             var o = isles.All[i]; if (o.Blocks.Count == 0) continue; int from = blocks.Count; float reach = 0;
             for (int k = 0; k < o.Blocks.Count; k++) { var b = o.Blocks[k]; int first = Buildings.Count; Fill(isles, b, new Rng(seed ^ (uint)(i * 7919 + k * 104729 + 77))); float h = MathF.Max(b.W, b.D) / 2 + 1; blocks.Add(new FarBlock { X = b.X, Z = b.Z, Half = h, First = first, Count = Buildings.Count - first, Food = b.Food, Isle = i }); reach = MathF.Max(reach, Dist(b.X - o.X, b.Z - o.Z) + 1.5f * h); }
+            if (o.Plan is { Port: true } p)
+            {   // the harbour is a block of its own
+                var g = new Rng(seed ^ (uint)(i * 6151 + 5)); int first = Buildings.Count; float hx = o.X + p.YardX, hz = o.Z + p.YardZ, far = 0; foreach (var (name, x, z, turn, y) in p.Harbour)
+                {
+                    int shape = Kind.Shape(name, turn); var k = Kind.Of(shape); float wx = o.X + x, wz = o.Z + z, at = y; if (float.IsNaN(at)) { at = 1e9f; for (int c = 0; c < 4; c++) at = MathF.Min(at, isles.HeightAt(wx + ((c & 1) == 0 ? -k.W : k.W) / 2, wz + ((c & 2) == 0 ? -k.D : k.D) / 2)); if (at < 0.4f) continue; }
+                    Buildings.Add(new Building { X = wx, Z = wz, Y = at, W = k.W, D = k.D, H = k.H, Shape = shape, Skin = k.Skins[g.Int(k.Skins.Length)], Seed = Math.Clamp(g.Next(), 0.001f, 0.999f) }); far = MathF.Max(far, MathF.Max(MathF.Abs(wx - hx) + k.W / 2, MathF.Abs(wz - hz) + k.D / 2));
+                }
+                blocks.Add(new FarBlock { X = hx, Z = hz, Half = far + 1, First = first, Count = Buildings.Count - first, Food = isles.Open ? food.Add(Isles.BlockKind, hx, MathF.Max(1, isles.HeightAt(hx, hz)), hz, 0, 24, 0.3f) : -1, Isle = i }); reach = MathF.Max(reach, Dist(hx - o.X, hz - o.Z) + 1.5f * far);
+            }
             lands.Add(new(o.X, o.Z, reach, from, blocks.Count - from)); farFrom = MathF.Min(farFrom, Dist(o.X, o.Z) - reach);
         }
         FarBlocks = blocks.ToArray(); farIsles = lands.ToArray();
@@ -91,6 +100,6 @@ public sealed partial class Town
     /// <summary>The island is swallowed: nothing of its town stands any more, ruins included.</summary>
     internal void FarSunk(int isle, float now)
     {
-        for (int k = 0; k < FarBlocks.Length; k++) { ref var b = ref FarBlocks[k]; if (b.Isle != isle) continue; b.State = FarState.Swallowed; for (int i = b.First; i < b.First + b.Count; i++) { if (Opened.TryGetValue(i, out var h)) for (int c = 0; c < h.Cells.Length; c++) h.Take(c); Fell(i, MathF.Max(0.001f, now)); } }
+        for (int k = 0; k < FarBlocks.Length; k++) { ref var b = ref FarBlocks[k]; if (b.Isle != isle) continue; if (b.Food >= 0) farFood.Remove(b.Food); b.State = FarState.Swallowed; for (int i = b.First; i < b.First + b.Count; i++) { if (Opened.TryGetValue(i, out var h)) for (int c = 0; c < h.Cells.Length; c++) h.Take(c); Fell(i, MathF.Max(0.001f, now)); } }
     }
 }
