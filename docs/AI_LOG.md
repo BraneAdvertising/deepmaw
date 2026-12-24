@@ -5744,3 +5744,12 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Six more cloud sessions could be created but were refused a start (limit of the account); archived.
 - NOT verified: Windows, a real graphics card, a real Mac, sound by ear, two real computers.
 - Open for the owner: the name "Atomic Breath" and "1954" in the opening; origin of music, effects, voices and three monsters.
+
+## 2026-12-24, lead, 23:45 to 23:55 UTC: file 7 sent, web beta repaired, state for file 8
+- FILE 7 (34788dc8) sent for Windows, in two zips: one file of 428 MiB is refused (limit 400 MiB). Compared: every file identical by CRC. All 13 chapters started and ran 55 s each without an error; no NullReference in any log. Mac file made (413 MiB, too large to send, never started on a Mac). Slow tests were still running.
+- WEB BETA 1798156357-8731 = h33/next 565e9e2c: second online match in a row (Net.attach), no child figure. net_twice and smoke PASS at the qa lane; menu and citylife cut off by time without a red check. My own smoke run was cut off by my limit of 100 s.
+- The doubled draw calls two lanes saw are a fault of counting in test pictures (EmptyGuard.Loading), mended in 69a14ae4; real matches go through Stage.Warm.
+- FOR FILE 8: branch h33/join8 holds pc, ui, story, modes, anim, build, ultra, audio, city, fx, late, play, sky, speed of about 23:43. NOT built, NOT tested. Do NOT ship its online part: d07f6fa9 and 4dc494ca throw friends out or do not let them back; the tip of h33/online takes godot/ back to b86b29de. Its commit must not take other lanes' files back: compare after joining.
+- Final states to join: pc e2c20b2c, ui bda7e2c0, story 3540d1ae, modes 25206014, fight d008fa2f, anim, build, ultra 69a14ae4, audio fa1ec7b0, city bdae642e (1b742abb is log only), fx 1dbe2b84, late 78ef9004, nature, sea ca80baa8, sky 5e09709e, speed, play 9a5aadc5. "same" sums have to be stored anew.
+- The package must become smaller than 400 MiB (New music 35 MB as a file of its own, two jellies without a model 9 MB).
+- OPEN, proven: all street traffic stops within about three minutes (docs/street_traffic_try.patch, not enough yet). Steps at R 300 nearly twice as fast as at R 30 (core lane). Gunships started from the water: one line, proven, see fx lane.
