@@ -2471,3 +2471,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 ### h33/nature, after merging port/next (Survival in the town)
 - KaijuView and SurvivalGame from port/next: another lane had fixed the undrawn monsters at the same time. Stage.Draw takes `watched`, or trees between you and the hunter in Survival would vanish.
 - Tests: core 54, city 13, modes 30, fight 27, scale 12, sound 9, story 24 PASS, exit code 0. net_test 88 PASS, 3 FAIL (known: "the same things are eaten" twice, "the guess holds in a scuffle"). Survival started, town and land drawn. Not started after this merge: online, story scene.
+
+## 2026-12-24 Port, open sea (branch h33/nature): waves seen from a low eye are no longer glass
+- Reported by the story lane: with the lens at 25 cm only the foam of a breaker was drawn above the horizon, its face was see-through. Seen again with demo/sea.tscn --eye=0.25 --back=3. Cause: sea.gdshader measured the water downwards from what lies behind it; behind a wave above the horizon is sky, higher than the wave, so the water had no depth. Now the length of the way through counts there.
+- The surface is drawn "from below" only when the lens is under water (`eye_wet`, set by SeaView.Follow); before, backs of crests showed as thin green lines.
+- Seen: docs/art/port/sea_low_eye.jpg (3, 5, 7 s; under water), also at 1.7 m, at sunset, and from the sea towards the land. `--probe --gale=1` PASS. No rules touched, rules tests not run again. Not verified: the story scene itself, the moment the lens crosses the surface, a real card.
