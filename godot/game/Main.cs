@@ -68,7 +68,7 @@ public partial class Main : Node3D
 
     void Waters(float dt)
     {
-        under.Light(stage.Look.SunDir, stage.Look.Day);
+        if (World.Match != null && Core.Modes.DayClock.Passes(Setup.Rules.Kind) && !warm) { stage.Look.Hour = Core.Modes.DayClock.At(Setup.Hour, World.Time); if (sound != null) sound.Hour = stage.Look.Hour; } under.Light(stage.Look.SunDir, stage.Look.Day);
         var eye = camera.GlobalPosition; spray.Follow(eye, World.Time); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); life?.Follow(camera, level, clock.Blend); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
     }
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
