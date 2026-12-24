@@ -163,7 +163,7 @@ void main(){
 let SURF = null, GAS = null;
 /** opaque bodies. The blend is a no-op at alpha 1 and lets rings, air and the seam's fade-in work inside the opaque pass (the same trick as the floor and the sea bed) */
 export function surfMat() {
-  if (SURF) return SURF; SURF = new THREE.ShaderMaterial({ name: 'spaceSurf', uniforms: { ...SPU, uN3: { value: noise3() }, uC3: { value: crater3() } }, vertexColors: true, vertexShader: SURF_V, fragmentShader: SURF_F, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  if (SURF) return SURF; SURF = new THREE.ShaderMaterial({ name: 'spaceSurf', uniforms: { ...SPU, uN3: { value: noise3() }, uC3: { value: crater3() } }, vertexColors: true, vertexShader: SURF_V, fragmentShader: SURF_F, side: THREE.FrontSide /* SPEED: the far side of a body is never seen; rings carry both faces (ringDisc) */, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   SURF.userData.keep = true; return SURF;
 }
 export function gasMat() {
@@ -198,7 +198,7 @@ export function rock(m, r, cx, cy, cz, seed, o = {}) {
 /** a flat ring round (0, cy, 0) in the model's xz plane: t (0 inner .. 1 outer) in the vertex colour */
 export function ringDisc(m, r0, r1, cy, type, o = {}) {
   const na = o.na ?? 72, nr = 2, ax = o.ax || [0, 0], X = tilt(ax), f = [ax[0], ax[1], cy, 0], v = new THREE.Vector3(), n = new THREE.Vector3(0, 1, 0).applyMatrix4(X), at = (j, i) => { const t = j / nr, a = 2 * Math.PI * i / na, r = r0 + (r1 - r0) * t; v.set(Math.cos(a) * r, 0, Math.sin(a) * r).applyMatrix4(X); return [[v.x, v.y + cy, v.z], [type, t, r0 / 16]]; };
-  for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = at(j, i), b = at(j, i + 1), c = at(j + 1, i), d = at(j + 1, i + 1); for (const q of [a, b, c, b, d, c]) put(m, q[0], [n.x, n.y, n.z], q[1], f); }
+  for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = at(j, i), b = at(j, i + 1), c = at(j + 1, i), d = at(j + 1, i + 1); for (const q of [a, b, c, b, d, c, a, c, b, b, c, d]) put(m, q[0], [n.x, n.y, n.z], q[1], f); }
 }
 /** a card that always faces the camera: centre c, half size r */
 export function card(m, x, y, z, r, type, a = 0, b = 0) { const c = [type, a, b], p = [x, y, z]; for (const q of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) put(m, p, [q[0], q[1], r], c); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) put(m, [x + s * r * 0.8, y + s * r * 0.8, z + s * r * 0.8], [0, 0, 0], c); }   // the last two triangles have no area: they only give the geometry its true extent
