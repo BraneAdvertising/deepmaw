@@ -4408,3 +4408,15 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - **Tests:** `dotnet run --project godot/test`: 278 passed, 0 failed ("the street lives" 0.865 and 1.398 ms in two runs: the machine's noise is as large as the margin to 1.5); `godot/test/same`: 24 PASS.
 - **Not verified:** movement seen live; eating a far town with people running; the next sea has none (they would be smaller than a point); a real card.
 - **Commits:** 9754336e, merges 0627e70d and 2c4b26c5, and the one of this entry.
+
+## 2026-12-24 Lead session: title freeze, third beta of the day, joins up to 04b9b3d5
+
+- **Goal:** second Windows file for the owner; web beta with the new GORMAUL; keep joining the lanes.
+- **Title freeze (found while testing the package of ec77ddb3, which was therefore NOT given to the owner):** the title stood still for good after 28 to 48 s, 1 of 2 starts in the first try and 4 of 4 in the second. Seen in the stacks: workers waiting in one mutex, main thread waiting. Cause as far as known: `godot/game/Ui/Ahead.cs` asked for some 300 files at once. Mended by the interface lane (at most two in flight). Proof here: package of 382cffc9, 8 starts of 75 s on the title, two of them with a fresh data folder: 0 of 8 froze. The file the owner already has (2beb6f2e) holds the old Ahead.cs; whether it freezes was not tried.
+- **A hollow pass:** `tools/port/hammer.sh` said PASS for Survival although "0 of 21 finished loading": `SurvivalGame.cs` printed no WARM and no PLAYED line. Both added (and `--playfor`), and hammer.sh now fails when a start never finished loading (382cffc9).
+- **Web beta published:** code 22b5b174 as version 1798135524-de7c, 55 files over 1798097489-38dc (code 2ba122b). Before: all 371 live files equal to 2ba122b. After: all 372 equal to 22b5b174. Test lane before that: gait at R 1, 8, 40, skin, clinch, melee, kaiju_assets, smoke, smoke_low, swim_anim, carry: 11 of 11 PASS; the whole suite is running now on the live state. The main game is unchanged (1797912480-28e4).
+- **Joined after dc896346:** ultra, sky, city, late, ui, build, fight, qa, pc, speed, fx, nature, online, anim, audio. Quick tests on 04b9b3d5: core 296, city 30, sound 10, same 24, 0 FAIL, loose.sh PASS.
+- **Slow tests on 359706bf:** fight 89/0, story 48/0, modes 31/0, scale 17/0, perf 18/0, net_test 437 PASS and 1 FAIL (story for two, fort, seed 7: hero 0.065 m off, limit 0.05; the online lane explains it as the cut to Hangar 9 under a black picture). Being run again on 382cffc9.
+- **Not verified:** Windows itself, a real card, sound by ear, two real PCs, a real router with "Friend elsewhere"; the new GORMAUL on the live beta was not looked at in a browser after publishing.
+- **For the main game later:** its asset map still points at the old GORMAUL; the eight new models must be uploaded there too. Only with the owner's word.
+- **Commits:** 382cffc9, f2484cf2, c64b85b1, 058efa37, 04b9b3d5 and this one.
