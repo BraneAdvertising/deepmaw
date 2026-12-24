@@ -1599,3 +1599,9 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Looked at: archipelago and continents with the new waves (medium, day). The ending at normal speed: the HUD is gone from the first moment. The credits roll to THE END without errors.
 - Not verified: a real graphics card, phones, online, sound, high quality beyond the one run above.
 - Open: the credits say all sound is "synthesised in your browser", but snd/ holds recorded sounds: the line needs a correction by its owner.
+## 2026-12-24 Round 34, start (lead)
+- The owner reviewed the beta of 04:26 UTC: docs/FEEDBACK34.md (word for word, with the record of the stalls and two pictures of the ape in docs/art/ref/).
+- Decided by the owner: the game moves to Godot, models are made in Blender, free work of others may be used (code, models, textures, sounds), everything stays free. Plan, lanes, licences: docs/PORT.md on branch port/next. The owner also said: "handle everything autonomously if you can". Still the owner's: promotion to the main game, anything that costs money or needs an account.
+- Why: 22 to 36 ms of script per frame on a GTX 1660 SUPER with 12 cores; seven steps down in graphics did not help. Tried here: Godot 4.8 (C#) installed, drew DEEPMAW's GLB with 4000 towers on a software card, exported a Windows .exe from Linux. Not verified: any speed on a real card.
+- The web version gets repairs only. Repairs under way: graphics switch (h33/play), Ultra (h33/ultra), beam width by level (h33/fx), beam sound (h33/audio), dark lines at the shore (h33/sea).
+- Merged into h33/next, syntax checked, NOT tested as a whole after 536e7f0 (which passed smoke and combat): h33/ultra a7d977d, h33/late a90fac9.
