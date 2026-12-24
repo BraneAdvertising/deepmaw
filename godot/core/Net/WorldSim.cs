@@ -71,14 +71,23 @@ public sealed class WorldSim : INetSim
     {
         int own = Own; Monster g = _guess ??= new Monster((Species)s.Species, 0, 0, 1); float r = s.Size / NetConst.SizeUnit; g.Id = own; g.R = r; g.Mass = Growth.MassOf(r); Put(g, s); g.In = Unpack(input);
         Monster? me = own >= 0 && own < World.Monsters.Count ? World.Monsters[own] : null; int n = World.Events.Count; bool alive = me != null && me.Alive; if (me != null) me.Alive = false;   // not in its own way
-        g.Move(World, World.Dt); if (me != null) me.Alive = alive; World.Events.RemoveRange(n, World.Events.Count - n);   // a guess makes no noise: Show does
+        Newest(); g.Move(World, World.Dt); Back(); if (me != null) me.Alive = alive; World.Events.RemoveRange(n, World.Events.Count - n);   // a guess makes no noise: Show does
         s.X = Q(g.X); s.Y = Q(g.Y); s.Z = Q(g.Z); s.VX = Q(g.Vx); s.VY = Q(g.Vy); s.VZ = Q(g.Vz); s.Yaw = Turn16(g.Yaw); s.AimYaw = input.AimYaw; s.KnockX = Q(g.KnockX); s.KnockZ = Q(g.KnockZ); s.Heavy = (int)MathF.Round(g.Heavy * 4096); s.Stride = (int)MathF.Round(g.Stride * 4096); s.Rooted = (int)MathF.Round(g.RootedFor * NetConst.Rate); s.Flags = g.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air;
     }
+    /// <summary>The others are drawn in the past, but my body meets them at their newest reported place. Tried and measured (net_test, Scuffle): guessing them further ahead, by speed or by the way covered, makes the corrections
+    /// up to three times as large, because bodies that push each other change direction all the time.</summary>
+    private void Newest()
+    {
+        if (_from == null || _from.Latest.Tick < 0) { _n = 0; return; } Frame f = _from.Latest; _n = World.Monsters.Count;
+        for (int i = 0; i < _n; i++) { Monster m = World.Monsters[i]; _keep[i] = (m.X, m.Z, m.R, m.Mass); if (i == Own || i >= NetConst.MaxActors || (f.Present >> i & 1) == 0) continue; ref ActorState a = ref f.A[i]; m.X = a.X / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.R = a.Size / NetConst.SizeUnit; m.Mass = Growth.MassOf(m.R); }
+    }
+    private void Back() { for (int i = 0; i < _n; i++) { Monster m = World.Monsters[i]; (m.X, m.Z, m.R, m.Mass) = _keep[i]; } }
+    private readonly (float, float, float, float)[] _keep = new (float, float, float, float)[NetConst.MaxActors * 4]; private int _n; private GuestSession? _from;
     public int Own = -1;
     /// <summary>Guest, once per picture before drawing: the world's monsters as the session shows them. Previous and present place are the same, so the views need no change.</summary>
     public void Show(GuestSession g)
     {
-        Own = g.Actor; for (int i = 0; i < NetConst.MaxActors; i++)
+        Own = g.Actor; _from = g; for (int i = 0; i < NetConst.MaxActors; i++)
         {
             ActorState a; float x, y, z; if (i == g.Actor) a = g.Own(out x, out y, out z); else if (!g.Seen(i, out a, out x, out y, out z)) { if (i < World.Monsters.Count) World.Monsters[i].Alive = false; continue; }
             while (World.Monsters.Count <= i) World.Add(new Monster((Species)a.Species, x, z, Math.Max(0.05f, a.Size / NetConst.SizeUnit)) { Alive = false }); Monster m = World.Monsters[i]; if (m.Species != (Species)a.Species) m.Species = (Species)a.Species;
@@ -88,6 +97,14 @@ public sealed class WorldSim : INetSim
     }
     private static int Q(float v) => (int)MathF.Round(v * NetConst.Unit);
     private static int Turn16(float a) => (int)MathF.Round(a * (65536 / Num.Tau)) & 65535;
+    /// <summary>The numbers of things are only worth something if both PCs made the same list from the seed. Two computers may round differently, so places are left out: how many there are, of what kind, in what order.
+    /// The host sends it with the match settings, a guest compares after building.</summary>
+    public static uint ListOf(World w) { uint h = 2166136261; for (int i = 0; i < w.Food.Count; i++) h = (h ^ w.Food.Kind[i]) * 16777619; return (h ^ (uint)w.Food.Count) * 16777619; }
     /// <summary>equal on two PCs when the same things are left (tests)</summary>
+    /// <summary>host: what WorldHash was after the first n changes, for the last few n (tests compare a guest that stopped a moment earlier)</summary>
+    public string HashesOf(IReadOnlyList<WorldEvent> log, int last)
+    {
+        var alive = new bool[World.Food.Count]; Array.Fill(alive, true); var sb = new System.Text.StringBuilder(); for (int n = 0; n <= log.Count; n++) { if (n > 0 && log[n - 1].Kind == Gone) alive[log[n - 1].A] = false; if (n < log.Count - last) continue; ulong h = 14695981039346656037; foreach (bool b in alive) h = (h ^ (b ? 1u : 0u)) * 1099511628211; sb.Append(sb.Length > 0 ? "," : "").Append('"').Append(n).Append("\":\"").Append(h.ToString("x")).Append('"'); } return sb.ToString();
+    }
     public ulong WorldHash() { ulong h = 14695981039346656037; for (int i = 0; i < World.Food.Count; i++) h = (h ^ (World.Food.Alive[i] ? 1u : 0u)) * 1099511628211; return h; }
 }
