@@ -4743,3 +4743,8 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 **Not verified:** what the card itself does at a landing (first drawing of meshes and pictures) on real hardware; the web version, where the players saw the stalls, was not looked at.
 **Tests of part 20** after merging port/next (afd1175e): city 32, core 300, scale 24, same 24, net_houses 44, net_giants 84, net_fights 80, fight 91, modes 31 passed, 0 failed. story 47 passed, 1 FAIL ("deep: ... nobody is ever stuck", longest 1500 s); net 508 passed, 4 FAIL (story for two, deep: "what the friend eats counts" and "its meals vanish at once", twice). An untouched copy of port/next (04da2aac) gives the same failures with the same numbers: chapter 7, not from this branch. perf, sound, quality and play were not run.
 - Merged with port/next (8da7e8a4): godot/test 302 passed, 0 failed; test/fight all passed; net_test not run.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): a whole duel to its end
+- A full duel played with real keys from the title (tools/port/play.sh, DEEPMAW against FERROX, 4:17): FERROX goes down with the fight lane's slow motion, is swallowed, the interface disappears, the camera swings before DEEPMAW, which roars, then the page "Victory". The two lanes' parts follow each other without a break in the pictures (one every 0.4 s).
+- Nothing changed. Picture: docs/art/port/kaiju_match_end.jpg.
+- Not verified: sound, the same end with the other species or as the loser, a graphics card, a person playing.
