@@ -111,7 +111,7 @@ public partial class SoundView
                 case EventKind.Miss: Play(whoosh, at, r, 0.6f); break;
                 case EventKind.Dash: Play(dash, at, r); break;
                 case EventKind.Quake: Play(quake, at, r); damage += 0.1f * r; break;
-                case EventKind.Blast: Play(blast, at, r); Play(quake, at, r); damage += 40; break;
+                case EventKind.Blast: Play(nuke, at, r); Play(quake, at, r); damage += 40; break;
                 case EventKind.Fizzle: Play(steam, at, r); break;
                 case EventKind.Break: Broken(e, at); break;
                 case EventKind.Boom: Play(e.Size > 6 ? blast : e.Size > 2.5f ? explode : boom, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.08f * e.Size, 0.4f, 1.1f)); damage += e.Size; break;

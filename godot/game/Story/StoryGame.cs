@@ -56,7 +56,7 @@ public partial class StoryGame : Node3D
     void Tick(float dt, bool blind)
     {
         Run.Frame(dt); if (Run.Playing) { if (bot == null) hero.In = controls.Read(); } else if (bot == null) controls.Read(); clock.Scale = Run.Slow; int n = clock.Advance(dt); for (int i = 0; i < n; i++) { bot?.Step(world); world.Step(); }
-        food.Apply(world.Events); plants.Apply(world.Events); chase.Apply(world.Events); if (sound != null) { sound.Apply(world.Events); sound.Talk = voice.Speaking; sound.Silent = reel != null; } world.Events.Clear(); Obey();
+        food.Apply(world.Events); plants.Apply(world.Events); chase.Apply(world.Events); if (sound != null) { sound.Apply(world.Events); sound.Talk = voice.Speaking; sound.Silent = reel != null; if (reel != null) sound.Reel(); } world.Events.Clear(); Obey();
         var S = Run.Scene; film.Step(dt, S != null, bot != null ? "" : UiSettings.Label("jump") + "  skip"); reel?.Step(dt * Run.Slow); if (reel != null) film.Flash = UiSettings.Flashing ? reel.Flash : MathF.Min(0.25f, reel.Flash); if (dir != null) ui.Subs._Process(dt); { float h = ui.Subs.OffsetBottom - ui.Subs.OffsetTop, low = S != null ? -film.Bar - 10 : -205; if (h > 1) { ui.Subs.OffsetBottom = low; ui.Subs.OffsetTop = low - h; } /* just above the lower bar */ } if (blind) return;
         var P = Run.Places; if (P.Sunk != deepNow) { deepNow = P.Sunk; deep.Visible = deepNow; land.Visible = sea.Visible = food.Visible = plants.Visible = shore.Visible = !deepNow; foreach (var l in suns) l.Visible = !deepNow; lens.Environment = deepNow ? dark : null; }
         body.Draw(clock.Blend, dt * Run.Slow); if (P.Sunk) { body.Position = Of(P.Deep); body.Rotation = new Vector3(0, P.HeroYaw, 0); } else body.Position -= Vector3.Up * 2.7f * hero.R * Run.Under;
@@ -68,7 +68,7 @@ public partial class StoryGame : Node3D
     {
         foreach (var c in Run.Cues) switch (c.Kind)
             {
-                case CueKind.Card: film.Card(c.Text, c.Sub, c.Dur); break; case CueKind.Fade: film.Fade(c.Value, c.Dur); break; case CueKind.Film: film.Film = c.Value > 0; break; case CueKind.Beep: voice.Beep(); break; case CueKind.Blast: reel?.Blast(); break;
+                case CueKind.Card: film.Card(c.Text, c.Sub, c.Dur); break; case CueKind.Fade: film.Fade(c.Value, c.Dur); break; case CueKind.Film: film.Film = c.Value > 0; break; case CueKind.Beep: voice.Beep(); break; case CueKind.Blast: reel?.Blast(); sound?.ReelBlast(); break;
                 case CueKind.Stage: if (c.Value == 0 && reel != null) { reel.QueueFree(); reel = null; } break;
             }
         Run.Cues.Clear(); foreach (var s in Run.Spoken) { voice.Say(s.Line); ui.Say(s.Line.Who, s.Line.Caption, s.Secs); } Run.Spoken.Clear();

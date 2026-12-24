@@ -38,7 +38,7 @@ public partial class SoundView : Node3D
     readonly Dictionary<(string, int), Held> held = new(); readonly List<(string, int)> gone = new(); int frame; float now, mutter = 5, bird = 3; bool wasUnder; readonly float[] cried = new float[64];
     int rays; bool rayNear;
 
-    Cue step, stepIron, hit, bite, chomp, tear, down, jump, thud, quake, splash, bigsplash, wade, gulp, crunch, bones, swallow, whirl, dash, grab, tier, unlock, shell, missile, gun, gunNear, jet, sonic, siren, scream, horn, crash, window, steel, blast, whoosh, groan, tree, getup, steam, plate;
+    Cue step, stepIron, hit, bite, chomp, tear, down, jump, thud, quake, splash, bigsplash, wade, gulp, crunch, bones, swallow, whirl, dash, grab, tier, unlock, shell, missile, gun, gunNear, jet, sonic, siren, scream, horn, crash, window, steel, blast, whoosh, groan, nuke, tree, getup, steam, plate;
     Cue pop, impact, crumble, collapse, debris, glass, shatter, metal, boom, explode, topple; readonly Cue[] ground = new Cue[4], roar = new Cue[4], hurt = new Cue[4], muttering = new Cue[4];
 
     public SoundView(World w, Monster player) { world = w; hero = player; hour = w?.Setup?.Hour ?? 16; Name = "Sound"; }
@@ -49,7 +49,7 @@ public partial class SoundView : Node3D
         step = b.Cue("step.any", pri: 2.5f, carry: 2.4f, gap: 0.1f, levelsOf: "step"); stepIron = b.Cue("step.ferrox", pri: 2.5f, carry: 2.4f, gap: 0.1f, levelsOf: "step"); string[] gs = { "grass", "sand", "street", "shallow" }; for (int i = 0; i < 4; i++) ground[i] = b.Cue("ground." + gs[i], pri: 2, carry: 1, gap: 0.08f, levelsOf: "step", db: i == 2 ? -3 : i == 3 ? 0 : -4);
         string[] who = { "deepmaw", "ferrox", "gormaul", "skritch" }; for (int i = 0; i < 4; i++) { roar[i] = b.Cue(who[i] + ".roar", pri: 7, carry: 1.8f, gap: 0.25f, mood: 0.12f, levelsOf: "roar"); hurt[i] = b.Cue(who[i] + ".hurt", pri: 5, carry: 1.4f, gap: 0.12f, mood: 0.25f, levelsOf: "hurt"); muttering[i] = b.Cue(who[i] + ".mutter", pri: 3, carry: 2.2f, gap: 1, levelsOf: "mutter"); }
         hit = b.Cue("hit", pri: 4, carry: 1.5f, mood: 0.2f); bite = b.Cue("bite", mood: 0.05f); chomp = b.Cue("chomp", pri: 4, carry: 1.3f, mood: 0.16f); tear = b.Cue("tear", pri: 4, carry: 1.3f, mood: 0.25f); down = b.Cue("down", pri: 7, carry: 2.5f, gap: 0.4f, mood: 0.5f); jump = b.Cue("jump", carry: 1.3f, gap: 0.2f); thud = b.Cue("thud", pri: 4, carry: 1.6f, gap: 0.1f); quake = b.Cue("quake", pri: 8, carry: 3, gap: 0.5f);
-        splash = b.Cue("splash", carry: 1.3f, gap: 0.15f); bigsplash = b.Cue("bigsplash", pri: 5, carry: 2, gap: 0.3f); wade = b.Cue("wade", pri: 2, gap: 0.16f); gulp = b.Cue("gulp", gap: 0.9f); crunch = b.Cue("crunch", pri: 2, gap: 0.07f); bones = b.Cue("bones", pri: 2, gap: 0.9f); swallow = b.Cue("swallow", pri: 6, carry: 2.5f, gap: 0.3f); whirl = b.Cue("whirl", pri: 4, carry: 1.5f, gap: 0.3f); dash = b.Cue("dash", pri: 3.5f, carry: 1.3f, gap: 0.2f); grab = b.Cue("grab", gap: 1.1f); tree = b.Cue("treefall", carry: 1.4f, gap: 0.12f); getup = b.Cue("getup", gap: 0.3f); steam = b.Cue("steam", carry: 1.3f, gap: 0.3f); plate = b.Cue("plate", pri: 4, carry: 1.3f, gap: 0.12f); whoosh = b.Cue("whoosh", carry: 1.3f, gap: 0.15f);
+        splash = b.Cue("splash", carry: 1.3f, gap: 0.15f); bigsplash = b.Cue("bigsplash", pri: 5, carry: 2, gap: 0.3f); wade = b.Cue("wade", pri: 2, gap: 0.16f); gulp = b.Cue("gulp", gap: 0.9f); crunch = b.Cue("crunch", pri: 2, gap: 0.07f); bones = b.Cue("bones", pri: 2, gap: 0.9f); swallow = b.Cue("swallow", pri: 6, carry: 2.5f, gap: 0.3f); whirl = b.Cue("whirl", pri: 4, carry: 1.5f, gap: 0.3f); dash = b.Cue("dash", pri: 3.5f, carry: 1.3f, gap: 0.2f); grab = b.Cue("grab", gap: 1.1f); nuke = b.Cue("nuke", pri: 9, carry: 5, gap: 1, mood: 0.5f); tree = b.Cue("treefall", carry: 1.4f, gap: 0.12f); getup = b.Cue("getup", gap: 0.3f); steam = b.Cue("steam", carry: 1.3f, gap: 0.3f); plate = b.Cue("plate", pri: 4, carry: 1.3f, gap: 0.12f); whoosh = b.Cue("whoosh", carry: 1.3f, gap: 0.15f);
         tier = b.Cue("tier", Kin.Always, gap: 1); unlock = b.Cue("unlock", Kin.Always, gap: 0.5f); shell = b.Cue("shell", carry: 1.8f, gap: 0.1f, mood: 0.05f); missile = b.Cue("missile", carry: 1.6f, gap: 0.15f, mood: 0.05f); gun = b.Cue("gun", pri: 4, carry: 2.5f, gap: 0.15f, mood: 0.05f, levelsOf: "explode", db: -3); gunNear = b.Cue("gunnear", pri: 4, carry: 1.5f, gap: 0.12f, mood: 0.05f, levelsOf: "explode", db: -4); jet = b.Cue("jet", pri: 4, carry: 3.5f, gap: 1.5f, levelsOf: "jetpass"); sonic = b.Cue("sonic", pri: 5, carry: 3.8f, gap: 1.2f); blast = b.Cue("blast", pri: 6, carry: 3, gap: 0.2f, levelsOf: "explode", db: 1);
         siren = b.Cue("siren", Kin.Siren, 2, 2, 2.5f); scream = b.Cue("scream", Kin.Town, 1.5f, 1.5f, 0.7f); horn = b.Cue("horn", Kin.Town, 1.5f, 0.9f, 0.25f); crash = b.Cue("crash", Kin.Town, 2, 1, 0.12f);
         pop = b.Breaks("crumb", 0.12f, 0.05f, 0.9f, takesOf: "crunch"); impact = b.Breaks("impact", 0.55f, 0.08f, 0.5f, carry: 1.4f); crumble = b.Breaks("crumble", 0.9f, 0.09f, 0.9f); collapse = b.Breaks("collapse", 2.5f, 0.5f, 1.6f, big: true, carry: 3, pri: 6); debris = b.Breaks("debris", 0.8f, 0.12f, 1.1f); glass = b.Breaks("glass", 0.35f, 0.07f, 0.45f, glass: true); window = b.Breaks("window", 0.35f, 0.1f, 0.6f, glass: true); shatter = b.Breaks("shatter", 0.7f, 0.15f, 0.7f, big: true, glass: true); metal = b.Breaks("metal", 0.5f, 0.1f, 0.5f, glass: true); steel = b.Breaks("steel", 0.6f, 1.2f, 3, big: true, glass: true, carry: 2.5f); boom = b.Breaks("boom", 0.7f, 0.06f, 0.45f, carry: 2, pri: 5); explode = b.Breaks("explode", 1, 0.08f, 0.3f, big: true, carry: 2.2f, pri: 6); topple = b.Breaks("topple", 0.8f, 0.12f, 0.6f, big: true); groan = b.Breaks("groan", 0.4f, 0.5f, 1.8f, big: true, carry: 2);
@@ -99,13 +99,16 @@ public partial class SoundView : Node3D
     }
 
     // ---- names for the other lanes ----
+    /// <summary>A newsreel runs: every frame. Only the projector is heard (and ReelBlast), whatever Silent says.</summary>
+    public void Reel() => Hold("projector", 0, -40, null, 1, 1, "Reel");
+    public void ReelBlast() { var t = Bank.One("nuke"); if (t == null) return; var p = new AudioStreamPlayer { Stream = t.Stream, Bus = "Reel", VolumeDb = -15 - t.M }; AddChild(p); p.Finished += p.QueueFree; GetTree().CreateTimer(0.35, false).Timeout += () => { if (IsInstanceValid(p) && p.IsInsideTree()) p.Play(); }; }
     /// <summary>The heat ray, every frame while it burns. mouth: where it comes from.</summary>
     public void Ray(int monster, Vector3 mouth, float r, int level = 1)
     {
         float big = Hearing.Of(r), lv = Mathf.Lerp(-23, -17.5f, Num.Clamp01(big / 0.65f)) + (level - 1); if (!held.ContainsKey(("ray", monster)) && Bank.Has("blast")) Play(sonic, mouth, r, 0.6f);
         Hold("ray", monster, lv, mouth, 2, Mathf.Lerp(1.05f, 0.66f, big), "Near", r); rays++; if (HeardAt(mouth, 2, r).Gain > 0.3f) rayNow = true;
     }
-    bool rayNow; float talk;
+    bool rayNow; float talk, fellAt = -99;
     /// <summary>A siren that stands or drives: two of them are heard at most, the nearest.</summary>
     public void Siren(int id, Vector3 at, bool ambulance = false) => sirens.Add((id, at, ambulance)); readonly List<(int id, Vector3 at, bool amb)> sirens = new(16); static readonly Comparison<(int id, Vector3 at, bool amb)> nearer = (a, b) => a.at.LengthSquared().CompareTo(b.at.LengthSquared());
     public void AirRaid(Vector3 tower) => Hold("airraid", 0, -21, tower, 5, 1, "Town");
@@ -119,7 +122,7 @@ public partial class SoundView : Node3D
     /// <summary>Rooms broken out of a house in one blow; metres across the hole. glassy: a front of glass rather than stone.</summary>
     public void Rooms(Vector3 at, int rooms, bool glassy) { float v = Math.Clamp(0.25f + 0.12f * MathF.Sqrt(rooms), 0.25f, 1.1f), r = 1 + MathF.Sqrt(rooms); Play(crumble, at, r, v); if (glassy) Play(rooms > 12 ? shatter : window, at, r, v); if (rooms > 30) Play(steel, at, r * 2, v); }
     /// <summary>A part of a house starts to give (landed false) or strikes the ground.</summary>
-    public void Collapse(Vector3 at, int rooms, bool landed) { float r = 2 + 0.6f * MathF.Sqrt(rooms); if (!landed) { Play(groan, at, r); return; } Play(rooms > 24 ? collapse : topple, at, r, Math.Clamp(0.4f + rooms / 300f, 0.4f, 1.1f)); if (rooms > 500) Play(quake, at, r, Math.Clamp(rooms / 3000f, 0.35f, 1)); }
+    public void Collapse(Vector3 at, int rooms, bool landed) { float r = 2 + 0.6f * MathF.Sqrt(rooms); if (!landed) { Play(groan, at, r); return; } float fresh = 0.45f + 0.55f * Num.Smooth(1, 9, now - fellAt); fellAt = now; /* the first house is an event, the tenth in a row a noise */ Play(rooms > 24 ? collapse : topple, at, r, fresh * Math.Clamp(0.4f + rooms / 300f, 0.4f, 1.1f)); if (rooms > 500 && fresh > 0.7f) Play(quake, at, r, Math.Clamp(rooms / 3000f, 0.35f, 1)); }
 
     /// <summary>The weight of the body, and on top what the foot lands on. In water over the ankles the splash is all there is.</summary>
     public void Footfall(Monster m, Vector3 at)
@@ -140,7 +143,7 @@ public partial class SoundView : Node3D
         if (sirens.Count > 0) { for (int i = 0; i < sirens.Count; i++) sirens[i] = (sirens[i].id, sirens[i].at - ear, sirens[i].amb); sirens.Sort(nearer); for (int i = 0; i < Math.Min(Places.ForSirens, sirens.Count); i++) Hold(sirens[i].amb ? "ambulance" : "siren", 1000 + sirens[i].id, -23, sirens[i].at + ear, 2, 1, "Town"); sirens.Clear(); }
         foreach (var (k, h) in held)
         {
-            if (h.Seen != frame) h.Want = -80; float tc = k.Item1 is "ray" or "grind" or "rubblelow" or "molten" or "shards" ? 0.09f : h.P != null ? 0.15f : 0.7f; float a = Mathf.DbToLinear(h.Db), z = Mathf.DbToLinear(h.Want); h.Db = Mathf.LinearToDb(MathF.Max(1e-4f, a + (z - a) * (1 - MathF.Exp(-dt / tc))));
+            if (h.Seen < frame - 1) h.Want = -80; /* scenes above this node ask one picture earlier */ float tc = k.Item1 is "ray" or "grind" or "rubblelow" or "molten" or "shards" ? 0.09f : h.P != null ? 0.15f : 0.7f; float a = Mathf.DbToLinear(h.Db), z = Mathf.DbToLinear(h.Want); h.Db = Mathf.LinearToDb(MathF.Max(1e-4f, a + (z - a) * (1 - MathF.Exp(-dt / tc))));
             if (h.P != null) { h.P.VolumeDb = h.Db; h.P.PitchScale = h.Speed; } else { h.Flat.VolumeDb = h.Db; h.Flat.PitchScale = h.Speed; } if (h.Want <= -80 && h.Db < -75) gone.Add(k);
         }
         foreach (var k in gone) { ((Node)held[k].P ?? held[k].Flat).QueueFree(); held.Remove(k); } gone.Clear();

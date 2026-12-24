@@ -2528,3 +2528,10 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Merged origin/port/next (a1794c0) into h33/audio:** conflicts in SurvivalGame.cs, OnlineGame.cs, StoryGame.cs (their version taken, the lines for sound put in again) and in this log (both sides kept). Survival now stands in the real town, so its streets, people, cars and sirens are heard as well.
 - Tests on the merged code: godot/test 52, city 13, sound 10, story 24, scale 12, modes 30, fight 27 PASS, exit 0 each (fight ran into my time limit beside modes and was run again alone). Project builds with 0 errors.
 - Played without a screen, 40 s each, exit 0, nothing thrown out: Survival -29.0 LUFS, Story chapter 2 -22.4, Online host alone -23.8, Duel -22.7.
+
+**Sound lane, after that merge:**
+- Fault of f7191bc and before: a sound that lasts and is asked for by a scene above SoundView (ray in the demo, projector, helicopter and flare in Survival) was let go in the same picture. The sample sound_5_ray.ogg of that commit therefore had no ray in it, only the stone. Fixed (SoundView.cs) and recorded again: -17.9 LUFS, before -21.0. Rays in real matches were not touched by it.
+- Newsreel: projector and the explosion (`SoundView.Reel`, `ReelBlast`, called in StoryGame.cs); the atomic breath uses the same explosion. Loudest 3 s -17 LUFS, projector and voice -24.
+- Giants: when houses fall one after the other the later ones are quieter, and only one that stands out shakes the ground. Free Play from R 25, 40 s: -16.2 -> -19.2 LUFS; R 12 -17.5; R 60 -16.4 with 7 sounds refused, none thrown out.
+- A second setting up of the sound, as in a second match: same loudness (-16.6 / -16.6 and -21.0 / -20.8 LUFS; `demo/sound.tscn -- --again`).
+- Tests: godot/test/sound 10 PASS, build 0 errors. The other test programs were not run again (only sound files, StoryGame.cs and the demo changed). Not verified: by ear, a real sound card, a guest online, an exported game played.

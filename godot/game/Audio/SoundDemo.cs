@@ -7,7 +7,7 @@ using Godot;
 
 namespace Deepmaw.Sounds;
 
-/// <summary>The scene of the sound lane: a quiet beach, and eight moments one after the other (or one: -- --moment=3). Keys 1 to 8 start a moment, 0 the beach.
+/// <summary>The scene of the sound lane: a quiet beach, and eight moments one after the other (or one: -- --moment=3). Keys 1 to 8 start a moment, 0 the beach. --again: the sound is taken down and set up a second time first, as in a second match.
 /// tools/port/sound/samples.sh plays them through Godot's film writer into docs/art/port/sound_*.ogg and prints what was counted.</summary>
 public partial class SoundDemo : Node3D
 {
@@ -25,7 +25,7 @@ public partial class SoundDemo : Node3D
     {
         world = new World(new MatchSetup { Seed = 7, Hour = 16, StartR = 0.4f }); float th = 1, d = world.Island.CoastAt(th) - 14; hero = world.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, 0.4f) { IsPlayer = true }); rival = new Monster(Species.Gormaul, hero.X + 9, hero.Z, 3) { Id = 1 }; world.Monsters.Add(rival); rival.Alive = false;
         AddChild(new Camera3D { Current = true, Position = new Vector3(0, 2, 6) }); AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.05f, 0.07f, 0.09f) } });
-        AddChild(sound = new SoundView(world, hero) { Hears = false }); var layer = new CanvasLayer(); AddChild(layer); layer.AddChild(text = new Label { Position = new Vector2(40, 40) }); text.AddThemeFontSizeOverride("font_size", 26);
+        AddChild(sound = new SoundView(world, hero) { Hears = false }); if (Main.Arg("again") != null) { RemoveChild(sound); sound.QueueFree(); AddChild(sound = new SoundView(world, hero) { Hears = false }); } var layer = new CanvasLayer(); AddChild(layer); layer.AddChild(text = new Label { Position = new Vector2(40, 40) }); text.AddThemeFontSizeOverride("font_size", 26);
         alone = Main.Arg("moment") != null; Begin(alone ? (int)Main.ArgF("moment", 1) - 1 : 0);
     }
     public override void _UnhandledKeyInput(InputEvent e) { if (e is InputEventKey { Pressed: true, Echo: false } k && k.Keycode >= Key.Key1 && k.Keycode <= Key.Key8) { alone = true; Begin((int)(k.Keycode - Key.Key1)); } }
