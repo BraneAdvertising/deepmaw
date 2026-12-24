@@ -5303,3 +5303,21 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Chapters: SoundView.TrimOf, a fixed number of dB for each, on everything but the voices.
 - Boat: `--scene=flight`: the hero swims after it at 11 to 20 m; its engine is heard and climbs with its speed.
 - Staged: `--scene=leave` (the Earth lets go).
+
+## 2026-12-24, story lane (h33/story): tour of all thirteen chapters with drawing, hospital walls, easier Hard
+
+**Goal given:** every chapter 1 to 13 once from opening to end with drawing and the test player on Normal, error lines counted; the open points of the play test for chapters 1 to 6; Hard of chapter 8 at 55 to 65 % for newcomers.
+
+**Changed, and why**
+- `godot/core/Story/Reactor.cs`: on Hard the boss hits with 0.46 of its force instead of 0.6 (newcomers got through 25 % of the time). In the fallout scene one blast instead of two: the second burnt the picture of the ape white.
+- `godot/core/Story/Titans.cs`: on Hard the rivals hit with 0.56 instead of 0.64 (newcomers 38 %).
+- `godot/core/Story/StoryRun.cs`: cars and trucks round the hero are taken away before the closing scenes of chapters 3, 4 and 5 (a bus stood in the picture).
+- `godot/core/Story/Hospital.cs`, `godot/game/Story/WardView.cs`: 14 more pieces of furniture; hand rails, colour band, boards, posters, cupboards, clocks and wall lamps on the inside walls; bars and ducts under the ceiling that stay when the roof is taken away.
+- `docs/art/port/story_4b.jpg`: the new halls.
+
+**Tests**
+- Story suite with these changes: "all passed", 577.3 s, 0 FAIL.
+- Newcomers on Hard, 16 seeds each: chapter 8 62 %, chapter 9 56 % (practised player 100 % and 81 %).
+- Tour with drawing (software renderer, test player of skill 0.8, Normal), all 13 chapters returned 0. Script errors and exceptions: none. Chapters 10, 11 and 12 each show one engine line at exit ("shaders were never freed"), chapter 13 the same line and six times `Condition "!res" is true`. Chapter 6 on seed 7 was LOST by the test player (fell too often, 3:22); on seed 8 it had been won earlier.
+
+**Not verified:** a real graphics card; frame times; the scenes of chapters 11 to 13 on Easy and Hard; the lines `!res` have no known cause yet.

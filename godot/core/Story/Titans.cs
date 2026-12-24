@@ -22,7 +22,7 @@ public sealed class Titans : ISystem
     /// <summary>Before the match is made. Trees stay as they are: what they weigh decides who can push them over.</summary>
     public static void Rebuild(Food f) { for (int i = 0; i < f.Count; i++) if ((FoodKind)f.Kind[i] != FoodKind.Tree) f.Mass[i] *= Rich; }
     /// <summary>Two against one: their blows count less than in a match, the hero's a little more.</summary>
-    public static void Temper(Combat.Brawl b, Match m, Level level) { float k = level switch { Level.Easy => 0.45f, Level.Normal => 0.55f, _ => 0.64f }; foreach (var q in m.Minds) { var f = b[q.M.Id]; f.Skill = f.Skill with { Damage = k }; } var h = b[m.Hero.Id]; h.Skill = h.Skill with { Damage = level == Level.Easy ? 1.5f : 1.25f }; }
+    public static void Temper(Combat.Brawl b, Match m, Level level) { float k = level switch { Level.Easy => 0.45f, Level.Normal => 0.55f, _ => 0.56f }; foreach (var q in m.Minds) { var f = b[q.M.Id]; f.Skill = f.Skill with { Damage = k }; } var h = b[m.Hero.Id]; h.Skill = h.Skill with { Damage = level == Level.Easy ? 1.5f : 1.25f }; }
     public static Setup Rules(uint seed, float r, Level level)
     {
         var up = level switch { Level.Easy => Level.Easy, Level.Normal => Level.Normal, _ => Level.Hard }; var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = r, Length = 0, Truce = 20, Apart = 460, Events = false, Hunters = false, Far = false };
