@@ -18,7 +18,7 @@ public sealed class Coasts
     public Coasts(Isles all)
     {
         isles = all; Count = all.All.Count + all.Islets.Count; Reach = Isles.Reach + 4000; Side = (int)(2 * Reach / Square) + 1; Near = new ushort[Side * Side]; var best = new float[Near.Length]; Array.Fill(best, Felt + 0.75f * Square); int rows = all.All.Count + 1; Line = new float[rows * Rim];
-        Parallel.For(0, rows, k => { for (int i = 0; i < Rim; i++) { float th = i * Num.Tau / Rim; Line[k * Rim + i] = k < all.All.Count ? all.All[k].Inland(Exact.Cos(th) * 1e-3f, Exact.Sin(th) * 1e-3f) / all.All[k].R0 : Isles.IsletRim(Exact.Cos(th), Exact.Sin(th)); } });
+        Parallel.For(0, rows, k => { for (int i = 0; i < Rim; i++) { float th = i * Num.Tau / Rim; Line[k * Rim + i] = k < all.All.Count ? all.All[k].Inland(MathF.Cos(th) * 1e-3f, MathF.Sin(th) * 1e-3f) / all.All[k].R0 : Isles.IsletRim(MathF.Cos(th), MathF.Sin(th)); } });
         for (int k = 0; k < Count; k++)
         {
             var (x, z, r0, _) = Of(k); float r = 1.4f * r0 + Felt + Square; if (MathF.Abs(x) - r > Reach || MathF.Abs(z) - r > Reach) continue;   /* the lands of the next sea lie outside */ int i0 = Cell(x - r), i1 = Cell(x + r), j0 = Cell(z - r), j1 = Cell(z + r);
@@ -33,7 +33,7 @@ public sealed class Coasts
     public int RowOf(int k) => Math.Min(k, isles.All.Count);
     float Inland(int k, float x, float z)
     {
-        var (cx, cz, r, yaw) = Of(k); x -= cx; z -= cz; float f = (Exact.Atan2(z, x) + yaw) / Num.Tau; f = (f - MathF.Floor(f)) * Rim; int i = (int)f, row = RowOf(k) * Rim; return Num.Lerp(Line[row + i % Rim], Line[row + (i + 1) % Rim], f - i) * r - MathF.Sqrt(x * x + z * z);
+        var (cx, cz, r, yaw) = Of(k); x -= cx; z -= cz; float f = (MathF.Atan2(z, x) + yaw) / Num.Tau; f = (f - MathF.Floor(f)) * Rim; int i = (int)f, row = RowOf(k) * Rim; return Num.Lerp(Line[row + i % Rim], Line[row + (i + 1) % Rim], f - i) * r - MathF.Sqrt(x * x + z * z);
     }
     /// <summary>The coast that is felt here, -1 for none.</summary>
     public int Nearest(float x, float z) { if (!(MathF.Abs(x) < Reach && MathF.Abs(z) < Reach)) return -1; int k = Near[Cell(z) * Side + Cell(x)] - 1; return k >= 0 && There(k) ? k : -1; }
@@ -43,6 +43,6 @@ public sealed class Coasts
     public bool At(float x, float z, out float off, out float along)
     {
         off = 1e5f; along = 0; int k = Nearest(x, z); if (k < 0) return false;
-        var (cx, cz, r, _) = Of(k); off = -Inland(k, x, z); along = 0.5f * r / 560 * MathF.Abs(Exact.Atan2(z - cz, x - cx)) / MathF.PI; return true;
+        var (cx, cz, r, _) = Of(k); off = -Inland(k, x, z); along = 0.5f * r / 560 * MathF.Abs(MathF.Atan2(z - cz, x - cx)) / MathF.PI; return true;
     }
 }
