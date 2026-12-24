@@ -57,25 +57,32 @@ public partial class SettingsPanel : VBoxContainer
     void Controls()
     {
         Slide("Look speed", 0.25f, 2.5f, 0.05f, UiSettings.LookSpeed, Pc, v => UiSettings.LookSpeed = v, "look"); Toggle("Invert look", "Off", "On", UiSettings.InvertLook, v => UiSettings.InvertLook = v, "look"); Toggle("Vibration", "Off", "On", UiSettings.Vibration, v => UiSettings.Vibration = v, "vibration");
+        Pick("Run, guard, ray", new[] { ("0", "Hold"), ("1", "Press once") }, UiSettings.PressOnce ? "1" : "0", v => { UiSettings.PressOnce = v == "1"; UiSettings.LetGo(); }, "press"); Pick("Quick presses", new[] { ("0", "Tap"), ("1", "Hold") }, UiSettings.HoldToTap ? "1" : "0", v => UiSettings.HoldToTap = v == "1", "tap");
         keyGrid = page.Add(new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill }); keyGrid.AddThemeConstantOverride("h_separation", 8); keyGrid.AddThemeConstantOverride("v_separation", 6);
-        foreach (var a in UiSettings.Actions) { var b = keyGrid.Add(new Button { Name = "key_" + a.Id, SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, Text = a.Name }); b.AddThemeFontSizeOverride("font_size", 14); var cap = b.Add(new Label { Name = "cap", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore }); cap.AddThemeFontOverride("font", UiStyle.Font(850)); cap.AddThemeFontSizeOverride("font_size", 13); cap.AddThemeColorOverride("font_color", UiStyle.Ink); cap.AddThemeStyleboxOverride("normal", UiStyle.Box(UiStyle.Bone, 3, null, 0, 9, 3)); cap.AnchorLeft = cap.AnchorRight = 1; cap.AnchorTop = cap.AnchorBottom = 0.5f; cap.OffsetLeft = cap.OffsetRight = -6; cap.GrowHorizontal = GrowDirection.Begin; cap.GrowVertical = GrowDirection.Both; var id = a.Id; b.Pressed += () => Wait(id, b); }
-        var reset = page.Add(new Button { Text = "Reset keys", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Name = "reset_keys" }); reset.Pressed += UiSettings.ResetKeys; DrawKeys();
+        foreach (var a in UiSettings.Actions) { var b = keyGrid.Add(new Button { Name = "key_" + a.Id, SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = HorizontalAlignment.Left, Text = a.Name }); b.AddThemeFontSizeOverride("font_size", 14); b.Add(new KeyPicture(12) { Name = "cap", AnchorLeft = 1, AnchorRight = 1, AnchorTop = 0.5f, AnchorBottom = 0.5f, OffsetRight = -8 }); var id = a.Id; b.Pressed += () => Wait(id, b); }
+        var reset = page.Add(new Button { Text = "Reset keys and buttons", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Name = "reset_keys" }); reset.Pressed += UiSettings.ResetKeys; DrawKeys();
     }
-    void DrawKeys() { if (keyGrid == null) return; foreach (var a in UiSettings.Actions) { var cap = keyGrid.GetNode<Label>($"key_{a.Id}/cap"); cap.Text = UiSettings.PadInUse ? (UiSettings.Label(a.Id) is { Length: > 0 } s ? s : UiSettings.KeyName(a.Id)) : UiSettings.KeyName(a.Id); cap.ResetSize(); } }
-    void Wait(string id, Button b) { if (UiSettings.PadInUse) return; waiting = id; waitB = b; b.GetNode<Label>("cap").Text = "Press a key"; }
+    KeyPicture CapOf(string id) => keyGrid.GetNode<KeyPicture>($"key_{id}/cap");
+    /// <summary>Shows the keys or the gamepad's buttons, whichever is in the player's hands. The stick's four directions and the sound key have no button to change.</summary>
+    void DrawKeys() { if (keyGrid == null) return; foreach (var a in UiSettings.Actions) { bool none = UiSettings.PadInUse && a.Pad == JoyButton.Invalid; var b = keyGrid.GetNode<Button>("key_" + a.Id); b.Visible = !none; if (!none) CapOf(a.Id).Set(UiSettings.PadInUse ? UiSettings.Label(a.Id) : UiSettings.KeyName(a.Id)); } }
+    void Wait(string id, Button b) { waiting = id; waitB = b; since = Time.GetTicksMsec(); CapOf(id).Set("", UiSettings.PadInUse ? "Press a button" : "Press a key"); }
+    void Done() { waiting = null; DrawKeys(); if (IsInstanceValid(waitB) && waitB.Visible) waitB.GrabFocus(); }
+    ulong since; public override void _Process(double dt) { if (waiting != null && Time.GetTicksMsec() - since > 6000) Done(); }   // whoever changes their mind waits a moment: every button can be the answer
     void GamePage()
     {
-        Pick("Units", new[] { ("0", "Metric"), ("1", "Imperial") }, UiSettings.Imperial ? "1" : "0", v => UiSettings.Imperial = v == "1", "units"); Toggle("Colour-blind", "Off", "On", UiSettings.ColourBlind, v => UiSettings.ColourBlind = v, "colours"); Slide("Camera shake", 0, 1, 0.1f, UiSettings.Shake, Pc, v => UiSettings.Shake = v, "shake"); Pick("Motion", new[] { ("0", "Full"), ("1", "Less") }, UiSettings.LessMotion ? "1" : "0", v => UiSettings.LessMotion = v == "1", "motion"); Toggle("Gore", "Off", "Soft", UiSettings.Gore, v => UiSettings.Gore = v, "gore");
+        Pick("Units", new[] { ("0", "Metric"), ("1", "Imperial") }, UiSettings.Imperial ? "1" : "0", v => UiSettings.Imperial = v == "1", "units"); Toggle("Colour-blind", "Off", "On", UiSettings.ColourBlind, v => UiSettings.ColourBlind = v, "colours"); Slide("Camera shake", 0, 1, 0.1f, UiSettings.Shake, Pc, v => UiSettings.Shake = v, "shake"); Pick("Motion", new[] { ("0", "Full"), ("1", "Less") }, UiSettings.LessMotion ? "1" : "0", v => UiSettings.LessMotion = v == "1", "motion"); Toggle("Flashing", "Off", "On", UiSettings.Flashing, v => UiSettings.Flashing = v, "flashing"); Toggle("Hints", "Off", "On", UiSettings.Hints, v => UiSettings.Hints = v, "hints"); Toggle("Gore", "Off", "Soft", UiSettings.Gore, v => UiSettings.Gore = v, "gore");
     }
 
     public override void _Input(InputEvent e)
     {
         if (!IsVisibleInTree()) return;
-        if (waiting != null && e is InputEventKey { Pressed: true, Echo: false } k)
+        if (waiting != null)
         {
-            GetViewport().SetInputAsHandled(); var id = waiting; waiting = null; var key = k.PhysicalKeycode; if (k.Keycode != Key.Escape && key is not (Key.Enter or Key.KpEnter or Key.Tab or Key.Meta or Key.None)) UiSettings.SetKey(id, key); else DrawKeys(); waitB?.GrabFocus(); return;
+            var id = waiting; if (e is InputEventMouseButton { Pressed: true }) { Done(); return; }
+            if (e is InputEventKey { Pressed: true, Echo: false } k) { GetViewport().SetInputAsHandled(); if (UiSettings.PadInUse) { Done(); return; } waiting = null; var key = k.PhysicalKeycode; if (k.Keycode != Key.Escape && key is not (Key.Enter or Key.KpEnter or Key.Meta or Key.None)) UiSettings.SetKey(id, key); Done(); return; }
+            if (e is InputEventJoypadButton or InputEventJoypadMotion) { GetViewport().SetInputAsHandled(); int p = UiSettings.PadCode(e); if (p == UiSettings.None || Time.GetTicksMsec() - since < 120) return; waiting = null; if (Array.Exists(UiSettings.Actions, a => a.Id == id && a.Pad != JoyButton.Invalid)) UiSettings.SetPad(id, p); Done(); }
+            return;
         }
-        if (waiting != null) { if (e is InputEventMouseButton { Pressed: true }) { waiting = null; DrawKeys(); } return; }
         if (e is InputEventJoypadButton { Pressed: true } j && j.ButtonIndex is JoyButton.LeftShoulder or JoyButton.RightShoulder) { Open(at + (((InputEventJoypadButton)e).ButtonIndex == JoyButton.RightShoulder ? 1 : -1)); FocusFirst(); GetViewport().SetInputAsHandled(); }
     }
 }

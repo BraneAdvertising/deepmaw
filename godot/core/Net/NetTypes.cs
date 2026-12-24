@@ -17,36 +17,89 @@ public struct PlayerInput : IEquatable<PlayerInput>
 
 /// <summary>
 /// One monster (player or rival) as it goes over the line. Every field is an integer in a fixed unit, so a difference to an older state is exact.
-/// Positions in 1/1024 of the tier's unit, speeds in the same per second. The simulation keeps what PredictOwn touches in exactly these integers between two steps, on the host as well: then guess and truth are equal to the last bit. Limbs: one byte each, 255 = whole (js/body.js packBody).
+/// Positions in 1/1024 of the tier's unit, speeds in the same per second. The simulation keeps what PredictOwn touches in exactly these integers between two steps, on the host as well: then guess and truth are equal to the last bit. Everything in a fight is told by the tick at which it began or will end, not by a clock that runs: it is exact to the step however rarely a snapshot comes, and costs nothing while it does not change.
 /// </summary>
 public struct ActorState
 {
-    public const int Fields = 26;
-    public int X, Y, Z, VX, VY, VZ;
-    public int Yaw, AimYaw, AimPitch;
-    public int Size;               // radius R in 1/16384 of the unit: the speed follows from it
-    public int Health;             // 0..1000
-    public int Flags;              // ActorFlags
-    public int Action, ActionTick; // what it is doing and the tick it began (the picture runs from there)
-    public int Target;             // whom it holds or bites, -1 nobody
-    public int LimbsA, LimbsB;     // head, armL, armR, legL | legR, tail, two spare
-    public int Heat, Food;         // heat of the throat 0..1000; mass eaten and still being digested, 1/1000 of the own mass
-    public int Seat;               // -1 a rival of the computer, else the player's seat
-    public int KnockX, KnockZ;     // what a blow still pushes, as VX
-    public int Heavy, Stride, Rooted; // 0..4096 weight; the stride in 1/4096 turns; ticks the feet stay planted. A guest needs them to walk on exactly as the host does
-    public int Species;
-
-    public int this[int i]
-    {
-        readonly get => i switch { 0 => X, 1 => Y, 2 => Z, 3 => VX, 4 => VY, 5 => VZ, 6 => Yaw, 7 => AimYaw, 8 => AimPitch, 9 => Size, 10 => Health, 11 => Flags, 12 => Action, 13 => ActionTick, 14 => Target, 15 => LimbsA, 16 => LimbsB, 17 => Heat, 18 => Food, 19 => Seat, 20 => KnockX, 21 => KnockZ, 22 => Heavy, 23 => Stride, 24 => Rooted, _ => Species };
-        set { switch (i) { case 0: X = value; break; case 1: Y = value; break; case 2: Z = value; break; case 3: VX = value; break; case 4: VY = value; break; case 5: VZ = value; break; case 6: Yaw = value; break; case 7: AimYaw = value; break; case 8: AimPitch = value; break; case 9: Size = value; break; case 10: Health = value; break; case 11: Flags = value; break; case 12: Action = value; break; case 13: ActionTick = value; break; case 14: Target = value; break; case 15: LimbsA = value; break; case 16: LimbsB = value; break; case 17: Heat = value; break; case 18: Food = value; break; case 19: Seat = value; break; case 20: KnockX = value; break; case 21: KnockZ = value; break; case 22: Heavy = value; break; case 23: Stride = value; break; case 24: Rooted = value; break; default: Species = value; break; } }
-    }
+    public const int Fields = 64, Groups = 8;   // sent in groups of 8: a group in which nothing changed costs one bit
+    [System.Runtime.CompilerServices.InlineArray(Fields)] private struct Row { private int _first; }
+    private Row _f;
+    internal static ref int At(ref ActorState a, int i) => ref System.Runtime.CompilerServices.Unsafe.Add(ref System.Runtime.CompilerServices.Unsafe.As<ActorState, int>(ref a), i);
+    public int this[int i] { readonly get => _f[i]; set => _f[i] = value; }
+    public int X { readonly get => _f[0]; set => _f[0] = value; }
+    public int Y { readonly get => _f[1]; set => _f[1] = value; }
+    public int Z { readonly get => _f[2]; set => _f[2] = value; }
+    public int VX { readonly get => _f[3]; set => _f[3] = value; }
+    public int VY { readonly get => _f[4]; set => _f[4] = value; }
+    public int VZ { readonly get => _f[5]; set => _f[5] = value; }
+    public int Yaw { readonly get => _f[6]; set => _f[6] = value; }
+    public int Flags { readonly get => _f[7]; set => _f[7] = value; }   // ActorFlags
+    public int Size { readonly get => _f[8]; set => _f[8] = value; }   // radius R in 1/16384 of the unit: the speed follows from it
+    public int AimYaw { readonly get => _f[9]; set => _f[9] = value; }
+    public int AimPitch { readonly get => _f[10]; set => _f[10] = value; }
+    public int Kin { readonly get => _f[11]; set => _f[11] = value; }   // seat and species
+    /// <summary>-1 a rival of the computer, else the player's seat</summary>
+    public int Seat { readonly get => (sbyte)Kin - 1; set => Kin = Kin & ~255 | value + 1 & 255; }
+    public int Species { readonly get => Kin >> 8; set => Kin = Kin & 255 | value << 8; }
+    public int Turning { readonly get => _f[12]; set => _f[12] = value; }   // 1/1000 radians a second
+    public int Food { readonly get => _f[13]; set => _f[13] = value; }   // eaten and still being digested, 1/1000 of the own mass
+    public int Health { readonly get => _f[14]; set => _f[14] = value; }   // 0..1000; of a dead one: minus the tick of its death
+    public int Heat { readonly get => _f[15]; set => _f[15] = value; }   // of the throat, 0..1000
+    public int KnockX { readonly get => _f[16]; set => _f[16] = value; }   // what a blow still pushes, as VX
+    public int KnockZ { readonly get => _f[17]; set => _f[17] = value; }
+    public int Heavy { readonly get => _f[18]; set => _f[18] = value; }   // 0..4096
+    public int Stride { readonly get => _f[19]; set => _f[19] = value; }   // 1/4096 turns
+    public int Rooted { readonly get => _f[20]; set => _f[20] = value; }   // ticks the feet stay planted
+    public int Depth { readonly get => _f[21]; set => _f[21] = value; }   // of the water it stood in one step ago
+    public int MoveK { readonly get => _f[22]; set => _f[22] = value; }   // 1/1000: what wounds and holds leave of walking
+    public int TurnK { readonly get => _f[23]; set => _f[23] = value; }   // 1/1000
+    public int GuardYaw { readonly get => _f[24]; set => _f[24] = value; }   // 65536: none
+    public int Speedy { readonly get => _f[25]; set => _f[25] = value; }   // 1/1000: SpeedMul
+    public int DownAt { readonly get => _f[26]; set => _f[26] = value; }   // tick at which it was beaten last
+    public int Act { readonly get => _f[27]; set => _f[27] = value; }   // attack, phase, part and yes/no things, see WorldSim
+    public int ActAt { readonly get => _f[28]; set => _f[28] = value; }   // first tick of that phase
+    public int Times { readonly get => _f[29]; set => _f[29] = value; }   // ticks: wind-up, contact
+    public int Times2 { readonly get => _f[30]; set => _f[30] = value; }   // ticks: hold, recoil
+    public int Tied { readonly get => _f[31]; set => _f[31] = value; }   // victim, holder, partner of a shoving match: 6 bits each, 63 nobody
+    public int DownEnd { readonly get => _f[32]; set => _f[32] = value; }   // tick at which it gets up, 0: it stands
+    public int FallEnd { readonly get => _f[33]; set => _f[33] = value; }   // tick at which it has fallen
+    public int StunEnd { readonly get => _f[34]; set => _f[34] = value; }
+    public int ProneEnd { readonly get => _f[35]; set => _f[35] = value; }
+    public int SafeEnd { readonly get => _f[36]; set => _f[36] = value; }
+    public int DashEnd { readonly get => _f[37]; set => _f[37] = value; }
+    public int SweepAt { readonly get => _f[38]; set => _f[38] = value; }   // tick at which a sweep began, 0 none
+    public int SweepTimes { readonly get => _f[39]; set => _f[39] = value; }   // ticks: wind-up, turn, end: 10 bits each
+    public int RayYaw { readonly get => _f[40]; set => _f[40] = value; }
+    public int RayPitch { readonly get => _f[41]; set => _f[41] = value; }   // 1/1000
+    public int RayLen { readonly get => _f[42]; set => _f[42] = value; }   // of the beam, as X
+    public int ChargeAt { readonly get => _f[43]; set => _f[43] = value; }   // tick at which the Atomic Breath began to charge, minus the tick at which that ended
+    public int LockEnd { readonly get => _f[44]; set => _f[44] = value; }   // tick at which the throat has cooled
+    public int LimbsA { readonly get => _f[45]; set => _f[45] = value; }   // length of head, arms, left leg: a byte each, 255 whole
+    public int LimbsB { readonly get => _f[46]; set => _f[46] = value; }   // right leg, tail
+    public int Strength { readonly get => _f[47]; set => _f[47] = value; }   // of the six parts, 4 bits each
+    public int Levels { readonly get => _f[48]; set => _f[48] = value; }   // of the five powers, 2 bits each
+    public int Wait0 { readonly get => _f[49]; set => _f[49] = value; }   // tick at which that power is ready again
+    public int Wait1 { readonly get => _f[50]; set => _f[50] = value; }
+    public int Wait2 { readonly get => _f[51]; set => _f[51] = value; }
+    public int Wait3 { readonly get => _f[52]; set => _f[52] = value; }
+    public int Falls { readonly get => _f[53]; set => _f[53] = value; }   // how often it has been beaten
+    public int Eaten { readonly get => _f[54]; set => _f[54] = value; }
+    public int HeldAt { readonly get => _f[55]; set => _f[55] = value; }   // tick at which jaws closed on it or let go
+    public int RayAt { readonly get => _f[56]; set => _f[56] = value; }   // tick at which it drew breath for the heat ray, minus the tick at which that ended
+    public int StunAt { readonly get => _f[57]; set => _f[57] = value; }
+    public int ProneAt { readonly get => _f[58]; set => _f[58] = value; }
+    public int DashAt { readonly get => _f[59]; set => _f[59] = value; }
+    public int LockAt { readonly get => _f[60]; set => _f[60] = value; }   // tick at which a shoving match began or ended
+    public int HurtAt { readonly get => _f[61]; set => _f[61] = value; }
+    public int Pulls { readonly get => _f[62]; set => _f[62] = value; }   // quarters of a pull: done, needed (12 bits each)
+    public int By { readonly get => _f[63]; set => _f[63] = value; }   // who hurt it last, who threw it: 6 bits each, 63 nobody
 }
 
-[Flags] public enum ActorFlags { Alive = 1, Down = 2, Air = 4, Water = 8, Dive = 16, Ray = 32, Swallowed = 64 }
+[Flags] public enum ActorFlags { Alive = 1, Down = 2, Air = 4, Water = 8, Dive = 16, Ray = 32, Swallowed = 64, Computer = 128 }
 
 /// <summary>Something that happened to the world and stays so: a house lost cells, a thing was eaten, a tier began. Sent once, reliably and in order, and replayed to whoever joins later.</summary>
-public struct WorldEvent { public byte Kind; public int A, B, C, D; }
+/// <summary>From Moment on it is only a moment of a fight (a blow, a throw), B the tick it belongs to: whoever comes later does not get it.</summary>
+public struct WorldEvent { public const byte Moment = 128; public byte Kind; public int A, B, C, D, E, F, G, H, I, J; }
 
 /// <summary>What the net needs of the game. The core lane's simulation implements it; tools/port/net_test has a small stand-in.</summary>
 public interface INetSim
@@ -63,6 +116,16 @@ public interface INetSim
     void Apply(in WorldEvent e);
     /// <summary>guest: the part of a step that only concerns the own body (walking, turning, water). The SAME code the host's Step uses, or the guest's guess drifts</summary>
     void PredictOwn(ref ActorState own, in PlayerInput input, int tick);
+    /// <summary>guest: a is the older of two states around the moment that is drawn; take from the newer one what had begun by then</summary>
+    void Between(ref ActorState a, in ActorState newer, double view);
+    /// <summary>host: what else fits into this seat's snapshot, at most so many bits; guest: reads it. What is lost is not sent again</summary>
+    void Extra(int seat, ref BitWriter w, int bits);
+    void TakeExtra(ref BitReader r, int tick, int now);
+    /// <summary>guest: the number of a house whose rooms are not the host's, -1 none; it goes to the host, which answers with a change like any other</summary>
+    int Doubt();
+    void Doubted(int id);
+    /// <summary>buttons that mean one press: if the packet with it came too late, it counts in the next step</summary>
+    ushort Presses { get; }
 }
 
 /// <summary>Datagrams between numbered peers. ENet in the game (godot/game/Net), a simulated bad line in the tests.</summary>
@@ -77,14 +140,15 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 1, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 5, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     public const int SnapEvery = 3;         // 20 snapshots a second
     public const int InputEvery = 2;        // 30 input packets a second, each with the last Repeat steps: two lost in a row cost nothing
     public const int Repeat = 8;
     public const int MaxPacket = 1200;      // below every usual MTU: a datagram in pieces is lost when one piece is
     public const int LookBack = 24;         // 0.4 s: covers 100 ms each way
     public const int LostTicks = 10 * Rate; // silence after which a peer counts as gone
+    public const int BuildTicks = 60 * Rate; // ... but one who has just come in (not yet heard for five seconds) builds the island and its first pictures, and cannot speak meanwhile
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt }
 public enum Refusal : byte { Full = 1, Version, Closed }

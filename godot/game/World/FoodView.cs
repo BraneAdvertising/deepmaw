@@ -12,7 +12,7 @@ public partial class FoodView : Node3D
     public FoodView() { }
     /// <summary>crowd: CrowdView draws people, cars and the animals of the beach; this one only what is left.</summary>
     public FoodView(Food f, bool crowd = false) { food = f; this.crowd = crowd; }
-    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k != FoodKind.Tree /* PlantsView draws them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal)); }
+    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k is not (FoodKind.Tree or FoodKind.Rock) && food.Kind[i] < 16 /* PlantsView and IslesView draw them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal)); }
     public override void _Ready()
     {
         var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = Mine(i) ? count[food.Kind[i]]++ : -1;
@@ -39,11 +39,12 @@ public partial class FoodView : Node3D
     }
     void Late()
     {
-        int was = slot.Length; Array.Resize(ref slot, food.Count); for (int i = was; i < food.Count; i++) { int k = food.Kind[i]; slot[i] = -1; if (kinds[k] == null || used[k] >= kinds[k].Multimesh.InstanceCount) continue; slot[i] = used[k]++; kinds[k].Multimesh.VisibleInstanceCount = used[k]; if (food.Alive[i]) Dress(i); }
+        int was = slot.Length; Array.Resize(ref slot, food.Count); for (int i = was; i < food.Count; i++) { int k = food.Kind[i]; slot[i] = -1; if (k >= 16 || (FoodKind)k is FoodKind.Tree or FoodKind.Rock || kinds[k] == null || used[k] >= kinds[k].Multimesh.InstanceCount) continue; slot[i] = used[k]++; kinds[k].Multimesh.VisibleInstanceCount = used[k]; if (food.Alive[i]) Dress(i); }
     }
     public void Apply(List<SimEvent> events)
     {
         if (food.Count > slot.Length) Late();
+        foreach (var e in events) if (e.Kind == EventKind.Back && e.Target >= 0 && slot[e.Target] >= 0) Dress(e.Target);
         foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && slot[e.Target] >= 0) kinds[food.Kind[e.Target]].Multimesh.SetInstanceTransform(slot[e.Target], new Transform3D(Basis.FromScale(Vector3.One * 1e-6f), new Vector3(e.X, -500, e.Z)));
     }
 }

@@ -7,7 +7,9 @@ namespace Deepmaw;
 /// <summary>Mouse, keys and gamepad become one Command. Actions live in Godot's input map, so the settings screen can change them.</summary>
 public partial class Controls : Node
 {
-    readonly ChaseCamera camera; Vector2 mouse;
+    readonly ChaseCamera camera; Vector2 mouse; readonly System.Collections.Generic.Dictionary<string, ulong> press = new();
+    /// <summary>A press lasts a few pictures: at 144 a second not every picture has a step of the rules. The rules take it once.</summary>
+    bool Press(string a) { if (!InputMap.HasAction(a)) return false; ulong now = Time.GetTicksMsec(); if (Input.IsActionJustPressed(a)) press[a] = now + 50; return press.TryGetValue(a, out var end) && now < end; }
     public float MouseSpeed = 0.0026f, StickSpeed = 2.6f; public bool InvertY;
     public Controls() { }
     public Controls(ChaseCamera c) { camera = c; }
@@ -42,7 +44,7 @@ public partial class Controls : Node
         return new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
-            Run = Input.IsActionPressed("run"), Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite"), Sweep = Input.IsActionPressed("sweep"), Breath = Input.IsActionPressed("breath"), Guard = Input.IsActionPressed("guard"),
+            Run = Ui.UiSettings.Held("run"), Dash = Press("run"), Stomp = Press("jump"), Atomic = Press("atomic"), Up = Input.IsActionPressed("jump"), Down = InputMap.HasAction("dive") && Ui.UiSettings.Held("dive"), Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite") && (!Ui.UiSettings.HoldToTap || Time.GetTicksMsec() % 180 < 60), Sweep = Input.IsActionPressed("sweep"), Breath = Ui.UiSettings.Held("breath"), Guard = Ui.UiSettings.Held("guard"),
         };
     }
 }

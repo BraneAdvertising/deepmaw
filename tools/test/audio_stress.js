@@ -55,7 +55,7 @@ const TAP = `class Tap extends AudioWorkletProcessor { constructor(){ super(); t
     ok(A.clip === 0 && A.peak < 0.99, 'offline: no sample over full scale at the output (every bus goes through the limiter and the safety clip)', { peak: A.peak, clip: A.clip });
     ok(A.nan === 0, 'offline: no NaN / Infinity in the output', A.nan);
     ok(A.maxVoices <= A.cap && A.maxSrc <= A.srcCap + 24, 'offline: the voice budget holds (voices <= cap, live sources ~<= srcCap)', { maxVoices: A.maxVoices, cap: A.cap, maxSrc: A.maxSrc, srcCap: A.srcCap });
-    ok(A.stats.stolen > 0 && A.stats.played > 150 && A.end.srcLive === 0, 'offline: the budget was full and made room by cutting the weakest voices', { played: A.stats.played, stolen: A.stats.stolen, dropped: A.stats.dropped, subCut: A.stats.subCut });
+    /* what the rubble bed took in (merged, js/crush.js) was asked for too: the storm is as thick as ever */ ok(A.stats.stolen > 0 && A.stats.played + (A.stats.merged | 0) > 150 && A.end.srcLive === 0, 'offline: the budget was full and made room by cutting the weakest voices', { played: A.stats.played, merged: A.stats.merged | 0, stolen: A.stats.stolen, dropped: A.stats.dropped, subCut: A.stats.subCut });
     ok(A.end.voices === 0 && A.end.srcLive === 0, 'offline: after 7 s of calm the budget is empty (no voice or source leaks)', A.end);
     ok(oerrs.length === 0, 'offline: no page errors', oerrs.slice(0, 3)); await op.close();
 

@@ -1,0 +1,53 @@
+using System;
+using Deepmaw.Core;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>Spray of the breakers: drops torn off the lip while it falls, a burst of white where it lands. It looks along the beach near the lens for waves that plunge now (Core.Sea.WaveAt), so it starts where the drawn wave breaks.
+/// One MultiMesh of drops, moved here; nothing is allocated while it runs.</summary>
+public partial class LipSpray : MultiMeshInstance3D
+{
+    const int Max = 2600; const float Reach = 70; readonly Island isle; readonly Core.Sea sea; readonly Vector3[] at = new Vector3[Max], go = new Vector3[Max]; readonly float[] life = new float[Max], full = new float[Max], size = new float[Max]; readonly float[] data = new float[Max * 16];
+    int next; float last = -1; Rng r = new(5);
+    public int Alive { get; private set; }
+    public LipSpray() { }
+    public LipSpray(Island i, Core.Sea s) { isle = i; sea = s; }
+    public override void _Ready()
+    {
+        Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = Max }; CastShadow = ShadowCastingSetting.Off; CustomAabb = new Aabb(-4000, -50, -4000, 8000, 200, 8000);
+        MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/spray.gdshader"), RenderPriority = 5 };
+    }
+    void Drop(Vector3 p, Vector3 v, float s, float t) { int i = next; next = (next + 1) % Max; at[i] = p; go[i] = v; size[i] = s; life[i] = full[i] = t; }
+    /// <summary>Once a frame, with the time the sea is drawn for.</summary>
+    public void Follow(Vector3 eye, float time)
+    {
+        float dt = last < 0 ? 0 : Math.Clamp(time - last, 0, 0.1f); last = time; float off = -isle.Inland(eye.X, eye.Z); if (dt > 0 && eye.Y < 60 && off is > -90 and < 140) Birth(eye, time, dt);
+        int n = 0; for (int i = 0; i < Max; i++)
+        {
+            if (life[i] <= 0) continue; life[i] -= dt; if (life[i] <= 0) continue;
+            float slow = MathF.Exp(-dt * 0.9f); go[i] = new Vector3(go[i].X * slow, (go[i].Y - 9.81f * dt) * slow, go[i].Z * slow); at[i] += go[i] * dt; if (at[i].Y < -0.6f) { life[i] = 0; continue; }
+            float age = 1 - life[i] / full[i], w = size[i] * (1 + 1.6f * age); int o = n++ * 16;   // three rows of the transform, then the custom data: age, shape, stretch
+            data[o] = w; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = at[i].X; data[o + 4] = 0; data[o + 5] = w; data[o + 6] = 0; data[o + 7] = at[i].Y; data[o + 8] = 0; data[o + 9] = 0; data[o + 10] = w; data[o + 11] = at[i].Z; data[o + 12] = age; data[o + 13] = i * 0.6180f % 1; data[o + 14] = go[i].Y; data[o + 15] = size[i];
+        }
+        Alive = n; Multimesh.VisibleInstanceCount = n; Visible = n > 0; if (n > 0) RenderingServer.MultimeshSetBuffer(Multimesh.GetRid(), data);
+    }
+    /// <summary>For pictures: plays the spray in small steps up to this time, the first time from two seconds before.</summary>
+    public void Run(Vector3 eye, float time) { if (last < 0) Follow(eye, time - 2); while (last < time - 1e-3f) Follow(eye, MathF.Min(time, last + 1 / 30f)); }
+    void Birth(Vector3 eye, float time, float dt)
+    {
+        float th0 = MathF.Atan2(eye.Z, eye.X), rad = MathF.Sqrt(eye.X * eye.X + eye.Z * eye.Z), span = Reach / rad; int tries = (int)(dt * 5200 * (1 + sea.Gale) + r.Next());
+        for (int k = 0; k < tries; k++)
+        {   // a place along the beach, more of them near the lens, and on it one of the crests that are coming in
+            float u = r.Range(-1, 1), th = th0 + u * MathF.Abs(u) * span, c = MathF.Cos(th), z = MathF.Sin(th), coast = isle.CoastAt(th), s = 15, x = 0, zz = 0; int j = 0, pick = r.Int(3); float e = r.Range(-0.055f, 0.03f);
+            for (int it = 0; it < 3; it++) { x = c * (coast + s); zz = z * (coast + s); float bend = sea.Phase(0, x, zz, 0) - Core.Sea.Travel(0) / Core.Sea.Period; if (it == 0) j = (int)MathF.Ceiling((time + Core.Sea.Travel(0)) / Core.Sea.Period + bend) + pick; s = Core.Sea.Offshore((j + e - bend) * Core.Sea.Period - time); if (s > 60) break; }
+            if (s is < 2.5f or > 58) continue; x = c * (coast + s); zz = z * (coast + s); var w = sea.WaveAt(s, e, j, Core.Sea.Along(x, zz)); if (w.Height < 0.25f) continue; float speed = MathF.Sqrt(9.81f * (0.3f + 0.045f * s)), y = sea.Height(x, zz, time);
+            float lip = w.Plunge * Num.Smooth(0.86f, 1.02f, w.Load) * (1 - Num.Smooth(1.25f, 1.45f, w.Load));
+            if (e > -0.03f && e < 0.03f && r.Chance(lip)) Drop(new Vector3(x - c * 0.5f * w.Height, y - 0.05f, zz - z * 0.5f * w.Height), new Vector3(-c * speed * r.Range(0.5f, 1.1f) + r.Range(-0.4f, 0.4f), r.Range(0.4f, 2.2f) * MathF.Sqrt(w.Height), -z * speed * r.Range(0.5f, 1.1f) + r.Range(-0.4f, 0.4f)), r.Range(0.16f, 0.42f) * (0.6f + w.Height), r.Range(0.4f, 0.9f));   // torn off the lip; the wind holds some of it back
+            else if (e < -0.012f && r.Chance(w.Broken * 0.75f))
+            {   // the foot of the falling water: up and forward, with a veil that hangs
+                float hit = MathF.Sqrt(9.81f * w.Height); bool veil = r.Chance(0.3f); Drop(new Vector3(x - c * r.Range(0.1f, 0.6f), y + 0.05f, zz - z * r.Range(0.1f, 0.6f)), new Vector3(-c * speed * r.Range(0.4f, 1.0f) + r.Range(-0.7f, 0.7f), hit * r.Range(0.35f, veil ? 0.6f : 0.95f), -z * speed * r.Range(0.4f, 1.0f) + r.Range(-0.7f, 0.7f)), (veil ? r.Range(0.6f, 1.2f) : r.Range(0.2f, 0.5f)) * MathF.Sqrt(w.Height), r.Range(0.3f, 0.75f));
+            }
+        }
+    }
+}

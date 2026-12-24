@@ -34,18 +34,18 @@ Kept by the sound lane. Nobody in this lane can hear: everything here is measure
 
 | | before | after |
 |---|---|---|
-| step | -15 / -15 / -15 / -15 | -31 / -25 / -22 / -19 |
-| roar of DEEPMAW | -18 / -18 / -18 / -18 | -25 / -18 / -16 / -13 |
-| blow that lands | -29 / -26 / -24 / -22 | -26 / -22 / -18 / -16 |
-| chomp | -31 / -27 / -26 / -24 | -28 / -21 / -19 / -17 |
+| step | -15 / -15 / -15 / -15 | -31 / -26 / -21 / -19 |
+| roar of DEEPMAW | -18 / -18 / -18 / -18 | -24 / -19 / -15 / -14 |
+| blow that lands | -29 / -26 / -24 / -22 | -26 / -21 / -18 / -17 |
+| chomp | -31 / -27 / -26 / -24 | -28 / -22 / -19 / -18 |
 | heat ray, held | -17 / -15 / -14 / -13 | -24 / -20 / -19 / -18 |
 | car alarm | -48 | -27 / -27 / -28 / -30 |
 
-Spectrograms: docs/art/r33/sound_places.jpg (places), sound_score.jpg (seams, and calm / hunt / fight / boss).
+Spectrograms: docs/art/r33/sound_places.jpg (places), sound_score.jpg (seams, and calm / hunt / fight / boss), sound_ray.jpg (the ray on houses at R 45, before and after; the calls of one recorded play laid over each other five times). Voices are chosen by chance, so single measurements differ by 2 dB or so.
 
 ## The recorded files
 
-Origin as far as git tells (full history, 2026-12-24). No file carries a tag that names an author, and **no commit names a source or a licence for any of them**: the owner has to fill that in before a sale. "Used" = a line of code plays it; all are used.
+Origin as far as git tells (full history, 2026-12-24). No file carries a tag that names an author, and **no commit names a source or a licence for any of them**: the owner has to fill that in before a sale. "Used" = a line of code plays it; all but ape_roar_l2 are used.
 
 | File | s | M | Used for | Origin |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ Origin as far as git tells (full history, 2026-12-24). No file carries a tag tha
 | ape_growl_m | 1.5 | -11 | GORMAUL idle, medium | uploaded by the owner (a5f24df) as "monkey monster growl when medium" |
 | ape_growl_s | 17.0 | -14 | GORMAUL idle, small, short bits | uploaded by the owner (a5f24df) as "monkey growl small but use quietly and broken up" |
 | ape_roar_l1 | 5.3 | -12 | GORMAUL roar, large | uploaded by the owner (a5f24df) as "monkey monster roar large 1" |
-| ape_roar_l2 | 5.3 | -12 | GORMAUL roar, large | uploaded by the owner (a5f24df) as "monkey monster roar large 2" |
+| ape_roar_l2 | 5.3 | -12 | nothing any more: the same file as ape_roar_l1 | uploaded by the owner (a5f24df) as "monkey monster roar large 2" |
 | ape_roar_m1 | 5.6 | -4 | GORMAUL roar, small | uploaded by the owner (a5f24df) as "monkey monster roar medium" |
 | ape_roar_m2 | 8.0 | -11 | GORMAUL roar, small | uploaded by the owner (a5f24df) as "monkey monster roar medium 2" |
 | atomic | 6.5 | 0 | heat ray | in the first import (f2b1606), nothing said about it |
@@ -119,3 +119,10 @@ Origin as far as git tells (full history, 2026-12-24). No file carries a tag tha
 | stomp | 1.9 | -7 | monster footsteps, quake | in the first import (f2b1606), nothing said about it |
 | swim | 22.1 | -19 | swimming, loop | in the first import (f2b1606), nothing said about it |
 `snd/vo/*.mp3` (16 files, 32 kHz mono): spoken story lines, Japanese, one file per chapter (c1 to c11, prologue p, cut-scenes x1 to x4), added in da70a8f as "recorded takes ... cut into lines by speech recognition". Who speaks is not said. Used by js/vo.js.
+
+## Free sounds in store
+
+39 CC0 masters (OGG, 48 kHz, mono, 4.7 MB) lie in `tools/snd_src/free/`, named by purpose; `snd/LICENSES.md` names clip, author and change for each; `tools/snd_src/build.py` makes both. **Nothing in the web version plays them yet.** Chosen by title, description and measured level, not by ear.
+
+Covered: big cats, howler monkeys, an angry dog, rats, ship horns, a mechanical stomp, creaking steel, glass, rubble, bones, a blast, tank and howitzer shots, helicopters, jets, a digger's engine, city, traffic, surf, coast at night, gulls, crickets, rain, wind.
+Still missing: a real house coming down, large sheets of glass, tearing flesh, true under-water ambience, a crowd in panic without laughter, tracks of a tank, a reptile for DEEPMAW, real mountain wind. opengameart.org shuts AI agents out in its robots.txt and was left alone; kenney.nl answered 403; Wikimedia Commons answered 429 (too many requests) and can be tried again; archive.org and NASA answered and were not searched yet.

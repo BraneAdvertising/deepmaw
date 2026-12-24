@@ -4,19 +4,19 @@
 //   page(g, story)      -> the element, or null when this chapter has no paper.  Story.paperShot puts it into the closing scene and takes it away again
 import { fmtDispLen, dispH } from './scale.js';
 
-const CSS = `#cine .np{position:absolute;left:50%;top:calc(var(--cbn) + 2.6vh);bottom:calc(var(--cbn) + max(10px,2.4vh) + var(--sub) * 1.9 + 1vh);aspect-ratio:1.42;max-width:92vw;transform:translateX(-50%);pointer-events:none;color:#191612;font-family:Georgia,'Times New Roman',Times,serif;container-type:size;opacity:0}
+const CSS = `#cine .np{--npc:calc(max(10px,2.4vh) + var(--sub) * 1.9 + 1vh + var(--sab,0px));position:absolute;left:50%;top:calc((100vh - var(--npc)) / 2 + 1vh);width:min(94vw,calc((100vh - var(--npc) - 4vh) * 1.42));aspect-ratio:1.42;transform:translate(-50%,-50%);pointer-events:none;color:#191612;font-family:Georgia,'Times New Roman',Times,serif;container-type:size;opacity:0}
 #cine .np>div{position:absolute;inset:0;padding:3cqh 3.6cqw 0;overflow:hidden;background:#e9e1cc radial-gradient(120% 90% at 30% 20%,#f3ecd9,#e6ddc6 60%,#cfc4a8);box-shadow:0 1.4cqh 5cqh rgba(0,0,0,.65),inset 0 0 9cqh rgba(92,70,30,.22)}
 #cine .np>div::after{content:'';position:absolute;left:0;right:0;top:50%;height:1.6cqh;transform:translateY(-50%);background:linear-gradient(rgba(60,44,20,.0),rgba(60,44,20,.16),rgba(255,250,235,.3),transparent)}
 #cine .np .m{text-align:center;font-weight:700;font-size:8.2cqh;line-height:1;letter-spacing:.03em;white-space:nowrap}
 #cine .np .d{display:flex;justify-content:space-between;margin-top:1.2cqh;padding:.7cqh .4cqw;border-top:.35cqh solid;border-bottom:.2cqh solid;font-size:2.1cqh;letter-spacing:.08em;white-space:nowrap}
 #cine .np .h{margin:1.6cqh 0 1cqh;text-align:center;font-weight:700;font-size:10.6cqh;line-height:.98;letter-spacing:-.005em;text-transform:uppercase;white-space:nowrap}
 #cine .np .s{text-align:center;font-style:italic;font-size:3.5cqh;line-height:1.2;margin-bottom:1.5cqh;text-wrap:balance}
-#cine .np .b{display:grid;grid-template-columns:1fr 3fr 1fr;gap:2.2cqw;font-size:2.6cqh;line-height:1.32}#cine .np .b p{margin:0 0 1cqh;hyphens:auto}#cine .np .b b{display:block;font-size:2.9cqh;line-height:1.1;margin-bottom:.6cqh}
+#cine .np .b{display:grid;grid-template-columns:1fr 3.5fr 1fr;gap:2.2cqw;font-size:2.6cqh;line-height:1.32}#cine .np .b p{margin:0 0 1cqh;hyphens:auto}#cine .np .b b{display:block;font-size:2.9cqh;line-height:1.1;margin-bottom:.6cqh}
 #cine .np .b>div+div{border-left:.12cqh solid rgba(25,22,18,.4);padding-left:1.4cqw}
 #cine .np canvas{display:block;width:100%;filter:grayscale(1) contrast(1.25) sepia(.18);border:.2cqh solid #2a251c}#cine .np .c{font-size:1.95cqh;font-style:italic;margin-top:.6cqh}
-@keyframes npin{from{opacity:0;transform:translateX(-50%) rotate(-560deg) scale(.04)}12%{opacity:1}to{opacity:1;transform:translateX(-50%) rotate(var(--np-r,-2.2deg)) scale(1)}}@keyframes npfade{from{opacity:0}to{opacity:1;transform:translateX(-50%) rotate(var(--np-r,-2.2deg))}}
+@keyframes npin{from{opacity:0;transform:translate(-50%,-50%) rotate(-560deg) scale(.04)}12%{opacity:1}to{opacity:1;transform:translate(-50%,-50%) rotate(var(--np-r,-2.2deg)) scale(1)}}@keyframes npfade{from{opacity:0}to{opacity:1;transform:translate(-50%,-50%) rotate(var(--np-r,-2.2deg))}}
 #cine .np.on{animation:npin .95s cubic-bezier(.16,.72,.3,1) forwards}#cine .np.on.soft{animation:npfade .6s forwards}
-#cine .np.off{transition:opacity .4s;opacity:0!important;animation:none;transform:translateX(-50%) rotate(var(--np-r,-2.2deg))}`;
+#cine .np.off{transition:opacity .4s;opacity:0!important;animation:none;transform:translate(-50%,-50%) rotate(var(--np-r,-2.2deg))}`;
 
 /* the pages: h headline, s the line under it, a / b the columns left and right of the photograph (title, text), c what the photograph is said to show. {h} its height, {n} what it has eaten in this chapter */
 const PAGES = {
