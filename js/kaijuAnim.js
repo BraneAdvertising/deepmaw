@@ -254,6 +254,8 @@ export function poseKaiju(S, c, M, st, dt) {
     if (thz) th.rotation.z += sg * D2R * thz;
     flex(sh, ri.knee, knee); if (ua) ua.rotation.z += sg * D2R * raise; flex(fa, ri.elbow, elb);
     if (sp === 'gormaul' && ua && fa) drum(ua, fa, sg, Math.max(roar, S.gs > 0 && !S.gsw && mv ? S.gs * mv.inh : 0) * up, 0.5 + 0.5 * Math.sin(t * 13 / (1 + 0.012 * Math.max(0, (mon && mon.R || 1) / UNIT.u)) + i * Math.PI));
+    if (sp === 'gormaul' && B['x_finger_1_' + side]) { const o = clamp(Math.max(air, 0.8 * swim, S.gsw ? S.gs : 0, 0.35 * Math.max(0, s) * ag, 0.5 * e) * (1 - Math.min(1, 1.4 * roar)), 0, 1);   /* the fingers open for a blow, a jump, a stroke and as a hand leaves the ground; a fist otherwise */
+      B['x_finger_1_' + side].rotation.x = -D2R * 58 * o; B['x_finger_2_' + side].rotation.x = -D2R * 66 * o; B['x_thumb_' + side].rotation.z = -sg * D2R * 24 * o; }
     if (ft) ft.rotation.x = -(th.rotation.x + sh.rotation.x) * (0.85 * up * (1 - swim)) + swim * (sp === 'ferrox' ? 0.6 : 0.75);   /* the sole stays level with the ground; a swimmer points its feet */
     if (hd && quad) hd.rotation.x = -(ua.rotation.x + fa.rotation.x) * 0.8 * up * (1 - swim) * (sp === 'gormaul' ? 1 - Math.min(1, 1.4 * Math.max(roar, S.gs || 0)) : 1);   /* the paw / knuckles stay flat */
   }

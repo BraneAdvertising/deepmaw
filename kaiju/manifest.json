@@ -21948,9 +21948,9 @@
      "stance": "High-shouldered knuckle walker",
      "glow": "#ffb13a",
      "triangles": [
-      26538,
-      9630,
-      1318
+      25092,
+      8835,
+      1168
      ],
      "measurements": {
       "lowest": -0.0079612,
@@ -21958,15 +21958,15 @@
       "bodyLength": 2.42441
      },
      "bytes": {
-      "gormaul_f0.glb": 4291192,
-      "gormaul_f0_wounded_basecolor.webp": 88878,
-      "gormaul_f0_wounded_normal.webp": 226446,
-      "gormaul_f0_wounded_orm.webp": 133512,
-      "gormaul_f0_wounded_emissive.webp": 110726,
-      "gormaul_f0_charge_emissive.webp": 239352,
-      "gormaul_f0_order.webp": 92968
+      "gormaul_f0.glb": 4099608,
+      "gormaul_f0_wounded_basecolor.webp": 88342,
+      "gormaul_f0_wounded_normal.webp": 223392,
+      "gormaul_f0_wounded_orm.webp": 133886,
+      "gormaul_f0_wounded_emissive.webp": 113522,
+      "gormaul_f0_charge_emissive.webp": 242200,
+      "gormaul_f0_order.webp": 88948
      },
-     "totalBytes": 5183074,
+     "totalBytes": 4989898,
      "bones": {
       "root": {
        "parent": null,
@@ -22709,6 +22709,120 @@
         -0.1491246
        ]
       },
+      "x_thumb_L": {
+       "parent": "hand_L",
+       "translation": [
+        -0.1056299,
+        -0.0745623,
+        0.0621352
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.0003775,
+        0.4473738,
+        0.5592172
+       ]
+      },
+      "x_thumb_R": {
+       "parent": "hand_R",
+       "translation": [
+        0.1056299,
+        -0.0745623,
+        0.0621352
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.0003775,
+        0.4473738,
+        0.5592172
+       ]
+      },
+      "x_finger_1_L": {
+       "parent": "claws_L",
+       "translation": [
+        -0.1019018,
+        0.0683488,
+        0.0434947
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.0165327,
+        0.3417439,
+        0.6648471
+       ]
+      },
+      "x_finger_1_R": {
+       "parent": "claws_R",
+       "translation": [
+        0.1019018,
+        0.0683488,
+        0.0434947
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.0165327,
+        0.3417439,
+        0.6648471
+       ]
+      },
+      "x_finger_2_L": {
+       "parent": "claws_L",
+       "translation": [
+        0.1118434,
+        0.0683488,
+        0.0434947
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.2302779,
+        0.3417439,
+        0.6648471
+       ]
+      },
+      "x_finger_2_R": {
+       "parent": "claws_R",
+       "translation": [
+        -0.1118434,
+        0.0683488,
+        0.0434947
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.2302779,
+        0.3417439,
+        0.6648471
+       ]
+      },
       "x_tail_1": {
        "parent": "hips",
        "translation": [
@@ -22818,7 +22932,13 @@
       "x_tail_2": "Tail of the young forms",
       "x_tail_3": "Tail of the young forms",
       "x_tail_4": "Tail of the young forms",
-      "x_tail_5": "Tail of the young forms"
+      "x_tail_5": "Tail of the young forms",
+      "x_thumb_L": "Thumb",
+      "x_thumb_R": "Thumb",
+      "x_finger_1_L": "Two fingers",
+      "x_finger_1_R": "Two fingers",
+      "x_finger_2_L": "Two fingers",
+      "x_finger_2_R": "Two fingers"
      },
      "limbGuide": {
       "kneeFold": 41,
@@ -23958,13 +24078,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f0.glb": "32ce659f3d5a4f28046a23d78290d982a9d65aecf892e493049d3043d45bbf67",
-      "gormaul_f0_wounded_basecolor.webp": "241491e3932376afd38338e3604d40cc3c9cc3d994bfd813f0cb5107d7666296",
-      "gormaul_f0_wounded_normal.webp": "5ad326dce170c2987c87c77ac885ae3c22e3876c615b3ed9e7a1eeddd533e22b",
-      "gormaul_f0_wounded_orm.webp": "1906306b8373deac20ccb0f8174bd1e52b7767f1f0772838cba1b934d902b7c8",
-      "gormaul_f0_wounded_emissive.webp": "03ab0506654e8b4a977f3644c8341d3e530708dbe16a43a658e5d57e36701b04",
-      "gormaul_f0_charge_emissive.webp": "22eaa9f80190a07267f378e2a7eba5c6199501b24ad3393de488103be9fec1c4",
-      "gormaul_f0_order.webp": "e54e174c81736cb1179ed4ea289376cbc8c7d26ef085bc6081b8f2c8f7499202"
+      "gormaul_f0.glb": "198db1230ae2ba5a132ac8fe42141e6bcd24980beb150e60075f92941481fbe3",
+      "gormaul_f0_wounded_basecolor.webp": "3309fb570776e26733722ff862add1aeb383a1424e0e025a8cbd79cab2cee725",
+      "gormaul_f0_wounded_normal.webp": "0e259e23c4646d2dca8e48042edc710c78c59114ce9233896ea3f42733428cc2",
+      "gormaul_f0_wounded_orm.webp": "84f812c35fd6bb1fbb7ed44a525ff682f317c017933dcbe1fd1ebd8c835a534c",
+      "gormaul_f0_wounded_emissive.webp": "3a0af9453a7fcd2328a7376869c82a8e4201bddb9b680637c30b6eae423f954d",
+      "gormaul_f0_charge_emissive.webp": "0bd15b45445f971f75da2f7d8930f3ee23234f6fdacf603b02430c65089f8021",
+      "gormaul_f0_order.webp": "0f17658dd411c0ae457a8143be58a569119356fe5143c618b87aae2992f7ae36"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",
@@ -23980,9 +24100,9 @@
      "stance": "High-shouldered knuckle walker",
      "glow": "#ffb13a",
      "triangles": [
-      26498,
-      9494,
-      1236
+      25482,
+      8936,
+      1137
      ],
      "measurements": {
       "lowest": -0.0044555,
@@ -23990,15 +24110,15 @@
       "bodyLength": 2.1586333
      },
      "bytes": {
-      "gormaul_f1.glb": 4317072,
-      "gormaul_f1_wounded_basecolor.webp": 90436,
-      "gormaul_f1_wounded_normal.webp": 235292,
-      "gormaul_f1_wounded_orm.webp": 137892,
-      "gormaul_f1_wounded_emissive.webp": 132554,
-      "gormaul_f1_charge_emissive.webp": 253658,
-      "gormaul_f1_order.webp": 92636
+      "gormaul_f1.glb": 4173120,
+      "gormaul_f1_wounded_basecolor.webp": 91472,
+      "gormaul_f1_wounded_normal.webp": 232982,
+      "gormaul_f1_wounded_orm.webp": 139204,
+      "gormaul_f1_wounded_emissive.webp": 137082,
+      "gormaul_f1_charge_emissive.webp": 256758,
+      "gormaul_f1_order.webp": 92378
      },
-     "totalBytes": 5259540,
+     "totalBytes": 5122996,
      "bones": {
       "root": {
        "parent": null,
@@ -24741,6 +24861,120 @@
         -0.1487155
        ]
       },
+      "x_thumb_L": {
+       "parent": "hand_L",
+       "translation": [
+        -0.1079637,
+        -0.0762097,
+        0.0635081
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.0462184,
+        0.4358768,
+        0.5564205
+       ]
+      },
+      "x_thumb_R": {
+       "parent": "hand_R",
+       "translation": [
+        0.1079637,
+        -0.0762097,
+        0.0635081
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.0462184,
+        0.4358768,
+        0.5564205
+       ]
+      },
+      "x_finger_1_L": {
+       "parent": "claws_L",
+       "translation": [
+        -0.1041532,
+        0.0698589,
+        0.0444557
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.0617203,
+        0.3354891,
+        0.6584917
+       ]
+      },
+      "x_finger_1_R": {
+       "parent": "claws_R",
+       "translation": [
+        0.1041532,
+        0.0698589,
+        0.0444557
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.0617203,
+        0.3354891,
+        0.6584917
+       ]
+      },
+      "x_finger_2_L": {
+       "parent": "claws_L",
+       "translation": [
+        0.1143145,
+        0.0698589,
+        0.0444557
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.2801881,
+        0.3354891,
+        0.6584917
+       ]
+      },
+      "x_finger_2_R": {
+       "parent": "claws_R",
+       "translation": [
+        -0.1143145,
+        0.0698589,
+        0.0444557
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.2801881,
+        0.3354891,
+        0.6584917
+       ]
+      },
       "x_tail_1": {
        "parent": "hips",
        "translation": [
@@ -24850,7 +25084,13 @@
       "x_tail_2": "Tail of the young forms",
       "x_tail_3": "Tail of the young forms",
       "x_tail_4": "Tail of the young forms",
-      "x_tail_5": "Tail of the young forms"
+      "x_tail_5": "Tail of the young forms",
+      "x_thumb_L": "Thumb",
+      "x_thumb_R": "Thumb",
+      "x_finger_1_L": "Two fingers",
+      "x_finger_1_R": "Two fingers",
+      "x_finger_2_L": "Two fingers",
+      "x_finger_2_R": "Two fingers"
      },
      "limbGuide": {
       "kneeFold": 41,
@@ -25990,13 +26230,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f1.glb": "445395567302f11be46024225ec08d72274d4999c3ed7caa24bf1a6bf64bd470",
-      "gormaul_f1_wounded_basecolor.webp": "6227d6ceed0a696da8f02958a2185684177297a2108628b2d83be53cf8fed1c3",
-      "gormaul_f1_wounded_normal.webp": "e56186d0da2e9782f85c13666f3abd6827c8168327a076f1e74626b6148a1e25",
-      "gormaul_f1_wounded_orm.webp": "6b435aeee8a96a825a90d770a4f397091ea32cdaa9ba677657b3426551aba5ee",
-      "gormaul_f1_wounded_emissive.webp": "9e78462a2c1a820d630bfa6e7111b049b303a8933a907f24e84290656cc0dab8",
-      "gormaul_f1_charge_emissive.webp": "7013bd9b67ef7f37262d2d84dcd24189b3e520dca5eca323171bf7a2806d72eb",
-      "gormaul_f1_order.webp": "b812db1c7d237d6060cbd830629af41630ae0a7a8d2ea2d670678d9604ef25a3"
+      "gormaul_f1.glb": "e0d65b998df464461dbf810c8b3eb4b599d8b4fc7340338c7ee95861141e5a29",
+      "gormaul_f1_wounded_basecolor.webp": "8c6b21ee76895c308b6a73f6ae3fcb611a975b14831adca83e63898e4f72c9be",
+      "gormaul_f1_wounded_normal.webp": "e331ca12b42c28e1f9c17fcc733d3b3cf31dee9b9c611dd9a42b1b08a4c39236",
+      "gormaul_f1_wounded_orm.webp": "f68a88cf62331971150f91ae5bfa87f62f892ac1ca9c480693eeb1a21827c458",
+      "gormaul_f1_wounded_emissive.webp": "08478b4be9594e850573a056310ad098e69ecbad0ca63df47a78168aa6f76862",
+      "gormaul_f1_charge_emissive.webp": "fda53d6dda6a05165a5b5e04db17a7d8fcef8a4d081739d6a90db60ca7cf2d23",
+      "gormaul_f1_order.webp": "f5e4ad5ff40b4fde84c5012bb1298384ea343a844ac09f60cea053833d36f630"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",
@@ -26012,9 +26252,9 @@
      "stance": "High-shouldered knuckle walker",
      "glow": "#ffb13a",
      "triangles": [
-      40846,
-      13262,
-      1241
+      39772,
+      12674,
+      1139
      ],
      "measurements": {
       "lowest": -0.0034305,
@@ -26022,15 +26262,15 @@
       "bodyLength": 1.921751
      },
      "bytes": {
-      "gormaul_f2.glb": 7214032,
-      "gormaul_f2_wounded_basecolor.webp": 244352,
-      "gormaul_f2_wounded_normal.webp": 969110,
-      "gormaul_f2_wounded_orm.webp": 392808,
-      "gormaul_f2_wounded_emissive.webp": 455578,
-      "gormaul_f2_charge_emissive.webp": 738980,
-      "gormaul_f2_order.webp": 216140
+      "gormaul_f2.glb": 7050828,
+      "gormaul_f2_wounded_basecolor.webp": 251616,
+      "gormaul_f2_wounded_normal.webp": 957300,
+      "gormaul_f2_wounded_orm.webp": 390956,
+      "gormaul_f2_wounded_emissive.webp": 448224,
+      "gormaul_f2_charge_emissive.webp": 733600,
+      "gormaul_f2_order.webp": 214644
      },
-     "totalBytes": 10231000,
+     "totalBytes": 10047168,
      "bones": {
       "root": {
        "parent": null,
@@ -26773,6 +27013,120 @@
         -0.1481116
        ]
       },
+      "x_thumb_L": {
+       "parent": "hand_L",
+       "translation": [
+        -0.1098582,
+        -0.077547,
+        0.0646225
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.085173,
+        0.4249744,
+        0.553038
+       ]
+      },
+      "x_thumb_R": {
+       "parent": "hand_R",
+       "translation": [
+        0.1098582,
+        -0.077547,
+        0.0646225
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.085173,
+        0.4249744,
+        0.553038
+       ]
+      },
+      "x_finger_1_L": {
+       "parent": "claws_L",
+       "translation": [
+        -0.1059809,
+        0.0710847,
+        0.0452357
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.1000705,
+        0.3293984,
+        0.6517879
+       ]
+      },
+      "x_finger_1_R": {
+       "parent": "claws_R",
+       "translation": [
+        0.1059809,
+        0.0710847,
+        0.0452357
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.1000705,
+        0.3293984,
+        0.6517879
+       ]
+      },
+      "x_finger_2_L": {
+       "parent": "claws_L",
+       "translation": [
+        0.1163205,
+        0.0710847,
+        0.0452357
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.3223719,
+        0.3293984,
+        0.6517879
+       ]
+      },
+      "x_finger_2_R": {
+       "parent": "claws_R",
+       "translation": [
+        -0.1163205,
+        0.0710847,
+        0.0452357
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.3223719,
+        0.3293984,
+        0.6517879
+       ]
+      },
       "x_tail_1": {
        "parent": "hips",
        "translation": [
@@ -26882,7 +27236,13 @@
       "x_tail_2": "Tail of the young forms",
       "x_tail_3": "Tail of the young forms",
       "x_tail_4": "Tail of the young forms",
-      "x_tail_5": "Tail of the young forms"
+      "x_tail_5": "Tail of the young forms",
+      "x_thumb_L": "Thumb",
+      "x_thumb_R": "Thumb",
+      "x_finger_1_L": "Two fingers",
+      "x_finger_1_R": "Two fingers",
+      "x_finger_2_L": "Two fingers",
+      "x_finger_2_R": "Two fingers"
      },
      "limbGuide": {
       "kneeFold": 41,
@@ -28022,13 +28382,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f2.glb": "348096a0acc27699a527de416a3e270927a3cf66728248313c913ef04052586e",
-      "gormaul_f2_wounded_basecolor.webp": "14f10a07bf42551a3a60181c28ad23aab91fab9ff4ef71729b63e14ce0c58f6a",
-      "gormaul_f2_wounded_normal.webp": "e4b0c883893e64d42866f00aadc1664dfbb577029dbdca72128682fa15f3296b",
-      "gormaul_f2_wounded_orm.webp": "e1106c3f625c38fe38d68ca82a82e2d3d5b1c08ddc1dc2774eb10f9daa14c5d8",
-      "gormaul_f2_wounded_emissive.webp": "6d97e4ad3da94a92ca52257dcfc63cc40e4fa6371cdab220ff8c022e63f4164c",
-      "gormaul_f2_charge_emissive.webp": "49e0b9887cd24d2f92e6d5d8e56fdcb838a0264085fb49197355d2e7beacb348",
-      "gormaul_f2_order.webp": "b242d2f6c97a536748cd6f5b37f16d2e4162ffc8257daf6cabf170bb9367bd44"
+      "gormaul_f2.glb": "7bdd19f1b47f68b5bb9dfb1ecd5820e2cd296c05fa3def9a723d5945cfb109b9",
+      "gormaul_f2_wounded_basecolor.webp": "6a1849c4f7f47edd389f3e037ee51e5ecef3ae48d537d0c618b2c5664231d205",
+      "gormaul_f2_wounded_normal.webp": "9787bb3f3958fe9bcbf386762e6ab3f1d42c657c079ccbbbd7f0dbd76fa0f26f",
+      "gormaul_f2_wounded_orm.webp": "5cf1e8d213ff3ebcf1973972d7b7dec84157d152b9cae7fd6d20b1d7a8271e90",
+      "gormaul_f2_wounded_emissive.webp": "a3f30ff35c612341fa1c10e5c34569c4de83cf06c589c2e36bb5f22a913336dc",
+      "gormaul_f2_charge_emissive.webp": "2f02fb371180078d1211cea05be0a6dad3c9bd19af2b7f8956cfaadd00f16294",
+      "gormaul_f2_order.webp": "b9496e9c695669790678cadcbbf7402c354481ab98aad61a2a813e03c45cfb07"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",
@@ -28044,9 +28404,9 @@
      "stance": "High-shouldered knuckle walker",
      "glow": "#ffb13a",
      "triangles": [
-      43060,
-      13909,
-      1260
+      41918,
+      13281,
+      1164
      ],
      "measurements": {
       "lowest": -0.0033704,
@@ -28054,15 +28414,15 @@
       "bodyLength": 1.7722479
      },
      "bytes": {
-      "gormaul_f3.glb": 7580992,
-      "gormaul_f3_wounded_basecolor.webp": 247496,
-      "gormaul_f3_wounded_normal.webp": 980228,
-      "gormaul_f3_wounded_orm.webp": 400054,
-      "gormaul_f3_wounded_emissive.webp": 502580,
-      "gormaul_f3_charge_emissive.webp": 759784,
-      "gormaul_f3_order.webp": 221272
+      "gormaul_f3.glb": 7381856,
+      "gormaul_f3_wounded_basecolor.webp": 245944,
+      "gormaul_f3_wounded_normal.webp": 962994,
+      "gormaul_f3_wounded_orm.webp": 397256,
+      "gormaul_f3_wounded_emissive.webp": 495536,
+      "gormaul_f3_charge_emissive.webp": 763656,
+      "gormaul_f3_order.webp": 216640
      },
-     "totalBytes": 10692406,
+     "totalBytes": 10463882,
      "bones": {
       "root": {
        "parent": null,
@@ -28804,6 +29164,120 @@
         1.7543256,
         -0.1479552
        ]
+      },
+      "x_thumb_L": {
+       "parent": "hand_L",
+       "translation": [
+        -0.1113891,
+        -0.0786276,
+        0.065523
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.1145252,
+        0.418079,
+        0.5516614
+       ]
+      },
+      "x_thumb_R": {
+       "parent": "hand_R",
+       "translation": [
+        0.1113891,
+        -0.0786276,
+        0.065523
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.1145252,
+        0.418079,
+        0.5516614
+       ]
+      },
+      "x_finger_1_L": {
+       "parent": "claws_L",
+       "translation": [
+        -0.1074577,
+        0.0720753,
+        0.0458661
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.1290248,
+        0.3257127,
+        0.648255
+       ]
+      },
+      "x_finger_1_R": {
+       "parent": "claws_R",
+       "translation": [
+        0.1074577,
+        0.0720753,
+        0.0458661
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.1290248,
+        0.3257127,
+        0.648255
+       ]
+      },
+      "x_finger_2_L": {
+       "parent": "claws_L",
+       "translation": [
+        0.1179414,
+        0.0720753,
+        0.0458661
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        1.3544239,
+        0.3257127,
+        0.648255
+       ]
+      },
+      "x_finger_2_R": {
+       "parent": "claws_R",
+       "translation": [
+        -0.1179414,
+        0.0720753,
+        0.0458661
+       ],
+       "rotation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "position": [
+        -1.3544239,
+        0.3257127,
+        0.648255
+       ]
       }
      },
      "extraBones": {
@@ -28814,7 +29288,13 @@
       "x_chg_fist_R": "Sliding basalt cluster over the fist",
       "x_chg_ulna_R": "Sliding basalt cluster over the ulna",
       "x_chg_cap_R": "Sliding basalt cluster over the cap",
-      "x_chg_vent_R": "Sliding basalt cluster over the vent"
+      "x_chg_vent_R": "Sliding basalt cluster over the vent",
+      "x_thumb_L": "Thumb",
+      "x_thumb_R": "Thumb",
+      "x_finger_1_L": "Two fingers",
+      "x_finger_1_R": "Two fingers",
+      "x_finger_2_L": "Two fingers",
+      "x_finger_2_R": "Two fingers"
      },
      "limbGuide": {
       "kneeFold": 41,
@@ -29954,13 +30434,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f3.glb": "912d8728c1c7a2f2edef7d181bf23b813523b448b7072104ba3c44c95433925f",
-      "gormaul_f3_wounded_basecolor.webp": "6a917fa316e3551df08d9a8294ed6b84168a979240162b916222359ed156dbcd",
-      "gormaul_f3_wounded_normal.webp": "86de9e5c3e90e3c78fbe9dc66d9e367e9dbde6ccad3d7f99b3d54536b1611fa1",
-      "gormaul_f3_wounded_orm.webp": "544047acbdc0118521e5f28d6cf3d3893771dedc718649ac7f0af1788d060687",
-      "gormaul_f3_wounded_emissive.webp": "90fc582a8220db718c50ec1b51b4dac02a44e35e1681109336e2db720c952206",
-      "gormaul_f3_charge_emissive.webp": "363dd1bda99b2a2d5c71493119faac57c93b72f33b926ea7b648d7a36ecd31e9",
-      "gormaul_f3_order.webp": "519c6274b895d9ccfe4a0ce7c7ecbc0c2211d60234bcae92962aa546d31f70d5"
+      "gormaul_f3.glb": "c2c029478bbb2fa172037d8ee4d5156bbe18986f9d0f3454e745b48ef1d6b05b",
+      "gormaul_f3_wounded_basecolor.webp": "361fe6a53c5b620007de3f760d9d15b12c63c318cf3f1fc5eccb397ce3d50c0f",
+      "gormaul_f3_wounded_normal.webp": "90af9f749e9a3835a01886e25cbdbcf9c0c3e1a2315946757709716a96dd59f6",
+      "gormaul_f3_wounded_orm.webp": "7bcea5a473c5e0ad048f8bfbd9b1fde0d80545523dc735a9b29703d56fdb6655",
+      "gormaul_f3_wounded_emissive.webp": "e303e92c36b5d3c5653f8d57ebb5a52d985a8cdde371cb9b3ce8f9286e907aa8",
+      "gormaul_f3_charge_emissive.webp": "0fd9304795dd45c3a0432c0f57f9b08bf537199fa8e11e189c4e1241c98f06bb",
+      "gormaul_f3_order.webp": "7f66cb4a827683b3017c5604b146e7da812657b72e1a7171a91342a13eddfa56"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",

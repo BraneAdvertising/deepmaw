@@ -8,7 +8,7 @@ def material(name, d, stem, cut, st=''):
     n = im(st + 'normal', 0); nm = T.nodes.new('ShaderNodeNormalMap'); nm.uv_map = 'uv'; T.links.new(n.outputs[0], nm.inputs[1]); T.links.new(nm.outputs[0], b.inputs['Normal']); e = im(st + 'emissive', 1); T.links.new(e.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 2.2
     if cut: g = T.nodes.new('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = .45; T.links.new(c.outputs[1], g.inputs[0]); T.links.new(g.outputs[0], b.inputs['Alpha'])
     return M
-POSES = dict(roar=dict(jaw=(38, 0, 0), head=(-14, 0, 0), neck_1=(-8, 0, 0)), rest={}, arm=dict(upperarm_L=(-70, 0, 35), upperarm_R=(30, 0, -20), forearm_L=(-40, 0, 0), head=(0, 25, 0), jaw=(20, 0, 0), thigh_L=(-40, 0, 0), shin_L=(35, 0, 0)))
+POSES = dict(wide=dict(jaw=(62, 0, 0), head=(-14, 0, 0)), open=dict(jaw=(20, 0, 0), x_thumb_L=(0, 0, -25), x_finger_1_L=(-55, 0, 0), x_finger_2_L=(-55, 0, 0), x_finger_1_R=(-70, 0, 0), x_finger_2_R=(-70, 0, 0)), roar=dict(jaw=(38, 0, 0), head=(-14, 0, 0), neck_1=(-8, 0, 0)), rest={}, arm=dict(upperarm_L=(-70, 0, 35), upperarm_R=(30, 0, -20), forearm_L=(-40, 0, 0), head=(0, 25, 0), jaw=(20, 0, 0), thigh_L=(-40, 0, 0), shin_L=(35, 0, 0)))
 def posed(M, p, r, S, mo={}):
     v, n = r['v'], r['n']; src = r.get('src', np.arange(len(v)))
     for k, x in mo.items():

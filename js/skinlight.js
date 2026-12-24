@@ -18,7 +18,7 @@ export const SKIN = { on: { value: 1 } /* 0: as before (tests, pictures) */ };
 const TONE = {
   deepmaw: { belly: [1.75, 1.6, 1.42], back: [0.78, 0.86, 0.95], hue: [1.5, 1.2, 0.72], thru: [0.05, 0.24, 0.21] },
   ferrox: { belly: [1.15, 1.13, 1.1], back: [1.3, 1.3, 1.32], hue: [1.12, 1.0, 0.86], thru: [0, 0, 0] },
-  gormaul: { belly: [1.18, 1.08, 1.0], back: [1.05, 1.05, 1.1], hue: [0.86, 0.97, 1.16], thru: [0.12, 0.05, 0.02] },
+  gormaul: { belly: [1.24, 1.22, 1.22], back: [1.06, 1.08, 1.13], hue: [0.9, 0.97, 1.1], thru: [0.08, 0.04, 0.03] },
   skritch: { belly: [1.12, 1.08, 1.04], back: [0.86, 0.95, 0.92], hue: [1.12, 1.08, 0.82], thru: [0.6, 0.14, 0.09] },
 };
 const V4 = () => ({ value: new THREE.Vector4() }), V3 = () => ({ value: new THREE.Vector3() });

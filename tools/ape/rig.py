@@ -7,8 +7,13 @@ ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 PARENT = dict(root=None, hips='root', spine_1='hips', spine_2='spine_1', chest='spine_2', neck_1='chest', neck_2='neck_1', head='neck_2', jaw='head', eye_L='head', eye_R='head', tongue_1='jaw', tongue_2='tongue_1', tongue_3='tongue_2', tongue_4='tongue_3')
 for s in 'LR': PARENT.update({'thigh_' + s: 'hips', 'shin_' + s: 'thigh_' + s, 'foot_' + s: 'shin_' + s, 'toe_' + s: 'foot_' + s, 'upperarm_' + s: 'chest', 'forearm_' + s: 'upperarm_' + s, 'hand_' + s: 'forearm_' + s, 'claws_' + s: 'hand_' + s})
 for s in 'LR': PARENT.update({'x_chg_fist_' + s: 'hand_' + s, 'x_chg_ulna_' + s: 'forearm_' + s, 'x_chg_cap_' + s: 'chest', 'x_chg_vent_' + s: 'chest'})
+def digits(J, a):
+    """three finger chains per hand: where they leave the palm and their first joint (left side), after ape.hand"""
+    L = lambda x, y: float(x + (y - x) * ape.THICK(a)); g = L(.74, 1.24); kn = J['claws_L']; k = lambda i: kn + V((-.125 + .086 * i) * g, .055 * g, .035 * g); return dict(x_thumb=(J['hand_L'] + V(-.085 * g, -.06 * g, .05 * g), kn + V(-.235 * g, .03 * g, .05 * g)), x_finger_1=((k(0) + k(1)) / 2, (k(0) + k(1)) / 2 + V(-.01 * g, -.10 * g, .10)), x_finger_2=((k(2) + k(3)) / 2, (k(2) + k(3)) / 2 + V(.01 * g, -.10 * g, .09)))
 def bones(J):
-    P = dict(PARENT); Q = {k: np.asarray(J[k], float) for k in P}
+    P = dict(PARENT); Q = {k: np.asarray(J[k], float) for k in P}; a = J['_a']
+    for n, (p, e) in digits(J, a).items():
+        for s, m in (('L', 1), ('R', -1)): P[f'{n}_{s}'] = 'claws_' + s if 'finger' in n else 'hand_' + s; Q[f'{n}_{s}'] = p * V(m, 1, 1)
     if '_tail' in J:
         K = J['_tail'][1:]
         for i, k in enumerate(K[:-1]): P['x_tail_%d' % (i + 1)] = 'x_tail_%d' % i if i else 'hips'; Q['x_tail_%d' % (i + 1)] = np.asarray(k, float)
@@ -67,7 +72,12 @@ def shapes(v, n, J, a, part):
     return {k: np.where(np.linalg.norm(o, axis=1, keepdims=True) > 4e-4, o, 0) for k, o in O.items()}
 def rig(M):
     J, a = M['J'], M['a']; P, Q = bones(J); order = list(P); v, f = M['whole']; nm, W = heat(v, f, J, P, Q); W = relax(v, f, W, 2); W /= W.sum(1, keepdims=True); jm = jawmask(v, J, a); hi = nm.index('head'); hk = np.clip(W[:, hi] + W[:, nm.index('neck_2')] * ss(.0, .5, jm), 0, 1)
-    g = ape.HEAD(a); q = (v - J['head']) / g; solid = ss(-.02, .10, q[:, 2]) * ss(-.30, -.16, q[:, 1]) * (np.abs(q[:, 0]) < .3); solid = np.maximum(solid, ss(.02, .12, q[:, 1]) * (np.abs(q[:, 0]) < .3) * (q[:, 2] > -.25)); W = W * (1 - solid)[:, None]; W[:, hi] += solid; jw = W[:, hi] * jm; W[:, hi] -= jw; W = np.concatenate([W, jw[:, None]], 1); nm = nm + ['jaw']; I, w = top4(W, nm, order); tree = cKDTree(v); M['bones'] = (P, Q)
+    g = ape.HEAD(a); q = (v - J['head']) / g; solid = ss(-.02, .10, q[:, 2]) * ss(-.30, -.16, q[:, 1]) * (np.abs(q[:, 0]) < .3); solid = np.maximum(solid, ss(.02, .12, q[:, 1]) * (np.abs(q[:, 0]) < .3) * (q[:, 2] > -.25)); W = W * (1 - solid)[:, None]; W[:, hi] += solid; jw = W[:, hi] * jm; W[:, hi] -= jw; W = np.concatenate([W, jw[:, None]], 1); nm = nm + ['jaw']; D_ = digits(J, a); G_ = (.74 + .50 * ape.THICK(a)); add = []
+    for s, m in (('L', 1), ('R', -1)):      # what lies past the knuckles belongs to its fingers, not to the palm
+        z = v * V(m, 1, 1); c0 = nm.index('claws_' + s); h0 = nm.index('hand_' + s); own = W[:, c0] + W[:, h0]; kn = J['claws_L']; dx = (z[:, 0] - kn[0]) / G_; fwd = np.maximum(ss(.045, .085, (z[:, 2] - kn[2]) / G_), ss(.02, -.05, (z[:, 1] - kn[1]) / G_)); th = ss(-.155, -.185, dx) ; f1 = (1 - th) * fwd * ss(.012, -.008, dx - .004); f2 = (1 - th) * fwd * (1 - ss(.012, -.008, dx - .004)); 
+        for n, k in (('x_thumb', th), ('x_finger_1', f1), ('x_finger_2', f2)): add.append((f'{n}_{s}', own * k))
+        rest = 1 - th - f1 - f2; W[:, c0] *= rest; W[:, h0] *= rest
+    W = np.concatenate([W] + [x[:, None] for _, x in add], 1); nm = nm + [n for n, _ in add]; I, w = top4(W, nm, order); tree = cKDTree(v); M['bones'] = (P, Q)
     for p in M['parts']:
         n = len(p['v']); b = p['bone']; p['morph'] = {}
         if 'src' in p: p['ji'], p['jw'] = I[p['src']], w[p['src']]; p['morph'] = shapes(p['v'], p['n'], J, a, p['name']); continue
@@ -82,7 +92,7 @@ def rig(M):
         if p['name'] == 'tongue':
             z = (p['v'][:, 2] - J['tongue_1'][2]) / (J['tongue_4'][2] - J['tongue_1'][2]) * 3; k = np.clip(np.floor(z), 0, 2).astype(int); t = np.clip(z - k, 0, 1); base = np.clip(-z, 0, 1); p['ji'][:, 0] = [order.index('tongue_%d' % (i + 1)) for i in k]; p['ji'][:, 1] = [order.index('tongue_%d' % (i + 2)) for i in k]; p['jw'][:, 0] = 1 - t; p['jw'][:, 1] = t; p['morph']['tongue_out'] = np.stack([0 * t, -.05 * ss(.5, 3.5, z), .13 * ss(-.3, 3, z)], 1) * g
         if 'lid' in p:      # lids sweep over the ball
-            c, r, s, u = p['lid']; X = frame(unit(V(s * .22, 0, 1))); d = (p['v'] - c) @ X.T / r; pit = np.degrees(np.arctan2(d[:, 1], d[:, 2])); cy = np.sqrt(np.clip(1 - d[:, 0] ** 2, 0, 1)); a0, a1 = (100, 32 + 14 * a) if u > 0 else (-100, -44); goal = -6; tt = (pit - a0) / (a1 - a0); pn = np.radians(np.where(tt < .02, a0, a0 + (goal - a0) * tt)); dn = np.stack([d[:, 0], cy * np.sin(pn), cy * np.cos(pn)], 1); o = (dn - d) @ X * r * 1.0; S_ = 'L' if s > 0 else 'R'; p['morph'] = {'blink_' + S_: o, 'wound_eye_' + S_: o * .8, 'squint': o * .38, 'brow_angry': o * (.22 if u > 0 else 0)}
+            c, r, s, u = p['lid']; X = frame(unit(V(s * .22, 0, 1))); d = (p['v'] - c) @ X.T / r; pit = np.degrees(np.arctan2(d[:, 1], d[:, 2])); cy = np.sqrt(np.clip(1 - d[:, 0] ** 2, 0, 1)); a0, a1 = (100, 16) if u > 0 else (-100, -34); goal = -6; tt = (pit - a0) / (a1 - a0); pn = np.radians(np.where(tt < .02, a0, a0 + (goal - a0) * tt)); dn = np.stack([d[:, 0], cy * np.sin(pn), cy * np.cos(pn)], 1); o = (dn - d) @ X * r * 1.0; S_ = 'L' if s > 0 else 'R'; p['morph'] = {'blink_' + S_: o, 'wound_eye_' + S_: o * .8, 'squint': o * .38, 'brow_angry': o * (.22 if u > 0 else 0)}
     q = M['fur']; at = tree.query(q['root'])[1]; q['ji'], q['jw'] = I[at], w[at]
     for p in M['parts']:
         if 'tail' in p: d, k = cKDTree(p['v']).query(q['root']); m = d < tree.query(q['root'])[0]; q['ji'][m], q['jw'][m] = p['ji'][k[m]], p['jw'][k[m]]

@@ -1935,3 +1935,19 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - STILL TRUE before any publishing: `kaiju/assets.json` and `assets.main.json` point to the uploads of the OLD ape; the eight GLBs must be uploaded and both maps changed together with game.json and the _maps files.
 - Open: one bone moves all fingers, so a hand opens only as a whole; the FERROX check above is not steady; the web copy is the only one made (no 60k / 4K version for the other engine yet).
 - Not verified: a real graphics card (the alpha blocks of js/bc7.js ran only on the software renderer), phones by eye, online, Godot, motion by eye, High and Ultra.
+
+## 2026-12-24: round 33, GORMAUL, third pass: coat, colour, eyes, plates, fingers
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, the commit of this entry (models, js, pictures)
+- Goal: the lead's finishing list: lids that cut the iris and a glow only as a rim, hair round the face, charcoal instead of brown, ears, pale thin brow thorns, larger overlapping plates with lava in the gaps, finger bones; one sheet by day, night and rain.
+- Changed:
+  - `tools/ape/*`, `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: all of the above. New bones `x_thumb`, `x_finger_1`, `x_finger_2` per hand (the last two move two fingers each); every old bone keeps its name and parent.
+  - `js/kaijuAnim.js`: GORMAUL's fingers open for sweeps, jumps, strokes, lying down and a little as a hand leaves the ground; fists otherwise. `js/skinlight.js`: its colour tones are neutral instead of warm.
+  - `tools/dev/apeshots.js`: MOOD=rain; it lets the spray settle before a titan's picture.
+- Size: form 3 41,918 / 13,281 / 1,164 triangles, 10.5 MB; form 0 25,092 / 8,835 / 1,168, 5.0 MB. Geometry in memory, medium, new against old model: R 26 8.4 / 16.8 MB, R 1.5 5.6 / 10.9 MB.
+- Frame time new / old (h33/next 1e63e72), software renderer, 960x540, medium, day, two runs each: R 26 1.02 and 1.02; R 1.5 1.00 and 1.10.
+- Tests on this state, all PASS: kaiju, kaiju_assets, swim_anim (85), melee, smoke, combat, speed, body, skin, weight, alive, units, restart_chunks, mobile, wet_fight, moves. run_all.sh and the story chapters were not run.
+- Looked at: docs/art/r33/ape_6_final.jpg (R 26 and R 1.5, day, night, rain, beside the references). The cheeks that stretched at the widest roar are covered by hair and hold at 74 degrees in the renders. The pale patch on the titan's crown is the side of the crest that the sun lights.
+- STILL TRUE before any publishing: the eight GLBs must be uploaded and `kaiju/assets.json` and `assets.main.json` changed together with game.json and the _maps files.
+- Open: the titan's ears are mostly hidden by its hair; the young form's lava shows on the hands, little on the shoulders; a thin light line on hands, feet and rock while it roars; no 60k / 4K copy for the other engine yet.
+- Not verified: a real graphics card, phones by eye, online, Godot, motion by eye, High and Ultra.

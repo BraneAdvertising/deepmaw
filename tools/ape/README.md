@@ -8,4 +8,4 @@ Python 3.13 with `pip install bpy==5.3.1 numpy scipy scikit-image pillow`. One f
 ```
 python mesh.py F m.pkl && python paint.py m.pkl out SIZE && python glb.py out F ../../kaiju
 ```
-Bone names and parents are those of the pack; the young forms (0 to 2) add `x_tail_1` .. `x_tail_5`. Hair is an alpha-tested, double-sided material called `fur`.
+Bone names and parents are those of the pack; all forms add `x_thumb`, `x_finger_1`, `x_finger_2` per hand, forms 0 to 2 also `x_tail_1` .. `x_tail_5`. Hair is an alpha-tested, double-sided material called `fur`.
