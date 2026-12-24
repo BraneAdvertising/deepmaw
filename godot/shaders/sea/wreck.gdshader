@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "../look/ball.gdshaderinc"
 // Wrecks and bones on the sea bed (game/Sea/WreckView.cs). Vertex colour r: 0 plating, 0.25 frames and masts, 0.5 deck, 0.75 bone.
 uniform float size = 30.0;
 uniform sampler2D coast;
 uniform float half_size = 980.0;
 #include "beach.gdshaderinc"
 varying vec3 op; varying vec3 wp; varying vec3 wn; varying float part;
-void vertex() { part = COLOR.r; op = VERTEX * size; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+void vertex() { part = COLOR.r; op = VERTEX * size; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); int k = int(i.x) + int(i.y) * 157 + int(i.z) * 113 * 157;
 	return mix(mix(mix(rnd(k), rnd(k + 1), f.x), mix(rnd(k + 157), rnd(k + 158), f.x), f.y), mix(mix(rnd(k + 17741), rnd(k + 17742), f.x), mix(rnd(k + 17898), rnd(k + 17899), f.x), f.y), f.z); }
 void fragment() {

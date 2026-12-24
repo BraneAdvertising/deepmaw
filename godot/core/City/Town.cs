@@ -21,6 +21,8 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     public const float BlockW = 88, BlockD = 56, Street = 16, PitchX = BlockW + Street, PitchZ = BlockD + Street, HalfBoulevard = 22, Walk = 3.2f;
     public const int Cols = 16, Rows = 22, HalfCols = Cols / 2, HalfRows = Rows / 2;
     public readonly Island Island; public readonly List<Building> Buildings = new(); public readonly List<TreeSpot> Trees = new();
+    /// <summary>What grows in the gardens at the edge.</summary>
+    public readonly Gardens Gardens;
     /// <summary>The fields round the town.</summary>
     public readonly Farm Farm; /// <summary>Suburbs, country roads, farms and the harbour round the town.</summary>
     public readonly Suburb Edge; readonly List<int>[] outer = new List<int>[OuterN * OuterN]; const int OuterN = 64; const float OuterCell = 32;
@@ -54,7 +56,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
         first[Block.Length] = Buildings.Count;
         for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g, 2);
         Edge = new Suburb(this, seed); for (int i = first[Block.Length]; i < Buildings.Count; i++) { var b = Buildings[i]; for (int k = Outer(b.Z - b.D / 2), k1 = Outer(b.Z + b.D / 2); k <= k1; k++) for (int c = Outer(b.X - b.W / 2), c1 = Outer(b.X + b.W / 2); c <= c1; c++) (outer[k * OuterN + c] ??= new()).Add(i); }
-        Edge.PlantStandIn((x, z, size, form) => Plant(x, z, size, g, form)); bool Paved(float x, float z) => this.Paved(x, z) || Edge.Taken(x, z);
+        var green = new Rng(seed ^ 0x9e11); Gardens = new Gardens(this, seed, (x, z, size, form) => Plant(x, z, size, green, form)); bool Paved(float x, float z) => this.Paved(x, z) || Edge.Taken(x, z);
         Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); Grove(seed); int most = Trees.Count + 1700;
         // woods on the hills and loose trees behind the beach
         var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < most; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z) || Farm.At(x, z) != Farm.Kind.None) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
