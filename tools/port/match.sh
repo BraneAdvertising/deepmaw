@@ -1,0 +1,9 @@
+#!/bin/bash
+# What a whole match costs the processor with everything running: bash tools/port/match.sh [mode:R ...]   (without a name: free:0.4 free:8 duel:5, two at a time)
+#   PLAY=120 seconds of the match, SEED=7. Raw output in tools/dev/out/match. Runs without a window: the engine's work for the card is not in it (tools/port/budget.sh has that).
+. ~/.dmport/env.sh; cd "$(dirname "$0")/../.."; O=tools/dev/out/match; mkdir -p "$O"
+(cd godot && dotnet build -v q -p:Optimize=true 2>&1 | grep -E "error|rror\(s\)" | sort -u | head -5)
+one() { local m=${1%:*} r=${1#*:} f=$O/$1.log; timeout ${T:-240} "$GODOT" --headless --path godot --audio-driver Dummy res://demo/match.tscn -- --bot --mode=$m --r=$r --seed=${SEED:-7} --play=${PLAY:-120} >"$f" 2>&1; grep -qE "^MATCH" "$f" || echo "FAIL $1: no result, see $f"; }
+S="$*"; [ -n "$S" ] || S="free:0.4 free:8 duel:5"; k=0
+for s in $S; do one $s & k=$((k+1)); [ $((k%2)) = 0 ] && wait; done; wait
+for s in $S; do echo; grep -E "^MATCH|^  |FAIL|ERROR|Exception" "$O/$s.log" | head -40; done

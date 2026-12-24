@@ -1,6 +1,6 @@
 // What the rules cost the processor, system by system, in whole matches played by the pilot: time of a step (middle, 99 %, longest, and what the longest ones did), garbage of every system, memory.
 //   dotnet run -c Release --project godot/test/perf                    the standard set (about a minute), PASS / FAIL against the budget
-//   ... -- --mode=free --r=8 --minutes=10 --seed=7 [--breaking]        one match, all numbers
+//   ... -- --mode=free --r=8 --minutes=10 --seed=7 [--breaking] [--rehearse]   one match, all numbers; the program is cold, as after a start, unless it rehearses
 // Times are those of the machine it runs on: compare old with new on the same machine. Garbage, counts and the ranking hold everywhere.
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Combat;
 
@@ -8,6 +8,7 @@ string Arg(string n) { foreach (var a in args) if (a == "--" + n) return ""; els
 float ArgF(string n, float d) => Arg(n) is { Length: > 0 } s ? float.Parse(s, System.Globalization.CultureInfo.InvariantCulture) : d;
 
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
+if (Arg("rehearse") != null) { var q = Stopwatch.StartNew(); Rehearsal.Start().Join(); Console.WriteLine($"rehearsal {q.ElapsedMilliseconds} ms"); }
 if (Arg("mode") != null || Arg("r") != null) { Play(Arg("mode") ?? "free", ArgF("r", 0.4f), ArgF("minutes", 10), (uint)ArgF("seed", 7), Arg("breaking") != null, true); return 0; }
 Play("free", 4, 0.2f, 1, false, false);   // the compiler warms up
 foreach (var (mode, r, min) in new[] { ("free", 0.4f, 4f), ("free", 8f, 4f), ("free", 40f, 4f), ("duel", 5f, 3f), ("feast", 1f, 3f) })

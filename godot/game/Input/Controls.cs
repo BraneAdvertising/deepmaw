@@ -33,16 +33,18 @@ public partial class Controls : Node
         else if (e.IsActionPressed("zoom_out")) camera.Zoom = Math.Min(2.2f, camera.Zoom * 1.1f);
         else if (e.IsActionPressed("pause")) Input.MouseMode = Input.MouseMode == Input.MouseModeEnum.Captured ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
+    /* made once: a text that becomes a name in every picture is garbage with a finalizer, 40 to 80 KB a second */
+    static readonly StringName NLookLeft = "look_left", NLookRight = "look_right", NLookUp = "look_up", NLookDown = "look_down", NLeft = "left", NRight = "right", NBack = "back", NForward = "forward", NRun = "run", NJump = "jump", NBite = "bite", NSweep = "sweep", NBreath = "breath", NGuard = "guard";
 
     public Command Read()
     {
-        var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down") * StickSpeed * (float)GetProcessDeltaTime();
+        var stick = Input.GetVector(NLookLeft, NLookRight, NLookUp, NLookDown) * StickSpeed * (float)GetProcessDeltaTime();
         camera.Yaw -= mouse.X * MouseSpeed + stick.X; camera.Pitch = Math.Clamp(camera.Pitch + (mouse.Y * MouseSpeed + stick.Y) * (InvertY ? -1 : 1), -0.25f, 1.35f); mouse = Vector2.Zero;
-        var mv = Input.GetVector("left", "right", "back", "forward"); float s = MathF.Sin(camera.Yaw), c = MathF.Cos(camera.Yaw);
+        var mv = Input.GetVector(NLeft, NRight, NBack, NForward); float s = MathF.Sin(camera.Yaw), c = MathF.Cos(camera.Yaw);
         return new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
-            Run = Input.IsActionPressed("run"), Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite"), Sweep = Input.IsActionPressed("sweep"), Breath = Input.IsActionPressed("breath"), Guard = Input.IsActionPressed("guard"),
+            Run = Input.IsActionPressed(NRun), Jump = Input.IsActionPressed(NJump), Bite = Input.IsActionPressed(NBite), Sweep = Input.IsActionPressed(NSweep), Breath = Input.IsActionPressed(NBreath), Guard = Input.IsActionPressed(NGuard),
         };
     }
 }
