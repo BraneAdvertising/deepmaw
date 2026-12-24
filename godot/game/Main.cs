@@ -15,7 +15,7 @@ public partial class Main : Node3D
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
-    Controls controls; ChaseCamera camera; Stage stage; bool warm; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; UnderWater under; LipSpray spray; ReefView corals; Drift drift; Splashes splash; Fx fx; Sounds.SoundView sound; ArmyView army;
+    Controls controls; ChaseCamera camera; Stage stage; bool warm; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; UnderWater under; LipSpray spray; ReefView corals; Drift drift; SeaLifeView life; Splashes splash; Fx fx; Sounds.SoundView sound; ArmyView army;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
     /// <summary>What the self-test sets instead of the command line.</summary>
@@ -44,13 +44,13 @@ public partial class Main : Node3D
         Setup ??= new MatchSetup { Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules?.Far ?? true);
         float th = ArgF("place", MathF.PI / 2), r = Setup.StartR, d = World.Island.CoastAt(th) - (6 + 3 * r);
         if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Combat.Brawl(), World.Town); Player = World.Match.Hero; Player.Yaw = Player.PrevYaw = MathF.Atan2(-Player.X, -Player.Z); /* the first look goes to the town, not out to sea */ }
-        else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
+        else { World.Life.Hunting = true; Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true }); }
 
         Player.Frenzy = new Frenzy();
         if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = World.Island.HeightAt(Player.X, Player.Z); }
         AddChild(stage = new Stage(World, Setup.Hour, Arg("weather", "clear"))); AddChild(new Quality());
-        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); AddChild(drift = new Drift(World)); AddChild(splash = new Splashes(World) { Sea = sea });
-        AddChild(isles = new IslesView(World)); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; AddChild(fx = new Fx { Ground = (x, z) => MathF.Max(0, World.Island.HeightAt(x, z)), Water = splash.Burst }); AddChild(army = new ArmyView(World, fx));
+        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); AddChild(drift = new Drift(World)); AddChild(splash = new Splashes(World) { Sea = sea }); if (Arg("nolife") == null) AddChild(life = new SeaLifeView(World, splash));
+        AddChild(isles = new IslesView(World)); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; AddChild(fx = new Fx { Ground = (x, z) => MathF.Max(0, World.Island.HeightAt(x, z)), Water = splash.Burst }); AddChild(army = new ArmyView(World, fx));
         AddChild(hero = new KaijuView(Player)); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
         if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
         Fx.Body(hero); foreach (var (_, v) in others) Fx.Body(v);
@@ -69,7 +69,7 @@ public partial class Main : Node3D
     void Waters(float dt)
     {
         under.Light(stage.Look.SunDir, stage.Look.Day);
-        var eye = camera.GlobalPosition; spray.Follow(eye, World.Time); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
+        var eye = camera.GlobalPosition; spray.Follow(eye, World.Time); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); life?.Follow(camera, level, clock.Blend); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
     }
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
     async void Warm(CanvasLayer over)
@@ -82,11 +82,11 @@ public partial class Main : Node3D
         if (warm) return;
         t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt(); Breathe();
-        if (shot != null) while (World.Time < shotAfter - 0.2f) { Breathe(); if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); splash.Draw(World.Dt); drift.Apply(World.Events, corals); fx.Apply(World.Events, World); army.Apply(World.Events, World.Match?.Army); fx.Rays(World, 1, World.Dt); army.Draw(World.Match?.Army, camera, 1, World.Dt); fx.Draw(camera, World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
+        if (shot != null) while (World.Time < shotAfter - 0.2f) { Breathe(); if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); splash.Draw(World.Dt); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); fx.Apply(World.Events, World); army.Apply(World.Events, World.Match?.Army); fx.Rays(World, 1, World.Dt); army.Draw(World.Match?.Army, camera, 1, World.Dt); fx.Draw(camera, World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
         int n = shot != null || strip != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
-        stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); sound?.Apply(World.Events); drift.Apply(World.Events, corals); isles.Follow((float)delta); fx.Apply(World.Events, World); army.Apply(World.Events, World.Match?.Army); camera.Apply(World.Events); World.Events.Clear();
+        stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); sound?.Apply(World.Events); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); isles.Follow((float)delta); fx.Apply(World.Events, World); army.Apply(World.Events, World.Match?.Army); camera.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, (float)delta); }
         if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); stage.Draw(clock.Blend, camera, Player, (float)delta); splash.Draw((float)delta); Waters((float)delta); fx.Rays(World, clock.Blend, (float)delta); army.Draw(World.Match?.Army, camera, clock.Blend, (float)delta); fx.Draw(camera, (float)delta);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";

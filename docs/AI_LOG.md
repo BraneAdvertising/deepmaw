@@ -2769,6 +2769,23 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Tests: godot/test 47 PASS, 0 FAIL (new: who can eat a reef head, same reefs on every PC). modes 27 PASS and 1 FAIL ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %): the same numbers before my change; scale 12 and story 24 PASS (these three run with worth 0.04, not again with 0.012). sea.tscn --probe PASS.
 - Picture docs/art/port/reef_eat_1.jpg: R 4 among reefs and kelp from above, after eating five things.
 - Not verified: the moment of eating by eye; online with a second player; the time the heads take while loading; a real card.
+
+## 2026-12-24 · core lane (h33/pc) · port/next joined twice more (854df68, 9db6212): real fighting, reef on its own thread, DEEPMAW walks in the town
+**Changed:** `game/Main.cs` (Brawl with the town as cover, spray, corals, drift; `Waters`: what follows the camera in the sea), `World/Stage.cs` (the loading tour has a place under water and waits for the corals), `Sea/ReefView.cs` (`Placed`), `World/FoodView.cs` (rocks left to PlantsView).
+**Numbers (software drawing, 960 x 540, High):** the street at R 3 went from 1181 to 447 draw calls since the kaiju are one mesh; duel on the meadow 370. Triangles: 6.5 million in the street, over the goal of 2 million.
+**Tests:** core, city, fight, scale, sound, story, quality: no FAIL. **Failing:** modes (newcomer's win rates 90 / 59 / 35 %, 1 FAILED) and tools/port/net_test (3 FAIL: 1 of 7726 things eaten differently, twice; 19 corrections a second in a scuffle). The same failures with the same numbers come from an untouched copy of origin/port/next 9db6212, so they came in with that state, not with this merge; not repaired here.
+Before the merge of 9db6212 all nine programs passed, and plain starts on foot and as a duel played and closed by themselves (exit 0). After it only the two pictures were made (exit 0, no errors).
+**Pictures:** docs/art/port/game_walk3.jpg, game_duel.jpg.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 9: life in the sea, and port/next (0d25b41) joined
+- New core/Sea/SeaLife.cs: 240 shoals, 60 turtles, 36 mantas, 40 sharks, 14 whales, 10 giant squid (kinds 25 to 30 in World.Food; 3 % of the food of the island). Where an animal is follows from the clock and from where the monsters are, nothing else, so it needs nothing over the net. Prey flees and is driven up to the surface; sharks and squid circle a swimmer too small to eat them and rush in every 11 s (7 % and 10 % of its mass, squid hold it for a second). Never below the size it began with.
+- `Waters.Fill` puts reef and animals into both kinds of world (Scatter and Populate.Town).
+- New game/Sea/SeaLifeMesh.cs, SeaLifeView.cs, shaders/sea/life.gdshader: bodies made in code, at most six draw calls, 1000 to 5300 triangles in the pictures. Whales blow. Bubbles where one is eaten. demo/under.tscn --animal=shark [--prey=1].
+- Two faults found on the way: a small swimmer could not reach deep reef heads and stood over them for ever (ten minutes in the town: R 1.5 instead of 7.3), so a deep head now counts as larger (Reef.Reach); and computer monsters got stuck grazing the poor reef (Feast 38 -> 26 R), so core/Modes/Forage.cs (play lane's file) goes for sea food only when there is nothing else (R 35.9). A person who goes into the sea is not held back.
+- Tests: godot/test 55 PASS, 0 FAIL (two new: animals stay between bed and surface; sharks bite a small one, a big one hunts, a guest that only knows the clock sees them within 0.004 m); scale 12, story 24 PASS; modes all PASS but the known one ("a newcomer wins about half", 90 / 59 / 35 %, the same on untouched port/next). Ten minutes in the town ends at R 5.3 (7.3 without sea food): the test player takes what is nearest. The game was started twice in the town, at sea, without errors.
+- Pictures: docs/art/port/life_1.jpg.
+- Not verified: motion by eye, whale blow and squid attack in the picture, online with a second player, a real card.
+- Open: the sea bed of the first island ends in a straight edge about 980 m out, seen from under water near it. No diving yet: a swimmer only reaches down 2 R.
 ## 2026-12-24 · kaiju lane (h33/anim) · port steps 1 to 3: all four monsters walk, turn, bite, sweep, roar, fall and get up in the engine
 **Goal (from the lead session):** godot/game/Kaiju and core/Body: DEEPMAW on foot, then fighting, then the other three, then swimming.
 **Commits:** 9c6192e (walk), 3523f0e (fight), 7f21526 (the other three), 3f43699 (arms), f6f2566 (port/next merged).
@@ -3091,3 +3108,11 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Balance in the test's own 24 lives each: 100 / 96 / 83 % get away on Easy / Normal / Hard, a little easier than before the merge.
 - Tests: godot/test/story all passed (32 checks). Pictures: docs/art/port/story_1.jpg (chapters 1 and 2), story_2.jpg (chapter 3), both new.
 - Other test programs: city 15, sound 9, fight 47, scale 12 pass; core 126 pass, 1 FAIL ("houses stop the small and fall before the big": R 20 stopped by 3 houses at x 296), modes 2 FAIL (Normal duels 70 / 45 / 33 %; Feast 0 % won). The same three fail with the same numbers on an untouched copy of port/next, so they are not from this branch.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 9b: port/next (f4d8bba) joined; the hunters of a match are drawn
+- The fight lane had brought core/Combat/Hunters at the same time as my sharks. Theirs do the hunting in a match; the sharks and squid of SeaLife then only live there (`SeaLife.Hunting`, on only when walking free, in Main.cs).
+- SeaLifeView draws World.Match.Hunters with the shark, whale and squid models, jaws opening by Hunter.Jaws. The nightgape is drawn as a shark for now: it needs a body of its own. demo/under.tscn --hunter=GreatWhite --long=6.
+- Main.cs, Forage.cs, Populate.cs: port/next's version with my lines put in again.
+- Tests on the merged code: godot/test 1 FAIL ("houses stop the small", R 3 at x 43); modes 2 FAIL (newcomer 70 / 45 / 33 %; Feast R 22.3, 17 % eaten); story 31 PASS, 1 FAIL (police, 100 / 100 / 83 %); scale 12 PASS. The same four fail on untouched port/next f4d8bba (houses, police and newcomer with the same numbers, Feast there R 20.2), so they are not from this branch. godot/test/fight not run.
+- Pictures: life_1.jpg, life_2.jpg (a hunter posed before the lens, not one met in play).
+- Not verified: a hunter met on screen in a running match (two tries at sea, none in the frame); online: guests do not get the hunters' places as far as I can see (nothing about them in core/Net), so they would not see them.

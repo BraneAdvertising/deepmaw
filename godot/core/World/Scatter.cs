@@ -14,7 +14,7 @@ public static class Scatter
         for (int i = 0; i < trees; i++) Put(FoodKind.Tree, r.Range(1.6f, 3.2f), 0.18f, false);
         // the beach where a hatchling starts: small things to eat
         for (int i = 0; i < 1400; i++) { float th = r.Range(0, Num.Tau), d = I.CoastAt(th) - r.Range(1, 26), s = r.Range(0.03f, 0.22f), x = Exact.Cos(th) * d, z = Exact.Sin(th) * d; w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), s); }
-        Rocks(w); w.Reef = new Reef(I, w.Setup.Seed); w.Reef.Enter(w.Food);
+        Rocks(w); Waters.Fill(w);
         void Put(FoodKind k, float size, float mul, bool street)
         {
             for (int t = 0; t < 20; t++)
