@@ -37,10 +37,10 @@ public sealed class Match : ISystem
 
     /// <summary>Everybody comes ashore on both sides of the boulevard, where the town meets the sea. From anywhere on the coast most fights took place on the meadows and the city was only their backdrop.</summary>
     public static bool ByTown = true;
-    public Match(World w, Setup s, IBrawl brawl, ICover cover = null)
+    /* hero: one who stands there already (story, chapter 9) */ public Match(World w, Setup s, IBrawl brawl, ICover cover = null, Monster hero = null)
     {
         World = w; Setup = s; Brawl = brawl; brawl.Open = Open; Cover = cover; var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau); if (w.Town != null && ByTown) a0 = MathF.PI / 2 + w.Rng.Range(-0.12f, 0.12f) - (s.Rivals.Count > 0 ? 0.5f * MathF.Max(s.Apart, 16 * s.StartR) / I.CoastAt(MathF.PI / 2) : 0);
-        Hero = Place(s.Hero, a0, s.StartR); Hero.IsPlayer = true; Arm(Hero, s.Powers); brawl.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false);
+        if (hero != null) a0 = MathF.Atan2(hero.Z, hero.X); Hero = hero ?? Place(s.Hero, a0, s.StartR); Hero.IsPlayer = true; Arm(Hero, s.Powers); brawl.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false);
         for (int i = 0; i < s.Rivals.Count; i++)
         {
             var v = s.Rivals[i]; float r = s.StartR * v.Size, away = MathF.Max(s.Apart, 16 * s.StartR) * (i / 2 + 1) * (i % 2 == 0 ? 1 : -1); var k = Skill.Of(v.Level);
@@ -65,7 +65,9 @@ public sealed class Match : ISystem
 
     public void Tell(News n, int who = -1, int whom = -1, float value = 0) { if (Notices.Count < 1024) Notices.Add(new Notice(Elapsed, n, who, whom, value)); }
 
-    public float NeedToSwallow(int id) => !Brawl.Down(id) ? Swallow : Setup.Kind == ModeKind.Duel ? MathF.Max(FallLeast, Swallow - FallStep * Falls[id]) : DownSwallow;
+    /// <summary>So many falls of the hero do not make it easier to swallow (story, chapter 9).</summary>
+    public int Spared;
+    public float NeedToSwallow(int id) => !Brawl.Down(id) || Spared > 0 && id == Hero.Id && Falls[id] <= Spared ? Swallow : Setup.Kind == ModeKind.Duel ? MathF.Max(FallLeast, Swallow - FallStep * Falls[id]) : DownSwallow;
 
     public void Step(World w, float dt)
     {

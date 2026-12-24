@@ -19,7 +19,7 @@ public sealed class Reactor : ISystem
     public Reactor(World world, Monster m, Brawl fights, ShoreLife shore, Level level, uint seed, float angle)
     {
         w = world; hero = m; b = fights; life = shore; r = new Rng(seed ^ 0x8f15u); float d = w.Island.CoastAt(angle) + 120, x = MathF.Cos(angle) * d, z = MathF.Sin(angle) * d; Boss = w.Add(new Monster(Species.Ferrox, x, z, Ratio * m.R, MathF.Atan2(m.X - x, m.Z - z)) { GrowthMul = 0 });
-        var s = Skill.Of(level) with { Damage = level switch { Level.Easy => 0.55f, Level.Normal => 0.8f, _ => 1 } }; b.Enter(Boss, s, true); ate = m.Eaten; foreach (var (p, l) in new[] { (Power.Ray, 1), (Power.Dash, 1), (Power.Stomp, 2), (Power.Sweep, 1), (Power.Atomic, 1) }) Boss.Powers.SetLevel(p, l); Boss.Powers.SetWait(Power.Atomic, 1e6f); basic = level switch { Level.Easy => 0.94f, Level.Normal => 1, _ => 1.04f }; Boss.SpeedMul = basic;
+        var s = Skill.Of(level) with { Damage = level switch { Level.Easy => 0.7f, Level.Normal => 1.15f, _ => 1.5f } }; b.Enter(Boss, s, true); ate = m.Eaten; foreach (var (p, l) in new[] { (Power.Ray, 1), (Power.Dash, 1), (Power.Stomp, 2), (Power.Sweep, 1), (Power.Atomic, 1) }) Boss.Powers.SetLevel(p, l); Boss.Powers.SetWait(Power.Atomic, 1e6f); basic = level switch { Level.Easy => 0.94f, Level.Normal => 1, _ => 1.04f }; Boss.SpeedMul = basic;
         for (int i = 0; i < 5; i++) hero.Powers.SetLevel((Power)i, Math.Max(hero.Powers.Level((Power)i), i switch { 1 or 2 or 4 => 2, _ => 1 }));
     }
     public void Restore(int phase) { Phase = Math.Clamp(phase, 1, 3); Downs = Phase - 1; Rise = 1; Boss.SpeedMul = basic * (Phase > 1 ? 1.06f : 1); }

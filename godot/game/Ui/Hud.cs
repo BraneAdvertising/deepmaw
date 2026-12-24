@@ -52,6 +52,8 @@ public abstract partial class Hud : Control
         return h.ToHashCode();
     }
 
+    /// <summary>A long goal is written smaller, so that it does not run into its number.</summary>
+    protected static int Fit(Block b, HudState.Goal g, int weight) { float room = b.Size.X - 34 - 16 - (g.Count.Length > 0 ? b.Wide(g.Count, 14, 850) + 10 : 0); int px = 14; while (px > 10 && b.Wide(g.Text, px, weight) > room) px--; return px; }
     protected abstract void DrawMe(Block b); protected abstract void DrawTop(Block b); protected abstract void DrawFoes(Block b); protected abstract void DrawMap(Block b); protected abstract void DrawClaws(Block b); protected abstract void DrawGoals(Block b); protected abstract void DrawNotice(Block b);
 
     // ------------------------------------------------------------------ the same in both looks

@@ -11,7 +11,7 @@ public sealed class StoryPilot
     public void Step(World w)
     {
         var m = friend ? g.Friend : g.Hero; if (m == null) return; m.In.Breath = false; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
-        if (g.Abyss is { } sea) { Sea(w, m, sea); return; } if (g.Reactor is { } core) { Duel(w, m, core.Boss, core.Phase >= 3 && core.Lying && !core.Melting ? core.LyingFor : 0, !core.Melting && !core.Dead); return; }
+        if (g.Titans is { } three) { (match ??= new Modes.Pilot(three.Match, skill, w.Setup.Seed)).Step(w); return; } if (g.Abyss is { } sea) { Sea(w, m, sea); return; } if (g.Reactor is { } core) { Duel(w, m, core.Boss, core.Phase >= 3 && core.Lying && !core.Melting ? core.LyingFor : 0, !core.Melting && !core.Dead); return; }
         if (g.Town != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Net.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = g.Net.X(g.Net.Column(m.X)); nz = g.Net.Z(g.Net.Row(m.Z)); } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; if (wedged > 0.8f + 0.35f * MathF.Max(0, m.R - 3) /* a heavy body needs its time to turn */) { wedged = 0; free = g.Hospital != null && g.Hospital.Inside(m.X, m.Z, 6) ? 0.35f : 1.5f; again = inAgain = 0; after = -1; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (g.Police != null && Town(w, m)) return; if (g.Army != null && War(w, m)) return; if (g.Hospital != null && Wards(w, m)) return; }
         if (g.Army != null && prey >= 0 && w.Town.Blocks(m.X, m.Y + 1.5f * m.R, m.Z, F.X[prey], F.Y[prey] + 1, F.Z[prey])) { skip[skips++ % skip.Length] = prey; prey = -1; }   /* behind a house: not worth the way */
         /* something raises its claws: out of the way, if it notices */
@@ -23,7 +23,7 @@ public sealed class StoryPilot
         float x = F.X[prey] - m.X, z = F.Z[prey] - m.Z, q = MathF.Sqrt(x * x + z * z); if (q < 1.2f * m.R + 0.3f && (stuck += World.Dt) > 1.5f) { skip[skips++ % skip.Length] = prey; prey = -1; stuck = 0; return; } m.In.Run = q > 4 * m.R + 1; if (g.Town != null && g.Fort is not { } && Shut(w, m, F.X[prey], F.Z[prey])) { Way(w, m, F.X[prey], F.Z[prey]); return; } Head(m, F.X[prey], F.Z[prey]);
     }
     // ------------------------------------------------------------------ chapters 8 and 9: a fight of giants
-    float seenOpen = -1, still, jam, jamYaw, guard, back, ray_, powerAt, tapAt, feed; bool wound, atomic;
+    Modes.Pilot match; float seenOpen = -1, still, jam, jamYaw, guard, back, ray_, powerAt, tapAt, feed; bool wound, atomic;
     /// <summary>At the other one, jaws first, now and then a power; a raised claw is answered late or not at all; hurt, it goes away and eats. open: seconds it still lies there with its reactor bare.</summary>
     void Duel(World w, Monster m, Monster o, float open, bool on)
     {
