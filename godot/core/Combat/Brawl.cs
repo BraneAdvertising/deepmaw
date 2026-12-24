@@ -250,10 +250,16 @@ public sealed partial class Brawl : IBrawl
     }
     float Damage(Fighter a, Fighter v, float amount, float stun, float push, float dx, float dz)
     {
-        var o = v.M; float mass = amount * PvpScale; o.Lose(mass); v.HurtAt = w.Time; v.HurtBy = a.M.Id; if (v.Down > 0) return mass;
+        var o = v.M; if (a.Computer && v.Computer) amount *= Style.Versus[4 * (int)a.M.Species + (int)o.Species]; float mass = amount * PvpScale; o.Lose(mass); v.HurtAt = w.Time; v.HurtBy = a.M.Id; if (push > 0.5f || stun > 0) Felt(a, v, MathF.Min(MaxHit, mass / (HealthMass * o.Mass) * PvpHealth), dx, dz); if (v.Down > 0) return mass;
         v.Health -= MathF.Min(MaxHit, mass / (HealthMass * o.Mass) * PvpHealth * (a.Computer && v.Computer ? RivalsHealth : 1)); if (stun > 0) Daze(v, stun);
         if (push > 0) { float k = push * MathF.Min(a.M.R, o.R) * Heft(a.M.R / o.R) * (v.Braced ? 0.45f : 1); k /= Growth.Inertia(o.R); o.KnockX += dx * k; o.KnockZ += dz * k; }
         if (v.Health <= 0) Fell(a, v); return mass;
+    }
+    /// <summary>Where it struck: the jaws know; a tail sweeps the legs; a fist lands high on a smaller one, low on a bigger one, and from behind on the tail.</summary>
+    static void Felt(Fighter a, Fighter v, float share, float dx, float dz)
+    {
+        v.Hurts++; v.HurtDx = dx; v.HurtDz = dz; v.HurtForce = Num.Clamp01(share / 0.11f) * (v.Braced ? 0.4f : 1); float side = Num.AngDiff(v.M.Yaw, MathF.Atan2(-dx, -dz)), q = a.M.R / v.M.R;
+        v.HurtPart = a.Attack is Attack.Chomp or Attack.Quick or Attack.Throw ? a.Site : MathF.Abs(side) > 2.3f && v.M.Species != Species.Gormaul ? Part.Tail : a.SweepT >= 0 || q < 0.7f ? side > 0 ? Part.LegL : Part.LegR : q > 1.5f || v.Hurts % 3 == 0 ? Part.Head : v.Hurts % 3 == 1 ? Part.Trunk : side > 0 ? Part.ArmL : Part.ArmR;
     }
     /// <summary>How a blow moves a body, by their sizes: one of half the size flies, one of double the size sways.</summary>
     static float Heft(float q) => Math.Clamp(MathF.Pow(q, 1.5f), 0.12f, 2.6f);

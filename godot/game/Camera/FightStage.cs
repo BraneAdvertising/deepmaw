@@ -7,11 +7,11 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>Fights set up inside the running game, with town, sea and HUD, and pictures of them in a row (fight lane):
-/// start.tscn -- --mode=free --company=three|pair|sea|giant|end|fall|match|move --out=folder/name --from=4 --every=0.5 --n=8. tools/dev/fgame.sh does it.</summary>
+/// start.tscn -- --mode=free --company=three|pair|sea|giant|end|fall|match|move|twice --out=folder/name --from=4 --every=0.5 --n=8. tools/dev/fgame.sh does it.</summary>
 public partial class FightStage : Node
 {
     readonly Main main; readonly string scene; readonly string file; readonly float from, every; readonly int n; int taken; bool set, taking; float zero, hit = -1, last = -9, shown, told;
-    public FightStage() { } public FightStage(Main m) { main = m; scene = Main.Arg("company"); file = Main.Arg("out", "user://company"); from = Main.ArgF("from", 4); every = Main.ArgF("every", 0.5f); n = (int)Main.ArgF("n", 8); if (scene != "match") main.Drive = Lead; }
+    public FightStage() { } public FightStage(Main m) { main = m; scene = Main.Arg("company"); file = Main.Arg("out", "user://company"); from = Main.ArgF("from", 4); every = Main.ArgF("every", 0.5f); n = (int)Main.ArgF("n", 8); if (scene is not ("match" or "twice")) main.Drive = Lead; }
 
     static void Size(Monster m, float r, float x, float z, float yaw, World w)
     {
@@ -37,8 +37,19 @@ public partial class FightStage : Node
         }
         P.GuardYaw = MathF.Atan2(dx, dz); if (MathF.Sqrt(dx * dx + dz * dz) < 0.95f * Tuning.Reach(P.R, o.R) && t > (scene == "end" ? 2.5f : 3) && t - last > (scene == "end" ? 1.2f : 3.5f)) { P.In.Bite = true; last = t; }
     }
+    static int round; float ended = -1, tell;
+    /// <summary>Two real duels one after the other, without pictures: is time itself again in the second? (--headless)</summary>
+    void Twice()
+    {
+        if (main.Loading || main.World.Match is not { } g) return; var o = main.World.Monsters[1]; var k = g.Brawl;
+        if (!set) { set = true; round++; GD.Print($"TWICE match {round} begins: time x{main.Knock.Scale:F2}, sound x{AudioServer.PlaybackSpeedScale:F2}, stops {main.Knock.Stops}"); main.Ahead(() => g.Ending != Ending.None || k.Health(o.Id) < 0.2f && g.Falls[o.Id] > 0 || k.Health(0) < 0.2f && g.Falls[0] > 0 || main.World.Time > 200); }
+        float t = main.World.Time; if (t - tell > 5) { tell = t; GD.Print($"TWICE match {round} at {t:F0} s: time x{main.Knock.Scale:F2}, sound x{AudioServer.PlaybackSpeedScale:F2}, knock-outs {main.Knock.Times}, stops {main.Knock.Stops}, health {k.Health(0):F2} and {k.Health(o.Id):F2}, {g.Ending}"); }
+        if (g.Ending == Ending.None && t < 420) return; if (ended < 0) { ended = 0; return; } ended += 1 / 15f; if (ended < 4) return; GD.Print($"TWICE match {round} is over ({g.Ending}, {t:F0} s): time x{main.Knock.Scale:F2}, sound x{AudioServer.PlaybackSpeedScale:F2}, knock-outs {main.Knock.Times}, stops {main.Knock.Stops}"); set = false; SetProcess(false);
+        if (round >= 2) { QuitGuard.Now(GetTree()); return; } Node n = this; while (n != null && n is not Ui.GameLink) n = n.GetParent(); typeof(Ui.GameLink).GetMethod("Begin", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(n, null);
+    }
     public override async void _Process(double delta)
     {
+        if (scene == "twice") { Twice(); return; }
         if (scene == "match" && !set && !main.Loading && main.World.Match is { } g)
         {
             /* a real duel, played by the test player up to shortly before its last blow, then in pictures through the end of the match */
