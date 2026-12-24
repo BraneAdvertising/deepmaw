@@ -30,3 +30,7 @@ ui.Say("Officer", "It is in the harbour.", 4); ui.ShowEnd(new EndResult { ... })
 - Action names are those of `game/Input/Controls.cs`; the keys are those of the web version. `UiSettings.Bind()` runs once after Controls has added its actions. Buttons on the screen are read from the input map.
 - Survival: `game/Modes/SurvivalGame.cs` runs core/Modes/Survival and draws it; GameLink starts it in place of Main. `HudState.Foot` turns the HUD into that of a person. Picture: `shot.sh out.png --hud --mode=survival --after=118 --skill=0.1`.
 - Online: GameLink starts `game/Net/OnlineGame.cs` and shows the title until the own monster is there. `UiRoot.Live`: the menu opens and the match goes on. For tests: `--meet=host | address`, `--leave=seconds`, `--uishot=x --after=8` (without a screen it prints a line MEET).
+- Living title: `TitleStage.cs`, built a piece a picture behind the still one. `Ahead.cs` loads the models of the chosen monsters while the player is in the menus. The player's own way as a test: `--uishot=file.png --choose=duel`.
+- Keys and buttons are drawn by `Glyph.cs`; `UiSettings.Label(id)` says what to draw, `PadOf` / `SetPad` change the gamepad. Ask `UiSettings.Held(id)` instead of `Input.IsActionPressed` for what may be switched on by one press.
+- Before anything flashes ask `UiSettings.Flashing`; shaking is multiplied by `UiSettings.Shake`.
+- The story: `TitleScreen.Story` starts `game/Story/StoryGame.cs`; `EndResult.Buttons` gives an end screen buttons of its own.

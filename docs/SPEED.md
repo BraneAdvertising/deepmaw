@@ -48,4 +48,33 @@ Hitches, bot from R 1.1 (75 s of play, 4474 frames): longest frame 783 ms, 27 ov
 7. Houses and island cities: normals and colours in 12 bytes a corner instead of 24. 97 of 791 house meshes keep the old form (colours above 1).
 8. The title screen and the menu's portraits do not fetch wound and charge maps.
 9. `tools/preload.mjs` writes the list of scripts into index.html. Last script at 0.37 s instead of 0.86 s on HTTP/2 with 80 ms delay; no gain on HTTP/1.1.
-10. Governor: a level that has failed is left alone for longer, and a PC starts at the level it ended at. Simulated only (tools/dev/gov_sim.mjs), with guessed costs per level.
+10. `kaiju/*/*_maps.webp`: the six side maps of a form in one file, unchanged (tools/kaiju_maps.mjs). The page needs 348 files instead of 502.
+11. The limb meshes of the procedural body are no longer rebuilt while it is hidden under the real model.
+12. Governor: a level that has failed is left alone for longer, and a PC starts at the level it ended at. Simulated only (tools/dev/gov_sim.mjs), with guessed costs per level.
+
+## Old against new, alone on the machine (f97882b against e4b22f5, Medium, two runs each, alternating, means of the medians, ms)
+| case | step | render script | both | garbage MB/s |
+|---|---|---|---|---|
+| r1 | 3.7 -> 3.0 | 7.2 -> 5.4 | 10.9 -> 8.4 (-23 %) | 53 -> 45 |
+| r8 | 5.7 -> 4.8 | 9.2 -> 7.6 | 14.8 -> 12.5 (-16 %) | 83 -> 74 |
+| r40 | 13.1 -> 12.4 | 9.2 -> 8.1 | 22.2 -> 20.5 (-8 %) | 110 -> 171 |
+| t1 | 9.1 -> 3.8 | 7.5 -> 4.9 | 16.6 -> 8.7 (-48 %) | 203 -> 48 |
+| t2 | 2.0 -> 1.6 | 4.2 -> 3.5 | 6.2 -> 5.1 (-19 %) | 44 -> 20 |
+| t3 | 1.0 -> 1.2 | 4.1 -> 3.9 | 5.1 -> 5.1 (+0 %) | 34 -> 16 |
+| t4 | 1.9 -> 1.6 | 2.2 -> 2.2 | 4.2 -> 3.8 (-8 %) | 28 -> 22 |
+| t5 | 1.2 -> 1.1 | 2.3 -> 2.0 | 3.5 -> 3.1 (-13 %) | 19 -> 13 |
+
+Garbage at R 40 went UP, 110 to 171 MB/s. Not explained yet; the building of the next world runs in that window and may stand at another point.
+
+This replaces the before and after of single cases above: that first table was measured with other work running, so its milliseconds are too high.
+
+## When the script is the limit (governor `cut`, js/game.js CUTS)
+The owner's PC (docs/FEEDBACK34.md) needed 22 to 36 ms of script a frame, and seven steps down in resolution gained nothing. Now the governor cuts script work in that case and leaves the picture's resolution alone.
+What the cuts save, script ms a frame, median / 95 %, two runs each:
+| case | no cut | cut 1 | cut 2 | cut 3 |
+|---|---|---|---|---|
+| r20 | 16.7 / 28.2 | 16.5 / 26.7 | 16.3 / 24.1 | 15.2 / 23.4 |
+| r52 | 19.6 / 32.6 | 21.8 / 33.1 | 18.6 / 30.5 | 18.7 / 31.1 |
+
+That is little: the cuts stop the useless loss of resolution, they do not make a frame of 30 ms fit into 16.7. gov_sim.mjs still assumes 15 to 40 % and is too hopeful. The first version cut props and house shadows first and saved 8 to 10 %, for a visible loss; it was dropped.
+Where a frame at R 52 goes (High): entities 4.2 ms, building the next world ahead 3.6 ms (only for part of a match), three.js itself 5 ms, culling 1.3 ms, monsters 1.3 ms.

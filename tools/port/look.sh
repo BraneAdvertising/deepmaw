@@ -1,0 +1,5 @@
+#!/bin/bash
+# Pictures of the look lane, several at once: bash tools/port/look.sh <tag> "name|--hour=12 --r=8" "name|..."   -> tools/dev/out/<tag>_<name>.png; two at a time, prints only faults
+cd "$(dirname "$0")/../.."; . ~/.dmport/env.sh; T=$1; shift; O=$PWD/tools/dev/out; mkdir -p $O; H=$(git ls-files -s godot | grep -E '\.import$|\.(png|jpg|glb|hdr)$' | md5sum); ls godot/assets/*/* | md5sum > /tmp/lk.$$; [ "$(cat godot/.godot/look.md5 2>/dev/null)" = "$(cat /tmp/lk.$$)" ] || { "$GODOT" --headless --path godot --import 2>&1 | grep -iE "error" | grep -v "at:" | head -5; cp /tmp/lk.$$ godot/.godot/look.md5; }; rm -f /tmp/lk.$$
+one() { local n=${1%%|*} a=${1#*|} s=$(date +%s); rm -f $O/${T}_$n.png; timeout 120 xvfb-run -a "$GODOT" --path godot --audio-driver Dummy $SCENE -- --shot=$O/${T}_$n.png --size=${SIZE:-960x540} --after=1 $a > $O/${T}_$n.log 2>&1; grep -E "ERROR|rror\(|Exception|SHADER" $O/${T}_$n.log | sort | uniq -c | head -${L:-6} | cut -c1-260; echo "$n $(( $(date +%s)-s )) s $(grep -oE 'draw calls.*' $O/${T}_$n.log)"; }
+for x in "$@"; do while [ $(jobs -rp | wc -l) -ge 2 ]; do wait -n; done; one "$x" & done; wait

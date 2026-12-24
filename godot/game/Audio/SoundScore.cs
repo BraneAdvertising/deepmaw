@@ -10,7 +10,9 @@ public sealed class SoundScore
     sealed class Track { public string Name; public AudioStreamSynchronized Sync; public AudioStreamPlayer Player; public float Now, M; public readonly float[] LayerM = new float[3], Layer = new float[3]; }
     readonly Track[] tracks; bool big;
     /// <summary>LUFS of the bare track, and of the layers when they are fully in. LayerDb turns drums and tones down (or, at -60, off).</summary>
-    public float Level = -30, LayerDb = 0; static readonly float[] LayerLevel = { -34, -29, -27 }; static readonly string[] LayerName = { "hunt", "fight", "boss" };
+    public float Level = -30, LayerDb = 0;
+    /// <summary>How many dB it steps back for a voice.</summary>
+    public float Aside; static readonly float[] LayerLevel = { -34, -29, -27 }; static readonly string[] LayerName = { "hunt", "fight", "boss" };
     public string Playing { get; private set; }
     public SoundScore(Node home, SoundBank bank)
     {
@@ -27,7 +29,7 @@ public sealed class SoundScore
         foreach (var t in tracks)
         {
             if (t.Player == null) continue; bool on = t.Name == want; t.Now = Mathf.MoveToward(t.Now, on ? 1 : 0, dt / 5); if (t.Now <= 0) { if (t.Player.Playing) t.Player.Stop(); continue; } if (!t.Player.Playing) t.Player.Play();
-            t.Player.VolumeDb = Mathf.LinearToDb(MathF.Sin(t.Now * MathF.PI / 2)); float calm = t.Name == "mus_big" ? -2.5f * (1 - Num01(mood.Heat / 0.45f)) : 0; t.Sync.SetSyncStreamVolume(0, Level - t.M + calm - mood.Heat);
+            t.Player.VolumeDb = Mathf.LinearToDb(MathF.Sin(t.Now * MathF.PI / 2)) - Aside; float calm = t.Name == "mus_big" ? -2.5f * (1 - Num01(mood.Heat / 0.45f)) : 0; t.Sync.SetSyncStreamVolume(0, Level - t.M + calm - mood.Heat);
             for (int i = 0; i < 3; i++) { float w = i == 0 ? mood.Hunt : i == 1 ? mood.Fight : mood.Boss; t.Layer[i] += (w - t.Layer[i]) * (1 - MathF.Exp(-dt / 0.5f)); t.Sync.SetSyncStreamVolume(i + 1, t.Layer[i] < 0.01f ? -80 : LayerLevel[i] - t.LayerM[i] + LayerDb + Mathf.LinearToDb(t.Layer[i])); }
         }
     }

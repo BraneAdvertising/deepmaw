@@ -10,9 +10,9 @@ public sealed class Crowd : ISystem
     public readonly int People, Cars; readonly Town town; readonly Food food;
     /// <summary>The entry in World.Food of each.</summary>
     public readonly int[] PersonFood, CarFood;
-    public readonly float[] X, Z, Y, Vx, Vz, Yaw, Phase, Fear; readonly float[] pace, off; readonly sbyte[] dir; readonly int[] block;
+    public readonly float[] X, Z, Y, Vx, Vz, Yaw, Phase, Fear; readonly float[] pace, off; internal readonly sbyte[] dir; internal readonly int[] block;
     /// <summary>0 car, 1 van, 2 bus.</summary>
-    public readonly byte[] CarKind; public readonly float[] Cx, Cz, Cy, Cyaw, Cv; readonly float[] s, lane, laneNow; readonly sbyte[] cd; readonly bool[] alongX;
+    public readonly byte[] CarKind; public readonly float[] Cx, Cz, Cy, Cyaw, Cv; internal readonly float[] s, lane, laneNow; internal readonly sbyte[] cd; internal readonly bool[] alongX;
     readonly int[] head = new int[Gw * Gw], next, chead = new int[Cw * Cw], cnext;
 
     public Crowd(World w, Town t, int people = 2400, int cars = 260)
@@ -45,6 +45,8 @@ public sealed class Crowd : ISystem
         int q = Town.RowAt(z); if (MathF.Abs(l) < 20) return town.At(Town.HalfCols, q) != 0 && town.At(Town.HalfCols - 1, q) != 0; return town.At(Town.ColAt(l - 14), q) != 0 && town.At(Town.ColAt(l + 14), q) != 0;
     }
     void Put(int i) { if (alongX[i]) { Cx[i] = s[i]; Cz[i] = laneNow[i]; } else { Cx[i] = laneNow[i]; Cz[i] = s[i]; } Cy[i] = town.Island.HeightAt(Cx[i], Cz[i]); }
+    /// <summary>Online guest: these were set from outside.</summary>
+    internal void Placed(int i, bool car) { if (car) { Put(i); food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); } else { Y[i] = town.Island.HeightAt(X[i], Z[i]); food.Move(PersonFood[i], X[i], Y[i], Z[i], Yaw[i]); } }
     static void Around(float x0, float z0, float o, float t, out float x, out float z)
     {
         float w = Town.BlockW, d = Town.BlockD; if (t < w) { x = x0 + t; z = z0 + o; } else if (t < w + d) { x = x0 + w - o; z = z0 + t - w; } else if (t < 2 * w + d) { x = x0 + w - (t - w - d); z = z0 + d - o; } else { x = x0 + o; z = z0 + d - (t - 2 * w - d); }

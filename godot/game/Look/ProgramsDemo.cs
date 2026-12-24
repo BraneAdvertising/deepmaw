@@ -1,0 +1,32 @@
+// Is anything compiled while playing? bash tools/port/programs.sh  (godot/demo/programs.tscn). A whole match with the bot, drawn small, with rivals, blows, rays, falling houses, every size on the way up. Prints each picture in which the
+// engine built a drawing program after the loading was over, with what had just happened.
+//   --mode=free|duel|feast --r=1.1 --seconds=480 --rivals=... --size=320x180
+//   "draw" is what the player feels: the picture waits for it. "surface" and "mesh" are built when something new enters the scene, "specialization" in the background, without anybody waiting: it is printed and does not count as a failure.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Deepmaw.Core;
+using Godot;
+
+namespace Deepmaw;
+
+public partial class ProgramsDemo : Node3D
+{
+    Main main; long[] last; bool on; int pictures, bad; double worst; float next; readonly Dictionary<EventKind, int> seen = new(); readonly List<string> recent = new(); int fallen; ulong at; string[] names = { "canvas", "mesh", "surface", "draw", "specialization" }; readonly long[] total = new long[5];
+    static long[] Count() => new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }.Select(i => (long)RenderingServer.GetRenderingInfo(i)).ToArray();
+    sealed class Ear : ISystem { public Action<World> Hear; public void Step(World w, float dt) => Hear(w); }
+    public override void _Ready()
+    {
+        if (Main.Arg("quality") == null) Quality.ForgetPick(); AddChild(main = new Main { Name = "Main" }); next = 30;
+        main.World.Systems.Add(new Ear { Hear = w => { foreach (var e in w.Events) if (e.Kind != EventKind.Step) { seen[e.Kind] = seen.GetValueOrDefault(e.Kind) + 1; if (!recent.Contains(e.Kind.ToString())) recent.Add(e.Kind.ToString()); } } });
+    }
+    public override void _Process(double delta)
+    {
+        if (main.World.Time < 0.05f) return; if (!on) { on = true; last = Count(); GD.Print($"START after loading: {string.Join(" ", names.Zip(last, (n, c) => $"{n} {c}"))}"); return; }
+        pictures++; var now = Count(); var m = main.Player; float T = main.World.Time; double ms = (Time.GetTicksUsec() - at) / 1000.0; at = Time.GetTicksUsec(); if (pictures > 2) worst = Math.Max(worst, ms);
+        if (!now.SequenceEqual(last)) { if (!now.Take(4).SequenceEqual(last.Take(4))) bad++; for (int i = 0; i < 5; i++) total[i] += now[i] - last[i]; GD.Print($"BUILT at {T:F1} s, R {m.R:F1}, picture {ms:F0} ms: {string.Join(" ", names.Select((n, i) => (n, d: now[i] - last[i])).Where(x => x.d > 0).Select(x => $"{x.n} +{x.d}"))}; just before: {string.Join(" ", recent)}"); last = now; }
+        recent.Clear(); if (T > next) { next += 30; GD.Print($"AT {T:F0} s R {m.R:F1} alive {main.World.Monsters.Count(x => x.Alive)} houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}"); }
+        if (T < Main.ArgF("seconds", 480) && main.World.Match is not { Ending: not Core.Modes.Ending.None } && m.Alive) return;
+        GD.Print($"RESULT {(bad == 0 ? "PASS" : "FAIL")} {pictures} pictures, {T:F0} s of a match, {bad} of them waited for new programs; built after loading: {string.Join(" ", names.Zip(total, (n, c) => $"{n} {c}"))}; seen: {string.Join(" ", seen.Select(k => $"{k.Key} {k.Value}"))}; houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}; at the end R {m.R:F1}"); OS.Kill(OS.GetProcessId());
+    }
+}

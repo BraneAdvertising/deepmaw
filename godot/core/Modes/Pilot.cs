@@ -5,13 +5,16 @@ namespace Deepmaw.Core.Modes;
 /// <summary>Plays the hero through nothing but its commands, for tests and balance. Skill 0.3 is a newcomer: it sees a bite coming late and seldom steps out of it, walks straight in and bites when it is in reach. 0.6 knows the game, 0.85 is very good.</summary>
 public sealed class Pilot
 {
-    readonly Match g; readonly Forage food = new(); readonly float skill; readonly Rng rnd; float dodge, side = 1, biteAt, react; bool rest; float seen = -1;
+    readonly Match g; readonly Forage food = new(); readonly float skill; readonly Rng rnd; float pull, dodge, side = 1, biteAt, react; bool rest; float seen = -1;
     /// <summary>False: it never runs from a fight to heal (to see what running is worth).</summary>
     public bool Runs = true;
     public Pilot(Match m, float skill, uint seed) { g = m; this.skill = skill; rnd = new Rng(seed * 31 + 5); }
-    public void Step(World w)
+    readonly Ai.Steer way = new();
+    /// <summary>A person sees the house in its way.</summary>
+    public void Step(World w) { Play(w); if (g.Hero.Alive) way.Bend(w, g.Hero); }
+    void Play(World w)
     {
-        var P = g.Hero; if (!P.Alive || g.Brawl.Down(P.Id)) { P.In = default; return; } P.In.Run = P.In.Breath = P.In.Sweep = P.In.Dash = false; Monster foe = null; float fd = 1e9f; if (g.Open) foreach (var q in g.Minds) if (q.M.Alive && !q.Hidden) { float d = MathF.Sqrt((q.M.X - P.X) * (q.M.X - P.X) + (q.M.Z - P.Z) * (q.M.Z - P.Z)); if (d < fd) { fd = d; foe = q.M; } }
+        var P = g.Hero; if (!P.Alive || g.Brawl.Down(P.Id)) { P.In = default; return; } P.In.Run = P.In.Breath = P.In.Sweep = P.In.Dash = false; bool caught = false; foreach (var q in g.Minds) caught |= g.Brawl.Seizes(q.M.Id, P.Id); if (caught) { P.In.Bite = false; if (w.Time > pull) { P.In.Bite = true; pull = w.Time + rnd.Range(0.7f, 1.3f) / (1 + 6 * this.skill); } return; }   /* about to be swallowed: it pulls, a newcomer less than three times a second. An ordinary bite is over before a newcomer has understood it */ Monster foe = null; float fd = 1e9f; if (g.Open) foreach (var q in g.Minds) if (q.M.Alive && !q.Hidden) { float d = MathF.Sqrt((q.M.X - P.X) * (q.M.X - P.X) + (q.M.Z - P.Z) * (q.M.Z - P.Z)); if (d < fd) { fd = d; foe = q.M; } }
         float hp = g.Brawl.Health(P.Id); if (hp < 0.35f && Runs) rest = true; else if (hp > 0.75f) rest = false; if (foe != null && g.Brawl.Down(foe.Id)) rest = false;
         if (foe != null)
         {
@@ -36,5 +39,5 @@ public sealed class Pilot
         if (d < 0.9f * reach && P.Powers.Ready(Power.Sweep) && rnd.Chance(often)) P.In.Sweep = true; if (d > 1.2f * reach && d < reach + 2.4f * P.R && faces && P.Powers.Ready(Power.Dash) && rnd.Chance(often)) P.In.Dash = true;
         if (rayFor <= 0 && d > 1.3f * reach && d < 4 * reach && faces && P.Powers.Level(Power.Ray) > 0 && rnd.Chance(0.6f * often)) rayFor = 1.5f; rayFor -= World.Dt; P.In.Breath = rayFor > 0; if (rayFor > 0) { P.In.AimYaw = at + 0.2f * (1 - skill) * MathF.Sin(9 * rayFor); P.In.AimPitch = 0; }
     }
-    static void Shore(World w, Monster P) { if (w.Island.Inland(P.X, P.Z) > 60) return; float r = MathF.Sqrt(P.X * P.X + P.Z * P.Z) + 1e-3f; P.In.MoveX -= 1.2f * P.X / r; P.In.MoveZ -= 1.2f * P.Z / r; }
+    static void Shore(World w, Monster P) { if (P.R > 45 || w.Island.Inland(P.X, P.Z) > 60) return; float r = MathF.Sqrt(P.X * P.X + P.Z * P.Z) + 1e-3f; P.In.MoveX -= 1.2f * P.X / r; P.In.MoveZ -= 1.2f * P.Z / r; }
 }

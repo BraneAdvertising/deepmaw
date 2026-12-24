@@ -87,6 +87,9 @@ public sealed class Parts
     void Lose(int i) { Length[i] = Stump; Strength[i] = 0; since[i] = 0; Missing++; Version++; hits *= 0.4f; }
     public void Restore() { for (int i = 0; i < 6; i++) { if (Length[i] < 1) Version++; Length[i] = Strength[i] = 1; } Missing = 0; hits = 0; }
 
+    /// <summary>Online guest: the lengths as the host has them.</summary>
+    public void Show(int i, float length, float strength) { if (Length[i] < 1 != length < 1) { Version++; Missing += length < 1 ? 1 : -1; } Length[i] = length; Strength[i] = strength; }
+
     public void Step(float dt, bool calm)
     {
         hits = MathF.Max(0, hits - 0.02f * dt); float k = calm ? 1 : Busy;

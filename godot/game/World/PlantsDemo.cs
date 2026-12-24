@@ -13,7 +13,7 @@ public partial class PlantsDemo : Node3D
     public override void _Ready()
     {
         if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
-        w = new World(7); hero = w.Add(new Monster(Species.Deepmaw, 0, -30, 6)); float x0 = 32, z0 = 32; for (int i = 0; i < 12; i++) { float x = x0 - 22 + i * 4, z = z0 + (i & 1) * 3; w.Food.Add(FoodKind.Tree, x, w.Island.HeightAt(x, z), z, i, i % 4 == 3 ? 0.9f : 2 + 0.1f * i, 0.18f); }
+        w = new World(7); w.Sea.Gale = Main.ArgF("gale", 0); hero = w.Add(new Monster(Species.Deepmaw, 0, -30, 6)); float x0 = 32, z0 = 32; for (int i = 0; i < 12; i++) { float x = x0 - 22 + i * 4, z = z0 + (i & 1) * 3; w.Food.Add(FoodKind.Tree, x, w.Island.HeightAt(x, z), z, i, i % 4 == 3 ? 0.9f : 2 + 0.1f * i, 0.18f); if (Main.Arg("row") != null) w.Food.Form[i] = 2; }
         foreach (var (rx, rz, rs) in new[] { (22f, 22f, 1.3f), (24.2f, 21f, 0.4f), (37f, 20f, 2.2f), (40.4f, 19f, 0.8f), (34.6f, 17.6f, 0.5f), (30f, 15f, 0.25f) }) w.Food.Add(FoodKind.Rock, rx, w.Island.HeightAt(rx, rz), rz, rx, rs, 0.25f);
         if (Main.Arg("moon") != null) Moon(); else AddChild(new LookStandIn(Main.ArgF("hour", 15))); AddChild(new IslandView(w.Island)); AddChild(view = new PlantsView(w)); AddChild(cam = new Camera3D { Fov = 50, Far = 5000 }); var eye = new Vector3(x0, w.Island.HeightAt(x0, z0 - 26) + 3.2f, z0 - 26); cam.LookAtFromPosition(eye, new Vector3(x0, eye.Y + 0.4f, z0)); cam.MakeCurrent(); if (Main.Arg("near") != null) { cam.LookAtFromPosition(new Vector3(35, w.Island.HeightAt(35, 11) + 2.2f, 11), new Vector3(38, w.Island.HeightAt(38, 20) + 0.6f, 20)); }
     }
