@@ -44,12 +44,12 @@ void main(){
   float sd = vT.a*37.; vec3 q = d+sd, col = vec3(.5), em = vec3(0.); float al = 1., spec = 0., rough = 1., shade = 1., wrap = .0; vec3 air = vec3(0.); float airK = 0.;
   float rad = length(vec3(dFdx(vW)))/max(px,1e-6);   // world size of one unit of the direction vector: the body's radius
   if (ty==0 || ty==8 || ty==9 || ty==3){          // ---- solid ground
-    bool nr = px < .06, md = px < .16; float f = md ? fb(q*2.3) : n4(q*2.3).r, g = nr ? fb2(q*7.1+3.) : .5, c1 = md ? cr(q*.31) : 0., c2 = md ? cr(q*.83+.37) : 0., c3 = nr ? cr(q*2.1+.11) : 0., fine = 1.-smoothstep(.02,.06,px);
+    bool dk0 = dot(N,L) < -.12, nr = px < .06 && !dk0, md = px < .16; /* SPEED: on the night side there is only the faint fill: no fine layers */ float f = nr ? fb(q*2.3) : md ? fb2(q*2.3) : n4(q*2.3).r, g = nr ? fb2(q*7.1+3.) : .5, c1 = md ? cr(q*.31) : 0., c2 = md && !dk0 ? cr(q*.83+.37) : 0., c3 = nr ? cr(q*2.1+.11) : 0., fine = 1.-smoothstep(.02,.06,px);
     float h = f*.10 + g*.035;
     if (!md && ty!=3){ col = ty==0 ? vec3(.20,.19,.175)*(.6+.8*f) : ty==8 ? vec3(.43,.47,.50)*(.8+.4*f) : vec3(.30,.25,.21)*(.6+.8*f); }
     else if (ty==0){ float k = vT.g; h += (c1*.055 + c2*.028)*(.35+.65*(1.-k)) + c3*.011*fine; float m = smoothstep(.42,.6,f);
       col = mix(vec3(.27,.255,.235), vec3(.085,.08,.074), m)*(.62+.8*g) ; col += vec3(.16,.155,.145)*smoothstep(.12,.5,c2)*.7; col = mix(col, col*vec3(1.2,.95,.75), smoothstep(.45,.7,n4(q*1.3+7.).b)*.5); }
-    else if (ty==8){ float cr1 = abs(n4(q*2.7+fb2(q*3.)*1.4).r-.5), cr2 = abs(n4(q*5.9+f*2.).g-.5); float ck = smoothstep(.045,.0,cr1)+.6*smoothstep(.05,.0,cr2);
+    else if (ty==8){ float cr1 = abs(n4(q*2.7+(nr ? fb2(q*3.) : f)*1.4).r-.5), cr2 = nr ? abs(n4(q*5.9+f*2.).g-.5) : 1.; float ck = smoothstep(.045,.0,cr1)+.6*smoothstep(.05,.0,cr2);
       h = f*.05+c2*.012*fine-ck*.012; col = mix(vec3(.52,.56,.59), vec3(.33,.37,.40), smoothstep(.4,.62,f)); col = mix(col, srgb(.55,.38,.27), clamp(ck,0.,1.)*.62); spec = .25; }
     else if (ty==9){ h += c2*.03+c3*.01*fine; float pl = smoothstep(.56,.44,length(d-normalize(vec3(.62,.12,.77)))+.35*(f-.5)); col = mix(srgb(.68,.59,.51), srgb(.36,.28,.24), smoothstep(.42,.6,f)); col = mix(col, srgb(.93,.89,.83), pl); h = mix(h, .06+.004*n4(q*26.).r*fine, pl); }
     else { h += c1*.035+c2*.018+c3*.007*fine; float dk = smoothstep(.47,.6,fb(q*1.7+11.)); col = mix(srgb(.76,.52,.36), srgb(.60,.37,.25), smoothstep(.35,.65,f)); col = mix(col, srgb(.33,.24,.20), dk*.7); float can = smoothstep(.035,.0,abs(d.y+.12+.06*sin(d.x*5.)+.05*(g-.5)))*smoothstep(.1,.6,d.z); h -= can*.05; col = mix(col, srgb(.36,.17,.10), can*.7);
@@ -64,14 +64,14 @@ void main(){
     N = normalize(mix(N, normalize(vN), cl)); col = mix(col, vec3(.86), cl*.93); spec *= 1.-cl; air = vec3(.24,.50,1.); airK = 1.; }
   else if (ty==1){ vec3 p = d*vec3(1.3,3.6,1.3); p += 1.5*(n4(p*.9+uTime*.006).rgb-.5); float f = fb(p+3.), y = abs(d.y); col = mix(srgb(.92,.82,.62), srgb(.74,.56,.34), smoothstep(.36,.66,f)); col = mix(col, srgb(.97,.93,.82), smoothstep(.55,.95,y)*.6); wrap = .18; air = vec3(1.,.82,.5); airK = .8; }
   else if (ty>=4 && ty<=7){                       // ---- the giants: belts sheared by the wind, eddies where they meet
-    float y = d.y, lon = atan(d.z,d.x); vec3 p = vec3(d.x*2.6, y*13., d.z*2.6); float e1 = fb(p+vec3(uTime*.012,0.,0.)); vec3 p2 = vec3(d.x*7., y*22., d.z*7.)+2.2*(e1-.5); float e2 = fb(p2); float w = (e1-.5)*.055+(e2-.5)*.022;
+    float y = d.y, lon = atan(d.z,d.x); vec3 p = vec3(d.x*2.6, y*13., d.z*2.6); bool dk1 = dot(N,L) < -.25; float e1 = fb2(p+vec3(uTime*.012,0.,0.)); vec3 p2 = vec3(d.x*7., y*22., d.z*7.)+2.2*(e1-.5); float e2 = dk1 ? .5 : fb2(p2); float w = (e1-.5)*.055+(e2-.5)*.022;
     float b1 = n4(vec3(sd,(y+w)*9.5,3.5)).r, b2 = n4(vec3(sd+9.,(y+w)*23.,1.5)).g, b3 = n4(vec3(sd+4.,(y+w*1.5)*61.,8.5)).b; float b = b1*.62+b2*.28+b3*.10;
     if (ty==4){ col = mix(srgb(.93,.87,.78), srgb(.62,.42,.29), smoothstep(.40,.64,b)); col = mix(col, srgb(.47,.27,.18), smoothstep(.62,.8,b)*.8); col = mix(col, srgb(.80,.71,.62), smoothstep(.45,.7,e2)*.45); col = mix(col, srgb(.50,.52,.56), smoothstep(.72,.97,abs(y))*.6);
       float dl = atan(sin(lon-2.2),cos(lon-2.2)), dy = y+.37; vec2 s = vec2(dl/.34,dy/.13); float r = length(s), a = atan(s.y,s.x); float sw = n4(vec3(cos(a+r*5.)*r*2.4,sin(a+r*5.)*r*2.4,2.5)).r; col = mix(col, mix(srgb(.72,.30,.18), srgb(.88,.56,.42), sw), smoothstep(1.05,.85,r)); col = mix(col, srgb(.95,.91,.85), smoothstep(.22,.0,abs(r-1.15))*.65); airK=.25; air=vec3(.9,.8,.7); }
     else if (ty==5){ col = mix(srgb(.93,.85,.67), srgb(.78,.65,.45), smoothstep(.34,.68,b*.8+.2*b3)); col = mix(col, srgb(.66,.62,.52), smoothstep(.75,1.,abs(y))*.7); airK=.25; air=vec3(1.,.9,.65);
       float k = vLo.y; if (abs(k)>.02){ float t = -y*8.2/k; vec3 h = d*8.2+vLo*t; float rr = (length(h.xz)-10.2)/4.4; if (t>0.) shade = 1.-.75*ringD(rr)*step(0.,rr)*step(rr,1.); } }
     else if (ty==6){ col = mix(srgb(.70,.87,.89), srgb(.55,.77,.82), smoothstep(.3,.75,b1)); col = mix(col, srgb(.86,.94,.94), smoothstep(.5,1.,y)*.5); airK=.7; air=vec3(.55,.9,1.); }
-    else { col = mix(srgb(.23,.40,.80), srgb(.13,.23,.58), smoothstep(.35,.7,b)); float dl = atan(sin(lon-1.2),cos(lon-1.2)), dy = y+.3; float r = length(vec2(dl/.3,dy/.11)); col = mix(col, srgb(.07,.12,.33), smoothstep(1.1,.6,r)*.85); float ci = smoothstep(.60,.74,fb(vec3(d.x*4.,y*34.,d.z*4.)+7.)); col = mix(col, vec3(.8,.86,.95), ci*.6*smoothstep(.75,.3,abs(y))); airK=.9; air=vec3(.28,.5,1.); }
+    else { col = mix(srgb(.23,.40,.80), srgb(.13,.23,.58), smoothstep(.35,.7,b)); float dl = atan(sin(lon-1.2),cos(lon-1.2)), dy = y+.3; float r = length(vec2(dl/.3,dy/.11)); col = mix(col, srgb(.07,.12,.33), smoothstep(1.1,.6,r)*.85); float ci = dk1 ? 0. : smoothstep(.60,.74,fb2(vec3(d.x*4.,y*34.,d.z*4.)+7.)); col = mix(col, vec3(.8,.86,.95), ci*.6*smoothstep(.75,.3,abs(y))); airK=.9; air=vec3(.28,.5,1.); }
     wrap = .10; }
   else if (ty==10 || ty==14){                     // ---- a star's face: granules, spots, bright net, darker towards the limb
     float mu = max(dot(normalize(vN),V),0.); vec3 p = d*(ty==10?1.:.55); float gr = n4(p*46.+vec3(0.,uTime*.05,0.)).r*.5+n4(p*93.-uTime*.04).g*.5, big = fb(p*5.+uTime*.006), net = abs(n4(p*17.+uTime*.01).b-.5);
