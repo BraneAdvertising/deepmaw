@@ -5,6 +5,7 @@
 //   form 2+ (fear > 0): panic = flee routing, speed boost, red lights ignored, legal U-turns, abandoned cars; contact with the body crumples and launches the vehicle
 //   police / ambulance / fire truck: respond to big monsters (sirens, cautious red-light running, others pull over), stop at a safe radius
 // Also here: bus stops, blockers (U-turn arcs, wrecks), tow timers, parked-car curb placement, and the audio cue fall back (horn / siren / skid / crash).
+import { smash } from './wreckage.js';   // ---- CITY LIFE ----
 import { clamp } from './util.js';
 import { CROWD, awareness, fear, hazard } from './social.js';
 import { PITCH } from './city.js';
@@ -332,7 +333,7 @@ export class React {
     let got = 0; if (typeof m.hurt === 'function') got = m.hurt(null, amt, 'roadkill', dx, dz, 0.16 + 0.26 * clamp(rel / 11.5, 0, 1)) || 0;   // ---- P1:combat ---- a car costs health: 0.16 (slow) .. 0.42 (fast)
     if (got <= 1e-6) { const k = 5 + 0.4 * rel; m.kx = (m.kx || 0) + sy * k; m.kz = (m.kz || 0) + cy * k; }   // at the damage floor the car still shoves the monster
     if (typeof m.stunFor === 'function') m.stunFor(0.45 + 0.5 * hz);
-    this.stats.hits++; this.stats.dmg += got; v.dent = Math.min(1, v.dent + 0.35); v.steam = 6;
+    this.stats.hits++; this.stats.dmg += got; v.dent = Math.min(1, v.dent + 0.35); v.steam = 6; if (g) smash(g, v.e, 0.8, dx, dz, m); /* CITY LIFE */
     if (g) {
       const e = v.e; g.fx.sparks(m.x, (m.chest && m.chest.y) || e.y + 1, m.z, 1.2, 10, 0xffd890); g.fx.flash(m.x, e.y + 1.2, m.z, 2.2, 0xfff0c0);
       if (m.isPlayer) g.fx.addShake(0.25 + 0.5 * hz * clamp(rel / 11.5, 0.2, 1.2));
@@ -343,13 +344,13 @@ export class React {
   bump(v, j, ms, o) {
     const tr = this.tr, g = tr.game, e = v.e, R = this.mR[j]; if (e.abs || !e.alive) return;
     let dx = o.x - this.mx[j], dz = o.z - this.mz[j], d = Math.hypot(dx, dz); if (d < 0.01) { dx = Math.sin(e.yaw); dz = Math.cos(e.yaw); d = 1; }
-    const sp = clamp(4 + 0.45 * R + 0.35 * ms, 5, 20); v.dent = 1;
+    const sp = clamp(4 + 0.45 * R + 0.35 * ms, 5, 20); v.dent = 1; if (g) smash(g, e, 1.4 + 0.08 * R, dx / d, dz / d); /* CITY LIFE */
     if (g) { g.fx.sparks(e.x, e.y + 1, e.z, 1.5, 12, 0xffc060); g.fx.dust(e.x, e.y + 0.2, e.z, 2, 4); if (R > 6) g.fx.addShake(0.12); }
     this.cue('crash', e.x, e.z, 0.9, 1);
     const rg = tr.rng; tr.ents.launch(e, dx / d * sp, 4 + 0.25 * R + rg.next() * 2, dz / d * sp, 3 + rg.next() * 3);
   }
   abandon(v) {
-    v.mode = MODE_WRECK; v.tow = 25 + this.tr.rng.next() * 35; v.abandoned = true; v.blink = 2; this.stats.abandoned++; v.lat = 0; if (CROWD.on) { CROWD.stats.left++; if (CROWD.getOut) CROWD.getOut(v.e); }
+    v.mode = MODE_WRECK; this.tr.ents.pose(v.e, 0); /* CITY LIFE: the rider is gone */ v.tow = 25 + this.tr.rng.next() * 35; v.abandoned = true; v.blink = 2; this.stats.abandoned++; v.lat = 0; if (CROWD.on) { CROWD.stats.left++; if (CROWD.getOut) CROWD.getOut(v.e); }
   }
 
   // ---------- U-turn (panic): kinematic arc across the road onto the opposite lane ----------

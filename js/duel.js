@@ -12,14 +12,15 @@
 import { clamp, angDiff, dampAngle } from './util.js';
 import { CELL_EAT_R } from './monster.js';
 import { CMB } from './combat_core.js';
+import { headless, lost } from './body.js';   /* BODY: what it has lost, and what the other one has */
 
 /** ring: distance kept (in reach); pace: circling speed; circle / hold: seconds; big: the signature attack, bigP: how often it is used when ready; second: chance of a second bite at once; back: seconds and
  *  pace of the step out, turn: true = it turns and runs out instead of backing; grit: how long (in DIFF.read) it lets itself be crowded before it stands and trades; flank: comes in at the side; ray: use of the heat ray; whirl, stomp: use when crowded; meet: chance to meet a rush head-on */
 export const STYLE = {
-  deepmaw: { ring: 1.5,  pace: 0.42, circle: [1.2, 2.4], hold: [0.3, 0.8], big: 'lunge',  bigP: 0.75, tell: 0.62, second: 0.2,  back: [0.9, 0.7],  flank: 0,    ray: 0.5,  whirl: 0.7,  stomp: 0.35, meet: 0.55, low: 0.55, grit: 1.2 },
-  ferrox:  { ring: 2.25, pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0,    grit: 1 },
-  gormaul: { ring: 1.75, pace: 0.5,  circle: [0.7, 1.5], hold: [0.3, 0.7], big: 'charge', bigP: 0.9,  tell: 0.8,  second: 0.6,  back: [0.5, 0.5],  flank: 0,    ray: 0.35, whirl: 0.6,  stomp: 0.8,  meet: 0.8,  low: 0,    grit: 0.8 },
-  skritch: { ring: 1.6,  pace: 0.72, circle: [0.8, 1.9], hold: [0.1, 0.3], big: 'dart',   bigP: 1,    tell: 0.2,  second: 0,    back: [1.5, 1],    flank: 0.55, ray: 0.35, whirl: 0.8,  stomp: 0.15,  meet: 0.2,  low: 0.3,  grit: 2.2, turn: true },
+  deepmaw: { ring: 1.22,  pace: 0.42, circle: [1.2, 2.4], hold: [0.3, 0.8], big: 'lunge',  bigP: 0.75, tell: 0.62, second: 0.2,  back: [0.9, 0.7],  flank: 0,    ray: 0.5,  whirl: 0.7,  stomp: 0.35, meet: 0.55, low: 0.55, grit: 1.2 },
+  ferrox:  { ring: 1.7, pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0,    grit: 1 },
+  gormaul: { ring: 1.3, pace: 0.5,  circle: [0.7, 1.5], hold: [0.3, 0.7], big: 'charge', bigP: 0.9,  tell: 0.8,  second: 0.6,  back: [0.5, 0.5],  flank: 0,    ray: 0.35, whirl: 0.6,  stomp: 0.8,  meet: 0.8,  low: 0,    grit: 0.8 },
+  skritch: { ring: 1.35,  pace: 0.72, circle: [0.8, 1.9], hold: [0.1, 0.3], big: 'dart',   bigP: 1,    tell: 0.2,  second: 0,    back: [1.5, 1],    flank: 0.55, ray: 0.35, whirl: 0.8,  stomp: 0.15,  meet: 0.2,  low: 0.3,  grit: 2.2, turn: true },
 };
 export const DUEL = { stareGap: 45, stare: [1.5, 2.4], recover: 0.7, commitMax: 2.6, on: true, stats: null };
 const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
@@ -41,6 +42,8 @@ export class Duel {
     const S = this.S, D = b.d, R = m.R, dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, ang = Math.atan2(dx, dz), rch = reach(m, o), ring = S.ring * rch;
     if (!this.active || this.o !== o) { this.active = true; this.o = o; this.press = 0; this.brT = 0; this.pd = d; this.close = 0; this.h = ang; this.ev = ''; this.mel = this.held = false; this.was.cd = o.cd.bite; this.set('approach'); }
     this.t += dt; this.rest -= dt; this.close += ((this.pd - d) / Math.max(dt, 1e-3) - this.close) * Math.min(1, 6 * dt); this.pd = d; const off = Math.abs(angDiff(m.yaw, ang)); b.breathHold = false; m.in.breath = false; m.in.look = 0; m.braced = (this.guardT -= dt) > 0;
+    if (m.lock) { m.guardYaw = undefined; m.in.x = Math.sin(ang); m.in.z = Math.cos(ang); m.in.breath = false; m.in.bite = false; m.wind = null; this.ev = ''; this.locked = true; return true; }   /* FIGHT: shoulder against shoulder */ if (this.locked) { this.locked = false; if (m.stun > 0) this.dazed = true; else this.run(o, 'snap'); }
+    if (headless(m)) { m.guardYaw = undefined; m.in.x = m.in.z = 0; m.low = 0; this.dazed = this.fell = true; return true; }   /* BODY: no head */
     if (m.stun > 0 || m.downed > 0 || m.caught || m.nukeT > 0 || m.nukeFire > 0) { m.guardYaw = undefined; m.in.x = m.in.z = 0; if (this.ph !== 'back') { this.set('back', S.back[0]); this.big = ''; } this.t = 0; this.dazed = true; if (m.downed > 0) this.fell = true; m.low = 0; return true; }
     if (this.dazed) { this.dazed = false; this.rest = 0; const fell = this.fell; this.fell = false; if (fell && d < 2.2 * rch) { this.brT = G.t + 1.6; this.run(o, 'snap'); } /* up again, and furious: nothing hurts it for a moment */ else if (o.whirlT > 0.25) this.out(o); else if (this.pressed(d)) this.brawl(); else if (d < 1.4 * rch && Math.random() < 0.35 + 0.8 * T(D, 'dodge', 0.4)) this.run(o, 'snap'); else this.out(o); }   /* on its feet again with the other one on top of it: it bites back, or gets out */
     /* an exchange of bites just ended: mine (did it land?) or its */
@@ -54,11 +57,11 @@ export class Duel {
   }
   /** the heat ray is a layer over the footwork: a glow in the throat first (that is the warning), then it burns while the feet or the tail do something else, as long as the head is on the target */
   fire(o, d, ang, off, rch, dt) {
-    const m = this.m, S = this.S, R = m.R, ph = this.ph; if (!m.lvl.breath || ph === 'beam' || ph === 'aim' || ph === 'finish') return; const free = ph !== 'evade' && ph !== 'tell' && ph !== 'hide' && ph !== 'stalk' && ph !== 'stare' && !(S.turn && ph === 'back');
+    const m = this.m, S = this.S, R = m.R, ph = this.ph; if (m.breathOn && !m.akGuard) this.rayT = this.G.t + (S.ray > 0.8 ? 7 : 11) / this.zeal * (0.8 + 0.5 * Math.random());   /* FIGHT: the ray opens a fight or breaks it up; the fight itself is teeth and hands */ if (!m.lvl.breath || ph === 'beam' || ph === 'aim' || ph === 'finish') return; const free = ph !== 'evade' && ph !== 'tell' && ph !== 'hide' && ph !== 'stalk' && ph !== 'stare' && !(S.turn && ph === 'back');
     if (this.glowT > 0) { if (!free || off > 0.8) { this.glowT = 0; return; } this.glowT -= dt; G_glow(this, R * 0.8); if (this.glowT <= 0) this.fireT = (2.2 + 1.6 * Math.random()) * (0.6 + 0.6 * S.ray) * this.zeal; return; }
     if ((this.fireT -= dt) > 0) { if (free && off < 0.55 && m.heat > 0.08) { m.in.breath = true; this.b.breathHold = true; m.faceYaw = ang; } else if (off > 0.9 || m.heat <= 0.08) this.fireT = 0; return; }
     const boss = !!m.akGuard;   /* the machine of FISSION lives by its beam, near and far */
-    if (free && off < (boss ? 0.8 : 0.45) && m.heat > (boss ? 0.25 : this.zeal > 1.2 ? 0.35 : 0.5) && m.heatLock <= 0 && d < (10 + 7 * R) * 0.95 && (boss || d > 0.9 * rch) && Math.random() < (0.6 + 4 * S.ray) * this.zeal * this.zeal * dt) this.glowT = 0.34 * this.wk;
+    if (free && (boss || this.G.t > (this.rayT || 0)) && off < (boss ? 0.8 : 0.45) && m.heat > (boss ? 0.25 : this.zeal > 1.2 ? 0.35 : 0.5) && m.heatLock <= 0 && d < (10 + 7 * R) * 0.95 && (boss || d > 0.9 * rch) && Math.random() < (0.6 + 4 * S.ray) * this.zeal * this.zeal * dt) this.glowT = 0.34 * this.wk;
   }
   // ------------------------------------------------------------------ reading the other one
   sense(o, d, ang, dt) {
@@ -78,11 +81,19 @@ export class Duel {
     if (ev === 'dash') { if (ok) { if (d > 2.2 * rch || S.meet < 0.3) return this.side(o, ang, 0.8); return this.plant(); } if (d < 1.4 * rch) this.bite(D); return; }   /* baited: it snaps from where it stands */
     if (ev === 'stomp') { if (ok) this.set('back', 0.9); return; }
     if (ev === 'whirl') { if (ok) { if (d < 3.4 * m.R + 0.5 * o.R) this.plant(); else { this.set('back', 0.8); this.rest = 0; } } return; }
-    if (ev === 'ray') { if (this.ph === 'aim' || this.ph === 'beam') return; if (m.lvl.breath && m.heat > 0.3 && m.heatLock <= 0 && d > 1.3 * rch && Math.random() < 0.65 + 0.3 * S.ray && d < (10 + 7 * m.R) * 0.95) return this.set('aim', 0.2 * this.wk);   /* beam against beam (Game.breathClash) */
+    if (ev === 'ray') { if (this.ph === 'aim' || this.ph === 'beam') return; if (m.lvl.breath && m.heat > 0.3 && m.heatLock <= 0 && (this.G.t > (this.rayT || 0) || m.akGuard) && d > 1.3 * rch && Math.random() < 0.65 + 0.3 * S.ray && d < (10 + 7 * m.R) * 0.95) return this.set('aim', 0.2 * this.wk);   /* beam against beam (Game.breathClash) */
       if (!ok && Math.random() < 0.35) return; if (d < 2 * rch) return this.run(o, 'snap'); if (d > 1.8 * rch && this.cover(o, ang)) return this.set('hide', 1.6); if (d < 3 * rch) return this.run(o, 'snap'); return this.side(o, ang, 1.1); }
     if (ev === 'rush') { if (this.ph === 'tell' || this.ph === 'aim' || this.ph === 'beam') return;
       if (Math.random() < T(D, 'bait', 0.3)) return void this.bite(D);   /* it bites too early: step in, stop, and it is open */
       if (!ok) return; if (this.ph === 'back' || Math.random() < S.meet) this.plant(); else this.side(o, ang, 0.7); }
+  }
+  // ------------------------------------------------------------------ BODY: lost limbs, its own and the other one's
+  /** it just lost a part (js/body.js): it recoils, then guards that side for a while, or (Brain.lostPart) runs */
+  maimed(id, by) { this.maimT = this.G.t + 9; this.maim = id; if (!this.active) return; if (id === 'head') { this.set('back', 1); return; } this.rest = 1.6; this.brT = 0; if (id[0] === 'l') { this.guardT = 1.4; this.set('hold', 1.6); } else this.out(by || this.o); }
+  /** a cripple is pressed: less resting, and circling goes to the side where the arm or the leg is missing; its own missing side is turned away */
+  hurtLimb(o, d, ang, dt) {
+    const bo = o.body, bm = this.m.body; if (bo && bo.n) { this.rest -= dt * 1.2; const l = lost(o, 'armL') + lost(o, 'legL'), r = lost(o, 'armR') + lost(o, 'legR'); if (Math.abs(l - r) > 0.4 && this.ph === 'circle') { const sd = Math.sin(ang + Math.PI - o.yaw); /* > 0: I stand at its left */ const want = l > r ? 1 : -1; if (sd * want < 0.7) { const c = Math.cos(o.yaw) * want, s = -Math.sin(o.yaw) * want, q = Math.cos(ang) * c - Math.sin(ang) * s; if (Math.abs(q) > 0.2) this.dir = q > 0 ? 1 : -1; } } }
+    if (bm && bm.n && this.G.t < (this.maimT || 0) && !(bo && bo.n)) this.rest = Math.max(this.rest, 0.25);
   }
   // ------------------------------------------------------------------ choices
   /** the two have not met for a while, and nobody has been hurt: time for a stare-down */
@@ -99,7 +110,8 @@ export class Duel {
   get wk() { return T(this.b.d, 'wind', 0.28) / 0.28; }
   /** the exchange that just ended was mine */
   after(hit, o, d) {
-    const S = this.S; this.rest = (0.5 + 0.6 * Math.random()) * T(this.b.d, 'rest', 1); this.big = '';
+    const S = this.S; this.rest = (0.3 + 0.45 * Math.random()) * T(this.b.d, 'rest', 1); this.big = '';
+    { const e = this.m.mel; if (hit && e && e.off && !(o.downed > 0.3)) { e.off = false; const m = this.m; m.roarT = 1.1; this.G.sfx('roar', m.x, m.z, 0.9, m.R, m); this.rest = 0.2; return this.set('hold', 1.2); } }   /* FIGHT: it has torn something off: it stands there and lets everybody know */
     if (this.pressed(d)) return this.brawl();
     if (!hit) return this.set('recover', DUEL.recover * this.wk);
     if (o.downed > 0.3 || Math.random() < S.second * (o.hp < 0.4 ? 1.4 : 1)) return this.run(o, 'snap');
@@ -136,17 +148,18 @@ export class Duel {
     this.hid = false; this.feint = Math.random() < T(D, 'feint', 0.1); this.run(o, Math.random() < S.bigP && (S.big !== 'charge' || dash) ? S.big : 'snap');
   }
   /** FERROX plants itself and burns from a distance (the others spit fire on the move: fire()) */
-  ray(o, d, rch, off, p) { const m = this.m; if (!(this.S.ray > 0.8 && m.lvl.breath && m.heat > 0.55 && m.heatLock <= 0 && d < (10 + 7 * m.R) * 0.85 && d > 1.05 * rch && off < 0.5 && Math.random() < p)) return false; this.set('aim', 0.36 * this.wk); return true; }
+  ray(o, d, rch, off, p) { const m = this.m; if (this.G.t < (this.rayT || 0) && !m.akGuard) return false; if (!(this.S.ray > 0.8 && m.lvl.breath && m.heat > 0.55 && m.heatLock <= 0 && d < (10 + 7 * m.R) * 0.85 && d > 1.05 * rch && off < 0.5 && Math.random() < p)) return false; this.set('aim', 0.36 * this.wk); return true; }
   ringUp(o) { const S = this.S, m = this.m; this.laps = (this.laps || 0) + 1; if (Math.random() < 0.55) this.dir = this.freer(o, Math.atan2(o.x - m.x, o.z - m.z), 2 * m.R, -this.dir); if (this.ph !== 'hold' && Math.random() < (S.big === 'brace' ? 0.75 : 0.4)) return this.set('hold', rnd(S.hold) * Math.sqrt(T(this.b.d, 'rest', 1))); this.set('circle', rnd(S.circle) * Math.sqrt(T(this.b.d, 'rest', 1))); }
   // ------------------------------------------------------------------ one frame of footwork
   step(o, d, ang, off, rch, ring, dt) {
     const m = this.m, S = this.S, D = this.b.d, G = this.G, R = m.R, t = this.t; let hd = ang, pace = 0, guard = ang, quick = 4;
     if (o.breathOn && d < 1.4 * rch && off < 1 && m.cd.bite <= 0.1 && (this.ph === 'back' || this.ph === 'circle' || this.ph === 'hold') && t > T(D, 'read', 0.45)) this.run(o, 'snap');   /* fire at arm's length: the jaws shut that throat */
     /* it is down: no more dancing. Go to it, tear at it, swallow it if the jaws are wide enough */
-    if (o.downed > 0.25 && d < 16 * R) { if (this.ph !== 'finish') { this.set('finish'); this.brT = 0; this.glowT = this.fireT = 0; }
+    if ((o.downed > 0.25 || headless(o)) && d < 16 * R) { if (this.ph !== 'finish') { this.set('finish'); this.brT = 0; this.glowT = this.fireT = 0; }
       if (m.lvl.dash && m.cd.dash <= 0 && d > 3.5 * R && off < 0.4 && Math.random() < 3 * dt) m.cast('dash'); if (d < rch && off < 0.8 && m.cd.bite <= 0 && !m.wind) m.windup('bite', 0.12); if (m.lvl.breath && m.heat > 0.08 && m.heatLock <= 0 && off < 0.5 && d > 0.8 * rch) { m.in.breath = true; this.b.breathHold = true; m.faceYaw = ang; } this.h = ang; this.pace = 1; m.in.x = Math.sin(ang); m.in.z = Math.cos(ang); m.guardYaw = undefined; m.duelAt = ang; return; }
     if (this.ph === 'finish') { this.rest = 0.3; this.out(o); }   /* it is getting up: make room, it wakes up angry */
     const down = o.downed > 0.4, openUp = down || o.stun > 0.25;
+    this.hurtLimb(o, d, ang, dt);
     /* crowded: a whirl or a stomp makes room; whoever walks into its reach is met by a bite timed on the approach (stop short of it and the bite is wasted) */
     const coming = o.dashT > 0 || -(o.vx * Math.sin(ang) + o.vz * Math.cos(ang)) > 0.6 * o.speed(), calm = !coming && (d > 1.15 * rch || (this.ph === 'approach' || this.ph === 'stare') && this.fresh(o));   /* standing off is no attack: the reflexes below wait until it really comes */
     if (!calm && this.ph !== 'strike' && this.ph !== 'tell' && this.ph !== 'recover' && this.ph !== 'evade' && (this.ph !== 'commit' || this.big === 'snap') && !m.wind && d < 1.9 * rch) {

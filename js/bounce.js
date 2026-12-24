@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { LO } from './model_fx.js';
 import { PLAT } from './world.js';
+import { skinK, skinPatch } from './skinlight.js';   /* the monsters' skin */
 
 const NL = 5, A0 = 0.26, A1 = 0.76, HS = [];                       /* the heights: 1.5, 9, 25, 58, 131 m above the pavement; layer = (ln(1 + h / 5) - A0) / A1 */
 for (let i = 0; i < NL; i++) HS.push(5 * (Math.exp(A0 + A1 * i) - 1));
@@ -15,7 +16,7 @@ const NA = 12, STEP = [1, 2, 3.2, 5, 8, 12.5, 19];           /* directions, and 
 const GAIN = { day: 4, sunset: 6, night: 1.6 }, WARM = [1.0, 0.72, 0.42];   /* the colour of window light */
 const SKYMIN = { day: 0.8, sunset: 0.75, night: 0.85 };             /* what is left of the sky's light where no sky is seen */
 /* mean colour of a facade tile, times the building's own colour (linear) */
-const FACC = { brick: [0.5, 0.25, 0.17], siding: [0.62, 0.6, 0.55], concrete: [0.55, 0.52, 0.47], punch: [0.5, 0.48, 0.45], ribbon: [0.42, 0.44, 0.46], deco: [0.55, 0.48, 0.38], stone: [0.55, 0.49, 0.4], glassG: [0.22, 0.36, 0.34], glassB: [0.2, 0.3, 0.42] };
+const FACC = { brick: [0.5, 0.25, 0.17], siding: [0.62, 0.6, 0.55], clap: [0.7, 0.68, 0.62], concrete: [0.55, 0.52, 0.47], punch: [0.5, 0.48, 0.45], ribbon: [0.42, 0.44, 0.46], deco: [0.55, 0.48, 0.38], stone: [0.55, 0.49, 0.4], glassG: [0.22, 0.36, 0.34], glassB: [0.2, 0.3, 0.42] };
 const GROUND = [0.24, 0.23, 0.21], PARK = [0.1, 0.18, 0.06], ROOF = [0.2, 0.2, 0.2];
 
 export const BU = {   /* shared uniforms */
@@ -68,8 +69,9 @@ export function shadePatch(sh, K) {
   sh.fragmentShader = KHEAD + sh.fragmentShader.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
 if ( uKzE.w > 0.0 ) { vec3 kw = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz; float ks = uKzS.z * ( 1.0 - smoothstep( uKzS.x - uKzS.y, uKzS.x + uKzS.y, kw.y ) );
   reflectedLight.directDiffuse *= 1.0 - ks; reflectedLight.directSpecular *= 1.0 - ks; irradiance = irradiance * uKzS.w + uKzE.rgb * max( 0.25 + 0.5 * dot( uKzD.xyz, inverseTransformDirection( geometryNormal, viewMatrix ) ), 0.0 ); }`);
+  skinPatch(sh);
 }
-export const shadeK = () => ({ uKzS: { value: new THREE.Vector4(-1e6, 1, 0, 1) }, uKzE: { value: new THREE.Vector4(0, 0, 0, 0) }, uKzD: { value: new THREE.Vector4(0, 0, 0, 0) } });
+export const shadeK = () => ({ uKzS: { value: new THREE.Vector4(-1e6, 1, 0, 1) }, uKzE: { value: new THREE.Vector4(0, 0, 0, 0) }, uKzD: { value: new THREE.Vector4(0, 0, 0, 0) }, ...skinK() });
 const _o = { r: 0, g: 0, b: 0, dx: 0, dy: 0, dz: 0, sky: 1, sh: 0 };
 /** the volume at a point (trilinear): r g b bounced light as a share of the source, its direction, sky seen, height of the shade above sea level */
 export function bounceAt(x, y, z, o = _o) {

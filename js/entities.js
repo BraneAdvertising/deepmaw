@@ -12,6 +12,7 @@ import { Traffic } from './traffic.js'; // ---- CARS ----
 import { propFx, plantDepth, windTick, warmPlantDepth } from './model_fx.js'; // ---- P1:models ----
 
 import { landLying } from './combat_world.js';   // ---- P1:combat ----
+import { smash, wreckTick } from './wreckage.js'; import { StreetLife } from './streetlife.js';   // ---- CITY LIFE ----
 import { grabTick } from './eatfx.js';   // ---- EAT FX ---- grab -> mouth -> gulp
 const HS = 16; // hash cell size
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -19,7 +20,11 @@ const _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();   // ---- P1:comb
 const _vm = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _fr = new THREE.Frustum();
 
 const _bp = { x: 0, y: 0, z: 0 };
-const litC = (c, e) => { if (e.lit) c.r += 2 * e.lit; return c; };   /* ---- NIGHT ---- the room-lit flag rides in the instance colour's red (see model_fx.js COLOR_VERT) */
+const litC = (c, e) => { if (e.lit) c.r += 2 * e.lit; if (e.dent) c.b += 2 * e.dent; if (e.pose) c.g += 2 * e.pose; /* CITY LIFE: 1 .. 3 crumpled, 4 .. 7 bent (model_fx.js) */ return c; };
+/* CITY LIFE: no two cars leave the factory in one colour: a few steps of brightness and warmth, which also seeds each vehicle's dirt, dents and livery in the shader */
+const jit = (t, id) => { const h = Math.imul(id * 2654435761 >>> 0, 1597334677) >>> 0, a = (h & 15) - 8, b = ((h >>> 5) & 7) - 4, q = (v, d) => Math.max(0, Math.min(254, v + d)); return (q((t >> 16) & 255, a + b) << 16) | (q((t >> 8) & 255, a) << 8) | q(t & 255, a - b); };   /* ---- NIGHT ---- the room-lit flag rides in the instance colour's red (see model_fx.js COLOR_VERT) */
+/* CITY LIFE: kinds whose shadow is moved like themselves: plants in the wind, crumpled cars, bent poles */
+const ownShadow = (k) => !!(k.geo.userData.leafy || k.cat === 'vehicle' || k === KINDS.lamp || k === KINDS.trafficlight || k === KINDS.powerpole || k === KINDS.antenna);
 export class Entities {
   constructor(group, world, city, fx) {
     initKinds(); this.group = group; this.world = world; this.city = city; this.fx = fx;
@@ -34,8 +39,9 @@ export class Entities {
     this.projectiles = [];
     // visible-set mode (mobile): the per-kind master InstancedMesh stays a CPU-side store (not in the scene); cull() copies only the instances
     // that are inside the frustum, closer than the fog distance and large enough on screen into a small per-kind "view" InstancedMesh each frame.
-    this.view = false; this.entShadow = true; this.cullStats = { total: 0, shown: 0, kinds: 0 };
+    this.view = false; this.entShadow = true; this.lodK = city && city.cfg && city.cfg.rich ? 0.62 : 1; /* CITY LIFE: how early the plain models take over (high levels: later) */ this.cullStats = { total: 0, shown: 0, kinds: 0 };
     this.game = null; this.traffic = new Traffic(this); // ---- CARS ---- traffic simulation (js/traffic.js); game is set by Game.build so it can reach audio / hud
+    this.life = new StreetLife(this, world, city);   /* CITY LIFE: contact shadows, grass, pigeons, steam */
     // ---- CITY ---- lazy interiors: buildings whose upper sections were just opened (see Building.dirtySec) wait here to get their floors furnished within a frame or two
     this.needFurn = new Set(); this.furnMinR = 0;
   }
@@ -47,18 +53,18 @@ export class Entities {
     const cap = this.capHint[k.name] ? Math.ceil(this.capHint[k.name] * 1.2 + 64) : (k.group === 'person' ? 900 : k.name === 'rubble' ? 1500 : 4000);
     const mesh = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), cap); /* SEALIFE: k.mat, a kind's own material (js/sealife.js) */ mesh.count = 0; mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.setColorAt(0, _c.set(0xffffff)); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    mesh.castShadow = k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) mesh.customDepthMaterial = plantDepth(); /* SURFACES */ mesh.receiveShadow = true; if (!this.view) this.group.add(mesh);
+    mesh.castShadow = k.size >= 2.2 && !k.furn && !k.mat; if (ownShadow(k)) mesh.customDepthMaterial = plantDepth(); /* SURFACES */ mesh.receiveShadow = true; if (!this.view) this.group.add(mesh);
     if (k.cullR === undefined) { const g = k.geo; if (!g.boundingSphere) g.computeBoundingSphere(); k.cullR = g.boundingSphere.center.length() + g.boundingSphere.radius; }
     // rad / vis: per-slot cull radius (world units) and "was visible last frame" flag, kept in typed arrays so cull() never has to touch the entity objects of the ~90 % it rejects
-    k.batch = { mesh, list: [], cap, dirty: false, cdirty: false, view: null, vcap: 0, rad: new Float32Array(cap), vis: new Uint8Array(cap) }; return k.batch;
+    k.batch = { mesh, list: [], cap, dirty: false, cdirty: false, view: null, vcap: 0, viewF: null, fcap: 0, far: k.geoFar ? new Uint8Array(cap) : null, rad: new Float32Array(cap), vis: new Uint8Array(cap) }; return k.batch;
   }
-  resetKinds() { for (const k of KIND_LIST) { if (k.batch) { this.group.remove(k.batch.mesh); k.batch.mesh.dispose(); if (k.batch.view) { this.group.remove(k.batch.view); k.batch.view.dispose(); } k.batch = null; } } }
+  resetKinds() { for (const k of KIND_LIST) { if (k.batch) { this.group.remove(k.batch.mesh); k.batch.mesh.dispose(); if (k.batch.view) { this.group.remove(k.batch.view); k.batch.view.dispose(); } this.dropFar(k.batch); k.batch = null; } } }
   // free the GPU buffers of every batch (called from Game.teardown); the CPU arrays go with the objects
   disposeAll() {
     if (Building.hooks.owner === this) { Building.hooks.owner = null; Building.hooks.expose = null; Building.hooks.beforeEat = null; } this.needFurn.clear();   // ---- CITY ----
-    for (const k of KIND_LIST) { const b = k.batch; if (!b) continue; this.group.remove(b.mesh); b.mesh.dispose(); if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; } }
+    for (const k of KIND_LIST) { const b = k.batch; if (!b) continue; this.group.remove(b.mesh); b.mesh.dispose(); if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; } this.dropFar(b); }
     RX.dispose(this); // SOCIAL: phone-flash sprites
-    this.traffic.dispose(); // ---- CARS ----
+    this.traffic.dispose(); this.life.dispose(); // ---- CARS ----
   }
   // enable/disable visible-set mode at runtime; shadow=false: instanced entities do not cast shadows (the shadow pass only sees the camera-visible view set)
   setView(on, shadow = true) {
@@ -68,17 +74,23 @@ export class Entities {
       for (const k of KIND_LIST) {
         const b = k.batch; if (!b) continue;
         if (on) { this.group.remove(b.mesh); if (b.list.length) this.ensureView(b, k, b.list.length); }
-        else { if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; b.vcap = 0; } this.group.add(b.mesh); b.dirty = b.cdirty = true; }
+        else { if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; b.vcap = 0; } this.dropFar(b); this.group.add(b.mesh); b.dirty = b.cdirty = true; }
       }
     }
-    if (on) for (const k of KIND_LIST) { const b = k.batch; if (b && b.view) b.view.castShadow = shadow && k.size >= 2.2 && !k.furn && !k.mat; }
+    if (on) for (const k of KIND_LIST) { const b = k.batch; if (b && b.view) { b.view.castShadow = shadow && k.size >= 2.2 && !k.furn && !k.mat; if (b.viewF) b.viewF.castShadow = b.view.castShadow; } }
+  }
+  /* CITY LIFE: the second visible set of a kind, drawn with its plain model (k.geoFar) where it is small on the screen */
+  dropFar(b) { if (b.viewF) { this.group.remove(b.viewF); b.viewF.dispose(); b.viewF = null; b.fcap = 0; } }
+  ensureFar(b, k, need) {
+    if (b.viewF && need <= b.fcap) return b.viewF; this.dropFar(b); const cap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), v = new THREE.InstancedMesh(k.geoFar, this.propMat, cap); v.count = 0; v.frustumCulled = false; v.visible = false;
+    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage); v.castShadow = this.entShadow && k.size >= 2.2; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); v.receiveShadow = true; v.renderOrder = PROP_ORDER; this.group.add(v); b.viewF = v; b.fcap = cap; return v;
   }
   ensureView(b, k, need) {
     if (b.view && need <= b.vcap) return b.view;
     const vcap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), old = b.view;
     const v = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), vcap); v.count = 0; v.frustumCulled = false; v.visible = false;
     v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; if (!v.material.transparent) v.renderOrder = PROP_ORDER; /* SPEED: after the houses */ this.group.add(v);
+    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; if (!v.material.transparent) v.renderOrder = PROP_ORDER; /* SPEED: after the houses */ this.group.add(v);
     if (old) { this.group.remove(old); old.dispose(); }
     b.view = v; b.vcap = vcap; return v;
   }
@@ -96,12 +108,13 @@ export class Entities {
     const a0 = P[0], b0 = P[1], c0 = P[2], d0 = P[3], a1 = P[4], b1 = P[5], c1 = P[6], d1 = P[7], a2 = P[8], b2 = P[9], c2 = P[10], d2 = P[11], a3 = P[12], b3 = P[13], c3 = P[14], d3 = P[15], a4 = P[16], b4 = P[17], c4 = P[18], d4 = P[19];
     const m2 = vm[2], m6 = vm[6], m10 = vm[10], m14 = vm[14], f1 = px > 0 ? focal / px : 1e9, f2 = px > 0 ? focal / (px * 0.8) : 1e9, usePx = px > 0;
     const W = this.world, deepY = W && W.water && camera.position.y > SEA + 0.02 ? SEA - 14 * (W.unit || 1) : -1e9;
+    const life = this.life && this.life.on && kindList === KIND_LIST ? this.life : null; if (life) life.begin();   /* CITY LIFE */
     let total = 0, shown = 0, kinds = 0; const bent = BEND.on && !!this.bent, kp = !!keep, kx = kp ? keep.x : 0, kz = kp ? keep.z : 0, kr2 = kp ? keep.r * keep.r : 0;
     for (const k of kindList) {
       const b = k.batch; if (!b) continue; const L = b.list, nL = L.length, pc = k.pxCap && px > k.pxCap ? px / k.pxCap : 1;   /* pxCap: land kinds of the sea worlds stay drawn down to that many pixels whatever the governor asks (they read as land rising in front of the hero) */
-      if (!nL) { if (b.view && b.view.visible) { b.view.visible = false; b.view.count = 0; } continue; }
+      if (!nL) { if (b.view && b.view.visible) { b.view.visible = false; b.view.count = 0; } if (b.viewF) { b.viewF.visible = false; b.viewF.count = 0; } continue; }
       const v = this.ensureView(b, k, nL), dm = v.instanceMatrix.array, dc = v.instanceColor.array, sm = b.mesh.instanceMatrix.array, sc = b.mesh.instanceColor.array, rad = b.rad, vis = b.vis;
-      let n = 0; const dy = k.mat ? deepY : -1e9;
+      let n = 0, nf = 0; const dy = k.mat ? deepY : -1e9, F = b.far, fv = F ? this.ensureFar(b, k, nL) : null, fm = F ? fv.instanceMatrix.array : null, fc = F ? fv.instanceColor.array : null, l1 = F ? focal / (k.farPx * this.lodK) : 0, bl = life && k.blob ? k.blob : null;
       for (let i = 0; i < nL; i++) {                 // position comes from the master matrix (exactly what the unculled renderer would have drawn)
         const s = i << 4, r = rad[i]; let x = sm[s + 12], y = sm[s + 13], z = sm[s + 14];
         if (y + r < dy) { vis[i] = 0; continue; }   /* SPEED: too deep to be seen from above the water */
@@ -112,14 +125,16 @@ export class Entities {
         if (!ok && kp) { const dx = x - kx, dz = z - kz; ok = dx * dx + dz * dz < kr2; }   // ---- CITY ---- shadow keep disc
         if (ok && usePx) ok = d <= L[i].size * pc * (vis[i] ? f2 : f1);
         vis[i] = ok ? 1 : 0; if (!ok) continue;
+        if (F && (F[i] = d > L[i].size * l1 * (F[i] ? 0.9 : 1) ? 1 : 0)) { const o = nf * 16, s3 = i * 3, o3 = nf * 3; for (let j = 0; j < 16; j++) fm[o + j] = sm[s + j]; fc[o3] = sc[s3]; fc[o3 + 1] = sc[s3 + 1]; fc[o3 + 2] = sc[s3 + 2]; nf++; continue; }   /* CITY LIFE */
+        if (bl && d < 70) life.blob(L[i], bl);
         const o = n * 16; for (let j = 0; j < 16; j++) dm[o + j] = sm[s + j];
         const s3 = i * 3, o3 = n * 3; dc[o3] = sc[s3]; dc[o3 + 1] = sc[s3 + 1]; dc[o3 + 2] = sc[s3 + 2]; n++;
       }
-      total += nL; shown += n; if (n) kinds++;
+      total += nL; shown += n + nf; if (n || nf) kinds++; if (F) { fv.count = nf; fv.visible = nf > 0; if (nf) { const im = fv.instanceMatrix, ic = fv.instanceColor; im.clearUpdateRanges(); im.addUpdateRange(0, nf * 16); im.needsUpdate = true; ic.clearUpdateRanges(); ic.addUpdateRange(0, nf * 3); ic.needsUpdate = true; } }
       v.count = n; v.visible = n > 0;
       if (n) { const im = v.instanceMatrix, ic = v.instanceColor; im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; ic.clearUpdateRanges(); ic.addUpdateRange(0, n * 3); ic.needsUpdate = true; }
     }
-    const cs = this.cullStats; cs.total = total; cs.shown = shown; cs.kinds = kinds;
+    if (life) life.end(camera); const cs = this.cullStats; cs.total = total; cs.shown = shown; cs.kinds = kinds;
   }
 
   // ---------- spatial hash ----------
@@ -137,9 +152,9 @@ export class Entities {
     const k = KINDS[name]; if (!k) return null; const b = this.batch(k); if (b.list.length >= b.cap) return null;
     const s = o.s ?? 1;
     const e = { id: this.nextId++, k, x, y, z, yaw: o.yaw ?? 0, s, sx: 1, sy: 1, sz: 1, oy: 0, pitch: 0, roll: 0, size: k.size * s, r: k.radius * s, mass: k.mass * s * s * s, cat: k.cat, alive: true, slot: b.list.length, hk: null, hi: 0, di: -1, state: 0, abs: null, phys: null, bld: o.bld || null, cell: o.cell || null, spec: o.spec || null, lit: k.glow ? 0 : (o.lit | 0) /* ---- NIGHT ---- 1 / 2: stands in a lit room (model_fx.js PROP_FX.room) */ };
-    b.list.push(e);
-    const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = tint;
-    b.mesh.setColorAt(e.slot, litC(_c.set(tint), e)); b.cdirty = true;
+    if (o.mk) e.mass *= o.mk; if (o.stand) e.stand = o.stand; /* CITY LIFE */ b.list.push(e);
+    const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = k.cat === 'vehicle' && !k.tier ? jit(tint, e.id) : tint;
+    b.mesh.setColorAt(e.slot, litC(_c.set(e.tint), e)); b.cdirty = true;
     if (k.dynScale) { e.size *= o.dscale || 1; e.mass *= (o.dscale || 1) ** 3; }
     this.write(e); b.mesh.count = b.list.length;
     this.hashAdd(e);
@@ -149,13 +164,13 @@ export class Entities {
       e.ai = o.walk || o.area ? 'walker' : o.drive ? (k.ai === 'tank' ? 'tank' : 'car') : k.ai; if (k.ai === 'animal' || k.ai === 'crab') e.ai = k.ai;
       if (k.ai === 'walker') e.ai = 'walker';
       e.walk = o.walk || null; e.area = o.area || null; e.drive = o.drive || null; e.boat = o.boat || null; e.swim = o.swim || null; e.heading = this.rng.range(0, TAU); e.phase = this.rng.range(0, 100);
-      e.spd = (k.speed || 1) * this.rng.range(0.8, 1.15) * Math.min(1, Math.pow(s, 0.6)); e.acc = 0;
+      e.spd = (k.speed || 1) * this.rng.range(0.8, 1.15) * Math.min(1, Math.pow(s, 0.6)); e.acc = 0; if (o.walk && o.walk.v) e.spd = o.walk.v;   /* CITY LIFE: people who walk together keep step */
       // ---- SMALL START ---- a scaled-down instance (s < 1: a 0.25 crab / fish) is slower than a full-size one, and so slower than a hatchling
       e.fixedY = o.indoorY ?? null; e.indoor = !!o.indoor;
       if (e.ai === 'whale' || e.boat || e.swim) e.ai = e.boat ? 'boat' : (k.ai === 'whale' ? 'whale' : k.ai === 'jelly' ? 'jelly' : 'fish');
       e.di = this.dyn.length; this.dyn.push(e);
     }
-    if (e.drive && this.traffic) this.traffic.adopt(e); // ---- CARS ---- driving vehicles are simulated by traffic.js (they leave the dyn list once placed)
+    if (e.drive && this.traffic) { this.traffic.adopt(e); if (KINDS.bike === k && e.veh) this.pose(e, 1); /* CITY LIFE: the rider sits on it while it drives */ } // ---- CARS ---- driving vehicles are simulated by traffic.js (they leave the dyn list once placed)
     this.count++;
     return e;
   }
@@ -166,9 +181,14 @@ export class Entities {
     if (e.cg) _s.set(0, 0, 0); else _s.set(sc * e.sx, sc * e.sy, sc * e.sz); _m.compose(_p, _q, _s); b.mesh.setMatrixAt(e.slot, _m); b.dirty = true;
     b.rad[e.slot] = k.cullR * sc * Math.max(e.sx, e.sy, e.sz); if (e.cg) this.carry(e);
   }
+  /** CITY LIFE: write an entity's colour again (new tint, new damage) */
+  recolor(e) { const b = e.k.batch; if (b && e.slot >= 0 && b.list[e.slot] === e) { b.mesh.setColorAt(e.slot, litC(_c.set(e.tint), e)); b.cdirty = true; } }
+  /** knock a vehicle (1 .. 3) or a pole (4 .. 7) about; never repairs it */
+  pose(e, p) { if ((e.pose | 0) !== p) { e.pose = p; this.recolor(e); } }   /* what a person does with arms and legs (model_fx.js) */
+  hurtLook(e, lv) { if (lv > (e.dent | 0)) { e.dent = lv; this.recolor(e); } }
   removeInstance(e) {
     const b = e.k.batch; if (!b || !b.list || e.slot < 0 || b.list[e.slot] !== e) { e.slot = -1; return; } /* not in this batch (it went with an old world at a swap or restart): never pop someone else's slot */ const last = b.list.pop();
-    if (last !== e) { b.list[e.slot] = last; last.slot = e.slot; b.vis[e.slot] = b.vis[b.list.length]; b.mesh.setColorAt(e.slot, litC(_c.set(last.tint), last)); b.cdirty = true; this.write(last); }
+    if (last !== e) { b.list[e.slot] = last; last.slot = e.slot; b.vis[e.slot] = b.vis[b.list.length]; if (b.far) b.far[e.slot] = b.far[b.list.length]; b.mesh.setColorAt(e.slot, litC(_c.set(last.tint), last)); b.cdirty = true; this.write(last); }
     b.mesh.count = b.list.length; b.dirty = true; e.slot = -1;
   }
   remove(e) {
@@ -196,7 +216,7 @@ export class Entities {
     if (e.bld) { const a = e.bld.entities; const last = a.pop(); if (last !== e) { a[e.bi] = last; last.bi = e.bi; } e.bld = null; }
     e.abs = { mon, t: 0, dur, x: e.x, y: e.y, z: e.z, s: e.s, yaw: e.yaw }; e.alive = false; this.absorbing.push(e); this.count--;
   }
-  launch(e, vx, vy, vz, spin = 3, by = null) { if (!e.alive || e.abs) return; if (e.prox) { if (e.prox.fixed) return; this.unprox(e, true); } if (e.veh) this.traffic.release(e, true); /* ---- CARS ---- */ e.phys = { vx, vy, vz, spin }; e.top = null; e.lt = this.t; e.by = by; /* ---- P1:combat ---- by: the monster that threw it (its own throw cannot hurt it) */ e.stunned = 3; if (e.di < 0) { e.di = this.dyn.length; this.dyn.push(e); e.acc = 0; } }
+  launch(e, vx, vy, vz, spin = 3, by = null) { if (!e.alive || e.abs) return; if (e.prox) { if (e.prox.fixed) return; this.unprox(e, true); } if (e.veh) { this.traffic.release(e, true); if (e.pose) this.pose(e, 0); } /* ---- CARS ---- */ e.phys = { vx, vy, vz, spin }; e.top = null; e.lt = this.t; e.by = by; /* ---- P1:combat ---- by: the monster that threw it (its own throw cannot hurt it) */ e.stunned = 3; if (e.di < 0) { e.di = this.dyn.length; this.dyn.push(e); e.acc = 0; } }
   undyn(e) { if (e.di < 0) return; const last = this.dyn.pop(); if (last !== e) { this.dyn[e.di] = last; last.di = e.di; } e.di = -1; }
 
   // ---------- setup from city spawns ----------
@@ -207,7 +227,7 @@ export class Entities {
     let cnt = 0;
     for (const s of spawns) {
       if ((++cnt & 255) === 0) { this.prog = cnt / spawns.length; yield; }
-      const o = { yaw: s.yaw, s: s.s, tintI: s.tintI, bld: s.bld, cell: s.cell, walk: s.walk, area: s.area, drive: s.drive, boat: s.boat, swim: s.swim };
+      const o = { yaw: s.yaw, s: s.s, tintI: s.tintI, bld: s.bld, cell: s.cell, walk: s.walk, area: s.area, drive: s.drive, boat: s.boat, swim: s.swim, mk: s.mk, stand: s.stand };
       const e = this.add(s.k, s.x, s.y, s.z, o); if (!e) continue;
       if (s.parked) { e.parked = true; if (e.di >= 0) this.undyn(e); this.traffic.parked(e); } /* ---- CARS ---- parked cars never update */ if (s.whale) e.ai = 'whale';
       if (e.k.cat === 'life' && e.k.ai === 'fish') e.y = s.y;
@@ -310,7 +330,7 @@ export class Entities {
       }
       if (e.hk !== null) this.hashMove(e); this.write(e);
     }
-    this.flush();
+    this.life.update(dt, ctx); if (ctx.game) wreckTick(ctx.game, dt); this.flush();
   }
   // ---- CITY ---- far sim LOD helper (shared with the CARS / social updaters): frame-skip mask for an entity `dmin` metres from the nearest monster. 0 = every frame
   // (within 260 + 30 R), 3 = every 4th frame (up to 3x that range), 7 = every 8th beyond. The skipped time is accumulated in e.acc, so every update* already receives
@@ -322,7 +342,7 @@ export class Entities {
   updatePhys(e, dt, ctx) {
     const p = e.phys; p.vy -= 24 * dt; e.x += p.vx * dt; e.y += p.vy * dt; e.z += p.vz * dt; e.pitch += p.spin * dt; e.roll += p.spin * 0.6 * dt; e.yaw += p.spin * 0.3 * dt;
     const g = e.fixedY !== null && e.fixedY !== undefined ? e.fixedY : this.groundY(e.x, e.z);
-    if (e.y <= g) { e.y = g; if (Math.abs(p.vy) > 6 && e.size > 0.5) { p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; this.fx.dust(e.x, e.y, e.z, Math.min(3, e.size * 0.6), 3); } else { e.phys = null; e.pitch = e.roll = 0; if (e.k.ai === 'static' && !e.area && !e.walk && !e.drive && !e.boat) { this.undyn(e); if (e.size > 0.8 && ctx.game) landLying(ctx.game, e, p.vx, p.vz); /* ---- P1:combat ---- a flung pole / tree may stay lying */ } else if (e.k.ai === 'car' || e.k.ai === 'tank') this.traffic.settle(e); /* ---- CARS ---- */ } }
+    if (e.y <= g) { e.y = g; if (Math.abs(p.vy) > 6 && e.size > 0.5) { if (e.k.cat === 'vehicle' && ctx.game) smash(ctx.game, e, 1.8, 0, 0, e.by); /* CITY LIFE */ p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; this.fx.dust(e.x, e.y, e.z, Math.min(3, e.size * 0.6), 3); } else { e.phys = null; e.pitch = e.roll = 0; if (e.k.ai === 'static' && !e.area && !e.walk && !e.drive && !e.boat) { this.undyn(e); if (e.size > 0.8 && ctx.game) landLying(ctx.game, e, p.vx, p.vz); /* ---- P1:combat ---- a flung pole / tree may stay lying */ } else if (e.k.ai === 'car' || e.k.ai === 'tank') this.traffic.settle(e); /* ---- CARS ---- */ } }
     if (e.hk !== null) this.hashMove(e); this.write(e);
   }
   threatRadius(e, m) { return e.k.ai === 'car' ? 18 + m.R * 6 : e.k.ai === 'fish' ? 6 + m.R * 3 : 10 + m.R * 6; }

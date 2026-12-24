@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>DEEPMAW</title>
-<meta name="claude:search" content="DEEPMAW is a 3D kaiju game in the spirit of Katamari: rise from the ocean as a giant monster and devour a procedurally generated island city with fully furnished buildings. What you eat unlocks abilities (dash, quake stomp, heat ray, tail whirl, a charged atomic breath). Modes: a Story mode in 13 chapters with Japanese voice lines and English subtitles (it opens with a 1950s atomic test at sea, you start as a tiny sea creature dodging crabs and dogs, then outgrow the police, a hospital, the army and its secret robot, two rival monsters, the Earth, the Sun and the universe); Hunt, with Duel against a rival monster, Feast (alone against the clock), fully customizable Free Play with up to three CPU monsters and a choice of weather (rain, storm, mist), Survival (play as a person, outlast up to four growing, fighting CPU monsters, then reach the rescue helicopter); and Together, online play with a friend on another PC (a duel, or Survival co-op). Monsters can dive and swim at any depth to hide or ambush, through a sea with real depth zones and life: coral reefs and kelp forests, glowing twilight swarms, anglerfish and giant squid, vent fields and trench creatures. The title screen is a live underwater scene where DEEPMAW circles in the dark. Every ending plays a short skippable cut-scene: swallowing the last rival, being devoured, escaping by helicopter, or eating the whole universe. Plays with mouse and keyboard, touch, or a gamepad.">
+<meta name="claude:search" content="DEEPMAW is a 3D kaiju game: rise from the ocean as a giant monster and devour a procedurally generated island city with fully furnished buildings. What you eat unlocks abilities (dash, quake stomp, heat ray, tail whirl, a charged atomic breath). Modes: a Story mode in 13 chapters with Japanese voice lines and English subtitles (it opens with a 1950s atomic test at sea, you start as a tiny sea creature dodging crabs and dogs, then outgrow the police, a hospital, the army and its secret robot, two rival monsters, the Earth, the Sun and the universe); Hunt, with Duel against a rival monster, Feast (alone against the clock), fully customizable Free Play with up to three CPU monsters and a choice of weather (rain, storm, mist), Survival (play as a person, outlast up to four growing, fighting CPU monsters, then reach the rescue helicopter); and Together, online play with a friend on another PC (a duel, or Survival co-op). Monsters can dive and swim at any depth to hide or ambush, through a sea with real depth zones and life: coral reefs and kelp forests, glowing twilight swarms, anglerfish and giant squid, vent fields and trench creatures. The title screen is a live underwater scene where DEEPMAW circles in the dark. Every ending plays a short skippable cut-scene: swallowing the last rival, being devoured, escaping by helicopter, or eating the whole universe. Plays with mouse and keyboard, touch, or a gamepad.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#02080e">
 <style>
@@ -48,6 +48,7 @@ button,.mode,.seg button,.linkbtn,input[type=range]{touch-action:manipulation}
 .ico{display:block;width:1em;height:1em;fill:currentColor}
 body:not(.touch) .touch-only{display:none!important}
 body.touch .kb-only{display:none!important}
+body.touch .nt{display:none!important}   /* mouse and stick settings: not on a touch screen */
 body:not(.pad) .pad-only{display:none!important}
 .netcode{font-family:var(--disp);font-weight:900;font-style:italic;font-size:40px;letter-spacing:.22em;color:var(--acc);text-shadow:var(--ol)}
 #menu input.netin{font-size:30px;letter-spacing:.3em;text-transform:uppercase;width:8.2em;font-weight:900}
@@ -170,6 +171,7 @@ body.touch .mn-row{grid-template-columns:96px minmax(0,1fr)}
 .seg.pick button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 4px 6px;min-width:62px}.seg.pick canvas{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2a3d44,#0a1114 70%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}.seg.pick button.on canvas{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),0 0 10px rgba(159,247,255,.65)}.seg.pick span{font-size:14px;line-height:1}
 .seg.sm button{padding:4px 8px 5px;font-size:13px;min-width:50px}
 .seg button:hover{filter:brightness(1.25)}
+body[data-stage="0"] .overlay .seg button:not(.on){background:linear-gradient(180deg,#fffdf6,#f1dfba);color:var(--ink)}   /* the hatchling's pale menus: grey on black was unreadable */
 .seg button.on{background:linear-gradient(180deg,#eaffff 0,var(--acc) 30%,#12a0be 100%);color:#04161c;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 0 rgba(0,0,0,.2),0 1px 0 rgba(0,0,0,.5);transform:translateY(2px)}
 .fld.rv{padding:9px;border:3px dashed var(--bone3);border-radius:10px;gap:6px;background:rgba(0,0,0,.2)}
 .hint{font-size:12px;font-weight:600;line-height:1.35;color:var(--ink2);margin-top:2px}
@@ -201,6 +203,9 @@ body[data-stage="0"] .btn{background:linear-gradient(180deg,#fff,#ffe2b0);color:
 #end.defeat h2{color:#ff4a36;text-shadow:var(--ol),0 7px 0 #4a0500,0 0 46px rgba(255,60,40,.75)}
 #end.time h2{color:#ffb23c;text-shadow:var(--ol),0 7px 0 #5a2c00,0 0 46px rgba(255,160,50,.7)}
 #e-msg{text-align:center;color:var(--ink);font-size:19px;font-weight:700}
+/* the buttons are always on the screen, however long the list above them is (at 1280x720 "Next chapter" was below the edge of the card); a low window gets a smaller title */
+body:not(.touch) #end .card .row{position:sticky;bottom:-24px;margin:0 -30px -24px;padding:12px 30px 24px;background:linear-gradient(180deg,rgba(22,16,12,0),var(--plate2) 26%);z-index:2}
+@media (max-height:860px){body:not(.touch) #end h2{font-size:clamp(34px,7.4vh,60px);margin:0}body:not(.touch) #end .card{gap:9px;padding-top:18px;max-width:min(92vw,760px)}body:not(.touch) #e-msg{font-size:17px}body:not(.touch) #e-stats{gap:2px 20px;margin:2px 0;padding:9px 14px}body:not(.touch) #e-stats div:not(.sc){font-size:15.5px;padding:3px 0}}
 #e-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;margin:6px 0;padding:12px 14px;border-radius:8px;border:3px solid var(--edge);background:rgba(0,0,0,.32);box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
 #e-stats div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px dotted rgba(201,179,131,.3);padding:4px 0;font-size:17px}
 #e-stats span{color:var(--ink2);font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}#e-stats b{color:var(--bone);font-weight:900;text-align:right}
@@ -376,6 +381,10 @@ body[data-stage="0"] #h-map{border-color:#fff}
 #h-feed div{animation:feedin .28s cubic-bezier(.2,1.6,.4,1);color:#fff6dc;transition:opacity .6s,transform .6s;--edge:#070403}
 #h-feed div::before{content:'';display:inline-block;width:0;height:0;border-left:6px solid rgba(0,0,0,0);border-right:6px solid rgba(0,0,0,0);border-top:12px solid var(--acc);margin-right:7px;transform:translateY(1px)}
 #h-feed div.out{opacity:0;transform:translateX(-10px)}
+/* a story chapter on a PC: the checklist is open on the left, so the top panel only names the chapter (phones fold the list to one line and keep the counter) */
+body.story-on:not(.touch) #h-timer,body.story-on:not(.touch) #h-top .bar,body.story-on:not(.touch) #h-pct{display:none}body.story-on:not(.touch) #h-top{min-width:0;padding:12px 18px 7px;gap:2px}
+body.story-on:not(.touch) #h-feed{left:calc(var(--story-r,336px) + 16px);top:200px}   /* beside the story's checklist, not over it and the frenzy panel under it */
+body.story-on:not(.touch) #f-chain{left:calc(var(--story-r,336px) + 16px);top:384px}body.story-on:not(.touch) #f-band{padding-top:122px}   /* the wrecking spree goes under the feed, the big words under the DIGESTING chip */
 @keyframes feedin{from{transform:translateX(-22px) scale(1.3);opacity:0}}
 #h-toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:90vw}
 .toast{text-align:center;animation:tin .4s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s,transform .5s}
@@ -524,7 +533,7 @@ body.touch .btn{min-height:48px;font-size:16px;padding:9px 14px 11px}
 body.touch #help .card .row,body.touch #end .card .row{position:sticky;bottom:-16px;margin:0 -18px -16px;padding:10px 18px 16px;background:linear-gradient(180deg,rgba(22,16,12,0),var(--plate2) 30%)}
 body.touch .help p{font-size:15px}
 body.touch .help-g{font-size:15px;gap:6px 12px}
-body.touch .help-g.tg{grid-template-columns:minmax(80px,auto) 1fr}body.touch .help-g.tg span:nth-child(odd){color:var(--acc);font-weight:900}
+body.touch .help-g.tg{grid-template-columns:minmax(80px,auto) 1fr}body.touch .help-g.tg span:nth-child(odd){color:var(--acc);font-weight:900}body.touch[data-stage="0"] #pause .help-g.tg span:nth-child(odd){color:#0b6781}
 body.touch #e-msg{font-size:16px}
 body.touch #e-stats div{font-size:15px}
 @media (orientation:landscape){
@@ -781,6 +790,9 @@ body.nk-back #c{transition:filter 1.3s ease-in}
       <div class="mn-set">
         <div class="mn-row"><span>Graphics</span><div class="seg" id="m-q" data-name="q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium" class="on">Medium</button><button type="button" data-v="high">High</button></div></div>
         <div class="mn-row"><span>Volume</span><input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></div>
+        <div class="mn-row nt"><span>Look speed</span><input type="range" id="m-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"></div>
+        <div class="mn-row nt"><span>Look up / down</span><div class="seg" id="m-inv"><button type="button" data-v="0" class="on">Normal</button><button type="button" data-v="1">Inverted</button></div></div>
+        <div class="mn-row nt"><span>Window</span><div class="seg" id="m-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Fullscreen</button></div></div>
         <div class="mn-row"><span>Picture</span><div class="seg" id="m-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div></div>
         <div class="mn-row"><span>Gore</span><div class="seg" id="m-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div></div>
         <div class="mn-row"><span>Frame rate</span><div class="seg" id="m-fps"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">Show</button></div></div>
@@ -794,9 +806,10 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 </div>
 
 <div id="pause" class="overlay hidden"><div class="card"><h2>PAUSED</h2>
-  <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
+  <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn hidden" id="p-check">Last checkpoint</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
   <div class="row"><button class="btn" id="p-mute">Sound: ON</button><span class="hapw unitw"><span>Units</span><div class="seg" id="p-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></span></div>
   <div class="foot"><span>Volume</span><input type="range" id="p-vol" min="0" max="1" step="0.05" value="0.8"><span>Graphics</span><div class="seg" id="p-q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div><span>Picture</span><div class="seg" id="p-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div><span>Gore</span><div class="seg" id="p-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div><span>Frame rate</span><div class="seg" id="p-fps"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">Show</button></div></div>
+  <div class="foot nt"><span>Look speed</span><input type="range" id="p-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"><span>Up / down</span><div class="seg" id="p-inv"><button type="button" data-v="0" class="on">Normal</button><button type="button" data-v="1">Inverted</button></div><div class="seg" id="p-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Fullscreen</button></div></div>
   <div class="foot touch-only hapw" id="p-hap-wrap"><span>Vibration</span><div class="seg" id="p-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></div>
   <div class="help touch-only" style="margin-top:6px"><div class="help-g tg"><span>Left thumb</span><span>move</span><span>Right thumb</span><span>look · pinch to zoom</span><span>Tap / BITE</span><span>bite</span><span>Round buttons</span><span>powers (appear as you eat) · hold BREATH</span></div></div>
   <div class="help kb-only" style="margin-top:6px"><div class="help-g"><span><kbd>WASD</kbd></span><span>move</span><span><kbd>Mouse</kbd></span><span>look · <kbd>Wheel</kbd> zoom</span><span><kbd>LMB</kbd> / <kbd>J</kbd></span><span>bite</span><span><kbd>Q</kbd> atomic breath · <kbd>Shift</kbd> dash · <kbd>Space</kbd> stomp</span><span>(when unlocked)</span><span><kbd>E</kbd> tail whirl · <kbd>F</kbd>/<kbd>RMB</kbd> heat ray</span><span>(when unlocked)</span></div></div>
@@ -804,7 +817,7 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 </div></div>
 
 <div id="end" class="overlay hidden"><div class="card"><h2 id="e-title">VICTORY</h2><div id="e-msg"></div><div id="e-stats"></div>
-  <div class="row"><button class="btn pri hidden" id="e-next">Next chapter</button><button class="btn pri" id="e-again">Play again</button><button class="btn" id="e-menu">Main menu</button></div></div></div>
+  <div class="row"><button class="btn pri hidden" id="e-next">Next chapter</button><button class="btn pri hidden" id="e-check">From the last checkpoint</button><button class="btn pri" id="e-again">Play again</button><button class="btn" id="e-menu">Main menu</button></div></div></div>
 
 <div id="help" class="overlay hidden"><div class="card help"><h2>HOW TO PLAY</h2>
   <p>You are a monster from the deep sea. <b>Touch anything smaller than you and you eat it</b>, just by walking into it, and you grow. Things more than about <b>1.25 times your size</b> block your way; things far smaller than you are simply crushed and give nothing. Biting chunks out of buildings opens them up, and while you are small enough you can walk inside. Floors with nothing under them fall in.</p>
@@ -827,6 +840,7 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 
 <div id="loading"><div class="logo" role="img" aria-label="DEEPMAW"><svg class="logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-10 -64 554 174" role="img" aria-label="DEEPMAW"><defs><radialGradient id="lgm2"><stop offset="0" stop-color="#f2feff"/><stop offset=".16" stop-color="#bff7ff"/><stop offset=".32" stop-color="#56e3ff" stop-opacity=".55"/><stop offset=".62" stop-color="#1aa8cc" stop-opacity=".16"/><stop offset="1" stop-color="#0a6f8c" stop-opacity="0"/></radialGradient></defs><g fill="#ece5d3" fill-rule="evenodd"><path transform="translate(0.00 0.00) scale(1)" d="M0 0H38C56 0 66 11 66 30V70C66 89 56 100 38 100H0ZM25 22H34C39 22 41 25 41 31V69C41 75 39 78 34 78H25Z"/><path transform="translate(73.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(132.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(191.00 0.00) scale(1)" d="M0 0H38C55 0 62 10 62 28V36C62 54 55 64 38 64H25V100H0ZM25 21H34C38 21 39 24 39 28V36C39 40 38 43 34 43H25Z"/><path transform="translate(260.00 0.00) scale(1)" d="M0 0H28L44 50L60 0H88V100H64V46L52 84H36L24 46V100H0Z"/><path transform="translate(355.00 0.00) scale(1)" d="M20 0H52L72 100H48L45 82H27L24 100H0ZM30 62H42L36 30Z"/><path transform="translate(434.00 0.00) scale(1)" d="M0 0H24L31 54L40 0H60L69 54L76 0H100L84 100H60L50 50L40 100H16Z"/></g><g class="lure"><path d="M272.0 0C270.0 -40 244.0 -64 224.0 -54C222.0 -52 222.0 -48 222.0 -30" fill="none" stroke="#ece5d3" stroke-width="2.6" stroke-linecap="round" opacity=".62"/><circle class="lure-halo" cx="222.0" cy="-24" r="27" fill="url(#lgm2)"/><circle cx="222.0" cy="-24" r="6.2" fill="#effdff"/></g></svg></div><div id="l-bar"><i></i></div><div id="l-txt">Loading…</div><div id="l-tip"></div></div>
 
+<script type="module" src="./js/platform.js"></script>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>

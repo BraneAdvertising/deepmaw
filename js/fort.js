@@ -110,6 +110,7 @@ export class Fort extends MilSys {
     super(g, story, { alert: 0.4, firstSquad: 25, maxTroops: 24, maxSquads: 3, squadGap: 14, shotHp: 0.005, shotMass: 0.0018, fleeR: 14, spotText: 'FORT CALDER · YOU HAVE BEEN SEEN' });
     this.st = []; this.fence = null; this.burning = []; this.rubbleN = 0; this.h9 = null; this.proto = null; this.protoGen = null; this.alarmT = 0; this.armT = -99; this.lostT = 0; this.wrecked = 0;
     try { this.locate(); this.clear(); this.pad(); this.buildFence(); this.layout(); this.garrison(); } catch (e) { console.error('fort build', e); }
+    if (g.cfg.cp) { try { this.loadCheck(g.cfg.cp.sys); } catch (e) { console.error('fort check', e); } }
     try { this.protoGen = primeMonsterGen('ferrox', PROTO_SEED); } catch (e) { console.error('proto', e); this.protoGen = null; }
     this.flags.armor = this.flags.air = true; this.say('COMMAND: Fort Calder, condition red. The creature is coming ashore.');
     this.warm((tmp) => { const m = mmesh(new THREE.BoxGeometry(1, 1, 1), charMat()); tmp.add(m); if (this.fence) tmp.add(new THREE.InstancedMesh(this.fence.geometry, this.fence.material, 1)); tmp.add(new THREE.Mesh(new THREE.SphereGeometry(1), redMat())); });
@@ -180,6 +181,11 @@ export class Fort extends MilSys {
     if (type === 'hangar9') this.h9 = s;
     this.st.push(s); return s;
   }
+  /** HANGAR 9 stands between the chase camera and the hero (or the camera is in it): the whole hall is left out of the picture, as the hospital does with its walls. The camera used to stand in its dark inside and showed nothing. Never in a cut-scene */
+  between() {
+    const g = this.g, P = g.player, H = this.h9, c = g.camera.position; if (!P || (g.cine && g.cine.active)) return false; const cs = Math.cos(H.yaw), sn = Math.sin(H.yaw), hw = H.M.W / 2 + 1, hd = H.M.D / 2 + 2, x0 = c.x - H.x, z0 = c.z - H.z, y0 = c.y - H.y, ex = P.x - H.x - x0, ez = P.z - H.z - z0, ey = P.y + 1.25 * P.R - H.y - y0;
+    for (let i = 0; i <= 8; i++) { const t = i * 0.1, x = x0 + ex * t, z = z0 + ez * t; if (y0 + ey * t < H.M.H + 1 && Math.abs(x * cs - z * sn) < hw && Math.abs(x * sn + z * cs) < hd) return true; } return false;
+  }
   /** soldiers: two at the gate, three by the barracks, a patrol along the runway */
   garrison() {
     for (const u of [-11, 11]) { const p = this.W(u, HALF - 2); const t = this.spawnTrooper(p.x, p.z, this.yawF, { st: 'guard' }); if (t) t.holdPost = true; }
@@ -194,6 +200,12 @@ export class Fort extends MilSys {
     if (s.dead || s.wrecking) return; const g = this.g;
     if (s.armored) { if (this.t - this.armT > 9) { this.armT = this.t; if (g.hud && g.hud.toast) g.hud.toast('HANGAR 9', 'Blast doors. Nothing you have can open them.', 'tier'); this.say('COMMAND: Hangar 9 is holding. Hold the creature off Hangar 9!'); } g.fx.sparks(s.x, s.y + 20, s.z, 3, 6, 0xffe0a0); return; }
     s.hp -= a; s.hitT = 0.25; if (s.hp <= 0) this.wreck(s, why);
+  }
+  /** CHECKPOINT (js/story_check.js): how many buildings of each type are down; and taking them away again before the first picture, without a bang */
+  saveCheck() { const n = {}; for (const s of this.st) if (s.dead) n[s.type] = (n[s.type] || 0) + 1; return { down: n }; }
+  loadCheck(o) {
+    const n = Object.assign({}, o && o.down); for (const s of this.st) { if (s.dead || s.armored || !(n[s.type] > 0)) continue; n[s.type]--; s.dead = s.wrecking = s.eaten = true; s.hp = 0; this.wrecked++; const e = s.ent; if (e && e.alive && !e.abs) { e.cg = null; s.root.userData.end = null; this.g.ents.remove(e); } s.root.visible = false; }
+    this.alert = Math.max(this.alert, 2.2);
   }
   onCarve(ax, ay, az, bx, by, bz, r) {
     for (const s of this.st) { if (s.dead) continue; const d = segDist(s.x, s.y + s.h * 0.45, s.z, ax, ay, az, bx, by, bz) - s.r * 0.9; if (d < r) s.acc += 0.06 * r * (1 - 0.6 * clamp(d / Math.max(1, r), 0, 1)); }
@@ -243,6 +255,7 @@ export class Fort extends MilSys {
         if (s.M.lamp) s.M.lamp.visible = (this.t * 1.3) % 1 < 0.5;
       } else if (s.fall > 0 && s.fall < 1) { s.fall = Math.min(1, s.fall + dt * 0.7); const f = ease(s.fall); s.root.scale.y = 1 - 0.72 * f; s.root.rotation.z = s.tilt * f; if (s.M.turn) s.M.turn.rotation.x = 0.9 * f; }
     }
+    if (this.h9) this.h9.root.visible = !this.between();
     if (this.h9 && this.h9.M.lamps) for (const l of this.h9.M.lamps) l.visible = (this.t * 1.1) % 1 < 0.55;
     for (let i = this.burning.length - 1; i >= 0; i--) { const b = this.burning[i]; b.t -= dt; b.k -= dt; if (b.k <= 0) { b.k = 0.25; const s = b.s, a = Math.random() * Math.PI * 2, rr = Math.random() * s.r * 0.8; g.fx.fire(s.x + Math.sin(a) * rr, s.y + s.h * 0.25, s.z + Math.cos(a) * rr, 1.2 + s.r * 0.12, 2); if (Math.random() < 0.4 && g.fx.smokeCol) g.fx.smokeCol(s.x, s.y + s.h * 0.5, s.z, 2 + s.r * 0.2, 1); } if (b.t <= 0) this.burning.splice(i, 1); }
     /* the fence: segments you walk through fall over */

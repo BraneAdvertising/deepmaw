@@ -74,7 +74,7 @@ export class Model {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.f, 4));
-    for (let i = 0; i < this.f.length; i += 4) if (this.f[i] >= 20) { g.userData.leafy = true; break; }   /* ---- SURFACES ---- a plant (surf 5 and up): its shadow sways with it (model_fx.js plantDepth) */
+    for (let i = 0; i < this.f.length; i += 4) if (this.f[i] >= 20 && this.f[i] < 40) { g.userData.leafy = true; break; }   /* ---- SURFACES ---- a plant (surf 5 and up): its shadow sways with it (model_fx.js plantDepth) */
     g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   }
 }
@@ -98,11 +98,14 @@ const personOld = ([shirt, pants, hair], i) => (m) => {
   m.box(0.42, 0.62, 0.24, 0, 1.1, 0, shirt); m.box(0.1, 0.6, 0.12, -0.27, 1.08, 0, shirt, { rz: 0.08 }); m.box(0.1, 0.6, 0.12, 0.27, 1.08, 0, shirt, { rz: -0.08 });
   m.sph(0.115, 0, 1.56, 0, skin, {}, 6); m.sph(0.12, 0, 1.6, -0.015, hair, { sy: 0.7 }, 6);
 };
-export const PERSON_TINTS = [0xd9453a, 0x3a7bd9, 0xe8c43a, 0x4bb36c, 0xeeeeee, 0xb04bd0, 0xf08a3c, 0x2fa7a0, 0xe86a9a, 0x7a8a9a, 0x8a5a3a, 0x34406a, 0xf4e4c0, 0x9ac84a, 0xc03048, 0x5ac0e8];
+export const PERSON_TINTS = [0x8a3a34, 0x4a6a8c, 0xb8963e, 0x5a7a5c, 0xdedcd4, 0x5c4a68, 0xa8643a, 0x3e6e70, 0xb8808c, 0x6a7078, 0x6e5440, 0x2c3650, 0xd8ccb0, 0x74804c, 0x702a38, 0x34363a];   /* CITY LIFE: what people really wear: washed, dark, a few bright ones */
 const PERSON_LOOKS = [
-  { type: 'man', skin: 0, hair: 0 }, { type: 'woman', skin: 3, hair: 2, h: 0.95 }, { type: 'office', skin: 1, hair: 1, top: 0x5a606c, legs: 0x23262d, shoe: 0x121214 },
-  { type: 'tourist', skin: 5, hair: 3, legs: 0xcdb891, h: 0.98, bag: 0x7a4a2a }, { type: 'worker', skin: 2, hair: 5, legs: 0x34455e, h: 1.02, shoe: 0x5a4022 }, { type: 'child', skin: 0, hair: 2, h: 0.74, shoe: 0xf2f2f2 }];
+  { type: 'man', skin: 0, hair: 0, build: 0.15 }, { type: 'woman', skin: 3, hair: 2, h: 0.95 }, { type: 'office', skin: 1, hair: 1, top: 0x5a606c, legs: 0x23262d, shoe: 0x121214 },
+  { type: 'tourist', skin: 5, hair: 3, legs: 0xcdb891, h: 0.98, bag: 0x7a4a2a, build: 0.7 }, { type: 'worker', skin: 2, hair: 5, legs: 0x34455e, h: 1.02, shoe: 0x5a4022, build: 0.55 }, { type: 'child', skin: 0, hair: 2, h: 0.74, shoe: 0xf2f2f2 }];
 PERSON_STYLES.forEach((st, i) => def('person' + i, 'life', (m) => person(m, PERSON_LOOKS[i], LO), { ai: 'walker', speed: 1.5, name: 'Civilian', group: 'person', build0: personOld(st, i), tint: PERSON_TINTS }));
+/* CITY LIFE: six more people for the busy pavements (js/streetlife.js): coat, hoodie, trouser suit, cap, headscarf, runner */
+const PERSON_MORE = [{ type: 'man', skin: 1, hair: 0, coat: 1, scarf: 0x7a3a30, shoe: 0x1a1614, legs: 0x22242a }, { type: 'man', skin: 2, hair: 1, hood: 1, build: -0.6, style: 'curly', legs: 0x2f3b50, shoe: 0xe4e2dc, umb: 0x7a2a28 }, { type: 'office', skin: 0, hair: 2, long: 1, h: 0.95, top: 0x7a7d84, legs: 0x2a2c33, purse: 0x5a2f22, build: -0.35, tie: 0xe8e4da, umb: 0x2a4a5a }, { type: 'man', skin: 1, hair: 4, cap: 0x3a4048, peak: 1, legs: 0x5c5040, h: 0.97, build: 0.95, face: 2 }, { type: 'man', skin: 0, hair: 4, long: 1, h: 0.9, build: 0.45, coat: 1, style: 'bun', purse: 0x2a2420, legs: 0x2c2c30, umb: 0xa88a3a }, { type: 'man', skin: 2, hair: 5, cap: 0x8a3f2c, bag: 0x3a4a3a, h: 1.05, build: -0.4, legs: 0x3a3f48 }];
+if (!LO) PERSON_MORE.forEach((L, i) => def('personB' + i, 'life', (m) => person(m, L, false), { ai: 'walker', speed: 1.5, name: 'Civilian', group: 'person', build0: personOld(PERSON_STYLES[i], i), tint: PERSON_TINTS, buildFar: (m) => person(m, L, true), farPx: 58 }));
 /* STORY people: the instanced stand-ins of the rigged figures in js/npc.js (the rig is drawn, the instance is hidden; eating, crushing and the hash work as for any person) */
 for (const [nm, label, top, legs, shoe] of [['cop', 'Police Officer', 0x2b3a5c, 0x1b2131, 0x0e0e10], ['doctor', 'Doctor', 0xf3f3ef, 0x2f3b4b, 0x2a2a2a], ['nurse', 'Nurse', 0x4fb0a6, 0x4fb0a6, 0xf2f2f2], ['medic', 'Paramedic', 0x2b4a7a, 0x1e2a3c, 0x111111], ['trooper', 'Soldier', 0x58663c, 0x4c5833, 0x2a2418]])
   def(nm, 'life', (m) => person(m, { type: 'office', skin: 1, hair: 0, top, fixedTop: top, legs, shoe }, LO), { ai: 'static', speed: 1.5, name: label, group: 'person', story: true });
@@ -136,15 +139,15 @@ const carBody = (m, L, W, H, wh) => {
   m.box(0.05, 0.12, 0.35, L / 2, wh + H * 0.24, 0.55 * W / 2 * 1.0, 0xfff2c4); m.box(0.05, 0.12, 0.35, L / 2, wh + H * 0.24, -0.55 * W / 2, 0xfff2c4);
   m.box(0.05, 0.1, 0.35, -L / 2, wh + H * 0.24, 0.55 * W / 2, 0xff2a2a); m.box(0.05, 0.1, 0.35, -L / 2, wh + H * 0.24, -0.55 * W / 2, 0xff2a2a);
 };
-def('car', 'vehicle', (m) => carBody(m, 4.3, 1.8, 1.45, 0.33), { yawOff: -Math.PI / 2, ai: 'car', speed: 11, name: 'Car', tint: [0xd23a32, 0x2f5fb8, 0xeeeeee, 0x1b1b1e, 0xb7bcc4, 0xe8c030, 0x2d8a52, 0xe07a24], massMul: 0.9 });
-def('van', 'vehicle', (m) => { carBody(m, 5.4, 2.0, 2.2, 0.38); m.box(2.8, 0.9, 1.95, -1, 1.7, 0, WHITE); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 9, name: 'Van', tint: [0xeeeeee, 0x5a7ab0, 0xe8e0c0, 0x888c92], massMul: 0.9 });
-def('bus', 'vehicle', (m) => { m.box(11.5, 2.9, 2.55, 0, 1.85, 0, 0xe6b422); m.box(11.6, 0.9, 2.56, 0, 2.3, 0, GLASS); m.box(11.6, 0.2, 2.6, 0, 3.2, 0, 0xcfd2d6); for (const x of [-3.6, 3.4]) for (const z of [-1.2, 1.2]) m.cyl(0.55, 0.55, 0.3, x, 0.55, z, TIRE, 8, { rx: Math.PI / 2 }); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 8, name: 'Bus', tint: [0xe6b422, 0x3a7ac8, 0xd24a3a, 0x3a9a5a], massMul: 0.6 });
-def('truck', 'vehicle', (m) => { m.box(2.2, 2.6, 2.5, 3.3, 1.7, 0, WHITE); m.box(0.2, 1.1, 2.3, 4.45, 2.3, 0, GLASS); m.box(6.8, 3.0, 2.6, -1.7, 2.1, 0, 0xcfd3d8); m.box(9.2, 0.35, 2.4, 0, 0.5, 0, 0x2a2a2e); for (const x of [-3.8, -2.4, 3.2]) for (const z of [-1.2, 1.2]) m.cyl(0.5, 0.5, 0.35, x, 0.5, z, TIRE, 8, { rx: Math.PI / 2 }); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 8, name: 'Truck', tint: [0xd23a32, 0x3a6ac8, 0xeeeeee, 0x2f8a4a], massMul: 0.6 });
-def('bike', 'vehicle', (m) => { m.cyl(0.32, 0.32, 0.12, 0, 0.32, 0.55, TIRE, 8, { rz: Math.PI / 2 }); m.cyl(0.32, 0.32, 0.12, 0, 0.32, -0.55, TIRE, 8, { rz: Math.PI / 2 }); m.box(0.2, 0.3, 1.0, 0, 0.7, 0, 0xd23a32); m.box(0.4, 0.06, 0.1, 0, 1.0, 0.45, 0x222222); m.box(0.18, 0.1, 0.4, 0, 0.92, -0.2, 0x222222); }, { ai: 'car', speed: 14, name: 'Motorbike', size: 1.9, tint: [0xd23a32, 0x2f5fb8, 0x1b1b1e] });
+def('car', 'vehicle', (m) => carBody(m, 4.3, 1.8, 1.45, 0.33), { yawOff: -Math.PI / 2, ai: 'car', speed: 11, name: 'Car', tint: [0x8e1f1b, 0x2a4668, 0xdcdcd8, 0x1c1d20, 0x9a9ea2, 0x4a4e52, 0x2f4a3c, 0x7a6a54], massMul: 0.9 });
+def('van', 'vehicle', (m) => { carBody(m, 5.4, 2.0, 2.2, 0.38); m.box(2.8, 0.9, 1.95, -1, 1.7, 0, WHITE); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 9, name: 'Van', tint: [0xe2e2de, 0xd8dadb, 0xe4dfcf, 0x74787c], massMul: 0.9 });
+def('bus', 'vehicle', (m) => { m.box(11.5, 2.9, 2.55, 0, 1.85, 0, 0xe6b422); m.box(11.6, 0.9, 2.56, 0, 2.3, 0, GLASS); m.box(11.6, 0.2, 2.6, 0, 3.2, 0, 0xcfd2d6); for (const x of [-3.6, 3.4]) for (const z of [-1.2, 1.2]) m.cyl(0.55, 0.55, 0.3, x, 0.55, z, TIRE, 8, { rx: Math.PI / 2 }); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 8, name: 'Bus', tint: [0xc8962a, 0x2f5a86, 0xa83a2e, 0x2f6b4a], massMul: 0.6 });
+def('truck', 'vehicle', (m) => { m.box(2.2, 2.6, 2.5, 3.3, 1.7, 0, WHITE); m.box(0.2, 1.1, 2.3, 4.45, 2.3, 0, GLASS); m.box(6.8, 3.0, 2.6, -1.7, 2.1, 0, 0xcfd3d8); m.box(9.2, 0.35, 2.4, 0, 0.5, 0, 0x2a2a2e); for (const x of [-3.8, -2.4, 3.2]) for (const z of [-1.2, 1.2]) m.cyl(0.5, 0.5, 0.35, x, 0.5, z, TIRE, 8, { rx: Math.PI / 2 }); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 8, name: 'Truck', tint: [0x9c2a22, 0x2c4c7c, 0xdadad6, 0x2c5a3c], massMul: 0.6 });
+def('bike', 'vehicle', (m) => { m.cyl(0.32, 0.32, 0.12, 0, 0.32, 0.55, TIRE, 8, { rz: Math.PI / 2 }); m.cyl(0.32, 0.32, 0.12, 0, 0.32, -0.55, TIRE, 8, { rz: Math.PI / 2 }); m.box(0.2, 0.3, 1.0, 0, 0.7, 0, 0xd23a32); m.box(0.4, 0.06, 0.1, 0, 1.0, 0.45, 0x222222); m.box(0.18, 0.1, 0.4, 0, 0.92, -0.2, 0x222222); }, { ai: 'car', speed: 14, name: 'Motorbike', size: 1.9, tint: [0x9a2620, 0x2a4668, 0x1b1b1e] });
 def('dinghy', 'vehicle', (m) => { m.box(1.6, 0.5, 4.2, 0, 0.3, 0, 0xe8e8e8); m.cone(0.8, 1.2, 0, 0.3, 2.6, 0xe8e8e8, 4, { rx: Math.PI / 2, sz: 0.5 }); m.box(1.3, 0.1, 0.6, 0, 0.55, 0.3, 0x8a5a2a); m.box(0.5, 0.5, 0.4, 0, 0.5, -1.9, 0x333333); }, { ai: 'boat', speed: 4, name: 'Boat', draft: 0.2 });
 def('sailboat', 'vehicle', (m) => { m.box(2.2, 0.9, 7.4, 0, 0.5, 0, 0xf4f4f4); m.cone(1.1, 2.2, 0, 0.5, 4.4, 0xf4f4f4, 4, { rx: Math.PI / 2, sz: 0.4 }); m.cyl(0.07, 0.07, 9, 0, 5, 0, 0xb0b4b8, 5); m.box(0.05, 6.8, 3.4, 0, 5.1, -1.1, 0xfafafa); m.box(0.05, 5, 2.2, 0, 4.6, 2.2, 0xe2574c); }, { ai: 'boat', speed: 3.2, name: 'Sailboat', draft: 0.4, massMul: 0.5 });
 def('fishboat', 'vehicle', (m) => { m.box(4, 2, 12.5, 0, 1.3, 0, 0x2f5f8a); m.cone(2, 3, 0, 1.3, 7.6, 0x2f5f8a, 4, { rx: Math.PI / 2, sz: 0.5 }); m.box(3.4, 0.4, 11, 0, 2.4, -0.3, 0xe8e2d0); m.box(3, 2.4, 3.2, 0, 3.7, -2.5, 0xf2f2f0); m.box(3.1, 0.7, 2.6, 0, 4.0, -2.5, GLASS); m.cyl(0.1, 0.1, 6, 0, 6, 1, 0x555555, 5); m.box(0.2, 0.2, 5, 0, 7.5, 3, 0x555555, { rx: 0.5 }); }, { ai: 'boat', speed: 3.6, name: 'Fishing boat', draft: 0.8, massMul: 0.5 });
-const containerColors = [0xc94a3a, 0x2f6aa8, 0xe0a82a, 0x3a8a5a, 0xd8d8d0, 0x7a3a8a, 0xe06a2a];
+const containerColors = [0x8a3a2c, 0x2c4c6a, 0xa8782c, 0x3c6450, 0x9c9c94, 0x5a4460, 0xa0542c];
 def('cargoship', 'vehicle', (m) => {
   m.box(28, 9, 150, 0, 4.5, 0, 0x30343a); m.cone(14, 20, 0, 4.5, 85, 0x30343a, 4, { rx: Math.PI / 2, sz: 0.33 }); m.box(28.4, 3, 150, 0, 9.5, 0, 0xb83a32);
   for (let z = -62; z < 58; z += 12.4) for (let k = 0; k < 3; k++) for (let h = 0; h < 3 - (k === 1 ? 0 : 1) + (z > 20 ? -1 : 0); h++) m.box(8.6, 2.5, 12, (k - 1) * 8.9, 12.5 + h * 2.6, z, containerColors[(Math.abs(z * 7 | 0) + k * 3 + h * 5) % containerColors.length]);
@@ -153,7 +156,7 @@ def('cargoship', 'vehicle', (m) => {
 def('tanker', 'vehicle', (m) => { m.box(30, 10, 190, 0, 5, 0, 0x2c3a50); m.cone(15, 22, 0, 5, 106, 0x2c3a50, 4, { rx: Math.PI / 2, sz: 0.33 }); m.box(30.2, 2.5, 190, 0, 10.5, 0, 0xa83a32); for (let z = -70; z < 80; z += 20) m.cyl(8, 8, 3, 0, 12.5, z, 0x777f88, 10); m.box(22, 20, 16, 0, 20, -80, 0xececea); m.box(22.4, 3, 16.4, 0, 24, -80, GLASS); }, { ai: 'boat', speed: 2.6, name: 'Tanker', draft: 3.5, massMul: 0.04 });
 
 // ---------- NATURE ----------
-const treeTints = [0xffffff, 0xe8f4d8, 0xd8e8c0, 0xf0ffe0];
+const treeTints = [0xffffff, 0xf4e8c4, 0xd4dcc4, 0xe6d8b0, 0xc8d2c0, 0xfff0d4];
 def('bush', 'nature', (m) => { m.sph(0.7, 0, 0.55, 0, 0x3f7a35, { sy: 0.8 }, 6); m.sph(0.5, 0.45, 0.4, 0.2, 0x4a8a3c, {}, 5); m.sph(0.45, -0.4, 0.4, -0.2, 0x377030, {}, 5); }, { name: 'Bush', tint: treeTints, massMul: 0.25 });
 def('tree', 'nature', (m) => { m.cyl(0.25, 0.4, 3.2, 0, 1.6, 0, 0x6b4a2c, 6); m.sph(2.4, 0, 5, 0, 0x3f8a3a, { sy: 0.85 }, 7); m.sph(1.7, 1.4, 4.1, 0.6, 0x4a9a42, {}, 6); m.sph(1.6, -1.3, 4.4, -0.7, 0x377a32, {}, 6); }, { name: 'Tree', colR: 0.48, tint: treeTints, size: 6.2, massMul: 0.28 });
 def('treeS', 'nature', (m) => { m.cyl(0.12, 0.2, 1.8, 0, 0.9, 0, 0x6b4a2c, 5); m.sph(1.3, 0, 2.8, 0, 0x5aa040, { sy: 0.9 }, 6); m.sph(0.9, 0.7, 2.3, 0.3, 0x70b050, {}, 5); }, { name: 'Tree', colR: 0.24, tint: treeTints, size: 3.4, massMul: 0.28 });
@@ -248,7 +251,7 @@ def('shopshelf', 'structure', (m) => { m.box(2.2, 1.9, 0.6, 0, 0.95, 0, 0x8a9096
 
 // ---- CARS ---- emergency / service vehicle kinds (appended last: existing kind ids stay stable). Keys match VEH in traffic.js.
 const wheels = (m, xs, z, r, w) => { for (const x of xs) for (const sz of [-1, 1]) m.cyl(r, r, w, x, r, sz * z, TIRE, 8, { rx: Math.PI / 2 }); };
-def('taxi', 'vehicle', (m) => { carBody(m, 4.3, 1.8, 1.45, 0.33); m.box(0.5, 0.18, 0.3, -0.2, 1.62, 0, 0xfff2a8); m.box(2.6, 0.07, 1.806, -0.1, 0.72, 0, 0x15151a); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 12, name: 'Taxi', tint: [0xf2c21a, 0xf2c21a, 0xe9b30f], massMul: 0.9 });
+def('taxi', 'vehicle', (m) => { carBody(m, 4.3, 1.8, 1.45, 0.33); m.box(0.5, 0.18, 0.3, -0.2, 1.62, 0, 0xfff2a8); m.box(2.6, 0.07, 1.806, -0.1, 0.72, 0, 0x15151a); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 12, name: 'Taxi', tint: [0xdaa516, 0xd9a214, 0xd09a10], massMul: 0.9 });
 def('police', 'vehicle', (m) => {
   const L = 4.5, W = 1.9, H = 1.5, wh = 0.34;
   m.box(L, H * 0.42, W, 0, wh + H * 0.2, 0, 0x15171b); m.box(L * 0.6, H * 0.22, W * 1.002, -L * 0.02, wh + H * 0.27, 0, 0xf2f4f6);
@@ -384,7 +387,10 @@ def('sandcastle', 'structure', (m) => {
 const remodel = (key, build) => { const k = KINDS[key]; if (k && !k.tier) { k.build0 = k.build; k.build = build; } };
 remodel('car', (m) => VEH.sedan(m, LO)); remodel('taxi', (m) => VEH.taxi(m, LO)); remodel('police', (m) => VEH.police(m, LO)); remodel('van', (m) => VEH.van(m, LO)); remodel('jeep', (m) => VEH.jeep(m, LO));
 if (!LO) { remodel('bus', (m) => VEH.bus(m, false)); remodel('truck', (m) => VEH.truck(m, false)); remodel('ambulance', (m) => VEH.ambulance(m, false)); remodel('firetruck', (m) => VEH.firetruck(m, false)); remodel('bike', (m) => VEH.motorbike(m, false)); }
-if (!LO) for (const key of ['lamp', 'trafficlight', 'bench', 'bin', 'hydrant', 'mailbox', 'busstop', 'kiosk', 'billboard', 'tree', 'treeS', 'bush', 'pine', 'palm']) remodel(key, PROP[key]);
+/* CITY LIFE: the same shapes with a third of the triangles, drawn where a thing is small on the screen. farPx: drawn from that many pixels of its size down */
+if (!LO) { for (const [k, f] of [['car', VEH.sedan], ['taxi', VEH.taxi], ['police', VEH.police], ['van', VEH.van], ['bus', VEH.bus], ['truck', VEH.truck]]) { KINDS[k].buildFar = (m) => f(m, true); KINDS[k].farPx = 95; } PERSON_LOOKS.forEach((L, i) => { KINDS['person' + i].buildFar = (m) => person(m, L, true); KINDS['person' + i].farPx = 58; }); }
+if (!LO) for (const key of ['lamp', 'trafficlight', 'bench', 'bin', 'hydrant', 'mailbox', 'busstop', 'kiosk', 'billboard', 'tree', 'treeS', 'bush', 'pine', 'palm']) remodel(key, (m) => PROP[key](m));
+if (!LO) for (const [key, px] of [['tree', 130], ['treeS', 110], ['bush', 80], ['pine', 130]]) { KINDS[key].buildFar = (m) => PROP[key](m, true); KINDS[key].farPx = px; }
 // ---- MODELS ---- animals with limbs, faces and coats (both detail levels; LIFE.* take LO). The coat / shell takes the instance tint, so herds and beaches are not clones.
 // side: crabs scuttle sideways (reactions.js animal()); gait: walk / trot / gallop bob for the four-legged ones.
 remodel('crab', (m) => LIFE.crab(m, LO)); remodel('hermit', (m) => LIFE.hermit(m, LO)); remodel('hopper', (m) => LIFE.hopper(m, LO)); remodel('dog', (m) => LIFE.dog(m, LO)); remodel('cow', (m) => LIFE.cow(m, LO)); remodel('sheep', (m) => LIFE.sheep(m, LO));
@@ -416,7 +422,7 @@ if (KINDS.sheep) Object.assign(KINDS.sheep, { tint: [0xffffff, 0xf2ead8, 0xe6dcc
 export const KIND_LIST = [];
 // ---- SCALE ---- per-kind geometry build split out so tier kinds (opts.tier = N) can be built lazily by js/tiers/kit.js
 export function buildKind(k) {
-  const m = new Model(); k.build(m); const g = m.geometry(); k.geo = g; k.tris = m.tris;
+  const m = new Model(); k.build(m); const g = m.geometry(); k.geo = g; k.tris = m.tris; if (k.buildFar && !LO) { const f = new Model(); k.buildFar(f); k.geoFar = f.geometry(); }   /* CITY LIFE: the plain model for the distance (Entities.cull) */
   // ---- MODELS ---- a remodelled kind keeps the simple model it replaces as build0: its bounding box still defines dims / size / radius / mass, so gameplay numbers are unchanged
   let bb = g.boundingBox; if (k.build0) { const m0 = new Model(); k.build0(m0); const g0 = m0.geometry(); bb = g0.boundingBox; g0.dispose(); }
   const bx = bb.max.x - bb.min.x, by = bb.max.y - bb.min.y, bz = bb.max.z - bb.min.z;

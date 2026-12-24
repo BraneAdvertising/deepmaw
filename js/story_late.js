@@ -8,6 +8,7 @@
 import { dispH, fmtDispLen, TIERS } from './scale.js';
 import { ulen } from './units.js';   /* the Units setting */
 import { rToMass, massToR } from './util.js';
+import { Pods } from './story_pods.js';   /* chapters 10 and 11: whales and ships on the empty stretches, and a cruising speed */
 
 const LATE_IDS = ['titans', 'isles', 'world'];
 export const isLate = (ch) => !!ch && LATE_IDS.includes(ch.id);
@@ -26,7 +27,15 @@ function sizeGoal(id, R, t, text) {
     if (g.tier < t) return { ok: false, txt: '' };
     if (P.R >= R) return { ok: false, txt: L && L.id === 'world' && !killGoal.fn(st).ok ? 'kill first' : 'rising…' };   /* the re-base into the next tier ends this goal */
     return { ok: false, txt: Math.round(Math.min(1, P.R / R) * 100) + '%' };
-  } };
+  }, mk: (st) => food(st, t) };
+}
+/** the three best places to eat within reach: what fits its mouth is added up in squares of 6 R, the richest and nearest squares win, each marked at its biggest piece. "Grow to 5.91 km" in the
+ *  middle of an empty sea said nothing about where. (The nearest big piece alone led it away from an island with a whole city on it.) Only in the bigger worlds; a city is food wherever you look */
+function food(st, t) {
+  const g = st.g, P = g.player; if (!P || t < 1 || g.tier !== t || !g.ents) return []; const C = st.foodC; if (C && C.t === t && g.t - C.at < 1.6 && C.out.length && C.out.every((x) => x.e.alive && !x.e.abs)) return C.out;   /* looked up every 1.6 s (1 to 4 ms), at once when one of them has been eaten */ const lo = 0.06 * P.R, hi = Math.min(1.2 * P.R, P.maxSize), y1 = P.y + 2.3 * P.R, q = 6 * P.R, bins = new Map();
+  g.ents.query(P.x, P.z, 60 * P.R, (e) => { if (!e.alive || e.abs || e.k.sea || e.size < lo || e.size > hi || e.y > y1 || e.k.ai === 'jet' || e.k.cat === 'military') return; const k = Math.floor(e.x / q) * 4096 + Math.floor(e.z / q), b = bins.get(k); if (!b) bins.set(k, { m: e.mass, e }); else { b.m += e.mass; if (e.mass > b.e.mass) b.e = e; } });
+  const out = []; for (const b of bins.values()) { const e = b.e, d = Math.hypot(e.x - P.x, e.z - P.z), v = Math.pow(b.m, 0.6) / (d + q); if (out.length === 3 && v <= out[2].v) continue; out.push({ e, x: e.x, y: e.y, z: e.z, h: e.size, d, v }); out.sort((x, y) => y.v - x.v); if (out.length > 3) out.length = 3; }
+  st.foodC = { t, at: g.t, out }; return out;
 }
 const killGoal = { id: 'kill', text: 'Kill a rival kaiju', mk: (st) => alive(st.g).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0 })), fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
 const swallowBonus = { id: 'gulp', text: 'Swallow a rival (bonus)', optional: true, fn: (st) => { const n = heroKills(st.g); return { ok: n >= 1, txt: n >= 1 ? '' : '0/1' }; } };
@@ -50,20 +59,20 @@ export const LATE = {
     cfg: { startTier: 3, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, entrance: 'wade', rivals: [{ pal: 'gormaul', diff: 'hard', growth: 1.1 }, { pal: 'skritch', diff: 'normal', growth: 1.15 }] },
     goals: [killGoal, sizeGoal('size', 30, 3, () => `Grow to ${fmtDispLen(TIERS[3].dispH1)}: the Earth curls under your feet`), leaveGoal],
     tip: 'Only two of you can leave the Earth. Knock a rival down, then swallow it or hit it with a fully charged atomic breath, and grow until the world is a ball under your feet.',
-    done: 'Two monsters left the Earth. Only one of them will come back.',
+    done: 'Two monsters left the Earth. Nobody was left to miss them.',
   },
 };
 
 const sm = (u) => u * u * (3 - 2 * u);
 export class LateEarth {
   constructor(story) {
-    this.st = story; this.g = story.g; this.id = story.ch.id; this.got = {}; this.left = false; this.toasted = {}; this.saved = []; this.since = 99;
+    this.st = story; this.g = story.g; this.id = story.ch.id; this.got = {}; this.left = false; this.toasted = {}; this.saved = []; this.since = 99; if (this.g.cfg.cp) for (const gl of story.ch.goals) if (story.got[gl.id]) { this.toasted[gl.id] = true; if (gl.id !== 'kill' && gl.id !== 'gulp') this.got['sz_' + gl.id] = true; }   /* CHECKPOINT: what was met stays met, and is not announced again */
     const sc = this.g.scale;
     if (this.id === 'world' && sc) {   /* the hand-off into the solar system waits for a dead rival (instance override; dispose() removes it) */
       const proto = Object.getPrototypeOf(sc).canAscend; this.sc = sc;
       sc.canAscend = () => proto.call(sc) && (this.g.tier !== 3 || killGoal.fn(this.st).ok);
     }
-    if ((this.g.cfg.startTier | 0) > 0) this.spread(); this.tier = this.g.tier;
+    if ((this.g.cfg.startTier | 0) > 0) this.spread(); this.tier = this.g.tier; if (this.id !== 'titans') this.pods = new Pods(this.g);
   }
   /** chapter 10: the rivals follow the hero up the ladder. After a re-base a rival that fell behind is lifted to 0.8 of the hero's size (too big to swallow outright) and put back on the map */
   follow(minK = 0.7, why) {
@@ -99,7 +108,7 @@ export class LateEarth {
     const shots = []; const actors = { hero: g.player };
     rs.forEach((m, i) => {
       const k = 'r' + i; actors[k] = m; const key = (m.palKey || '').toLowerCase();
-      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: { from: { at: k, orbit: [0.3, 5.5, 1.5], look: { at: k, off: [0, 0.8, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 4.2, 1.1], look: { at: k, off: [0, 0.9, 0] }, fov: 42 } },
+      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: { from: { at: k, orbit: [0.3, 7, 1.7], look: { at: k, off: [0, 1.25, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 5.8, 1.3], look: { at: k, off: [0, 1.35, 0] }, fov: 43 } },
         on: [{ t: 0.3, do: 'roar', who: k }, { t: 0.4, do: 'card', title: m.name || key.toUpperCase(), sub: sub[key] || 'a rival', dur: 1.8, style: 'defeat', pos: 'low' }] });
     });
     shots.push({ dur: 2.4, blend: 0.4, ease: 'sine', timeScale: 0.7, cam: { from: { at: 'hero', orbit: [Math.PI * 0.85, 6, 2.2], look: { at: 'hero', off: [0, 1, 0] }, fov: 48 }, to: { at: 'hero', orbit: [Math.PI, 5, 1.8], look: { at: 'hero', off: [0, 1, 0] }, fov: 46 } },
@@ -109,6 +118,7 @@ export class LateEarth {
   tick(dt) {
     const st = this.st, g = this.g; if (st.done || g.ended) return;
     for (const gl of st.ch.goals) if (gl.fn && !this.toasted[gl.id] && gl.fn(st).ok) { this.toasted[gl.id] = true; if (gl.id !== 'leave') st.toast(gl); }
+    if (this.pods) this.pods.tick(dt);
     if (g.tier !== this.tier) { this.tier = g.tier; this.since = 0; if (this.id === 'isles') this.follow(); } this.since += dt;
     if (this.id === 'world' && !this.left && g.tier >= 4 && this.since > 0.8) this.left = true;
     if (this.id === 'world' && g.tier === 3 && !this.lifted && g.player && g.player.R >= 22 && heroKills(g) >= 1) { this.lifted = true; this.follow(0.7, 'to the edge of the world'); }   /* the last rival comes along to the hand-off (else the re-base leaves it behind) */   /* the hand-off happened: the outro is the step-off scene */
@@ -157,6 +167,7 @@ export class LateEarth {
     return g.cine.play({ id: 'late-stepoff', letterbox: true, skippable: true, skipAfter: 0.6, shots, drive, onEnd: () => { walk = 0; unfreeze(); } }, { actors, unit: P.R });
   }
   dispose() {
+    if (this.pods) { this.pods.dispose(); this.pods = null; }
     for (const [m, b] of this.saved) if (!m.brain) m.brain = b; this.saved = [];
     if (this.sc && Object.prototype.hasOwnProperty.call(this.sc, 'canAscend')) delete this.sc.canAscend; this.sc = null;
   }

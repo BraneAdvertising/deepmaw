@@ -8,6 +8,7 @@
 import { hash3 } from './util.js';
 import { TILE, tileUV } from './textures.js';
 import { LO } from './model_fx.js';
+import { dress } from './torn.js';   /* CITY LIFE */
 
 const C = 3, F = 3, SLAB = 0.25, ROOFT = 0.3;   /* cell size, floor height, slab thicknesses (building.js) */
 export const RIM = { on: true, quads: 0, soft: 900, hard: 2600 };   /* quads: rim quads written since the last reset (tests); per section mesh, over `soft` rim quads the bars and hanging slabs stop, over `hard` only the plain edges are drawn */
@@ -21,7 +22,7 @@ const SX = [-1, 1, 0, 0], SZ = [0, 0, -1, 1];
 const LOOK = {
   concrete: { core: [0.62, 0.59, 0.54], slab: [0.6, 0.58, 0.54], bars: 1 },
   brick: { core: [0.62, 0.36, 0.27], slab: [0.55, 0.5, 0.44], bars: 0.55 },
-  siding: { core: [0.62, 0.48, 0.34], slab: [0.5, 0.38, 0.26], bars: 0 },
+  siding: { core: [0.62, 0.48, 0.34], slab: [0.5, 0.38, 0.26], bars: 0 }, clap: { core: [0.62, 0.48, 0.34], slab: [0.5, 0.38, 0.26], bars: 0 },
   stone: { core: [0.72, 0.66, 0.55], slab: [0.6, 0.57, 0.52], bars: 0.8 },
 };
 /** broken-material colours of a building */
@@ -121,6 +122,7 @@ export class Rim {
     if (c0) { P(0, 0, 0, yT, 0, 0, 0.8); P(1, 0, 1, yT - ES[0], 0.3, 0, 0.8); P(2, 0, 1, yT - ES[0] - th, 0.3, 0.1, 0.7); P(3, 0, 0, yB, 0, 0.1, 0.7); this.quad(-ax, 0, -az, TILE.CONC, sl[0], sl[1], sl[2]); }
     if (c1) { P(0, seg, 0, yT, 0, 0, 0.8); P(1, seg, 1, yT - ES[seg], 0.3, 0, 0.8); P(2, seg, 1, yT - ES[seg] - th, 0.3, 0.1, 0.7); P(3, seg, 0, yB, 0, 0.1, 0.7); this.quad(ax, 0, az, TILE.CONC, sl[0], sl[1], sl[2]); }
     if (LO || gnd || this.n > RIM.soft) return;
+    dress(this, x, ly, z, i, bx, bz, ox, oz, ax, az, yT, yB, roof);   /* CITY LIFE: cables, pipes, curtains, furniture on the brink */
     /* steel: bars out of the broken face, bent down or up; now and then a piece of slab still hangs on them */
     const nb = this.L.bars * 2.6 * this.h(x * 3 + i, ly * 5, z * 3 + 1), ym = (yT + yB) / 2;
     for (let q = 0; q + 0.5 < nb; q++) {

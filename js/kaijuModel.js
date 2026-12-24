@@ -19,6 +19,8 @@ import { growthM } from './monsterModel.js';
 import { pickForm, takeGltf, giveGltf, sideTex, giveTex, collect } from './kaijuAssets.js';   /* phone set, shared GLB parses / side maps, freeing */
 import { kzCosmic } from './kaijuCosmic.js';   /* chapters 12-13: the space look */
 import { bitePatch } from './bitemarks.js';   /* MELEE lane: bite marks in the skin */
+import { bodyPose } from './body_pose.js';   /* BODY: limping, crawling, headless; last of all poses */
+import { bodyPatch, bodyWarm, bodyFree } from './body_draw.js';   /* BODY: missing limbs, bites and burns that take pieces out */
 import { meleePose } from './melee_pose.js';   /* MELEE lane: grapple, chomp and consume poses, after the base pose */
 import { weightPose, weightPatch } from './weight.js';   /* WEIGHT lane: springs, feet, wet skin; last of all */
 import { alivePose, aliveHands, aliveMouth } from './alive.js';   /* ALIVE lane: attention, breath, condition, acts of its own */
@@ -61,13 +63,13 @@ async function creature(sp, f) {
   c.form = form; c.f = f; c.sp = sp; c.side = {};
   if (form.minLOD) { const set = c.setLOD; c.setLOD = (L) => set(Math.max(form.minLOD, L)); c.setLOD(0); }   /* the phone set has no LOD0 meshes */
   /** give everything back: its materials and skeletons, its references on the GLB parse and the side maps (disposed by collect() once unused) */
-  c.free = () => { if (c.freed) return; c.freed = true; if (c.scene.parent) c.scene.parent.remove(c.scene); try { for (const m of c.mats) m.dispose(); c.scene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); } catch (e) { /* gone */ } for (const u of urls) giveTex(u); giveGltf(key); };
+  c.free = () => { if (c.freed) return; c.freed = true; if (c.scene.parent) c.scene.parent.remove(c.scene); try { bodyFree(c); for (const m of c.mats) m.dispose(); c.scene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); } catch (e) { /* gone */ } for (const u of urls) giveTex(u); giveGltf(key); };
   /* extra uniforms on top of the pack's shader: glow amount, hit / evolve flash, an emissive boost for other modules (star ending) */
   const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) }, ...shadeK() }; c.mats = [...mm.values()];
   for (const mat of c.mats) {
     const ob = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); bitePatch(sh, mat, c); weightPatch(sh, mat, c); shadePatch(sh, K); };
-    mat.customProgramCacheKey = () => key + '-kz3'; mat.needsUpdate = true;
+    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); bitePatch(sh, mat, c); bodyPatch(sh, mat, c); weightPatch(sh, mat, c); shadePatch(sh, K); };
+    mat.customProgramCacheKey = () => key + '-kz4'; mat.needsUpdate = true;
   }
   for (const n of ['anchor_mouth', 'anchor_chest']) c.side[n] = scene.getObjectByName(n);
   c.legL = Math.max(0.2, form.bones.hips.position[1]); const kp = form.rom_test.poses;
@@ -79,8 +81,8 @@ async function creature(sp, f) {
 /** upload the textures and compile the programs of a creature now (behind the loader, or for a prefetched form between frames) */
 async function warm(c) {
   const G = game, r = G && G.renderer; if (!r || !G.camera) return;
-  const rt = G.composer && G.composer.readBuffer, sc = G.scene;
-  try { if (rt) r.setRenderTarget(rt); const p = r.compileAsync(c.scene, G.camera, sc); if (rt) r.setRenderTarget(null); await p; } catch (e) { if (rt) r.setRenderTarget(null); /* the first frame compiles it */ }
+  const rt = G.composer && G.composer.readBuffer, sc = G.scene, un = bodyWarm(c);
+  try { if (rt) r.setRenderTarget(rt); const p = r.compileAsync(c.scene, G.camera, sc); if (rt) r.setRenderTarget(null); await p; } catch (e) { if (rt) r.setRenderTarget(null); /* the first frame compiles it */ } un();
   const seen = new Set(); const up = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); try { r.initTexture(t); } catch (e) { /* drawn later */ } } };
   for (const m of c.mats) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) up(m[k]);
   if (c.U) for (const k of MAPS) up(c.U[k] && c.U[k].value);
@@ -128,11 +130,11 @@ export async function prepKaiju(g) {
 /** one draw of the mounted creatures (every LOD and breakable shown) with the rest of the scene hidden, into the composer's buffer, behind the loader:
  *  the shadow-pass programs, morph-target and bone textures and vertex buffers are made now instead of in the first frames of play */
 function warmDraw(g, L) {
-  const r = g.renderer, sc = g.scene, rt = g.composer && g.composer.readBuffer, keep = new Set(L.map((m) => m.model.group)), hid = [], shown = [];
+  const r = g.renderer, sc = g.scene, rt = g.composer && g.composer.readBuffer, keep = new Set(L.map((m) => m.model.group)), hid = [], shown = [], undo = [];
   const lit = (o) => { let f = false; o.traverse((c) => { if (c.isLight) f = true; }); return f; };
   for (const ch of sc.children) if (ch.visible && !ch.isLight && !keep.has(ch) && !lit(ch)) { ch.visible = false; hid.push(ch); }
-  for (const m of L) { const c = m.model.kz.cur; if (c) c.scene.traverse((o) => { if (o.userData.lod !== undefined && !o.visible) { o.visible = true; shown.push(o); } }); }
-  try { r.setRenderTarget(rt || null); r.render(sc, g.camera); } finally { r.setRenderTarget(null); for (const o of hid) o.visible = true; for (const o of shown) o.visible = false; }
+  for (const m of L) { const c = m.model.kz.cur; if (c) undo.push(bodyWarm(c)); if (c) c.scene.traverse((o) => { if (o.userData.lod !== undefined && !o.visible) { o.visible = true; shown.push(o); } }); }
+  try { r.setRenderTarget(rt || null); r.render(sc, g.camera); } finally { r.setRenderTarget(null); for (const o of hid) o.visible = true; for (const o of shown) o.visible = false; for (const f of undo) f(); }
 }
 
 class Slot {
@@ -169,7 +171,7 @@ class Slot {
     const mon = this.mon, calm = !(st.eat > 0.05) && !(st.eg && st.eg.n) && !(st.roar > 0.05) && !(mon && mon.downed > 0), pz = M.mouth.z;
     if (this.pz0 === undefined || this.pzF !== c) { this.pz0 = pz; this.pzF = c; } else if (calm) this.pz0 += (pz - this.pz0) * (1 - Math.exp(-2 * dt));
     this.shift = clamp(c.mz0 - this.pz0, 0, 2.5);
-    poseKaiju(this, c, M, st, dt); alivePose(this, c, M, st, dt); meleePose(this, c, M, st, dt); weightPose(this, c, M, st, dt);   /* js/kaijuAnim.js: gait, idle, bite, eat / gulp, roar, breath, charge, hit, down, swim, wade ... */
+    poseKaiju(this, c, M, st, dt); alivePose(this, c, M, st, dt); meleePose(this, c, M, st, dt); weightPose(this, c, M, st, dt); bodyPose(this, c, M, st, dt);   /* js/kaijuAnim.js: gait, idle, bite, eat / gulp, roar, breath, charge, hit, down, swim, wade ... */
     // anchors for the game's effects (model units = R)
     c.scene.updateMatrixWorld(true); aliveHands(this, c, gR); const inv = _m.copy(M.group.matrixWorld).invert(), ms = c.side.anchor_mouth, ch = c.side.anchor_chest;   /* group space: the game scales the group by R */
     if (ms) { _v.setFromMatrixPosition(ms.matrixWorld).applyMatrix4(inv); M.mouth.x = _v.x; M.mouth.y = _v.y; M.mouth.z = _v.z; aliveMouth(this, c, inv, ms, M.mouth); }

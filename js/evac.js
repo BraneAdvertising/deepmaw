@@ -93,13 +93,22 @@ export function rotorSound(audio, key = 'evac', o = {}) {   /* SIEGE: o.lease: t
   } catch (e) { return null; }
 }
 
+/** Game.warmup, behind the loading screen: a Survival match gets its helicopter and its landing marks now, hidden far below, instead of six shader programs in the frame the clock runs out. They are drawn once in the
+ *  first frame (still black), because the shadow's programs are made only by drawing; the rescue then takes these same objects. Any other game clears what the last match left */
+export function prewarmEvac(g) {
+  const old = g._evWarm; if (old) { g._evWarm = null; for (const x of [old.H, old.Mk]) { try { if (x.grp.parent) x.grp.parent.remove(x.grp); if (x.dispose) x.dispose(); else x.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } catch (e) { /* gone */ } } }
+  if (!g.cfg || g.cfg.mode !== 'survival' || g.cfg.attract || !g.scene) return; const w = (g._evWarm = { H: buildHeli(), Mk: buildMarker(), cull: [] }); let last = null;
+  for (const x of [w.H, w.Mk]) { x.grp.position.set(0, -900, 0); x.grp.traverse((o) => { if (o.isMesh) { w.cull.push([o, o.frustumCulled]); o.frustumCulled = false; last = o; } }); g.scene.add(x.grp); }
+  if (last) last.onAfterRender = () => { last.onAfterRender = () => {}; setTimeout(() => { if (g._evWarm !== w) return; w.H.grp.visible = w.Mk.grp.visible = false; for (const [o, c] of w.cull) o.frustumCulled = c; }, 0); };
+}
+
 export class Evac {
   constructor(g, o = {}) {   /* co-op (js/coop.js): o.anchor = the survivor to land near, o.lz = the host's landing zone on the guest's PC */
     this.g = g; const P = o.anchor || g.player; this.state = 'inbound'; this.result = ''; this.left = EVAC_T; this.t = 0; this.st = 0; this.boarded = false;
     this.lz = o.lz ? { x: o.lz.x, y: o.lz.y, z: o.lz.z } : pickLZ(g, P);
     // come in from the sea side of the landing zone, high and fast
     const a0 = Math.atan2(this.lz.z, this.lz.x), ax = Math.cos(a0), az = Math.sin(a0); this.from = { x: this.lz.x + ax * FAR, z: this.lz.z + az * FAR };
-    this.H = buildHeli(); this.Mk = buildMarker(); g.scene.add(this.H.grp); g.scene.add(this.Mk.grp);
+    const w = g._evWarm; g._evWarm = null; this.H = w ? w.H : buildHeli(); this.Mk = w ? w.Mk : buildMarker(); if (w) { for (const [o, c] of w.cull) o.frustumCulled = c; this.H.grp.visible = this.Mk.grp.visible = true; } g.scene.add(this.H.grp); g.scene.add(this.Mk.grp);
     this.Mk.grp.position.set(this.lz.x, this.lz.y, this.lz.z);
     this.act = { x: this.from.x, y: this.lz.y + ALT, z: this.from.z, R: H_R, yaw: Math.atan2(this.lz.x - this.from.x, this.lz.z - this.from.z), alive: true };
     this.lzAct = { x: this.lz.x, y: this.lz.y, z: this.lz.z, R: H_R, yaw: this.act.yaw };

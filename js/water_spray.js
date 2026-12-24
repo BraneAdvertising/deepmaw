@@ -12,6 +12,7 @@
 // Sizes are world units; gravity per particle (callers scale it so a big splash takes longer, as a real big one does). No lights, no textures: the look is all in
 // the fragment shader. Water above the surface is drawn lit by the sky (never darker than the haze behind it); the camera-dependent uniforms are set just before the
 // mesh is drawn, from the camera that draws it. One program, compiled at world start through warmWater() (Game.warmup).
+import { SURF_GLSL } from './shore.js';
 import * as THREE from 'three';
 import { SEA } from './world.js';
 import { BEND, BEND_GLSL } from './bend.js';
@@ -19,7 +20,9 @@ import { BEND, BEND_GLSL } from './bend.js';
 export const DROP = 0, MIST = 1, FOAM = 2, BUB = 3, SHEET = 4, CROWN = 5, RING = 6;
 
 const VERT = `attribute vec4 aA, aB, aC, aD;   // aA: start xyz, birth time; aB: velocity xyz, life; aC: size at birth, size at death, gravity, drag; aD: kind, alpha, seed, stretch
-uniform float uT, uSea, uUnder;
+uniform float uT, uSea, uUnder, uTime;
+${SURF_GLSL}
+float onSurf(vec2 p){ if (uSfA.w <= 0.) return 0.; Coast C = coastAt(p); float o = swIn(C.s); o = o > 0. ? o*(0.13 + 1.55*uSfB.w)*swell2(p).x : 0.; if (C.s < 190. && C.w > 0.) o += smoothstep(-0.2, 0.8, C.s)*surfAt(max(C.s, 0.), C.l, C.w).eta; return uSfA.w*o; }   /* SHORE: foam rides the surf (js/shore.js) */
 varying vec2 vQ; varying float vA, vK, vS, vU; varying vec3 vW;
 ${BEND_GLSL}
 void main(){
@@ -38,7 +41,7 @@ void main(){
   a *= smoothstep(0., isFlat ? 0.08 : 0.03, u)*(1. - smoothstep(k < 0.5 || k > 3.5 && !isFlat ? 0.55 : 0.4, 1., u));
   vA = a;
   vec4 mv;
-  if (isFlat) { float an = aD.z*6.2832; vec2 c = vec2(cos(an), sin(an)), q = position.xy*sz; vec3 w = p + vec3(q.x*c.x - q.y*c.y, 0., q.x*c.y + q.y*c.x); vW = w; mv = viewMatrix*vec4(dmBendP(w), 1.); }
+  if (isFlat) { float an = aD.z*6.2832; vec2 c = vec2(cos(an), sin(an)), q = position.xy*sz; vec3 w = p + vec3(q.x*c.x - q.y*c.y, 0., q.x*c.y + q.y*c.x); w.y += onSurf(w.xz); vW = w; mv = viewMatrix*vec4(dmBendP(w), 1.); }
   else if (crown) {
     vec2 h = aB.xz; float hl = length(h); vec3 T = hl > 1e-6 ? vec3(-h.y, 0., h.x)/hl : vec3(1., 0., 0.);
     vec3 base = vec3(mix(aA.x, p.x, 0.75), uSea, mix(aA.z, p.z, 0.75)), tip = vec3(p.x, max(p.y, uSea), p.z);   // the foot stays on the water a little inside the rim; the top rides the particle
@@ -82,11 +85,13 @@ void main(){
   gl_FragColor = vec4(col, a);
 }`;
 
-let _mat = null, _warm = null;
+let _mat = null, _warm = null, _no = null;
+/** the empty table of the surf (no shore in this world) */
+export function noSurf() { if (!_no) { _no = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType); _no.needsUpdate = true; } return _no; }
 /** the spray material (one per page; never disposed, so its program stays compiled) */
 export function sprayMat() {
   if (_mat) return _mat;
-  _mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uSea: { value: SEA }, uUnder: { value: 0 }, uTint: { value: new THREE.Color(0xeaf6ff) }, uFogC: { value: new THREE.Color(0xbfd6e6) }, uFogD: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLight: { value: 1 }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m } },
+  _mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uSea: { value: SEA }, uUnder: { value: 0 }, uTint: { value: new THREE.Color(0xeaf6ff) }, uFogC: { value: new THREE.Color(0xbfd6e6) }, uFogD: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLight: { value: 1 }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uSfT: { value: noSurf() }, uSfW: { value: noSurf() }, uSfC: { value: 1 }, uSfA: { value: new THREE.Vector4(0, 5.6, 60, 0) }, uSfB: { value: new THREE.Vector4(100, 300, 1000, 0) } },
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   return _mat;
 }

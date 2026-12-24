@@ -76,7 +76,7 @@ export const HEAPS = {
 };
 
 /** which heap a house leaves behind */
-export function rubbleOf(b) { if (!b) return 'rubble'; const s = b.style, f = b.facade; if (s === 'house' && f === 'siding') return 'rubbleWood'; if (f === 'brick' && s !== 'skyscraper') return 'rubbleBrick'; if (s === 'skyscraper' || s === 'office' || s === 'warehouse' || s === 'industrial' || f === 'glassG' || f === 'glassB') return f === 'stone' || f === 'deco' ? 'rubble' : 'rubbleSteel'; return 'rubble'; }
+export function rubbleOf(b) { if (!b) return 'rubble'; const s = b.style, f = b.facade; if (s === 'house' && (f === 'siding' || f === 'clap')) return 'rubbleWood'; if (f === 'brick' && s !== 'skyscraper') return 'rubbleBrick'; if (s === 'skyscraper' || s === 'office' || s === 'warehouse' || s === 'industrial' || f === 'glassG' || f === 'glassB') return f === 'stone' || f === 'deco' ? 'rubble' : 'rubbleSteel'; return 'rubble'; }
 const BR = [0x9c5a45, 0x8a4c3c, 0xa8674e, 0x7d4a40];
 /** the colour of its tinted parts: the paint of the wall, or one of four fired reds pulled a little towards it */
 export function rubbleTint(b, kind, id = 0) { const w = b && b.wallCol ? b.wallCol : 0x9a968c, mix = (p, q, k) => { let o = 0; for (const s of [16, 8, 0]) o |= Math.round(((p >> s) & 255) * (1 - k) + ((q >> s) & 255) * k) << s; return o; }; return kind === 'rubbleBrick' ? mix(BR[((b && b.seed) >>> 3) & 3], w, 0.1) : mix(w, 0x807a70, 0.12 + 0.2 * hsh(id, 5)); }

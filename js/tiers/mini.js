@@ -362,7 +362,7 @@ export function retainCity(game, isl, world, city, ents, minSize = 1.5) {
     const b = k.batch; if (!b || !b.list.length || !want(k)) continue;
     const m = b.mesh; m.count = b.list.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.visible = true; take(m, true); kept++;
     if (ents && ents.view && ents.entShadow === false) m.castShadow = false;   /* the batch casts as its view set did before the swap (phones: entities cast no shadow) */
-    if (b.view) { if (b.view.parent) b.view.parent.remove(b.view); b.view.dispose(); b.view = null; }
+    if (b.view) { if (b.view.parent) b.view.parent.remove(b.view); b.view.dispose(); b.view = null; } if (ents && ents.dropFar) ents.dropFar(b);
     k.batch = null;   // the old Entities must not dispose it
   }
   isl.kept = kept; isl.retained = true;

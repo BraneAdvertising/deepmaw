@@ -17,7 +17,7 @@ import { KINDS } from './kinds.js';
 const Y0 = PLAT + 0.2;                         // lot ground top (matches City.buildBlock)
 const FAM = {
   core: ['glassG', 'glassB', 'ribbon', 'deco', 'glassG', 'stone'], finance: ['glassB', 'ribbon', 'punch', 'glassG', 'stone', 'concrete'],
-  mid: ['punch', 'concrete', 'brick', 'ribbon', 'punch'], res: ['brick', 'punch', 'concrete', 'brick'], sub: ['siding', 'brick', 'siding', 'concrete'],
+  mid: ['punch', 'concrete', 'brick', 'ribbon', 'punch'], res: ['brick', 'punch', 'concrete', 'brick'], sub: ['clap', 'brick', 'clap', 'concrete'],
   old: ['brick', 'stone', 'deco', 'brick'], harbour: ['siding'], ind: ['siding'],
 };
 const LIT = { core: 1.2, finance: 1.05, mid: 0.9, res: 0.75, sub: 0.62, old: 0.8, harbour: 0.4, ind: 0.35 };
@@ -99,6 +99,7 @@ const perimeter = (C, g, rng) => {          // sidewalk ring, outer curb walls a
   const sw = 0xb4b2aa, { ix0, ix1, iz0, iz1 } = g;
   C.gquad(ix0 - 3, iz0 - 3, ix1 + 3, iz1 + 3, PLAT + 0.16, sw);
   for (const [nx, nz, ax, az, bx, bz] of [[0, -1, ix0 - 3, iz0 - 3, ix1 + 3, iz0 - 3], [0, 1, ix1 + 3, iz1 + 3, ix0 - 3, iz1 + 3], [-1, 0, ix0 - 3, iz1 + 3, ix0 - 3, iz0 - 3], [1, 0, ix1 + 3, iz0 - 3, ix1 + 3, iz1 + 3]]) C.gwall(ax, az, bx, bz, PLAT + 0.02, PLAT + 0.16, nx, nz, 0x8a8a86);
+  { const e = 0.34, y = PLAT + 0.166, k = 0xcac7bd, a = ix0 - 3, b = ix1 + 3, c = iz0 - 3, d = iz1 + 3; C.gquad(a, c, b, c + e, y, k); C.gquad(a, d - e, b, d, y, k); C.gquad(a, c + e, a + e, d - e, y, k); C.gquad(b - e, c + e, b, d - e, y, k); }   /* CITY LIFE: the kerb stones */
   let li = 0;
   for (let x = ix0; x <= ix1; x += 12) for (const z of [iz0 - 1.5, iz1 + 1.5]) if ((li++ & 1) === 0) { C.S('lamp', x, z, { y: Y0 - 0.03, yaw: z < g.mz ? 0 : Math.PI }); C.lampPoints.push([x, Y0 + 6.8, z]); }
   for (let z = iz0; z <= iz1; z += 12) for (const x of [ix0 - 1.5, ix1 + 1.5]) if ((li++ & 1) === 0) { C.S('lamp', x, z, { y: Y0 - 0.03, yaw: x < g.mx ? Math.PI / 2 : -Math.PI / 2 }); C.lampPoints.push([x, Y0 + 6.8, z]); }
@@ -114,8 +115,8 @@ export function buildSuper(C, g, rng) {
   perimeter(C, g, rng);
   const L = g.horiz ? g.ix1 - g.ix0 : g.iz1 - g.iz0, D = g.horiz ? g.iz1 - g.iz0 : g.ix1 - g.ix0, hu = L / 2, hv = D / 2;
   if (g.kind === 'lakepark') {
-    C.gquad(g.ix0, g.iz0, g.ix1, g.iz1, Y0 - 0.01, 0x4f8f3a);
-    const lx = g.mx + rng.range(-10, 10), lz = g.mz + rng.range(-10, 10), rx = rng.range(34, 44), rz = rng.range(22, 30);
+    C.gquad(g.ix0, g.iz0, g.ix1, g.iz1, Y0 - 0.01, 0x53703a);
+    const lx = g.mx + rng.range(-10, 10), lz = g.mz + rng.range(-10, 10), rx = rng.range(34, 44), rz = rng.range(22, 30); g.lake = [lx, lz, rx, rz];
     f.quad(C, -3, -hv, 3, hv, Y0, 0xbfb59a); f.quad(C, -hu, -3, hu, 3, Y0, 0xbfb59a);
     C.gell(lx, lz, rx + 3, rz + 3, Y0 + 0.03, 0xd8c88e, 28); C.gell(lx, lz, rx, rz, Y0 + 0.06, 0x2c7fb0, 28); C.gell(lx - rx * 0.2, lz - rz * 0.2, rx * 0.55, rz * 0.5, Y0 + 0.09, 0x3a90c0, 20);
     const inLake = (x, z, m = 0) => ((x - lx) / (rx + 3 + m)) ** 2 + ((z - lz) / (rz + 3 + m)) ** 2 < 1, onPath = (x, z) => Math.abs(x - g.mx) < 4.5 || Math.abs(z - g.mz) < 4.5;

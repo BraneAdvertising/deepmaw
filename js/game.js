@@ -8,7 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { createUltra } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
+import { birdsSetup } from './birds.js'; import { dayGrade } from './daylight.js'; import { createUltra, EYE as UEYE } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
@@ -43,9 +43,10 @@ import { SwimSys, warmUnder } from './swim.js';   /* SWIM: swimming and diving i
 import { warmWater } from './water_spray.js';   /* SEA SPRAY: the spray program, compiled at warm-up */
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
+import { prewarmEvac } from './evac.js';   /* SURVIVAL: the rescue's shaders */
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';
-import { meleeTick } from './melee.js';   /* MELEE */
+import { meleeTick } from './melee.js'; import { beamBurst } from './blows.js';   /* MELEE */
 import { bodyTick } from './body.js';   /* BODY */
 import { grabsTick } from './melee_grab.js';
 import { meleeClock } from './melee_feel.js'; import { meleeCam, meleeCamReset } from './meleecam.js';
@@ -53,7 +54,7 @@ import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multip
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
-import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
 import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
@@ -62,12 +63,16 @@ import { milAggro, MIL_ON, SIEGE, stage as socialStage } from './social.js'; // 
 import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js';   /* SIEGE: the city's answer, step by step */
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
 import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endings.js';
-import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
+import { aimCam } from './aim.js'; import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uCon: { value: 1 }, uExp: { value: 1 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uCon: { value: 1 }, uExp: { value: 1 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uGrn: { value: new THREE.Vector3(0, 0, 0) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb,uCon,uExp; uniform vec3 uTint,uSh,uHi; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb,uCon,uExp; uniform vec3 uTint,uSh,uHi,uGrn;
+  #ifdef DM_DAY
+  uniform sampler2D tEye; uniform vec2 uEye;
+  #endif
+  varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   vec3 dmSafe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.) : clamp(c, vec3(0.), vec3(64.)); }   /* a NaN / Inf pixel (Apple GPUs, half floats) never reaches the screen */
   void main(){ vec2 c=vUv-0.5; float r=length(c); vec2 off=c*uAb*r*0.02;
@@ -78,7 +83,14 @@ const GRADE = {
       float ln=dot(nb,vec3(.2126,.7152,.0722)); float k=1.0+0.45*clamp((l-ln)/max(max(l,ln),0.03),-0.3,0.3); col*=k; l*=k; }   /* ---- GFX ---- a light unsharp mask on brightness: texture detail reads at screen size */
   #endif
     col=mix(vec3(l),col,uSat); col*=uTint*uExp;
+  #ifdef DM_DAY
+    if(uEye.y>0.) col*=mix(1.,clamp(pow(uEye.x/exp(texelFetch(tEye,ivec2(0),0).r),0.78),0.55,1.8),uEye.y);
+  #endif
     { float g=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); col*=pow(g/0.2,(uCon-1.)*smoothstep(0.0,0.16,g))*mix(uSh,uHi,smoothstep(0.04,0.75,g)); }   /* LIGHT AND AIR: contrast around mid grey, cool shadows, warm lights */
+  #ifdef DM_SHARP
+    { float mg=max(col.r,col.b), gx=max(col.g-mg,0.); col.g-=gx*uGrn.x; col.r+=gx*uGrn.x*0.16; col*=1.-uGrn.y*clamp(gx/max(col.g,1e-3),0.,1.);   /* DAYLIGHT: leaves and grass are olive, not neon */
+      float lb=dot(col,vec3(.2126,.7152,.0722)), bx=max(col.b-max(col.r,col.g),0.); col.b-=bx*uGrn.z*(1.-smoothstep(0.08,0.4,lb)); }   /* and the shade is cool grey, not blue paint */
+  #endif
     col*=1.0-uVig*smoothstep(0.3,0.95,r*1.3);
     col=mix(col,vec3(1.0,0.1,0.06)*max(l,0.25),uHurt*smoothstep(0.15,0.85,r*1.4)*0.75);
     col+=(h(vUv*vec2(1280.,720.)+uTime)-0.5)*0.012;
@@ -97,7 +109,9 @@ export const QUALITY = {
 };
 // defaults for fields a tier does not list (the desktop tiers keep exactly the look they had)
 const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: true, farClip: false, fpsCap: 0, ultra: false };
-const qcfg = (q) => ({ ...QD, ...(QUALITY[q] || QUALITY.medium) });
+/* SEA: the first island's sea per level (js/shore.js): 0 the old one, 1 the plain version of the new one, 2 all of it. Chosen when the world is built; ?sea=old|plain|full overrides it */
+const SEAQ = { mobile: 0, low: 0, medium: 1, high: 2, ultra: 2 }, seaOver = (() => { try { const v = new URLSearchParams(location.search).get('sea'); return v === null ? null : ({ old: 0, plain: 1, full: 2 })[v] ?? Math.min(2, Math.max(0, v | 0)); } catch (e) { return null; } })();
+const qcfg = (q) => ({ ...QD, sea: seaOver ?? SEAQ[q] ?? 1, ...(QUALITY[q] || QUALITY.medium) });
 // Governor ladders: level i = base tier + the changes of levels 1..i (cumulative). Level 0 = best. See governor.js.
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
 const LADDER_DESKTOP = [{}, { pr: 0.85 }, { surf: 0 } /* SURFACES: rooms behind glass, mirrored houses, puddle mirrors */, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
@@ -162,7 +176,7 @@ export class Game {
         if (src.includes(A)) { hp.fragmentShader = src.replace(A, A + ' if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.); texel = clamp(texel, vec4(0.), vec4(64.));'); hp.needsUpdate = true; } }
       this.composer.addPass(this.bloom);
     }
-    this.grade = new ShaderPass(Q.fpsCap || this.quality === 'low' ? GRADE : { ...GRADE, defines: { DM_SHARP: 1 } }); this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(Q.fpsCap || this.quality === 'low' ? GRADE : { ...GRADE, defines: Q.ultra ? { DM_SHARP: 1, DM_DAY: 1 } : { DM_SHARP: 1 } }); if (Q.ultra) { const U = this.grade.uniforms; U.tEye = UEYE.tex; U.uEye = UEYE.k; } this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
   }
   // resize() is debounced (150 ms: iOS fires several transient resize events per orientation change); applySize() is the immediate version
   resize() { clearTimeout(this._rsT); this._rsT = setTimeout(() => this.applySize(), 150); }
@@ -179,6 +193,7 @@ export class Game {
   // input
   // ------------------------------------------------------------------
   bindInput() {
+    this.lookK = this.lookK || 1; this.lookY = this.lookY || 1;   /* the look speed and direction settings (js/main.js): mouse and right stick */
     this.pad = new Pad(this);
     const gameKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyC']);
     window.addEventListener('keydown', (e) => {
@@ -199,8 +214,8 @@ export class Game {
     const away = () => { this.keys = {}; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); window.addEventListener('pagehide', away);
     const cv = this.canvas;
-    document.addEventListener('pointerlockchange', () => { this.mouse.locked = document.pointerLockElement === cv; if (!this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
-    document.addEventListener('pointerlockerror', () => { this.lockFail = true; this.mouse.locked = false; });
+    document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was /* a capture that never came about is not a release: the click that asked for it opened the pause menu */ && !this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
+    document.addEventListener('pointerlockerror', () => { if (this._relock) { this._relock = false; return; } this.lockFail = true; this.mouse.locked = false; });
     cv.addEventListener('mousedown', (e) => {
       if (this.touchMode) return; // touch devices drive the game through js/touch.js pointer events
       if (this.state !== 'play' || (this.cine && this.cine.active) /* ---- CINE ---- */) return; this.mouse.down |= 1 << e.button; this.mouse.moved = 0; this.mouse.drag = false;
@@ -221,7 +236,9 @@ export class Game {
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('wheel', (e) => { if (this.state === 'play') { this.zoom = clamp(this.zoom * Math.exp(e.deltaY * 0.001), 0.55, 2.2); e.preventDefault(); } }, { passive: false });
   }
-  requestLock() { if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
+  /** after a cut-scene: the mouse back without a click. A refusal changes nothing (the next click asks again) */
+  relock() { if (this.touchMode || this.paused || document.pointerLockElement) return; this._relock = true; try { const p = this.canvas.requestPointerLock(); if (p && p.then) p.then(() => { this._relock = false; }, () => { this._relock = false; }); } catch (e) { this._relock = false; } }
+  requestLock() { this._relock = false; if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
   setPaused(p) {
     if (this.state !== 'play') return; if (p && this.cine && this.cine.active) return; /* ---- CINE ---- no pause menu over a cut-scene (Escape skips it) */ this.paused = p; this.hud.showPause(p); if (this.audio && this.audio.sfxLevel) this.audio.sfxLevel(p); if (p) { if (this.touch) this.touch.clear(); try { document.exitPointerLock(); } catch (e) {} this.audio.loop('breath', false); } else { this.lockFail = false; this.audio.resume(); }
   }
@@ -229,7 +246,7 @@ export class Game {
   // ------------------------------------------------------------------
   // session building
   // ------------------------------------------------------------------
-  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.ultra ? 1 : 0, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
+  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.sea, Q.ultra ? 1 : 0, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
   // ---- SCALE ---- public scale API: displayed (logical) height in metres of a monster with local radius R in the current tier; ascend() = QA hook
   dispH(R) { return dispHTier(R, this.tier); }
   ascend(force, opts) { return this.scale.ascend(force, opts); }
@@ -268,7 +285,7 @@ export class Game {
   // compile every shader program behind the loading screen instead of in the first rendered frame
   async warmup() {
     try {
-      Story.prewarm(this); this.ensureProjMesh(); { const T = this.ents && this.ents.traffic; if (T && T.game) T.ensureViz(); }   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
+      Story.prewarm(this); prewarmEvac(this); this.ensureProjMesh(); { const T = this.ents && this.ents.traffic; if (T && T.game) T.ensureViz(); }   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
       if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } let wf = null; try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; } let wu = null; try { wu = warmUnder(); this.scene.add(wu); } catch (e) { wu = null; } let wb = null; try { wb = warmBeam(); this.scene.add(wb); } catch (e) { wb = null; } let ww = null; try { ww = warmWater(); this.scene.add(ww); } catch (e) { ww = null; } let wj = null; try { wj = warmHull(); this.scene.add(wj); } catch (e) { wj = null; } /* FERROX's swim hull and thruster pods */ /* the sea spray's shader */ /* the victory beam's shader */ /* SWIM: the deep look's materials (kept, never disposed) */ try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); { const pd = warmPlantDepth(), fog = this.scene.fog; if (pd) { this.scene.fog = null; try { this.renderer.compile(pd, this.camera, this.scene); } finally { this.scene.fog = fog; } pd.geometry.dispose(); } }   /* the shadow pass knows no fog: the plants' shadow as it is really drawn */ } finally { if (rt) this.renderer.setRenderTarget(null); if (wf) this.scene.remove(wf); if (wu) this.scene.remove(wu); if (wb) this.scene.remove(wb); if (ww) this.scene.remove(ww); if (wj) this.scene.remove(wj); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
     } catch (e) { console.warn('compileAsync failed', e); }
   }
@@ -283,13 +300,13 @@ export class Game {
     this.scale.configure(cfg); // ---- SCALE ----
     if (!reuse && (cfg.startTier | 0) > 0) { await this.scale.buildStart(cfg, progress, yieldUI); } // ---- SCALE ---- ?tier=N: build that tier's world directly
     else if (!reuse) {
-      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.ultra ? 1 : 0].join('|'), keepW = !!this.world && this.worldKey === wkey;
+      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.sea, Q.ultra ? 1 : 0].join('|'), keepW = !!this.world && this.worldKey === wkey;
       if (this.world) this.teardown(keepW);
       const rng = new RNG(cfg.seed * 7 + 1);
       this._stage = 'world'; progress(0.04, 'Shaping the island…'); await yieldUI();
       const a0 = rng.range(0, TAU); this.a0 = a0;
       if (!keepW) {
-        const W = (this.world = new World(cfg.seed, { mood: cfg.mood, sizeMul: cfg.size, sunAz: cfg.attract ? a0 + 0.95 : undefined, defer: true, waterSeg: Q.waterSeg, terrainLod: Q.terrainLod, scale: Q.cityK })); this.worldKey = wkey;
+        const W = (this.world = new World(cfg.seed, { mood: cfg.mood, sizeMul: cfg.size, sunAz: cfg.attract ? a0 + 0.95 : undefined, defer: true, waterSeg: Q.waterSeg, terrainLod: Q.terrainLod, scale: Q.cityK, sea: Q.sea })); this.worldKey = wkey;
         await this.runSliced(W.buildHeightsGen(), () => progress(0.04 + 0.06 * (W.prog || 0), 'Shaping the island…'));
         await this.runSliced(W.buildGen(this.scene, this.renderer), () => progress(0.1 + 0.1 * (W.prog || 0), 'Shaping the island…'));
       }
@@ -297,8 +314,8 @@ export class Game {
       this._stage = 'city'; progress(0.2, 'Raising the city…'); await yieldUI();
       const nR = Math.max(1, (cfg.rivals || []).length); this.spawnAngles = []; for (let i = 0; i <= nR; i++) this.spawnAngles.push(a0 + (i * TAU) / (nR + 1));
       if (cfg.mode === 'duel') this.spawnAngles = [a0, a0 + Math.PI];
-      this.city = new City(this.world, cfg.seed, { density: cfg.density, spawnAngles: this.spawnAngles }); const C = this.city;
-      await this.runSliced(C.generateGen(), () => progress(0.2 + 0.2 * (C.prog || 0), 'Raising the city…'));
+      this.city = new City(this.world, cfg.seed, { density: cfg.density, rich: this.quality !== 'medium' /* CITY LIFE: more people on the high levels (none on low: LO) */, spawnAngles: this.spawnAngles }); const C = this.city;
+      await this.runSliced(C.generateGen(), () => progress(0.2 + 0.2 * (C.prog || 0), 'Raising the city…')); if (this.world.shore) this.world.shore.quays(C.supers); /* SHORE: no surf at the quays */
       this._stage = 'furnish'; progress(0.4, 'Furnishing every room…'); await yieldUI();
       this.fx = new FX(this.scene, Q); this.nukes = new Nukes(this); /* DESTROY-B4 */ this.fx.setScale(this.H * this.pr, 62 + (this.fovBonus || 0));
       this.grp = new THREE.Group(); this.scene.add(this.grp);
@@ -327,6 +344,7 @@ export class Game {
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     if (!this.nukes && this.fx) this.nukes = new Nukes(this);   /* a game started in a later tier (?tier=N, story chapters with startTier) is built by scale.buildStart, which made no blast rig: its atomic blasts had no cloud at all */
     try { weatherSetup(this); } catch (e) { console.error('weather', e); }   /* WEATHER: before the warm-up, which compiles it */
+    try { birdsSetup(this); } catch (e) { console.error('birds', e); }   /* gulls round a giant: before the warm-up, which compiles them */
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
@@ -338,7 +356,7 @@ export class Game {
     this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
-      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
+      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : rv && cfg.mode === 'duel' && cfg.apart > 0 && this.tier === 0 ? cfg.apart / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
       const ang = near ? this.spawnAngles[0] + near : this.spawnAngles[i], r = W.coastR(ang) - 2.5 + (cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? Math.min(62.5 * Math.pow(skR(sR0), 1.5), 0.6 * sR0) /* 'Right away': everybody rises in the shallows, where rivals fight with footwork (js/duel.js); from 60 m out they swam for part of the first fight (R 8: 8-9 s of the first 40, now 0-2.5) */ : 62.5 * Math.pow(skR(sR0), 1.5)) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
       if (this.tier > 0) { const t = this.scale.startSpot(i, !isP, diff); x = t.x; z = t.z; yaw = t.yaw; sR = t.R; } // ---- SCALE ---- a ?tier=N session starts at that tier's spawn / start size
       if (rv && this.tier === 0) sR = Math.max(0.04, sR * clamp(+rv.size || 1, 0.25, 4));   // Free Play: the rival's own starting size (x the hero's)
@@ -351,6 +369,7 @@ export class Game {
     else this.player = mk(guest ? 1 : 0, cfg.hero || 'deepmaw', true);
     (cfg.rivals || []).forEach((rv, i) => mk(guest && cfg.mode !== 'survival' ? 0 : i + 1, rv.pal, false, rv.diff, rv));
     this.player.spawnAng = this.spawnAngles[this.player.id]; if (this.tier > 0) this.scale.afterStart(this.monsters); // ---- SCALE ----
+    if (cfg.carry) Story.applyCarry(this);   /* STORY: the size and abilities the hero brings from the last chapter */
     this.camYaw = this.player.yaw; this.camPitch = 0.34; this.zoom = 1; meleeCamReset(); this.camSmooth = 0; this.camCur = null; this.lastTier = 0; this.hud.reset && this.hud.reset(this);
     this.camPos.set(this.player.x, 6, this.player.z); this.camTarget.set(this.player.x, 2, this.player.z);
     this.milList.length = 0; this._milResp = 0;
@@ -410,7 +429,7 @@ export class Game {
     if (!hit) { C.t = Math.max(0, C.t - dt * 2); return; }
     C.t += dt; const k = Math.min(1, C.t / 0.9), R = C.a.R + C.b.R;
     this.fx.glow(C.x, C.y, C.z, R * (0.9 + 2.6 * k), 0.12, 0xffffff, 2.6); this.fx.sparks(C.x, C.y, C.z, Math.min(5, R * 0.35), 3 + (4 * k | 0), 0xbfefff); if (k > 0.4) this.fx.shock(C.x, C.y, C.z, R * (1 + 2 * k), 0.25, 0xcfeeff, 0.35, 0.1);
-    if (C.t >= 0.9) { C.t = 0; C.cd = 7; this.atomic(C.x, C.y, C.z, R, C.a, C.b); }
+    if (C.t >= 0.9) { C.t = 0; C.cd = 7; if (!(C.big <= this.elapsed && this.elapsed - C.big < 100) && (C.a.hp < 0.5 || C.b.hp < 0.5 || C.a.nukeT > 0 || C.b.nukeT > 0 || !(C.a.isPlayer || C.b.isPlayer || C.a.brain || C.b.brain))) { C.big = this.elapsed; this.atomic(C.x, C.y, C.z, R, C.a, C.b); } else beamBurst(this, C, R); }   /* FIGHT: the atomic clash is a rare thing, for the end of a fight; between two of them the knot of light bursts and throws both back */
   }
   /** an atomic explosion: two beams meeting (a, b = the two monsters) or a charged breath landing (o.nuke: a = the caster, who is spared) */
   atomic(x, y, z, R, a, b, o) {
@@ -592,12 +611,12 @@ export class Game {
       const sy = Math.sin(this.camYaw), cy = Math.cos(this.camYaw); P.in.x = sy * fz - cy * fx; P.in.z = cy * fz + sy * fx; P.in.look = fx;   // camera right = (-cos yaw, 0, sin yaw): D / stick-right move to the screen's right (the old signs were mirrored)
       P.in.breath = !!(k.KeyF || (this.mouse.locked && (this.mouse.down & 2))); P.faceYaw = this.camYaw;   /* the beam, and the charged breath, aim where the camera looks */
       if (this.touchMode && this.touch && this.touch.breath) P.in.breath = true; // BREATH thumb button (hold)
-      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
+      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8 * this.lookK; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
       this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, this.pitchLo ?? 0.05, 1.35);
     }
     if (this.scale.cin && P) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; } // ---- SCALE ---- input is locked while ascending
     if (this.cine && this.cine.active) this.cine.input(P); // ---- CINE ---- input is locked during a cut-scene (the scene may steer the hero)
-    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
+    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032 * this.lookK; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
     if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
@@ -618,7 +637,7 @@ export class Game {
     this.fx.update(dt, this.world, this.city, (x, z) => this.ents.groundY(x, z)); if (this.nukes) this.nukes.update(dt);
     (this.waterfx || (this.waterfx = new WaterFX(this))).update(dt); // ---- P1:water ----
     // feed flush
-    this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : k + 's') : k}`); } this.feedAgg.clear(); }
+    this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : /shelf$/i.test(k) ? k.slice(0, -1) + 'ves' : /(ch|sh|x)$/i.test(k) ? k + 'es' : /^rubble$/i.test(k) ? k : k + 's') : k}`); } this.feedAgg.clear(); }
     this.updateCamera(dt);
     // world visuals
     const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R + seaSight(this.world, f.x, f.z)); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); weatherTick(this, dt); /* WEATHER */ if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
@@ -678,13 +697,15 @@ export class Game {
       if (IK > 0) dd = indoorArm(this, d, dd, pe, tgt.y, IK);   /* ---- HOUSE ---- */
       desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd); if (IK > 0) indoorShoulder(desired, look, fx, fz, IK);
       if (R < camR && IK < 0.5 && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
+      if (armM && this.monsters.length > 1) overRivals(this.monsters, f, desired);   /* not inside another monster (js/camarm.js) */
       const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.uwCam ? -1e9 : this.city.groundY(desired.x, desired.z), this.uwCam ? -1e9 : SEA /* SWIM: a diving hero's camera goes under too (js/swim.js UnderView.freeCam keeps it over the sea floor) */) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
       tgt.x = t0x; tgt.y = t0y; tgt.z = t0z;
     }
-    cam.position.copy(desired);
+    aimCam(this, dt, desired, look); cam.position.copy(desired);   /* MOVES: beside the shoulder while a beam runs (js/aim.js) */
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
+    if (!P.human) ownBack(P, P.intro > 0 || f !== P ? 99 * R : Math.hypot(cam.position.x - P.x, cam.position.y - P.y - 1.1 * R, cam.position.z - P.z), dt);
     cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
   }
   checkEnd(dt) {
@@ -719,23 +740,23 @@ export class Game {
     this.endScreen(kind, msg, false);
   }
   endScreen(kind, msg, filmed) {
-    this.state = 'end'; const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
+    this.state = 'end'; if (this.story) this.story.settle(kind); /* STORY: the end screen shows what is carried on */ const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
     try { document.exitPointerLock(); } catch (e) {}
     const res = { kind, msg, mode: this.cfg.mode, time: this.endT ?? this.elapsed, size: P.R, peak: P.peakR, mass: P.mass, pct: this.worldPctShown(), items: this.stats.items, bldgs: this.stats.bldgs, kills: P.kills, score: Math.round(P.score), abilities: Object.entries(P.lvl).filter(([k, v]) => v > 0).map(([k, v]) => ABIL[k].name + ' ' + roman[v]) };
     if (P.human) { const ms = this.monsters.filter((m) => m !== P && !m.human); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer, evac: this.evac ? this.evac.result || 'eaten' : '' }; if (this.coop) res.surv.coop = this.coop.result(); }   /* SURVIVAL: end-screen numbers */
     res.combo = this.combo.result(); /* FRENZY: run score, best frenzy, personal best */ res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
-    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
+    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; this.checkCfg = this.story && kind === 'defeat' ? this.story.checkCfg(true) : null; this.hud.endCheck(this.checkCfg, !!(this.story && kind !== 'victory')); /* CHECKPOINT */ if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
   }
 
   render(dt) {
     if (this.ctxLost) return;
     const G = this.grade.uniforms, P = this.player;
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
-    G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
+    G.uHurt.value = P ? 0.42 * Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 0.5 : 0;   /* FIGHT: a warm edge, not a red picture: the blow itself must be seen */
     this.prepareView(dt || 0.016);
-    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); if (this.ultra) { G1.uCon.value += 0.05; G1.uSh.value.multiplyScalar(1.14); G1.uHi.value.multiplyScalar(1.03); } /* ULTRA: corners are truly dark now, so the open shade may be a little lighter */ } }
+    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); if (this.ultra) { G1.uCon.value += 0.05; G1.uSh.value.multiplyScalar(1.14); G1.uHi.value.multiplyScalar(1.03); } dayGrade(this, G1); /* ULTRA: corners are truly dark now, so the open shade may be a little lighter */ } }
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016); lightFrame(this, dt || 0.016);   /* LIGHT AND AIR */
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on

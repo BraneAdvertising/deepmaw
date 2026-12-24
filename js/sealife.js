@@ -21,6 +21,7 @@
 // Game.build makes one (before the shader warm-up, so every program is compiled behind the loading screen), Game.step ticks it, Game.teardown frees it with the
 // scene. Per-world state (schools, tiles, floor) resets whenever the world or its Entities change (restart, tier swap, seam re-base).
 import * as THREE from 'three';
+import { uwPatch } from './deepblue.js';
 import { KINDS } from './kinds.js';
 import { SPECIES, sceneryModels } from './sealife_models.js';
 import { LO } from './model_fx.js';
@@ -64,6 +65,38 @@ vSlG = aFx.x; {
 }
 `;
 const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; uniform float uSunK; uniform float uAmbK; uniform vec3 uWat; uniform float uRim; varying float vSlG; varying vec3 vSlW;\n';
+/* corals, rocks, sponges and the sand they stand on: a grown, wet surface instead of flat paint. Patches of algae, knobs, polyps down to millimetres (each octave gone before a pixel holds a period of it),
+   colours of living coral (dusty, half as saturated); in the sunlit zone only, below it the pieces keep their own colours and lights */
+const FN = `
+float slH( vec3 p ) { p = fract( mod( p, 289.0 ) * 0.3183099 + 0.1 ) * 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float slN( vec3 x ) { vec3 i = floor( x ), f = x - i; f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( slH( i ), slH( i + vec3( 1., 0., 0. ) ), f.x ), mix( slH( i + vec3( 0., 1., 0. ) ), slH( i + vec3( 1., 1., 0. ) ), f.x ), f.y ), mix( mix( slH( i + vec3( 0., 0., 1. ) ), slH( i + vec3( 1., 0., 1. ) ), f.x ), mix( slH( i + vec3( 0., 1., 1. ) ), slH( i + vec3( 1. ) ), f.x ), f.y ), f.z ); }
+float slHt = 0.0, slSun = 0.0;
+`;
+const FCOL = `
+{ vec3 q = vSlW / uUnit; float px = length( fwidth( q ) ), n2 = 0.5, n3 = 0.5, n4 = 0.5; slSun = 1.0 - smoothstep( 140.0, 260.0, max( 0.0, ${SEA.toFixed(1)} - vSlW.y ) / uUnit );
+  if ( slSun > 0.0 ) {
+  float n1 = slN( q * 1.9 );
+  if ( px < 0.09 ) n2 = mix( slN( q * 11.0 ), 0.5, smoothstep( 0.03, 0.09, px ) );
+#ifndef SL_LO
+  if ( px < 0.021 ) n3 = mix( slN( q * 47.0 ), 0.5, smoothstep( 0.007, 0.021, px ) );
+  if ( px < 0.0046 ) n4 = mix( slN( q * 210.0 ), 0.5, smoothstep( 0.0016, 0.0046, px ) );
+#endif
+  vec3 c = diffuseColor.rgb;
+#ifdef SL_FLOOR
+  c *= ( 0.80 + 0.22 * n1 + 0.22 * n2 ) * ( 0.80 + 0.22 * n3 + 0.22 * n4 ); slHt = 0.012 * n2 + 0.0035 * n3 + 0.0011 * n4;
+#else
+  float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); c = mix( vec3( l ) * vec3( 1.06, 0.93, 0.72 ), c, 0.36 ) * 0.62;
+  c = mix( c, vec3( 0.105, 0.11, 0.055 ), 0.75 * smoothstep( 0.50, 0.72, n1 + 0.25 * ( n2 - 0.5 ) ) ) * ( 0.45 + 1.1 * n2 ) * ( 0.62 + 0.76 * n3 ) * ( 0.75 + 0.5 * n4 ); c += 0.07 * smoothstep( 0.68, 0.92, n3 );
+  slHt = 0.034 * n2 + 0.010 * n3 + 0.0022 * n4;
+#endif
+  diffuseColor.rgb = mix( diffuseColor.rgb, c, slSun ); } }
+`;
+const FNOR = `
+#ifndef SL_LO
+if ( slSun > 0.0 ) { vec3 sx = -dFdx( vViewPosition ) / uUnit, sy = -dFdy( vViewPosition ) / uUnit, r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ) * faceDirection; vec3 gr = sign( dt ) * ( dFdx( slHt ) * r1 + dFdy( slHt ) * r2 ), nn = abs( dt ) * normal - gr * slSun; if ( dot( nn, nn ) > 1e-20 ) normal = normalize( nn ); }
+#endif
+`;
 const FOUT = `
 float slD = max( 0.0, ${SEA.toFixed(1)} - vSlW.y ) / uUnit;
 vec3 slAtt = exp( -slD * vec3( 0.0714, 0.0182, 0.0083 ) );
@@ -75,7 +108,12 @@ if ( uLure.w > 0.0 ) { float q = clamp( 1.0 - length( vSlW - uLure.xyz ) / uLure
 if ( uRim > 0.0 ) { float rk = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ); slAdd += ( vec3( 0.10, 0.34, 0.46 ) + diffuseColor.rgb * 0.35 ) * rk * rk * uRim * smoothstep( 200.0, 900.0, slD ); }
 #endif
 #ifndef SL_LO
+#if defined( SL_SCN ) || defined( SL_FLOOR )
+if ( slD < 30.0 ) { vec2 cp = vSlW.xz / uUnit + vSlW.y / uUnit * 0.35; float c = 1.0 - abs( 2.0 * slN( vec3( cp * 1.7, uT * 0.45 ) ) - 1.0 ), c2 = 1.0 - abs( 2.0 * slN( vec3( cp.yx * 2.3 + 7.0, uT * 0.38 + 3.0 ) ) - 1.0 ); c = min( c, c2 );
+  slAdd += diffuseColor.rgb * slAtt * pow( c, 5.0 ) * 1.5 * exp( -slD * 0.09 ) * clamp( 0.3 + 0.8 * dot( normal, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) ), 0.0, 1.0 ); }
+#else
 if ( slD < 40.0 ) { vec2 cp = vSlW.xz / uUnit * 0.55; float c = sin( cp.x + sin( cp.y * 0.8 + uT * 0.9 ) ) * sin( cp.y * 1.1 + sin( cp.x * 0.7 - uT * 0.7 ) ); slAdd += diffuseColor.rgb * slAtt * pow( max( c, 0.0 ), 3.0 ) * 0.6 * exp( -slD * 0.08 ); }
+#endif
 #endif
 vec3 outgoingLight = ( reflectedLight.directDiffuse / max( uSunK, 1e-3 ) + reflectedLight.indirectDiffuse / max( uAmbK, 0.02 ) ) * slAtt * ( 1.0 + 0.8 * exp( -slD * 0.04 ) ) + diffuseColor.rgb * slAtt * 0.5 * exp( -slD * 0.025 ) + totalEmissiveRadiance + slAdd;
 #ifdef SL_FLOOR
@@ -86,10 +124,12 @@ outgoingLight += slLu;
 export function slCompile(sh) {
   for (const k in U) sh.uniforms[k] = U[k];
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VH).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VB);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FH).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', FOUT);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FH + ((sh.defines && (sh.defines.SL_SCN || sh.defines.SL_FLOOR)) ? FN : '')).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', FOUT);
+  uwPatch(sh, 'vSlW');   /* js/deepblue.js */
+  if ((sh.defines && (sh.defines.SL_SCN || sh.defines.SL_FLOOR))) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FCOL).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FNOR);
 }
 function slMat(o = {}) {
-  const { floor, ...mo } = o, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo }); m.defines = { SL: 1 }; if (LO) m.defines.SL_LO = 1; if (floor) m.defines.SL_FLOOR = 1;
+  const { floor, scn, ...mo } = o, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo }); m.defines = { SL: 1 }; if (LO) m.defines.SL_LO = 1; if (floor) m.defines.SL_FLOOR = 1; if (scn) m.defines.SL_SCN = 1;
   m.onBeforeCompile = slCompile; bendable(m); return m;
 }
 // glow particles: sparks of bioluminescence, vent plumes, the deep scattering layer seen from far above. One ring buffer, one draw call; the motion is in the shader.
@@ -164,17 +204,18 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vec
 export class SeaLife {
   constructor(g) {
     this.g = g; this.grp = new THREE.Group(); this.grp.name = 'sealife'; g.scene.add(this.grp);
-    this.matO = slMat(); this.matT = slMat({ transparent: true, opacity: 0.55, depthWrite: false }); this.matF = slMat({ floor: true });
+    this.matO = slMat(); this.matT = slMat({ transparent: true, opacity: 0.55, depthWrite: false }); this.matF = slMat({ floor: true }); this.matS = slMat({ scn: true });
     for (const S of Object.values(SPECIES)) { const k = KINDS[S.kind]; if (k) k.mat = k.slMat === 't' ? this.matT : this.matO; }
     // scenery families
     const C = sceneryModels(); this.fam = {};
     for (const key in C) {
-      const geo = C[key].m.geometry(), mesh = new THREE.InstancedMesh(geo, this.matO, FAM_CAP); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'sl_' + key;
+      const geo = C[key].m.geometry(), mesh = new THREE.InstancedMesh(geo, this.matS, FAM_CAP); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'sl_' + key;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.setColorAt(0, _c.set(0xffffff)); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage); this.grp.add(mesh);
       const tris = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3; geo.computeBoundingBox(); this.fam[key] = { key, top: Math.max(0, geo.boundingBox.max.y), mesh, tint: C[key].tint.map((h) => new THREE.Color(h)), n: 0, tris, cap: Math.max(12, Math.min(FAM_CAP, Math.floor((FAM_TRI * (FAM_W[key] || 1)) / Math.max(1, tris)))) };
     }
     // a transparent stand-in so the jellyfish program is compiled with the rest (its batch only exists once a jelly spawns)
     { const k = KINDS.sl_moonjelly, m = new THREE.InstancedMesh(k.geo, this.matT, 1); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, _c.set(0xffffff)); this.grp.add(m); this.warmT = m; }
+    { const k = KINDS[SPECIES.anthias.kind], m = new THREE.InstancedMesh(k.geo, this.matO, 1); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, _c.set(0xffffff)); this.grp.add(m); this.warmO = m; }   /* and the fishes' (the scenery has a material of its own) */
     // the sea floor patch
     const N = (this.fN = LO ? 41 : 73), fg = new THREE.BufferGeometry(), nV = N * N, idx = [];
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const a = j * N + i; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1); }
@@ -197,7 +238,7 @@ export class SeaLife {
     this.clearWorld(true); if (this.lev) { this.lev.dispose(); this.lev = null; }
     if (this.grp.parent) this.grp.parent.remove(this.grp);
     this.grp.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); });
-    for (const m of [this.matO, this.matT, this.matF, this.ptsMat]) m.dispose();
+    for (const m of [this.matO, this.matT, this.matF, this.matS, this.ptsMat]) m.dispose();
     for (const S of Object.values(SPECIES)) { const k = KINDS[S.kind]; if (k && (k.mat === this.matO || k.mat === this.matT)) k.mat = null; }
   }
   // ---------------------------------------------------------------- world state
@@ -232,7 +273,7 @@ export class SeaLife {
   tick(dt) {
     const g = this.g; if (g.state !== 'play' && g.state !== 'attract') return;
     if (this.world !== g.world || this.ents !== g.ents) this.setWorld(g.world);
-    if (this.warmT.visible) this.warmT.visible = false;
+    if (this.warmT.visible) this.warmT.visible = this.warmO.visible = false;
     U.uT.value = g.t || 0;
     if (!this.on) { this.pts.visible = false; return; }
     const P = g.player, cam = g.camera; if (!P || !cam) return;
@@ -397,7 +438,7 @@ export class SeaLife {
         if (r.vent) { this.vents.push({ x, y: SEA - d * u, z, lv: r.vent, t: 0, key: t.key, r: (r.vent === 3 ? 0.2 * this.hMq : 12) * u }); if (r.vent === 1) this.ventField(list, x, z, a, b, ri, t.key); if (r.vent === 1 || !r.f.length) continue; }
         if (!r.f.length) continue;
         let tw = 0; for (const f of r.f) tw += f[1]; let q = hash3(a, b, ri * 31 + 13) * tw, F = r.f[0]; for (const f of r.f) { q -= f[1]; if (q <= 0) { F = f; break; } }
-        const o = F[4] || {}; if ((o.d0 && d < o.d0) || (o.d1 && d > o.d1)) continue;
+        const o = F[4] || {}; if ((o.d0 && d < o.d0) || (o.d1 && d > o.d1)) continue; if (d < 3.4 && this.world.shore) continue;   /* SHORE: bare sand where the waves break */
         const h = hash3(a, b, ri * 31 + 17); let s = F[2] + (F[3] - F[2]) * h, sy = 1, y = SEA - d * u;
         if (o.kelp) { s = clamp((d * 0.92) / 12, 0.25, 3) * (0.85 + 0.2 * h); }
         if (F[2] < 0) s = -s * this.hMq;   /* far-above patches: a fraction of the hero's height */

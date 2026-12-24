@@ -96,7 +96,7 @@ export class Cine {
 
   // ---------------------------------------------------------------- lifecycle
   play(scene, ctx = {}) {
-    if (this.active) this.finish('replaced'); if (this.g && this.g.audio && this.g.audio.cutMark) this.g.audio.cutMark();   /* a skipped scene ends its own sounds */ { const vo = this.g && this.g.story && this.g.story.vo; if (vo && scene) vo.onScene(scene.id); }   /* STORY:voice a cut-scene with recorded lines */
+    if (this.active) { ctx.relock = this.active.relock; this.active.relock = false; this.finish('replaced'); } if (this.g && this.g.audio && this.g.audio.cutMark) this.g.audio.cutMark();   /* a skipped scene ends its own sounds */ { const vo = this.g && this.g.story && this.g.story.vo; if (vo && scene) vo.onScene(scene.id); }   /* STORY:voice a cut-scene with recorded lines */
     return new Promise((resolve) => {
       const g = this.g, S = { scene, ctx, shots: (scene.shots || []).filter(Boolean), i: -1, st: 0, T: 0, real: 0, resolve, yaw0: new Map(), fired: null, ts: 1, card: null, cap: null, fade: { col: '#000', a: 0, from: 0, to: 0, t0: 0, dur: 0 }, bars: 0, hold: 0, lastUpd: performance.now() };
       ctx.g = g; ctx.cine = this; ctx.actors = ctx.actors || {}; ctx.scene = scene;
@@ -105,7 +105,7 @@ export class Cine {
         if (g.paused && g.setPaused) g.setPaused(false);   // a pause menu left open (online) must not sit over the scene
         this.active = S; this.timeScale = 1; S.ts = 1;
         g.keys = {}; if (g.mouse) { g.mouse.down = 0; g.mouse.dx = g.mouse.dy = 0; } if (g.touch && g.touch.clear) g.touch.clear();
-        try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* none */ }
+        S.relock = !!(ctx.relock || (g.mouse && g.mouse.locked)); try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* none */ }
         if (scene.hideHud !== false) document.body.classList.add('cine');
         const d = this.dom; d.root.classList.add('on'); d.skip.classList.remove('on'); d.skip.textContent = g.touchMode ? 'Tap to skip' : g.pad && g.pad.on ? 'Press any button to skip' /* STORY:pad */ : 'Press any key to skip';
         d.card.style.opacity = 0; d.cap.style.opacity = 0; d.fade.style.transition = 'none'; d.fade.style.opacity = 0; for (const b of d.bars) b.style.transition = 'none';
@@ -141,6 +141,7 @@ export class Cine {
       if (g.camera && this.pose.ok) { const c = g.camera; _a.subVectors(this.pose.look, this.pose.pos); if (Math.hypot(_a.x, _a.z) > 1e-6) g.camYaw = Math.atan2(_a.x, _a.z); }
       g.camCur = null; g.camSmooth = 0.9; g.keys = {};
     } catch (e) { console.error('cine finish', e); }
+    if (S.relock && g.relock && g.state === 'play' && !g.ended) g.relock();   /* the scene let go of the mouse: it takes it back, or the camera would be dead after every cut-scene until a click (which also bites) */
     this.pose.ok = false; this.log.push(['end', S.scene.id || '?', why, +S.T.toFixed(2)]); { const vo = this.g && this.g.story && this.g.story.vo; if (vo && vo.sceneEnd) vo.sceneEnd(S.scene.id, why); }   /* STORY:voice */
     { const au = this.g && this.g.audio; if (au && au.cutStop) { if (why === 'skip') au.cutStop(); else au.cutEnd(); } }   /* skipped: the scene's sounds stop with it */
     try { S.resolve({ why, skipped: why === 'skip' }); } catch (e) { /* resolved */ }

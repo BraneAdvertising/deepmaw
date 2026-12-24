@@ -23,7 +23,7 @@ const AMBIENT = 17, FIRST = 9;          // seconds of play between ambient lines
 const SCENES = { 'fort-reveal': 'x1', 'fort-retreat': 'x2', 'fission-outro': 'x3', 'late-stepoff': 'x4' };   // cut-scene id -> its lines
 const WITH = { c6: ['x1', 'x2'], c8: ['x3'], c11: ['x4'], c1: ['p'] };                                // extra files a chapter needs
 // script notes that are wired to an event; every other noted line simply takes its turn in the ambient order
-const EVENTS = [[/^an officer eaten$/, 'eat:Police Officer'], [/^after the dog is eaten$/, 'eat:Dog'], [/^a patient eaten/, 'eat:Patient'], [/^a jeep eaten/, 'eat:Jeep'],
+const EVENTS = [[/^a witness phones in$/, 'eat:Civilian'] /* it opened chapter 3, before anybody had been eaten */, [/^an officer eaten$/, 'eat:Police Officer'], [/^after the dog is eaten$/, 'eat:Dog'], [/^a patient eaten/, 'eat:Patient'], [/^a jeep eaten/, 'eat:Jeep'],
   [/^spotted( after growth)?$/, 'spotted'], [/^heat reaches zero$/, 'lost'], [/^(\d+) eaten$/, 'count'], [/^(chapter start|fight start|on entering)$/, 'start'], [/^straight after the line above$/, 'chain'],
   [/^first solid hit$/, 'ferrox:hit'], [/^phase change$/, 'ferrox:phase2'], [/^final phase$/, 'ferrox:phase3'], [/^downed$/, 'ferrox:down'], [/^you charge the breath$/, 'ferrox:charge'], [/^it gets back up$/, 'ferrox:up']];   /* the FERROX fight: StoryFission */
 const CUT_AFTER = { x3: 2 };   /* in a cut-scene the other voices come in after this many narrator lines (x3: FERROX's last words follow "A long one.") */
