@@ -22,6 +22,14 @@ static class LeadChecks
             lead.Reset(); var u = Make(4, 1); bool shown = false; var e = u.Monsters[0]; for (int i = 0; i < 60 * 40; i++) { u.Step(); e.Gain(e.Mass * 0.02f / 60); lead.Step(u, e); shown |= lead.On; u.Events.Clear(); } Check("lead: who grows is left alone", !shown, "");
         }
         {
+            var v = new World(5); Scatter.Fill(v); v.Isles = new Isles(v, true); int there = 0, all = 0; string words = ""; for (float r = 20; r < 4e8f; r *= 3)
+            {
+                var m = v.Monsters.Count > 0 ? v.Monsters[0] : v.Add(new Monster(Species.Deepmaw, 300, 0, r) { IsPlayer = true }); m.R = m.PrevR = m.PeakR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; v.Step(); v.Events.Clear(); lead.Reset(); all++; bool on = false; for (int i = 0; i < 60 * 25 && !on; i++) { m.R = m.PrevR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; v.Step(); v.Events.Clear(); lead.Step(v, m); on = lead.On; }
+                bool space = v.Isles.Skies.Out; if (on && lead.What.Length > 0 && (!space || lead.What is "Asteroids" or "Moons" or "Planets" or "Stars" or "The Sun" or "Star clusters" or "Nebulae" or "Galaxies" or "The Earth" or "A black hole")) there++; words += $"{r:0} {(on ? lead.What : "nothing")}, ";
+            }
+            Check("lead: from the town to the galaxies there is always a next place", there == all, words);
+        }
+        {
             var m = new Monster(Species.Deepmaw, 0, 0, 2); bool any = Lead.Nearest(w, m, k => k == (int)FoodKind.Person, out float x, out float z); float best = 1e9f; for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i] && w.Food.Kind[i] == (byte)FoodKind.Person) best = MathF.Min(best, MathF.Sqrt(w.Food.X[i] * w.Food.X[i] + w.Food.Z[i] * w.Food.Z[i]));
             Check("lead: the nearest thing a goal counts", any && MathF.Abs(MathF.Sqrt(x * x + z * z) - best) < 0.01f && !Lead.Nearest(w, m, _ => false, out _, out _), $"{best:F0} m");
             var clock = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 20; i++) lead.Find(w, m, out _, out _); Check("lead: a look over the whole island is short", clock.Elapsed.TotalMilliseconds / 20 < 8, $"{clock.Elapsed.TotalMilliseconds / 20:F2} ms, once in ten seconds");

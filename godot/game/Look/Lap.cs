@@ -23,6 +23,13 @@ public static class Lap
         }
         before = all;
     }
+    /// <summary>What the engine library holds or waits to let go now, by type; it collects, and tells what went and what stayed.</summary>
+    public static string Census()
+    {
+        Look(null); var by = new Dictionary<string, (int All, int Left)>(); var all = before; void Count(bool left) { foreach (var k in all) { var a = new object[1]; k.GetType().GetMethod("TryGetTarget").Invoke(k, a); if (a[0] == null) continue; string n = a[0] is Godot.StringName q ? "\"" + q + "\"" : a[0].GetType().Name; var c = by.GetValueOrDefault(n); by[n] = left ? (c.All, c.Left + 1) : (c.All + 1, c.Left); } }
+        Count(false); GC.Collect(); long w = GC.GetGCMemoryInfo(GCKind.Any).FinalizationPendingCount; GC.WaitForPendingFinalizers(); Count(true); var l = new List<string>(by.Keys); l.Sort((x, y) => (by[y].All - by[y].Left).CompareTo(by[x].All - by[x].Left));
+        return $"{w} waited; " + string.Join(", ", l.GetRange(0, Math.Min(14, l.Count)).ConvertAll(n => $"{n} {by[n].All - by[n].Left} gone {by[n].Left} left"));
+    }
     /// <summary>Once a picture, before its first part.</summary>
     public static void Picture(int i) { now = Handles && i % 20 == 0; if (now) { Counted++; Dead(); own = Dead(); own = Math.Min(own, Dead()); if (Who) Look(null); }   /* the counting itself leaves a few */ }
     public static void Start() { if (!On) return; bytes = GC.GetAllocatedBytesForCurrentThread(); t = Stopwatch.GetTimestamp(); }

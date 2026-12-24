@@ -62,6 +62,7 @@ public sealed partial class Crowd : ISystem
 
     public void Step(World w, float dt)
     {
+        if (w.Isles is { HomeThere: false }) { Alarm = 0; return; }
         Alarm = MathF.Max(0, Alarm - dt); int turn = (int)(w.Tick % Think); if (turn == 0) { Array.Fill(head, -1); scared = false; for (int i = 0; i < People; i++) if (food.Alive[PersonFood[i]] && Inside[i] != 2) { scared |= Fear[i] > 0.55f; int k = Key(X[i], Z[i], Cell, Gw); next[i] = head[k]; head[k] = i; } }
         Array.Fill(chead, -1); for (int i = 0; i < Cars; i++) if (food.Alive[CarFood[i]]) { int k = CarKey(Cx[i], Cz[i]); cnext[i] = chead[k]; chead[k] = i; }
         long third = w.Tick / Think; Blows(w, dt); for (int i = 0; i < People; i++)

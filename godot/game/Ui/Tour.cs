@@ -43,7 +43,7 @@ public partial class Tour : Node
         if (Ui() is not { } u) return; var win = GetViewport().GetVisibleRect(); string bad = ""; foreach (var n in u.FindChildren("*", "Control", true, false)) if (n is Label or Button && n is Control c && c.IsVisibleInTree() && c.Size.X > 1 && !Scrolled(c)) { var r = c.GetGlobalRect(); if (r.Position.X < -1 || r.Position.Y < -1 || r.End.X > win.End.X + 1 || r.End.Y > win.End.Y + 1) bad += (c is Button b ? b.Text : ((Label)c).Text) + "; "; } if (bad.Length > 0) Ok(false, $"{where}: outside the window", bad);
     }
     static bool Scrolled(Control c) { for (Node n = c.GetParent(); n != null; n = n.GetParent()) if (n is ScrollContainer) return true; return false; }
-    async Task Title(string from) { bool home = await Until(() => Ui() is { Title: { } t } && t.IsVisibleInTree(), 60); Ok(home, "back on the title after " + from); await Pictures(5); for (int i = 0; i < 4 && Focus() is not ("Hunt" or "Story" or "Together" or "Settings" or "How_to_play"); i++) await Press("back"); Ok(Focus() is "Hunt" or "Story" or "Together" or "Settings" or "How_to_play", "the light is on the title's list", Focus()); }
+    async Task Title(string from) { bool home = await Until(() => Ui() is { Title: { } t } && t.IsVisibleInTree(), 60); Ok(home, "back on the title after " + from); await Pictures(5); for (int i = 0; i < 4 && Focus() is not ("Hunt" or "Story" or "Together" or "Settings" or "How_to_play" or "Credits"); i++) await Press("back"); Ok(Focus() is "Hunt" or "Story" or "Together" or "Settings" or "How_to_play" or "Credits", "the light is on the title's list", Focus()); }
     async Task Top() { for (int i = 0; i < 12; i++) await Press("up"); }
 
     // ---- the way
