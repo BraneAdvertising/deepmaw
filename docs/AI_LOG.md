@@ -4319,3 +4319,7 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Tests: godot/demo/pack.tscn: half sizes of DEEPMAW and GORMAUL 2048 instead of 4096, 34.4 to 38.1 dB against the original made half as large; FERROX left alone. godot/test and one picture at level Low: see the numbers in the message to the lead of this evening; build 0 errors.
 - Not verified: the half size in a finished package (it relies on the .import files, which the engine needs there too), memory on a real card, programs.sh after the shader change, wounds in a played fight.
 - Note: the web's models were not rebuilt. At the next build of the web's GORMAUL the third channel of the order picture is no longer empty and his wounds are larger; look at them there.
+
+### late lane, addition to the entry above
+- godot/test 278 passed, 0 failed. `tools/port/programs.sh --seconds=25 --r=8` (Free Play, High): RESULT PASS, 0 of 73 pictures waited for new programs, 11 specializations in the background; Hurt 13 times. So the shader change was exercised in a short match. A run of the full 480 s was cut off by me and gave no result.
+- One picture of DEEPMAW at level Low looked at: scales still clear.
