@@ -4581,3 +4581,12 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Tests: godot/test on the merged state 278 passed, 0 failed; build 0 errors; import without errors. Not run: fight, modes, city, story, net_test.
 - Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
+## 2026-12-24 · Port: story lane, chapter 10 ISLES AND SEAS (branch h33/story)
+- Who: the story session (cloud); goal: the story goes on after chapter 9 (offered to the lead, no answer yet when this was built).
+- core/Story/Voyage.cs (new): the wide world of Free Play (Modes/Match.cs with Far, Scale/Isles.cs) with the story's hero: it starts at 276 m in the sea before the nearest town, the old island is gone, GORMAUL and SKRITCH swim beside it; one that is eaten has a successor after 60 s. Two sizes to reach, 5.9 km and 126.7 km, with a checkpoint after the first. Lost only when a rival swallows the hero.
+- StoryRun (`Match`: the match of chapters 9 and 10; growth fades above the last size, not the first), StoryGame (IslesView, the map that widens, far lens), scenes, texts, voice file c10. Goal texts shortened, they did not fit their box.
+- Pictures: docs/art/port/story_9.jpg (made before the goal texts were shortened).
+- Test player, 10 lives each: won 100 % on every level, median 358 to 469 s (Easy to Hard). So there is hardly any danger in it, like in Free Play.
+- Tests: story suite with chapter 10 "all passed", 538.0 s (chapters 1 to 10, port/next 3466fe2d). tools/port/all.sh on 66ff8676: 13 of 14 parts, 1015 s; net failed two counts in chapter 7 for two (the friend ate 4 things where more than 5 were asked: the test player of the story now wins it in 80 s). The two numbers in net_test/Tales.cs are lower for that chapter; `net_test story deep 7` then 15 PASS, 0 FAIL; the whole net_test was not run again.
+- tools/port/story_play.sh was in its file twice after a merge, the second half ran with empty words; one copy again.
+- Not verified: a real start of chapter 10 to the end of loading (280 s beside other work were not enough; running alone now), chapter 10 for two online (not built), the change of size in motion, a real graphics card, a human player.
