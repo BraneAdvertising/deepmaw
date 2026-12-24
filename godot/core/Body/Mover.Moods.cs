@@ -134,16 +134,30 @@ public sealed partial class Mover
     // ---------------------------------------------------------------- nothing to do
     float bored = -1, boredFor, nextBored = 6; int habit; bool struckGround;
     /// <summary>0..1: how far it is taken up with one of its habits.</summary>
+    /// <summary>For pictures: which of its two habits it shows; -1: as it likes.</summary>
+    public int Habit = -1;
     public float Bored { get; private set; }
     /// <summary>After six seconds without a wish each does something of its own, then now and again: DEEPMAW stretches and yawns, or snaps at its own lure; FERROX tests its joints; GORMAUL beats the ground with its fists; SKRITCH washes its face.</summary>
     void Idle(Monster m, Fighter f, float dt)
     {
         bool free = idle > 0 && Morsels == 0 && !watches /* somebody is near */ && Swim <= 0 && lying <= 0 && !m.Air && MathF.Abs(omega) < 0.2f && roarT < 0 && !m.In.Guard && wince < 0.05f && (f == null || !f.Busy && f.RayTime <= 0 && f.Holder < 0 && f.Stun <= 0 && f.Health > 0.4f); float slow = 0.45f + 0.55f * soft;
-        if (!free) { nextBored = idle + 6; if (idle <= 0) nextBored = 6; if (bored >= 0) boredFor = MathF.Min(boredFor, bored + 0.25f); } else if (bored < 0 && idle > nextBored) { bored = 0; habit = rng.Int(2); boredFor = (Species == Species.Ferrox ? 4.2f : 5) / slow; }
+        if (!free) { nextBored = idle + 6; if (idle <= 0) nextBored = 6; if (bored >= 0) boredFor = MathF.Min(boredFor, bored + 0.25f); } else if (bored < 0 && idle > nextBored) { bored = 0; habit = Habit >= 0 ? Habit : rng.Int(2); boredFor = (Species == Species.Ferrox ? 4.2f : 5) / slow; }
         if (bored < 0) { Bored = 0; return; } bored += dt; if (bored >= boredFor) { bored = -1; Bored = 0; nextBored = idle + rng.Range(7, 14); return; }
         float left = boredFor - bored, e = Num.Smooth(0, 0.5f / slow, bored) * Num.Smooth(0, 0.6f / slow, left), t = bored * slow; if (!free) e = Num.Smooth(0, 0.25f, left) * Bored; Bored = e;
         switch (Species)
         {
+            case Species.Ferrox when habit == 1:
+            {   // it sweeps the land with its sights: turn, stop, turn, stop, both cannons following, and lets off steam at the end
+                float part = t % 1.1f, n = (int)(t / 1.1f), At = MathF.Sin(n * 2.2f), was = MathF.Sin((n - 1) * 2.2f), a = Num.Lerp(n < 1 ? 0 : was, At, Num.Smooth(0, 0.35f, part)); act.Twist += 0.42f * e * a; act.NeckY += 0.4f * e * a; act.NeckX -= 0.1f * e; act.ArmsUp += 1.1f * e; act.Elbow += 0.25f * e; act.Crouch += 0.08f * e; feast = MathF.Max(feast, 0.5f * e * (1 - Num.Smooth(0.2f, 1.1f, left))); break;
+            }
+            case Species.Gormaul when habit == 1:
+            {   // it sits back, lifts a fist to its nose, sniffs at it and looks about
+                float up = Bell(0.3f, 4.6f, t), sniff = MathF.Max(0, MathF.Sin(t * 7)) * up; act.FreeLeft = act.HandLeft = MathF.Max(act.HandLeft, e * Num.Smooth(0, 0.5f, up)); handLift = 1; handTurn = 1.2f; washes = new(0.06f, -0.24f, 0.16f); act.Rear += 0.12f * e; act.Crouch += 0.1f * e; act.NeckX += e * (0.22f * up - 0.07f * sniff); act.NeckY += 0.4f * e * MathF.Sin(t * 0.9f) * (1 - up); act.Side -= 0.05f * e; break;
+            }
+            case Species.Skritch when habit == 1:
+            {   // up on its hind legs, paws before the chest, the nose goes round
+                float up = Bell(0, 4.8f, t); act.Rear += 0.95f * e * Num.Smooth(0, 0.4f, up); act.Bow += 0.12f * e; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, e); act.ArmsUp += 0.5f * e; act.Elbow += 1.5f * e; act.NeckY += 0.55f * e * MathF.Sin(t * 1.7f); act.NeckX += e * (0.62f + 0.07f * MathF.Sin(t * 15)); act.Jaw += 0.06f * e * MathF.Max(0, MathF.Sin(t * 15)); break;
+            }
             case Species.Ferrox:
             {
                 float beat = t % 0.9f, side = (int)(t / 0.9f) % 2 == 0 ? 1 : -1, k = e * Num.Smooth(0.05f, 0.2f, beat) * (1 - Num.Smooth(0.6f, 0.75f, beat)); act.NeckY += side * 0.62f * k; act.Twist += side * 0.16f * k; act.ArmLeftOnly = side; act.ArmsUp += 0.9f * k; act.Elbow += 0.8f * k * (0.5f + 0.5f * MathF.Sin(beat * 30)); act.Crouch += 0.05f * k; break;   // joint after joint, stop and go

@@ -49,6 +49,8 @@ public sealed partial class Mover
         float before = phase; phase += rate * dt; phase += (m.Stride + early - phase) * (1 - MathF.Exp(-12 * dt)); ticks = MathF.Max(0, phase - before) / dt; float w = phase * Num.Tau;
         float most = Num.Lerp(0.27f, four ? 0.36f : 0.5f, Num.Clamp01(m.Heavy * 3)); duty = Num.Damp(duty, Math.Clamp(legReach * (1 - 0.4f * MathF.Abs(MathF.Tan(pitch.X))) / stride, most, 0.6f - 0.06f * m.Heavy), 9, dt); run = Num.Damp(run, walking ? (1 - Num.Smooth(0.4f, 0.5f, duty)) * (four ? 1 - Num.Clamp01(m.Heavy * 3) : 1) : 0, walking ? 12 : 9, dt); if (run < 0.01f) run = 0;
 
+        gallop = Species == Species.Gormaul ? Num.Damp(gallop, walking && (m.In.Run || vm * r > 1.2f * Growth.Speed(m.R) * m.SpeedMul) ? 1 : 0, 2.5f, dt) : 0; if (gallop < 0.01f) gallop = 0;
+
         // ---- the rules turn a monster about its jaws; to the eye it turns about its feet and is back over its point a moment later (the rules stay as they are: a real shift changed who wins fights)
         if (jump) { offX = offZ = 0; heading = yaw - spin; } float was = heading; heading = yaw - spin; offX += middle * (MathF.Sin(heading) - MathF.Sin(was)); offZ += middle * (MathF.Cos(heading) - MathF.Cos(was));
         float home = MathF.Exp(-(fight != null && fight.Attack != Combat.Attack.None ? 9 : 1.6f) * dt), far = MathF.Sqrt(offX * offX + offZ * offZ); offX *= home; offZ *= home; if (far > 1.1f) { offX *= 1.1f / far; offZ *= 1.1f / far; }
@@ -68,7 +70,9 @@ public sealed partial class Mover
     }
 
     /// <summary>Where in the stride a limb is: the left hind foot lands at 0, the right at 0.5. On four legs each fore foot lands a quarter of a stride after the hind foot of its side, as elephants go: at every moment a foot is on the ground, though each stands for less than half of the stride. (Crosswise, as it was, the short legs had to stand far longer than they reach, and the chest sank to the ground.)</summary>
-    static float Offset(int i) => i switch { 0 => 0, 1 => 0.5f, 2 => 0.75f, _ => 0.25f };
+    static readonly float[] rushes = { 0, 0.12f, 0.5f, 0.62f }; float gallop;
+    /// <summary>GORMAUL in a run gallops as gorillas do: both hind feet, one shortly after the other, then both fists. The clock is the one of the walk: no step more than before.</summary>
+    float Offset(int i) { float at = i switch { 0 => 0, 1 => 0.5f, 2 => 0.75f, _ => 0.25f }, to = rushes[i] - at; return at + gallop * (to - MathF.Round(to)); }
 
     void Step(Monster m, IGround ground, bool jump, bool walking, float w, float stride, float rate, float s, float c, float r, float dt)
     {
@@ -78,7 +82,7 @@ public sealed partial class Mover
         {
             var l = Rig.Limbs[i]; if (!l.Walks) continue; ref var f = ref Feet[i]; var home = Home(l, s, c, r);
             if (jump || m.Air || hung || Swim > 0.7f) { f = new Foot { At = home, From = home, To = home, Yaw = Yaw, ToYaw = Yaw, FromYaw = Yaw }; Slope(ref f, ground, r); continue; }
-            float u = phase + Offset(i); u -= MathF.Floor(u); bool free = run > 0 || Feet[i ^ 1].Down || four && walking && (Feet[i ^ 2].Down || Feet[i ^ 3].Down);   // of a pair only one is in the air, unless it runs or the other pair carries it
+            float u = phase + Offset(i); u -= MathF.Floor(u); bool free = run > 0 || gallop > 0.3f || Feet[i ^ 1].Down || four && walking && (Feet[i ^ 2].Down || Feet[i ^ 3].Down);   // of a pair only one is in the air, unless it runs or the other pair carries it
             if (f.Down)
             {
                 f.Since += dt; float dx = home.X - f.At.X, dz = home.Z - f.At.Z, off = MathF.Sqrt(dx * dx + dz * dz) / r + 0.5f * MathF.Abs(Num.AngDiff(f.Yaw, Yaw));
@@ -147,7 +151,7 @@ public sealed partial class Mover
         float down = MathF.Max(squash.X, -0.3f * rest) - 0.05f * heavy * walk * MathF.Pow(MathF.Max(0, MathF.Cos(2 * w)), 3), crouch = MathF.Max(0, -down) + 0.6f * act.Crouch; down -= act.Crouch; float lieY = C.Machine && fallWay < 0 ? 0.27f : lie[(int)Species].H, over = lying * 1.42f * fallSide;
         P.Hips = new Vector3(0.05f * sin * (0.35f + 0.65f * heavy), Num.Lerp(hipY.X + down + fly + 0.01f * lung / Rad, lieY, lying), -0.3f * crouch + act.Forward + (C.Machine ? 0.55f * rest * lying * fallWay : 0));
         float stiffLean = Math.Clamp(lean.X, -0.22f, 0.22f), roll = Math.Clamp(tilt.X, -0.16f, 0.16f);
-        P.Turn[Rig.Hips] = (C.Machine ? Quaternion.CreateFromAxisAngle(Vector3.UnitX, lying * (fallWay < 0 ? 1.36f : 1.4f) * fallWay) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.3f * lying * fallSide) : Quaternion.CreateFromAxisAngle(Vector3.UnitZ, over)) * Pose.Euler(-act.Rear + dip.X / 1.4f + 0.35f * stiffLean - pitch.X + 0.4f * crouch + Rad * (2.5f * walk + 3 * run), -Rad * C.Pelvis * cos, 0.45f * roll + 0.05f * sin * (1 + heavy));
+        P.Turn[Rig.Hips] = (C.Machine ? Quaternion.CreateFromAxisAngle(Vector3.UnitX, lying * (fallWay < 0 ? 1.36f : 1.4f) * fallWay) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.3f * lying * fallSide) : Quaternion.CreateFromAxisAngle(Vector3.UnitZ, over)) * Pose.Euler(-act.Rear - 0.13f * gallop * walk * MathF.Sin(w + 0.5f) + dip.X / 1.4f + 0.35f * stiffLean - pitch.X + 0.4f * crouch + Rad * (2.5f * walk + 3 * run), -Rad * C.Pelvis * cos, 0.45f * roll + 0.05f * sin * (1 + heavy));
         float shoulders = four ? -sin : cos, over4 = four ? cos : sin; /* the shoulders go with the arms, a quarter of a stride after the legs */ float yaw = Rad * (C.Pelvis * cos + C.Shoulders * shoulders) + 0.22f * m.TurnNow + act.Twist, bend = Rad * C.Bend * sin + act.Side + Rad * lie[(int)Species].Bend * lying * fallSide, bow = Rad * (4 * walk + 6 * run) + 0.6f * stiffLean + 0.3f * crouch + act.Bow + 0.17f * lying + 0.02f * act.Shake * MathF.Sin(time * 43);
         P.Turn[Rig.Spine1] = Pose.Euler(0.4f * bow, 0.41f * yaw, 0.35f * bend + 0.3f * roll); P.Turn[Rig.Spine2] = Pose.Euler(0.35f * bow - 0.8f * lung, 0.37f * yaw, 0.35f * bend + 0.25f * roll); P.Turn[Rig.Chest] = Pose.Euler(0.25f * bow - 1.1f * lung, 0.22f * yaw, 0.3f * bend + Rad * C.Sink * over4);
         Look(m, w, dt, lung, shoulders, over4, bend, roll, bow, crouch);
@@ -184,6 +188,7 @@ public sealed partial class Mover
             if (f.Roll > 0 && l.Toe >= 0) { var rolled = q * Quaternion.CreateFromAxisAngle(Vector3.UnitX, f.Roll); ankle = a + Vector3.Transform(new Vector3(0, l.Home.Y, 0) + ball, q) - Vector3.Transform(ball, rolled); q = rolled; Pose.Turn[l.Toe] = Pose.Euler(-0.9f * f.Roll, 0, 0); }   // the heel comes up over the ball of the foot
             else { ankle = a + Vector3.Transform(new Vector3(0, l.Home.Y, 0), q); if (f.Roll < 0) q *= Quaternion.CreateFromAxisAngle(Vector3.UnitX, f.Roll); }
             float free = l.Fore ? MathF.Max(act.Drum, l.Left ? act.FreeLeft : act.FreeRight) : 0;
+            if (l.Fore && Species == Species.Gormaul) { float k = (1 - Num.Clamp01(free)) * (1 - Swim) * (1 - lying); if (l.Left) knuckL = k; else knuckR = k; ankle -= Vector3.Transform(new Vector3(0, 0.046f * k * (l.Left ? shutL : shutR) * (f.Down ? 1 : 1 - 0.7f * MathF.Sin(MathF.PI * f.Air)), 0), q); }   /* it walks on its knuckles: a closed fist is that much shorter than the hand */
             if (free > 0)   // the arm of one on four legs, off the ground: the fist goes where the act wants it, seen from the shoulder
             {
                 float side = l.Left ? 1 : -1, up1 = 0.35f + act.ArmsUp + (l.Left ? act.UpLeft : act.UpRight), wide = Math.Clamp(act.ArmsOut, -0.2f, 1.45f), long1 = l.Length * Math.Clamp(0.92f - 0.45f * MathF.Max(0, act.Elbow), 0.45f, 0.95f); var root = Pose.Q[l.Root]; Pose.Bone(l.Upper);

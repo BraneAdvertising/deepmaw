@@ -18,7 +18,7 @@ public sealed partial class Mover
     public float Broken { get; private set; }
     /// <summary>How far the wounded hide has opened, 0..1: scratches first, most of its places when it is nearly beaten; it closes slowly.</summary>
     public float Wounds { get; private set; }
-    float lid = 2, lidT = -1, swallow = -1, anger, pain, wince; bool chewed; int[] chargeBones; static readonly (string bone, float x, float y, int step)[] opens = Opens();
+    float lid = 2, lidT = -1, swallow = -1, anger, pain, wince, ache, acheFor; bool chewed; int[] chargeBones; static readonly (string bone, float x, float y, int step)[] opens = Opens();
     static (string, float, float, int)[] Opens()
     {
         var l = new System.Collections.Generic.List<(string, float, float, int)> { ("x_chg_gill_L", 0, -42, 3), ("x_chg_gill_R", 0, 42, 3), ("x_chg_cowl_L", 33, 0, 1), ("x_chg_cowl_R", 33, 0, 1) }; for (int i = 0; i < 6; i++) { l.Add(($"x_chg_quill_{i}_L", 42, 0, 2)); l.Add(($"x_chg_quill_{i}_R", 42, 0, 2)); } return l.ToArray();
@@ -31,7 +31,8 @@ public sealed partial class Mover
         // lids: now and then, slower the bigger the eye; a blow shuts them, one who lies senseless keeps them shut
         lid -= dt; if (lid <= 0) { lidT = 0; lid = rng.Chance(0.2f) ? 0.45f / slow : rng.Range(2.2f, 6.5f) / MathF.Sqrt(slow); } float shut = 0, blink = 0.2f / slow; if (lidT >= 0) { lidT += dt; shut = Bell(0, blink, lidT); if (lidT > blink) lidT = -1; }
         wince = f != null && f.HurtAt >= hurtSeen && f.HurtAt > -90 && f.HurtAt == hurtSeen && flinched != f.HurtAt ? 1 : Num.Damp(wince, 0, 5 * slow, dt); if (f != null) flinched = f.HurtAt; shut = MathF.Max(shut, MathF.Max(MathF.Min(1, 1.2f * wince), lying > 0.9f ? 0.92f : 0));
-        anger = Num.Damp(anger, fights || roarT >= 0 ? 1 : 0.35f, fights ? 7 : 0.8f, dt); pain = Num.Damp(pain, MathF.Max(MathF.Max(hurt, wince), f is { Stun: > 0 } or { Holder: >= 0 } ? 0.9f : 0), 6, dt);
+        anger = Num.Damp(anger, fights || roarT >= 0 ? 1 : 0.35f, fights ? 7 : 0.8f, dt); /* a blow stays on the face for a moment: mouth torn open, head jerked aside, then it is swallowed */ if (wince > 0.95f) acheFor = 0.45f / slow; acheFor -= dt; ache = Num.Damp(ache, acheFor > 0 && lying < 0.1f ? 1 : 0, acheFor > 0 ? 22 * slow : 5 * slow, dt); if (ache < 0.01f) ache = 0; { float k = ache * (fights && f.Phase != Phase.Recoil ? 0.25f : 1); act.Jaw += 0.62f * k; act.NeckY += 0.22f * k * ((m.Id & 1) == 0 ? 1 : -1); act.NeckX -= 0.12f * k; }
+        pain = Num.Damp(pain, MathF.Max(MathF.Max(hurt, MathF.Max(wince, ache)), f is { Stun: > 0 } or { Holder: >= 0 } ? 0.9f : 0), 6, dt);
         float strike = f != null && f.Attack != Attack.None && f.Phase != Phase.Recoil ? 1 : 0, snarl = Math.Clamp(0.12f + 0.45f * (anger - 0.35f) / 0.65f + 0.55f * strike + roarUp, 0, 1) * (1 - 0.8f * lying);
         // a swallow runs down the throat after a bite that tore something off, and after a monster that went down whole
         if (f != null && f.Attack is Attack.Chomp or Attack.Seize && f.Phase == Phase.Hold) chewed = f.Torn || f.Attack == Attack.Seize && f.PhaseU > 0.8f; else if (chewed) { chewed = false; swallow = 0; }
