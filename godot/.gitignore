@@ -9,6 +9,4 @@ assets/kaiju/*.webp
 assets/kaiju/*.webp.import
 # pictures that Godot takes out of the .glb files
 assets/sea_life/*.jpg
-assets/sea_life/*.jpg.import
 assets/sea_life/*.png
-assets/sea_life/*.png.import

@@ -29,7 +29,7 @@ public partial class SeaLifeDemo : Node3D
                 var s = new SeaAnimal(pick[i]); AddChild(s); var l = SeaAnimal.Levels(s); float k = 1.5f / s.Length; s.Scale = Vector3.One * k; row = i / c; s.Position = new Vector3((i % c - (c - 1) / 2f) * 1.9f, -(row - (n - 1) / c / 2f) * 1.25f, 0); s.RotationDegrees = new Vector3(0, -62, 0);
                 GD.Print($"{pick[i]}: {s.Length:0.00} m, triangles {string.Join(" / ", l.Select(m => m == null ? "-" : (((ArrayMesh)m.Mesh).SurfaceGetArrayIndexLen(0) / 3).ToString()))}, clip {(s.Player == null ? "none" : s.Player.CurrentAnimation + " " + s.Player.CurrentAnimationLength.ToString("0.0") + " s")}");
             }
-            float w = c * 1.9f, h = (row + 1) * 1.25f; cam.Position = new Vector3(0, 0, Mathf.Max(h * .55f, w * .55f * size[1] / size[0]) / Mathf.Tan(Mathf.DegToRad(25)) + .6f);
+            var vr = GetViewport().GetVisibleRect().Size; float asp = vr.X / vr.Y, w = c * 1.9f, h = (row + 1) * 1.25f; cam.Position = new Vector3(0, 0, Mathf.Max(h * .55f, w * .55f / asp) / Mathf.Tan(Mathf.DegToRad(25)) + .6f);
         }
     }
 

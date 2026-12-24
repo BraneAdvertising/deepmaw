@@ -177,7 +177,9 @@ def bake(low, high, size, kind, ext, samples=1, margin=6):
     """One picture for `low`, taken from `high` (or from itself). kind: color, alpha, normal, pos (metres), dir (where the skin looks). Returns (h, w, 4) floats, row 0 at the bottom."""
     sc = bpy.context.scene; sc.cycles.samples = samples; sc.cycles.use_denoising = False; img = bpy.data.images.new('b_' + kind, size, size, alpha=False, float_buffer=True, is_data=True); img.colorspace_settings.name = 'Non-Color'
     m = bpy.data.materials.new('bk'); m.use_nodes = True; nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; nt.nodes.active = t; low.data.materials.clear(); low.data.materials.append(m)
-    if kind in ('pos', 'dir'):
+    if kind == 'thin':
+        g = nt.nodes.new('ShaderNodeVertexColor'); g.layer_name = 'thin'; e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(g.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL').inputs[0]); pick(low); bpy.ops.object.bake(type='EMIT', use_selected_to_active=False, margin=margin)
+    elif kind in ('pos', 'dir'):
         g = nt.nodes.new('ShaderNodeNewGeometry'); e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(e.outputs[0], next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL').inputs[0])
         pick(low); a = nt.nodes.new('ShaderNodeVectorMath'); a.operation = 'ADD'; a.inputs[1].default_value = (50, 50, 50); nt.links.new(g.outputs['Position' if kind == 'pos' else 'Normal'], a.inputs[0]); nt.links.new(a.outputs[0], e.inputs[0]); bpy.ops.object.bake(type='EMIT', use_selected_to_active=False, margin=margin)
     else:
@@ -191,6 +193,20 @@ def bake(low, high, size, kind, ext, samples=1, margin=6):
     a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(size, size, 4); bpy.data.images.remove(img); low.data.materials.clear(); bpy.data.materials.remove(m)
     if kind in ('pos', 'dir'): a = a - 50
     return a
+
+
+def thickness(o, L):
+    """How thin the animal is at each vertex, 1 thin (a fin) .. 0 thick, as a colour layer of the mesh."""
+    from mathutils.bvhtree import BVHTree
+    b = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]); w = np.zeros(len(o.data.vertices), np.float32)
+    for i, v in enumerate(o.data.vertices):
+        h = b.ray_cast(v.co - v.normal * L * .0008, -v.normal, L * .2); w[i] = 1 - float(ss(.010, .024, (h[3] or L * .2) / L)) if h[0] is not None else .5
+    e = np.empty(len(o.data.edges) * 2, np.int32); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
+    for _ in range(2):
+        s = w.copy(); n = np.ones_like(w)
+        for a, c in ((0, 1), (1, 0)): np.add.at(s, e[:, a], w[e[:, c]]); np.add.at(n, e[:, a], 1)
+        w = s / n
+    a = o.data.color_attributes.new('thin', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.stack([w, w, w, np.ones_like(w)], 1).astype(np.float32).ravel())
 
 
 def fill(a, miss):
@@ -243,7 +259,7 @@ def alive(c, pos, nrm, L, T):
 def image(name, a, data=False, fmt='JPEG', q=90, alpha=False):
     """Writes the picture to a file and packs it, so that the exporter takes these very bytes."""
     from PIL import Image as P
-    d = np.clip(a[::-1] * 255 + .5, 0, 255).astype(np.uint8); f = os.path.join(bpy.app.tempdir, name + ('.png' if alpha or fmt == 'PNG' else '.jpg')); P.fromarray(d, 'RGBA' if alpha else 'RGB').save(f, **({} if f.endswith('png') else dict(quality=q, subsampling=0 if data else 2)))
+    d = np.clip(a[::-1] * 255 + .5, 0, 255).astype(np.uint8); f = os.path.join(bpy.app.tempdir, name + ('.webp' if alpha else '.png' if fmt == 'PNG' else '.jpg')); P.fromarray(d, 'RGBA' if alpha else 'RGB').save(f, **({} if f.endswith('png') else dict(quality=q, subsampling=0 if data else 2)))
     i = bpy.data.images.load(f); i.name = name; i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; i.pack(); return i
 
 

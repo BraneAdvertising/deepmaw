@@ -40,6 +40,8 @@ def skin(S, r, lo, hi, name, size, ext, L):
     col = a('color')[..., :3]; nor = a('normal', samples=4)[..., :3]; pos = a('pos')[..., :3]; d = a('dir')[..., :3]; al = a('alpha')[..., :1] if r.get('alpha') else None
     miss = (nor.sum(-1) < .05) | ((col.sum(-1) <= 1e-6) & (r.get('holes', 1) > 0)); col, nor = S.fill(col, miss), S.fill(nor, nor.sum(-1) < .05)
     col = S.alive(np.clip(col, 0, None), pos, d, L, r.get('look', []))
+    if r.get('fins'):          # a scan is lit from the front only, so clear fins come out black: give them light
+        S.thickness(lo, L); th = a('thin')[..., :1]; lo.data.color_attributes.remove(lo.data.color_attributes['thin']); f = r['fins']; l = (col * (.25, .65, .1)).sum(-1, keepdims=True); m = float(np.median(l[th > .6])) if (th > .6).any() else .1; w = th * f[3]; col = col * (1 - w) + (col * .5 + S.linear(np.array(f[:3])) * (.45 + .55 * np.clip(l / max(m, 1e-3), 0, 2.5))) * w
     if r.get('paint'): col = r['paint'](col, pos, d, L, S)
     if r.get('fade') and al is not None: al = r['fade'](al, pos, d, L, S)
     if r.get('ao'): col = col * (1 - r['ao'] * (1 - a('ao', samples=24)[..., :1]))
