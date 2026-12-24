@@ -35,7 +35,7 @@ public partial class ShoreView : Node3D
         var models = Models("res://assets/story/shore.glb"); var sand = new HashSet<string>(models.Keys); var beach = Models("res://assets/story/beach.glb"); foreach (var g in new[] { "town", "ward" }) foreach (var (n, m) in Models($"res://assets/story/{g}.glb")) models[n] = m; var dry = Paint(); var count = new int[mesh.Length]; var F = w.Food; slot = new int[F.Count]; for (int i = 0; i < life.Count; i++) { int f = life.Index(i); slot[f] = count[F.Kind[f] - Shore.First]++; } models["jeep"] = Models("res://assets/army/patrol.glb").Values.First();
         for (int k = 0; k < mesh.Length; k++)
         {
-            var kind = Shore.Kinds[k]; if (CastView.Draws(kind.Name)) continue; int spare = !town ? 0 : kind.Name switch { "police" => 64, "cot" or "ambulance" => 12, _ => 0 }; if (count[k] + spare == 0) continue; used[k] = count[k]; bool shore = sand.Contains(kind.Name); fix[k] = Transform3D.Identity; Mesh body = models[kind.Name]; Material skin = dry; if (shore) (body, skin) = Dress(kind.Name, k, models, beach); mesh[k] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = !shore, UseCustomData = shore, Mesh = body, InstanceCount = count[k] + spare, VisibleInstanceCount = count[k] };
+            var kind = Shore.Kinds[k]; if (CastView.Draws(kind.Name)) continue; int spare = !town ? 0 : kind.Name switch { "police" => 64, "cot" or "ambulance" => 12, _ => 0 }; if (count[k] + spare == 0) continue; used[k] = count[k]; bool shore = sand.Contains(kind.Name) || beach.ContainsKey(kind.Name); fix[k] = Transform3D.Identity; Mesh body = models.GetValueOrDefault(kind.Name); Material skin = dry; if (shore) (body, skin) = Dress(kind.Name, k, models, beach); mesh[k] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = !shore, UseCustomData = shore, Mesh = body, InstanceCount = count[k] + spare, VisibleInstanceCount = count[k] };
             AddChild(new MultiMeshInstance3D { Multimesh = mesh[k], MaterialOverride = skin, VisibilityRangeEnd = kind.Size > 0.6f ? 0 : 60 + 300 * kind.Size, CustomAabb = new Aabb(new Vector3(-2000, -80, -2000), new Vector3(4000, 200, 4000)), CastShadow = kind.Size < 0.2f ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On });
         }
         for (int i = 0; i < life.Count; i++) { int f = life.Index(i); if (Mine(f)) Paint(f); Place(f, 0); } known = life.Count;
@@ -45,14 +45,14 @@ public partial class ShoreView : Node3D
     static Color Tint(ShoreKind k, int f)
     {
         uint h = (uint)f * 2654435761 >> 7; Color Of(Color[] c) => c[h % (uint)c.Length].SrgbToLinear();
-        return k.Name switch { "cap" or "straw" or "bottle" or "flipflop" or "umbrella" or "lounger" or "surfboard" => Of(Beach), "dog" => Of(Fur), "car" or "carS" or "van" => Of(Paints), "taxi" or "police" or "cop" => Colors.White, "periwinkle" or "cockle" or "pebble" => Of(Shell), "person0" or "person1" or "person2" or "person3" or "person4" or "person5" or "personB0" or "personB1" or "personB2" or "personB3" or "personB4" or "personB5" => Of(Cloth).Lerp(Colors.White, 0.35f), _ => new Color(1, 1, 1) * (0.86f + 0.2f * (h % 97) / 97f) };
+        return k.Name switch { "trawler" or "yacht" or "ferry" => Colors.White, "cap" or "straw" or "bottle" or "flipflop" or "umbrella" or "lounger" or "surfboard" => Of(Beach), "dog" => Of(Fur), "car" or "carS" or "van" => Of(Paints), "taxi" or "police" or "cop" => Colors.White, "periwinkle" or "cockle" or "pebble" => Of(Shell), "person0" or "person1" or "person2" or "person3" or "person4" or "person5" or "personB0" or "personB1" or "personB2" or "personB3" or "personB4" or "personB5" => Of(Cloth).Lerp(Colors.White, 0.35f), _ => new Color(1, 1, 1) * (0.86f + 0.2f * (h % 97) / 97f) };
     }
     /// <summary>Is this one drawn here? People are drawn by CastView.</summary>
     bool Mine(int f) => mesh[w.Food.Kind[f] - Shore.First] != null;
     void Place(int f, float up)
     {
         var F = w.Food; if (!Mine(f)) return; var K = Shore.Of(F.Kind[f]); float s = life.ScaleOf(f), pitch = 0, roll = 0, lift = 0, t = (float)this.t + f * 1.7f; var h = life.HabitOf(f); bool wind = raised.Contains(f);
-        if (h == Habit.Swim) roll = 0.12f * MathF.Sin(t * 5); else if (h == Habit.Scuttle) lift = 0.02f * s * MathF.Abs(MathF.Sin(t * 14)); else if (h is Habit.Walk) { lift = 0.035f * MathF.Abs(MathF.Sin(t * 5.5f)); roll = 0.03f * MathF.Sin(t * 5.5f); } else if (h == Habit.Drift) { pitch = 0.1f * MathF.Sin(t); roll = 0.1f * MathF.Cos(0.8f * t); }
+        if (h == Habit.Swim) roll = 0.12f * MathF.Sin(t * 5); else if (h == Habit.Scuttle) lift = 0.02f * s * MathF.Abs(MathF.Sin(t * 14)); else if (h is Habit.Walk) { lift = 0.035f * MathF.Abs(MathF.Sin(t * 5.5f)); roll = 0.03f * MathF.Sin(t * 5.5f); } else if (h == Habit.Sail) { /* it lies on the waves: bow and stern, port and starboard */ float l = 0.9f * F.Size[f], q = 0.35f * F.Size[f], sn = MathF.Sin(F.Yaw[f]), cs = MathF.Cos(F.Yaw[f]), at = w.Time; float H(float a, float b) => w.Sea.Height(F.X[f] + sn * a + cs * b, F.Z[f] + cs * a - sn * b, at); pitch = -0.7f * MathF.Atan2(H(l, 0) - H(-l, 0), 2 * l); roll = 0.6f * MathF.Atan2(H(0, q) - H(0, -q), 2 * q) + 0.03f * MathF.Sin(t * 0.7f); } else if (h == Habit.Drift) { pitch = 0.1f * MathF.Sin(t); roll = 0.1f * MathF.Cos(0.8f * t); }
         if (wind) { pitch = K.Habit == Habit.Roam ? 0.25f : -0.5f; lift += 0.05f * F.Size[f] * MathF.Abs(MathF.Sin(t * 24)); }
         mesh[F.Kind[f] - Shore.First].SetInstanceTransform(slot[f], new Transform3D(Basis.FromEuler(new Vector3(pitch, F.Yaw[f] - (K.Along ? MathF.PI / 2 : 0), roll)).Scaled(Vector3.One * s), new Vector3(F.X[f], F.Y[f] + lift, F.Z[f])) * fix[F.Kind[f] - Shore.First]); if (K.Name == "dog") Trot(f, step);
     }
@@ -78,7 +78,7 @@ public partial class ShoreView : Node3D
         for (int i = 0; i < life.Count; i++)
         {
             int f = life.Index(i); if (!Mine(f)) continue; if (!F.Alive[f]) { if (gone.Add(f)) mesh[F.Kind[f] - Shore.First].SetInstanceTransform(slot[f], new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new Vector3(0, -500, 0))); continue; }
-            if (life.HabitOf(f) == Habit.Still && Shore.Of(F.Kind[f]).Name is not ("police" or "ambulance" or "cot")) continue; float dx = F.X[f] - eye.X, dz = F.Z[f] - eye.Z; if (dx * dx + dz * dz < 150 * 150 && !aside.Contains(f)) Place(f, 0);
+            if (life.HabitOf(f) == Habit.Still && Shore.Of(F.Kind[f]).Name is not ("police" or "ambulance" or "cot")) continue; float dx = F.X[f] - eye.X, dz = F.Z[f] - eye.Z; if (dx * dx + dz * dz < (life.HabitOf(f) == Habit.Sail ? 1600 * 1600 : 150 * 150) && !aside.Contains(f)) Place(f, 0);
         }
     }
 }

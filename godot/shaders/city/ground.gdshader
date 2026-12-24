@@ -97,7 +97,7 @@ void fragment() {
 		float beach = smoothstep(33.0, 25.0, inland + (wear - 0.5) * 9.0); if (beach > 0.0) { vec3 s = c, sn = n; lay(3.0, mix(1.6, 6.0, smoothstep(12.0, 60.0, dist)), 1.0, s, sn); s = mix(s, vec3(dot(s, vec3(0.33))), 0.45) * vec3(2.4, 2.1, 1.7); c = mix(c, s, beach); n = mix(n, sn, beach); }
 	}
 	float wet = 1.0 - smoothstep(0.05, 0.45, wp.y + 0.12 * wear); c *= mix(1.0, 0.45, wet); n.b = mix(n.b, 0.22, wet);
-	vec2 m = n.rg * 2.0 - 1.0; float gloss = 0.4; lk_wet(wp.xz, town > 0.1 ? 1.0 : 0.0, dist, town > 0.1 ? min(1.0, 0.12 + 0.4 * n2(wp.xz * 0.05) + 1.3 * low) : 0.0, c, n.b, gloss, m); n.rg = m * 0.5 + 0.5;   // rain (look lane)
-	ALBEDO = c * (1.0 - 0.75 * cloud_shade(wp.xz)); NORMAL_MAP = vec3(n.rg, sqrt(max(0.0, 1.0 - dot(m, m))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = smoothstep(500.0, 30.0, dist); ROUGHNESS = clamp(n.b, 0.05, 1.0);
+	vec2 m = n.rg * 2.0 - 1.0; float gloss = 0.4, dry = smoothstep(-0.5, -6.0, wp.y); vec3 before = c; /* neither rain nor the shade of clouds reaches the sea floor: there the ground ended in a straight edge against the open sea's bed (sea/bed.gdshader) */ lk_wet(wp.xz, town > 0.1 ? 1.0 : 0.0, dist, town > 0.1 ? min(1.0, 0.12 + 0.4 * n2(wp.xz * 0.05) + 1.3 * low) : 0.0, c, n.b, gloss, m); n.rg = m * 0.5 + 0.5;   // rain (look lane)
+	c = mix(c, before, dry); ALBEDO = c * (1.0 - 0.75 * cloud_shade(wp.xz) * (1.0 - dry)); NORMAL_MAP = vec3(n.rg, sqrt(max(0.0, 1.0 - dot(m, m))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = smoothstep(500.0, 30.0, dist); ROUGHNESS = clamp(n.b, 0.05, 1.0);
 	SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }

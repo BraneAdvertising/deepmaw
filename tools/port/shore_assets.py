@@ -166,6 +166,50 @@ def dog():
     for q, r, h in (((0, .606, .488), (.0145, .011, .011), 0x141210),) + tuple(((e * .036, .642, .384), (.0092, .0092, .0082), 0x0d0a08) for e in (-1, 1)): b = trimesh.creation.icosphere(subdivisions=2); k.add(b.vertices * r + q, b.faces, h, 'plastic')
     k.lathe([(.077, -.012), (.081, -.008), (.081, .008), (.077, .012)], 0xc23326, 'cloth', n=20); p, *r = k.l.pop(); a = .72; T = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]); k.l.append((p * [.86, 1, .98] @ T.T + [0, .545, .258], *r)); return k.make(70)
 
+# ---- chapter 7: boats, their water line at y = 0, the bow at +z
+def hull(k, L, B, up, down, c, band=0x7a1f1a, stern=.8, bow=1.35, deck=0x9a8a70):
+    """Cross sections from stern to stem: keel, bilge, side with some flare, gunwale; the sheer rises to the bow."""
+    n, prof = 26, [(0, -1), (.45, -.97), (.8, -.6), (.93, -.12), (.95, .02), (1, 1)]; P = np.zeros((n, 2 * len(prof) - 1, 3)); top = []
+    for i, s in enumerate(np.linspace(0, 1, n)):
+        w = B / 2 * (stern + (1 - stern) * min(1, s / .35)) if s < .55 else B / 2 * max(.012, 1 - ((s - .55) / .45) ** 2.2); sheer = up * (1 + .12 * (1 - 2 * s) ** 2 + (bow - 1) * max(0, s - .45) / .55); keel = down * (1 - .85 * max(0, (s - .82) / .18) ** 2)
+        for j, (x, y) in enumerate(prof): yy = y * keel if y < 0 else y * sheer; z = (s - .5) * L - (1 - (y + 1) / 2) * max(0, s - .9) / .1 * .05 * L; P[i, len(prof) - 1 + j] = (w * x * (1 if y > 0 else .55 + .45 * min(1, (1 - s) / .3)), yy, z); P[i, len(prof) - 1 - j] = P[i, len(prof) - 1 + j] * [-1, 1, 1]
+        top.append((w, sheer, (s - .5) * L))
+    m = P.shape[1]; col = lambda y: rgb(band) if y < -.02 else rgb(c)
+    for j in range(m - 1): strip_ = P[:, [j, j + 1]]; k.grid(strip_, col(min(strip_[0, 0, 1], strip_[0, 1, 1])), 'plastic')
+    k.grid(np.array([[P[0, j] for j in range(m)], [[P[0, j, 0], up * 1.12, P[0, j, 2]] for j in range(m)]]), rgb(c), 'plastic'); d = .82 * up
+    k.grid(np.array([[(-w * .97, max(d, h - .14 * up - .1), z), (w * .97, max(d, h - .14 * up - .1), z)] for w, h, z in top]), rgb(deck), 'wood')
+    for (w0, h0, z0), (w1, h1, z1) in zip(top, top[1:]):
+        for e in (-1, 1): k.rod((e * w0, h0, z0), (e * w1, h1, z1), .06 + .004 * L, 0xf0ece0, 'plastic', n=6)
+    return d
+def windows(k, x0, x1, y, z, h, n, side='z', c=0x1b2a33):
+    for i in range(n):
+        a, b = (x0 + (x1 - x0) * (i + q) / n for q in (.1, .9)); k.slab(((a + b) / 2, y, z) if side == 'z' else (z, y, (a + b) / 2), (b - a, h, .06) if side == 'z' else (.06, h, b - a), c, 'plastic', soft=.02)
+def rails(k, x, z0, z1, y, h=1.0, step=1.6):
+    k.rod((x, y + h, z0), (x, y + h, z1), .035, 0xe8e8e4, 'metal', n=5); k.rod((x, y + .5 * h, z0), (x, y + .5 * h, z1), .022, 0xe8e8e4, 'metal', n=5)
+    for z in np.arange(z0, z1 + .01, step): k.rod((x, y, z), (x, y + h, z), .028, 0xe8e8e4, 'metal', n=5)
+def trawler():
+    k = Kit(); d = hull(k, 22, 6.4, 2.3, 2.2, 0x23527a, stern=.9, bow=1.75); k.slab((0, d + 1.3, 3.6), (4.2, 2.6, 4.2), 0xf0efe8, 'plastic', soft=.12); k.slab((0, d + 3.5, 3.9), (3.6, 1.9, 3), 0xf0efe8, 'plastic', soft=.14); k.slab((0, d + 4.55, 3.9), (4.1, .16, 3.6), 0xb5452c, 'plastic', soft=.06)
+    windows(k, -1.7, 1.7, d + 3.75, 5.42, .75, 4); windows(k, 2.5, 5.2, d + 3.75, 1.82, .75, 3, 'x'); windows(k, 2.5, 5.2, d + 3.75, -1.82, .75, 3, 'x'); windows(k, 2.0, 5.4, d + 1.7, 2.12, .5, 3, 'x'); windows(k, 2.0, 5.4, d + 1.7, -2.12, .5, 3, 'x')
+    k.rod((0, d + 4.6, 3), (0, d + 10.5, 3), .13, 0xd8b23c, 'metal'); k.rod((0, d, -2.6), (0, d + 9, -2.6), .16, 0xd8b23c, 'metal'); k.rod((0, d + 2, -2.8), (0, d + 7.6, -9), .11, 0xd8b23c, 'metal'); k.rod((0, d + 8.8, -2.6), (0, d + 7.6, -9), .025, 0x33363a, 'metal', n=4); k.rod((0, d + 8.8, -2.6), (0, d + 9.8, 3), .025, 0x33363a, 'metal', n=4); k.rod((0, d + 9.8, 3), (0, 3.6, 10.6), .025, 0x33363a, 'metal', n=4)
+    for e in (-1, 1): k.rod((e * 2.4, d, -9.6), (e * 2.4, d + 4.4, -9.6), .13, 0xd8b23c, 'metal'); k.rod((e * 2.9, d + .2, 1), (e * 6.4, d + 6.4, -.5), .07, 0xd8b23c, 'metal', n=6)
+    k.rod((-2.6, d + 4.4, -9.6), (2.6, d + 4.4, -9.6), .13, 0xd8b23c, 'metal'); k.rod((-1.5, d + .8, -6), (1.5, d + .8, -6), .75, 0x2f6b52, 'cloth', n=14); [k.slab((x, d + .35, z), (1, .6, .8), c, 'plastic', soft=.05) for x, z, c in ((-1.7, .2, 0xd9772b), (-1.7, -.8, 0x2f6fb0), (1.6, -.4, 0xd9772b), (1.5, -3.6, 0x2f6fb0))]
+    q = trimesh.creation.torus(.42, .12, major_sections=18, minor_sections=8); k.add(q.vertices @ np.array([[0, 0, 1], [0, 1, 0], [1, 0, 0]]) + [2.2, d + 1.5, 5.0], q.faces, 0xd2432e, 'plastic'); rails(k, -2.0, 6.4, 9, d + .9, .8); rails(k, 2.0, 6.4, 9, d + .9, .8); return k.make()
+def yacht():
+    k = Kit(); d = hull(k, 15, 4.2, 1.35, .9, 0xf6f5f0, band=0x1c3a5c, stern=.7, bow=1.25, deck=0xb58a58); k.slab((0, d + .45, 1), (2.3, .8, 5), 0xf4f3ee, 'plastic', soft=.25); windows(k, -.9, 2.9, d + .5, 1.17, .3, 4, 'x'); windows(k, -.9, 2.9, d + .5, -1.17, .3, 4, 'x'); k.slab((0, d - .1, -4), (2, .5, 3), 0x8a6238, 'wood', soft=.05); k.rod((0, d, 1.4), (0, 19.5, 1.4), .11, 0xd6d9dc, 'metal', r1=.06); k.rod((0, d + 1.7, 1.3), (0, d + 1.6, -5.6), .08, 0xd6d9dc, 'metal'); k.rod((-1.9, d + 9, 1.4), (1.9, d + 9, 1.4), .04, 0xd6d9dc, 'metal', n=5)
+    def sail(a, b, c, belly, col):
+        a, b, c = map(np.array, (a, b, c)); n = 13; G = np.zeros((n, n, 3))
+        for i in range(n):
+            for j in range(n): u, v = i / (n - 1), j / (n - 1); p = a * u + (b * (1 - v) + c * v) * (1 - u); p = p + np.array([belly * math.sin(math.pi * min(1, v)) * math.sin(math.pi * (1 - u) ** .8), 0, 0]); G[i, j] = p
+        k.grid(G, col, 'cloth')
+    sail((0, 19, 1.3), (0, d + 1.85, 1.2), (0, d + 1.75, -5.4), .9, 0xf7f3e8); sail((0, 17, 1.6), (0, d + .5, 7.1), (.3, d + 1, 1.2), .8, 0xd84a3a)
+    for a, b in (((0, 19.4, 1.4), (0, 1.7, 7.3)), ((0, 19.4, 1.4), (0, 1.5, -7.3)), ((1.9, d + 9, 1.4), (1.95, 1.4, .8)), ((-1.9, d + 9, 1.4), (-1.95, 1.4, .8)), ((0, 19.2, 1.4), (1.9, d + 9, 1.4)), ((0, 19.2, 1.4), (-1.9, d + 9, 1.4))): k.rod(a, b, .02, 0xb8bcc0, 'metal', n=4)
+    return k.make()
+def ferry():
+    k = Kit(); d = hull(k, 36, 10, 3.4, 2.4, 0xf2f1ec, band=0x8c2a22, stern=.95, bow=1.3, deck=0x5a6a60)
+    k.slab((0, d + 1.5, -1.5), (9.2, 3, 25), 0xf4f3ee, 'plastic', soft=.2); k.slab((0, d + 4.3, -2.5), (7.8, 2.6, 19), 0xf4f3ee, 'plastic', soft=.2); k.slab((0, d + 3.05, -1.5), (9.9, .16, 26), 0x2f6b52, 'plastic', soft=.06); k.slab((0, d + 5.7, -2.5), (8.6, .16, 20), 0x2f6b52, 'plastic', soft=.06); k.slab((0, d + 6.9, 4.4), (6.4, 2.3, 4), 0xf4f3ee, 'plastic', soft=.2); k.slab((0, d + 8.15, 4.5), (7, .18, 4.8), 0x2f6b52, 'plastic', soft=.06)
+    for e in (-1, 1): windows(k, -13, 10, d + 1.8, e * 4.62, 1.1, 14, 'x'); windows(k, -11.4, 6.4, d + 4.6, e * 3.92, 1.0, 11, 'x'); windows(k, 2.8, 6, d + 7.2, e * 3.22, .9, 3, 'x'); rails(k, e * 4.8, -14, 11, d + 3.1, 1.0, 2.5); rails(k, e * 4.1, -12, 2, d + 5.8, 1.0, 2.5); [k.slab((e * 4.3, d + 6.9, z), (1.5, 1, 4.2), 0xe07a2c, 'plastic', soft=.45) for z in (-8.5, -3)]
+    windows(k, -2.8, 2.8, d + 7.2, 6.42, .95, 6); windows(k, -4, 4, d + 1.8, 11.02, 1.1, 6); k.lathe([(1.25, d + 5.7), (1.3, d + 9.8), (1.15, d + 10), (1.0, d + 9.4)], 0xb8322a, 'plastic', at=(0, 0, -4.5)); k.lathe([(1.32, d + 8.6), (1.33, d + 9.3)], 0xf4f3ee, 'plastic', at=(0, 0, -4.5)); k.rod((0, d + 8.2, 3.4), (0, d + 13, 3.4), .1, 0xe8e8e4, 'metal'); k.rod((-1.6, d + 11, 3.4), (1.6, d + 11, 3.4), .05, 0xe8e8e4, 'metal', n=5); return k.make()
+
 if __name__ == '__main__':
     box = old(); g = Glb()
     for name, a, lie in (('barrel', 'Barrel_02', 0), ('bin', 'metal_trash_can', 0), ('crate', 'wooden_crate_01', 0), ('bucket', 'wooden_bucket_01', 0), ('can', 'can_rusted', 1), ('bottle', 'plastic_bottle_gallon', 1)):
@@ -176,5 +220,5 @@ if __name__ == '__main__':
         lo, hi = box[name]; size = (hi - lo); s = (np.prod(size) / np.prod(np.ptp(P, axis=0))) ** (1 / 3) if name == 'crate' else size.max() / np.ptp(P, axis=0).max(); P = P * s; P -= [(P[:, 0].min() + P[:, 0].max()) / 2, P[:, 1].min() - max(0, lo[1]), (P[:, 2].min() + P[:, 2].max()) / 2]
         g.add(name, P, F, N, UV, None); mt = j['materials'][0]; src = lambda t: os.path.join(d, j['images'][j['textures'][t['index']]['source']]['uri']); col = Image.open(src(mt['pbrMetallicRoughness']['baseColorTexture'])); nor = Image.open(src(mt['normalTexture'])).convert('RGB'); arm = Image.open(src(mt['pbrMetallicRoughness']['metallicRoughnessTexture'])).convert('RGB').resize(nor.size)
         picture(col, name + '_col'); r, gg, _ = nor.split(); picture(Image.merge('RGB', (r, gg, arm.split()[1])), name + '_nrm')      # x, y of the relief and the roughness
-    for name, f in (('cone', cone), ('umbrella', parasol), ('lounger', lounger), ('surfboard', surfboard), ('sandcastle', castle), ('dog', dog)): P, F, N, U, C = f(); g.add(name, P, F, N, U, C)
+    for name, f in (('cone', cone), ('umbrella', parasol), ('lounger', lounger), ('surfboard', surfboard), ('sandcastle', castle), ('dog', dog), ('trawler', trawler), ('yacht', yacht), ('ferry', ferry)): P, F, N, U, C = f(); g.add(name, P, F, N, U, C)
     g.save(os.path.join(ROOT, 'assets/story/beach.glb'))
