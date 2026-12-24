@@ -22,7 +22,7 @@ public partial class LipSpray : MultiMeshInstance3D
     /// <summary>Once a frame, with the time the sea is drawn for.</summary>
     public void Follow(Vector3 eye, float time)
     {
-        float dt = last < 0 ? 0 : Math.Clamp(time - last, 0, 0.1f); last = time; float off = -isle.Inland(eye.X, eye.Z); if (dt > 0 && eye.Y < 60 && off is > -90 and < 140) Birth(eye, time, dt);
+        float dt = last < 0 ? 0 : Math.Clamp(time - last, 0, 0.1f); last = time; float off = -isle.Inland(eye.X, eye.Z); coast = -1; if (isle.Beyond != null && MathF.Max(MathF.Abs(eye.X), MathF.Abs(eye.Z)) > isle.Half) { coast = isle.Beyond.Coasts.Nearest(eye.X, eye.Z); if (coast >= 0) isle.Beyond.Coasts.At(eye.X, eye.Z, out off, out _); } if (dt > 0 && eye.Y < 60 && off is > -90 and < 140) Birth(eye, time, dt);
         int n = 0; for (int i = 0; i < Max; i++)
         {
             if (life[i] <= 0) continue; life[i] -= dt; if (life[i] <= 0) continue;
@@ -34,14 +34,15 @@ public partial class LipSpray : MultiMeshInstance3D
     }
     /// <summary>For pictures: plays the spray in small steps up to this time, the first time from two seconds before.</summary>
     public void Run(Vector3 eye, float time) { if (last < 0) Follow(eye, time - 2); while (last < time - 1e-3f) Follow(eye, MathF.Min(time, last + 1 / 30f)); }
+    int coast = -1;   // the island beyond the first one whose surf is near, -1: the first one
     void Birth(Vector3 eye, float time, float dt)
     {
-        float th0 = MathF.Atan2(eye.Z, eye.X), rad = MathF.Sqrt(eye.X * eye.X + eye.Z * eye.Z), span = Reach / rad; int tries = (int)(dt * 5200 * (1 + sea.Gale) + r.Next());
+        var far = coast >= 0 ? isle.Beyond.Coasts : null; float mx = far == null ? 0 : far.Of(coast).X, mz = far == null ? 0 : far.Of(coast).Z, ex = eye.X - mx, ez = eye.Z - mz, th0 = MathF.Atan2(ez, ex), rad = MathF.Max(1, MathF.Sqrt(ex * ex + ez * ez)), span = Reach / rad; int tries = (int)(dt * 5200 * (1 + sea.Gale) + r.Next());
         for (int k = 0; k < tries; k++)
         {   // a place along the beach, more of them near the lens, and on it one of the crests that are coming in
-            float u = r.Range(-1, 1), th = th0 + u * MathF.Abs(u) * span, c = MathF.Cos(th), z = MathF.Sin(th), coast = isle.CoastAt(th), s = 15, x = 0, zz = 0; int j = 0, pick = r.Int(3); float e = r.Range(-0.055f, 0.03f);
-            for (int it = 0; it < 3; it++) { x = c * (coast + s); zz = z * (coast + s); float bend = sea.Phase(0, x, zz, 0) - Core.Sea.Travel(0) / Core.Sea.Period; if (it == 0) j = (int)MathF.Ceiling((time + Core.Sea.Travel(0)) / Core.Sea.Period + bend) + pick; s = Core.Sea.Offshore((j + e - bend) * Core.Sea.Period - time); if (s > 60) break; }
-            if (s is < 2.5f or > 58) continue; x = c * (coast + s); zz = z * (coast + s); var w = sea.WaveAt(s, e, j, Core.Sea.Along(x, zz)); if (w.Height < 0.25f) continue; float speed = MathF.Sqrt(9.81f * (0.3f + 0.045f * s)), y = sea.Height(x, zz, time);
+            float u = r.Range(-1, 1), th = th0 + u * MathF.Abs(u) * span, c = MathF.Cos(th), z = MathF.Sin(th), rim = far == null ? isle.CoastAt(th) : far.Radius(coast, th), s = 15, x = 0, zz = 0; int j = 0, pick = r.Int(3); float e = r.Range(-0.055f, 0.03f);
+            for (int it = 0; it < 3; it++) { x = mx + c * (rim + s); zz = mz + z * (rim + s); float bend = sea.Phase(0, x, zz, 0) - Core.Sea.Travel(0) / Core.Sea.Period; if (it == 0) j = (int)MathF.Ceiling((time + Core.Sea.Travel(0)) / Core.Sea.Period + bend) + pick; s = Core.Sea.Offshore((j + e - bend) * Core.Sea.Period - time); if (s > 60) break; }
+            if (s is < 2.5f or > 58) continue; x = mx + c * (rim + s); zz = mz + z * (rim + s); float at = Core.Sea.Along(x, zz); if (far != null) far.At(x, zz, out _, out at); var w = sea.WaveAt(s, e, j, at); if (w.Height < 0.25f) continue; float speed = MathF.Sqrt(9.81f * (0.3f + 0.045f * s)), y = sea.Height(x, zz, time);
             float lip = w.Plunge * Num.Smooth(0.86f, 1.02f, w.Load) * (1 - Num.Smooth(1.25f, 1.45f, w.Load));
             if (e > -0.03f && e < 0.03f && r.Chance(lip)) Drop(new Vector3(x - c * 0.5f * w.Height, y - 0.05f, zz - z * 0.5f * w.Height), new Vector3(-c * speed * r.Range(0.5f, 1.1f) + r.Range(-0.4f, 0.4f), r.Range(0.4f, 2.2f) * MathF.Sqrt(w.Height), -z * speed * r.Range(0.5f, 1.1f) + r.Range(-0.4f, 0.4f)), r.Range(0.16f, 0.42f) * (0.6f + w.Height), r.Range(0.4f, 0.9f));   // torn off the lip; the wind holds some of it back
             else if (e < -0.012f && r.Chance(w.Broken * 0.75f))

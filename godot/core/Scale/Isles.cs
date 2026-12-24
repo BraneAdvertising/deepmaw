@@ -30,6 +30,8 @@ public sealed class Isles : ISystem
     public readonly int Home = -1;
     /// <summary>False: islands and ships are only a view (modes that end with the city).</summary>
     public readonly bool Open;
+    /// <summary>Which coast is nearest: for the surf.</summary>
+    public readonly Coasts Coasts;
     /// <summary>The next sea: the same made 21 times larger, lands of 10 to 66 km out to 1000 km.</summary>
     public static readonly float U2 = Ladder.Stages[2].Unit, Reach2 = 560 * U2;
     readonly World world; readonly Food food; readonly Island home; bool homeTaken; bool[] taken; readonly int firstFood;
@@ -65,7 +67,7 @@ public sealed class Isles : ISystem
         int first = All.Count; Wild(r, 84, U2, Reach2, first); Islands(first, All.Count, far); for (int i = first; i < All.Count; i++) Grow(All[i], r);
         Sprinkle(r, far, U2 / U, 1.15f * Reach, new[] { (0.35f, 1f, 420), (1, 1.75f, 620), (1.75f, 3, 260), (3, 5, 150) });
         for (int t = 0, n = 0; t < 1500 && n < 130; t++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(Num.Lerp(1.1f * 1.1f, 16, r.Range(0, 1))) * Reach, s = r.Range(0.4f, 1.9f) * U2 * (0.5f + 0.5f * d / (4 * Reach)), x = Exact.Cos(a) * d, z = Exact.Sin(a) * d; if (!Free(x, z, s, first) || !Clear(far, x, z, 1.5f * s)) continue; n++; Put(far, x, z, s, r, 0.6f, U2 / U); }
-        taken = new bool[All.Count]; seaFood = food.Count - firstFood; home.Beyond = this; w.Systems.Add(this); Sail(0);
+        taken = new bool[All.Count]; seaFood = food.Count - firstFood; Coasts = new Coasts(this); home.Beyond = this; w.Systems.Add(this); Sail(0);
     }
     /// <summary>Wild islands lie in chains with open sea between them; few large ones, many small ones.</summary>
     void Wild(Rng r, int count, float u, float reach, int first)
@@ -133,6 +135,11 @@ public sealed class Isles : ISystem
     static float Height(Isle o, float dx, float dz) { float fx = (dx + o.Half) / o.Cell, fz = (dz + o.Half) / o.Cell; if (!(fx >= 0 && fz >= 0 && fx < o.N - 1 && fz < o.N - 1)) return -1e9f; int i = (int)fx, j = (int)fz, k = j * o.N + i; fx -= i; fz -= j; return Num.Lerp(Num.Lerp(o.H[k], o.H[k + 1], fx), Num.Lerp(o.H[k + o.N], o.H[k + o.N + 1], fx), fz); }
     /// <summary>Height of an islet of size 1 at q of its radius: a low dome with a beach, below the water a cone. The view draws the same line.</summary>
     public static float IsletAt(float q) => q < 1 ? 0.24f * (1 - q * q) * (0.55f + 0.45f * (1 - q)) : -0.35f * (q - 1);
+
+    static readonly Noise rim = new(5);
+    /// <summary>Waterline of an islet of size 1 in the direction (c, s), before it is turned by IsletYaw.</summary>
+    public static float IsletRim(float c, float s) => 1 + 0.16f * rim.Fbm(c * 1.6f + 9, s * 1.6f, 3);
+    public static float IsletYaw(int i) => i * 2.4f % Num.Tau;
 
     // ------------------------------------------------------------------ rules
     public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex];
