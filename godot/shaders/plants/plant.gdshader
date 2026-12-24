@@ -1,10 +1,14 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "../look/ball.gdshaderinc"
+#include "../look/shade.gdshaderinc"
 // Trees and bushes (web: js/flora.js). CUSTOM0 says what a corner is (game/World/PlantMeshes.cs); every tree throws its own dice (INSTANCE_CUSTOM.x) for width, height, lean and the boughs it lost.
 uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;   // three cells: oak twig | bough of needles | small leaves. Red: is there a leaf, green: its shade
 uniform vec4 wind = vec4(0.8, 0.6, 1.0, 0.0);   // direction x, z, strength, seconds
 uniform vec4 hero = vec4(0.0, -1000.0, 0.0, 1.0);   // the player's place and radius: crowns lean out of its way
 uniform vec4 watched = vec4(0.0, -1000.0, 0.0, 1.0);   // middle and radius of what the camera follows: nothing may hide it
+#include "gust.gdshaderinc"
+global uniform vec4 look_wet;   // rain now, how wet (game/Look/Look.cs)
 varying flat float kind;
 varying vec2 leaf;
 varying vec3 out_n;
@@ -16,7 +20,7 @@ void vertex() {
 	if (card) { A = normalize(cross(abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), n)); B = cross(n, A); c -= w * (A * CUSTOM0.z + B * CUSTOM0.w); }
 	if (bough) { rd = normalize(n.xz + vec2(1e-5, 0.0)); c -= w * vec3(-rd.y, 0.0, rd.x); float id = fract(dot(n, vec3(91.7, 57.3, 73.9)) + hs * 13.7), g = fract(id * 17.31), l = 0.7 + 0.5 * id; c.xz *= l; w *= (0.8 + 0.25 * l) * step(0.06, g); c.y += CUSTOM0.z * (g - 0.5) * 0.36 * length(c.xz); }
 	float h0 = c.y, wide = 1.0 + 0.34 * (hs - 0.5), e = 0.16 * (fract(hs * 7.7) - 0.5), a0 = hs * 41.0; c.xz *= wide * vec2(1.0 + e, 1.0 - e); c.y *= 1.0 + 0.2 * (fract(hs * 5.1) - 0.5); c.xz += vec2(cos(a0), sin(a0)) * (0.004 + 0.011 * fract(hs * 3.3)) * h0 * h0 / (1.0 + 0.09 * h0);
-	float h = max(c.y, 0.0), b = h * h / (h + 7.0) * 0.024 * up * wind.z, gust = 0.55 + 0.45 * sin(t * 0.41 + ph * 0.35) * sin(t * 0.23 + ph * 0.21 + 1.3);
+	float h = max(c.y, 0.0), b = h * h / (h + 7.0) * 0.024 * up * wind.z, storm = clamp((wind.z - 1.0) * 0.1, 0.0, 1.0), front = gust_front(at.xz, wind), gust = mix(0.55 + 0.45 * sin(t * 0.41 + ph * 0.35) * sin(t * 0.23 + ph * 0.21 + 1.3), 0.35 + 1.15 * front, storm);
 	vec2 D = b * gust * (wind.xy * (0.7 + 0.8 * sin(t * 1.35 + ph)) + vec2(-wind.y, wind.x) * 0.35 * sin(t * 0.97 + ph * 1.7)); vec2 away = at.xz - hero.xz; float dh = length(away); D += b * 5.0 * (1.0 - smoothstep(hero.w * 1.1, hero.w * 3.0, dh)) * smoothstep(0.1, 0.6, hero.w * 2.0 / (sc * 5.0)) * away / max(dh, 1e-4);
 	c += transpose(mat3(M)) * vec3(D.x, 0.0, D.y) / (sc * sc);
 	bool eye = PROJECTION_MATRIX[3][3] < 0.5;
@@ -28,7 +32,7 @@ void vertex() {
 			leaf = vec2(-sd * (rd.y * V.x - rd.x * V.z < 0.0 ? -1.0 : 1.0), CUSTOM0.z * 2.0 - 1.0); c += S * w; }
 		else { c += w * 0.075 * gust * wind.z * sin(t * vec3(3.1, 2.3, 2.7) + ph * 3.0 + c.zxy * vec3(2.9, 3.7, 2.3)); vec3 F = normalize(V + 0.45 * n + vec3(1e-4, 0.0, 2e-4)), v = n - dot(n, F) * F + vec3(0.07, 0.11, 0.05); v = normalize(v - dot(v, F) * F); vec3 u = cross(v, F);
 			float a = fract(dot(VERTEX - CUSTOM0.y * (A * CUSTOM0.z + B * CUSTOM0.w), vec3(7.13, 3.71, 5.37))) * 6.283; vec2 q = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * CUSTOM0.zw; leaf = CUSTOM0.zw; if (!eye) c -= V * w * 0.5; c += w * (u * q.x + v * q.y); } }
-	VERTEX = c; out_n = normalize((VIEW_MATRIX * M * vec4(n, 0.0)).xyz); }
+	VERTEX = c; out_n = normalize((VIEW_MATRIX * M * vec4(n, 0.0)).xyz); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void fragment() {
@@ -38,4 +42,4 @@ void fragment() {
 		if (t.r < mix(0.5, cell > 0.5 && cell < 1.5 ? 0.42 : 0.26, min(lod * 0.19, 1.0))) discard;   // far off the threshold goes down with the mean, or trees would thin out
 		col *= mix(vec3(0.62, 0.72, 0.8), vec3(1.42, 1.3, 0.86), smoothstep(0.15, 0.85, t.g)); BACKLIGHT = col * vec3(0.32, 0.31, 0.14); }
 	else if (kind < 0.5) { if (seen < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard; float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); }
-	ALBEDO = col; }
+	float lw = look_wet.y; ALBEDO = col * (1.0 - 0.32 * lw) * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); ROUGHNESS = mix(ROUGHNESS, kind < 0.5 ? 0.45 : 0.55, lw); SPECULAR = mix(SPECULAR, kind < 0.5 ? 0.4 : 0.2, lw); }

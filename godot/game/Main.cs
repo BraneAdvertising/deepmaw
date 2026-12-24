@@ -15,7 +15,7 @@ public partial class Main : Node3D
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
-    Controls controls; ChaseCamera camera; Stage stage; bool warm; System.Threading.Thread rehearsal; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; UnderWater under; LipSpray spray; ReefView corals; Drift drift; SeaLifeView life; WreckView wrecks; GlowView glow; PrintsView prints; Splashes splash;  Sounds.SoundView sound;
+    Controls controls; ChaseCamera camera; Stage stage; bool warm; System.Threading.Thread rehearsal, translate; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; UnderWater under; LipSpray spray; ReefView corals; Drift drift; SeaLifeView life; WreckView wrecks; GlowView glow; PrintsView prints;  Sounds.SoundView sound;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
     /// <summary>What the self-test sets instead of the command line.</summary>
@@ -40,7 +40,7 @@ public partial class Main : Node3D
 
     public override void _Ready()
     {
-        var began = Stopwatch.StartNew(); Lap.Load(null); shot = Arg("shot"); shotAfter = shot == null ? -1 : ArgF("after", 2); if (shot == null && Arg("norehearsal") == null) rehearsal = Rehearsal.Start(); bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
+        var began = Stopwatch.StartNew(); Lap.Load(null); shot = Arg("walkshots") == null ? Arg("shot") : null; shotAfter = shot == null ? -1 : ArgF("after", 2); if (shot == null && Arg("walkshots") == null && Arg("norehearsal") == null) { rehearsal = Rehearsal.Start(); if (Arg("notranslate") == null) translate = Beforehand.Start(); } bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
         Setup ??= new MatchSetup { Weather = Enum.TryParse<Weather>(Arg("weather", "clear"), true, out var sky) ? sky : Weather.Clear, Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules?.Far ?? true); Lap.Load("rules: town, crowd, isles");
@@ -51,49 +51,50 @@ public partial class Main : Node3D
         Player.Frenzy = new Frenzy();
         if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = World.Island.HeightAt(Player.X, Player.Z); }
         AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality()); Lap.Load("stage, rest");
-        AddChild(sea = new SeaView(World.Island, World.Sea)); Lap.Load("sea"); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); Lap.Load("under water, spray, reef"); AddChild(drift = new Drift(World)); AddChild(splash = new Splashes(World) { Sea = sea }); if (Arg("nolife") == null) AddChild(life = new SeaLifeView(World, splash)); Lap.Load("splashes, sea life"); AddChild(wrecks = new WreckView(World)); AddChild(glow = new GlowView(World.Island)); AddChild(prints = new PrintsView(World));
-        AddChild(isles = new IslesView(World)); Lap.Load("isles"); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.OfHome.Add(wrecks); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; stage.Fx.Water = splash.Burst;
+        AddChild(sea = new SeaView(World.Island, World.Sea)); Lap.Load("sea"); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); Lap.Load("under water, spray, reef"); AddChild(drift = new Drift(World)); stage.Splash.Sea = sea; if (Arg("nolife") == null) AddChild(life = new SeaLifeView(World, stage.Splash)); Lap.Load("splashes, sea life"); AddChild(wrecks = new WreckView(World)); AddChild(glow = new GlowView(World.Island)); AddChild(prints = new PrintsView(World));
+        AddChild(isles = new IslesView(World)); Lap.Load("isles"); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.OfHome.Add(wrecks); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown;
         AddChild(hero = new KaijuView(Player)); Lap.Load("hero"); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
         if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
         Lap.Load("other monsters");
         Look.Edge(hero); foreach (var (_, v) in others) Look.Edge(v);
         AddChild(camera = new ChaseCamera(Player));
         camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
-        AddChild(controls = new Controls(camera)); if (shot == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look }); Lap.Load("sound"); }
+        AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look }); Lap.Load("sound"); }
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
-        if (shot == null) Warm(layer);
+        if (Arg("battle") != null) { Battle.Lead(this); camera.Yaw = 0.2f; while (World.Time < Battle.Before) { Breathe(); World.Step(); stage.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); } }
+        if (shot == null && Arg("walkshots") == null) Warm(layer);
         playFor = ArgF("playfor", -1);   // a plain start, as a player has it, for so many seconds of the match
-        if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
+        if (Arg("walkshots") is string round) AddChild(new WalkShots(this, round)); if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
         GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}, {Log.Memory()}");
     }
 
     void Waters(float dt)
     {
-        under.Light(stage.Look.SunDir, stage.Look.Day);
-        var eye = camera.GlobalPosition; spray.Shed(World.Monsters, eye, dt); spray.Follow(eye, World.Time); prints.Follow(dt); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); life?.Follow(camera, level, clock.Blend); wrecks.Follow(); glow.Follow(eye, level, World.Time, stage.Look.Day); glow.Lure(eye.Y < level ? hero.Lure() : null, Player.R, level, stage.Look.Day); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
+        if (World.Match != null && Core.Modes.DayClock.Passes(Setup.Rules.Kind) && !warm) stage.Look.Hour = Core.Modes.DayClock.At(Setup.Hour, World.Time); under.Light(stage.Look.SunDir, stage.Look.Day);
+        var eye = camera.GlobalPosition; spray.Shed(World.Monsters, eye, dt); spray.Follow(eye, World.Time); prints.Follow(dt); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); life?.Follow(camera, level, clock.Blend); wrecks.Follow(); glow.Follow(eye, level, World.Time, stage.Look.Day); glow.Lure(1, eye.Y < level ? life?.Lure : null, life?.LureSize ?? 1, level, stage.Look.Day); glow.Lure(0, eye.Y < level ? hero.Lure() : null, Player.R, level, stage.Look.Day); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
     }
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
     async void Warm(CanvasLayer over)
     {
-        warm = true; Safety.Loading(); var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; over.AddChild(sheet); sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var t = Stopwatch.StartNew(); void Step(string what) { if (Arg("tour") != null) GD.Print($"LOAD {t.ElapsedMilliseconds} ms: {what}, {Look.Compiled()} programs"); } while (corals is { Placed: false }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Step("corals placed"); for (int k = 0; rehearsal is { IsAlive: true }; k++) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (k < 9) Step("picture"); } Step("rules rehearsed"); Lap.Load("waiting for the reef and the rehearsal"); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; Safety.Clear(); Lap.Load("everything drawn once"); Lap.Load(null); GD.Print($"WARM {t.ElapsedMilliseconds} ms, {Log.Memory()}");
+        warm = true; Safety.Loading(); var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; over.AddChild(sheet); sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var t = Stopwatch.StartNew(); void Step(string what) { if (Arg("tour") != null) GD.Print($"LOAD {t.ElapsedMilliseconds} ms: {what}, {Look.Compiled()} programs"); } while (corals is { Placed: false }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Step("corals placed"); for (int k = 0; rehearsal is { IsAlive: true } || translate is { IsAlive: true }; k++) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (k < 9) Step("picture"); } Step("rules rehearsed"); Lap.Load("waiting for the reef and the rehearsal"); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; Safety.Clear(); Lap.Load("everything drawn once"); Lap.Load(null); if (Beforehand.Seconds > 0) GD.Print($"TRANSLATED {Beforehand.Methods} methods in {Beforehand.Seconds:F1} s"); GD.Print($"WARM {t.ElapsedMilliseconds} ms");
     }
 
     public override void _Process(double delta)
     {
-        if (warm) return;
+        if (sound != null) sound.Silent = warm; if (warm) return;
         Lap.Start(); t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (Arg("keys") == "dive") Player.In.Down = true; /* for pictures under water */ if (bot) Hunt(); Breathe();
-        if (shot != null) while (World.Time < shotAfter - 0.2f) { Breathe(); if (World.Time > shotAfter - 4) { spray.Shed(World.Monsters, camera.GlobalPosition, World.Dt); spray.Follow(camera.GlobalPosition, World.Time); prints.Follow(World.Dt); } if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); splash.Draw(World.Dt); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); wrecks.Apply(World.Events, drift); prints.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
+        if (shot != null) while (World.Time < shotAfter - 0.2f) { Breathe(); if (World.Time > shotAfter - 4) { spray.Shed(World.Monsters, camera.GlobalPosition, World.Dt); spray.Follow(camera.GlobalPosition, World.Time); prints.Follow(World.Dt); } if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); wrecks.Apply(World.Events, drift); prints.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
         int n = shot != null || strip != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); Lap.Mark("input and pilot"); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
-        Lap.Mark("rules"); stage.Apply(World.Events); Lap.Mark("stage events"); isles.Apply(World.Events); isles.Follow((float)delta); Lap.Mark("isles"); splash.Apply(World.Events); sound?.Apply(World.Events); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); wrecks.Apply(World.Events, drift); prints.Apply(World.Events); camera.Apply(World.Events); World.Events.Clear(); Lap.Mark("other events");
-        foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, (float)delta); }
-        if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); Lap.Mark("monsters"); camera.Follow(clock.Blend, (float)delta); Lap.Mark("camera"); if (Arg("close") != null && Nearest() is { } near) { float c = ArgF("close", 12), q = near.Yaw + 0.7f; var o = new Vector3(near.X, near.Y + 1.5f, near.Z); camera.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); } sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); Lap.Mark("sea"); stage.Draw(clock.Blend, camera, Player, (float)delta); Lap.Mark("stage"); splash.Draw((float)delta); Lap.Mark("splashes"); Waters((float)delta); Lap.Mark("under water, reef, drift");  Lap.Mark("effects");
+        Lap.Mark("rules"); stage.Apply(World.Events); Lap.Mark("stage events"); isles.Apply(World.Events); isles.Follow((float)delta); Lap.Mark("isles"); sound?.Apply(World.Events); Lap.Mark("sound events"); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); wrecks.Apply(World.Events, drift); prints.Apply(World.Events); Lap.Mark("sea events"); camera.Apply(World.Events); World.Events.Clear(); Lap.Mark("other events");
+        foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) { v.Draw(clock.Blend, (float)delta); v.Position = Ball.Of(v.Position); } }
+        if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); Lap.Mark("monsters"); camera.Follow(clock.Blend, (float)delta); Lap.Mark("camera"); if (Arg("close") != null && Nearest() is { } near) { float c = ArgF("close", 12), q = near.Yaw + 0.7f; var o = new Vector3(near.X, near.Y + 1.5f, near.Z); camera.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); } sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); Lap.Mark("sea"); stage.Draw(clock.Blend, camera, Player, (float)delta); Lap.Mark("stage"); Waters((float)delta); Lap.Mark("under water, reef, drift");  Lap.Mark("effects");
         hud.Text = $"{Ui.UiSettings.Length(Growth.ModelHeight * Player.R)} tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls"; Lap.Mark("text");
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
-        if (playFor > 0 && World.Time >= playFor) { playFor = 0; GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); QuitGuard.Now(GetTree()); }
+        SwimLog.Frame(Player, World.Time); if (playFor > 0 && World.Time >= playFor) { playFor = 0; SwimLog.Tell(); GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); QuitGuard.Now(GetTree()); }
     }
     /// <summary>Plays on without drawing until something is so (tests).</summary>
     public IslesView Isles => isles;
@@ -121,7 +122,7 @@ public partial class Main : Node3D
     public Action Drive; public Fx Effects => stage.Fx; Fx fx => stage.Fx; public void ByHand() => shot = null; /* for a camera that was put somewhere else: who is in the picture is decided anew */ public void Again() => stage.Draw(1, camera, Player, 0);
     void Breathe()
     {
-        Drive?.Invoke();
+        Drive?.Invoke(); if (SwimLog.On) SwimLog.Drive(Player, World, camera);
         if (Arg("keys") == "breach") { bool leap = World.Time > shotAfter - ArgF("lead", 2.5f); Player.In.Down = !leap; Player.In.Jump = leap && World.Time < shotAfter - ArgF("lead", 2.5f) + 3.3f; }   // for pictures: down, then up and out of the water --lead seconds before the end
         if (Nearest() is { } v) camera.Yaw = MathF.Atan2(v.X - Player.X, v.Z - Player.Z) + ArgF("side", 0.35f);   // --look=army [--kind=Tank]: the camera turns to the nearest vehicle; --close=12: it stands beside it
         int l = (int)ArgF("breath", 0); if (l == 0 || World.Match?.Brawl is not Core.Combat.Brawl b || b[Player.Id] is not { } f) return; Player.Powers.SetLevel(Power.Ray, l); f.Heat = 1; f.HeatLock = 0; Player.In = default; Player.In.Breath = true; Player.In.AimYaw = ArgF("yaw", Player.Yaw) + ArgF("aim", 0) * MathF.Sin(World.Time * 1.3f); Player.In.AimPitch = ArgF("rise", 0);

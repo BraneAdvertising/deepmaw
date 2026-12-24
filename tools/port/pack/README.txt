@@ -2,7 +2,9 @@ DEEPMAW - first playable version, for trying out
 
 START     Unpack the whole folder, then double click DEEPMAW.exe.
           Windows may say it does not know the program: More info, Run anyway.
-          The very first start takes longer (it prepares the graphics card).
+          Keep all files of the folder together. The very first start takes
+          longer: a page with a bar prepares the pictures for your PC, once,
+          and needs about 1 GB of free disk space.
 
 KEYS      W A S D or arrows   move          Mouse        look around
           Left button or J    bite          Right button or F   heat ray (hold)

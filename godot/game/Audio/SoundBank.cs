@@ -13,7 +13,7 @@ public sealed class Cue
 {
     public string Name; public int Id; public Kin Kin; public float Pri = 3, Carry = 1, Gap = 0.08f, Mood;
     /// <summary>Big ones sound an octave deeper and twice as long on top of themselves: how much of that, 0..1 (SoundView.Play).</summary>
-    public float Heavy;
+    public float Heavy; public bool Cry;
     /// <summary>For things that break: weight of stone, gaps when little and when much breaks (core/Sound/Rubble.cs).</summary>
     public float Weight, Few, Many; public bool Big, Glass;
     public float[] Level = { -24, -24, -24, -24, -24 }; public readonly Take[][] Sets = new Take[5][]; public float Last = -9; int turn;
@@ -37,11 +37,13 @@ public sealed class SoundBank
     readonly Dictionary<string, List<Take>> takes = new(); readonly Dictionary<string, Cue> cues = new(); readonly Dictionary<string, float[]> levels = new();
     public int Count { get; private set; } public double Milliseconds { get; private set; }
 
-    static SoundBank kept; /// <summary>The recordings stay in memory from the first match on; what a match made of them does not.</summary>
-    public static SoundBank Again() { if (kept == null) return kept = new SoundBank(); kept.cues.Clear(); return kept; }
+    static SoundBank kept; static System.Threading.Tasks.Task<SoundBank> coming; /// <summary>Reads them on another thread, behind the title.</summary>
+    public static void Begin() { if (kept == null) coming ??= System.Threading.Tasks.Task.Run(() => new SoundBank()); }
+    /// <summary>The recordings stay in memory from the first match on; what a match made of them does not.</summary>
+    public static SoundBank Again() { if (kept == null) return kept = coming?.GetAwaiter().GetResult() ?? new SoundBank(); kept.cues.Clear(); return kept; }
     SoundBank()
     {
-        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "beds", "music" }) Read(p);
+        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "beds", "music" }) Read(p);
         if (FileAccess.FileExists(Home + "levels.json") && Json.ParseString(FileAccess.GetFileAsString(Home + "levels.json")).AsGodotDictionary() is { } d) foreach (var (k, v) in d) levels[k.AsString()] = v.AsFloat32Array();
         Milliseconds = t.Elapsed.TotalMilliseconds;
     }
@@ -63,7 +65,7 @@ public sealed class SoundBank
     public Cue Cue(string name, Kin kin = Kin.Body, float pri = 3, float carry = 1, float gap = 0.08f, float mood = 0, string levelsOf = null, float db = 0, string takesOf = null)
     {
         if (cues.TryGetValue(name, out var c)) return c;
-        c = cues[name] = new Cue { Name = name, Id = cues.Count, Kin = kin, Pri = pri, Carry = carry, Gap = gap, Mood = mood };
+        c = cues[name] = new Cue { Name = name, Id = cues.Count, Kin = kin, Pri = pri, Carry = carry, Gap = gap, Mood = mood, Cry = name.EndsWith(".roar") || name.EndsWith(".hurt") || name.EndsWith(".mutter") || name.EndsWith(".hunt") || name.EndsWith(".die") };
         if (levels.TryGetValue(levelsOf ?? name, out var lv) && lv.Length == 5) { c.Level = (float[])lv.Clone(); for (int i = 0; i < 5; i++) c.Level[i] += db; } else c.Level = new[] { -24 + db, -24 + db, -24 + db, -24 + db, -24 + db };
         string from = takesOf ?? name; if (takes.TryGetValue(from, out var flat)) { var a = flat.ToArray(); for (int i = 0; i < 5; i++) c.Sets[i] = a; }
         else for (int i = 0; i < 5; i++) c.Sets[i] = takes.TryGetValue($"{from}.{i}", out var l) ? l.ToArray() : null;

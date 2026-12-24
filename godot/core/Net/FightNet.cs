@@ -40,7 +40,7 @@ public sealed partial class WorldSim
     private void TakeFight(int i, ref ActorState a)
     {
         Monster m = World.Monsters[i]; Powers p = m.Powers; int tick = _tick, none = 0; a.MoveK = (int)MathF.Round(m.MoveK * 1000); a.TurnK = (int)MathF.Round(m.TurnK * 1000); a.GuardYaw = float.IsNaN(m.GuardYaw) ? 65536 : Turn16(m.GuardYaw); a.Speedy = (int)MathF.Round(m.SpeedMul * 1000); a.Eaten = m.Eaten;
-        Fighter? f = _f[i]; Count? c = _c[i]; if (f == null || c == null) { a.Health = (int)MathF.Ceiling(m.Health * 1000); a.Tied = Six(-1, -1, -1); a.LimbsA = a.LimbsB = -1; a.Strength = 0xffffff; a.By = Six(-1, -1, 0); return; }
+        Fighter? f = _f[i]; Count? c = _c[i]; if (f == null || c == null) { a.Health = (int)MathF.Ceiling(m.Health * 1000); if (c != null) { int fell = a.DownAt; Watch(ref fell, ref Unsafe(ref a, D_DownEnd), ref c.Down, m.Downed, tick); a.DownAt = fell; } a.Tied = Six(-1, -1, -1); a.LimbsA = a.LimbsB = -1; a.Strength = 0xffffff; a.By = Six(-1, -1, 0); return; }
         if (m.Alive) a.Health = Math.Clamp((int)MathF.Ceiling(f.Health * 1000), 0, 1000); else if (a.Health >= 0) a.Health = -tick; a.Heat = (int)(f.Heat * 1000); if (f.Computer) a.Flags |= (int)ActorFlags.Computer; if (f.Down > 0) a.Flags |= (int)ActorFlags.Down;
         int down = a.DownAt; Watch(ref down, ref Unsafe(ref a, D_DownEnd), ref c.Down, f.Down, tick); if (f.Falls > c.Falls) down = tick; c.Falls = f.Falls; a.DownAt = down; a.Falls = f.Falls; Watch(ref none, ref Unsafe(ref a, D_FallEnd), ref c.Fall, f.Fall, tick);
         Watch(ref Unsafe(ref a, D_StunAt), ref Unsafe(ref a, D_StunEnd), ref c.Stun, f.Stun, tick); Watch(ref Unsafe(ref a, D_ProneAt), ref Unsafe(ref a, D_ProneEnd), ref c.Prone, f.Prone, tick); Watch(ref none, ref Unsafe(ref a, D_SafeEnd), ref c.Safe, f.Safe, tick); Watch(ref Unsafe(ref a, D_DashAt), ref Unsafe(ref a, D_DashEnd), ref c.Dash, f.DashT, tick); Watch(ref none, ref Unsafe(ref a, D_LockEnd), ref c.Lock, f.HeatLock, tick);
@@ -124,7 +124,7 @@ public sealed partial class WorldSim
     /// <summary>a: the state just before the moment that is drawn, q: one after it. Whatever had begun by then is taken over; what is still to come is not told yet.</summary>
     public void Between(ref ActorState a, in ActorState q, double view)
     {
-        const int alive = (int)ActorFlags.Alive; if ((q.Flags & alive) == 0 && (a.Flags & alive) != 0 && -q.Health <= view) { a.Flags = q.Flags; a.Health = q.Health; }
+        if (a.Species == Walker) { PersonBetween(ref a, q, view); return; } const int alive = (int)ActorFlags.Alive; if ((q.Flags & alive) == 0 && (a.Flags & alive) != 0 && -q.Health <= view) { a.Flags = q.Flags; a.Health = q.Health; }
         if (q.ActAt <= view) { a.Act = q.Act; a.ActAt = q.ActAt; a.Times = q.Times; a.Times2 = q.Times2; a.Tied = a.Tied & ~63 | q.Tied & 63; } else if (q.ActAt == a.ActAt) a.Act = q.Act;
         if (q.HeldAt <= view) { a.HeldAt = q.HeldAt; a.Tied = a.Tied & ~(63 << 6) | q.Tied & 63 << 6; a.Pulls = q.Pulls; } if (q.LockAt <= view) { a.LockAt = q.LockAt; a.Tied = a.Tied & ~(63 << 12) | q.Tied & 63 << 12; }
         if (q.DownAt <= view) { a.DownAt = q.DownAt; a.DownEnd = q.DownEnd; a.FallEnd = q.FallEnd; a.Falls = q.Falls; if (a.Health >= 0 && q.Health >= 0) a.Health = q.Health; } if (q.StunAt <= view) { a.StunAt = q.StunAt; a.StunEnd = q.StunEnd; } if (q.ProneAt <= view) { a.ProneAt = q.ProneAt; a.ProneEnd = q.ProneEnd; } if (q.DashAt <= view) { a.DashAt = q.DashAt; a.DashEnd = q.DashEnd; }

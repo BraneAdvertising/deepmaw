@@ -32,6 +32,8 @@ public partial class TownView : Node3D
     }
     /// <summary>A house that is open to the sky hides nothing any more; called when the city lane takes over its picture.</summary>
     public void Open(int house) { Show(house, false); if (hide[house] != null) hide[house].Visible = false; }
+    /// <summary>Leaves a whole house out of the picture while it stands between the lens and what it looks at.</summary>
+    public void Away(int house, bool away) { Show(house, !away); if (hide[house] != null) hide[house].Visible = !away; }
     /// <summary>A box a little smaller than the house, one for each of its high blocks. Each house has its own: taking one away costs nothing, building a shared one anew took up to 16 ms.</summary>
     void Hide(int q)
     {

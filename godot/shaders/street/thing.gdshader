@@ -1,0 +1,17 @@
+shader_type spatial;
+#include "../look/ball.gdshaderinc"
+// The things on the pavement (game/Street/FurnitureView.cs). INSTANCE_CUSTOM: x a number of its own, y what a traffic light shows (0 go, 1 amber, 2 stop). CUSTOM0.r: which part.
+global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds
+varying flat float part; varying flat vec2 own; varying vec3 lp; varying vec3 ln;
+const vec3 CLOTH[6] = vec3[](vec3(0.42, 0.03, 0.03), vec3(0.62, 0.56, 0.43), vec3(0.03, 0.14, 0.09), vec3(0.03, 0.08, 0.22), vec3(0.6, 0.3, 0.03), vec3(0.45, 0.45, 0.44));
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+void vertex() { part = CUSTOM0.r; own = INSTANCE_CUSTOM.xy; lp = VERTEX; ln = NORMAL; if (part > 6.5 && part < 7.5 || part > 15.5) VERTEX.xz += sin(TIME * 1.7 + own.x * 40.0 + VERTEX.y * 5.0) * 0.012; VERTEX = bend(VERTEX, MODEL_MATRIX); }
+void fragment() {
+	int p = int(part + 0.5), show = int(own.y + 0.5); float r = 0.55, m = 0.0; vec3 c = vec3(0.028, 0.031, 0.034); vec2 q = abs(ln.y) > 0.7 ? lp.xz : abs(ln.x) > 0.7 ? lp.zy : lp.xy; float d = n2(q * 9.0 + own.x * 50.0) * 0.6 + n2(q * 37.0) * 0.4; EMISSION = vec3(0.0);
+	if (p == 1) c = vec3(0.022, 0.075, 0.045); else if (p == 2) { c = mix(vec3(0.21, 0.115, 0.055), vec3(0.33, 0.2, 0.105), n2(vec2(lp.x * 2.0, (lp.z + lp.y) * 70.0))); r = 0.7; } else if (p == 3) c = vec3(0.4, 0.022, 0.016); else if (p == 4) c = vec3(0.62, 0.4, 0.02); else if (p == 5) c = vec3(0.68); else if (p == 6) { c = vec3(0.05, 0.065, 0.065); r = 0.05; } else if (p == 7) { c = mix(vec3(0.025, 0.065, 0.014), vec3(0.09, 0.16, 0.035), d); r = 0.8; } else if (p == 8) { c = vec3(0.33, 0.32, 0.3) * mix(0.75, 1.1, d); r = 0.9; } else if (p == 9) c = vec3(0.02, 0.08, 0.3);
+	else if (p >= 10 && p <= 12) { bool on = show == 0 ? p == 12 : show == 1 ? p == 11 : p == 10; vec3 t = p == 10 ? vec3(1.0, 0.03, 0.015) : p == 11 ? vec3(1.0, 0.42, 0.02) : vec3(0.03, 1.0, 0.4); c = t * 0.07; r = 0.2; if (on) EMISSION = t * mix(2.6, 5.0, look_wet.z); }
+	else if (p == 13) { float k = floor(own.x * 7.0); vec2 u = lp.zy * vec2(1.0, 1.0); vec3 a = CLOTH[int(own.x * 5.99)], b = CLOTH[int(fract(own.x * 7.7) * 5.99)]; c = mix(a, b * 1.3 + 0.1, smoothstep(0.0, 0.03, sin(u.x * (2.0 + k) + u.y * 3.0) - 0.2)); c = mix(c, vec3(0.8), step(abs(fract(u.y * 2.2) - 0.5), 0.09) * step(abs(u.x), 0.32)); r = 0.15; EMISSION = c * 1.6 * look_wet.z; }
+	else if (p == 14) { c = vec3(0.42, 0.43, 0.44); r = 0.35; m = 0.8; } else if (p == 15) { c = CLOTH[int(own.x * 5.99)]; r = 0.8; } else if (p == 16) { c = 0.12 + 0.55 * clamp(0.5 + 0.5 * cos(6.283 * (own.x * 3.0 + vec3(0.0, 0.38, 0.62))), 0.0, 1.0); r = 0.8; }
+	if (p < 10 && p != 6 && p != 7) { float dirt = smoothstep(0.55, 0.0, lp.y) * d; c = mix(c * mix(0.82, 1.08, d), vec3(0.1, 0.088, 0.072), dirt * 0.55); r = mix(r, 0.85, dirt); }
+	c *= mix(1.0, p == 2 || p == 8 || p == 15 ? 0.6 : 0.9, look_wet.y); ALBEDO = c; ROUGHNESS = r * mix(1.0, 0.55, look_wet.y); METALLIC = m;
+}
