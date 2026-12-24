@@ -7,11 +7,11 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>Fights set up inside the running game, with town, sea and HUD, and pictures of them in a row (fight lane):
-/// start.tscn -- --mode=free --company=three|pair|sea|giant|end|fall --out=folder/name --from=4 --every=0.5 --n=8. tools/dev/fgame.sh does it.</summary>
+/// start.tscn -- --mode=free --company=three|pair|sea|giant|end|fall|match --out=folder/name --from=4 --every=0.5 --n=8. tools/dev/fgame.sh does it.</summary>
 public partial class FightStage : Node
 {
     readonly Main main; readonly string scene; readonly string file; readonly float from, every; readonly int n; int taken; bool set, taking; float zero, hit = -1, last = -9, shown, told;
-    public FightStage() { } public FightStage(Main m) { main = m; scene = Main.Arg("company"); file = Main.Arg("out", "user://company"); from = Main.ArgF("from", 4); every = Main.ArgF("every", 0.5f); n = (int)Main.ArgF("n", 8); main.Drive = Lead; }
+    public FightStage() { } public FightStage(Main m) { main = m; scene = Main.Arg("company"); file = Main.Arg("out", "user://company"); from = Main.ArgF("from", 4); every = Main.ArgF("every", 0.5f); n = (int)Main.ArgF("n", 8); if (scene != "match") main.Drive = Lead; }
 
     static void Size(Monster m, float r, float x, float z, float yaw, World w)
     {
@@ -34,7 +34,12 @@ public partial class FightStage : Node
     }
     public override async void _Process(double delta)
     {
-        if (set && scene is "end" or "fall" && (main.Knock.Scale < 1 || shown > 0)) shown += 1 / 15f;   // by the clock of who looks on, from the first moment that is slow
-        if (!set || taking || taken >= n || (scene is "end" or "fall" ? shown : main.World.Time - zero) < from + taken * every) return; taking = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{file}_{taken:D2}.png"); var b = main.World.Match.Brawl as Brawl; var s = $"PIC {taken} at {main.World.Time - zero:F2} s, time x{main.Knock.Scale:F2}, close {main.Knock.Close:F2}, sound x{AudioServer.PlaybackSpeedScale:F2}, knock-outs {main.Knock.Times} took {main.Knock.Took:F2} s"; foreach (var m in main.World.Monsters) if (m.Alive) s += $" | {m.Species} {b.Say(m.Id)} at {m.X:F0},{m.Y:F0},{m.Z:F0} down {b[m.Id].Down:F1}"; GD.Print(s); taking = false; if (++taken >= n) QuitGuard.Now(GetTree());
+        if (scene == "match" && !set && !main.Loading && main.World.Match is { } g)
+        {
+            /* a real duel, played by the test player up to shortly before its last blow, then in pictures through the end of the match */
+            set = true; var p = main.Player; var o = main.World.Monsters[1]; var k = g.Brawl; bool Last() => g.Ending != Ending.None || p.Alive && o.Alive && !k.Down(o.Id) && k.Health(o.Id) < 0.16f && p.R / o.R > 1.02f * MathF.Max(Match.FallLeast, Match.Swallow - Match.FallStep * (g.Falls[o.Id] + 1)); main.Ahead(Last); GD.Print($"AHEAD to {main.World.Time:F0} s, {o.Species} health {k.Health(o.Id):F2}, falls {g.Falls[o.Id]}, {g.Ending}");
+        }
+        if (set && scene is "end" or "fall" or "match" && (main.Knock.Scale < 1 || shown > 0)) shown += 1 / 15f;   // by the clock of who looks on, from the first moment that is slow
+        if (!set || taking || taken >= n || (scene is "end" or "fall" or "match" ? shown : main.World.Time - zero) < from + taken * every) return; taking = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{file}_{taken:D2}.png"); var b = main.World.Match.Brawl as Brawl; var s = $"PIC {taken} at {main.World.Time - zero:F2} s, time x{main.Knock.Scale:F2}, close {main.Knock.Close:F2}, sound x{AudioServer.PlaybackSpeedScale:F2}, {main.World.Match.Ending}, knock-outs {main.Knock.Times} took {main.Knock.Took:F2} s"; foreach (var m in main.World.Monsters) if (m.Alive) s += $" | {m.Species} {b.Say(m.Id)} at {m.X:F0},{m.Y:F0},{m.Z:F0} down {b[m.Id].Down:F1}"; GD.Print(s); taking = false; if (++taken >= n) QuitGuard.Now(GetTree());
     }
 }

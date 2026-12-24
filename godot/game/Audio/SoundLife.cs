@@ -51,7 +51,7 @@ public partial class SoundView
     /// <summary>Every picture; the search for what is near once in 0.7 s.</summary>
     void Country(float dt)
     {
-        if (world.Town is not { } town || (hero?.R ?? 1) > 250 /* the island is a stone to it */) { dockG = henG = green = 0; return; }
+        if (world.Town is not { } town || (hero?.R ?? 1) > 250 /* the island is a stone to it */ || world.Isles is { Home: >= 0 } sea && !world.Food.Alive[sea.Home] /* or eaten */) { dockG = henG = green = 0; return; }
         if (!looked) { looked = true; for (int i = 0; i < town.Buildings.Count; i++) { int s = town.Buildings[i].Shape; if (s < Kind.First) continue; string n = Kind.Of(s).Name; if (n == "church") churches.Add(i); else if (n == "barn") barns.Add(i); else if (n == "crane") cranes.Add(i); } }
         var A = Around; float alarm = world.Crowd?.Alarm ?? 0, small = Small; bool day = !A.Night, calm = alarm <= 0;
         if ((round -= dt) <= 0)

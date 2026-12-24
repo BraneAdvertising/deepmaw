@@ -4,7 +4,7 @@ int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($
 static World Sea(uint seed, float r, bool open = true) { var w = new World(seed); Scatter.Fill(w); w.Isles = new Isles(w, open); w.Add(new Monster(Species.Deepmaw, 300, 0, r) { IsPlayer = true }); return w; }
 static void Hunt(World w, ref int prey)
 {
-    var f = w.Food; var m = w.Monsters[0]; if (prey < 0 || !f.Alive[prey] || w.Tick % 600 == 0) { prey = -1; float best = 0; for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Size[i] > 0.98f * m.MaxFood || f.Size[i] < 0.1f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, v = MathF.Pow(f.Mass[i], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > best) { best = v; prey = i; } } }
+    var f = w.Food; var m = w.Monsters[0]; if (prey < 0 || !f.Alive[prey] || w.Tick % 600 == 0) { prey = -1; float best = 0; for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Hidden[i] || f.Size[i] > 0.98f * m.MaxFood || f.Size[i] < 0.1f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, v = MathF.Pow(f.Mass[i], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > best) { best = v; prey = i; } } }
     if (prey >= 0) { float dx = f.X[prey] - m.X, dz = f.Z[prey] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; m.In.MoveX = dx / d; m.In.MoveZ = dz / d; }
 }
 static (float t, float r, float hungry, int eaten, List<(float, float)> way) Grow(uint seed, float from, float to, float most)
@@ -21,13 +21,13 @@ if (args.Length > 0 && args[0] == "grow") { float r0 = args.Length > 1 ? float.P
     Check("nothing changes up to 276 m", Growth.Speed(120) == 150 && Ladder.StageOf(119.9f) == 0 && Math.Abs(Growth.Speed(120.1f) / 150 - 1) < 0.002f, $"{Growth.Speed(120):F0} m/s at 276 m, {Growth.Speed(480):F0} at 1.1 km");
 }
 {
-    var w = Sea(5, 100); var f = w.Food; var found = new int[4096]; int wrong = 0; var r = new Rng(3); for (int k = 0; k < 600; k++) { float wide = k % 5 == 0 ? 900 : k % 5 == 1 ? 45000 : k % 5 == 2 ? 1e6f : k % 5 == 3 ? 1.8e7f : 1e10f, x = r.Range(-1, 1) * wide, z = r.Range(-1, 1) * wide, q = k % 5 == 0 ? r.Range(1, 80) : wide * r.Range(0.002f, 0.09f); int n = f.Near(x, z, q, found); int real = 0; for (int i = 0; i < f.Count; i++) if (f.Alive[i]) { float dx = f.X[i] - x, dz = f.Z[i] - z, rr = q + f.Size[i]; if (dx * dx + dz * dz < rr * rr) real++; } if (n != Math.Min(real, found.Length) || found.Take(n).Distinct().Count() != n) wrong++; }
+    var w = Sea(5, 100); var f = w.Food; var found = new int[4096]; int wrong = 0; var r = new Rng(3); for (int k = 0; k < 600; k++) { float wide = k % 5 == 0 ? 900 : k % 5 == 1 ? 45000 : k % 5 == 2 ? 1e6f : k % 5 == 3 ? 1.8e7f : 1e10f, x = r.Range(-1, 1) * wide, z = r.Range(-1, 1) * wide, q = k % 5 == 0 ? r.Range(1, 80) : wide * r.Range(0.002f, 0.09f); int n = f.Near(x, z, q, found); int real = 0; for (int i = 0; i < f.Count; i++) if (f.Alive[i] && !f.Hidden[i]) { float dx = f.X[i] - x, dz = f.Z[i] - z, rr = q + f.Size[i]; if (dx * dx + dz * dz < rr * rr) real++; } if (n != Math.Min(real, found.Length) || found.Take(n).Distinct().Count() != n) wrong++; }
     Check("all grids together find what is near, no more and no less", wrong == 0, $"{wrong} of 600 wrong, {f.Count} things");
     { var bare = new World(5); Scatter.Fill(bare); var q = new int[4096]; int n = bare.Food.Near(0, 0, 60, q, 0.05f), m = 0; for (int i = 0; i < bare.Food.Count; i++) { float dx = bare.Food.X[i], dz = bare.Food.Z[i], rr = 60 + bare.Food.Size[i]; if (dx * dx + dz * dz < rr * rr) m++; } Check("without islands the small things are found all the same", n == m && n > 0, $"{n} of {m}"); }
     var i1 = w.Isles; bool dry = i1.All.All(o => w.Island.HeightAt(o.X, o.Z) > 0), apart = true; foreach (var a in i1.All) foreach (var b in i1.All) if (a != b && a.Unit == b.Unit && MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)) < 1.3f * (a.R0 + b.R0)) apart = false;
     Check("islands stand above the water and apart from each other", dry && apart && i1.All.Count > 70, $"{i1.All.Count} islands, {i1.Islets.Count} islets, {i1.Patches.Count} forests and cities on lands, {i1.Ships.Length} ships, {i1.All.Sum(o => o.Blocks.Count)} blocks of houses, nearest {i1.All.Min(o => MathF.Sqrt(o.X * o.X + o.Z * o.Z)) / 1000:F1} km away");
     ulong print = 14695981039346656037; void Mix(float q) => print = (print ^ BitConverter.SingleToUInt32Bits(q)) * 1099511628211; for (int i = 0; i < f.Count; i++) { Mix(f.X[i]); Mix(f.Y[i]); Mix(f.Z[i]); Mix(f.Size[i]); } foreach (var o in i1.All) foreach (float h in o.H) Mix(h);
-    Check("this computer makes the same world as every other one", print == 0x592B860310E7D072UL, $"fingerprint {print:X16} of seed 5");   // change the number only together with the rules that make the world
+    Check("this computer makes the same world as every other one", print == 0x18343A61683B0B11UL, $"fingerprint {print:X16} of seed 5");   // change the number only together with the rules that make the world
     var v = Sea(5, 100); bool same = v.Food.Count == f.Count; for (int i = 0; same && i < f.Count; i++) same = v.Food.X[i] == f.X[i] && v.Food.Size[i] == f.Size[i] && v.Food.Z[i] == f.Z[i]; for (int i = 0; same && i < i1.All.Count; i++) same = i1.All[i].H.AsSpan().SequenceEqual(v.Isles.All[i].H); Check("the same seed gives the same sea", same, "");
     var plain = new World(5); Scatter.Fill(plain); var shut = Sea(5, 100, false); Check("closed, the islands are a view only: not one more thing to eat, the first island unchanged", shut.Food.Count == plain.Food.Count && shut.Island.H.AsSpan().SequenceEqual(plain.Island.H) && shut.Island.HeightAt(shut.Isles.All[0].X, shut.Isles.All[0].Z) > 0, "");
 }
@@ -50,7 +50,24 @@ if (args.Length > 0 && args[0] == "grow") { float r0 = args.Length > 1 ? float.P
 {
     var w = Sea(5, 1.29e6f); var m = w.Monsters[0]; var s = w.Isles.Skies; m.X = m.PrevX = 3e6f; m.Z = m.PrevZ = 1e6f; m.Y = m.PrevY = -600; for (int i = 0; i < 30; i++) w.Step(); bool on = !s.Out; float y0 = m.Y, x0 = m.X; m.Mass = Growth.MassOf(1.31e6f); m.R = 1.31e6f; float leap = 0; for (int i = 0; i < 240; i++) { w.Step(); w.Events.Clear(); leap = MathF.Max(leap, MathF.Abs(m.Y - m.PrevY) + MathF.Abs(m.X - m.PrevX)); }
     Check("leaving the Earth is no leap: it lies where the hero stood, and the hero stays there", on && s.Out && MathF.Abs(s.TopX - x0) < 1 && leap < 0.01f * m.R && MathF.Abs(m.Y) < 0.01f * m.R, $"largest movement in a step {leap / m.R * 100:F3} % of its size, height {m.Y:F0} m");
+    {
+        int high = 0, out_ = 0; foreach (var o in s.Orbs) { if (o.Kind == OrbKind.Earth) continue; if (MathF.Abs(o.Y) > 2 * o.Size) high++; if (MathF.Abs(o.Y) > (Skies.Pull / Growth.EatMax + 1) * o.Size) out_++; }
+        Check("the bodies of space stand above and below the way, each within reach of the jaws that can hold it", high > 0.5f * s.Orbs.Count && out_ == 0, $"{100 * high / s.Orbs.Count} % higher or lower than twice their size, {out_} out of reach");
+        var lead = new Deepmaw.Core.Play.Lead(); var said = new List<string>(); float r0 = m.R; for (float r = 1.31e6f; r < 6e7f; r *= 1.15f) { m.R = r; w.At(w.Tick + 62); if (lead.Outward(w, m) && (said.Count == 0 || said[^1] != lead.What)) said.Add(lead.What); } m.R = r0;
+        Check("the next planet to eat is named as soon as it fits", said.Count >= 5 && said.Contains("Saturn") && said.Contains("The Sun"), string.Join(", ", said));
+    }
     m.Mass = Growth.MassOf(5.2e6f); m.R = 5.2e6f; m.In = default; for (int i = 0; i < 300 && w.Food.Alive[s.Orbs[0].Food]; i++) { m.X = s.TopX; m.Z = s.TopZ; w.Step(); } Check("at 12 000 km it swallows the Earth", !w.Food.Alive[s.Orbs[0].Food], $"mass {m.Mass:E1}"); m.X = 3e10f; w.Step(); Check("nobody leaves the cosmos", m.X < 1.03f * Skies.Reach5 + s.TopX, $"{m.X:E2} m");
+}
+{
+    string wrong = ""; int looks = 0; foreach (float r in new[] { 60f, 2e4f, 2e6f, 2e8f, 6e8f, 5e9f }) for (int n = 1; n <= 3; n += 2)
+        {
+            var u = Deepmaw.Core.Modes.Setup.Free(3, n); u.StartR = r; u.Truce = 0; var w = new World(new MatchSetup { Seed = 3, Rules = u }); Scatter.Fill(w); w.Isles = new Isles(w, true); var g = w.Match = new Deepmaw.Core.Modes.Match(w, u, new Deepmaw.Core.Combat.Brawl()); var p = new Deepmaw.Core.Modes.Pilot(g, 0.6f, 3); 
+            for (int i = 0; i < 1500 && wrong.Length < 400; i++)
+            {
+                p.Step(w); w.Step(); w.Events.Clear(); foreach (var m in w.Monsters) { looks++; float all = m.X + m.Y + m.Z + m.R + m.Mass + m.Yaw + m.Vx + m.Vy + m.Vz + m.KnockX + m.KnockZ + m.Stomach + m.Stride + m.Heavy; if (!float.IsFinite(all)) { wrong += $"R {r:0} step {i} {m.Species}: x {m.X} y {m.Y} z {m.Z} R {m.R} mass {m.Mass} v {m.Vx} {m.Vy} {m.Vz} knock {m.KnockX}; "; break; } }
+            }
+        }
+    Check("every place and size stays finite up to R 5e9", wrong == "", wrong + $"{looks} looks");
 }
 {
     var u = Deepmaw.Core.Modes.Setup.Free(3); u.StartR = 5.3e8f; u.Army = u.Hunters = false; var w = new World(new MatchSetup { Seed = 3, Rules = u }); Scatter.Fill(w); w.Isles = new Isles(w, true); var g = w.Match = new Deepmaw.Core.Modes.Match(w, u, new Deepmaw.Core.Combat.Brawl()); for (int i = 0; i < 60; i++) { w.Step(); w.Events.Clear(); } g.Hero.Mass = Growth.MassOf(5.43e8f); g.Hero.R = 5.43e8f; float began = -1; int most = 0, falls = 0; bool sane = true; while (g.Ending == Deepmaw.Core.Modes.Ending.None && w.Time < 60) { w.Step(); if (began < 0 && g.Finale != null) began = w.Time; most = Math.Max(most, w.Events.Count); falls += w.Events.Count(e => e.Kind == EventKind.Eat); w.Events.Clear(); sane &= float.IsFinite(g.Hero.X + g.Hero.R); }

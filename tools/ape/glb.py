@@ -46,7 +46,7 @@ def lods(M):
         n = nc if l == 0 else mesh.BUDGET['cards'][1][i]; w = 1.0 if l == 0 else (nc / n) ** .36; v = q['v'].reshape(nc, per, 3)[:n].copy(); c = (v[:, 0::2] + v[:, 1::2]) / 2; v[:, 0::2] = c + (v[:, 0::2] - c) * w; v[:, 1::2] = c + (v[:, 1::2] - c) * w
         fc = q['f'][q['f'][:, 0] < n * per]; keep = slice(0, n * per)
         if l:      # one straight strip per card on the lighter level
-            o = np.arange(n)[:, None] * per; f2 = np.concatenate([np.stack([o[:, 0] + j for j in t_], 1) for t_ in ((0, 1, 5), (0, 5, 4))]); cr = np.cross(v.reshape(-1, 3)[f2[:, 1]] - v.reshape(-1, 3)[f2[:, 0]], v.reshape(-1, 3)[f2[:, 2]] - v.reshape(-1, 3)[f2[:, 0]]); fl = (cr * q['n'][f2[:, 0]]).sum(1) < 0; f2[fl] = f2[fl][:, ::-1]; fc = f2
+            o = np.arange(n)[:, None] * per; f2 = np.concatenate([np.stack([o[:, 0] + j for j in t_], 1) for t_ in ((0, 1, per - 1), (0, per - 1, per - 2))]); cr = np.cross(v.reshape(-1, 3)[f2[:, 1]] - v.reshape(-1, 3)[f2[:, 0]], v.reshape(-1, 3)[f2[:, 2]] - v.reshape(-1, 3)[f2[:, 0]]); fl = (cr * q['n'][f2[:, 0]]).sum(1) < 0; f2[fl] = f2[fl][:, ::-1]; fc = f2
         out.append(('fur', l, 'fur', dict(v=v.reshape(-1, 3), n=q['n'][keep], t=T[keep], uv=uv[keep], f=fc, ji=q['ji'][keep], jw=q['jw'][keep], morph={})))
     return out
 JOIN = {'mantle_L': 'mantle', 'mantle_R': 'mantle', 'ridge_L': 'ridge', 'ridge_R': 'ridge', 'bracer_L': 'bracers', 'bracer_R': 'bracers', 'knuckles_L': 'knuckles', 'knuckles_R': 'knuckles', 'gum_upper': 'gums', 'gum_lower': 'gums', 'eye_L': 'eyes', 'eye_R': 'eyes', 'brow': 'ridge', 'tail': 'body_skin'}
