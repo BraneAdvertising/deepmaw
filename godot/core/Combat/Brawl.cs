@@ -51,15 +51,22 @@ public sealed class Brawl : IBrawl
         w.Emit(EventKind.Hurt, m.X, m.ChestY, m.Z, m.R, id, -1);
     }
 
+    // ---------------------------------------------------------------- online (core/Net/FightNet.cs)
+    /// <summary>Host: true = for a moment the others stand where this guest saw them when it pressed the button.</summary>
+    public Action<int, bool> Eyes;
+    /// <summary>Guest: its own monster answers a key at once; what comes of it is the host's word.</summary>
+    public void Ask(World world, int id) { w = world; bool open = Open; Open = true; Want(f[id], 0); Open = open; }
+    public void Shine(World world, int id, float dt) { w = world; Ray(f[id], dt); }
+
     // ---------------------------------------------------------------- one step
     public void Step(World world, float dt)
     {
         w = world; Waves = 0;
         for (int i = 0; i < n; i++) if (f[i] is { } a) if (a.M.Alive) Body(a, dt); else if (a.Attack != Attack.None || a.Holder >= 0 || a.Lock >= 0) LetGo(a);
-        for (int i = 0; i < n; i++) if (f[i] is { } a && a.M.Alive) Want(a, dt);
+        for (int i = 0; i < n; i++) if (f[i] is { } a && a.M.Alive) { Eyes?.Invoke(i, true); Want(a, dt); Eyes?.Invoke(i, false); }
         for (int i = 0; i < n; i++) if (f[i] is { } a && a.M.Alive)
             {
-                if (a.Attack != Attack.None) Strike(a, dt); if (a.SweepT >= 0) Sweep(a, dt); if (a.DashT > 0) Dash(a, dt); if (a.Stomping) Stomp(a); if (a.Charge >= 0) Atomic(a, dt); Ray(a, dt); if (a.Lock > i) Shove(a, f[a.Lock], dt);
+                if (a.Attack != Attack.None) Strike(a, dt); if (a.SweepT >= 0) Sweep(a, dt); if (a.DashT > 0) Dash(a, dt); if (a.Stomping) Stomp(a); if (a.Charge >= 0) Atomic(a, dt); Eyes?.Invoke(i, true); Ray(a, dt); Eyes?.Invoke(i, false); if (a.Lock > i) Shove(a, f[a.Lock], dt);
             }
         for (int i = 0; i < n; i++) if (f[i] is { } a) { var m = a.M; m.Health = a.Health; m.Downed = MathF.Max(0, a.Down); m.Powers.SetActive(Power.Ray, a.Beam.Lit); m.Powers.SetActive(Power.Sweep, a.SweepT >= 0); m.Powers.SetActive(Power.Dash, a.DashT > 0); m.Powers.SetActive(Power.Stomp, a.Stomping); m.Powers.SetActive(Power.Atomic, a.Charge >= 0); }   // what the picture reads
     }
@@ -139,8 +146,9 @@ public sealed class Brawl : IBrawl
         {
             float to = Num.AngDiff(m.Yaw, ang); m.Yaw += to * (1 - MathF.Exp(-(a.T < a.Wind ? 5 : 2.5f) * dt)); m.GuardYaw = m.Yaw;
             if (a.T >= a.Wind) { float left = MathF.Max(dt, a.Contact - a.T), go = Math.Clamp((d - Touch(m, v.M)) * dt / left, -2 * m.R * dt, MathF.Min(MathF.Max(0, a.Lunge), 9 * m.R * dt)); a.Lunge -= MathF.Max(0, go); Shift(m, dx / d * go, dz / d * go); }   /* it throws itself at the place where the other one was: whoever runs is not followed */
-            if (a.T < a.Contact) return; dx = v.M.X - m.X; dz = v.M.Z - m.Z; d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
-            if (d > Touch(m, v.M) + 0.25f * m.R + 0.1f * v.M.R || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.25f || v.Safe > 0 && v.Down <= 0) { a.Missed = true; w.Emit(EventKind.Miss, m.X, m.ChestY, m.Z, m.R, m.Id, v.M.Id); Back(a); return; }
+            if (a.T < a.Contact) return; Eyes?.Invoke(m.Id, true); dx = v.M.X - m.X; dz = v.M.Z - m.Z; d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
+            if (d > Touch(m, v.M) + 0.25f * m.R + 0.1f * v.M.R || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.25f || v.Safe > 0 && v.Down <= 0) { a.Missed = true; w.Emit(EventKind.Miss, m.X, m.ChestY, m.Z, m.R, m.Id, v.M.Id); Eyes?.Invoke(m.Id, false); Back(a); return; }
+            Eyes?.Invoke(m.Id, false); dx = v.M.X - m.X; dz = v.M.Z - m.Z; d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
             if (v.Attack != Attack.None && v.Phase == Phase.Reach && v.Victim == m.Id)   // both were biting: the first one there counts, together they clash
             {
                 if (MathF.Abs(v.Contact - v.T) < Tie) { Clash(a, v); return; }

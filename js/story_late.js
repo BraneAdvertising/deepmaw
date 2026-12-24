@@ -101,9 +101,10 @@ export class LateEarth {
     });
   }
   /** after the chapter card: the rivals introduce themselves (chapters 9 and 11) */
+  introduces() { return this.id !== 'isles' && !this.introduced && !!this.g.cine && alive(this.g).length > 0; }
   begin(cardPromise) {
     if (this.id === 'isles' || this.introduced) return; const g = this.g;
-    Promise.resolve(cardPromise).then(() => { if (this.st.done || g.ended || !this.st.el || g.story !== this.st) return; return this.intro(); }).catch((e) => console.error('late intro', e));
+    Promise.resolve(cardPromise).then(() => { if (this.st.done || g.ended || !this.st.el || g.story !== this.st) return; return this.intro(); }).catch((e) => console.error('late intro', e)).then(() => { if (g.story === this.st) this.st.introOver(); });
   }
   intro() {
     const g = this.g, rs = alive(g).slice(0, 2); if (!g.cine || !rs.length) return null;
