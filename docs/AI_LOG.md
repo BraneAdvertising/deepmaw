@@ -3234,3 +3234,8 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 **Pictures:** docs/art/port/kaiju_wounds.jpg, kaiju_weight.jpg (before and after).
 **Not verified:** a real graphics card; the thrusters and wounds in a match; GORMAUL at R 40 still goes down to 0.46 of its hip height at a start.
 **Open:** the new GORMAUL model has not come on h33/late (no new files in kaiju/gormaul).
+
+### kaiju lane: two mistakes of the entry above put right; the new GORMAUL
+- **adb7c2d0 and c261b1bf are broken for everybody else:** git ignores assets/kaiju/*.webp, so the pictures of the wounded hide never got into the repository. They are in assets/kaiju/hide now, with the settings beside them. The models' own pictures went there as well: `tools/port/kaiju_maps.py` cuts them out of the port's copies of the .glb files, because settings for pictures that Godot takes out itself are ignored too. Same pixels, stored compressed.
+- **The new GORMAUL was on h33/late all along** (I wrote the opposite before I had read the answer). His models and maps of ba8b7a85 are in the port, taken from h33/late, not from kaiju/ of this branch. Same bones, so all moves work; fur is cut out by its alpha. docs/art/port/kaiju_ape.jpg.
+- Small ones on four legs spin round with quick little steps (the new ape's short baby legs dragged).

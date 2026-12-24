@@ -72,7 +72,7 @@ public sealed partial class Mover
 
     void Step(Monster m, IGround ground, bool jump, bool walking, float w, float stride, float rate, float s, float c, float r, float dt)
     {
-        float shoved = Num.Smooth(0.4f, 1.6f, MathF.Sqrt(m.KnockX * m.KnockX + m.KnockZ * m.KnockZ) / r); /* 0..1: thrown off its balance it catches itself with quick steps */ float cycle = 1 / MathF.Max(0.02f, rate), brisk = MathF.Min(cycle, m.StrideLength / MathF.Max(0.01f, m.Speed)), ahead = wasSweeping ? omega : Math.Clamp(omega, -2.5f, 2.5f); int inAir = 0; float worst = 0; int late = -1;
+        float shoved = Num.Smooth(0.4f, 1.6f, MathF.Sqrt(m.KnockX * m.KnockX + m.KnockZ * m.KnockZ) / r); /* 0..1: thrown off its balance it catches itself with quick steps */ float cycle = 1 / MathF.Max(0.02f, rate), brisk = MathF.Min(cycle, m.StrideLength / MathF.Max(0.01f, m.Speed)), ahead = wasSweeping ? omega : Math.Clamp(omega, -2.5f, 2.5f); bool whirls = four && m.Heavy < 0.05f && MathF.Abs(omega) > 3; /* a small one on four legs spins round in half a second: quick little steps */ int inAir = 0; float worst = 0; int late = -1;
         for (int i = 0; i < 4; i++) if (Rig.Limbs[i].Walks && Feet[i].Air > 0) inAir++;
         for (int i = 0; i < 4; i++)
         {
@@ -85,7 +85,7 @@ public sealed partial class Mover
                 if (walking)
                 {
                     if (u >= duty && u < duty + 0.6f * (1 - duty)) { if (free && (run > 0 || MathF.Abs(omega) < 0.3f || f.Since > 0.42f * brisk)) { inAir++; Lift(ref f, (1 - u) * cycle); f.Share = 1 - u; } }
-                    else if (off > (four && MathF.Abs(omega) > 0.3f ? 0.3f : 0.5f * l.Span + 0.12f) && Feet[i ^ 1].Down && inAir < (four ? 2 : 1) && f.Since > (four ? 0.6f : 0.1f) * brisk * (1 - 0.8f * shoved)) { inAir++; Lift(ref f, 0.32f * brisk); }   // out of its reach (a sharp turn, a push): it steps before its time instead of being dragged
+                    else if (off > (whirls ? 0.2f : four && MathF.Abs(omega) > 0.3f ? 0.3f : 0.5f * l.Span + 0.12f) && (Feet[i ^ 1].Down || whirls) && inAir < (whirls ? 3 : four ? 2 : 1) && f.Since > (whirls ? 0 :four ? Num.Lerp(0.3f, 0.6f, Num.Clamp01(3 * m.Heavy)) : 0.1f) * brisk * (1 - 0.8f * shoved)) { inAir++; Lift(ref f, (whirls ? 0.2f : 0.32f) * brisk); }   // out of its reach (a sharp turn, a push): it steps before its time instead of being dragged
                 }
                 else if (off > worst && Feet[i ^ 1].Down) { worst = off; late = i; } if (wasSweeping) f.Yaw += Num.AngDiff(f.Yaw, Yaw) * (1 - MathF.Exp(-10 * dt));   // in a sweep it turns on the ball of its foot
                 float v = walking ? u / duty : 0; f.Roll = walking && f.Down ? Rad * walk * (C.HeelOff * Num.Smooth(0.62f, 1, v) - C.ToesUp * (1 - Num.Smooth(0, 0.16f, v))) : Num.Damp(f.Roll, 0, 12, dt); f.Lift = 0; if (l.Fore) f.Roll = 0;
