@@ -21,7 +21,7 @@ public partial class IslandView : Node3D
         var arrays = new Godot.Collections.Array[n * n]; var rougher = new Godot.Collections.Dictionary[n * n];
         var dark = new Godot.Collections.Array[n * n]; Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q, out rougher[k], out dark[k]));
         for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arrays[k], null, rougher[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-            if (dark[k] != null) { var q = new ArrayMesh(); q.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, dark[k]); q.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = q, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly }); } }
+            if (dark[k] != null) { var q = new ArrayMesh(); q.Surface(Mesh.PrimitiveType.Triangles, dark[k]); q.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = q, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly }); } }
     }
     /// <summary>Metres to the waterline, so that the ground knows where beach, streets and hills are.</summary>
     Image CoastMap()
