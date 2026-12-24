@@ -74,7 +74,8 @@ public partial class StoryGame : Node3D
         else { Run.Frame(dt); if (Run.Playing) { if (bot == null) hero.In = controls.Read(); } else if (bot == null) controls.Read(); clock.Scale = Run.Slow; int n = clock.Advance(dt); for (int i = 0; i < n; i++) { bot?.Step(world); world.Step(); if (isles != null) sea.Ahead(world, hero); police?.Apply(); sound?.Shots(); ward?.Apply(); lines_?.Apply(); } blend = clock.Blend; }
         stage.Apply(world.Events); if (isles != null) { isles.Apply(world.Events); isles.Follow(dt * Pace, !blind); } chase.Apply(world.Events); abyss?.Apply(world.Events); if (sound != null) { sound.Apply(world.Events); sound.Talk = voice.Speaking; sound.Silent = reel != null; if (reel != null) sound.Reel(); } world.Events.Clear(); Obey();
         var S = Run.Scene; film.Step(dt, S != null, bot != null || Linked != null && Skip == null ? "" : UiSettings.Label("jump") + "  skip"); reel?.Step(dt * Pace); if (reel != null) film.Flash = UiSettings.Flashing ? reel.Flash : MathF.Min(0.25f, reel.Flash); if (dir != null) ui.Subs._Process(dt); { float h = ui.Subs.OffsetBottom - ui.Subs.OffsetTop, low = S != null ? -film.Bar - 10 : -205; if (h > 1) { ui.Subs.OffsetBottom = low; ui.Subs.OffsetTop = low - h; float wide = ui.Subs.OffsetRight - ui.Subs.OffsetLeft, side = S == null && ui.Hud.S.Goals.Count >= 4 ? 110 : 0; ui.Subs.OffsetLeft = side - wide / 2; ui.Subs.OffsetRight = side + wide / 2; /* a long list of goals reaches down to the words */ } /* just above the lower bar */ } if (dir != null && Run.Playing && Run.Police != null) { float near = 60 * 60; foreach (var c in Run.Police.Fleet) foreach (var o in c.Crew) if (o.Food >= 0) { float ox = o.X - hero.X, oz = o.Z - hero.Z, q = ox * ox + oz * oz; if (q < near) { near = q; chase.Yaw = MathF.Atan2(ox, oz) + 0.25f; } } }   /* pictures look at the nearest officer */
-        if (blind) { chase.Follow(1, dt); police?.Draw(dt); if (fx != null) { stage.Effects(1, dt); lines_.Draw(Of2(chase), dt); works?.Draw(Of2(chase), body.Position, hero.R, false, dt); } ward?.Draw(Of2(chase), body.Position, hero.R, dt, world); return; }
+        if (dir != null && Run.Army is { } ate && ate.Eaten != menGone) { menGone = ate.Eaten; GD.Print($"MEAL soldier {menGone} at {Run.Seconds:F2} s"); }
+        if (blind) { chase.Follow(1, dt); police?.Draw(dt); if (fx == null && !deepNow) stage.Effects(1, dt * Pace); /* else an explosion stands still in every picture of chapter 8 */ if (fx != null) { stage.Effects(1, dt); lines_.Draw(Of2(chase), dt); works?.Draw(Of2(chase), body.Position, hero.R, false, dt); } ward?.Draw(Of2(chase), body.Position, hero.R, dt, world); return; }
         var P = Run.Places; if (P.Sunk != deepNow) { deepNow = P.Sunk; deep.Visible = deepNow; stage.Visible = sea.Visible = shore.Visible = !deepNow; lens.Environment = deepNow ? dark : null; }
         body.Draw(blend, dt * Pace); if (P.Sunk) { body.Position = Of(P.Deep); body.Rotation = new Vector3(0, P.HeroYaw, 0); } else body.Position -= Vector3.Up * 2.7f * hero.R * Run.Under;
         if (S != null) { var (e, l, fov) = Run.View(); var eye = Of(e); float far = eye.DistanceTo(Of(l)); if (Run.Scene.Shake > 0) eye += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * Run.Scene.Shake * UiSettings.Shake * far * 0.12f * MathF.Exp(-0.3f * Run.Scene.T); lens.Fov = fov; lens.Near = Math.Clamp(0.02f * eye.DistanceTo(body.Position), 0.01f, isles != null ? 1e4f : 0.5f); if (isles != null) lens.Far = chase.Far; lens.LookAtFromPosition(eye, Of(l)); if (!lens.Current) lens.MakeCurrent(); chase.Yaw = Me.Yaw; }
@@ -106,7 +107,7 @@ public partial class StoryGame : Node3D
     }
     /// <summary>Chapter 10: the seas and their islands, and a map that widens with the hero (as in Free Play, game/Main.cs, game/Ui/GameLink.cs).</summary>
     IslesView isles; readonly Ui.MapView chart = new();
-    float glow; int phase = 1, downs, told9;
+    float glow; int phase = 1, downs, told9, menGone;
 
     static Vector3 Of2(Node3D n) => n.GlobalPosition;
     static Vector3 Of(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
@@ -185,7 +186,7 @@ public partial class StoryGame : Node3D
     }
     async void Shoot()
     {
-        var (s, at) = marks.Dequeue(); string f = $"{dir}/{Chapter.Id}_{s}_{at.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}.png"; settle = 1000000; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(f);
+        var (s, at) = marks.Dequeue(); string f = $"{dir}/{Chapter.Id}_{s}_{at.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture)}.png"; settle = 1000000; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(f);
         GD.Print($"SHOT {f} {2.3f * hero.R:F2} m, {Run.Act}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); settle = 0; if (marks.Count == 0) QuitGuard.Now(GetTree());
     }
 }
