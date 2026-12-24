@@ -5175,3 +5175,10 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Seen in pictures:** `docs/art/port/street_10.jpg` (far towns, helping, listening), the harbour before and after, the school's steps.
 - **Not verified:** the sound of a far person that is caught (only that the event is handed on); movement live; a real card; a real match online.
 - **Commits:** ee60ffa3, 94a74c87, and the one of this entry.
+
+## 2026-12-24 Port, camera at R 4000, in space and in chapters 11 to 13 (branch h33/nature)
+- Filmed with `Reel` act crowd (three rivals round the hero, 114 pictures each): R 4000, 5e6, 2e8, 2e9. The hero is never hidden; the largest rival takes 13, 11, 6 and 3 % of the picture. At 2e9 the ending of the match begins by itself.
+- New act `rise` (`--to=3`): the hero grows from R 9.5e5 to 2.5e6, over the limit where the Earth is left (1.18e6 and 1.3e6): the largest step of the eye between two pictures is 0.08 of his radius, no jump.
+- Chapters 11, 12, 13 at 4, 15, 30 s of play looked at. One fault: chapter 12 at 30 s, a planet before the hero's head. `shaders/scale/orb.gdshader`: bodies in space open before the hero like cars in the street (street/lens.gdshaderinc). Seen again at 4, 30, 34 s.
+- Seen, not mine: from about 15 s of chapter 12 on, and in 13, the hero is pale grey without his own colour (light, kaiju look); "GORMAUL" and its size run into each other above 10,000 km; the map shows nothing.
+- Sheet: docs/art/port/camera_space.jpg (R 4000, R 5e6, leaving the Earth, chapter 12 before and after). story 59 PASS, 0 FAIL on 9dd7c5fd. After the change of the shader no tests were run, no rules changed; whether a program is built in mid-play was not measured.
