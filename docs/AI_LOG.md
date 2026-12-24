@@ -1352,3 +1352,14 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Tests: on the merge alone, before the pose: smoke, shore, dive, swim_anim exit 0. With the pose: swim_anim (final check), dive, wet_fight exit 0. Not run: combat, breach, sealife, weather, body, melee, moves and the rest.
 - Picture docs/art/r33/sea_swim_pose.jpg: DEEPMAW before, after; SKRITCH after; DEEPMAW afloat. Looked at from the side at R 2 (all four dived) and R 8 (DEEPMAW dived); afloat only DEEPMAW at R 2. NOT looked at: R 0.3 and 20, the other three afloat, the pose in motion.
 - Open: the rest of the list in docs/SEA.md; step 3 (monster and sea) not started.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 6: monster and sea, waves of the later worlds
+- js/world.js touchW (every world): the wake starts at the head but is as long as the body asks; two arms of short crests, soft inside, and a churned trail behind; js/water_fx.js gives the shader the size of the body (uMonV.w) and of the biggest one near (uTB.w), and near the first island the foam of a wake is drawn at that size (js/shore.js).
+- js/water_fx.js: a breaker that meets a wading body is thrown up on the side it comes from (stat.hit); a body that wades out of deep water sheds sheets of water, then drips for ten seconds (stat.off).
+- js/world.js seaw: the six sine waves are gone, in every world: three layers of the beach's tile of random waves, with patches of wind. The corrugated pattern of the isles (tier 1) is gone at R 1.4 and R 20. Seen in tier 1 only.
+- js/world.js: the sheets are hidden from below on Low too (a white line at eye level; the frozen beta still has it on Low and Mobile).
+- tools/test/shore.js: two new checks (breaker, shed water, circle of the wake; a print stays on dry sand and goes in the wash). tools/dev/sea_cost.js: place "under".
+- Tests on this code, exit 0: shore, smoke, mobile, wet_fight, sealife, waterfx, seam, units, dive, ocean. ocean and combat also passed on h33/next merged, before these changes. Not run: seam_city, light, bench, breach, swim, weather, melee, body, moves, chapters isles and world.
+- Cost, software, 960x540, day, ratio of medians to db8e2fb. The light under water alone, before these changes: Low 1.03 (R 0.76), 1.05 (R 3), 15 pairs; Medium 1.03, 1.09, 11 pairs. This code, Medium, 13 pairs: beach 1.29 (R 0.76), 1.30 (R 3); afloat R 3 1.31. Cost in tier 1 and up not measured.
+- Picture docs/art/r33/sea_monster.jpg: wake at R 2 and R 20, surf round a body, footprints and tail drag; bottom: tier 1 before and after.
+- Low under water looked at by eye by day (R 0.76): good.
+- Not verified: tiers 2 and up by eye, the hooks of js/tiers/skydeck.js, the shedding of water and the splash in motion, rivals' wakes.

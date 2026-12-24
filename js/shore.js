@@ -21,7 +21,6 @@ export const SHORE = { on: true, R0: 62, R1: 104, T: 5.6 };
 let TILES = null;
 /** height in the ripple tile at (u, v), as the graphics card filters it (texel centres) */
 function tileH(u, v) { const h = TILES && TILES.hh; if (!h) return 0; const N = 256, x = (u - Math.floor(u)) * N - 0.5, y = (v - Math.floor(v)) * N - 0.5, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = (i + N) % N, b = (i + 1) % N, c = ((j + N) % N) * N, d = ((j + 1) % N) * N; return (h[c + a] * (1 - f) + h[c + b] * f) * (1 - g) + (h[d + a] * (1 - f) + h[d + b] * f) * g; }
-/** one value of the table of waves at column c (of n round the island), wave j */
 export function* tilesGen(lite) {
   if (TILES) return TILES;
   const rng = new RNG(90210), half = THREE.DataUtils.toHalfFloat;
@@ -163,7 +162,7 @@ void main(){
 
 // ------------------------------------------------------------------------------------------------ light, foam and wet sand, fragment side (js/world.js puts it into the sea's shader)
 export const SEA_GLSL = `
-uniform sampler2D uRipT, uFoam; uniform samplerCube uSkyC; uniform vec4 uPc, uPd; varying vec2 vP; varying float vGr;
+uniform sampler2D uFoam; uniform samplerCube uSkyC; uniform vec4 uPc, uPd; varying vec2 vP; varying float vGr;
 #ifdef DM_FAN
 varying vec4 vC, vD, vE, vF; varying float vU;
 #endif
@@ -299,7 +298,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   if (S.pl > 0.01) { float lq = smoothstep(0.80, 1., S.P); vec2 f = foamCut(vec2(C.l*uSfB.z*1.9, C.s*2.)*0.8 + S.j*3.1, 2.1, clamp(S.pl*lq*(0.25 + 0.75*smoothstep(0.92, 1.16, S.k)), 0., 0.95), 0.6, vec4(0.)); if (f.x > cF) { cF = f.x; rel = 0.4 + 0.6*f.y; } }   /* the torn edge of the lip */
 #endif
   float wc = (R1.z + R2.z)*2.1 + R3.z*3.5 + s2w.x*gale*si*0.75; wc = smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, wc)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale); if (wc > 0.01) { vec2 f = foamCut(p, 9.3, wc*0.9, 0.2, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
-  if (tF > 0.01) { vec2 f = foamCut(p + vec2(t*0.05, 0.), clamp(9.*uU*uSfB.w*0. + 1.6*uSc*4., 0.5, 14.), clamp(tF*0.85, 0., 0.97), 0., vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
+  if (tF > 0.01) { vec2 f = foamCut(p + vec2(t*0.05, 0.), clamp(uTB.w*0.9, 0.5, 30.), clamp(tF*0.85, 0., 0.97), 0., vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (bF > 0.01) { vec2 f = foamCut(p, 21., clamp(bF, 0., 1.), 0., vec4(0.)); cF = max(cF, f.x); }
   float fs = clamp(dot(normalize(N + vec3(0., 0.35, 0.)), L), 0., 1.); vec3 foamC = (amb*(0.5 + 0.35*abs(N.y)) + sunE*0.30*fs)*(0.42 + 0.62*rel)*vec3(0.97, 1., 1.0); if (cF > 0.02) foamC = max(foamC, skyAt(normalize(N + vec3(0., 0.6, 0.)), 0.8)*(0.62 + 0.42*rel)); /* never darker than the light of the whole sky on something white */ float fa = cF*(0.8 + 0.2*rel)*ed;
   vec3 c = (1. - F)*(body*(1. - T) + add*T) + F*sky + sun*(1. - 0.8*fa); float a = 1. - (1. - F)*T;
@@ -328,7 +327,7 @@ vec4 plainSea(vec3 V, vec2 tN, float tF, float tD, vec2 bN, float bF){
   if (s < 110. && s > -0.5 && w > 0.) { float x = vU - floor(vU + 0.5), age = max(x, 0.)*uSfA.y; if (vF.y > 0.01) cv = max(cv, film*1.05*vF.y*(x < 0. ? smoothstep(-0.085, -0.02, x) : mix(exp(-age/1.1), 0.62*exp(-age/5.5), min(age/1.6, 1.))));
     if (s < 60.) { float d = max(-vGr, 0.) + ${D0}, H1 = h0*sfWv(floor(vU + 0.5) - 1., vC.y).x*w*pow(2./d, 0.22), g2 = x*uSfA.y + uSfA.y; cv = max(cv, film*smoothstep(-0.5, 0.6, s)*smoothstep(0.84, 1.1, H1/(0.8*d + 0.1*H1))*0.62*exp(-g2/5.5)); } }
   if (gale > 0.05) cv = max(cv, 0.9*smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, R3.z*4.5 + vE.z*gale*0.9)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale));
-  cv = max(cv, film*max(tF*0.85, bF));   /* nothing of it on sand the water has left */ vec2 fm = vec2(0.); if (cv > 0.01) fm = foamCut(vec2(vC.y*uSfB.z*1.9 + uTime*0.06, s - (beach ? 0.75*max(fr, -X) : 0.)), 3.0, min(cv, 0.97), 0.12, vec4(0.)); float fa = fm.x*(0.8 + 0.2*fm.y);
+  vec2 fm = vec2(0.); float tc = film*max(tF*0.85, bF);   /* nothing of it on sand the water has left */ if (tc > cv) fm = foamCut(p, clamp(uTB.w*0.9, 0.5, 30.), min(tc, 0.97), 0.1, vec4(0.)); /* a giant's wake has a giant's foam */ else if (cv > 0.01) fm = foamCut(vec2(vC.y*uSfB.z*1.9 + uTime*0.06, s - (beach ? 0.75*max(fr, -X) : 0.)), 3.0, min(cv, 0.97), 0.12, vec4(0.)); float fa = fm.x*(0.8 + 0.2*fm.y);
   float T = vG.x; vec3 cw = (1. - F)*vB*(1. - 0.25*tD)*(1. - T) + F*sky + sun; float aw = 1. - (1. - F)*T*mix(0.46, 0.2, min(dep*0.83, 1.));
   if (film < 0.999) { float g = wet*mix(0.12, 1., fresh); if (wet < 0.01) discard; cw = mix((sky*F + sun*0.6)*g, cw, film); aw = mix(1. - (1. - 0.46*wet)*(1. - F*g), aw, film); }
   cw = mix(cw, vL*(0.42 + 0.62*fm.y), fa); aw = mix(aw, 1., fa*0.96); cw = mix(cw, uFogCol*aw, vG.y); return vec4(mix(cw, uSkyHor*aw, vG.z), aw); }

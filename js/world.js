@@ -5,7 +5,7 @@ import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
 import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
-import { Shore, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader, sandGrit } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
+import { Shore, tilesGen, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader, sandGrit } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
 export const SEA = 0;
@@ -109,37 +109,38 @@ precision highp sampler2DArray;
 varying vec3 vWorld,vView,vSun; uniform sampler2D uDepthTex,uSeaTex,uSea2Tex,uSea3Tex,uBathy; uniform vec3 uBathyA; uniform float uMpu; uniform vec3 uSeaA,uSea2A,uSea3A; uniform float uDepthK,uExt,uTime,uFogDen,uNight,uScale,uSc,uU,uKA,uKB,uWA,uWB,uMix,uCalm,uGale; uniform vec3 uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShallow,uFogCol;
 uniform sampler2DArray uIslTex; uniform vec4 uIslA[${ISL_MAX}]; uniform float uIslK[${ISL_MAX}]; uniform int uIslN;
 // ---- WATER TOUCH ---- things standing in the sea: uMon = x, z, waterline radius, how deep in (0..1); uMonV = heading x, z, speed (0..1.3), phase. uRip = x, z, birth time, size (rings spreading from steps and splashes)
-uniform vec4 uMon[WMON]; uniform vec4 uMonV[WMON]; uniform vec4 uRip[WRIP]; uniform int uMonN, uRipN; uniform vec3 uTB;   /* a circle round all of them */
+uniform vec4 uMon[WMON]; uniform vec4 uMonV[WMON]; uniform vec4 uRip[WRIP]; uniform int uMonN, uRipN; uniform vec4 uTB;   /* a circle round all of them */
 ${BLAST_GLSL}
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-// THE SURFACE: six wave trains of different headings, each ~1.6x finer than the last, on a slowly warped domain so no train reads as a ruler line. Height and slope
-// are exact (no finite differences): x = height, yz = slope. SIZE-STEADY: the pattern scale is constant between size levels (uK*) and cross-fades at a level change.
-vec3 seaw(vec2 p, float t, float px){   // px: size of a pixel in p units; a train finer than ~3 pixels per wave is faded out instead of shimmering
-  vec2 q = p + 1.9*vec2(vn(p*0.105+vec2(t*0.021,3.1)), vn(p*0.105+vec2(7.7,-t*0.017)));
-  float h = 0.; vec2 g = vec2(0.); float f = 0.40, a = 0.36, s = 0.95; vec2 d = vec2(0.809,0.588);
-  for (int i = 0; i < 6; i++) { float ph = dot(d,q)*f + t*s + float(i)*1.71; float sn = sin(ph);
-    float lod = 1.-smoothstep(0.10,0.34,px*f*0.159); if (lod <= 0.) break;
-    h += lod*a*(sn + 0.22*sn*sn); g += lod*a*f*cos(ph)*(1.+0.44*sn)*d;          // slightly peaked crests, flat troughs
-    d = vec2(d.x*0.58 - d.y*0.815, d.x*0.815 + d.y*0.58); f *= 1.62; a *= 0.63; s *= 1.19; }
-  return vec3(h, g); }
+// THE SURFACE: one tile of random waves (js/shore.js tilesGen: 64 of them, the same the beach uses), laid three times, turned and at sizes that share no divisor, in patches of wind and of calm: no train
+// of waves reads as a ruler line and nothing repeats in sight. x = height, yz = slope. SIZE-STEADY: the pattern scale is constant between size levels (uK*) and cross-fades at a level change.
+uniform sampler2D uRipT;
+vec3 seaw(vec2 p, float t, float px){   // px: size of a pixel in p units; what is finer than a pixel is averaged away by the tile's smaller copies instead of shimmering
+  float w = 0.55 + 0.9*vn(p*0.021 + vec2(t*0.013, 3.1)), l = log2(max(px, 1e-5)) + 8.; vec3 o;
+  vec3 a = textureLod(uRipT, vec2(0.94*p.x + 0.34*p.y, -0.34*p.x + 0.94*p.y)/61. + vec2(-0.012, 0.004)*t, l - 5.93).rgb; o = vec3(a.b*61., 0.94*a.x - 0.34*a.y, 0.34*a.x + 0.94*a.y)*0.17;
+  a = textureLod(uRipT, vec2(0.62*p.x - 0.785*p.y, 0.785*p.x + 0.62*p.y)/22.3 + vec2(-0.028, -0.009)*t, l - 4.48).rgb; o += vec3(a.b*22.3, 0.62*a.x + 0.785*a.y, -0.785*a.x + 0.62*a.y)*0.16*w;
+  a = textureLod(uRipT, vec2(0.21*p.x + 0.978*p.y, -0.978*p.x + 0.21*p.y)/7.1 + vec2(-0.07, 0.03)*t, l - 2.83).rgb; o += vec3(a.b*7.1, 0.21*a.x - 0.978*a.y, 0.978*a.x + 0.21*a.y)*0.13*w;
+  return o*vec3(1.5, 1., 1.); }
 // foam is lace, not paint: two drifting noise fields multiplied and thresholded
 float lace(vec2 p, float t, float px){ float a = vn(p*1.35+vec2(t*0.11,-t*0.07)), b = vn(p*2.9-vec2(t*0.09,t*0.13)+a*1.7); return mix(smoothstep(0.16,0.42,a*b+0.12*b), 0.42, smoothstep(0.08,0.4,px)); }
 // ---- WATER TOUCH ---- foam collar, bow wave, V wake and spreading rings of everything that stands or moves in the water; lf: lace
 void touchW(float t, float lf, inout vec2 tN, inout float tFoam, inout float tDark){
-  for (int i = 0; i < WMON; i++) { if (i >= uMonN) break; vec4 m = uMon[i]; vec2 q = vWorld.xz - m.xy; float r = m.z, d = length(q); if (d > r*16.) continue; float k = m.w; vec2 rd = q/max(d,1e-5);
+  for (int i = 0; i < WMON; i++) { if (i >= uMonN) break; vec4 m = uMon[i]; vec2 q = vWorld.xz - m.xy; float r = m.z, d = length(q); if (d > max(r*16., uMonV[i].w*26.)) continue; float k = m.w; vec2 rd = q/max(d,1e-5);
     float rr = (d-r)/r;
     float collar = exp(-(rr-0.05)*(rr-0.05)/0.05)*(0.35+0.65*lf)*(0.75+0.25*sin(t*2.3+float(i)));                                    // broken foam hugging the body
     float ring = sin(rr*8.5 - t*5.2 + float(i)*2.1)*exp(-max(rr,0.)*1.25)*step(-0.3,rr);         // rings it pushes out all the time
     tN += rd*ring*0.85*k; tDark += smoothstep(1.8,0.,rr)*0.5*k;
     vec4 v = uMonV[i]; float sp = v.z;
-    if (sp > 0.02) { float sa = dot(q,-v.xy), l = abs(q.x*v.y - q.y*v.x);
-      if (sa > 0.) { float sn = sa/r, w = r*(0.85+0.33*sn)*(1.+0.07*sin(sn*2.3-t*3.1+float(i))), len = exp(-sn/(1.3+3.6*sp))*smoothstep(0.,0.5,sn);
-        float arm = smoothstep(0.11*r+0.028*sa, 0., abs(l-w))*len*(0.15+0.85*lf);                                 // the two arms of the V
-        float core = smoothstep(w*0.9, w*0.1, l)*len*len*lf;                            // churned water between them
-        float churn = smoothstep(1.15*r, 0.3*r, l)*exp(-sn*0.55)*(0.3+0.7*lf);                         // white water straight behind
+    if (sp > 0.02) { float sa = dot(q,-v.xy), l = abs(q.x*v.y - q.y*v.x), B = max(v.w, r);   /* B: the whole body, r: what parts the water (a swimmer's head) */
+      if (sa > 0.) { float sn = sa/B, go = min(sp*1.4, 1.)*k, w = r*0.85 + 0.32*sa, aw = 0.07*B + 0.05*sa, x = w - l, on = smoothstep(0., 0.35, sn);
+        float len = exp(-sn/(1.6 + 4.2*sp))*on, prof = x > 0. ? exp(-x/(aw*1.5)) : smoothstep(-0.4*aw, 0., x);
+        float fe = 0.5 + 0.5*sin((sa*0.8 + l*1.7)/B*4.2 - t*1.7), arm = prof*len*(0.35 + 0.65*smoothstep(0.25, 0.8, fe));   /* the two arms: rows of short crests, one behind the other, soft on the inside */
+        float tw = B*(0.30 + 0.055*sn), trail = smoothstep(tw, tw*0.25, l)*exp(-sn/(1.8 + 5.5*sp))*on;   /* the water it has churned up lies behind it for a long while */
         float inV = smoothstep(w*1.05, w*0.5, l)*len;
-        tFoam += (arm*0.7 + core*0.5 + churn*0.9)*min(sp*1.4,1.)*k; tN += (rd*arm*sin(sn*5.-t*6.)*1.1 - v.xy*inV*sin(sn*4.2-t*7.)*0.9)*min(sp*1.5,1.)*k; }
+        tFoam += (arm*0.62*(0.4 + 0.6*lf) + trail*(0.45 + 0.4*lf))*go; tDark += trail*0.25*go;
+        tN += (rd*arm*cos((sa*0.8 + l*1.7)/B*4.2 - t*1.7)*0.9 - v.xy*inV*sin(sn*4.2 - t*2.6)*0.45)*go; } }
+    if (sp > 0.02) {
       float bow = smoothstep(0.75, 0.05, rr)*step(-0.2,rr)*max(dot(rd,v.xy),0.)*sp; tFoam += bow*(0.35+0.65*lf)*0.8*k; }   // piled up in front
     tFoam += collar*0.9*k; }
   for (int i = 0; i < WRIP; i++) { if (i >= uRipN) break; vec4 rp = uRip[i]; float age = t - rp.z, sz = rp.w; if (age < 0. || age > 3.6 || sz <= 0.) continue; vec2 q = vWorld.xz - rp.xy; float d = length(q);
@@ -494,11 +495,12 @@ export class World {
     const mood = this.mood, E = this.E + 100, N = this.noDepth ? 2 : Math.min(768, Math.max(512, Math.round(E * 2 / 4.9 / 16) * 16)); const data = new Uint16Array(N * N);   // depth texture: 4.9 m texels for any island size (noDepth: a world whose land is only miniature islands, see setIslands)
     for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const x = -E + (i / (N - 1)) * 2 * E, z = -E + (j / (N - 1)) * 2 * E; data[j * N + i] = THREE.DataUtils.toHalfFloat(abyss(this.heightAt(x, z), Math.hypot(x, z), this.E)); } if ((j & 3) === 3) { this.prog = 0.8 + 0.2 * (j / N); yield; } }
     const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+    const ripT = (yield* tilesGen(LO || this.waterSeg < 200)).rip;   /* SEA: made once per session */
     this.waterMat = new THREE.ShaderMaterial({
-      uniforms: {
+      uniforms: { uRipT: { value: ripT },
         uDepthTex: { value: tex }, uDepthK: { value: 1 }, uSeaTex: { value: tex }, uSeaA: { value: new THREE.Vector3(1, 1, 0) }, uSea2Tex: { value: tex }, uSea2A: { value: new THREE.Vector3(1, 1, 0) }, uSea3Tex: { value: tex }, uSea3A: { value: new THREE.Vector3(1, 1, 0) }, uBathy: { value: tex }, uBathyA: { value: new THREE.Vector3(1, 1, 0) }, uMpu: { value: 1 / (this.unit || 1) } /* ---- DEEP SEA ---- */, uExt: { value: this.noDepth ? 0 : E }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uFogDen: { value: 0.001 }, uNight: { value: this.moodKey === 'night' ? 1 : 0 }, uScale: { value: 0.5 }, uSc: { value: 1 }, uAmp: { value: 1 }, uU: { value: 1 }, uVA: { value: 1 }, uVB: { value: 1 }, uKA: { value: 1 }, uKB: { value: 1 }, uWA: { value: 1 }, uWB: { value: 1 }, uMix: { value: 0 },
         uIslTex: { value: islDummy() }, uIslA: { value: Array.from({ length: ISL_MAX }, () => new THREE.Vector4()) }, uIslK: { value: new Float32Array(ISL_MAX) }, uIslN: { value: 0 },
-        uMon: { value: new Float32Array(WMON * 4) }, uMonV: { value: new Float32Array(WMON * 4) }, uRip: { value: new Float32Array(WRIP * 4) }, uMonN: { value: 0 }, uRipN: { value: 0 }, uTB: { value: new THREE.Vector3(0, 0, 0) }, uCell: { value: 15 },   // ---- WATER TOUCH ---- filled by js/water_fx.js
+        uMon: { value: new Float32Array(WMON * 4) }, uMonV: { value: new Float32Array(WMON * 4) }, uRip: { value: new Float32Array(WRIP * 4) }, uMonN: { value: 0 }, uRipN: { value: 0 }, uTB: { value: new THREE.Vector4(0, 0, 0, 1) }, uCell: { value: 15 },   // ---- WATER TOUCH ---- filled by js/water_fx.js
         uCalm: { value: 0 }, uGale: { value: 0 }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color(mood.sunColor) }, uSkyTop: { value: new THREE.Color(mood.skyTop) }, uSkyHor: { value: new THREE.Color(mood.skyHor) },
         uDeep: { value: new THREE.Color(mood.deep) }, uShallow: { value: new THREE.Color(mood.shallow) }, uFogCol: { value: new THREE.Color(mood.fog) },
       },
@@ -560,7 +562,7 @@ export class World {
     this.skyMat.uniforms.uTime.value = time; this.waterMat.uniforms.uTime.value = time; this.updateWaterScale(dt, focusR);   // ---- SMALL START ---- the sea's swell / ripples / foam follow the monster's size, in steps (see updateWaterScale)
     this.sky.position.copy(camera.position);
     if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; }   /* OPEN SEA */
-    if (this.shore && this.water) this.water.visible = this.waterFar.visible = !(camera.position.y < SEA - 0.01);   /* from below the surface is drawn by js/swim.js (UnderView.ceil) */
+    if (this.far && !this.def && this.water && this.waterFar) this.water.visible = this.waterFar.visible = !(camera.position.y < SEA - 0.01);   /* from below the surface is drawn by js/swim.js (UnderView.ceil) */
     if (this.shore) { const wd = WX.on ? 0.9 * smoothstep(0.3, 0.85, WX.wind.length()) : 0; this.shGale = (this.shGale ?? wd) + (wd - (this.shGale ?? wd)) * (1 - Math.exp(-0.4 * dt)); this.shore.update(dt, time, camera, focusR, Math.max(this.waterMat.uniforms.uGale.value, this.shGale)); /* js/weather.js raises uGale only for a chapter's own weather: here the wind of any storm does */ this.shore.beach.update(focus); }   /* SHORE */
     // shadow frustum follows the focus (snapped to texel grid)
     const uu = UNIT.u, S0 = 34 * uu * Math.max(0.25, Math.min(1, focusR / (1.1 * uu))) + 13 * focusR, sh = this.sun.shadow, cam = sh.camera;
