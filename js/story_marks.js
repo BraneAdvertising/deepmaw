@@ -9,7 +9,9 @@ import { KIND_LIST } from './kinds.js';
 import { EAT_MAX } from './monster.js';
 import { fmtDist } from './units.js';   /* the Units setting */
 
-export const MARK_COLS = ['#ffb400', '#35c8ea', '#ff6a5a', '#8fdc55', '#c79bff', '#ff8ad1'];
+const COLS = ['#ffb400', '#35c8ea', '#ff6a5a', '#8fdc55', '#c79bff', '#ff8ad1'], COLS_CB = ['#e69f00', '#56b4e9', '#f0e442', '#d55e00', '#0072b2', '#f7f7f7'];   /* the second set stays apart for every kind of colour blindness */
+export const MARK_COLS = COLS.slice();
+export const setMarkCols = (cb) => { MARK_COLS.splice(0, 6, ...(cb ? COLS_CB : COLS)); };
 const PER_GOAL = 3, MAX = 7, SCAN = 0.4;
 const CSS = `#story-marks{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}body.cine #story-marks,body.paused #story-marks{display:none}
 .smk{position:absolute;left:0;top:0;width:0;height:0;display:none;will-change:transform}.smk svg{position:absolute;left:-11px;top:-28px;width:22px;height:28px;overflow:visible;filter:drop-shadow(0 2px 0 rgba(20,20,40,.45))}
@@ -86,7 +88,7 @@ export class Marks {
       if (p.cls !== cls) { p.cls = cls; p.d.className = cls; }
       if (p.txt !== txt) { p.txt = txt; p.d.lastChild.textContent = txt; }
       if (!p.on) { p.on = true; p.d.style.display = 'block'; }
-      p.d.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; const sv = p.d.firstChild; if (sv && sv.style) { const r = off ? `rotate(${rot.toFixed(3)}rad)` : ''; if (sv._r !== r) { sv._r = r; sv.style.transform = r + (t.opt ? ' scale(.8)' : ''); sv.style.transformOrigin = off ? '11px 14px' : ''; } }
+      p.d.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(var(--uz,1))`; const sv = p.d.firstChild; if (sv && sv.style) { const r = off ? `rotate(${rot.toFixed(3)}rad)` : ''; if (sv._r !== r) { sv._r = r; sv.style.transform = r + (t.opt ? ' scale(.8)' : ''); sv.style.transformOrigin = off ? '11px 14px' : ''; } }
       if (off) { const b = p.d.lastChild; b.style.top = (sy > H / 2 ? -36 : 20) + 'px'; } else if (p.d.lastChild.style.top) p.d.lastChild.style.top = '';
     }
   }
