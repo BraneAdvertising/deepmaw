@@ -72,6 +72,7 @@ run skin node skin.js
 run flesh node flesh.js
 run desktop_menu env PART=menu node desktop.js
 run desktop_play env PART=play node desktop.js
+run pad node pad.js
 run citylife node citylife.js
 run places node places.js
 run net_fight node net_fight.js
