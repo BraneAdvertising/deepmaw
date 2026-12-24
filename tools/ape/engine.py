@@ -5,7 +5,7 @@ import sys, os, json, pickle, io, numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0]); import mesh, glb, paint
 from PIL import Image
 d, i, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]; assert mesh.BUDGET is mesh.BIG, 'APE_BIG=1 is missing'
-R = 1024 if i < 2 else 2048; stem = f'gormaul_f{i}'; UP = (1.0, 1.08, 1.30, 1.38)[i]      # the young one is dark grey: the full lift made it beige in the sun
+R = 1024 if i < 2 else 2048; stem = f'gormaul_f{i}'; UP = (.80, .92, 1.30, 1.38)[i]      # the young one is dark grey: the full lift made it beige in the sun
 # the second skin, as tools/port/kaiju_maps.py makes it for the other monsters: wounded colour and relief; when (r wound order, g charge order, b charge light)
 s2 = max(512, R // 2); small = {k: Image.open(f'{d}/{stem}_{k}.png').convert('RGB').resize((s2, s2), Image.BOX) for k in ('wounded_basecolor', 'wounded_normal', 'order', 'charge_emissive')}; small['wounded_basecolor'].point(lambda v: min(255, int(v * UP ** (1 / 2.2)))).save(f'{out}/{stem}_hurt.webp', quality=88); small['wounded_normal'].save(f'{out}/{stem}_torn.webp', quality=92); o = small['order'].split(); Image.merge('RGB', (o[0], o[1], small['charge_emissive'].convert('L'))).save(f'{out}/{stem}_when.webp', quality=94)
 if '--skins' in sys.argv: sys.exit()
