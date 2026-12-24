@@ -16,8 +16,18 @@ const _st = [1, 0.5, 1], _o = { vx: 0, vy: 0, vz: 0, life: 6, stretch: _st, kind
 const _q = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _ax = new THREE.Vector3();
 
 export class Breakup {
-  constructor(fx) { this.fx = fx; this.list = []; this.max = fx.mobile ? 5 : 14; this.stat = { tris: 0, made: 0, ms: 0 }; }
-  clear() { for (const p of this.list) this.free(p); this.list.length = 0; this.stat.tris = 0; }
+  constructor(fx) { this.fx = fx; this.list = []; this.bits = []; this.max = fx.mobile ? 5 : 14; this.stat = { tris: 0, made: 0, ms: 0 }; }
+  /** ---- BITE ---- a piece of the house as it was, torn off by the jaws: the rooms k[0 .. n) (ascending) of house b that have just been eaten. fly() moves it, free() ends it. null: no room, or not worth it */
+  bit(b, mat, k, n) {
+    if (this.fx.mobile || !mat || n < 6 || this.bits.length >= 5) return null; const nx = b.nx, nz = b.nz, L = nx * nz; let mk = this._mk; if (!mk || mk.length < b.cells.length) mk = this._mk = new Uint8Array(b.cells.length); let x0 = 1e9, x1 = -1, z0 = 1e9, z1 = -1;
+    for (let i = 0; i < n; i++) { mk[k[i]] = 1; const x = k[i] % nx, z = ((k[i] / nx) | 0) % nz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const y0 = (k[0] / L) | 0, y1 = (k[n - 1] / L) | 0, d = b.buildPiece(mk, y0, y1 + 1); for (let i = 0; i < n; i++) mk[k[i]] = 0; if (!d.I.length) return null;
+    const mesh = new THREE.Mesh(b.toGeometry(d), mat); mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; this.fx.group.add(mesh);
+    const p = { mesh, cx: b.x0 + (x0 + x1 + 1) * 0.5 * CELL, cy: b.baseY + (y0 + y1 + 1) * 0.5 * FH, cz: b.z0 + (z0 + z1 + 1) * 0.5 * CELL, x: 0, y: 0, z: 0, k: 1, rot: new THREE.Quaternion(), size: Math.max(x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1) * CELL }; this.bits.push(p); this.fly(p, p.cx, p.cy, p.cz, 1, 0, 0, 0, 0); return p;
+  }
+  fly(p, x, y, z, k, ax, ay, az, a) { p.x = x; p.y = y; p.z = z; p.k = k; p.rot.setFromAxisAngle(_ax.set(ax, ay, az), a); this.place(p); }
+  drop(p) { const i = this.bits.indexOf(p); if (i >= 0) this.bits.splice(i, 1); this.free(p); }
+  clear() { for (const p of this.bits) this.free(p); this.bits.length = 0; for (const p of this.list) this.free(p); this.list.length = 0; this.stat.tris = 0; }
   free(p) { if (p.mesh.parent) p.mesh.parent.remove(p.mesh); p.mesh.geometry.dispose(); }
 
   /** pieces for chunk c (cells comp of building b, still marked in the building's own cell order). mat: the city's wall material. false when there is no room: the caller then shows the plain blocks */
@@ -106,5 +116,5 @@ export class Breakup {
     }
   }
   /* the world is re-based while pieces are in the air: they burst where they are (FX.rescale then takes the loose blocks along) */
-  burst() { for (const p of this.list) { this.spill(p, clamp(p.n * 0.2, 8, 40), p.y - this.ext(p), 0.5, true); this.fx.dust(p.x, p.y, p.z, Math.min(16, p.hx + p.hz), 5, 0xb0a692, 0.4); this.free(p); } this.list.length = 0; this.stat.tris = 0; }
+  burst() { for (const p of this.bits) this.free(p); this.bits.length = 0; for (const p of this.list) { this.spill(p, clamp(p.n * 0.2, 8, 40), p.y - this.ext(p), 0.5, true); this.fx.dust(p.x, p.y, p.z, Math.min(16, p.hx + p.hz), 5, 0xb0a692, 0.4); this.free(p); } this.list.length = 0; this.stat.tris = 0; }
 }

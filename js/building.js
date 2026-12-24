@@ -82,6 +82,7 @@ class MeshW {
 const _rim = new Rim(), _icD = [1, 1, 1];   // ---- BREAK ----
 const _w = new MeshW(), _gw = new MeshW(256);   // ---- HOUSE ---- _gw: the glass panes of a glazed section
 
+export const ATE = { b: null, n: 0, k: new Int32Array(512) };   /* the rooms taken by the last eatBlock, ascending */
 export class Building {
   constructor(o) {
     Object.assign(this, o); // id,x0,z0,baseY,nx,nz,ny,style,seed,facade,front,wallCol,roofCol,pitched,palette
@@ -374,13 +375,14 @@ export class Building {
 
   // ---------------- destruction ----------------
   // remove all cells in aligned block (level L) -> returns number removed; fills `out` with centers for FX
-  eatBlock(bx, by, bz, L, out) {
-    const s = 1 << L; let n = 0;
+  /* a big mouth (L > 0) takes a round bite: only rooms inside the ball (cx, cy, cz, r), whose edge is uneven by a room or so; ATE keeps which rooms went, for the piece that is torn off (js/breakup.js) */
+  eatBlock(bx, by, bz, L, out, cx = 0, cy = 0, cz = 0, r = 0) {
+    const s = 1 << L; let n = 0; const ball = L > 0 && r > 0; ATE.b = this; ATE.n = 0;
     const x0 = bx * s, y0 = by * s, z0 = bz * s, ye = Math.min(this.ny, y0 + s), ze = Math.min(this.nz, z0 + s), xe = Math.min(this.nx, x0 + s);
     let pre = Building.hooks.beforeEat; // ---- CITY ---- furnish floors that are about to vanish so the eat credit path still sees their furniture (only does work for lazily furnished shell sections)
     if (pre) { let live = false; scan: for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) if (this.cells[(y * this.nz + z) * this.nx + x]) { live = true; break scan; } if (live) pre(this, y0, ye); }
     for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) {
-      const k = this.ci(x, y, z); if (!this.cells[k]) continue; this.cells[k] = 0; n++;
+      const k = this.ci(x, y, z); if (!this.cells[k]) continue; if (ball) { const dx = this.x0 + (x + 0.5) * CELL - cx, dy = this.baseY + (y + 0.5) * FH - cy, dz = this.z0 + (z + 0.5) * CELL - cz, q = r + (hash3(x * 3 + this.id, y * 5, z * 3 + 7) - 0.5) * 3.2; if (dx * dx + dy * dy + dz * dz > q * q) continue; } this.cells[k] = 0; if (ATE.n < ATE.k.length) ATE.k[ATE.n++] = k; n++;
       this.dirtySec(y); if (y > 0 && y % SEC === 0) this.dirtySec(y - 1); if (y % SEC === SEC - 1) this.dirtySec(y + 1);
     }
     if (n) { this.count -= n; this.supportDirty = true; if (out) out.push(this.x0 + (x0 + s / 2) * CELL, this.baseY + (y0 + s / 2) * FH, this.z0 + (z0 + s / 2) * CELL); }
