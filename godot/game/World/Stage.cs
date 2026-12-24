@@ -8,22 +8,22 @@ namespace Deepmaw;
 /// <summary>Everything of the world that is not a kaiju, the sea or the interface: light, ground, houses, trees, people and cars. Main makes one, hands it the events and draws it once a picture.</summary>
 public partial class Stage : Node3D
 {
-    readonly World w; readonly float hour; Look look; public Look Look => look; readonly string weather; TownView town; PlantsView plants; FoodView food; CrowdView crowd; Vector3 stand;
+    readonly World w; readonly float hour; Look look; public Look Look => look; readonly string weather; TownView town; PlantsView plants; FoodView food; CrowdView crowd; HouseView houses; HeadLamps beams; Vector3 stand;
     /// <summary>What goes with the first island when a kaiju swallows it whole.</summary>
     public readonly List<Node3D> OfHome = new(); bool gone; public void NoTown() => gone = true;
     public Stage() { }
     public Stage(World world, float hourOfDay, string weatherNow = "clear") { w = world; hour = hourOfDay; weather = weatherNow; }
     public override void _Ready()
     {
-        AddChild(look = new Look(hour, weather)); if (w.Town != null) look.Light(Lamps.Of(w.Town)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
-        foreach (var n in new Node3D[] { ground, town, crowd, food, plants }) if (n != null) OfHome.Add(n);
+        AddChild(look = new Look(hour, weather)); if (w.Town != null) look.Light(Lamps.Of(w.Town)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); if (w.Breaking != null) { AddChild(houses = HouseView.Of(w)); houses.Took = town.Open; } } if (w.Crowd != null) { AddChild(crowd = new CrowdView(w)); AddChild(beams = new HeadLamps(w)); } AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
+        foreach (var n in new Node3D[] { ground, town, houses, crowd, beams, food, plants }) if (n != null) OfHome.Add(n);
         Quality.Changed += Reach; Reach();
     }
     public override void _ExitTree() => Quality.Changed -= Reach;
     /// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
     void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } }
     public void Apply(List<SimEvent> events) { town?.Apply(events); food.Apply(events); plants.Apply(events); }
-    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { look.Fit(cam.Arm, FarLook.K(hero.R)); if (gone) return; crowd?.Draw(blend, cam, look.ShadowReach); Lap.Mark("crowd"); town?.Draw(w.Time + (blend - 1) * World.Dt); Lap.Mark("town"); plants.Draw(cam, hero, dt, null, look.ShadowReach); Lap.Mark("plants"); }
+    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { look.Fit(cam.Arm, FarLook.K(hero.R)); if (gone) return; beams?.Draw(blend, cam.GlobalPosition, look.LampLight); Lap.Mark("lamps"); crowd?.Draw(blend, cam, look.ShadowReach); Lap.Mark("crowd"); town?.Draw(w.Time + (blend - 1) * World.Dt); Lap.Mark("town"); houses?.Draw(blend, w.Time, Main.Arg("shot") != null); Lap.Mark("broken houses"); plants.Draw(cam, hero, dt, shadow: look.ShadowReach); Lap.Mark("plants"); }
     /// <summary>Waits for the trial of the first start, then draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
     static bool toured;
     public async Task Warm(ChaseCamera cam, Monster hero, System.Action also)
