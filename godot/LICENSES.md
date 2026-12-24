@@ -5,3 +5,9 @@ Everything here is allowed in a commercial game. Rules: docs/PORT.md, rule 7.
 | item | author | source | licence | version / date | our files | changes |
 |---|---|---|---|---|---|---|
 | Godot Engine 4.8 | Godot Engine contributors | https://godotengine.org | MIT | 4.8 stable | engine | none |
+| .NET runtime 10 (inside the built programs) | .NET Foundation and contributors | https://github.com/dotnet/runtime | MIT | 10.0 | exported programs | none |
+| Mesa llvmpipe (tool only, never shipped) | Mesa contributors | https://mesa3d.org | MIT | Ubuntu 25.2.8 package | none | none |
+| Office fronts Facade018A, Facade019A, Facade020A, Facade006, Facade021A, Facade022A, Facade023A, Facade024A, Facade025A, Facade005 | ambientCG (Lennart Demes) | https://ambientcg.com/a/ + name | CC0 1.0 | 1K JPG, 2026-12-24 | speedtest/assets/facades_*.jpg | joined to layers, normal and roughness packed |
+| Walls brick_wall_006, dark_brick_wall, concrete_wall_008, painted_plaster_wall, white_sandstone_bricks_03, mixed_brick_wall | Poly Haven | https://polyhaven.com/a/ + name | CC0 1.0 | 1K JPG, 2026-12-24 | speedtest/assets/walls_*.jpg | joined to layers, normal and roughness packed |
+| Grounds asphalt_02, concrete_pavement, leafy_grass, coast_sand_01, grey_roof_01, aerial_grass_rock | Poly Haven | https://polyhaven.com/a/ + name | CC0 1.0 | 1K JPG, 2026-12-24 | speedtest/assets/ground_*.jpg | joined to layers, normal and roughness packed |
+| Sky kloofendal_48d_partly_cloudy_puresky | Poly Haven | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 1.0 | 2K HDR, 2026-12-24 | speedtest/assets/sky.hdr | brightness of the sun capped |

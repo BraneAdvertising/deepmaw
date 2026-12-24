@@ -18,7 +18,9 @@ for n in z.namelist():
     if (b.startswith(('windows_','linux_')) and 'x86_64' in b) or b=='version.txt': open(os.path.join(sys.argv[2],b),'wb').write(z.read(n))
 P
 fi
-I=$(find /opt/pw-browsers -name vk_swiftshader_icd.json 2>/dev/null | head -1)
+# Mesa's software Vulkan (llvmpipe), unpacked beside the rest: Chromium's own software driver cannot open windows, and Godot then falls back to OpenGL without saying much
+if [ ! -s lvp/lvp.json ]; then mkdir -p lvp; ( cd lvp; ls *.deb >/dev/null 2>&1 || { apt-get update >/dev/null 2>&1; apt-get download mesa-vulkan-drivers >/dev/null 2>&1; }; dpkg-deb -x *.deb x; sed "s#\"library_path\": \".*\"#\"library_path\": \"$(find $PWD/x -name libvulkan_lvp.so)\"#" $(find x -name 'lvp*.json') > lvp.json ) || echo "no software Vulkan: pictures will come from OpenGL"; fi
+I=$D/lvp/lvp.json; [ -s "$I" ] || I=""
 cat > env.sh <<P
 export GODOT="$B" DOTNET_ROOT=$D/dotnet PATH=$D/dotnet:\$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1 XDG_DATA_HOME=$D/data XDG_CONFIG_HOME=$D/cfg ${I:+VK_ICD_FILENAMES=$I}
 P
