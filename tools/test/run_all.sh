@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Regression suite. Needs Node 18+ and Playwright with Chromium (npm i -g playwright && npx playwright install chromium).
 # Usage: bash tools/test/run_all.sh   (JOBS=3 bash tools/test/run_all.sh: three at a time)        Each line ends in PASS/FAIL; logs go to tools/test/out/.
+# A test passes only if it printed at least one check that passed: a log without PASS, ok or ALL OK is a FAIL (nothing ran), and so is a run in which no test was started.
 # Rendering is software, so timings mean nothing: trust error lists and counts.
 cd "$(dirname "$0")"; mkdir -p out; export H_PORT=${H_PORT:-8890}; fail=0
 JOBS=${JOBS:-1}; n=0
-one() { local name=$1 port=$2 t0=$SECONDS; shift 2; if H_PORT=$port timeout ${T:-480} "$@" > out/$name.log 2>&1 && ! grep -qE 'errs \[".|ERRS \[".|FAIL|^EXC' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; echo $name >> out/failed.txt; fi; echo "$((SECONDS-t0)) $name" >> out/times.txt; }
+one() { local name=$1 port=$2 t0=$SECONDS; shift 2; if H_PORT=$port timeout ${T:-480} "$@" > out/$name.log 2>&1 && grep -qE '\bPASS\b|^ *ok\b|^ALL OK' out/$name.log && ! grep -qE 'ALL PASS \(0\)' out/$name.log && ! grep -qE 'errs \[".|ERRS \[".|FAIL|^EXC' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; echo $name >> out/failed.txt; fi; echo "$((SECONDS-t0)) $name" >> out/times.txt; }
 : > out/failed.txt; : > out/times.txt   # times.txt: seconds and name of every test
 # SHARD=2/4 runs only the second of four parts (for four machines). ONE LINE = ONE TEST.
 # JOBS=3 runs three tests at a time, each on its own port (4 cores: not more than 3); what depends on real time (audio_stress) then runs alone at the end.
@@ -129,4 +130,5 @@ run carry_5 env PART=life FROM=10 TO=11 node carry.js
 run carry_6 env PART=life FROM=11 TO=13 node carry.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
+[ -s out/times.txt ] || { echo 'FAIL nothing ran: no test was started'; fail=1; }
 exit $fail
