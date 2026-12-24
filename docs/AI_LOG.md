@@ -3626,6 +3626,27 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Test: godot/test/fight/SeizeChecks.cs, all four ways last 3.0 s and are broken off by a third monster. test/fight, test/modes (85 / 49 / 37 %) and test (206) all pass.
 - Picture: docs/art/port/fight_finishers.jpg (from the side and from the player's camera).
 - Not verified: online (guests know the hold and its time; Fighter.Finish is not sent), in the town, poses of their own for GORMAUL, SKRITCH and FERROX: all use the pose of the grab.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): each species eats in its own way, and ends a beaten one in its own way
+- Goal (lead session): the eating of each species as js/eatfx.js shows; the finishers of the fight lane.
+- core/Body/Mover.Eat.cs (new, part of Mover): what the rules have eaten is on its way into the mouth for another 1 to 1.8 s (longer for large ones). DEEPMAW lashes its tongue out (the tongue's bones, made longer), snaps and throws its head back; FERROX hands it into the grinder; GORMAUL picks it up, bites it in two and chews; SKRITCH sits up and gnaws it between its paws, or in its jaws while it runs. At most three things at once; a blow, a bite or a roar hurries them. Things under 0.06 R are crumbs and not shown.
+- The same file: poses for Finish.Smash, Gnaw and Harvest (core/Combat/Finishers.cs); Gulp keeps the pose of the grab. Online, where only the length is known, the species tells which one it is.
+- core/Monster/Monster.cs: Meal, Ate, Meals, Noted (the largest thing eaten in the last tenth of a second). core/Net/WorldSim.cs: two short insertions, so that a guest notes meals too.
+- game/Street/CrowdView.cs: people, cars and beach animals that are being eaten are drawn in the hands or jaws with their own meshes; nothing new is compiled.
+- game/Kaiju/KaijuView.cs: length of the tongue; KaijuView.Chewed (who, where, size, kind) for each bite, for crumbs, sparks and sounds. Nobody listens to it yet.
+- Mended on the way: MouthTo made 72 bytes of garbage a call (every bite, and SKRITCH in nearly every picture while it walks).
+- Tools: godot/game/Scale/Reel.cs and tools/dev/reel.sh film moves in the running game through the player's camera; Main has --who and --reel. Demo acts eat, eatwalk.
+- Tests: godot/test all passed (21 new in EatChecks.cs), test/fight all passed.
+- Pictures (Vulkan Forward+, software card): docs/art/port/kaiju_eat.jpg, docs/art/port/kaiju_finish.jpg.
+- Not verified: trees, boats, police, soldiers and tanks are still gone at once when eaten (their views are other lanes'); online on screen; a real card; a person playing.
+
+## 2026-12-24 · fight lane (h33/fight) · rivals with a character
+**Goal (lead session):** SKRITCH darts and steals food, GORMAUL waits and charges, FERROX keeps its distance and uses the ray.
+**Changed:** `core/Ai/Duelist.cs` (FERROX leaps back when closer than 1.35 reach and fires from beyond 1.5; GORMAUL announces a charge, then dashes; SKRITCH takes flesh off the ground between its attacks, every 5 to 9 s), `core/Combat/Fighter.cs` (`Warns`, 0 to 1: the big attack is being announced), `core/Combat/Tuning.cs` (rings of FERROX, GORMAUL, SKRITCH; Might fitted anew: 1.35, 0.957, 1.028, 0.75 for DEEPMAW, FERROX, GORMAUL, SKRITCH), `test/fight/Character.cs` (new; three checks; `-- character` prints the table), `test/fight/Program.cs`.
+**Measured:** FERROX is beyond 1.6 reach 41 % of the time (DEEPMAW 14 %) and fires 8.6 rays a minute (2.6). GORMAUL stands 14 % (7 %), leaps 4.1 times a minute (1.6). SKRITCH eats 9.1 pieces of flesh a minute (3.5).
+**Tests:** fight all passed (species 51 / 51 / 51 / 48 %); godot/test 217 passed, 0 failed; DEEPMAW.csproj 0 errors. **modes: 1 FAILED** with the present Skill.Of: a newcomer wins 89 / 57 / 41 % on the meadow, Normal and Hard too easy because the hero's Might rose.
+**For the modes lane, which owns Skill.Of (not changed here):** tried in a local copy, modes "all passed" (90 / 47 / 36 %), real town 120 duels each 78 / 57 / 43 % (about +-4.5): Easy 0.915, 0.93, 0.3, 0.78, 0.4, 0.32, 1.15, 1; Normal 1.028, 1.043, 0.7, 0.3, 0.28, 0.535, 0.63, 1; Hard 1.045, 1.07, 0.88, 0.23, 0.24, 0.59, 0.58, 1; Brutal as it is.
+**Not verified:** the characters by eye in a played match; story and online with the new Might.
 ## 2026-12-24 · sound lane (h33/audio) · rare sounds proved in play, steps by ground, crowd, new voices from CC0, cost in the packed game
 - Goal: five points of the lead session. Merged port/next 1cf33bd first.
 - **1. Proved in the real game** (`game/Audio/SoundProof.cs`, demo/sound_play.tscn; docs/art/port/sound_13_dive_match, 14_sea_beast, 15_pistols): dive and leap in a match by the hero's own keys; a great white of 6.3 m, called for by hand, came and bit by the rules at 33 s; chapter 3, hero standing still: 61 shots within ten seconds, 24 of them heard singly. Soldiers' rifles (`Rifle`) had no sound yet: they have the pistol's.
@@ -3883,3 +3904,22 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 **Looked at:** strips of sweep, blow and dash against equal, half and double size, throw, guard, stomp, knock-down and the four finishers with the anim lane's poses: blows touch, bodies give way away from the blow and by weight, guards read. The camera case between houses (duel, seed 5, r 7, after 75 s) is clear now: both fighters in full view, in that one picture. Picture: docs/art/port/fight_throw.jpg.
 **Left for poses:** DEEPMAW's wind-up for the blow is weak; a beaten FERROX sits upright instead of lying.
 **Tests:** fight all passed; godot/test 221 passed, 0 failed; modes 1 FAILED (90 / 57 / 42 %), waiting for Skill.Of from the modes lane, as before.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): in the lens, the warning, jumps, distant rivals
+- Goal (lead session; docs/PLAYTEST_PORT.md on h33/play, 11 and 12): whoever stands between the lens and the hero thins out, the camera slides aside; a pose for Fighter.Warns of the fight lane; cheaper skeletons far away.
+- shaders/kaiju_lens.gdshaderinc (new), kaiju_skin.gdshader, kaiju_plain.gdshader and kaiju_fur.gdshader (new, instead of the engine's stock materials for eyes, mouth, visor and fur): a monster dissolves in fine grain from 0.82 to 0.34 of the camera's arm before the lens, the hero itself only from 0.30 to 0.13. One number for all, `kaiju_arm` in project.godot, set by ChaseCamera; 0 without such a camera (menus, demos). No variant is switched in play.
+- game/Camera/ChaseCamera.cs: Find also goes round monsters (Crowded), not only houses; works without a town too. Who tells whom it follows.
+- core/Body/Mover.Moods.cs: Warn, one per species: GORMAUL beats its breast on two legs, FERROX opens its arms and glows, DEEPMAW rears with its jaws open, SKRITCH puts up its quills; in the last quarter each gathers itself to go.
+- core/Body/Mover.cs, Mover.Acts.cs: legs in a jump: stretched from the push, drawn up at the top, reaching for the ground (before: one pose all the way).
+- game/Kaiju/KaijuView.cs: a rival below a tenth of the picture's height gets a new pose every second picture, below a twentieth every fourth; not while it fights, falls or is held. --everypose switches it off.
+- Tests: godot/test 242 passed, 0 failed; test/fight all passed.
+- Pictures: docs/art/port/kaiju_lens.jpg (the running game, a rival put behind the hero on purpose), docs/art/port/kaiju_warn.jpg.
+- Not verified: how much the rarer poses save (not measured in a match), number 12 in a real fight between houses, a real card.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): out of the sea with the jump key held
+- Goal (lead session): the owner wants it dramatic, like the web's breach (js/swim.js surgeStep, launch, breachStep).
+- core/Monster/Monster.Dive.cs: jump held under water gathers speed over the way up; who breaks the surface fast is thrown 2.3 to 2.7 R high and forward (before: 1.3 R), from a shallow dive less. Monster.Burst (0..1, until it is back in the water) tells pose, camera and sound.
+- core/Body/Mover.Moods.cs OutOfTheDeep: arms laid back and jaws open on the way up, flung wide and rolling over at the top, nose first back in. game/Camera/ChaseCamera.cs: draws back by up to 40 % and shakes when it breaks out.
+- Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
+- Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
+- Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
