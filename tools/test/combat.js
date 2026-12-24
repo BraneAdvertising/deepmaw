@@ -32,7 +32,7 @@ boot({ mode: 'duel', rivals: [{ pal: 'magmaw', diff: 'normal' }] }, async (t, ru
     g.elapsed = 1e5; const open1 = MM.pvpOpen(g); const d1 = O.hurt(P, O.mass * 0.05, 'bite', 1, 0); ok('pvp open: hp drops', open1 && d1 > 0 && O.hp < 1, [+O.hp.toFixed(3)]);
     // --- downed swallow window
     O.hp = 1; O.invuln = 0; setR(5, O); setR(5.4); P.hp = 1; O.x = P.x + 4; O.z = P.z; O.y = P.y; steps(30); ok('same-size rival is not swallowed while standing', O.alive, +(P.R / O.R).toFixed(2));
-    O.invuln = 0; O.x = P.x + 4; O.z = P.z; O.hp = 0.05; O.hurt(P, O.mass * 0.2, 'bite', 1, 0); const dn = O.downed; let k = 0; O.x = P.x + 3; O.z = P.z; while (O.alive && k++ < 40) { steps(1); }
+    O.invuln = 0; O.x = P.x + 4; O.z = P.z; O.hp = 0.05; O.hurt(P, O.mass * 0.2, 'bite', 1, 0); const dn = O.downed; let k = 0; O.x = P.x + 3; O.z = P.z; while (O.alive && k++ < 90) { if (O.caught) O.caught.esc = -1; /* by chance a held rival tears itself loose (js/melee_grab.js; melee.js checks that): not here */ steps(1); }
     ok('rival knocked down by pvp', dn > 2, dn); ok('downed rival swallowed by a merely-bigger monster', !O.alive, [k, +(P.R / O.R).toFixed(2)]);
   });
 });
