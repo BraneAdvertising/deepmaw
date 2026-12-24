@@ -5,6 +5,7 @@ string mode = args.Length > 0 ? args[0] : ""; int num = args.Length > 1 ? int.Pa
 void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 var all = Enum.GetValues<Species>();
 
+if (args.Length > 0 && args[0] == "bigrun") { Giants.Run((n, ok, i) => Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {n}  {i}")); return 0; }
 if (args.Length > 0 && args[0] == "crowd") { for (int k = 1; k < 4; k++) { var r = Crowd.Gang(k, 48); Console.WriteLine($"{k} on one that stands still: strike at once {r.both:P0} of the time, a hit every {r.gap:F1} s, down after {r.len:F0} s, {r.hits:F0} hits"); } Crowd.Print(args.Length > 1 ? int.Parse(args[1]) : 12, args.Length > 2 ? Enum.Parse<Level>(args[2]) : Level.Normal); return 0; }
 if (args.Length > 1 && args[0] == "trace") { GiantTrace.Run(float.Parse(args[1]), 2); return 0; }
 if (args.Length > 0 && args[0] == "giants") { Giants.Print(args.Length > 1 ? int.Parse(args[1]) : 48); return 0; }

@@ -400,8 +400,8 @@ public sealed partial class Brawl : IBrawl
     /// <summary>Metres along the beam to a body (an upright barrel), or far beyond.</summary>
     static float Meet(ref Beam b, float dx, float dy, float dz, Monster o, float behind)
     {
-        float hx = MathF.Sqrt(dx * dx + dz * dz); if (hx < 0.05f) return 1e9f; float ux = dx / hx, uz = dz / hx, px = o.X - MathF.Sin(o.Yaw) * behind - b.X, pz = o.Z - MathF.Cos(o.Yaw) * behind - b.Z, along = px * ux + pz * uz, side = MathF.Abs(px * uz - pz * ux), r = 0.7f * o.R + b.Width; if (along < 0 || side > r) return 1e9f;
-        float t = MathF.Max(0, along - MathF.Sqrt(r * r - side * side)) / hx, y = b.Y + dy * t; return y < o.Y - b.Width || y > o.Y + Growth.ModelHeight * o.R + b.Width ? 1e9f : t;
+        float hx = MathF.Sqrt(dx * dx + dz * dz); if (hx < 0.05f) return float.PositiveInfinity; float ux = dx / hx, uz = dz / hx, px = o.X - MathF.Sin(o.Yaw) * behind - b.X, pz = o.Z - MathF.Cos(o.Yaw) * behind - b.Z, along = px * ux + pz * uz, side = MathF.Abs(px * uz - pz * ux), r = 0.7f * o.R + b.Width; if (along < 0 || side > r) return float.PositiveInfinity;
+        float t = MathF.Max(0, along - MathF.Sqrt(r * r - side * side)) / hx, y = b.Y + dy * t; return y < o.Y - b.Width || y > o.Y + Growth.ModelHeight * o.R + b.Width ? float.PositiveInfinity : t;
     }
     static Part PartAt(Monster o, float x, float y, float z)
     {

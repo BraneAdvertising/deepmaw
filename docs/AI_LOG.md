@@ -5581,3 +5581,6 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Open:** video memory of a street at High rose from 885 to 1040 MB with the merge of port/next in the evening; not looked into. Soft white balls float before the lens in the battle, old and new; not looked into.
 - **Commits:** 7d886ab8, d487148e, 6492e083, 8a7c3e55, 316a3d37, f6012fe3 and this one.
 - After this evening's last merge of port/next: the hits were not seen in a picture of the running game in the town (the film ran out of time), only in strips on the test plain.
+
+### fight lane: REVIEW_DEC24, A
+- `Brawl.Meet`: "missed" is now PositiveInfinity instead of 1e9; at R 3e8 a ray hit who stood behind the shooter (health 0.85, now 1.00; new check in `test/fight/Giants.cs`, `-- bigrun`). Only the giants' part of test/fight run on this commit. C, F, 1, 2, 4, 6, 10, 14: not done.
