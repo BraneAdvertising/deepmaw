@@ -14,6 +14,7 @@
 // Materials without the hook simply multiply everything by the instance colour, as before.
 import * as THREE from 'three';
 import { RUBBLE_VERT, RUBBLE_FRAG } from './rubble.js';   /* RUBBLE: surf 10 .. 14, the broken pieces of a house */
+import { leafTex, CELLS, CELL, CELL_GLSL, PLANT_GLSL, ROCK_GLSL, SURF } from './flora.js';   /* NATURE: surf 16 .. 18, the picture of the leaves */
 import { printTex, PR } from './print.js';   /* CITY LIFE: liveries, posters, wheels, panel lines (surf 20 .. 23) */
 import { WXU } from './wx.js';   /* WEATHER: wet leaves (DM_WX, only in a match with weather) */
 import { isTouchDevice, defaultQuality } from './device.js';
@@ -43,7 +44,9 @@ export const frondFx = (u = 0, v = 0) => (LO ? fxc(1, 0) : [1 + 4 * 7, 0, u, v])
 
 /* ---- SURFACES ---- leaf cards: a crown is a dark core (foliage, surf 5) with cards round it, each a painted twig of leaves (surf 8) or needles (surf 9) that turns to whoever looks at it, so the outline is
    leaves from every side. aFx = (code, half size of the card, corner u, corner v); the normal is the crown's outward direction, also the basis the corners are laid out in (cardBasis, the same in GLSL). */
-export const cardFx = (needle, r, u, v) => [1 + 4 * (needle ? 9 : 8), r, u, v];
+export const cardFx = (small, r, u, v) => [1 + 4 * (small ? 9 : 8), r, u, v];   /* small: the hanging twig of small leaves */
+/** NATURE: a corner of a bough (w: half width with sign, v: along it, slope: rise per metre there), a point of a rock, a corner of a tuft of grass (H: its height) */
+export const boughFx = (w, v, slope) => [1 + 4 * SURF.bough, w, v, slope], rockFx = () => (LO ? fxc(1, 0) : [1 + 4 * SURF.rock, 0, 0, 0]), tuftFx = (w, v, H) => [1 + 4 * SURF.tuft, w, v, H];
 export const cardBasis = (n) => { const h = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let a = [h[1] * n[2] - h[2] * n[1], h[2] * n[0] - h[0] * n[2], h[0] * n[1] - h[1] * n[0]]; const l = Math.hypot(a[0], a[1], a[2]) || 1; a = a.map((v) => v / l); return [a, [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]]]; };
 /** the wind in the trees: w = (time s, direction x, z, strength); hero = where the monster stands and its radius (trees lean out of its way), push = how fast it goes 0 .. 1. windTick once per simulated frame */
 export const WIND = { w: { value: new THREE.Vector4(0, 0.8, 0.6, 1) }, hero: { value: new THREE.Vector4(0, -1e6, 0, 1) }, push: { value: 0 }, x: 0, z: 0 };
@@ -54,41 +57,12 @@ export function windTick(dt, P, lvl) {
   WIND.w.value.x = (WIND.w.value.x + Math.min(dt, 0.1)) % 6283.185; if (!P || !(P.R > 0)) { WIND.push.value *= 0.9; return; }
   const v = Math.hypot(P.x - WIND.x, P.z - WIND.z) / (dt * P.R); WIND.x = P.x; WIND.z = P.z; WIND.push.value += (Math.min(1, v * 0.3) - WIND.push.value) * Math.min(1, dt * 4); WIND.hero.value.set(P.x, P.y || 0, P.z, P.R);
 }
-/** two painted twigs side by side (leaves | needles). Red: is there a leaf, green: its shade, blue: which half of the blade (relief). Painted once, no download. */
-let leafT = null; export function leafTex() {
-  if (leafT) return leafT; const N = 256, c = document.createElement('canvas'); c.width = N * 2; c.height = N; const g = c.getContext('2d'); g.fillStyle = 'rgb(0,128,128)'; g.fillRect(0, 0, N * 2, N); let s = 12345; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  const leaf = (x, y, a, L, w, sh) => { g.save(); g.translate(x, y); g.rotate(a); for (const k of [-1, 1]) { g.fillStyle = `rgb(255,${sh + k * 14 | 0},${k < 0 ? 70 : 190})`; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(k * w, -L * 0.42, 0, -L); g.closePath(); g.fill(); } g.restore(); };
-  /* leaves: rings from outside in, so the inner, lighter ones lie on top; they point away from the twig's foot */
-  for (let ring = 0; ring < 4; ring++) for (let i = 0, n = [17, 13, 9, 5][ring]; i < n; i++) { const a = (i + rnd() * 0.8) / n * 6.283, d = [78, 56, 32, 8][ring] + rnd() * 14, x = N / 2 + Math.sin(a) * d, y = N / 2 - Math.cos(a) * d; leaf(x, y, a + (rnd() - 0.5) * 1.3, 34 + rnd() * 12, 17 + rnd() * 7, 60 + ring * 28 + rnd() * 80); }
-  /* a bough of needles: a stem from the foot up with side twigs */
-  g.lineCap = 'round'; const needle = (x, y, a, L, sh) => { g.strokeStyle = `rgb(255,${sh | 0},${rnd() < 0.5 ? 80 : 180})`; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * L, y - Math.cos(a) * L); g.stroke(); };
-  for (let t = 0; t < 15; t++) { const k = t / 14, y0 = N - 14 - k * 200, x0 = N * 1.5; for (const sd of [-1, 1]) { const A = sd * (1.15 - 0.6 * k), L = (1 - k * 0.72) * 96; for (let j = 0; j < 9; j++) { const q = j / 8, x = x0 + Math.sin(A) * L * q, y = y0 - Math.cos(A) * L * q; needle(x, y, A + (j & 1 ? 0.75 : -0.75), 20 - 6 * q, 70 + 110 * rnd()); } } }
-  leafT = new THREE.CanvasTexture(c); leafT.anisotropy = 2; leafT.wrapS = leafT.wrapT = THREE.ClampToEdgeWrapping; leafT.userData = { shared: true }; return leafT;
-}
-
 /** shared uniforms: night 0 (day) .. 1 (night); set by trafficViz.js every frame from the mood */
 export const PROP_FX = { night: { value: 0 }, room: { value: 0 } /* ---- NIGHT ---- how strongly room-lit instances (furniture: Entities.add o.lit) emit their own colour; 0 by day and at sunset */ };
 
 /* where a point of a plant is, in the wind: the trunk's foot stands, the crown sways slowly, leaves flutter, all by the height over the root; a card is turned to the eye. Used by the entity material and by the
-   shadow (plantDepth), with the same clock, so the shadow follows. dmPlant(position, surf) returns the moved point in the model's own space. */
-const PLANT_HEAD = `
-uniform vec4 uDmWind, uDmHero; uniform float uDmPush;
-vec3 dmPlant( vec3 p, vec3 n, float surf, vec4 fx, mat4 M ) {
-  float sc = max( length( M[1].xyz ), 1e-6 ), up = max( M[1].y / sc, 0.0 ), t = uDmWind.x, ph = dot( M[3].xz, vec2( 0.137, 0.171 ) ) / sc; bool card = surf > 7.5; vec3 c = p, A, B;
-  if ( card ) { A = normalize( cross( abs( n.y ) > 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ), n ) ); B = cross( n, A ); c -= fx.y * ( A * fx.z + B * fx.w ); }
-  float h = max( c.y, 0.0 ), b = h * h / ( h + 7.0 ) * 0.024 * up * uDmWind.w, gust = 0.55 + 0.45 * sin( t * 0.41 + ph * 0.35 ) * sin( t * 0.23 + ph * 0.21 + 1.3 );
-  vec2 w = uDmWind.yz, D = b * gust * ( w * ( 0.7 + 0.8 * sin( t * 1.35 + ph ) ) + vec2( - w.y, w.x ) * 0.35 * sin( t * 0.97 + ph * 1.7 ) );
-  vec2 away = M[3].xz - uDmHero.xz; float dh = length( away ), ps = uDmPush * ( 1.0 - smoothstep( uDmHero.w * 1.2, uDmHero.w * 4.0, dh ) ) * smoothstep( 0.1, 0.6, uDmHero.w * 2.0 / ( sc * 5.0 ) ); D += b * 7.0 * ps * away / max( dh, 1e-5 );
-  vec3 d = vec3( D.x, 0.0, D.y ) * mat3( M ) / sc;
-  if ( surf > 6.5 && ! card ) d.y += 0.13 * fx.w * up * sin( t * 1.9 + ph + p.x * 1.3 + p.z * 1.7 );   /* palm fronds nod */
-  if ( ! card ) return p + d;
-  d += fx.y * 0.075 * uDmWind.w * gust * sin( t * vec3( 3.1, 2.3, 2.7 ) + ph * 3.0 + c.zxy * vec3( 2.9, 3.7, 2.3 ) );
-  bool eye = isPerspectiveMatrix( projectionMatrix ); vec3 V = eye ? cameraPosition - ( M * vec4( c, 1.0 ) ).xyz : vec3( viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2] ); V = normalize( V * mat3( M ) );
-  vec3 F = normalize( V + 0.45 * n + vec3( 1e-4, 0.0, 2e-4 ) ), v = n - dot( n, F ) * F + vec3( 0.07, 0.11, 0.05 ), u; v = normalize( v - dot( v, F ) * F ); u = cross( v, F );
-  float a = surf > 8.5 ? 0.0 : fract( dot( c, vec3( 7.13, 3.71, 5.37 ) ) ) * 6.283 + 0.12 * sin( t * 2.2 + ph + c.x * 3.0 ); vec2 q = mat2( cos( a ), sin( a ), - sin( a ), cos( a ) ) * fx.zw;
-  if ( ! eye ) { q.x = - q.x; c -= V * fx.y * 0.5; }   /* the shadow pass draws back faces: turn the card over, and set it a little deeper so a leaf does not shade itself */
-  return c + d + fx.y * ( u * q.x + v * q.y ); }
-`;
+   shadow (plantDepth), with the same clock, so the shadow follows. dmPlant (js/flora.js) returns the moved point in the model's own space. */
+const PLANT_HEAD = PLANT_GLSL;
 const VERT_HEAD = `
 attribute vec4 aFx; varying float vDmSurf; varying vec3 vDmOP; varying float vDmRoom;
 ` + (LO ? '' : `varying vec2 vDmLf;
@@ -118,7 +92,7 @@ vDmSurf = dmSurf; vDmRoom = 0.0;
         else if ( dmPose > 4.5 && dmPose < 5.5 ) { if ( rt > 0.5 ) { dmAng = - 0.7; dmJ = - 1.3; } } else if ( dmPose > 5.5 && dmPose < 6.5 ) { dmAng = - 0.55; dmJ = - 0.75; } }
       else { dmAng = 0.0; dmHide = A > 0.41 ? ( dmPose > 4.5 && dmPose < 5.5 ? 0.0 : 1.0 ) : ( dmPose > 0.5 && dmPose < 1.5 ? 0.0 : 1.0 ); } } }
 #endif
-` + (LO ? '' : `if ( dmSurf < 4.5 ) vDmLf = vec2( dmHash, dmDent );
+` + (LO ? '' : `if ( dmSurf < 4.5 || dmSurf == 17.0 ) vDmLf = vec2( dmHash, dmDent );
 else if ( dmSurf > 19.5 && dmSurf < 22.5 && aFx.y < - 0.5 ) { if ( dmPose > 0.5 && dmPose < 7.5 && dmPose != 5.0 && dmPose != 6.0 ) { vDmLf.x -= 0.5; if ( dmPose == 1.0 || dmPose == 4.0 ) vDmLf.y += 0.0625; } }   /* a face: staring or screaming (print.js faceX1, faceX2) */
 else if ( dmSurf > 19.5 && dmSurf < 22.5 ) { float n = floor( aFx.y + 1e-4 ); vDmLf.y -= ( aFx.y - n ) * floor( fract( dmHash * 7.31 ) * n * 0.9999 ); }
 #ifdef USE_INSTANCING
@@ -153,12 +127,13 @@ vDmOP = position;
 #ifdef USE_INSTANCING
 ` + DENT_GLSL + `
 #endif
-` + (LO ? '' : `if ( dmSurf > 4.5 && dmSurf < 9.5 ) {
+` + (LO ? '' : `if ( ( dmSurf > 4.5 && dmSurf < 9.5 ) || dmSurf > 15.5 && dmSurf < 18.5 && dmSurf != 17.0 ) {
   #ifdef USE_INSTANCING
-  transformed = dmPlant( position, normal, dmSurf, aFx, modelMatrix * instanceMatrix );
+  transformed = dmPlant( position, normal, dmSurf, aFx, modelMatrix * instanceMatrix, dmHash );
   #else
-  transformed = dmPlant( position, normal, dmSurf, aFx, modelMatrix );
+  transformed = dmPlant( position, normal, dmSurf, aFx, modelMatrix, 0.5 );
   #endif
+  if ( dmSurf > 9.5 ) vDmLf = dmLfO;
 }
 `);
 /* ---- GFX ---- matte surfaces (leaves, bark, cloth, stone, concrete, crates) get a grain: three sizes of 3-D noise in the model's own space (it stays put on
@@ -180,7 +155,7 @@ vec3 dmGrainN( vec3 sp, vec3 N, vec3 op, float h, float fd ) {
    lit from above and gone here and there. Each size fades to its mean before it gets finer than a pixel. Bark: plates between furrows running up the trunk, or the rings of a palm. */
 varying vec2 vDmLf; uniform sampler2D uDmLeafT; uniform sampler2D uDmPrint;
 /* the painted twig at corner coordinates q (-1 .. 1). x: solid?, y: shade, z: relief. Far away the mean of a mostly empty card falls under the threshold and trees would thin out: the threshold goes with it */
-vec3 dmTwig( vec2 q, float needle ) { vec2 uv = clamp( q * 0.5 + 0.5, 0.004, 0.996 ); float lod = max( log2( length( fwidth( uv ) ) * 256.0 * 0.7 ), 0.0 ); vec3 t = texture2D( uDmLeafT, vec2( ( uv.x + needle ) * 0.5, uv.y ) ).rgb; t.x = step( mix( 0.5, 0.26, min( lod * 0.22, 1.0 ) ), t.x ); return t; }
+` + CELL_GLSL + `vec3 dmTwig( vec2 q, float cell ) { vec2 uv = clamp( q * 0.5 + 0.5, 0.004, 0.996 ); float lod = max( log2( length( fwidth( uv ) ) * ${CELL}.0 * 0.7 ), 0.0 ); vec3 t = texture2D( uDmLeafT, vec2( ( uv.x + cell ) / ${CELLS}.0, uv.y ) ).rgb; t.x = step( mix( 0.5, cell > 0.5 && cell < 1.5 ? 0.42 : 0.26, min( lod * 0.19, 1.0 ) ), t.x ); return t; }
 vec3 dmH33( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 /* cells: the nearest two of the 8 scattered points around p. x: distance to the nearest, y: to the second, z: a random number of the nearest one's cell, w: how far p is above that point */
 vec4 dmCell( vec3 p ) { vec3 i = floor( p - 0.5 ), f = p - i; float d1 = 8.0, d2 = 8.0, id = 0.0, up = 0.0;
@@ -204,12 +179,19 @@ varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight; varying float 
 #ifdef DM_WX
 uniform vec4 uDmWxP;
 #endif
-` + GRAIN + (LO ? '' : RUBBLE_FRAG);
+` + GRAIN + (LO ? '' : RUBBLE_FRAG + ROCK_GLSL);
 /* dmHt: relief height (model metres) of the grain or the plant pattern; dmPl: 1 on leaves and fronds (they pass light), dmOpen: 0 in the dark between leaf clumps .. 1 on a clump */
 const GRAIN_COL = LO ? '#include <color_fragment>' : `#include <color_fragment>
-float dmDirt = 0.0, dmG = 0.0, dmHt = 0.0, dmPl = 0.0, dmOpen = 1.0, dmFw = length( fwidth( vDmOP ) ); vec3 dmTw = dmTwig( vDmLf, step( 8.5, vDmSurf ) );
+float dmDirt = 0.0, dmG = 0.0, dmHt = 0.0, dmPl = 0.0, dmOpen = 1.0, dmFw = length( fwidth( vDmOP ) ); vec3 dmTw = dmTwig( vDmLf, dmCellOf( vDmSurf ) );
 if ( vDmSurf > 19.5 ) { vec3 dmP = texture2D( uDmPrint, vDmLf ).rgb; diffuseColor.rgb *= dmP; if ( vDmRoom < - 0.5 ) diffuseColor.rgb *= 0.8; }
-else if ( vDmSurf > 9.9 ) {
+else if ( vDmSurf > 16.5 && vDmSurf < 17.5 ) {   /* NATURE: a boulder */
+  #ifdef DM_WX
+  float dmWt = uDmWxP.y;
+  #else
+  float dmWt = 0.0;
+  #endif
+  dmHt = dmRock( diffuseColor.rgb, vDmOP, vDmLf.x, dot( normalize( vNormal ), viewMatrix[1].xyz ), dmFw, dmWt ); }
+else if ( vDmSurf > 9.9 && vDmSurf < 15.6 ) {
   #ifdef DM_WX
   float dmWt = uDmWxP.y;
   #else
@@ -244,7 +226,7 @@ if ( dmPl > 0.5 ) { float dmL = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0
 #endif`;
 const GRAIN_NRM = LO ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
 if ( vDmSurf > 19.5 ) { }
-else if ( vDmSurf > 7.5 && vDmSurf < 9.9 ) normal = normalize( normal + vec3( dmTw.y - 0.5, dmTw.z - 0.5, 0.0 ) * 0.7 );
+else if ( vDmSurf > 7.5 && vDmSurf < 9.9 || dmPl > 0.5 && vDmSurf > 15.6 ) normal = normalize( normal + vec3( dmTw.y - 0.5, dmTw.z - 0.5, 0.0 ) * 0.7 );
 else if ( vDmSurf < 0.5 || vDmSurf > 4.5 ) normal = dmGrainN( - vViewPosition, normal, vDmOP, dmHt, faceDirection );`;
 const ROUGH_FRAG = LO ? `
 float roughnessFactor = roughness;
@@ -309,13 +291,17 @@ let plantD = null; export function plantDepth() {
 #ifdef USE_INSTANCING
 M = modelMatrix * instanceMatrix;
 #endif
-if ( s > 4.5 && s < 9.5 ) transformed = dmPlant( position, normal, s, aFx, M );
+if ( ( s > 4.5 && s < 9.5 ) || s == 16.0 ) { float hs = 0.5;
+#if defined( USE_INSTANCING ) && defined( USE_INSTANCING_COLOR )
+vec3 kc = instanceColor.xyz; kc -= 2.0 * floor( kc * 0.5 + 0.001 ); hs = fract( dot( kc, vec3( 61.7, 113.3, 197.9 ) ) + ( min( kc.r, kc.g ) > 0.999 ? dot( instanceMatrix[3].xz, vec2( 0.371, 0.619 ) ) : 0.0 ) );   /* the same throw of the dice as in the picture */
+#endif
+transformed = dmPlant( position, normal, s, aFx, M, hs ); if ( s > 9.5 ) vDmCd.xy = dmLfO; }
 #if defined( USE_INSTANCING ) && defined( USE_INSTANCING_COLOR )
 else { vec3 ic = instanceColor.xyz; float dmDent = floor( ic.b * 0.5 + 0.001 ); if ( dmDent > 0.5 ) { ic.b -= 2.0 * dmDent; ic.g -= 2.0 * floor( ic.g * 0.5 + 0.001 ); float dmHash = fract( dot( ic, vec3( 61.7, 113.3, 197.9 ) ) + ( min( ic.r, ic.g ) > 0.999 ? dot( instanceMatrix[3].xz, vec2( 0.371, 0.619 ) ) : 0.0 ) ); ` + DENT_GLSL + ` } }
 #endif
  }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmCd; uniform sampler2D uDmLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\nif ( vDmCd.z > 7.5 && vDmCd.z < 9.5 && texture2D( uDmLeafT, vec2( ( clamp( vDmCd.x * 0.5 + 0.5, 0.004, 0.996 ) + step( 8.5, vDmCd.z ) ) * 0.5, vDmCd.y * 0.5 + 0.5 ) ).r < 0.36 ) discard;'); };
-  plantD.customProgramCacheKey = () => 'dm-plant-depth-3'; return plantD;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmCd; uniform sampler2D uDmLeafT;' + CELL_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\nif ( ( vDmCd.z > 7.5 && vDmCd.z < 9.5 || vDmCd.z > 15.5 && vDmCd.z < 16.5 ) && texture2D( uDmLeafT, vec2( ( clamp( vDmCd.x * 0.5 + 0.5, 0.004, 0.996 ) + dmCellOf( vDmCd.z ) ) / ' + CELLS + '.0, clamp( vDmCd.y * 0.5 + 0.5, 0.004, 0.996 ) ) ).r < 0.36 ) discard;'); };
+  plantD.customProgramCacheKey = () => 'dm-plant-depth-4'; return plantD;
 }
 
 /** a stand-in with the plant shadow as its material, never drawn: the warm-up compiles what hangs in the scene, and a shadow material only shows up there in the first shadow it casts */
@@ -335,7 +321,7 @@ export function propFx(mat) {
     if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT).replace(GRAIN_COL, GRAIN_COL + LEAF_DAY).replace('void main() {', SSR_GLSL + 'void main() {').replace('#include <opaque_fragment>', PAINT_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-10';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-11';
   mat.needsUpdate = true; return mat;
 }
 

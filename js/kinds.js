@@ -5,6 +5,7 @@ import { person } from './model_life.js';
 import * as LIFE from './model_life.js';
 import * as VEH from './model_veh.js';
 import * as PROP from './model_props.js';
+import * as FLORA from './flora_models.js';   /* NATURE */
 
 // ------------------------------------------------------------------
 // Tiny procedural model builder: merges primitives into one vertex-colored geometry
@@ -74,7 +75,7 @@ export class Model {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.f, 4));
-    for (let i = 0; i < this.f.length; i += 4) if (this.f[i] >= 20 && this.f[i] < 40) { g.userData.leafy = true; break; }   /* ---- SURFACES ---- a plant (surf 5 and up): its shadow sways with it (model_fx.js plantDepth) */
+    for (let i = 0; i < this.f.length; i += 4) if (this.f[i] >= 20 && this.f[i] < 40 || this.f[i] >= 64 && this.f[i] < 68) { g.userData.leafy = true; break; }   /* ---- SURFACES ---- a plant (surf 5 and up): its shadow sways with it (model_fx.js plantDepth) */
     g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   }
 }
@@ -389,8 +390,9 @@ remodel('car', (m) => VEH.sedan(m, LO)); remodel('taxi', (m) => VEH.taxi(m, LO))
 if (!LO) { remodel('bus', (m) => VEH.bus(m, false)); remodel('truck', (m) => VEH.truck(m, false)); remodel('ambulance', (m) => VEH.ambulance(m, false)); remodel('firetruck', (m) => VEH.firetruck(m, false)); remodel('bike', (m) => VEH.motorbike(m, false)); }
 /* CITY LIFE: the same shapes with a third of the triangles, drawn where a thing is small on the screen. farPx: drawn from that many pixels of its size down */
 if (!LO) { for (const [k, f] of [['car', VEH.sedan], ['taxi', VEH.taxi], ['police', VEH.police], ['van', VEH.van], ['bus', VEH.bus], ['truck', VEH.truck]]) { KINDS[k].buildFar = (m) => f(m, true); KINDS[k].farPx = 95; } PERSON_LOOKS.forEach((L, i) => { KINDS['person' + i].buildFar = (m) => person(m, L, true); KINDS['person' + i].farPx = 58; }); }
-if (!LO) for (const key of ['lamp', 'trafficlight', 'bench', 'bin', 'hydrant', 'mailbox', 'busstop', 'kiosk', 'billboard', 'tree', 'treeS', 'bush', 'pine', 'palm']) remodel(key, (m) => PROP[key](m));
-if (!LO) for (const [key, px] of [['tree', 130], ['treeS', 110], ['bush', 80], ['pine', 130]]) { KINDS[key].buildFar = (m) => PROP[key](m, true); KINDS[key].farPx = px; }
+if (!LO) for (const key of ['lamp', 'trafficlight', 'bench', 'bin', 'hydrant', 'mailbox', 'busstop', 'kiosk', 'billboard', 'tree', 'treeS', 'bush', 'palm']) remodel(key, (m) => PROP[key](m));
+if (!LO) for (const [key, px] of [['tree', 130], ['treeS', 110], ['bush', 80]]) { KINDS[key].buildFar = (m) => PROP[key](m, true); KINDS[key].farPx = px; }
+if (!LO) for (const [key, f, px] of [['pine', FLORA.fir, 150], ['rock', FLORA.rock, 70], ['bigrock', FLORA.bigrock, 160]]) { remodel(key, (m) => f(m)); KINDS[key].buildFar = (m) => f(m, true); KINDS[key].farPx = px; } if (!LO) KINDS.pine.tint = [0xffffff, 0xe2ece4, 0xd2dcd8, 0xeef0dc, 0xc4d2c8, 0xe4e8d4];   /* NATURE */
 // ---- MODELS ---- animals with limbs, faces and coats (both detail levels; LIFE.* take LO). The coat / shell takes the instance tint, so herds and beaches are not clones.
 // side: crabs scuttle sideways (reactions.js animal()); gait: walk / trot / gallop bob for the four-legged ones.
 remodel('crab', (m) => LIFE.crab(m, LO)); remodel('hermit', (m) => LIFE.hermit(m, LO)); remodel('hopper', (m) => LIFE.hopper(m, LO)); remodel('dog', (m) => LIFE.dog(m, LO)); remodel('cow', (m) => LIFE.cow(m, LO)); remodel('sheep', (m) => LIFE.sheep(m, LO));
