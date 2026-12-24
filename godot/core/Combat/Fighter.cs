@@ -27,7 +27,9 @@ public sealed class Fighter
     public bool Flying; public float Prone; public int ThrownBy = -1;
 
     // powers
-    public int RayLevel => M.Powers.Level(Power.Ray); public int SweepLevel => M.Powers.Level(Power.Sweep); public int DashLevel => M.Powers.Level(Power.Dash); public float DashT, Scorched; public float Heat = 1, HeatLock, RayTime, AimYaw, AimPitch, RayRest; public Beam Beam;
+    public int RayLevel => M.Powers.Level(Power.Ray); public int SweepLevel => M.Powers.Level(Power.Sweep); public int DashLevel => M.Powers.Level(Power.Dash); public float DashT, Scorched;
+    /// <summary>In the air for a stomp; seconds into the charge of the Atomic Breath (-1: none).</summary>
+    public bool Stomping; public float Charge = -1; public float Heat = 1, HeatLock, RayTime, AimYaw, AimPitch, RayRest; public Beam Beam;
     /// <summary>0: no sweep; otherwise how far the tail has gone round (0..1 over wind-up, turn and follow-through), and the seconds of the three.</summary>
     public float SweepT = -1, SweepWind, SweepTurn, SweepEnd; internal int sweepHit; public bool SweepLeft;
 
@@ -37,9 +39,9 @@ public sealed class Fighter
     public Fighter(Monster m, Skill s, bool computer) { M = m; Skill = s; Computer = computer; Parts = new Parts(m.Species, m.IsPlayer); Style = Style.Of(m.Species); fed = m.Mass + m.Stomach; }
 
     public float Might => Skill.Damage * Style.Might[(int)M.Species];
-    public bool Busy => Attack != Attack.None || SweepT >= 0 || Lock >= 0;
+    public bool Busy => Attack != Attack.None || SweepT >= 0 || Lock >= 0 || Stomping || Charge >= 0;
     public bool Able => M.Alive && Down <= 0 && Stun <= 0 && Prone <= 0 && !Flying && Holder < 0;
-    public bool Winding => Attack != Attack.None && Phase == Phase.Reach || SweepT >= 0 && SweepT < SweepWind;
+    public bool Winding => Attack != Attack.None && Phase == Phase.Reach || SweepT >= 0 && SweepT < SweepWind || Stomping && M.Vy > 0;
     public bool Sweeping => SweepT >= SweepWind && SweepT < SweepWind + SweepTurn;
     /// <summary>0..1 through the current phase, for the pose.</summary>
     public float PhaseU => Attack == Attack.None ? 0 : Num.Clamp01(T / MathF.Max(1e-3f, Phase == Phase.Reach ? Contact : Phase == Phase.Hold ? Hold : Recoil));

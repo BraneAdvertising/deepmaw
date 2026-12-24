@@ -13,7 +13,7 @@ public partial class FoodView : Node3D
     public FoodView(Food f) { food = f; }
     public override void _Ready()
     {
-        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = food.Kind[i] == (byte)FoodKind.Tree ? -1 /* PlantsView draws them */ : count[food.Kind[i]]++;
+        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = food.Kind[i] == (byte)FoodKind.Tree || food.Kind[i] >= 16 ? -1 /* PlantsView and IslesView draw them */ : count[food.Kind[i]]++;
         for (int k = 0; k < 16; k++) if (count[k] > 0 || (FoodKind)k == FoodKind.Debris)
             {
                 var (mesh, color) = Shape((FoodKind)k); mesh.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = color, Roughness = 0.7f, VertexColorUseAsAlbedo = true });
@@ -37,7 +37,7 @@ public partial class FoodView : Node3D
     }
     void Late()
     {
-        int was = slot.Length; Array.Resize(ref slot, food.Count); for (int i = was; i < food.Count; i++) { int k = food.Kind[i]; slot[i] = -1; if (kinds[k] == null || used[k] >= kinds[k].Multimesh.InstanceCount) continue; slot[i] = used[k]++; kinds[k].Multimesh.VisibleInstanceCount = used[k]; if (food.Alive[i]) Dress(i); }
+        int was = slot.Length; Array.Resize(ref slot, food.Count); for (int i = was; i < food.Count; i++) { int k = food.Kind[i]; slot[i] = -1; if (k >= 16 || kinds[k] == null || used[k] >= kinds[k].Multimesh.InstanceCount) continue; slot[i] = used[k]++; kinds[k].Multimesh.VisibleInstanceCount = used[k]; if (food.Alive[i]) Dress(i); }
     }
     public void Apply(List<SimEvent> events)
     {

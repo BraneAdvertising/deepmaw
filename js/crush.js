@@ -11,19 +11,21 @@ export const BACK = new Set(['siren', 'sirenPolice', 'scream', 'horn', 'carAlarm
 
 export const CRUSH = {
   crushInit(c) { this.bgBus = c.createGain(); this.bgBus.gain.value = BG_LV; this.bgBus.connect(this.roarDk); this.rub = 0; this.rubX = this.rubZ = null; this.rubT = {}; },
+  /** a heat ray burns close enough to matter (one on the horizon thins nothing out here) */
+  rayNear() { if (!this.beamS || !this.beamS.size) return false; for (const m of this.beamS.keys()) if (!m || typeof m !== 'object' || this.att(m.x, m.z, 2).g > 0.3) return true; return false; },
   /** true: swallowed by the continuous sound */
   crush(name, x, z, vol) {
     const q = SMALL[name]; if (!q || !this.ctx) return false; const now = this.ctx.currentTime, big = this.heroBig(), g = x === null ? 1 : this.att(x, z, 1.4).g; vol = clamp(vol, 0, 1.2); this.rub = Math.min(6, (this.rub || 0) + q[0] * vol * g);
     if (x !== null && g > 0.02) { this.rubW = Math.min(6, (this.rubW || 0) + q[0] * vol); if (name === 'glass' || name === 'shatter' || name === 'metal') this.rubS = Math.min(3, (this.rubS || 0) + 2 * q[0] * vol);   /* the material: glass and steel ring over the stone */ const k = this.rubX === null || !this.rubL ? 1 : clamp(0.4 * g / Math.max(0.05, this.rubG || 0.05), 0.02, 0.6); this.rubG = Math.max(g, (this.rubG || 0) * 0.97); this.rubX = k === 1 ? x : this.rubX + (x - this.rubX) * k; this.rubZ = k === 1 ? z : this.rubZ + (z - this.rubZ) * k; }
     if ((name === 'pop' || name === 'pickup') && big > 0.42 && Math.random() < (big - 0.42) * 4) return true;   /* a titan does not hear every person go pop */
-    const m = sm((this.rub - 0.5) / 2.5), gap = (q[1] + (q[2] - q[1]) * m) * (0.7 + 0.6 * Math.random()), T = this.rubT, hot = m > 0.6 || !!(this.beamS && this.beamS.size); if (hot) { let k = 0; for (const o of this.vl) if (SMALL[o.name]) k++; if (k >= (BIGS.has(name) || name === 'pickup' ? 5 : 3)) return true; }   /* a handful of voices for everything that breaks */
+    const m = sm((this.rub - 0.5) / 2.5), gap = (q[1] + (q[2] - q[1]) * m) * (0.7 + 0.6 * Math.random()), T = this.rubT, hot = m > 0.6 || this.rayNear(); if (hot) { let k = 0; for (const o of this.vl) if (SMALL[o.name]) k++; if (k >= (BIGS.has(name) || name === 'pickup' ? 5 : 3)) return true; }   /* a handful of voices for everything that breaks */
     if (T[name] !== undefined && now >= T[name] && now - T[name] < gap) return true;
     if (hot && !BIGS.has(name)) { if (T.any !== undefined && now >= T.any && now - T.any < 0.24) return true; T.any = now; }   /* under a ray, or in a storm: four single small sounds a second in all, whatever their names */
     T[name] = now; return false;
   },
   /** once a frame */
   crushTick() {
-    const c = this.ctx; if (!c || this.rub === undefined) return; const now = c.currentTime, dt = clamp(now - (this.rubAt === undefined ? now : this.rubAt), 0, 2); this.rubAt = now; const beam = !!(this.beamS && this.beamS.size), fall = Math.exp(-dt / (beam ? 0.8 : 0.45)); this.rub *= fall; this.rubW = (this.rubW || 0) * fall; this.rubS = (this.rubS || 0) * Math.exp(-dt / 0.8);   /* by the audio clock: slow motion does not stretch it */ let L = this.rubL; const e = this.rubW; if (e < 0.04 && !L) return; const t = now;
+    const c = this.ctx; if (!c || this.rub === undefined) return; const now = c.currentTime, dt = clamp(now - (this.rubAt === undefined ? now : this.rubAt), 0, 2); this.rubAt = now; const beam = this.rayNear(), fall = Math.exp(-dt / (beam ? 0.8 : 0.45)); this.rub *= fall; this.rubW = (this.rubW || 0) * fall; this.rubS = (this.rubS || 0) * Math.exp(-dt / 0.8);   /* by the audio clock: slow motion does not stretch it */ let L = this.rubL; const e = this.rubW; if (e < 0.04 && !L) return; const t = now;
     if (!L) {
       const mk = (buf, rate, type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); s.start(t, Math.random() * 1.5); return { s, b, g }; }, out = c.createGain(), N = [out], n = this.dChain(out, 20000, 0, N, true); n.connect(this.sfxBus);
       const a = mk(this.dustBuf, 0.5, 'lowpass', 1500, 0.4), b = mk(this.noiseBuf, 0.35, 'bandpass', 520, 0.5), d = mk(this.brownBuf, 0.8, 'lowpass', 190, 0.6), h = mk(this.noiseBuf, 0.8, 'bandpass', 2600, 0.5), g2 = mk(this.dustBuf, 0.9, 'highpass', 3200, 0.7), P = [a, b, d, h, g2]; for (const p of P) p.g.connect(out);

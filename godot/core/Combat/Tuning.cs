@@ -30,6 +30,13 @@ public static class Tuning
     public const float DashFar = 2.6f, DashTime = 0.45f, RamShare = 0.35f, RamPush = 6;
     /// <summary>What a beam on its body leaves of a runner's speed.</summary>
     public const float RaySlow = 0.6f;
+    // the stomp: a leap, and a wave through the ground where it lands
+    public const float StompJump = 1.5f, StompDamage = 0.1f, StompPerLevel = 0.03f, StompPush = 7;
+    public static float StompRadius(float r, int level) => (3.2f + 0.7f * level) * r + 3;
+    // the Atomic Breath: a long charge that anyone can see and break, then one stroke that decides
+    public const float AtomicBlast = 0.2f;
+    public static float AtomicCharge(float r) => 2.4f * SizeTime(r);
+    public static float AtomicRadius(float r, int level) => (4 + level) * r;
     // the throw
     public const int ThrowEvery = 3;
 

@@ -33,7 +33,7 @@ public sealed class Brawl : IBrawl
     public void Enter(Monster m, Skill s, bool computer)
     {
         if (m.Id >= f.Length) { Array.Resize(ref f, m.Id * 2); Array.Resize(ref minds, m.Id * 2); }
-        f[m.Id] = new Fighter(m, s, computer); minds[m.Id] = computer ? new Duelist() : null; n = Math.Max(n, m.Id + 1);
+        f[m.Id] = new Fighter(m, s, computer); minds[m.Id] = computer ? new Duelist() : null; n = Math.Max(n, m.Id + 1); if (computer) m.Powers.Allowed = static p => p != Power.Atomic;   // no rival burns the city down because it has eaten enough people
     }
     public void Fight(int id, int foe) { if (f[id].Foe == foe) return; f[id].Foe = foe; minds[id]?.Begin(); }
     public void Rest(int id) { var a = f[id]; if (a.Foe < 0) return; a.Foe = -1; a.Braced = false; a.M.GuardYaw = float.NaN; }
@@ -46,9 +46,9 @@ public sealed class Brawl : IBrawl
         for (int i = 0; i < n; i++) if (f[i] is { } a && a.M.Alive) Want(a, dt);
         for (int i = 0; i < n; i++) if (f[i] is { } a && a.M.Alive)
             {
-                if (a.Attack != Attack.None) Strike(a, dt); if (a.SweepT >= 0) Sweep(a, dt); if (a.DashT > 0) Dash(a, dt); Ray(a, dt); if (a.Lock > i) Shove(a, f[a.Lock], dt);
+                if (a.Attack != Attack.None) Strike(a, dt); if (a.SweepT >= 0) Sweep(a, dt); if (a.DashT > 0) Dash(a, dt); if (a.Stomping) Stomp(a); if (a.Charge >= 0) Atomic(a, dt); Ray(a, dt); if (a.Lock > i) Shove(a, f[a.Lock], dt);
             }
-        for (int i = 0; i < n; i++) if (f[i] is { } a) { var m = a.M; m.Health = a.Health; m.Downed = MathF.Max(0, a.Down); m.Powers.SetActive(Power.Ray, a.Beam.Lit); m.Powers.SetActive(Power.Sweep, a.SweepT >= 0); m.Powers.SetActive(Power.Dash, a.DashT > 0); }   // what the picture reads
+        for (int i = 0; i < n; i++) if (f[i] is { } a) { var m = a.M; m.Health = a.Health; m.Downed = MathF.Max(0, a.Down); m.Powers.SetActive(Power.Ray, a.Beam.Lit); m.Powers.SetActive(Power.Sweep, a.SweepT >= 0); m.Powers.SetActive(Power.Dash, a.DashT > 0); m.Powers.SetActive(Power.Stomp, a.Stomping); m.Powers.SetActive(Power.Atomic, a.Charge >= 0); }   // what the picture reads
     }
 
     /// <summary>What time does to a body: falls, daze, healing, parts that grow back; and what is left of its walk.</summary>
@@ -81,7 +81,7 @@ public sealed class Brawl : IBrawl
         bool bite = m.In.Bite; m.In.Bite = false; a.Braced = (a.Computer ? a.Braced : m.In.Guard && m.SpeedNow < 0.25f * m.Speed) && a.Able && !a.Busy;
         if (a.Holder >= 0 || a.Lock >= 0) { if (bite) Pull(a); return; }
         if (!a.Able || a.Parts.Headless) return;
-        if (m.In.Dash) { m.In.Dash = false; StartDash(a); } if (m.In.Sweep) { m.In.Sweep = false; StartSweep(a); }
+        if (m.In.Dash) { m.In.Dash = false; StartDash(a); } if (m.In.Stomp) { m.In.Stomp = false; StartStomp(a); } if (m.In.Atomic) { m.In.Atomic = false; StartAtomic(a); } if (m.In.Sweep) { m.In.Sweep = false; StartSweep(a); }
         if (bite && a.Rest <= 0 && !a.Busy && !a.Beam.Lit) StartBite(a);
     }
     /// <summary>One pull at the jaws that hold it, or one shove; keeping the key down hardly helps (web: tap in js/melee_grab.js).</summary>
@@ -154,7 +154,7 @@ public sealed class Brawl : IBrawl
     void Back(Fighter a) { Unhold(a); a.Phase = Phase.Recoil; a.T = 0; }
     void End(Fighter a) { Unhold(a); a.Attack = Attack.None; a.Victim = -1; a.Rest = MathF.Max(a.Rest, BiteGap * SizeTime(a.M.R)); if (a.Computer) a.M.GuardYaw = float.NaN; }
     void Unhold(Fighter a) { if (a.Victim >= 0 && f[a.Victim].Holder == a.M.Id) { f[a.Victim].Holder = -1; f[a.Victim].NoHold = MathF.Max(f[a.Victim].NoHold, Guard); } }
-    void LetGo(Fighter a) { if (a.Holder >= 0) { End(f[a.Holder]); a.Holder = -1; } if (a.Attack != Attack.None) End(a); if (a.Lock >= 0) { f[a.Lock].Lock = -1; a.Lock = -1; } a.SweepT = -1; a.Beam.Lit = false; }
+    void LetGo(Fighter a) { if (a.Holder >= 0) { End(f[a.Holder]); a.Holder = -1; } if (a.Attack != Attack.None) End(a); if (a.Lock >= 0) { f[a.Lock].Lock = -1; a.Lock = -1; } a.SweepT = -1; a.Beam.Lit = false; a.Stomping = false; a.Charge = -1; }
     void Shift(Monster m, float x, float z) { float nx = m.X + x, nz = m.Z + z; w.Obstacles?.Collide(ref nx, ref nz, 0.5f * m.R, m.Y + 0.35f * Growth.Small(m.R), m.Y + Growth.ModelHeight * m.R); m.X = nx; m.Z = nz; }
 
     void Tear(Fighter a, Fighter v, float share)
@@ -258,6 +258,36 @@ public sealed class Brawl : IBrawl
             var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0) continue; float dx = v.M.X - m.X, dz = v.M.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > 0.72f * (m.R + v.M.R) || (dx * m.KnockX + dz * m.KnockZ) / (d * kl) < 0.6f) continue;
             a.DashT = 0; m.KnockX *= 0.2f; m.KnockZ *= 0.2f; Hits[m.Id & 63]++; Hurt(a, v, RamShare, 0.35f, RamPush, dx / d, dz / d); w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
         }
+    }
+
+    // ---------------------------------------------------------------- stomp and Atomic Breath
+    public bool CanStomp(Fighter a) => a.M.Powers.Ready(Power.Stomp) && a.Able && !a.Busy && !a.M.Air && a.RayTime <= 0 && a.M.Wade < 0.8f && a.Parts.Move > 0.55f;
+    void StartStomp(Fighter a) { if (!CanStomp(a)) return; var m = a.M; m.Powers.Use(Power.Stomp); a.Stomping = true; m.Air = true; m.Vy = MathF.Sqrt(2 * Growth.Gravity(m.R) * StompJump * m.R); w.Emit(EventKind.Jump, m.X, m.Y, m.Z, m.R, m.Id); }
+    void Stomp(Fighter a)
+    {
+        var m = a.M; if (a.Down > 0) { a.Stomping = false; return; } if (m.Air) return; a.Stomping = false; m.RootedFor = MathF.Max(m.RootedFor, 0.3f * SizeTime(m.R)); int level = Math.Max(1, m.Powers.Level(Power.Stomp)); float rad = StompRadius(m.R, level); w.Emit(EventKind.Quake, m.X, m.Y, m.Z, rad, m.Id); Wave(a, m.X, m.Z, rad, StompDamage + StompPerLevel * level, StompPush, 0.6f, true);
+    }
+    /// <summary>Everybody within the radius, the nearer the harder; who is in the air feels nothing of a quake.</summary>
+    void Wave(Fighter a, float x, float z, float rad, float share, float push, float stun, bool ground)
+    {
+        if (!Open) return;
+        for (int i = 0; i < n; i++)
+        {
+            var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0 || ground && v.M.Air) continue; float dx = v.M.X - x, dz = v.M.Z - z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, k = 1 - Num.Smooth(0.35f, 1, (d - 0.5f * v.M.R) / rad); if (k <= 0) continue;
+            Hits[a.M.Id & 63]++; Damage(a, v, share * k * MathF.Min(a.M.Mass, v.M.Mass * CapMass) * a.Might * (v.Braced ? Brace : 1), v.Braced ? 0 : stun * k, push * k, dx / d, dz / d); w.Emit(EventKind.Hurt, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, a.M.Id);
+        }
+    }
+    public bool CanAtomic(Fighter a) => a.M.Powers.Ready(Power.Atomic) && a.Able && !a.Busy && !a.M.Air && a.Parts.CanFire;
+    void StartAtomic(Fighter a) { if (!CanAtomic(a)) return; a.Charge = 0; a.AimYaw = a.M.Yaw; a.AimPitch = 0; w.Emit(EventKind.Charge, a.M.X, a.M.ChestY, a.M.Z, a.M.R, a.M.Id); }
+    /// <summary>It stands and charges. A blow that dazes it, a hold or a fall breaks the charge, and most of the waiting is spared (web: js/monster.js nukeT).</summary>
+    void Atomic(Fighter a, float dt)
+    {
+        var m = a.M; if (!a.Able || a.Parts.Headless || a.HurtAt > w.Time - 0.02f && a.Stun > 0) { a.Charge = -1; w.Emit(EventKind.Fizzle, m.X, m.ChestY, m.Z, m.R, m.Id); return; }
+        a.Charge += dt; m.RootedFor = MathF.Max(m.RootedFor, 0.05f); float turn = 1.2f / SizeTime(m.R) * dt; a.AimYaw += Math.Clamp(Num.AngDiff(a.AimYaw, m.In.AimYaw), -turn, turn); a.AimPitch += Math.Clamp(Math.Clamp(m.In.AimPitch, -1, 0.8f) - a.AimPitch, -turn, turn); m.GuardYaw = a.AimYaw; if (a.Charge < AtomicCharge(m.R)) return;
+        a.Charge = -1; m.Powers.Use(Power.Atomic); int level = Math.Max(1, m.Powers.Level(Power.Atomic)); float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), cp = MathF.Cos(a.AimPitch), dx = s * cp, dy = MathF.Sin(a.AimPitch), dz = c * cp; var b = new Beam { X = m.X + s * 0.95f * m.R, Y = m.Y + 1.75f * m.R, Z = m.Z + c * 0.95f * m.R, Width = 0.6f * m.R };
+        float len = RayLength(m.R, 3) * 1.6f; if (w.Obstacles is IRayStop wall) len = MathF.Min(len, wall.Cast(b.X, b.Y, b.Z, dx, dy, dz, len)); len = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); Fighter hit = null; for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive) { float t = Meet(ref b, dx, dy, dz, o.M); if (t < len) { len = t; hit = o; } }
+        float x = b.X + dx * len, y = b.Y + dy * len, z = b.Z + dz * len; w.Emit(EventKind.Blast, x, y, z, AtomicRadius(m.R, level), m.Id, hit?.M.Id ?? -1); if (Open && hit != null && hit.Safe <= 0) { Hits[m.Id & 63]++; Damage(a, hit, 10 * hit.M.Mass * HealthMass, 0, 9, dx, dz); hit.Safe = MathF.Max(hit.Safe, 0.05f); }   // the most one hit can do, and not the wave on top: a healthy one just survives it
+        Wave(a, x, z, AtomicRadius(m.R, level), AtomicBlast, 8, 0.8f, false);
     }
 
     // ---------------------------------------------------------------- the heat ray

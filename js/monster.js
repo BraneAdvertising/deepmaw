@@ -291,7 +291,7 @@ export class Monster {
     const depth = Math.max(0, SEA - g); this.inWater = depth > 0.15 * R; this.wading = clamp((depth - 0.12 * R) / (1.0 * R), 0, 1);
     const wasAir = this.air;
     if (this.swim && this.swim.step(this, g, floorY, dt)) { /* STORY:water a swimmer floats, dives and lunges (js/swim.js; only monsters given a Swimmer) */ if (this.thrown && !this.air) this.thrown = null; }
-    else if (this.stompState === 1 || this.vy > 0 || this.thrown /* down to the ground, or it never crashes */ || this.y > floorY + 0.15 * UNIT.u + 0.1 * R * smoothstep(10, 60, R / UNIT.u) /* a giant walking downhill steps down, it does not take off */) {
+    else if (this.stompState === 1 || this.vy > 0 || this.thrown /* down to the ground, or it never crashes */ || this.y > floorY + 0.15 * UNIT.u + 0.1 * R * smoothstep(10, 60, R / UNIT.u) + (this.air ? 0 : 0.7 * spd * dt) /* MOVEMENT: nor does anyone who walks down a hill */ /* a giant walking downhill steps down, it does not take off */) {
       this.vy -= jumpG(R) * dt; this.y += this.vy * dt; this.air = true;
       if (this.y <= floorY) { this.y = floorY; this.air = false; if (this.thrown) crash(G, this); if (this.vy < -4 * UNIT.u) this.land(-this.vy / UNIT.u); this.vy = 0; if (this.stompState === 1) { this.stompState = 0; this.shockwave(); } }
     } else { this.air = false; const k = this.y < floorY ? 1 - Math.exp(-22 * dt) : 1 - Math.exp(-30 * dt); this.y += (floorY - this.y) * k; if (Math.abs(this.y - floorY) < 0.005) this.y = floorY; }
