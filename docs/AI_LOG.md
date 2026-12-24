@@ -4680,3 +4680,18 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Table of all 20 modes: docs/SOUND.md, "All modes": -15.7 (Free Play R 25) to -25.7 LUFS (Survival).
 - Scenes for recording: `--scene=match` (duel from wading ashore to the result), `--scene=star`. Sample docs/art/port/sound_22_ends.ogg (won as DEEPMAW, won as FERROX R 12, lost as SKRITCH, the star).
 - Not verified: anything by ear; the title's track on the result page (code only); the end of Survival with sound; Windows, a real sound card, a guest online (guests have no entrance). On a beach without water near, no surf is heard (SKRITCH R 1.5).
+
+## 2026-12-24: late lane (h33/late), the looks of space in the engine version
+- Who: a cloud session with Claude Code, working for the lead session, on top of the modes lane's climb
+- Branch / commits: `h33/late`, the commit that holds this entry
+- Goal (lead, 17:58 UTC): the Space looks together with the modes lane.
+- Changed:
+  - `godot/shaders/scale/orb.gdshader`: all bodies anew. Rock, ice, moons and Mercury have relief (bowls with rims, rubble, cracks); Mars dark plains, a valley and frost; Venus drawn-out cloud; Jupiter, Saturn, Uranus, Neptune torn bands, a storm, a ring's shadow; worlds of other suns: desert, fire with glowing cracks, ice, violet, sea and land under clouds; stars with grains, nets, spots and a redder edge; a thin ring of light round a hole.
+  - `godot/shaders/scale/cloud.gdshader`: a crown of rays and arcs round stars, comets with two tails, clusters and stars without a grid, nebulae with threads, dust and a lamp within, a burst star as a torn shell, galaxies with dust lanes and rose knots, the disc of a hole hotter inside and brighter on the side that comes towards the eye.
+  - `godot/game/Scale/FinaleView.cs`: the crown of the hero's star keeps its share of the ball (its arcs came off when the card grew). No timing changed. SkiesView.cs and core/Scale unchanged; same custom data, sizes, places, number of draw calls.
+  - `godot/game/Scale/SpaceDemo.cs`, `godot/demo/space.tscn` (new): every body on one board; `--finale=folder` takes nine pictures of the ending in the game.
+  - Sheets: `docs/art/port/space_board.jpg` (before, after), `space_climb.jpg`, `space_finale.jpg`.
+- Tests: godot/test 301 passed, 0 failed; build 0 errors.
+- Not verified: how long the new shaders take on a real card (they compute more per pixel than before; all of it in the software renderer here), programs.sh with them, Windows, the way up played through without a start in the middle.
+- Found, not mine to mend: a match that STARTS at R 6e8 (this demo) prints "!v.is_finite()" from instance_set_transform in Main.Play every step; none in the climb up to 4,000 km. Told to the modes lane.
+- `tools/port/programs.sh --seconds=12 --r=30000000`: RESULT FAIL, 1 of 36 pictures waited (23 mesh programs in the first second or so of the match). The same with the old two shaders in place, same counts: it was there before this change. Told to the lead and the modes lane.
