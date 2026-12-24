@@ -4,7 +4,7 @@ render_mode cull_disabled;
 // One person of thousands. The card moves the body: CUSTOM0 four bones, CUSTOM1 their weights, `moves` the matrices (x: bone * 3 + row, y: movement * 32 + moment, layer: figure). See tools/port/people.py.
 // INSTANCE_CUSTOM: x this movement and its place in it (movement + 0..1), y the movement before, z how far it has gone over to this one, w a number of its own (0..1).
 // COLOR: rgb a factor for the colour of its part (stored as the root of a quarter), a which part: 0 skin, 1 upper clothes, 2 legs, 3 shoes, 4 hair, 5 a colour of its own, 6 the shirt under a jacket.
-uniform sampler2DArray moves : filter_nearest, repeat_disable; uniform int figure = 0; uniform bool rough = false;
+uniform sampler2DArray moves : filter_nearest, repeat_disable; uniform int figure = 0; uniform int outfit = -1; /* clothes that do not go with the figure (story) */ uniform bool rough = false;
 global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds
 varying flat vec3 tone; varying flat float part; varying flat float own; varying vec3 at; varying vec3 shade;
 
@@ -23,7 +23,7 @@ const vec3 TOPS[14] = vec3[](vec3(0.72, 0.71, 0.68), vec3(0.018, 0.02, 0.024), v
 const vec3 LEGS[8] = vec3[](vec3(0.03, 0.05, 0.105), vec3(0.055, 0.085, 0.16), vec3(0.018, 0.019, 0.022), vec3(0.24, 0.19, 0.12), vec3(0.09, 0.09, 0.09), vec3(0.11, 0.15, 0.23), vec3(0.075, 0.055, 0.04), vec3(0.16, 0.165, 0.15));
 varying flat int kind;
 void vertex() {
-	int role = rough ? int(INSTANCE_CUSTOM.y + 0.5) : figure; kind = role;   // far away one shape stands for many
+	int role = outfit >= 0 ? outfit : rough ? int(INSTANCE_CUSTOM.y + 0.5) : figure; kind = role;   // far away one shape stands for many
 	uvec4 b = uvec4(CUSTOM0 * 255.0 + 0.5); vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0); float k = INSTANCE_CUSTOM.z, s = INSTANCE_CUSTOM.w; at = VERTEX;
 	bones(INSTANCE_CUSTOM.x, b, CUSTOM1, r0, r1, r2, k); if (k < 0.995 && !rough) bones(INSTANCE_CUSTOM.y, b, CUSTOM1, r0, r1, r2, 1.0 - k); else { r0 /= k; r1 /= k; r2 /= k; }
 	vec4 v = vec4(VERTEX, 1.0); VERTEX = vec3(dot(r0, v), dot(r1, v), dot(r2, v)); NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)));

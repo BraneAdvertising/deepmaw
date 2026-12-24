@@ -13,7 +13,7 @@ void fragment() {
 	float da = dot(d, ax), ea = dot(e, ax); vec3 dn = d - ax * da, en = e - ax * ea; float A = max(dot(dn, dn), 1e-5), B = dot(dn, en), C = dot(en, en), D = B * B - A * (C - hull * hull); if (D <= 0.0) discard;
 	float q = sqrt(D), t0 = (-B - q) / A, t1 = (-B + q) / A; if (abs(da) > 1e-4) { float s0 = -ea / da, s1 = (len - ea) / da; t0 = max(t0, min(s0, s1)); t1 = min(t1, max(s0, s1)); } t0 = max(t0, 0.02); t1 = min(t1, scene); if (t1 <= t0) discard;
 	float tc = clamp(-B / A, t0, t1); vec3 p = en + dn * tc; float x = (ea + da * tc) / width, end = len / width - x;
-	float w = width * mix(0.42, 1.0, smoothstep(0.0, 2.2, x)) * (1.0 + (kind == 1 ? 0.0 : 1.0) * (0.05 * sin(x * 1.3 - t * 31.0) + 0.035 * sin(x * 2.9 - t * 47.0))), r = length(p) / w;
+	float w = width * mix(0.16, 1.0, smoothstep(-0.2, 2.4, x)) * (1.0 + (kind == 1 ? 0.0 : 1.0) * (0.05 * sin(x * 1.3 - t * 31.0) + 0.035 * sin(x * 2.9 - t * 47.0))), r = length(p) / w;
 	// how much light lies along the look: 1 straight through the middle from the side, more when looking down the ray
 	float deep = clamp((t1 - t0) / (2.0 * hull), 0.0, 1.0), more = 1.0 + 0.35 * clamp((t1 - t0) / (4.0 * hull) - 1.0, 0.0, 1.5);
 	vec3 s = en + dn * mix(t0, tc, 0.55); float an = atan(dot(s, uy), dot(s, ux)) / TAU; vec2 u = vec2(x * 0.05 - t * 2.3, an + x * 0.035 + t * 0.35);
@@ -25,11 +25,11 @@ void fragment() {
 		vec2 v2 = vec2(x * 0.035 - t * 0.9, an + x * 0.02); float q1 = textureLod(noise, v2, 1.0).r, q2 = textureLod(noise, v2 * vec2(2.4, 2.0) + 0.4, 0.5).r, lump = q1 * 0.65 + q2 * 0.4; r *= 1.0 + 0.55 * (0.5 - lump); float c = sqrt(max(0.0, 1.0 - r * r)), hot = smoothstep(0.38, 0.72, lump + 0.35 * c - 0.12);
 		l = c * mix(vec3(0.9, 0.12, 0.01), colour * 2.6, hot) + vec3(3.2, 2.3, 1.1) * smoothstep(0.86, 1.05, c * 0.62 + lump * 0.62) + colour * colour * 0.5 * exp(-2.0 * r) * smoothstep(2.1, 1.1, r) * (0.6 + n);
 	} else if (kind == 3) { // the rat: thin forks of light that leap about in a green glow
-		float f = 0.0, h = dot(p, normalize(cross(ax, d))) / w, j0 = floor(t * 17.0); for (int i = 0; i < 3; i++) { float s1 = float(i) * 0.37 + 0.11; float o2 = textureLod(noise, vec2(x * 0.03 + s1 - j0 * 0.137, s1), 0.0).r + 0.5 * textureLod(noise, vec2(x * 0.11 - j0 * 0.211, s1 * 1.7), 0.0).r - 0.75; float d2 = h - o2 * 1.9 * smoothstep(0.0, 4.0, x); f += 0.03 / (d2 * d2 * 7.0 + 0.011); }   // jumps 17 times a second
+		float f = 0.0, h = dot(p, normalize(cross(ax, d))) / w, j0 = floor(t * 17.0); for (int i = 0; i < 3; i++) { float s1 = float(i) * 0.37 + 0.11; float o2 = textureLod(noise, vec2(x * 0.03 + s1 - j0 * 0.137, s1), 0.0).r + 0.5 * textureLod(noise, vec2(x * 0.11 - j0 * 0.211, s1 * 1.7), 0.0).r - 0.75; float d2 = h - o2 * 1.9 * smoothstep(0.0, 4.0, x); f += 0.03 / (d2 * d2 * 7.0 + 0.011); } f *= smoothstep(0.6, 0.1, sqrt(max(0.0, r * r - h * h)));   // jumps 17 times a second; none across the spot on the wall
 		float c = sqrt(max(0.0, 1.0 - r * r)); l = colour * (0.22 * c * (0.4 + strand) + 0.85 * f * smoothstep(1.35, 0.8, r)) + vec3(1.0, 1.15, 0.8) * smoothstep(0.9, 2.6, f) * 3.0 + colour * colour * 0.45 * exp(-1.8 * r) * smoothstep(2.1, 1.2, r) * (0.6 + 0.7 * n);
 	} else {                // the deep one: white core, strands that race and twist, a haze
 		float c = sqrt(max(0.0, 1.0 - r * r)), core = smoothstep(0.62 - 0.05 * level, 1.0, c + 0.22 * (n - 0.5)), shell = c * (0.30 + 1.25 * strand), haze = exp(-1.9 * r) * smoothstep(2.1, 1.2, r) * (0.7 + 0.6 * n);
 		l = mix(colour * colour, colour, 0.35) * 1.7 * shell + colour * 1.1 * core + vec3(2.4) * core * core + colour * colour * 0.55 * haze;
 	}
-	ALBEDO = l * more * power * smoothstep(0.0, 0.12, deep) * smoothstep(-0.1, 0.7, x) * smoothstep(0.0, 1.3, end);
+	ALBEDO = l * more * power * smoothstep(0.0, 0.12, deep) * smoothstep(0.02, 0.9, x + 0.25 * (1.0 - min(r, 1.0))) * smoothstep(0.0, 1.3, end);
 }

@@ -33,6 +33,10 @@ public sealed class Furniture : ISystem
                     int a = (k & 1) == 0 ? 1 : -1, b = (k & 2) == 0 ? 1 : -1; float x = a > 0 ? x0 + 0.8f : x0 + W - 0.8f, z = b > 0 ? z0 + 0.8f : z0 + D - 0.8f, cx = a > 0 ? first ? 0 : x0 - Town.Street / 2 : last ? 0 : x0 + W + Town.Street / 2, cz = b > 0 ? z0 - Town.Street / 2 : z0 + D + Town.Street / 2;
                     if (cx == 0) x = a * 14.8f; bool along = a * b < 0; Put(Thing.Signal, x, z, along ? a > 0 ? MathF.PI / 2 : -MathF.PI / 2 : b > 0 ? 0 : MathF.PI, cx, cz, along);
                 }
+                if (kind == 2) for (float s = 7; s < W - 6; s += 9.5f)   // parks: benches along the winding path, now on this side, now on that (the path: Town.Meadow)
+                {
+                    float x = x0 + s, gx = MathF.Abs(x) - Town.HalfBoulevard; gx -= MathF.Floor(gx / Town.PitchX) * Town.PitchX; int b = ((int)(s / 9.5f) & 1) == 0 ? 1 : -1; Put(Thing.Bench, x, z0 + 28 + MathF.Sin(gx * 0.09f) * 9 + b * 2.5f, b > 0 ? MathF.PI : 0); if (s > 12 && b > 0) Put(Thing.Bin, x + 1.9f, z0 + 28 + MathF.Sin((gx + (x > 0 ? 1.9f : -1.9f)) * 0.09f) * 9 + 2.5f, MathF.PI);
+                }
                 for (int side = 0; side < 4; side++)
                 {
                     bool ax = side < 2; float len = ax ? W : D; bool boulevard = side == 2 && first || side == 3 && last;   // yaw: the way to the road

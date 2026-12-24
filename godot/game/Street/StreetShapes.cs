@@ -62,6 +62,18 @@ public static class StreetShapes
         return m.Done(mat);
     }
 
+    /// <summary>An iron cover with a pattern of studs in its frame, and round it the worn yellow ring by which one finds it in Survival. COLOR: as it is.</summary>
+    public static ArrayMesh Lid()
+    {
+        var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); const int N = 28; var iron = new Color(0.075f, 0.07f, 0.066f); var frame = new Color(0.13f, 0.125f, 0.12f); var paint = new Color(0.62f, 0.43f, 0.05f);
+        void Tri(Vector3 a, Vector3 b, Vector3 c, Color q) { var n = (c - a).Cross(b - a).Normalized(); foreach (var v in new[] { a, b, c }) { st.SetColor(q); st.SetNormal(n); st.AddVertex(v); } }
+        Vector3 At(float r, float t, float y) => new(r * Mathf.Sin(t), y, r * Mathf.Cos(t));
+        void Ring(float r0, float y0, float r1, float y1, Color q, int gap = 0) { for (int i = 0; i < N; i++) { if (gap > 0 && i % gap == gap - 1) continue; float a = i * Mathf.Tau / N, b = (i + 1) * Mathf.Tau / N; if (r0 > 0) Tri(At(r0, a, y0), At(r1, b, y1), At(r1, a, y1), q); if (r0 > 0) Tri(At(r0, a, y0), At(r0, b, y0), At(r1, b, y1), q); else Tri(At(0, 0, y0), At(r1, b, y1), At(r1, a, y1), q); } }
+        Ring(0, 0.022f, 0.33f, 0.022f, iron); Ring(0.33f, 0.022f, 0.34f, 0.008f, iron); Ring(0.34f, 0.008f, 0.36f, 0.008f, iron); Ring(0.36f, 0.026f, 0.42f, 0.026f, frame); Ring(0.42f, 0.026f, 0.45f, 0.006f, frame); Ring(0.56f, 0.012f, 0.68f, 0.012f, paint, 7);
+        for (int i = -3; i <= 3; i++) for (int k = -3; k <= 3; k++) { float x = i * 0.085f, z = k * 0.085f; if (x * x + z * z > 0.085f) continue; float h = 0.024f, y = 0.034f, d = 0.016f; Vector3 a = V(x - h, y, z), b = V(x, y, z + h), c = V(x + h, y, z), e = V(x, y, z - h), l = V(0, d, 0); Tri(a, b, c, frame); Tri(a, c, e, frame); foreach (var (p, q) in new[] { (a, b), (b, c), (c, e), (e, a) }) { Tri(p - l, q - l, q, frame); Tri(p - l, q, p, frame); } }
+        return st.Commit();
+    }
+
     /// <summary>A crab about 1 in half width: shell, six legs, two claws. CUSTOM0.r: 0 shell, 1 leg, 2 claw, 3 eye; g: side and row of a leg for its beat.</summary>
     public static ArrayMesh Crab(Material mat, int far = 0)
     {

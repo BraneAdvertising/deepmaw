@@ -5,7 +5,7 @@ uniform sampler2D coast : filter_linear, repeat_disable;          // metres to t
 uniform sampler2D blocks : filter_nearest, repeat_disable;        // 16 x 22, one pixel a block: 0 none, 0.5 houses, 1 park
 uniform sampler2DArray ground_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // 0 asphalt 1 pavement 2 grass 3 sand 4 roof 5 rock and moss
 uniform sampler2DArray ground_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float half_size = 980.0;
+uniform float half_size = 980.0; uniform int road = 2;   // LookLevel.Road: 0 plain, 1 patches, drains and covers, 2 everything
 uniform sampler2D fields : filter_nearest, repeat_disable;        // 48 x 48 parcels: core/World/Farm.cs, Kind
 uniform sampler2D lanes : filter_linear, repeat_disable;            // roads and gardens outside of the town: core/City/Suburb.cs, Map
 #include "../look/wet.gdshaderinc"
@@ -34,23 +34,23 @@ float box(vec2 p, vec2 h, float s) { vec2 d = abs(p) - h; return 1.0 - smoothste
 void asphalt(vec2 p, float across, float along, float wide, float lane, float dist, float wear, inout vec3 c, inout vec3 n, inout float low) {
 	lay(0.0, 4.2, 1.0, c, n); float g = dot(c, vec3(0.33)); c = mix(c, vec3(g), 0.55) * mix(0.72, 1.0, wear); float s = clamp(dist * 0.0022, 0.006, 0.5), close = 1.0 - smoothstep(45.0, 110.0, dist);
 	float off = abs(abs(across - lane) - 0.82); c *= 1.0 - 0.16 * smoothstep(0.42, 0.08, off); low += 0.22 * smoothstep(0.42, 0.1, off); c *= 1.0 - 0.2 * smoothstep(0.42, 0.05, abs(across - lane)) * n2(vec2(along * 0.12, lane));
-	for (int k = 0; k < 2; k++) {   // patches
+	if (road > 0) for (int k = 0; k < road; k++) {   // patches
 		vec2 size = k == 0 ? vec2(9.0, 6.5) : vec2(15.0, 11.0), id = floor(p / size) + float(k) * 31.0, q = p - (floor(p / size) + 0.5) * size; float r = hash(id); if (r > 0.44) continue; vec2 h = size * vec2(0.10 + 0.24 * hash(id + 3.0), 0.09 + 0.24 * hash(id + 5.0)); q += (vec2(hash(id + 7.0), hash(id + 9.0)) - 0.5) * size * 0.25; q += (n2(p * 1.7) - 0.5) * 0.12;
 		float in_it = box(q, h, s), rim = in_it - box(q, h - 0.07, s); c = mix(c, c * (r < 0.24 ? vec3(0.6, 0.6, 0.62) : vec3(1.24, 1.22, 1.18)), in_it); c = mix(c, vec3(0.022), rim * 0.75 * close); n.b = mix(n.b, r < 0.24 ? 0.72 : n.b, in_it); low -= 0.1 * in_it; }
-	if (close > 0.0) {   // cracks, sealed with tar: the border lines of a crooked net, only here and there
+	if (road > 1 && close > 0.0) {   // cracks, sealed with tar: the border lines of a crooked net, only here and there
 		vec2 w = p * 0.19 + vec2(n2(p * 0.5), n2(p * 0.5 + 9.0)) * 0.55; vec2 i = floor(w), f = fract(w); float d1 = 9.0, d2 = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); float d = length(o + vec2(hash(i + o), hash(i + o + 17.0)) - f); if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d); }
 		float some = smoothstep(0.5, 0.64, n2(p * 0.045 + 4.0)), t = (1.0 - smoothstep(0.012, 0.012 + 0.02 + s * 0.3, d2 - d1)) * some; c = mix(c, vec3(0.018, 0.018, 0.02), t * 0.85 * close); n.b = mix(n.b, 0.4, t * close); }
 	float gut = wide - abs(across); if (wide > 0.0) { c *= mix(vec3(0.62, 0.58, 0.52), vec3(1.0), smoothstep(0.0, 0.75 + 0.5 * wear, gut)); low += 0.55 * smoothstep(0.9, 0.05, gut);
-		// a drain in the gutter every 24 m, a cover in the lane now and then
-		vec2 d = vec2(gut - 0.24, mod(along + 5.0, 24.0) - 12.0); float gr = box(d, vec2(0.2, 0.32), s); if (gr > 0.0) { float bar = smoothstep(0.35, 0.5, abs(fract(d.y * 9.0) - 0.5) * 2.0); c = mix(c, mix(vec3(0.004), vec3(0.075, 0.07, 0.065), mix(bar, 0.5, smoothstep(0.03, 0.12, s))), gr); n.b = mix(n.b, 0.45, gr); low += gr; } }
-	float bay = floor(along / 31.0), cv = hash(vec2(bay, lane + 0.7)); if (cv < 0.55) { vec2 d = vec2(across - lane - (cv - 0.27) * 1.4, along - (bay + 0.2 + 0.6 * hash(vec2(bay, lane + 5.0))) * 31.0); float l = length(d), in_it = 1.0 - smoothstep(0.33, 0.33 + s, l); if (l < 0.5) { vec2 q = fract(d * 11.0) - 0.5; float stud = smoothstep(0.32, 0.2, max(abs(q.x), abs(q.y))) * (1.0 - smoothstep(0.02, 0.07, s)); vec3 iron = mix(vec3(0.045, 0.042, 0.04), vec3(0.12, 0.11, 0.105), stud); iron *= 1.0 - 0.7 * (1.0 - smoothstep(0.0, 0.015 + s, abs(l - 0.29))); c = mix(c, vec3(0.03), 1.0 - smoothstep(0.38, 0.4 + s, l)); c = mix(c, iron, in_it); n.b = mix(n.b, 0.42, in_it); n.rg = mix(n.rg, vec2(0.5) + (stud - 0.5) * q * 0.8, in_it); } }
+		if (road > 0 && dist < 90.0) {   // a drain in the gutter every 24 m, a cover in the lane now and then
+		vec2 d = vec2(gut - 0.24, mod(along + 5.0, 24.0) - 12.0); float gr = box(d, vec2(0.2, 0.32), s); if (gr > 0.0) { float bar = smoothstep(0.35, 0.5, abs(fract(d.y * 9.0) - 0.5) * 2.0); c = mix(c, mix(vec3(0.004), vec3(0.075, 0.07, 0.065), mix(bar, 0.5, smoothstep(0.03, 0.12, s))), gr); n.b = mix(n.b, 0.45, gr); low += gr; } } }
+	if (road > 0 && dist < 90.0) { float bay = floor(along / 31.0), cv = hash(vec2(bay, lane + 0.7)); if (cv < 0.55) { vec2 d = vec2(across - lane - (cv - 0.27) * 1.4, along - (bay + 0.2 + 0.6 * hash(vec2(bay, lane + 5.0))) * 31.0); float l = length(d), in_it = 1.0 - smoothstep(0.33, 0.33 + s, l); if (l < 0.5) { vec2 q = fract(d * 11.0) - 0.5; float stud = smoothstep(0.32, 0.2, max(abs(q.x), abs(q.y))) * (1.0 - smoothstep(0.02, 0.07, s)); vec3 iron = mix(vec3(0.045, 0.042, 0.04), vec3(0.12, 0.11, 0.105), stud); iron *= 1.0 - 0.7 * (1.0 - smoothstep(0.0, 0.015 + s, abs(l - 0.29))); c = mix(c, vec3(0.03), 1.0 - smoothstep(0.38, 0.4 + s, l)); c = mix(c, iron, in_it); n.b = mix(n.b, 0.42, in_it); n.rg = mix(n.rg, vec2(0.5) + (stud - 0.5) * q * 0.8, in_it); } } }
 }
 // Paint: worn off where tyres run and where the stones stand out.
 void paint_on(float p, vec3 tone, float across, float lane, float wear, float dist, inout vec3 c, inout vec3 n) {
-	float stone = texture(ground_col, vec3(wp.xz / 1.3, 0.0)).g, run = smoothstep(0.55, 0.1, abs(abs(across - lane) - 0.82)), left = smoothstep(0.12, 0.42, wear * 0.75 + stone * 0.75 - run * 0.24 - 0.12); left = mix(left, 0.72, smoothstep(30.0, 90.0, dist)); p = clamp(p, 0.0, 1.0) * left; c = mix(c, tone * mix(0.8, 1.0, stone * 1.6), p); n.b = mix(n.b, 0.6, p * 0.6); n.rg = mix(n.rg, vec2(0.5), p * 0.5);
+	float stone = road > 0 && dist < 60.0 ? texture(ground_col, vec3(wp.xz / 1.3, 0.0)).g : 0.36, run = smoothstep(0.55, 0.1, abs(abs(across - lane) - 0.82)), left = smoothstep(0.12, 0.42, wear * 0.75 + stone * 0.75 - run * 0.24 - 0.12); left = mix(left, 0.72, smoothstep(30.0, 90.0, dist)); p = clamp(p, 0.0, 1.0) * left; c = mix(c, tone * mix(0.8, 1.0, stone * 1.6), p); n.b = mix(n.b, 0.6, p * 0.6); n.rg = mix(n.rg, vec2(0.5), p * 0.5);
 }
 float arrow(vec2 p) { return max(box(p + vec2(0.0, 0.7), vec2(0.075, 1.3), 0.02), step(0.0, p.y - 0.55) * step(p.y, 1.75) * (1.0 - smoothstep(-0.02, 0.02, abs(p.x) - (1.75 - p.y) * 0.3))); }
-void road(bool blvd, bool road_z, bool road_x, float ax, float fx, float fz, float row, float dist, float wear, inout vec3 c, inout vec3 n, inout float low) {
+void carriageway(bool blvd, bool road_z, bool road_x, float ax, float fx, float fz, float row, float dist, float wear, inout vec3 c, inout vec3 n, inout float low) {
 	vec3 white = vec3(0.66, 0.65, 0.61), yellow = vec3(0.62, 0.40, 0.05); float mz = min(fz, 72.0 - fz), sx = sign(wp.x);
 	if (blvd && !road_x || blvd && mz > 0.0 && road_x) {   // the boulevard, crossings included: two lanes each way, a parking strip
 		float side = sx, lane = side * (ax < 5.2 ? 3.0 : 7.2), across = wp.x, ahead = side < 0.0 ? 72.0 - fz : fz; asphalt(wp.xz, across, wp.z, road_x ? 0.0 : 14.0, lane, dist, wear, c, n, low); if (road_x) return;
@@ -70,7 +70,7 @@ void pavement(float here, float edge, vec2 cell, bool blvd, float dist, float we
 	float s = clamp(dist * 0.0022, 0.004, 0.5), near = 1.0 - smoothstep(25.0, 70.0, dist); lay(1.0, 2.4, 1.0, c, n); float g = dot(c, vec3(0.33)); c = mix(c, vec3(g), 0.45) * 1.32 * mix(0.8, 1.04, wear);
 	if (here > 0.7 && edge > 3.2 && !blvd) { float path = smoothstep(1.0, 1.4, abs(cell.y - 28.0 - sin(cell.x * 0.09) * 9.0)); vec3 l = c, m = n; lay(2.0, 3.5, path, l, m); c = mix(l, l * vec3(0.5, 0.7, 0.33), path); n = m; low -= path; return; }
 	// slabs of their own shade, joints, dark spots of old chewing gum
-	vec2 q = wp.xz / 0.8, id = floor(q), f = abs(fract(q) - 0.5); c *= mix(1.0, 0.88 + 0.24 * hash(id), near); float joint = smoothstep(0.5 - 0.02 - s, 0.5 - 0.004, max(f.x, f.y)); c *= 1.0 - 0.45 * joint * near; if (near > 0.0) { vec2 u = wp.xz / 0.55, k = floor(u); float r = hash(k + 91.0); if (r < 0.13) { float spot = 1.0 - smoothstep(0.03, 0.055, length(fract(u) - 0.3 - 0.4 * vec2(hash(k + 5.0), hash(k + 8.0)))); c *= 1.0 - 0.38 * spot * near; } }
+	vec2 q = wp.xz / 0.8, id = floor(q), f = abs(fract(q) - 0.5); c *= mix(1.0, 0.88 + 0.24 * hash(id), near); float joint = smoothstep(0.5 - 0.02 - s, 0.5 - 0.004, max(f.x, f.y)); c *= 1.0 - 0.45 * joint * near; if (road > 1 && near > 0.0) { vec2 u = wp.xz / 0.55, k = floor(u); float r = hash(k + 91.0); if (r < 0.13) { float spot = 1.0 - smoothstep(0.03, 0.055, length(fract(u) - 0.3 - 0.4 * vec2(hash(k + 5.0), hash(k + 8.0)))); c *= 1.0 - 0.38 * spot * near; } }
 	c *= mix(vec3(0.72, 0.7, 0.66), vec3(1.0), smoothstep(3.25, 2.3, blvd ? 22.0 + 3.2 - abs(wp.x) - 2.0 : edge) * 0.6 + 0.4);
 	// boulevard: the trees stand in squares of earth
 	if (blvd) { float fz = cell.y; vec2 t = vec2(abs(wp.x) - 16.5, mod(fz - 3.0 + 6.25, 12.5) - 6.25); if (fz > 1.0 && fz < 55.0) { float hole = box(t, vec2(0.72), s), rim = box(t, vec2(0.84), s) - hole; c = mix(c, vec3(0.09, 0.062, 0.042) * mix(0.7, 1.3, n2(wp.xz * 9.0)), hole); c = mix(c, vec3(0.3, 0.29, 0.28), rim); low -= hole; } }
@@ -86,8 +86,8 @@ void fragment() {
 	float town = here; if (road_x) town = max(town, block_at(q + ivec2(0, near_z))); if (road_z) { ivec2 o = q + ivec2(blvd ? 0 : out_x, 0); if (blvd) o.x = 15 - q.x; town = max(town, block_at(o)); if (road_x) town = max(town, block_at(o + ivec2(0, near_z))); }
 	vec3 c = vec3(0.3), n = vec3(0.5, 0.5, 0.9); float wear = n2(wp.xz * 0.09) * 0.6 + n2(wp.xz * 0.6) * 0.4, slope = 1.0 - wn.y, dist = length(VERTEX);
 	float low = 0.0; if (town > 0.1) {
-		vec2 cell = vec2(fx, fz - 8.0); float edge = min(min(cell.x, 88.0 - cell.x), min(cell.y, 56.0 - cell.y)), curb = !road_z && !road_x ? edge : blvd && !road_x ? ax - 14.0 : -1.0; if (blvd && !road_x) edge = ax - 14.0;
-		if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else road(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
+		vec2 cell = vec2(fx, fz - 8.0); float edge = min(min(cell.x + (col < 0.5 ? 8.0 : 0.0), 88.0 - cell.x), min(cell.y, 56.0 - cell.y)) /* beside the boulevard the pavement goes on for 8 m */, curb = !road_z && !road_x ? edge : blvd && !road_x ? ax - 14.0 : -1.0; if (blvd && !road_x) edge = ax - 14.0;
+		if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else carriageway(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
 	} else {
 		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02)); c = mix(c, vec3(0.135, 0.168, 0.058) * (0.55 + 0.5 * n2(wp.xz * 0.021 + 5.0) + 0.35 * n2(wp.xz * 0.19) + 0.25 * n2(wp.xz * vec2(1.1, 0.7))), 0.75 * (1.0 - steep) * smoothstep(12.0, 42.0, dist));   /* far off, where no blades stand any more, the ground has their colour */
 		field(wear, dist, c, n);

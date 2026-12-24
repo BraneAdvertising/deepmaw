@@ -16,7 +16,7 @@ public sealed class SoundScore
     public string Playing { get; private set; }
     public SoundScore(Node home, SoundBank bank)
     {
-        tracks = Array.ConvertAll(new[] { "mus_small", "mus_big", "mus_space", "mus_survival" }, n =>
+        this.bank = bank; home.AddChild(call = new AudioStreamPlayer { Bus = "Tune" }); tracks = Array.ConvertAll(new[] { "mus_small", "mus_big", "mus_space", "mus_survival" }, n =>
         {
             var t = new Track { Name = n }; var main = bank.One(n); if (main == null) return t; t.M = main.M; t.Sync = new AudioStreamSynchronized { StreamCount = 4 }; t.Sync.SetSyncStream(0, main.Stream);
             for (int i = 0; i < 3; i++) if (bank.One($"{n}.{LayerName[i]}") is { } l) { t.Sync.SetSyncStream(i + 1, l.Stream); t.LayerM[i] = l.M; t.Sync.SetSyncStreamVolume(i + 1, -80); }
@@ -25,7 +25,7 @@ public sealed class SoundScore
     }
     public void Step(float dt, Mood mood, float r, int stage, bool survival)
     {
-        big = stage > 0 || Mood.BigTrack(r, big); string want = survival ? "mus_survival" : stage >= 4 ? "mus_space" : big ? "mus_big" : "mus_small"; Playing = want;
+        since += dt; big = stage > 0 || Mood.BigTrack(r, big); string want = survival ? "mus_survival" : stage >= 4 ? "mus_space" : big ? "mus_big" : "mus_small"; Playing = want;
         foreach (var t in tracks)
         {
             if (t.Player == null) continue; bool on = t.Name == want; t.Now = Mathf.MoveToward(t.Now, on ? 1 : 0, dt / 5); if (t.Now <= 0) { if (t.Player.Playing) t.Player.Stop(); continue; } if (!t.Player.Playing) t.Player.Play();
@@ -33,5 +33,8 @@ public sealed class SoundScore
             for (int i = 0; i < 3; i++) { float w = i == 0 ? mood.Hunt : i == 1 ? mood.Fight : mood.Boss; t.Layer[i] += (w - t.Layer[i]) * (1 - MathF.Exp(-dt / 0.5f)); t.Sync.SetSyncStreamVolume(i + 1, t.Layer[i] < 0.01f ? -80 : LayerLevel[i] - t.LayerM[i] + LayerDb + Mathf.LinearToDb(t.Layer[i])); }
         }
     }
+    /// <summary>A short call of victory in the key of the running track; at most twice a minute.</summary>
+    public void Triumph() { if (since < 30 || bank.One(Playing + ".triumph") is not { } t || call.Playing) return; since = 0; call.Stream = t.Stream; call.VolumeDb = -20 - t.M - Aside; call.Play(); }
+    float since = 99; readonly SoundBank bank; readonly AudioStreamPlayer call;
     static float Num01(float x) => Math.Clamp(x, 0, 1);
 }
