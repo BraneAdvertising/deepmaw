@@ -119,7 +119,8 @@ public partial class Look : Node3D
     {
         float d = Now.Dark, k = Old ? 0 : MathF.Max(Tone.Night, .30f * Mathf.SmoothStep(.7f, 1, d)), town = LampLight * k; var a = new Vector3(.62f, .78f, 1) * (.19f * (1 - d) + .090f * d) + new Vector3(1, .74f, .50f) * .035f * d * town / MathF.Max(k, .01f);
         var low = (new Vector3(.62f, .78f, 1) * .05f + new Vector3(1, .66f, .36f) * (.05f + .050f * Wet) * LampLight); var s = new Vector2(SunDir.X, SunDir.Z).Normalized();
-        var x = new Vector4(a.X * k, a.Y * k, a.Z * k, Mask ? 1 : 0); var y = new Vector4(low.X * k, low.Y * k, low.Z * k, .22f); var z = new Vector4(s.X, s.Y, Old ? 0 : .8f * Wet, 0);
+        a *= k; low *= k; float rim = .22f; if (high > 0) { a += new Vector3(.24f, .28f, .36f) * high * (1 + .9f * toStar); low += new Vector3(.12f, .20f, .34f) * high * (1 - .15f * toStar) /* the blue ball below, until it is left behind */; rim = Mathf.Lerp(rim, .45f, high); } /* above the air: stars and the ball; a body was black there wherever the sun did not reach */
+        var x = new Vector4(a.X, a.Y, a.Z, Mask ? 1 : 0); var y = new Vector4(low.X, low.Y, low.Z, rim); var z = new Vector4(s.X, s.Y, Old ? 0 : .8f * Wet, 0);
         if (x != bs) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), bs = x); if (y != bl) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_street"), bl = y); if (z != bd) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_side"), bd = z);
     }
     static readonly Color cold = new(.80f, .87f, 1), warm = new(1, .70f, .42f);
@@ -133,11 +134,11 @@ public partial class Look : Node3D
         float dt = (float)Math.Min(delta, 0.1); seconds += dt; Wet = Now.Rain > 0.05f ? MathF.Min(1, Wet + dt * Now.Rain / 22) : MathF.Max(0, Wet - dt / 130);
         if (!last.Equals(Now) || MathF.Abs(Hour - shown) > 0.002f || float.IsNaN(shown)) { shown = Hour; last = Now; Apply(); }
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
-        Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), 1.9f * low); edge.LightColor = cold.Lerp(warm, low); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
+        Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), MathF.Max(1.9f * low, .7f * high)); edge.LightColor = cold.Lerp(warm, low * (1 - high)); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
         Bodies();
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
-        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
+        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
         bool misty = env.VolumetricFogDensity > 0.0002f || Warming; if (misty != Quality.WantAir) { Quality.WantAir = misty; Quality.It?.Refresh(); }   /* a clear day needs none */
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }

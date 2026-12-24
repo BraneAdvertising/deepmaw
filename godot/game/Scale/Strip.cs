@@ -25,11 +25,26 @@ public partial class Strip : Node
             if (fn > 8) { times.Add((Stopwatch.GetElapsedTime(before, now).TotalMilliseconds, main.Isles.Left)); } before = now; if (++fn < 68) return; var s = times.Select(x => x.ms).OrderBy(x => x).ToArray(); var busyOnes = times.Where(x => x.left > 0).Select(x => x.ms).DefaultIfEmpty(0).ToArray(); var calm = times.Where(x => x.left <= 0).Select(x => x.ms).DefaultIfEmpty(0).ToArray();
             GD.Print($"FRAMES from {frames[fi]:F0} m: whole picture median {s[s.Length / 2]:F0} ms, longest {s[^1]:F0} ms; while the next sea was being made {busyOnes.Length} pictures, longest {busyOnes.Max():F0} ms, of it at most {main.Isles.MostMs:F1} ms for making it; {calm.Length} other pictures, longest {calm.Max():F0} ms; left to do {times[0].left} -> {times[^1].left}"); fn = 0; fi++; return;
         }
+        if (jump != null) { if (!main.Loading) Jump(); return; }
         if (i >= at.Length) { GD.Print($"WORK most in one step (the first 120 left out: they are compiled then) {worstWork:F1} ms at {worstAt:F0} m"); QuitGuard.Now(GetTree()); return; }
         if (across < 0 && at[i] > 276) { main.Ahead(() => Height >= 274.2f); across = 0; last = null; settle = 14; return; }
         if (across is >= 0 and < 12) { settle = 1; return; }
         if (across == 12) { across = 13; GD.Print("ACROSS " + string.Join(" | ", row)); }
         main.Ahead(() => Height >= at[i]); settle = 14;
+    }
+    /* --jump=300,2000,2e5,star: no way up is played, the hero simply has that R; "star" and "star:3" are the end of the cosmos, so many seconds of it. All pictures in one start. --yaw=, --pitch= turn the lens */
+    readonly string[] jump = Main.Arg("jump")?.Split(','); int ji; float jt = -1; string now;
+    void Jump()
+    {
+        if (jt >= 0) { var c = (ChaseCamera)GetViewport().GetCamera3D(); if (!now.StartsWith("star")) { c.Yaw = Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); } if (jt-- == 0) Shot(); return; }
+        if (ji >= jump.Length) { QuitGuard.Now(GetTree()); return; }
+        now = jump[ji++]; var w = main.World; var m = main.Player;
+        if (now.StartsWith("star")) { var sk = w.Isles.Skies; if (w.Match?.Finale == null) { int n = 0; foreach (var o in sk.Orbs) if (n++ % 20 != 0) w.Food.Remove(o.Food); main.Ahead(() => w.Match?.Finale != null || w.Time > 600); } float to = w.Time + (now.Contains(':') ? float.Parse(now[5..], CultureInfo.InvariantCulture) : 1); main.Ahead(() => w.Time >= to); jt = 6; return; }
+        m.R = m.PrevR = m.PeakR = float.Parse(now, CultureInfo.InvariantCulture); m.Mass = Growth.MassOf(m.R); m.Form = Growth.Form(m.R); float till = w.Time + 0.4f; main.Ahead(() => w.Time >= till); jt = 9;
+    }
+    async void Shot()
+    {
+        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{now.Replace(':', '_')}.png"); GD.Print($"JUMP {now}: R {main.Player.R:G4}, eye {GetViewport().GetCamera3D().GlobalPosition.Y / 1000:F1} km, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); busy = false;
     }
     async void Take()
     {
