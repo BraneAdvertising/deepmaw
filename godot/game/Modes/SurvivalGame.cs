@@ -71,14 +71,13 @@ public partial class SurvivalGame : Node3D
     public override void _Process(double delta)
     {
         float dt = (float)delta; var p = Game.Person; var c = Controls.Read();
-        if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = On("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
+        if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = Ui.UiSettings.Held("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
         if (shot != null) while (World.Time < shotAfter - 0.2f && Game.Ending == Ending.None) { Step(); food.Apply(World.Events); World.Events.Clear(); }
         int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); food.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, dt); }
         if (runner != null && Game.Hunters.Count > 0) { Hunterward(); }
         Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
     }
-    static bool On(string a) => InputMap.HasAction(a) && Input.IsActionPressed(a);
     static bool Hit(string a) => InputMap.HasAction(a) && Input.IsActionJustPressed(a);
     /// <summary>The test player looks at the nearest monster, so that a picture shows it.</summary>
     void Hunterward() { var p = Game.Person; Monster b = null; float bd = 1e9f; foreach (var h in Game.Hunters) { float d = Dist(h.M.X, h.M.Z, p.X, p.Z); if (d < bd) { bd = d; b = h.M; } } aim.Yaw = MathF.Atan2(b.X - p.X, b.Z - p.Z); }
@@ -89,7 +88,7 @@ public partial class SurvivalGame : Node3D
         /* the camera over the right shoulder; it comes nearer when a wall is behind it */
         float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.5f; float free = 0.6f; while (free < 4.4f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
         var eye = look + side * MathF.Min(1, arm / 2) + back * arm; eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); Eye.Position = eye; Eye.LookAt(eye - back * 10);
-        flare.Visible = flareLeft > 0; lamp.LightEnergy = flareLeft > 0 ? 5 + MathF.Sin(World.Time * 31) : 0; flash.LightEnergy = alarmLeft > 0 && World.Time % 0.7f < 0.35f ? 6 : 0;
+        flare.Visible = flareLeft > 0; lamp.LightEnergy = flareLeft > 0 ? 5 + (Ui.UiSettings.Flashing ? MathF.Sin(World.Time * 31) : 0) : 0; flash.LightEnergy = alarmLeft > 0 && (!Ui.UiSettings.Flashing || World.Time % 0.7f < 0.35f) ? Ui.UiSettings.Flashing ? 6 : 3 : 0;
         if (Game.Rescue >= 0) { float up = MathF.Max(0, Game.Rescue - (Survival.RescueTime - 14)) / 14; heli.Position = new Vector3(Game.LandX, World.Island.HeightAt(Game.LandX, Game.LandZ) + 70 * up * up, Game.LandZ); rotor.RotateY(dt * 22); }
     }
     bool Shut(Vector3 q) => town.Solid(q.X, q.Y, q.Z) || town.Solid(q.X + 0.3f, q.Y, q.Z) || town.Solid(q.X - 0.3f, q.Y, q.Z) || town.Solid(q.X, q.Y, q.Z + 0.3f) || town.Solid(q.X, q.Y, q.Z - 0.3f);

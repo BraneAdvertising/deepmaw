@@ -43,7 +43,7 @@ public partial class Controls : Node
         return new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
-            Run = Input.IsActionPressed("run"), Dash = dash > 0, Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite"), Sweep = Input.IsActionPressed("sweep"), Breath = Input.IsActionPressed("breath"), Guard = Input.IsActionPressed("guard"),
+            Run = Ui.UiSettings.Held("run"), Dash = dash > 0, Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite") && (!Ui.UiSettings.HoldToTap || Time.GetTicksMsec() % 180 < 60), Sweep = Input.IsActionPressed("sweep"), Breath = Ui.UiSettings.Held("breath"), Guard = Ui.UiSettings.Held("guard"),
         };
     }
 }

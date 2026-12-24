@@ -62,7 +62,7 @@ public abstract partial class Hud : Control
     }
     // ------------------------------------------------------------------ a person on foot
     static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Dive"), ("run", "Sprint"), ("dive", "Crouch") };
-    static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2), Cap = UiStyle.Box(UiStyle.Bone, 3);
+    static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2);
     void DrawFoot(Block b)
     {
         var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody has seen you", Safe) };
@@ -73,18 +73,18 @@ public abstract partial class Hud : Control
         const float s = 74, gap = 16; float x = b.Size.X / 2 - (5 * s + 4 * gap) / 2; var f = S.Foot; for (int i = 0; i < 5; i++)
         {
             var (act, name) = Tools[i]; bool on = i switch { 0 => f.Use.Length > 0, 1 => f.Flares > 0, 2 => !f.Dive, 3 => !f.Winded, _ => true }, now = i == 3 && f.Sprint || i == 4 && f.Crouch || i == 0 && f.Use.Length > 0; b.Box(new Rect2(x, 46, s, 52), now ? Lit : Dark); b.Say(name, x + s / 2, 82, 15, 800, on ? Colors.White : new Color(UiStyle.Bone, 0.38f), 0);
-            var k = UiSettings.Label(act); float kw = Mathf.Max(24, b.Wide(k, 13, 850) + 14); b.Box(new Rect2(x + s / 2 - kw / 2, 36, kw, 22), Cap); b.Say(k, x + s / 2, 52, 13, 850, UiStyle.Ink, 0); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
+            var k = UiSettings.Label(act); Glyph.Draw(b, k, x + s / 2 - Glyph.Wide(k, 13) / 2, 47, 13); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
         }
     }
     /// <summary>What the hands have to do now, big and in the middle: tap to get out of the jaws, tap to win the shoving.</summary>
     void DrawFight(Block b)
     {
-        if (!S.Held && !S.Shove) return; float m = b.Size.X / 2; b.Box(new Rect2(0, 0, b.Size.X, b.Size.Y), Dark); string k = UiSettings.Label("bite"), t = S.Held ? "again and again to break free" : "again and again to push it back"; float kw = b.Wide(k, 17, 900) + 18, w = kw + 12 + b.Wide(t, 19, 850), x = m - w / 2;
-        b.Box(new Rect2(x, 12, kw, 30), Cap); b.Say(k, x + kw / 2, 33, 17, 900, UiStyle.Ink, 0); b.Say(t, x + kw + 12, 34, 19, 850, Colors.White); b.Rect(24, 56, b.Size.X - 48, 12, new Color(UiStyle.Bone, 0.16f)); b.Rect(24, 56, (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1), 12, S.Held ? UiStyle.Lure : S.Share >= 0.5f ? Safe : Danger); if (S.Shove) b.Rect(m - 1.5f, 52, 3, 20, Colors.White);
+        if (!S.Held && !S.Shove) return; float m = b.Size.X / 2; b.Box(new Rect2(0, 0, b.Size.X, b.Size.Y), Dark); string k = UiSettings.Label("bite"), t = (UiSettings.HoldToTap ? "hold it " : "again and again ") + (S.Held ? "to break free" : "to push it back"); float kw = Glyph.Wide(k, 17), w = kw + 12 + b.Wide(t, 19, 850), x = m - w / 2;
+        Glyph.Draw(b, k, x, 27, 17); b.Say(t, x + kw + 12, 34, 19, 850, Colors.White); b.Rect(24, 56, b.Size.X - 48, 12, new Color(UiStyle.Bone, 0.16f)); b.Rect(24, 56, (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1), 12, S.Held ? UiStyle.Lure : S.Share >= 0.5f ? Safe : Danger); if (S.Shove) b.Rect(m - 1.5f, 52, 3, 20, Colors.White);
     }
     void DrawPrompt(Block b)
     {
-        if (S.Foot is not { Use.Length: > 0 } f) return; var k = UiSettings.Label("sweep"); float kw = Mathf.Max(28, b.Wide(k, 16, 900) + 16), w = kw + 12 + b.Wide(f.Use, 18, 800), x = b.Size.X / 2 - w / 2; b.Box(new Rect2(x - 16, 2, w + 32, 40), Dark); b.Box(new Rect2(x, 8, kw, 28), Cap); b.Say(k, x + kw / 2, 28, 16, 900, UiStyle.Ink, 0); b.Say(f.Use, x + kw + 12, 28, 18, 800, Colors.White);
+        if (S.Foot is not { Use.Length: > 0 } f) return; var k = UiSettings.Label("sweep"); float kw = Glyph.Wide(k, 16), w = kw + 12 + b.Wide(f.Use, 18, 800), x = b.Size.X / 2 - w / 2; b.Box(new Rect2(x - 16, 2, w + 32, 40), Dark); Glyph.Draw(b, k, x, 22, 16); b.Say(f.Use, x + kw + 12, 28, 18, 800, Colors.White);
     }
 
     readonly Vector2[] placed = new Vector2[8]; int put; /* where the arrows at the edge ended up */ public System.ReadOnlySpan<Vector2> Arrows => placed.AsSpan(0, put);
@@ -104,6 +104,7 @@ public abstract partial class Hud : Control
                 if (put < placed.Length) placed[put++] = at;
                 b.DrawColoredPolygon(new[] { at + dir * 17, at - dir * 9 + s * 13, at - dir * 9 - s * 13 }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + dir * 13, at - dir * 7 + s * 9.5f, at - dir * 7 - s * 9.5f }, col); float w = b.Wide(m.Text, 14, 800) / 2; b.Say(m.Text, Mathf.Clamp(at.X, w + 14, b.Size.X - w - 14), at.Y + (dir.Y > 0.4f ? -20 : 32), 14, 800, Colors.White, 0, 0.65f);
             }
+            else if (m.Kind == HudState.MarkKind.Bounty) { b.Star(at - new Vector2(0, 16), 17, new Color(0, 0, 0, 0.6f)); b.Star(at - new Vector2(0, 16), 13, col); b.Say(m.Text, at.X, at.Y - 36, 14, 800, Colors.White, 0, 0.65f); }
             else { b.DrawColoredPolygon(new[] { at, at + new Vector2(-10, -15), at + new Vector2(0, -30), at + new Vector2(10, -15) }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + new Vector2(0, -4), at + new Vector2(-7, -15), at + new Vector2(0, -26), at + new Vector2(7, -15) }, col); b.Say(m.Text, at.X, at.Y - 36, 14, 800, Colors.White, 0, 0.65f); }
         }
     }
