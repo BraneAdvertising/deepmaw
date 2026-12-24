@@ -512,7 +512,7 @@ export class World {
       this.fanMat = new THREE.ShaderMaterial({ uniforms: this.waterMat.uniforms, defines: { ...this.waterMat.defines, DM_FAN: 1 }, vertexShader: SHORE_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: true /* a lip hangs in front of its own wave */, side: THREE.DoubleSide, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
       group.add(S.mesh(this.fanMat)); this.waterMat.addEventListener('dispose', () => S.dispose()); yield;
     }
-    const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); inner.rotateX(-Math.PI / 2);
+    yield; /* SLICES */ const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); yield; inner.rotateX(-Math.PI / 2);
     this.water = new THREE.Mesh(inner, this.waterMat); this.water.position.y = SEA; this.water.renderOrder = 2; group.add(this.water); if (this.far && !this.def && !this.noDepth) this.splitWater(inner, isz, iseg);
     // the far sea is a FRAME around the fine sheet, never under it: two 40,000-unit triangles cannot hold a height to better than a few
     // thousandths of a unit, which at the widest seas is taller than a whole inherited island — the far sheet drew over the land

@@ -33,6 +33,7 @@ run surfaces node surfaces.js
 run camera  node camera.js
 run seam    node seam.js
 run seam_city node seam_city.js
+run slices  node slices.js
 run swim    node swim.js
 run dive    node dive.js
 run breach  node breach.js

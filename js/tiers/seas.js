@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { def, KINDS, scatterByMass, defaultBudget, TAU } from './kit.js';
 import { Noise } from '../util.js';
 import { IslesWorld } from './isles_world.js';
-import { miniMats, islandDataGen, islandMeshGen, placeIsland, grabIsland, grabTown, wildData, landData, landUV, cloneIsle, matsOf } from './mini.js';
+import { miniMatsGen, islandDataGen, islandMeshGen, placeIsland, grabIsland, grabTown, wildData, landData, landUV, cloneIsle, matsOf } from './mini.js';
 import { K1, aboveSea } from './t1_isles.js';
 
 export const KS = 1.4 / 30;
@@ -64,7 +64,7 @@ function seaTier(n, F) {
     *populateGen(game, ctx) {
       const w = ctx.world, rng = ctx.rng, Q = (game && game.Q) || {}, mob = !!Q.fpsCap, seed = ((game.cfg.seed | 0) + n * 7717) >>> 0, isle = T(n, 'isle'), city = T(n, 'city');
       const pw = game.world && game.world.isles && game.world.level === n - 1 && game.world !== w ? game.world : null;
-      const mats = (w.mats = pw ? pw.mats : miniMats(w.mood.glow || 0)); w.pendingKill = []; w.level = n; w.adopted = []; w.mirror = []; w.protos = []; w.towns = []; w.fromPrev = !!pw; ctx.sLo = 0.07 * 1.4; w.held = pw ? [] : null; w.heldIsles = [];
+      const mats = (w.mats = pw ? pw.mats : yield* miniMatsGen(w.mood.glow || 0)); w.pendingKill = []; w.level = n; w.adopted = []; w.mirror = []; w.protos = []; w.towns = []; w.fromPrev = !!pw; ctx.sLo = 0.07 * 1.4; w.held = pw ? [] : null; w.heldIsles = [];
       const keep = pw ? 560 * KS + 4 : 10;   // the previous sea, at this scale (a direct start has none: only the start spots stay open water)
       const recOf = new Map(), held = (size, also) => (w.held && size <= HOLD ? lie(w, also) : also);
       // ---- 1. what is left of the smaller sea, where it is: a record per island (its meshes arrive at the swap) and a hidden twin per thing that is still worth a look
@@ -197,7 +197,7 @@ function seaTier(n, F) {
         }
         w.nFeat = nf;
       }
-      yield* w.buildBathy(mob); w.finishIsles(); w.nLand = li;   /* ---- DEEP SEA ---- */ w.nTown = w.towns.length; w.nSeaCity = ci; w.nSmall = wi;
+      yield* w.buildBathy(mob); yield; yield* w.finishIsles(); w.nLand = li;   /* ---- DEEP SEA ---- */ w.nTown = w.towns.length; w.nSeaCity = ci; w.nSmall = wi;
     },
     /** islands eaten whole take what stands on them along (credited to the world %, not to the eater a second time) */
     tierTick(game, dt, pack) {

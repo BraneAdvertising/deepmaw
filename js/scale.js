@@ -154,13 +154,16 @@ export class TierRuntime {
   *warmGen(pack) {
     const g = this.g, r = g.renderer, scene = pack.scene; pack.stage = 'warm';
     try { for (const t of pack.world.textures()) { const w0 = performance.now(); if (r.initTexture) r.initTexture(t); const wd = performance.now() - w0; if (wd > 8) (pack.warmSlow || (pack.warmSlow = [])).push(['texture ' + (t.image && t.image.width) + 'x' + (t.image && t.image.height), 1, Math.round(wd)]); yield; } } catch (e) { console.warn('warm tex', e); }
+    /* SLICES: the first question to a program waits until it is linked, and for every link asked for before it. Asked one by one, each in a step of its own (and only once it is ready, where the browser can tell), no step pays for more than one program */
+    const par = !!(r.extensions && r.extensions.has && r.extensions.has('KHR_parallel_shader_compile') && r.compileAsync), asked = new WeakSet(), depthOf = new Map(); for (const q of r.info.programs || []) asked.add(q);
+    const settle = function* () { for (const q of (r.info.programs || []).slice()) { if (asked.has(q)) continue; asked.add(q); if (par) { const t1 = performance.now(); while (q.program && !q.isReady() && performance.now() - t1 < 10000) yield 'wait'; } if (q.program) { try { q.getUniforms(); q.getAttributes(); } catch (e) { console.warn('program', e); } } yield; } };
     // programs first. Two kinds of drawables: the new world (pack.scene; hidden ones too: entity views start invisible) and the PERSISTENT objects that live in the live scene (monsters, fx, projectile mesh):
     // their programs are keyed by the world's lights / fog / environment, so a world of another lighting class (T4+: the sun casts no shadow) recompiles ALL of them in the first live frame (~20 programs: a
     // multi-second freeze on a phone). Both are compiled against the pack's scene state now. With KHR_parallel_shader_compile everything compiles in the background (compileAsync, polled); without it a
     // compile() call links synchronously, so it is sliced object by object (one yield per program group) instead of one blocking call. The render-target state decides output colour space / tone mapping:
     // compile for the composer's buffer like Game.warmup.
     if (!this.sync && g.composer && r.compile) {
-      const par = !!(r.extensions && r.extensions.has && r.extensions.has('KHR_parallel_shader_compile') && r.compileAsync), cam = g.camera, seen = new Set(), packList = [], persList = [];
+      const cam = g.camera, seen = new Set(), packList = [], persList = [];
       const drawable = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material;
       // the key: what of an object a program depends on besides its material. The geometry counts too: a monster's LOD meshes share one material but not their morph targets
       // (morphTargetsCount / morph normals are in the program), so compiling only the first of them left the others to link in the first frame they showed (at a swap: the rescale resets the LOD)
@@ -170,12 +173,18 @@ export class TierRuntime {
       for (const c of g.scene.children) { if (c === g.world.group || c === g.grp || c.isCamera || c.isLight) continue; c.traverse((o) => { if (drawable(o)) take(o, persList); }); }
       const S = pack.seam, carry = S && S.carry ? (S.carry(g) || []) : [], liveList = []; for (const c of carry) if (c) c.traverse((o) => { if (drawable(o)) take(o, persList); });   // ONE WORLD: what of the live world moves into the next one
       if (S && S.show) { const seen2 = new Set(); for (const c of [...S.show(pack), ...carry]) if (c) c.traverse((o) => { if (!drawable(o)) return; const ms = Array.isArray(o.material) ? o.material : [o.material], k = ms.map((m) => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + gsig(o); if (!seen2.has(k)) { seen2.add(k); liveList.push(o); } }); }   // ... and the next world's preview is first drawn under the live world's lights
+      /* SLICES: what casts a shadow has a second program, and that one depends on the number of lights too: without this it was compiled and linked in the draw (here, or for the monsters in the first live frame) */
+      const casters = [], seenD = new Set(), side = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+      const depthMat = (o) => { if (o.customDepthMaterial) return o.customDepthMaterial; const m = Array.isArray(o.material) ? o.material[0] : o.material, s = m.shadowSide ?? side[m.side]; if (!depthOf.has(s)) depthOf.set(s, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: s })); return depthOf.get(s); };
+      const cast = (o) => { if (!o.castShadow || !o.isMesh || !o.geometry) return; const m = depthMat(o), mt = Array.isArray(o.material) ? o.material[0] : o.material, k = m.uuid + (mt.map ? 't' + (mt.map.channel | 0) : '') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.morphTargetInfluences ? 'm' : '') + gsig(o); if (!seenD.has(k)) { seenD.add(k); casters.push([o, m, mt.map || null]); } };
+      if (pack.world.sun && pack.world.sun.castShadow) { scene.traverse(cast); for (const c of g.scene.children) if (c !== g.world.group && c !== g.grp && !c.isCamera && !c.isLight) c.traverse(cast); }
       const prev = r.getRenderTarget(); let left = 0; const t0 = performance.now();
       const fin = () => { if (--left <= 0) { pack.compiling = false; const f = pack.afterCompile; if (f) { pack.afterCompile = null; f(); } } };
       const syncOne = (o, tgt = scene) => { try { r.setRenderTarget(g.composer.readBuffer); r.compile(o, cam, tgt); } catch (e) { console.warn('compile', e); } finally { r.setRenderTarget(prev); } };
       // the PERSISTENT objects always take the synchronous, sliced path: compileAsync polls their materials from a detached timer, and a restart / quit meanwhile disposes them (pageerror 'reading isReady')
-      for (const o of persList) { syncOne(o); yield; }
-      for (const o of liveList) { syncOne(o, g.scene); yield; }
+      for (const o of persList) { syncOne(o); yield; if (!par) yield* settle(); }
+      for (const o of liveList) { syncOne(o, g.scene); yield; if (!par) yield* settle(); }
+      for (const [o, m, map] of casters) { const m0 = o.material, p0 = m.map, f0 = scene.fog; o.material = m; m.map = map; scene.fog = null; /* as the shadow pass has it (three hands the colour map on and draws without the fog) */ try { syncOne(o); } finally { o.material = m0; m.map = p0; scene.fog = f0; } yield; if (!par) yield* settle(); }
       if (par) {
         // pack.compiling: three polls the programs of the pack's materials from a timer until they are ready; disposing one of them meanwhile makes that poll throw,
         // so cancelPregen() defers the disposal of a pending pack to pack.afterCompile
@@ -183,8 +192,9 @@ export class TierRuntime {
         while (left > 0 && performance.now() - t0 < 10000) yield 'wait';   // 'wait': stepPregen returns to the frame at once (a compile in flight needs the event loop, not our CPU)
         pack.compiling = false;
       } else {
-        for (const o of packList) { syncOne(o); yield; }
+        for (const o of packList) { syncOne(o); yield; yield* settle(); }
       }
+      yield* settle();
       pack.nCompiled = packList.length + persList.length;
     }
     // collect drawables. The warm target has the composer's colour format and sample count: GPU pipeline state (Metal / Vulkan / D3D12 pipeline objects) is keyed on the attachment formats, so a warm pass into a plain RGBA8 target would leave every pipeline to be built in the first live frame
@@ -195,13 +205,14 @@ export class TierRuntime {
       for (const [o] of saved) { o.visible = false; o.frustumCulled = false; }
       // lights are not Meshes: keep them. chunks: terrain tiles in groups of 20, every other drawable alone
       const chunks = []; let tiles = []; for (const o of objs) { if (pack.world.terrainMeshes && pack.world.terrainMeshes.includes(o)) { tiles.push(o); if (tiles.length >= 20) { chunks.push(tiles); tiles = []; } } else chunks.push([o]); } if (tiles.length) chunks.push(tiles);
+      pack.drawing = true;   /* tools/test/slices.js: from here on nothing may be compiled any more */
       for (const ch of chunks) {
         for (const o of ch) o.visible = true; const w0 = performance.now();
         if (pack.world.sun) scene.updateMatrixWorld(); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(prevRT);
         const wd = performance.now() - w0; if (wd > 8) (pack.warmSlow || (pack.warmSlow = [])).push([(ch[0].name || ch[0].type) + (ch[0].isInstancedMesh ? '*' + ch[0].count : '') + ' v' + (ch[0].geometry && ch[0].geometry.attributes.position ? ch[0].geometry.attributes.position.count : 0) + ' ' + (ch[0].material && (ch[0].material.type + (ch[0].material.map ? ' map' : ''))), ch.length, Math.round(wd)]);   // diagnostics for tools/t_pregen.js
         for (const o of ch) o.visible = false; yield;
       }
-    } catch (e) { console.warn('warm render', e); } finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } r.setRenderTarget(prevRT); rt.dispose(); }
+    } catch (e) { console.warn('warm render', e); } finally { for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; } r.setRenderTarget(prevRT); rt.dispose(); for (const m of depthOf.values()) m.dispose(); }
     yield;
   }
 

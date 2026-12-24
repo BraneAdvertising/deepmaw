@@ -59,13 +59,14 @@ export class IslesWorld extends TierWorld {
   skirts(on, mat = null) { on = !!on; if (on === !!this.skirtOn && mat === this.skirtMat) return; this.skirtOn = on; this.skirtMat = mat; for (const o of this.isles) this.skirt(o, on, mat); }
   skirt(o, on, mat) { const m = o.under; if (!m || !m.geometry) return; const n = m.geometry.userData.nU; if (n !== undefined) m.geometry.setDrawRange(0, on ? Infinity : n); if (o.underDive) m.visible = on; if (!m.userData.mat0) m.userData.mat0 = m.material; m.material = on && mat && m.geometry.attributes.aFx ? mat : m.userData.mat0; for (const q of [o.land, m]) { const g = q && q.geometry, b = g && g.attributes.colorB; if (!b || !!g.userData.wet === on) continue; g.userData.wet = on; g.setAttribute('colorB', g.attributes.color); g.setAttribute('color', b); } }   /* from under the water the shallow sea bed is drawn in the sand colours of the floor (mini.js skirtOf) */
   /** after every island is placed: the layer texture (filled by updateLayers) and the coarse depth texture of the whole sea */
-  finishIsles() {
-    const L = LAYER, data = (this.layerData = new Uint16Array(L * L * ISL_MAX)); data.fill(THREE.DataUtils.toHalfFloat(-60));
+  /** generator (SLICES): the depth textures, a few islands a step */
+  *finishIsles() {
+    const L = LAYER, data = (this.layerData = new Uint16Array(L * L * ISL_MAX)); data.fill(THREE.DataUtils.toHalfFloat(-60)); yield;
     const tex = (this.islTex = new THREE.DataArrayTexture(data, L, L, ISL_MAX)); tex.format = THREE.RedFormat; tex.type = THREE.HalfFloatType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
-    const N = this.depthN, E = (this.depthE = this.E + 10), d = (this.depthData = new Uint16Array(N * N)), sea = THREE.DataUtils.toHalfFloat(this.deep); d.fill(sea);
-    for (const o of this.isles) if (!o.fine && !o.hold) this.stampDepth(o, false);   /* hold: no shore in the sea until it rises (seas.js HOLD) */
+    const N = this.depthN, E = (this.depthE = this.E + 10), d = (this.depthData = new Uint16Array(N * N)), sea = THREE.DataUtils.toHalfFloat(this.deep); d.fill(sea); yield; let n = 0;
+    for (const o of this.isles) if (!o.fine && !o.hold) { this.stampDepth(o, false); if ((++n & 7) === 0) yield; }   /* hold: no shore in the sea until it rises (seas.js HOLD) */
     const dt = (this.depthTex = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.HalfFloatType)); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.wrapS = dt.wrapT = THREE.ClampToEdgeWrapping; dt.needsUpdate = true;
-    this.setSea(dt, E, 1); this.updateLayers(0, 0, true); this.pushBathy();
+    yield; this.setSea(dt, E, 1); this.updateLayers(0, 0, true); yield; this.pushBathy();
   }
   /** ---- DEEP SEA ---- the floor grid as a texture for the sea shader (world.js uBathy: the water keeps darkening with real depth, km down) */
   pushBathy() {
