@@ -5098,6 +5098,10 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Helicopter:** the word of the wreck puts it into the biter's jaws on every PC (`core/Net/ArmyNet.cs` Act), and it no longer flies on beside itself for a moment. net_test `forces`: held at the same step on both guests.
 - **Benches, bins, signs** never fell on a guest, and rubble trodden flat by others stood on: both now follow from the bodies a guest sees (`WorldSim.Trodden`). net_test `houses`: 0 to 6 of 52 to 128 things differ, no lump of rubble does. What fell before a late guest came still stands on its PC.
 - **Clock of a chapter** on a slow guest: showed 0:04 after two minutes, now the host's.
-- **Pictures:** PICS
-- **net_test, whole**, on be423d88: 540 passed, 0 failed. After the merge of 21:36 UTC: `isles` again, 0 failed.
-- **Not verified:** chapters 9 and 10 with people; the held helicopter in a drawn picture on a guest; a real card, two computers.
+- **Chapters 11 to 13 for two** (second order of the lead, on port/next 81ada4dc): `Voyage.cs`, `Heavens.cs`, `StoryRun.cs`, `Finale.cs`, `StoryNet.cs` (Tale.Star; a dead rival and heights over 1000 km in the setup). net_test `beyond` and single runs: world seeds 1, 3, 7, 9, solar 3, 7, 9, horizon 3, 7, 9: won on both PCs with the same scenes, goals, lines, news and clock.
+- **Places and sizes in the packets** (`NetConst.Pack`): whole numbers wrapped round past 2100 km and for bodies over 131 km of radius; now they reach to the end of the cosmos. Small values are the same as before, bit for bit.
+- **Two faults found by that:** who was swallowed and back, or a rival's successor, is a new fighter, and the host went on telling the old one's health and moves; when the friend became the star the chapter never ended.
+- **Pictures** from a guest, drawn by the software card at the low level (chapter 4 at high), all looked at: `docs/art/port/online_ch4_guest.jpg` to `online_chLASTPIC_guest.jpg`. Found by them: the title of a chapter stood for half a minute on a slow guest (`StoryGame.cs`, the film text runs by real time now).
+- **net_test, whole**, on be423d88: 540 passed, 0 failed. On the core of 81ada4dc: 540 passed, 0 failed. On the last state: LASTNT
+- **Alone:** StoryTest `play 2` of chapters 9 to 13, every line the same as on port/next (12 of 12 each).
+- **Not verified:** chapters 9 to 13 with people; how it feels when one of two becomes the star; the held helicopter in a drawn picture on a guest; a real card, two computers.
