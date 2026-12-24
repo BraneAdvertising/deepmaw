@@ -5296,14 +5296,6 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Tests: godot/test 305 passed, 0 failed (before the corners were mended). Web tests: see the next addition.
 - Not verified: a real graphics card, frame time (the hair has twice as many strips, the same triangles), Windows, phones by eye, the roar in motion.
 
-## 2026-12-24 Port, sound lane (branch h33/audio): chapters 11 to 13, all chapters at one loudness, a boat that flees, music for hours
-- Goal (from the lead): (1) sound for chapters 11 to 13: thin air, then only body and radio, planets, Sun, star, burst, hole, end; nothing over the voice; (2) all thirteen chapters within 2 LU; (3) a fleeing boat close by; (4) no piece of music twice within 15 minutes.
-- game/Audio/SoundSpace.cs, new pack godot/assets/sound/space (free.py space, no new recordings). Holds in Free Play as well.
-- Music: tools/port/sound/music.py pieces: 27 pieces with rests, new pack godot/assets/sound/pieces (**about 27 MB more in the package**), played as a list (SoundScore.cs, SoundBank.cs). Before: one loop of 63 to 80 s for each feeling. One round is now 15:05 (small), 16:21 (big), 15:33 (Survival), 15:28 (space). The new 23 pieces were composed by rules in the script; **nobody has heard them**, only levels, lengths and spectra were looked at.
-- Chapters: SoundView.TrimOf, a fixed number of dB for each, on everything but the voices.
-- Boat: `--scene=flight`: the hero swims after it at 11 to 20 m; its engine is heard and climbs with its speed.
-- Staged: `--scene=leave` (the Earth lets go).
-
 ## 2026-12-24, story lane (h33/story): tour of all thirteen chapters with drawing, hospital walls, easier Hard
 
 **Goal given:** every chapter 1 to 13 once from opening to end with drawing and the test player on Normal, error lines counted; the open points of the play test for chapters 1 to 6; Hard of chapter 8 at 55 to 65 % for newcomers.
@@ -5321,6 +5313,14 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Tour with drawing (software renderer, test player of skill 0.8, Normal), all 13 chapters returned 0. Script errors and exceptions: none. Chapters 10, 11 and 12 each show one engine line at exit ("shaders were never freed"), chapter 13 the same line and six times `Condition "!res" is true`. Chapter 6 on seed 7 was LOST by the test player (fell too often, 3:22); on seed 8 it had been won earlier.
 
 **Not verified:** a real graphics card; frame times; the scenes of chapters 11 to 13 on Easy and Hard; the lines `!res` have no known cause yet.
+
+## 2026-12-24 Port, sound lane (branch h33/audio): chapters 11 to 13, all chapters at one loudness, a boat that flees, music for hours
+- Goal (from the lead): (1) sound for chapters 11 to 13: thin air, then only body and radio, planets, Sun, star, burst, hole, end; nothing over the voice; (2) all thirteen chapters within 2 LU; (3) a fleeing boat close by; (4) no piece of music twice within 15 minutes.
+- game/Audio/SoundSpace.cs, new pack godot/assets/sound/space (free.py space, no new recordings). Holds in Free Play as well.
+- Music: tools/port/sound/music.py pieces: 27 pieces with rests, new pack godot/assets/sound/pieces (**about 27 MB more in the package**), played as a list (SoundScore.cs, SoundBank.cs). Before: one loop of 63 to 80 s for each feeling. One round is now 15:05 (small), 16:21 (big), 15:33 (Survival), 15:28 (space). The new 23 pieces were composed by rules in the script; **nobody has heard them**, only levels, lengths and spectra were looked at.
+- Chapters: SoundView.TrimOf, a fixed number of dB for each, on everything but the voices.
+- Boat: `--scene=flight`: the hero swims after it at 11 to 20 m; its engine is heard and climbs with its speed.
+- Staged: `--scene=leave` (the Earth lets go).
 - Loudness, 150 s of each chapter played by the test player: before -16.7 (9) to -25.1 LUFS (1), after -20.9, -21.3, -20.6, -20.5, -20.2, -20.6, -20.7, -20.2, -20.6, -20.6, -19.3, -20.6, -20.4 (chapters 1 to 13): 2.0 LU from end to end. Chapter 11 was then turned down by another 1.2 dB, not measured again. The limiter worked in 0.7 % of the pictures of chapter 12, else hardly.
 - Music: reckoned from the lengths, over two hours no piece begins again sooner than 15:05; the change from the first to the second piece found in a recording at 127.9 s (due at 128.0). Two hours were **not** played through.
 - Not verified: anything by ear, the new music above all; chapters 11 to 13 to their ends, the Sun swallowed and the silence after it; Windows, a real sound card, a guest online; the start of the game with 27 MB more to read.
