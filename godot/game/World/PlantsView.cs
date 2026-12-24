@@ -19,7 +19,7 @@ public partial class PlantsView : Node3D
 
     public override void _Ready()
     {
-        leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/plants/leaves.png"));
+        leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter(Names.Of("leaves"), GD.Load<Texture2D>("res://assets/plants/leaves.png"));
         var fine = new Mesh[4]; var plain = new Mesh[4]; Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
         for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; down[k] = Many(a, true); }
         Visible = Main.Arg("noplants") == null; Take(); Meadow(); int many = tree.Count + 400; var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k] }, new[] { 130f, k == 3 ? 5 : 1.6f }, new[] { 220, many }, many, true) { ShadowFrom = 16 }; AddChild(rocks = new RocksView(w));
@@ -77,7 +77,7 @@ public partial class PlantsView : Node3D
     public void Draw(Camera3D cam, Monster hero, float dt, Vector4? watched = null, float shadow = 300)
     {
         var eye = cam.GlobalPosition; Fall(dt); Stand(cam, shadow); rocks.Draw(eye);
-        var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaf.SetShaderParameter("wind", wind); leaf.SetShaderParameter("hero", h); leaf.SetShaderParameter("watched", watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R)); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter("wind", wind); grass[i].SetShaderParameter("hero", h); }
+        var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaf.SetShaderParameter(Names.Of("wind"), wind); leaf.SetShaderParameter(Names.Of("hero"), h); leaf.SetShaderParameter(Names.Of("watched"), watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R)); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter(Names.Of("wind"), wind); grass[i].SetShaderParameter(Names.Of("hero"), h); }
     }
     void Meadow()
     {
@@ -85,7 +85,7 @@ public partial class PlantsView : Node3D
         var by = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, by, 0, by.Length); var tex = ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rgf, by));
         for (int g = 0; g < 2; g++)
         {
-            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = g == 0 ? 110 : 90; mat.SetShaderParameter("ground", tex); mat.SetShaderParameter("half_size", I.Half); mat.SetShaderParameter("side", side); mat.SetShaderParameter("cell", g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter("grow", g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter("inner", g == 0 ? 0f : 12f); mat.SetShaderParameter("block", Scatter.Block); mat.SetShaderParameter("street", w.Town != null ? -20 : Scatter.Street);
+            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = g == 0 ? 110 : 90; mat.SetShaderParameter(Names.Of("ground"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half); mat.SetShaderParameter(Names.Of("side"), side); mat.SetShaderParameter(Names.Of("cell"), g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter(Names.Of("grow"), g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter(Names.Of("inner"), g == 0 ? 0f : 12f); mat.SetShaderParameter(Names.Of("block"), Scatter.Block); mat.SetShaderParameter(Names.Of("street"), w.Town != null ? -20 : Scatter.Street);
             var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Tuft(mat, g), InstanceCount = side * side }; for (int i = 0; i < side * side; i++) m.SetInstanceTransform(i, Transform3D.Identity); AddChild(new MultiMeshInstance3D { Multimesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-I.Half, -10, -I.Half), new Vector3(2 * I.Half, 120, 2 * I.Half)) });
         }
     }

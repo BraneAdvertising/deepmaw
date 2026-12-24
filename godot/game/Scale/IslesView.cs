@@ -16,7 +16,7 @@ public partial class IslesView : Node3D
     /// <summary>What belongs to the first island (ground, streets, things): goes when that is swallowed.</summary>
     public readonly List<Node3D> OfHome = new();
     public event Action HomeTaken;
-    static void Lift(Node3D n) { if (n is MeshInstance3D m) m.SetInstanceShaderParameter("lifted", 1f); foreach (var c in n.GetChildren()) if (c is MeshInstance3D k) k.SetInstanceShaderParameter("lifted", 1f); }
+    static void Lift(Node3D n) { if (n is MeshInstance3D m) m.SetInstanceShaderParameter(Names.Of("lifted"), 1f); foreach (var c in n.GetChildren()) if (c is MeshInstance3D k) k.SetInstanceShaderParameter(Names.Of("lifted"), 1f); }
     public IslesView() { }
     public IslesView(World w) { world = w; isles = w.Isles; }
 
@@ -84,7 +84,7 @@ public partial class IslesView : Node3D
         while (System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds < PerPicture) { if (made.TryDequeue(out var m)) { Isle(m.i, m.a, m.top); due--; } else if (waiting.TryDequeue(out var f)) f(); else break; }
         MostMs = Math.Max(MostMs, System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
     }
-    static ShaderMaterial Small(Shader s, float unit) { var m = new ShaderMaterial { Shader = s }; m.SetShaderParameter("rise", 70f * unit); m.SetShaderParameter("unit", unit); return m; }
+    static ShaderMaterial Small(Shader s, float unit) { var m = new ShaderMaterial { Shader = s }; m.SetShaderParameter(Names.Of("rise"), 70f * unit); m.SetShaderParameter("unit", unit); return m; }
 
     // ------------------------------------------------------------------ each picture
     void Sail() { for (int i = 0; i < isles.Ships.Length; i++) { var s = isles.Ships[i]; if (!isles.There(s.Food)) continue; var (x, z, yaw) = isles.ShipAt(i, world.Time); ships.SetInstanceTransform(i, new Transform3D(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * s.Length), new Vector3(x, 0, z))); } }

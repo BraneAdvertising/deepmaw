@@ -14,7 +14,7 @@ public partial class IslandView : Node3D
     public override void _Ready()
     {
         ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()));
-        var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter("coast", tex); mat.SetShaderParameter("half_size", I.Half);
+        var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter(Names.Of("coast"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half);
         int n = (I.N - 1) / Q; var made = new ArrayMesh[n * n]; var arrays = new Godot.Collections.Array[n * n];
         Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q));
         for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m }); }

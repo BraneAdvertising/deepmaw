@@ -30,7 +30,7 @@ public partial class Puffs : MultiMeshInstance3D
     public override void _Ready()
     {
         /* imported as BC7 with mipmaps (the .import files): the four channels do not belong together, simpler compression makes blocks */ var layers = new Godot.Collections.Array<Image>(); for (int i = 0; i < 3; i++) { var im = GD.Load<Texture2D>($"res://assets/fx/puff{i}.webp").GetImage(); layers.Add(im); }
-        var sheet = new Texture2DArray(); sheet.CreateFromImages(layers); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/puff.gdshader"), RenderPriority = 1 }; mat.SetShaderParameter("sheet", sheet);
+        var sheet = new Texture2DArray(); sheet.CreateFromImages(layers); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/puff.gdshader"), RenderPriority = 1 }; mat.SetShaderParameter(Names.Of("sheet"), sheet);
         Multimesh = mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = Quad(mat), InstanceCount = most, VisibleInstanceCount = 0 };
         CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000)); CastShadow = ShadowCastingSetting.Off; GIMode = GIModeEnum.Disabled;
     }

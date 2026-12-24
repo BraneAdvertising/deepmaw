@@ -47,8 +47,8 @@ public partial class Lamps : Node3D
     /// <summary>k: 0 day .. 1 night.</summary>
     public void Follow(Vector3 eye, float k, float dt)
     {
-        if (MathF.Abs(k - on) > .004f) { on = k; head.SetShaderParameter("power", 9 * k); pool.SetShaderParameter("power", .15f * k); foreach (var p in pools) p.Visible = k > .01f; }
-        if ((wait -= dt) > 0 && k > 0) return; wait = .15f; near.Clear(); if (k > .01f) for (int i = 0; i < all.Count; i++) near.Add((all[i].at.DistanceSquaredTo(eye), i)); near.Sort(); float far = near.Count > Lights ? Lights == 0 ? 0 : MathF.Sqrt(near[Lights].d) : 60; far = MathF.Min(far, 110); pool.SetShaderParameter("real", far);
+        if (MathF.Abs(k - on) > .004f) { on = k; head.SetShaderParameter(Names.Of("power"), 9 * k); pool.SetShaderParameter(Names.Of("power"), .15f * k); foreach (var p in pools) p.Visible = k > .01f; }
+        if ((wait -= dt) > 0 && k > 0) return; wait = .15f; near.Clear(); if (k > .01f) for (int i = 0; i < all.Count; i++) near.Add((all[i].at.DistanceSquaredTo(eye), i)); near.Sort(); float far = near.Count > Lights ? Lights == 0 ? 0 : MathF.Sqrt(near[Lights].d) : 60; far = MathF.Min(far, 110); pool.SetShaderParameter(Names.Of("real"), far);
         for (int i = 0; i < real.Count; i++) { bool v = i < Lights && i < near.Count && near[i].d < far * far; real[i].Visible = v; if (!v) continue; var (at, yaw) = all[near[i].i]; real[i].Position = at + new Vector3(MathF.Sin(yaw) * Reach, Height - .1f, MathF.Cos(yaw) * Reach); real[i].LightEnergy = 5.5f * k * (1 - Mathf.SmoothStep(far * .65f, far * .95f, MathF.Sqrt(near[i].d))); }
     }
 }
