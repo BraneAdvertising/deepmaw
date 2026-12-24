@@ -45,7 +45,7 @@ public sealed class StoryPilot
     /// <summary>Out to deep water, down, under a boat, up through it; still while the sonar pings; down at once when the machine comes.</summary>
     void Sea(World w, Monster m, Abyss a)
     {
-        var F = w.Food; m.In.Down = m.In.Jump = false; m.In.Run = true; float deep = MathF.Min(88, 2.6f * m.R), bed = -w.Island.HeightAt(m.X, m.Z), off = MathF.Atan2(m.Z, m.X); bool danger = a.Hunted && a.Far(m) < 260;
+        var F = w.Food; m.In.Down = m.In.Jump = false; m.In.Run = true; float deep = MathF.Min(88, (boat >= 0 ? 1.9f : 2.6f) * m.R), bed = -w.Island.HeightAt(m.X, m.Z), off = MathF.Atan2(m.Z, m.X); bool danger = a.Hunted && a.Far(m) < 260;
         if (m.Air) { if (boat >= 0) Head(m, F.X[boat], F.Z[boat]); return; }
         if (m.Health < 0.4f) heal = 8; heal -= World.Dt;
         if (bed < deep) { if (bed > 1.5f * m.R) m.In.Down = true; Head(m, m.X + MathF.Cos(off) * 50, m.Z + MathF.Sin(off) * 50); return; }
