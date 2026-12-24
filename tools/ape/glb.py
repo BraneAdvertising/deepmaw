@@ -57,7 +57,7 @@ def join(L):
     for (n, l, m), rs in G.items():
         o = np.cumsum([0] + [len(r['v']) for r in rs]); ks = sorted({k for r in rs for k in r['morph']}); q = {k: np.concatenate([r[k] for r in rs]) for k in ('v', 'n', 't', 'uv', 'ji', 'jw')}; q['f'] = np.concatenate([r['f'] + o[i] for i, r in enumerate(rs)]); q['morph'] = {k: np.concatenate([r['morph'].get(k, np.zeros((len(r['v']), 3))) for r in rs]) for k in ks}; out.append((n, l, m, q))
     return out
-def write(M, L, maps, path, K, clip, minlod=0):
+def write(M, L, maps, path, K, clip, minlod=0, cutoff=.42):
     P, Q = M['bones']; order = list(P); a = M['a']; B = Bin(); nodes = [dict(name='gormaul_f%d' % M['form'], children=[])]; idx = {}
     for b in P: idx[b] = len(nodes); nodes.append(dict(name=b, translation=[float(x) for x in np.round((Q[b] - (Q[P[b]] if P[b] else 0)) * K, 7)]))
     for b in P: nodes[idx[P[b]] if P[b] else 0].setdefault('children', []).append(idx[b])
@@ -75,14 +75,14 @@ def write(M, L, maps, path, K, clip, minlod=0):
     img = [B.view(maps[k]) for k in ('basecolor', 'normal', 'orm', 'emissive')]; mats = []
     for m in MN:
         q = dict(name=m, pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2)), normalTexture=dict(index=1), occlusionTexture=dict(index=2), emissiveTexture=dict(index=3), emissiveFactor=[1, 1, 1])
-        if m == 'fur': q.update(alphaMode='MASK', alphaCutoff=.42, doubleSided=True)
+        if m == 'fur': q.update(alphaMode='MASK', alphaCutoff=cutoff, doubleSided=True)
         mats.append(q)
     an = dict(name='rom_test', samplers=[], channels=[]); ti = B.add(np.arange(len(clip['keys']), dtype=np.float32) * clip['secondsPerKey'], 5126, 'SCALAR', None, True); used = sorted({b for p in clip['poses'].values() for b in p if b in idx})
     for b in used:
         qs = []
         for k in clip['keys']: r = clip['poses'].get(k, {}).get(b); qs.append(quat(r))
         an['samplers'].append(dict(input=ti, output=B.add(np.array(qs, np.float32), 5126, 'VEC4'), interpolation='LINEAR')); an['channels'].append(dict(sampler=len(an['samplers']) - 1, target=dict(node=idx[b], path='rotation')))
-    g = dict(asset=dict(version='2.0', generator='tools/ape'), scene=0, scenes=[dict(nodes=[0])], extensionsUsed=['EXT_texture_webp'], extensionsRequired=['EXT_texture_webp'], nodes=nodes, skins=[skin], meshes=meshes, materials=mats, textures=[dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(4)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)], images=[dict(mimeType='image/webp', bufferView=v) for v in img], animations=[an], accessors=B.acc, bufferViews=B.views, buffers=[dict(byteLength=len(B.b) + (-len(B.b)) % 4)])
+    g = dict(asset=dict(version='2.0', generator='tools/ape'), scene=0, scenes=[dict(nodes=[0])], extensionsUsed=['EXT_texture_webp'], extensionsRequired=['EXT_texture_webp'], nodes=nodes, skins=[skin], meshes=meshes, materials=mats, textures=[dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(4)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)], images=[dict(name=n, mimeType='image/webp', bufferView=v) for n, v in zip(('basecolor', 'normal', 'orm', 'emissive'), img)], animations=[an], accessors=B.acc, bufferViews=B.views, buffers=[dict(byteLength=len(B.b) + (-len(B.b)) % 4)])
     B.b += b'\0' * ((-len(B.b)) % 4); j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * ((-len(j)) % 4); d = struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(B.b)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(B.b), 0x004E4942) + bytes(B.b); open(path, 'wb').write(d); return tri, T
 def quat(r):
     if not r: return [0, 0, 0, 1]

@@ -126,7 +126,7 @@ def head(a, gape=12.0, h=0.0065, F=None):
     for i in range(n):
         t = i / (n - 1); z = .345 - .275 * t; w = (.090, .108, .116, .118, .114, .104, .088, .064)[i]; u = H(0, -.071 + .003 * t + op * (.034 - .092 * t), z); d = Q(0, -.101 + .027 * t - op * .012 * t, z); c = (u + d) / 2; hh = max(.009, np.linalg.norm(u - d) / 2 + .004); F.ell(c, (w * g, hh, .040 * g), .012, 's', pw=2.6)
     # ears: a cupped shell; large on the young one
-    q = L(1.12, .70); ec = H(L(.158, .150), L(.085, .095), -.035); dr = unit((-L(1.0, .60), .0, 1)); out = V(-dr[2], 0, dr[0]) * -1; F.ell(ec + (V(.050, .020, -.012)) * q * g, G(.016 * q + .005, .098 * q, .078 * q), .014, dir=dr); F.ell(ec + (V(.050, .018, -.012) + V(.42, 0, .62) * .034) * q * g, G(.015 * q + .004, .076 * q, .056 * q), .010, 's', dir=dr); F.ell(ec + V(.012, -.01, .0) * q * g, G(.034, .045 * q + .015, .034), .02)      # turned to the front, standing off the head
+    q = L(1.12, .80); ec = H(L(.158, .150), L(.085, .095), -.035); dr = unit((-L(1.0, .60), .0, 1)); out = V(-dr[2], 0, dr[0]) * -1; F.ell(ec + (V(L(.050, .066), .020, -.012)) * q * g, G(.016 * q + .005, .098 * q, .078 * q), .014, dir=dr); F.ell(ec + (V(L(.050, .066), .018, -.012) + V(.42, 0, .62) * .034) * q * g, G(.015 * q + .004, .076 * q, .056 * q), .010, 's', dir=dr); F.ell(ec + V(.012, -.01, .0) * q * g, G(.034, .045 * q + .015, .034), .02)      # turned to the front, standing off the head
     return J, F
 
 def tooth(b, d, l, w, t, bend=0.0, out=(0, 0, 1), sharp=1.0, n=7, m=5):
