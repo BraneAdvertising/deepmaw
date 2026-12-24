@@ -73,3 +73,5 @@ How it hangs together: `core/Sim/World.cs` holds everything of a match and steps
 - The game for Windows: `bash tools/port/game.sh`.
 
 **Quitting and background work (project.godot, `threading/worker_pool/low_priority_thread_ratio=0.75`): do not remove.** The engine's default gives background work 30 % of its threads, one on a 4-core computer; with enough different materials that one waits for itself and the game never closes.
+
+**Who sets what in the picture:** `Look/Quality.cs` alone sets the window's resolution and upscaling, shadow map, shadow splits, and which effects are on. `Look/Look.cs` sets sun, sky, air, tones, rain, wetness, lamps, and follows Quality's level (`SkyLevels.cs`). `Stage.Draw` calls `Look.Fit` for the reach of shadows and haze. Keep `LightAngularDistance` at 0: a wide sun shows as dots with the cheap shadow filter.
