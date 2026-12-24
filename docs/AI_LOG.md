@@ -1479,6 +1479,22 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Merge: with the current h33/play only docs/AI_LOG.md conflicts.
 - Commits: 0978453 and the one with this entry.
 
+## 2026-12-24 Round 33, fight lane (branch h33/fight): wounds, stumps, the end of a fight, roofs
+- Goal: the lead's open list after the first report: no round orange rings as wounds, no cyan hero, an ending worth watching, a reliable "downed rival swallowed", roofs that hide the hero. h33/next (with the new monster shapes) was merged first.
+- Changed:
+  - js/body_draw.js, js/body.js, js/bitemarks.js: a wound is a torn, longish gash along the body (one outline function, the same in the shader and in the bowl), about half the area, soft edge, no lip; flesh glows only while hot. Stumps ragged and dark, no dowel of bone (FERROX keeps struts). A torn-off head left no piece (bones -1 at the end of its chain): fixed.
+  - js/finish.js (new): the beaten one totters, falls as slowly as its size asks, shakes the street when it lands; the winner of an equal shows it, per species. Not online. Hooks in js/combat_core.js, monster.js, melee.js, melee_eat.js.
+  - js/melee_grab.js: a knocked-out CPU rival cannot tear itself out of the winner's mouth any more (3 to 5 % by level; that was the cause of the failing check in combat.js).
+  - js/meleecam.js: the side and the height are chosen so that hips and legs are seen over the roofs too.
+  - Outside the lane: js/contact.js (anim lane): two factors, a body that lies there is hardly pushed away.
+  - tools/dev/wounds.js (new): the same bites, burns or torn parts on all four species close up. tools/dev/fight.js: act "finish".
+- Test changes: combat.js waits 75 steps instead of 40 for the swallow, because the rival falls first; clinch.js has two new checks (fall, triumph).
+- Tests on 099d323, no failures: smoke, body 24, melee 22, fight 15, duel, truce 7, wet_fight, kaiju 5, skin, nuke 18, moves (43 checks), restart_chunks 6, seam_city, mobile, camera, ocean 78, play 17; clinch 13 and combat 23 on the same js (combat 10 of 10 before the camera change). No program is compiled by losing arm, leg, tail or head on medium, high and ultra (scratch check).
+- Cost, software renderer, medium, three open bites on each monster, old against new: medians 1.00, 0.99, 0.99.
+- Not verified: the triumph by eye (only by test), the ending online, phones, a real GPU, wounds of the big sea animals (js/body_sea.js still draws its own round ones), run_all.sh as a whole.
+- Open: win rates per level need many more duels; array garbage in js/monsterGeo.js is left to the speed lane; "eating chunks returns mass" in combat.js to the test lane.
+- Pictures: docs/art/r33/fight_wounds.jpg, fight_stumps.jpg, fight_finish.jpg. Commits: 4f76885 099d323 and the one with this entry.
+
 ## 2026-12-24 Round 33, city lane, part 3 (branch h33/city): speed, the wet street, motion in destruction, places
 - Goal, from the lead: 1. earn 15 to 25 % in the city's own share without a visible loss; 2. the street at night in the rain (it looked like sand); 3. motion in destruction; 4. places a player remembers. h33/next was merged first (f756cf9).
 - 1. js/entities.js, js/shadowproxy.js, js/cityfar.js, js/city.js, js/kindsStreet.js; tool tools/dev/frameprof.js (draw calls, triangles, cost by group, step by system). Medium, before | after (5c322c3): R 0.4 2448k | 1798k triangles, 499 | 465 calls; R 2 1913k | 1432k, 451 | 410; R 8 2659k | 1959k, 547 | 466; R 20 2826k | 2343k, 502 | 470; R 70 2747k | 2486k, 521 | 473. High, triangles: 2509 | 1844, 1954 | 1466, 2730 | 2026, 2777 | 2363, 2741 | 2488 k. Step in ms: 5.3 | 4.6, 4.4 | 3.0, 7.7 | 7.0, 11.7 | 7.7, 18.0 | 11.8 (one run). Objects allocated 50 to 70 % fewer (one run).
