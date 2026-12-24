@@ -4,7 +4,13 @@ using System.Collections.Generic;
 namespace Deepmaw.Core;
 
 /// <summary>What happened in a step. The engine side turns these into sound, effects and shaking; rules never call the engine.</summary>
-public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death }
+public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death, Unlock,
+    /* fight (core/Combat): Size is the strength in metres of the one who does it */ Blow, Clash, Tear, Down, Up, Sweep, Ray, Throw, Free, Miss, Dash, Quake, Charge, Blast, Fizzle,
+    /* a body pushed a tree over (Food.Felled) */ Fell,
+    /* the army (core/Combat/Army.cs): Actor is the index in Army.Units, Target the monster. Impact: Size is the radius of the blast */ Siren, Shot, Impact, Wreck,
+    /* online: a thing that seemed eaten is still there */ Back,
+    /* a smaller one is seized before it is swallowed: Actor has it, Target struggles; if it gets away: Free */ Seize,
+    /* hunters of the sea (core/Combat/Hunters.cs): Actor is the index in Hunters.All, Size its length. Seen first, about to come, has bitten, beaten or eaten */ Fin, Lunge, Maul, Beaten }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 
@@ -13,19 +19,30 @@ public sealed class World
 {
     public const float Dt = 1f / 60f;
     public readonly Island Island;
+    public readonly Sea Sea;
     public readonly Food Food;
     public readonly List<Monster> Monsters = new();
     /// <summary>Lanes add their own systems here (people, traffic, police, buildings, story); they run in this order after the monsters.</summary>
     public readonly List<ISystem> Systems = new();
     /// <summary>What stands in the way of a body; the city sets it.</summary>
     public IObstacles Obstacles;
+    /// <summary>Set by Scatter.Fill; null in tests of a bare island.</summary>
+    public Town Town; public Crowd Crowd; public Breaking Breaking;
     /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>
     public readonly List<SimEvent> Events = new(256);
     public readonly Rng Rng;
     public float Time { get; private set; }
     public long Tick { get; private set; }
 
-    public World(uint seed, float islandRadius = 560) { Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Food = new Food(Island.Half); }
+    /// <summary>The choices this match was started with, and the rules that judge it (null without rules).</summary>
+    public readonly MatchSetup Setup; public Modes.Match Match;
+    /// <summary>The sea and the islands beyond the first one; null: none.</summary>
+    public Isles Isles;
+    /// <summary>The reefs of the first island; null: none (core/Sea).</summary>
+    public Reef Reef;
+
+    public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; }
+    public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }
 
     public Monster Add(Monster m) { m.Id = Monsters.Count; Monsters.Add(m); m.Y = m.PrevY = MathF.Max(Island.HeightAt(m.X, m.Z), -0.72f * m.R); return m; }
 
@@ -35,7 +52,9 @@ public sealed class World
         for (int i = 0; i < Monsters.Count; i++) if (Monsters[i].Alive) Monsters[i].Step(this, Dt);
         for (int i = 0; i < Systems.Count; i++) Systems[i].Step(this, Dt);
     }
-    public void Emit(EventKind k, float x, float y, float z, float size, int actor, int target = -1) { if (Events.Count < 4096) Events.Add(new SimEvent(k, x, y, z, size, actor, target)); }
+    /// <summary>Online guest: the clock follows the host's (ships sail by it); the guest never calls Step.</summary>
+    public void At(long tick) { Tick = tick; Time = tick * Dt; }
+    public void Emit(EventKind k, float x, float y, float z, float size, int actor, int target = -1) { if (k == EventKind.Death && target >= 0 && target < Monsters.Count) Monsters[target].Frenzy?.Swallowed(); if (Events.Count < 4096) Events.Add(new SimEvent(k, x, y, z, size, actor, target)); }
 }
 
 public interface ISystem { void Step(World w, float dt); }

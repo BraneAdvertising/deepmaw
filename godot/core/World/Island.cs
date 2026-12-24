@@ -7,6 +7,9 @@ namespace Deepmaw.Core;
 public sealed class Island
 {
     public const float Sea = 0, Plate = 4;
+    public readonly uint Seed;
+    /// <summary>The islands around this one (core/Scale/Isles.cs); null: open sea without end.</summary>
+    public Isles Beyond;
     public readonly float R0, Half, Cell; public readonly int N;
     public readonly float HarbourAngle;
     public readonly float[] H;
@@ -14,7 +17,7 @@ public sealed class Island
 
     public Island(uint seed, float r0, float cell = 4)
     {
-        R0 = r0; Cell = cell; Half = MathF.Ceiling(r0 * 1.75f / cell) * cell; N = (int)(2 * Half / cell) + 1;
+        Seed = seed; R0 = r0; Cell = cell; Half = MathF.Ceiling(r0 * 1.75f / cell) * cell; N = (int)(2 * Half / cell) + 1;
         noise = new Noise(seed); var r = new Rng(seed + 77); ph1 = r.Range(0, Num.Tau); ph2 = r.Range(0, Num.Tau); HarbourAngle = r.Range(0, Num.Tau);
         for (int i = 0; i < coast.Length; i++) coast[i] = CoastRaw(i * Num.Tau / (coast.Length - 1));
         H = new float[N * N];
@@ -29,7 +32,7 @@ public sealed class Island
         return Num.Lerp(coast[i], coast[i + 1], f - i);
     }
     /// <summary>Metres to the waterline: positive on land, negative at sea.</summary>
-    public float Inland(float x, float z) => CoastAt(MathF.Atan2(z, x)) - MathF.Sqrt(x * x + z * z);
+    public float Inland(float x, float z) => Beyond is { HomeThere: false } ? -1e5f : CoastAt(MathF.Atan2(z, x)) - MathF.Sqrt(x * x + z * z);
     /// <summary>1 inside the harbour valley, 0 outside.</summary>
     public float Harbour(float th) => 1 - Num.Smooth(0.14f, 0.3f, MathF.Abs(Num.AngDiff(HarbourAngle, th)));
 
@@ -55,6 +58,7 @@ public sealed class Island
     public float HeightAt(float x, float z)
     {
         float fx = (x + Half) / Cell, fz = (z + Half) / Cell;
+        if (Beyond != null && (!(fx >= 0 && fz >= 0 && fx < N - 1 && fz < N - 1) || !Beyond.HomeThere)) return Beyond.HeightAt(x, z);
         if (!(fx >= 0 && fz >= 0 && fx < N - 1 && fz < N - 1)) return -SeaDepth(MathF.Max(0, MathF.Sqrt(x * x + z * z) - R0));
         int i = (int)fx, j = (int)fz, k = j * N + i; fx -= i; fz -= j;
         return Num.Lerp(Num.Lerp(H[k], H[k + 1], fx), Num.Lerp(H[k + N], H[k + N + 1], fx), fz);

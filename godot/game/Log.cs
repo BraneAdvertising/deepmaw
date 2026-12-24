@@ -1,0 +1,22 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>The engine writes everything printed, warnings and errors to user://logs/deepmaw.log and keeps the last five. This adds what is needed to read such a file: which build on which machine, and errors that would otherwise end the program silently. Nothing in it names the player.</summary>
+public static class Log
+{
+    static bool begun;
+    public static string Build => FileAccess.FileExists("res://build.txt") ? FileAccess.GetFileAsString("res://build.txt").Trim() : "not packed";
+    public static IEnumerable<string> Machine()
+    {
+        yield return $"DEEPMAW {ProjectSettings.GetSetting("application/config/version")} ({Build})"; yield return $"{OS.GetDistributionName()} {OS.GetVersion()}, {OS.GetProcessorName().Trim()}, {OS.GetProcessorCount()} threads, {(long)OS.GetMemoryInfo()["physical"] / 1073741824.0:F0} GB";
+        var w = DisplayServer.WindowGetSize(); yield return $"{RenderingServer.GetVideoAdapterName()}, {RenderingServer.GetVideoAdapterApiVersion()}, {string.Join(' ', OS.GetVideoAdapterDriverInfo())}, window {w.X} x {w.Y}, screen {DisplayServer.ScreenGetRefreshRate():F0} Hz";
+    }
+    public static void Begin()
+    {
+        if (begun) return; begun = true; foreach (var s in Machine()) GD.Print(s);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => GD.PrintErr("END " + e.ExceptionObject); System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) => { GD.PrintErr("TASK " + e.Exception); e.SetObserved(); };
+    }
+}

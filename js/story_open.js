@@ -43,12 +43,7 @@ const orb = (at, o, up, fov) => ({ at, orbit: o, look: { at, off: [0, up, 0] }, 
 
 /* ---------------------------------------------------------------- the chapters. Each returns [{ from, to, n: how many of the narrator's lines, title: the chapter's name on this shot, min: seconds, ...cine }] */
 const OPEN = {
-  /** the empty beach the morning after nothing happened, then the water's edge */
-  spawn(K) {
-    const { S } = K; return [
-      { from: key(S(110, 70, 16), S(-40, -30, 4), 46), to: key(S(90, 46, 9), S(-40, -30, 4), 42), n: 2, title: true },
-      { from: key(S(9, 5, 1.5), S(0, 0, 0.1), 40), to: key(S(3, 2, 0.6), S(0, 0, 0.1), 34), n: 1 }];
-  },
+  /* chapter 1 has none: the newsreel is its opening */
   /** a holiday beach at sunset, seen from the dunes, along the sand, and then from the water */
   beach(K) {
     const { S } = K; return [
@@ -152,8 +147,5 @@ export function openShots(st) {
     const mine = s.text || lines.slice(k, i === L.length - 1 ? undefined : k + s.n); k += s.n || 0; const q = mine.length ? track(vo, i ? 0.35 : 0.8, mine) : null;
     return Object.assign({ ease: 'sine', occlude: false, timeScale: 1 }, s, { dur: cut(q ? q.end + 0.25 : 3, s.min || (i ? 2.4 : 3.8), 14), cam: { from: s.from, to: s.to }, on: [...(i ? [] : [{ t: 0, do: 'fade', to: 'black', alpha: 1, dur: 0.01 }, { t: 0.04, do: 'fade', to: 'none', dur: 0.9 }]), ...(s.title ? [card] : []), ...(q ? q.on : []), ...(s.on || [])] });
   });
-  /* nobody eats, hunts or shoots at the hero while the introduction runs: it would cost the player who watches it. (Chapter 7's hunter waits by itself, js/story_deep.js) */
-  const held = []; if (!st.deep) for (const m of g.monsters) if (!m.isPlayer && m.brain) { held.push([m, m.brain]); m.brain = null; m.invuln = Math.max(m.invuln || 0, 99); /* the army shoots at them too */ m.in.x = m.in.z = 0; m.in.bite = m.in.breath = false; }
-  const P = g.player, T = shots.reduce((a, s) => a + s.dur, 0) + 16; P.invuln = Math.max(P.invuln || 0, T);
-  return { shots, onEnd: () => { for (const [m, b] of held) { if (!m.brain) m.brain = b; m.invuln = Math.min(m.invuln || 0, 1.5); } P.invuln = Math.min(P.invuln || 0, 1.5); } };
+  return { shots };   /* the rivals wait while it runs: Story.holdRivals */
 }

@@ -7,7 +7,9 @@ namespace Deepmaw;
 /// <summary>Mouse, keys and gamepad become one Command. Actions live in Godot's input map, so the settings screen can change them.</summary>
 public partial class Controls : Node
 {
-    readonly ChaseCamera camera; Vector2 mouse;
+    readonly ChaseCamera camera; Vector2 mouse; readonly System.Collections.Generic.Dictionary<string, ulong> press = new();
+    /// <summary>A press lasts a few pictures: at 144 a second not every picture has a step of the rules. The rules take it once.</summary>
+    bool Press(string a) { if (!InputMap.HasAction(a)) return false; ulong now = Time.GetTicksMsec(); if (Input.IsActionJustPressed(a)) press[a] = now + 50; return press.TryGetValue(a, out var end) && now < end; }
     public float MouseSpeed = 0.0026f, StickSpeed = 2.6f; public bool InvertY;
     public Controls() { }
     public Controls(ChaseCamera c) { camera = c; }
@@ -17,8 +19,8 @@ public partial class Controls : Node
         ProcessPriority = -10;
         Axis("left", JoyAxis.LeftX, -1, Key.A, Key.Left); Axis("right", JoyAxis.LeftX, 1, Key.D, Key.Right); Axis("forward", JoyAxis.LeftY, -1, Key.W, Key.Up); Axis("back", JoyAxis.LeftY, 1, Key.S, Key.Down);
         Axis("look_left", JoyAxis.RightX, -1); Axis("look_right", JoyAxis.RightX, 1); Axis("look_up", JoyAxis.RightY, -1); Axis("look_down", JoyAxis.RightY, 1);
-        Button("jump", JoyButton.A, 0, Key.Space); Button("run", JoyButton.LeftStick, 0, Key.Shift); Button("bite", JoyButton.X, MouseButton.Left); Button("sweep", JoyButton.B, 0, Key.Q);
-        Button("guard", JoyButton.LeftShoulder, 0, Key.F); Button("breath", JoyButton.RightShoulder, MouseButton.Right); Button("zoom_in", JoyButton.DpadUp, MouseButton.WheelUp); Button("zoom_out", JoyButton.DpadDown, MouseButton.WheelDown); Button("pause", JoyButton.Start, 0, Key.Escape);
+        Button("jump", JoyButton.A, 0, Key.Space); Button("run", JoyButton.LeftStick, 0, Key.Shift); Button("bite", JoyButton.X, MouseButton.Left); Button("sweep", JoyButton.B, 0, Key.E);
+        Button("guard", JoyButton.LeftShoulder, 0, Key.G); Button("breath", JoyButton.RightShoulder, MouseButton.Right, Key.F); Button("zoom_in", JoyButton.DpadUp, MouseButton.WheelUp); Button("zoom_out", JoyButton.DpadDown, MouseButton.WheelDown); Button("pause", JoyButton.Start, 0, Key.Escape);
         if (Main.Arg("shot") == null) Input.MouseMode = Input.MouseModeEnum.Captured;
     }
     static void Add(string a, InputEvent e) { if (!InputMap.HasAction(a)) InputMap.AddAction(a, 0.2f); InputMap.ActionAddEvent(a, e); }
@@ -42,7 +44,7 @@ public partial class Controls : Node
         return new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
-            Run = Input.IsActionPressed("run"), Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite"), Sweep = Input.IsActionPressed("sweep"), Breath = Input.IsActionPressed("breath"), Guard = Input.IsActionPressed("guard"),
+            Run = Ui.UiSettings.Held("run"), Dash = Press("run"), Stomp = Press("jump"), Atomic = Press("atomic"), Up = Input.IsActionPressed("jump"), Down = InputMap.HasAction("dive") && Ui.UiSettings.Held("dive"), Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite") && (!Ui.UiSettings.HoldToTap || Time.GetTicksMsec() % 180 < 60), Sweep = Input.IsActionPressed("sweep"), Breath = Ui.UiSettings.Held("breath"), Guard = Ui.UiSettings.Held("guard"),
         };
     }
 }
