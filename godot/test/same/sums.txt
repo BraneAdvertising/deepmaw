@@ -3,6 +3,6 @@ c1a1076233ed888a waves
 606b976601b62cf4 houses
 f76c326b9e98fea3 things
 0000000061311679 list for a match
-4144ce76d2cdb7e7 match after 40 s, 5 houses hit
-f4b0c3caa761aa94 match after 80 s, 5 houses hit
-254a8399077507a2 match after 120 s, 8 houses hit
+e972662fd4bfd754 match after 40 s, 5 houses hit
+b2d1bc8f7eec53ba match after 80 s, 5 houses hit
+3d10937c72bc85de match after 120 s, 11 houses hit
