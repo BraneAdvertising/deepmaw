@@ -28,9 +28,11 @@ public sealed class World
     /// <summary>What stands in the way of a body; the city sets it.</summary>
     public IObstacles Obstacles;
     /// <summary>Set by Scatter.Fill; null in tests of a bare island.</summary>
-    public Town Town; public Crowd Crowd; public Furniture Furniture; public Breaking Breaking;
+    public Town Town; public Crowd Crowd; public Furniture Furniture; public Poles Poles; public Breaking Breaking;
     /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>
     public readonly List<SimEvent> Events = new(256);
+    /// <summary>Where in Events this step begins: systems read from here what has just happened.</summary>
+    public int Fresh { get; private set; }
     public readonly Rng Rng;
     public float Time { get; private set; }
     public long Tick { get; private set; }
@@ -45,6 +47,8 @@ public sealed class World
     public Reef Reef;
     /// <summary>The animals of the sea round the first island; null: none (core/Sea).</summary>
     public SeaLife Life;
+    /// <summary>The small animals of the beach that run from feet (core/World/Scurry.cs).</summary>
+    public Scurry Crabs;
     /// <summary>Wrecks and bones on its bed.</summary>
     public Wrecks Wrecks;
 
@@ -55,7 +59,7 @@ public sealed class World
 
     public void Step()
     {
-        Tick++; Time += Dt;
+        Tick++; Time += Dt; Fresh = Events.Count;
         for (int i = 0; i < Monsters.Count; i++) if (Monsters[i].Alive) Monsters[i].Step(this, Dt);
         for (int i = 0; i < Systems.Count; i++) Systems[i].Step(this, Dt);
     }
