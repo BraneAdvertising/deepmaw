@@ -4454,3 +4454,11 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 **Tests:** city 31, core 278, scale 17, net_houses 44, net_giants 84 passed, 0 failed. same: "houses", "things" and "list for a match" stored anew (harbours are new food), the matches unchanged. story, fight, modes, net not run.
 **Not verified:** a real card; eating the harbour in play; the streets at the edge of steep ground on every island (four places on one island were looked at).
 **Open:** no street lamps; no people or cars yet (street lane).
+## 2026-12-24 Port, interface lane (h33/ui), second entry of the day: the frozen title, keyboard on the screen, small and large screens
+**Frozen title (serious):** the package of 4dddd942 stood still for good on the title, 6 of 6 starts with a prepared data folder. Stacks: seven pool workers wait for one mutex, the eighth and the main thread on conditions (the engine has no symbols, so no names of functions; that the eighth holds the mutex is inferred). The lead saw it in a package WITH the GodotSharp repair, so that is not the cure. Repair: game/Ui/Ahead.cs asks for two files at a time, the rest waits in a line. Package of dde1d655: 0 frozen in 6 starts of 64 to 200 s, and 2 of 2 in the new tools/port/title_check.sh, which game.sh runs at its end. Five starts with fresh folders: see below.
+**Keyboard on the screen:** game/Ui/Letters.cs, for the name and the friend's address (there is no room code in the game). With the gamepad only: A types, X deletes, Y space, Start done, B back.
+**Sizes:** "Size of text" has Auto (now the default): a step larger on a handheld screen, guessed from the screen's dots per inch or SteamDeck=1. Pictures of title, lobby, settings, match, story and keyboard at 1280 x 800 and 3840 x 2160: docs/art/port/ui_sizes.jpg (interface demo, not a running match).
+**Spoken lines on the goal list:** done in the first entry for every chapter (Subtitles.Below); docs/art/port/story_6.jpg is older.
+**Feast again, lamps at 0.05 (port/next a2174082):** 24 matches, median end R 34.7 without the sign to food, 45.0 with it; worst run 9.8 without, 33.6 with.
+**Tests:** interface demo all PASS (77 checks), PACKED PASS. Rule tests not run again after this merge.
+**Not verified:** a real handheld and what it says about its dots per inch; a real gamepad; Windows.

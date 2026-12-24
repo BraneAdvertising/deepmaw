@@ -44,3 +44,6 @@ ui.Say("Officer", "It is in the harbour.", 4); ui.ShowEnd(new EndResult { ... })
 - Signs: `core/Play/Lead.cs`. In a match `GameLink` shows "Food" (green) when the mass has grown by less than 10 % in 20 s and nothing else is asked for; it goes when the place is reached. In the story `StoryGame.Sign()` shows the nearest thing an open goal counts, and food when only growing is left. The coach explains both.
 - Credits: `CreditsPage.cs` shows `assets/credits.json`. After a change of LICENSES.md or docs/PORT_SOUND.md run `python3 -I tools/port/credits.py` (game.sh does it too; `godot/test` fails while a source is missing).
 - `Subtitles.Below`: a spoken line stands beside the list of goals when that reaches down to it.
+- On-screen keyboard: `Letters.For(field, screen, address)` behind a LineEdit; A on the field opens it, with the gamepad only.
+- Size: "Size of text" is Auto unless chosen. Auto is a step larger on a screen held in the hands (`UiSettings.Handheld`: under 15 cm high, or SteamDeck=1). Try it with `SteamDeck=1`.
+- `Ahead.cs` never has more than two files on their way: with a load on every thread of the engine the title froze for good. Do not ask for many files at once with `LoadThreadedRequest` anywhere. `tools/port/title_check.sh` looks for it in the package.
