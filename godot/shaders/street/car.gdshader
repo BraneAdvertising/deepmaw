@@ -1,10 +1,11 @@
 shader_type spatial;
+#include "../look/ball.gdshaderinc"
 // One of the vehicles (game/Street/CarShapes.cs). INSTANCE_CUSTOM: seed, flat (0..1), braking, coat (0 by number, 1 taxi, 2 white, 3 red) + 0.5 while the blue lights turn. CUSTOM0: r part, g tone.
 global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds (game/Look/Look.cs)
 varying flat vec4 inst; varying flat float part; varying flat float tone; varying vec3 lp; varying vec3 le; varying flat vec2 seat;
 const vec3 PAINT[10] = vec3[](vec3(0.66), vec3(0.014), vec3(0.15, 0.16, 0.17), vec3(0.34, 0.016, 0.018), vec3(0.018, 0.06, 0.2), vec3(0.42, 0.43, 0.44), vec3(0.03, 0.085, 0.07), vec3(0.3, 0.32, 0.34), vec3(0.09, 0.16, 0.24), vec3(0.3, 0.24, 0.16));
 const vec3 BAND[4] = vec3[](vec3(0.012, 0.03, 0.12), vec3(0.75, 0.2, 0.01), vec3(0.75, 0.6, 0.02), vec3(0.72));
-void vertex() { inst = INSTANCE_CUSTOM; part = CUSTOM0.r; tone = CUSTOM0.g; if (inst.y > 0.5) { float w = fract(sin(dot(floor(VERTEX * 2.5), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.y = VERTEX.y * 0.16 + w * 0.13; VERTEX.xz *= 1.12; NORMAL = normalize(NORMAL + vec3(w - 0.5, 0.4, 0.5 - w)); } lp = VERTEX; seat = CUSTOM0.ba; le = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; }
+void vertex() { inst = INSTANCE_CUSTOM; part = CUSTOM0.r; tone = CUSTOM0.g; if (inst.y > 0.5) { float w = fract(sin(dot(floor(VERTEX * 2.5), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.y = VERTEX.y * 0.16 + w * 0.13; VERTEX.xz *= 1.12; NORMAL = normalize(NORMAL + vec3(w - 0.5, 0.4, 0.5 - w)); } lp = VERTEX; seat = CUSTOM0.ba; le = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1, 1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 void fragment() {
 	int coat = int(inst.w), p = int(part + 0.5); float live = 1.0 - inst.y, turn = step(0.4, fract(inst.w)), r = 0.3, m = 0.0, s = 0.5; EMISSION = vec3(0.0);

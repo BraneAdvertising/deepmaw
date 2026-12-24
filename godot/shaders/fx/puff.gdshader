@@ -2,6 +2,7 @@ shader_type spatial;
 // Smoke, dust, steam, fire and blasts: one sheet, one draw call, sorted from far to near by game/Fx/Puffs.cs.
 // The three columns of the instance are not a matrix: (half width, half height, turn), (stretch along the movement, metres), (soft edge, floor height, light from fire beneath).
 render_mode blend_premul_alpha, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled, skip_vertex_transform;
+#include "../look/ball.gdshaderinc"
 uniform sampler2DArray sheet : filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 fire_low : source_color = vec3(1.0, 0.42, 0.10);
@@ -15,7 +16,7 @@ void vertex() {
 	vec3 a = MODEL_MATRIX[0].xyz, st = MODEL_MATRIX[1].xyz, c = MODEL_MATRIX[2].xyz, p = MODEL_MATRIX[3].xyz;
 	tint = COLOR; info = INSTANCE_CUSTOM;               // info: picture, its last picture or -1 to stay, heat, sheet
 	page = vec2(info.w, fract(info.x)); float n = floor(info.x); cell = cell_of(n, info.w); cell2 = cell_of(info.y < 0.0 ? n : info.y, info.w);
-	vec3 v = (VIEW_MATRIX * vec4(p, 1.0)).xyz; vec2 q = VERTEX.xy * 2.0 * a.xy; float s = sin(a.z), k = cos(a.z);
+	vec3 v = (VIEW_MATRIX * vec4(ball(p), 1.0)).xyz; vec2 q = VERTEX.xy * 2.0 * a.xy; float s = sin(a.z), k = cos(a.z);
 	vec3 sv = (VIEW_MATRIX * vec4(st, 0.0)).xyz; float sl = length(sv.xy);
 	if (sl > 1e-4) { vec2 u = sv.xy / sl; q.x += sign(VERTEX.x) * sl; q = u * q.x + vec2(-u.y, u.x) * q.y; turn = vec2(u.y, u.x); }
 	else { q = vec2(q.x * k - q.y * s, q.x * s + q.y * k); turn = vec2(s, k); }
