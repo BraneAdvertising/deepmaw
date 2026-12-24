@@ -25,7 +25,7 @@ void vertex() {
 	c += transpose(mat3(M)) * vec3(D.x, 0.0, D.y) / (sc * sc);
 	bool eye = PROJECTION_MATRIX[3][3] < 0.5;
 	seen = 1.0; if (eye && watched.y > -500.0) {   // leaves between the camera and the monster shrink away, or the player looks into a black crown; shadows keep them
-		vec3 from = CAMERA_POSITION_WORLD, L = watched.xyz - from, W = (M * vec4(c, 1.0)).xyz - from; float s = clamp(dot(W, L) / max(dot(L, L), 1e-4), 0.0, 0.85), r = 1.2 * watched.w + 0.8, f = smoothstep(0.8 * r, 1.6 * r, length(W - s * L)); if (card || bough) w *= f; else if (k > 0.9) c.xz *= f; else seen = f; }
+		vec3 from = CAMERA_POSITION_WORLD, L = watched.xyz - from, W = (M * vec4(c, 1.0)).xyz - from; float s = clamp(dot(W, L) / max(dot(L, L), 1e-4), 0.0, 0.85), r = 1.2 * watched.w + 0.8, f = smoothstep(0.8 * r, 1.6 * r, length(W - s * L)); if (card || bough) w *= f; else if (k > 0.9) c *= f; /* the dark core of a bush goes with its leaves */ else seen = f; }
 	if (card || bough) {
 		vec3 V = eye ? CAMERA_POSITION_WORLD - (M * vec4(c, 1.0)).xyz : INV_VIEW_MATRIX[2].xyz; V = normalize(transpose(mat3(M)) * V);
 		if (bough) { c.y += CUSTOM0.z * CUSTOM0.z * gust * 0.05 * length(c.xz) * sin(t * 1.7 + ph * 2.0 + n.x * 5.0 + c.y); vec3 T = normalize(vec3(rd.x, CUSTOM0.w, rd.y)), S = cross(T, V); S /= max(length(S), 0.12); float sd = abs(CUSTOM0.y) < 1e-3 ? 0.0 : sign(CUSTOM0.y);

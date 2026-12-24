@@ -5189,3 +5189,9 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - `shaders/plants/grass.gdshader`: blades close by are half as wide again; the normal is rounded across the flat blade and turns up again far off; neighbours within 1.7 m share a direction and a tone; darker at the foot, light through the tips. Wind in gusts and grass that lies down under the hero were there before.
 - Seen: before and after at three places, noon and 17.6 h: docs/art/port/grass_close.jpg. Triangles: the same mesh, 1.15 M and 1.36 M in the whole picture (before 1.15 and 1.39).
 - Not verified: frame time; night and storm with the new blades; a real card.
+
+## 2026-12-24 Port, land (branch h33/nature): leaves from photographs
+- Goal: the same message: trees and bushes from close by; the test lane had called the crowns flat paper shapes.
+- `tools/port/leaves.py` puts the twigs of `godot/assets/plants/leaves.png` together from photographed oak and beech leaves (ambientCG LeafSet016 and 024, CC0, entered in godot/LICENSES.md) instead of drawn ones, covering as many points as before (0.45 and 0.27), so that crowns keep their density; the bough of needles stays drawn. Shader, meshes and triangles are the same.
+- `shaders/plants/plant.gdshader`: the dark core of a bush goes with its leaves when they make way before the camera; it stood there as a black ellipse.
+- Seen: old beside new at full size at noon, the new ones at 17.6 h at R 0.4, 2, 10, 30: docs/art/port/leaves_close.jpg (left old, right new; below: evening). Not verified: fir from close by is as before; frame time; storm; a real card.
