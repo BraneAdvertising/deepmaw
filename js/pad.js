@@ -12,7 +12,7 @@ export const PAD_GLYPH = { roar: 'Y', dash: 'B', stomp: 'A', whirl: 'X', breath:
 const PRINT = { xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', LT: 'LT', RT: 'RT' }, sony: { A: '\u2715', B: '\u25cb', X: '\u25a1', Y: '\u25b3', LT: 'L2', RT: 'R2' }, nintendo: { A: 'B', B: 'A', X: 'Y', Y: 'X', LT: 'ZL', RT: 'ZR' } };
 export const padMake = (id) => (/054c|dualsense|dualshock|playstation|sony/i.test(id || '') ? 'sony' : /057e|nintendo|joy-?con|switch pro/i.test(id || '') ? 'nintendo' : 'xbox');
 const CAST = [[B.Y, 'roar'], [B.B, 'dash'], [B.A, 'stomp'], [B.X, 'whirl']];
-const OVERLAYS = ['dm-note' /* js/platform.js */, 'ctx-lost', 'help', 'end', 'pause', 'menu'];
+const OVERLAYS = ['dm-credits' /* js/credits.js */, 'dm-note' /* js/platform.js */, 'ctx-lost', 'help', 'end', 'pause', 'menu'];
 const FOCUSABLE = 'button, input[type=range], .linkbtn, [tabindex]:not([tabindex="-1"])';
 
 function stick(x, y) { const m = Math.hypot(x, y); if (m < DZ) return [0, 0]; const k = Math.min(1, (m - DZ) / (1 - DZ)) / m; return [x * k, y * k]; }
@@ -98,6 +98,7 @@ export class Pad {
     if (this.hit(B.A)) { if (!f) this.focus(items.find((e) => e.matches('.mode.on')) || items.find((e) => e.matches('.btn.pri')) || items[0]); /* STORY:pad */ else if (f.type !== 'range') f.click(); }
     if (this.hit(B.B)) {
       if (root.id === 'dm-note') { const b = root.querySelector('[data-back]'); if (b) b.click(); }
+      else if (root.id === 'dm-credits') root.querySelector('.btn').click();
       else if (root.id === 'help') root.classList.add('hidden');
       else if (root.id === 'pause') { const r = document.getElementById('p-resume'); if (r) r.click(); }
       else if (root.id === 'menu') { const bk = root.querySelector('.mn-view:not(.hidden) .mn-back'); if (bk) bk.click(); }   /* the title screen: B goes back one view */

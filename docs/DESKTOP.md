@@ -13,7 +13,7 @@ For playtests use `DEEPMAW with all chapters.cmd` in the same folder: every stor
 
 **From the source folder:** install Node.js 22 or newer from nodejs.org, then double-click `desktop\play-from-source.cmd`. The first start downloads Electron (about 130 MB).
 
-Keys of the app: **F11** or **Alt+Enter** full screen / window. **Quit** is on the title screen.
+Keys of the app: **F11** or **Alt+Enter** full screen / window. **F12** saves a picture to Pictures / DEEPMAW. **Quit** is on the title screen and in the pause menu.
 
 **Take the browser save along:** in the browser version (beta for now) open Settings, press *Copy my save for the PC app*; in the app open Settings, press *Bring my save from the browser*, then *Paste it*.
 
@@ -43,7 +43,7 @@ Sizes (round 33): game files 191 MB (models 144, sounds 44), Windows folder 500 
 | Sound | browsers wait for a click | starts by itself, also for a player with only a gamepad |
 | Loss of focus | the game pauses on `blur`; not if the focus went while a world was loading | pauses in both cases and goes silent |
 | `navigator.clipboard`, `wakeLock`, vibration | optional everywhere | clipboard for the save; the app keeps the screen awake while it has the focus |
-| `meta name="claude:search"` in `index.html` | text for claude.ai's search | unused. It compares the game with another company's title: take it out of a store build |
+| `meta name="claude:search"` in `index.html` | text for claude.ai's search | taken out when the app is packed |
 | Address flags (`?beta=1`, `?q=`, `?tier=`...) | for tests | cannot be typed in the app; `--beta` on the command line sets that one |
 
 **The platform layer is `js/platform.js`.** It runs before `js/main.js`. Without `window.dmDesktop` (every web page) it does nothing, except in the beta, where it adds the *Copy my save for the PC app* link to Settings. `js/channel.js` decides that, as for the other beta features.

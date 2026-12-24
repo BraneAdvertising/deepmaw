@@ -7,6 +7,8 @@
 //       - pauses a game that has lost the focus while it was loading, and starts the title music without a click.
 // The game's modules must not depend on this file: it only reaches into them through window.__dm (the Game) and the page's own elements.
 import { BETA } from './channel.js';
+import { cardLevel } from './device.js';
+import { openCredits } from './credits.js';
 
 const $ = (id) => document.getElementById(id);
 export const D = typeof window !== 'undefined' ? window.dmDesktop || null : null;
@@ -65,6 +67,12 @@ function saves() {
   P.removeItem = function (k) { if (this === localStorage && inSave(k)) D.save(String(k), null); return rem.call(this, k); };
   P.clear = function () { if (this === localStorage) for (const k in mine()) D.save(k, null); return clr.call(this); };
   here = mine(); if (here.dm_story) progress('dm_story', here.dm_story); return state === 'damaged' && Object.keys(here).length ? 'recovered' : state;
+}
+/** until the player picks a graphics level, it follows the graphics card (js/device.js cardLevel). Before main.js reads the settings; the drawing surface is only there to ask for the card's name */
+function firstLevel() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('dm_settings') || '{}') || {}; } catch (e) { /* the game's defaults */ } if (o.qSet) return;
+  let n = ''; try { const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); if (!gl) return; const x = gl.getExtension('WEBGL_debug_renderer_info'); n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } catch (e) { return; }
+  const q = cardLevel(n, screen.width * screen.height * (window.devicePixelRatio || 1) ** 2); if (q && q !== o.q) { o.q = q; localStorage.setItem('dm_settings', JSON.stringify(o)); }
 }
 /** story progress -> achievements of a store (today: none listens, desktop/src/services.js) */
 function progress(k, v) { if (k !== 'dm_story') return; try { for (const id of JSON.parse(v).done || []) D.achieve('chapter_' + id); } catch (e) { /* not a story record */ } }
@@ -137,10 +145,14 @@ function desktop(saveState) {
     if (t) t.textContent = 'DEEPMAW could not start its 3D picture on this computer.'; D.gpu('no WebGL 2');
     note('NO 3D GRAPHICS', 'DEEPMAW needs a graphics card with WebGL 2 (any card from about 2012 on) and a working driver.\n\nInstall the newest driver from the maker of your graphics card (NVIDIA, AMD or Intel), restart the computer and try again.', [['Quit', D.quit]]); return;
   }
-  for (const id of ['m-win', 'p-win']) { const e = $(id); if (e) (e.closest('.mn-row') || e).style.display = 'none'; if (e && e.previousElementSibling && !e.closest('.mn-row')) e.previousElementSibling.style.display = 'none'; }   /* the page's own full screen switch: Display does that here */
+  for (const id of ['m-win', 'p-win']) { const e = $(id); if (e) (e.closest('.mn-row') || e).style.display = 'none'; }   /* the page's own full screen switch: Display does that here */
   settings(g);
   const quit = document.createElement('button'); quit.type = 'button'; quit.id = 'dm-quit'; quit.className = 'mn-item mn-sm'; quit.innerHTML = '<b>Quit</b>'; quit.addEventListener('click', D.quit); $('mv-main').appendChild(quit);
-  link('m-save-bring', 'Bring my save from the browser', importSave); link('m-save-old', 'Older saves', olderSaves);
+  link('m-save-bring', 'Bring my save from the browser', importSave); link('m-save-old', 'Older saves', olderSaves); link('m-credits', 'Credits and licences', () => openCredits(D));
+  /* out of a running game to the desktop in two presses */
+  { const q = $('p-quit'); if (q) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'p-dm-quit'; b.textContent = 'Quit game'; b.addEventListener('click', () => note('QUIT THE GAME?', g.story ? 'The story goes on from the last checkpoint, or from the start of this chapter.' : 'This match ends here.', [['Quit', D.quit], ['Keep playing']])); q.after(b); } }
+  /* F12: the app has saved a picture */
+  { let el = null, t = 0; D.onShot((ok) => { if (!el) { el = document.createElement('div'); el.id = 'dm-shot'; el.style.cssText = 'position:fixed;right:18px;top:18px;z-index:90;padding:8px 14px;border-radius:8px;background:rgba(10,14,18,.86);color:#fff4d8;font:700 15px/1.3 inherit;pointer-events:none'; document.body.appendChild(el); } el.textContent = ok ? 'Picture saved in Pictures / DEEPMAW' : 'The picture could not be saved'; el.style.display = ''; clearTimeout(t); t = setTimeout(() => { el.style.display = 'none'; }, 2500); }); }
   /* online play needs the web page's room service: say so in place of the modes (js/net.js refuses at once as well) */
   { const s = document.querySelector('#mv-main [data-go="together"] span'), l = $('modes-net'), n = document.querySelector('#mv-together .mn-note'); if (s) s.textContent = 'Online play is not in this version yet'; if (l) l.classList.add('hidden'); if (n) n.textContent = 'Playing with a friend is not in the PC version yet. It works in the browser version of DEEPMAW.'; }
   /* the graphics card */
@@ -168,5 +180,5 @@ function desktop(saveState) {
   D.onPause(() => { if (g.state === 'play' && !g.paused) g.setPaused(true); });
 }
 
-if (D) { let s = 'ok'; if (D.boot.news && D.boot.news.file) try { const t = localStorage.getItem('dm_blackbox'); if (t) D.record(t); } catch (e) { /* nothing recorded */ } try { s = saves(); } catch (e) { console.error('save file', e); } addEventListener('DOMContentLoaded', () => { try { desktop(s); } catch (e) { console.error('platform', e); } }); }
+if (D) { let s = 'ok'; if (D.boot.news && D.boot.news.file) try { const t = localStorage.getItem('dm_blackbox'); if (t) D.record(t); } catch (e) { /* nothing recorded */ } try { s = saves(); } catch (e) { console.error('save file', e); } try { firstLevel(); } catch (e) { console.warn('graphics level', e); } addEventListener('DOMContentLoaded', () => { try { desktop(s); } catch (e) { console.error('platform', e); } }); }
 else if (BETA && typeof document !== 'undefined') { try { web(); } catch (e) { console.warn('platform', e); } }

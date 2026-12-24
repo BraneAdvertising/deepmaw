@@ -6,7 +6,7 @@
 const { app, BrowserWindow, Menu, protocol, session, ipcMain, screen, clipboard, dialog, powerSaveBlocker, shell, crashReporter } = require('electron');
 const fs = require('fs'), path = require('path');
 const { SaveFile } = require('./savefile'), { ORIGIN, handler } = require('./serve'), services = require('./services');
-const { CrashWatch } = require('./crash'), monitors = require('./displays');
+const { CrashWatch, stamp } = require('./crash'), monitors = require('./displays');
 
 const cl = app.commandLine, TEST = cl.hasSwitch('dm-test'), DEV = !app.isPackaged;
 const GAME = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.join(__dirname, '..', '..');
@@ -86,6 +86,7 @@ function createWindow() {
   const stay = (e, url) => { let ok = false; try { const u = new URL(url || e.url); ok = u.protocol === 'app:' && u.host === 'localhost' && u.pathname === '/index.html'; } catch (x) { /* not an address */ } if (!ok) { e.preventDefault(); log('navigation refused'); } };
   wc.on('will-navigate', stay); wc.on('will-redirect', stay); wc.on('will-attach-webview', (e) => e.preventDefault());
   wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && !i.isAutoRepeat && (i.key === 'F11' || (i.key === 'Enter' && i.alt))) { e.preventDefault(); setMode(disp.mode === 'full' ? 'window' : 'full'); } });
+  wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && !i.isAutoRepeat && i.key === 'F12' && store.name === 'none') { e.preventDefault(); picture(); } });   // a store's own overlay has the same key
   wc.on('console-message', (d) => { if (d.level === 'error') log('page ' + d.message + ' ' + (d.sourceId || '') + ':' + (d.lineNumber || 0)); });
   /* the game's own process ended: the first time it starts again by itself (a player with a gamepad cannot press a system dialog) and says so on the title screen; again within three minutes: ask */
   wc.on('render-process-gone', (e, d) => {
@@ -113,6 +114,13 @@ const address = () => { const q = [...(cl.hasSwitch('beta') ? ['beta=1'] : []), 
 function goSafe() { safe = true; own = own || { mode: disp.mode, scale: disp.scale }; disp.mode = 'window'; disp.scale = 0.55; log('safe start'); }
 function restart(gentle) { if (gentle) { goSafe(); if (win.isFullScreen()) win.setFullScreen(false); } busy = false; win.loadURL(address()); }
 
+/** the picture on the screen, as a PNG in the player's Pictures folder */
+let shooting = false; async function picture() {
+  if (shooting || !win) return; shooting = true;
+  try { const img = await win.webContents.capturePage(), d = cl.hasSwitch('dm-data') ? path.join(DATA, 'pictures') : path.join(app.getPath('pictures'), 'DEEPMAW'); if (img.isEmpty()) throw new Error('empty'); fs.mkdirSync(d, { recursive: true }); let f = path.join(d, `DEEPMAW ${stamp()}.png`); for (let i = 2; fs.existsSync(f); i++) f = path.join(d, `DEEPMAW ${stamp()} ${i}.png`); await fs.promises.writeFile(f, img.toPNG()); tell('dm:shot', true); }
+  catch (e) { log('picture not saved: ' + e.message); tell('dm:shot', false); } finally { shooting = false; }
+}
+
 // ---------------- what the page may ask for
 const mine = (e) => !!(win && e.sender === win.webContents && e.senderFrame && e.senderFrame.url.startsWith(ORIGIN + '/'));
 ipcMain.on('dm:boot', (e) => { if (!mine(e)) { e.returnValue = null; return; } if (!bootSave) bootSave = save.load(); e.returnValue = { save: { state: bootSave.state, data: { ...save.data } }, display: state(), version: app.getVersion(), news, safe }; bootSave.state = 'ok'; news = null; });   // a reload gets the save as it is now, without the warning again
@@ -120,6 +128,7 @@ ipcMain.on('dm:save', (e, k, v) => { if (mine(e)) save.set(k, v === null ? null 
 ipcMain.handle('dm:keep-copy', (e) => { if (!mine(e)) return false; save.flush(); save.keepNow(); return save.keepCopy('save.before-import.json'); });
 ipcMain.handle('dm:older', (e, name) => { if (!mine(e)) return null; save.flush(); return typeof name === 'string' ? save.olderData(name) : save.older(); });
 ipcMain.on('dm:folder', (e, what) => { if (!mine(e)) return; const f = what === 'crash' ? crash.file : path.join(DATA, 'saves', 'save.json'); if (f && fs.existsSync(f)) shell.showItemInFolder(f); else shell.openPath(DATA); });
+ipcMain.on('dm:licences', (e) => { if (!mine(e)) return; const f = path.join(path.dirname(process.execPath), 'LICENSES.chromium.html'); if (fs.existsSync(f)) shell.showItemInFolder(f); });
 ipcMain.on('dm:record', (e, text) => { if (mine(e) && typeof text === 'string') crash.record(text); });
 ipcMain.on('dm:monitor', (e, id) => { if (!mine(e)) return; const d = screen.getAllDisplays().find((x) => x.id === id); if (!d) return; disp.monitor = monitors.remember(d); saveDisp(); if (here().id !== d.id || disp.mode === 'full') moveTo(d); });
 ipcMain.on('dm:display', (e, o) => { if (!mine(e)) return; const c = clean(o), mode = c.mode; delete c.mode; if (own && c.scale) delete own.scale; Object.assign(disp, c); if (mode && mode !== disp.mode) setMode(mode); else saveDisp(); });
