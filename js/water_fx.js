@@ -238,7 +238,7 @@ export class WaterFX {
       } else { o.idleT -= dt; if (o.idleT <= 0) { o.idleT = 1.4 + Math.random() * 1.2; this.ripple(m.x, m.z, R * 0.55); } }
       if (m.whirlT > 0 && Math.random() < dt * 30) { const a = Math.random() * 6.2832; this.spray(m.x + Math.cos(a) * R * 1.15, m.z + Math.sin(a) * R * 1.15, R * 0.5, 2, 1, Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5); if (Math.random() < 0.3) this.ripple(m.x, m.z, R * 1.1); }
     }
-    for (let i = n * 4; i < A.length; i++) { A[i] = 0; V[i] = 0; } U.uMonN.value = n;
+    for (let i = n * 4; i < A.length; i++) { A[i] = 0; V[i] = 0; } U.uMonN.value = n; if (U.uTB) { /* SEA: a circle round everything that stirs the water: outside it the shader skips all of it */ const B = U.uTB.value, Rp = U.uRip.value, tt = U.uTime.value; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i++) { const r = A[i * 4 + 2] * 16; x0 = Math.min(x0, A[i * 4] - r); x1 = Math.max(x1, A[i * 4] + r); z0 = Math.min(z0, A[i * 4 + 1] - r); z1 = Math.max(z1, A[i * 4 + 1] + r); } for (let i = 0; i < U.uRipN.value; i++) { const sz = Rp[i * 4 + 3], age = tt - Rp[i * 4 + 2]; if (!(sz > 0) || age > 4) continue; const r = sz * 12; x0 = Math.min(x0, Rp[i * 4] - r); x1 = Math.max(x1, Rp[i * 4] + r); z0 = Math.min(z0, Rp[i * 4 + 1] - r); z1 = Math.max(z1, Rp[i * 4 + 1] + r); } if (x1 > x0) B.set(0.5 * (x0 + x1), 0.5 * (z0 + z1), 0.5 * Math.hypot(x1 - x0, z1 - z0)); else B.set(0, 0, 0); }
     if (this.mem.size > 12) for (const m of this.mem.keys()) if (!m.alive) this.mem.delete(m);
     this.track(dt);
     // ---- the spray mesh: its clock, the light and fog it is seen in ----

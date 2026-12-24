@@ -25,6 +25,8 @@ export function* sandTile(lite) {
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = lite ? 2 : 6; t.needsUpdate = true; return (TILE = t);
 }
 
+/** on the beach the ground's own grit is not worked out: the sand has its own (js/world.js, after addGrit) */
+export const sandGrit = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('float dmGr = dmGrit( vDmGW.xz, dmGc );', 'float dmGr = 0.0; dmGc = 0.0; if ( uSandK < 0.5 || vSandW.y > 1.1 || vSandW.y < -7.0 ) dmGr = dmGrit( vDmGW.xz, dmGc );'); };
 /** the ground's shader (terrain material, js/world.js buildTerrainGen): S the Shore, S.beach made by Beach.make */
 export function sandShader(sh, S) {
   const B = S.beach; Object.assign(sh.uniforms, { uFoam: S.U.uFoam, uSfT: S.U.uSfT, uSandN: B.tile, uTrk: B.map, uTrkA: B.A, uTrkB: B.B, uSandK: S.sandK, uSandT: S.sandT, uSandD: B.dim });
@@ -35,7 +37,13 @@ varying vec3 vSandW; uniform sampler2D uFoam, uSandN, uTrk; uniform highp sample
 float sandC( vec2 p ) { float r = length( p ), f = ( atan( p.y, p.x ) * ${(1 / TAU).toFixed(12)} + 0.5 ) * ${(NT - 1).toFixed(1)}, k = floor( f ); int i = int( k ); vec4 a = texelFetch( uSfT, ivec2( i, 0 ), 0 ), b = texelFetch( uSfT, ivec2( min( i + 1, ${NT - 1} ), 0 ), 0 ); vec2 c = mix( a.xy, b.xy, f - k ); float g = c.y / max( r, 1. ); return ( r - c.x ) / sqrt( 1. + g * g ); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
 if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < smoothstep( -5., -12., vSandW.y ) ) discard;   /* seen from under water the sea life's own floor (just below) takes over: this mesh ends in steps at 18 m */
-{ vec2 p = vSandW.xz; vec2 p2 = mat2( 0.829, 0.559, -0.559, 0.829 ) * p, p3 = mat2( 0.292, 0.956, -0.956, 0.292 ) * p; vec3 a = 0.5 * ( texture2D( uFoam, p2 / 9.7 ).rgb + texture2D( uFoam, p3 / 23.1 ).rgb ); float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * smoothstep( -7.0, -1.0, y );
+{ vec2 p = vSandW.xz; vec2 p2 = mat2( 0.829, 0.559, -0.559, 0.829 ) * p, p3 = mat2( 0.292, 0.956, -0.956, 0.292 ) * p; 
+#ifdef DM_LITE
+ vec3 a = texture2D( uFoam, p2 / 13.7 ).rgb;
+#else
+ vec3 a = 0.5 * ( texture2D( uFoam, p2 / 9.7 ).rgb + texture2D( uFoam, p3 / 23.1 ).rgb );
+#endif
+ float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * ( uUw.x > 0. ? smoothstep( -7.0, -1.0, y ) : smoothstep( -2.6, -0.9, y ) /* from above, deeper sand is not to be told from the rest */ );
   if ( sandM > 0.002 ) {
   vec4 s1 = texture2D( uSandN, p2 / 2.6 ), s2 = texture2D( uSandN, p3 / 0.43 + 0.3 ); vec2 n1 = ( s1.rg - 0.5 ) * 1.8, n2 = ( s2.rg - 0.5 ) * 1.8; float ht = s1.b, g = s2.b, sp = s1.a, spv = s1.a;
 #ifndef DM_LITE
@@ -48,14 +56,16 @@ if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoor
   float lob = ( a.b - 0.5 ) * 5.5 + ( ht - 0.5 ) * 1.6; float damp = smoothstep( -8.6, -5.4, s + lob ) * 0.75; sandWet = max( damp, smoothstep( 0.1, -0.2, vSandW.y ) );
   vec3 q = mix( vec3( 0.40, 0.305, 0.195 ), vec3( 0.60, 0.485, 0.335 ), clamp( 0.45 * a.b + 0.55 * ht, 0., 1. ) ) * ( 0.80 + 0.36 * g ) * ( 0.82 + 0.36 * ht );
   /* the lines of the last two high waters: weed, and shell broken small */
-  vec2 wq = p3; vec4 wf = 0.55 * texture2D( uFoam, wq / 1.37 ) + 0.45 * texture2D( uFoam, wq.yx / 0.31 ), wg = texture2D( uFoam, wq.yx / 3.9 + 0.4 ); float ln = exp( -pow( ( s + 6.6 + lob * 0.55 + ( wg.b - 0.5 ) * 2.2 ) / 0.42, 2. ) ) + 0.55 * exp( -pow( ( s + 11.6 + lob * 0.7 + ( wg.b - 0.5 ) * 3. ) / 0.6, 2. ) );
+  vec2 wq = p3, wx = dFdx( p3 ), wy = dFdy( p3 ); float ln = 0., weed = 0.; vec3 wcol = vec3( 0. ); vec4 wg = vec4( 0.5 );
+  if ( s > -17. && s < -1.5 ) { vec4 wf = 0.55 * textureGrad( uFoam, wq / 1.37, wx / 1.37, wy / 1.37 ) + 0.45 * textureGrad( uFoam, wq.yx / 0.31, wx.yx / 0.31, wy.yx / 0.31 ); wg = textureGrad( uFoam, wq.yx / 3.9 + 0.4, wx.yx / 3.9, wy.yx / 3.9 ); ln = exp( -pow( ( s + 6.6 + lob * 0.55 + ( wg.b - 0.5 ) * 2.2 ) / 0.42, 2. ) ) + 0.55 * exp( -pow( ( s + 11.6 + lob * 0.7 + ( wg.b - 0.5 ) * 3. ) / 0.6, 2. ) );
+    weed = smoothstep( 0.62, 0.72, wf.a * 0.55 + wf.r * 0.45 + 0.42 * ( ln - 1. ) + 0.25 * ( wg.b - 0.5 ) ) * step( 0.02, ln ); wcol = vec3( 0.055, 0.045, 0.022 ) * ( 0.6 + 1.2 * wf.g ); }
   float near = smoothstep( 1.4, 0.2, abs( s + 6.6 + lob * 0.55 ) );
   if ( spv > 0.1 && s1.b > 0. ) sp = smoothstep( 0.12, 0.3, spv ) * ( 0.35 + 0.65 * near ); else sp = 0.;
 #ifndef DM_LITE
   if ( s2.a > 0.15 ) sp = max( sp, smoothstep( 0.15, 0.3, s2.a ) * ( 0.25 + 0.75 * near ) * smoothstep( 0.35, 0.75, wg.b + 0.35 * near ) );
 #endif
   q = mix( q, mix( vec3( 0.30, 0.25, 0.22 ), vec3( 0.80, 0.74, 0.65 ), max( s1.a, s2.a ) ), sp );
-  float weed = smoothstep( 0.62, 0.72, wf.a * 0.55 + wf.r * 0.45 + 0.42 * ( ln - 1. ) + 0.25 * ( wg.b - 0.5 ) ) * step( 0.02, ln ); q = mix( q, vec3( 0.055, 0.045, 0.022 ) * ( 0.6 + 1.2 * wf.g ), weed * 0.92 );
+  q = mix( q, wcol, weed * 0.92 );
   q *= mix( 1., 0.56, sandWet );
   /* tracks */
   vec2 td = abs( p - uTrkB.xy ); float te = max( td.x, td.y ) * uTrkA.x * 2.; if ( uTrkB.z > 0. && te < 0.97 ) { vec2 tu = p * uTrkA.x; float e = uTrkA.y, v = texture2D( uTrk, tu ).r - 0.5, vx = texture2D( uTrk, tu + vec2( e, 0. ) ).r - 0.5, vz = texture2D( uTrk, tu + vec2( 0., e ) ).r - 0.5; float k = uTrkB.z * smoothstep( 0.97, 0.85, te ); sandS = sandS * ( 1. - 0.6 * k * smoothstep( 0., 0.2, abs( v ) ) ) + clamp( vec2( vx - v, vz - v ) * uTrkA.z, -1.1, 1.1 ) * k; q *= 1. + k * min( v * 1.15, 0.25 ); }
@@ -67,8 +77,11 @@ if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoor
   if ( vSandW.y < 0. ) diffuseColor.rgb *= mix( vec3( 1. ), exp( vSandW.y * vec3( 0.13, 0.026, 0.02 ) ), uSandK );   /* red is lost first */
 }`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, mix( 0.97, 0.62, sandWet ), sandM );')
-    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    .replace('#include <normal_fragment_maps>', `if ( sandM < 0.98 ) {
+#include <normal_fragment_maps>
+}
 if ( sandM > 0.01 ) normal = normalize( mix( normal, normalize( normalize( vNormal ) - ( viewMatrix * vec4( sandS.x, 0., sandS.y, 0. ) ).xyz * 0.62 ), sandM ) );`);
+  if (S.mid && !S.lite) sh.fragmentShader = '#define DM_LITE\n' + sh.fragmentShader;   /* two layers of sand instead of four */
   if (S.lite) sh.fragmentShader = '#define DM_LITE\n#define SL_LO\n' + sh.fragmentShader;
 }
 

@@ -93,7 +93,11 @@ Surf surfQ(float s, float l, float w, float q){
   float pc = pow(max(c, 1e-5), e - 1.); S.P = c*pc; float dP = e*pc*sn*(S.x < 0. ? -1./wf : 1./wb);
   float Hb = 0.85*uSfA.x*w*dp*(1. - smoothstep(80., 185., s)), lb = 0.8*d;   /* the trough is as deep as the sets are high on average: no step where one wave ends and the next begins */
   S.eta = S.H*S.P - 0.26*Hb*lb/sqrt(Hb*Hb + lb*lb)*smoothstep(-0.7, 0.5, s); S.Ps = dP*sfWarpD(q)/(uSfA.y*sqrt(${G}*d)); S.dEta = S.H*S.Ps;
-  S.pl = pf*smoothstep(0.80, 0.98, S.k)*(1. - smoothstep(1.16, 1.34, S.k))*smoothstep(0.2, 1.5, s); return S; }
+  S.pl = pf*smoothstep(0.80, 0.98, S.k)*(1. - smoothstep(1.16, 1.34, S.k))*smoothstep(0.2, 1.5, s);
+#ifdef DM_MID
+  S.pl = 0.;
+#endif
+  return S; }
 Surf surfAt(float s, float l, float w){ return surfQ(s, l, w, uTime + sfTau(s) + sfPsi(l)); }
 /* THE LIP: where a wave plunges, the top of its profile is thrown forward (x: towards the shore, m) and comes down (y); zw: how both change with the profile. Elsewhere the crest only leans */
 vec4 lipAt(Surf S){ float a = 0.95*smoothstep(0.5, 1., S.k)*(1. - 0.55*S.br)*S.H, q = clamp((S.P - 0.55)/0.45, 0., 1.), f = smoothstep(0.84, 1.24, S.k), b = 1.15*S.pl*(0.35 + 0.65*f)*S.H, c = 0.82*S.pl*f*f*S.H;
@@ -111,7 +115,7 @@ vec4 washAt(float l, float w, float u){ float j = floor(u); vec4 o = vec4(1e3, 0
 // ------------------------------------------------------------------------------------------------ the fan in front of the camera, vertex side
 export const SHORE_VERT = `
 uniform vec4 uPc, uPd; uniform highp sampler2D uHg; uniform vec4 uHgA; uniform sampler2D uRipT, uFoam; uniform float uTime, uAmp, uVA, uVB, uMix, uU; uniform vec3 uSunDir;
-varying vec3 vWorld, vView, vSun; varying vec2 vP; varying float vGr; varying vec4 vC, vD, vE;   /* vC: metres off the shore, place along it, share of surf, phase; vD: phase at the shore, gusts, slope of the swell; vE: out to sea, height of the swell */
+varying vec3 vWorld, vView, vSun; varying vec2 vP; varying float vGr; varying vec4 vC, vD, vE, vF; varying float vU;   /* vC: metres off the shore, place along it, share of surf, phase; vD: phase at the shore, gusts, slope of the swell; vE: out to sea, height of the swell */
 ${SURF_GLSL}
 float swell(vec2 p){ return sin(p.x*0.011+uTime*0.6)*0.32 + sin(p.y*0.017-uTime*0.5+p.x*0.004)*0.26 + sin((p.x+p.y)*0.031+uTime*0.9)*0.11; }
 uniform float uPc2;
@@ -122,8 +126,9 @@ void main(){
   float a = uPc.z + position.x*uPc.w, r = uPd.x*(exp(position.z*uPd.z) - 1.); vec2 p = uPc.xy + vec2(sin(a), cos(a))*r, sh = vec2(0.); vP = p; float g = gr(p), cell = (r + uPd.x)*uPd.w; vGr = g;
   Coast C = coastAt(p); float ef = 1. - smoothstep(0.72, 0.95, r/uPd.y), h = swell(p/uVA); if (uMix > 0.002) h = mix(h, swell(p/uVB), uMix); h *= uAmp*mix(1., smoothstep(0., 40., C.s), ef*uSfA.w); float psi = uTime + sfPsi(C.l), q0 = psi + sfTau(C.s); vec3 s2 = vec3(0.); { float si = swIn(C.s); if (si > 0.) { s2 = swell2(p); h += s2.x*si*uSfA.w*(0.13*ef + 1.55*uSfB.w)*(1. - smoothstep(600., 1800., r)); } }
   vC = vec4(C.s, C.l - floor(C.l - uPc2 + 0.5), C.w, q0); vD = vec4(psi, sfGust(p), s2.yz); vE = vec4(C.n, s2.x, 0.); float y = h;   /* the long swell is spent before it reaches the sand: there the surf is the sea */
+  vF = vec4(0.); vU = sfWarp(q0)/uSfA.y;
   if (ef > 0. && C.s < 260.) {
-    Surf S = surfQ(C.s, C.l, C.w, q0); float e = ef*uSfA.w, dk = smoothstep(0., 3., -g);
+    Surf S = surfQ(C.s, C.l, C.w, q0); vF = vec4(S.P, S.br, S.k, S.dEta); float e = ef*uSfA.w, dk = smoothstep(0., 3., -g);
     /* the wind's waves: the three longest layers of the ripple tile (sea.glsl uses the same), as far as this grid can carry them */
     vec2 q; float w = 0.;
     q = mat2(0.94, 0.34, -0.34, 0.94)*p/29. + vec2(-0.075, 0.02)*uTime; w += 29.*0.055*textureLod(uRipT, q, log2(cell*8.8)).b*smoothstep(0.2, 4., -g);
@@ -146,7 +151,7 @@ void main(){
 export const SEA_GLSL = `
 uniform sampler2D uRipT, uFoam; uniform samplerCube uSkyC; uniform vec4 uPc, uPd; varying vec2 vP; varying float vGr;
 #ifdef DM_FAN
-varying vec4 vC, vD, vE;
+varying vec4 vC, vD, vE, vF; varying float vU;
 #endif
 ${SURF_GLSL}
 float gL, fL;   // fL: the same for the foam tile (half as fine on phones); log2 of the size of a pixel on the water (m; the mean of its long and its short side). No anisotropic filter: it took two thirds of the time of the whole picture
@@ -156,9 +161,19 @@ vec2 gX, gY;
 vec4 ripl(vec2 p, float tile, float lt, vec2 cs, vec2 v, float a){ float lod = gL + lt; if (lod > 7.) return vec4(0., 0., 0., a*a);   /* lt: log2(256 / tile). Too fine for this pixel: only roughness is left of it */
   vec4 t = textureLod(uRipT, vec2(cs.x*p.x + cs.y*p.y, -cs.y*p.x + cs.x*p.y)/tile + v*uTime, lod); vec2 s = t.xy; return vec4(vec2(cs.x*s.x - cs.y*s.y, cs.y*s.x + cs.x*s.y)*a, t.z*a*tile, max(t.w - dot(s, s), 0.)*a*a); }
 /* foam cut at a level: c = share of the surface covered; q in metres, tile size k; returns cover, z: relief */
-vec2 foamCut(vec2 q, float k, float c, float thr, vec4 mixv){ if (c <= 0.004) return vec2(0.); float lo = fL + 9. - log2(k); vec4 f = textureLod(uFoam, q/k, lo), f2 = textureLod(uFoam, q.yx/(k*0.237) + 0.31, lo + 2.08); float px = exp2(gL)/k;
+vec2 foamCut(vec2 q, float k, float c, float thr, vec4 mixv){ if (c <= 0.004) return vec2(0.); float lo = fL + 9. - log2(k); vec4 f = textureLod(uFoam, q/k, lo);
+#ifdef DM_MID
+  vec4 f2 = f.argb;
+#else
+  vec4 f2 = textureLod(uFoam, q.yx/(k*0.237) + 0.31, lo + 2.08);
+#endif
+  float px = exp2(gL)/k;
   float v = mix(f.r, f.a, thr)*0.72 + 0.28*f2.r + (f.b - 0.5)*0.22, w = 0.08 + 0.3*c*c + 0.9*smoothstep(0.004, 0.05, px); float cv = smoothstep(1. - c - w, 1. - c + w, v*(1. - w*0.5) + 0.02); return vec2(cv, mix(0.5, 0.55*f2.g + 0.45*f.r, 1. - smoothstep(0.003, 0.03, px))); }
-vec3 skyAt(vec3 R, float sg){ R.y = max(R.y, 0.015); return min(textureLod(uSkyC, R, clamp(log2(sg*150.), 0., 6.)).rgb, vec3(3.)); }
+vec3 skyAt(vec3 R, float sg){
+#ifdef DM_MID
+  return mix(uSkyHor, uSkyTop, sqrt(clamp(R.y, 0., 1.)));
+#endif
+  R.y = max(R.y, 0.015); return min(textureLod(uSkyC, R, clamp(log2(sg*150.), 0., 6.)).rgb, vec3(3.)); }
 /* single facets: cells about 2.5 pixels wide lie on the water (the size goes in steps of two, two steps blended), each holds one facet with a slope of its own drawn from the unresolved roughness s2 and turning slowly;
    it flashes while that slope is the one that is needed. Far off many facets share a pixel: there the flash is weaker and wider, so the path stays a grain of light and does not boil */
 float glLayer(vec2 p, float cell, vec2 zs, float s2, float px){ vec2 q = p/cell, id = floor(q), f = q - id - 0.5; vec3 h = fract(vec3(id.xyx)*vec3(0.1031, 0.1030, 0.0973)); h += dot(h, h.yzx + 33.33); h = fract((h.xxy + h.yzz)*h.zyx);
@@ -178,7 +193,13 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
 #else
   Coast C = coastAt(p); float ph0 = uTime + sfPsi(C.l), phq = ph0 + sfTau(C.s), gu = 0.5; vec3 s2w = C.s > ${SW_IN}. ? swell2(p) : vec3(0.);
 #endif
-  vec3 L = normalize(vSun); float dep = max(vWorld.y - th, 0.); Surf S; bool near = C.s < 190. && C.w > 0.; if (near) S = surfQ(C.s, C.l, C.w, phq); else { S.eta = S.dEta = S.H = S.P = S.br = S.k = 0.; S.x = 0.5; S.u = 0.; S.j = 0.; }
+  vec3 L = normalize(vSun); float dep = max(vWorld.y - th, 0.); Surf S; bool near = C.s < 190. && C.w > 0.; 
+#if defined(DM_FAN) && defined(DM_MID)
+  S.eta = S.pl = S.Ps = S.H = 0.; S.u = vU; S.j = floor(vU + 0.5); S.x = vU - S.j; S.P = near ? vF.x : 0.; S.br = near ? vF.y : 0.; S.k = near ? vF.z : 0.; S.dEta = near ? vF.w : 0.; if (!near) S.x = 0.5;   /* the plain version: the shape comes from the vertices */
+#else
+  if (near) S = surfQ(C.s, C.l, C.w, phq); else { S.eta = S.dEta = S.H = S.P = S.br = S.k = 0.; S.x = 0.5; S.u = 0.; S.j = 0.; }
+#endif
+
   float gale = uSfB.w, h0 = uSfA.x;
   // ---- the wash on the sand ----
   float X = 4.6*pow(h0*1.25 + 1e-4, 0.8)*1.4, film = 0., wetS = 0., fresh = 0., lineF = 0., edgeF = 0.; vec4 o = vec4(1e3, 0., 0., 0.); bool beach = near && C.s < X + 1.5; float dry = 0.;
@@ -196,9 +217,13 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
     if (film < 0.5 && th > -0.6*h0 && C.s < 0.5*X) dry = 1.;
   }
   // ---- ripples ----
-  float sh1 = smoothstep(0.05, 1.6, dep), sh2 = smoothstep(0.01, 0.35, dep), gk = 1. + 0.55*gale, gs = mix(0.45, 1.5, gu); vec4 R1 = ripl(p, 97., 1.4001, vec2(0.99, 0.12), vec2(-0.03, 0.006), 0.045*sh1*gk), R2 = ripl(p, 29., 3.1420, vec2(0.94, -0.34), vec2(-0.075, 0.02), 0.055*sh1*gk);
+  float sh1 = smoothstep(0.05, 1.6, dep), sh2 = smoothstep(0.01, 0.35, dep), gk = 1. + 0.55*gale, gs = mix(0.45, 1.5, gu); vec4 R1 = vec4(0.);
+#ifndef DM_MID
+  R1 = ripl(p, 97., 1.4001, vec2(0.99, 0.12), vec2(-0.03, 0.006), 0.045*sh1*gk);
+#endif
+  vec4 R2 = ripl(p, 29., 3.1420, vec2(0.94, -0.34), vec2(-0.075, 0.02), 0.055*sh1*gk);
   vec4 R3 = ripl(p, 8.7, 4.8790, vec2(0.7, 0.71), vec2(-0.13, -0.045), 0.065*gs*mix(0.15, 1., sh2)*gk), R4 = ripl(p, 2.3, 6.7984, vec2(0.5, -0.866), vec2(-0.24, 0.07), 0.062*gs*mix(0.18, 1., sh2));
-#ifndef DM_LITE
+#ifndef DM_MID
   vec4 R5 = ripl(p, 0.61, 8.7131, vec2(0.86, 0.51), vec2(-0.33, -0.21), 0.066*gs*mix(0.25, 1., sh2)); if (px.x < 0.006) R5 += ripl(p, 0.173, 10.5312, vec2(0.21, 0.978), vec2(-0.52, 0.4), 0.05*gs*mix(0.4, 1., sh2)*smoothstep(0.006, 0.002, px.x));
 #else
   vec4 R5 = vec4(0.);
@@ -206,7 +231,13 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   vec4 R = R1 + R2 + R3 + R4 + R5; float rough = 1. + 0.8*S.br*smoothstep(0.6, 0., abs(S.x));
   vec2 sl = R.xy*rough + tN*0.55 + bN; float vr = R.w*rough*rough + 0.0009;
   float si = swIn(C.s), swk = (0.13 + 1.55*gale)*si; sl += s2w.yz*swk*uSfA.w;
-  vec4 lp = near ? lipAt(S) : vec4(0.); float dN = lp.z*S.Ps, dY = S.dEta + lp.w*S.Ps;   /* the surface along the way out: (1 - dN, dY) */
+  
+#ifdef DM_MID
+  float dN = 0., dY = S.dEta;
+#else
+  vec4 lp = near ? lipAt(S) : vec4(0.); float dN = lp.z*S.Ps, dY = S.dEta + lp.w*S.Ps;
+#endif
+    /* the surface along the way out: (1 - dN, dY) */
   sl += C.n*dY*uSfA.w;
   if (dry > 0.) { vec4 g1 = textureLod(uFoam, p/0.31, fL + 10.69); sl = (g1.rb - 0.5)*0.05 + R4.xy*0.1 + tN*0.2; vr = 0.0008 + 0.02*(1. - fresh); }
   vec3 N = normalize(vec3(-sl.x, 1. - dN*uSfA.w, -sl.y)); if (dN > 1. && dot(N, V) < 0.) N = -N; /* the underside of a lip */ float nv = dot(N, V); if (nv < 0.04) { N = normalize(N + V*(0.04 - nv)); nv = 0.04; }
@@ -217,6 +248,9 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
      few of them is right at any moment, so most of the light comes as single glints (glints) and only a little as a soft sheen */
   vec3 sunE = uSunCol*(uNight > 0.5 ? 0.9 : 3.); vec3 Hv = normalize(V + L); vec2 zs = -Hv.xz/max(Hv.y, 0.05) - sl; float s2 = vr*0.5 + 0.00016, pd = exp(-dot(zs, zs)/(2.*s2))/(6.2832*s2), vh = max(dot(V, Hv), 0.);
   float fk = (0.02 + 0.98*pow(1. - vh, 5.))/(4.*Hv.y*Hv.y*Hv.y*Hv.y*max(nv, 0.12)), gm = dry > 0. ? 0. : smoothstep(0.0006, 0.004, vr); vec3 sun = uSunCol*(1. - exp(-(sunE.g/max(uSunCol.g, 1e-3))*pd*fk*0.30))*mix(2.6, 0.55, gm);
+#ifdef DM_MID
+  gm = 0.;
+#endif
   if (gm > 0. && pd*fk > 0.004) sun += uSunCol*glints(p, zs, s2, fk)*gm;
   vec3 amb = mix(uSkyHor, uSkyTop, 0.45), lit = amb*0.62 + sunE*0.30*max(L.y, 0.12)*(0.65 + 0.35*clamp(dot(N, L)/max(L.y, 0.15), 0., 1.6));
   if (dry > 0.) {   // ---- wet sand: darker, a mirror while the film lasts, foam left at the high-water mark ----
@@ -231,7 +265,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   body += mix(uShallow, vec3(0.25, 0.75, 0.55), 0.4)*(thin*(0.14 + 0.6*back) + 0.05*clamp((R2.z + R3.z)*6., 0., 1.) + swk*0.10*smoothstep(0.1, 1., s2w.x)*(0.3 + 1.6*back))*day*dot(lit, vec3(0.4));
   // ---- light on the sand under the shallows ----
   vec3 add = vec3(0.);
-#ifndef DM_LITE
+#ifndef DM_MID
   if (day > 0.5 && dep < 3. && T > 0.05) { vec2 cq = p + sl*dep*1.2; float c1 = textureLod(uFoam, cq/3.1 + vec2(t*0.013, -t*0.009), fL + 7.37).r, c2 = textureLod(uFoam, cq.yx/2.7 + vec2(-t*0.012, t*0.015), fL + 7.57).r; float cs = min(c1, c2); cs = smoothstep(0.62, 0.95, cs); add = uSunCol*vec3(0.95, 0.9, 0.7)*cs*0.30*smoothstep(0.02, 0.25, dep)*exp(-dep*0.9); }
 #endif
   // ---- foam ----
@@ -247,7 +281,9 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
       float e = C.s - o.x, lip = exp(-max(e, 0.)/(0.05 + 0.32*h0))*(0.3 + 0.7*o.y), lace = (0.16 + 0.5*o.y)*exp(-max(e, 0.)/(0.5 + 2.4*X))*smoothstep(4. + X, 0.5, C.s)*(0.55 + 0.9*o.z); vec2 r = sfTb(int(o.w)*19 + 5).xy*37.; float st = 1. - o.y;
       vec2 f = foamCut(vec2(lm, (C.s - o.x)*mix(1., 0.6, st)) + r, 1.7, clamp(max(lip*1.05, lace), 0., 1.), st*0.4, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   }
+#ifndef DM_MID
   if (S.pl > 0.01) { float lq = smoothstep(0.80, 1., S.P); vec2 f = foamCut(vec2(C.l*uSfB.z*1.9, C.s*2.)*0.8 + S.j*3.1, 2.1, clamp(S.pl*lq*(0.25 + 0.75*smoothstep(0.92, 1.16, S.k)), 0., 0.95), 0.6, vec4(0.)); if (f.x > cF) { cF = f.x; rel = 0.4 + 0.6*f.y; } }   /* the torn edge of the lip */
+#endif
   float wc = (R1.z + R2.z)*2.1 + R3.z*3.5 + s2w.x*gale*si*0.75; wc = smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, wc)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale); if (wc > 0.01) { vec2 f = foamCut(p, 9.3, wc*0.9, 0.2, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (tF > 0.01) { vec2 f = foamCut(p + vec2(t*0.05, 0.), clamp(9.*uU*uSfB.w*0. + 1.6*uSc*4., 0.5, 14.), clamp(tF*0.85, 0., 0.97), 0., vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (bF > 0.01) { vec2 f = foamCut(p, 21., clamp(bF, 0., 1.), 0., vec4(0.)); cF = max(cF, f.x); }
@@ -328,7 +364,7 @@ export class Shore {
 
   // ---- the fan ----
   mesh(mat) {
-    const nr = this.lite ? 84 : 230, na = this.lite ? 64 : 112, P = new Float32Array((nr + 1) * (na + 1) * 3), I = new Uint32Array(nr * na * 6); let o = 0;
+    const nr = this.lite ? 84 : this.mid ? 150 : 230, na = this.lite ? 64 : this.mid ? 76 : 112, P = new Float32Array((nr + 1) * (na + 1) * 3), I = new Uint32Array(nr * na * 6); let o = 0;
     for (let i = 0; i <= nr; i++) for (let k = 0; k <= na; k++) { P[o++] = -1 + 2 * k / na; P[o++] = 0; P[o++] = i / nr; }
     o = 0; for (let i = nr - 1; i >= 0; i--) for (let k = 0; k < na; k++) { const a = i * (na + 1) + k, b = a + 1, c = a + na + 1, d = c + 1; I[o++] = a; I[o++] = c; I[o++] = b; I[o++] = b; I[o++] = c; I[o++] = d; }   /* far rings first: nearer waves cover those behind them */
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
