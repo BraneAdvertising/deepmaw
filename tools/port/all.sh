@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."; ROOT=$PWD; [ -f ~/.dmport/env.sh ] && . ~/.dmport/en
 O=$ROOT/tools/port/out; mkdir -p "$O"; rm -f "$O"/*.txt "$O"/*.res; C=$(nproc); J=${J:-$((C > 4 ? 4 : C > 1 ? C - 1 : 1))}; T=${T:-900}
 declare -A PROJ ARGS; NAMES=()
 add() { NAMES+=("$1"); PROJ[$1]=$2; ARGS[$1]=$3; }
-for p in $(find godot/test tools/port -name '*.csproj' -not -path '*/obj/*' -not -path '*/bin/*' | sort); do d=$(dirname $p); n=$(basename $d); [ "$d" = godot/test ] && n=core; n=${n%_test}; add $n $p ""
+for p in $(find godot/test tools/port/*_test -name '*.csproj' -not -path '*/obj/*' -not -path '*/bin/*' | sort); do d=$(dirname $p); n=$(basename $d); [ "$d" = godot/test ] && n=core; n=${n%_test}; add $n $p ""
   # a program that has more checks behind a word: a part for each
   if [ $n = net ]; then for a in fights giants houses; do grep -q "args\[0\] == \"$a\"" $d/Program.cs && add net_$a $p $a; done; fi; done
 [ "$1" = list ] && { printf '%s\n' "${NAMES[@]}"; exit 0; }
@@ -23,11 +23,12 @@ if ! dotnet msbuild "$O/all.proj" -t:All -m:$J -nologo -v:quiet -clp:ErrorsOnly 
 echo "PASS  build  $((SECONDS - S0)) s"
 # 2. the parts
 one() { local n=$1 p=$ROOT/${PROJ[$1]} s=$SECONDS f=$O/$1.txt r good bad; local dll=$(ls -t "$(dirname $p)"/bin/Release/net*/"$(basename $p .csproj)".dll 2>/dev/null | head -1)
-  ( cd "$ROOT" && timeout $T dotnet "$dll" ${ARGS[$n]} ) > "$f" 2>&1; r=$?; good=$(grep -cE '^ *(PASS|ok)\b' "$f"); bad=$(grep -cE '^ *FAIL|Unhandled exception' "$f"); local w=PASS why=""
+  { ( cd "$ROOT" && exec timeout $T dotnet "$dll" ${ARGS[$n]} ) > "$f" 2>&1; r=$?; } 2>/dev/null; good=$(grep -cE '^ *(PASS|ok)\b' "$f"); bad=$(grep -cE '^ *FAIL|Unhandled exception' "$f"); local w=PASS why=""
   if [ $r = 124 ]; then w=FAIL; why="stopped after $T s"; elif [ $r != 0 ] || [ $bad != 0 ]; then w=FAIL; why="exit code $r"; elif [ $good = 0 ]; then w=FAIL; why="printed no check"; fi
   { printf '%s  %-12s %4d s  %3d passed  %s\n' $w $n $((SECONDS - s)) $good "$why"; [ $w = FAIL ] && grep -E '^ *FAIL|Unhandled exception' "$f" | head -12 | cut -c1-400 | sed 's/^/        /'; } > "$f.res"; cat "$f.res"; }
-for n in "${NAMES[@]}"; do [ $n = perf ] && continue; while [ $(jobs -rp | wc -l) -ge $J ]; do wait -n; done; one $n & done; wait
-for n in "${NAMES[@]}"; do [ $n = perf ] && one perf; done   # it measures time: alone, at the end
+ALONE=" perf scale "   # they measure time: one after the other, at the end
+for n in "${NAMES[@]}"; do [[ "$ALONE" == *" $n "* ]] && continue; while [ $(jobs -rp | wc -l) -ge $J ]; do wait -n; done; one $n & done; wait
+for n in "${NAMES[@]}"; do [[ "$ALONE" == *" $n "* ]] && one $n; done
 if [ -n "$ENGINE" ]; then s=$SECONDS; f=$O/engine.txt; { dotnet build godot/DEEPMAW.csproj -nologo -v:quiet && { "$GODOT" --headless --path godot --import; timeout $T xvfb-run -a "$GODOT" --path godot --audio-driver Dummy res://demo/ui.tscn -- --test; }; } > "$f" 2>&1; r=$?; good=$(grep -cE '^ *(PASS|ok)\b' "$f"); if [ $r = 0 ] && [ $good -gt 0 ] && ! grep -qE '^ *FAIL|SCRIPT ERROR|Unhandled' "$f"; then w=PASS; else w=FAIL; fi; { printf '%s  %-12s %4d s  %3d passed  exit code %d\n' $w engine_ui $((SECONDS - s)) $good $r; [ $w = FAIL ] && grep -E '^ *FAIL|SCRIPT ERROR|error CS|Unhandled' "$f" | sort -u | head -12 | cut -c1-400 | sed 's/^/        /'; } > "$f.res"; cat "$f.res"; fi
 B=$(cat "$O"/*.res | grep -c '^FAIL'); A=$(cat "$O"/*.res | grep -cE '^(PASS|FAIL)'); echo "$([ $B = 0 ] && echo PASS || echo FAIL)  all: $((A - B)) of $A parts, $((SECONDS - S0)) s, $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- godot tools/port 2>/dev/null || echo ' with changes')"
 [ $B = 0 ]
