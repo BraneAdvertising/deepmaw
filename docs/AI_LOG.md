@@ -4707,6 +4707,20 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Conflicts in game/Main.cs and game/Camera/ChaseCamera.cs: the newer version taken, my four insertions put in again. When a match is over (`closed`) the anim lane's ending has the time to itself: KnockOut is off.
 - Tests on the merged state: fight, modes, same all passed (sums as stored); godot/test 300 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors. story and net_test not run on this state.
 - The hero's own fall looked at in the merged game (`fgame.sh fall`, docs/art/port/fight_fall.jpg): 1.93 s from the hit to the ground, "You are down" when it lies, the bar for breaking free is not covered any more.
+## 2026-12-24 Port, STREET lane, step 11: life on the beach where every match begins (branch h33/city, on port/next 9d795f9a)
+
+- **Goal (lead session):** harbour life, boats that put to sea when a monster comes, swimmers, beach guests; gain in speed first.
+- **Rules:** `godot/core/Street/Beach.cs` (new): 220 guests on 300 m of beach before the town, by day (8 to 19:30) and without rain or storm. They are people of the crowd (3220 now, the net allows 4096): food by the same rule as all others, told online like all others. They lie, kneel, talk, stroll along the water, swim; look up at a monster, run from it, fear spreads within 5 m, on sand they are slower than in the street and stumble; swimmers make for the shore. 14 boats (9 sailing, 5 motor; food of kind Boat, radius 3.2 and 2.6) lie at anchor and sail out for good when a monster of R 0.7 or more is within 80 + 30 R metres. Not in the story (its chapters have a shore of their own), not in the harbour.
+- **Online:** boats follow the rule on every PC and are not corrected by the host: a guest sees the others a moment late, so a boat may lie a few metres off there. Not measured.
+- **Drawing:** `game/Street/BoatsView.cs` (new, own shapes, on the waves), `CrowdView.cs` (nobody in a suit on the beach), `core/Street/Furniture.cs` and `FurnitureView.cs` (towels, parasols), `FoodView.cs`, `Stage.cs`, `core/World/Populate.cs`.
+- **Speed:** `Crowd.cs`: cars look about 20 times a second instead of 60 and drive on in between. "The street lives" with the guests: 0.991, 1.309, 1.118 ms in three runs of one evening on this machine; so the guests are paid for, and the noise is as before.
+- **Effect on the matches** (`godot/test/play`, before / now): feast 4, R after one minute 1.9 2.0 2.2 1.6 / 2.9 2.5 2.8 2.8, after ten 36.4 30.1 36.1 32.9 / 36.1 35.5 36.7 36.9; duel 6: 3 won of 6 / 5 won of 6 (six matches say little). `godot/test/modes` all passed. These runs were made before guests were made slower on sand; not run again after it.
+- **Tests:** core 303 passed, 0 failed (new: guests stay on their beach and are the same in two worlds; a monster empties the beach and boats sail; nobody there at night); city 31 passed; same: 5 FAIL "as stored" (things, match), as the world has more things now: to be stored anew. net_test: people and cars all right; FAIL in story "deep" (what the friend eats counts, its meals vanish at once), the same two without this step; Survival's friend was "129 m off" in the one step in which it went through a manhole, the check allows that now as its neighbour did.
+- **Two mistakes of mine on the way:** guests at first ran faster than a small monster for ever, and a computer player starved behind them (core test "ten minutes in the town"); fixed by sand and stumbling.
+- **Seen in pictures:** `docs/art/port/street_9.jpg` (the start of a match at R 0.4, R 4, and from the sea at R 8).
+- **Not verified:** a real card; movement live; a match online with boats.
+- **Commits:** 8883c51d and the one of this entry.
+
 
 ## 2026-12-24 · fight lane (h33/fight) · the end of a fight
 **Goal (lead session):** what one sees and hears in the last two seconds before a knock-out: slower time, camera, weight, fitting the anim lane's falls.
@@ -4880,6 +4894,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **A fault of every mode, repaired:** core/Sea/Sea.cs Height gave no number (NaN) from about 1e9 m on, and the hero vanished from the picture in the cosmos. Seen in the story; Free Play uses the same function, not looked at there.
 - Other lanes' files, small: Scale/SkiesView.cs `Forget`, IslesView.cs `NoEarth` (what was swallowed before the picture began), Look/Ball.cs (no rim of air once the ball is swallowed), Scale/Ladder.cs `RadiusOf`.
 - Pictures: docs/art/port/story_11.jpg, story_12.jpg.
+
 
 ## 2026-12-24 Lead session: second and third Windows file sent to the owner
 
@@ -5146,3 +5161,17 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Pictures:** PICS
 - **net_test, whole**, on be423d88: 540 passed, 0 failed. After the merge of 21:36 UTC: `isles` again, 0 failed.
 - **Not verified:** chapters 9 and 10 with people; the held helicopter in a drawn picture on a guest; a real card, two computers.
+
+## 2026-12-24 Port, STREET lane, step 12: panic that spreads, far towns with cars and people one can catch, steps, boats off the harbour (branch h33/city, port/next joined)
+
+- **Goal (lead session):** people of the far islands as food as far as the net allows; panic that spreads at home and there; harbour life; cars on the build lane's streets in the far towns; people over steps instead of through them.
+- **Far people as food, what was chosen and why:** every PC has its own people and cars there (only round its own camera, nothing is told online). So catching one is seen and heard, but gives no growth: if it did, two PCs would no longer agree on a monster's size. `godot/game/Street/FarPeople.cs` (`Told`), `game/World/Stage.cs` (hands these on with the events of the world, to picture and sound only). To make them real food, the host would have to own them; that is not done.
+- **Far cars:** `game/Street/FarCars.cs` (new): up to 70 on `Isle.Plan.Streets`, on the right, round the corners; they turn round and drive away from a monster. Most people walk on the pavements now, more of both near the camera. Checked with `--folk=1` (15 s at once) and `--folk=run` (the monster runs through the street): 0 cars off the street, 0 people in the sea, up to 4 in houses while it runs, 3 and 5 caught; 0.34 to 0.55 ms a picture in a debug build, the first picture up to 10.5 ms.
+- **Panic at home** (`core/Street/Mind.cs`, `Crowd.cs`, `Doors.cs`): a monster of R 1.6 or more is heard at 2.1 times the distance at which it is seen: people stop and look that way for a moment, some go indoors. Two in five who run past somebody on the ground kneel down, and the other is up sooner, unless the monster is close. Test: 38 fell, 20 were helped up, 186 listened 100 to 210 m away, indoors 264 -> 508 in 40 s. Cars stop for a monster ahead as before; nothing new there.
+- **Steps:** `core/Street/Steps.cs` (new): the flights and podiums of school, church, opera and hospital raise whoever walks there.
+- **Harbour:** 8 more boats (22 now) lie off it and sail out too. No people work on the quays yet.
+- **Speed:** fear is handed on over 4 m only near a monster, and calm people far away think half as often also while there is panic elsewhere: a step with R 5 in the town 1.56 to 1.68 -> 1.09 to 1.20 ms (debug), 0.58 (release). "The street lives" 0.943, 0.798, 0.793 ms in three runs.
+- **Tests:** core 306 passed, 0 failed; city 32, modes 31 passed; fight 91 passed (before the last merge); same: 5 FAIL "as stored" (more things): to be stored anew. net_test, last run: 0 FAIL:  Untouched port/next fails the own body and the silent guest as well, and in story "deep" the friend's meals on seeds 7 and 9 of 7 to 10.
+- **Seen in pictures:** `docs/art/port/street_10.jpg` (far towns, helping, listening), the harbour before and after, the school's steps.
+- **Not verified:** the sound of a far person that is caught (only that the event is handed on); movement live; a real card; a real match online.
+- **Commits:** ee60ffa3, 94a74c87, and the one of this entry.

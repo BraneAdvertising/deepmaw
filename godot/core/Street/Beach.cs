@@ -9,7 +9,7 @@ public enum Leisure : byte { None, Lies, Kneels, Talks, Strolls, Swims }
 /// swim, look up when something large comes, and run; swimmers make for the shore. Boats weigh anchor and put to sea. No clocks and no dice of the world: number, second and monsters decide (Crowd, Mind.cs).</summary>
 public sealed partial class Crowd
 {
-    public const int Guests = 220, Fleet = 14; /// <summary>From this number on people are beach guests.</summary>
+    public const int Guests = 220, Fleet = 22, OffBeach = 14; /// <summary>From this number on people are beach guests.</summary>
     public int FirstGuest { get; private set; }
     public Leisure[] At = Array.Empty<Leisure>(); /// <summary>Where a guest has its towel.</summary>
     public float[] HomeX = Array.Empty<float>(), HomeZ = Array.Empty<float>();
@@ -28,7 +28,7 @@ public sealed partial class Crowd
             At[k] = a; X[i] = HomeX[k] = MathF.Cos(th) * (c - inland); Z[i] = HomeZ[k] = MathF.Sin(th) * (c - inland); block[i] = street; dir[i] = (sbyte)(g.Chance(0.5f) ? 1 : -1); off[i] = 0; pace[i] = g.Range(0.9f, 1.3f); Yaw[i] = a == Leisure.Lies ? th + g.Range(-0.5f, 0.5f) : g.Range(0, Num.Tau); Phase[i] = g.Next(); Y[i] = Stand(X[i], Z[i]); Doing[i] = a == Leisure.Lies ? Deed.Fall : Deed.Idle; For[i] = 1; PersonFood[i] = food.Add(FoodKind.Person, X[i], Y[i], Z[i], Yaw[i], 0.5f, 0.9f);
         }
         int boats = guests == 0 ? 0 : Fleet; Bx = new float[boats]; Bz = new float[boats]; Byaw = new float[boats]; Bv = new float[boats]; Sails = new byte[boats]; BoatFood = new int[boats]; away = new bool[boats]; anchor = new float[boats];
-        for (int b = 0; b < boats; b++) { float th = MathF.PI / 2 + ((b + 0.5f) / boats - 0.5f) * 0.8f + g.Range(-0.03f, 0.03f), d = I.CoastAt(th) + g.Range(45, 130); Bx[b] = MathF.Cos(th) * d; Bz[b] = MathF.Sin(th) * d; anchor[b] = Byaw[b] = g.Range(0, Num.Tau); Sails[b] = (byte)(b % 3 == 2 ? 0 : 1); BoatFood[b] = food.Add(FoodKind.Boat, Bx[b], 0, Bz[b], Byaw[b], Sails[b] == 1 ? 3.2f : 2.6f, 0.35f); }
+        for (int b = 0; b < boats; b++) { bool port = b >= OffBeach; /* the others lie off the harbour */ float th = port ? I.HarbourAngle + ((b - OffBeach + 0.5f) / (Fleet - OffBeach) - 0.5f) * 0.42f : MathF.PI / 2 + ((b + 0.5f) / OffBeach - 0.5f) * 0.8f + g.Range(-0.03f, 0.03f), d = I.CoastAt(th) + (port ? g.Range(95, 190) : g.Range(45, 130)); Bx[b] = MathF.Cos(th) * d; Bz[b] = MathF.Sin(th) * d; anchor[b] = Byaw[b] = g.Range(0, Num.Tau); Sails[b] = (byte)(b % 3 == 2 ? 0 : 1); BoatFood[b] = food.Add(FoodKind.Boat, Bx[b], 0, Bz[b], Byaw[b], Sails[b] == 1 ? 3.2f : 2.6f, 0.35f); }
         bool Crowded(int n, float x, float z, float room) { for (int j = 0; j < n; j++) { float dx = x - HomeX[j], dz = z - HomeZ[j]; if (dx * dx + dz * dz < room * room) return true; } return false; }
     }
     /// <summary>The ground, or in the sea so deep that head and shoulders are above the water.</summary>
