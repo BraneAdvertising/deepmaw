@@ -40,7 +40,7 @@ public struct ActorState
     public int Seat { readonly get => _f[11]; set => _f[11] = value; }   // -1 a rival of the computer, else the player's seat
     public int Species { readonly get => _f[12]; set => _f[12] = value; }
     public int Food { readonly get => _f[13]; set => _f[13] = value; }   // eaten and still being digested, 1/1000 of the own mass
-    public int Health { readonly get => _f[14]; set => _f[14] = value; }   // 0..1000
+    public int Health { readonly get => _f[14]; set => _f[14] = value; }   // 0..1000; of a dead one: minus the tick of its death
     public int Heat { readonly get => _f[15]; set => _f[15] = value; }   // of the throat, 0..1000
     public int KnockX { readonly get => _f[16]; set => _f[16] = value; }   // what a blow still pushes, as VX
     public int KnockZ { readonly get => _f[17]; set => _f[17] = value; }
@@ -54,7 +54,7 @@ public struct ActorState
     public int Speedy { readonly get => _f[25]; set => _f[25] = value; }   // 1/1000: SpeedMul
     public int DownAt { readonly get => _f[26]; set => _f[26] = value; }   // tick at which it was beaten last
     public int Act { readonly get => _f[27]; set => _f[27] = value; }   // attack, phase, part and yes/no things, see WorldSim
-    public int ActAt { readonly get => _f[28]; set => _f[28] = value; }   // tick at which that phase began
+    public int ActAt { readonly get => _f[28]; set => _f[28] = value; }   // first tick of that phase
     public int Times { readonly get => _f[29]; set => _f[29] = value; }   // ticks: wind-up, contact
     public int Times2 { readonly get => _f[30]; set => _f[30] = value; }   // ticks: hold, recoil
     public int Tied { readonly get => _f[31]; set => _f[31] = value; }   // victim, holder, partner of a shoving match: 6 bits each, 63 nobody
@@ -69,7 +69,7 @@ public struct ActorState
     public int RayYaw { readonly get => _f[40]; set => _f[40] = value; }
     public int RayPitch { readonly get => _f[41]; set => _f[41] = value; }   // 1/1000
     public int RayLen { readonly get => _f[42]; set => _f[42] = value; }   // of the beam, as X
-    public int ChargeAt { readonly get => _f[43]; set => _f[43] = value; }   // tick at which the Atomic Breath began to charge, 0 none
+    public int ChargeAt { readonly get => _f[43]; set => _f[43] = value; }   // tick at which the Atomic Breath began to charge, minus the tick at which that ended
     public int LockEnd { readonly get => _f[44]; set => _f[44] = value; }   // tick at which the throat has cooled
     public int LimbsA { readonly get => _f[45]; set => _f[45] = value; }   // length of head, arms, left leg: a byte each, 255 whole
     public int LimbsB { readonly get => _f[46]; set => _f[46] = value; }   // right leg, tail
@@ -82,7 +82,7 @@ public struct ActorState
     public int Falls { readonly get => _f[53]; set => _f[53] = value; }   // how often it has been beaten
     public int Eaten { readonly get => _f[54]; set => _f[54] = value; }
     public int HeldAt { readonly get => _f[55]; set => _f[55] = value; }   // tick at which jaws closed on it or let go
-    public int RayAt { readonly get => _f[56]; set => _f[56] = value; }   // tick at which it drew breath for the heat ray, 0: it does not fire
+    public int RayAt { readonly get => _f[56]; set => _f[56] = value; }   // tick at which it drew breath for the heat ray, minus the tick at which that ended
     public int StunAt { readonly get => _f[57]; set => _f[57] = value; }
     public int ProneAt { readonly get => _f[58]; set => _f[58] = value; }
     public int DashAt { readonly get => _f[59]; set => _f[59] = value; }
@@ -114,9 +114,9 @@ public interface INetSim
     /// <summary>guest: the part of a step that only concerns the own body (walking, turning, water). The SAME code the host's Step uses, or the guest's guess drifts</summary>
     void PredictOwn(ref ActorState own, in PlayerInput input, int tick);
     /// <summary>guest: a is the older of two states around the moment that is drawn; take from the newer one what had begun by then</summary>
-    void Between(ref ActorState a, in ActorState newer, double view) { }
+    void Between(ref ActorState a, in ActorState newer, double view);
     /// <summary>buttons that mean one press: if the packet with it came too late, it counts in the next step</summary>
-    ushort Presses => 0;
+    ushort Presses { get; }
 }
 
 /// <summary>Datagrams between numbered peers. ENet in the game (godot/game/Net), a simulated bad line in the tests.</summary>

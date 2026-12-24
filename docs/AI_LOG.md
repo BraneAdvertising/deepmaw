@@ -2348,3 +2348,13 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Not verified:** a person playing. The newcomer is a program; it does not guard and does not tap to get free. If people find Normal too easy or too hard, the knobs are PvpHealth, Hunted, Skill.Of and FallStep.
 **Open:** a Normal duel is a little shorter than the two minutes wished for.
 
+
+## 2026-12-24 (online lane): fights online in the Godot version
+**Goal given by the lead:** fights seen alike by all players; a fall and a hold begin and end on the same step.
+**Done:** `godot/core/Net/FightNet.cs` (new): the host runs core/Combat/Brawl and sends the steps at which things begin and end; guests show them when their picture gets there. `Practice.cs` (new): the book of beginnings and ends, and a bot that fights. `NetTypes.cs`: a body has 64 numbers now, in groups that cost a bit when unchanged; protocol version 5. `HostSession.cs`: a press that comes too late counts in the next step. `GuestSession.cs`, `WorldSim.cs`, `ToySim.cs`, `game/Net/OnlineGame.cs` (`--fight`), `tools/port/net_test/Fights.cs`, `tools/port/net_proof.js` (`FIGHT=1`).
+**Insertions in other lanes' files:** `Brawl.cs`: `Eyes`, `Ask`, `Shine`, and `Eyes` called around Want, Ray and the moment the jaws close (does nothing when nobody sets it). `Parts.cs`: `Show`. `Sim/Powers.cs`: `SetWait`.
+**Faults found on the way:** (1) older than this work: when a snapshot did not fit into one packet, host and guest could disagree about a body that stood still again; now both know which bodies were left out. (2) `OnlineGame` wraps the world until the host answers, and the wrapper silently used the empty default of a new call: the rules test was right and the real programs up to 8 steps off. The calls have no defaults any more.
+**Tests:** net_test: all passed. Four programs, 150 to 180 ms each way, 3 % lost, FIGHT=1: all passed, 138 to 146 beginnings and ends per guest, 0 steps apart; the same without fighting: all passed. godot/test 16, fight 27, modes 28, scale 12 PASS, no FAIL.
+**Limits I set myself:** falls, holds, throws and shoving must be exact; sweeps, rays and bites may differ by more than one step in 2 % of the cases; what lasts under five steps is not compared.
+**Not verified:** two computers, a real line, fights by eye (the views do not draw them yet), a throw between four real programs (none happened), Atomic Breath online, computer rivals online (`WorldSim.Rival` is written, not tried), a person playing.
+**Open:** houses, people and cars, police and army online. An online match has no end yet.

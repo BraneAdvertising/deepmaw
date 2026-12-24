@@ -8,11 +8,14 @@ using Deepmaw.NetTest;
 if (args.Length > 0 && args[0] == "proxy") return Proxy.Run(args);
 int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.WriteLine((c ? "PASS " : "FAIL ") + t + (v == "" ? "" : "  " + v)); }
 
+if (args.Length > 0 && args[0] == "fights") { Fight(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 Bits(); Snapshots();
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Scuffle(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory();
+Scuffle(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight();
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
+
+void Fight() { foreach (var (r, d, j, l) in new[] { (3f, 0.005, 0.002, 0.0), (3f, 0.15, 0.03, 0.03), (14f, 0.15, 0.03, 0.03), (5f, 0.15, 0.03, 0.03) }) Fights.Run((c, t, v) => Ok(c, t, v), r, d, j, l, r == 5); }
 
 void Bits()
 {
