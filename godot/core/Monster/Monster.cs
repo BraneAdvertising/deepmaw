@@ -46,8 +46,10 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Walk(w, dt); Fall(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
+        Move(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
+    /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
+    public void Move(World w, float dt) { Walk(w, dt); Fall(w, dt); }
 
     /// <summary>From house size up a body cannot turn on the spot: it walks where it faces, and every footfall checks its advance (web: js/monster.js, "weight").</summary>
     void Walk(World w, float dt)

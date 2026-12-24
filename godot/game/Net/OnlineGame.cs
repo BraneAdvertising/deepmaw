@@ -1,0 +1,101 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Deepmaw.Core;
+using Deepmaw.Net;
+using Godot;
+
+namespace Deepmaw.Game.Net;
+
+/// <summary>
+/// The real island for two to four players: a small page (host, matches found in this house, an address), then the game with the core lane's own views and controls.
+/// For tests after "--": --host | --join=ADDRESS | --find, --port, --players, --secs, --bot, --quiet=SECONDS (everybody stands still from then on), --r=SIZE, --shot=FILE
+/// </summary>
+public partial class OnlineGame : Node3D
+{
+    private World _w = null!; private WorldSim _sim = null!; private PeerTransport? _t; private HostSession? _h; private GuestSession? _g; private LanFinder? _lan; private readonly Clock _clock = new();
+    private FoodView? _food; private ChaseCamera? _cam; private Controls? _ctl; private SeaView? _sea; private readonly Dictionary<int, KaijuView> _bodies = new();
+    private readonly Label _text = new(), _msg = new(); private readonly VBoxContainer _page = new(), _list = new(); private readonly LineEdit _addr = new(); private string _shot = ""; private int _port = PeerTransport.DefaultPort, _players = 4; private double _secs = -1, _t0, _quiet = 1e9, _hint, _worst; private float _r = 0.4f; private bool _bot, _find, _left; private uint _seed = 7; private PlayerInput _in; private readonly Random _rnd = new(); private int _species;
+    private readonly ulong _token = (ulong)Random.Shared.NextInt64();
+
+    public override void _Ready()
+    {
+        var ui = new CanvasLayer(); AddChild(ui); foreach (Label l in new[] { _text, _msg }) { l.AddThemeFontSizeOverride("font_size", 20); l.AddThemeConstantOverride("outline_size", 6); l.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f)); ui.AddChild(l); } _text.Position = new Vector2(24, 18); _msg.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide); _msg.OffsetTop = 90; _msg.HorizontalAlignment = HorizontalAlignment.Center;
+        string mode = "", to = ""; foreach (string a in OS.GetCmdlineUserArgs()) { string[] p = a.Split('=', 2); string v = p.Length > 1 ? p[1] : ""; var c = CultureInfo.InvariantCulture; switch (p[0]) { case "--host": mode = "host"; break; case "--join": mode = "join"; to = v; break; case "--find": mode = "find"; break; case "--port": _port = int.Parse(v); break; case "--players": _players = int.Parse(v); break; case "--secs": _secs = double.Parse(v, c); break; case "--quiet": _quiet = double.Parse(v, c); break; case "--r": _r = float.Parse(v, c); break; case "--bot": _bot = true; break; case "--shot": _shot = v; break; case "--species": _species = int.Parse(v); break; } }
+        if (mode == "") Page(ui); else if (mode == "host") Host(); else if (mode == "join") Join(to, _port); else { _find = true; _lan = new LanFinder(false); }
+    }
+
+    // ---- the page before a match
+    private void Page(CanvasLayer ui)
+    {
+        _page.SetAnchorsPreset(Control.LayoutPreset.Center); _page.CustomMinimumSize = new Vector2(420, 0); _page.Position = new Vector2(-210, -200); _page.AddThemeConstantOverride("separation", 12); ui.AddChild(_page); void B(Control parent, string t, Action a) { var b = new Button { Text = t, CustomMinimumSize = new Vector2(0, 48) }; b.Pressed += a; parent.AddChild(b); }
+        _page.AddChild(new Label { Text = "Play together", HorizontalAlignment = HorizontalAlignment.Center }); B(_page, "Host a match", Host); ((Button)_page.GetChild(1)).CallDeferred(Control.MethodName.GrabFocus); _page.AddChild(new Label { Text = "Matches in this house" }); _page.AddChild(_list); _page.AddChild(new Label { Text = "Or a friend's address" }); _addr.PlaceholderText = "192.168.1.20"; _addr.TextSubmitted += s => Typed(); _page.AddChild(_addr); B(_page, "Join", Typed); _lan = new LanFinder(false);
+    }
+    private void Typed() { string s = _addr.Text.Trim(); int port = _port, k = s.LastIndexOf(':'); if (k > 0 && s.IndexOf(':') == k && int.TryParse(s[(k + 1)..], out int p)) { port = p; s = s[..k]; } if (s != "") Join(s, port); }
+    private int _shown = -1;
+    private void Refresh() { if (_lan == null || !_page.Visible || _lan.Matches.Count == _shown) return; _shown = _lan.Matches.Count; foreach (Node n in _list.GetChildren()) n.QueueFree(); foreach (var f in _lan.Matches.Values) { var b = new Button { Text = $"{f.Name}   {f.Players} of {f.Seats}", CustomMinimumSize = new Vector2(0, 44) }; b.Pressed += () => Join(f.Address, f.Port); _list.AddChild(b); } }
+
+    // ---- a match
+    private void Host()
+    {
+        _t = PeerTransport.Host(_port, _players - 1, out Error e); if (_t == null) { Say(e == Error.CantCreate || e == Error.AlreadyInUse ? "Another match is already open on this PC." : "Could not open the match."); return; }
+        Build(); _sim = new WorldSim(_w, true, (seat, species) => WorldSim.Shore(_w, seat, Has(species) ? species : 0, _r)); _h = new HostSession(_t, _sim, _players, _species, BitConverter.GetBytes(_seed)); _h.Changed = (s, came) => Say(came ? $"Player {s + 1} joined" : $"Player {s + 1} left");
+        _lan?.Dispose(); _lan = new LanFinder(true) { Answer = () => { int n = 0; for (int i = 0; i < _players; i++) if (_h.IsIn(i)) n++; return (_port, System.Environment.MachineName, n, _players); } }; _page.Visible = false; Say("Waiting for friends. You can start eating.");
+    }
+    private void Join(string address, int port)
+    {
+        if (_t != null) return; _t = PeerTransport.Join(address, port, out Error e); if (_t == null) { Say("That address does not work."); return; } _page.Visible = false; Say("Connecting\u2026"); var sim = new Later(); _g = new GuestSession(_t, sim, _species, _token);
+        _g.Welcomed = () => { if (_g.Match.Length >= 4) _seed = BitConverter.ToUInt32(_g.Match); Build(); _sim = new WorldSim(_w, false) { Own = _g.Actor }; sim.Real = _sim; Say(""); };
+    }
+    private void Build()
+    {
+        _w = new World(_seed); Scatter.Fill(_w); AddChild(new LookStandIn(16)); AddChild(new IslandView(_w.Island)); AddChild(_sea = new SeaView(_w.Island, new Core.Sea(_w.Island))); AddChild(_food = new FoodView(_w.Food));
+    }
+    /// <summary>a guest knows its world only after the host's welcome; until then there is nothing to simulate</summary>
+    private sealed class Later : INetSim
+    {
+        public INetSim? Real; private ActorState _none; public void Step(int t, ReadOnlySpan<PlayerInput> i) => Real?.Step(t, i); public int ActorCount => Real?.ActorCount ?? 0; public ref ActorState Actor(int i) { if (Real != null) return ref Real.Actor(i); return ref _none; }
+        public int Join(int s, int k) => Real!.Join(s, k); public void Leave(int s) => Real?.Leave(s); public int TakeEvents(Span<WorldEvent> x) => Real?.TakeEvents(x) ?? 0; public void Apply(in WorldEvent e) => Real?.Apply(e); public void PredictOwn(ref ActorState s, in PlayerInput p, int t) => Real?.PredictOwn(ref s, p, t);
+    }
+    /// <summary>are this species' models in the game yet? (the kaiju lane adds them)</summary>
+    private static bool Has(int species) => ResourceLoader.Exists($"res://assets/kaiju/{((Species)Math.Clamp(species, 0, 3)).ToString().ToLowerInvariant()}_f0.glb");
+    private readonly Dictionary<int, Label3D> _names = new();
+    private void Say(string s) { _msg.Text = s; _hint = s == "" ? 0 : 4; }
+    private int Me => _h?.ActorOf(0) ?? _g?.Actor ?? -1;
+
+    public override void _Process(double dt)
+    {
+        _t0 += dt; _lan?.Update(dt); Refresh(); if (_find && _t == null && _lan != null) foreach (var f in _lan.Matches.Values) { Join(f.Address, f.Port); break; }
+        ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
+        if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
+    }
+    private void Play(float dt)
+    {
+        if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (_bot) Bot(); if (_t0 > _quiet) _in = default;
+        if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt); for (int i = 0; i < n; i++) _h.Step(); }
+        else if (_g != null)
+        {
+            _g.Input = _in; _g.Update(dt); if (_g.State == GuestState.Playing && _sim != null) _sim.Show(_g); else if (_g.State != GuestState.Connecting && _g.State != GuestState.Playing && !_left) { _left = true; _msg.Text = _g.State switch { GuestState.Refused => _g.Why switch { Refusal.Full => "This match is full.", Refusal.Version => "Your friend has another version of the game.", _ => "This match is closed." }, GuestState.Ended => "The host has ended the match.", _ => _t!.Error != "" ? "Nobody answers at that address." : "The connection to the host was lost." }; }
+        }
+        if (_sim == null || _food == null) return; float blend = _h != null ? _clock.Blend : 1; for (int i = 0; i < _w.Monsters.Count; i++) if (!_bodies.ContainsKey(i)) { var v = new KaijuView(_w.Monsters[i]); AddChild(v); _bodies[i] = v; var l = new Label3D { Text = "Player " + (i + 1), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0012f, FontSize = 40, OutlineSize = 12, NoDepthTest = true }; AddChild(l); _names[i] = l; }
+        if (_cam == null && Me >= 0 && Me < _w.Monsters.Count) { AddChild(_cam = new ChaseCamera(_w.Monsters[Me]) { Ground = _w.Island }); AddChild(_ctl = new Controls(_cam)); }
+        _food.Apply(_w.Events); _cam?.Apply(_w.Events); _w.Events.Clear(); foreach (var (i, v) in _bodies) { v.Visible = _w.Monsters[i].Alive; v.Draw(blend, dt); Monster m = _w.Monsters[i]; Label3D l = _names[i]; l.Visible = m.Alive && m.IsPlayer && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } _cam?.Follow(blend, dt); if (_cam != null) _sea?.Follow(_cam.GlobalPosition, _w.Time);
+        if (Me >= 0 && Me < _w.Monsters.Count) { int n = 0; foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; _text.Text = $"{Growth.ModelHeight * _w.Monsters[Me].R:F1} m tall    {n} of {_players} players" + (_g != null ? $"    {_g.ViewLag * 1000 / 60} ms" : ""); }
+    }
+    private int _prey = -1; private double _since;
+    /// <summary>walks to the nearest thing it can eat</summary>
+    private void Bot()
+    {
+        _in = default; if (_sim == null || Me < 0 || Me >= _w.Monsters.Count) return; Monster m = _w.Monsters[Me]; Food f = _w.Food; _since -= GetProcessDeltaTime(); if (_prey < 0 || !f.Alive[_prey] || _since < 0) { _since = 6; _prey = -1; float best = float.MaxValue; for (int i = _rnd.Next(3); i < f.Count; i += 3) { if (!f.Alive[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.05f * m.R) continue; float x = f.X[i] - m.X, z = f.Z[i] - m.Z, d = x * x + z * z; if (d < best) { best = d; _prey = i; } } } if (_prey < 0) return;
+        float dx = f.X[_prey] - m.X, dz = f.Z[_prey] - m.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; _in = WorldSim.Pack(new Command { MoveX = dx / l, MoveZ = dz / l, Run = true });
+    }
+    private async void Report()
+    {
+        if (_shot != "") { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(_shot); }
+        var c = CultureInfo.InvariantCulture; string acts = "", miss = ""; int gone = 0, inN = 0; if (_sim != null) { foreach (Monster m in _w.Monsters) if (m.Alive) acts += string.Create(c, $"[{m.Id},{m.X:0.00},{m.Z:0.00},{m.R:0.000}],"); for (int i = 0; i < _w.Food.Count; i++) if (!_w.Food.Alive[i]) gone++; } if (_h != null) for (int i = 1; i < _players; i++) { miss += (i > 1 ? "," : "") + _h.InputTrouble(i).missing; if (_h.IsIn(i)) inN++; }
+        GD.Print(string.Create(c, $"REPORT {{\"host\":{(_h != null ? "true" : "false")},\"state\":\"{_g?.State.ToString() ?? "Host"}\",\"why\":\"{_g?.Why}\",\"guests\":{inN},\"bytesOut\":{_h?.BytesOut ?? _g?.BytesOut ?? 0},\"largest\":{_h?.LargestPacket ?? 0},\"missing\":[{miss}],\"viewLag\":{_g?.ViewLag ?? 0},\"corr\":{_g?.Corrections ?? 0},\"corrMax\":{_g?.LargestCorrection ?? 0:0.000},\"events\":{_g?.EventsTaken ?? gone},\"jump\":0,\"worstMs\":{_worst:0.00},\"hash\":\"{_sim?.WorldHash() ?? 0:x}\",\"actors\":[{acts.TrimEnd(',')}]}}"));
+        _g?.Bye(); _h?.Close(); await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout); _t?.Dispose(); _t = null; _lan?.Dispose(); _lan = null; GetTree().Quit();
+    }
+    public override void _Notification(int what) { if (what == NotificationWMCloseRequest) { _g?.Bye(); _h?.Close(); _h?.Step(); } }
+}

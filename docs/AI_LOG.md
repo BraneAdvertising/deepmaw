@@ -1950,3 +1950,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - 13 of 19 matches outlasted the clock (5 of 9 on seeds from 100 to 111, 8 of 10 on seeds 109 to 113 and 120 to 124; three seeds may stand in both, but no two runs are alike). The lead's line for a repair was a third: nothing was changed. The suspicion was wrong.
 - One browser page crashed ("Target crashed") in the first batch while other heavy programs ran on the machine; it cost three matches. Not seen again in ten matches. Cause not looked for.
 - Not known: how this test player compares with a person who plays for the first time.
+
+## 2026-12-24 Port, online lane (branch h33/online), step 2: the real island for two to four players
+- port/next (633f44f) merged; the only conflict was this log, both sides kept. js/net.js and js/coop.js now also hold the review lane's changes; net_fight exit 0 on the merge, the other web tests were not repeated on it.
+- New: godot/core/Net/WorldSim.cs (the real rules joined to the sessions), godot/game/Net/OnlineGame.cs with demo/online_game.tscn (page and match).
+- Insertions in the core lane's files: Monster.Move (Walk and Fall, without eating) in core/Monster/Monster.cs; ChaseCamera.Ground in game/Camera/ChaseCamera.cs (it cast its parent to Main).
+- Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
+- Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
+- Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.

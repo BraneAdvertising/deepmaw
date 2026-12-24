@@ -499,7 +499,7 @@ export class Monster {
       if (this.nukeT <= 0) { this.nukeT = 0; this.fireNuke(); }
     }
     if (this.nukeFire > 0) {
-      this.nukeFire -= dt; const B = this.nukeBeam, u = clamp(this.nukeFire / 0.35, 0, 1), w = B.w * (0.4 + 0.6 * u); if (G.fx.rays) G.fx.rays.draw(this, o, B, B.len, 0.62 * w, 0x6fd8ff, u, true);   /* BEAM */
+      this.nukeFire -= dt; const B = this.nukeBeam, u = clamp(this.nukeFire / 0.35, 0, 1), w = B.w * (0.4 + 0.6 * u); if (G.fx.rays) G.fx.rays.draw(this, o, B, B.len, Math.max(0.62 * w, 0.78 * this.R * (0.4 + 0.6 * u)) /* always thicker than the heat ray of level 3 (0.6 R) */, 0x6fd8ff, u, true, 2.4);   /* BEAM */
       G.fx.glow(o.x + B.dx * w * 0.5, o.y + B.dy * w * 0.5, o.z + B.dz * w * 0.5, w * 1.7, 0.08, 0xbfefff, 1.6); if (this.isPlayer) G.fx.addShake(0.25 * u);
       if (this.nukeFire <= 0) this.nukeFire = 0;
     }
