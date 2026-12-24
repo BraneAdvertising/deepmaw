@@ -176,7 +176,7 @@ export class Monster {
     const G = this.game, isMon = !!src && src !== this && src instanceof Monster;
     if (isMon) { // monster-vs-monster: closed before the showdown, softened and mass-capped after it
       if (!pvpOpen(G)) return 0;
-      if (kind === 'breath' && !this.akGuard && !(src && src.akGuard)) amount *= CMB.rayPvp; else if (this.braced) amount *= CMB.brace;
+      if (kind === 'breath' && !this.akGuard) amount *= src && src.akGuard ? CMB.rayBoss : CMB.rayPvp; else if (this.braced) amount *= CMB.brace;
       amount *= PACE.dmgScale * Math.min(1, PACE.dmgCapRatio * this.mass / Math.max(1, src.mass));
     } else {
       if (this.envInv > 0 && kind !== 'shell') return 0;   // brief mercy window after a hit from the world

@@ -17,10 +17,10 @@ import { headless, lost } from './body.js';   /* BODY: what it has lost, and wha
 /** ring: distance kept (in reach); pace: circling speed; circle / hold: seconds; big: the signature attack, bigP: how often it is used when ready; second: chance of a second bite at once; back: seconds and
  *  pace of the step out, turn: true = it turns and runs out instead of backing; grit: how long (in DIFF.read) it lets itself be crowded before it stands and trades; flank: comes in at the side; ray: use of the heat ray; whirl, stomp: use when crowded; meet: chance to meet a rush head-on */
 export const STYLE = {
-  deepmaw: { ring: 1.5,  pace: 0.42, circle: [1.2, 2.4], hold: [0.3, 0.8], big: 'lunge',  bigP: 0.75, tell: 0.62, second: 0.2,  back: [0.9, 0.7],  flank: 0,    ray: 0.5,  whirl: 0.7,  stomp: 0.35, meet: 0.55, low: 0.55, grit: 1.2 },
-  ferrox:  { ring: 2.25, pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0,    grit: 1 },
-  gormaul: { ring: 1.75, pace: 0.5,  circle: [0.7, 1.5], hold: [0.3, 0.7], big: 'charge', bigP: 0.9,  tell: 0.8,  second: 0.6,  back: [0.5, 0.5],  flank: 0,    ray: 0.35, whirl: 0.6,  stomp: 0.8,  meet: 0.8,  low: 0,    grit: 0.8 },
-  skritch: { ring: 1.6,  pace: 0.72, circle: [0.8, 1.9], hold: [0.1, 0.3], big: 'dart',   bigP: 1,    tell: 0.2,  second: 0,    back: [1.5, 1],    flank: 0.55, ray: 0.35, whirl: 0.8,  stomp: 0.15,  meet: 0.2,  low: 0.3,  grit: 2.2, turn: true },
+  deepmaw: { ring: 1.22,  pace: 0.42, circle: [1.2, 2.4], hold: [0.3, 0.8], big: 'lunge',  bigP: 0.75, tell: 0.62, second: 0.2,  back: [0.9, 0.7],  flank: 0,    ray: 0.5,  whirl: 0.7,  stomp: 0.35, meet: 0.55, low: 0.55, grit: 1.2 },
+  ferrox:  { ring: 1.7, pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0,    grit: 1 },
+  gormaul: { ring: 1.3, pace: 0.5,  circle: [0.7, 1.5], hold: [0.3, 0.7], big: 'charge', bigP: 0.9,  tell: 0.8,  second: 0.6,  back: [0.5, 0.5],  flank: 0,    ray: 0.35, whirl: 0.6,  stomp: 0.8,  meet: 0.8,  low: 0,    grit: 0.8 },
+  skritch: { ring: 1.35,  pace: 0.72, circle: [0.8, 1.9], hold: [0.1, 0.3], big: 'dart',   bigP: 1,    tell: 0.2,  second: 0,    back: [1.5, 1],    flank: 0.55, ray: 0.35, whirl: 0.8,  stomp: 0.15,  meet: 0.2,  low: 0.3,  grit: 2.2, turn: true },
 };
 export const DUEL = { stareGap: 45, stare: [1.5, 2.4], recover: 0.7, commitMax: 2.6, on: true, stats: null };
 const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
@@ -110,7 +110,7 @@ export class Duel {
   get wk() { return T(this.b.d, 'wind', 0.28) / 0.28; }
   /** the exchange that just ended was mine */
   after(hit, o, d) {
-    const S = this.S; this.rest = (0.5 + 0.6 * Math.random()) * T(this.b.d, 'rest', 1); this.big = '';
+    const S = this.S; this.rest = (0.3 + 0.45 * Math.random()) * T(this.b.d, 'rest', 1); this.big = '';
     { const e = this.m.mel; if (hit && e && e.off && !(o.downed > 0.3)) { e.off = false; const m = this.m; m.roarT = 1.1; this.G.sfx('roar', m.x, m.z, 0.9, m.R, m); this.rest = 0.2; return this.set('hold', 1.2); } }   /* FIGHT: it has torn something off: it stands there and lets everybody know */
     if (this.pressed(d)) return this.brawl();
     if (!hit) return this.set('recover', DUEL.recover * this.wk);

@@ -200,7 +200,8 @@ export class Brain {
   combat(o, dist) {
     const m = this.m, G = this.G; const ang = Math.atan2(o.x - m.x, o.z - m.z); const off = Math.abs(angDiff(m.yaw, ang));
     // breath
-    if (m.lvl.breath && m.heat > 0.35 && dist < (10 + 7 * m.R) * 0.95 + 4 && (this.mode !== 'flee' || dist > 3 * m.R && (!this.heal || o.breathOn)) /* a beaten one runs, it does not back away spitting fire */) { m.faceYaw = ang; this.breathHold = true; m.in.breath = true; }
+    const du = this.duel; if (m.breathOn && !m.akGuard) { du.rayOn = (du.rayOn || 0) + this.d.react; if (du.rayOn > 1.8) { du.rayT = G.t + 8 + 5 * Math.random(); du.rayOn = 0; } } else du.rayOn = 0;   /* FIGHT: a burst of the ray, then it comes to bite (js/duel.js keeps the same clock on land) */
+    if (m.lvl.breath && (G.t > (du.rayT || 0) || m.akGuard || this.mode === 'flee') && m.heat > 0.35 && dist < (10 + 7 * m.R) * 0.95 + 4 && (this.mode !== 'flee' || dist > 3 * m.R && (!this.heal || o.breathOn)) /* a beaten one runs, it does not back away spitting fire */) { m.faceYaw = ang; this.breathHold = true; m.in.breath = true; }
     if (m.lvl.whirl && m.cd.whirl <= 0 && dist < 2.7 * m.R + 3) m.windup('whirl', CMB.windWhirl);   // ---- P1:combat ---- telegraphed (was an instant cast)
     if (m.lvl.stomp && m.cd.stomp <= 0 && dist < 3.4 * m.R + 4 && Math.random() < 0.6) m.cast('stomp');
     if (m.lvl.roar && m.cd.roar <= 0 && this.mode !== 'flee' && dist > 4 * m.R + 2 * o.R && dist < 20 * m.R + 40 && off < 0.5 && Math.random() < 0.15) { if (m.cast('roar')) m.nukeAim = o; }   /* the big breath: only at range, facing the rival, and not the instant it is ready */
