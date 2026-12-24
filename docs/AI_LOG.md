@@ -4056,3 +4056,9 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Repaired after the merge: City/FarTown.cs called AddSurfaceFromArrays directly (found by loose.sh), credits.json lacked the beach things (found by the core tests), same-match sums stored anew (two of the sums changed after the merges; which lane's rule change did it was not traced; a second run gave the same new sums).
 - Tests on the state of this commit: core 262 PASS, same 24 PASS, LOOSE PASS, build 0 errors; city 25 and sound 10 PASS on 613e1612, just before. Fight and story in full are running on 72fa2b74 (64 and 30 PASS, 0 FAIL so far).
 - Open: views above the town and across the sea at about 4.4 million triangles (goal 2 million), with the ultra lane.
+## 2026-12-24 · fight lane (h33/fight) · the screen asks for taps only where they help
+**Goal (lead session):** no promise on the screen that does not hold, above all for one who lies beaten.
+**Changed:** `core/Combat/Fighter.cs` (`Hope`: eight taps a second are enough), `core/Combat/Tuning.cs` (SeizeDown 1.76, SeizeFall 0.12, SeizeHope 8), `test/fight/SeizeChecks.cs`, `test/fight/Jaws.cs`. In the interface lane's files, small: `HudState.cs` (Hope), `GameLink.cs`, `Hud.cs` and `Coach.cs` (no bar and no "press again" without hope).
+**Measured:** six taps a second, lying, first fall, 1.3 times: 39 % get out (standing 52 %). 150 grabs of 1.3 to 4 times: asked 37 times, and ten taps a second were enough in all 37. In 96 town duels with 1.65 / 0.15, just before the last touch: lying 18 of 66 got away (before 6 of 53).
+**Tests:** fight all passed; godot/test 251 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %, Skill.Of not yet set).
+**Not verified:** by hand, online.
