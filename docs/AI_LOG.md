@@ -5567,6 +5567,22 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - R 40 in midtown: two places looked at, no tower before the hero. Not filmed; open.
 - Not begun: palms, bark, the edges between beach, grass, road and rock; grass and leaves in storm, rain and at night.
 - Sheet: docs/art/port/islands_firs.jpg (above: before and after; below: R 300, R 3).
+## 2026-12-24, sea lane (h33/sea), step 22: spray without edges, the dome before the head, moving light under water
+
+- **Goal (from the lead):** (1) the surf's spray stood in clumps with an edge; soft against the depth, finer drops, mist; waves that curl and a wet line; (2) rising out of the deep at R 3, 40, 300: a bulge before the head, water that runs off, the fall back; (3) under water by day: beams, moving light, particles, visibility; (4) whale, squid, shark from close by, 12 pictures.
+- **Changed:**
+  - `godot/shaders/sea/spray.gdshader`, `godot/game/Sea/LipSpray.cs`: toward the rim of each cloud ever fewer and smaller drops; fades against sand, rock and body; twice as many, smaller drops, spread along the wave; a second kind that hangs as mist; what falls from a giant hangs in thin strings (at R 300 it stood in grey blots).
+  - `godot/shaders/sea/sea.gdshader`, `godot/game/Sea/SeaView.cs` (Rise): the water over whoever comes up fast stands up as a dome with white threads and runs off. Picture only, Sea.Height is unchanged. `--rise=0.9` sets one before the hero for pictures.
+  - `godot/game/Sea/Splashes.cs` (Heads): a first, narrower crown when the head breaks through.
+  - `godot/shaders/sea/under_dim.gdshader`: a net of moving light on all that looks upward, weaker with depth and distance. Own code.
+  - `godot/game/Sea/SeaWake.cs`: the arms' foam is lace, not a white patch.
+  - `docs/art/port/sea_rise.jpg`: surf and light under water; out of the deep at R 40 and R 300; the bull whale at R 25.
+- **Not changed, was there:** waves that rise, plunge and run up with wet sand behind them; sheets off the body (Fx/FxWet.cs); beams, particles and haze under water.
+- **What the films showed:** the player's own lens is still under water when the dome stands, so at R 3 and R 40 the player does not see his own; at R 300 the film's log says it reached 0.39 of its height. It is for the one who watches: a rival, a guest, a beast.
+- **Animals:** 12 pictures, 4 each, while swimming. The whale and the squid came up in the last pictures and at a distance; the shark is in none. So "from close by" is **not done**.
+- **Tests:** build 0 errors; godot/test 396 passed, 0 failed (before the last changes to SeaWake.cs and the shaders; core/ was not touched).
+- `tools/port/programs.sh --r=1.2 --at=0,590 --seconds=10 --hour=11 --skip=0.1` (High, at the beach): RESULT PASS, 0 of 54 pictures waited.
+- **Not verified:** a real graphics card; frame time (twice as many spray cards at the beach; the net of light is a sum over the whole picture under water); the spray, the dome and the net of light in motion; Low; the first crown at the head by itself; same, fight, modes, story, net.
 Addition to step 19 (effects lane): when joined with port/next, the graphics lane had found the same cause for the white balls on its own (9ea17331, 22:49 UTC). Its version of `look/beam.gdshader` stays, mine is dropped.
 Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/test 396 passed, 0 failed; scenes town and tower looked at: no white balls, dust as in step 19, no errors in their logs.
 ### late lane, addition: web tests of GORMAUL's sixth pass
@@ -5841,3 +5857,4 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - After merging the newest port/next (b62a2385): builds, runs, R 2000 again 1.73 M triangles. godot/test cut off by a time limit of 100 s: 366 PASS, no FAIL up to there, not complete; nothing else run. Grass and leaves looked at in a storm (15 h) and at night (23 h) from R 0.5: the blades lie in the wind and keep their shape, nothing to mend. Seen: a trunk right at the lens fills the left fifth of the picture as a dark sieve.
 - Package of 89a137f2: hammer.sh 12 starts of 50 s, 4 at a time, Free Play and Story: 12 of 12 each finished loading, 0 deaths, 0 errors; --rounds=8 without the hammer PASS, no wait over 5 s. Afterwards only StoryGame.Open hands on its ProcessMode (built, a chapter starts; "Next chapter" itself not played).
 - Rule tests on this state: core 398, same 25, modes 58 lines passed, 0 failed. story: not finished before the deadline.
+- After the merge of port/next (sea lane, step 22): build 0 errors, godot/test 397 passed, 0 failed. The game itself was not started again after it.

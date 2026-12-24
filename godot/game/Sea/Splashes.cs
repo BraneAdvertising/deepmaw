@@ -33,5 +33,8 @@ public partial class Splashes : Node3D
             else if (e.Kind == EventKind.Step && e.Actor >= 0 && e.Actor < w.Monsters.Count) { var m = w.Monsters[e.Actor]; float deep = m.Depth / m.R; if (deep > 0.04f && deep < 1.1f) Burst(e.X, e.Z, 0.28f * m.R, 0.35f + 0.6f * Num.Clamp01(m.SpeedNow / MathF.Max(0.1f, m.Speed))); }
         }
     }
-    public void Draw(float dt) { for (int i = 0; i < Bursts; i++) { if (!b[i].Visible) continue; float was = age[i] / end[i]; age[i] += dt * quick[i]; float now = age[i] / end[i]; if (now > 0.3f && was < 0.85f && Sea != null) Sea.Foam(b[i].Position.X, b[i].Position.Z, wide[i] * (0.6f + 0.6f * now), force[i] * Num.Smooth(0.3f, 0.6f, now)); if (age[i] > end[i]) b[i].Visible = false; else b[i].SetInstanceShaderParameter(Names.Of("age"), age[i]); } }
+    readonly float[] deep = new float[64];
+    /// <summary>The head breaks through before the body does: a first, narrower crown, while the great one comes with the leap (EventKind.Splash).</summary>
+    void Heads() { foreach (var m in w.Monsters) { int i = m.Id & 63; float s = m.Alive && !m.Air ? m.Sunk / m.R : 0; if (deep[i] > 1.15f && s is <= 1.15f and > 0.3f && m.Vy > 0.5f * MathF.Sqrt(9.81f * m.R)) Burst(m.X + 0.5f * m.R * MathF.Sin(m.Yaw), m.Z + 0.5f * m.R * MathF.Cos(m.Yaw), 0.75f * m.R, 0.6f); deep[i] = s; } }
+    public void Draw(float dt) { Heads(); for (int i = 0; i < Bursts; i++) { if (!b[i].Visible) continue; float was = age[i] / end[i]; age[i] += dt * quick[i]; float now = age[i] / end[i]; if (now > 0.3f && was < 0.85f && Sea != null) Sea.Foam(b[i].Position.X, b[i].Position.Z, wide[i] * (0.6f + 0.6f * now), force[i] * Num.Smooth(0.3f, 0.6f, now)); if (age[i] > end[i]) b[i].Visible = false; else b[i].SetInstanceShaderParameter(Names.Of("age"), age[i]); } }
 }

@@ -28,9 +28,13 @@ vec2 hole(vec2 p) {   // x height, y how white
 		float open = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.7, 1.7, t)), jet = smoothstep(1.4, 2.1, t) * (1.0 - smoothstep(2.3, 3.4, t)), front = 0.9 + 0.95 * t, lip = 0.30 * exp(-2.5 * (r - 1.25) * (r - 1.25)) * open, x = r - front, fade = exp(-0.30 * t) * smoothstep(0.3, 1.2, t) / sqrt(max(r, 0.6));
 		o.x += k.z * (-0.75 * open * exp(-1.6 * r * r) + lip + 0.55 * jet * exp(-5.0 * r * r) + 0.26 * fade * cos(3.6 * x) * exp(-0.55 * x * x)); o.y = max(o.y, max(0.95 * smoothstep(1.7, 1.0, r) * smoothstep(0.1, 0.5, t) * exp(-0.28 * t), 0.75 * fade * exp(-5.0 * (x + 0.1) * (x + 0.1)))); }
 	return o; }
+// Something huge comes up from below: before it breaks through, the water over it stands up as a smooth dome, then runs off to all sides. x, z, radius of the body, how high 0..1 (game/Sea/SeaView.cs).
+uniform vec4 rise = vec4(0.0, 0.0, 1.0, 0.0);
+float dome(vec2 p) { vec2 q = (p - rise.xy) / rise.z; float r2 = dot(q, q); return rise.w > 0.0 && r2 < 16.0 ? rise.z * rise.w * (0.85 * exp(-0.75 * r2) - 0.10 * exp(-1.6 * (sqrt(r2) - 2.3) * (sqrt(r2) - 2.3))) : 0.0; }
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
 	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
+	if (rise.w > 0.0) { o.y += dome(o.xz); u.y += dome(u.xz); v.y += dome(v.xz); }
 	if (plunged) { o.y += hole(o.xz).x; u.y += hole(u.xz).x; v.y += hole(v.xz).x; }
 	if (look_ball.w > 0.5) o.y -= 0.02 * max(0.0, distance(p, look_ball.xy) - 126000.0);   /* from high up the smooth sea of the look lane lies there (game/Look/FarSea.cs); two at one height tore each other to rings */
 	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(ball(o), 1.0)).xyz; }   // wp stays on the flat world: waves, foam and coast go by it
@@ -87,6 +91,7 @@ void fragment() {
 	float big = smoothstep(40.0, 220.0, body.z), by = length(p - body.xy) / max(body.z, 1.0), girdle = 0.0, gloom = 0.0; if (big > 0.0 && by < 2.6) {
 		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw)) + vec3(0.0, 1e-12, 0.0)); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
 		girdle = big * reach * max(leg * smoothstep(1.3, 1.05, by) * smoothstep(0.16, 0.0, thin + 0.10 * (0.5 - pat)), 0.42 * smoothstep(0.40, 0.72, pat + 0.12 * beat + 0.5 * (texture(ripples, p / (R * 1.3) + time * 0.004).z - 0.5)) * smoothstep(1.5, 0.35, by)); gloom = big * reach * smoothstep(1.7, 0.4, by); }
+	if (rise.w > 0.0) { vec2 q = (p - rise.xy) / rise.z; float r = length(q); if (r < 3.0) { float a = atan(q.y, q.x), run = texture(foam_tile, vec2(a * 1.6, r * 0.35 - time * 0.55 / sqrt(rise.z))).x; fo = max(fo, rise.w * smoothstep(0.35, 0.95, rise.w) * smoothstep(0.35, 0.75, run + 0.35 * r - 0.1) * smoothstep(2.4, 1.3, r) * 0.85); } }   /* white threads run down its sides */
 	if (plunged) fo = max(fo, hole(p).y);
 	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
 	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = max(smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo), girdle);
