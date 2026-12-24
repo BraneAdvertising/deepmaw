@@ -9,9 +9,9 @@ public sealed class Mounds
     public const float Cell = 3, Most = 8; public const int Chunk = 16, Chunks = 38, N = Chunk * Chunks; const float Half = N * Cell / 2;
     /// <summary>Cubic metres of rubble a room of a house leaves: the rest of it was air.</summary>
     public const float PerRoom = 5.4f;
-    const float Unit = 4096; readonly int[] h = new int[N * N]; static float Metres(int q) => MathF.Min(Most, q / Unit);
+    const float Unit = 4096; readonly int[] h = new int[N * N]; static float Metres(int q) => Math.Clamp(q / Unit, 0, Most);
     /// <summary>Counts up whenever a piece of the ground changes; 0: nothing lies there.</summary>
-    public readonly int[] Version = new int[Chunks * Chunks]; public int Changes; public double Volume, Lost;
+    public readonly int[] Version = new int[Chunks * Chunks]; public int Changes; public double Volume, Lost, Dug;
 
     public float Node(int i, int k) => i < 0 || k < 0 || i >= N || k >= N ? 0 : Metres(h[k * N + i]);
     public static float At(int i) => i * Cell - Half;
@@ -23,6 +23,8 @@ public sealed class Mounds
         float u = (x + Half) / Cell, v = (z + Half) / Cell; int i = (int)MathF.Floor(u), k = (int)MathF.Floor(v); u -= i; v -= k;
         return (Node(i, k) * (1 - u) + Node(i + 1, k) * u) * (1 - v) + (Node(i, k + 1) * (1 - u) + Node(i + 1, k + 1) * u) * v;
     }
+    /// <summary>Takes away what one Add with the same numbers has put there.</summary>
+    public void Take(float x, float z, float r, float volume) { Add(x, z, x, z, r, -volume); Dug += volume; }
     /// <summary>Spreads so many cubic metres round the line from a to b, high along it and running out at r.</summary>
     public void Add(float ax, float az, float bx, float bz, float r, float volume)
     {

@@ -3404,3 +3404,9 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 
 **Not explained:** in one state of the town `net_test houses` failed "the same people and cars are eaten" (2 given back); it has passed in all states since, I did not find the cause. The online lane should know.
 **Not verified:** breaking a suburb house and the harbour in play was not looked at; no people or cars in the suburbs; a real card. In small harbours there may be a single quay. The gardens' trees are a stand-in until the nature lane plants them.
+
+## 2026-12-24, port, city lane (branch h33/build), part 12: eating rubble lowers the heap
+
+**Changed:** `core/City/Breaking.cs`: a heap is now made of the pieces that can be eaten, each with a small mound of its own (`Heap`, `Dig`); a piece that is gone takes its mound away. `Mounds.Take`. `core/Net/TownNet.cs`, `WorldSim.cs`: event 12 `Dug` tells the guests, in the ordered list of the hits. `game/City/MoundView.cs`: a piece of ground is never drawn by two workers at once (an old picture could have come last).
+**Tests:** `godot/test/city` ALL GOOD; new: a tower's 71 pieces, 5394 m3, half eaten 2209, all eaten 0.0 m3 and flat. `net_test houses` all passed: the same heaps on host and guests, now with eaten ones (968 m3 in 52 steps of change).
+**Not verified:** not looked at in play; the big solid lumps stay their 70 s even when the rubble round them is eaten.
