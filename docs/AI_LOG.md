@@ -2659,6 +2659,36 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 Before the merge of 9db6212 all nine programs passed, and plain starts on foot and as a duel played and closed by themselves (exit 0). After it only the two pictures were made (exit 0, no errors).
 **Pictures:** docs/art/port/game_walk3.jpg, game_duel.jpg.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): houses in a fight
+- Goal, from the lead: houses as cover.
+- core/Combat/Collateral.cs (new, ISystem after Brawl and Army): the ray bores room by room (about 0.8 s a room at R 3, 0.3 s at R 8, faster at higher levels), tail, dash, thrown bodies, stomp, Atomic Breath and shells break rooms through Breaking.Strike. Below R 1.92 a body only scratches. It looks for a Breaking in World.Systems and does nothing without one.
+- Brawl.Walls: a ray ends at a house. Match sets it to World.Obstacles when that also answers ICover: what stops a body stops a ray (the test runner's stand-in houses stop neither). Beam.Wall says that a house stops the beam.
+- Duelist: hit by a ray, it steps to the side where a house comes between, if there is one. Army: Streets.Of(Town), the streets of the real town.
+- Tests: godot/test/fight/HouseChecks.cs, 6 checks; test/fight and test/modes all pass (newcomer 86 / 58 / 34 %).
+- Measured apart from the repository, with the real town and the breaking houses of h33/build fe2df1a: newcomer 96 / 71 / 46 % (Easy, Normal, Hard), only 24 duels each, so 9 points more or less; Normal median 108 s. Ambushes hardly happen there (0 to 0.08 a match; 0.07 to 0.2 on the stand-in): for the modes lane to look at.
+- Not verified: on screen; the cost of many bored houses at once; that the pieces look right.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the duel view
+- In the picture of a duel the rival's back stood between the eye and the hero. New: godot/game/Camera/FightView.cs, from duelView in js/meleecam.js: in a fight the eye stands aside, looks between the two and goes a little further back; steering and aim do not change, and it does nothing while the hero breathes fire or charges. `camera.Fight.Still = true` switches it off (reduced motion): not wired to the settings yet.
+- Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
+- Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
+- Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): grabbing a smaller one
+- From js/melee_grab.js: before a monster swallows another one it has it in its jaws for 1.1 s; the prey pulls itself free with bite pressed again and again (5 to 7 pulls at the limit of size, more for bigger eaters, no chance from 3.5 times the size on). Rivals get away by chance (on top of their Dodge), a beaten one never. From 8 times the size on it is a morsel and goes down at once. Who gets away has lost flesh, is untouchable for 1 s and safe from this eater for 3.5 s.
+- It is one more Attack, `Seize`, always in Phase.Hold, the prey has Holder: poses, HUD and the online state read it as any hold. New event Seize; getting away is Free as before. Every swallow goes through it: the prey is moved to the jaws and lifted.
+- Changed: core/Combat/Brawl.cs, Fighter.cs, Tuning.cs; insertions: core/Sim/World.cs (event), core/Modes/IBrawl.cs (Seize, Seizes, Held), core/Modes/Match.cs (Swallows asks first), core/Modes/Pilot.cs (the test player pulls when it is about to be swallowed, a newcomer 2.8 times a second).
+- Tests: godot/test/fight/SeizeChecks.cs, 6 checks; test/fight, test/modes (newcomer 86 / 58 / 34 %) and test (52) all pass; the game builds.
+- Seen on the way: if the test player also pulls during ordinary bites, a newcomer wins 68 instead of 58 % on Normal (500 duels). Whoever really hammers the key there has that advantage.
+- Not verified: on screen, online, five different ways of holding as on the web (here one for all species).
+
+## 2026-12-24 Port, fight lane (branch h33/fight): hunters of the sea, rules only
+- godot/core/Combat/Hunters.cs, from js/leviathan.js with its sizes: bull, tiger and great white shark, megatooth, old bull whale, colossal squid, nightgape, by the size of the swimmer and the depth of the water. They circle and are seen, stop and open their jaws, rush in a nearly straight line, pass, and must turn. Nothing in the first 40 s of a match or the first 10 s of a swim, none on land or on somebody who lies beaten, one per swimmer, three in all. They wound (never below 8 % health) and never swallow. Bites, tail, dash, stomp and ray hurt them; at 35 % they flee; one that is small enough is eaten whole; a beaten one leaves pieces of flesh.
+- Not carried over: the squid holds nobody (it bites, 13 % instead of 6.5 % a hit), hunters lose no body parts, no ribbon of a dark shape on the water, no names called out.
+- Insertions: core/Sim/World.cs (events Fin, Lunge, Maul, Beaten), core/Modes/Setup.cs (Hunters = true), core/Modes/Match.cs (makes them, Match.Hunters).
+- Tests: godot/test/fight/SeaChecks.cs, 8 checks (91 % of the rushes hit who stays, 1 % who swims aside at the warning); test/fight and test/modes all pass, newcomer 86 / 58 / 34 %.
+- Not verified: on screen (nobody draws them yet), the giants in really deep water, a hero that dives, rivals that should swim aside (they do not).
+
 ## 2026-12-24 Port, interface lane (branch h33/ui): gamepad, living title, first five minutes, accessibility; story and Survival in the real game
 - Goal (lead): gamepad through everything with pictures and remapping; a title with the real engine scene; the coach for the engine version; accessibility. Also: messages of the fight, story and modes lanes.
 - Merged h33/fight, h33/online, port/next (town, sky, quality levels, story).

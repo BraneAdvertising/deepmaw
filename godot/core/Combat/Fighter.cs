@@ -3,7 +3,8 @@ using Deepmaw.Core.Modes;
 
 namespace Deepmaw.Core.Combat;
 
-public enum Attack : byte { None, Chomp, Quick, Blow, Throw }
+public enum Attack : byte { None, Chomp, Quick, Blow, Throw,
+    /* a smaller one in its jaws, to be swallowed when Hold is over; always in Phase.Hold, the prey has Holder */ Seize }
 public enum Phase : byte { Reach, Hold, Recoil }
 
 /// <summary>The line of a heat ray in this step, for the picture and for the city.</summary>
@@ -24,7 +25,7 @@ public sealed class Fighter
     /// <summary>Who has it in its jaws, how often it has pulled to get loose, and how often it must.</summary>
     public int Holder = -1; public float Pulls, PullsNeeded, FreeAt = -1, NoHold; public float BitAt = -9, ShelledAt = -99; internal float tapAt = -9, autoAt;
     /// <summary>Thrown, and lying after it.</summary>
-    public bool Flying; public float Prone; public int ThrownBy = -1;
+    public bool Flying; public float Prone; internal int freedFrom = -1; internal float freedAt = -99, seizeAt; public int ThrownBy = -1;
 
     // powers
     public int RayLevel => M.Powers.Level(Power.Ray); public int SweepLevel => M.Powers.Level(Power.Sweep); public int DashLevel => M.Powers.Level(Power.Dash); public float DashT, Scorched;
