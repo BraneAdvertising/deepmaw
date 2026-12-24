@@ -3985,6 +3985,14 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Net test (tools/port/net_test) on this branch at b221e060's parent: 11 FAIL; on an untouched port/next 302b40a5's second parent: 12 FAIL, the same kinds (knock-downs begin and end, hunters' moods). So none from the leap out of the sea.
 - Pictures: docs/art/port/kaiju_reel20.jpg (GORMAUL 20 m), docs/art/port/kaiju_roof.jpg.
 
+## 2026-12-24 Play lane (branch h33/play), part 6: the engine version, round 2
+- Goal (lead): chapters 4 to 6, large sizes and the isles, Together with two programs, a gamepad; then "the first evening" on the newest state, ranked, the worst five first.
+- docs/PLAYTEST_PORT.md: round 2 on top, round 1 kept below with what became of its points. Pictures in docs/art/port/play/r2_*.jpg.
+- Tools: PlayDriver.cs plays Together (--go=Together,host,o_Duel,open and Together,@match, LIVE=1 for real seconds), with a gamepad (--pad), chapters already done (--unlock=...), and goes on to the next chapter. HumanPilot.cs taps when it is seized lying down (it did not in round 1) and looks farther when large. test/play: hunters, loose, grab, claws, camera.
+- Main results on c6c6fc76: Together, Duel, never opens when started from the title (3 of 3 tries, both programs); cause and a tested one-line fix sent to the online lane, not in this branch. First Free Play Easy won 4:25, Duel 1:58, chapters 1 to 3 in 86, 72 and 100 s, Survival lost at 1:44. Newcomer wins of 24: Free Play Easy 14, Normal 11; Duel Easy 15, Normal 7.
+- Trap: two programs with the software card need 7 to 10 GB each on High; a machine with 16 GB kills them. Low and 960x540 fit twice.
+- Tests: builds 0 errors. The other lanes' tests were not run.
+- Not verified: sound, frame rate, loading time, a real card; the gamepad in pause, set-up and Together pages (tour killed for memory); chapters 4 to 6 and the isles on the newest state; more than two people online.
 ## 2026-12-24 · Port: story lane, what the play lane found in chapters 1 to 3 (branch h33/story)
 - Who: the story session (cloud); goal: the play lane's list (docs/PLAYTEST_PORT.md on h33/play), numbers in brackets. port/next 17b96d6f merged in.
 - Changed:
