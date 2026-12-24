@@ -4,11 +4,12 @@ shader_type spatial;
 render_mode blend_premul_alpha, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled, skip_vertex_transform;
 #include "../look/ball.gdshaderinc"
 uniform sampler2DArray sheet : filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray sides : filter_linear_mipmap, repeat_disable;   // the same pictures lit from the right, the left, above, below (tools/port/fx_sides.py)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 fire_low : source_color = vec3(1.0, 0.42, 0.10);
 uniform vec3 fire_mid : source_color = vec3(1.0, 0.68, 0.27);
 uniform vec3 fire_top : source_color = vec3(1.0, 0.92, 0.74);
-varying flat vec4 tint; varying flat vec4 info; varying flat vec4 cell; varying flat vec4 cell2; varying flat vec2 page; varying flat vec4 more; varying flat vec2 turn; varying float soft_z;
+varying flat vec4 tint; varying flat vec4 info; varying flat vec4 cell; varying flat vec4 cell2; varying flat vec2 page; varying flat vec4 more; varying flat vec2 turn; varying float soft_z; varying vec4 lit4; varying vec2 lit2;
 
 vec4 cell_of(float n, float pg) { float cols = pg > 1.5 ? 16.0 : 8.0; vec2 s = vec2(1.0 / cols, 0.125); return vec4(vec2(mod(n, cols), floor(n / cols)) * s, s); }
 
@@ -34,12 +35,15 @@ void vertex() {
 
 vec4 pic(vec2 uv, vec4 c) { return texture(sheet, vec3(c.xy + clamp(uv, 0.004, 0.996) * c.zw, page.x)); }
 
-float hill(vec2 uv) { return textureLod(sheet, vec3(cell.xy + clamp(uv, 0.03, 0.97) * cell.zw, page.x), 3.0).b; }   // from a small size: smooth light, no steps
+vec4 side(vec2 uv, vec4 c) { return texture(sides, vec3(c.xy + clamp(uv, 0.02, 0.98) * c.zw, page.x)); }
+
+// Light through a cloud: what it looks like lit along each axis is baked, the direction of the light only weighs the six (the sum of the ambient cube)
+float six(vec3 d, vec2 tu, vec4 s4, vec2 s2) { vec3 l = vec3(d.x * tu.y + d.y * tu.x, d.y * tu.y - d.x * tu.x, d.z), w = l * l; return w.x * (l.x > 0.0 ? s4.r : s4.g) + w.y * (l.y > 0.0 ? s4.b : s4.a) + w.z * (l.z > 0.0 ? s2.x : s2.y); }
 
 void fragment() {
 	vec4 t = mix(pic(UV, cell), pic(UV, cell2), page.y);
-	float e = 0.05, tx = hill(UV + vec2(e, 0.0)), ty = hill(UV + vec2(0.0, e)), t0 = hill(UV);
-	vec2 g = -vec2(tx - t0, t0 - ty) / e * 0.42; g = vec2(g.x * turn.y - g.y * turn.x, g.x * turn.x + g.y * turn.y); NORMAL = normalize(vec3(g, 0.55));
+	lit4 = page.x > 1.5 ? vec4(0.6) : mix(side(UV, cell), side(UV, cell2), page.y); lit2 = vec2(0.15 + 0.8 * t.r, 0.10 + 0.9 * pow(1.0 - t.b, 2.0));   // before and behind come from the first sheet: how light it is, how thin it is
+	vec2 g = vec2(lit4.r - lit4.g, lit4.b - lit4.a) * 0.62; g = vec2(g.x * turn.y - g.y * turn.x, g.x * turn.x + g.y * turn.y); NORMAL = normalize(vec3(g, 0.55));   // for the light of the sky
 	float a = t.a * tint.a; a = clamp(mix(a, smoothstep(1.0 - tint.a, 1.15 - 0.15 * tint.a, t.a * (0.55 + 0.45 * t.r) + 0.12), 0.45) * step(0.004, t.a) * step(0.001, tint.a), 0.0, 1.0);   // it thins out in holes instead of fading like glass
 	vec4 dp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0); float gap = (dp.z / dp.w - VERTEX.z) * -1.0;
 	float soft = clamp(gap / max(abs(more.x), 0.001), 0.0, 1.0) * more.w; if (more.x < 0.0) soft *= smoothstep(0.0, 0.45 * soft_z, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y);   // the sea writes depth: without this it cuts a cloud in a straight line
@@ -47,11 +51,11 @@ void fragment() {
 	float h = max((exp2(t.g * 4.6439) - 1.0) * info.z - 0.02, 0.0), l = clamp(log2(1.0 + h) * 0.33, 0.0, 1.0); vec3 lo = fire_low, mi = fire_mid, hi = fire_top; if (more.y >= 1.0) own(more.y, lo, mi, hi); vec3 fire = mix(mix(lo, mi, smoothstep(0.0, 0.5, l)), hi, smoothstep(0.45, 1.0, l)) * h * soft;
 	float f = clamp(max(a, max(fire.r, max(fire.g, fire.b))), 0.0, 1.0); if (f < 0.002) discard;
 	ALPHA = a; PREMUL_ALPHA_FACTOR = f;
-	ALBEDO = tint.rgb * (0.42 + 0.75 * t.r) * a / f; AO = 0.55 + 0.45 * t.r; ROUGHNESS = 1.0;
+	ALBEDO = tint.rgb * (0.42 + 0.75 * t.r) * a / f; AO = (0.55 + 0.45 * t.r) * clamp(0.30 + 1.05 * six((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, turn, lit4, lit2), 0.0, 1.0);   /* the sky is above: undersides are dark */ ROUGHNESS = 1.0;
 	EMISSION = (fire + a * more.z * tint.rgb * vec3(1.0, 0.42, 0.13) * (0.5 + t.r)) / f; BACKLIGHT = vec3(1.0 - 0.8 * t.b);
 }
 
 void light() {
-	float w = dot(NORMAL, LIGHT), front = clamp(w * 0.62 + 0.38, 0.0, 1.0), thru = pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 5.0);   // smoke lets light wrap round it, and shines at the rim against the sun
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (front * front * 1.15 + thru * BACKLIGHT.r * 1.6) / PI;
+	float rim = pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 5.0);   // it shines at the rim against the sun
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (six(LIGHT, turn, lit4, lit2) * 1.2 + rim * BACKLIGHT.r * 1.2) / PI;
 }
