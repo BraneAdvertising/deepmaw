@@ -35,7 +35,7 @@ function street(g, x, z, far, want = 0) {
 /** a living monster as something to film (its place is read in every frame), kept over the water while it rises */
 /** the first of the sideways places `as` (metres along the shore) from which no tree stands before the lens. mk(a) -> { from, to } */
 function clear(g, as, mk) {
-  let best = null, bn = 1e9; for (const a of as) { const s = mk(a); let n = 0; for (const k of [s.from, s.to]) { const [x, y, z] = k.at, lx = k.look[0] - x, lz = k.look[2] - z, l = Math.hypot(lx, lz) || 1; g.ents.query(x + lx / l * 20, z + lz / l * 20, 26, (e) => { if (!e.alive || e.abs || e.cat !== 'nature' || e.size < 1.5) return; const t = ((e.x - x) * lx + (e.z - z) * lz) / l; if (t < -1 || t > l) return; const o = Math.abs((e.x - x) * lz - (e.z - z) * lx) / l; if (o < 0.4 * e.size + 0.12 * t && y < e.y + 1.2 * e.size) n += 1 + 10 / (2 + Math.max(0, t)); }); } if (n < bn) { bn = n; best = s; } if (!n) break; }
+  let best = null, bn = 1e9; for (const a of as) { const s = mk(a); let n = 0; for (const f of [0, 0.5, 1]) { const k = s.from, m = (a, b) => a.map((v, i) => v + (b[i] - v) * f), at = m(k.at, s.to.at), look = m(k.look, s.to.look), [x, y, z] = at, lx = look[0] - x, lz = look[2] - z, l = Math.hypot(lx, lz) || 1; g.ents.query(x + lx / l * 20, z + lz / l * 20, 26, (e) => { if (!e.alive || e.abs || e.cat !== 'nature' || e.size < 1.5) return; const t = ((e.x - x) * lx + (e.z - z) * lz) / l; if (t < -1 || t > l) return; const o = Math.abs((e.x - x) * lz - (e.z - z) * lx) / l; if (o < 0.4 * e.size + 0.12 * t && y < e.y + 1.3 * e.size) n += 1 + 10 / (2 + Math.max(0, t)); }); } if (n < bn) { bn = n; best = s; } if (!n) break; }
   return best;
 }
 const live = (m) => () => ({ x: m.x, y: Math.max(m.y, SEA - 0.6 * m.R), z: m.z, R: m.R, yaw: m.yaw });
@@ -68,7 +68,7 @@ const OPEN = {
   mercy(K, g, st) {
     const h = st.hosp; if (!h || !h.w) return null; const y = h.y0, w = (u, v, e) => { const p = h.w(u, v); return [p.x, y + e, p.z]; };
     return [
-      { from: key(w(-34, -74, 12), w(0, 6, 15), 46), to: key(w(-24, -60, 8), w(0, 6, 12), 42), n: 2, title: true },
+      { ...clear(g, [-26, 26, -16, 16, -34, 34, 0], (u) => ({ from: key(w(u * 1.3, -72, 12), w(0, 6, 15), 46), to: key(w(u, -60, 8), w(0, 6, 12), 42) })), n: 2, title: true },
       { from: key(w(9, -42, 1.7), w(0, 0, 5), 44), to: key(w(5, -34, 1.7), w(0, 0, 4.4), 40), n: 1 }];
   },
   /** the roadblock nearest the hero from the inside of the ring, then the line itself across the land, then the sea they all look at */
@@ -93,7 +93,7 @@ const OPEN = {
     const { S } = K, h = st.deep && st.deep.h; if (!h || !h.alive) return null; const m = live(h); st.deep.shown();   /* this is its reveal: the short one is not played as well */
     return [
       { from: key(S(-260, 330, 26), S(60, -120, 30), 50), to: key(S(-200, 280, 16), S(60, -120, 34), 46), n: 1, title: true, min: 4.2 },
-      { from: orb(m, [0.7, 5.2, 0.7], 1.1, 44), to: orb(m, [0.35, 4.2, 0.45], 1.3, 42), n: 2, on: [{ t: 0.5, do: 'roar', who: m, sfx: false, shake: 0.4 }, { t: 0.6, do: 'fn', fn: () => st.deep.servo(h, 1) }] },
+      { from: orb(m, [0.7, 6, 2.1], 1.0, 44), to: orb(m, [0.35, 4.6, 1.7], 1.25, 42), n: 2, on: [{ t: 0.5, do: 'roar', who: m, sfx: false, shake: 0.4 }, { t: 0.6, do: 'fn', fn: () => st.deep.servo(h, 1) }] },
       { from: { at: 'hero', orbit: [Math.PI - 0.55, 5, 1.1], look: { at: m, off: [0, 1.2, 0] }, fov: 40 }, to: { at: 'hero', orbit: [Math.PI - 0.4, 4.4, 0.9], look: { at: m, off: [0, 1.2, 0] }, fov: 36 }, n: 1, min: 3 }];
   },
   /** the harbour before the fight, and the two corners */
@@ -107,7 +107,7 @@ const OPEN = {
   /** the city rebuilt, and who has moved in */
   titans(K, g, st) {
     const { S, L } = K, rv = g.monsters.filter((m) => !m.isPlayer && m.alive), G = rv.find((m) => m.palKey === 'gormaul'), R = rv.find((m) => m.palKey === 'skritch'); if (!G || !R) return null; st.late.introduced = true;
-    const who = (m, sub, a) => ({ from: orb(live(m), [a, 7.6, 1.5], 1.2, 44), to: orb(live(m), [a * 0.4, 6.4, 1.2], 1.3, 43), n: 1, min: 3.6, on: [{ t: 0.4, do: 'roar', who: m }, { t: 0.6, do: 'card', title: m.name, sub, dur: 2.2, style: 'defeat', pos: 'low' }] });
+    const who = (m, sub, a) => ({ from: orb(live(m), [a, 8.6, 1.6], 0.7, 44), to: orb(live(m), [a * 0.4, 7.4, 1.3], 0.8, 43), n: 1, min: 3.6, on: [{ t: 0.4, do: 'roar', who: m }, { t: 0.6, do: 'card', title: m.name, sub, dur: 2.2, style: 'defeat', pos: 'low' }] });
     return [
       { from: key(S(330, 60, 190), S(-60, -L * 0.8, 40), 48), to: key(S(250, 10, 150), S(-60, -L * 0.8, 50), 45), n: 1, title: true, min: 4.4 },
       who(G, 'born in the zoo', 0.55), who(R, 'born in the sewers', -0.55)];
@@ -123,7 +123,7 @@ const OPEN = {
   world(K, g, st) {
     const { P } = K, R = P.R, y = Math.max(P.y, SEA), rv = g.monsters.filter((m) => !m.isPlayer && m.alive).slice(0, 2), at = (a, d, h) => { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); return [P.x + (s * d + c * a) * R, y + h * R, P.z + (c * d - s * a) * R]; }; if (st.late) st.late.introduced = true;
     return [{ from: key(at(24, -44, 34), at(-4, 40, 0), 50), to: key(at(16, -30, 22), at(-4, 40, 0), 47), n: 2, title: true },
-      ...rv.map((m, i) => ({ from: orb(live(m), [i ? -0.5 : 0.5, 7.6, 1.5], 1.2, 44), to: orb(live(m), [i ? -0.2 : 0.2, 6.4, 1.2], 1.3, 43), n: 1, min: 3.2, on: [{ t: 0.4, do: 'roar', who: m }, { t: 0.5, do: 'card', title: m.name, sub: i ? 'one of you stays here' : 'it followed you up', dur: 2, style: 'defeat', pos: 'low' }] }))];
+      ...rv.map((m, i) => ({ from: orb(live(m), [i ? -0.5 : 0.5, 8.6, 1.6], 0.7, 44), to: orb(live(m), [i ? -0.2 : 0.2, 7.4, 1.3], 0.8, 43), n: 1, min: 3.2, on: [{ t: 0.4, do: 'roar', who: m }, { t: 0.5, do: 'card', title: m.name, sub: i ? 'one of you stays here' : 'it followed you up', dur: 2, style: 'defeat', pos: 'low' }] }))];
   },
   /** no narrator from here on: written titles only, as in a silent film */
   solar(K, g, st) {
@@ -134,7 +134,7 @@ const OPEN = {
   },
   horizon(K) {
     const { P } = K, R = P.R, at = (a, d, h) => { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); return [P.x + (s * d + c * a) * R, P.y + h * R, P.z + (c * d - s * a) * R]; };
-    return [{ from: key(at(-30, -40, 24), at(10, 60, 4), 54), to: key(at(-20, -26, 14), at(10, 60, 4), 48), text: ['EVERYWHERE · THE LAST EVENING', 'The table is set for one.'], title: true }];
+    return [{ from: key(at(-30, -40, 24), at(10, 60, 4), 54), to: key(at(-20, -26, 14), at(10, 60, 4), 48), text: ['THE COSMOS · LATER THAN IT HAS EVER BEEN', 'Two appetites remain in all of creation. It is barely large enough for one.'], title: true }];
   },
 };
 
@@ -152,5 +152,8 @@ export function openShots(st) {
     const mine = s.text || lines.slice(k, i === L.length - 1 ? undefined : k + s.n); k += s.n || 0; const q = mine.length ? track(vo, i ? 0.35 : 0.8, mine) : null;
     return Object.assign({ ease: 'sine', occlude: false, timeScale: 1 }, s, { dur: cut(q ? q.end + 0.25 : 3, s.min || (i ? 2.4 : 3.8), 14), cam: { from: s.from, to: s.to }, on: [...(i ? [] : [{ t: 0, do: 'fade', to: 'black', alpha: 1, dur: 0.01 }, { t: 0.04, do: 'fade', to: 'none', dur: 0.9 }]), ...(s.title ? [card] : []), ...(q ? q.on : []), ...(s.on || [])] });
   });
-  return { shots };
+  /* nobody eats, hunts or shoots at the hero while the introduction runs: it would cost the player who watches it. (Chapter 7's hunter waits by itself, js/story_deep.js) */
+  const held = []; if (!st.deep) for (const m of g.monsters) if (!m.isPlayer && m.brain) { held.push([m, m.brain]); m.brain = null; m.in.x = m.in.z = 0; m.in.bite = m.in.breath = false; }
+  const P = g.player, T = shots.reduce((a, s) => a + s.dur, 0) + 16; P.invuln = Math.max(P.invuln || 0, T);
+  return { shots, onEnd: () => { for (const [m, b] of held) if (!m.brain) m.brain = b; P.invuln = Math.min(P.invuln || 0, 1.5); } };
 }

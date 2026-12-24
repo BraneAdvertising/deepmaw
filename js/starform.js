@@ -217,7 +217,8 @@ export class StarForm {
       K.flare.position.set(C.x, C.y, C.z); K.flare.scale.set(R * F.bs * 9, R * F.bs * 0.9, 1); K.flare.material.opacity = 0.55 * F.ball; }
     if (F.hide && !F.done) { const on = F.ball > 0.01; K.corona.visible = K.spill.visible = on; if (on) { K.corona.position.set(C.x, C.y, C.z); K.corona.scale.setScalar(R * F.bs * 4.6); K.corona.material.opacity = 0.9; K.spill.position.set(C.x, C.y, C.z); K.spill.scale.setScalar(R * F.bs * 11); K.spill.material.opacity = 0.3 + 0.3 * F.heat; } K.ground.visible = false; }
     if (F.nova) K.nova.update(rdt);
-    if (F.hole) { K.hole.R = R * 1.15 * F.holeK; K.hole.update(rdt); K.hole.disc2.quaternion.copy(this.g.camera.quaternion); }
+    if (F.hole) { K.hole.R = R * 1.15 * F.holeK; K.hole.update(rdt); K.hole.disc2.quaternion.copy(this.g.camera.quaternion);
+      /* while the hole grows over the picture its disc stays where it was and goes out: grown with it, the camera ended up inside it and half the screen was a grey slab */ const q = 1 - sstep(1.2, 2.6, F.holeK); K.hole.disc.scale.setScalar(1 / F.holeK); K.hole.disc2.scale.setScalar(0.6 / F.holeK); K.hole.disc.material.uniforms.uOp.value *= q; K.hole.disc2.material.uniforms.uOp.value *= q; K.hole.glow.material.opacity *= q; }
     if (F.pull) K.pull.update(rdt);
     // the kaiju that go in
     if (F.vt >= 0 && F.vt < 1) {

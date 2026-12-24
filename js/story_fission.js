@@ -16,6 +16,7 @@ import { rToMass, clamp } from './util.js';
 import { startMeltdown } from './atomic_kill.js';
 import { SDIFF, diffOf } from './story_diff.js';
 import { SEA } from './world.js';
+import { shoot } from './story_paper.js';
 import { openShots } from './story_open.js';
 
 export const BOSS = { ratio: 1.1, downLong: 8, roarCd: 28, introT: 6, names: ['', 'ARMOURED', 'OVERHEATING', 'REACTOR EXPOSED'] };
@@ -181,6 +182,8 @@ export class Fission {
     const zoo = park ? { x: park.cx, z: park.cz } : zp;
     const sp = at(0.6, -160), node = C && C.nodeList ? near(C.nodeList.filter((n) => n.adj.length >= 3 && Math.hypot(n.x - zoo.x, n.z - zoo.z) > 150), sp, (n) => n) : null;
     const sewer = node ? { x: node.x + 3.2, z: node.z + 3.2 } : sp;
+    /* it comes up looking down a street, and the camera stands in that street: from between the houses only a roof was to be seen */
+    sewer.yaw = Math.atan2(s.x - sewer.x, s.z - sewer.z); if (node) { let bd = 9; for (const q of node.adj) { if (Math.hypot(q.x - node.x, q.z - node.z) < 60) continue; const a = Math.atan2(q.x - node.x, q.z - node.z), d = Math.abs(Math.atan2(Math.sin(a - sewer.yaw), Math.cos(a - sewer.yaw))); if (d < bd) { bd = d; sewer.dir = a; } } if (sewer.dir !== undefined) sewer.yaw = sewer.dir; }
     return { s, ix, iz, il, zoo, sewer, cx, cz };
   }
   /** a newborn: grows from R0 to R1 as u goes 0 -> 1 (exponential, so every doubling takes the same time) */
@@ -199,12 +202,13 @@ export class Fission {
     const spread = (f, rad) => () => { const x = s.x + ix * il * f, z = s.z + iz * il * f, y = gyOf(g, x, z); try { if (g.nukes) g.nukes.spawn(x, y, z, rad, P, rad * 0.3); if (g.audio && g.audio.nukeBoom) g.audio.nukeBoom(x, z, rad); g.fx.addShake(0.8); } catch (e) { console.error('fission spread', e); } };
     // the newborns' places
     A.x = L.zoo.x; A.z = L.zoo.z; A.y = gyOf(g, A.x, A.z) + 0.3; A.yaw = Math.atan2(s.x - A.x, s.z - A.z); A.R = A.R0; A.M.form = 0;
-    R.x = L.sewer.x; R.z = L.sewer.z; R.y = gyOf(g, R.x, R.z); R.yaw = Math.atan2(s.x - R.x, s.z - R.z); R.R = R.R0; R.sink = 1.2; R.M.form = 0;
+    R.x = L.sewer.x; R.z = L.sewer.z; R.y = gyOf(g, R.x, R.z); R.yaw = L.sewer.yaw; R.R = R.R0; R.sink = 1.2; R.M.form = 0;
     this.cage.position.set(A.x, A.y - 0.3, A.z); this.cage.rotation.y = A.yaw; this.lid.position.set(R.x, R.y + 0.03, R.z); this.lid.rotation.set(0, 0, 0);
     const apeA = () => ({ x: A.x, y: A.y, z: A.z, R: Math.max(A.R, 0.8), yaw: A.yaw }), ratA = () => ({ x: R.x, y: R.y, z: R.z, R: Math.max(R.R, 0.3), yaw: R.yaw });
     const wide = { at: [s.x - ix * 420 + iz * 120, gyOf(g, s.x, s.z) + 120, s.z - iz * 420 - ix * 120], off: [0, 0, 0], world: true, R: 1, look: [s.x + ix * il * 0.35, 150, s.z + iz * il * 0.35], fov: 62 };
     const wide2 = Object.assign({}, wide, { at: [s.x - ix * 500 - iz * 160, gyOf(g, s.x, s.z) + 160, s.z - iz * 500 + ix * 160], fov: 64 });
     const pr = P.R, faceIn = Math.atan2(ix, iz), heroK = (back, side, up) => ({ at: [P.x - ix * back * pr - iz * side * pr, P.y + up * pr, P.z - iz * back * pr + ix * side * pr], off: [0, 0, 0], world: true, R: 1, look: [P.x + ix * 4 * pr, P.y + 0.9 * pr, P.z + iz * 4 * pr], fov: 56 });
+    const away = (s.x - P.x) * -iz + (s.z - P.z) * ix > 0 ? -1 : 1;   /* the last shot stands on the side where the wreck does not lie: it filled the picture */
     let clock = 0; const self = this, anim = (rdt) => { clock += rdt; self.animC(A, rdt); self.animC(R, rdt); };
     const falloutRain = (c, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * 8 * Math.max(1, c.R); g.fx.glow(c.x + Math.cos(a) * r, c.y + (2 + Math.random() * 8) * Math.max(1, c.R), c.z + Math.sin(a) * r, 0.6 * Math.max(1, c.R), 0.5, fall, 1.4); } };
     const burst = () => { for (const b of this.bars) b.visible = false; g.fx.burstDebris(A.x, A.y + 1.5, A.z, 2, 12, [0x5e656c, 0x9a968c, 0x444444], 6); g.sfx('crash', A.x, A.z, 1, 2); };
@@ -216,17 +220,17 @@ export class Fission {
       { dur: V1 ? Math.max(6, V1.end + 0.2) : 6, ease: 'sine', occlude: false, timeScale: 0.8, cam: { from: wide, to: wide2 }, tick: (c, u, rdt) => anim(rdt),
         on: [{ t: 0, do: 'fade', to: 'none', dur: 0.4 }, ...(V1 ? V1.on : [{ t: 0.3, do: 'caption', text: 'Its reactor breached.', dur: 2 }, { t: 0.6, do: 'fn', fn: spread(0.4, 130) }, { t: 2.4, do: 'fn', fn: spread(0.8, 130) },
           { t: 3.0, do: 'caption', text: 'The fallout drifted over the city.', dur: 2.6 }, { t: 3.6, do: 'fade', to: '#7dff6a', alpha: 0.2, dur: 1.6 }])] },
-      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: apeA, orbit: [0.55, 6, 1.6], look: { at: apeA, off: [0, 0.9, 0] }, fov: 46, follow: true }, to: { at: apeA, orbit: [0.3, 4.2, 1.1], look: { at: apeA, off: [0, 1.2, 0] }, fov: 48, follow: true } },
+      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: apeA, orbit: [0.55, 6, 1.6], look: { at: apeA, off: [0, 0.9, 0] }, fov: 46, follow: true }, to: { at: apeA, orbit: [0.3, 5.8, 1.0], look: { at: apeA, off: [0, 1.45, 0] }, fov: 48, follow: true } },
         tick: (c, u, rdt) => { anim(rdt); const T = u * 7.5; if (T > 1 && T < 6 && Math.random() < 0.5) falloutRain(A, 2); if (T > 1.8) { const was = A.R; self.growTo(A, (T - 1.8) / 3.6); if (was < 1.7 && A.R >= 1.7) burst(); if (Math.random() < 0.3 && A.R > was) g.fx.glow(A.x, A.y + A.R, A.z, A.R * 2, 0.3, fall, 1.6); } },
         on: [{ t: 0, do: 'fn', fn: () => { A.M.group.visible = true; this.cage.visible = true; for (const b of this.bars) b.visible = true; } }, { t: 0, do: 'fade', to: 'none', dur: 1 }, ...(V2 ? V2.on : [{ t: 0.3, do: 'caption', text: 'THE CITY ZOO', dur: 1.8 }]),
-          { t: 1.6, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', A.x, A.z, 1, 2); } }, { t: 3.8, do: 'fn', fn: () => this.roarC(A, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(A, 1) }, { t: 5.2, do: 'card', title: 'GORMAUL', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time' }] },
-      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: ratA, orbit: [0.5, 7, 1.4], look: { at: ratA, off: [0, 0.6, 0] }, fov: 46, follow: true }, to: { at: ratA, orbit: [0.25, 5.6, 1.1], look: { at: ratA, off: [0, 1.3, 0] }, fov: 50, follow: true } },
+          { t: 1.6, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', A.x, A.z, 1, 2); } }, { t: 3.8, do: 'fn', fn: () => this.roarC(A, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(A, 1) }, { t: 5.2, do: 'card', title: 'GORMAUL', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time', pos: 'low' }] },
+      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: ratA, orbit: [0.4, 7, 1.4], look: { at: ratA, off: [0, 0.6, 0] }, fov: 46, follow: true }, to: { at: ratA, orbit: [0.07, 6.2, 0.9], look: { at: ratA, off: [0, 1.25, 0] }, fov: 50, follow: true } },
         tick: (c, u, rdt) => { anim(rdt); const T = u * 7.5; R.sink = T < 0.8 ? 1.2 : Math.max(0, 1.2 * (1 - (T - 0.8) / 0.8)); if (T > 0.8 && !self.lidOff) { self.lidOff = true; self.lid.position.x += 0.7; self.lid.rotation.z = 0.5; g.sfx('crash', R.x, R.z, 0.4, 0.5); }
           if (Math.random() < 0.3) g.fx.smoke(R.x, R.y + 0.2, R.z, Math.max(0.6, R.R), 1, 0x8a9a88); if (T > 1 && T < 6 && Math.random() < 0.5) falloutRain(R, 2); if (T > 1.9) { const was = R.R; self.growTo(R, (T - 1.9) / 3.5); if (Math.random() < 0.3 && R.R > was) g.fx.glow(R.x, R.y + R.R, R.z, R.R * 2, 0.3, fall, 1.6); } },
         on: [{ t: 0, do: 'fn', fn: () => { R.M.group.visible = true; this.lid.visible = true; } }, ...(V3 ? V3.on : [{ t: 0.3, do: 'caption', text: 'BENEATH THE STREETS', dur: 1.8 }]), { t: 1.8, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', R.x, R.z, 1, 2); } },
-          { t: 3.9, do: 'fn', fn: () => this.roarC(R, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(R, 1) }, { t: 5.2, do: 'card', title: 'SKRITCH', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time' }] },
-      { dur: V4 ? Math.max(6, V4.end + 0.2) : 6, ease: 'sine', occlude: false, timeScale: 0.7, cam: { from: heroK(3.2, 1.3, 2.8), to: heroK(3.9, 1.9, 3.2) }, tick: (c, u, rdt) => anim(rdt),
-        on: [{ t: 0, do: 'fade', to: 'none', dur: 0.6 }, { t: 0, do: 'fn', fn: () => { P.yaw = faceIn; P.faceYaw = faceIn; P.in.x = P.in.z = 0; } }, { t: 0.3, do: 'fn', fn: () => { this.growTo(A, 1); this.growTo(R, 1); this.roarC(A, 0.7); } }, { t: 0.9, do: 'fn', fn: () => this.roarC(R, 0.7) }, { t: 1.6, do: 'roar', who: 'hero' },
+          { t: 3.9, do: 'fn', fn: () => this.roarC(R, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(R, 1) }, { t: 5.2, do: 'card', title: 'SKRITCH', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time', pos: 'low' }] },
+      { dur: V4 ? Math.max(6, V4.end + 0.2) : 6, ease: 'sine', occlude: false, timeScale: 0.7, cam: { from: heroK(5, 1.6 * away, 3.4), to: heroK(6.2, 2.4 * away, 4.2) }, tick: (c, u, rdt) => anim(rdt),
+        on: [{ t: 0, do: 'fade', to: 'none', dur: 0.6 }, { t: 0, do: 'fn', fn: () => { P.yaw = faceIn; P.faceYaw = faceIn; P.in.x = P.in.z = 0; } }, { t: 0.3, do: 'fn', fn: () => { this.growTo(A, 1); this.growTo(R, 1); this.roarC(A, 0.7); } }, { t: 0.9, do: 'fn', fn: () => this.roarC(R, 0.7) }, { t: 1.6, do: 'roar', who: 'hero' }, { t: 2.2, do: 'fn', fn: () => shoot(g) },
           ...(V4 ? V4.on : [{ t: 2.0, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 4.2, do: 'caption', text: ch.done || '', dur: 1.8 }])] },
     ];
     const end = () => { this.growTo(A, 1); this.growTo(R, 1); R.sink = 0; for (const b of this.bars) b.visible = false; A.M.group.visible = R.M.group.visible = true; this.animC(A, 0.016); this.animC(R, 0.016); };

@@ -18,7 +18,8 @@ import { Marks } from './story_marks.js';   /* objective markers */
 import { Carry, applyCarry, entryOf, cleanAt, ENTRY, heightText, lifeText } from './story_carry.js';   /* one continuous life: size and abilities from chapter to chapter */
 import { Checks, MARKS, cleanCheck, applyCheck, cfgOf, checkText } from './story_check.js';   /* checkpoints in the long chapters */
 import { withDiff, applyDiff, diffOf } from './story_diff.js';   /* Easy, Normal, Hard */
-import { shoot, page, hasPaper } from './story_paper.js';   /* the front page a chapter closes on */
+import { Beats } from './story_beats.js';   /* a small scene in the middle of a chapter */
+import { shoot, page, hasPaper, dropAlbum } from './story_paper.js';   /* the front page a chapter closes on */
 import { Reel } from './story_reel.js';   /* the newsreel's test site */
 import { openShots, openAgain } from './story_open.js';   /* the place and the people before the hero's card */
 import { ulen, fmtDist, UNITS } from './units.js';   /* the Units setting: lengths in objective texts */
@@ -88,7 +89,7 @@ export const CHAPTERS = [
     tip: 'Fort Calder: smash the radar, the fuel tanks, the barracks and the hangars. Grow in the city around it. Leave Hangar 9 alone; nothing you have can open it.',
     done: 'The sea had made it. The sea would hide it.' },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: true,   /* STORY:water */
-    cfg: { startR: 20, mood: 'day' /* the morning after, under the same dark storm */, military: false, deep: true, weather: 'storm', wx: [{ rain: 0.8, dark: 0.68, fog: 0.05, wind: 0.85, storm: 1, every: 2, sea: 2.4 }] /* WEATHER: the same storm at sea: a heavy swell, lightning over the hunter */, entrance: 'rise' /* ENTRANCE: chapter 6 ended with the retreat into the sea: it surfaces */, rivals: [{ pal: 'ferrox', diff: 'hard', size: 1.85, growth: 0.1 }] },
+    cfg: { startR: 20, mood: 'day' /* the morning after, under the same dark storm */, military: false, deep: true, weather: 'storm', wx: [{ rain: 0.8, dark: 0.68, fog: 0.05, wind: 0.85, storm: 1, every: 2, sea: 2.4 }] /* WEATHER: the same storm at sea: a heavy swell, lightning over the hunter */, entrance: { hero: 'rise', hold: 'story-card' } /* ENTRANCE: chapter 6 ended with the retreat into the sea: it surfaces, in its own shot */, rivals: [{ pal: 'ferrox', diff: 'hard', size: 1.85, growth: 0.1 }] },
     goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(70, '70 m'); }, R: 30.5 }],
     alt: { id: 'big', text: 'or outgrow the machine', fn: (st) => { const h = st.deep && st.deep.h, P = st.g.player; if (!h || !P) return { ok: false, v: 0 }; return { ok: !h.alive || P.R >= h.R, v: h.alive ? P.R / h.R : 1 }; } },   /* the other way out: once you are its size it cannot hunt you (and it is never swallowed here: the chapter ends first) */
     tip: 'Swim out and dive (C, D-pad down, or DIVE). With your head under the surface nothing sees you. Bite from below to burst out and snatch boats and whales.',
@@ -129,7 +130,7 @@ export function fellTwice(id) { return FELL[id] >= 2 && progress().diff !== 'eas
 /** one step easier, for this and all later chapters (the menu changes it back). Returns its name */
 export function easier() { const d = progress().diff === 'hard' ? 'normal' : 'easy'; setDiff(d); return d; }
 export function setDiff(k) { const p = progress(); if (p.diff !== diffOf(k)) { p.diff = diffOf(k); save(p); } }
-export function resetProgress() { openAgain(); save({ done: [], seen: false, at: {}, diff: progress().diff }); try { localStorage.removeItem('dm_story_rival'); } catch (e) { /* private mode */ } }
+export function resetProgress() { openAgain(); dropAlbum(); save({ done: [], seen: false, at: {}, diff: progress().diff }); try { localStorage.removeItem('dm_story_rival'); } catch (e) { /* private mode */ } }
 /** the saved chapter from its beginning again: its checkpoint is forgotten */
 export function dropCheck() { const p = progress(); if (p.cp) { p.cp = null; save(p); } }
 /** the menu's Continue: the chapter the story has reached, from its last checkpoint if it has one */
@@ -184,13 +185,14 @@ export class Story {
     const g = this.g; if (!this.vo) { try { { const imp = UNITS.imperial; UNITS.imperial = false; const gt = this.ch.goals.map((x) => x.text); UNITS.imperial = imp; this.vo = new Vo(g, 'c' + this.ch.n, gt); }   /* the recorded lines are matched on the metric wording */ this.vg = {}; } catch (e) { console.error('voice', e); } }   /* STORY:voice */ if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity(); else if (this.ch.cfg && this.ch.cfg.startIn === 'shore') this.startOnShore(); if (this.ch.make && !this.sys) { try { this.sys = this.ch.make(g, this); } catch (e) { console.error('story sys', e); } }   /* STORY:military: a chapter's own system (Cordon, Fort) */
     if (this.ch.cfg && this.ch.cfg.cosmic && !this.cosmic) { try { this.cosmic = new Cosmic(g, this); } catch (e) { console.error('cosmic', e); } }   /* STORY:cosmic */
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
-    if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
+    if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); const P = g.player, h = this.hosp; if (P && Number.isFinite(h.cx)) g.camYaw = P.yaw = Math.atan2(h.cx - P.x, h.cz - P.z); /* it looks at the hospital, not at the hill behind it */ } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
     if (this.ch.cfg && this.ch.cfg.fission && !this.fission) { try { this.fission = new Fission(g, this); } catch (e) { console.error('fission', e); } }   /* STORY:atomic */
     if (this.ch.cfg && this.ch.cfg.deep && !this.deep) { try { this.deep = new Deep(g, this); } catch (e) { console.error('deep', e); } }   /* STORY:water */
     if (isLate(this.ch) && !this.late) { try { this.late = new LateEarth(this); } catch (e) { console.error('late', e); } }   /* STORY:lateearth */
     if (!this.carry) { try { this.carry = new Carry(this); } catch (e) { console.error('carry', e); } }
     if (MARKS[this.ch.id] && !this.check) { try { if (g.cfg.cp && this.vg) this.ch.goals.forEach((gl, i) => { if (this.got[gl.id]) this.vg[i] = 1; });   /* its line has been said */ this.check = new Checks(this); } catch (e) { console.error('check', e); } }   /* CHECKPOINT */
     try { applyDiff(g); } catch (e) { console.error('difficulty', e); }
+    if (!this.beats) { try { this.beats = new Beats(this); } catch (e) { console.error('beats', e); } }
     this.ui(); const p = progress(), first = this.ch.n === 1;
     const card = () => { if (g.cfg.cp) { this.cardCheck(g.cfg.cp); return; } const c = this.card(); if (this.late) this.late.begin(c); };   /* STORY:lateearth the rivals' intro follows the card */
     if (first && g.cine) {
@@ -240,7 +242,7 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; el.onpointerdown = (e) => { if (!el.classList.contains('ph')) return; e.preventDefault(); this.open = !this.open; this.phT = this.t + 10; this.edgeT = 0; this.draw(); };   /* STORY:mobile a tap opens the phone card and folds it again (draw sets the class and moves the card clear of the pause button at once) */ if (!this.marks) { try { this.marks = new Marks(this); } catch (e) { console.error('marks', e); } } this.draw();
   }
-  remove() { this.gone = true; if (this.carry) { this.carry.dispose(); this.carry = null; } if (this.marks) { this.marks.dispose(); this.marks = null; } if (typeof document !== 'undefined') document.body.classList.remove('story-on'); if (this.late) { this.late.dispose(); this.late = null; } /* STORY:lateearth */ if (this.vo) { this.vo.dispose(); this.vo = null; } /* STORY:voice */ if (this.deep) { try { this.deep.dispose(); } catch (e) { console.error(e); } this.deep = null; } /* STORY:water */ if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { this.gone = true; if (this.beats) { this.beats.dispose(); this.beats = null; } if (this.carry) { this.carry.dispose(); this.carry = null; } if (this.marks) { this.marks.dispose(); this.marks = null; } if (typeof document !== 'undefined') document.body.classList.remove('story-on'); if (this.late) { this.late.dispose(); this.late = null; } /* STORY:lateearth */ if (this.vo) { this.vo.dispose(); this.vo = null; } /* STORY:voice */ if (this.deep) { try { this.deep.dispose(); } catch (e) { console.error(e); } this.deep = null; } /* STORY:water */ if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalR(gl) { return this.carry && gl !== this.ch.alt ? this.carry.goalR(gl) : gl.R; }
   goalText(gl) { return this.carry && gl !== this.ch.alt ? this.carry.goalText(gl) : gl.text; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) { const R = this.goalR(gl); return { ok: !!P && (P.R >= R || !!this.got[gl.id] /* once reached it stays reached: shells took a hero that ate at sea back to 98 % again and again */), v: P ? Math.min(R, P.R) / R : 0 }; } const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
@@ -258,7 +260,7 @@ export class Story {
   }
   /** an eaten entity (destroy.js -> Monster.gain) */
   onEat(e) {
-    if (this.done) return; if (this.vo) this.vo.onEat(e); /* STORY:voice */ if (this.police) this.police.onEat(e); if (this.deep) this.deep.onEat(e); /* STORY:water */ if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ if (this.cosmic) this.cosmic.onEat(e); /* STORY:cosmic */ if (this.sys && this.sys.onEat) this.sys.onEat(e); /* STORY:military */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
+    if (this.done) return; if (this.beats) this.beats.onEat(e); if (this.vo) this.vo.onEat(e); /* STORY:voice */ if (this.police) this.police.onEat(e); if (this.deep) this.deep.onEat(e); /* STORY:water */ if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ if (this.cosmic) this.cosmic.onEat(e); /* STORY:cosmic */ if (this.sys && this.sys.onEat) this.sys.onEat(e); /* STORY:military */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
   }
   toast(gl) { const h = this.g.hud; if (h && h.toast) h.toast(gl.optional ? 'BONUS' : 'GOAL', this.goalText(gl), 'tier'); if (this.g.audio) this.g.audio.play('levelup', null, null, 0.7); }
   /** game.checkEnd: the chapter's end check (defeat stays with the game) */
@@ -274,6 +276,7 @@ export class Story {
     if (this.sys) this.sys.tick(dt);   /* STORY:military */
     if (this.fission) this.fission.tick(dt);   /* STORY:atomic */
     if (this.carry) this.carry.tick();   /* the appetite fades once the size goal is met */
+    if (this.beats) this.beats.tick(dt);
     if (this.check) { try { this.check.tick(dt); } catch (e) { console.error('check', e); this.check = null; } }   /* CHECKPOINT */
     if (this.marks) { try { this.marks.tick(dt); } catch (e) { console.error('marks', e); this.marks.dispose(); this.marks = null; } }   /* objective markers */
     for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= this.goalR(gl); if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
@@ -293,11 +296,11 @@ export class Story {
   /** the hero's card, after the opening shots O (null: none) */
   cardOf(O) {
     const g = this.g, ch = this.ch, S = this.cardLines(undefined, !!O);   /* the place first (js/story_open.js), then the hero: what happened since the last chapter, how this one is played */
-    const land = !!(ch.cfg && ch.cfg.startIn) || !!this.fission, sd = this.clearSide([[0.9, 8.4, 2.1], [land ? Math.PI - 0.4 : 0.4, 6.6, 1.7]]);
+    const land = !!(ch.cfg && ch.cfg.startIn) || !!this.fission || !!this.hosp, sd = this.clearSide([[0.9, 8.4, 2.1], [land ? Math.PI - 0.4 : 0.4, 6.6, 1.7]]);
     const shots = [{ dur: S.end, blend: 0 /* a cut: it blended in from wherever the camera was, a close-up of the ground or the inside of the sea */, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9 * sd, 8.4, 2.1], look: { at: 'hero', off: [0, 1.25, 0] }, fov: 44 }, to: { at: 'hero', orbit: [(land ? Math.PI - 0.4 : 0.4) * sd, 6.6, 1.7], look: { at: 'hero', off: [0, 1.3, 0] }, fov: 44 } },   /* the look sits at its chest: aimed at its knees the upper bar cut its head off. a chapter that opens on land ends its card behind the hero, looking where it is going (play picks the camera up from there) */
-      on: [...(O ? [] : [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act}`, dur: 2.6, style: 'time' }]), { t: 0.02, do: 'fn', fn: () => { if (this.carry) this.carry.strip(pr); } }, ...S.on] }];
+      on: [...(O ? [] : [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act}`, dur: 2.6, style: 'time' }]), { t: 0.02, do: 'fn', fn: () => { const e = g.player && g.player.ent; if (e) e.go = true; /* an entrance that waited for this shot */ if (this.carry) this.carry.strip(pr); } }, ...S.on] }];
     if (O) shots.unshift(...O.shots); else if (this.hosp && this.hosp.cardShots) shots.unshift(...this.hosp.cardShots());   /* STORY:hospital an establishing shot of the hospital first */
-    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots }, { actors: { hero: g.player } });
+    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: O ? O.onEnd : null }, { actors: { hero: g.player } });
     if (land && pr && pr.then) pr.then(() => { if (g.story === this && g.player && !g.ended) g.camYaw = g.player.yaw; }, () => {});   /* skipped or not, play starts looking where the hero looks */
     return pr;
   }
@@ -374,7 +377,7 @@ export class Story {
     const tail = () => {   /* what follows the hero's own shot */
       if (own) return own; if (!news) return []; const N = this.paperShot(cam(Math.PI - 0.5, 9, 2.9), caps); offPaper = N.off; return [N.shot];
     };
-    const last = (n) => (tail0.length ? [] : [{ t: n - 0.8, do: 'fade', to: 'black', dur: 0.7 }]), tail0 = tail(), snap = news ? [{ t: 2.6, do: 'fn', fn: () => shoot(g) }] : [];
+    const last = (n) => (tail0.length ? [] : [{ t: n - 0.8, do: 'fade', to: 'black', dur: 0.7 }]), tail0 = tail(), snap = [{ t: 2.6, do: 'fn', fn: () => shoot(g) }];
     let shots, drive = null;
     if (ex) {
       if (this.hosp) { try { way = this.hosp.wayOut(ex, (T0 - 1.5) * 0.8 * P.speed() + 2 * P.R); } catch (e) { console.error('way out', e); way = null; } if (way) ex = way.dir; }   /* STORY:hospital the walk meets no wall; from indoors the scene first cuts to the street outside (below) */
@@ -384,7 +387,7 @@ export class Story {
         const out = () => { const q = way.spot; P.x = q.x; P.z = q.z; P.vx = P.vz = 0; P.yaw = yaw; try { P.y = P.groundY = g.ents.groundY(q.x, q.z); } catch (e) { /* keep its height */ } if (P.applyTransform) P.applyTransform(); go = 1; P.invuln = Math.max(P.invuln || 0, 20); };
         const cA = (a, d, h) => Object.assign(cam(a, d, h, k), { at: A, look: { at: A, off: [0, 1.2, 0] } });
         shots = [{ dur: T1, ease: 'sine', cam: { from: cam(0.5, 5.6, 1.7), to: cam(0.95, 6.2, 1.9) }, on: [roar[0], ...said.filter((e) => e.t < T1)] },
-          { dur: T0 + 0.6 - (news || own ? 0 : T1), ease: 'sine', cam: { from: cA(0.5, 6.4, 1.6), to: cA(Math.PI - 0.6, 8.5, 2.6) }, on: [{ t: 0, do: 'fn', fn: out }, roar[1], ...said.filter((e) => e.t >= T1).map((e) => Object.assign({}, e, { t: e.t - T1 })), ...(news ? [{ t: 1.6, do: 'fn', fn: () => shoot(g) }] : []), ...last(T0 + 0.6 - (news || own ? 0 : T1))] }];
+          { dur: T0 + 0.6 - (news || own ? 0 : T1), ease: 'sine', cam: { from: cA(0.5, 6.4, 1.6), to: cA(Math.PI - 0.6, 8.5, 2.6) }, on: [{ t: 0, do: 'fn', fn: out }, roar[1], ...said.filter((e) => e.t >= T1).map((e) => Object.assign({}, e, { t: e.t - T1 })), { t: 1.6, do: 'fn', fn: () => shoot(g) }, ...last(T0 + 0.6 - (news || own ? 0 : T1))] }];
       } else shots = [{ dur: T0, ease: 'sine', occlude: !!this.hosp /* next to the hospital the camera looks round the wall: it showed the wall, not the hero */, cam: { from: cam(0.5, 6.4, 1.6), to: cam(Math.PI - 0.5, 8.5, 2.6) }, on: [...roar, { t: 1.2, do: 'fn', fn: () => { go = 1; P.invuln = Math.max(P.invuln || 0, 20); } }, ...said, ...snap.map((e) => Object.assign({}, e, { t: 1.7 })), ...last(T0)] }];
     } else shots = [{ dur: T0, ease: 'sine', timeScale: 0.5, cam: { from: cam(0.5, 6.4, 1.6), to: cam(1.4, 8, 2.4) }, on: [...roar, ...said, ...snap] }];
     /* every closing shot opens with a cut: the blend from the camera behind the hero to one before it went straight through the body */
@@ -393,7 +396,7 @@ export class Story {
   /** the front page over the dimmed world, with the closing lines -> { shot, off } (off: call it from the scene's onEnd) */
   paperShot(cam, caps) {
     const g = this.g, vo = this.vo, V = caps && vo ? vo.seq(1.1, caps) : { on: [{ t: 1.1, do: 'caption', text: this.ch.done, dur: 4 }], end: 5.4 }; let el = null;
-    return { shot: { dur: Math.max(5.4, V.end + 0.5), timeScale: 0.4, occlude: false, cam, on: [{ t: 0, do: 'fade', to: 'black', alpha: 0.86, dur: 0.01 }, { t: 0.02, do: 'fn', fn: () => { this.g.player.in.x = this.g.player.in.z = 0; el = page(g, this); if (el) { el.classList.add('on'); if (g.audio) g.audio.play('cine_whoosh', null, null, 0.7); } } }, ...V.on] },
+    return { shot: { dur: Math.max(5.4, V.end + 0.5), timeScale: 0.4, occlude: false, bars: false /* the page needs the height */, cam, on: [{ t: 0, do: 'fade', to: 'black', alpha: 0.86, dur: 0.01 }, { t: 0.02, do: 'fn', fn: () => { this.g.player.in.x = this.g.player.in.z = 0; el = page(g, this); if (el) { el.classList.add('on'); if (g.audio) g.audio.play('cine_whoosh', null, null, 0.7); } } }, ...V.on] },
       off: () => { if (el) { const e = el; el = null; e.classList.add('off'); setTimeout(() => e.remove(), 450); } } };
   }
   /** a closing picture of the chapter's own, with its closing lines C (null: none) */
