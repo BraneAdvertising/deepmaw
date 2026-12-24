@@ -2,7 +2,7 @@
 // flicker less than at High while the camera creeps; nothing compiled in play; every rung of its ladder does what it says; High afterwards has none of it. Usage: node tools/test/ultra.js
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ viewport: { width: 400, height: 224 } }); const pg = t.page; let ok = true; const check = (n, c, x) => { if (!c) ok = false; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
+  const t = await H.start({ title: false, viewport: { width: 400, height: 224 } }); const pg = t.page; let ok = true; const check = (n, c, x) => { if (!c) ok = false; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
   try {
     await t.load('?seed=7'); await t.manual(); check('off by default', await pg.evaluate(() => window.__dm.quality === 'medium' && !window.__dm.ultra && !!document.querySelector('#m-q [data-v="ultra"]')));
     await pg.evaluate(async () => {

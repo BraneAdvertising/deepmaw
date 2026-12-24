@@ -9,7 +9,7 @@
 // Usage: node tools/test/wet_fight.js   (V=1 also prints the passes)
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ device: 'desktop', viewport: { width: 320, height: 180 } }); const pg = t.page; let ok = true, np = 0;
+  const t = await H.start({ title: false, device: 'desktop', viewport: { width: 320, height: 180 } }); const pg = t.page; let ok = true, np = 0;
   const ck = (c, m, d) => { if (c) { np++; if (process.env.V) console.log('PASS', m, d === undefined ? '' : JSON.stringify(d)); } else { ok = false; console.log('FAIL', m, d === undefined ? '' : JSON.stringify(d)); } };
   try {
     await t.load('?seed=7&q=low'); await t.manual();

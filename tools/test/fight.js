@@ -3,7 +3,7 @@
 // after a delay that follows the difficulty; nobody gets stuck or twitches; the steps are not quicker than a plain walk; a beaten rival leaves, eats and comes back; a downed one is finished; nothing is allocated for a duel that is not there.
 const H = require('./h.js'); const S = process.env.SHOTS, N = +(process.env.N || 5);
 (async () => {
-  const t = await H.start({ viewport: { width: 480, height: 270 } }), p = t.page; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + ' ' + JSON.stringify(x)); };
+  const t = await H.start({ title: false, viewport: { width: 480, height: 270 } }), p = t.page; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + ' ' + JSON.stringify(x)); };
   try {
     await t.load('?seed=7&q=low&kaiju=0'); await t.manual();
     await p.evaluate(async () => {

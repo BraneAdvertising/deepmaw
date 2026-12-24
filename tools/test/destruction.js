@@ -5,7 +5,7 @@
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), Q = process.env.Q || 'medium';
 (async () => {
-  const t = await H.start({ viewport: { width: 640, height: 360 } }); const pg = t.page; let ok = true;
+  const t = await H.start({ title: false, viewport: { width: 640, height: 360 } }); const pg = t.page; let ok = true;
   const check = (c, m) => { if (!c) ok = false; console.log(c ? 'ok  ' : 'FAIL', m); };
   try {
     await t.load('?seed=7&q=' + Q); await t.manual();

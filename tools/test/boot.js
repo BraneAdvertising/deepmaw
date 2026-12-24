@@ -2,7 +2,7 @@ process.env.NODE_PATH=process.env.NODE_PATH||'/opt/node22/lib/node_modules'; req
 const H = require('./h.js');
 // usage: boot({cfg overrides}, async (t, run) => {...})
 module.exports = async function boot(cfg, body) {
-  const t = await H.start({ device: process.env.DEV || 'desktop' });
+  const t = await H.start({ title: false, device: process.env.DEV || 'desktop' });
   try {
     await t.load('?seed=7&q=' + (process.env.Q || 'medium')); await t.manual();
     const run = (fn, arg) => t.page.evaluate(fn, arg);

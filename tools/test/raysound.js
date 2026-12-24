@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path'), H = require('./h.js'), lab = require('../dev/sndlab.js');
 const DEB = ['pop', 'impact', 'crumble', 'debris', 'glass', 'crunch', 'sizzle', 'metal', 'topple', 'shatter', 'fire', 'zap', 'bones', 'collapse', 'explode', 'boom', 'groan', 'rumble', 'f_pickup'], TOWN = ['siren', 'sirenPolice', 'police', 'ambulance', 'scream', 'crowd', 'horn', 'carAlarm', 'boatHorn', 'megaphone', 'ooh', 'gasp', 'alarm'];
 async function record() {
-  const t = await H.start({ viewport: { width: 320, height: 180 } }), pg = t.page;
+  const t = await H.start({ title: false, viewport: { width: 320, height: 180 } }), pg = t.page;
   try {
     await t.load('?seed=7&q=low'); await pg.mouse.click(100, 90); await t.manual(); await pg.evaluate(() => window.__dm.audio.init());
     return await pg.evaluate(async () => {

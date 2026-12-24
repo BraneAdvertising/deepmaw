@@ -2,7 +2,7 @@
 // the work is cut into short steps, torn limbs stay within what js/body_draw.js can carry, every limb still comes off and grows back, and nothing is compiled in play.
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ viewport: { width: 320, height: 200 } }); const pg = t.page; let ok = true; const check = (n, c, x) => { if (!c) ok = false; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
+  const t = await H.start({ title: false, viewport: { width: 320, height: 200 } }); const pg = t.page; let ok = true; const check = (n, c, x) => { if (!c) ok = false; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
   try {
     await t.load('?seed=7&q=high'); await t.manual(); const res = {};
     for (const [q, hero] of (process.env.ONLY ? [process.env.ONLY.split(':')] : [['ultra', 'deepmaw'], ['high', 'gormaul'], ['high', 'skritch'], ['high', 'ferrox'], ['medium', 'deepmaw'], ['medium', 'skritch']])) { await t.load('?seed=7&q=' + q); await t.manual(); res[q + ' ' + hero] = await pg.evaluate(async (hero) => {
