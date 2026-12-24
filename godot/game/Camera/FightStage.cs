@@ -19,8 +19,8 @@ public partial class FightStage : Node
     }
     void Place(World w, Brawl b)
     {
-        set = true; var g = w.Match; g.Setup.Truce = 0; g.Minds.Clear(); var P = main.Player; var a = w.Monsters[1]; var c = w.Monsters[2]; float r = scene == "giant" ? 300 : scene == "sea" ? 12 : 7, x = 0, z = 0; if (scene is "sea") z = w.Island.R0 + 700; if (scene == "giant") z = w.Island.R0 + 4000; for (int i = 1; i < w.Monsters.Count; i++) if (i > 2 || scene is "sea" or "giant" or "end" or "fall" or "move" && i > 1) w.Monsters[i].Alive = false;
-        Size(P, r, x, z, 0, w); Size(a, scene == "giant" ? 0.8f * r : r, x, z + (scene == "giant" ? 1.9f : scene == "pair" ? 9 : scene == "move" ? Main.ArgF("gap", 2.1f) : 3) * r, MathF.PI, w); if (c.Alive) Size(c, r, x + 4 * r, z + (scene == "pair" ? 10 : -1) * r, -MathF.PI / 2, w);
+        set = true; var g = w.Match; g.Setup.Truce = 0; g.Minds.Clear(); var P = main.Player; var a = w.Monsters[1]; var c = w.Monsters[2]; float r = scene == "giant" ? 300 : scene == "sea" ? 12 : 7, x = 0, z = 0; if (scene is "sea") z = w.Island.R0 + 700; if (scene == "giant") z = w.Island.R0 + 4000; if (scene == "shallows") { z = 100; while (w.Island.HeightAt(0, z) > -0.6f * r && z < 3000) z += 1; } /* it stands in the water, the other comes from the beach */ for (int i = 1; i < w.Monsters.Count; i++) if (i > 2 || scene is "sea" or "giant" or "shallows" or "end" or "fall" or "move" && i > 1) w.Monsters[i].Alive = false;
+        Size(P, r, x, z, 0, w); Size(a, scene == "giant" ? 0.8f * r : r, x, z + (scene == "giant" ? 1.9f : scene == "pair" ? 9 : scene == "move" ? Main.ArgF("gap", 2.1f) : scene == "shallows" ? -5 : 3) * r, scene == "shallows" ? 0 : MathF.PI, w); if (scene == "shallows") P.Yaw = P.PrevYaw = MathF.PI; if (c.Alive) Size(c, r, x + 4 * r, z + (scene == "pair" ? 10 : -1) * r, -MathF.PI / 2, w);
         if (scene == "pair") { b.Fight(a.Id, c.Id); b.Fight(c.Id, a.Id); } else if (scene is not ("giant" or "move")) { b.Fight(a.Id, 0); if (c.Alive) b.Fight(c.Id, 0); } if (scene == "end") b[a.Id].Health = 0.03f;
     }
     void Lead()
