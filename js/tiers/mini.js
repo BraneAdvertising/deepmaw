@@ -66,14 +66,17 @@ function landMat() {
 }
 /** give a land's ground cover its coordinates: live units at birth (k = model metre -> live unit) */
 export function landUV(isl, k) { const g = isl.land.geometry, P = g.attributes.position.array, U = g.attributes.uv.array, ox = (isl.seed % 977) * 0.37, oz = (isl.seed % 613) * 0.53; for (let i = 0, j = 0; i < P.length; i += 3, j += 2) { U[j] = P[i] * k + ox; U[j + 1] = P[i + 2] * k + oz; } g.attributes.uv.needsUpdate = true; }
+/** SPEED: painting these takes 150 ms in one piece: done behind the loading screen of the city (Game.build) and handed to the first miniMats. A world that comes later paints its own */
+let primed = null; const paint = () => ({ a: makeAtlas({ scale: 0.5, aniso: 2 }), ground: makeDetailTexture(23, 256, 160, 22), terrain: makeDetailTexture(11, 256, 150, 28) });
+export function primeMini() { if (!primed) primed = paint(); }
 export function miniMats(glow = 0) {
-  const a = makeAtlas({ scale: 0.5, aniso: 2 });
+  const T = primed || paint(), a = T.a; primed = null;
   const M = {
     atlas: a,
     bld: new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: glow, roughnessMap: a.orm, metalnessMap: a.orm, roughness: 1, metalness: 1, vertexColors: true, envMapIntensity: 0.9 }),
-    ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: makeDetailTexture(23, 256, 160, 22), roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3, envMapIntensity: 0.4 }),
+    ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: T.ground, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3, envMapIntensity: 0.4 }),
     land: landMat(),
-    terrain: new THREE.MeshStandardMaterial({ vertexColors: true, map: makeDetailTexture(11, 256, 150, 28), roughness: 0.95, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    terrain: new THREE.MeshStandardMaterial({ vertexColors: true, map: T.terrain, roughness: 0.95, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     prop: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6 }),
   };
   if (!LO) { propFx(M.prop); facadeFx(M.bld); }   /* ---- SURFACES ---- the same leaves and glass as the city's own; phones keep the plain materials */
