@@ -2333,3 +2333,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 ### h33/nature, after merging port/next 854df68
 - Conflicts: OnlineGame.cs taken from port/next (the online lane had added the plants itself), Main.cs from port/next, net_test keeps both lists of tests.
 - Tests on the merged code: core 21, city 13, modes 28, fight 27, scale 12, sound 9, story 24 PASS, exit code 0 each. tools/port/net_test: 1 FAIL, "the own body (it eats the ground under its feet...)", largest correction 448.9 m, limit 360 m. Not from this branch: with 60 other patterns of packet loss each, plain port/next is over the limit in 21 and this branch in 21 (median 326 and 329 m, highest 476 and 502 m). The test passes on port/next only because its fixed loss pattern happens to be a mild one. Limit not changed; for the online lane.
+
+## 2026-12-24 Port, open sea (branch h33/nature): foam from high up, one kind of tree for a street
+- Reported by the modes lane: white triangles on the water round monsters above 300 m. Cause, in my shader: how sharply the waves crowd (crest foam) was worked out at the corners of the mesh, for all 16 waves, also where the corners stand far wider apart than the waves; one corner on a crest made whole triangles white. shaders/sea/waves.gdshaderinc: `crowd`, now for each pixel, waves smaller than a pixel fade out; `surface` lost its last argument (probe.gdshader too).
+- sea.gdshader: the lace of foam grows with the size of a pixel (`lace`), so the ring and the wake of a giant are lace and no longer a flat white ring; crests are solid only in their middle; streaks of a storm come and go instead of covering everything in even rows.
+- core/Food/Food.cs: `Form` (0 by dice, 1 fir, 2 oak, 3 birch, 4 bush), only for the picture, asked for by the core lane for its avenues. PlantsView uses it; plants demo `--row`.
+- Seen: docs/art/port/sea_far_foam.jpg (420 m before and after; storm from 9 m and from 60 m).
+- Tests: core 21 PASS, 0 FAIL; `--probe --gale=1` PASS (worst difference 1.24 m, 28 m off the beach, mean 3 to 7 mm. I had noted 0.22 m before the breakers were changed in aa70b47; not looked into, and the heights were not touched here).
+- Not verified: cost on a real card (32 cosines a pixel on open water are new, 48 a mesh corner are gone), foam in motion. At 420 m a few flat flecks near the hind legs remain.
