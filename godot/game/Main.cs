@@ -62,9 +62,10 @@ public partial class Main : Node3D
         AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null && Arg("reel") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look, Birds = stage.Pets, Swimmers = life }); Lap.Load("sound"); }
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
+        if (Arg("company") != null) AddChild(new FightStage(this));   // pictures of fights, tools/dev/fgame.sh
         if (Arg("battle") != null) { Battle.Lead(this); camera.Yaw = 0.2f; while (World.Time < Battle.Before) { Breathe(); World.Step(); stage.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); } }
         if (World.Match != null && !Shooting && !bot) Enter();
-        if (Arg("reel") is string film) reel = new Reel(this, film); else if (shot == null && Arg("walkshots") == null) Warm(layer);
+        if (Arg("reel") is string film) reel = new Reel(this, film); else if (shot == null && Arg("walkshots") == null && Arg("company") == null) Warm(layer);
         playFor = ArgF("playfor", -1);   // a plain start, as a player has it, for so many seconds of the match
         if (Arg("walkshots") is string round) AddChild(new WalkShots(this, round)); if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
         GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}, {Log.Memory()}");
@@ -90,8 +91,8 @@ public partial class Main : Node3D
     /// <summary>Everybody comes ashore, the hero before the camera (picture only: core/Body/Entrance.cs).</summary>
     public void Enter()
     {
-        void Tread(Monster m, Vector3 at) { tread.Clear(); tread.Add(new(EventKind.Step, at.X, at.Y, at.Z, m.R, m.Id, -1)); stage.Apply(tread); camera.Apply(tread); sound?.Apply(tread); }
-        hero.Enter(World); hero.Trod = Tread; hero.Cried = m => sound?.Roar(m); foreach (var (m, v) in others) { v.Enter(World); v.Trod = Tread; v.Cried = q => sound?.Roar(q); }
+        void Tread(Monster m, Vector3 at) { tread.Clear(); tread.Add(new(EventKind.Step, at.X, at.Y, at.Z, m.R, m.Id, -1)); stage.Apply(tread); prints.Apply(tread); camera.Apply(tread); sound?.Apply(tread); }
+        camera.Yaw = Player.Yaw + 0.26f; /* it ends with the town beside the hero, not behind its back */ hero.Enter(World); hero.Trod = Tread; hero.Cried = m => sound?.Roar(m); foreach (var (m, v) in others) { v.Enter(World); v.Trod = Tread; v.Cried = q => sound?.Roar(q); }
     }
     double closing; bool closed;
     /// <summary>The match has ended: the game goes on for a moment, so that one sees how. False: that is over, or the player pressed a key.</summary>
@@ -110,7 +111,7 @@ public partial class Main : Node3D
         Lap.Start(); t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (Arg("keys") == "dive") Player.In.Down = true; /* for pictures under water */ if (bot) Hunt(); reel?.Keys(ref Player.In); if (closed) Player.In = default; Breathe();
         if (shot != null) while (World.Time < shotAfter - 0.2f) { Breathe(); if (World.Time > shotAfter - 4) { spray.Shed(World.Monsters, camera.GlobalPosition, World.Dt); spray.Follow(camera.GlobalPosition, World.Time); prints.Follow(World.Dt); } if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); wrecks.Apply(World.Events, drift); prints.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
-        int n = shot != null || strip != null || reel != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); Lap.Mark("input and pilot"); long t0 = Stopwatch.GetTimestamp();
+        int n = shot != null || strip != null || reel != null || Arg("company") != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); Lap.Mark("input and pilot"); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         Lap.Mark("rules"); if (World.Isles?.Skies is { } sky) { if (sky.Out) Ball.Top = new Vector2(sky.TopX, sky.TopZ); stage.Look.High(isles.Skies.ToSun, Num.Smooth(2e5f, 1.5e6f, Player.R)); if (isles.Gone) sea.Visible = false; } stage.Apply(World.Events); Lap.Mark("stage events"); isles.Apply(World.Events); isles.Follow((float)delta); Lap.Mark("isles"); sound?.Apply(World.Events); Lap.Mark("sound events"); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); wrecks.Apply(World.Events, drift); prints.Apply(World.Events); Lap.Mark("sea events"); camera.Apply(World.Events); World.Events.Clear(); Lap.Mark("other events");

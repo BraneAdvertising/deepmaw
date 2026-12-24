@@ -94,7 +94,7 @@ public partial class GameLink : Node
         if (p.Frenzy is { } z) { s.Mult = z.Mult; s.MultNext = z.Next; s.MultLeft = Mathf.Clamp(z.Left / z.Full, 0, 1); s.Score = z.Score; }
         s.Marks.Clear(); if (H?.Prize is { } core) Mark(HudState.MarkKind.Prize, core.X, w.Island.HeightAt(core.X, core.Z) + 2.4f * core.Size, core.Z, "deepmaw", "");
         foreach (var m in w.Monsters) { if (m == p || !m.Alive || M == null && net == null || M != null && M.Minds.Exists(q => q.M == m && q.Hidden)) continue; bool prize = H != null && H.Bounty == m.Id; Mark(prize ? HudState.MarkKind.Bounty : HudState.MarkKind.Rival, m.X, m.Y + 2.6f * m.R, m.Z, Id(m.Species), prize ? "Bounty  " : (net != null ? net.Who(m.Id) : Words.Name(m.Species)) + "  "); }
-        if (H?.Prize == null && H is not { Bounty: >= 0 }) { lead.Step(w, p); bool busy = false; foreach (var r in s.Rivals) busy |= r.Near && !r.Dead && !r.Truce; if (lead.On && !busy) Mark(HudState.MarkKind.Food, lead.X, MathF.Max(0, w.Island.HeightAt(lead.X, lead.Z)) + 2 + 2 * p.R, lead.Z, "deepmaw", "Food  "); }
+        if (H?.Prize == null && H is not { Bounty: >= 0 }) { lead.Step(w, p); bool busy = false; foreach (var r in s.Rivals) busy |= r.Near && !r.Dead && !r.Truce; if (lead.On && !busy) Mark(HudState.MarkKind.Food, lead.X, lead.High ?? MathF.Max(0, w.Island.HeightAt(lead.X, lead.Z)) + 2 + 2 * p.R, lead.Z, "deepmaw", lead.High == null ? lead.What + "  " : lead.What, lead.High == null); }
         notice -= dt; s.Notice = notice > 0 ? say : ""; s.NoticeSub = notice > 0 ? saySub : ""; if (net != null && notice <= 0) s.NoticeSub = net.Line;
         if ((lookIn -= dt) <= 0)
         {
@@ -199,7 +199,7 @@ public partial class GameLink : Node
     float walked;
     void Walk(double dt)
     {
-        var g = foot.Game; var p = foot.Seen; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (net == null && g.Ending != Ending.None) { Ended(); return; }
+        var g = foot.Game; var p = foot.Seen; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (net == null && g.Ending != Ending.None) { if (Main.Shooting || !foot.Closing(dt)) Ended(); return; }
         s.Mode = "Survival"; s.Clock = Time(g.Rescue >= 0 ? g.Rescue : MathF.Max(0, g.Setup.Length - g.Elapsed)); s.Progress = g.Rescue >= 0 ? (g.Rescue > Survival.RescueTime - 14 ? "the helicopter is landing" : "until the helicopter leaves") : g.Open ? "until the helicopter comes" : $"they hunt you in {Time(g.Setup.Truce - g.Elapsed)}"; s.Map = map; s.Yaw = Mathf.Pi / 2 - foot.Yaw;
         s.Dots.Clear(); s.Dots.Add(new() { X = p.X / wide + 0.5f, Y = p.Z / wide + 0.5f, Me = true, Species = "deepmaw" }); s.Marks.Clear(); f.Danger = 0; int n = 0;
         foreach (var h in g.Hunters)
@@ -225,7 +225,7 @@ public partial class GameLink : Node
         if (b == null || b[m.Id] is not { } a || a.Foe < 0) return; int on = b.Against(p.Id);
         if (a.Foe == p.Id) { if (on > 1) { r.Word = b.Waits(m.Id) ? "Waits for its turn" : $"{on} against you"; r.Alarm = 1; } return; }
         if (r.Ratio >= HudState.Swallow || b[a.Foe] is not { } v || !v.M.Alive || (v.M.X - m.X) * (v.M.X - m.X) + (v.M.Z - m.Z) * (v.M.Z - m.Z) > 64 * m.R * m.R) return;
-        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} % left";
+        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} %";
     }
     static readonly string[] PartNames = { "head", "left arm", "right arm", "left leg", "right leg", "tail" };
     /// <summary>The own body in a fight: held, shoving, and what has been torn off.</summary>
@@ -237,10 +237,10 @@ public partial class GameLink : Node
     readonly MapView view = new(); static int lost; float felt = 1; bool gripped;
     /// <summary>The gamepad trembles when the own body is hurt or caught.</summary>
     void Shake(float health, bool held) { float hit = felt - health; felt = health; if (UiSettings.Vibration && UiSettings.PadInUse && (hit > 0.02f || held && !gripped)) Input.StartJoyVibration(UiSettings.Pad, 0.3f, Mathf.Clamp(0.35f + 2 * hit, 0, 1), 0.25f); gripped = held; }
-    void Mark(HudState.MarkKind kind, float x, float y, float z, string who, string text)
+    void Mark(HudState.MarkKind kind, float x, float y, float z, string who, string text, bool far = true)
     {
         var cam = foot != null ? foot.Eye : this.cam; var at = new Vector3(x, y, z); var size = GetViewport().GetVisibleRect().Size; bool behind = cam.IsPositionBehind(at); var q = behind ? Vector2.Zero : cam.UnprojectPosition(at) / size; bool off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1; var l = cam.GlobalTransform.AffineInverse() * at;
-        float dx = x - (foot?.Seen.X ?? net?.Player?.X ?? game.Player.X), dz = z - (foot?.Seen.Z ?? net?.Player?.Z ?? game.Player.Z); ui.Hud.S.Marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = off, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = who, Text = text + UiSettings.Length(Mathf.Sqrt(dx * dx + dz * dz)) });
+        float dx = x - (foot?.Seen.X ?? net?.Player?.X ?? game.Player.X), dz = z - (foot?.Seen.Z ?? net?.Player?.Z ?? game.Player.Z); ui.Hud.S.Marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = off, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = who, Text = far ? text + UiSettings.Length(Mathf.Sqrt(dx * dx + dz * dz)) : text });
     }
     static string PowerName(Power p) => p switch { Power.Atomic => "Atomic Breath", Power.Dash => "Dash", Power.Stomp => "Stomp", Power.Sweep => "Tail Sweep", _ => "Heat Ray" };
 
