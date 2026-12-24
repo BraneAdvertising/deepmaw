@@ -1,8 +1,8 @@
-4bbc25e1ade508ef ground
+8bd6317c3b63a4c7 ground
 07cbdda927f4a63d waves
 7a64dbb7b3adc7a6 houses
-523e25cea5fcf269 things
-00000000244f4c04 list for a match
-f27bce8e32d7fe3a match after 40 s, 3 houses hit
-9e1f905d0fe59312 match after 80 s, 17 houses hit
-deeba7fb691baa06 match after 120 s, 32 houses hit
+3c2aececee13bd9e things
+00000000811c7808 list for a match
+44ef60051472cea7 match after 40 s, 3 houses hit
+6fbb528298b27c59 match after 80 s, 7 houses hit
+b8df6e526542c00a match after 120 s, 24 houses hit
