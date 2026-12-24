@@ -21,7 +21,7 @@ Chapters 1 to 3 on port/next 9e7f7521 (Medium, scenes skipped), chapter 9 to 3:0
 
 **Better:** chapter 1 lasts 3:22 (1:43 before), chapter 2 2:17 (1:13), chapter 3 2:27 (1:54) and all its goals were reached.
 **Chapter 1 for two works** and counts for both. That my player stood still in round 3 was its own fault: it waited for the lobby's page, which stays marked as visible behind the story's screen. A person would have played on.
-**Points of round 3 looked at again on bddffe03:** the newsreel's close-up (no. 8) is gone, the face is clear. The gull (no. 4): not seen again, my run ended before it.
+**Points of round 3 looked at again on bddffe03:** the newsreel's close-up (no. 8) is gone, the face is clear. The gull (no. 4): not seen again, my run ended before it. Space from R 2,000,000, 17 seconds ([picture](art/port/play/r3b_space.jpg)): the map shows bodies (no. 6), the rivals' names are free of numbers (no. 7), a sign names Mercury and Mars, a big start has full claws (no. 13), the hero glows against the black: gone. The lessons about the sea (no. 2) did not come in these 17 seconds; before they came at 0:42 and 1:00, so not proven.
 **Not done, time was up:** the friend's evening in one go (only Story and, earlier, Survival and Duel, each in a program of its own); chapters 5 to 8 and 10 to 13; several matches in one program; the gamepad tour.
 
 # Round 3, 2026-12-24 (evening)
