@@ -34,7 +34,7 @@ public partial class Main : Node3D
 
         AddChild(new LookStandIn(ArgF("hour", 16)));
         AddChild(new IslandView(World.Island));
-        AddChild(sea = new SeaView(World.Island, new Core.Sea(World.Island)));
+        AddChild(sea = new SeaView(World.Island, World.Sea));
         AddChild(food = new FoodView(World.Food));
         AddChild(hero = new KaijuView(Player));
         AddChild(camera = new ChaseCamera(Player));
@@ -53,7 +53,7 @@ public partial class Main : Node3D
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         food.Apply(World.Events); camera.Apply(World.Events); World.Events.Clear();
-        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
+        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player); sea.Follow(camera.GlobalPosition, World.Time);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
     }

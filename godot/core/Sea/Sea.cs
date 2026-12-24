@@ -34,6 +34,8 @@ public sealed class Sea
         if (open > 0) for (int i = 0; i < Count; i++) y += open * A[i] * MathF.Cos(K[i] * (Dx[i] * x + Dz[i] * z) - W[i] * time + P[i]);
         return s > 130 ? y : y + Breaker(s, Bend(x, z), time);
     }
+    /// <summary>The water that carries a body of this size: a big one lies across several waves and hardly feels the short ones.</summary>
+    public float Under(float x, float z, float r, float time) => Height(x, z, time) / (1 + 0.03f * r * r);
     static float Breaker(float s, float bend, float time)
     {
         float q = (time + Travel(s)) / Period + bend, n = MathF.Floor(q), f = q - n;

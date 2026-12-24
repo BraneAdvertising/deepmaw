@@ -20,10 +20,12 @@ public partial class SeaView : MeshInstance3D
         var w = new Vector4[Core.Sea.Count]; var t = new Vector2[Core.Sea.Count]; for (int i = 0; i < w.Length; i++) { w[i] = new Vector4(sea.Dx[i], sea.Dz[i], sea.K[i], sea.A[i]); t[i] = new Vector2(sea.W[i], sea.P[i]); } mat.SetShaderParameter("waves", w); mat.SetShaderParameter("wave_t", t);
     }
     public void Follow(Vector3 eye, float time) { Position = new Vector3(Mathf.Snapped(eye.X, 0.5f), 0, Mathf.Snapped(eye.Z, 0.5f)); mat.SetShaderParameter("time", time); }
+    /// <summary>The body that stirs the water: foam where it breaks the surface, two arms of a wake and a churned trail behind it.</summary>
+    public void Body(Monster m) { bool afloat = m.Depth > 0.15f * m.R && !m.Air; float k = afloat ? Num.Clamp01(m.Depth / m.R) : 0; mat.SetShaderParameter("body", new Vector4(m.X, m.Z, m.R, k)); mat.SetShaderParameter("body_go", new Vector3(MathF.Sin(m.Yaw), MathF.Cos(m.Yaw), m.SpeedNow)); }
     static ArrayMesh Rings()
     {
-        const int A = 512, R = 230; var v = new Vector3[A * R + 1]; float grow = MathF.Pow(14000 / 0.5f, 1f / (R - 1)); var ix = new int[A * 3 + (R - 1) * A * 6]; int q = 0; v[A * R] = Vector3.Zero;
-        for (int r = 0; r < R; r++) { float d = 0.5f * MathF.Pow(grow, r); for (int a = 0; a < A; a++) { float th = (a + 0.5f * (r & 1)) * Num.Tau / A; v[r * A + a] = new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d); } }
+        const int A = 448; var ring = new System.Collections.Generic.List<float>(); for (float d = 0.5f; d < 15000; d *= d is > 5 and < 90 ? 1.013f : 1.05f) ring.Add(d); int R = ring.Count; /* finest where the breakers stand */ var v = new Vector3[A * R + 1]; var ix = new int[A * 3 + (R - 1) * A * 6]; int q = 0; v[A * R] = Vector3.Zero;
+        for (int r = 0; r < R; r++) { float d = ring[r]; for (int a = 0; a < A; a++) { float th = (a + 0.5f * (r & 1)) * Num.Tau / A; v[r * A + a] = new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d); } }
         for (int a = 0; a < A; a++) { ix[q++] = A * R; ix[q++] = a; ix[q++] = (a + 1) % A; }
         for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, n = o + A; ix[q++] = o + a; ix[q++] = n + a; ix[q++] = n + b; ix[q++] = o + a; ix[q++] = n + b; ix[q++] = o + b; }
         var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); return m;
