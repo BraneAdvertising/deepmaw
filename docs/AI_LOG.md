@@ -1637,3 +1637,13 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Conflict only in this log. Code of the merge, exit 0: nature, combat, smoke, surfaces, weather, mobile, restart_chunks, seam_city, citylife. bounce not run again (it fails with the same value on 0abe16e). The whole suite was not run.
 - Cost of the merge against ff2ea5d, software, Medium, 960x540, 7 pairs, ratio of medians: woods R 3 0.976, boulder R 0.3 0.993, town R 8 1.000. Calls 306/306, 271/272, 496/496; triangles 653514/642269, 550795/564304, 1509163/1488395 (old/new).
 - Looked at since part 1: High by day (R 0.3, 3), the isles (stage 1, R 1.6 and 6) beside ff2ea5d: the land is olive instead of bright green, no seam seen. Ultra, Low, stages 2 and up and all motion are still not looked at.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 1: open sea, breakers, wash
+- Goal (lead, docs/PORT.md): standing on the beach the sea has to look like a photograph; height of the water as a plain function in core.
+- New: godot/core/Sea/Sea.cs (16 wind waves from a spectrum, rows of breakers that follow the coast and run up the sand; Height(x, z, time)), godot/shaders/sea/sea.gdshader (the same sums, colour by depth, bent view of the bed, foam, no rim at the sand), godot/game/Sea/{SeaView,SeaTiles,SeaDemo}.cs, godot/demo/sea.tscn. All written here: no work of others is in it.
+- Outside my folders: godot/game/Main.cs (two lines: the sea gets the island and the time), godot/game/World/SeaView.cs removed (the stand-in; its shader file is still there, unused), godot/test/Program.cs (three checks).
+- 2Retr0/GodotOceanWaves, named by the lead as the base, was NOT looked at: this session was refused access to that repository. So no comparison of free ocean projects was made.
+- Tests: dotnet run --project godot/test, result in the report of this step; the main scene was started and drew a picture without errors.
+- Pictures: docs/art/port/sea_1.jpg: eye level by day, in the wash, low sun, moon; from 16 m up; the main scene. The demo has a light of its own.
+- Not verified: cost on any real card (budget 3 ms; only a software card here), motion by eye (single pictures only), that core and shader give the same height (same formulas, not compared by numbers), swimming on the new surface (Monster.cs does not use Sea yet).
+- Weak: the lip does not visibly curl; from above the open sea is two-toned and noisy; foam fronts are ragged; at low sun the foam is grey-blue; no reflection of the city, no spray, no wakes, nothing under water; the sand belongs to the ground stand-in.
