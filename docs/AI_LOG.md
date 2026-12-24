@@ -5001,3 +5001,13 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+
+## 2026-12-24 · fight lane (h33/fight) · a match to its end on film, one blow of each species
+**A real duel to its end** (`MODE=duel tools/dev/fgame.sh match --seed=6 --skill=0.9`: the test player plays it, pictures from shortly before the last blow; docs/art/port/fight_match.jpg): last blow, slow fall 1.93 s, "GORMAUL is down", DEEPMAW lifts and swallows it at normal speed, then the anim lane's Closing without HUD. The two do not get in each other's way.
+**One blow of each species**, High, 14 h, in the running game (`fgame.sh move --who= --act=`; fight_moves.jpg, fight_bite.jpg, fight_ray.jpg):
+- GORMAUL's throw: clear. It lifts the rival over its head, lets go, the rival flies.
+- SKRITCH's leap (its dash): clear enough; a low ram, the rival is pushed back, not a jump through the air.
+- DEEPMAW: there is **no tongue pull** in a fight, neither here nor on the web (searched in js/ and core/); the tongue is only drawn while eating. Filmed instead: its bite. Clear: draws back, bites, hauls, a red piece comes off.
+- FERROX: there is **no volley** either, here or on the web. Filmed instead: its ray. Was unclear: its broad back hid the ray and the rival. Mended in `game/Camera/ChaseCamera.cs`: while firing the eye stands 2.2 R aside (3.1 for FERROX and GORMAUL; before 1.25) and higher, less in a narrow street. One sees now where the ray lands.
+**Tests** on e58c2d47: story 59 passed, 0 failed.
+**Not verified:** the new firing view in a narrow street in a picture; aiming with it by hand.
