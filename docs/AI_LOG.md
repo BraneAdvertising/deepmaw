@@ -2262,6 +2262,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/reef_2.jpg.
 - A refill took about 3 ms in a debug build on a busy machine, among the first ones of the run: too much if it stayed so; to be measured in a release build.
 - Not verified: a real card; pieces coming and going in motion; a giant close over a reef (at R 12 in 14 m of water 59 pieces are drawn).
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 6: refill of the reef over several frames; kelp and sea grass
+- ReefView.cs: a refill looks through one square after the other and stops after 0.35 ms a frame (1.2 ms while the lens turns fast), then hands one shape after the other to the card. All at once only at the start and after a jump. Longest frame in 600 steps of swimming and turning, twice: 0.52 and 0.53 ms in a debug build on this machine (an earlier run, before the plants were refined: 1.77 ms; a whole refill had taken 3 ms).
+- New kinds Kelp and Grass in core/Sea/Reef.cs: 21174 plants, kelp 5 to 22 m deep and nearly up to the surface, sea grass 2.6 to 10 m, none on the reefs or in the harbour. Shapes in CoralMesh.cs, colours and sway in coral.gdshader (the top of the kelp follows the swell late). At most 20 draw calls for everything that grows.
+- Cost, main.tscn, wading at R 2 at the spot of step 5: 58676 triangles for reef and plants. Placing everything: 250 to 400 ms once at the start (was 146 ms).
+- Changed check in godot/test: plants must end below the surface too; they are exempt from "on its rock", since they grow in sand. PASS, nothing FAILs.
+- demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
+- Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
+- Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
 ## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
 - godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
 - godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
@@ -2310,3 +2318,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Decided: what falls with a swallowed island is still sent, thing by thing. Both PCs also derive it by themselves (Isles.Step); sending it costs under 10 KB once and cannot go wrong.
 - Tests: net_test all passed, new "wide sea" part; net_proof REAL=1 all passed once; core tests 16 PASS, scale tests 12 PASS.
 - Not verified: the wide sea online by eye, a match that really grows from the beach to a giant, two different computers making the same list of islets.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 7: reef placed on another thread; bubbles, silt, specks
+- port/next merged in (conflicts: this log and godot/test/Program.cs; Program.cs is theirs, my checks now only in godot/test/ShoreChecks.cs).
+- Found in Main.cs of port/next: two reefs were made. The second drew nothing but cost its placing time, and it was the one hidden when the first island is swallowed, so the visible reef would have stayed. One reef now, and that one is in isles.OfHome.
+- ReefView(island, seed): the reef is placed and sorted on another thread while the game loads; nothing of it is drawn until it is ready. For a picture (--shot) the view waits for it.
+- New godot/game/Sea/Drift.cs with shaders/sea/drift.gdshader and specks.gdshader, seen only while the lens is under water: bubbles from the mouths of monsters under water (they rise by size, wind, end at the surface), sand stirred up by feet that touch the bed, 700 drifting specks round the lens. Two draw calls.
+- Sea fans: the twigs no longer come apart where they join when they sway.
+- Checks: godot/test 16 PASS, nothing FAILs; main.tscn as a picture and 45 s of play without --shot: no error printed.
+- Picture docs/art/port/drift_1.jpg, day and night.
+- Not verified: bubbles and silt in main.tscn (seen in demo/under.tscn, where they are set off by hand); swallowing the first island with the reef; whether the reef appears late on a slow machine; a real card; motion by eye. From above the water neither bubbles nor silt show.
+- Main.tscn at the spot of step 5 now has 6.4 million triangles and 671 calls; reef and plants are still 58676 of them.
+- Open: reefs that can be eaten and crushed, a smaller sea mesh, life in the sea, surf round the other islands, footprints.
