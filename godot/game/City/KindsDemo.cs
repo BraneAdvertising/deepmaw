@@ -4,7 +4,7 @@ using Godot;
 
 namespace Deepmaw;
 
-/// <summary>Every kind of house side by side.  SCENE=res://demo/kinds.tscn bash tools/port/shot.sh out.png [--from=0 --count=9 --far --torn --hour=15 --cam=x,y,z,tx,ty,tz]</summary>
+/// <summary>Every kind of house side by side.  SCENE=res://demo/kinds.tscn bash tools/port/shot.sh out.png [--from=0 --count=9 --far --torn --heat=0.9 --hour=15 --cam=x,y,z,tx,ty,tz]</summary>
 public partial class KindsDemo : Node3D
 {
     int frames;
@@ -17,7 +17,7 @@ public partial class KindsDemo : Node3D
         {
             var k = Kind.All[i]; int shape = Kind.First + 2 * i; var b = new Building { X = x + k.W / 2, Z = -k.D / 2, Y = y0, W = k.W, D = k.D, H = k.H, Shape = shape, Skin = k.Skins[r.Int(k.Skins.Length)], Seed = r.Range(0.05f, 0.95f) }; x += k.W + 8; high = MathF.Max(high, k.H);
             if (!open) { var buf = new float[16]; Surfaces.Put(buf, 0, 0, 1, 0, 0, 0); buf[12] = b.W; buf[13] = b.D; buf[14] = b.H; buf[15] = Kind.Paint(b); AddChild(new MultiMeshInstance3D { Multimesh = Surfaces.Many(TownShapes.House(shape, !far, whole), 1, buf), Position = new(b.X, y0, b.Z), CustomAabb = new Aabb(new(-60, -2, -60), new(120, 220, 120)) }); }
-            else { var h = new House(i, b); Span<int> cut = stackalloc int[4000]; h.Carve(b.X + k.W * 0.3f, y0 + 9, 0, b.X + k.W * 0.3f, y0 + 9, -5, 7, cut, 0.9f, -9); var m = new RuinMesh(); new Ruin().Build(h, h.Cells, m); var n = new MeshInstance3D { Mesh = HouseView.MeshOf(m, torn), Position = new(b.X, y0, b.Z) }; AddChild(n); n.SetInstanceShaderParameter("house", new Vector4(b.W, b.D, b.H, Kind.Paint(b))); }
+            else { var h = new House(i, b); Span<int> cut = stackalloc int[4000]; h.Carve(b.X + k.W * 0.3f, y0 + 9, 0, b.X + k.W * 0.3f, y0 + 9, -5, 7, cut, Main.ArgF("heat", 0), -9); var m = new RuinMesh(); new Ruin().Build(h, h.Cells, m); var n = new MeshInstance3D { Mesh = HouseView.MeshOf(m, torn), Position = new(b.X, y0, b.Z) }; AddChild(n); n.SetInstanceShaderParameter("house", new Vector4(b.W, b.D, b.H, Kind.Paint(b))); }
             GD.Print($"READY {k.Name} {k.W} x {k.D} x {k.H:F0} m, near {TownShapes.House(shape, true, whole).SurfaceGetArrayIndexLen(0) / 3} triangles, far {TownShapes.House(shape, false, whole).SurfaceGetArrayIndexLen(0) / 3}");
         }
         AddChild(new Look(Main.ArgF("hour", 15), "clear")); AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new(3000, 3000) }, Position = new(0, y0, 0), MaterialOverride = new StandardMaterial3D { AlbedoColor = new(0.2f, 0.2f, 0.2f), Roughness = 0.95f } });

@@ -64,7 +64,22 @@ public sealed class Ruin
     }
     /// <summary>Which room a cell belongs to on its floor, 0..: walls stand where the number changes. Long houses are cut across every two or three cells, with a corridor in the middle of deep ones.</summary>
     int RoomOf(int x, int y, int z) { int a = 0; for (int i = 1; i <= x; i++) if (h.Hash(i, y / 3, 11) < 0.45f || i % 3 == 0) a++; int b = h.Nz < 4 ? 0 : z < h.Nz / 2 ? 0 : z == h.Nz / 2 ? 2 : 1; return b == 2 ? 90 : a * 2 + b; }
-    float Paint(int x, int y, int z) => h.Hash(RoomOf(x, y, z), y, 23);
+    /// <summary>The colour of a room's walls, 0..1; 2 more: its lamp is on at night.</summary>
+    float Paint(int x, int y, int z) => h.Hash(RoomOf(x, y, z), y, 23) * 0.99f + Light(x, y, z);
+    float Light(int x, int y, int z) => h.Hash(RoomOf(x, y, z), y, 29) < 0.55f ? 2 : 0;
+    /// <summary>What stands in a room one can look into: against a wall that is there, looking into the room. Offices, homes and shops have things of their own.</summary>
+    void Furnish(int x, int y, int z, float floor, float ceiling)
+    {
+        if (piece || !(Lost(x - 1, y, z) || Lost(x + 1, y, z) || Lost(x, y, z - 1) || Lost(x, y, z + 1) || Lost(x, y + 1, z))) return; float light = Light(x, y, z), mx = (X(x) + X(x + 1)) / 2, mz = (Z(z) + Z(z + 1)) / 2;
+        if (light > 0) Piece(lamp, mx, ceiling, mz, h.Hash(x, y, z) < 0.5f ? 0 : 1); if (h.Hash(x, y, z + 300) > 0.82f) return;
+        int first = (int)(h.Hash(x, y, z + 400) * 4); for (int i = 0; i < 4; i++)
+        {
+            int turn = first + i & 3, dx = turn == 1 ? -1 : turn == 3 ? 1 : 0, dz = turn == 0 ? -1 : turn == 2 ? 1 : 0; if (Lost(x + dx, y, z + dz) || In(x + dx, y, z + dz) && RoomOf(x + dx, y, z + dz) == RoomOf(x, y, z)) continue;   // the wall behind it, turned to the room
+            var set = y == 0 ? shop : h.Span == 4 ? office : home; float w = dx < 0 ? X(x) + Wall : dx > 0 ? X(x + 1) - Wall : mx, d = dz < 0 ? Z(z) + Wall : dz > 0 ? Z(z + 1) - Wall : mz; Piece(set[(int)(h.Hash(RoomOf(x, y, z) * 3 + x + z, y, 37) * 0.999f * set.Length)], w, floor, d, turn); return;
+        }
+        void Piece(int part, float px, float py, float pz, int turn) { float soot = Soot(x, y, z); Emit(new Stand(part, px, py, pz, turn, 1, 1, 1, 0, 0, 0, false), 1, 1, (a, b, c, nx, ny, nz, colour) => m.Add(a, b, c, nx, ny, nz, Face.Kit, soot, 0, (colour + 0.5f) / 16 + light), m.Tri); }
+    }
+    static readonly int lamp = Core.Kit.Find("lamp"); static readonly int[] shop = Find("shelf", "shelf", "table", "desk"), office = Find("desk", "desk", "desk", "shelf", "table", "sofa"), home = Find("bed", "sofa", "kitchen", "table", "shelf", "bed"); static int[] Find(params string[] n) => Array.ConvertAll(n, Core.Kit.Find);
     static float Jag(float r) => r < 0.4f ? -0.62f + r * 1.3f : r < 0.75f ? r - 0.4f : 0.35f + (r - 0.75f) * 1.6f;
 
     int V(float x, float y, float z, float nx, float ny, float nz, Face f, float paint) => m.Add(x, y, z, nx, ny, nz, f, SootAt(x, y, z), f == Face.Broken || f == Face.Steel || f == Face.Front ? BurntAt(x, y, z) : 0, paint);
@@ -139,7 +154,7 @@ public sealed class Ruin
     void Slabs(int x, int y, int z, bool open)
     {
         float x0 = X(x), x1 = X(x + 1), z0 = Z(z), z1 = Z(z + 1), t = Yy(y) + Slab * 0.5f, b = t - Slab, paint = Paint(x, y, z); Span<float> p = stackalloc float[12]; float kind = h.Hash(RoomOf(x, y, z), y, 31);
-        if (open) Flat(p, x0, x1, z0, z1, t, 1, kind < 0.28f ? Face.Tiles : Face.Floor, kind); if (y > 0) Flat(p, x0, x1, z0, z1, b, -1, Face.Ceiling, paint);
+        if (open) Flat(p, x0, x1, z0, z1, t, 1, kind < 0.28f ? Face.Tiles : Face.Floor, kind * 0.99f + Light(x, y, z)); if (open) Furnish(x, y, z, t, Yy(y + 1) - Slab * 0.5f); if (y > 0) Flat(p, x0, x1, z0, z1, b, -1, Face.Ceiling, paint);
         for (int e = 0; e < 4; e++) { int dx = e == 0 ? -1 : e == 1 ? 1 : 0, dz = e == 2 ? -1 : e == 3 ? 1 : 0; if (Lost(x + dx, y, z + dz)) Lip(x, y, z, dx, dz, t, b, y == 0); }
     }
     void Top(int x, int y, int z)

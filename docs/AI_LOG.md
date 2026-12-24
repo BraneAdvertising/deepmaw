@@ -3393,3 +3393,13 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 
 ## 2026-12-24 Port, fight lane (branch h33/fight): merge with port/next 8e3b2b7d
 - Conflict in core/Modes/Mind.cs: the modes lane had built diving for hurt rivals at the same time, more complete than mine. Theirs is kept; core/Ai/Refuge.cs and godot/test/fight/RefugeChecks.cs of cfd25bfc are removed again.
+
+## 2026-12-24, port, city lane (branch h33/build), part 10: furniture and lit rooms behind the walls
+
+**Changed:** seven pieces of furniture in `tools/port/city_kit.py` (desk, bed, sofa, shelf, table, kitchen, ceiling lamp), 38 parts and 9043 triangles together now. `godot/core/City/Ruin.cs`: `Furnish` puts one piece into a room next to a hole, against a wall that still stands: shops on the ground floor, offices in houses of steel, homes in the others; always the same one in the same room. About half of the rooms have their lamp on (`Light`, told to the shader with the colour of the wall). `shaders/city/ruin.gdshader`: these rooms glow warm at night. Untouched houses have none of it and cost nothing more. `KindsDemo`: `--heat` for a burnt hole.
+Picture: `docs/art/port/city_6.jpg`.
+
+**Tests:** city ALL GOOD (also on the final state), core 191 passed, fight, story, modes and `net_test houses` all passed (these before the furniture got its last colours). `tools/port/programs.sh --r=20 --seconds=22 --hour=21`: RESULT PASS, 264 pictures, 2608 breaks, 0 waited for new programs. A first run at R 9 passed too, but no house was hit in it, so it proves nothing.
+Cost: the picture of the test's torn house has 9732 triangles, before 6138; worked out in 2.64 ms on a worker thread. Whole scene in a heavy moment at night (R 12): 921 draw calls, 4.5 million triangles, software drawing.
+
+**Not verified:** a real card; the time for handing over meshes in play was not measured again. Falling pieces carry no furniture.
