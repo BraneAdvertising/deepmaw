@@ -57,6 +57,7 @@ run weather node weather.js
 run alive   node alive.js
 run look    node look.js
 run siege   node siege.js
+run fxlook node fxlook.js
 run heat node heat.js
 run bench node bench.js
 run ultra node ultra.js

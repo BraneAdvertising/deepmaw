@@ -60,7 +60,7 @@ import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGe
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, SIEGE, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
-import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js';   /* SIEGE: the city's answer, step by step */
+import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js'; import { armySetup, armyOff, armyTick, armyShot, shotTrail, shotHit, shotDraw, armyDown } from './army.js';   /* SIEGE: the city's answer, step by step */
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
 import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endings.js';
 import { aimCam } from './aim.js'; import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
@@ -255,7 +255,7 @@ export class Game {
     const sc = this.scene, wg = keepWorld && this.world ? this.world.group : null;
     if (this.sealife) { this.sealife.dispose(); this.sealife = null; }   /* SEALIFE */
     const free = freeNode;   // ---- CITY ---- (body moved to the module-level freeNode: resetSession uses it too)
-    nightOff(); siegeOff(); bounceOff(); lightOff(); if (this.ents) this.ents.disposeAll();
+    nightOff(); siegeOff(); armyOff(); bounceOff(); lightOff(); if (this.ents) this.ents.disposeAll();
     if (wg) { for (const ch of sc.children.slice()) { if (ch === wg) continue; ch.traverse(free); sc.remove(ch); } }
     else {
       sc.traverse(free);
@@ -326,7 +326,7 @@ export class Game {
       this._stage = 'ents'; progress(0.8, 'Populating the streets…'); await yieldUI();
       this.ents = new Entities(this.grp, this.world, this.city, this.fx); this.ents.game = this; this.ents.bindHooks(); /* ---- CARS ---- traffic reaches audio / hud / monsters through this */ this.ents.setView(Q.entCull, Q.entShadow);
       await this.runSliced(this.ents.setupGen(this.city.spawns), () => progress(0.8 + 0.08 * (this.ents.prog || 0), 'Populating the streets…'));
-      this.destroy = new Destruction(this); try { nightSetup(this); siegeSetup(this); await this.runSliced(bounceGen(this)); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
+      this.destroy = new Destruction(this); try { nightSetup(this); siegeSetup(this); armySetup(this); await this.runSliced(bounceGen(this)); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
       this.builtKey = this.key(cfg); this.freshWorld = true;
       // progress denominator ignores far-offshore ships (never edible)
       let ship = 0; for (const k of KIND_LIST) if (k.batch && k.size > 60) for (const e of k.batch.list) ship += e.mass; this.progMass = Math.max(1, this.city.totalMass - ship);
@@ -463,10 +463,10 @@ export class Game {
   sndHush(m, pre) { const A = this.audio, P = this.player; if (!A.hush || !this.sndOk()) return; if (m === P || (P && Math.hypot(P.x - m.x, P.z - m.z) < 12 * m.R + 12 * P.R + 60)) A.hush(pre, 2.4); }
   sndLaser(m) { const A = this.audio; if (A.nukeLaser && this.sndOk()) A.nukeLaser(m.x, m.z); }
   blast(e, m) {
-    const sz = e.size; if (!e.k.sea) this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
+    if (armyDown(this, e, m)) return; /* FX: what flies goes down first */ const sz = e.size; if (!e.k.sea) this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
     this.destroy.entBlast(e, m); // DESTROY-B4: fuel / vehicles / electrics explode (chain), plants burn
     const bk = skR(m.R); this.fx.flash(e.x, e.y + sz * 0.4, e.z, Math.max(2 * bk, sz), 0xffe0a0); this.fx.fire(e.x, e.y, e.z, Math.max(1 * bk, sz * 0.4), 3); this.fx.smoke(e.x, e.y + sz * 0.5, e.z, Math.max(1.5 * bk, sz * 0.6), 2); this.fx.sparks(e.x, e.y + sz * 0.4, e.z, Math.min(4, sz * 0.4), 6);   // ---- SMALL START ---- minimum blast sizes scale with a small monster
-    if (sz > 2) this.fx.burstDebris(e.x, e.y + sz * 0.4, e.z, sz * 0.5, Math.min(8, 3 + sz), [e.tint || 0x777777, 0x333333, 0x998877], 6); if (sz > 2.5) this.sfx('boom', e.x, e.z, clamp(sz / 10, 0.3, 1), 1);
+    if (sz > 2) this.fx.burstDebris(e.x, e.y + sz * 0.4, e.z, sz * 0.3, Math.min(8, 3 + sz), [e.tint && e.tint !== 0xffffff ? e.tint : 0x4a4a40, 0x26241f, 0x5a5146], 6); if (sz > 2.5) this.sfx('boom', e.x, e.z, clamp(sz / 10, 0.3, 1), 1);
     this.ents.remove(e);
   }
   swallow(a, o) {
@@ -488,10 +488,10 @@ export class Game {
     const spd = type === 'shell' ? 90 : 62; const tx = target.chest.x + target.vx * 0.3, ty = target.chest.y, tz = target.chest.z + target.vz * 0.3;
     let dx = tx - from.x, dy = ty - from.y, dz = tz - from.z; const d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d;
     this.projectiles.push({ type, x: from.x, y: from.y, z: from.z, vx: dx * spd, vy: dy * spd + (type === 'missile' ? 12 : 0), vz: dz * spd, target, life: 7, spd, shooter, trail: 0 });
-    this.fx.flash(from.x, from.y, from.z, 2.5, 0xffd890); this.sfx(type, from.x, from.z, 0.8);
+    armyShot(this, type, from, dx, dy, dz, shooter); this.sfx(type, from.x, from.z, 0.8);
   }
   explodeProjectile(p, hitMon) {
-    const big = p.type === 'missile'; this.fx.flash(p.x, p.y, p.z, big ? 7 : 5, 0xffd890); this.fx.fire(p.x, p.y, p.z, big ? 2.5 : 1.8, 6); this.fx.smoke(p.x, p.y + 1, p.z, 3, 3); this.fx.sparks(p.x, p.y, p.z, 2.5, 10); this.fx.dust(p.x, p.y, p.z, 4, 3, 0x888070);
+    const big = p.type === 'missile'; shotHit(this, p, hitMon);
     this.sfx('boom', p.x, p.z, 0.8); if (!hitMon) this.destroy.breakSphere(p.x, p.y, p.z, big ? 4.5 : 3.2, null, 0, 120, 1e9);
   }
   updateProjectiles(dt) {
@@ -500,13 +500,13 @@ export class Game {
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i]; p.life -= dt;
       if (p.type === 'missile' && p.target && p.target.alive) { const tx = p.target.chest.x - p.x, ty = p.target.chest.y - p.y, tz = p.target.chest.z - p.z, d = Math.hypot(tx, ty, tz) || 1; const k = Math.min(1, 2.6 * dt); p.vx += (tx / d * p.spd - p.vx) * k; p.vy += (ty / d * p.spd - p.vy) * k; p.vz += (tz / d * p.spd - p.vz) * k; }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.trail -= dt; if (p.trail <= 0) { p.trail = 0.04; this.fx.smoke(p.x, p.y, p.z, p.type === 'missile' ? 1.1 : 0.7, 1, 0x999999); if (p.type === 'missile') this.fx.fire(p.x, p.y, p.z, 0.6, 1); }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.trail -= dt; if (p.trail <= 0) shotTrail(this, p);
       let hit = false;
       for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (p.shooter && p.shooter.isMonster)) continue; const dx = p.x - m.x, dz = p.z - m.z; const dh = Math.hypot(dx, dz); if (dh < 0.62 * m.R + 1 && p.y > m.y - 1 && p.y < m.y + 2.35 * m.R + 1) { m.hurt(null, (p.type === 'missile' ? 0.008 : 0.005) * m.mass + 0.3, 'shell', dx, dz, p.type === 'missile' ? CMB.missileHp : CMB.shellHp); m.stunFor(0.12);   /* ---- P1:combat ---- military fire costs health too */ hit = true; if (m.isPlayer) { this.fx.addShake(0.5); } break; } }
       if (!hit && p.y < this.ents.groundY(p.x, p.z) + 0.2) hit = 'ground';
       if (hit || p.life <= 0) { this.explodeProjectile(p, hit === true); list.splice(i, 1); continue; }
     }
-    if (!mesh) return; for (const p of list) { if (n >= 128) break; _d.set(p.vx, p.vy, p.vz).normalize(); _q.setFromUnitVectors(_up, _d); _p.set(p.x, p.y, p.z); _m.compose(_p, _q, _s); mesh.setMatrixAt(n++, _m); } mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+    shotDraw(this, list); if (mesh) mesh.count = 0;
   }
   ensureProjMesh() {
     if (this.projMesh && this.projMesh.parent === this.scene) return; const g = new THREE.CylinderGeometry(0.18, 0.18, 2.4, 6); g.rotateX(Math.PI / 2);
@@ -630,7 +630,7 @@ export class Game {
     const live = this.liveMons(); let maxR = 1; for (const m of live) maxR = Math.max(maxR, m.R);
     tickTopples(this, dt); tickHazards(this, dt); this._chT = (this._chT || 0) - dt; if (this._chT <= 0) { this._chT = 1; tickChunks(this); }   // ---- P1:combat ---- knock-overs, creature attacks, stale shed chunks
     this.ents.update(dt, this.t, { game: this, monsters: live, maxR, fire: (type, from, target, shooter) => this.fire(type, from, target, shooter) });
-    this.destroy.tick(dt); nightTick(this, dt); siegeTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
+    this.destroy.tick(dt); nightTick(this, dt); siegeTick(this, dt); armyTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
     const f = (this.coop && this.coop.focus()) || (P && P.alive ? P : (live[0] || P));   /* co-op: a spectator follows the teammate */
     this.city.processBuildQueue(this.quality === 'low' ? 3 : 5, this.fx, f.x, f.z);
     this.destroy.afterBuild(); // DESTROY-B4: scorch tint on freshly rebuilt sections

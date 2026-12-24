@@ -53,7 +53,7 @@ vShT = aTile;
 `);
     let f = sh.fragmentShader.replace('#include <common>', '#include <common>' + FH);
     f = f.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
-#ifdef USE_INSTANCING_COLOR
+#if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
  vec3 dmC = vColor;
 #else
  vec3 dmC = vec3( 1.0 );
