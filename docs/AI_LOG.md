@@ -3687,3 +3687,14 @@ Goal: a Windows file for the owner; all lanes on one state.
 - Trap for others: RenderingServer.RenderLoopEnabled = false for minutes piles up memory (9 GB); switching off the viewport's update does not.
 - Tests: builds of the game and of test/play 0 errors. The other lanes' tests were not run on this commit. godot/test on f4d8bba: 126 passed, 1 failed (houses stop the small and fall before the big), known there.
 - Not verified: sound, frame rate, stalls, loading time, a real card, a gamepad; causes marked "probably" in the list; Together was not played.
+
+## 2026-12-24 Port, STREET lane, step 5: street lamps can be eaten, the Heat Ray can be earned (branch h33/city, on port/next 3be7c732)
+
+- **Goal (play lane's list, #3, by way of the lead session):** nothing of the kind Lamp existed in the world, so the ray never came.
+- **Files:** `godot/core/Street/Poles.cs` (new: the places of the lamps, worked out from the town without dice, each one food: size 3.4, a bite for R 2.72 and up; weight as in the web version, half of a size 4); `core/World/Populate.cs` (added last, so all other things keep their numbers), `core/Sim/World.cs` (`Poles`); `game/Look/Lamps.cs`, `Look.cs`, `game/World/Stage.cs` (drawn from that list; an eaten lamp goes with its head, its pool and its real light); `game/World/FoodView.cs` (does not draw them a second time); `test/StreetChecks.cs`.
+- **Tests:** `dotnet run --project godot/test`: 224 passed, 0 failed (384 lamps, the same in two worlds; R 2.8 eats one, R 1.5 leaves them). `godot/test/play -- claws 4`: ray first at 219, 165, 184, 160 s, level 3 in all four (before: never).
+- **It makes Feast much faster, please judge:** `godot/test/play -- feast 4`, R after 600 s: before 31.7, 8.7, 33.3, 25.3; now 73.9, 74.1, 75.6, 70.4 (61 to 80 % of the world). With a tenth of the lamps' weight: 42.4, 29.6, 39.9, 37.6. So part of it is the ray itself, the larger part the weight. The switch is `Heavy` in Poles.cs.
+- **godot/test/same: 7 FAIL "as stored"**: the numbers of this step's things and of the crowd differ from sums.txt; "houses" differs as well, which this step does not touch (not looked into). The online lane stores them anew.
+- **Seen in pictures:** a lamp on the boulevard at 21:00 and the dark place after it was eaten.
+- **Not verified:** a real online match; the sound of an eaten lamp (it uses the general crunch); traffic lights and signs are still not food.
+- **Commits:** merge 1d7e8930, fd52439e, and the one of this entry.
