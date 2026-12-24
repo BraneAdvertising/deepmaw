@@ -5,22 +5,28 @@ Whole matches with the menu's defaults, played by the pilot of `tools/dev/play_p
 
 ## What happened, minute by minute (on 7818647, Normal, one or two matches each)
 
-**Survival, 5:00, two monsters.** The person stood in the street and did nothing.
+The first recording of 24 December had a fault (the pilot could not turn its head); this is the second one, with a pilot that can.
+
+**Survival, 5:00, two monsters.** The person stood in the street and did nothing (this one is from the first recording: nobody needs to turn to stand still).
 0:00 to 0:40 truce. 1:00 monsters 330 and 654 m away. 1:25 DEEPMAW's third form. 2:05 DEEPMAW swallows GORMAUL 400 m away. 3:00 one monster left, 78 m tall, 406 m away. 4:00 it is 185 m tall. 4:15 its ray, meant for something else, kills the person.
 Hunted: never. Seen: never. "Close calls 0". From 8 R (18 m tall, reached before 2:00) a monster no longer cares for people at all, by rule.
 
-**Free Play, two rivals, fighting after 5:00.** 0:00 to 5:00 the rivals stay 430 to 1500 m away and grow in step with the hero to within a few percent (4.5 / 4.6, 9.9 / 9.9, 16.2 / 14.9). 2 minutes without anything on the screen but "press C to dive".
-5:10 the first sight of each other; 5:31 the pilot swallows GORMAUL, which the army and SKRITCH had worn down to nothing.
+**Free Play, two rivals, fighting after 5:00.** 0:00 to 3:10 the rivals stay 380 to 1300 m away; they grow in step with the hero to within a few percent (8.2 / 8.3 / 7.6 at 3:00, 13.7 / 13.4 / 12.9 at 4:00). At 3:30 they walk past each other in the middle of town as if the others were not there: "forage" is all they ever do before 5:00.
 
-**Feast, 27:00, island.** 0:00 to 1:45 nothing (2.5 m tall, 149 points in the first minute). 1:50 to 5:00 the good part: 68 000 of the 70 000 points of the match, six new abilities. 6:00 to 15:00 nothing but the sea bull and "the current turns you back"; 73 points in nine minutes. No goal, no medal, no reason to go on.
+**Feast, 27:00, island.** 0:04 to 1:31 nothing said, nothing met (2.5 m to 5 m tall). 1:50 to 7:00 the good part, building on building. 7:00 to 9:08 another 7 000 points on 265 000: the frenzy cannot keep up any more. 9:08 the island is eaten: victory, a third of the clock used. No goal, no medal, nothing that says whether 272 009 is good.
 
-**Duel, 8:00.** Match 1 (SKRITCH): lost at 1:44 to a rival a third bigger. Match 2 (GORMAUL): 0:30 fighting opens, 0:40 to 2:10 a real fight (an arm lost and regrown), 2:20 it flees, and they never meet again: 362 m, 644 m, 1143 m, 2198 m. In the end it is half again as big as the hero, with no health left (the army), and nobody wins anything.
+**Duel, 8:00, GORMAUL.** The best of the four: contact in every minute from 0:31 to the end, a head and an arm lost and regrown, GORMAUL swallowed at 4:14. Another match (play.js, SKRITCH) was lost at 1:44 to a rival a third bigger. But a beaten rival's flight has no plan, and nothing tells the matches apart afterwards.
 
 ## Ranked: what is dull or broken
 1. **Survival has no threat.** Nobody hunts, and the monsters outgrow the game in two minutes. There is nothing to do but stand, and no tool to escape with.
-2. **Rivals do not seek anybody.** Outside about 25 body lengths they eat. In Free Play the first meeting is an accident. After a lost round in Duel the rival leaves the match.
-3. **Feast is over after five minutes** and lasts 27. No goals on the way.
+2. **Rivals do not seek anybody.** Outside about 25 body lengths they eat. In Free Play the first meeting is an accident.
+3. **Feast has no goals** on the way, and its last minutes are the weakest.
 4. **Nothing in the world happens** that would make somebody change direction, or bring two monsters to one place.
 5. **No reason to come back**: one number (frenzy score), no medals, no record per mode that says what to beat, no memory of the rival.
 6. **Rivals are all the same outside a fight**: a rat, an ape and a robot walk from house to house in the same way.
 7. Free Play cannot begin big, or in another world, and events cannot be called up to look at them.
+
+## What was built against it
+| Point | Files | What |
+| --- | --- | --- |
+| 1 | js/escape.js, js/survivor.js | When nothing has happened for 60 / 36 / 20 s (Wary, Hungry, Relentless) one monster catches the scent and searches near the person ("SEARCHING · 33 m" on its plate). Only what it sees starts a hunt; it stands and roars 1.5 s first and runs 8.7 m/s after you at most. They grow toward a limit that rises with the clock (R 9 at the end) instead of to 200 m. Ways out: car alarm (E), flares (Q; two, more in police cars, ambulances, fire engines), manholes (E; not on Low and phones, which have no lids). |

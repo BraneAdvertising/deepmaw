@@ -19,6 +19,7 @@ run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
 run world   env CH=world END=1 node chapter.js
 run duel    node duel.js
+run modes   node modes.js
 run audio_leak node audio_leak.js
 run audio_stress node audio_stress.js
 run audio_distance node audio_distance.js
