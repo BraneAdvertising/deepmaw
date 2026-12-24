@@ -43,7 +43,7 @@ void fragment() {
 		}
 		n.b *= 0.92;
 	} else {
-		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02));
+		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02)); c = mix(c, vec3(0.135, 0.168, 0.058) * (0.55 + 0.5 * n2(wp.xz * 0.021 + 5.0) + 0.35 * n2(wp.xz * 0.19) + 0.25 * n2(wp.xz * vec2(1.1, 0.7))), 0.75 * (1.0 - steep) * smoothstep(12.0, 42.0, dist));   /* far off, where no blades stand any more, the ground has their colour */
 		field(wear, dist, c, n);
 		float beach = smoothstep(33.0, 25.0, inland + (wear - 0.5) * 9.0); if (beach > 0.0) { vec3 s = c, sn = n; lay(3.0, mix(1.6, 6.0, smoothstep(12.0, 60.0, dist)), 1.0, s, sn); s = mix(s, vec3(dot(s, vec3(0.33))), 0.45) * vec3(2.4, 2.1, 1.7); c = mix(c, s, beach); n = mix(n, sn, beach); }
 	}

@@ -37,7 +37,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
         for (int i = 0; i < Block.Length; i++) { first[i] = Buildings.Count; if (Block[i] == 1) Houses(g, i); else if (Block[i] == 2) for (int k = 0; k < 30; k++) Plant(ColX(i % Cols) + g.Range(5, BlockW - 5), RowZ(i / Cols) + g.Range(5, BlockD - 5), g.Range(0.8f, 1.5f), g, (byte)(k % 3 == 0 ? 3 : 2)); }
         first[Block.Length] = Buildings.Count;
         for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g, 2);
-        Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); int most = Trees.Count + 1700;
+        Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); Grove(seed); int most = Trees.Count + 1700;
         // woods on the hills and loose trees behind the beach
         var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < most; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z) || Farm.At(x, z) != Farm.Kind.None) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
     }
@@ -65,7 +65,19 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     public bool Paved(float x, float z)
     {
         int c = ColAt(x), r = RowAt(z); if (At(c, r) != 0) return true; float fx = MathF.Abs(x) - HalfBoulevard, fz = z - MathF.Floor(z / PitchZ) * PitchZ; bool roadZ = fx < 0 || fx % PitchX > BlockW, roadX = fz < 8 || fz > 64; if (!roadZ && !roadX) return false;
-        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (At(c + i, r + j) != 0) return true; return false;
+        /* only along a block, as shaders/city/ground.gdshader paints it: a wider ring left bare strips in the meadow */
+        int rz = r + (fz < 36 ? -1 : 1), cx = fx < 0 ? Cols - 1 - c : c + (x < 0 ? -1 : 1); return roadX && At(c, rz) != 0 || roadZ && At(cx, r) != 0 || roadX && roadZ && At(cx, rz) != 0;
+    }
+    /// <summary>The wood between the landing beach and the town: groves with clearings, bushes at their edges, a winding way through. Its own dice, so that the rest of the island stays as it is.</summary>
+    void Grove(uint seed)
+    {
+        var g = new Rng(seed ^ 0x3f0e); var n = new Noise(seed + 77); var put = new List<(float x, float z)>();
+        for (int k = 0; k < 6000 && put.Count < 620; k++)
+        {
+            float x = g.Range(-240, 240), z = g.Range(368, 520), dice = g.Next(), size = g.Range(0.62f, 1.5f), wood = n.Fbm(x * 0.021f, z * 0.021f, 2); if (wood < -0.12f || Island.Inland(x, z) < 38 || Farm.At(x, z) != Farm.Kind.None || Paved(x, z) || Paved(x + 3, z) || Paved(x - 3, z) || Paved(x, z - 3)) continue;
+            bool bush = wood < 0.02f ? dice < 0.75f : dice < 0.28f; float way = MathF.Abs(x - 10 * MathF.Sin(z * 0.045f)); if (way < (bush ? 3.2f : 5)) continue; float room = bush ? 1.7f : 3.4f; bool free = true; foreach (var q in put) if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < room * room) { free = false; break; } if (!free) continue;
+            put.Add((x, z)); Plant(x, z, bush ? g.Range(0.26f, 0.5f) : size, g, (byte)(bush ? 4 : wood > 0.2f ? 1 : dice < 0.5f ? 3 : dice < 0.8f ? 2 : 1));
+        }
     }
 
     /// <summary>In a park: there the grass is mown.</summary>

@@ -38,7 +38,7 @@ public partial class Main : Node3D
 
     public override void _Ready()
     {
-        var began = Stopwatch.StartNew(); shot = Arg("shot"); shotAfter = shot == null ? -1 : ArgF("after", 2); if (shot == null && Arg("norehearsal") == null) rehearsal = Rehearsal.Start(); bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
+        var began = Stopwatch.StartNew(); shot = Arg("tour") == null ? Arg("shot") : null; shotAfter = shot == null ? -1 : ArgF("after", 2); if (shot == null && Arg("tour") == null && Arg("norehearsal") == null) rehearsal = Rehearsal.Start(); bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
         Setup ??= new MatchSetup { Weather = Enum.TryParse<Weather>(Arg("weather", "clear"), true, out var sky) ? sky : Weather.Clear, Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); DebrisView.On = true; Populate.Town(World); World.Isles = new Isles(World, Setup.Rules?.Far ?? true);
@@ -57,12 +57,12 @@ public partial class Main : Node3D
         Look.Edge(hero); foreach (var (_, v) in others) Look.Edge(v);
         AddChild(camera = new ChaseCamera(Player));
         camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
-        AddChild(controls = new Controls(camera)); if (shot == null) AddChild(sound = new Sounds.SoundView(World, Player));
+        AddChild(controls = new Controls(camera)); if (shot == null && Arg("tour") == null) AddChild(sound = new Sounds.SoundView(World, Player));
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
-        if (shot == null) Warm(layer);
+        if (shot == null && Arg("tour") == null) Warm(layer);
         playFor = ArgF("playfor", -1);   // a plain start, as a player has it, for so many seconds of the match
-        if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
+        if (Arg("tour") is string round) AddChild(new Tour(this, round)); if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
         GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
     }
 
