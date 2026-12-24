@@ -11,8 +11,8 @@ public sealed class PeopleSet
 {
     public const int Frames = 32, Civilians = 12, Police = 12, Fire = 13;
     public sealed class Figure { public string Name; public float Height, Walk, Run; public Mesh[] Levels; }
-    /// <summary>A body of about eighty triangles that stands for everybody far away and in the shadows.</summary>
-    public readonly Mesh Dot;
+    /// <summary>Bodies of about a hundred triangles, one for each of Stand: for everybody far away and for the shadows.</summary>
+    public readonly Mesh[] Dots = new Mesh[3];
     public readonly Figure[] All; public readonly Texture2DArray Moves; public static PeopleSet It => it ??= new PeopleSet(); static PeopleSet it;
 
     PeopleSet()
@@ -21,7 +21,7 @@ public sealed class PeopleSet
         for (int i = 0; i < n; i++)
         {
             var g = All[i] = new Figure { Name = Encoding.ASCII.GetString(f.ReadBytes(f.ReadInt32())), Height = f.ReadSingle(), Walk = f.ReadSingle(), Run = f.ReadSingle(), Levels = new Mesh[levels] };
-            for (int l = 0; l < levels; l++) { int v = f.ReadInt32(), t = f.ReadInt32(); var m = Read(f, v, t); m.SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", Moves), ("figure", i), ("rough", l == 2))); g.Levels[l] = m; if (g.Name == "casual" && l == levels - 1) { Dot = Rough(m, 0.17f); Dot.SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", Moves), ("figure", i), ("rough", true), ("role", i))); } }
+            for (int l = 0; l < levels; l++) { int v = f.ReadInt32(), t = f.ReadInt32(); var m = Read(f, v, t); m.SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", Moves), ("figure", i), ("rough", l == 2))); g.Levels[l] = m; if (l == levels - 1 && Array.IndexOf(Stand, i) is >= 0 and var k) { Dots[k] = Rough(m, i == 11 ? 0.12f : 0.17f); Dots[k].SurfaceSetMaterial(0, m.SurfaceGetMaterial(0)); } }
         }
     }
     static T[] Take<T>(BinaryReader f, int n) where T : struct { var b = f.ReadBytes(n * System.Runtime.InteropServices.Marshal.SizeOf<T>()); return System.Runtime.InteropServices.MemoryMarshal.Cast<byte, T>(b).ToArray(); }

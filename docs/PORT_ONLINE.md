@@ -93,6 +93,17 @@ People are not monsters: they are actors of their own (number 24 + seat). A gues
 Only together: a monster that walks over somebody it does not hunt knocks them down; they bleed for 30 s, a friend within 2.4 m who holds the use key helps them up in 3 s (js/coop.js). Swallowed is out for good. The web version had a health bar as well (debris, cars); the port has none, alone or together.
 Checked: net_test `foot` (three matches, 30 or 150 ms and more each way, 3 % lost): the friend 0.02 m off on average, 0.14 at most; the monsters 0.05 m; who is hunted, cars, flares, falls and the table the same on both; about 35 kbit/s. Two real programs: PARTY=foot.
 
+## The story for two (core/Net/StoryNet.cs, PoliceNet.cs, WardNet.cs, GarrisonNet.cs, core/Story)
+Chapters 1 to 6, from the menu (Together, Story; `StoryGame.Together` is the last chapter offered). The host plays its own hero with its own save; the friend is a second DEEPMAW beside it, as big as the hero at the start of the chapter, and keeps no save.
+- Together: what either of them eats counts for the goals, the taller one counts for the height, both have their own health, falls of both count against the same limit. The host skips scenes. A friend who leaves is taken out, the host plays on alone; whoever comes late or again starts beside the hero. The two walk through each other (`World.Mates`: doors are narrow, and pushing bodies are what a guest guesses worst: 264 corrections in chapter 4 before, 4 after) and do each other no harm.
+- Whoever hunts them (animals, police, guards, soldiers, the machine) minds the nearer one that is on its feet (`ShoreLife.Nearer`). Both have to do it: leave the circle of the police, leave the quarantine of chapter 5, be in the sea at the end of chapter 6. Being down beside an officer loses the chapter alone; for two only when the other one is not on its feet either.
+- The host runs the chapter (`StoryRun`, with `Friend`). A guest's `StoryRun` has `Follows` and is moved by events: scene, skip, goal, line, end, a wall, a roadblock, a building, a fence post, each with its step. The scenes themselves run on every PC.
+- The small animals move on every PC by the same rules; the host sets up to 14 near a player right with each snapshot. Officers, cars, the people of the hospital, ambulances and soldiers are moved by the host alone and told in turn, four or five times a second, more often while they walk; a guest shows them between two such words. Their shots are light and noise on a guest, the health is the host's word.
+- Chapters 5 and 6 have a fight and an army of their own; `WorldSim.Brawl` and `WorldSim.Army` are those then. The machine of chapter 6 is a body in the snapshot like any other.
+- A new line that the story says by itself has to stand in `StoryTexts.Lines()` or in the list in StoryNet.cs, a new scene in `StoryRun.SceneIds`, or a guest does not get it.
+
+Checked (net_test `tale`, `wanted`, `mercy`, `cordon`, `fort`, each chapter won by two test players, up to 180 ms each way, 3 % lost): same scenes, goals and lines on both; animals 0.02 to 0.06 m off on average, police 0.11 m, hospital 0.01 m, soldiers 0.03 m; 36 to 76 kbit/s. Alone the chapters give the same numbers as before (StoryTest `play`). Real programs: PARTY=story, police, ward, ring, base.
+
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
 

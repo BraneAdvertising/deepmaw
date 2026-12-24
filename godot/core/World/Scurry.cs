@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace Deepmaw.Core;
 
-/// <summary>The small animals of the beach run from feet, slower than whoever comes, tire after two seconds and walk home when nobody is near. The host moves them as food (Step). A guest's PC runs the same for its picture alone (Alone),
-/// so there one may stand a little elsewhere; that it was eaten is told by the host as ever.</summary>
+/// <summary>The small animals of the beach run from feet, slower than whoever comes, tire after two seconds and walk home when nobody is near. The host moves them as food (Step). An online guest runs the same Step by its own
+/// clock (WorldSim.CrabsFollow), so what it eats is guessed where it sees it; Alone is for a picture without rules.</summary>
 public sealed class Scurry : ISystem
 {
     readonly World w; readonly int[] id; readonly float[] hx, hz, x, z, yaw, wind, haste; readonly bool[] off; float last = -1;

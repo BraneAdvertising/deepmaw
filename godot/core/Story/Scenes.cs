@@ -68,6 +68,10 @@ public static class Scenes
         /* the sandbags from inside the line, then over the shoulders of those who stand behind them */
         "cordon" => new View[] { new(new(Stand.Site, new(5, 6, 34), new(0, 1.6f, 0), 46), new(Stand.Site, new(3, 3.2f, 24), new(0, 1.8f, 0), 42), 2), new(new(Stand.Site, new(-6.5f, 4.6f, -14), new(3, 0.5f, 50), 50), new(Stand.Site, new(-3.5f, 3.6f, -12), new(2, 0.5f, 50), 46), 1), new(new(Stand.Site, new(6.4f, 1.7f, 4.5f), new(-3.5f, 1.4f, -3), 46), new(Stand.Site, new(5.2f, 1.7f, 4), new(-3.5f, 1.4f, -3), 42), 1) },
         /* the whole base over its gate, along the runway to the hangars, and the one building nobody talks about */
+        /* the storm coast from out at sea, the machine at the water, and the one that can swim */
+        "deep" => new View[] { new(Shore(-230, 150, 26, 60, -300, 34, 50), Shore(-180, 110, 17, 60, -300, 36, 46), 1, 4.2f), new(new(Stand.Rival, new(0.7f, 2.1f, 6), new(0, 1.0f, 0), 44), new(Stand.Rival, new(0.35f, 1.7f, 4.6f), new(0, 1.25f, 0), 42), 2), new(new(Stand.Versus, new(MathF.PI - 0.55f, 1.5f, 5), new(0, 1.2f, 1), 42), new(Stand.Versus, new(MathF.PI - 0.4f, 1.3f, 4.4f), new(0, 1.2f, 1), 38), 1, 3) },
+        /* the harbour before the fight, the machine that comes up out of it, and the hero */
+        "fission" => new View[] { new(Shore(150, 210, 46, -30, -40, 26, 48), Shore(120, 170, 34, -30, -40, 28, 45), 1, 4.2f), new(new(Stand.Rival, new(0.42f, 0.7f, 7.2f), new(0, 1, 0), 44), new(Stand.Rival, new(0.22f, 0.9f, 5.8f), new(0, 1.35f, 0), 44), 1, 6), new(Hero(0.75f, 7.6f, 1.4f, 1.2f, 44), Hero(0.5f, 6.2f, 1.1f, 1.3f, 42), 2) },
         "fort" => new View[] { new(new(Stand.Site, new(118, 82, 212), new(-18, 0, 20), 46), new(Stand.Site, new(96, 62, 196), new(-18, 0, 20), 44), 2), new(new(Stand.Site, new(34, 5, 122), new(0, 34, 0), 50), new(Stand.Site, new(24, 5, 102), new(0, 36, 0), 48), 1), new(new(Stand.Site, new(9, 2.6f, 150), new(-30, 2.4f, 96), 46), new(Stand.Site, new(3, 2.6f, 148), new(-30, 2.4f, 96), 44), 1) },
         _ => Array.Empty<View>(),   // chapter 1 has none: the newsreel is its opening
     };
@@ -93,6 +97,14 @@ public static class Scenes
     {
         static Cam P(Stand w, float a, float up, float d, float look, float to, float fov) => new(w, new(a, up, d), new(0, look, to), fov); var a = new Row(v, 0.4f).Say("Our creature made a sensible decision.").Say("The sea had made it. The sea would hide it."); var b = new Row(v, 0.4f).Do(CueKind.Roar, 1).Say("Above, the machine waited. Machines are patient."); var c = new Row(v, 0.4f).Say("So are trenches.", 0.9f); c.T = MathF.Max(c.T, 3); c.Do(CueKind.Fade, 1, 0.9f, 1);
         return new("closing", new Shot[] { new(a.T, Hero(MathF.PI - 0.5f, 6, 2.2f, 1, 48), Hero(MathF.PI - 0.15f, 8, 3.4f, 0.8f, 50), a.Done) { Slow = 0.8f }, new(b.T, P(Stand.Versus, 0.7f, 2, 5, 1.3f, 1, 42), P(Stand.Versus, 0.5f, 1.8f, 4.4f, 1.4f, 1, 38), b.Done) { Slow = 0.8f }, new(c.T, P(Stand.Rival, 0.35f, 1.5f, 3.8f, 1.5f, 0, 46), P(Stand.Rival, 0.2f, 1.2f, 4.6f, 1.4f, 0, 44), c.Done) { Slow = 0.6f } });
+    }
+    /// <summary>Chapter 8 ends with the reactor's cloud over the city; an ape in the park and a rat under a street grow into the next two (web: outro in js/story_fission.js). Core/Story/Reactor.cs lets them grow by the clock of the shots.</summary>
+    public static Scene Fallout(Voice v)
+    {
+        static Cam S(float x, float y, float z, float lx, float ly, float lz, float fov) => new(Stand.Site, new(x, y, z), new(lx, ly, lz), fov); static Cam R(float a, float up, float d, float look, float fov) => new(Stand.Rival, new(a, up, d), new(0, look, 0), fov);
+        var a = new Row(v, 0.5f).Say("The machine was down. The creature took a breath.").Say("A long one.").Say("Its reactor had the last word.").Say("The cloud drifted inland, as clouds do."); var b = new Row(v, 0.3f).Do(CueKind.Roar, 2, 0, 3.8f).Do(CueKind.Roar, 2, 0, 5.4f).Card("GORMAUL", "Born in the fallout", 2.2f, 5.2f).Say("At the city zoo, an ape looked up."); var c = new Row(v, 0.3f).Do(CueKind.Roar, 3, 0, 3.9f).Do(CueKind.Roar, 3, 0, 5.4f).Card("SKRITCH", "Born in the fallout", 2.2f, 5.2f).Say("Under the streets, a rat had a drink.");
+        var d = new Row(v, 0.4f).Do(CueKind.Roar, 0, 0, 1.4f).Say("One monster had been a problem.").Say("Three was an ecosystem.").Say("The army's report ran to one word. It was not printed."); d.T += 0.6f; d.Do(CueKind.Fade, 1, 0.9f, d.T - 0.9f);
+        return new("fallout", new Shot[] { new(MathF.Max(7, a.T), S(-110, 120, -400, 0, 110, 260, 60), S(-150, 160, -470, 0, 130, 260, 62), a.Done) { Slow = 0.8f }, new(MathF.Max(7.6f, b.T), R(0.55f, 1.5f, 6, 0.9f, 46), R(0.3f, 0.9f, 5.4f, 1.45f, 48), b.Done), new(MathF.Max(7.6f, c.T), R(0.4f, 1.3f, 7, 0.7f, 46), R(0.1f, 0.9f, 5.8f, 1.2f, 50), c.Done), new(d.T, Hero(MathF.PI - 0.32f, 6, 3.2f, 1.1f, 54), Hero(MathF.PI - 0.4f, 7.4f, 4, 1.1f, 56), d.Done) { Slow = 0.7f } }) { SkipTo = 3 };
     }
     /// <summary>The chapter is won: the hero from the front, then from behind, walking off to where the next chapter begins.</summary>
     public static Scene Closing(string line, string second, Voice v)

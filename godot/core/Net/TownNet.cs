@@ -72,6 +72,6 @@ public sealed partial class WorldSim
     public ulong TownHash() { ulong s = 14695981039346656037; if (Broken == null) return s; _sorted.Clear(); _sorted.AddRange(Broken.Houses.Keys); _sorted.Sort(); foreach (int id in _sorted) { s = (s ^ (uint)id) * 1099511628211; s = (s ^ (uint)SumOf(Broken.Houses[id])) * 1099511628211; s = (s ^ (uint)Broken.Houses[id].Count) * 1099511628211; } return s; }
 
     /// <summary>A body that is big enough takes whole rooms, so on the host no wall stops it; a guest hears of the open wall later than it walks there, and its guess must not be stopped either.</summary>
-    private sealed class NoWalls : IObstacles { public IObstacles Real = null!; public void Collide(ref float x, ref float z, float radius, float y0, float y1) { } public float FloorAt(float x, float z, float y, float radius) => Real.FloorAt(x, z, y, radius); }
+    private sealed class NoWalls : IObstacles { public IObstacles Real = null!; public void Collide(ref float x, ref float z, float radius, float y0, float y1) { (Real as Deepmaw.Core.Story.Hospital)?.Wing(ref x, ref z, radius, y0); (Real as Deepmaw.Core.Story.Fort)?.Halls(ref x, ref z, radius, y0); } public float FloorAt(float x, float z, float y, float radius) => Real.FloorAt(x, z, y, radius); }
     private readonly NoWalls _noWalls = new();
 }

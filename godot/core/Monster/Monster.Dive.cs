@@ -35,7 +35,7 @@ public sealed partial class Monster
         foreach (var o in w.Monsters)
         {
             if (o == this || !o.Alive || o.Depth < 0.3f * o.R || o.Air) continue; float dx = o.X - X, dz = o.Z - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (d > far + o.R) continue;
-            float k = 6 * R * hard * (1 - d / (far + o.R)) * MathF.Min(1, Mass / o.Mass); o.KnockX += dx / d * k; o.KnockZ += dz / d * k;
+            float k = 6 * R * hard * (1 - d / (far + o.R)) * MathF.Min(1, Mass / o.Mass) / Growth.Inertia(o.R); o.KnockX += dx / d * k; o.KnockZ += dz / d * k;
         }
     }
 }
