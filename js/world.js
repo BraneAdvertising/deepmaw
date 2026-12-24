@@ -258,6 +258,14 @@ export function terrainColor(n, x, z, h, slope, c) {
   if (h > PLAT + 1 && slope > 0.5) c.lerp(T_ROCK, smoothstep(0.5, 0.9, slope)); if (h > PLAT + 28) c.lerp(T_ROCK, smoothstep(PLAT + 28, PLAT + 40, h) * 0.7);
   c.multiplyScalar(1 + fine); return c;
 }
+/** the beach of the first island (js/beach.js paints finer sand over it on Medium and up). The detail map takes two thirds of the light, so these are brighter than 1: with the colours above the beach was
+ *  dark mud, and where the fine sand ends, toward the grass and under the edge of the sea, it showed as a black border. dim: at night */
+const B_DRY = [1.55, 1.24, 0.80], B_WET = [1.05, 0.84, 0.55], B_SUB = [0.62, 0.74, 0.62];
+export function beachColor(h, c, dim, n = 0) {
+  { const d = clamp(smoothstep(4.4, 2.3, h) * smoothstep(1.5, 2.2, h) * (0.62 + 0.55 * n), 0, 0.85); if (d > 0) { c.r += (0.62 * dim - c.r) * d; c.g += (0.61 * dim - c.g) * d; c.b += (0.27 * dim - c.b) * d; } }   /* dry dune grass between the sand and the dark green */
+  const k = smoothstep(2.2, 1.7, h) * smoothstep(-7, -2, h); if (k <= 0) return c; const w = smoothstep(0.55, -0.1, h), s = smoothstep(-0.3, -2.4, h), m = (i) => { const a = B_DRY[i] + (B_WET[i] - B_DRY[i]) * w; return (a + (B_SUB[i] - a) * s) * dim; };
+  c.r += (m(0) - c.r) * k; c.g += (m(1) - c.g) * k; c.b += (m(2) - c.b) * k; return c;
+}
 const T_DRY = new THREE.Color(0x9a8f5e), T_SNOW = new THREE.Color(0xf1f3f5);
 /** the same palette on a land far bigger than an island (h in the land's own model metres, top: its highest ground): beach, grass, forest patches, dry highland, rock, snow */
 export function landColor(n, x, z, h, slope, c, top = 150) {
@@ -406,14 +414,14 @@ export class World {
     const N = this.N, E = this.E, cs = this.cs, hg = this.hg;
     const NV = N * N + (this.terrainLod ? 2 * 11 * N : 0);   // + skirt copies of tile-border vertices (only when the LOD index sets are built)
     const pos = new Float32Array(NV * 3), nor = new Float32Array(NV * 3), col = new Float32Array(NV * 3), uv = new Float32Array(NV * 2);
-    const c = new THREE.Color();
+    const c = new THREE.Color(), bdim = this.moodKey === 'night' ? 0.6 : 1;
     for (let j = 0; j < N; j++) { this.prog = 0.1 + 0.6 * (j / N); yield; for (let i = 0; i < N; i++) {
       const k = j * N + i, x = -E + i * cs, z = -E + j * cs, h = hg[k];
       pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; uv[k * 2] = x / 14; uv[k * 2 + 1] = z / 14;
       const hl = hg[j * N + Math.max(0, i - 1)], hr = hg[j * N + Math.min(N - 1, i + 1)], hu = hg[Math.max(0, j - 1) * N + i], hd = hg[Math.min(N - 1, j + 1) * N + i];
       const dx = (hr - hl) / (2 * cs), dz = (hd - hu) / (2 * cs); const il = 1 / Math.hypot(dx, 1, dz);
       nor[k * 3] = -dx * il; nor[k * 3 + 1] = il; nor[k * 3 + 2] = -dz * il;
-      terrainColor(this.noise, x, z, h, Math.hypot(dx, dz), c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      terrainColor(this.noise, x, z, h, Math.hypot(dx, dz), c); if (!this.def && h < 4.4 && h > -7) { const q = this.noise.n2(x * 0.13, z * 0.13); beachColor(h, c, bdim * (1 + 0.16 * q), q); } col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     } }
     const posA = new THREE.BufferAttribute(pos, 3), norA = new THREE.BufferAttribute(nor, 3), colA = new THREE.BufferAttribute(col, 3), uvA = new THREE.BufferAttribute(uv, 2);
     { const dt = makeDetailTexture(11, 256, 150, 28); this.terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: dt, bumpMap: this.waterSeg < 200 ? null : dt, bumpScale: 1.4 /* ---- GFX ---- the ground's grain catches the light */, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 }); }
