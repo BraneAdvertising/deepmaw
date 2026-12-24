@@ -5125,3 +5125,13 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Sheet: docs/art/port/camera_last.jpg.
 - net_test on 88a5e629, whose core and net_test were the same as port/next defe7b75: 5 FAIL (a guest that is silent for long, the own body with three rivals, story deep for two). Four of them (silence, deep) came the same on plain defe7b75; the fifth was not run there. fight on 88a5e629: 91 PASS, 0 FAIL.
 - Tests with port/next 65a6c4f9 or newer merged: core 305 PASS 0 FAIL (exit 0); city 32 PASS 0 FAIL (exit 0); same 24 PASS 0 FAIL (exit 0); modes 31 PASS 0 FAIL (exit 0). story and net_test still running when this was pushed.
+
+## 2026-12-24, port, city lane (branch h33/build), part 24: computer players on the far islands
+
+**Goal (from the lead session):** do they land, eat, get stuck between houses, leave again?
+- Eight free matches of 480 s, start R 6 / 12 / 20 / 32, three players each: they stay on the first island until they are large (31 to 480 s of the time) and then swallow whole islands with their towns. Only three of the 24 set foot in a far town at all (4 to 8 s, 3 to 10 blocks each).
+- Set down in a far town, eight matches of 240 s: from R 9 on all of them eat houses, then blocks, grow (R 9 to between 55 and 135) and go on to the next island after one to three minutes. At R 5 they leave after 16 to 67 s without having grown and swim towards the first island: they bite at houses only from R 7 on (core/Modes/Forage.cs, `Houses`), and there are no people or cars there yet. Not changed.
+- Stuck: in all 16 matches nobody hung between far houses; twice somebody covered less than 0.6 R in 6 s there, each at some speed (biting to and fro).
+- `godot/test/city/Program.cs`: a check that repeats this for 100 s at R 9.
+**Tests** on this state (port/next 3e93f7cc merged in): city 33, story 59, fight 91, modes 31, net 539 passed, 0 failed; core 305, same 24, scale 24 in part 23. perf, sound, quality, play, net_houses, net_giants, net_fights not run after part 23.
+**Not verified:** computer players there in the running game, seen by eye; online.
