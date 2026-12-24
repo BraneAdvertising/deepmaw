@@ -1,5 +1,6 @@
 using Deepmaw.Core;
 using Deepmaw.Core.Modes;
+using Deepmaw.Core.Progress;
 
 namespace Deepmaw.Ui;
 
@@ -37,6 +38,12 @@ public static class Words
         News.Spotted => ("It sees you", $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
     };
     public static (string title, string line) End(Survival g) => g.Escaped ? ("Rescued", "You made it to the helicopter.") : g.Ending == Ending.Won ? ("Survived", "You outlasted the clock, but the helicopter left without you.") : ("Swallowed", g.Rescue >= 0 ? "So close: the helicopter was already there." : "One of them caught you.");
+    /// <summary>What a match brought, as one line; medals are marked at their goals instead. A score is named where it stands.</summary>
+    public static string Of(System.Collections.Generic.List<Reward> news)
+    {
+        var l = new System.Collections.Generic.List<string>(); foreach (var q in news) { string t = q.Gain switch { Gain.BestStars => q.Value > 1 ? $"most stars so far: {q.Value:0}" : "your first star here", Gain.FastestWin => $"your fastest win: {(int)q.Value / 60}:{(int)q.Value % 60:00}", Gain.Tallest => $"your tallest yet: {UiSettings.Length((float)q.Value)}", Gain.Species => $"the first {Name(q.Species)} you swallowed", Gain.Chapter => $"chapter {StoryMap.Find(q.Chapter)?.N} is open", _ => "" }; if (t.Length > 0) l.Add(t); }
+        return l.Count == 0 ? "" : "New: " + string.Join(", ", l);
+    }
     public static string Of(Hunt h, bool open) => h switch { Hunt.Search => "Searching for you", Hunt.Lured => "Lured away", Hunt.Stare => "Has seen you", Hunt.Chase => "Hunting you", _ => open ? "On the prowl" : "Feeding" };
     public static string Of(SpotKind k) => k switch { SpotKind.Car => "Set off the car alarm", SpotKind.RescueCar => "Take a flare", _ => "Climb down the manhole" };
     public static string Of(Goal g) => g switch
