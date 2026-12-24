@@ -6,17 +6,17 @@ uniform sampler2D foam_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec4 body = vec4(0.0, 0.0, 1.0, 0.0);   // x, z, radius, how deep it lies 0..1
-uniform float body_turn = 0.0;
 uniform sampler2D wake : filter_linear, repeat_enable;   // churned water behind every body that swims (game/Sea/SeaWake.cs)
 uniform vec3 wake_at = vec3(0.0, 0.0, 1.0);   // middle x, z and side of the square it covers
 uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 #include "waves.gdshaderinc"
 varying vec3 wp;
+varying vec2 fold;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
-	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
-	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(o, 1.0)).xyz; }
+	vec2 f1, f2; vec3 o = surface(p, cell, a, f1), u = surface(p + vec2(e, 0.0), cell, b, f2), v = surface(p + vec2(0.0, e), cell, b, f2);
+	fold = f1; wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(o, 1.0)).xyz; }
 vec3 behind(vec2 uv, mat4 inv) { float z = textureLod(depth_tex, uv, 0.0).r; vec4 v = inv * vec4(uv * 2.0 - 1.0, z, 1.0); return v.xyz / v.w; }
 void fragment() {
 	vec2 p = shore.xz; float far = length(VERTEX), s = off_shore(p); vec3 N = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); if (N.y < 0.0) N = -N;
@@ -33,12 +33,13 @@ void fragment() {
 	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep * 0.22)); 
 	// foam: born where the wave falls, left behind it, eaten up from its thin places
 	float fo = shore_foam(s, shore.y, shore.w, deep);
-	float cap = wp.y / mix(0.95, 1.5, gale) + mix(0.5, 0.9, gale) * (r3.z - 0.5) + 0.35 * (r4.z - 0.5); fo = max(fo, smoothstep(0.62, 1.15, cap + 0.22 * gale) * smoothstep(60.0, 120.0, s) * mix(0.55, 0.95, gale));   // white caps
+	float sea_only = smoothstep(60.0, 120.0, s), sharp = mix(0.215, 0.135, gale) /* passed by under 1 % of a fair sea, a tenth of a storm */, torn = 0.10 * (r1.z - 0.5) + 0.10 * (r2.z - 0.5) * exp(-far * 0.01) + 0.05 * (r3.z - 0.5);   // a crest breaks where waves crowd together, in a ragged strip; behind it the foam thins out into lace
+	fo = max(fo, sea_only * max(0.95 * smoothstep(sharp, sharp + 0.075, fold.x + torn), 0.52 * smoothstep(sharp - 0.03, sharp + 0.07, fold.y + torn)));
 	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
-		float back = -along - 0.6, fade = exp(-max(back, 0.0) / (3.0 + 12.0 * pace)) * step(0.0, back) * (1.0 - body_turn), arm = exp(-pow((side - 0.45 - 0.34 * back) / (0.12 + 0.06 * back), 2.0)) * fade * 0.75; fo = max(fo, body.w * max(ring, pace * arm)); }
-	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, texture(wake, p / wake_at.z).r * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
+		fo = max(fo, body.w * ring); }
+	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
 	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); vec3 t1 = texture(foam_tile, drift / 5.3).xyz, t2 = texture(foam_tile, drift.yx / 1.7 + 0.3).xyz; float pat = 0.62 * t1.x + 0.38 * t2.x, foam = smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo);
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
 	float fres = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
