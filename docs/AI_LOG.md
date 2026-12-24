@@ -5538,3 +5538,12 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Faces filmed after all: DEEPMAW, GORMAUL and SKRITCH roar with bared teeth, lips and tongue: nothing to add. A blow hardly showed: now the mouth is torn open and the head jerks aside for about half a second (Mover.Face.cs, ache; a quarter of it while they attack). Picture: docs/art/port/kaiju_faces2.jpg.
 - Tests, on the merge 37f02284 (port/next of 23:20): test/fight all passed, net_test all passed (691 PASS). godot/test 457 passed, 0 failed, run again after the faces.
 - Not verified: gallop and knuckles in the running game and online; FERROX's face; a graphics card; a person playing.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the last look
+- Gallop in the running game, R 12 in the town, seen from behind: the hind feet land close after each other, the fists reach ahead, dust falls with the feet.
+- Stairs: a foot feels for the next step as far as its ball now, not only under the ankle, and comes down before it (Mover.cs, Step). StepChecks: more than 0.1 R deep in a step 0 to 9 % of the time, before 0 to 17 %. Not all gone.
+- FERROX when hit: his visor goes dark for the moment, and the head jerks. That is his pain; nothing added.
+- SKRITCH's whiskers are lines of the model that begin at the snout; in small pictures without smoothing they are thinner than a pixel and break into dots.
+- GORMAUL's tail is the model's: 1.15, 0.82 and 0.53 of a radius long in the first three forms, none in the fourth. The forms are swapped at once (R 1.8, 6, 17), so the last half radius goes in one moment at R 17. Not mended: a matter of the models or of a short shrinking before the swap.
+- Not mended: feet that hang up to 0.21 R over a slope at R 1.
+- Tests: godot/test 457 passed, 0 failed. test/fight and net_test not run again: only a pose changed since they passed.
