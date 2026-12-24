@@ -4486,3 +4486,11 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Survival, 24 matches each: standing still 0 % (caught after 57 s in the middle; before it could win), Runner 0.3 83 %, Runner 0.6 45 % (that the better one does worse is odd, not looked into). Hunters stand on one spot 2 % of their time; over 30 s in 1 of 12 matches (before 3 of 12), and that one stood at a ringing car as it should.
 - Pictures: docs/art/port/climb_to_the_star.jpg (4.6 km, 460 km, leaving the Earth, solar system, star, burst), software card.
 - Not verified: a person playing; a real card; frame times with drawing from the continents up; the black hole's part of the end in a picture; that nothing is seen to jump when the ball is let go (the rules' part is checked, 0.014 % of its size a step); music and sounds up there; the thin blue rim of air is missing in the picture from 460 km (told the look lane).
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 13: soldiers and army vehicles in the mouth
+- Goal (lead): they vanished at once when eaten. port/next merged first.
+- Fx/SoldierView.cs and Fx/ArmyView.cs draw them where the eater's pose has them (Mover.Prey, CrowdView.Held, now internal), like the street's people and cars. ArmyView: the parts of a machine are put together in one place (Body) for both cases.
+- Correction to step 12: Mover.Grinding does exist (core/Body/Mover.Eat.cs); I had searched the wrong folder. Used now: a steady stream of sparks from FERROX's mouth while the grinder runs (Fx.Grind).
+- Stronger bites: DEEPMAW twice the drops, bigger, and a wet mist; GORMAUL twice the scraps, bigger, more dust.
+- Seen: a patrol car with DEEPMAW, FERROX, GORMAUL at R 9, a soldier with SKRITCH at R 3.5: docs/art/port/fx_held.jpg. The soldier hangs a little in front of the teeth; that place comes from the pose (monster lane).
+- Not verified: tank, launcher; the sparks of the grinder and the stronger bites by eye; helicopters (they still burst when bitten); the story's own soldiers (another view, unchanged); in motion; godot/test (follows with the next step).
