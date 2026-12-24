@@ -54,7 +54,7 @@ public sealed partial class WorldSim
     {
         for (; _hitAt < _hits.Count; _hitAt++)
         {
-            WorldEvent e = _hits[_hitAt]; if (e.A > _town || !late && (e.Kind == Sum || e.Kind == Struck && (e.B & 4) != 0)) return;
+            WorldEvent e = _hits[_hitAt]; if (e.Kind == Rooms && e.B < 0) continue; if (e.A > _town || !late && (e.Kind == Sum || e.Kind == Struck && (e.B & 4) != 0)) return;
             if (e.Kind == Struck) { float x = e.C / Grid, y = e.D / Grid, z = e.E / Grid; Broken!.Strike((BlowKind)(e.B & 3), x, y, z, x + e.G / Grid, y + e.H / Grid, z + e.I / Grid, e.F / Grid, e.J - 1, e.B >> 3); }
             else if (e.Kind == Dug) Broken!.Mounds.Take(e.C / Grid, e.D / Grid, e.E / Grid, e.F / Grid);
             else if (e.Kind == Sum) { if (!Broken!.Houses.TryGetValue(e.B, out House? h) || SumOf(h) != e.C) { HousesSetRight++; if (!_doubts.Contains(e.B)) _doubts.Enqueue(e.B); } }
