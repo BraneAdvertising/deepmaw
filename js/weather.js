@@ -14,6 +14,7 @@ import { lookOf } from './atmos.js';
 import { lightPulse } from './locallight.js';
 import { NL_U } from './nightlight.js';
 import { SURF } from './surfaces.js';
+import { skyFill } from './sky.js';
 import { FH, ROOFT, CELL } from './building.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, lerp = (a, b, k) => a + (b - a) * k;
@@ -80,7 +81,7 @@ void main() {
     if ( aP.w > uK ) return; bool n = aK < 0.5; float B = n ? uBox.x : uBox.y; vec3 q = fract( aP.xyz + ( n ? uOff0 : uOff1 ) ) - 0.5, w = ( n ? uCen0 : uCen1 ) + q * B; float v = 0.7 + 0.6 * fract( aP.w * 57.3 ), L = ( n ? uLen.x : uLen.y ) * v;
     vec2 rf = roofAt( w.xz ); if ( w.y < max( rf.x, uSea ) || w.y < rf.y ) return;
     vec3 e = max( abs( q.x ), max( abs( q.y ), abs( q.z ) ) ) * vec3( 1.0 ); float d = distance( w, cameraPosition ), a = 1.0 - smoothstep( 0.36, 0.5, e.x ); a *= smoothstep( 0.05, 0.2, d / B );
-    vec3 s = normalize( cross( uDir, w - cameraPosition ) ); float wd = n ? uLen.z : uLen.w, wp = max( wd, uPx * d * 1.15 ); a *= max( wd / wp, 0.3 );
+    vec3 s = normalize( cross( uDir, w - cameraPosition ) ); float wd = n ? uLen.z : uLen.w, wp = max( wd, uPx * d * 1.15 ); a *= max( wd / wp, 0.16 ); if ( n ) a *= mix( 0.45, 1.0, smoothstep( 0.1, 0.45, d / B ) );   /* right before the lens a drop is a blur, not a needle */
     vec3 p = w - uDir * L * ( 1.0 - position.y ) + s * position.x * wp;
     vec3 c = uCol; { float h = ( w.y - max( rf.y, uSea ) ) / uU; c += lampAt( w.xz ) * vec3( 2.4, 2.0, 1.5 ) * ( 1.0 - smoothstep( 5.5, 8.5, h ) ); }
     vC = vec4( c, a * uAl * ( n ? 0.6 : 0.5 ) ); gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 );
@@ -140,7 +141,7 @@ class Weather {
     const S = (this.S = { uRoof: { value: this.tex }, uNLm: NL_U.uDmNLm, uNLr: NL_U.uDmNLr, uRc: V4(), uIn: F1(), uSea: F1(0), uT: F1(), uPx: F1(0.001), uU: F1(1) });
     const raw = (v, f, u, add) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: u, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...(add ? { blending: THREE.AdditiveBlending } : {}) });   /* raw: its program does not depend on the lights or the fog of a scene, so no later world compiles it again */
     const add = (geo, mat, name, order) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; m.name = name; m.renderOrder = order; m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false; g.scene.add(m); return m; };
-    { const n = N_RAIN + N_SHEET, G = quad(n), P = new Float32Array(n * 4), K = new Float32Array(n); for (let i = 0; i < n; i++) { const sheet = i < N_SHEET; P[i * 4] = rng(); P[i * 4 + 1] = rng(); P[i * 4 + 2] = rng(); P[i * 4 + 3] = rng(); K[i] = sheet ? 2 : (i & 1) ? 1 : 0; }   /* the sheets first: they are drawn behind the streaks, and a shorter list keeps them */
+    { const n = N_RAIN + N_SHEET, G = quad(n), P = new Float32Array(n * 4), K = new Float32Array(n); for (let i = 0; i < n; i++) { const sheet = i < N_SHEET; P[i * 4] = rng(); P[i * 4 + 1] = rng(); P[i * 4 + 2] = rng(); P[i * 4 + 3] = rng(); K[i] = sheet ? 2 : i % 4 ? 1 : 0; /* three of four in the wide box: rain is many faint lines far off and few near ones */ }   /* the sheets first: they are drawn behind the streaks, and a shorter list keeps them */
       G.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); G.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 1));
       this.uR = { ...S, uK: F1(), uCen0: V3(), uCen1: V3(), uOff0: V3(), uOff1: V3(), uOff2: V3(), uBox: V3(), uDir: V3(), uCol: V3(), uLen: V4(), uSheet: F1(), uAl: F1(1), uMist: F1(), uYr: { value: new THREE.Vector2() } }; this.rain = add(G, raw(RAIN_V, RAIN_F, this.uR), 'wx-rain', 20); }
     if (N_SPL) { const G = quad(N_SPL), P = new Float32Array(N_SPL * 4), K = new Float32Array(N_SPL); for (let i = 0; i < N_SPL; i++) { for (let j = 0; j < 4; j++) P[i * 4 + j] = rng(); K[i] = i & 1; } G.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); G.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 1));
@@ -196,9 +197,9 @@ class Weather {
     if (K.env) { const e = K.env.read(); K.env.set(e * (1 - 0.45 * (d - this.bakeD)) * (1 - 0.35 * eve) * (1 + 0.6 * fl)); }
     const I = this.land; if (I && I.tc) { I.tc.tint(0, 1 - 0.38 * wet, 1, 1, 1); I.tr.set(lerp(I.tr.read(), 0.62, wet)); } if (I && I.pc) { I.pc.tint(0, 1 - 0.2 * wet, 1, 1, 1); I.pr.set(lerp(I.pr.read(), 0.4, wet)); }
     /* the haze: a length in metres for the mist and one for the rain, on top of the air of a clear day */
-    const L = lookOf(w), r = (this.g.player ? this.g.player.R : 1) / UNIT.u, clear = (420 + 34 * r) * L.haze, inv = 1 / clear + f / (34 + 8.5 * r) + WX.rain / (900 + 34 * r); w.airK = inv * clear; w.airH = lerp(lerp(1, 2.2, WX.rain * (1 - f)), 0.17, sm(0, 0.8, f));   /* mist lies low: thick in the street, thin over the roofs; rain fills the air up to the clouds */
-    const X = (w.airWx = this.look), A = L.amb, wm = Math.max(eve, f * 0.8); X.ambK = lerp(L.ambK, 0.55, wm); X.amb[0] = lerp(A[0], 0.72, wm); X.amb[1] = lerp(A[1], 0.86, wm); X.amb[2] = lerp(A[2], 1.0, wm);
-    X.glow = 1 - 0.9 * eve;   /* the sun is behind the clouds: no wide glow in the wet air, only the strip under them */
+    const L = lookOf(w), r = (this.g.player ? this.g.player.R : 1) / UNIT.u, clear = (420 + 34 * r) * L.haze, inv = 1 / clear + f / (34 + 8.5 * r) + WX.rain / (900 + 34 * r); w.airK = inv * clear; w.airH = lerp(lerp(1, 1.25, WX.rain * (1 - f)), 0.17, sm(0, 0.8, f));   /* mist lies low: thick in the street, thin over the roofs; rain fills the air up to the clouds */
+    const X = (w.airWx = this.look), A = L.amb, wm = Math.max(eve, f * 0.8); X.ambK = lerp(L.ambK, 0.55, wm); X.amb[0] = lerp(A[0], 0.72, wm); X.amb[1] = lerp(A[1], 0.86, wm); X.amb[2] = lerp(A[2], 1.0, wm); if (!set && !night) { const q = 0.85 * d * (1 - f); X.ambK = lerp(X.ambK, 1, q); X.amb[0] = lerp(X.amb[0], 0.60, q); X.amb[1] = lerp(X.amb[1], 0.70, q); X.amb[2] = lerp(X.amb[2], 0.76, q); }   /* under a grey sky the air is grey and dim, not blue */
+    X.glow = (1 - 0.9 * eve) * (1 - 0.85 * sm(0.1, 0.6, d));   /* the sun is behind the clouds: no wide glow in the wet air, only the strip under them */
     X.band.setRGB(0.92, 0.37, 0.13).multiplyScalar(set ? 0.8 * eve * (1 - 0.75 * f) * (1 - 0.45 * sm(0.75, 1, WX.dark)) : 0);
     { const u = UNIT.u, c = u * (13 + 2.2 * r), t = this.g.elapsed; X.bank.set(0.85 * sm(0.13, 0.6, f), 1 / c, (this.wx * t * 0.35 * u) / c, (this.wz * t * 0.35 * u) / c); }
   }
@@ -232,7 +233,7 @@ class Weather {
     const g = this.g, w = g.world, P = g.player, cam = g.camera, u = UNIT.u; if (!w || !P) return; const t = g.elapsed, N = wxAt(this.seed, this.mode, t, this.now, this.list, this.cues), space = w.mode === 'space', pre = g.scale && g.scale.pv && g.scale.pre && g.scale.pre.pack && g.scale.pre.pack.world && g.scale.pre.pack.world.mode === 'space';
     /* a hero kilometres tall stands above the weather; there is none in space, and it is over before the sky opens onto it */
     const want = space || pre ? 0 : 1 - sm(600, 4000, P.R / u); this.fade = force ? want : this.fade + (want - this.fade) * Math.min(1, dt * (pre ? 2.5 : 0.8)); if (space) this.fade = 0; const k = this.fade;
-    WX.on = true; WX.rain = N.rain * k; WX.dark = Math.min(1, N.dark * k * (this.list || w.moodKey !== 'sunset' ? 1 : 1 + 0.3 * N.rain)); WX.fog = N.fog * k; WX.noSun = Math.max(0.86 * WX.fog, w.moodKey === 'sunset' ? 0.93 * sm(0.15, 0.7, WX.dark) : 0); /* for the sun alone: none in thick mist, and a low one is gone sooner (its glint on a wet street would be white) */ const wind = N.wind * k; WX.wind.set(this.wx * wind, this.wz * wind);
+    WX.on = true; WX.rain = N.rain * k; WX.dark = Math.min(1, N.dark * k * (this.list || w.moodKey !== 'sunset' ? 1 : 1 + 0.3 * N.rain)); WX.fog = N.fog * k; WX.noSun = Math.max(0.86 * WX.fog, (w.moodKey === 'sunset' ? 0.93 : w.moodKey === 'night' ? 0.72 : 0.9) * sm(0.15, 0.7, WX.dark)); /* for the sun alone: none in thick mist, and a low one is gone sooner (its glint on a wet street would be white) */ const wind = N.wind * k; WX.wind.set(this.wx * wind, this.wz * wind);
     if (!space) this.wet = N.rain > 0.05 ? Math.min(1, this.wet + dt * N.rain / 22) : Math.max(0, this.wet - dt / (N.fog > 0.5 ? 260 : 130)); WX.wet = this.wet * k;
     /* lightning */
     const soft = !!(g.hud && g.hud.feel && g.hud.feel.reduced); if (k > 0.5 && N.storm > 0.5) { const n = Math.floor(t / SLOT); if (n !== this.strike) { const s = strikeAt(this.seed, this.mode, n, this.list, this.cues); if (s >= 0 && t >= s && t < s + 0.4) { if (g.cine && g.cine.active) this.strike = n; /* never over a scene's captions, nor on top of a blast in it */ else this.strikeNow(n, soft, N.far); } } }
@@ -257,7 +258,7 @@ class Weather {
     U.uBox.value.set(B0, B1, B2); const d = U.uDir.value.set(this.wx * lean, -1, this.wz * lean).normalize(), ds = v * dt / -d.y; this.drift.addScaledVector(d, ds); if (this.drift.lengthSq() > 1e14) this.drift.set(0, 0, 0);
     const D = this.drift, fx = -e[8], fy = -e[9], fz = -e[10], f = (q) => q - Math.floor(q), off = (o, B, cx, cy, cz) => o.set(f((D.x - cx) / B), f((D.y - cy) / B), f((D.z - cz) / B)), p = c.position;
     const C0 = U.uCen0.value.set(p.x + fx * 0.36 * B0, p.y + fy * 0.36 * B0, p.z + fz * 0.36 * B0), C1 = U.uCen1.value.set(p.x + fx * 0.4 * B1, p.y + fy * 0.4 * B1, p.z + fz * 0.4 * B1); off(U.uOff0.value, B0, C0.x, C0.y, C0.z); off(U.uOff1.value, B1, C1.x, C1.y, C1.z); off(U.uOff2.value, B2, p.x, 0, p.z);
-    const Rm = P.R / u, big = sm(3, 26, Rm); U.uAl.value = 1 - 0.25 * big; U.uLen.value.set((0.036 - 0.018 * big) * B0, (0.026 - 0.013 * big) * B1, 0.011 * u * Math.max(1, Math.pow(sc, 0.8)), 0.016 * u * Math.max(1, Math.pow(sc, 0.9))); U.uK.value = (lv === 2 ? 1 : 0.25 + 0.75 * WX.rain) * sm(0, 0.12, WX.rain); this.rain.geometry.instanceCount = lv === 0 ? N_RAIN + N_SHEET : lv === 1 ? Math.min(N_RAIN, 3600) : 700; U.uSheet.value = lv === 2 ? 0 : (0.1 + 0.42 * big) * sm(0.15, 0.95, WX.rain); U.uYr.value.set(Math.min(P.y, p.y - 0.2 * b), Math.max(p.y, P.y) + 1.3 * b + 40 * u);
+    const Rm = P.R / u, big = sm(3, 26, Rm); U.uAl.value = 1 - 0.25 * big; U.uLen.value.set((0.05 - 0.03 * big) * B0, (0.036 - 0.021 * big) * B1, 0.0062 * u * Math.max(1, Math.pow(sc, 0.8)), 0.0085 * u * Math.max(1, Math.pow(sc, 0.9))); U.uK.value = (lv === 2 ? 1 : 0.25 + 0.75 * WX.rain) * sm(0, 0.12, WX.rain); this.rain.geometry.instanceCount = lv === 0 ? N_RAIN + N_SHEET : lv === 1 ? Math.min(N_RAIN, 3600) : 700; U.uSheet.value = lv === 2 ? 0 : (0.2 + 0.36 * big) * sm(0.15, 0.95, WX.rain); U.uYr.value.set(Math.min(P.y, p.y - 0.2 * b), Math.max(p.y, P.y) + 1.3 * b + 40 * u);
     /* banks of mist: the same sheets, lying low and drifting */
     const mist = WX.rain < 0.12 && WX.fog > 0.05; U.uMist.value = mist ? 1 : 0; if (mist) { U.uSheet.value = lv === 2 ? 0 : 0.42 * WX.fog * (1 - sm(0, 0.12, WX.rain)); const y0 = g.ents && g.ents.groundY ? Math.max(0, g.ents.groundY(P.x, P.z)) : 0; U.uYr.value.set(y0 - 1.5 * u, y0 + 9 * u + 1.7 * P.R); this.rain.geometry.instanceCount = WX.rain > 0.02 ? this.rain.geometry.instanceCount : N_SHEET; }
     /* the drops show the sky behind you: the colour of the horizon, brighter than what they fall in front of */
@@ -284,7 +285,7 @@ export function weatherOff(g) {
 /** a match with weather: made before the warm-up, so every program it needs is compiled behind the loading screen */
 export function weatherSetup(g) {
   const mode = weatherOf(g.cfg); if (!mode) return null; cur = new Weather(g, mode); if (g.city && !LO) { DEF(g.city.mat, true); DEF(g.city.groundMat, true); if (g.ents) DEF((cur.propM = g.ents.propMat), true); /* wet leaves */ }
-  cur.tick(0, true); cur.bake(true); return cur;
+  cur.tick(0, true); if (g.world) skyFill(g.renderer, g.world.skyMat); cur.bake(true); return cur;
 }
 /** once a step, after the world's own update */
 export function weatherTick(g, dt) { if (cur) { try { cur.tick(dt); } catch (e) { if (!cur.err) { cur.err = 1; console.error('weather', e); } } } }
