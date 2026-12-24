@@ -3814,3 +3814,11 @@ Goal: a Windows file for the owner; all lanes on one state.
 - Tests: godot/test 242 passed, 0 failed; test/fight all passed.
 - Pictures: docs/art/port/kaiju_lens.jpg (the running game, a rival put behind the hero on purpose), docs/art/port/kaiju_warn.jpg.
 - Not verified: how much the rarer poses save (not measured in a match), number 12 in a real fight between houses, a real card.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): out of the sea with the jump key held
+- Goal (lead session): the owner wants it dramatic, like the web's breach (js/swim.js surgeStep, launch, breachStep).
+- core/Monster/Monster.Dive.cs: jump held under water gathers speed over the way up; who breaks the surface fast is thrown 2.3 to 2.7 R high and forward (before: 1.3 R), from a shallow dive less. Monster.Burst (0..1, until it is back in the water) tells pose, camera and sound.
+- core/Body/Mover.Moods.cs OutOfTheDeep: arms laid back and jaws open on the way up, flung wide and rolling over at the top, nose first back in. game/Camera/ChaseCamera.cs: draws back by up to 40 % and shakes when it breaks out.
+- Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
+- Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
+- Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
