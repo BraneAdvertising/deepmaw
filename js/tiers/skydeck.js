@@ -49,6 +49,14 @@ void main(){
   float gz = smoothstep(.015,.10,abs(up.y)/length(up)), nr = smoothstep(.12,.55,dist/(uH*1.0+1e-6)); float f = 1.-exp(-pow(dist*uFogDen,2.));
   float a = d*mix(.96,.90,smoothstep(.3,1.,abs(up.y)))*uA*gz*nr; gl_FragColor = vec4(mix(c,uFogCol,f*.9),a*(1.-f*.65)); }`;
 
+// SPEED: how a cloud looks does not depend on what stands in front of it. So the deck is shaded into a picture of half the size (a quarter of the pixels) at the start of the frame, and the
+// deck in the scene only looks that picture up, pixel by pixel, with its own depth test. On the curling globe the deck is drawn the direct way.
+const OUT = 'gl_FragColor = vec4(mix(c,uFogCol,f*.9),a*(1.-f*.65)); }'; if (!DECK_F.includes(OUT)) console.warn('skydeck: half size hook missing');
+const LOW_F = DECK_F.replace(OUT, '{ float A = a*(1.-f*.65); gl_FragColor = vec4(mix(c,uFogCol,f*.9)*A,A); } }').replace('*SHN+1e-9);', '*SHN+1e-9)-.6;');
+const COMP_V = `${BEND_GLSL} void main(){ vec4 w = modelMatrix*vec4(position,1.); gl_Position = projectionMatrix*viewMatrix*vec4(dmBendP(w.xyz),1.); }`;
+const COMP_F = 'uniform sampler2D uPic; uniform vec2 uPx; void main(){ vec4 c = textureLod(uPic,gl_FragCoord.xy*uPx,0.); if (c.a<.004) discard; gl_FragColor = c; }';
+const _sz = new THREE.Vector2(), _cc = new THREE.Color();
+
 /** rings with geometric spacing: fine round the monster, wide at the horizon, right round the globe */
 function deckGeo(r0, r1, nr, na) {
   const P = [0, 0, 0], I = []; for (let j = 0; j < nr; j++) { const r = r0 * Math.pow(r1 / r0, j / (nr - 1)); for (let i = 0; i < na; i++) { const a = 2 * Math.PI * (i + (j & 1) * 0.5) / na; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
@@ -78,8 +86,24 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     const amb = new THREE.Color(m.hemiSky).lerp(new THREE.Color(m.skyHor), 0.5).multiplyScalar(night ? 0.30 : 0.42), sun = new THREE.Color(m.sunColor).lerp(new THREE.Color(0xffffff), world.moodKey === 'day' ? 0.6 : 0).multiplyScalar(night ? 0.17 : world.moodKey === 'sunset' ? 0.72 : 0.72);
     this.mat = new THREE.ShaderMaterial({ name: 'deck', uniforms: { ...this.F, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uSunDir: { value: world.sunDir }, uSunCol: { value: sun }, uAmb: { value: amb }, uFogCol: U.uFogCol, uFogDen: U.uFogDen, uA: { value: 0 }, uH: { value: 1 }, uRl: { value: 1 }, uAbove: { value: 1 }, uNight: U.uNight }, vertexShader: DECK_V, fragmentShader: DECK_F, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(deckGeo(0.6, 700, LO ? 26 : 40, LO ? 40 : 64), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; this.mesh.name = 'skydeck'; world.isleGroup.add(this.mesh);
+    this.compMat = new THREE.ShaderMaterial({ name: 'deckPic', uniforms: { uPic: { value: null }, uPx: { value: new THREE.Vector2(1, 1) }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m } }, vertexShader: COMP_V, fragmentShader: COMP_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    this.comp = new THREE.Mesh(this.mesh.geometry, this.compMat); this.comp.frustumCulled = false; this.comp.renderOrder = 3; this.comp.visible = false; this.comp.name = 'skydeckPic'; world.isleGroup.add(this.comp);
+    this.lowMat = new THREE.ShaderMaterial({ name: 'deckLow', uniforms: this.mat.uniforms, vertexShader: DECK_V, fragmentShader: LOW_F, blending: THREE.NoBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    this.low = new THREE.Mesh(this.mesh.geometry, this.lowMat); this.low.frustumCulled = false; this.low.matrixAutoUpdate = this.low.matrixWorldAutoUpdate = false; this.lowScene = new THREE.Scene(); this.lowScene.matrixWorldAutoUpdate = false; this.lowScene.add(this.low);
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); this.compMat.uniforms.uPic.value = this.rt.texture; this.camM = new Float32Array(32); this.stamp = this.done = 0;
+    this.mat.addEventListener('dispose', () => { this.rt.dispose(); this.lowMat.dispose(); this.unhook(); });
+    this.hook = (gl, scene, cam, rt) => this.shade(gl, cam, rt); if (world.rend) this.paint(world.rend, new THREE.PerspectiveCamera());   /* links its program now, not in play */
     this.trail = []; this.shT = 0; this.storms = []; this.hi = 0; this.alt = 0; this.dk = 0; this.lights = null; this.patchWater(world.waterMat); this.patchSky(world.skyMat); this.coarseSea(world.water);
   }
+  unhook() { const S = this.hooked; if (S && S.onBeforeRender === this.hook) S.onBeforeRender = THREE.Object3D.prototype.onBeforeRender; this.hooked = null; }
+  /** half: the deck comes from the small picture, painted before the scene that shows it; else it is drawn directly */
+  mode(half, on) { this.mesh.visible = on && !half; this.comp.visible = on && half; const S = half && on ? this.w.scene : null; if (S !== this.hooked) { this.unhook(); if (S) { S.onBeforeRender = this.hook; this.hooked = S; } } }
+  shade(gl, cam, rt) {
+    if (!this.comp.visible || !cam.isPerspectiveCamera) return; if (rt) _sz.set(rt.width, rt.height); else gl.getDrawingBufferSize(_sz); const w = Math.max(4, Math.ceil(_sz.x / 2)), h = Math.max(4, Math.ceil(_sz.y / 2)), M = this.camM, a = cam.matrixWorldInverse.elements, b = cam.projectionMatrix.elements; let same = this.done === this.stamp && this.rt.width === w && this.rt.height === h;
+    for (let i = 0; i < 16; i++) { const p = Math.fround(a[i]), q = Math.fround(b[i]); if (M[i] !== p || M[i + 16] !== q) { same = false; M[i] = p; M[i + 16] = q; } } if (same) return; this.done = this.stamp;   /* several passes may show the scene: one picture a frame */
+    this.rt.setSize(w, h); this.compMat.uniforms.uPx.value.set(1 / _sz.x, 1 / _sz.y); this.comp.updateWorldMatrix(true, false); this.low.matrixWorld.copy(this.comp.matrixWorld); this.paint(gl, cam);
+  }
+  paint(gl, cam) { const t = gl.getRenderTarget(), f = gl.getActiveCubeFace(), l = gl.getActiveMipmapLevel(), al = gl.getClearAlpha(), ac = gl.autoClear; gl.getClearColor(_cc); gl.setRenderTarget(this.rt); gl.setClearColor(0x000000, 0); gl.autoClear = true; gl.render(this.lowScene, cam); gl.autoClear = ac; gl.setClearColor(_cc, al); gl.setRenderTarget(t, f, l); }
   /** SPEED: from high up a wave is far below a pixel: the sea is drawn with every fourth line of its grid (a sixteenth of the triangles). Both sets lie in one index buffer; the draw range chooses */
   coarseSea(m) {
     const p = m && m.geometry && m.geometry.parameters, n = p && p.widthSegments, I = m && m.geometry.index; if (!n || n !== p.heightSegments || !I || n < 32) return; const S = 4, v = n + 1, L = []; for (let i = 0; i < n; i += S) L.push(i); L.push(n);
@@ -116,7 +140,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
   update(dt, x, z, R, others, cam) {
     const u = this.unit, Rp = Math.max(1, R / u), F = this.F, ls = Math.log(Rp) / L3, l0 = Math.floor(ls), fr = ls - l0; this.hi = smoothstep(Math.log(125), Math.log(800), Math.log(Rp)); this.dk = smoothstep(Math.log(380), Math.log(1100), Math.log(Rp)); this.alt = smoothstep(Math.log(1800), Math.log(60000), Math.log(Rp));
     F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); { const q = smoothstep(0.4, 0.66, fr); F.uCM.value.set(1 - q, q); }   /* the finer sheet leaves before its cells are flakes */
-    const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 4.2; this.mat.uniforms.uAbove.value = !cam || cam.position.y > h ? 1 : 0; M.visible = this.dk > 0.004 && this.live !== false;
+    const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 4.2; this.mat.uniforms.uAbove.value = !cam || cam.position.y > h ? 1 : 0; this.comp.position.copy(M.position); this.comp.scale.copy(M.scale); this.stamp++; this.mode(!(BEND.v[0] > 0) && this.w.attached !== false && !SkyDeck.direct, this.dk > 0.004 && this.live !== false);
     F.uCov.value = 0.60;
     // the holes: the bodies themselves, then a trail of older ones that close
     const L = F.uHole.value, wade = smoothstep(h * 0.35, h * 1.1, 2.3 * R); L[0].set(x, z, 1.75 * R, wade); let o = null; if (others) for (const m of others) if (m.alive && !m.leftBehind && Math.hypot(m.x - x, m.z - z) > 0.01 && (!o || m.R > o.R)) o = m; if (o) L[1].set(o.x, o.z, 1.75 * o.R, smoothstep(h * 0.35, h * 1.1, 2.3 * o.R)); else L[1].w = 0;
