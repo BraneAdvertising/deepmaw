@@ -2162,6 +2162,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Windows zip 173 MB built, never started. Draw calls 900 to 1400 on High, about 690 on Low; most of the kaiju's come from its unjoined parts (speedtest/src/Giant.cs joins them).
 - Not verified: Windows, a real card, frame rate, a whole match by hand, mouse and gamepad, switching levels from the settings screen (UiSettings does not call Levels.Set yet), whether rivals find their way between houses.
 - Open: the hero glides without a walk (kaiju lane), houses fall whole, eaten people simply disappear, cars and people are plain, Survival and online still use the old stand-in town, a fallen house hides what is behind it no longer but its heap is not solid.
+
 ## 2026-12-24 Port, branch h33/nature, step 6: h33/sea merged, splashes
 - h33/sea 61aacde merged (the shore half: breaking lip, wet sand, under water). Both sides kept in Main.cs and sea.gdshader; the light under water takes Setup.Hour. Web files came with it: web tests smoke and shore exit 0.
 - New: game/Sea/Splashes.cs, shaders/sea/splash.gdshader: 220 pieces a burst, flown by the picture card from number and age, ten bursts at most, made at the start. Set off by EventKind.Splash and by steps in shallow water; Splashes.Burst(x, z, size, strength) for others (blasts, shells). Demo: demo/sea.tscn --splash=2 --age=0.3.
@@ -2201,6 +2202,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 ### h33/fx, after merging h33/next at 9d943b3
 - One conflict, in this log only (both sides kept). index.html: script list written again (227 files, tools/preload.mjs check: right).
 - Tests on the merge, three at a time, exit 0, no FAIL: fxlook, net_houses, smoke, combat, destruction, ui, siege, restart_chunks, seam_city, chapter CH=fort, mobile. net_fight (4 checks of durations) and net_coop ("the host leaves") failed in that run; alone, one after the other, both pass on clean h33/next and on the merge: once each. They do not stand a busy machine.
+
 ## 2026-12-24 Round 33, effects lane: the heat ray gets thicker with its level (on h33/cand 7dc8f39)
 - Goal (owner, through the lead): DEEPMAW's laser is too thin; thickness follows the level of the ability, for rivals and online too.
 - js/moves.js: beamK 1 / 1.6 / 2.4. Drawn radius 0.25 / 0.4 / 0.6 R (was 0.25 / 0.27 / 0.29), hit width 0.3 R x beamK + 0.8 m; flare at the mouth, glow where it hits, burn marks follow. js/beam.js: a thick beam opens right at the mouth (uniform uK, same program). js/light.js: light of beam and hit. js/monster.js: the atomic breath is drawn at least 0.78 R thick, so it stays thicker than a ray of level 3. js/rayfx.js: the version of h33/fx 0c7c312 (fires scale up to giants).
@@ -2209,23 +2211,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests on this code: combat and smoke exit 0, no FAIL.  new checks in fxlook: drawn width and hit width grow with the level. Shader programs 141 at every level and size. mobile: not run yet.
 - Picture: docs/art/r33/fx_ray_levels.jpg (night, player's camera, the same house each time). tools/dev/raylevels.js makes it.
 - Not verified: the other three species by eye, online, phones, a real GPU, levels while swimming.
-
-## 2026-12-24 Round 33, story lane (branch h33/story), part 1: openings, turns and endings of the 13 chapters
-- Goal (lead): the 13 chapters as a story one wants to finish. Began with pictures of opening, middle and end of every chapter through the player's camera (tools/dev/story_shots.js), ranked, worked from the top.
-- What was weakest: (1) every chapter opened with the same turn round the monster, its head under the upper bar, the title across its body, and the narrator's recorded lines about the place were read out later over the first steps; (2) the newsreel showed two pleasure boats, and "Four miles below, something drank the light" was said over sand; (3) every closing scene blended from behind the monster to before it, straight through its body, and all ended alike; (4) the finale: the black hole was cut in half by the floor of the universe, its last shot was a grey slab; (5) most chapters had no moment of their own in the middle.
-- New files: js/story_open.js (openings), js/story_reel.js (test site of the newsreel), js/story_paper.js (front page, photograph, album for the credits), js/story_beats.js (small scenes, written titles in space), tools/test/story.js, tools/dev/story_shots.js, story_lab.js (a chapter held open for work on scenes), pairs.py. docs/STORY.md has a section on how a chapter opens, turns and closes.
-- Changed in the lane: js/story.js (card, closing scenes, prologue, shorter tips that name only the button in use, chapter 4 begins facing the hospital), js/cine.js (skipTo, jump), js/story_carry.js (no growth while the introduction runs), story_deep.js, story_fission.js (SKRITCH is born in a street one can see into, the last shot stands clear of the wreck), story_late.js, story_cosmic.js, js/starform.js.
-- Insertions outside the lane: js/vo.js (3: lines usable at once when they are loaded), js/reactions.js (2: a scripted fright, chapter 2 only), js/fort.js (2: photograph), tools/test/run_all.sh (3 lines). On-screen spelling: harbor, armor, center.
-- New storage key: dm_story_photos (at most 12 small pictures, New story clears it).
-- Changes play: rivals no longer eat during the introduction, so in chapters 9 to 13 they begin smaller against the hero than before (chapter 9: 59 m against 69 m; before, about 79 m against 70 m). The numbers of the play lane were tuned with the head start. Chapter 11's minute of peace now begins with play.
-- Found by tests and fixed: nobody ran in the beach scene; the hero grew during the longer introduction; a card that was cut short left the hero of chapter 7 under water for seconds.
-- Tests, h33/next (f97882b) merged, last code of the lane: story.js open, reel, beat PASS; smoke errs []; combat 23 PASS; restart_chunks PASS; seam_city PASS; mobile ERRS []; carry life 11-13 PASS; carry full, chapter 7, PASS; check fission OK.
-- Tests on slightly earlier commits of the lane, not repeated: carry rules, keep, list, life 1-4, 4-7, 7-9, 9-10 PASS; carry full 2-7 1 FAIL (chapter 7, fixed, that chapter repeated: PASS); story_weather ALL OK; menu (beta) no FAIL; check all: 1 FAIL, it looked for the old spelling "armour" (the text in the test is changed, the check is the same); chapter.js END=1 spawn, fort, titans, world, horizon errs [].
-- menu with H_BETA=0: first run 1 FAIL ("no growth over the last cycles", 319 to 322 geometries), second run all PASS. The untouched f97882b failed the same check in the one run made (275 to 278): it comes and goes without this lane. After a story game 187 to 190 geometries, base 193.
-- Not run: run_all.sh as a whole, carry full 8-13, life 10-11, chapter.js for the other chapters, play.js, survival and online tests.
-- Pictures: docs/art/r33/story_scenes.jpg (before and after), story_moments.jpg.
-- Not verified: sound by ear and the timing of voice against picture in real time; a real graphics card; phones and upright screens (the page and the titles); online; frame cost (nothing is drawn in ordinary play, a check twice a second; not measured); the titles of chapters 12 and 13 on screen; whether chapters 9 to 13 are now too easy.
-- Open: the hulls of the newsreel are boxy; palms still pass before the hero in chapter 5; no scene of its own at the end of chapter 12.
 
 ## 2026-12-24, round 34, third part (lead): the beta candidate complete, the port joined
 - Goal: the owner's beta feedback of Dec 24 (docs/FEEDBACK34.md) onto the beta, then the port to Godot.
@@ -2254,7 +2239,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Commits: f4f128e 974cb16 fbdd08e 3161317 1c689fd 36cc59b and the one with this entry. f4f128e alone has a NaN heading when a heavy monster turns in the first 0.2 s of a match; 974cb16 fixes it.
 - Results on the merged code 36cc59b: gait, weight, alive, smoke, clinch, moves, combat, fight exit 0. body: 1 FAIL in the first run ("a chomp takes longer the bigger they are": R 20 1.87 s), then PASS in 2 of 2 finished repeats (2.70 s); plain h33/next passed 2 of 2 (2.73 s). Probably a CPU tearing itself loose early, NOT proven. Before the merge, on 1c689fd's code: seam_city, restart_chunks, mobile exit 0 too. swim and kaiju exit 0 on code a little older (before the last tail and landing fixes). melee, wet_fight, duel only on earlier steps. run_all.sh as a whole was not run.
 - Looked at afterwards on the merged code (no change to the game): GORMAUL and SKRITCH walking, turning, getting up through the player's camera at R 8; all four getting up and walking with the left leg gone at R 8; DEEPMAW in tier 1 at R 2 and R 8 through the player's camera. Nothing wrong seen. Slip in turns at R 8 in that run: GORMAUL 0.8, SKRITCH 1.45 R per second. body: the third repeat passed too (3 of 3 on both builds). Still not looked at: FERROX through the player's camera, tiers 2 and up. gait.js knows LOSE=legL and TIER=1.
-
 
 ## 2026-12-24 Port, online lane, step 4: a guest whose PC stands still
 - Found by the interface lane: in net_proof about 100 % of the inputs of some guests were missing on its machine, in every run. Cause, reproduced here: the host reports at most 127 ticks of lateness and the guest ignored exactly that value, so whoever fell more than about 2 s behind (building the island, any hitch in the match) was never heard again. My machine built fast enough to hide it.
@@ -2287,6 +2271,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - In whole matches (scratch copy of test/modes with Brawl instead of Sparring, 200 duels a line) the newcomer pilot wins 100 / 96 / 84 / 57 % (Easy to Brutal), median 115 s on Normal: TOO EASY. Before the powers had to be earned it was 100 / 80 / 64 / 42 %. Knobs: Tuning.PlayerWind, PvpHealth; Duelist.HumanRest, HumanPunish, HumanShare.
 - Not verified: anything drawn (no scene uses Brawl yet), play by hand, fights in the water, more than two at once, walls of the real city (IRayStop has no user yet).
 - Not ported yet: stomp, Atomic Breath, police and army, hiding behind houses, sea animals, the grab of a much smaller one.
+
 ## 2026-12-24: port, graphics levels lane (branch h33/ultra)
 - Goal, from the lead: Low, Medium, High, Ultra for the Godot game: switching at once in play without building programs, a first choice by measuring, a resolution that holds 60 pictures a second, extras of High and Ultra chosen by what they show.
 - New files: godot/game/Look/QualityRules.cs (resolution controller and first choice, no engine), Quality.cs (levels as data, puts them to work, warm-up while loading), QualityDemo.cs with godot/demo/quality.tscn, godot/test/quality (15 checks). No file of another lane is changed.
@@ -2334,6 +2319,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Numbers (software drawing):** 1094 to 1377 draw calls at High, 594 MB video memory, rules 0.13 to 0.15 ms a step, loading tour 35 s here.
 **Not verified:** any real graphics card, so also how long the loading tour takes on one; Windows; closing on a computer with 2 cores; swallowing the first island with the town on it in the engine.
 **Pictures:** docs/art/port/whole_game.jpg (R 0.4, 3, 8, 20), whole_game_90.jpg.
+
 ## 2026-12-24 Port, online lane, step 4: a guest whose PC stands still
 - Found by the interface lane: in net_proof about 100 % of the inputs of some guests were missing on its machine, in every run. Cause, reproduced here: the host reports at most 127 ticks of lateness and the guest ignored exactly that value, so whoever fell more than about 2 s behind (building the island, any hitch in the match) was never heard again. My machine built fast enough to hide it.
 - godot/core/Net/GuestSession.cs: a guest behind the host's newest report sets its clock forward at once. HostSession.cs, PeerTransport.cs: somebody who has just come in gets 60 s (it was 10) until it has been heard for five seconds; ENet waits longer than the sessions do.
@@ -2484,6 +2470,20 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Learned: who draws the bite back faster decides matches more than any other number (player 0.3 to 0.36 against a Normal rival's 0.3 took a newcomer from 86 to 59 % in my version). Shorter wind-ups for rivals break the check that a bite which is seen can be stepped out of.
 - Not verified: play by hand; that the pilot plays like a real newcomer; Ray and Sweep earned from nothing (the stand-in world has no lamps and no police).
 - Open: Stomp and Atomic Breath do not arrive from the controls (Controls.Read sets neither, on h33/ui 8f5c6ef too); told to the interface lane.
+## 2026-12-24 Port, open sea (branch h33/nature): foam from high up, one kind of tree for a street
+- Reported by the modes lane: white triangles on the water round monsters above 300 m. Cause, in my shader: how sharply the waves crowd (crest foam) was worked out at the corners of the mesh, for all 16 waves, also where the corners stand far wider apart than the waves; one corner on a crest made whole triangles white. shaders/sea/waves.gdshaderinc: `crowd`, now for each pixel, waves smaller than a pixel fade out; `surface` lost its last argument (probe.gdshader too).
+- sea.gdshader: the lace of foam grows with the size of a pixel (`lace`), so the ring and the wake of a giant are lace and no longer a flat white ring; crests are solid only in their middle; streaks of a storm come and go instead of covering everything in even rows.
+- core/Food/Food.cs: `Form` (0 by dice, 1 fir, 2 oak, 3 birch, 4 bush), only for the picture, asked for by the core lane for its avenues. PlantsView uses it; plants demo `--row`.
+- Seen: docs/art/port/sea_far_foam.jpg (made again in the next step: 420 m before and after; storm from 9 m; splashes).
+- Tests: core 21 PASS, 0 FAIL; `--probe --gale=1` PASS (worst difference 1.24 m, 28 m off the beach, mean 3 to 7 mm. I had noted 0.22 m before the breakers were changed in aa70b47; not looked into, and the heights were not touched here).
+- Not verified: cost on a real card (32 cosines a pixel on open water are new, 48 a mesh corner are gone), foam in motion. At 420 m a few flat flecks near the hind legs remain.
+
+### h33/nature, next step: the other half of the flecks, splashes with body and foam
+- The first fix was only half: two flat flecks beside the giant stayed. They were the first marks of its bow wave: the picture tools play ahead without drawing, so every wake in such a picture was a moment old, and splashes stood still. Main.cs, SeaView.Ahead: wakes and splashes live on while playing ahead. SeaWake.cs: gaps between two marks are filled, which a slow PC would have shown as well.
+- splash.gdshader: a splash was a flat white cut-out. Now thinner strands, a lit and a dark side, dark green water at its foot. Splashes.cs, SeaView.Foam: where it falls back it leaves foam that fades like a wake.
+- Tests on the code merged with port/next 9db6212: core 46, city 13, fight 27, scale 12, sound 9, story 24 PASS, exit code 0 each. FAIL: modes 1 ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %), net_test 3 ("the same things are eaten everywhere" twice, because only 1 thing was eaten and the test wants more; "the guess holds in a scuffle", 19 corrections a second). Plain port/next 9db6212 gives the same four with the same numbers, and 9f4f01f did not have them: they came with the merge of the movement lane (h33/anim).
+- Not verified: a splash or wake in motion by eye, a real card.
+
 ## 2026-12-24 · core lane (h33/pc) · port/next joined twice more (854df68, 9db6212): real fighting, reef on its own thread, DEEPMAW walks in the town
 **Changed:** `game/Main.cs` (Brawl with the town as cover, spray, corals, drift; `Waters`: what follows the camera in the sea), `World/Stage.cs` (the loading tour has a place under water and waits for the corals), `Sea/ReefView.cs` (`Placed`), `World/FoodView.cs` (rocks left to PlantsView).
 **Numbers (software drawing, 960 x 540, High):** the street at R 3 went from 1181 to 447 draw calls since the kaiju are one mesh; duel on the meadow 370. Triangles: 6.5 million in the street, over the goal of 2 million.
@@ -2545,3 +2545,10 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Weak:** shade in the street is too dark and too blue, the hero is a black shape at night, cars have no light cone.
 **Not verified:** a real graphics card; the step between the sizes of the shadow reach in motion; hours moving on in play.
 **Picture:** docs/art/port/town_hours.jpg (14:00, 17:40, 21:30, rain).
+## 2026-12-24 Port, plants in the town (branch h33/nature)
+- Merged port/next with the town. Main.cs from port/next, with my wakes and splashes that live on while a picture plays ahead. `--at` meant two things (sizes for `--strip`, a place for Main): with `--strip` it means sizes only.
+- Wishes of the core lane: TreeSpot.Form and Food.Form, the boulevard has oaks only, parks oaks and birches (Town.cs, Populate.cs); lawns of the parks are mown (Town.Park, PlantsView.Meadow, grass.gdshader).
+- Boulders were missing in the town, which does not use Scatter.Fill: Populate.Town calls Scatter.Rocks, which keeps off everything paved (309 with seed 7). rock.gdshader a little darker for the brighter light that is here now.
+- Seen: docs/art/port/nature_in_town.jpg (park, boulevard, meadow).
+- Tests: core 53 (new: rocks outside the town, avenue of one kind), city 13, fight 27, scale 12, sound 9 PASS, exit code 0; story 24 PASS when run alone (its time limit of 0.6 ms a step failed at 0.759 ms with four programs at once, alone 0.048 ms). modes 1 FAIL and net_test 3 FAIL: the four of the step before, with the same numbers.
+- Not verified: frame time on a real card; the online scene and Survival after this merge (not started again).

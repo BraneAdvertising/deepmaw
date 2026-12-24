@@ -5,7 +5,7 @@ namespace Deepmaw.Core;
 
 /// <summary>One house. Shape and Skin choose its look (game/City); Y is the ground it stands on; Down is when it fell (0: stands).</summary>
 public struct Building { public float X, Z, Y, W, D, H, Seed, Down; public int Shape, Skin; public readonly float Size => 0.5f * MathF.Cbrt(W * D * H); }
-public struct TreeSpot { public float X, Y, Z, Size, Turn; public int Food; }
+public struct TreeSpot { public byte Form /* which tree: Food.Form */; public float X, Y, Z, Size, Turn; public int Food; }
 
 /// <summary>The town on the island's flat plate: a boulevard along z through the middle, a grid of streets, blocks of houses, parks, trees; high in the middle, low at the rim.
 /// Streets along x have their middle at z = 72 k, streets along z at x = +-(118 + 104 k); the boulevard is x -22 .. 22. shaders/city/ground.gdshader paints the same numbers.</summary>
@@ -27,13 +27,13 @@ public sealed class Town : IObstacles, Modes.ICover
     {
         Island = island; var g = new Rng(seed ^ 0x51ab);
         for (int r = 0; r < Rows; r++) for (int c = 0; c < Cols; c++) if (Fits(ColX(c), RowZ(r))) Block[r * Cols + c] = (byte)(g.Chance(0.07f) && c != HalfCols && c != HalfCols - 1 ? 2 : 1);
-        for (int i = 0; i < Block.Length; i++) { first[i] = Buildings.Count; if (Block[i] == 1) Houses(g, i); else if (Block[i] == 2) for (int k = 0; k < 30; k++) Plant(ColX(i % Cols) + g.Range(5, BlockW - 5), RowZ(i / Cols) + g.Range(5, BlockD - 5), g.Range(0.8f, 1.5f), g); }
+        for (int i = 0; i < Block.Length; i++) { first[i] = Buildings.Count; if (Block[i] == 1) Houses(g, i); else if (Block[i] == 2) for (int k = 0; k < 30; k++) Plant(ColX(i % Cols) + g.Range(5, BlockW - 5), RowZ(i / Cols) + g.Range(5, BlockD - 5), g.Range(0.8f, 1.5f), g, (byte)(k % 3 == 0 ? 3 : 2)); }
         first[Block.Length] = Buildings.Count;
-        for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g);
+        for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g, 2);
         // woods on the hills and loose trees behind the beach
         var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < 2600; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z)) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
     }
-    void Plant(float x, float z, float size, Rng g) => Trees.Add(new TreeSpot { X = x, Z = z, Y = Island.HeightAt(x, z), Size = size, Turn = g.Range(0, Num.Tau), Food = -1 });
+    void Plant(float x, float z, float size, Rng g, byte form = 0) => Trees.Add(new TreeSpot { X = x, Z = z, Y = Island.HeightAt(x, z), Size = size, Turn = g.Range(0, Num.Tau), Food = -1, Form = form });
     bool Fits(float x, float z)
     {
         float lo = 1e9f, hi = -1e9f; for (int j = 0; j <= 2; j++) for (int i = 0; i <= 2; i++) { float px = x - 8 + i * (BlockW + 16) / 2, pz = z - 8 + j * (BlockD + 16) / 2, h = Island.HeightAt(px, pz); if (Island.Inland(px, pz) < 46) return false; lo = MathF.Min(lo, h); hi = MathF.Max(hi, h); } return hi - lo < 3.2f;
@@ -60,6 +60,8 @@ public sealed class Town : IObstacles, Modes.ICover
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (At(c + i, r + j) != 0) return true; return false;
     }
 
+    /// <summary>In a park: there the grass is mown.</summary>
+    public bool Park(float x, float z) => At(ColAt(x), RowAt(z)) == 2;
     /// <summary>May grass stand here: outside the town, and on the lawns of its parks.</summary>
     public bool Meadow(float x, float z)
     {
