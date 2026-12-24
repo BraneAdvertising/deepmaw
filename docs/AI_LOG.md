@@ -5000,3 +5000,13 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the other pairings at 0.4 and 90 m
+- Goal (lead session): blows of the remaining pairings; the end by swallowing.
+- Sixteen more strips from the side (fstrip.sh, attacker:victim:act). R 90: deepmaw:gormaul chomp, deepmaw:ferrox blow, ferrox:gormaul blow, gormaul:skritch chomp, gormaul:ferrox blow, skritch:deepmaw blow, skritch:gormaul chomp, ferrox:deepmaw chomp. R 0.4: deepmaw:skritch blow, deepmaw:ferrox chomp, ferrox:skritch blow, ferrox:deepmaw sweep, gormaul:deepmaw chomp, gormaul:skritch throw, skritch:gormaul blow, skritch:ferrox sweep. No fault seen, nothing changed.
+- PlayDriver.cs: --stand, a player who does nothing, to film the hero's defeat. That duel was still running at this commit: its end is not verified.
+- Tests, merged with port/next 65a6c4f9 or later: godot/test, last line of the log: PASS  the town makes no garbage  0 bytes in 3000 steps. test/fight and net_test not run.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the hero is swallowed
+- A duel played from the start with --stand: GORMAUL swallows the idle DEEPMAW after 54 s, the interface disappears, the camera goes round GORMAUL, which roars before the town, then the page "Devoured". Nothing changed. Picture: docs/art/port/kaiju_devoured.jpg.
+- GORMAUL was big enough to swallow at once: there was no knock-out and no slow motion before it. The hero knocked out first and then swallowed is not verified.
+- godot/test of the entry before had not finished then; its result: 305 passed, 0 failed. test/fight and net_test not run on this merge.
