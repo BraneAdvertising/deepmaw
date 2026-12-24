@@ -50,6 +50,7 @@ def body(a, h=0.0125, F=None):
     # the belly: three pairs of plates and a long one below, each with its own bulge; slanting muscles at the side
     bl = lambda y: float(np.interp(y, [-.75, -.55, -.35, -.15], [L(.20, .30), L(.265, .425), L(.285, .450), L(.285, .435)]))
     for i, (y, w, hh, tl) in enumerate(((-.205, .98, .92, -.16), (-.330, 1.0, 1.0, -.05), (-.455, .95, 1.02, .06), (-.600, .82, 1.45, .05))): F.ell(ch + V(L(.068, .122), y * L(.92, 1), bl(y) - L(.034, .052)), (L(.076, .134) * w, L(.064, .078) * hh, L(.038, .060)), .052, dir=(.24, -.12 - .10 * i, 1), up=(tl, 1, 0), pw=2.5)
+    F.chain([ch + V(L(.055, .10), y, bl(y) - L(.150, .235)) for y in (-.12, -.28, -.44, -.60, -.74)], [L(.110, .185), L(.115, .195), L(.115, .195), L(.110, .180), L(.100, .160)], .03); F.chain([ch + V(L(.150, .265), y, L(.080, .120)) for y in (-.14, -.30, -.46, -.60)], [L(.105, .180), L(.105, .180), L(.100, .170), L(.090, .150)], .03)      # solid flesh behind the plates: no tunnels under them
     for i in range(4): q = ch + V(L(.205, .375) - .012 * i, L(-.165, -.150) - .086 * i, L(.165, .235) - .012 * i); F.ell(q, (L(.034, .054), L(.028, .040), L(.075, .125)), .030, dir=(-.62, -.55, .8))      # teeth of the serratus
     for i in range(3): F.cone(ch + V(L(.255, .435), L(-.36, -.35) - .085 * i, L(.02, .03)), ch + V(L(.150, .265), L(-.46, -.48) - .070 * i, L(.225, .330)), L(.030, .048), L(.022, .034), .070)
     # ---- arm: longer than the leg, heavier below the elbow than above it
@@ -129,7 +130,7 @@ def head(a, gape=12.0, h=0.0065, F=None):
     for i in range(n):
         t = i / (n - 1); z = .345 - .275 * t; w = (.090, .108, .116, .118, .114, .104, .088, .064)[i]; u = H(0, -.071 + .003 * t + op * (.034 - .092 * t), z); d = Q(0, -.101 + .027 * t - op * .012 * t, z); c = (u + d) / 2; hh = max(.009, np.linalg.norm(u - d) / 2 + .004); F.ell(c, (w * g, hh, .040 * g), .012, 's', pw=2.6)
     # ears: a cupped shell; large on the young one
-    q = L(1.12, .80); ec = H(L(.158, .150), L(.085, .095), -.035); dr = unit((-L(1.0, .60), .0, 1)); out = V(-dr[2], 0, dr[0]) * -1; F.ell(ec + (V(L(.050, .066), .020, -.012)) * q * g, G(.016 * q + .005, .098 * q, .078 * q), .014, dir=dr); F.ell(ec + (V(L(.050, .066), .018, -.012) + V(.42, 0, .62) * .036) * q * g, G(.024 * q + .004, .076 * q, .056 * q), .010, 's', dir=dr); F.ell(ec + V(.012, -.01, .0) * q * g, G(.034, .045 * q + .015, .034), .02)      # turned to the front, standing off the head
+    q = L(1.08, .82); ec = H(L(.158, .150), L(.085, .095), -.035); dr = unit((-L(1.0, .80), .0, 1)); out = V(-dr[2], 0, dr[0]) * -1; F.ell(ec + (V(L(.050, .066), .020, -.012)) * q * g, G(.016 * q + .005, .098 * q, .078 * q), .014, dir=dr); F.ell(ec + (V(L(.050, .066), .018, -.012) + V(.42, 0, .62) * .036) * q * g, G(.024 * q + .004, .076 * q, .056 * q), .010, 's', dir=dr); F.ell(ec + V(.012, -.01, .0) * q * g, G(.034, .045 * q + .015, .034), .02)      # turned to the front, standing off the head
     return J, F
 
 def tooth(b, d, l, w, t, bend=0.0, out=(0, 0, 1), sharp=1.0, n=7, m=5):
@@ -160,9 +161,28 @@ def mouth(a, gape=12.0):
     for i in range(6): t = i / 5; F.ell(Q(0, -.108 + .030 * np.sin(t * 2.6) , .085 + .200 * t), (.066 * g * (1 - .30 * t * t), .020 * g, .046 * g), .025)
     F.cone(Q(0, -.055, .12), Q(0, -.080, .285), .004, .005, .02, 's'); v, f = F.mesh(); out.append(('tongue', 'jaw', v, f)); return out
 
+def euler(s):
+    """Euler number of a set of voxels (cubes that touch count as joined): 1 for a lump, one less for each tunnel through it"""
+    s = np.pad(s, 1); n = 0
+    for k in range(8):
+        ax = [i for i in range(3) if k >> i & 1]; t = s.copy()
+        for i in ax: t = t | np.roll(t, 1, i)
+        n += (-1) ** (3 - len(ax)) * int(t.sum())
+    return n
+def seal(F, rmax=9):
+    """closes tunnels: gaps between muscles through which one could see the sky. Smallest closing first, and only pockets whose filling removes a tunnel, so that grooves and folds stay as they are"""
+    from scipy.ndimage import distance_transform_edt, label, find_objects, binary_fill_holes
+    full = lambda x: np.concatenate([x[:0:-1], x]); m = F.d.shape[0] - 1; s = binary_fill_holes(full(F.d < 0)); n0 = euler(s)
+    for r in (2, 4, 6, rmax):
+        big = distance_transform_edt(~np.pad(s, r + 1)) <= r; cl = (distance_transform_edt(big) > r)[r + 1:-r - 1, r + 1:-r - 1, r + 1:-r - 1]; L, n = label(cl & ~s, np.ones((3, 3, 3)))
+        for i, b in enumerate(find_objects(L)):
+            b = tuple(slice(max(0, q.start - 2), q.stop + 2) for q in b); q = L[b] == i + 1
+            if q.sum() > 3 and euler(s[b] | q) > euler(s[b]): s[b] |= q
+    s = binary_fill_holes(s | s[::-1]); new = s[m:] & (F.d >= 0); F.d = np.where(new, -.45 * F.h, F.d).astype(F.d.dtype); print('tunnels', 1 - n0, '->', 1 - euler(s), 'voxels', int(new.sum()), flush=True)
 def whole(a, gape=12.0, h=.0075):
     """body, neck, head and tail as one skin: (joints, field)"""
     J, F = body(a, h); head(a, gape, F=F)
+    seal(F)
     if '_tail' in J:
         from scipy.interpolate import CubicSpline
         K = np.array(J['_tail']); n = 24; C = CubicSpline(np.arange(len(K)), K)(np.linspace(0, len(K) - 1, n)); full = Field((-.55, F.lo[1], F.lo[2]), (.75, 1.25, F.lo[2] + F.h * 130), h, mirror=False); o = np.round((full.lo - F.lo) / h).astype(int); F.tail = (C, np.linspace(.056, .030, n))

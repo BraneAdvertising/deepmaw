@@ -16,7 +16,9 @@ namespace Deepmaw;
 
 public partial class SpeedTest : Node
 {
-    sealed class Row { public BudgetDemo.Spot At; public string Level; public float Avg, Low, Worst, Gpu, Cpu, Code; public long Draws, Tris, Memory; public int Late; }
+    /// <summary>--places=beach,street: only these (tests).</summary>
+    static readonly BudgetDemo.Spot[] Places = Main.Arg("places") is string p ? Array.FindAll(BudgetDemo.Spots, x => Array.IndexOf(p.Split(','), x.Id) >= 0) : BudgetDemo.Spots;
+    sealed class Row { public BudgetDemo.Spot At; public string Level; public string Drawn; public float Avg, Low, Worst, Gpu, Cpu, Code; public long Draws, Tris, Memory; public int Late; }
     readonly List<Row> rows = new(); readonly List<(string to, float ms, int late)> switches = new(); readonly List<float> ms = new(), gpu = new(), cpu = new(), code = new(); Main main; Rid vp; bool run; long last; int seen; float secs, loading, scaleEnd, dynFps; string text = "", trouble = "", same = "";
     Label big, small; Control cover, end; ProgressBar bar; VBoxContainer card; static readonly CultureInfo C = CultureInfo.InvariantCulture; static string N(float v, string f = "0") => v.ToString(f, C);
     static long Info(RenderingServer.RenderingInfo i) => (long)RenderingServer.GetRenderingInfo(i);
@@ -29,13 +31,13 @@ public partial class SpeedTest : Node
         try
         {
             if (RenderingServer.GetCurrentRenderingMethod() != "forward_plus") trouble = "The driver of the graphics card lacks Vulkan, so a simple renderer draws: these numbers say nothing about the game. Please install the newest driver.";
-            await Next(3); same = await Task.Run(() => { var (a, z) = Fingerprint.Run(); return $"{a:x16} {z:x16}"; }); var sw = Stopwatch.StartNew(); await Load(BudgetDemo.Spots[0]); loading = (float)sw.Elapsed.TotalSeconds; var levels = (Main.Arg("levels") ?? "low,medium,high,ultra").Split(','); int all = BudgetDemo.Spots.Length * levels.Length, done = 0;
-            foreach (var s in BudgetDemo.Spots)
+            await Next(3); same = await Task.Run(() => { var (a, z) = Fingerprint.Run(); return $"{a:x16} {z:x16}"; }); var sw = Stopwatch.StartNew(); await Load(Places[0]); loading = (float)sw.Elapsed.TotalSeconds; var levels = (Main.Arg("levels") ?? "low,medium,high,ultra").Split(','); int all = Places.Length * levels.Length, done = 0;
+            foreach (var s in Places)
             {
-                if (s.Fight || s.Weather != "clear") { Cover(true); await Load(s); }
-                foreach (var l in levels) { Quality.It.Dynamic = false; Quality.It.Set(Quality.Find(l)); GetViewport().Scaling3DScale = Quality.Now.Max; Place(s); big.Text = $"{s.Text}  ·  {l}"; small.Text = $"{++done} of {all}"; await Next(12); int late = Late(); await Measure(secs, s.Fight); rows.Add(Sum(s, l, Late() - late)); }
+                if (s.Fight || s.Weather != "clear" || s.Id is "clouds" or "battle") { Cover(true); await Load(s); }
+                foreach (var l in levels) { Quality.It.Dynamic = false; Quality.It.Set(Quality.Find(l)); GetViewport().Scaling3DScale = Quality.Now.Max; Place(s); big.Text = $"{s.Text}  ·  {l}"; small.Text = $"{++done} of {all}"; await Next(12); int late = Late(); await Measure(secs, s.Fight); rows.Add(Sum(s, l, Late() - late)); if (Quality.Wrong(this, l) is { } bad) { rows[^1].Level = Quality.Now.Id + "?"; trouble = $"{s.Text}, {l}: {bad}. This row is not valid."; } }
             }
-            Cover(true); await Load(BudgetDemo.Spots[0]); var street = BudgetDemo.Spots.First(s => s.Id == "street"); foreach (var l in new[] { "low", "ultra", "medium", "high", "low" }) { Place(street); big.Text = "Switching to " + l; small.Text = ""; await Next(10); int late = Late(); Clear(); run = true; await Next(2); Quality.It.Set(Quality.Find(l)); await Wait(1.2f); run = false; switches.Add((l, ms.Max(), Late() - late)); }
+            Cover(true); await Load(Places[0]); var street = Places.First(s => s.Id == "street"); foreach (var l in new[] { "low", "ultra", "medium", "high", "low" }) { Place(street); big.Text = "Switching to " + l; small.Text = ""; await Next(10); int late = Late(); Clear(); run = true; await Next(2); Quality.It.Set(Quality.Find(l)); await Wait(1.2f); run = false; switches.Add((l, ms.Max(), Late() - late)); }
             Quality.It.Set(Quality.Find("high")); Quality.It.Dynamic = true; Place(street); big.Text = "High, the game chooses the resolution"; await Wait(6); await Measure(secs, false); scaleEnd = GetViewport().Scaling3DScale; dynFps = 1000 / ms.Average(); Quality.It.Dynamic = false;
         }
         catch (Exception e) { trouble = "The test stopped: " + e.Message; GD.PrintErr(e.ToString()); }
@@ -48,7 +50,7 @@ public partial class SpeedTest : Node
         if (main != null) { main.QueueFree(); main = null; await Next(3); } main = new Main { Name = "Main", Setup = BudgetDemo.Setup(s) }; AddChild(main); foreach (var n in main.GetChildren().OfType<CanvasLayer>()) n.Layer = -1; bar.Value = 30; var sw = Stopwatch.StartNew(); while (main.Loading) { bar.Value = Math.Min(95, 30 + sw.Elapsed.TotalSeconds * 2); await Next(1); }
         foreach (var n in main.GetChildren().OfType<CanvasLayer>()) foreach (var c in n.GetChildren().OfType<Label>()) c.Visible = false; Input.MouseMode = Input.MouseModeEnum.Visible; RenderingServer.ViewportSetMeasureRenderTime(vp, true); Cover(false);
     }
-    void Place(BudgetDemo.Spot s) { var p = main.Player; p.Mass = Growth.MassOf(s.R); p.R = p.PrevR = p.PeakR = s.R; p.Form = Growth.Form(s.R); BudgetDemo.Stand(main, s); }
+    void Place(BudgetDemo.Spot s) { if (s.Id == "battle") return; var p = main.Player; p.Mass = Growth.MassOf(s.R); p.R = p.PrevR = p.PeakR = s.R; p.Form = Growth.Form(s.R); BudgetDemo.Stand(main, s); }
     async Task Measure(float s, bool ray) { Clear(); Input.ActionPress("forward"); if (ray) Input.ActionPress("breath"); run = true; await Wait(s); while (ms.Count < 8) await Next(1); run = false; Input.ActionRelease("forward"); if (ray) Input.ActionRelease("breath"); }
     void Clear() { ms.Clear(); gpu.Clear(); cpu.Clear(); code.Clear(); seen = 0; }
     public override void _Process(double delta)
@@ -56,13 +58,13 @@ public partial class SpeedTest : Node
         long now = Stopwatch.GetTimestamp(); float d = last == 0 ? 0 : (float)((now - last) * 1000.0 / Stopwatch.Frequency); last = now; if (!run || ++seen < 2) return;
         ms.Add(d); gpu.Add((float)RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp)); cpu.Add((float)(RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu())); code.Add((float)(1000 * Performance.GetMonitor(Performance.Monitor.TimeProcess)));
     }
-    Row Sum(BudgetDemo.Spot s, string level, int late) { var m = ms.OrderByDescending(x => x).ToList(); return new Row { At = s, Level = level, Avg = 1000 / m.Average(), Low = 1000 / m.Take(Math.Max(1, m.Count / 100)).Average(), Worst = m[0], Gpu = gpu.DefaultIfEmpty().Average(), Cpu = cpu.DefaultIfEmpty().Average(), Code = code.DefaultIfEmpty().Average(), Draws = Info(RenderingServer.RenderingInfo.TotalDrawCallsInFrame), Tris = Info(RenderingServer.RenderingInfo.TotalPrimitivesInFrame), Memory = Info(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576, Late = late }; }
+    Row Sum(BudgetDemo.Spot s, string level, int late) { var m = ms.OrderByDescending(x => x).ToList(); return new Row { Drawn = $"{Quality.Now.Id} {GetViewport().Scaling3DScale * DisplayServer.WindowGetSize().Y:F0}p", At = s, Level = level, Avg = 1000 / m.Average(), Low = 1000 / m.Take(Math.Max(1, m.Count / 100)).Average(), Worst = m[0], Gpu = gpu.DefaultIfEmpty().Average(), Cpu = cpu.DefaultIfEmpty().Average(), Code = code.DefaultIfEmpty().Average(), Draws = Info(RenderingServer.RenderingInfo.TotalDrawCallsInFrame), Tris = Info(RenderingServer.RenderingInfo.TotalPrimitivesInFrame), Memory = Info(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576, Late = late }; }
 
     void Finish()
     {
         var w = DisplayServer.WindowGetSize(); var b = new StringBuilder(); b.AppendLine($"DEEPMAW speed test 2, the real game  (Godot {Engine.GetVersionInfo()["string"]})"); b.AppendLine($"Card: {RenderingServer.GetVideoAdapterName()} | {string.Join(" ", OS.GetVideoAdapterDriverInfo())} | {RenderingServer.GetCurrentRenderingDriverName()} {RenderingServer.GetVideoAdapterApiVersion()}"); b.AppendLine($"Processor: {OS.GetProcessorName()}, {OS.GetProcessorCount()} threads | {OS.GetDistributionName()} {OS.GetVersion()}");
-        b.AppendLine($"Window {w.X} x {w.Y} | loading {N(loading, "0.0")} s | world {same}"); if (trouble != "") b.AppendLine("WARNING: " + trouble); b.AppendLine(); b.AppendLine($"{"place",-24}{"level",-8}{"fps",6}{"1% low",8}{"longest",10}{"card",10}{"drawing",10}{"game",9}{"calls",7}{"tris",8}{"memory",9}{"late",6}");
-        foreach (var r in rows) b.AppendLine($"{r.At.Text,-24}{r.Level,-8}{N(r.Avg),6}{N(r.Low),8}{N(r.Worst, "0.0"),7} ms{N(r.Gpu, "0.0"),7} ms{N(r.Cpu, "0.0"),7} ms{N(r.Code, "0.0"),6} ms{r.Draws,7}{N(r.Tris / 1e6f, "0.00"),6} M{r.Memory,6} MB{r.Late,6}");
+        b.AppendLine($"Window {w.X} x {w.Y} | loading {N(loading, "0.0")} s | world {same}"); if (trouble != "") b.AppendLine("WARNING: " + trouble); b.AppendLine(); b.AppendLine($"{"place",-24}{"level",-8}{"read back",-13}{"fps",6}{"1% low",8}{"longest",10}{"card",10}{"drawing",10}{"game",9}{"calls",7}{"tris",8}{"memory",9}{"late",6}");
+        foreach (var r in rows) b.AppendLine($"{r.At.Text,-24}{r.Level,-8}{r.Drawn,-13}{N(r.Avg),6}{N(r.Low),8}{N(r.Worst, "0.0"),7} ms{N(r.Gpu, "0.0"),7} ms{N(r.Cpu, "0.0"),7} ms{N(r.Code, "0.0"),6} ms{r.Draws,7}{N(r.Tris / 1e6f, "0.00"),6} M{r.Memory,6} MB{r.Late,6}");
         b.AppendLine(); b.AppendLine("Switching in play, longest picture: " + string.Join(", ", switches.Select(s => $"{s.to} {N(s.ms)} ms" + (s.late > 0 ? $" ({s.late} late programs)" : "")))); b.AppendLine($"High with the resolution chosen by the game: {N(dynFps)} fps at {N(scaleEnd * 100)} %"); b.AppendLine("drawn at: " + string.Join(", ", Quality.Levels.Select(l => $"{l.Id} {N(l.Max * w.X)} x {N(l.Max * w.Y)}"))); text = b.ToString().Replace("\r", ""); GD.Print(text); string f = Save(text); big.Text = small.Text = ""; Cover(false); if (main != null) main.ProcessMode = ProcessModeEnum.Disabled; Table(f);
         if (Main.Arg("speedshot") is string pic) Shot(pic);
     }
@@ -78,7 +80,7 @@ public partial class SpeedTest : Node
     {
         var ui = new CanvasLayer { Layer = 100 }; AddChild(ui); var top = new VBoxContainer { Position = new(34, 24) }; ui.AddChild(top); top.AddChild(big = UiStyle.Text("", 34, 700)); top.AddChild(small = UiStyle.Text("", 18, 600, UiStyle.Dim)); foreach (var l in new[] { big, small }) { l.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.7f)); l.AddThemeConstantOverride("shadow_offset_y", 2); }
         cover = new ColorRect { Color = new Color(0.008f, 0.03f, 0.05f) }; cover.SetAnchorsPreset(Control.LayoutPreset.FullRect); ui.AddChild(cover); var cc = new CenterContainer(); cc.SetAnchorsPreset(Control.LayoutPreset.FullRect); cover.AddChild(cc); var mid = new VBoxContainer { CustomMinimumSize = new(560, 0) }; mid.AddThemeConstantOverride("separation", 16); cc.AddChild(mid);
-        foreach (var l in new[] { UiStyle.Text("DEEPMAW", 64, 800), UiStyle.Text("Speed test. It runs by itself for about five minutes.\nPlease leave the mouse and the keyboard alone until the table appears.", 18, 600, UiStyle.Dim) }) { l.HorizontalAlignment = HorizontalAlignment.Center; mid.AddChild(l); } mid.AddChild(bar = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new(560, 8), Value = 5 });
+        foreach (var l in new[] { UiStyle.Text("DEEPMAW", 64, 800), UiStyle.Text("Speed test. It runs by itself for five to six minutes.\nPlease leave the mouse and the keyboard alone until the table appears.", 18, 600, UiStyle.Dim) }) { l.HorizontalAlignment = HorizontalAlignment.Center; mid.AddChild(l); } mid.AddChild(bar = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new(560, 8), Value = 5 });
         end = new CenterContainer { Visible = false }; end.SetAnchorsPreset(Control.LayoutPreset.FullRect); ui.AddChild(end); var p = new PanelContainer(); p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.01f, 0.035f, 0.05f, 0.92f), 6, null, 1, 40, 28)); end.AddChild(p); p.AddChild(card = new VBoxContainer()); card.AddThemeConstantOverride("separation", 14);
     }
     /// <summary>Places down, levels across: pictures a second, and the slowest 1 % behind it.</summary>

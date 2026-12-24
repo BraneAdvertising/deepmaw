@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://df8vq0wuopb1v"
-path.bptc="res://.godot/imported/cauliflower_jelly_cauliflower_jelly_2_color.webp-12fc1f5a2482c5971122779c91de08cb.bptc.ctex"
+path="res://.godot/imported/cauliflower_jelly_cauliflower_jelly_2_color.webp-12fc1f5a2482c5971122779c91de08cb.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "720528104a1dc5b7ff6b2cbe0c44df18"
@@ -15,20 +14,20 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/cauliflower_jelly_cauliflower_jelly_2_color.webp"
-dest_files=["res://.godot/imported/cauliflower_jelly_cauliflower_jelly_2_color.webp-12fc1f5a2482c5971122779c91de08cb.bptc.ctex"]
+dest_files=["res://.godot/imported/cauliflower_jelly_cauliflower_jelly_2_color.webp-12fc1f5a2482c5971122779c91de08cb.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

@@ -42,7 +42,7 @@ public abstract partial class Hud : Control
     {
         var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Dive); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
         if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add((int)(S.HeightM * 100)); h.Add((int)(S.EatsUpToM * 100)); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); h.Add(S.Lost); }
-        else if (b == Fight) { h.Add(S.Held); h.Add(S.Shove); h.Add((int)(S.Share * 100)); }
+        else if (b == Fight) { h.Add(S.Held); h.Add(S.Hope); h.Add(S.Shove); h.Add((int)(S.Share * 100)); }
         else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add((int)(S.World * 500)); }
         else if (b == Foes) foreach (var r in S.Rivals) { h.Add(r.Name); h.Add((int)(r.Health * 100)); h.Add((int)(r.HeightM * 10)); h.Add((int)(r.Ratio * 50)); h.Add(r.Dead); h.Add(r.Truce); h.Add(r.Word); h.Add(r.Alarm); }
         else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add((int)(p.Heat * 40)); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
@@ -80,7 +80,7 @@ public abstract partial class Hud : Control
     /// <summary>What the hands have to do now, big and in the middle: tap to get out of the jaws, tap to win the shoving.</summary>
     void DrawFight(Block b)
     {
-        if (!S.Held && !S.Shove) return; float m = b.Size.X / 2; b.Box(new Rect2(0, 0, b.Size.X, b.Size.Y), Dark); string k = UiSettings.Label("bite"), t = (UiSettings.HoldToTap ? "hold it " : "again and again ") + (S.Held ? "to break free" : "to push it back"); float kw = Glyph.Wide(k, 17), w = kw + 12 + b.Wide(t, 19, 850), x = m - w / 2;
+        if (!S.Shove && !(S.Held && S.Hope)) return; float m = b.Size.X / 2; b.Box(new Rect2(0, 0, b.Size.X, b.Size.Y), Dark); string k = UiSettings.Label("bite"), t = (UiSettings.HoldToTap ? "hold it " : "again and again ") + (S.Held ? "to break free" : "to push it back"); float kw = Glyph.Wide(k, 17), w = kw + 12 + b.Wide(t, 19, 850), x = m - w / 2;
         Glyph.Draw(b, k, x, 27, 17); b.Say(t, x + kw + 12, 34, 19, 850, Colors.White); b.Rect(24, 56, b.Size.X - 48, 12, new Color(UiStyle.Bone, 0.16f)); b.Rect(24, 56, (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1), 12, S.Held ? UiStyle.Lure.Lerp(Colors.White, 0.8f * flash) : S.Share >= 0.5f ? Safe : Danger); if (S.Held) { float full = 24 + (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1); b.Rect(full - 2, 52 - 4 * flash, 4, 20 + 8 * flash, Colors.White); b.Rect(24, 73, (b.Size.X - 48) * Mathf.Clamp(S.Time, 0, 1), 4, Danger); } if (S.Shove) b.Rect(m - 1.5f, 52, 3, 20, Colors.White);
     }
     /// <summary>Sea, the first island from its picture, the others as shores of sand with green or a town on them.</summary>
@@ -102,7 +102,7 @@ public abstract partial class Hud : Control
         float leftTop = S.Goals.Count > 0 ? 176 + 40 + 24 * S.Goals.Count + 24 : 176, leftEnd = S.Mult > 1 ? b.Size.Y - 230 : b.Size.Y - 170, rightTop = 40 + 66 * Mathf.Min(3, S.Rivals.Count) + 20, rightEnd = b.Size.Y - 260; put = 0;
         foreach (var m in S.Marks)
         {
-            var col = m.Kind == HudState.MarkKind.Rival ? SpeciesColour(m.Species) : UiStyle.Gold; const float l = 46, r = 46, t = 132, d = 170; var at = new Vector2(m.X * b.Size.X, m.Y * b.Size.Y); bool off = m.Off || at.X < l || at.X > b.Size.X - r || at.Y < t || at.Y > b.Size.Y - d; if (!off && m.Kind == HudState.MarkKind.Rival) continue;
+            var col = m.Kind == HudState.MarkKind.Rival ? SpeciesColour(m.Species) : m.Kind == HudState.MarkKind.Food ? Safe : UiStyle.Gold; const float l = 46, r = 46, t = 132; float d = Coach?.Now != "" ? 214 : 170;   /* never under the coach's line */ var at = new Vector2(m.X * b.Size.X, m.Y * b.Size.Y); bool off = m.Off || at.X < l || at.X > b.Size.X - r || at.Y < t || at.Y > b.Size.Y - d; if (!off && m.Kind == HudState.MarkKind.Rival) continue;
             if (off)
             {
                 var mid = new Vector2(b.Size.X / 2, (t + b.Size.Y - d) / 2); var dir = m.Off ? Vector2.FromAngle(m.Angle) : (at - mid).Normalized(); float k = Mathf.Min((b.Size.X / 2 - l) / Mathf.Max(0.001f, Mathf.Abs(dir.X)), (b.Size.Y - d - t) / 2 / Mathf.Max(0.001f, Mathf.Abs(dir.Y))); at = mid + dir * k; var s = dir.Orthogonal();

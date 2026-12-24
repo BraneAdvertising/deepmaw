@@ -39,7 +39,7 @@ public partial class CrowdView : Node3D
     {
         var eye = cam.GlobalPosition; float back = (1 - blend) * World.Dt, far = Reach * Reach; float[] a; foreach (var h in people) h.Begin(cam, Fine, shadow); foreach (var h in farPeople) h.Begin(cam, Fine, shadow); float dt = Mathf.Min(0.1f, (float)GetProcessDeltaTime()); for (int i = 0; i < c.People; i++)
         {
-            if (!food.Alive[c.PersonFood[i]]) continue; float x = c.X[i] - c.Vx[i] * back, z = c.Z[i] - c.Vz[i] * back, dx = x - eye.X, dz = z - eye.Z; if (dx * dx + dz * dz > far) continue; var d = c.Doing[i]; var h = people[PeopleSet.Of(i)]; a = h.One;
+            if (!food.Alive[c.PersonFood[i]] || c.Inside[i] == 2) continue; float x = c.X[i] - c.Vx[i] * back, z = c.Z[i] - c.Vz[i] * back, dx = x - eye.X, dz = z - eye.Z; if (dx * dx + dz * dz > far) continue; var d = c.Doing[i]; var h = people[PeopleSet.Of(i)]; a = h.One;
             // which movement, and where in it; for a quarter of a second the one before goes over into it
             if (d != last[i]) { was[i] = now[i]; gone[i] = (int)last[i] == 255 ? 1 : 0; last[i] = d; } gone[i] = MathF.Min(1, gone[i] + dt * 4.5f); float t = c.For[i] - back, own = i * 0.6180339f % 1;
             float p = d switch { Deed.Walk or Deed.Run or Deed.Panic => c.Phase[i], Deed.Fall => t < Crowd.FallTime ? t / Crowd.FallTime * 0.968f : t > Crowd.FallTime + Crowd.Lies - 0.6f ? 0.968f * MathF.Max(0.02f, 1 - (t - Crowd.FallTime - Crowd.Lies + 0.6f) / 0.6f) : 0.968f, Deed.Fly => t * 1.1f, _ => t * 0.22f + own }; now[i] = (int)d + Math.Clamp(p - MathF.Floor(p), 0, 0.9995f);

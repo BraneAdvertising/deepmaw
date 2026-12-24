@@ -29,7 +29,7 @@ public partial class SoundView
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
         if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
-        Forces(); Country(dt); Tale();
+        Forces(); Country(dt); Tale(dt);
     }
     readonly int[] foes = new int[64]; readonly float[] roared = new float[64];
     /// <summary>Whoever goes for somebody says so, once and not again for a while; the winner of a fall as well.</summary>

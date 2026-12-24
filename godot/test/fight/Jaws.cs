@@ -2,9 +2,9 @@ using System; using System.Collections.Generic; using System.Linq; using System.
 /// <summary>Whole matches of the test player of the play lane (core/Play/HumanPilot.cs): how often is the hero seized, standing or lying beaten, and how often does it get away? `-- jaws 48 [free]`</summary>
 static class Jaws
 {
-    public static (int stood, int stoodOut, int lay, int layOut, int won, int matches, float ahead) Of(int n, bool free)
+    public static (int stood, int stoodOut, int lay, int layOut, int asked, int won, int matches, float ahead) Of(int n, bool free)
     {
-        int stood = 0, stoodOut = 0, lay = 0, layOut = 0, won = 0; var ahead = new List<float>();
+        int stood = 0, stoodOut = 0, lay = 0, layOut = 0, asked = 0, won = 0; var ahead = new List<float>();
         Parallel.For(1, n + 1, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
             uint seed = (uint)i; var s = free ? Setup.Free(seed, 3) : Setup.Duel(seed, (Species)(1 + seed % 3)); var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town);
@@ -15,14 +15,14 @@ static class Jaws
                 if (b.Held(P.Id) && b.Down(P.Id)) { if (!held) { held = true; next = w.Time + 0.3f + 0.3f * r.NextSingle(); } if (w.Time >= next) { P.In.Bite = true; next = w.Time + 0.14f + 0.1f * r.NextSingle(); } } else held = false;
                 w.Step(); lock (ahead) foreach (var e in w.Events)
                 {
-                    if (e.Kind == EventKind.Seize && e.Target == P.Id) { down = b.Down(P.Id); by = e.Actor; if (down) lay++; else stood++; }
+                    if (e.Kind == EventKind.Seize && e.Target == P.Id) { down = b.Down(P.Id); by = e.Actor; if (b[P.Id].Hope(b[by].Hold)) asked++; if (down) lay++; else stood++; }
                     if (e.Kind == EventKind.Free && e.Actor == P.Id && e.Target == by && by >= 0) { if (down) layOut++; else stoodOut++; freeAt = w.Time; }
                 }
                 w.Events.Clear(); if (freeAt > 0 && w.Time > freeAt + 2 && by >= 0) { var o = w.Monsters[by]; lock (ahead) ahead.Add(MathF.Sqrt((o.X - P.X) * (o.X - P.X) + (o.Z - P.Z) * (o.Z - P.Z)) / o.R); freeAt = -9; by = -1; }
             }
             if (g.Ending == Ending.Won) lock (ahead) won++;
         });
-        ahead.Sort(); return (stood, stoodOut, lay, layOut, won, n, ahead.Count == 0 ? 0 : ahead[ahead.Count / 2]);
+        ahead.Sort(); return (stood, stoodOut, lay, layOut, asked, won, n, ahead.Count == 0 ? 0 : ahead[ahead.Count / 2]);
     }
-    public static void Print(int n, bool free) { var r = Of(n, free); Console.WriteLine($"{r.matches} {(free ? "Free Play" : "duels")}, {r.won} won: seized standing {r.stood}, got away {r.stoodOut}; seized lying {r.lay}, got away {r.layOut}; two seconds after, {r.ahead:F1} radii of the eater between them"); }
+    public static void Print(int n, bool free) { var r = Of(n, free); Console.WriteLine($"{r.matches} {(free ? "Free Play" : "duels")}, {r.won} won: seized standing {r.stood}, got away {r.stoodOut}; seized lying {r.lay}, got away {r.layOut}; the screen asked for taps {r.asked} times; two seconds after, {r.ahead:F1} radii of the eater between them"); }
 }

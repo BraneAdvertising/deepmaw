@@ -37,7 +37,7 @@ public partial class SoundView : Node3D
     readonly Later[] later = new Later[40];
     /// <summary>A sound that lasts: it is kept alive by being asked for every frame.</summary>
     sealed class Held { public AudioStreamPlayer3D P; public AudioStreamPlayer Flat; public float Db = -80, Want = -80, Speed = 1; public int Seen; public float M; }
-    readonly Dictionary<(string, int), Held> held = new(); readonly List<(string, int)> gone = new(); int frame; float now, mutter = 5, bird = 3; bool wasUnder; readonly float[] cried = new float[64];
+    readonly Dictionary<(string, int), Held> held = new(); readonly List<(string, int)> gone = new(); int frame; float now, mutter = 5, bird = 3; bool wasUnder; readonly float[] cried = new float[64], weary = new float[64], wearyAt = new float[64];
     int rays; bool rayNear;
 
     Cue hit, bite, chomp, tear, down, jump, thud, quake, splash, bigsplash, wade, gulp, crunch, bones, swallow, whirl, dash, grab, tier, unlock, shell, missile, gun, gunNear, jet, sonic, siren, scream, gasp, horn, crash, window, steel, blast, whoosh, groan, nuke, breach, pistol, thunder, tree, getup, steam, plate;
@@ -97,7 +97,7 @@ public partial class SoundView : Node3D
     /// <summary>Tests (--soundlog): how often each sound was started; printed when the scene ends. --soundrec=file.wav: everything that was heard; works without a screen (--headless), in real time. --soundfor=40: ends by itself.</summary>
     public SortedDictionary<string, int> Tally; int mostAtOnce; float secs = Main.ArgF("soundfor", float.MaxValue);
     AudioEffectRecord tape;
-    public override void _ExitTree() { Sky = null; Birds = null; if (tape != null) { tape.GetRecording()?.SaveToWav(Main.Arg("soundrec")); tape.SetRecordingActive(false); } if (Tally != null) GD.Print($"SOUNDS {now:F0} s, {Started} started, at most {mostAtOnce} at once, thrown out {Places.Stolen} (town {Places.StolenFromTown}), refused {Places.Refused}, heat {Mood.Heat:F2}, {Score.Playing}, {cost / Math.Max(1, pictures):F3} ms a picture (worst {worst:F2}), held {string.Join(' ', heldEver)} | {string.Join(", ", Tally)}"); }
+    public override void _ExitTree() { Sky = null; Birds = null; if (tape != null) { tape.GetRecording()?.SaveToWav(Main.Arg("soundrec")); tape.SetRecordingActive(false); } if (Tally != null) GD.Print($"SOUNDS {now:F0} s, {Started} started, at most {mostAtOnce} at once, thrown out {Places.Stolen} (town {Places.StolenFromTown}), refused {Places.Refused}, heat {Mood.Heat:F2}, {Score.Playing}, {cost / Math.Max(1, pictures):F3} ms a picture (worst {worst:F2}, without the mixer {worstOwn:F2}; waited for it {lockSum / Math.Max(1, locks):F3} ms in {locks} of them), held {string.Join(' ', heldEver)} | {string.Join(", ", Tally)}"); }
     readonly SortedSet<string> heldEver = new();
     /// <summary>A sound without a place: the interface, growing, a new power.</summary>
     public void Say(Cue c, float vol = 1) => Play(c, ear, hero?.R ?? 1, vol);
@@ -141,7 +141,7 @@ public partial class SoundView : Node3D
     public void Engine(int id, Vector3 at, float effort) => Hold("engine", id, -27 + 4 * effort, at, 1.2f, 0.7f + 0.35f * effort, "Near");
     public void Gun(Vector3 at) => Play(HeardAt(at, 1.5f).Far < 1.4f ? gunNear : gun, at, 6); public void Missile(Vector3 at) => Play(missile, at, 1); public void Jet(Vector3 at) => Play(jet, at, 10);
     public void Scream(Vector3 at, float vol = 1) => Play(scream, at, hero?.R ?? 1, vol); public void Horn(Vector3 at) => Play(horn, at, hero?.R ?? 1); public void CarCrash(Vector3 at) => Play(crash, at, hero?.R ?? 1);
-    public void Roar(Monster m) => Play(roar[(int)m.Species], V(m), m.R); public void Hurt(Monster m, float vol = 1) { if (m == null || now - cried[m.Id & 63] < 0.6f) return; cried[m.Id & 63] = now; Play(hurt[(int)m.Species], V(m), m.R, vol); }
+    public void Roar(Monster m) => Play(roar[(int)m.Species], V(m), m.R); public void Hurt(Monster m, float vol = 1) { if (m == null) return; int i = m.Id & 63; float worn = weary[i] * MathF.Exp(-(now - wearyAt[i]) / 10); if (now - cried[i] < 0.6f + 0.6f * worn) return; /* who is shot at for minutes gets hoarse: it cries more and more seldom */ weary[i] = worn + 1; wearyAt[i] = cried[i] = now; Play(hurt[(int)m.Species], V(m), m.R, vol); }
     /// <summary>state: 0 calm, 1 hunting, 2 hurt, 3 dying, 4 triumphant.</summary>
     public void Say(Monster m, Species who, int state) => Play((state switch { 0 => muttering, 1 => hunt, 2 => hurt, 3 => dying, _ => roar })[(int)who], V(m), m.R);
     public void Blow(Vector3 at, float r, float strength = 1) => Play(hit, at, r, strength); public void Tear(Vector3 at, float r) => Play(tear, at, r); public void Sweep(Monster m) => Play(whirl, V(m), m.R); public void Falls(Monster m) => Play(down, V(m), m.R); public void Dash(Monster m) => Play(dash, V(m), m.R); public void Grab(Monster m) => Play(grab, V(m), m.R); public void Flung(Vector3 at, float size) => Play(whoosh, at, size);
@@ -169,12 +169,12 @@ public partial class SoundView : Node3D
         if (world.Town is { } t && t.Paved(at.X, at.Z) && !t.Meadow(at.X, at.Z)) return wet > 0.35f ? Ground.Wet : Ground.Street; return world.Island.Inland(at.X, at.Z) < 34 && land < 3 ? Ground.Sand : Ground.Grass;
     }
 
-    int before0, gc; double cost, worst; int pictures; long applied;
-    public override void _Process(double delta) { long a = System.Diagnostics.Stopwatch.GetTimestamp(); Tick(delta); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(a - applied).TotalMilliseconds; applied = 0; if (now > 3) { cost += ms; pictures++; if (ms > 4 && Tally != null) GD.Print($"SOUND SLOW {ms:F1} ms at {now:F1} s: {Started - before0} started, {held.Count} held, collections {GC.CollectionCount(0) - gc}"); worst = Math.Max(worst, ms); } before0 = Started; gc = GC.CollectionCount(0); }
+    int before0, gc, locks; double cost, worst, lockMs, lockSum, worstOwn; /* the lock: how long the mixer was waited for */ int pictures; long applied;
+    public override void _Process(double delta) { long a = System.Diagnostics.Stopwatch.GetTimestamp(); Tick(delta); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(a - applied).TotalMilliseconds; applied = 0; if (now > 3) { cost += ms; pictures++; if (ms > 4 && Tally != null) GD.Print($"SOUND SLOW {ms:F1} ms ({lockMs:F1} waiting for the mixer) at {now:F1} s: {Started - before0} started, {held.Count} held, collections {GC.CollectionCount(0) - gc}"); worst = Math.Max(worst, ms); worstOwn = Math.Max(worstOwn, ms - lockMs); } before0 = Started; gc = GC.CollectionCount(0); }
     void Tick(double delta)
     {
         /* The engine frees what a playing sound had for its bus and loudness two pictures after a change, and only hopes that the mixing thread has let go of it (AudioServer::_cleanup_lists, 4.8). On a busy PC the thread can be asleep for longer: a crash, seen twice in the online tests.
-           The mixer holds this lock while it mixes, so once it was ours it holds nothing old any more. At 60 pictures a second the thread would have to sleep for 17 ms in the middle of one copy; above 80 it is done for safety (it waits for a mix that is under way). */ if (delta < 0.012) { AudioServer.Lock(); AudioServer.Unlock(); }
+           The mixer holds this lock while it mixes, so once it was ours it holds nothing old any more. At 60 pictures a second the thread would have to sleep for 17 ms in the middle of one copy; above 80 it is done for safety (it waits for a mix that is under way). */ lockMs = 0; if (delta < 0.012) { long l0 = System.Diagnostics.Stopwatch.GetTimestamp(); AudioServer.Lock(); AudioServer.Unlock(); lockMs = System.Diagnostics.Stopwatch.GetElapsedTime(l0).TotalMilliseconds; locks++; lockSum += lockMs; }
         float dt = (float)Math.Min(delta, 0.1); now += dt; fresh = 0; frame++; var cam = GetViewport().GetCamera3D(); if (Ear.HasValue) ear = Ear.Value; else if (cam != null) ear = cam.GlobalPosition; arm = Arm > 0 ? Arm : hero != null ? MathF.Max(5 * hero.R, ear.DistanceTo(V(hero))) : 5; talk = Mathf.MoveToward(talk, Silent ? 60 : Talk ? 7 : 0, dt * (Silent ? 60 : 14));
         for (int i = 0; i < later.Length; i++) if (later[i].On && later[i].When <= now && fresh < AtOnce) { later[i].On = false; Start(later[i]); }
         rayNear = rayNow; rayNow = false; rays = 0; Rubble.Step(dt, rayNear); if (world != null) { Place(); if (Hears) Listen(dt); } var A = Around;

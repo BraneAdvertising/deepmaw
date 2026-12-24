@@ -23,7 +23,7 @@ if (process.env.PARTY) party(); else (async () => {
 // PARTY=1: whole matches with four programs over the bad line, two runs side by side is too much for four cores: one after the other, about 25 to 45 s each. PARTY=duel,free,... picks some.
 async function party() {
   const dll = path.join(__dirname, 'net_test/bin/Release/net10.0/net_test.dll'), all = {
-    duel: { n: 1, secs: 50, host: ['--mode=duel', '--length=10', '--truce=2', '--again=1', '--bot'], guest: ['--again=1', '--bot'], end: 'Time', round: 1, what: 'duel by the clock, rematch, by the clock again' },
+    duel: { n: 1, secs: 50, host: ['--mode=duel', '--length=10', '--truce=2', '--again=1', '--bot', '--name=Ana', '--become=2'], guest: ['--again=1', '--bot', '--name=Bo', '--become=3'], who: ['Ana Gormaul', 'Bo Skritch'], end: 'Time', round: 1, what: 'duel by the clock, rematch, by the clock again' },
     swallow: { n: 1, secs: 40, host: ['--mode=duel', '--length=200', '--truce=1', '--fight', '--handicap=1'], guest: ['--fight'], end: 'Swallowed', what: 'duel, one is swallowed' },
     free: { n: 3, secs: 78, host: ['--mode=free', '--players=4', '--rivals=2', '--length=32', '--truce=4', '--r=8', '--town', '--weather=Rain', '--hour=18'], guest: ['--town'], end: 'Time', draw: 1, what: 'free play, four players, two rivals, evening and rain, in the town' },
     feast: { n: 3, secs: 45, host: ['--mode=feast', '--players=4', '--bot', '--eaten=10'], guest: ['--bot'], end: 'Eaten', what: 'feast until 80 % are eaten' },
@@ -34,6 +34,9 @@ async function party() {
     foot: { n: 1, secs: 78, host: ['--mode=survive', '--players=2', '--rivals=2', '--length=20', '--truce=5', '--bot'], guest: ['--bot'], end: null, what: 'survival for two, both played by the test runner' },
     story: { n: 1, secs: 90, host: ['--chapter=beach', '--height=1.15', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 2 of the story for two' },
     police: { n: 1, secs: 130, host: ['--chapter=wanted', '--height=5', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 3 of the story for two, in the town, with the police' },
+    ward: { n: 1, secs: 160, host: ['--chapter=mercy', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 4 of the story for two, in the hospital' },
+    ring: { n: 1, secs: 200, host: ['--chapter=cordon', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 5 of the story for two, soldiers and roadblocks' },
+    base: { n: 1, secs: 420, host: ['--chapter=fort', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 6 of the story for two, the base and the machine' },
     slow: { n: 3, secs: 88, late: 30, host: ['--mode=free', '--players=4', '--rivals=1', '--enough=3', '--length=42', '--truce=2', '--r=3', '--town'], guest: ['--town'], each: [['--stall=14'], ['--pic=180'], []], end: 'Time', what: 'one guest needs 14 s to build the island, one draws 5 pictures a second, one comes 30 s late, into the running match' } };
   for (const k of process.env.PARTY === '1' ? Object.keys(all) : process.env.PARTY.split(',')) {
     const t = all[k], P = 49000 + Math.floor(Math.random() * 900), px = run('proxy', [dll, 'proxy', P + 1, P, d, j, l, t.secs + (t.dead ? 22 : 12), ...(t.cut || [])], 'dotnet'), one = (name, secs, ...a) => run(name, ['--headless', '--path', dir, 'demo/online_game.tscn', '--', '--auto', '--secs=' + secs, ...a]); console.log('-- ' + t.what);
@@ -41,6 +44,7 @@ async function party() {
     for (const g of [H, ...G]) if (!g.r && !(t.dead && g === H)) { ok(false, g.name + ' reported', g.out.slice(-500)); return done(); } const R = G[0].r;
     ok([...(t.dead ? [] : [H]), ...G].every((g) => g.r.stage === 'Over' && (t.end ? g.r.end === t.end : g.r.end === G[0].r.end && ['Time', 'Rescued', 'Swallowed', 'ChapterWon'].includes(g.r.end)) && g.r.round === (t.round || 0)), 'over on every PC, for the same reason', G.map((g) => [g.r.stage, g.r.end, g.r.round]).concat([H.r && [H.r.stage, H.r.end, H.r.round]]));
     if (!t.dead) ok(R.result.length >= t.n + 1 && G.every((g) => JSON.stringify(g.r.result) === JSON.stringify(H.r.result)), 'the same result on every PC (place, who, alive, eaten, size, swallowed)', [H.r.result, ...G.map((g) => g.r.result).filter((x) => JSON.stringify(x) !== JSON.stringify(H.r.result))]); else ok(G.every((g) => g.r.gone && g.r.result.length === t.n + 1), 'every guest has a result of what it knew', G.map((g) => g.r.result));
+    if (t.who) ok([H, ...G].every((g) => t.who.every((w, i) => g.r.who[i] === w)), 'names and monsters chosen in the lobby, on every PC, and still so in the rematch', [H, ...G].map((g) => g.r.who));
     if (t.tale) ok(G.every((g) => g.r.goals.length > 1 && JSON.stringify(g.r.goals) === JSON.stringify(H.r.goals)), 'the same goals on both', [H.r.goals, ...G.map((g) => g.r.goals)]);
     if (t.back) ok(G.every((g) => g.r.back === t.back), 'came back once', G.map((g) => g.r.back));
     if (t.draw) ok(G.every((g) => g.r.shots.length > 0 && g.r.drawn[0] <= 40), 'army on every guest; shots, wrecks, sirens, fins, pictures with hunters', G.map((g) => [g.r.shots.length, ...g.r.drawn]));
