@@ -150,7 +150,7 @@ body:not(.playing) #feel{display:none}
 }
 @media (max-width:520px) and (orientation:portrait){
   #e-stats{grid-template-columns:1fr;gap:2px}
-  #e-stats .ab,#e-stats .f-grow{grid-column:1}
+  #e-stats .ab,#e-stats .f-grow,#e-stats .sc{grid-column:1}
   #f-chain{top:calc(55% + 3.4em + 18px)}
   #f-combo{top:55%} /* the full-width band (chip + banner + 2 toasts) reaches ~48 % of a 320x568 screen: keep the counter below it */
 }

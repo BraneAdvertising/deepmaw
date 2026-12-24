@@ -13,9 +13,9 @@ const _inv = new THREE.Matrix4(), _m = new THREE.Matrix4(), _p = new THREE.Vecto
 export function keepViews(ents, world, det, want) {
   const kinds = [];
   if (ents && ents.view) for (const k of KIND_LIST) {
-    const b = k.batch; if (!b || !b.list.length || !want(k)) continue; const v = ents.ensureView(b, k, b.list.length); if (v.parent) v.parent.remove(v); det.add(v);
+    const b = k.batch; if (!b || !b.list.length || !want(k)) continue; const v = ents.ensureView(b, k, b.list.length); ents.dropFar(b); if (k.geoFar) v.geometry = k.geoFar; /* CITY LIFE: seen from afar for good: the plain models */ if (v.parent) v.parent.remove(v); det.add(v);
     // a record of its own: the kind itself is free again (a new run builds a new batch for it), the full list stays in memory only
-    kinds.push({ geo: k.geo, mat: k.mat, glow: k.glow, size: k.size, pxCap: k.pxCap, batch: { ...b, view: v, list: b.list.map((e) => ({ size: e.size })) } }); k.batch = null;
+    kinds.push({ geo: k.geoFar || k.geo, mat: k.mat, glow: k.glow, size: k.size, pxCap: k.pxCap, batch: { ...b, view: v, viewF: null, far: null, list: b.list.map((e) => ({ size: e.size })) } }); k.batch = null;
   }
   return (det.userData.props = { kinds, world, cull: { bent: false, cullStats: {}, ensureView: (b) => b.view }, cam: new THREE.PerspectiveCamera(), keep: { x: 0, z: 0, r: 0 } });
 }

@@ -10,6 +10,7 @@ import { sitesOf, sitePos } from './melee_rig.js';
 import { addMark, GORE } from './bitemarks.js';
 import { eatPlan, eatFrame, eatDrop } from './melee_eat.js';
 import { grabPrompt, hitStop } from './melee_feel.js';
+import { gripK, headless } from './body.js';
 import * as THREE from 'three';
 
 export const GRAB = {
@@ -30,7 +31,7 @@ export function tryGrab(G, a, o) {
   if ((G.cfg.story && !o.isPlayer) || (G.scale && G.scale.cin) || (G.cine && G.cine.active) || o.leftBehind || a.leftBehind) return false;
   const s = eatPlan(G, a, o); if (!s || s.how === 'snap') return false; if (o.clutch) release(G, o.clutch, false); meleeClear(o); meleeClear(a);
   const q = a.R / o.R, W = GRAB.win[s.how], b = o.brain, r = { a, o, s, t: 0, W, n: 0, need: 0, esc: -1, last: -9, auto: 0, q };
-  r.need = q >= GRAB.never ? 60 : (GRAB.taps + GRAB.tapsQ * Math.max(0, q - 1.3)) * (0.8 + 0.55 * Math.random()) * (1.2 - 0.2 * o.hp) * (o.downed > 0 ? 1.3 : 1);
+  r.need = q >= GRAB.never ? 60 : (GRAB.taps + GRAB.tapsQ * Math.max(0, q - 1.3)) * (0.8 + 0.55 * Math.random()) * (1.2 - 0.2 * o.hp) * (o.downed > 0 || headless(o) ? 1.3 : 1) * gripK(a);
   if (!o.isPlayer) { let p = (GRAB.cpu[b && b.d && b.d.name] ?? 0.1) * clamp(1 - (q - 1.3) / 1.6, 0, 1) * (0.5 + 0.5 * o.hp) * (o.downed > 0 ? 0.4 : 1); if (q >= 1.5) p = Math.min(p, GRAB.cpuCap); if (Math.random() < p) r.esc = W * (0.55 + 0.4 * Math.random()); }
   o.caught = r; a.clutch = r; grabStats.n++; o.breathOn = false; o.whirlT = 0; o.dashT = 0; o.wind = null; o.in.bite = false; a.wind = null; (G._grabs || (G._grabs = [])).push(r); return true;
 }

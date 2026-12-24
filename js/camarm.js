@@ -44,3 +44,11 @@ export function armTick(G, t, fx, fz, pe, d, R, dt, canCut) {
   A.cut = cut ? Math.min(1, A.cut + dt / 0.18) : Math.max(0, A.cut - dt / 0.3); if (!canCut) A.cut = 0; if (A.cut <= 0) A.b = null;
   A.pitch = pn; return A;
 }
+/** another monster's body where the chase camera wants to stand (it stood between FERROX's legs: a screen of red metal). The camera is lifted over it, the more the deeper it is in:
+ *  a function of the two places only, so it neither pops nor drifts. at: the camera's place, changed here; f: the monster it follows */
+export function overRivals(mons, f, at) {
+  let up = 0; for (let i = 0; i < mons.length; i++) {
+    const m = mons[i]; if (m === f || !m.alive || m.human || m.swallowed || m.leftBehind || m.intro > 0 || m.R < 0.45 * f.R) continue; const top = m.y + (m.downed > 0 ? 1.6 : 2.7) * m.R; if (at.y > top || at.y < m.y - 0.3 * m.R) continue;
+    const d = Math.hypot(at.x - m.x, at.z - m.z) / m.R; if (d >= 2) continue; const k = d <= 1.15 ? 1 : 1 - (d - 1.15) / 0.85; up = Math.max(up, (top - at.y) * k * k * (3 - 2 * k));
+  } at.y += up; return up;
+}

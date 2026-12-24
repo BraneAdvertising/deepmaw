@@ -10,6 +10,7 @@ import { AbilFX } from './abilfx.js';
 import { HEAPS, rubbleOf, rubbleTint, bitCol, bitShape } from './rubble.js';
 import { SHARD } from './shards.js';   /* ---- BREAK ---- */
 import { lightHold } from './locallight.js';
+import { smash } from './wreckage.js';   // ---- CITY LIFE ----
 
 const _tl = { vx: 0, vy: 0, vz: 0, life: 3, stretch: [1, 0.5, 0.8], kind: SHARD.masonry, gen: 0 };   /* ---- BREAK ---- reused */
 const _list = [], _only = [null], _list2 = [], _wc = new THREE.Color(), _wc2 = new THREE.Color();
@@ -504,7 +505,7 @@ export class Destruction {
     const G = this.game, k = e.k; e.phys = null; e.parked = true; e.wreck = true; e.stunned = 1e9; G.ents.undyn && G.ents.undyn(e);
     const H = k.dims[1] * e.s, W = k.dims[2] * e.s; if (k.yawOff) { e.pitch = ang; e.roll = 0; } else { e.roll = ang; e.pitch = 0; }
     e.oy = Math.max(0, -H * Math.cos(ang)) + (W * 0.5) * Math.abs(Math.sin(ang)); G.ents.write(e);
-    const b = k.batch; if (b && b.mesh && e.slot >= 0) { _wc.set(e.tint).lerp(_wc2.set(0x26241f), 0.6); e.tint = _wc.getHex(); b.mesh.setColorAt(e.slot, _wc); b.cdirty = true; }
+    const b = k.batch; if (b && b.mesh && e.slot >= 0) { _wc.set(e.tint).lerp(_wc2.set(0x26241f), 0.35); e.tint = _wc.getHex(); G.ents.recolor(e); } smash(G, e, 3, 0, 0, by); /* CITY LIFE: crumpled, windows gone, a door on the road */
     G.fx.dust(e.x, e.y, e.z, e.size * 0.6, 4); G.fx.sparks(e.x, e.y + 0.5, e.z, 1.4, 6); this.sfx('metal', e.x, e.z, 0.5, 1.5); this.juice(0.5, e.x, e.z, by);
     if (this.rng.next() < fire) this.ignite(e.x, e.y + 0.5, e.z, Math.max(1.2, e.size * 0.4), 9 + this.rng.range(0, 8), by);
   }

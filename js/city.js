@@ -7,6 +7,8 @@ import { makeAtlas, makeDetailTexture } from './textures.js';
 import { LO, addGrit } from './model_fx.js';   // ---- GFX ---- low detail tier: no ground bump
 import { facadeFx, streetFx } from './surfaces.js';   // ---- SURFACES ---- glass, rooms behind it, puddles
 import './kindsCity.js';   // ---- CITY ---- registers the extra edible kinds before initKinds()
+import './kindsStreet.js';   // ---- CITY LIFE ----
+import { dressStreets } from './streetlife.js';
 import { planCity, buildSuper, buildLandmark, buildHarbour, buildFactory, planExtras } from './cityPlan.js';
 
 export const PITCH = 80, ROAD = 14, SIDE = 3, HALF = (PITCH - ROAD) / 2; // block half-extent 33
@@ -15,7 +17,7 @@ const WALL_PAL = {
   office: [0xd8d4cc, 0xc6ccd4, 0xe0dccf, 0xb9c0c8],
   apartment: [0xe6d9c4, 0xd9cdb8, 0xe0c9b0, 0xcdd6c4, 0xe9e0d0, 0xd2b8a4],
   shop: [0xe8dcc8, 0xd8e0d8, 0xe8d0c0, 0xc8d4e0],
-  house: [0xf0e8d8, 0xe4d4b8, 0xd8e4ec, 0xeadfd0, 0xd4e0c8, 0xf2d8c8],
+  house: [0xf0ece2, 0xd8ccb4, 0xb8c8d2, 0xe4dccc, 0xb9c6b0, 0xd8b8a4],
   warehouse: [0xc4c8cc, 0xb0b8c0, 0xcfc8b8],
   industrial: [0xb8bcc0, 0xa8b0b8, 0xc8c4b8],
 };
@@ -87,6 +89,7 @@ export class City {
     this.finishGround(); yield;
     this.scatterOutside(); yield;
     planExtras(this); yield;   // ---- CITY ----
+    dressStreets(this); yield;   // ---- CITY LIFE ----
     this.starterShore(); yield;   // ---- SMALL START ----
     this.clearFootprints();   // ---- HOUSE ----
     this.computeTotals();
@@ -125,6 +128,7 @@ export class City {
     G.U.push(x0 / 6, z1 / 6, x1 / 6, z1 / 6, x1 / 6, z0 / 6, x0 / 6, z0 / 6); G.I.push(this.gv, this.gv + 1, this.gv + 2, this.gv, this.gv + 2, this.gv + 3); this.gv += 4;
   }
   gwall(x0, z0, x1, z1, y0, y1, nx, nz, col) { // vertical quad
+    if ((x1 - x0) * nz - (z1 - z0) * nx < 0) { let t = x0; x0 = x1; x1 = t; t = z0; z0 = z1; z1 = t; }   /* CITY LIFE: wound to face its normal: every kerb was turned away from the road and never drawn */
     const G = this.ground, c = this.gcol(col);
     G.P.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y1, z0); for (let i = 0; i < 4; i++) { G.N.push(nx, 0, nz); G.C.push(c.r, c.g, c.b); }
     G.U.push(0, 0, 1, 0, 1, 1, 0, 1); G.I.push(this.gv, this.gv + 1, this.gv + 2, this.gv, this.gv + 2, this.gv + 3); this.gv += 4;
@@ -175,6 +179,7 @@ export class City {
     const sw = 0xb4b2aa;
     this.gquad(cx - HALF, cz - HALF, cx + HALF, cz + HALF, y0 + 0.16, sw);
     for (const [nx, nz, ax, az, bx, bz] of [[0, -1, cx - HALF, cz - HALF, cx + HALF, cz - HALF], [0, 1, cx + HALF, cz + HALF, cx - HALF, cz + HALF], [-1, 0, cx - HALF, cz + HALF, cx - HALF, cz - HALF], [1, 0, cx + HALF, cz - HALF, cx + HALF, cz + HALF]]) this.gwall(ax, az, bx, bz, y0 + 0.02, y0 + 0.16, nx, nz, 0x8a8a86);
+    for (const [ax, az, bx, bz] of [[-HALF, -HALF, HALF, 0.34 - HALF], [-HALF, HALF - 0.34, HALF, HALF], [-HALF, 0.34 - HALF, 0.34 - HALF, HALF - 0.34], [HALF - 0.34, 0.34 - HALF, HALF, HALF - 0.34]]) this.gquad(cx + ax, cz + az, cx + bx, cz + bz, y0 + 0.166, 0xcac7bd);   /* CITY LIFE: the kerb stones */
     // block kind
     let kind;
     const r = rng.next();
@@ -195,7 +200,7 @@ export class City {
     else if (kind === 'park') { lots.push({ x: ix0, z: iz0, w: 60, d: 60 }); }
     b.lots = lots;
     // lot ground color
-    const groundCol = { tower: 0x9c9a94, plaza: 0xb0aca0, park: 0x4f8f3a, houses: 0x5a9a40, industrial: 0x777672, 'quad-office': 0x9c9a94, 'quad-mid': 0x9a9890, strip: 0x9a9890, apartments: 0x8aa070, oldtown: 0x9a9488, landmark: 0xb0aca0, harbour: 0x7a7a76, factory: 0x777672 }[kind];
+    const groundCol = { tower: 0x9c9a94, plaza: 0xb0aca0, park: 0x53703a, houses: 0x5c7840, industrial: 0x777672, 'quad-office': 0x9c9a94, 'quad-mid': 0x9a9890, strip: 0x9a9890, apartments: 0x74805c, oldtown: 0x9a9488, landmark: 0xb0aca0, harbour: 0x7a7a76, factory: 0x777672 }[kind];
     this.gquad(cx - 30, cz - 30, cx + 30, cz + 30, y0 + 0.19, groundCol);
     if (kind === 'plaza') { // paving pattern
       for (let a = -4; a < 4; a++) for (let c = -4; c < 4; c++) if ((a + c) % 2 === 0) this.gquad(cx + a * 7.5 + 0.05, cz + c * 7.5 + 0.05, cx + a * 7.5 + 7.45, cz + c * 7.5 + 7.45, y0 + 0.2, 0xa8a49a);
@@ -246,7 +251,7 @@ export class City {
     if (style === 'house') front = Math.abs(relz) >= Math.abs(relx) ? (relz > 0 ? 2 : 0) : (relx > 0 ? 1 : 3);
     if (opt.front !== undefined) front = opt.front;
     const fam = opt.fam || block.fam;   // district facade family (planCity); houses and sheds keep the original palette of facades
-    let facade = style === 'house' ? rng.pick(['siding', 'brick', 'concrete', 'siding']) : style === 'warehouse' || style === 'industrial' ? 'siding'
+    let facade = style === 'house' ? rng.pick(['clap', 'brick', 'clap', 'clap']) : style === 'warehouse' || style === 'industrial' ? 'siding'
       : fam ? fam : style === 'apartment' ? rng.pick(['brick', 'brick', 'concrete']) : style === 'shop' ? rng.pick(['brick', 'concrete']) : 'concrete';
     // ---- MODELS ---- about a quarter of a district's buildings take a sibling of its facade family, so a block is not one facade repeated (hash of the building's index: no random draw)
     if (!opt.fam && FAM_SIB[facade] && style !== 'house') { const h = hash3(this.buildings.length * 17 + 3, 5, 11); if (h < 0.27) { const L = FAM_SIB[facade]; facade = L[Math.floor(h * 1000) % L.length]; } }
@@ -282,7 +287,7 @@ export class City {
     const fa = z ? (sg > 0 ? h.z1 : h.z0) : (sg > 0 ? h.x1 : h.x0), la = z ? (sg > 0 ? lot.z + lot.d : lot.z) : (sg > 0 ? lot.x + lot.w : lot.x);   // front wall / lot edge on the front axis
     const ba = z ? (sg > 0 ? h.z0 : h.z1) : (sg > 0 ? h.x0 : h.x1), bl = z ? (sg > 0 ? lot.z : lot.z + lot.d) : (sg > 0 ? lot.x : lot.x + lot.w);   // back wall / back edge of the lot
     const mid = z ? (h.x0 + h.x1) / 2 : (h.z0 + h.z1) / 2, half = z ? (h.x1 - h.x0) / 2 : (h.z1 - h.z0) / 2, side = r.sign();
-    const strip = (c, w, a0, a1, yy, col) => { const lo = Math.min(a0, a1), hi = Math.max(a0, a1); if (hi - lo < 0.2) return; if (z) this.gquad(c - w / 2, lo, c + w / 2, hi, yy, col); else this.gquad(lo, c - w / 2, hi, c + w / 2, yy, col); };
+    const strip = (c, w, a0, a1, yy, col) => { const lo = Math.min(a0, a1), hi = Math.max(a0, a1); if (hi - lo < 0.2) return; (blk.paved || (blk.paved = [])).push(z ? [c - w / 2, lo, c + w / 2, hi] : [lo, c - w / 2, hi, c + w / 2]); if (z) this.gquad(c - w / 2, lo, c + w / 2, hi, yy, col); else this.gquad(lo, c - w / 2, hi, c + w / 2, yy, col); };
     strip(mid + side * Math.max(0, half - 2.2), 3, fa, la, y + 0.01, 0x8d8b86);   // driveway
     strip(mid - side * 0.4, 1.3, fa, la, y + 0.01, 0xc4bfb0);                       // front walk
     const gap = Math.abs(ba - bl);
@@ -468,7 +473,7 @@ export class City {
     const near = [], hit = (x, z, r) => { for (const b of this.nearBuildings(x, z, r + 0.5, near)) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) return b; return null; };
     let moved = 0, dropped = 0; const keep = [];
     for (const s of this.spawns) {
-      const K = KINDS[s.k]; if (s.bld || s.swim || s.walk || !K || !K.dims || s.y > PLAT + 1.5) { keep.push(s); continue; }
+      const K = KINDS[s.k]; if (s.bld || s.swim || s.walk || s.stand || !K || !K.dims || s.y > PLAT + 1.5) { keep.push(s); continue; }
       const r = 0.5 * (K.cat === 'nature' ? Math.max(K.dims[0], K.dims[2]) : Math.min(K.dims[0], K.dims[2])) * (s.s || 1) + 0.15; let b = r < 4 ? hit(s.x, s.z, r) : null; if (!b) { keep.push(s); continue; }   /* trees and bushes keep their whole crown clear; a car, a bin or a person its width */
       const bcx = Math.round(s.x / PITCH) * PITCH, bcz = Math.round(s.z / PITCH) * PITCH, lim = HALF - 2 - r; let best = null, bd = 8 + 2 * r;
       for (let pass = 0; pass < 2 && !best; pass++) for (const [nx, nz] of [[b.x0 - r - 0.1, s.z], [b.x1 + r + 0.1, s.z], [s.x, b.z0 - r - 0.1], [s.x, b.z1 + r + 0.1]]) {

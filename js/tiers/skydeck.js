@@ -64,6 +64,11 @@ void main(){ float r = length(vQ); if (r>1.) discard; float a = vS*6.283; mat2 R
   float lamp = .55+.9*n4(vec3(q*g*3.1,2.5)).g, blk = step(.80,n4(vec3(id+.5,vS*17.)).b)*smoothstep(.5,.2,max(f.x,f.y)); vec3 na = vec3(1.,.56,.22), wh = vec3(.86,.92,1.);
   float far = smoothstep(.05,.012,vD); vec3 c = na*(ln*den*den*1.1*lamp + av*(1.-smoothstep(.55,1.,r))*1.7*lamp) + wh*blk*den*.9; c = mix(c, na*den*1.15+wh*den*den*.45, far); c += na*.16*exp(-r*r*3.)*(1.-smoothstep(.7,1.,r)); gl_FragColor = vec4(c*uA*smoothstep(.30,.10,vD),1.); }`   /* right under the monster the town has its own windows: no drawn streets over it */;
 
+/** lines put into a shader at its markers; every marker must be there, or nothing is changed */
+function insert(f, what, at) {
+  const miss = Object.keys(at).filter((k) => !f.includes('/*@' + k + '*/')); if (miss.length) { console.warn('skydeck: ' + what + ' shader hooks missing: ' + miss.join(', ')); return null; }
+  for (const k in at) f = f.split('/*@' + k + '*/').join(at[k]); return f;
+}
 export class SkyDeck {
   /** sheet: the baked cloud sheet (yield* SkyDeck.sheet() in the world's generator) */
   static *sheet() { return yield* cloudSheet(LO ? 256 : 512); }
@@ -81,30 +86,29 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     const k = L.length - 1, f = I.count, A = v * v > 65535 ? new Uint32Array(f + 6 * k * k) : new Uint16Array(f + 6 * k * k); A.set(I.array); let o = f; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const a = L[j] * v + L[i], b = L[j + 1] * v + L[i], c = L[j + 1] * v + L[i + 1], d = L[j] * v + L[i + 1]; A[o++] = a; A[o++] = b; A[o++] = d; A[o++] = b; A[o++] = c; A[o++] = d; }
     m.geometry.setIndex(new THREE.BufferAttribute(A, 1)); m.geometry.setDrawRange(0, f); this.sea = { m, f, n: A.length - f, on: false, g: this.w.waterMat.uniforms.uBlastG, g0: this.w.waterMat.uniforms.uBlastG.value };
   }
-  /** this world's copy of the sea shader. Every hook is looked up; one that is gone (the shader belongs to another file) is left out with a warning, and the sea stays the plain one */
+  /** this world's copy of the sea shader: own lines at the markers of js/world.js (slash, star, @name). A marker that is gone is named in a warning, and the sea stays the plain one */
   patchWater(mat) {
-    let f = mat.fragmentShader; const miss = [], rep = (a, b) => { if (f.includes(a)) f = f.replace(a, b); else miss.push(a.slice(0, 40)); };
-    rep('void main(){', `#define OFFSH 24.\nuniform float uHi, uDk, uDH; ${FIELD}\nvoid main(){`);
-    // from here up the ripples are far below a pixel: the six wave trains, the lace and their second copy are not computed at all
-    rep('vec3 sw = seaw(PA, t, pxA); float lc = lace(PA, t, pxA);', 'vec3 sw = vec3(0.); float lc = 0.; bool nearSea = uHi < .985; if (nearSea) { sw = seaw(PA, t, pxA); lc = lace(PA, t, pxA)*(1.-uHi); }');
-    rep('if (uMix > 0.002) { vec2 PB', 'if (uMix > 0.002 && nearSea) { vec2 PB');
-    rep('vec3 N = normalize(vec3(-slope.x, 1., -slope.y));', `vec4 hiF = vec4(.5); vec2 hiO = normalize(vSun).xz/max(normalize(vSun).y,.22)*uDH; if (uHi>.01) hiF = cloudAt(vWorld.xz+hiO); float wind = hiF.z; slope *= mix(1.,.02,uHi);\n  vec3 N = normalize(vec3(-slope.x, 1., -slope.y));`);
-    rep('float wob = vn(', 'float wob = !nearSea ? .5 : vn('); rep('if (uMix > 0.002) wob', 'if (uMix > 0.002 && nearSea) wob'); rep('float cau = vn(', 'float cau = !nearSea ? 0. : vn('); rep('uMonN + uRipN > 0 ?', 'nearSea && uMonN + uRipN > 0 ?');
-    rep('slope += tN*', 'slope += (1.-.88*uHi)*tN*');
-    rep('float foam = clamp(', 'crest *= 1.-uHi; tFoam *= mix(1.,.25+.5*smoothstep(.4,.7,wind),uHi);\n  float foam = clamp(');
-    rep('float alpha = clamp(', `if (uHi>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*uHi*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+uHi*.42*(wind-.5); }
-  if (uDk>.01) { float cs = thick(hiF.y)*holes(vWorld.xz+hiO,hiF.w); col *= 1.-cs*uDk*mix(.62,.25,uNight); }
-  float alpha = clamp(`);
-    // the fine depth layers of the sixteen nearest islands: from high up only looked at where the coarse depth of the whole sea says that a shore is near
-    rep('if (i >= uIslN) break; if (uIslK[i]', 'if (i >= uIslN || offSh) break; if (uIslK[i]');
-    rep('float tf = -1e6;', 'float tf = -1e6; bool offSh = false; if (!nearSea && uSeaA.z > 0.) { float cz = -1e6; vec2 sv = vWorld.xz/(2.*uSeaA.x)+0.5; cz = texture2D(uSeaTex, sv).r*uSeaA.y; if (uSea2A.z > 0.) { vec2 s2 = vWorld.xz/(2.*uSea2A.x)+0.5; if (s2.x>0.&&s2.x<1.&&s2.y>0.&&s2.y<1.) cz = max(cz, texture2D(uSea2Tex, s2).r*uSea2A.y); } offSh = sv.x>0.&&sv.x<1.&&sv.y>0.&&sv.y<1. && cz < -OFFSH*uSc; }');
-    if (miss.length) { console.warn('skydeck: sea shader hooks missing', miss.join(' | ')); return; }
+    const f = insert(mat.fragmentShader, 'sea', {
+      decl: `#define OFFSH 24.\nuniform float uHi, uDk, uDH; ${FIELD}`,
+      // from here up the ripples are far below a pixel: the six wave trains, the lace and their second copy are not computed at all
+      waves: 'bool nearSea = uHi < .985; if (nearSea) ', near: 'if (nearSea)', touch: 'lc *= 1.-uHi; tN *= 1.-.88*uHi;',
+      normal: 'vec4 hiF = vec4(.5); vec2 hiO = normalize(vSun).xz/max(normalize(vSun).y,.22)*uDH; if (uHi>.01) hiF = cloudAt(vWorld.xz+hiO); float wind = hiF.z; slope *= mix(1.,.02,uHi);',
+      foam: 'crest *= 1.-uHi; tFoam *= mix(1.,.25+.5*smoothstep(.4,.7,wind),uHi);',
+      light: `if (uHi>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*uHi*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+uHi*.42*(wind-.5); }
+  if (uDk>.01) { float cs = thick(hiF.y)*holes(vWorld.xz+hiO,hiF.w); col *= 1.-cs*uDk*mix(.62,.25,uNight); }`,
+      // the fine depth layers of the sixteen nearest islands: from high up only looked at where the coarse depth of the whole sea says that a shore is near
+      isles: 'bool offSh = false; if (!nearSea && uSeaA.z > 0.) { float cz = -1e6; vec2 sv = vWorld.xz/(2.*uSeaA.x)+0.5; cz = texture2D(uSeaTex, sv).r*uSeaA.y; if (uSea2A.z > 0.) { vec2 s2 = vWorld.xz/(2.*uSea2A.x)+0.5; if (s2.x>0.&&s2.x<1.&&s2.y>0.&&s2.y<1.) cz = max(cz, texture2D(uSea2Tex, s2).r*uSea2A.y); } offSh = sv.x>0.&&sv.x<1.&&sv.y>0.&&sv.y<1. && cz < -OFFSH*uSc; }',
+      isle: 'if (offSh) break;',
+    }); if (!f) return;
     mat.fragmentShader = f; this.WU = { uHi: { value: 0 }, uDk: { value: 0 }, uDH: { value: 1 } }; Object.assign(mat.uniforms, this.F, this.WU); mat.needsUpdate = true;
   }
   patchSky(mat) {
-    let f = mat.fragmentShader; const a = 'float s = max(dot(d,uSunDir),0.);', b = 'uniform float uTime,uStars,uCloud,uBelow;'; if (!f.includes(a) || !f.includes(b) || !f.includes('if(uStars>0.01 && h>0.){')) { console.warn('skydeck: sky shader hooks missing'); return; }
-    f = f.replace(b, 'uniform float uTime,uStars,uBelow,uCloud0,uAlt,uDkS,uDip;\n#define uCloud (uCloud0*(1.-uDkS))').replace(a, `{ float k = smoothstep(-.01,.20,h)*uAlt; col = mix(col, uTop*.55, smoothstep(0.,.45,k)*.8); col = mix(col, uTop*vec3(.02,.03,.055), smoothstep(.2,1.,k)); } ${a}`).replace('float h = d.y;', 'float h = d.y + uDip;').replace('if(uStars>0.01 && h>0.){', 'if(uStars+uAlt>0.01 && h>0.){').replace('tw*uStars*', 'tw*max(uStars,uAlt*smoothstep(.12,.4,h)*.8)*');
-    mat.fragmentShader = f; this.SU = { uAlt: { value: 0 }, uDkS: { value: 0 }, uDip: { value: 0 } };   /* uDip: on a globe the horizon lies below eye level, all the way round */ mat.uniforms.uCloud0 = mat.uniforms.uCloud; Object.assign(mat.uniforms, this.SU); mat.needsUpdate = true;
+    const f = insert(mat.fragmentShader, 'sky', {
+      // a macro does not expand inside itself: from here on the names mean the weather's value as it looks from this height
+      decl: 'uniform float uAlt,uDkS,uDip;\n#define uCloud (uCloud*(1.-uDkS))\n#define uStars max(uStars,uAlt*smoothstep(.12,.4,h)*.8)',
+      hor: 'h += uDip;', air: '{ float k = smoothstep(-.01,.20,h)*uAlt; col = mix(col, uTop*.55, smoothstep(0.,.45,k)*.8); col = mix(col, uTop*vec3(.02,.03,.055), smoothstep(.2,1.,k)); }',
+    }); if (!f) return;
+    mat.fragmentShader = f; this.SU = { uAlt: { value: 0 }, uDkS: { value: 0 }, uDip: { value: 0 } };   /* uDip: on a globe the horizon lies below eye level, all the way round */ Object.assign(mat.uniforms, this.SU); mat.needsUpdate = true;
   }
   /** a ring runs through the clouds from (x, z): a landing, a roar, a blast. r: how far it goes (world units) */
   shock(x, z, r, k = 1) { const S = this.F.uShock.value; S.set(x, z, r * 0.12, k); this.shR = r; this.shT = 1; this.shK = k; }

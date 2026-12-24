@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RNG, clamp, hash3 } from './util.js';
-import { TILE, tileUV } from './textures.js';
+import { TILE, tileUV, SHOPN } from './textures.js';
 import { LO } from './model_fx.js';
 import { Rim, RIM } from './rim.js';   /* ---- BREAK ---- broken edges round every hole */
 
@@ -21,6 +21,7 @@ export const STAIR_W = 3, STAIR_D = 2;
 const FACADE = {
   concrete: { win: [TILE.WIN, TILE.WIN_L], wide: [TILE.WIDE, TILE.WIDE_L], plain: TILE.EXT },
   brick: { win: [TILE.BRICKWIN, TILE.BRICKWIN_L], wide: [TILE.BRICKWIN, TILE.BRICKWIN_L], plain: TILE.BRICK },
+  clap: { win: [TILE.CLAPWIN, TILE.CLAPWIN_L], wide: [TILE.CLAPWIN, TILE.CLAPWIN_L], plain: TILE.CLAP },   /* CITY LIFE */
   siding: { win: [TILE.SIDING_WIN, TILE.SIDING_WIN_L], wide: [TILE.SIDING_WIN, TILE.SIDING_WIN_L], plain: TILE.SIDING },
   // ---- CITY ---- facade families (district identity): tinted curtain walls, ribbon windows, punched concrete, art-deco piers, stone
   glassG: { win: [TILE.WIN, TILE.WIN_L], wide: [TILE.WIDE, TILE.WIDE_L], plain: TILE.EXT, curt: [TILE.CURT_G, TILE.CURT_G_L] },
@@ -35,10 +36,11 @@ const SHOPS = [[TILE.SHOP, TILE.SHOP_L], [TILE.SHOP2, TILE.SHOP2_L], [TILE.SHOP3
 // openings in the wall with a transparent pane (City.glassMat); the rest of the tile stays the frame. Building.rayBlocked lets monster sight through these panes on every building.
 export const GLAZE = {};
 { const g = (ids, holes) => { for (const t of ids) GLAZE[t] = holes; }, cols = (n, y0, y1) => Array.from({ length: n }, (_, c) => [c * 128 / n + 2, y0, (c + 1) * 128 / n - 2, y1]);
-  g([TILE.WIN, TILE.WIN_L, TILE.BRICKWIN, TILE.BRICKWIN_L], [[36, 30, 92, 100]]); g([TILE.WIDE, TILE.WIDE_L], [[10, 38, 56, 94], [72, 38, 118, 94]]); g([TILE.SIDING_WIN, TILE.SIDING_WIN_L], [[14, 20, 114, 46]]);
-  g([TILE.CURT, TILE.CURT_L, TILE.CURT_G, TILE.CURT_G_L], cols(3, 2, 126)); g([TILE.CURT_B, TILE.CURT_B_L], cols(4, 2, 126)); g([TILE.RIBBON, TILE.RIBBON_L], cols(4, 34, 92));
-  g([TILE.PUNCH, TILE.PUNCH_L], [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => [10 + c * 38, 12 + r * 38, 36 + c * 38, 40 + r * 38])));
-  g([TILE.PIER, TILE.PIER_L], [0, 1].flatMap((r) => [0, 1, 2, 3].map((c) => [c * 32 + 14, 8 + r * 60, c * 32 + 30, 60 + r * 60])));
+  g([TILE.WIN, TILE.WIN_L, TILE.BRICKWIN, TILE.BRICKWIN_L], [[36, 30, 92, 100]]); g([TILE.WIDE, TILE.WIDE_L], [[10, 38, 56, 94], [72, 38, 118, 94]]); g([TILE.SIDING_WIN, TILE.SIDING_WIN_L], [[14, 20, 114, 46]]); g([TILE.CLAPWIN, TILE.CLAPWIN_L], [[40, 34, 88, 94]]);
+  g([TILE.LOBBY, TILE.LOBBY_L], [[20, 14, 108, 34], [20, 38, 62, 116], [66, 38, 108, 116]]);
+  g([TILE.CURT, TILE.CURT_L, TILE.CURT_G, TILE.CURT_G_L], cols(2, 3, 89)); g([TILE.CURT_B, TILE.CURT_B_L], cols(3, 3, 89)); g([TILE.RIBBON, TILE.RIBBON_L], cols(4, 34, 92));
+  g([TILE.PUNCH, TILE.PUNCH_L], [[12, 30, 54, 96], [74, 30, 116, 96]]);
+  g([TILE.PIER, TILE.PIER_L], [0, 1, 2, 3].map((c) => [c * 32 + 14, 20, c * 32 + 30, 98]));
   g([TILE.SHOP, TILE.SHOP_L], [[9, 44, 119, 120]]); g([TILE.SHOP2, TILE.SHOP2_L], [[10, 48, 118, 120]]); g([TILE.SHOP3, TILE.SHOP3_L], [[9, 50, 119, 120]]); g([TILE.STONE, TILE.STONE_L], [[12, 26, 52, 104], [74, 26, 114, 104]]); }
 const GLASS_COL0 = [0.86, 0.94, 1];
 const GLASS_COL = { [TILE.CURT_G]: [0.78, 1, 0.9], [TILE.CURT_G_L]: [0.78, 1, 0.9], [TILE.CURT_B]: [1, 0.86, 0.7], [TILE.CURT_B_L]: [1, 0.86, 0.7] };
@@ -415,9 +417,11 @@ export class Building {
   buildSection(s) { const w = _w; w.reset(); _gw.reset(); const y0 = s * SEC; this.meshRange(w, y0, Math.min(this.ny, y0 + SEC), false); const d = w.finish(); if (_gw.ic) d.glass = _gw.finish(); return d; }
   // ---- HOUSE ---- the facade tile of an exterior wall (unlit variant) and its glazed openings, or null (the same choice meshRange.emit makes)
   wallHoles(ty, X, Y, Z, axis) {
-    if (ty !== T_WIN && ty !== T_CURT && ty !== T_SHOP) return null; const fac = FACADE[this.facade] || FACADE.concrete; if (ty !== T_SHOP && this.crown && Y >= this.ny - this.crown) return null;
+    if (ty !== T_WIN && ty !== T_CURT && ty !== T_SHOP) return null; if (ty === T_CURT && this.plantFloor(Y)) return null; if (ty === T_CURT && Y === 0) return holesOf(TILE.LOBBY); const fac = FACADE[this.facade] || FACADE.concrete; if (ty !== T_SHOP && this.crown && Y >= this.ny - this.crown) return null;
     const tile = ty === T_WIN ? (hash3(X, Y, Z + this.id) < 0.35 ? fac.wide : fac.win)[0] : ty === T_CURT ? (fac.curt ? fac.curt[0] : TILE.CURT) : SHOPS[(this.shopVar | 0) % 3][0]; return holesOf(tile);
   }
+  /** CITY LIFE: towers have a floor of machinery behind louvres every so often */
+  plantFloor(Y) { const n = this.ny; if (n < 12 || Y === 0 || (this.style !== 'skyscraper' && this.style !== 'office')) return false; const p = 9 + ((this.id * 7) % 5); return Y === (n < 22 ? n - 2 : -1) || (n >= 22 && Y % p === p - 1 && Y < n - 1); }
   // ---- HOUSE ---- does a sight line cross wall t (axis 0: x-wall, 1: z-wall; owner cell X, Y, Z) through a pane? ul: metres along the wall from its cell corner, yl: metres above the floor line
   paneAt(t, axis, X, Y, Z, ul, yl) { const H = this.wallHoles(t & 127, X, Y, Z, axis); if (!H) return false; const out = t & OWN_LOW ? 1 : -1, s = (axis === 0 ? out > 0 : out < 0) ? 1 - ul / CELL : ul / CELL; for (const h of H) if (s > h[0] && s < h[1] && yl > h[2] && yl < h[3]) return true; return false; }
   // ---- CITY ---- merged exterior shell of every section that has not been opened yet: outward wall faces, wall top edges, roof tops. Looks identical from outside, ~5x fewer quads for a tower
@@ -458,6 +462,9 @@ export class Building {
       if (nx * hx + ny * hy + nz * hz < 0) w.q(b[0], b[1], b[2], a[0], a[1], a[2], d[0], d[1], d[2], c[0], c[1], c[2], -nx, -ny, -nz, tile, r, g, bl);
       else w.q(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], nx, ny, nz, tile, r, g, bl);
     };
+    /* ---- CITY LIFE ---- the last quad shows only part [u0, v0, u1, v1] of its tile (v from the top) */
+    const cut = (tile, u0, v0, u1, v1) => { const uv = uvOf(tile), U = w.U, o = (w.vc - 4) * 2, a = uv[0] + (uv[2] - uv[0]) * u0, b = uv[0] + (uv[2] - uv[0]) * u1, c = uv[3] - (uv[3] - uv[1]) * v1, d = uv[3] - (uv[3] - uv[1]) * v0; U[o] = a; U[o + 1] = c; U[o + 2] = b; U[o + 3] = c; U[o + 4] = b; U[o + 5] = d; U[o + 6] = a; U[o + 7] = d; };
+    const fireCol = this.facade === 'brick' && this.style === 'apartment' && this.ny > 2 ? (hash3(hid, 21, 4) * 4) | 0 : -1;
     const tier = dec ? this.roofTier() : null;   // towers get a plant room with a mast or spire, or a helipad
     // facade pieces of one exterior wall face. Pt(u, y, d): u along the wall, y up, d metres out of the wall
     const facade = (ty, axis, pos, a0, a1, outward, hgt, topExt) => {
@@ -475,9 +482,12 @@ export class Building {
         const u0 = a0 + 0.08, u1 = a1 - 0.08, y1 = hgt - 0.74, y2 = hgt - 1.14, D = 1.15, r = awn[0], g = awn[1], b = awn[2];
         gq(Pt(u0, y2, D), Pt(u1, y2, D), Pt(u1, y1, 0.02), Pt(u0, y1, 0.02), ox * 0.3, 1, oz * 0.3, TILE.AWN, r, g, b); gq(Pt(u0, y2, D), Pt(u1, y2, D), Pt(u1, y1, 0.02), Pt(u0, y1, 0.02), -ox * 0.3, -1, -oz * 0.3, TILE.AWN, r * 0.55, g * 0.55, b * 0.55);
         gq(Pt(u0, y2 - 0.24, D), Pt(u1, y2 - 0.24, D), Pt(u1, y2, D), Pt(u0, y2, D), ox, 0, oz, TILE.AWN, r * 0.9, g * 0.9, b * 0.9); gq(Pt(u0, y2 - 0.24, D), Pt(u1, y2 - 0.24, D), Pt(u1, y2, D), Pt(u0, y2, D), -ox, 0, -oz, TILE.AWN, r * 0.5, g * 0.5, b * 0.5);
-        if (hash3(hid + X, Z * 3 + 1, axis + 3) < 0.4) {
+        const sc = (axis === 0 ? Z : X) >> 1, nm = (hash3(hid + sc * 5, 7, axis + 1) * SHOPN.length) | 0;   /* CITY LIFE: two bays belong to one shop: its name on a board, its sign over the pavement */
+        { const p0 = hgt - 0.72, p1 = hgt - 0.1, q0 = a0 + 0.02, q1 = a1 - 0.02, TL = TILE.NAME0 + (nm >> 2), row = (nm & 3) / 4; gq(Pt(q0, p0, 0.09), Pt(q1, p0, 0.09), Pt(q1, p1, 0.09), Pt(q0, p1, 0.09), ox, 0, oz, TL, 1, 1, 1); if ((axis === 0 ? Z : X) & 1 && (axis === 0 ? Z : X) > 0) cut(TL, 0.034, row + 0.03, 0.044, row + 0.22); else cut(TL, 0.004, row + 0.008, 0.996, row + 0.242);
+          gq(Pt(q0, p1, 0), Pt(q1, p1, 0), Pt(q1, p1, 0.09), Pt(q0, p1, 0.09), 0, 1, 0, TILE.EDGE, 0.4, 0.4, 0.4); gq(Pt(q0, p0, 0), Pt(q1, p0, 0), Pt(q1, p0, 0.09), Pt(q0, p0, 0.09), 0, -1, 0, TILE.EDGE, 0.25, 0.25, 0.25); }
+        if ((axis === 0 ? Z : X) % 2 === 0 && hash3(hid + X, Z * 3 + 1, axis + 3) < 0.6) {
           const s0 = a0 + 0.34, s1 = s0 + 0.12, ya = hgt - 0.66, yb = hgt - 0.06, E = 0.92;
-          gq(Pt(s0, ya, 0.04), Pt(s0, ya, E), Pt(s0, yb, E), Pt(s0, yb, 0.04), -ux, 0, -uz, TILE.SIGN, 1, 1, 1); gq(Pt(s1, ya, 0.04), Pt(s1, ya, E), Pt(s1, yb, E), Pt(s1, yb, 0.04), ux, 0, uz, TILE.SIGN, 1, 1, 1);
+          gq(Pt(s0, ya, 0.04), Pt(s0, ya, E), Pt(s0, yb, E), Pt(s0, yb, 0.04), -ux, 0, -uz, TILE.HANG, 1, 1, 1); const hg = SHOPN[nm][4], hx = (hg & 1) / 2, hy = (hg >> 1) / 2; cut(TILE.HANG, hx + 0.004, hy + 0.004, hx + 0.496, hy + 0.496); gq(Pt(s1, ya, 0.04), Pt(s1, ya, E), Pt(s1, yb, E), Pt(s1, yb, 0.04), ux, 0, uz, TILE.HANG, 1, 1, 1); cut(TILE.HANG, hx + 0.004, hy + 0.004, hx + 0.496, hy + 0.496);
           gq(Pt(s0, ya, E), Pt(s1, ya, E), Pt(s1, yb, E), Pt(s0, yb, E), ox, 0, oz, TILE.EDGE, 0.2, 0.2, 0.22); gq(Pt(s0, yb, 0.04), Pt(s1, yb, 0.04), Pt(s1, yb, E), Pt(s0, yb, E), 0, 1, 0, TILE.EDGE, 0.2, 0.2, 0.22);
         }
         return;
@@ -486,10 +496,36 @@ export class Building {
         const yT = hgt + topExt;
         gq(Pt(a0, yT - 0.46, 0), Pt(a1, yT - 0.46, 0), Pt(a1, yT + 0.04, 0.26), Pt(a0, yT + 0.04, 0.26), ox, -0.5, oz, TILE.EXT, trim[0], trim[1], trim[2]); gq(Pt(a0, yT + 0.04, 0.26), Pt(a1, yT + 0.04, 0.26), Pt(a1, yT + 0.04, 0), Pt(a0, yT + 0.04, 0), 0, 1, 0, TILE.EDGE, 1, 1, 1);
       }
-      if (ty === T_CURT) return;
+      if (Y === 0 && (this.style === 'warehouse' || this.style === 'industrial') && hash3(hid + X * 3, Z * 5, axis + 9) < 0.34) {   /* CITY LIFE: roller doors, a lamp over them, a kick plate */
+        const u0 = a0 + 0.3, u1 = a1 - 0.3, y0 = fl + 0.02, y1 = fl + 2.5, S = [0.62, 0.64, 0.66], q = hash3(hid, X + 5, Z), T3 = q < 0.4 ? [0.3, 0.38, 0.36] : q < 0.7 ? [0.42, 0.2, 0.14] : S;
+        gq(Pt(u0, y0, 0.05), Pt(u1, y0, 0.05), Pt(u1, y1, 0.05), Pt(u0, y1, 0.05), ox, 0, oz, TILE.RAMP, T3[0], T3[1], T3[2]); gq(Pt(u0 - 0.12, y1, 0.16), Pt(u1 + 0.12, y1, 0.16), Pt(u1 + 0.12, y1 + 0.24, 0.16), Pt(u0 - 0.12, y1 + 0.24, 0.16), ox, 0, oz, TILE.EDGE, 0.3, 0.3, 0.32); gq(Pt(u0 - 0.12, y1, 0), Pt(u1 + 0.12, y1, 0), Pt(u1 + 0.12, y1, 0.16), Pt(u0 - 0.12, y1, 0.16), 0, -1, 0, TILE.EDGE, 0.14, 0.14, 0.15);
+        for (const [a, b] of [[u0 - 0.12, u0], [u1, u1 + 0.12]]) gq(Pt(a, y0, 0.12), Pt(b, y0, 0.12), Pt(b, y1, 0.12), Pt(a, y1, 0.12), ox, 0, oz, TILE.EDGE, 0.62, 0.48, 0.1);
+        const m = (a0 + a1) / 2; gq(Pt(m - 0.16, y1 + 0.3, 0.3), Pt(m + 0.16, y1 + 0.3, 0.3), Pt(m + 0.16, y1 + 0.42, 0.2), Pt(m - 0.16, y1 + 0.42, 0.2), ox, -0.3, oz, TILE.CROWN, 1, 0.94, 0.8); return;
+      }
+      if (ty === T_CURT) {   /* CITY LIFE: an office block is more than its grid: heavy corners, a ledge over the foot and round the plant floors, fins up some fronts */
+        const L = axis === 0 ? Z : X, has = (q) => (axis === 0 ? this.has(X, Y, q) : this.has(q, Y, Z)), top = hgt + topExt, r = trim[0] * 0.92, g = trim[1] * 0.92, bl = trim[2] * 0.92, glassy = this.facade === 'glassG' || this.facade === 'glassB', D = glassy ? 0.09 : 0.16, wd = glassy ? 0.2 : 0.46, cr = glassy ? 0.24 : r, cg = glassy ? 0.26 : g, cb = glassy ? 0.28 : bl;
+        const post = (u0, u1, d, R, G2, B) => { gq(Pt(u0, fl, d), Pt(u1, fl, d), Pt(u1, top, d), Pt(u0, top, d), ox, 0, oz, TILE.EXT, R, G2, B); gq(Pt(u0, fl, 0), Pt(u0, fl, d), Pt(u0, top, d), Pt(u0, top, 0), -ux, 0, -uz, TILE.EXT, R * 0.8, G2 * 0.8, B * 0.8); gq(Pt(u1, fl, 0), Pt(u1, fl, d), Pt(u1, top, d), Pt(u1, top, 0), ux, 0, uz, TILE.EXT, R * 0.8, G2 * 0.8, B * 0.8); };
+        if (!has(L - 1)) post(a0 - D, a0 + wd, D, cr, cg, cb); if (!has(L + 1)) post(a1 - wd, a1 + D, D, cr, cg, cb);
+        const fin = hash3(hid, 31, 2), sideF = axis * 2 + (outward > 0 ? 1 : 0); if (Y > 0 && fin < 0.42 && (fin < 0.2 || (sideF & 1) === (this.id & 1)) && L % (fin < 0.1 ? 1 : 2) === 0 && has(L - 1)) post(a0 - 0.07, a0 + 0.07, glassy ? 0.28 : 0.2, cr, cg, cb);
+        if (Y === 0 || this.plantFloor(Y) || this.plantFloor(Y + 1)) { const e = Y === 0 ? 0.42 : 0.22, y0 = hgt - (Y === 0 ? 0.34 : 0.16), q = has(L - 1) ? 0 : e, q1 = has(L + 1) ? 0 : e; gq(Pt(a0 - q, y0, e), Pt(a1 + q1, y0, e), Pt(a1 + q1, hgt, e), Pt(a0 - q, hgt, e), ox, 0, oz, TILE.EXT, cr, cg, cb); gq(Pt(a0 - q, hgt, 0), Pt(a1 + q1, hgt, 0), Pt(a1 + q1, hgt, e), Pt(a0 - q, hgt, e), 0, 1, 0, TILE.EDGE, 0.8, 0.8, 0.8); gq(Pt(a0 - q, y0, 0), Pt(a1 + q1, y0, 0), Pt(a1 + q1, y0, e), Pt(a0 - q, y0, e), 0, -1, 0, TILE.EXT, cr * 0.45, cg * 0.45, cb * 0.45); }
+        return;
+      }
       if (Y === 0 && this.ny >= 2 && this.style !== 'warehouse' && this.style !== 'industrial') {   // string course over the ground floor
         gq(Pt(a0, hgt - 0.16, 0), Pt(a1, hgt - 0.16, 0), Pt(a1, hgt, 0.15), Pt(a0, hgt, 0.15), ox, -0.6, oz, TILE.EXT, trim[0], trim[1], trim[2]); gq(Pt(a0, hgt, 0.15), Pt(a1, hgt, 0.15), Pt(a1, hgt + 0.1, 0), Pt(a0, hgt + 0.1, 0), ox, 0.8, oz, TILE.EXT, trim[0], trim[1], trim[2]);
       }
+      /* ---- CITY LIFE ---- brick tenements have iron fire stairs up one stack of windows; here and there an air conditioner hangs under a window, or a box of plants stands on the sill */
+      const side = axis * 2 + (outward > 0 ? 1 : 0), along = axis === 0 ? Z : X, nAl = axis === 0 ? nz : nx;
+      if (fireCol >= 0 && side === fireCol && Y >= 1 && along === (nAl >> 1) - (nAl > 4 ? 1 : 0) && ty !== T_CURT) {
+        const u0 = a0 + 0.1, u1 = a1 - 0.1, D = 1.15, y1 = fl + 0.12, yr = fl + 1.05, k = 0.62; gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, D), Pt(u0, y1, D), 0, 1, 0, TILE.RAIL, 0.5, 0.42, 0.36); gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, D), Pt(u0, y1, D), 0, -1, 0, TILE.RAIL, 0.3, 0.26, 0.22);
+        const bar = (ua, ub, da, db, ya, yb, hx, hz) => { gq(Pt(ua, ya, da), Pt(ub, ya, db), Pt(ub, yb, db), Pt(ua, yb, da), hx, 0, hz, TILE.EDGE, 0.16, 0.13, 0.12); gq(Pt(ua, ya, da), Pt(ub, ya, db), Pt(ub, yb, db), Pt(ua, yb, da), -hx, 0, -hz, TILE.EDGE, 0.1, 0.09, 0.08); };
+        for (const y of [yr, fl + 0.6]) { bar(u0, u1, D, D, y, y + 0.05, ox, oz); bar(u0, u0, 0, D, y, y + 0.05, -ux, -uz); bar(u1, u1, 0, D, y, y + 0.05, ux, uz); } for (let j = 0; j <= 4; j++) { const u = u0 + (u1 - u0) * j / 4; bar(u - 0.02, u + 0.02, D, D, y1, yr, ox, oz); }
+        if (Y + 1 < this.ny) { const fw = Y & 1, ua = fw ? u1 - 0.35 : u0 + 0.35, ub = fw ? u0 + 0.9 : u1 - 0.9, d0 = 0.45, d1 = 1.0; gq(Pt(ua, y1, d0), Pt(ua, y1, d1), Pt(ub, y1 + FH, d1), Pt(ub, y1 + FH, d0), 0, 1, 0, TILE.RAIL, 0.55, 0.46, 0.4); gq(Pt(ua, y1, d0), Pt(ua, y1, d1), Pt(ub, y1 + FH, d1), Pt(ub, y1 + FH, d0), 0, -1, 0, TILE.RAIL, 0.35, 0.3, 0.26); gq(Pt(ua, y1 + 0.85, d1), Pt(ub, y1 + FH + 0.85, d1), Pt(ub, y1 + FH + 0.9, d1), Pt(ua, y1 + 0.9, d1), ox, 0, oz, TILE.EDGE, 0.16, 0.13, 0.12); }
+        return;
+      }
+      if (ty === T_WIN && !this.crown && (this.style === 'apartment' || this.style === 'shop' || this.style === 'house')) { const hq = hash3(hid + along * 3, Y * 7 + 2, side + 5), m = (a0 + a1) / 2;
+        const bx = (u0, u1, y0, y1, d, tile, r, g, b) => { gq(Pt(u0, y0, d), Pt(u1, y0, d), Pt(u1, y1, d), Pt(u0, y1, d), ox, 0, oz, tile, r, g, b); gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, d), Pt(u0, y1, d), 0, 1, 0, TILE.EDGE, r, g, b); gq(Pt(u0, y0, 0), Pt(u0, y0, d), Pt(u0, y1, d), Pt(u0, y1, 0), -ux, 0, -uz, TILE.EDGE, r * 0.8, g * 0.8, b * 0.8); gq(Pt(u1, y0, 0), Pt(u1, y0, d), Pt(u1, y1, d), Pt(u1, y1, 0), ux, 0, uz, TILE.EDGE, r * 0.8, g * 0.8, b * 0.8); };
+        if (hq < 0.14 && Y >= 1 && this.style !== 'house') { bx(m - 0.42, m + 0.42, fl + 0.2, fl + 0.62, 0.36, TILE.HVAC, 0.8, 0.8, 0.77); return; }
+        if (hq > 0.84) { bx(m - 0.62, m + 0.62, fl + 0.5, fl + 0.68, 0.24, TILE.SIDING, 0.34, 0.2, 0.13); gq(Pt(m - 0.6, fl + 0.68, 0.12), Pt(m + 0.6, fl + 0.68, 0.12), Pt(m + 0.56, fl + 0.9, 0.18), Pt(m - 0.56, fl + 0.9, 0.18), ox, 0.4, oz, TILE.CARPET, hq > 0.92 ? 0.5 : 0.16, hq > 0.92 ? 0.13 : 0.3, 0.12); } }
       if (ty === T_WIN && this.style === 'apartment' && Y >= 1 && Y <= 6 && hash3(this.id + 11, axis === 0 ? Z : X, axis * 2 + (outward > 0 ? 1 : 0)) < 0.3) {   // balcony stacks
         const u0 = a0 + 0.28, u1 = a1 - 0.28, D = 0.95, y0 = fl + 0.02, y1 = fl + 0.15, yr = fl + 1.08;
         gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, D), Pt(u0, y1, D), 0, 1, 0, TILE.CONC, 0.82, 0.82, 0.8); gq(Pt(u0, y0, 0), Pt(u1, y0, 0), Pt(u1, y0, D), Pt(u0, y0, D), 0, -1, 0, TILE.CONC, 0.5, 0.5, 0.5);
@@ -544,7 +580,7 @@ export class Building {
       if (ty === T_DOOR) return;
       const lit = hash3(this.id * 31 + X, Y * 17 + Z, axis) < lit0 ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
       let tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
-      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
+      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) { tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; if (Y === 0) tile = hash3(this.id, 3, 1) < lit0 + 0.3 ? TILE.LOBBY_L : TILE.LOBBY; else if (this.plantFloor(Y)) tile = TILE.LOUV; } else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
       else if (ty === T_SOLID && (this.style === 'warehouse' || this.style === 'industrial')) tile = TILE.SIDING;
       if (ty === T_CURT) { r = wallC[0] * 0.35 + 0.65; g = wallC[1] * 0.35 + 0.65; b = wallC[2] * 0.35 + 0.65; }
       if (Y >= crownY && (ty === T_CURT || ty === T_WIN)) { tile = TILE.CROWN; r = g = b = 1; }   // lit glass crown of a landmark tower
@@ -644,17 +680,18 @@ export class Building {
     const t0 = c * CELL, t1 = (c + 1) * CELL, h0 = h(t0), h1 = h(t1);
     const a0 = (along === 0 ? cx : cz) * CELL, a1 = a0 + CELL; const ox = this.x0, oz = this.z0;
     const slope = rh / span; const nl = Math.hypot(slope, 1); const col = [roofC[0], roofC[1], roofC[2]], wc = [wallC[0], wallC[1], wallC[2]];
+    const gab = (FACADE[this.facade] || FACADE.concrete).plain;   /* CITY LIFE: the gable is clad like the walls */
     const rising = t1 <= span + 1e-6; const sg = rising ? -slope / nl : slope / nl;
     if (along === 0) { // ridge along X, slope along Z
       const A = ox + a0, B = ox + a1, Z0 = oz + t0, Z1 = oz + t1;
       quad([A, top + h1, Z1], [B, top + h1, Z1], [B, top + h0, Z0], [A, top + h0, Z0], 0, 1 / nl, sg, TILE.SHINGLE, col);
-      if (cx === 0) quad([A, top, Z0], [A, top, Z1], [A, top + h1, Z1], [A, top + h0, Z0], -1, 0, 0, TILE.EXT, wc);
-      if (cx === this.nx - 1) quad([B, top, Z1], [B, top, Z0], [B, top + h0, Z0], [B, top + h1, Z1], 1, 0, 0, TILE.EXT, wc);
+      if (cx === 0) quad([A, top, Z0], [A, top, Z1], [A, top + h1, Z1], [A, top + h0, Z0], -1, 0, 0, gab, wc);
+      if (cx === this.nx - 1) quad([B, top, Z1], [B, top, Z0], [B, top + h0, Z0], [B, top + h1, Z1], 1, 0, 0, gab, wc);
     } else { // ridge along Z, slope along X
       const A = oz + a0, B = oz + a1, X0 = ox + t0, X1 = ox + t1;
       quad([X1, top + h1, B], [X1, top + h1, A], [X0, top + h0, A], [X0, top + h0, B], sg, 1 / nl, 0, TILE.SHINGLE, col);
-      if (cz === 0) quad([X1, top, A], [X0, top, A], [X0, top + h0, A], [X1, top + h1, A], 0, 0, -1, TILE.EXT, wc);
-      if (cz === this.nz - 1) quad([X0, top, B], [X1, top, B], [X1, top + h1, B], [X0, top + h0, B], 0, 0, 1, TILE.EXT, wc);
+      if (cz === 0) quad([X1, top, A], [X0, top, A], [X0, top + h0, A], [X1, top + h1, A], 0, 0, -1, gab, wc);
+      if (cz === this.nz - 1) quad([X0, top, B], [X1, top, B], [X1, top + h1, B], [X0, top + h0, B], 0, 0, 1, gab, wc);
     }
   }
   toGeometry(d) {
@@ -669,6 +706,6 @@ export class Building {
 // ---- MODELS ---- decoration level of the building meshes: 0 none (phones / low tier), 1 roofs only (miniature islands), 2 full. Building.decor overrides it per building.
 // Every decoration quad is emitted by meshRange() while it meshes the cell that carries it, so a cut, a bite or a collapse that removes the cell re-meshes the section without it.
 export const DECOR_LV = LO ? 0 : 2;
-const AWN_COLS = [[0.78, 0.16, 0.13], [0.12, 0.42, 0.26], [0.13, 0.25, 0.55], [0.85, 0.62, 0.12], [0.5, 0.14, 0.3], [0.1, 0.45, 0.5], [0.82, 0.38, 0.1], [0.25, 0.25, 0.28]];
+const AWN_COLS = [[0.42, 0.07, 0.055], [0.06, 0.2, 0.12], [0.06, 0.12, 0.26], [0.5, 0.33, 0.1], [0.24, 0.07, 0.12], [0.07, 0.2, 0.22], [0.4, 0.17, 0.06], [0.13, 0.13, 0.14]];
 // ---- CITY ---- optional hooks installed by Entities (lazy furnishing of exposed floors): expose(b, section) after a section is opened, beforeEat(b, y0, y1) before an eat removes cells
 Building.hooks = { expose: null, beforeEat: null };

@@ -15,6 +15,7 @@ import { bendable } from './bend.js';
 import { LO } from './model_fx.js';
 import { SEA } from './world.js';
 import { eatHeal } from './combat_core.js';
+import { seaUni, SEA_VDEF, SEA_VERT, SEA_FDEF, SEA_FRAG, seaHit, seaBurn, seaTick, seaReset, seaK, seaPiece, seaBite, seaLost } from './body_sea.js';   /* BODY: they lose pieces, and take some */
 import { clamp, damp, smoothstep, angDiff, TAU } from './util.js';
 
 export const MAXN = LO ? 2 : 3, START_T = 40, FIRST_T = 10, REST_T = 25;
@@ -31,12 +32,12 @@ export const LV = {
 };
 
 // ------------------------------------------------------------------------------------------------ the look
-const LVH = 'attribute vec4 aLv; uniform vec4 uSw; uniform vec4 uJaw; uniform vec4 uBd; uniform vec4 uArm; uniform float uGl; varying vec3 vLvP; varying float vLvJ;\n';
+const LVH = SEA_VDEF + 'attribute vec4 aLv; uniform vec4 uSw; uniform vec4 uJaw; uniform vec4 uBd; uniform vec4 uArm; uniform float uGl; varying vec3 vLvP; varying float vLvJ;\n';
 const LVB = `
-vLvP = position; vLvJ = aLv.x; {
+vLvP = position; vLvJ = aLv.x; ${SEA_VERT} {
   float jw = aLv.x;
   if ( jw != 0.0 ) { float ja = jw > 0.0 ? uJaw.x * jw : uJaw.x * 0.34 * jw, jc = cos( ja ), js = sin( ja ); vec2 jd = transformed.yz - uJaw.yz; transformed.yz = uJaw.yz + vec2( jd.x * jc - jd.y * js, jd.x * js + jd.y * jc ); }
-  if ( aLv.w > 0.5 ) { float s = aLv.y; vec2 dr = vec2( cos( aLv.z ), sin( aLv.z ) ), pr = vec2( -dr.y, dr.x ); float tn = aLv.w > 1.5 ? 1.0 : 0.0, fl = uArm.x * mix( 1.0, 0.45, tn );
+  if ( aLv.w > 0.5 ) { float s = lvS; vec2 dr = vec2( cos( aLv.z ), sin( aLv.z ) ), pr = vec2( -dr.y, dr.x ); float tn = aLv.w > 1.5 ? 1.0 : 0.0, fl = uArm.x * mix( 1.0, 0.45, tn );
     transformed.xy += dr * fl * 0.34 * sin( min( s * 2.6, 2.6 ) ) * ( 0.6 + 0.4 * s ) + ( pr * sin( uT * 1.7 - s * 6.5 + aLv.z * 2.0 ) + dr * 0.7 * sin( uT * 1.3 - s * 5.0 + aLv.z * 3.7 ) ) * 0.03 * s * ( 1.0 - 0.6 * uArm.z );
     transformed.xy -= dr * uArm.z * 0.05 * s * ( 1.0 - s ) * 4.0 * ( 1.0 - tn );
     transformed.z += uArm.y * s * mix( 0.12, 1.0, tn ) - max( fl, 0.0 ) * 0.16 * s * s; }
@@ -45,7 +46,7 @@ vLvP = position; vLvJ = aLv.x; {
   if ( uArm.w > 0.0 && aLv.w < 0.5 && transformed.z < -0.1 ) transformed.xy *= 1.0 + 0.07 * uArm.w * sin( uT * 2.2 ) * smoothstep( -0.1, -0.22, transformed.z );
 }
 `;
-const LVN = `
+const LVN = SEA_FDEF + `
 varying vec3 vLvP; varying float vLvJ; uniform vec4 uSkin; uniform float uLvF; uniform float uHurt;
 float lh( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
 float ln( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( lh( i ), lh( i + vec3( 1, 0, 0 ) ), f.x ), mix( lh( i + vec3( 0, 1, 0 ) ), lh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( lh( i + vec3( 0, 0, 1 ) ), lh( i + vec3( 1, 0, 1 ) ), f.x ), mix( lh( i + vec3( 0, 1, 1 ) ), lh( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
@@ -60,7 +61,7 @@ const LVC = `
   if ( vLvJ < 0.5 ) sc = max( lvScar( vLvP, 1.0, uSkin.y, 3.0 ), 0.8 * lvScar( vLvP, 2.3, uSkin.y * 0.8, 11.0 ) ); if ( uSkin.z > 0.0 && vLvP.z > 0.05 ) sc = max( sc, 0.8 * lvRing( vLvP, 3.4, uSkin.z ) );
 #endif
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.5 + vec3( 0.34, 0.33, 0.33 ), sc * 0.75 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.5, 0.05, 0.04 ), uHurt * 0.7 ); }
-`;
+` + SEA_FRAG;
 const LVB2 = `
 #ifndef SL_LO
 { vec3 lq = vLvP * uSkin.x * vec3( 95.0, 95.0, 48.0 ); vec3 nn = vec3( ln( lq ), ln( lq + 17.0 ), ln( lq + 41.0 ) ) - 0.5, lw = vLvP * uSkin.x * vec3( 26.0, 26.0, 10.0 ); normal = normalize( normal + uSkin.w * ( nn * 0.55 + 0.8 * ( vec3( ln( lw ), ln( lw + 9.0 ), ln( lw + 23.0 ) ) - 0.5 ) ) ); }
@@ -75,12 +76,12 @@ const swap = (s, a, b) => { if (!s.includes(a)) console.warn('leviathan shader',
 function lvCompile(sh) {
   slCompile(sh); const V = this.userData.lv; for (const k in V) sh.uniforms[k] = V[k];
   sh.vertexShader = swap(swap(sh.vertexShader, '#include <common>', '#include <common>\n' + LVH), '#include <begin_vertex>', '#include <begin_vertex>\n' + LVB).replace('vSlG = aFx.x;', 'vSlG = aFx.x * uGl;');
-  sh.fragmentShader = swap(swap(swap(swap(sh.fragmentShader, '#include <common>', '#include <common>\n' + LVN), '#include <color_fragment>', '#include <color_fragment>\n' + LVC), '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + LVB2), '#include <fog_fragment>', FOGF);
+  sh.fragmentShader = swap(swap(swap(swap(sh.fragmentShader, '#include <common>', '#include <common>\n' + LVN), '#include <color_fragment>', '#include <color_fragment>\n' + LVC), '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + LVB2 + '\ntotalEmissiveRadiance += lvE;\n'), '#include <fog_fragment>', FOGF);
 }
 function lvMat() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { SL: 1, LVBODY: 1 }; if (LO) m.defines.SL_LO = 1;
-  m.userData.lv = { uSw: { value: new THREE.Vector4() }, uJaw: { value: new THREE.Vector4() }, uBd: { value: new THREE.Vector4() }, uArm: { value: new THREE.Vector4() }, uGl: { value: 1 }, uSkin: { value: new THREE.Vector4(1, 0.2, 0, 0.5) }, uLvF: { value: 0.7 }, uHurt: { value: 0 } };
-  m.onBeforeCompile = lvCompile; m.customProgramCacheKey = () => 'lvbody'; bendable(m); return m;
+  m.userData.lv = { uSw: { value: new THREE.Vector4() }, uJaw: { value: new THREE.Vector4() }, uBd: { value: new THREE.Vector4() }, uArm: { value: new THREE.Vector4() }, uGl: { value: 1 }, uSkin: { value: new THREE.Vector4(1, 0.2, 0, 0.5) }, uLvF: { value: 0.7 }, uHurt: { value: 0 }, ...seaUni() };
+  m.onBeforeCompile = lvCompile; m.customProgramCacheKey = () => 'lvbody2'; bendable(m); return m;
 }
 const SKIN = { bull: [1, 0.1, 0, 0.35], tiger: [1, 0.12, 0, 0.35], white: [1, 0.22, 0, 0.35], mega: [1.6, 0.34, 0, 0.6], whale: [2.2, 0.42, 0.3, 0.95], squid: [2, 0.12, 0, 0.5], gape: [2.6, 0.2, 0, 0.9] };
 // the dark shape on the water: a ribbon with the body's outline. It rides the swell with the water sheet (js/world.js WATER_VERT) and fades out at its rim
@@ -97,25 +98,35 @@ function ribbon(W) {
 }
 
 // ------------------------------------------------------------------------------------------------ the hunters
-const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 let NID = 1;
 export class Leviathans {
   constructor(sl) {
     this.sl = sl; this.g = sl.g; this.grp = new THREE.Group(); this.grp.name = 'leviathans'; sl.grp.add(this.grp); this.list = []; this.world = null; this.u = 1; this.swimT = 0; this.spawnT = 6; this.callT = 12; this.log = []; this.stat = { spawned: 0, warned: 0, attacks: 0, hits: 0, grabs: 0, broke: 0, fled: 0, beaten: 0, eaten: 0, hurt: 0 }; this.seen = new Set();
     this.slots = []; for (let i = 0; i < MAXN; i++) { const mat = lvMat(), mesh = new THREE.Mesh(shape(i === 1 ? 'whale' : i === 2 ? 'squid' : 'white').geo, mat); mesh.frustumCulled = false; mesh.name = 'leviathan'; this.grp.add(mesh); this.slots.push({ mat, mesh, rib: null, b: null }); }
+    { const mat = lvMat(), mesh = new THREE.Mesh(this.slots[0].mesh.geometry, mat); mesh.frustumCulled = false; mesh.name = 'leviathan_piece'; mesh.visible = false; this.grp.add(mesh); this.off = { mesh, mat, t: 0, on: false, m: null, geo: null }; }   /* BODY: the piece that came off (one at a time) */
     this.ribs(this.g.world || {}); this.warm = true; this.arrowEl = null;
   }
   /** the ribbons share the water sheet's own uniforms. The materials stay (a new one would link its program again in the middle of a match) */
   ribs(W) { const w = W.waterMat && W.waterMat.uniforms; for (const s of this.slots) { if (!s.rib) { s.rib = ribbon(W); this.grp.add(s.rib); } else if (w) for (const k of ['uTime', 'uAmp', 'uVA', 'uVB', 'uMix', 'uFogDen']) if (w[k]) s.rib.material.uniforms[k] = w[k]; } }
-  dispose() { for (const s of this.slots) { s.mat.dispose(); s.rib.geometry.dispose(); s.rib.material.dispose(); } this.list.length = 0; if (this.grp.parent) this.grp.parent.remove(this.grp); if (this.arrowEl) this.arrowEl.remove(); this.arrowEl = null; }
+  dispose() { this.off.mat.dispose(); if (this.off.geo) this.off.geo.dispose(); for (const s of this.slots) { s.mat.dispose(); s.rib.geometry.dispose(); s.rib.material.dispose(); } this.list.length = 0; if (this.grp.parent) this.grp.parent.remove(this.grp); if (this.arrowEl) this.arrowEl.remove(); this.arrowEl = null; }
   /** a new world: the hunters round the hero come along into the sea world the city becomes (same place, K times smaller numbers), otherwise the sea starts empty */
-  setWorld(w, u) {
+  setWorld(w, u) { this.off.on = false; this.off.mesh.visible = false;
     const old = this.world, K = u / this.u; this.world = w; this.u = u; this.ribs(w || {});
     if (old && w && old.far && w.near && w.near.far === old.far) { for (const b of this.list) { b.x *= K; b.y *= K; b.z *= K; b.v *= K; b.L *= K; b.wp = null; if (b.L0) b.L0 *= K; if (b.far) { b.far *= K; b.gone0 *= K; b.vr *= K; } b.hx = b.x; b.hz = b.z; } return; }
     this.clear();
   }
   clear() { for (const b of this.list) this.drop(b); this.list.length = 0; for (const s of this.slots) { s.b = null; s.mesh.visible = s.rib.visible = false; } this.swimT = 0; this.spawnT = 6; }
-  drop(b) { if (b.slot) { b.slot.mesh.visible = b.slot.rib.visible = false; b.slot.b = null; b.slot = null; } if (b.held) this.release(b, false); }
+  /** BODY: a torn fluke, flipper or arm: in the biter's jaws and down, or it sinks away */
+  pieceOff(b, k, m) {
+    const o = this.off, g = seaPiece(b, k, b.sh.geo); if (!g || !b.slot) return; if (o.geo) o.geo.dispose(); o.geo = g; o.mesh.geometry = g; o.on = true; o.t = 0; o.L = b.L; o.m = m && !m.isRemote && 9 * m.R > 0.35 * b.L ? m : null; const s = b.slot.mat.userData.lv, d = o.mat.userData.lv; for (const q of ['uSw', 'uJaw', 'uBd', 'uArm', 'uSkin']) d[q].value.copy(s[q].value); d.uGl.value = 0; d.uLvF.value = s.uLvF.value; seaReset(d); o.mesh.position.copy(b.slot.mesh.position); o.mesh.quaternion.copy(b.slot.mesh.quaternion); o.mesh.scale.setScalar(b.L); o.mesh.visible = true; o.mass = this.bulk(b, m || this.g.player) * k.d.mass; o.vy = -0.02 * b.L; { const f = k.id === 'tail' ? -1 : k.id.startsWith('arm') ? 1 : 0, sd = k.id === 'finL' ? 1 : k.id === 'finR' ? -1 : 0; o.dx = Math.sin(b.yaw) * f + Math.cos(b.yaw) * sd; o.dz = Math.cos(b.yaw) * f - Math.sin(b.yaw) * sd; }   /* it drifts away from the stump */
+  }
+  pieceTick(dt) {
+    const o = this.off, M = o.mesh; if (!o.on) return; o.t += dt; if (o.t > (o.m ? 1.6 : 20)) { if (o.m && o.m.alive) { o.m.gain(o.mass, 'life', 1, null); eatHeal(o.m, o.mass); this.g.sfx('gulp', o.m.x, o.m.z, 0.9, o.m.R); } o.on = false; M.visible = false; return; }
+    if (o.m) { const c = o.geo.userData.c, k = o.L * (1 - 0.85 * smoothstep(0.9, 1.6, o.t)), q = 1 - Math.exp(-10 * dt); _v.copy(c).applyQuaternion(M.quaternion).multiplyScalar(k); M.scale.setScalar(k); _v2.set(o.m.mouthPos.x, o.m.mouthPos.y + 0.05 * o.m.R * Math.sin(o.t * 14), o.m.mouthPos.z).sub(_v); M.position.lerp(_v2, q); }
+    else { o.vy = damp(o.vy, -0.05 * o.L, 0.6, dt); const kv = o.L * dt * 0.16 * Math.exp(-0.8 * o.t); M.position.y += o.vy * dt; M.position.x += o.dx * kv; M.position.z += o.dz * kv; M.rotateX(0.35 * dt); M.rotateZ(0.2 * dt); if (o.t > 18) M.scale.setScalar(o.L * Math.max(0.01, 1 - (o.t - 18) / 2)); }
+  }
+  drop(b) { if (b.slot) seaReset(b.slot.mat.userData.lv); if (b.slot) { b.slot.mesh.visible = b.slot.rib.visible = false; b.slot.b = null; b.slot = null; } if (b.held) this.release(b, false); }
   /** may there be hunters in this session at all? Not behind the title screen, not for people, not in the two story chapters that are staged on their own (the hospital, the hunt in the deep) */
   allowed() { const g = this.g, c = g.cfg || {}, id = g.story && (g.story.id || (g.story.ch && g.story.ch.id)); return !c.attract && !g.attract && c.mode !== 'survival' && !c.coop && !c.deep && !(g.story && g.story.deep) && id !== 'deep' && id !== 'spawn' && !c.noHunters && (g.tier | 0) <= 2; }
   busy() { const g = this.g; return !!(g.cine && g.cine.active) || g.ended || (g.scale && g.scale.cin); }
@@ -131,7 +142,7 @@ export class Leviathans {
     for (let i = 0; i < 14 && !ok; i++) { const a = Math.random() * TAU; x = P.x + Math.cos(a) * D; z = P.z + Math.sin(a) * D; ok = this.floor(x, z) > Math.max(this.needs(S, L / u) * 0.6, 0.45 * L / u) && !(this.world.limit && Math.hypot(x, z) > this.world.limit * 0.97); } if (!ok) return null;
     const F = this.floor(x, z) * u, y = clamp(o.y ?? P.y - (S.big ? 0.8 : 0.3) * L, -F + 0.2 * L, -0.14 * L), sh = shape(id);
     const b = { id: NID++, k: id, S, L, x, y, z, hx: x, hz: z, yaw: Math.atan2(P.x - x, P.z - z), pitch: 0, roll: 0, yr: 0, pr: 0, v: 0.3 * L, hp: 1, st: 'roam', t: 0, cool: 3 + 3 * Math.random(), n: 0, hits: 0, ph: Math.random() * 9, jaw: 0, jawT: 0, fl: 0, reach: 0, glow: 1, hurt: 0, fade: o.fade ?? 0, side: Math.random() < 0.5 ? 1 : -1, tgt: null, slot, sh, warned: false, chew: 0, bend: 0, bendP: 0, wob: Math.random() * 9 };
-    slot.b = b; slot.mesh.geometry = sh.geo; const k = slot.mat.userData.lv; k.uSkin.value.set(...SKIN[id]); slot.mesh.visible = true; this.list.push(b); this.stat.spawned++; this.log.push([+g.t.toFixed(1), 'spawn', id, Math.round(L / u)]); return b;
+    slot.b = b; slot.mesh.geometry = sh.geo; const k = slot.mat.userData.lv; seaReset(k); b.lvBurn = (src, hit, dir, rad, dt, power) => { if (b.st !== 'gulp') seaBurn(this, b, src || P, hit, rad, dt, power); }; k.uSkin.value.set(...SKIN[id]); slot.mesh.visible = true; this.list.push(b); this.stat.spawned++; this.log.push([+g.t.toFixed(1), 'spawn', id, Math.round(L / u)]); return b;
   }
   say(title, sub, cls = 'swallow') { const h = this.g.hud; if (h && h.toast) h.toast(title, sub, cls); }
   snd(name, x, z, vol, rate = 1, dur = 0, carry = 3) { const a = this.g.audio; try { if (a && a.sample && a.smp && a.smp[name]) return a.sample(name, x, z, vol, rate, 0, dur, carry); } catch (e) { /* no sound */ } return null; }
@@ -145,12 +156,12 @@ export class Leviathans {
     return this.floor(m.x, m.z) > 0.75 * this.needs(S, b.L / this.u);
   }
   mayAttack(b, m) {
-    const g = this.g; if (this.busy() || !(g.t > START_T || this.force) || m.downed > 0 || (m._lvRest || 0) > g.t || m.invuln > 0) return false; if (m === g.player && this.swimT < FIRST_T && !this.force) return false;
+    const g = this.g; if (!m /* its prey has just died or gone: the whole game step threw here, frame after frame */ || this.busy() || !(g.t > START_T || this.force) || m.downed > 0 || (m._lvRest || 0) > g.t || m.invuln > 0) return false; if (m === g.player && this.swimT < FIRST_T && !this.force) return false;
     let n = 0; for (const o of this.list) if (o !== b && (o.st === 'stalk' || o.st === 'tell' || o.st === 'rush' || o.st === 'grab')) n++; return n < (m.R / this.u < 1.3 || LO ? 1 : 2);
   }
   // ---------------------------------------------------------------- per frame
   tick(dt) {
-    const g = this.g, P = g.player; if (this.warm) { this.warm = false; for (const s of this.slots) s.mesh.visible = s.rib.visible = false; }
+    const g = this.g, P = g.player; if (this.warm) { this.warm = false; for (const s of this.slots) s.mesh.visible = s.rib.visible = false; } this.pieceTick(dt);
     if (!P || !this.world) return; if (this.world !== this.sl.world) return; if (!this.allowed()) { if (this.list.length) this.clear(); this.arrow(null); return; }
     if (g.state !== 'play') return;
     const sw = P.swim, at = sw && (sw.on || sw.br || sw.lunging) && P.alive; this.swimT = at ? this.swimT + dt : Math.max(0, this.swimT - 2 * dt);
@@ -170,7 +181,7 @@ export class Leviathans {
   }
   go(b, st) { b.st = st; b.t = 0; }
   /** steer toward (x, y, z) at speed v */
-  steer(b, x, y, z, v, dt, k = 1) {
+  steer(b, x, y, z, v, dt, k = 1) { if (b.bd) { v *= seaK(b, 'swim'); k *= seaK(b, 'turn'); }
     const dx = x - b.x, dy = y - b.y, dz = z - b.z, h = Math.hypot(dx, dz), rate = clamp(1.5 * Math.max(b.v, 0.3 * b.L) / b.L, 0.35, 2.4) * k, dy1 = h > 0.05 * b.L ? clamp(angDiff(b.yaw, Math.atan2(dx, dz)) * 2.2, -rate, rate) : 0; b.yr = damp(b.yr, dy1, 6, dt); b.yaw += b.yr * dt;
     const pt = clamp(Math.atan2(dy, Math.max(h, 0.15 * b.L)), -1.25, 1.25), pr = clamp((pt - b.pitch) * 2.5, -rate, rate); b.pr = damp(b.pr, pr, 6, dt); b.pitch += b.pr * dt; b.v = damp(b.v, v, v > b.v ? 2.6 : 1.5, dt);
   }
@@ -196,7 +207,7 @@ export class Leviathans {
         this.steer(b, tx, ty, tz, 0.12 * L, dt, 3.6); b.jawT = 0.55 * smoothstep(0.25, 0.9, b.t / T); b.flT = 0.75 * smoothstep(0.1, 0.8, b.t / T); if (b.k === 'gape') glow = b.t < 0.5 * T ? 1 - 2 * b.t / T : Math.floor(b.t * 14) % 3 === 0 ? 2.4 : 0;
         if (b.t > T) { const lead = 0.22, dx = tx + (m ? m.vx : 0) * lead - b.x, dy = ty - b.y, dz = tz + (m ? m.vz : 0) * lead - b.z; if (Math.max(Math.abs(angDiff(b.yaw, Math.atan2(dx, dz))), Math.abs(b.pitch - clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.25, 1.25))) > 0.16 && b.t < T + 1.5) break; this.go(b, 'rush'); b.far = Math.hypot(dx, dy, dz) + 0.9 * L; b.gone0 = 0; b.vr = Math.max(2 * base, 1.35 * mv, 0.7 * L); b.n++; this.stat.attacks++; g.sfx('dash', b.x, b.z, 0.9, Math.max(1, L / 6)); } break; }
       case 'rush': {
-        const free = b.gone0 < 0.3 * b.far && d > 0.55 * L; if (free) this.steer(b, tx, ty, tz, b.vr, dt, 0.7); else { b.yr = damp(b.yr, 0, 5, dt); b.pr = damp(b.pr, 0, 5, dt); } b.v = damp(b.v, b.vr, 5, dt); b.gone0 += b.v * dt; b.jawT = d < 1.1 * L + 2 * tR ? 1 : 0.6; b.flT = d < 1.2 * L ? 1 : 0.6; b.reT = S.grab ? 0.42 * smoothstep(1.5 * L, 0.7 * L, d) : 0; if (b.k === 'gape') glow = 0;
+        const free = b.gone0 < 0.3 * b.far && d > 0.55 * L; if (free) this.steer(b, tx, ty, tz, b.vr, dt, 0.7); else { b.yr = damp(b.yr, 0, 5, dt); b.pr = damp(b.pr, 0, 5, dt); } b.v = damp(b.v, b.vr * seaK(b, 'swim'), 5, dt); b.gone0 += b.v * dt; b.jawT = d < 1.1 * L + 2 * tR ? 1 : 0.6; b.flT = d < 1.2 * L ? 1 : 0.6; b.reT = S.grab ? 0.42 * smoothstep(1.5 * L, 0.7 * L, d) : 0; if (b.k === 'gape') glow = 0;
         if (m) { const c = Math.cos(b.pitch), q = S.grab ? 0.5 : 0.42, mx = b.x + Math.sin(b.yaw) * c * q * L, my = b.y + Math.sin(b.pitch) * q * L, mz = b.z + Math.cos(b.yaw) * c * q * L, dm = Math.hypot(tx - mx, ty - my, tz - mz); if (dm < (S.grab ? 0.17 : 0.075) * L + 0.8 * tR && this.hunted(m, b)) { this.strike(b, m); break; } }
         if (b.gone0 > b.far) { this.go(b, 'pass'); b.miss = true; } break; }
       case 'grab': return this.hold(b, dt);
@@ -228,8 +239,8 @@ export class Leviathans {
   /** the bite lands */
   strike(b, m) {
     const g = this.g, S = b.S, P = g.player, R = m.R; this.stat.hits++; b.hits++;
-    if (S.grab) { this.go(b, 'grab'); b.held = m; b.tgt = m; b.str = 0; b.need = m === P ? 4 : 99; b.tick = 0.6; b.max = m === P ? 4.6 : 2.6; b.act = this.acts(m); this.stat.grabs++; m._lvHeld = b; g.sfx('grab', m.x, m.z, 1, R); if (m === P) this.say('IT HAS YOU', 'Bite, dash, stomp or whirl to tear loose', 'swallow'); if (m === P && g.fx) g.fx.addShake(0.8); return; }
-    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); this.wound(b, m, S.dmg * (b.k === 'bull' ? clamp(0.55 + 0.5 * b.L / this.u / 3.2, 0.6, 1) : 1), fx, fz); const kb = clamp(0.5 * b.v, 1.5 * R, 7 * R); m.kx += fx * kb; m.kz += fz * kb; if (m.swim) { m.swim.vyS = (m.swim.vyS || 0) + clamp(Math.sin(b.pitch) * b.v * 0.5, -3 * R, 3 * R); }
+    if (S.grab) { this.go(b, 'grab'); b.held = m; b.tgt = m; b.str = 0; b.need = (m === P ? 4 : 99) * seaK(b, 'grip'); b.tick = 0.6; b.max = m === P ? 4.6 : 2.6; b.act = this.acts(m); this.stat.grabs++; m._lvHeld = b; g.sfx('grab', m.x, m.z, 1, R); if (m === P) this.say('IT HAS YOU', 'Bite, dash, stomp or whirl to tear loose', 'swallow'); if (m === P && g.fx) g.fx.addShake(0.8); return; }
+    const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); this.wound(b, m, S.dmg * (b.k === 'bull' ? clamp(0.55 + 0.5 * b.L / this.u / 3.2, 0.6, 1) : 1), fx, fz); { const c = Math.cos(b.pitch); if (!g.net && !g.coop) seaBite(g, m, b.x + Math.sin(b.yaw) * c * 0.42 * b.L, b.y + Math.sin(b.pitch) * 0.42 * b.L, b.z + Math.cos(b.yaw) * c * 0.42 * b.L, b.L, S.name); }   /* BODY: a piece, sometimes a leg */ const kb = clamp(0.5 * b.v, 1.5 * R, 7 * R); m.kx += fx * kb; m.kz += fz * kb; if (m.swim) { m.swim.vyS = (m.swim.vyS || 0) + clamp(Math.sin(b.pitch) * b.v * 0.5, -3 * R, 3 * R); }
     if (!(m.downed > 0)) m.stunFor(S.big ? 0.7 : 0.4); this.bub(b, 0.42, Math.max(R, 0.08 * b.L), 16); g.sfx('chomp', m.x, m.z, 1, Math.max(R, b.L / 10)); if (g.waterfx && m.y > -2.5 * R) g.waterfx.splash(m.x, m.z, Math.max(R, 0.1 * b.L), 1.1); if (m === P && g.fx) g.fx.addShake(S.big ? 1 : 0.6); b.jaw = 0.1; this.go(b, 'pass');
   }
   /** damage by the rules for the world's own dangers (Monster.hurt without an attacker), undone of the armour that rule gives big bodies. A healthy monster is never knocked out by one blow */
@@ -244,7 +255,7 @@ export class Leviathans {
     const A = this.acts(m), O = b.act; for (let i = 0; i < A.length; i++) if (A[i] > O[i]) { b.str += i === 4 ? 1 : 1.5; this.tug(b, m); } b.act = A; const goY = Math.min(-0.5 * L - 2 * R, b.y); this.steer(b, b.x + Math.sin(b.yaw) * L, b.t < 1 ? b.y : goY, b.z + Math.cos(b.yaw) * L, 0.1 * L, dt, 0.4); this.move(b, dt);
     const q = 0.2 + 0.72 * R / L, sh = 0.03 * L * Math.exp(-0.2 * b.t), t = g.t * 9, hx = b.x + Math.sin(b.yaw) * c * q * L + Math.sin(t) * sh, hz = b.z + Math.cos(b.yaw) * c * q * L + Math.cos(t * 0.83) * sh, hy = Math.max(this.world.heightAt(hx, hz) + 0.2 * R, b.y + Math.sin(b.pitch) * q * L - 0.9 * R), k = 1 - Math.exp(-7 * dt);
     m.x += (hx - m.x) * k; m.y += (hy - m.y) * k; m.z += (hz - m.z) * k; m.vx = m.vz = m.kx = m.kz = 0; if (m.swim) { m.swim.vyS = 0; if (m === P || m.brain) m.swim.dive = true; } b.jawT = 0; b.flT = 0.32 + 0.06 * Math.sin(g.t * 5); b.reT = 0; b.gripT = 1;
-    b.tick -= dt; if (b.tick <= 0) { b.tick = 0.85; this.wound(b, m, b.S.dmg, 0, 0); g.sfx('bones', m.x, m.z, 0.7, R); if (m === P && g.fx) g.fx.addShake(0.45); this.bub(b, 0.35, 0.8 * R, 8); if (!b.held) { this.go(b, 'pass'); return; } }
+    b.tick -= dt; if (b.tick <= 0) { b.tick = 0.85; this.wound(b, m, b.S.dmg * seaK(b, 'grip'), 0, 0); g.sfx('bones', m.x, m.z, 0.7, R); if (m === P && g.fx) g.fx.addShake(0.45); this.bub(b, 0.35, 0.8 * R, 8); if (!b.held) { this.go(b, 'pass'); return; } }
     if (b.str >= b.need) { this.release(b, true); return; } if (b.t > b.max) { this.release(b, false); b.n = 3; this.go(b, 'pass'); } b.glow = 1;
   }
   tug(b, m) { const g = this.g; this.bub(b, 0.3, 0.6 * m.R, 6); if (m === g.player && g.fx) g.fx.addShake(0.3); g.sfx('hit', m.x, m.z, 0.7, m.R); }
@@ -274,7 +285,7 @@ export class Leviathans {
   /** a nuclear breath's blast */
   blast(m, x, y, z, r) { for (const b of this.list) { if (b.st === 'gulp' || b.st === 'dead') continue; const d = this.dist(b, x, y, z); if (d < r) this.damage(b, 0.9 * (1 - 0.6 * d / r), m && !m.isRemote ? m : null, 'blast'); } }
   damage(b, a, m, kind, x, y, z) {
-    if (b.st === 'dead' || b.st === 'gulp') return false; const g = this.g, P = g.player; b.hp -= a; this.stat.hurt += a; b.hurt = Math.max(b.hurt, kind === 'beam' ? 0.35 : 0.8); b.tot = (b.tot || 0) + a; if (x !== undefined && (kind !== 'beam' || Math.random() < 0.3)) this.blood(b, 0.06, x, y, z); if (kind !== 'beam') { g.sfx('hit', b.x, b.z, 1, Math.max(1, b.L / 8)); if (m === P && g.fx) g.fx.addShake(0.3); }
+    if (b.st === 'dead' || b.st === 'gulp') return false; const g = this.g, P = g.player; b.hp -= a; seaHit(this, b, m, kind, a, x, y, z); this.stat.hurt += a; b.hurt = Math.max(b.hurt, kind === 'beam' ? 0.35 : 0.8); b.tot = (b.tot || 0) + a; if (x !== undefined && (kind !== 'beam' || Math.random() < 0.3)) this.blood(b, 0.06, x, y, z); if (kind !== 'beam') { g.sfx('hit', b.x, b.z, 1, Math.max(1, b.L / 8)); if (m === P && g.fx) g.fx.addShake(0.3); }
     if (b.hp <= 0) { this.beaten(b, m); return true; }
     if (b.hp < 0.28 && !b.fled && b.st !== 'grab') { b.fled = true; b.tgt = null; b.jawT = 0; this.stat.fled++; this.go(b, 'flee'); if (m === P) this.say(`${b.S.name.toUpperCase()} FLEES`, 'It is badly hurt and slow. Finish it, and it is yours', 'tier'); g.sfx('groan', b.x, b.z, 1, Math.max(6, b.L / this.u)); }
     else if (b.tot > (b.S.big ? 0.12 : 0.09) && (b.st === 'stalk' || b.st === 'tell')) { b.tot = 0; b.cool = 4; b.jaw = 0.5; b.yr += b.side * 1.5; this.go(b, 'pass'); }   /* a hard blow breaks the attack off */
@@ -286,7 +297,7 @@ export class Leviathans {
   bulk(b, m) { return clamp(0.045 * b.L * b.L * b.L * (b.S.girth / 0.11) * (b.S.girth / 0.11), 0.05 * m.mass, (b.k === 'mega' ? 1.2 : b.S.big ? 1.8 : 0.7) * m.mass); }
   feed(b, m, part) { const g = this.g, a = this.bulk(b, m) * part, t0 = m.massTarget; m.gain(a, 'life', 1, null); m.massTarget = Math.min(m.massTarget, t0 + a); eatHeal(m, a); m.eatT = 0.5; g.sfx('gulp', b.x, b.z, 1, m.R); if (g.fx && g.fx.glow) g.fx.glow(m.mouthPos.x, m.mouthPos.y, m.mouthPos.z, m.R * 1.2, 0.3, 0xffd0a0, 1.4); }
   chew(b, m) {
-    if ((m._lvChew || 0) > this.g.t) return; m._lvChew = this.g.t + 0.38; const n = clamp(Math.ceil(b.L / (3.2 * m.R)), 1, 6), part = Math.min(b.meal, 1 / n + 0.001); this.feed(b, m, part); b.meal -= part; b.chew = 1; this.blood(b, 0.12, m.mouthPos.x, m.mouthPos.y, m.mouthPos.z); if (b.meal < 0.02) { this.done(b, m); this.go(b, 'gulp'); b.eater = m; b.L0 = b.L; }
+    if ((m._lvChew || 0) > this.g.t) return; m._lvChew = this.g.t + 0.38; const n = clamp(Math.ceil(b.L / (3.2 * m.R)), 1, 6), part = Math.min(b.meal, 1 / n + 0.001); seaHit(this, b, m, 'bite', 0.2, m.mouthPos.x, m.mouthPos.y, m.mouthPos.z); this.feed(b, m, part); b.meal -= part; b.chew = 1; this.blood(b, 0.12, m.mouthPos.x, m.mouthPos.y, m.mouthPos.z); if (b.meal < 0.02) { this.done(b, m); this.go(b, 'gulp'); b.eater = m; b.L0 = b.L; }
   }
   swallow(b, m) { if (b.held) this.release(b, false); this.feed(b, m, 1); this.done(b, m); this.go(b, 'gulp'); b.eater = m; b.L0 = b.L; }
   done(b, m) { const g = this.g; this.stat.eaten++; this.log.push([+g.t.toFixed(1), 'eaten', b.k]); if (m === g.player && g.hud && g.hud.feed) g.hud.feed(`▲ You ate ${b.S.a.replace(/^A/, 'a')}`); }
@@ -301,7 +312,7 @@ export class Leviathans {
     const s = b.slot, S = b.S, L = b.L, g = this.g, mesh = s.mesh, U = s.mat.userData.lv, dead = b.st === 'dead'; if (!s) return; const vis = this.sl.vis || 1e9, cam = g.camera, dC = Math.hypot(b.x - cam.position.x, b.y - cam.position.y, b.z - cam.position.z);
     b.ph += dt * (dead ? 0 : S.sw[0] * (0.35 + 1.1 * clamp(b.v / L, 0, 2.2)) * Math.pow(6 / Math.max(3, L / this.u), 0.15)); b.jaw = damp(b.jaw, b.jawT, b.jawT > b.jaw ? 9 : 16, dt); b.fl = damp(b.fl, b.flT || 0, b.held ? 9 : 5, dt); b.reach = damp(b.reach, b.reT || 0, 8, dt); b.grip = damp(b.grip || 0, b.held ? 1 : 0, 6, dt); b.bend = damp(b.bend, clamp(b.yr * 0.55, -0.55, 0.55), 3, dt); b.bendP = damp(b.bendP, clamp(b.pr * 0.5, -0.45, 0.45), 3, dt);
     b.roll = dead ? b.roll : damp(b.roll, clamp(-b.yr * 0.45, -0.7, 0.7) * (S.grab ? 0.3 : 1), 3, dt); mesh.position.set(b.x, b.y, b.z); _e.set(-b.pitch, b.yaw, b.roll); mesh.quaternion.setFromEuler(_e); mesh.scale.setScalar(L * (1 - 0.04 * b.chew)); mesh.visible = b.fade > 0 && dC < vis * 2.4 + L;
-    U.uSw.value.set(b.ph, S.sw[1] * (0.45 + 0.6 * clamp(b.v / L, 0, 1.4)) * (dead ? 0.2 : 1), S.sw[2], S.sw[3]); U.uJaw.value.set(clamp(b.jaw, 0, 1) * (b.k === 'gape' ? 1.05 : b.k === 'whale' ? 0.62 : 0.72), b.sh.hinge[0], b.sh.hinge[1], 0); U.uBd.value.set(b.bend, b.bendP, S.sw[4], 0); U.uArm.value.set(b.fl, b.reach, b.grip, S.grab && !dead ? 1 : 0); U.uGl.value = b.glow; U.uHurt.value = b.hurt; U.uLvF.value = 0.58;
+    U.uSw.value.set(b.ph, S.sw[1] * (0.45 + 0.6 * clamp(b.v / L, 0, 1.4)) * (dead ? 0.2 : 1), S.sw[2], S.sw[3]); U.uJaw.value.set(clamp(b.jaw, 0, 1) * (b.k === 'gape' ? 1.05 : b.k === 'whale' ? 0.62 : 0.72), b.sh.hinge[0], b.sh.hinge[1], 0); U.uBd.value.set(b.bend, b.bendP, S.sw[4], 0); U.uArm.value.set(b.fl, b.reach, b.grip, S.grab && !dead ? 1 : 0); U.uGl.value = b.glow; U.uHurt.value = b.hurt; seaTick(b, U, dt, dead); U.uLvF.value = 0.58;
     // the shape on the water
     const r = s.rib, top = -b.y - 0.1 * L, depthK = clamp(1 - top / (0.85 * L + 26 * this.u), 0, 1), on = !this.sl.under && depthK > 0 && b.fade > 0 && dC < 1.5 * vis; r.visible = on; if (!on) return;
     r.material.uniforms.uK.value = 0.62 * depthK * b.fade; r.position.set(0, 0.012 * this.u, 0); const A = r.geometry.attributes.position, a = A.array, c = Math.cos(b.pitch), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw), soft = 1.12 + 0.5 * (1 - depthK), H = b.sh.half, Uw = U.uSw.value;
