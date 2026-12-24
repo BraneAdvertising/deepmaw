@@ -219,7 +219,7 @@ export class Game {
       if ((e.code === 'Escape' || e.code === 'KeyP') && (this.state === 'play')) this.setPaused(!this.paused);
       if (e.code === 'KeyM') { this.audio.setMuted(!this.audio.muted); this.hud.setMuted && this.hud.setMuted(this.audio.muted); }
     });
-    window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    window.addEventListener('keyup', (e) => { this.keys[e.code] = false; if (/^Meta/.test(e.code)) this.keys = {}; /* on a Mac no key-up comes for a key that is let go while Cmd is held: it stayed down */ });
     // touch devices: window blur must NOT pause (iOS fires it for notification banners / Control Centre); desktop behaviour unchanged
     window.addEventListener('blur', () => { this.keys = {}; this.mouse.down = 0; if (!this.touchMode && this.state === 'play' && !this.paused) this.setPaused(true); });
     // leaving the page (app switch, lock screen, tab hidden) always pauses, clears every held key/finger and stops the breath loop

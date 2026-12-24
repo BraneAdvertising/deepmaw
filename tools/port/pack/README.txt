@@ -4,7 +4,8 @@ START     Unpack the whole folder, then double click DEEPMAW.exe.
           Windows may say it does not know the program: More info, Run anyway.
           Keep all files of the folder together. The very first start takes
           longer: a page with a bar prepares the pictures for your PC, once,
-          and needs about 1 GB of free disk space.
+          and needs about 1 GB of free disk space. "Loading" before the first
+          match can also take a minute or more; later matches load quickly.
 
 KEYS      W A S D or arrows   move          Mouse        look around
           Left button or J    bite          Right button or F   heat ray (hold)
@@ -18,8 +19,16 @@ KEYS      W A S D or arrows   move          Mouse        look around
 AIM       Eat what is smaller than you, grow, and swallow your rivals.
           Easiest to begin with: Free Play.
 
-WITH A    Both need this same version of the game. One of you opens the match,
-FRIEND    the others join. It costs nothing and needs no account.
+DOES NOT  "The driver does not offer Vulkan": install the newest graphics driver
+START?    from NVIDIA, AMD or Intel, restart the PC.
+          Nothing happens at all: did you unpack the folder, or start it from
+          inside the zip? Unpack first. Does your virus scanner hold it back?
+          It stopped while loading: start it again, it then chooses the lowest
+          graphics by itself. Still nothing: send me the log (see FILES).
+
+WITH A    Both need this same version of the game, on Windows or on a Mac, in
+FRIEND    any mixture. One of you opens the match, the others join. It costs
+          nothing and needs no account.
 
           Who opens it:
           1. Title page: Together. Choose your monster, type your name.
