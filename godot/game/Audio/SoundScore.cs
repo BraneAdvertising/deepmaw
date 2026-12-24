@@ -30,7 +30,7 @@ public sealed class SoundScore
     }
     public void Step(float dt, Mood mood, float r, int stage, bool survival)
     {
-        since += dt; clock += dt; big = stage > 0 || Mood.BigTrack(r, big); string want = survival ? "mus_survival" : stage >= 4 ? "mus_space" : big ? "mus_big" : "mus_small"; Playing = want;
+        since += dt; clock += dt; big = stage > 0 || Mood.BigTrack(r, big); string want = Packs.Track(survival, stage, big); Playing = want;
         foreach (var t in tracks)
         {
             if (t.Player == null) continue; bool on = t.Name == want; t.Now = Mathf.MoveToward(t.Now, on ? 1 : 0, dt / 5); if (t.Now <= 0) { if (t.Player.Playing) t.Player.StreamPaused = true; continue; } if (t.Player.StreamPaused) t.Player.StreamPaused = false; if (!t.Player.Playing) t.Player.Play();
