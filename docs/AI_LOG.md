@@ -5059,6 +5059,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - A duel played from the start with --stand: GORMAUL swallows the idle DEEPMAW after 54 s, the interface disappears, the camera goes round GORMAUL, which roars before the town, then the page "Devoured". Nothing changed. Picture: docs/art/port/kaiju_devoured.jpg.
 - GORMAUL was big enough to swallow at once: there was no knock-out and no slow motion before it. The hero knocked out first and then swallowed is not verified.
 - godot/test of the entry before had not finished then; its result: 305 passed, 0 failed. test/fight and net_test not run on this merge.
+
 ## 2026-12-24 Port, sound lane (branch h33/audio): chapters 9 and 10, machines between teeth, the slow end of a fight, the beach
 - Goal (from the lead): sound for chapters 9 and 10, helicopter and tank in the mouth, the squid's hold, slow motion at the end of a fight, the crowd at the beach; the title's track on the result page checked by recording.
 - game/Audio/SoundMore.cs, new pack godot/assets/sound/more, 6 new CC0 clips (now 107 in the table of docs/PORT_SOUND.md, 0 not CC0 in the authors' list; source pages not opened, see there); credits.json made anew. What each does: docs/SOUND.md, "Late additions".
@@ -5081,3 +5082,4 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **A fault of every mode, repaired:** core/Sea/Sea.cs Height gave no number (NaN) from about 1e9 m on, and the hero vanished from the picture in the cosmos. Seen in the story; Free Play uses the same function, not looked at there.
 - Other lanes' files, small: Scale/SkiesView.cs `Forget`, IslesView.cs `NoEarth` (what was swallowed before the picture began), Look/Ball.cs (no rim of air once the ball is swallowed), Scale/Ladder.cs `RadiusOf`.
 - Pictures: docs/art/port/story_11.jpg, story_12.jpg.
+- Tests after the merge of port/next at 21:25 UTC: godot/test 305 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 9 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
