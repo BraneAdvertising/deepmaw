@@ -4022,6 +4022,7 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Tests (`tools/port/all.sh`, with port/next 17b96d6f): 12 of 15 parts passed (story 42, core 224, fight 76, city 23, modes 31, same 24, net_giants 84). net_fights: 6 FAIL ("down begins / ends on the same step"), the same six on a clean copy of 17b96d6f. net: the same six and 6 more (hunters and car alarms on the guest), those not compared with a clean copy. play prints no check when started without a word. Real start of chapters 1 and 3: READY, WARM, no error lines.
 - Not done: (14) chapters 1 and 2 are the same on Easy, Normal and Hard; left so until the lead decides. Hints about hiding from the police (second half of 10).
 - Not verified: the skipped title card by eye (only built); the crab's and fish's movement and the dog's walk in motion (single pictures only); the cost on a real graphics card (the bottle has 13,728 triangles, the crate 6,576).
+
 ## 2026-12-24 Port, effects lane (branch h33/fx), step 9: flames in the monster's colour, a tower's fall, shells on water
 - Goal (lead): two ray faults, flames in each species' colour, the bite in a real duel, shells on water in Story and Survival by eye, fewer than 3 layers of smoke after a town fight, a tower's fall as the big moment with eight pictures, one set of Splashes in Story.
 - Rays: the mouth is a point now, not a cut edge. Correction to step 8: "the bright body stops a little short of the wall" was wrong; in that demo picture the ray swept past the front house and hit one behind it. The forks of SKRITCH no longer run on across the spot on the wall.
@@ -4081,3 +4082,4 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - "Killed" at the end of check-story.log is QuitGuard.cs ending the process three seconds after Quit, not a crash.
 - Seen: the self-test held 11.3 GB on this machine (7.7 GB in an earlier build) and stayed level for its last half minute; C# 185 MB, card 484 MB of it. Guess: the software card's compiled programs (535); not looked into. The speed lane's packed game without a window stayed near 2.2 GB for an hour.
 - Not verified: Windows, a real graphics card, sound by ear. Fight and story tests in full are running on 72fa2b74, not on the package's own commit.
+- After step 9 port/next was merged once more: build 0 errors, godot/test 253 passed, 0 failed ("the street lives" 1.318 ms a step here, so its failure in step 9 was a matter of the time limit).
