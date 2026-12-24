@@ -76,5 +76,5 @@ public partial class OnlineDemo : Node3D
         string miss = ""; if (_h != null) for (int i = 1; i < _players; i++) miss += (i > 1 ? "," : "") + _h.InputTrouble(i).missing;
         GD.Print(string.Create(c, $"REPORT {{\"host\":{(_h != null ? "true" : "false")},\"state\":\"{_g?.State.ToString() ?? "Host"}\",\"why\":\"{_g?.Why}\",\"guests\":{inN},\"tick\":{_h?.Tick ?? _g?.Tick ?? 0},\"bytesOut\":{_h?.BytesOut ?? _g?.BytesOut ?? 0},\"largest\":{_h?.LargestPacket ?? 0},\"missing\":[{miss}],\"viewLag\":{_g?.ViewLag ?? 0},\"corr\":{_g?.Corrections ?? 0},\"corrMax\":{_g?.LargestCorrection ?? 0:0.000},\"events\":{_g?.EventsTaken ?? 0},\"jump\":{_jump:0.000},\"worstMs\":{_worstMs:0.00},\"fps\":{_pic / _time:0},\"hits\":{_sim?.Hits ?? 0},\"bites\":{_sim?.Bites ?? 0},\"hash\":\"{h}\",\"actors\":[{acts.TrimEnd(',')}]}}"));
     }
-    private async void Leave() { _g?.Bye(); _h?.Close(); await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout); _t?.Dispose(); _lan?.Dispose(); GetTree().Quit(); }
+    private async void Leave() { _g?.Bye(); _h?.Close(); await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout); _t?.Dispose(); _lan?.Dispose(); QuitGuard.Now(GetTree()); }
 }

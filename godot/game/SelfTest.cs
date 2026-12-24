@@ -33,7 +33,7 @@ public partial class SelfTest : Node
             RemoveChild(game); game.QueueFree(); await Frame(); await Frame();
         }
         Main.Force = null; Engine.MaxFps = cap; string file = "user://selftest.txt"; using (var f = FileAccess.Open(file, FileAccess.ModeFlags.Write)) f?.StoreString(o.ToString().Replace("\n", "\r\n").Replace("\r\r", "\r"));
-        text.Text = o + $"\nDone. The same text is in {ProjectSettings.GlobalizePath(file)}\nPress Esc to close."; done = true; GD.Print("SELFTEST done"); if (Main.Arg("quit") != null) GetTree().Quit();
+        text.Text = o + $"\nDone. The same text is in {ProjectSettings.GlobalizePath(file)}\nPress Esc to close."; done = true; GD.Print("SELFTEST done"); if (Main.Arg("quit") != null) QuitGuard.Now(GetTree());
     }
-    bool done; public override void _UnhandledKeyInput(InputEvent e) { if (done && e.IsPressed()) GetTree().Quit(); }
+    bool done; public override void _UnhandledKeyInput(InputEvent e) { if (done && e.IsPressed()) QuitGuard.Now(GetTree()); }
 }

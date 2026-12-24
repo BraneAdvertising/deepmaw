@@ -10,13 +10,14 @@ int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.W
 
 if (args.Length > 0 && args[0] == "fights") { Fight(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "giants") { for (int k = 1; k <= 12; k++) { BadLine.Seed = k * 7; Giants(); } return bad; }
+if (args.Length > 0 && args[0] == "dives") { Scuffle(); Dives(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "parties") { Parties.Run((c, t, v) => Ok(c, t, v)); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "houses") { Town(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Parties.Run((c, t, v) => Ok(c, t, v));
+Trees(); Scuffle(); Dives(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Parties.Run((c, t, v) => Ok(c, t, v));
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Town() { Houses.Run((c, t, v) => Ok(c, t, v), 6, 0.005, 0.002, 0); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03); Houses.Run((c, t, v) => Ok(c, t, v), 16, 0.15, 0.03, 0.03, 40); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03, 44, true); }
@@ -105,6 +106,17 @@ void Scuffle()
     for (int i = 0; i < 33 * 60; i++) { L.Now += 1 / 60.0; Command To(Monster a, Monster b, float side) { float x = b.X - a.X + side * MathF.Sin(i / 90f) * 6, z = b.Z - a.Z + side * MathF.Cos(i / 70f) * 6, d = MathF.Sqrt(x * x + z * z) + 0.01f; return new Command { MoveX = x / d, MoveZ = z / d, Run = side > 0 }; }
         if (hw.Monsters.Count > 1) { Monster a = hw.Monsters[0], b = hw.Monsters[1]; H.Input = WorldSim.Pack(To(a, b, 1)); g.Input = WorldSim.Pack(To(b, a, -1)); if (i > 180) { steps++; if (Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)) < 0.63 * (a.R + b.R)) touch++; } } H.Step(); hw.Events.Clear(); g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); if (i > 180) sum = Math.Max(sum, g.LargestCorrection); } gs.World.Events.Clear(); }
     Ok(touch > steps / 10, "they do touch", $"{100 * touch / steps} % of the time"); Ok(g.LargestCorrection < 1.5, "the guess holds in a scuffle", $"{g.Corrections / 33.0:0.0} corrections a second, largest {g.LargestCorrection:0.00} m, body of 3 m, together {g.CorrectionSum:0.0} m"); _ = sum;
+}
+
+void Dives()
+{
+    Console.WriteLine("-- a guest swims out, dives, comes up and leaps, 60 s, R 3, 60 to 90 ms each way, 3 % lost"); World Make() { var w = new World(7); Scatter.Fill(w); return w; } var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var H = new HostSession(L.Host, new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 3)), 2, 0, new byte[] { 1 }); var gs = new WorldSim(Make(), false); var g = new GuestSession(L.Guest(), gs, 1, 3); int under = 0, seen = 0, leaps = 0, n = 0, c0 = 0; float deep = 0; bool air = false;
+    for (int i = 0; i < 63 * 60; i++)
+    {
+        L.Now += 1 / 60.0; int t = i % 600; bool sea = false; if (hw.Monsters.Count > 1) { Monster m = hw.Monsters[1]; float d = MathF.Sqrt(m.X * m.X + m.Z * m.Z) + 0.01f; sea = m.Depth > 5 * m.R; float a = sea ? i / 200f : MathF.Atan2(m.X, m.Z); g.Input = WorldSim.Pack(new Command { MoveX = MathF.Sin(a), MoveZ = MathF.Cos(a), Run = true, Down = sea && t < 300, Jump = sea && t >= 300 && t < 480 }); }
+        H.Step(); hw.Events.Clear(); g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); if (i == 300) c0 = g.Corrections; if (hw.Monsters.Count > 1) { Monster m = hw.Monsters[1], q = gs.World.Monsters[1]; n++; if (m.Sunk > 0) under++; if (m.Hidden && q.Hidden) seen++; deep = Math.Max(deep, m.Sunk); if (m.Air && !air) leaps++; air = m.Air; } } gs.World.Events.Clear();
+    }
+    Ok(under > 600 && leaps > 0, "it dives and leaps", $"{under / 60.0:0} s under water, {deep:0.0} m deep, {leaps} times in the air"); Ok(seen > 300, "  the guest's own PC knows that it is under water", $"both say hidden for {seen / 60.0:0} s"); Ok(g.Corrections - c0 < 60, "  its guess holds under water", $"{(g.Corrections - c0) / 58.0:0.0} corrections a second");
 }
 
 void Stalls()
