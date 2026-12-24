@@ -8,7 +8,7 @@ namespace Deepmaw;
 public sealed class EmptyGuard
 {
     /// <summary>True until a world is loaded, and while the next one loads: empty nodes stay in the picture then, because that single drawing builds their programs. Hidden from the start, 23 programs were built at the first bite instead (programs.sh).</summary>
-    public static bool Loading = true;
+    public static bool Loading = Main.Arg("shot") == null;   // a single picture (--shot) loads without the tour
     readonly List<(MultiMeshInstance3D n, bool mine)> all = new(); readonly SceneTree tree; public int Hidden { get; private set; }
     public EmptyGuard(SceneTree t) { tree = t; Collect(t.Root); t.NodeAdded += Take; }
     public void Free() { tree.NodeAdded -= Take; foreach (var (n, mine) in all) if (mine && GodotObject.IsInstanceValid(n)) n.Visible = true; all.Clear(); }
