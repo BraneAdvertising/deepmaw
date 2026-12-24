@@ -104,3 +104,10 @@ How it hangs together: `core/Sim/World.cs` holds everything of a match and steps
 - Save folder: ~/Library/Application Support/DEEPMAW-game. Needs macOS 14: that is what .NET 10 supports; the libraries themselves would allow 13 (arm64) and 12 (Intel).
 - Together, Mac with Windows: the core has its own sine, power and so on and no fused multiply-add. godot/test/same for arm64 under qemu (one processor, TieredCompilation=0): all eight sums, up to 120 s of a duel, bit for bit the stored ones.
 - `tools/port/mac_check.py` checks structure, processors, signatures, seal, plist. Never started on a real Mac.
+
+## Community work first (the owner, 2026-12-24)
+
+OWNER'S RULE, in force from now on: community work first. Before you write or rework a visual effect, look for what others have already solved, also for other engines (Unity, Unreal, three.js, plain GLSL/HLSL), and start from that instead of from nothing.
+How: (1) search with neutral words (never the game's name or the owner's), at most 20 minutes, three candidates. (2) Read the LICENCE file itself. Code or assets may be ported or copied only under MIT, BSD, Apache 2.0, zlib, CC0 or public domain; CC BY for assets with credit. Never copy from GPL, NC, ND, "no licence", or Shadertoy pages without their own licence (their default is non-commercial): there only the idea and the published paper count, in your own code. (3) Compare it with ours in the running game, same view, side by side, and take the better one; saying "ours stays, because ..." with the picture is a good result too. (4) Every line that came from others: godot/LICENSES.md with author, link, licence, version, and the notice where it is asked for. (5) It must keep our rules: size from 20 cm to space, the bent world, no drawing program built in mid-play, frame budget per level.
+
+Music and effects: the owner chose the web version's music and effects by hand and wants them in the game. They are the default; the new clips fill gaps. The owner says they may be used commercially; source and licence text of each are still to be added before a sale.

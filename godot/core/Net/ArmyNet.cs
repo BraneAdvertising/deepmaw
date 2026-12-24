@@ -97,7 +97,7 @@ public sealed partial class WorldSim
     {
         if (Army != null && k == EventKind.Wreck && (uint)who < (uint)Army.Units.Length && (uint)whom < (uint)World.Monsters.Count && Army.Units[who] is { Flies: true, Falling: < 0 } fly)
         {   /* bitten out of the air: it is in that one's jaws now, in the picture as on the host (Army.EatenFlyer) */
-            Monster m = World.Monsters[whom]; m.Ate = new Monster.Meal { Food = Army.EatenFlyer(who), Kind = (byte)FoodKind.Tank, X = x, Y = y, Z = z, Yaw = fly.Yaw, Size = e.E / 256f, Time = World.Time }; m.Meals++; fly.Live = false; if (_unit != null) for (int i = 0; i < Kept; i++) if (_unit[who, i].Tick <= e.B) _unit[who, i].Live = false; return;
+            Monster m = World.Monsters[whom]; m.Ate = new Monster.Meal { Food = Army.EatenFlyer(who), Kind = (byte)FoodKind.Tank, X = x, Y = y, Z = z, Yaw = fly.Yaw, Size = NetConst.Unpack(e.E, 256), Time = World.Time }; m.Meals++; fly.Live = false; if (_unit != null) for (int i = 0; i < Kept; i++) if (_unit[who, i].Tick <= e.B) _unit[who, i].Live = false; return;
         }
         if (Army == null || k is not (EventKind.Shot or EventKind.Impact)) return; Shell[] S = Army.Shots; ShotBook.Add((k == EventKind.Shot, e.B));
         if (k == EventKind.Shot) { if ((uint)who < (uint)Army.Units.Length) Army.Units[who].Recoil = 1; for (int i = 0; i < S.Length; i++) if (!S[i].Live) { S[i] = new Shell { Live = true, Rocket = e.E > 288, X = x, Y = y, Z = z, PrevX = x, PrevY = y, PrevZ = z, Vx = e.G / 64f, Vy = e.H / 64f, Vz = e.I / 64f, Left = 7, Target = whom, By = who }; return; } return; }

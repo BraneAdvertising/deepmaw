@@ -29,7 +29,7 @@ public sealed class Herd
     /// <summary>fine: 1 on High, less on lower levels; shadow: metres up to which the sun's shadows are drawn at all.</summary>
     public void Begin(Camera3D cam, float fine, float shadow)
     {
-        tick++; eye = cam.GlobalPosition; dir = -cam.GlobalBasis.Z; float t = MathF.Tan(cam.Fov * MathF.PI / 360); focal = 540 / t * fine; float open = MathF.Atan(t * MathF.Sqrt(1 + 1.78f * 1.78f)) + 0.06f; openS = MathF.Sin(open); openC = MathF.Cos(open); dark = shadow;
+        tick++; eye = cam.GlobalPosition; dir = -cam.GlobalBasis.Z; float t = MathF.Tan(cam.Fov * MathF.PI / 360); focal = 540 / t * fine; float open = MathF.Atan(t * MathF.Sqrt(1 + 1.78f * 1.78f)) + 0.06f; openS = MathF.Sin(open); openC = MathF.Cos(open); dark = shadow; look.Look(cam, shadow);
     }
     /// <summary>What a thing's size on the screen must be for a shadow.</summary>
     /// <summary>How many times its size a thing may stand beyond the reach of the shadows and still throw one into it.</summary>
@@ -48,8 +48,24 @@ public sealed class Herd
             if (seen[thing] == tick - 1 && bin[thing] is byte b && b < k && px > until[b] * 0.87f) k = b;   // no flicker between two meshes at the limit
             while (k < pic.Length && !Take(pic[k], thing, from, o, moves)) k++; if (k < pic.Length) { seen[thing] = tick; bin[thing] = (byte)k; drawn = true; }
         }
-        if (shade != null && px > ShadowFrom && px <= ShadowTo && d < dark * 1.1f + s * Long && Take(shade, thing, from, o, moves)) shaded[thing] = tick; return drawn;
+        if (shade != null && px > ShadowFrom && px <= ShadowTo && d < dark * 1.1f + s * Long && look.Falls(x, y, z, s) && Take(shade, thing, from, o, moves)) shaded[thing] = tick; return drawn;
     }
+    /// <summary>What a camera sees, and which shadows can fall into it.</summary>
+    public sealed class Eye
+    {
+        Vector3 at, dir, rays; float openS, openC, steep, dark; static readonly bool all = Main.Arg("allshadows") != null;   // to compare
+        /// <summary>shadow: metres to which the shadows are drawn.</summary>
+        public void Look(Camera3D cam, float shadow) { at = cam.GlobalPosition; dir = -cam.GlobalBasis.Z; float t = MathF.Tan(cam.Fov * MathF.PI / 360), open = MathF.Atan(t * MathF.Sqrt(1 + 1.78f * 1.78f)) + 0.06f; openS = MathF.Sin(open); openC = MathF.Cos(open); dark = shadow; rays = all ? Vector3.Zero : Quality.Rays; steep = 1.5f / MathF.Max(0.12f, -rays.Y); }
+        public bool Shadow(Vector3 p, float s) { p -= at; return p.Length() < dark * 1.1f + 2.5f * s && Falls(p.X, p.Y, p.Z, s); }
+        /// <summary>Can the thing of size s (seen from the camera) or the shadow it throws be in the picture? What stands behind the camera with the sun before it cannot, and every shadow is drawn in each ring of the shadow map.</summary>
+        public bool Falls(float x, float y, float z, float s)
+        {
+            if (rays == Vector3.Zero) return true; const int Steps = 6; float step = steep * s / Steps, r = s + 0.5f * step;   // balls along the way of the shadow
+            for (int i = 0; i <= Steps; i++, x += rays.X * step, y += rays.Y * step, z += rays.Z * step) { float dd = x * x + y * y + z * z, ahead = x * dir.X + y * dir.Y + z * dir.Z; if (dd < r * r || MathF.Sqrt(MathF.Max(0, dd - ahead * ahead)) * openC - ahead * openS < r) return true; }
+            return false;
+        }
+    }
+    readonly Eye look = new();
     bool Take(Bin b, int thing, float[] from, int o, bool moves)
     {
         int at = b.At[thing]; if (at >= 0 && !moves) return true; if (at < 0) { if (b.Count >= b.Who.Length) return false; at = Hole(b); b.Who[at] = thing; b.At[thing] = at; b.Count++; if (at >= b.Top) b.Top = at + 1; }
