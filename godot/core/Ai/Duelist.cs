@@ -23,7 +23,7 @@ public sealed class Duelist
 
     public void Step(World w, Brawl g, Fighter a, Fighter v, float dt)
     {
-        var m = a.M; var o = v.M; ref var c = ref m.In; float run = 0; c.Bite = c.Sweep = c.Breath = c.Jump = c.Guard = c.Dash = false; c.Run = false; c.MoveX = c.MoveZ = 0; a.Braced = false; if (!o.Alive) { m.GuardYaw = float.NaN; return; }
+        var m = a.M; var o = v.M; ref var c = ref m.In; float run = 0; c.Bite = c.Sweep = c.Breath = c.Jump = c.Guard = c.Dash = c.Stomp = c.Atomic = false; c.Run = false; c.MoveX = c.MoveZ = 0; a.Braced = false; if (!o.Alive) { m.GuardYaw = float.NaN; return; }
         float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, at = MathF.Atan2(dx, dz), reach = Reach(m.R, o.R), ring = a.Style.Ring * reach * ringK, off = MathF.Abs(Num.AngDiff(m.Yaw, at)); t += dt; rest -= dt; rayFor -= dt; hurry = v.Computer ? 1 : HumanRest; if (lastGap < 0) lastGap = d; closing = Num.Damp(closing, (lastGap - d) / dt, 6, dt); lastGap = d;
         if (a.Holder >= 0 || a.Lock >= 0) { m.GuardYaw = float.NaN; wasHeld |= a.Holder >= 0; return; }
         if (!a.Able || a.Parts.Headless) { tired = true; m.GuardYaw = float.NaN; return; }
@@ -56,7 +56,7 @@ public sealed class Duelist
                 run = 1; if (t < 0.35f || a.Skill.Aggression > 0.8f) heading += Num.AngDiff(heading, at) * MathF.Min(1, 3 * dt); want = heading; guard = false; if (d > 1.2f * reach && d < reach + DashFar * m.R && off < 0.4f && g.CanDash(a) && w.Rng.Chance((a.Style.Turns ? 4 : 1.6f) * dt)) c.Dash = true; if (d < 0.92f * reach && off < 0.75f && a.Rest <= 0) { c.Bite = true; break; } if (t > until || t > 0.4f && MathF.Cos(Num.AngDiff(heading, at)) < 0.1f) Set(Mood.Recover, 0.7f * a.Skill.Rest); break;
             case Mood.Recover: pace = 0; guard = false; if (t > until) Out(w, a); break;   // it missed: a moment to punish it
             case Mood.Trade:
-                pace = d > 0.8f * reach ? 0.8f : 0; trade -= dt; if (d < 0.95f * reach && off < 0.7f && a.Rest <= 0 && rest <= 0) { c.Bite = true; rest = a.Skill.Rest * hurry * w.Rng.Range(0.25f, 0.7f); } else if (d < 0.9f * reach && w.Rng.Chance(0.7f * a.Style.Sweep * dt)) c.Sweep = true; if (d > 1.6f * reach || trade < 0) Out(w, a); break;
+                pace = d > 0.8f * reach ? 0.8f : 0; trade -= dt; if (d < 0.95f * reach && off < 0.7f && a.Rest <= 0 && rest <= 0) { c.Bite = true; rest = a.Skill.Rest * hurry * w.Rng.Range(0.25f, 0.7f); } else if (d < 0.9f * reach && w.Rng.Chance(0.7f * a.Style.Sweep * dt)) c.Sweep = true; else if (g.CanStomp(a) && w.Rng.Chance(0.5f * a.Style.Lunge * dt)) c.Stomp = true; if (d > 1.6f * reach || trade < 0) Out(w, a); break;
             case Mood.Finish:
                 guard = false; run = d > 1.5f * reach ? 1 : 0; pace = d < 0.62f * (m.R + o.R) * 1.1f ? 0.1f : 1; if (v.Fall <= 0 && d < 0.9f * reach && off < 0.7f && a.Rest <= 0) c.Bite = true; break;
             case Mood.Back:
@@ -94,6 +94,7 @@ public sealed class Duelist
         bool open = v.Attack != Combat.Attack.None && v.Phase == Phase.Recoil || v.SweepT > v.SweepWind + v.SweepTurn; if (!open) punished = false;
         else if (!punished && d < 1.25f * reach && a.Rest <= 0 && Mood is not (Mood.Rush or Mood.Tell or Mood.Trade or Mood.Finish)) { punished = true; if (w.Rng.Chance((v.Computer ? 0.15f : HumanPunish) * (0.6f + a.Skill.Aggression))) { Attack(w, a, true); return; } }
         bool danger = v.Winding && (v.Attack == Combat.Attack.None ? d < 1.15f * Brawl.SweepReach(v.M, a.M) : v.Victim == a.M.Id) || v.Beam.Hit == a.M.Id && v.Beam.Lit;
+        if (v.Charge > 0.3f && a.Rest <= 0 && Mood is not (Mood.Rush or Mood.Finish) && d < 3.2f * reach) { heading = a.M.Yaw; Set(Mood.Rush, 3); if (g.CanDash(a) && d > 1.3f * reach) a.M.In.Dash = true; return; }   // an Atomic Breath is broken by whoever gets there in time
         if (!danger) { seen = false; seenAt = -1; return; } if (seen) return; if (seenAt < 0) { seenAt = 0; return; } seenAt += dt; if (seenAt < a.Skill.Read * 0.6f) return; seen = true;
         if (!w.Rng.Chance((v.Computer ? DodgeShare : HumanShare) * a.Skill.Dodge)) return; if (Mood is Mood.Rush or Mood.Tell && w.Rng.Chance(a.Style.Meet)) return;   // it meets the attack head-on
         if (Plants(a, w)) { a.Braced = true; Set(Mood.Watch, 0.7f); return; } if (w.Rng.Chance(0.5f)) turn = -turn; Set(Mood.Evade, w.Rng.Range(0.35f, 0.6f) * SizeTime(a.M.R));

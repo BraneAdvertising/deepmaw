@@ -2146,3 +2146,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - In whole matches (scratch copy of test/modes with Brawl instead of Sparring, 200 duels a line) the newcomer pilot wins 100 / 96 / 84 / 57 % (Easy to Brutal), median 115 s on Normal: TOO EASY. Before the powers had to be earned it was 100 / 80 / 64 / 42 %. Knobs: Tuning.PlayerWind, PvpHealth; Duelist.HumanRest, HumanPunish, HumanShare.
 - Not verified: anything drawn (no scene uses Brawl yet), play by hand, fights in the water, more than two at once, walls of the real city (IRayStop has no user yet).
 - Not ported yet: stomp, Atomic Breath, police and army, hiding behind houses, sea animals, the grab of a much smaller one.
+
+## 2026-12-24 Port to Godot, fight lane (branch h33/fight): stomp, Atomic Breath, the fight in the running game
+- New rules in godot/core/Combat: stomp (a leap; the wave where it lands hits whoever stands near, not who is in the air), Atomic Breath (a long charge that a daze, a hold or a fall breaks; one stroke that leaves a healthy target at 0.4 of its health, then a blast). Rivals cannot unlock the Atomic Breath by themselves (Powers.Allowed), and they rush at whoever charges one. Command got Stomp and Atomic; new events Quake, Charge, Blast, Fizzle.
+- godot/game/Main.cs: matches use Brawl instead of the stand-in Sparring (one line).
+- Tests: test/fight 27 PASS; test and test/modes without FAIL; DEEPMAW.csproj builds. A duel ran in the engine (Vulkan, Forward+, software card) up to second 62: docs/art/port/fight_first.jpg, taken before stomp and Atomic Breath were added. GORMAUL is drawn with the red stand-in model of the kaiju lane.
+- Not verified: the two new powers drawn or played by hand, whether the controls send Dash, Stomp, Atomic, more than two monsters, fights in water, a real graphics card.
+- Next: police and army, houses as cover, sea animals, grabbing a much smaller one; difficulty of whole matches (too easy, see the entry above).

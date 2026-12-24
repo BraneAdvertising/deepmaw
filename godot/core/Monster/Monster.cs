@@ -11,7 +11,7 @@ public struct Command
     public float MoveX, MoveZ;
     /// <summary>Where the eyes look (yaw 0 = +Z).</summary>
     public float AimYaw, AimPitch;
-    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down, Dash;
+    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down, Dash, Stomp, Atomic;
 }
 
 /// <summary>One kaiju: walking with weight, jumping, wading, eating, growing. Fights (core/Combat), lost parts (core/Body) and minds (core/Ai) build on it.</summary>
