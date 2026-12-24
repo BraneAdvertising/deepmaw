@@ -1,0 +1,62 @@
+using System;
+using System.Threading.Tasks;
+
+namespace Deepmaw.Core;
+
+/// <summary>The shape of the first island: a coast that is not round, a flat city plate 4 m above the sea, hills along the rim, one harbour valley (web: js/world.js coastR, rawHeight).</summary>
+public sealed class Island
+{
+    public const float Sea = 0, Plate = 4;
+    public readonly float R0, Half, Cell; public readonly int N;
+    public readonly float HarbourAngle;
+    public readonly float[] H;
+    readonly Noise noise; readonly float ph1, ph2; readonly float[] coast = new float[8193];
+
+    public Island(uint seed, float r0, float cell = 4)
+    {
+        R0 = r0; Cell = cell; Half = MathF.Ceiling(r0 * 1.75f / cell) * cell; N = (int)(2 * Half / cell) + 1;
+        noise = new Noise(seed); var r = new Rng(seed + 77); ph1 = r.Range(0, Num.Tau); ph2 = r.Range(0, Num.Tau); HarbourAngle = r.Range(0, Num.Tau);
+        for (int i = 0; i < coast.Length; i++) coast[i] = CoastRaw(i * Num.Tau / (coast.Length - 1));
+        H = new float[N * N];
+        Parallel.For(0, N, j => { for (int i = 0; i < N; i++) H[j * N + i] = Raw(-Half + i * Cell, -Half + j * Cell); });
+    }
+    float CoastRaw(float th) => R0 * (1 + 0.27f * noise.Fbm(MathF.Cos(th) * 1.25f + 3.1f, MathF.Sin(th) * 1.25f + 7.7f, 3) + 0.09f * MathF.Sin(3 * th + ph1) + 0.05f * MathF.Sin(5 * th + ph2));
+
+    /// <summary>Distance from the middle to the waterline in this direction (atan2(z, x)).</summary>
+    public float CoastAt(float th)
+    {
+        float f = (th / Num.Tau % 1 + 1) % 1 * (coast.Length - 1); int i = Math.Min((int)f, coast.Length - 2);
+        return Num.Lerp(coast[i], coast[i + 1], f - i);
+    }
+    /// <summary>Metres to the waterline: positive on land, negative at sea.</summary>
+    public float Inland(float x, float z) => CoastAt(MathF.Atan2(z, x)) - MathF.Sqrt(x * x + z * z);
+    /// <summary>1 inside the harbour valley, 0 outside.</summary>
+    public float Harbour(float th) => 1 - Num.Smooth(0.14f, 0.3f, MathF.Abs(Num.AngDiff(HarbourAngle, th)));
+
+    /// <summary>A beach that goes in gently, then the shelf, then the drop (web: seaDepth).</summary>
+    public static float SeaDepth(float off) => off < 60 ? 0.045f * off + 0.0009f * off * off : 5.94f + 60 * Num.Smooth(60, 420, off) + 0.05f * (off - 60);
+
+    float Raw(float x, float z)
+    {
+        float d = MathF.Sqrt(x * x + z * z), th = MathF.Atan2(z, x), cr = CoastAt(th), u = cr - d;
+        if (u < 0) return -SeaDepth(-u);
+        float t = d / cr, hw = Harbour(th), ramp = 90 - 74 * hw;
+        float h = Plate * Num.Smooth(0, ramp, u);
+        if (u < 90) h += 0.15f * noise.Fbm(x * 0.05f, z * 0.05f, 2) * Num.Smooth(0, 30, u);
+        float hm = Num.Smooth(0.62f, 0.92f, t) * Num.Smooth(70, 190, u) * (1 - hw);
+        if (hm > 0)
+        {
+            float ridge = MathF.Abs(noise.Fbm(x * 0.0045f + 40, z * 0.0045f + 40, 4));
+            float hill = (0.25f + 1.5f * (0.5f + 0.5f * noise.Fbm(x * 0.006f + 10, z * 0.006f - 20, 3))) * 22;
+            h += hm * (hill + ridge * 18 + noise.Fbm(x * 0.04f, z * 0.04f, 3) * 3);
+        }
+        return h;
+    }
+    public float HeightAt(float x, float z)
+    {
+        float fx = (x + Half) / Cell, fz = (z + Half) / Cell;
+        if (!(fx >= 0 && fz >= 0 && fx < N - 1 && fz < N - 1)) return -SeaDepth(MathF.Max(0, MathF.Sqrt(x * x + z * z) - R0));
+        int i = (int)fx, j = (int)fz, k = j * N + i; fx -= i; fz -= j;
+        return Num.Lerp(Num.Lerp(H[k], H[k + 1], fx), Num.Lerp(H[k + N], H[k + N + 1], fx), fz);
+    }
+}

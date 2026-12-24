@@ -76,6 +76,8 @@ export class Deep {
     const ping = hb && g.t - hb.pingAt < 1.2 ? ' · <b>PING</b>' : '';
     return `<div class="g" style="margin-top:7px;border-top:2px dashed #23243a33;padding-top:6px"><i>≈</i><span>${st}</span><b>${key}</b></div>` + (hs ? `<div class="g"><i>⚠</i><span>${hs}${ping}</span><b>${fmtDist(d, 1)}</b></div>` : '');
   }
+  /** the chapter's opening (js/story_open.js) shows the machine: no second scene, and the narrator has said his lines */
+  shown() { this.revealed = true; this.voHeld = false; const vo = this.story && this.story.vo; if (vo) vo.opened = false; }
   /** after the title card: the machine on the shore */
   reveal() {
     const g = this.g, h = this.h, vo = this.story && this.story.vo, open = () => { if (vo && this.voHeld) { this.voHeld = false; vo.opened = false; } }; if (!g.cine || !h || !h.alive) { open(); return; }
@@ -107,7 +109,7 @@ class Hunter {
   go(x, z, run) { const m = this.m, dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz) || 1; m.in.x = dx / d * run; m.in.z = dz / d * run; return d; }
   update(dt) {
     const m = this.m, g = this.g, P = g.player, sw = m.swim; m.in.breath = false; m.in.bite = false; m.in.look = 0;
-    if (!m.alive || m.intro > 0 || (g.cine && g.cine.active && g.cine.active.scene && g.cine.active.scene.id === 'deep-reveal')) { m.in.x = m.in.z = 0; return; }
+    if (!m.alive || m.intro > 0 || (g.cine && g.cine.active && g.cine.active.scene && (g.cine.active.scene.id === 'deep-reveal' || g.cine.active.scene.id === 'story-card'))) { m.in.x = m.in.z = 0; return; }
     if (!P || !P.alive) { m.in.x = m.in.z = 0; return; }
     const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz), R = m.R;
     const sees = !P.subm && P.intro <= 0 && d < 300 + 4 * P.R, feels = P.subm && d < 0.95 * (R + P.R);
