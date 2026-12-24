@@ -11,14 +11,14 @@ public readonly record struct Bang(float X, float Y, float Z, float Tx, float Ty
 public enum Radio { First, Report, OfficerDown, Seen, Shots, OnScene, Coming, Outside, Lost, CarEaten }
 
 /// <summary>
-/// The police of chapter 3 (web: js/police.js, numbers from POLICE_TUNE, but the first cars come after 3 s instead of 16 and a pistol does twice the harm: a monster grows out of their reach in a minute, and before that it should have to hide). Heat 0..5 says how many cruisers are out. They drive the street grid to where the monster was last seen or reported, two officers get out and search with torches.
+/// The police of chapter 3 (web: js/police.js, numbers from POLICE_TUNE, but the first cars come after 3 s instead of 16 and a pistol does half as much harm again: a monster grows out of their reach in a minute, and before that it should have to hide). Heat 0..5 says how many cruisers are out. They drive the street grid to where the monster was last seen or reported, two officers get out and search with torches.
 /// Each has a cone of sight that needs a clear line past the houses. Break the line and leave the circle round the last sighting, and the heat is gone in seconds; or grow until pistols do nothing.
 /// </summary>
 public sealed class Police : ISystem
 {
-    const int Cars = 4; const float FirstCall = 3, Gap = 6, CarSpeed = 17, SightNight = 20, SightTorch = 34, TorchCone = 0.32f, Fov = 1.15f, Gain = 0.9f, GainNear = 7, HotMul = 2.2f, Loss = 0.3f, Grace = 1.6f, AimTime = 0.55f, FireGap = 0.75f, FireJitter = 0.7f, ShotHp = 0.1f, ShotRef = 1.7f, ShotMin = 0.08f,
+    const int Cars = 4; const float FirstCall = 3, Gap = 6, CarSpeed = 17, SightNight = 20, SightTorch = 34, TorchCone = 0.32f, Fov = 1.15f, Gain = 0.9f, GainNear = 7, HotMul = 2.2f, Loss = 0.3f, Grace = 1.6f, AimTime = 0.55f, FireGap = 0.75f, FireJitter = 0.7f, ShotHp = 0.065f, ShotRef = 1.7f, ShotMin = 0.08f,
         SeenHeat = 2.2f, EatSeen = 0.65f, EatHidden = 0.12f, CopHeat = 1.2f, CarHeat = 0.6f, Witness = 22, CoolDelay = 10, CoolHot = 0.07f, CoolLow = 0.05f, SearchTime = 18, AreaBase = 70, AreaPer = 16, AreaHold = 1.5f, AreaCool = 1.1f, Run = 5.2f, Walk = 1.8f, Look = 1.3f, Engage = 26;
-    readonly World w; readonly Monster hero; readonly ShoreLife life; readonly ICover cover; readonly Rng r; readonly int copKind, carKind; readonly int half; readonly int[] from; readonly int[] queue; readonly int[] near = new int[64];
+    readonly World w; readonly Monster hero; readonly ShoreLife life; readonly ICover cover; readonly Rng r; readonly int copKind, carKind; readonly int[] from; readonly int[] queue; readonly int[] near = new int[64];
     public readonly Cruiser[] Fleet = new Cruiser[Cars]; public readonly List<Bang> Bangs = new(16); public event Action<Radio> Said;
     public float Heat { get; private set; } = 1.8f; public float Lx { get; private set; } public float Lz { get; private set; } public bool Eyes { get; private set; } public bool Leaving { get; private set; } public bool Captured { get; private set; } public int Eaten { get; private set; }
     float t, lastSeen = -99, call = -99, next = FirstCall, outside, spoke = -99; bool hot = true, saidOut; public float Harm = 1;
@@ -28,36 +28,33 @@ public sealed class Police : ISystem
     /// <summary>0..1: how much the officer who has noticed most has noticed.</summary>
     public float Noticed { get; private set; }
 
-    public Police(World w, Monster hero, ShoreLife life, ICover cover, uint seed)
+    public Police(World w, Monster hero, ShoreLife life, ICover cover, uint seed, Crossings streets = null)
     {
-        this.w = w; this.hero = hero; this.life = life; this.cover = cover; r = new Rng(seed ^ 0x90a1); Lx = hero.X; Lz = hero.Z; copKind = Shore.IndexOf("cop"); carKind = Shore.IndexOf("police"); half = (int)(w.Island.R0 * 1.3f / Block) + 1; int n = 2 * half + 1; from = new int[n * n]; queue = new int[n * n]; for (int i = 0; i < Cars; i++) { Fleet[i] = new Cruiser(); foreach (var o in Fleet[i].Crew) o.Car = i; }
+        this.w = w; this.hero = hero; this.life = life; this.cover = cover; r = new Rng(seed ^ 0x90a1); Lx = hero.X; Lz = hero.Z; copKind = Shore.IndexOf("cop"); carKind = Shore.IndexOf("police"); net = streets ?? Crossings.Grid(w); int n = net.Columns * net.Rows; from = new int[n]; queue = new int[n]; for (int i = 0; i < Cars; i++) { Fleet[i] = new Cruiser(); foreach (var o in Fleet[i].Crew) o.Car = i; }
     }
     void Say(Radio s) => Said?.Invoke(s);
 
-    // ------------------------------------------------------------------ the streets: crossings every 64 m
-    const float Block = Scatter.Block, Lane = 0.21f * Scatter.Street;
-    public int NodeAt(int i, int j) => Node(i, j);
-    int Node(int i, int j) => (j + half) * (2 * half + 1) + i + half; int Ni(int n) => n % (2 * half + 1) - half; int Nj(int n) => n / (2 * half + 1) - half;
-    public bool Street(int i, int j) => Math.Abs(i) <= half && Math.Abs(j) <= half && w.Island.Inland(i * Block, j * Block) > 34;
-    int Nearest(float x, float z) { int a = (int)MathF.Round(x / Block), b = (int)MathF.Round(z / Block), best = -1; float bd = 1e9f; for (int j = b - 3; j <= b + 3; j++) for (int i = a - 3; i <= a + 3; i++) { if (!Street(i, j)) continue; float d = MathF.Abs(i * Block - x) + MathF.Abs(j * Block - z); if (d < bd) { bd = d; best = Node(i, j); } } return best; }
-    /// <summary>The way from crossing to crossing, shortest first; into way.</summary>
+    // ------------------------------------------------------------------ the streets: crossings of columns and rows
+    const float Lane = 0.21f * Scatter.Street; readonly Crossings net; int Node(int i, int j) => j * net.Columns + i; int Ni(int n) => n % net.Columns; int Nj(int n) => n / net.Columns;
+    int Nearest(float x, float z) { int a = net.Column(x), b = net.Row(z), best = -1; float bd = 1e9f; for (int j = b - 3; j <= b + 3; j++) for (int i = a - 3; i <= a + 3; i++) { if (!net.Open(i, j)) continue; float d = MathF.Abs(net.X(i) - x) + MathF.Abs(net.Z(j) - z); if (d < bd) { bd = d; best = Node(i, j); } } return best; }
+    /// <summary>The way from crossing to crossing, fewest first; into way.</summary>
     public bool Route(float ax, float az, float bx, float bz, List<int> way)
     {
         way.Clear(); int a = Nearest(ax, az), b = Nearest(bx, bz); if (a < 0 || b < 0) return false; Array.Fill(from, -1); int h = 0, e = 0; queue[e++] = b; from[b] = b;
-        while (h < e && from[a] < 0) { int n = queue[h++], i = Ni(n), j = Nj(n); for (int k = 0; k < 4; k++) { int x = i + (k == 0 ? 1 : k == 1 ? -1 : 0), z = j + (k == 2 ? 1 : k == 3 ? -1 : 0); if (!Street(x, z)) continue; int q = Node(x, z); if (from[q] >= 0) continue; from[q] = n; queue[e++] = q; } }
-        if (from[a] < 0) return false; for (int n = a, g = 0; g < 200; g++) { way.Add(n); if (n == b) break; n = from[n]; } return true;
+        while (h < e && from[a] < 0) { int n = queue[h++], i = Ni(n), j = Nj(n); for (int k = 0; k < 4; k++) { int x = i + (k == 0 ? 1 : k == 1 ? -1 : 0), z = j + (k == 2 ? 1 : k == 3 ? -1 : 0); if (!net.Open(x, z) || !net.Joined(i, j, x, z)) continue; int q = Node(x, z); if (from[q] >= 0) continue; from[q] = n; queue[e++] = q; } }
+        if (from[a] < 0) return false; for (int n = a, g = 0; g < 300; g++) { way.Add(n); if (n == b) break; n = from[n]; } return true;
     }
-    public (float X, float Z) At(int node) => (Ni(node) * Block, Nj(node) * Block);
+    public (float X, float Z) At(int node) => (net.X(Ni(node)), net.Z(Nj(node))); public Crossings Net => net; public int NodeAt(int i, int j) => Node(i, j);
     bool Blocked(float ax, float az, float bx, float bz, float y) => cover.Blocks(ax, y + 1.4f, az, bx, y + MathF.Max(0.6f, MathF.Min(1.6f * hero.R, 3)), bz);
 
     // ------------------------------------------------------------------ what the monster does
     void Reported(float heat, float least = 0) { Heat = MathF.Min(5, MathF.Max(Heat, least) + heat); Lx = hero.X; Lz = hero.Z; }
     public void Ate(int food)
     {
-        int kind = w.Food.Kind[food]; if (!Shore.Is(kind)) return;
+        int kind = w.Food.Kind[food];
         if (kind == Shore.First + copKind) { Eaten++; foreach (var c in Fleet) foreach (var o in c.Crew) if (o.Food == food) { o.Duty = Duty.Gone; o.Food = -1; } Reported(CopHeat, 2); Say(Radio.OfficerDown); return; }
         foreach (var c in Fleet) if (c.Food == food) { c.State = Drive.Off; c.Food = -1; c.Lights = false; foreach (var o in c.Crew) if (o.Duty == Duty.InCar) { o.Duty = Duty.Gone; Eaten++; } Reported(CarHeat, 2); Say(Radio.CarEaten); return; }
-        if ((Shore.Of(kind).Tribe & Tribe.Person) == 0) return; bool seen = false; int n = w.Food.Near(hero.X, hero.Z, Witness, near); for (int k = 0; k < n && !seen; k++) { int f = near[k]; if (f != food && Shore.Is(w.Food.Kind[f]) && (Shore.Of(w.Food.Kind[f]).Tribe & Tribe.Person) != 0) seen = !Blocked(w.Food.X[f], w.Food.Z[f], hero.X, hero.Z, w.Food.Y[f]); }
+        if ((Shore.TribeOf(kind) & Tribe.Person) == 0) return; bool seen = false; int n = w.Food.Near(hero.X, hero.Z, Witness, near); for (int k = 0; k < n && !seen; k++) { int f = near[k]; if (f != food && (Shore.TribeOf(w.Food.Kind[f]) & Tribe.Person) != 0) seen = !Blocked(w.Food.X[f], w.Food.Z[f], hero.X, hero.Z, w.Food.Y[f]); }
         if (!seen) { Heat = MathF.Min(5, Heat + EatHidden); return; } Reported(EatSeen); if (t - call > 12) { call = t; Say(Radio.Report); }
     }
 

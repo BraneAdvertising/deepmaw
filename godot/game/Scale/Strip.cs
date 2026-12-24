@@ -9,15 +9,22 @@ public partial class Strip : Node
 {
     readonly Main main; readonly string dir; readonly float[] at; int i, settle; Image last; readonly List<string> row = new(); int across = -1; double worstWork; float worstAt;
     public Strip() { }
-    public Strip(Main m, string d) { main = m; dir = d; at = (Main.Arg("at") ?? "80,140,200,270,300,420,800,1500").Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); ProcessPriority = -5; Directory(); }
+    public Strip(Main m, string d) { main = m; dir = d; at = (Main.Arg("at") ?? "80,140,200,270,300,420,800,1500").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); ProcessPriority = -5; Directory(); }
     /* the camera looks back to the first island, so that the old city can be seen getting small */
     void Directory() => System.IO.Directory.CreateDirectory(dir);
+    float[] frames = Main.Arg("frames")?.Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); int fi, fn; long before; readonly List<(double ms, int left)> times = new();
     float Height => main.Player.R * Growth.ModelHeight; bool busy;
     /// <summary>Main tells it how long the work of a picture took (rules and island view, without drawing).</summary>
     int steps; public void Work(double ms) { if (++steps > 120 && ms > worstWork) { worstWork = ms; worstAt = Height; } }
     public override void _Process(double delta)
     {
         if (busy) return; if (settle > 0) { if (GetViewport().GetCamera3D() is ChaseCamera c && across is not (>= 0 and < 12)) { c.Yaw = MathF.Atan2(-main.Player.X, -main.Player.Z) + 0.22f; c.Pitch = 0.3f; } settle--; if (settle == 0) Take(); return; }
+        if (frames != null && i >= at.Length)   // --frames=520,3000: from each height on, sixty pictures as in play, the whole time of each
+        {
+            if (fi >= frames.Length) { frames = null; return; } long now = Stopwatch.GetTimestamp(); if (fn == 0) { main.Ahead(() => Height >= frames[fi]); fn = 1; times.Clear(); before = Stopwatch.GetTimestamp(); return; }
+            if (fn > 8) { times.Add((Stopwatch.GetElapsedTime(before, now).TotalMilliseconds, main.Isles.Left)); } before = now; if (++fn < 68) return; var s = times.Select(x => x.ms).OrderBy(x => x).ToArray(); var busyOnes = times.Where(x => x.left > 0).Select(x => x.ms).DefaultIfEmpty(0).ToArray(); var calm = times.Where(x => x.left <= 0).Select(x => x.ms).DefaultIfEmpty(0).ToArray();
+            GD.Print($"FRAMES from {frames[fi]:F0} m: whole picture median {s[s.Length / 2]:F0} ms, longest {s[^1]:F0} ms; while the next sea was being made {busyOnes.Length} pictures, longest {busyOnes.Max():F0} ms, of it at most {main.Isles.MostMs:F1} ms for making it; {calm.Length} other pictures, longest {calm.Max():F0} ms; left to do {times[0].left} -> {times[^1].left}"); fn = 0; fi++; return;
+        }
         if (i >= at.Length) { GD.Print($"WORK most in one step (the first 120 left out: they are compiled then) {worstWork:F1} ms at {worstAt:F0} m"); GetTree().Quit(); return; }
         if (across < 0 && at[i] > 276) { main.Ahead(() => Height >= 274.2f); across = 0; last = null; settle = 14; return; }
         if (across is >= 0 and < 12) { settle = 1; return; }

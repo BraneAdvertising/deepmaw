@@ -160,7 +160,7 @@ public sealed class Brawl : IBrawl
             v.Holder = m.Id; v.Pulls = 0; v.PullsNeeded = (5 + 2.5f * MathF.Max(0, m.R / v.M.R - 1)) * (1.2f - 0.2f * v.Health) * a.Parts.Grip; v.FreeAt = v.Computer && w.Rng.Chance(0.02f + 0.16f * MathF.Max(0, v.Skill.Dodge - 0.25f)) ? a.Hold * w.Rng.Range(0.35f, 0.65f) : -1; if (v.Beam.Lit) { v.HeatLock = MathF.Max(v.HeatLock, 0.7f); }
             if (v.Attack != Attack.None && v.Phase == Phase.Reach) End(v); return;
         }
-        if (a.Attack == Attack.Seize) { Clutch(a, v, dt); return; }
+        if (a.Attack == Attack.Seize && a.Phase == Phase.Hold) { Clutch(a, v, dt); return; }
         if (a.Phase == Phase.Hold)
         {
             float u = a.T / a.Hold; if (a.Attack is Attack.Quick or Attack.Blow) { if (u >= 1) Back(a); return; }

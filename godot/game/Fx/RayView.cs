@@ -14,7 +14,7 @@ public partial class RayView : Node3D
     public override void _Ready()
     {
         noise ??= new NoiseTexture2D { Width = 256, Height = 256, Seamless = true, Normalize = true, GenerateMipmaps = true, Noise = new FastNoiseLite { Seed = 5, Frequency = 0.022f, FractalOctaves = 4 } };
-        mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/ray.gdshader"), RenderPriority = 3 }; mat.SetShaderParameter("noise", noise);
+        mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/ray.gdshader"), RenderPriority = 3 }; mat.SetShaderParameter(Names.Of("noise"), noise);
         AddChild(part = new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(4.4f, 4.4f, 1) }, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false });
         AddChild(near = new OmniLight3D { LightEnergy = 0, OmniAttenuation = 1.4f, Visible = false }); AddChild(far = new OmniLight3D { LightEnergy = 0, OmniAttenuation = 1.4f, Visible = false });
     }
@@ -22,7 +22,7 @@ public partial class RayView : Node3D
     public void Draw(float dt)
     {
         t = (t + dt) % 600; on = Num.Damp(on, Wanted ? 1 : 0, Wanted ? 30 : 22, dt); bool show = on > 0.01f; Wanted = false; part.Visible = near.Visible = far.Visible = show; if (!show) return;
-        var b = Basis.LookingAt(dir, MathF.Abs(dir.Y) > 0.97f ? Vector3.Right : Vector3.Up); float w = radius * (0.25f + 0.75f * on), l = length + 1.2f * w; part.Transform = new Transform3D(b * Basis.FromScale(new Vector3(w, w, l)), from + dir * 0.5f * l); mat.SetShaderParameter("origin", from); mat.SetShaderParameter("len", l); mat.SetShaderParameter("width", w); mat.SetShaderParameter("t", t); mat.SetShaderParameter("power", on * (0.94f + 0.06f * MathF.Sin(t * 71))); mat.SetShaderParameter("level", (float)lev); mat.SetShaderParameter("colour", hue);
+        var b = Basis.LookingAt(dir, MathF.Abs(dir.Y) > 0.97f ? Vector3.Right : Vector3.Up); float w = radius * (0.25f + 0.75f * on), l = length + 1.2f * w; part.Transform = new Transform3D(b * Basis.FromScale(new Vector3(w, w, l)), from + dir * 0.5f * l); mat.SetShaderParameter(Names.Of("origin"), from); mat.SetShaderParameter(Names.Of("len"), l); mat.SetShaderParameter(Names.Of("width"), w); mat.SetShaderParameter(Names.Of("t"), t); mat.SetShaderParameter(Names.Of("power"), on * (0.94f + 0.06f * MathF.Sin(t * 71))); mat.SetShaderParameter(Names.Of("level"), (float)lev); mat.SetShaderParameter(Names.Of("colour"), hue);
         float e = 3.2f * on * (0.9f + 0.1f * MathF.Sin(t * 53)); near.Position = from + dir * 1.5f * w; near.OmniRange = 12 * w; near.LightColor = hue; near.LightEnergy = e; far.Position = from + dir * MathF.Max(0, length - 1.6f * w); far.OmniRange = 16 * w; far.LightColor = hue.Lerp(new Color(1, 0.8f, 0.6f), 0.35f); far.LightEnergy = 1.6f * e;
     }
 }

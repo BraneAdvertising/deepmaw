@@ -5,12 +5,14 @@ set -e
 cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
 echo "$(git rev-parse --short HEAD) $(date -u +%Y-%m-%d)" > build.txt
 "$GODOT" --headless --path . --import >out/import.log 2>&1
+python3 ../tools/port/textures.py; "$GODOT" --headless --path . --import >out/import.log 2>&1
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log" | sort -u | head -8 | grep .; then echo "FAILED: $P"; exit 1; fi; done
-for P in windows linux; do cp speedtest/LICENCES.txt "$B/$P/"; sed -i 's/DEEPMAW Speed Test/DEEPMAW/' "$B/$P/LICENCES.txt"; done
+for P in windows linux; do { sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICENCES.txt; echo; echo "Everything made by others that is in the game:"; echo; cat LICENSES.md; } | sed 's/$/\r/' > "$B/$P/LICENCES.txt"; done
 rm -f build.txt; sed 's/$/\r/' ../tools/port/pack/README.txt > "$B/windows/README.txt"; cp "../tools/port/pack/Speed test.cmd" "$B/windows/"
 cd "$B/windows"; python3 -I - "$B" <<'P'
 import sys,os,zipfile
 z=zipfile.ZipFile(os.path.join(sys.argv[1],'DEEPMAW-windows.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9)
-for f in os.listdir('.'): z.write(f)
+for d,_,fs in os.walk('.'):
+    for f in fs: z.write(os.path.join(d,f),os.path.relpath(os.path.join('DEEPMAW',d,f)))
 P
 ls -la "$B" "$B/windows" "$B/linux" | grep -v "^total\|^d"

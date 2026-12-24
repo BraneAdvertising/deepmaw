@@ -16,7 +16,7 @@ public partial class SurvivalGame : Node3D
     public MatchSetup Setup; public World World { get; private set; } public Survival Game { get; private set; } public Camera3D Eye { get; private set; } public Controls Controls { get; private set; } public float Yaw => aim.Yaw;
     /// <summary>Metres on foot, for the end screen.</summary>
     public float Walked => Game.Person.Moved;
-    readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); Town town; ChaseCamera aim; Stage stage; SeaView sea; Node3D body, heli, rotor; Node3D[] limbs; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; string shot; float shotAfter;
+    readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); Town town; ChaseCamera aim; Stage stage; SeaView sea; Node3D body, heli, rotor; Node3D[] limbs; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; Sounds.SoundView sound; float stepAt; int rang; string shot; float shotAfter;
     float px, py, pz, phase, was, flareLeft, alarmLeft, arm = 4.4f; int alarms;
 
     static StandardMaterial3D Paint(string c, float rough = 0.8f, float glow = 0) => new() { AlbedoColor = new Color(c), Roughness = rough, EmissionEnabled = glow > 0, Emission = new Color(c), EmissionEnergyMultiplier = glow };
@@ -28,7 +28,7 @@ public partial class SurvivalGame : Node3D
         World = new World(Setup); Populate.Town(World); town = World.Town; Game = new Survival(World, Setup.Rules, town); var p = Game.Person; Street(ref p.X, ref p.Z, 5); p.Y = World.Island.HeightAt(p.X, p.Z); Fill(); if (shot != null || Main.Arg("bot") != null) runner = new Runner(Game, Main.ArgF("skill", 0.6f), Setup.Seed);
         AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); Things(); Somebody(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M, World); AddChild(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
-        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep();
+        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f }); sound.Around.Survival = true; }
     }
     /// <summary>The nearest place in a street of the town, off metres beside its middle (they run along x at every PitchZ).</summary>
     void Street(ref float x, ref float z, float off)
@@ -77,10 +77,18 @@ public partial class SurvivalGame : Node3D
         float dt = (float)delta; var p = Game.Person; var c = Controls.Read();
         if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = Ui.UiSettings.Held("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
         if (shot != null) while (World.Time < shotAfter - 0.2f && Game.Ending == Ending.None) { Step(); stage.Apply(World.Events); World.Events.Clear(); }
-        int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); stage.Apply(World.Events); World.Events.Clear();
+        int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); stage.Apply(World.Events); Hear(); World.Events.Clear();
         foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, dt); }
         if (runner != null && Game.Hunters.Count > 0) { Hunterward(); }
-        Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); stage.Draw(clock.Blend, aim, Game.Hunters[0].M, dt); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
+        Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); stage.Draw(clock.Blend, aim, Game.Hunters[0].M, dt, new Vector4(Game.Person.X, Game.Person.Y + 1, Game.Person.Z, 0.6f)); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
+    }
+    /// <summary>What the person hears besides the monsters: own steps, the flare, a car that rings, the helicopter; and how near the hunters are.</summary>
+    void Hear()
+    {
+        if (sound == null) return; sound.Apply(World.Events); var p = Game.Person; var at = new Vector3(p.X, p.Y, p.Z); float danger = 0; bool boss = false;
+        foreach (var h in Game.Hunters) { if (!h.M.Alive) continue; float d = Dist(h.M.X, h.M.Z, p.X, p.Z), k = h.State is Hunt.Chase ? 1 : h.State is Hunt.Search or Hunt.Stare ? 0.7f : 0.35f; danger = MathF.Max(danger, k * (1 - Num.Smooth(20, 160, d))); boss |= h.State == Hunt.Chase && d < 70; }
+        sound.Around.Danger = danger; sound.Around.Boss = boss; if (p.Moved - stepAt > (p.Speed > 5 ? 1.5f : 0.85f)) { stepAt = p.Moved; if (p.Under <= 0 && !p.Aboard) sound.PersonStep(at, p.Speed > 5, p.Crouch > 0.5f); }
+        if (flareLeft > 0) sound.Hiss(flare.Position); if (Game.Alarms > rang) { rang = Game.Alarms; sound.CarAlarm(flash.Position); } if (Game.Rescue >= 0) sound.Helicopter(0, heli.Position + Vector3.Up * 2);
     }
     static bool Hit(string a) => InputMap.HasAction(a) && Input.IsActionJustPressed(a);
     /// <summary>The test player looks at the nearest monster, so that a picture shows it.</summary>
