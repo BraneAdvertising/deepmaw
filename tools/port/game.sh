@@ -5,9 +5,10 @@ set -e
 cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
 echo "$(git rev-parse --short HEAD) $(date -u +%Y-%m-%d)" > build.txt
 # (the settings are put back when it ends, however it ends)
-trap 'cp "$B/../export_presets.keep" "$B/../../export_presets.cfg"' EXIT; cp export_presets.cfg out/export_presets.keep
+trap 'cp "$B/../export_presets.keep" "$B/../../export_presets.cfg"; git -C "$B/../.." update-index --no-skip-worktree export_presets.cfg' EXIT; cp export_presets.cfg out/export_presets.keep
+git update-index --skip-worktree export_presets.cfg   # nobody commits the list of one build: it once kept the reef out of the next
 rm -f assets/kaiju/*.webp assets/kaiju/*.webp.import   # left over in older copies from when these pictures were inside the .glb files; now they are in hide/, and both would be packed
-python3 -I ../tools/port/pictures.py; "$GODOT" --headless --path . --import >out/import.log 2>&1
+"$GODOT" --headless --path . --import >out/import.log 2>&1
 python3 -I ../tools/port/unused.py
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log" | sort -u | head -8 | grep .; then echo "FAILED: $P"; exit 1; fi; done
 python3 -I ../tools/port/slim.py "$B/windows/DEEPMAW.pck"; python3 -I ../tools/port/slim.py "$B/linux/deepmaw.pck"; dotnet run --project ../tools/port/prune "$B/windows" "$B/linux"   # the big pictures as small originals; the game packs them at its first start
@@ -15,7 +16,7 @@ for P in windows linux; do { sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICEN
 # the packed game itself must show a picture of three modes without an error in its log (once it was silent: the sounds were not in the package)
 if [ -z "$NOTEST" ]; then for M in free story survival; do ( T=$(mktemp -d); P=$PWD/out/check-$M; rm -f $P.png; XDG_DATA_HOME=$T timeout 150 xvfb-run -a -s "-screen 0 640x360x24" "$B/linux/deepmaw.x86_64" --audio-driver Dummy -- --play --mode=$M --bot --quality=low --size=640x360 --after=2 --shot=$P.png > $P.log 2>&1 || true; rm -rf "$T" ); done
   for M in free story survival; do if [ ! -s out/check-$M.png ] || grep "^ERROR\|sound pack\|not packed" out/check-$M.log | grep -v "ERROR: BUG"; then echo "FAILED: the packed game, mode $M, see godot/out/check-$M.log"; exit 1; fi; echo "packed game plays: $M"; done; fi
-rm -f build.txt; sed 's/$/\r/' ../tools/port/pack/README.txt > "$B/windows/README.txt"; cp "../tools/port/pack/Speed test.cmd" "$B/windows/"
+rm -f build.txt; sed 's/$/\r/' ../tools/port/pack/README.txt > "$B/windows/README.txt"; cp "../tools/port/pack/Speed test.cmd" "../tools/port/pack/Old music.cmd" "$B/windows/"
 cd "$B/windows"; python3 -I - "$B" <<'P'
 import sys,os,zipfile
 z=zipfile.ZipFile(os.path.join(sys.argv[1],'DEEPMAW-windows.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9)

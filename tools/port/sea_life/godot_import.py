@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Import settings for assets/sea_life. Godot takes the pictures out of a .glb uncompressed (four times the video memory) and works out levels of detail that we already have.
-Run after a first `$GODOT --headless --path godot --import`, then import once more. The .import files are committed, so nobody else needs this."""
+Run after a first `$GODOT --headless --path godot --import`, then import once more. Only the .glb.import files are committed; the pictures get theirs in tools/port/textures.py when the game is built."""
 import glob, os, re
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../godot/assets/sea_life'); n = 0
 have = {os.path.basename(f)[:-4] for f in glob.glob(D + '/*.glb')}

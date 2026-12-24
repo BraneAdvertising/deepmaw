@@ -14,7 +14,7 @@ public partial class SelfTest : Node
 {
     static readonly (string name, string args)[] Places =
     {
-        ("beach, 0.9 m", "r=0.4 hour=14 bot=1"), ("street, 7 m", "r=3 at=4,60 hour=14 walk=0"), ("over the town, 46 m", "r=20 at=0,200 hour=17.6 bot=1"), ("street at night in the rain", "r=3 at=4,60 hour=22 weather=rain walk=0"), ("sea and islands, 200 m", "r=90 at=0,900 hour=11 bot=1"),
+        ("beach, 0.9 m", "r=0.4 hour=14 bot=1"), ("street, 7 m", "r=3 at=4,60 hour=14 walk=0"), ("over the town, 46 m", "r=20 at=0,200 hour=17.6 bot=1"), ("street at night in the rain", "r=3 at=4,60 hour=22 weather=rain walk=0"), ("sea and islands, 200 m", "r=90 at=0,900 hour=11 bot=1"), ("battle with everything, 32 m", "mode=free battle=1 r=14 at=0,-60 yaw=0.2 hour=17.6"),   /* Fx/Battle.cs: army, soldiers, ray, burning houses, an Atomic blast after 4 s */
     };
     readonly List<double> ms = new(); readonly Stopwatch clock = new(); bool take; double gpu, scale; Label text;
     public override void _Ready() { ProcessMode = ProcessModeEnum.Always; var l = new CanvasLayer { Layer = 50 }; AddChild(l); l.AddChild(text = new Label { Position = new Vector2(40, 40) }); text.AddThemeFontSizeOverride("font_size", 22); text.AddThemeConstantOverride("outline_size", 8); text.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.8f)); Run(); }

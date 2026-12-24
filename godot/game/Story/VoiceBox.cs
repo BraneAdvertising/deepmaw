@@ -8,8 +8,8 @@ public partial class VoiceBox : Node
     public static Voice Lines() => FileAccess.FileExists(Dir + "lines.json") ? new Voice(FileAccess.GetFileAsString(Dir + "lines.json")) : new Voice();
     public override void _Ready()
     {
-        Way("reel", 230, 4300, 0.12f, 1); Way("radio", 480, 2800, 0.45f, 2); Way("pa", 320, 3600, 0.25f, 0); Way("tinny", 520, 2600, 0.15f, 0); Way("air", 160, 5200, 0, 0); AddChild(voice = new AudioStreamPlayer { Bus = "Voices" }); AddChild(fx = new AudioStreamPlayer { Bus = "Effects" });
-        foreach (var f in new[] { "p", "c1", "c2", "c3" }) if (ResourceLoader.Exists(Dir + f + ".mp3")) files[f] = GD.Load<AudioStream>(Dir + f + ".mp3"); beep = Tone();
+        Way("reel", 230, 4300, 0.12f, 1); Way("radio", 480, 2800, 0.45f, 0); Way("pa", 320, 3600, 0.25f, 0); Way("tinny", 520, 2600, 0.15f, 0); Way("air", 160, 5200, 0, 0); AddChild(voice = new AudioStreamPlayer { Bus = "Voices" }); AddChild(fx = new AudioStreamPlayer { Bus = "Effects" });
+        foreach (var f in new[] { "p", "c1", "c2", "c3", "c4", "c5", "c6", "x1", "x2" }) if (ResourceLoader.Exists(Dir + f + ".mp3")) files[f] = GD.Load<AudioStream>(Dir + f + ".mp3"); beep = Tone();
     }
     static void Way(string name, float from, float to, float drive, float db)
     {

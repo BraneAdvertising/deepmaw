@@ -5,7 +5,7 @@ so pictures that must be stored compressed for the graphics card have to be file
 From <form>_maps.webp, six pictures one after another (wounded colour, relief, orm, light; charge light; order: r when a place is wounded, g when it lights up): three at half size: _hurt (colour), _torn (relief), _when (r wound order, g charge order, b charge light)."""
 import glob, io, json, os, struct, sys
 from PIL import Image
-src = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else '.'; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); os.makedirs('godot/assets/kaiju/hide', exist_ok=True)
+only = [os.path.abspath(a) for a in sys.argv[1:] if a.endswith('.glb')]; src = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 and not only else '.'; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); os.makedirs('godot/assets/kaiju/hide', exist_ok=True)
 
 def strip(f):
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); data = b[28 + n:]; name = os.path.basename(f)[:-4]; views = j['bufferViews']; img = [i['bufferView'] for i in j['images']]
@@ -27,8 +27,10 @@ def strip(f):
     assert not any('meshopt' in e or 'draco' in e for e in used)
     t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); out += b'\0' * (-len(out) % 4); open(f'godot/assets/kaiju/{name}.glb', 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(out)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(out), b'BIN\0') + out); return len(b), len(t) + len(out)
 
-for f in sorted(glob.glob(src + '/kaiju/*/*_f[0-3].glb')): print(os.path.basename(f), *strip(f))
-for f in sorted(glob.glob(src + '/kaiju/*/*_f[0-3]_maps.webp')):
+# GORMAUL's engine model is a finer one with an atlas of its own (tools/ape/engine.py), never from the web's kaiju/: kaiju_maps.py gormaul_f0.glb ... cuts only those and leaves its _hurt, _torn and _when; kaiju_maps.py <folder> takes everything in <folder>/kaiju/
+mine = lambda g: src != '.' or 'gormaul' not in g
+for f in only or [g for g in sorted(glob.glob(src + '/kaiju/*/*_f[0-3].glb')) if mine(g)]: print(os.path.basename(f), *strip(f))
+for f in [] if only else [g for g in sorted(glob.glob(src + '/kaiju/*/*_f[0-3]_maps.webp')) if mine(g)]:
     b, at, pics = open(f, 'rb').read(), 0, []
     while at + 12 <= len(b) and b[at:at + 4] == b'RIFF': n = 8 + struct.unpack('<I', b[at + 4:at + 8])[0]; pics.append(Image.open(io.BytesIO(b[at:at + n])).convert('RGB')); at += n + (n & 1)
     assert len(pics) == 6, f; size = max(512, pics[0].width // 2); small = [p.resize((size, size), Image.BOX) for p in pics]; out = 'godot/assets/kaiju/hide/' + os.path.basename(f)[:-10]

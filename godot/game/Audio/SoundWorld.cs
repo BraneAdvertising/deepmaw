@@ -16,7 +16,7 @@ public partial class SoundView
 
     void Listen(float dt)
     {
-        var A = Around; brawl ??= world.Match?.Brawl as Brawl;
+        var A = Around; brawl ??= world.Fights;
         if (brawl != null) foreach (var m in world.Monsters)
             {
                 if (!m.Alive || brawl[m.Id] is not { } f) continue; Challenge(m, f); if (f.Beam.Lit) { Ray(m.Id, new Vector3(f.Beam.X, f.Beam.Y, f.Beam.Z), m.R, f.Beam.Level); if (f.Beam.Hit < 0) Burn(m, f.Beam); }
@@ -103,7 +103,8 @@ public partial class SoundView
     public void Shots() { if (Police != null && hit != null) foreach (var b in Police.Bangs) Play(pistol, new Vector3(b.X, b.Y, b.Z), 1); }
 
     /// <summary>What happened in the rules since the last picture. Call it before the events are cleared.</summary>
-    public void Apply(List<SimEvent> events)
+    public void Apply(List<SimEvent> events) { long a = System.Diagnostics.Stopwatch.GetTimestamp(); Happened(events); applied += System.Diagnostics.Stopwatch.GetTimestamp() - a; }
+    void Happened(List<SimEvent> events)
     {
         if (hit == null) return;
         foreach (var e in events)
@@ -119,7 +120,7 @@ public partial class SoundView
                 case EventKind.Fell: Play(tree, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.2f * e.Size, 0.4f, 1)); break;
                 case EventKind.Jump: Play(jump, at, r); break;
                 case EventKind.Land: Play(r > 6 && e.Size > r ? quake : thud, at, r, Math.Clamp(e.Size / MathF.Max(0.1f, r), 0.3f, 1.1f)); break;
-                case EventKind.Splash: if (m is { Air: true, Vy: > 0 }) Play(breach, at, r); Play(r > 6 ? bigsplash : splash, at, r, Math.Clamp(0.4f + 0.5f * e.Size / MathF.Max(0.1f, r), 0.4f, 1.1f)); break;
+                case EventKind.Splash: if (m is { Air: true, Vy: > 0 }) { Play(breach, at, r); if (m.Burst > 0.5f) Roar(m); } Play(r > 6 ? bigsplash : splash, at, r, Math.Clamp(0.4f + 0.5f * e.Size / MathF.Max(0.1f, r), 0.4f, 1.1f)); break;
                 case EventKind.Grow: if (m == hero) Say(tier); Boast(m, 8); break;
                 case EventKind.Unlock: if (m == hero) Say(unlock); break;
                 // the fight: in Hurt, Tear, Down, Up and Free the actor is the one it happens to; everywhere else the one who does it
@@ -140,7 +141,7 @@ public partial class SoundView
                 case EventKind.Fizzle: Play(steam, at, r); break;
                 case EventKind.Break: Broken(e, at); break;
                 case EventKind.Boom: Play(e.Size > 6 ? blast : e.Size > 2.5f ? explode : boom, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.08f * e.Size, 0.4f, 1.1f)); break;
-                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); Roar(o); } break;
+                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); Roar(o); if (o == hero) Score.Triumph(); } break;
             }
         }
     }

@@ -13,13 +13,13 @@ public partial class SeaLifeView : Node3D
     /// <summary>Stops here for a picture; NaN: the clock of the match.</summary>
     public float Time = float.NaN; public int Triangles { get; private set; }
     /// <summary>The real models (game/SeaLife); --oldlife=1: the bodies made here from code.</summary>
-    SeaModels.SeaCast cast;
+    SeaModels.SeaCast cast; SeaModels.ReefCast reef;
     public SeaLifeView() { }
     public SeaLifeView(World world, Splashes blows = null) { w = world; splash = blows; blown = new bool[w.Life?.All.Count ?? 0]; }
     public override void _Ready()
     {
         if (w?.Life == null) return; var r = new Rng(91); for (int i = 0; i < PerShoal; i++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0.04f, 1)); spot[i] = new Vector3(a, d, r.Range(-0.55f, 0.55f) * MathF.Sqrt(1 - 0.8f * d * d)); }
-        if (Main.Arg("oldlife") == null) { AddChild(cast = new SeaModels.SeaCast()); return; } var shader = GD.Load<Shader>("res://shaders/sea/life.gdshader"); for (int k = 0; k < Looks; k++)
+        if (Main.Arg("oldlife") == null) { AddChild(cast = new SeaModels.SeaCast()); AddChild(reef = new SeaModels.ReefCast(w)); return; } var shader = GD.Load<Shader>("res://shaders/sea/life.gdshader"); for (int k = 0; k < Looks; k++)
         {
             var m = new ShaderMaterial { Shader = shader }; m.SetShaderParameter(Names.Of("kind"), k); var mesh = k == Gape ? SeaLifeMesh.Gape() : SeaLifeMesh.Of((SeaLife.Kind)k); tris[k] = mesh.SurfaceGetArrayIndexLen(0) / 3; data[k] = new float[Cap[k] * 16];
             AddChild(node[k] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = Cap[k], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) });
@@ -48,7 +48,7 @@ public partial class SeaLifeView : Node3D
                 if (!h.Live) continue; int k = h.Kind switch { Core.Combat.Beast.OldBull => 4, Core.Combat.Beast.ColossalSquid => 5, Core.Combat.Beast.Nightgape => Gape, _ => 3 }; var c = new Vector3(Num.Lerp(h.PrevX, h.X, blend), Num.Lerp(h.PrevY, h.Y, blend), Num.Lerp(h.PrevZ, h.Z, blend)); c.Y += w.Sea.Height(c.X, c.Z, time) * MathF.Exp(0.18f * MathF.Min(0, c.Y));
                 if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; if (cast != null) { cast.Put(100000 + Array.IndexOf(pack.All, h), SeaModels.SeaCast.Of(h.Kind), c, h.Yaw, 0, h.Length, MathF.Min(1, 0.3f + 0.7f * h.Jaws), h.Jaws); continue; } if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
             }
-        if (cast != null) { cast.End(); Triangles = cast.Triangles; return; }
+        if (cast != null) { SeaModels.ReefCast.Loners(cast, w, eye, to, time, under); cast.End(); reef.Follow(cam, level); Triangles = cast.Triangles + reef.Triangles; return; }
         Triangles = 0; for (int k = 0; k < Looks; k++) { node[k].Visible = n[k] > 0; node[k].Multimesh.VisibleInstanceCount = n[k]; Triangles += n[k] * tris[k]; if (n[k] > 0) RenderingServer.MultimeshSetBuffer(node[k].Multimesh.GetRid(), data[k]); }
     }
     /// <summary>They mill round their middle and go the way of the shoal; frightened they press into a ball.</summary>
@@ -69,5 +69,6 @@ public partial class SeaLifeView : Node3D
     void Blow(int i, Vector3 c, float yaw, float len, float time) { bool up = w.Life.Breath(i, time) > 0.97f; if (up && !blown[i]) splash?.Burst(c.X + MathF.Sin(yaw) * 0.3f * len, c.Z + MathF.Cos(yaw) * 0.3f * len, 0.05f * len, 3.2f); blown[i] = up; }
     /// <summary>Air and a cloud where one was eaten.</summary>
     public void Apply(List<SimEvent> events, Drift drift) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] is >= SeaLife.First and < SeaLife.First + SeaLife.Kinds) drift.Bubbles(new Vector3(e.X, e.Y, e.Z), MathF.Min(4, 1.2f * e.Size), 22); }
-    public override string ToString() => $"sea life: {string.Join(" ", n)}, {Triangles} triangles" + (cast != null ? ", " + cast : "");
+    public Vector3? Lure => cast?.Lure; public float LureSize => cast?.LureSize ?? 1;
+    public override string ToString() => $"sea life: {string.Join(" ", n)}, {Triangles} triangles" + (cast != null ? $", {cast}, corals {reef.Triangles} triangles" : "");
 }

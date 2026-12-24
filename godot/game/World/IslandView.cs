@@ -12,14 +12,15 @@ public partial class IslandView : Node3D
     public IslandView() { }
     public IslandView(Island island, Town t = null) { I = island; town = t; }
     Texture2D Blocks() { var img = Image.CreateEmpty(Town.Cols, Town.Rows, false, Image.Format.R8); if (town != null) for (int r = 0; r < Town.Rows; r++) for (int c = 0; c < Town.Cols; c++) img.SetPixel(c, r, new Color(town.At(c, r) * 0.5f, 0, 0)); return ImageTexture.CreateFromImage(img); }
+    ShaderMaterial ground; void Road() => ground?.SetShaderParameter(Names.Of("road"), Quality.Now.Road); public override void _ExitTree() => Quality.Changed -= Road;
     public override void _Ready()
     {
-        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()), ("fields", ImageTexture.CreateFromImage(Image.CreateFromData(Farm.N, Farm.N, false, Image.Format.R8, town.Farm.Parcels))));
-        var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter(Names.Of("coast"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half);
+        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()), ("fields", ImageTexture.CreateFromImage(Image.CreateFromData(Farm.N, Farm.N, false, Image.Format.R8, town.Farm.Parcels))), ("lanes", ImageTexture.CreateFromImage(Image.CreateFromData(Suburb.S, Suburb.S, false, Image.Format.Rg8, town.Edge.Map()))));
+        var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter(Names.Of("coast"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half); ground = mat; Quality.Changed += Road; Road();
         int n = (I.N - 1 + Q - 1) / Q;   // the last squares may be narrower: rounded down, 40 m of sea bed were missing on two sides
-        var made = new ArrayMesh[n * n]; var arrays = new Godot.Collections.Array[n * n];
-        Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q));
-        for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m }); }
+        var arrays = new Godot.Collections.Array[n * n]; var rougher = new Godot.Collections.Dictionary[n * n];
+        Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q, out rougher[k]));
+        for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[k], null, rougher[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m }); }
     }
     /// <summary>Metres to the waterline, so that the ground knows where beach, streets and hills are.</summary>
     Image CoastMap()
@@ -27,15 +28,34 @@ public partial class IslandView : Node3D
         const int S = 512; var b = new float[S * S]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) b[j * S + i] = I.Inland(-I.Half + (i + 0.5f) * 2 * I.Half / S, -I.Half + (j + 0.5f) * 2 * I.Half / S); });
         var bytes = new byte[b.Length * 4]; System.Buffer.BlockCopy(b, 0, bytes, 0, bytes.Length); return Image.CreateFromData(S, S, false, Image.Format.Rf, bytes);
     }
-    Godot.Collections.Array Square(int i0, int j0)
+    const float Apron = 2.5f;
+    /// <summary>One square of the ground with rougher versions of itself: every second, fourth ... point, given to the engine with the metres by which each is wrong at most; it takes them by what that makes on the screen. A flat square is two triangles
+    /// at any distance. Neighbours of different roughness do not meet exactly, so every square has an apron that hangs down all round.</summary>
+    Godot.Collections.Array Square(int i0, int j0, out Godot.Collections.Dictionary rougher)
     {
-        int w = Q + 1; var v = new Vector3[w * w]; var nn = new Vector3[w * w]; var ix = new int[Q * Q * 6]; float c = I.Cell;
+        const int w = Q + 1; int n = w * w; var v = new Vector3[n + 4 * w]; var nn = new Vector3[n + 4 * w]; float c = I.Cell;
         for (int j = 0; j < w; j++) for (int i = 0; i < w; i++)
             {
                 float x = -I.Half + Math.Min(i0 + i, I.N - 1) * c, z = -I.Half + Math.Min(j0 + j, I.N - 1) * c; v[j * w + i] = new Vector3(x, I.HeightAt(x, z), z);
                 nn[j * w + i] = new Vector3(I.HeightAt(x - c, z) - I.HeightAt(x + c, z), 2 * c, I.HeightAt(x, z - c) - I.HeightAt(x, z + c)).Normalized();
             }
-        for (int j = 0, k = 0; j < Q; j++) for (int i = 0; i < Q; i++) { int a = j * w + i; ix[k++] = a; ix[k++] = a + 1; ix[k++] = a + w; ix[k++] = a + 1; ix[k++] = a + w + 1; ix[k++] = a + w; }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = nn; arr[(int)Mesh.ArrayType.Index] = ix; return arr;
+        int Edge(int e, int k) => e switch { 0 => k, 1 => k * w + Q, 2 => Q * w + Q - k, _ => (Q - k) * w };   // round the square: north, east, south, west
+        for (int e = 0; e < 4; e++) for (int k = 0; k < w; k++) { int a = Edge(e, k), o = n + e * w + k; v[o] = v[a] + Vector3.Down * Apron; nn[o] = nn[a]; }
+        int[] With(int s)
+        {
+            var ix = new int[(Q / s * (Q / s) + 4 * (Q / s)) * 6]; int k = 0;
+            for (int j = 0; j < Q; j += s) for (int i = 0; i < Q; i += s) { int a = j * w + i, u = s * w; ix[k++] = a; ix[k++] = a + s; ix[k++] = a + u; ix[k++] = a + s; ix[k++] = a + u + s; ix[k++] = a + u; }
+            for (int e = 0; e < 4; e++) for (int q = 0; q < Q; q += s) { int a = Edge(e, q), b = Edge(e, q + s), d = n + e * w + q; ix[k++] = a; ix[k++] = d; ix[k++] = b; ix[k++] = b; ix[k++] = d; ix[k++] = d + s; } return ix;
+        }
+        rougher = new(); float last = 0; for (int s = 2; s <= Q; s *= 2)
+        {
+            float worst = 0; for (int j = 0; j < Q; j++) for (int i = 0; i < Q; i++)
+            {
+                int i1 = i / s * s, j1 = j / s * s; float fx = (float)(i - i1) / s, fz = (float)(j - j1) / s; float A = v[j1 * w + i1].Y, B = v[j1 * w + i1 + s].Y, C = v[(j1 + s) * w + i1].Y, D = v[(j1 + s) * w + i1 + s].Y, y = fx + fz <= 1 ? A + fx * (B - A) + fz * (C - A) : D + (1 - fx) * (C - D) + (1 - fz) * (B - D);
+                worst = MathF.Max(worst, MathF.Abs(y - v[j * w + i].Y));
+            }
+            last = MathF.Max(last * 1.01f, MathF.Max(worst, 0.0004f * s)); rougher[last] = With(s); if (worst > 12) break;
+        }
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = nn; arr[(int)Mesh.ArrayType.Index] = With(1); return arr;
     }
 }

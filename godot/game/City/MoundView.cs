@@ -10,13 +10,13 @@ namespace Deepmaw;
 /// <summary>Draws the rubble on the ground (core/City/Mounds.cs) in pieces of 48 m, made on worker threads when something has fallen there.</summary>
 public partial class MoundView : Node3D
 {
-    readonly Mounds mounds; readonly Func<float, float, float> ground; readonly Material skin; readonly Dictionary<int, MeshInstance3D> drawn = new(); readonly int[] have = new int[Mounds.Chunks * Mounds.Chunks]; readonly ConcurrentQueue<(int at, ArrayMesh mesh)> done = new(); int seen, busy;
+    readonly Mounds mounds; readonly Func<float, float, float> ground; readonly Material skin; readonly Dictionary<int, MeshInstance3D> drawn = new(); readonly int[] have = new int[Mounds.Chunks * Mounds.Chunks]; readonly ConcurrentQueue<(int at, ArrayMesh mesh)> done = new(); int seen, busy; bool again; readonly bool[] asked = new bool[Mounds.Chunks * Mounds.Chunks];
     public MoundView() { }
     public MoundView(Mounds m, Func<float, float, float> ground, Material skin) { mounds = m; this.ground = ground; this.skin = skin; }
     public void Draw(bool wait)
     {
-        if (seen != mounds.Changes) { seen = mounds.Changes; for (int c = 0; c < have.Length; c++) if (have[c] != mounds.Version[c]) { have[c] = mounds.Version[c]; Ask(c); } }
-        do { if (done.TryDequeue(out var d)) { busy--; if (!drawn.TryGetValue(d.at, out var n)) { drawn[d.at] = n = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(n); } n.Mesh = d.mesh; d.mesh.Dispose(); /* as in HouseView */ } else if (wait && busy > 0) System.Threading.Thread.Sleep(1); } while (wait && busy > 0);
+        if (seen != mounds.Changes || again) { seen = mounds.Changes; again = false; for (int c = 0; c < have.Length; c++) if (have[c] != mounds.Version[c] && !asked[c]) { asked[c] = true; have[c] = mounds.Version[c]; Ask(c); } }
+        do { if (done.TryDequeue(out var d)) { busy--; asked[d.at] = false; again = true;   /* it may have changed again since */ if (!drawn.TryGetValue(d.at, out var n)) { drawn[d.at] = n = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(n); } n.Mesh = d.mesh; d.mesh.Dispose(); /* as in HouseView */ } else if (wait && busy > 0) System.Threading.Thread.Sleep(1); } while (wait && busy > 0);
     }
     void Ask(int c)
     {

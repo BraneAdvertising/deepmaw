@@ -11,7 +11,7 @@ public enum Pic : byte { Blast, Rough, Billow, Wisp, Flame, Lick, Glow, Star, Ri
 /// <summary>One soft thing in the air. Sizes are half widths in metres, times in seconds.</summary>
 public struct Puff
 {
-    public float X, Y, Z, Vx, Vy, Vz, Age, Life, S0, S1, Tall, Turn, Spin, R, G, B, A, Heat, Lift, Drag, Lit, Soft, FadeIn, FadeOut, Start, Rate, Stretch;
+    public float X, Y, Z, Vx, Vy, Vz, Age, Life, S0, S1, Tall, Turn, Spin, R, G, B, A, Heat, Lift, Drag, Lit, Soft, FadeIn, FadeOut, Start, Rate, Stretch; /* whose fire: 0 plain, or monster 1 to 4 plus strength 0 to 0.98 */ public float Own;
     public Pic Pic;
 }
 
@@ -45,27 +45,34 @@ public partial class Puffs : MultiMeshInstance3D
     /// <summary>For this picture only: its place and look are reckoned anew by who draws it.</summary>
     public void Now(in Puff q) { if (n + now < most) p[most - 1 - now++] = q; else Dropped++; }
     int now;
+    /// <summary>What the smoke may cost, in layers over the whole picture. Above it the old, wide puffs go earlier, slowly, so that nobody sees it.</summary>
+    public float Goal = 2.8f; float thin = 1;
     public void Clear() => n = 0;
 
+    Vector3 side = Vector3.Right, up = Vector3.Up;
+    /// <summary>Is it beside, above or below the picture? Generous: a puff leans along its way and the shadow of a doubt costs little.</summary>
+    bool Outside(in Puff q, Vector3 eye, float d)
+    { float r = 1.45f * MathF.Max(q.S0, q.S1) * MathF.Max(1, q.Tall) + q.Stretch * (MathF.Abs(q.Vx) + MathF.Abs(q.Vy) + MathF.Abs(q.Vz)), w = MathF.Max(d, 0) + r, x = q.X - eye.X, y = q.Y - eye.Y, z = q.Z - eye.Z; return MathF.Abs(x * side.X + z * side.Z + y * side.Y) - r > 1.1f * w * View.X * View.Y || MathF.Abs(x * up.X + y * up.Y + z * up.Z) - r > 1.1f * w * View.X; }
+    static float Inside(float c, float half, float edge) => MathF.Max(0, MathF.Min(c + half, edge) - MathF.Max(c - half, -edge));
     /// <summary>Moves everything on and hands it to the card, seen from eye.</summary>
     public void Draw(Vector3 eye, Vector3 look, float dt)
     {
-        time += dt; int m = 0; float cover = 0, full = 4 * View.X * View.X * View.Y;
+        side = look.Cross(Vector3.Up); side = side.LengthSquared() < 1e-6f ? Vector3.Right : side.Normalized(); up = side.Cross(look); thin = Num.Damp(thin, Math.Clamp(Goal / MathF.Max(0.1f, Layers) * thin, 0.35f, 1), 2.5f, dt); time += dt; int m = 0; float cover = 0, full = 4 * View.X * View.X * View.Y;
         for (int i = 0; i < n; i++)
         {
-            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } if (q.Age < 0) continue;
+            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } if (q.Age < 0) continue; if (thin < 0.99f && q.Heat <= 0.05f && q.Age > thin * q.Life) q.Age += 2.5f * dt;   // it ages faster at the end
             float k = MathF.Exp(-q.Drag * dt), free = Num.Clamp01(q.Drag); q.Vx = Wind.X * free + (q.Vx - Wind.X * free) * k; q.Vz = Wind.Z * free + (q.Vz - Wind.Z * free) * k; q.Vy = q.Vy * k + q.Lift * dt; q.X += q.Vx * dt; q.Y += q.Vy * dt; q.Z += q.Vz * dt; q.Turn += q.Spin * dt;
-            float d = (q.X - eye.X) * look.X + (q.Y - eye.Y) * look.Y + (q.Z - eye.Z) * look.Z; if (d < -q.S1) continue; order[m] = i; key[m++] = -d;
+            float d = (q.X - eye.X) * look.X + (q.Y - eye.Y) * look.Y + (q.Z - eye.Z) * look.Z; if (d < -q.S1 || Outside(q, eye, d)) continue; order[m] = i; key[m++] = -d;
         }
-        for (int i = most - now; i < most; i++) { ref var q = ref p[i]; float d = (q.X - eye.X) * look.X + (q.Y - eye.Y) * look.Y + (q.Z - eye.Z) * look.Z; if (d < -q.S1) continue; order[m] = i; key[m++] = -d; } now = 0;
+        for (int i = most - now; i < most; i++) { ref var q = ref p[i]; float d = (q.X - eye.X) * look.X + (q.Y - eye.Y) * look.Y + (q.Z - eye.Z) * look.Z; if (d < -q.S1 || Outside(q, eye, d)) continue; order[m] = i; key[m++] = -d; } now = 0;
         Array.Sort(key, order, 0, m);
         for (int i = 0, o = 0; i < m; i++, o += Stride)
         {
             ref var q = ref p[order[i]]; float u = q.Age / q.Life, s = q.S1 + (q.S0 - q.S1) * MathF.Pow(1 - u, 2.6f), a = q.A * (q.FadeIn > 0 ? MathF.Min(1, q.Age / q.FadeIn) : 1) * (u > q.FadeOut ? 1 - Num.Smooth(q.FadeOut, 1, u) : 1);
-            { float far = MathF.Max(-key[i], 0.5f * s), w = 2 * s / far, h1 = w * (q.Tall > 0 ? q.Tall : 1); cover += MathF.Min(w, 2 * View.X * View.Y) * MathF.Min(h1, 2 * View.X); }
+            { float far = MathF.Max(-key[i], 0.5f * s), w = s / far, h1 = w * (q.Tall > 0 ? q.Tall : 1); var o1 = new Vector3(q.X - eye.X, q.Y - eye.Y, q.Z - eye.Z); cover += Inside(o1.Dot(side) / far, w, View.X * View.Y) * Inside(o1.Dot(up) / far, h1, View.X); }
             var row = Rows[(int)q.Pic]; float f = row.Loop ? (q.Start + q.Age * q.Rate) % row.Count : q.FadeOut >= 1 ? MathF.Min(q.Start, row.Count - 1.01f) : MathF.Min(MathF.Pow(u, q.Rate > 0 ? q.Rate : 0.8f) * (row.Count - 1), row.Count - 1.01f); if (row.Count == 1) f = 0; int g = (int)f, h = row.Count == 1 ? -1 : row.Loop ? (g + 1) % row.Count + row.First : Math.Min(g + 1, row.Count - 1) + row.First;
             float heat = q.Heat * (row.Count == 1 || row.Loop ? (u > q.FadeOut ? 1 - Num.Smooth(q.FadeOut, 1, u) : 1) * (q.FadeIn > 0 ? MathF.Min(1, q.Age / q.FadeIn) : 1) : (1 - u) * (1 - 0.4f * u));
-            buf[o] = s; buf[o + 4] = s * (q.Tall > 0 ? q.Tall : 1); buf[o + 8] = q.Turn; buf[o + 1] = q.Vx * q.Stretch; buf[o + 5] = q.Vy * q.Stretch; buf[o + 9] = q.Vz * q.Stretch; buf[o + 2] = q.Soft > 0 ? q.Soft : 0.6f * s; buf[o + 6] = 0; buf[o + 10] = q.Lit * MathF.Exp(-7 * u); buf[o + 3] = q.X; buf[o + 7] = q.Y; buf[o + 11] = q.Z;
+            buf[o] = s; buf[o + 4] = s * (q.Tall > 0 ? q.Tall : 1); buf[o + 8] = q.Turn; buf[o + 1] = q.Vx * q.Stretch; buf[o + 5] = q.Vy * q.Stretch; buf[o + 9] = q.Vz * q.Stretch; buf[o + 2] = q.Soft > 0 ? q.Soft : 0.6f * s; buf[o + 6] = q.Own; buf[o + 10] = q.Lit * MathF.Exp(-7 * u); buf[o + 3] = q.X; buf[o + 7] = q.Y; buf[o + 11] = q.Z;
             buf[o + 12] = q.R; buf[o + 13] = q.G; buf[o + 14] = q.B; buf[o + 15] = a; buf[o + 16] = g + row.First + (f - g) * 0.98f; buf[o + 17] = h; buf[o + 18] = heat; buf[o + 19] = row.Sheet;
         }
         Layers = cover / full; if (m > 0) RenderingServer.MultimeshSetBuffer(mm.GetRid(), buf); mm.VisibleInstanceCount = m;

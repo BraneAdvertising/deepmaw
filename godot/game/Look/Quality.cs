@@ -7,8 +7,19 @@ using Godot;
 
 namespace Deepmaw;
 
-/// <summary>One level. Min, Max: the resolution allowed (share of the window's height). Near, Things, Trees: how far the other views draw, 1 = High.</summary>
-public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float Min, float Max, int ShadowSize, float ShadowFar, bool FourSplits, bool Ssao, bool Ssil, bool Ssr, bool Sdfgi, bool Glow, bool Air, float Lod, bool Fxaa, float Near, float Things, float Trees);
+/// <summary>One level. Min, Max: the resolution allowed (share of the window's height). ShadowArm: how far shadows reach in lengths of the camera's arm, up to ShadowFar metres. Near, Things, Trees: how far the other views draw, 1 = High.</summary>
+public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float Min, float Max, int ShadowSize, float ShadowFar, bool FourSplits, bool Ssao, bool Ssil, bool Ssr, bool Sdfgi, bool Glow, bool Air, float Lod, bool Fxaa, float Near, float Things, float Trees)
+{
+    public float ShadowArm { get; init; } = 22;
+    /// <summary>Tufts of grass along one side of the meadow round the camera, 1 = High.</summary>
+    public float Grass { get; init; } = 1;
+    /// <summary>The ground of the town (shaders/city/ground.gdshader): 0 plain asphalt with its paint, 1 with patches, drains and covers, 2 everything.</summary>
+    public int Road { get; init; } = 2;
+    /// <summary>Side of the picture of the clouds; rain drops; street lamps that throw light; steps of the mirror in wet streets.</summary>
+    public int Dome { get; init; } = 1024; public int Drops { get; init; } = 9000; public int Lights { get; init; } = 32; public int MirrorSteps { get; init; } = 40;
+    /// <summary>Steps with which the sea looks for the shore, the houses and the monsters it mirrors; 0: it mirrors the sky alone.</summary>
+    public int SeaMirror { get; init; }
+}
 
 public partial class Quality : Node
 {
@@ -17,10 +28,13 @@ public partial class Quality : Node
     //   and builds 17 programs when it is switched on (6 s here): off, and never to be switched in play.
     public static readonly LookLevel[] Levels =
     {
-        new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f),
-        new("medium", Viewport.Scaling3DModeEnum.Fsr2,     0.50f, 0.74f, 4096, 480, true, true, false, false, false, true, false, 1.5f, false, 0.6f, 0.7f, 0.65f),
+        new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f)
+            { ShadowArm = 14, Grass = 0.5f, Road = 0, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0 },
+        new("medium", Viewport.Scaling3DModeEnum.Fsr2,     0.50f, 0.65f, 4096, 360, false, true, false, false, false, true, false, 1.5f, false, 0.6f, 0.7f, 0.65f)
+            { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0 },
         new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
-        new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f),
+        new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
+            { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, MirrorSteps = 64, SeaMirror = 32 },
     };
     /// <summary>The level at work. Other views read their distances here and listen to Changed.</summary>
     public static LookLevel Now { get; private set; } = Levels[2]; public static event Action Changed;
@@ -32,6 +46,13 @@ public partial class Quality : Node
     public float GpuMs { get; private set; } public float CpuMs { get; private set; } public float Scale => gov.Scale; public bool Picking => pick != null;
     /// <summary>The level is too heavy even with the smallest picture: ten seconds long. The interface may offer the next lower one.</summary>
     public event Action TooSlow;
+    /// <summary>The next lower level, null at the lowest.</summary>
+    public static LookLevel Below { get { int i = Array.IndexOf(Levels, Now); return i > 0 ? Levels[i - 1] : null; } }
+    /// <summary>TooSlow has been said for this level and nobody has answered yet: the interface offers Below for a while.</summary>
+    public bool Offer { get; private set; }
+    public void Decline() => Offer = false;
+    /// <summary>The player took the offer: one level less, kept for the next start. Every level was drawn while the game loaded, so nothing is compiled.</summary>
+    public void Lighter() { Offer = false; if (Below is not { } l) return; UiSettings.Quality = l.Id; UiSettings.Save(); Keep(); Set(l); }
     /// <summary>false: one fixed resolution (pictures, tests).</summary>
     public bool Dynamic = true;
 
@@ -59,7 +80,7 @@ public partial class Quality : Node
     /// <summary>A level at once, in play as well.</summary>
     public void Set(LookLevel l)
     {
-        Now = l; told = false; Budget(); gov.Range(l.Min, l.Max); var v = GetViewport(); v.Scaling3DMode = l.Up; v.FsrSharpness = 0.3f; v.ScreenSpaceAA = l.Fxaa ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled; v.MeshLodThreshold = l.Lod; v.Scaling3DScale = gov.Scale;
+        Now = l; told = Offer = false; Budget(); gov.Range(l.Min, l.Max); var v = GetViewport(); v.Scaling3DMode = l.Up; v.FsrSharpness = 0.3f; v.ScreenSpaceAA = l.Fxaa ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled; v.MeshLodThreshold = l.Lod; v.Scaling3DScale = gov.Scale;
         RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); Refresh(); Changed?.Invoke();
     }
     /// <summary>Sun and air of the running world; called again by whoever puts a new sun or a new Environment into the scene.</summary>
@@ -99,6 +120,6 @@ public partial class Quality : Node
         }
         if (!Dynamic || GetTree().Paused) return;
         if (gov.Tick((float)delta, GpuMs, (float)delta * 1000, CpuMs)) GetViewport().Scaling3DScale = gov.Scale;
-        if (gov.Stuck > 10 && !told) { told = true; TooSlow?.Invoke(); }
+        if (gov.Stuck > 10 && !told) { told = true; if (Below != null) { Offer = true; TooSlow?.Invoke(); AddChild(new LevelOffer(this)); } }
     }
 }

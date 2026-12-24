@@ -5,9 +5,11 @@ namespace Deepmaw.Core.Story;
 /// What a camera place is measured from. Hero: x = the angle round it from where it faces (radians), y = height and z = distance in its own size R; the look point (0, height in R, 0).
 /// Shore: x metres along the coast, y metres above ground or sea, z metres out to sea (negative: inland), from where the hero starts. Reel: x across the view, y above the sea, z metres from the device toward the shore.
 /// Avenue: a long street of the town, Street: the one the hero steps out on; x to the side, y above the ground, z metres along it.
+/// Site: from the middle of the building the chapter is about, z out of its front, x to the side of its yard, y above the ground.
+/// Rival: from the other monster, angle, height and distance in ITS size; Versus: from the hero, in the hero's size. Both look at a point between the one they are measured from (look z = 0) and the other (1), look y in sizes of whichever that is.
 /// Witness: from a bystander, z toward the hero, x to the side; the look point: z = 0 the bystander .. 1 the hero, y above the ground.
 /// </summary>
-public enum Stand { Hero, Shore, Reel, Witness, Avenue, Street }
+public enum Stand { Hero, Shore, Reel, Witness, Avenue, Street, Site, Rival, Versus }
 public readonly record struct Cam(Stand Stand, Vector3 Eye, Vector3 Look, float Fov);
 
 public enum CueKind
@@ -16,6 +18,8 @@ public enum CueKind
     Say, Card, Fade,
     /// <summary>Film: 1 = a black and white newsreel. Stage: the ships and the tower of the test stand (1) or are gone (0). Beep, Blast, Roar, Rise, Sink: what happens at that moment.</summary>
     Film, Stage, Beep, Blast, Roar, Rise, Sink, Scare, Ring,
+    /// <summary>The doors of Hangar 9 open; the machine is loose; the hero is put where the scene needs it.</summary>
+    Open, Loose, Place,
 }
 public readonly record struct Cue(float At, CueKind Kind, string Text = null, string Sub = null, float Dur = 0, float Value = 0);
 
@@ -45,7 +49,7 @@ public sealed class SceneRun
     public bool Skip(List<Cue> due)
     {
         if (Over || !Scene.Skippable || Total < 0.4f) return false; Skipped = true; int to = Index < Scene.SkipTo ? Scene.SkipTo : Scene.Shots.Length;
-        for (; Index < to; Index++, next = 0) { var c = Shot.Cues; for (; next < c.Length; next++) if (c[next].Kind is CueKind.Film or CueKind.Stage or CueKind.Rise or CueKind.Sink or CueKind.Scare or CueKind.Fade) due.Add(c[next]); if (Index + 1 == Scene.Shots.Length) { Over = true; break; } }
+        for (; Index < to; Index++, next = 0) { var c = Shot.Cues; for (; next < c.Length; next++) if (c[next].Kind is CueKind.Film or CueKind.Stage or CueKind.Rise or CueKind.Sink or CueKind.Scare or CueKind.Fade or CueKind.Open or CueKind.Loose) due.Add(c[next]); if (Index + 1 == Scene.Shots.Length) { Over = true; break; } }
         T = 0; return true;
     }
     /// <summary>The camera now, mixed in its own frame, so that an orbit stays an orbit.</summary>
@@ -88,6 +92,10 @@ public sealed class Places
     Vector3 avenue, street, ahead;
     /// <summary>Chapter 3: the crossing where the hero steps out and the way inland along its street.</summary>
     public void Streets(float x, float z, float dx, float dz, bool real = false) { ahead = new(dx, 0, dz); street = new Vector3(x, 0, z) - 20 * ahead; avenue = new Vector3(x, 0, z) + new Vector3(-dz, 0, dx) * Scatter.Block - 64 * ahead; if (real) { boulevard = true; avenue = new(0, 0, -300); } } bool boulevard;
+    /// <summary>The other one in the picture, where there is one.</summary>
+    public Monster Rival;
+    Vector3 lot, front; float yard = 1; /// <summary>The building the chapter is about.</summary>
+    public void Lay(float x, float y, float z, float turn, float side) { lot = new(x, y, z); front = new(MathF.Sin(turn), 0, MathF.Cos(turn)); yard = side; }
     public Vector3 HeroAt => Sunk ? Deep : new(hero.X, hero.Y, hero.Z); public float HeroYaw => Sunk ? MathF.Atan2(-Out.X, -Out.Z) : hero.Yaw;
     float Floor(float x, float z) => MathF.Max(0, w.Island.HeightAt(x, z));
     public (Vector3 Eye, Vector3 Look, float Fov) Set(in Cam c)
@@ -98,6 +106,11 @@ public sealed class Places
         {
             case Stand.Shore: return (Shore(c.Eye), Shore(c.Look), c.Fov);
             case Stand.Avenue: case Stand.Street: { var o = c.Stand == Stand.Avenue ? avenue : street; var go = boulevard && c.Stand == Stand.Avenue ? Vector3.UnitZ : ahead; var side = new Vector3(-go.Z, 0, go.X); Vector3 P(Vector3 p) { var q = o + p.Z * go + p.X * side; q.Y = Floor(q.X, q.Z) + p.Y; return q; } return (P(c.Eye), P(c.Look), c.Fov); }
+            case Stand.Site: { Vector3 P(Vector3 p) { var q = lot + p.Z * front + p.X * yard * new Vector3(front.Z, 0, -front.X); q.Y = MathF.Max(lot.Y, Floor(q.X, q.Z)) + p.Y; return q; } return (P(c.Eye), P(c.Look), c.Fov); }
+            case Stand.Rival: case Stand.Versus:
+            {
+                var a = c.Stand == Stand.Rival ? Rival : hero; var b = c.Stand == Stand.Rival ? hero : Rival; if (a == null || b == null) goto default; float g = a.Yaw + c.Eye.X; var p = new Vector3(a.X, a.Y, a.Z); var e = p + new Vector3(MathF.Sin(g) * c.Eye.Z, c.Eye.Y, MathF.Cos(g) * c.Eye.Z) * a.R; e.Y = MathF.Max(e.Y, Floor(e.X, e.Z) + 0.3f * a.R); var l = Vector3.Lerp(p + new Vector3(0, c.Look.Y * a.R, 0), new Vector3(b.X, b.Y + c.Look.Y * b.R, b.Z), c.Look.Z); return (e, l, c.Fov);
+            }
             case Stand.Reel: return (Reel(c.Eye), Reel(c.Look), c.Fov);
             case Stand.Witness:
             {
