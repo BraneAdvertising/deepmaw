@@ -34,6 +34,9 @@ async function party() {
     foot: { n: 1, secs: 78, host: ['--mode=survive', '--players=2', '--rivals=2', '--length=20', '--truce=5', '--bot'], guest: ['--bot'], end: null, what: 'survival for two, both played by the test runner' },
     story: { n: 1, secs: 90, host: ['--chapter=beach', '--height=1.15', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 2 of the story for two' },
     police: { n: 1, secs: 130, host: ['--chapter=wanted', '--height=5', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 3 of the story for two, in the town, with the police' },
+    ward: { n: 1, secs: 160, host: ['--chapter=mercy', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 4 of the story for two, in the hospital' },
+    ring: { n: 1, secs: 200, host: ['--chapter=cordon', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 5 of the story for two, soldiers and roadblocks' },
+    base: { n: 1, secs: 420, host: ['--chapter=fort', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 6 of the story for two, the base and the machine' },
     slow: { n: 3, secs: 88, late: 30, host: ['--mode=free', '--players=4', '--rivals=1', '--enough=3', '--length=42', '--truce=2', '--r=3', '--town'], guest: ['--town'], each: [['--stall=14'], ['--pic=180'], []], end: 'Time', what: 'one guest needs 14 s to build the island, one draws 5 pictures a second, one comes 30 s late, into the running match' } };
   for (const k of process.env.PARTY === '1' ? Object.keys(all) : process.env.PARTY.split(',')) {
     const t = all[k], P = 49000 + Math.floor(Math.random() * 900), px = run('proxy', [dll, 'proxy', P + 1, P, d, j, l, t.secs + (t.dead ? 22 : 12), ...(t.cut || [])], 'dotnet'), one = (name, secs, ...a) => run(name, ['--headless', '--path', dir, 'demo/online_game.tscn', '--', '--auto', '--secs=' + secs, ...a]); console.log('-- ' + t.what);

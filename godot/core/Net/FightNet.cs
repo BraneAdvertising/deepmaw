@@ -13,7 +13,8 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    public readonly Brawl Brawl = new();
+    /// <summary>the fight; in a chapter that has one of its own (5 and 6) that one</summary>
+    public Brawl Brawl { get; private set; } = new();
     private readonly Fighter?[] _f = new Fighter?[NetConst.MaxActors]; private static readonly Skill Human = new(1, 1, 0, 0.3f, 0.12f, 0, 1, 1);
     public ushort Presses => Bite | Sweep | Dash | Stomp | Atomic | Jump;
     /// <summary>host: what a seat's player saw of an actor when it pressed (HostSession.SeenBy)</summary>
