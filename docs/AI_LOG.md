@@ -3410,3 +3410,18 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 **Changed:** `core/City/Breaking.cs`: a heap is now made of the pieces that can be eaten, each with a small mound of its own (`Heap`, `Dig`); a piece that is gone takes its mound away. `Mounds.Take`. `core/Net/TownNet.cs`, `WorldSim.cs`: event 12 `Dug` tells the guests, in the ordered list of the hits. `game/City/MoundView.cs`: a piece of ground is never drawn by two workers at once (an old picture could have come last).
 **Tests:** `godot/test/city` ALL GOOD; new: a tower's 71 pieces, 5394 m3, half eaten 2209, all eaten 0.0 m3 and flat. `net_test houses` all passed: the same heaps on host and guests, now with eaten ones (968 m3 in 52 steps of change).
 **Not verified:** not looked at in play; the big solid lumps stay their 70 s even when the rubble round them is eaten.
+
+## 2026-12-24, port, city lane (branch h33/build), part 13: fewer triangles, no hitch when a house is opened
+
+**Goal (from the lead session):** measure the hand-over of meshes and the city's share again; the whole scene under 4 million triangles at High in the heaviest moment.
+
+**Changed**
+- `godot/core/City/Joiner.cs` (new), called by `Ruin.Build`: flat rectangles side by side that look the same become one.
+- `Ruin.Build(rough)`: without furniture, bent steel and small parts. `TownView.cs`, `HouseView.cs`: small parts and furniture up to about 160 m at High; shadows are always thrown by the rough version. Fences count as outline.
+- `TownView.cs`: every house has an occluder of its own; the instances are written one by one instead of as a whole buffer.
+
+**Measured** (software drawing, High, R 12 in the town at night, 6 s): whole scene 5.13 million triangles before, about 3.95 after. Parts left out one at a time before the last two changes, when it was 4.04: people and cars 1.62 million, opened houses 0.56 (before 1.10), town 0.44 (before 0.99), ground 0.46, plants 0.41. Draw calls 933 before, about 997 after.
+Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in handing over houses, worst 40 ms. Cause: a MultiMesh whose buffer was set as a whole is read back from the card when one instance is changed (up to 26 ms when a house is taken out). After: 1 picture over 2 ms, worst 3.5; the part "town, houses" 0.13 ms on average (0.42 before). My first guess, the shared occluder, was wrong; its change stays, it does no harm.
+**Pictures:** joining changed no visible pixel (still views by day and by night). The shadows of railings, awnings and door roofs are gone.
+**Tests:** `godot/test/city` ALL GOOD, core 206 passed, `net_test houses` all passed, `programs.sh --r=20 --seconds=16` RESULT PASS (307 breaks, 47 pictures, 0 waited).
+**Not verified:** a real card; other heavy moments than this one (R 25 to 60 with many falling towers); how the change at 160 m looks in motion.

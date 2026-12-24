@@ -27,7 +27,7 @@ public partial class Stage : Node3D
     }
     public override void _ExitTree() => Quality.Changed -= Reach;
     /// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
-    void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } }
+    void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); houses?.Range(350 * l.Near * TownView.Small); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } }
     public void Apply(List<SimEvent> events) { Lap.Mark("town events"); food.Apply(events); Lap.Mark("food events"); plants.Apply(events); Lap.Mark("plant events"); Fx.Apply(events, w, Force); army.Apply(events, Force); debris.Apply(events); Lap.Mark("effect events"); }
     /// <summary>Moves the effects on by dt. Draw does it; a picture that plays ahead without drawing calls it for each step.</summary>
     public void Effects(float blend, float dt) { var eye = GetViewport().GetCamera3D(); if (eye == null) return; Fx.Rays(w, Fights ?? w.Match?.Brawl as Core.Combat.Brawl, blend, dt); army.Draw(Force, eye, blend, dt); soldiers.Draw(Force, eye, blend, dt, look.ShadowReach); debris.Draw(eye, dt); Fx.Draw(eye, dt); Lap.Mark("effects"); }

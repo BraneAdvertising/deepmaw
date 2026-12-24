@@ -24,11 +24,13 @@ public sealed class RuinMesh
 public sealed class Ruin
 {
     const float Slab = 0.28f, Wall = 0.24f; const int Fine = 4;
-    House h; Kind own; byte[] c; RuinMesh m; bool piece; float ox, oy, oz, tall;
+    readonly Joiner joiner = new(); House h; Kind own; byte[] c; RuinMesh m; bool piece, rough; float ox, oy, oz, tall;
 
-    /// <summary>cells: the rooms to draw (the house's own, or the mask of a falling piece).</summary>
-    public void Build(House house, byte[] cells, RuinMesh into, bool isPiece = false)
+    /// <summary>cells: the rooms to draw (the house's own, or the mask of a falling piece).
+    /// rough: as seen from some way off, and as it throws its shadow: no furniture, no bent steel, only the parts that make the outline.</summary>
+    public void Build(House house, byte[] cells, RuinMesh into, bool isPiece = false, bool rough = false)
     {
+        this.rough = rough;
         h = house; own = Kind.Of(house.Shape); c = cells; m = into; piece = isPiece; m.Clear(); ox = -h.Xs[h.Nx] / 2; oy = 0; oz = -h.Zs[h.Nz] / 2; tall = house.Shape == 3 ? h.Ys[h.Ny] + 2.6f : h.Ys[h.Ny];
         for (int y = 0, k = 0; y < h.Ny; y++) for (int z = 0; z < h.Nz; z++) for (int x = 0; x < h.Nx; x++, k++)
                 {
@@ -38,6 +40,7 @@ public sealed class Ruin
                     if (open || y > 0 && !On(x, y - 1, z)) Slabs(x, y, z, open); if (!On(x, y + 1, z)) Top(x, y, z);
                 }
         if (h.Shape >= 0) Gear();
+        joiner.Run(m);
     }
     bool On(int x, int y, int z) => (uint)x < (uint)h.Nx && (uint)y < (uint)h.Ny && (uint)z < (uint)h.Nz && c[h.At(x, y, z)] != 0;
     bool In(int x, int y, int z) => (uint)x < (uint)h.Nx && (uint)y < (uint)h.Ny && (uint)z < (uint)h.Nz && h.Was[h.At(x, y, z)] != 0;
@@ -70,7 +73,7 @@ public sealed class Ruin
     /// <summary>What stands in a room one can look into: against a wall that is there, looking into the room. Offices, homes and shops have things of their own.</summary>
     void Furnish(int x, int y, int z, float floor, float ceiling)
     {
-        if (piece || !(Lost(x - 1, y, z) || Lost(x + 1, y, z) || Lost(x, y, z - 1) || Lost(x, y, z + 1) || Lost(x, y + 1, z))) return; float light = Light(x, y, z), mx = (X(x) + X(x + 1)) / 2, mz = (Z(z) + Z(z + 1)) / 2;
+        if (piece || rough || !(Lost(x - 1, y, z) || Lost(x + 1, y, z) || Lost(x, y, z - 1) || Lost(x, y, z + 1) || Lost(x, y + 1, z))) return; float light = Light(x, y, z), mx = (X(x) + X(x + 1)) / 2, mz = (Z(z) + Z(z + 1)) / 2;
         if (light > 0) Piece(lamp, mx, ceiling, mz, h.Hash(x, y, z) < 0.5f ? 0 : 1); if (h.Hash(x, y, z + 300) > 0.82f) return;
         int first = (int)(h.Hash(x, y, z + 400) * 4); for (int i = 0; i < 4; i++)
         {
@@ -222,6 +225,7 @@ public sealed class Ruin
     {
         foreach (var s in own.Stands)
         {
+            if (rough && !s.Far) continue;
             int i = Math.Clamp((int)Where(h.Xs, s.AX * kx - ox), 0, h.Nx - 1), k = Math.Clamp((int)Where(h.Zs, s.AZ * kz - oz), 0, h.Nz - 1), j = Math.Clamp((int)Where(h.Ys, s.AY), 0, h.Ny - 1); if (!On(i, j, k)) continue; float soot = Soot(i, j, k);
             Emit(s, kx, kz, (x, y, z, nx, ny, nz, colour) => m.Add(x, y, z, nx, ny, nz, Face.Kit, soot, 0, (colour + 0.5f) / 32), m.Tri);
         }
@@ -248,7 +252,7 @@ public sealed class Ruin
         {
             float w = h.Hash(pu + i, y, 9 + pe); At(p, 0, i, 0, t); At(p, 1, i + 1, 0, t); At(p, 2, i + 1, o[i + 1], t - g[i + 1]); At(p, 3, i, o[i], t - g[i]); Quad(p, 0, 1, 0, Face.Broken, w); if (ground) continue;
             At(p, 0, i, o[i], t - g[i]); At(p, 1, i + 1, o[i + 1], t - g[i + 1]); At(p, 2, i + 1, o[i + 1] * 0.86f, b - g[i + 1]); At(p, 3, i, o[i] * 0.86f, b - g[i]); Quad(p, dx, 0.05f, dz, Face.Broken, w); At(p, 0, i, 0, b); At(p, 1, i + 1, 0, b); At(p, 2, i + 1, o[i + 1] * 0.86f, b - g[i + 1]); At(p, 3, i, o[i] * 0.86f, b - g[i]); Quad(p, 0, -1, 0, Face.Broken, w * 0.6f);
-            if (h.Hash(pu + i, y, 40 + pe) < 0.42f)
+            if (!rough && h.Hash(pu + i, y, 40 + pe) < 0.42f)
             {   // a bar, bent once
                 float u = u0 + len * (i + 0.5f) / Fine, d = (o[i] + o[i + 1]) / 2 - 0.05f, yy = (t + b) / 2 - (g[i] + g[i + 1]) / 2, l = 0.35f + 0.9f * h.Hash(pu + i, y, 41 + pe), up = h.Hash(pu + i, y, 42 + pe) < 0.3f ? 0.5f : -0.8f, side = (h.Hash(pu + i, y, 43 + pe) - 0.5f) * 0.8f;
                 Bar(u, d, yy, u + side * 0.2f, d + l * 0.45f, yy - 0.02f); Bar(u + side * 0.2f, d + l * 0.45f, yy - 0.02f, u + side * l, d + l * 0.75f, yy + up * l * 0.6f);
