@@ -62,6 +62,18 @@ sea_tint={
 "type": "vec4",
 "value": Vector4(0.02, 0.19, 0.2, 48)
 }
+look_sky={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+look_flash={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
+}
+look_wet={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 
 [threading]
 

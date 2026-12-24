@@ -8,14 +8,14 @@ namespace Deepmaw;
 /// <summary>Everything of the world that is not a kaiju, the sea or the interface: light, ground, houses, trees, people and cars. Main makes one, hands it the events and draws it once a picture.</summary>
 public partial class Stage : Node3D
 {
-    readonly World w; readonly float hour; LookStandIn look; TownView town; PlantsView plants; FoodView food; CrowdView crowd; Vector3 stand;
+    readonly World w; readonly float hour; Look look; public Look Look => look; readonly string weather; TownView town; PlantsView plants; FoodView food; CrowdView crowd; Vector3 stand;
     /// <summary>What goes with the first island when a kaiju swallows it whole.</summary>
     public readonly List<Node3D> OfHome = new(); bool gone; public void NoTown() => gone = true;
     public Stage() { }
-    public Stage(World world, float hourOfDay) { w = world; hour = hourOfDay; }
+    public Stage(World world, float hourOfDay, string weatherNow = "clear") { w = world; hour = hourOfDay; weather = weatherNow; }
     public override void _Ready()
     {
-        AddChild(look = new LookStandIn(hour)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
+        AddChild(look = new Look(hour, weather)); if (w.Town != null) look.Light(Lamps.Of(w.Town)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
         foreach (var n in new Node3D[] { ground, town, crowd, food, plants }) if (n != null) OfHome.Add(n);
         Quality.Changed += Reach; Reach();
     }
