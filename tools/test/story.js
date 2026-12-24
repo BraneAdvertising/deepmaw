@@ -1,13 +1,14 @@
 // The story's scenes (js/story_open.js, story_reel.js, story_paper.js, js/cine.js skipTo). PART=open (default): chapter 2 opens on its place, a first skip leads to the hero's card, a second into play, the narrator does not
 // repeat himself, Play again goes straight to the card, the closing scene shows the front page with a photograph and leaves nothing behind. PART=reel: the newsreel's test site comes and goes, the hero is back where it was.
 process.env.H_PORT = process.env.H_PORT || '8890';
+const H = require('./h.js'), start = H.start; H.start = async (o) => { const t = await start(o); await t.page.addInitScript(() => { const si = window.setInterval; window.setInterval = (fn, ms, ...a) => (/lastUpd/.test(String(fn)) ? 0 : si(fn, ms, ...a)); }); return t; };   /* no watchdog: js/cine.js ends a scene whose first picture takes 8 s, which happens on a busy machine */
 const C = require('./common.js'), PART = process.env.PART || 'open'; let bad = 0;
 const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'PASS ' : 'FAIL ') + n + (x !== undefined ? '  ' + JSON.stringify(x) : '')); };
 (async () => {
-  const done = { open: ['spawn'], beat: ['spawn'], reel: [] }[PART], t = await C.startChapter(PART === 'reel' ? 'spawn' : 'beach', done), p = t.page;
+  const done = { open: ['spawn'], beat: ['spawn'], reel: [], again: ['spawn', 'beach', 'wanted', 'mercy', 'cordon', 'fort', 'deep', 'fission'] }[PART], t = await C.startChapter({ reel: 'spawn', again: 'titans' }[PART] || 'beach', done), p = t.page;
   const ev = (f, a) => p.evaluate(f, a), fr = (n) => ev((n) => { const g = window.__dm; for (let k = 1; k < n && g.state === 'play'; k++) { g.pad.poll(1 / 30); g.step(1 / 30); } return window.__fr(1); }, n);   /* the last step is drawn, the others only counted: drawing takes a second here */
   try {
-    await ev(() => { window.st = () => { const g = window.__dm, c = g.cine.active; return c ? { id: c.scene.id, i: c.i, to: c.scene.skipTo | 0, n: c.shots.length, cap: document.querySelector('#cine .cs').textContent } : null; }; setInterval(() => { const a = window.__dm.cine.active; if (a) a.lastUpd = performance.now(); }, 200); });
+    await ev(() => { window.st = () => { const g = window.__dm, c = g.cine.active; return c ? { id: c.scene.id, i: c.i, to: c.scene.skipTo | 0, n: c.shots.length, cap: document.querySelector('#cine .cs').textContent } : null; }; });
     if (PART === 'open') {
       let s = null; for (let i = 0; i < 12 && !(s = await ev(() => st())); i++) await fr(2);
       ok('the chapter opens on shots of its place before the hero', s && s.id === 'story-card' && s.to >= 2 && s.n === s.to + 1, s); await fr(45); s = await ev(() => st());
@@ -24,6 +25,16 @@ const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'PASS ' : 'FAIL ') + n
       ok('no program was compiled by the closing scene', (await ev(() => window.__dm.renderer.info.programs.length)) === p0, p0); await p.waitForTimeout(700); ok('the page is taken away', await ev(() => !document.querySelector('#cine .np')));
       ok('the photograph is kept for the credits', await ev(() => /^data:image\/jpeg/.test((JSON.parse(localStorage.getItem('dm_story_photos') || '{}')).beach || '')));
       const again = await ev(async () => { const m = await import('./js/story_open.js'); return m.openShots(window.__dm.story) === null; }); ok('played again in the same visit there is no introduction', again);
+    } else if (PART === 'again') {
+      /* chapter 9 built twice in one visit: the rivals wait for the introduction the second time too, over the card and over their own introduction */
+      const run = async (n) => {
+        await ev(() => { const g = window.__dm; window.r0 = g.monsters.filter((m) => !m.isPlayer).map((m) => m.mass); }); const seen = new Set(); let brains = 0, i = 0, quiet = 0;
+        for (; i < 90 && quiet < 2; i++) { const q = await ev(() => { window.__fr(1); const g = window.__dm; for (let k = 0; k < 14 && g.cine.active; k++) g.step(1 / 30); const c = st(); return { id: c && c.id, b: c ? g.monsters.filter((m) => !m.isPlayer && m.brain).length : 0 }; }); if (q.id) { seen.add(q.id); brains = Math.max(brains, q.b); quiet = 0; } else if (seen.size) quiet++; await p.waitForTimeout(10); }
+        const e = await ev(() => { const g = window.__dm, L = g.monsters.filter((m) => !m.isPlayer), P = g.player; return { grew: Math.max(...L.map((m, i) => m.mass / window.r0[i])), awake: L.every((m) => m.brain), inv: P.invuln, held: !!(g.story.carry && g.story.carry.held), k: L.map((m) => +(m.R / P.R).toFixed(2)) }; }); return { n, seen: [...seen], brains, ...e };
+      };
+      const a = await run(1); ok('the first time the rivals wait while the opening and the card run', a.seen.includes('story-card') && a.brains === 0 && a.grew < 1.15 /* what they stand on when they rise */, a); ok('then everybody is awake', a.awake && !a.held && a.inv <= 1.5, a);
+      await ev(() => { window.old = window.__dm.story; document.getElementById('e-again').click(); }); await p.waitForFunction(() => window.__dm.state === 'play' && window.__dm.story && window.__dm.story !== window.old, null, { timeout: 240000 });
+      const b = await run(2); ok('played again they wait too, over the card and over their own introduction', b.seen.includes('story-card') && b.seen.includes('late-intro') && b.brains === 0 && Math.abs(b.grew - a.grew) < 0.02, b); ok('and everybody is awake again', b.awake && !b.held && b.inv <= 1.5, b); ok('the rivals start as big as the first time', Math.max(...a.k.map((x, i) => Math.abs(x - b.k[i]))) < 0.03, { first: a.k, again: b.k });
     } else if (PART === 'beat') {
       for (let i = 0; i < 8; i++) { await fr(4); await ev(() => { const c = window.__dm.cine; if (c.active) c.skip(); }); } for (let i = 0; i < 20 && (await ev(() => window.__dm.player.intro > 0)); i++) await fr(10);
       const p0 = await ev(async () => { const g = window.__dm, P = g.player, U = await import('./js/util.js'); let e = null; g.ents.query(P.x, P.z, 120, (x) => { if (!e && x.alive && x.k.name === 'Civilian' && x.y > 0.3) e = x; }); P.x = e.x + 9; P.z = e.z; P.y = g.ents.groundY(P.x, P.z); P.mass = P.massTarget = U.rToMass(0.53); P.R = P.peakR = 0.53; P.invuln = 9; return g.renderer.info.programs.length; });

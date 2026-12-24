@@ -41,6 +41,7 @@ run surfaces node surfaces.js
 run camera  node camera.js
 run seam    node seam.js
 run seam_city node seam_city.js
+run slices  node slices.js
 run swim    node swim.js
 run dive    node dive.js
 run breach  node breach.js
@@ -106,6 +107,7 @@ for p in rules fort easier isles fission menu; do run check_$p env PART=$p node 
 run story_open env PART=open node story.js
 run story_reel env PART=reel node story.js
 run story_beat env PART=beat node story.js
+run story_again env PART=again node story.js
 run carry_rules env PART=rules node carry.js
 run carry_keep env PART=keep node carry.js
 run carry_full1 env PART=full FROM=2 TO=7 node carry.js
