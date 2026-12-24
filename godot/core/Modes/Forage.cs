@@ -24,7 +24,7 @@ public sealed class Forage
     public bool OnTheWay(World w, Monster m, float x, float z)
     {
         var f = w.Food; float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; dx /= d; dz /= d; if (d < 6 * m.R) { bite = -1; return false; }
-        if (bite >= 0 && (!f.Alive[bite] || (f.X[bite] - m.X) * dx + (f.Z[bite] - m.Z) * dz < 0)) bite = -1;
+        if (bite >= 0 && (!f.Alive[bite] || f.Hidden[bite] || (f.X[bite] - m.X) * dx + (f.Z[bite] - m.Z) * dz < 0)) bite = -1;
         if (bite < 0 && w.Time > look)
         {
             look = w.Time + 0.3f; float r = 3.5f * m.R + 2, best = 0; int n = f.Near(m.X + dx * r, m.Z + dz * r, r, near); for (int k = 0; k < n; k++) { int e = near[k]; float s = f.Size[e]; if (s > 0.98f * m.MaxFood || s < 0.1f * m.R) continue; float ex = f.X[e] - m.X, ez = f.Z[e] - m.Z, on = ex * dx + ez * dz, off = MathF.Abs(ex * dz - ez * dx); if (on < 0.8f * m.R || off > 0.8f * on) continue; float v = MathF.Pow(f.Mass[e], 0.6f) / (on + 2 * off + m.R); if (v > best) { best = v; bite = e; } }
@@ -53,7 +53,7 @@ public sealed class Forage
         return b;
         void Judge(int e)
         {
-            float s = f.Size[e]; if (!f.Alive[e] || Waters.Holds(f.Kind[e]) && !sea || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
+            float s = f.Size[e]; if (!f.Alive[e] || f.Hidden[e] || Waters.Holds(f.Kind[e]) && !sea || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
             float v = Worth(f, m, e); if (v > best) { best = v; b = e; }
         }
     }

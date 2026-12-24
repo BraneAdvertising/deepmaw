@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "../look/ball.gdshaderinc"
+#include "lens.gdshaderinc"
 // One of the vehicles (game/Street/CarShapes.cs). INSTANCE_CUSTOM: seed, dents (0 to 3, and in the fraction / 0.9 where, 0.5 the front; 4 trodden flat), braking (2: empty at the kerb, lights out; from there to 3 its alarm lights all lamps), coat (0 by number, 1 taxi, 2 white, 3 red) + 0.5 while the blue lights turn. CUSTOM0: r part, g tone.
 global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds (game/Look/Look.cs)
 varying flat vec4 inst; varying flat float part; varying flat float tone; varying vec3 lp; varying vec3 le; varying flat vec2 seat; varying float crack;
@@ -10,6 +11,7 @@ void vertex() { inst = INSTANCE_CUSTOM; part = CUSTOM0.r; tone = CUSTOM0.g; floa
 	if (hurt > 3.5) { float w = fract(sin(dot(floor(VERTEX * 2.5), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.y = VERTEX.y * 0.16 + w * 0.13; VERTEX.xz *= 1.12; NORMAL = normalize(NORMAL + vec3(w - 0.5, 0.4, 0.5 - w)); } lp = VERTEX; seat = CUSTOM0.ba; le = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1, 1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 void fragment() {
+	if (!IN_SHADOW_PASS && before_monster(VERTEX, FRAGCOORD.xy)) discard;
 	int coat = int(inst.w), p = int(part + 0.5); float live = (1.0 - step(2.5, inst.y)) * (1.0 - step(1.5, inst.z)), ring = max(0.0, inst.z - 2.0), turn = step(0.4, fract(inst.w)), r = 0.3, m = 0.0, s = 0.5; EMISSION = vec3(0.0);
 	vec3 c = coat == 1 ? vec3(0.72, 0.42, 0.015) : coat == 2 ? vec3(0.7) : coat == 3 ? vec3(0.42, 0.012, 0.01) : PAINT[int(fract(inst.x * 7.31) * 9.99)] * mix(0.85, 1.1, fract(inst.x * 3.7));
 	if (p == 0 || p == 7) { if (p == 7) c = BAND[int(tone + 0.5)]; m = p == 0 && coat == 0 ? 0.35 : 0.0; r = 0.32; CLEARCOAT = 0.9; CLEARCOAT_ROUGHNESS = 0.06; float d = smoothstep(0.75, 0.2, lp.y) * (0.35 + 0.65 * n2(lp.zy * vec2(2.3, 5.0) + inst.x * 30.0)) * (1.0 - 0.7 * look_wet.y); c = mix(c, vec3(0.13, 0.115, 0.095), d * 0.4 * fract(inst.x * 5.3)); r = mix(r, 0.8, d * 0.5); }
