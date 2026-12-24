@@ -25,6 +25,15 @@ const IDS = ['spawn', 'beach', 'wanted', 'mercy', 'cordon', 'fort', 'deep', 'fis
     if (PART === 'open') return;
     /* the middle: walk ahead for a while */
     r = await p.evaluate(() => { const P = g.player, k = { x: Math.sin(P.yaw), z: Math.cos(P.yaw) }; const id = g.story.ch.id; for (let i = 0; i < 240; i++) { P.invuln = 2; g.keys && (g.keys['KeyW'] = true); g.pad.poll(1 / 30); g.step(1 / 30); } if (g.keys) g.keys['KeyW'] = false; return go(0.2); }); await shot('mid', r);
+    if (process.env.BEAT) {   /* the small scene in the middle of a chapter (js/story_beats.js), now */
+      r = await p.evaluate(async (k) => { const U = await import('./js/util.js'), P = g.player, st = g.story, set = (R) => { P.mass = P.massTarget = U.rToMass(R); P.R = R; }; if (k === 'spawn') st.cnt.sea = 12; if (k === 'beach') { let e = null; g.ents.query(P.x, P.z, 120, (x) => { if (!e && x.alive && x.k.name === 'Civilian' && x.y > 0.3) e = x; }); P.x = e.x + 8; P.z = e.z + 3; set(0.53); } if (k === 'titans') set(53); if (k === 'world') { const m = g.monsters.find((x) => !x.isPlayer); m.alive = false; m.killedBy = P; m.model.group.visible = false; } st.beats.next = 0; P.invuln = 9; return go(0.8); }, CH);
+      for (let i = 0; i < 12; i++) { if (r.cine) await shot('beat', r); else if (i > 6) break; r = await p.evaluate(() => go(1.1)); } await shot('after', r); return;
+    }
+    if (CH === 'world') {   /* the way it really ends: one rival dead, the hero at the edge of the world, the step into space */
+      await p.evaluate(async () => { const U = await import('./js/util.js'), P = g.player, m = g.monsters.find((x) => !x.isPlayer); g.story.beats.done = true; m.alive = false; m.killedBy = P; m.model.group.visible = false; window.big = () => { P.invuln = 9; if (g.tier === 3 && !(g.scale.cin) && P.R < 30.8) { P.mass = P.massTarget = U.rToMass(31); P.R = 31; } }; });
+      for (let i = 0; i < 60; i++) { r = await p.evaluate(() => { for (let k = 0; k < 15 && !g.ended; k++) { big(); g.step(1 / 30); } return go(0.07); }); if (r.ended) break; if (i % 6 === 0) await shot('rise', r); }
+      for (let i = 0; i < 30; i++) { await shot('end', r); if (!r.cine && r.st === 'end') break; r = await p.evaluate((d) => go(d), DT); } return;
+    }
     if (RE[CH]) r = await p.evaluate(async (R) => { const U = await import('./js/util.js'), P = g.player; if (P.R < R) { P.mass = P.massTarget = U.rToMass(R); P.R = R; P.peakR = Math.max(P.peakR || 0, R); } return go(1); }, RE[CH]);
     r = await p.evaluate(() => { g.story.goalState = () => ({ ok: true, txt: '', v: 1 }); return go(0.4); });
     for (let i = 0; i < 40; i++) { await shot('end', r); if (!r.cine && r.st === 'end') break; r = await p.evaluate((d) => go(d), DT); }
