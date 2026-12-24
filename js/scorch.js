@@ -45,6 +45,6 @@ export function hotFx(mat) {
   mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r);
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat dmHot = clamp( ( vColor.r - 3.0 ) / 5.0, 0.0, 1.0 ); float dmSoot = smoothstep( 1.0, 1.35, vColor.r ) * smoothstep( 0.25, 0.8, vColor.r - 1.6 * vColor.g ); /* between a hot corner and a cold one the colour runs through a false bright red: that is soot */ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.06, 0.05, 0.045 ), dmSoot );')
       .replace('mc *= vColor.rgb;', 'mc *= mix( vColor.rgb, vec3( 0.12 ), dmSoot );').replace('jt *= vColor.rgb;', 'jt *= mix( vColor.rgb, vec3( 0.12 ), dmSoot );')   /* js/surfaces.js: far walls and window reveals */
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif ( dmHot > 0.0 ) totalEmissiveRadiance += vec3( 3.0, 0.75, 0.09 ) * pow( dmHot, 2.6 ) + vec3( 1.8, 1.7, 0.8 ) * pow( dmHot, 7.0 );'); };
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-hot-1'; mat.needsUpdate = true; return mat;
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif ( dmHot > 0.0 ) totalEmissiveRadiance += ( 1.0 / ( 1.0 + 3.0 * emissive.r ) ) /* the eye is wide open at night (emissive: how much the windows glow) */ * ( vec3( 3.0, 0.75, 0.09 ) * pow( dmHot, 2.6 ) + vec3( 1.8, 1.7, 0.8 ) * pow( dmHot, 7.0 ) );'); };
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-hot-2'; mat.needsUpdate = true; return mat;
 }

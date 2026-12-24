@@ -640,7 +640,11 @@ export class Building {
     const emit = (t, axis, pos, a0, a1, outward) => { // exterior wall; outward = +1/-1 direction of the exterior face
       let ty = t & 127; if (ty === T_DOOR && dec >= 2) facade(ty, axis, pos, a0, a1, outward, fl + FH, 0);
       let pop = false; if (ty === T_OPEN) { if (this.raw !== undefined && Y >= this.raw) return; /* CITY LIFE: still being built (js/places.js) */ if (!brk0 || rim.st(X + (axis === 0 ? outward : 0), Y, Z + (axis === 0 ? 0 : outward)) >= 0) return; pop = true; ty = Y === 0 && this.front === (axis === 0 ? (outward > 0 ? 1 : 3) : outward > 0 ? 2 : 0) && (this.style === 'shop' || this.style === 'apartment' || this.style === 'station') ? T_SHOP : this.style === 'skyscraper' || this.style === 'office' ? T_CURT : T_WIN; }   /* ---- BREAK ---- an outside edge without a wall: its window was blown out (AbilFX.popGlass), a ragged frame is left */
-      if (ty === T_DOOR) return;
+      if (ty === T_DOOR) {   /* ROOMS: a doorway between two rooms: wall beside it and over it. Only in a house that is torn open (nobody sees it in the others) */
+        const N1 = axis === 0 ? X - 1 : X, N2 = axis === 0 ? Z : Z - 1; if (!brk || shell || outward > 0 || !this.has(N1, Y, N2) || rim.n > RIM.hard) return; const n = ROOMC[RM[N2 * nx + N1]] || ic, kd = bk ? 0.55 : 1, u0 = a0 + 0.62, u1 = a1 - 0.62, yd = fl + 2.35, yt = fl + FH, q = pos + WT;
+        const face = (pl, d, c, k) => { for (const [ua, ub, ya, yb] of [[a0, u0, fl, yt], [u1, a1, fl, yt], [u0, u1, yd, yt]]) { if (axis === 0) fx(pl, ya, yb, ua, ub, d, TILE.INT, c[0] * k, c[1] * k, c[2] * k); else fz(pl, ua, ub, ya, yb, d, TILE.INT, c[0] * k, c[1] * k, c[2] * k); cut(TILE.INT, (ua - a0) / CELL, 1 - (yb - fl) / FH, (ub - a0) / CELL, 1 - (ya - fl) / FH); } };
+        face(pos, -1, n, kd); face(q, 1, ic, 1); const w0 = 0.8 * kd; if (axis === 0) { fz(u0, pos, q, fl, yd, 1, TILE.EDGE, w0, w0, w0); fz(u1, pos, q, fl, yd, -1, TILE.EDGE, w0, w0, w0); fy(yd, pos, q, u0, u1, -1, TILE.EDGE, w0, w0, w0); } else { fx(u0, fl, yd, pos, q, 1, TILE.EDGE, w0, w0, w0); fx(u1, fl, yd, pos, q, -1, TILE.EDGE, w0, w0, w0); fy(yd, u0, u1, pos, q, -1, TILE.EDGE, w0, w0, w0); }
+        return; }
       /* CITY LIFE: lamps burn by rooms and by floors: whole floors at work, whole floors dark, the rest in twos and threes */
       const L0 = axis === 0 ? Z : X, big = lk.s > 0, fq = big ? hash3(this.id * 7 + 1, Y, 61) : 0.5, lp = big ? (fq < 0.1 ? 0.95 : fq < 0.38 ? lit0 * 0.25 : lit0 * 1.15) : lit0, lit = (big ? hash3(this.id * 31 + Math.floor((L0 + Y * 2) / 3), Y * 17 + outward, axis) : hash3(this.id * 31 + X, Y * 17 + Z, axis)) < lp ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
       let blind = false, second = false, tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
@@ -685,7 +689,7 @@ export class Building {
       fl = this.baseY + y * FH; Y = y; const ff = this.foot && this.foot[y], fx0 = ff ? ff[0] : 0, fz0 = ff ? ff[1] : 0;
       if (!shell || brk) { if (RM.length < nx * nz) RM = new Uint8Array(nx * nz); const R = this.rooms[y], put = (t, q) => { const e = ROOMT[t] || ROOMT.office; return e[0] + ((hash3(this.id * 7 + q, y * 3, 41) * e[1]) | 0); }; RM.fill(put(this.style === 'house' || this.style === 'apartment' ? 'living' : 'office', 99), 0, nx * nz); if (R) for (let q = 0; q < R.length; q++) { const r = R[q], c = put(r.type, q); for (let z = Math.max(0, r.z0); z < Math.min(nz, r.z1); z++) for (let x = Math.max(0, r.x0); x < Math.min(nx, r.x1); x++) RM[z * nx + x] = c; } }   /* ROOMS */
       for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
-        const k = this.ci(x, y, z); if (!this.cells[k]) continue;
+        const k = this.ci(x, y, z); if (!this.cells[k]) { if (y === 0 && brk && !piece && rim.st(x, 0, z) === 0) this.footing(x, z, k, fl, fy, box, w, (ff ? [ff[0], ff[1], ff[2], ff[3]] : [0, 0, nx, nz]), RM[z * nx + x], dec, trim); continue; }
         X = x; Z = z; sl = this.slab[k];
         const ax = this.x0 + x * CELL, bx = ax + CELL, az = this.z0 + z * CELL, bz = az + CELL;
         const tw = this.wx[this.wxi(x, y, z)], te = this.wx[this.wxi(x + 1, y, z)], tn = this.wz[this.wzi(x, y, z)], ts = this.wz[this.wzi(x, y, z + 1)];
@@ -767,6 +771,13 @@ export class Building {
       if (cz === 0) quad([X1, top, A], [X0, top, A], [X0, top + h0, A], [X1, top + h1, A], 0, 0, -1, gab, wc);
       if (cz === this.nz - 1) quad([X0, top, B], [X1, top, B], [X1, top + h1, B], [X0, top + h0, B], 0, 0, 1, gab, wc);
     }
+  }
+  /* ---- FOOTING ---- what stays of a ground floor that is gone: the slab it stood on, here and there its floor, stubs of the outer wall (before: the lawn). It stays when nothing else of the house does */
+  footing(x, z, k, fl, fy, box, w, f, room, dec, trim) {
+    const h = hash3(this.id + x * 7, 3, z * 11), h2 = hash3(this.id + x * 3, 9, z * 5), ax = this.x0 + x * CELL, az = this.z0 + z * CELL, y = fl + 0.17 /* the lawn below is drawn with a pull toward the eye (City.groundMat) */, old = h < 0.4, c = ROOMC[room] || [0.8, 0.8, 0.8], g = 0.3 + 0.3 * h2; if (old) fy(y, ax, ax + CELL, az, az + CELL, 1, this.ftile[k], (c[0] * 0.5 + 0.3) * g * 1.5, (c[1] * 0.5 + 0.3) * g * 1.45, (c[2] * 0.5 + 0.3) * g * 1.35); else fy(y, ax, ax + CELL, az, az + CELL, 1, TILE.CONC, g * 1.25, g * 1.17, g * 1.05);
+    for (let q = w.vc - 4; q < w.vc; q++) { const v = 0.5 + 0.7 * hash3(Math.round(w.P[q * 3] - this.x0) + this.id, 5, Math.round(w.P[q * 3 + 2] - this.z0)); w.C[q * 3] *= v; w.C[q * 3 + 1] *= v; w.C[q * 3 + 2] *= v; }   /* stains run on from field to field */
+    if (dec < 2) return; const S = [[x === f[0], ax, ax + 0.25, az, az + CELL], [x === f[2] - 1, ax + CELL - 0.25, ax + CELL, az, az + CELL], [z === f[1], ax, ax + CELL, az, az + 0.25], [z === f[3] - 1, ax, ax + CELL, az + CELL - 0.25, az + CELL]];
+    for (let q = 0; q < 4; q++) { const s = S[q], r = hash3(this.id + x * 5 + q, 21, z * 7); if (!s[0] || r > 0.62) continue; const H = 0.16 + 0.75 * r * r * 2.2, m = 0.2 + 1.3 * hash3(x + q, this.id, z + 2), al = q < 2; box(al ? s[1] : s[1] + m * 0.5, al ? s[2] : s[2] - m * 0.5, fl - 0.05, fl + H, al ? s[3] + m * 0.5 : s[3], al ? s[4] - m * 0.5 : s[4], TILE.CONC, trim[0] * 0.62, trim[1] * 0.6, trim[2] * 0.56, TILE.CONC, 0.5, 0.48, 0.44); }
   }
   toGeometry(d) {
     if (!d.I.length) return null;
