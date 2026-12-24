@@ -10,7 +10,7 @@ namespace Deepmaw;
 /// <summary>Draws the houses that core/City/Breaking has opened, and the masses that fall out of them. Meshes are worked out on worker threads and handed to the card a few at a time.</summary>
 public partial class HouseView : Node3D
 {
-    sealed class Job { public House House; public Piece Piece; public Chunk Lump; public int Version; public byte[] Cells; public readonly RuinMesh Mesh = new(), Plain = new(); public ArrayMesh MadePlain; public readonly Ruin Ruin = new(); public Action Run; public ArrayMesh Made; }
+    sealed class Job { public House House; public Piece Piece; public Chunk Lump; public int Version; public byte[] Cells; public readonly RuinMesh Mesh = new(), Plain = new(), Dark = new(); public ArrayMesh MadePlain, MadeDark; public readonly Ruin Ruin = new(); public Action Run; public ArrayMesh Made; }
     sealed class Drawn { /* near, with all that is in the rooms; from afar; its shadow */ public MeshInstance3D Node, Plain, Shade; public int Version = -1; public bool Busy; public int Pieces; public float Next; }
     /// <summary>A falling mass. It starts as one mesh; the lumps it breaks into are worked out while it leans, take over when it has turned a little, and slump into a pile where it lands.</summary>
     sealed class Piece { public MeshInstance3D Node; public Fall Fall; public House House; public float Rest = -1; public Chunk[] Lumps = Array.Empty<Chunk>(); public int Ready; public bool Apart, Still; }
@@ -36,6 +36,8 @@ public partial class HouseView : Node3D
     public readonly Node3D Home = new() { Name = "Home" }; public int Here = int.MaxValue;
     public override void _Ready() { AddChild(dust); AddChild(Home); Home.AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
     public override void _ExitTree() { if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
+    MoundView[] farMounds;
+    void FarMounds(bool wait) { var m = breaking.Mounds; farMounds ??= new MoundView[m.Lands]; for (int i = 0; i < m.Lands; i++) if (m.Far(i) is { } f) { if (farMounds[i] == null) AddChild(farMounds[i] = new MoundView(f, breaking.GroundAt, skin)); farMounds[i].Draw(wait); } }
     MeshInstance3D sample;
     /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
     public void Sample(Vector3 at, float now)
@@ -49,7 +51,7 @@ public partial class HouseView : Node3D
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     Job Blank(House h)
     {
-        var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { try { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null, k.Piece != null); k.Made = Hand(k.Mesh); if (k.Piece == null) { k.Ruin.Build(k.House, k.Cells, k.Plain, false, true); k.MadePlain = Hand(k.Plain); } } catch (Exception e) { GD.PrintErr($"ERROR ruin of house {k.House.Id}: {e}"); k.Made = new ArrayMesh(); k.MadePlain = new ArrayMesh(); } done.Enqueue(k); }; }
+        var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { try { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null, k.Piece != null); k.Made = Hand(k.Mesh); if (k.Piece == null) { k.Ruin.Build(k.House, k.Cells, k.Plain, false, true); k.MadePlain = Hand(k.Plain); k.Ruin.Dark(k.House, k.Cells, k.Dark); k.MadeDark = Hand(k.Dark); } } catch (Exception e) { GD.PrintErr($"ERROR ruin of house {k.House.Id}: {e}"); k.Made = new ArrayMesh(); k.MadePlain = new ArrayMesh(); k.MadeDark = new ArrayMesh(); } done.Enqueue(k); }; }
         j.House = h; j.Piece = null; j.Lump = null; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Cells.Length) j.Cells = new byte[h.Cells.Length]; return j;
     }
     void Ask(House h) { var j = Blank(h); Array.Copy(h.Cells, j.Cells, h.Cells.Length); Task.Run(j.Run); }
@@ -81,13 +83,13 @@ public partial class HouseView : Node3D
     }
     MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; (h.Id < Here ? Home : this).AddChild(n); n.SetInstanceShaderParameter(Names.Of("house"), look(h.Id)); n.SetInstanceShaderParameter(Names.Of("house_turn"), (float)Kind.Turn(h.Shape)); return n; }
 
-    float reach = 160; void Reach(Drawn d) { d.Node.VisibilityRangeEnd = d.Shade.VisibilityRangeEnd = reach; d.Plain.VisibilityRangeBegin = reach; }
+    float reach = 160; void Reach(Drawn d) { d.Node.VisibilityRangeEnd = reach; d.Plain.VisibilityRangeBegin = reach; }
     /// <summary>How far one sees what is in the rooms.</summary>
     public void Range(float r) { reach = r; foreach (var d in drawn.Values) if (d.Node != null) Reach(d); }
     /// <summary>Once per picture. blend: how far between the last two steps.</summary>
     public void Draw(float blend, float time, bool wait = false)
     {
-        breakingTime = time; skin.SetShaderParameter(Names.Of("match_time"), time); mounds.Draw(wait);
+        breakingTime = time; skin.SetShaderParameter(Names.Of("match_time"), time); mounds.Draw(wait); if (breaking.Mounds.Fields > 0) FarMounds(wait);
         dust.Time(time); foreach (var b in breaking.Blows) { float s = MathF.Cbrt(b.Rooms) * 1.5f; if (b.Kind != BlowKind.Ray) dust.Puff(b.X, b.Y, b.Z, Math.Min(4 + b.Rooms / 6, 16), s, s * 0.8f, 1, 1.5f + s * 0.8f, 2.6f, time); else dust.Puff(b.X, b.Y, b.Z, 2, s, 1, 2, 1.4f + s * 0.4f, 1.8f, time); }
         foreach (var f in breaking.Landed) { if (f.Rooms.Length >= Fx.Big && Fx.TellsFalls) continue; /* Fx/FxTower.cs */ float s = MathF.Min(f.Wide * 0.7f, 24), reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.55f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach; int n = Math.Clamp(f.Rooms.Length / 5, 5, 110); dust.Puff(x, f.Ground, z, n, s, 4 + s * 0.9f, 1.5f, 3 + s * 0.45f, 8, time, 0.5f); dust.Puff(x, f.Ground + s * 0.3f, z, n / 2, s * 0.8f, 2, 3 + f.Tall * 0.12f, 3 + s * 0.5f, 9, time, 0.8f); }
         breaking.Blows.Clear(); breaking.Landed.Clear();
@@ -99,8 +101,8 @@ public partial class HouseView : Node3D
             var d = drawn[j.House.Id];
             if (j.Piece != null) { d.Pieces--; if (!j.Piece.Fall.Landed || j.Piece.Rest < 0 || pieces.Contains(j.Piece)) { var n = Put(j.House); n.Mesh = j.Made; if (j.Lump == null) j.Piece.Node = n; else { n.Visible = false; j.Lump.Node = n; j.Piece.Ready++; } } }
             else if (d.Pieces > 0 && !wait) { done.Enqueue(j); if (done.Count == 1) break; continue; }   // the piece first, or there would be a hole for a moment
-            else { if (d.Node == null) { d.Node = Put(j.House); d.Plain = Put(j.House); d.Shade = Put(j.House); d.Node.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; d.Shade.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; Reach(d); Took?.Invoke(j.House.Id); } d.Node.Mesh = j.Made; d.Plain.Mesh = d.Shade.Mesh = j.MadePlain; d.Version = j.Version; d.Busy = false; }
-            j.Made.Dispose(); j.MadePlain?.Dispose(); j.Made = j.MadePlain = null; idle.Push(j);   /* the node holds the mesh; our own hold on it would last until .NET collects, and it does not see how large the engine's things are */ double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; handed++; if (ms > WorstUpload) WorstUpload = ms; if (ms > 2) { over++; if (!wait) break; }
+            else { if (d.Node == null) { d.Node = Put(j.House); d.Plain = Put(j.House); d.Shade = Put(j.House); d.Node.CastShadow = d.Plain.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; d.Shade.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; Reach(d); Took?.Invoke(j.House.Id); } d.Node.Mesh = j.Made; d.Plain.Mesh = j.MadePlain; d.Shade.Mesh = j.MadeDark; d.Version = j.Version; d.Busy = false; }
+            j.Made.Dispose(); j.MadePlain?.Dispose(); j.MadeDark?.Dispose(); j.Made = j.MadePlain = j.MadeDark = null; idle.Push(j);   /* the node holds the mesh; our own hold on it would last until .NET collects, and it does not see how large the engine's things are */ double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; handed++; if (ms > WorstUpload) WorstUpload = ms; if (ms > 2) { over++; if (!wait) break; }
         }
         int rest = 0; for (int i = pieces.Count - 1; i >= 0; i--) { var p = pieces[i]; Pose(p, blend); if (!p.Fall.Landed) continue; if (p.Rest < 0) p.Rest = time; float old = time - p.Rest; if (p.Lumps.Length == 0 && ++rest > Resting || time > p.Fall.GoneAt + 6 || p.Fall.Rooms.Length < 14 && old > 0.1f) { p.Node?.QueueFree(); foreach (var l in p.Lumps) l.Node?.QueueFree(); pieces.RemoveAt(i); } }
     }

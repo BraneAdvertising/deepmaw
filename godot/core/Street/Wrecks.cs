@@ -46,7 +46,7 @@ public sealed partial class Crowd
     readonly record struct Near(float X, float Z, float Room, int Id);
     Furniture things; Near[] near = Array.Empty<Near>(); int[] tnext = Array.Empty<int>(); readonly int[] thead = new int[128 * 128]; const float ThingCell = 4, Ahead = 1.1f;
     /// <summary>How far from its middle people keep; 0: they may stand in it (a bus shelter).</summary>
-    static float Room(Thing t) => t switch { Thing.Table => 1.15f, Thing.Kiosk => 1.3f, Thing.Bench => 0.8f, Thing.Rack => 0.9f, Thing.Planter => 0.75f, Thing.Shelter => 0, _ => 0.4f };
+    static float Room(Thing t) => t switch { Thing.Table => 1.15f, Thing.Kiosk => 1.3f, Thing.Bench => 0.8f, Thing.Rack => 0.9f, Thing.Planter => 0.75f, Thing.Shelter or Thing.Towel => 0, _ => 0.4f };
     /// <summary>The thing on the pavement that stands within its room plus more (at most Ahead) of a place, or -1.</summary>
     int Blocks(float x, float z, float more)
     {

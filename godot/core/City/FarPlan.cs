@@ -15,6 +15,8 @@ public sealed class FarPlan
     public readonly List<Street> Streets = new();
     /// <summary>The road to the beach and the paved ground of the harbour (middle, half sizes); Port false: no coast fits.</summary>
     public bool Port; public float RoadX0, RoadZ0, RoadX1, RoadZ1, YardX, YardZ, YardW, YardD; public readonly List<(string Kind, float X, float Z, int Turn, float Y)> Harbour = new();
+    /// <summary>Ships that lie at the quays or before them: place, the way the bow points, length.</summary>
+    public readonly List<(float X, float Z, float Yaw, float Length)> Moored = new();
     public byte At(int i, int k) => i < 0 || k < 0 || i >= N || k >= N ? Empty : Cells[k * N + i];
     public byte Of(float x, float z) => At((int)MathF.Floor((x + R0) / Pitch + 0.5f), (int)MathF.Floor((z + R0) / Pitch + 0.5f));
 
@@ -49,6 +51,8 @@ public sealed class FarPlan
                 Port = true; (float, float) P(float outward, float along) => ax ? (s * outward, line + along) : (line + along, s * outward); int turn = ax ? s > 0 ? 1 : 3 : s > 0 ? 0 : 2; Harbour.Clear(); float quay = (edge + low) / 2;
                 (RoadX0, RoadZ0) = P(last - 2, 0); (RoadX1, RoadZ1) = P(quay - 2, 0); float deep = MathF.Min(34, MathF.Max(16, (quay - last) * 0.6f)); (YardX, YardZ) = P(quay - deep / 2, 0); (YardW, YardD) = ax ? (deep / 2, 46f) : (46f, deep / 2);
                 for (int k = -1; k <= 1; k++) { var (x, z) = P(quay + 9, k * 30); Harbour.Add(("quay", x, z, turn, -5)); if (k == 1) { (x, z) = P(quay + 13, k * 30 - 8); Harbour.Add(("crane", x, z, turn, 2.7f)); } }
+                Moored.Clear(); float along = ax ? 0 : MathF.PI / 2; void Ship(float outward, float at, float yaw, float length) { var (x, z) = P(quay + outward, at); if (o.Inland(x, z) < -14) Moored.Add((x, z, yaw, length)); }
+                Ship(25.5f, -20, along, 52); Ship(24, 27, along + MathF.PI, 36); Ship(150, 70, along + 0.7f, 90);
                 for (int k = -1; k <= 1; k += 2) if (deep > 20) { var (x, z) = P(quay - 14, k * 24); Harbour.Add(("boxes", x, z, turn, float.NaN)); }
             }
         if (Port) Streets.Add(new(RoadX0, RoadZ0, RoadX1, RoadZ1, 3.6f));
