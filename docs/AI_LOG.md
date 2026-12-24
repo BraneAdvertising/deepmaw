@@ -1500,3 +1500,13 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not run: run_all.sh as a whole, seam_city since the merge of h33/next, frame cost. story_weather was started and not finished when this was written.
 - Not verified: sound by ear, real graphics card, real phones, a gamepad since the first stage, the changed closing shot of chapter 4, plate and tag texts in play, chapter 7's checkpoint in play, a whole match of Free Play.
 - Added after the merge of h33/next (2c4203f, only this file conflicted): PASS citylife (medium), siege, smoke, seam_city, places, combat, tris, light, destruction, look. Triangles / draw calls on it, medium, R 0.4, 2, 8, 20, 70: 1691k / 496, 1257k / 445, 1483k / 493, 1587k / 470, 1656k / 495. The two notes above about js/sealife.js and the sea mesh of js/world.js were already dealt with on h33/next (6a41e8b).
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 8: fish, sharks, rays and whales
+- h33/next (0abe16e) taken in first.
+- js/sealife_models.js: one builder for smooth surfaces (surf, body, finS); fishM (21 kinds), the three rays and the three whales are rebuilt on it: a body with a profile and a root of the tail, curved fins with rays, gill covers, a second fin below, wings that are thick in the middle and swept to the tips, a blunt sperm whale, small eyes. Turtle, seal, squids, jellies and the creatures of the abyss with models of their own are unchanged. Kinds, sizes, food value and animations are the same.
+- js/sealife.js: an animal bigger than a fifth of the hero keeps one and a half lengths away from the lens under water.
+- Found by looking: the sperm whale had broken corners at first (a cosine a hair below zero); all sea kinds checked: no broken numbers.
+- Triangles of the swimming life at 520 animals: about 90 to 100 k before, 170 to 190 k now; the limit (420 k) is unchanged.
+- Cost under water, Medium, 13 pairs, ratio of medians to 0abe16e: 1.02 (R 0.76), 1.06 (R 3), single pairs 0.81 to 1.62. Low R 0.76: 0.85, median of pairs 0.96, that is noise, not a gain.
+- Tests on this code, exit 0: sealife, smoke, ocean, tris, dive, shore, mobile.
+- Picture docs/art/r33/sea_fish.jpg: the same twelve kinds before (top) and after.
+- Not verified: how they swim, by eye in motion; the lens rule in motion (an animal may slide aside); Low's models by eye; tiers 1 and up; the kinds of the deep in their own light.
