@@ -37,6 +37,19 @@ public partial class SurvivalGame : Node3D
         AddChild(stage = new Stage(World, World.Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); stage.Splash.Sea = sea; AddChild(under = new UnderWater()); Things(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M, World); AddChild(v); Look.Edge(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
         aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f, Sky = stage.Look, Birds = stage.Pets }); sound.Around.Survival = true; }
+        if (shot == null) Warm();
+    }
+    /// <summary>True until every drawing program is there. Without this tour the first pictures stood still for them, and more came in the middle of the chase. The page over it is GameLink's.</summary>
+    public bool Loading { get; private set; }
+    async void Warm()
+    {
+        Loading = true; Safety.Loading(); var t = System.Diagnostics.Stopwatch.StartNew(); float light = lamp.LightEnergy; void Mine()
+        {
+            var e = aim.GlobalTransform; var at = e.Origin - e.Basis.Z * 16; heli.Position = at; flare.Position = at + e.Basis.X * 3; flare.Visible = true; lamp.Position = at + Vector3.Up * 3; flash.Position = at - e.Basis.X * 6 + Vector3.Up * 3; lamp.LightEnergy = flash.LightEnergy = 5; int k = 0; foreach (var (_, v) in views) { v.Visible = true; v.Position = at + e.Basis.X * (8 + 8 * k++); }
+            sea.Follow(e.Origin, World.Time); under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e.Origin, World.Sea.Height(e.Origin.X, e.Origin.Z, World.Time), World.Island.HeightAt(e.Origin.X, e.Origin.Z), World.Sea.Gale);
+        }
+        try { await Unveil.Show(this); await stage.Warm(aim, Game.Hunters[0].M, Mine); } catch (System.Exception e) { GD.PushWarning($"The tour before the match was cut short: {e.Message}"); } if (!IsInstanceValid(this) || !IsInsideTree()) return;   /* online the player may leave in the middle of it */
+        heli.Position = flare.Position = new Vector3(0, -400, 0); lamp.LightEnergy = light; flash.LightEnergy = 0; Loading = false; Safety.Clear(); GD.Print($"WARM {t.ElapsedMilliseconds} ms, {Log.Memory()}");
     }
     void Many(Mesh mesh, Material mat, List<Transform3D> at, Func<int, Color> tint) { if (at.Count == 0) return; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = at.Count }; for (int i = 0; i < at.Count; i++) { mm.SetInstanceTransform(i, at[i]); mm.SetInstanceColor(i, tint(i)); } AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat }); }
     void Things()
@@ -67,11 +80,12 @@ public partial class SurvivalGame : Node3D
     void Step() { var p = Game.Person; if (p.Under > 0) p.WantUse = p.WantFlare = p.WantDive = false; Keep(); runner?.Step(World.Dt); if (Main.Arg("creep") != null) { p.WantCrouch = true; p.WantSprint = p.WantDive = false; p.MoveX = MathF.Sin(Main.ArgF("creep", 0)); p.MoveZ = MathF.Cos(Main.ArgF("creep", 0)); }   /* --creep=way, for pictures: the test player never creeps */ World.Step(); }
     static float Dist(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 
-    bool told, left; readonly float playFor = Main.ArgF("playfor", -1);
+    bool left; readonly float playFor = Main.ArgF("playfor", -1);
     /// <summary>The same words as in the other modes (Main.cs), so that the package's checks can tell a match that runs from one that hangs.</summary>
-    void Tell() { if (!told && World.Time >= 0.5f) { told = true; GD.Print($"WARM {Time.GetTicksMsec()} ms since the start (Survival has no loading tour)"); } if (playFor > 0 && World.Time >= playFor && !left) { left = true; GD.Print($"PLAYED {World.Time:F1} s of the match, survival"); QuitGuard.Now(GetTree()); } }
+    void Tell() { if (playFor > 0 && World.Time >= playFor && !left) { left = true; GD.Print($"PLAYED {World.Time:F1} s of the match, survival"); QuitGuard.Now(GetTree()); } }
     public override void _Process(double delta)
     {
+        if (Loading) { if (Linked != null) { Keep(); World.Events.Clear(); } return; }
         Tell(); float dt = (float)delta; var p = Me; var c = Controls.Read(); flareLeft = Survival.FlareTime - (Game.Elapsed - Game.FlareAt); alarmLeft = Survival.AlarmTime - (Game.Elapsed - Game.AlarmAt); if (flareLeft > 0) flare.Position = lamp.Position = new Vector3(Game.FlareX, World.Island.HeightAt(Game.FlareX, Game.FlareZ) + 0.5f, Game.FlareZ); if (alarmLeft > 0) flash.Position = new Vector3(Game.AlarmX, World.Island.HeightAt(Game.AlarmX, Game.AlarmZ) + 1.8f, Game.AlarmZ);
         if (Linked != null) { bool still = Between == null; if (still) Keep(); stage.Apply(World.Events); Hear(); World.Events.Clear(); Show(Between?.Invoke() ?? 1, dt); return; }
         if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = Ui.UiSettings.Held("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
