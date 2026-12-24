@@ -240,6 +240,27 @@ The owner chose the music and the effects of the web version by hand. So `SoundB
 - `SoundOwner.cs`: moments the port had no sound for (the crack before the ray, wind-up of the atomic blast, hum of the machine, SPOTTED / LOST YOU, heart and panting in Survival, titles, cuts and goals of the story, fighting opens, the first atomic breath).
 - The option "New music" (Settings, Sound) reads `music.pak` and `pieces.pak` instead; without it neither is read. On the title it changes at once, in a match with the next match. `--music=new` for one start.
 
+### What matters is heard first
+
+`--soundmask` (with `--soundlog`) prints for every blow, cry, ray's start, SPOTTED and LOST YOU that is near (louder than -27 LUFS at the ear) by how many LU it stands over the sum of all else at that moment: single sounds, beds, music. It counts loudness only, not pitch, so it is stricter than an ear for sounds of different pitch.
+
+Before: cries -7.2 (median, Duel R 6), -6.7 and -8.7 (Duel R 14), blows -6.5, tearing -10.0; behind helicopters, steps, rubble and explosions. `SoundFocus.cs`: when one of them begins near by, all that only fills the scene steps back 9 dB in 40 ms and returns in half a second (after SPOTTED in 1.6 + 0.5 s), the music 3 dB. After: cries -0.3, -1.0 and -3.2, blows +1.7, tearing -4.4, SPOTTED +4 to +7. What still covers a cry is another thing that matters (a fall under a roar).
+
+### Feet
+
+`python3 -I tools/port/sound/feet.py` lets the four monsters walk (`--scene=walk`) and measures. Web: worked out from js/monster.js (speed law, `a.stride`), walking at full speed.
+
+| R | steps a second here | web version | level at the ear before / now |
+|---|---|---|---|
+| 0.3 | 3.12 | 1.77 | -32 |
+| 3 | 1.05 to 1.13 | 0.68 | -26 |
+| 30 | 0.68 | 0.90 | -20.5 |
+| 300 | 1.22 to 1.25 | 0.90 | -23.4 / -20.5 |
+
+- All four monsters keep the same time; DEEPMAW, GORMAUL and SKRITCH have the owner's `stomp`, FERROX its metal step, as in the web version.
+- **At R 300 the steps come nearly twice as fast as at R 30.** The time belongs to the body (`Monster.StrideLength`, `Growth.Speed` above R 120), not to the sound: not changed here.
+- The octave under a giant's step lay at half its energy below 19 Hz, which no loudspeaker gives. It is now a fourth lower instead of an octave (`Cue.Deepest`; half of the energy at R 300 now below 25 Hz instead of 19); and the largest size is louder (levels.js).
+
 ### Off the Earth
 
 `SoundSpace.cs`, pack `space`. On the Earth it gets duller the higher the ears are; when the Earth lets go (`Skies.Out`) a push, the last air that roars past for nine seconds, and then none: no surf, no wind, everything outside 17 dB fainter and dull, one's own mouth and breath through the bones, and every 22 to 48 s a radio (hiss and tones, no voice), never while somebody speaks. What is swallowed sounds by its kind (rock, planet, gas giant, star, cloud, galaxy, hole). After the Sun, and before the star bursts, there is no sound at all for a moment. Staged: `--scene=leave`; a boat that flees: `--scene=flight --r=0.9`.
