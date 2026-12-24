@@ -3231,3 +3231,10 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): soldiers, wider ray, army and giants
+- From the lead. Ray: Tuning.RayWidth 0.25 / 0.4 / 0.6 R, as wide as it is drawn (the check for "thin at level 1" now asks for these widths). Measured on 400 duels a level with the old and the new width: 66 / 34 / 26 / 12 % against 66 / 32 / 26 / 13 %: no difference. The backs of c0809f64 make none either (65 / 33 / 27 / 12 % without them).
+- Soldiers: core/Combat/Soldiers.cs (part of Army, 96 fixed places Army.Soldiers): squads of six from R 3, at most 48, run up the streets, spread, kneel within sight and fire bursts (event Rifle, no shell); run from who comes near, and from giants (R 14) for good. Tail, dash, ray, waves knock them over; they are persons in World.Food, not in the Crowd. Only a match sends them (Army.March): online play does not carry them yet.
+- Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
+- Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
+- Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
