@@ -304,7 +304,7 @@ export class Story {
     if (O) shots.unshift(...O.shots); else if (this.hosp && this.hosp.cardShots) shots.unshift(...this.hosp.cardShots());   /* STORY:hospital an establishing shot of the hospital first */
     if (g.cfg.truce0) g.cfg = Object.assign({}, g.cfg, { truce: g.cfg.truce0, truce0: 0 }); const c0 = g.cfg, t0 = g.elapsed || 0;   /* Restart takes the last match's cfg */
     if (this.carry) this.carry.hold(true);
-    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: () => { if (O) { O.onEnd(); if (c0.truce > 0) g.cfg = Object.assign({}, c0, { truce: c0.truce + g.elapsed - t0, truce0: c0.truce }); /* the minute of peace begins when play does */ } if (this.carry) this.carry.hold(false); } }, { actors: { hero: g.player } });
+    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: (ctx, why) => { const P = g.player, e = P && P.ent; if (why !== 'done' && P && P.intro > 0 && e && e.hold !== undefined) { e.go = true; P.introT = Math.max(P.introT || 0, 0.75 * P.intro); } /* who skips wants to play: an entrance that waited for its shot is nearly over */ if (O) { O.onEnd(); if (c0.truce > 0) g.cfg = Object.assign({}, c0, { truce: c0.truce + g.elapsed - t0, truce0: c0.truce }); /* the minute of peace begins when play does */ } if (this.carry) this.carry.hold(false); } }, { actors: { hero: g.player } });
     if (land && pr && pr.then) pr.then(() => { if (g.story === this && g.player && !g.ended) g.camYaw = g.player.yaw; }, () => {});   /* skipped or not, play starts looking where the hero looks */
     return pr;
   }
@@ -409,8 +409,8 @@ export class Story {
     try {
       if (id === 'spawn') {   /* a crab on the sand watches it go */
         let crab = null, bd = 1e9; g.ents.query(P.x, P.z, 90, (e) => { if (!e.alive || e.abs || e.k.ai !== 'crab' || e.y < SEA + 0.05) return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d > 2 && d < bd) { bd = d; crab = e; } }); if (!crab) return null;
-        const e = crab, s = Math.max(0.12, e.size), dx = (P.x - e.x) / bd, dz = (P.z - e.z) / bd, k = (b, a, h) => ({ at: [e.x - dx * b * s - dz * a * s, e.y + h * s, e.z - dz * b * s + dx * a * s], off: [0, 0, 0], world: true, R: 1, look: [e.x + dx * 6 * s, e.y + 0.5 * s, e.z + dz * 6 * s], fov: 40 });
-        return sh({}, { from: k(5.5, 1.2, 1.5), to: k(4, 0.8, 1.1) });
+        const e = crab, yaw = Math.atan2(P.x - e.x, P.z - e.z), A = { get x() { return e.x; }, get y() { return e.y; }, get z() { return e.z; }, R: 1, yaw }, look = { at: A, off: [0, 0.08, 2.4] }, z = Math.max(0.7, 2.6 * e.size);   /* from behind it, just over the sand, at its own pace */
+        return sh({}, { from: { at: A, orbit: [Math.PI - 0.3, z * 1.5, 0.5], look, fov: 38 }, to: { at: A, orbit: [Math.PI - 0.12, z, 0.38], look, fov: 36 } });
       }
       if (id === 'deep') {   /* it turned around: the coast, and what stands on it, over its shoulder */
         const h = this.deep && this.deep.h, t = h && h.alive ? { x: h.x, y: h.y + h.R, z: h.z } : { x: 0, y: 30, z: 0 }, yaw = Math.atan2(t.x - P.x, t.z - P.z), A = { get x() { return P.x; }, get y() { return Math.max(P.y, SEA - 0.9 * P.R); }, get z() { return P.z; }, get R() { return P.R; }, yaw };
