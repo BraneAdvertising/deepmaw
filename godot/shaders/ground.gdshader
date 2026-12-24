@@ -4,10 +4,14 @@ uniform sampler2D coast : filter_linear, repeat_disable;
 uniform float half_size = 980.0;
 uniform float block = 64.0;
 uniform float street = 14.0;
-varying vec3 wp;
+varying vec3 wp;   // on the island itself, so that its colours go with it when it is swallowed (core/Scale)
+instance uniform float lifted = 0.0;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	wp = VERTEX;
+	if (lifted > 0.0) { float k = smoothstep(-4.0, -50.0, VERTEX.y); VERTEX.xz *= 1.0 - k; VERTEX.y *= 1.0 + 3.0 * k; }   // torn out of the sea: the bed round it folds in underneath
+}
 void fragment() {
 	float inland = texture(coast, (wp.xz + half_size) / (2.0 * half_size)).r;
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
