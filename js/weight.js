@@ -264,7 +264,7 @@ function uni(c) {
 }
 /** same contract as bitePatch (js/bitemarks.js), called right after it. Every hook is appended to three's own include line (which stays), so other patches of the same chunks keep working */
 export function weightPatch(sh, mat, c) {
-  uni(c); Object.assign(sh.uniforms, c.wtU); const nm = mat.name, k = nm === 'eye' || nm === 'visor' ? 0 : nm === 'glow' || nm === 'throat_glow' ? 0.35 : nm === 'mouth' ? 0.5 : 1; sh.uniforms.uWtM = { value: new THREE.Vector2(k, c.sp === 'ferrox' ? 1 : nm === 'hard' ? 0.5 : 0) };
+  uni(c); Object.assign(sh.uniforms, c.wtU); const nm = mat.name, k = nm === 'eye' || nm === 'visor' ? 0 : nm === 'glow' || nm === 'throat_glow' ? 0.35 : nm === 'mouth' ? 0.5 : 1; sh.uniforms.uWtM = { value: new THREE.Vector2(k, c.sp === 'ferrox' ? 1 : nm === 'hard' ? 0.5 : nm === 'fur' ? 0.6 : 0) };
   const rep = (s, a, b) => { if (!s.includes(a)) { console.warn('weight: shader hook missing', a); return s; } return s.replace(a, () => b); };
   let vs = sh.vertexShader; if (LO) vs = 'varying vec3 vWtP;\n' + rep(vs, '#include <begin_vertex>', '#include <begin_vertex>\n vWtP = position;'); else { vs = VERT + rep(vs, '#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + NRM); vs = rep(vs, '#include <begin_vertex>', '#include <begin_vertex>\n transformed += wtO;'); } sh.vertexShader = vs;
   sh.fragmentShader = (LO ? 'uniform vec4 uWtA; uniform vec2 uWtM; varying vec3 vWtP;\n' : FRAG) + rep(sh.fragmentShader, '#include <lights_physical_fragment>', WET + '\n#include <lights_physical_fragment>');

@@ -6,6 +6,7 @@
 //   * a swallowed MONSTER (or the survivor) is clamped in the jaws, lifted, shaken and gulped down into the throat (Game.swallowAnims, ~1.45 s).
 // All distances are in units of the eater's R (or the prey's own size), so it reads the same at every scale. No allocation per frame: records are pooled.
 import { eatStart, eatTick } from './melee_eat.js';   /* MELEE */
+import { GORE } from './bitemarks.js';
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, angDiff, TAU } from './util.js';
 import { animateMonster } from './monsterModel.js';
@@ -123,7 +124,7 @@ export function swallowTick(G, s, dt) {
     _c.set(lerp(s.sx, _h.x, ee), lerp(my, _h.y, ee) + Math.sin(Math.PI * u) * 0.15 * R, lerp(s.sz, _h.z, ee));
     k = lerp(1, s.kH, ee); ry = s.yaw0 + angDiff(s.yaw0, hy) * ee; rz = hr * ee; rx = 0;
   } else if (T < SW_B) {   /* lifted and shaken */
-    if (!(s.ev & 1)) { s.ev |= 1; G.sfx('bite', _h.x, _h.z, 1, R); G.sfx('bones', _h.x, _h.z, 1, R); if (G.fx.ichor) G.fx.ichor(_h.x, _h.y, _h.z, Math.max(0.2, 0.5 * s.s0), o.pal && o.pal.glowHex || 0xff6040, Math.sin(Y), Math.cos(Y), 10); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.7); }
+    if (!(s.ev & 1)) { s.ev |= 1; G.sfx('bite', _h.x, _h.z, 1, R); G.sfx('bones', _h.x, _h.z, 1, R); if (GORE.on && G.fx.ichor) G.fx.ichor(_h.x, _h.y, _h.z, Math.max(0.2, 0.5 * s.s0), o.pal && o.pal.glowHex || 0xff6040, Math.sin(Y), Math.cos(Y), 10); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.7); }
     _c.copy(_h); rz += Math.sin(ph) * 0.3; rx = Math.sin(T * 11) * 0.25;
   } else {   /* gulped down into the throat */
     const u = (T - SW_B) / (SW_D - SW_B), Fx = Math.sin(Y), Fz = Math.cos(Y), ee = smoothstep(0.08, 0.8, u), dz = 0.4 * R;
