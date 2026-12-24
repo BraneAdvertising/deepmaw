@@ -19,11 +19,11 @@ public partial class Stage : Node3D
     public override void _ExitTree() => Levels.Changed -= Apply;
     void Apply(PictureLevel l) { Levels.Apply(GetViewport()); look.Apply(l); town?.Range(l.Near); if (crowd != null) crowd.Reach = l.People; }
     public void Apply(List<SimEvent> events) { town?.Apply(events); food.Apply(events); plants.Apply(events); }
-    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { crowd?.Draw(blend, cam.GlobalPosition); town?.Draw(w.Time + (blend - 1) * World.Dt); houses?.Draw(blend, w.Time, Main.Arg("shot") != null); look.Fit(cam.Arm); plants.Draw(cam, hero, dt); }
+    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { if (Main.Arg("hide") is string no) foreach (var c in GetChildren()) if (c is Node3D n && no.Contains(c.GetType().Name)) n.Visible = false; crowd?.Draw(blend, cam.GlobalPosition); town?.Draw(w.Time + (blend - 1) * World.Dt); houses?.Draw(blend, w.Time, Main.Arg("shot") != null); look.Fit(cam.Arm); plants.Draw(cam, hero, dt); }
     /// <summary>Draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
     public async Task Warm(ChaseCamera cam, Monster hero)
     {
-        var was = Levels.Now.Name; var at = cam.GlobalTransform; float fz = w.Island.CoastAt(Mathf.Pi / 2); foreach (var l in Levels.All) { Levels.Set(l.Name); foreach (var (p, to) in new[] { (new Vector3(0, 9, fz - 5), new Vector3(0, 12, 0)), (new Vector3(4, 7, 40), new Vector3(0, 9, -80)), (new Vector3(60, 160, 260), new Vector3(0, 0, 0)), (new Vector3(20, 14, fz + 50), new Vector3(0, 0, fz - 30)) }) { cam.LookAtFromPosition(p, to); Draw(1, cam, hero, 0); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } }
-        Levels.Set(was); cam.GlobalTransform = at;
+        ulong from = Time.GetTicksMsec(); var was = Levels.Now.Name; var at = cam.GlobalTransform; float fz = w.Island.CoastAt(Mathf.Pi / 2); foreach (var l in Levels.All) { Levels.Set(l.Name); foreach (var (p, to) in new[] { (new Vector3(0, 9, fz - 5), new Vector3(0, 12, 0)), (new Vector3(4, 7, 40), new Vector3(0, 9, -80)), (new Vector3(60, 160, 260), new Vector3(0, 0, 0)), (new Vector3(20, 14, fz + 50), new Vector3(0, 0, fz - 30)) }) { cam.LookAtFromPosition(p, to); houses?.Sample(p + (to - p).Normalized() * 14, w.Time); Draw(1, cam, hero, 0); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } }
+        houses?.EndSample(); if (Main.Arg("play") != null) GD.Print($"READY warm-up took {(Time.GetTicksMsec() - from) / 1000f:F1} s"); Levels.Set(was); cam.GlobalTransform = at;
     }
 }

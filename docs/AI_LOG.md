@@ -2101,3 +2101,19 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Rubble can be eaten but is not ground to walk on, and the lumps in the pile are only a picture.
 - The step from the whole house to the house of rooms was not compared side by side; bricks near by are still too large.
 - The ruin and dust shaders are not yet drawn once in loading. Tail and ray do not call `Breaking.Strike` yet. Online: same ruins on two computers not tested. `core/City/TownFall.cs` is unused and still there.
+
+## 2026-12-24, port, city lane (branch h33/build), part 3: where the draw calls go, warm-up of the ruin shaders
+
+**Changed:** `godot/game/World/Stage.cs`: `--hide=HouseView,TownView,...` leaves parts of the world out of a picture, for measuring; the warm-up in loading also draws a torn house and dust and, with `--play`, prints how long it took. `godot/game/City/HouseView.cs`: `Sample` / `EndSample` for that; an error while a ruin's mesh is made is printed (before, a worker thread swallowed it). `godot/game/City/DustView.cs`: `Clear`.
+
+**Measured** (R 14 walking through the town, 5 s, much falling, 1280x720, High, software drawing; whole scene 1649 draw calls):
+- without the opened houses, falling lumps and dust: 1480, so they cost 169. Without the town: 1493, so 156. The city together: about 325 of its 1000.
+- without the ground 1473 (176), plants 1587 (62), people 1619 (30), food 1647 (2).
+- without all of these 1053 are left. The monster's model has 148 to 178 mesh nodes per form (counted in the .glb files), each drawn again for depth and for the splits of the shadow; it is most likely the bulk of the 1053, but it was not measured by hiding it.
+- This corrects part 2, which left the draw calls open as the city's problem.
+- Handing over meshes in play (11 s of the match): 260 meshes, 4 pictures over 2 ms, worst 5.1 ms: mostly, not always, inside the 2 ms.
+- The warm-up took 24.9 s in software drawing; how long it took before this change was not measured.
+
+**Tests:** `godot/test/city`: 15 PASS.
+
+**Found, not fixed (not this lane's files):** the full game does not end after `GetTree().Quit()` in a `--shot` run: the picture is written, then the process hangs until it is stopped (every run that was timed). It happens with R 2, with the occluders off, and whether meshes are made on worker threads or on the main thread. `demo/city.tscn` ends cleanly. One `--play` run was stopped by my script 3 s after it ended, so quitting from ordinary play was not tested. Cause unknown.
