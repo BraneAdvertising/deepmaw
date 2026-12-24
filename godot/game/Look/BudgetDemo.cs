@@ -60,7 +60,7 @@ public partial class BudgetDemo : Node3D
     {
         if (turn == -1)
         {
-            if (startTime < 0) { if (Quality.It.Warming || main.World.Time < 0.05f) return; startTime = main.World.Time; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + 0.6f) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
+            if (startTime < 0) { if (Quality.It.Warming || main.World.Time < 0.05f) return; startTime = main.World.Time; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + 1.2f) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
             main.SetProcess(false); if (still = frame++ > 3) { all = Now(); Collect(main); sun = GetTree().Root.FindChildren("*", "DirectionalLight3D", true, false).OfType<DirectionalLight3D>().FirstOrDefault(l => l.ShadowEnabled); if (Main.Arg("pic") is string f) GetViewport().GetTexture().GetImage().SaveJpg(f, 0.85f); turn = 0; frame = 0; Hide(); } return;
         }
         if (turn < views.Count) { if (frame++ < 3) return; shares.Add((views[turn].name, all - Now())); views[turn].node.Visible = was; turn++; frame = 0; if (turn < views.Count) Hide(); else if (sun != null) sun.ShadowEnabled = false; return; }
