@@ -126,7 +126,7 @@ public sealed class HostSession
         var w = new BitWriter(_out); w.U((uint)Msg.Snap, 8); w.U((uint)Tick, 32); w.U((uint)(basis == null ? 0 : Tick - basis.Tick), 8);
         w.Bool(g.Newest >= 0); w.U((uint)g.Seq, 16); w.U((uint)(Math.Clamp((long)g.Newest - Tick, -32000, 32000) + 32768), 16); w.U((uint)g.Missing & 255, 8); w.VarU((uint)_log.Count);   // which of the guest's packets came last and how many ticks early it was: it sets its clock by this, and by how many were missing
         Snapshot.Write(ref w, _now, basis, held, g.First, NetConst.MaxPacket * 8 - 9, out int cut); g.First = cut >= 0 ? cut : 0;
-        Again(ref w, g); if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
+        Again(ref w, g); _sim.Extra(g.Seat, ref w, NetConst.MaxPacket * 8 - 1); if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
     }
 
     private void SendEvents(Guest g)

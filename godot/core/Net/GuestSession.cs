@@ -103,7 +103,7 @@ public sealed class GuestSession
     private void TakeSnap(ref BitReader r)
     {
         int tick = (int)r.U(32), back = (int)r.U(8); bool heard = r.Bool(); int seq = (int)r.U(16), early = (int)r.U(16) - 32768, missed = (int)r.U(8), told = (int)r.VarU(); if (r.Bad || tick <= _newest) return; Frame? basis = null; if (back > 0) { foreach (Frame f in _snap) if (f.Tick == tick - back) basis = f; if (basis == null) return; }
-        if (!Snapshot.Read(ref r, basis, _scratch, tick)) return; if (r.Bool() && !r.Bad) TakeEvents(ref r);
+        if (!Snapshot.Read(ref r, basis, _scratch, tick)) return; if (r.Bool() && !r.Bad) TakeEvents(ref r); _sim.TakeExtra(ref r, tick, Tick);
         _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); _logAt[_head] = told; bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
         double off = tick - _hostTick; if (first || Math.Abs(off) > 30) _hostTick = tick; else { _jit += (Math.Min(12, Math.Abs(off)) - _jit) * 0.05; _hostTick += off * 0.1; }
         if (!first) _gap = Math.Max(Math.Min(12, tick - old), _gap - 0.002);

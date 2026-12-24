@@ -118,6 +118,9 @@ public interface INetSim
     void PredictOwn(ref ActorState own, in PlayerInput input, int tick);
     /// <summary>guest: a is the older of two states around the moment that is drawn; take from the newer one what had begun by then</summary>
     void Between(ref ActorState a, in ActorState newer, double view);
+    /// <summary>host: what else fits into this seat's snapshot, at most so many bits; guest: reads it. What is lost is not sent again</summary>
+    void Extra(int seat, ref BitWriter w, int bits);
+    void TakeExtra(ref BitReader r, int tick, int now);
     /// <summary>guest: the number of a house whose rooms are not the host's, -1 none; it goes to the host, which answers with a change like any other</summary>
     int Doubt();
     void Doubted(int id);

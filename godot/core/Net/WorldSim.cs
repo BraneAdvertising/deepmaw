@@ -100,7 +100,7 @@ public sealed partial class WorldSim : INetSim
             if (i == g.Actor) OwnFight(g, m, _f[i]!, passed); else { m.In.AimYaw = a.AimYaw * (Num.Tau / 65536); m.In.AimPitch = a.AimPitch * 0.001f; Fill(_f[i]!, a, view); }
             if (MathF.Floor(m.Stride * 2) != foot && !m.Air) World.Emit(EventKind.Step, x, y, z, r, i); int form = Growth.Form(m.PeakR); if (form != m.Form) { m.Form = form; World.Emit(EventKind.Grow, x, y, z, r, i); }
         }
-        Play(now);
+        CrowdFollows(g.Tick); Play(now);
     }
     private double _shownAt; private readonly bool[] _air = new bool[NetConst.MaxActors];
     private static int Q(float v) => (int)MathF.Round(v * NetConst.Unit);
