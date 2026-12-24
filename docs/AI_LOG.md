@@ -2449,3 +2449,13 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Limits I set myself:** falls, holds, throws and shoving must be exact; sweeps, rays and bites may differ by more than one step in 2 % of the cases; what lasts under five steps is not compared.
 **Not verified:** two computers, a real line, fights by eye (the views do not draw them yet), a throw between four real programs (none happened), Atomic Breath online, computer rivals online (`WorldSim.Rival` is written, not tried), a person playing.
 **Open:** houses, people and cars, police and army online. An online match has no end yet.
+
+## 2026-12-24 (online lane): houses, people and cars online in the Godot version
+**Goal given by the lead:** the same rooms break on every PC, checked by comparing lists; people and cars that are eaten; each with four programs over a bad line.
+**Done:** `godot/core/Net/TownNet.cs` and `CrowdNet.cs` (new); `HostSession.cs`/`GuestSession.cs`: changes of the last 10 steps go out again with every snapshot, a guest knows up to which step it has them all, a newly set clock glides; `OnlineGame.cs`: the online match plays in the real town with the common `Stage` (`--town` for tests). `net_test/Houses.cs` (new), `net_proof.js` (`TOWN=1`).
+**Merged:** port/next (0d25b41) and h33/build (fe2df1a; not in port/next yet, it brings the houses of rooms into the real town). Conflict in `game/World/Stage.cs`: both sides kept.
+**Insertions in other lanes' files:** `Breaking.cs`: `Told`, `Follows`, `Still`, hits rounded to 1/64 m, a house that was opened without losing a room is closed again (`IHouses.Shut`; before, it counted as opened, and bodies met its rooms instead of its box). `Town.cs`: `Shut`. `House.cs`: `Become`. `Crowd.cs`: some fields internal, `Placed`. `Monster.cs`: `Turning` readable, a guest needs it for its guess.
+**Tests:** net_test all passed. net_proof, four programs, 150 to 180 ms, 3 % lost: TOWN=1 all passed; FIGHT=1 in the town all passed (115 to 125 per guest, one bite two steps off, the rest exact). godot/test/city 15, scale 12 PASS. One picture of a guest in the town looked at (docs of the numbers: PORT_ONLINE.md).
+**Two checks fail, and fail the same way without my work:** godot/test "houses stop the small and fall before the big" (also on h33/build), godot/test/modes "a newcomer wins about half of the Normal duels" with 59 % (also on port/next).
+**Not verified:** Windows and Linux in one match, two computers, a real card; how it feels when what one eats vanishes a round trip later; the wait at the start (the online match does not draw everything once beforehand as Main does).
+**Open:** police and army: nothing of them is in godot/core yet.
