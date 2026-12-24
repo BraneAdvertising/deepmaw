@@ -5060,6 +5060,18 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
+- Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
+- Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
+- Chapter 1: after 16 sea creatures a big fish comes for the hatchling; it cannot follow into water under 70 cm and gives up after 26 s (Shore.cs Send, Hunt; goal "Get away from the big fish"; warning and red dot on the map). Growth slower: 175 s of play instead of 86.
+- Chapter 2: new goal "Scare people off the beach" (12). 150 s instead of 72; Normal 100 %, Hard about 70 % of 16.
+- Chapter 3: a wound heals at a quarter while the police look for the hero. About 170 s instead of 100; 66 to 75 % of 12 on Normal BEFORE that quarter (it was an eighth then); not measured again alone.
+- Hard and Brutal in chapters 1 and 2: hunters notice from farther off and stay longer; Easy and Normal are gentler on the beach.
+- Lessons: diving is taught to the hatchling only after twelve meals. Gull: small, over the beach. Newsreel: more light on the hero's face.
+- Chapter 5 begins 110 m before the nearest roadblock, looking at it, no longer in the meadow. Test player, 8 each: Normal 87 / 100 %, Hard newcomer 87 %, median 131 to 181 s, first roadblock down after 13 to 20 s.
+- Chapter 8: the camera starts half to the side, so that the hero does not cover FERROX.
+- Chapter 10: once in each sea (Hard: also a third time) one of the two comes up beside the hero and grows past it, for 18 s; hunters of the sea up to 2 km. Newcomer / good player: Normal 80 / 100 %, Hard 60 / 70 % of 10 each. An army of the lands at 20 km is not built.
+- Pictures: docs/art/port/story_1b.jpg.
 - After the merge with port/next: that lane had meanwhile limited the tour to the level at work and those below (Quality.Wanted); taken over. Before it, measured here for Low: 247 programs instead of 415, 156 s instead of 222 s with empty caches (software card). NEW Main.Level: whoever picks a higher level in the middle of a match sees the "Loading" page once instead of a picture that stands still (Free Play, Duel, Feast; not Story, Survival, online).
 - Correction to the entry above: Safety and the maths are untouched by all this; the Survival check for programs built in play (--late) was made before the merge, 3 for the signs on the screen after the tour and none in about six minutes.
 - Stress test of port/next 471119eb (hammer.sh 21 80, package built here): free, survival, story 21 of 21 each, 0 deaths, 0 errors.
@@ -5201,3 +5213,4 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Drawn (software card, Low, 960 x 540): Survival, Story chapter 2 and Free Play load bit by bit and play. Programs built after loading: Survival 3 and Story 2, all for signs on the screen; Free Play 3 of the same and 11 "Mesh" ones, which the engine makes when the model of a sea animal is loaded (with --play; the title loads them before).
 - Found: on a slow card World/Unveil.cs went down to one thing in each picture, Story's 967 things took 264 s. Never below 24 now: 16 s (this time with a filled driver cache, so not the same comparison).
 - Rule tests: city 32, core 306, modes 32, fight 92, same 25, sound 10, scale 25, perf 19 lines passed, 0 failed. perf and scale had failed on times while games were drawn beside them; alone they pass. rounds.sh 2 of 2 on 2 and 4 cores.
+- Merged port/next 81ada4dc after that; story suite with 13 chapters "all passed", 484.6 s on this state.
