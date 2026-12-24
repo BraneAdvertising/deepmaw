@@ -27,7 +27,7 @@ export const MOODS = {
     glow: 1.25, exposure: 1.25, bloom: 0.5, cloud: 0.3, stars: 1, deep: 0x02101c, shallow: 0x18465c, env: 0.4, cloudCol: 0x6a7aa8,
     /* ---- NIGHT ---- the home island (streets, houses, the beach) gets a brighter, cooler moonlit ambient than the bare mood above: asphalt, pavements and walls stay readable
        between the lamp pools. The bigger scales (TierWorld) keep the values above. */
-    street: { hemiSky: 0x64789e, hemiGround: 0x3a3e50, hemiI: 1.75, sunI: 2.1 },
+    street: { hemiSky: 0x5f7396, hemiGround: 0x343a4c, hemiI: 1.25, sunI: 2.3 },
   },
 };
 

@@ -331,11 +331,12 @@ export class City {
     // sidewalk props along perimeter ring (offset from edge)
     const edge = HALF - 1.5; const per = [];
     for (let s = -edge; s <= edge; s += 6) { per.push([cx + s, cz - edge, 0], [cx + s, cz + edge, 2], [cx - edge, cz + s, 3], [cx + edge, cz + s, 1]); }
+    for (let s = -edge + 9, k = 0; s < edge; s += 24, k++) for (const [x, z, ix, iz] of [[cx + s, cz - edge, 0, 1], [cx - s, cz + edge, 0, -1], [cx - edge, cz - s, 1, 0], [cx + edge, cz + s, -1, 0]]) { this.S('lamp', x, z, { y: y0 - 0.03, yaw: Math.atan2(-ix, -iz) }); this.lampPoints.push([x, y0 + 6.8, z]); }   /* one lamp every 24 m on each side, turned to the road */
     let li = 0;
     for (const [x, z, side] of per) {
       li++;
       const inward = [[0, 1], [-1, 0], [0, -1], [1, 0]][side]; const yaw = Math.atan2(-inward[0], -inward[1]) + Math.PI;
-      if (li % 4 === 0) { this.S('lamp', x, z, { y: y0 - 0.03, yaw: Math.atan2(inward[0] * -1, inward[1] * -1) + Math.PI / 2 * 0 + 0 }); this.lampPoints.push([x, y0 + 6.8, z]); }
+      if (li % 4 === 0) { /* the lamps stood here: every fourth entry of the list is always the same side of the block, so they were 6 m apart along one side of a street and the other had none */ }
       else if (li % 7 === 3 && (b.z > 0.3 || kind === 'strip')) this.S(rng.chance(0.5) ? 'tree' : 'treeS', x, z, { y: y0 - 0.03 });
       else if (li % 11 === 5) this.S(rng.pick(['hydrant', 'bin', 'mailbox', 'bench', 'bin']), x, z, { y: y0 - 0.03, yaw: Math.atan2(inward[0], inward[1]) });
       else if (li % 23 === 8) this.S('busstop', x, z, { y: y0 - 0.03, yaw: Math.atan2(inward[0], inward[1]) });

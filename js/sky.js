@@ -56,9 +56,9 @@ void main(){
   float open = 1.;
   if (h > -.02) {
     float ov = clamp(uCloud-1.,0.,1.) /* WEATHER: above 1 the sky is overcast: the gaps close, the undersides stay uneven */, uc = min(uCloud,1.);
-    vec3 dk = mix(uTop,hz,mix(.62,.30,low)), shade = mix(dk*mix(.72,.62,low) + uCloudCol*mix(.13,.05,low)*(1.-.6*uMoon), uCloudCol*.72, ov), sunny = uCloudCol*mix(mix(1.12,.42,uMoon),.46,low) + uSunCol*(.10+.36*low + pow(s,5.)*.35);
+    vec3 dk = mix(uTop,hz,mix(.62,.30,low)), shade = mix(dk*mix(.72,.62,low) + uCloudCol*mix(.13,.05,low)*(1.-.6*uMoon), uCloudCol*.72 + vec3(.052,.038,.028)*uMoon*(1.-.55*max(h,0.)) /* at night the lights of the city stand in low clouds */, ov), sunny = uCloudCol*mix(mix(1.12,.42,uMoon),.46,low) + uSunCol*(.10+.36*low + pow(s,5.)*.35);
 #ifdef DM_SKYL
-    vec2 p = d.xz/(max(h,0.)+.14) + vec2(uTime*.0050,uTime*.0026), sd = uSunDir.xz/max(uSunDir.y+.25,.3); const float S = .15; float cov = mix(mix(.06,.40,uc), 1.3, ov) + (textureLod(uSkyT,p*.021+.4,0.).a-.5)*mix(.62,.12,ov);
+    vec2 p = d.xz/(max(h,0.)+.14) + vec2(uTime*.0050,uTime*.0026), sd = uSunDir.xz/max(uSunDir.y+.25,.3); const float S = .15; float cov = mix(mix(.06,.40,uc), 1.3, smoothstep(0.,.55,ov)) + (textureLod(uSkyT,p*.021+.4,0.).a-.5)*mix(.62,.12,ov);
     { float v = texture2D(uSkyT,p*S).r, a = smoothstep(1.-cov,1.-cov+.26+.3*ov,v)*smoothstep(0.,.2,h)*mix(uc,1.,ov), lt = clamp(.62+(v-textureLod(uSkyT,(p+sd*.35)*S,2.).r)*1.4,0.,1.); col = mix(col,mix(shade,sunny,mix(lt,lt*.12,ov))*(1.-.35*ov*v),a*.94); open *= 1.-a; }
 #else
     { vec2 q = domeUV(d); vec4 c = mix(texture2D(uSkyA,q),texture2D(uSkyB,q),uSkyK); c *= c;   /* x body, y sunlight (both times cover), z cover, w ice */
@@ -86,7 +86,7 @@ void main(){
   /* how much of the plane of the clouds one texel of this picture covers (its angle, over the slant of the ray) */
   float ang = uTx*2./max(.7*pow(max(n,.004),-.42857)*.63662,.3), l0 = log2(max(ang*.6/pow(h+.14,1.6),1e-5)*512.);
   float ci; { vec2 q = p*mat2(.86,.5,-.5,.86)*.62; float w = textureLod(uSkyT,q*.07,max(l0-4.4,0.)).a-.5; ci = textureLod(uSkyT,(q+w*.7)*vec2(.045,.13)+.13,max(l0-2.9,0.)).b; ci = smoothstep(.55,1.05,ci)*smoothstep(-.15,.3,w)*uc*(1.-ov)*smoothstep(.03,.4,h)*(.30+.25*low); }
-  float cov = mix(mix(.06,.40,uc), 1.3, ov) + (textureLod(uSkyT,p*.021+.4,0.).a-.5)*mix(.62,.12,ov);
+  float cov = mix(mix(.06,.40,uc), 1.3, smoothstep(0.,.55,ov)) + (textureLod(uSkyT,p*.021+.4,0.).a-.5)*mix(.62,.12,ov);
   /* walk from the base (y 0) to the highest tops (y 1). g: how far inside the cloud, straight between two steps, so the light a stretch lets through is worked out exactly and no edge shows the steps */
   float T = 1., lb = max(l0+log2(S),0.), pl = 1./sqrt(h+.10), g0 = -1., lm = max(lb,log2(max(length(p)*.36*dy*S*512.,1.))-.6), X = 0., Y = 0.;
   float f0 = textureLod(uSkyT,p*1.13*S*3.1+.23,max(lb+1.63,0.)).g-.5, f1 = textureLod(uSkyT,p*1.13*S*9.7+.61,max(lb+3.28,0.)).g-.5, fr = (f0*.14+f1*.085)*(1.-.75*ov);   /* the fine lumps are the same for the whole walk: they would slide past one another as terraces */
