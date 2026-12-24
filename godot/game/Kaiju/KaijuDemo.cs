@@ -8,7 +8,7 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>The kaiju lane's own scene: one monster on a floor of squares one radius wide, filmed as a strip.
-/// SCENE=res://demo/kaiju.tscn bash tools/port/shot.sh strip.png --act=walk|stand|turn|stop|start|hill|down|kerbs|roar|bite|held|sweep|ray|swim|float|swimturn|ashore|seize|blow|lock|guard|fall|getup|hit --lost=LegL,Tail,Head --r=8 --n=8 --cam=side|back|front --who=deepmaw</summary>
+/// SCENE=res://demo/kaiju.tscn bash tools/port/shot.sh strip.png --act=walk|stand|turn|stop|start|hill|down|kerbs|roar|bite|held|sweep|ray|swim|float|swimturn|ashore|seize|blow|lock|guard|fall|getup|hit --lost=LegL,Tail,Head --r=8 --n=8 --cam=side|back|front|face --health=0.3 --who=deepmaw</summary>
 public partial class KaijuDemo : Node3D
 {
     sealed class Floor : IGround { public Func<float, float, float> H; public float HeightAt(float x, float z, float y) => H(x, z); }
@@ -27,8 +27,8 @@ public partial class KaijuDemo : Node3D
         brawl = new Brawl(); w.Systems.Add(brawl); brawl.Enter(m, Skill.Of(Level.Normal), false); bool two = act is "bite" or "held" or "blow" or "lock" or "seize";
         if (two) { float r2 = act == "seize" ? 0.55f * r : r; other = w.Add(new Monster(act == "seize" ? Species.Skritch : Species.Deepmaw, 0, act == "seize" ? 1.1f * r : 1.42f * r, r2, MathF.PI * 0.85f)); brawl.Enter(other, Skill.Of(Level.Normal), false); AddChild(v2 = new KaijuView(other, g) { Fighter = brawl[1] }); }
         m.Powers.SetLevel(Power.Sweep, 3); m.Powers.SetLevel(Power.Ray, 3);
-        if (Main.Arg("lost") is string gone) foreach (var p in gone.Split(',')) for (int i = 0; i < 12; i++) brawl[0].Parts.Tear(Enum.Parse<Part>(p, true), 1, true, true, 1);
-        AddChild(v = new KaijuView(m, g) { Fighter = brawl[0] }); AddChild(cam = new Camera3D { Fov = 34, Near = 0.05f * r, Far = 400 * r }); dur = Main.ArgF("t", act switch { "bite" or "held" or "blow" => 0.8f + 1.5f * Tuning.Big(r) * 2, "sweep" => 0.62f * MathF.Pow(MathF.Max(1, r) / 4, 0.42f) * 2.6f, "ray" => 2, "fall" => 1.6f, "getup" => 2.4f, "roar" => 2.6f, "hit" => 1.2f, "seize" => 1.25f, "swim" => 2.4f * MathF.Sqrt(MathF.Max(1, r) / 8) + 0.4f, "ashore" => 13f * r / m.Speed, _ => act is "walk" or "hill" or "down" or "kerbs" ? 1.05f * m.StrideLength / m.Speed * 1.05f : 2.4f }); GD.Print($"READY {act} R {r} card {RenderingServer.GetVideoAdapterName()}, {KaijuModel.Of(m.Species, m.Form).Triangles} triangles");
+        brawl[0].Health = Main.ArgF("health", 1); if (Main.Arg("lost") is string gone) foreach (var p in gone.Split(',')) for (int i = 0; i < 12; i++) brawl[0].Parts.Tear(Enum.Parse<Part>(p, true), 1, true, true, 1);
+        AddChild(v = new KaijuView(m, g) { Fighter = brawl[0] }); AddChild(cam = new Camera3D { Fov = 34, Near = 0.05f * r, Far = 400 * r }); dur = Main.ArgF("t", act switch { "bite" or "held" or "blow" => 0.8f + 1.5f * Tuning.Big(r) * 2, "sweep" => 0.62f * MathF.Pow(MathF.Max(1, r) / 4, 0.42f) * 2.6f, "ray" => 2, "fall" => 1.6f, "getup" => 2.4f, "roar" => 2.6f, "hit" => 1.2f, "seize" => 1.25f, "swim" => 2.4f * MathF.Sqrt(MathF.Max(1, r) / 8) + 0.4f, "ashore" => 13f * r / m.Speed, _ => act is "walk" or "hill" or "down" or "kerbs" ? 1.05f * m.StrideLength / m.Speed * 1.05f : 2.4f }); GD.Print($"READY {act} R {r} card {RenderingServer.GetVideoAdapterName()}");
     }
     void Go()
     {
@@ -48,6 +48,6 @@ public partial class KaijuDemo : Node3D
     }
     void Aim()
     {
-        float push = other != null ? 0.75f * r : 0; float a = side switch { "back" => 2.6f, "front" => 0.5f, _ => MathF.PI / 2 }, d = 7.2f * r; var at = new Vector3(m.X, wet ? 3.4f + 0.6f * (r > 0 ? 1 : 0) - 0.5f * r : g.H(m.X, m.Z), m.Z - 0.9f * r + push); if (other != null) d *= 1.35f; cam.Position = at + new Vector3(MathF.Sin(a) * d, 1.5f * r, MathF.Cos(a) * d); cam.LookAt(at + Vector3.Up * 0.95f * r);
+        float push = other != null ? 0.75f * r : 0; float a = side switch { "back" => 2.6f, "front" => 0.5f, _ => MathF.PI / 2 }, d = 7.2f * r; var at = new Vector3(m.X, wet ? 3.4f + 0.6f * (r > 0 ? 1 : 0) - 0.5f * r : g.H(m.X, m.Z), m.Z - 0.9f * r + push); if (other != null) d *= 1.35f; cam.Position = at + new Vector3(MathF.Sin(a) * d, 1.5f * r, MathF.Cos(a) * d); cam.LookAt(at + Vector3.Up * 0.95f * r); if (side == "face" && v.Mover != null) { var q = v.Mover.MouthAt; var h = new Vector3(q.X, q.Y + 0.15f * r, q.Z); cam.Position = h + new Vector3(2.0f * r, 0.35f * r, 2.2f * r); cam.LookAt(h - new Vector3(0, 0, 0.3f * r)); }
     }
 }
