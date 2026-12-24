@@ -23,6 +23,8 @@ function free(C, t, fx, fz, pe, d, s0, pad) {
   }
   return d;
 }
+/** 0..1: how much of an arm of length d is free at this angle (js/meleecam.js asks before it chooses a side) */
+export function armFree(G, t, yaw, pe, d, R) { const C = G.city; if (!C || !C.bgrid || !C.bkey || G.tier > 0) return 1; return free(C, t, Math.sin(yaw), Math.cos(yaw), pe, d, Math.min(1.0 * R, 0.4 * d), 0.35 + 0.12 * R) / d; }
 export const ARM = { lift: 0, want: 0, hold: 0, dd: 0, cut: 0, b: null, depth: 0 };
 export function armReset() { ARM.lift = ARM.want = ARM.hold = ARM.cut = ARM.depth = 0; ARM.dd = 0; ARM.b = null; }
 /** once a frame. t: the arm's root (over the hero), d: the arm wanted, pe: the player's pitch, canCut: the cut shaders are in. Returns ARM: pitch to add (lift) and length (dd) */

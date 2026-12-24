@@ -16,7 +16,7 @@ import { hitStop, grabPrompt } from './melee_feel.js';
 import { contacts, seaContacts } from './contact.js';
 import { pickHold, holdZ, gripPose, throwPose, hurl } from './holds.js';
 import { lockTick, lockStart, lockHands, lockEnd, canLock } from './clinch.js';
-import { loose, blowFar, SET, setupBlow, blowStance, blowHands, land, jolt, skid } from './blows.js';   /* FIGHT: hands, skulls, and the answer of the body that is hit */
+import { wetHit, loose, blowFar, SET, setupBlow, blowStance, blowHands, land, jolt, skid } from './blows.js';   /* FIGHT: hands, skulls, and the answer of the body that is hit */
 import { biteBody, siteBias, mayBehead, gripK, lost, headless, partHp } from './body.js';   /* BODY: pieces and limbs come off */
 
 export const MEL = {
@@ -191,7 +191,7 @@ function tear(G, m, e, share, nib = 0) {
   if (m.isPlayer || v.isPlayer) { G.fx.addShake((nib ? 0.12 : 0.2) + 0.35 * Math.min(1, v.isPlayer ? q : 1)); const f = G.hud && G.hud.feel; if (f && f.kick && !nib) f.kick(0.02 + 0.03 * Math.min(1, q)); }
   if (last && !e.quick) { const big = clamp(rad / 0.36, 0, 1); if (e.fin || big > 0.42 || e.off) hitStop(G, e.off ? 1 : big, e.fin || e.off, m, v); }
   if (e.fin && last) { if (m.isPlayer) popBig(G, 'FINISHER', 3); G.fx.ring(v.x, v.y + 0.3 * v.R, v.z, v.R * 2.2, 0xff6040, 0.6); }
-  if (last && !e.quick && e.hold !== 'throw') { jolt(v, _t, -e.fx, 0.1, -e.fz, 0.7 * clamp(q, 0.3, 1.5)); if (S.n === 1) { _a.set(m.x + e.fx * m.R, m.y + 1.6 * m.R, m.z + e.fz * m.R); jolt(m, _a, -e.fx, 0.25, -e.fz, 0.55); } }   /* it comes away all at once: both rock back from it */
+  if (last && !e.quick && e.hold !== 'throw') { jolt(v, _t, -e.fx, 0.1, -e.fz, 0.7 * clamp(q, 0.3, 1.5)); if (S.n === 1) { _a.set(m.x + e.fx * m.R, m.y + 1.6 * m.R, m.z + e.fz * m.R); jolt(m, _a, -e.fx, 0.25, -e.fz, 0.55); } if (v.inWater && !v.subm) wetHit(G, v, e.fx, e.fz, 1); }   /* it comes away all at once: both rock back from it */
   if (last) { v.hit = Math.max(v.hit, clamp(0.3 + 0.7 * q, 0.25, 1)); if (m.palKey === 'gormaul') m.chew = 0.8; }
 }
 /** a blow lands (js/blows.js) */

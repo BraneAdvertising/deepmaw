@@ -35,6 +35,12 @@ export function ballsAt(m, c, W) {
 
 export const CT = { on: true, slack: 0.05, stats: { max: 0, n: 0 }, L: [] };   /* L: the contacts of this step: { a, b, o, x, z, px, py, pz } */
 const WA = new Float32Array(24 * 4), WB = new Float32Array(24 * 4), POOL = []; const rec = () => { const i = CT.L.length; if (!POOL[i]) POOL[i] = { a: null, b: null, o: 0, x: 0, z: 0, px: 0, py: 0, pz: 0 }; CT.L.push(POOL[i]); return POOL[i]; };
+/** 0..1: how much of b (hips, trunk, neck, head) is hidden behind a, seen from the point c. For the camera, twice a second; no allocation */
+export function hides(a, b, c) {
+  const ka = kzOf(a), kb = kzOf(b); if (!ka || !kb) return 0; const A = ballsAt(a, ka, WA), B = ballsAt(b, kb, WB); let all = 0, hid = 0;
+  for (let j = 0; j < B.n; j++) { const l = B.lim[j]; if (l > 0 || !(WB[j * 4 + 3] > 0)) continue; all++; const dx = WB[j * 4] - c.x, dy = WB[j * 4 + 1] - c.y, dz = WB[j * 4 + 2] - c.z, L = Math.hypot(dx, dy, dz) || 1; for (let i = 0; i < A.n; i++) { const r = WA[i * 4 + 3], ex = WA[i * 4] - c.x, ey = WA[i * 4 + 1] - c.y, ez = WA[i * 4 + 2] - c.z, t = (ex * dx + ey * dy + ez * dz) / L; if (r > 0 && t > 0 && t < L && Math.hypot(ex - dx / L * t, ey - dy / L * t, ez - dz / L * t) < r) { hid++; break; } } }
+  return all ? hid / all : 0;
+}
 const free = (m) => !m.alive || m.intro > 0 || m.swallowed || m.caught || m.clutch || m.human || (m.eatRec && !m.eatRec.done);
 /** is this pair handled by the balls? */
 export function solid(a, b) { return CT.on && !!kzOf(a) && !!kzOf(b) && a.R < 3 * b.R && b.R < 3 * a.R; }
@@ -58,7 +64,7 @@ export function contacts(G, dt) {
     const b = L[j]; if (free(b) || !solid(a, b)) continue; const mx = Math.max(a.R, b.R), mn = Math.min(a.R, b.R); if (Math.hypot(a.x - b.x, a.z - b.z) > 3.4 * (a.R + b.R) || Math.abs(a.y - b.y) > 2.6 * mx) continue; if (a.air && b.y + 1.6 * b.R < a.y || b.air && a.y + 1.6 * a.R < b.y) continue;
     a.model.group.updateMatrixWorld(true); b.model.group.updateMatrixWorld(true); const o = rec(); overlap(a, b, o); if (o.o <= 0) { CT.L.length--; continue; }
     const ea = a.mel && a.mel.on && a.mel.v === b && !a.mel.miss && !a.mel.quick, eb = b.mel && b.mel.on && b.mel.v === a && !b.mel.miss && !b.mel.quick, bite = ea || eb; CT.stats.n++; if (!bite) CT.stats.max = Math.max(CT.stats.max, o.o / mn);
-    const ov = o.o - (bite ? 0.16 : CT.slack) * mn; if (ov > 0) { const s = Math.min(ov * (1 - Math.exp(-(bite ? 9 : 16) * dt)), 4.5 * mn * dt), wa = b.mass / (a.mass + b.mass); shove(G, a, -o.x * s * wa, -o.z * s * wa); shove(G, b, o.x * s * (1 - wa), o.z * s * (1 - wa)); moved(a); moved(b); }
+    const ov = o.o - (bite ? 0.16 : CT.slack) * mn; if (ov > 0) { const s = Math.min(ov * (1 - Math.exp(-(bite ? 9 : 20) * dt)), 6 * mn * dt), wa = b.mass / (a.mass + b.mass); shove(G, a, -o.x * s * wa, -o.z * s * wa); shove(G, b, o.x * s * (1 - wa), o.z * s * (1 - wa)); moved(a); moved(b); }
     if (!bite) { const wa = b.mass / (a.mass + b.mass), k = 1 - Math.exp(-10 * dt); halt(a, o.x, o.z, k * clamp(2 * wa, 0.1, 1)); halt(b, -o.x, -o.z, k * clamp(2 * (1 - wa), 0.1, 1)); }
   } }
 }

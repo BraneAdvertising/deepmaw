@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { clamp, smoothstep, UNIT } from './util.js';
 import { sitePos, aimHand, armReach, shift, stoop, wpos, handPt } from './melee_rig.js';
 import { lost } from './body.js';
-import { jolt, stamp } from './blows.js';
+import { jolt, stamp, wetHit } from './blows.js';
 
 const V3 = THREE.Vector3, _p = new V3(), _n = new V3(), _s = new V3(), _a = new V3(), _b = new V3(), _t = new V3(), _d = new V3(), kzOf = (m) => { const k = m && m.model && m.model.kz; return k && k.cur && !k.dead ? k.cur : null; };
 const arms = (m) => lost(m, 'armL') < 0.25 && lost(m, 'armR') < 0.25, dry = (m) => !(m.swim && (m.swim.on || m.swim.lunging)) && !m.subm;
@@ -48,4 +48,4 @@ export function hurl(G, m, e) {
   G.sfx('whirl', m.x, m.z, 0.8, m.R); G.sfx('roar', m.x, m.z, 0.8, m.R, m); if (c) { _p.set(v.x, v.y + v.R, v.z); jolt(v, _p, e.fx, 0.2, e.fz, 0.6); }
 }
 /** Monster.update: it comes down from a throw */
-export function crash(G, v) { const m = v.thrown; v.thrown = null; v.kx *= 0.55; v.kz *= 0.55; v.stunFor(0.7); v.prone = Math.max(v.prone, 0.8); stamp(G, v, 1); G.fx.dust(v.x, v.y + 0.1 * v.R, v.z, 0.9 * v.R, 9, 0xa89e8c); G.fx.shock(v.x, v.y + 0.1 * v.R, v.z, 2.4 * v.R, 0.6, 0xcfc6b4, 0.35, 0.12); G.sfx('down', v.x, v.z, 0.9, v.R); if (v.R > 2 * UNIT.u && G.destroy && G.destroy.breakSphere) G.destroy.breakSphere(v.x, v.y + 0.4 * v.R, v.z, 1.2 * v.R, m || v, 0.4, 400, v.y + 1.4 * v.R); if (v.isPlayer || m && m.isPlayer) G.fx.addShake(0.8); }
+export function crash(G, v) { const m = v.thrown; v.thrown = null; v.kx *= 0.55; v.kz *= 0.55; v.stunFor(0.7); v.prone = Math.max(v.prone, 0.8); if (v.inWater) wetHit(G, v, 0, 1, 1.6); else stamp(G, v, 1); if (!v.inWater) G.fx.dust(v.x, v.y + 0.1 * v.R, v.z, 0.9 * v.R, 9, 0xa89e8c); G.fx.shock(v.x, v.y + 0.1 * v.R, v.z, 2.4 * v.R, 0.6, 0xcfc6b4, 0.35, 0.12); G.sfx('down', v.x, v.z, 0.9, v.R); if (v.R > 2 * UNIT.u && G.destroy && G.destroy.breakSphere) G.destroy.breakSphere(v.x, v.y + 0.4 * v.R, v.z, 1.2 * v.R, m || v, 0.4, 400, v.y + 1.4 * v.R); if (v.isPlayer || m && m.isPlayer) G.fx.addShake(0.8); }

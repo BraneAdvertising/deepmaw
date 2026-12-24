@@ -20,3 +20,18 @@ Looked at on 263d1e3 with `tools/dev/fight.js` (staged moments through the playe
 - Both fighters in the picture, the rival at most a third covered, in at least 9 of 10 frames of a fight.
 - The trunks of two bodies never overlap by more than a tenth of R outside a hold; a hand that strikes ends on the skin.
 - A blow bends the body at the place where it lands and moves the feet over the ground with a trace.
+
+## What was built against it (by number)
+| Files | What |
+| --- | --- |
+| js/contact.js (2, 10) | Every rigged body is about fifteen balls on its posed bones, sized by the skin. Two bodies push each other apart where they touch, the lighter one further, and speed into the other one is taken away. The big sea animals too (`seaContacts`). |
+| js/blows.js (3, 7, 8) | A bite that cannot take hold is a blow now: GORMAUL hook, backhand, hammer, uppercut, shove; FERROX piston jab with a rocket behind the elbow, hammer, hook, uppercut, shove; SKRITCH rake (three quick ones), pounce; DEEPMAW head-butt, ram, claws. The hand ends on the skin and stays there for the impact, then the other one is thrown. `jolt`: the struck body bends where it was hit, away from the blow, and rocks back, slower with size. `skid`: braced feet, dust, tracks. |
+| js/clinch.js (7) | Shoving match: out of a clash of jaws, or when two bodies stay pressed together and both walk. |
+| js/holds.js (8) | FERROX grips with both claws and tears; the piece stays in its claw and is thrown away (it eats no flesh). GORMAUL lifts the other one over its head and throws it. |
+| js/melee.js | In the water DEEPMAW rolls once about its own length with what it holds. A small word tells the player why a bite missed. |
+| js/meleecam.js (1) | The duel view: while a rival is being fought the lens stands aside, further the nearer the rival is. Steering is not touched. |
+| js/game.js (4, 5) | Red picture at 42 %; the atomic clash of two rays only when one of the two is below half health and at most every 100 s, else the knot bursts and throws both back. |
+| js/kaijuAnim.js, js/combat_core.js (6, 12) | The second skin of the pack shows at 16 % at most; torn lumps are dark flesh, not lamps. |
+| js/duel.js, js/ai.js | Closer rings, shorter rests, the ray on a clock (it opens a fight or breaks it up), longer rounds when only two are left, rivals find each other under water, a roar after a limb. |
+
+Pictures from the player's camera: `node tools/dev/fight.js '[{"a":"deepmaw","b":"gormaul","R":8,"act":"bot","at":"street"}]'`. Automatic duels with numbers: `node tools/dev/duels.js '{"n":8,"R":6}'`.
