@@ -1510,3 +1510,8 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests on this code, exit 0: sealife, smoke, ocean, tris, dive, shore, mobile.
 - Picture docs/art/r33/sea_fish.jpg: the same twelve kinds before (top) and after.
 - Not verified: how they swim, by eye in motion; the lens rule in motion (an animal may slide aside); Low's models by eye; tiers 1 and up; the kinds of the deep in their own light.
+## 2026-12-24 Round 33 part 5: quick update of the beta (lead)
+- The beta was published at 04:26 UTC from cb29614 (version 1798086387-6760); 24 files under js/tiers/ that nothing loads were left out, because the page may hold 512 files at most (now 489).
+- Why this update: the play lane's pilot lost chapter 11 three times out of three on Normal and Hard. Merged 9e826b1 and 91f8b5a from h33/play alone: a minute of peace in chapter 11, rivals that do not outgrow the hero for good, "Make it easier" after two defeats, denser islets in chapter 10, checkpoints in chapter 7, Feast on one island for 27 minutes, a beaten duel rival tires.
+- Tests on 6ad87ca, all PASS: smoke, combat, duel, mobile, menu, play 1 and 2, check rules, fort, easier, isles, fission, menu, carry keep and rules, carry life 7-9, 10-11, 11-13, chapter world, H_BETA=0 smoke and menu.
+- Known: FISSION is easy on Normal in this build (pilot 10 of 10); the retuned numbers are in h33/next. The full suite was not repeated.
