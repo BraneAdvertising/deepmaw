@@ -19,6 +19,9 @@ public sealed class Lead
     readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (double mass, double x, double z, float top, int thing)> cells = new();
     public void Reset() { On = false; seconds = 0; next = 0; }
 
+    /// <summary>At once, without waiting for the growth to stand still (pictures: --sign).</summary>
+    public void Show(World w, Monster m) { if (On = Find(w, m, out float x, out float z)) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = m.Mass + m.Stomach; since = next = w.Time; } }
+
     /// <summary>Once a step or once a picture; it works once a second.</summary>
     public void Step(World w, Monster m)
     {

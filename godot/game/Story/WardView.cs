@@ -34,7 +34,18 @@ public partial class TraceView : Node3D
 public partial class WardView : Node3D
 {
     readonly Hospital h; readonly bool night; readonly Dictionary<Wall, MeshInstance3D> walls = new(); MeshInstance3D roof, stairs; readonly List<OmniLight3D> tubes = new(); ShaderMaterial outside, inside; TraceView zaps; readonly OmniLight3D[] red = new OmniLight3D[2]; readonly MeshInstance3D[] bar = new MeshInstance3D[2]; readonly List<(MeshInstance3D Node, Vector3 V, Vector3 Spin)> falling = new(); float t;
-    public WardView() { } public WardView(Hospital hospital, bool dark) { h = hospital; night = dark; }
+    readonly (float X, float Z)[] part = new (float, float)[12];
+    /// <summary>Before any part of the body from tail to head: the end of a thin wall is enough. Not a wall it only pushes its head or tail through.</summary>
+    bool Before(float ex, float ez, float mx, float mz, Wall q) 
+    {
+        foreach (var p in part)
+        {
+            if (Cross(mx, mz, p.X, p.Z, q)) continue; if (Cross(ex, ez, p.X, p.Z, q)) return true; float dx = p.X - ex, dz = p.Z - ez, l = MathF.Sqrt(dx * dx + dz * dz);   /* a wall seen along its length is crossed by no line, but it is as thick as it is */
+            for (float d = 0.3f; d < l - 0.8f; d += 0.35f) if (Dist(ex + dx * d / l, ez + dz * d / l, q) < q.Half + 0.08f) return true;
+        }
+        return false;
+    }
+    readonly Dictionary<Wall, float> back = new(); public WardView() { } public WardView(Hospital hospital, bool dark) { h = hospital; night = dark; }
     static readonly uint[] Floors = { 0xd8d2c4, 0xc3d8d0, 0xcfd9e2, 0xddd6c4, 0xb4d2ca };
     MeshInstance3D Put(Boxes b, Material m, Node to = null) { var i = new MeshInstance3D { Mesh = b.Mesh(), MaterialOverride = m }; (to ?? this).AddChild(i); return i; }
     public override void _Ready()
@@ -81,10 +92,10 @@ public partial class WardView : Node3D
     Label3D Sign(string text, Vector3 at, float pixel, Color c) { var l = new Label3D { Text = text, Font = Ui.UiStyle.Font(900), FontSize = 128, PixelSize = pixel, OutlineSize = 0, Position = at, Rotation = new(0, MathF.PI, 0), Modulate = c * (night ? 1.5f : 1), Shaded = false, DoubleSided = false }; AddChild(l); return l; }
     /// <summary>After each step of the world.</summary>
     public void Apply() { foreach (var z in h.Zaps) zaps.Add(z); foreach (var q in h.Fell) { var m = walls[q]; m.Reparent(this); falling.Add((m, new Vector3(0, 0, 0), alongX(q) ? new(1, 0, 0) : new(0, 0, 1))); } static bool alongX(Wall q) => q.Az == q.Bz; }
-    public void Draw(Vector3 eye, Vector3 hero, float size, float dt, Core.World w)
+    public void Draw(Vector3 eye, Vector3 hero, float size, float dt, Core.World w, float yaw = 0)
     {
-        t += dt; zaps.Draw(dt); var e = h.In(eye.X, eye.Z); var m = h.In(hero.X, hero.Z); bool under = h.Inside(hero.X, hero.Z, 0.4f), lens = h.Inside(eye.X, eye.Z), low = eye.Y < h.Lot.Y + Hospital.High - 0.3f; int hidden = 0; TowerInTheWay = MathF.Abs(m.X) < 34 && m.Z < 15.5f && Through(e.X, e.Z, m.X, m.Z) && eye.DistanceTo(hero) < 60;
-        foreach (var (q, node) in walls) { if (q.Down) continue; bool away = eye.Y < h.Lot.Y + Hospital.High + 30 && (Cross(e.X, e.Z, m.X, m.Z, q) || Cross(e.X, e.Z, m.X + 0.7f * size, m.Z, q) || Cross(e.X, e.Z, m.X - 0.7f * size, m.Z, q) || Dist(e.X, e.Z, q) < 1); if (!under && !lens) away &= hero.DistanceTo(eye) < 80; if (away) hidden++; Set(node, !away); }
+        t += dt; zaps.Draw(dt); var e = h.In(eye.X, eye.Z); var m = h.In(hero.X, hero.Z); bool under = h.Inside(hero.X, hero.Z, 0.4f), lens = h.Inside(eye.X, eye.Z), low = eye.Y < h.Lot.Y + Hospital.High - 0.3f; int hidden = 0; float fx = MathF.Sin(yaw) * size, fz = MathF.Cos(yaw) * size; for (int i = 0; i < part.Length; i++) { float u = -1.8f + i * 0.3f; part[i] = h.In(hero.X + u * fx, hero.Z + u * fz); } TowerInTheWay = MathF.Abs(m.X) < 34 && m.Z < 15.5f && Through(e.X, e.Z, m.X, m.Z) && eye.DistanceTo(hero) < 60;
+        foreach (var (q, node) in walls) { if (q.Down) continue; bool away = eye.Y < h.Lot.Y + Hospital.High + 30 && (Cross(e.X, e.Z, m.X, m.Z, q) || Cross(e.X, e.Z, m.X + 0.7f * size, m.Z, q) || Cross(e.X, e.Z, m.X - 0.7f * size, m.Z, q) || Before(e.X, e.Z, m.X, m.Z, q) || Dist(e.X, e.Z, q) < 1); if (!under && !lens) away &= hero.DistanceTo(eye) < 80; if (away) back[q] = t + 0.4f; else away = back.TryGetValue(q, out float till) && t < till; /* comes back a moment later, or it would flicker at its edge */ if (away) hidden++; Set(node, !away); }
         bool gone = under ? !lens || !low : hidden > 0 && lens; Set(roof, !gone && h.Broken < 3); Set(stairs, e.Z < 15); /* seen from behind they would stand in the way without their wall */ foreach (var c in roof.GetChildren()) ((MeshInstance3D)c).Visible = !gone && h.Broken < 3;
         for (int i = falling.Count - 1; i >= 0; i--) { var (n, v, spin) = falling[i]; v.Y += 9 * dt; v.X += dt; n.Position += Vector3.Down * v.Y * dt; n.Scale = new(1, MathF.Max(0.05f, n.Scale.Y - 1.3f * dt), 1); if (n.Position.Y < -9) { n.Visible = false; falling.RemoveAt(i); } else falling[i] = (n, v, spin); }
         for (int i = 0; i < 2; i++) { var a = h.Fleet[i]; bool on = a.Food >= 0; if (!on) { red[i].Position = bar[i].Position = new(0, -500, 0); continue; } var at = new Vector3(a.X, w.Food.Y[a.Food], a.Z); float beat = a.Lights ? MathF.Max(0, MathF.Sin(t * 11 + i)) : 0; var f = new Vector3(MathF.Sin(a.Yaw), 0, MathF.Cos(a.Yaw)); red[i].Position = at + Vector3.Up * 2.8f + f * 0.55f; red[i].LightEnergy = 6 * beat; bar[i].Position = at + Vector3.Up * 2.42f + f * 0.55f; bar[i].Rotation = new(0, a.Yaw, 0); ((StandardMaterial3D)bar[i].MaterialOverride).EmissionEnergyMultiplier = 0.2f + 7 * beat; }
