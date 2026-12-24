@@ -4958,3 +4958,13 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Own mistakes: the first GO for 22b5b174 left out six runs of swim_anim and GORMAUL by eye, both done afterwards. The engine scripts were pushed before they had been tried; when they were joined with other lanes' versions, 12 files on port/next held both versions one after the other (a2016075 to 7e408f6f). Repaired in da56df9a
 - Not verified: speedtest.sh; the port in motion and Together by eye; whether GORMAUL's foot jump is new in 22b5b174
 - Open: the whole web suite on 22b5b174 (stopped twice for more urgent orders); soak runs; checks that look at an empty list inside the page are not found by EMPTY
+
+Addition to part 21: the landing with an empty cache of drawing programs: 0 of 42 pictures waited, too. Only loading is longer: 413 s instead of 187 s (software card).
+
+## 2026-12-24, port, city lane (branch h33/build), part 22: a light body for the shadows of torn houses
+
+- `core/City/Ruin.cs` (`Dark`), `game/City/HouseView.cs`: the shadow of a torn house comes from its outer walls and floors as plain faces seen from both sides, open where rooms are gone: 241 triangles on average instead of 1697 (109 houses), 0.29 ms on the worker.
+- Battle (`budget.sh battle`, R 14, High, 960x540): torn houses 130 thousand triangles, 30 of them shadow (core lane's numbers before: 801 and 637). The whole picture 2.19 million and 611 calls (2.94 and 1029 before; other lanes' work is in that as well). Goal 2 million and 400: still missed.
+- Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
+- Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
+- Not verified: a real card; light falling into torn rooms was not compared from close by.
