@@ -11,10 +11,10 @@ namespace Deepmaw.Sounds;
 /// dive: a match in which the hero swims, goes down, calls, comes up fast and leaps. beast: one of the sea comes for the swimming hero (called for by hand, the attack follows the rules). pistols: chapter 3, the hero stands still in the street until the police finds it.</summary>
 public partial class SoundProof : Node3D
 {
-    Main main; StoryGame story; string scene; float t; bool asked; int bangs, seen;
+    Main main; StoryGame story; string scene; float t; bool asked; int bangs, seen; float at;
     public override void _Ready()
     {
-        scene = Main.Arg("scene", "dive"); if (scene == "pistols") { AddChild(story = new StoryGame { Chapter = Core.Progress.StoryMap.Find("wanted"), Name = "Story" }); return; }
+        scene = Main.Arg("scene", "dive"); if (scene is "pistols" or "tasers" or "hangar") { AddChild(story = new StoryGame { Chapter = Core.Progress.StoryMap.Find(scene == "tasers" ? "mercy" : scene == "hangar" ? "fort" : "wanted"), Name = "Story" }); return; }
         if (scene is "finish" or "lock") { Pair(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
         float r = Main.ArgF("r", scene == "beast" ? 0.8f : 3); var rules = Core.Modes.Setup.Free(7, 0); rules.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = rules } }); main.Drive = Drive;
         var p = main.Player; var I = main.World.Island; float a = 1.2f, d = I.CoastAt(a); while (I.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > -MathF.Max(14, 5 * r) && d < 3000) d += 5; p.X = p.PrevX = MathF.Cos(a) * d; p.Z = p.PrevZ = MathF.Sin(a) * d; p.Y = p.PrevY = -r; p.Yaw = p.PrevYaw = a;
@@ -53,6 +53,6 @@ public partial class SoundProof : Node3D
     void Put(Monster p, float x, float z) { p.X = p.PrevX = x; p.Z = p.PrevZ = z; p.Y = p.PrevY = main.World.Island.HeightAt(x, z); }
     public override void _Process(double delta)
     {
-        if (story == null) return; t += (float)delta; if (story.Run is not { } run) return; if (run.Scene != null) run.Skip(); if (run.Police is not { } P) return; if (P.Bangs.Count > 0) { bangs += P.Bangs.Count; if (bangs - seen >= 5 || seen == 0) { seen = bangs; GD.Print($"PISTOLS {bangs} shots by {t:F0} s"); } }
+        if (story == null) return; t += (float)delta; if (story.Run is not { } run) return; if (run.Scene != null) run.Skip(); if (scene == "hangar") { if (run.Playing && !asked) { asked = true; run.Fort.Stage(); at = t + 4; } if (at > 0 && t > at) { at = -1; run.Fort.Open(); GD.Print($"HANGAR 9 opens at {t:F1} s"); } return; } if (scene == "tasers" && run.Playing && run.Hospital is { } h) { if (!asked) { asked = true; var (x, z) = h.Of(0, -8); var m = run.Hero; m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = h.Lot.Y + 0.1f; } if (h.Zaps.Count > 0) { bangs++; if (bangs % 5 == 1) GD.Print($"TASER {bangs} at {t:F1} s"); } return; } if (run.Police is not { } P) return; if (P.Bangs.Count > 0) { bangs += P.Bangs.Count; if (bangs - seen >= 5 || seen == 0) { seen = bangs; GD.Print($"PISTOLS {bangs} shots by {t:F0} s"); } }
     }
 }
