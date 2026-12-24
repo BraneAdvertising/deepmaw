@@ -31,6 +31,17 @@ project/assembly_name="DEEPMAW"
 
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+
+sea_time={
+"type": "float",
+"value": 0.0
+}
+sea_gale={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 occlusion_culling/use_occlusion_culling=true

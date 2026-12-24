@@ -1833,3 +1833,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Nothing sets Gale in a match yet (weather does not exist in core). Breakers do not grow with it.
 - Tests: godot/test with a new check (higher waves 1.06 m calm, 3.42 m storm, back to the same after); --probe PASS calm and storm. Picture: docs/art/port/sea_4.jpg (storm at R 3, 20, from the beach; half a gale at R 8; fair weather below).
 - Not verified: a real card, frame time, the storm in motion.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 1: breakers and wet sand
+- Shared with h33/nature: open sea, swell, storm, wakes there; the strip from the breakers to the dry sand and everything under water here. Its sea (79426c2) is merged in as the base.
+- godot/shaders/sea/shore.gdshaderinc and godot/core/Sea/Surf.cs (same sums in both): every wave has a number; its height, where along the coast it is highest and how hard it plunges follow from that number (whole-number hashes, equal on card and processor). It breaks where it is too high for the water under it, stands up steeply, throws a lip forward, leaves foam that ages; it grows with the wind. The edge of the wash runs up in tongues.
+- New godot/shaders/sea/beach.gdshaderinc, included by ground.gdshader: sand with relief; the film a wave leaves mirrors for about two seconds, then the sand is damp and dark, then dry. It asks the same waves, so it follows the wash that is drawn.
+- Touched outside my files: ground.gdshader (the wet lines replaced by beach()), project.godot (two global shader values, sea_time and sea_gale), game/Sea/SeaView.cs (sets them), core/Sea/Sea.cs (one argument), sea.gdshader (place along the coast handed to shore_foam; light through a wave from shore_glow).
+- Checks: demo/sea.tscn --probe PASS: mean difference 3 mm calm, up to 7 mm in a storm; worst 0.63 m and 1.24 m at the falling lip, which only the picture has. godot/test: the four sea checks read PASS (only the end of the list was looked at).
+- Picture docs/art/port/shore_1.jpg: top left the state before; a wave standing up and falling over, wet sand, storm, evening.
+- Not verified: a real card and its frame time; the wash at a terrain finer than 4 m; the game scene main.tscn (only the sea demo was drawn).
+- Open: under water, reefs, footprints, spray of the lip, the sand far off, the front of the wash is straight on a small scale.

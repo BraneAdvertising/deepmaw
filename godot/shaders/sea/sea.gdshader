@@ -32,7 +32,7 @@ void fragment() {
 	vec3 keep = exp(-path * vec3(0.42, 0.085, 0.07) - 0.06 * path * smoothstep(40.0, 4.0, s));   // red goes first; stirred sand near the beach
 	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep * 0.22)); 
 	// foam: born where the wave falls, left behind it, eaten up from its thin places
-	float fo = shore_foam(s, shore.y, shore.w, deep);
+	float fo = shore_foam(s, shore.y, along(p), shore.w, deep);
 	float cap = wp.y / mix(0.95, 1.5, gale) + mix(0.5, 0.9, gale) * (r3.z - 0.5) + 0.35 * (r4.z - 0.5); fo = max(fo, smoothstep(0.62, 1.15, cap + 0.22 * gale) * smoothstep(60.0, 120.0, s) * mix(0.55, 0.95, gale));   // white caps
 	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
@@ -43,7 +43,7 @@ void fragment() {
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
 	float fres = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
 	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);
-	float lip = smoothstep(0.25, 1.1, wp.y) * smoothstep(60.0, 20.0, s);   // light through the thin top of a wave
+	float lip = s < 110.0 && s > 1.0 ? shore_glow(s, shore.y, along(p)) : 0.0;   // light through the thin top of a wave
 	vec3 tone = murk * (1.0 - keep) + vec3(0.02, 0.16, 0.13) * lip * 0.5;
 	ALBEDO = mix(tone * (1.0 - fres), vec3(0.80, 0.83, 0.84) * (0.72 + 0.28 * t2.y), foam);
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
