@@ -4273,3 +4273,13 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Tests: web, on h33/next 472a020e with these models: body, kaiju, kaiju_assets, swim_anim (85), skin, melee, weight, smoke, combat, alive, units, restart_chunks, speed, mobile, wet_fight, moves (43): no FAIL. With the two builds before: swim_anim failed 3 of 4 runs on a jump of a DEEPMAW tail tip or the FERROX head, alive once on SKRITCH ("comes back when it heals" 0.86 / 0.93); no failure named GORMAUL. Engine: godot/test 217 passed, 0 failed; build 0 errors.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, phones by eye, run_all.sh as a whole, story chapters, the web models on this branch's own js (it carries port/next).
 - Open: hair still reads as clumps; the small form shows little lava by day on the web; one dark shard between the fingers in the reaching pose; swim_anim is unsteady for DEEPMAW and FERROX. Next: DEEPMAW for the engine (60k triangles, 4K), then SKRITCH and FERROX.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 10: the white blobs in the rain
+- Goal (lead, from docs/PORT_LOOK.md of h33/qa, points 2 and 5). port/next merged first.
+- Cause: the flakes of spume in shaders/plants/blown.gdshader (nature lane's Blown.cs, "what a storm carries past the lens"): smooth ovals whose size grew with the camera's distance, already in ordinary rain near the shore. First suspect was the water that runs off a wet body (Sea/LipSpray.cs); switched off, the blobs stayed, so it is not that.
+- Mended there: spume only from strong wind on (storm, not rain), flakes of 1 to 6 cm at R 3 whatever the size of the hero, torn, drawn out along the wind.
+- The blob in the chapter 1 picture is another thing: by its look the splash of a foot in the shallows (Sea/Splashes.cs), half behind the buttons. Judged from the picture, not reproduced; left as it is.
+- Point 5, coarse dots: not from the effects lane. No shader or view of effects fades by dots (searched); the dots are in people that are faded and in soft shadows.
+- Test scene: demo/fx_game.tscn --scene=wet --weather=rain|storm --hour=12|22, the hero walks out of the sea.
+- Picture: docs/art/port/fx_spume.jpg, left before, right after: rain day, rain night, storm day, storm night, same place and moment.
+- Build 0 errors. Not verified: in motion, on a real card, at other sizes than R 3, the leaves over land in a storm (their part was not changed). godot/test not repeated for this step (only a shader and a demo changed after the merge).
