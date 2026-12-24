@@ -104,7 +104,7 @@ public sealed class Places
         Vector3 Reel(Vector3 p) { var q = Device + p.X * Along - p.Z * Out; q.Y = p.Y; return q; }
         switch (c.Stand)
         {
-            case Stand.Shore: return (Shore(c.Eye), Shore(c.Look), c.Fov);
+            case Stand.Shore: { var e = Shore(c.Eye); var l = Shore(c.Look); if (Floor(e.X, e.Z) <= 0) { var way = new Vector3(l.X - e.X, 0, l.Z - e.Z); way /= way.Length() + 1e-3f; float top = -9; for (int i = 0; i < 5; i++) top = MathF.Max(top, w.Sea.Height(e.X + way.X * 1.6f * i, e.Z + way.Z * 1.6f * i, w.Time) - 0.09f * i); e.Y = MathF.Max(e.Y, top + 0.24f); } return (e, l, c.Fov); }   // it swims on the waves like whoever holds it: a crest that came through drowned the lens
             case Stand.Avenue: case Stand.Street: { var o = c.Stand == Stand.Avenue ? avenue : street; var go = boulevard && c.Stand == Stand.Avenue ? Vector3.UnitZ : ahead; var side = new Vector3(-go.Z, 0, go.X); Vector3 P(Vector3 p) { var q = o + p.Z * go + p.X * side; q.Y = Floor(q.X, q.Z) + p.Y; return q; } return (P(c.Eye), P(c.Look), c.Fov); }
             case Stand.Site: { Vector3 P(Vector3 p) { var q = lot + p.Z * front + p.X * yard * new Vector3(front.Z, 0, -front.X); q.Y = MathF.Max(lot.Y, Floor(q.X, q.Z)) + p.Y; return q; } return (P(c.Eye), P(c.Look), c.Fov); }
             case Stand.Rival: case Stand.Versus:

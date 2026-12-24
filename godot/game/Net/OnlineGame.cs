@@ -105,6 +105,9 @@ public partial class OnlineGame : Node3D
     }
     // ---- a guest whose line is cut, or whose PC stood still for too long: the host keeps its place for a minute (HostSession), so it knocks again
     private string _toAddr = ""; private int _toPort; private double _lostFor = -1, _knock; private float _patience = 40; private float Tries => Rules is { Stage: PartyPhase.Lobby } && _patience > 0 ? 120 : _patience; /* nothing is lost in a lobby */ private int _held, _back, _stall, _pic, _enough; /* tests: seconds to build the world, milliseconds more for each picture */ public bool Rejoining => _lostFor >= 0; /* seconds it goes on trying */ public float TryingFor => (float)Math.Max(0, Tries - _lostFor); /* out for good: there is no match and no result to show */ public bool Gone => _left;
+    /// <summary>The very first knock is given up by the engine after at most 30 s, and a host that loads may answer later than that: once more, up to a minute in all.</summary>
+    private bool Again(double dt) { if (_sim != null || _g!.State is not (GuestState.Connecting or GuestState.Lost) || _left) return false; _first += Math.Min(dt, 1); if (_g.State != GuestState.Lost || _first > FirstTries || _t is { Known: true }) return false; _t?.Dispose(); _t = PeerTransport.Join(_toAddr, _toPort, out _); if (_t == null) return false; Enter(); return true; }
+    private double _first; public const int FirstTries = 60;
     /// <summary>true: still out, nothing to show from the host</summary>
     private bool Rejoin(double dt)
     {
@@ -149,11 +152,13 @@ public partial class OnlineGame : Node3D
 
     /// <summary>Real time since the last picture. Godot's own delta stops at about an eighth of a second, so on a slow PC the match would fall behind everybody else's.</summary>
     private double Real(double dt) { ulong t = Time.GetTicksUsec(); double d = _lastPic == 0 ? dt : (t - _lastPic) / 1e6; _lastPic = t; return d; }
-    private ulong _lastPic;
+    private ulong _lastPic; private string _was = ""; private double _mid = Main.ArgF("mid", 0); /* tests: the picture and the report that many seconds after the match has begun */
     public override void _Process(double dt)
     {
         if (_pic > 0) System.Threading.Thread.Sleep(_pic); dt = Real(dt);
         _t0 += dt; _lan?.Update(dt); Refresh(); if (_find && _t == null && _lan != null) foreach (var f in _lan.Matches.Values) { Join(f.Address, f.Port); break; }
+        if (_mid > 0 && Rules is { Stage: PartyPhase.Play }) { _secs = _t0 + _mid; _mid = 0; }
+        if (_secs > 0) { string at = $"{(_h != null ? $"host, in {(_h.IsIn(1) ? 1 : 0)} loading {_h.Loading(1)}" : $"guest {_g?.State} busy {_g?.Busy}")} {Rules?.Stage}"; if (at != _was) { _was = at; GD.Print($"ONLINE {_t0:0.0} s {at}, {Engine.GetProcessFrames()} pictures"); } }
         ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
         if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
     }
@@ -164,7 +169,7 @@ public partial class OnlineGame : Node3D
         if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt, 15); for (int i = 0; i < n; i++) { _h.Closed = _sim.Shut; Walk?.Keep(); _h.Step(); if (_stroll && _h.Tick % 10 == 0) Vehicles(_h.Tick); if (_fight) _book.Look(_sim, _h.Tick); if (_stroll && _h.Tick % 30 == 0) _towns[_h.Tick] = _sim.TownHash(); } }
         else if (_g != null)
         {
-            if (_g.Busy && _sim != null && (Tale != null ? !Tale.Warming : Walk != null || _cam != null && !_warming)) _g.Busy = false; _g.Input = _in; if (!HostGone) _g.Update(dt); if (Rejoin(dt)) return; if (_g.State == GuestState.Again) { Round++; Yes = false; _over = 0; Enter(); return; } if (!HostGone && _g.State is GuestState.Ended or GuestState.Lost && _sim != null && _sim.HostGone(_g.State == GuestState.Ended)) HostGone = true; if (!HostGone && _g.State == GuestState.Playing && _sim != null) { _sim.Show(_g); if (_stroll && (int)Math.Floor(_g.ViewTick) % 10 == 0) Vehicles((int)Math.Floor(_g.ViewTick)); if (_fight) _book.Look(_sim, (int)Math.Floor(_g.ViewTick), _g.Actor); } else if (_g.State != GuestState.Connecting && _g.State != GuestState.Playing && !_left && !HostGone) { _left = true; _msg.Text = _g.State switch { GuestState.Refused => _g.Why switch { Refusal.Full => "This match is full. Wait until it is over, or open one yourself.", Refusal.Version => "You and your friend have different versions of the game. Both unpack the same file, then it works.", _ => "This match has begun already, nobody new can come in. Ask your friend to tell you when it is over." }, GuestState.Ended => "The host has ended the match.", _ => _t!.Error != "" ? Silence : "The connection to the host was lost." }; }
+            if (_g.Busy && _sim != null && (Tale != null ? !Tale.Warming : Walk != null || _cam != null && !_warming)) _g.Busy = false; _g.Input = _in; if (!HostGone) _g.Update(dt); if (Again(dt) || Rejoin(dt)) return; if (_g.State == GuestState.Again) { Round++; Yes = false; _over = 0; Enter(); return; } if (!HostGone && _g.State is GuestState.Ended or GuestState.Lost && _sim != null && _sim.HostGone(_g.State == GuestState.Ended)) HostGone = true; if (!HostGone && _g.State == GuestState.Playing && _sim != null) { _sim.Show(_g); if (_stroll && (int)Math.Floor(_g.ViewTick) % 10 == 0) Vehicles((int)Math.Floor(_g.ViewTick)); if (_fight) _book.Look(_sim, (int)Math.Floor(_g.ViewTick), _g.Actor); } else if (_g.State != GuestState.Connecting && _g.State != GuestState.Playing && !_left && !HostGone) { _left = true; _msg.Text = _g.State switch { GuestState.Refused => _g.Why switch { Refusal.Full => "This match is full. Wait until it is over, or open one yourself.", Refusal.Version => "You and your friend have different versions of the game. Both unpack the same file, then it works.", _ => "This match has begun already, nobody new can come in. Ask your friend to tell you when it is over." }, GuestState.Ended => "The host has ended the match.", _ => _t!.Error != "" ? Silence : "The connection to the host was lost." }; }
         }
         if (_sim is { Foot: { } foot }) { if (Walk == null && Me >= 0 && Me - WorldSim.OnFoot < foot.People.Count) { _place.AddChild(Walk = new SurvivalGame { Of = _w, Linked = foot, Mine = () => Me - WorldSim.OnFoot, Called = k => Who(WorldSim.OnFoot + k), Between = _h != null ? () => _clock.Blend : null! }); } return; }
         if (_sim is { Story: { } tale })

@@ -72,7 +72,7 @@ public partial class IslesView : Node3D
     {
         var o = isles.All[i]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); if (o.Plan != null) Streets(o.Plan, mat); m.SurfaceSetMaterial(0, mat);
         var n = Seen(new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }, o.R0); Deep(n); if (o.Food >= 0) { if (!isles.There(o.Food)) return; land[o.Food] = n; } if (Main.Arg("noplants") == null) { if (IsleTrees.Grow(o, n) is { } trees) far.Add(new(trees, IsleTrees.FineOf(o.X, o.Z), IsleTrees.SpeckOf(o.X, o.Z), 8, 1.2f * o.R0, new Vector3(o.X, 0, o.Z))); } AddChild(n);
-        if (o.Blocks.Count > 0 && world.Town is { FarBlocks.Length: > 0 }) { var t = new FarTownView(world.Town, i, n.Position); n.AddChild(t); towns.Add(t); }
+        if (o.Blocks.Count > 0 && world.Town is { FarBlocks.Length: > 0 }) { var t = new FarTownView(world.Town, i, n.Position) { Plan = o.Plan }; n.AddChild(t); towns.Add(t); }
         else if (o.Blocks.Count > 0)
         {
             // each block of houses in one of a few outlines (game/City/FarTown.cs)

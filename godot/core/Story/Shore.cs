@@ -120,6 +120,29 @@ public sealed class ShoreLife : ISystem
     public Monster Nearer(float x, float z) { if (Friend is not { Alive: true } f) return Hero; if (f.Downed > 0 != Hero.Downed > 0) return f.Downed > 0 ? Hero : f; return (f.X - x) * (f.X - x) + (f.Z - z) * (f.Z - z) < (Hero.X - x) * (Hero.X - x) + (Hero.Z - z) * (Hero.Z - z) ? f : Hero; }
     public Monster Friend; /// <summary>Online, on a guest: they move, but what they do to anybody is the host's word (core/Net/StoryNet.cs).</summary>
     public bool Follows; public float Harm = 1, Scare; public bool Safe;
+    /// <summary>How keen the hunters of the shore are: how far they notice the hero, how long they stay on it (1: Easy and Normal). Healing: how much of a wound's healing there is, by time and by meals.</summary>
+    public float Keen = 1, Healing = 1;
+    /// <summary>People who have run from the hero; each counts once.</summary>
+    public int Frightened { get; private set; } bool[] ran = new bool[256]; /// <summary>Has this one (by its number on the shore) run already?</summary>
+    public bool Has(int i) => ran[i];
+    /// <summary>Chapter 1: the big fish that comes for the hatchling, or -1; how long it stays; how long it has been there. It cannot follow where the water is shallow.</summary>
+    public int Big { get; private set; } = -1; public float BigFor { get; private set; } public const float BigStays = 26; bool bigGone;
+    public bool Escaped => bigGone;
+    /// <summary>It comes in from the open water, on the far side of the hero.</summary>
+    public void Send()
+    {
+        if (Big >= 0) return; var m = Hero; float a = MathF.Atan2(m.Z, m.X), d = w.Island.CoastAt(a) + 34; float x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; Big = Put(Shore.IndexOf("tuna"), x, 0, z, MathF.Atan2(-x, -z), 1.35f, Habit.Swim, 0, true); BigFor = 0;
+    }
+    /// <summary>It does nothing but come for the hero, a little faster than it swims, in turns: a rush, a circle. Where it is shallower than its belly it turns off.</summary>
+    void Hunt(int i, int f, float dx, float dz, float d, float dt)
+    {
+        var F = w.Food; var m = Hero; BigFor += dt; float x = F.X[f], z = F.Z[f], sp = 1.18f * m.Speed, dir = MathF.Atan2(dx, dz), depth = -w.Island.HeightAt(m.X, m.Z); bool safe = depth < Shallow, over = BigFor > BigStays; if (over) { bigGone = true; F.Remove(f); return; }
+        if (BigFor > BigStays - 4 || m.Downed > 0) dir += MathF.PI; else if (safe && d < 9 || tired[i] > 0) { dir += 1.5f; sp *= 0.6f; } tired[i] = MathF.Max(0, tired[i] - dt);
+        float yaw = Turn(F.Yaw[f], dir, 2.6f * dt), nx = x + MathF.Sin(yaw) * sp * dt, nz = z + MathF.Cos(yaw) * sp * dt; if (w.Island.HeightAt(nx, nz) > -0.75f * Shallow) { yaw = Turn(yaw, MathF.Atan2(x, z), 5 * dt); nx = x + MathF.Sin(yaw) * sp * dt; nz = z + MathF.Cos(yaw) * sp * dt; if (w.Island.HeightAt(nx, nz) > -0.5f * Shallow) { nx = x; nz = z; } } F.Move(f, nx, F.Y[f], nz, yaw);
+        if (!safe && !Safe && d < 0.5f * m.R + 0.75f * F.Size[f] && tired[i] <= 0 && mercy[0] <= 0) { tired[i] = 3.2f; Wound(0.34f * Harm, dx / d, dz / d, Mercy, F.Kind[f], 0.3f, 0); }
+    }
+    /// <summary>Metres of water in which the hatchling is out of its reach.</summary>
+    public const float Shallow = 0.7f;
     /// <summary>What walks in a town goes round its houses.</summary>
     public Modes.ICover Cover;
     /// <summary>Kind of what struck last, how often the hero fell; what is wound up for a blow right now (food indices) for the engine side to mark.</summary>
@@ -135,13 +158,13 @@ public sealed class ShoreLife : ISystem
         var K = Shore.Kinds[k]; if (h is Habit.Swim or Habit.Bob) y = -r.Range(0.04f, 0.22f) * MathF.Min(1, s * K.Size * 2);
         /* the web weighs a thing as half a cube of its size, a monster as a ball: 0.5 / 4.19 */
         int f = w.Food.Add((FoodKind)(Shore.First + k), x, y, z, yaw, K.Size * s, 0.11937f * K.Mul), i = all.Count; all.Add(f);
-        if (i == scale.Length) { int n = i * 2; Array.Resize(ref scale, n); Array.Resize(ref hx, n); Array.Resize(ref hz, n); Array.Resize(ref area, n); Array.Resize(ref aim, n); Array.Resize(ref until, n); Array.Resize(ref tired, n); Array.Resize(ref ready, n); Array.Resize(ref wind, n); Array.Resize(ref chase, n); Array.Resize(ref habit, n); Array.Resize(ref hunts, n); }
+        if (i == scale.Length) { int n = i * 2; Array.Resize(ref scale, n); Array.Resize(ref hx, n); Array.Resize(ref hz, n); Array.Resize(ref area, n); Array.Resize(ref aim, n); Array.Resize(ref until, n); Array.Resize(ref tired, n); Array.Resize(ref ready, n); Array.Resize(ref wind, n); Array.Resize(ref chase, n); Array.Resize(ref habit, n); Array.Resize(ref hunts, n); Array.Resize(ref ran, n); }
         if (f >= slot.Length) { int was = slot.Length; Array.Resize(ref slot, Math.Max(256, f * 2)); Array.Fill(slot, -1, was, slot.Length - was); }
         slot[f] = i; scale[i] = s; hx[i] = x; hz[i] = z; area[i] = room; habit[i] = h; aim[i] = yaw; until[i] = r.Range(0, 4); ready[i] = hunter ? r.Range(4, 14) : 0; hunts[i] = hunter; wind[i] = -1; return f;
     }
     /// <summary>Does it move at all; is it raised for a blow; the host's word about one of them.</summary>
     internal bool Moves(int i) => habit[i] != Habit.Still; internal bool Raised(int i) => wind[i] >= 0;
-    internal void Placed(int i, float x, float z, float yaw, float dir, bool raised) { int f = all[i]; var F = w.Food; aim[i] = dir; if (raised && wind[i] < 0) wind[i] = 0.4f; else if (!raised) wind[i] = -1; F.Move(f, x, habit[i] is Habit.Swim or Habit.Bob or Habit.Drift ? F.Y[f] : w.Island.HeightAt(x, z), z, yaw); }
+    internal void Placed(int i, float x, float z, float yaw, float dir, bool raised) { int f = all[i]; var F = w.Food; aim[i] = dir; if (raised && wind[i] < 0) wind[i] = 0.4f; else if (!raised) wind[i] = -1; F.Move(f, x, habit[i] is Habit.Swim or Habit.Bob or Habit.Drift or Habit.Sail ? F.Y[f] : w.Island.HeightAt(x, z), z, yaw); }
     internal float Aim(int i) => aim[i];
     static Pest? Weapon(ShoreKind k) => k.Habit switch { Habit.Scuttle => Pinch, Habit.Walk => Kick, Habit.Roam => BiteIt, Habit.Bob => Zap, Habit.Swim => k.Speed >= 3.5f ? BiteIt : null, _ => null };
     static float Lot(int i, int salt) => ((uint)(i * 73856093 ^ salt * 19349663) * 2654435761u >> 8) / 16777216f;
@@ -152,14 +175,14 @@ public sealed class ShoreLife : ISystem
         for (int i = 0; i < all.Count; i++) if (wind[i] >= 0) gang++;
         for (int i = 0; i < all.Count; i++)
         {
-            int f = all[i]; var F = w.Food; if (!F.Alive[f] || habit[i] == Habit.Still) continue; float dx = Hero.X - F.X[f], dz = Hero.Z - F.Z[f], d2 = dx * dx + dz * dz; int who = 0; if (Friend is { Alive: true } o) { float ex = o.X - F.X[f], ez = o.Z - F.Z[f], e2 = ex * ex + ez * ez; if (e2 < d2) { dx = ex; dz = ez; d2 = e2; who = 1; } } int each = d2 < 1600 || habit[i] == Habit.Sail ? 1 : d2 < 10000 ? 4 : 16; if (each > 1 && (w.Tick + i) % each != 0) continue;
+            int f = all[i]; var F = w.Food; if (!F.Alive[f] || habit[i] == Habit.Still) continue; float dx = Hero.X - F.X[f], dz = Hero.Z - F.Z[f], d2 = dx * dx + dz * dz; if (f == Big && !Follows) { if (!Safe) Hunt(i, f, dx, dz, MathF.Sqrt(d2) + 1e-3f, dt); continue; } int who = 0; if (Friend is { Alive: true } o) { float ex = o.X - F.X[f], ez = o.Z - F.Z[f], e2 = ex * ex + ez * ez; if (e2 < d2) { dx = ex; dz = ez; d2 = e2; who = 1; } } int each = d2 < 1600 || habit[i] == Habit.Sail ? 1 : d2 < 10000 ? 4 : 16; if (each > 1 && (w.Tick + i) % each != 0) continue;
             One(i, f, dx, dz, MathF.Sqrt(d2) + 1e-3f, dt * each, who);
         }
     }
     void Mend(Monster m, int k, float dt)
     {
         mercy[k] -= dt; sinceHurt[k] += dt; if (Follows) return; if (w.Fights?[m.Id] is { } own) { /* the fight keeps its health, its falls and its healing */ if (Safe) own.Safe = MathF.Max(own.Safe, 0.1f); if (own.Down > 0 && !fell[k]) Falls++; fell[k] = own.Down > 0; }
-        else if (m.Downed > 0) { m.Downed -= dt; m.RootedFor = MathF.Max(m.RootedFor, 0.1f); if (m.Downed <= 0) { m.Downed = 0; m.Health = MathF.Max(m.Health, 0.45f); mercy[k] = 2; } } else if (sinceHurt[k] > 6) m.Health = MathF.Min(1, m.Health + Regen * dt);
+        else if (m.Downed > 0) { m.Downed -= dt; m.RootedFor = MathF.Max(m.RootedFor, 0.1f); if (m.Downed <= 0) { m.Downed = 0; m.Health = MathF.Max(m.Health, 0.45f); mercy[k] = 2; } } else if (sinceHurt[k] > 6) m.Health = MathF.Min(1, m.Health + Healing * Regen * dt);
     }
     void One(int i, int f, float dx, float dz, float d, float dt, int who)
     {
@@ -177,7 +200,7 @@ public sealed class ShoreLife : ISystem
             {
                 if (d < reach) { wind[i] = p.Wind; gang++; chase[i] = 0; return; }
                 /* a hunter is a little faster than a walk: who runs gets away */
-                if (p.Chase > 0 && d < reach + (hunts[i] ? 11 : p.Chase * size) && (hunts[i] || size < 12 * m.R)) { if (chase[i] <= 0) chase[i] = hunts[i] ? 5 : p.ChaseFor; if ((chase[i] -= dt) <= 0) ready[i] = w.Time + p.Rest; else { Go(i, f, MathF.Atan2(dx, dz), hunts[i] ? MathF.Min(1.7f * sp, 1.12f * Growth.Speed(m.R)) : 1.7f * sp, dt); return; } }
+                if (p.Chase > 0 && d < reach + (hunts[i] ? 11 * Keen : p.Chase * size) && (hunts[i] || size < 12 * m.R)) { if (chase[i] <= 0) chase[i] = hunts[i] ? 5 * Keen : p.ChaseFor; if ((chase[i] -= dt) <= 0) ready[i] = w.Time + p.Rest; else { Go(i, f, MathF.Atan2(dx, dz), hunts[i] ? MathF.Min(1.7f * sp, 1.12f * Growth.Speed(m.R)) : 1.7f * sp, dt); return; } }
             }
         }
         bool prey = size < 0.98f * m.MaxFood && !Safe;
@@ -193,7 +216,7 @@ public sealed class ShoreLife : ISystem
             {
                 bool man = h == Habit.Walk; if (Safe && Scare <= 0 && (man || h == Habit.Roam) && d < 30) { if (man) F.Move(f, x, F.Y[f], z, Turn(yaw, MathF.Atan2(dx, dz), 2.5f * dt)); return; }   /* a scene runs: they stand and look */
                 float fear = man ? Scare > 0 ? 42 : m.R > 0.45f ? 5 + 6 * m.R : 0 : prey ? 3 * small + 2 * m.R : 0;
-                if (d < fear && tired[i] < (man ? 9 : 1.6f)) { tired[i] += dt; until[i] = r.Range(0.5f, 2); if (man) { hx[i] = x; hz[i] = z; } float away = MathF.Atan2(-dx, -dz); if (man) away = MathF.Atan2(-dx / d - 0.8f * x / Far(x, z), -dz / d - 0.8f * z / Far(x, z)); Go(i, f, away + (Lot(i, 5) - 0.5f) * 0.9f, (man ? 2.3f : 1.35f) * sp, dt); return; }
+                if (d < fear && tired[i] < (man ? 9 : 1.6f)) { tired[i] += dt; until[i] = r.Range(0.5f, 2); if (man) { hx[i] = x; hz[i] = z; if (!ran[i] && Scare <= 0 && who == 0) { ran[i] = true; Frightened++; } } float away = MathF.Atan2(-dx, -dz); if (man) away = MathF.Atan2(-dx / d - 0.8f * x / Far(x, z), -dz / d - 0.8f * z / Far(x, z)); Go(i, f, away + (Lot(i, 5) - 0.5f) * 0.9f, (man ? 2.3f : 1.35f) * sp, dt); return; }
                 tired[i] = MathF.Max(0, tired[i] - 0.2f * dt); if ((until[i] -= dt) < 0) { float ex = hx[i] + r.Range(-1, 1) * area[i] * MathF.Max(0.3f, small), ez = hz[i] + r.Range(-1, 1) * area[i] * MathF.Max(0.3f, small); aim[i] = r.Chance(man ? 0.55f : 0.4f) ? 99 : MathF.Atan2(ex - x, ez - z); until[i] = r.Range(1, man ? 6 : 3); }
                 if (aim[i] < 90) Go(i, f, aim[i], (man ? 0.7f : 0.6f) * sp, dt); return;
             }
@@ -218,5 +241,5 @@ public sealed class ShoreLife : ISystem
         if (m.Health <= 0) { m.Health = 0; m.Downed = 3; Falls++; }
     }
     /// <summary>A meal heals: up to 5 % of the health (web: eatHeal).</summary>
-    public void Ate(int f, Monster by = null) { var m = by ?? Hero; if (m.Downed <= 0 && w.Fights == null) m.Health = MathF.Min(1, m.Health + MathF.Min(0.05f, 1.6f * w.Food.Mass[f] / m.Mass)); }
+    public void Ate(int f, Monster by = null) { var m = by ?? Hero; if (m.Downed <= 0 && w.Fights == null) m.Health = MathF.Min(1, m.Health + Healing * MathF.Min(0.05f, 1.6f * w.Food.Mass[f] / m.Mass)); }
 }
