@@ -147,7 +147,7 @@ public sealed class Brawl : IBrawl
             float to = Num.AngDiff(m.Yaw, ang); m.Yaw += to * (1 - MathF.Exp(-(a.T < a.Wind ? 5 : 2.5f) * dt)); m.GuardYaw = m.Yaw;
             if (a.T >= a.Wind) { float left = MathF.Max(dt, a.Contact - a.T), go = Math.Clamp((d - Touch(m, v.M)) * dt / left, -2 * m.R * dt, MathF.Min(MathF.Max(0, a.Lunge), 9 * m.R * dt)); a.Lunge -= MathF.Max(0, go); Shift(m, dx / d * go, dz / d * go); }   /* it throws itself at the place where the other one was: whoever runs is not followed */
             if (a.T < a.Contact) return; Eyes?.Invoke(m.Id, true); v.M.Toward(m.X, m.Z, out dx, out dz); d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
-            if (d > Touch(m, v.M) + 0.25f * m.R + 0.1f * v.M.R || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.25f || v.Safe > 0 && v.Down <= 0) { a.Missed = true; w.Emit(EventKind.Miss, m.X, m.ChestY, m.Z, m.R, m.Id, v.M.Id); Eyes?.Invoke(m.Id, false); Back(a); return; }
+            if (d > Touch(m, v.M) + 0.25f * m.R + 0.1f * v.M.R || MathF.Abs(v.M.Y - m.Y) > 2 * MathF.Max(m.R, v.M.R) /* it dived away */ || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.25f || v.Safe > 0 && v.Down <= 0) { a.Missed = true; w.Emit(EventKind.Miss, m.X, m.ChestY, m.Z, m.R, m.Id, v.M.Id); Eyes?.Invoke(m.Id, false); Back(a); return; }
             Eyes?.Invoke(m.Id, false); dx = v.M.X - m.X; dz = v.M.Z - m.Z; d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
             if (v.Attack != Attack.None && v.Phase == Phase.Reach && v.Victim == m.Id)   // both were biting: the first one there counts, together they clash
             {
