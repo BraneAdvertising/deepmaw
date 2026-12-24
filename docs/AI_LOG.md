@@ -1684,6 +1684,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Seen, not mine, also in the old build: on Low at R 40 the hero is see-through and fills the lens (staged camera, perhaps only there).
 
 
+- Web, asked for by the lead: js/prefs.js says "Complete after you reload the game." when the graphics level goes from or to Low / Mobile (LO in js/model_fx.js is decided when the page loads). tools/test/ui.js checks it: 24 checks, all PASS.
 ## 2026-12-24 Round 33, nature lane (branch h33/nature), part 1: firs, boulders, broadleaf trees, turf and grass
 - Goal (docs/ROUND33.md): plants and rocks no longer the weakest part of the picture; no more triangles or draw calls in an ordinary frame.
 - New: js/flora.js (painted picture of leaves, 3 cells of 512; where a point of a plant is: wind, push, the shape of each tree from its own colour, boughs that turn about their axis; the face of a rock), js/flora_models.js (fir, boulders, oak, big tree, birch, bush), js/meadow.js (turf on meadows and lawns, standing grass), tools/test/nature.js, tools/dev/nature_shots.js, tools/dev/nature_cost.js.
