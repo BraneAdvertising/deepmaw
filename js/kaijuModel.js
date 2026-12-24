@@ -55,12 +55,16 @@ function oneSkeleton(scene) {
   let s0 = null, b0 = null; scene.traverse((o) => { if (!o.isSkinnedMesh || !o.skeleton) return; const s = o.skeleton; if (!s0) { s0 = s; b0 = o.bindMatrix; return; }
     if (s !== s0 && s.bones.length === s0.bones.length && o.bindMatrix.equals(b0) && s.bones.every((b, i) => b === s0.bones[i] && s.boneInverses[i].equals(s0.boneInverses[i]))) o.skeleton = s0; });
 }
+/** SPEED: three.js keeps one current program per material. Meshes of one material that need different programs (number of morph targets, colours ...) made it work out the program anew at every switch,
+ *  some 36 times per creature and frame. So: a copy of the material for each kind of mesh, in the picture and in the shadow maps (the number of programs stays the same) */
+const shapeOf = (o) => { const g = o.geometry, a = g.attributes, m = g.morphAttributes, n = m.position || m.normal || m.color; return [o.isSkinnedMesh ? 's' : 'm', n ? n.length : 0, m.normal ? 1 : 0, m.color ? 1 : 0, a.color ? a.color.itemSize : 0, a.tangent ? 1 : 0].join(); };
+const depths = new Map(); function depthOf(s) { let d = depths.get(s); if (!d) depths.set(s, (d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }))); return d; }
 /** one independently driven creature: a clone of the cached GLB (geometry and GLB textures shared), its own materials, skeleton and uniforms */
 async function creature(sp, f) {
   const { g, form, key } = await loadGltf(sp, f), mm = new Map(), urls = []; let scene, c;
   try {
     scene = skClone(g.scene); oneSkeleton(scene);
-    scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { let c = mm.get(o.material); if (!c) { c = o.material.clone(); mm.set(o.material, c); } o.material = c; } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+    scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { const s = o.isMesh ? shapeOf(o) : '', q = o.material.uuid + s; let c = mm.get(q); if (!c) { c = o.material.clone(); mm.set(q, c); } o.material = c; if (s) o.customDepthMaterial = o.userData.dep = depthOf(s); } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });   /* SPEED: one material per program */
     c = await bindKaiju({ scene }, form, ROOT + sp + '/', (u, srgb) => { urls.push(u); return sideTex(u, srgb); });   /* side maps shared by every creature of the form */
   } catch (e) { giveGltf(key); for (const u of urls) giveTex(u); throw e; }
   c.form = form; c.f = f; c.sp = sp; c.side = {};

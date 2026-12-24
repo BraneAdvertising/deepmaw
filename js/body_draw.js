@@ -206,7 +206,7 @@ export function drawBody(c, b, G) {
   const mx = LO ? 4 : NW; let n = 0; for (const w of b.W) { if (n >= mx || w.r < 0.012) continue; S.uBdH.value[n].set(w.x, w.y, w.z, w.r); S.uBdD.value[n].set(w.nx, w.ny, w.nz, w.dk); S.uBdI.value[n].set(w.heat, w.char, w.kind === 'burn' ? 1 : 0, w.seed); bowl(g, w); n++; }
   S.uBdN.value = n; for (const k of ['position', 'normal', 'aB', 'aM', 'skinIndex', 'skinWeight']) g.attributes[k].needsUpdate = true; g.index.needsUpdate = true; g.setDrawRange(0, ii); U.mesh.visible = ii > 0; shadows(c, true);
 }
-function shadows(c, on) { const U = c.BD; if (U.shadow === on) return; U.shadow = on; c.scene.traverse((o) => { if (o.isSkinnedMesh && !o.userData.bdOwn && o.castShadow) o.customDepthMaterial = on ? U.depth : undefined; }); }
+function shadows(c, on) { const U = c.BD; if (U.shadow === on) return; U.shadow = on; c.scene.traverse((o) => { if (o.isSkinnedMesh && !o.userData.bdOwn && o.castShadow) o.customDepthMaterial = on ? U.depth : o.userData.dep; }); }
 /** weights and place of a wound on creature c at its skin point i */
 export function woundAt(c, w, i) { const S = sitesOf(c); w.I = [0, 1, 2, 3].map((q) => S.I[i * 4 + q]); w.W = [0, 1, 2, 3].map((q) => S.W[i * 4 + q]); w.form = c.form; w.rim = rimOf(c, w.x, w.y, w.z, w.nx, w.ny, w.nz, w.r); w.r0 = w.r; w.bone = S.bone[i]; return w; }
 export function nearSite(c, x, y, z) { const S = sitesOf(c); let b = -1, bd = 1e9; for (let i = 0; i < S.n; i++) { const d = (S.P[i * 3] - x) ** 2 + (S.P[i * 3 + 1] - y) ** 2 + (S.P[i * 3 + 2] - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
