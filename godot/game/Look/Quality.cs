@@ -66,6 +66,8 @@ public partial class Quality : Node
 
     /// <summary>Metres to which the sun's shadows are drawn just now.</summary>
     public static float ShadowReach { get; private set; } = 300;
+    /// <summary>The way the light goes that throws the shadows; zero while there is none.</summary>
+    public static Vector3 Rays { get; private set; }
 
     const string File = "user://quality.cfg";
     readonly ResolutionGovernor gov = new(); QualityPicker pick; readonly float[] ms = new float[64]; int got, skip; bool told; Rid vp; ShadowGuard guard; EmptyGuard empty; DirectionalLight3D sun; Godot.Environment env;
@@ -121,7 +123,7 @@ public partial class Quality : Node
 
     public override void _Process(double delta)
     {
-        if (sun != null && !IsInstanceValid(sun)) sun = null; if (sun == null) Refresh(); if (Main.Arg("empties") == null) empty.Step(); if (sun != null && GetViewport().GetCamera3D() is { } cam) guard.Step(cam.GlobalPosition, ShadowReach = sun.DirectionalShadowMaxDistance, sun.GlobalBasis.Z.Y);
+        if (sun != null && !IsInstanceValid(sun)) sun = null; if (sun == null) Refresh(); if (Main.Arg("empties") == null) empty.Step(); if (sun != null && GetViewport().GetCamera3D() is { } cam) guard.Step(cam.GlobalPosition, ShadowReach = sun.DirectionalShadowMaxDistance, sun.GlobalBasis.Z.Y); Rays = sun == null ? Vector3.Zero : -sun.GlobalBasis.Z;
         GpuMs = (float)RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); CpuMs = (float)(RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu() + 1000 * Performance.GetMonitor(Performance.Monitor.TimeProcess));
         if (WarmStep()) return;
         if (pick != null)
