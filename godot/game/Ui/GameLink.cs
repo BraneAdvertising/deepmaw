@@ -14,7 +14,7 @@ public partial class GameLink : Node
 {
     static readonly System.Collections.Generic.Dictionary<Species, string[]> Forms = new() { [Species.Deepmaw] = new[] { "Mawlet", "Trenchling", "Deepmaw", "Abyssal Titan" } };
     static readonly string[] Modes = { "Duel", "Feast", "Free Play", "Survival" }; static readonly string[] Names = { "deepmaw", "ferrox", "gormaul", "skritch" };
-    UiRoot ui; Main game; ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new();
+    UiRoot ui; Main game; SurvivalGame foot; ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new(), part = new();
 
     public override void _Ready()
     {
@@ -25,16 +25,17 @@ public partial class GameLink : Node
         if (direct) Begin(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
     }
     public override void _ExitTree() => UiSettings.Changed -= Apply;
-    void Stop() { if (game != null) { RemoveChild(game); game.QueueFree(); game = null; } back.Visible = true; Input.MouseMode = Input.MouseModeEnum.Visible; }
+    void Stop() { if (foot != null) { RemoveChild(foot); foot.QueueFree(); foot = null; ui.Hud.S.Foot = null; } if (game != null) { RemoveChild(game); game.QueueFree(); game = null; } back.Visible = true; Input.MouseMode = Input.MouseModeEnum.Visible; }
     void Begin()
     {
+        if (setup?.Rules?.Kind == ModeKind.Survival || setup == null && Main.Arg("mode") == "survival") { OnFoot(); return; }
         Stop(); game = GD.Load<PackedScene>("res://game/main.tscn").Instantiate<Main>(); game.Setup = setup; game.ProcessMode = ProcessModeEnum.Pausable; AddChild(game); MoveChild(game, 0); setup = game.Setup; back.Visible = false; notice = 0; heard = 0; say = saySub = daring = "";
         foreach (var c in game.GetChildren()) { if (c is ChaseCamera k) cam = k; else if (c is Controls q) controls = q; else if (c is CanvasLayer t) t.Visible = Main.Arg("shot") == null && UiSettings.ShowFps; }   // Main's own line of numbers comes with the frame rate
         for (int i = 0; i < levels.Length; i++) levels[i] = game.Player.Powers.Level((Power)i); yaw0 = cam.Yaw; x0 = game.Player.X; z0 = game.Player.Z; map = Chart(game.World.Island); UiSettings.Bind(); Apply("start"); ui.ShowPlay();
     }
     void Apply(string what)
     {
-        if (game == null) return; cam.Fov = UiSettings.Fov - 7; controls.MouseSpeed = 0.0026f * UiSettings.LookSpeed; controls.StickSpeed = 2.6f * UiSettings.LookSpeed; controls.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
+        var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null) return; eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
     }
     /// <summary>The island as a map: 256 x 256, drawn once.</summary>
     static ImageTexture Chart(Island isle)
@@ -49,7 +50,7 @@ public partial class GameLink : Node
 
     public override void _Process(double dt)
     {
-        if (game == null || !ui.Playing) return; var w = game.World; var p = game.Player; var M = w.Match; var s = ui.Hud.S; float wide = w.Island.R0 * 1.42f * 2;
+        if (foot != null && ui.Playing) { Walk(dt); return; } if (game == null || !ui.Playing) return; var w = game.World; var p = game.Player; var M = w.Match; var s = ui.Hud.S; float wide = w.Island.R0 * 1.42f * 2;
         if (M != null && M.Ending != Ending.None) { Finish(); return; }
         s.Species = Id(p.Species); s.Name = s.Species.ToUpper(); s.Form = FormOf(p); s.HeightM = Growth.ModelHeight * p.R; s.EatsUpToM = p.MaxFood; s.Health = M?.Brawl.Health(p.Id) ?? p.Health; double u = Math.Log(p.R / Growth.StartR) / Math.Log(1.18); s.Growth = (float)(u - Math.Floor(u));
         s.Mode = M == null ? "" : Modes[(int)M.Setup.Kind]; s.Clock = Time(M != null && float.IsFinite(M.Left) ? M.Left : w.Time); bool feast = M?.Setup.Kind == ModeKind.Feast; s.Progress = M != null && !M.Open && M.Minds.Count > 0 ? $"fighting starts in {Time(M.Setup.Truce - M.Elapsed)}" : feast ? $"{M.Devoured * 100:0} % of the island devoured" : $"{p.Eaten:N0} things eaten"; s.World = feast ? M.Devoured : 0; s.Map = map; s.Yaw = Mathf.Pi / 2 - cam.Yaw;
@@ -60,7 +61,7 @@ public partial class GameLink : Node
         }
         if (s.Rivals.Count > n) s.Rivals.RemoveRange(n, s.Rivals.Count - n);
         var H = M?.Happenings; string what = H?.Prize != null ? "Eat the glowing core" : H is { Bounty: >= 0 } ? $"Bring down {Words.Name(w.Monsters[H.Bounty].Species)}" : daring; s.Goals.Clear(); s.GoalsTitle = "";
-        if (what.Length > 0) { s.GoalsTitle = "Event"; float left = H?.Prize?.Left ?? H?.Left ?? 0; goal.Text = what; goal.Count = Time(MathF.Max(0, left)); s.Goals.Add(goal); }
+        if (what.Length > 0) { s.GoalsTitle = "Event"; float left = H?.Prize?.Left ?? H?.Left ?? 0; goal.Text = what; goal.Count = Time(MathF.Max(0, left)); s.Goals.Add(goal); if (H?.Running is { } run) { part.Text = run.Kind == Dare.Eat ? $"{Math.Min(run.Now, run.Goal):0} of {run.Goal:0} eaten" : $"grown by {run.Now * 100:0} %"; part.Optional = true; s.Goals.Add(part); } }
         for (int i = 0; i < Powers.Count; i++)
         {
             var q = (Power)i; var P = p.Powers; var h = s.Powers[i]; h.Level = P.Level(q); h.Have = P.Have(q); h.Need = P.Need(q); h.NeedHeight = P.NeedR(q, p.R) * Growth.ModelHeight; h.Cooldown = P.Cooldown(q); h.CooldownMax = P.CooldownMax(q); h.Active = P.Active(q);
@@ -78,24 +79,50 @@ public partial class GameLink : Node
         notice -= dt; s.Notice = notice > 0 ? say : ""; s.NoticeSub = notice > 0 ? saySub : "";
         var c = ui.Hud.Coach.Did; c.Eaten = p.Eaten; c.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) c.Bites++;
     }
+    // ------------------------------------------------------------------ Survival: a person on foot
+    void OnFoot()
+    {
+        Stop(); if (setup == null) { var q = Core.Modes.Setup.Survival((uint)Main.ArgF("seed", 7)); q.StartR = Main.ArgF("r", q.StartR); q.Length = Main.ArgF("length", q.Length); setup = new MatchSetup { Rules = q, Hour = Main.ArgF("hour", 17.5f) }; }
+        foot = new SurvivalGame { Setup = setup, ProcessMode = ProcessModeEnum.Pausable }; AddChild(foot); MoveChild(foot, 0); back.Visible = false; notice = 0; heard = 0; say = saySub = ""; var s = ui.Hud.S; s.Foot = new(); s.Goals.Clear(); s.GoalsTitle = ""; s.Rivals.Clear(); s.Mult = 1; s.World = 0; map = Chart(foot.World.Island); yaw0 = foot.Yaw; walked = 0; UiSettings.Bind(); Apply("start"); ui.ShowPlay();
+    }
+    float walked;
+    void Walk(double dt)
+    {
+        var g = foot.Game; var p = g.Person; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (g.Ending != Ending.None) { Ended(); return; }
+        s.Mode = "Survival"; s.Clock = Time(g.Rescue >= 0 ? g.Rescue : MathF.Max(0, g.Setup.Length - g.Elapsed)); s.Progress = g.Rescue >= 0 ? (g.Rescue > Survival.RescueTime - 14 ? "the helicopter is landing" : "until the helicopter leaves") : g.Open ? "until the helicopter comes" : $"they hunt you in {Time(g.Setup.Truce - g.Elapsed)}"; s.Map = map; s.Yaw = Mathf.Pi / 2 - foot.Yaw;
+        s.Dots.Clear(); s.Dots.Add(new() { X = p.X / wide + 0.5f, Y = p.Z / wide + 0.5f, Me = true, Species = "deepmaw" }); s.Marks.Clear(); f.Danger = 0; int n = 0;
+        foreach (var h in g.Hunters)
+        {
+            var m = h.M; if (s.Rivals.Count <= n) s.Rivals.Add(new()); var r = s.Rivals[n++]; float d = Mathf.Sqrt((m.X - p.X) * (m.X - p.X) + (m.Z - p.Z) * (m.Z - p.Z)); r.Species = Id(m.Species); r.Name = r.Species.ToUpper(); r.HeightM = Growth.ModelHeight * m.R; r.Dead = !m.Alive; if (!m.Alive) { r.Word = "Swallowed"; continue; }
+            r.Alarm = h.State is Hunt.Chase or Hunt.Stare ? 2 : h.State == Hunt.Search ? 1 : 0; r.Word = $"{Words.Of(h.State, g.Open)}, {UiSettings.Length(MathF.Round(d / 5) * 5)}"; f.Danger = Math.Max(f.Danger, r.Alarm); s.Dots.Add(new() { X = m.X / wide + 0.5f, Y = m.Z / wide + 0.5f, Species = r.Species }); Mark(HudState.MarkKind.Rival, m.X, m.Y + 2.6f * m.R, m.Z, r.Species, r.Name + "  ");
+        }
+        if (s.Rivals.Count > n) s.Rivals.RemoveRange(n, s.Rivals.Count - n); if (g.Rescue >= 0) Mark(HudState.MarkKind.Prize, g.LandX, w.Island.HeightAt(g.LandX, g.LandZ) + 5, g.LandZ, "deepmaw", "Helicopter  ");
+        int at = p.Under > 0 ? -1 : g.InReach(); f.Use = at < 0 ? "" : Words.Of(g.Spots[at].Kind); f.Stamina = p.Stamina; f.Winded = p.Winded > 0; f.Flares = p.Flares; f.Crouch = p.WantCrouch; f.Sprint = p.WantSprint && p.Speed > 5; f.Dive = p.DiveWait > 0; f.Under = p.Under;
+        while (heard < g.Notices.Count && notice <= 0.8) { var q = g.Notices[heard++]; var (big, small) = Words.Of(q.What, q.Who >= 0 && q.Who < w.Monsters.Count ? w.Monsters[q.Who] : null); if (big.Length > 0 && g.Elapsed - q.At < 5) { say = big; saySub = small; notice = 3; } }
+        notice -= dt; s.Notice = notice > 0 ? say : ""; s.NoticeSub = notice > 0 ? saySub : ""; var c = ui.Hud.Coach.Did; c.Walked += (p.Moved - walked) / 2; walked = p.Moved; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, foot.Yaw)); yaw0 = foot.Yaw;
+    }
+    void Ended()
+    {
+        var g = foot.Game; if (Main.Arg("shot") == null) foot.ProcessMode = ProcessModeEnum.Disabled; var (title, line) = Words.End(g); float t = MathF.Min(g.Elapsed, g.Setup.Length); bool won = g.Ending == Ending.Won; var r = new EndResult { Won = won, Title = title, Line = line, Big = new[] { (g.Rescue >= 0 ? "Survived, all of it" : $"Survived, of {Time(g.Setup.Length)}", Time(t)), ("Times chased", $"{g.Chases}"), ("Closest they came", UiSettings.Length(MathF.Max(0, g.Nearest))) } };
+        foreach (var q in Core.Modes.Stars.Of(g)) { if (q.Done) r.Stars++; r.Goals.Add((Words.Of(q.Goal), q.Done)); } Core.Monster big = null; foreach (var h in g.Hunters) if (big == null || h.M.PeakR > big.PeakR) big = h.M;
+        r.More.Add(("Distance on foot", UiSettings.Length(foot.Walked))); r.More.Add(("Chases shaken off", $"{g.Shaken}")); r.More.Add(("Biggest monster", $"{Words.Name(big.Species)}, {UiSettings.Length(big.PeakR * Growth.ModelHeight)}")); r.More.Add(("Alarms, flares, manholes", $"{g.Alarms}, {g.FlaresThrown}, {g.Lids}")); ui.ShowEnd(r);
+    }
     void Mark(HudState.MarkKind kind, float x, float y, float z, string who, string text)
     {
-        var at = new Vector3(x, y, z); var size = GetViewport().GetVisibleRect().Size; bool behind = cam.IsPositionBehind(at); var q = behind ? Vector2.Zero : cam.UnprojectPosition(at) / size; bool off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1; var l = cam.GlobalTransform.AffineInverse() * at;
-        float dx = x - game.Player.X, dz = z - game.Player.Z; ui.Hud.S.Marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = off, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = who, Text = text + UiSettings.Length(Mathf.Sqrt(dx * dx + dz * dz)) });
+        var cam = foot != null ? foot.Eye : this.cam; var at = new Vector3(x, y, z); var size = GetViewport().GetVisibleRect().Size; bool behind = cam.IsPositionBehind(at); var q = behind ? Vector2.Zero : cam.UnprojectPosition(at) / size; bool off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1; var l = cam.GlobalTransform.AffineInverse() * at;
+        float dx = x - (foot?.Game.Person.X ?? game.Player.X), dz = z - (foot?.Game.Person.Z ?? game.Player.Z); ui.Hud.S.Marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = off, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = who, Text = text + UiSettings.Length(Mathf.Sqrt(dx * dx + dz * dz)) });
     }
-    /// <summary>The best score of a mode, kept in user://best.cfg.</summary>
-    static bool Best(string mode, double score) { var c = new ConfigFile(); c.Load("user://best.cfg"); if (score <= c.GetValue("best", mode, 0.0).AsDouble()) return false; c.SetValue("best", mode, score); c.Save("user://best.cfg"); return true; }
     static string PowerName(Power p) => p switch { Power.Atomic => "Atomic Breath", Power.Dash => "Dash", Power.Stomp => "Stomp", Power.Sweep => "Tail Sweep", _ => "Heat Ray" };
 
     void Finish()
     {
         var w = game.World; var M = w.Match; var p = game.Player; if (Main.Arg("shot") == null) game.ProcessMode = ProcessModeEnum.Disabled; var (title, line) = Words.End(M); var r = new EndResult { Won = M.Ending != Ending.Lost, Title = title, Line = line, HeightM = Growth.ModelHeight * p.PeakR, Eaten = p.Eaten, Time = Time(M.Elapsed) };
-        foreach (var t in Core.Modes.Stars.Of(M)) { if (t.Done) r.Stars++; r.Goals.Add((Words.Of(t.Goal), t.Done)); } if (M.Minds.Count > 0) { r.More.Add(("Rivals swallowed", $"{M.Kills[p.Id]} of {M.Minds.Count}")); r.More.Add(("Times you fell", $"{M.Falls[p.Id]}")); } if (M.Happenings is { Offered: > 0 } h) r.More.Add(("Events won", $"{h.Won}")); if (p.Frenzy is { Score: > 0 } z) { r.Score = $"{z.Score:N0}"; r.Best = Main.Arg("shot") == null && Main.Arg("uishot") == null && Best(M.Setup.Kind.ToString(), z.Score); if (z.BestMult > 1) r.More.Add(("Best frenzy", $"\u00d7{z.BestMult}")); } ui.ShowEnd(r);
+        var news = Progress.Keep.Finish(M); foreach (var t in Core.Modes.Stars.Of(M)) { if (t.Done) r.Stars++; r.Goals.Add((Words.Of(t.Goal), t.Done)); } if (M.Minds.Count > 0) { r.More.Add(("Rivals swallowed", $"{M.Kills[p.Id]} of {M.Minds.Count}")); r.More.Add(("Times you fell", $"{M.Falls[p.Id]}")); } if (M.Happenings is { Offered: > 0 } h) r.More.Add(("Events won", $"{h.Won}")); if (p.Frenzy is { Score: > 0 } z) { r.Score = $"{z.Score:N0}"; r.Best = news.Exists(q => q.Gain == Core.Progress.Gain.BestScore); if (z.BestMult > 1) r.More.Add(("Best frenzy", $"\u00d7{z.BestMult}")); } ui.ShowEnd(r);
     }
     async void Shot(string file)
     {
-        float after = Main.ArgF("after", 4); async System.Threading.Tasks.Task Wait(int k) { for (int i = 0; i < k; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } for (int i = 0; i < 2000 && (game == null ? i < 20 : game.World.Time < after); i++) await Wait(1);
-        if (Main.Arg("paused") != null) { ui.SetPaused(true); await Wait(4); } if (Main.Arg("end") != null) { if (game.World.Match != null) Finish(); await Wait(6); }
+        float after = Main.ArgF("after", 4); async System.Threading.Tasks.Task Wait(int k) { for (int i = 0; i < k; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } for (int i = 0; i < 2000 && (game == null && foot == null ? i < 20 : (foot?.World ?? game.World).Time < after); i++) await Wait(1);
+        if (Main.Arg("paused") != null) { ui.SetPaused(true); await Wait(4); } if (Main.Arg("end") != null) { if (foot != null) Ended(); else if (game.World.Match != null) Finish(); await Wait(6); }
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); GD.Print($"SHOT {file} R {game?.Player.R:F2} buses {AudioServer.BusCount}"); GetTree().Quit();
     }
 }

@@ -33,8 +33,8 @@ public partial class HudComic : Hud
     {
         float y = 0; foreach (var r in S.Rivals)
         {
-            var (word, col, icon) = Relation(r); float R = b.Size.X; Plate(b, new Rect2(24, y + 8, R - 56, 48)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); Bar(b, 40, y + 28, R - 122, 10, r.Health, true);
-            b.Say(UiSettings.Length(r.HeightM), R - 78, y + 53, 13, 900, Letters, 1); b.Say(word, 38, y + 53, 11, 800, Small && col.Luminance > 0.4f ? col.Darkened(0.55f) : col); var ic = new Vector2(R - 64, y + 54); b.Disc(ic, 13, Edge); b.Disc(ic, 10.5f, r.Truce || r.Dead ? new Color("c9b383") : col); b.Icon(icon, ic, 13, Edge); y += 80;
+            var (word, col, icon) = Relation(r); float R = b.Size.X; Plate(b, new Rect2(24, y + 8, R - 56, 48)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); if (r.Word.Length == 0) Bar(b, 40, y + 28, R - 122, 10, r.Health, true);
+            b.Say(UiSettings.Length(r.HeightM), R - 78, y + 53, 13, 900, Letters, 1); b.Say(word, 38, r.Word.Length > 0 ? y + 38 : y + 53, r.Word.Length > 0 ? 12 : 11, 800, Small && col.Luminance > 0.4f ? col.Darkened(0.55f) : col); var ic = new Vector2(R - 64, y + 54); b.Disc(ic, 13, Edge); b.Disc(ic, 10.5f, r.Truce || r.Dead ? new Color("c9b383") : col); b.Icon(icon, ic, 13, Edge); y += 80;
         }
     }
     protected override void DrawMap(Block b)

@@ -30,7 +30,7 @@ public sealed partial class Sea
     {
         float s = -island.Inland(x, z), open = Num.Smooth(4, 70, s), y = Tide;
         if (open > 0) for (int i = 0; i < Count; i++) y += open * A[i] * MathF.Cos(K[i] * (Dx[i] * x + Dz[i] * z) - W[i] * time + P[i]);
-        return s > 130 ? y : y + Breaker(s, Bend(x, z), time);
+        return s > 130 ? y : y + Breaker(s, Bend(x, z), time, Along(x, z));
     }
     /// <summary>The water that carries a body of this size: a big one lies across several waves and hardly feels the short ones.</summary>
     public float Under(float x, float z, float r, float time) => Height(x, z, time) / (1 + 0.03f * r * r);

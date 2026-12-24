@@ -60,3 +60,12 @@ Not reachable from here: kenney.nl, poly.pizza, sonniss.com. Claude's "3D Builds
 - If Godot says "VK_KHR_xlib_surface not found", or "switching to OpenGL", the pictures are NOT from the real renderer: run setup.sh again (it now installs Mesa's software card, apt package mesa-vulkan-drivers). Pictures must say "Vulkan ... Forward+".
 
 How it hangs together: `core/Sim/World.cs` holds everything of a match and steps at 60 Hz; add yours with `World.Systems.Add(ISystem)`. Bodies of the city: `World.Obstacles` (IObstacles). Things to eat: `Food` (arrays plus a grid). What happened: `World.Events`, read by the views, cleared each frame. `Monster.In` (Command) is all a player, a computer or a guest can do. `game/Main.cs` wires views; each view gets `Blend` to stand between two steps. The stand-ins to replace: LookStandIn (look), SeaView and shaders/sea_standin (sea), IslandView, FoodView, Scatter (city, street), KaijuView (kaiju). Keep their constructor shape or change Main.cs in one line and say so.
+
+## The town in the game (core lane, 2026-12-24)
+- `Populate.Town(world)` (core/World/Populate.cs) fills a match with the real town; `Scatter.Fill` is the old stand-in and stays only for Survival and the online scene.
+- `core/City/Town.cs`: the plan. `World.Town.Buildings[i]` (place, size, Shape, Skin, Seed, Down), `Near(x, z, r, span)` = houses near a point without garbage, `Paved`, `Meadow` (may grass stand here), `Solid / Blocks / House` (= Modes.ICover), walls and roofs for every body (World.Obstacles). Storeys are 3.5 m high, windows every 2.5 to 3.4 m.
+- `core/City/TownFall.cs`: stop-gap, a house up to 1.25 R comes down whole and feeds a little (EventKind.Break, Target = house). The buildings lane replaces it. `TownView.Show(house, false)` hides one house so that somebody else can draw it.
+- `core/Street/Crowd.cs`: 2400 people and 260 cars as entries of World.Food. 0.2 ms a step, no garbage.
+- `game/World/Stage.cs`: everything of the world that is not a kaiju, the sea or the interface. Main makes one. `game/Look/Levels.cs`: graphics levels as data, `Levels.Set("low" .. "ultra")` at any moment.
+- `Main`: `--at=x,z --yaw= --pitch= --quality= --play=seconds` for tests. A plain start draws everything once at every level behind a dark sheet.
+- The game for Windows: `bash tools/port/game.sh`.

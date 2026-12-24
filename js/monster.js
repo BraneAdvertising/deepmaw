@@ -431,7 +431,7 @@ export class Monster {
         let got = 0, gx = 0, gy = 0, gz = 0, ng = 0;
         for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
           const px = b.x0 + (i + 0.5) * bs, py = b.baseY + (j + 0.5) * bs, pz = b.z0 + (k + 0.5) * bs;
-          const dx = px - cx, dy = py - cy, dz = pz - cz, rd = Math.sqrt(dx * dx + dy * dy + dz * dz), rq = rd <= rz ? rz + 0.3 * bs : rz - 0.5 * bs; /* a block is taken when its middle is in reach, as ever; its far corners stay, and of the next blocks what lies well inside goes: a round hole */ if (rd > (L ? rz + 0.57 * bs : rz)) continue;
+          const dx = px - cx, dy = py - cy, dz = pz - cz, rd = Math.sqrt(dx * dx + dy * dy + dz * dz), rq = rd <= rz ? rz + 0.3 * bs : rz - 0.3 * bs; /* a block is taken when its middle is in reach, as ever; its far corners stay, and of the next blocks what lies well inside goes: a round hole */ if (rd > (L ? rz + 0.57 * bs : rz)) continue;
           const n = b.eatBlock(i, j, k, L, null, cx, cy, cz, rq); if (!n) continue;
           got += n; ng++; gx += px; gy += py; gz += pz;
           const x0 = i * s, y0 = j * s, z0 = k * s;

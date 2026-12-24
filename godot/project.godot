@@ -35,6 +35,30 @@ project/assembly_name="DEEPMAW"
 
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+
+sea_time={
+"type": "float",
+"value": 0.0
+}
+sea_gale={
+"type": "float",
+"value": 0.0
+}
+sea_sun={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 1)
+}
+sea_tint={
+"type": "vec4",
+"value": Vector4(0.02, 0.19, 0.2, 48)
+}
+
 [rendering]
 
 occlusion_culling/use_occlusion_culling=true
+textures/vram_compression/import_s3tc_bptc=true
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/16_bits=true
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
