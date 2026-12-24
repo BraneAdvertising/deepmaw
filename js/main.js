@@ -10,7 +10,7 @@ import * as DEV from './device.js'; // namespace import: device.js is owned by t
 import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
-import { Net, connect, newCode, cleanCode } from './net.js';
+import { Net, connect, newCode, cleanCode, unhook as netUnhook } from './net.js';
 import { MenuDeep } from './menu_deep.js';   /* the title screen's backdrop: DEEPMAW under its own sea */
 import { installCheats } from './cheats.js';   /* beta: cheat panel in the pause menu */   /* the Units setting */
 
@@ -50,7 +50,7 @@ const deep = new MenuDeep(game); window.__dmDeep = deep;
 game.stepAttract = (dt) => { if (deep.grp && deep.step(dt)) return; Game.prototype.stepAttract.call(game, dt); };
 let attractCfg = null, busy = false, firstStart = true;
 const save = () => store.set('dm_settings', settings);
-if (params.get('hud') === 'b') document.body.classList.add('hudb');   /* a proposal to look at, docs/UI.md */
+if (params.get('hud') !== 'a') document.body.classList.add('hudb');   /* the quiet dark HUD, like the menus (docs/UI.md); ?hud=a shows the old one */
 
 function progress(p, t) { $('l-bar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; if (t) $('l-txt').textContent = t; }
 function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold RAY to') : inText(t); } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
@@ -82,7 +82,7 @@ async function startGame(cfg) {
   try { await game.build(cfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; busy = false; return; }
   if (cfg.net && net) { net.attach(game); const ok = await netWaitStart(); if (!ok) { busy = false; toMenu(); return; } }
   $('p-restart').classList.toggle('hidden', !!cfg.net);
-  game.begin(); if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
+  if (game.qNote) game.qNote(); game.begin(); if (cfg.net && net) net.begin(); game.firstFrames(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
 }
 $('m-start').addEventListener('click', () => { if (menu.mode === 'online') return netStart(); startGame(menu.cfg()); });
 
@@ -138,7 +138,7 @@ function netWaitStart() {
   });
 }
 function netAfterMatch() {
-  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
+  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; netUnhook(game); if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
 }
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
 const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch });   /* every setting, the pause menu's pages, keys, the size of the interface */

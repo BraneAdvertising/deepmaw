@@ -58,7 +58,7 @@ function callBuf(c) {
   let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= 0.7 / (pk || 1); return b;
 }
 
-const TITLE_B = typeof location !== 'undefined' && /[?&]title=b\b/.test(location.search);   /* a proposal to look at: more light on the monster (docs/UI.md) */
+const TITLE_B = typeof location !== 'undefined' && !/[?&]title=a\b/.test(location.search);   /* light on the monster (docs/UI.md); ?title=a shows the old one */
 export class MenuDeep {
   constructor(g) {
     this.g = g; this.on = false; this.tok = 0; this.idle = 0; this.t = 0; this.surging = 0; this.grp = null; this.saved = null; this.uv = null; this.callT = 9;

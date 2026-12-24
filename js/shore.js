@@ -64,6 +64,8 @@ const f6 = (v) => v.toFixed(6);
 export const swK = (gale) => 0.13 + 1.55 * gale;
 const SW_IN = 35, SW_OUT = 170;
 export const SURF_GLSL = `
+/* the light on foam: white throws back light of every colour, so it takes only part of the cast of a red sky; under storm clouds it is the brightest thing there is */
+vec3 sfWhite(vec3 c, float gale){ return mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.5 + 0.4*min(gale, 1.))*(1. + 0.5*min(gale, 1.)); }
 /* height and slope of the long swell, for a height of 1 */
 vec3 swell2(vec2 p){ vec3 o = vec3(0.); float f, s;
 ${SW2.map((w) => ` f = dot(p, vec2(${f6(w.x)}, ${f6(w.z)})) - uTime*${f6(w.w)} + ${f6(w.p)}; s = sin(f); o += ${f6(w.a)}*vec3(s + 0.32*s*s - 0.16, (1. + 0.64*s)*cos(f)*vec2(${f6(w.x)}, ${f6(w.z)}));`).join('\n')} return o; }
@@ -152,7 +154,7 @@ void main(){
     vec3 a1 = mix(uShallow, vec3(dot(uShallow, W)), 0.42)*0.55, a2 = mix(uDeep, vec3(dot(uDeep, W)), 0.28)*vec3(0.95, 1.05, 0.85), a3 = mix(uShallow, uDeep, 0.78); a3 = mix(a3, vec3(dot(a3, W)), 0.3)*vec3(0.75, 0.82, 0.68);
     vB = mix(mix(a1, a3, smoothstep(0.4, 5., dep)), a2, smoothstep(3., 20., dep)) + vec3(0.05, 0.035, 0.012)*tb*lit; float bk = max(dot(-V.xz, L.xz)/max(length(V.xz)*length(L.xz), 1e-3), 0.), th = smoothstep(0.25, 0.95, vF.x)*smoothstep(0.02, 0.35, abs(vF.w))*(1. - 0.75*vF.y);
     vB += mix(uShallow, vec3(0.25, 0.75, 0.55), 0.4)*(th*(0.14 + 0.6*bk*bk) + (0.13 + 1.55*uSfB.w)*swIn(C.s)*0.10*smoothstep(0.1, 1., s2.x)*(0.3 + 1.6*bk*bk))*day*dot(lit, vec3(0.4));
-    vG = vec4(exp(-dep*(1.05 + 9.*z*z)*(0.5 + 1.1*tb)), 1. - exp(-pow(D*uFogDen, 2.)), 1. - exp(-pow(D/(4600. - 3300.*min(uGale, 1.)), 1.7)), 6.44*pow(h0*1.25 + 1e-4, 0.8)); vL = max((am*0.82 + sE*0.30*smoothstep(-0.2, 0.9, L.y)), mix(uSkyHor, uSkyTop, 0.9)*1.0); vE.w = sfWarp(psi)/uSfA.y;
+    vG = vec4(exp(-dep*(1.05 + 9.*z*z)*(0.5 + 1.1*tb)), 1. - exp(-pow(D*uFogDen, 2.)), 1. - exp(-pow(D/(4600. - 3300.*min(uGale, 1.)), 1.7)), 6.44*pow(h0*1.25 + 1e-4, 0.8)); vL = sfWhite(max((am*0.82 + sE*0.30*smoothstep(-0.2, 0.9, L.y)), mix(uSkyHor, uSkyTop, 0.9 - 0.75*min(uSfB.w, 1.)) /* clouds are as bright overhead as at the horizon */), uSfB.w)*(1. + 2.2*uNight*min(uSfB.w, 1.)); vE.w = sfWarp(psi)/uSfA.y;
     /* slopes that are smooth over a cell of the fan: the long swell and the longest ripple */
     vec4 q = textureLod(uRipT, mat2(0.94, 0.34, -0.34, 0.94)*p/29. + vec2(-0.075, 0.02)*uTime, max(log2(cell*8.8), 0.)); vD.zw = s2.yz*(0.13 + 1.55*uSfB.w)*swIn(C.s) + vec2(0.94*q.x + 0.34*q.y, -0.34*q.x + 0.94*q.y)*0.06*(1. + 0.55*uSfB.w)*smoothstep(0.05, 1.6, dep); }
 #endif
@@ -289,7 +291,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
     for (int i = 0; i < 2; i++) {   /* the wave that is breaking here now, and what the one before it left */
       float jj = floor(S.u + 0.5 - float(i)), x = S.u - jj; if (x < -0.12) continue; vec4 wv = sfWv(jj, C.l); float d = max(-th, 0.) + ${D0}, H = h0*wv.x*C.w*pow(2./d, 0.22), k = H/(0.8*d + 0.1*H), pf = wv.y, br = smoothstep(0.84 + 0.22*pf, 1.1 + 0.2*pf, k)*smoothstep(-0.5, 0.6, C.s)*(1. - smoothstep(80., 185., C.s)); if (br <= 0.) continue;
       float age = max(x, 0.)*uSfA.y, c = x < 0. ? smoothstep(-0.085, -0.02, x) : mix(exp(-age/1.1), exp(-age/5.5)*0.62, smoothstep(0., 1.6, age)); vec4 r = sfTb(int(jj)*19 + 5); vec2 q = vec2(lm, C.s + 0.5*age*exp(-age*0.3) - drift) + r.xy*37.; float st = smoothstep(1., 5., age);
-      vec2 f = foamCut(vec2(q.x, q.y*mix(1., 0.7, st)), 3.4, clamp(br*c*1.08, 0., 1.), st*0.3, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
+      vec2 f = foamCut(vec2(q.x, q.y*mix(1., 0.7, st)), 3.4, clamp(br*c*(1.08 + 0.45*gale), 0., 1.), st*0.3, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
     if (beach) {   /* the sheet on the sand: a white lip, lace behind it, threads as it drains */
       float e = C.s - o.x, lip = exp(-max(e, 0.)/(0.05 + 0.32*h0))*(0.3 + 0.7*o.y), lace = (0.16 + 0.5*o.y)*exp(-max(e, 0.)/(0.5 + 2.4*X))*smoothstep(4. + X, 0.5, C.s)*(0.55 + 0.9*o.z); vec2 r = sfTb(int(o.w)*19 + 5).xy*37.; float st = 1. - o.y;
       vec2 f = foamCut(vec2(lm, (C.s - o.x)*mix(1., 0.6, st)) + r, 1.7, clamp(max(lip*1.05, lace), 0., 1.), st*0.4, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
@@ -300,7 +302,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   float wc = (R1.z + R2.z)*2.1 + R3.z*3.5 + s2w.x*gale*si*0.75; wc = smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, wc)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale); if (wc > 0.01) { vec2 f = foamCut(p, 9.3, wc*0.9, 0.2, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (tF > 0.01) { vec2 f = foamCut(p + vec2(t*0.05, 0.), clamp(uTB.w*0.9, 0.5, 30.), clamp(tF*0.9 - 0.06, 0., 0.97), 0., vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (bF > 0.01) { vec2 f = foamCut(p, 21., clamp(bF, 0., 1.), 0., vec4(0.)); cF = max(cF, f.x); }
-  float fs = clamp(dot(normalize(N + vec3(0., 0.35, 0.)), L), 0., 1.); vec3 foamC = (amb*(0.5 + 0.35*abs(N.y)) + sunE*0.30*fs)*(0.42 + 0.62*rel)*vec3(0.97, 1., 1.0); if (cF > 0.02) foamC = max(foamC, skyAt(normalize(N + vec3(0., 0.6, 0.)), 0.8)*(0.62 + 0.42*rel)); /* never darker than the light of the whole sky on something white */ float fa = cF*(0.8 + 0.2*rel)*ed;
+  float fs = clamp(dot(normalize(N + vec3(0., 0.35, 0.)), L), 0., 1.); vec3 foamC = (amb*(0.5 + 0.35*abs(N.y)) + sunE*0.30*fs)*(0.42 + 0.62*rel + 0.22*gale*(1. - rel))*vec3(0.97, 1., 1.0); if (cF > 0.02) foamC = max(foamC, skyAt(normalize(N + vec3(0., 0.6, 0.)), 0.8)*(0.62 + 0.42*rel)); /* never darker than the light of the whole sky on something white */ foamC = sfWhite(foamC, gale); float fa = cF*(0.8 + 0.2*rel)*ed;
   vec3 c = (1. - F)*(body*(1. - T) + add*T) + F*sky + sun*(1. - 0.8*fa); float a = 1. - (1. - F)*T;
   if (near) a = 1. - (1. - a)*(1. - mix(0.46, 0.2, smoothstep(0.02, 1.2, dep)));   /* sand under water is as dark as wet sand */
   c = mix(c, foamC, fa); a = mix(a, 1., fa*0.96);
@@ -324,13 +326,13 @@ vec4 plainSea(vec3 V, vec2 tN, float tF, float tD, vec2 bN, float bF){
   vec2 sl = (R.xy*(1. + 0.8*vF.y) + tN*0.55 + bN + vD.zw + vE.xy*vF.w)*mix(0.15, 1., film)*uSfA.w; vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float nv = max(dot(N, V), 0.04), vr = R.w + 0.0015, m = 1. - nv, m2 = m*m, F = 0.02 + 0.98*m2*m2*m/(1. + 9.*sqrt(vr));
   vec3 sky = mix(uSkyHor, uSkyTop, sqrt(clamp(2.*nv*N.y - V.y + 0.3*sqrt(vr), 0., 1.))), H = normalize(V + normalize(vSun)); vec2 zs = -H.xz/max(H.y, 0.05) - sl; float sp = exp(-dot(zs, zs)/(vr + 0.0004))*(0.02 + 0.3*pow(1. - max(dot(V, H), 0.), 4.))/((vr + 0.0004)*nv); vec3 sun = uSunCol*min(sp*(uNight > 0.5 ? 0.05 : 0.16), 2.2);
   /* foam: the wave that breaks here, what the one before it left, the sheet on the sand, white caps, wakes: one cover, one look */
-  if (s < 110. && s > -0.5 && w > 0.) { float x = vU - floor(vU + 0.5), age = max(x, 0.)*uSfA.y; if (vF.y > 0.01) cv = max(cv, film*1.05*vF.y*(x < 0. ? smoothstep(-0.085, -0.02, x) : mix(exp(-age/1.1), 0.62*exp(-age/5.5), min(age/1.6, 1.))));
+  if (s < 110. && s > -0.5 && w > 0.) { float x = vU - floor(vU + 0.5), age = max(x, 0.)*uSfA.y; if (vF.y > 0.01) cv = max(cv, film*(1.05 + 0.45*gale)*vF.y*(x < 0. ? smoothstep(-0.085, -0.02, x) : mix(exp(-age/1.1), 0.62*exp(-age/5.5), min(age/1.6, 1.))));
     if (s < 60.) { float d = max(-vGr, 0.) + ${D0}, H1 = h0*sfWv(floor(vU + 0.5) - 1., vC.y).x*w*pow(2./d, 0.22), g2 = x*uSfA.y + uSfA.y; cv = max(cv, film*smoothstep(-0.5, 0.6, s)*smoothstep(0.84, 1.1, H1/(0.8*d + 0.1*H1))*0.62*exp(-g2/5.5)); } }
   if (gale > 0.05) cv = max(cv, 0.9*smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, R3.z*4.5 + vE.z*gale*0.9)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale));
   vec2 fm = vec2(0.); float tc = film*max(tF*0.9 - 0.06 /* a trace of it would only be a grid of specks */, bF);   /* nothing of it on sand the water has left */ if (tc > cv) fm = foamCut(p, clamp(uTB.w*0.9, 0.5, 30.), min(tc, 0.97), 0.1, vec4(0.)); /* a giant's wake has a giant's foam */ else if (cv > 0.01) fm = foamCut(vec2(vC.y*uSfB.z*1.9 + uTime*0.06, s - (beach ? 0.75*max(fr, -X) : 0.)), 3.0, min(cv, 0.97), 0.12, vec4(0.)); float fa = fm.x*(0.8 + 0.2*fm.y);
   float T = vG.x; vec3 cw = (1. - F)*vB*(1. - 0.25*tD)*(1. - T) + F*sky + sun; float aw = 1. - (1. - F)*T*mix(0.46, 0.2, min(dep*0.83, 1.));
   if (film < 0.999) { float g = wet*mix(0.12, 1., fresh); if (wet < 0.01) discard; cw = mix((sky*F + sun*0.6)*g, cw, film); aw = mix(1. - (1. - 0.46*wet)*(1. - F*g), aw, film); }
-  cw = mix(cw, vL*(0.42 + 0.62*fm.y), fa); aw = mix(aw, 1., fa*0.96); cw = mix(cw, uFogCol*aw, vG.y); return vec4(mix(cw, uSkyHor*aw, vG.z), aw); }
+  cw = mix(cw, vL*(0.42 + 0.62*fm.y + 0.22*gale*(1. - fm.y)), fa); aw = mix(aw, 1., fa*0.96); cw = mix(cw, uFogCol*aw, vG.y); return vec4(mix(cw, uSkyHor*aw, vG.z), aw); }
 #endif
 `;
 
