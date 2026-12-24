@@ -11,7 +11,9 @@ function glb(file, list) {
   const bufs = [], views = [], acc = [], meshes = [], nodes = []; let at = 0;
   const put = (arr, comp, type, target, extra = {}) => { const b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - (b.length % 4)) % 4; views.push({ buffer: 0, byteOffset: at, byteLength: b.length, target }); bufs.push(b, Buffer.alloc(pad)); at += b.length + pad; const n = type === 'SCALAR' ? 1 : type === 'VEC3' ? 3 : 4; acc.push({ bufferView: views.length - 1, componentType: comp, count: arr.length / n, type, ...extra }); return acc.length - 1; };
   for (const [name, g] of list) {
-    const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = P.count, seen = new Map(), idx = [], keep = [], order = g.index ? [...g.index.array] : [...Array(n).keys()];
+    const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = P.count, seen = new Map(), idx = [], keep = [], all = g.index ? [...g.index.array] : [...Array(n).keys()], X = g.attributes.aFx;
+    /* people carry a phone (0.405) and an umbrella (0.415) that the web's shader folds away: left out */
+    const away = (i) => X && [0, 1, 2, 3].some((e) => { const v = X.array[i * 4 + e]; return Math.abs(v - 0.415) < 0.002 || Math.abs(v - 0.405) < 0.002; }), order = []; for (let q = 0; q < all.length; q += 3) if (!away(all[q])) order.push(all[q], all[q + 1], all[q + 2]);
     for (const i of order) { const k = [0, 1, 2].map((e) => P.array[i * 3 + e].toFixed(5) + ',' + N.array[i * 3 + e].toFixed(3) + ',' + C.array[i * C.itemSize + e].toFixed(4)).join(); let j = seen.get(k); if (j === undefined) { j = keep.length; seen.set(k, j); keep.push(i); } idx.push(j); }
     const p = new Float32Array(keep.length * 3), q = new Float32Array(keep.length * 3), c = new Uint8Array(keep.length * 4), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     keep.forEach((i, j) => { for (let e = 0; e < 3; e++) { const v = P.array[i * 3 + e]; p[j * 3 + e] = v; lo[e] = Math.min(lo[e], p[j * 3 + e]); hi[e] = Math.max(hi[e], p[j * 3 + e]); q[j * 3 + e] = N.array[i * 3 + e]; c[j * 4 + e] = srgb(C.array[i * C.itemSize + e]); } c[j * 4 + 3] = 255; });
@@ -23,5 +25,6 @@ function glb(file, list) {
 }
 const SHORE = 'krill shrimp hopper cap periwinkle cockle minnow mussel pebble urchin hermit seastar can sardine kelp straw bottle flipflop tang bucket beachball fish fish2 crab jelly tuna sandcastle dog barrel bin cone crate person0 person1 person2 person3 person4 person5 umbrella lounger surfboard'.split(' ');
 const out = new URL('../../godot/assets/story/', import.meta.url).pathname; glb(out + 'shore.glb', SHORE.map((k) => [k, K.KINDS[k].geo]));
+const TOWN = 'cop personB0 personB1 personB2 personB3 personB4 personB5 car carS taxi van police hydrant mailbox bench newsrack dumpster lamp trafficlight busstop litter'.split(' '); glb(out + 'town.glb', TOWN.map((k) => [k, K.KINDS[k].geo]));
 const R = await import(root + 'js/story_reel.js'); glb(out + 'reel.glb', [['warship', R.warship()], ['tower', R.tower()], ['launch', R.launch()]]);
-for (const n of SHORE) { const k = K.KINDS[n]; console.log(`${n} size ${k.size.toFixed(4)} mul ${k.massMul} dims ${k.dims.map((v) => v.toFixed(3))} speed ${k.speed || 0} ai ${k.ai} cat ${k.cat} yoff ${k.yoff || 0} tint ${(k.tint || []).length}`); }
+for (const n of [...SHORE, ...TOWN]) { const k = K.KINDS[n]; console.log(`${n} size ${k.size.toFixed(4)} mul ${k.massMul} dims ${k.dims.map((v) => v.toFixed(3))} speed ${k.speed || 0} ai ${k.ai} cat ${k.cat} yoff ${k.yoff || 0} tint ${(k.tint || []).length}`); }

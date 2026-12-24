@@ -47,6 +47,8 @@ public sealed class Food
     }
     /// <summary>Moves a thing; only touches the grid when it changes cell.</summary>
     public void Move(int i, float x, float y, float z, float yaw) { X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; int c = Size[i] >= Large ? LargeAt(x, z) : CellAt(x, z); if (c != cellOf[i]) { Unlink(i); Link(i, c); } }
+    /// <summary>Online guest: it seemed eaten, but the host says it is not.</summary>
+    public void Revive(int i) { if (Alive[i]) return; Alive[i] = true; Link(i, Size[i] >= Large ? LargeAt(X[i], Z[i]) : CellAt(X[i], Z[i])); }
     public void Remove(int i) { if (!Alive[i]) return; Alive[i] = false; Unlink(i); }
 
     /// <summary>Radius of what a body bumps into: a trunk, a rock. 0: nothing in the way (bushes, saplings, a tree that lies).</summary>
