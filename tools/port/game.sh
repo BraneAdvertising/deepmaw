@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "
 "$GODOT" --headless --path . --import >out/import.log 2>&1
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log" | sort -u | head -8 | grep .; then echo "FAILED: $P"; exit 1; fi; done
 for P in windows linux; do cp speedtest/LICENCES.txt "$B/$P/"; sed -i 's/DEEPMAW Speed Test/DEEPMAW/' "$B/$P/LICENCES.txt"; done
+printf 'start "" "%%~dp0DEEPMAW.exe" -- --speedtest\r\n' > "$B/windows/DEEPMAW speed test.bat"   # the real game measures itself (game/Look/SpeedTest.cs)
 cd "$B/windows"; python3 -I - "$B" <<'P'
 import sys,os,zipfile
 z=zipfile.ZipFile(os.path.join(sys.argv[1],'DEEPMAW-windows.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9)
