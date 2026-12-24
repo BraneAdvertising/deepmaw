@@ -4,6 +4,7 @@
 //                        food, shared among more of them (mk on a spawn); the street things weigh next to nothing (kindsStreet.js).
 //   StreetLife           one per Entities: the soft dark under things that stand on the ground, grass on the lawns near the hero, pigeons, steam from the manholes. All instanced, no allocation in play.
 import { placeCity } from './places.js';
+import { Grass } from './meadow.js';
 import * as THREE from 'three';
 import { RNG, TAU, hash3 } from './util.js';
 import { LO, fxc, frondFx, PROP_FX } from './model_fx.js';
@@ -75,12 +76,14 @@ function lawnAt(C, x, z) {
   if (b.kind === 'park') return Math.abs(X) < 2.1 || Math.abs(Z) < 2.1 ? 0 : 1; if (b.kind !== 'houses' && b.kind !== 'apartments') return 0;
   if (b.paved) for (const p of b.paved) if (x > p[0] && x < p[2] && z > p[1] && z < p[3]) return 0; for (const q of C.nearBuildings(x, z, 0.1, _nb)) if (x > q.x0 - 0.05 && x < q.x1 + 0.05 && z > q.z0 - 0.05 && z < q.z1 + 0.05) return 0; return 1;
 }
+/** far tussocks stay off the lawns */
+const parkAt = () => false;
 /** height of the open meadow at (x, z), or -1: outside the blocks and their streets, above the beach, not on rock */
 function meadowAt(C, x, z) { const i = Math.round(x / 80), j = Math.round(z / 80); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const b = C.blocks.get(C.bkey(i + a, j + c)); if (b && Math.abs(x - b.cx) < 48 && Math.abs(z - b.cz) < 48) return -1; } const W = C.world, h = W.heightAt(x, z); if (h < 2.5 || h > 36) return -1; const u = W.heightAt(x + 1.5, z) - h, v = W.heightAt(x, z + 1.5) - h; return u * u + v * v > 0.7 ? -1 : h; }
 const _nb = [], _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
 // ------------------------------------------------------------------ near the hero
-const GN = 56, GC = 0.44, BLOBS = 420, BIRDS = 110;
+const BLOBS = 420, BIRDS = 110;
 /** soft dark under a thing: [half length along the model's x, half width along z, strength]; by kind */
 const BLOB = {}; { const set = (ks, v) => { for (const k of ks.split(' ')) BLOB[k] = v; }; set('car carH taxi police carS pickup jeep', [2.35, 1.12, 0.8]); set('van ambulance', [2.9, 1.2, 0.8]); set('bus', [6.1, 1.5, 0.85]); set('truck', [5.1, 1.5, 0.85]); set('firetruck', [4.6, 1.5, 0.85]); set('bench', [1.05, 0.42, 0.55]); set('bin hydrant mailbox meter', [0.42, 0.42, 0.55]); set('kiosk', [2.0, 1.6, 0.6]); set('tree oak', [0.9, 0.9, 0.55]); set('treeS pine palm lamp trafficlight roadsign', [0.4, 0.4, 0.5]); set('planter cabinet2 newsrack fruit', [1.05, 0.6, 0.55]); set('bags cafeS cafeP', [0.8, 0.8, 0.4]); set('bikerack', [0.95, 1.2, 0.35]); set('adcolumn', [1.05, 1.05, 0.6]); set('dumpster', [1.5, 1.0, 0.65]); set('crate barrel', [0.8, 0.8, 0.55]); for (let i = 0; i < 6; i++) set(`person${i} personB${i}`, [0.36, 0.36, 0.5]); set('dog', [0.25, 0.4, 0.4]); }
 
@@ -92,16 +95,13 @@ export class StreetLife {
     this.tex = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
     this.bmat = new THREE.MeshBasicMaterial({ color: 0x05070a, map: this.tex, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); this.bgeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     this.blobs = new THREE.InstancedMesh(this.bgeo, this.bmat, BLOBS); this.blobs.frustumCulled = false; this.blobs.count = 0; this.blobs.renderOrder = 1; this.blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(this.blobs);
-    /* grass: one tuft of six blades of one triangle, two sided; the plant wind moves it (surf 7) */
-    { const m = new Model(); for (let i = 0; i < 6; i++) { const a = i * 2.4, r = 0.05 + (i % 3) * 0.07, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.15 + (i * 7 % 5) * 0.022, b = a + 0.9, w = 0.015, c = Math.cos(b) * w, s = Math.sin(b) * w, A = [x - c, 0, z - s], B = [x + c, 0, z + s], T = [x + Math.cos(a) * h * 0.4, h, z + Math.sin(a) * h * 0.4], n0 = m.n.length, c0 = m.c.length;
-        for (const F of [[A, B, T], [B, A, T]]) m.tri(F[0], F[1], F[2], 0x55663a, { fx: frondFx(0.3, 0.2) }); for (let q = 0; q < 6; q++) for (let e = 0; e < 3; e++) m.c[c0 + q * 3 + e] *= q % 3 === 2 ? 1.75 : 0.62; for (let j = n0; j < m.n.length; j += 3) { m.n[j] = 0; m.n[j + 1] = 1; m.n[j + 2] = 0; } } this.ggeo = m.geometry(); }
-    this.grass = new THREE.InstancedMesh(this.ggeo, ents.propMat, GN * GN); this.grass.frustumCulled = false; this.grass.visible = false; this.grass.receiveShadow = true; this.grass.castShadow = false; this.grass.renderOrder = PROP_ORDER; this.grass.setColorAt(0, _c.set(0xffffff)); this.gi = new Int32Array(GN * GN * 2).fill(1 << 30); this.gm = new Float32Array(GN * GN * 16); this.gc = new Float32Array(GN * GN * 3); this.gx = this.gz = 1 << 29; this.grass.count = 0; g.add(this.grass); this.gk = 0; this.gy = this.gyDone = 0;
+    this.grass = new Grass(g, ents.propMat, PROP_ORDER, (x, z, far, o) => { if (far ? parkAt(city, x, z) : lawnAt(city, x, z)) { o[0] = Y0 - 0.012; o[1] = 1; return true; } const h = meadowAt(city, x, z); if (h < 0) return false; o[0] = h - 0.03; o[1] = 2; return true; }, world);   /* NATURE: js/meadow.js */
     /* pigeons: forward +x, so that the swing about the model's x axis beats the wings */
     const bird = (fly) => { const m = new Model(), C = 0xffffff, T = fxc(1, 0), N0 = fxc(0, 0); m.sph(0.075, 0, fly ? 0 : 0.13, 0, C, { sx: 1.75, sy: 0.85, sz: 0.82, rz: fly ? 0 : 0.25, fx: T }, 7); m.sph(0.036, fly ? 0.14 : 0.11, fly ? 0.03 : 0.235, 0, 0x6a7a80, { fx: N0 }, 6); m.cone(0.012, 0.04, fly ? 0.185 : 0.155, fly ? 0.025 : 0.23, 0, 0x3a3432, 4, { rz: -Math.PI / 2, fx: N0 }); m.box(0.12, 0.012, 0.07, -0.16, fly ? 0 : 0.1, 0, 0x4a4e54, { rz: fly ? 0 : 0.25, fx: N0 }); if (!fly) { limb2(m, 0.05, 0.1); for (const s of [-1, 1]) { m.box(0.006, 0.07, 0.006, 0.01, 0.035, s * 0.025, 0xb0584a, { fx: N0 }); m.sph(0.06, -0.02, 0.145, s * 0.052, 0xb8bcc0, { sx: 1.7, sy: 0.7, sz: 0.3, rz: 0.22, fx: T }, 6); } } else for (const s of [-1, 1]) { const F = fxc(1, 0, s * 0.95, 0.03, s * 0.04), a = [0.07, 0.03, s * 0.04], b = [-0.06, 0.03, s * 0.04], c = [-0.09, 0.035, s * 0.33], d = [0.02, 0.035, s * 0.3]; m.quad(a, b, c, d, 0xc8ccd0, { fx: F }); m.quad(d, c, b, a, 0x9aa0a6, { fx: F }); } return m.geometry(); };
     const limb2 = (m, r, y) => m.cyl(r * 0.6, r * 0.8, 0.1, 0.09, y + 0.09, 0, 0x5a7068, 6, { rz: -0.35, open: true, fx: fxc(0, 0) });
     this.birdG = [bird(false), bird(true)]; this.birdM = this.birdG.map((q) => { const b = new THREE.InstancedMesh(q, ents.propMat, BIRDS); b.frustumCulled = false; b.count = 0; b.setColorAt(0, _c.set(0xffffff)); b.renderOrder = PROP_ORDER; b.receiveShadow = true; g.add(b); return b; }); this.birds = []; this.flock = new Set(); this.ventT = 0; this.stT = 0;
   }
-  dispose() { if (!this.on) return; const g = this.E.group; for (const m of [this.blobs, this.grass, ...this.birdM]) { g.remove(m); m.dispose(); } this.bgeo.dispose(); this.bmat.dispose(); this.tex.dispose(); this.ggeo.dispose(); for (const q of this.birdG) q.dispose(); this.on = false; }
+  dispose() { if (!this.on) return; const g = this.E.group; for (const m of [this.blobs, ...this.birdM]) { g.remove(m); m.dispose(); } this.grass.dispose(); this.bgeo.dispose(); this.bmat.dispose(); this.tex.dispose(); for (const q of this.birdG) q.dispose(); this.on = false; }
 
   // ---- pigeons and steam: one step
   update(dt, ctx) {
@@ -129,14 +129,7 @@ export class StreetLife {
     let n0 = 0, n1 = 0; for (const b of this.birds) { const f = b.st ? 1 : 0, D = this.birdM[f], i = f ? n1++ : n0++; _e.set(0, b.a, f ? 0.15 : b.w ? 0 : b.t % 0.9 < 0.4 ? -0.7 : 0); _q.setFromEuler(_e); _m.compose(_p.set(b.x, b.y, b.z), _q, _s.setScalar(b.s)); D.setMatrixAt(i, _m); D.setColorAt(i, _c.set(b.c)); }
     for (let f = 0; f < 2; f++) { const D = this.birdM[f], q = f ? n1 : n0; D.count = q; D.visible = q > 0; if (q) { D.instanceMatrix.needsUpdate = true; D.instanceColor.needsUpdate = true; } } this.stats.birds = n0 + n1;
     /* grass */
-    const G = this.E.game, P = G && G.player, W = this.grass; if (!P) return; const want = P.R < 5 && !(G.lvlState && G.lvlState.surf === 0) ? 1 : 0; if (!want) { W.visible = false; return; }
-    const cp = cam.position, dx = P.x - cp.x, dz = P.z - cp.z, d = Math.hypot(dx, dz) || 1, look = Math.min(9, 4 + d * 0.4), fx = cp.x + dx / d * look, fz = cp.z + dz / d * look, ix = Math.floor(fx / GC), iz = Math.floor(fz / GC);
-    if (ix !== this.gx || iz !== this.gz) { this.gx = ix; this.gz = iz; this.todo = GN; this.row = 0; }
-    if (this.todo > 0) { const A = this.gm, HN = GN >> 1; let ch = false; const t0 = performance.now();
-      while (this.todo > 0) { const j = iz - HN + this.row, mj = ((j % GN) + GN) % GN; for (let i = ix - HN; i < ix + HN; i++) { const mi = ((i % GN) + GN) % GN, k = mj * GN + mi; if (this.gi[k * 2] === i && this.gi[k * 2 + 1] === j) continue; this.gi[k * 2] = i; this.gi[k * 2 + 1] = j; const h1 = hash3(i, j, 1), h2 = hash3(i, j, 2), h3 = hash3(i, j, 5), x = (i + h1) * GC, z = (j + h2) * GC, o = k * 16; const lawn = lawnAt(this.city, x, z), my = lawn ? -1 : meadowAt(this.city, x, z), s = lawn ? 0.65 + 0.75 * h3 : my > 0 ? 0.8 + 1.1 * h3 * h3 : 0; const a = h1 * 6.28, c = Math.cos(a) * s * 1.25, q = Math.sin(a) * s * 1.25; A[o] = c; A[o + 1] = 0; A[o + 2] = -q; A[o + 3] = 0; A[o + 4] = 0; A[o + 5] = s; A[o + 6] = 0; A[o + 7] = 0; A[o + 8] = q; A[o + 9] = 0; A[o + 10] = c; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = my > 0 ? my - 0.03 : Y0 - 0.012; A[o + 14] = z; A[o + 15] = 1; const t = 0.72 + 0.4 * h3, u = 0.92 + 0.22 * h2, CA = this.gc; CA[k * 3] = t * u * (my > 0 ? 1.12 : 1); CA[k * 3 + 1] = t * (my > 0 ? 1.3 : 1); CA[k * 3 + 2] = t * 0.85; ch = true; }
-        this.row++; this.todo--; if (this.todo > 0 && performance.now() - t0 > 1.2) break; }
-      if (ch) { const DM = W.instanceMatrix.array, DC = W.instanceColor.array; let n = 0; for (let k = 0; k < GN * GN; k++) { if (!(A[k * 16 + 5] > 0)) continue; const o = n * 16, q = k * 16; for (let e = 0; e < 16; e++) DM[o + e] = A[q + e]; DC[n * 3] = this.gc[k * 3]; DC[n * 3 + 1] = this.gc[k * 3 + 1]; DC[n * 3 + 2] = this.gc[k * 3 + 2]; n++; }   /* only the tufts that stand on a lawn are drawn */
-        W.count = this.stats.grass = n; if (n) { const im = W.instanceMatrix, ic = W.instanceColor; im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; ic.clearUpdateRanges(); ic.addUpdateRange(0, n * 3); ic.needsUpdate = true; } } }
-    W.visible = this.stats.grass > 0;
+    const G = this.E.game, P = G && G.player, W = this.grass; if (!P) return; if (P.R > 8 || G.lvlState && G.lvlState.surf === 0) { W.hide(); this.stats.grass = 0; return; }
+    const cp = cam.position, dx = P.x - cp.x, dz = P.z - cp.z, d = Math.hypot(dx, dz) || 1, look = Math.min(9, 4 + d * 0.4); W.update(P.R, cp.x + dx / d * look, cp.z + dz / d * look, P.R < 2.2); this.stats.grass = W.n;
   }
 }

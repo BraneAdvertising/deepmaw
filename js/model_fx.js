@@ -182,7 +182,7 @@ uniform vec4 uDmWxP;
 ` + GRAIN + (LO ? '' : RUBBLE_FRAG + ROCK_GLSL);
 /* dmHt: relief height (model metres) of the grain or the plant pattern; dmPl: 1 on leaves and fronds (they pass light), dmOpen: 0 in the dark between leaf clumps .. 1 on a clump */
 const GRAIN_COL = LO ? '#include <color_fragment>' : `#include <color_fragment>
-float dmDirt = 0.0, dmG = 0.0, dmHt = 0.0, dmPl = 0.0, dmOpen = 1.0, dmFw = length( fwidth( vDmOP ) ); vec3 dmTw = dmTwig( vDmLf, dmCellOf( vDmSurf ) );
+float dmDirt = 0.0, dmG = 0.0, dmHt = 0.0, dmPl = 0.0, dmOpen = 1.0, dmFw = length( fwidth( vDmOP ) ); vec3 dmTw = vDmSurf > 17.5 ? vec3( 1.0, 0.08 + 0.46 * ( vDmLf.y + 1.0 ), 0.5 ) : dmTwig( vDmLf, dmCellOf( vDmSurf ) );
 if ( vDmSurf > 19.5 ) { vec3 dmP = texture2D( uDmPrint, vDmLf ).rgb; diffuseColor.rgb *= dmP; if ( vDmRoom < - 0.5 ) diffuseColor.rgb *= 0.8; }
 else if ( vDmSurf > 16.5 && vDmSurf < 17.5 ) {   /* NATURE: a boulder */
   #ifdef DM_WX
@@ -209,13 +209,14 @@ else if ( vDmSurf > 0.5 && vDmSurf < 2.5 ) {   /* car paint and glass: road dirt
     bool gone = r < hole || ( vDmLf.y > 1.5 && s2 < 0.18 * vDmLf.y );
     if ( gone ) { diffuseColor.rgb = vec3( 0.006 ); dmDirt = 1.0; } else { float mist = 0.55 * exp( - r * 9.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.62, 0.68, 0.7 ), max( 0.6 * ck, mist ) ); dmDirt = 0.8 * max( ck, mist ); } } }
 else if ( vDmSurf < 0.5 ) { dmG = dmGrain( vDmOP ); diffuseColor.rgb *= 1.0 + 0.62 * dmG; dmHt = dmG * 0.05; }
-else if ( vDmSurf > 7.5 ) { if ( dmTw.x < 0.5 ) discard; dmOpen = 0.45 + 0.55 * dmTw.y; dmPl = 1.0; diffuseColor.rgb *= mix( vec3( 0.62, 0.72, 0.8 ), vec3( 1.42, 1.3, 0.86 ), smoothstep( 0.15, 0.85, dmTw.y ) ); }   /* a leaf card */
+else if ( vDmSurf > 7.5 ) { if ( dmTw.x < 0.5 ) discard; dmOpen = 0.45 + 0.55 * dmTw.y; dmPl = vDmSurf > 17.5 ? 0.4 : 1.0; /* grass is lit like the ground it stands on */ diffuseColor.rgb *= mix( vec3( 0.62, 0.72, 0.8 ), vec3( 1.42, 1.3, 0.86 ), smoothstep( 0.15, 0.85, dmTw.y ) ); }   /* a leaf card */
 else if ( vDmSurf > 6.5 ) {   /* frond: leaflets cut into the blade's edge, a pale rib, darker between leaflets */
   float u = vDmLf.x, st = vDmLf.y * 17.0 - u * 1.7, lod = 1.0 - smoothstep( 0.35, 0.9, fwidth( st ) ), t = abs( fract( st ) - 0.5 ) * 2.0;
   if ( u > mix( 0.78, 1.0 - 0.66 * t * t, lod ) ) discard;
   diffuseColor.rgb *= mix( 1.0, mix( 1.14, 0.5, smoothstep( 0.5, 1.0, t ) ), lod * smoothstep( 0.06, 0.3, u ) ) * ( 1.0 + vec3( 0.5, 0.42, 0.1 ) * ( 1.0 - smoothstep( 0.02, 0.1, u ) ) );
   dmHt = lod * ( 1.0 - t ) * 0.012; dmPl = 1.0; dmOpen = 0.85; }
 else if ( vDmSurf > 5.5 ) { float h = dmBarkH( vDmOP, dmFw, vDmLf.x ); diffuseColor.rgb *= mix( 0.4, 1.22, h ); dmHt = h * 0.02; }
+else if ( vDmSurf > 4.5 && vDmLf.y < 0.02 ) { dmPl = 1.0; dmOpen = 0.3; }   /* NATURE: the dark heart of a crown: hidden behind its leaves, no pattern */
 else if ( vDmSurf > 4.5 ) {   /* foliage: dark gaps, sunlit crowns, leaves of their own shade, and an outline that the gaps eat into */
   vec4 lf = dmLeafH( vDmOP, dmFw, vec2( abs( vDmLf.x ), vDmLf.y ) ); vec3 vd = normalize( vViewPosition ); float nv = abs( dot( normalize( vNormal ), vd ) ), nf = abs( dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vd ) );   /* nf: the facet itself seen edge-on is cut away whole, or it would show as a sliver */
   if ( lf.w < ( vDmLf.x < 0.0 ? 0.46 : 0.56 * ( 1.0 - smoothstep( 0.06, 0.34, nv ) ) + ( 1.0 - smoothstep( 0.02, 0.09, nv ) ) ) + ( 1.0 - smoothstep( 0.05, 0.17, nf ) ) ) discard;   /* a spray (negative squeeze) is holed all over, a crown only along its outline */
