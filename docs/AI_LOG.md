@@ -3940,6 +3940,35 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
 
+## 2026-12-24, port, city lane (branch h33/build), part 14: the towns of the far islands
+
+**Goal (from the lead session):** the towns on the far islands and later stages from the same kinds of houses, as light shapes.
+
+**Changed**
+- `godot/game/City/FarTown.cs` (new): eight block shapes in a box of 1 x 1 x 1: low rows with gables, middling blocks, towers, and a crowd of towers for the cities of the next sea.
+- `godot/game/Scale/IslesView.cs`: the blocks of a town are sorted by shape into several MultiMeshes and turned by half; the rules of the islands (where blocks stand, what they are worth) are unchanged.
+- port/next merged (Stage.cs, TownView.cs: its versions kept).
+
+**Pictures:** docs/art/port/city_8.jpg (day, night; R 25). 112 and 108 draw calls, 1.07 million triangles there. Looking over the sea from the first town (R 60 to 150 near -543, 1939): 4.06 to 4.35 million triangles, 484 to 556 draw calls. That is over the limit of 4 million; no value from before was measured and the shares were not looked into.
+**Tests:** `tools/port/all.sh` on e902affc: 11 of 15 parts passed. The four others: core ("the street lives", 3 people in walls), modes ("a newcomer wins nearly half of the Normal duels", 89 / 57 / 40 %), net ("the bigger one has won"), play (printed no check). This branch had no difference to port/next in core or tests at that commit, so they are not from here; why they fail was not looked into.
+**Not verified:** a real card; eating these towns by a person at the keyboard. The blocks stand far apart, because the islands' rules put them so.
+
+Correction to part 14: "the street lives" in core passes when the program runs alone (251 passed, 0 failed); it failed while other programs filled the machine. The red check in modes comes again when run alone, with the same numbers.
+
+## 2026-12-24, port, city lane (branch h33/build), part 15: doors people can use
+
+**Goal:** the street lane (h33/city) lets people go in and out of houses and asked for the doors; the lead wants it so. Agreed: the look and the list are made here, the people in core/Street.
+
+**Changed**
+- `godot/core/City/Doors.cs` (new): `Town.Doors`, a list of `Door(X, Y, Z, Yaw, House)`; X, Y, Z is the pavement 0.35 m before the door, Yaw the way out of the house. `Town.Open(int door)`: false when the house is gone, when the room behind the door is gone, or when 0.6 m of rubble or more lies before it. No dice: the list follows from the houses. One door in fronts under 18 m, two in wider ones; every home; hospital, school, station and church.
+- `godot/core/City/Town.cs` (makes the list; now a partial class), `House.cs` (`Inside` seen by Doors.cs), `Kinds.cs` (front doors for those four landmarks).
+- `godot/shaders/city/front.gdshaderinc`: a door of two glass leaves in the middle of every shop bay, for whole and torn houses.
+- `godot/test/city/Program.cs`: two new checks (every door free, with a room behind it, the same list for the same seed; shut when broken or under rubble).
+
+**Pictures:** docs/art/port/city_9.jpg (shops by day, by night, the school).
+**Tests:** run one after the other: core 251 passed, city 25 passed, same 24 passed, net_houses 44 passed; modes 30 passed, 1 FAIL ("a newcomer wins nearly half of the Normal duels", 89 / 57 / 40 %, the same as before this change). Town of 12 seeds: at least 537 doors, 0 wrong, 105 of 4482 houses in the blocks without one (pavement too deep or no wall there).
+**Not verified:** story, fight and net were not run again after this change; the doors on a torn house were not looked at in a picture; the cost of the shader on a real card; opera and needle have no door in the list.
+
 ### fight lane, after merging port/next (d10050b3)
 - Tests on the merged state: fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %), waiting for Skill.Of.
 - PLAYTEST_PORT no. 13 (Feast at 8 to 13 % health): hardly to be seen now. test/play `weak 8`: 7 of 8 matches never under 12 %, one for 37 of 600 s. Nothing changed for it.
