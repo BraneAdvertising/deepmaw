@@ -131,6 +131,8 @@ async function cardTest() {
       await pg.evaluate(() => { localStorage.removeItem('dm_story'); localStorage.setItem('dm_hero', 'deepmaw'); });
     }
     if (PART !== 'menu') {
+      /* without a graphics card the app begins on Low, which has the light models: Medium asks to load again */
+      await click(pg, '#m-q [data-v="medium"]'); const lv = await noteText(pg); await Promise.all([pg.waitForNavigation(), click(pg, '#dm-note .btn')]); await menuUp(pg); await wait(600); await closeNotes(pg); const nq = await pg.evaluate(() => window.__dm.quality); ok(/load again/i.test(lv) && nq === 'medium', 'from Low to Medium: the game offers to load again, and is on ' + nq);
       const four = await pg.evaluate(async () => { const g = window.__dm; await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR: 1.4, growth: 1, hero: 'deepmaw', rivals: ['ferrox', 'gormaul', 'skritch'].map((pal) => ({ pal, diff: 'normal', size: 1 })), startTier: 0 }, () => {}); g.begin(); return g.monsters.map((m) => (m.model.kz && m.model.kz.cur ? m.model.kz.cur.form.glb : m.name + ' proc')); });
       ok(four.length === 4 && ['deepmaw', 'ferrox', 'gormaul', 'skritch'].every((s) => four.some((f) => f.startsWith(s + '/') && !/_lo/.test(f))), 'all four monsters come from their local models: ' + four.join(' '));
       await click(pg, '#p-quit'); await menuUp(pg);

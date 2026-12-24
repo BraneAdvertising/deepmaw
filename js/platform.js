@@ -136,6 +136,17 @@ function importSave() {
   note('BRING YOUR SAVE', 'In the browser version open Settings and press "Copy my save for the PC app". Then come back here.', [['Paste it', () => take('clipboard')], ['From a file', () => take('file')], ['Cancel']]);
 }
 
+/** Low has models and textures of its own, chosen once when the page loads (LO in js/model_fx.js): a change from or to Low is only whole after loading the page again */
+function levelChange(g) {
+  const low = (q) => q === 'low' || q === 'mobile', began = low(g.quality);
+  const again = () => { const u = new URL(location.href); u.searchParams.delete('q'); /* a safe start's */ location.replace(u.href); };
+  for (const id of ['m-q', 'p-q']) { const el = $(id); if (el) el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || low(b.dataset.v) === began) return;
+    if (id === 'p-q') note('GRAPHICS', 'Part of this change, the models and their surfaces, comes with the next start of the game.', [['OK']]);
+    else note('GRAPHICS', 'The game must load again to change its models and their surfaces.', [['Load now', again], ['Later']]);
+  }); }
+}
+
 function desktop(saveState) {
   document.body.classList.add('desktop');
   { const s = document.createElement('style'); s.textContent = 'body.desktop .seg [data-v="mobile"]:not(.on){display:none}body.desktop #m-dm-scale{flex-wrap:nowrap}body.desktop #m-dm-scale button{flex-basis:0;padding-left:4px;padding-right:4px}body.pad,body.pad *{cursor:none!important}body.desktop #menu *{scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.35) transparent}'; document.head.appendChild(s); }   /* the phone graphics level is not a choice on a PC */
@@ -146,7 +157,7 @@ function desktop(saveState) {
     note('NO 3D GRAPHICS', 'DEEPMAW needs a graphics card with WebGL 2 (any card from about 2012 on) and a working driver.\n\nInstall the newest driver from the maker of your graphics card (NVIDIA, AMD or Intel), restart the computer and try again.', [['Quit', D.quit]]); return;
   }
   for (const id of ['m-win', 'p-win']) { const e = $(id); if (e) (e.closest('.mn-row') || e).style.display = 'none'; }   /* the page's own full screen switch: Display does that here */
-  settings(g);
+  settings(g); levelChange(g);
   const quit = document.createElement('button'); quit.type = 'button'; quit.id = 'dm-quit'; quit.className = 'mn-item mn-sm'; quit.innerHTML = '<b>Quit</b>'; quit.addEventListener('click', D.quit); $('mv-main').appendChild(quit);
   link('m-save-bring', 'Bring my save from the browser', importSave); link('m-save-old', 'Older saves', olderSaves); link('m-credits', 'Credits and licences', () => openCredits(D));
   /* out of a running game to the desktop in two presses */
