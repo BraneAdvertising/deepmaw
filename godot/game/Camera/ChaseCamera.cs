@@ -46,7 +46,7 @@ public partial class ChaseCamera : Camera3D
     public void Follow(float blend, float dt)
     {
         float r = Num.Lerp(who.PrevR, who.R, blend); var p = new Vector3(Num.Lerp(who.PrevX, who.X, blend), Num.Lerp(who.PrevY, who.Y, blend), Num.Lerp(who.PrevZ, who.Z, blend));
-        float want = (4.8f * r + 5.5f * Growth.Small(r)) * Zoom; Fight.Follow((GetParent() as Main)?.World ?? Scene, Fights, who, Yaw, want, dt); want *= Fight.Far * (1 + 0.4f * who.Burst) /* a leap out of the deep: it draws back to show all of it */; float yaw = Yaw + Fight.Swing * (1 - Ahead) + Round * 2.75f * Ahead, tilt = Num.Lerp(Pitch, 0.1f, Ahead); bool start = first; arm = first ? want : Num.Damp(arm, want, 3, dt);
+        float want = (4.8f * r + 5.5f * Growth.Small(r)) * Zoom; Fight.Follow((GetParent() as Main)?.World ?? Scene, Fights, who, Yaw, want, dt); want *= Fight.Far * (1 - 0.24f * Fight.Close) * (1 + 0.4f * who.Burst) /* a leap out of the deep: it draws back to show all of it */; float yaw = Yaw + Fight.Swing * (1 - Ahead) + Round * 2.75f * Ahead, tilt = Num.Lerp(Pitch, 0.1f, Ahead); bool start = first; arm = first ? want : Num.Damp(arm, want, 3, dt);
         var goal = p + Vector3.Up * 1.35f * r + Fight.Shift; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); first = false; var town = Houses ?? (GetParent() as Main)?.World.Town; Find(town, yaw, tilt, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
         var dir = Way(yaw + swing, tilt + lift);
         // a house between the hero and the eye: come closer at once, go back slowly
@@ -57,7 +57,7 @@ public partial class ChaseCamera : Camera3D
         pos.Y = Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip));
         shake = Num.Damp(shake, 0, 6, dt); pos += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm;
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */
-        Near = Math.Clamp(0.05f * r, 0.03f, 2); Far = 9000 + 150 * r; LookAtFromPosition(pos, target + look);
+        Near = Math.Max(Math.Clamp(0.05f * r, 0.03f, 2), 0.004f * r); Far = 9000 + 150 * r * (1 + 14 * Num.Smooth(6000, 90000, r)) /* above the air one sees as far as the planets */; LookAtFromPosition(pos, target + look);
     }
     Vector3 look;
     static Vector3 Way(float yaw, float pitch) { float c = MathF.Cos(pitch); return new Vector3(-MathF.Sin(yaw) * c, MathF.Sin(pitch), -MathF.Cos(yaw) * c); }

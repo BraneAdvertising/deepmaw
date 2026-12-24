@@ -191,7 +191,7 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
     {
         float dx = bx - ax, dy = by - ay, dz = bz - az, l = MathF.Sqrt(dx * dx + dz * dz); int n = Math.Max(1, (int)(l / 3));
         /* only where houses can stand: a giant is tens of kilometres away, and a point every 3 m on the whole way cost up to 190 ms a step */
-        if (boxed != Here) { boxed = Here; x0 = z0 = 1e9f; x1 = z1 = top = -1e9f; for (int i = 0; i < boxed; i++) { var b = Buildings[i]; x0 = MathF.Min(x0, b.X - b.W / 2); x1 = MathF.Max(x1, b.X + b.W / 2); z0 = MathF.Min(z0, b.Z - b.D / 2); z1 = MathF.Max(z1, b.Z + b.D / 2); top = MathF.Max(top, b.Y + b.H); } }
+        if (n > 700 && World?.Isles is { HomeThere: false }) return false; if (boxed != Here) { boxed = Here; x0 = z0 = 1e9f; x1 = z1 = top = -1e9f; for (int i = 0; i < boxed; i++) { var b = Buildings[i]; x0 = MathF.Min(x0, b.X - b.W / 2); x1 = MathF.Max(x1, b.X + b.W / 2); z0 = MathF.Min(z0, b.Z - b.D / 2); z1 = MathF.Max(z1, b.Z + b.D / 2); top = MathF.Max(top, b.Y + b.H); } }
         double u0 = 0, u1 = 1; Cut(ax, dx, x0 - 1, x1 + 1, ref u0, ref u1); Cut(az, dz, z0 - 1, z1 + 1, ref u0, ref u1); Cut(ay, dy, -1e9f, top + 1, ref u0, ref u1); if (u0 > u1) return false;
         for (int i = Math.Max(1, (int)(u0 * n) - 1), e = Math.Min(n, (int)(u1 * n) + 3); i < e; i++) { float u = i / (float)n; if (Solid(ax + dx * u, ay + dy * u, az + dz * u)) return true; } return false;
     }

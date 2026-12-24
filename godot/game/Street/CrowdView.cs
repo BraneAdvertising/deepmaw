@@ -30,7 +30,7 @@ public partial class CrowdView : Node3D
         if (place == null) { place = new int[food.Count]; Array.Fill(place, -1); for (int k = 0; k < c.People; k++) place[c.PersonFood[k]] = k; for (int k = 0; k < c.Cars; k++) place[c.CarFood[k]] = k; for (int k = 0; k < small.Length; k++) place[small[k]] = k; } i = (uint)e < (uint)place.Length ? place[e] : -1; return i >= 0;
     }
     /// <summary>In the jaws or the hands of a monster (core/Body/Mover.Eat.cs): where the pose has it, turned and as large as what is left of it. mid: how high its middle is.</summary>
-    static void Held(float[] a, in Deepmaw.Core.Body.Morsel e, float size, float mid)
+    internal static void Held(float[] a, in Deepmaw.Core.Body.Morsel e, float size, float mid)
     {
         var b = new Basis(new Quaternion(e.Turn.X, e.Turn.Y, e.Turn.Z, e.Turn.W)).Scaled(Vector3.One * size * MathF.Max(0.02f, MathF.Pow(e.Left, 0.6f)) * MathF.Min(1, 0.8f / e.Share)); var o = new Vector3(e.At.X, e.At.Y, e.At.Z) - b * new Vector3(0, mid / size, 0);
         a[0] = b.X.X; a[1] = b.Y.X; a[2] = b.Z.X; a[3] = o.X; a[4] = b.X.Y; a[5] = b.Y.Y; a[6] = b.Z.Y; a[7] = o.Y; a[8] = b.X.Z; a[9] = b.Y.Z; a[10] = b.Z.Z; a[11] = o.Z;

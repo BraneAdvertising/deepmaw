@@ -12,13 +12,19 @@ public sealed record Stage(string Name, float From, float To, float Unit, float 
 public static class Ladder
 {
     public const float Begin = 1.4f, End = 30, Slide = 4;
-    static readonly float[] Paces = { 1, 2.0f, 2.6f, 1.9f };
+    static readonly float[] Paces = { 1, 3.0f, 3.4f, 3.2f, 4.2f, 3.4f };
     public static readonly Stage[] Stages = Make();
     static Stage[] Make()
     {
-        var s = new Stage[4]; s[0] = new("City", 0.1f, 120, 1); string[] n = { "", "Isles", "Archipelago", "Continents" };
-        for (int i = 1; i < 4; i++) { float u = s[i - 1].To / Begin; s[i] = new(n[i], s[i - 1].To, End * u, u, Paces[i]); }
+        var s = new Stage[6]; s[0] = new("City", 0.1f, 120, 1); string[] n = { "", "Isles", "Archipelago", "Continents", "Solar system", "Cosmos" };
+        for (int i = 1; i < 6; i++) { float u = s[i - 1].To / Begin; s[i] = new(n[i], s[i - 1].To, End * u, u, Paces[i]); }
         return s;
+    }
+    /// <summary>The height that is told. Up to the end of the continents it is the true one; then the bodies of space are far smaller here than in truth, and the number runs ahead: 3 billion km where the solar system ends, 1e26 m, the universe, at the end (web: dispH).</summary>
+    public static double Height(float r)
+    {
+        double h = Growth.ModelHeight * (double)r; float a = Stages[4].From, b = Stages[5].From, c = Stages[5].To; if (r <= a) return h; float ha = Growth.ModelHeight * a; const float hb = 3e12f, hc = 1e26f;
+        return r <= b ? ha * MathF.Pow(hb / ha, MathF.Log(r / a) / MathF.Log(b / a)) : hb * MathF.Pow(hc / hb, MathF.Min(1.05f, MathF.Log(r / b) / MathF.Log(c / b)));
     }
     public static int StageOf(float r) { int i = 0; while (i + 1 < Stages.Length && r >= Stages[i + 1].From) i++; return i; }
     /// <summary>0 at the size where the stage begins, 1 once its own laws hold alone.</summary>
