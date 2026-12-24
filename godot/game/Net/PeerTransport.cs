@@ -25,6 +25,8 @@ public sealed class PeerTransport : ITransport, IDisposable
     /// <summary>ENet throws unreliable packets away by itself when the line becomes uneven, just when they are needed: off. And it is told to be patient: a PC that builds the island says nothing for a while. Who is gone is judged by the sessions, after ten seconds of silence in play.</summary>
     /// <summary>guest: the line to the host stands (it may still not have let us in)</summary>
     public bool Up => !_host && _p.GetConnectionStatus() == MultiplayerPeer.ConnectionStatus.Connected;
+    /// <summary>guest: it has had the host on the line once</summary>
+    public bool Known => _was;
     private void Tune(int id) { if (_p is ENetMultiplayerPeer e && e.GetPeer(id) is { } q) { q.ThrottleConfigure(5000, 32, 0); q.SetTimeout(32, 130000, 180000); } }
     /// <summary>what was sent goes out now: the program will not come by for a while</summary>
     public void Flush() { if (_p is ENetMultiplayerPeer e) e.Host?.Flush(); }

@@ -16,6 +16,7 @@ if (args.Length > 0 && args[0] == "forces") { Forces.Run((c, t, v) => Ok(c, t, v
 if (args.Length > 0 && args[0] == "leaps") { Leaps(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "cards") { Cards.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "lines") { for (int k = 1; k <= 16; k++) { BadLine.Seed = k; Match($"line {k}, 120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.1); } return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "shoal") { Shoal(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "mercy") { Mercy(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "friends") { Tales.Friends((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
@@ -85,7 +86,7 @@ void Match(string name, double delay, double jit, double loss)
         minute++;
     }
     _ = ownErr; _ = otherErr; _ = n; _ = owns; double sec = L.Now - t0; others.Sort(); double P(double q) => others[(int)(others.Count * q)];
-    Ok(G.All(g => g.State == GuestState.Playing), "all are in and stay in"); int corr = G.Sum(g => g.Corrections); Ok(G.Max(g => g.LargestCorrection) < 1.0, "the own body answers at once and is hardly ever set right", $"{corr / 3.0 / 40:0.00} corrections a second each, largest {G.Max(g => g.LargestCorrection):0.00} m");
+    Ok(G.All(g => g.State == GuestState.Playing), "all are in and stay in"); int corr = G.Sum(g => g.Corrections); /* one line in eight with 10 % lost has a burst of a third of a second without any input: the host lets go of the body then, that is two metres (net_test lines: 16 lines) */ Ok(G.Max(g => g.LargestCorrection) < (loss > 0.05 ? 2.5 : 1.0) && corr < 0.3 * 3 * 40, "the own body answers at once and is hardly ever set right", $"{corr / 3.0 / 40:0.00} corrections a second each, largest {G.Max(g => g.LargestCorrection):0.00} m");
     var tr = Enumerable.Range(1, 3).Select(s => H.InputTrouble(s)).ToArray(); double miss = tr.Sum(x => x.missing) / 3.0 / (40 * 60); Ok(miss < 0.03, "the host has the guests' inputs at their turn", $"{100 * (1 - miss):0.0} %"); Ok(P(0.5) < 0.12 && P(0.99) < 1.0, "the others are shown where they really were", $"middle {P(0.5):0.000} m, 99 of 100 below {P(0.99):0.00} m, {G[0].ViewLag * 1000 / 60} ms ago"); Ok(worstJump * dt < 0.6, "  without leaps (monsters of R 2)", $"at most {worstJump * dt:0.00} m from one picture to the next at 144 a second; running is 0.10");
     double up = G.Average(g => g.BytesOut) / 40, down = Enumerable.Range(0, 3).Average(i => (ends[i].BytesIn - b0[i]) / sec); Ok(down < 9000 && up < 5000 && H.LargestPacket <= NetConst.MaxPacket, "bytes a second", $"to each guest {down:0} (with all headers), from each {up:0}, host sends {(H.BytesOut - b0h) / sec:0}, largest packet {H.LargestPacket}");
     // stop the world's changes by waiting out the line; then all worlds are alike
@@ -162,12 +163,12 @@ void Stalls()
     }
 }
 
-/* the first start on a weak PC: pictures of four seconds each while they are made ready, then nothing for forty; the host waits. Awake, twelve seconds of silence are too many */
+/* the first start on a weak PC: pictures of four seconds each while they are made ready, then nothing for forty; the host waits. Awake, fifteen seconds of silence are too many */
 void Ready()
 {
     Console.WriteLine("-- a guest that makes its pictures ready for a long time"); World Make() { var w = new World(7); Scatter.Fill(w); return w; } var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var H = new HostSession(L.Host, new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 3)), 2, 0, new byte[] { 1 }); var gs = new WorldSim(Make(), false); var g = new GuestSession(L.Guest(), gs, 1, 3) { Busy = true }; bool stayed = true;
     void Go(double secs, double pic) { double next = L.Now; for (double end = L.Now + secs; L.Now < end;) { L.Now += 1 / 60.0; H.Step(); hw.Events.Clear(); if (L.Now >= next) { next += pic; g.Update(pic); if (g.State == GuestState.Playing) gs.Show(g); gs.World.Events.Clear(); } if (L.Now > 3) stayed &= H.IsIn(1); } }
-    Go(2, 1 / 60.0); Go(40, 4); Go(40, 40); Ok(stayed && g.State == GuestState.Playing, "the host waits for it"); g.Busy = false; Go(3, 1 / 60.0); Go(14, 14); Ok(!H.IsIn(1), "once it is awake, fourteen seconds of silence are a cut line");
+    Go(2, 1 / 60.0); Go(40, 4); Go(40, 40); Ok(stayed && g.State == GuestState.Playing, "the host waits for it"); g.Busy = false; Go(3, 1 / 60.0); Go(12, 12); bool still = H.IsIn(1); Go(3, 1 / 60.0); Go(17, 17); Ok(still && !H.IsIn(1), "once it is awake, twelve seconds are borne, seventeen of silence are a cut line");
 }
 void Slow()
 {
@@ -192,7 +193,7 @@ void Seats()
 {
     Console.WriteLine("-- coming and going"); var L = new BadLine { Delay = 0.03, Jitter = 0.01, Loss = 0.02 }; var hs = new ToySim(7, 1); var H = new HostSession(L.Host, hs, 3, 0, new byte[] { 1 }); GuestSession New(ulong t, out ToySim s, out BadLine.End e) { s = new ToySim(7, 0); e = L.Guest(); return new GuestSession(e, s, 1, t); } double acc = 0; void Run(double s, params GuestSession[] g) { for (double end = L.Now + s; L.Now < end;) { L.Now += 1 / 60.0; acc += 1; while (acc >= 1) { acc--; H.Step(); } foreach (var x in g) x.Update(1 / 60.0); } }
     var a = New(1, out var sa, out var ea); Run(20, a); var b = New(2, out var sb, out var eb); Run(2, a, b); var c = New(3, out _, out _); Run(1, a, b, c); Ok(a.State == GuestState.Playing && b.State == GuestState.Playing && a.Seat != b.Seat, "two guests, two seats"); Ok(c.State == GuestState.Refused && c.Why == Refusal.Full, "a third is told that it is full"); var old = New(4, out _, out _); old.Build = NetConst.Build + 1; Run(1, a, b, old); Ok(old.State == GuestState.Refused && old.Why == Refusal.Version, "another build of the game is told so"); Ok(sb.WorldHash() == sa.WorldHash() && b.EventsTaken > 100, "who comes later gets the world as it is by now", b.EventsTaken + " changes");
-    int act = a.Actor; hs.Actor(act).Health = 555; ea.Vanish(); a.Update(0.01); Run(11, b); Ok(!H.IsIn(a.Seat), "a silent guest is given up after ten seconds; its body stays for the computer", hs.Actor(act).Seat.ToString()); var a2 = New(1, out var sa2, out _); Run(2, a2, b); Ok(a2.State == GuestState.Playing && a2.Actor == act && hs.Actor(act).Health == 555, "who returns gets the same body back"); Ok(sa2.WorldHash() == sb.WorldHash(), "  and the same world");
+    int act = a.Actor; hs.Actor(act).Health = 555; ea.Vanish(); a.Update(0.01); Run(12, b); bool still = H.IsIn(a.Seat); Run(4, b); Ok(still && !H.IsIn(a.Seat), "a silent guest is given up after fifteen seconds; its body stays for the computer", hs.Actor(act).Seat.ToString()); var a2 = New(1, out var sa2, out _); Run(2, a2, b); Ok(a2.State == GuestState.Playing && a2.Actor == act && hs.Actor(act).Health == 555, "who returns gets the same body back"); Ok(sa2.WorldHash() == sb.WorldHash(), "  and the same world");
     L.Cut = true; Run(3, a2, b); Ok(a2.Silence > 2 && a2.State == GuestState.Playing, "line cut for three seconds: the guest knows", $"{a2.Silence:0.0} s"); L.Cut = false; Run(2, a2, b); a2.Own(out float x, out _, out float z); Ok(a2.Silence < 0.3 && Math.Abs(x - hs.Actor(act).X / 1024f) < 1.5 && Math.Abs(z - hs.Actor(act).Z / 1024f) < 1.5, "  and plays on when it is back"); b.Bye(); Run(1, a2); Ok(!H.IsIn(b.Seat), "a goodbye frees the seat at once"); H.Close(); Run(1, a2); Ok(a2.State == GuestState.Ended, "the host closes: the guest is told", a2.State.ToString());
 }
 
