@@ -102,7 +102,7 @@ function hurtHuman(m, src, amount, kind, dx = 0, dz = 0, hpAmt = -1) {
     loss = (kind === 'breath' ? clamp(rel * 30, 0, 0.12) : kind === 'bite' ? 0.75 : clamp(0.3 + rel * 6, 0.3, 0.85)) * small;
   } else if (hpAmt >= 0) loss = Math.min(0.9, hpAmt * 1.35);
   else loss = 0.3;
-  if (!mon && kind !== 'breath') { if (m.envInv > 0) return 0; m.envInv = 0.5; }
+  if (!mon && kind !== 'breath') { if (m.envInv > 0) return 0; m.envInv = kind === 'roadkill' ? 2.5 : 0.5; if (kind === 'roadkill') loss = Math.min(loss, 0.5); /* one car throws you aside; it used to run you over twice in half a second, from full health to dead */ }
   m.hp = Math.max(0, m.hp - loss); m.hit = 1; m.lastHurt = G.t;
   const d = Math.hypot(dx, dz); if (d > 0 && kind !== 'breath') { const k = 3 + 9 * loss; m.kx += (dx / d) * k; m.kz += (dz / d) * k; if (loss > 0.25) { m.vy = Math.max(m.vy, 2.5 + 3 * loss); m.air = true; m.stun = Math.max(m.stun, 0.35 + loss); } }
   if (G.t - (m._hurtSfx || -9) > 0.35) { m._hurtSfx = G.t; G.sfx('hit', m.x, m.z, clamp(0.4 + loss, 0.4, 1), 1); }

@@ -53,7 +53,7 @@ export class Escape {
   /** one monster on its way to a spot or looking about there. false: it gives up */
   step(o, q, dt) {
     if (!o.alive || o.downed > 0 || (q.t += dt) > q.T) return false; const d = Math.hypot(q.x - o.x, q.z - o.z); if (d > 0.9 * o.R + 2 && !q.at) return true;
-    q.at += dt; if (q.lure) return this.g.t < q.lure; if (q.at < ESC.look) return true; if (q.n + 1 >= (this.aggr > 0.8 ? ESC.spots : ESC.spots - 1) || !q.h || !q.h.alive) return false; this.lead(o, q.h, q.n + 1); return true;
+    q.at += dt; if (q.lure) return this.g.t < q.lure; if (q.at < ESC.look) return true; if (q.n + 1 >= (this.stat.searches < 2 ? 1 : this.aggr > 0.8 ? ESC.spots : ESC.spots - 1) /* the very first visit is short: it teaches the plate and the keys */ || !q.h || !q.h.alive) return false; this.lead(o, q.h, q.n + 1); return true;
   }
   /** a noise or a light: everybody in reach who does not see the person this very moment goes there */
   lure(x, z, reach, secs) {
@@ -95,7 +95,7 @@ export class Escape {
   down(P, e) {
     const g = this.g, L = KINDS.manhole.batch ? KINDS.manhole.batch.list : []; let b = null, bs = -1e9; for (const h of L) { if (!h.alive || h.abs) continue; const d = Math.hypot(h.x - P.x, h.z - P.z); if (d < ESC.holeD[0] || d > ESC.holeD[1]) continue; let s = -0.1 * d + 8 * Math.random(); for (const m of g.monsters) if (!m.human && m.alive) s += 0.5 * Math.min(140, Math.hypot(m.x - h.x, m.z - h.z)); if (g.city.solidAt && g.city.solidAt(h.x, h.y + 1, h.z)) continue; if (s > bs) { bs = s; b = h; } }
     if (!b) { g.hud.toast('BLOCKED', 'This shaft leads nowhere', 'tier'); this.holeT = 4; return false; }
-    this.to = { x: b.x, z: b.z }; this.under = ESC.under; this.holeT = ESC.holeCd; this.stat.holes++; this.up = false; P.inside = true; P.invuln = Math.max(P.invuln, ESC.under + 0.8); P.model.group.visible = false; P.vx = P.vz = P.kx = P.kz = 0; g.fadeTarget = 0; g.sfx('metal', e.x, e.z, 0.8, 0.8); return true;
+    this.to = { x: b.x, z: b.z }; this.under = ESC.under; this.holeT = ESC.holeCd; this.stat.holes++; this.up = false; P.inside = true; P.invuln = Math.max(P.invuln, ESC.under + 2); P.model.group.visible = false; P.vx = P.vz = P.kx = P.kz = 0; g.fadeTarget = 0; g.sfx('metal', e.x, e.z, 0.8, 0.8); return true;
   }
   below(P, dt) {
     const g = this.g; this.under -= dt; P.in.x = P.in.z = 0; P.vx = P.vz = 0; P.stamina = Math.min(1, P.stamina + 0.3 * dt); this.hud(false); if (!this.up && this.under < 0.75) { this.up = true; P.x = this.to.x; P.z = this.to.z; P.y = P.ground(P.x, P.z, g.ents.groundY(P.x, P.z) + 1); P.vy = 0; P.air = false; g.camCur = null; g.fadeTarget = 1; for (const o of g.monsters) if (o.brain && o.brain.prey === P) { o.brain.prey = null; o.brain.huntT = 0; o.brain.goalT = 0; } }
