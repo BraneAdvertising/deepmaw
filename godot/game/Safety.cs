@@ -28,7 +28,7 @@ public static class Safety
         try { using var q = System.Diagnostics.Process.GetProcessById(id); using var own = System.Diagnostics.Process.GetCurrentProcess(); return q.ProcessName == own.ProcessName; } catch (Exception) { return false; }
     }
     /// <summary>Loading is over, or the player closed the game in the ordinary way.</summary>
-    public static void Clear() { if (FileAccess.FileExists(Mark)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(Mark)); }
+    public static void Clear() { if (FileAccess.FileExists(Mark) && !Running(FileAccess.GetFileAsString(Mark))) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(Mark)); }
 
     public static async void Tell(Node to)
     {
