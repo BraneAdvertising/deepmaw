@@ -60,6 +60,7 @@ run heat node heat.js
 run bench node bench.js
 run ultra node ultra.js
 run skin node skin.js
+run flesh node flesh.js
 run desktop_menu env PART=menu node desktop.js
 run desktop_play env PART=play node desktop.js
 run citylife node citylife.js
