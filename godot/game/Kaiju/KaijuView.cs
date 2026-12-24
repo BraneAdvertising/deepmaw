@@ -12,10 +12,12 @@ public partial class KaijuView : Node3D
     /// <summary>The ground of a match: the island and whatever can be stood on.</summary>
     sealed class MatchGround : IGround
     {
-        readonly World w; public MatchGround(World world) { w = world; }
-        public float HeightAt(float x, float z, float y) => w.Island.HeightAt(x, z);
+        readonly Island isle; public MatchGround(Island i) { isle = i; }
+        public float HeightAt(float x, float z, float y) => isle.HeightAt(x, z);
     }
-    readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Skeleton3D[] bodies = new Skeleton3D[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
+    /// <summary>No match and no island known: level ground at the monster's own feet, so that it is always seen.</summary>
+    sealed class Level : IGround { public float HeightAt(float x, float z, float y) => y; }
+    readonly World given; readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
     /// <summary>Its side of the fight; without it, that of the match.</summary>
     public Fighter Fighter;
     public Mover Mover => shown < 0 ? null : movers[shown];
@@ -23,32 +25,52 @@ public partial class KaijuView : Node3D
     public KaijuView(Monster monster) { m = monster; }
     /// <param name="g">what the feet stand on; without it the island of the match</param>
     public KaijuView(Monster monster, IGround g) { m = monster; ground = g; }
-    /// <summary>For scenes without Main (Survival, online, story, title): the feet stand on this world's island.</summary>
-    public KaijuView(Monster monster, World w) { m = monster; ground = new MatchGround(w); }
+    /// <summary>For games that are not under Main (story, Survival, online, demos): the world it lives in.</summary>
+    public KaijuView(Monster monster, World world) { m = monster; given = world; ground = new MatchGround(world.Island); }
+    /// <summary>For demos without a match: it stands on this island.</summary>
+    public KaijuView(Monster monster, Island isle) { m = monster; ground = new MatchGround(isle); }
+    /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<BaseMaterial3D> Glows = new(); public readonly List<float> Energy = new(); public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken; public float Lit; }
     public override void _Ready()
     {
-        for (int i = m.Form; i < 4; i++) { var model = KaijuModel.Of(m.Species, i); movers[i] = new Mover(model.Rig, m.Species, (uint)m.Id + 1); AddChild(bodies[i] = model.Skeleton()); bodies[i].Visible = false; }   // the grown forms too: nothing is loaded in play
+        for (int i = m.Form; i < 4; i++) { var model = KaijuModel.Of(m.Species, i); movers[i] = new Mover(model.Rig, m.Species, (uint)m.Id + 1); bodies[i] = Make(model); }   // the grown forms too: nothing is loaded in play
         for (int i = 0; i < m.Form; i++) { movers[i] = movers[m.Form]; bodies[i] = bodies[m.Form]; }
+    }
+    Body Make(KaijuModel model)
+    {
+        var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Glows); b.Node.Visible = false; AddChild(b.Node); foreach (var g in b.Glows) b.Energy.Add(g.EmissionEnergyMultiplier);
+        for (int k = 0; k < Mover.ShapeNames.Length; k++) foreach (var n in b.Pack.Pictures) { int i = n.FindBlendShapeByName(Mover.ShapeNames[k]); if (i >= 0) b.Faces.Add((k, n, i)); }
+        foreach (var p in b.Pack.Parts) if (p.EndsWith("_broken")) b.Plates.Add(p[..^7]); return b;
     }
     public override void _EnterTree() => live.Add(this);
     public override void _ExitTree() => live.Remove(this);
     public void Draw(float blend, float dt)
     {
-        ground ??= World() is World w ? new MatchGround(w) : null; if (ground == null) return;
-        if (shown != m.Form) { if (shown >= 0) bodies[shown].Visible = false; bodies[shown = m.Form].Visible = true; }
+        ground ??= World() is World w ? new MatchGround(w.Island) : new Level();
+        if (shown != m.Form) { if (shown >= 0) bodies[shown].Node.Visible = false; bodies[shown = m.Form].Node.Visible = true; }
         float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; Fighter ??= World()?.Match?.Brawl is Brawl b ? b[m.Id] : null;
-        if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(o.Mover.PlaceOf(f.Phase == Phase.Hold ? f.Site : Part.Trunk));   // the jaws go to the place they bite
+        if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(o.Mover.PlaceOf(f.Phase == Phase.Hold && f.Attack != Attack.Seize ? f.Site : Part.Trunk));   // the jaws go to the place they bite
         mv.Update(m, ground, Num.Lerp(m.PrevX, m.X, blend), Num.Lerp(m.PrevY, m.Y, blend), Num.Lerp(m.PrevZ, m.Z, blend), m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
         Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r), new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z));
-        var body = bodies[shown]; var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
+        var it = bodies[shown]; var body = it.Bones; Dress(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
+        if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
+    /// <summary>Face, broken plates, glow and how finely it is drawn. Writes only what has changed.</summary>
+    void Dress(Body b, Mover mv)
+    {
+        if (GetViewport().GetCamera3D() is Camera3D eye) { float far = eye.GlobalPosition.DistanceTo(GlobalPosition) / Scale.X * Mathf.Tan(Mathf.DegToRad(eye.Fov) / 2) * 1.75f; int want = far < 17 * (1 - (level > 0 ? 0.15f : 0)) ? 0 : far < 70 * (1 - (level > 1 ? 0.15f : 0)) ? 1 : 2; if (want != level) level = want; } b.Pack.Lod(level);   // R over the height of the picture decides
+        if (level < 2) for (int i = 0; i < b.Faces.Count; i++) { var (shape, mesh, index) = b.Faces[i]; float w = mv.Face[shape]; if (mesh.Visible && Mathf.Abs(mesh.GetBlendShapeValue(index) - w) > 0.012f) mesh.SetBlendShapeValue(index, w); }
+        int broken = Mathf.FloorToInt(mv.Broken * (b.Plates.Count + 0.99f)); while (b.Broken < broken && b.Broken < b.Plates.Count) b.Pack.Break(b.Plates[b.Broken++], true); while (b.Broken > broken) b.Pack.Break(b.Plates[--b.Broken], false);
+        if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; for (int i = 0; i < b.Glows.Count; i++) b.Glows[i].EmissionEnergyMultiplier = b.Energy[i] * (1 + 3 * b.Lit); }
+    }
+    int level;
     /// <summary>What is torn off is drawn in to a stump; it grows out again from there.</summary>
     void Stumps(Skeleton3D body, Rig rig)
     {
         var p = Fighter.Parts; stumps = p.Missing > 0; void Size(int bone, Part part) { if (bone < 0) return; float k = 1 - Num.Smooth(0, 0.95f, p.Lost(part)); body.SetBonePoseScale(bone, Vector3.One * Mathf.Max(0.02f, k)); }
         Size(rig.Neck2, Part.Head); Size(rig.Limbs[0].Lower, Part.LegL); Size(rig.Limbs[1].Lower, Part.LegR); Size(rig.Limbs[2].Lower, Part.ArmL); Size(rig.Limbs[3].Lower, Part.ArmR); if (rig.Tail.Length > 2) Size(rig.Tail[2], Part.Tail);
     }
-    World World() { for (Node n = GetParent(); n != null; n = n.GetParent()) if (n is Main main) return main.World; return null; }
+    World World() { if (given != null) return given; for (Node n = GetParent(); n != null; n = n.GetParent()) if (n is Main main) return main.World; return null; }
 }

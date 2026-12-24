@@ -3039,3 +3039,27 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 **Seen, not changed:** the match's interface shows through the pause and settings pages; at 960 x 540 the title's last entries lie below the edge of the window (they scroll); the console says "Chunks: faces look inwards" (game/Fx/Sparks.cs) once.
 **Not verified:** changing the graphics level by the settings page in the package (only opened); Story and Together from the title; Windows; a real graphics card.
 **Picture:** docs/art/port/game_start.jpg.
+
+
+## 2026-12-24 · kaiju lane (h33/anim) · port step 4: swimming, wading, leaving the water; monsters were invisible outside Main
+**A fault of mine, repaired:** since 9c6192e `KaijuView` drew nothing when it was not under `Main`: in the story, Survival, online, the city demo and the sea demos the monsters were missing. It now takes the world (`new KaijuView(monster, world)`), and without one it stands on level ground instead of showing nothing. Seen again in the story (chapter 1), the city demo and the sea demo; Survival, online and the underwater demo not looked at.
+**Swimming** (`core/Body/Mover.Swim.cs`, from js/swim.js and js/kaijuAnim.js): DEEPMAW lies level just under the surface, only the head out, back and tail drive it with a wave; SKRITCH the same with small quick hind feet; GORMAUL paddles; FERROX lies flat. The mouth is kept over the water, also while wading in and out. In the shallows the feet are lifted higher and the arms kept up; ashore the animals shake the water off (not looked at closely).
+**On land:** SKRITCH's chest and head went into the ground on slopes and at a stop; the chest has a floor of its own now, and mouth and throat keep off rising ground. The check for it is new: nobody had measured it.
+**Tests:** godot/test 172 passed, 0 failed (48 new for the water); godot/test/story all passed; a pose 0.011 ms, no garbage. The rules were not touched, so fight, modes and net_test were not run again after f6f2566.
+**A limit set wide on purpose:** on steps with sharp edges up to 0.3 R the throat of SKRITCH may brush the edge (limit -0.12 R, kerbs only).
+**Pictures:** docs/art/port/kaiju_swim.jpg, kaiju_sea.jpg.
+**Not verified:** a real graphics card, a person playing, swimming in waves over time (only single pictures and a flat sea), a fight in the water.
+**Open:** diving and breaching (the rules of the port have no diving yet), FERROX's thrusters, wounds, charge glow, blinking, coarser meshes far away.
+
+### kaiju lane, after merging port/next f4d8bba
+- Conflicts: SurvivalGame, OnlineGame and StoryGame from port/next (the same `new KaijuView(monster, world)` had been made on both sides), KaijuView.cs from here, both logs kept.
+- New pose for the fight lane's `Attack.Seize`: the jaws take the smaller monster, lift and shake it, the head goes back to swallow; the prey hangs with its legs drawn up. Demo act `seize`, picture docs/art/port/kaiju_seize.jpg (taken before the last change to how far the head goes back at the end).
+- Tests: godot/test 174 passed, 1 failed ("houses stop the small and fall before the big", R 3 at x 43, R 20 at x 296, 3 houses down); fight no FAIL (53 / 50 / 50 / 47 %); modes 2 FAILED (newcomer 70 / 45 / 33 %; Feast 0 %, no bites landed). An untouched copy of origin/port/next f4d8bba gives the same three failures with the same numbers: they came in with that state and are not repaired here. City, scale, sound, story and net_test not run after this merge.
+- Two joiners of meshes exist now: KaijuModel (in use) and KaijuPack (ultra lane: levels of detail, face shapes, plates that break). To be made one.
+
+### kaiju lane: faces, wounds, charge glow, detail by distance
+- **Changed:** `core/Body/Mover.Face.cs` (new): lids, anger, pain, snarl, swallowing, open wounds, the body opening and lighting up before the ray, as weights 0..1 worked out without the engine. `KaijuModel.cs` no longer joins meshes itself; the ultra lane's `KaijuPack` does it for every monster now (one joiner, three stages of detail, its own shadow mesh). `KaijuView.cs` puts the face on the shapes, breaks up to six plates as health falls and mends them as it comes back, and picks the stage of detail by size in the picture.
+- **Seen:** docs/art/port/kaiju_faces.jpg (rest, health 0.15, roar, ray, GORMAUL's roar, SKRITCH's ray), kaiju_beach.jpg (the game, R 8: 329 draw calls, 1.5 million triangles, of the whole picture).
+- **Tests:** godot/test 174 passed, 1 failed (the houses check that port/next f4d8bba brought); a pose with the face 0.016 ms, no garbage in core. The rules were not touched.
+- **Not verified:** a blink was not caught in a picture; the change between stages of detail in motion; FERROX's face; garbage and time of KaijuView itself in the engine; how much longer loading takes, since every monster now has a scene of its own for each form it can grow into; a real graphics card.
+- **Open:** the pack's wounded hide (second set of maps) is not used, FERROX's thrusters, sliding plates in the charge (only turning ones move), diving.

@@ -45,18 +45,18 @@ public sealed class Rig
 /// <summary>Turns of all bones against their parents, and the place of the hips: what a skeleton of any engine takes.</summary>
 public sealed class Pose
 {
-    public readonly Rig Rig; public readonly Quaternion[] Turn; public Vector3 Hips;
+    public readonly Rig Rig; public readonly Quaternion[] Turn; public Vector3 Hips, NeckShift;   // NeckShift: a machine slides its head along its collar
     /// <summary>In the frame of the model: filled by Solve.</summary>
     public readonly Quaternion[] Q; public readonly Vector3[] P;
     public Pose(Rig rig) { Rig = rig; int n = rig.Names.Length; Turn = new Quaternion[n]; Q = new Quaternion[n]; P = new Vector3[n]; Clear(); }
-    public void Clear() { Array.Fill(Turn, Quaternion.Identity); Hips = Rig.Rest[Rig.Hips]; }
+    public void Clear() { Array.Fill(Turn, Quaternion.Identity); Hips = Rig.Rest[Rig.Hips]; NeckShift = default; }
     /// <summary>Angles in radians, turned about X first, then Y, then Z.</summary>
     public static Quaternion Euler(float x, float y, float z) => Quaternion.CreateFromAxisAngle(Vector3.UnitX, x) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, y) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, z);
     public void Add(int bone, float x, float y, float z) { if (bone >= 0) Turn[bone] *= Euler(x, y, z); }
     public void Solve(int from = 0) { for (int i = from; i < Turn.Length; i++) Bone(i); }
     public void Bone(int i)
     {
-        int p = Rig.Parent[i]; var o = i == Rig.Hips ? Hips : Rig.Rest[i];
+        int p = Rig.Parent[i]; var o = i == Rig.Hips ? Hips : i == Rig.Neck1 ? Rig.Rest[i] + NeckShift : Rig.Rest[i];
         if (p < 0) { P[i] = o; Q[i] = Turn[i]; } else { P[i] = P[p] + Vector3.Transform(o, Q[p]); Q[i] = Q[p] * Turn[i]; }
     }
     static Quaternion Arc(Vector3 a, Vector3 b)
