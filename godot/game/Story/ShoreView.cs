@@ -34,12 +34,12 @@ public partial class ShoreView : Node3D
         mesh[F.Kind[f] - Shore.First].SetInstanceTransform(slot[f], new Transform3D(Basis.FromEuler(new Vector3(pitch, F.Yaw[f] - (K.Along ? MathF.PI / 2 : 0), roll)).Scaled(Vector3.One * s), new Vector3(F.X[f], F.Y[f] + lift, F.Z[f])));
     }
     readonly List<int> aside = new();
-    /// <summary>While a scene films the hero, parasols, boards and boxes between the lens and it stand aside.</summary>
-    public void Clear(Vector3 eye, Monster m)
+    /// <summary>While a scene films the hero, parasols, boards and boxes between the lens and it stand aside, and whoever stands right before the lens (but not keep, the one it looks past).</summary>
+    public void Clear(Vector3 eye, Monster m, int keep = -1)
     {
         var now = new List<int>(); var F = w.Food; if (m != null)
         {
-            float dx = m.X - eye.X, dz = m.Z - eye.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; dx /= l; dz /= l; if (l < 40) for (int i = 0; i < life.Count; i++) { int f = life.Index(i); if (!F.Alive[f] || life.HabitOf(f) != Habit.Still || F.Size[f] < 0.45f * m.R) continue; float x = F.X[f] - eye.X, z = F.Z[f] - eye.Z, u = Math.Clamp(x * dx + z * dz, 0, l + 0.4f * m.R), ex = x - dx * u, ez = z - dz * u; if (MathF.Sqrt(ex * ex + ez * ez) < 0.55f * F.Size[f] + 0.9f * m.R) now.Add(f); }
+            float dx = m.X - eye.X, dz = m.Z - eye.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; dx /= l; dz /= l; if (l < 40) for (int i = 0; i < life.Count; i++) { int f = life.Index(i); if (!F.Alive[f]) continue; float x = F.X[f] - eye.X, z = F.Z[f] - eye.Z; if (x * x + z * z < 6.5f * F.Size[f] * F.Size[f]) { if (f != keep) now.Add(f); continue; } if (life.HabitOf(f) != Habit.Still || F.Size[f] < 0.45f * m.R) continue; float u = Math.Clamp(x * dx + z * dz, 0, l + 0.4f * m.R), ex = x - dx * u, ez = z - dz * u; if (MathF.Sqrt(ex * ex + ez * ez) < 0.6f * F.Size[f] + 1.1f * m.R) now.Add(f); }
         }
         foreach (int f in aside) if (!now.Contains(f) && F.Alive[f]) Place(f, 0); foreach (int f in now) mesh[F.Kind[f] - Shore.First].SetInstanceTransform(slot[f], new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new Vector3(0, -500, 0))); aside.Clear(); aside.AddRange(now);
     }
@@ -50,7 +50,7 @@ public partial class ShoreView : Node3D
         for (int i = 0; i < life.Count; i++)
         {
             int f = life.Index(i); if (!F.Alive[f]) { if (gone.Add(f)) mesh[F.Kind[f] - Shore.First].SetInstanceTransform(slot[f], new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new Vector3(0, -500, 0))); continue; }
-            if (life.HabitOf(f) == Habit.Still && Shore.Of(F.Kind[f]).Name is not ("cop" or "police")) continue; float dx = F.X[f] - eye.X, dz = F.Z[f] - eye.Z; if (dx * dx + dz * dz < 150 * 150) Place(f, 0);
+            if (life.HabitOf(f) == Habit.Still && Shore.Of(F.Kind[f]).Name is not ("cop" or "police")) continue; float dx = F.X[f] - eye.X, dz = F.Z[f] - eye.Z; if (dx * dx + dz * dz < 150 * 150 && !aside.Contains(f)) Place(f, 0);
         }
     }
 }

@@ -116,7 +116,7 @@ public sealed class StoryRun : ISystem
     {
         if (beaten || Seconds < beatAt || !Calm || From != null) return; Scene s = null;
         if (Chapter.Id == "spawn" && counts[0] >= 12) s = Scenes.Gull(Voice);
-        else if (Chapter.Id == "beach" && Hero.R >= 0.5f && Hero.R < 0.72f && Bystander(Hero.R < 0.66f)) s = Scenes.Lifeguard(Voice);
+        else if (Chapter.Id == "beach" && Hero.R >= 0.5f && Hero.R < 0.72f && Bystander(Hero.R < 0.66f)) { s = Scenes.Lifeguard(Voice); Hero.Yaw = Hero.PrevYaw = MathF.Atan2(Places.Witness.X - Hero.X, Places.Witness.Z - Hero.Z); }   // they look at each other
         if (s != null) { beaten = true; Show(s); }
     }
     bool Bystander(bool clear = false)

@@ -2408,3 +2408,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 ### h33/nature, after merging port/next 854df68
 - Conflicts: OnlineGame.cs taken from port/next (the online lane had added the plants itself), Main.cs from port/next, net_test keeps both lists of tests.
 - Tests on the merged code: core 21, city 13, modes 28, fight 27, scale 12, sound 9, story 24 PASS, exit code 0 each. tools/port/net_test: 1 FAIL, "the own body (it eats the ground under its feet...)", largest correction 448.9 m, limit 360 m. Not from this branch: with 60 other patterns of packet loss each, plain port/next is over the limit in 21 and this branch in 21 (median 326 and 329 m, highest 476 and 502 m). The test passes on port/next only because its fixed loss pattern happens to be a mild one. Limit not changed; for the online lane.
+
+## 2026-12-24 · Port: story lane, after the lead's look at the pictures (branch h33/story)
+
+- Hero of chapter 1 is filmed along the beach (looking out to sea the lens stood below the crests); a gull hangs in the gull's shot (`game/Story/GullView.cs`, five over the beach); nothing and nobody stands right before the lens in a scene; at the last fall but one the screen says ONE MORE FALL AND IT IS OVER.
+- port/next merged: the monster walks on its bones (`KaijuView` gets the island as ground).
+- Commits before this one name the lead's session in their footer instead of this lane's; the helper is corrected.
+- Not verified: the warning about the last fall was not seen on screen.
