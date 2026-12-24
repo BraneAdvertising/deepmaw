@@ -2111,3 +2111,8 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - game/Main.cs: three calls.
 - Picture: docs/art/port/sea_6.jpg (a body of R 2 falls in, 0.35 s apart, last after 0.7 s; wading at R 3 and 12; beach; under water).
 - Not verified: splashes of wading steps (hidden behind the body in the pictures), a fall into the sea in a real match, splashes seen from under water, a real card. No foam is left on the water where a splash falls.
+## 2026-12-24 Port, online lane, step 4: a guest whose PC stands still
+- Found by the interface lane: in net_proof about 100 % of the inputs of some guests were missing on its machine, in every run. Cause, reproduced here: the host reports at most 127 ticks of lateness and the guest ignored exactly that value, so whoever fell more than about 2 s behind (building the island, any hitch in the match) was never heard again. My machine built fast enough to hide it.
+- godot/core/Net/GuestSession.cs: a guest behind the host's newest report sets its clock forward at once. HostSession.cs, PeerTransport.cs: somebody who has just come in gets 60 s (it was 10) until it has been heard for five seconds; ENet waits longer than the sessions do.
+- Tests: net_test, new: a guest that stands still for 0.5, 1.5, 3, 8 and 25 s while building, and up to 8 s in the match (before the fix 300 of 300 inputs missing from 3 s on, now at most 1); all passed. net_proof: one guest now needs 3 s to build its world; the last programs' keys rest longer before the worlds are compared, and 100 changes are enough. All passed on the stand-in and twice on the real island, inputs missing at most 1.2 %; with six busy loops beside it at most 1.8 % (that run was before the 60 s rule).
+- Not verified: the interface lane's machine.
