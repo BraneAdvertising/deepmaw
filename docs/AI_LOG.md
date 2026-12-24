@@ -1800,3 +1800,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Nothing sets Gale in a match yet (weather does not exist in core). Breakers do not grow with it.
 - Tests: godot/test with a new check (higher waves 1.06 m calm, 3.42 m storm, back to the same after); --probe PASS calm and storm. Picture: docs/art/port/sea_4.jpg (storm at R 3, 20, from the beach; half a gale at R 8; fair weather below).
 - Not verified: a real card, frame time, the storm in motion.
+
+## 2026-12-24 Port, core lane (branch h33/pc), step B: the speed test for the owner
+- Goal (lead): a program for Windows that shows on the owner's card what the port can do. Folder godot/speedtest/ (own project, Godot 4.8, C#). Build: `bash tools/port/setup.sh templates`, then `bash tools/port/speedtest.sh` -> godot/speedtest/out/build/DEEPMAW-speed-test-windows.zip (123 MB, one .exe of 259 MB inside). Not committed.
+- What it does: 6000 houses in MultiMesh (photographed fronts, plain walls with drawn windows and shops), 1536 trees, 3000 people and 600 cars moved by plain C# on several threads (core/Crowd.cs: walk, run away, lanes, lights, get stepped on), DEEPMAW's F3 model joined to six surfaces with a walk worked out from the bones, sun, sky, fog, occlusion, sea. Flies the same way at Low, Medium, High, Ultra (22 s each), switches five times, shows and saves the numbers, Copy button.
+- FOUND, important for every lane: RenderingServer.DirectionalSoftShadowFilterSetQuality rebuilds the programs of all materials at every call, also for a quality used before (about 5 s here in software). Never call it in play; it is fixed in project.godot. All other settings used here switch within one picture once each has been drawn during loading. `-- shots=x probe` measures it.
+- FOUND: Chromium's software Vulkan cannot open windows, and Godot then silently draws with OpenGL. tools/port/setup.sh now fetches Mesa's llvmpipe; run it again to get Forward+.
+- Tests: the packed Linux program, software card, 640x360: all four levels, five switches, results screen, exit without a crash; late shaders 0 at every level (before the fix 20 at Low and 103 while switching). Simulation about 2 ms a picture for the up to four steps it takes at these frame rates. Video memory 248 to 412 MB at that size. The frame rates here (1 to 4) say nothing about a real card.
+- Pictures: docs/art/port/speedtest.jpg (High at 1640x923, and the results screen).
+- Not verified: Windows (the .exe has never been started), any real graphics card, frame rates, loading time on a normal computer, the Copy and Run again buttons by hand, the full 22 s runs (short runs here).
+- Weak spots: cars are plain and angular, people simple, the giant does not touch houses, sea a little milky and flat from low down, shops repeat, no icon for the program.
+- Licences: godot/LICENSES.md, and LICENCES.txt in the zip.
