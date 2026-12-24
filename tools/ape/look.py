@@ -22,5 +22,5 @@ if __name__ == '__main__':
     for p in M['parts']:
         if '_broken' not in p['name']: put(p['name'], posed(M, p, p['rv'], S, mo), A)
     q = M['fur']; import mesh; H = 1 - mesh.FUR_V; uv = q['vuv'].copy(); uv[:, 1] = H + uv[:, 1] * mesh.FUR_V * .995 + .0004; put('fur', posed(M, q, dict(v=q['v'], f=q['f'], n=q['n'], uv=uv), S), B); clay.stage((size, size), 24); hy, hz = J['head'][1], J['head'][2]
-    s = bpy.context.scene; s.cycles.transparent_max_bounces = 24; V_ = dict(headf=(0, 0, 2.6, (0, -(hz + .18), hy + .06)), nape=(150, 25, 2.6, (0, -(hz - .2), hy + .05)), three=(38,), front=(0,), side=(90,), back=(205,), face=(28, 2, 2.6, (0, -(hz + .18), hy + .06)))
+    s = bpy.context.scene; s.cycles.transparent_max_bounces = 24; V_ = dict(hand=(20, 10, 2.2, (J['claws_L'][0], -J['claws_L'][2], .30)), belly=(20, 0, 3.2, (0, -.4, J['chest'][1] - .1)), headf=(0, 0, 2.6, (0, -(hz + .18), hy + .06)), nape=(150, 25, 2.6, (0, -(hz - .2), hy + .05)), three=(38,), front=(0,), side=(90,), back=(205,), face=(28, 2, 2.6, (0, -(hz + .18), hy + .06)))
     for v in want: clay.shot(f'{out}_{v}.png', *V_[v])
