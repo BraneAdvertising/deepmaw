@@ -577,7 +577,7 @@ export class Game {
     this.frameN++; this.fpsAvg = lerp(this.fpsAvg, 1 / Math.max(dt, 0.001), 0.05);
     const c0 = performance.now(); let c1 = c0;
     try {
-      if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3 + 0.7 * Math.min(1, Math.max(0, 1 - this.slowT / 1.1)) ** 2; }
+      if (this.net) this.slowT = 0;   /* ONLINE: no slow motion on one PC only */ if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3 + 0.7 * Math.min(1, Math.max(0, 1 - this.slowT / 1.1)) ** 2; }
       try { if (this.state === 'play' && (!this.paused || this.net)) this.step(dt); /* online: the world keeps running behind the pause menu */ else if (this.state === 'attract') this.stepAttract(dt); else if (this.state === 'play' && this.paused) { this.updateCamera(0.0001, true); } }
       catch (e) { BB.error('step', e); if (!this._err) { this._err = true; console.error('frame error', e); } }   // a throwing step must not also freeze the picture: render below still runs
       c1 = performance.now(); this.render(dt);

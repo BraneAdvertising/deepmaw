@@ -66,6 +66,10 @@ run desktop_menu env PART=menu node desktop.js
 run desktop_play env PART=play node desktop.js
 run citylife node citylife.js
 run places node places.js
+run net_fight node net_fight.js
+run net_line node net_line.js
+run net_world env PART=world node net_world.js
+run net_tier env PART=tier node net_world.js
 run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js
