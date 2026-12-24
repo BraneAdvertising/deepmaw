@@ -114,6 +114,6 @@ public partial class StoryGame : Node3D
     async void Shoot()
     {
         var (s, at) = marks.Dequeue(); string f = $"{dir}/{Chapter.Id}_{s}_{at.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}.png"; settle = 1000000; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(f);
-        GD.Print($"SHOT {f} {2.3f * hero.R:F2} m, {Run.Act}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); settle = 0; if (marks.Count == 0) GetTree().Quit();
+        GD.Print($"SHOT {f} {2.3f * hero.R:F2} m, {Run.Act}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); settle = 0; if (marks.Count == 0) QuitGuard.Now(GetTree());
     }
 }

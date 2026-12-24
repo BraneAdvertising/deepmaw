@@ -55,7 +55,7 @@ public partial class SoundDemo : Node3D
             case 7: Size(6); if (t > 6) sound.Ear = new Vector3(hero.X, -9, hero.Z); if (Now(1) || Now(8)) { if (t > 6) { var y = hero.Y; hero.Y = -14; sound.Roar(hero); hero.Y = y; } else sound.Roar(hero); } if (Now(4) || Now(11.5f)) sound.Blow(sound.Ear.Value + new Vector3(6, -2, -8), 6); break;
         }
         int n = 0; for (int i = 0; i < Places.All; i++) if (sound.Places.At[i].Taken) n++; most = Math.Max(most, n);
-        if (t >= length) { GD.Print($"MOMENT {moment + 1} {Moments[moment].name}: {(sound.Started - started0) / length:F1} sounds a second, at most {most} at once, thrown out {sound.Places.Stolen}, refused {sound.Places.Refused}, heat {sound.Mood.Heat:F2}, score {sound.Score.Playing}"); if (alone || moment == Moments.Length - 1) { if (Main.Arg("moment") != null || OS.HasFeature("movie")) GetTree().Quit(); else t = -1e9f; } else Begin(moment + 1); }
+        if (t >= length) { GD.Print($"MOMENT {moment + 1} {Moments[moment].name}: {(sound.Started - started0) / length:F1} sounds a second, at most {most} at once, thrown out {sound.Places.Stolen}, refused {sound.Places.Refused}, heat {sound.Mood.Heat:F2}, score {sound.Score.Playing}"); if (alone || moment == Moments.Length - 1) { if (Main.Arg("moment") != null || OS.HasFeature("movie")) QuitGuard.Now(GetTree()); else t = -1e9f; } else Begin(moment + 1); }
     }
     void Foot(Ground g) { sound.GroundAt = (_, _) => g; hero.Depth = g == Ground.Shallow ? 0.3f * hero.R : 0; sound.Footfall(hero, At(0, 0, 0)); hero.Depth = 0; }
     void Eat() { world.Events.Clear(); sound.Apply(new List<SimEvent> { new(EventKind.Eat, hero.X, hero.Y, hero.Z, 0.12f, 0, 0) }); }
