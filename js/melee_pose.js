@@ -1,13 +1,17 @@
 // MELEE POSES (owner: the melee lane): grapple, chomp and consume, on top of the base pose of js/kaijuAnim.js. The exact contact (mouth or hand onto the other body) follows in js/melee.js, on the final matrices.
 import { SPEC, REACH, HOLD, RECOIL } from './melee.js';
 import { tickMarks } from './bitemarks.js';
+import { blowTorso, reactPose } from './blows.js';
+import { leanPose } from './clinch.js';
+import { holdTorso } from './holds.js';
 import { clamp, lerp, smoothstep, TAU } from './util.js';
 const D = Math.PI / 180;
 /** once a frame, right after poseKaiju (which writes every bone absolutely) and before weightPose. S: the Slot (S.mon: the Monster), c: the creature (c.bones, c.setJaw ...), M: the procedural model, st: the animation state */
 export function meleePose(S, c, M, st, dt) {
   const m = S.mon; if (!m || !m.game || !m.palKey) return; tickMarks(m, c); const B = c.bones, e = m.mel;
   // ---- the biter: jaws, snarl
-  if (e && e.on) { const s = SPEC[m.palKey] || SPEC.deepmaw, a = e.ph === RECOIL ? s.open * e.jaw : lerp(e.ph === HOLD ? s.shut * (e.quick ? 0.6 : 1) : 4, s.open, e.jaw); c.setJaw(a); const k = e.ph === RECOIL ? 1 - clamp(e.t / Math.max(0.01, e.T2), 0, 1) : clamp(e.w, 0, 1); if (c.morph) { c.morph('snarl_L', 0.9 * k); c.morph('snarl_R', 0.9 * k); c.morph('brow_angry', k); c.morph('squint', e.ph === HOLD ? 0.7 : 0.3 * k); } }
+  if (e && e.on && e.bl) blowTorso(c, m, e); else if (e && e.on && e.hold === 'throw') holdTorso(c, m, e); else if (e && e.on) { const s = SPEC[m.palKey] || SPEC.deepmaw, a = e.hold === 'grip' ? 8 + 10 * (e.hv || 0) : e.ph === RECOIL ? s.open * e.jaw : lerp(e.ph === HOLD ? s.shut * (e.quick ? 0.6 : 1) : 4, s.open, e.jaw); c.setJaw(a); const k = e.ph === RECOIL ? 1 - clamp(e.t / Math.max(0.01, e.T2), 0, 1) : clamp(e.w, 0, 1); if (c.morph) { c.morph('snarl_L', 0.9 * k); c.morph('snarl_R', 0.9 * k); c.morph('brow_angry', k); c.morph('squint', e.ph === HOLD ? 0.7 : 0.3 * k); } }
+  leanPose(c, m, dt); reactPose(c, m, dt);
   if (e && e.on && e.ph === RECOIL && e.torn && !e.quick) {   /* the piece is off: the head goes up and back with it, shakes it, and gulps */
     const u = clamp(e.t / Math.max(0.01, e.T2), 0, 1), up = Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.8 + 0.4 * (e.big || 0)), sh = Math.sin(e.t * TAU * 2.6 * (e.hz2 || 1)) * (1 - smoothstep(0.55, 0.95, u)) * smoothstep(0.05, 0.25, u); if (B.chest) B.chest.rotation.x -= 0.16 * up; if (B.neck_1) { B.neck_1.rotation.x -= 0.24 * up; B.neck_1.rotation.y += 0.3 * sh; } if (B.neck_2) { B.neck_2.rotation.x -= 0.16 * up; B.neck_2.rotation.y += 0.22 * sh; } if (B.head) { B.head.rotation.x -= 0.12 * up; B.head.rotation.z += 0.3 * sh; }
   }
