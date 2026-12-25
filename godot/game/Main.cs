@@ -52,7 +52,7 @@ public partial class Main : Node3D
         Player.Frenzy = new Frenzy();
         if (Arg("at") == "deep")   /* for pictures: where the sea is deep all round */
         {
-            float best = 0; for (int k = 0; k < 32; k++) for (float far = 1000; far < 9000; far += 200) { float x = MathF.Cos(k * MathF.Tau / 32) * far, z = MathF.Sin(k * MathF.Tau / 32) * far, least = -World.Island.HeightAt(x, z); for (int q = 0; q < 8; q++) least = MathF.Min(least, -World.Island.HeightAt(x + 990 * MathF.Cos(q * MathF.Tau / 8), z + 990 * MathF.Sin(q * MathF.Tau / 8))); if (least > best) { best = least; Player.X = Player.PrevX = x; Player.Z = Player.PrevZ = z; } }
+            float best = 0; for (int k = 0; k < 32; k++) for (float far = 1000; far < 45000; far += 500) { float x = MathF.Cos(k * MathF.Tau / 32) * far, z = MathF.Sin(k * MathF.Tau / 32) * far, least = -World.Island.HeightAt(x, z); for (int q = 0; q < 8; q++) least = MathF.Min(least, -World.Island.HeightAt(x + 990 * MathF.Cos(q * MathF.Tau / 8), z + 990 * MathF.Sin(q * MathF.Tau / 8))); if (least > best) { best = least; Player.X = Player.PrevX = x; Player.Z = Player.PrevZ = z; } }
             Player.Y = Player.PrevY = -1.25f * Player.R; GD.Print($"READY deep: {best:F0} m all round");
         }
         if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = MathF.Max(World.Island.HeightAt(Player.X, Player.Z), -1.25f * Player.R); }
