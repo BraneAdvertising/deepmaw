@@ -6850,3 +6850,12 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 **Budget** (same place, 3b0a73f0 -> now, High): garden street 436,368 -> 439,848 triangles, 150 -> 162 calls; boulevard 824,690 -> 831,722, 274 -> 278; edge of the town 777,469 -> 781,405, 302 -> 306. So +0.5 to +0.9 %; the calls are the herds of fences and water, not one for each piece.
 **Pictures:** `street_16_cars_hurt.jpg` (made by hand, --hurt: every second pressed, the others bitten), `street_17_cars_r2.jpg` (before above, now below). Strips at R 5 and 20 were made and show next to nothing of the cars: too small in the picture, not kept.
 **Not verified:** the cost of cars drawn from both sides on a real card, play, two real PCs, `same` (sums change), story and fight (not run on this).
+
+## 2026-12-25, lead, version 9 sent to the owner (12:55 UTC), joins until port/next c56b4adc
+
+- **Sent:** Windows and Mac files of 2c43bb56 and a list of what to try. The play lane's word: "send it" (its report docs/PLAY_9.md follows). Its verdicts in the real program: points 3, 6, 7, 8, 15, 17, 19 fixed; 1, 9, 13, 16, 18 better, not fixed; 2, 10 (only GORMAUL's red blood seen), 12, 14 not seen.
+- **Known in version 9:** small walk hops; the eye jumps in fights and behind houses; rivals fight each other 46 %; swimming at R 4 slower than the web (2.7 against 4.4 R/s); water runs off as white rags; islands at R 105,000 look like biscuits; Earth without land from R 4 million.
+- **A crash seen once more in the editor build** (signal 11, the sound mixer reads a freed bus record, four cases in all, never in a packaged game, not repeated in many starts): core lane.
+- **Joined since the package, for the next version:** bites and blows of all four species by clips, feet stand when biting from behind, the street breaks (things, cars, on guests too; network version 19), calmer fight camera, trees feed as in the web. Long tests on 44a733c3 (before the last bites and the cars): fight 101/1, story 79/0, modes 82/0, scale 27/0, net_test 769/0, perf 18/0. Quick check on c56b4adc: core 730/0, city 44/0, same 24/0, sound 12/0.
+- **Left out:** 7b150be5 (rivals let go): company is right (36 %), but the last rival falls after 17 instead of 11 min. The modes lane reworks it.
+- **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
