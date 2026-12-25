@@ -6506,3 +6506,10 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 **Tests I changed:** the sweep in fight stands at 19 m instead of 22 (the tail one sees reaches 1.8 R) and gives the world its fights; "houses fall before the big": more than 6 more than half gone instead of one gone altogether (0 are at R 20: a side of a broad house may stay); net_houses waits 4 s longer at the end, because rubble that falls in the last steps is not on the guests yet.
 **Cost online:** at R 16 93 kbit/s to each guest (82 before), behind the picture in 0.4 % (0.0).
 **Not verified:** how it looks and feels in play, a real card, two real computers; the head when jaws aim at a rival beside a house (the rules do not know that aim); lost limbs. Cars and trees are not changed (street and nature lanes).
+## 2026-12-25, sea lane (h33/sea): the hunter's swell is water, not a net
+
+- **Goal (from the lead):** the swell before a hunter was a tall mound under one white net. Look only, no rules.
+- **Changed:** `shaders/sea/sea.gdshader` (`rise_go`, `on_rise`, `dome`): pushed water is steep in front and long behind, dark and clear like the sea round it; white only at the breaking front and along two trails, in crooked streaks that stay behind in the water. `game/Sea/SeaView.cs` (Bow) hands over the heading and the way run. `game/Sea/SeaLifeView.cs`: height about 0.22 of the swell's width while it warns, 0.36 while it comes, 0.64 only in the last second before the bite (0.77 all the way before); the round foam patch over it is gone. `game/Sea/Splashes.cs`: smaller foam round the bite. The dome over a monster that comes up itself has streaks as well.
+- **Picture:** `docs/art/port/sea_swell.jpg`, left before, right now: R 6 with a shark and R 40 with a squid, by day and at night (forced with `--beast`).
+- **Tests:** build 0 errors; the shader compiles; four films without an error. godot/test not run: nothing under core/ was changed by this step.
+- **Not verified:** the last second before the bite at R 40 (the films end just before it); R 2 and R 60; `programs.sh`; Low; a real graphics card. The shark's skin still smears close up (old fault).
