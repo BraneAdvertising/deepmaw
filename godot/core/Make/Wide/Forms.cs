@@ -64,7 +64,8 @@ public sealed class Blob : Shape
 /// <summary>A solid through a row of rings with the same number of points: hulls, car roofs, wings, pointed towers. Its ends are closed. Edges sharper than 40 degrees stay edges.</summary>
 public sealed class Loft : Shape
 {
-    readonly V[][] rings; readonly V half, middle; const float Sharp = 0.76f;
+    readonly V[][] rings; readonly V half, middle; /// <summary>Edges whose sides differ more than this (cosine) stay edges; 1: every facet is flat.</summary>
+    public float Sharp = 0.76f;
     /// <param name="rings">each ring runs the same way round; seen from its end the first one runs against the clock</param>
     public Loft(params V[][] rings)
     {
