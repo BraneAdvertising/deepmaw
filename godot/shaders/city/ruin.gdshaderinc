@@ -17,6 +17,20 @@ instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, hei
 instance uniform vec4 pile = vec4(0.0); // a falling mass meets the ground: height of the ground, how thick the heap is (0: it does not fall), the middle of the heap x, z
 varying float crushed;
 #endif
+#if defined(WINDOW) || defined(FALLS)
+#include "res://shaders/look/grain.gdshaderinc"
+uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window in metres (game/City/HouseView.cs)
+#ifdef FALLS
+uniform float window = 0.0;   // one for all that falls
+#else
+instance uniform float window = 0.0;   // 0: shut, 1: open
+#endif
+// A tube from the eye to the hero is cut out of everything the house has: front, floors, rooms. It ends just before the hero, so that what is behind it stays.
+bool in_window(vec3 v, vec3 to, vec2 pixel) {
+	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d), there = max(smoothstep(0.86, 1.1, length(v - d * t) / window_wide), smoothstep(far - 0.55 * window_wide, far - 0.15 * window_wide, t));
+	there = 1.0 - window * (1.0 - there); return there < 1.0 && there <= grain(pixel);
+}
+#endif
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
 #include "res://shaders/city/front_head.gdshaderinc"
 #include "res://shaders/look/glass.gdshaderinc"
@@ -75,6 +89,9 @@ void fragment() {
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
 #ifdef FALLS
-	if (!IN_SHADOW_PASS && before_falling(VERTEX, FRAGCOORD.xy)) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+	if (!IN_SHADOW_PASS && (before_falling(VERTEX, FRAGCOORD.xy) || in_window(VERTEX, (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, FRAGCOORD.xy))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+#endif
+#ifdef WINDOW
+	if (!IN_SHADOW_PASS && in_window(VERTEX, (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, FRAGCOORD.xy)) discard;   /* last of all, as above */
 #endif
 }
