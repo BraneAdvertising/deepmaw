@@ -3,7 +3,7 @@ shader_type spatial;
 #include "res://shaders/kaiju_plain.gdshaderinc"
 #include "res://shaders/look/body.gdshaderinc"
 #include "res://shaders/kaiju_swallow.gdshaderinc"
-void vertex() { swallow(VERTEX, NORMAL); }
+void vertex() { cut_off(VERTEX); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec4 c; vec3 o, n, e; surface(UV, c, o, n, e);

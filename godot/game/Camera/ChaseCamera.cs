@@ -100,7 +100,7 @@ public partial class ChaseCamera : Camera3D
     }
     /// <summary>The eye goes round the hero by so many radians a second at most: it raced at 11 and one lost one's bearings.</summary>
     const float Turn = 1.8f;
-    float cover, chosen; Vector3 slide;
+    float cover, chosen; Vector3 slide; /* how far houses have moved the eye, metres */ public float Slid => slide.Length();
     /// <summary>In a wall or a room (Town.Within), or so near to one that the lens would look into it.</summary>
     bool InHouse(Town t, Vector3 q, float r, float wide = 0.25f) { if (Shut != null) return Shut(q.X, q.Y, q.Z); if (t == null) return false; float d = wide * MathF.Min(r, 6); return t.Within(q.X, q.Y, q.Z) || t.Within(q.X + d, q.Y, q.Z) || t.Within(q.X - d, q.Y, q.Z) || t.Within(q.X, q.Y, q.Z + d) || t.Within(q.X, q.Y, q.Z - d); }
     bool Solid0(Town t, Vector3 q) => (t != null || Shut != null) && Solid(t, q.X, q.Y, q.Z);
