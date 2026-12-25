@@ -6419,7 +6419,7 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - **Picture:** docs/art/port/anim36_swim.jpg, 12 pictures each, before and now, swimming, diving and turning at R 4, DEEPMAW swimming at R 50 as well; the straight swimming of the others at R 50 was filmed but only the turn check looks at them. My verdict: going under plainly better for DEEPMAW and SKRITCH, better for GORMAUL, a little for FERROX; turns better for all; swimming straight on hardly changed, it was good before.
 - **Check:** "body: ... acts in the water", four species, R 4 and 50: straight, circle, under, up; no joint turns more than 8.4 degrees in a 60th of a second (limit 12). It found that giants never got the clip of the turn, because they turn more slowly than its threshold; mended.
 - **Taken back:** SKRITCH's nod in the water was so strong that its mouth went under when it swam ashore.
-- **Tests:** SWIM_RESULT
+- **Tests:** from a copy of the merge with port/next (5d04dbd8, with the fight lane's clips for blows; Mover.Motion.cs joined by hand, both kept): godot/test 688 passed, 0 failed; test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
 - **Not verified:** coming up (not in the picture's window, only in the check), in a real sea with waves, in a real match, on a real card.
 ## 2026-12-25, port, nature lane (branch h33/nature): points 4 and 5 of FEEDBACK36, eating by true size, bites, trees and lamps that fall
 
