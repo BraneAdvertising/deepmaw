@@ -87,7 +87,7 @@ public partial class FurnitureView : Node3D
     static ArrayMesh Splashes()
     {
         const int n = 84; var at = new Vector3[n * 4]; var uv = new Vector2[n * 4]; var id = new Vector2[n * 4]; var nor = new Vector3[n * 4]; var ix = new int[n * 6]; for (int i = 0; i < n; i++) { for (int k = 0; k < 4; k++) { uv[i * 4 + k] = new(k & 1, k >> 1); id[i * 4 + k] = new(i, 0); nor[i * 4 + k] = Vector3.Up; at[i * 4 + k] = new(uv[i * 4 + k].X - .5f, uv[i * 4 + k].Y * 4, 0); } int b = i * 4, o = i * 6; ix[o] = b; ix[o + 1] = b + 1; ix[o + 2] = b + 2; ix[o + 3] = b + 2; ix[o + 4] = b + 1; ix[o + 5] = b + 3; }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = at; arr[(int)Mesh.ArrayType.Normal] = nor; arr[(int)Mesh.ArrayType.TexUV] = uv; arr[(int)Mesh.ArrayType.TexUV2] = id; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); m.SurfaceSetMaterial(0, Surfaces.Mat("street/fountain")); return m;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = at; arr[(int)Mesh.ArrayType.Normal] = nor; arr[(int)Mesh.ArrayType.TexUV] = uv; arr[(int)Mesh.ArrayType.TexUV2] = id; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); m.SurfaceSetMaterial(0, Surfaces.Mat("street/fountain")); return m;
     }
     public override string ToString() => string.Join(", ", (object[])herds);
 }
