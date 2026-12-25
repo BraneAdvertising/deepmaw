@@ -6267,6 +6267,15 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - Not verified: two real computers; by eye how a swallowed player watches in Feast and Free Play; the story, fight, modes and core tests; a friend who comes back on another PC without a name is still a stranger; a person who sits down at a place whose last owner was swallowed only watches until the next match.
 
 - Online lane, step 16, afterwards: merged with join9 4afcf33b (the city lane's cure of the same comparison in Tales.cs was kept). On that state only: net_test shoal, parties and `story deep 9 40` all passed; the game builds. The whole net_test and the real programs were not run again.
+## 2026-12-25 (06:15 to 06:35 UTC) Port, movement lane (branch h33/anim): DEEPMAW's legs in the clip
+- **Goal (lead):** the walk with the legs in the clip, small differences from step to step, feet not sliding more than before.
+- **Built:** tools/motion/deepmaw.py has one more clip, one foot's step (heavy and light): the heel peels off over the ball, the foot hangs behind while the knee pulls it up, swings through late and quickly, a little out to the side, and is set down heel first with the toes up, which then slap down. Mover.Step takes heel, toes, height and way from it; where the foot comes down is still worked out from the rules, so the ground holds it. Only when walking, only DEEPMAW.
+- **Differences from step to step:** height 14 %, length of the reach ahead 7 %, timing 1 %, strength of the body's clip 16 % at most, from the rules' count of steps and the monster's number (Mover.Chance).
+- **Sliding of a standing foot, R per R of way, before / now:** R 4 0.049 / 0.033, R 12 0.023 / 0.008, R 50 0.026 / 0.000. The old slide was the ball of the foot moving while the toes came down; it is now held.
+- **Picture:** docs/art/port/anim36_legs_24.jpg, 24 pictures of one stride at R 4 and R 50, before (cde66fa3) and now. My verdict: the legs are plainly better at both sizes.
+- **Checks:** new "body: DEEPMAW R ... steps by the clip" (slide, steps differ, the same at 60 and 30 pictures a second). Changed: in "acts with its whole body" the head has to move 1.3 instead of 1.5 times as much as with the formulas, because I took back half of the clip's drop of the hips.
+- **Tests:** whole godot/test 572 passed, 0 failed; test/fight 101 PASS, 1 FAIL ("company: rivals fight each other", 53 %, wanted a quarter to a third; it is with the modes lane, 28 % before the merge of port/next 5c7d67c7; no rule code uses what was changed here). net_test not run.
+- **Not verified:** in a real match, between two PCs over the net, on a real card. **Open:** the hips of a giant still sink by 0.26 to 0.29 R in a step at R 12 and R 300 (web 0.13 at R 12).
 
 ## 2026-12-25, port, online lane (branch h33/online), step 17: the lead's six net failures on 2e7f3874
 - "The same is eaten on both" in the shoals: no fault of the game. What differs is one thing that has just vanished on the host; looked at four times a second, every difference was gone within a quarter of a second. The test waits for such a moment now (the city lane's version).
