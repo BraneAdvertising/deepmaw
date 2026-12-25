@@ -1,4 +1,4 @@
-// What stands on the screen of each player, through the game's real pages: node tools/port/net_pages.js <dir of the game> [duel,feast,survive,hostleaves,knocks,back,stay,silent]
+// What stands on the screen of each player, through the game's real pages: node tools/port/net_pages.js <dir of the game> [duel,feast,survive,hostleaves,knocks,back,swallowed,stay,silent]
 // Every player is a program of its own (no screen), started as from the menu; --auto presses the lit button, --read prints every new page.
 const { spawn } = require('child_process'); const dir = process.argv[2] || 'godot', godot = process.env.GODOT, fs = require('fs'), os = require('os'), path = require('path'); const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)); let bad = 0;
 const ok = (c, what, more = '') => { if (!c) bad++; console.log(`${c ? 'PASS' : 'FAIL'} ${what}  ${more}`); };
@@ -31,6 +31,12 @@ const runs = {
     console.log('-- a friend without a name whose program is killed and started anew, at once and later: the old place, no second monster'); for (const pause of (process.env.PAUSE || '3,20').split(',').map(Number)) {
       const a = player('Ana', 'host', '--party=Feast', '--players=4', '--length=600', '--wait=3'); await until(() => a.says(/Feast/), 60); const b = player('', '127.0.0.1'); await until(() => a.says(/Player 2/), 60); const c = player('Cy', '127.0.0.1'); await until(() => [a, b, c].every((q) => /PARTY (host|guest) Play/.test(q.all)), 90); await wait(6); b.p.kill('SIGKILL'); const t = Date.now(); await wait(pause); const n = start('', b.home, '127.0.0.1'); await until(() => /PARTY guest Play/.test(n.all), 60); const took = ((Date.now() - t) / 1000 - pause).toFixed(0); await wait(4); show([a, b, c, n]);
       ok(/PARTY guest Play seated 3/.test(n.all) && !/seated 4/.test(a.all) && !a.says(/has joined|did not/) && (pause < 15 || a.says(/Player 2 is back/)) /* at once the host has not even missed it */, `killed, started anew after ${pause} s: back in the old place`, `${took} s after the start`); await end([a, b, c, n]); }
+  },
+  async swallowed() {
+    console.log('-- a friend is swallowed, and one watches: first friends hatch again, then friends are out'); for (const out of [false, true]) {
+      const a = player('Ana', 'host', '--party=Feast', '--players=3', '--length=90', '--wait=3', '--feed=1', ...(out ? ['--friends=out'] : [])); await until(() => a.says(/Feast/), 60); const b = player('Bo', '127.0.0.1'); await until(() => a.says(/Bo/), 60); const c = player('Cy', '127.0.0.1'), all = [a, b, c]; await until(() => all.every((q) => q.says(/The time is up|Only one is left/)), 170); show(all);
+      ok(all.every((q) => q.says(out ? /Swallowed friends are out\./ : /Swallowed friends hatch again, small\./)), 'all three read the rule before the match'); ok(b.says(out ? /You are out/ : /You were swallowed by Ana \/ You hatch again in \d+ s, small/), 'who is swallowed reads what comes'); if (!out) ok(b.reads.filter(([, l]) => /hatch again in 10 s/.test(l)).length === 1, 'its seconds only run down');
+      ok(a.says(out ? /Bo was swallowed by you \/ Bo is out/ : /Bo was swallowed by you \/ Bo hatches again in 10 s, small/) && c.says(out ? /Bo was swallowed by Ana \/ Bo is out/ : /Bo was swallowed by Ana \/ Bo hatches again in 10 s, small/), 'the eater and the one who watches read the same'); if (!out) ok(b.says(/You have hatched again/) && [a, c].every((q) => q.says(/Bo has hatched again/)), 'all read that it has hatched'); else ok(!all.some((q) => q.says(/hatch/)), 'nobody reads of hatching'); await end(all); }
   },
   async stay() {
     console.log('-- two, then four players for more than two minutes; one program is killed and started anew; the host leaves at the end'); for (const n of [2, 4]) {

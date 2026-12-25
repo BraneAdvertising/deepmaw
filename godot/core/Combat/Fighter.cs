@@ -16,7 +16,7 @@ public sealed class Fighter
     public readonly Monster M; public Skill Skill; public readonly bool Computer; public readonly Parts Parts; public readonly Style Style;
     public float Health = 1, HurtAt = -99; public int HurtBy = -1, Foe = -1;
     /// <summary>Seconds: on the ground, of that still falling, dazed, untouchable.</summary>
-    public float Down, Fall, FallTime, Stun, Safe, StunFree; public int Falls;
+    public float Down, Fall, FallTime, Stun, Safe, StunFree, /* seconds in which nobody can seize or swallow it: just hatched again (online, core/Net/PartyNet.cs) */ Hatched; public int Falls;
     /// <summary>Feet planted, arms up: it takes about half of what it sees coming.</summary>
     public bool Braced;
     /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>
