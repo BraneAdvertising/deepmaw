@@ -21,7 +21,8 @@ public sealed class Blob : Shape
     }
     public override (V, V) Bounds => (half, middle);
     static float One(in Bone b, V p) { V ab = b.B - b.A; float l = V.Dot(ab, ab), t = l < 1e-12f ? 0 : Math.Clamp(V.Dot(p - b.A, ab) / l, 0, 1); V q = p - b.A - ab * t; float least = MathF.Min(b.Wide.X, MathF.Min(b.Wide.Y, b.Wide.Z)); q = new(q.X / b.Wide.X, q.Y / b.Wide.Y, q.Z / b.Wide.Z); return (q.Length - b.Ra - (b.Rb - b.Ra) * t) * least; }
-    float Field(V p, ReadOnlySpan<int> near) { float d = 1e9f; foreach (int i in near) { ref readonly var b = ref bones[i]; float e = One(b, p), k = b.Melt * MathF.Min(b.Ra, b.Rb) * MathF.Min(b.Wide.X, MathF.Min(b.Wide.Y, b.Wide.Z)) + 1e-6f, h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Min(d, e) - h * h * k * 0.25f; } return d; }
+    /* how far a bone runs into the others */ static float Reach(in Bone b) => b.Melt * MathF.Min(b.Ra, b.Rb) * MathF.Min(b.Wide.X, MathF.Min(b.Wide.Y, b.Wide.Z)) + 1e-6f;
+    float Field(V p, ReadOnlySpan<int> near) { float d = 1e9f; foreach (int i in near) { ref readonly var b = ref bones[i]; float e = One(b, p), k = Reach(b), h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Min(d, e) - h * h * k * 0.25f; } return d; }
     sealed class Skin { public V[] At, Normal; public uint[] Tint; public int[] Index; } readonly Skin[] made = new Skin[3];
     public override void Draw(Mesh m, int level)
     {
@@ -29,14 +30,14 @@ public sealed class Blob : Shape
     }
     Skin Grow(int level)
     {
-        float cell = 2 * MathF.Max(half.X, MathF.Max(half.Y, half.Z)) / (level == 0 ? fine : level == 1 ? fine * 0.45f : MathF.Max(9, fine * 0.2f)), edge = cell * 1.5f + 0.25f * melt; V from = middle - half - new V(edge, edge, edge);
+        float cell = 2 * MathF.Max(half.X, MathF.Max(half.Y, half.Z)) / (level == 0 ? fine * 0.65f /* what is finer than this the picture gets from the normals, and it is dear to make lighter again */ : level == 1 ? fine * 0.36f : MathF.Max(9, fine * 0.2f)), edge = cell * 1.5f + 0.25f * melt; V from = middle - half - new V(edge, edge, edge);
         int nx = (int)((2 * half.X + 2 * edge) / cell) + 2, ny = (int)((2 * half.Y + 2 * edge) / cell) + 2, nz = (int)((2 * half.Z + 2 * edge) / cell) + 2; var f = new float[nx * ny * nz]; Array.Fill(f, 1e3f); int I(int x, int y, int z) => x + nx * (y + ny * z);
         /* blocks of four by four by four: each asks only the bones that can reach it; those far from the skin, outside or deep within, are left out. Layers are reckoned side by side: each writes only its own numbers */
         const int B = 4; int bx = (nx + B - 1) / B, by = (ny + B - 1) / B, bz = (nz + B - 1) / B; float reach = cell * 1.5f * 1.7321f * 1.12f; var mineOf = new int[bx * by * bz][]; void Layer(int z0)
         {
             var near = new int[bones.Length]; var e = new float[bones.Length]; for (int y0 = 0; y0 < by; y0++) for (int x0 = 0; x0 < bx; x0++)
             {
-                V mid = from + new V(x0 * B + 1.5f, y0 * B + 1.5f, z0 * B + 1.5f) * cell; float least = 1e9f; for (int i = 0; i < bones.Length; i++) { e[i] = One(bones[i], mid); least = MathF.Min(least, e[i]); } if (least > reach + cell + 0.25f * melt) continue; bool deep = least < -reach - cell; int n = 0; if (!deep) { for (int i = 0; i < bones.Length; i++) if (e[i] < least + 2 * reach + melt) near[n++] = i; mineOf[x0 + bx * (y0 + by * z0)] = near[..n]; }
+                V mid = from + new V(x0 * B + 1.5f, y0 * B + 1.5f, z0 * B + 1.5f) * cell; float least = 1e9f; for (int i = 0; i < bones.Length; i++) { e[i] = One(bones[i], mid); least = MathF.Min(least, e[i]); } if (least > reach + cell + 0.25f * melt) continue; bool deep = least < -reach - cell; int n = 0; if (!deep) { float first = 0; for (int i = 0; i < bones.Length; i++) if (e[i] < least + 2 * reach) first = MathF.Max(first, Reach(bones[i])); for (int i = 0; i < bones.Length; i++) if (e[i] < least + 2 * reach + MathF.Max(first, Reach(bones[i]))) near[n++] = i; mineOf[x0 + bx * (y0 + by * z0)] = near[..n]; }
                 var who = near.AsSpan(0, n); for (int z = z0 * B; z < Math.Min(nz, z0 * B + B); z++) for (int y = y0 * B; y < Math.Min(ny, y0 * B + B); y++) for (int x = x0 * B; x < Math.Min(nx, x0 * B + B); x++) f[I(x, y, z)] = deep ? -1e3f : Field(from + new V(x, y, z) * cell, who);
             }
         }

@@ -3,7 +3,7 @@
 #   names: only these parts (fight, modes, net_fights ...; `list` shows them). J=3: how many at a time (default: processors less one, at most 4). ENGINE=1: also builds the game and runs the interface's own checks in the engine.
 # Needs dotnet: bash tools/port/setup.sh. One line for each part: PASS or FAIL, seconds, checks passed, what it is; under it every line that failed. Whole outputs: tools/port/out/<part>.txt
 # Exit code 0: everything passed. A part fails if a check fails, it ends with an error, runs out of time (T=1500 s) or prints no check at all.
-#   play is a measuring tool without checks (its numbers need eyes): it runs only when it is named, and then ends as "printed no check".
+#   play and measure are measuring tools without checks (its numbers need eyes): it runs only when it is named, and then ends as "printed no check".
 # The programs are found, not listed: every project below godot/test and every tools/port/*_test. A new one is in at once.
 cd "$(dirname "$0")/../.."; ROOT=$PWD; [ -f ~/.dmport/env.sh ] && . ~/.dmport/env.sh; command -v dotnet >/dev/null || { echo "FAIL  no dotnet: bash tools/port/setup.sh"; exit 2; }
 O=$ROOT/tools/port/out; mkdir -p "$O"; [ "$1" = list ] || rm -f "$O"/*.txt "$O"/*.res
@@ -14,7 +14,7 @@ for p in $(find godot/test tools/port/*_test -name '*.csproj' -not -path '*/obj/
   # a program that has more checks behind a word: a part for each
   if [ $n = net ]; then for a in fights giants houses; do grep -q "args\[0\] == \"$a\"" $d/Program.cs && add net_$a $p $a; done; fi; done
 [ "$1" = list ] && { printf '%s\n' "${NAMES[@]}"; exit 0; }
-if [ $# -gt 0 ]; then for w in "$@"; do [ -n "${PROJ[$w]}" ] || { echo "FAIL  no part called $w (bash tools/port/all.sh list)"; exit 2; }; done; NAMES=("$@"); else k=(); for w in "${NAMES[@]}"; do [ "$w" = play ] || k+=("$w"); done; NAMES=("${k[@]}"); fi
+if [ $# -gt 0 ]; then for w in "$@"; do [ -n "${PROJ[$w]}" ] || { echo "FAIL  no part called $w (bash tools/port/all.sh list)"; exit 2; }; done; NAMES=("$@"); else k=(); for w in "${NAMES[@]}"; do [ "$w" = play ] || [ "$w" = measure ] || k+=("$w"); done; NAMES=("${k[@]}"); fi
 S0=$SECONDS
 # 1. one build for all: core is built once, not by several at the same time
 L=$(for n in "${NAMES[@]}"; do echo "$ROOT/${PROJ[$n]}"; done | sort -u | paste -sd';')

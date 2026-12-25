@@ -1,0 +1,60 @@
+group	word	code	judge 1	is	judge 2	is	judge 3	is
+things	bag	min5	rubbish bag	exact	rubbish bag	exact	garbage bag	exact
+things	barrier	mer5	road barrier	exact	roadworks barrier	wrong	road barrier	exact
+things	bench	pin4	bench	exact	bench	exact	bench	exact
+things	bicycle	kis7	bicycle	exact	bicycle	exact	bicycle	exact
+things	bicycle rack	fos3	bike rack	exact	bike rack	exact	bike rack	exact
+things	bin	mes2	trash can	exact	oil barrel	wrong	oil barrel	wrong
+things	bollard	del7	stone bollard	wrong	stone bollard	wrong	bollard	exact
+things	boxes	tos8	cardboard boxes	exact	cardboard boxes	exact	cardboard boxes	exact
+things	bus stop	fir9	bus stop	exact	bus stop	exact	bus stop	exact
+things	cafe set	del8	cafe table	exact	café table	exact	café table	exact
+things	cafe table	box3	cafe table	exact	café table	exact	café table	exact
+things	chair	man4	chair	exact	chair	exact	chair	exact
+things	cone	kos6	traffic cone	exact	traffic cone	exact	traffic cone	exact
+things	dumpster	pex6	dumpster	exact	dumpster	exact	dumpster	exact
+things	food cart	pir6	food cart	exact	food cart	exact	food cart	exact
+things	hand cart	dir3	handcart	exact	handcart	exact	handcart	exact
+things	hydrant	kal4	fire hydrant	exact	fire hydrant	exact	fire hydrant	exact
+things	kiosk	pun3	newspaper kiosk	exact	newspaper kiosk	exact	newspaper kiosk	exact
+things	letterbox	val2	mailbox	exact	mailbox	exact	mailbox	exact
+things	news box	ror5	newspaper box	exact	newspaper box	exact	newspaper box	exact
+things	parasol	mon9	parasol	exact	parasol	exact	parasol	exact
+things	parking meter	dos4	parking meter	exact	parking meter	exact	parking meter	exact
+things	phone box	gas6	phone box	exact	telephone box	exact	phone box	exact
+things	planter	kon2	planter	exact	planter	exact	planter	exact
+things	poster column	das2	advertising column	exact	advertising column	exact	advertising column	exact
+things	power box	kel2	electrical box	exact	electrical cabinet	exact	electrical box	exact
+things	sandwich board	fel8	menu board	exact	menu board	exact	menu board	exact
+things	scooter	ror9	scooter	exact	motor scooter	exact	scooter	exact
+things	stall	pun4	fruit stall	exact	fruit stall	exact	fruit stall	exact
+things	street lamp	kar6	lamp post	exact	street lamp	exact	street lamp	exact
+things	street name	kos5	street sign	exact	street sign	exact	street sign	exact
+things	traffic sign	pun9	parking sign	kind	parking sign	kind	parking sign	kind
+things	tree guard	vil9	tree guard	exact	tree guard	exact	tree guard	exact
+things	trolley	mus5	shopping cart	exact	shopping trolley	exact	shopping cart	exact
+things	vending machine	kol4	vending machine	exact	vending machine	exact	vending machine	exact
+animals	cat	mar6	cat	exact	cat	exact	cat	exact
+animals	cow	gax6	cow	exact	cow	exact	cow	exact
+animals	crocodile	dor4	crocodile	exact	crocodile	exact	crocodile	exact
+animals	dog	val3	dog	exact	dog	exact	dog	exact
+animals	eagle	gar4	eagle	exact	eagle	exact	eagle	exact
+animals	elephant	gas4	elephant	exact	elephant	exact	elephant	exact
+animals	giraffe	von9	giraffe	exact	giraffe	exact	giraffe	exact
+animals	horse	tux3	horse	exact	horse	exact	horse	exact
+animals	penguin	max9	penguin	exact	penguin	exact	penguin	exact
+animals	snake	fil4	rope	wrong	rope	wrong	rope	wrong
+animals	spider	kan8	spider	exact	spider	exact	spider	exact
+animals	whale	mes3	whale	exact	whale	exact	whale	exact
+known good	control hammer	pes9	hammer	exact	hammer	exact	hammer	exact
+known good	control ladder	tis2	ladder	exact	ladder	exact	ladder	exact
+known good	control mug	gol9	mug	exact	mug	exact	mug	exact
+known good	control mushroom	ban4	mushroom	exact	mushroom	exact	mushroom	exact
+known good	control snowman	rex7	snowman	exact	snowman	exact	snowman	exact
+known good	control table	mir9	table	exact	table	exact	table	exact
+broken	broken:bicycle	fun8	unclear	not named	broken bicycle	named	unclear	not named
+broken	broken:chair	vox5	unclear	not named	broken chair	named	unclear	not named
+broken	broken:kiosk	kux3	unclear	not named	unclear	not named	unclear	not named
+broken	broken:scooter	dis6	unclear	not named	unclear	not named	unclear	not named
+broken	broken:street lamp	rus8	unclear	not named	broken street lamp	named	unclear	not named
+broken	broken:trolley	ras5	unclear	not named	unclear	not named	unclear	not named

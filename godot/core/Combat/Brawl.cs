@@ -58,6 +58,10 @@ public sealed partial class Brawl : IBrawl
     /// <summary>A falling light, sign or shelter hit it (Furniture.Lands): this share of its health, a fifth of that of its mass, and half a second dazed (web: hurt 'crush').</summary>
     public void Crushed(int id, float health, float dx, float dz) { var a = this[id]; if (a == null || a.Safe > 0 || a.Down > 0) return; Shelled(id, health / Army.Hide(a.M.R), 0.2f * health * a.M.Mass, dx, dz); Daze(a, 0.5f); }
 
+    /// <summary>A thing felled it (core/Modes/Maker): it goes down as after a lost fight, with its health and its flesh, and stays there for so many seconds. dx, dz: the way it falls.</summary>
+    public void Topple(int id, float seconds, float dx, float dz) { var v = this[id]; if (v == null || v.Down > 0 || v.Safe > 0 || !v.M.Alive) return; v.Falls++; v.FallTime = v.Fall = FallTime(v.M.Species, v.M.R); v.Down = seconds + 1.7f * v.FallTime; v.Stun = 0; if (v.Attack != Attack.None) End(v); v.Hurts++; v.HurtForce = 1; v.HurtDx = dx; v.HurtDz = dz; v.HurtPart = Part.LegL; }
+    public void Stagger(int id, float seconds) { if (this[id] is { } v) { v.Hurts++; v.HurtForce = MathF.Min(1, seconds); Daze(v, seconds); } }
+
     // ---------------------------------------------------------------- online (core/Net/FightNet.cs)
     /// <summary>Host: true = for a moment the others stand where this guest saw them when it pressed the button.</summary>
     public Action<int, bool> Eyes;

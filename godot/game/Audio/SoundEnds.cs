@@ -23,7 +23,7 @@ public partial class SoundView
         {
             if (!q.Alive) continue; var m = Seen(q); int i = m.Id & 63; float d = m.Depth / MathF.Max(0.05f, m.R); if (d > 0.1f) { deepest[i] = MathF.Max(deepest[i], d); sandy[i] = false; } var at = new Vector3(m.X, m.Y + MathF.Min(m.Depth, m.R), m.Z);
             float fast = Num.Clamp01(MathF.Sqrt(m.Vx * m.Vx + m.Vz * m.Vz) / MathF.Max(0.05f, 0.7f * Growth.Speed(m.R))), w = Num.Smooth(0.03f, 0.3f, d) * (1 - Num.Smooth(1.3f, 1.9f, d)) * (0.15f + 0.85f * fast); if (w > 0.05f && !m.Air && HeardAt(at, 1.6f, m.R).Gain > 0.05f) Hold("breakers", m.Id, -20 + Mathf.LinearToDb(w), at, 1.6f, Mathf.Lerp(1.3f, 0.5f, Core.Sound.Hearing.Of(m.R)), "Near", m.R);
-            if (d < 0.05f && deepest[i] > 0.14f && !m.Air) { if (now - outAt[i] > 6) { outAt[i] = now; Play(runoff, V(m), m.R, 0.7f + 0.3f * Num.Smooth(0.1f, 0.9f, deepest[i])); } deepest[i] = 0; }
+            if (d < 0.05f && deepest[i] > 0.14f && !m.Air) { if (now - outAt[i] > 6) { outAt[i] = now; Play(pour, V(m), m.R, 0.5f + 0.3f * Num.Smooth(0.1f, 0.9f, deepest[i])); Play(runoff, V(m), m.R, 0.5f); } deepest[i] = 0; }
         }
     }
     /// <summary>True: it was the first step on land after the water, and is heard as that.</summary>

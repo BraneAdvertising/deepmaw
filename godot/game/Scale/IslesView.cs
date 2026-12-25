@@ -18,6 +18,7 @@ public partial class IslesView : Node3D
     public event Action HomeTaken;
     readonly List<FarTownView> towns = new(); Dictionary<int, int> blockOf;
     /// <summary>A house of a far town is drawn by HouseView from now on.</summary>
+    public void Cut(int house, bool on) { foreach (var t in towns) if (t.Has(house)) t.Cut(house, on); }
     public void Open(int house) { foreach (var t in towns) if (t.Has(house)) t.Show(house, false); }
     /// <summary>How far the fine houses of the towns reach (World/Stage.cs).</summary>
     public void Range(float r) { foreach (var t in towns) t.Range(r); }
