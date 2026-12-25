@@ -6772,5 +6772,5 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Picture:** docs/art/port/anim37_small_walk.jpg, R 0.4 and R 1, 12 pictures of a stride, before (2c43bb56) and now. My verdict: SKRITCH plainly better, DEEPMAW nearer to its shadow but still springing at R 0.4, FERROX little changed.
 - **Checks:** new "walks close to the ground", 12 cases; the limits for DEEPMAW's time in the air are tighter (0.50, 0.33, 0.30; were 0.58, 0.48, 0.40); in "acts with its whole body" the head has to move 1.2 instead of 1.3 times as much as with the formulas.
 - **Files:** core/Body/Mover.cs, Style.cs, Clips.Deepmaw.cs, Clips.Ferrox.cs, tools/motion/deepmaw.py, ferrox.py, test/BodyChecks.cs.
-- **Tests:** SMALL_RESULT
+- **Tests:** whole core 715 passed, 0 failed. Fight: 1 FAILED, "company: rivals fight each other a quarter to a third of the time": 48 %, limit 42. The base 2c43bb56 without this work fails the same check with 46 %, so it is not new; not repaired here (fight lane). net_test not run (no rule changed).
 - **Not verified:** in a real match, on a real card.
