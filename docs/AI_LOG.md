@@ -6230,3 +6230,8 @@ Lead.cs: a jump of more than 1.5 times forgets the old sign; no sign to an islan
 - Long tests on 2e7f3874 (older): fight 96/0, net_test 685 PASS 6 FAIL, story 3 FAIL. On 5c7d67c7: running, see the next entry.
 - NOT VERIFIED: a real graphics card, anything in motion, a package of this state, two real computers.
 - Open: Free Play is alone after 4.2 min in the middle (modes lane: flight and hiding); Survival newcomer 32 %; fight "company" 16 to 20 %; chapter 7; 31 people a minute at R 0.6 in the town (web: none below R 2; city lane after nature); 4.2 million triangles at the worst when continents are bitten (late lane).
+## 2026-12-25, port, effects lane (branch h33/fx), step 24: the swallowed monster's blood is drops, not a ball
+- The lead's remark on the sheet of step 23. `Fx.cs` (Gulped): 46 small drops along the lip and a thin dark veil that sinks, instead of three sprays on one spot; both are lit by the scene. In the colour of who was swallowed, as before.
+- Picture: docs/art/port/fx_step24_swallowed.jpg: top left before, then 0.1, 0.3 and 0.6 s after swallowing (DEEPMAW swallows an ape, R 8).
+- Tests: builds with 0 errors on port/next 5c7d67c7, no errors in the scene's log; godot/test not run (only this drawing changed).
+- Not verified: the other species as eater, sizes other than R 8, night, motion, a real card. The drops start a little ahead of the lip.
