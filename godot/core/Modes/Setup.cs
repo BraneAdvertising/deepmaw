@@ -37,7 +37,11 @@ public sealed class Setup
     public bool Catchup = true;
     /// <summary>Where it begins: 0 the city, 1 isles, 2 archipelago, 3 continents, 4 solar system, 5 cosmos. Set it with BeginIn: a later world has its own size and needs the wide sea.</summary>
     public int StartStage;
-    public void BeginIn(int stage) { StartStage = System.Math.Clamp(stage, 0, 5); if (StartStage == 0) return; Far = true; StartR = StartStage >= 4 ? Story.Heavens.Least(StartStage == 5) : 1.05f * Ladder.Stages[StartStage].From; }
+    public void BeginIn(int stage) { StartStage = System.Math.Clamp(stage, 0, 5); if (StartStage == 0) return; Far = true; if (StartStage > 3) Earth = false; StartR = StartStage >= 4 ? Story.Heavens.Least(StartStage == 5) : 1.05f * Ladder.Stages[StartStage].From; }
+    /// <summary>With Far: the way ends when the last continents are too small, on the Earth; false: it leads on to the stars.</summary>
+    public bool Earth;
+    /// <summary>Size of the first island (0.75 to 1.2, as on the web: its radius goes with the power of 0.85) and how many people and cars its city has (0.7 to 1.25).</summary>
+    public float Land = 1, Density = 1; public float Radius(float usual) => Land == 1 ? usual : usual * MathF.Pow(Land, 0.85f);
     public readonly List<RivalSetup> Rivals = new();
     /// <summary>Survival: how fast the monsters grow (1, 2, 4) and how keen they are on a person (0..1).</summary>
     public float MonsterGrowth = 2, Appetite = 0.55f;
@@ -49,6 +53,8 @@ public sealed class Setup
         var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = 1.1f /* a person, as on the web: from 23 cm the first five minutes bring next to nothing */, Length = 0 /* it ends where the way ends */, Truce = 120, Apart = 420, Far = true }; Species[] kinds = { Species.Gormaul, Species.Skritch, Species.Ferrox };
         for (int i = 0; i < rivals; i++) s.Rivals.Add(new RivalSetup { Species = kinds[i % 3], Level = level }); return s;
     }
+    /// <summary>Survival with a maker (Maker/Maker.cs), step A: one monster of five metres, one person, four minutes until the helicopter.</summary>
+    public bool Makes; public static Setup Making(uint seed, int monsters = 1) { var s = Survival(seed, monsters); s.Makes = true; s.StartR = 2.2f; s.Length = 240; s.Truce = 12; s.MonsterGrowth = 1; return s; }
     public static Setup Survival(uint seed, int monsters = 2)
     {
         var s = new Setup { Kind = ModeKind.Survival, Seed = seed, StartR = 1.2f, Length = 300, Truce = 40 }; Species[] kinds = { Species.Deepmaw, Species.Gormaul, Species.Skritch, Species.Ferrox };

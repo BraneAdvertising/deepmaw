@@ -144,7 +144,7 @@ public sealed class Match : ISystem
     /// <summary>a guest: that one turns into a star, so many seconds ago; what falls in is the host's word</summary>
     public void TellFinale(Monster who, float t) { Finale ??= new Finale(World, who); Finale.Tell(t); }
     /// <summary>Everything there is has been climbed.</summary>
-    public bool AtTheTop => Big.R >= Ladder.Stages[^1].To || World.Isles?.Skies?.Eaten >= 0.8f;
+    public bool AtTheTop => Setup.Earth && Big.R >= Ladder.Stages[3].To || Big.R >= Ladder.Stages[^1].To || World.Isles?.Skies?.Eaten >= 0.8f;
 
     /// <summary>A Feast is about the island, not about size: from 25 m of height on the body makes less and less of what it eats, or the last minutes are played by a giant of 240 m who finds nothing his size.</summary>
     static float Sated(float r) => Num.Lerp(1, 0.04f, Num.Smooth(11, 34, r));
@@ -153,7 +153,7 @@ public sealed class Match : ISystem
     void Judge(World w, float dt)
     {
         if (!Party && !Hero.Alive && Second is not { Alive: true }) { End(Ending.Lost); return; }
-        if (Wide) { if (AtTheTop) { if (Big.R >= Skies.Leaves && w.Isles?.Skies != null) { Finale = new Finale(w, Big); Brawl.Open = false; } else End(Ending.Won); return; } } else if (!Party && Minds.Count > 0) { bool any = false; foreach (var q in Minds) any |= q.M.Alive; if (!any && !Vacant) { End(Ending.Won); return; } }
+        if (Wide) { if (AtTheTop) { if (!Setup.Earth && Big.R >= Skies.Leaves && w.Isles?.Skies != null) { Finale = new Finale(w, Big); Brawl.Open = false; } else End(Ending.Won); return; } } else if (!Party && Minds.Count > 0) { bool any = false; foreach (var q in Minds) any |= q.M.Alive; if (!any && !Vacant) { End(Ending.Won); return; } }
         if ((sweep -= dt) <= 0) { sweep = 2; float left = 0; var f = w.Food; for (int i = 0; i < things; i++) if (f.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) left += f.Mass[i]; if (houses > 0) left += MathF.Max(0, houses - (float)w.Breaking.Wrecked * Breaking.Feeds); Devoured = Num.Clamp01(1 - left / MathF.Max(1, FoodAtStart)); if (!Party && Devoured >= 0.9f && (Setup.Kind == ModeKind.Feast || Setup.Kind == ModeKind.Free && menu && !Wide && (Minds.Count == 0 || Setup.Truce > 1e9f)) /* only the city, nobody to beat and no clock: it had no end at all */) { End(Ending.Won); return; } }
         if (Party || Left > 0) return; if (Minds.Count == 0) { End(Ending.Time); return; }
         float most = 0; foreach (var q in Minds) if (q.M.Alive) most = MathF.Max(most, q.M.Mass); End(Hero.Mass >= most ? Ending.Won : Ending.Lost);

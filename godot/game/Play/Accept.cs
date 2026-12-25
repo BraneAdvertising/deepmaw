@@ -14,10 +14,11 @@ public partial class PlayDriver
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     bool Script(Main g, float dt)
     {
-        if (acts == null) { if (Main.Arg("script") is not string s) return false; if (System.IO.File.Exists(s)) s = System.IO.File.ReadAllText(s); acts = s.Split(new[] { ';', '\n' }).Select(q => q.Trim()).Where(q => q != "" && q[0] != '#').ToList(); forward = g.Player.Yaw; rows.Add("t,r,x,y,z,speed,arm,eyeDist,room,eaten,health,pitch,fov,foeR,foeDist,sunk,stride,sole,down,wrecked,wall"); limit = 1e9; }
+        if (acts == null) { if (Main.Arg("script") is not string s) return false; if (System.IO.File.Exists(s)) s = System.IO.File.ReadAllText(s); acts = s.Split(new[] { ';', '\n' }).Select(q => q.Trim()).Where(q => q != "" && q[0] != '#').ToList(); forward = g.Player.Yaw; rows.Add("t,r,x,y,z,speed,arm,eyeDist,room,eaten,health,pitch,fov,foeR,foeDist,sunk,stride,sole,down,wrecked,wall,inside,hidden,lookYaw,lookPitch,windows,yaw"); limit = 1e9; }
         var P = g.Player; var w = g.World; var cam = Find<ChaseCamera>(g); actT += dt; tick++;
         var body = new Vector3(P.X, P.Y + 1.35f * P.R, P.Z); if (mark == null) mark = w.Monsters.Where(m => m != P && m.Alive).OrderBy(m => (m.X - P.X) * (m.X - P.X) + (m.Z - P.Z) * (m.Z - P.Z)).FirstOrDefault(); float fd = mark == null ? -1 : MathF.Sqrt((mark.X - P.X) * (mark.X - P.X) + (mark.Z - P.Z) * (mark.Z - P.Z));
-        rows.Add(string.Create(CultureInfo.InvariantCulture, $"{w.Time:F3},{P.R:G7},{P.X:G9},{P.Y:G9},{P.Z:G9},{P.SpeedNow:G6},{cam.Arm:G7},{cam.GlobalPosition.DistanceTo(body):G7},{cam.Room:F3},{P.Eaten},{P.Health:F3},{cam.Pitch:F3},{cam.Fov:F2},{mark?.R ?? 0:G6},{fd:G6},{P.Sunk:G5},{P.Stride:G7},{Soles(g, w, P)},{w.Breaking?.Wrecked ?? 0:G6},{Wall(w, P):F2}")); if (w.Breaking != null) { if (wrecked >= 0 && w.Breaking.Wrecked > wrecked + 1e-4f && w.Time - toldAt > 0.25f) { toldAt = w.Time; Say($"HOUSE gives way at {w.Time:F2} s, its wall {Wall(w, P):F2} R from the middle of the hero, R {P.R:F1}, room {w.Breaking.Wrecked - wrecked:G3}"); } wrecked = (float)w.Breaking.Wrecked; }
+        var eyeAt = cam.GlobalPosition; if (steerT > 0) { float q = MathF.Min(dt, steerT); forward += steerBy * q; steerT -= q; }
+        rows.Add(string.Create(CultureInfo.InvariantCulture, $"{w.Time:F3},{P.R:G7},{P.X:G9},{P.Y:G9},{P.Z:G9},{P.SpeedNow:G6},{cam.Arm:G7},{cam.GlobalPosition.DistanceTo(body):G7},{cam.Room:F3},{P.Eaten},{P.Health:F3},{cam.Pitch:F3},{cam.Fov:F2},{mark?.R ?? 0:G6},{fd:G6},{P.Sunk:G5},{P.Stride:G7},{Soles(g, w, P)},{w.Breaking?.Wrecked ?? 0:G6},{Wall(w, P):F2},{(w.Town?.Solid(eyeAt.X, eyeAt.Y, eyeAt.Z) == true ? 1 : 0)},{(w.Town?.Blocks(eyeAt.X, eyeAt.Y, eyeAt.Z, body.X, body.Y, body.Z) == true && HouseView.Hides(w, eyeAt, body) ? 1 : 0)},{cam.GlobalRotation.Y:F4},{cam.GlobalRotation.X:F4},{HouseView.Windows},{cam.Yaw:F4}")); if (w.Breaking != null) { if (wrecked >= 0 && w.Breaking.Wrecked > wrecked + 1e-4f && w.Time - toldAt > 0.25f) { toldAt = w.Time; Say($"HOUSE gives way at {w.Time:F2} s, its wall {Wall(w, P):F2} R from the middle of the hero, R {P.R:F1}, room {w.Breaking.Wrecked - wrecked:G3}"); } wrecked = (float)w.Breaking.Wrecked; }
         if (film != null) { See(true); if (left > 0 && --left == 0) { film = null; } else if (left >= 0 && left % gap == 0) Frame(film); }
         else See(false);
         if (Find<Deepmaw.Ui.UiRoot>(this) is { } ui) { if (bare) ui.Hud.Visible = false; else if (wasBare) ui.Hud.Visible = true; wasBare = bare; }
@@ -44,6 +45,7 @@ public partial class PlayDriver
         {
             case "wait": if (actT < F(a[1])) return false; break;
             case "walk": forward += Mathf.DegToRad(a.Length > 1 ? F(a[1]) : 0); going = true; target = -1; break;
+            case "steer": steerT = F(a[2]); steerBy = Mathf.DegToRad(F(a[1])) / steerT; target = -1; break;   /* DEG in S seconds, evenly, while it walks on */
             case "halt": going = false; target = -1; break;
             case "hud": bare = On(1) == "off"; break;
             case "run": runs = On(1) == "on"; break;
@@ -85,7 +87,7 @@ public partial class PlayDriver
         Next(); return true;
     }
     List<int> heap; readonly List<string> told = new(); readonly List<(string, float)> high = new(); float tryT, keepR;
-    bool filmed, bare, wasBare; int count;
+    float steerT, steerBy; bool filmed, bare, wasBare; int count;
     void Frame(string name) { if (left > 1000 * gap) return; DirAccess.MakeDirRecursiveAbsolute(dir); GetViewport().GetTexture().GetImage().SaveJpg($"{dir}/{name}_{count++:00}.jpg", 0.9f); }
     void End() { LetGo(); System.IO.Directory.CreateDirectory(dir); System.IO.File.WriteAllLines($"{dir}/frames.csv", rows); Finish("the script is over"); }
     /// <summary>Eats what lies about, and follows the sign when growth stands still: the way up without looking.</summary>
