@@ -18,9 +18,10 @@ public sealed class Scene
         {
             string w = words[Next]; typed++; Text = w[..Math.Min(w.Length, Math.Max(0, typed - 3) / 2)]; Place = Where(p, m, w); n = ++slow % 5 < 4 ? 1 : 0; if (typed > 3 + 2 * w.Length + 5) { Open = false; Text = ""; if (Maker.Make(p, w, Place.X, Place.Y, Place.Z, MathF.Atan2(m.X - p.X, m.Z - p.Z), out made) == Refused.None) Next++; rest = 1.1f; }
         }
-        else if (Next < words.Length && (rest -= 1 / 15f) <= 0 && p.Here && m.Downed <= 0 && d < near && h.State is Hunt.Chase or Hunt.Stare or Hunt.Search or Hunt.Lured && (d < 8 || !Maker.Blocks(p.X, p.Y + 1.6f, p.Z, m.X, m.Y + 1.6f * m.R, m.Z))) { Open = true; typed = 0; }
+        else if (Next < words.Length && (rest -= 1 / 15f) <= 0 && Maker.Charge + 2 > Cost(words[Next]) && p.Here && m.Downed <= 0 && d < near && h.State is Hunt.Chase or Hunt.Stare or Hunt.Search or Hunt.Lured && (d < 8 || !Maker.Blocks(p.X, p.Y + 1.6f, p.Z, m.X, m.Y + 1.6f * m.R, m.Z))) { Open = true; typed = 0; }
         for (int i = 0; i < n; i++) { Legs(p, m, d); step(); }
     }
+    float Cost(string word) { var f = Maker.Meant(word); return Maker.Price(f.Make(Maker.Seed), f.Recipe); }
     /// <summary>Away from it, straight if there is room: so it comes over what lies between.</summary>
     void Legs(Person p, Monster m, float d)
     {
