@@ -50,7 +50,7 @@ public sealed partial class Monster
     public void Noted(World w, int e) { var f = w.Food; if (Meals > 0 && w.Time - Ate.Time < 0.1f && w.Time >= Ate.Time && f.Size[e] < Ate.Size) return; Ate = new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }; Meals++; }
     public float Speed { get { float pace = Growth.Speed(R) * Wet; if (R > 120 && R < Ladder.Stages[4].From) pace = Num.Lerp(MathF.Min(pace, GiantPace * R), pace, Afloat); return pace * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - 0.12f * Num.Clamp01(Sunk / R)); } }
     /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). Below R 2 as it was: the first chapters are balanced on it.</summary>
-    float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, 1.08f, Afloat * Num.Smooth(2, 8, R)); } }
+    public float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, 1.08f, Afloat * Num.Smooth(2, 8, R)); } }
     /// <summary>0 its feet reach the ground .. 1 it swims in deep water; shoaling water slows it down before it finds its feet.</summary>
     float Afloat => Swims ? Num.Smooth(1.1f, 2.4f, Depth / R) : 0;
     bool Swims => Depth > 1.1f * R && Depth < 1e8f /* in space there is no water */;
