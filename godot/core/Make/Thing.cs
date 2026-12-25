@@ -38,7 +38,9 @@ public sealed class Thing
     public Life.Beast Alive;
     /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
     public uint? Main; /// <summary>Set it down on the ground once it is made, however low or high the recipe put it.</summary>
-    public bool Settle;
+    public bool Settle; /// <summary>Somebody asked for its stuff by name (a marble bear): the picture then draws the marks of the stuff large.</summary>
+    public bool Showy; /// <summary>0 to 1: asked for as rusty.</summary>
+    public float Rust;
     /// <summary>Kilograms, all parts together.</summary>
     public float Weight { get; private set; }
     /// <summary>0 paper, 1 steel: the mean by surface, what teeth meet.</summary>

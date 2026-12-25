@@ -14,6 +14,7 @@ public static class Depot
         public float Half; public string Name; public bool Has(int level) => From >= 0 && Triangles[level] > 0; }
     static readonly float[][] pages = new float[Pages][]; static readonly bool[] news = new bool[Pages]; static Texture2DArray rows; static readonly SortedList<int, int> free = new() { [1] = Page * Pages - 1 };   // place and length of the gaps; place 0 stays empty
     static ShaderMaterial solid, clear;
+    public static int Room => Page * Pages;
     public static int Used { get { int n = Page * Pages; foreach (var g in free.Values) n -= g; return n; } }
     static Image Blank(float[] f) { var b = new byte[Page * 16]; if (f != null) Buffer.BlockCopy(f, 0, b, 0, b.Length); return Image.CreateFromData(Side, Side, false, Image.Format.Rgbaf, b); }
     static Texture2DArray Rows { get { if (rows != null) return rows; var a = new Godot.Collections.Array<Image>(); for (int i = 0; i < Pages; i++) a.Add(Blank(null)); rows = new Texture2DArray(); rows.CreateFromImages(a); return rows; } }
@@ -34,18 +35,24 @@ public static class Depot
     /// <summary>Hands what is new to the card: at most so many pages now, a megabyte each. True: all of it is there.</summary>
     public static bool Send(int most = Pages) { var t = Rows; for (int i = 0; i < Pages; i++) if (news[i]) { if (most-- <= 0) return false; t.UpdateLayer(Blank(pages[i]), i); news[i] = false; } return true; }
 
-    /// <summary>What the drawing program knows of each stuff: how it shines, which kind of surface it has, what comes out where it is worn.</summary>
-    static (int Kind, float Strength, int Layer, float Often, float Relief, int Under) Look(string s) => s switch
+    /// <summary>What the drawing program knows of each stuff: which kind of surface it has (matter() in all.gdshaderinc), how strong its marks are, its picture, what comes out where it is worn, and what the air makes of it (colour, how much).</summary>
+    static (int Kind, float Strength, int Layer, float Often, float Relief, int Under, uint Patina, float Much) Look(string s) => s switch
     {
-        "steel" => (1, 0, 3, 0.9f, 0.25f, 1), "zinc" => (1, 0, 3, 0.9f, 0.25f, 0), "aluminium" => (1, 0, 3, 0.9f, 0.2f, 0), "iron" => (2, 0, 3, 0.9f, 0.35f, 1), "paint" => (2, 0, -1, 1, 0, 1), "gold" or "silver" or "copper" or "brass" or "bronze" => (1, 0, 3, 0.9f, 0.1f, 0),
-        "wood" => (3, 0, 0, 1.35f, 0.8f, 3), "plank" => (4, 0, 0, 1.35f, 0.6f, 2), "cloth" or "wool" => (5, 0, 1, 3, 0.5f, 0), "concrete" or "stone" or "plaster" or "tile" or "clay" or "soil" or "snow" => (6, 0, 2, 0.8f, s == "snow" ? 0.2f : 0.8f, 3), "rubber" or "leather" or "hide" or "scale" => (7, 0, 4, 2.5f, 0.6f, 0), "plastic" => (7, 0, 4, 2.5f, 0.12f, 3),
-        "glass" or "china" or "ice" or "water" or "jewel" or "eye" => (8, 0, -1, 1, 0, 0), "brick" => (9, 1, 2, 0.8f, 0.5f, 3), "fur" => (10, 0.5f, -1, 1, 0, 0), "hair" => (10, 0.5f, -1, 1, 0, 0), "feather" or "plume" => (10, 0.22f, -1, 1, 0, 0), "bread" or "meat" => (11, 0.4f, -1, 1, 0, 0), "cake" => (11, 0.25f, -1, 1, 0, 0), "marble" => (12, 0.35f, -1, 1, 0, 3), "straw" or "rope" => (13, 0.5f, -1, 1, 0, 0), "leaf" or "fruit" => (14, 0, -1, 1, 0, 0), "light" => (15, 0, -1, 1, 0, 0), "paper" or "card" => (16, 0, 1, 3, 0.1f, 0), _ => (0, 0, -1, 1, 0, 0)
+        "steel" => (1, 1, 3, 0.9f, 0.25f, 1, 0, 0), "zinc" => (1, 0, 3, 0.9f, 0.25f, 0, 0, 0), "aluminium" => (1, 0, 3, 0.9f, 0.2f, 0, 0, 0), "iron" => (2, 0, 3, 0.9f, 0.35f, 1, 0, 0), "paint" => (2, 0, -1, 1, 0, 1, 0, 0),
+        "gold" => (1, 0, 3, 0.9f, 0.05f, 0, 0, 0), "silver" => (1, 0, 3, 0.9f, 0.05f, 0, 0x2a2826, 0.55f), "copper" => (1, 0, 3, 0.9f, 0.1f, 0, 0x4fa58c, 1), "brass" => (1, 0, 3, 0.9f, 0.1f, 0, 0x5a4a1c, 0.5f), "bronze" => (1, 0, 3, 0.9f, 0.1f, 0, 0x3f7a66, 0.6f),
+        "wood" => (3, 0, 0, 1.35f, 0.8f, 3, 0, 0), "plank" => (4, 0, 0, 1.35f, 0.6f, 2, 0, 0), "cloth" => (5, 0, 1, 3, 0.5f, 0, 0, 0), "wool" => (19, 0, -1, 1, 0, 0, 0, 0), "stone" => (6, 1, 2, 0.8f, 0.8f, 3, 0, 0), "concrete" => (6, 0.4f, 2, 0.8f, 0.8f, 3, 0, 0), "plaster" => (6, 0.12f, 2, 0.8f, 0.6f, 3, 0, 0), "tile" => (6, 0.2f, 2, 0.8f, 0.8f, 3, 0, 0), "soil" => (6, 0.6f, 2, 0.8f, 0.8f, 0, 0, 0),
+        "clay" => (17, 0, 2, 0.8f, 0.5f, 3, 0, 0), "china" => (18, 0, -1, 1, 0, 3, 0, 0), "snow" => (23, 0, -1, 1, 0, 0, 0, 0), "sand" => (24, 0, -1, 1, 0, 0, 0, 0), "rubber" => (7, 0, 4, 2.5f, 0.6f, 0, 0, 0), "leather" => (20, 0, 4, 2.5f, 0.5f, 3, 0, 0), "hide" => (7, 0, 4, 2.5f, 0.6f, 0, 0, 0), "plastic" => (31, 0, -1, 1, 0, 0, 0, 0),
+        "glass" or "water" or "eye" => (8, 0, -1, 1, 0, 0, 0, 0), "ice" => (21, 0, -1, 1, 0, 0, 0, 0), "diamond" => (22, 1, -1, 1, 0, 0, 0, 0), "crystal" or "jewel" => (22, 0, -1, 1, 0, 0, 0, 0), "brick" => (9, 1, 2, 0.8f, 0.5f, 3, 0, 0), "fur" or "hair" => (10, 0.5f, -1, 1, 0, 0, 0, 0), "feather" or "plume" => (25, 0, -1, 1, 0, 0, 0, 0), "scale" => (26, 0, -1, 1, 0, 0, 0, 0),
+        "bread" => (11, 1, -1, 1, 0, 0, 0, 0), "cake" => (11, 0.4f, -1, 1, 0, 0, 0, 0), "meat" => (27, 0, -1, 1, 0, 0, 0, 0), "cheese" => (28, 0, -1, 1, 0, 0, 0, 0), "chocolate" => (29, 0, -1, 1, 0, 0, 0, 0), "marble" => (12, 1, -1, 1, 0, 3, 0, 0), "straw" or "rope" => (13, 0.5f, -1, 1, 0, 0, 0, 0), "leaf" or "fruit" => (14, 0, -1, 1, 0, 0, 0, 0), "light" => (15, 0, -1, 1, 0, 0, 0, 0),
+        "paper" => (16, 0, -1, 1, 0, 0, 0, 0), "card" => (30, 0, 1, 3, 0.1f, 0, 0, 0), "wax" => (32, 0, -1, 1, 0, 0, 0, 0), _ => (0, 0, -1, 1, 0, 0, 0, 0)
     };
     static ShaderMaterial Mat(string shader)
     {
-        var all = Stuffs.All; var img = Image.CreateEmpty(all.Length, 2, false, Image.Format.Rgbaf); for (int i = 0; i < all.Length; i++) { var k = Look(all[i].Name); img.SetPixel(i, 0, new Color(all[i].Rough, k.Kind == 2 ? 0 : all[i].Metal, k.Kind, k.Strength)); img.SetPixel(i, 1, new Color(k.Layer, k.Often, k.Relief, k.Under)); }
+        var all = Stuffs.All; var img = Image.CreateEmpty(all.Length, 3, false, Image.Format.Rgbaf); for (int i = 0; i < all.Length; i++) { var k = Look(all[i].Name); img.SetPixel(i, 0, new Color(all[i].Rough, k.Kind == 2 ? 0 : all[i].Metal, k.Kind, k.Strength)); img.SetPixel(i, 1, new Color(k.Layer, k.Often, k.Relief, k.Under)); var p = Color.Color8((byte)(k.Patina >> 16), (byte)(k.Patina >> 8), (byte)k.Patina).SrgbToLinear(); img.SetPixel(i, 2, new Color(p.R, p.G, p.B, k.Much)); }
         return Surfaces.Mat(shader, ("rows", Rows), ("stuffs", ImageTexture.CreateFromImage(img)), ("stuff_col", GD.Load<TextureLayered>("res://assets/make/stuff_col.webp")), ("stuff_nrm", GD.Load<TextureLayered>("res://assets/make/stuff_nrm.webp")), ("prints", GD.Load<Texture2D>("res://assets/make/prints.webp")));
     }
+    static ShaderMaterial plain, plainClear; /// <summary>For ordinary meshes (MakeView).</summary>
+    public static ShaderMaterial Plain => plain ??= Mat("make/plain"); public static ShaderMaterial PlainClear => plainClear ??= Mat("make/plain_clear");
     public static ShaderMaterial Solid => solid ??= Mat("make/all"); public static ShaderMaterial Clear => clear ??= Mat("make/clear");
     static ArrayMesh bundle;
     /// <summary>96 triangles without a place: the drawing program knows it.</summary>

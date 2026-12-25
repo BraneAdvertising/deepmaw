@@ -7,7 +7,7 @@ namespace Making;
 /// A whole thing as one row of numbers, four and four together (one point of a float picture). A drawing program that is given only the place of this row and the number of a bundle of
 /// triangles can draw it: so hundreds of different things go out in one draw call, and every spot of a surface can ask what it belongs to, how that part is built and what it touches.
 /// Order (places counted in points from the beginning of the row):
-///   0        low corner x y z, longest side        1  where the parts begin, where the meets begin, age, a number of its own        2  where the bundles begin, height, how large it is over all, -
+///   0        low corner x y z, longest side        1  where the parts begin, where the meets begin, age, a number of its own        2  where the bundles begin, height, how large it is over all, 1 if its stuff was asked for by name + 2 for every tenth of rust
 ///   bundles  where its corners begin, triangles, where its points begin, level
 ///   parts    8 each: 0-2 the way into its own box (three rows of a matrix) | half sizes, form (1 box, 2 round) | stuff, mark, piece, jobs | middle of its piece, how light the piece is | first meet, how many, glow, when it comes when the thing builds itself (0 to 1) | -
 ///   meets    4 each: place, seam + 8 if round + 16 on the child's side | out, depth of the child | first direction, half of it | half of the second, size of bead or head, stuff of the other, -
@@ -22,14 +22,16 @@ public sealed class Packed
     /// <summary>For each level the first bundle and how many: what one cannot see through, and behind it what one can.</summary>
     public readonly (int First, int Solid, int Clear)[] Levels = new (int, int, int)[3]; public readonly int[] Triangles = new int[3]; public V Low, High; public float Long;
 
+    /// <summary>Only what the drawing program asks of a thing, without a mesh: for meshes of another make (MakeView).</summary>
+    public static Packed Bare(Thing t, float age) => Of(t, age, 0, -1);
     /// <summary>levels: which are drawn, for a first quick look only the last.</summary>
     public static Packed Of(Thing t, float age, int from = 0, int to = 2)
     {
-        var o = new Packed { Low = t.Low, High = t.High }; int n = t.Parts.Count; var meshes = new Mesh[3]; V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; if (to > from) System.Threading.Tasks.Parallel.For(from, to + 1, l => meshes[l] = t.Draw(l)); else meshes[from] = t.Draw(from); for (int l = from; l <= to; l++) { foreach (var q in meshes[l].At) { lo = V.Least(lo, q); hi = V.Most(hi, q); } } V size = hi - lo; float s = MathF.Max(1e-4f, MathF.Max(size.X, MathF.Max(size.Y, size.Z))); o.Long = s;
+        var o = new Packed { Low = t.Low, High = t.High }; int n = t.Parts.Count; var meshes = new Mesh[3]; V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; if (to < from) { lo = t.Low; hi = t.High; } else if (to > from) System.Threading.Tasks.Parallel.For(from, to + 1, l => meshes[l] = t.Draw(l)); else meshes[from] = t.Draw(from); for (int l = from; l <= to; l++) { foreach (var q in meshes[l].At) { lo = V.Least(lo, q); hi = V.Most(hi, q); } } V size = hi - lo; float s = MathF.Max(1e-4f, MathF.Max(size.X, MathF.Max(size.Y, size.Z))); o.Long = s;
         var order = new List<(int Level, bool Clear, List<int> Index)>(); for (int l = from; l <= to; l++) { var m = meshes[l]; List<int> a = new(), b = new(); for (int i = 0; i < m.Index.Count; i += 3) { var x = t.Parts[Part(m, m.Index[i])].Clear ? b : a; x.Add(m.Index[i]); x.Add(m.Index[i + 1]); x.Add(m.Index[i + 2]); } o.Triangles[l] = m.Triangles; order.Add((l, false, a)); order.Add((l, true, b)); }
         int bundles = 0; foreach (var q in order) bundles += (q.Index.Count / 3 + Bundle - 1) / Bundle; var by = Reached(t, out int meets); int clusterAt = 3, partAt = clusterAt + bundles, meetAt = partAt + n * PartSize, at = meetAt + meets * MeetSize; var points = new int[3]; for (int l = from; l <= to; l++) { points[l] = at; at += 2 * meshes[l].At.Count; } var corners = new int[order.Count]; for (int i = 0; i < corners.Length; i++) { corners[i] = at; at += Padded(order[i].Index.Count); }
         var r = o.Row = new float[at * 4]; void Set(int p, float a, float b, float c, float d) { r[4 * p] = a; r[4 * p + 1] = b; r[4 * p + 2] = c; r[4 * p + 3] = d; }
-        Set(0, lo.X, lo.Y, lo.Z, s); Set(1, partAt, meetAt, age, new Dice(t.Seed ^ 77).Next()); Set(2, clusterAt, t.Size.Y, t.Size.Length, 0);
+        Set(0, lo.X, lo.Y, lo.Z, s); Set(1, partAt, meetAt, age, new Dice(t.Seed ^ 77).Next()); Set(2, clusterAt, t.Size.Y, t.Size.Length, (t.Showy ? 1 : 0) + 2 * (int)MathF.Round(10 * Math.Clamp(t.Rust, 0, 1)));
         int c0 = 0; for (int i = 0; i < order.Count; i++)
         {
             var (l, clear, ix) = order[i]; int first = c0, tri = ix.Count / 3; for (int k = 0; k < tri; k += Bundle) Set(clusterAt + c0++, corners[i] + k * 3 / 4, Math.Min(Bundle, tri - k), points[l], l); if (!clear) o.Levels[l] = (first, c0 - first, 0); else o.Levels[l] = o.Levels[l] with { Clear = c0 - first };
