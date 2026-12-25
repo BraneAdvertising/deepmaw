@@ -6343,11 +6343,15 @@ Newcomers (skill 0.3), 12 tries (chapter 2: 36), won / middle length. "Now" only
 - Chapter 10 on join9 4afcf33b: seeds 7 and 9 (friend after 40 s) are both WON now. The "one fault not mended" of step 16 is gone with that merge; which commit did it was not looked for.
 - "651 corrections, largest 2532 m" there: 133 corrections in 369 s on this state. All 133 printed with what differed: half below 0.03 of the body, nine of ten below 0.29, the largest 1.17. They are growth by a meal the guest had not heard of, blows, and an island eaten under the feet. At 12 km of height a metre says nothing, so the line now gives the largest share of the body as well (tools/port/net_test/Tales.cs). No change in the game.
 - Tests: story isles 7 and isles 9 40 on this state: all passed. The whole net_test was not run again.
+- **After merging port/next** (Mover.cs joined by hand: the anim lane's clips first, the contact on top): the same grip numbers; godot/test 586 passed; same all passed. fight 1 FAIL that was not there before the merge: "company" 44 % (limit below 42 %; it stood at 17 to 20 % on 24 and 25 December). The fight's rules do not use core/Body, so it should come from the rules that came in with the merge; not tried on a clean export. No new strip looked at after the merge.
+
 
 ## 2026-12-25, interface lane (h33/ui): point 11, what comes for the hero out of the water
 On h33/join9 790ec128. core/Play/Below.cs only looks: a hunter whose Target is the hero and that stalks, warns or rushes; or a rival under water that is after the hero (Mind.Prey, new and read-only; for persons and on a guest's PC, where there are no minds: it swims straight here for 0.6 s). Shown by game/Ui/BelowSign.cs + Hud.DrawBelow in matches, online and in the story: a dark arc with a fin (squid, rival: jaws) on a ring inside the panels, thicker when nearer, one pulse when it is about to bite, under the hero when it is straight below; red with "Something has you from below" once for each bite; the key to get free is the panel that was there already. The arc is off with Hints off, the pulse with Flashing off; the bite is always told. One low sound (the "groan" that was there) when a hunt begins, not again within 8 s; the whale and the nightgape keep their own voice for it.
 Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunts a hero above about R 57; from there on only rivals under water.
 - WIP: first pictures by day at R 2 seen; the other three and the whole test set still to come (next entry).
+
+
 - **After merging port/next** (Mover.cs joined by hand: the anim lane's clips first, the contact on top): the same grip numbers; godot/test 586 passed; same all passed. fight 1 FAIL that was not there before the merge: "company" 44 % (limit below 42 %; it stood at 17 to 20 % on 24 and 25 December). The fight's rules do not use core/Body, so it should come from the rules that came in with the merge; not tried on a clean export. No new strip looked at after the merge.
 
 ## 2026-12-25, port, modes lane (branch h33/modes): the rules behind Free Play's options (FEEDBACK36 no. 2)
@@ -6371,6 +6375,17 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - **Check:** "body: ... acts when it starts, stops and turns", three species, R 1.5, 12, 50: the head strays 0.12 to 0.80 R from where the formulas alone have it, no joint turns more than 5.3 degrees in a 60th of a second (limit 12), no head under 0.22 R.
 - **Tests:** whole godot/test 581 passed, 0 failed; test/fight 101 PASS, 1 FAIL ("company", 53 %, the same number as before this change, modes lane). net_test not run: no rule changed.
 - **Not verified:** other sizes than R 12 in pictures; in a real match; clips under blows and meals; between two PCs; a real card.
+
+## 2026-12-25 · fight lane (h33/fight) · DEEPMAW's fight by hand-made clips
+- **Goal (lead):** with the anim lane's tool, for DEEPMAW only: bite, latching on with shaking, tail blow, claw blow, being hit, falling, getting up; wind-up, blow, follow-through; no rule changed; jaws and hands still end on the other body.
+- **Built:** `tools/motion/deepmaw_fight.py` (nine clips, key poses by hand; writes `core/Body/Clips.DeepmawFight.cs`, 189 KB of source) and `core/Body/Mover.Blows.cs`, which stretches them over the rules' phases, fades between them and mirrors them, arms included. The formulas stand back for these moves; `Mover.FightClips = false` (demos: `fstrip.sh ... --clips=0`, kaiju.tscn `--fightclips=0`) is the state before. The claw blow is new: until now DEEPMAW struck with its skull.
+- **Pictures, 12 before and 12 after each:** docs/art/port/fight_clip_latch, _bite, _claw, _tail, _hit, _hit_side, _fall, _rise.jpg.
+- **A fault of my contact from this morning, found and mended:** a pushing hand took and left its hold in one picture (an arm turned 98 degrees in a step). Now each hand comes and goes by itself, and an arm that holds turns at most 9 degrees a step. This helps all four monsters.
+- **New checks, `godot/test -- Blow` (17):** no joint turns more than 12 degrees a step outside of a snap, R 8 and 30 (snap: the strike, the hit, the rip, the turn of the tail, the first 0.2 s after a hurt); claws at most 0.1 R from the skin while they strike; the rest of the body at most 0.2 R deep in the other; the rules go the same way with and without clips.
+- **Judged by its author:** latching on, claw, being hit and falling plainly better than the formulas. The quick bite differs little: it lasts 0.2 s and has no wind-up in the rules. Tail blow better in how it is wound up and caught; the turn itself still looks like a spin on the spot.
+- **Not done:** roar, ray, stomp, dash, guard, held and struggling, swallowing, lying; the other three monsters.
+- **Not verified:** a grip or blow by clip seen in a real match (Free Play ran without an error, but nobody struck in the pictures taken); hits from behind in a picture; sizes other than R 8 in pictures; online; a real card.
+
 ## 2026-12-25, port, online lane (branch h33/online), step 17: the lead's six net failures on 2e7f3874
 - "The same is eaten on both" in the shoals: no fault of the game. What differs is one thing that has just vanished on the host; looked at four times a second, every difference was gone within a quarter of a second. The test waits for such a moment now (the city lane's version).
 - Chapter 10 on join9 4afcf33b: seeds 7 and 9 (friend after 40 s) are both WON now. The "one fault not mended" of step 16 is gone with that merge; which commit did it was not looked for.
@@ -6429,6 +6444,8 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - Online lane, step 18, results. On the merge with join9 790ec128: whole net_test 728 passed, 0 failed (run before the last small change, the seconds that jumped back; `parties` run again after it: all passed); all.sh same 24 passed; the interface's own checks in the engine 100 passed, 0 failed; net_pages.js swallowed: all passed. all.sh fight: 101 passed, **1 failed: "company: rivals fight each other a quarter to a third of the time", 44 %. join9 790ec128 without these commits fails it with the same number**: for the fight lane.
 - Afterwards merged with the newest join9 (small monsters eat all round themselves): net_test parties all passed, the game builds; nothing else was run again on that state.
 - Not verified: hatching beside a giant out among the islands or in space, in a real game (the place is only computed; tested at R 300 near the first island); the host's page and the camera that follows the eater by eye; two real computers; story, modes and core tests.
+- **Fight lane, after merging port/next** (686ce5a7 and the merge after it): godot/test 642 passed, same and fight all passed ("company" as well); latch, claw and hit looked at again on the test plain, as before. ui, modes, story and net_test not run on this work: no rule changed.
+
 ## 2026-12-25, port, nature lane (branch h33/nature): points 4 and 5 of FEEDBACK36, eating by true size, bites, trees and lamps that fall
 
 - **Goal (from the lead):** the hero must not eat a tree of his own height; trees and lamps can be knocked down again as in the web version. Tweaks to what exists: the falling, leaves, dust and sounds are the old ones, no new art.
@@ -6541,3 +6558,14 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Picture:** `docs/art/port/sea_swell.jpg`, left before, right now: R 6 with a shark and R 40 with a squid, by day and at night (forced with `--beast`).
 - **Tests:** build 0 errors; the shader compiles; four films without an error. godot/test not run: nothing under core/ was changed by this step.
 - **Not verified:** the last second before the bite at R 40 (the films end just before it); R 2 and R 60; `programs.sh`; Low; a real graphics card. The shark's skin still smears close up (old fault).
+
+## 2026-12-25 · fight lane (h33/fight) · net: "held begins on the same step"
+- **A real fault, not a strict test.** R 5, 150 to 180 ms, 3 % lost: monster 0 closed its jaws on 1 at step 4219, monster 2 took it over at 4223. The hand-over overwrote the step at which the hold began, and the packet in between was lost, so guest 1 showed the held one free for four steps, though it had news up to 4223.
+- **Mended in core/Net/FightNet.cs:** from one pair of jaws into another the hold keeps its first step (HeldAt), the hand-over is sent at once like before (Urgent), and a guest names the new holder only when that state is reached. No field more in the packets. The test's limit is as it was; Fights.cs now prints the case when one is off.
+- **Tests:** net_test all passed (before: 1 FAIL, the same one on this commit without the change). The host's rules are not touched.
+- **Added after:** one longer film at R 40 by night: the swell at its tallest right behind the hero is dark with a white front edge and takes about a tenth of the picture. The squid missed him there, so the bite itself at R 40 with the new swell is still not seen.
+## 2026-12-25, port, modes lane (branch h33/modes): chapters 10 and 11, Survival, rivals one after the other
+
+- Chapters 10 and 11, newcomer (0.3) on Normal, 24 tries each: 23 and 23 won (goal 75 to 95 %). The swallowing after a fall came from rivals that returned; no rule of its own added. Their check in test/story takes 8 tries instead of 4; `lives <chapter> <tries> <skill>` measures one skill. That suite was not run whole after this change.
+- Survival: monsters run 8.2 m/s after a person at most instead of 8.4 (`PaceKeen`): newcomer 47 % (38 before).
+- Customize, "Rivals arrive": Together (default) or One after the other (`Setup.InTurn`): home, isles, continents, each once, 0.85 of the player's size, announced. Check in test/modes. Not seen in a picture or in the menu.
