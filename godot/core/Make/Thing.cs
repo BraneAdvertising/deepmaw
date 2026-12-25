@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Make;
+namespace Making;
 
 /// <summary>Numbers by chance that are the same on every PC for the same seed.</summary>
 public sealed class Dice
@@ -48,7 +48,17 @@ public sealed class Thing
     /// <summary>The picture at one of three levels.</summary>
     public Mesh Draw(int level)
     {
-        var m = new Mesh(); for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (level == 2 && p.Detail) continue; m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level); } return m;
+        var m = new Mesh(); for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (level == 2 && p.Detail) continue; int from = m.At.Count; m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level);
+            int l = p.Half.X >= p.Half.Y && p.Half.X >= p.Half.Z ? 0 : p.Half.Y >= p.Half.Z ? 1 : 2; float shift = i * 0.377f + Seed * 0.173f, other = i * 0.219f; shift -= MathF.Floor(shift); static float Axis(V v, int k) => k == 0 ? v.X : k == 1 ? v.Y : v.Z;   // the fibre runs along the longest side
+            for (int k = from; k < m.At.Count; k++) { V a = p.Pose.Own(m.At[k]), n = m.Normal[k]; n = new(MathF.Abs(V.Dot(n, p.Pose.Right)), MathF.Abs(V.Dot(n, p.Pose.Up)), MathF.Abs(V.Dot(n, p.Pose.Ahead))); int x = (l + 1) % 3, y = (l + 2) % 3; bool end = Axis(n, l) > Axis(n, x) && Axis(n, l) > Axis(n, y); m.Grain.Add(end ? (Axis(a, x) * 0.15f + shift, Axis(a, y) + other) : (Axis(a, l) + shift, (Axis(n, x) > Axis(n, y) ? Axis(a, y) : Axis(a, x)) + other)); }
+        } return m;
+    }
+    /// <summary>How it falls apart under a blow that is just hard enough: for each part the number of its piece (0: the heaviest), and the middle of each piece.</summary>
+    public (int[] Of, V[] Middle) Pieces(int least = 5)
+    {
+        List<List<int>> p = null; for (float f = 100; f < 1e8f; f *= 2) { p = Break(Balance, f); if (p.Count >= Math.Min(least, (Parts.Count + 1) / 2 + 1)) break; }
+        float W(List<int> l) { float w = 0; foreach (int i in l) w += Parts[i].Weight; return w; } int big = 0; for (int i = 1; i < p.Count; i++) if (W(p[i]) > W(p[big])) big = i; (p[0], p[big]) = (p[big], p[0]);
+        var of = new int[Parts.Count]; var mid = new V[p.Count]; for (int k = 0; k < p.Count; k++) { V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; foreach (int i in p[k]) { of[i] = k; V c = Parts[i].Pose.Place(Parts[i].Middle); lo = V.Least(lo, c); hi = V.Most(hi, c); } mid[k] = (lo + hi) * 0.5f; } return (of, mid);
     }
     /// <summary>What a body meets: one box for each part that is large enough to matter.</summary>
     public IEnumerable<(Pose Pose, V Half, int Part)> Solid(float least = 0.04f) { for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (p.Half.Length < least) continue; yield return (p.Pose with { At = p.Pose.Place(p.Middle) }, p.Half, i); } }
@@ -109,6 +119,11 @@ public sealed class Bench
     {
         float r = radius, w = width / 2; var p = Put(name, "rubber", new Turned(new[] { (0.62f * r, -w * 0.8f), (0.9f * r, -w), (r, -0.55f * w), (r, 0.55f * w), (0.9f * r, w), (0.62f * r, w * 0.8f) }, 20), Pose.To(at, 0, 0, MathF.PI / 2), 0x18181a, Hold.Wheel, 4); int was = on; On(p); Put(name + " rim", "aluminium", new Turned(new[] { (0.12f * r, -1.06f * w), (0.6f * r, -0.86f * w), (0.6f * r, 0.86f * w), (0.12f * r, 1.06f * w) }, 14), Pose.To(at, 0, 0, MathF.PI / 2), rim); on = was; Thing.Use |= Use.Rolls; return p;
     }
+    /// <summary>Another recipe as a piece of this one, standing there for itself: chairs round a table, bicycles in a rack.</summary>
+    public void Set(string recipe, uint seed, V at, float turn = 0)
+    {
+        var o = Recipes.Bare(recipe, seed, Age, Style); var pose = Pose.To(at, turn); int first = Thing.Parts.Count; foreach (var p in o.Parts) { p.Pose = pose.Then(p.Pose); p.Joint = p.Joint with { At = pose.Place(p.Joint.At), Axis = pose.Way(p.Joint.Axis) }; if (p.Parent >= 0) p.Parent += first; else if (first > 0) { p.Parent = 0; p.Joint = new(Hold.Loose, at, V.Up, 0, 0, 0); } Thing.Parts.Add(p); } Thing.Use |= o.Use;
+    }
     /// <summary>The way a part can move: for a hinge the angle it opens to.</summary>
     public static void Joint(Part p, Hold kind, V at, V axis, float from, float to) => p.Joint = p.Joint with { Kind = kind, At = at, Axis = axis, From = from, To = to };
     /// <summary>With age colours fade and darken.</summary>
@@ -121,5 +136,6 @@ public static class Recipes
     static readonly SortedDictionary<string, Action<Bench>> all = new(StringComparer.Ordinal); public static IEnumerable<string> Names => all.Keys;
     public static void Add(string name, Action<Bench> recipe) => all[name] = recipe;
     public static bool Knows(string name) => all.ContainsKey(name);
-    public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f) { var b = new Bench(name, seed, age, style); all[name](b); b.Thing.Finish(); return b.Thing; }
+    public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f) { var t = Bare(name, seed, age, style); t.Finish(); return t; }
+    internal static Thing Bare(string name, uint seed, float age, float style) { var b = new Bench(name, seed, age, style); all[name](b); return b.Thing; }
 }

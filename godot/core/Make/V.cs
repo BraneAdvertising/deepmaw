@@ -1,6 +1,6 @@
 using System;
 
-namespace Make;
+namespace Making;
 
 /// <summary>A point or a way in metres: x right, y up, z towards the one who looks. Plain numbers instead of System.Numerics, whose sums may be added in another order on another processor: what is made here is the same on every PC.</summary>
 public readonly record struct V(float X, float Y, float Z)

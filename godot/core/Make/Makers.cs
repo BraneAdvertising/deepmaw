@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Make;
+namespace Making;
 
 /// <summary>A shape that can be drawn at three levels: 0 from close by, 1 across the street, 2 far away. A shape is only numbers; Draw gives it points around its own middle.</summary>
 public abstract class Shape
@@ -37,7 +37,7 @@ public sealed class Box : Shape
         for (int k = 0; k < 8; k++)
         {
             float x = (k & 1) != 0 ? 1 : -1, y = (k & 2) != 0 ? 1 : -1, z = (k & 4) != 0 ? 1 : -1;
-            v[k * 3] = m.Point(Taper(new(x * Half.X, y * (Half.Y - b), z * (Half.Z - b))), new V(x, 0, 0)); v[k * 3 + 1] = m.Point(Taper(new(x * (Half.X - b), y * Half.Y, z * (Half.Z - b))), new V(0, y, 0)); v[k * 3 + 2] = m.Point(Taper(new(x * (Half.X - b), y * (Half.Y - b), z * Half.Z)), new V(0, 0, z));
+            v[k * 3] = m.Point(Taper(new(x * Half.X, y * (Half.Y - b), z * (Half.Z - b))), new V(x, 0, 0)); v[k * 3 + 1] = m.Point(Taper(new(x * (Half.X - b), y * Half.Y, z * (Half.Z - b))), new V(0, y, 0)); v[k * 3 + 2] = m.Point(Taper(new(x * (Half.X - b), y * (Half.Y - b), z * Half.Z)), new V(0, 0, z), z > 0 ? (x + 1) / 2 : -1, z > 0 ? (1 - y) / 2 : -1);
         }
         int A(Span<int> q, int corner, int axis) => q[corner * 3 + axis];
         for (int side = 0; side < 2; side++)
@@ -74,7 +74,7 @@ public sealed class Turned : Shape
         var foot = new int[n + 1]; var top = new int[n + 1]; for (int i = 0; i < k; i++)
         {
             (float R, float Y) a = way[i], b = way[i]; if (i > 0 && way[i - 1].R * a.R + way[i - 1].Y * a.Y > Sharp) a = (a.R + way[i - 1].R, a.Y + way[i - 1].Y); if (i < k - 1 && way[i + 1].R * b.R + way[i + 1].Y * b.Y > Sharp) b = (b.R + way[i + 1].R, b.Y + way[i + 1].Y);
-            for (int s = 0; s <= n; s++) { float t = s * MathF.Tau / n, c = MathF.Cos(t), z = MathF.Sin(t); foot[s] = m.Point(new(q[i].R * c, q[i].Y, q[i].R * z * squash), new V(a.R * c * squash, a.Y * squash, a.R * z).Unit); top[s] = m.Point(new(q[i + 1].R * c, q[i + 1].Y, q[i + 1].R * z * squash), new V(b.R * c * squash, b.Y * squash, b.R * z).Unit); }
+            for (int s = 0; s <= n; s++) { float t = s * MathF.Tau / n, c = MathF.Cos(t), z = MathF.Sin(t); bool lid = way[i].Y > 0.99f; float f0 = q[i].R / half.X, f1 = q[i + 1].R / half.X; /* a level top can be printed on */ foot[s] = m.Point(new(q[i].R * c, q[i].Y, q[i].R * z * squash), new V(a.R * c * squash, a.Y * squash, a.R * z).Unit, lid ? (f0 * c + 1) / 2 : -1, lid ? (f0 * z + 1) / 2 : -1); top[s] = m.Point(new(q[i + 1].R * c, q[i + 1].Y, q[i + 1].R * z * squash), new V(b.R * c * squash, b.Y * squash, b.R * z).Unit, lid ? (f1 * c + 1) / 2 : -1, lid ? (f1 * z + 1) / 2 : -1); }
             for (int s = 0; s < n; s++) { if (q[i].R < 1e-5f) m.Three(foot[s], top[s + 1], top[s]); else if (q[i + 1].R < 1e-5f) m.Three(foot[s], foot[s + 1], top[s]); else m.Four(foot[s], foot[s + 1], top[s + 1], top[s]); }
         }
     }
@@ -134,7 +134,7 @@ public sealed class Shell : Shape
         for (int side = 1; side >= -1; side -= 2)
         {
             if (sharp) { for (int j = 0; j + 1 < a.Count; j++) for (int i = 0; i + 1 < b.Count; i++) { V p = g[a[j], b[i]], q = g[a[j], b[i + 1]], r = g[a[j + 1], b[i + 1]], s = g[a[j + 1], b[i]], n = V.Cross(r - p, q - p).Unit * -1; n = V.Cross(s - p, q - p).Unit; V o = n * (side * Wall / 2); Quad(p + o, q + o, r + o, s + o, n * side, side > 0); } continue; }
-            var id = new int[a.Count, b.Count]; for (int j = 0; j < a.Count; j++) for (int i = 0; i < b.Count; i++) { V n = N(a[j], b[i]) * side; id[j, i] = m.Point(g[a[j], b[i]] + n * (Wall / 2), n); }
+            var id = new int[a.Count, b.Count]; for (int j = 0; j < a.Count; j++) for (int i = 0; i < b.Count; i++) { V n = N(a[j], b[i]) * side; id[j, i] = m.Point(g[a[j], b[i]] + n * (Wall / 2), n, side > 0 ? b[i] / (cols - 1f) : -1, side > 0 ? a[j] / (rows - 1f) : -1); }
             for (int j = 0; j + 1 < a.Count; j++) for (int i = 0; i + 1 < b.Count; i++) if (side > 0) m.Four(id[j, i], id[j, i + 1], id[j + 1, i + 1], id[j + 1, i]); else m.Four(id[j, i], id[j + 1, i], id[j + 1, i + 1], id[j, i + 1]);
         }
         void Quad(V p, V q, V r, V s, V n, bool front) { int o = m.Point(p, n); m.Point(q, n); m.Point(r, n); m.Point(s, n); if (front) m.Four(o, o + 1, o + 2, o + 3); else m.Four(o, o + 3, o + 2, o + 1); }
