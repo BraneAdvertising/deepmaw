@@ -79,6 +79,24 @@ public sealed partial class Crowd
     /// <summary>The bench or table here is gone: nobody sits on air.</summary>
     internal void Upset(float x, float z) { for (int i = 0; i < People; i++) if (Sits[i] && (X[i] - x) * (X[i] - x) + (Z[i] - z) * (Z[i] - z) < 1.6f) { Sits[i] = false; Fear[i] = 1; Do(i, Deed.Run, 0); } }
 
+    float[] heat = Array.Empty<float>();
+    /// <summary>How large a car's fuel goes up (web: BOOM in js/destroy.js, car 2.2, van 2.8, bus 4).</summary>
+    public const float CarBlast = 2.2f;
+    /// <summary>A car in the heat ray goes up in flames: once, then it is a burnt wreck (until it is towed away). The blast throws its neighbours, as every other does.</summary>
+    void Scorched(World w, float dt)
+    {
+        if (heat.Length != Cars) heat = new float[Cars]; if (w.Fights is not { } fights) return;
+        foreach (var m in w.Monsters)
+        {
+            if (!m.Alive || fights[m.Id] is not { } f || !f.Beam.Lit) continue; ref var b = ref f.Beam; float dx = b.ToX - b.X, dy = b.ToY - b.Y, dz = b.ToZ - b.Z, l = dx * dx + dy * dy + dz * dz + 1e-6f; int burst = 0;
+            for (int i = 0; i < Cars && burst < 3; i++)
+            {
+                if (heat[i] < 0 && Wreck[i] == 0) heat[i] = 0; if (heat[i] < 0 || Wreck[i] == 3 || !food.Alive[CarFood[i]]) continue; float y = Cy[i] + Lift[i] + 0.7f, t = Num.Clamp01(((Cx[i] - b.X) * dx + (y - b.Y) * dy + (Cz[i] - b.Z) * dz) / l), ax = Cx[i] - b.X - dx * t, ay = y - b.Y - dy * t, az = Cz[i] - b.Z - dz * t, near = b.Width + 1.4f;
+                if (ax * ax + ay * ay + az * az > near * near || (heat[i] += dt) < 0.10f + 0.12f * Dice(i, 90)) continue;
+                heat[i] = -1; burst++; HurtX[i] = 0; HurtZ[i] = 0; Torn[i] = 1.5f; w.Emit(EventKind.Boom, Cx[i], y, Cz[i], CarBlast * MathF.Sqrt(Half(CarKind[i]) / 2.2f), m.Id, CarFood[i]); Burst(Cx[i], Cz[i], 1.7f * CarBlast, 9 * MathF.Pow(CarBlast, 0.4f));   /* here, not by its own event: that one is older than the next step looks */
+            }
+        }
+    }
     /// <summary>What the monsters did in this step: the events since World.Fresh, and bodies that walk into cars too large to eat.</summary>
     void Blows(World w, float dt)
     {
@@ -89,6 +107,7 @@ public sealed partial class Crowd
             if (e.Kind == EventKind.Nibble && car >= 0 && car < Cars) { if (!Follows) Bite(w, car, e.Actor); continue; }
             var (reach, power) = e.Kind switch { EventKind.Sweep => (2.6f, 7.5f), EventKind.Land => (1.9f, 4.5f), EventKind.Quake => (1, 7), EventKind.Boom or EventKind.Impact or EventKind.Blast => (1.7f, 9), EventKind.Blow => (1.3f, 3), _ => (0f, 0f) }; if (reach == 0 || e.Size < 0.8f) continue; Burst(e.X, e.Z, reach * e.Size, power * MathF.Pow(MathF.Min(e.Size, 30), 0.4f));
         }
+        if (!Follows) Scorched(w, dt);
         if (Follows) return; foreach (var m in w.Monsters) if (m.Alive && m.R >= 0.9f && (w.Tick + m.Id) % 3 == 1) Tread(w, m);
         foreach (var m in w.Monsters)
         {
