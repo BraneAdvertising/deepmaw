@@ -14,7 +14,7 @@ public static class Shown
     {
         var (of, mid) = t.Pieces(); var heavy = new float[mid.Length]; for (int i = 0; i < of.Length; i++) heavy[of[i]] += t.Parts[i].Weight; var r = new Raw[3]; for (int l = 0; l < 3; l++)
         {
-            var m = t.Draw(l); int n = m.At.Count; var a = r[l] = new Raw { At = new Vector3[n], Normal = new Vector3[n], Colour = new Color[n], Grain = new Vector2[n], Print = new Vector2[n], Kind = new byte[n * 4], Part = new byte[n * 4], Piece = new float[n * 4], Index = m.Index.ToArray() };
+            var m = t.Draw(l).Baked(); int n = m.At.Count; var a = r[l] = new Raw { At = new Vector3[n], Normal = new Vector3[n], Colour = new Color[n], Grain = new Vector2[n], Print = new Vector2[n], Kind = new byte[n * 4], Part = new byte[n * 4], Piece = new float[n * 4], Index = m.Index.ToArray() };
             for (int i = 0; i < n; i++)
             {
                 var p = m.At[i]; var q = m.Normal[i]; uint c = m.Colour[i]; int part = m.Part[i], k = of[part]; var g = mid[k]; a.At[i] = new(p.X, p.Y, p.Z); a.Normal[i] = new(q.X, q.Y, q.Z); a.Colour[i] = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c); a.Grain[i] = new(m.Grain[i].U, m.Grain[i].V); a.Print[i] = new(m.Print[i].U, m.Print[i].V);

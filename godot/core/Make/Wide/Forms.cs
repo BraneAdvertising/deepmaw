@@ -30,7 +30,7 @@ public sealed class Blob : Shape
     }
     Skin Grow(int level)
     {
-        float cell = 2 * MathF.Max(half.X, MathF.Max(half.Y, half.Z)) / (level == 0 ? fine : level == 1 ? fine * 0.45f : MathF.Max(9, fine * 0.2f)), edge = cell * 1.5f + 0.25f * melt; V from = middle - half - new V(edge, edge, edge);
+        float cell = 2 * MathF.Max(half.X, MathF.Max(half.Y, half.Z)) / (level == 0 ? fine * 0.65f /* what is finer than this the picture gets from the normals, and it is dear to make lighter again */ : level == 1 ? fine * 0.36f : MathF.Max(9, fine * 0.2f)), edge = cell * 1.5f + 0.25f * melt; V from = middle - half - new V(edge, edge, edge);
         int nx = (int)((2 * half.X + 2 * edge) / cell) + 2, ny = (int)((2 * half.Y + 2 * edge) / cell) + 2, nz = (int)((2 * half.Z + 2 * edge) / cell) + 2; var f = new float[nx * ny * nz]; Array.Fill(f, 1e3f); int I(int x, int y, int z) => x + nx * (y + ny * z);
         /* blocks of four by four by four: each asks only the bones that can reach it; those far from the skin, outside or deep within, are left out. Layers are reckoned side by side: each writes only its own numbers */
         const int B = 4; int bx = (nx + B - 1) / B, by = (ny + B - 1) / B, bz = (nz + B - 1) / B; float reach = cell * 1.5f * 1.7321f * 1.12f; var mineOf = new int[bx * by * bz][]; void Layer(int z0)
@@ -156,6 +156,6 @@ public sealed class Stretched : Shape
     public override (V, V) Bounds => (half, middle);
     public override void Draw(Mesh m, int level)
     {
-        var t = new Mesh(); t.Begin(Pose.Origin, m.Tint, 0, 0, 0); s.Draw(t, level); V back = new(1 / k.X, 1 / k.Y, 1 / k.Z); uint own = m.Tint; int o = m.At.Count; for (int i = 0; i < t.At.Count; i++) { m.Tint = t.Colour[i]; m.Point(Way(t.At[i]), pose.Own(pose.Way(t.Normal[i]) * back).Unit); } m.Tint = own; for (int i = 0; i < t.Index.Count; i += 3) m.Three(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]);
+        var t = new Mesh(); t.Begin(Pose.Origin, m.Tint, 0, 0, 0); s.Draw(t, level); V back = new(1 / k.X, 1 / k.Y, 1 / k.Z); uint own = m.Tint; int o = m.At.Count; for (int i = 0; i < t.At.Count; i++) { m.Tint = t.Colour[i]; m.Point(Way(t.At[i]), pose.Own(pose.Way(t.Normal[i]) * back).Unit); m.Print[^1] = t.Print[i]; } m.Tint = own; for (int i = 0; i < t.Index.Count; i += 3) m.Three(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]);
     }
 }

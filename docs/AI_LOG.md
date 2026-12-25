@@ -7210,6 +7210,31 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Tests: `godot/test/make` all passed: closed shapes that look outward, volumes, weights beside 16 real things (ranges from memory, not from sources), breaking, the same on every thread, no sine of the system. Not verified: the same on another processor (as core/MathF: only + - * / and square root).
 - Not in the game yet: that is part 2.
 
+## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 2: in the streets
+
+- Goal (from the lead): about 30 street things from recipes in the game, only where they look better side by side; food by their real weight; they break into their parts; frame budget kept.
+- **My own fault, repaired:** part 1 (ce3ce8da) broke the build of `godot/test`: the namespace `Make` hid helper methods of the same name in two test files. I had not run the core tests after that commit. The namespace is now `Making`; the folder stays.
+- `godot/core/Street/Made.cs` (new): which recipe each kind comes from, three variants of each (a block has its own style, one in four differs), weight, size, how it feeds, over which side it goes and at which angle it lies still. 20 new kinds (about 1000 things in a town): power boxes, news boxes, meters, bollards, cones, barriers, dumpsters, bags, boxes, scooters, stalls, food carts, vending machines, phone boxes, poster columns, street names, bus stops, boards, hand carts, trolleys. `Furniture.cs`: meals, falls and resting place by that table.
+- Replaced after comparing old and new in the same place: sign, bin, bench, hydrant, letterbox, planter, bicycle rack, cafe table, kiosk; parasol. Kept as they were: traffic light, shelter, towel, net, covered car, fences. The old shapes are removed from `FurnitureView.cs`. Lamps of the street are not replaced (the recipe exists).
+- Feeding: kinds known from the web keep the web's mean, varied by the weight of the variant; new kinds 0.015 mass per kilogram.
+- `godot/game/Make` (Shown, MakeDemo), `demo/make.tscn`, `shaders/make/stuff.gdshader` (one surface program for all materials; broken pieces fly and land in the vertex shader), `assets/make` (six CC0 surfaces of Poly Haven, own prints; entries in LICENSES.md, credits.json made anew), `tools/port/make_surfaces.py`, `tools/port/prints.py`.
+- `StreetDemo`, `MakeDemo` end through QuitGuard (they hung for minutes after the picture); the street demo prints what the pavement things cost alone.
+- **Cost** (three places, High, 960 x 540, shadows included), old things -> new: 47 -> 66, 34 -> 47, 42 -> 53 draw calls; 97 k -> 115 k, 97 k -> 108 k, 94 k -> 111 k triangles. **The budget of this group is 30 calls: it was over before and is further over now.** Whole pictures there: 344, 357, 288 of 400. Fixed places (tools/port/budget.sh, High, 1920 x 1080), table of docs/PORT_BUDGET.md -> now: street R 0.8 403 -> **410 calls (goal 400)**, 1.38 -> 1.44 M triangles; street R 3 356 -> 357 calls, 1.31 -> 1.41 M. The table there is not rewritten; what other lanes changed since it was made is in these differences too. Tried and dropped: the three variants joined in one mesh (as many calls, 30 k triangles more).
+- Meshes at the start: 86 things in 0.3 s on worker threads, 0.5 s with the engine, once while loading.
+- Pictures: docs/art/port/city42_things.jpg (35 recipes x 3 seeds), city42_before_after.jpg (old left, new right), city42_broken.jpg.
+- **Tests** (cb7429bb): godot/test 845 passed, 0 failed (new: things from recipes stand on the pavement, not in a wall or on a road, feed by weight, lie on a side); make all passed; city ALL GOOD; modes all passed (86; a good player's slowest doubling 0.81 of the web's time, a newcomer's 1.02); fight all passed; net_test all passed; loose pass; programs.sh --r=1.1 --seconds=25 RESULT PASS (0 of 73 pictures waited, 23 specializations in the background). **same: 4 FAIL, all "as stored"**: the town has other things in it, the sums must be stored anew at the join.
+- **Meals a minute in the town, clumsy player, size held** (web 3 runs, port 6, one minute each: rough):
+
+| R | web: meals | web: people | port: meals | port: people |
+|---|---|---|---|---|
+| 0.6 | 0 | 0 | 13 | 13 |
+| 1 | 1 | 0 | 19 | 19 |
+| 2 | 139 | 19 | 100 | 80 |
+| 3 | 219 | 13 | 52 | 30 |
+| 6 | 550 | 26 | not measured | not measured |
+
+  People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
+- Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
 ## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
 
 - Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
@@ -7681,3 +7706,15 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Gate:** 13952392 passed all and is port/next. 592b9336: core 914 passed, 1 FAILED (footing: DEEPMAW R 1 drags a foot 0.077 R when stopping, limit 0.03; anim lane has it), city 50, sound 13, same 24, loose pass, godot/test/make all passed. port/next stays at 13952392 until that is mended.
 - **By the lanes, not repeated by me:** hero hidden behind houses 9.7 -> 1.2 % of the time, tilts 17.8 -> 0.9 a minute, jumps 7.3 -> 0 (5 seeds, R 4 and 8, 10 minutes). 60 words drawn by lot, one judge (a model, not a person) named all 60. People eaten in a minute at R 20: 0 -> 207, web 599.
 - **Running:** long tests on 592b9336. **Not verified:** a real graphics card, motion by eye, online between two computers.
+
+## 2026-12-25 (22:05 UTC) Port, sea lane: surfaces of living things, twelve more cards after the judge's list
+- **Why:** the workshop's judges (results/3 on h33/build) marked animals lowest because all of them shine like plastic, and because some words gave another animal: boar, dromedary, fawn, chimp, swan, cockerel, peacock, baby duck, pegasus, tyrannosaurus.
+- **Merged:** h33/join9 e817ff4e and h33/city 420ad9dd (its one drawing program for all things was not joined yet; no lane's work was left out, Part has both Bulk and Jobs).
+- **Surfaces:** new `shaders/make/skins.gdshaderinc`: fur, wool, feathers, short close feathers, scales, hide, shell. Reckoned from the place on the body at rest, no picture read, finer on small animals, faded where a pixel is too coarse. Used by both programs, `all.gdshaderinc` (streets) and `thing.gdshader` (sheets); chosen by stuff in Depot.cs and MakeView.cs. No new program, no new variant.
+- **Cards:** boar, dromedary, fawn, chimpanzee, gorilla, swan, chicken, rooster, peacock, duckling, unicorn, pegasus: 49 animals. New verb "feathered" (tail of single feathers, with eyes for the peacock), new keys "flies: no" (a hen walks) and "wings: yes".
+- **Standing birds:** `Animals.Still(thing)` gives the thing as it stands, wings folded; words use it (MakeWord). `Thing.Grown`: living bodies keep up to 12,000 triangles where others are cut at 6,000, because the cut took away the points that carry the pattern.
+- **Picture:** docs/art/port/life_skins.jpg, twenty words in the engine (demo/make_sheet.tscn, software drawing).
+- **After the lead's note (21:28):** adjectives red: my check compared points by number, and city's thinning of meshes changes their count; it now compares the mean colour. Blue on blue (peacock) and winged on what has wings are left out. "Coiled snake" (story's soft body, 48 of 1762 faces turned) is gone: a snake named by a word now lies in rings (`Mover.Coil`), scales and saddles on it, and the names moved to its card. The zebra: patterns are drawn for each pixel now. A point carries its ground colour, the second colour and a number (Coat.Look, in Mesh.Print of parts without a mark); the programs draw the edge, ragged as hair lies. The faint seam on the lion's back came from thinning; living bodies are not thinned from close by.
+- Pictures that cannot draw patterns (Shown.cs) ask for `Mesh.Baked()`: patterns there as before, as coarse as the points. New pattern Shades for soft light and dark (bear, wolf); Fields only where the edge is sharp (cow).
+- **Tests:** make: all passed, alone: snail 47.0 ms is the slowest thing (limit 50; it is the story lane's soft body, over the 40 the lead asked for; not made cheaper), owl is a card and no longer among the slow ones. Both programs drawn once without a shader error.
+- **Not verified:** cost of the surfaces on a graphics card (one to three looks along the axes, up to some 20 noises a pixel for hide and fur, nothing beyond the distance where it can be seen is saved yet); movement by eye in the engine; the blind judge.
