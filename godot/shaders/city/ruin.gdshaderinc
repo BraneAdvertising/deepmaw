@@ -1,3 +1,4 @@
+#include "res://shaders/look/sky_share.gdshaderinc"
 #include "res://shaders/look/snow.gdshaderinc"
 #include "res://shaders/look/ball.gdshaderinc"
 // A house that is torn open, or a piece that falls out of one (core/City/Ruin.cs makes the mesh). CUSTOM0 = what the face is (Face), soot 0..1, when the ray burnt the room next to it (s, 0 never), paint 0..1.
@@ -15,6 +16,16 @@ instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, hei
 #include "res://shaders/street/lens.gdshaderinc"
 instance uniform vec4 pile = vec4(0.0); // a falling mass meets the ground: height of the ground, how thick the heap is (0: it does not fall), the middle of the heap x, z
 varying float crushed;
+#endif
+#ifdef WINDOW
+#include "res://shaders/look/grain.gdshaderinc"
+uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window in metres (game/City/HouseView.cs)
+instance uniform float window = 0.0;   // 0: shut, 1: open
+// A tube from the eye to the hero is cut out of everything the house has: front, floors, rooms. It ends just before the hero, so that what is behind it stays.
+bool in_window(vec3 v, vec3 to, vec2 pixel) {
+	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d), there = max(smoothstep(0.72, 1.12, length(v - d * t) / window_wide), smoothstep(far - 0.55 * window_wide, far - 0.15 * window_wide, t));
+	there = 1.0 - window * (1.0 - there); return there < 1.0 && there <= grain(pixel);
+}
 #endif
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
 #include "res://shaders/city/front_head.gdshaderinc"
@@ -69,11 +80,14 @@ void fragment() {
 #ifdef FALLS
 	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, vec3(0.30, 0.268, 0.228) * (0.45 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
 #endif
-	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec;
+	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 #ifdef MASK
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
 #ifdef FALLS
 	if (!IN_SHADOW_PASS && before_falling(VERTEX, FRAGCOORD.xy)) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+#endif
+#ifdef WINDOW
+	if (!IN_SHADOW_PASS && in_window(VERTEX, (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, FRAGCOORD.xy)) discard;   /* last of all, as above */
 #endif
 }

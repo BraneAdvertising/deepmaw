@@ -8,6 +8,7 @@ uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;   /
 uniform vec4 wind = vec4(0.8, 0.6, 1.0, 0.0);   // direction x, z, strength, seconds
 uniform vec4 hero = vec4(0.0, -1000.0, 0.0, 1.0);   // the player's place and radius: crowns lean out of its way
 uniform vec4 watched = vec4(0.0, -1000.0, 0.0, 1.0);   // middle and radius of what the camera follows: nothing may hide it
+#include "../look/grain.gdshaderinc"
 #include "gust.gdshaderinc"
 global uniform vec4 look_wet;   // rain now, how wet (game/Look/Look.cs)
 varying flat float kind;
@@ -43,6 +44,6 @@ void fragment() {
 		float cell = kind > 1.9 ? 1.0 : kind > 1.2 ? 2.0 : 0.0; vec2 uv = clamp(leaf * 0.5 + 0.5, 0.004, 0.996); uv.y = 1.0 - uv.y; float lod = max(log2(length(fwidth(uv)) * 512.0 * 0.7), 0.0); vec3 t = texture(leaves, vec2((uv.x + cell) / 3.0, uv.y)).rgb;
 		if (t.r < mix(0.5, cell > 0.5 && cell < 1.5 ? 0.42 : 0.26, min(lod * 0.19, 1.0))) discard;   // far off the threshold goes down with the mean, or trees would thin out
 		col *= mix(vec3(0.62, 0.72, 0.8), vec3(1.42, 1.3, 0.86), smoothstep(0.15, 0.85, t.g)); BACKLIGHT = col * vec3(0.32, 0.31, 0.14); }
-	else if (kind < 0.5) { if (seen < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard; float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); }
+	else if (kind < 0.5) { if (seen < grain(FRAGCOORD.xy)) discard; float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); }
 	if (look_snow.x > 0.0) { float r_ = ROUGHNESS, p_ = SPECULAR, k_ = lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz * 2.0, 0.25 + 0.75 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8, col, r_, p_); BACKLIGHT *= 1.0 - k_; }
 	float lw = look_wet.y; ALBEDO = col * (1.0 - 0.32 * lw) * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); ROUGHNESS = mix(ROUGHNESS, kind < 0.5 ? 0.45 : 0.55, lw); SPECULAR = mix(SPECULAR, kind < 0.5 ? 0.4 : 0.2, lw); }
