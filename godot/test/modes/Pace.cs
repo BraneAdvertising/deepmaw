@@ -86,6 +86,10 @@ static class Pace
             var w = new World(4); Populate.Town(w); var m = w.Add(new Monster(Species.Deepmaw, -300, 0, 50)); var way = new Deepmaw.Core.Ai.Steer(); float most = 0; for (int i = 0; i < 60 * 12; i++) { m.In.MoveX = 1; m.In.MoveZ = 0; m.In.Run = true; way.Bend(w, m); most = MathF.Max(most, MathF.Abs(m.In.MoveZ)); w.Step(); w.Events.Clear(); }
             check("a giant that knows its way goes through the town, not round every house", m.X > 200, $"{m.X + 300:F0} m in 12 s, turned aside {most:F1}");
         }
+        {   // js/kinds.js: mass = 0.5 x size^3 x 0.28 (tree, small tree; pine and palm 0.25)
+            var w = new World(4); Populate.Town(w); var f = w.Food; float lo = 9, hi = 0; int k = 0; for (int i = 0; i < f.Count; i++) if (f.Kind[i] == (byte)FoodKind.Tree && f.Fit(i) > 2) { float t = f.Fit(i), v = f.Mass[i] / (0.14f * t * t * t); lo = MathF.Min(lo, v); hi = MathF.Max(hi, v); k++; }
+            check("a grown tree feeds as much as the web's of the same size", k > 500 && lo > 0.8f && hi < 1.25f, $"{k} trees, {lo:F2} to {hi:F2} times");
+        }
         {   // the middle of a far town: a few blocks broken, the ones round them whole
             int stuck = 0, tried = 0; string at = ""; var w = new World(10); Populate.Town(w); w.Isles = new Isles(w, true); var t = w.Town; var m = w.Add(new Monster(Species.Deepmaw, 0, 0, 71));
             for (int k = 0; k < t.FarBlocks.Length && tried < 12; k += 7)
