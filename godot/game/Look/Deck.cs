@@ -25,7 +25,7 @@ public partial class Deck : MeshInstance3D
     /// <param name="warm">draw it though nobody is up there: its program is made while loading</param>
     public void Follow(Camera3D cam, LookWeather w, Tone t, Vector3 sun, float dt, bool warm)
     {
-        drift += SkyDome.Wind * (SkyDome.Speed * 1000 * dt); if (cam == null) { Visible = false; return; } float y = cam.GlobalPosition.Y, share = Mathf.Lerp(0.46f, 1.15f, Mathf.SmoothStep(0, .75f, w.Dark)), thick = Tall(y), top = Foot + thick;
+        drift += SkyDome.Wind * (SkyDome.Speed * 1000 * dt); if (cam == null) { Visible = false; return; } float y = Ball.High(cam.GlobalPosition.Y), share = Mathf.Lerp(0.46f, 1.15f, Mathf.SmoothStep(0, .75f, w.Dark)), thick = Tall(y), top = Foot + thick;
         float on = Mathf.SmoothStep(35, 200, y) * (1 - t.Night) * (1 - Mathf.SmoothStep(.1f, .6f, w.Dark)) * .62f * Mathf.SmoothStep(.03f, .2f, sun.Y); if (on > 0 || on != faint) { faint = on; var off = drift - new Vector2(sun.X, sun.Z) / MathF.Max(sun.Y, .2f) * (Foot + .25f * thick); RenderingServer.GlobalShaderParameterSet(Names.Of("look_shade"), new Vector4(off.X, off.Y, on, share)); }
         float wide = Mathf.SmoothStep(1500, 14000, y) + Mathf.SmoothStep(20e3f, 160e3f, y); if (wide != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_wide"), was = wide);
         float show = Mathf.SmoothStep(top + 100, top + 900, y); if (Off) show = 0; Visible = show > .004f || warm; if (!Visible) return;

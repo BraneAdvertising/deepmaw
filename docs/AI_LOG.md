@@ -5952,6 +5952,13 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - **FAIL that are new, both in chapter 11 with one fixed seed:** story "chapter 11 from its opening to its last line" (seed 1 wins, but nobody is killed before the end, so the line "TWO MONSTERS REMAIN" is not said) and net_test "story for two, world, seed 7" (lost). Over many seeds: story 46 of 48 won (47 before), the line said in 39 of 48 both times; for two 46 of 54 won (50 before), which may be chance but a small loss cannot be ruled out. The checks were left as they are. Story "who only stands there" failed before (2.62) and passes now; also chance.
 - **Seen running:** Free Play as DEEPMAW at R 7 only; in chapter 9 the numbers (tilt 0.93 asked and reached, 1608 m), no picture. **Not verified:** the ring and the aim in a running online game; pictures of the other three species and of other sizes; a real mouse or gamepad; a real graphics card. Helicopters of the story's garrisons (core/Story/Garrison.cs) can be hit but do not draw the aim.
 
+## 2026-12-25, story lane (h33/story): WIP, points 18 and 19 of the owner's first play (docs/FEEDBACK36.md); stopped on the lead's word
+
+- **Do not join yet: only `godot/core` and `godot/test/modes` were built with this, no test was run and no picture was looked at.** `godot/game/Camera/ChaseCamera.cs` was changed and not compiled.
+- Cause of 18, from reading: the Sun stood alone at the edge, the planets on random turns round the Earth, and 74 invented worlds between them, some with sea and land.
+- Done in `core/Scale/Skies.cs`: one Sun in the middle, the planets on rings in their true order, the Moon beside the Earth, large moons beside their planets, rocks between Mars and Jupiter, ice beyond Neptune; the invented worlds are gone.
+- Cause of 19, from reading: in space the ground is 1e10 m down, so a dive counts as deep water and never ends. Done: `Monster.Drift` (dive sinks up to 3 R, jump rises up to 3 R, let go it drifts back; no leap, splash or hiding), no wetness in space (`Mover.Swim.cs`), the eye no longer held above a sea there (`ChaseCamera.cs`).
+- Missing: pictures before and after; growth in space measured against the old rules (much food was taken away); light from the Sun on each planet, orbit rings, names and what fits the mouth; the planet lines of chapter 12 by planet; the check that presses every key at every stage; new sums for "same"; then points 3, 4, 7 of the play lane and the closing line of chapter 9.
 ## 2026-12-25, interface lane (h33/ui): stopped on the lead's word, FEEDBACK36 points 2 and 11 not begun in code
 Only port/next 8edd1bc4 taken in; no code changed, no tests run. Point 2: web options read and compared. Missing on our page: per rival species, level, growth, speed, powers; rival size 4x; the hero's growth and powers; more start sizes and clock lengths; "after 1:00 / 4:00"; begins in (six worlds); catch-up help; army; hunters; seed; Survival's species for each monster; weather snow and changing (not in the port's Weather); island size and city density (the modes lane: not in the port's world, no switch). Plan: core/Modes/Choices.cs, one list of options that the page, the memory of the last choice, online rooms (behind PartySetup's bytes, NetConst.Version up) and a check in godot/test all read; page = quick start plus a visible Customize. Names agreed with the modes lane: Setup.Growth, StartStage with BeginIn(stage), Catchup, Match.Alone (to be told on the HUD), all coming on h33/modes. To mind: online, army on with hunters off leaves a guest without army (core/Net/ArmyNet.cs line 25, read, not tested). Point 11 (warning on the HUD): nothing yet.
 
@@ -6084,3 +6091,22 @@ Lead.cs: a jump of more than 1.5 times forgets the old sign; no sign to an islan
 - **Not verified:** a fight at that size (jaws on the other body), online at that size, the three seconds of leaving the Earth, a real card. Beyond 1690 miles monsters are in space and have no ground: that is as on the web and not touched.
 - **After merging port/next (34 commits; ChaseCamera.cs joined by hand, all of the pc lane's arm, drift and shake kept):** godot/test 526 passed, same all passed, fight all passed ("company" passes again), film `aim` looked at again: as before the merge. modes 1 FAIL, "Survival: who stands still is found, a newcomer gets through" 0 %, 32 %: the same numbers on a clean export of port/next without this work. Story, net_test and ui were run before this merge, not after it.
 - Commits: 9d00e559 and the merge after it.
+
+## 2026-12-25, story lane (h33/story): points 18 and 19 of the owner's first play, finished; replaces the WIP entry above
+
+**18, several Earths, a solar system without sense.** Counted before (seed 1): 57 "planets", 49 of them invented, some with sea and land, on random turns round the Earth, the Sun alone at the edge. Now 8 and the Earth: the Sun in the middle, Mercury to Neptune on rings in their true order (Pluto beyond), the Moon beside the Earth, large moons beside their planets, rocks mostly between Mars and Jupiter, ice beyond Neptune (`core/Scale/Skies.cs`). Orbits are drawn as thin lines, every body is lit from where the Sun stands, the far cosmos shines through only faintly until the solar system is nearly eaten (`SkiesView.cs`, `orb.gdshader`, `Look.cs`).
+- What fits: the sign names the next one: Moon, Pluto, Mercury, Mars, Venus, Earth, Neptune, Uranus, Saturn, Jupiter, Sun.
+- Chapter 12: the remarks go by the planet that was eaten, not by the count.
+
+**19, diving in space.** Seen: an eye below the old sea level made the picture think it stood on the ground: a flat sea overhead, grey haze, the Earth plain teal; and the rules let the hero sink without end and hide. Now `Monster.Drift`: dive sinks up to 3 R, jump lifts up to 3 R, let go it comes back; not into the Earth. No splash, leap or wetness. `Ball.High`: once the Earth is let go the looks of ground, sea and clouds no longer ask for the eye's height. Stomp does nothing in space.
+
+**Checks**
+- New in `godot/test/modes`: ten keys at seven sizes, on the Earth, while it is left, and beyond: the old rules fail it (hidden, does not come back), the new ones pass. `ModesTest space <n>` and `keys` run alone.
+- New `--press` for `game/Scale/Strip.cs`: in the game at R 1.35e6 each key moves the eye at most 0.07 R a picture (15 a second), no sea or air seen; the ray 0.87 R: its move over the shoulder, the same everywhere, not touched.
+- Story 'all passed', 556 s. Modes: no FAIL. Scale: 1 FAIL, "the same world as every other one": the world is another one now, the sum has to be stored anew (lead).
+- Free Play through the solar system, test player, 8 seeds: 219 to 479 s before the last food was put back (old rules 130 to 357 s). Not measured again after that; the scale check says 6.0 to 7.7 minutes from the Earth to the end of the cosmos, longest wait 25 s.
+- Chapter 12, 10 seeds each: newcomers 100 % on Normal, about 300 s; 70 % on Hard.
+- Pictures: `docs/art/port/story_14_space.jpg`. The first and the last one were taken before the outer ice was thinned / before the orbits were drawn.
+
+**Not verified:** a real graphics card; Ultra; Jupiter, Venus and Mars from near; online with two; the map in space.
+**Not done:** points 3, 4 and 7 of the play lane; names written beside the planets.

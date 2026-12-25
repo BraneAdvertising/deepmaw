@@ -67,13 +67,14 @@ public partial class ChaseCamera : Camera3D
         /* the last word: blows, falls, a dash and the way back from a fight are each limited, but add up (36 % in a second after a knock-down). Whatever it was, the hero goes away from the eye by 14 % a second at most; only the player's own zoom is free */
         { var ahead = (target + look - pos).Normalized(); float away = (p + Vector3.Up * 1.35f * r - pos).Dot(ahead), most = deep * MathF.Exp(0.14f * dt) * hold.Key; if (!start && deep > 0 && away > most) { pos += ahead * (away - most); away = most; } deep = MathF.Max(0.1f * r, away) / hold.Key; }
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), over = 0.06f * arm + 0.1f; dip = start ? who.Hidden ? 1 : 0 : Num.Damp(dip, who.Hidden ? 1 : who.Sunk > 0.6f * r ? dip : 0, 2.5f, dt); /* it follows a diver down, and stays over the water else */ float keep = Math.Max(ground, 0) + over, below = Math.Max(ground + over, Math.Min(pos.Y, -0.5f * r));
-        pos.Y = Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip));
+        loose = start ? who.Space ? 1 : 0 : Num.Damp(loose, who.Space ? 1 : 0, 1.5f, dt);   /* in space there is no ground and no sea to stay above; the change takes a second or two, or the eye would jump */
+        pos.Y = Num.Lerp(Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip)), pos.Y, loose);
         Eye = pos; var at = (target + look).Lerp(pos - Way(Yaw, Pitch) * arm, aside * (1 - Ahead)); /* breathing fire it looks exactly along Yaw and Pitch */
         shake = Num.Damp(shake, 0, 6, dt); jar = jar.Lerp(new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm, 1 - MathF.Exp(-20 * dt)); pos += jar;   /* softly, and the point it looks at goes along (below): shaking the eye alone swung the whole view, 81 of 1080 points at R 300 */
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */
         Near = Math.Max(Math.Clamp(0.05f * r, 0.03f, 2), 0.004f * r); Far = 9000 + 150 * r * (1 + 14 * Num.Smooth(6000, 90000, r)) /* above the air one sees as far as the planets */; LookAtFromPosition(pos, at + jar); if (((GetParent() as Main)?.World ?? Scene) is { } now) EyeLog.Put(this, who, now, blend);
     }
-    float deep; Vector3 look, drift, jar;
+    float deep; Vector3 look, drift, jar; float loose;
     static Vector3 Way(float yaw, float pitch) { float c = MathF.Cos(pitch); return new Vector3(-MathF.Sin(yaw) * c, MathF.Sin(pitch), -MathF.Cos(yaw) * c); }
     /// <summary>The shortest arm that still stands outside the hero's own head and spikes.</summary>
     float Least(float r) => Math.Clamp(3.5f * r / arm, 0.3f, 0.8f);
