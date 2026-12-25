@@ -36,6 +36,8 @@ public sealed class Thing
 {
     public string Name; public uint Seed; public readonly List<Part> Parts = new(); public Use Use; /// <summary>Its bones, legs and gait, if it lives (Life/Beast.cs).</summary>
     public Life.Beast Alive;
+    /// <summary>A living body: its points carry the pattern of the coat, and its pieces share their rims; both would be lost if points were taken away as from other things.</summary>
+    public bool Grown;
     /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
     public uint? Main; /// <summary>Set it down on the ground once it is made, however low or high the recipe put it.</summary>
     public bool Settle;
@@ -61,7 +63,7 @@ public sealed class Thing
             int l = p.Half.X >= p.Half.Y && p.Half.X >= p.Half.Z ? 0 : p.Half.Y >= p.Half.Z ? 1 : 2; float shift = i * 0.377f + Seed * 0.173f, other = i * 0.219f; shift -= MathF.Floor(shift); static float Axis(V v, int k) => k == 0 ? v.X : k == 1 ? v.Y : v.Z;   // the fibre runs along the longest side
             for (int k = from; k < m.At.Count; k++) { V a = p.Pose.Own(m.At[k]), n = m.Normal[k]; n = new(MathF.Abs(V.Dot(n, p.Pose.Right)), MathF.Abs(V.Dot(n, p.Pose.Up)), MathF.Abs(V.Dot(n, p.Pose.Ahead))); int x = (l + 1) % 3, y = (l + 2) % 3; bool end = Axis(n, l) > Axis(n, x) && Axis(n, l) > Axis(n, y); m.Grain.Add(end ? (Axis(a, x) * 0.15f + shift, Axis(a, y) + other) : (Axis(a, l) + shift, (Axis(n, x) > Axis(n, y) ? Axis(a, y) : Axis(a, x)) + other)); }
         }
-        int most = level == 0 ? 6000 : level == 1 ? 1600 : 800, all = m.Triangles; if (all <= most) return m; float share = most / (float)all, off = Size.Length * (level == 0 ? 0.004f : level == 1 ? 0.012f : 0.04f);   // whoever made too much: the heavy parts give up what one does not see
+        int most = (level == 0 ? 6000 : level == 1 ? 1600 : 800) * (Grown ? 2 : 1), all = m.Triangles; if (all <= most || Grown && level == 0) return m; float share = most / (float)all, off = Size.Length * (level == 0 ? 0.004f : level == 1 ? 0.012f : 0.04f);   // whoever made too much: the heavy parts give up what one does not see
         for (int k = starts.Count - 1; k >= 0; k--) { int first = starts[k], n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - first; if (n < 3 * 60) continue; var tail = m.Index.GetRange(first + n, m.Index.Count - first - n); m.Index.RemoveRange(first + n, tail.Count); Lighter.Reduce(m, first, Math.Max(40, (int)(n / 3 * share)), off); m.Index.AddRange(tail); }
         return m.Swept();
     }

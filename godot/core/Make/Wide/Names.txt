@@ -142,7 +142,6 @@ hedgehog: porcupine > big hedgehog
 crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile
 turtle: tortoise, sea turtle, terrapin
 frog: toad > brown frog, tree frog
-coiled snake: snake, serpent, cobra, python > big snake, viper, rattlesnake
 snail: slug
 spider: tarantula > big spider, black widow
 duck: mallard, drake, goose > white duck

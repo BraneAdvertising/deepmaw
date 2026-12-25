@@ -12,7 +12,7 @@ horse
   vary: 0.05
   coat.1: back 6b3a1e | second 6b3a1e | belly 5e341c | ends 17120f | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
   coat.2: back 8a4b25 | second 8a4b25 | belly 7c4623 | ends 7a4524 | mane 9a6a3c | pattern plain | size 0.4 | share 0 | hair 0.005
-  coat.3: back 9a9791 | second 6d6b68 | belly 8d8a84 | ends 3a3836 | mane 18120f | pattern fields | size 0.12 | share 0.35 | hair 0.005
+  coat.3: back 9a9791 | second 6d6b68 | belly 8d8a84 | ends 3a3836 | mane 18120f | pattern shades | size 0.12 | share 0.35 | hair 0.005
   coat.4: back 2a201a | second 2a201a | belly 241c17 | ends 14100e | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
   neck.thick: 1.12
   root: chest
@@ -128,12 +128,13 @@ cat
   coat.1: back 7a6a56 | second 2c241d | belly b8a890 | ends 8a7a66 | pattern stripes | size 0.05 | share 0.42 | hair 0.008
   coat.2: back b8783c | second 86481c | belly d9b48a | ends d2a878 | pattern stripes | size 0.05 | share 0.42 | hair 0.008
   coat.3: back 7c7a78 | second 3a3836 | belly aeaaa6 | ends 918e8a | pattern stripes | size 0.05 | share 0.42 | hair 0.008
+  coat.face: size 0.022 | share 0.3
   root: chest
   nods: neck, upper neck, head
   body: chain | cuts 3 6 7 | root 1 | neck 6 | sides 20 | fine 5 | names rump, chest, neck, upper neck | slices
     -0.205 0.225 -0.2 0.175 0.015  -0.19 0.245 -0.175 0.145 0.038  -0.135 0.262 -0.125 0.13 0.047  -0.05 0.258 -0.045 0.12 0.048  0.04 0.248 0.04 0.115 0.048  0.11 0.255 0.115 0.115 0.046
     0.155 0.265 0.17 0.135 0.04  0.185 0.285 0.21 0.18 0.034  0.215 0.305 0.235 0.22 0.031
-  head: chain | on upper neck | role head, bites | sides 14 | soft 0.02 | slices
+  head: chain | on upper neck | role head, bites | coat face | sides 20 | fine 5 | soft 0.02 | slices
     0.195 0.305 0.205 0.245 0.025  0.215 0.33 0.22 0.228 0.042  0.25 0.334 0.25 0.226 0.048  0.28 0.315 0.275 0.235 0.04  0.3 0.287 0.295 0.243 0.026  0.312 0.277 0.306 0.253 0.014
   eyes: eyes | on head | at 3.15 0.72 | r 0.0075 | colour 5a5a20 | deep 0.75
   ear: spike | pair | on head | role hears | r 0.0175 0.002 | most 0.001 | flat 0.45 | line 0.03 0.318 0.232  0.036 0.345 0.234  0.04 0.374 0.236
@@ -155,8 +156,8 @@ elephant
   made of: hide
   vary: 0.06
   gait: gait | runs no | nod 0.03 | lift 0.06 | fold 0.75 | pace 0.25
-  coat.1: back 7d746b | second 6a6159 | belly 6e655c | ends 6b6058 | pattern fields | size 0.7 | share 0.4 | hair 0.01
-  coat.2: back 857260 | second 6e5e50 | belly 746454 | ends 6c5a4a | pattern fields | size 0.7 | share 0.4 | hair 0.01
+  coat.1: back 7d746b | second 6a6159 | belly 6e655c | ends 6b6058 | pattern shades | size 0.7 | share 0.4 | hair 0.01
+  coat.2: back 857260 | second 6e5e50 | belly 746454 | ends 6c5a4a | pattern shades | size 0.7 | share 0.4 | hair 0.01
   coat.ear: pattern plain
   root: chest
   nods: neck, head
@@ -256,6 +257,7 @@ snake
   built by: snake
   size: high 0.04 0.14 | kg 4 20 | pace 0.2 0.9 | source own knowledge
   marks: long body without legs, saddles on the back
+  words: coiled snake, serpent, cobra, python > big snake, viper, rattlesnake
   made of: scale
   vary: 0.15
   gait: gait | wave 0.055
@@ -278,8 +280,8 @@ spider
   made of: chitin
   vary: 0.15
   gait: gait | runs no | wave 0.02 | lift 0.35 | fold 0.4 | nod 0
-  coat.1: back 2e241e | second 6a4a34 | belly 3a2e26 | ends 1c1613 | pattern fields | size 0.012 | share 0.35 | hair 0.001
-  coat.2: back 4a3524 | second 2a1c12 | belly 54402e | ends 2e2118 | pattern fields | size 0.012 | share 0.35 | hair 0.001
+  coat.1: back 2e241e | second 6a4a34 | belly 3a2e26 | ends 1c1613 | pattern shades | size 0.012 | share 0.35 | hair 0.001
+  coat.2: back 4a3524 | second 2a1c12 | belly 54402e | ends 2e2118 | pattern shades | size 0.012 | share 0.35 | hair 0.001
   long: 0.075
   root: front body
   body: chain | cuts 4 | root 1 | names abdomen, front body | slices
@@ -301,7 +303,7 @@ eagle
   made of: feather
   vary: 0.06
   gait: gait | runs no | nod 0 | lift 0.2 | fold 0.8
-  coat.1: back 3a2a1e | second 5a4330 | belly 42311f | ends 3a2a1e | pattern fields | size 0.05 | share 0.35 | hair 0.006
+  coat.1: back 3a2a1e | second 5a4330 | belly 42311f | ends 3a2a1e | pattern shades | size 0.05 | share 0.35 | hair 0.006
   coat.pale: back e8e4da | second d8d2c4 | belly e8e4da | ends e8e4da | pattern plain
   long: 0.85
   span: 2.1
@@ -439,7 +441,7 @@ leopard
   tall: 0.63
   tail.long: 1.15
   legs.thick: 0.95
-  coat.1: back c89a50 | second 1c1510 | belly ece0c8 | ends cca463 | pattern spots | size 0.028 | share 0.42 | hair 0.006
+  coat.1: back c89a50 | second 1c1510 | belly ece0c8 | ends cca463 | pattern spots | size 0.024 | share 0.52 | hair 0.006
 
 zebra
   is a: hoofed animal
@@ -494,8 +496,8 @@ wolf
   trunk.wide: 0.85
   trunk.deep: 0.94
   legs.thick: 0.92
-  coat.1: back 6e6860 | second 3e3a36 | belly b8ae9e | ends a89c8a | pattern fields | size 0.2 | share 0.45 | hair 0.02
-  coat.2: back 8a7c6a | second 544a40 | belly c8bca6 | ends b0a28c | pattern fields | size 0.2 | share 0.4 | hair 0.02
+  coat.1: back 6e6860 | second 3e3a36 | belly b8ae9e | ends a89c8a | pattern shades | size 0.2 | share 0.45 | hair 0.02
+  coat.2: back 8a7c6a | second 544a40 | belly c8bca6 | ends b0a28c | pattern shades | size 0.2 | share 0.4 | hair 0.02
   coat.3: none
   coat.4: none
   eyes/colour: b08a28
@@ -568,7 +570,7 @@ sheep
   neck.tilt: -14
   head.big: 0.92
   made of: wool
-  coat.1: back e6dfcf | second d8cfbc | belly ded5c3 | ends 2a2420 | pattern fields | size 0.12 | share 0.35 | hair 0.05
+  coat.1: back c9c0ae | second b8ae9a | belly c0b6a2 | ends 2a2420 | pattern shades | size 0.12 | share 0.35 | hair 0.05
   coat.2: none
   coat.3: none
   coat.face: back 2a2420 | belly 2a2420 | ends 2a2420 | pattern plain
@@ -594,7 +596,7 @@ duck
   long: 0.55
   wing.long: 0.62
   wing.wide: 0.72
-  coat.1: back 8a7a68 | second 6a5c4c | belly d2ccc0 | ends 6a4a34 | pattern fields | size 0.05 | share 0.3 | hair 0.004
+  coat.1: back 8a7a68 | second 6a5c4c | belly d2ccc0 | ends 6a4a34 | pattern shades | size 0.05 | share 0.3 | hair 0.004
   coat.pale: back 1f5c3c | second 1f5c3c | belly 1f5c3c | ends 1f5c3c | pattern plain
   body/slices: -0.32 0.45 -0.30 0.41 0.03  -0.21 0.45 -0.18 0.31 0.095  -0.05 0.46 -0.03 0.26 0.125  0.10 0.455 0.12 0.27 0.12  0.20 0.45 0.22 0.32 0.09  0.24 0.44 0.25 0.37 0.05
   neck/slices: 0.13 0.46 0.235 0.36 0.055  0.175 0.55 0.245 0.51 0.038  0.185 0.65 0.255 0.61 0.036
@@ -623,7 +625,7 @@ owl
   span: 1.5
   long: 0.4
   wing.long: 0.95
-  coat.1: back 7a5a3c | second 4a3422 | belly c8ac84 | ends 7a5a3c | pattern fields | size 0.035 | share 0.45 | hair 0.006
+  coat.1: back 7a5a3c | second 4a3422 | belly c8ac84 | ends 7a5a3c | pattern shades | size 0.035 | share 0.45 | hair 0.006
   coat.pale: size 0.03
   body/slices: -0.17 0.24 -0.11 0.18 0.045  -0.155 0.34 0.02 0.18 0.105  -0.13 0.46 0.095 0.27 0.13  -0.10 0.57 0.125 0.42 0.13  -0.065 0.65 0.105 0.56 0.105
   neck/slices: -0.075 0.64 0.10 0.56 0.10  -0.065 0.68 0.10 0.63 0.095
@@ -713,8 +715,8 @@ bear
   tail: ball | on rump | role swings | r 0.017 | at 0 0.222 -0.20
   mane: none
   tuft: none
-  coat.1: back 5a3a24 | second 4a2e1c | belly 5a3a24 | ends 3a2416 | pattern fields | size 0.15 | share 0.3 | hair 0.03
-  coat.2: back 2a2220 | second 1e1816 | belly 2a2220 | ends 1c1614 | pattern fields | size 0.15 | share 0.3 | hair 0.03
+  coat.1: back 5a3a24 | second 4a2e1c | belly 5a3a24 | ends 3a2416 | pattern shades | size 0.15 | share 0.3 | hair 0.03
+  coat.2: back 2a2220 | second 1e1816 | belly 2a2220 | ends 1c1614 | pattern shades | size 0.15 | share 0.3 | hair 0.03
   eyes/colour: 120c08
   ear/line: 0.030 0.318 0.232  0.038 0.338 0.232  0.043 0.352 0.232
   ear/r: 0.014 0.008
@@ -727,7 +729,7 @@ polar bear
   marks: white bear with a long neck
   tall: 1.04
   neck.long: 1.05
-  coat.1: back ece6d6 | second dcd4c0 | belly ece6d6 | ends e0d8c6 | pattern fields | size 0.15 | share 0.3 | hair 0.03
+  coat.1: back ece6d6 | second dcd4c0 | belly ece6d6 | ends e0d8c6 | pattern shades | size 0.15 | share 0.3 | hair 0.03
   coat.2: none
 
 panda
@@ -763,9 +765,9 @@ rabbit
   ear/r: 0.010 0.007
   ear/most: 0.009
   ear/flat: 0.35
-  coat.1: back a08a70 | second 8a7660 | belly e4dccc | ends b8a68e | pattern fields | size 0.05 | share 0.35 | hair 0.01
+  coat.1: back a08a70 | second 8a7660 | belly e4dccc | ends b8a68e | pattern shades | size 0.05 | share 0.35 | hair 0.01
   coat.2: back e8e2d8 | second e8e2d8 | belly f0ece4 | ends e8e2d8 | pattern plain | size 0.05 | share 0 | hair 0.01
-  coat.3: back 6a5444 | second 584436 | belly c8b8a4 | ends 7a6450 | pattern fields | size 0.05 | share 0.35 | hair 0.01
+  coat.3: back 6a5444 | second 584436 | belly c8b8a4 | ends 7a6450 | pattern shades | size 0.05 | share 0.35 | hair 0.01
   eyes/colour: 1a0e0a
   eyes/at: 2.6 0.95
   tail: ball | on rump | role swings | colour f4f0e8 | r 0.024 | at 0 0.225 -0.215
@@ -786,8 +788,8 @@ monkey
   head.snout: 0.5
   head.big: 1.08
   tail.long: 1.35
-  coat.1: back 6a4630 | second 5a3a26 | belly a8825e | ends 4a3020 | pattern fields | size 0.06 | share 0.3 | hair 0.01
-  coat.2: back 4a3a30 | second 3a2c24 | belly 8a725c | ends 33261e | pattern fields | size 0.06 | share 0.3 | hair 0.01
+  coat.1: back 6a4630 | second 5a3a26 | belly a8825e | ends 4a3020 | pattern shades | size 0.06 | share 0.3 | hair 0.01
+  coat.2: back 4a3a30 | second 3a2c24 | belly 8a725c | ends 33261e | pattern shades | size 0.06 | share 0.3 | hair 0.01
   coat.3: none
   eyes/colour: 1c0e08
   eyes/r: 0.006
@@ -835,7 +837,7 @@ deer
   neck.tilt: -30
   neck.thick: 0.78
   head.big: 0.86
-  coat.1: back 96623a | second 7a4e2c | belly d8c2a0 | ends 5a3a24 | pattern fields | size 0.3 | share 0.25 | hair 0.006
+  coat.1: back 96623a | second 7a4e2c | belly d8c2a0 | ends 5a3a24 | pattern shades | size 0.3 | share 0.25 | hair 0.006
   coat.2: none
   beard: none
   ear.long: 1.2
@@ -858,7 +860,7 @@ camel
   ear.long: 0.5
   tail.thick: 0.5
   gait: gait | pace 0.9 | nod 0.07
-  coat.1: back b8925c | second a07c4a | belly c8a878 | ends a88452 | mane 7a5a34 | pattern fields | size 0.4 | share 0.3 | hair 0.02
+  coat.1: back b8925c | second a07c4a | belly c8a878 | ends a88452 | mane 7a5a34 | pattern shades | size 0.4 | share 0.3 | hair 0.02
   coat.2: none
   coat.3: none
   coat.4: none
@@ -898,8 +900,8 @@ crab
   made of: chitin
   vary: 0.12
   gait: gait | runs no | wave 0 | lift 0.3 | fold 0.4 | nod 0
-  coat.1: back b84020 | second 8a2c14 | belly e0b088 | ends 6a2412 | pattern fields | size 0.03 | share 0.4 | hair 0
-  coat.2: back c0683a | second 96481f | belly e8c8a0 | ends 7a3a1c | pattern fields | size 0.03 | share 0.4 | hair 0
+  coat.1: back b84020 | second 8a2c14 | belly e0b088 | ends 6a2412 | pattern shades | size 0.03 | share 0.4 | hair 0
+  coat.2: back c0683a | second 96481f | belly e8c8a0 | ends 7a3a1c | pattern shades | size 0.03 | share 0.4 | hair 0
   long: 0.12
   root: shell
   shell: chain | sides 20 | fine 3 | slices -0.045 0.062 -0.040 0.044 0.030  -0.030 0.076 -0.026 0.034 0.056  0.0 0.084 0.0 0.030 0.080  0.026 0.080 0.028 0.036 0.076  0.042 0.068 0.042 0.046 0.050
@@ -968,3 +970,235 @@ dinosaur
   leg: legs | on trunk | rank 0 | off 0 | fold -1 | ends 0.8 | sides 14 | joints 0 0.5  2 0.72  4 0.4  7 0.5 | slices
     3.40 0.50 -0.70 0.28 0.42  2.70 0.82 -0.70 0.38 0.50  2.10 0.82 -0.32 0.30 0.52  1.55 0.34 -0.45 0.20 0.50  1.05 -0.24 -0.62 0.14 0.48  0.80 -0.26 -0.54 0.13 0.48  0.42 -0.02 -0.30 0.12 0.48  0.22 0.14 -0.22 0.15 0.48  0.09 0.58 -0.26 0.24 0.48  0 0.58 -0.26 0.24 0.48
   toes: claws | colour 2a2420 | count 3 | r 0.07 | long 0.26 | at 0.55 | wide 0.17
+
+boar
+  is a: hoofed animal
+  like: pig
+  size: high 0.65 1.2 | kg 50 260 | pace 0.7 1.5 | source own knowledge
+  marks: tusks, bristles standing along the back, long dark head, high shoulders
+  words: wild boar, wild pig, warthog
+  tall: 0.8
+  legs.long: 0.78
+  legs.thick: 0.8
+  trunk.wide: 0.78
+  trunk.deep: 0.95
+  trunk.long: 0.85
+  head.snout: 1.2
+  made of: fur
+  coat.1: back 4a3a2c | second 2e241c | belly 5a4836 | ends 1e1814 | pattern shades | size 0.2 | share 0.4 | hair 0.03
+  muzzle/colour: 3a2c26
+  ear/line: 0.09 1.56 1.20  0.13 1.68 1.20  0.15 1.78 1.18
+  ear/colour: 3a2c22
+  tusk: spike | pair | on head | role stabs | of horn | colour e8dec8 | r 0.028 0.006 | line 0.07 1.12 1.53  0.13 1.15 1.60  0.14 1.26 1.62
+  bristles: fix | on chest | role covers | of hair | colour 1c1612 | sides 6 | fine 3 | at 0 1.42 0.2 | slices -0.40 1.42 -0.38 1.36 0.03  -0.1 1.45 -0.08 1.32 0.05  0.25 1.48 0.26 1.32 0.055  0.50 1.52 0.53 1.36 0.05
+  neck bristles: fix | on neck | role covers | of hair | colour 1c1612 | sides 6 | fine 3 | at 0 1.42 0.7 | slices 0.52 1.56 0.55 1.38 0.04  0.68 1.53 0.74 1.36 0.04  0.84 1.52 0.88 1.40 0.03
+  tail: spike | on rump | role swings | r 0.02 0.008 | line 0 1.36 -0.98  0 1.20 -1.08  0 0.98 -1.10
+
+dromedary
+  is a: hoofed animal
+  like: camel
+  size: high 1.9 2.7 | kg 350 800 | pace 1.2 2.1 | source own knowledge
+  marks: one hump, long bent neck, sand colour
+  words: arabian camel, one-humped camel
+  tall: 1.66
+  back hump: none
+  humps/slices: 0.36 1.53 0.32 1.30 0.05  0.24 1.74 0.20 1.25 0.16  0.06 2.00 0.06 1.2 0.21  -0.14 1.84 -0.13 1.2 0.19  -0.32 1.56 -0.28 1.25 0.08
+
+fawn
+  is a: hoofed animal
+  like: deer
+  size: high 0.55 1.1 | kg 5 40 | pace 0.6 1.3 | source own knowledge
+  marks: white spots, no antlers, large ears, thin legs
+  words: bambi, young deer
+  tall: 0.62
+  trunk.long: 0.72
+  neck.long: 0.95
+  head.big: 1.12
+  head.snout: 0.8
+  ear.long: 1.5
+  ear.thick: 1.2
+  horn: none
+  tine: none
+  middle tine: none
+  upper tine: none
+  coat.1: back a86a3c | second f0e4d0 | belly e8d8bc | ends 8a5c38 | pattern spots | size 0.075 | share 0.3 | hair 0.006
+  body/sides: 34
+  body/fine: 9
+
+chimpanzee
+  is a: ape family
+  like: monkey
+  size: high 0.75 1.4 | kg 28 95 | pace 0.7 1.5 | source own knowledge
+  marks: no tail, black, bare face with large ears, arms longer than legs
+  words: chimp, ape
+  tall: 0.78
+  trunk.deep: 1.1
+  trunk.wide: 1.1
+  neck.tilt: -30
+  tail: none
+  coat.1: back 1e1a18 | second 141110 | belly 3a322c | ends 1a1614 | pattern shades | size 0.08 | share 0.3 | hair 0.02
+  coat.2: none
+  face/colour: a88468
+  muzzle/colour: b48e70
+  muzzle/r: 0.025
+  ear/colour: 9a7458
+  ear/r: 0.017 0.010
+
+gorilla
+  is a: ape family
+  like: chimpanzee
+  size: high 0.95 1.8 | kg 80 280 | pace 0.7 1.6 | source own knowledge
+  marks: huge shoulders, black, dark face, silver back
+  tall: 1.02
+  trunk.deep: 1.2
+  trunk.wide: 1.3
+  legs.thick: 1.25
+  neck.thick: 1.3
+  head.big: 0.95
+  coat.1: back 24211f | second 6a6866 | belly 2a2624 | ends 171413 | pattern plain | size 0.2 | share 0 | hair 0.03
+  face/colour: 2c2624
+  muzzle/colour: 342c2a
+  ear/colour: 2c2624
+  ear/r: 0.009 0.006
+
+swan
+  is a: water bird
+  like: duck
+  size: high 0.75 1.5 | kg 4 16 | pace 11 28 | source own knowledge
+  marks: white, very long curved neck, orange beak with a black knob
+  words: goose > small swan
+  tall: 0.5
+  legs.long: 0.42
+  span: 2.1
+  long: 1.3
+  wing.long: 0.85
+  wing.wide: 0.9
+  body/slices: -0.38 0.50 -0.36 0.45 0.03  -0.25 0.51 -0.21 0.32 0.11  -0.06 0.50 -0.03 0.26 0.145  0.12 0.47 0.14 0.26 0.135  0.23 0.44 0.25 0.31 0.09  0.27 0.42 0.29 0.35 0.05
+  coat.1: back f0eee8 | second e2dfd6 | belly ecebe4 | ends e6e4dc | pattern plain | size 0.05 | share 0 | hair 0.005
+  coat.pale: back f0eee8 | second f0eee8 | belly f0eee8 | ends f0eee8 | pattern plain
+  neck: chain | on body | role neck | lone | coat pale | cuts 2 4 | sides 12 | names neck, middle neck, upper neck | slices
+    0.16 0.46 0.27 0.36 0.055  0.22 0.53 0.31 0.48 0.040  0.24 0.63 0.31 0.63 0.032  0.20 0.74 0.27 0.75 0.029  0.165 0.85 0.23 0.84 0.028  0.18 0.93 0.23 0.89 0.028  0.225 0.965 0.255 0.905 0.028
+  nods: neck, middle neck, upper neck, head
+  head: chain | on upper neck | role head | coat pale | sides 12 | slices 0.20 0.955 0.23 0.895 0.026  0.24 0.98 0.26 0.89 0.036  0.29 0.97 0.30 0.885 0.034  0.33 0.945 0.33 0.89 0.024
+  eyes/at: 1.5 1.1
+  upper beak/slices: 0.325 0.945 0.325 0.905 0.020  0.37 0.925 0.37 0.90 0.019  0.43 0.905 0.425 0.888 0.020  0.45 0.893 0.445 0.884 0.012
+  lower beak/slices: 0.325 0.905 0.325 0.885 0.016  0.38 0.90 0.38 0.885 0.016  0.43 0.888 0.43 0.880 0.014
+  upper beak/at: 0 0.92 0.33
+  lower beak/at: 0 0.895 0.33
+  upper beak/colour: d8701c
+  lower beak/colour: c86018
+  knob: ball | on head | of horn | colour 1a1614 | r 0.013 | at 0 0.945 0.328
+  tail/slices: -0.05 0.485 -0.33 0.05 0.485 -0.33 0.025  -0.055 0.50 -0.41 0.055 0.50 -0.41 0.014  -0.02 0.515 -0.48 0.02 0.515 -0.48 0.004
+  tail/cuts: 1
+  leg/shank: 2a2624
+  toes/colour: 2a2624
+  feathers/colour: e4e1d8
+
+chicken
+  is a: farm bird
+  like: duck
+  size: high 0.3 0.65 | kg 0.9 4.5 | pace 0.3 1.1 | source own knowledge
+  marks: red comb and wattles, small pointed beak, round body with the tail up
+  words: hen, broiler
+  tall: 0.35
+  legs.long: 0.8
+  flies: no
+  span: 0.8
+  long: 0.4
+  wing.long: 0.5
+  body/slices: -0.24 0.58 -0.21 0.50 0.04  -0.18 0.55 -0.14 0.33 0.10  -0.05 0.49 -0.02 0.26 0.135  0.08 0.49 0.12 0.27 0.13  0.16 0.52 0.21 0.36 0.095  0.18 0.55 0.23 0.45 0.06
+  coat.1: back 9a4a22 | second 6a2e14 | belly b8683a | ends 5a2812 | pattern shades | size 0.05 | share 0.35 | hair 0.005
+  coat.2: back ece6da | second dcd4c4 | belly f0ece2 | ends e4dccc | pattern shades | size 0.05 | share 0.3 | hair 0.005
+  coat.pale: size 0.04
+  neck/slices: 0.10 0.53 0.225 0.38 0.075  0.135 0.60 0.225 0.52 0.050  0.155 0.68 0.225 0.63 0.036
+  head/slices: 0.145 0.70 0.20 0.62 0.030  0.17 0.735 0.215 0.62 0.040  0.215 0.74 0.24 0.63 0.040  0.25 0.715 0.255 0.65 0.028  0.265 0.695 0.265 0.665 0.014
+  eyes/at: 2.0 1.25
+  upper beak/slices: 0.255 0.70 0.255 0.675 0.013  0.285 0.692 0.283 0.673 0.009  0.312 0.675 0.31 0.667 0.002
+  lower beak/slices: 0.255 0.675 0.255 0.662 0.010  0.28 0.672 0.28 0.663 0.007  0.298 0.669 0.297 0.665 0.002
+  upper beak/at: 0 0.69 0.258
+  lower beak/at: 0 0.67 0.258
+  comb: fix | on head | of hide | colour c01c18 | sides 6 | fine 3 | at 0 0.735 0.2 | slices 0.145 0.735 0.150 0.715 0.006  0.16 0.785 0.175 0.72 0.009  0.185 0.755 0.19 0.725 0.009  0.205 0.80 0.21 0.725 0.009  0.228 0.76 0.23 0.725 0.009  0.25 0.785 0.245 0.715 0.008  0.262 0.725 0.258 0.70 0.005
+  wattle: spike | pair | on head | of hide | colour c01c18 | flat 0.6 | r 0.010 0.012 | line 0.010 0.655 0.250  0.012 0.625 0.255  0.012 0.600 0.252
+  tail: feathered | on body | count 7 | colour 4a2410 | at 0 0.55 -0.20 | long 0.17 | wide 0.032 | rise 0.95 | open 0.5 | curve 0.0
+  leg/shank: d8a030
+  toes/colour: d8a030
+  toes/r: 0.008
+  toes/claw: 0.004
+  feathers/colour: 5a2c14
+
+rooster
+  is a: farm bird
+  like: chicken
+  size: high 0.4 0.85 | kg 1.5 6 | pace 0.3 1.2 | source own knowledge
+  marks: tall red comb, long dark tail feathers bent like sickles, golden neck
+  words: cockerel, cock
+  tall: 0.42
+  legs.long: 0.95
+  coat.1: back a8381a | second 7a2410 | belly 2a2220 | ends 6a2010 | pattern shades | size 0.05 | share 0.35 | hair 0.005
+  coat.2: none
+  coat.pale: back d8882a | second b86418 | belly d8882a | ends d8882a | pattern shades | size 0.03
+  tail: feathered | on body | count 13 | colour 14302a | at 0 0.55 -0.20 | long 0.36 | wide 0.030 | rise 1.15 | open 0.45 | curve 1.7
+
+peacock
+  is a: bird
+  like: rooster
+  size: high 0.9 2.2 | kg 2.5 9 | pace 0.3 1.2 | source own knowledge
+  marks: great fan of green feathers with eyes, blue neck, small crown
+  words: peafowl, peahen
+  tall: 0.45
+  coat.1: back 1c4a5a | second 123440 | belly 143c5c | ends 1c4a5a | pattern shades | size 0.05 | share 0.35 | hair 0.005
+  coat.pale: back 1444a0 | second 0e3480 | belly 1444a0 | ends 1444a0 | pattern shades | size 0.03
+  neck.long: 1.25
+  comb: none
+  wattle: none
+  crown: spike | pair | on head | of feather | colour 1c50a0 | r 0.002 0.007 | line 0.002 0.735 0.20  0.006 0.77 0.19  0.012 0.80 0.18
+  tail: feathered | on body | count 25 | colour 2c7a3a | at 0 0.50 -0.18 | long 0.95 | wide 0.075 | rise 1.45 | open 1.45 | curve 0 | spots c8902a 1438a0
+
+duckling
+  is a: water bird
+  like: duck
+  size: high 0.1 0.24 | kg 0.03 0.25 | pace 0.1 0.6 | source own knowledge
+  marks: yellow down, short beak, big head, stubs of wings
+  words: baby duck, chick, gosling
+  tall: 0.088
+  legs.long: 0.55
+  head.big: 1.45
+  neck.long: 0.62
+  flies: no
+  span: 0.2
+  long: 0.16
+  wing.long: 0.3
+  wing.wide: 0.5
+  made of: fur
+  body/slices: -0.24 0.44 -0.22 0.38 0.04  -0.17 0.48 -0.14 0.29 0.11  -0.04 0.50 -0.02 0.26 0.14  0.09 0.49 0.12 0.27 0.13  0.17 0.47 0.20 0.33 0.10  0.20 0.45 0.23 0.38 0.06
+  upper beak/slices: 0.29 0.69 0.29 0.645 0.026  0.32 0.675 0.32 0.645 0.024  0.35 0.66 0.35 0.645 0.020
+  lower beak/slices: 0.29 0.645 0.29 0.625 0.020  0.32 0.643 0.32 0.63 0.018  0.34 0.642 0.34 0.633 0.014
+  coat.1: back e8c23c | second d8ac2c | belly f0d468 | ends e8c23c | pattern shades | size 0.05 | share 0.3 | hair 0.006
+  coat.pale: back e8c23c | second d8ac2c | belly f0d468 | ends e8c23c | pattern plain
+  coat.rump: back e8c23c | second e8c23c | belly e8c23c | ends e8c23c | pattern plain
+  tail/slices: -0.04 0.44 -0.27 0.04 0.44 -0.27 0.02  -0.035 0.45 -0.31 0.035 0.45 -0.31 0.012  -0.01 0.46 -0.35 0.01 0.46 -0.35 0.004
+  tail/cuts: 1
+  feathers: none
+
+unicorn
+  is a: tale animal
+  like: horse
+  size: high 2.0 3.0 | kg 350 750 | pace 1.3 2.0 | source own knowledge
+  marks: one twisted horn on the forehead, white
+  coat.1: back f0ece8 | second e4dee0 | belly e8e4e4 | ends d8d0d4 | mane d8a8d0 | pattern plain | size 0.4 | share 0 | hair 0.005
+  coat.2: none
+  coat.3: none
+  coat.4: none
+  one horn: spike | on head | role stabs | of horn | colour e8d49a | r 0.028 0.003 | line 0 2.10 1.26  0 2.32 1.38  0 2.56 1.51
+
+pegasus
+  is a: tale animal
+  like: horse
+  size: high 2.0 3.0 | kg 350 850 | pace 1.3 2.0 | source own knowledge
+  marks: great white wings, white horse
+  words: flying horse
+  wings: yes
+  coat.1: back f0ede6 | second e4e0d8 | belly e8e4dc | ends d4cec4 | mane e8e4da | pattern plain | size 0.4 | share 0 | hair 0.005
+  coat.2: none
+  coat.3: none
+  coat.4: none
