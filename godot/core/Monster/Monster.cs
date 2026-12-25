@@ -210,13 +210,13 @@ public sealed partial class Monster
     float snap;
     /// <summary>How far from the middle of the body Takes can say yes, without the size of the thing.</summary>
     public float Wide => MathF.Max((1.35f * R + 0.5f * Growth.Small(R)) * (snap > 0 ? 1.4f : 1) + 0.375f * R, 1.05f * R + 0.08f * Growth.Small(R));
-    /// <summary>Whether head and hands reach a thing of this size there. A small one takes what is near it, as in the web version (js/monster.js, eatEntities: a full circle of 1.35 R and half a metre): all of that in front, less towards the back, so nobody has to aim.
+    /// <summary>Whether head and hands reach a thing of this size there. A small one takes what is near it, as in the web version (js/monster.js, eatEntities: a full circle of 1.35 R and half a metre): all round, so nobody has to aim; the bite key reaches farther in front.
     /// From R 6 to 20 this gives way to the place before the jaws alone. torn: flesh and rubble have to be fetched with the jaws (that SKRITCH steals flesh is its trait). share: a guest online guesses its meals a little closer (core/Net/WorldSim.cs).</summary>
     public bool Takes(float x, float z, float size, float share = 1, bool torn = false)
     {
         float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), dx = x - X, dz = z - Z, jx = dx - s * 0.45f * R, jz = dz - c * 0.45f * R, jaw = 0.6f * share * (0.95f * R + 0.12f * Growth.Small(R)) + size; if (jx * jx + jz * jz < jaw * jaw) return true; if (torn) return false;
         float small = 1 - Num.Smooth(6, 20, R); if (small <= 0) return false; float d = MathF.Sqrt(dx * dx + dz * dz), front = d < 1e-4f ? 1 : (dx * s + dz * c) / d, round = Num.Smooth(-0.7f, 0.35f, front);   // the whole reach up to 70 degrees to either side
-        float far = (1.35f * R + 0.5f * Growth.Small(R)) * Num.Lerp(0.62f, snap > 0 ? 1.4f : 1, round) + MathF.Min(0.5f * size, 0.375f * R); return d < far * share * small;
+        float far = (1.35f * R + 0.5f * Growth.Small(R)) * Num.Lerp(1, snap > 0 ? 1.4f : 1, round) + MathF.Min(0.5f * size, 0.375f * R); return d < far * share * small;
     }
     /// <summary>Below this nobody swallows a person whole, only in bites (web, walked through the town: none eaten at R 1, 23 a minute at R 2).</summary>
     public const float Swallows = 2;
