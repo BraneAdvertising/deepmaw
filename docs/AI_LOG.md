@@ -7310,3 +7310,21 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Joined for version 11 (build and quick check follow):** speed 9d4f9d85, ac34b2a4 (what nobody sees is left out; proof by --checkmay); nature 79e4146d and f46365ea (trees, lawn, firs, meadow); ultra 15f0be17, a3f89894 and the day and rain values; build c0d038c6 (falling parts thin out before the hero); fx b4cf5377 (blasts, cars burn in the ray: a rule change in core/Street/Wrecks.cs); modes.
 - **Merged by hand:** city/ruin.gdshader: build moved its text to ruin.gdshaderinc, ultra's two lines for the share of the sky went there.
 - **Worst open fault:** the camera among houses. Play lane, 10 matches of a minute, R 4 and 8: a house stands between eye and hero for longer than 1 s ten times, longer than 2 s four times (tools/port/camtown.sh, state fe5eb465); fastest tilt 250 degrees a second. Flatter or slower settings only trade one for the other. The core lane (h33/pc) now builds see-through houses instead of moving the eye.
+
+## 2026-12-25 (21:38 UTC) Port, test lane (h33/qa, on h33/join9 00aadca7): port beside web, five faults mended, ten long matches
+
+- **Goal (lead):** the port's numbers beside docs/WEB_MEASURES.md, the ten largest gaps with their files, mend what is a clear number or bug (not the camera, not the story); then ten matches of ten minutes, hunting for faults.
+- **Result:** docs/PORT_MEASURES.md. New tool godot/test/measure (no checks, runs only when named: tools/port/all.sh leaves it out like `play`).
+- **Mended, before -> after (web):**
+  - core/Monster/Monster.cs: people were trodden flat from R 11 on, because the bare size was compared and not the measure for mouths. R 20, 60 s in town: 0 -> 207 eaten (599). The same in core/Net/WorldSim.cs (what a guest sees) and game/Street/FarPeople.cs (sound and picture of far people; only built, not looked at).
+  - core/Street/Mind.cs: people run from R 8 at 51 -> 86 m (82), from R 20 at 91 -> 200 m (228).
+  - Monster.cs: half turn at R 0.3 to 2: 0.62 -> 0.42 s (0.38). Quicker made head and tail jerk (checks "turn" and "acts with its whole body").
+  - Monster.cs: steps at R 0.3: 2.4 -> 3.4 a second (3.6).
+  - core/Modes/Forage.cs: a rival no longer waits for ever before a meal it cannot reach (196 s on one spot, now about 10).
+- **Two old checks changed, on purpose:** BodyChecks, steps at R 0.4: 3.3 instead of 2.39. The old number came from tools/dev/gait.js, run again today: at that size its body hangs 0.5 R in the air at twice the walking speed. TreesChecks: the rock is crushed at R 90, not at R 50.
+- **New checks:** WebChecks (8), ForageChecks (1; it failed before the change).
+- **Tests on the final state:** core 880, modes 86, story 79 passed, 0 failed. On the state before the last change (Forage): city 50, net 782, net_fights 80, net_giants 84, net_houses 60, scale 27, 0 failed; make 22, sound 12, quality 22 on the first state only. FAILED: `same`, 3 stored sums, as expected (the rules changed; to be stored anew by the lead). `perf`: 1 of 18, the first step at R 0.4, also without my changes. `fight` 102 of 103: "rivals fight each other a quarter to a third of the time", see next line.
+- That fight check: 14 matches gave 38 % without my changes, 43 and 46 % with them (limit 42). With 60 matches: 40.3 against 41.1 %. So no difference worth the name; the limit lies too close to the true value for 14 matches. Check not changed (fight lane).
+- **Not verified:** the engine with a picture (only built), a graphics card, chapters played by a person, other species in the table. Net tests were not run again after the Forage change; only the host's rivals use it.
+- **Open:** the six gaps in the table that are marked open; the ray one guest did not see.
+- Commits: 4e84f3c9, b5376929, ff8c4df6.
