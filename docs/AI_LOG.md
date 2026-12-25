@@ -6872,3 +6872,14 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 **Mended** (`core/City/Statics.cs`): when more than 40 % of the rooms over the ground floor have no wall under them any more, those come down; the notice is 1.2 s at most (1.9). Now, at R 5: at most 1.42 s, at the end at most 19 % of a house over nothing. A new check in test/city says so. Network version 20 (both PCs must judge alike).
 **Checks:** city 45, net_houses 56, core 704 passed. fight 101 passed, 1 failed: "rivals fight each other a quarter to a third of the time" 48 % (asked: under 42 %); on 3b0a73f0, before the street and before this, 46 %, so it is older; the cause was not looked for.
 **Not verified:** a picture of the fall: the film of R 5 (11 s from the side) went with its camera into the rooms of the house after 5 s. In play the camera stands behind the hero; whether it can get into a standing house there now that houses stand longer was not looked at. story, modes, perf not run on this.
+
+## 2026-12-25 Port, PLAY lane, part 10: acceptance of version 9 (branch h33/play, on 2c43bb56, gaps on fa6c03a8)
+
+- **Goal (lead session):** the owner's 20 points played in the real program with strips of moving pictures, against version 8 and the web's numbers; "send" or "hold".
+- **Result:** `docs/PLAY_9.md`, pictures `docs/art/port/play9/`. Word: send it. Open or partly open: 1, 2 (three options), 4 and 5 (a bush as tall as the hero at R 0.4), 9 and 13 (houses between eye and hero), 18 (order of the planets not checked).
+- **Changed:** `godot/game/Play/Accept.cs` (new: scripts, films, numbers for every frame), `PlayDriver.cs` (calls it), `tools/port/play.sh` (keeps the card's programs from run to run). No rules, no pictures of the game.
+- **Tests:** game builds with 0 errors; `PlayTest free 4` (SIGN=1 LONGEST=3600, on b7febb52): 2 won, 2 lost. Other lanes' tests not run.
+- **Mistakes of mine:** an old queue ran beside the new one, two programs were killed for memory; the first films had the lesson's box over the feet and were thrown away.
+- **Not verified:** FERROX's oil, the bite of a sea hunter, the edge of the tile above R 300, the options page itself, benches and signs in the street, sound, frame rate, Ultra, a real card.
+- **Commit:** the one of this entry.
+
