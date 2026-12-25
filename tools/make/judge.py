@@ -79,6 +79,33 @@ The pictures, in this order:
 
 Your whole answer: one line for each picture, "code: thing; special" (the code is the file name without .png), nothing else."""
 CLOSE = [("known:ArmChair_01", "armchair"), ("known:boombox", "radio"), ("known:wooden_bucket_01", "bucket"), ("known:fire_hydrant", "hydrant"), ("flat:armchair", "armchair"), ("flat:radio", "radio"), ("flat:bucket", "bucket"), ("flat:hydrant", "hydrant")]
+FIGURE = PAIR.replace("Some of the things are out of the ordinary, others are not.", "Some of the things are out of the ordinary, others are not. Beside each stands a grey figure of a person 1.80 m tall that only shows the size; it is not asked for.")
+STUFF = """You are shown pictures and say what something is made of. For each picture below: open it with the Read tool and look at the ball in the middle, before you open the next one. All balls have the same shape and size; only what they are made of differs.
+
+Rules: use no tool but Read, and open no file but these pictures. File names are random and mean nothing. Say in one or two words what the ball is made of. If you cannot tell say: unclear.
+
+The pictures, in this order:
+%s
+
+Your whole answer: one line for each picture, "code: material" (the code is the file name without .png), nothing else."""
+def write(d, ask, text, run):
+    """ask: part -> [(word for the studio, seed, last column)]; text: part -> (what the judge is told, name to show or None)"""
+    r = random.Random(run); pool = [a + b + c + str(k) for a in "bdfgkmprtv" for b in "aeiou" for c in "lnrsx" for k in range(2, 10)]; r.shuffle(pool); os.makedirs(os.path.join(d, "key"), exist_ok=True); every = open(os.path.join(d, "key", "list.tsv"), "w"); open(os.path.join(d, "key", "same.tsv"), "w")
+    for part, rows in ask.items():
+        r.shuffle(rows); p = os.path.join(d, part); os.makedirs(p, exist_ok=True); codes = [pool.pop() for _ in rows]; say, show = text[part]
+        with open(os.path.join(d, "key", part + ".tsv"), "w") as key:
+            for c, (w, s, how) in zip(codes, rows): key.write(f"{c}\t{w}\t{s}\n"); every.write(f"{part}/{c}\t{w}\t{s}\t0.2\t{r.random():.2f}\t{how}\n")
+        for j in (1, 2, 3): mine = list(zip(codes, rows)); r.shuffle(mine); open(os.path.join(d, f"{part}_{j}.txt"), "w").write(say % "\n".join(os.path.join(p, c + ".png") + ("   " + show(x[0]) if show else "") for c, x in mine))
+    print(f"{sum(map(len, ask.values()))} pictures ordered in {d}")
+NEAR = LOOK.replace("The street around it is not judged.", "The place around it is not judged, nor how it stands or floats there.")
+def near(what, d, run):
+    """How well made, from three times nearer: words of the library, or say:phrases, by commas, with the eight controls."""
+    r = random.Random(run * 7 + 1); known = set(names("all")); words = names("all") if what == "all" else [w.strip() for w in what.split(",")]
+    write(d, {"near": [(w if w in known else "say:" + w, r.randint(1, 9999), "near") for w in words] + [(k, 7, "near") for k, _ in CLOSE]}, {"near": (NEAR, lambda w: dict(CLOSE).get(w, w.split(":")[-1]))}, run)
+def lot2(file, d, run):
+    """The second kind of lot (lot.py visible): pairs, those about size beside a grey figure; and balls of many materials."""
+    r = random.Random(run * 7 + 2); rows = [l.rstrip("\n").split("\t") for l in open(file) if l[0] != "#"]; seed = lambda: r.randint(1, 9999)
+    write(d, {"pair": [("say:" + x[1], seed(), "") for x in rows if x[0] == "pair" and x[3] != "sizes"] + [("control " + g, 1, "") for g in GOOD[:3]], "size": [("say:" + x[1], seed(), "figure") for x in rows if x[0] == "pair" and x[3] == "sizes"] + [("say:" + x[2], seed(), "figure") for x in rows if x[0] == "pair" and x[3] == "sizes"][:4], "stuff": [("say:" + x[1], seed(), "near") for x in rows if x[0] == "stuff"]}, {"pair": (PAIR, None), "size": (FIGURE, None), "stuff": (STUFF, None)}, run)
 def lot(file, d, run):
     """A lot of words and pairs (lot.py): name (what is it), pair (and what is special), near (how well made, from three times nearer)."""
     r = random.Random(run); rows = [l.rstrip("\n").split("\t") for l in open(file) if l[0] != "#"]; words = [x[1] for x in rows if x[0] == "word"]; pairs = [x[1] for x in rows if x[0] == "pair"]; seed = {w: r.randint(1, 9999) for w in words + pairs}
@@ -104,19 +131,26 @@ def lotscore(answers, d):
             f = [z for *_, rs in rows for z in rs]; print(f"{k}: still named {pct(f.count('named'), len(f))}" if k == "broken" else f"{k}: exact {pct(f.count('exact'), len(f))}, kind {pct(f.count('kind'), len(f))}, wrong {pct(f.count('wrong'), len(f))}; all judges at least kind: {sum('wrong' not in rs for *_, rs in rows)} of {len(rows)}")
             for x, a, rs in rows:
                 if k == "broken" or set(rs) != {"exact"}: print(f"   {x:20} " + " | ".join(f"{q} [{z}]" for q, z in zip(a, rs)))
-    js = said(d, "pair", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*([^;]+?)\s*;\s*(.+)$")
-    if js:
+    for part in ("pair", "size"):
+      js = said(d, part, r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*([^;]+?)\s*;\s*(.+)$")
+      if js:
         n = []; adj = []; both = []; print()
-        for c, w in sorted(key("pair"), key=lambda k: k[1]):
+        for c, w in sorted(key(part), key=lambda k: k[1]):
             x = w.split(":")[-1]; a = [s[c] for s in js]
-            if w.startswith("control "): print(f"   {x:28} " + " | ".join("; ".join(q) for q in a)); out.append(["pair", "control", x] + ["; ".join(q) for q in a]); continue
+            if x not in tp: print(f"   {x:28} " + " | ".join("; ".join(q) for q in a)); out.append(["pair", "control", x.replace("control ", "")] + ["; ".join(q) for q in a]); continue
             ex, ki, ad = tp[x]; ns = [rate(x.split(" ", 1)[1], q[0], {x.split(" ", 1)[1]: (ex, ki)}) for q in a]; whole = [plain(q[0]) + " " + plain(q[1]) for q in a]; az = [any(re.search(rf"\b{re.escape(z)}\b", y) for z in ad) for y in whole]; n += ns; adj += az; both += [i != "wrong" and j for i, j in zip(ns, az)]
             line = [f"{q[0]} [{i}]; {q[1]} [{'seen' if j else 'not seen'}]" for q, i, j in zip(a, ns, az)]; print(f"   {x:28} " + " | ".join(line)); out.append(["pair", "pair", x] + line)
-        print(f"pairs: noun exact {pct(n.count('exact'), len(n))}, exact or kind {pct(len(n) - n.count('wrong'), len(n))}; adjective seen {pct(sum(adj), len(adj))}; both {pct(sum(both), len(both))}")
+        print(f"{part}s: noun exact {pct(n.count('exact'), len(n))}, exact or kind {pct(len(n) - n.count('wrong'), len(n))}; adjective seen {pct(sum(adj), len(adj))}; both {pct(sum(both), len(both))}")
+    js = said(d, "stuff", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*(.+)$")
+    if js:
+        ts = {c[1]: c[2].split("|") for c in (l.rstrip("\n").split("\t") for l in open(answers)) if c[0] == "stuff"}; f = []; print()
+        for c, w in sorted(key("stuff"), key=lambda k: k[1]):
+            x = w.split(":")[-1]; a = [s[c][0].strip() for s in js]; ok = [any(re.search(rf"\b{re.escape(z)}\b", plain(q)) for z in ts[x]) for q in a]; f += ok; line = [f"{q} [{'seen' if o else 'not seen'}]" for q, o in zip(a, ok)]; print(f"   {x:20} " + " | ".join(line)); out.append(["stuff", "stuff", x] + line)
+        print(f"materials: {pct(sum(f), len(f))}")
     js = said(d, "near", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*(\d+(?:\.\d)?)\s*[;,:-]*\s*(.*)$")
     if js:
         rows = sorted((sum(float(s[c][0]) for s in js) / len(js), w, [f"{s[c][0]} {s[c][1]}" for s in js]) for c, w in key("near")); mean = lambda f: (lambda v: f"{sum(v) / len(v):.1f} ({min(v):.1f} to {max(v):.1f})")([m for m, w, _ in rows if f(w)])
-        print(f"\nhow well made, three times nearer: by artists {mean(lambda w: w.startswith('known:'))}, flat on purpose {mean(lambda w: w.startswith('flat:'))}, words {mean(lambda w: w.startswith('say:'))}")
+        print(f"\nhow well made, three times nearer: by artists {mean(lambda w: w.startswith('known:'))}, flat on purpose {mean(lambda w: w.startswith('flat:'))}, words {mean(lambda w: not w.startswith(('known:', 'flat:')))}")
         for m, w, a in rows: print(f"   {m:4.1f}  {w.replace('say:', ''):24} " + " | ".join(a)); out.append(["near", f"{m:.1f}", w.replace("say:", "")] + a)
     open(os.path.join(d, "result.tsv"), "w").write("\n".join("\t".join(x) for x in out) + "\n")
 
@@ -125,6 +159,7 @@ def said(d, part, line):
     for j in (1, 2, 3):
         p = os.path.join(d, f"{part}_answers_{j}.txt")
         if os.path.exists(p): o.append({m.group(1): m.groups()[1:] for m in re.finditer(line, open(p).read(), re.M)})
+    if not o: return o
     need = {l.split("\t")[0] for l in open(os.path.join(d, "key", part + ".tsv"))}
     for j, a in enumerate(o, 1):
         if need - set(a): sys.exit(f"{part}, judge {j}: {len(need - set(a))} of {len(need)} answers are missing ({', '.join(sorted(need - set(a))[:5])}): nothing is scored")
@@ -175,6 +210,7 @@ def measures(d):
         ("word to full detail", f"{sum(ms) / len(ms):.1f} ms mean, {max(float(r['ms most']) for r in m):.1f} ms most (three meshes on the CPU; upload and drawing not measured)"), ("memory per kind", f"{sum(kb) / len(kb):.0f} KB mean, {max(kb):.0f} KB most; over 100 KB: " + (", ".join(f"{r['word']} {r['kb']}" for r in over) or "none") + " (reckoned from points and indices, 24 bytes a point)"), ("300 different things in view", "not measured: the game does not draw them yet")]: print(f"| {a} | {b} |")
 
 if len(sys.argv) > 3 and sys.argv[1] == "lot": lot(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
+elif len(sys.argv) > 3 and sys.argv[1] in ("near", "lot2"): {"near": near, "lot2": lot2}[sys.argv[1]](sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
 elif len(sys.argv) > 3 and sys.argv[1] == "lotscore": lotscore(sys.argv[2], sys.argv[3])
 elif len(sys.argv) > 2 and sys.argv[1] == "table": measures(sys.argv[2])
 elif len(sys.argv) > 3 and sys.argv[1] == "orders": orders(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
