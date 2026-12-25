@@ -24,7 +24,7 @@ DEEPMAW gains at once: street things, shops, roofs and vehicles that differ, bre
 
 First step (city lane, 2026-12-25): the makers and about 30 things of the street from recipes, in the game.
 
-## First use in play: a maker in Survival (owner's idea, 2026-12-25; plan, not begun)
+## First use in play: a maker in Survival (owner's idea, approved 2026-12-25; step A begun)
 "You're a character who can use some omnipowerful tool that can generate anything in an attempt to help you fight the monsters." A kind of Survival beside today's (hide, flare, helicopter), not in its place.
 - **What is there:** a person on foot, monsters that hear, look, search and chase, lures (flare, car alarm), one to four people online (core/Modes/Survival.cs, core/Net/FootNet.cs). Of a made thing: weight, hardness, burns, floats, food, conducts, what one can do with it, joints, how it breaks (core/Make).
 - **What is missing:** (1) words and enough things (story lane, begun); (2) made things as bodies in the world: they stand, fall, roll, block, are eaten; (3) a small set of effects on monsters; today a person cannot hurt or hold one; (4) monsters that take notice of things; (5) typing in the middle of a chase; (6) balance.
