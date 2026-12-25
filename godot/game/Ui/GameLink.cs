@@ -42,7 +42,7 @@ public partial class GameLink : Node
     void Begin()
     {
         if (played) { GC.Collect(); GC.WaitForPendingFinalizers(); } played = true;   /* what the last match left is let go before the next one loads the same things */ Still(); if (setup?.Rules is { } who) { var l = new System.Collections.Generic.List<Species> { who.Hero }; foreach (var q in who.Rivals) l.Add(q.Species); Ahead.Keep(l.ToArray()); }
-        if (setup?.Rules?.Kind == ModeKind.Survival || setup == null && Main.Arg("mode") == "survival") { OnFoot(); return; }
+        if (setup?.Rules?.Kind == ModeKind.Survival || setup == null && Main.Arg("mode") is "survival" or "maker") { OnFoot(); return; }
         Stop(); game = GD.Load<PackedScene>("res://game/main.tscn").Instantiate<Main>(); game.Setup = setup; game.ProcessMode = ProcessModeEnum.Pausable; AddChild(game); MoveChild(game, 0); setup = game.Setup; opened = false; back.Visible = false; notice = 0; heard = 0; lead.Reset(); say = saySub = daring = "";
         foreach (var c in game.GetChildren()) { if (c is ChaseCamera k) cam = k; else if (c is Controls q) controls = q; else if (c is CanvasLayer t) t.Visible = Main.Arg("shot") == null && UiSettings.ShowFps; }   // Main's own line of numbers comes with the frame rate
         for (int i = 0; i < levels.Length; i++) levels[i] = game.Player.Powers.Level((Power)i); yaw0 = cam.Yaw; x0 = game.Player.X; z0 = game.Player.Z; map = Chart(game.World.Island); UiSettings.Bind(); UiSettings.LetGo(); felt = 1; view.Reset(); { var q = ui.Hud.S; q.MapX = q.MapY = 0.5f; q.MapZoom = 1; q.HomeGone = false; q.Lands.Clear(); } Apply("start"); ui.ShowPlay(); ui.Pause.Cheats = new(game.World, game.Player, game.World.Match); ui.Pause.Cut = cam.Cut;
@@ -221,7 +221,7 @@ public partial class GameLink : Node
     // ------------------------------------------------------------------ Survival: a person on foot
     void OnFoot()
     {
-        Stop(); if (setup == null) { var q = Core.Modes.Setup.Survival((uint)Main.ArgF("seed", 7)); q.StartR = Main.ArgF("r", q.StartR); q.Length = Main.ArgF("length", q.Length); setup = new MatchSetup { Rules = q, Hour = Main.ArgF("hour", 17.5f) }; }
+        Stop(); if (setup == null) { var q = Main.Arg("mode") == "maker" ? Core.Modes.Setup.Making((uint)Main.ArgF("seed", 7)) : Core.Modes.Setup.Survival((uint)Main.ArgF("seed", 7)); q.StartR = Main.ArgF("r", q.StartR); q.Length = Main.ArgF("length", q.Length); setup = new MatchSetup { Rules = q, Hour = Main.ArgF("hour", 17.5f) }; }
         foot = new SurvivalGame { Setup = setup, ProcessMode = ProcessModeEnum.Pausable }; AddChild(foot); MoveChild(foot, 0); Afoot(foot);
     }
     /// <summary>The panels for somebody on foot, alone or with friends.</summary>
@@ -233,7 +233,7 @@ public partial class GameLink : Node
     void Walk(double dt)
     {
         var g = foot.Game; var p = foot.Seen; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (net == null && g.Ending != Ending.None) { ui.Hud.Visible = false; if (Main.Shooting || !foot.Closing(dt)) Ended(); return; }
-        s.Mode = "Survival"; s.Clock = Time(g.Rescue >= 0 ? g.Rescue : MathF.Max(0, g.Setup.Length - g.Elapsed)); s.Progress = g.Rescue >= 0 ? (g.Rescue > Survival.RescueTime - 14 ? "the helicopter is landing" : "until the helicopter leaves") : g.Open ? "until the helicopter comes" : $"they hunt you in {Time(g.Setup.Truce - g.Elapsed)}"; s.Map = map; s.Yaw = Mathf.Pi / 2 - foot.Yaw;
+        if (Main.Arg("film") != null && Main.Arg("hud") == null) ui.Hud.Visible = false; s.Mode = "Survival"; s.Clock = Time(g.Rescue >= 0 ? g.Rescue : MathF.Max(0, g.Setup.Length - g.Elapsed)); s.Progress = g.Rescue >= 0 ? (g.Rescue > Survival.RescueTime - 14 ? "the helicopter is landing" : "until the helicopter leaves") : g.Open ? "until the helicopter comes" : $"they hunt you in {Time(g.Setup.Truce - g.Elapsed)}"; s.Map = map; s.Yaw = Mathf.Pi / 2 - foot.Yaw;
         s.Dots.Clear(); s.Dots.Add(new() { X = p.X / wide + 0.5f, Y = p.Z / wide + 0.5f, Me = true, Species = "deepmaw" }); s.Marks.Clear(); f.Danger = 0; int n = 0;
         foreach (var h in g.Hunters)
         {

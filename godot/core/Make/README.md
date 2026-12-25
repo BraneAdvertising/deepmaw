@@ -57,7 +57,7 @@ Beast.Bend(mesh, bind, mover.Now, points, normals);    // or the same two-bone s
 ```
 
 - **A new animal** is nearly always a card: like which one, how tall at the shoulder, some proportions (trunk.long, neck.tilt, head.snout, legs.thick, tail.tilt ...; all of them stand at the top of the file), a coat, and its marks. If it has another outline: slices seen from the side in metres (z and y of the upper edge, of the lower edge, half the width) and where one bone ends. The verbs of a line (chain, fix, spike, ball, legs, stalk, eyes, teeth, ruff, arms ...) are in Outline.cs.
-- **What it does standing**: `mover.Does = Act.Look, Act.Eat or Act.Lie`; it gets up by itself before it walks. `mover.Flee(x, z)` steers away from a place, `mover.Aloft` lets a winged one fly.
+- **What it does standing**: `mover.Does = Doing.Look, Doing.Eat or Doing.Lie`; it gets up by itself before it walks. `mover.Flee(x, z)` steers away from a place, `mover.Aloft` lets a winged one fly.
 - **Wishes**: colour, stuff, size and stretch, glow, stripes, spots, wings, wheels, anger work on every one of them (Coat.Dress, Outline.Wings, Body.Board).
 - **Skin** (Coat.cs): colours, pattern, size of the pattern, share of the second colour. `Coat.At` gives the colour of any place at rest; the mesh carries it in its points.
 - **Gait** (Gait.cs): only from leg length, speed and gravity: length of stride, share of time a foot is down, order of the feet (walk, trot, gallop), beats of a wing, strokes of a tail. An animal made ten times as large steps about three times as slowly by itself. `Gait.Cruise` and `Gait.Hurry` are its own two paces.

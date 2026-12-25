@@ -214,7 +214,7 @@ public partial class PauseScreen : ColumnScreen
 public sealed class EndResult { public string Title = "Victory", Line = ""; public bool Won = true; public float HeightM; public int Eaten; public string Time = ""; public List<(string, string)> More = new(); public string Score = ""; public bool Best; public int Stars; public List<(string Text, bool Done)> Goals = new();
     /// <summary>Who it was, for the portrait, and what went into it.</summary>
     public string Species = "", Form = ""; public List<(string What, int N)> Ate = new();
-    public void Hero(Core.Monster m, string form) { Species = m.Species.ToString().ToLower(); Form = form; string[] w = { "people", "animals", "vehicles", "trees", "army", "storeys", "islands", "worlds" }; for (int i = 0; i < w.Length; i++) if (m.Powers.Menu[i] > 0) Ate.Add((w[i], m.Powers.Menu[i])); }
+    public void Hero(Core.Monster m, string form) { Species = m.Species.ToString().ToLower(); Form = form; string[] w = { "people", "animals", "vehicles", "trees", "army", "storeys", "islands", "worlds", "other things" }; for (int i = 0; i < w.Length; i++) if (m.Powers.Menu[i] > 0) Ate.Add((w[i], m.Powers.Menu[i])); }
     /// <summary>The three big numbers; null = height, things eaten, time.</summary>
     public (string, string)[] Big;
     /// <summary>What this match brought that is new, in one line.</summary>
