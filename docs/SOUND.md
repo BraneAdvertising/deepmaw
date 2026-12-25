@@ -129,7 +129,7 @@ Still missing: a real house coming down, large sheets of glass, tearing flesh, t
 
 ## The Godot version
 
-- **Rules** without the engine: `godot/core/Sound` (Hearing: distance and size; Places: 48 places, of which two are kept for sirens and three for the town, five at most for what breaks; Rubble: many breaking things become one roar; Mood: danger of the music). Checks: `dotnet run --project godot/test/sound`.
+- **Rules** without the engine: `godot/core/Sound` (Hearing: distance and size; Places: 32 places, of which two are kept for sirens and three for the town, five at most for what breaks; Rubble: many breaking things become one roar; Mood: danger of the music). Checks: `dotnet run --project godot/test/sound`.
 - **Engine side:** `godot/game/Audio`. `SoundView` plays; `SoundWorld.cs` turns `World.Events` into sound and reads from the world what lasts (rays, charges, falling houses, frightened people, held-up cars, hunters near the hero). `SoundMix` makes the buses under Music and Effects; `SoundScore` the music with its three layers.
 - **For other lanes:** `Siren(id, at)`, `AirRaid`, `Helicopter`, `Engine` each frame while they last; `Gun`, `Missile`, `Jet`, `Scream`, `Horn`, `CarCrash`, `Roar`, `Rooms`, `Collapse` once. `Houses`, `Army`, `Sharks` and `Police` are taken from the world or the match; a scene without a match sets them (Online, Story). `Sky` = the Look of the scene: rain and thunder. Sirens belong to patrol cars only.
 - **Bake again:** `node tools/port/sound/bake.js [part]`, `node tools/port/sound/levels.js` (levels wanted, from tools/dev/sndgoal.js). The packs are plain files, so an export needs them in its include filter (it is in godot/export_presets.cfg).
