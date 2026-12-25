@@ -27,7 +27,7 @@ public sealed class Forage
             if (w.Obstacles is not Town t) { house = -1; return true; } var q = t.Buildings[house]; float hx = q.X - m.X, hz = q.Z - m.Z, hd = MathF.Sqrt(hx * hx + hz * hz); if (q.Down > 0 || (gnaw -= World.Dt) <= 0) { if (gnaw <= 0) tired[tiredN++ % tired.Length] = house; house = -1; until = 0; }
             else { Head(m, q.X, q.Z); if (hd < 0.4f * m.R) { tired[tiredN++ % tired.Length] = house; house = -1; } return true; }
         }
-        if (target >= 0 && (!f.Alive[target] || f.Size[target] > m.MaxFood)) target = -1;
+        if (target >= 0 && (!f.Alive[target] || f.Snatch(target, m.Gnaws) > m.MaxFood)) target = -1;
         if (target < 0 || w.Time > until) { int was = target, now = Pick(w, m); target = was >= 0 && now >= 0 && Worth(f, m, now) < 1.3f * Worth(f, m, was) ? was : now; /* on its way it is not turned round by something hardly better */ until = w.Time + 6; slow = 0; house = Door(w, m, target >= 0 ? Worth(f, m, target) : 0); if (house >= 0) { gnaw = 9; target = -1; return true; } }
         if (target < 0) { Head(m, HomeX, HomeZ); return false; }
         float dx = f.X[target] - m.X, dz = f.Z[target] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
@@ -43,7 +43,7 @@ public sealed class Forage
         if (bite >= 0 && (!f.Alive[bite] || f.Hidden[bite] || (f.X[bite] - m.X) * dx + (f.Z[bite] - m.Z) * dz < 0)) bite = -1;
         if (bite < 0 && w.Time > look)
         {
-            look = w.Time + 0.3f; float r = 3.5f * m.R + 2, best = 0; int n = f.Near(m.X + dx * r, m.Z + dz * r, r, near); for (int k = 0; k < n; k++) { int e = near[k]; float s = f.Size[e]; if (s > 0.98f * m.MaxFood || s < 0.1f * m.R) continue; float ex = f.X[e] - m.X, ez = f.Z[e] - m.Z, on = ex * dx + ez * dz, off = MathF.Abs(ex * dz - ez * dx); if (on < 0.8f * m.R || off > 0.8f * on) continue; float v = MathF.Pow(f.Mass[e], 0.6f) / (on + 2 * off + m.R); if (v > best) { best = v; bite = e; } }
+            look = w.Time + 0.3f; float r = 3.5f * m.R + 2, best = 0; int n = f.Near(m.X + dx * r, m.Z + dz * r, r, near); for (int k = 0; k < n; k++) { int e = near[k]; float s = f.Size[e]; if (f.Snatch(e, m.Gnaws) > 0.98f * m.MaxFood || s < 0.1f * m.R) continue; float ex = f.X[e] - m.X, ez = f.Z[e] - m.Z, on = ex * dx + ez * dz, off = MathF.Abs(ex * dz - ez * dx); if (on < 0.8f * m.R || off > 0.8f * on) continue; float v = MathF.Pow(f.Mass[e], 0.6f) / (on + 2 * off + m.R); if (v > best) { best = v; bite = e; } }
         }
         if (bite < 0) return false; Head(m, f.X[bite], f.Z[bite]); return true;
     }
@@ -69,7 +69,7 @@ public sealed class Forage
         return b;
         void Judge(int e)
         {
-            float s = f.Size[e]; if (!f.Alive[e] || f.Hidden[e] || Waters.Holds(f.Kind[e]) && !sea || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
+            float s = f.Size[e]; if (!f.Alive[e] || f.Hidden[e] || Waters.Holds(f.Kind[e]) && !sea || f.Snatch(e, m.Gnaws) > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
             if (lands && s < 0.1f * m.R && !Bites.Is(f.Kind[e])) return; float v = Worth(f, m, e); if (lands && Bites.Is(f.Kind[e])) v *= MathF.Max(1, 0.32f * m.R * m.R / (s * s)); if (v > best) { best = v; b = e; }
         }
     }

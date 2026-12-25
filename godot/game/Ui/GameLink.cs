@@ -14,7 +14,7 @@ public partial class GameLink : Node
 {
     static readonly System.Collections.Generic.Dictionary<Species, string[]> Forms = new() { [Species.Deepmaw] = new[] { "Mawlet", "Trenchling", "Deepmaw", "Abyssal Titan" } };
     static readonly string[] Modes = { "Duel", "Feast", "Free Play", "Survival" }; static readonly string[] Names = { "deepmaw", "ferrox", "gormaul", "skritch" };
-    UiRoot ui; Main game; SurvivalGame foot; TitleStage living; Deepmaw.Game.Net.OnlineGame net; bool joined; double since, leaveAt = Main.ArgF("leave", 0); ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new(), part = new();
+    readonly BelowSign below = new(); UiRoot ui; Main game; SurvivalGame foot; TitleStage living; Deepmaw.Game.Net.OnlineGame net; bool joined; double since, leaveAt = Main.ArgF("leave", 0); ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new(), part = new();
 
     void Speed() => GetTree().ChangeSceneToFile("res://game/speed.tscn");
     public override void _Ready()
@@ -31,7 +31,7 @@ public partial class GameLink : Node
         AddChild(new Sounds.Clicks()); if (!direct) { AddChild(new Sounds.TitleMusic { Match = () => chapter || (game != null || foot != null || joined) && !covered && !ui.End.Visible }); if (Main.Arg("titlerec") != null) GetTree().CreateTimer(Main.ArgF("titlefor", 10)).Timeout += async () => { await Choose("duel"); if (Main.Arg("length") != null && game != null) game.World.Match.Setup.Length = Main.ArgF("length", 0); /* on to the result page, whose track is recorded as well */ }; }
         if (Safety.After is { } went) { Safety.After = null; Safety.Trouble(this, went); } Safety.Begin(); if (Safety.Lowered || Safety.Again) Safety.Tell(this); First();
         if (Main.Arg("rounds") != null) Rounds((int)Main.ArgF("rounds", 4));
-        if (Main.Arg("story") is string tale) Tell(tale, false); else if (Main.Arg("meet") is string where) { ui.Title.OpenTogether(); Meet(where, "deepmaw", new Deepmaw.Net.PartySetup { Kind = Enum.Parse<Deepmaw.Net.PartyKind>(Main.Arg("party", "Free"), true), Players = (int)Main.ArgF("players", 3), Rivals = (int)Main.ArgF("rivals", 0), Length = Main.ArgF("length", 0) }); } else if (direct) TryBegin(); else Alive(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
+        if (Main.Arg("story") is string tale) Tell(tale, false); else if (Main.Arg("meet") is string where) { ui.Title.OpenTogether(); Meet(where, "deepmaw", new Deepmaw.Net.PartySetup { Kind = Enum.Parse<Deepmaw.Net.PartyKind>(Main.Arg("party", "Free"), true), Players = (int)Main.ArgF("players", 3), Rivals = (int)Main.ArgF("rivals", 0), Length = Main.ArgF("length", 0), Out = Main.Arg("friends") == "out" }); } else if (direct) TryBegin(); else Alive(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
     }
     public override void _ExitTree() => UiSettings.Changed -= Apply;
     /// <summary>The first pictures of the program are the most dangerous ones: until they are drawn the start counts as unfinished.</summary>
@@ -92,7 +92,7 @@ public partial class GameLink : Node
         /* news of the rules, one after the other; what is older than five seconds is not worth a line any more */
         if (M != null) while (heard < M.Notices.Count && notice <= 0.8 && !(M.Notices[heard] is { What: News.Down, Who: >= 0 } fresh && M.Brawl.Down(fresh.Who) && M.Brawl.Falling(fresh.Who)) /* first it falls, then the words (fight lane) */)
             {
-                var q = M.Notices[heard++]; bool dare = q.What is News.Dare or News.DareDone or News.DareLost; Core.Monster At(int k) => !dare && k >= 0 && k < w.Monsters.Count ? w.Monsters[k] : null; var (big, small) = Words.Of(q.What, At(q.Who), At(q.Whom), q.Value, p, (Dare)Math.Max(0, q.Whom)); if (q.What == News.Dare) daring = small.Replace(" before the time is up", ""); else if (dare) daring = "";
+                var q = M.Notices[heard++]; if (net?.Rules is { Foot: null, Story: null } room && q.What == News.Swallowed && room.WasPlayer(q.Whom)) continue; /* friends by their names: Comings */ bool dare = q.What is News.Dare or News.DareDone or News.DareLost; Core.Monster At(int k) => !dare && k >= 0 && k < w.Monsters.Count ? w.Monsters[k] : null; var (big, small) = Words.Of(q.What, At(q.Who), At(q.Whom), q.Value, p, (Dare)Math.Max(0, q.Whom)); if (q.What == News.Dare) daring = small.Replace(" before the time is up", ""); else if (dare) daring = "";
                 if (big.Length > 0 && M.Elapsed - q.At < 5) { say = big; saySub = small; notice = q.What == News.Alone ? 6 : 3.5; }
             }
         if (p.Frenzy is { } z) { s.Mult = z.Mult; s.MultNext = z.Next; s.MultLeft = Mathf.Clamp(z.Left / z.Full, 0, 1); s.Score = z.Score; }
@@ -104,7 +104,7 @@ public partial class GameLink : Node
         {
             lookIn = 0.5; var l = ui.Hud.Coach; (l.FoodNear, l.BigNear) = Core.Play.Lead.Around(w, p); l.Islands = lead.Isle; if (l.Islands) l.Land = lead.What;
         }
-        ui.Hud.Coach.Space = w.Isles?.Skies is { Out: true }; ui.Hud.Coach.Swimming = w.Isles?.Skies is not { Out: true } && p.Depth > 1.3f * p.R; ui.Hud.Coach.Under = p.Sunk > 0.4f * p.R; if (p.Air && p.Depth > 1.3f * p.R) ui.Hud.Coach.Leapt = true; for (int i = 0; i < Powers.Count; i++) if (p.Powers.Cooldown((Power)i) > 0 || p.Powers.Active((Power)i)) ui.Hud.Coach.Used = true; Shake(s.Health, s.Held); var c = ui.Hud.Coach.Did; c.Eaten = p.Eaten; c.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) c.Bites++;
+        below.Fill(s, w, p, net != null ? net.Rules?.Hunters : M?.Hunters, cam, (float)dt); ui.Hud.Coach.Space = w.Isles?.Skies is { Out: true }; ui.Hud.Coach.Swimming = w.Isles?.Skies is not { Out: true } && p.Depth > 1.3f * p.R; ui.Hud.Coach.Under = p.Sunk > 0.4f * p.R; if (p.Air && p.Depth > 1.3f * p.R) ui.Hud.Coach.Leapt = true; for (int i = 0; i < Powers.Count; i++) if (p.Powers.Cooldown((Power)i) > 0 || p.Powers.Active((Power)i)) ui.Hud.Coach.Used = true; Shake(s.Health, s.Held); var c = ui.Hud.Coach.Did; c.Eaten = p.Eaten; c.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) c.Bites++;
     }
     bool chapter;
     /// <summary>A chapter of the story lane (game/Story/StoryGame.cs). It has an interface of its own; its way back to the title opens this scene anew.</summary>
@@ -146,7 +146,7 @@ public partial class GameLink : Node
         if (lobby)
         {
             var rows = new System.Collections.Generic.List<PartyScreen.Row>(); for (int i = 0; i < set.Players; i++) { var t = q.Roster[i]; rows.Add(t.In ? new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), t.Actor == net.Me ? "You" : net.Who(t.Actor), q.Foot != null ? "on foot" : Words.Name(t.Species), net.Trouble(i) is { Length: > 0 } bad ? bad : t.Waiting ? "offline" : i == 0 ? "host" : t.Yes ? "ready" : "not ready", t.Actor == net.Me, i == 0 || t.Yes) : new("", "Open slot", "", "", false, false)); }
-            int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set.Kind) + (set.Rivals > 0 ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? "\n" + Way() : "\nThe host starts the match.");
+            int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set) + (set.Rivals > 0 ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? "\n" + Way() : "\nThe host starts the match.");
             P.Set($"L{q.Seated} {ready} {net.Yes} {net.Kind} {net.Door?.State} {copied}", PartyScreen.Name(set.Kind), true, line, rows, net.Hosting ? With((q.AnyLoading ? "A friend is still loading" : q.Seated < 2 && q.Story == null ? "Waiting for friends" : q.Seated < 2 ? "Start alone, a friend can join later" : ready < q.Seated - 1 ? "Start now" : "Start", !q.AnyLoading && (q.Seated > 1 || q.Story != null), (Action)(() => net.StartMatch())), ("Leave", true, leave), Elsewhere()) : With((net.Yes ? "Not ready yet" : "I am ready", true, (Action)(() => net.Yes = !net.Yes)), ("Leave", true, leave)));
         }
         else if (end)
@@ -159,18 +159,18 @@ public partial class GameLink : Node
         else if (net.WaitsFor is { Length: > 0 } silent && !end) { say = silent; saySub = "Waiting for a signal"; notice = 0.3; PartyScreen.Read("in the middle: " + silent); }
         Comings(q, set.Players);
         if (Main.Arg("auto") != null) Hand(lobby, end, q);
-        if (page || open) return; float back_ = net.Me < 0 ? 0 : q.BackIn(net.Me); if (q.Stage == Deepmaw.Net.PartyPhase.Countdown) Big(MathF.Ceiling(q.StartsIn).ToString("0"), "Get ready"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ < 0) Big("You are out", q.Foot != null ? Why(q.Foot, net.Me - Deepmaw.Net.WorldSim.OnFoot) : net.Watched is { } o ? $"Watching {Who(o.Id)}. {UiSettings.Label("bite")}: next player" : "");
+        if (page || open) return; float back_ = net.Me < 0 ? 0 : q.BackIn(net.Me); if (q.Stage == Deepmaw.Net.PartyPhase.Countdown) Big(MathF.Ceiling(q.StartsIn).ToString("0"), "Get ready"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ > 0) { var (a, b) = PartyScreen.Eaten("", q.EatenBy(net.Me) is >= 0 and int by ? net.Who(by) : "", true, back_); Big(a, b); } else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ < 0) Big("You are out", q.Foot != null ? Why(q.Foot, net.Me - Deepmaw.Net.WorldSim.OnFoot) : net.Watched is { } o ? $"Watching {Who(o.Id)}. {UiSettings.Label("bite")}: next player" : "");
         void Big(string a, string b) { say = a; saySub = b; notice = 0.3; if (a.Length > 2) PartyScreen.Read($"in the middle: {a} / {b}"); }
     }
     int shotAt; string told = "";
     /// <summary>--auto with --meet: presses what stands on the page as soon as it can be pressed, and prints every page it sees. For tests with several programs.</summary>
     void Hand(bool lobby, bool end, Deepmaw.Net.WorldSim q)
     {
-        string now = $"{q.Stage} seated {q.Seated} round {net.Round} page {ui.Party.Visible} hud {ui.Hud.Visible}"; if (now != told) { told = now; GD.Print($"PARTY {(net.Hosting ? "host" : "guest")} {now}{(end ? " end " + q.End : "")}"); } if (!(lobby || end) || !ui.Party.Visible || ++shotAt % 20 != 0) return;
+        string now = $"{q.Stage} seated {q.Seated} round {net.Round} page {ui.Party.Visible} hud {ui.Hud.Visible}"; if (now != told) { told = now; GD.Print($"PARTY {(net.Hosting ? "host" : "guest")} {now}{(end ? " end " + q.End : "")}"); } if (Main.Arg("feed") != null && q.Stage == Deepmaw.Net.PartyPhase.Play) net.Feed(q); if (!(lobby || end) || !ui.Party.Visible || ++shotAt % 20 != 0) return;
         if (end && net.Round >= (int)Main.ArgF("matches", 1)) return; if (GetViewport().GuiGetFocusOwner() is Button { Disabled: false } b && ui.Party.IsAncestorOf(b) && b.GetIndex() == 0 && (net.Hosting && lobby ? q.Seated >= (int)Main.ArgF("wait", 2) : !net.Yes)) { GD.Print($"PARTY presses '{b.Text}'"); b.EmitSignal(BaseButton.SignalName.Pressed); }
     }
     string Reach() => $"Friends can join at {Address()}" + (net.Door is { State: Deepmaw.Game.Net.Door.Is.Open } d ? $", from elsewhere at {d.Outside}" : "");
-    readonly int[] there = new int[4]; readonly double[] joining = new double[4]; Deepmaw.Net.WorldSim thereOf; string news = "", newsSub = ""; double newsFor;
+    readonly int[] there = new int[4]; readonly double[] joining = new double[4]; Deepmaw.Net.WorldSim thereOf; int fed; string news = "", newsSub = ""; double newsFor;
     /// <summary>Who comes, goes or has lost the line while the match runs: a word in the middle of the screen.</summary>
     void Comings(Deepmaw.Net.WorldSim q, int players)
     {
@@ -180,6 +180,12 @@ public partial class GameLink : Node
             if (now == 2 && was == 0 && joining[i] == 0) { joining[i] = 4; there[i] = 0; continue; } /* the name comes a moment later */ if (now == 2 && was == 0) { if (q.Names[i].Length == 0 && (joining[i] -= GetProcessDeltaTime()) > 0) { there[i] = 0; continue; } joining[i] = 0; }
             (news, newsSub) = now == 2 ? was == 1 ? ($"{who} is back", "") : ($"{who} has joined", "") : now == 1 ? ($"{who} has lost the connection", "The place is kept for a minute") : was == 1 ? ($"{who} did not come back", "") : ($"{who} has left", ""); newsFor = 3.5; PartyScreen.Read($"in the middle: {news} / {newsSub}");
         }
+        /* who is swallowed, and who has hatched again */
+        if (first) fed = q.Match?.Notices.Count ?? 0; else if (q.Match != null && q.Foot == null && q.Story == null) for (; fed < q.Match.Notices.Count; fed++)
+            {
+                var n = q.Match.Notices[fed]; int one = n.What == News.Swallowed ? n.Whom : n.What == News.Up ? n.Who : -1; if (one < 0 || !q.WasPlayer(one)) continue; bool me = one == net.Me; if (me && n.What == News.Swallowed) continue; /* it reads the seconds */
+                (news, newsSub) = n.What == News.Up ? PartyScreen.Hatched(net.Who(one), me) : PartyScreen.Eaten(net.Who(one), n.Who == net.Me ? "you" : n.Who >= 0 ? net.Who(n.Who) : "", false, q.Hatches ? Deepmaw.Net.WorldSim.HatchAfter : -1); newsFor = 3.5; PartyScreen.Read($"in the middle: {news} / {newsSub}");
+            }
         if (newsFor > 0 && q.Stage == Deepmaw.Net.PartyPhase.Play) { newsFor -= GetProcessDeltaTime(); if (notice <= 0.35) { say = news; saySub = newsSub; notice = 0.3; } }
     }
     /// <summary>Survival with friends: what happened to who is out, and whom the picture follows now.</summary>

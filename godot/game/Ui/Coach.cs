@@ -70,7 +70,7 @@ public partial class Coach : RichLine
     {
         Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null ? 1 : 0, (float)dt * 4)); if (known.Count >= Steps.Length && cur == null) return; if (Busy || !UiSettings.Hints) { if (cur != null) Close(1); return; }
         swum = Swimming ? swum + (float)dt : 0; if (Input.IsActionPressed("run") && Input.GetVector("left", "right", "forward", "back").Length() > 0.3f) Ran += (float)dt;
-        calm = Grips ? 3 : calm - (float)dt; if (calm > 0 && cur is { Now: false }) Close(0.6);
+        calm = Grips || hud.S.Below.On > 0 || hud.S.Below.Told /* no lessons while something comes for it */ ? 3 : calm - (float)dt; if (calm > 0 && cur is { Now: false }) Close(0.6);
         bool foot = hud.S.Foot != null; if (foot != high) { high = foot; AnchorTop = AnchorBottom = foot ? 0 : 1; OffsetTop = OffsetBottom = foot ? 290 : -142; }   /* on foot the person and what it can use stand where the line is otherwise */ foreach (var s in Steps) if ((s.Foot ?? foot) == foot && s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);
         if (cur != null) { t += dt; if (cur.Now && cur.Done == null && t > 1.5 && !cur.When(this)) { Close(0.6); return; } /* a warning whose reason is gone is wrong */ bool ok = cur.Done != null ? cur.Done(this) : t >= cur.Secs; if (ok && t > 0.7) { Learn(cur.Id); Close(0.6); return; } if (t > 12) { Learn(cur.Id); Close(3); return; } /* read long enough: it does not come back, in no chapter */ }
         else if ((gap -= dt) > 0) return;

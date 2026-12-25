@@ -107,7 +107,7 @@ void Match(string name, double delay, double jit, double loss)
 /* a wood in front of the beach: one guest walks through it and fells it, the other guest and a late one see the same */
 void Trees()
 {
-    Console.WriteLine("-- through a wood, R 2, 60 to 90 ms each way, 3 % lost"); World Make() { var w = new World(7); var at = WorldSim.Shore(w, 1, 0, 2); for (int i = 0; i < 90; i++) { float d = 8 + i, o = i % 5 - 2, x = at.X + MathF.Sin(at.Yaw) * d + MathF.Cos(at.Yaw) * o, z = at.Z + MathF.Cos(at.Yaw) * d - MathF.Sin(at.Yaw) * o; w.Food.Add(FoodKind.Tree, x, w.Island.HeightAt(x, z), z, i, i % 9 == 8 ? 3.9f : 2.8f, 0.18f); } return w; }
+    Console.WriteLine("-- through a wood, R 2, 60 to 90 ms each way, 3 % lost"); World Make() { var w = new World(7); var at = WorldSim.Shore(w, 1, 0, 2); for (int i = 0; i < 90; i++) { float d = 8 + i, o = i % 5 - 2, x = at.X + MathF.Sin(at.Yaw) * d + MathF.Cos(at.Yaw) * o, z = at.Z + MathF.Cos(at.Yaw) * d - MathF.Sin(at.Yaw) * o; w.Food.Add(FoodKind.Tree, x, w.Island.HeightAt(x, z), z, i, i % 9 == 8 ? 3.9f : 2, 0.01f); } return w; }
     var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var hs = new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 2)); var H = new HostSession(L.Host, hs, 4, 0, BitConverter.GetBytes(7)); var G = new List<GuestSession>(); var S = new List<WorldSim>(); double dt = 1 / 120.0, acc = 0; int told = 0;
     for (; L.Now < 24;)
     {
