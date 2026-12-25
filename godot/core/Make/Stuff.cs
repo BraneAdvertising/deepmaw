@@ -72,8 +72,16 @@ public static class Stuffs
         new("diamond",    3500, 1.00f, 6000, false, false, false, 0xf4faff, 0.02f, 0.0f),
         new("sand",       1600, 0.20f,   15, false, false, false, 0xd8b878, 1.00f, 0.0f),
         new("jewel",      3500, 1.00f, 5000, false, false, false, 0xc02040, 0.03f, 0.0f),
+        new("soap",        950, 0.08f,   60, false, false, false, 0xf0c8d0, 0.25f, 0.0f),
+        new("oil",         900, 0.00f,    0, true,  false, false, 0x14120f, 0.04f, 0.0f),
+        new("honey",      1420, 0.01f,   10, false, false, true,  0xd88a18, 0.05f, 0.0f),
+        new("glue",       1100, 0.02f,  400, false, false, false, 0xf2eedc, 0.10f, 0.0f),
+        new("peel",        900, 0.03f,   25, false, false, true,  0xe8c028, 0.45f, 0.0f),
     };
     static readonly Dictionary<string, Stuff> names = new();
+    /// <summary>0 to 1: how badly a foot finds hold on it; how fast it holds a foot.</summary>
+    public static float Slip(Stuff s) => s.Name switch { "soap" or "oil" => 1, "peel" => 0.95f, "ice" => 0.9f, "water" => 0.35f, "snow" => 0.3f, "wax" => 0.3f, "fruit" or "cream" or "jewel" => 0.2f, "glass" or "china" or "tile" => 0.1f, _ => 0 };
+    public static float Stick(Stuff s) => s.Name switch { "glue" => 1, "honey" => 0.85f, "chocolate" or "cream" or "cheese" => 0.12f, "cake" => 0.08f, _ => 0 };
     static Stuffs() { for (int i = 0; i < All.Length; i++) { All[i].Look = i; names[All[i].Name] = All[i]; } }
     /// <summary>By name; a name nobody knows is taken for wood, so that a recipe always gives a thing.</summary>
     public static Stuff Of(string name) => names.TryGetValue(name, out var s) ? s : names["wood"];

@@ -5,30 +5,36 @@ namespace Making;
 
 /// <summary>What an adjective asks of a thing, whatever its recipe: another size, material, colour, light. It is applied to the finished parts, so every recipe understands it without a word about it.</summary>
 /// <param name="Stretch">along x, y and z, beside Size</param> <param name="Stuff">material of all that is not a tyre, a lamp or a window</param> <param name="Glow">0 to 1</param> <param name="Rust">0 to 1: iron and steel go brown</param>
-public sealed record Wish(float Size = 1, V? Stretch = null, string Stuff = null, uint? Colour = null, float Glow = 0, float Rust = 0, /* for what lives: "stripes", "spots" */ string Pattern = null, bool Wings = false, bool Wheels = false, bool Angry = false)
+public sealed partial record Wish(float Size = 1, V? Stretch = null, string Stuff = null, uint? Colour = null, float Glow = 0, float Rust = 0, /* for what lives: "stripes", "spots" */ string Pattern = null, bool Wings = false, bool Wheels = false, bool Angry = false)
 {
     /// <summary>Sheets of these are at least so thick (metres), whatever the first material allowed.</summary>
     static float Least(string s) => s switch { "wood" or "plank" => 0.012f, "stone" or "marble" or "concrete" or "brick" => 0.03f, "glass" or "ice" or "clay" or "china" => 0.006f, "gold" or "silver" or "copper" or "brass" or "bronze" => 0.002f, _ => 0.002f };
     static readonly uint[] Toys = { 0xe0221c, 0x1c62d8, 0xf4c414, 0x22a83c, 0xf07818, 0xe83c8c };
     static bool Keeps(string s) => s is "rubber" or "light" or "glass" or "water" or "eye";
-    internal void Grant(Bench b)
+    /// <param name="moves">it gets bones: nothing may be added to it any more</param>
+    internal void Grant(Bench b, bool moves = false)
     {
-        var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b);
+        var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b); main = Plainly(b, main); if (!moves) Change(b, main);
+    }
+    uint Plainly(Bench b, uint main)
+    {
+        var parts = b.Thing.Parts;
         if (Stuff != null)
         {
-            b.Thing.Showy = true; uint first = main; var toys = new Dictionary<uint, uint>(); var s = Stuffs.Of(Stuff); bool all = Keeps(parts[Largest(parts)].Stuff.Name); foreach (var p in parts) { if (!all && Keeps(p.Stuff.Name) || p.Stuff.Name == "light") continue; float k = s.Strong / MathF.Max(1, p.Stuff.Strong); p.Joint = p.Joint with { Strength = p.Joint.Strength * k }; bool own = p.Colour == first; string was = p.Stuff.Name; p.Stuff = s; if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, Least(Stuff)); if (Stuff is "glass" or "ice" or "crystal" or "diamond") p.Clear = true; if (Stuff is "plastic" && was is "wood" or "fur" or "hide" or "feather" or "plume" or "scale" or "hair" or "horn" or "stone" or "steel" or "iron" or "zinc" or "leaf") { if (!toys.TryGetValue(p.Colour, out uint toy)) toys[p.Colour] = toy = Toys[(int)((b.Thing.Seed + (uint)toys.Count) % (uint)Toys.Length)]; if (p.Shape is Blob q2) q2.Plain = true; if (p.Shape is Life.Flesh.Cut g2) g2.Of.Coat = null; if (own) main = toy; p.Colour = toy; } /* nothing that grew is so loud: a toy */ if (Stuff is "plastic" or "cloth") continue; /* these come in every colour: each part keeps its own */ p.Colour = b.Worn(s.Colour, s); if (!own) p.Colour = Shade(p.Colour, 0.86f); if (p.Shape is Blob q) q.Plain = true; if (p.Shape is Life.Flesh.Cut g) g.Of.Coat = null; }
+            b.Thing.Showy = true; uint first = main; var toys = new Dictionary<uint, uint>(); var s = Stuffs.Of(Stuff); bool all = Keeps(parts[Largest(parts)].Stuff.Name); foreach (var p in parts) { if (!all && Keeps(p.Stuff.Name) || p.Stuff.Name == "light") continue; float k = s.Strong / MathF.Max(1, p.Stuff.Strong); p.Joint = p.Joint with { Strength = p.Joint.Strength * k }; bool own = p.Colour == first; string was = p.Stuff.Name; p.Stuff = s; if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, Least(Stuff)); if (Stuff is "glass" or "ice" or "crystal" or "diamond") p.Clear = true; if (Stuff is "plastic" && was is "wood" or "fur" or "hide" or "feather" or "plume" or "scale" or "hair" or "horn" or "stone" or "steel" or "iron" or "zinc" or "leaf") { if (!toys.TryGetValue(p.Colour, out uint toy)) toys[p.Colour] = toy = Toys[(int)((b.Thing.Seed + (uint)toys.Count) % (uint)Toys.Length)]; if (p.Shape is Blob q2) q2.Plain = true; if (own) main = toy; p.Colour = toy; } /* nothing that grew is so loud: a toy */ if (Stuff is "plastic" or "cloth") continue; /* these come in every colour: each part keeps its own */ p.Colour = b.Worn(s.Colour, s); if (!own) p.Colour = Shade(p.Colour, 0.86f); if (p.Shape is Blob q) q.Plain = true; }
             if (Stuff is not ("plastic" or "cloth")) main = b.Worn(s.Colour, s);
         }
-        var dyed = new HashSet<Life.Flesh>(); if (Colour is { } c) foreach (var p in parts) { if (p.Shape is Life.Flesh.Cut { Of: { Coat: { } k } f }) { if (!dyed.Add(f)) continue; uint d = b.Worn(c, p.Stuff); f.Coat = k with { Back = d, Second = Kin(k.Second, k.Back) ? Moved(d, k.Second, k.Back) : k.Second, /* a shade of the coat goes along, a cow's spots stay */ Belly = Mix(d, 0xffffff, 0.25f), Ends = Mix(d, k.Ends, 0.5f) }; continue; } if (!Kin(p.Colour, main) || p.Stuff.Name is "light" or "glass" && p.Colour != main) continue; if (p.Stuff.Name == "wood") p.Stuff = Stuffs.Of("plank"); p.Colour = Moved(b.Worn(c, p.Stuff), p.Colour, main); }
-        if (Rust > 0.6f && Stuff == null) { bool iron = false; foreach (var p in parts) iron |= p.Stuff.Conducts && p.Half.Length > 0.1f * parts[Largest(parts)].Half.Length; if (!iron) foreach (var p in parts) if (!Keeps(p.Stuff.Name)) { p.Stuff = Stuffs.Of("steel"); if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, 0.002f); if (p.Shape is Blob q) q.Plain = true; if (p.Shape is Life.Flesh.Cut g) g.Of.Coat = null; p.Colour = p.Stuff.Colour; } /* a rusty chair is an iron chair */ }
-        if (Rust > 0.3f) b.Thing.Rust = Rust; if (Rust > 0) foreach (var p in parts) if (p.Stuff.Name is "steel" or "iron" or "zinc" or "paint") p.Colour = Mix(p.Colour, 0x7a3b1c, Rust * (p.Stuff.Name == "paint" ? 0.6f : 0.9f));
+        if (Colour is { } c) foreach (var p in parts) { if (p.Shape is Life.Flesh.Cut { Of.Coat: not null }) continue; /* a coat was dressed when it was made (Life/Coat.Dress) */ if (!Kin(p.Colour, main) || p.Stuff.Name is "light" or "glass" && p.Colour != main) continue; if (p.Stuff.Name == "wood") p.Stuff = Stuffs.Of("plank"); p.Colour = Moved(b.Worn(c, p.Stuff), p.Colour, main); }
+        if (Rust > 0.6f && Stuff == null) { bool iron = false; foreach (var p in parts) iron |= p.Stuff.Conducts && p.Half.Length > 0.1f * parts[Largest(parts)].Half.Length; if (!iron) foreach (var p in parts) if (!Keeps(p.Stuff.Name)) { p.Stuff = Stuffs.Of("steel"); if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, 0.002f); if (p.Shape is Blob q) q.Plain = true; p.Colour = p.Stuff.Colour; } /* a rusty chair is an iron chair */ }
+        if (Rust > 0.3f) b.Thing.Rust = Rust;
+        if (Rust > 0) foreach (var p in parts) if (p.Stuff.Name is "steel" or "iron" or "zinc" or "paint") p.Colour = Mix(p.Colour, 0x7a3b1c, Rust * (p.Stuff.Name == "paint" ? 0.6f : 0.9f)); else if (p.Stuff.Name is "wood" or "plank") p.Colour = Mix(p.Colour, 0x8a6a50, 0.45f * Rust); /* wood does not rust: it goes grey and brown from its nails */
         if (Glow > 0) foreach (var p in parts) if (Kin(p.Colour, Colour is { } d ? b.Worn(d, p.Stuff) : main) || p.Stuff.Name == "light") { p.Glow = Glow; b.Thing.Use |= Use.Lights; }
-        V way = Stretch ?? new V(1, 1, 1), all3 = way * Size; if (all3 == new V(1, 1, 1)) return;
+        V way = Stretch ?? new V(1, 1, 1); if (Along && !Life.Animals.Knows(b.Thing.Name)) { V z = new Body(parts).Size; if (z.X > 1.2f * z.Z) way = new(way.Z, way.Y, way.X); /* a sofa is long from side to side, a bus from end to end */ } V all3 = way * Size; if (Colour is { } said) main = b.Worn(said, parts[Largest(parts)].Stuff); if (all3 == new V(1, 1, 1)) return main;
         foreach (var p in parts)
         {   /* wheels stay round: they grow with the height alone, and stand where they belong */
             bool round = p.Joint.Kind == Hold.Wheel || p.Parent >= 0 && parts[p.Parent].Joint.Kind == Hold.Wheel; V k = round ? new V(1, 1, 1) * all3.Y : all3; p.Shape = new Stretched(p.Shape, k, p.Pose); p.Pose = p.Pose with { At = p.Pose.At * all3 };
             p.Joint = p.Joint with { At = p.Joint.At * all3, Strength = p.Joint.Strength * Size * Size, From = p.Joint.Kind == Hold.Slide ? p.Joint.From * Size : p.Joint.From, To = p.Joint.Kind == Hold.Slide ? p.Joint.To * Size : p.Joint.To }; (p.Half, p.Middle) = p.Shape.Bounds;
-        }
+        } return main;
     }
     /// <summary>A shade of the same colour: the cushions of a sofa.</summary>
     static bool Kin(uint a, uint b) { if (a == b) return true; float r = 0, s = 0, t = 0; for (int k = 0; k < 24; k += 8) { float x = a >> k & 255, y = b >> k & 255; r += x * y; s += x * x; t += y * y; } return r * r > 0.985f * s * t && s > 0.3f * t && s < 3.2f * t; }

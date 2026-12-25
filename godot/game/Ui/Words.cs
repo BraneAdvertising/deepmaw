@@ -36,9 +36,9 @@ public static class Words
     /// <summary>The first words of a match: what it is about.</summary>
     public static (string big, string small) Start(Match m) => m.Setup.Kind switch
     {
-        ModeKind.Duel when m.Minds.Count > 0 => ($"Outgrow {Name(m.Minds[0].M.Species)}", "Eat what is smaller than you. Then swallow your rival"),
-        ModeKind.Feast => ("Eat the whole island", "Everything up to half your size is food"),
-        ModeKind.Free => ("Eat and grow", m.Setup.StartStage > 0 ? "Everything up to half your size is food" : !m.Setup.Far ? "First the people, then the city, then the island" : m.Setup.Earth ? "First the city, then the islands, then the Earth" : "First the city, then the Earth, then the stars"),
+        ModeKind.Duel when m.Minds.Count > 0 => ($"Outgrow {Name(m.Minds[0].M.Species)}", "Eat all you can and grow. Then swallow your rival"),
+        ModeKind.Feast => ("Eat the whole island", "The more you eat, the bigger your next meal"),
+        ModeKind.Free => ("Eat and grow", m.Setup.StartStage > 0 ? "The more you eat, the bigger your next meal" : !m.Setup.Far ? "First the people, then the city, then the island" : m.Setup.Earth ? "First the city, then the islands, then the Earth" : "First the city, then the Earth, then the stars"),
         _ => ("", ""),
     };
     public static (string title, string line) End(Match m) => m.Ending switch

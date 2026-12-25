@@ -75,3 +75,8 @@ Body plans (four legs, two, wings, fins, snake, many legs) with proportions, ski
 
 ## Where it can fail
 Things known by one exact look (a certain car, a face) are the weakness of makers. Many words are not things (freedom, Tuesday). 500 good words need weeks of work beforehand, whoever does it. And a wide library with no fun in it is a catalogue: Survival must show early that inventing pays.
+
+## Fewer and stronger adjectives (25 December, 22:00 UTC, after the owner's question)
+
+An adjective stays if it changes what a thing does in play, or is seen at the size of a thumb. Kept, about 40 effects: size (tiny, small, big, huge, giant); shape (long, tall, wide, flat, fat, thin), because each is one stretch and matters in play; colours; twelve materials (wood, stone, metal, gold, glass, ice, rubber, paper, wool, marble, clay, crystal); states (burning, frozen, wet, electric, sticky, slippery, glowing, broken, rusty); living (angry, friendly, sleeping, flying). Dropped for now: styles (royal, fancy, elegant, ornate) and fine shades. Near words lead to the kept ones; what is dropped is answered in words. Basis (tools/make/results/3/score3.txt): blind judges saw the adjective in 26 of 80 answers; square, skinny, slim, thick, chubby, high and short were seen by nobody at the mild stretches of that lot. Styles such as royal or elegant were NOT in that lot: dropping them is a judgement (they change nothing in play), not a measurement. Whether the stronger stretches are seen is for the next blind lot to say.
+

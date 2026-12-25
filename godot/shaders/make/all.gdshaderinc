@@ -4,6 +4,7 @@
 #include "../look/ball.gdshaderinc"
 #include "../street/lens.gdshaderinc"
 #include "../look/snow.gdshaderinc"
+#include "skins.gdshaderinc"
 uniform highp sampler2DArray rows : filter_nearest, repeat_disable;
 uniform sampler2D stuffs : filter_nearest;   // game/Make/Depot.cs: for each stuff roughness, metal, kind of surface, strength | layer of the pictures, how often in a metre, relief, what lies under its skin (0 the same, 1 iron, 2 wood, 3 pale)
 uniform sampler2DArray stuff_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2DArray stuff_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -113,9 +114,10 @@ void fragment() {
 	float px = max(length(dFdx(lp)), length(dFdy(lp))) + 1e-6, near = seen(0.012, px), mid = seen(0.05, px); vec3 seed = vec3(float(who.y % 97), has.y * 31.0, float(who.x % 89)); float blot = n3(lp * 3.0 * big + seed) * 0.6 + n3(lp * 11.0 * big + seed) * 0.4, fine = near > 0.0 ? n3(lp * 160.0) : 0.5;
 	// the stuff itself
 	vec3 t = vec3(0.214), nt = vec3(0.5, 0.5, r); if (s1.x >= 0.0) { t = texture(stuff_col, vec3(g * s1.y, s1.x)).rgb; nt = texture(stuff_nrm, vec3(g * s1.y, s1.x)).rgb; } float grain = dot(t, vec3(0.33)) / 0.214;
+	if (kind > 40) { if (showy > 0.5) kind = kind == 41 ? 10 : kind == 42 ? 19 : kind <= 44 ? 25 : kind == 45 ? 26 : kind; else { if (who.w == 0 && uvs.z >= 0.0) sk_coat(uvs.zw, lp, N, big, px, c); sk_skin(kind - 40, lp, N, big, px, dot(NORMAL, VIEW), c, r, sp, h); } }
 	vec3 way = vec3(0.0); float rim = 0.0, clear = 0.3; vec4 s2 = texelFetch(stuffs, ivec2(who.z, 2), 0); matter(kind, s0.w, s2, N, O, px, age, blot, fine, t / 0.214, grain, nt.b, c, r, m, sp, h, way, rim, clear);
 	if (s1.x >= 0.0 && near > 0.0) { vec2 b = (nt.xy - 0.5) * 2.0 * near * s1.z; vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX); vec2 ux = dFdx(g), uy = dFdy(g); float det = ux.x * uy.y - ux.y * uy.x; if (abs(det) > 1e-14) { vec3 tu = normalize((dx * uy.y - dy * ux.y) * sign(det)), tv = normalize((dy * ux.x - dx * uy.x) * sign(det)); NORMAL = normalize(NORMAL + tu * b.x + tv * b.y); } }
-	bool made = kind != 8 && kind != 10 && kind != 11 && kind != 14 && kind != 15 && kind < 21 || kind == 32; float bare = 0.0, small = min(body.x, min(body.y, body.z));
+	bool made = kind != 8 && kind != 10 && kind != 11 && kind != 14 && kind != 15 && (kind < 21 || kind == 32); float bare = 0.0, small = min(body.x, min(body.y, body.z));
 	// edges give way first, each as its stuff does; hands, feet and those who sit wear the middle
 	if (made && body.w > 0.5) { vec3 d = max(body.xyz - abs(own), 0.0); float edge; if (body.w < 1.5) edge = d.x + d.y + d.z - max(d.x, max(d.y, d.z)) - min(d.x, min(d.y, d.z)); else edge = length(vec2(d.y, max(body.x - length(own.xz), 0.0)));
 		float wide = clamp(0.45 * small, 0.001, 0.02) * (0.5 + 1.2 * age), bite = n3(lp * 60.0 * sqrt(big) + seed) * 0.55 + n3(lp * 17.0 * sqrt(big) + seed) * 0.45; bare = smoothstep(0.48, 0.58, bite + 0.5 * age - 0.1 - 0.42 * edge / wide) * smoothstep(0.02, 0.15, age) * seen(wide * 1.5, px); }
@@ -147,7 +149,7 @@ void fragment() {
 	if (who.w > 0 && uvs.z >= 0.0) { vec2 cel = vec2(float(who.w % 8), float(who.w / 8)); vec4 p = texture(prints, (cel + mix(vec2(0.012), vec2(0.988), uvs.zw)) / 8.0); c = mix(c, p.rgb, p.a * (1.0 - 0.45 * age * blot)); if (kind == 15) EMISSION = c * mix(0.12, 2.6, look_wet.z); }
 	if (made || kind == 10) { float dirt = shade * (0.12 + 0.55 * age); c = mix(c * (1.0 - 0.42 * shade), vec3(0.07, 0.06, 0.05), dirt * 0.6); r = mix(r, 0.92, dirt * 0.7); AO = 1.0 - 0.6 * shade; float up = smoothstep(0.35, 0.0, lp.y * big) * (0.35 + 0.65 * blot); c = mix(c, vec3(0.085, 0.074, 0.06), up * (0.1 + 0.6 * age)); r = mix(r, 0.9, up * 0.6 * age); }   // dirt gathers in corners and splashes up from the road
 	if (dot(way, way) > 0.0) NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(mat3(wn0, wn1, wn2) * way, 0.0)).xyz * 0.6);
-	if (abs(h) > 0.0) { vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx); float det = dot(dx, r1), hx = dFdx(h), hy = dFdy(h); NORMAL = normalize(abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2)); }
+	if (abs(h) > 0.0) { vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx); float det = dot(dx, r1), hx = dFdx(h), hy = dFdy(h); if (kind > 40) { hx = clamp(hx, -0.6 * px, 0.6 * px); hy = clamp(hy, -0.6 * px, 0.6 * px); } NORMAL = normalize(abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2)); }
 	vec3 worldN = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); float day = 1.0 - 0.88 * look_wet.z, face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	if (m > 0.5) EMISSION += c * mirror(reflect(-eye, worldN).y, r) * 0.42 * day * m; if (kind == 8 || kind == 21 || kind == 22) EMISSION += (0.35 * mirror(reflect(-eye, worldN).y, 0.02) * mix(0.15, 1.0, pow(1.0 - face, 2.0)) + (kind == 22 ? 1.4 * pow(max(0.0, dot(worldN, normalize(vec3(0.4, 0.8, 0.45)))), 24.0) : 0.0)) * day * mix(vec3(1.0), c, 0.3); if (rim > 0.0) EMISSION += (c + 0.04) * rim * pow(1.0 - face, 2.5) * day;
 	if (kind == 15) EMISSION = max(EMISSION, tint * mix(0.12, 3.2, look_wet.z)); if (has.z > 0.0) { vec3 gl = tint / max(max(tint.r, max(tint.g, tint.b)), 0.04); gl = mix(vec3(1.0, 0.72, 0.22), gl, 0.45); EMISSION += gl * has.z * (2.0 + 5.0 * pow(1.0 - face, 1.4)); c *= 0.3; } c = mix(c, vec3(0.015), has.w); r = mix(r, 0.95, has.w);

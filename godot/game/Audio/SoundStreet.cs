@@ -21,10 +21,12 @@ public partial class SoundView
         foreach (var (c, k) in new[] { (quake, 1f), (down, 0.9f), (thud, 0.55f), (hit, 0.4f), (collapse, 1), (crumble, 0.45f), (topple, 0.75f), (impact, 0.35f), (explode, 0.8f), (blast, 1), (boom, 0.5f), (bigsplash, 0.5f), (nuke, 1), (slab, 0.6f), (floor, 0.3f), (carBurst, 0.6f), (debris, 0.3f), (splash, 0.25f) }) c.Tail = k; foreach (var c in step) c.Tail = 0.22f;
     }
     /// <summary>What ground and air keep of a blow: longer and lower with size. One for many blows, or it would be a drone.</summary>
+    float tailed;
     void Tails(Cue of, Vector3 at, float r, float g, float big, float delay)
     {
-        if (of.Tail <= 0 || big < 0.3f || tail == null || Around.Space || Around.Under || now - tail.Last < tail.Gap || g * of.Tail < 0.05f) return; if (tail.Pick(big, out float speed) is not { } t) return; tail.Last = now;
-        Send(new Later { Cue = tail, At = at, When = now + delay + 0.03f, Db = tail.LevelAt(big) - t.M + Mathf.LinearToDb(g * of.Tail), Speed = speed, Take = t, Kin = Kin.Body, Score = tail.Pri * g * of.Tail, On = true, Bus = "Mid" }, delay + 0.03f);
+        float keep = of.Tail * (g < 1 ? MathF.Pow(g, 0.6f) : g);   /* the echo of a blow far away loses less than the blow: what is left of it is mostly echo */
+        if (of.Tail <= 0 || big < 0.3f || tail == null || Around.Space || Around.Under || now - tail.Last < tail.Gap && keep < 1.5f * tailed || keep < 0.05f) return; if (tail.Pick(big, out float speed) is not { } t) return; tail.Last = now; tailed = keep;
+        Send(new Later { Cue = tail, At = at, When = now + delay + 0.03f, Db = tail.LevelAt(big) - t.M + Mathf.LinearToDb(keep), Speed = speed, Take = t, Kin = Kin.Body, Score = tail.Pri * keep, On = true, Bus = "Mid" }, delay + 0.03f);
     }
 
     // ------------------------------------------------------------------ things of the street
@@ -33,15 +35,15 @@ public partial class SoundView
     {
         if (world?.Furniture is not { } f) return -1; if (places == null || places.Count == 0 && f.All.Count > 0) { places = new(f.All.Count); for (int i = 0; i < f.All.Count; i++) places[(f.All[i].X, f.All[i].Z)] = i; } return places.TryGetValue((x, z), out int at) ? at : -1;
     }
-    static int Made(Thing t) => t switch { Thing.Bench or Thing.Table or Thing.Kiosk or Thing.Fence or Thing.Boards => 0, Thing.Bin or Thing.Hydrant or Thing.Letterbox => 1, Thing.Signal or Thing.Sign => 2, Thing.Shelter => 3, Thing.Parasol or Thing.Towel or Thing.Net => 4, Thing.Planter => 5, Thing.Rack => 6, _ => 1 };
+    static int Made(Thing t) => t switch { Thing.Bench or Thing.Table or Thing.Kiosk or Thing.Fence or Thing.Boards or Thing.Stall or Thing.Cart or Thing.Board => 0, Thing.Bin or Thing.Hydrant or Thing.Letterbox or Thing.PowerBox or Thing.NewsBox or Thing.Bollard or Thing.Dumpster or Thing.HandCart => 1, Thing.Signal or Thing.Sign or Thing.Meter or Thing.Barrier or Thing.StreetName or Thing.BusStop => 2, Thing.Shelter or Thing.Vending or Thing.Phone => 3, Thing.Parasol or Thing.Towel or Thing.Net or Thing.Cone or Thing.Bag or Thing.Boxes => 4, Thing.Planter or Thing.Column => 5, Thing.Rack or Thing.Scooter or Thing.Trolley => 6, _ => 1 };
     /// <summary>True: it was a thing of the street, or a car a body ran down, and is heard as that.</summary>
     bool Trodden(in SimEvent e, Vector3 at, float r)
     {
         if (e.Target >= 0) return false; float mine = hero?.R ?? 1; int i = ThingAt(e.X, e.Z);
         if (i < 0) { if (e.Size < 2) return false; Play(carFlat, at, mine); CarCrash(at); if (GD.Randf() < 0.25f) CarAlarm(at); return true; }
         var q = world.Furniture.All[i]; ref var f = ref world.Furniture.Fates[i]; if (q.What == Thing.Covered) { Play(carFlat, at, mine, 0.8f); return true; }
-        float v = f.Flat ? 0.8f : 0.55f + 0.03f * MathF.Min(15, f.Speed); if (q.What is Thing.Towel or Thing.Net) v *= 0.4f; Play(thing[Made(q.What)], at, mine, v); if (q.What == Thing.Signal) Play(zap, at, 1, 0.7f); if (q.What == Thing.Hydrant) jets.Add((i, now + 45));
-        if (!f.Flat && q.What is Thing.Signal or Thing.Sign or Thing.Shelter or Thing.Kiosk or Thing.Boards) { float falls = 0.62f * MathF.Sqrt(Furniture.Tall(q.What) / 3) / (0.6f + 0.09f * f.Speed); After(q.What is Thing.Signal or Thing.Sign ? landPole : landHeavy, at + 0.6f * Furniture.Tall(q.What) * new Vector3(MathF.Sin(f.Yaw), 0, MathF.Cos(f.Yaw)), mine, falls, 0.85f); }
+        float v = f.Flat ? 0.8f : 0.55f + 0.03f * MathF.Min(15, f.Speed); if (q.What is Thing.Towel or Thing.Net or Thing.Cone or Thing.Bag) v *= 0.5f; Play(thing[Made(q.What)], at, mine, v); if (q.What is Thing.Signal or Thing.PowerBox) Play(zap, at, 1, 0.7f); if (q.What == Thing.Hydrant) jets.Add((i, now + 45));
+        if (!f.Flat && q.What is Thing.Signal or Thing.Sign or Thing.Shelter or Thing.Kiosk or Thing.Boards or Thing.Phone or Thing.Column or Thing.Vending or Thing.StreetName or Thing.BusStop) { float falls = 0.62f * MathF.Sqrt(Furniture.Tall(q.What) / 3) / (0.6f + 0.09f * f.Speed); After(q.What is Thing.Signal or Thing.Sign or Thing.StreetName or Thing.BusStop ? landPole : landHeavy, at + 0.6f * Furniture.Tall(q.What) * new Vector3(MathF.Sin(f.Yaw), 0, MathF.Cos(f.Yaw)), mine, falls, 0.85f); }
         return true;
     }
     static bool Bush(FoodKind k, float size) => k == FoodKind.Tree && size < 1;
