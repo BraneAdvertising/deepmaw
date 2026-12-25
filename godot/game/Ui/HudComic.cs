@@ -19,10 +19,11 @@ public partial class HudComic : Hud
         b.Disc(c + new Vector2(0, 6), r + 6, new Color(0, 0, 0, 0.35f)); b.Disc(c, r + 6, Edge); b.Disc(c, r + 3, Rim); b.Disc(c, r, Edge); if (grow >= 0) b.Arc(c, r - 3, Mathf.Pi / 2, Mathf.Pi / 2 + grow * Mathf.Tau, SpeciesColour(who), 5); b.Disc(c, r - 6, SpeciesColour(who).Darkened(0.55f)); b.Face(UiStyle.Portrait(who), c, r - 6, Colors.White);
     }
 
+    protected override Vector2 Room => new(980, Mathf.Max(base.Room.Y + 6, S.Rivals.Count > 2 ? 566 : 0));
     protected override void DrawMe(Block b)
     {
-        Plate(b, new Rect2(60, 12, 270, 100)); Head(b, S.Species, new Vector2(52, 54), 46, S.Growth); b.Say((S.Name + (S.Form.Length > 0 ? " \u00b7 " + S.Form : "")).ToUpper(), 116, 31, 12, 850, Letters); Bar(b, 116, 39, 196, 17, S.Health);
-        var h = UiSettings.Length(S.HeightM); b.Say(h, 114, 91, 34, 900, Letters); b.Say("Eats up to " + UiSettings.Length(S.EatsUpToM), 124 + b.Wide(h, 34, 900), 90, 13, 700, Soft);
+        Plate(b, new Rect2(60, 12, 270, 100)); Head(b, S.Species, new Vector2(52, 54), 46, S.Growth); string name = (S.Name + (S.Form.Length > 0 ? " \u00b7 " + S.Form : "")).ToUpper(); b.Say(name, 116, 31, b.Fits(name, 12, 850, 206), 850, Letters); Bar(b, 116, 39, 196, 17, S.Health);
+        var h = UiSettings.Length(S.HeightM); int big = b.Fits(h, 34, 900, 208); float x = 124 + b.Wide(h, big, 900); string eats = "Eats up to " + UiSettings.Length(S.EatsUpToM); if (x + b.Wide(eats, 13, 700) > 326) eats = "Eats " + UiSettings.Length(S.EatsUpToM); if (x + b.Wide(eats, 13, 700) > 326) eats = ""; b.Say(h, 114, 91, big, 900, Letters); b.Say(eats, x, 90, 13, 700, Soft);
     }
     protected override void DrawTop(Block b)
     {

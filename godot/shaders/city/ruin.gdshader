@@ -13,6 +13,8 @@ uniform sampler2DArray ground_nrm : filter_linear_mipmap_anisotropic, repeat_ena
 uniform float match_time = 0.0;
 instance uniform float house_turn = 0.0; // quarter turns: the front is worked out as on the whole house, which is one mesh turned
 instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, height, skin + seed
+instance uniform vec4 pile = vec4(0.0); // a falling mass meets the ground: height of the ground, how thick the heap is (0: it does not fall), the middle of the heap x, z
+varying float crushed;
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
 #include "front_head.gdshaderinc"
 #include "../look/glass.gdshaderinc"
@@ -23,8 +25,13 @@ const vec3 PAINT[9] = vec3[](vec3(0.62, 0.55, 0.42), vec3(0.42, 0.5, 0.44), vec3
 void vertex() {
 	what = CUSTOM0; { float c = cos(house_turn * 1.5707963), s = sin(house_turn * 1.5707963); mp = vec3(c * VERTEX.x - s * VERTEX.z, VERTEX.y, s * VERTEX.x + c * VERTEX.z); ln = round(vec3(c * NORMAL.x - s * NORMAL.z, NORMAL.y, s * NORMAL.x + c * NORMAL.z) * 1e4) / 1e4; } vec3 n = NORMAL;
 	if (abs(n.y) < 0.4) { TANGENT = normalize(vec3(n.z, 0.0, -n.x)); BINORMAL = vec3(0.0, 1.0, 0.0); } else { TANGENT = vec3(1.0, 0.0, 0.0); BINORMAL = normalize(cross(n, vec3(1.0, 0.0, 0.0))); }
+	crushed = 0.0; if (pile.y > 0.0) {   /* floor packs on floor: what comes near the ground is pressed together there, crumpled and pushed outwards; nothing goes through the ground */
+		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; float h = w.y - pile.x; if (h < pile.y) {
+			float f = exp((h - pile.y) / pile.y); crushed = 1.0 - f; vec3 c = floor(VERTEX * 0.7 + 0.35); vec3 r = vec3(h2(c.xz + c.y * 7.1), h2(c.zy + c.x * 3.7 + 11.0), h2(c.yx + c.z * 5.3 + 23.0)); vec2 o = w.xz - pile.zw; float l = length(o) + 0.01;
+			w.y = pile.x + pile.y * f * (0.55 + 0.45 * f + 0.9 * crushed * r.y); w.xz += o / l * pile.y * crushed * (0.25 + 0.9 * r.x * crushed) + (r.zy - 0.5) * pile.y * 0.55 * crushed; VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz; } }
 	VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
+	if (crushed > 0.25) { vec3 q = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)) + 1e-9); q *= dot(q, VERTEX) > 0.0 ? -1.0 : 1.0; NORMAL = normalize(mix(NORMAL, q, smoothstep(0.25, 0.5, crushed))); }
 	float shade = what.w > 1.5 ? what.w - 2.0 : what.w; bool lamp_on = what.w > 1.5;   /* the lamp of the room is on */
 	vec3 lit = vec3(0.0); vec4 inst = house; float seed = fract(inst.w) * 1.0001, skin = floor(inst.w); bool blank = skin > 63.5; skin = mod(skin, 64.0); bool shops = skin < 31.5; skin = mod(skin, 32.0); vec3 tint = TINT[int(h1(seed * 91.7) * 7.99)]; int k = int(what.x + 0.5);
 	float u = abs(ln.y) < 0.4 ? dot(mp, normalize(vec3(ln.z, 0.0, -ln.x))) : mp.x; vec3 col; vec3 nr = vec3(0.5, 0.5, 0.8); float metal = 0.0, spec = 0.5, dist = length(VERTEX), grit = noise(mp * 3.1) * 0.6 + noise(mp * 11.0) * 0.4;
@@ -54,5 +61,6 @@ void fragment() {
 	{ vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float pane = (k == 0 ? 1.0 : 0.0) * smoothstep(0.55, 0.88, spec) * smoothstep(420.0, 260.0, dist); if (pane > 0.02 && abs(wn.y) < 0.4) { lk_glass(at, normalize(at - CAMERA_POSITION_WORLD), wn, pane, look_wet.z, dist * 0.0012, col, spec, lit); nr.b = min(nr.b, mix(1.0, 0.20, pane)); } }   // panes mirror the other side of the street (look lane)
 	float out_s = k < 2 || k >= 8 ? look_wet.y : look_wet.y * 0.3; col *= mix(1.0, 0.72, out_s); nr.b = mix(nr.b, min(nr.b, 0.45), out_s); EMISSION += lit * look_wet.z * LIT;
 	if (k < 2 || k >= 8) metal *= 1.0 - lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8 * (1.0 - so), col, nr.b, spec);
+	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, vec3(0.30, 0.268, 0.228) * (0.45 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
 	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec;
 }

@@ -41,4 +41,25 @@ public static class Lands
         }
         ok(wrong == 0 && compared > 200, "and at every moment of the climb, a land the host had a moment ago", $"{wrong} of {compared} comparisons differ"); ok(leap < 0.12, "the own body goes over the land without leaps", $"at most {leap:0.000} R in a picture, corrections {G[0].Corrections / (double)secs:0.0}/s"); ok(H.LargestPacket <= NetConst.MaxPacket, "packets", $"largest {H.LargestPacket} bytes, {H.BytesOut * 8 / 1000 / secs / 2} kbit/s to each guest, {H.Log.Count} changes");
     }
+    /// <summary>Somebody leaves the Earth. Who was there and who comes later see the ball that is left behind as the host does: its lands, and the bites in them.</summary>
+    public static void Left(Action<bool, string, string> ok, int secs = 25)
+    {
+        Console.WriteLine("-- the Earth is left behind: 150 to 180 ms each way, 3 % lost, one guest from the start, one 10 s after"); World Make() { var w = new World(7); Populate.Town(w); w.Isles = new Isles(w, true); return w; }
+        var L = new BadLine { Delay = 0.15, Jitter = 0.03, Loss = 0.03 }; World hw = Make(); var lands = hw.Isles!.All.Where(o => o.Bites != null).ToArray(); var hs = new WorldSim(hw, true, (s, k) => { var o = lands[Math.Min(s, 2)]; return new Monster((Species)k, o.X + 0.3f * o.R0, o.Z, 90000, 1); }); var H = new HostSession(L.Host, hs, 4, 0, new byte[] { 1 }); hs.SeenBy = H.SeenBy;
+        var S = new List<WorldSim>(); var G = new List<GuestSession>(); int left = -1, swallowed = 0, bites = 0; bool grown = false;
+        for (int i = 0; i < (secs + 20) * 60; i++)
+        {
+            if (i == 0 || S.Count == 1 && left >= 0 && i == left + 600) { var s = new WorldSim(Make(), false); S.Add(s); G.Add(new GuestSession(L.Guest(), s, S.Count, (ulong)S.Count + 3)); }
+            if (i == secs * 60) { var m = hw.Monsters[0]; m.R = m.PrevR = m.PeakR = 1.5e6f; m.Mass = Growth.MassOf(m.R); grown = true; bites = lands.Sum(o => o.Bites!.Food.Count - o.Bites.Left); }
+            L.Now += 1 / 60.0; float a = i * 0.004f; H.Input = grown ? default : WorldSim.Pack(new Command { MoveX = MathF.Cos(a), MoveZ = MathF.Sin(a), Run = true }); H.Step(); hw.Events.Clear(); hw.Breaking.Blows.Clear(); hw.Breaking.Landed.Clear(); if (left < 0 && hw.Isles.Skies!.Out) left = i;
+            for (int k = 0; k < S.Count; k++) { GuestSession g = G[k]; WorldSim s = S[k]; g.Input = grown || g.State != GuestState.Playing ? default : WorldSim.Pack(new Command { MoveX = MathF.Sin(a), MoveZ = MathF.Cos(a), Run = true }); g.Update(1 / 60.0); if (g.State != GuestState.Playing) continue; s.Show(g); if (grown && i > secs * 60 + 5) foreach (var e in s.World.Events) if (e.Kind == EventKind.Eat && e.Actor >= 0 && e.Target >= 0 && (Bites.Is(s.World.Food.Kind[e.Target]) || s.World.Food.Kind[e.Target] == (byte)Isles.IsleKind) && left >= 0 && i > left + 60) swallowed++; s.World.Events.Clear(); s.World.Breaking.Blows.Clear(); s.World.Breaking.Landed.Clear(); }
+        }
+        int stand = lands.Count(o => hw.Isles.There(o.Food)); ok(left > 0 && bites > 30 && stand > 20 && lands.All(o => !hw.Food.Alive[o.Food]), "the host has left the Earth, with bites in its lands", $"{bites} bites, {stand} of {lands.Length} lands seen from outside");
+        for (int k = 0; k < S.Count; k++)
+        {
+            var w = S[k].World; var mine = w.Isles!.All.Where(o => o.Bites != null).ToArray(); int other = 0, whole = 0, pits = 0; for (int o = 0; o < lands.Length; o++) { if (hw.Isles.There(lands[o].Food) != w.Isles.There(mine[o].Food)) whole++; if (!w.Isles.There(mine[o].Food)) continue; for (int e = 0; e < lands[o].Bites!.Food.Count; e++) { bool b = mine[o].Bites!.There(e); if (lands[o].Bites!.There(e) != b) other++; if (!b) pits++; } }
+            ok(G[k].State == GuestState.Playing && w.Isles.Skies!.Out && other == 0 && whole == 0 && pits > 0, k == 0 ? "the guest who was there sees the same Earth from outside" : "so does the one who joins afterwards", $"{whole} of {lands.Length} lands and {other} pieces differ, {pits} pits");
+        }
+        ok(swallowed == 0, "to nobody do the lands seem eaten at that moment", $"{swallowed} meals"); ok(H.LargestPacket <= NetConst.MaxPacket, "packets", $"largest {H.LargestPacket} bytes, {H.Log.Count} changes");
+    }
 }

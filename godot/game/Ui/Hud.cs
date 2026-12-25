@@ -22,6 +22,14 @@ public abstract partial class Hud : Control
         Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(b => { if (S.Foot != null) DrawTools(b); else DrawClaws(b); }, new(-240, -128), new(480, 118), 0.5f, 1); Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
         Coach = this.Add(new Coach { Name = "Coach" }); UiSettings.Changed += OnChanged;
     }
+    /// <summary>The panels need this much room; in a smaller window (or with larger words than fit) the whole HUD is drawn smaller instead of one panel over the other.</summary>
+    protected virtual Vector2 Room => new(940, S.Goals.Count > 0 ? Mathf.Max(530, 216 + 24 * S.Goals.Count + 214) : 530);
+    void Fit()
+    {
+        var all = GetParentAreaSize(); if (all.X < 1 || all.Y < 1) return; float k = Mathf.Clamp(Mathf.Min(all.X / Room.X, all.Y / Room.Y), 0.4f, 1); var off = all * (1 / k - 1); if (Mathf.IsEqualApprox(Scale.X, k) && Mathf.Abs(OffsetRight - off.X) < 0.5f && Mathf.Abs(OffsetBottom - off.Y) < 0.5f) return; Scale = new Vector2(k, k); OffsetRight = off.X; OffsetBottom = off.Y;
+    }
+    /// <summary>The panels that show something now, by name and place.</summary>
+    public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Drawn.Count > 0) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Now.Length > 0) yield return ("coach", new[] { Coach.GetRect() }); }
     ColorRect under; float dark;
     public override void _ExitTree() => UiSettings.Changed -= OnChanged;
     void OnChanged(string what) => Redraw();
@@ -31,6 +39,7 @@ public abstract partial class Hud : Control
     }
     public override void _Process(double dt)
     {
+        Fit();
         if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; LaySigns((float)dt); Marks.QueueRedraw(); }   // they move with the camera
         { var q = S.Below; bool now = S.Foot == null && (q.On > 0 || q.Bite > 0 || q.Told); if (now || deep) { deep = now; Deep.QueueRedraw(); } }
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
@@ -149,21 +158,25 @@ public partial class Block : Control
     public System.Action<Block> Paint; int key;
     public bool Stale(int k) { if (k == key) return false; key = k; return true; }
     public Block() { TextureFilter = TextureFilterEnum.LinearWithMipmaps; }   // portraits and icons are drawn far smaller than they are stored
-    public override void _Draw() => Paint?.Invoke(this);
+    public override void _Draw() { Drawn.Clear(); Paint?.Invoke(this); }
+    /// <summary>What the last painting covers, for the check that no two panels meet.</summary>
+    public readonly System.Collections.Generic.List<Rect2> Drawn = new(); void Mark(Rect2 r) => Drawn.Add(r);
 
-    public void Box(Rect2 r, StyleBox s) => DrawStyleBox(s, r);
-    public void Rect(float x, float y, float w, float h, Color c) => DrawRect(new Rect2(x, y, w, h), c);
+    public void Box(Rect2 r, StyleBox s) { Mark(r); DrawStyleBox(s, r); }
+    public void Rect(float x, float y, float w, float h, Color c) { Mark(new Rect2(x, y, w, h)); DrawRect(new Rect2(x, y, w, h), c); }
     public float Wide(string t, int size, int weight) => UiStyle.Font(weight).GetStringSize(t, HorizontalAlignment.Left, -1, size).X;
+    /// <summary>The size at which a word fits into so much room.</summary>
+    public int Fits(string t, int size, int weight, float room) { while (size > 9 && Wide(t, size, weight) > room) size--; return size; }
     /// <summary>Letters with their foot on y. align: -1 from x to the right, 0 centred on x, 1 ending at x.</summary>
     public void Say(string t, float x, float y, int size, int weight, Color c, int align = -1, float shade = 0)
     {
         var f = UiStyle.Font(weight); if (align >= 0) x -= Wide(t, size, weight) * (align == 0 ? 0.5f : 1);
-        if (shade > 0) DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, (int)Mathf.Max(3, size * 0.28f), new Color(0, 0, 0, shade));
+        if (t.Length > 0) Mark(new Rect2(x, y - 0.76f * size, Wide(t, size, weight), 0.96f * size)); if (shade > 0) DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, (int)Mathf.Max(3, size * 0.28f), new Color(0, 0, 0, shade));
         DrawString(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, c);
     }
     public void Ink(string t, float x, float y, int size, int weight, Color c, Color edge, int px, int align = -1) { var f = UiStyle.Font(weight); if (align >= 0) x -= Wide(t, size, weight) * (align == 0 ? 0.5f : 1); DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, px, edge); DrawString(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, c); }
     public void Icon(string n, Vector2 mid, float size, Color c) { var t = UiStyle.Icon(n); if (t != null) DrawTextureRect(t, new Rect2(mid - new Vector2(size, size) / 2, new Vector2(size, size)), false, c); }
-    public void Disc(Vector2 c, float r, Color col) => DrawCircle(c, r, col, true, -1, true);
+    public void Disc(Vector2 c, float r, Color col) { Mark(new Rect2(c - new Vector2(r, r), 2 * new Vector2(r, r))); DrawCircle(c, r, col, true, -1, true); }
     public void Arc(Vector2 c, float r, float from, float to, Color col, float w) { if (Mathf.Abs(to - from) > 0.01f) DrawArc(c, r, from, to, Mathf.Max(8, (int)(Mathf.Abs(to - from) * 14)), col, w, true); }
     public void Star(Vector2 c, float r, Color col) { var p = new Vector2[10]; for (int i = 0; i < 10; i++) p[i] = c + Vector2.FromAngle(-Mathf.Pi / 2 + i * Mathf.Pi / 5) * (i % 2 == 0 ? r : r * 0.45f); DrawColoredPolygon(p, col); }
     /// <summary>A picture cut to a circle.</summary>

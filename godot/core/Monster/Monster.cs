@@ -151,6 +151,17 @@ public sealed partial class Monster
             if (Fells(f, e)) Over(w, e, vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d, Id);
             else if (Falls(f, e) && w.Time > shookAt + 0.7f && (dx * In.MoveX + dz * In.MoveZ) / d > 0.3f && R > 0.1f * f.Fit(e)) { shookAt = w.Time; w.Emit(EventKind.Shake, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e); }
         }
+        if (R < 1.4f /* the largest bush is a mouthful */ && !Air && v > 0.1f * R) Brush(w, vx / v, vz / v);
+    }
+    /// <summary>Bushes stop nobody. One too large for the mouth tips over from the size at which a tree does, and what lies is eaten in bites; a larger one sways as the body pushes through (web: knocked over up to 1.05 of the hero's height, swallowed up to 0.42).</summary>
+    void Brush(World w, float vx, float vz)
+    {
+        var f = w.Food; int n = f.Near(X, Z, 0.5f * R, near, 0.2f);
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (!Falls(f, e) || f.Solid(e) > 0 || f.Fit(e) <= MaxFood || MathF.Abs(f.Y[e] - Y) > 2 * R) continue; float dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > 0.5f * R + 0.6f * f.Size[e] || (dx * vx + dz * vz) / d < 0.2f) continue;
+            if (Fells(f, e)) Over(w, e, vx + 0.4f * dx / d, vz + 0.4f * dz / d, Id); else if (w.Time > shookAt + 0.7f) { shookAt = w.Time; w.Emit(EventKind.Shake, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e); }
+        }
     }
     float shookAt = -9;
     static void Over(World w, int e, float x, float z, int by) { var f = w.Food; f.Fell(e, MathF.Atan2(x, z)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], by, e); }

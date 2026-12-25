@@ -32,14 +32,14 @@ public sealed partial class Mover
         float f = 0.16f * MathF.Tanh((fan.X + 0.05f * buzz * MathF.Sin(time * 50 * soft)) / 0.16f), p = 0.05f * MathF.Tanh((rattle.X + 0.012f * buzz * MathF.Sin(time * 71)) / 0.05f);
         for (int i = 0; i < loose.Length; i++)
         {
-            float ph = i * 1.7f, side = Rig.At[loose[i]].X >= 0 ? 1 : -1; Pose.Turn[loose[i]] *= looseKind[i] switch { 1 => Pose.Euler(0.3f * f, 0, 0.8f * f * MathF.Sin(ph * 2.1f)), 2 => Pose.Euler(0.5f * f, 0, 0), 3 => Pose.Euler(0, 0.6f * p * MathF.Sin(ph + 1) * side, p * MathF.Sin(ph + 1)), _ => Pose.Euler(0.35f * Math.Clamp(danglerX.X, -0.4f, 0.4f), 0, 0.35f * Math.Clamp(danglerZ.X, -0.4f, 0.4f)) };
+            float ph = i * 1.7f, side = Rig.At[loose[i]].X >= 0 ? 1 : -1; Pose.Turn[loose[i]] *= looseKind[i] switch { 1 => Pose.Euler(0.3f * f, 0, 0.8f * f * MathF.Sin(ph * 2.1f)), 2 => Pose.Euler(0.5f * f, 0.55f * gills * side, 0), 3 => Pose.Euler(-0.16f * vents, 0.6f * p * MathF.Sin(ph + 1) * side, p * MathF.Sin(ph + 1)), _ => Pose.Euler(0.35f * Math.Clamp(danglerX.X, -0.4f, 0.4f), 0, 0.35f * Math.Clamp(danglerZ.X, -0.4f, 0.4f)) };
         }
         Wobble = 0; if (C.Machine) return; int steps = Math.Clamp((int)MathF.Ceiling(dt * 120 - 1e-4f), 1, 12); float h = dt / steps, slowed = MathF.Max(0.3f, soft), wave = buzz * 9 * MathF.Sin(time * 58 * (0.4f + 0.6f * soft)) * soft; const float lim = 0.075f, z = 0.2f;
         for (int i = 0; i < Softs; i++)
         {
             ref var s = ref softs[i]; s.V += new Vector3(-0.55f * al, -0.55f * down - 0.6f * dh, -0.5f * af - 1.6f * hit * soft) * s.Amount; for (int k = 0; k < 4; k++) if ((Landed & 1 << k) != 0 && (s.Side == 0 || s.Side > 0 == Rig.Limbs[k].Left)) s.V.Y -= (Rig.Limbs[k].Fore ? 0.35f : 0.6f) * walk * (0.5f + 0.5f * heavy);
             float o = s.Rate * slowed, a = 1 / (1 + 2 * z * o * h); for (int k = 0; k < steps; k++) { s.V = (s.V - h * o * o * s.X + new Vector3(0, wave * (i < 2 ? 4 : 1.6f) * h, 0)) * a; s.X += h * s.V; } float len = s.X.Length(); if (len > 1.5f * lim) { s.X *= 1.5f * lim / len; s.V *= 0.7f; len = 1.5f * lim; }
-            s.Late = Vector3.Lerp(s.X, s.Late, MathF.Exp(-dt * 0.55f * o)); float held = len > 1e-5f ? lim * MathF.Tanh(len / lim) / len : 1, breathes = 0.012f * s.Breath * (0.5f + 0.5f * MathF.Sin(breath)) * (0.6f + 0.8f * effort); Wobble = MathF.Max(Wobble, MathF.Max(len, breathes));
+            s.Late = Vector3.Lerp(s.X, s.Late, MathF.Exp(-dt * 0.55f * o)); float held = len > 1e-5f ? lim * MathF.Tanh(len / lim) / len : 1, breathes = 0.012f * s.Breath * (0.5f + 0.5f * MathF.Sin(breath)) * (0.6f + 0.8f * effort + 1.4f * still); Wobble = MathF.Max(Wobble, MathF.Max(len, breathes));
             var c = Pose.P[s.Bone] + Vector3.Transform(s.At, Pose.Q[s.Bone]); SoftAt[i] = new(c, 1 / s.Reach); SoftBy[i] = new(s.X * held, breathes); SoftLate[i] = new(s.Late * held, breathes);
         }
     }
