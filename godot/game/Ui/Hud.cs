@@ -10,13 +10,13 @@ namespace Deepmaw.Ui;
 public abstract partial class Hud : Control
 {
     public HudState S = new();
-    protected Block Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Marks, Prompt, Fight; double acc; bool marked; float share, flash;
+    protected Block Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Marks, Prompt, Fight, Deep; bool deep; double acc; bool marked; float share, flash;
     public Coach Coach;
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; Theme = UiStyle.Theme();
-        Marks = Put(DrawMarks, Vector2.Zero, Vector2.Zero, 0, 0); Marks.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Frenzy = Put(DrawFrenzy, new(24, -190), new(230, 80), 0, 1);
+        Deep = Put(DrawBelow, Vector2.Zero, Vector2.Zero, 0, 0); Deep.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Marks = Put(DrawMarks, Vector2.Zero, Vector2.Zero, 0, 0); Marks.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Frenzy = Put(DrawFrenzy, new(24, -190), new(230, 80), 0, 1);
         Fight = Put(DrawFight, new(-230, 34), new(460, 84), 0.5f, 0.5f); Prompt = Put(DrawPrompt, new(-300, -196), new(600, 44), 0.5f, 1); var dark = this.Add(new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Visible = false, Name = "Dark" }); dark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MoveChild(dark, 0); under = dark;
         Me = Put(b => { if (S.Foot != null) DrawFoot(b); else { DrawMe(b); if (S.Lost.Length > 0) b.Say(S.Lost, 120, 124, 14, 800, UiStyle.Amber, -1, 0.6f); } }, new(24, 22), new(400, 130), 0, 0); Goals = Put(DrawGoals, new(24, 176), new(290, 320), 0, 0); Top = Put(DrawTop, new(-140, 0), new(280, 100), 0.5f, 0); Foes = Put(DrawFoes, new(-274, 22), new(250, 320), 1, 0);
         Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(b => { if (S.Foot != null) DrawTools(b); else DrawClaws(b); }, new(-240, -128), new(480, 118), 0.5f, 1); Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
@@ -32,6 +32,7 @@ public abstract partial class Hud : Control
     public override void _Process(double dt)
     {
         if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; Marks.QueueRedraw(); }   // they move with the camera
+        { var q = S.Below; bool now = S.Foot == null && (q.On > 0 || q.Bite > 0 || q.Told); if (now || deep) { deep = now; Deep.QueueRedraw(); } }
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
         if (S.Held && Fight != null) { if (S.Share > share + 0.01f) flash = 1; share = S.Share; flash = Mathf.MoveToward(flash, 0, (float)dt * 7); Fight.QueueRedraw(); } else { share = 0; flash = 0; }   /* every frame while it is held: each tap must be seen at once */
         if ((acc += dt) < 1 / 15.0) return; acc = 0; Redraw(); }
@@ -63,6 +64,20 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     {
         if (S.Mult < 2) return; var c = new Vector2(36, 38); var hot = S.Mult >= 8 ? new Color("ff6a3a") : S.Mult >= 5 ? UiStyle.Amber : UiStyle.Gold; b.Disc(c, 34, UiStyle.Night); b.Arc(c, 31, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.16f), 5); b.Arc(c, 31, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * S.MultLeft, hot, 5);
         b.Say($"\u00d7{S.Mult}", c.X, 48, 27, 900, Colors.White, 0); b.Say(S.Mult >= Core.Frenzy.Most ? "Full frenzy" : "Frenzy", 80, 33, 18, 900, hot, -1, 0.5f); b.Rect(80, 41, 104, 4, new Color(0, 0, 0, 0.45f)); b.Rect(80, 41, 104 * S.MultNext, 4, hot); b.Say($"{S.Score:N0}", 80, 65, 15, 750, UiStyle.Bone, -1, 0.5f);
+    }
+    // ------------------------------------------------------------------ what comes out of the water
+    /// <summary>A dark arc on a ring inside the panels, on the side it comes from, thicker the nearer it is; straight below, under the hero. Red when it has struck.</summary>
+    void DrawBelow(Block b)
+    {
+        var q = S.Below; if (S.Foot != null) return; float seen = Mathf.Max(q.On, q.Bite), w = b.Size.X, h = b.Size.Y; if (seen > 0.01f)
+        {
+            float near = Mathf.Clamp(q.Near, 0, 1), half = 0.16f + 0.3f * near + 0.05f * q.Pulse, thick = 9 + 25 * near + 9 * q.Pulse; Vector2 mid = new(w / 2, 0.46f * h), axes = new(0.32f * w, 0.29f * h); float at = q.Angle; if (q.Under || q.Bite > 0) { mid = new(w / 2, q.Y * h); axes = new(0.11f * w, 0.075f * h); at = Mathf.Pi / 2; half = 1.05f; thick = Mathf.Min(thick, 0.045f * h + 6); }
+            var red = new Color("ff3b2e"); var body = new Color(0.01f, 0.03f, 0.045f, 0.8f * seen).Lerp(new Color(0.55f, 0.03f, 0.02f, 0.88f * seen), q.Bite); var rim = new Color(UiStyle.Bone, 0.5f * seen).Lerp(new Color(q.Bite > 0 ? red : UiStyle.Amber, 0.95f * seen), Mathf.Max(q.Bite, q.Soon ? 0.6f + 0.4f * q.Pulse : 0));
+            const int n = 28; var fill = new Vector2[2 * n]; var edge = new Vector2[n]; for (int i = 0; i < n; i++) { float u = i / (n - 1f) * 2 - 1, a = at + u * half, t = thick * Mathf.Sqrt(Mathf.Max(0.02f, 1 - u * u)); var d = Vector2.FromAngle(a); var p = mid + d * axes; fill[i] = p + d * t; fill[2 * n - 1 - i] = p; edge[i] = p; } b.DrawColoredPolygon(fill, body); b.DrawPolyline(edge, rim, 2.5f, true);
+            var c = mid + Vector2.FromAngle(at) * (axes + Vector2.One * (0.5f * thick)); float s = 8 + 9 * near; if (q.Under || q.Bite > 0) s = 11; var ink = new Color(Colors.White, seen);
+            if (q.Fin) b.DrawColoredPolygon(new[] { c + new Vector2(-s, 0.55f * s), c + new Vector2(-0.45f * s, -0.25f * s), c + new Vector2(0.45f * s, -0.8f * s), c + new Vector2(0.4f * s, -0.1f * s), c + new Vector2(0.8f * s, 0.55f * s) }, ink); else foreach (float y in new[] { -1f, 1f }) { b.DrawColoredPolygon(new[] { c + new Vector2(-s, y * 0.8f * s), c + new Vector2(s, y * 0.8f * s), c + new Vector2(s, y * 0.5f * s), c + new Vector2(-s, y * 0.5f * s) }, ink); for (int i = -1; i <= 1; i++) b.DrawColoredPolygon(new[] { c + new Vector2(0.62f * i * s - 0.3f * s, y * 0.5f * s), c + new Vector2(0.62f * i * s + 0.3f * s, y * 0.5f * s), c + new Vector2(0.62f * i * s, y * 0.02f * s) }, ink); }
+        }
+        if (q.Told) b.Say("Something has you from below", w / 2, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225), 22, 900, new Color("ffb3a6"), 0, 0.75f);
     }
     // ------------------------------------------------------------------ a person on foot
     static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Leap"), ("run", "Sprint"), ("dive", "Crouch") };
