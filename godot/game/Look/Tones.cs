@@ -34,6 +34,6 @@ public struct Tone
     {
         if (dark <= 0) return this; var t = this; var g = new Vector3(.95f, 1f, 1.05f); float d = dark, n = Night;
         t.Top = Grey(Top, .9f * d, 1 - .45f * d * (1 - n), g); t.Hor = Grey(Hor, .85f * d, 1 - .55f * d * (1 - n), g); t.Away = Grey(Away, .85f * d, 1 - .45f * d * (1 - n), g); t.Mid = Mid * (1 - d); t.Sun = Grey(Sun, .7f * d, 1, g);
-        t.Lit = Grey(Lit, .85f * d, 1 - .72f * d, g); t.Shade = Grey(Shade, .85f * d, 1 - .35f * d * (1 - n), g); t.Power = Power * (1 - .94f * d); t.Ambient = Ambient * (1 + (.35f + .9f * n) * d); float storm = Mathf.SmoothStep(.75f, 1, d) * (1 - n); t.Exposure = Exposure * (1 + (.22f * d - .14f * storm) * (1 - n)); t.Shade *= 1 - .35f * storm; t.Top *= 1 - .30f * storm;   /* a storm at noon is a dark day, with lighter seams between the clouds */ return t;
+        t.Lit = Grey(Lit, .85f * d, 1 - .72f * d, g); t.Shade = Grey(Shade, .85f * d, 1 - .35f * d * (1 - n), g); t.Power = Power * (1 - .94f * d); t.Ambient = Ambient * (1 + (.35f + .9f * n) * d); float storm = Mathf.SmoothStep(.75f, 1, d) * (1 - n); t.Exposure = Exposure * (1 + (.70f * d - .62f * storm) * (1 - n)) /* rain by day is grey, not dusk */; t.Shade *= 1 - .35f * storm; t.Top *= 1 - .30f * storm;   /* a storm at noon is a dark day, with lighter seams between the clouds */ return t;
     }
 }

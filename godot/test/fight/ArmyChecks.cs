@@ -16,6 +16,10 @@ static class ArmyChecks
 
     public static void Run(Action<string, bool, string> Check)
     {
+        {   // the heat ray along the boulevard: the cars in it go up, each once, those beside it do not, and without a ray none does
+            (int bursts, int cars, int far, bool same) Burn(bool fire) { var w = new World(7); Populate.Town(w); var b = new Brawl(); w.Systems.Add(b); w.Fights = b; var m = w.Add(new Monster(Species.Deepmaw, 0, 60, 8, 0)); b.Enter(m, Skill.Of(Level.Normal), false); m.Powers.SetLevel(Power.Ray, 3); var c = w.Crowd; var seen = new System.Collections.Generic.HashSet<int>(); int n = 0, far = 0; for (int i = 0; i < 60 * 12; i++) { b[0].Heat = 1; m.X = 0; m.Z = 60; m.In = default; m.In.Breath = fire; m.In.AimYaw = 0.12f * MathF.Sin(w.Time); m.In.AimPitch = -0.16f; w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Boom && e.Target >= c.CarFood[0] && e.Target < c.CarFood[0] + c.Cars) { n++; seen.Add(e.Target); if (MathF.Abs(e.X) > 45) far++; } w.Events.Clear(); } return (n, seen.Count, far, n == seen.Count); }
+            var hot = Burn(true); var cold = Burn(false); Check("ray: cars that it touches go up in flames, once each", hot.bursts > 2 && hot.same && hot.far == 0 && cold.bursts == 0, $"{hot.bursts} bursts of {hot.cars} cars in 12 s, {hot.far} of them beside the ray; without it {cold.bursts}");
+        }
         { var s = new Stage(1, 1.5f).Run(60); Check("army: nobody comes for a small one", s.A.Units.All(u => !u.Live) && s.A.Fired == 0, ""); }
         { var s = new Stage(1, 4).Run(60); Check("army: at R 4 patrols and one unarmed helicopter, no shot", s.Of(Unit.Patrol) > 0 && s.Of(Unit.Eye) == 1 && s.Of(Unit.Tank) == 0 && s.A.Fired == 0 && s.Seen(EventKind.Siren) == 0, $"{s.Of(Unit.Patrol)} patrols"); }
         {

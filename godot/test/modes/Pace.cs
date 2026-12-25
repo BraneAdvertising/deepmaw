@@ -35,11 +35,16 @@ static class Pace
     public static Leg[] Run(uint seed, float skill, float from, float to, int legs, float minutes = 30, Level level = Level.Normal)
     {
         var s = Setup.Free(seed, 2, level); var w = new World(new MatchSetup { Seed = seed, Rules = s }); Populate.Town(w); w.Isles = new Isles(w, s.Far); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var h = g.Hero; h.Frenzy = new Frenzy(); var p = skill < 0 ? null : new Pilot(g, skill, seed); var human = skill < 0 ? new HumanPilot(g, seed) { Sign = new Lead() } : null;
-        var o = new Leg[legs]; int k = -1, had = 0, kills = 0, falls = 0; var on = new float[4]; var off = new float[] { -99, -99, -99, -99 }; float t0 = 0, last = 0, seen = 0, mass = h.Mass, base_ = h.Mass; var near = new int[16384]; Leg l = new();
+        var o = new Leg[legs]; int k = -1, had = 0, kills = 0, falls = 0; bool lit = false; float signX = 0, signZ = 0, cameX = 0, cameZ = 0, came = 0, grown = 0; var on = new float[4]; var off = new float[] { -99, -99, -99, -99 }; float t0 = 0, last = 0, seen = 0, mass = h.Mass, base_ = h.Mass; var near = new int[16384]; Leg l = new();
         while (g.Ending == Ending.None && w.Time < 60 * minutes && k < legs)
         {
             p?.Step(w); human?.Step(w); w.Step(); w.Events.Clear(); if (h.Eaten != had) { had = h.Eaten; last = w.Time; } l.Hungry = MathF.Max(l.Hungry, w.Time - last); if (h.Stomach > 0.02f * h.Mass) l.Full += World.Dt;
             for (int q = 0; q < g.Minds.Count; q++) { var m = g.Minds[q]; if (m.M.Alive && m.Prey == 0 && (m.M.X - h.X) * (m.M.X - h.X) + (m.M.Z - h.Z) * (m.M.Z - h.Z) < 196 * h.R * h.R) { if (w.Time - off[q] > 6) on[q] = w.Time; off[q] = w.Time; l.Clinch = MathF.Max(l.Clinch, w.Time - on[q]); if (h.R < 50) l.Early = MathF.Max(l.Early, w.Time - on[q]); } }
+            if (human?.Sign is { } sg)   /* the sign goes out within 8 sizes of the place: does the player eat there, or turn round and swim away? */
+            {
+                float ex = signX - h.X, ez = signZ - h.Z, d2 = ex * ex + ez * ez; if (!sg.On && lit && h.R >= 60 && d2 < 64 * h.R * h.R) { came = w.Time; grown = h.Mass + h.Stomach; cameX = signX; cameZ = signZ; System.Threading.Interlocked.Increment(ref Came); } lit = sg.On; if (lit) { signX = sg.X; signZ = sg.Z; }
+                if (came > 0) { float cx = cameX - h.X, cz = cameZ - h.Z; if (h.Mass + h.Stomach > 1.08f * grown) came = 0; else if (cx * cx + cz * cz > 100 * h.R * h.R || w.Time > came + 20) { came = 0; System.Threading.Interlocked.Increment(ref Turned); } }
+            }
             if (h.Mass < mass) l.Lost += (mass - h.Mass) / base_; mass = h.Mass; if (human != null) l.Doing[(int)human.Now] += World.Dt; foreach (var q in g.Minds) if (q.M.Alive && (q.M.X - h.X) * (q.M.X - h.X) + (q.M.Z - h.Z) * (q.M.Z - h.Z) < 196 * h.R * h.R) { l.Wishes[(int)q.Wish] += World.Dt; if (q.Prey == 0) l.After += World.Dt; else { float dx = q.M.X - h.X, dz = q.M.Z - h.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if ((h.In.MoveX * dx + h.In.MoveZ * dz) / d > 0.85f) l.Hunted += World.Dt; } }
             if (w.Tick % 30 == 0) { if (InSight(w, h, near)) seen = w.Time; l.Blind = MathF.Max(l.Blind, w.Time - seen); foreach (var q in g.Minds) if (q.M.Alive && (q.M.X - h.X) * (q.M.X - h.X) + (q.M.Z - h.Z) * (q.M.Z - h.Z) < 200 * h.R * h.R) { l.Near += 0.5f; break; } }
             if (g.Kills[0] != kills) { kills = g.Kills[0]; l.Rival = true; } if (g.Falls[0] != falls) { falls = g.Falls[0]; l.Fell = true; l.Falls++; }
@@ -117,6 +122,8 @@ static class Pace
             check("a giant walks out of a far town whose block is broken, with whole ones beside it", tried > 5 && stuck == 0, $"stuck in {stuck} of {tried} {at}");
         }
     }
+    /// <summary>How often the sign had led to a place, and how often the player left it without a meal.</summary>
+    public static int Came, Turned;
     /// <summary>Where a sign of Find stands, is there a meal? How far (in R) from the sign the nearest mouthful of 0.15 R and more lies, for sizes at sea.</summary>
     public static (float share, float far, int n) Signs(bool print)
     {
@@ -138,6 +145,7 @@ static class Pace
         var b = new StringBuilder(); int slow = 0, runs = 0; for (int k = 0; k < legs; k++) for (int i = 0; i < n; i++) if (all[i][k] is { } q) { runs++; float a = MathF.Pow(2, k), t = q.Seconds / WebSeconds(a, MathF.Min(50000, 2 * a)); if (t < 2 || !q.Contest) continue; slow++; b.Append($"\n   seed {i + 1} R {a}: {q.Seconds:F0} s, {t:F1} times{(q.Stuck ? " STUCK" : "")}; {Tell(q)}"); }
         for (int i = 0; i < n; i++) if (died[i].l is { } q) b.Append($"\n   seed {i + 1} SWALLOWED at R {MathF.Pow(2, died[i].k)} by one {q.End:F2} times its size after {q.Seconds:F0} s; {Tell(q)}");
         b.Append($"\n   below R 50: longest {all.Max(q => q.Max(l => l?.Early ?? 0)):F0} s"); var c = all.SelectMany(q => q.Where(l => l != null).Select(l => l.Clinch)).Where(x => x > 5).OrderByDescending(x => x).ToList(); b.Append($"\n   one rival on the player without a break of 6 s: longest {c.FirstOrDefault():F0} s, over 45 s in {c.Count(x => x > 45)} doublings, over 60 s in {c.Count(x => x > 60)}, over 90 s in {c.Count(x => x > 90)}, of {runs}");
+        b.Append($"\n   the sign led to a place {Came} times from R 60 on, {Turned} times the player left without a meal ({100f * Turned / Math.Max(1, Came):F0} %)");
         return $"{(skill < 0 ? "newcomer" : $"player {skill}")}, {level}, {n} climbs: {slow} of {runs} doublings with a rival over twice the web's time, longest {all.SelectMany((q, i) => q.Select((l, k) => l is { Contest: true } ? l.Seconds / WebSeconds(MathF.Pow(2, k), MathF.Min(50000, MathF.Pow(2, k + 1))) : 0)).Max():F1} times; swallowed {died.Count(x => x.l != null)}; in the slow ones a rival was after the player {all.SelectMany((q, i) => q.Select((l, k) => (l, k))).Where(x => x.l is { Contest: true } && x.l.Seconds > 2 * WebSeconds(MathF.Pow(2, x.k), MathF.Min(50000, MathF.Pow(2, x.k + 1)))).Sum(x => x.l.After):F0} s, the player after one that was not {all.SelectMany((q, i) => q.Select((l, k) => (l, k))).Where(x => x.l is { Contest: true } && x.l.Seconds > 2 * WebSeconds(MathF.Pow(2, x.k), MathF.Min(50000, MathF.Pow(2, x.k + 1)))).Sum(x => x.l.Hunted):F0} s of {all.SelectMany((q, i) => q.Select((l, k) => (l, k))).Where(x => x.l is { Contest: true } && x.l.Seconds > 2 * WebSeconds(MathF.Pow(2, x.k), MathF.Min(50000, MathF.Pow(2, x.k + 1)))).Sum(x => x.l.Seconds):F0} s{b}";
         static string Tell(Leg q) => $"rival near: {string.Join(" ", Enum.GetValues<Wish>().Where(x => q.Wishes[(int)x] > 2).Select(x => $"{x} {q.Wishes[(int)x]:F0}"))}; player: {string.Join(" ", Enum.GetValues<HumanPilot.Doing>().Where(x => q.Doing[(int)x] > 3).Select(x => $"{x} {q.Doing[(int)x]:F0}"))}; a rival after the player {q.After:F0} s, the player after one that is not {q.Hunted:F0} s; lost {q.Lost:F2} of its flesh, falls {q.Falls}{(q.Rival ? ", ate one" : "")}";
     }
