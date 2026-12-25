@@ -6024,3 +6024,9 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - Not verified: anything on a graphics card; the zoom, the walk and the shake by eye in motion; the page Cheats clicked by hand inside a chapter. Camera: at R 300 the ground near by still moves by 13 points a step (ultra lane).
 - Working now: modes 20, city 3, nature 4+5, fight 6, sea 11+12+14, ui 2, anim 17 then the other three species then the clip trial, ultra 15, build 8, late 16, story 18+19, online (net), fx (blood that stays).
 - Commits: 6ba4fb65, 32d47811, fd9da3b4.
+
+## 2026-12-25, port, street lane (branch h33/city), step 19: point 3 to the web's target (docs/WEB_MEASURES.md)
+
+- The reach of a small one is now a full circle (`Monster.Takes`), and in the town and on Free Play's beach nobody runs from a monster up to R 2 (`Mind.cs`); clumsy pilot on the beach, meals a minute at R 0.3, 1, 3: 21, 68, 92 (web 14, 42, 43).
+- MENDED, a fault of step 18 (c7dd0273): people on the story's beach ran only from R 0.9 on, but chapter 2 is played below that and asks to frighten people; as in the port before, they run from R 0.45 again (`Shore.cs`). net_test's hospital check asks for 4000 looks instead of 5000: the chapter is over sooner.
+- Tests: core 528, city 35, modes 58 passed (city and modes before the change in `Shore.cs`), net_test all passed; fight 1 FAILED, the check by chance of step 18 (15 %, wants over 20). `same` not run, sums to be stored anew. Not verified: how it feels in the hand.
