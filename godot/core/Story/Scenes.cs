@@ -41,7 +41,7 @@ public static class Scenes
     }
 
     /// <summary>The place first, two or three shots with the narrator's opening lines spread over them; then the hero's own card: what happened since, how this chapter is played.</summary>
-    public static Scene Opening(Progress.Chapter c, Voice v, string since, string tip)
+    public static Scene Opening(Progress.Chapter c, Voice v, string since, string tip, string more = null)
     {
         var shots = new List<Shot>(); var o = Of(c.Id);
         if (o.Length > 0)
@@ -52,7 +52,7 @@ public static class Scenes
                 shots.Add(new(MathF.Max(o[i].Least, r.T), o[i].From, o[i].To, r.Done) { Slow = 0.6f });
             }
         }
-        var card = new Row(v, 0.4f); card.Do(CueKind.Rise).Do(CueKind.Fade, 0, 0.3f); if (o.Length == 0 && c.N > 1) card.Card(c.Title, $"CHAPTER {c.N}", 2.6f, 2.2f); if (since.Length > 0) card.Say(since, 0.25f); card.Say(tip, 0.1f);
+        var card = new Row(v, 0.4f); card.Do(CueKind.Rise).Do(CueKind.Fade, 0, 0.3f); if (o.Length == 0 && c.N > 1) card.Card(c.Title, $"CHAPTER {c.N}", 2.6f, 2.2f); if (since.Length > 0) card.Say(since, 0.25f); if (more != null) card.Say(more, 0.25f); card.Say(tip, 0.1f);
         bool small = c.N == 1;   /* a hatchling is filmed along the beach: looking out to sea the lens would stand below the crests */
         shots.Add(new(card.T, small ? Hero(1.3f, 8.4f, 2.2f, 1.2f, 44) : Hero(0.9f, 8.4f, 2.1f, 1.25f, 44), small ? Hero(1.05f, 6.8f, 1.9f, 1.25f, 44) : Hero(0.4f, 6.6f, 1.7f, 1.3f, 44), card.Done) { Slow = 0.6f }); return new("opening", shots.ToArray()) { SkipTo = shots.Count - 1 };
     }

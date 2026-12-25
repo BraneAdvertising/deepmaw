@@ -61,7 +61,7 @@ public sealed class Abyss : ISystem
     public void Step(World _, float dt)
     {
         Proto.In = default; int all = Swimmers; if (life.Safe) { for (int i = 0; i < all; i++) At(i).Was = At(i).M.Eaten; return; } if (t == 0) Said?.Invoke(Sonar.Begin); t += dt;
-        for (int i = 0; i < all; i++) { var s = At(i); s.M.GrowthMul = Dry(s.M) ? Ashore : AtSea; } for (int i = 0; i < all; i++) Ambush(At(i), dt); for (int i = 0; i < all; i++) Ram(At(i), dt);
+        Proto.Haul = 0; for (int i = 0; i < all; i++) { var s = At(i); s.M.Haul = 0; s.M.GrowthMul = Dry(s.M) ? Ashore : AtSea; } for (int i = 0; i < all; i++) Ambush(At(i), dt); for (int i = 0; i < all; i++) Ram(At(i), dt);
         if ((refill -= dt) <= 0) { refill = 5; Boats.RemoveAll(f => !w.Food.Alive[f]); foreach (var (k, n) in Fleet) { int have = 0; foreach (int f in Boats) if (Kind(w.Food.Kind[f]) == k) have++; if (have < n) { Put(k, false); break; } } }
         if ((talk -= dt) <= 0) { talk = 21; Said?.Invoke(MathF.Max(hero.R, all > 1 ? second.M.R : 0) > 27 ? Sonar.Growing : Mood == Hunting.Search ? Sonar.Reef : Proto.Wade > 0.3f ? Sonar.Wading : Sonar.Sweep); }
         Hunt(dt);
