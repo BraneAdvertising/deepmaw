@@ -32,7 +32,7 @@ static class JoinChecks
         foreach (var sp in Enum.GetValues<Species>())
         {
             var small = Lands(root, sp, 2); var big = Lands(root, sp, 100); Check($"joins: {sp.ToString().ToUpper()} lands heavier and slower the larger it is", big.dip > 1.4f * small.dip && big.at > 4 * small.at, $"R 2 goes down {small.dip:F2} R, lowest after {small.at:F2} s; R 100 {big.dip:F2} R, {big.at:F2} s");
-            if (sp is Species.Deepmaw or Species.Ferrox) { float a = Hangs(root, sp, 4, 1.05f), b = Hangs(root, sp, 4, 2.1f), c = Hangs(root, sp, 1, 1.05f); Check($"joins: {sp.ToString().ToUpper()} does not hang in the air when it starts off to one side", MathF.Max(a, MathF.Max(b, c)) < 0.4f, $"no foot down for {a:F2} s at R 4 and 60 degrees, {b:F2} s at 120, {c:F2} s at R 1"); }
+            if (sp is Species.Deepmaw or Species.Ferrox) { float a = Hangs(root, sp, 4, 1.05f), b = Hangs(root, sp, 4, 2.1f), c = Hangs(root, sp, 1, 1.05f); float d = MathF.Max(Hangs(root, sp, 4, MathF.PI - 0.001f), Hangs(root, sp, 4, 0.001f - MathF.PI)); Check($"joins: {sp.ToString().ToUpper()} does not hang in the air when it starts off to one side", MathF.Max(MathF.Max(a, d), MathF.Max(b, c)) < 0.36f, $"no foot down for {a:F2} s at R 4 and 60 degrees, {b:F2} s at 120, {d:F2} s at a half turn either way, {c:F2} s at R 1"); }
         }
     }
     /// <summary>Seconds without a foot on the ground, the longest stretch, of a start that goes off to one side.</summary>
