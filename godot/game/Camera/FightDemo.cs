@@ -37,6 +37,7 @@ public partial class FightDemo : Node3D
     }
     void Order()
     {
+        if (act == "blow" && list[row].EndsWith(":2") && va?.Mover != null) va.Mover.Strokes = 2;   /* ":2": the blow with both fists */
         var f = b[0]; var g = b[1]; switch (act)
         {
             case "sweep": a.In.Sweep = true; break; case "dash": a.In.Dash = true; break; case "stomp": a.In.Stomp = true; break; case "throw": f.Chomps = Tuning.ThrowEvery - 1; a.In.Bite = true; break; case "quick": g.NoHold = 1; a.In.Bite = true; break;
