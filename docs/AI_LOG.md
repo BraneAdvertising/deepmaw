@@ -6881,3 +6881,10 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 - **Tests:** build 0 errors; godot/test 731 passed, 0 failed; fight `army` 54 PASS, no FAIL. The rules' sums (`scale`, `same`) change and were not run.
 - **Not verified:** Easy and Hard, the other chapters, net tests, online for two, the feeling in the hand.
 - **Added to part 1:** the play lane's side view (play9/house20_100.jpg) filmed with the old four files and with the new ones, same places and moments: `docs/art/port/sea_runoff_side.jpg` (R 20 before, after; R 100 before, after). The tufts above back and tail are in every old row and in no new one at R 100; at R 20 a few faint streaks are still seen above the back in the first picture, while he is in the water. No code changed.
+
+## 2026-12-25, sea lane (h33/sea): the run-off on the other three and on Low
+
+- **Looked at**, R 20, day, from the side, high level unless said: GORMAUL (fur), SKRITCH, FERROX (plates), DEEPMAW on Low: `docs/art/port/sea_runoff_all.jpg` (one row each, in this order). Water falls from chin, belly, arms and tail; no tufts fixed to a back, no white bands on fur or plates.
+- **Mended** (`game/Fx/FxWet.cs`): the falling water took over the body's way over the ground only, so it lagged above whoever fell back into the sea; now the way up and down too, and 0.85 of the body's gravity instead of 0.6. The faint streaks in the first picture of each row are weaker for it, not gone (most seen on SKRITCH).
+- **Tests:** build 0 errors, eight films without an error. godot/test not run: nothing under core/ changed.
+- **Not verified:** R 100 again with the new gravity; at night; the three others on Low; a real graphics card.
