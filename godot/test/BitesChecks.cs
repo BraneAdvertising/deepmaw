@@ -23,6 +23,11 @@ static class BitesChecks
 
         var v = Make(); for (int i = 0; i < f.Count && i < v.Food.Count; i++) if (!f.Alive[i] && Bites.Is(f.Kind[i])) v.Food.Remove(i); v.Step(); int other = 0; for (int i = 0; i < 4000; i++) { float x = big.X + r.Range(-1.3f, 1.3f) * big.R0, z = big.Z + r.Range(-1.3f, 1.3f) * big.R0; if (v.Island.HeightAt(x, z) != w.Island.HeightAt(x, z)) other++; }
         Check("continents: a guest who is told only which things are gone has the same land", other == 0, $"{other} of 4000 places differ");
+        {   /* outgrown: the rules forget the Earth, the picture may not */
+            var q = Make(); var o = q.Isles.All.Where(b => b.Bites != null).OrderByDescending(b => b.R0).First(); for (int i = 0; i < 40; i++) q.Food.Remove(o.Bites.Food[i]); q.Step(); q.Add(new Monster(Species.Deepmaw, 300, 0, 4e6f) { IsPlayer = true }); q.Step(); q.Step(); var all = q.Isles.All.Where(b => b.Bites != null).ToArray(); int there = all.Count(b => q.Isles.There(b.Food)), pits = Enumerable.Range(0, o.Bites.Food.Count).Count(i => !o.Bites.There(i));
+            var c = q.Isles.Patches.First(k => k.City && all.Any(b => b.Patches.Contains(q.Isles.Patches.IndexOf(k)))); var on = all.First(b => b.Patches.Contains(q.Isles.Patches.IndexOf(c))); Check("continents: from outside the Earth a city still stands on its land", q.Island.HeightAt(c.X, c.Z) < -1e9f && MathF.Abs(Isles.Ground(on, c.X - on.X, c.Z - on.Z) - c.Y) < 1, $"{Isles.Ground(on, c.X - on.X, c.Z - on.Z):F0} m, the city {c.Y:F0} m");
+            Check("continents: whoever starts larger than the Earth, or has just outgrown it, sees its lands and what was bitten off", q.Isles.Skies.Out && there == all.Length && pits == 40 && !q.Food.Alive[o.Food], $"{there} of {all.Length} lands, {pits} of 40 bites");
+        }
         foreach (int e in big.Bites.Food) f.Remove(e); w.Step(); Check("continents: with its last piece the land is no more", !w.Isles.There(big.Food) && w.Island.HeightAt(big.X, big.Z) < 0, "");
     }
 }

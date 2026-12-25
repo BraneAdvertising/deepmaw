@@ -37,6 +37,7 @@ if (mode == "keys") { string e = Space.Keys(out string t); Console.WriteLine($"{
 if (mode == "space") { var o = new string[n]; Parallel.For(0, n, i => o[i] = Space.Run((uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f)); Console.WriteLine(Space.Census(1) + "\n" + string.Join("\n", o)); return 0; }
 if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "signs") { Pace.Signs(true); return 0; }
+if (mode == "rivals") { Console.WriteLine(Pace.Rivals(n, args.Length > 2 && args[2] != "human" ? float.Parse(args[2]) : -1, args.Length > 3 ? Enum.Parse<Level>(args[3], true) : Level.Normal)); return 0; }
 if (mode == "food") { Console.WriteLine(Pace.Census((uint)n)); return 0; }
 if (mode == "pace") { Console.WriteLine(Pace.Table(n, args.Length > 2 && args[2] != "human" ? float.Parse(args[2]) : -1, args.Length > 3 ? float.Parse(args[3]) : 1, args.Length > 4 ? float.Parse(args[4]) : 1.2e6f, out _, out _)); return 0; }
 if (mode == "climbs") Console.WriteLine(Climb.All(n, args.Length > 2 ? args[2] == "human" ? -1 : float.Parse(args[2]) : 0.3f, 60, args.Length > 3 ? Enum.Parse<Level>(args[3], true) : Level.Normal));
@@ -63,7 +64,7 @@ int bad = 0; if (mode == "")
     }
     {   // FEEDBACK36 no. 20: whoever is eaten is gone, so a rival has to be able to get away
         var s = Setup.Free(8, 1); s.StartR = 14; s.Truce = 0; s.Army = s.Hunters = s.Events = false; var w = new World(8); Scatter.Fill(w); w.Isles = new Isles(w, true); var g = w.Match = new Match(w, s, new Brawl(), new BlockTown(w.Island)); var h = g.Hero; var m = g.Minds[0].M; h.Mass = Growth.MassOf(22); h.R = h.PrevR = h.PeakR = 22; m.X = m.PrevX = h.X * 0.6f; m.Z = m.PrevZ = h.Z * 0.6f; float d0 = MathF.Sqrt((m.X - h.X) * (m.X - h.X) + (m.Z - h.Z) * (m.Z - h.Z)), far = 0;
-        for (int i = 0; i < 60 * 14; i++) { Forage.Head(h, m.X, m.Z); h.In.Run = true; w.Step(); w.Events.Clear(); far = MathF.Max(far, MathF.Sqrt((m.X - h.X) * (m.X - h.X) + (m.Z - h.Z) * (m.Z - h.Z))); } Check("a rival chased by somebody who can swallow it gets away the first time", m.Alive && far > d0 + 100, $"{d0:F0} m apart, then {far:F0} m, alive {m.Alive}");
+        for (int i = 0; i < 60 * 14; i++) { Forage.Head(h, m.X, m.Z); h.In.Run = true; w.Step(); w.Events.Clear(); far = MathF.Max(far, MathF.Sqrt((m.X - h.X) * (m.X - h.X) + (m.Z - h.Z) * (m.Z - h.Z))); } Check("a rival chased by somebody who can swallow it gets away the first time", m.Alive && far > d0 + 80 /* its burst takes 8 s now, not 12 */, $"{d0:F0} m apart, then {far:F0} m, alive {m.Alive}");
     }
     {   // the options of Free Play's menu
         float Grown(float speed, bool events) { var s = Setup.Free(4, 0); s.StartR = 1.1f; s.Growth = speed; s.Events = events; s.Army = s.Hunters = false; var w = new World(4); Scatter.Fill(w); w.Isles = new Isles(w, true); var g = w.Match = new Match(w, s, new Brawl(), new BlockTown(w.Island)); for (int i = 0; i < 5; i++) w.Step(); g.Hero.Stomach = 3 * g.Hero.Mass; float m0 = g.Hero.Mass; w.Step(); return g.Hero.Mass / m0 - 1; }

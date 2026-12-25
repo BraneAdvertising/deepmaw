@@ -90,7 +90,7 @@ public partial class KaijuView : Node3D
         mv.Droop = sulk; round.Flat = ground; round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); mv.Rolls = round.Rolls; mv.Update(who, round, nx, ny, nz, who.PrevYaw + Num.AngDiff(who.PrevYaw, who.Yaw) * blend, r, dt, Fighter); if (enter != null && mv.Landed != 0) Trod?.Invoke(m, new Vector3(nx, ny, nz));
         float left = Left(out var mouth); if (mv.Carried > 0) { left = 1; mouth = null; } var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
         plain = new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left); if (mv.Carried > 0) { var (q, p) = (mv.CarryTurn, mv.CarryAt); plain = new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)).Scaled(Vector3.One * r); root = new Vector3(p.X, p.Y, p.Z); } placed = root; Stand(); if (foot == null) AddChild(foot = new FootShade(m)); foot.Follow(new Vector3(nx, ny, nz), mv.Yaw, FootShade.Need > 0 ? ground.HeightAt(nx, nz, ny + 0.2f * r) : ny);
-        var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
+        var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); Throat(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }
         if (mv.Shrunk != null || it.Down) { it.Down = mv.Shrunk != null; for (int i = 0; i < turn.Length; i++) body.SetBonePoseScale(i, Vector3.One * (mv.Shrunk?[i] ?? 1)); }   /* going down a throat (core/Body/Mover.Swallow.cs) */
@@ -102,7 +102,7 @@ public partial class KaijuView : Node3D
     /// <summary>In the jaws of somebody it gets less and less (fight lane, core/Combat/Finishers.cs).</summary>
     float Left(out Vector3? mouth)
     {
-        mouth = null; if (Fighter is { Holder: >= 0 } f) foreach (var o in live) if (o.m.Id == f.Holder && o.Fighter != null && o.Fighter.Victim == m.Id) { if (o.Fighter.Finish is Finish.None or Finish.Gulp or Finish.Smash && o.Mover != null) { var q = o.Mover.MouthAt; mouth = new Vector3(q.X, q.Y, q.Z); } return Brawl.Left(o.Fighter); } return 1;
+        mouth = null; if (Fighter is { Holder: >= 0 } f) foreach (var o in live) if (o.m.Id == f.Holder && o.Fighter != null && o.Fighter.Victim == m.Id) { if (o.Fighter.Finish is Finish.None or Finish.Gulp or Finish.Smash && o.Mover != null) { var q = o.Mover.MouthAt; mouth = new Vector3(q.X, q.Y, q.Z); } return o.Fighter.Finish is Finish.Gnaw or Finish.Harvest ? 1 /* it loses parts, it does not shrink: Mover.Meals.cs */ : Brawl.Left(o.Fighter); } return 1;
     }
     Vector3 placed; float owed, lastX, lastY, lastZ, seen; int skipped, posed = -1; public static bool Saving = Main.Arg("everypose") == null; /// <summary>For measuring: how many poses were worked out.</summary>
     public static long Posed;
@@ -137,6 +137,13 @@ public partial class KaijuView : Node3D
         bool on = mv.Wobble > 0.001f && level == 0; if (!on && !soft) return; soft = on; for (int i = 0; i < Mover.Softs; i++) { var a = mv.SoftAt[i]; var y = mv.SoftBy[i]; var z = mv.SoftLate[i]; softAt[i] = new(a.X, a.Y, a.Z, a.W); softBy[i] = new(y.X, y.Y, y.Z, y.W); softLate[i] = new(z.X, z.Y, z.Z, z.W); }
         using Variant at = softAt, by = softBy, late = softLate; /* wrapped once for all materials and let go at once: left to the finalizers these were nine tenths of all handles of a match */
         void Give(ShaderMaterial h) { h.SetShaderParameter(Names.Of("fleshy"), on ? 1f : 0f); if (!on) return; h.SetShaderParameter(Names.Of("flesh_at"), at); h.SetShaderParameter(Names.Of("flesh_by"), by); h.SetShaderParameter(Names.Of("flesh_late"), late); } foreach (var h in b.Hides) Give(h); if (b.Plain.TryGetValue("fur", out var fur)) Give(fur);
+    }
+    bool cut, swells;
+    /// <summary>Cut off at the lips of the one that swallows it; the swelling in the throat of the one that swallows (shaders/kaiju_swallow.gdshaderinc).</summary>
+    void Throat(Body b, Mover mv)
+    {
+        bool c = mv.Lips.W > 0, s = mv.Lump.W > 0; if (!c && !cut && !s && !swells) return; bool lips = c || cut, lump = s || swells; cut = c; swells = s; var l = new Vector4(mv.Lips.X, mv.Lips.Y, mv.Lips.Z, mv.Lips.W); var i = new Vector3(mv.Into.X, mv.Into.Y, mv.Into.Z); var u = new Vector4(mv.Lump.X, mv.Lump.Y, mv.Lump.Z, mv.Lump.W);
+        void Give(ShaderMaterial h) { if (lips) { h.SetShaderParameter(Names.Of("lips"), l); h.SetShaderParameter(Names.Of("into"), i); } if (lump) h.SetShaderParameter(Names.Of("lump"), u); } foreach (var h in b.Hides) Give(h); foreach (var h in b.Plain.Values) Give(h); if (b.Pack.Shade != null) Give(b.Pack.Shade);
     }
     int level; FerroxJets jets;
     /// <summary>What is torn off is drawn in to a stump; it grows out again from there.</summary>

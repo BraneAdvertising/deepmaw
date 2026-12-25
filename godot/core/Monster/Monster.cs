@@ -49,7 +49,8 @@ public sealed partial class Monster
     public float MaxFood => Growth.EatMax * R;
     /// <summary>The largest thing it ate in the last moment, for the picture: what, where it stood. Meals counts them.</summary>
     public struct Meal { public int Food; public byte Kind; public float X, Y, Z, Yaw, Size, Time; } public Meal Ate; public int Meals;
-    public void Noted(World w, int e) { var f = w.Food; if (Meals > 0 && w.Time - Ate.Time < 0.1f && w.Time >= Ate.Time && f.Size[e] < Ate.Size) return; Ate = new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }; Meals++; }
+    public void Noted(in Meal a) { if (Meals > 0 && a.Time - Ate.Time < 0.1f && a.Time >= Ate.Time && a.Size < Ate.Size) return; Ate = a; Meals++; }
+    public void Noted(World w, int e) { var f = w.Food; Noted(new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }); }
     public float Speed { get { float pace = Growth.Speed(R) * Wet; if (R > 120 && R < Ladder.Stages[4].From) pace = Num.Lerp(MathF.Min(pace, GiantPace * R), pace, Afloat); return pace * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - 0.12f * Num.Clamp01(Sunk / R)); } }
     /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). Below R 0.45 as it was: the first chapter is balanced on it.</summary>
     public float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, Num.Lerp(1, 1.08f, Num.Smooth(2, 8, R)), Afloat * Num.Smooth(0.45f, 1.1f, R)); } }
@@ -149,6 +150,17 @@ public sealed partial class Monster
             int e = near[k]; if (Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue; float dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
             if (Fells(f, e)) Over(w, e, vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d, Id);
             else if (Falls(f, e) && w.Time > shookAt + 0.7f && (dx * In.MoveX + dz * In.MoveZ) / d > 0.3f && R > 0.1f * f.Fit(e)) { shookAt = w.Time; w.Emit(EventKind.Shake, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e); }
+        }
+        if (R < 1.4f /* the largest bush is a mouthful */ && !Air && v > 0.1f * R) Brush(w, vx / v, vz / v);
+    }
+    /// <summary>Bushes stop nobody. One too large for the mouth tips over from the size at which a tree does, and what lies is eaten in bites; a larger one sways as the body pushes through (web: knocked over up to 1.05 of the hero's height, swallowed up to 0.42).</summary>
+    void Brush(World w, float vx, float vz)
+    {
+        var f = w.Food; int n = f.Near(X, Z, 0.5f * R, near, 0.2f);
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (!Falls(f, e) || f.Solid(e) > 0 || f.Fit(e) <= MaxFood || MathF.Abs(f.Y[e] - Y) > 2 * R) continue; float dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > 0.5f * R + 0.6f * f.Size[e] || (dx * vx + dz * vz) / d < 0.2f) continue;
+            if (Fells(f, e)) Over(w, e, vx + 0.4f * dx / d, vz + 0.4f * dz / d, Id); else if (w.Time > shookAt + 0.7f) { shookAt = w.Time; w.Emit(EventKind.Shake, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e); }
         }
     }
     float shookAt = -9;

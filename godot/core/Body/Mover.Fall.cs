@@ -50,6 +50,24 @@ public sealed partial class Mover
         float down = MathF.Cos(MathF.Min(1, e) * MathF.PI / 2), away = MathF.Sin(MathF.PI * MathF.Min(1, e)) * 0.28f - 0.22f * Num.Smooth(0.5f, 1, e); /* out over its heels, then the legs shoot from under it: it lies about where it stood */
         return (new Vector3(at.X + fallTo.X * away, s.Hips + (MathF.Max(at.Y, s.Hips) - s.Hips) * down + 0.09f * bump + bedded * Num.Smooth(0.55f, 1, e), at.Z + fallTo.Y * away), q);
     }
+    /// <summary>Getting up is no fall backwards: it rolls onto its side, plants the arm on that side, pushes the trunk up over it, gets one leg under itself, then the other, and stands. Same start as Toppled at its end, ends in the stand.</summary>
+    (Vector3 at, Quaternion turn) Risen(Vector3 at, Quaternion stand)
+    {
+        var s = (onFace ? onBelly : onBack)[(int)Species]; float u = rising; float S(float a, float b) => Num.Smooth(a, b, u); var over = new Vector3(fallTo.Y, 0, -fallTo.X); float side = fallTo.X * (onFace ? 0 : 1), roll = onFace ? 0 : -side * 1.35f - 0.16f * fallSide * (1 - MathF.Abs(side));
+        float tilt = 1.5f - 0.22f * S(0.06f, 0.26f) - 0.58f * S(0.24f, 0.48f) - 0.70f * S(0.46f, 0.76f), turn = Num.Lerp(roll, onFace ? 0 : PropSide * 1.3f, S(0.03f, 0.27f)) * (1 - S(0.44f, 0.76f)), bow = (onFace ? 0.1f : 0.62f) * S(0.42f, 0.62f) * (1 - S(0.68f, 0.96f));
+        var q = Quaternion.CreateFromAxisAngle(Vector3.UnitX, bow) * Quaternion.CreateFromAxisAngle(over, tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, turn) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -s.Lean * (1 - S(0.05f, 0.45f))) * stand;
+        float lift = 0.45f * S(0.30f, 0.54f) + 0.55f * S(0.58f, 0.90f), away = -0.22f * (1 - S(0.3f, 0.7f)); return (new Vector3(at.X + fallTo.X * away, Num.Lerp(s.Hips, MathF.Max(at.Y, s.Hips), lift) + bedded * (1 - S(0.28f, 0.42f)), at.Z + fallTo.Y * away), q);
+    }
+    /// <summary>1: on its left arm it gets up, -1: on its right.</summary>
+    float PropSide { get { float roll = -fallTo.X * 1.35f - 0.16f * fallSide * (1 - MathF.Abs(fallTo.X)); return roll >= 0 ? 1 : -1; } }
+    bool wholly; /* it lay all the way down before it gets up */ bool Rises => Topples && Species != Species.Skritch && fallState == 2 && wholly;
+    /// <summary>How limp a limb still is: the arm that props it first, then the leg of the other side, the second leg; the arm on top is held before the breast.</summary>
+    float LimpOf(Rig.Limb l) { if (!Rises) return limp; bool prop = l.Left == PropSide > 0; float from = l.Fore ? onFace ? 0 : prop ? 0.10f : 0 : prop ? 0.40f : 0.14f; return 1 - Num.Smooth(from, from + 0.2f, rising); }
+    /// <summary>The fist that props it stands on the ground beside the shoulder, until the feet carry it.</summary>
+    float Prop(Rig.Limb l, ref Vector3 hand)
+    {
+        if (!Rises) return 0; if (l.Left != PropSide > 0 && !onFace /* from his face he pushes himself up with both */) { float o = 1 - Num.Smooth(0.5f, 0.74f, rising); if (o <= 0) return 0; int b = Rig.Chest; var front = Pose.P[b] + Vector3.Transform(new Vector3(l.Left ? 0.25f : -0.25f, C.Machine ? -0.75f : -0.5f, C.Machine ? 0.6f : 0.8f), Pose.Q[b] /* bones rest unturned */); front.Y = Math.Clamp(front.Y, 0.15f, MathF.Max(0.16f, Pose.P[b].Y + (C.Machine ? -0.25f : 0.1f))); hand = Vector3.Lerp(hand, front, o); return o; } float k = Num.Smooth(onFace ? 0 : 0.1f, onFace ? 0.14f : 0.26f, rising) * (1 - Num.Smooth(0.6f, 0.8f, rising)); if (k <= 0) return 0; float side = PropSide; var shoulder = Pose.P[l.Upper]; var to = new Vector3(shoulder.X + (onFace ? 0 : -fallTo.Y * side * 0.22f), 0, shoulder.Z + (onFace ? 0 : fallTo.X * side * 0.22f)); to.Y = Species == Species.Gormaul ? onFace ? 0.6f - 0.47f * Num.Smooth(0.1f, 0.5f, rising) /* the arm is still flat under him */ : 0.13f : 0.10f; hand = Vector3.Lerp(hand, to, k); return k;
+    }
     public float Bedded => bedded;
     float bedded; const byte Limbs4 = ArmL | ArmR | Paw | Extra;
     /// <summary>After the pose: whatever way it lies, trunk and head rest on the ground, by the points of its skin; what is found counts from the next picture on.</summary>
@@ -58,11 +76,24 @@ public sealed partial class Mover
         if (!Topples || lying < 0.5f) { bedded = 0; return; } if (Hide == null) return; float low = 9; for (int i = 0; i < hide.Count; i += 2) { int b = hide.Bone[i]; if ((kind[i] & Limbs4) != 0 || Under(b, Rig.Limbs[0].Upper) || Under(b, Rig.Limbs[1].Upper) || Rig.Tail.Length > 0 && Under(b, Rig.Tail[0])) continue; float y = Pose.P[b].Y + Vector3.Transform(hide.At[i] - Rig.At[b], Pose.Q[b]).Y; low = MathF.Min(low, y); }
         float bump = fallState == 1 && fallP >= 1 && layFor < 0.6f ? 0.25f : 1; bedded = Math.Clamp(bedded + (-0.03f - low) * (1 - MathF.Exp(-(fallP >= 1 ? 9 * bump : 14) * dt)), -0.6f, 0.8f);
     }
+    readonly Quaternion[] limbWas = new Quaternion[12]; int limbLate; /* one bit for each limb */
+    /// <summary>While it gets up no joint turns faster than it can, and hands and feet stay on the ground, not in it; goes on until the limb has caught up.</summary>
+    void Steady(Rig.Limb l, float dt)
+    {
+        if (!Topples || Species == Species.Skritch) return; int i = (l.Fore ? 2 : 0) + (l.Left ? 0 : 1), bit = 1 << i; var P = Pose; if ((Rises || (limbLate & bit) != 0) && fallState != 1)
+        {
+            float floor = (l.Fore ? 0.16f : MathF.Min(l.Home.Y, 0.3f)) * Num.Smooth(0, 0.2f, rising); if (Rises && !(l.Fore && onFace) /* that one has its place */ && P.P[l.End].Y < floor) { var at = P.P[l.End]; at.Y = floor; P.Reach(l, at, P.Q[l.End]); }
+            bool late = false; float most = (C.Machine && l.Fore && !onFace && rising is > 0 and < 0.5f ? 9 : 7) * dt; Quaternion To(Quaternion was, Quaternion now) { float a = 2 * MathF.Acos(Math.Clamp(MathF.Abs(Quaternion.Dot(was, now)), 0, 1)); if (a <= most) return now; late = true; return Quaternion.Slerp(was, now, most / a); }
+            P.Turn[l.Upper] = To(limbWas[3 * i], P.Turn[l.Upper]); P.Turn[l.Lower] = To(limbWas[3 * i + 1], P.Turn[l.Lower]); P.Turn[l.End] = To(limbWas[3 * i + 2], P.Turn[l.End]); P.Bone(l.Upper); P.Bone(l.Lower); P.Bone(l.End); limbLate = late ? limbLate | bit : limbLate & ~bit;
+            if (l.Toe >= 0) P.Bone(l.Toe);
+        }
+        else limbLate &= ~bit; limbWas[3 * i] = P.Turn[l.Upper]; limbWas[3 * i + 1] = P.Turn[l.Lower]; limbWas[3 * i + 2] = P.Turn[l.End];
+    }
     /// <summary>A limb of one that lies.</summary>
     void Sprawl(Rig.Limb l)
     {
-        var s = (onFace ? onBelly : onBack)[(int)Species]; bool first = MathF.Abs(fallTo.X) > 0.6f && !onFace ? l.Left != fallTo.X > 0 /* the arm it falls on lies along the body */ : l.Left == fallSide > 0; var a = l.Fore ? first ? s.ArmL : s.ArmR : first ? s.LegL : s.LegR; float g = l.Left ? 1 : -1, k = limp, slack = 1.6f * MathF.Sin(time * 1.3f + (l.Left ? 0 : 2)) * MathF.Sin(time * 0.61f), twitch = Species == Species.Skritch ? 7 * MathF.Pow(MathF.Max(0, MathF.Sin(time * 2.1f + (l.Fore ? 1.3f : 0) + (l.Left ? 0 : 0.8f))), 12) : 0; var P = Pose;
+        var s = (onFace ? onBelly : onBack)[(int)Species]; bool first = MathF.Abs(fallTo.X) > 0.6f && !onFace ? l.Left != fallTo.X > 0 /* the arm it falls on lies along the body */ : l.Left == fallSide > 0; var a = l.Fore ? first ? s.ArmL : s.ArmR : first ? s.LegL : s.LegR; float g = l.Left ? 1 : -1, k = LimpOf(l), slack = 1.6f * MathF.Sin(time * 1.3f + (l.Left ? 0 : 2)) * MathF.Sin(time * 0.61f), twitch = Species == Species.Skritch ? 7 * MathF.Pow(MathF.Max(0, MathF.Sin(time * 2.1f + (l.Fore ? 1.3f : 0) + (l.Left ? 0 : 0.8f))), 12) : 0; float trail = Species == Species.Skritch ? 0 : Lips.W; /* drawn in head first the arms fold back along the body */ var P = Pose;
         void To(int b, Quaternion q) { P.Turn[b] = Quaternion.Slerp(P.Turn[b], q, k); P.Bone(b); }
-        To(l.Upper, Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Lean) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, g * Rad * a[1] * (1 - 0.8f * Carried) /* going down a throat they trail together */) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -Rad * (a[0] + slack + twitch))); To(l.Lower, Quaternion.CreateFromAxisAngle(Vector3.UnitX, (l.Fore ? -Rad : Rad) * (a[2] + twitch))); To(l.End, Quaternion.CreateFromAxisAngle(Vector3.UnitX, l.Fore ? 0.2f : 0.55f));
+        To(l.Upper, Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Lean) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, g * Rad * a[1] * (1 - 0.8f * Carried) * (1 - 0.8f * trail) /* going down a throat they trail together */) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -Rad * (Num.Lerp(a[0], Species == Species.Skritch ? -70 : l.Fore ? a[0] * (1 - trail) : a[0], Carried) + slack + twitch))); To(l.Lower, Quaternion.CreateFromAxisAngle(Vector3.UnitX, (l.Fore ? -Rad : Rad) * (a[2] * (1 - 0.7f * trail) + twitch))); To(l.End, Quaternion.CreateFromAxisAngle(Vector3.UnitX, l.Fore ? 0.2f : 0.55f));
     }
 }

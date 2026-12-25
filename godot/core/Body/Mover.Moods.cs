@@ -49,7 +49,7 @@ public sealed partial class Mover
     /// <summary>A fist laid on the victim, as far as the arm reaches.</summary>
     Vector3 Fist(Rig.Limb l, Vector3 fist, float k)
     {
-        if (Clasp(l, ref fist)) return fist; if (k <= 0 || !hasAim) return fist; var a = Pose.P[l.Upper]; var d = ToModel(aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
+        if (Clasp(l, ref fist)) return fist; if (k <= 0 || !hasAim && !stuffs) return fist; var a = Pose.P[l.Upper]; var d = ToModel(stuffs ? l.Left ? mealL : mealR : aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
     }
     float cheerT = -1, cheerLong; int stamped;
     /// <summary>A machine does not roar: it throws its cannons up one after the other, stamps, its core flares with every stamp and steam hammers in its plates. The others roar.</summary>
@@ -141,7 +141,7 @@ public sealed partial class Mover
     void Idle(Monster m, Fighter f, float dt)
     {
         bool free = idle > 0 && Morsels == 0 && !watches /* somebody is near */ && Swim <= 0 && lying <= 0 && !m.Air && MathF.Abs(omega) < 0.2f && roarT < 0 && !m.In.Guard && wince < 0.05f && (f == null || !f.Busy && f.RayTime <= 0 && f.Holder < 0 && f.Stun <= 0 && f.Health > 0.4f); float slow = 0.45f + 0.55f * soft;
-        if (!free) { nextBored = idle + 6; if (idle <= 0) nextBored = 6; if (bored >= 0) boredFor = MathF.Min(boredFor, bored + 0.25f); } else if (bored < 0 && idle > nextBored) { bored = 0; habit = Habit >= 0 ? Habit : rng.Int(2); boredFor = (Species == Species.Ferrox ? 4.2f : 5) / slow; }
+        if (!free) { nextBored = idle + 6; if (idle <= 0) nextBored = 6; if (bored >= 0) boredFor = MathF.Min(boredFor, bored + 0.25f); } else if (bored < 0 && idle > nextBored && fid < 0) { bored = 0; habit = Habit >= 0 ? Habit : rng.Int(2); boredFor = (Species == Species.Ferrox ? 4.2f : 5) / slow; }
         if (bored < 0) { Bored = 0; return; } bored += dt; if (bored >= boredFor) { bored = -1; Bored = 0; nextBored = idle + rng.Range(7, 14); return; }
         float left = boredFor - bored, e = Num.Smooth(0, 0.5f / slow, bored) * Num.Smooth(0, 0.6f / slow, left), t = bored * slow; if (!free) e = Num.Smooth(0, 0.25f, left) * Bored; Bored = e;
         switch (Species)

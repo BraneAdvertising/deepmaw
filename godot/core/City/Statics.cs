@@ -7,7 +7,7 @@ namespace Deepmaw.Core;
 /// The answers depend on the rooms alone, no random numbers. Every thread has its own scratch memory, so houses can be judged side by side.</summary>
 public static class Statics
 {
-    const byte Far = 250; const float Hung = 0.4f;
+    const byte Far = 250; const float Hung = 0.4f, Gives = 0.13f; const int Round = 3, Crushed = 4;
     [ThreadStatic] static byte[] dist; [ThreadStatic] static int[] stack;
 
     static void Room(int n) { if (dist == null || dist.Length < n) { dist = new byte[n * 2]; stack = new int[n * 2]; } }
@@ -48,7 +48,19 @@ public static class Statics
     /// Returns the lowest floor of what comes down because the storey under it gave way, or -1 when only overhangs break off (or nothing does).</summary>
     public static int Weak(House h, List<int> outRooms)
     {
-        outRooms.Clear(); if (h.Count == 0 || h.Count == h.Whole) return -1; Reach(h);
+        outRooms.Clear(); if (h.Count == 0 || h.Count == h.Whole) return -1; 
+        if (h.Hard)   // the lowest storey that lost an eighth to the blow gives way round the hole, with all that stands on it there: a small house comes down whole, a long one loses that wing; what is below stays
+        {
+            int L0 = h.Layer, round = Round + h.Blow / 25 /* a giant's kick shakes the whole house */, w = h.Nx, nh = h.Nz; Room(h.Cells.Length); for (int y = 0; y < h.Ny; y++)
+            {
+                int was = 0, lost = 0, y0 = y * L0; for (int k = 0; k < L0; k++) if (h.Was[y0 + k] != 0) { was++; if (h.Cells[y0 + k] == 0) lost++; } if (was == 0 || lost < Gives * was) continue; int from = y <= Crushed || 3 * y <= h.Ny ? 0 : y0; /* what little stands under it is crushed by what comes down; a tower struck high up keeps its stump */
+                var near = dist; for (int k = 0; k < L0; k++) near[k] = h.Was[y0 + k] != 0 && h.Cells[y0 + k] == 0 ? (byte)0 : Far;
+                for (int z = 0, k = 0; z < nh; z++) for (int x = 0; x < w; x++, k++) { if (x > 0) near[k] = (byte)Math.Min(near[k], near[k - 1] + 1); if (z > 0) near[k] = (byte)Math.Min(near[k], near[k - w] + 1); }
+                for (int z = nh - 1, k = L0 - 1; z >= 0; z--) for (int x = w - 1; x >= 0; x--, k--) { if (x < w - 1) near[k] = (byte)Math.Min(near[k], near[k + 1] + 1); if (z < nh - 1) near[k] = (byte)Math.Min(near[k], near[k + w] + 1); }
+                for (int k = from; k < h.Cells.Length; k++) if (h.Cells[k] != 0 && near[k % L0] <= round) outRooms.Add(k); if (outRooms.Count > 0) return from / L0; break;
+            }
+        }
+        Reach(h);
         var d = dist; var c = h.Cells; int L = h.Layer, nx = h.Nx, cut = -1; double above = 0, sx = 0, sz = 0;
         for (int y = h.Ny - 1; y >= 0; y--)
         {
@@ -68,5 +80,7 @@ public static class Statics
     }
 
     /// <summary>Seconds a house of which n rooms are about to go gives notice before it falls: the bigger, the longer.</summary>
-    public static float Notice(int n) => Math.Clamp(0.3f + 0.075f * MathF.Sqrt(n), 0.45f, 1.2f);   // the lead, Dec 25: nothing hangs longer than about a second and a half
+    public static float Notice(int n) => Math.Clamp(0.3f + 0.075f * MathF.Sqrt(n), 0.45f, 1.2f);
+    /// <summary>The same for one that something large ran into: it buckles at once.</summary>
+    public static float Buckle(int n) => Math.Clamp(0.15f + 0.012f * MathF.Sqrt(n), 0.2f, 0.5f);   // the lead, Dec 25: nothing hangs longer than about a second and a half
 }
