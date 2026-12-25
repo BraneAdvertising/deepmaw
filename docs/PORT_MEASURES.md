@@ -69,3 +69,21 @@ They run 3 to 5.7 m/s; the web's code says 3.6 to 6.4.
 
 ## Not measured
 Other species. The bite on rivals. The picture itself. Anything on a real graphics card.
+
+## Ten matches of ten minutes
+`measure -- long`: DEEPMAW, GORMAUL, SKRITCH and FERROX as the hero, from R 0.3 to the solar system, played by the test player; a short match is followed by the next until ten minutes are full. Each was played twice. No engine, no picture, no story.
+
+| Match | Ends |
+|---|---|
+| Duel, DEEPMAW against FERROX, R 2.2 | 5 matches: 3 won, 1 lost, 1 cut off |
+| Duel Brutal, SKRITCH against GORMAUL, R 12 | 9 matches: 8 lost, 1 cut off |
+| Feast, GORMAUL R 1.1 and FERROX R 5 | the clock ran out at R 34 and 36 |
+| Free Play: DEEPMAW R 0.3, SKRITCH R 1.1, FERROX R 60, GORMAUL in the archipelago | still running after ten minutes |
+| Free Play, solar system | 1 won after 369 s |
+| Survival, 4 hunters | 1 lost, 1 won, 1 cut off |
+
+- Errors: none. Numbers that are none: none. Both plays end in the same sum, 10 of 10. Memory from minute one to the end: at most 5 MB more (Free Play).
+- **One fault, mended:** Free Play, seed 15: a FERROX of R 0.89 stood between two rocks for 196 s; the animal it wanted lay behind them, and it chose the same one anew every six seconds (core/Modes/Forage.cs). Now it gives it up after about ten seconds. After that nobody stood on one spot for longer than 12 s in any of the matches.
+- Not a fault of the rules, but to look at: SKRITCH at R 12 lost every Brutal duel in 55 to 85 s. The level is meant to be won about one time in five; eight matches are too few to say it is not.
+- **A ray that one guest never saw:** in one state of my changes net_fights lost 1 of 35 rays on a line that loses 3 % of its packets; in the final state none. So it is a matter of luck which packet is lost, and it is not mended (online lane).
+- **The first step of a match** (Free Play, R 0.4) takes 12 to 17 ms where 12 are allowed, without my changes too: 14.2, 11.9 and 13.9 ms in three runs. Crowd 7 to 8 ms, Scurry 5.
