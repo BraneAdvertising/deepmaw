@@ -5987,3 +5987,7 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - Not verified: the gush of a swallowed monster was not seen in a picture; HUD and films not looked at (no blood was found in the HUD's code); DEEPMAW at night, GORMAUL and FERROX in the sea; a real card; motion.
 - Not there, not added: pools, bloody footprints, stains on walls or other monsters (the web version has none either).
 - Own mistake: a `//` in the middle of a line of the shader, against AGENTS.md, made all monsters white in one film; mended before any push that was meant for joining.
+
+## 2026-12-25, port, effects lane (branch h33/fx), step 22: a jet fires only ahead
+- `Army.cs` (Jet): fires only at what lies within 60 degrees ahead. New check in godot/test/fight: before 40 of 84 shots went backwards (4 seeds, 90 s each, R 40 on land), now 0 of 44. Jets therefore fire about half as often as before; nobody has judged whether the army is too weak now.
+- Tests: fight in its mode `army`: the check above and the gunship check pass. The full set follows with step 23.
