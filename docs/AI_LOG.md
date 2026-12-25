@@ -7364,5 +7364,5 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **At R 20 the stop is hardly heavier** (DEEPMAW 0.11 / 0.14, FERROX the same).
 - **Picture:** docs/art/port/anim42_weight.jpg (the kaiju scene, not the real program). My verdict: to be seen in the third and fourth picture, a moderate gain.
 - **Files:** core/Body/Mover.cs, test/JoinChecks.cs (4 cases more: lands heavier and slower with size).
-- **Tests:** PART3_RESULT
+- **Tests:** on the state joined with h33/join9 (ecb4f08d and this): whole core 901 passed, 0 failed; fight 1 FAILED, the old "rivals fight each other", 42 % (on its limit). net_test not run.
 - **Not verified:** the real program, a real card.
