@@ -29,5 +29,19 @@ static class JoinChecks
             }
             Check($"joins: {sp.ToString().ToUpper()} R {r}, {act}", pop < snap && far < drag, $"most a joint changes its speed in a 60th of a second {pop:F0} degrees (limit {snap:F0}; {who}), a standing foot is dragged {far:F2} R at worst ({drag:F2})");
         }
+        foreach (var sp in Enum.GetValues<Species>())
+        {
+            var small = Lands(root, sp, 2); var big = Lands(root, sp, 100); Check($"joins: {sp.ToString().ToUpper()} lands heavier and slower the larger it is", big.dip > 1.4f * small.dip && big.at > 4 * small.at, $"R 2 goes down {small.dip:F2} R, lowest after {small.at:F2} s; R 100 {big.dip:F2} R, {big.at:F2} s");
+        }
+    }
+    static (float dip, float at) Lands(string root, Species sp, float r)
+    {
+        var rig = BodyChecks.Load($"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp) { Small = -2 }; var g = new BodyChecks.Plane { H = (_, _) => Island.Plate }; float y = Island.Plate, vy = 0, stood = 0, low = 9, at = 0; bool air = false; int down = 0;
+        for (int i = 0; i < 1200; i++)
+        {
+            m.In = default; m.Step(w, World.Dt); w.Events.Clear(); if (i == 300) { air = true; vy = 5 * MathF.Sqrt(r * MathF.Max(1, r / 20)); } if (air) { y += vy * World.Dt; vy -= Growth.Gravity(r) * World.Dt; if (y <= Island.Plate) { y = Island.Plate; air = false; down = i; } }
+            m.Y = y; m.Air = air; m.Vy = vy; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); float h = mv.Pose.P[rig.Hips].Y; if (i == 299) stood = h; if (down > 0 && i < down + 240 && h < low) { low = h; at = (i - down) / 60f; }
+        }
+        return (stood - low, at);
     }
 }

@@ -7356,3 +7356,13 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Decided:** makers written beforehand, run in the game; parts with roles; adjectives as tools; detail from construction; a table of exceptions from the first day; a workshop with hard checks and a blind judge. Shared out to words (story), matter and shape (city), living things (sea), workshop (build), play (modes).
 - Nothing built yet beyond core/Make (33 street things, 0.7 ms mean for three meshes).
 - Read after that: RFW-A, arXiv 2610.40333 (first third in full, the rest as a summary; licence of code and data not stated, nothing taken) and InfiniDream, 2610.26853. The workshop half of our plan is published work; what is left as ours is written in docs/THINGS.md.
+
+## 2026-12-25 (21:15 to 22:00 UTC) Port, movement lane (branch h33/anim): weight by size (part 3)
+- **Asked (lead):** at R 100 the same act slower and heavier than at R 2, as docs/MOTION.md says.
+- **Measured first:** slower it already was (a landing is lowest after 0.1 s at R 2, about 1 s at R 100; clips 2.6 times as long, springs 6 times as slow). Heavier it was not: a stopping giant went down 0.03 to 0.13 R.
+- **Done, from about R 4 on, full from R 9, on land only:** the hips go down when a giant stops, R 100, before / now: DEEPMAW 0.09 / 0.21 R, FERROX 0.03 / 0.10, GORMAUL 0.13 / 0.18, SKRITCH 0.09 / 0.18; when it lands 0.28 / 0.39, 0.22 / 0.33, 0.19 / 0.30, 0.22 / 0.30. Chest and head are thrown farther ahead in a stop, the head nods after each tread of a hind foot. Steps themselves, their number and pace are as they were (the owner finds them perfect); a deeper tread was tried and taken back, it broke the carriage of FERROX and SKRITCH.
+- **At R 20 the stop is hardly heavier** (DEEPMAW 0.11 / 0.14, FERROX the same).
+- **Picture:** docs/art/port/anim42_weight.jpg (the kaiju scene, not the real program). My verdict: to be seen in the third and fourth picture, a moderate gain.
+- **Files:** core/Body/Mover.cs, test/JoinChecks.cs (4 cases more: lands heavier and slower with size).
+- **Tests:** PART3_RESULT
+- **Not verified:** the real program, a real card.

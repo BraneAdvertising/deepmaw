@@ -66,7 +66,7 @@ public sealed partial class Mover
         hx += grabX * r; hz += grabZ * r; Root = new Vector3(hx, baseY.X, hz); if (wasAir && !m.Air) ay = 2.5f; wasAir = m.Air;
 
         // ---- blows to the masses: speeding up, stopping, landing, footfalls
-        float af = ax * s + az * c, al = ax * c - az * s; lean.V -= (af > 0 ? 0.2f : 0.34f) * af; tilt.V += 0.2f * al; neckX.V -= (af > 0 ? 0.16f : 0.34f) * af - 0.6f * ay; neckY.V -= 0.02f * omega * dt * 60; danglerX.V -= 0.8f * af; danglerZ.V += 0.8f * al - 0.3f * turned * 6; squash.V -= 1.4f * ay;
+        float af = ax * s + az * c, al = ax * c - az * s; mass = Bare || m.Depth > 0 ? 0 : Num.Smooth(2.5f, 9, r) * (1 - Num.Clamp01(MathF.Max(2 * wading, Swim))); /* a giant stops, lands and treads with more weight behind it: deeper, and by its slow springs longer */ if (mass > 0 && brakes > 0.5f && af < 0 && !four) squash.V += 0.04f * C.Stiff * mass * af; else if (mass > 0 && brakes > 0.5f && af < 0) squash.V += 0.24f * mass * af; ay *= 1 + 0.5f * mass; lean.V -= (af > 0 ? 0.2f : 0.34f + 0.16f * mass) * af; tilt.V += 0.2f * al; neckX.V -= (af > 0 ? 0.16f : 0.34f + 0.16f * mass) * af - 0.6f * ay; neckY.V -= 0.02f * omega * dt * 60; danglerX.V -= 0.8f * af; danglerZ.V += 0.8f * al - 0.3f * turned * 6; squash.V -= 1.4f * ay;
         thud = ay; hung = fight is { Holder: >= 0 } && y > g0 + 0.25f * r && m.Depth <= 0; /* lifted off the ground by the jaws of another */ Step(m, ground, jump, walking, w, stride, rate, s, c, r, dt);
         float k = C.Stiff * soft; squash.Step(0, 1.4f * k, C.Damping, dt); lean.Step(0, k, C.Damping, dt); tilt.Step(Bare ? -Math.Clamp(0.05f * vm * omega, -0.1f, 0.1f) : -Math.Clamp(0.07f * vm * omega, -0.24f, 0.24f), k, 0.5f, dt); neckX.Step(0, 1.3f * k, C.Damping, dt); neckY.Step(0, 1.1f * k, 0.5f, dt); danglerX.Step(0, 8 * soft, 0.16f, dt); danglerZ.Step(0, 8 * soft, 0.16f, dt);
         Mimic(m, fight, r, dt); Play(m, fight, walking, dt); Stand(m, fight, dt); struggle = Num.Damp(struggle, fight != null && (fight.Busy || fight.Holder >= 0) ? 1 : 0, 12, dt); Trunk(m, w, dt); Tumble(m, fight, r); OpenUp(); Breathe(m, ground, y, r, dt); Give(dt); if (jaws >= 0) Bite(r, dt); else if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); MouthToPaws(); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); world = ground; Legs(m, s, c, r, dt); world = null; hasAim = false; Serve(r, dt); Follow(m, w, turned, af, al, ground, s, c, r, dt); Settle(r, dt); Bed(dt); Bulges(fight, dt); Sink(r, dt); fresh = false;
@@ -127,7 +127,7 @@ public sealed partial class Mover
                     if (shift != 0) { to.X += s * shift; to.Z += c * shift; to.Y = Height(ground, to.X, to.Z, r); }
                 }
                 f.To = f.Air < 0.35f || walking || brakes > 0.5f && f.Air < 0.8f ? Vector3.Lerp(f.To, to, 1 - MathF.Exp(-18 * dt)) : f.To; f.To.Y = to.Y; f.ToYaw = Yaw + turn;
-                if (f.Air >= 1) { f.Air = 0; f.Since = 0; f.Lift = 0; f.At = f.To; f.At.Y = Height(ground, f.At.X, f.At.Z, r); f.Yaw = f.ToYaw; Slope(ref f, ground, r); Landed |= 1 << i; if (walking) { squash.V -= (0.06f + 0.22f * m.Heavy) * walk * C.Thud; } else squash.V -= 0.12f * m.Heavy; }
+                if (f.Air >= 1) { f.Air = 0; f.Since = 0; f.Lift = 0; f.At = f.To; f.At.Y = Height(ground, f.At.X, f.At.Z, r); f.Yaw = f.ToYaw; Slope(ref f, ground, r); Landed |= 1 << i; if (walking) { squash.V -= (0.06f + 0.22f * m.Heavy) * walk * C.Thud; if (!l.Fore) neckX.V += 0.14f * mass * walk * soft * 6; /* and the head nods after the tread */ } else squash.V -= 0.12f * m.Heavy; }
                 else
                 {
                     float q = f.Air, e = Num.Smooth(0.02f, 0.97f, q), way = new Vector2(f.To.X - f.From.X, f.To.Z - f.From.Z).Length() / r, size = MathF.Min(1, 0.35f + way); f.At = Vector3.Lerp(f.From, f.To, e); f.Yaw = f.FromYaw + Num.AngDiff(f.FromYaw, f.ToYaw) * e;
@@ -175,7 +175,7 @@ float lung = C.Machine ? 0 : (2 * inhaled - 1) * (0.6f + effort + 0.7f * still) 
             ref var f = ref Feet[i]; if (lost[i - 1] > 0.3f) continue; var l = Rig.Limbs[i]; var a = ToModel(f.Down ? f.At : f.To); var q = P.P[l.Upper]; float hx = a.X - q.X, hz = a.Z - q.Z - (f.Down ? 0 : go * (1 - f.Air) * f.SwingTime) + (steps ? l.Home.Y * MathF.Sin(f.Roll) : 0), top = a.Y + l.Home.Y * (steps ? MathF.Cos(f.Roll) : 1) + MathF.Sqrt(MathF.Max(0.05f, l.Length * l.Length * 0.94f - hx * hx - hz * hz)), need = q.Y + dip.X - top; low = MathF.Max(low, need * (1 - (l.Left ? act.FreeLeft : act.FreeRight)) * (f.Down ? 1 : Num.Smooth(0.25f, 0.95f, f.Air)));
         }
         float buoyed = MathF.Max(0.85f * wading, Swim);   /* the water carries: the chest does not go down for a far step */ dip.Step(MathF.Min(low, C.Dip * Rig.At[Rig.Limbs[2].Upper].Y) * (1 - buoyed), 20 * MathF.Max(0.6f, soft), 1, dt);
-        float down = MathF.Max(squash.X, -0.3f * rest) - 0.05f * heavy * walk * MathF.Pow(MathF.Max(0, MathF.Cos(2 * w)), 3), crouch = MathF.Max(0, -down) + 0.6f * act.Crouch; down -= act.Crouch; float lieY = C.Machine && fallWay < 0 ? 0.27f : lie[(int)Species].H, over = lying * 1.42f * fallSide;
+        float down = MathF.Max(squash.X, -(0.3f + 0.12f * mass) * rest) - 0.05f * heavy * walk * MathF.Pow(MathF.Max(0, MathF.Cos(2 * w)), 3), crouch = MathF.Max(0, -down) + 0.6f * act.Crouch; down -= act.Crouch; float lieY = C.Machine && fallWay < 0 ? 0.27f : lie[(int)Species].H, over = lying * 1.42f * fallSide;
         P.Hips = new Vector3(standX + 0.05f * sin * (0.35f + 0.65f * heavy), Num.Lerp(hipY.X + standY + down + fly + 0.01f * lung / Rad, lieY, lying), -0.3f * crouch + act.Forward + (C.Machine ? 0.55f * rest * lying * fallWay : 0));
         float stiffLean = Math.Clamp(lean.X, -0.22f, 0.22f) * (lean.X > 0 ? 1 - 0.8f * Swim * (1 - Dived) : 1) /* a swimmer that brakes does not bow into the water */, roll = Math.Clamp(tilt.X, -0.28f, 0.28f);
         P.Turn[Rig.Hips] = (C.Machine ? Quaternion.CreateFromAxisAngle(Vector3.UnitX, lying * (fallWay < 0 ? 1.36f : 1.4f) * fallWay) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.3f * lying * fallSide) : Quaternion.CreateFromAxisAngle(Vector3.UnitZ, over)) * Pose.Euler(-act.Rear - 0.13f * gallop * (walk - clipOn) * MathF.Sin(w + 0.5f) + dip.X / 1.4f + 0.35f * stiffLean - pitch.X + 0.4f * crouch + Rad * (2.5f * walk + 3 * run), -Rad * C.Pelvis * cos, 0.45f * roll + 0.05f * sin * (1 + heavy) + standRoll);
@@ -187,7 +187,7 @@ float lung = C.Machine ? 0 : (2 * inhaled - 1) * (0.6f + effort + 0.7f * still) 
     }
 
     /// <summary>After a stop the body rocks back over limbs that stand: it comes down as far as the one needs that would not reach, instead of lifting it off the ground.</summary>
-    float upset; bool ranWas, wasUp; float airOn, knelt, airFor, walkFor2;
+    float mass, upset; bool ranWas, wasUp; float airOn, knelt, airFor, walkFor2;
     void Kneel(float dt)
     {
         float need = 0; for (int i = 0; i < 4; i++)
