@@ -140,6 +140,6 @@ public static class Recipes
     static readonly SortedDictionary<string, Action<Bench>> all = new(StringComparer.Ordinal); public static IEnumerable<string> Names => all.Keys;
     public static void Add(string name, Action<Bench> recipe) => all[name] = recipe;
     public static bool Knows(string name) => all.ContainsKey(name);
-    public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f, Wish wish = null) { var t = Bare(name, seed, age, style); t.Finish(); return t; }
-    internal static Thing Bare(string name, uint seed, float age, float style) { var b = new Bench(name, seed, age, style); all[name](b); wish?.Grant(b); return b.Thing; }
+    public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f, Wish wish = null) { var t = Bare(name, seed, age, style, wish); t.Finish(); return t; }
+    internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style); all[name](b); wish?.Grant(b); return b.Thing; }
 }
