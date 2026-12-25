@@ -29,7 +29,8 @@ public sealed partial class WorldSim
     private sealed class Count { public float Down, Fall, Stun, Prone, Safe, Dash, Lock; public int Act = -1, Vic = -1, Holder = -1, LockWith = -1, Falls; public bool Flying, Ray, Charge, Sweep; public readonly float[] Wait = new float[Powers.Count]; }
     private readonly Count[] _c = new Count[NetConst.MaxActors];
     /// <summary>The tick at which a clock that loses Dt a step is over. Counted, not divided: a sum of 1/60 is not exactly a second.</summary>
-    public bool Urgent { get { if (_tick == 0) return false; int n = ActorCount; for (int i = 0; i < n; i++) { ref ActorState a = ref _a[i]; if (a.HeldAt == _tick || a.LockAt == _tick || a.DownAt == _tick || a.DownEnd == _tick || a.Health == -_tick || a.ActAt == _tick && (a.Act & 7) != 0) return true; } return false; } }
+    private int _handed = -1;
+    public bool Urgent { get { if (_tick == 0) return false; int n = ActorCount; for (int i = 0; i < n; i++) { ref ActorState a = ref _a[i]; if (a.HeldAt == _tick || _handed == _tick || a.LockAt == _tick || a.DownAt == _tick || a.DownEnd == _tick || a.Health == -_tick || a.ActAt == _tick && (a.Act & 7) != 0) return true; } return false; } }
     private static int EndOf(int tick, float left) { int n = 0; while (left > 0 && n < 100000) { left -= World.Dt; n++; } return tick + n; }
     private static void Watch(ref int at, ref int end, ref float was, float left, int tick)
     {
@@ -48,7 +49,7 @@ public sealed partial class WorldSim
         int act = (int)f.Attack | (int)f.Phase << 3; if (f.Attack == Attack.None) act = 0;
         if (act != c.Act || f.Attack != Attack.None && f.T <= World.Dt * 0.5f || f.Victim != c.Vic || f.Flying != c.Flying) { c.Act = act; c.Vic = f.Victim; c.Flying = f.Flying; a.ActAt = tick; a.Times = Long(f.Wind) | Long(f.Contact) << 12; a.Times2 = Long(f.Hold) | Long(f.Recoil) << 12; }
         a.Act = act | (int)f.Site << 5 | (f.Torn ? 256 : 0) | (f.Missed ? 512 : 0) | (f.Braced ? 1024 : 0) | (f.Flying ? 2048 : 0) | (f.SweepLeft ? 4096 : 0) | (f.Stomping ? 8192 : 0) | (f.Beam.Lit ? 16384 : 0) | (f.Beam.Lit && f.Beam.Wall ? 32768 : 0) | (f.Attack == Attack.Seize && f.Finish != Core.Combat.Finish.None ? 65536 : 0);
-        if (f.Holder != c.Holder) { c.Holder = f.Holder; a.HeldAt = tick; } if (f.Lock != c.LockWith) { c.LockWith = f.Lock; a.LockAt = tick; } a.Tied = Six(f.Victim, f.Holder, f.Lock); a.By = Six(f.HurtBy, f.ThrownBy, 0); a.HurtAt = f.HurtAt < 0 ? 0 : (int)MathF.Round(f.HurtAt * NetConst.Rate);
+        if (f.Holder != c.Holder) { if (c.Holder < 0 || f.Holder < 0) a.HeldAt = tick; else _handed = tick; /* from one pair of jaws into another: it was held all the while. Told as a new hold, a guest that lost the word in between showed it free for four steps */ c.Holder = f.Holder; } if (f.Lock != c.LockWith) { c.LockWith = f.Lock; a.LockAt = tick; } a.Tied = Six(f.Victim, f.Holder, f.Lock); a.By = Six(f.HurtBy, f.ThrownBy, 0); a.HurtAt = f.HurtAt < 0 ? 0 : (int)MathF.Round(f.HurtAt * NetConst.Rate);
         a.Pulls = Math.Clamp((int)(f.Pulls * 4), 0, 4095) | Math.Clamp((int)(f.PullsNeeded * 4), 0, 4095) << 12;
         bool sw = f.SweepT >= 0; if (sw && !c.Sweep) { a.SweepAt = tick; a.SweepTimes = Ticks(f.SweepWind) | Ticks(f.SweepTurn) << 10 | Ticks(f.SweepEnd) << 20; } else if (!sw && c.Sweep) a.SweepTimes = Cut(a.SweepTimes, tick - a.SweepAt + 1); c.Sweep = sw;
         bool ray = f.RayTime > 0; if (ray != c.Ray) { c.Ray = ray; a.RayAt = ray ? tick : -tick; } a.RayYaw = ray || f.Charge >= 0 ? Turn16(f.AimYaw) : 0; a.RayPitch = ray || f.Charge >= 0 ? (int)MathF.Round(f.AimPitch * 1000) : 0; a.RayLen = f.Beam.Lit ? Q(f.Beam.Length) / 64 * 64 : 0;
@@ -127,7 +128,7 @@ public sealed partial class WorldSim
     {
         if (a.Species == Walker) { PersonBetween(ref a, q, view); return; } const int alive = (int)ActorFlags.Alive; if ((q.Flags & alive) == 0 && (a.Flags & alive) != 0 && -q.Health <= view) { a.Flags = q.Flags; a.Health = q.Health; }
         if (q.ActAt <= view) { a.Act = q.Act; a.ActAt = q.ActAt; a.Times = q.Times; a.Times2 = q.Times2; a.Tied = a.Tied & ~63 | q.Tied & 63; } else if (q.ActAt == a.ActAt) a.Act = q.Act;
-        if (q.HeldAt <= view) { a.HeldAt = q.HeldAt; a.Tied = a.Tied & ~(63 << 6) | q.Tied & 63 << 6; a.Pulls = q.Pulls; } if (q.LockAt <= view) { a.LockAt = q.LockAt; a.Tied = a.Tied & ~(63 << 12) | q.Tied & 63 << 12; }
+        if (q.HeldAt <= view && (q.HeldAt != a.HeldAt || Six(q.Tied, 1) == Six(a.Tied, 1)) /* whose jaws: the next state tells of a change only when it is there */) { a.HeldAt = q.HeldAt; a.Tied = a.Tied & ~(63 << 6) | q.Tied & 63 << 6; a.Pulls = q.Pulls; } if (q.LockAt <= view) { a.LockAt = q.LockAt; a.Tied = a.Tied & ~(63 << 12) | q.Tied & 63 << 12; }
         if (q.DownAt <= view) { a.DownAt = q.DownAt; a.DownEnd = q.DownEnd; a.FallEnd = q.FallEnd; a.Falls = q.Falls; if (a.Health >= 0 && q.Health >= 0) a.Health = q.Health; } if (q.StunAt <= view) { a.StunAt = q.StunAt; a.StunEnd = q.StunEnd; } if (q.ProneAt <= view) { a.ProneAt = q.ProneAt; a.ProneEnd = q.ProneEnd; } if (q.DashAt <= view) { a.DashAt = q.DashAt; a.DashEnd = q.DashEnd; }
         if (q.SweepAt <= view) { a.SweepAt = q.SweepAt; a.SweepTimes = q.SweepTimes; } if (Math.Abs(q.RayAt) <= view) { a.RayAt = q.RayAt; a.RayYaw = q.RayYaw; a.RayPitch = q.RayPitch; a.RayLen = q.RayLen; } if (Math.Abs(q.ChargeAt) <= view) { a.ChargeAt = q.ChargeAt; a.RayYaw = q.RayYaw; a.RayPitch = q.RayPitch; }
     }

@@ -6036,6 +6036,7 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - Not verified: by eye in motion; that this is what the owner saw at 400 ft (nothing special to that size was found; walls and fights both occur there); Together, Story.
 - Step shake (found by the speed lane): the eye and the point it looks at shake together, softly; a giant's own steps fade out from R 60 to 1500. wobble.sh of h33/ultra, horizon at most, before / after in points of 1080: R 60 22.1 / 0.14, R 300 71.8 / 3.3, R 2000 19.0 / 0.01. PASS at 60 and 2000; R 300 still FAILS on the ground near by (13.4 points at most, before 18.4), probably from landings: not looked into.
 
+- The rest in fights (up to 36 % in a second after a knock-down: the push of the blow, the lag, the hero thrown, all at once): ChaseCamera has one last limit, the hero goes away from the eye by 14 % a second at most (the web's largest kick is 12 %), only the player's own zoom is free. Same four paths, 600 s each: at most 15 % in a second, 0.0 s above 16 % on all of them. Not verified: by eye in motion; how heavy a blow still feels.
 ## 2026-12-25 (04:30 to 05:20 UTC) Port, movement lane (branch h33/anim): the owner's point 1, DEEPMAW's walk and feet
 - **Goal:** docs/FEEDBACK36.md, point 1. Measured on both sides: the web with tools/dev/gait.js, the port with the real Monster and Mover.
 - **Faults found, before / after / web (DEEPMAW):**
@@ -6315,11 +6316,15 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - Chapter 10 on join9 4afcf33b: seeds 7 and 9 (friend after 40 s) are both WON now. The "one fault not mended" of step 16 is gone with that merge; which commit did it was not looked for.
 - "651 corrections, largest 2532 m" there: 133 corrections in 369 s on this state. All 133 printed with what differed: half below 0.03 of the body, nine of ten below 0.29, the largest 1.17. They are growth by a meal the guest had not heard of, blows, and an island eaten under the feet. At 12 km of height a metre says nothing, so the line now gives the largest share of the body as well (tools/port/net_test/Tales.cs). No change in the game.
 - Tests: story isles 7 and isles 9 40 on this state: all passed. The whole net_test was not run again.
+- **After merging port/next** (Mover.cs joined by hand: the anim lane's clips first, the contact on top): the same grip numbers; godot/test 586 passed; same all passed. fight 1 FAIL that was not there before the merge: "company" 44 % (limit below 42 %; it stood at 17 to 20 % on 24 and 25 December). The fight's rules do not use core/Body, so it should come from the rules that came in with the merge; not tried on a clean export. No new strip looked at after the merge.
+
 
 ## 2026-12-25, interface lane (h33/ui): point 11, what comes for the hero out of the water
 On h33/join9 790ec128. core/Play/Below.cs only looks: a hunter whose Target is the hero and that stalks, warns or rushes; or a rival under water that is after the hero (Mind.Prey, new and read-only; for persons and on a guest's PC, where there are no minds: it swims straight here for 0.6 s). Shown by game/Ui/BelowSign.cs + Hud.DrawBelow in matches, online and in the story: a dark arc with a fin (squid, rival: jaws) on a ring inside the panels, thicker when nearer, one pulse when it is about to bite, under the hero when it is straight below; red with "Something has you from below" once for each bite; the key to get free is the panel that was there already. The arc is off with Hints off, the pulse with Flashing off; the bite is always told. One low sound (the "groan" that was there) when a hunt begins, not again within 8 s; the whale and the nightgape keep their own voice for it.
 Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunts a hero above about R 57; from there on only rivals under water.
 - WIP: first pictures by day at R 2 seen; the other three and the whole test set still to come (next entry).
+
+
 - **After merging port/next** (Mover.cs joined by hand: the anim lane's clips first, the contact on top): the same grip numbers; godot/test 586 passed; same all passed. fight 1 FAIL that was not there before the merge: "company" 44 % (limit below 42 %; it stood at 17 to 20 % on 24 and 25 December). The fight's rules do not use core/Body, so it should come from the rules that came in with the merge; not tried on a clean export. No new strip looked at after the merge.
 
 ## 2026-12-25, port, modes lane (branch h33/modes): the rules behind Free Play's options (FEEDBACK36 no. 2)
@@ -6343,6 +6348,17 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - **Check:** "body: ... acts when it starts, stops and turns", three species, R 1.5, 12, 50: the head strays 0.12 to 0.80 R from where the formulas alone have it, no joint turns more than 5.3 degrees in a 60th of a second (limit 12), no head under 0.22 R.
 - **Tests:** whole godot/test 581 passed, 0 failed; test/fight 101 PASS, 1 FAIL ("company", 53 %, the same number as before this change, modes lane). net_test not run: no rule changed.
 - **Not verified:** other sizes than R 12 in pictures; in a real match; clips under blows and meals; between two PCs; a real card.
+
+## 2026-12-25 · fight lane (h33/fight) · DEEPMAW's fight by hand-made clips
+- **Goal (lead):** with the anim lane's tool, for DEEPMAW only: bite, latching on with shaking, tail blow, claw blow, being hit, falling, getting up; wind-up, blow, follow-through; no rule changed; jaws and hands still end on the other body.
+- **Built:** `tools/motion/deepmaw_fight.py` (nine clips, key poses by hand; writes `core/Body/Clips.DeepmawFight.cs`, 189 KB of source) and `core/Body/Mover.Blows.cs`, which stretches them over the rules' phases, fades between them and mirrors them, arms included. The formulas stand back for these moves; `Mover.FightClips = false` (demos: `fstrip.sh ... --clips=0`, kaiju.tscn `--fightclips=0`) is the state before. The claw blow is new: until now DEEPMAW struck with its skull.
+- **Pictures, 12 before and 12 after each:** docs/art/port/fight_clip_latch, _bite, _claw, _tail, _hit, _hit_side, _fall, _rise.jpg.
+- **A fault of my contact from this morning, found and mended:** a pushing hand took and left its hold in one picture (an arm turned 98 degrees in a step). Now each hand comes and goes by itself, and an arm that holds turns at most 9 degrees a step. This helps all four monsters.
+- **New checks, `godot/test -- Blow` (17):** no joint turns more than 12 degrees a step outside of a snap, R 8 and 30 (snap: the strike, the hit, the rip, the turn of the tail, the first 0.2 s after a hurt); claws at most 0.1 R from the skin while they strike; the rest of the body at most 0.2 R deep in the other; the rules go the same way with and without clips.
+- **Judged by its author:** latching on, claw, being hit and falling plainly better than the formulas. The quick bite differs little: it lasts 0.2 s and has no wind-up in the rules. Tail blow better in how it is wound up and caught; the turn itself still looks like a spin on the spot.
+- **Not done:** roar, ray, stomp, dash, guard, held and struggling, swallowing, lying; the other three monsters.
+- **Not verified:** a grip or blow by clip seen in a real match (Free Play ran without an error, but nobody struck in the pictures taken); hits from behind in a picture; sizes other than R 8 in pictures; online; a real card.
+
 ## 2026-12-25, port, online lane (branch h33/online), step 17: the lead's six net failures on 2e7f3874
 - "The same is eaten on both" in the shoals: no fault of the game. What differs is one thing that has just vanished on the host; looked at four times a second, every difference was gone within a quarter of a second. The test waits for such a moment now (the city lane's version).
 - Chapter 10 on join9 4afcf33b: seeds 7 and 9 (friend after 40 s) are both WON now. The "one fault not mended" of step 16 is gone with that merge; which commit did it was not looked for.
@@ -6401,6 +6417,28 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - Online lane, step 18, results. On the merge with join9 790ec128: whole net_test 728 passed, 0 failed (run before the last small change, the seconds that jumped back; `parties` run again after it: all passed); all.sh same 24 passed; the interface's own checks in the engine 100 passed, 0 failed; net_pages.js swallowed: all passed. all.sh fight: 101 passed, **1 failed: "company: rivals fight each other a quarter to a third of the time", 44 %. join9 790ec128 without these commits fails it with the same number**: for the fight lane.
 - Afterwards merged with the newest join9 (small monsters eat all round themselves): net_test parties all passed, the game builds; nothing else was run again on that state.
 - Not verified: hatching beside a giant out among the islands or in space, in a real game (the place is only computed; tested at R 300 near the first island); the host's page and the camera that follows the eater by eye; two real computers; story, modes and core tests.
+- **Fight lane, after merging port/next** (686ce5a7 and the merge after it): godot/test 642 passed, same and fight all passed ("company" as well); latch, claw and hit looked at again on the test plain, as before. ui, modes, story and net_test not run on this work: no rule changed.
+
+
+## 2026-12-25 (07:47 to 08:15 UTC) Port, movement lane (branch h33/anim): running, and small sizes
+- **Goal (lead):** DEEPMAW and FERROX at R 0.4 to 4 at full speed without feet that slide (under 0.01), a real run; SKRITCH bounds when small; GORMAUL's gallop.
+- **Cause of the slide:** the rule "a foot stands only as long as the leg reaches" held for light bodies alone, up to about R 3.5; above that the foot stood too long and was dragged, worst at R 5 to 6. Now it holds for all on four legs and fades out for those on two between R 6 and 8, where they must not leave the ground any more (Mover.Update, reach1).
+- **Slide of all standing feet, R per R of way, before / now, walk; run:** DEEPMAW R 1 0.018 / 0.003; 0.023 / 0.006, R 4 0.031 / 0.002; 0.032 / 0.002, R 5 0.071 / 0.000; 0.077 / 0.000. FERROX R 4 0.037 / 0.000; 0.039 / 0.000, R 5 0.093 / 0.000. GORMAUL's gallop R 1 0.038 / 0.000, R 4 0.053 / 0.000, R 5 0.104 / 0.000. SKRITCH 0.000 / 0.000.
+- **Time in the air at a walk, before / now, and the web's (lowest sole more than 0.03 R up, measured today):** DEEPMAW R 0.4 48 / 55 %, web 100; R 1 33 / 42, web 61; R 1.5 29 / about 41, web 48; R 4 25 / 38, web 36; R 6 0 / 34, web 15. This is the price: the owner found 63 % at R 0.4 awkward in file 8, and it goes up again, though not as far.
+- **Gallops as clips:** GORMAUL is flung off both feet and falls onto both fists, its legs and fists by the step clips as in the walk; a small SKRITCH bounds (hind feet together, stretched in the air, back humped as they come through), fading into its walk between R 2.5 and 6.
+- **Picture:** docs/art/port/anim36_run_24.jpg, 24 pictures of a stride at full run, R 1 and R 4, all four, before (504e1fbb) and now. My verdict: SKRITCH plainly better, GORMAUL better, DEEPMAW and FERROX look much the same in the strip; what is gone there is the slide.
+- **Checks:** "walks / runs without sliding" for all four, R 0.4 to 300, under 0.01. Changed limits: time in the air 0.58 at R 0.4, 0.48 at 1.5, 0.40 at 4 (0.52, 0.35, 0.30); SKRITCH's chest at R 1.5 0.42 (0.60), because it bounds; a foot at the edge of a kerb 0.26 (0.25), one frame of one hand.
+- **Files:** core/Body/Mover.cs, Mover.Motion.cs, Style.cs, Clips.Gormaul.cs, Clips.Skritch.cs, tools/motion/gormaul.py, skritch.py, test/BodyChecks.cs.
+- **Tests:** from a copy of the commit: godot/test 663 passed, 0 failed; test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
+- **Open:** running at R 8, DEEPMAW 0.012 and FERROX 0.023. **Not verified:** in a real match, over the net, on a real card.
+
+## 2026-12-25 (08:00 to 08:35 UTC) Port, movement lane (branch h33/anim): swimming, diving and turning in the water as clips
+- **What:** five clips for each of the four, laid over the wave of back and tail, the paddling and the thrusters of core/Body/Mover.Swim.cs, which stay: the beat at the surface and under it (the body rolls with the tail, surges at every push, the head answers last), going under (a breath with the head thrown up, the head plunges, the back follows, the tail stands out of the water last), coming up (head out with the mouth open, water shaken off), a turn (head first, the back a bow, the tail a rudder). tools/motion/lib.py: beat, duck, rise, veer, with numbers for each species in its own file; Mover.Motion.cs, Paddles.
+- **Picture:** docs/art/port/anim36_swim.jpg, 12 pictures each, before and now, swimming, diving and turning at R 4, DEEPMAW swimming at R 50 as well; the straight swimming of the others at R 50 was filmed but only the turn check looks at them. My verdict: going under plainly better for DEEPMAW and SKRITCH, better for GORMAUL, a little for FERROX; turns better for all; swimming straight on hardly changed, it was good before.
+- **Check:** "body: ... acts in the water", four species, R 4 and 50: straight, circle, under, up; no joint turns more than 8.4 degrees in a 60th of a second (limit 12). It found that giants never got the clip of the turn, because they turn more slowly than its threshold; mended.
+- **Taken back:** SKRITCH's nod in the water was so strong that its mouth went under when it swam ashore.
+- **Tests:** from a copy of the merge with port/next (5d04dbd8, with the fight lane's clips for blows; Mover.Motion.cs joined by hand, both kept): godot/test 688 passed, 0 failed; test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
+- **Not verified:** coming up (not in the picture's window, only in the check), in a real sea with waves, in a real match, on a real card.
 ## 2026-12-25, port, nature lane (branch h33/nature): points 4 and 5 of FEEDBACK36, eating by true size, bites, trees and lamps that fall
 
 - **Goal (from the lead):** the hero must not eat a tree of his own height; trees and lamps can be knocked down again as in the web version. Tweaks to what exists: the falling, leaves, dust and sounds are the old ones, no new art.
@@ -6447,6 +6485,7 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - Chapters 10 and 11, newcomer (0.3) on Normal, 24 tries each: 23 and 23 won (goal 75 to 95 %). The swallowing after a fall came from rivals that returned; no rule of its own added. Their check in test/story takes 8 tries instead of 4; `lives <chapter> <tries> <skill>` measures one skill. That suite was not run whole after this change.
 - Survival: monsters run 8.2 m/s after a person at most instead of 8.4 (`PaceKeen`): newcomer 47 % (38 before).
 - Customize, "Rivals arrive": Together (default) or One after the other (`Setup.InTurn`): home, isles, continents, each once, 0.85 of the player's size, announced. Check in test/modes. Not seen in a picture or in the menu.
+
 
 ## 2026-12-25 · fight lane (h33/fight) · DEEPMAW's fight by hand-made clips
 - **Goal (lead):** with the anim lane's tool, for DEEPMAW only: bite, latching on with shaking, tail blow, claw blow, being hit, falling, getting up; wind-up, blow, follow-through; no rule changed; jaws and hands still end on the other body.
@@ -6520,3 +6559,41 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Tests:** build 0 errors; the shader compiles; four films without an error. godot/test not run: nothing under core/ was changed by this step.
 - **Not verified:** the last second before the bite at R 40 (the films end just before it); R 2 and R 60; `programs.sh`; Low; a real graphics card. The shark's skin still smears close up (old fault).
 - Joined with h33/join9 c1790cb5 (conflict in Mind.cs solved, both sides kept). On it: modes 73, same 24 pass; fight 100 pass, 2 FAIL (company 44 %, limit 42; a tail sweep tears no rooms); godot/test 3 FAIL (DEEPMAW's latch at R 30, its claws there, the teeth). The same five with the same numbers on plain c1790cb5. Company was 34 % before that join; not tuned again.
+
+
+## 2026-12-25 · fight lane (h33/fight) · net: "held begins on the same step"
+- **A real fault, not a strict test.** R 5, 150 to 180 ms, 3 % lost: monster 0 closed its jaws on 1 at step 4219, monster 2 took it over at 4223. The hand-over overwrote the step at which the hold began, and the packet in between was lost, so guest 1 showed the held one free for four steps, though it had news up to 4223.
+- **Mended in core/Net/FightNet.cs:** from one pair of jaws into another the hold keeps its first step (HeldAt), the hand-over is sent at once like before (Urgent), and a guest names the new holder only when that state is reached. No field more in the packets. The test's limit is as it was; Fights.cs now prints the case when one is off.
+- **Tests:** net_test all passed (before: 1 FAIL, the same one on this commit without the change). The host's rules are not touched.
+- **Added after:** one longer film at R 40 by night: the swell at its tallest right behind the hero is dark with a white front edge and takes about a tenth of the picture. The squid missed him there, so the bite itself at R 40 with the new swell is still not seen.
+## 2026-12-25, port, modes lane (branch h33/modes): chapters 10 and 11, Survival, rivals one after the other
+
+- Chapters 10 and 11, newcomer (0.3) on Normal, 24 tries each: 23 and 23 won (goal 75 to 95 %). The swallowing after a fall came from rivals that returned; no rule of its own added. Their check in test/story takes 8 tries instead of 4; `lives <chapter> <tries> <skill>` measures one skill. That suite was not run whole after this change.
+- Survival: monsters run 8.2 m/s after a person at most instead of 8.4 (`PaceKeen`): newcomer 47 % (38 before).
+- Customize, "Rivals arrive": Together (default) or One after the other (`Setup.InTurn`): home, isles, continents, each once, 0.85 of the player's size, announced. Check in test/modes. Not seen in a picture or in the menu.
+
+## 2026-12-25 (07:47 to 08:15 UTC) Port, movement lane (branch h33/anim): running, and small sizes
+- **Goal (lead):** DEEPMAW and FERROX at R 0.4 to 4 at full speed without feet that slide (under 0.01), a real run; SKRITCH bounds when small; GORMAUL's gallop.
+- **Cause of the slide:** the rule "a foot stands only as long as the leg reaches" held for light bodies alone, up to about R 3.5; above that the foot stood too long and was dragged, worst at R 5 to 6. Now it holds for all on four legs and fades out for those on two between R 6 and 8, where they must not leave the ground any more (Mover.Update, reach1).
+- **Slide of all standing feet, R per R of way, before / now, walk; run:** DEEPMAW R 1 0.018 / 0.003; 0.023 / 0.006, R 4 0.031 / 0.002; 0.032 / 0.002, R 5 0.071 / 0.000; 0.077 / 0.000. FERROX R 4 0.037 / 0.000; 0.039 / 0.000, R 5 0.093 / 0.000. GORMAUL's gallop R 1 0.038 / 0.000, R 4 0.053 / 0.000, R 5 0.104 / 0.000. SKRITCH 0.000 / 0.000.
+- **Time in the air at a walk, before / now, and the web's (lowest sole more than 0.03 R up, measured today):** DEEPMAW R 0.4 48 / 55 %, web 100; R 1 33 / 42, web 61; R 1.5 29 / about 41, web 48; R 4 25 / 38, web 36; R 6 0 / 34, web 15. This is the price: the owner found 63 % at R 0.4 awkward in file 8, and it goes up again, though not as far.
+- **Gallops as clips:** GORMAUL is flung off both feet and falls onto both fists, its legs and fists by the step clips as in the walk; a small SKRITCH bounds (hind feet together, stretched in the air, back humped as they come through), fading into its walk between R 2.5 and 6.
+- **Picture:** docs/art/port/anim36_run_24.jpg, 24 pictures of a stride at full run, R 1 and R 4, all four, before (504e1fbb) and now. My verdict: SKRITCH plainly better, GORMAUL better, DEEPMAW and FERROX look much the same in the strip; what is gone there is the slide.
+- **Checks:** "walks / runs without sliding" for all four, R 0.4 to 300, under 0.01. Changed limits: time in the air 0.58 at R 0.4, 0.48 at 1.5, 0.40 at 4 (0.52, 0.35, 0.30); SKRITCH's chest at R 1.5 0.42 (0.60), because it bounds; a foot at the edge of a kerb 0.26 (0.25), one frame of one hand.
+- **Files:** core/Body/Mover.cs, Mover.Motion.cs, Style.cs, Clips.Gormaul.cs, Clips.Skritch.cs, tools/motion/gormaul.py, skritch.py, test/BodyChecks.cs.
+- **Tests:** from a copy of the commit: godot/test 663 passed, 0 failed; test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
+- **Open:** running at R 8, DEEPMAW 0.012 and FERROX 0.023. **Not verified:** in a real match, over the net, on a real card.
+## 2026-12-25 (08:15 UTC) Port, core lane (branch h33/pc): growth that stands still
+- **Asked for:** seconds per doubling of R beside the web's, mend what takes over 1.5 times as long or has nothing edible in sight for 15 s, the same table after, a test. Table: docs/GROWTH_PORT.md (new).
+- **Found:** the middle runs were never the trouble (at or faster than the web nearly everywhere); single runs were: the good player 214 s from R 64 to 128 (web 95), the newcomer 183 s from R 32 to 64 (web 76) with 36 s of nothing in sight. Causes: the food sign kept pointing at an island up to 26 km off while others that fit lay beside the way, and sent to and fro; whoever steers by core/Ai/Steer (rivals and the test player, not a person) went round houses at R 50 and ran up and down in the empty town; little of the right size off the first coast (R 20 to 45) and in the next sea (R 5,000 to 40,000).
+- **Changed:** core/Play/Lead.cs (looks again every 3 s, never past 90 R, above R 16 counts what lies round a place and keeps to it), core/Ai/Steer.cs (from R 12 on through the houses), core/Scale/Isles.cs (30 islets of 17 to 40 m off the first coast, 240 larger ones in the next sea, with dice of their own so nothing else moves), core/Play/HumanPilot.cs (the newcomer bites houses once the sign has named them; does not swim home from another island's coast), godot/test/modes/Pace.cs and Program.cs (`pace`, `food`, `pacecheck`, 7 checks in ModesTest).
+- **After:** R 16 to 50,000 no middle and no single run without a rival's meal over 1.5 times the web; never 15 s without food in sight. Growth itself was not made faster by any factor. 24 climbs each before merging: won 22 and 24, as before.
+- **Not mended:** the newcomer from R 1 to 16: single runs still take up to 2.7 times the web (fights with a rival; grazing trees and reef, which feed next to nothing: a coral head counts 0.9 % of its size, a tree 18 %). R 1.05e6 to 1.2e6 takes the good player 21 s, web 9 (late lane's range).
+- **Tests:** the 7 checks: 6 of 7 fail on the state before, all pass now. ModesTest 79, CoreTests 596, CityTest 35, PlayTest and PerfTests (run alone) passed; FightTests passed on a build from before the merge and not run again. ModesTest and CoreTests ran before the last 70 islets were added, the 7 checks after. rounds.sh OK. StoryTest 4 FAIL (dogs, police, chapter 7 twice), the same four with the same numbers on port/next f73b6149 without this change. SameTest 3 and ScaleTest 1 FAIL: stored sums, the world has more islets; to be stored anew by the lead.
+- **Not verified:** the new islets by eye; a real person; other levels than Normal; two PCs over the net.
+
+## 2026-12-25, port, modes lane (branch h33/modes): measured again on h33/join9 with the new bodies and houses
+
+- Free Play Normal, newcomer, 40 climbs: 35 won, last rival gone after 11.3 min in the middle, nine of ten chases under 13 s: in its goal, nothing changed. 16 climbs are too few for this number: the same rules gave 15.3 min with 16.
+- Survival: 37 % on the new state, so monsters run at most 8.0 m/s after a person (`PaceKeen`, was 8.2): 47 % of 200. Company 35 %.
+- Open, not mine to mend here: test/modes Pace.cs, "a newcomer is not stuck in any single run" fails on plain join9 too (1.98 times the web at R 512, limit 1.75); fight "a tail sweep tears rooms out" 0 rooms.
