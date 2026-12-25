@@ -6998,6 +6998,19 @@ On h33/join9 66a5903c. New game/Ui/SignBoard.cs; Hud.DrawMarks and its own placi
 - **Tests:** build 0 errors, eight films without an error. godot/test not run: nothing under core/ changed.
 - **Not verified:** R 100 again with the new gravity; at night; the three others on Low; a real graphics card.
 
+## 2026-12-25 Port, FIGHT lane, part 14: nothing shrinks in the open, and getting up (branch h33/fight, on the join f524f7fd)
+
+- **Goal (lead session, two messages):** no body may shrink in the open: head first into the mouth, clipped at the lips, the throat swells and the swelling travels down, what is too big is torn into parts first. Then getting up: GORMAUL rolls onto his side, plants a fist, pushes up onto the knuckles, shakes his head; FERROX props himself on an arm, one leg under him, rises with a jerk; never the topple in reverse; time on the ground as it is.
+- **Meals:** the prey keeps its size; its skin is cut off at the lips of the eater in the vertex shader (new `shaders/kaiju_swallow.gdshaderinc` in skin, fur and plain; no discard), the tail goes in last. The same sums are in `Mover.Past`, so the checks measure what is drawn. A new small shader `shaders/kaiju_shade.gdshader` draws the shadow body, so that the shadow is cut off as well. Prey above 0.7 of the eater: GORMAUL's two blows on the ground tear off legs and arms, DEEPMAW's jerk upwards the arms of GORMAUL and FERROX. FERROX's victim no longer shrinks: limbs and head go in the burst, the trunk at the end. SKRITCH's victim is no longer made smaller as a whole either.
+- **Getting up (GORMAUL, FERROX):** `Mover.Risen`, `Prop`, `LimpOf`, `Steady` in `Mover.Fall.cs`: side, arm planted, trunk up over it, one leg, the other, stand; from the face with both arms. The clock of the rules is the same. One that is stopped in the middle of its fall gets up the old way. SKRITCH and DEEPMAW unchanged.
+- **Changed besides:** `Mover.cs` (tiny: calls), `Mover.Acts.cs`, `Mover.Meals.cs`, `Mover.Swallow.cs`; `game/Kaiju/KaijuView.cs` (Throat, Left), `KaijuModel.cs`, `KaijuPack.cs` (shadow material), `KaijuDemo.cs` (`--down`); `test/SwallowChecks.cs`, `test/FallChecks.cs` (six new checks for getting up). Pictures: `docs/art/port/fight_gormaul_eats.jpg`, `fight_skritch_eats.jpg`, `fight_deepmaw_eats.jpg`, `fight_throat.jpg`, `fight_rise.jpg`.
+- **Tests:** godot/test 757 passed, 0 failed; `same` all passed twice, sums as stored; DEEPMAW.csproj 0 errors; test/fight 1 FAILED: "company" (52 %), known, with the modes lane (run before the last changes to the joints of the rise and to the swelling); net_test 773 PASS, no FAIL (started before those same changes).
+- **Mistakes of mine:** commit f23dc89c does not compile (fixed by dc76af37, the next one); do not stop on it when searching through the history. The commit script now builds first.
+- **Limits of the new checks, set by me:** at most 12 % of the skin more than 0.08 R in the ground (he lies with 9 %), no bone quicker than 0.3 R a step. GORMAUL from his face is right at 12 %: fingers and fists.
+- **Not verified:** the swelling is plain on DEEPMAW; on GORMAUL arms and mane hide it in the side view. That the new shadow shader is compiled in loading follows from the body being drawn there, it was not measured. Frame cost, a real game window, phones, real graphics card. A victim rescued in the middle of a meal gets its limbs back at once.
+- **Commit:** the one of this entry.
+- **Correction:** net_test printed 777 PASS, not 773; no FAIL.
+
 ## 2026-12-25, interface lane (h33/ui): no panel of the HUD over another
 On h33/join9 242b6352. The panels need 940 x 530 units (comic look 980 x 536, more with a long list of goals or three rivals); in a window with less the whole HUD is drawn smaller (Hud.Fit) instead of one panel over the other, so "larger words" has no effect on the HUD where they do not fit (768x432, 960x540). Large numbers, names and the line under the clock are written smaller before they reach their edge. Subtitles stand over the coach's line, take the scale of the HUD, and are narrower beside a long list of goals.
 - Check (interface demo, 103, all PASS): every rectangle really painted by the ten panels, the coach and the subtitle, 140 pictures: both looks, five windows, two sizes of words, seven scenes (longest numbers, 6 goals, notice, frenzy, held, shoving, on foot, chapter, subtitle). It found more than was seen: goals on frenzy and coach, subtitle on goals and rivals, large sizes on the clock. The check of the signs passes as well.
@@ -7030,5 +7043,31 @@ On h33/join9 242b6352. The panels need 940 x 530 units (comic look 980 x 536, mo
 - **Check (StandChecks, 80 cases):** the chest goes up at least 2.5 % of R in every breath; under a rival's eyes, without the small acts, at most 9 %: at R 4 2.7 to 5.6 % FERROX, 5.2 to 8.1 DEEPMAW and GORMAUL, 5.7 to 8.6 SKRITCH, the dip from leg to leg included, so a little more than the 3 to 5 asked for. Hips at least 12 % from side to side (FERROX 8). A planted foot or hand strays less than 3 % of R; not counted: a hand that is busy, and the first 2.5 s after a run (GORMAUL's knuckles slide 0.03 to 0.11 R while he brakes, with and without this work: open).
 - **Picture:** docs/art/port/anim39_stand.jpg, all four at R 4, 8 pictures over 6 s, and five of the small acts. The camera is the scene's, hero about half of the picture high, not the play camera.
 - **Files:** core/Body/Mover.Stand.cs (new), Mover.cs, Mover.Flesh.cs, Mover.Moods.cs, Outline.cs; game/Kaiju/KaijuDemo.cs (--small=); test/StandChecks.cs.
-- **Tests:** VISIBLE_RESULT
+- **Tests:** before the join: whole core 836 passed, 0 failed, after 3 fails in StepChecks ("a standing foot does not slide", stop) in which a scratching hand counted as a standing foot; the check leaves such a hand out now, as it already did for the long habits. Fight 1 FAILED, the old "rivals fight each other", 48 % (limit 42). After the join with h33/join9 30d4fa30 (Mover.cs: one line, both kept): JOINED_RESULT
 - **Not verified:** in the real program, on a real card, with the play camera.
+## 2026-12-25 (h33/late): the same Earth from everywhere, islands with coasts of their own, no flakes, the planets against the web
+
+- **Goal (lead, after the play lane's film of version 9):** four parts; triangles not above before; pictures at R 20 000, 105 000, 1.05 and 4 million: `docs/art/port/bites_step4_shapes.jpg`.
+- **1, the blue Earth.** Whoever outgrows the Earth has everything on it struck from the rules; the picture asked the rules, so what had not been drawn before never was: started at R 4 million, all 39 continents were gone before the first picture. `Skies.Then` keeps what stood at that moment, `Isles.There` answers from it. Bites stay too. Also: far off the clouds sank below the sea between their rings (dashed white circles): `deck.gdshader` lifts them by just that much; beaches narrower than a point of the picture are not drawn.
+- **2, the biscuits.** All islets of the later seas were one round mesh. Now each has a number, and `isle.gdshaderinc` (`shore`, `height_of`) works out its coast for every point of the picture: bays, headlands, outliers, a shelf, ridges, the lands' colours, sand in some bays only; the same outline on the roughest mesh. The islets of the first sea get it from R 2000 on. On its way into a mouth it is a lump with its own map on top and rock below. The rules still know them as round (Isles.IsletAt); nothing in the world changed (scale fingerprint the same). Continents can be bitten at R 105 000: in the picture.
+- **3, the flakes.** They were stars. Their size came from the view direction squeezed for the horizon; below the ball it grew until each star filled its square of the grid. `sky.gdshader` (look lane, small). On the way: cities built after leaving the Earth were set at -1e10 m; they ask their own land now (`Isles.Ground`).
+- **4, the planets.** Ring and radius in the units of the solar stage (843 km here); nothing changed. The order is the web's and the true one. Rings are 1.4 to 1.9 times as wide, the inner planets have more room between them; against the Earth Jupiter is larger than on the web, the others a little smaller.
+
+| | ring web | ring here | here/web | radius web | radius here | in Earths: web | here | true |
+|---|---|---|---|---|---|---|---|---|
+| Mercury | 52 | 75 | 1.44 | 2.2 | 2.3 | 0.38 | 0.30 | 0.38 |
+| Venus | 78 | 125 | 1.60 | 5.3 | 6.0 | 0.91 | 0.79 | 0.95 |
+| Earth | 104 | 190 | 1.83 | 5.8 | 7.6 | 1 | 1 | 1 |
+| Mars | 132 | 245 | 1.86 | 3.1 | 3.2 | 0.53 | 0.42 | 0.53 |
+| belt | 160-202 | 272-318 | | | | | | |
+| Jupiter | 232 | 352 | 1.52 | 13.5 | 21 | 2.33 | 2.78 | 11.2 |
+| Saturn | 270 | 415 | 1.54 | 14.5 | 17 | 2.50 | 2.25 | 9.45 |
+| Uranus | 302 | 465 | 1.54 | 9.5 | 12 | 1.64 | 1.59 | 4.01 |
+| Neptune | 330 | 508 | 1.54 | 9 | 11 | 1.55 | 1.46 | 3.88 |
+| Sun | 0 | 0 | | 16.5 | 31 | 2.84 | 4.10 | 109 |
+
+- **Triangles** at the four sizes, High: before 1.418, 0.915, 0.801, 0.642 million; now 1.418, 0.819, 0.736, 0.658 (the last a little more: there are lands now). Low now 0.568, 0.423, 0.490, 0.452.
+- **My own fault, mended:** since 7ff2eeeb `--jump` without `--land` took no picture at all (the end of a line was cut off). New in Strip.cs: `--to=earth`, `--aside=`, `--jump=...,hide:block` (hides whatever a shader or class of that name draws: who draws this?), `--what=1` there too.
+- **Tests:** godot/test 731 passed, 0 failed (2 new); scale all passed; programs.sh from R 60 000, 60 s: PASS.
+- **Not verified:** time of a picture on a real card (the islets cost more in each point now); medium and ultra; a guest who joins AFTER somebody left the Earth is told only that all is gone and would see a blue ball; net_test not run; a film (only pictures, some seconds apart).
+- **Seen, not touched:** when somebody stands on an islet of the later seas, the rules' ground is a smooth dome and the picture has ridges: feet may stand up to about a tenth of the islet's size too high or low.

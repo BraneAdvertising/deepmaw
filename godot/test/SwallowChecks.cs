@@ -8,7 +8,7 @@ public static class SwallowChecks
     static Vector3[] Drawn(Skin s, Mover m)
     {
         var P = m.Pose; int n = P.P.Length; var at = new Vector3[n]; var size = new float[n]; for (int i = 0; i < n; i++) { int p = s.Rig.Parent[i]; float k = m.Shrunk?[i] ?? 1; if (p < 0) { at[i] = P.P[i]; size[i] = k; } else { at[i] = at[p] + (P.P[i] - P.P[p]) * size[p]; size[i] = size[p] * k; } }
-        var o = new Vector3[s.Rest.Length]; for (int i = 0; i < o.Length; i++) { var (a, b, w) = s.Two(i); Vector3 V(int j) => at[j] + Vector3.Transform(s.Rest[i] - s.Rig.At[j], P.Q[j]) * size[j]; var v = w * V(a) + (1 - w) * V(b); o[i] = m.Carried > 0 ? m.CarryAt + Vector3.Transform(v * m.Scale, m.CarryTurn) : m.ToWorld(v); } return o;
+        var o = new Vector3[s.Rest.Length]; for (int i = 0; i < o.Length; i++) { var (a, b, w) = s.Two(i); Vector3 V(int j) => at[j] + Vector3.Transform(s.Rest[i] - s.Rig.At[j], P.Q[j]) * size[j]; var v = m.Past(w * V(a) + (1 - w) * V(b)); o[i] = m.Carried > 0 ? m.CarryAt + Vector3.Transform(v * m.Scale, m.CarryTurn) : m.ToWorld(v); } return o;
     }
     public static (float through, float mean, float off, float left, bool headFirst, float jump, float at) Of(Species prey, float q, bool finish, float r = 8)
     {

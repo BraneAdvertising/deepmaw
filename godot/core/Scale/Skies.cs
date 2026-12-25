@@ -87,12 +87,14 @@ public sealed class Skies
     public int Next(float fits) { int best = -1; for (int i = 0; i < NamedTo; i++) if (food.Alive[Orbs[i].Food] && Orbs[i].Size < 0.97f * fits && (best < 0 || Orbs[i].Size > Orbs[best].Size)) best = i; return best; }
     /// <summary>What of the cosmos has been eaten, 0 to 1, by mass, and by whomever. The smaller things of the solar system hardly count.</summary>
     public float Eaten { get; private set; } double all; int look;
+    /// <summary>What still stood on the Earth when somebody outgrew it: the ball that is left behind goes on showing that, bites included (Isles.There).</summary>
+    public bool[] Then { get; private set; }
     public void Step(World w)
     {
         if (!Out)
         {
             Monster big = null; foreach (var m in w.Monsters) if (m.Alive && (big == null || m.IsPlayer && !big.IsPlayer || m.IsPlayer == big.IsPlayer && m.R > big.R)) big = m; if (big == null) return; TopX = big.X; TopZ = big.Z; if (big.R < Leaves) return;
-            Out = true; w.Obstacles = null; for (int i = 0; i < first; i++) food.Remove(i);   // what is left on the Earth goes on being drawn, and is swallowed with it
+            Out = true; w.Obstacles = null; Then = food.Alive.AsSpan(0, first).ToArray(); for (int i = 0; i < first; i++) food.Remove(i);   // what is left on the Earth goes on being drawn, and is swallowed with it
             foreach (var o in Orbs) { food.Move(o.Food, TopX + o.X, o.Y, TopZ + o.Z, 0); food.Show(o.Food); } foreach (var m in w.Monsters) if (m.Alive) { m.Vy = 0; m.Air = false; } w.Emit(EventKind.Grow, big.X, big.Y, big.Z, big.R, big.Id);
         }
         if (--look > 0) return; look = 60; double left = 0; foreach (var o in Orbs) if (food.Alive[o.Food]) left += food.Mass[o.Food]; if (all == 0) { foreach (var o in Orbs) all += food.Mass[o.Food]; } Eaten = (float)(1 - left / all);
