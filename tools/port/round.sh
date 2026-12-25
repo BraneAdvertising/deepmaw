@@ -1,8 +1,9 @@
 #!/bin/bash
 # The standing round of the play lane, one command:   bash tools/port/round.sh OUT [FILM ...]        (build first; no FILM: all of tools/port/round.txt)
 # Films one after the other (each program takes 8 to 12 GB), then numbers two at a time, then OUT/pairs/FILM.jpg: this state above, docs/art/port/round (the last state) below.
+#   SHORT=1: eight films, for every new state (under 45 minutes is the aim); all of them once or twice a day.
 #   ONLY=films|numbers|pairs does one part.   KEEP=1 makes this state the one to compare with next time (copies the strips to docs/art/port/round).   Interrupted? Start it again: finished films are skipped.
-cd "$(dirname "$0")/../.." || exit 1; . ~/.dmport/env.sh; O=$(realpath -m "${1:?OUT}"); shift; mkdir -p "$O"; P=${ONLY:-films numbers pairs}; trim() { echo "$1" | sed 's/^ *//;s/ *$//'; }
+cd "$(dirname "$0")/../.." || exit 1; . ~/.dmport/env.sh; O=$(realpath -m "${1:?OUT}"); shift; mkdir -p "$O"; P=${ONLY:-films numbers pairs}; [ -n "$SHORT" ] && [ $# = 0 ] && set -- first town4 town20 duel_Deepmaw meal swim4 isles night; trim() { echo "$1" | sed 's/^ *//;s/ *$//'; }
 [ -f "$O/state" ] || git log -1 --format='%h %cd' --date=format:'%d.%m. %H:%M' > "$O/state"
 export MESA_SHADER_CACHE_DIR=${MESA_SHADER_CACHE_DIR:-$HOME/.cache/mesa_$(grep -m1 "model name" /proc/cpuinfo | md5sum | cut -c1-8)}; mkdir -p "$MESA_SHADER_CACHE_DIR"   # machine code of one processor kills the program on another
 if [[ $P == *films* ]]; then while IFS='|' read -r n c a s <&3; do
