@@ -106,7 +106,7 @@ public sealed class StoryRun : ISystem
     void Show(Scene s) { Places.Choose(); Scene = new SceneRun(s); Act = Act.Scene; Hold(true); }
     void Begin() { Scene = null; Act = Act.Play; Places.Sunk = false; riseT = MathF.Max(riseT, 0); Hold(false); }
     /// <summary>While a scene runs the hero stands, eats nothing and cannot be hurt.</summary>
-    void Hold(bool on) { Shore.Safe = on; if (on) { Hero.In = default; Hero.GrowthMul = 0; } else Hero.GrowthMul = Pace; if (Friend != null) { if (on) Friend.In = default; Friend.GrowthMul = Hero.GrowthMul; } }
+    void Hold(bool on) { Shore.Safe = Hero.Fasts = on; if (Friend != null) Friend.Fasts = on; if (on) { Hero.In = default; Hero.GrowthMul = 0; } else Hero.GrowthMul = Pace; if (Friend != null) { if (on) Friend.In = default; Friend.GrowthMul = Hero.GrowthMul; } }
     /// <summary>Somebody comes to play along: as big as the hero is now, beside it.</summary>
     public Monster Join()
     {

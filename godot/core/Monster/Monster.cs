@@ -207,9 +207,12 @@ public sealed partial class Monster
         float small = 1 - Num.Smooth(6, 20, R); if (small <= 0) return false; float d = MathF.Sqrt(dx * dx + dz * dz), front = d < 1e-4f ? 1 : (dx * s + dz * c) / d, round = Num.Smooth(-0.7f, 0.35f, front);   // the whole reach up to 70 degrees to either side
         float far = (1.35f * R + 0.5f * Growth.Small(R)) * Num.Lerp(0.62f, snap > 0 ? 1.4f : 1, round) + MathF.Min(0.5f * size, 0.375f * R); return d < far * share * small;
     }
+    /// <summary>It takes nothing (a film runs): with the wide reach of a small one, whoever walked past in a closing scene was swallowed, after the chapter's sums were made.</summary>
+    public bool Fasts;
     /// <summary>What fits the mouth and lies in front or under it is eaten; what is far too small is crushed.</summary>
     void Eat(World w)
     {
+        if (Fasts) return;
         int n = w.Food.Near(X, Z, Wide, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
