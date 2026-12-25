@@ -31,22 +31,24 @@ public readonly record struct Limb(Vector3 A, Vector3 B, float R, Combat.Part Pa
 /// Only the PC that judges asks (offline, or the host): what it finds goes to the others as hits.</summary>
 public sealed class Bodies
 {
-    sealed class One { public readonly Mover[] Movers = new Mover[4]; public Limb[] Limbs = Array.Empty<Limb>(); public int Count, Form = -1; public long At = -1000; public WorldGround Ground; public Vector3 Low, High; }
+    sealed class One { public readonly Mover[] Movers = new Mover[4]; public Limb[] Limbs = Array.Empty<Limb>(), Last = Array.Empty<Limb>(); public int Count, Before, Form = -1; public long At = -1000; public WorldGround Ground; public Vector3 Low, High; }
     readonly World world; readonly Dictionary<Monster, One> of = new(); public Bodies(World w) { world = w; }
     /// <summary>How far from its point any part of a body can be, in R.</summary>
-    public const float Reach = 5;
+    public const float Reach = 7.5f;   // the tail of the rat, swung round
 
     /// <summary>The body now. Rules that ask only now and then (nobody near) get a fresh stand on both feet; from then on ask every few steps.</summary>
     public ReadOnlySpan<Limb> Of(Monster m, Fighter fight = null)
     {
         if (!of.TryGetValue(m, out var o)) of[m] = o = new One { Ground = new WorldGround(world.Island, world, m) }; if (o.At == world.Tick) return o.Limbs.AsSpan(0, o.Count);
-        var shape = Outline.Of(m.Species, m.Form); var mv = o.Movers[m.Form] ??= new Mover(shape.Rig, m.Species, (uint)m.Id + 1); long since = world.Tick - o.At; if (o.Form != m.Form || since > 9) { mv.Afresh(); since = 3; } o.Form = m.Form; o.At = world.Tick;
+        var shape = Outline.Of(m.Species, m.Form); var mv = o.Movers[m.Form] ??= new Mover(shape.Rig, m.Species, (uint)m.Id + 1); long since = world.Tick - o.At; bool anew = o.Form != m.Form || since > 9; if (anew) { mv.Afresh(); since = 3; } o.Form = m.Form; o.At = world.Tick;
         {   /* its eyes follow the nearest other one, as on the screen (KaijuView) */
             Monster eyed = null; float near = 16 * m.R + 12; foreach (var e in world.Monsters) if (e != m && e.Alive && !e.Unseen(m)) { float d = MathF.Sqrt((e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z)) - 4 * e.R; if (fight?.Foe == e.Id) d *= 0.4f; if (d < near) { near = d; eyed = e; } }
             if (eyed != null) mv.Watch(new Vector3(eyed.X, eyed.Y + 1.9f * eyed.R, eyed.Z));
         }
-        mv.Update(m, o.Ground, m.X, m.Y, m.Z, m.Yaw, m.R, since * World.Dt, fight); if (o.Limbs.Length < shape.Parts.Length) o.Limbs = new Limb[shape.Parts.Length]; int n = 0; var P = mv.Pose;
+        mv.Update(m, o.Ground, m.X, m.Y, m.Z, m.Yaw, m.R, since * World.Dt, fight); (o.Limbs, o.Last) = (o.Last, o.Limbs); o.Before = since <= 3 && !anew ? o.Count : 0; if (o.Limbs.Length < shape.Parts.Length) o.Limbs = new Limb[shape.Parts.Length]; int n = 0; var P = mv.Pose;
         foreach (ref readonly var p in shape.Parts.AsSpan()) { if (fight != null && p.Limb != Part.Trunk && fight.Parts.Lost(p.Limb) > 0.5f) continue; var q = P.Q[p.Bone]; var at = P.P[p.Bone]; o.Limbs[n++] = new Limb(mv.ToWorld(at + Vector3.Transform(p.A, q)), mv.ToWorld(at + Vector3.Transform(p.B, q)), p.R * m.R, p.Limb); }
-        o.Count = n; return o.Limbs.AsSpan(0, n);
+        o.Count = n; if (o.Before != n) o.Before = 0; return o.Limbs.AsSpan(0, n);
     }
+    /// <summary>The same limbs as they were when it was posed before (a step or three ago); empty if that is not known. A tail swung round goes farther in a step than it is thick.</summary>
+    public ReadOnlySpan<Limb> Before(Monster m) => of.TryGetValue(m, out var o) ? o.Last.AsSpan(0, o.Before) : default;
 }

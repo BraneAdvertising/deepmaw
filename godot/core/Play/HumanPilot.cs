@@ -15,7 +15,7 @@ public sealed class HumanPilot
     /// <summary>Counted for the report.</summary>
     public int Guards, Steps, Missed, Taps, Wedged;
     readonly Match g; readonly Rng rnd; readonly int[] near = new int[8192], skip = new int[8]; int skips, prey = -1, foe = -1, coreSeen;
-    float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ; bool wound, held;
+    float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ, chaseFrom, chaseAt = 1e9f, quit = -1; bool wound, held;
     /// <summary>Set: it follows the sign to food as well (Lead); null: it does not look at it.</summary>
     public Lead Sign;
     /// <summary>The sign has once said "Houses" to one who can bite them: from then on it goes for houses as well.</summary>
@@ -33,6 +33,8 @@ public sealed class HumanPilot
 
         Monster near_ = null; float fd = 1e9f; foreach (var q in g.Minds) if (q.M.Alive && !q.Hidden) { float d = Dist(P, q.M.X, q.M.Z); if (d < fd) { fd = d; near_ = q.M; } }
         float hp = g.Brawl.Health(P.Id);
+        /* one that runs and does not get nearer in 15 seconds is let go for a while: it followed a rival of its own speed over 300 km of sea, without a meal */
+        if (near_ != null && fd > 4 * P.R && g.Setup.Kind != ModeKind.Duel) { if (w.Time > chaseFrom + 15) { if (fd > 0.75f * chaseAt && w.Time < chaseFrom + 16) quit = w.Time + 25; chaseFrom = w.Time; chaseAt = fd; } if (w.Time < quit && near_.R < 1.3f * P.R) near_ = null; } else { chaseFrom = w.Time; chaseAt = fd; }
         if (near_ != null && fd < 14 * MathF.Max(P.R, near_.R) + 20 && g.Open && Fight(w, P, near_, fd, hp)) { Watch(w, P, dt); return; }
         if (w.Time > nextRead) { Now = Doing.Read; read = rnd.Range(0.6f, 1.8f); nextRead = w.Time + rnd.Range(18, 40); } if ((read -= dt) > 0) return;
         if (gone > 0) { gone -= dt; Now = Doing.Unstick; Head(P, goneYaw); return; }
@@ -60,7 +62,7 @@ public sealed class HumanPilot
         var F = w.Food; int best = -1; float bs = 0, far = P.R < 11 ? 25 + 22 * P.R : MathF.Max(260, 14 * P.R); int n = F.Near(P.X, P.Z, far, near, 0.12f * P.R); if (n == 0 && P.R > 20) n = F.Near(P.X, P.Z, 60 * P.R, near, 0.12f * P.R);
         for (int k = 0; k < n; k++)
         {
-            int f = near[k]; float s = F.Size[f]; if (F.Want(f) > P.MaxFood || s < 0.12f * P.R || Array.IndexOf(skip, f) >= 0) continue; float dx = F.X[f] - P.X, dz = F.Z[f] - P.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (s / (d + 3 * P.R) < 0.004f) continue;
+            int f = near[k]; float s = F.Size[f]; if (F.Want(f) > P.MaxFood || s < 0.12f * P.R || F.Sunken(f, P.R) || Array.IndexOf(skip, f) >= 0) continue; float dx = F.X[f] - P.X, dz = F.Z[f] - P.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (s / (d + 3 * P.R) < 0.004f) continue;
             if (d > 3 * P.R && MathF.Abs(Num.AngDiff(eye, MathF.Atan2(dx, dz))) > 0.75f) continue; float v = s / (d + 2 * P.R) * rnd.Range(0.5f, 1); if (v <= bs) continue; if (d > 3 * P.R && g.Cover != null && g.Cover.Blocks(P.X, P.Y + 3.5f * P.R, P.Z, F.X[f], F.Y[f] + s, F.Z[f])) continue; bs = v; best = f;
         }
         return best;
