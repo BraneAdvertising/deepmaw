@@ -3,5 +3,5 @@
 uniform vec4 lips = vec4(0.0); uniform vec3 into = vec3(0.0, 0.0, 1.0); uniform vec4 lump = vec4(0.0);
 void swallow(inout vec3 p, vec3 n) {
 	if (lips.w > 0.0) { vec3 q = p - lips.xyz; float d = dot(q, into); if (d > -0.14) { vec3 side = q - into * d; p = mix(p, lips.xyz + side * (1.0 - 0.98 * smoothstep(-0.14, 0.03, d)) + into * min(d, 0.12), lips.w); } }
-	if (lump.w > 0.0) { vec3 q = (p - lump.xyz) * 2.1; float f = max(0.0, 1.0 - dot(q, q)); p += n * lump.w * f * f; }
+	if (lump.w > 0.0) { vec3 q = (p - lump.xyz) * 1.7; float f = max(0.0, 1.0 - dot(q, q)); p += n * lump.w * f * f; }
 }

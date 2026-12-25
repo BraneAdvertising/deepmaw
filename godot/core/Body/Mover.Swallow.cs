@@ -40,7 +40,7 @@ public sealed partial class Mover
     void Bulges(Fighter f, float dt)
     {
         bool eats = f != null && Eats(f) && FightClips && (Plays && Gulps(f) || Fists && EndOf(f) is Finish.Smash or Finish.None); if (eats) { float u = f.PhaseU; foreach (float g in Plays ? gulps : EndOf(f) == Finish.Smash ? stuffSmash : stuffSmall) if (fedAt < g + 0.03f && u >= g + 0.03f) swell = 0; fedAt = u; } else fedAt = 0;
-        if (swell >= 1) { if (Lump.W != 0) Lump = default; return; } swell = MathF.Min(1, swell + dt / 0.4f); var P = Pose.P; var from = Vector3.Lerp(P[Rig.Neck2], P[Rig.Jaw], 0.35f); var way = swell < 0.5f ? Vector3.Lerp(from, P[Rig.Neck1], 2 * swell) : Vector3.Lerp(P[Rig.Neck1], P[Rig.Chest], 2 * swell - 1); Lump = new(way + Vector3.Transform(new Vector3(0, -0.05f, 0.12f), Pose.Q[Rig.Neck1]), 0.2f * Math.Clamp(bolus, 0.3f, 1) * Num.Smooth(0, 0.12f, swell) * (1 - Num.Smooth(0.7f, 1, swell)));
+        if (swell >= 1) { if (Lump.W != 0) Lump = default; return; } swell = MathF.Min(1, swell + dt / 0.4f); var P = Pose.P; var from = Vector3.Lerp(P[Rig.Neck2], P[Rig.Jaw], 0.35f); var way = swell < 0.5f ? Vector3.Lerp(from, P[Rig.Neck1], 2 * swell) : Vector3.Lerp(P[Rig.Neck1], P[Rig.Chest], 2 * swell - 1); Lump = new(way + Vector3.Transform(new Vector3(0, -0.12f, 0.32f), Pose.Q[Rig.Neck1]), 0.3f * Math.Clamp(bolus, 0.3f, 1) * Num.Smooth(0, 0.12f, swell) * (1 - Num.Smooth(0.7f, 1, swell)));
     }
     /// <summary>Where the prey ends behind its hips: tail and feet.</summary>
     float Behind(Vector3 hips, Vector3 axis) { float low = -0.7f; foreach (var p in Pose.P) low = MathF.Min(low, Vector3.Dot(p - hips, axis)); return low - 0.35f; }
