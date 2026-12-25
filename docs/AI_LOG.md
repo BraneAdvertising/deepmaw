@@ -6626,3 +6626,5 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - Free Play Normal, newcomer, 40 climbs: 35 won, last rival gone after 11.3 min in the middle, nine of ten chases under 13 s: in its goal, nothing changed. 16 climbs are too few for this number: the same rules gave 15.3 min with 16.
 - Survival: 37 % on the new state, so monsters run at most 8.0 m/s after a person (`PaceKeen`, was 8.2): 47 % of 200. Company 35 %.
 - Open, not mine to mend here: test/modes Pace.cs, "a newcomer is not stuck in any single run" fails on plain join9 too (1.98 times the web at R 512, limit 1.75); fight "a tail sweep tears rooms out" 0 rooms.
+- Results on 84525029 (join9 16a517b3 and this mend): whole net_test 769 passed, 0 failed; all.sh same 24 passed; all.sh core 701 passed, **2 failed: "DEEPMAW's clip, latch at R 30: no joint jumps" (14.0 degrees a step) and "its claws come down on the other one, R 30" (0.39 R)**. Plain 16a517b3 fails the same two with the same numbers: for the anim or fight lane.
+- Not verified: real programs (net_pages.js), two real computers.
