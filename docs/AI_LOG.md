@@ -7421,6 +7421,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Tests:** test/make all passed (35 checks); loose PASS; game builds. Checks of all 33 words 23 s, pictures 140 s for 45 things, the judges about 180,000 tokens each.
 - **Not built:** pairs adjective + noun (there are no adjectives, and no way to ask for one). **Not verified:** several seeds a word before the judge; drawing cost and upload; thin bars through plates (points only); the 12,000 triangles are my own number; core, net and the game's other suites were not run (nothing of the game changed).
 - **Not mine to change:** the faults of core/Make; the lines are for its author.
+
 ### Effects lane, step 26 (2026-12-25): the smoke inside its limit, no long first moments, car blasts online, the missing films
 **Goal (lead):** smoke under 2.8 layers, the longest time measured (on this machine: average under 0.35 ms, longest under 2 ms), a guest sees a car's blast, films of the ray on a rival and of R 2 and R 100.
 **Smoke.** What covered the picture was not the smoke but the fire where the ray hits: 64 m wide at R 20. It is 1.1 to 1.8 widths of the ray now (was 1.7 to 2.7). Street film R 20: 2.23 layers at most (step 25: 3.68). With much smoke in the picture new blasts bring fewer puffs. Half of the smoke is wisps: single leftovers hung in the sky as balls.
@@ -7487,4 +7488,20 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Joined after that:** ui 1af92e3b; only the build was checked.
 - **Open, from the lanes:** the playing robot lost two Normal duels after 1:45 (two prove nothing); the atomic breath still locked at R 185 (425 m) after 1,119 things eaten; docs/PLAY_10.md.
 =======
->>>>>>> origin/h33/build
+### Effects lane, step 27 (2026-12-25): states that any thing can have
+**Goal (lead, for the Survival with a maker):** burning, frozen, wet, charged, hot, smoking, sticky or slippery ground, breaking apart; seen from a thing's properties, never made for one thing; one call each, strength 0 to 1. Merged port/next (a5bca879) first; only docs/AI_LOG.md was in conflict, both sides kept.
+**Rules' half, no engine** (`core/Make/Spread.cs`): `Spread(thing, state, place)` says for every part when the state arrives, along the part at the pace of its stuff and over to parts that are joined or touch. Cloth goes five times faster than wood, steel only glows, painted sheet loses its paint, a current runs only through what conducts. Worked out once, the same on every PC: only state, place and start time need to be told. `Now` and `Burnt` can be asked by rules, so what looks on fire is on fire. The seconds are shorter than in the world, on purpose.
+**Picture** (`game/Fx/FxStates.cs`, `shaders/fx/states.gdshader`, `ice.gdshader`):
+- `fx.Set(node, State, strength, at, thing)`, `Set(..., 0)` ends it, `Clear(node)`. A second coat (material_overlay) over whatever the node wears, one program for all states; flames, smoke, drops, mist, icicles and sparks come out of the surface. Works without a recipe too (a monster counts as one part).
+- `Patch(place, radius, sticky, strength, seconds)`, `Leap(from, to)` a current that jumps (also by itself between two charged bodies that are near), `Splinters(thing, transform, place, force)` by stuff: long splinters of wood, glittering glass, plates and sparks of steel, scraps of cloth.
+- At most 24 things in a state at once, one more takes the place of the farthest; many fires share the flames.
+- With flashing switched off: no leaps between places of a body, veins stand nearly still.
+- Other lane's file: `game/Make/Shown.cs` hands over the number of the part (CUSTOM2, 4 bytes a point).
+**A node must hold one thing.** A tree or car that is one of many in a herd cannot have a state until it is drawn alone.
+**Names are mine for now:** the modes lane was asked for its own and for how it draws and breaks things; no answer yet.
+**Cost** (this machine, no graphics card, 5 things in one state): burning 0.40 ms on average and 1.27 at most, frozen 0.13, wet 0.11, charged 0.06, hot 0.05, smoking 0.08. 24 burning things: 0.62 and 1.46, above the 0.35 asked for on average. No program is built in play in any state (while loading a grain of a thing gets them all). What the coat costs a real card is NOT measured. In the game, tank R 2: 0.25 and 0.57 ms.
+**Tests:** make 62 (6 new), core 875, city 50, same 24 passed. make failed once (an animal in 78 ms, 50 allowed) while three other programs ran; alone it passes. modes, fight, net, story, scale, perf not run.
+**Open:** burning things throw no light on what stands round them (no more lamps allowed). Wood that is only "hot" looks painted red. A dent or a piece that flies off by `stuff.gdshader` (INSTANCE_CUSTOM) is not followed by the coat: call Clear when a thing breaks. The demo's car, piano and tree are recipes for the picture only.
+**Not verified:** motion, a real card, the option against flashing by eye, a state on a monster that moves in a match.
+**Picture:** `docs/art/port/fx_states.jpg` (`SCENE=res://demo/states.tscn`): chair, car, piano, tree, monster; burning, frozen, wet, charged, hot, smoking, ground (goo and film in turns), breaking; last row by night.
+>>>>>>> origin/h33/fx
