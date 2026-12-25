@@ -7404,6 +7404,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Not built:** pairs adjective + noun (there are no adjectives, and no way to ask for one). **Not verified:** several seeds a word before the judge; drawing cost and upload; thin bars through plates (points only); the 12,000 triangles are my own number; core, net and the game's other suites were not run (nothing of the game changed).
 - **Not mine to change:** the faults of core/Make; the lines are for its author.
 
+
 ### Effects lane, step 26 (2026-12-25): the smoke inside its limit, no long first moments, car blasts online, the missing films
 **Goal (lead):** smoke under 2.8 layers, the longest time measured (on this machine: average under 0.35 ms, longest under 2 ms), a guest sees a car's blast, films of the ray on a rival and of R 2 and R 100.
 **Smoke.** What covered the picture was not the smoke but the fire where the ray hits: 64 m wide at R 20. It is 1.1 to 1.8 widths of the ray now (was 1.7 to 2.7). Street film R 20: 2.23 layers at most (step 25: 3.68). With much smoke in the picture new blasts bring fewer puffs. Half of the smoke is wisps: single leftovers hung in the sky as balls.
@@ -7420,6 +7421,35 @@ What helped: a tiny blast and a tiny fire while the game loads (the first ones t
 **Tests:** net 782, net_fights 80, net_giants 84, net_houses 60, fight 103, modes 86, core passed, 0 failed. scale: 26 passed and 1 failed ("the two seas are made quickly", 454 ms) while a film ran beside it; alone 27 passed. After these runs only drawing changed (Fx.cs, Sparks.cs); the game builds. city, story, perf not run.
 **Not verified:** motion, a real graphics card, two real computers, the option against flashing by eye.
 **Pictures:** `docs/art/port/fx_step26_ray_rival.jpg`, `fx_step26_small_hero.jpg` (R 2), `fx_step26_large_hero.jpg` (R 100).
+
+## 2026-12-25 (20:20 UTC) Port, sea lane: living things as recipes (core/Make/Life), first twelve animals
+- **Goal (lead):** body plans, proportions, skins as numbers, a gait by rule out of leg length and speed, footing on uneven ground, roles; horse, cow, dog, cat, elephant, giraffe, crocodile, snake, spider, eagle, penguin, whale; judged from 5 to 30 m, moving.
+- **New files:** `godot/core/Make/Life/` Flesh.cs (a body as slices of its outline, cut into closed pieces at the joints), Coat.cs (skin as numbers), Beast.cs (roles, legs, rows of bones, two-bone bending, the bench), Gait.cs (rules and Mover), Animals.cs (the twelve). `godot/test/make/Life.cs` (checks), `Film.cs` (pictures without game or graphics card). Changed: `Stuff.cs` (fur, hide, scale, feather, plume, chitin, horn, hair, eye), `test/make/Program.cs`, `core/Make/README.md` (how to use it). Picture: docs/art/port/life_walk.jpg.
+- **Tests:** godot/test/make all passed (21 new: 200 seeds of each within the weight and height of real ones, closed, standing, no part loose, roles, feet that stand do not slide and are reached on rough ground too, bones hold together, no garbage, same on every thread, 20 times as large). Three meshes 4.8 ms on average, 19.4 at most; one step at most 28 microseconds; core tests 871 passed, 0 failed; the game project builds; 5753 / 1685 / 668 triangles on average.
+- **Workshop of h33/build (120b5673), run from a copy, 12 seeds:** dog, cat, snake, spider, eagle pass. The other seven are marked down for pieces of one body lying in each other (thigh in neck, mane in head, eye in brow), which is how a body is built here; the check would need to know grown bodies. Its size table has no animals yet: the ranges I used for that run are the ones in test/make/Life.cs. Three meshes take 124 to 305 KB, its hint asks for 100.
+- **Sources:** the idea of like gaits at like v*v/(g*leg) is Alexander and Jayes 1983 (found again by a search). The numbers 2.3 and 0.3 in the length of a stride, the wing beat after Pennycuick and all sizes and weights are own knowledge, NOT looked up; the share of time a foot is down is my own fit. The strides agree with what I know of horses (1.98 m at 1.7 m/s, 6.4 m at 12 m/s). No code or model was taken from anybody.
+- **Not verified:** the blind judge has not seen them; nothing was drawn in the game's own light or with a surface program (fur and feathers are colour only); two PCs were not compared, only threads; the change of gait while speeding up was tested by numbers at fixed speeds only.
+- **Open:** a crease where the thigh meets the trunk (waits for city's soft shapes); a dog's face is plain; patterns are as coarse as the mesh, a surface program could call the same sums for each pixel; roles live in `Beast.Roles`, city and story had pushed none to join with; the studio of the workshop needs `Making.Life.Animals.Fill()` beside `Street.Fill()`.
+
+## 2026-12-25 (20:28 UTC) Port, lead: first sheet of typed phrases
+- **Joined:** fx f0aece71, sea 7bead1dc, story c5654071 (words and makers for some 300 things). Mended by hand: Wish through Recipes.Bare (core/Make/Thing.cs); Life.Animals.Fill() after Wide.Fill() in Words.cs, so the animals that walk take the place of the rough ones.
+- **Sheet docs/art/port/words1.jpg:** 48 phrases, written down before the first picture, rendered in one go with demo/make_sheet.tscn (19 s with loading), none left out. By my eye: 26 plain words, 25 right (dinosaur gave a dragon); 22 with adjectives, 14 show what was asked. Not seen: rusty chair (wood does not rust), broken chair, flying car, striped car, winged horse; hardly: glowing pineapple; only in part: blue elephant (tusks), marble horse (mane, hoofs): the animals of core/Make/Life do not hand their coat to a Wish.
+- **godot/test/make:** 1 FAILED, "from the word to what is seen from close by under 50 ms", rooster 52.2 ms, mean 4.7, with the long tests running beside it. To be repeated alone. 1,277 names, 21,794 words of kin, phrase understood in 0.20 ms.
+- Core, city, same not yet run on this state.
+## 2026-12-25, port, play lane (branch h33/play), part 11: version 10 played, the eye in town measured, a standing round
+
+**Goal (lead):** play h33/join9 04113e22 in the real program, camera first; compare two camera settings and take the better one; then a standing round for each new state.
+**Result:** docs/PLAY_10.md, worst first. Nothing that must stop the version; the camera in town is not fixed (hero behind a roof or wall for more than a second about once a minute at R 4 to 20).
+**Camera settings,** 5 seeds x R 4 and 8, a minute each, state fe5eb465, no window. R 4 / R 8: tilts over 25 deg/s, fastest, jumps over 20 %, hidden share and longest:
+- as it is (steepest 1.35, 1.8 rad/s): 79 / 100, 235 / 250, 45 / 41, 8.2 % 2.3 s / 9.1 % 2.0 s
+- 0.95, 0.9: 76 / 105, 201 / 138, 47 / 44, 8.7 % 3.0 s / 9.8 % 2.1 s
+- 1.1, 1.2: 78 / 103, 205 / 155, 44 / 47, 8.4 % 2.6 s / 9.7 % 2.3 s
+- way out of a wall also costs by its angle: 78 / 98, 133 / 239, 58 / 44, 9.9 % 3.2 s / 11.1 % 2.0 s; the same with a slower early slide: 80 / 98, 147 / 167, 51 / 42, 10.1 % 3.1 s / 11.8 % 2.0 s
+None is better in tilts without hiding the hero more: **ChaseCamera.cs not changed.** The violent tilts come from the push out of walls (eye log of two matches).
+**Files:** tools/port/camtown.sh, camtown.py (that measurement); tools/port/round.sh, round.txt, round.py (standing round: SHORT=1 eight films, else 27; strips beside those of the last state; numbers); godot/game/Play/Accept.cs, PlayDriver.cs (098deb75: turning without a window, house between eye and hero in every line); docs/PLAY_10.md, docs/art/port/play10.
+**Tests:** build of the game 0 errors, 40 warnings (scratch copy of fe5eb465). camtown.sh with one match of 8 s: exit 0, and camtown.py gives the numbers above from the stored matches. round.py feet: read the stored walks. Menu path of the film `menus` clicked through without a window: every button found. tools/test not run: js/ not touched.
+**Not verified:** round.sh as a whole (never run yet), its duration; everything under "Not judged" in PLAY_10. Heat ray and fight films of this state are missing.
+**Commits:** 098deb75, 04fc0175, 4f5638c7, 180a8cea, 148dbb8c, and the one with this entry.
 
 ### Effects lane, step 27 (2026-12-25): states that any thing can have
 **Goal (lead, for the Survival with a maker):** burning, frozen, wet, charged, hot, smoking, sticky or slippery ground, breaking apart; seen from a thing's properties, never made for one thing; one call each, strength 0 to 1. Merged port/next (a5bca879) first; only docs/AI_LOG.md was in conflict, both sides kept.
