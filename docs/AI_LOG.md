@@ -6763,3 +6763,13 @@ Films: `--reel --acts=sweep` needs `--mode=free` (without a match nobody fights)
 ### City lane, part 33 (2026-12-25): before and now at a brick house
 Eight pictures each, above b0b8da8a (without point 8), below 97a438a7, same place and camera, Low, software drawing. `docs/art/port/city_21_brick12.jpg` DEEPMAW R 12 walks in: before, the house comes apart with air between it and the head; now it stands until the head is at it, the body goes through and the side it does not touch stays standing. `city_22_brick40.jpg` R 40: before, dust over the block in front of the feet; now no dust there; houses in front hide the feet, so the touch itself is not seen. `city_23_bricktail.jpg` sweep at R 12: before, a little dust; now the tail takes a floor out where it passes.
 Nothing had to be mended for the look. Not verified: play, a real card, the other species in pictures. No code changed, no tests run.
+
+## 2026-12-25 (11:01 UTC) Port, core lane (branch h33/pc): the beginner from R 1 to 16
+- **Cause:** a grown tree fed a quarter of what the web's of the same true size does (web: half the cube of its size x 0.28; here the mass was left when true sizes came in). **Changed:** core/World/Populate.cs, trees from size 1 on weigh 0.73 instead of 0.18 of a ball; bushes and small trees as before. No growth factor.
+- **Before and after, 32 newcomers, single runs over 1.5 times the web, R 1 to 16:** 10 before, 3 after, on the same code; 6 after merging the newest h33/join9 (four of them in fights). Middle from R 4 to 8 51 s, now 36 (web 54).
+- **Tried and left out:** a reef worth four times as much: no clear gain. The web's reef is scenery, not food.
+- **A side effect, not mended:** rivals fight each other more: 38 % of the time without this lane's two pushes, 45 % with the first, 49 % with both (42 matches each); the check "company" (limit 42 %) FAILS. Its tuning is in Mind.cs, the modes lane's. Newcomers win 19 of 24, good players 22 of 24 (climbs).
+- **Check:** new: "a grown tree feeds as much as the web's of the same size". The good player is now measured over 12 matches instead of 6: with 6 the middle at R 1,024 was 2.21 times the web and failed, over 24 it is 0.65.
+- **Tests:** before the last merge: CoreTests 701, StoryTest 80, ModesTest 83 passed, ScaleTest 28 (run alone); FightTests 2 FAIL (company; "a tail sweep tears rooms out", which failed without these changes too). After it: the 9 pace checks and CityTest 44 passed, the game builds; SameTest 3 FAIL: stored sums, trees weigh more, for the lead to store anew. The others were not run again.
+- **Correction to the entry before:** without those changes 18 of 24 newcomers got to R 50,000, not 19.
+- **Not verified:** by eye; a real person; over the net.
