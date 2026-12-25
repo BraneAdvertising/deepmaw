@@ -75,6 +75,12 @@ public sealed class Thing
         var by = new SortedDictionary<int, List<int>>(); for (int i = 0; i < top.Length; i++) { int r = Root(i); if (!by.TryGetValue(r, out var l)) by[r] = l = new(); l.Add(i); } return new(by.Values);
     }
 
+    /// <summary>Some of its parts as a thing of their own, in the same place: what is left after a blow (Break).</summary>
+    public Thing Take(List<int> parts)
+    {
+        var t = new Thing { Name = Name, Seed = Seed, Use = Use & (Use.Eat | Use.Climb) }; foreach (int i in parts) { var p = Parts[i]; int up = p.Parent < 0 ? -1 : parts.IndexOf(p.Parent); t.Parts.Add(new Part { Name = p.Name, Stuff = p.Stuff, Shape = p.Shape, Pose = p.Pose, Colour = p.Colour, Mark = p.Mark, Parent = up < 0 && t.Parts.Count > 0 ? 0 : up, Joint = p.Joint, Weight = p.Weight, Half = p.Half, Middle = p.Middle, Detail = p.Detail }); } t.Finish(); return t;
+    }
+
     internal void Finish()
     {
         double w = 0, hard = 0, area = 0, all = 0, burns = 0, bulk = 0, food = 0; V sum = V.Zero, lo = new(1e9f, 1e9f, 1e9f), hi = -lo; bool leads = false; float ground = 1e9f; foreach (var p in Parts)
