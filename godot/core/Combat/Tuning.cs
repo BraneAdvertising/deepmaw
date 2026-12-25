@@ -12,7 +12,7 @@ public static class Tuning
     public const float RivalsHealth = 0.7f;
     public const float MaxHit = 0.6f, RegenDelay = 3, Regen = 0.03f, EatHeal = 1.6f, EatHealMost = 0.05f, EatHot = 0.2f;
     /// <summary>What is left of healing (time and food) while a foe that fights it is within HuntedNear body lengths: running away helps once it has been shaken off, not before.</summary>
-    public static float Hunted = 0.2f, HuntedNear = 12;
+    public static float Hunted = 0.2f, HuntedNear = 18;
     public const float LimpBelow = 0.35f, LimpSlow = 0.18f;
     // knock-down
     public const float DownTime = 2.6f, UpHealth = 0.45f, UpSafe = 1.5f, Shed = 0.12f, ShedKeep = 0.7f, Finisher = 3;
@@ -73,7 +73,7 @@ public sealed record Style(float Ring, float Pace, float CircleMin, float Circle
 {
     /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
     /// <summary>Computers against each other: what the damage of row against column is multiplied by, so that no pair of species is one-sided (order of the enum; `test/fight -- pairs`). Never when a person is in it.</summary>
-    public static readonly float[] Versus = { 1, 0.97f, 1.1f, 1,  1.031f, 1, 0.953f, 0.975f,  0.909f, 1.049f, 1, 1.002f,  1, 1.026f, 0.998f, 1 };
+    public static readonly float[] Versus = { 1, 0.798f, 0.968f, 0.978f,  1.253f, 1, 1.066f, 1.225f,  1.033f, 0.938f, 1, 1.112f,  1.023f, 0.816f, 0.899f, 1 };
     public static readonly float[] Might = { 1.425f, 0.921f, 0.992f, 0.765f };
     static readonly Style[] all =
     {

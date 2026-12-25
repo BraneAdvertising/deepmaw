@@ -16,7 +16,7 @@ public sealed partial class Brawl
     /// <summary>Health after the first fall; after later ones Tuning.UpHealth.</summary>
     public static float FirstUp = 0.7f;
     /// <summary>Duel only, a computer against a person: what its hits are multiplied by on each level (Match sets Edge from it), and what those of the person are by hero, so that four ways to play are worth the same. Fitted with `test/fight -- duelfit`.</summary>
-    public static readonly float[] DuelEdge = { 1.6f, 1.5f, 1.14f, 1.22f }, HeroEdge = { 0.75f, 1.14f, 1.01f, 1.15f }; public float Edge = 1; public bool Duel;
+    public static readonly float[] DuelEdge = { 1.56f, 1.68f, 1.08f, 1.045f }, HeroEdge = { 0.52f, 1.01f, 0.82f, 1.07f }, /* of a rival by its species */ RivalEdge = { 0.85f, 1.01f, 1.02f, 1.14f }; public float Edge = 1; public bool Duel;
     /// <summary>A leap into a guard breaks it: dazed that long.</summary>
     public static float RamDaze = 0.8f;
 
@@ -40,8 +40,8 @@ public sealed partial class Brawl
         }
     }
 
-    /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give less.</summary>
-    static float ForEyes(Fighter a, Fighter v) => !a.Computer || v.Computer ? 0 : a.Skill.Wit < 0.5f ? 0.12f : 0.04f;
+    /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give nothing.</summary>
+    static float ForEyes(Fighter a, Fighter v) => !a.Computer || v.Computer ? 0 : a.Skill.Wit < 0.5f ? 0.12f * (1 - 0.8f * Num.Smooth(14, 45, a.M.R)) /* a giant is slow enough */ : 0;
 
     // ---------------------------------------------------------------- four ways to use the same key
     /// <summary>Seconds after which a player's string of blows starts again from the first.</summary>
