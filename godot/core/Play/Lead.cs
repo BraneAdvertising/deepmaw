@@ -51,7 +51,7 @@ public sealed class Lead
         if (islet >= 0) { islet = -1; On = false; } if (w.Time < look && named >= 0 && w.Food.Alive[sky.Orbs[named].Food]) return On = true; if (w.Time < look && named < 0) return false; look = w.Time + 1; int was = named; named = sky.Next(m.MaxFood); if (named < 0) { if (was >= 0) { On = false; seconds = 0; } return false; }
         int e = sky.Orbs[named].Food; X = w.Food.X[e]; Z = w.Food.Z[e]; High = w.Food.Y[e]; What = Skies.NameOf(sky.Orbs[named]); return On = true;
     }
-    float look;
+    float look, beside = -1;
 
     /// <summary>Once a step or once a picture; it works once a second.</summary>
     public void Step(World w, Monster m)
@@ -62,7 +62,10 @@ public sealed class Lead
         if (On)
         {
             /* there, or fed on the way: the sign has done its work. Every ten seconds it looks again, the place may be empty by now */
-            float dx = X - m.X, dz = Z - m.Z, near = 5 * m.R + 12; if (dx * dx + dz * dz < near * near || all > 1.25f * had) { On = false; seconds = 0; return; }
+            float dx = X - m.X, dz = Z - m.Z, near = 5 * m.R + 12; bool there = dx * dx + dz * dz < near * near;
+            /* at sea it stands over one island, and stays until that is eaten: it went out five sizes before it, and whoever followed turned away. Ten seconds beside it without a bite are enough, though */
+            if (most >= 0 && m.R >= 120 && w.Isles?.Skies is not { Out: true }) { if (!w.Food.Alive[most] || w.Food.Want(most) > 0.98f * m.MaxFood) there = true; else if (there) there = w.Time - (beside < 0 ? beside = w.Time : beside) > 10; else beside = -1; } if (there || all > 1.25f * had && !(beside >= 0)) { On = false; beside = -1; seconds = 0; return; }
+            if (most >= 0 && m.R >= 120 && w.Isles?.Skies is not { Out: true } && w.Time - since < 60) return; /* one goal at a time: another one every ten seconds led to and fro */
             if (w.Time - since > 10) { since = w.Time; On = Find(w, m, out float x, out float z); if (On) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; } } return;
         }
         if (seconds <= past.Length || all > (1 + Slow) * was) return;
@@ -85,7 +88,7 @@ public sealed class Lead
         bool wide = m.R > 16 && m.R < 120; /* at sea the next place is a swim of its own, and below R 16 it made a newcomer slower (32 seeds: 93 s instead of 70 from R 8 to 16) */ float best = 0, full = 0.6f * m.Mass, floor = 0.06f * m.Mass; long told = On ? (long)MathF.Floor(X / cell) << 32 ^ (uint)(int)MathF.Floor(Z / cell) : long.MinValue; foreach (var (key, c) in cells)
         {
             if (c.mass < 0.3f * floor) continue; int kx = (int)(key >> 32), kz = (int)key; double round = !wide ? c.mass : 0; if (wide) for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) if (cells.TryGetValue((long)(kx + i) << 32 ^ (uint)(kz + j), out var o)) round += o.mass; if (round < floor) continue; float cx = (float)(c.x / c.mass), cz = (float)(c.z / c.mass), dx = cx - m.X, dz = cz - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 5 * m.R + 12) continue; float v = (wide && key == told ? 1.5f : 1) * MathF.Min(full, (float)round) / (d + 20 * m.R + 30);
-            if (v > best) { best = v; x = cx; z = cz; most = c.thing; }
+            if (v > best) { best = v; x = cx; z = cz; most = c.thing; if (most >= 0 && m.R >= 120 && !space) { x = f.X[most]; z = f.Z[most]; } }
         }
         return best > 0;
     }

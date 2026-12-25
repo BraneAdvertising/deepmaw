@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # How much the eye jumps in a fight: python3 -I tools/port/fightarm.py <files of --eyelog>. Largest change of its distance to the hero, and of the arm, within one second (60 pictures), stretches with a wall in the way aside.
+# The true distance, not the depth in the picture: when the view only turns (heat ray over the shoulder) the depth falls by 15 % and nothing comes nearer.
 # FAIL: nearer by more than 6 %, farther by more than 12 %, or less than 10 s of fight in the file.
 import csv, sys
 bad = 0
@@ -14,7 +15,7 @@ for f in sys.argv[1:]:
         if b['t'] - a['t'] > 1.2: continue
         rooms = [q['room'] for q in rows[max(0, i - W):i + W + 1]]
         if min(rooms) < max(rooms) - 0.02: continue
-        x = b['eye'] * b['r'] / (a['eye'] * a['r']) - 1; y = b['arm'] * b['r'] / (a['arm'] * a['r']) - 1
+        x = b['dist'] * b['r'] / (a['dist'] * a['r']) - 1; y = b['arm'] * b['r'] / (a['arm'] * a['r']) - 1
         if x < low: low, at = x, a['t']
         if x > high: high, up = x, a['t']
         arm = min(arm, y)
