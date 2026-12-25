@@ -2100,5 +2100,5 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 ## 2026-12-25: test lane, the web version measured by size
 - Branch / commits: `h33/qa`, the one with this entry. Goal: numbers of the running web version for the owner's points 1, 3, 4, 5, 6, 9, 11, 13, 20 (docs/FEEDBACK36.md on port/next). The owner approved the runs in this session.
 - Changed: tools/dev/measures.js (parts eat, people, grow, back; diving with C; ray in five directions), docs/WEB_MEASURES.md
-- Runs: 17, no page errors in any of them. Values that could not be trusted are named in the file and left out of the tables (R 120, swimming at R 1000, speed of people, feet from R 100 on)
+- Runs: 16, no page errors in any of them. Values that could not be trusted are named in the file and left out of the tables (R 120, swimming at R 1000, speed of people, feet from R 100 on)
 - Open: the same table for the port once the fixes are in
