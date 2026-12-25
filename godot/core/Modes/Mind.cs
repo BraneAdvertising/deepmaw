@@ -26,15 +26,13 @@ public sealed partial class Mind
     public bool AtGrips { get { if (foe < 0 || !g.Brawl.Fighting(M.Id)) return false; var o = g.World.Monsters[foe]; return Dist(o) < Close * Combat.Tuning.Reach(M.R, o.R); } }
     public bool AtHouse => Wish == Wish.Eat && food.AtHouse;
     /// <summary>How many times the player's size it can grow to by eating, in the wide world: Easy 1.15, Normal 1.22, Hard 1.31, Brutal 1.40. Swallowing takes 1.3 standing and 1.0 lying, so up to Normal it is a lost fight that ends the way. With 1.11 and 1.3 a newcomer was never swallowed at all (0 of 12).</summary>
-    float Ahead => 1 + 0.5f * Skill.Aggression;
+    internal float Ahead => 1 + 0.5f * Skill.Aggression;
     public static float Close = 1.5f;
     public int Outings, Ambushes, Pounces, Revenges, Prizes, LastStands;
 
     public Mind(Match match, Monster m, Skill s, RivalSetup v) { g = match; M = m; Skill = s; Nature = Nature.Of(m.Species); growth = s.Growth * v.Growth; speed = m.SpeedMul; think = 0.1f * m.Id; }
     /// <summary>Somebody else is already at it. Two against one is no fight: in 30 of 48 Free Play matches a newcomer had both rivals on it at once while they left each other alone.</summary>
     bool Taken(Monster o) { foreach (var q in g.Minds) if (q != this && q.M.Alive && q.foe == o.Id && q.Wish is (Wish.Fight or Wish.LastStand or Wish.Seek or Wish.Lurk)) return true; return false; }
-    /// <summary>Another one of its kind takes its place: no grudges, no plans.</summary>
-    internal void Anew() { Stay(); looked = 0; Array.Clear(grudge); Wish = Wish.Eat; foe = prize = -1; falls = 0; well = true; diving = Hidden = false; surface = peace = winded = ran = rest = until = 0; felt = -99; next = g.Elapsed + 25; think = 0.1f; M.SpeedMul = speed; foreach (var q in g.Minds) { if (q != this) q.grudge[M.Id] = 0; } }
     float Hp(int id) => g.Brawl.Health(id);
     float Dist(Monster o) { float dx = o.X - M.X, dz = o.Z - M.Z; return MathF.Sqrt(dx * dx + dz * dz); }
     public float Grudge(int id) => grudge[id];
@@ -77,7 +75,7 @@ public sealed partial class Mind
     void Decide(World w)
     {
         if (g.Wide) Weigh(); float hp = Hp(M.Id), t = g.Elapsed; bool blood = Wish is Wish.Fight or Wish.Seek && foe >= 0 && Hp(foe) < Scent && hp > Hp(foe) + 0.1f && !g.Brawl.Down(foe); M.SpeedMul = speed * (hp < Hurt + 0.05f ? Limp : g.Wide && winded > Breath || Wish == Wish.Flee && g.Happenings?.Bounty == M.Id /* "worn out", so the news said: at the same pace a hero ran after it for forty seconds */ ? Tired : blood ? 1 + Chase * Skill.Aggression : 1);
-        { float q = g.Hero.Mass / M.Mass; M.GrowthMul = growth * (q > 1 ? MathF.Min(MathF.Pow(q, 0.3f), 1.45f) : g.Wide ? MathF.Sqrt(q) * Num.Clamp01((Ahead - M.R / g.Hero.R) * 10) /* on a way of half an hour one lucky minute of a rival must not decide it: it outgrows the player only so far (Normal 1.22 times, less than swallowing takes while the player stands), the better ones farther */ : MathF.Max(MathF.Sqrt(q), 0.45f)); }   // rubber band (web: catchup)
+        { float q = g.Hero.Mass / M.Mass; M.GrowthMul = !g.Setup.Catchup ? growth : growth * (q > 1 ? MathF.Min(MathF.Pow(q, 0.3f), 1.45f) : g.Wide ? MathF.Sqrt(q) * Num.Clamp01((Ahead - M.R / g.Hero.R) * 10) /* on a way of half an hour one lucky minute of a rival must not decide it: it outgrows the player only so far (Normal 1.22 times, less than swallowing takes while the player stands), the better ones farther */ : MathF.Max(MathF.Sqrt(q), 0.45f)); }   // rubber band (web: catchup)
         int by = g.Brawl.HurtBy(M.Id); if (by >= 0 && g.Brawl.HurtAt(M.Id) > felt + 0.4f) { felt = g.Brawl.HurtAt(M.Id); Bear(by, 0.06f); } if (g.Falls[M.Id] > falls) { falls = g.Falls[M.Id]; if (by >= 0) Bear(by, 0.6f); }
         if (hp > Well) { well = true; ran = 0; }
         if (Wish == Wish.LastStand) { if (w.Monsters[foe].Alive && !w.Monsters[foe].Unseen(M) && !(hp > Well) && Dist(w.Monsters[foe]) < 40 * M.R + 80) return; Become(Wish.Eat); }

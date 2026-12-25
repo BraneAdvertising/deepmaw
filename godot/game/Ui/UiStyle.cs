@@ -119,3 +119,27 @@ public partial class Choice : HBoxContainer
             }
     }
 }
+
+/// <summary>One line of a long list of choices: the name on the left, the value between two arrows on the right. Left and right change it, a click on the arrows too, and Enter goes on to the next value.</summary>
+public partial class Stepper : Button
+{
+    readonly string label, hint; readonly int n; int at; readonly System.Func<int, string> say; readonly System.Action<int> pick; bool mine, locked; const float Wide = 210;
+    /// <summary>A portrait beside the value ("": a question mark), or null.</summary>
+    public System.Func<int, string> Face; /// <summary>Chosen by the player, not the usual value.</summary>
+    public bool Mine { set { mine = value; QueueRedraw(); } } public bool Locked { set { locked = value; Disabled = value; QueueRedraw(); } }
+    public int At => at; public void Show(int i) { at = i; QueueRedraw(); }
+    public Stepper() { }
+    public Stepper(string label, int n, int at, System.Func<int, string> say, System.Action<int> pick, string hint = "") { this.label = label; this.n = n; this.at = at; this.say = say; this.pick = pick; this.hint = hint; SizeFlagsHorizontal = SizeFlags.ExpandFill; CustomMinimumSize = new Vector2(0, hint.Length > 0 ? 52 : 36); var e = new StyleBoxEmpty(); foreach (var s in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" }) AddThemeStyleboxOverride(s, e); MouseEntered += QueueRedraw; MouseExited += QueueRedraw; }
+    void Go(int d) { if (locked) return; at = (at + d + n) % n; pick(at); QueueRedraw(); }
+    public override void _GuiInput(InputEvent e)
+    {
+        if (e.IsActionPressed("ui_left", true)) { Go(-1); AcceptEvent(); } else if (e.IsActionPressed("ui_right", true)) { Go(1); AcceptEvent(); } else if (e.IsActionPressed("ui_accept")) { Go(1); AcceptEvent(); }
+        else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b) { GrabFocus(); Go(b.Position.X > Size.X - Wide && b.Position.X < Size.X - Wide / 2 ? -1 : 1); AcceptEvent(); }
+    }
+    public override void _Draw()
+    {
+        float x0 = Size.X - Wide, k = locked ? 0.35f : 1; var f = UiStyle.Font(650); bool here = HasFocus() || IsHovered(); DrawString(f, new Vector2(4, 24), label, HorizontalAlignment.Left, x0 - 8, 15, new Color(UiStyle.Bone, 0.88f * k)); if (hint.Length > 0) DrawString(UiStyle.Font(600), new Vector2(4, 43), hint, HorizontalAlignment.Left, Size.X - 8, 12, new Color(UiStyle.Dim, 0.62f * k));
+        DrawStyleBox(UiStyle.Box(new Color(UiStyle.Bone, here ? 0.11f : 0.05f), 4, mine ? new Color(UiStyle.Lure, 0.7f) : UiStyle.Faint), new Rect2(x0, 3, Wide, 30)); var c = new Color(here ? UiStyle.Lure : UiStyle.Bone, (here ? 1 : 0.6f) * k); DrawString(UiStyle.Font(900), new Vector2(x0 + 10, 25), "\u2039", HorizontalAlignment.Left, -1, 20, c); DrawString(UiStyle.Font(900), new Vector2(Size.X - 17, 25), "\u203a", HorizontalAlignment.Left, -1, 20, c);
+        string t = say(at); float left = x0 + 24, wide = Wide - 48; if (Face != null) { string who = Face(at); if (who.Length > 0) DrawTextureRect(UiStyle.Portrait(who), new Rect2(x0 + 26, 4, 28, 28), false); left += 26; wide -= 26; } int size = 15; while (size > 11 && UiStyle.Font(750).GetStringSize(t, HorizontalAlignment.Left, -1, size).X > wide) size--; DrawString(UiStyle.Font(750), new Vector2(left, 23), t, HorizontalAlignment.Center, wide, size, new Color(mine ? Colors.White : UiStyle.Bone, k));
+    }
+}

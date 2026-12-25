@@ -30,6 +30,7 @@ public partial class Splashes : Node3D
         foreach (var e in events)
         {
             if (e.Kind == EventKind.Splash) { if (e.Size > 0.45f * w.Monsters[e.Actor].R) Sea?.Plunge(e.X, e.Z, 1.05f * w.Monsters[e.Actor].R * Math.Clamp(e.Size / w.Monsters[e.Actor].R, 0.5f, 1.3f)); Burst(e.X, e.Z, 0.8f * w.Monsters[e.Actor].R, Math.Clamp(0.55f * e.Size / w.Monsters[e.Actor].R, 0.2f, 1.2f)); }
+            else if (e.Kind == EventKind.Maul && e.Target >= 0 && e.Target < w.Monsters.Count) { var m = w.Monsters[e.Target]; Burst(m.X, m.Z, 0.9f * m.R, 0.8f); Sea?.Foam(m.X, m.Z, 2.2f * m.R, 1); }   // the water boils where it was bitten
             else if (e.Kind == EventKind.Step && e.Actor >= 0 && e.Actor < w.Monsters.Count) { var m = w.Monsters[e.Actor]; float deep = m.Depth / m.R; if (deep > 0.04f && deep < 1.1f) Burst(e.X, e.Z, 0.28f * m.R, 0.35f + 0.6f * Num.Clamp01(m.SpeedNow / MathF.Max(0.1f, m.Speed))); }
         }
     }

@@ -91,7 +91,7 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
         if (f.RayTime > 0)
         {
-            float draw = Tuning.RayDraw(r), u = Num.Clamp01(f.RayTime / draw), k = f.Beam.Lit ? 1 : 0; aimYaw = Num.AngDiff(Yaw, f.AimYaw); aimPitch = f.AimPitch; act.AimHead = Num.Smooth(0, 0.9f, u); act.Crouch += 0.1f * u; act.Bow += -0.2f * u * (1 - k) + 0.05f * k; act.Jaw += 0.2f * u + 0.9f * k; act.ArmsOut += 0.45f * u; act.ArmsUp -= 0.4f * u; act.Elbow += 0.3f * u; act.Shake += 0.5f * k; act.Forward -= 0.05f * k;
+            float draw = Tuning.RayDraw(r), u = Num.Clamp01(f.RayTime / draw), k = f.Beam.Lit ? 1 : 0; aimYaw = Num.AngDiff(Yaw, f.AimYaw); aimPitch = f.AimPitch; if (Species == Species.Skritch) act.Rear += 0.8f * u; /* on its hind legs, or its mouth would be in the ground when it aims down */ act.AimHead = Num.Smooth(0, 0.9f, u); act.Crouch += 0.1f * u; act.Bow += -0.2f * u * (1 - k) + 0.05f * k; act.Jaw += 0.2f * u + 0.9f * k; act.ArmsOut += 0.45f * u; act.ArmsUp -= 0.4f * u; act.Elbow += 0.3f * u; act.Shake += 0.5f * k; act.Forward -= 0.05f * k;
         }
         if (f.Lock < 0) lockUp = 0; Leap(m, f, r);
         if (f.DashT > 0) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }

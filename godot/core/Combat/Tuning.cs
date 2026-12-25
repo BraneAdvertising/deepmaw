@@ -59,6 +59,8 @@ public static class Tuning
     /// <summary>Length of a blow (web: szT in js/blows.js).</summary>
     public static float BlowTime(float r) => Math.Clamp(0.8f + 0.75f * MathF.Pow(Math.Clamp(r, 0.5f, 150) / 14, 0.42f), 0.85f, 3);
     public static float RayDraw(float r) => 0.27f * SizeTime(r);
+    /// <summary>What is left of the ray's strength at so many of its lengths.</summary>
+    public static float RayFade(float lengths) => 1 - 0.85f * Num.Smooth(1, RayAim.Far, lengths);
     public static float RayLength(float r, int level) => ((10 + 7 * r) * (1 + 0.18f * (level - 1)) + 10) * 1.3f;
     /// <summary>Centre distance at which a's bite can start on v.</summary>
     public static float Reach(float ra, float rv) => 1.7f * ra + 0.7f * rv;

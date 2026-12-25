@@ -22,11 +22,12 @@ uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 varying vec3 wp;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 // Bodies that fell into the water or leapt out of it: x, z, radius, second of it (radius 0: none). First a hole, then the water that closes over it stands up, and rings run out.
-uniform vec4 plunge[4]; uniform bool plunged = false;
+uniform vec4 plunge[4]; uniform vec4 plunge_high = vec4(1.0);   /* how high and deep in metres each of them may go */
+uniform bool plunged = false;
 vec2 hole(vec2 p) {   // x height, y how white
-	vec2 o = vec2(0.0); if (plunged) for (int i = 0; i < 4; i++) { vec4 k = plunge[i]; if (k.z <= 0.0) continue; float t = (time - k.w) / sqrt(k.z / 2.4), r = length(p - k.xy) / k.z; if (t < 0.0 || t > 14.0 || r > 12.0) continue;
+	vec2 o = vec2(0.0); if (plunged) for (int i = 0; i < 4; i++) { vec4 k = plunge[i]; if (k.z <= 0.0) continue; float t = (time - k.w) / min(sqrt(k.z / 2.4), 2.0) /* a giant falls faster than a stone would: his hole is closed after 3 seconds, not after 30 */, r = length(p - k.xy) / k.z; if (t < 0.0 || t > 14.0 || r > 12.0) continue;
 		float open = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.7, 1.7, t)), jet = smoothstep(1.4, 2.1, t) * (1.0 - smoothstep(2.3, 3.4, t)), front = 0.9 + 0.95 * t, lip = 0.30 * exp(-2.5 * (r - 1.25) * (r - 1.25)) * open, x = r - front, fade = exp(-0.30 * t) * smoothstep(0.3, 1.2, t) / sqrt(max(r, 0.6));
-		o.x += k.z * (-0.75 * open * exp(-1.6 * r * r) + lip + 0.55 * jet * exp(-5.0 * r * r) + 0.26 * fade * cos(3.6 * x) * exp(-0.55 * x * x)); o.y = max(o.y, max(0.95 * smoothstep(1.7, 1.0, r) * smoothstep(0.1, 0.5, t) * exp(-0.28 * t), 0.75 * fade * exp(-5.0 * (x + 0.1) * (x + 0.1)))); }
+		o.x += plunge_high[i] * (-0.75 * open * exp(-1.6 * r * r) + lip + 0.55 * jet * exp(-5.0 * r * r) + 0.26 * fade * cos(3.6 * x) * exp(-0.55 * x * x)); o.y = max(o.y, max(0.95 * smoothstep(1.7, 1.0, r) * smoothstep(0.1, 0.5, t) * exp(-0.28 * t), 0.75 * fade * exp(-5.0 * (x + 0.1) * (x + 0.1)))); }
 	return o; }
 // Something huge comes up from below: before it breaks through, the water over it stands up as a smooth dome, then runs off to all sides. x, z, radius of the body, how high 0..1 (game/Sea/SeaView.cs).
 uniform vec4 rise = vec4(0.0, 0.0, 1.0, 0.0);
@@ -107,7 +108,7 @@ void fragment() {
 		vec4 m = shore_mirror(at + vec3(0.0, 0.05, 0.0), ball_turn(go, wp, 1.0), 0.3 + 0.015 * far, 60.0 + 4.0 * far, dice, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX); m.w *= film * (1.0 - foam); EMISSION += m.rgb * fres * m.w; SPECULAR *= 1.0 - m.w; }
 	{ float dim = 1.0 - 0.45 * gloom * (1.0 - foam); ALBEDO *= dim; EMISSION *= dim; SPECULAR *= mix(1.0, 0.6, gloom); }
 	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
-	{ float cs = cloud_shade(p); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
+	{ float cs = cloud_shade_sea(p, CAMERA_POSITION_WORLD.y); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
 	NORMAL = normalize((VIEW_MATRIX * vec4(ball_turn(mix(N, normalize(N + vec3(t1.y - 0.5, 0.75, t1.z - 0.5) * 0.9), foam), wp, 1.0), 0.0)).xyz);
 	}
 }
