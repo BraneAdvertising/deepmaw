@@ -6,3 +6,13 @@ bool before_monster(vec3 v, vec2 pixel) {
 	float there = min(smoothstep(0.55, 1.0, length(v) / min(0.95 * kaiju_arm, 5.5)), max(smoothstep(0.27, 0.36, length(q.xy * vec2(0.8, 1.0))), smoothstep(0.72, 0.9, depth)));
 	return there < 1.0 && there <= fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }
+// 0: before the monster itself, 1: beside or behind it. For what falls from houses and for its dust: nobody may lose sight of the monster in it.
+float beside_monster(vec3 v) { if (kaiju_arm <= 0.0) return 1.0; vec3 q = v / kaiju_arm; float depth = -q.z; return max(smoothstep(0.17, 0.32, length(q.xy * vec2(0.8, 1.0)) / max(depth, 0.1)), smoothstep(0.76, 0.92, depth)); }
+// Falling parts: before the monster a sixth of them stays, so that one still sees them fall; what is nearer to the lens than a third of the way goes altogether.
+bool before_falling(vec3 v, vec2 pixel) {
+#ifdef NOFADE
+	return false;   /* --nofade=1: to compare */
+#endif
+	if (kaiju_arm <= 0.0) return false; float there = min(smoothstep(0.32, 0.62, length(v) / kaiju_arm), max(0.16, beside_monster(v)));
+	return there < 1.0 && there <= fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
+}
