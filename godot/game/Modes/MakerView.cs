@@ -5,28 +5,27 @@ using Making;
 
 namespace Deepmaw;
 
-/// <summary>Draws what the person of the maker's mode has made (core/Modes/Maker): the mesh of the recipe where the rules say the thing is, fire on what burns; a new one builds itself, a broken one splinters (game/Fx).</summary>
+/// <summary>Draws what the person of the maker's mode has made (core/Modes/Maker): the mesh of the recipe where the rules say the thing is; fire, current, slippery and sticky ground by the states of Fx (game/Fx/FxStates.cs).</summary>
 public partial class MakerView : Node3D
 {
-    sealed class One { public MeshInstance3D Mesh; public bool Fire; public float Born; }
-    public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new(); OmniLight3D glow;
-
-    public override void _Ready()
-    {
-        MakeView.Skin(); AddChild(glow = new OmniLight3D { LightColor = new Color(1, 0.5f, 0.2f), OmniRange = 14, LightEnergy = 0 });
-    }
+    sealed class One { public MeshInstance3D Mesh; public float Born, Shocks; public bool Lit, Wet; }
+    public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new();
+    public override void _Ready() { MakeView.Skin(); MakeView.Clear(); }
     static Transform3D At(Body b, float t)
     {
         Quaternion Q(Pose p) => new Basis(new Vector3(p.Right.X, p.Right.Y, p.Right.Z), new Vector3(p.Up.X, p.Up.Y, p.Up.Z), new Vector3(p.Ahead.X, p.Ahead.Y, p.Ahead.Z)).Orthonormalized().GetRotationQuaternion(); var turn = new Basis(Q(b.WasTurn).Slerp(Q(b.Turn), t)); var c = new Vector3(b.Was.X + (b.At.X - b.Was.X) * t, b.Was.Y + (b.At.Y - b.Was.Y) * t, b.Was.Z + (b.At.Z - b.Was.Z) * t); var o = b.Thing.Balance; return new Transform3D(turn, c - turn * new Vector3(o.X, o.Y, o.Z));
     }
+    static Vector3 To(V v) => new(v.X, v.Y, v.Z);
     public void Draw(float blend, float dt)
     {
-        Maker.Made bright = null; bool parted = false; float most = 0; foreach (var m in Maker.All)
+        foreach (var m in Maker.All)
         {
-            var at = At(m.Body, blend); if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D { Mesh = MakeView.Of(m.Body.Thing, 0), Transform = at } }; AddChild(o.Mesh); if (!m.Body.Piece) Fx.Build(o.Mesh, m.Body.Thing); else parted = true; }
-            o.Born += dt; o.Mesh.Transform = at; float fire = m.Burn > 0 && o.Born > 0.6f ? m.Sense.Fire : 0; /* once it stands */ if (fire > 0 || o.Fire) { Fx.Set(o.Mesh, State.Burning, fire, null, m.Body.Thing); o.Fire = fire > 0; } if (fire > most) { most = fire; bright = m; }
+            var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D { Mesh = MakeView.Of(b.Thing, 0, m.Age) }, Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (!b.Piece) Fx.Build(o.Mesh, b.Thing); }
+            o.Born += dt; var at = At(b, blend); o.Mesh.Transform = at; if (o.Born < 0.5f) continue;
+            bool lit = m.Burn > 0 && m.Sense.Fire > 0; if (lit != o.Lit) { o.Lit = lit; Fx.Set(o.Mesh, State.Burning, lit ? Mathf.Max(0.4f, m.Sense.Fire) : 0, To(b.Centre), b.Thing); }
+            if (m.Shocks > 0 && !o.Wet) { o.Wet = true; Fx.Set(o.Mesh, State.Charged, 0.6f, null, b.Thing); } if (m.Shocks < o.Shocks) { o.Shocks = m.Shocks; var a = Maker.Moods[0].Hunter.M; Fx.Leap(To(b.Centre), new Vector3(a.X, a.Y + 0.6f * a.R, a.Z), 1); if (m.Shocks <= 0) Fx.Set(o.Mesh, State.Charged, 0); }
+            if (b.Rests && !o.Wet && (m.Sense.Slip > 0 || m.Sense.Stick > 0) && b.Reach > 0.8f) { o.Wet = true; Fx.Patch(To(b.Centre), b.Reach * 0.95f, m.Sense.Stick > 0, 1, 120); }
         }
-        glow.LightEnergy = bright == null ? 0 : 3.2f * most * (Ui.UiSettings.Flashing ? 0.85f + 0.15f * Mathf.Sin(Maker.World.Time * 23) : 1); if (bright != null) { var c = bright.Body.Centre; glow.Position = new Vector3(c.X, bright.Body.Foot + 1.45f, c.Z); }
-        gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { if (parted) { var c = m.Body.Centre; Fx.Splinters(m.Body.Thing, At(m.Body, 1), new Vector3(c.X, c.Y, c.Z), 0.8f); } /* it is gone and pieces came in the same step: it broke */ Fx.Clear(shown[m].Mesh); shown[m].Mesh.QueueFree(); shown.Remove(m); }
+        gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { var o = shown[m]; if (m.Broken) Fx.Splinters(m.Body.Thing, o.Mesh.Transform, To(m.Body.Centre), 0.8f); Fx.Clear(o.Mesh); o.Mesh.QueueFree(); shown.Remove(m); }
     }
 }

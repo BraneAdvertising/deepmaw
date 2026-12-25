@@ -7492,6 +7492,17 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Joined:** speed 3479c0ab, play 148dbb8c, story ca8d437e (notes and tools only).
 - **Not joined: anim 777bc63d.** The sheet anim41_joins.jpg shows plainly better leaps, but godot/test/city fails 2 of 50 with it: houses give way 0.231 R beside GORMAUL (R 40, side) and 0.115 R beside SKRITCH (R 120, side), allowed is 0.05. The drawn body and the shape the rules use drift apart. Sent back to the lane. My merge is kept locally as wip/anim-join, not pushed.
 
+### Modes lane: Survival with a maker, step A begun: a thing falls on a monster in the real program
+- Goal (lead, 2026-12-25 19:40 UTC): a kind of Survival beside today's in which a person names a thing and it stands there; effects from properties only; first report when one thing falls on one monster, with a film; then the balance table.
+- **New, general, knows nothing of this game:** core/Things/Bodies.cs: made things as bodies (fall, tip, stack, roll on wheels, come apart where joints give way, rest; no dice). One box round each thing for now, not its separate parts. core/Make/Thing.cs: one method, `Take` (some parts as a thing of their own).
+- **New, core/Modes/Maker:** Maker.cs (charge, price, what things do to a monster, nerve, driven off or caught), Sense.cs (properties, never the name), Words.cs (STAND-IN words until the story lane's library), MakerPilot.cs (test players, seven ways to play). Survival.cs: a few hooks, none of them does anything without a maker. Combat/Brawl.cs: `Topple` and `Stagger`.
+- **Game:** `--mode=maker` starts it (not in any menu yet). game/Modes/MakerView.cs, shaders/street/made.gdshader; `--film=folder` and `--drop=piano,oil` for staged films. NOT there: typing, offers, the wheel, slowed time, charge on the screen, sounds of its own.
+- **Film:** docs/art/port/maker1_first.jpg, four rows: piano from above fells it, oil, glue, camp fire. STAGED: monster and person are put in place, the rules are the real ones. It ended by itself: held by glue and weak, it counted as caught.
+- **First table (24 nights each, before any balancing): far too easy.** Won by helicopter, driving off or catching: Dropper 96 %, Trapper 100, Burner 83, Builder 100, Inventor 100; whoever makes nothing 33 %. Since then changed (searches again sooner, stays under 1.5 times its first size, food out of reach called twice only) and not measured again.
+- Tests: new `modes things` 6 pass; make 22, same 24 pass; the two Survival checks of modes read as before (0 % / 47 %), the rest of modes was not waited for. Not run: fight, scale, story, core, net_test. Together (online) not built. "Under 50 ms" for a new thing not measured.
+- Memory: a film takes 9 of 16 GB; tests beside it got it killed once.
+
+
 ## 2026-12-25 (20:12 UTC) Port, lead: menus and workshop joined
 - **Perf on 42fac1c8**, the last of the long tests: 19 passed, 0 failed.
 - **Joined:** ui 460b9fc7 (island size, city density, how far the way leads as options; larger words in small windows; NetTypes.Version is 22 now), build 120b5673 (workshop: hard checks, studio, blind judge; no judgement yet), modes a3767451 (a comment and a print-out).
@@ -7713,6 +7724,8 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Seen in films** (docs/art/port/make2_fire.jpg, make2_pool.jpg): chair and bookcase burn, char, fall apart, the stone chair does not; the boat dropped from 3 m stays on top, the pineapple goes under and comes up, the anchor sinks. Mended on the way: pieces of the bookcase took the flames from the chair (24 things at most have a state): now at most 20 bodies, small pieces are only black.
 - **Tests:** godot/test/make all passed; the game builds. Not run: core, net and the others. **Not verified:** putting out by water (no film), a real card.
 
+
+
 ## 2026-12-25 (21:15 UTC) Port, sea lane: animals as cards, wishes that reach the coat, 25 more animals, what they do standing
 - **Asked (lead, four messages):** cards instead of functions with the twelve unchanged; then new ones by cards alone; coats that obey a Wish; looks of horse, cow, dog, eagle; look about, eat, lie, flee; adjectives on all; 12 more by name; the rough lion, zebra, owl ... of the story lane as cards.
 - **Cards:** `core/Make/Cards.cs` (loader for any topic, no animal in it), `Cards/animals.txt`, one builder `Life/Outline.cs` under seven names (four-legged, two-legged, bird, fish-shaped, snake, sprawling, many legs). `Animals.cs` went from 193 lines of code to 20. Proof before any change of looks: 20 seeds of each of the twelve compared by points, colours, bones and 300 steps: nine bit for bit the same; cat (nose), crocodile (teeth, crest) and snake differ. Of the snake I only compared weight and size (same to the last digit shown), the cause of its difference I did not find.
@@ -7725,6 +7738,7 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Pictures:** docs/art/port/life_cards.jpg, life_wishes.jpg, life_acts.jpg, all by the painter of the tests, not by the game.
 - **Not verified:** the blind judge; anything in the game's light; real sizes looked up (all "own knowledge" on the cards); two PCs.
 - **Open:** muscles at shoulder and haunch (still a crease), skins as a surface program for each pixel (patterns are as coarse as the mesh; thing.gdshader gives fur by stuff already), the horse's mane parts when it eats, a tail may dip into the ground when a cat lies. Of the story lane's animals still rough: bull, rhino, hippo, squirrel, hedgehog, turtle, mouse, snail and most birds and fish.
+
 
 ## 2026-12-25: core lane (h33/pc), houses before the eye get a window
 **Asked by the lead:** the eye no longer moves away for a house; the house between eye and hero becomes see-through (round window, soft edge, 0.25 s), measured with the play lane's method. **Done:** `game/City/HouseWindows.cs` (which houses, fading), `shaders/city/ruin_window.gdshader` (a program of its own, built in loading), a whole house is drawn as rooms while it has a window (floors and far walls there, shadow unchanged), `ruin_fall` has the same window (falling masses veiled the hero), `ChaseCamera.cs`: slide, lift, swing and pull-in for houses are gone, except in story chapters with walls of their own (`Shut`), which keep the old way; going round another monster is limited to 46 degrees a second; DM_STEEP and DM_RISE are out. `--nowindow=1` to compare.

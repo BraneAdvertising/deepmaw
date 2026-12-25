@@ -25,7 +25,7 @@ public readonly record struct Joint(Hold Kind, V At, V Axis, float From, float T
 /// <summary>One part of a thing: a shape of one material, in its place, held by another part.</summary>
 public sealed class Part
 {
-    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public float Bulk; /* cubic metres of water it pushes aside, its hollows shut */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Lit; /* burns from the first moment: a flame */ public float Noise, Volt, Springs, Grips; /* 0 to 1: what it says, the current it gives, how it throws one back, how it entangles */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */ public Job Jobs; /* what it is for (Jobs.cs) */ internal bool Said; /* the recipe itself said so */
+    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public float Bulk; /* cubic metres of water it pushes aside, its hollows shut */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Lit; /* burns from the first moment: a flame */ public float Noise, Volt, Springs, Grips; /* 0 to 1: what it says, the current it gives, how it throws one back, how it entangles */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */ public Job Jobs; /* what it is for (Jobs.cs) */ internal bool Said; /* the recipe itself said so */ public Part Copy() => (Part)MemberwiseClone();
 }
 
 /// <summary>What a thing can be used for, beside being looked at.</summary>
@@ -88,7 +88,7 @@ public sealed class Thing
     /// <summary>Some of its parts as a thing of their own, in the same place: what is left after a blow (Break).</summary>
     public Thing Take(List<int> parts)
     {
-        var t = new Thing { Name = Name, Seed = Seed, Use = Use & (Use.Eat | Use.Climb) }; foreach (int i in parts) { var p = Parts[i]; int up = p.Parent < 0 ? -1 : parts.IndexOf(p.Parent); t.Parts.Add(new Part { Name = p.Name, Stuff = p.Stuff, Shape = p.Shape, Pose = p.Pose, Colour = p.Colour, Mark = p.Mark, Parent = up < 0 && t.Parts.Count > 0 ? 0 : up, Joint = p.Joint, Weight = p.Weight, Half = p.Half, Middle = p.Middle, Detail = p.Detail }); } t.Finish(); return t;
+        var t = new Thing { Name = Name, Seed = Seed, Use = Use & (Use.Eat | Use.Climb) }; foreach (int i in parts) { var p = Parts[i]; int up = p.Parent < 0 ? -1 : parts.IndexOf(p.Parent); var q = p.Copy(); q.Parent = up < 0 && t.Parts.Count > 0 ? 0 : up; t.Parts.Add(q); } t.Finish(); return t;
     }
 
     internal void Finish()
