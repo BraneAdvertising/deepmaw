@@ -3,6 +3,6 @@
 7a64dbb7b3adc7a6 houses
 9416ab18c8e3b9da things
 000000003e76f2cb list for a match
-8dc6dd848f942cdb match after 40 s, 23 houses hit
-c6c36eed9a7c671b match after 80 s, 41 houses hit
-37cf32c2de01a933 match after 120 s, 44 houses hit
+0d708650862a4d14 match after 40 s, 23 houses hit
+465d20402dd80902 match after 80 s, 41 houses hit
+2854de99eead9039 match after 120 s, 42 houses hit
