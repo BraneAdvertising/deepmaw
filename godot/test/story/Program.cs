@@ -35,13 +35,13 @@ if (args.Length > 0 && args[0] == "reveal")
 /* measure <chapter> <level> <tries> [skill]: wins with their spread, lengths, and what follows a blow: "trouble" is a loss of health after 8 s without one; "by sea": from dry ground into swimming within 8 s; "safe": not hit again in the 8 s after that */
 if (args.Length > 3 && args[0] == "measure")
 {
-    int n = int.Parse(args[3]); var lv = Enum.Parse<Level>(args[2]); float k = args.Length > 4 ? float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 0.3f; var a = new Try[n]; var sum = new int[5];
+    int n = int.Parse(args[3]); var lv = Enum.Parse<Level>(args[2]); float k = args.Length > 4 ? float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 0.3f, by = args.Length > 5 ? float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 1; /* every enemy of the story by this much stronger: to look for a number */ var a = new Try[n]; var sum = new int[5];
     Parallel.For(0, n, i =>
     {
-        float hp = 1, hit = -99, began = -99, wet = -99; bool dry = false; var c = new int[5]; /* troubles, on dry ground, by sea, safe, swimming when hit */
+        float hp = 1, hit = -99, began = -99, wet = -99; bool dry = false, set = by == 1; var c = new int[5]; /* troubles, on dry ground, by sea, safe, swimming when hit */
         a[i] = Play(args[1], new Profile { SeenIntro = true, StoryLevel = lv }, (uint)i + 1000, k, null, true, g =>
         {
-            if (!g.Playing) return; bool swims = g.Hero.Depth > 1.1f * g.Hero.R && g.Hero.Depth < 1e8f; float now = g.World.Fights != null ? g.World.Fights[g.Hero.Id].Health : g.Hero.Health, t = g.Seconds; bool lost = now < hp - 0.004f; hp = now;
+            if (!set) { set = true; g.Shore.Harm *= by; if (g.Police != null) g.Police.Harm *= by; if (g.Hospital != null) g.Hospital.Harm *= by; if (g.Army != null) g.Army.Harm *= by; if (g.Abyss != null) g.Abyss.Harm *= by; if (g.World.Troops != null) g.World.Troops.Might *= by; if (g.Match != null) foreach (var m in g.Match.Minds) { var f = g.World.Fights[m.M.Id]; f.Skill = f.Skill with { Damage = f.Skill.Damage * by }; } } if (!g.Playing) return; bool swims = g.Hero.Depth > 1.1f * g.Hero.R && g.Hero.Depth < 1e8f; float now = g.World.Fights != null ? g.World.Fights[g.Hero.Id].Health : g.Hero.Health, t = g.Seconds; bool lost = now < hp - 0.004f; hp = now;
             if (wet >= 0 && (lost || t - wet > 8)) { if (!lost) c[3]++; wet = -99; }
             if (lost) { if (t - hit > 8) { began = t; dry = !swims; c[0]++; c[dry ? 1 : 4]++; } hit = t; }
             if (dry && t - began <= 8 && swims) { c[2]++; dry = false; wet = t; }
