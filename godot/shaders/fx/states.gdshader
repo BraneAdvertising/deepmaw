@@ -11,12 +11,14 @@ uniform vec4 other_in[PARTS]; uniform float other_how[PARTS];   // the same for 
 uniform vec4 since = vec4(-1.0);   // seconds: fire, ice, water, current
 uniform vec4 much = vec4(0.0);     // strength of the same
 uniform vec4 heat = vec4(0.0);     // how hot it is, seconds, seconds for a metre, and where: heat_at
+uniform float red[PARTS];          // 1: glows when it is hot, 0: chars
+uniform vec4 blaze = vec4(0.0);    // the heart of its own fire, and how bright that is: it lights what does not burn yet
 uniform vec3 heat_at; uniform vec3 ice_at; uniform vec4 box_low = vec4(-1.0); uniform vec4 box_high = vec4(1.0);   // of the thing; w: grain of the patterns (1 / size), and 1: the flashing is allowed
-varying flat int part; varying flat int stuff; varying vec3 at; varying vec3 out_;
+varying flat int part; varying vec3 at; varying vec3 out_;
 float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void vertex() {
-	part = min(int(CUSTOM2.r * 255.0 + 0.5), PARTS - 1); stuff = int(CUSTOM0.r * 255.0 + 0.5); at = VERTEX; out_ = NORMAL; VERTEX += NORMAL * 0.0012 / box_low.w; VERTEX = bend(VERTEX, MODEL_MATRIX);   // a hair outside the thing itself
+	part = min(int(CUSTOM2.r * 255.0 + 0.5), PARTS - 1); at = VERTEX; out_ = NORMAL; VERTEX += NORMAL * 0.0012 / box_low.w; VERTEX = bend(VERTEX, MODEL_MATRIX);   // a hair outside the thing itself
 }
 vec3 body(float t) { return vec3(1.0, 0.0, 0.0) * smoothstep(0.05, 0.5, t) * 1.6 + vec3(0.0, 0.55, 0.0) * smoothstep(0.3, 0.9, t) * 1.8 + vec3(0.0, 0.0, 0.5) * smoothstep(0.65, 1.1, t); }   // how glowing iron looks: red, orange, nearly white
 void fragment() {
@@ -30,7 +32,8 @@ void fragment() {
 			float net = 1.0 - smoothstep(0.0, 0.05, abs(n3(q * 14.0) * 0.7 + n3(q * 31.0) * 0.3 - 0.5)), live = smoothstep(0.0, 0.6, t) * (1.0 - smoothstep(0.75, 1.15, t / w.y)); e += vec3(1.0, 0.22, 0.03) * (2.4 * net * live * (0.4 + fine) + 7.0 * exp(-abs(t) * 2.6) * step(0.0, t + 0.6)) * (0.7 + 0.3 * sin(TIME * 3.0 + fine * 20.0) * box_high.w); }
 		else { float h = w.w * smoothstep(0.0, 9.0, t) * exp(-max(0.0, t - 40.0) * 0.03); e += body(0.75 * h * (0.75 + 0.5 * fine)); a = 0.55 * smoothstep(0.0, 5.0, t); c = vec3(0.02); }
 		a *= much.x * (w.y > 0.0 && w.w > 0.0 ? w.w : 1.0); e *= much.x; }
-	if (heat.x > 0.0) { float t = heat.y - distance(at, heat_at) * heat.z, h = heat.x * smoothstep(0.0, 3.5, t); float takes = heat.w > 0.0 ? heat.w : stuff <= 4 ? 1.0 : stuff == 10 || stuff == 11 || stuff == 17 || stuff == 9 ? 0.75 : 0.34; vec3 glow = body(0.70 * h * takes * (0.74 + 0.5 * fine + (1.0 - takes) * 0.9 * (fine - 0.5))); e += glow * 0.8 * (0.35 + 0.65 * clamp(dot(NORMAL, VIEW), 0.0, 1.0)); a = max(a, 0.95 * smoothstep(0.1, 0.6, h)); c = mix(c, vec3(0.02, 0.015, 0.012), 0.8); }   // iron glows, wood blackens with a red heart
+	if (heat.x > 0.0) { float t = heat.y - distance(at, heat_at) * heat.z, h = heat.x * smoothstep(0.0, 3.5, t); float takes = red[part]; vec3 glow = body(0.70 * h * takes * (0.74 + 0.5 * fine + (1.0 - takes) * 0.9 * (fine - 0.5))); e += glow * 0.8 * (0.35 + 0.65 * clamp(dot(NORMAL, VIEW), 0.0, 1.0)); float black = takes > 0.05 ? 0.95 * smoothstep(0.1, 0.6, h) : 0.94 * smoothstep(0.15, 0.95, h + 0.5 * (fine - 0.5)); a = max(a, black); c = mix(c, mix(vec3(0.075, 0.035, 0.016), vec3(0.012, 0.010, 0.009), smoothstep(0.5, 0.95, h + 0.4 * (fine - 0.5))), 0.9); }   // iron and stone glow; wood goes brown, then black, and smokes
+	if (blaze.w > 0.0) { vec3 d = blaze.xyz - at; float l = blaze.w * (0.3 + 0.7 * clamp(dot(normalize(out_ + vec3(0.0, 1e-4, 0.0)), normalize(d + vec3(0.0, 1e-4, 0.0))), 0.0, 1.0)) / (1.0 + 14.0 * dot(d, d) * g * g); e += vec3(1.0, 0.36, 0.09) * l * (1.0 - 0.8 * a); }   // lit by its own flames
 	if (much.z > 0.0) {   // water: darker, smooth as glass, with streams that run down and drops that hang
 		float wet = much.z * smoothstep(0.0, 0.8, since.z - (box_high.y - at.y) * g * 0.5); vec2 lane = vec2(atan(out_.x, out_.z) * 3.0 + (at.x + at.z) * g * 2.2, at.y * g); float id = floor(lane.x * 6.0), x = abs(fract(lane.x * 6.0) - 0.5), y = fract(lane.y * 1.3 + TIME * (0.25 + 0.4 * h3(vec3(id, 1.0, 2.0))) + h3(vec3(id, 5.0, 1.0)));
 		float run = smoothstep(0.42, 0.1, x) * smoothstep(0.0, 0.08, y) * smoothstep(0.55, 0.1, y) * step(0.45, h3(vec3(id, 3.0, 7.0))) * (1.0 - smoothstep(0.35, 0.8, top)), bead = smoothstep(0.72, 0.86, n3(q * 38.0)) * smoothstep(-0.2, 0.6, 1.0 - abs(top));

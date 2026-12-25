@@ -54,10 +54,10 @@ public sealed class Thing
 
     /// <summary>Where something can be fastened to it: a hat, wings, a load.</summary>
     public Socket Socket(Side side) => Jobs.Place(this, side);
-    /// <summary>The picture at one of three levels.</summary>
-    public Mesh Draw(int level)
+    /// <summary>The picture at one of three levels. only: that part alone.</summary>
+    public Mesh Draw(int level, int only = -1)
     {
-        var m = new Mesh(); var starts = new List<int>(); for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (level == 2 && p.Detail) continue; if (level > 0 && Parts.Count > 12 && p.Half.Length < (level == 1 ? 0.008f : 0.03f) * Size.Length) continue; /* smaller than a point of the picture there */ int from = m.At.Count; starts.Add(m.Index.Count); m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level);
+        var m = new Mesh(); var starts = new List<int>(); for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (only >= 0 && i != only || level == 2 && p.Detail) continue; if (level > 0 && Parts.Count > 12 && p.Half.Length < (level == 1 ? 0.008f : 0.03f) * Size.Length) continue; /* smaller than a point of the picture there */ int from = m.At.Count; starts.Add(m.Index.Count); m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level);
             int l = p.Half.X >= p.Half.Y && p.Half.X >= p.Half.Z ? 0 : p.Half.Y >= p.Half.Z ? 1 : 2; float shift = i * 0.377f + Seed * 0.173f, other = i * 0.219f; shift -= MathF.Floor(shift); static float Axis(V v, int k) => k == 0 ? v.X : k == 1 ? v.Y : v.Z;   // the fibre runs along the longest side
             for (int k = from; k < m.At.Count; k++) { V a = p.Pose.Own(m.At[k]), n = m.Normal[k]; n = new(MathF.Abs(V.Dot(n, p.Pose.Right)), MathF.Abs(V.Dot(n, p.Pose.Up)), MathF.Abs(V.Dot(n, p.Pose.Ahead))); int x = (l + 1) % 3, y = (l + 2) % 3; bool end = Axis(n, l) > Axis(n, x) && Axis(n, l) > Axis(n, y); m.Grain.Add(end ? (Axis(a, x) * 0.15f + shift, Axis(a, y) + other) : (Axis(a, l) + shift, (Axis(n, x) > Axis(n, y) ? Axis(a, y) : Axis(a, x)) + other)); }
         }
