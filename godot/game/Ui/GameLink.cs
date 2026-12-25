@@ -14,7 +14,7 @@ public partial class GameLink : Node
 {
     static readonly System.Collections.Generic.Dictionary<Species, string[]> Forms = new() { [Species.Deepmaw] = new[] { "Mawlet", "Trenchling", "Deepmaw", "Abyssal Titan" } };
     static readonly string[] Modes = { "Duel", "Feast", "Free Play", "Survival" }; static readonly string[] Names = { "deepmaw", "ferrox", "gormaul", "skritch" };
-    readonly BelowSign below = new(); UiRoot ui; Main game; SurvivalGame foot; TitleStage living; Deepmaw.Game.Net.OnlineGame net; bool joined; double since, leaveAt = Main.ArgF("leave", 0); ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new(), part = new();
+    readonly BelowSign below = new(); UiRoot ui; Main game; SurvivalGame foot; TitleStage living; Deepmaw.Game.Net.OnlineGame net; bool joined; double since, leaveAt = Main.ArgF("leave", 0); ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; bool opened; /* what the match is about has been said */ readonly HudState.Goal goal = new(), part = new();
 
     void Speed() => GetTree().ChangeSceneToFile("res://game/speed.tscn");
     public override void _Ready()
@@ -43,7 +43,7 @@ public partial class GameLink : Node
     {
         if (played) { GC.Collect(); GC.WaitForPendingFinalizers(); } played = true;   /* what the last match left is let go before the next one loads the same things */ Still(); if (setup?.Rules is { } who) { var l = new System.Collections.Generic.List<Species> { who.Hero }; foreach (var q in who.Rivals) l.Add(q.Species); Ahead.Keep(l.ToArray()); }
         if (setup?.Rules?.Kind == ModeKind.Survival || setup == null && Main.Arg("mode") == "survival") { OnFoot(); return; }
-        Stop(); game = GD.Load<PackedScene>("res://game/main.tscn").Instantiate<Main>(); game.Setup = setup; game.ProcessMode = ProcessModeEnum.Pausable; AddChild(game); MoveChild(game, 0); setup = game.Setup; back.Visible = false; notice = 0; heard = 0; lead.Reset(); say = saySub = daring = "";
+        Stop(); game = GD.Load<PackedScene>("res://game/main.tscn").Instantiate<Main>(); game.Setup = setup; game.ProcessMode = ProcessModeEnum.Pausable; AddChild(game); MoveChild(game, 0); setup = game.Setup; opened = false; back.Visible = false; notice = 0; heard = 0; lead.Reset(); say = saySub = daring = "";
         foreach (var c in game.GetChildren()) { if (c is ChaseCamera k) cam = k; else if (c is Controls q) controls = q; else if (c is CanvasLayer t) t.Visible = Main.Arg("shot") == null && UiSettings.ShowFps; }   // Main's own line of numbers comes with the frame rate
         for (int i = 0; i < levels.Length; i++) levels[i] = game.Player.Powers.Level((Power)i); yaw0 = cam.Yaw; x0 = game.Player.X; z0 = game.Player.Z; map = Chart(game.World.Island); UiSettings.Bind(); UiSettings.LetGo(); felt = 1; view.Reset(); { var q = ui.Hud.S; q.MapX = q.MapY = 0.5f; q.MapZoom = 1; q.HomeGone = false; q.Lands.Clear(); } Apply("start"); ui.ShowPlay(); ui.Pause.Cheats = new(game.World, game.Player, game.World.Match); ui.Pause.Cut = cam.Cut;
     }
@@ -90,6 +90,7 @@ public partial class GameLink : Node
             if (h.Level > levels[i]) { levels[i] = h.Level; say = PowerName(q); saySub = h.Level > 1 ? $"stronger, level {h.Level}" : (q == Power.Ray ? "Hold " : "Press ") + UiSettings.Label(h.Id); notice = 3.5; }
         }
         /* news of the rules, one after the other; what is older than five seconds is not worth a line any more */
+        if (net == null && M != null && !opened && M.Elapsed > 0.5f) { opened = true; var (big, small) = Words.Start(M); if (M.Elapsed < 5 && big.Length > 0) { say = big; saySub = small; notice = 5; } }
         if (M != null) while (heard < M.Notices.Count && notice <= 0.8 && !(M.Notices[heard] is { What: News.Down, Who: >= 0 } fresh && M.Brawl.Down(fresh.Who) && M.Brawl.Falling(fresh.Who)) /* first it falls, then the words (fight lane) */)
             {
                 var q = M.Notices[heard++]; if (net?.Rules is { Foot: null, Story: null } room && q.What == News.Swallowed && room.WasPlayer(q.Whom)) continue; /* friends by their names: Comings */ bool dare = q.What is News.Dare or News.DareDone or News.DareLost; Core.Monster At(int k) => !dare && k >= 0 && k < w.Monsters.Count ? w.Monsters[k] : null; var (big, small) = Words.Of(q.What, At(q.Who), At(q.Whom), q.Value, p, (Dare)Math.Max(0, q.Whom)); if (q.What == News.Dare) daring = small.Replace(" before the time is up", ""); else if (dare) daring = "";

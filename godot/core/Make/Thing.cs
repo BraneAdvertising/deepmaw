@@ -25,7 +25,7 @@ public readonly record struct Joint(Hold Kind, V At, V Axis, float From, float T
 /// <summary>One part of a thing: a shape of one material, in its place, held by another part.</summary>
 public sealed class Part
 {
-    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public V Half, Middle; /* a box round it, in its own pose */ public bool Detail; /* too small to be seen from across the street */
+    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */
 }
 
 /// <summary>What a thing can be used for, beside being looked at.</summary>
@@ -35,6 +35,9 @@ public sealed class Part
 public sealed class Thing
 {
     public string Name; public uint Seed; public readonly List<Part> Parts = new(); public Use Use;
+    /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
+    public uint? Main; /// <summary>Set it down on the ground once it is made, however low or high the recipe put it.</summary>
+    public bool Settle;
     /// <summary>Kilograms, all parts together.</summary>
     public float Weight { get; private set; }
     /// <summary>0 paper, 1 steel: the mean by surface, what teeth meet.</summary>
@@ -48,7 +51,17 @@ public sealed class Thing
     /// <summary>The picture at one of three levels.</summary>
     public Mesh Draw(int level)
     {
-        var m = new Mesh(); for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (level == 2 && p.Detail) continue; m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level); } return m;
+        var m = new Mesh(); for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (level == 2 && p.Detail) continue; int from = m.At.Count; m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level);
+            int l = p.Half.X >= p.Half.Y && p.Half.X >= p.Half.Z ? 0 : p.Half.Y >= p.Half.Z ? 1 : 2; float shift = i * 0.377f + Seed * 0.173f, other = i * 0.219f; shift -= MathF.Floor(shift); static float Axis(V v, int k) => k == 0 ? v.X : k == 1 ? v.Y : v.Z;   // the fibre runs along the longest side
+            for (int k = from; k < m.At.Count; k++) { V a = p.Pose.Own(m.At[k]), n = m.Normal[k]; n = new(MathF.Abs(V.Dot(n, p.Pose.Right)), MathF.Abs(V.Dot(n, p.Pose.Up)), MathF.Abs(V.Dot(n, p.Pose.Ahead))); int x = (l + 1) % 3, y = (l + 2) % 3; bool end = Axis(n, l) > Axis(n, x) && Axis(n, l) > Axis(n, y); m.Grain.Add(end ? (Axis(a, x) * 0.15f + shift, Axis(a, y) + other) : (Axis(a, l) + shift, (Axis(n, x) > Axis(n, y) ? Axis(a, y) : Axis(a, x)) + other)); }
+        } return m;
+    }
+    /// <summary>How it falls apart under a blow that is just hard enough: for each part the number of its piece (0: the heaviest), and the middle of each piece.</summary>
+    public (int[] Of, V[] Middle) Pieces(int least = 5)
+    {
+        List<List<int>> p = null; for (float f = 100; f < 1e8f; f *= 2) { p = Break(Balance, f); if (p.Count >= Math.Min(least, (Parts.Count + 1) / 2 + 1)) break; }
+        float W(List<int> l) { float w = 0; foreach (int i in l) w += Parts[i].Weight; return w; } int big = 0; for (int i = 1; i < p.Count; i++) if (W(p[i]) > W(p[big])) big = i; (p[0], p[big]) = (p[big], p[0]);
+        var of = new int[Parts.Count]; var mid = new V[p.Count]; for (int k = 0; k < p.Count; k++) { V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; foreach (int i in p[k]) { of[i] = k; V c = Parts[i].Pose.Place(Parts[i].Middle); lo = V.Least(lo, c); hi = V.Most(hi, c); } mid[k] = (lo + hi) * 0.5f; } return (of, mid);
     }
     /// <summary>What a body meets: one box for each part that is large enough to matter.</summary>
     public IEnumerable<(Pose Pose, V Half, int Part)> Solid(float least = 0.04f) { for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (p.Half.Length < least) continue; yield return (p.Pose with { At = p.Pose.Place(p.Middle) }, p.Half, i); } }
@@ -63,13 +76,14 @@ public sealed class Thing
 
     internal void Finish()
     {
-        double w = 0, hard = 0, area = 0, all = 0, burns = 0, bulk = 0, food = 0; V sum = V.Zero, lo = new(1e9f, 1e9f, 1e9f), hi = -lo; bool leads = false; foreach (var p in Parts)
+        double w = 0, hard = 0, area = 0, all = 0, burns = 0, bulk = 0, food = 0; V sum = V.Zero, lo = new(1e9f, 1e9f, 1e9f), hi = -lo; bool leads = false; float ground = 1e9f; foreach (var p in Parts)
         {
             var m = new Mesh(); m.Begin(Pose.Origin, 0, 0, 0, 0); p.Shape.Draw(m, 0); var (v, s) = m.Measure(); v = MathF.Max(0, v); float skin = MathF.Abs(p.Shape.Wall); if (p.Shape is Shell or Leaves) { s *= 0.5f; v = s * skin; } float stuff = skin > 0 ? MathF.Min(p.Shape is Shell or Leaves ? 1e9f : v, s * skin) : v;
             p.Weight = stuff * p.Stuff.Density; w += p.Weight; area += s; hard += s * p.Stuff.Hard; all += stuff; bulk += MathF.Max(v, stuff); if (p.Stuff.Burns) burns += stuff; if (p.Stuff.Food) food += p.Weight; (p.Half, p.Middle) = p.Shape.Bounds;
-            var pose = p.Pose; sum += pose.Place(p.Middle) * p.Weight; for (int k = 0; k < 8; k++) { V c = pose.Place(p.Middle + new V((k & 1) != 0 ? p.Half.X : -p.Half.X, (k & 2) != 0 ? p.Half.Y : -p.Half.Y, (k & 4) != 0 ? p.Half.Z : -p.Half.Z)); lo = V.Least(lo, c); hi = V.Most(hi, c); }
+            var pose = p.Pose; if (Settle) foreach (var q in m.At) ground = MathF.Min(ground, pose.At.Y + pose.Right.Y * q.X + pose.Up.Y * q.Y + pose.Ahead.Y * q.Z); sum += pose.Place(p.Middle) * p.Weight; for (int k = 0; k < 8; k++) { V c = pose.Place(p.Middle + new V((k & 1) != 0 ? p.Half.X : -p.Half.X, (k & 2) != 0 ? p.Half.Y : -p.Half.Y, (k & 4) != 0 ? p.Half.Z : -p.Half.Z)); lo = V.Least(lo, c); hi = V.Most(hi, c); }
             if (p.Stuff.Conducts && p.Half.Length > 0.3f) leads = true;
         }
+        if (Settle && ground < 1e8f) { V down = new(0, -ground, 0); foreach (var p in Parts) { p.Pose = p.Pose with { At = p.Pose.At + down }; p.Joint = p.Joint with { At = p.Joint.At + down }; } lo = new(lo.X, 0, lo.Z); hi += down; sum += down * (float)w; }
         Weight = (float)w; Hard = (float)(hard / Math.Max(1e-9, area)); Burns = burns > 0.5 * all; Floats = w < 1000 * bulk; Food = food > 0.3 * w; Conducts = leads; Low = lo; High = hi; Balance = w > 0 ? sum * (float)(1 / w) : V.Zero; if (Food) Use |= Use.Eat;
     }
 }
@@ -89,7 +103,7 @@ public sealed class Bench
     /// <summary>Any shape. joint: the area that holds it, in square centimetres (0: as large as fits its size).</summary>
     public Part Put(string name, string stuff, Shape shape, Pose pose, uint? colour = null, Hold hold = Hold.Fast, float joint = 0, int mark = 0)
     {
-        var s = Stuffs.Of(stuff); if (shape.Wall == 0 && s.Sheet > 0) shape.Wall = s.Sheet; var (half, middle) = shape.Bounds; uint tint = Worn(colour ?? s.Colour, s); var p = new Part { Name = name, Stuff = s, Shape = shape, Pose = pose, Colour = tint, Mark = mark, Parent = Thing.Parts.Count == 0 ? -1 : on, Half = half, Middle = middle };
+        var s = Stuffs.Of(stuff); if (s.Strong <= 0) hold = Hold.Loose; if (shape.Wall == 0 && s.Sheet > 0) shape.Wall = s.Sheet; var (half, middle) = shape.Bounds; uint tint = Worn(colour ?? s.Colour, s); var p = new Part { Name = name, Stuff = s, Shape = shape, Pose = pose, Colour = tint, Mark = mark, Parent = Thing.Parts.Count == 0 ? -1 : on, Half = half, Middle = middle };
         if (p.Parent >= 0)
         {
             var q = Thing.Parts[p.Parent]; V o = pose.Place(middle), own = q.Pose.Own(o), near = new(Math.Clamp(own.X, q.Middle.X - q.Half.X, q.Middle.X + q.Half.X), Math.Clamp(own.Y, q.Middle.Y - q.Half.Y, q.Middle.Y + q.Half.Y), Math.Clamp(own.Z, q.Middle.Z - q.Half.Z, q.Middle.Z + q.Half.Z)); V at = q.Pose.Place(near);
@@ -109,10 +123,15 @@ public sealed class Bench
     {
         float r = radius, w = width / 2; var p = Put(name, "rubber", new Turned(new[] { (0.62f * r, -w * 0.8f), (0.9f * r, -w), (r, -0.55f * w), (r, 0.55f * w), (0.9f * r, w), (0.62f * r, w * 0.8f) }, 20), Pose.To(at, 0, 0, MathF.PI / 2), 0x18181a, Hold.Wheel, 4); int was = on; On(p); Put(name + " rim", "aluminium", new Turned(new[] { (0.12f * r, -1.06f * w), (0.6f * r, -0.86f * w), (0.6f * r, 0.86f * w), (0.12f * r, 1.06f * w) }, 14), Pose.To(at, 0, 0, MathF.PI / 2), rim); on = was; Thing.Use |= Use.Rolls; return p;
     }
+    /// <summary>Another recipe as a piece of this one, standing there for itself: chairs round a table, bicycles in a rack.</summary>
+    public void Set(string recipe, uint seed, V at, float turn = 0)
+    {
+        var o = Recipes.Bare(recipe, seed, Age, Style); var pose = Pose.To(at, turn); int first = Thing.Parts.Count; foreach (var p in o.Parts) { p.Pose = pose.Then(p.Pose); p.Joint = p.Joint with { At = pose.Place(p.Joint.At), Axis = pose.Way(p.Joint.Axis) }; if (p.Parent >= 0) p.Parent += first; else if (first > 0) { p.Parent = 0; p.Joint = new(Hold.Loose, at, V.Up, 0, 0, 0); } Thing.Parts.Add(p); } Thing.Use |= o.Use;
+    }
     /// <summary>The way a part can move: for a hinge the angle it opens to.</summary>
     public static void Joint(Part p, Hold kind, V at, V axis, float from, float to) => p.Joint = p.Joint with { Kind = kind, At = at, Axis = axis, From = from, To = to };
     /// <summary>With age colours fade and darken.</summary>
-    uint Worn(uint c, Stuff s) { float k = Age * (s.Metal > 0 ? 0.35f : 0.45f); float r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, l = 0.3f * r + 0.55f * g + 0.15f * b, dirt = 0.82f * l; uint M(float v, float d) => (uint)Math.Clamp(v + (d - v) * k, 0, 255); return M(r, dirt + 10) << 16 | M(g, dirt + 3) << 8 | M(b, dirt - 6); }
+    internal uint Worn(uint c, Stuff s) { float k = Age * (s.Metal > 0 ? 0.35f : 0.45f); float r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, l = 0.3f * r + 0.55f * g + 0.15f * b, dirt = 0.82f * l; uint M(float v, float d) => (uint)Math.Clamp(v + (d - v) * k, 0, 255); return M(r, dirt + 10) << 16 | M(g, dirt + 3) << 8 | M(b, dirt - 6); }
 }
 
 /// <summary>Recipes by name. The same name, seed, age and style give the same thing on every PC.</summary>
@@ -121,5 +140,6 @@ public static class Recipes
     static readonly SortedDictionary<string, Action<Bench>> all = new(StringComparer.Ordinal); public static IEnumerable<string> Names => all.Keys;
     public static void Add(string name, Action<Bench> recipe) => all[name] = recipe;
     public static bool Knows(string name) => all.ContainsKey(name);
-    public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f) { var b = new Bench(name, seed, age, style); all[name](b); b.Thing.Finish(); return b.Thing; }
+    public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f, Wish wish = null) { var t = Bare(name, seed, age, style, wish); t.Finish(); return t; }
+    internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style); all[name](b); wish?.Grant(b); return b.Thing; }
 }

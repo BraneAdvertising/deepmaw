@@ -62,7 +62,9 @@ public sealed class Choices
         // ---- the match and the world
         if (!foot) A("The match", "length", "Time limit", feast ? Clock(5, 10, 20, 27, 40, 60, 90, 0) : Clock(5, 8, 12, 15, 20, 30, 40, 45, 60, 0), m => m.Rules.Length, (m, v) => m.Rules.Length = v).Quick = feast;
         Q(A("The world", "hour", "Time of day", new[] { (8, "Morning"), (13, "Day"), (17.5f, "Sunset"), (23, "Night") }, m => m.Hour, (m, v) => m.Hour = v, false)); A("The world", "weather", "Weather", new (float, string)[] { ((float)Weather.Clear, "Clear"), ((float)Weather.Rain, "Rain"), ((float)Weather.Storm, "Storm"), ((float)Weather.Mist, "Mist"), ((float)Weather.Snow, "Snow"), ((float)Weather.Changing, "Changing") }, m => (float)m.Weather, (m, v) => m.Weather = (Weather)(int)v, false); if (foot) return l.ToArray();
-        Flag("The world", "far", "World", s => s.Far, (s, v) => s.Far = v, free).Of = new (float, string)[] { (0, "The first island"), (1, "On to the stars") }; if (free) A("The world", "stage", "Begins in", new (float, string)[] { (0, "The city"), (1, "Isles"), (2, "Archipelago"), (3, "Continents"), (4, "Solar system"), (5, "Cosmos") }, m => m.Rules.StartStage, (m, v) => { if (v > 0) m.Rules.BeginIn((int)v); }, false).Hint = "A later world brings its own starting size";
+        var far = Flag("The world", "far", "World", s => s.Far, (s, v) => s.Far = v, free); far.Of = new (float, string)[] { (0, "The first island"), (1, "On to the stars") }; far.Room = true;
+        A("The world", "reach", "World", new (float, string)[] { (0, "The first island"), (1, "All of the Earth"), (2, "On to the stars") }, m => !m.Rules.Far ? 0 : m.Rules.Earth ? 1 : 2, (m, v) => { m.Rules.Far = v > 0; m.Rules.Earth = v == 1; }, false).Hint = "Where the way ends";
+        A("The world", "land", "Island size", new[] { (0.75f, "Small"), (1, "Medium"), (1.2f, "Large") }, m => m.Rules.Land, (m, v) => m.Rules.Land = v); A("The world", "dense", "People and cars", new[] { (0.7f, "Few"), (1, "Normal"), (1.25f, "Many") }, m => m.Rules.Density, (m, v) => m.Rules.Density = v); if (free) A("The world", "stage", "Begins in", new (float, string)[] { (0, "The city"), (1, "Isles"), (2, "Archipelago"), (3, "Continents"), (4, "Solar system"), (5, "Cosmos") }, m => m.Rules.StartStage, (m, v) => { if (v > 0) m.Rules.BeginIn((int)v); }, false).Hint = "A later world brings its own starting size";
         Flag("The world", "forces", "Army and sea hunters", s => s.Army, (s, v) => s.Army = s.Hunters = v).Room = true; Flag("The world", "army", "Police and army", s => s.Army, (s, v) => s.Army = v, false); Flag("The world", "sharks", "Hunters in the sea", s => s.Hunters, (s, v) => s.Hunters = v, false); Flag("The match", "events", "Events", s => s.Events, (s, v) => s.Events = v, false).Hint = "Glowing cores, bounties and dares"; return l.ToArray();
     }
     static readonly (float, string)[] Levels = { (0, "Easy"), (1, "Normal"), (2, "Hard"), (3, "Brutal") };
@@ -89,11 +91,11 @@ public sealed class Choices
     }
 
     // ---- kept between two starts of the game, and sent to the guests of a room
-    public string Text { get { var l = new List<string> { "hero=" + (int)Hero }; if (Seed != 0) l.Add("seed=" + Seed); foreach (var o in Options) if (mine.TryGetValue(o.Id, out float v)) l.Add(o.Id + "=" + o.At(v)); return string.Join(";", l); } }
+    public string Text { get { var l = new List<string> { "hero=" + (int)Hero }; if (Seed != 0) l.Add("seed=" + Seed); foreach (var o in Options) if (!o.Room && mine.TryGetValue(o.Id, out float v)) l.Add(o.Id + "=" + o.At(v)); return string.Join(";", l); } }
     /// <summary>Whatever is not understood (an older or newer game) is left out.</summary>
     public void Read(string text)
     {
-        Forget(); foreach (var part in (text ?? "").Split(';')) { int e = part.IndexOf('='); if (e < 1 || !uint.TryParse(part[(e + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out uint v)) continue; string id = part[..e]; if (id == "hero") { if (v < 4) Hero = (Species)v; } else if (id == "seed") Seed = v; else if (Of(id) is { } o && v < o.Of.Length) mine[id] = o.Of[v].Value; }
+        Forget(); foreach (var part in (text ?? "").Split(';')) { int e = part.IndexOf('='); if (e < 1 || !uint.TryParse(part[(e + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out uint v)) continue; string id = part[..e]; if (id == "far") { mine["reach"] = v == 0 ? 0 : 2; continue; } /* as it was called up to version 10 */ if (id == "hero") { if (v < 4) Hero = (Species)v; } else if (id == "seed") Seed = v; else if (Of(id) is { } o && v < o.Of.Length) mine[id] = o.Of[v].Value; }
     }
     /// <summary>One byte for each option of an online room: 0 not chosen, else its place in the list and one.</summary>
     public byte[] Bytes() { var b = new List<byte>(); foreach (var o in Options) if (o.Online) b.Add((byte)(mine.TryGetValue(o.Id, out float v) ? o.At(v) + 1 : 0)); return b.ToArray(); }
