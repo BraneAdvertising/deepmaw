@@ -390,4 +390,5 @@ def space():
     d = 4; n = int(d * SR); u = np.linspace(0, 1, n); P.add('orb.hole:0', mix([(0, 1, unit(np.sin(2 * np.pi * np.cumsum(150 * (1 - u) ** 2 + 22) / SR)) * np.sin(np.pi * u) ** 0.6), (0, 0.4, unit(band(noise(rng, d), 40, 400)) * u ** 2)]))
     P.save()
 
-for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops,life,deep,ends,more,space').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops, life=life, deep=deep, ends=ends, more=more, space=space)[q]()
+if __name__ == '__main__':
+    for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops,life,deep,ends,more,space').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops, life=life, deep=deep, ends=ends, more=more, space=space)[q]()
