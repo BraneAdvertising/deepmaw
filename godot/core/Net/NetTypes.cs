@@ -96,7 +96,7 @@ public struct ActorState
     public int By { readonly get => _f[63]; set => _f[63] = value; }   // who hurt it last, who threw it: 6 bits each, 63 nobody
 }
 
-[Flags] public enum ActorFlags { Alive = 1, Down = 2, Air = 4, Water = 8, Dive = 16, Ray = 32, Swallowed = 64, Computer = 128 }
+[Flags] public enum ActorFlags { Alive = 1, Down = 2, Air = 4, Water = 8, Dive = 16, Ray = 32, Swallowed = 64, Computer = 128, /* it runs: Monster.Speed, the gallop and what hunts by the speed of its prey ask for it */ Run = 256 }
 
 /// <summary>Something that happened to the world and stays so: a house lost cells, a thing was eaten, a tier began. Sent once, reliably and in order, and replayed to whoever joins later.</summary>
 /// <summary>From Moment on it is only a moment of a fight (a blow, a throw), B the tick it belongs to: whoever comes later does not get it.</summary>
