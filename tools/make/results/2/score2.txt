@@ -1,0 +1,86 @@
+things: 35 words, 105 answers: exact 97 (92 %), kind 3 (3 %), wrong 5 (5 %); most judges exact: 32 of 35, exact or kind: 33 of 35
+   barrier                road barrier [exact] | roadworks barrier [wrong] | road barrier [exact]
+   bin                    trash can [exact] | oil barrel [wrong] | oil barrel [wrong]
+   bollard                stone bollard [wrong] | stone bollard [wrong] | bollard [exact]
+   traffic sign           parking sign [kind] | parking sign [kind] | parking sign [kind]
+animals: 12 words, 36 answers: exact 33 (92 %), kind 0 (0 %), wrong 3 (8 %); most judges exact: 11 of 12, exact or kind: 11 of 12
+   snake                  rope [wrong] | rope [wrong] | rope [wrong]
+known good: 6 words, 18 answers: exact 18 (100 %), kind 0 (0 %), wrong 0 (0 %); most judges exact: 6 of 6, exact or kind: 6 of 6
+broken: 3 of 18 answers still name the thing (a good judge: few)
+   broken:bicycle         unclear [not named] | broken bicycle [named] | unclear [not named]
+   broken:chair           unclear [not named] | broken chair [named] | unclear [not named]
+   broken:kiosk           unclear [not named] | unclear [not named] | unclear [not named]
+   broken:scooter         unclear [not named] | unclear [not named] | unclear [not named]
+   broken:street lamp     unclear [not named] | broken street lamp [named] | unclear [not named]
+   broken:trolley         unclear [not named] | unclear [not named] | unclear [not named]
+
+how well made, 1 to 10, mean of 3 judges:
+   known, by artists: 6.9 (6.3 to 7.7)
+   flat on purpose: 4.9 (2.3 to 6.7)
+   animals: 5.3 (4.0 to 7.0)
+   things: 5.9 (3.3 to 7.3)
+    2.3  flat:hydrant           3 crude low-poly shape in one flat blue | 2 one flat blue on a crude faceted shape | 2 single flat blue, crude faceted shape without details
+    3.3  bag                    4 smooth as a vase, no folds or creases | 3 smooth like a vase; no folds, creases or shadow | 3 smooth as a vase, no creases or sag
+    4.0  elephant               4 smooth plastic skin without wrinkles, angular ears | 4 bare smooth skin without wrinkles; ears are angular plates | 4 smooth clay skin without wrinkles; ears angular plates
+    4.0  giraffe                4 coat is blurry smears, not crisp giraffe patches | 4 coat is smeared streaks instead of clear giraffe patches | 4 blurry brown smears instead of crisp giraffe patches
+    4.0  boxes                  4 no flaps, tape or labels, reads as wood blocks | 4 surface reads as wood, not cardboard; no flaps or labels | 4 look like solid wood blocks, no flaps or tape
+    4.0  cow                    4 blurry airbrushed patches on smooth plastic hide | 4 blurry smeared patches on a smooth, boneless body | 4 blurry airbrushed patches on a smooth plastic body
+    4.3  scooter                5 blocky front shield and fender, angular wheels | 4 crude slab leg shield and angular, faceted bodywork | 4 blocky front shield and angular wheels with blank discs
+    4.7  hand cart              5 angular wheels with flat discs, no spokes | 4 polygonal wheels with flat, spokeless brown hubs | 5 angular low-poly wheels with solid spokeless hubs
+    4.7  tree guard             5 empty, with solid disc where the tree belongs | 4 no tree inside; thin wires on a flat brown disc | 5 no tree inside; base a flat featureless disc
+    4.7  letterbox              6 no visible slot, door or seams on front | 4 no posting slot or door; flat untextured yellow | 4 flat plain yellow, no visible slot, seams or wear
+    5.0  snake                  5 tail breaks into dotted specks while moving | 5 tail breaks into speckles; body lies like flat ribbon | 5 barely undulates; head indistinct from body
+    5.0  dog                    5 one flat orange coat, no fur or markings | 5 one flat orange colour, no fur or face detail | 5 one flat orange coat, no fur or markings
+    5.0  crocodile              5 stiff legs barely step, body slides on rigid | 5 smooth skin without scales; legs stiff like posts | 5 smooth skin without scales; tail stiff, floating
+    5.0  horse                  5 near-black featureless coat hides muscles, mane and eye | 5 no visible mane or muscles; smooth black rubber body | 5 near-black smooth body, no muscles, eye or mane
+    5.0  dumpster               6 flat box sides, no ribs, pockets or thickness | 4 flat box walls with no ribs; blank white labels | 5 flat sides without ribs, looks like cardboard
+    5.3  street lamp            6 post is a plain cone without base or mouldings | 5 plain tapered pole without base or mouldings | 5 post a plain cone, no base or mouldings
+    5.3  food cart              6 wheel is a crude black polygon with odd hub | 5 crude black wheel overlaps the sign; no food visible | 5 crude angular wheel with a flat hub
+    5.3  cafe table             6 paper-thin blank top without edge or material | 5 paper-thin blank top; items on it are plain blocks | 5 tabletop a paper-thin blank white sheet
+    5.3  parasol                6 canopy flat saturated red, no cloth weave or seams | 5 canopy is flat saturated red without fabric, seams or valance | 5 canopy flat saturated red, no fabric, seams or valance
+    5.7  street name            7 both names point the same way, no brackets | 5 bare black post without base, brackets or highlights | 5 pole is a featureless black stick without base
+    5.7  parking meter          7 pole plain and clean, head detail hard to read | 5 meter head is a dark lump with unreadable details | 5 head is dark, its dial and slot unreadable
+    5.7  flat:chair             6 plain white, seat has no slats or shading | 5 flat white paint, no shading; slats and seat wash out | 6 pale thin parts, no material or shading detail
+    5.7  planter                6 box is a plain cuboid without rim | 5 sparse oversized flat leaves above a plain concrete box | 6 box is a plain block without rim or bevel
+    5.7  bin                    6 plain cylinder, no lid, opening or rim shape | 5 plain smooth cylinder without ribs, rim or visible opening | 6 plain cylinder, too dark to read as bin
+    6.0  vending machine        7 drinks are unlabelled colour blocks, no glass reflection | 5 drinks are flat coloured blocks, no glass or depth | 6 no glass reflection; drinks are plain coloured blocks
+    6.0  trolley                6 basket wires break up into noisy pixels | 6 basket wires break up into noisy dots | 6 basket wires break into speckled noise
+    6.0  phone box              6 panes are opaque flat blue, no interior visible | 6 opaque grey-blue panes; no see-through glass or phone inside | 6 panes opaque flat blue-grey, not glass
+    6.0  penguin                6 smooth body without feathers, waddle barely visible | 6 smooth plastic-like body with no feather texture | 6 almost no waddle; beak barely visible
+    6.0  barrier                7 lamp is a plain orange blob without lens | 6 warning lamp is a plain orange blob; spotless boards | 5 flat clean colours, no wear or fixings
+    6.0  spider                 6 no ground shadow, so it seems to float | 6 no shadow under it, so it seems to float | 6 no shadow on the ground, so it floats
+    6.3  bus stop               7 sign plain, no route number or stop name | 6 plain sign, only "BUS": no route numbers or stop name | 6 sign says only BUS, no number or stop name
+    6.3  bench                  7 concrete feet are bare sharp-edged blocks | 6 concrete feet are plain sharp blocks, back barely supported | 6 concrete feet are plain sharp-edged blocks
+    6.3  whale                  6 no foam, wake or wet sheen at waterline | 6 no foam, splash or wetness where body meets water | 7 no foam, splash or wet sheen at waterline
+    6.3  power box              7 door seam, hinges and handle barely visible | 6 door seams, hinges and handle barely visible | 6 door seams and handle barely visible
+    6.3  bicycle                7 stands upright with no kickstand or support | 6 stands upright by itself, no stand; all-black parts merge | 6 stands upright with no stand; all-black frame
+    6.3  cafe set               7 canopy flat and stiff, no cloth texture or valance | 6 tabletop tiny, thin and blank; parasol cloth without texture | 6 parasol canopy flat, stiff, without fabric detail
+    6.3  cat                    6 shadow vanishes after first moment, cat then floats | 6 its shadow vanishes while walking, so it floats | 7 shadow vanishes mid-step, so it floats
+    6.3  traffic sign           7 pole enters paving bare, no base or clamps | 6 pole meets paving with no foot or collar | 6 plain pole without base, brackets or cap
+    6.3  known:painted_wooden_bench 7 indoor furniture look, too dark to read wood | 6 indoor-looking, seat too high and back too low | 6 dark murky wood; proportions like indoor furniture
+    6.7  kiosk                  7 walls and awning are bare flat panels | 7 plain bare walls and awning; no seller inside | 6 large blank panels, no panelling or trim; no seller
+    6.7  hydrant                7 paint too clean and evenly bright red | 6 paint is too clean and uniform, plastic-looking red | 7 paint too uniform and saturated, little wear
+    6.7  flat:bench             7 one dark navy for all, slats and iron alike | 6 one dark navy everywhere hides wood grain and ironwork | 7 so dark that material and detail vanish
+    6.7  known:fire_hydrant     7 barrel a plain tube, few cast details | 7 edges a little angular; base thin on the paving | 6 front outlet oversized, body a thin plain tube
+    6.7  chair                  7 metal reads as plain grey paint, no wear | 6 flat pale metal without reflections, screws or wear | 7 uniform pale metal, no shine or wear
+    6.7  stall                  7 front cloth is a stiff flat red board | 7 front cloth is a flat rigid board, no folds | 6 front cloth is a stiff flat red board
+    6.7  bollard                7 meets the paving abruptly, no dirt or joint | 6 plain stone stump, no joint or dirt at ground | 7 meets paving abruptly, no joint or dirt
+    6.7  news box               7 coin box on top is a bare grey block | 6 no visible shadow; door handle and seams barely show | 7 coin box is a bare grey block
+    7.0  poster column          7 same poster twice side by side | 7 same poster repeated, too clean, no layered paper | 7 same poster repeated side by side
+    7.0  eagle                  7 body and inner wing smooth, lacking feather detail | 7 body is smooth, without visible feather detail | 7 body smooth, lacks feather detail; tail small
+    7.0  bicycle rack           7 thin spokes and frames break into jagged pixels | 7 identical dark bicycles; hoops enter ground without base plates | 7 hoops plain, no base plates; bikes identical
+    7.0  cone                   7 casts no shadow on the ground | 7 too clean; no scuffs, and hardly any shadow | 7 no cast shadow and hardly any scuffs
+    7.3  sandwich board         8 printed font instead of hand-drawn chalk lettering | 7 lettering is a clean computer font, not chalk | 7 printed typeface instead of chalk handwriting
+    7.7  known:plastic_monobloc_chair_01 8 plastic slightly too even, little dirt or sheen | 7 plastic surface is flat, lacking sheen and dirt | 8 surface slightly grey and noisy, not smooth plastic
+
+| measure | now |
+| --- | --- |
+| words with a maker of their own | 35 |
+| words without a fault in the hard checks | 14 of 35 (200 seeds each) |
+| adjectives and relations | 0: there are none to test |
+| recognised blind, first answer or its kind | 94 % (exact 92 %) of 141 answers on 47 words; the judge named 18 of 18 known good and 3 of 18 broken ones |
+| random pairs adjective + noun | not measured: no adjectives yet |
+| word to coarse thing in the picture | not measured: nothing asks for a thing in the running game yet |
+| word to full detail | 0.7 ms mean, 4.8 ms most (three meshes on the CPU; upload and drawing not measured) |
+| memory per kind | 80 KB mean, 348 KB most; over 100 KB: stall 348, bicycle rack 309, trolley 183, vending machine 164, cafe set 144, bicycle 142, dumpster 122, scooter 122 (reckoned from points and indices, 24 bytes a point) |
+| 300 different things in view | not measured: the game does not draw them yet |

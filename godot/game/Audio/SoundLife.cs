@@ -26,7 +26,7 @@ public partial class SoundView
     {
         int i = m.Id & 63; float big = Hearing.Of(m.R), lv = Mathf.Lerp(-28, -20, Num.Clamp01(big / 0.65f)), sp = Mathf.Lerp(1.4f, 0.55f, big);
         if (f.Lock > m.Id && Who(f.Lock) is { } o) { Hold("struggle", m.Id, lv, 0.5f * (V(m) + V(o)), 1.4f, sp * (0.95f + 0.15f * MathF.Sin(5 * now)), "Near", MathF.Max(m.R, o.R)); return; }
-        if (f.Attack != Attack.Seize || f.Phase != Phase.Hold) { share[i] = 0; return; } float u = Num.Clamp01(f.T / MathF.Max(0.1f, f.Hold)), was = share[i]; share[i] = u; var at = Who(f.Victim) is { } v ? V(v) : V(m);
+        if (f.Attack != Attack.Seize || f.Phase != Phase.Hold) { share[i] = 0; return; } float u = Num.Clamp01(f.T / MathF.Max(0.1f, f.Hold)), was = share[i]; share[i] = u; Swallowing(m, f, was, u); var at = Who(f.Victim) is { } v ? V(v) : V(m);
         switch (f.Finish)
         {
             case Finish.Smash: foreach (float hit in Brawl.Smashes) if (was < hit - 0.25f && u >= hit - 0.25f) Play(heave, V(m), m.R); if (u > 0.72f) Hold("gnaw", m.Id, lv, V(m), 1.2f, 0.7f * sp, "Near", m.R); break;
