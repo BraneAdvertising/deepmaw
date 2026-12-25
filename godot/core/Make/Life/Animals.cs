@@ -13,5 +13,5 @@ public static class Animals
     public static bool Knows(string name) => Array.IndexOf(Names, name) >= 0;
     public static string[] Names { get { Fill(); return names; } }
     /// <summary>size: how many times as large as in nature; the gait slows down by itself.</summary>
-    public static Beast Make(string name, uint seed, float age = 0.2f, float size = 1, Wish wish = null) { Fill(); var b = new Bench(name, seed, age, 0.5f) { Wish = wish }; var o = Outline.Make(Cards.Find(name), b, size); if (wish != null) { wish.Grant(b); o.Stretch((wish.Stretch ?? new V(1, 1, 1)) * wish.Size); } b.Thing.Finish(); return o; }
+    public static Beast Make(string name, uint seed, float age = 0.2f, float size = 1, Wish wish = null) { Fill(); var b = new Bench(name, seed, age, 0.5f) { Wish = wish }; var o = Outline.Make(Cards.Find(name), b, size); if (wish != null) { wish.Grant(b, true); o.Stretch((wish.Stretch ?? new V(1, 1, 1)) * wish.Size); } b.Thing.Finish(); return o; }
 }
