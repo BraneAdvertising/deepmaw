@@ -7713,7 +7713,6 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Merged** origin/h33/join9 426a774e (same lines mended there by hand; my newer ones kept, both texts kept).
 - **Tests:** godot/test/make: all passed on this state (4.0 ms on average, slowest 35.9, coiled snake). godot/test (core): 875 passed, 0 failed, run after the merge; after it only Forms.cs, Birds.cs and Wish.cs of core/Make changed. The game builds. **Not run:** net, city, modes, fight, scale, perf, same; the workshop's hard checks on my recipes.
 - **Not verified:** the room by hand with mouse and keyboard (only films by script); a real graphics card; two computers. My things are drawn by their own surface program (shaders/make/thing.gdshader), city's (stuff.gdshader) does not know the 28 new materials.
-
 ## 2026-12-25 (h33/late): distances on the signs (PLAY_10, point 8)
 
 - **Fault, proven:** every distance above about 2,700 km, on the Earth too, went through `Ladder.Height`, the curve by which HEIGHTS are told: in the solar system 1.7 times as far was told as 3.2 times as much. Besides, distances ran from middle to middle and left out how high a goal lies, so a planet never came to 0, and the signs to planets carried no number at all.
@@ -7723,6 +7722,9 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Tests:** godot/test 877 passed, 0 failed.
 - **To know:** when somebody leaves the Earth the measure changes once (about 935 times), the same when a rival crosses from the solar system into the cosmos: a sign to a rival leaps in that moment. A rival that moves away of course makes its number grow.
 - **Not verified:** the page check that no two signs lie over each other (signs to planets are longer now); signs in the cosmos and online were not looked at in the running game, only in the test.
+
+- **Merged after that (21:30 UTC):** h33/join9 9fa89bc4. The story lane had meanwhile dyed animal coats from outside in Wish.cs; that part is out again, because a coat is now dressed while it is made, before its pattern and its other skins (penguin's front, eagle's head) are drawn. An animal asked for by a word is not set down once more on the ground, or its bones would no longer fit it. My enum for what it does is called Doing (Making.Act exists now). Make tests on the merge: all passed; the game builds; core and the other suites were NOT run on the merge.
+
 
 ## 2026-12-25 (21:20 UTC) Port, story lane: the room burns by the effects lane's rule
 - **Asked (lead):** one truth for fire (core/Make/Spread.cs); boat dives, pineapple sinks; the film option makes its folder.
@@ -7826,3 +7828,16 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 ### Effects lane (2026-12-25): h33/join9 (c35b96f8) merged into h33/fx
 In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; both sides kept. `Mesh.Part` now stops at 255 (`Of` holds the whole number); MakeView and Shown read `Of`. `Fx.Set(since, only)` of the story lane works with the states that are worked out beside the picture.
 **Tests:** build 0 errors, loose PASS, make 80 passed and 2 FAILED ("coiled snake" faces, "every adjective shows on every animal"). The same two fail in c35b96f8 without this merge (74 passed, 2 failed). Nothing else run.
+
+## 2026-12-25 (21:35 UTC) Port, story lane: adjectives that add and change form, a thing on, with and full of another
+- **Asked (lead):** winged, wheeled, on legs, spiky, broken, striped, spotted, melted, inflated, twisted, with a hat; relations; nothing unknown may stay unsaid. Merged h33/sea caff0376 (cards, animals' own wings, wheels, temper) with h33/join9 9fa89bc4 in it.
+- **core/Make/Wide/Change.cs** (new): `Bent` (divides long edges, bends every point by a rule), `Striped` (cuts triangles where a stripe ends), `Chip` (shards), and in `Wish` wings, wheels, legs, hat, spikes, six faces, burning, twisted, bent, melted, crumpled, inflated, broken, On, Full, With. They measure the finished thing with rays; no recipe knows of them. City's Jobs and Sockets were not pushed yet; where they are better they should take the place of the rays. **Words.cs:** the words for them, "very", sentences ("on wheels", "in flames", "wearing a hat"), relations with a phrase of their own. A word that is not known behind "on" is said and left out.
+- **Also:** upholstery is a cover and mostly air (sofa 855 kg > 64, bed 614 > 171); "balloon" is the one on a string, the large one is "hot air balloon"; "honey" is no longer a jar of gold; wheelbarrow; rusty wood goes grey-brown.
+- **Pictures:** docs/art/port/make3_changes.jpg, 25 phrases chosen by me to try the tools, not by lot, seen by me only. To my eye all can be read but: the cat stands on the slanting lid of the piano, a bent house hardly shows it, the flames of the burning chair look like dough (in the room and in the game use fx.Set), some apples lie on the wheel in front of the barrow, a bus full of fish has them on its roof.
+- **Tests:** godot/test/make all passed (new: 16 things x 21 adjectives: finite, facing outward, standing, the same twice; slowest pair 177 ms, **over the 50 ms**; relations). core: 882 passed, 1 failed (a source of LICENSES.md was missing on the page of credits; the credits of h33/join9, merged afterwards, are not checked yet). The game builds. Not run: net, city, modes, fight, scale, perf, story, same.
+- **Open:** crosses ("shark-car"); more than one meaning; moving animals with a hat (Animals.Make skips what is added, so that the bones fit); all of my recipes are still code, cards come next.
+
+## 2026-12-25 (21:50 UTC) Port, story lane: shapes and styles that show; h33/join9 c35b96f8 merged
+- **Why:** the blind judges saw shapes 0 of 12 and styles 0 of 6. **Now:** long, tall, wide, flat, thin ... stretch about twice as much; "long" follows the longer side (a sofa from side to side, a bus from end to end); "round"; "fancy" and "ornate" gild what is not of the main colour and set golden studs; "royal" adds a crown. **Whether a judge sees it has not been asked:** docs/art/port/make3_shapes.jpg, seen by me only. "narrow door" gives a box: there is no door.
+- **Mended after the merge:** the coiled snake at the middle distance; the sea lane's check "every adjective shows on every animal" compared points one by one, but equal points are joined by colour now, so it called blue cows not blue: it takes the mean colour in that case.
+- **Tests:** godot/test/make all passed (slowest thing 46.9 ms, snail: close to the 50). The game builds. Core on this state: see the next line.
