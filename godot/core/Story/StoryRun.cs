@@ -89,9 +89,11 @@ public sealed class StoryRun : ISystem
         (float X, float Z) net0(float x, float z) => (Net.X(Net.Column(x)), z);
         if (!scenes) { Begin(); return; }
         if (From != null) { Say(From.Name); Begin(); return; }
-        if (c.N == 1 && !p.SeenIntro) soon.Enqueue(Scenes.Newsreel(Voice)); soon.Enqueue(Scenes.Opening(c, Voice, Fill(c.SinceAgain?.Length > 0 && Entry.Gone.Contains(Other) /* swallowed in chapter 12 */ ? c.SinceAgain : c.Since), Fill(c.Tip))); Next();
+        if (c.N == 1 && !p.SeenIntro) soon.Enqueue(Scenes.Newsreel(Voice)); soon.Enqueue(Opening()); Next();
     }
     /// <summary>Keys and heights stand in the texts as {dive}, {height}: the caller may fill in its own words.</summary>
+    /// <summary>The same on the host and on a guest. Who was swallowed in chapter 9 or 10 is there again, and the card says why (web: js/story_carry.js).</summary>
+    Scene Opening() { bool sick = Chapter.Id is "isles" or "world" && Entry.Back.Count > 0; return Scenes.Opening(Chapter, Voice, Fill(Chapter.SinceAgain?.Length > 0 && Entry.Gone.Contains(Other) /* swallowed in chapter 12 */ ? Chapter.SinceAgain : Chapter.Since), Fill(Chapter.Tip), !sick ? null : Entry.Back.Count > 1 ? "You had swallowed them both. Neither agreed with you." : $"You had swallowed {Entry.Back[0].ToString().ToUpperInvariant()}. It did not agree with you."); }
     readonly Func<string, string> Words = s => s; string Fill(string s) => Words((s ?? "").Replace("{rival}", Other.ToString().ToUpperInvariant()));
 
     // ------------------------------------------------------------------ scenes
@@ -140,7 +142,7 @@ public sealed class StoryRun : ISystem
     /// <summary>A line outside of the scenes was said.</summary>
     public event Action<string> Uttered; public static readonly string[] SceneIds = { "newsreel", "opening", "gull", "lifeguard", "closing", "reveal", "fallout", "nothing" };
     void Born() { Reactor.Birth(Net); var q = Reactor.Site; Places.Lay(q.X, 0, q.Z, MathF.Atan2(-q.X, -q.Z), 1); Places.Rival = Reactor.Ape; }
-    public void TellScene(string id) { if (id == "fallout") { if (Reactor == null) return; Born(); } var s = id switch { "newsreel" => Scenes.Newsreel(Voice), "opening" => Scenes.Opening(Chapter, Voice, Fill(Chapter.Since), Fill(Chapter.Tip)), "gull" => Scenes.Gull(Voice), "lifeguard" => Scenes.Lifeguard(Voice), "reveal" => Scenes.Reveal(Voice), "fallout" => Scenes.Fallout(Voice), "nothing" => Scenes.Nothing(Voice), _ => Chapter.Id == "world" ? Scenes.StepOff(Voice) : Fort != null ? Scenes.AtSea(Voice) : Scenes.Closing(Last(Chapter), texts.Second, Voice) }; if (id == "lifeguard") Bystander(true); Show(s); if (id == "newsreel" || Chapter.N == 1 && id == "opening" && !risen) riseT = -1; }
+    public void TellScene(string id) { if (id == "fallout") { if (Reactor == null) return; Born(); } var s = id switch { "newsreel" => Scenes.Newsreel(Voice), "opening" => Opening(), "gull" => Scenes.Gull(Voice), "lifeguard" => Scenes.Lifeguard(Voice), "reveal" => Scenes.Reveal(Voice), "fallout" => Scenes.Fallout(Voice), "nothing" => Scenes.Nothing(Voice), _ => Chapter.Id == "world" ? Scenes.StepOff(Voice) : Fort != null ? Scenes.AtSea(Voice) : Scenes.Closing(Last(Chapter), texts.Second, Voice) }; if (id == "lifeguard") Bystander(true); Show(s); if (id == "newsreel" || Chapter.N == 1 && id == "opening" && !risen) riseT = -1; }
     /// <summary>Nothing has begun yet.</summary>
     public void TellWait() { Act = Act.Scene; Hold(true); }
     /// <summary>a guest: the chapter's clock as the host has it, however slow the own pictures are</summary>
@@ -187,7 +189,7 @@ public sealed class StoryRun : ISystem
     /// <summary>One turn in each of the first three chapters: a big fish comes for the hatchling; on the beach it is the hero's turn to frighten; in town a wound heals only out of the police's sight.</summary>
     void Turn()
     {
-        if (Chapter.N > 3) return; Shore.Healing = Police == null ? Chapter.Id == "spawn" ? Shore.Big >= 0 && !Shore.Escaped ? 0.12f : 0.45f /* the fish's bites were healed twenty seconds later: it was no danger */ : 1.25f : Police.Level > 0 ? 0.25f : 0.9f; if (Chapter.Id == "beach") counts[3] = Had(3) + Shore.Frightened;
+        if (Chapter.N > 3) return; Shore.Healing = Police == null ? Chapter.Id == "spawn" ? Shore.Big >= 0 && !Shore.Escaped ? 0.12f : 0.45f /* the fish's bites were healed twenty seconds later: it was no danger */ : 1.25f : Police.Level > 0 ? 0.25f : 0.9f; if (Chapter.Id == "beach") { Shore.Shy = 0.45f; counts[3] = Had(3) + Shore.Frightened; }
         if (Chapter.Id == "spawn" && Shore.Big < 0 && !Shore.Escaped && (counts[0] >= 16 || Hero.R > 0.2f) && Calm) { Shore.Send(); Say("The big fish has noticed you.", true); }
     }
     void Ate(int f, Monster by) { Heavens?.Ate(f, true); Voyage?.Ate(f); Shore.Ate(f, by); int k = World.Food.Kind[f]; if (Act != Act.Play) return; Police?.Ate(f, by); Army?.Ate(f, by); if (Hospital != null) { string q = Hospital.Ate(f); for (int i = 0; i < counts.Length; i++) { string id = Chapter.Goals[i].Id; if (q != null && (id == q || q == "medic" && id == "staff")) counts[i]++; } if (q == "pats" && speaking <= 0) Say("It took the patient and the bed."); return; } for (int i = 0; i < counts.Length; i++) if (Counts(Chapter.Id, Chapter.Goals[i].Id, k)) counts[i]++; }
@@ -274,7 +276,7 @@ public sealed class StoryRun : ISystem
 
     // ------------------------------------------------------------------ the end
     /// <summary>The hero as the next chapter will find it.</summary>
-    public Life Now() { var l = new Life { HeightM = Ladder.Height(Hero.R), Eaten = Entry.Eaten + Hero.Eaten, Seconds = Entry.Seconds + Seconds }; l.Gone.AddRange(Entry.Gone); if (Voyage is { } v11 && Match.Kept >= 0) foreach (var q in Match.Minds) if (q.M.Id != Match.Kept) l.Gone.Add(q.M.Species); if (Heavens is { Rival.Alive: false }) l.Gone.Add(Other); for (int i = 0; i < 5; i++) { l.Levels[i] = Hero.Powers.Level((Power)i); l.Counts[i] = Hero.Powers.Have((Power)i); } return l; }
+    public Life Now() { var l = new Life { HeightM = Ladder.Height(Hero.R), Eaten = Entry.Eaten + Hero.Eaten, Seconds = Entry.Seconds + Seconds }; l.Gone.AddRange(Entry.Gone); if (Voyage is { } v11 && Match.Kept >= 0) foreach (var q in Match.Minds) if (q.M.Id != Match.Kept) l.Gone.Add(q.M.Species); if (Heavens is { Rival.Alive: false }) l.Gone.Add(Other); if ((Titans != null || Voyage != null) && Match != null) foreach (var n in Match.Notices) if (n.What == Modes.News.Swallowed && (n.Who == Hero.Id || Friend != null && n.Who == Friend.Id) && n.Whom >= 0 && World.Monsters[n.Whom].Species is var sp && !l.Back.Contains(sp)) l.Back.Add(sp); for (int i = 0; i < 5; i++) { l.Levels[i] = Hero.Powers.Level((Power)i); l.Counts[i] = Hero.Powers.Have((Power)i); } return l; }
     /// <summary>What the checkpoint had counted already: the roadblocks, planets and bathers of a new try begin at nought.</summary>
     int Had(int goal) => From != null && From.Counts.TryGetValue(Chapter.Goals[goal].Id, out int n) ? n : 0;
     void Save(string name)

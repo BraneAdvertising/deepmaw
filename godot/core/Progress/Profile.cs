@@ -11,7 +11,7 @@ public sealed class ModeRecord
     public readonly HashSet<Goal> Medals = new();
 }
 /// <summary>How the hero enters a chapter: what it was when the one before ended (web: js/story_carry.js). Levels and Counts go by the enum Power.</summary>
-public sealed class Life { public double HeightM; public int[] Levels = new int[5]; public double[] Counts = new double[5]; public long Eaten; public double Seconds; public List<Species> Gone = new(); }
+public sealed class Life { public double HeightM; public int[] Levels = new int[5]; public double[] Counts = new double[5]; public long Eaten; public double Seconds; public List<Species> Gone = new(); /* swallowed in the chapter before this one, and back in this one */ public List<Species> Back = new(); }
 /// <summary>A place inside a chapter from which a defeat can go on: the hero as it was, what the goals had counted (ids of StoryMap), which sizes had been reached, how often it was tried from here (core/Story/StoryRun.cs makes it).</summary>
 public sealed class Checkpoint { public string Chapter = "", Name = ""; public Life Hero = new(); public Dictionary<string, int> Counts = new(); public HashSet<string> Got = new(); public int Tries; }
 
@@ -67,10 +67,10 @@ public sealed class Profile
         return p;
     }
 
-    static JsonObject Text(Life l) => new() { ["height"] = Fin(l.HeightM), ["levels"] = List(l.Levels), ["counts"] = List(l.Counts), ["eaten"] = l.Eaten, ["seconds"] = Fin(l.Seconds), ["gone"] = Names(l.Gone) };
+    static JsonObject Text(Life l) => new() { ["height"] = Fin(l.HeightM), ["levels"] = List(l.Levels), ["counts"] = List(l.Counts), ["eaten"] = l.Eaten, ["seconds"] = Fin(l.Seconds), ["gone"] = Names(l.Gone), ["back"] = Names(l.Back) };
     static Life LifeOf(JsonNode n)
     {
-        if (n is not JsonObject l || Num(l["height"]) <= 0) return null; var e = new Life { HeightM = Num(l["height"]), Eaten = (long)Num(l["eaten"]), Seconds = Num(l["seconds"]), Gone = Many<Species>(l["gone"]) };
+        if (n is not JsonObject l || Num(l["height"]) <= 0) return null; var e = new Life { HeightM = Num(l["height"]), Eaten = (long)Num(l["eaten"]), Seconds = Num(l["seconds"]), Gone = Many<Species>(l["gone"]), Back = Many<Species>(l["back"]) };
         for (int i = 0; i < 5; i++) { e.Levels[i] = Math.Min(3, Int(At(l["levels"], i))); e.Counts[i] = Num(At(l["counts"], i)); } return e;
     }
     static JsonObject Parse(string t) { try { return JsonNode.Parse(t, null, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, MaxDepth = 32, AllowDuplicateProperties = false }) as JsonObject; } catch (JsonException) { return null; } }

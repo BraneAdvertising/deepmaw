@@ -6246,3 +6246,30 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - Chapter 9 (point 7): measured with the new `StoryTest danger <chapter>`: in 9 of 12 runs never under 70 % health. `Titans.Rush`: at about 130 and 190 m the nearer rival goes for the hero for up to 30 s. Middle lowest health about 40 %, 11 of 12 won. The end of the chapter was not touched.
 - **Not verified:** pictures of any of this; two players; other suites. The full story test was still running when this was first pushed; its result follows below.
 - Result of the full story test on 1a717729 (382.6 s): 77 PASS, 1 FAIL: "isles: most newcomers get through on Normal" 50 % on Normal, 25 % on Hard (few tries each). The 12-try table has 50 % for chapter 10 before the joins, after them, so it does not come from these changes; its rivals and swallowing are the modes lane's, left alone on the lead's word. Chapter 7 passes again. Hard: 7 90 %, 8 88 % (62 % before the joins), 9 50 %.
+
+## 2026-12-25, story lane (h33/story): all thirteen chapters measured again on 4afcf33b (eating while small, land in bites, swallowed rivals gone)
+
+Newcomers (skill 0.3), 12 tries (chapter 2: 36), won / middle length. "Now" only where something was changed; "old" is e85f7f07, before the joins, Normal.
+
+| Chapter | old Normal | 4afcf33b Normal | 4afcf33b Hard | now Normal | now Hard |
+|---|---|---|---|---|---|
+| 1 | 100 % 184 s | 100 % 203 s | 91 % 184 s | | |
+| 2 | 100 % 157 s | 86 % 232 s | 58 % 226 s | 97 % 155 s | 69 % 157 s |
+| 3 | 175 s (earlier table) | 91 % 164 s | 91 % 166 s | | |
+| 4 | 86 s (suite) | 91 % 85 s | 83 % 85 s | | |
+| 5 | 100 % 160 s | 100 % 130 s | 100 % 133 s | | |
+| 6 | 100 % 164 s | 100 % 150 s | 100 % 149 s | | |
+| 7 | 100 % 161 s | 83 % 276 s | 91 % 266 s | 100 % 156 s | not measured alone |
+| 8 | 83 % 271 s | 100 % 165 s | 83 % 150 s | 100 % 254 s | not measured alone |
+| 9 | 100 % 287 s | 100 % 285 s | 50 % 283 s | | |
+| 10 | 50 % 527 s | 91 % 323 s | 66 % 301 s | | |
+| 11 | 91 % 245 s | 100 % 301 s | 33 % 197 s | 100 % 273 s | 91 % 316 s |
+| 12 | about 300 s | 91 % 273 s | 83 % 276 s | | |
+| 13 | 172 s (suite) | 100 % 201 s | 100 % 200 s | | |
+
+- Eating while small did not make chapters 1 to 4 shorter: their goals' amounts are as they were.
+- 2: people ran only from a hero of 2 m, and twelve have to be scared off before that; some runs never ended. `Shore.Shy`: from 1 m in this chapter only. Reach and speeds untouched.
+- 7 and 8: the long-haul swim (+2.1 at R 18 to 30) shot past the boats and round the duel. `Monster.Haul` 0 in these two chapters; elsewhere as it was.
+- 11: a rival outgrew the hero and swallowed it standing. `Voyage.Earth`: beyond 1.18 (Hard 1.2) times the hero's size a rival hardly grows, as in chapter 9.
+- 10 is 39 % shorter than the old table, with 91 % won: left, the length of a goal there is a number of the size ladder.
+- Texts of 11 and 12: nothing speaks of painted continents. A rival swallowed in 9 or 10 is there again in the next chapter and nothing said why: the web's card does ("You had swallowed GORMAUL. It did not agree with you."). `Life.Back`, saved, sent to a guest; shown, not spoken: there is no recording. A guest's opening now uses the same words as the host's (chapter 13 did not).
