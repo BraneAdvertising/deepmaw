@@ -7847,3 +7847,4 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Rule touched:** the sandwich board (46 to 12 kg) feeds less, so `test/same` gives another sum after 120 s; stored anew on purpose. Network version left at 22: it was raised after version 10 was sent.
 - **Tests:** city 50 passed, modes 86 passed, same 24 passed (after storing), core 915 passed and 1 failed: "footing: DEEPMAW R 1 stops without dragging a foot"; the same line fails the same way on h33/join9 (03cbde23) without my change. test/make: 3 failed, the same three on h33/join9 without my change (coiled snake faces, 50 ms for the snail, "every adjective shows on every animal"); my four new checks pass. Game builds.
 - **Not verified:** net, fight, story, scale, sound; how bodies thrown or carried feel with the new weights; prices in Survival, which follow the weight.
+- (Correction to part 44: the table has 43 recipes, not 46.)
