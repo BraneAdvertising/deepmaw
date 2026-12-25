@@ -3,6 +3,8 @@
 # The packed Linux twin plays without drawing while the garbage collector runs all the time and freed memory is overwritten. Any death is a FAIL.
 . ~/.dmport/env.sh; cd "$(dirname "$0")/../.."; X=${EXE:-$PWD/godot/out/build/linux/deepmaw.x86_64}; D=$(mktemp -d); bad=0
 bash tools/port/loose.sh || bad=1
+# the engine's mixing thread and the guard against it (mixer.sh; about 1 minute), and that the game still has that guard in every picture
+bash tools/port/mixer.sh 24 12 15 || bad=1; grep -q 'if (!bare) { long l0 = .*AudioServer.Lock(); AudioServer.Unlock();' godot/game/Audio/SoundView.cs || { echo "FAIL: the guard for the mixer is gone from SoundView.cs"; bad=1; }
 one() { H=$D/all; [ -n "$FRESH" ] && H=$D/$1; XDG_DATA_HOME=$H MALLOC_PERTURB_=221 timeout -s KILL $2 "$X" --headless --audio-driver Dummy -- --play --hammer --mode=$3 --bot --quality=low > $D/$1.log 2>&1; echo $? > $D/$1.exit; }
 # the pictures of the monsters are prepared once for all starts; FRESH=1: anew in each (about 40 s of the time)
 [ -n "$FRESH" ] || { XDG_DATA_HOME=$D/all timeout 200 "$X" --headless --audio-driver Dummy -- --play --mode=free --bot --quality=low --playfor=1 >/dev/null 2>&1; }

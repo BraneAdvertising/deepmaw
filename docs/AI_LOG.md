@@ -6818,3 +6818,15 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Joined after the package, for the next version:** trees feed as in the web 27435f9c, GORMAUL's blows by clips c67e83f9, small walk with less hop d0d56171. Quick check on edfc9cff: core 720/0, city 44/0, sound 12/0, same 24/0. Long tests on it: not run.
 - **Open question to the owner:** a slower walk while small (4.6 instead of 8.6 R/s at R 0.4), or the hop that is left.
 - **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
+
+## 2026-12-25 (14:18 UTC) Port, core lane (branch h33/pc): the death with signal 11 is the engine's mixing thread
+- **Cause, now proven:** the engine (4.8) gives every playing sound in space a new record of its buses in each step and frees the old one two pictures later, without asking whether the mixing thread is still copying it. All five deaths on record (R 0.3, 4,000 twice, 700,000 twice) are at the same addresses as a project of 30 lines without our game and without C# (tools/port/mixer). The sound lane had found the fault on 24 December (26d130ca) and written that it could not force it; what was missing: a mixer with much work (300 sounds) and a quick main loop. Ordinary, not spatial, sounds do not have the fault: they wait for the mixer.
+- **Why the guard did not help:** SoundView took the sound server's lock only when delta was under 12 ms. delta is what the engine wishes, not how fast pictures come: with --fixed-fps 60 it is always 16.7.
+- **Changed:** game/Audio/SoundView.cs (the guard runs in every picture; --nomixerguard for tests), tools/port/mixer.sh and mixer/ (new), hammer.sh calls it and looks that the guard is still there.
+- **Numbers, freed memory overwritten:** quick pictures, 12 at once: 13 of 36 died without the guard, 0 of 36 with it. At 60 pictures a second, 24 programs on 4 cores, one minute each: 4 of 48 without, 0 of 48 with. In the real game before the change 1 of 16 long runs died.
+- **For players:** version 9 can die of it below 83 pictures a second when the PC is badly overloaded; very rarely, how often on a real PC is not measured. That the death of the fifth file on 24 December was this one is likely, not proven.
+- **Cost:** 0.6 ms a picture in the middle (R 8, real time, without a sound card); new only for whoever plays below 83 pictures a second.
+- **Tests with the change:** rounds.sh OK (2 starts), SoundTest 12 passed, 8 starts of the real game without a death (too few to prove anything: 10 without the guard did not die either). hammer.sh itself not run (needs a package).
+- **Correction to the entry about the camera:** the run that died there was slower than real time, not faster.
+- **Public reports:** one search with neutral words found no report of this fault; nothing was posted.
+- **Not verified:** a real sound card, Windows, Mac.
