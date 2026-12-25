@@ -61,6 +61,7 @@ public partial class Quality : Node
     public void Decline() => Offer = false;
     /// <summary>The player took the offer: one level less, kept for the next start. Every level was drawn while the game loaded, so nothing is compiled.</summary>
     public void Lighter() { Offer = false; if (Below is not { } l) return; UiSettings.Quality = l.Id; UiSettings.Save(); Keep(); Set(l); }
+    int grain; static readonly string Still = Main.Arg("stillgrain");   // to compare
     /// <summary>false: one fixed resolution (pictures, tests).</summary>
     public bool Dynamic = true;
 
@@ -129,6 +130,7 @@ public partial class Quality : Node
 
     public override void _Process(double delta)
     {
+        RenderingServer.GlobalShaderParameterSet(Names.Of("look_grain"), Now.Up == Viewport.Scaling3DModeEnum.Fsr2 && Still == null ? 5.588238f * (grain = (grain + 1) % 64) : 0);
         if (sun != null && !IsInstanceValid(sun)) sun = null; if (sun == null) Refresh(); if (Main.Arg("empties") == null) empty.Step(); if (sun != null && GetViewport().GetCamera3D() is { } cam) guard.Step(cam.GlobalPosition, ShadowReach = sun.DirectionalShadowMaxDistance, sun.GlobalBasis.Z.Y); Rays = sun == null ? Vector3.Zero : -sun.GlobalBasis.Z;
         GpuMs = (float)RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); CpuMs = (float)(RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu() + 1000 * Performance.GetMonitor(Performance.Monitor.TimeProcess));
         if (WarmStep()) return;
