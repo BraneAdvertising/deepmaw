@@ -61,7 +61,7 @@ public sealed class StoryRun : ISystem
             }
             Army.Said += Hear; w.Systems.Add(Army);
         }
-        else if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed, Net) { Harm = 0.7f * Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); } if (Hospital != null) { Police.Cold(); Police.Most = 2 + Hospital.Floors / 2; Hospital.Police = Police; Police.Harm = 2.4f * Rigour.Harm; /* after chapter 3 they have brought bigger guns: with pistols nobody was ever in danger here */ w.Systems.Add(Hospital); }
+        else if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed, Net) { Harm = p.StoryLevel >= Level.Hard ? 1.7f : 0.7f * Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); } if (Hospital != null) { Police.Cold(); Police.Most = 2 + Hospital.Floors / 2; Hospital.Police = Police; Police.Harm = 2.4f * Rigour.Harm; /* after chapter 3 they have brought bigger guns: with pistols nobody was ever in danger here */ w.Systems.Add(Hospital); }
         if (c.Id == "deep")
         {
             var b = new Combat.Brawl { Walls = w.Town }; b.Enter(Hero, Own, false); w.Systems.Add(b); w.Fights = b; float full = Growth.MassOf((float)(height[2] / Growth.ModelHeight));
