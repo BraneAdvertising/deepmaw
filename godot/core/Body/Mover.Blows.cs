@@ -12,6 +12,11 @@ public sealed partial class Mover
     /// <summary>Off: the formulas alone, to compare.</summary>
     public static bool FightClips = true;
     bool Plays => FightClips && Species == Species.Deepmaw;
+    /// <summary>GORMAUL's blows (tools/motion/gormaul_fight.py): a hook with one fist, one with the other, then both from above. Its arms walk; the rows of an arm say how far it is raised, out, bent and off the ground.</summary>
+    bool Fists => FightClips && Species == Species.Gormaul;
+    bool Slams => Strokes % 3 == 0 && mine != null && mine.Parts.ArmLeft(true) && mine.Parts.ArmLeft(false);
+    /// <summary>How many blows it has struck: every third is the one with both fists.</summary>
+    public int Strokes; bool winds; /* the arms are raised no faster than an arm that holds may turn: a small one raises them less high */ float raiseL, raiseR, outL, outR, bendL, bendR;
     short[] blow, blowWas; float blowSide = 1, blowAt, blowMix = 1; readonly float[] blowNow = new float[3 + 3 * 24], blowFrom = new float[3 + 3 * 24], blowSeen = new float[3 + 3 * 24];
     short[] taken; float takenT = 9, takenK, takenSide = 1; int takenSeen = -1;
 
@@ -36,15 +41,21 @@ public sealed partial class Mover
     /// <summary>Once a picture, on top of what the walk's clips say (in the units of the clips).</summary>
     void Blows(Fighter f, float dt)
     {
-        if (!Plays) return; float slow = 0.45f + 0.55f * soft; short[] now = null; float at = 0, side = 1;
-        if (fallState == 1 && f is not { Flying: true }) { now = ClipsDeepmawFight.Fall; at = fallP < 1 ? 0.7f * fallP : 0.7f + 0.3f * Num.Clamp01(layFor * slow / 0.9f); side = fallSide; }
+        raiseL = raiseR = outL = outR = bendL = bendR = 0; winds = Fists && f is { Attack: Attack.Blow, Phase: Phase.Reach or Phase.Recoil }; if (!Plays && !Fists) return; float slow = 0.45f + 0.55f * soft; short[] now = null; float at = 0, side = 1;
+        if (Fists) { if (f is { Attack: Attack.Blow }) { now = Slams ? ClipsGormaulFight.Slam : ClipsGormaulFight.Hook; at = Clock(f); side = strikeSide; } }
+        else if (fallState == 1 && f is not { Flying: true }) { now = ClipsDeepmawFight.Fall; at = fallP < 1 ? 0.7f * fallP : 0.7f + 0.3f * Num.Clamp01(layFor * slow / 0.9f); side = fallSide; }
         else if (fallState == 2) { now = ClipsDeepmawFight.Rise; at = riseU; side = fallSide; }
         else if (f is { SweepT: >= 0 }) { now = ClipsDeepmawFight.Sweep; float x = f.SweepT, w = f.SweepWind, t = f.SweepTurn; at = x < w ? 0.25f * x / w : x < w + t ? 0.25f + 0.5f * (x - w) / t : 0.75f + 0.25f * Num.Clamp01((x - w - t) / f.SweepEnd); side = f.SweepLeft ? 1 : -1; }
         else if (f != null) switch (f.Attack) { case Attack.Quick: now = ClipsDeepmawFight.Bite; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; break; case Attack.Chomp: now = f.Missed || f.Phase == Phase.Recoil && !f.Torn ? ClipsDeepmawFight.Bite : ClipsDeepmawFight.Latch; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; break; case Attack.Seize when Gulps(f): now = ClipsDeepmawFight.Gulp; at = f.PhaseU; break; case Attack.Blow: now = ClipsDeepmawFight.Claw; at = Clock(f); side = strikeSide; break; }
         if (now != blow || at < blowAt - 0.02f) { Array.Copy(blowNow, blowFrom, Wide); blowMix = 0; } blow = now; blowAt = at; blowMix = MathF.Min(1, blowMix + dt / (now == null ? 0.2f : 0.09f) * slow);
         Array.Clear(blowNow); if (now != null) Lay(blowNow, now, at, 1 - 0.7f * Swim, side); if (blowMix < 1) { float k = 1 - Num.Smooth(0, 1, blowMix); for (int i = 0; i < Wide; i++) blowNow[i] = Num.Lerp(blowNow[i], blowFrom[i], k); } 
         /* a small one's hold lasts half a second: outside of the snap itself no joint of the clip goes faster than this, the shake gets smaller instead */
-        bool snap = f != null && f.Attack != Attack.None && (f.Phase == Phase.Reach && f.T > f.Wind || f.Phase == Phase.Hold && (f.T < 0.12f || f.PhaseU > 0.66f && f.PhaseU < 0.9f)) || f is { SweepT: >= 0 } && f.SweepT > f.SweepWind || fallState == 1; float most = 250 * 60 * dt; if (!snap && !fresh) for (int i = 3; i < Wide; i++) blowNow[i] = Math.Clamp(blowNow[i], blowSeen[i] - most, blowSeen[i] + most); Array.Copy(blowNow, blowSeen, Wide);
+        bool snap = f != null && f.Attack != Attack.None && (f.Phase == Phase.Reach && f.T > f.Wind || f.Phase == Phase.Hold && (f.T < 0.12f || f.PhaseU > 0.66f && f.PhaseU < 0.9f)) || f is { SweepT: >= 0 } && f.SweepT > f.SweepWind || fallState == 1; float most = 250 * 60 * dt; if (!snap && !fresh) for (int i = 3; i < (Fists ? 27 : Wide); i++) blowNow[i] = Math.Clamp(blowNow[i], blowSeen[i] - most, blowSeen[i] + most); Array.Copy(blowNow, blowSeen, Wide);
+        if (Fists)
+        {
+            const float deg = MathF.PI / 18000; for (int i = 0; i < 27; i++) clip[i] += blowNow[i]; raiseL = blowNow[27] * deg; outL = blowNow[29] * deg; bendL = blowNow[30] * deg; raiseR = blowNow[36] * deg; outR = -blowNow[38] * deg; bendR = blowNow[39] * deg; float left = Num.Clamp01(blowNow[33] * 1e-4f), right = Num.Clamp01(blowNow[42] * 1e-4f);
+            act.FreeLeft = MathF.Max(act.FreeLeft, left); act.FreeRight = MathF.Max(act.FreeRight, right); fists = MathF.Max(fists, MathF.Max(left, right)); return;
+        }
         for (int i = 0; i < Wide; i++) clip[i] += blowNow[i];
         if (takenT < 1) { takenT += dt * slow / 0.8f; Lay(clip, taken, takenT, takenK * (1 - lying) * (now == null ? 1 : fallState == 0 ? 0.45f : 0) * (1 - 0.5f * Swim), takenSide); }
     }
