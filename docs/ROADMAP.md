@@ -1,0 +1,31 @@
+# From version 8 to Steam
+
+Written 2026-12-25 for the owner's question: "what is your exact plan of action from here until you believe this is ready to publish in Steam?" The number of versions is an estimate. A version ships when its gate is met, not on a date. After each one the owner plays; what the owner finds goes before the next version's own list.
+
+| Version | Content | Gate |
+|---|---|---|
+| **9 Feel** | No more one-second zoom when growing (9, 13). Eaten rivals stay gone (20). Eating while small is forgiving (3), sizes make sense and trees fall (4, 5). Heat ray steady, far, up and down (6). Free Play options back (2). Blood by monster (10). No divots in the sea, faster giant swimming, warning of attacks from below, no town edge under water (14, 11, 12). First new DEEPMAW walk if the trial is good (1). Cheat page. | Each point played before and after; as good as the web version or better in the numbers of docs/WEB_MEASURES.md; the seven checks that failed in version 8 pass or are explained |
+| **10 Movement** | All four monsters: walk, run, turn, stop, bite, latch on, tear, swallow, struggle, fall, get up, swim, each with its own character (1, 7, docs/MOTION.md). Houses break when touched, not before (8). Traffic that does not jam. | The owner says the movement is right. Four grey silhouettes can be told apart by movement alone |
+| **11 The big sizes** | No shaking at 27 mi (15). Continents that are eaten in visible bites (16). No floating giants (17). One Earth and a solar system that makes sense (18). Nothing breaks when diving in space (19). Steps and speed of giants. | One climb from hand size to the end without a stretch of over a minute with nothing new, and without a visible fault |
+| **12 Story and balance** | All 13 chapters played for feel, not only for "can be finished". Difficulty by level, length, hints, endings. Duel, Feast, Survival in the same way. Sound levels by ear. | Each chapter and mode played through; Normal won 55 to 70 % by the test player |
+| **13 Looks and speed** | Graphics: light, materials, water, city, effects, one art direction. Then speed on weaker PCs and the real minimum computer. | 60 pictures a second at High on a middle card, 30 at Low on the weakest; needs real computers |
+| **14 Together** | Online on two real PCs, and PC with Mac. The friend who does not come back in. Clocks. A match of 30 minutes. | Two people in two homes finish a match |
+| **15 Release candidate** | Only faults are mended. Saves, first start, odd PCs, controller, all settings, Mac signing, installation by Steam. | Several people outside the project play an hour each with no crash and no blocked progress |
+
+Versions 9 to 15 are seven steps. Some may be joined (11 with 12, 14 with 15), some may need a second try; movement is the likeliest.
+
+## Runs beside it, because it takes calendar time
+1. Papers (docs/RIGHTS.md): sources of the 84 recordings and voices, and of the DEEPMAW, FERROX and SKRITCH models. This blocks a sale. Without papers those pieces have to be replaced.
+2. Name check of DEEPMAW, price, age questions, company or private person as the seller.
+3. Steam account and the fee of 100 dollars (OWNER; needs identity, bank and tax data, which only the owner enters).
+4. Store page: text, pictures and film from the real game, from version 11 on; the page is best up early to collect wishlists.
+5. Steam's AI question has to be answered truthfully: content players see or hear that was made with AI tools must be named.
+
+## Steam's own clock (read 2026-12-25 in Valve's documentation)
+- The "coming soon" page has to be up at least two weeks before release.
+- Reviews of the page typically take 3 to 5 business days; hand it in 7 business days ahead. The build is reviewed as well.
+- A waiting time after the fee is paid: 21 days on Valve's Steam Direct page, 30 in older guides. To be checked in the account.
+- So: pay the fee and put up the page around version 11 or 12, not at the end.
+
+## When I would say "ready"
+All 20 points of docs/FEEDBACK36.md closed by the owner, not by us. No crash in ten hours of play by others. Minimum computer measured. Papers complete. The owner's yes.
