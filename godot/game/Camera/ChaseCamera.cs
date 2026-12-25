@@ -100,6 +100,7 @@ public partial class ChaseCamera : Camera3D
     }
     /// <summary>The eye goes round the hero by so many radians a second at most: it raced at 11 and one lost one's bearings.</summary>
     const float Turn = 1.8f;
+    static readonly float Steep = float.Parse(System.Environment.GetEnvironmentVariable("DM_STEEP") ?? "1.35", System.Globalization.CultureInfo.InvariantCulture), Rise = float.Parse(System.Environment.GetEnvironmentVariable("DM_RISE") ?? "1.8", System.Globalization.CultureInfo.InvariantCulture);
     float cover, chosen; Vector3 slide; /* how far houses have moved the eye, metres */ public float Slid => slide.Length();
     /// <summary>In a wall or a room (Town.Within), or so near to one that the lens would look into it.</summary>
     bool InHouse(Town t, Vector3 q, float r, float wide = 0.25f) { if (Shut != null) return Shut(q.X, q.Y, q.Z); if (t == null) return false; float d = wide * MathF.Min(r, 6); return t.Within(q.X, q.Y, q.Z) || t.Within(q.X + d, q.Y, q.Z) || t.Within(q.X - d, q.Y, q.Z) || t.Within(q.X, q.Y, q.Z + d) || t.Within(q.X, q.Y, q.Z - d); }
@@ -148,11 +149,11 @@ public partial class ChaseCamera : Camera3D
             think = 0.15f; chosen -= 0.15f; float need = Math.Min(0.97f, Least(r) + Num.Lerp(0.34f, 0.24f, Num.Smooth(1.6f, 4, r))) /* a small one, with streets round it, looks for room sooner */, best = -1e9f, s0 = toSwing, l0 = toLift; var soon = target + new Vector3(who.Vx, 0, who.Vz) * 0.6f; /* where the hero will be: the way round begins before the house is there */ bool Bad(Vector3 d) => InHouse(t, target + d * arm, r) || InHouse(t, soon + d * arm, r); float Both(Vector3 d) => Math.Min(Free(t, target, d), Free(t, soon, d)); if (Both(Way(yaw, Pitch)) >= need && !Bad(Way(yaw, Pitch)) && Crowded(Way(yaw, Pitch)) < (s0 == 0 && l0 == 0 ? 0.25f : 0.1f) && Boarded(t, Way(yaw, Pitch), 1, r) == 0) toSwing = toLift = 0;
             else for (int k = 0; k < 4; k++) for (int i = -3; i <= 3; i++)
                 {
-                    float s = i * 0.35f, l = Math.Clamp(Pitch + k * 0.34f, Pitch, Math.Max(Pitch, 1.35f)) - Pitch, f = Both(Way(yaw + s, Pitch + l)), v = (Bad(Way(yaw + s, Pitch + l)) ? -2 : 0) - 2.2f * Crowded(Way(yaw + s, Pitch + l)) - 2 * Boarded(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) + (f > 0.3f && Sees(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) ? 0 : -1.5f) + 5 * Math.Min(f, need) + 0.4f * f - 0.55f * s * s - 1.3f * l * l /* a little of both rather than straight down */ - (chosen > 0 ? 1.4f : 0.35f) * (MathF.Abs(s - s0) + MathF.Abs(l - l0)) /* a side once taken is kept for a second, or it goes left, right and up in turn */; if (v > best) { best = v; toSwing = s; toLift = l; }
+                    float s = i * 0.35f, l = Math.Clamp(Pitch + k * 0.34f, Pitch, Math.Max(Pitch, Steep)) - Pitch, f = Both(Way(yaw + s, Pitch + l)), v = (Bad(Way(yaw + s, Pitch + l)) ? -2 : 0) - 2.2f * Crowded(Way(yaw + s, Pitch + l)) - 2 * Boarded(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) + (f > 0.3f && Sees(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) ? 0 : -1.5f) + 5 * Math.Min(f, need) + 0.4f * f - 0.55f * s * s - 1.3f * l * l /* a little of both rather than straight down */ - (chosen > 0 ? 1.4f : 0.35f) * (MathF.Abs(s - s0) + MathF.Abs(l - l0)) /* a side once taken is kept for a second, or it goes left, right and up in turn */; if (v > best) { best = v; toSwing = s; toLift = l; }
                 }
             if (toSwing != s0 || toLift != l0) chosen = 1;
         }
         float quick = toSwing == 0 && toLift == 0 ? 1.8f : 5; 
-        float turn = Turn * dt; swing += Math.Clamp(Num.Damp(swing, toSwing, quick, dt) - swing, -turn, turn); lift += Math.Clamp(Num.Damp(lift, toLift, quick, dt) - lift, -turn, turn);
+        float turn = Turn * dt; swing += Math.Clamp(Num.Damp(swing, toSwing, quick, dt) - swing, -turn, turn); float rise = Rise * dt; lift += Math.Clamp(Num.Damp(lift, toLift, quick, dt) - lift, -rise, rise);
     }
 }
