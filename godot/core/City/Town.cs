@@ -187,6 +187,8 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
 
     // ---------------------------------------------------------------- what the modes ask (core/Modes/ICover.cs)
     public bool Solid(float x, float y, float z) { Span<int> f = stackalloc int[8]; int n = Near(x, z, 0, f); for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; if (y < b.Y + b.H && (!Opened.TryGetValue(f[k], out var o) || o.Solid(x, y, z))) return true; } return false; }
+    /// <summary>Inside a house, whole or half eaten (House.Within).</summary>
+    public bool Within(float x, float y, float z) { Span<int> f = stackalloc int[8]; int n = Near(x, z, 0, f); for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; if (b.Down <= 0 && y < b.Y + b.H && (!Opened.TryGetValue(f[k], out var o) || o.Within(x, y, z))) return true; } return false; }
     int boxed = -1; float x0, x1, z0, z1, top;
     /// <summary>Which part of the way from a to a + d lies between lo and hi.</summary>
     static void Cut(float a, float d, float lo, float hi, ref double u0, ref double u1) { if (MathF.Abs(d) < 1e-6f) { if (a < lo || a > hi) u1 = -1; return; } double p = ((double)lo - a) / d, q = ((double)hi - a) / d; if (p > q) (p, q) = (q, p); u0 = Math.Max(u0, p); u1 = Math.Min(u1, q); }

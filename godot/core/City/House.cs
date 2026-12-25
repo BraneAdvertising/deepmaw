@@ -63,6 +63,12 @@ public sealed class House
     public int Layer => Nx * Nz;
     public int At(int x, int y, int z) => (y * Nz + z) * Nx + x;
     public bool Has(int x, int y, int z) => (uint)x < (uint)Nx && (uint)y < (uint)Ny && (uint)z < (uint)Nz && Cells[At(x, y, z)] != 0;
+    /// <summary>Between what still stands of its walls: in a room, under a rest of the roof, or with walls left on three sides at that height. For the eye of the camera, which must not stand there though the rooms are open.</summary>
+    public bool Within(float x, float y, float z)
+    {
+        int i = Field(Xs, x - X0), j = Field(Ys, y - Y0), k = Field(Zs, z - Z0); if ((uint)i >= (uint)Nx || (uint)j >= (uint)Ny || (uint)k >= (uint)Nz) return false; for (int q = j; q < Ny; q++) if (Cells[At(i, q, k)] != 0) return true;
+        int sides = 0; for (int q = i + 1; q < Nx; q++) if (Cells[At(q, j, k)] != 0) { sides++; break; } for (int q = i - 1; q >= 0; q--) if (Cells[At(q, j, k)] != 0) { sides++; break; } for (int q = k + 1; q < Nz; q++) if (Cells[At(i, j, q)] != 0) { sides++; break; } for (int q = k - 1; q >= 0; q--) if (Cells[At(i, j, q)] != 0) { sides++; break; } return sides > 2;
+    }
     public bool Solid(float x, float y, float z) => Has(Field(Xs, x - X0), Field(Ys, y - Y0), Field(Zs, z - Z0));
     /// <summary>The number of the room at this place, or -1.</summary>
     public int RoomAt(float x, float y, float z) { int i = Field(Xs, x - X0), j = Field(Ys, y - Y0), k = Field(Zs, z - Z0); return (uint)i < (uint)Nx && (uint)j < (uint)Ny && (uint)k < (uint)Nz ? At(i, j, k) : -1; }
