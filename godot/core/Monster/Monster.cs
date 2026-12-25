@@ -68,7 +68,7 @@ public sealed partial class Monster
 
     public void Step(World w, float dt)
     {
-        PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R; snap = In.Bite && !Air ? 0.3f : MathF.Max(0, snap - dt);
+        PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R; snap = In.Bite && !Air ? 0.3f : MathF.Max(0, snap - dt); Life += dt;
         Move(w, dt); Shove(w); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
@@ -99,7 +99,7 @@ public sealed partial class Monster
 
         float gait = 1 - 0.55f * Heavy * MathF.Cos(2 * Stride * Num.Tau) * Num.Clamp01(SpeedNow / MathF.Max(0.01f, 0.45f * sp));
         float nx = X + (Vx * gait + KnockX) * dt, nz = Z + (Vz * gait + KnockZ) * dt;
-        w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
+        Walls(w, ref nx, ref nz);
         foreach (var o in w.Monsters)
         {
             if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
@@ -116,6 +116,12 @@ public sealed partial class Monster
             w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
         }
     }
+    /// <summary>Seconds it has lived in this match (0 on the PC of a guest).</summary>
+    public float Life;
+    /// <summary>Does its body go through houses?</summary>
+    public bool Breaks(World w) => R >= Breaking.BiteR && Downed <= 0 && w.Breaking != null;
+    /// <summary>What stops this body, round its point: walls, or for one that breaks them only what does not break.</summary>
+    public void Walls(World w, ref float x, ref float z) { float y0 = Y + 0.35f * Growth.Small(R), y1 = Y + Growth.ModelHeight * R; if (Breaks(w)) w.Obstacles?.Walls(ref x, ref z, 0.5f * R, y0, y1); else w.Obstacles?.Collide(ref x, ref z, 0.5f * R, y0, y1); }
     /// <summary>From this share of its Fit on a body runs a tree or a lamp over: 1 / 3 as in the web version (2.4 mouths of 1.25 R); with a dash or a blow from a little less.</summary>
     public const float Topple = 1 / 3f, Rammed = 0.8f / 3;
     static bool Falls(Food f, int e) => !f.Felled[e] && (FoodKind)f.Kind[e] is FoodKind.Tree or FoodKind.Lamp && !f.Felled[e];
@@ -196,7 +202,7 @@ public sealed partial class Monster
     public const float FloatMost = 3;
     void Fall(World w, float dt)
     {
-        float g = w.Island.HeightAt(X, Z); if (Space = g < -1e9f) { Drift(w, dt); return; } float roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
+        float g = w.Island.HeightAt(X, Z); if (Space = g < -1e9f) { Drift(w, dt); return; } float roof = (Breaks(w) ? w.Obstacles?.FloorOver(X, Z, Y + 0.3f * R, Y + 0.05f * R) : w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R)) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
         float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
         if (!Air && deep && (In.Down && RootedFor <= 0 && Downed <= 0 || Y < top - 0.25f * R || MathF.Abs(Vy) > 0.3f * R)) { Dive(w, top, g, dt); if (!Air) Sunk = MathF.Max(0, top - Y); return; }
         if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }

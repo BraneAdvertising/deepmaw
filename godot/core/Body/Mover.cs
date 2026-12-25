@@ -15,8 +15,11 @@ public sealed partial class Mover
     public int Landed;
 
     float early, ticks; bool went; float time, soft = 1, px, py, pz, vx, vz, omega, phase, walk, duty = 0.6f, run, effort, breath, idle, offX, offZ, heading, middle, centre; bool fresh = true, wasAir;
-    Spring dip, hipY, baseY, pitch, squash, lean, tilt, neckX, neckY, danglerX, danglerZ, lookX, lookY; float lookToX, lookToY, lookNext; readonly float[] tailY, tailYv, tailX, tailXv; readonly Rng rng;
+    Spring dip, hipY, baseY, pitch, squash, lean, tilt, neckX, neckY, danglerX, danglerZ, lookX, lookY; float lookToX, lookToY; int lookAt = -1; static readonly float[] slots = { 2.7f, 3, 4, 4.9f }; readonly float[] tailY, tailYv, tailX, tailXv; readonly Rng rng;
     readonly bool four; readonly float legReach; float lockUp; bool hung; IGround world;
+
+    /// <summary>Nobody has asked for a while: the next picture stands where the monster is, without a leap there.</summary>
+    public void Afresh() => fresh = true;
 
     public Mover(Rig rig, Species s, uint seed = 1)
     {
@@ -66,7 +69,7 @@ public sealed partial class Mover
         float af = ax * s + az * c, al = ax * c - az * s; lean.V -= (af > 0 ? 0.2f : 0.34f) * af; tilt.V += 0.2f * al; neckX.V -= (af > 0 ? 0.16f : 0.34f) * af - 0.6f * ay; neckY.V -= 0.02f * omega * dt * 60; danglerX.V -= 0.8f * af; danglerZ.V += 0.8f * al - 0.3f * turned * 6; squash.V -= 1.4f * ay;
         thud = ay; hung = fight is { Holder: >= 0 } && y > g0 + 0.25f * r && m.Depth <= 0; /* lifted off the ground by the jaws of another */ Step(m, ground, jump, walking, w, stride, rate, s, c, r, dt);
         float k = C.Stiff * soft; squash.Step(0, 1.4f * k, C.Damping, dt); lean.Step(0, k, C.Damping, dt); tilt.Step(-Math.Clamp(0.05f * vm * omega, -0.1f, 0.1f), k, 0.5f, dt); neckX.Step(0, 1.3f * k, C.Damping, dt); neckY.Step(0, 1.1f * k, 0.5f, dt); danglerX.Step(0, 8 * soft, 0.16f, dt); danglerZ.Step(0, 8 * soft, 0.16f, dt);
-        Mimic(m, fight, r, dt); Play(m, walking, dt); Trunk(m, w, dt); Tumble(m, fight, r); OpenUp(); Breathe(m, ground, y, r, dt); Give(dt); if (jaws >= 0) Bite(r, dt); else if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); MouthToPaws(); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); world = ground; Legs(m, s, c, r, dt); world = null; hasAim = false; Serve(r, dt); Follow(m, w, turned, af, al, ground, s, c, r, dt); Settle(r, dt); fresh = false;
+        Mimic(m, fight, r, dt); Play(m, fight, walking, dt); Trunk(m, w, dt); Tumble(m, fight, r); OpenUp(); Breathe(m, ground, y, r, dt); Give(dt); if (jaws >= 0) Bite(r, dt); else if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); MouthToPaws(); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); world = ground; Legs(m, s, c, r, dt); world = null; hasAim = false; Serve(r, dt); Follow(m, w, turned, af, al, ground, s, c, r, dt); Settle(r, dt); fresh = false;
     }
 
     /// <summary>Where in the stride a limb is: the left hind foot lands at 0, the right at 0.5. On four legs each fore foot lands a quarter of a stride after the hind foot of its side, as elephants go: at every moment a foot is on the ground, though each stands for less than half of the stride. (Crosswise, as it was, the short legs had to stand far longer than they reach, and the chest sank to the ground.)</summary>
@@ -167,11 +170,16 @@ public sealed partial class Mover
         Wear(); SwimTrunk(); P.Solve();
     }
 
+    /// <summary>A number 0..1 that belongs to this moment of this monster.</summary>
+    static float Dice(int who, int n, int k) { uint h = (uint)(who * 7919 + 13) * 374761393 + (uint)n * 668265263 + (uint)k * 2246822519; h = (h ^ (h >> 13)) * 1274126177; h = (h ^ (h >> 15)) * 2246822519; return ((h ^ (h >> 16)) & 0xffffff) / 16777216f; }
+
     /// <summary>Neck, head and jaw: they look into a turn, wander about at rest, keep level while the body works under them and answer late to a stop or a blow.</summary>
     void Look(Monster m, float w, float dt, float lung, float cos, float sin, float bend, float roll, float bow, float crouch)
     {
-        lookNext -= dt; if (lookNext <= 0) { lookNext = rng.Range(1.2f, 4.2f) / MathF.Max(0.55f, soft); bool there = rng.Chance(0.3f); lookToY = there ? rng.Range(-6, 6) : (rng.Chance(0.5f) ? -1 : 1) * rng.Range(12, 46) * (walk > 0.3f ? 0.4f : 1); lookToX = rng.Range(-9, 7); }
-        bool heeds = Heed(out float toY, out float toX); if (heeds) { lookToY = Math.Clamp(toY, -C.Look, C.Look); lookToX = Math.Clamp(toX, -24, 44); lookNext = 0.6f; }   /* a rival holds its eye */
+        {   /* where it looks next follows from its own clock, not from how often it was drawn: the pose the rules ask for (Outline.cs) looks the same way as the one on the screen */
+            float long_ = slots[Math.Clamp(m.Form, 0, 3)], at = (m.Life > 0 ? m.Life : time) / long_; int n = (int)at; if (n != lookAt && at - n > 0.6f * Dice(m.Id, n, 0)) { lookAt = n; float to = Dice(m.Id, n, 1), way = Dice(m.Id, n, 2); lookToY = to < 0.3f ? 40 * to - 6 : (way < 0.5f ? -1 : 1) * (12 + 34 * (way < 0.5f ? 2 * way : 2 * way - 1)) * (walk > 0.3f || Swim > 0.3f ? 0.4f : 1); lookToX = Species == Species.Skritch ? -5 - 4 * Dice(m.Id, n, 3) /* its head is near the ground as it is: it carries its nose up */ : 16 * Dice(m.Id, n, 3) - 9; if (lookToX > 0) lookToX *= 1 - Swim; /* a swimmer keeps its mouth over the water */ }
+        }
+        bool heeds = Heed(out float toY, out float toX); if (heeds) { lookToY = Math.Clamp(toY, -C.Look, C.Look); lookToX = Math.Clamp(toX, -24, 44); lookAt = -1; }   /* a rival holds its eye */
         float free = (1 - MathF.Max(lying, MathF.Max(act.Grip, act.AimHead))) * (1 - 0.85f * Bored); float turn = m.TurnNow * (heeds ? 8 : 26), y = Math.Clamp(lookToY * (1 - MathF.Min(1, MathF.Abs(m.TurnNow) * 2)) + turn, -C.Look, C.Look), rate = C.LookRate * MathF.Max(0.32f, soft); lookY.Step(y, rate, 1, dt); lookX.Step(lookToX, rate, 1, dt);
         float ly = Rad * lookY.X * free + act.NeckY, lx = Rad * lookX.X * free + act.NeckX, back = -Rad * C.Steady * C.Shoulders * cos, nod = Rad * C.Nod * MathF.Cos(2 * w - 0.7f) * (walk - clipOn), give = Math.Clamp(neckX.X, -0.2f, 0.2f), side = Math.Clamp(neckY.X, -0.25f, 0.25f), level = bow + 0.5f * crouch - 0.6f * pitch.X + dip.X / 1.4f; var P = Pose;
         P.Turn[Rig.Neck1] = Pose.Euler(0.6f * nod + 0.7f * give - 0.45f * level + 0.3f * lx + 1.3f * lung, 0.35f * ly + 0.5f * back + 0.45f * side, -0.8f * (bend + Rad * C.Sink * sin));
@@ -215,7 +223,7 @@ public sealed partial class Mover
         float side = l.Left ? 1 : -1, w = phase * Num.Tau, swing = MathF.Cos(w + (l.Left ? MathF.PI : 0)) * (walk - clipOn), d = Math.Clamp(danglerX.X, -0.3f, 0.3f);
         float mine = act.ArmLeftOnly == 0 || act.ArmLeftOnly == side ? 1 : 0.15f, up = act.ArmsUp * mine + (l.Left ? act.UpLeft : act.UpRight), wide = act.ArmsOut * mine;
         Pose.Turn[l.Upper] = Pose.Euler(-0.3f * swing + 0.5f * d - (m.Air ? 0.5f : 0) - up, 0, side * (0.08f + 0.02f * MathF.Sin(breath) + (m.Air ? 0.35f : 0) + wide)); Pose.Turn[l.Lower] = Pose.Euler(-0.16f - 0.2f * MathF.Max(0, swing) + 0.3f * d - act.Elbow * mine, 0, 0); Pose.Turn[l.End] = Pose.Euler(0.1f + 0.25f * d, 0, 0); if (clipBone != null) { int k = l.Left ? 8 : 11; Pose.Turn[l.Upper] *= ClipOf(k); Pose.Turn[l.Lower] *= ClipOf(k + 1); Pose.Turn[l.End] *= ClipOf(k + 2); }
-        Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End); if (l.Toe >= 0) Pose.Bone(l.Toe); { float k = l.Left ? act.FistLeft : act.FistRight; bool holds = handsOn > 0.01f || pushOn > 0.01f || spareL != default || spareR != default; if (k > 0 && hasAim || holds) { wrist = Pose.Q[l.End]; var to = Fist(l, Pose.P[l.End], k); Pose.Reach(l, to, wrist); if (l.Toe >= 0) Pose.Bone(l.Toe); } if ((l.Left ? act.HandLeft : act.HandRight) > 0) { var q = Pose.Q[l.End]; var to = Grab(l, Pose.P[l.End], ref q); Pose.Reach(l, to, q); if (l.Toe >= 0) Pose.Bone(l.Toe); } } if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
+        Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End); if (l.Toe >= 0) Pose.Bone(l.Toe); { float k = l.Left ? act.FistLeft : act.FistRight; bool holds = holdOnL > 0.005f || holdOnR > 0.005f || spareL != default || spareR != default; if (k > 0 && hasAim || holds) { wrist = Pose.Q[l.End]; var to = Fist(l, Pose.P[l.End], k); Pose.Reach(l, to, wrist); if (holds && !(raking && gripped)) Gently(l, dt); if (l.Toe >= 0) Pose.Bone(l.Toe); } if ((l.Left ? act.HandLeft : act.HandRight) > 0) { var q = Pose.Q[l.End]; var to = Grab(l, Pose.P[l.End], ref q); Pose.Reach(l, to, q); if (l.Toe >= 0) Pose.Bone(l.Toe); } } { int at = l.Left ? 0 : 2; armWas[at] = Pose.Turn[l.Upper]; armWas[at + 1] = Pose.Turn[l.Lower]; } if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
     }
 
     /// <summary>The tail is a chain of slow followers that keep their heading in the world: a turn leaves it behind, a stop runs down to its tip, and it lies on the ground it drags over. Lure and ears nod after the head.</summary>
