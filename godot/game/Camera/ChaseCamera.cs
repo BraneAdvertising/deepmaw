@@ -24,7 +24,9 @@ public partial class ChaseCamera : Camera3D
     public World Around;
     /// <summary>Stands aside in a fight (fight lane).</summary>
     public readonly FightView Fight = new();
-    float narrow = 1;
+    float narrow = 1; Town fences;
+    /// <summary>Houses give way before it.</summary>
+    public bool Yielding { get; private set; }
     /// <summary>Where the eye stands, without the shaking of the ground: from here the heat ray is aimed (AimRing, fight lane).</summary>
     public Vector3 Eye { get; private set; } public bool Set => !first; public World Stage => (GetParent() as Main)?.World ?? Scene ?? Around; public Core.Combat.Brawl Fight0 => Fights ?? Stage?.Match?.Brawl as Core.Combat.Brawl ?? Stage?.Fights;
     public ChaseCamera() { }
@@ -62,9 +64,10 @@ public partial class ChaseCamera : Camera3D
     public void Follow(float blend, float dt)
     {
         float r = Num.Lerp(who.PrevR, who.R, blend); var p = new Vector3(Num.Lerp(who.PrevX, who.X, blend), Num.Lerp(who.PrevY, who.Y, blend), Num.Lerp(who.PrevZ, who.Z, blend));
+        /* houses between the two get a window (City/HouseWindows.cs): the eye goes through walls and never moves for one. Only a story that builds its own walls (Shut) still has the old way */ Yielding = Shut == null && HouseView.Yields(Stage); Fight.Walls = !Yielding;
         Fight.Follow((GetParent() as Main)?.World ?? Scene, Fights, who, Yaw, Core.Play.EyeArm.Frame(r) * Zoom, dt);
         if (first) hold.Cut(); hold.Step(r, Zoom * (1 - 0.35f * Num.Smooth(0.25f, 1.1f, -Pitch)) /* looking steeply up: the player's own doing, like the zoom */, Fight.Far * (1 - 0.24f * Fight.Close) * (1 + 0.4f * who.Burst) /* a leap out of the deep: it draws back to show all of it */, dt); arm = hold.Arm; float yaw = Yaw + Fight.Swing * (1 - Ahead) + Round * 2.75f * Ahead, tilt = Num.Lerp(Math.Max(Pitch, -0.25f) /* only the ray looks up more steeply: then the eye stays low and turns, below */, 0.1f, Ahead); bool start = first;
-        drift = first ? Fight.Shift : drift.MoveToward(Fight.Shift, 0.3f * r * dt); /* the point between two fighters lies up to 1.3 R ahead: when the fight ended it sprang back, and the world with it */ var goal = p + Vector3.Up * 1.35f * r + drift + Fight.Punch; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); { var late = target - goal; float far = late.Length(); if (far > 0.3f * r) target = goal + late * (0.3f * r / far); /* a dash left it 0.7 R behind, and the hero shrank */ } first = false; var town = Houses ?? (GetParent() as Main)?.World.Town; Find(town, yaw, tilt, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
+        drift = first ? Fight.Shift : drift.MoveToward(Fight.Shift, 0.3f * r * dt); /* the point between two fighters lies up to 1.3 R ahead: when the fight ended it sprang back, and the world with it */ var goal = p + Vector3.Up * 1.35f * r + drift + Fight.Punch; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); { var late = target - goal; float far = late.Length(); if (far > 0.3f * r) target = goal + late * (0.3f * r / far); /* a dash left it 0.7 R behind, and the hero shrank */ } first = false; fences = Houses ?? (GetParent() as Main)?.World.Town; var town = Yielding ? null : fences; Find(town, yaw, tilt, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
         var dir = Way(yaw + swing, tilt + lift);
         // a house between the hero and the eye: come closer at once, go back slowly
         float open = Free(town, target, dir), had = room; var seat = target + dir * arm * room; bool shut = InHouse(town, seat, r);
@@ -100,7 +103,7 @@ public partial class ChaseCamera : Camera3D
     }
     /// <summary>The eye goes round the hero by so many radians a second at most: it raced at 11 and one lost one's bearings.</summary>
     const float Turn = 1.8f;
-    float cover, chosen; Vector3 slide;
+    float cover, chosen; Vector3 slide; /* how far houses have moved the eye, metres */ public float Slid => slide.Length();
     /// <summary>In a wall or a room (Town.Within), or so near to one that the lens would look into it.</summary>
     bool InHouse(Town t, Vector3 q, float r, float wide = 0.25f) { if (Shut != null) return Shut(q.X, q.Y, q.Z); if (t == null) return false; float d = wide * MathF.Min(r, 6); return t.Within(q.X, q.Y, q.Z) || t.Within(q.X + d, q.Y, q.Z) || t.Within(q.X - d, q.Y, q.Z) || t.Within(q.X, q.Y, q.Z + d) || t.Within(q.X, q.Y, q.Z - d); }
     bool Solid0(Town t, Vector3 q) => (t != null || Shut != null) && Solid(t, q.X, q.Y, q.Z);
@@ -145,14 +148,14 @@ public partial class ChaseCamera : Camera3D
     {
         if ((think -= dt) <= 0)
         {
-            think = 0.15f; chosen -= 0.15f; float need = Math.Min(0.97f, Least(r) + Num.Lerp(0.34f, 0.24f, Num.Smooth(1.6f, 4, r))) /* a small one, with streets round it, looks for room sooner */, best = -1e9f, s0 = toSwing, l0 = toLift; var soon = target + new Vector3(who.Vx, 0, who.Vz) * 0.6f; /* where the hero will be: the way round begins before the house is there */ bool Bad(Vector3 d) => InHouse(t, target + d * arm, r) || InHouse(t, soon + d * arm, r); float Both(Vector3 d) => Math.Min(Free(t, target, d), Free(t, soon, d)); if (Both(Way(yaw, Pitch)) >= need && !Bad(Way(yaw, Pitch)) && Crowded(Way(yaw, Pitch)) < (s0 == 0 && l0 == 0 ? 0.25f : 0.1f) && Boarded(t, Way(yaw, Pitch), 1, r) == 0) toSwing = toLift = 0;
+            think = 0.15f; chosen -= 0.15f; float need = Math.Min(0.97f, Least(r) + Num.Lerp(0.34f, 0.24f, Num.Smooth(1.6f, 4, r))) /* a small one, with streets round it, looks for room sooner */, best = -1e9f, s0 = toSwing, l0 = toLift; var soon = target + new Vector3(who.Vx, 0, who.Vz) * 0.6f; /* where the hero will be: the way round begins before the house is there */ bool Bad(Vector3 d) => InHouse(t, target + d * arm, r) || InHouse(t, soon + d * arm, r); float Both(Vector3 d) => Math.Min(Free(t, target, d), Free(t, soon, d)); if (Both(Way(yaw, Pitch)) >= need && !Bad(Way(yaw, Pitch)) && Crowded(Way(yaw, Pitch)) < (s0 == 0 && l0 == 0 ? 0.25f : 0.1f) && Boarded(fences, Way(yaw, Pitch), 1, r) == 0) toSwing = toLift = 0;
             else for (int k = 0; k < 4; k++) for (int i = -3; i <= 3; i++)
                 {
-                    float s = i * 0.35f, l = Math.Clamp(Pitch + k * 0.34f, Pitch, Math.Max(Pitch, 1.35f)) - Pitch, f = Both(Way(yaw + s, Pitch + l)), v = (Bad(Way(yaw + s, Pitch + l)) ? -2 : 0) - 2.2f * Crowded(Way(yaw + s, Pitch + l)) - 2 * Boarded(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) + (f > 0.3f && Sees(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) ? 0 : -1.5f) + 5 * Math.Min(f, need) + 0.4f * f - 0.55f * s * s - 1.3f * l * l /* a little of both rather than straight down */ - (chosen > 0 ? 1.4f : 0.35f) * (MathF.Abs(s - s0) + MathF.Abs(l - l0)) /* a side once taken is kept for a second, or it goes left, right and up in turn */; if (v > best) { best = v; toSwing = s; toLift = l; }
+                    float s = i * 0.35f, l = Math.Clamp(Pitch + k * 0.34f, Pitch, Math.Max(Pitch, 1.35f)) - Pitch, f = Both(Way(yaw + s, Pitch + l)), v = (Bad(Way(yaw + s, Pitch + l)) ? -2 : 0) - 2.2f * Crowded(Way(yaw + s, Pitch + l)) - 2 * Boarded(fences, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) + (f > 0.3f && Sees(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) ? 0 : -1.5f) + 5 * Math.Min(f, need) + 0.4f * f - 0.55f * s * s - 1.3f * l * l /* a little of both rather than straight down */ - (chosen > 0 ? 1.4f : 0.35f) * (MathF.Abs(s - s0) + MathF.Abs(l - l0)) /* a side once taken is kept for a second, or it goes left, right and up in turn */; if (v > best) { best = v; toSwing = s; toLift = l; }
                 }
             if (toSwing != s0 || toLift != l0) chosen = 1;
         }
         float quick = toSwing == 0 && toLift == 0 ? 1.8f : 5; 
-        float turn = Turn * dt; swing += Math.Clamp(Num.Damp(swing, toSwing, quick, dt) - swing, -turn, turn); lift += Math.Clamp(Num.Damp(lift, toLift, quick, dt) - lift, -turn, turn);
+        /* only another monster in the way makes it go round now, and that thins out before the lens: slowly, never faster than one can follow */ float most = Yielding ? 0.8f : Turn, turn = most * dt; swing += Math.Clamp(Num.Damp(swing, toSwing, quick, dt) - swing, -turn, turn); float rise = most * dt; lift += Math.Clamp(Num.Damp(lift, toLift, quick, dt) - lift, -rise, rise);
     }
 }

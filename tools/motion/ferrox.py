@@ -31,7 +31,11 @@ def heavy():
     return c
 
 def light():
-    c = heavy(); return {(b, ch): times(k, 0.8 if ch != 'py' else 0.5) for (b, ch), k in c.items()}
+    """The small one steps farther than its legs reach: the whole pelvis swings round with the leading leg, and the torso is held against it."""
+    c = heavy(); c = {(b, ch): times(k, 0.8 if ch != 'py' else 0.5) for (b, ch), k in c.items()}; more = 16 / 8 / 0.8
+    c['hips', 'ry'] = times(c['hips', 'ry'], more)
+    for b in ('spine_1', 'spine_2', 'chest'): c[b, 'ry'] = times(c[b, 'ry'], 1.75)
+    return c
 
 def foot(k):
     """A plate: unlatched at the heel, tipped over its front edge, then levelled in the air by its own motor, carried ahead at one speed, held still over the spot and stamped down flat."""

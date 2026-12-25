@@ -1,0 +1,39 @@
+# What the real thing measures, generously. word, height from and to, longest side on the ground from and to (metres), weight from and to (kg), free: it has to stand by itself; fixed: let into the ground, where the number comes from.
+# 'own knowledge' = nobody looked it up. A maker's author who has a better source: change the line and say so.
+bag	0.3	1.0	0.25	0.9	0.5	25	free	own knowledge: a filled rubbish bag
+barrier	0.9	1.3	1.1	2.6	10	70	free	own knowledge: road works barrier
+bench	0.4	1.05	1.2	2.4	30	220	free	own knowledge; a search found no data sheet
+bicycle	0.9	1.2	1.6	1.95	8	22	free	17.5 to 19.5 kg, one 11.5 kg: https://www.decathlon.com.gr/en/p/168450-32467-elops-520-city-bike.html https://solebicycles.com/products/the-three-speed-city-cruiser ; size own knowledge
+bin	0.6	1.3	0.3	0.8	8	90	free	own knowledge: litter bin of a street
+bollard	0.8	1.15	0.1	0.4	16	100	fixed	0.90 to 1.07 m, 0.14 to 0.26 m, 16 to 100 kg: https://www.externalworksindex.co.uk/entry/47080/Furnitubes/Capital-Bollard-cast-iron-bollard/ https://www.externalworksindex.co.uk/entry/38557/Furnitubes/CIT-538-City-cast-iron-bollard/
+boxes	0.2	1.6	0.3	1.5	0.5	40	free	own knowledge: a stack of cartons
+bus stop	2.2	3.3	0.3	0.9	20	120	fixed	own knowledge: a pole with a board, no shelter
+cafe table	0.7	1.0	0.5	0.9	8	40	free	own knowledge; with what stands on it
+chair	0.75	1.0	0.4	0.65	2.5	11	free	own knowledge: terrace chair
+cone	0.45	0.95	0.27	0.55	1.5	7	free	0.5 m 2.35 kg; 0.75 m, foot 0.37 to 0.43 m, 4 to 6.25 kg: https://uk.rs-online.com/web/p/traffic-cones/8853596 https://www.streetsolutionsuk.co.uk/products/750mm-2-piece-road-cones
+dumpster	1.2	1.6	1.25	2.1	90	450	free	1100 l: 1.37 x 1.19 x 1.47 m, steel 96 kg empty: https://cdn.shopify.com/s/files/1/1885/2639/files/1100_Litre_Metal_Wheelie_Bin_Specification.pdf https://transoplast.com/product/four-wheeled-1100-litre-waste-container-flat-lid-yellow/ ; larger ones own knowledge
+food cart	1.8	2.6	1.4	3.2	80	400	free	own knowledge
+hand cart	0.6	1.3	1.2	2.6	25	130	free	own knowledge
+hydrant	0.6	1.05	0.25	0.65	45	195	fixed	0.85 to 0.90 m above ground, 64 to 193 kg with what is in the ground: https://thebigredguide.com/caccialanza-2191630240-technical-details.html https://thebigredguide.com/caccialanza-fba6-1-55-technical-details.html
+kiosk	2.3	3.4	1.8	4.5	250	2500	free	own knowledge: news stand
+letterbox	1.0	1.75	0.35	0.75	40	500	fixed	pillar box 1.45 and 1.63 m, 0.51 m wide: https://ukaa.com/rare-antique-royal-mail-cast-iron-pillar-box-3522 ; no weight found, own knowledge
+news box	0.9	1.4	0.35	0.65	25	90	free	own knowledge: newspaper vending box
+parasol	2.1	3.2	1.8	4.2	15	110	free	own knowledge; with its foot
+parking meter	1.1	1.7	0.1	0.4	8	60	fixed	own knowledge; a search found nothing
+phone box	2.2	3.0	0.85	1.1	250	900	free	K6: 2.4 to 3.0 m, 0.90 to 0.92 m square, 686 to 750 kg: https://collection.sciencemuseum.org.uk/objects/co33578/post-office-telephone-kiosk-no-6-1936-1968-telephone-box https://www.britishtelephones.com/k6.htm
+planter	0.4	1.6	0.4	1.8	40	600	free	own knowledge: tub with soil and plants
+poster column	2.6	4.3	1.0	2.6	500	3400	free	2.60 to 4.28 m, body 1.0 to 1.44 m, roof to 2.57 m, 3360 kg: https://www.archiexpo.com/prod/wall-ag/product-60904-1167291.html
+power box	0.8	1.8	0.5	1.6	50	350	fixed	own knowledge: cable cabinet
+sandwich board	0.8	1.3	0.5	0.95	5	30	free	own knowledge: menu board of wood
+scooter	0.95	1.3	1.65	2.0	85	165	free	1.73 to 1.96 m long, 1.04 to 1.18 m high, 102 to 149 kg: https://autoevolution.com/moto/piaggio-typhoon-50-4s-4v-2017.html https://autoevolution.com/moto/pgo-g-max-125-efi-2016.html
+stall	1.9	3.0	1.8	4.0	40	250	free	own knowledge: market stall with goods
+street lamp	3.5	12.0	0.25	2.6	50	350	fixed	own knowledge
+street name	2.2	3.4	0.5	1.3	10	60	fixed	own knowledge
+traffic sign	1.8	3.4	0.4	1.0	8	60	fixed	own knowledge
+tree guard	0.8	2.2	0.5	1.7	25	250	fixed	own knowledge
+trolley	0.9	1.15	0.8	1.25	12	35	free	own knowledge; a search found nothing
+vending machine	1.7	2.0	0.53	1.05	165	400	free	1.83 to 1.89 m, 0.53 to 1.04 m wide, 168 to 368 kg: https://dimensions.com/element/snack-vending-machine-medium https://www.webstaurantstore.com/vend-mach-combo-all-cold-no-pymt-41x38x72/40BCC.html
+oak	3	35	2	30	100	60000	fixed	own knowledge
+birch	3	28	1.2	14	30	8000	fixed	own knowledge
+cafe set	0.7	2.8	1.4	3.2	20	140	free	own knowledge: a table, two chairs, a parasol at times
+bicycle rack	0.7	1.2	1	4	10	150	fixed	own knowledge

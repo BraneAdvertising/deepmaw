@@ -164,16 +164,10 @@ public static class UiSettings
 
     /// <summary>How tall a kaiju of radius r is said to be.</summary>
     public static string Tall(float r) => Length(Deepmaw.Core.Growth.ModelHeight * r);
-    /// <summary>From where the Earth is left on the told length runs ahead of the drawn one, up to light years (core Ladder.Height).</summary>
-    static string FarLength(double h)
-    {
-        const double AU = 1.495978707e11, LY = 9.4607e15; if (Imperial && h < 0.3 * AU) return h < 1e9 ? N(h / 1609.344) + " mi" : N(h / 1609.344e6) + " million mi"; string N(double v) => v < 10 ? v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(v).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-        return h < 1e9 ? N(h / 1000) + " km" : h < 0.3 * AU ? N(h / 1e9) + " million km" : h < 0.1 * LY ? N(h / AU) + " AU" : h < 1e6 * LY ? N(h / LY) + " light years" : h < 1e9 * LY ? N(h / LY / 1e6) + " million light years" : h < 8e25 ? N(h / LY / 1e9) + " billion light years" : "the universe";
-    }
+    /// <summary>A HEIGHT or a size. From where the Earth is left on the told one runs ahead of the drawn one, up to light years (core Ladder.Height); distances go through Core.Play.Telling.</summary>
     public static string Length(float m)
     {
-        if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) { double far = Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight); return FarLength(far); }
-        if (Imperial) { float ft = m * 3.28084f; return ft < 1 ? $"{ft * 12:0} in" : ft < 10 ? $"{ft:0.0} ft" : ft < 5280 ? $"{ft:0} ft" : $"{ft / 5280:0.0} mi"; }
-        return m < 0.995f ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
+        if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) return Deepmaw.Core.Play.Telling.Far(Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight), Imperial);
+        return Deepmaw.Core.Play.Telling.Near(m, Imperial);
     }
 }

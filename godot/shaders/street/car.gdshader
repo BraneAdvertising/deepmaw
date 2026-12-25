@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;   // through the hole of a bite one sees the inside
+#include "res://shaders/look/sky_share.gdshaderinc"
 #include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 #include "lens.gdshaderinc"
@@ -32,5 +33,5 @@ void fragment() {
 	if (p == 4 || p == 5) EMISSION += vec3(5.0, 2.1, 0.2) * ring; else if (p == 8) EMISSION += vec3(0.15, 0.6, 7.0) * turn * ring;
 	if (rim > 0.0) { c = mix(c, vec3(0.5, 0.48, 0.45), rim * 0.9); r = mix(r, 0.45, rim); m = mix(m, 0.8, rim); CLEARCOAT *= 1.0 - rim; EMISSION *= 1.0 - rim; } if (!FRONT_FACING) { c = vec3(0.028); r = 0.9; m = 0.0; CLEARCOAT = 0.0; EMISSION = vec3(0.0); }   // bare metal at the edge, dark inside
 	if (look_snow.x > 0.0 && p != 4 && p != 5 && p != 8) { float k_ = lk_snow(lp.xz * 2.0 + inst.x * 40.0, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, live > 0.5 ? 0.62 : 0.9, c, r, s); m *= 1.0 - k_; CLEARCOAT *= 1.0 - k_; }
-	ALBEDO = c; ROUGHNESS = r * mix(1.0, 0.7, look_wet.y); METALLIC = m; SPECULAR = s;
+	ALBEDO = c; ROUGHNESS = r * mix(1.0, 0.7, look_wet.y); METALLIC = m; SPECULAR = s; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, vec3(0.0));
 }

@@ -6,6 +6,34 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## State of 2026-12-25: a day of new things measured (75af9ee8 against 496cb9d5)
+**Processor side**, Free Play, 60 s, seeds 7 and 11, the two states in turn on one machine, old > new:
+| R | middle picture ms | 99 % | over 8 ms, of 7200 | garbage KB/s | longest |
+|---|---|---|---|---|---|
+| 0.4 | 1.8 > 2.4 | 3.5 > 3.5 | 0 > 0 | 68 > 76 | 5 > 7 |
+| 8 | 2.2 > 3.1 | 5.4 > 8.5 | 16 > 118 | 770 > 1,790 | 17 > 26 |
+| 20 | 2.7 > 3.4 | 10.5 > 12.4 | 150 > 229 | 1,110 > 3,320 | 33 > 51 |
+| 100 | 1.8 > 1.8 | 3.4 > 3.7 | 2 > 1 | 240 > 310 | 9 > 8 |
+| 700 | 0.8 > 1.1 | 7.5 > 8.3 | 76 > 67 | 1,660 > 1,780 | 17 > 25 |
+| 20 000 | 0.5 > 0.8 | 5.2 > 6.0 | 11 > 9 | 1,500 > 1,690 | 10 > 9 |
+| 1 million | 0.5 > 0.9 | 5.5 > 6.0 | 27 > 43 | 1,630 > 1,940 | 11 > 11 |
+
+Mended: every new piece of rubble copied the index of all food (up to 36 ms); the verdict on a house stood behind its meshes in the common worker pool (steps of 20 to 30 ms); each falling lump had three large meshes to work in. After it, R 8 and 20: garbage 330 and 520 KB/s, over 8 ms 98 of 14,400 (347 before). What is left there are collections of 15 to 20 ms.
+**Never put long work into the common pool (`Task.Run`) while a match runs:** the rules wait for theirs at a set step. `HouseView.Masons` has threads of its own.
+**Nobody sees it, nobody works it out:** `Herd.May` and `Herd.Tiny` ask before the work whether a thing can be in the picture or throw a shadow into it. `MORE="--checkmay --spin" bash tools/port/match.sh free:8` proves that nothing is lost (0 of 34 million). People and cars 0.81 > 0.59 ms at R 8.
+**Drawn side** (1280 x 720), old > new:
+| place, level | triangles | draw calls | on the card |
+|---|---|---|---|
+| street R 3, Low | 786 > 820 k | 218 > 219 | 518 > 540 MB |
+| Medium | 981 k > 1.03 M | 270 > 272 | 670 > 692 |
+| High | 1.34 > 1.39 M | 360 > 359 | 877 > 899 |
+| Ultra | 1.83 > 1.88 M | 379 > 378 | 1024 > 1045 |
+| fight R 8, High | 1.63 > 1.74 M | 393 > 397 | 994 > 1016 |
+| isles R 100, High | 1.21 > 1.26 M | 263 > 268 | 824 > 843 |
+
+More: isles (95 > 119 k, in the fight 165 > 276 k), things of the street (76 > 102 k), people (187 > 194 k).
+**Drawing programs in loading**, High, R 3: 610 (75af9ee8), 672 (2c43bb56), 679 (fe5eb465); warm-up with an empty driver cache 506 > 537 s on the software card.
+
 ## State of 2026-12-24, 23:45
 **Warm-up of chapter 11 against chapter 10** (High, 320 x 180, software card, driver cache empty): up to the same stop of the tour 328.0 and 327.8 s, the same 330 programs while unveiling and 84 after it. The long one of the online lane did not come back; what the lanes merged since has cured it. With the cache filled chapter 11 takes 75 s. Chapters 12 and 13 not measured.
 **Ten minutes of Free Play from R 0.3** (`PLAY=600 bash tools/port/match.sh free:0.3`, processor side, 32 MB budget for collections): 36,000 pictures, middle 1.8 ms, 99 % 3.4 to 3.7. Over 12 ms: 7 in the first run (longest 22.5), 3 in the second (14.6). Second run, with every rule timed: one collection and two times falling houses (`Breaking`, 11 to 12 ms at R 55 to 80). First run: three with a collection, four in the rules, not split. Something else was computing beside the second run, so part of its times is not the game's.

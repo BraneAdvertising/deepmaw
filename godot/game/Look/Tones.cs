@@ -14,7 +14,7 @@ public struct Tone
         new() { Up = -0.07f, Top = V(.022f, .045f, .13f), Hor = V(.50f, .22f, .12f), Away = V(.065f, .080f, .17f), Mid = V(-.05f, .06f, .10f), Sun = V(.60f, .74f, 1f), Lit = V(.42f, .19f, .16f), Shade = V(.045f, .055f, .11f), Ground = V(.03f, .03f, .045f), Power = 0.03f, Ambient = 1.4f, Exposure = 2.3f, Fog = 1.2f, Night = 0.35f, Glow = 0.9f },
         new() { Up = 0.03f, Top = V(.070f, .125f, .30f), Hor = V(1.7f, .62f, .17f), Away = V(.38f, .31f, .46f), Mid = V(-.12f, .20f, .20f), Sun = V(1f, .40f, .12f), Lit = V(2.3f, .72f, .20f), Shade = V(.17f, .16f, .29f), Ground = V(.16f, .13f, .13f), Power = 2.6f, Ambient = 1.25f, Exposure = 1.25f, Fog = 1.25f, Night = 0, Glow = 0.75f },
         new() { Up = 0.20f, Top = V(.055f, .145f, .40f), Hor = V(.98f, .74f, .46f), Away = V(.46f, .52f, .66f), Mid = V(-.05f, .08f, .10f), Sun = V(1f, .67f, .38f), Lit = V(2.1f, 1.25f, .66f), Shade = V(.26f, .30f, .44f), Ground = V(.26f, .24f, .22f), Power = 2.7f, Ambient = 1.1f, Exposure = 0.95f, Fog = 1.05f, Night = 0, Glow = 0.6f },
-        new() { Up = 0.50f, Top = V(.045f, .155f, .46f), Hor = V(.56f, .71f, .89f), Away = V(.50f, .66f, .87f), Sun = V(1f, .92f, .80f), Lit = V(2.1f, 2.0f, 1.85f), Shade = V(.42f, .50f, .63f), Ground = V(.30f, .30f, .29f), Power = 3.2f, Ambient = 0.95f, Exposure = 0.80f, Fog = 1.0f, Night = 0, Glow = 0.5f },
+        new() { Up = 0.50f, Top = V(.045f, .155f, .46f), Hor = V(.56f, .71f, .89f), Away = V(.50f, .66f, .87f), Sun = V(1f, .89f, .72f), Lit = V(2.1f, 2.0f, 1.85f), Shade = V(.42f, .50f, .63f), Ground = V(.30f, .30f, .29f), Power = 3.2f, Ambient = 0.95f, Exposure = 0.80f, Fog = 1.0f, Night = 0, Glow = 0.5f },
     };
     static Vector3 M(Vector3 a, Vector3 b, float k) => a + (b - a) * k; static float M(float a, float b, float k) => a + (b - a) * k;
     public static Tone At(float up)
@@ -34,6 +34,6 @@ public struct Tone
     {
         if (dark <= 0) return this; var t = this; var g = new Vector3(.95f, 1f, 1.05f); float d = dark, n = Night;
         t.Top = Grey(Top, .9f * d, 1 - .45f * d * (1 - n), g); t.Hor = Grey(Hor, .85f * d, 1 - .55f * d * (1 - n), g); t.Away = Grey(Away, .85f * d, 1 - .45f * d * (1 - n), g); t.Mid = Mid * (1 - d); t.Sun = Grey(Sun, .7f * d, 1, g);
-        t.Lit = Grey(Lit, .85f * d, 1 - .72f * d, g); t.Shade = Grey(Shade, .85f * d, 1 - .35f * d * (1 - n), g); t.Power = Power * (1 - .94f * d); t.Ambient = Ambient * (1 + (.35f + .9f * n) * d); float storm = Mathf.SmoothStep(.75f, 1, d) * (1 - n); t.Exposure = Exposure * (1 + (.22f * d - .14f * storm) * (1 - n)); t.Shade *= 1 - .35f * storm; t.Top *= 1 - .30f * storm;   /* a storm at noon is a dark day, with lighter seams between the clouds */ return t;
+        t.Lit = Grey(Lit, .85f * d, 1 - .72f * d, g); t.Shade = Grey(Shade, .85f * d, 1 - .35f * d * (1 - n), g); t.Power = Power * (1 - .94f * d); t.Ambient = Ambient * (1 + (.35f + .9f * n) * d); float storm = Mathf.SmoothStep(.75f, 1, d) * (1 - n); t.Exposure = Exposure * (1 + (.70f * d - .62f * storm) * (1 - n)) /* rain by day is grey, not dusk */; t.Shade *= 1 - .35f * storm; t.Top *= 1 - .30f * storm;   /* a storm at noon is a dark day, with lighter seams between the clouds */ return t;
     }
 }

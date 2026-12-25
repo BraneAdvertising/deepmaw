@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/look/sky_share.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 #include "lens.gdshaderinc"
 // One person of thousands. The card moves the body: CUSTOM0 four bones, CUSTOM1 their weights, `moves` the matrices (x: bone * 3 + row, y: movement * 32 + moment, layer: figure). See tools/port/people.py.
@@ -61,5 +62,5 @@ void fragment() {
 	} else if (part < 0.5) { r = 0.52; sp = 0.4; SSS_STRENGTH = 0.0; c *= mix(1.0, 0.93 + 0.14 * n3(at * 220.0), near); } else if (part > 3.5 && part < 4.5) { r = 0.5; sp = 0.45; c *= mix(1.0, 0.6 + 0.8 * n3(at * vec3(420.0, 30.0, 420.0)), max(near, 0.35)); } else if (part > 2.5 && part < 3.5) { r = 0.5; }
 	else r = max(shade.r, shade.b) < 0.2 && at.y > 1.4 ? 0.12 : 0.55;
 	float wet = look_wet.y * (part < 0.5 ? 0.5 : 1.0); c *= mix(1.0, cloth ? 0.62 : 0.85, wet); r = mix(r, r * 0.62, wet);
-	ALBEDO = min(c, vec3(0.86)); ROUGHNESS = r; SPECULAR = sp;
+	ALBEDO = min(c, vec3(0.86)); ROUGHNESS = r; SPECULAR = sp; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, vec3(0.0));
 }

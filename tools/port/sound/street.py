@@ -1,0 +1,65 @@
+"""Pack street: python3 -I tools/port/sound/street.py    needs numpy, ffmpeg.   -> godot/assets/sound/street.pak + .json
+   What came to the port after the first packs: the things of a street that break and land, bushes, crushed and burning cars, prey cut off at the lips and its way down the throat, getting up, water that runs off, storeys and slabs that strike, breath and weight of one that stands, FERROX's stamping, and the long low tail that the size of a blow leaves.
+   Only the CC0 recordings of tools/snd_src/free (snd/LICENSES.md) and sounds worked out here."""
+import os, sys, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from free import *
+_mix = mix
+def mix(parts): return _mix([(t, g, fade(x, 0.0005, min(0.12, len(x) / SR / 4))) for t, g, x in parts])   # no layer ends in a step
+P = Pack('street'); rng = np.random.default_rng(97); W = lambda n, a, l, r=1.0: unit(rate(cut(n, a, l), r)); hiss = lambda d, lo, hi, tc, att=0.005: unit(band(noise(rng, d), lo, hi)) * decay(d, tc, att)
+# ---------------------------------------------------------------- things of the street: three takes each, as large as they are
+for t in range(3):
+    j = rng.uniform(0.92, 1.08); crack = unit(rate(src('wood_crack_1' if t % 2 else 'wood_crack_2'), (0.95, 0.8, 1.1)[t])); twig = lambda a, g, r: (a, g, unit(rate(src('wood_crack_2'), r))[:int(0.12 * SR)])
+    board = lambda a, g, r: (a, g, ring(0.25, 210 * r, [(1, 1, 0.05), (2.7, 0.6, 0.03), (5.1, 0.3, 0.015)]))
+    P.add(f'thing.wood:{t}', mix([(0, 1, crack), (0, 0.7, unit(thump(rng, 0.25, 0.9))), twig(0.05, 0.6, 1.4), twig(0.11, 0.5, 1.7), board(0.16, 0.5, j), board(0.29, 0.35, 1.2 * j), board(0.38, 0.2, 1.05 * j)]))
+    P.add(f'thing.iron:{t}', mix([(0, 1, unit(rate(cut('anvil', (0.05, 2.2, 5.55)[t], 0.6), 0.55 * j))), (0, 0.8, unit(thump(rng, 0.3, 1))), (0.01, 0.6, unit(rate(src('can_crush_1' if t % 2 else 'can_crush_2'), 0.6 * j))), (0.34 + 0.05 * t, 0.35, unit(rate(cut('anvil', 0.05, 0.4), 0.72 * j)))]))
+    P.add(f'thing.pole:{t}', mix([(0, 1, unit(rate(src('steel_drop'), 0.62 * j))[:int(1.3 * SR)]), (0, 0.7, ring(1.4, 163 * j, [(1, 1, 0.5), (2.76, 0.8, 0.35), (5.4, 0.5, 0.2), (8.9, 0.3, 0.1)])), (0, 0.5, unit(thump(rng, 0.25, 1))), (0.12, 0.35, W('metal_door_creak', 1.4 + 0.5 * t, 0.6, 1.2))]))
+    P.add(f'thing.glass:{t}', mix([(0, 1, W('glass_shatter' if t else 'glass_window_break', 0, 1.3, 0.95 * j)), (0, 0.6, W('metal_groan_gate', 0.4 * t, 0.7, 1.3)), (0.03, 0.4, unit(rate(src('steel_drop'), 0.8 * j))[:int(0.8 * SR)]), (0.35, 0.4, W('glass_crunch', 0.2 * t, 0.6))]))
+    P.add(f'thing.cloth:{t}', mix([(0, 1, unit(band(rate(src('newspaper_open'), 0.55 * j), 60, 2600))[:int(0.8 * SR)]), (0, 0.5, hiss(0.3, 200, 1500, 0.08, 0.03)), (0.04, 0.45, unit(rate(src('wood_crack_2'), 1.3 * j))[:int(0.15 * SR)])]))
+    P.add(f'thing.pot:{t}', mix([(0, 1, unit(thump(rng, 0.32, 0.8))), (0, 0.8, W('glass_crunch', 0.3 * t, 0.7, 0.45 * j)), (0.02, 0.8, unit(rate(src('step_gravel_1' if t % 2 else 'step_gravel_2'), 0.7 * j))[:int(0.5 * SR)]), (0.2, 0.4, unit(rate(src('step_gravel_2'), 1.0 * j))[:int(0.5 * SR)])]))
+    P.add(f'thing.bikes:{t}', mix([(0, 1, unit(rate(src('chain_drop'), 1.05 * j))[:int(1.1 * SR)]), (0, 0.7, unit(rate(src('can_crush_2'), 0.9 * j))[:int(0.5 * SR)]), (0.05, 0.4, ring(0.9, 1870 * j, [(1, 1, 0.35), (2.4, 0.5, 0.2)])), (0.03, 0.4, unit(rate(src('steel_drop'), 1.1 * j))[:int(0.6 * SR)])]))
+    P.add(f'land.pole:{t}', mix([(0, 1, unit(thump(rng, 0.38, 0.9))), (0, 0.9, unit(rate(src('steel_drop'), 0.5 * j))[:int(1.4 * SR)]), (0.17, 0.4, unit(rate(src('steel_drop'), 0.7 * j))[:int(0.8 * SR)]), (0.02, 0.4, W('glass_crunch', 0.3 * t, 0.5))]))
+    P.add(f'land.heavy:{t}', mix([(0, 1, unit(thump(rng, 0.5, 0.8))), (0, 0.8, crack), (0.02, 0.7, unit(knocks(rng, 0.35, 8, 0.4))), (0.03, 0.5, W('metal_groan_gate', 0.5 * t, 0.8, 0.9))]))
+    P.add(f'bush:{t}', mix([(0, 1, unit(rate(cut('step_leaves', 0.35 * t, 0.9), 1.15 * j))), (0.08, 0.7, unit(rate(src('step_grass_%d' % (1 + t)), 0.9 * j))[:int(0.6 * SR)]), (0, 0.5, hiss(0.7, 1800, 9000, 0.2, 0.06)), twig(0.06, 0.45, 1.8), twig(0.19, 0.3, 2.2), twig(0.27, 0.25, 1.6)]))
+    # a car under a foot: the roof gives, the panes burst, the tyres let go
+    P.add(f'car.flat:{t}', mix([(0, 1, unit(rate(src('can_crush_1' if t % 2 else 'can_crush_2'), 0.30 + 0.03 * t))), (0, 0.9, unit(thump(rng, 0.5, 0.9))), (0.05, 0.7, W('glass_window_break', 0, 1.2, 0.9 * j)), (0.12, 0.5, unit(band(noise(rng, 0.9), 900, 7000)) * decay(0.9, 0.25, 0.01)), (0.25, 0.4, W('metal_groan_gate', 0.4 * t, 1.1, 0.8))]))
+    # its tank in the heat ray: a cough of fire, a blow, then what flew up comes down
+    fall = [(0.75 + 0.33 * i + 0.1 * rng.random(), 0.32 / (1 + 0.4 * i), unit(rate(src('steel_drop' if i % 2 else 'can_crush_1'), rng.uniform(0.6, 1)))[:int(0.6 * SR)]) for i in range(5)]
+    P.add(f'car.burst:{t}', mix([(0, 0.5, W('fire_roar', 1 + t, 0.4, 1.6) * np.linspace(0.2, 1, len(W('fire_roar', 1 + t, 0.4, 1.6)))), (0.12, 1, unit(rate(cut('blast_line_charge', 0, 2.2), (0.95, 0.85, 1.05)[t]))), (0.12, 0.8, unit(thump(rng, 0.7, 0.6))), (0.2, 0.8, W('fire_roar', 2 + t, 2.4, 0.6) * decay(4.1, 0.8, 0.05)[:len(W('fire_roar', 2 + t, 2.4, 0.6))]), (0.16, 0.5, W('glass_shatter', 0, 1.2))] + fall))
+def crackle(d, n):
+    o = np.zeros(int(d * SR));
+    for i in range(n): a = int(rng.uniform(0, d - 0.06) * SR); b = band(noise(rng, 0.03), rng.uniform(700, 2500), 9000) * decay(0.03, rng.uniform(0.001, 0.006), 0.0005); o[a:a + len(b)] += b * rng.uniform(0.2, 1) ** 2
+    return unit(o)
+d = 8.4; n = int(d * SR); fire = unit(np.resize(circle(rate(src('fire_roar'), 0.75), 0.4), n)); P.add('blaze', circle(mix([(0, 1, fire), (0, 0.8, crackle(d, 130)[:n]), (0, 0.4, unit(band(noise(rng, d), 40, 160)) * (0.6 + 0.4 * np.sin(2 * np.pi * np.arange(n) / SR / 1.7)))]), 0.4), 0)
+d = 7.4; n = int(d * SR); jet = unit(band(noise(rng, d), 500, 7000, 1)); P.add('fountain', circle(mix([(0, 0.8, jet), (0, 1, unit(np.resize(circle(src('drain_gurgle')[int(4.5 * SR):], 0.3), n))), (0, 0.7, unit(np.resize(circle(src('amb_rain_heavy')[3 * SR:9 * SR], 0.4), n)))]), 0.4), 0)
+# ---------------------------------------------------------------- what grows with the monster: five sizes, two takes
+for s, B in enumerate(BIG):
+    T = lerp(0.35, 1.9, B)
+    for t in range(2):
+        g = lambda k, m=1.0: unit(rate(cut('gulps_wet', (0.05, 0.9, 1.88, 3.7, 4.72, 6.58)[k % 6], 0.4), geo(1.2, 0.30, B) * m)); fl = lambda x: x * np.interp(np.arange(len(x)), [0, 0.1 * len(x), len(x)], [0, 1, 0])
+        # cut off at the lips: flesh gives, wet, and the lips close on it
+        P.add(f'lips.{s}:{t}', mix([(0, 1, unit(rate(cut('bone_crunch_wet', 0.7 * t, 0.7), geo(1.3, 0.42, B)))), (0.05 * T, 0.9, unit(band(rate(cut('water_sloshes', 0.6 * t, 1.2), geo(1.4, 0.5, B)), 90, geo(6000, 2600, B)))[:int(1.1 * T * SR)]), (0.35 * T, 0.9, g(t + 1)), (0.3 * T, 0.6, unit(thump(rng, B, 0.2)))]))
+        # down the throat: a long slide with three swallows, each lower, and the weight that arrives
+        x = unit(band(rate(np.resize(src('drain_gurgle')[int(2.2 * SR):], 8 * SR), geo(1.0, 0.34, B), geo(0.7, 0.2, B)), 40, geo(1900, 480, B)))[:int(2.1 * T * SR)]
+        P.add(f'throat.{s}:{t}', mix([(0, 1, fl(x)), (0.15 * T, 1, g(t, 0.95)), (0.75 * T, 0.9, g(t + 2, 0.8)), (1.35 * T, 0.8, g(t + 3, 0.66)), (1.9 * T, 0.8, unit(thump(rng, B, 0.1)))]))
+        # water that leaves the body: a sheet, strings, drops; a giant sheds a waterfall
+        d = lerp(1.1, 5.2, B); n = int(d * SR); u = np.linspace(0, 1, n); sheet = unit(rate(src('splash_bucket'), geo(1.3, 0.40, B)))[:n]; run = unit(band(np.resize(circle(rate(src('amb_rain_heavy')[2 * SR:10 * SR], geo(1.25, 0.6, B)), 0.4), n), geo(500, 90, B), geo(9000, 3600, B))) * np.interp(u, [0, 0.08, 0.35, 1], [0.2, 1, 0.55, 0]) ** 1.2
+        drops = [(d * (0.35 + 0.63 * rng.random()), rng.uniform(0.1, 0.45), unit(band(noise(rng, 0.05), geo(1500, 500, B), geo(8000, 4000, B)) * decay(0.05, geo(0.004, 0.014, B), 0.001))) for _ in range(26)]
+        P.add(f'pour.{s}:{t}', mix([(0, 1, sheet), (0, 0.9, run), (0.05, 0.7 * B, unit(band(noise(rng, 0.9 * d), 30, geo(400, 150, B))) * decay(0.9 * d, d / 3, 0.08))] + [q for q in drops if q[0] < d - 0.06]))
+        # a slab of a house strikes; a storey is crushed under what stands on it
+        d = lerp(0.5, 3.0, B); P.add(f'slab.{s}:{t}', mix([(0, 1, unit(thump(rng, min(1, 1.1 * B), 0.9))), (0, 0.8, rumble(rng, d, geo(420, 130, B), 0.004)), (0.01, 0.7, unit(knocks(rng, B, 5 + int(16 * B), 0.6 * d))), (0.02, 0.5, unit(grains(rng, 'step_gravel_1', B, 2 + int(4 * B), geo(0.9, 0.4, B), 0.4 * d))), (0.1 * d, 0.45, W('rubble_digger', 3 + 5 * t, 3, geo(1.1, 0.5, B))[:int(0.9 * d * SR)] * decay(0.9 * d, d / 3, 0.03)[:len(W('rubble_digger', 3 + 5 * t, 3, geo(1.1, 0.5, B))[:int(0.9 * d * SR)])])]))
+        d = lerp(0.3, 1.3, B); P.add(f'floor.{s}:{t}', mix([(0, 1, unit(thump(rng, min(1, B * 1.05), 0.7))), (0, 0.7, unit(knocks(rng, B, 10, 0.4 * d))), (0, 0.6, rumble(rng, d, geo(300, 110, B), 0.02)), (0.02, 0.35, W('glass_shatter', 0.1 * t, 0.7, geo(1.1, 0.6, B)))]))
+        # breath of one that stands: in, a rest, out; no voice in it
+        d = lerp(0.8, 4.2, B); n = int(d * SR); u = np.linspace(0, 1, n); air = noise(rng, d)[:n]; inn = unit(band(air, geo(700, 130, B), geo(3600, 900, B))) * np.interp(u, [0, 0.05, 0.3, 0.4], [0, 0.3, 1, 0]); out_ = unit(band(noise(rng, d)[:n], geo(320, 120, B), geo(2300, 900, B))) * np.interp(u, [0.42, 0.5, 0.62, 1], [0, 1, 0.75, 0]); flut = 1 + 0.35 * np.sin(2 * np.pi * np.cumsum(geo(34, 9, B) * (1 + 0.2 * rng.standard_normal() * u)) / SR)
+        chest = unit(np.resize(rate(circle(src('beast_lion_low'), 0.1), geo(0.9, 0.26, B)), n)) * np.interp(u, [0.42, 0.52, 0.7, 1], [0, 1, 0.5, 0]); P.add(f'breathe.{s}:{t}', mix([(0, 0.55, inn), (0, 1, out_ * flut), (0, 0.35, band(chest, 30, geo(1400, 300, B)))]))
+        pump = unit(band(noise(rng, d)[:n], geo(900, 260, B), geo(7000, 3000, B))) * np.interp(u, [0, 0.02, 0.18, 0.2, 0.5, 0.53, 0.8], [0, 1, 0.6, 0, 0, 0.8, 0]); mot = unit(np.resize(rate(circle(src('engine_tracked')[3 * SR:7 * SR], 0.3), geo(1.2, 0.5, B)), n)) * np.interp(u, [0, 0.1, 0.45, 0.5, 0.9, 1], [0, 1, 0.8, 0.2, 0.8, 0]); P.add(f'pump.{s}:{t}', mix([(0, 0.6, pump), (0, 1, band(mot, 40, geo(2600, 700, B))), (0.5 * d, 0.5, unit(rate(cut('machine_stomp', 0, 0.6), geo(1.8, 0.7, B))))]))
+        # the weight goes over to the other leg: the ground gives a little, something creaks
+        d = lerp(0.35, 2.0, B); P.add(f'weight.{s}:{t}', mix([(0, 1, unit(band(rate(np.resize(src('step_gravel_%d' % (1 + t)), 3 * SR), geo(0.8, 0.22, B)), None, geo(3000, 700, B)))[:int(d * SR)] * np.interp(np.linspace(0, 1, int(d * SR)), [0, 0.3, 1], [0, 1, 0])), (0.2 * d, 0.9, unit(band(thump(rng, B, 0.05), None, geo(260, 70, B)))), (0.1 * d, 0.5, rumble(rng, d, geo(160, 55, B), 0.2 * d))]))
+        # FERROX stamps: the sole, the damper that takes it, steam
+        P.add(f'stamp.{s}:{t}', mix([(0, 1, unit(rate(cut('machine_stomp', 0, 1.5), geo(1.7, 0.55, B) * (1 + 0.05 * t)))), (0, 0.9, unit(thump(rng, min(1, 1.15 * B), 0.7))), (lerp(0.05, 0.22, B), 0.4, unit(band(noise(rng, 0.25 + 0.5 * B), geo(1800, 700, B), 7000)) * decay(0.25 + 0.5 * B, lerp(0.05, 0.16, B), 0.02)), (lerp(0.07, 0.3, B), 0.3, W('metal_door_creak', 2 + 0.4 * t, 0.4, geo(1.6, 0.6, B)))]))
+        # up from the ground: it rolls, plants an arm, pushes; the machine rises with a jerk
+        d = lerp(0.85, 1.8, B); n = int(0.8 * d * SR); drag = unit(band(rate(np.resize(src('step_gravel_2'), 4 * SR), geo(0.8, 0.3, B)), None, geo(4200, 1300, B)))[:n] * np.interp(np.linspace(0, 1, n), [0, 0.2, 0.7, 1], [0.2, 1, 0.5, 0]); eff = unit(band(rate(cut('beast_slow_growl' if t else 'beast_lion_low', 0, 0.8), geo(1.0, 0.34, B)), None, geo(2600, 700, B)))
+        P.add(f'rise.{s}:{t}', mix([(0, 0.8, drag), (0.12 * d, 1, unit(thump(rng, B, 0.4))), (0.3 * d, 0.7, eff), (0.72 * d, 0.9, unit(thump(rng, B * 0.95, 0.5))), (0.9 * d, 0.5, unit(grains(rng, 'step_gravel_1', B, 3 + int(6 * B), geo(1, 0.45, B), 0.5 * d)))]))
+        P.add(f'riseferrox.{s}:{t}', mix([(0, 0.6, drag), (0, 0.8, unit(rate(cut('metal_door_creak', 0.3 + t, 1.2), geo(1.3, 0.5, B)))[:int(0.9 * d * SR)]), (0.14 * d, 1, unit(rate(cut('machine_stomp', 0, 0.8), geo(1.6, 0.6, B)))), (0.5 * d, 0.6, unit(rate(cut('engine_tracked', 4 + 3 * t, 1.5), geo(1.5, 0.6, B), geo(2.0, 0.85, B)))[:int(0.5 * d * SR)]), (0.86 * d, 1, unit(rate(cut('machine_stomp', 0, 1.2), geo(1.4, 0.5, B)))), (0.9 * d, 0.45, hiss(0.3 + 0.6 * B, 900, 7000, lerp(0.06, 0.2, B)))]))
+        # the tail of a blow: what the ground and the air keep of it. Longer and lower with size
+        d = lerp(0.3, 5.0, B ** 1.2); boomy = unit(band(rate(np.resize(src('blast_line_charge')[int(0.25 * SR):], 6 * SR), geo(1.1, 0.34, B)), 24, geo(420, 85, B)))[:int(d * SR)]; m = len(boomy); P.add(f'tail.{s}:{t}', boomy * decay(d, d / 3.4, lerp(0.02, 0.12, B))[:m] + 0.6 * (unit(band(noise(rng, d), 26, geo(300, 70, B))) * decay(d, d / 3, lerp(0.03, 0.2, B)))[:m])
+P.save()
