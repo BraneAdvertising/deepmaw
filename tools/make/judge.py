@@ -28,7 +28,7 @@ def plain(a):
     a = unicodedata.normalize("NFKD", a).encode("ascii", "ignore").decode(); a = re.sub(r"\(.*?\)", " ", a.lower()); a = re.sub(r"[^a-z\- ]", " ", a); a = re.sub(r"\s+", " ", a).strip(); return re.sub(r"^(a|an|the) ", "", a)
 def forms(a): return {a, a.replace("-", " "), a.replace("-", ""), a[:-1] if a.endswith("s") else a, a + "s"}
 def rate(word, answer, t):
-    a = forms(plain(answer)); exact, kind = t[word]
+    a = forms(plain(answer)); exact, kind = t[word]; exact = [plain(e) for e in [word, *exact]]; kind = [plain(k) for k in kind]
     return "exact" if any(a & forms(e) for e in exact) else "kind" if any(a & forms(k) for k in kind) else "wrong"
 
 LOOK = """You are shown pictures from a video game that people pay for, and judge ONE thing in each: the thing named beside the picture, which is in the middle. The street around it is not judged.
@@ -110,7 +110,7 @@ def lotscore(answers, d):
         for c, w in sorted(key("pair"), key=lambda k: k[1]):
             x = w.split(":")[-1]; a = [s[c] for s in js]
             if w.startswith("control "): print(f"   {x:28} " + " | ".join("; ".join(q) for q in a)); out.append(["pair", "control", x] + ["; ".join(q) for q in a]); continue
-            ex, ki, ad = tp[x]; ns = [rate(x, q[0], {x: (ex, ki)}) for q in a]; whole = [plain(q[0]) + " " + plain(q[1]) for q in a]; az = [any(re.search(rf"\b{re.escape(z)}\b", y) for z in ad) for y in whole]; n += ns; adj += az; both += [i != "wrong" and j for i, j in zip(ns, az)]
+            ex, ki, ad = tp[x]; ns = [rate(x.split(" ", 1)[1], q[0], {x.split(" ", 1)[1]: (ex, ki)}) for q in a]; whole = [plain(q[0]) + " " + plain(q[1]) for q in a]; az = [any(re.search(rf"\b{re.escape(z)}\b", y) for z in ad) for y in whole]; n += ns; adj += az; both += [i != "wrong" and j for i, j in zip(ns, az)]
             line = [f"{q[0]} [{i}]; {q[1]} [{'seen' if j else 'not seen'}]" for q, i, j in zip(a, ns, az)]; print(f"   {x:28} " + " | ".join(line)); out.append(["pair", "pair", x] + line)
         print(f"pairs: noun exact {pct(n.count('exact'), len(n))}, exact or kind {pct(len(n) - n.count('wrong'), len(n))}; adjective seen {pct(sum(adj), len(adj))}; both {pct(sum(both), len(both))}")
     js = said(d, "near", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*(\d+(?:\.\d)?)\s*[;,:-]*\s*(.*)$")
