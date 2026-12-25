@@ -36,7 +36,7 @@ public partial class Main : Node3D
     static Core.Modes.Setup Rules()
     {
         var s = Arg("mode") switch { "duel" => Core.Modes.Setup.Duel((uint)ArgF("seed", 7)), "feast" => Core.Modes.Setup.Feast((uint)ArgF("seed", 7)), "free" => Core.Modes.Setup.Free((uint)ArgF("seed", 7), (int)ArgF("rivals", 3)), _ => null }; if (s != null && ArgF("length", 0) is > 0 and var last) s.Length = last;
-        if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } } return s;
+        if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } if (ArgF("stage", 0) is > 0 and var later) s.BeginIn((int)later); } return s;
     }
 
     public override void _Ready()
@@ -53,7 +53,7 @@ public partial class Main : Node3D
         if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = MathF.Max(World.Island.HeightAt(Player.X, Player.Z), -1.25f * Player.R); }
         AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality()); Lap.Load("stage, rest");
         AddChild(sea = new SeaView(World.Island, World.Sea)); Lap.Load("sea"); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); Lap.Load("under water, spray, reef"); AddChild(drift = new Drift(World)); stage.Splash.Sea = sea; if (Arg("nolife") == null) AddChild(life = new SeaLifeView(World, stage.Splash)); Lap.Load("splashes, sea life"); AddChild(wrecks = new WreckView(World)); AddChild(glow = new GlowView(World.Island)); AddChild(prints = new PrintsView(World));
-        AddChild(isles = new IslesView(World)); Lap.Load("isles"); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.OfHome.Add(wrecks); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; stage.Far(isles);
+        AddChild(isles = new IslesView(World)); Lap.Load("isles"); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.OfHome.Add(wrecks); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; stage.Far(isles); if (Setup.Rules is { StartStage: 5 }) isles.NoEarth(Player);
         AddChild(hero = new KaijuView(Player)); Lap.Load("hero"); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
         if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
         Lap.Load("other monsters");
@@ -101,6 +101,7 @@ public partial class Main : Node3D
     public void Enter()
     {
         void Tread(Monster m, Vector3 at) { tread.Clear(); tread.Add(new(EventKind.Step, at.X, at.Y, at.Z, m.R, m.Id, -1)); stage.Apply(tread); prints.Apply(tread); camera.Apply(tread); sound?.Apply(tread); }
+        if (World.Isles?.Skies is { Out: true }) return; /* nobody comes ashore in space */
         camera.Yaw = Player.Yaw + 0.26f; /* it ends with the town beside the hero, not behind its back */ hero.Enter(World); hero.Trod = Tread; hero.Cried = m => sound?.Greets(m); foreach (var (m, v) in others) { v.Enter(World); v.Trod = Tread; v.Cried = q => sound?.Greets(q); }
     }
     double closing; bool closed;
