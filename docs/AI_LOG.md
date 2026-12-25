@@ -6342,3 +6342,11 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - **Picture:** docs/art/port/anim36_skritch_24.jpg (24 pictures of a stride, R 4 and R 50). My verdict: plainly better at both. Its "before" rows are the formulas with today's Style.cs, so the chest in them is a little higher than it was in the pushed state.
 - **Tests:** from a copy of 5b5412e1: godot/test 606 passed, 1 failed (CreditsChecks, only because the copy had no docs folder; run in the real tree: passed); test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
 - **Not verified:** in a real match, over the net, on a real card. A small one still walks and does not bound as MOTION.md asks.
+
+## 2026-12-25 (07:20 to 07:50 UTC) Port, movement lane (branch h33/anim): FERROX's walk as clips
+- **What:** tools/motion/ferrox.py has its walk and one foot's step, with straight lines between the keys of the step: the plate is unlatched at the heel, tipped over its front edge, levelled in the air, carried ahead at one speed, held over the spot and stamped down flat; the hull drops onto the foot and rebounds once, the torso is turned against the legs at one speed with a halt at each end.
+- **Sliding of its feet, before / now:** R 0.4 to 1.5 0.005 / 0.000, R 4 0.038 / 0.037, R 12 to 300 0.007 / 0.000 R per R of way. R 4 stays: there it runs with strides longer than its legs.
+- **Picture:** docs/art/port/anim36_ferrox_24.jpg (24 pictures of a stride, R 4 and R 50). My verdict: better at R 4 (hull level, plates flat), only a little better at R 50.
+- **Check:** "FERROX R ... walks without sliding", six sizes. **Files:** core/Body/Clips.Ferrox.cs, Mover.Motion.cs, test/BodyChecks.cs, tools/motion/lib.py (straight lines for steps too).
+- **Tests:** FERROX_RESULT
+- **Not verified:** in a real match, over the net, on a real card.

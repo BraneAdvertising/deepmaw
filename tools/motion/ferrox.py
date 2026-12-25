@@ -20,4 +20,22 @@ def turn():
     for s, g in (('L', 1), ('R', -1)): hold(c, 'upperarm_' + s, 'rx', 0.3, 5 * g, 1.2)
     return c
 
-write('ferrox', [('Start', bolder(start(), 1.5, 1.6), False), ('Stop', bolder(stop(), 1.3, 1.3), False), ('Turn', turn(), False)], (0.85, 1.7, 0.65), hard=('Start', 'Stop', 'Turn'))
+def heavy():
+    """The walk of a machine: it drops onto the foot, the dampers catch it with one short rebound, the hull stays level while the drive carries it over; the torso is turned against the legs by its own motor, at one speed, with a halt at each end."""
+    c = {('hips', 'px'): sides([(0.10, 0.0), (0.34, 0.06), (0.74, 0.06)]), ('hips', 'py'): twice([(0.0, 0.0), (0.13, -0.028), (0.25, -0.012), (0.36, -0.018), (0.75, 0.008)]), ('hips', 'rx'): twice([(0.0, 0.0), (0.14, 1.8), (0.27, -0.7), (0.4, 0.2)]), ('hips', 'ry'): sides([(0.0, -8), (0.12, -8), (0.88, 7.0)]), ('hips', 'rz'): sides([(0.08, 0.0), (0.3, 3.0), (0.75, 3.0)])}
+    torso = sides([(0.0, 4.5), (0.16, 4.5), (0.86, -4.2)])
+    for b, k in (('spine_1', 0.7), ('spine_2', 1.0), ('chest', 1.0)): c[b, 'ry'] = late(times(torso, k), 0.02)
+    c['spine_1', 'rz'] = late(sides([(0.08, 0.0), (0.3, -1.6), (0.75, -1.6)]), 0.01); c['chest', 'rz'] = late(sides([(0.08, 0.0), (0.3, -1.2), (0.75, -1.2)]), 0.02)
+    c['head', 'rx'] = late(twice([(0.0, 0.0), (0.14, -1.6), (0.27, 0.9), (0.4, -0.2)]), 0.01); c['head', 'ry'] = late(times(torso, -0.9), 0.03)
+    for s, g in (('L', 1), ('R', -1)): c['upperarm_' + s, 'rx'] = late([(t, 6 * g * v / 4.5) for t, v in torso] , 0.03); c['forearm_' + s, 'rx'] = late(twice([(0.0, 0.0), (0.15, 4.5), (0.3, -2.0), (0.42, 0.5)]), 0.02)
+    return c
+
+def light():
+    c = heavy(); return {(b, ch): times(k, 0.8 if ch != 'py' else 0.5) for (b, ch), k in c.items()}
+
+def foot(k):
+    """A plate: unlatched at the heel, tipped over its front edge, then levelled in the air by its own motor, carried ahead at one speed, held still over the spot and stamped down flat."""
+    return {('step', 'rx'): [(0.0, -7 * k), (0.03, 0.0), (0.30, 0.0), (0.42, 20 * k), (0.5, 34 * k), (0.56, 40 * k), (0.66, 4), (0.72, 0.0), (0.88, 0.0), (0.93, -9 * k), (0.99, -7 * k)],
+            ('step', 'px'): [(0.0, 0.0), (0.5, 0.0), (0.62, 0.03), (0.84, 0.03), (0.92, 0.0)], ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.62, 0.85), (0.70, 1.0), (0.86, 0.95), (0.90, 0.80), (0.985, 0.03)], ('step', 'pz'): [(0.0, 0.0), (0.5, 0.0), (0.56, 0.05), (0.88, 0.97), (0.92, 1.0), (1.0, 1.0)]}
+
+write('ferrox', [('Heavy', heavy(), True), ('Light', light(), True), ('Start', bolder(start(), 1.5, 1.6), False), ('Stop', bolder(stop(), 1.3, 1.3), False), ('Turn', turn(), False)], (0.85, 1.7, 0.65), [('StepHeavy', foot(1.0)), ('StepLight', foot(0.9))], hard=('Start', 'Stop', 'Turn', 'StepHeavy', 'StepLight'))
