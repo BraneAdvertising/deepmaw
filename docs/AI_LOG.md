@@ -7980,3 +7980,12 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Joined:** fx 999134a9 (made things rise and swirl together, broken ones splinter, burning pieces burn on), modes 921fc26c (the library's own properties, a see-through preview, animals that fight or flee; its log entry is still to come).
 - **By hand:** game/Modes/MakerView.cs is the modes lane's version; its splinters now follow `Made.Broken`. The effects lane's lamp for the brightest fire (glow) is gone with it. SurvivalGame keeps `stage.Fx.ByWord` of the effects lane.
 - **Checked:** the game builds; godot/test/make 1 FAILED (three things over 12,000 triangles, known). Gate not run: the long tests on 4b3c4cfb are running beside it. Nothing of the maker's mode looked at in this joined state.
+
+## 2026-12-25 (22:30 UTC) Port, sea lane: every animal inside the triangle budget
+- **Why:** note of the buildings lane: the lead's budget is 12,000 / 4,000 / 1,200 triangles near, middle, far; the lion had 4,960 in the middle and 3,068 far. My own count also found the peacock (12,056 / 5,294 / 1,544) and the rooster (1,240 far) over it.
+- **Cause:** thin parts (locks, feathers; 5 or 6 sides) were never drawn with fewer sides further away, and the thinning in Thing.Draw passes over small parts and did not count that.
+- **Changed:** core/Make/Life/Flesh.cs (thin parts: 4 sides and fewer rings further away), core/Make/Thing.cs (animals only: of a mane every second lock in the middle, every third far; the small parts are counted; far limit 1,200), Outline.cs (eye spots of the peacock simpler), Cards/animals.txt (peacock 21 wider feathers instead of 25).
+- **Also mended:** far away the lion's fore feet floated and the peacock's shanks were missing: small leg parts were left out there.
+- **New checks in test/make/Life.cs:** all animals inside the budget (one seed each); no leg has a gap far away (one seed each).
+- **Tests:** godot/test/make all passed, animals 6.00 ms on average, 22.4 at most; slowest thing in the last run the turtle, 48.4 ms (limit 50; the runs before gave the pumpkin with 39.8). The game builds. Seen: lion, peacock, rooster, duck at all three levels. **Not run:** core. **Not verified:** the change between the levels while the camera moves; other seeds.
+- **Not done:** the judge's low marks for my animals (mean 4.5; snake 2, cat, cow, crocodile, elephant, giraffe 4) are of shapes of about 21:10 UTC, before the new skins; they need a new judging. Turkey (1,362 far) is still an old recipe of Wide/Birds.cs, not a card.
