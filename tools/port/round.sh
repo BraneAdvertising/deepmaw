@@ -9,7 +9,7 @@ export MESA_SHADER_CACHE_DIR=${MESA_SHADER_CACHE_DIR:-$HOME/.cache/mesa_$(grep -
 if [[ $P == *films* ]]; then while IFS='|' read -r n c a s <&3; do
   n=$(trim "$n"); [ -z "$n" ] || [ "${n:0:1}" = "#" ] && continue; [ $# = 0 ] || [[ " $* " == *" $n "* ]] || continue; grep -q "^exit 0" "$O/$n/log.txt" 2>/dev/null && continue
   a=$(trim "$a"); s=$(trim "$s"); go=""; [[ $a == --go=* ]] && { go=${a%% *}; go=${go#--go=}; a=${a#* }; }; rm -rf "${O:?}/$n"; b=$(date +%s); echo "$c" > "$O/$n.cols"
-  T=${T:-1500} MALLOC_ARENA_MAX=2 bash tools/port/play.sh "$O/$n" "$go" --quality=medium --win=768x432 --most=9999 $a ${s:+"--script=$s"} < /dev/null | grep -vE "PLAY (picture|HOUSE|buttons)|leaked" | cut -c1-200 | tail -4; echo "== $n $(($(date +%s) - b)) s"
+  T=${T:-1500} MALLOC_ARENA_MAX=2 bash tools/port/play.sh "$O/$n" "$go" --quality=medium --win=768x432 $([ -n "$s" ] && echo --most=9999) $a ${s:+"--script=$s"} < /dev/null | grep -vE "PLAY (picture|HOUSE|buttons)|leaked" | cut -c1-200 | tail -4; echo "== $n $(($(date +%s) - b)) s"
 done 3< tools/port/round.txt; fi
 if [[ $P == *numbers* ]]; then
   W="wait 1; walk 0; wait 4; run on; wait 3.5; end"

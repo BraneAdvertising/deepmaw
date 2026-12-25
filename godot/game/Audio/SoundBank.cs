@@ -28,7 +28,7 @@ public sealed class Cue
     {
         int s = Nearest(big); speed = 1; var set = Sets[s]; if (set == null || set.Length == 0) return null;
         if (Sets[0] != Sets[4]) speed = MathF.Pow(2, Math.Clamp(At[s] - big, -0.12f, 0.12f) * 2.2f); if (big > 0.66f) speed *= MathF.Pow(2, (0.66f - big) * 1.7f);   /* past the largest recordings: slower still */ speed *= 0.96f + 0.08f * GD.Randf();
-        if (s == 4) speed = MathF.Max(0.45f, 0.8f * speed); /* the largest recordings lay hardly under those of the city: at a mile many sounds were shorter and higher than at 750 ft (tools/port/sound/sizes.py) */ speed *= Slow; int own = 0; while (own < set.Length && set[own].Own) own++; if (own > 0 && own < set.Length) { if (Beside && GD.Randf() < 0.25f) return set[own + (int)(GD.Randi() % (uint)(set.Length - own))]; turn = own > 1 ? (turn + 1 + (int)(GD.Randi() % (uint)(own - 1))) % own : 0; return set[turn]; }
+        if (s == 4) speed = MathF.Max(0.45f, 0.88f * speed); /* the largest recordings lay hardly under those of the city: at a mile many sounds were shorter and higher than at 750 ft (tools/port/sound/sizes.py) */ speed *= Slow; int own = 0; while (own < set.Length && set[own].Own) own++; if (own > 0 && own < set.Length) { if (Beside && GD.Randf() < 0.25f) return set[own + (int)(GD.Randi() % (uint)(set.Length - own))]; turn = own > 1 ? (turn + 1 + (int)(GD.Randi() % (uint)(own - 1))) % own : 0; return set[turn]; }
         if (set.Length > 1) turn = (turn + 1 + (int)(GD.Randi() % (uint)(set.Length - 1))) % set.Length; else turn = 0; return set[turn];
     }
 }

@@ -10,7 +10,7 @@ vec2 lk_rings(vec2 p, float t) { vec4 m = clamp((vec4(look_wet.x * 0.75 + 0.15) 
 /* p: metres on the ground; hard: 1 asphalt, stone, 0 sand, grass (they drink the water); away: metres from the lens; low: how much lower than round about, 0..1 */
 void lk_wet(vec2 p, float hard, float away, float low, inout vec3 albedo, inout float rough, inout float spec, inout vec2 slope) {
 	float w = look_wet.y; if (w <= 0.0) return;
-	float n = lk_n(p * 0.21) * 0.6 + lk_n(p * 0.83 + 7.0) * 0.4, pud = hard * smoothstep(0.68 - 0.31 * w, 0.76 - 0.28 * w, n + 0.35 * low);
-	albedo *= mix(1.0, mix(0.72, 0.42, hard), w); rough = mix(rough, mix(0.62, 0.30 - 0.10 * n, hard), w); rough = mix(rough, 0.035, pud * w); spec = mix(spec, 0.5, w * hard); albedo *= 1.0 - 0.35 * pud * w; slope *= 1.0 - 0.75 * w * hard; slope *= 1.0 - pud;
+	float n = lk_n(p * 0.21) * 0.6 + lk_n(p * 0.83 + 7.0) * 0.4, pud = hard * smoothstep(0.66 - 0.31 * w, 0.72 - 0.29 * w, n + 0.35 * low), film = hard * (1.0 - pud);
+	albedo *= mix(1.0, mix(0.72, 0.42, hard), w); rough = mix(rough, mix(0.62, 0.30 - 0.10 * n, hard), w); rough = mix(rough, 0.035, pud * w); spec = mix(spec, 0.5 * film + 1.0 * pud, w * hard) /* water by the book is 0.5; the sky it mirrors is darker here than a real one, so it gets the double */; albedo *= 1.0 - 0.60 * pud * w; slope *= 1.0 - 0.75 * w * hard; slope *= 1.0 - pud;
 	if (look_wet.x > 0.02 && hard > 0.3) { float k = smoothstep(34.0, 9.0, away) * hard * (0.35 + 0.65 * pud); if (k > 0.0) slope += lk_rings(p, look_wet.w) * k; }
 }

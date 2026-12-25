@@ -141,7 +141,7 @@ hedgehog: porcupine > big hedgehog
 crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile
 turtle: tortoise, sea turtle, terrapin
 frog: toad > brown frog, tree frog
-snake: serpent, cobra, python > big snake, viper, rattlesnake
+coiled snake: snake, serpent, cobra, python > big snake, viper, rattlesnake
 snail: slug
 spider: tarantula > big spider, black widow
 duck: mallard, drake, goose > white duck
@@ -207,7 +207,7 @@ chocolate: chocolate bar, bar of chocolate
 biscuit: cookie, cracker
 sandwich: club sandwich, toastie
 sushi: sashimi
-chicken leg: drumstick, chicken drumstick, meat, roast chicken, ham, steak
+chicken leg: drumstick, chicken drumstick, roast chicken, ham
 hammer: mallet, claw hammer, sledgehammer > big hammer
 screwdriver: screw driver
 spanner: wrench
@@ -226,7 +226,7 @@ umbrella: brolly, parasol umbrella
 anchor: ship's anchor
 magnifying glass: magnifier, loupe
 pencil: pen, crayon, coloured pencil
-bell: hand bell, school bell
+hand bell: handbell, school bell
 compass: navigator
 dice: die, cube
 guitar: acoustic guitar, ukulele > small guitar, banjo, lute
@@ -321,3 +321,31 @@ vending machine: drinks machine, soda machine
 parking meter
 phone box: phone booth, telephone box, telephone booth
 trolley: shopping cart, shopping trolley
+# what helps against something large in a street
+anvil: smith's anvil
+safe: strongbox, vault, bank safe
+banana skin: banana peel, peel
+soap: bar of soap, soap bar
+oil puddle: puddle of oil, oil slick, oil, oil spill, slick
+water puddle: puddle, puddle of water
+honey puddle: puddle of honey, spilled honey
+glue puddle: puddle of glue, spilled glue
+block of ice: ice block, ice cube > tiny block of ice, iceberg > gigantic block of ice
+pot of glue: glue, glue pot, paste, superglue
+net: fishing net, trap net, cargo net
+camp fire: campfire, fire, bonfire > huge camp fire, fireplace fire, flame, flames, blaze > big camp fire
+torch: burning torch, flaming torch
+battery: car battery, accumulator
+generator: power generator, dynamo, motor generator
+siren: alarm, air raid siren, alarm horn
+loudspeaker: speaker, amplifier, boom box, subwoofer, sound system > big loudspeaker
+brick wall: wall, stone wall > stone brick wall, rampart > big brick wall
+log: tree trunk, trunk of a tree, timber, wooden log
+mattress: air mattress
+pillow: head pillow
+trampoline: bouncer
+rope: coil of rope, cord, lasso, string > thin rope
+disco ball: mirror ball, glitter ball
+steak: meat, piece of meat, raw meat, beef steak, beef, pork chop
+church bell: bell, big bell, bell tower bell
+fish stall: fish market stall, fish market, fishmonger, fish stand
