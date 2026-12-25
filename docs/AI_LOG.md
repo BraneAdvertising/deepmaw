@@ -7487,7 +7487,6 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Gate on 21f8ac71** (with fx, words, sound, play report): core 875, city 50, sound 12, same 24, loose pass. godot/test/make alone: all passed, the slowest thing 33.9 ms (rooster), mean 3.3.
 - **Joined after that:** ui 1af92e3b; only the build was checked.
 - **Open, from the lanes:** the playing robot lost two Normal duels after 1:45 (two prove nothing); the atomic breath still locked at R 185 (425 m) after 1,119 things eaten; docs/PLAY_10.md.
-=======
 ### Effects lane, step 27 (2026-12-25): states that any thing can have
 **Goal (lead, for the Survival with a maker):** burning, frozen, wet, charged, hot, smoking, sticky or slippery ground, breaking apart; seen from a thing's properties, never made for one thing; one call each, strength 0 to 1. Merged port/next (a5bca879) first; only docs/AI_LOG.md was in conflict, both sides kept.
 **Rules' half, no engine** (`core/Make/Spread.cs`): `Spread(thing, state, place)` says for every part when the state arrives, along the part at the pace of its stuff and over to parts that are joined or touch. Cloth goes five times faster than wood, steel only glows, painted sheet loses its paint, a current runs only through what conducts. Worked out once, the same on every PC: only state, place and start time need to be told. `Now` and `Burnt` can be asked by rules, so what looks on fire is on fire. The seconds are shorter than in the world, on purpose.
@@ -7504,4 +7503,30 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 **Open:** burning things throw no light on what stands round them (no more lamps allowed). Wood that is only "hot" looks painted red. A dent or a piece that flies off by `stuff.gdshader` (INSTANCE_CUSTOM) is not followed by the coat: call Clear when a thing breaks. The demo's car, piano and tree are recipes for the picture only.
 **Not verified:** motion, a real card, the option against flashing by eye, a state on a monster that moves in a match.
 **Picture:** `docs/art/port/fx_states.jpg` (`SCENE=res://demo/states.tscn`): chair, car, piano, tree, monster; burning, frozen, wet, charged, hot, smoking, ground (goo and film in turns), breaking; last row by night.
->>>>>>> origin/h33/fx
+=======
+## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 2: in the streets
+
+- Goal (from the lead): about 30 street things from recipes in the game, only where they look better side by side; food by their real weight; they break into their parts; frame budget kept.
+- **My own fault, repaired:** part 1 (ce3ce8da) broke the build of `godot/test`: the namespace `Make` hid helper methods of the same name in two test files. I had not run the core tests after that commit. The namespace is now `Making`; the folder stays.
+- `godot/core/Street/Made.cs` (new): which recipe each kind comes from, three variants of each (a block has its own style, one in four differs), weight, size, how it feeds, over which side it goes and at which angle it lies still. 20 new kinds (about 1000 things in a town): power boxes, news boxes, meters, bollards, cones, barriers, dumpsters, bags, boxes, scooters, stalls, food carts, vending machines, phone boxes, poster columns, street names, bus stops, boards, hand carts, trolleys. `Furniture.cs`: meals, falls and resting place by that table.
+- Replaced after comparing old and new in the same place: sign, bin, bench, hydrant, letterbox, planter, bicycle rack, cafe table, kiosk; parasol. Kept as they were: traffic light, shelter, towel, net, covered car, fences. The old shapes are removed from `FurnitureView.cs`. Lamps of the street are not replaced (the recipe exists).
+- Feeding: kinds known from the web keep the web's mean, varied by the weight of the variant; new kinds 0.015 mass per kilogram.
+- `godot/game/Make` (Shown, MakeDemo), `demo/make.tscn`, `shaders/make/stuff.gdshader` (one surface program for all materials; broken pieces fly and land in the vertex shader), `assets/make` (six CC0 surfaces of Poly Haven, own prints; entries in LICENSES.md, credits.json made anew), `tools/port/make_surfaces.py`, `tools/port/prints.py`.
+- `StreetDemo`, `MakeDemo` end through QuitGuard (they hung for minutes after the picture); the street demo prints what the pavement things cost alone.
+- **Cost** (three places, High, 960 x 540, shadows included), old things -> new: 47 -> 66, 34 -> 47, 42 -> 53 draw calls; 97 k -> 115 k, 97 k -> 108 k, 94 k -> 111 k triangles. **The budget of this group is 30 calls: it was over before and is further over now.** Whole pictures there: 344, 357, 288 of 400. Fixed places (tools/port/budget.sh, High, 1920 x 1080), table of docs/PORT_BUDGET.md -> now: street R 0.8 403 -> **410 calls (goal 400)**, 1.38 -> 1.44 M triangles; street R 3 356 -> 357 calls, 1.31 -> 1.41 M. The table there is not rewritten; what other lanes changed since it was made is in these differences too. Tried and dropped: the three variants joined in one mesh (as many calls, 30 k triangles more).
+- Meshes at the start: 86 things in 0.3 s on worker threads, 0.5 s with the engine, once while loading.
+- Pictures: docs/art/port/city42_things.jpg (35 recipes x 3 seeds), city42_before_after.jpg (old left, new right), city42_broken.jpg.
+- **Tests** (cb7429bb): godot/test 845 passed, 0 failed (new: things from recipes stand on the pavement, not in a wall or on a road, feed by weight, lie on a side); make all passed; city ALL GOOD; modes all passed (86; a good player's slowest doubling 0.81 of the web's time, a newcomer's 1.02); fight all passed; net_test all passed; loose pass; programs.sh --r=1.1 --seconds=25 RESULT PASS (0 of 73 pictures waited, 23 specializations in the background). **same: 4 FAIL, all "as stored"**: the town has other things in it, the sums must be stored anew at the join.
+- **Meals a minute in the town, clumsy player, size held** (web 3 runs, port 6, one minute each: rough):
+
+| R | web: meals | web: people | port: meals | port: people |
+|---|---|---|---|---|
+| 0.6 | 0 | 0 | 13 | 13 |
+| 1 | 1 | 0 | 19 | 19 |
+| 2 | 139 | 19 | 100 | 80 |
+| 3 | 219 | 13 | 52 | 30 |
+| 6 | 550 | 26 | not measured | not measured |
+
+  People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
+- Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
+>>>>>>> origin/h33/city
