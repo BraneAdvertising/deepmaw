@@ -36,7 +36,7 @@ public partial class ChaseCamera : Camera3D
     public void Apply(List<SimEvent> events)
     {
         foreach (var e in events)
-            if (e.Actor == who.Id && e.Kind == EventKind.Step && who.R > 2.5f) shake = Math.Max(shake, 0.012f * Num.Smooth(2.5f, 20, who.R));
+            if (e.Actor == who.Id && e.Kind == EventKind.Step && who.R > 2.5f) shake = Math.Max(shake, 0.012f * Num.Smooth(2.5f, 20, who.R) * (1 - Num.Smooth(60, 1500, who.R)));   /* a giant treads softly for itself: the ground would jump by hundreds of metres */
             else if (e.Actor == who.Id && e.Kind == EventKind.Splash && e.Size > 1.25f * who.R) shake = Math.Max(shake, 0.022f * Math.Min(2, e.Size / who.R));
             else if (e.Actor == who.Id && e.Kind == EventKind.Land) shake = Math.Max(shake, 0.03f * Math.Min(1.5f, e.Size / who.R));
     }
@@ -61,11 +61,11 @@ public partial class ChaseCamera : Camera3D
         bool fire = who.Alive && who.Powers.Active(Power.Ray); aside = Num.Damp(aside, fire ? 1 : 0, fire ? 7 : 2, dt); if (aside > 0.01f) { var right = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); if (aside < 0.1f && (town != null || Shut != null)) { var q = pos + right * 3 * r; hand = Solid(town, q.X, q.Y, q.Z) ? -1 : 1; narrow = 1; for (float k = 3.2f; k > 0.6f; k -= 0.5f) { var o = pos + right * hand * k * r; if (Solid(town, o.X, o.Y, o.Z)) narrow = (k - 0.5f) / 3.2f; } narrow = MathF.Max(narrow, 0.2f); /* a street too narrow: nearer to its back, never in a house */ } bool broad = who.Species is Species.Ferrox or Species.Gormaul; /* wide shoulders hid the ray and whom it hits (fight lane) */ var by = narrow * right * hand * (broad ? 3.1f : 2.2f) * r + Vector3.Up * (broad ? 1.1f : 0.8f) * r; look = aside * by; pos += look; } else look = Vector3.Zero;
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), over = 0.06f * arm + 0.1f; dip = start ? who.Hidden ? 1 : 0 : Num.Damp(dip, who.Hidden ? 1 : who.Sunk > 0.6f * r ? dip : 0, 2.5f, dt); /* it follows a diver down, and stays over the water else */ float keep = Math.Max(ground, 0) + over, below = Math.Max(ground + over, Math.Min(pos.Y, -0.5f * r));
         pos.Y = Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip));
-        shake = Num.Damp(shake, 0, 6, dt); pos += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm;
+        shake = Num.Damp(shake, 0, 6, dt); jar = jar.Lerp(new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm, 1 - MathF.Exp(-20 * dt)); pos += jar;   /* softly, and the point it looks at goes along (below): shaking the eye alone swung the whole view, 81 of 1080 points at R 300 */
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */
-        Near = Math.Max(Math.Clamp(0.05f * r, 0.03f, 2), 0.004f * r); Far = 9000 + 150 * r * (1 + 14 * Num.Smooth(6000, 90000, r)) /* above the air one sees as far as the planets */; LookAtFromPosition(pos, target + look); if (((GetParent() as Main)?.World ?? Scene) is { } now) EyeLog.Put(this, who, now, blend);
+        Near = Math.Max(Math.Clamp(0.05f * r, 0.03f, 2), 0.004f * r); Far = 9000 + 150 * r * (1 + 14 * Num.Smooth(6000, 90000, r)) /* above the air one sees as far as the planets */; LookAtFromPosition(pos, target + look + jar); if (((GetParent() as Main)?.World ?? Scene) is { } now) EyeLog.Put(this, who, now, blend);
     }
-    Vector3 look, drift;
+    Vector3 look, drift, jar;
     static Vector3 Way(float yaw, float pitch) { float c = MathF.Cos(pitch); return new Vector3(-MathF.Sin(yaw) * c, MathF.Sin(pitch), -MathF.Cos(yaw) * c); }
     /// <summary>The shortest arm that still stands outside the hero's own head and spikes.</summary>
     float Least(float r) => Math.Clamp(3.5f * r / arm, 0.3f, 0.8f);
