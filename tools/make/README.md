@@ -17,3 +17,8 @@ Bias to know: one kind of judge is not three kinds of people, and marks of diffe
 `results/1`: the old sheets with seven large views. `results/2`: the street; not comparable with 1.
 
 **Pairs adjective + noun**: not built, because there are no adjectives yet. They need a way to ask for one (`Recipes.Make` has only age and style).
+
+## Words (kin.py)
+
+`python3 tools/make/kin.py <folder of the WordNet 3.1 dict files>` writes `godot/core/Make/Wide/Kin.txt`: nouns without a recipe and the recipe they are nearest to. Only after new recipes or names; the names by hand are in `Wide/Names.txt`. The licence notice at the head of the file stays there.
+Adjectives exist now: `Words.Understand("a rusty car").Make(seed)` or `Recipes.Make(name, seed, age, style, wish)`, so pairs of adjective and noun can be put before the judges.
