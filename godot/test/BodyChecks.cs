@@ -4,7 +4,7 @@ namespace Deepmaw.Tests;
 /// <summary>What the feet of the posed skeleton really do (kaiju lane; the web's tools/test/gait.js): slip of the ball of a standing foot, clearance, speed of the head, cost, garbage.</summary>
 static class BodyChecks
 {
-    sealed class Plane : IGround { public Func<float, float, float> H = (_, _) => Island.Plate; public float HeightAt(float x, float z, float y) => H(x, z); }
+    public sealed class Plane : IGround { public Func<float, float, float> H = (_, _) => Island.Plate; public float HeightAt(float x, float z, float y) => H(x, z); }
 
     /// <summary>The skeleton out of a GLB file, without the engine.</summary>
     public static Rig Load(string file, Species s)
@@ -16,7 +16,7 @@ static class BodyChecks
         int mouth = Array.FindIndex(nodes, e => e.TryGetProperty("name", out var q) && q.GetString() == "anchor_mouth");
         return new Rig(joints.Select(Name).ToArray(), joints.Select(i => up.TryGetValue(i, out int p) ? joints.IndexOf(p) : -1).ToArray(), joints.Select(At).ToArray(), At(mouth), s);
     }
-    static string Root() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !Directory.Exists(Path.Combine(d.FullName, "assets/kaiju"))) d = d.Parent; return d?.FullName; }
+    public static string Root() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !Directory.Exists(Path.Combine(d.FullName, "assets/kaiju"))) d = d.Parent; return d?.FullName; }
 
     public static void Run()
     {
@@ -264,16 +264,16 @@ static class BodyChecks
     /// <summary>A small one that walks: how long no foot stands, and how long one sees it, the lowest sole more than 0.05 R up. For those on two legs it cannot be nothing at the speed and the steps a second the rules give them: a step at R 0.4 is 3.6 R long and a foot covers 1.7 to 1.9 R of ground, so 48 to 52 % is the least without sliding or a crouch.</summary>
     static void Aloft(string root)
     {
-        foreach (var (sp, r, none, seen) in new[] { (Species.Skritch, 0.4f, 0.37f, 0.1f), (Species.Skritch, 1, 0.18f, 0.02f), (Species.Skritch, 2, 0.12f, 0.02f), (Species.Skritch, 3, 0.12f, 0.02f), (Species.Gormaul, 0.4f, 0.24f, 0.06f), (Species.Gormaul, 1, 0.04f, 0.02f), (Species.Ferrox, 0.4f, 0.55f, 0.45f), (Species.Ferrox, 1, 0.41f, 0.22f), (Species.Ferrox, 3, 0.35f, 0.1f), (Species.Deepmaw, 0.4f, 0.5f, 0.52f), (Species.Deepmaw, 1, 0.34f, 0.32f), (Species.Deepmaw, 3, 0.31f, 0.24f) })
+        foreach (var (sp, r0, none, seen) in new[] { (Species.Ferrox, -1f, 0.31f, 0.08f) /* below 0: a run; the machine stamps */, (Species.Ferrox, -2, 0.2f, 0.02f), (Species.Ferrox, -4, 0.15f, 0.02f), (Species.Ferrox, -20, 0, 0), (Species.Skritch, 0.4f, 0.37f, 0.1f), (Species.Skritch, 1, 0.18f, 0.02f), (Species.Skritch, 2, 0.12f, 0.02f), (Species.Skritch, 3, 0.12f, 0.02f), (Species.Gormaul, 0.4f, 0.24f, 0.06f), (Species.Gormaul, 1, 0.04f, 0.02f), (Species.Ferrox, 0.4f, 0.55f, 0.45f), (Species.Ferrox, 1, 0.41f, 0.22f), (Species.Ferrox, 3, 0.35f, 0.1f), (Species.Deepmaw, 0.4f, 0.5f, 0.52f), (Species.Deepmaw, 1, 0.34f, 0.32f), (Species.Deepmaw, 3, 0.31f, 0.24f) })
         {
-            string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane { H = (_, _) => Island.Plate }; int n = 0, up = 0, high = 0;
+            float r = MathF.Abs(r0); string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane { H = (_, _) => Island.Plate }; int n = 0, up = 0, high = 0;
             for (int i = 0; i < 60 * 14; i++)
             {
-                m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); if (i < 240) continue; n++; bool any = false; float low = 9;
+                m.In.MoveZ = 1; m.In.Run = r0 < 0; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); if (i < 240) continue; n++; bool any = false; float low = 9;
                 for (int k = 0; k < 4; k++) { var l = rig.Limbs[k]; if (!l.Walks) continue; any |= mv.Feet[k].Down; low = MathF.Min(low, (mv.ToWorld(mv.Pose.P[l.End] + Vector3.Transform(l.Fore ? new Vector3(0, (sp == Species.Gormaul ? 0.046f : 0) - l.Home.Y, 0) : l.Ball, mv.Pose.Q[l.End])).Y - Island.Plate) / r); }
                 if (!any) up++; if (low > 0.05f) high++;
             }
-            Check($"body: {sp.ToString().ToUpper()} R {r} walks close to the ground", up <= none * n && high <= seen * n, $"no foot stands {100f * up / n:F0} % of the time (limit {100 * none:F0}), every sole more than 0.05 R up {100f * high / n:F0} % ({100 * seen:F0})");
+            Check($"body: {sp.ToString().ToUpper()} R {r} {(r0 < 0 ? "runs" : "walks")} close to the ground", up <= none * n && high <= seen * n, $"no foot stands {100f * up / n:F0} % of the time (limit {100 * none:F0}), every sole more than 0.05 R up {100f * high / n:F0} % ({100 * seen:F0})");
         }
     }
 }

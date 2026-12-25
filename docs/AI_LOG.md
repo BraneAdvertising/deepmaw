@@ -6909,3 +6909,24 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **New check** in godot/test: R 1 to 12 against the web (within 0.88 to 1.3), no change of more than 12 % over 6 % of size (9.7 %). It failed at 12.1 % first; the curve was smoothed, not the limit.
 - **Tests:** build 0 errors; godot/test 731 passed, 0 failed; fight `army` 54 PASS, no FAIL. The rules' sums (`scale`, `same`) change and were not run.
 - **Not verified:** Easy and Hard, the other chapters, net tests, online for two, the feeling in the hand.
+
+## 2026-12-25 (14:06 to 15:00 UTC) Port, movement lane (branch h33/anim): FERROX stamps, nobody stands like a statue
+- **Asked (lead, from docs/PLAY_9.md):** (1) FERROX's run at R 4 floats: at least one foot down nearly always, knees that give, the body sinking on each step; all four measured in one table. (2) GORMAUL stands like a statue after a meal: all four always breathe, shift weight, look round; a check that no joint rests for more than 0.5 s.
+- **FERROX's run (below R 8):** hips 12 % lower (Carriage.Stamp), so the legs reach farther, landing farther ahead (0.46 instead of 0.34 of the standing time), no flight. The hips go between 0.65 and 0.80 R in every step (before 0.91 to 1.01). Speed and steps a second unchanged. His walk is as it was: a first try with the low hips there too broke the check of his carriage at a walk (0.65, limit 0.88) and was taken back.
+- **Time without a foot on the ground, % (in brackets: every sole more than 0.05 R up), now:**
+
+| | walk R 0.4 | 1 | 4 | 20 | run R 0.4 | 1 | 4 | 20 |
+|---|---|---|---|---|---|---|---|---|
+| DEEPMAW | 47 (49) | 31 (28) | 27 (18) | 0 | 57 (63) | 45 (48) | 38 (36) | 0 |
+| FERROX | 52 (40) | 39 (18) | 31 (5) | 0 | **43 (32)** | **28 (5)** | **13 (0)** | 0 |
+| FERROX before | same | same | same | 0 | 58 (50) | 47 (34) | 37 (12) | 0 |
+| GORMAUL | 21 (3) | 1 (0) | 0 | 0 | 41 (25) | 38 (16) | 32 (8) | 10 (0) |
+| SKRITCH | 34 (7) | 15 (0) | 7 (0) | 0 | 59 (45) | 59 (42) | 32 (10) | 0 |
+
+  The web's figures are in docs/WEB_MEASURES.md, DEEPMAW at a walk only and with another limit (no sole lower than 0.03 R), so not in the same table. The web's other three and its runs were not measured by me. At R 0.4 and 1 a foot always down is not possible for FERROX: his run makes steps of 3.9 and 2.9 R, his legs reach about 2.1.
+- **Standing (new Mover.Stand):** the weight goes from one leg to the other (hips 0.14 R from side to side, FERROX 0.09), hips go a little round, trunk leans against it, the head circles slowly, breath deeper. It fades in when a walk, a blow, a meal or a fall is over, and is off while one strikes or is held, for there every contact is laid on the pose. The cause of the statue: breath rests at its end for a fifth of its time, and whoever is watched by a rival kept its head on it: GORMAUL moved 0.0000 R in half a second.
+- **Check:** new StandChecks, 80 cases (four species, R 0.4 to 100; alone, watched, after a run, after eating a rival by the rules): in every half second some place of trunk, head, mouth or arms goes at least 1 % of R, and the hips sway more than 0.04 R. Before: the first version of it (which counted other joints of the head too) failed all 80. Four new cases "runs close to the ground" for FERROX.
+- **Picture:** docs/art/port/anim38_stamp_stand.jpg: FERROX's run at R 1 and 4, GORMAUL standing 4 s at R 4, before (66a5903c) and now. My verdict: FERROX plainly heavier and on the ground; GORMAUL's change is small in stills, the pictures differ from one to the next 1.6 to 10 times as much as before.
+- **Files:** core/Body/Mover.cs, Style.cs; test/BodyChecks.cs, StandChecks.cs (new).
+- **Tests:** STAND_RESULT
+- **Not verified:** in a real match, on a real card; the meal of the film in the real program (the check eats by the rules, without the picture's props). Known and left: FERROX running at R 8 to 10 slides 0.022.
