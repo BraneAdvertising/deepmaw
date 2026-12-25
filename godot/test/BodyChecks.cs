@@ -21,7 +21,7 @@ static class BodyChecks
     public static void Run()
     {
         string root = Root(); if (root == null) { Check("body: models found", false, "no assets/kaiju"); return; } var rigs = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/deepmaw_f{f}.glb", Species.Deepmaw)).ToArray();
-        Web(root); Carry(root); Earth(root);
+        Web(root); Carry(root); Earth(root); Acting(root);
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; var own = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/{who}_f{f}.glb", sp)).ToArray(); foreach (float r in new[] { 0.4f, 1.4f, 8, 40 }) foreach (string act in new[] { "walk", "turn", "stop", "hill", "down", "kerbs" }) One(sp, own[Growth.Form(r)], r, act); foreach (float r in new[] { 0.3f, 1, 3, 12, 30, 120 }) One(sp, own[Growth.Form(r)], r, "walk"); }
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; foreach (float r in new[] { 1.4f, 8, 40 }) { var rig = Load($"{root}/assets/kaiju/{who}_f{Growth.Form(r)}.glb", sp); foreach (string act in new[] { "swim", "float", "ashore", "in" }) Wet(sp, rig, r, act); } }
         {   // cost and garbage
@@ -123,6 +123,29 @@ static class BodyChecks
             string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane { H = (_, _) => Island.Plate }; float h = 9, c = 9;
             for (int i = 0; i < 60 * 12; i++) { m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); if (i < 300) continue; h = MathF.Min(h, mv.Pose.P[rig.Hips].Y); c = MathF.Min(c, mv.Pose.P[rig.Chest].Y); }
             Check($"body: {sp.ToString().ToUpper()} R {r} carries itself at a walk", h > hips && c > chest, $"hips never under {h:F2} (limit {hips}), chest {c:F2} ({chest})");
+        }
+    }
+
+    /// <summary>The clips (docs/MOTION.md): the body takes part in walk, start, stop and turn, the weight goes over the standing foot, and nothing jumps when one clip passes into another.</summary>
+    static void Acting(string root)
+    {
+        if (!File.Exists($"{root}/assets/kaiju/deepmaw_f0.glb")) return;
+        foreach (float r in new[] { 1.5f, 4, 50 })
+        {
+            var with = Run(r, true); var without = Run(r, false);
+            Check($"body: DEEPMAW R {r} acts with its whole body", with.head > 1.5f * without.head && with.tail > 1.2f * without.tail && with.over > 0.02f && with.pop < 12, $"head goes up and down {with.head:F2} R (formulas alone {without.head:F2}), tip of the tail {with.tail:F2} ({without.tail:F2}), hips {with.over:F3} R towards the standing foot ({without.over:F3}), most a joint turns in a 60th of a second {with.pop:F1} degrees ({without.pop:F1}) by {with.who}");
+        }
+        (float head, float tail, float over, float pop, string who) Run(float r, bool clips)
+        {
+            Mover.Clips = clips; var rig = Load($"{root}/assets/kaiju/deepmaw_f{Growth.Form(r)}.glb", Species.Deepmaw); var w = new World(5); var m = w.Add(new Monster(Species.Deepmaw, 0, 0, r)); var mv = new Mover(rig, Species.Deepmaw); var g = new Plane { H = (_, _) => Island.Plate };
+            float h0 = 9, h1 = -9, t0 = 9, t1 = -9, over = 0, pop = 0; int n = 0; string who = ""; var was = new Quaternion[rig.Names.Length];
+            for (int i = 0; i < 60 * 20; i++)
+            {
+                float t = i / 60f; m.In.MoveZ = t is > 1 and < 9 or > 12 and < 14 ? 1 : 0; m.In.MoveX = t is > 14 and < 16 ? 1 : t is > 16 and < 18 ? -1 : 0; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); var P = mv.Pose;
+                if (t is > 5 and < 9) { float y = P.P[rig.Head].Y; h0 = MathF.Min(h0, y); h1 = MathF.Max(h1, y); y = P.P[rig.Tail[^1]].Y; t0 = MathF.Min(t0, y); t1 = MathF.Max(t1, y); if (mv.Feet[0].Down != mv.Feet[1].Down) { over += P.Hips.X * (mv.Feet[0].Down ? 1 : -1); n++; } }
+                foreach (int b in new[] { rig.Hips, rig.Spine1, rig.Spine2, rig.Chest, rig.Neck1, rig.Neck2, rig.Head, rig.Tail[0], rig.Tail[4], rig.Tail[^1] }) { if (i > 5) { float a = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(was[b], P.Turn[b])))) * 180 / MathF.PI; if (a > pop) { pop = a; who = $"{rig.Names[b]} at {t:F1} s"; } } was[b] = P.Turn[b]; }
+            }
+            Mover.Clips = true; return (h1 - h0, t1 - t0, over / MathF.Max(1, n), pop, who);
         }
     }
 }
