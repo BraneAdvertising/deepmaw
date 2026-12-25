@@ -153,7 +153,7 @@ public partial class Look : Node3D
         near = Mathf.MoveToward(near, lit, dt * .7f); Bodies();
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
-        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt, lamps, LampLight); bolt.Follow(cam, Now.Rain); beyond.Follow(Ball.High(cam?.GlobalPosition.Y ?? 0), SunDir, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
+        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt, lamps, LampLight); bolt.Follow(cam, Now.Rain); float high1 = Ball.High((cam as ChaseCamera)?.Steady.Y ?? cam?.GlobalPosition.Y ?? 0); beyond.Follow(high1, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, high1, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
         bool misty = env.VolumetricFogDensity > 0.0002f || Warming; if (misty != Quality.WantAir) { Quality.WantAir = misty; Quality.It?.Refresh(); }   /* a clear day needs none */
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }
