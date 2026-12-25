@@ -7207,3 +7207,12 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Measured (this machine, Release): recipe to three meshes 0.7 ms on average, 8 ms at most (the market stall); goal 50. About 1200, 560 and 230 triangles.
 - Tests: `godot/test/make` all passed: closed shapes that look outward, volumes, weights beside 16 real things (ranges from memory, not from sources), breaking, the same on every thread, no sine of the system. Not verified: the same on another processor (as core/MathF: only + - * / and square root).
 - Not in the game yet: that is part 2.
+
+## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
+
+- Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
+- The core lane's 96250513 (in h33/join9) mends (2). On f303e725 with that Lead.cs seed 9 takes 2.2 times instead of 2.8; in 36 seeds 2 runs over 1.5 times instead of 1, so it is no cure there. Letting Find see what lies within 5 R at sea, for (1), changed nothing on top of it (still 2.2) and is not in.
+- Now (h33/join9 a8febd85): 48 climbs, no run without a rival over 1.5 times from R 32 on. What of the world changed that between the two states was not isolated.
+- Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
+- Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
+- Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
