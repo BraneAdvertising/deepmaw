@@ -36,7 +36,7 @@ public partial class Main : Node3D
     static Core.Modes.Setup Rules()
     {
         var s = Arg("mode") switch { "duel" => Core.Modes.Setup.Duel((uint)ArgF("seed", 7)), "feast" => Core.Modes.Setup.Feast((uint)ArgF("seed", 7)), "free" => Core.Modes.Setup.Free((uint)ArgF("seed", 7), (int)ArgF("rivals", 3)), _ => null }; if (s != null && ArgF("length", 0) is > 0 and var last) s.Length = last;
-        if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } if (ArgF("stage", 0) is > 0 and var later) s.BeginIn((int)later); } return s;
+        if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } if (ArgF("stage", 0) is > 0 and var later) s.BeginIn((int)later); s.Land = ArgF("land", s.Land); s.Density = ArgF("dense", s.Density); } return s;
     }
 
     public override void _Ready()
@@ -146,7 +146,7 @@ public partial class Main : Node3D
     Strip strip; float playFor;
     async void TakeShot()
     {
-        string file = Arg("shot"); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        string file = Arg("shot"); SetProcess(false); /* the picture settles as it does for who plays (FSR 2 gathers it from many) */ for (int i = (int)ArgF("settle", 0); i >= 0; i--) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(file);
         if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} army {Troops()} puffs {fx.Puffs.Count} in {fx.Puffs.Layers:F2} layers, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, effects {fx.CpuMs:F2} ms on one core, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
         await Look.Settled(this); QuitGuard.Now(GetTree());

@@ -13,7 +13,7 @@ namespace Deepmaw.NetTest;
 public static class Forces
 {
     sealed class Doing : ISystem { public Action Do = () => { }; public void Step(World w, float dt) => Do(); }
-    static readonly EventKind[] Kinds = { EventKind.Siren, EventKind.Wreck, EventKind.Fin, EventKind.Lunge, EventKind.Maul, EventKind.Beaten };
+    static readonly EventKind[] Kinds = { EventKind.Siren, EventKind.Wreck, EventKind.Fin, EventKind.Lunge, EventKind.Maul, EventKind.Beaten, EventKind.Boom };
     public static void Run(Action<bool, string, string> ok)
     {
         Console.WriteLine("-- the siren, wrecks and hunters of the sea on guests: one player in the town, two far out at sea, 150 to 180 ms each way, 3 % lost, 120 s"); World Make() { var w = new World(7); Populate.Town(w); return w; }
@@ -23,6 +23,7 @@ public static class Forces
         var hunters = new Dictionary<int, (bool on, Beast kind, Chase mood, float x, float y, float z, float health)[]>(); int looks = 0, other = 0, moods = 0; double off = 0, most = 0; bool tank = false, plane = false; int falls = 0; MethodInfo kill = typeof(Army).GetMethod("Kill", BindingFlags.Instance | BindingFlags.NonPublic)!;
         hs.Army!.March = true; var men = new Dictionary<int, (bool on, float x, float z, bool down)[]>(); int manLooks = 0, manOther = 0, manMost = 0, rifles = 0, lying = 0; double manOff = 0, manWorst = 0; int now = 0, bite = -1, biteTick = 0, hostHeld = 0; var held = new int[2]; var ghost = new int[2]; hw.Systems.Add(new Doing { Do = () =>   /* inside a step, as when a ray hits */
         {
+            if (now is > 1000 and < 1060) { /* the ray into the nearest car */ Crowd c = hw.Crowd; Monster m = hw.Monsters[0]; int near = Enumerable.Range(0, c.Cars).Where(q => c.Wreck[q] == 0 && hw.Food.Alive[c.CarFood[q]]).MinBy(q => MathF.Abs(c.Cx[q] - m.X) + MathF.Abs(c.Cz[q] - m.Z)); ref Beam b = ref hs.Brawl[0].Beam; b.Lit = true; b.Hit = -1; b.Width = 1; b.X = m.X; b.Y = m.Y + 1.7f * m.R; b.Z = m.Z; b.ToX = c.Cx[near]; b.ToY = c.Cy[near] + 0.7f; b.ToZ = c.Cz[near]; hw.Fights = hs.Brawl; /* a match tells the world this, here there is none */ typeof(Crowd).GetMethod("Scorched", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(c, new object[] { hw, World.Dt }); hw.Fights = null; b.Lit = false; }
             int i = now; Vehicle[] U = hs.Army!.Units; if (i > 1500 && !tank) { int k = Array.FindIndex(U, v => v.Live && v.Kind == Unit.Tank); if (k >= 0) { kill.Invoke(hs.Army, new object[] { k, U[k], hw.Monsters[0] }); tank = true; } } if (i > 1800 && !plane) { int k = Array.FindIndex(U, v => v.Live && v.Flies && v.Y > 8); if (k >= 0) { kill.Invoke(hs.Army, new object[] { k, U[k], hw.Monsters[0] }); plane = true; } }
             if (i > 2400 && bite < 0 && i % 60 == 0) { int k = Array.FindIndex(U, v => v.Live && v.Flies && v.Falling < 0); if (k >= 0) { Monster m = hw.Monsters[0]; m.R = MathF.Max(m.R, 8); Vehicle v = U[k]; v.X = v.PrevX = m.X + MathF.Sin(m.Yaw) * m.R; v.Z = v.PrevZ = m.Z + MathF.Cos(m.Yaw) * m.R; v.Y = v.PrevY = m.Y + m.R; hs.Brawl[0].BitAt = hw.Time; bite = k; biteTick = H.Tick; } }
         } });
@@ -44,7 +45,7 @@ public static class Forces
             ok(missing == 0 && wrong == 0 && late == 0 && mine.Count == 0, $"guest {k + 1} hears of all of it at its step and in its place", $"{missing} missing, {wrong} elsewhere, {late} late, {mine.Count} too many");
         }
         ok(manMost >= 12 && manLooks > 5000 && manOther < manLooks / 50 && manOff / Math.Max(1, manLooks) < 0.6, "soldiers walk where the host has them", $"up to {manMost}, {manLooks} looks, {manOff / Math.Max(1, manLooks):0.00} m off on average, at most {manWorst:0.0}, {100.0 * manOther / Math.Max(1, manLooks):0.0} % there on one side only, lying in {lying} looks"); ok(rifles > 50 && hs.Army!.Rifles > 25, "  and fire", $"{hs.Army!.Rifles} bursts on the host, {rifles} seen on both guests together"); ok(H.LargestPacket <= NetConst.MaxPacket, "  packets", $"largest {H.LargestPacket} bytes, {H.BytesOut * 8 / 2 / 120 / 1000} kbit/s to each guest");
-        string all = string.Join(", ", Kinds.Select(q => $"{q} {told.Count(t => t.k == q)}")); ok(Kinds.Take(5).All(q => told.Any(t => t.k == q)) && tank && plane, "all of it did happen", all); ok(falls > 10, "  a machine that was hit is seen falling", $"{falls} pictures");
+        string all = string.Join(", ", Kinds.Select(q => $"{q} {told.Count(t => t.k == q)}")); ok(Kinds.Take(5).Append(EventKind.Boom).All(q => told.Any(t => t.k == q)) && tank && plane, "all of it did happen", all); ok(falls > 10, "  a machine that was hit is seen falling", $"{falls} pictures");
         ok(looks > 1000 && other < looks / 50 && off / Math.Max(1, looks - other) < 0.6, "the hunters swim where the host had them at that step", $"{looks} looks, {off / Math.Max(1, looks - other):0.00} m off on average, at most {most:0.0}, {100.0 * other / Math.Max(1, looks):0.0} % there on one side only, {100.0 * moods / Math.Max(1, looks):0.0} % in another mood");
     }
 }

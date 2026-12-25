@@ -3,6 +3,7 @@ shader_type spatial;
 // The three columns of the instance are not a matrix: (half width, half height, turn), (stretch along the movement, metres), (soft edge, whose fire it is, light from fire beneath); a soft edge below 0: it stands over water.
 render_mode blend_premul_alpha, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled, skip_vertex_transform;
 #include "../look/ball.gdshaderinc"
+#include "../street/lens.gdshaderinc"
 uniform sampler2DArray sheet : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray sides : filter_linear_mipmap, repeat_disable;   // the same pictures lit from the right, the left, above, below (tools/port/fx_sides.py)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
@@ -47,7 +48,7 @@ void fragment() {
 	float a = t.a * tint.a; a = clamp(mix(a, smoothstep(1.0 - tint.a, 1.15 - 0.15 * tint.a, t.a * (0.55 + 0.45 * t.r) + 0.12), 0.45) * step(0.004, t.a) * step(0.001, tint.a), 0.0, 1.0);   // it thins out in holes instead of fading like glass
 	vec4 dp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0); float gap = (dp.z / dp.w - VERTEX.z) * -1.0;
 	float soft = clamp(gap / max(abs(more.x), 0.001), 0.0, 1.0) * more.w; if (more.x < 0.0) soft *= smoothstep(0.0, 0.45 * soft_z, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y);   // the sea writes depth: without this it cuts a cloud in a straight line
-	a *= soft;
+	a *= soft * mix(0.3, 1.0, beside_monster(VERTEX));   /* a cloud before the monster is a veil, not a wall */
 	float h = max((exp2(t.g * 4.6439) - 1.0) * info.z - 0.02, 0.0), l = clamp(log2(1.0 + h) * 0.33, 0.0, 1.0); vec3 lo = fire_low, mi = fire_mid, hi = fire_top; if (more.y >= 1.0) own(more.y, lo, mi, hi); vec3 fire = mix(mix(lo, mi, smoothstep(0.0, 0.5, l)), hi, smoothstep(0.45, 1.0, l)) * h * soft;
 	float f = clamp(max(a, max(fire.r, max(fire.g, fire.b))), 0.0, 1.0); if (f < 0.002) discard;
 	ALPHA = a; PREMUL_ALPHA_FACTOR = f;

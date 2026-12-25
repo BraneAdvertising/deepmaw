@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/look/sky_share.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 #include "lens.gdshaderinc"
 #include "../look/snow.gdshaderinc"
@@ -24,5 +25,5 @@ void fragment() {
 		vec2 b = vec2(lp.x * sign(ln.z), lp.y); if (p == 9) c = mix(c, vec3(0.8), b.y > 2.4 ? word(25.0, b - vec2(-1.4 * sign(ln.z), 2.62), 0.13) : word(26.0, b - vec2(0.0, 2.02), 0.08));
 		else if (p == 5 && lp.y > 2.2) c = mix(c, vec3(0.02), word(27.0, b - vec2(0.0, 2.5), 0.34)); else if (p == 13 && lp.y > 2.4) { float t = word(24.0, b - vec2(0.0, 2.55), 0.25); c = mix(vec3(0.02, 0.10, 0.065), vec3(0.85, 0.8, 0.66), t); EMISSION = c * 1.2 * look_wet.z; } }
 	if (p < 10 && p != 6 && p != 7) { float dirt = smoothstep(0.55, 0.0, lp.y) * d; c = mix(c * mix(0.82, 1.08, d), vec3(0.1, 0.088, 0.072), dirt * 0.55); r = mix(r, 0.85, dirt); }
-	c *= mix(1.0, p == 2 || p == 8 || p == 15 ? 0.6 : 0.9, look_wet.y); if (look_snow.x > 0.0 && p != 6 && !(p >= 10 && p <= 13)) { float sp = 0.5; m *= 1.0 - lk_snow(wp.xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.9, c, r, sp); } ALBEDO = c; ROUGHNESS = r * mix(1.0, 0.55, look_wet.y); METALLIC = m;
+	c *= mix(1.0, p == 2 || p == 8 || p == 15 ? 0.6 : 0.9, look_wet.y); if (look_snow.x > 0.0 && p != 6 && !(p >= 10 && p <= 13)) { float sp = 0.5; m *= 1.0 - lk_snow(wp.xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.9, c, r, sp); } ALBEDO = c; ROUGHNESS = r * mix(1.0, 0.55, look_wet.y); METALLIC = m; AO = sky_share(wp, vec3(0.0));
 }

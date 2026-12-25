@@ -12,8 +12,8 @@ public sealed class Heavens : ISystem
     public float ForSun { get; } public bool SunEaten { get; private set; } public (float X, float Z) Sun => sun < 0 ? (0, 0) : (w.Food.X[sun], w.Food.Z[sun]);
     /// <summary>0 to 1: how far to the end of everything, by what is eaten or by size.</summary>
     public float Share => Match.Ending == Ending.Won || Match.Finale != null ? 1 : MathF.Min(0.999f, MathF.Max(skies.Eaten / 0.8f, MathF.Log(MathF.Max(1, Match.Big.R / Ladder.Stages[5].From)) / MathF.Log(Ladder.Stages[5].To / Ladder.Stages[5].From)));
-    public Heavens(World world, Match m, ShoreLife shore, bool last)
-    {
+    readonly bool hard; public Heavens(World world, Match m, ShoreLife shore, bool last, bool hard = false)
+    { this.hard = hard;
         w = world; Match = m; hero = m.Hero; life = shore; Last = last; skies = w.Isles.Skies; foreach (var o in skies.Orbs) if (o.Kind == OrbKind.Sun) { sun = o.Food; ForSun = 1.02f * o.Size / Growth.EatMax; }
         /* the Earth is let go at once */ skies.Step(w); if (last) foreach (var o in skies.Orbs) if (o.X * o.X + o.Z * o.Z < Skies.Reach4 * Skies.Reach4) w.Food.Remove(o.Food); /* the Sun is eaten, and what went round it */
         var q = Rival; float s = MathF.Sin(hero.Yaw), c = MathF.Cos(hero.Yaw); q.X = q.PrevX = hero.X + s * 16 * hero.R - c * 14 * hero.R; q.Z = q.PrevZ = hero.Z + c * 16 * hero.R + s * 14 * hero.R; q.Y = q.PrevY = 0; q.Yaw = q.PrevYaw = MathF.Atan2(hero.X - q.X, hero.Z - q.Z);
@@ -41,7 +41,7 @@ public sealed class Heavens : ISystem
         if (o.Alive)
         {
             /* it stays near the hero's size; too small for the Sun; in the cosmos never much bigger than the hero, who may outgrow it and eat it */
-            float most = Last ? 1.08f * hero.R : 0.8f * ForSun, least = Last ? 0 : MathF.Min(0.8f * hero.R, most); if (o.R > most) o.GrowthMul = 0; if (o.R < least) { o.Mass += (Growth.MassOf(1.01f * least) - o.Mass) * MathF.Min(1, 0.7f * dt); o.R = Growth.RadiusOf(o.Mass); o.PeakR = MathF.Max(o.PeakR, o.R); }
+            float most = Last ? (hard ? 1.3f : 1.08f) * hero.R : 0.8f * ForSun, least = Last ? 0 : MathF.Min(0.8f * hero.R, most); if (o.R > most) o.GrowthMul = 0; if (o.R < least) { o.Mass += (Growth.MassOf(1.01f * least) - o.Mass) * MathF.Min(1, 0.7f * dt); o.R = Growth.RadiusOf(o.Mass); o.PeakR = MathF.Max(o.PeakR, o.R); }
             if (quiet > 14) { if (o.R > 1.1f * hero.R) Say("\"Too big,\" thinks our hero. \"For now.\""); else if (Last && (o.X - hero.X) * (o.X - hero.X) + (o.Z - hero.Z) * (o.Z - hero.Z) < 400 * hero.R * hero.R) Say("The rival approaches. It has eaten well."); }
         }
         if (!Last && t > 25 && quiet > 25) Say("Silence. There has been silence all along."); if (Last && !half && Share > 0.5f) { half = true; Say("Our hero pauses. There is less to eat than before."); } if (Last && Share > 0.9f) Say("Nothing is left. Our hero is still hungry.");

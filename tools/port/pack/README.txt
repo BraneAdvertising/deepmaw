@@ -1,4 +1,4 @@
-DEEPMAW - first playable version, for trying out
+DEEPMAW - test version 10, for trying out
 
 START     Unpack the whole folder, then double click DEEPMAW.exe.
           Windows may say it does not know the program: More info, Run anyway.
