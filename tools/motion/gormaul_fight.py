@@ -53,7 +53,35 @@ def maul():
     for s, d in (('L', 0.0), ('R', 0.012)): arm(c, s, [(0.10, 8), (0.31, 78), (W, 84), (C, 66), (0.62, 58), (0.72, 74), (0.86, 6)], [(0.31, 52), (W, 56), (C, 14), (0.62, 10), (0.72, 18), (0.86, 2)], [(0.31, 34), (W, 38), (C, 18), (0.62, 26), (0.71, 4), (0.86, 12)], [(0.10, 40), (0.22, 100), (0.78, 100), (0.95, 0)], d)
     return c
 
-rig('gormaul'); N = 65; clips = [('Slam', slam()), ('Hook', hook()), ('Nip', nip()), ('Maul', maul())]
+def hit_front():
+    """In the face or the breast: so much mass gives late, but it gives: the head goes, the breast swells back after it, both fists leave the ground and paddle for hold; it comes down on them with a thud, brow low, and looks up from under it."""
+    c = {}; once(c, 'hips', 'rx', (0.16, -17), (0.32, -14), (0.56, 7), (0.78, -1)); once(c, 'hips', 'pz', (0.18, -0.17), (0.36, -0.14), (0.60, 0.03)); once(c, 'hips', 'py', (0.12, 0.03), (0.34, -0.03), (0.56, -0.12), (0.76, -0.02)); spine(c, 'rx', (0.12, -6), (0.32, -5), (0.56, 6), (0.80, -1), lag=-0.01)
+    once(c, 'neck_1', 'rx', (0.08, -20), (0.28, -14), (0.52, 13), (0.76, 5)); once(c, 'head', 'rx', (0.07, -22), (0.26, -8), (0.52, 6), (0.74, -10)); once(c, 'head', 'rz', (0.10, 13), (0.32, 4), (0.60, -11), (0.68, 9), (0.76, -5), (0.84, 0)); once(c, 'neck_1', 'ry', (0.10, -10), (0.34, -4), (0.60, 6), (0.80, 0)); once(c, 'jaw', 'rx', (0.10, 36), (0.32, 18), (0.54, 3), (0.70, 14), (0.86, 2))
+    for s, d in (('L', 0.0), ('R', 0.03)): arm(c, s, [(0.14, 58), (0.30, 40), (0.48, 8)], [(0.14, 40), (0.30, 30), (0.48, 4)], [(0.16, 30), (0.34, 14)], [(0.05, 60), (0.12, 100), (0.38, 100), (0.54, 0)], d)
+    return c
+def hit_side():
+    """From its left: ribs and shoulder are driven in, the trunk folds round the blow, the near fist is torn off the ground, the far one digs in and holds; the skull lags behind, then swings after."""
+    c = {}; once(c, 'hips', 'px', (0.15, -0.15), (0.36, -0.13), (0.66, 0.02)); once(c, 'hips', 'rz', (0.14, 12), (0.36, 9), (0.62, -4), (0.82, 0)); once(c, 'hips', 'py', (0.12, 0.01), (0.34, -0.11), (0.62, -0.04)); once(c, 'hips', 'ry', (0.15, -8), (0.38, -6), (0.64, 3)); spine(c, 'rz', (0.10, -8), (0.32, -5), (0.58, 5), (0.80, 0)); spine(c, 'ry', (0.12, -6), (0.36, -3), (0.60, 4)); spine(c, 'rx', (0.16, 5), (0.44, 3))
+    once(c, 'neck_1', 'ry', (0.10, 20), (0.31, -15), (0.54, -8), (0.76, 4)); once(c, 'head', 'rz', (0.10, -18), (0.32, 15), (0.56, 6), (0.78, -3)); once(c, 'neck_1', 'rx', (0.16, 8), (0.40, 11), (0.66, -3)); once(c, 'jaw', 'rx', (0.10, 26), (0.36, 12), (0.60, 2))
+    arm(c, 'L', [(0.14, 38), (0.32, 26), (0.50, 6)], [(0.14, 34), (0.32, 22), (0.50, 2)], [(0.14, 26), (0.34, 12)], [(0.05, 60), (0.12, 100), (0.40, 100), (0.56, 0)]); return c
+def hit_back():
+    """From behind: it is run over its own fists, the head snaps back and dives; it catches the weight with both arms and heaves it back."""
+    c = {}; once(c, 'hips', 'pz', (0.16, 0.15), (0.38, 0.14), (0.68, -0.03)); once(c, 'hips', 'rx', (0.12, -4), (0.34, 14), (0.62, -5), (0.82, 0)); once(c, 'hips', 'py', (0.12, 0.03), (0.38, -0.07), (0.66, -0.05)); spine(c, 'rx', (0.10, -7), (0.33, 7), (0.60, -3), (0.82, 0))
+    once(c, 'neck_1', 'rx', (0.10, -24), (0.34, 19), (0.60, -8), (0.82, 1)); once(c, 'head', 'rx', (0.10, -16), (0.35, 6), (0.62, 5)); once(c, 'jaw', 'rx', (0.12, 34), (0.38, 12), (0.62, 3)); once(c, 'head', 'rz', (0.62, 0), (0.68, 9), (0.75, -8), (0.82, 4)); return c
+def fall():
+    """Beaten, 0 to 0.7 until it lies: it is thrown up onto its haunches with its arms wide, stands there and does not want to believe it; drops back onto one fist, the arm shakes and gives at the elbow, the shoulder goes in and the rest rolls over it. 0.7 to 1: the skull strikes last, a hand slaps the ground."""
+    c = {}; once(c, 'hips', 'rx', (0.08, -24), (0.22, -20), (0.36, 10), (0.52, 14), (0.68, 0)); once(c, 'hips', 'pz', (0.09, -0.15), (0.24, -0.14), (0.42, 0.08), (0.66, 0.0)); once(c, 'hips', 'py', (0.08, 0.04), (0.24, 0.0), (0.37, -0.15), (0.45, -0.10), (0.56, -0.14), (0.68, 0.0)); once(c, 'hips', 'rz', (0.24, 0), (0.37, 6), (0.46, 3), (0.60, 0)); once(c, 'hips', 'px', (0.24, 0.0), (0.38, 0.07), (0.54, -0.05), (0.68, 0.0))
+    spine(c, 'rx', (0.08, -7), (0.22, -6), (0.38, 9), (0.56, 7), (0.70, 2)); spine(c, 'ry', (0.10, 5), (0.24, 3), (0.42, -7), (0.60, -3), (0.72, 0)); once(c, 'neck_1', 'rx', (0.06, -20), (0.22, -14), (0.38, 16), (0.52, 4), (0.69, -10), (0.74, 9), (0.80, 1), (0.86, 4)); once(c, 'head', 'rx', (0.06, -22), (0.20, -12), (0.30, 4), (0.40, 12), (0.52, -10), (0.72, 5), (0.80, 0)); once(c, 'head', 'rz', (0.10, 12), (0.24, -10), (0.40, 9), (0.56, -8), (0.72, 0)); once(c, 'jaw', 'rx', (0.07, 42), (0.22, 24), (0.36, 6), (0.52, 28), (0.70, 14), (0.76, 3), (0.86, 10))
+    arm(c, 'L', [(0.08, 74), (0.22, 58), (0.34, 14)], [(0.08, 56), (0.22, 48), (0.34, 8)], [(0.10, 20), (0.34, 8)], [(0.04, 60), (0.10, 100), (0.26, 100), (0.36, 0)]); arm(c, 'R', [(0.08, 66), (0.22, 62), (0.42, 40), (0.60, 20)], [(0.08, 60), (0.22, 52), (0.44, 30), (0.62, 6)], [(0.10, 24), (0.44, 40), (0.62, 10)], [(0.04, 60), (0.10, 100), (0.58, 100), (0.70, 0)], 0.01)
+    return c
+def rise():
+    """Getting up: a hand gropes for the ground, the skull comes up and falls back; then one arm is planted and lifts half of it, it hangs there and breathes; the other arm, a heave, and the rump follows. Upright it shakes its shoulders loose and snorts."""
+    c = {}; once(c, 'neck_1', 'rx', (0.08, -14), (0.15, -15), (0.22, 5), (0.36, -16), (0.52, -6), (0.64, 8), (0.80, -6), (0.92, 1)); once(c, 'head', 'rx', (0.09, 6), (0.22, -4), (0.38, 12), (0.52, 6), (0.64, -8), (0.80, 4)); once(c, 'jaw', 'rx', (0.10, 9), (0.23, 16), (0.38, 6), (0.50, 14), (0.62, 26), (0.78, 4), (0.86, 18), (0.95, 2))
+    spine(c, 'rx', (0.20, 0), (0.38, -4), (0.52, 2), (0.64, 6), (0.80, -3), (0.92, 0)); spine(c, 'ry', (0.24, 0), (0.40, 7), (0.54, 6), (0.68, -3), (0.80, 0)); once(c, 'hips', 'py', (0.42, 0.0), (0.56, -0.07), (0.65, -0.11), (0.82, 0.03), (0.92, 0.0)); once(c, 'hips', 'rx', (0.42, 0), (0.60, 9), (0.72, 4), (0.82, -5), (0.93, 0)); once(c, 'hips', 'rz', (0.44, 0), (0.56, 5), (0.70, -4), (0.84, 0))
+    def loose(b, ch, k, d): once(c, b, ch, (0.76, 0), *[(min(0.985, t + d), v * k) for t, v in ((0.805, 1), (0.855, -1), (0.90, 0.7), (0.94, -0.3))])
+    loose('chest', 'rz', 6, 0); loose('chest', 'ry', 5, 0.004); loose('head', 'rz', -11, 0.012); loose('neck_1', 'ry', 6, 0.008); return c
+
+rig('gormaul'); N = 65; clips = [('Slam', slam()), ('Hook', hook()), ('Nip', nip()), ('Maul', maul()), ('HitFront', hit_front()), ('HitSide', hit_side()), ('HitBack', hit_back()), ('Fall', fall()), ('Rise', rise())]
 src = '// written by tools/motion/gormaul_fight.py: change the key poses there, not here\nnamespace Deepmaw.Core.Body;\n\npublic static class ClipsGormaulFight\n{\n    /* %d rows, bones as in ClipsGormaul; the hips in 1/1000 R, turns in 1/100 of a degree; the arms: see the tool */\n' % N
 for name, c in clips:
     src += f'    public static readonly short[] {name} =\n    {{\n'

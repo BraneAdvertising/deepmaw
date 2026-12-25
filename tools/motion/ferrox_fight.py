@@ -39,7 +39,41 @@ def press():
     for i, b in enumerate(SPINE): notch(b, 'ry', 3 + 0.4 * i)
     guns(c, (0.08, 0, 0, 0), (0.30, 26, 24, -50), (0.335, 22, 22, -46), (W, 24, 23, -48), (C, -48, 10, -18), (R, -44, 8, -22), (0.71, -70, 6, -2), (0.80, -56, 6, -8), (0.94, 0, 0, 0)); return c
 
-rig('ferrox'); N = 65; clips = [('Punch', punch()), ('Snap', snap()), ('Press', press())]
+def swing(c, b, ch, top, at=0.08, beat=0.09, keep=0.55, more=()):
+    """What dampers do with a blow: out at once, back over the middle, ever smaller, the same time for every stroke."""
+    once(c, b, ch, *[(at + i * beat, top * (-keep) ** i) for i in range(6)], (at + 6 * beat, 0.0), *more)
+def hit_front():
+    """On the hull: it is one block of iron on springs. It tips back as far as the dampers go and swings itself out, a stroke at a time; the arms rattle in their joints a beat later."""
+    c = {}; swing(c, 'hips', 'rx', -14, at=0.13); swing(c, 'hips', 'pz', -0.15, at=0.14, keep=0.42); once(c, 'hips', 'py', (0.08, 0.02), (0.17, -0.09), (0.26, -0.03), (0.36, -0.07), (0.60, -0.06), (0.72, 0.0)); swing(c, 'spine_2', 'rx', -7, at=0.12); swing(c, 'chest', 'ry', 6, at=0.12, keep=0.45); swing(c, 'head', 'rx', -17, at=0.06, beat=0.07); swing(c, 'head', 'rz', 7, at=0.07, beat=0.06); once(c, 'jaw', 'rx', (0.07, 26), (0.12, 4), (0.16, 13), (0.21, 0))
+    for s, g in (('L', 1), ('R', -1)): swing(c, 'upperarm_' + s, 'rx', -38 + 4 * g, at=0.11 + 0.01 * g, keep=0.45); swing(c, 'forearm_' + s, 'rx', -26, at=0.13 + 0.01 * g, keep=0.4); swing(c, 'upperarm_' + s, 'rz', 14 * g, at=0.11, keep=0.4)
+    return c
+def hit_side():
+    """From its left: the torso is knocked round on its ring like a turret, the legs stay; the ring motor stops it hard and winds it back in three notches."""
+    c = {}; ring = [(0.08, -1.0), (0.15, -0.82), (0.20, -0.9), (0.34, -0.9), (0.38, -0.55), (0.46, -0.55), (0.50, -0.22), (0.58, -0.22), (0.63, 0.06), (0.68, 0.0)]
+    for b, k in (('hips', 6), ('spine_1', 9), ('spine_2', 12), ('chest', 13)): once(c, b, 'ry', *[(t, v * k) for t, v in ring])
+    swing(c, 'hips', 'rz', 11, keep=0.45); swing(c, 'hips', 'px', -0.13, keep=0.4); once(c, 'hips', 'py', (0.08, 0.01), (0.17, -0.08), (0.34, -0.05), (0.60, -0.05), (0.72, 0)); swing(c, 'chest', 'rz', -7, keep=0.4); once(c, 'neck_1', 'ry', (0.08, 14), (0.20, 16), (0.30, 26), (0.50, 10), (0.66, 0)); once(c, 'head', 'ry', (0.08, 10), (0.20, 12), (0.28, 26), (0.50, 10), (0.66, 0)); swing(c, 'head', 'rz', -10, at=0.07, beat=0.06); once(c, 'jaw', 'rx', (0.07, 18), (0.12, 2), (0.16, 9), (0.21, 0))
+    for s, g in (('L', 1), ('R', -1)): swing(c, 'upperarm_' + s, 'rz', 24 * g, at=0.10, keep=0.4); swing(c, 'upperarm_' + s, 'rx', -20, at=0.12, keep=0.4)
+    return c
+def hit_back():
+    """From behind: it goes over its feet as far as the springs allow, both arms are thrown ahead, and it is hauled back upright."""
+    c = {}; swing(c, 'hips', 'rx', 16, keep=0.45); swing(c, 'hips', 'pz', 0.16, keep=0.4); once(c, 'hips', 'py', (0.08, -0.03), (0.17, -0.10), (0.34, -0.06), (0.60, -0.05), (0.72, 0)); swing(c, 'spine_2', 'rx', 7, at=0.09); swing(c, 'head', 'rx', -20, at=0.06, beat=0.08); once(c, 'jaw', 'rx', (0.07, 22), (0.12, 3), (0.16, 10), (0.21, 0))
+    for s, g in (('L', 1), ('R', -1)): swing(c, 'upperarm_' + s, 'rx', -52, at=0.11 + 0.01 * g, keep=0.4); swing(c, 'forearm_' + s, 'rx', 12, at=0.13, keep=0.4)
+    return c
+def fall():
+    """Beaten, 0 to 0.7 until it lies: a short circuit, everything jerks at once and stands; the head drops first, then one knee lets go and is caught by its lock, then the arms go dead, the other knee; and the whole hull tips over like a crane. 0.7 to 1: it strikes, bounces once as iron does, the arms fall last."""
+    c = {}; jerk = ((0.03, 1), (0.05, -0.6), (0.07, 0.9), (0.09, -0.8), (0.11, 0.5), (0.13, 0.0))
+    for b, ch, k in (('chest', 'ry', 10), ('head', 'ry', -18), ('hips', 'rz', 4), ('spine_2', 'rx', -5)): once(c, b, ch, *[(t, v * k) for t, v in jerk], *(((0.30, 0), (0.34, 6), (0.44, 6), (0.52, -4), (0.66, 0)) if b == 'chest' else ((0.30, 0), (0.335, -7), (0.44, -7), (0.50, 5), (0.66, 0)) if b == 'hips' else ()))
+    once(c, 'hips', 'py', (0.13, 0.0), (0.30, 0.0), (0.335, -0.17), (0.355, -0.14), (0.44, -0.14), (0.49, -0.26), (0.68, 0.0), (0.735, 0.06), (0.78, 0.0), (0.81, 0.02), (0.84, 0.0)); once(c, 'neck_1', 'rx', (0.17, 0), (0.21, 20), (0.24, 15), (0.44, 16), (0.60, 6), (0.71, 0), (0.75, 9), (0.80, 0)); once(c, 'head', 'rx', (0.03, -16), (0.06, 6), (0.09, -10), (0.17, 0), (0.21, 18), (0.25, 13), (0.46, 14), (0.62, 4), (0.74, 8), (0.80, 0)); once(c, 'jaw', 'rx', (0.03, 24), (0.06, 0), (0.09, 18), (0.12, 0), (0.21, 0), (0.24, 22), (0.70, 20), (0.74, 0), (0.77, 16), (0.95, 14))
+    for s, g in (('L', 1), ('R', -1)): once(c, 'upperarm_' + s, 'rx', *[(t, -26 * v) for t, v in jerk], (0.36, 0), (0.41 + 0.02 * g, 22), (0.46 + 0.02 * g, 10), (0.66, 0), (0.75 + 0.02 * g, -20), (0.82 + 0.02 * g, 3), (0.88, 0)); once(c, 'forearm_' + s, 'rx', *[(t, -20 * v) for t, v in jerk], (0.36, 0), (0.42, 14), (0.66, 4), (0.76, -18), (0.83, 0))
+    return c
+def rise():
+    """Getting up: it is started again. A flicker in the head, nothing; again; the arms are run through once, planted like jacks, the hull is pumped up in three strokes with a stop after each, the knees lock, and a last rattle shakes the dust off."""
+    c = {}; once(c, 'head', 'ry', (0.05, 0), (0.07, 9), (0.09, -7), (0.11, 0), (0.18, 0), (0.20, 14), (0.25, 14), (0.29, -14), (0.35, -14), (0.39, 0)); once(c, 'head', 'rx', (0.05, 0), (0.07, -10), (0.10, 4), (0.18, 0), (0.21, -14), (0.40, -12), (0.52, -4), (0.90, 0)); once(c, 'jaw', 'rx', (0.07, 12), (0.10, 0), (0.20, 10), (0.24, 0))
+    pump = [(0.42, 0.0), (0.46, -0.10), (0.50, -0.085), (0.56, -0.085), (0.60, -0.14), (0.64, -0.12), (0.70, -0.12), (0.76, 0.03), (0.80, -0.015), (0.84, 0.008), (0.88, 0.0)]; once(c, 'hips', 'py', *pump); once(c, 'hips', 'rx', (0.42, 0), (0.46, 5), (0.56, 5), (0.60, 8), (0.70, 8), (0.76, -6), (0.80, 3), (0.84, -1.5), (0.88, 0)); once(c, 'spine_2', 'rx', (0.42, 0), (0.46, -4), (0.56, -4), (0.60, 3), (0.70, 3), (0.76, -4), (0.80, 2), (0.84, 0)); once(c, 'chest', 'ry', (0.42, 0), (0.46, 7), (0.56, 7), (0.60, -7), (0.70, -7), (0.76, 0), (0.82, 0), (0.84, 4), (0.86, -4), (0.88, 3), (0.90, -2), (0.92, 0))
+    for s, g in (('L', 1), ('R', -1)): once(c, 'upperarm_' + s, 'rx', (0.20 + 0.03 * g, 0), (0.29 + 0.03 * g, -28), (0.41 + 0.02 * g, 20), (0.46, 20), (0.60, 14), (0.70, 14), (0.78, -8), (0.84, 3), (0.90, 0)); once(c, 'forearm_' + s, 'rx', (0.20 + 0.03 * g, 0), (0.29 + 0.03 * g, -28), (0.41 + 0.02 * g, 0), (0.70, 0), (0.77, -14), (0.86, 0))
+    return c
+
+rig('ferrox'); N = 65; clips = [('Punch', punch()), ('Snap', snap()), ('Press', press()), ('HitFront', hit_front()), ('HitSide', hit_side()), ('HitBack', hit_back()), ('Fall', fall()), ('Rise', rise())]
 src = '// written by tools/motion/ferrox_fight.py: change the key poses there, not here\nnamespace Deepmaw.Core.Body;\n\npublic static class ClipsFerroxFight\n{\n    /* %d rows, bones as in ClipsFerrox; the hips in 1/1000 R, turns in 1/100 of a degree */\n' % N
 for name, c in clips:
     src += f'    public static readonly short[] {name} =\n    {{\n'

@@ -226,7 +226,8 @@ public sealed partial class Mover
                 }
                 Pose.Reach(l, ankle, q);
             }
-            if (l.Fore && (Fists || Gnaws)) { int at = l.Left ? 0 : 2; if (((winds || Gnaws && !striking) && free > 0.05f || vault > 0 || (l.Left ? lateL : lateR)) && !(raking && gripped)) Gently(l, dt); else if (l.Left) lateL = false; else lateR = false; armWas[at] = Pose.Turn[l.Upper]; armWas[at + 1] = Pose.Turn[l.Lower]; } if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
+            if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
+            if (l.Fore && (Fists || Gnaws)) { int at = l.Left ? 0 : 2; if (((winds || Gnaws && !striking) && free > 0.05f || vault > 0 || FightClips && (fallState != 0 || takenT < 1 || biter != null) || (l.Left ? lateL : lateR)) && !(raking && gripped)) Gently(l, dt); else if (l.Left) lateL = false; else lateR = false; armWas[at] = Pose.Turn[l.Upper]; armWas[at + 1] = Pose.Turn[l.Lower]; }
         }
     }
     /// <summary>The small arms of those who walk on two legs swing against the legs and hang loose.</summary>
