@@ -13,13 +13,13 @@ namespace Deepmaw;
 /// --list=file: a line for each: code TAB word TAB seed TAB age TAB style ("broken:word" throws the parts about). --into=folder: code.png. Colours, roughness and metal of the parts; </summary>
 public partial class MakeStudio : Node3D
 {
-    const int Cell = 400; public sealed record Order(string Code, string Word, uint Seed, float Age, float Style);
+    const int Cell = 400; public sealed record Order(string Code, string Word, uint Seed, float Age, float Style, bool Near = false);
     readonly List<Order> orders = new(); string into; Camera3D cam; MeshInstance3D thing; Node3D person; Image sheet; int at = -1, view = 7, wait; float y0; Vector3 middle; float round, side; ulong began;
     public static ArrayMesh Shape(Making.Thing t, float age, int level, bool flat) => Built(t, age, level, flat);
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     public override void _Ready()
     {
-        GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(2 * Cell, Cell); Making.Street.Fill(); Making.Life.Animals.Fill(); MakeControls.Fill(); into = Main.Arg("into"); foreach (string l in File.ReadLines(Main.Arg("list"))) { var c = l.Split('\t'); if (c.Length >= 5) orders.Add(new(c[0], c[1], uint.Parse(c[2]), F(c[3]), F(c[4]))); }
+        GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(2 * Cell, Cell); Making.Street.Fill(); Making.Life.Animals.Fill(); MakeControls.Fill(); Words.Fill(); MakeControls.Fill(); into = Main.Arg("into"); foreach (string l in File.ReadLines(Main.Arg("list"))) { var c = l.Split('\t'); if (c.Length >= 5) orders.Add(new(c[0], c[1], uint.Parse(c[2]), F(c[3]), F(c[4]), c.Length > 5 && c[5] == "near")); }
         if (Main.Arg("street") != null) { SetProcess(false); AddChild(new MakeStreet(orders, into)); return; }
         y0 = Island.Plate; AddChild(new Look(Main.ArgF("hour", 14), "clear")); AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new(3000, 3000) }, Position = new(0, y0, 0), MaterialOverride = new StandardMaterial3D { AlbedoColor = new(0.36f, 0.36f, 0.35f), Roughness = 0.95f } });
         AddChild(cam = new Camera3D { Fov = 28, Near = 0.02f, Far = 3000 }); cam.Current = true; AddChild(thing = new MeshInstance3D { Position = new(0, y0, 0) }); AddChild(person = new MeshInstance3D { Mesh = StreetShapes.Person(new StandardMaterial3D { AlbedoColor = new(0.62f, 0.62f, 0.62f), Roughness = 0.9f }), Visible = false }); began = Time.GetTicksMsec();
