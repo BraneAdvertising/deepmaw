@@ -61,13 +61,14 @@ public partial class Fx
     // ---- what the game asks for -------------------------------------------------------------------------------------
     /// <summary>
     /// A state for a thing, 0 to 1; 0 ends it (it fades within a second, what is burnt stays black until Clear). at: where it begins, in the world; without it the foot of the thing. thing: its recipe, if it has one.
+    /// since: it has had it for so many seconds (a piece that broke off a burning thing); only: these parts of the thing are left in this node.
     /// place: where it stands, if that is not the node's own transform (a MultiMesh). live: places on the surface of something that moves its shape, by number, in the world.
     /// </summary>
-    public Ailing Set(Node3D node, State state, float strength, Vector3? at = null, Making.Thing thing = null, Func<Transform3D> place = null, Func<int, Vector3> live = null)
+    public Ailing Set(Node3D node, State state, float strength, Vector3? at = null, Making.Thing thing = null, Func<Transform3D> place = null, Func<int, Vector3> live = null, float since = 0, ICollection<int> only = null)
     {
-        Ailing b = null; foreach (var q in ailing) if (q.Node == node) b = q; if (b == null) { if (strength <= 0) return null; b = Take(node, thing, place, live); }
+        Ailing b = null; foreach (var q in ailing) if (q.Node == node) b = q; if (b == null) { if (strength <= 0) return null; b = Take(node, thing, place, live); if (only != null) b.Spots = Array.FindAll(b.Spots, s => only.Contains(s.Part)); }
         int k = (int)state; strength = Num.Clamp01(strength); bool begins = b.Aim[k] <= 0 && b.Much[k] <= 0.01f && strength > 0; b.Aim[k] = strength; if (!begins) return b;
-        b.Age[k] = 0; var own = at is { } w ? b.Place().AffineInverse() * w : new Vector3((b.Low.X + b.High.X) / 2, b.Low.Y, (b.Low.Z + b.High.Z) / 2); Begin(b, state, own, at != null); if (state == State.Wet) Patch(b.Place() * new Vector3(own.X, b.Low.Y, own.Z), 0.42f * b.Size * b.Place().Basis.Scale.X, false, 0.7f * strength, 25); return b;
+        b.Age[k] = since; var own = at is { } w ? b.Place().AffineInverse() * w : new Vector3((b.Low.X + b.High.X) / 2, b.Low.Y, (b.Low.Z + b.High.Z) / 2); Begin(b, state, own, at != null); if (state == State.Wet) Patch(b.Place() * new Vector3(own.X, b.Low.Y, own.Z), 0.42f * b.Size * b.Place().Basis.Scale.X, false, 0.7f * strength, 25); return b;
     }
     /// <summary>Nothing is the matter with it any more, at once.</summary>
     public void Clear(Node3D node) { for (int i = ailing.Count - 1; i >= 0; i--) if (ailing[i].Node == node) Drop(i); }
