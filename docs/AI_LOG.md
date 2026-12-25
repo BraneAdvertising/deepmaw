@@ -8021,6 +8021,8 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Tests:** city 50 passed, modes 86 passed, same 24 passed (after storing), core 915 passed and 1 failed: "footing: DEEPMAW R 1 stops without dragging a foot"; the same line fails the same way on h33/join9 (03cbde23) without my change. test/make: 3 failed, the same three on h33/join9 without my change (coiled snake faces, 50 ms for the snail, "every adjective shows on every animal"); my four new checks pass. Game builds.
 - **Not verified:** net, fight, story, scale, sound; how bodies thrown or carried feel with the new weights; prices in Survival, which follow the weight.
 - (Correction to part 44: the table has 43 recipes, not 46.)
+
+
 ## 2026-12-25 (22:15 UTC) Port, story lane: fewer and stronger adjectives
 - **Asked (lead, after the owner's question; docs/THINGS.md, last chapter):** about 40 effects; near words lead to them; what is dropped is answered in words. h33/join9 e48dc9f4 merged.
 - **Now a table:** core/Make/Wide/Adjectives.txt (kept word: near words; ~ for "something else, say so"; last line: not yet). 47 effects beside the colours. **Eight of them are not in the lead's list,** kept by its rule because they do something or are seen from afar: on wheels, on legs, with a hat, spiky, striped, spotted, inflated, melted; and two stuffs that make food: chocolate, cheese. One line each in the table takes them out.
@@ -8049,3 +8051,12 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 **The black wedge** at R 0.6: the film (04113e22) was made before the nature lane's new trees; there the dark core of the crown was probably pulled down to the foot of the tree (read in the code, not filmed again). On today's state I found with the same start, pilot 1: a **lamp post** as a black column (it had no see-through way at all), a trunk drawn as a sieve, leaves at the lens. Now posts (`look/lamppost.gdshader`, a program of its own), trunks and cores give way point by point, leaves right before the lens shrink away: `docs/art/port/lamp_in_lens.jpg` (above before, below after). New film `street06` in round.txt; it does not happen to show the fault.
 **Checks:** programs.sh at Medium, 15 s each, R 0.6 and R 6 among falling houses: PASS twice (0 of 45 pictures waited). At High the same run was stopped by the memory of this machine (13 GB with or without windows). One of eight headless games ended with a segmentation fault; its log says the script was over, so it fell while closing; not looked into.
 **Not verified:** real card, motion by eye, High for the post and the new tree text, far islands, online.
+
+- Core on the entry above: 929 passed, 0 failed (begun before the last changes to faces). Modes: still running, see below.
+
+## 2026-12-25 (23:05 UTC) Port, story lane: what was weak on the last sheet, and the limits of the workshop
+- **From the lead and the workshop** (h33/join9 094137d9 merged): rust looked like orange paint: now spots with a dark rim and holes, and nails that run on wood. Electricity stood beside the fridge: the bolts lie on its sides. The melted piano is less flat and its pool a shade darker (still not easy to read). More faces: brave (resolute and smiling), lazy and slow (sleeping), dangerous things angry.
+- **One cause behind several:** the places to fasten something came in the order of the mesh, and whoever stopped early met only the first parts. They are mixed now, which also spreads mud, drops, plasters and glints. Mud on animals is smaller.
+- **Limits** (4,000 triangles in the middle, 1,200 far away, `Thing.Draw`): what the reducer cannot make lighter because it is many small parts goes by size, smallest first. All 361 things that `MakeTest each` prints are inside 12,000 / 4,000 / 1,200. **Not checked:** the 300 KB, the workshop's own run, and how things with adjectives stand to the limits.
+- **Picture:** docs/art/port/make6_mended.jpg (before the mud on the cow was made smaller), seen by me only.
+- **Tests:** godot/test/make all passed before the last change (size of the mud on animals); slowest thing 46.3 ms, adjectives up to 217, meanings 8 on average. The game builds. Core not run on this state.
