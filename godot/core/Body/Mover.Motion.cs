@@ -17,7 +17,7 @@ public sealed partial class Mover
     static readonly ClipSet[] sets =
     {
         new(ClipsDeepmaw.Heavy, ClipsDeepmaw.Light, ClipsDeepmaw.Start, ClipsDeepmaw.Stop, ClipsDeepmaw.Turn, ClipsDeepmaw.StartTime, ClipsDeepmaw.StopTime, ClipsDeepmaw.TurnTime, ClipsDeepmaw.StepHeavy, ClipsDeepmaw.StepLight),
-        new(null, null, ClipsFerrox.Start, ClipsFerrox.Stop, ClipsFerrox.Turn, ClipsFerrox.StartTime, ClipsFerrox.StopTime, ClipsFerrox.TurnTime),
+        new(ClipsFerrox.Heavy, ClipsFerrox.Light, ClipsFerrox.Start, ClipsFerrox.Stop, ClipsFerrox.Turn, ClipsFerrox.StartTime, ClipsFerrox.StopTime, ClipsFerrox.TurnTime, ClipsFerrox.StepHeavy, ClipsFerrox.StepLight),
         new(ClipsGormaul.Heavy, ClipsGormaul.Light, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime, ClipsGormaul.StepHeavy, ClipsGormaul.StepLight, ClipsGormaul.HandHeavy, ClipsGormaul.HandLight),
         new(ClipsSkritch.Heavy, ClipsSkritch.Light, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime, ClipsSkritch.StepHeavy, ClipsSkritch.StepLight, ClipsSkritch.HandHeavy, ClipsSkritch.HandLight),
     };
