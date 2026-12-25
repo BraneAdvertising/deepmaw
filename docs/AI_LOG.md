@@ -7170,3 +7170,18 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 **Open:** `modes`, a newcomer with a rival: 6 of 87 and 7 of 91 doublings took over twice the web's time, 0.06 are allowed (with the modes lane). At f303e725 a newcomer also needed 2.82 times the web in one run at R 1024; at 1ef9d5d2 that check passed, the cause is NOT known. Hard is won 22 of 40 (aim 60 to 70 %). GORMAUL's knuckles slide while he brakes. Falling parts can fill the picture (build lane). Eye behind houses (pc lane). Story balance (story lane).
 **Not verified:** all of it in motion, by ear, on a real graphics card, on two real computers; the frame cost and first use of the meals' shader (fight lane checks).
 - **After merging h33/join9 :** the 13 pace checks and SameTest 25 passed, the game builds. The eye in town, built from the half merged state (all of the game, only two test files open): 3 jumps in 18 minutes, 0 pictures inside a house, 9 steps over 0.6 R, eight of them the test player turning its own view. Story, Core and City tests not run again.
+
+## 2026-12-25, port, play lane (branch h33/play), part 11: version 10 played, the eye in town measured, a standing round
+
+**Goal (lead):** play h33/join9 04113e22 in the real program, camera first; compare two camera settings and take the better one; then a standing round for each new state.
+**Result:** docs/PLAY_10.md, worst first. Nothing that must stop the version; the camera in town is not fixed (hero behind a roof or wall for more than a second about once a minute at R 4 to 20).
+**Camera settings,** 5 seeds x R 4 and 8, a minute each, state fe5eb465, no window. R 4 / R 8: tilts over 25 deg/s, fastest, jumps over 20 %, hidden share and longest:
+- as it is (steepest 1.35, 1.8 rad/s): 79 / 100, 235 / 250, 45 / 41, 8.2 % 2.3 s / 9.1 % 2.0 s
+- 0.95, 0.9: 76 / 105, 201 / 138, 47 / 44, 8.7 % 3.0 s / 9.8 % 2.1 s
+- 1.1, 1.2: 78 / 103, 205 / 155, 44 / 47, 8.4 % 2.6 s / 9.7 % 2.3 s
+- way out of a wall also costs by its angle: 78 / 98, 133 / 239, 58 / 44, 9.9 % 3.2 s / 11.1 % 2.0 s; the same with a slower early slide: 80 / 98, 147 / 167, 51 / 42, 10.1 % 3.1 s / 11.8 % 2.0 s
+None is better in tilts without hiding the hero more: **ChaseCamera.cs not changed.** The violent tilts come from the push out of walls (eye log of two matches).
+**Files:** tools/port/camtown.sh, camtown.py (that measurement); tools/port/round.sh, round.txt, round.py (standing round: SHORT=1 eight films, else 27; strips beside those of the last state; numbers); godot/game/Play/Accept.cs, PlayDriver.cs (098deb75: turning without a window, house between eye and hero in every line); docs/PLAY_10.md, docs/art/port/play10.
+**Tests:** build of the game 0 errors, 40 warnings (scratch copy of fe5eb465). camtown.sh with one match of 8 s: exit 0, and camtown.py gives the numbers above from the stored matches. round.py feet: read the stored walks. Menu path of the film `menus` clicked through without a window: every button found. tools/test not run: js/ not touched.
+**Not verified:** round.sh as a whole (never run yet), its duration; everything under "Not judged" in PLAY_10. Heat ray and fight films of this state are missing.
+**Commits:** 098deb75, 04fc0175, 4f5638c7, 180a8cea, 148dbb8c, and the one with this entry.
