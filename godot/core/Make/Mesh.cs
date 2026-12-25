@@ -6,13 +6,13 @@ namespace Making;
 /// <summary>Points and triangles as a picture wants them. Every point also knows its material (Look), a mark (what is written there, 0: nothing) and its part, so that parts can move or break off without a new mesh.</summary>
 public sealed class Mesh
 {
-    public readonly List<V> At = new(), Normal = new(); public readonly List<uint> Colour = new(); public readonly List<byte> Look = new(), Mark = new(), Part = new(); public readonly List<int> Index = new(), Of = new(); /* Of: the whole number of the part; Part is its last 8 bits */
+    public readonly List<V> At = new(), Normal = new(); public readonly List<uint> Colour = new(); public readonly List<byte> Look = new(), Mark = new(), Part = new(); public readonly List<int> Index = new(), Of = new(); /* Of: the whole number of the part; Part the same in 8 bits, 255 for all above */
     /// <summary>Print: where on a printed face a point lies, 0 to 1 from the left and from the top, -1: nowhere. Grain: metres along and across the fibre of the material, other for every part.</summary>
     public readonly List<(float U, float V)> Print = new(), Grain = new();
     public int Triangles => Index.Count / 3;
     Pose pose = Pose.Origin; uint colour; byte look, mark, part; int whole;
     /// <summary>What the following points belong to.</summary>
-    public void Begin(Pose p, uint tint, int material, int text, int number) { pose = p; colour = tint; look = (byte)material; mark = (byte)text; part = (byte)number; whole = number; }
+    public void Begin(Pose p, uint tint, int material, int text, int number) { pose = p; colour = tint; look = (byte)material; mark = (byte)text; part = (byte)Math.Min(255, number); /* a wrapped number would move with a part it has nothing to do with */ whole = number; }
     /// <summary>The colour of the following points, for shapes that are painted in several.</summary>
     public uint Tint { get => colour; set => colour = value; }
     public int Point(V at, V normal, float u = -1, float v = -1) { Print.Add((u, v)); At.Add(pose.Place(at)); Normal.Add(pose.Way(normal)); Colour.Add(colour); Look.Add(look); Mark.Add(mark); Part.Add(part); Of.Add(whole); return At.Count - 1; }

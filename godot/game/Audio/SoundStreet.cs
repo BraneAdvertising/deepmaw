@@ -21,10 +21,12 @@ public partial class SoundView
         foreach (var (c, k) in new[] { (quake, 1f), (down, 0.9f), (thud, 0.55f), (hit, 0.4f), (collapse, 1), (crumble, 0.45f), (topple, 0.75f), (impact, 0.35f), (explode, 0.8f), (blast, 1), (boom, 0.5f), (bigsplash, 0.5f), (nuke, 1), (slab, 0.6f), (floor, 0.3f), (carBurst, 0.6f), (debris, 0.3f), (splash, 0.25f) }) c.Tail = k; foreach (var c in step) c.Tail = 0.22f;
     }
     /// <summary>What ground and air keep of a blow: longer and lower with size. One for many blows, or it would be a drone.</summary>
+    float tailed;
     void Tails(Cue of, Vector3 at, float r, float g, float big, float delay)
     {
-        if (of.Tail <= 0 || big < 0.3f || tail == null || Around.Space || Around.Under || now - tail.Last < tail.Gap || g * of.Tail < 0.05f) return; if (tail.Pick(big, out float speed) is not { } t) return; tail.Last = now;
-        Send(new Later { Cue = tail, At = at, When = now + delay + 0.03f, Db = tail.LevelAt(big) - t.M + Mathf.LinearToDb(g * of.Tail), Speed = speed, Take = t, Kin = Kin.Body, Score = tail.Pri * g * of.Tail, On = true, Bus = "Mid" }, delay + 0.03f);
+        float keep = of.Tail * (g < 1 ? MathF.Pow(g, 0.6f) : g);   /* the echo of a blow far away loses less than the blow: what is left of it is mostly echo */
+        if (of.Tail <= 0 || big < 0.3f || tail == null || Around.Space || Around.Under || now - tail.Last < tail.Gap && keep < 1.5f * tailed || keep < 0.05f) return; if (tail.Pick(big, out float speed) is not { } t) return; tail.Last = now; tailed = keep;
+        Send(new Later { Cue = tail, At = at, When = now + delay + 0.03f, Db = tail.LevelAt(big) - t.M + Mathf.LinearToDb(keep), Speed = speed, Take = t, Kin = Kin.Body, Score = tail.Pri * keep, On = true, Bus = "Mid" }, delay + 0.03f);
     }
 
     // ------------------------------------------------------------------ things of the street
