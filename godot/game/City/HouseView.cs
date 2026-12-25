@@ -60,11 +60,7 @@ public partial class HouseView : Node3D
     /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
     public void Sample(Vector3 at, float now)
     {
-<<<<<<< HEAD
-        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sampleFalls = new MeshInstance3D { Mesh = Hand(j.Mesh, true), Position = new(2, 0, 0) }; sample.AddChild(sampleFalls); sampleFalls.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); sampleFalls.SetInstanceShaderParameter(Names.Of("pile"), new Vector4(at.Y - 4, 3, at.X, at.Z)); sample.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); }
-=======
-        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job(true) { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sample.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); }
->>>>>>> fe5eb465872a9aff03af24557b24b39ad3de9ec0
+        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job(true) { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sampleFalls = new MeshInstance3D { Mesh = Hand(j.Mesh, true), Position = new(2, 0, 0) }; sample.AddChild(sampleFalls); sampleFalls.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); sampleFalls.SetInstanceShaderParameter(Names.Of("pile"), new Vector4(at.Y - 4, 3, at.X, at.Z)); sample.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); }
         sample.Position = at - new Vector3(0, 4, 0); dust.Puff(at.X, at.Y, at.Z, 3, 2, 0, 0, 3, 1, now - 0.3f);
     }
     public void EndSample() { sample?.QueueFree(); sample = null; dust.Clear(); }
@@ -73,11 +69,7 @@ public partial class HouseView : Node3D
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     Job Blank(House h, bool whole)
     {
-<<<<<<< HEAD
-        var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { try { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null, k.Piece != null); k.Made = Hand(k.Mesh, k.Piece != null); if (k.Piece == null) { k.Ruin.Build(k.House, k.Cells, k.Plain, false, true); k.MadePlain = Hand(k.Plain); k.Ruin.Dark(k.House, k.Cells, k.Dark); k.MadeDark = Hand(k.Dark); } } catch (Exception e) { GD.PrintErr($"ERROR ruin of house {k.House.Id}: {e}"); k.Made = new ArrayMesh(); k.MadePlain = new ArrayMesh(); k.MadeDark = new ArrayMesh(); } done.Enqueue(k); }; }
-=======
-        var free = whole ? idle : idlePieces; var j = free.Count > 0 ? free.Pop() : null; if (j == null) { var k = j = new Job(whole); k.Run = () => { try { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null, k.Piece != null); k.Made = Hand(k.Mesh); if (k.Piece == null) { k.Ruin.Build(k.House, k.Cells, k.Plain, false, true); k.MadePlain = Hand(k.Plain); k.Ruin.Dark(k.House, k.Cells, k.Dark); k.MadeDark = Hand(k.Dark); } } catch (Exception e) { GD.PrintErr($"ERROR ruin of house {k.House.Id}: {e}"); k.Made = new ArrayMesh(); k.MadePlain = new ArrayMesh(); k.MadeDark = new ArrayMesh(); } done.Enqueue(k); }; }
->>>>>>> fe5eb465872a9aff03af24557b24b39ad3de9ec0
+        var free = whole ? idle : idlePieces; var j = free.Count > 0 ? free.Pop() : null; if (j == null) { var k = j = new Job(whole); k.Run = () => { try { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null, k.Piece != null); k.Made = Hand(k.Mesh, k.Piece != null); if (k.Piece == null) { k.Ruin.Build(k.House, k.Cells, k.Plain, false, true); k.MadePlain = Hand(k.Plain); k.Ruin.Dark(k.House, k.Cells, k.Dark); k.MadeDark = Hand(k.Dark); } } catch (Exception e) { GD.PrintErr($"ERROR ruin of house {k.House.Id}: {e}"); k.Made = new ArrayMesh(); k.MadePlain = new ArrayMesh(); k.MadeDark = new ArrayMesh(); } done.Enqueue(k); }; }
         j.House = h; j.Piece = null; j.Lump = null; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Cells.Length) j.Cells = new byte[h.Cells.Length]; return j;
     }
     void Ask(House h) { var j = Blank(h, true); Array.Copy(h.Cells, j.Cells, h.Cells.Length); Masons.Do(j.Run); }
