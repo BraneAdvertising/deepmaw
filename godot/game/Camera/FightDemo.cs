@@ -27,7 +27,7 @@ public partial class FightDemo : Node3D
     void Stage(string line, uint seed, bool seen)
     {
         var q = line.Split(':'); act = q[3]; byVictim = Array.IndexOf(q, "v", 4) > 0; fromSide = Array.IndexOf(q, "s", 4) > 0; float ratio = float.Parse(q[2], System.Globalization.CultureInfo.InvariantCulture), ra = r, rv = r * ratio;
-        w = new World(seed); b = new Brawl(); w.Systems.Add(b); a = w.Add(new Monster(Enum.Parse<Species>(q[0], true), 0, 0, ra) { IsPlayer = !byVictim }); v = w.Add(new Monster(Enum.Parse<Species>(q[1], true), 0, act == "dash" ? 0.97f * Tuning.DashReach(ra, rv) : act == "ray" ? 7 * ra : act is "stomp" ? 2.2f * ra + rv : 0.86f * Tuning.Reach(ra, rv), rv, MathF.PI) { IsPlayer = byVictim });
+        w = new World(seed); b = new Brawl(); w.Systems.Add(b); a = w.Add(new Monster(Enum.Parse<Species>(q[0], true), 0, 0, ra) { IsPlayer = !byVictim }); v = w.Add(new Monster(Enum.Parse<Species>(q[1], true), 0, act == "dash" ? 0.97f * Tuning.DashReach(ra, rv) : act == "ray" ? 7 * ra : act is "stomp" ? 2.2f * ra + rv : 0.86f * Tuning.Reach(ra, rv), rv, Array.IndexOf(q, "b", 4) > 0 ? 0.15f /* from behind */ : MathF.PI) { IsPlayer = byVictim });
         b.Enter(a, Skill.Of(Level.Normal), act == "blow"); b.Enter(v, Skill.Of(Level.Normal), false); foreach (var p in new[] { Power.Dash, Power.Stomp, Power.Sweep, Power.Ray }) a.Powers.SetLevel(p, 2);
         if (seen)
         {
@@ -37,13 +37,14 @@ public partial class FightDemo : Node3D
     }
     void Order()
     {
+        if (act == "blow" && list[row].EndsWith(":2") && va?.Mover != null) va.Mover.Strokes = 2;   /* ":2": the blow with both fists */
         var f = b[0]; var g = b[1]; switch (act)
         {
             case "sweep": a.In.Sweep = true; break; case "dash": a.In.Dash = true; break; case "stomp": a.In.Stomp = true; break; case "throw": f.Chomps = Tuning.ThrowEvery - 1; a.In.Bite = true; break; case "quick": g.NoHold = 1; a.In.Bite = true; break;
-            case "down": g.Health = 0.02f; a.In.Bite = true; break; case "seize": b.Seize(0, 1); break; case "finish": g.Down = 4; g.FallTime = 0.5f; b.Seize(0, 1); break; case "ray": break; default: a.In.Bite = true; break;
+            case "down": g.Health = 0.02f; a.In.Bite = true; break; case "seize": b.Seize(0, 1); break; case "finish": g.Down = 4; g.FallTime = 0.5f; b.Seize(0, 1); break; case "ray": break; case "lying": g.Down = 5; g.FallTime = 0.5f; a.In.Bite = true; break; default: a.In.Bite = true; break;
         }
     }
-    void Step(bool on) { if (act == "finish" && !on && w.Time > 0.1f) b[1].Down = 4; a.In.Breath = on && act == "ray" && w.Time < start + 1.3f; a.In.AimYaw = 0; v.In.Guard = act == "guard"; v.In.AimYaw = MathF.PI; w.Step(); }
+    void Step(bool on) { if (act == "finish" && !on && w.Time > 0.1f) b[1].Down = 4; if (act == "lying" && w.Time > 0.1f) { b[1].Down = 5; b[1].FallTime = 0.5f; } a.In.Breath = on && act == "ray" && w.Time < start + 1.3f; a.In.AimYaw = 0; v.In.Guard = act == "guard"; v.In.AimYaw = MathF.PI; w.Step(); }
     /// <summary>How long it lasts until both stand quiet again, worked out without pictures; and a seed in which the rules choose the wanted blow.</summary>
     (float, uint) Length(string line)
     {

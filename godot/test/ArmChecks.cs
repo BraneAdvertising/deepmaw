@@ -17,6 +17,11 @@ static class ArmChecks
             }
             Check($"arm: R {r0}: the world never rushes away", worst < 0.16f && step < 0.005f, $"{100 * worst:F1} % in a second at most, {100 * step:F2} % in a picture"); Check($"arm: R {r0}: the hero keeps its place in the picture", low > 0.75f && high < 1.02f, $"{low:F2} to {high:F2} of the distance for its size");
         }
+        foreach (float r in new[] { 17f, 100, 7e5f })
+        {   // a fight: the framing of the opponent swings between 0.9 and 1.35, knock-downs ask for a close-up of a quarter
+            var a = new EyeArm(); float near = 0, far = 0; var last = new float[60]; for (int i = 0; i < 60 * 90; i++) { float t = i * dt; a.Step(r, 1, (t % 5 < 2.5f ? 1.35f : 0.9f) * (t % 13 < 1.5f ? 0.76f : 1), dt); a.Walls(1, dt, i == 0); if (i >= 60) { near = MathF.Max(near, 1 - a.Full / last[i % 60]); far = MathF.Max(far, a.Full / last[i % 60] - 1); } last[i % 60] = a.Full; }
+            Check($"arm: R {r}: a fight moves the eye as slowly as growth does", near < 0.035f && far < 0.035f, $"nearer {100 * near:F1} %, farther {100 * far:F1} % in a second");
+        }
         { var a = new EyeArm(); a.Step(5, 1, 1, dt); a.Walls(1, dt, true); int n = 0; while (a.Room > 0.6f && n < 600) { a.Step(5, 1, 1, dt); a.Walls(0.55f, dt); n++; } Check("arm: before a wall it is in at once", n < 20, $"{n} pictures"); }
         { var a = new EyeArm(); a.Step(5, 1, 1, dt); for (int i = 0; i < 90; i++) a.Step(5, 1.5f, 1, dt); Check("arm: the player's own zoom obeys", a.Arm > 1.45f * EyeArm.Frame(5), $"{a.Arm / EyeArm.Frame(5):F2} after 1.5 s"); }
     }

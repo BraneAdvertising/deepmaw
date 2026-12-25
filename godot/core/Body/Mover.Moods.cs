@@ -11,7 +11,7 @@ public sealed partial class Mover
     /// <summary>One blow: b the wind-up (0..1, gone at contact), g the blow itself (0 to 1 at contact, held, then let go). DEEPMAW rams with its skull from the side, FERROX punches straight like a piston, GORMAUL brings both fists down from above, SKRITCH rises and rakes down, one paw after the other. Fists go where the victim is.</summary>
     void Strike(Fighter f)
     {
-        if (!striking) { striking = true; strikeSide = f.Parts.ArmLeft(true) && (strikeSide < 0 || !f.Parts.ArmLeft(false)) ? 1 : -1; } float s = strikeSide, b = 0, g;
+        if (!striking) { striking = true; Strokes++; strikeSide = f.Parts.ArmLeft(true) && (strikeSide < 0 || !f.Parts.ArmLeft(false)) ? 1 : -1; } float s = strikeSide, b = 0, g;
         if (f.Phase == Phase.Reach) { g = Num.Smooth(f.Wind, f.Contact, f.T); b = Num.Smooth(0, 0.85f * f.Wind, f.T) * (1 - g); } else g = f.Phase == Phase.Hold ? 1 : 1 - Num.Smooth(0, 1, f.PhaseU);
         switch (Species)
         {

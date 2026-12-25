@@ -60,7 +60,8 @@ def step(heavy):
     return {('step', 'rx'): [(0.0, -17 * k), (0.055, 0.0), (0.20, 0.0), (0.33, 22), (0.44, 47 * k), (0.5, 58 * k), (0.60, 76 * k), (0.72, 44), (0.84, -4), (0.94, -19 * k)],
             ('step', 'ry'): [(0.0, -10), (0.08, 0.0), (0.42, 0.0), (0.53, 6), (0.64, 34), (0.78, 14), (0.92, -14)],
             ('step', 'px'): [(0.0, 0.0), (0.5, 0.0), (0.68, 0.07 if heavy else 0.03), (0.9, 0.01)],
-            ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.56, 0.30), (0.68, 1.0), (0.8, 0.86), (0.9, 0.50), (0.965, 0.14)],
+            # a small one's step is twice as long as its leg reaches: for a moment no foot stands. Then the one that leaves and the one that comes both skim the ground, and it does not hang over its shadow
+            ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.56, 0.30), (0.68, 1.0), (0.8, 0.86), (0.9, 0.50), (0.965, 0.14)] if heavy else [(0.0, 0.0), (0.5, 0.0), (0.59, 0.07), (0.65, 0.42), (0.72, 1.0), (0.79, 0.72), (0.86, 0.16), (0.92, 0.04), (1.0, 0.0)],
             ('step', 'pz'): [(0.0, 0.0), (0.5, 0.0), (0.58, 0.05), (0.67, 0.24), (0.76, 0.58), (0.86, 0.90), (0.94, 1.0), (1.0, 1.0)]}
 
 write('deepmaw', [('Heavy', calm(heavy(), 0.5, 0.65, 0.25), True), ('Light', calm(light(), 0.3, 0.35, 0.3), True), ('Start', calm(start(), 0.85, 0.8, 0.8), False), ('Stop', calm(stop(), 0.85, 0.8, 0.8), False), ('Turn', turn(), False), ('Swim', beat(7, 0.03, 2.2, 5, 0.018), True), ('Under', beat(10, 0.045, 1.6, 8, 0.02, 1.0), True), ('Duck', duck(17, 7, 6, 16), False), ('Rise', rise(17, 5, 9), False), ('Veer', veer(9, 3.5, 7, -2.0), False)], (0.75, 0.95, 0.7), [('StepHeavy', step(True)), ('StepLight', step(False))])
