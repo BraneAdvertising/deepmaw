@@ -14,6 +14,9 @@ public sealed partial class Mover
     const int Rows = 33; static readonly int Wide = 3 + 3 * ClipsDeepmaw.Bones.Length;
     int[] clipBone; readonly float[] clip = new float[3 + 3 * 24]; float clipOn, startAt = 9, stopAt = 9, turnAt, turnOn, turnSide = 1; bool clipWent;
 
+    /// <summary>The feet step by the clip.</summary>
+    bool steps => Clips && Species == Species.Deepmaw && Swim < 0.3f;
+
     static void Add(float[] to, short[] c, float t, float k, bool loop, float side = 1)
     {
         if (k == 0) return; t = loop ? t - MathF.Floor(t) : Math.Clamp(t, 0, 1); float at = t * (Rows - 1); int a = Math.Min((int)at, Rows - 2); float f = at - a; a *= Wide; int b = a + Wide;
@@ -29,10 +32,21 @@ public sealed partial class Mover
         bool go = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.01f && walking; if (fresh) clipWent = go; if (go && !clipWent) { startAt = 0; stopAt = 9; } if (!go && clipWent && walk > 0.4f) { stopAt = 0; startAt = 9; } clipWent = go;
         startAt += dt / (0.75f * slow); stopAt += dt / (0.95f * slow);
         bool turns = MathF.Abs(m.TurnNow) > 0.25f; if (turns) { float s = MathF.Sign(m.TurnNow); if (turnOn < 0.02f) { turnSide = s; turnAt = 0; } if (s != turnSide) turns = false; } turnAt += dt / (0.7f * slow); turnOn = Num.Damp(turnOn, turns ? Num.Smooth(0.2f, 0.7f, MathF.Abs(m.TurnNow)) : 0, (turns ? 7 : 9) / slow, dt);
-        float turn = phase; /* the left foot lands at 0 */ Add(clip, ClipsDeepmaw.Heavy, turn, clipOn * hv, true); Add(clip, ClipsDeepmaw.Light, turn, clipOn * (1 - hv), true);
+        float turn = phase + 0.012f * Drift(2 * phase, m.Id + 7) /* the left foot lands at 0 */, more = 1 + 0.16f * Drift(2 * phase, m.Id + 3); Add(clip, ClipsDeepmaw.Heavy, turn, clipOn * hv * more, true); Add(clip, ClipsDeepmaw.Light, turn, clipOn * (1 - hv) * more, true);
         if (startAt < 1) Add(clip, ClipsDeepmaw.Start, startAt, calm, false); if (stopAt < 1) Add(clip, ClipsDeepmaw.Stop, stopAt, calm, false); if (turnOn > 0.01f) Add(clip, ClipsDeepmaw.Turn, turnAt, calm * turnOn, false, turnSide);
         const float deg = MathF.PI / 18000; for (int i = 0; i < 3; i++) clip[i] *= 0.001f; for (int i = 3; i < Wide; i++) clip[i] *= deg;
     }
+
+    /// <summary>One foot's step from the clip: t 0 to 0.5 standing, 0.5 to 1 in the air. Side in R, height and way 0 to 1, heel and toes in radians.</summary>
+    static (float side, float height, float way, float heel, float toes) StepAt(float t, float heavy)
+    {
+        float at = Math.Clamp(t, 0, 1) * 64; int a = Math.Min((int)at, 63); float f = at - a; a *= 5; var h = ClipsDeepmaw.StepHeavy; var l = ClipsDeepmaw.StepLight;
+        float V(int i) { float x = h[a + i] + (h[a + 5 + i] - h[a + i]) * f, y = l[a + i] + (l[a + 5 + i] - l[a + i]) * f; return y + (x - y) * heavy; } const float deg = MathF.PI / 18000; return (V(0) * 0.001f, V(1) * 0.001f, V(2) * 0.001f, V(3) * deg, V(4) * deg);
+    }
+    /// <summary>-1 to 1 for the n-th step: from the rules' count of the steps alone, so that everybody in a match sees the same.</summary>
+    static float Chance(int n, int which) { uint x = (uint)(n * 374761393 + which * 668265263); x = (x ^ x >> 13) * 1274126177; return ((x ^ x >> 16) & 0xffff) / 32767.5f - 1; }
+    /// <summary>The same, passing gently from step to step.</summary>
+    static float Drift(float t, int which) { int n = (int)MathF.Floor(t); return Num.Lerp(Chance(n, which), Chance(n + 1, which), Num.Smooth(0, 1, t - n)); }
 
     /// <summary>The clip's turn of one bone (by its number in the clip).</summary>
     Quaternion ClipOf(int i) => Pose.Euler(clip[3 + 3 * i], clip[4 + 3 * i], clip[5 + 3 * i]);
