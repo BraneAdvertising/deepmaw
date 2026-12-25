@@ -101,7 +101,7 @@ public sealed partial class WorldSim
     }
 
     // ---------------------------------------------------------------- moments: what is heard and seen for an instant
-    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock || k is >= EventKind.Blow and <= EventKind.Fizzle || Theirs(k) || k == EventKind.Seize;
+    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock || k is >= EventKind.Blow and <= EventKind.Fizzle || Theirs(k) || k is EventKind.Seize or EventKind.Shake /* a tree that stands: only the host knew */;
     /// <summary>moments of the army and of the hunters of the sea: Actor is no monster</summary>
     private static bool Theirs(EventKind k) => k is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten;
     private void Moments(int from)
