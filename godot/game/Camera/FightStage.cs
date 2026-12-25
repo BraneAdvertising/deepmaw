@@ -40,11 +40,11 @@ public partial class FightStage : Node
             /* as the owner did: a gunship hovers close overhead, the player holds the ray and moves the mouse from the ground before the feet up to it, and past it into the sky */
             if (GetViewport().GetCamera3D() is not ChaseCamera cam) return; P.Powers.SetLevel(Power.Ray, 1); var me = b[P.Id]; me.Heat = 1; me.HeatLock = 0; var army = w.Match.Army; float R = P.R; if (gun == null && army != null) foreach (var u in army.Units) if (!u.Live) { gun = u; break; } if (gun != null && !gun.Live && t < 5) { gun.Live = true; gun.Kind = Unit.Gunship; gun.Falling = -1; }
             if (gun is { Live: true, Falling: < 0 }) { gun.X = gun.PrevX = P.X + 1.2f * R; gun.Z = gun.PrevZ = P.Z + 3.2f * R; gun.Y = gun.PrevY = P.Y + 6.5f * R; } float up = MathF.Atan2(6.5f - 1.7f, 2.6f), u1 = Num.Clamp01((t - 2) / 4), want = Num.Lerp(-0.75f, up, Num.Smooth(0, 1, u1)), turn = 0.45f * Num.Smooth(0.2f, 1, u1);
-            if (t > 7) { want = 1.4f; turn = 0.45f + 0.8f * MathF.Sin(2 * (t - 7)); } cam.Yaw = turn; cam.Pitch = Aim(cam, -want); P.In.Breath = t > 1.2f; P.In.AimYaw = cam.Yaw; P.In.AimPitch = -cam.Pitch; return;
+            if (t > 7) { want = 1.4f; turn = 0.45f + 0.8f * MathF.Sin(2 * (t - 7)); } cam.Yaw = turn; cam.Pitch = Math.Clamp(-want, -1.35f, 1.35f); P.In.Breath = t > 1.2f; P.In.AimYaw = cam.Yaw; P.In.AimPitch = -cam.Pitch; AimRing.Point(cam, ref P.In); return;
         }
         P.GuardYaw = MathF.Atan2(dx, dz); if (MathF.Sqrt(dx * dx + dz * dz) < 0.95f * Tuning.Reach(P.R, o.R) && t > (scene == "end" ? 2.5f : 3) && t - last > (scene == "end" ? 1.2f : 3.5f)) { P.In.Bite = true; last = t; }
     }
-    Vehicle gun; static float Aim(ChaseCamera c, float pitch) => Math.Clamp(pitch, -0.25f, 1.35f);
+    Vehicle gun;
     static int round; float ended = -1, tell;
     /// <summary>Two real duels one after the other, without pictures: is time itself again in the second? (--headless)</summary>
     void Twice()

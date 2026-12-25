@@ -188,11 +188,14 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
     int boxed = -1; float x0, x1, z0, z1, top;
     /// <summary>Which part of the way from a to a + d lies between lo and hi.</summary>
     static void Cut(float a, float d, float lo, float hi, ref double u0, ref double u1) { if (MathF.Abs(d) < 1e-6f) { if (a < lo || a > hi) u1 = -1; return; } double p = ((double)lo - a) / d, q = ((double)hi - a) / d; if (p > q) (p, q) = (q, p); u0 = Math.Max(u0, p); u1 = Math.Min(u1, q); }
+    void Box() { if (boxed != Here) { boxed = Here; x0 = z0 = 1e9f; x1 = z1 = top = -1e9f; for (int i = 0; i < boxed; i++) { var b = Buildings[i]; x0 = MathF.Min(x0, b.X - b.W / 2); x1 = MathF.Max(x1, b.X + b.W / 2); z0 = MathF.Min(z0, b.Z - b.D / 2); z1 = MathF.Max(z1, b.Z + b.D / 2); top = MathF.Max(top, b.Y + b.H); } } }
+    /// <summary>The stretch of a line on which a house can stand. False: none can.</summary>
+    public bool Along(float x, float y, float z, float dx, float dy, float dz, float max, out float from, out float to) { Box(); double u0 = 0, u1 = max; Cut(x, dx, x0 - 1, x1 + 1, ref u0, ref u1); Cut(z, dz, z0 - 1, z1 + 1, ref u0, ref u1); Cut(y, dy, -1e9f, top + 1, ref u0, ref u1); from = (float)u0; to = (float)u1; return u0 <= u1 && World?.Isles is not { HomeThere: false }; }
     public bool Blocks(float ax, float ay, float az, float bx, float by, float bz)
     {
         float dx = bx - ax, dy = by - ay, dz = bz - az, l = MathF.Sqrt(dx * dx + dz * dz); int n = Math.Max(1, (int)(l / 3));
         /* only where houses can stand: a giant is tens of kilometres away, and a point every 3 m on the whole way cost up to 190 ms a step */
-        if (n > 700 && World?.Isles is { HomeThere: false }) return false; if (boxed != Here) { boxed = Here; x0 = z0 = 1e9f; x1 = z1 = top = -1e9f; for (int i = 0; i < boxed; i++) { var b = Buildings[i]; x0 = MathF.Min(x0, b.X - b.W / 2); x1 = MathF.Max(x1, b.X + b.W / 2); z0 = MathF.Min(z0, b.Z - b.D / 2); z1 = MathF.Max(z1, b.Z + b.D / 2); top = MathF.Max(top, b.Y + b.H); } }
+        if (n > 700 && World?.Isles is { HomeThere: false }) return false; Box();
         double u0 = 0, u1 = 1; Cut(ax, dx, x0 - 1, x1 + 1, ref u0, ref u1); Cut(az, dz, z0 - 1, z1 + 1, ref u0, ref u1); Cut(ay, dy, -1e9f, top + 1, ref u0, ref u1); if (u0 > u1) return false;
         for (int i = Math.Max(1, (int)(u0 * n) - 1), e = Math.Min(n, (int)(u1 * n) + 3); i < e; i++) { float u = i / (float)n; if (Solid(ax + dx * u, ay + dy * u, az + dz * u)) return true; } return false;
     }

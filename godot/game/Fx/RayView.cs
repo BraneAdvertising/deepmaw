@@ -9,7 +9,7 @@ public partial class RayView : Node3D
 {
     static Texture2D noise; ShaderMaterial mat; MeshInstance3D part; OmniLight3D near, far; float on, t; public bool Shown => on > 0.01f;
     /// <summary>Set every frame by the one who breathes; without it the ray dies away within a tenth of a second.</summary>
-    public bool Wanted; Vector3 from, dir = Vector3.Forward; float length = 1, radius = 1; int lev = 1, kind; Color hue = new(0.4f, 0.95f, 1);
+    public bool Wanted; /* metres of full light; it dies away over the next three such lengths */ public float Reach = 1e6f; Vector3 from, dir = Vector3.Forward; float length = 1, radius = 1; int lev = 1, kind; Color hue = new(0.4f, 0.95f, 1);
 
     public override void _Ready()
     {
@@ -22,7 +22,7 @@ public partial class RayView : Node3D
     public void Draw(float dt)
     {
         t = (t + dt) % 600; on = Num.Damp(on, Wanted ? 1 : 0, Wanted ? 30 : 22, dt); bool show = on > 0.01f; Wanted = false; part.Visible = near.Visible = far.Visible = show; if (!show) return;
-        var b = Basis.LookingAt(dir, MathF.Abs(dir.Y) > 0.97f ? Vector3.Right : Vector3.Up); float w = radius * (0.25f + 0.75f * on), l = length + 1.2f * w; part.Transform = new Transform3D(b * Basis.FromScale(new Vector3(w, w, l)), from + dir * 0.5f * l); mat.SetShaderParameter(Names.Of("origin"), from); mat.SetShaderParameter(Names.Of("len"), l); mat.SetShaderParameter(Names.Of("width"), w); mat.SetShaderParameter(Names.Of("t"), t); mat.SetShaderParameter(Names.Of("power"), on * (0.94f + 0.06f * MathF.Sin(t * 71))); mat.SetShaderParameter(Names.Of("level"), (float)lev); mat.SetShaderParameter(Names.Of("colour"), hue); mat.SetShaderParameter(Names.Of("kind"), kind);
+        var b = Basis.LookingAt(dir, MathF.Abs(dir.Y) > 0.9999f ? Vector3.Right : Vector3.Up); float w = radius * (0.25f + 0.75f * on), l = length + 1.2f * w; part.Transform = new Transform3D(b * Basis.FromScale(new Vector3(w, w, l)), from + dir * 0.5f * l); mat.SetShaderParameter(Names.Of("origin"), from); mat.SetShaderParameter(Names.Of("len"), l); mat.SetShaderParameter(Names.Of("reach"), Reach); mat.SetShaderParameter(Names.Of("width"), w); mat.SetShaderParameter(Names.Of("t"), t); mat.SetShaderParameter(Names.Of("power"), on * (0.94f + 0.06f * MathF.Sin(t * 71))); mat.SetShaderParameter(Names.Of("level"), (float)lev); mat.SetShaderParameter(Names.Of("colour"), hue); mat.SetShaderParameter(Names.Of("kind"), kind);
         float e = 3.2f * on * (0.9f + 0.1f * MathF.Sin(t * 53)); near.Position = from + dir * 1.5f * w; near.OmniRange = 12 * w; near.LightColor = hue; near.LightEnergy = Fx.Energy(e, near.OmniRange, 1.4f); far.Position = from + dir * MathF.Max(0, length - 1.6f * w); far.OmniRange = 16 * w; far.LightColor = hue.Lerp(new Color(1, 0.8f, 0.6f), 0.35f); far.LightEnergy = Fx.Energy(1.3f * e, far.OmniRange, 1.4f);
     }
 }
