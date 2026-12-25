@@ -164,10 +164,10 @@ public partial class SoundView
         }
     }
     Monster Who(int id) => id >= 0 && id < world.Monsters.Count ? world.Monsters[id] : null;
-    FoodKind Food(int i) => (uint)i < (uint)world.Food.Count ? (FoodKind)world.Food.Kind[i] : FoodKind.Tree;
+    FoodKind Food(int i) => (uint)i < (uint)world.Food.Count ? (FoodKind)world.Food.Kind[i] : world.Furniture is { } f && f.Of(i) is >= 0 and var t ? Furniture.Stuff(f.All[t].What) : FoodKind.Tree;
     void Eaten(in SimEvent e, Vector3 at, float r)
     {
-        int kind = (uint)e.Target < (uint)world.Food.Count ? world.Food.Kind[e.Target] : 3; if (Orbs(e.Target, at, e.Size, r, e.Actor == hero?.Id)) return; if (Boat(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } it ? eat[(int)it.Species] : gulp, at, r, 0.9f); return; } if (Chews(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } eats ? eat[(int)eats.Species] : gulp, at, r, 0.8f); return; } var k = Food(e.Target); if ((Core.Story.Shore.TribeOf(kind) & Core.Story.Tribe.Person) != 0) k = FoodKind.Person; bool big = e.Size > 0.35f * r; float v = Math.Clamp(e.Size / (1.25f * r), 0.3f, 1);
+        int kind = (int)Food(e.Target); if (Orbs(e.Target, at, e.Size, r, e.Actor == hero?.Id)) return; if (Boat(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } it ? eat[(int)it.Species] : gulp, at, r, 0.9f); return; } if (Chews(kind, at, e.Size, r)) { if (e.Size > 0.35f * r) Play(Who(e.Actor) is { } eats ? eat[(int)eats.Species] : gulp, at, r, 0.8f); return; } var k = Food(e.Target); if ((Core.Story.Shore.TribeOf(kind) & Core.Story.Tribe.Person) != 0) k = FoodKind.Person; bool big = e.Size > 0.35f * r; float v = Math.Clamp(e.Size / (1.25f * r), 0.3f, 1);
         if (k is FoodKind.Car or FoodKind.Truck) { Play(metal, at, r, big ? 0.9f : 0.4f); if (big) Play(crash, at, r, 0.6f); } else if (k == FoodKind.Lamp) { Play(lamp, at, r, r < 14 ? 1 : 0.6f); return; } else if (k == FoodKind.Debris) Play(scoop, at, r, big ? v : 0.45f); else if (big || r < 14) Play(crunch, at, r, big ? v : r < 2.5f ? 0.5f : 0.35f);
         if (big) Play(Who(e.Actor) is { } who ? eat[(int)who.Species] : gulp, at, r, 0.9f); if (e.Size > 0.5f && r > 1 && k is FoodKind.Person or FoodKind.Animal) Play(bones, at, r, 0.7f); if (e.Size > MathF.Max(60, 0.7f * r)) { Play(collapse, at, e.Size, 1); Play(quake, at, r, 0.8f); }
     }

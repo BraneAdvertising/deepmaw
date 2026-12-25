@@ -108,7 +108,7 @@ public sealed partial class WorldSim : INetSim
     /// <summary>What lies under the bodies as they are shown: benches and bins go when the host says so, at its step in the picture; lumps of rubble are flat where somebody heavy stands: that needs no word.</summary>
     private void Trodden(int view)
     {
-        for (; _thrownAt < _thrown.Count && _thrown[_thrownAt].A <= view; _thrownAt++) World.Furniture?.Hear(World, _thrown[_thrownAt].B, _thrown[_thrownAt].C, _thrown[_thrownAt].A * World.Dt);
+        for (; _thrownAt < _thrown.Count && _thrown[_thrownAt].A <= view; _thrownAt++) World.Furniture?.Hear(World, _thrown[_thrownAt].B, _thrown[_thrownAt].C, _thrown[_thrownAt].A * World.Dt); World.Furniture?.Lands(World);
         if (World.Breaking is { Lying.Count: > 0 } b) foreach (Monster m in World.Monsters) if (m.Alive) { float x = m.X, z = m.Z; b.Push(ref x, ref z, 0.5f * m.R, m.Y + 0.35f * Growth.Small(m.R), m.Y + Growth.ModelHeight * m.R); }
     }
     public void Show(GuestSession g)
