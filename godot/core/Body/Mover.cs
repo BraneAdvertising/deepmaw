@@ -99,6 +99,7 @@ public sealed partial class Mover
             if (f.Down)
             {
                 if (Rolls) f.At.Y = Height(ground, f.At.X, f.At.Z, r); f.Since += dt;
+                if (brakes > 0.5f && !four && heft < 0.3f && short1[i] > 0.004f && f.Roll > 1 && Feet[i ^ 1].Air > 0.4f) { inAir++; Lift(ref f, 0.35f * brisk); short1[i] = 0; continue; }   /* a small one stops out of a long step: this leg is stretched on the tip of its toes and the other foot is nearly down: it lets go instead of being dragged */
                 if (short1[i] > Num.Lerp(0.05f, 0.03f, heft) && f.Since > (four && heft > 0.3f ? 0.4f * brisk : 0.06f) && upset > 0 && walking && brakes < 0.5f && !(Feet[i ^ 1].Down && Feet[i ^ 1].Since > f.Since) /* of two that stand the one that has stood longer */ && (heft < 0.3f || (four ? inAir < (gallop > 0.3f ? 3 : 2) : Feet[i ^ 1].Down && Feet[i ^ 1].Since > 0.03f * brisk))) { inAir++; Lift(ref f, 0.3f * brisk); short1[i] = 0; continue; }   /* its leg cannot reach it any more (a sharp turn, a change of gait): it steps, whatever the clock says, instead of being dragged */ float dx = home.X - f.At.X, dz = home.Z - f.At.Z, off = MathF.Sqrt(dx * dx + dz * dz) / r + 0.5f * MathF.Abs(Num.AngDiff(f.Yaw, Yaw));
                 if (walking)
                 {
