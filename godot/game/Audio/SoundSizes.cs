@@ -15,7 +15,7 @@ public partial class SoundSizes : Node3D
     }
     public override void _Process(double dt)
     {
-        t = Engine.GetProcessFrames() / 30f; /* films: 30 pictures a second, counted from the first */ if (t < 2 + every * (at + 1)) return; at++; if (at >= cues.Length) { QuitGuard.Now(GetTree()); return; }
+        t = Engine.GetProcessFrames() / 30f; /* films: 30 pictures a second, counted from the first */ if (t < 2 + every * (at + 1)) return; GD.Print("PLAYING " + sound.Now_()); at++; if (at >= cues.Length) { QuitGuard.Now(GetTree()); return; }
         var p = cues[at].Split('@'); float r = hero.R, away = Main.ArgF("away", 1) * 5 * r * 0.95f; GD.Print(FormattableString.Invariant($"MARK {cues[at]} {t:F3} {sound.PlayNamed(p[0], new Vector3(hero.X, hero.Y, hero.Z - away), p.Length > 1 ? float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) : r)}"));
     }
 }

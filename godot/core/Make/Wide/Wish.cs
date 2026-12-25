@@ -5,20 +5,20 @@ namespace Making;
 
 /// <summary>What an adjective asks of a thing, whatever its recipe: another size, material, colour, light. It is applied to the finished parts, so every recipe understands it without a word about it.</summary>
 /// <param name="Stretch">along x, y and z, beside Size</param> <param name="Stuff">material of all that is not a tyre, a lamp or a window</param> <param name="Glow">0 to 1</param> <param name="Rust">0 to 1: iron and steel go brown</param>
-public sealed record Wish(float Size = 1, V? Stretch = null, string Stuff = null, uint? Colour = null, float Glow = 0, float Rust = 0)
+public sealed record Wish(float Size = 1, V? Stretch = null, string Stuff = null, uint? Colour = null, float Glow = 0, float Rust = 0, /* for what lives: "stripes", "spots" */ string Pattern = null, bool Wings = false, bool Wheels = false, bool Angry = false)
 {
     /// <summary>Sheets of these are at least so thick (metres), whatever the first material allowed.</summary>
     static float Least(string s) => s switch { "wood" or "plank" => 0.012f, "stone" or "marble" or "concrete" or "brick" => 0.03f, "glass" or "ice" or "clay" or "china" => 0.006f, "gold" or "silver" or "copper" or "brass" or "bronze" => 0.002f, _ => 0.002f };
-    static bool Keeps(string s) => s is "rubber" or "light" or "glass" or "water";
+    static bool Keeps(string s) => s is "rubber" or "light" or "glass" or "water" or "eye";
     internal void Grant(Bench b)
     {
         var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b);
         if (Stuff != null)
         {
-            var s = Stuffs.Of(Stuff); bool all = Keeps(parts[Largest(parts)].Stuff.Name); foreach (var p in parts) { if (!all && Keeps(p.Stuff.Name) || p.Stuff.Name == "light") continue; float k = s.Strong / MathF.Max(1, p.Stuff.Strong); p.Joint = p.Joint with { Strength = p.Joint.Strength * k }; bool own = p.Colour == main; p.Stuff = s; if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, Least(Stuff)); if (Stuff is "glass" or "ice") p.Clear = true; if (Stuff is "plastic" or "cloth") continue; /* these come in every colour: each part keeps its own */ p.Colour = b.Worn(s.Colour, s); if (!own) p.Colour = Shade(p.Colour, 0.86f); if (p.Shape is Blob q) q.Plain = true; }
+            var s = Stuffs.Of(Stuff); bool all = Keeps(parts[Largest(parts)].Stuff.Name); foreach (var p in parts) { if (!all && Keeps(p.Stuff.Name) || p.Stuff.Name == "light") continue; float k = s.Strong / MathF.Max(1, p.Stuff.Strong); p.Joint = p.Joint with { Strength = p.Joint.Strength * k }; bool own = p.Colour == main; p.Stuff = s; if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, Least(Stuff)); if (Stuff is "glass" or "ice") p.Clear = true; if (Stuff is "plastic" or "cloth") continue; /* these come in every colour: each part keeps its own */ p.Colour = b.Worn(s.Colour, s); if (!own) p.Colour = Shade(p.Colour, 0.86f); if (p.Shape is Blob q) q.Plain = true; if (p.Shape is Life.Flesh.Cut g) g.Of.Coat = null; }
             if (Stuff is not ("plastic" or "cloth")) main = b.Worn(s.Colour, s);
         }
-        if (Colour is { } c) foreach (var p in parts) { if (!Kin(p.Colour, main) || p.Stuff.Name is "light" or "glass" && p.Colour != main) continue; if (p.Stuff.Name == "wood") p.Stuff = Stuffs.Of("plank"); p.Colour = Moved(b.Worn(c, p.Stuff), p.Colour, main); }
+        var dyed = new HashSet<Life.Flesh>(); if (Colour is { } c) foreach (var p in parts) { if (p.Shape is Life.Flesh.Cut { Of: { Coat: { } k } f }) { if (!dyed.Add(f)) continue; uint d = b.Worn(c, p.Stuff); f.Coat = k with { Back = d, Second = Kin(k.Second, k.Back) ? Moved(d, k.Second, k.Back) : k.Second, /* a shade of the coat goes along, a cow's spots stay */ Belly = Mix(d, 0xffffff, 0.25f), Ends = Mix(d, k.Ends, 0.5f) }; continue; } if (!Kin(p.Colour, main) || p.Stuff.Name is "light" or "glass" && p.Colour != main) continue; if (p.Stuff.Name == "wood") p.Stuff = Stuffs.Of("plank"); p.Colour = Moved(b.Worn(c, p.Stuff), p.Colour, main); }
         if (Rust > 0) foreach (var p in parts) if (p.Stuff.Name is "steel" or "iron" or "zinc" or "paint") p.Colour = Mix(p.Colour, 0x7a3b1c, Rust * (p.Stuff.Name == "paint" ? 0.6f : 0.9f));
         if (Glow > 0) foreach (var p in parts) if (Kin(p.Colour, Colour is { } d ? b.Worn(d, p.Stuff) : main) || p.Stuff.Name == "light") { p.Glow = Glow; b.Thing.Use |= Use.Lights; }
         V way = Stretch ?? new V(1, 1, 1), all3 = way * Size; if (all3 == new V(1, 1, 1)) return;

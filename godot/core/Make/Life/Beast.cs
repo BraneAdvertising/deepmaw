@@ -31,9 +31,17 @@ public sealed class Beast
     public float Length { get; internal set; } public float Span { get; internal set; }
     // ---- how it moves, all shares of its own measures
     /// <summary>Can it leave the ground: a trot and a gallop beside the walk. An elephant never does.</summary>
-    public bool Runs = true; /* fore and hind leg of one side together: 0 the common walk, 1 a pace */ public float Pace; public float Nod = 0.06f, Waddle, Wave = 0.1f, Flex = 0.05f, Lift = 0.1f, FoldMost = 1.2f; public int Pairs;
+    public bool Runs = true; /* fore and hind leg of one side together: 0 the common walk, 1 a pace */ public float Pace; public float Nod = 0.06f, Waddle, Wave = 0.1f, Flex = 0.05f, Lift = 0.1f, FoldMost = 1.2f; public int Pairs; /* a fish beats its tail to the sides, a whale up and down */ public bool Sideways; public float Lighter = 1; /* its weight in flesh as a share of what it weighs: one of gold still moves like its kind */ public float Mass => Thing.Weight * Lighter; /* of a bird: how steeply its body stands, and how far its wing lies out when folded */ public float Lean, Flank; public bool Angry; /* holds its head low and lashes its tail */
     public V Gape; /* the way the jaw turns about */
+    /// <summary>It stands on a board with wheels: the parts that turn, and how large they are.</summary>
+    public readonly List<int> Wheels = new(); public float Wheel;
     public Beast(string name) => Name = name;
+    /// <summary>After its parts were stretched: the bones follow, and with them the gait.</summary>
+    internal void Stretch(V k)
+    {
+        if (k == new V(1, 1, 1)) return; for (int i = 0; i < Joint.Count; i++) { Joint[i] = Joint[i] * k; Out[i] = (Out[i] * new V(1 / k.X, 1 / k.Y, 1 / k.Z)).Unit; Soft[i] *= MathF.Min(k.X, MathF.Min(k.Y, k.Z)); }
+        foreach (var l in Legs) for (int i = 0; i < 5; i++) l.At[i] = l.At[i] * k; foreach (var l in Legs) if (l.Sprawl) l.Across = V.Cross(l.At[3] - l.At[0], V.Up).Unit; Hip *= k.Y; Middle *= k.Y; Length *= k.Z; Span *= k.X; Wheel *= k.Y;
+    }
 
     /// <summary>For each point of a mesh of this animal at rest: a second bone that moves it, and how much (the first moves the rest).</summary>
     public (byte Other, float Share)[] Bind(Mesh m)
@@ -57,10 +65,10 @@ public sealed class Beast
 public sealed class Body
 {
     public readonly Bench B; public readonly Beast Beast; public Coat Coat; readonly string stuff; /* how large, and how stout, this one is among its kind */ public float K = 1, Fat = 1; /* metres by which the middle of a swimmer lies over the ground it is put on */ public float Up; public Dice Dice => B.Dice;
-    public Body(Bench b, string name, string stuff, Coat coat, Way way) { B = b; Coat = coat; this.stuff = stuff; Beast = new Beast(name) { Thing = b.Thing, Way = way, Coat = coat }; }
+    public Body(Bench b, string name, string stuff, Coat coat, Way way) { B = b; Coat = coat; this.stuff = stuff; Beast = new Beast(name) { Thing = b.Thing, Way = way, Coat = coat }; b.Thing.Alive = Beast; }
     int Add(string name, string stuff, Shape s, int parent, V at, V way, float soft, Role role, uint? colour = null, float joint = 0)
     {
-        if (parent >= 0) B.On(B.Thing.Parts[parent]); var p = B.Put(name, stuff, s, Pose.Origin, colour, Hold.Fast /* grown together: the Mover bends it, no hinge does */, joint); if (p.Parent >= 0) p.Joint = p.Joint with { At = at, Axis = V.Right }; Beast.Joint.Add(at); Beast.Out.Add(way); Beast.Soft.Add(soft); Beast.Roles.Add(role); return B.Thing.Parts.Count - 1;
+        if (parent >= 0) B.On(B.Thing.Parts[parent]); var p = B.Put(name, stuff, s, Pose.Origin, colour ?? Coat.Back, Hold.Fast /* grown together: the Mover bends it, no hinge does */, joint); if (p.Parent >= 0) p.Joint = p.Joint with { At = at, Axis = V.Right }; Beast.Joint.Add(at); Beast.Out.Add(way); Beast.Soft.Add(soft); Beast.Roles.Add(role); return B.Thing.Parts.Count - 1;
     }
     public V P(float x, float y, float z) => new(x * K, (y + Up) * K, z * K);
     /// <summary>Slices from numbers: z and y of the upper edge, z and y of the lower one, half the width.</summary>
@@ -76,13 +84,13 @@ public sealed class Body
         One(root, parent); for (int i = root + 1; i < n; i++) One(i, bones[i - 1]); for (int i = root - 1; i >= 0; i--) One(i, bones[i + 1]); if (n > 1 || role == Role.Neck) Beast.Rows.Add(new Row { Name = name, Bones = bones, Role = role, Side = MathF.Sign(rings[^1].Middle.X) }); return (f, bones);
     }
     /// <summary>A pair of legs, drawn as an outline from the side: y, z of the front, z of the back, half the width, and how far out from the middle line. at: for the four upper joints the slice and where in it (0 back, 1 front) the bone runs.</summary>
-    public void Legs(string name, int parent, float[] n, (int Slice, float To)[] at, float fold, int pair, float off, float ends = 1, int sides = 12, uint? hoof = null, int hoofFrom = 0)
+    public void Legs(string name, int parent, float[] n, (int Slice, float To)[] at, float fold, int pair, float off, float ends = 1, int sides = 12, uint? hoof = null, int hoofFrom = 0, Coat? coat = null)
     {
         for (int s = 1; s >= -1; s -= 2)
         {
             var r = new Ring[n.Length / 5]; for (int i = 0; i < r.Length; i++) { float y = n[i * 5] * K, a = n[i * 5 + 1] * K, b = n[i * 5 + 2] * K, x = n[i * 5 + 4] * s * K; r[i] = new(new V(x, y, a), new V(x, y, b), n[i * 5 + 3] * K); }
             var place = new V[5]; for (int i = 0; i < 4; i++) place[i] = r[at[i].Slice].Mid(at[i].To); place[4] = r[^1].Mid(0.45f) with { Y = 0 }; string which = (s > 0 ? "left " : "right ") + name;
-            Limb(which, parent, r, new V(s, 0, 0), place, new[] { at[1].Slice, at[2].Slice, at[3].Slice }, V.Right, fold, pair, s, (off + (s > 0 ? 0.5f : 0)) % 1, false, ends, sides, hoof, hoofFrom);
+            Limb(which, parent, r, new V(s, 0, 0), place, new[] { at[1].Slice, at[2].Slice, at[3].Slice }, V.Right, fold, pair, s, (off + (s > 0 ? 0.5f : 0)) % 1, false, ends, sides, hoof, hoofFrom, coat);
         }
     }
     /// <summary>One leg along a line of places, round in section.</summary>
@@ -92,11 +100,18 @@ public sealed class Body
         p[^1].Item1 += new V(0, p[^1].Item2, 0); var rings = new Ring[p.Length]; for (int i = 0; i < p.Length; i++) { V d = (p[Math.Min(p.Length - 1, i + 1)].Item1 - p[Math.Max(0, i - 1)].Item1).Unit, u = V.Cross(d, across).Unit; rings[i] = new(p[i].Item1 + u * p[i].Item2, p[i].Item1 - u * p[i].Item3, p[i].Item4); }
         Limb(name, parent, rings, across, place, cuts, across, 1, pair, side, off, true, ends, sides, null, 0);
     }
-    void Limb(string which, int parent, Ring[] r, V side, V[] place, int[] cuts, V across, float fold, int pair, float s, float off, bool sprawl, float ends, int sides, uint? hoof, int hoofFrom)
+    void Limb(string which, int parent, Ring[] r, V side, V[] place, int[] cuts, V across, float fold, int pair, float s, float off, bool sprawl, float ends, int sides, uint? hoof, int hoofFrom, Coat? coat = null)
     {
         /* the top of a leg dips under the skin of the body instead of ending on it */ { V m = r[0].Middle; r[0] = new(V.Mix(m, r[0].A, 0.7f), V.Mix(m, r[0].B, 0.7f), r[0].Wide * 0.35f); }
-        var f = new Flesh(r, side, sides, 2) { End0 = 0, End1 = ends, Coat = Coat }; string[] piece = { " thigh", " shin", " shank", " foot" }; var b = new int[4]; int from = 0; for (int i = 0; i < 4; i++) { int to = i == 3 ? r.Length - 1 : cuts[i]; bool last = i == 3 && hoof != null; float soft = i == 0 ? 0 : 0.5f * MathF.Min((place[i + 1] - place[i]).Length, (place[i] - place[i - 1]).Length); int hf = last ? hoofFrom : to; b[i] = Add(which + piece[i], stuff, f.Piece(from, hf), i == 0 ? parent : b[i - 1], place[i], i == 0 ? (place[1] - place[0]).Unit : f.Way(from), soft, i == 3 ? Role.StandsOn : Role.Steps); if (last) Add(which + " hoof", "horn", new Flesh(r, side, sides, 2).Piece(hf, to), b[3], place[3], V.Up, 0, Role.StandsOn, hoof); from = to; }
+        var f = new Flesh(r, side, sides, 2) { End0 = 0, End1 = ends, Coat = coat ?? Coat }; string[] piece = { " thigh", " shin", " shank", " foot" }; var b = new int[4]; int from = 0; for (int i = 0; i < 4; i++) { int to = i == 3 ? r.Length - 1 : cuts[i]; bool last = i == 3 && hoof != null; float soft = i == 0 ? 0 : 0.5f * MathF.Min((place[i + 1] - place[i]).Length, (place[i] - place[i - 1]).Length); int hf = last ? hoofFrom : to; b[i] = Add(which + piece[i], stuff, f.Piece(from, hf), i == 0 ? parent : b[i - 1], place[i], i == 0 ? (place[1] - place[0]).Unit : f.Way(from), soft, i == 3 ? Role.StandsOn : Role.Steps); if (last) Add(which + " hoof", "horn", new Flesh(r, side, sides, 2).Piece(hf, to), b[3], place[3], V.Up, 0, Role.StandsOn, hoof); from = to; }
         Beast.Legs.Add(new Leg { Bones = b, At = place, Across = across, Side = s, Pair = pair, Off = off, Fold = fold, Sprawl = sprawl });
+    }
+    /// <summary>A board on four wheels under all of it, as toys have them. High: how far the feet stand over the ground (in the numbers of the card).</summary>
+    public void Board(int on, float half, float wide, float high, float rests)
+    {
+        float r = high * 0.42f * K, thick = high * 0.3f * K; var p = B.Thing.Parts; B.On(p[on]); void Known(V at, Role role) { while (Beast.Joint.Count < p.Count) { Beast.Joint.Add(at); Beast.Out.Add(V.Up); Beast.Soft.Add(0); Beast.Roles.Add(role); } }
+        V foot = P(0, -rests, 0), top = foot + new V(0, -thick / 2, 0); int board = p.Count; B.Box("board", "plank", new V(2 * wide * K, thick, 2 * half * K), top, 0.1f * thick, 0xb23a2a); Known(foot, Role.Covers);
+        foreach (float x in new[] { 1f, -1f }) foreach (float z in new[] { 1f, -1f }) { B.On(p[board]); V at = new(x * (wide * K + 0.3f * r), r, z * (half * K - 1.2f * r)); int first = p.Count; B.Wheel("wheel", at, r, 0.5f * r, 0xd8b030); Known(at, Role.None); Beast.Wheels.Add(first); Beast.Wheels.Add(first + 1); } Beast.Wheel = r;
     }
     /// <summary>A stiff part on a bone.</summary>
     public int Fix(string name, string of, Shape shape, int on, V at, Role role, uint? colour = null) => Add(name, of, shape, on, at, V.Up, 0, role, colour);
@@ -106,7 +121,7 @@ public sealed class Body
         var p = new (V, float, float, float)[line.Length]; for (int i = 0; i < p.Length; i++) { float t = i / (float)(p.Length - 1), r = most < 0 ? r0 + (r1 - r0) * t : (r0 + (r1 - r0) * t) + most * 4 * t * (1 - t); p[i] = (line[i], r * flat, r * flat, r); } V d = line[^1] - line[0], u = up ?? (MathF.Abs(d.Unit.Y) > 0.8f ? V.Ahead : V.Up); return Fix(name, of, new Flesh(Tube(u, p), V.Cross(u, d).Unit, 8, 2) { Coat = colour == null ? Coat : null }.Piece(0, p.Length - 1), on, line[0], role, colour);
     }
     /// <summary>A pair of eyes in the skin of a head: s along, a round from the top.</summary>
-    public void Eyes(Flesh f, int on, float s, float a, float r, uint colour = 0x120d0a, float deep = 0.35f) { for (int k = 1; k >= -1; k -= 2) { V p = f.At(s, a), n = f.Normal(s, a); if (k * p.X < 0) { p = p with { X = -p.X }; n = n with { X = -n.X }; } var ball = new (float, float)[7]; for (int i = 0; i < 7; i++) ball[i] = (r * MathF.Sin(i * MathF.PI / 6), -r * MathF.Cos(i * MathF.PI / 6)); ball[0].Item1 = ball[6].Item1 = 0; B.On(B.Thing.Parts[on]); V at = p - n * (r * deep); B.Put(k > 0 ? "left eye" : "right eye", "eye", new Turned(ball, 10), Pose.To(at), colour); Beast.Joint.Add(at); Beast.Out.Add(V.Up); Beast.Soft.Add(0); Beast.Roles.Add(Role.Sees); } }
+    public void Eyes(Flesh f, int on, float s, float a, float r, uint colour = 0x120d0a, float deep = 0.35f) { for (int k = 1; k >= -1; k -= 2) { V p = f.At(s, a), n = f.Normal(s, a); if (k * p.X < 0) { p = p with { X = -p.X }; n = n with { X = -n.X }; } var ball = new (float, float)[7]; for (int i = 0; i < 7; i++) ball[i] = (r * MathF.Sin(i * MathF.PI / 6), -r * MathF.Cos(i * MathF.PI / 6)); ball[0].Item1 = ball[6].Item1 = 0; B.On(B.Thing.Parts[on]); V at = p - n * (r * deep); B.Put(k > 0 ? "left eye" : "right eye", "eye", new Turned(ball, 10), Pose.To(at), colour); Beast.Joint.Add(at); Beast.Out.Add(V.Up); Beast.Soft.Add(0); Beast.Roles.Add(Role.Sees); V glint = at + (n * 0.8f + new V(0.15f * k, 0.55f, 0.35f)).Unit * (r * 0.86f); float q = r * 0.27f; Fix("glint", "eye", new Turned(new[] { (0f, -q), (0.87f * q, -0.5f * q), (0.87f * q, 0.5f * q), (0f, q) }, 6), B.Thing.Parts.Count - 1, glint, Role.None, 0xf4f4f0); B.Thing.Parts[^1].Pose = Pose.To(glint); } }
     public Beast Done(int root)
     {
         var parts = B.Thing.Parts; V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; foreach (var p in parts) { lo = V.Least(lo, p.Pose.At + p.Middle - p.Half); hi = V.Most(hi, p.Pose.At + p.Middle + p.Half); } for (int i = 0; i < parts.Count; i++) parts[i].Detail = Beast.Soft[i] == 0 && i != root && (Beast.Roles[i] & Role.Steps) == 0 && parts[i].Half.Length < 0.035f * (hi - lo).Length; /* small beside its own animal, whatever the size of that */

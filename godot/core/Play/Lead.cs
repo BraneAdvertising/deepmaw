@@ -14,6 +14,8 @@ public sealed class Lead
     public string What { get; private set; } = "Food"; int most = -1;
     /// <summary>In space: how high it lies, and that no distance is told (the sizes shown there run ahead of the true ones).</summary>
     public float? High { get; private set; }
+    /// <summary>Radius of the body it points at; 0: a place, not one thing.</summary>
+    public float Size { get; private set; }
     /// <summary>Growth counts as standing still when the mass has grown by less than this share in Window seconds.</summary>
     public const float Slow = 0.1f, Window = 20;
     readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (double mass, double x, double z, float top, int thing)> cells = new();
@@ -24,7 +26,7 @@ public sealed class Lead
     public bool Isle => On && islet >= 0;
 
     /// <summary>At once, without waiting for the growth to stand still (pictures: --sign).</summary>
-    public void Show(World w, Monster m) { if (On = Find(w, m, out float x, out float z)) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = m.Mass + m.Stomach; since = next = w.Time; } }
+    public void Show(World w, Monster m) { if (On = Find(w, m, out float x, out float z)) { X = x; Z = z; What = Name(w, most); Size = 0; High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = m.Mass + m.Stomach; since = next = w.Time; } }
 
     /// <summary>From this size on the way leads out to sea, and the first few small islands are pointed at without waiting: that they are food now nobody guesses.</summary>
     public const float OutR = 25; public const int Lessons = 3; int islet = -1, eaten;
@@ -49,7 +51,7 @@ public sealed class Lead
     bool Named(World w, Monster m, Skies sky)
     {
         if (islet >= 0) { islet = -1; On = false; } if (w.Time < look && named >= 0 && w.Food.Alive[sky.Orbs[named].Food]) return On = true; if (w.Time < look && named < 0) return false; look = w.Time + 1; int was = named; named = sky.Next(m.MaxFood); if (named < 0) { if (was >= 0) { On = false; seconds = 0; } return false; }
-        int e = sky.Orbs[named].Food; X = w.Food.X[e]; Z = w.Food.Z[e]; High = w.Food.Y[e]; What = Skies.NameOf(sky.Orbs[named]); return On = true;
+        int e = sky.Orbs[named].Food; X = w.Food.X[e]; Z = w.Food.Z[e]; High = w.Food.Y[e]; Size = w.Food.Size[e]; What = Skies.NameOf(sky.Orbs[named]); return On = true;
     }
     float look, beside = -1;
 
@@ -66,10 +68,10 @@ public sealed class Lead
             /* at sea it stands over one island, and stays until that is eaten: it went out five sizes before it, and whoever followed turned away. Ten seconds beside it without a bite are enough, though */
             if (most >= 0 && m.R >= 120 && w.Isles?.Skies is not { Out: true }) { if (!w.Food.Alive[most] || w.Food.Want(most) > 0.98f * m.MaxFood) there = true; else if (there) there = w.Time - (beside < 0 ? beside = w.Time : beside) > 10; else beside = -1; } if (there || all > 1.25f * had && !(beside >= 0)) { On = false; beside = -1; seconds = 0; return; }
             if (most >= 0 && m.R >= 120 && w.Isles?.Skies is not { Out: true } && w.Time - since < 60) return; /* one goal at a time: another one every ten seconds led to and fro */
-            if (w.Time - since > 10) { since = w.Time; On = Find(w, m, out float x, out float z); if (On) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; } } return;
+            if (w.Time - since > 10) { since = w.Time; On = Find(w, m, out float x, out float z); if (On) { X = x; Z = z; What = Name(w, most); Size = 0; High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; } } return;
         }
         if (seconds <= past.Length || all > (1 + Slow) * was) return;
-        if (Find(w, m, out float fx, out float fz)) { On = true; X = fx; Z = fz; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = all; since = w.Time; } else seconds = 0;
+        if (Find(w, m, out float fx, out float fz)) { On = true; X = fx; Z = fz; What = Name(w, most); Size = 0; High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = all; since = w.Time; } else seconds = 0;
     }
 
     /// <summary>The place that feeds best for the way there: food within reach of the jaws and, for who can bite houses, the houses. False: nothing worth a walk.</summary>
