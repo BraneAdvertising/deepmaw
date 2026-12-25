@@ -1,4 +1,5 @@
 // The ground of all islands and lands: isle.gdshader, and isle_bites.gdshader for continents that are eaten in pieces.
+#include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 // Islands seen from a kilometre up: beach, fields, forest, rock and snow by height above the sea and slope. COLOR.r: metres to the waterline / 100, COLOR.g: 1 where a town stands.
 uniform vec2 home_at = vec2(0.0);   // where it lay
@@ -16,7 +17,8 @@ global uniform vec4 look_wet;   // rain, wet, night, seconds
 // a continent in pieces (core/Scale/Bites.cs, game/Scale/BitesView.cs): what each is made of, which are gone and how hot their edges still are
 uniform sampler2D ground_is : filter_linear, repeat_disable;   // forest, mountains, ice, city; none of them: fields
 uniform sampler2D bitten : filter_linear, repeat_disable;   // gone, heat
-uniform float land_half = 1e6; uniform float loose = 0.0; /* 1: a piece on its way into a mouth */ varying vec2 on_land;
+uniform float land_half = 1e6; uniform float loose = 0.0; /* 1: a piece on its way into a mouth (BitesView.Lump): COLOR.r 1 on its top, COLOR.g how deep under it, 0..1 */ varying vec2 on_land;
+uniform vec4 from = vec4(0.0); /* where that piece lay: place, size */ uniform vec2 of_land = vec2(0.0);
 #endif
 varying vec3 wp; varying vec4 what; instance uniform float lifted = 0.0;
 float hash(vec2 p) { p = fract(p * vec2(0.1234, 0.3456)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -24,7 +26,8 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (lifted > 0.0) wp = VERTEX + vec3(home_at.x, 0.0, home_at.y); what = COLOR;
 #ifdef BITES
-	on_land = VERTEX.xz / (2.0 * land_half) + 0.5; VERTEX.y = mix(VERTEX.y, min(VERTEX.y, -3000.0), smoothstep(0.25, 0.85, textureLod(bitten, on_land, 0.0).r));
+	if (loose > 0.5) { wp = vec3(from.xy + VERTEX.xz * from.z, VERTEX.y * from.z).xzy; on_land = (wp.xz - of_land) / (2.0 * land_half) + 0.5; }   /* it carries its own piece of the map */
+	else { on_land = VERTEX.xz / (2.0 * land_half) + 0.5; vec2 b = textureLod(bitten, on_land, 0.0).rg; VERTEX.y = mix(VERTEX.y, min(VERTEX.y, b.g > 0.12 ? 500.0 : -3000.0), smoothstep(0.25, 0.85, b.r)); }   /* a fresh hole keeps its lid: the pit is painted on it */
 #endif
 	if (lifted > 0.0) { float k = smoothstep(-4.0, -50.0, VERTEX.y); VERTEX.xz *= 1.0 - k; VERTEX.y *= 1.0 + 3.0 * k; }   // torn out of the sea: the bed round it folds in underneath
 	if (lifted <= 0.0) VERTEX = bend(VERTEX, MODEL_MATRIX); }
@@ -61,7 +64,13 @@ void fragment() {
 	col = mix(col, unit > 100.0 ? vec3(0.46, 0.55, 0.62) : vec3(0.80, 0.83, 0.86), unit > 100.0 ? smoothstep(0.85, 0.89, cold(wp.xz) + 0.10 * (g - 0.5)) /* an islet of the last sea is a dome 5 to 40 km high: by its height every one of them was white */ : smoothstep(unit > 1.5 ? 760.0 : 280.0, unit > 1.5 ? 1000.0 : 420.0 /* the next sea: from 4.5 km on, its islets are domes of 2 km and were white too */, wp.y / min(unit, 6.0) + 160.0 * (g - 0.5)) * smoothstep(0.55, 0.8, n.y));
 #ifdef BITES
 	float reach = 19000.0 / land_half; vec2 ragged = (vec2(noise(at / 61.0 + 3.0), noise(at / 61.0 + 19.0)) - 0.5) * reach + (vec2(noise(at / 14.0 + 5.0), noise(at / 14.0 + 31.0)) - 0.5) * 0.45 * reach + (vec2(noise(at / 3.7 + 7.0), noise(at / 3.7 + 13.0)) - 0.5) * 0.14 * reach;
-	vec2 edge = texture(bitten, on_land + ragged).rg; if (edge.r > 0.5) discard;
+	vec2 edge = loose > 0.5 ? vec2(0.0) : texture(bitten, on_land + ragged).rg; float pit = 0.0; vec3 deep = vec3(0.0), lava = vec3(0.0);
+	if (edge.r > 0.5) {
+		if (edge.g < 0.20 + 0.16 * noise(at / 27.0 + 51.0) + 0.05 * noise(at / 6.0)) discard;   /* the sea has run in, from ragged tongues on */
+		/* a pit 60 km deep: along the look until it meets ground that still stands; what it meets is wall, else the bottom */
+		vec3 way = ball_turn(normalize((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD), wp, -1.0); vec2 go = way.xz / max(-way.y, 0.16) * 60000.0 / (2.0 * land_half); float hit = 1.0; for (int k = 1; k <= 7; k++) { float t = float(k) / 7.0; if (texture(bitten, on_land + ragged + go * t).r < 0.5) { hit = t - 0.07; break; } }
+		float band = noise(vec2(hit * 16.0 + 0.8 * noise(at / 30.0), noise(at / 90.0) * 3.0)), hot = smoothstep(0.20, 0.85, edge.g); vec3 wall = mix(vec3(0.030, 0.022, 0.018), vec3(0.150, 0.100, 0.066), band) * mix(1.0, 0.30, hit);
+		float vein = smoothstep(0.86, 0.985, 1.0 - abs(noise(at / 46.0 + 7.0 + 0.35 * noise(at / 9.0)) * 2.0 - 1.0)) * smoothstep(0.38, 0.62, noise(at / 120.0 + 31.0)), inner = smoothstep(0.62, 1.0, edge.r); bool ground = hit > 0.99; deep = ground ? mix(vec3(0.012, 0.009, 0.008), vec3(0.060, 0.042, 0.032), noise(at / 13.0 + 2.0)) : wall; lava = vec3(1.0, 0.20, 0.025) * hot * (ground ? (0.035 + 1.6 * vein) * inner : 0.16 * smoothstep(0.50, 1.0, hit)); pit = 1.0; }
 	{ vec4 is = smoothstep(0.24, 0.70, texture(ground_is, on_land + ragged * 1.2)); float ridge = 1.0 - abs(noise(at / 58.0 + 11.0) * 2.0 - 1.0), ridge2 = 1.0 - abs(noise(at / 21.0 + 2.0) * 2.0 - 1.0), high = ridge * 0.62 + ridge2 * 0.38, plot = hash(floor(at / 5.0 + noise(at / 23.0) * 2.0));
 		vec3 fields = mix(mix(vec3(0.075, 0.100, 0.032), vec3(0.215, 0.165, 0.078), smoothstep(0.30, 0.72, noise(at / 330.0) * 0.6 + g * 0.4)), mix(vec3(0.06, 0.10, 0.028), vec3(0.25, 0.195, 0.090), plot), 0.40 * fine);
 		vec3 trees = mix(vec3(0.014, 0.036, 0.012), vec3(0.038, 0.070, 0.022), a * 0.5 + noise(at / 8.0 + 3.0) * 0.3 + c * 0.2);
@@ -70,12 +79,13 @@ void fragment() {
 		vec2 way = abs(fract(at / 7.0) - 0.5); vec3 town = mix(vec3(0.30, 0.29, 0.28), vec3(0.52, 0.50, 0.47), hash(floor(at / 7.0))); town = mix(town, vec3(0.13, 0.13, 0.14), smoothstep(0.38, 0.46, max(way.x, way.y)) * fine);
 		col = mix(mix(mix(mix(fields, trees, is.r), stone, is.g), ice, is.b), town, is.a * smoothstep(0.30, 0.45, noise(at / 17.0) + 0.35 * is.a));
 		if (look_wet.z > 0.01) EMISSION = vec3(1.0, 0.66, 0.32) * is.a * step(0.45, hash(floor(at / 3.5) + 3.0)) * look_wet.z * 0.5;
-		inland = max(mix(inland, 100.0, is.b), 100.0 * loose); }   /* no beach where the ice meets the sea */
+		inland = max(mix(inland, 100.0, is.b), 100.0 * loose);
+		if (loose > 0.5) { float down = what.g, layer = noise(vec2(down * 13.0 + 1.3 * noise(at / 37.0), noise(at / 140.0) * 2.0)); deep = mix(vec3(0.055, 0.040, 0.030), vec3(0.235, 0.160, 0.105), layer); deep = mix(deep, vec3(0.30, 0.42, 0.50), is.b * smoothstep(0.42, 0.24, down + 0.14 * layer)) * mix(1.0, 0.45, down); lava = vec3(1.0, 0.24, 0.03) * 2.6 * smoothstep(0.42, 1.0, down) * smoothstep(0.50, 0.92, 1.0 - abs(noise(at / 9.0 + 3.0) * 2.0 - 1.0)); pit = 1.0 - smoothstep(0.35, 0.65, what.r + 0.3 * (c - 0.5)); } }   /* no beach where the ice meets the sea */
 #endif
 	col = mix(sand, col, smoothstep(14.0, 34.0, inland + 14.0 * (g - 0.5)));
 	float wet = 1.0 - smoothstep(0.3, 2.5, wp.y / unit); ALBEDO = col * mix(1.0, 0.5, wet); ROUGHNESS = mix(0.95, 0.4, wet); SPECULAR = 0.3 * smoothstep(-1.0, 0.5, wp.y / unit);
 #ifdef BITES
-	{ float torn = max(smoothstep(0.10, 0.44, edge.r), loose * smoothstep(0.34, 0.12, what.r + 0.2 * (b - 0.5))); ALBEDO = mix(ALBEDO, mix(vec3(0.045, 0.034, 0.028), vec3(0.16, 0.115, 0.085), noise(at / 5.0 + 9.0)), torn); EMISSION += vec3(1.0, 0.24, 0.035) * 5.0 * edge.g * smoothstep(0.24, 0.5, edge.r) * (0.35 + 0.9 * noise(at / 9.0 + 23.0)); }   /* a fresh edge: broken rock with a glow from below that dies down */
+	{ float torn = smoothstep(0.10, 0.44, edge.r); ALBEDO = mix(ALBEDO, mix(vec3(0.045, 0.034, 0.028), vec3(0.16, 0.115, 0.085), noise(at / 5.0 + 9.0)), torn); EMISSION += vec3(1.0, 0.24, 0.035) * 5.0 * edge.g * smoothstep(0.24, 0.5, edge.r) * (0.35 + 0.9 * noise(at / 9.0 + 23.0)); ALBEDO = mix(ALBEDO, deep, pit); EMISSION = mix(EMISSION, lava, pit); ROUGHNESS = mix(ROUGHNESS, 0.95, pit); SPECULAR *= 1.0 - pit; if (edge.r > 0.5) NORMAL = normalize((VIEW_MATRIX * vec4(ball_turn(vec3(0.0, 1.0, 0.0), wp, 1.0), 0.0)).xyz); }   /* a fresh edge: broken rock with a glow from below that dies down */
 #endif
 	if (unit < 1.5 && far < 700.0 && inland < 34.0 && lifted < 0.5) {   // near by: grain, the wash that wets the sand, ripples on the bed, as on the first island
 		float share = (1.0 - smoothstep(14.0, 34.0, inland + 14.0 * (g - 0.5))) * smoothstep(700.0, 350.0, far), rough = 0.95, gloss = 0.0; vec2 sl; vec3 s = col * mix(1.0, 0.86, share); beach(wp.xz, wp.y, far, share, s, rough, gloss, sl);
@@ -83,5 +93,6 @@ void fragment() {
 	if (plan_n > 0) { vec3 s = ALBEDO; float r = ROUGHNESS, k = streets(wp.xz - home_at, smoothstep(0.88, 0.94, n.y), inland, b, c, s, r); ALBEDO = s; ROUGHNESS = r;
 		/* at night from far off: lamps and windows are smaller than a point there, their light lies over the town in spots */
 		if (look_wet.z > 0.01 && far > 900.0) { vec2 g = (wp.xz - home_at + plan_r0) / 66.0 + 0.5; int me = plan_at(ivec2(floor(g))); if (me > 0) { float a_ = clamp(fwidth(g.x) * 3.0, 0.0, 1.0), spot = mix(smoothstep(0.62, 0.95, hash(floor(g * 6.0) + 5.0)) * 2.6, 0.45, a_); EMISSION = mix(vec3(1.0, 0.6, 0.27), vec3(0.9, 0.86, 0.75), hash(floor(g * 6.0) + 9.0) * 0.6) * spot * (me == 1 ? 1.0 : 0.4) * look_wet.z * smoothstep(900.0, 2600.0, far) * 0.55; } } }
+	if (look_snow.x > 0.0) { vec3 s_ = ALBEDO; float r_ = ROUGHNESS, p_ = SPECULAR; lk_snow(wp.xz, n.y, smoothstep(0.2, 1.0, wp.y / unit), s_, r_, p_); ALBEDO = s_; ROUGHNESS = r_; SPECULAR = p_; }
 	ALBEDO *= 1.0 - 0.75 * cloud_shade(wp.xz);
 }

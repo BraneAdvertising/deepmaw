@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/look/snow.gdshaderinc"
 #include "look/ball.gdshaderinc"
 // The ground: sand at the water, grass, bare rock where it is steep, streets on the city plate. Colours only; the city lane brings photographed surfaces.
 uniform sampler2D coast : filter_linear, repeat_disable;
@@ -36,6 +37,7 @@ void fragment() {
 	col = mix(col, vec3(0.7), line * 0.8);
 	float rough = 0.95, gloss = 0.4, away = length(VERTEX); vec2 slope; beach(wp.xz, wp.y, away, 1.0 - smoothstep(20.0, 30.0, inland + 8.0 * g), col, rough, gloss, slope);   // relief, damp sand, the film a wave leaves (sea lane)
 	lk_wet(wp.xz, max(road, walk) * step(0.0, wp.y), away, road * smoothstep(street * 0.30, street * 0.5, d), col, rough, gloss, slope);   // rain (look lane)
+	slope *= 1.0 - 0.7 * lk_snow(wp.xz, n.y, (1.0 - 0.54 * road) * smoothstep(0.1, 0.8, wp.y), col, rough, gloss);
 	col *= 1.0 - 0.75 * cloud_shade(wp.xz); ALBEDO = col; ROUGHNESS = rough; NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n - vec3(slope.x, 0.0, slope.y)), 0.0)).xyz);
 	SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }

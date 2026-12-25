@@ -16,7 +16,7 @@ public sealed partial class Mind
     public const float Hurt = 0.3f, Well = 0.6f, Limp = 0.72f, RunMost = 9;
     public readonly Monster M; public readonly Skill Skill; public readonly Nature Nature; public Wish Wish { get; private set; }
     /// <summary>Behind a house and not seen: the map and the tag do not show it.</summary>
-    public bool Hidden { get; private set; } /// <summary>Whom it is after right now (id), or -1.</summary>
+    public bool Hidden { get; internal set; } /// <summary>Whom it is after right now (id), or -1.</summary>
     public int Prey => Wish is Wish.Seek or Wish.Lurk or Wish.Fight or Wish.LastStand ? foe : -1;
     readonly Match g; readonly float growth, speed; readonly Forage food = new() { Eats = true }; readonly float[] grudge = new float[16];
     float think, until, next, ran, rest, felt = -99, x, z, wait; int foe = -1, prize = -1, falls; bool well = true;

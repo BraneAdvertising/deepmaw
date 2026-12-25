@@ -61,7 +61,7 @@ public sealed partial class Mover
             up = Math.Clamp(((bow + stern + left + right) / 4 - level) / r, -0.3f, 0.3f); tip = Math.Clamp(-MathF.Atan((bow - stern) / (3 * a)), -0.3f, 0.3f); roll = Math.Clamp(MathF.Atan((left - right) / (2 * b)), -0.35f, 0.35f);
         }
         float gain = Math.Clamp(vm - speedWas, -1, 1), slow = MathF.Max(0.28f, soft); speedWas = vm; seaPitch.V -= 0.55f * gain; heave.V += 0.2f * gain; seaRoll.V += 0.15f * Math.Clamp(omega * vm, -2, 2) * dt * (C.Machine ? 1.4f : 1); if (thud > 0) heave.V -= 1.2f;
-        heave.Step(up, 5.5f * slow, 0.26f, dt); seaPitch.Step(tip, 4.6f * slow, 0.3f, dt); seaRoll.Step(roll, 4.2f * slow, 0.24f, dt); heave.X = Math.Clamp(heave.X, -0.4f, 0.4f); seaRoll.X = Math.Clamp(seaRoll.X, -0.32f, 0.32f);
+        heave.Step(up, 5.5f * slow, 0.26f, dt); seaPitch.Step(tip, 4.6f * slow, 0.3f, dt); { float low = MathF.Max(tip, 0) + 0.06f, by = seaPitch.X - low; if (by > 0) { seaPitch.V -= 90 * slow * slow * by * dt; if (seaPitch.V > 0) seaPitch.V *= MathF.Exp(-9 * slow * dt); } } /* braking, above all where it runs aground, may press the bow down only a little: the head lies three lengths before the hips, and whoever breathes keeps it out */ seaRoll.Step(roll, 4.2f * slow, 0.24f, dt); heave.X = Math.Clamp(heave.X, -0.4f, 0.4f); seaRoll.X = Math.Clamp(seaRoll.X, -0.32f, 0.32f);
     }
     /// <summary>Where the feet of the model are when it floats: under the surface by its ride, but not in the bed.</summary>
     float Afloat(Monster m, float y, float r)
@@ -69,6 +69,7 @@ public sealed partial class Mover
         var W = water[(int)Species]; float sea = drops && Sea != null && r < Calm ? Sea(px, pz) : y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
     }
 
+    float needWas, sinking;
     /// <summary>Whatever the body does, the mouth is kept over the water, and mouth and throat off the ground that rises before them: back and neck lift them as far as they can. Not while it bites or lies.</summary>
     void Breathe(Monster m, IGround ground, float y, float r, float dt)
     {
@@ -80,7 +81,7 @@ public sealed partial class Mover
         float need = 0; var mouth = Pose.P[Rig.Head] + Vector3.Transform(Rig.Mouth, Pose.Q[Rig.Head]);
         if (!m.Air)
         {
-            if (m.Depth > 0.05f * r) need = (y + MathF.Min(m.Depth, 1.25f * r) - Root.Y) / r + 0.22f - mouth.Y;
+            if (m.Depth > 0.05f * r) { need = (y + MathF.Min(m.Depth, 1.25f * r) - Root.Y) / r + 0.22f - mouth.Y; float sinks = fresh ? 0 : Math.Clamp((need - needWas) / dt, 0, 3); needWas = need; sinking = fresh ? 0 : Num.Damp(sinking, sinks, 20, dt); need += 0.12f * sinking * Swim; /* it feels itself go down and lifts its head before the water is there */ }
             if (four) { var throat = Pose.P[Rig.Neck1]; var a = ToWorld(mouth); var b = ToWorld(throat); need = MathF.Max(need, MathF.Max((Height(ground, a.X, a.Z, r) - Root.Y) / r + 0.25f - mouth.Y, (Height(ground, b.X, b.Z, r) - Root.Y) / r + 0.3f - throat.Y)); }
             need = MathF.Max(0, need) * (1 - Dived) * (1 - lying) * (1 - act.Grip);
         }
@@ -122,7 +123,7 @@ public sealed partial class Mover
         float dir = waveDir; var at = waveHips;
         for (int i = 0; i < n; i++)
         {
-            float z1 = Rig.At[tail[i]].Z, z2 = i + 1 < n ? Rig.At[tail[i + 1]].Z : z1 + Rig.Rest[tail[i]].Z, to = MathF.Atan2(Line(z1) - Line(z2), z1 - z2); P.Turn[tail[i]] = Quaternion.Slerp(P.Turn[tail[i]], Quaternion.CreateFromAxisAngle(Vector3.UnitX, i == 0 ? V.Root - swimPitch : V.Each), Swim); About(tail[i], to - dir, ref at); dir = to;
+            float z1 = Rig.At[tail[i]].Z, z2 = i + 1 < n ? Rig.At[tail[i + 1]].Z : z1 + Rig.Rest[tail[i]].Z, to = MathF.Atan2(Line(z1) - Line(z2), z1 - z2); P.Turn[tail[i]] = Quaternion.Slerp(P.Turn[tail[i]], Quaternion.CreateFromAxisAngle(Vector3.UnitX, i == 0 ? V.Root - swimPitch : V.Each), Swim); About(tail[i], to - dir, ref at); dir = to; if (clipBone != null && i < 10) P.Turn[tail[i]] *= Quaternion.Slerp(Quaternion.Identity, ClipOf(14 + i), Swim);
         }
     }
     void About(int bone, float angle, ref Quaternion at) { var up = Vector3.Transform(Vector3.UnitY, Quaternion.Conjugate(at)); Pose.Turn[bone] = Quaternion.CreateFromAxisAngle(up, angle) * Pose.Turn[bone]; at *= Pose.Turn[bone]; }
@@ -149,6 +150,7 @@ public sealed partial class Mover
         float side = l.Left ? 1 : -1; if (l.Fore) { To(l.Upper, Pose.Euler(-Rad * arm, 0, side * Rad * raise)); To(l.Lower, Pose.Euler(-Rad * elbow, 0, 0)); To(l.End, Quaternion.Identity); }
         else { To(l.Upper, Pose.Euler(-Rad * hip, 0, side * Rad * spread)); To(l.Lower, Pose.Euler(Rad * knee, 0, 0)); To(l.End, Pose.Euler(C.Machine ? 0.9f : 0.75f, 0, 0)); }
         if (l.Toe >= 0) { To(l.Toe, Quaternion.Identity); }
+        if (l.Fore && clipBone != null) { int k0 = l.Left ? 8 : 11; for (int i = 0; i < 3; i++) { int b = i == 0 ? l.Upper : i == 1 ? l.Lower : l.End; Pose.Turn[b] *= Quaternion.Slerp(Quaternion.Identity, ClipOf(k0 + i), Swim); Pose.Bone(b); } if (l.Toe >= 0) Pose.Bone(l.Toe); }
     }
     void To(int bone, Quaternion q) { Pose.Turn[bone] = Quaternion.Slerp(Pose.Turn[bone], q, Swim); Pose.Bone(bone); }
     /// <summary>GORMAUL under water: both arms sweep out and back together, a glide, a frog's kick.</summary>

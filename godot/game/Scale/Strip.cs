@@ -34,18 +34,27 @@ public partial class Strip : Node
         main.Ahead(() => Height >= at[i]); settle = 14;
     }
     /* --jump=300,2000,2e5,star: no way up is played, the hero simply has that R; "star" and "star:3" are the end of the cosmos, so many seconds of it. All pictures in one start. --yaw=, --pitch= turn the lens */
-    readonly string[] jump = Main.Arg("jump")?.Split(','); int ji; float jt = -1; string now;
+    readonly string[] jump = Main.Arg("jump")?.Split(','); int ji; float jt = -1; string now; readonly List<double> took = new();
+    int landT = -1, landN; float landArm;
     void Jump()
     {
-        if (jt >= 0) { var c = (ChaseCamera)GetViewport().GetCamera3D(); if (!now.StartsWith("star")) { c.Yaw = Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); } if (jt-- == 0) Shot(); return; }
+        if (landT >= 0)   /* --land: the hero is set down on a continent and bites on, picture by picture; once the last sea and the camera are ready, three pictures */
+        {
+            var c = (ChaseCamera)GetViewport().GetCamera3D(); var h = main.Player; c.Yaw = h.Yaw + Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); float arm = (c.GlobalPosition - new Vector3(h.X, h.Y, h.Z)).Length() / h.R; bool still = MathF.Abs(arm - landArm) < 0.01f * arm; landArm = arm; landT++;
+            if (landN == 0) { if (main.Isles.Left > 0 || !still || landT < 40) { if (landT < 900) return; } Put(); landN = 1; landT = 1; return; }
+            if (landT < 24 + 5 * landN) return; string was = now; now = $"{float.Parse(was, CultureInfo.InvariantCulture):0}_{landN}"; Shot(); now = was; if (++landN > 3) { landT = -1; landN = 0; } return;
+        }
+        if (jt >= 0) { took.Add(Stopwatch.GetElapsedTime(before).TotalMilliseconds); before = Stopwatch.GetTimestamp(); var c = (ChaseCamera)GetViewport().GetCamera3D(); if (!now.StartsWith("star")) { c.Yaw = Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); } if (jt-- == 0) Shot(); return; }
         if (ji >= jump.Length) { QuitGuard.Now(GetTree()); return; }
         now = jump[ji++]; var w = main.World; var m = main.Player;
         if (now.StartsWith("star")) { var sk = w.Isles.Skies; if (w.Match?.Finale == null) { int n = 0; foreach (var o in sk.Orbs) if (n++ % 20 != 0) w.Food.Remove(o.Food); main.Ahead(() => w.Match?.Finale != null || w.Time > 600); } float to = w.Time + (now.Contains(':') ? float.Parse(now[5..], CultureInfo.InvariantCulture) : 1); main.Ahead(() => w.Time >= to); jt = 6; return; }
+        if (now.StartsWith("p:")) { var q = now[2..].Split('/'); m.X = m.PrevX = float.Parse(q[0], CultureInfo.InvariantCulture); m.Z = m.PrevZ = float.Parse(q[1], CultureInfo.InvariantCulture); m.Y = m.PrevY = w.Island.HeightAt(m.X, m.Z); jt = 0; return; }   /* "p:3/-60": there */
+        if (now.StartsWith("t:")) { float s = float.Parse(now[2..], CultureInfo.InvariantCulture); main.Ahead(() => w.Time >= s - 1); jt = 45; return; }   /* "t:200": the second 200 of the match, for weather that moves */
         if (now.StartsWith("deep"))   /* "deep:80" metres under water, off the coast */
         {
             float d = float.Parse(now[5..], CultureInfo.InvariantCulture), x = 600; while (x < 9000 && w.Island.HeightAt(x, 0) > -d - 2.5f * m.R) x += 50; m.X = m.PrevX = x; m.Z = m.PrevZ = 0; for (int i = 0; i < 90; i++) { m.Y = m.PrevY = -d; m.Vy = 0; m.In = default; m.In.MoveX = 1; m.In.Down = true; int left = 1; main.Ahead(() => left-- <= 0); } GD.Print($"JUMP bed there {w.Island.HeightAt(m.X, m.Z):F0}, hero at {m.Y:F0}"); jt = 6; return;
         }
-        m.R = m.PrevR = m.PeakR = float.Parse(now, CultureInfo.InvariantCulture); m.Mass = Growth.MassOf(m.R); m.Form = Growth.Form(m.R); float till = w.Time + 0.4f; main.Ahead(() => w.Time >= till); jt = 9;
+        m.R = m.PrevR = m.PeakR = float.Parse(now, CultureInfo.InvariantCulture); m.Mass = Growth.MassOf(m.R); m.Form = Growth.Form(m.R); float till = w.Time + 0.4f; if (Main.Arg("land") != null) { m.GrowthMul = 0; Put(); landT = landN = 0; return; }
     }
     /* --press (with --fixed-fps 15 before the --, the pace of the rules here): after each picture every key is held for four seconds and let go for two, and how far the eye moves against the hero from picture to picture is told, in R */
     int keyAt = -1, keyFor; bool wet; Vector3 eyeWas; float jolt, high, low; string joltAt = ""; static readonly string[] KeyNames = { "dive", "jump", "dash", "stomp", "sweep", "ray", "atomic", "nothing" };
@@ -56,9 +65,10 @@ public partial class Strip : Node
         if (n == 45) GetViewport().GetTexture().GetImage().SavePng($"{dir}/{now}_{KeyNames[key]}.png"); if (n < 90) return;
         GD.Print($"JUMP key {KeyNames[key]} at {now}: the eye moves at most {jolt:F3} R in a picture ({joltAt}), hero from {low:F2} to {high:F2} R, water or air {(wet ? "SEEN" : "none")}"); keyFor = 0; wet = false; jolt = high = low = 0; if (++keyAt == KeyNames.Length) { keyAt = -1; main.Drive = null; }
     }
+    void Put() { var w = main.World; var m = main.Player; var o = w.Isles.All.FindAll(q => q.Bites != null)[ji % 4]; float a = landN + ji; m.X = m.PrevX = o.X + 0.35f * o.R0 * MathF.Cos(a); m.Z = m.PrevZ = o.Z + 0.35f * o.R0 * MathF.Sin(a); m.Y = m.PrevY = w.Island.HeightAt(m.X, m.Z); }
     async void Shot()
     {
-        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{now.Replace(':', '_')}.png"); if (Main.Arg("press") is { } late) { keyAt = 0; keyFor = late == "late" ? -90 : 0; /* late: first a way off from the Earth */ } GD.Print($"JUMP {now}: R {main.Player.R:G4}, eye {GetViewport().GetCamera3D().GlobalPosition.Y / 1000:F1} km, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); busy = false;
+        busy = true; var ms = took.Skip(took.Count / 2).OrderBy(x => x).ToArray(); took.Clear(); string name = now; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{name.Replace(':', '_').Replace('/', '_')}.png"); if (Main.Arg("press") is { } late) { keyAt = 0; keyFor = late == "late" ? -90 : 0; /* late: first a way off from the Earth */ } GD.Print($"JUMP {name}: {(ms.Length > 0 ? ms[ms.Length / 2] : 0):F0} ms a picture, R {main.Player.R:G4}, eye {GetViewport().GetCamera3D().GlobalPosition.Y / 1000:F1} km, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); busy = false;
     }
     /* --what: which nodes the triangles of the picture belong to (finest mesh, the engine may take a rougher one), thousands, by shader */
     void What()
