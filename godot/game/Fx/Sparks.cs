@@ -42,7 +42,7 @@ public partial class Chunks : MultiMeshInstance3D
     public Chunks(int capacity) { most = capacity; p = new C[capacity]; buf = new float[capacity * Stride]; }
     public override void _Ready()
     {
-        Multimesh = mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = Shape(new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/chunk.gdshader") }), InstanceCount = most, VisibleInstanceCount = 0, CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000)) /* as in Herd.cs */ };
+        Multimesh = mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = Shape(new ShaderMaterial { Shader = HouseView.Seen("fx/chunk") }), InstanceCount = most, VisibleInstanceCount = 0, CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000)) /* as in Herd.cs */ };
         CustomAabb = Herd.Wide;
     }
     /// <summary>A broken block: a cube whose corners are knocked in, with flat faces.</summary>

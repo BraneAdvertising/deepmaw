@@ -26,7 +26,7 @@ public partial class Coach : RichLine
         new("prize", _ => "A glowing core has landed: follow the *gold sign* and eat it before your rivals do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
         new("bounty", _ => "The *star* marks a tired rival. Knock it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
         new("chased", _ => "They chase you while they *see* you. Hide behind buildings or dive until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
-        new("islands", c => $"*{c.Land} are food now.* Follow the *white sign* out to sea and swim into one.", When: c => c.Islands && c.Marked(HudState.MarkKind.Food), Secs: 9, Now: true),
+        new("islands", c => $"*{c.Land} are food now.* Follow the *white sign* out to sea and swim into one.", When: c => c.Islands && c.hud.S.HeightM < 700 /* news for who has just outgrown the town, not for who comes by a jump */ && c.Marked(HudState.MarkKind.Food), Secs: 9, Now: true),
         new("food", _ => "Not much left here. The *white sign* points to more food for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
         new("frenzy", _ => "Eat fast to keep the *frenzy* going. It multiplies your score.", When: c => c.known.Contains("eat") && c.hud.S.Mult >= 2, Secs: 6),
         new("end", _ => "Outgrow the city, the sea, the Earth. *Eat it all.*", When: c => c.known.Contains("bite") && c.hud.S.Mode == "Free Play" && c.Town, Secs: 7),
@@ -45,7 +45,7 @@ public partial class Coach : RichLine
 
     readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 0.6; HudState.Power fed; Hud hud;
     /// <summary>Told by the game: the monster swims; a power has been used.</summary>
-    public bool Space /* beyond the Earth: no sea there */, Swimming, Used, Under, Leapt, Chased, Grips /* two monsters are at grips: no lessons now, only warnings */, FoodNear, BigNear, Islands /* the sign points at one */; /* what it is called at this size */ public string Land = "Small islands"; bool Town => hud.S.HeightM < 280; /* the first island still counts */ public float Ran; float swum, calm; bool high; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
+    public bool Space /* beyond the Earth: no sea there */, Swimming, Used, Under, Leapt, Chased, Grips /* two monsters are at grips: no lessons now, only warnings */, FoodNear, BigNear, Islands /* the sign points at one */; /* what it is called at this size */ public string Land = "Small islands"; bool Town => hud.S.HeightM < 280; /* the first island still counts */ public float Ran; float swum, calm, gone; bool high; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
     /// <summary>The line on the screen is known now and does not come back.</summary>
     public void Skip() { if (cur == null) return; Learn(cur.Id); Close(1.2); }
     public override void _UnhandledInput(InputEvent e) { if (cur != null && !Busy && IsVisibleInTree() && e.IsActionPressed("skip")) { Skip(); GetViewport().SetInputAsHandled(); } }
@@ -68,13 +68,13 @@ public partial class Coach : RichLine
     public override void _Process(double dt) => Tick(dt);
     public void Tick(double dt)
     {
-        Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null ? 1 : 0, (float)dt * 4)); if (known.Count >= Steps.Length && cur == null) return; if (Busy || !UiSettings.Hints) { if (cur != null) Close(1); return; }
+        if (hud.S.Held || hud.S.Shove || hud.S.Below.Told) Modulate = new Color(1, 1, 1, 0); /* at once: nothing shines through what the hands have to do now */ else Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null ? 1 : 0, (float)dt * 4)); if (known.Count >= Steps.Length && cur == null) return; if (Busy || !UiSettings.Hints) { if (cur != null) Close(1); return; }
         swum = Swimming ? swum + (float)dt : 0; if (Input.IsActionPressed("run") && Input.GetVector("left", "right", "forward", "back").Length() > 0.3f) Ran += (float)dt;
-        calm = Grips || hud.S.Below.On > 0 || hud.S.Below.Told /* no lessons while something comes for it */ ? 3 : calm - (float)dt; if (calm > 0 && cur is { Now: false }) Close(0.6);
+        calm = Grips || hud.S.Held || hud.S.Shove || hud.S.Below.On > 0 || hud.S.Below.Told /* no lessons while something comes for it */ ? 3 : calm - (float)dt; if (calm > 0 && cur is { Now: false }) Close(0.6);
         bool foot = hud.S.Foot != null; if (foot != high) { high = foot; AnchorTop = AnchorBottom = foot ? 0 : 1; OffsetTop = OffsetBottom = foot ? 290 : -142; }   /* on foot the person and what it can use stand where the line is otherwise */ foreach (var s in Steps) if ((s.Foot ?? foot) == foot && s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);
-        if (cur != null) { t += dt; if (cur.Now && cur.Done == null && t > 1.5 && !cur.When(this)) { Close(0.6); return; } /* a warning whose reason is gone is wrong */ bool ok = cur.Done != null ? cur.Done(this) : t >= cur.Secs; if (ok && t > 0.7) { Learn(cur.Id); Close(0.6); return; } if (t > 12) { Learn(cur.Id); Close(3); return; } /* read long enough: it does not come back, in no chapter */ }
+        if (cur != null) { t += dt; if (cur.Now && cur.Done == null && t > 1.5 && !cur.When(this)) { Close(0.6); return; } /* a warning whose reason is gone is wrong */ bool ok = cur.Done != null ? cur.Done(this) : t >= cur.Secs; if (ok && t > 0.7) { Learn(cur.Id); Close(0.6); return; } gone = cur.Done != null && cur.When != null && !cur.When(this) ? gone + (float)dt : 0; if (gone > 1.2f) { gone = 0; Close(1); return; } /* the place for it is behind us, "leap out of the sea" on a meadow: it comes back when there is reason again */ if (t > 12) { Learn(cur.Id); Close(3); return; } /* read long enough: it does not come back, in no chapter */ }
         else if ((gap -= dt) > 0) return;
         Step next = null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && !known.Contains(s.Id) && !late.Contains(s.Id) && (cur == null || s == cur || s.Now) && (calm <= 0 || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
-        if (next == null) return; if (next != cur) { cur = next; t = 0; } var say = next.Say(this) + "   " + K(UiSettings.Label("skip")) + " skip"; Set(say, 18, foot ? 900 : Mathf.Clamp(hud.Size.X - 2 * 235, 380, 900)); /* beside the map, never over it */ Pointed = next.Id == "power" ? fed?.Id : null;
+        if (next == null) return; if (next != cur) { cur = next; t = 0; } var say = next.Say(this) + "   " + K(UiSettings.Label("skip")) + " skip"; Set(say, Block.Px(18), foot ? 900 : Mathf.Clamp(hud.Size.X - 2 * 235, 380, 900)); /* beside the map, never over it */ Pointed = next.Id == "power" ? fed?.Id : null;
     }
 }

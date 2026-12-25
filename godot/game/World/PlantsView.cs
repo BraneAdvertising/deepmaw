@@ -25,21 +25,23 @@ public partial class PlantsView : Node3D
         leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter(Names.Of("leaves"), GD.Load<Texture2D>("res://assets/plants/leaves.png"));
         var fine = new Mesh[4]; var plain = new Mesh[4]; Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
         for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; down[k] = Many(a, true); }
-        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k], Speck(k) }, new[] { 130f, 24, k == 3 ? 5 : 1.6f }, new[] { 220, many, many }, many, true, plain[k]) { ShadowFrom = 16 }; } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
+        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k], Speck(k) }, new[] { 130f, 24, k == 3 ? 5 : 1.6f }, new[] { 220, many, many }, many, true, plain[k]) { ShadowFrom = 16 }; } { var b = PlantMeshes.Stump().Mesh(); b.SurfaceSetMaterial(0, leaf); stump = Many(b, true, 600); } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
     }
     ArrayMesh Speck(int k) { var m = PlantMeshes.Speck(k).Mesh(); m.SurfaceSetMaterial(0, leaf); return m; }
-    MultiMesh Many(Mesh m, bool shadow) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = 64, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
+    MultiMesh Many(Mesh m, bool shadow, int room = 64) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = room, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
     static float Dice(int i, uint m) => (((uint)i * m ^ 0x9e3779b9u) * 2654435761u >> 8 & 65535) / 65536f;
     void Take()
     {
         var f = w.Food; for (; seen < f.Count; seen++) { if ((FoodKind)f.Kind[seen] != FoodKind.Tree) continue; float r = Dice(seen, 7919), hill = Num.Smooth(4.6f, 9, f.Y[seen]); tree.Add(seen); sort.Add((byte)(f.Form[seen] is > 0 and < 5 ? f.Form[seen] - 1 : r < 0.12f + 0.6f * hill ? 0 : f.Size[seen] < 1.0f ? 3 : r < 0.75f ? 1 : 2)); own.Add(kinds[sort[^1]]++); }
     }
     static readonly Color[] Tints = { new(1, 1, 1), new(0.93f, 0.86f, 0.66f), new(0.76f, 0.82f, 0.68f), new(0.86f, 0.8f, 0.6f), new(0.7f, 0.78f, 0.66f) }, Cold = { new(1, 1, 1), new(0.8f, 0.87f, 0.82f), new(0.7f, 0.76f, 0.74f), new(0.82f, 0.86f, 0.76f), new(0.62f, 0.7f, 0.64f) };
-    void Put(int o, int i, int k, Basis b, Vector3 p)
+    void Put(int o, int i, int k, Basis b, Vector3 p, float lies = 0, float brk = 0)
     {
         var a = buf; a[o] = b.X.X; a[o + 1] = b.Y.X; a[o + 2] = b.Z.X; a[o + 3] = p.X; a[o + 4] = b.X.Y; a[o + 5] = b.Y.Y; a[o + 6] = b.Z.Y; a[o + 7] = p.Y; a[o + 8] = b.X.Z; a[o + 9] = b.Y.Z; a[o + 10] = b.Z.Z; a[o + 11] = p.Z;
-        var c = (k == 0 ? Cold : Tints)[(int)(Dice(i, 104729) * 4.999f)]; a[o + 12] = c.R; a[o + 13] = c.G; a[o + 14] = c.B; a[o + 15] = 1; a[o + 16] = Dice(i, 1299709); a[o + 17] = 1 - w.Food.Left[i]; a[o + 18] = a[o + 19] = 0;
+        var c = (k == 0 ? Cold : Tints)[(int)(Dice(i, 104729) * 4.999f)]; a[o + 12] = c.R; a[o + 13] = c.G; a[o + 14] = c.B; a[o + 15] = 1; a[o + 16] = Dice(i, 1299709); a[o + 17] = 1 - w.Food.Left[i]; a[o + 18] = lies; a[o + 19] = brk;
     }
+    /// <summary>Height above the foot, in metres of the mesh, at which the stem of this tree breaks; a bush goes over with its roots.</summary>
+    static float Broke(int i, int k) => k == 3 ? 0 : (k == 2 ? 0.22f : 0.42f) * (0.8f + 0.7f * Dice(i, 15485863));
     float ScaleOf(int i, int k) => k == 3 ? w.Food.Size[i] * 1.4f / 1.3f : 3.2f * w.Food.Size[i] * (k == 2 ? 0.72f : 1) / tall[k];
     void Fill(MultiMesh m, int n) { if (n > m.InstanceCount) { m.VisibleInstanceCount = 0; m.InstanceCount = Math.Max(n + n / 4, 64); } if (n > 0) RenderingServer.MultimeshSetBuffer(m.GetRid(), new ReadOnlySpan<float>(buf, 0, m.InstanceCount * Stride)); m.VisibleInstanceCount = n; }
     void Need(int n) { if (buf.Length < n) Array.Resize(ref buf, n * 3 / 2); }
@@ -56,9 +58,18 @@ public partial class PlantsView : Node3D
     /// <summary>The numbers of a tree that stands or lies still, worked out once.</summary>
     void Lay(int j)
     {
-        var f = w.Food; int i = tree[j], k = sort[j]; var b = new Basis(Vector3.Up, f.Yaw[i]).Scaled(Vector3.One * ScaleOf(i, k)); if (laid[j] = f.Felled[i]) { float ax = MathF.Sin(f.FallYaw[i]), az = MathF.Cos(f.FallYaw[i]); b = new Basis(new Vector3(az, 0, -ax), Lay(i, k, ax, az)) * b; }
+        var f = w.Food; int i = tree[j], k = sort[j]; var b = new Basis(Vector3.Up, f.Yaw[i]).Scaled(Vector3.One * ScaleOf(i, k)); if (laid[j] = f.Felled[i]) { float ax = MathF.Sin(f.FallYaw[i]), az = MathF.Cos(f.FallYaw[i]); b = new Basis(new Vector3(az, 0, -ax), Lay(i, k, ax, az)) * b; float at = Broke(i, k); Put(j * Stride, i, k, b, Hinge(i, k, b, at), 1, at); Stump(i, k); return; }
         Put(j * Stride, i, k, b, new Vector3(f.X[i], f.Y[i] - 0.05f, f.Z[i]));
     }
+    /// <summary>Where the foot of the mesh is when the tree has turned about the place where it broke.</summary>
+    Vector3 Hinge(int i, int k, Basis b, float at) => new Vector3(w.Food.X[i], w.Food.Y[i] - 0.05f + at * ScaleOf(i, k), w.Food.Z[i]) - b.Y * at;
+    /// <summary>What is left standing of a broken tree, until the end of the match.</summary>
+    void Stump(int i, int k)
+    {
+        if (k == 3 || stumps.Contains(i)) return; if (stumps.Count >= stump.InstanceCount) return; int n = stumps.Count; stumps.Add(i); float s = ScaleOf(i, k), high = Broke(i, k) * s, thick = (k == 1 ? 0.6f : k == 0 ? 0.54f : 0.19f) * s;
+        stump.SetInstanceTransform(n, new Transform3D(new Basis(Vector3.Up, 7 * Dice(i, 7919)).Scaled(new Vector3(thick, high, thick)), new Vector3(w.Food.X[i], w.Food.Y[i] - 0.05f, w.Food.Z[i]))); stump.SetInstanceColor(n, k == 2 ? new Color(1.5f, 1.6f, 1.7f) : Colors.White); stump.SetInstanceCustomData(n, new Color(0.5f, 0, 0, 0)); stump.VisibleInstanceCount = n + 1;
+    }
+    readonly HashSet<int> stumps = new(); MultiMesh stump;
     /// <summary>How far a tree goes over until it lies on the ground, uphill less, downhill more.</summary>
     float Lay(int i, int k, float dx, float dz) { float h = ScaleOf(i, k) * tall[k], x = w.Food.X[i], z = w.Food.Z[i]; return 1.5f - MathF.Atan2(MathF.Max(w.Island.HeightAt(x + dx * 0.8f * h, z + dz * 0.8f * h), 0) - w.Food.Y[i], 0.8f * h); }
     public void Apply(List<SimEvent> events)
@@ -80,7 +91,7 @@ public partial class PlantsView : Node3D
         for (int j = falling.Count - 1; j >= 0; j--) { var a = falling[j]; bool sways = a.t < 0; a.t += dt; if (sways && a.t >= 0 || a.t > (a.stays ? 3.5f : 9)) { falling.RemoveAt(j); busy.Remove(a.i); } else falling[j] = a; }
         for (int k = 0; k < 4; k++)
         {
-            int n = 0; foreach (var a in falling) { if (a.k != k) continue; float s = ScaleOf(a.i, k), h = s * tall[k], fall = 0.9f * MathF.Sqrt(h / 7), q = MathF.Min(1, a.t / fall), ang = Lay(a.i, k, a.dx, a.dz) * q * q, sink = a.stays ? 0.05f : Num.Smooth(7, 9, a.t) * 0.35f * h; if (a.t < 0) { ang = 0.07f * MathF.Exp(-4 * (a.t + Sway)) * MathF.Sin(17 * (a.t + Sway)); sink = 0.05f; } if (a.t > fall) ang += 0.05f * MathF.Exp(-(a.t - fall) * 5) * MathF.Sin((a.t - fall) * 14); Put(n++ * Stride, a.i, k, new Basis(new Vector3(a.dz, 0, -a.dx), ang) * new Basis(Vector3.Up, w.Food.Yaw[a.i]).Scaled(Vector3.One * s), new Vector3(w.Food.X[a.i], w.Food.Y[a.i] - sink, w.Food.Z[a.i])); }
+            int n = 0; foreach (var a in falling) { if (a.k != k) continue; float s = ScaleOf(a.i, k), h = s * tall[k], fall = 0.9f * MathF.Sqrt(h / 7), q = MathF.Min(1, a.t / fall), ang = Lay(a.i, k, a.dx, a.dz) * q * q, sink = a.stays ? 0.05f : Num.Smooth(7, 9, a.t) * 0.35f * h; if (a.t < 0) { ang = 0.07f * MathF.Exp(-4 * (a.t + Sway)) * MathF.Sin(17 * (a.t + Sway)); sink = 0.05f; } if (a.t > fall) ang += 0.05f * MathF.Exp(-(a.t - fall) * 5) * MathF.Sin((a.t - fall) * 14); var b = new Basis(new Vector3(a.dz, 0, -a.dx), ang) * new Basis(Vector3.Up, w.Food.Yaw[a.i]).Scaled(Vector3.One * s); float at = a.t < 0 ? 0 : Broke(a.i, k); if (at > 0) Stump(a.i, k); Put(n++ * Stride, a.i, k, b, Hinge(a.i, k, b, at) - new Vector3(0, sink - 0.05f, 0), a.t < 0 ? 0 : Num.Smooth(0.8f, 1.1f, a.t / fall), at); }
             Fill(down[k], n);
         }
     }
