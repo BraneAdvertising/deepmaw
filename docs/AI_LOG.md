@@ -6773,6 +6773,16 @@ Films: `--reel --acts=sweep` needs `--mode=free` (without a match nobody fights)
 ### City lane, part 33 (2026-12-25): before and now at a brick house
 Eight pictures each, above b0b8da8a (without point 8), below 97a438a7, same place and camera, Low, software drawing. `docs/art/port/city_21_brick12.jpg` DEEPMAW R 12 walks in: before, the house comes apart with air between it and the head; now it stands until the head is at it, the body goes through and the side it does not touch stays standing. `city_22_brick40.jpg` R 40: before, dust over the block in front of the feet; now no dust there; houses in front hide the feet, so the touch itself is not seen. `city_23_bricktail.jpg` sweep at R 12: before, a little dust; now the tail takes a floor out where it passes.
 Nothing had to be mended for the look. Not verified: play, a real card, the other species in pictures. No code changed, no tests run.
+
+## 2026-12-25 (11:01 UTC) Port, core lane (branch h33/pc): the beginner from R 1 to 16
+- **Cause:** a grown tree fed a quarter of what the web's of the same true size does (web: half the cube of its size x 0.28; here the mass was left when true sizes came in). **Changed:** core/World/Populate.cs, trees from size 1 on weigh 0.73 instead of 0.18 of a ball; bushes and small trees as before. No growth factor.
+- **Before and after, 32 newcomers, single runs over 1.5 times the web, R 1 to 16:** 10 before, 3 after, on the same code; 6 after merging the newest h33/join9 (four of them in fights). Middle from R 4 to 8 51 s, now 36 (web 54).
+- **Tried and left out:** a reef worth four times as much: no clear gain. The web's reef is scenery, not food.
+- **A side effect, not mended:** rivals fight each other more: 38 % of the time without this lane's two pushes, 45 % with the first, 49 % with both (42 matches each); the check "company" (limit 42 %) FAILS. Its tuning is in Mind.cs, the modes lane's. Newcomers win 19 of 24, good players 22 of 24 (climbs).
+- **Check:** new: "a grown tree feeds as much as the web's of the same size". The good player is now measured over 12 matches instead of 6: with 6 the middle at R 1,024 was 2.21 times the web and failed, over 24 it is 0.65.
+- **Tests:** before the last merge: CoreTests 701, StoryTest 80, ModesTest 83 passed, ScaleTest 28 (run alone); FightTests 2 FAIL (company; "a tail sweep tears rooms out", which failed without these changes too). After it: the 9 pace checks and CityTest 44 passed, the game builds; SameTest 3 FAIL: stored sums, trees weigh more, for the lead to store anew. The others were not run again.
+- **Correction to the entry before:** without those changes 18 of 24 newcomers got to R 50,000, not 19.
+- **Not verified:** by eye; a real person; over the net.
 ## 2026-12-25 Port, fight lane (branch h33/fight): FERROX punches by a clip
 - **Changed:** `tools/motion/ferrox_fight.py` -> `core/Body/Clips.FerroxFight.cs` (Punch): the springs unlock, the torso is cranked back with the arm folded, stops with a rattle, the piston fires in one line, the blow comes back through the hull. Left and right by turns, straight lines between the keys. Contact as for GORMAUL's fists (`Punches` in `core/Body/Mover.Blows.cs`, `Mover.Grip.cs`, `Mover.Acts.cs`, `Mover.cs`). Picture only.
 - **Checks:** `test/BlowChecks.cs` act punch (R 2 and 30; all sizes and 8 seeds with `-- blows`): fist 0.05 R off at worst, bodies 0.11 R into each other at worst, arms at most 9 degrees a step outside of the strike.
@@ -6784,3 +6794,25 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Mind:** houses break where the shown body is (City/Breaking), so a leap goes over what is low and can hit a house higher up than the slide did. Not measured.
 - **Checks:** `test/BlowChecks.cs` gnaw, nip, leap (R 2 and 30): 10.8, 4.8 and 9.0 degrees a step at most. A leap at R 120 does not come about in that scene, without clips either; not looked into.
 - **Picture:** docs/art/port/fight_skritch.jpg.
+
+## 2026-12-25 (11:10 to 11:45 UTC) Port, movement lane (branch h33/anim): the walk of small ones hops
+- **Asked (lead, after the play lane's films of version 9):** no foot on the ground less than 10 % of the time at a walk, R 0.4 to 3, DEEPMAW, FERROX, SKRITCH; speed, sliding under 0.01 and at most the web's steps a second unchanged.
+- **Not possible for DEEPMAW and FERROX with all three of these:** a step is speed divided by steps a second, 3.59 R at R 0.4, 2.73 at R 1, 2.46 at R 3; a foot that does not slide covers what its leg reaches, 1.6 to 1.9 R. The rest is air: at least 52, 37, 33 % for DEEPMAW, 48, 32, 24 % for FERROX (a little less in a crouch). For 10 % DEEPMAW would need 4.5 steps a second at R 0.4 and 3.4 at R 1 (web 2.39), or a walk of 4.6 R/s instead of 8.6 and 6.5. Both are rules: the lead's or owner's choice. The web version itself is in the air 100 % at R 0.4 and 61 % at R 1.
+- **Done within the limits.** No foot stands, before / now: SKRITCH R 0.4 60 / 34 %, R 1 58 / 16, R 2 57 / 11, R 3 57 / 10; DEEPMAW 55 / 46, 42 / 31, 40 / 29, 39 / 29; FERROX 57 / 52, 44 / 39, 40 / 33, 38 / 33; GORMAUL R 0.4 26 / 22. What one sees, every sole more than 0.05 R up, now: SKRITCH 8, 0, 0, 0 %; FERROX 40, 18, 9, 6; DEEPMAW 49, 28, 24, 20.
+- **How:** SKRITCH bounds only when it runs (it had bounded at a walk since last night) and its forelegs stand longer; a small walker carries its hips lower (Carriage.Low, StandLow, ForeLow; DEEPMAW 12 %, so 0.92-0.96 R where the web has 1.08-1.13 at R 1.5), which lengthens its reach; between two steps the leaving and the coming foot skim the ground (step clips of the small DEEPMAW and FERROX). From R 7 up nothing changes.
+- **Picture:** docs/art/port/anim37_small_walk.jpg, R 0.4 and R 1, 12 pictures of a stride, before (2c43bb56) and now. My verdict: SKRITCH plainly better, DEEPMAW nearer to its shadow but still springing at R 0.4, FERROX little changed.
+- **Checks:** new "walks close to the ground", 12 cases; the limits for DEEPMAW's time in the air are tighter (0.50, 0.33, 0.30; were 0.58, 0.48, 0.40); in "acts with its whole body" the head has to move 1.2 instead of 1.3 times as much as with the formulas.
+- **Files:** core/Body/Mover.cs, Style.cs, Clips.Deepmaw.cs, Clips.Ferrox.cs, tools/motion/deepmaw.py, ferrox.py, test/BodyChecks.cs.
+- **Tests:** whole core 715 passed, 0 failed. Fight: 1 FAILED, "company: rivals fight each other a quarter to a third of the time": 48 %, limit 42. The base 2c43bb56 without this work fails the same check with 46 %, so it is not new; not repaired here (fight lane). net_test not run (no rule changed).
+- **Not verified:** in a real match, on a real card.
+
+## 2026-12-25, lead, version 9 packaged, and joins 09:30 to 11:45 UTC (port/next edfc9cff)
+
+- **Package 9 = 2c43bb56**, Windows and Mac, source print 3102597348 in both. Not sent yet: waits for the play lane's last word (docs/PLAY_9.md). A first package of b7febb52 was stopped half way for ab0bdd4d (skin points on the wrong bones in the real program: bites beside a lying victim).
+- **All checks on that package:** starts 24 of 24 (title 6, Free Play 12, Survival 3, story 3), all 13 chapters open without errors, story 79/0, modes 81/0, scale 27/0, net_test 769/0, real online matches 16/0, perf 18/0, packed self-test passed; fight 101/1.
+- **The one failure, known:** "company" 46 % (limit 42). Measured: the rivals are unchanged; the test player lets a runaway go since e423ed7a (with the old player 37.6 % over 28 matches).
+- **Pace checks changed by the core lane** (runs with a rival near are left out); such runs still take up to 5.6 times the web: modes lane.
+- **Joined after the package, for the next version:** trees feed as in the web 27435f9c, GORMAUL's blows by clips c67e83f9, small walk with less hop d0d56171. Quick check on edfc9cff: core 720/0, city 44/0, sound 12/0, same 24/0. Long tests on it: not run.
+- **Open question to the owner:** a slower walk while small (4.6 instead of 8.6 R/s at R 0.4), or the hop that is left.
+- **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
+- **Results on the merge with h33/join9 30efab8f:** godot/test 723 passed 0 failed; same all passed; net_test all passed; DEEPMAW.csproj builds; test/fight: one FAIL, "company" 49 % (modes lane). Not verified: the real game window, phones, the time of a picture on a real card.
