@@ -7352,3 +7352,8 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Tests on f2f3124c:** story 79 passed, 0 failed (553 s, police 100 / 89 / 82 %); net_test story fort, deep, titans, world, horizon seed 3: 81 passed, 0 failed.
 - **Not measured:** version 9 beside it (only chapter 1 Normal and 11 Hard with 24 lives: the same), Easy in 9 to 13, chapters 2, 3, 4 and 8 after the last joins, any real player.
 - **Commits:** e281c642, 4e3a9f3b, 427ba6ed, f2f3124c.
+
+## 2026-12-25 (20:06 UTC) Port, lead: long tests, the joins between acts sent back
+- **Long tests on 42fac1c8** (a frozen copy; rules the same as cd89dd6e): fight 103, story 79, modes 86, scale 27, net_test 782, 0 failed. Perf still running when this was written.
+- **Joined:** speed 3479c0ab, play 148dbb8c, story ca8d437e (notes and tools only).
+- **Not joined: anim 777bc63d.** The sheet anim41_joins.jpg shows plainly better leaps, but godot/test/city fails 2 of 50 with it: houses give way 0.231 R beside GORMAUL (R 40, side) and 0.115 R beside SKRITCH (R 120, side), allowed is 0.05. The drawn body and the shape the rules use drift apart. Sent back to the lane. My merge is kept locally as wip/anim-join, not pushed.
