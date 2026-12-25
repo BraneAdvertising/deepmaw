@@ -7210,6 +7210,15 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Tests: `godot/test/make` all passed: closed shapes that look outward, volumes, weights beside 16 real things (ranges from memory, not from sources), breaking, the same on every thread, no sine of the system. Not verified: the same on another processor (as core/MathF: only + - * / and square root).
 - Not in the game yet: that is part 2.
 
+## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
+
+- Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
+- The core lane's 96250513 (in h33/join9) mends (2). On f303e725 with that Lead.cs seed 9 takes 2.2 times instead of 2.8; in 36 seeds 2 runs over 1.5 times instead of 1, so it is no cure there. Letting Find see what lies within 5 R at sea, for (1), changed nothing on top of it (still 2.2) and is not in.
+- Now (h33/join9 a8febd85): 48 climbs, no run without a rival over 1.5 times from R 32 on. What of the world changed that between the two states was not isolated.
+- Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
+- Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
+- Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
+
 ## 2026-12-25 (17:21 to 18:20 UTC) Port, movement lane (branch h33/anim): stopping without dragging a foot, FERROX's walk (part 1 of the joins between acts)
 - **Asked (lead, on 496cb9d5; the owner: "far better movement and animations across all monsters"):** first what was open: GORMAUL's knuckles slide 0.03 to 0.11 R while he brakes; FERROX has no foot down 31 % of the walk at R 4 and slides 0.022 in a run at R 8 to 10.
 - **Published work read first:** Spring-It-On by Daniel Holden (MIT, licence read at the source), its inertialization and dead blending; the search also gave papers on foot placement by the inverted pendulum and lipm-footstep-planner (MIT, licence read, code not read). Taken: ideas only (a foot stands well where the body will come to rest; for part 2: carry the old speed over a change and let it die away). No code and no motion data copied, so nothing new in LICENSES.md.
@@ -7310,3 +7319,11 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Joined for version 11 (build and quick check follow):** speed 9d4f9d85, ac34b2a4 (what nobody sees is left out; proof by --checkmay); nature 79e4146d and f46365ea (trees, lawn, firs, meadow); ultra 15f0be17, a3f89894 and the day and rain values; build c0d038c6 (falling parts thin out before the hero); fx b4cf5377 (blasts, cars burn in the ray: a rule change in core/Street/Wrecks.cs); modes.
 - **Merged by hand:** city/ruin.gdshader: build moved its text to ruin.gdshaderinc, ultra's two lines for the share of the sky went there.
 - **Worst open fault:** the camera among houses. Play lane, 10 matches of a minute, R 4 and 8: a house stands between eye and hero for longer than 1 s ten times, longer than 2 s four times (tools/port/camtown.sh, state fe5eb465); fastest tilt 250 degrees a second. Flatter or slower settings only trade one for the other. The core lane (h33/pc) now builds see-through houses instead of moving the eye.
+
+### Modes lane: the check "a newcomer, runs with a rival" counts 48 matches (lead's decision A). NO rule of the game changed
+- Goal: a check that does not pass or fail by chance. `godot/test/modes/Pace.cs`: the newcomer plays 48 seeds instead of 12, on all cores; the share of slow doublings and the longest hold are taken from all 48. The other checks beside it still use the first 12 seeds, as before.
+- Limit: 0.06 -> 0.08 of the contested doublings, so 29 of about 368. From the binomial: at a true rate of 6.3 % it passes 91 of 100 times, a rise by half (9.5 %) fails 83 of 100, a doubling 99.7. With 48 seeds both cannot be made sure at once. The binomial takes the doublings as independent; those of one match are not quite.
+- Measured on h33/join9 caa5791c merged: 25 of 368 (6.8 %), longest hold below R 50 37 s. The old limit would have FAILED it (22 allowed). Earlier states: 22 to 26 slow in 48 climbs.
+- Cost: the 48 matches alone take 5.5 minutes on 4 cores (they ran on all 4 before too), the whole modes suite now 9.3 minutes.
+- Tests: modes 86 pass, 0 fail. Nothing else was run on this merge (fight, same, scale, story, core, net_test, pictures: not verified).
+- Open: the GOOD player has 9 of 65 such slow doublings (14 %; 8 of 58 on the merge before). The comment in the check says 5 of 192; no limit guards that number, and the cause was not looked for.
