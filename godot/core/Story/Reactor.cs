@@ -31,7 +31,7 @@ public sealed class Reactor : ISystem
     float Off(Monster m) => MathF.Sqrt((m.X - Boss.X) * (m.X - Boss.X) + (m.Z - Boss.Z) * (m.Z - Boss.Z));
     /// <summary>Online, on a guest (core/Net/AbyssNet.cs).</summary>
     internal void Tell(int phase, int downs, bool melting, bool dead) { Phase = phase; Downs = downs; Rise = 1; if (melting && melt < 0) melt = 0; else if (!melting) melt = -1; if (dead && !Dead) { Dead = true; deadAt = w.Time; } }
-    void Fed(Monster m, int k) { m.GrowthMul = life.Safe ? 0 : 0.12f; if (life.Safe) return; if (m.Eaten != ate[k]) { if (m.Eaten > ate[k] && m.Downed <= 0) b.Heal(m.Id, 0.05f); ate[k] = m.Eaten; } if (m.Powers.Cooldown(Power.Atomic) > Recharge) m.Powers.SetWait(Power.Atomic, Recharge); }
+    void Fed(Monster m, int k) { m.Haul = Boss.Haul = 0; /* a duel off the quay, no voyage */ m.GrowthMul = life.Safe ? 0 : 0.12f; if (life.Safe) return; if (m.Eaten != ate[k]) { if (m.Eaten > ate[k] && m.Downed <= 0) b.Heal(m.Id, 0.05f); ate[k] = m.Eaten; } if (m.Powers.Cooldown(Power.Atomic) > Recharge) m.Powers.SetWait(Power.Atomic, Recharge); }
     public void Step(World _, float dt)
     {
         var mate = life.Friend is { Alive: true } fr ? fr : null; b.Open = !life.Safe; Fed(this.hero, 0); if (mate != null) Fed(mate, 1); /* this chapter is a fight: a meal heals, it hardly makes bigger */ if (life.Safe) { Boss.In = default; if (b[Boss.Id].Foe >= 0) b.Rest(Boss.Id); return; }

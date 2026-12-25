@@ -57,7 +57,9 @@ public sealed partial class Monster
     float Afloat => Swims ? Num.Smooth(1.1f, 2.4f, Depth / R) : 0;
     bool Swims => Depth > 1.1f * R && Depth < 1e8f /* in space there is no water */;
     /// <summary>A long straight swim gathers way in five seconds, the more the smaller the body (web: cruise in js/farsea.js). Goes by the speed it has now, so a guest's PC guesses the same; a turn, a stop or a bite takes it away.</summary>
-    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * Num.Smooth(2, 8, R) + 2.1f * Num.Smooth(6, 18, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
+    /// <summary>How much of the extra way for the long hauls between towns a swimmer gathers: none where the hunt is for boats close by (chapter 7).</summary>
+    public float Haul = 1;
+    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * Num.Smooth(2, 8, R) + Haul * 2.1f * Num.Smooth(6, 18, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
     /// <summary>Radii a second a giant (above 276 m, up to the end of the continents) walks on dry land at most. The stages' laws give it 2.6 there: with a heavy body's one step a second no leg reaches so far, its feet slid. A swimmer has no feet on the ground and is free of it.</summary>
     public const float GiantPace = 1.75f;
     /// <summary>0 dry, 1 chest deep.</summary>
@@ -224,6 +226,8 @@ public sealed partial class Monster
         float small = 1 - Num.Smooth(6, 20, R); if (small <= 0) return false; float d = MathF.Sqrt(dx * dx + dz * dz), front = d < 1e-4f ? 1 : (dx * s + dz * c) / d, round = Num.Smooth(-0.7f, 0.35f, front);   // the whole reach up to 70 degrees to either side
         float far = (1.35f * R + 0.5f * Growth.Small(R)) * Num.Lerp(1, snap > 0 ? 1.4f : 1, round) + MathF.Min(0.5f * size, 0.375f * R); return d < far * share * small;
     }
+    /// <summary>It takes nothing (a film runs): with the wide reach of a small one, whoever walked past in a closing scene was swallowed, after the chapter's sums were made.</summary>
+    public bool Fasts;
     /// <summary>Below this nobody swallows a person whole, only in bites (web, walked through the town: none eaten at R 1, 23 a minute at R 2).</summary>
     public const float Swallows = 2;
     /// <summary>Whether it goes down in one piece.</summary>
@@ -231,6 +235,7 @@ public sealed partial class Monster
     /// <summary>What fits the mouth and lies in front or under it is eaten; what is far too small is crushed.</summary>
     void Eat(World w)
     {
+        if (Fasts) return;
         float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), mx = X + s * 0.45f * R, mz = Z + c * 0.45f * R;
         Biting = MathF.Max(0, Biting - World.Dt); int chew = -1; float most = 1e9f, rest = chewAt - w.Time;
         int n = w.Food.Near(X, Z, Wide, near, 0.01f * R);

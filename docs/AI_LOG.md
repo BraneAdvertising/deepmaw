@@ -6281,6 +6281,34 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - **Not verified:** pictures of any of this; two players; other suites. The full story test was still running when this was first pushed; its result follows below.
 - Result of the full story test on 1a717729 (382.6 s): 77 PASS, 1 FAIL: "isles: most newcomers get through on Normal" 50 % on Normal, 25 % on Hard (few tries each). The 12-try table has 50 % for chapter 10 before the joins, after them, so it does not come from these changes; its rivals and swallowing are the modes lane's, left alone on the lead's word. Chapter 7 passes again. Hard: 7 90 %, 8 88 % (62 % before the joins), 9 50 %.
 
+## 2026-12-25, story lane (h33/story): all thirteen chapters measured again on 4afcf33b (eating while small, land in bites, swallowed rivals gone)
+
+Newcomers (skill 0.3), 12 tries (chapter 2: 36), won / middle length. "Now" only where something was changed; "old" is e85f7f07, before the joins, Normal.
+
+| Chapter | old Normal | 4afcf33b Normal | 4afcf33b Hard | now Normal | now Hard |
+|---|---|---|---|---|---|
+| 1 | 100 % 184 s | 100 % 203 s | 91 % 184 s | | |
+| 2 | 100 % 157 s | 86 % 232 s | 58 % 226 s | 97 % 155 s | 69 % 157 s |
+| 3 | 175 s (earlier table) | 91 % 164 s | 91 % 166 s | | |
+| 4 | 86 s (suite) | 91 % 85 s | 83 % 85 s | | |
+| 5 | 100 % 160 s | 100 % 130 s | 100 % 133 s | | |
+| 6 | 100 % 164 s | 100 % 150 s | 100 % 149 s | | |
+| 7 | 100 % 161 s | 83 % 276 s | 91 % 266 s | 100 % 156 s | not measured alone |
+| 8 | 83 % 271 s | 100 % 165 s | 83 % 150 s | 100 % 254 s | not measured alone |
+| 9 | 100 % 287 s | 100 % 285 s | 50 % 283 s | | |
+| 10 | 50 % 527 s | 91 % 323 s | 66 % 301 s | | |
+| 11 | 91 % 245 s | 100 % 301 s | 33 % 197 s | 100 % 273 s | 91 % 316 s |
+| 12 | about 300 s | 91 % 273 s | 83 % 276 s | | |
+| 13 | 172 s (suite) | 100 % 201 s | 100 % 200 s | | |
+
+- Eating while small did not make chapters 1 to 4 shorter: their goals' amounts are as they were.
+- 2: people ran only from a hero of 2 m, and twelve have to be scared off before that; some runs never ended. `Shore.Shy`: from 1 m in this chapter only. Reach and speeds untouched.
+- 7 and 8: the long-haul swim (+2.1 at R 18 to 30) shot past the boats and round the duel. `Monster.Haul` 0 in these two chapters; elsewhere as it was.
+- 11: a rival outgrew the hero and swallowed it standing. `Voyage.Earth`: beyond 1.18 (Hard 1.2) times the hero's size a rival hardly grows, as in chapter 9.
+- 10 is 39 % shorter than the old table, with 91 % won: left, the length of a goal there is a number of the size ladder.
+- Texts of 11 and 12: nothing speaks of painted continents. A rival swallowed in 9 or 10 is there again in the next chapter and nothing said why: the web's card does ("You had swallowed GORMAUL. It did not agree with you."). `Life.Back`, saved, sent to a guest; shown, not spoken: there is no recording. A guest's opening now uses the same words as the host's (chapter 13 did not).
+- Films: nobody eats while one runs (`Monster.Fasts`, set in `StoryRun.Hold`): with the wide reach of a small one somebody who walked past in the closing scene was swallowed after the chapter's sums were made ("totals add up" failed).
+- Chapter 10 for two (question of the online lane, `net_test story isles 9 40` lost after 377 s): on this state, hunters that aim ahead included (8741a9ee), seeds 9 and 1 to 8 are all won, 282 to 353 s of play. Not reproduced, so neither the hunters nor the seed; what lost it on that lane's state was not looked for.
 ## 2026-12-25, port, online lane (branch h33/online), step 16: the hardening is back, a friend who starts the game anew gets the old place, and who is swallowed is out
 - Goal (lead session): bring back 075cbb62, d07f6fa9 and 4dc494ca as new commits; first find why a restarted friend was not back within 40 s; settle what happens to a swallowed player as the web version does it.
 - **"Not back within 40 s" was the test, not the game.** `net_pages.js` threw finished lines away, so it never found "PARTY guest Play"; the host had said "Bo is back" after 20 s. It keeps everything now.
@@ -6637,3 +6665,32 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Results:** Blow 9 passed 0 failed: latch 11.9 degrees at worst (thin: the limit is 12), claw 9.0, fall 9.8, others up to 4.1; claws 0.06 R at worst. Full godot/test 700 passed 0 failed; same all passed; DEEPMAW.csproj builds. `-- blows` with all 8 seeds x 4 sizes: latch, claw and fall within the limits with the final values (latch 11.9, claws 0.06 R).
 - **Fails, not touched:** test/fight "house: a tail sweep tears rooms out of it" 0 rooms; it fails in join9 as well. Cause: DEEPMAW's sweep clip, since houses break where the shown body touches: at R 9 clips on reach Z 15, clips off Z 19. With the build lane.
 - **Not verified:** net_test on the merged state; the real game window; phones; time of a picture on a real card. The bite from behind on SKRITCH does not come about in the table (0 pictures), not looked into.
+
+## 2026-12-25, story lane (h33/story): the chapters on the newest join9 (true sizes, bites, islets); follows the entry on 4afcf33b
+- **Goal (lead):** the six checks that failed for everybody, the texts about old continents and returning rivals, newcomers of chapters 1 to 5 at 85 to 95 % on Normal and 60 to 80 % on Hard.
+- **First, my own WIP runs failed** (23a3ea65: story 75 PASS, 4 FAIL; net_test 72 PASS, 2 FAIL). Causes, all mended:
+  - Chapter 11: one rival could swallow the other (4 of 8 runs), so the hero ate the last one and nobody was left for chapter 12. `Match.Apart`, set in Voyage: rivals do not swallow each other there. 8 of 8 afterwards.
+  - A headline that came while somebody spoke was marked as said and lost for good ("ISLAND NATION ..."). It waits now (`StoryRun.News`).
+  - Two players, chapters 7 and 8: the guest guessed its own body with the long-haul swim that is off there. `Haul` goes to the friend and to the guess (WorldSim.PredictBody). Chapter 7: 1341 corrections before, 69 after; 152 on 4afcf33b.
+  - "the dogs matter" counted the blows of all animals. It counts dog bites now (`Shore.DogBites`), 24 tries each instead of 12, same limit of 1.4: 8.8 against 5.9. This is a changed check.
+- **Strengths:** big fish of chapter 1 on Hard 2 (1.3); army of chapter 5 Normal 1 (0.5), Hard 2.1 (0.65), Easy 0.4 (0.3); police of chapter 3 on Hard 1.1 (0.91), Normal as before. The police check asks now that Hard is at least 3 points below Normal and at least 50 %. My own fright rule for the beach is gone, the city lane's stays. Reach and prey speed not touched.
+- **Newcomers (skill 0.3, 24 tries, won / middle length), on a670f233:**
+
+| Chapter | Normal | Hard |
+|---|---|---|
+| 1 spawn | 100 % / 189 s | 79 % / 183 s |
+| 2 beach | 95 % / 156 s | 66 % / 149 s |
+| 3 wanted | 91 % / 148 s | 83 % / 145 s |
+| 4 mercy | 95 % / 90 s | 79 % / 88 s |
+| 5 cordon | 100 % / 153 s | 75 % / 163 s |
+| 6 fort | 100 % / 147 s | 100 % / 153 s |
+| 7 deep | 100 % / 167 s | 95 % / 194 s |
+| 8 fission | 100 % / 204 s | 87 % / 229 s |
+| 9 titans | 91 % / 264 s | 62 % / 230 s |
+| 10 isles | 91 % / 333 s | 62 % / 285 s |
+| 11 world | 100 % / 215 s | 95 % / 269 s |
+| 12 solar | 95 % / 255 s | 75 % / 213 s |
+| 13 horizon | 100 % / 195 s | 100 % / 179 s |
+
+- Outside the aim: chapters 1 and 5 on Normal (100 %), chapter 3 on Hard (83 % here, 85 % of 48 in the suite). 24 tries are good for about 8 points either way.
+- **Texts:** none speaks of painted continents. In chapters 10 and 11 a card says why a swallowed rival is there again (shown, not spoken).
