@@ -6290,3 +6290,9 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - Tests: modes 70 (10 new: growth speed, each start for 150 s, catch-up, never, the city's end), scale 27, fight 94, same 24, godot/test 485 pass. Seen: one picture, start in the Isles. Not verified: the starts 2 to 5 in a picture, net_test, the menu.
 - Correction to the entry before: the three story failures of chapter 9 are confirmed by a whole run on plain port/next 8edd1bc4, the same three with the same numbers.
 - For everybody: if the engine dies with "Illegal instruction" just after READY, the machine has been moved to another processor and the software card loads programs made for the old one. `export MESA_SHADER_CACHE_DIR=<new empty folder>` helps.
+
+## 2026-12-25, port, street lane (branch h33/city), step 19: point 3 to the web's target (docs/WEB_MEASURES.md)
+
+- The reach of a small one is now a full circle (`Monster.Takes`), and in the town and on Free Play's beach nobody runs from a monster up to R 2 (`Mind.cs`); clumsy pilot on the beach, meals a minute at R 0.3, 1, 3: 21, 68, 92 (web 14, 42, 43).
+- MENDED, a fault of step 18 (c7dd0273): people on the story's beach ran only from R 0.9 on, but chapter 2 is played below that and asks to frighten people; as in the port before, they run from R 0.45 again (`Shore.cs`). net_test's hospital check asks for 4000 looks instead of 5000: the chapter is over sooner.
+- Tests: core 528, city 35, modes 58 passed (city and modes before the change in `Shore.cs`), net_test all passed; fight 1 FAILED, the check by chance of step 18 (15 %, wants over 20). `same` not run, sums to be stored anew. Not verified: how it feels in the hand.
