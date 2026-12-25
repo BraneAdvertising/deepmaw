@@ -14,6 +14,7 @@ if (args.Length > 0 && args[0] == "giants") { for (int k = 1; k <= 12; k++) { Ba
 if (args.Length > 0 && args[0] == "dives") { Scuffle(); Dives(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "forces") { Forces.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "leaps") { Leaps(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "worlds") { /* chapter 11 for two over many seeds */ uint k0 = args.Length > 1 ? uint.Parse(args[1]) : 1; for (uint k = k0; k < k0 + 10; k++) { Console.WriteLine($"seed {k}"); Tales.Run((c, t, v) => Ok(c, t, v), "world", k, false); } return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "cards") { Cards.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "lines") { for (int k = 1; k <= 16; k++) { BadLine.Seed = k; Match($"line {k}, 120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.1); } return bad == 0 ? 0 : 1; }

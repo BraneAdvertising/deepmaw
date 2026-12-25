@@ -30,7 +30,7 @@ public sealed class StoryPilot
     /// <summary>At the other one, jaws first, now and then a power; a raised claw is answered late or not at all; hurt, it goes away and eats. open: seconds it still lies there with its reactor bare.</summary>
     void Duel(World w, Monster m, Monster o, float open, bool on)
     {
-        var b = w.Fights; var a = b[m.Id]; var v = b[o.Id]; float dt = World.Dt, dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, at = MathF.Atan2(dx, dz), reach = Combat.Tuning.Reach(m.R, o.R); m.In.AimYaw = at; m.In.AimPitch = MathF.Atan2(o.Y + 0.7f * o.R - m.Y - 1.75f * m.R, MathF.Max(1, d - m.R)); m.In.Guard = m.In.Breath = false;
+        var b = w.Fights; var a = b[m.Id]; var v = b[o.Id]; float dt = World.Dt, dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, at = MathF.Atan2(dx, dz), reach = Combat.Tuning.Reach(m.R, o.R); m.In.AimYaw = at; m.In.AimPitch = Combat.RayAim.Pitch(m, d, o.Y + 0.7f * o.R); m.In.Guard = m.In.Breath = false;
         if (a.Holder >= 0 || a.Lock >= 0) { if (w.Time >= tapAt) { m.In.Bite = true; tapAt = w.Time + rnd.Range(0.13f, 0.24f) * (1.2f - 0.3f * skill); } return; }
         if (!on) { m.In.Run = true; if (d < 9 * o.R) Head(m, m.X - dx, m.Z - dz); else Meal(w, m); return; }
         if (a.Charge >= 0) return; if (open > 0) { feed = 0; if (seenOpen < 0) seenOpen = rnd.Range(0.3f, 0.6f + 2.4f * (1 - skill)); if ((seenOpen -= dt) > 0) return; seenOpen = 0; if (b.CanAtomic(a) && d < 6 * m.R) { if (MathF.Abs(Num.AngDiff(m.Yaw, at)) < 0.25f) m.In.Atomic = true; else Head(m, o.X, o.Z); return; } if (d > 5 * m.R) { m.In.Run = true; Head(m, o.X, o.Z); return; } }
