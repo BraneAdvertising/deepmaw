@@ -21,6 +21,10 @@ def calm(c, nod, tail, up):
     return c
 
 def once(c, bone, ch, *keys): c[bone, ch] = [(0.0, 0.0)] + list(keys) + [(1.0, 0.0)]
+def bolder(c, hips, rest):
+    """The whole clip larger: hips (way and turns) and all the rest"""
+    return {(b, ch): times(k, hips if b == 'hips' else rest) for (b, ch), k in c.items()}
+
 def hold(c, b, ch, t, v, over=1.2): c[b, ch] = [(0.0, 0.0), (t, v * over), (min(0.98, t + 0.25), v), (1.0, v)]
 
 def bake(name, chans, loop, names=BONES, n=33, hard=False):
@@ -59,13 +63,13 @@ def rig(species):
     bpy.ops.object.mode_set(mode='POSE')
     for pb in ob.pose.bones: pb.rotation_mode = 'XYZ'
 
-def write(species, clips, seconds, steps=(), hard=False):
-    """clips: (name, channels, loops); seconds: how long start, stop and turn take at house size; steps: (name, channels) of one foot; hard: straight lines between the keys, a machine"""
+def write(species, clips, seconds, steps=(), hard=()):
+    """clips: (name, channels, loops); seconds: how long start, stop and turn take at house size; steps: (name, channels) of one foot; hard: names of clips with straight lines between the keys, for a machine"""
     rig(species); who = species.capitalize(); src = f'// written by tools/motion/{species}.py: change the key poses there, not here\nnamespace Deepmaw.Core.Body;\n\npublic static class Clips{who}\n{{\n    public static readonly string[] Bones = {{ ' + ', '.join(f'"{b}"' for b in BONES) + ' };\n    /* 33 rows; in a row the way of the hips in 1/1000 R, then every bone about X, Y, Z in 1/100 of a degree */\n'
     src += '    public const float StartTime = %gf, StopTime = %gf, TurnTime = %gf;\n' % tuple(seconds)
     for name, c, loop in clips:
         src += f'    public static readonly short[] {name} =\n    {{\n'
-        for r in bake(name.lower(), c, loop, hard=hard): src += '        ' + ', '.join([str(round(v * 1000)) for v in r[:3]] + [str(round(v * 5729.5779513)) for v in r[3:]]) + ',\n'
+        for r in bake(name.lower(), c, loop, hard=name in hard): src += '        ' + ', '.join([str(round(v * 1000)) for v in r[:3]] + [str(round(v * 5729.5779513)) for v in r[3:]]) + ',\n'
         src += '    };\n'
     for name, c in steps:
         src += f'    /* one foot, 65 rows: out to the side 1/1000 R, height and way 1/1000, heel and toes 1/100 of a degree */\n    public static readonly short[] {name} =\n    {{\n'
