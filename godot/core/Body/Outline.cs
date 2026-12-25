@@ -40,7 +40,7 @@ public sealed class Bodies
     public ReadOnlySpan<Limb> Of(Monster m, Fighter fight = null)
     {
         if (!of.TryGetValue(m, out var o)) of[m] = o = new One { Ground = new WorldGround(world.Island, world, m) }; if (o.At == world.Tick) return o.Limbs.AsSpan(0, o.Count);
-        var shape = Outline.Of(m.Species, m.Form); var mv = o.Movers[m.Form] ??= new Mover(shape.Rig, m.Species, (uint)m.Id + 1); long since = world.Tick - o.At; bool anew = o.Form != m.Form || since > 9; if (anew) { mv.Afresh(); since = 3; } o.Form = m.Form; o.At = world.Tick;
+        var shape = Outline.Of(m.Species, m.Form); var mv = o.Movers[m.Form] ??= new Mover(shape.Rig, m.Species, (uint)m.Id + 1) { Bare = true }; long since = world.Tick - o.At; bool anew = o.Form != m.Form || since > 9; if (anew) { mv.Afresh(); since = 3; } o.Form = m.Form; o.At = world.Tick;
         {   /* its eyes follow the nearest other one, as on the screen (KaijuView) */
             Monster eyed = null; float near = 16 * m.R + 12; foreach (var e in world.Monsters) if (e != m && e.Alive && !e.Unseen(m)) { float d = MathF.Sqrt((e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z)) - 4 * e.R; if (fight?.Foe == e.Id) d *= 0.4f; if (d < near) { near = d; eyed = e; } }
             if (eyed != null) mv.Watch(new Vector3(eyed.X, eyed.Y + 1.9f * eyed.R, eyed.Z));

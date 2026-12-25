@@ -41,7 +41,7 @@ public partial class KaijuDemo : Node3D
     bool up;
     void Go()
     {
-        bool on = t >= 0; m.In.MoveX = 0; m.In.Run = act == "run"; if (act == "idle" && v.Mover != null) v.Mover.Habit = (int)Main.ArgF("habit", -1); m.In.MoveZ = act switch { "walk" or "run" or "eatwalk" or "hill" or "down" or "kerbs" or "swim" or "ashore" or "dive" or "breach" or "dash" => 1, "swimturn" => on ? 0 : 1, "stop" => on ? 0 : 1, "start" => on ? 1 : 0, _ => 0 }; if (act is "turn" or "swimturn" && on) m.In.MoveX = 1;
+        bool on = t >= 0; m.In.MoveX = 0; m.In.Run = act == "run"; if (v.Mover != null) v.Mover.Small = (int)Main.ArgF("small", -1); if (act == "idle" && v.Mover != null) v.Mover.Habit = (int)Main.ArgF("habit", -1); m.In.MoveZ = act switch { "walk" or "run" or "eatwalk" or "hill" or "down" or "kerbs" or "swim" or "ashore" or "dive" or "breach" or "dash" => 1, "swimturn" => on ? 0 : 1, "stop" => on ? 0 : 1, "start" => on ? 1 : 0, _ => 0 }; if (act is "turn" or "swimturn" && on) m.In.MoveX = 1;
         var f = brawl[0]; m.In.Bite = m.In.Sweep = m.In.Breath = false; if (act is "ray") { m.In.Breath = on; m.In.AimYaw = 0.6f * MathF.Sin(1.6f * MathF.Max(0, t)); m.In.AimPitch = 0.35f * MathF.Sin(2.3f * MathF.Max(0, t)); }
         if (act is "getup" && !fired) { fired = true; f.Down = lead + Main.ArgF("down", 0.9f); } 
         if (act == "grow" && t > 0.4f && m.Form < 3) { m.Form++; act = "grown"; }   /* the next grown form takes over */
