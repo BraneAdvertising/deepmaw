@@ -7473,3 +7473,27 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 **Tests:** build of the game 0 errors, 40 warnings (scratch copy of fe5eb465). camtown.sh with one match of 8 s: exit 0, and camtown.py gives the numbers above from the stored matches. round.py feet: read the stored walks. Menu path of the film `menus` clicked through without a window: every button found. tools/test not run: js/ not touched.
 **Not verified:** round.sh as a whole (never run yet), its duration; everything under "Not judged" in PLAY_10. Heat ray and fight films of this state are missing.
 **Commits:** 098deb75, 04fc0175, 4f5638c7, 180a8cea, 148dbb8c, and the one with this entry.
+
+## 2026-12-25, port, city lane (branch h33/city), things by name: matter and shape, part 1 (docs/THINGS.md)
+
+- Goal (from the lead): roles of parts and sockets; missing shapes; detail from construction with one surface program for all; things that build themselves; many different things in few draw calls.
+- **Roles and sockets** (`core/Make/Jobs.cs`): guessed for every part from joint, place, stuff and name, `Bench.Does` overrides; agreed with the story lane. Weakness: a name the word list does not know gives no role.
+- **Seams** (`Built.cs`), **row of numbers** (`Pack.cs`), **lighter meshes** (`Lighter.cs`, quadrics of Garland and Heckbert, own code), **carved bodies with sharp edges** (`Carved.cs`, dual contouring after Ju and others, own code; new recipe "drinking fountain"). Soft bodies were there already (story lane's `Blob`); its grid is 0.65 as fine now (`Wide/Forms.cs`, one line), because 41,000 triangles for a ball took 100 ms to make lighter.
+- **One drawing program** (`shaders/make/all.gdshaderinc`, `game/Make/Depot.cs`, `Medley.cs`): triangles are looked up in a float picture, 96 to a bundle, so different things share a draw call. Edge wear, flaking paint, welds, screws, dowels, stitches, dirt in corners, rust that runs down: worked out in the program from the row, no picture per thing.
+- **Builds itself** (`Order.cs`): the parts fly to their places, carriers first; a worker makes the coarse level, then the full one.
+- Streets use it (`FurnitureView.cs`): the pavement costs 18 to 20 draw calls instead of 47 to 66 in the three places measured (budget 30).
+- `make_surfaces.py`: the surface pictures were blocky (lossy slopes, amplified colour noise); slopes lossless now, stuff pictures 8 MB each on the card instead of 2.
+- The scene demo/make.tscn had been taken over by the workshop's studio in a join; the rows have `demo/make_rows.tscn`.
+
+| measure of THINGS.md | now |
+|---|---|
+| 300 different things in view | 296 seen: 2 draw calls (solid, glass), 223,000 triangles; shadows were off at that distance and come on top, one call for each ring |
+| word to coarse thing | in the next picture (7 words, slow software drawing: 37 to 166 ms) |
+| word to full detail | make test 41 ms at most; in the running picture 37 to 190 ms here |
+| memory per kind | **199 KB on average, the plan wants under 100** |
+
+- Pictures: docs/art/port/city43_hall.jpg, city43_detail_before_after.jpg (ten things, old above new), city43_builds_itself.jpg. My view of the before/after: better, but not strikingly so at this distance. No photographs were laid beside.
+- **Tests:** godot/test 875 passed, 0 failed; make all passed (new: roles, sockets, seams, the row gives back its mesh, a carved hole, a lighter ball); city ALL GOOD; fight, same all passed; loose pass; programs.sh 25 s RESULT PASS (0 of 73 pictures waited). modes and net_test not run on this state.
+- **Memory:** the whole game takes 13 GB while loading in the software driver of this machine, and once the kernel killed it. Not from this program: with a two-line stand-in for it the figure is the same (13.3 GB). Which part of the merged state it is, is not known.
+- Not verified: a real graphics card (float pictures read in the vertex stage are ordinary there, the speed is not measured); in motion; budget.sh at R 0.8 (stopped, see memory).
+- Open: worst street things of the judges (bag, boxes, letterbox slot, polygon wheels, parts in the air), draw calls of the town houses, `shaders/make/thing.gdshader` still beside this program.
