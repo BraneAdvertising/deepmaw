@@ -116,7 +116,10 @@ public static class UiSettings
         ("controls", "look_speed", () => LookSpeed, v => LookSpeed = Mathf.Clamp(v.AsSingle(), 0.25f, 2.5f)), ("controls", "invert_look", () => InvertLook, v => InvertLook = v.AsBool()), ("controls", "vibration", () => Vibration, v => Vibration = v.AsBool()), ("controls", "press_once", () => PressOnce, v => PressOnce = v.AsBool()), ("controls", "hold_to_tap", () => HoldToTap, v => HoldToTap = v.AsBool()),
         ("game", "flashing", () => Flashing, v => Flashing = v.AsBool()), ("game", "hints", () => Hints, v => Hints = v.AsBool()),
         ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())),
+        ("matches", "duel", () => Picked[0], v => Picked[0] = v.AsString()), ("matches", "feast", () => Picked[1], v => Picked[1] = v.AsString()), ("matches", "free", () => Picked[2], v => Picked[2] = v.AsString()), ("matches", "survival", () => Picked[3], v => Picked[3] = v.AsString()),
     };
+    /// <summary>The last choice on the page of each mode (core/Modes/Choices.cs), in the order of ModeKind.</summary>
+    public static readonly string[] Picked = { "", "", "", "" };
     static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;
     public static void Load()
     {
