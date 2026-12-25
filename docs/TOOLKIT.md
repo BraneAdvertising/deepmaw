@@ -12,6 +12,8 @@ We keep Godot underneath (free, MIT, source open: we may change it) and build ou
 4. Every general part has a test that runs without the game.
 5. Origin and licence of everything borrowed stay in godot/LICENSES.md, or the layer cannot be used again.
 
+**The whole plan for things by name (nouns, adjectives, detail, workshop, measures): docs/THINGS.md. Where the two differ, THINGS.md holds.**
+
 ## Things from recipes (the priority)
 A thing = a recipe of parts + materials + what it does. Not a finished model.
 - **Shape:** a small set of makers (box with bevel, turned profile, pipe along a path, shell, cloth, plant, limb) with numbers for proportion, age and style; three levels of detail and a collision shape come out of the same recipe.

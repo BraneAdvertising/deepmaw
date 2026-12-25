@@ -7333,3 +7333,9 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - Version 10 after it was sent: self-test of the package PASS; perf 17 of 18: "free R 0.4: no step stalls the picture", 12.9 ms (asked 12), while a merge ran beside it. The same check alone on cd89dd6e, twice: 10.2 and 10.4 ms, PASS. The long steps are the crowd's and the small animals' first ones (0.0 to 0.3 s).
 - port/next = cd89dd6e: core 871, city 50, sound 12, same 24, loose pass. Long tests not yet run on it.
 - The owner asked how hard typed things in Survival would be: plan in docs/TOOLKIT.md, nothing built.
+
+## 2026-12-25 (19:55 UTC) Port, lead: docs/THINGS.md, the plan for things by name
+- **Goal (owner):** an innovative way to make detailed 3D things in play at once, with hardly any AI while playing; partly for DEEPMAW, later for an engine of our own.
+- **Read:** gamedeveloper.com and kotaku.com (Liz England on the library of Scribblenauts, read); Articraft, arXiv 2605.15187 (first third read, the rest as a summary: a program per thing written by a model, 10,018 of 10,909 kept, about $1.1 each, checks of parts and joints); 3DCodeBench, arXiv 2606.01057 (likewise: errors handed back 0.702 > 0.974, self-critique by pictures only +0.003 to +0.009). Searched without a find: a game with makers at run time and adjectives by role. That proves nothing.
+- **Decided:** makers written beforehand, run in the game; parts with roles; adjectives as tools; detail from construction; a table of exceptions from the first day; a workshop with hard checks and a blind judge. Shared out to words (story), matter and shape (city), living things (sea), workshop (build), play (modes).
+- Nothing built yet beyond core/Make (33 street things, 0.7 ms mean for three meshes).
