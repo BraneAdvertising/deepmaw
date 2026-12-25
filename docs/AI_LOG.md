@@ -7681,3 +7681,10 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Gate:** 13952392 passed all and is port/next. 592b9336: core 914 passed, 1 FAILED (footing: DEEPMAW R 1 drags a foot 0.077 R when stopping, limit 0.03; anim lane has it), city 50, sound 13, same 24, loose pass, godot/test/make all passed. port/next stays at 13952392 until that is mended.
 - **By the lanes, not repeated by me:** hero hidden behind houses 9.7 -> 1.2 % of the time, tilts 17.8 -> 0.9 a minute, jumps 7.3 -> 0 (5 seeds, R 4 and 8, 10 minutes). 60 words drawn by lot, one judge (a model, not a person) named all 60. People eaten in a minute at R 20: 0 -> 207, web 599.
 - **Running:** long tests on 592b9336. **Not verified:** a real graphics card, motion by eye, online between two computers.
+
+## 2026-12-25, port, play lane (branch h33/play), part 12: first round and docs/POLISH.md
+
+**Goal (lead):** play h33/join9 e817ff4e with the new camera, town first; a mark for each area. **Result:** docs/POLISH.md; first draft, "not judged" where nothing was filmed.
+**Files:** docs/POLISH.md; docs/art/port/round (strips of this state, to compare the next one with); tools/port/round.sh (length of a film without a script counts again: the newcomer film of version 10 had run on for 25 minutes).
+**Tests:** build 0 errors; camtown.sh 10 matches: 9 exit 0, one segmentation fault after the end of the script (R 4, seed 8; kernel: thread "houses"); 13 films, all exit 0.
+**Not verified:** the mend for quitting (test under way), newcomer film, everything named "not judged" in POLISH.md. **Commit:** the one with this entry.
