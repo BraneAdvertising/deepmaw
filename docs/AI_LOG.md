@@ -7434,3 +7434,17 @@ What helped: a tiny blast and a tiny fire while the game loads (the first ones t
 - **Sheet docs/art/port/words1.jpg:** 48 phrases, written down before the first picture, rendered in one go with demo/make_sheet.tscn (19 s with loading), none left out. By my eye: 26 plain words, 25 right (dinosaur gave a dragon); 22 with adjectives, 14 show what was asked. Not seen: rusty chair (wood does not rust), broken chair, flying car, striped car, winged horse; hardly: glowing pineapple; only in part: blue elephant (tusks), marble horse (mane, hoofs): the animals of core/Make/Life do not hand their coat to a Wish.
 - **godot/test/make:** 1 FAILED, "from the word to what is seen from close by under 50 ms", rooster 52.2 ms, mean 4.7, with the long tests running beside it. To be repeated alone. 1,277 names, 21,794 words of kin, phrase understood in 0.20 ms.
 - Core, city, same not yet run on this state.
+## 2026-12-25, port, play lane (branch h33/play), part 11: version 10 played, the eye in town measured, a standing round
+
+**Goal (lead):** play h33/join9 04113e22 in the real program, camera first; compare two camera settings and take the better one; then a standing round for each new state.
+**Result:** docs/PLAY_10.md, worst first. Nothing that must stop the version; the camera in town is not fixed (hero behind a roof or wall for more than a second about once a minute at R 4 to 20).
+**Camera settings,** 5 seeds x R 4 and 8, a minute each, state fe5eb465, no window. R 4 / R 8: tilts over 25 deg/s, fastest, jumps over 20 %, hidden share and longest:
+- as it is (steepest 1.35, 1.8 rad/s): 79 / 100, 235 / 250, 45 / 41, 8.2 % 2.3 s / 9.1 % 2.0 s
+- 0.95, 0.9: 76 / 105, 201 / 138, 47 / 44, 8.7 % 3.0 s / 9.8 % 2.1 s
+- 1.1, 1.2: 78 / 103, 205 / 155, 44 / 47, 8.4 % 2.6 s / 9.7 % 2.3 s
+- way out of a wall also costs by its angle: 78 / 98, 133 / 239, 58 / 44, 9.9 % 3.2 s / 11.1 % 2.0 s; the same with a slower early slide: 80 / 98, 147 / 167, 51 / 42, 10.1 % 3.1 s / 11.8 % 2.0 s
+None is better in tilts without hiding the hero more: **ChaseCamera.cs not changed.** The violent tilts come from the push out of walls (eye log of two matches).
+**Files:** tools/port/camtown.sh, camtown.py (that measurement); tools/port/round.sh, round.txt, round.py (standing round: SHORT=1 eight films, else 27; strips beside those of the last state; numbers); godot/game/Play/Accept.cs, PlayDriver.cs (098deb75: turning without a window, house between eye and hero in every line); docs/PLAY_10.md, docs/art/port/play10.
+**Tests:** build of the game 0 errors, 40 warnings (scratch copy of fe5eb465). camtown.sh with one match of 8 s: exit 0, and camtown.py gives the numbers above from the stored matches. round.py feet: read the stored walks. Menu path of the film `menus` clicked through without a window: every button found. tools/test not run: js/ not touched.
+**Not verified:** round.sh as a whole (never run yet), its duration; everything under "Not judged" in PLAY_10. Heat ray and fight films of this state are missing.
+**Commits:** 098deb75, 04fc0175, 4f5638c7, 180a8cea, 148dbb8c, and the one with this entry.
