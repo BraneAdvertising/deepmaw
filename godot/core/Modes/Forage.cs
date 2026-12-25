@@ -57,7 +57,7 @@ public sealed class Forage
     static float Worth(Food f, Monster m, int e) { float dx = f.X[e] - m.X, dz = f.Z[e] - m.Z; return Craving(m, (FoodKind)f.Kind[e]) * MathF.Pow(f.Mass[e], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); }
     int Pick(World w, Monster m)
     {
-        var f = w.Food; float lo = 0.1f * m.R, best = 0; int b = -1; bool sea = false;   // reef and fish feed badly and lie in a ring: who goes for them grazes there for ever, so only when there is nothing else
+        bool lands = m.R > 3e5f && w.Isles?.Skies is { Out: false }; /* a continent comes in mouthfuls of many pieces (Scale/Bites.cs), each small for a giant */ var f = w.Food; float lo = (lands ? 0.05f : 0.1f) * m.R, best = 0; int b = -1; bool sea = false;   // reef and fish feed badly and lie in a ring: who goes for them grazes there for ever, so only when there is nothing else
         for (float r = 12 * m.R + 15, most = MathF.Max(700, m.R > 100 ? 400 * m.R : 60 * m.R); r < most; r *= 2.6f)   /* a big one looks as far as the next islands */
         {
             int n = f.Near(m.X, m.Z, r, near, lo); /* lo: the crumbs of the lawn filled the list before it came to the islets */ for (int k = 0; k < n; k++) Judge(near[k]);
@@ -70,7 +70,7 @@ public sealed class Forage
         void Judge(int e)
         {
             float s = f.Size[e]; if (!f.Alive[e] || f.Hidden[e] || Waters.Holds(f.Kind[e]) && !sea || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
-            float v = Worth(f, m, e); if (v > best) { best = v; b = e; }
+            if (lands && s < 0.1f * m.R && !Bites.Is(f.Kind[e])) return; float v = Worth(f, m, e); if (lands && Bites.Is(f.Kind[e])) v *= MathF.Max(1, 0.32f * m.R * m.R / (s * s)); if (v > best) { best = v; b = e; }
         }
     }
 }

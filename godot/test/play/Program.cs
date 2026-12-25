@@ -9,6 +9,7 @@ if (mode == "climb") { Climb(n, one); return; }
 if (mode == "weak") { Weak(n); return; }
 if (mode == "survival") { Foot(n); return; }
 if (mode == "claws") { var k = new int[8, 5]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); int lamps = 0, total = w.Food.Count; for (int j = 0; j < total; j++) if (w.Food.Kind[j] == (byte)FoodKind.Lamp) lamps++; var g = w.Match = new Match(w, s, new Brawl(), w.Town); var b = new HumanPilot(g, s.Seed); var at = new float[5]; while (g.Ending == Ending.None) { b.Step(w); w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Unlock && e.Actor == 0 && at[e.Target] == 0) at[e.Target] = w.Time; w.Events.Clear(); } lock (Console.Out) Console.WriteLine($"seed {i + 1}: lamps in the world {lamps} of {total} things; " + string.Join("  ", Enumerable.Range(0, 5).Select(q => $"{(Power)q} level {g.Hero.Powers.Level((Power)q)} meals {g.Hero.Powers.Have((Power)q)} first at {(at[q] > 0 ? $"{at[q]:F0} s" : "never")}"))); }); return; }
+if (mode == "clumsy") { Clumsy(n); return; }
 if (mode == "camera") { Eye(n); return; }
 if (mode == "hunters") { Stuck(n); return; }
 if (mode == "loose") { int away = 0, wild = 0; float far = 0; for (uint i = 1; i <= n; i++) { float d = Loose(1.5f, i); if (d < 0) continue; away++; far = MathF.Max(far, d); if (d > 60) wild++; } Console.WriteLine($"tore itself out of the jaws {away} of {n} times; two seconds later more than 60 m away: {wild}, farthest {far:F0} m"); return; }
@@ -35,6 +36,22 @@ Out Run(uint seed, bool trace)
     if (w.Time - last > o.Gap) { o.Gap = w.Time - last; o.GapAt = w.Time; }
     o.Seized = seized; o.Freed = freed; o.Line = $"{seed,3} {g.Ending,-5} {g.Elapsed,5:F0} s  R {P.R:F1} peak {P.PeakR:F1} [{string.Join(' ', sizes)}] eaten {P.Eaten} first {o.First:F0}s hunger {o.Gap:F0}s@{o.GapAt:F0} world {100 * g.Devoured:F0}% kills {g.Kills[P.Id]} | falls {g.Falls[P.Id]} seized {seized} free {freed} hurt {hurt} guard {p.Guards} step {p.Steps} unseen {p.Missed} taps {p.Taps} | wedged {p.Wedged} ({o.Wedge:F0}s) unlocks {unlock} | " + string.Join(' ', Enum.GetNames<HumanPilot.Doing>().Select((k, i) => $"{k} {100 * time[i] / w.Time:F0}")) + " | " + string.Join(' ', g.Minds.Select(q => $"{q.M.Species}{(q.M.Alive ? "" : "+")} {q.M.R:F1}"));
     return o;
+}
+
+// meals a minute of a clumsy player who only walks, its size held: compare with tools/test/clumsy.js (the web version)
+void Clumsy(int n)
+{
+    foreach (string place in new[] { "beach", "town" }) foreach (float r in new[] { 0.3f, 0.6f, 1, 2, 3 })
+    {
+        var a = new (int All, int Life, int People, int Ran, string What)[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+        {
+            var w = new World(new MatchSetup { Seed = (uint)i + 1, StartR = r, Rules = Setup.Free((uint)i + 1, 1) }); Populate.Town(w); var c = w.Crowd; var g = new Rng((uint)i + 5); float x, z; if (place == "town") { int p = 0, tries = 0; do p = g.Int(c.FirstGuest); while ((c.Inside[p] != 0 || MathF.Abs(c.X[p]) > 220 || MathF.Abs(c.Z[p]) > 220) && tries++ < 999); x = c.X[p] + 6; z = c.Z[p] + 6; } else { float th = MathF.PI / 2 - 0.4f + g.Range(-0.1f, 0.1f), d = w.Island.CoastAt(th) - 10 - r; x = MathF.Cos(th) * d; z = MathF.Sin(th) * d; }
+            var m = w.Add(new Monster(Species.Deepmaw, x, z, r, g.Range(0, 6.28f))); var b = new ClumsyPilot(m, (uint)i + 1); int all = 0, life = 0, people = 0, ran = 0; var k = new Dictionary<string, int>(); float mass = m.Mass;
+            for (int t = 0; t < 3600; t++) { m.Mass = mass; m.R = r; m.Stomach = 0; b.Step(w); if (b.Prey >= 0 && b.Prey >= c.PersonFood[0] && b.Prey < c.PersonFood[0] + c.People && c.Fear[b.Prey - c.PersonFood[0]] > 0.3f) ran++; w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Eat && e.Actor == m.Id) { all++; var f = (FoodKind)w.Food.Kind[e.Target]; if (f == FoodKind.Person) people++; if (f is FoodKind.Person or FoodKind.Animal or FoodKind.Fish || (int)f > 15) life++; k[f.ToString()] = k.GetValueOrDefault(f.ToString()) + 1; } w.Events.Clear(); }
+            a[i] = (all, life, people, ran * 100 / 3600, string.Join(' ', k.OrderByDescending(q => q.Value).Take(3).Select(q => q.Key + q.Value)));
+        });
+        Console.WriteLine($"PORT {place} R {r}: meals a minute {string.Join(' ', a.Select(q => q.All))} (mean {a.Average(q => q.All):F0}); alive {a.Average(q => q.Life):F0}; people {string.Join(' ', a.Select(q => q.People))} (mean {a.Average(q => q.People):F1}); walks {Growth.Speed(r):F1} m/s; prey running {a.Average(q => q.Ran):F0} % | {a[0].What}");
+    }
 }
 
 // a body that moves faster than 60 m/s for a tenth of a second: what is it doing?

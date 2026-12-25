@@ -119,7 +119,7 @@ public partial class GameLink : Node
     // ------------------------------------------------------------------ Together: a match of the online lane (game/Net/OnlineGame.cs)
     void Meet(string go, string hero, Deepmaw.Net.PartySetup party)
     {
-        Stop(); net = new() { Go = go, Hero = Array.IndexOf(Names, hero), Party = party?.Fit(), OwnPages = false, Seats = party?.Players ?? 2, Seed = GD.Randi(), MyName = Main.Arg("name") ?? UiSettings.Called, ProcessMode = ProcessModeEnum.Always }; AddChild(net); MoveChild(net, 0);
+        Stop(); net = new() { Go = go, Hero = Array.IndexOf(Names, hero), Party = party?.Fit(), OwnPages = false, Seats = party?.Players ?? 2, Seed = GD.Randi(), MyName = Main.Arg("name") ?? UiSettings.Called, Home = UiSettings.HomeNumber(), ProcessMode = ProcessModeEnum.Always }; AddChild(net); MoveChild(net, 0);
     }
     /// <summary>True while there is a match to show. Until the own monster is there the title screen stays.</summary>
     bool Online()
@@ -159,7 +159,7 @@ public partial class GameLink : Node
         else if (net.WaitsFor is { Length: > 0 } silent && !end) { say = silent; saySub = "Waiting for a signal"; notice = 0.3; PartyScreen.Read("in the middle: " + silent); }
         Comings(q, set.Players);
         if (Main.Arg("auto") != null) Hand(lobby, end, q);
-        if (page || open) return; float back_ = net.Me < 0 ? 0 : q.BackIn(net.Me); if (q.Stage == Deepmaw.Net.PartyPhase.Countdown) Big(MathF.Ceiling(q.StartsIn).ToString("0"), "Get ready"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ > 0) Big($"{MathF.Ceiling(back_):0}", "Swallowed. You will come back small"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ < 0) Big("You are out", q.Foot != null ? Why(q.Foot, net.Me - Deepmaw.Net.WorldSim.OnFoot) : net.Watched is { } o ? $"Watching {Who(o.Id)}. {UiSettings.Label("bite")}: next player" : "");
+        if (page || open) return; float back_ = net.Me < 0 ? 0 : q.BackIn(net.Me); if (q.Stage == Deepmaw.Net.PartyPhase.Countdown) Big(MathF.Ceiling(q.StartsIn).ToString("0"), "Get ready"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ < 0) Big("You are out", q.Foot != null ? Why(q.Foot, net.Me - Deepmaw.Net.WorldSim.OnFoot) : net.Watched is { } o ? $"Watching {Who(o.Id)}. {UiSettings.Label("bite")}: next player" : "");
         void Big(string a, string b) { say = a; saySub = b; notice = 0.3; if (a.Length > 2) PartyScreen.Read($"in the middle: {a} / {b}"); }
     }
     int shotAt; string told = "";

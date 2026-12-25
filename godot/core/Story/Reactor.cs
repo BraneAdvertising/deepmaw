@@ -15,7 +15,9 @@ public sealed class Reactor : ISystem
     /// <summary>The reactor's blast is some seconds ago.</summary>
     public bool Over => Dead && w.Time - deadAt > 4.4f; public bool Lying => b[Boss.Id].Down > 0; public float Health => Dead ? 0 : (3 - Phase + (Lying ? 0 : b[Boss.Id].Health)) / 3f; public float LyingFor => b[Boss.Id].Down;
     /// <summary>0 under the water .. 1 up: it rises in its own shot.</summary>
-    public float Rise = 0; readonly int[] ate = new int[2]; Monster foe; float cap = 1, melt = -1, deadAt, fire = 9, basic; bool was, charged; int hits;
+    public float Rise = 0; readonly int[] ate = new int[2]; Monster foe; float cap = 1, melt = -1, deadAt, fire = 9, basic; bool was, charged; int hits; float hp = 1;
+    /// <summary>What share of a blow or of the ray its armour takes. The ray reaches four times as far since the owner's first play: without this the fight took 153 s instead of 271.</summary>
+    public static float Armour = 0.25f;
     public Reactor(World world, Monster m, Brawl fights, ShoreLife shore, Level level, uint seed, float angle)
     {
         w = world; hero = m; b = fights; life = shore; r = new Rng(seed ^ 0x8f15u); float d = w.Island.CoastAt(angle) + 120, x = MathF.Cos(angle) * d, z = MathF.Sin(angle) * d; Boss = w.Add(new Monster(Species.Ferrox, x, z, Ratio * m.R, MathF.Atan2(m.X - x, m.Z - z)) { GrowthMul = 0 });
@@ -38,7 +40,7 @@ public sealed class Reactor : ISystem
         /* always a little bigger than the hero, never enough to swallow it */
         float to = Growth.MassOf(Ratio * size); Boss.Mass += (to - Boss.Mass) * MathF.Min(1, 1.5f * dt); Boss.Mass = Math.Clamp(Boss.Mass, Growth.MassOf(1.04f * size), Growth.MassOf(1.13f * size)); Boss.R = Growth.RadiusOf(Boss.Mass); Boss.Stomach = 0;
         /* within a phase it wins back a fifth of its health at most */
-        bool down = a.Down > 0; if (down) cap = 1; else { cap = MathF.Min(cap, a.Health + 0.2f); if (a.Health > cap) a.Health = cap; }
+        bool down = a.Down > 0; if (!down && a.Health < hp) a.Health += Armour * (hp - a.Health); hp = down ? 1 : a.Health; if (down) cap = 1; else { cap = MathF.Min(cap, a.Health + 0.2f); if (a.Health > cap) a.Health = cap; }
         int n = b.Hits[this.hero.Id & 63] + (mate != null ? b.Hits[mate.Id & 63] : 0); if (n > hits) { hits = n; if (a.Health < 0.85f) Said?.Invoke(Machine.Hit); if (Phase == 2 && a.Health < 0.7f) Said?.Invoke(Machine.Low); if (Phase == 1 && a.Health < 0.55f) Said?.Invoke(Machine.Arm); if (Phase == 3 && a.Health < 0.5f) Said?.Invoke(Machine.Shut); }
         if (down && !was) { Downs++; Said?.Invoke(Phase >= 3 ? Machine.Open : Machine.Down); } else if (!down && was) { cap = 1; if (Phase < 3) { Phase++; Boss.SpeedMul = basic * (Phase == 2 ? 1.06f : 1.1f); Boss.Powers.SetWait(Power.Atomic, 0); fire = 6; Said?.Invoke(Phase == 2 ? Machine.Two : Machine.Three); } else Said?.Invoke(Machine.Up); } if (down && Phase >= 3 && !was) a.Down = MathF.Max(a.Down, LongDown); was = down;
         bool aims = b[this.hero.Id].Charge >= 0 || mate != null && b[mate.Id].Charge >= 0; if (aims && !charged && Phase >= 3) Said?.Invoke(Machine.Charge); charged = aims;
