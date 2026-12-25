@@ -32,19 +32,33 @@ var boat = f.Make(seed: 7);
 - To see: `demo/make_room.tscn` (type a word; left click a blow, right click a flame), `demo/make_sheet.tscn --words="cow,red car" --shot=x.png` (a sheet without names).
 - Test helpers: `MakeTest say "pink elephant"`, `MakeTest each [recipe]` (milliseconds, triangles, weight, size).
 
-## Living things (Life/)
+## Cards (Cards.cs, Cards/<topic>.txt)
 
-Twelve animals: horse, cow, dog, cat, elephant, giraffe, crocodile, snake, spider, eagle, penguin, whale. `Animals.Fill()` enters them among the recipes, so `Recipes.Make("horse", 7)` gives a Thing that stands still. To let it move:
+A word is a card of a few lines, not a function. A name at the start of a line opens a card, lines further in say `key: value`, a value runs on over lines that begin with a number or `|`, `#` is a remark. Every topic can use the loader:
 
 ```csharp
-var beast = Animals.Make("horse", seed, size: 1);      // Thing, roles, legs, rows of bones
+Cards.Builder("four-legged", (card, bench) => ...);   // code: few of these
+Cards.LoadOwn("animals");                              // Cards/animals.txt; each card with a known builder is now a recipe
+card.Text("made of"); card.Number("legs.long", 1); card.Fields("ear").Numbers("line");
+```
+
+`like: cat` hands everything down that the card does not say itself. `mane: none` takes a line away, `tall: *1.2` multiplies, `ear/r: 0.03 0.01` changes one field of a line. `Cards.Faults` lists what was wrong, with file and line. Common keys: is a, built by, like, made of, size, marks, words (other names, `puppy > small dog`).
+
+## Living things (Life/, Cards/animals.txt)
+
+`Animals.Fill()` enters them among the recipes; `Recipes.Make("horse", 7)` gives a Thing that stands still, `thing.Alive` its bones. To let it move:
+
+```csharp
+var beast = Animals.Make("horse", seed, size: 1, wish: null);
 var mesh = beast.Thing.Draw(0); var bind = beast.Bind(mesh);   // once: a second bone and its share for every point
 var mover = new Mover(beast) { X = 3, Z = 4 };
 mover.Step(1 / 60f, speed, steer, (x, z) => height);   // each step; makes no garbage. mover.Now: one pose for every part, from rest to the world
 Beast.Bend(mesh, bind, mover.Now, points, normals);    // or the same two-bone sum in a vertex program
 ```
 
-- **Drawing an animal** (Animals.cs): the outline seen from the side in metres, slice by slice (z and y of the upper edge, of the lower edge, half the width), and where one bone ends. A leg is the same from hip to sole, with four joints. Wings and fins are slices too. The parts share the slices at a joint and are bent together, so nothing gapes.
+- **A new animal** is nearly always a card: like which one, how tall at the shoulder, some proportions (trunk.long, neck.tilt, head.snout, legs.thick, tail.tilt ...; all of them stand at the top of the file), a coat, and its marks. If it has another outline: slices seen from the side in metres (z and y of the upper edge, of the lower edge, half the width) and where one bone ends. The verbs of a line (chain, fix, spike, ball, legs, stalk, eyes, teeth, ruff, arms ...) are in Outline.cs.
+- **What it does standing**: `mover.Does = Act.Look, Act.Eat or Act.Lie`; it gets up by itself before it walks. `mover.Flee(x, z)` steers away from a place, `mover.Aloft` lets a winged one fly.
+- **Wishes**: colour, stuff, size and stretch, glow, stripes, spots, wings, wheels, anger work on every one of them (Coat.Dress, Outline.Wings, Body.Board).
 - **Skin** (Coat.cs): colours, pattern, size of the pattern, share of the second colour. `Coat.At` gives the colour of any place at rest; the mesh carries it in its points.
 - **Gait** (Gait.cs): only from leg length, speed and gravity: length of stride, share of time a foot is down, order of the feet (walk, trot, gallop), beats of a wing, strokes of a tail. An animal made ten times as large steps about three times as slowly by itself. `Gait.Cruise` and `Gait.Hurry` are its own two paces.
 - **Footing** (Mover): a foot stays where it came down; hips stoop, in front and behind apart, until each foot that stands is in reach; soles follow the slope. A snake follows the way its head took.

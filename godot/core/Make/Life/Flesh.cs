@@ -9,7 +9,7 @@ public readonly record struct Ring(V A, V B, float Wide, float Low = 0.5f) { pub
 /// <summary>A row of slices with a skin over it. Bones cut it into pieces, each a closed shape of its own; the slices at a cut belong to both, so that nothing gapes when they bend.</summary>
 public sealed class Flesh
 {
-    public readonly Ring[] Rings; readonly V side; readonly int sides, fine; readonly float[] reach; readonly bool turned; public float End0, End1; public Coat? Coat;
+    public readonly Ring[] Rings; readonly V side; readonly int sides, fine; readonly float[] reach; readonly bool turned; public float End0, End1; public Coat? Coat; /* lumps of so many metres height and size: wool */ public (float High, float Size) Bumps;
     /// <param name="side">across the outline: the way in which Wide is measured</param> <param name="fine">slices between two of the given ones</param>
     public Flesh(Ring[] rings, V side, int sides = 16, int fine = 3)
     {
@@ -32,6 +32,12 @@ public sealed class Flesh
     /// <summary>The way out of the slice, towards the last one.</summary>
     public V Way(float s) { var r = Of(s); V n = V.Cross(r.A - r.B, Side(r)).Unit; return turned ? -n : n; }
 
+    /// <summary>Pushes a point of the skin out by its lump, and turns the way it shines.</summary>
+    void Lump(ref V p, ref V n)
+    {
+        var (h, s) = Bumps; if (h <= 0) return; float H(V q) { V u = q * (1 / s); float a = Making.Life.Coat.Noise(u, 91), c = Making.Life.Coat.Noise(u * 2.1f, 92); a = 1 - MathF.Abs(2 * a - 1); c = 1 - MathF.Abs(2 * c - 1); return h * (0.7f * a * a + 0.3f * c); }
+        float e = 0.15f * s, m = H(p); V g = new V(H(p + new V(e, 0, 0)) - m, H(p + new V(0, e, 0)) - m, H(p + new V(0, 0, e)) - m) * (1 / e); g -= n * V.Dot(g, n); p += n * m; n = (n - g * 0.8f).Unit;
+    }
     /// <summary>The piece from one slice to another.</summary>
     public Shape Piece(int from, int to) => new Cut(this, from, to);
     /// <summary>A shape cut from a body: a wish for another colour reaches the coat through it.</summary>
@@ -46,7 +52,7 @@ public sealed class Flesh
             int n = level == 0 ? f.sides : level == 1 ? Math.Max(6, f.sides / 2) : Math.Max(4, f.sides / 4), sub = level == 0 ? f.fine : 1, rows = (to - from) * sub, skip = level == 2 && rows > 2 ? 2 : 1; int[] last = null; var ring = new V[n + 1];
             for (int k = 0; k <= rows; k = k == rows ? rows + 1 : Math.Min(rows, k + skip))
             {
-                float s = from + k / (float)sub, e = 0.02f; Ring here = f.Of(s), next = f.Of(MathF.Min(f.Rings.Length - 1, s + e)), prev = f.Of(MathF.Max(0, s - e)); V sh = f.Side(here), sn = f.Side(next), sp = f.Side(prev); var now = new int[n + 1]; for (int i = 0; i <= n; i++) { float a = (i == n ? 0 : i) * MathF.Tau / n; V p = On(here, sh, a), q = V.Cross(On(here, sh, a + e) - On(here, sh, a - e), On(next, sn, a) - On(prev, sp, a)); q = (f.turned ? -q : q).Unit; now[i] = Put(p, q, s, a); ring[i] = p; }
+                float s = from + k / (float)sub, e = 0.02f; Ring here = f.Of(s), next = f.Of(MathF.Min(f.Rings.Length - 1, s + e)), prev = f.Of(MathF.Max(0, s - e)); V sh = f.Side(here), sn = f.Side(next), sp = f.Side(prev); var now = new int[n + 1]; for (int i = 0; i <= n; i++) { float a = (i == n ? 0 : i) * MathF.Tau / n; V p = On(here, sh, a), q = V.Cross(On(here, sh, a + e) - On(here, sh, a - e), On(next, sn, a) - On(prev, sp, a)); q = (f.turned ? -q : q).Unit; f.Lump(ref p, ref q); now[i] = Put(p, q, s, a); ring[i] = p; }
                 if (last != null) for (int i = 0; i < n; i++) if (f.turned) m.Four(last[i], last[i + 1], now[i + 1], now[i]); else m.Four(last[i], now[i], now[i + 1], last[i + 1]);
                 if (k == 0 || k == rows) { V way = f.Way(s); if (k == 0) way = -way; V mid = V.Zero; for (int i = 0; i < n; i++) mid += ring[i]; mid *= 1f / n; int c = Put(mid, way, s, 0), first = 0; for (int i = 0; i <= n; i++) { int id = Put(ring[i], way, s, i * MathF.Tau / n); if (i == 0) first = id; } for (int i = 0; i < n; i++) if (k == 0 != f.turned) m.Three(c, first + i, first + i + 1); else m.Three(c, first + i + 1, first + i); }
                 last = now;

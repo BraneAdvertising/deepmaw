@@ -5,11 +5,11 @@ namespace Making;
 
 /// <summary>What an adjective asks of a thing, whatever its recipe: another size, material, colour, light. It is applied to the finished parts, so every recipe understands it without a word about it.</summary>
 /// <param name="Stretch">along x, y and z, beside Size</param> <param name="Stuff">material of all that is not a tyre, a lamp or a window</param> <param name="Glow">0 to 1</param> <param name="Rust">0 to 1: iron and steel go brown</param>
-public sealed record Wish(float Size = 1, V? Stretch = null, string Stuff = null, uint? Colour = null, float Glow = 0, float Rust = 0)
+public sealed record Wish(float Size = 1, V? Stretch = null, string Stuff = null, uint? Colour = null, float Glow = 0, float Rust = 0, /* for what lives: "stripes", "spots" */ string Pattern = null, bool Wings = false, bool Wheels = false, bool Angry = false)
 {
     /// <summary>Sheets of these are at least so thick (metres), whatever the first material allowed.</summary>
     static float Least(string s) => s switch { "wood" or "plank" => 0.012f, "stone" or "marble" or "concrete" or "brick" => 0.03f, "glass" or "ice" or "clay" or "china" => 0.006f, "gold" or "silver" or "copper" or "brass" or "bronze" => 0.002f, _ => 0.002f };
-    static bool Keeps(string s) => s is "rubber" or "light" or "glass" or "water";
+    static bool Keeps(string s) => s is "rubber" or "light" or "glass" or "water" or "eye";
     internal void Grant(Bench b)
     {
         var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b);

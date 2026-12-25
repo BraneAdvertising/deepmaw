@@ -4,12 +4,12 @@ using System.Collections.Generic;
 namespace Making.Life;
 
 /// <summary>Builds a living thing from its card. A card draws a body as slices of its outline in metres (one says how another animal looks by "like" and a few proportions), says which bone carries what, and what each part is there for. The lines are read by a dozen verbs, the same for every body plan:
-/// chain (slices over a row of bones), fix (slices, stiff), spike (a tapering line: ear, horn, claw, beak), ball, box, legs, stalk (a leg along a line), eyes, and rows of small things: teeth, crest, feathers, toes, knobs, rope (a snake).</summary>
+/// chain (slices over a row of bones), fix (slices, stiff), spike (a tapering line: ear, horn, claw, beak), ball, box, legs, stalk (a leg along a line), eyes, and rows of small things: teeth, crest, feathers, toes, knobs, ruff (a mane all round), claws, arms (soft ones, in a ring), rope (a snake).</summary>
 public sealed class Outline
 {
     readonly Card c; readonly Bench b; Body o; readonly Dictionary<string, int> bone = new(); readonly Dictionary<string, Flesh> flesh = new(); readonly Dictionary<string, uint> tints = new(); readonly Dictionary<string, char> place = new();
     // proportions beside the outline as it is drawn; 1: as drawn
-    float shift, back, tall = 1; /* the neck, the head and the tail begin here */ V neck0, head0, tail0, eye0, snout; bool shaped; (float Long, float Deep, float Wide) trunk = (1, 1, 1); (float Long, float Thick, float Tilt) neck = (1, 1, 0); (float Big, float Snout, float Tilt, float Wide) head = (1, 1, 0, 1); (float Long, float Thick) legs = (1, 1), tail = (1, 1); float foot = 1;
+    float shift, back, tall = 1; /* the neck, the head and the tail begin here */ V neck0, head0, tail0, eye0, snout; bool shaped; (float Long, float Deep, float Wide) trunk = (1, 1, 1); (float Long, float Thick, float Tilt) neck = (1, 1, 0); (float Big, float Snout, float Tilt, float Wide) head = (1, 1, 0, 1); (float Long, float Thick) legs = (1, 1), tail = (1, 1); float droop; float foot = 1;
     Outline(Card c, Bench b) { this.c = c; this.b = b; }
     /// <summary>The words under "built by" that this class answers to, and how each of them goes.</summary>
     public static readonly (string Name, Way Way)[] Plans = { ("four-legged", Way.Walk), ("two-legged", Way.Walk), ("bird", Way.Fly), ("fish-shaped", Way.Swim), ("snake", Way.Slither), ("sprawling", Way.Sprawl), ("many legs", Way.Sprawl) };
@@ -20,21 +20,24 @@ public sealed class Outline
     uint Tint(string s) => tints.TryGetValue(s, out uint t) ? t : uint.Parse(s, System.Globalization.NumberStyles.HexNumber);
     uint? Colour(in Fields f) => f.Has("colour") ? Tint(f.Text("colour")) : null;
     Coat Skin(string key, Coat old) { var f = c.Fields(key); uint T(string n, uint or) => f.Has(n) ? Tint(f.Text(n)) : or; return old with { Back = T("back", old.Back), Second = T("second", old.Second), Belly = T("belly", old.Belly), Ends = T("ends", old.Ends), Pattern = f.Has("pattern") ? Enum.Parse<Pattern>(f.Text("pattern"), true) : old.Pattern, Size = f.Number("size", old.Size), Share = f.Number("share", old.Share), Hair = f.Number("hair", old.Hair) }; }
+    /// <summary>Another skin of the same animal, dressed as the wish asks.</summary>
+    Coat? Other(in Fields f) { if (!f.Has("coat")) return null; string k = "coat." + f.Text("coat"); var q = Skin(k, raw); q = q.Dress(b.Wish, length, wide); return q with { Size = q.Size * o.K, Share = o.Coat.Pattern == q.Pattern ? o.Coat.Share : q.Share }; }
+    Coat raw; float length = 1, raise; int least;
 
     Beast Build(float size)
     {
         string plan = c.Builder; Way way = Way.Walk; foreach (var p in Plans) if (p.Name == plan) way = p.Way; int coats = 0; while (c.Has("coat." + (coats + 1))) coats++; string which = "coat." + (b.Dice.Of(coats) + 1); var skin = c.Fields(which); foreach (string n in new[] { "back", "second", "belly", "ends", "mane" }) if (skin.Has(n)) tints[n] = skin.Colour(n, 0);
-        var coat = Skin(which, default) with { Seed = b.Thing.Seed }; float vary = c.Number("vary", 0.06f); o = new Body(b, c.Name, c.Text("made of", "fur"), coat, way); o.K = b.Dice.Range(1 - vary, 1 + vary) * size; o.Fat = b.Dice.Range(0.95f, 1.06f); Shape(); o.K *= tall; o.Up = c.Number("rests", 0);
-        o.Coat = coat with { Size = coat.Size * o.K, Share = coat.Pattern == Pattern.Furrows ? coat.Share * o.K : coat.Share }; var e = o.Beast; var g = c.Fields("gait"); e.Runs = g.Text("runs", "yes") == "yes"; e.Pace = g.Number("pace", e.Pace); e.Nod = g.Number("nod", e.Nod); e.Waddle = g.Number("waddle", e.Waddle); e.Wave = g.Number("wave", e.Wave); e.Flex = g.Number("flex", e.Flex); e.Lift = g.Number("lift", e.Lift); e.FoldMost = g.Number("fold", e.FoldMost);
-        foreach (string key in c.Keys) { var f = c.Fields(key); switch (f.First) { case "chain": Chain(key, f); break; case "fix": Fix(key, f); break; case "spike": Spike(key, f); break; case "ball": Ball(key, f); break; case "box": Box(key, f); break; case "legs": Legs(key, f); break; case "stalk": Stalk(key, f); break; case "eyes": Eyes(f); break; case "teeth": Teeth(f); break; case "crest": Crest(f); break; case "feathers": Feathers(f); break; case "toes": Toes(f); break; case "knobs": Knobs(f); break; case "rope": Rope(key, f); break; } }
-        if (c.Has("nods")) { var l = c.Text("nods").Split(',', StringSplitOptions.TrimEntries); e.Rows.Add(new Row { Name = "neck", Bones = Array.ConvertAll(l, q => bone[q]), Role = Role.Neck }); } e.Length = c.Number("long", 0) * o.K; e.Span = c.Number("span", 0) * o.K; return o.Done(bone[c.Text("root", "chest")]);
+        var coat = Skin(which, default) with { Seed = b.Thing.Seed }; float vary = c.Number("vary", 0.06f); o = new Body(b, c.Name, c.Text("made of", "fur"), coat, way); o.K = b.Dice.Range(1 - vary, 1 + vary) * size; o.Fat = b.Dice.Range(0.95f, 1.06f); Shape(); o.K *= tall * c.Number("scale", 1); o.Up = c.Number("rests", 0); length = Long();
+        raw = coat; least = b.Wish?.Pattern != null ? 28 : 0; coat = coat.Dress(b.Wish, length, wide); if (b.Wish?.Stuff is { } gold) o.Beast.Lighter = Stuffs.Of(c.Text("made of", "fur")).Density / Stuffs.Of(gold).Density; b.Thing.Main = coat.Back; if (b.Wish is { Wheels: true }) o.Up += raise = 0.09f * length; o.Coat = coat with { Size = coat.Size * o.K, Share = coat.Pattern == Pattern.Furrows ? coat.Share * o.K : coat.Share }; var e = o.Beast; var g = c.Fields("gait"); e.Runs = g.Text("runs", "yes") == "yes"; e.Sideways = g.Text("tail", "") == "sideways"; e.Pace = g.Number("pace", e.Pace); e.Nod = g.Number("nod", e.Nod); e.Waddle = g.Number("waddle", e.Waddle); e.Wave = g.Number("wave", e.Wave); e.Flex = g.Number("flex", e.Flex); e.Lift = g.Number("lift", e.Lift); e.FoldMost = g.Number("fold", e.FoldMost);
+        foreach (string key in c.Keys) { if (key is "is a" or "built by" or "made of" or "marks" or "words" or "size" or "does") continue; var f = c.Fields(key); switch (f.First) { case "chain": Chain(key, f); break; case "fix": Fix(key, f); break; case "spike": Spike(key, f); break; case "ball": Ball(key, f); break; case "box": Box(key, f); break; case "legs": Legs(key, f); break; case "stalk": Stalk(key, f); break; case "eyes": Eyes(f); break; case "teeth": Teeth(f); break; case "crest": Crest(f); break; case "feathers": Feathers(f); break; case "toes": Toes(f); break; case "knobs": Knobs(f); break; case "ruff": Ruff(f); break; case "arms": Arms(key, f); break; case "claws": Claws(f); break; case "rope": Rope(key, f); break; } }
+        if (c.Has("nods")) { var l = c.Text("nods").Split(',', StringSplitOptions.TrimEntries); e.Rows.Add(new Row { Name = "neck", Bones = Array.ConvertAll(l, q => bone[q]), Role = Role.Neck }); } e.Length = c.Number("long", 0) * o.K; e.Span = c.Number("span", 0) * o.K; int root = bone[c.Text("root", "chest")]; if (e.Way == Way.Fly) { var q = Slices(c.Fields("body"), 1); V up = q[^2].Middle - q[1].Middle; e.Lean = MathF.Atan2(up.Y, up.Z); float w = 0; foreach (var r in q) w = MathF.Max(w, r.Wide); e.Flank = (0.92f * w - c.Fields("wing").Numbers("slices")[0]) * o.K; } if (b.Wish is { Wings: true } && e.Span == 0) Wings(root); if (b.Wish is { Angry: true }) Anger(); var done = o.Done(root); if (raise > 0) { o.Board(root, half, wide, raise, c.Number("rests", 0)); done.Middle = 0; } return done;
     }
 
     // ---- proportions: "legs.long: 0.8" and the like move the drawn outline
     void Shape()
     {
-        float N(string k) => c.Number(k, 1); trunk = (N("trunk.long"), N("trunk.deep"), N("trunk.wide")); neck = (N("neck.long"), N("neck.thick"), c.Number("neck.tilt", 0) * MathF.PI / 180); head = (N("head.big"), N("head.snout"), c.Number("head.tilt", 0) * MathF.PI / 180, N("head.wide")); legs = (N("legs.long"), N("legs.thick")); tail = (N("tail.long"), N("tail.thick")); foot = N("foot.big");
-        shaped = trunk != (1, 1, 1) || neck != (1, 1, 0) || head != (1, 1, 0, 1) || legs != (1, 1) || tail != (1, 1) || foot != 1; var body = c.Fields("body"); if (!c.Has("body") || body.First != "chain" || body.Text("view", "side") != "side") return; var r = Slices(body, 1); back = -1e9f; int from = (int)body.Number("neck", r.Length); foreach (var q in r) back = MathF.Max(back, q.A.Y); if (from < r.Length) { back = -1e9f; for (int i = 0; i <= from; i++) back = MathF.Max(back, r[i].A.Y); neck0 = r[from].Middle; }
+        float N(string k) => c.Number(k, 1); trunk = (N("trunk.long"), N("trunk.deep"), N("trunk.wide")); neck = (N("neck.long"), N("neck.thick"), -c.Number("neck.tilt", 0) * MathF.PI / 180); head = (N("head.big"), N("head.snout"), -c.Number("head.tilt", 0) * MathF.PI / 180, N("head.wide")); legs = (N("legs.long"), N("legs.thick")); tail = (N("tail.long"), N("tail.thick")); foot = N("foot.big"); droop = -c.Number("tail.tilt", 0) * MathF.PI / 180;
+        shaped = trunk != (1, 1, 1) || neck != (1, 1, 0) || head != (1, 1, 0, 1) || legs != (1, 1) || tail != (1, 1) || foot != 1 || droop != 0; var body = c.Fields("body"); if (!c.Has("body") || body.First != "chain" || body.Text("view", "side") != "side") return; var r = Slices(body, 1); back = -1e9f; int from = (int)body.Number("neck", r.Length); foreach (var q in r) back = MathF.Max(back, q.A.Y); if (from < r.Length) { back = -1e9f; for (int i = 0; i <= from; i++) back = MathF.Max(back, r[i].A.Y); neck0 = r[from].Middle; }
         if (c.Has("neck") && c.Fields("neck").First == "chain") neck0 = Slices(c.Fields("neck"), 1)[0].Middle;
         float hip = 0; int n = 0; float foreZ = 0; foreach (string k in new[] { "fore", "hind" }) if (c.Has(k)) { var f = c.Fields(k); if (f.First != "legs") continue; var s = f.Numbers("slices"); hip += s[0]; n++; if (k == "fore") foreZ = (s[1] + s[2]) / 2; } if (n > 0) shift = (legs.Long - 1) * hip / n;
         if (c.Has("head") && c.Fields("head").Has("slices")) { var s = Slices(c.Fields("head"), 1); head0 = s[0].Middle; int eye = c.Has("eyes") ? Math.Clamp((int)MathF.Round(c.Fields("eyes").Numbers("at")[0]), 0, s.Length - 2) : s.Length / 2; eye0 = s[eye].Middle; snout = (s[^1].Middle - eye0).Unit; } if (c.Has("tail") && c.Fields("tail").Has("slices")) tail0 = Slices(c.Fields("tail"), 1)[0].Middle;
@@ -44,14 +47,14 @@ public sealed class Outline
     static V Tip(V p, float a) { if (a == 0) return p; float s = MathF.Sin(a), k = MathF.Cos(a); return new(p.X, p.Y * k + p.Z * s, p.Z * k - p.Y * s); }
     V Neck(V p) => Trunk(neck0) + Tip((p - neck0) * neck.Long, neck.Tilt);
     V Head(V p) { V d = p - head0; float t = V.Dot(p - eye0, snout); if (t > 0) d += snout * (t * (head.Snout - 1)); d = d * new V(head.Wide, 1, 1) * head.Big; return Neck(head0) + Tip(d, head.Tilt); }
-    V Tail(V p) => Trunk(tail0) + (p - tail0) * tail.Long;
+    V Tail(V p) => Trunk(tail0) + Tip((p - tail0) * tail.Long, -droop);
     /// <summary>A place of the drawing, moved with the part of the body it belongs to: t trunk, n neck, h head, s tail.</summary>
     V Moved(V p, char where) => !shaped ? p : where switch { 'n' => Neck(p), 'h' => Head(p), 's' => Tail(p), 't' => Trunk(p), _ => p };
     Ring Moved(in Ring r, char where)
     {
-        if (!shaped || where == '-') return r; if (where is 't' or 'h') return r with { A = Moved(r.A, where), B = Moved(r.B, where), Wide = r.Wide * (where == 't' ? trunk.Wide : head.Big * head.Wide) }; V m = r.Middle, to = Moved(m, where), half = (r.A - r.B) * 0.5f; float k = where == 'n' ? neck.Thick : tail.Thick; half = Tip(half, where == 'n' ? neck.Tilt : 0) * k; return r with { A = to + half, B = to - half, Wide = r.Wide * k };
+        if (!shaped || where == '-') return r; if (where is 't' or 'h') return r with { A = Moved(r.A, where), B = Moved(r.B, where), Wide = r.Wide * (where == 't' ? trunk.Wide : head.Big * head.Wide) }; V m = r.Middle, to = Moved(m, where), half = (r.A - r.B) * 0.5f; float k = where == 'n' ? neck.Thick : tail.Thick; half = Tip(half, where == 'n' ? neck.Tilt : -droop) * k; return r with { A = to + half, B = to - half, Wide = r.Wide * k };
     }
-    char Where(in Fields f, string on) => f.Has("in") ? f.Text("in")[0] : on != null && place.TryGetValue(on, out char p) ? p : 't';
+    char Where(in Fields f, string on) => f.Has("in") ? f.Text("in")[0] : on != null && (place.TryGetValue(on, out char p) || place.TryGetValue("left " + on, out p)) ? p : 't';
 
     // ---- slices
     /// <summary>side: z, y above, z, y below, half width. flat: y, front, back, half width (one who stands upright). above: x, front, back, half thickness, y (wings). free: both ends as x, y, z, then half width.</summary>
@@ -68,15 +71,16 @@ public sealed class Outline
 
     void Chain(string key, Fields f)
     {
+        if (key == "wing") f = Winged(f);
         foreach (var (name, s) in Sides(key, f))
         {
             string on = f.Text("on", null); char where = key == "body" ? 't' : key == "head" ? 'h' : key == "tail" ? 's' : key == "neck" ? 'n' : Where(f, on); var r = Slices(f, s); int neckFrom = key == "body" ? (int)f.Number("neck", r.Length) : r.Length; for (int i = 0; i < r.Length; i++) r[i] = Moved(r[i], i > neckFrom ? 'n' : where); Real(r, f); var cuts = Array.ConvertAll(f.Numbers("cuts"), q => (int)q); var ends = f.Numbers("ends"); string[] names = f.Has("names") ? f.List("names") : null; var role = Roles(f.Text("role"), Role.Carries);
-            var (sk, bones) = o.Chain(name, r, Side(f, s), cuts, On(f, s), (int)f.Number("root", 0), role, ends.Length > 0 ? ends[0] : 0, ends.Length > 1 ? ends[1] : 0, (int)f.Number("sides", 16), (int)f.Number("fine", 3), f.Text("of", null), f.Has("coat") ? Skin("coat." + f.Text("coat"), o.Coat) : null, f.Number("bend", 1), Colour(f), names);
-            flesh[name] = sk; bone[name] = bones[(int)f.Number("root", 0)]; for (int i = 0; i < bones.Length; i++) { string n = names != null ? names[i] : bones.Length == 1 ? name : name + " " + (i + 1); bone[n] = bones[i]; place[n] = i > 0 && cuts[i - 1] >= neckFrom ? 'n' : where; } if (f.Has("soft")) o.Beast.Soft[bones[0]] = f.Number("soft", 0) * o.K; var e = o.Beast; if (f.Has("lone")) e.Rows.RemoveAt(e.Rows.Count - 1);
+            var (sk, bones) = o.Chain(name, r, Side(f, s), cuts, On(f, s), (int)f.Number("root", 0), role, ends.Length > 0 ? ends[0] : 0, ends.Length > 1 ? ends[1] : 0, Math.Max((int)f.Number("sides", 16), key == "body" ? least : 0), Math.Max((int)f.Number("fine", 3), key == "body" && least > 0 ? 6 : 0), f.Text("of", null), Other(f), f.Number("bend", 1), Colour(f), names);
+            if (f.Has("bumps")) { var u = f.Numbers("bumps"); sk.Bumps = (u[0] * o.K, u[1] * o.K); } flesh[name] = sk; bone[name] = bones[(int)f.Number("root", 0)]; for (int i = 0; i < bones.Length; i++) { string n = names != null ? names[i] : bones.Length == 1 ? name : name + " " + (i + 1); bone[n] = bones[i]; place[n] = i > 0 && cuts[i - 1] >= neckFrom ? 'n' : where; } if (f.Has("soft")) o.Beast.Soft[bones[0]] = f.Number("soft", 0) * o.K; var e = o.Beast; if (f.Has("lone")) e.Rows.RemoveAt(e.Rows.Count - 1);
             if (f.Has("tail")) { int n = (int)f.Number("tail", 0); for (int i = 0; i < n; i++) e.Roles[bones[i]] = Role.Swings | Role.CutsWater; if (f.Has("first")) e.Roles[bones[(int)f.Number("root", 0)]] = Roles(f.Text("first"), 0); if (f.Has("split")) { var row = e.Rows[^1]; int m = (int)f.Number("split", 0); row.Bones = bones[n..m]; var t = bones[..n]; Array.Reverse(t); e.Rows.Add(new Row { Name = "tail", Bones = t, Role = Role.Swings }); } }
         }
     }
-    void Fix(string key, Fields f) { foreach (var (name, s) in Sides(key, f)) { string on = f.Text("on"); char w = Where(f, on); var r = Slices(f, s); for (int i = 0; i < r.Length; i++) r[i] = Moved(r[i], w); Real(r, f); var role = Roles(f.Text("role"), Role.None); uint? tint = Colour(f); int i1 = o.Fix(f.Text("name", name), f.Text("of", c.Text("made of", "fur")), new Flesh(r, Side(f, s), (int)f.Number("sides", 8), (int)f.Number("fine", 2)) { Coat = tint == null ? f.Has("coat") ? Skin("coat." + f.Text("coat"), o.Coat) : o.Coat : null }.Piece(0, r.Length - 1), On(f, s), Real(At(f.Numbers("at"), 0, s, w)), role, tint); Note(name, i1, w, role, s, key); } }
+    void Fix(string key, Fields f) { foreach (var (name, s) in Sides(key, f)) { string on = f.Text("on"); char w = Where(f, on); var r = Slices(f, s); for (int i = 0; i < r.Length; i++) r[i] = Moved(r[i], w); Real(r, f); var role = Roles(f.Text("role"), Role.None); uint? tint = Colour(f); int i1 = o.Fix(f.Text("name", name), f.Text("of", c.Text("made of", "fur")), new Flesh(r, Side(f, s), (int)f.Number("sides", 8), (int)f.Number("fine", 2)) { Coat = tint == null ? Other(f) ?? o.Coat : null }.Piece(0, r.Length - 1), On(f, s), Real(At(f.Numbers("at"), 0, s, w)), role, tint); Note(name, i1, w, role, s, key); } }
     void Note(string name, int i, char w, Role role, float s, string key) { bone[name] = i; place[name] = w; if (role == Role.Hears) o.Beast.Rows.Add(new Row { Name = key, Bones = new[] { i }, Role = role, Side = s }); }
     void Spike(string key, Fields f)
     {
@@ -92,10 +96,36 @@ public sealed class Outline
         {
             float hipZ = (n[1] + n[2]) / 2, up = (n[0] + shift) / n[0], ankle = n[at[3].Item1 * 5]; for (int i = 0; i < n.Length; i += 5) { float m = (n[i + 1] + n[i + 2]) / 2, t = legs.Thick * (n[i] < ankle ? foot : 1); n[i + 1] = m + (n[i + 1] - m) * t + hipZ * (trunk.Long - 1); n[i + 2] = m + (n[i + 2] - m) * t + hipZ * (trunk.Long - 1); n[i] *= up; n[i + 3] *= t; n[i + 4] *= trunk.Wide; }
         }
-        o.Legs(f.Text("name", key), On(f), n, at, f.Number("fold", 1), (int)f.Number("rank", 0), f.Number("off", 0), f.Number("ends", 1), (int)f.Number("sides", 12), hoof.Length > 0 ? Tint(hoof[0]) : null, hoof.Length > 0 ? (int)Card.Number(hoof[1]) : 0);
+        o.Legs(f.Text("name", key), On(f), n, at, f.Number("fold", 1), (int)f.Number("rank", 0), f.Number("off", 0), f.Number("ends", 1), (int)f.Number("sides", 12), hoof.Length > 0 ? Tint(hoof[0]) : null, hoof.Length > 0 ? (int)Card.Number(hoof[1]) : 0, Other(f));
         if (f.Has("shank")) for (int i = o.Beast.Legs.Count - 2; i < o.Beast.Legs.Count; i++) for (int k = 2; k < 4; k++) b.Thing.Parts[o.Beast.Legs[i].Bones[k]].Colour = Tint(f.Text("shank"));
     }
     void Stalk(string key, Fields f) { foreach (float s in new[] { 1f, -1f }) { var n = f.Numbers("line"); var p = new V[5]; for (int i = 0; i < 5; i++) p[i] = Real(At(n, i, s, '-')); var t = f.Numbers("thick"); float k = f.Number("stout", 1) * o.K; var th = new (int, float, float)[t.Length / 3]; for (int i = 0; i < th.Length; i++) th[i] = ((int)t[i * 3], t[i * 3 + 1], t[i * 3 + 2] * k * legs.Thick); o.Stalk((s > 0 ? "left " : "right ") + f.Text("name", key), On(f, s), p, th, (int)f.Number("rank", 0), s, (f.Number("off", 0) + (s > 0 ? 0.5f : 0)) % 1, f.Number("ends", 1), (int)f.Number("sides", 8)); } }
+
+    // ---- what an adjective adds
+    float half = 1, wide = 0.3f;
+    /// <summary>Metres of the drawn body, and how much room it takes on the ground.</summary>
+    float Long()
+    {
+        if (c.Has("back") && c.Fields("back").First == "rope") { float l = c.Fields("back").Number("long", 1); half = l * 0.52f; wide = l * 0.08f; return l; } var f = c.Fields("body"); if (!c.Has("body")) return 1; float lo = 1e9f, hi = -1e9f, up = -1e9f, w = 0; foreach (var r in Slices(f, 1)) { lo = MathF.Min(lo, MathF.Min(r.A.Z, r.B.Z)); hi = MathF.Max(hi, MathF.Max(r.A.Z, r.B.Z)); up = MathF.Max(up, r.A.Y); w = MathF.Max(w, r.Wide); }
+        half = MathF.Max(0.5f * (hi - lo), 0.25f * up) * trunk.Long; wide = MathF.Max(1.15f * w * trunk.Wide, 0.3f * half); return MathF.Max(hi - lo, up * 0.6f);
+    }
+    /// <summary>The wings of a great bird, as large as this body asks for, at the shoulders.</summary>
+    void Wings(int on)
+    {
+        var bird = Cards.Find("eagle"); if (bird == null) return; var f = bird.Fields("wing"); var body = c.Has("body") ? c.Fields("body") : c.Fields("back"); float z = 0, y = 0.1f, w = 0.05f, k = (o.Beast.Way is Way.Walk ? 1.15f : 0.62f) * length; if (body.First == "chain") { var r = Slices(body, 1); int root = (int)body.Number("root", 0); var cuts = body.Numbers("cuts"); int i = root < cuts.Length ? (int)cuts[root] - 1 : r.Length - 1; i = Math.Clamp(i, 1, r.Length - 1); if (body.Text("view", "side") == "flat") { y = r[^3].A.Y; z = r[^3].B.Z * 0.6f; w = r[^3].Wide * 0.6f; } else { V t = Trunk(r[i].Mid(0.8f)); z = t.Z; y = t.Y; w = 0.6f * r[i].Wide * trunk.Wide; } } else { z = 0.2f * length; y = body.Number("thick", 0.04f); w = 0.3f * y; }
+        if (c.Text("root") == "trunk" || body.First == "rope") on = bone.TryGetValue("chest", out int q) ? q : body.First == "rope" ? bone["back 17"] : on; var n = f.Numbers("slices"); var fe = bird.Fields("feathers"); var l = fe.Numbers("long"); var at = fe.Numbers("at"); float k1 = k / 0.75f; for (float s = 1; s >= -1; s -= 2)
+        {
+            var r = new Ring[n.Length / 5]; for (int i = 0; i < r.Length; i++) { float x = (w + (n[i * 5] - 0.05f) * k1) * s, h = y + (n[i * 5 + 4] - 0.475f) * k1; r[i] = new(o.P(x, h, z + n[i * 5 + 1] * k1), o.P(x, h - 0.01f * k1, z + n[i * 5 + 2] * k1), n[i * 5 + 3] * k1 * o.K, 0.72f); }
+            var (_, bones) = o.Chain(s > 0 ? "left wing" : "right wing", r, V.Up, new[] { 2, 4 }, on, role: Role.CutsAir, sides: 12, soft: 0.8f, of: "feather", coat: o.Coat with { Pattern = Pattern.Plain, Back = Coat.Blend(o.Coat.Back, 0xf0eadc, 0.55f), Belly = Coat.Blend(o.Coat.Back, 0xf0eadc, 0.35f), Ends = Coat.Blend(o.Coat.Back, 0xf0eadc, 0.55f), Hair = 0.006f * k1 * o.K }); Fan(bones[2], s, new V(w + (at[0] - 0.05f) * k1, y + (at[1] - 0.475f) * k1, z + at[2] * k1), at[3] * k1, 7, 0.1f, 1.05f, l[0] * k1, l[1] * k1, l[2] * k1, k1, 0.02f * k1, Coat.Blend(o.Coat.Back, 0xf0eadc, 0.75f));
+        }
+        o.Beast.Span = 2 * (w + 1.0f * k1) * o.K;
+    }
+    /// <summary>Brows drawn down over red eyes.</summary>
+    void Anger()
+    {
+        var p = b.Thing.Parts; for (int i = p.Count - 1, n = p.Count, k = 0; k < n; k++, i--) if (o.Beast.Roles[i] == Role.Sees) { p[i].Colour = 0xd01c10; p[i].Glow = 0.5f; V at = p[i].Pose.At; float r = p[i].Half.X, s = at.X >= 0 ? 1 : -1; if (MathF.Abs(at.X) < 0.3f * r) continue; V a = at + new V(-0.9f * r * s, 0.55f * r, 1.2f * r), e = at + new V(0.75f * r * s, 1.9f * r, -0.5f * r); o.Spike("brow", p[p[i].Parent].Stuff.Name, p[i].Parent, new[] { a, V.Mix(a, e, 0.5f) + new V(0.15f * r * s, 0.1f * r, 0), e }, 0.55f * r, 0.35f * r, Role.Covers, Coat.Shade(o.Coat.Back, 0.4f)); }
+        o.Beast.Angry = true;
+    }
 
     // ---- rows of small things
     /// <summary>Along both edges of a jaw: from (z, half width) to (z, half width), so many on each side, from the height of the gum to the tip.</summary>
@@ -111,12 +141,35 @@ public sealed class Outline
     /// <summary>The fingers of a wing: long narrow slices that fan out from its tip.</summary>
     void Feathers(Fields f)
     {
-        int n = (int)f.Number("count", 7); var l = f.Numbers("long"); var root = f.Numbers("at"); foreach (float s in new[] { 1f, -1f }) { int on = On(f, s); for (int i = 0; i < n; i++) { float a = i / (n - 1f), turn = f.Number("fan", 0.1f) + a * f.Number("spread", 1.05f), len = l[0] - l[1] * a * a - (i == 0 ? l[2] : 0); V from = o.P((root[0] - 0.02f * a) * s, root[1], root[2] - root[3] * a), d = new V(MathF.Cos(turn) * s, 0, -MathF.Sin(turn) + (i == 0 ? 0.1f : 0)), w = new V(d.Z * s, 0, -d.X * s); w = V.Dot(w, V.Ahead) < 0 ? -w : w; Ring Q(float u, float half, float th) => new(from + d * (u * len * o.K) + w * (half * o.K), from + d * (u * len * o.K) - w * (half * o.K), th * o.K); float k = f.Number("wide", 1); o.Fix("feather", "feather", new Flesh(new[] { Q(-0.12f, 0.022f * k, 0.006f), Q(0.35f, 0.031f * k, 0.004f), Q(0.75f, 0.026f * k, 0.003f), Q(0.95f, 0.015f * k, 0.002f), Q(1, 0.003f * k, 0.001f) }, V.Up, 6, 1).Piece(0, 4), on, from, Role.CutsAir, Tint(f.Text("colour"))); } }
+        var l = f.Numbers("long"); var root = f.Numbers("at"); float wl = c.Number("wing.long", 1), ww = c.Number("wing.wide", 1), x0 = c.Has("wing") ? c.Fields("wing").Numbers("slices")[0] : 0; root[0] = x0 + (root[0] - x0) * wl; root[2] *= ww; root[3] *= ww; for (int i = 0; i < 3; i++) l[i] *= wl; foreach (float s in new[] { 1f, -1f }) Fan(On(f, s), s, new V(root[0], root[1], root[2]), root[3], (int)f.Number("count", 7), f.Number("fan", 0.1f), f.Number("spread", 1.05f), l[0], l[1], l[2], f.Number("wide", 1), 0.02f, Tint(f.Text("colour")));
+    }
+    void Fan(int on, float s, V root, float deep, int n, float fan, float spread, float l0, float l1, float l2, float k, float draw, uint tint)
+    {
+        for (int i = 0; i < n; i++) { float a = i / (n - 1f), turn = fan + a * spread, len = l0 - l1 * a * a - (i == 0 ? l2 : 0); V from = o.P((root.X - draw * a) * s, root.Y, root.Z - deep * a), d = new V(MathF.Cos(turn) * s, 0, -MathF.Sin(turn) + (i == 0 ? 0.1f : 0)), w = new V(d.Z * s, 0, -d.X * s); w = V.Dot(w, V.Ahead) < 0 ? -w : w; Ring Q(float u, float half, float th) => new(from + d * (u * len * o.K) + w * (half * o.K), from + d * (u * len * o.K) - w * (half * o.K), th * k * o.K); o.Fix("feather", "feather", new Flesh(new[] { Q(-0.12f, 0.022f * k, 0.006f), Q(0.35f, 0.031f * k, 0.004f), Q(0.75f, 0.026f * k, 0.003f), Q(0.95f, 0.015f * k, 0.002f), Q(1, 0.003f * k, 0.001f) }, V.Up, 6, 1).Piece(0, 4), on, from, Role.CutsAir, tint); }
     }
     /// <summary>Three toes before and one behind, each with a claw.</summary>
     void Toes(Fields f)
     {
         float fore = f.Number("long", 0.07f), aft = f.Number("back", 0.045f), r = f.Number("r", 0.009f), claw = f.Number("claw", 0.0055f); uint tint = Tint(f.Text("colour")); foreach (var l in o.Beast.Legs) { int on = l.Bones[3]; for (int i = 0; i < 4; i++) { float a = i == 3 ? MathF.PI : (i - 1) * 0.5f, n = i == 3 ? aft : fore; V q = l.At[4] + o.P(0, 0.012f, 0), d = new(MathF.Sin(a), 0, MathF.Cos(a)); o.Spike("toe", "horn", on, new[] { q, q + d * (n * 0.6f * o.K) + o.P(0, 0.002f, 0), q + d * (n * o.K) + o.P(0, -0.004f, 0) }, r * o.K, 0.006f * o.K, Role.StandsOn | Role.Grips, tint); if (claw > 0) o.Spike("talon", "horn", on, new[] { q + d * (n * 0.92f * o.K), q + d * ((n + 0.018f) * o.K) + o.P(0, 0.002f, 0), q + d * ((n + 0.030f) * o.K) + o.P(0, -0.011f, 0) }, claw * o.K, 0.0008f * o.K, Role.Stabs, 0x15120f); } }
+    }
+    /// <summary>A wing longer or broader than it is drawn.</summary>
+    Fields Winged(Fields f) { float wl = c.Number("wing.long", 1), ww = c.Number("wing.wide", 1); if (wl == 1 && ww == 1) return f; var n = f.Numbers("slices"); float x0 = n[0]; for (int i = 0; i < n.Length; i += 5) { n[i] = x0 + (n[i] - x0) * wl; n[i + 1] *= ww; n[i + 2] *= ww; } return f.With("slices", string.Join(' ', Array.ConvertAll(n, x => x.ToString("R", System.Globalization.CultureInfo.InvariantCulture)))); }
+    /// <summary>Locks all round the head, in rows from the face back.</summary>
+    void Ruff(Fields f)
+    {
+        var at = f.Numbers("at"); int n = (int)f.Number("count", 20), rows = (int)f.Number("rows", 2); float r = f.Number("r", 0.05f), l = f.Number("long", 0.04f), th = f.Number("thick", 0.02f), lean = f.Number("lean", -0.3f); V ax = V.Mix(snout, V.Ahead, 0.6f).Unit, up = V.Cross(ax, V.Right).Unit * (V.Cross(ax, V.Right).Y < 0 ? -1 : 1); int on = On(f);
+        for (int k = 0; k < rows; k++) for (int i = 0; i < n; i++) { float a = (i + 0.5f * (k % 2)) * MathF.Tau / n, low = 0.5f - 0.5f * MathF.Cos(a), q = b.Dice.Range(0.85f, 1.15f); V way = up * MathF.Cos(a) + V.Right * MathF.Sin(a), mid = new V(at[0], at[1], at[2]) - ax * (k * 0.45f * l), p0 = mid + way * (r * 0.72f), p2 = mid + way * (r * (1 + 0.12f * k) + l * q * (1 + 0.5f * low)) + ax * (lean * l * (0.6f + 0.5f * k)), p1 = V.Mix(p0, p2, 0.55f) + ax * (0.25f * l); o.Spike("lock", f.Text("of", "hair"), on, new[] { Real(Moved(p0, 'h')), Real(Moved(p1, 'h')), Real(Moved(p2, 'h')) }, th * head.Big * o.K, 0.12f * th * head.Big * o.K, Role.Covers, Coat.Shade(Tint(f.Text("colour")), b.Dice.Range(0.85f, 1.2f)), 0.7f); }
+    }
+    /// <summary>Claws in front of each foot.</summary>
+    void Claws(Fields f) { int n = (int)f.Number("count", 3); float r = f.Number("r", 0.05f), l = f.Number("long", 0.2f), z = f.Number("at", 0.5f), w = f.Number("wide", 0.15f); foreach (var g in o.Beast.Legs) for (int i = 0; i < n; i++) { float x = n < 2 ? 0 : (i / (n - 1f) * 2 - 1) * w; V a = new V(g.At[4].X, 0, 0) + new V(x, 0.9f * r, z - MathF.Abs(x) * 0.3f) * o.K; o.Spike("claw", "horn", g.Bones[3], new[] { a, a + new V(0.25f * x, 0.2f * r, 0.5f * l) * o.K, a + new V(0.4f * x, -0.7f * r, l) * o.K }, r * o.K, 0.15f * r * o.K, Role.Stabs, f.Has("colour") ? Tint(f.Text("colour")) : 0x2a2420); } }
+    /// <summary>Soft arms in a ring under the body, out over the ground and curled up at their ends.</summary>
+    void Arms(string key, Fields f)
+    {
+        int n = (int)f.Number("count", 8); var r = f.Numbers("r"); float y0 = f.Number("high", 0.1f), r0 = f.Number("out", 0.05f), l = f.Number("long", 0.4f), curl = f.Number("curl", 0.1f); for (int i = 0; i < n; i++)
+        {
+            float a = (i + 0.5f) * MathF.Tau / n, bent = (i % 2 == 0 ? 1 : -1) * b.Dice.Range(0.2f, 0.55f); const int m = 12; var p = new (V, float, float, float)[m + 1]; V at = new(MathF.Sin(a) * r0, y0, MathF.Cos(a) * r0); for (int k = 0; k <= m; k++) { float t = k / (float)m, q = (r[0] + (r[1] - r[0]) * MathF.Pow(t, 0.8f)), d = a + bent * t * t * 2; if (k > 0) at += new V(MathF.Sin(d), 0, MathF.Cos(d)) * (l / m); float fall = MathF.Max(0, 1 - t * 2.6f), y = q + (y0 - q) * fall * fall * (3 - 2 * fall) + 0.5f * r0 * MathF.Sin(MathF.PI * MathF.Min(1, t * 2)) * fall + curl * MathF.Pow(MathF.Max(0, (t - 0.6f) / 0.4f), 2); p[k] = (Real(at with { Y = y }), q * o.K, q * o.K, q * o.K); }
+            V side = new V(MathF.Cos(a), 0, -MathF.Sin(a)); var rings = Body.Tube(V.Up, p); o.Chain($"arm {i + 1}", rings, side, new[] { 3, 6, 9 }, On(f), role: Role.Grips, end0: 0, end1: 0.7f, sides: 8, fine: 2);
+        }
     }
     void Knobs(Fields f) { int n = (int)f.Number("count", 10); var r = f.Numbers("r"); var s = f.Numbers("from"); float a = f.Number("round", 0.9f); for (int i = 0; i < n; i++) { float q = b.Dice.Range(-a, a), at = b.Dice.Range(s[0], s[1]); Round("knob", On(f), flesh[f.Text("skin")].At(at, q), b.Dice.Range(r[0], r[1]) * o.K, Colour(f), f.Text("of", c.Text("made of", "hide")), Role.None); } }
     /// <summary>One long body of many alike bones: a snake, an eel, a worm.</summary>

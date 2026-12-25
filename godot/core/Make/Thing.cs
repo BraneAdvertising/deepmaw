@@ -34,7 +34,8 @@ public sealed class Part
 /// <summary>What comes out of a recipe: parts, and everything that follows from them. The meshes are made when they are asked for.</summary>
 public sealed class Thing
 {
-    public string Name; public uint Seed; public readonly List<Part> Parts = new(); public Use Use;
+    public string Name; public uint Seed; public readonly List<Part> Parts = new(); public Use Use; /// <summary>Its bones, legs and gait, if it lives (Life/Beast.cs).</summary>
+    public Life.Beast Alive;
     /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
     public uint? Main; /// <summary>Set it down on the ground once it is made, however low or high the recipe put it.</summary>
     public bool Settle;
@@ -96,6 +97,8 @@ public sealed class Bench
     public readonly float Age;
     /// <summary>One family has one style: 0 plain and square, 1 round and with ornaments. A whole street can share it.</summary>
     public readonly float Style;
+    /// <summary>What was asked for beside the thing itself; most of it is granted when the parts are done, a coat asks for it before.</summary>
+    public Wish Wish;
     int on; public Bench(string name, uint seed, float age, float style) { Thing = new Thing { Name = name, Seed = seed }; Dice = new Dice(seed); Age = age; Style = style; }
 
     /// <summary>What follows is held by this part.</summary>
@@ -141,5 +144,5 @@ public static class Recipes
     public static void Add(string name, Action<Bench> recipe) => all[name] = recipe;
     public static bool Knows(string name) => all.ContainsKey(name);
     public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f, Wish wish = null) { var t = Bare(name, seed, age, style, wish); if (wish != null) t.Settle = true; /* asked for by a word: it stands on the ground */ t.Finish(); return t; }
-    internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style); all[name](b); wish?.Grant(b); return b.Thing; }
+    internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style) { Wish = wish }; all[name](b); wish?.Grant(b); if (wish != null) b.Thing.Alive?.Stretch((wish.Stretch ?? new V(1, 1, 1)) * wish.Size); return b.Thing; }
 }
