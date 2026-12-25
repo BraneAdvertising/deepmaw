@@ -7541,7 +7541,6 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 
   People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
 - Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
-=======
 
 ## 2026-12-25 (19:28 to 20:50 UTC) Port, story lane (branch h33/story), now "words": from a typed word to a thing
 - **Asked (lead):** a dictionary that turns "a tiny old red wooden boat" into a thing, offline; makers by family; a scene in which one types; an honest look at sixty; the worst ten mended.
@@ -7555,4 +7554,15 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Merged** origin/h33/join9 426a774e (same lines mended there by hand; my newer ones kept, both texts kept).
 - **Tests:** godot/test/make: all passed on this state (4.0 ms on average, slowest 35.9, coiled snake). godot/test (core): 875 passed, 0 failed, run after the merge; after it only Forms.cs, Birds.cs and Wish.cs of core/Make changed. The game builds. **Not run:** net, city, modes, fight, scale, perf, same; the workshop's hard checks on my recipes.
 - **Not verified:** the room by hand with mouse and keyboard (only films by script); a real graphics card; two computers. My things are drawn by their own surface program (shaders/make/thing.gdshader), city's (stuff.gdshader) does not know the 28 new materials.
->>>>>>> origin/h33/story
+=======
+
+## 2026-12-25 (h33/late): distances on the signs (PLAY_10, point 8)
+
+- **Fault, proven:** every distance above about 2,700 km, on the Earth too, went through `Ladder.Height`, the curve by which HEIGHTS are told: in the solar system 1.7 times as far was told as 3.2 times as much. Besides, distances ran from middle to middle and left out how high a goal lies, so a planet never came to 0, and the signs to planets carried no number at all.
+- **Now:** `core/Play/Telling.cs`: one fixed factor for the place where the goal lies: 1 on the Earth; in the solar system the ring of the Earth is 1 AU; in the cosmos billions of light years. From skin to skin, height counted in space. Signs to planets tell their distance. Where two bodies touch, only the name stands. AU below 10 with two places. Heights and sizes are told as before (`UiSettings.Length`).
+- **Files:** Telling.cs (new), Lead.cs (Size of the body it points at), GameLink.cs (`Mark`; `--signs` logs what stands on the signs), UiSettings.cs, godot/test/TellingChecks.cs (new).
+- **Checks:** 59 ways, R 0.4 to the cosmos, 200 places each, metric and imperial: told distance at most 0.00 % off a straight line, 0 on arrival, the written text never rises by more than its own rounding. In the running game from R 4 million: SKRITCH 13, 8.3, 3.8, 1.2 million km, touch (before: 195 to 628 AU in half a second).
+- **Tests:** godot/test 877 passed, 0 failed.
+- **To know:** when somebody leaves the Earth the measure changes once (about 935 times), the same when a rival crosses from the solar system into the cosmos: a sign to a rival leaps in that moment. A rival that moves away of course makes its number grow.
+- **Not verified:** the page check that no two signs lie over each other (signs to planets are longer now); signs in the cosmos and online were not looked at in the running game, only in the test.
+>>>>>>> origin/h33/late
