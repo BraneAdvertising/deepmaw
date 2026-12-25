@@ -15,7 +15,7 @@ public sealed class HumanPilot
     /// <summary>Counted for the report.</summary>
     public int Guards, Steps, Missed, Taps, Wedged;
     readonly Match g; readonly Rng rnd; readonly int[] near = new int[8192], skip = new int[8]; int skips, prey = -1, foe = -1, coreSeen;
-    float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ; bool wound, held;
+    float look, eye, read, nextRead, think, turnTo, tries, wedge, gone, goneYaw, tapAt, biteAt, power, react, answer, guard, side = 1, ray, flee, lastX, lastZ, chaseFrom, chaseAt = 1e9f, quit = -1; bool wound, held;
     /// <summary>Set: it follows the sign to food as well (Lead); null: it does not look at it.</summary>
     public Lead Sign;
     /// <summary>The sign has once said "Houses" to one who can bite them: from then on it goes for houses as well.</summary>
@@ -33,6 +33,8 @@ public sealed class HumanPilot
 
         Monster near_ = null; float fd = 1e9f; foreach (var q in g.Minds) if (q.M.Alive && !q.Hidden) { float d = Dist(P, q.M.X, q.M.Z); if (d < fd) { fd = d; near_ = q.M; } }
         float hp = g.Brawl.Health(P.Id);
+        /* one that runs and does not get nearer in 15 seconds is let go for a while: it followed a rival of its own speed over 300 km of sea, without a meal */
+        if (near_ != null && fd > 4 * P.R && g.Setup.Kind != ModeKind.Duel) { if (w.Time > chaseFrom + 15) { if (fd > 0.75f * chaseAt && w.Time < chaseFrom + 16) quit = w.Time + 25; chaseFrom = w.Time; chaseAt = fd; } if (w.Time < quit && near_.R < 1.3f * P.R) near_ = null; } else { chaseFrom = w.Time; chaseAt = fd; }
         if (near_ != null && fd < 14 * MathF.Max(P.R, near_.R) + 20 && g.Open && Fight(w, P, near_, fd, hp)) { Watch(w, P, dt); return; }
         if (w.Time > nextRead) { Now = Doing.Read; read = rnd.Range(0.6f, 1.8f); nextRead = w.Time + rnd.Range(18, 40); } if ((read -= dt) > 0) return;
         if (gone > 0) { gone -= dt; Now = Doing.Unstick; Head(P, goneYaw); return; }
