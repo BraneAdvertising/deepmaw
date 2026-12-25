@@ -5962,3 +5962,22 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - NEW godot/test/ArmChecks.cs: meals, walls, fights and leaps at seven sizes: never more than 16 % in a second, 0.5 % in a picture.
 - Not verified: by eye in motion; that this is what the owner saw at 400 ft (nothing special to that size was found; walls and fights both occur there); Together, Story.
 - Step shake (found by the speed lane): the eye and the point it looks at shake together, softly; a giant's own steps fade out from R 60 to 1500. wobble.sh of h33/ultra, horizon at most, before / after in points of 1080: R 60 22.1 / 0.14, R 300 71.8 / 3.3, R 2000 19.0 / 0.01. PASS at 60 and 2000; R 300 still FAILS on the ground near by (13.4 points at most, before 18.4), probably from landings: not looked into.
+
+## 2026-12-25, story lane (h33/story): points 18 and 19 of the owner's first play, finished; replaces the WIP entry above
+
+**18, several Earths, a solar system without sense.** Counted before (seed 1): 57 "planets", 49 of them invented, some with sea and land, on random turns round the Earth, the Sun alone at the edge. Now 8 and the Earth: the Sun in the middle, Mercury to Neptune on rings in their true order (Pluto beyond), the Moon beside the Earth, large moons beside their planets, rocks mostly between Mars and Jupiter, ice beyond Neptune (`core/Scale/Skies.cs`). Orbits are drawn as thin lines, every body is lit from where the Sun stands, the far cosmos shines through only faintly until the solar system is nearly eaten (`SkiesView.cs`, `orb.gdshader`, `Look.cs`).
+- What fits: the sign names the next one: Moon, Pluto, Mercury, Mars, Venus, Earth, Neptune, Uranus, Saturn, Jupiter, Sun.
+- Chapter 12: the remarks go by the planet that was eaten, not by the count.
+
+**19, diving in space.** Seen: an eye below the old sea level made the picture think it stood on the ground: a flat sea overhead, grey haze, the Earth plain teal; and the rules let the hero sink without end and hide. Now `Monster.Drift`: dive sinks up to 3 R, jump lifts up to 3 R, let go it comes back; not into the Earth. No splash, leap or wetness. `Ball.High`: once the Earth is let go the looks of ground, sea and clouds no longer ask for the eye's height. Stomp does nothing in space.
+
+**Checks**
+- New in `godot/test/modes`: ten keys at seven sizes, on the Earth, while it is left, and beyond: the old rules fail it (hidden, does not come back), the new ones pass. `ModesTest space <n>` and `keys` run alone.
+- New `--press` for `game/Scale/Strip.cs`: in the game at R 1.35e6 each key moves the eye at most 0.07 R a picture (15 a second), no sea or air seen; the ray 0.87 R: its move over the shoulder, the same everywhere, not touched.
+- Story 'all passed', 556 s. Modes: no FAIL. Scale: 1 FAIL, "the same world as every other one": the world is another one now, the sum has to be stored anew (lead).
+- Free Play through the solar system, test player, 8 seeds: 219 to 479 s before the last food was put back (old rules 130 to 357 s). Not measured again after that; the scale check says 6.0 to 7.7 minutes from the Earth to the end of the cosmos, longest wait 25 s.
+- Chapter 12, 10 seeds each: newcomers 100 % on Normal, about 300 s; 70 % on Hard.
+- Pictures: `docs/art/port/story_14_space.jpg`. The first and the last one were taken before the outer ice was thinned / before the orbits were drawn.
+
+**Not verified:** a real graphics card; Ultra; Jupiter, Venus and Mars from near; online with two; the map in space.
+**Not done:** points 3, 4 and 7 of the play lane; names written beside the planets.

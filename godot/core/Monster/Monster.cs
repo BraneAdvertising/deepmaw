@@ -163,14 +163,14 @@ public sealed partial class Monster
     /// <summary>Beyond the Earth: no ground, no water, no weight.</summary>
     public bool Space { get; private set; }
     /// <summary>In space nobody falls, dives or leaps: dive held sinks it a little under the plane where the planets go, jump held lifts it above, and let go it drifts back.</summary>
-    void Drift(float dt)
+    void Drift(World w, float dt)
     {
-        float to = RootedFor > 0 || Downed > 0 ? 0 : In.Down ? -FloatMost * R : In.Jump ? FloatMost * R : 0, pace = 0.8f * Growth.Speed(R), v = Math.Clamp(1.6f * (to - Y), -pace, pace); Vy = Num.Damp(Vy, v, 4, dt); Y += Vy * dt; Air = false; Burst = Sunk = 0; Depth = 1.3f * R; /* the pose of a swimmer */
+        float ball = w.Isles?.Skies?.Surface(X, Z) ?? -1e30f, to = RootedFor > 0 || Downed > 0 ? 0 : In.Down ? -FloatMost * R : In.Jump ? FloatMost * R : 0, pace = 0.8f * Growth.Speed(R), v = Math.Clamp(1.6f * (MathF.Max(to, ball) - Y), -pace, pace); Vy = Num.Damp(Vy, v, 4, dt); Y += Vy * dt; Air = false; Burst = Sunk = 0; Depth = 1.3f * R; /* the pose of a swimmer */
     }
     public const float FloatMost = 3;
     void Fall(World w, float dt)
     {
-        float g = w.Island.HeightAt(X, Z); if (Space = g < -1e9f) { Drift(dt); return; } float roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
+        float g = w.Island.HeightAt(X, Z); if (Space = g < -1e9f) { Drift(w, dt); return; } float roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
         float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
         if (!Air && deep && (In.Down && RootedFor <= 0 && Downed <= 0 || Y < top - 0.25f * R || MathF.Abs(Vy) > 0.3f * R)) { Dive(w, top, g, dt); if (!Air) Sunk = MathF.Max(0, top - Y); return; }
         if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
