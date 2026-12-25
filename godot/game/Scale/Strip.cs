@@ -38,6 +38,7 @@ public partial class Strip : Node
     int landT = -1, landN; float landArm;
     void Jump()
     {
+        if (landT >= 0 && Main.Arg("film") != null) { Film(); return; }
         if (landT >= 0)   /* --land: the hero is set down on a continent and bites on, picture by picture; once the last sea and the camera are ready, three pictures */
         {
             var c = (ChaseCamera)GetViewport().GetCamera3D(); var h = main.Player; c.Yaw = h.Yaw + Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); float arm = (c.GlobalPosition - new Vector3(h.X, h.Y, h.Z)).Length() / h.R; bool still = MathF.Abs(arm - landArm) < 0.01f * arm; landArm = arm; landT++;
@@ -73,6 +74,15 @@ public partial class Strip : Node
     readonly List<Node3D> hid = new();
     void Put() { var w = main.World; var m = main.Player; var o = w.Isles.All.FindAll(q => q.Bites != null)[ji % 4]; float a = landN + ji; m.X = m.PrevX = o.X + 0.35f * o.R0 * MathF.Cos(a); m.Z = m.PrevZ = o.Z + 0.35f * o.R0 * MathF.Sin(a); m.Y = m.PrevY = w.Island.HeightAt(m.X, m.Z); }
     bool Still() { var h = main.Player; float a = (GetViewport().GetCamera3D().GlobalPosition - new Vector3(h.X, h.Y, h.Z)).Length() / h.R; bool still = MathF.Abs(a - arm0) < 0.02f * a; arm0 = a; return still; }
+    /* --film=12 with --land: the camera of play; the hero comes out of the sea to a coast and bites; that many pictures round the first bite, two steps of 1/15 s apart (--apart=), the first three from before it */
+    readonly List<Image> reel = new(); int since = -1, had, pieces; Bites near; float headX, headZ;
+    async void Film()
+    {
+        var h = main.Player; var w = main.World; landT++; if (near == null) { var all = w.Isles.All.FindAll(q => q.Bites != null); near = all[(int)Main.ArgF("which", 0)].Bites; var o = near.Land; float a = Main.ArgF("from", 3.14f), d = 0; while (o.Inland(MathF.Cos(a) * d, MathF.Sin(a) * d) > 0) d += 5000; d += 4.5f * h.R; h.X = h.PrevX = o.X + MathF.Cos(a) * d; h.Z = h.PrevZ = o.Z + MathF.Sin(a) * d; headX = -MathF.Cos(a); headZ = -MathF.Sin(a); h.Yaw = h.PrevYaw = MathF.Atan2(headX, headZ); had = near.Left; main.Drive = () => { h.In = default; h.Vx = h.Vz = 0; }; }
+        var c = (ChaseCamera)GetViewport().GetCamera3D(); if (landN == 0 || Main.Arg("yaw") != null) { c.Yaw = h.Yaw + Main.ArgF("yaw", 0.5f); c.Pitch = Main.ArgF("pitch", 0.4f); } if (landN == 0) { if (main.Isles.Left > 0 || landT < 60) return; landN = 1; had = h.Meals; pieces = near.Left; main.Drive = () => { h.In = default; h.In.MoveX = headX; h.In.MoveZ = headZ; }; }
+        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var im = GetViewport().GetTexture().GetImage(); busy = false; int apart = (int)Main.ArgF("apart", 2), many = (int)Main.ArgF("film", 12); reel.Add(im); if (since < 0) { if (reel.Count > 3 * apart + 1) reel.RemoveAt(0); foreach (var o in w.Monsters) if (o != h) { o.X = o.PrevX = h.X - 9e6f * headX; o.Z = o.PrevZ = h.Z - 9e6f * headZ; } if (h.Meals != had && h.Ate.Food >= 0 && h.Ate.Food < w.Food.Count && Bites.Is(w.Food.Kind[h.Ate.Food])) since = 0; else if (landT > 900) { GD.Print("FILM no bite"); QuitGuard.Now(GetTree()); } return; }
+        if (++since < (many - 3) * apart) return; for (int k = 0, n = 0; k < reel.Count && n < many; k += apart, n++) reel[k].SavePng($"{dir}/{n:00}.png"); GD.Print($"FILM {many} pictures, {pieces - near.Left} pieces, R {h.R:F0}"); busy = true; QuitGuard.Now(GetTree());
+    }
     async void Shot()
     {
         busy = true; if (Main.Arg("what") != null) What(); var ms = took.Skip(took.Count / 2).OrderBy(x => x).ToArray(); took.Clear(); string name = now; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{name.Replace(':', '_').Replace('/', '_')}.png"); if (Main.Arg("press") is { } late) { keyAt = 0; keyFor = late == "late" ? -90 : 0; /* late: first a way off from the Earth */ } GD.Print($"JUMP {name}: {(ms.Length > 0 ? ms[ms.Length / 2] : 0):F0} ms a picture, R {main.Player.R:G4}, eye {GetViewport().GetCamera3D().GlobalPosition.Y / 1000:F1} km, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); busy = false;

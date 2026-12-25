@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// </summary>
 public sealed class BitesView
 {
-    sealed class Sheet { public Isle Of; public int N, Shown = -1; public ushort[] Piece; public byte[] Px; public float[] Since; public ImageTexture Gone, Kind; public Image Pic; public Godot.Image Is; public float Hot = -1; public Monster By; }
+    sealed class Sheet { public Isle Of; public int N, Shown = -1; public ushort[] Piece; public byte[] Px; public float[] Since; public ImageTexture Gone, Kind, Dry; public byte[] Land; public Image Pic; public Godot.Image Is; public float Hot = -1; public Monster By; }
     readonly Isles isles; readonly World world; readonly Shader shader; readonly System.Collections.Concurrent.ConcurrentDictionary<Isle, Sheet> ready = new(); readonly List<Sheet> sheets = new(); readonly MeshInstance3D[] loose = new MeshInstance3D[14]; readonly ShaderMaterial[] own = new ShaderMaterial[14]; int next, at; /* ms, the longest repainting of a land */ public double Longest; float clock; bool first = true;
     /// <summary>A piece breaks off here (place, size): dust and foam.</summary>
     public Action<Vector3, float, Ground> Broke; readonly float[] broke = new float[3];
@@ -34,19 +34,19 @@ public sealed class BitesView
     /// <summary>On any thread: which point of the picture belongs to which piece.</summary>
     public void Lay(Isle o)
     {
-        if (o.Bites is not { } b) return; int n = Math.Clamp((int)(2 * o.Half / (b.Wide / 5)), 48, 256); var s = new Sheet { Of = o, N = n, Piece = new ushort[n * n], Px = new byte[2 * n * n], Since = new float[b.X.Count] }; var kind = new byte[4 * n * n]; Array.Fill(s.Since, -1f);
-        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { int k = b.At(((i + 0.5f) / n - 0.5f) * 2 * o.Half, ((j + 0.5f) / n - 0.5f) * 2 * o.Half), q = j * n + i; s.Piece[q] = k < 0 ? ushort.MaxValue : (ushort)k; if (k >= 0 && b.What[k] != Ground.Fields) kind[4 * q + (int)b.What[k] - 1] = 255; }
+        if (o.Bites is not { } b) return; int n = Math.Clamp((int)(2 * o.Half / (b.Wide / 5)), 48, 256); var s = new Sheet { Of = o, N = n, Piece = new ushort[n * n], Px = new byte[2 * n * n], Since = new float[b.X.Count] }; s.Land = new byte[n * n]; var kind = new byte[4 * n * n]; Array.Fill(s.Since, -1f);
+        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { int k = b.At(((i + 0.5f) / n - 0.5f) * 2 * o.Half, ((j + 0.5f) / n - 0.5f) * 2 * o.Half), q = j * n + i; s.Land[q] = (byte)(255 * Num.Clamp01(0.5f + o.Inland(((i + 0.5f) / n - 0.5f) * 2 * o.Half, ((j + 0.5f) / n - 0.5f) * 2 * o.Half) / (4 * o.Half / n))); s.Piece[q] = k < 0 ? ushort.MaxValue : (ushort)k; if (k >= 0 && b.What[k] != Ground.Fields) kind[4 * q + (int)b.What[k] - 1] = 255; }
         s.Is = Image.CreateFromData(n, n, false, Image.Format.Rgba8, kind); ready[o] = s;
     }
     public ShaderMaterial Dress(Isle o)
     {
         var m = new ShaderMaterial { Shader = shader }; if (!ready.TryRemove(o, out var s)) { Lay(o); ready.TryRemove(o, out s); } s.Pic = Image.CreateFromData(s.N, s.N, false, Image.Format.Rg8, s.Px); s.Gone = ImageTexture.CreateFromImage(s.Pic); sheets.Add(s); Look(s, true); Paint(s);
-        m.SetShaderParameter(Names.Of("ground_is"), s.Kind = ImageTexture.CreateFromImage(s.Is)); m.SetShaderParameter(Names.Of("bitten"), s.Gone); m.SetShaderParameter(Names.Of("land_half"), o.Half); s.Is = null; return m;
+        m.SetShaderParameter(Names.Of("ground_is"), s.Kind = ImageTexture.CreateFromImage(s.Is)); m.SetShaderParameter(Names.Of("bitten"), s.Gone); m.SetShaderParameter(Names.Of("land_half"), o.Half); s.Is = null; s.Dry = ImageTexture.CreateFromImage(Image.CreateFromData(s.N, s.N, false, Image.Format.R8, s.Land)); s.Land = null; return m;
     }
     void Look(Sheet s, bool old) { var b = s.Of.Bites; for (int k = 0; k < s.Since.Length; k++) if (!b.There(k)) { if (s.Since[k] < 0) { s.Since[k] = old ? -1000 + 1e6f : world.Time; if (!old) s.Hot = world.Time; } } else s.Since[k] = -1; s.Shown = b.Left; }
     void Paint(Sheet s)
     {
-        Span<byte> gone = stackalloc byte[s.Since.Length], hot = stackalloc byte[s.Since.Length]; for (int k = 0; k < gone.Length; k++) { float t = s.Since[k]; if (t < 0) continue; if (t > 9e5f) { gone[k] = 255; continue; } float age = world.Time - t; gone[k] = (byte)(255 * Num.Clamp01(0.35f + age / 0.8f)); hot[k] = (byte)(255 * MathF.Exp(-age / 7)); }
+        Span<byte> gone = stackalloc byte[s.Since.Length], hot = stackalloc byte[s.Since.Length]; for (int k = 0; k < gone.Length; k++) { float t = s.Since[k]; if (t < 0) continue; if (t > 9e5f) { gone[k] = 255; continue; } float age = world.Time - t; gone[k] = (byte)(255 * Num.Clamp01(0.35f + age / 0.8f)); hot[k] = (byte)(255 * MathF.Exp(-age / 7) * (0.4f + 0.6f * Num.Clamp01(age / 0.7f))); /* dark cracks first, then the glow: the whole piece flashed white */ }
         for (int q = 0; q < s.Piece.Length; q++) { int k = s.Piece[q]; if (k == ushort.MaxValue) continue; s.Px[2 * q] = gone[k]; s.Px[2 * q + 1] = hot[k]; }
         s.Pic.SetData(s.N, s.N, false, Image.Format.Rg8, s.Px); s.Gone.Update(s.Pic);
     }
@@ -55,7 +55,7 @@ public sealed class BitesView
     {
         Sheet land = null; foreach (var s in sheets) { var l = s.Of.Bites.Food; if (l.Count > 0 && food >= l[0] && food <= l[^1]) { s.By = by; land = s; break; } } var f = world.Food; var what = Bites.Of(f.Kind[food]); var at = new Vector3(f.X[food], f.Y[food], f.Z[food]);
         int slot = Array.FindIndex(broke, t => world.Time - t > 0.35f || world.Time < t); if (slot >= 0) { broke[slot] = world.Time; Broke?.Invoke(at, f.Size[food], what); }
-        var n = loose[next++ % loose.Length]; if (busy.Contains(n)) return null; if (land != null) { var m = (ShaderMaterial)n.MaterialOverride; m.SetShaderParameter(Names.Of("ground_is"), land.Kind); m.SetShaderParameter(Names.Of("land_half"), land.Of.Half); m.SetShaderParameter(Names.Of("of_land"), new Vector2(land.Of.X, land.Of.Z)); m.SetShaderParameter(Names.Of("from"), new Vector4(at.X, at.Z, 1.05f * f.Size[food], 0)); }
+        var n = loose[next++ % loose.Length]; if (busy.Contains(n)) return null; if (land != null) { var m = (ShaderMaterial)n.MaterialOverride; m.SetShaderParameter(Names.Of("ground_is"), land.Kind); m.SetShaderParameter(Names.Of("dry"), land.Dry); m.SetShaderParameter(Names.Of("land_half"), land.Of.Half); m.SetShaderParameter(Names.Of("of_land"), new Vector2(land.Of.X, land.Of.Z)); m.SetShaderParameter(Names.Of("from"), new Vector4(at.X, at.Z, 1.05f * f.Size[food], 0)); }
         n.Transform = new Transform3D(Basis.FromScale(Vector3.One * 1.05f * f.Size[food]), at); n.Visible = true; return n;
     }
     /// <param name="fell">a forest or a city that went down with its ground (its food, who ate it)</param>
