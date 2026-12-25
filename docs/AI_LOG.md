@@ -7134,3 +7134,12 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 **Measured now:** at R 20 the first large part of a struck house goes 0.5 to 1.3 s after the first touch, large parts of a tower take 3.3 to 4.0 s, a quarter of the rooms still stand 8 s later (mostly towers at R 100 between the legs). A walk through the blocks feeds 0.98 to 1.11 of before from R 14 to 60. Memory of a film 11.76 GB, before 11.77.
 **Checks:** city 50 (5 new: fells, soon, slow enough, seen to fall, R 5 fells nothing), core 744, modes 82 (pace), net_houses all passed (one check failed at 2.9 % late pictures, mended by larger heap pieces: 0.4 %), net_giants 84 and perf 19 on a state a few steps earlier.
 **Pictures**, 12 over 5 s, before above, now below: `docs/art/port/city_25_fall_tower_r20.jpg`, `city_26_fall_block_r20.jpg`.
+
+## 2026-12-25, port, modes lane (branch h33/modes): the two failing pace checks on h33/join9 1ef9d5d2. NO rule changed
+
+- **A newcomer in one single run** (2.82 times at R 1,024 on f303e725, seed 12 at R 2,048 before): gone on 1ef9d5d2, not by me. The check gives 1.28; over 48 climbs no run without a rival takes over 1.5 times the web from R 32 on (e6fc3f62 had 1). f303e725 itself was not traced.
+- **Newcomer with a rival: still FAILS, 7 of 91 (limit 0.06 allows 5).** No rise: 48 climbs give 21 slow doublings here, 26 on e6fc3f62. By dozens of seeds 7 5 4 5 here, 5 8 7 6 there: the true rate lies at the limit, so twelve seeds pass or fail by chance. That it passed on 242b6352 was luck.
+- What holds these runs up: fighting at R 250 to 33,000. In the slow ones a rival is after the player 55 % of the time, the player after a fleeing one 16 %.
+- Tried and taken back, 48 climbs each (21 without): the sign leads up to the island itself instead of going out five sizes before, 20, and the player left the place without a meal as often (35 against 34 %), so what I had read out of the traces of seed 12 is not the cause; a breather above R 50 too, 21, and Normal 77 of 80 won; the same with a minute of peace, 19, and the last rival after 15.1 min. Letting go shortens each fight and brings another one.
+- New in `test/modes rivals`: how often the sign led to a place and the player left without a meal.
+- Tests: fight 102, scale 27, same 24 pass; modes 83 pass, 1 FAIL (above). Story, net_test, core not run, as no rule changed.
