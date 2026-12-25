@@ -127,7 +127,7 @@ hippo: hippopotamus
 giraffe
 camel: dromedary, llama > small camel, alpaca > small white camel
 lion: lioness
-tiger: big cat, leopard, cheetah, jaguar, panther > black tiger
+tiger: leopard, cheetah, jaguar, panther > black tiger
 bear: brown bear, grizzly, grizzly bear, bear cub > small bear
 polar bear: ice bear, white bear
 panda: panda bear, giant panda

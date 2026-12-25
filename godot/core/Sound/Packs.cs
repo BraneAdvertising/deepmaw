@@ -4,7 +4,7 @@ namespace Deepmaw.Core.Sound;
 public static class Packs
 {
     /// <summary>The first pack that has a name gives the first choice.</summary>
-    public static readonly string[] Sounds = { "owner", "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "deep", "ends", "more", "space", "beds", "web", "street" };
+    public static readonly string[] Sounds = { "owner", "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "deep", "ends", "more", "space", "beds", "web", "street", "stuffs", "calls" };
     /// <summary>As delivered: the web version's five tracks. fresh (the option "New music"): the pieces written for the port.</summary>
     public static string[] Music(bool fresh) => fresh ? new[] { "music", "pieces" } : new[] { "music_old" };
     /// <summary>What plays when, as in the web version (js/audio.js): survival, space from stage 4 on, big from R 4.6 on (Mood.BigTrack), else small.</summary>

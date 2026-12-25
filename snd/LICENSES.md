@@ -141,3 +141,36 @@ The owner's recordings in snd/ are not in this list. They are supplied by the ow
 | tools/snd_src/free/newspaper_open.ogg | newspaper_open_point.wav | rambler52 | https://freesound.org/s/332112/ | 0.25 to 1.9 s, high-pass 100 Hz, +14 dB, 48 kHz | the same |
 | tools/snd_src/free/harbour_sails.ogg | Harbor Ambience 2 | cliftonmcarlson | https://freesound.org/s/254130/ | 0 to 26.5 s, high-pass 60 Hz, +16 dB, 48 kHz | boats at anchor before the beach |
 | tools/snd_src/free/crank_squeak.ogg | Turn crank_Squeak_Old_Metal_Machine_Loop.wav | AslakHostaker | https://freesound.org/s/395041/ | 0 to 7.3 s, high-pass 120 Hz, +7 dB, 48 kHz | rotors and tank tracks between teeth |
+| tools/snd_src/free/call_horse_1.ogg | Horse neigh | felix.blume | https://freesound.org/s/385947/ | 5 to 7.0 s, high-pass 200 Hz, +11 dB, 48 kHz | horse |
+| tools/snd_src/free/call_horse_2.ogg | horse's whinny | Kubuzz | https://freesound.org/s/347036/ | 1.3 to 3.2 s, high-pass 200 Hz, -0 dB, 48 kHz | the same |
+| tools/snd_src/free/call_cow_1.ogg | Cow - Moo 4 - 96kHz.wav | JarredGibb | https://freesound.org/s/233127/ | 0.7 to 2.2 s, high-pass 60 Hz, -1 dB, 48 kHz | cow |
+| tools/snd_src/free/call_cow_2.ogg | Cow - Moo 6 - 96kHz.wav | JarredGibb | https://freesound.org/s/233133/ | 0.62 to 2.0 s, high-pass 60 Hz, -1 dB, 48 kHz | the same |
+| tools/snd_src/free/call_cow_3.ogg | cows_mooing_mono_4824.wav | Mystikuum | https://freesound.org/s/401636/ | 0.5 to 2.2 s, high-pass 60 Hz, +18 dB, 48 kHz | the same |
+| tools/snd_src/free/call_cow_4.ogg | cows_mooing_mono_4824.wav | Mystikuum | https://freesound.org/s/401636/ | 2.45 to 3.8 s, high-pass 60 Hz, +16 dB, 48 kHz | the same |
+| tools/snd_src/free/call_pig_1.ogg | Pig - Grunt 3 - 96kHz.wav | JarredGibb | https://freesound.org/s/233171/ | 0.24 to 1.1 s, high-pass 100 Hz, +7 dB, 48 kHz | pig |
+| tools/snd_src/free/call_pig_2.ogg | Pig - Multiple Snorts 2 (2 pigs) - 96kHz.wav | JarredGibb | https://freesound.org/s/233183/ | 0.28 to 1.6 s, high-pass 100 Hz, +4 dB, 48 kHz | the same |
+| tools/snd_src/free/call_goat_1.ogg | S034_Goat_Bleeting_Mono.wav | Pól | https://freesound.org/s/385913/ | 2.68 to 3.4 s, high-pass 200 Hz, +1 dB, 48 kHz | goat |
+| tools/snd_src/free/call_goat_2.ogg | Baby goat bleating | jsbarrett | https://freesound.org/s/200333/ | 1.42 to 2.1 s, high-pass 200 Hz, -1 dB, 48 kHz | the same |
+| tools/snd_src/free/call_goat_3.ogg | Baby goat bleating | jsbarrett | https://freesound.org/s/200333/ | 4.95 to 5.4 s, high-pass 200 Hz, -0 dB, 48 kHz | the same |
+| tools/snd_src/free/call_duck_1.ogg | Duck - Chatter 1 - 96kHz.wav | JarredGibb | https://freesound.org/s/233103/ | 0.1 to 1.7 s, high-pass 250 Hz, +7 dB, 48 kHz | duck |
+| tools/snd_src/free/call_duck_2.ogg | Duck - Chatter 1 - 96kHz.wav | JarredGibb | https://freesound.org/s/233103/ | 2.2 to 3.7 s, high-pass 250 Hz, +11 dB, 48 kHz | the same |
+| tools/snd_src/free/call_goose_1.ogg | Goose - Horn 1 - 96kHz.wav | JarredGibb | https://freesound.org/s/233099/ | 0.25 to 1.1 s, high-pass 150 Hz, +5 dB, 48 kHz | goose |
+| tools/snd_src/free/call_owl_1.ogg | Owl Hooting.mp3 | howebzar | https://freesound.org/s/415153/ | 0.4 to 1.6 s, high-pass 150 Hz, +21 dB, 48 kHz | owl |
+| tools/snd_src/free/call_owl_2.ogg | Owl Hooting.mp3 | howebzar | https://freesound.org/s/415153/ | 3.75 to 5.2 s, high-pass 150 Hz, +20 dB, 48 kHz | the same |
+| tools/snd_src/free/call_owl_3.ogg | owl.wav | Anthousai | https://freesound.org/s/398734/ | 1.1 to 3.5 s, high-pass 200 Hz, +16 dB, 48 kHz | the same |
+| tools/snd_src/free/call_frog_1.ogg | frog.mp3 | BinaryMonkFlint | https://freesound.org/s/251938/ | 0 to 0.5 s, high-pass 100 Hz, +12 dB, 48 kHz | frog |
+| tools/snd_src/free/call_cat_1.ogg | cat meow II | tuberatanka | https://freesound.org/s/110010/ | 0.1 to 0.8 s, high-pass 200 Hz, +11 dB, 48 kHz | cat |
+| tools/snd_src/free/call_cat_2.ogg | 049-Oscar-Miauw.aiff | thanvannispen | https://freesound.org/s/145046/ | 9.65 to 10.2 s, high-pass 200 Hz, +15 dB, 48 kHz | the same |
+| tools/snd_src/free/call_cat_3.ogg | 049-Oscar-Miauw.aiff | thanvannispen | https://freesound.org/s/145046/ | 14.95 to 16.1 s, high-pass 200 Hz, +13 dB, 48 kHz | the same |
+| tools/snd_src/free/call_hen_1.ogg | Chicken - Buck - 96kHz.wav | JarredGibb | https://freesound.org/s/233093/ | 0.28 to 1.3 s, high-pass 200 Hz, +2 dB, 48 kHz | hen |
+| tools/snd_src/free/call_hen_2.ogg | Chicken Single Alarm Call | Rudmer_Rotteveel | https://freesound.org/s/316920/ | 0 to 0.9 s, high-pass 200 Hz, +1 dB, 48 kHz | the same |
+| tools/snd_src/free/call_raven_1.ogg | Raven.mp3 | Bidone | https://freesound.org/s/66763/ | 0.28 to 1.8 s, high-pass 400 Hz, +32 dB, 48 kHz | crow and raven |
+| tools/snd_src/free/call_pigeon_1.ogg | pigeon.wav | squashy555 | https://freesound.org/s/319512/ | 0.6 to 4.5 s, high-pass 200 Hz, +4 dB, 48 kHz | pigeon |
+| tools/snd_src/free/call_pigeon_2.ogg | pigeon.wav | squashy555 | https://freesound.org/s/319512/ | 4.9 to 7.7 s, high-pass 200 Hz, +6 dB, 48 kHz | the same |
+| tools/snd_src/free/call_mouse_1.ogg | ratSqueak.wav | Zabuhailo | https://freesound.org/s/143125/ | 6.35 to 7.1 s, high-pass 800 Hz, +23 dB, 48 kHz | mouse and rat |
+| tools/snd_src/free/call_mouse_2.ogg | ratSqueak.wav | Zabuhailo | https://freesound.org/s/143125/ | 7.8 to 8.8 s, high-pass 800 Hz, +22 dB, 48 kHz | the same |
+| tools/snd_src/free/call_parrot_1.ogg | Birds Kea.mp3 | Bidone | https://freesound.org/s/66524/ | 1.18 to 2.3 s, high-pass 300 Hz, +16 dB, 48 kHz | parrot (a kea) |
+| tools/snd_src/free/call_parrot_2.ogg | Birds Kea.mp3 | Bidone | https://freesound.org/s/66524/ | 2.55 to 3.6 s, high-pass 300 Hz, +18 dB, 48 kHz | the same |
+| tools/snd_src/free/call_dog_1.ogg | 01_Barking b dog.wav | 14FPanskaZummer_Jakub | https://freesound.org/s/418156/ | 4.8 to 5.3 s, high-pass 120 Hz, +17 dB, 48 kHz | large dog |
+| tools/snd_src/free/call_dog_2.ogg | 01_Barking b dog.wav | 14FPanskaZummer_Jakub | https://freesound.org/s/418156/ | 7.9 to 9.1 s, high-pass 120 Hz, +16 dB, 48 kHz | the same |
+| tools/snd_src/free/call_dog_3.ogg | 01_Barking b dog.wav | 14FPanskaZummer_Jakub | https://freesound.org/s/418156/ | 10.3 to 11.2 s, high-pass 120 Hz, +18 dB, 48 kHz | the same |

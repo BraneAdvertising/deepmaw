@@ -13,23 +13,24 @@ public sealed partial record Wish(float Size = 1, V? Stretch = null, string Stuf
     /// <param name="moves">it gets bones: nothing may be added to it any more</param>
     internal void Grant(Bench b, bool moves = false)
     {
-        var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b); main = Plainly(b, main); if (!moves) Change(b, main);
+        var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b); main = Plainly(b, main); var t = b.Thing; t.Flies |= Wings; t.Mood = Angry ? "angry" : Mood ?? t.Mood; if (Dials is { } d) { t.Danger = d.Danger; t.Courage = d.Courage; t.Speed = d.Speed; t.Strength = d.Strength; } if (moves) return; int had = parts.Count; Change(b, main);
+        /* what was fastened to an animal hangs stiff on the bone it is fastened to; one that stands on something, is full of something or has company walks no more */ if (t.Alive is { } a) { if (On != null || Full != null || With != null || Legs) t.Alive = null; else { V k = (Stretch ?? new V(1, 1, 1)) * Size; for (int i = had; i < parts.Count; i++) { V at = parts[i].Joint.At; a.Joint.Add(new V(at.X / k.X, at.Y / k.Y, at.Z / k.Z)); a.Out.Add(V.Up); a.Soft.Add(0); a.Roles.Add(Life.Role.Covers); } } }
     }
     uint Plainly(Bench b, uint main)
     {
         var parts = b.Thing.Parts;
         if (Stuff != null)
         {
-            var s = Stuffs.Of(Stuff); bool all = Keeps(parts[Largest(parts)].Stuff.Name); foreach (var p in parts) { if (!all && Keeps(p.Stuff.Name) || p.Stuff.Name == "light") continue; float k = s.Strong / MathF.Max(1, p.Stuff.Strong); p.Joint = p.Joint with { Strength = p.Joint.Strength * k }; bool own = p.Colour == main; p.Stuff = s; if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, Least(Stuff)); if (Stuff is "glass" or "ice") p.Clear = true; if (Stuff is "plastic" or "cloth") continue; /* these come in every colour: each part keeps its own */ p.Colour = b.Worn(s.Colour, s); if (!own) p.Colour = Shade(p.Colour, 0.86f); if (p.Shape is Blob q) q.Plain = true; }
+            var s = Stuffs.Of(Stuff); bool all = Keeps(parts[Largest(parts)].Stuff.Name); foreach (var p in parts) { if (!all && Keeps(p.Stuff.Name) || p.Stuff.Name == "light") continue; float k = s.Strong / MathF.Max(1, p.Stuff.Strong); p.Joint = p.Joint with { Strength = p.Joint.Strength * k }; bool own = p.Colour == main; p.Stuff = s; if (p.Shape.Wall > 0) p.Shape.Wall = MathF.Max(p.Shape.Wall, Least(Stuff)); if (Stuff == "rubber") { p.Springs = 0.4f; if (p.Shape.Wall == 0 && MathF.Min(p.Half.X, MathF.Min(p.Half.Y, p.Half.Z)) > 0.01f) p.Shape.Wall = 0.12f * MathF.Min(p.Half.X, MathF.Min(p.Half.Y, p.Half.Z)); /* a rubber thing is hollow, like a toy */ } if (Stuff is "glass" or "ice") p.Clear = true; if (Stuff is "plastic" or "cloth") continue; /* these come in every colour: each part keeps its own */ p.Colour = b.Worn(s.Colour, s); if (!own) p.Colour = Shade(p.Colour, 0.86f); if (p.Shape is Blob q) q.Plain = true; }
             if (Stuff is not ("plastic" or "cloth")) main = b.Worn(s.Colour, s);
         }
         if (Colour is { } c) foreach (var p in parts) { if (p.Shape is Life.Flesh.Cut { Of.Coat: not null }) continue; /* a coat was dressed when it was made (Life/Coat.Dress) */ if (!Kin(p.Colour, main) || p.Stuff.Name is "light" or "glass" && p.Colour != main) continue; if (p.Stuff.Name == "wood") p.Stuff = Stuffs.Of("plank"); p.Colour = Moved(b.Worn(c, p.Stuff), p.Colour, main); }
-        if (Rust > 0) foreach (var p in parts) if (p.Stuff.Name is "steel" or "iron" or "zinc" or "paint") p.Colour = Mix(p.Colour, 0x7a3b1c, Rust * (p.Stuff.Name == "paint" ? 0.6f : 0.9f)); else if (p.Stuff.Name is "wood" or "plank") p.Colour = Mix(p.Colour, 0x8a6a50, 0.45f * Rust); /* wood does not rust: it goes grey and brown from its nails */
+        if (Rust > 0) foreach (var p in parts) if (p.Stuff.Name is "steel" or "iron" or "zinc" or "paint") p.Colour = Mix(p.Colour, 0x7a3b1c, Rust * (p.Stuff.Name == "paint" ? 0.28f : 0.6f)); else if (p.Stuff.Name is "wood" or "plank") p.Colour = Mix(p.Colour, 0x8a6a50, 0.45f * Rust); /* wood does not rust: it goes grey and brown from its nails */
         if (Glow > 0) foreach (var p in parts) if (Kin(p.Colour, Colour is { } d ? b.Worn(d, p.Stuff) : main) || p.Stuff.Name == "light") { p.Glow = Glow; b.Thing.Use |= Use.Lights; }
         V way = Stretch ?? new V(1, 1, 1); if (Along && !Life.Animals.Knows(b.Thing.Name)) { V z = new Body(parts).Size; if (z.X > 1.2f * z.Z) way = new(way.Z, way.Y, way.X); /* a sofa is long from side to side, a bus from end to end */ } V all3 = way * Size; if (Colour is { } said) main = b.Worn(said, parts[Largest(parts)].Stuff); if (all3 == new V(1, 1, 1)) return main;
         foreach (var p in parts)
         {   /* wheels stay round: they grow with the height alone, and stand where they belong */
-            bool round = p.Joint.Kind == Hold.Wheel || p.Parent >= 0 && parts[p.Parent].Joint.Kind == Hold.Wheel; V k = round ? new V(1, 1, 1) * all3.Y : all3; p.Shape = new Stretched(p.Shape, k, p.Pose); p.Pose = p.Pose with { At = p.Pose.At * all3 };
+            bool round = p.Joint.Kind == Hold.Wheel || p.Parent >= 0 && parts[p.Parent].Joint.Kind == Hold.Wheel; V k = round ? new V(1, 1, 1) * (Size * Math.Clamp(way.Y, 0.6f, 1.3f)) /* a flat car has wheels all the same */ : all3; p.Shape = new Stretched(p.Shape, k, p.Pose); p.Pose = p.Pose with { At = p.Pose.At * all3 };
             p.Joint = p.Joint with { At = p.Joint.At * all3, Strength = p.Joint.Strength * Size * Size, From = p.Joint.Kind == Hold.Slide ? p.Joint.From * Size : p.Joint.From, To = p.Joint.Kind == Hold.Slide ? p.Joint.To * Size : p.Joint.To }; (p.Half, p.Middle) = p.Shape.Bounds;
         } return main;
     }
