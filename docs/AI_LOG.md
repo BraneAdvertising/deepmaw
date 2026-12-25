@@ -7181,3 +7181,8 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - `--settle=N`: a single picture waits N pictures first, as FSR 2 needs; pictures without it show more dots and noise than a player sees.
 - **Tests:** core 849 passed (5 new); all 85 shaders compile; programs.sh duel R 8, 14 s: PASS, 0 of 42 waited; wobble.sh 300: PASS.
 - **Not verified:** a real card; Medium and Ultra by eye; the grain on things that move fast; the map while houses fall, by eye; towns of far islands do not have it; the other parts of all.sh.
+
+### Part 2: rain and washed days (faults 3 and 4)
+- `Look/Tones.cs`: rain by day is brighter (exposure; middle of the picture 0.27 to 0.32 of 1), a storm stays as dark as it was. `Look/Look.cs`: contrast of a clear day 1.05 to 1.14; night and rain unchanged, there more only swallowed the dark. Tried and dropped: 1.19 for all (the shaded street at R 2 went black, rain got darker). docs/art/port/look_day_rain.jpg (left before, right after)
+- Cost: none, only values. programs.sh not run again for this, no shader changed. In the shade at R 2 now 3.5 % of the picture is below 0.05 (0.2 before).
+- **Open:** wet asphalt close to the lens still looks dry in rain; fault 5 (cracks and bricks that repeat) not begun; at R 20 the town's shade is still weak; Ultra and Medium by eye.
