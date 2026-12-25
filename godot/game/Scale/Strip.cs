@@ -27,7 +27,7 @@ public partial class Strip : Node
             GD.Print($"FRAMES from {frames[fi]:F0} m: whole picture median {s[s.Length / 2]:F0} ms, longest {s[^1]:F0} ms; while the next sea was being made {busyOnes.Length} pictures, longest {busyOnes.Max():F0} ms, of it at most {main.Isles.MostMs:F1} ms for making it; {calm.Length} other pictures, longest {calm.Max():F0} ms; left to do {times[0].left} -> {times[^1].left}"); fn = 0; fi++; return;
         }
         if (jump != null) { if (!main.Loading) { if (keyAt >= 0) Keys((float)delta); else Jump(); } return; }
-        if (i >= at.Length) { GD.Print($"WORK most in one step (the first 120 left out: they are compiled then) {worstWork:F1} ms at {worstAt:F0} m"); QuitGuard.Now(GetTree()); return; }
+        if (i >= at.Length) { GD.Print($"WORK most in one step (the first 120 left out: they are compiled then) {worstWork:F1} ms at {worstAt:F0} m; longest repainting of a bitten land {main.Isles.Bitten?.Longest:F1} ms"); QuitGuard.Now(GetTree()); return; }
         if (across < 0 && at[i] > 276) { main.Ahead(() => Height >= 274.2f); across = 0; last = null; settle = 14; return; }
         if (across is >= 0 and < 12) { settle = 1; return; }
         if (across == 12) { across = 13; GD.Print("ACROSS " + string.Join(" | ", row)); }
