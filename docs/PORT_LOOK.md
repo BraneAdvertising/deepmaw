@@ -73,6 +73,10 @@ No holes in the sea, no island that floats, is sunk or cut off, no hard edge bet
 | 23 | small | R 40 | a dark, straight-edged square of dots on the root of the hero's tail | kaiju, look |
 | 24 | small | R 5000 | the cloud field on the right has a fine regular comb pattern | sky |
 
+## Last look, on 212bab72 ([sheet](art/port_look/last.jpg); chapters 1, 3, 4, 5, 7, 8, R 300, Survival; one still each)
+Struck: ~~1~~ (hospital: walls before the hero are gone; chapter 3: the hero is whole), ~~2~~, ~~6~~ (chapter 5 begins in the street, 70 m from the block), ~~11~~ in chapter 5, ~~19~~ (the hero is drawn in light under water, the lure shines), ~~20~~, ~~22~~. 21 better: FERROX stands beside the hero. 3 not to be judged: FERROX is not in the picture this time.
+Open: 4 (the Survival player low at the edge), 5 (dots under the hatchling), 10 (names of uncharged buttons on white floors), 13 (town as a grey blot), 17. Not looked at again: 7 to 9, 14 to 16, 18, 23, 24. New and small: in chapter 7 the hero is so clear a line drawing that it looks like a hologram.
+
 ## Good, please keep
 Title cards of chapters 2, 3 and 5. The beach of chapters 1 and 2, now real things instead of toys. The town at night from R 20 (old). Water, wet sand and foam at every size. R 60 over the coast (old): scale is felt at once. Hero's skin in every light. Fields run up to hedges now, no more razor-edged rectangles.
 
