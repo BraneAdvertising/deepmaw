@@ -11,7 +11,7 @@ public partial class IslesView : Node3D
 {
     readonly World world; readonly Isles isles;
     readonly Dictionary<int, Node3D> land = new(); readonly Dictionary<int, (MultiMeshInstance3D node, int slot)> small = new(); MultiMesh ships;
-    sealed class Fly { public Node3D Node; public bool Once; /* made for this way only */ public MultiMeshInstance3D Of; public int Slot; public Transform3D From; public Monster To; public float T, Size; public IsleTrees.Grove Grove; }
+    sealed class Fly { public Node3D Node; public bool Once; /* made for this way only */ public MultiMeshInstance3D Of; public int Slot; public Transform3D From; public Monster To; public float T, Size, Tilt; /* radians it leans over on its way: one sees the rock underneath */ public IsleTrees.Grove Grove; }
     readonly List<Fly> flying = new(); readonly Dictionary<int, IsleTrees.Grove> groves = new();
     /// <summary>What belongs to the first island (ground, streets, things): goes when that is swallowed.</summary>
     public readonly List<Node3D> OfHome = new();
@@ -39,7 +39,7 @@ public partial class IslesView : Node3D
 
     public override void _Ready()
     {
-        Deck.Off = false; Ball.Again();         shader = GD.Load<Shader>("res://shaders/scale/isle.gdshader"); block = new BoxMesh { Size = Vector3.One }; block.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/block.gdshader") }; outlines = FarTown.Make(block.Material); plainBlock = Plain(block); islet2 = Islet(28, 9); islet2.SurfaceSetMaterial(0, Small(shader, Core.Isles.U2 / Core.Isles.U)); islet3 = Islet(28, 9); islet3.SurfaceSetMaterial(0, Small(shader, Core.Isles.U3 / Core.Isles.U)); rough2 = (Quality.Now.Trees < 0.5f ? Islet(10, 3, 0) : Islet(16, 4, 0)); rough2.SurfaceSetMaterial(0, islet2.SurfaceGetMaterial(0)); rough3 = (Quality.Now.Trees < 0.5f ? Islet(10, 3, 0) : Islet(16, 4, 0)); rough3.SurfaceSetMaterial(0, islet3.SurfaceGetMaterial(0)); if (isles.Open) { Bitten = new BitesView(this, world, Islet(28, 9, 0)); foreach (var (shape, first) in new[] { (islet2, 0), (islet3, 3) }) { var bare = Islet(28, 9, 0); bare.SurfaceSetMaterial(0, shape.SurfaceGetMaterial(0)); for (int k = 0; k < 3; k++) AddChild(torn[first + k] = new MeshInstance3D { Mesh = bare, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); } Speck(islet3, false); Speck(islet2, false); Speck(Woods(), false); Speck(outlines[7], true); } if (isles.Skies != null) AddChild(skies = new SkiesView(world));
+        Deck.Off = false; Ball.Again();         shader = GD.Load<Shader>("res://shaders/scale/isle.gdshader"); block = new BoxMesh { Size = Vector3.One }; block.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/block.gdshader") }; outlines = FarTown.Make(block.Material); plainBlock = Plain(block); islet2 = Islet(28, 9); islet2.SurfaceSetMaterial(0, Small(shader, Core.Isles.U2 / Core.Isles.U)); islet3 = Islet(28, 9); islet3.SurfaceSetMaterial(0, Small(shader, Core.Isles.U3 / Core.Isles.U)); rough2 = (Quality.Now.Trees < 0.5f ? Islet(10, 3, 0) : Islet(16, 4, 0)); rough2.SurfaceSetMaterial(0, islet2.SurfaceGetMaterial(0)); rough3 = (Quality.Now.Trees < 0.5f ? Islet(10, 3, 0) : Islet(16, 4, 0)); rough3.SurfaceSetMaterial(0, islet3.SurfaceGetMaterial(0)); if (isles.Open) { Bitten = new BitesView(this, world); foreach (var (shape, first) in new[] { (islet2, 0), (islet3, 3) }) { var bare = Islet(28, 9, 0); bare.SurfaceSetMaterial(0, shape.SurfaceGetMaterial(0)); for (int k = 0; k < 3; k++) AddChild(torn[first + k] = new MeshInstance3D { Mesh = bare, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }); } Speck(islet3, false); Speck(islet2, false); Speck(Woods(), false); Speck(outlines[7], true); } if (isles.Skies != null) AddChild(skies = new SkiesView(world));
         var all = isles.All; int n = all.FindIndex(o => o.Unit > 1); if (n < 0) n = all.Count; var arrays = new Godot.Collections.Array[n]; var top = new float[n]; Parallel.For(0, n, i => arrays[i] = Land(all[i], out top[i])); for (int i = 0; i < n; i++) Isle(i, arrays[i], top[i]);
         Stones();
         if (Main.Arg("noplants") == null) foreach (var q in Squares(1, 2400)) if (IsleTrees.Clumps(isles, q.of, q.mid, 4200, Rise, groves) is { } g) { AddChild(g); far.Add(new(g, IsleTrees.FineOf(q.mid.X, q.mid.Z), IsleTrees.SpeckOf(q.mid.X, q.mid.Z), 6, 1700, q.mid)); }
@@ -176,7 +176,7 @@ public partial class IslesView : Node3D
             if (e.Target == isles.Home) { HomeTaken?.Invoke(); foreach (var n in OfHome) { Lift(n); flying.Add(new Fly { Node = n, From = n.GlobalTransform, To = to, Size = e.Size }); } }
             else if (land.Remove(e.Target, out var n)) { Lift(n); flying.Add(new Fly { Node = n, From = n.GlobalTransform, To = to, Size = e.Size }); }
             else if (world.Food.Kind[e.Target] == (byte)Isles.BlockKind && Block(e.Target) is { } houses) flying.Add(new Fly { Node = houses, Once = true, From = houses.GlobalTransform, To = to, Size = e.Size });
-            else if (Bites.Is(world.Food.Kind[e.Target])) { if (Bitten?.Bitten(e.Target, to, Busy()) is { } piece) flying.Add(new Fly { Node = piece, From = piece.Transform, To = to, Size = e.Size }); }
+            else if (Bites.Is(world.Food.Kind[e.Target])) { if (Bitten?.Bitten(e.Target, to, Busy()) is { } piece) flying.Add(new Fly { Node = piece, Tilt = 0.5f + e.Target % 7 * 0.12f, From = piece.Transform, To = to, Size = e.Size }); }
             else if (stoneOf.Remove(e.Target, out int no))
             {
                 var rock = rocks[nextRock++ % rocks.Length]; flying.RemoveAll(f => f.Node == rock); var q = isles.Islets[no]; rock.Transform = new Transform3D(new Basis(Vector3.Up, Core.Isles.IsletYaw(no)).Scaled(Vector3.One * q.Size), new Vector3(q.X, 0, q.Z)); rock.Visible = true;
@@ -235,7 +235,7 @@ public partial class IslesView : Node3D
         for (int i = flying.Count - 1; i >= 0; i--)
         {
             var f = flying[i]; f.T += dt / 0.9f; float k = Num.Clamp01(f.T), up = k * k * (3 - 2 * k); var mouth = new Vector3(f.To.X + MathF.Sin(f.To.Yaw) * 0.7f * f.To.R, f.To.Y + 1.7f * f.To.R, f.To.Z + MathF.Cos(f.To.Yaw) * 0.7f * f.To.R);
-            var at = f.From.Origin.Lerp(mouth, up) + Vector3.Up * MathF.Sin(k * MathF.PI) * 0.25f * f.Size; float s = MathF.Max(1e-5f, 1 - up * up); var t = new Transform3D(f.From.Basis.Scaled(Vector3.One * s), at);
+            var at = f.From.Origin.Lerp(mouth, up) + Vector3.Up * MathF.Sin(k * MathF.PI) * 0.25f * f.Size; float s = MathF.Max(1e-5f, 1 - up * up); var t = new Transform3D(f.From.Basis.Scaled(Vector3.One * s), at); if (f.Tilt > 0) t.Basis = new Basis(new Vector3(MathF.Cos(f.To.Yaw), 0, -MathF.Sin(f.To.Yaw)), -f.Tilt * MathF.Min(1, 2 * k)) * t.Basis;
             if (f.Node != null) f.Node.GlobalTransform = t; else { t.Origin -= f.Of.GlobalPosition; f.Of.Multimesh.SetInstanceTransform(f.Slot, t); }
             if (f.Grove is { } g) { var move = new Transform3D(t.Basis, at) * f.From.AffineInverse(); var o = g.Of.GlobalTransform; var back = o.AffineInverse(); for (int q = 0; q < g.Stood.Length; q++) g.Of.Multimesh.SetInstanceTransform(g.First + q, back * move * o * g.Stood[q]); }   // its trees come along
             if (k < 1) continue; if (f.Node != null) { f.Node.Visible = false; if (f.Once) f.Node.QueueFree(); } flying.RemoveAt(i);
@@ -281,5 +281,5 @@ public partial class IslesView : Node3D
         var m = st.Commit(); m.SurfaceSetMaterial(0, Plain(Vector3.One, 0.7f)); return m;
     }
     static ShaderMaterial Plain(Vector3 tint, float rough) { var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/plain.gdshader") }; m.SetShaderParameter(Names.Of("tint"), tint); m.SetShaderParameter(Names.Of("rough"), rough); return m; }
-    static Godot.Collections.Array Pack(Vector3[] v, Vector3[] n, Color[] c, int[] ix) { var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = n; arr[(int)Mesh.ArrayType.Color] = c; arr[(int)Mesh.ArrayType.Index] = ix; return arr; }
+    internal static Godot.Collections.Array Pack(Vector3[] v, Vector3[] n, Color[] c, int[] ix) { var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = n; arr[(int)Mesh.ArrayType.Color] = c; arr[(int)Mesh.ArrayType.Index] = ix; return arr; }
 }
