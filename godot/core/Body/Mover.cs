@@ -214,7 +214,17 @@ public sealed partial class Mover
                 var hand = root * Pose.Euler(-0.6f * act.ArmsUp, 0, side * 0.6f * wide); Pose.Q[l.End] = wrist = hand; fist = Fist(l, fist, l.Left ? act.FistLeft : act.FistRight); hand = wrist; fist = Grab(l, fist, ref hand); ankle = Vector3.Lerp(ankle, fist, free); q = Quaternion.Slerp(q, hand, free);
                 if (free > 0.9f) { var home = Home(l, s, c, r); f.At = home; f.At.Y = Height(world, home.X, home.Z, r); f.Yaw = Yaw; f.Air = 0; f.Lift = 0; f.Since = 0; Slope(ref f, world, r); }   // it is set down again where the body then stands
             }
-            float busy = Species == Species.Gormaul && l.Fore ? l.Left ? act.HandLeft : act.HandRight : 0; if (busy > 0) Pose.Reach(l, ankle, q, new Vector3(l.Left ? 0.75f : -0.75f, -0.65f, 0.1f), busy * handLift); else Pose.Reach(l, ankle, q); if (l.Fore && Fists) { int at = l.Left ? 0 : 2; if ((winds && free > 0.05f || (l.Left ? lateL : lateR)) && !gripped) Gently(l, dt); else if (l.Left) lateL = false; else lateR = false; armWas[at] = Pose.Turn[l.Upper]; armWas[at + 1] = Pose.Turn[l.Lower]; } if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
+            float busy = Species == Species.Gormaul && l.Fore ? l.Left ? act.HandLeft : act.HandRight : 0; if (busy > 0) Pose.Reach(l, ankle, q, new Vector3(l.Left ? 0.75f : -0.75f, -0.65f, 0.1f), busy * handLift); else
+            {
+                if (vault > 0)   /* SKRITCH leaps: stretched from the push, drawn up at the top, reaching out to land */
+                {
+                    float rise = 1 - 2 * vaultU, off = Num.Smooth(0.2f, 0.9f, rise), land = Num.Smooth(0.1f, 0.9f, -rise), top = 1 - MathF.Max(off, land), lift = 0.02f * off + (l.Fore ? 0.26f : 0.24f) * top + 0.04f * land, ahead = l.Fore ? 0.2f * off + 0.02f * top + 0.34f * land : -0.42f * off + 0.12f * top + 0.1f * land;
+                    var tuck = Rig.At[l.End] + new Vector3(0, lift, ahead) + Pose.Hips - Rig.Rest[Rig.Hips]; ankle = Vector3.Lerp(ankle, tuck, vault); q = Quaternion.Slerp(q, Quaternion.CreateFromAxisAngle(Vector3.UnitX, l.Fore ? 0.5f * top - 0.3f * land : 1.0f * off + 0.4f * top), vault);
+                    if (vault > 0.9f) { var under = Home(l, s, c, r); f.At = under; f.At.Y = Height(world, under.X, under.Z, r); f.Yaw = Yaw; f.Air = 0; f.Lift = 0; f.Since = 0; Slope(ref f, world, r); }   // it comes down where the body is then
+                }
+                Pose.Reach(l, ankle, q);
+            }
+            if (l.Fore && (Fists || Gnaws)) { int at = l.Left ? 0 : 2; if (((winds || Gnaws && !striking) && free > 0.05f || vault > 0 || (l.Left ? lateL : lateR)) && (Gnaws || !gripped)) Gently(l, dt); else if (l.Left) lateL = false; else lateR = false; armWas[at] = Pose.Turn[l.Upper]; armWas[at + 1] = Pose.Turn[l.Lower]; } if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
         }
     }
     /// <summary>The small arms of those who walk on two legs swing against the legs and hang loose.</summary>

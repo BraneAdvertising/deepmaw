@@ -64,6 +64,9 @@ public sealed partial class Crowd
         int j = Blocks(X[i], Z[i], 0); if (j < 0) return; var q = things.All[j]; float dx = X[i] - q.X, dz = Z[i] - q.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f, k = MathF.Min(0.2f, Room(q.What) - d + 0.01f) / d; X[i] += dx * k; Z[i] += dz * k;
     }
 
+    /// <summary>The bench or table here is gone: nobody sits on air.</summary>
+    internal void Upset(float x, float z) { for (int i = 0; i < People; i++) if (Sits[i] && (X[i] - x) * (X[i] - x) + (Z[i] - z) * (Z[i] - z) < 1.6f) { Sits[i] = false; Fear[i] = 1; Do(i, Deed.Run, 0); } }
+
     /// <summary>What the monsters did in this step: the events since World.Fresh, and bodies that walk into cars too large to eat.</summary>
     void Blows(World w, float dt)
     {

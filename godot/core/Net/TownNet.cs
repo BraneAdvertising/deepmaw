@@ -12,11 +12,12 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12, Took = 17 /* 16 is Bitten (WorldSim.cs) */; private const float Grid = 64; private Breaking? Broken => World.Breaking;
+    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12, Thrown = 18, Took = 17 /* 16 is Bitten (WorldSim.cs) */; private const float Grid = 64; private Breaking? Broken => World.Breaking;
     private readonly List<int> _sorted = new(); private readonly Queue<int> _wanted = new();
 
     // ---- host
-    private void TownBegins() { if (Broken == null) return; if (_host) { Broken.Told = Tell; Broken.ToldTaken = TellTaken; Broken.ToldDug = (t, x, z, r, v) => { _lastHit = (int)t; _new.Add(new WorldEvent { Kind = Dug, A = (int)t, C = G(x), D = G(z), E = G(r), F = G(v) }); }; } else Broken.Follows = true; }
+    private readonly List<WorldEvent> _thrown = new(); private int _thrownAt;
+    private void TownBegins() { if (World.Furniture is { } street) { if (_host) street.Told = i => _new.Add(new WorldEvent { Kind = Thrown, A = (int)World.Tick, B = i, C = street.Word(i) }); else street.Follows = true; } if (Broken == null) return; if (_host) { Broken.Told = Tell; Broken.ToldTaken = TellTaken; Broken.ToldDug = (t, x, z, r, v) => { _lastHit = (int)t; _new.Add(new WorldEvent { Kind = Dug, A = (int)t, C = G(x), D = G(z), E = G(r), F = G(v) }); }; } else Broken.Follows = true; }
     private static int G(float v) => (int)MathF.Round(v * Grid);
     private int _lastHit; private bool _sumDue; private void Tell(Breaking.Struck s) { _lastHit = (int)s.Tick; _new.Add(new WorldEvent { Kind = Struck, A = (int)s.Tick, B = (int)s.Kind | (s.Late ? 4 : 0) | s.Most << 3, C = G(s.Ax), D = G(s.Ay), E = G(s.Az), F = G(s.R), G = G(s.Bx - s.Ax), H = G(s.By - s.Ay), I = G(s.Bz - s.Az), J = s.Who + 1 }); }
     /// <summary>Rooms a body took out of a house: five runs in each message, a run as the gap since the last one and how many follow each other.</summary>

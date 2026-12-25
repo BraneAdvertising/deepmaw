@@ -89,14 +89,14 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         else if (f.Attack == Attack.Seize) { if (Plays && Gulps(f)) GulpAct(f); else if (!Ends(f)) Gulp(f); }
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
-        if (Plays && f.Attack is (Attack.Chomp or Attack.Quick or Attack.Blow) || Punches && f.Attack == Attack.Blow) { float grip = f.Attack == Attack.Blow ? 0 : act.Grip; act = before; act.Grip = grip; }   /* the clips act (Mover.Blows.cs) */
+        if (Plays && f.Attack is (Attack.Chomp or Attack.Quick or Attack.Blow) || Punches && f.Attack == Attack.Blow || Gnaws && f.Attack is (Attack.Chomp or Attack.Quick)) { float grip = f.Attack == Attack.Blow ? 0 : act.Grip; act = before; act.Grip = grip; }   /* the clips act (Mover.Blows.cs) */
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
         if (f.RayTime > 0)
         {
             float draw = Tuning.RayDraw(r), u = Num.Clamp01(f.RayTime / draw), k = f.Beam.Lit ? 1 : 0; aimYaw = Num.AngDiff(Yaw, f.AimYaw); aimPitch = f.AimPitch; if (Species == Species.Skritch) act.Rear += 0.8f * u; /* on its hind legs, or its mouth would be in the ground when it aims down */ act.AimHead = Num.Smooth(0, 0.9f, u); act.Crouch += 0.1f * u; act.Bow += -0.2f * u * (1 - k) + 0.05f * k; act.Jaw += 0.2f * u + 0.9f * k; act.ArmsOut += 0.45f * u; act.ArmsUp -= 0.4f * u; act.Elbow += 0.3f * u; act.Shake += 0.5f * k; act.Forward -= 0.05f * k;
         }
         if (f.Lock < 0) lockUp = 0; Leap(m, f, r); HandsUp();
-        if (f.DashT > 0) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }
+        if (f.DashT > 0 && !Gnaws) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }
         if (f.Flying) { act.ArmsUp += 0.8f + 0.5f * MathF.Sin(time * 9); act.ArmsOut += 0.6f; act.Jaw += 0.6f; act.FreeLeft = act.FreeRight = 1; }
         if (Species is Species.Deepmaw or Species.Skritch) { var still = act; Spin(m, f, r, dt); if (Plays) act = still; } else if (f.SweepT >= 0) Swing(f);
         act.Side += 0.14f * (lost[4] - lost[3]);   // it leans over the leg it has left
