@@ -27,7 +27,7 @@ public sealed partial class Mind
     public bool AtGrips { get { if (foe < 0 || !g.Brawl.Fighting(M.Id)) return false; var o = g.World.Monsters[foe]; return Dist(o) < Close * Combat.Tuning.Reach(M.R, o.R); } }
     public bool AtHouse => Wish == Wish.Eat && food.AtHouse;
     /// <summary>How many times the player's size it can grow to by eating, in the wide world: Easy 1.15, Normal 1.22, Hard 1.31, Brutal 1.40. Swallowing takes 1.3 standing and 1.0 lying, so up to Normal it is a lost fight that ends the way. With 1.11 and 1.3 a newcomer was never swallowed at all (0 of 12).</summary>
-    internal float Ahead => 1 + 0.5f * Skill.Aggression;
+    internal float Ahead => 1 + (Loose ? 0.28f /* since all four strike better (41edb80f) a newcomer lost 14 of 40 climbs at 0.5, with rivals that quarrel less */ : 0.5f) * Skill.Aggression;
     public static float Close = 1.5f;
     public int Outings, Ambushes, Pounces, Revenges, Prizes, LastStands;
 
@@ -35,7 +35,15 @@ public sealed partial class Mind
     /// <summary>Somebody else is already at it. Two against one is no fight: in 30 of 48 Free Play matches a newcomer had both rivals on it at once while they left each other alone.</summary>
     bool Taken(Monster o) { foreach (var q in g.Minds) if (q != this && q.M.Alive && q.foe == o.Id && q.Wish is (Wish.Fight or Wish.LastStand or Wish.Seek or Wish.Lurk)) return true; return false; }
     /// <summary>In the wide world nobody who was swallowed comes back, so a rival has to be able to save itself: chased by somebody who could swallow it, it is for Dart seconds a third faster than that one, and out of sight. Not again within Gather seconds: who follows it up catches it.</summary>
-    const float Dart = 12, Gather = 45, Faster = 1.35f, /* health at which it breaks off a fight with the player: whoever is felled is eaten, and gone */ Careful = 0.5f; float dart, gathered; bool outcast;
+    const float Dart = 8, Gather = 45, QuarrelCut = 3, QuarrelGap = 35, Faster = 1.35f, /* health at which it breaks off a fight with the player: whoever is felled is eaten, and gone */ Careful = 0.5f; float dart, gathered; bool outcast;
+    /// <summary>A beginner gets a breath: below R Beginner a rival that has been at grips with the player for Patience seconds, and nobody has won, lets go for a moment and stays near, where it can be found. Larger ones fight it out: letting go there made the match half as long again.</summary>
+    const float Beginner = 50, Patience = 28, LetGoFor = 8; float clash, leaving = -1;
+    bool Weary(float t)
+    {
+        var h = g.Hero; if (!h.Alive) return false; if (t < leaving) { foe = h.Id; Become(Wish.Flee); return true; }
+        clash = foe == h.Id && Wish is Wish.Fight or Wish.LastStand ? clash + 0.3f : MathF.Max(0, clash - 0.1f); if (clash < Patience || h.R > Beginner || g.Brawl.Down(h.Id) || g.Brawl.Seizes(M.Id, h.Id)) return false;
+        clash = 0; leaving = t + LetGoFor; peace = leaving + 12; ran = 0; g.Brawl.Rest(M.Id); foe = h.Id; Become(Wish.Flee); return true;
+    }
     /* only in Free Play from the menu: the chapters are measured with rivals that stay and fight */ bool Loose => g.Wide && g.menu; bool Outmatched(Monster o) => Loose && o.R >= 0.97f * Match.Swallow * M.R;
     float Hp(int id) => g.Brawl.Health(id);
     float Dist(Monster o) { float dx = o.X - M.X, dz = o.Z - M.Z; return MathF.Sqrt(dx * dx + dz * dz); }
@@ -78,10 +86,11 @@ public sealed partial class Mind
 
     void Decide(World w)
     {
-        if (g.Wide) Weigh(); float hp = Hp(M.Id), t = g.Elapsed; bool blood = Wish is Wish.Fight or Wish.Seek && foe >= 0 && Hp(foe) < Scent && hp > Hp(foe) + 0.1f && !g.Brawl.Down(foe); M.SpeedMul = Wish == Wish.Flee && dart > 0 && foe >= 0 ? Math.Clamp(Faster * Growth.Speed(w.Monsters[foe].R) * w.Monsters[foe].SpeedMul / Growth.Speed(M.R), speed, 2.4f) : speed * (hp < Hurt + 0.05f ? Limp : Loose && winded > 1.9f * Breath ? Spent : g.Wide && winded > Breath || Wish == Wish.Flee && g.Happenings?.Bounty == M.Id /* "worn out", so the news said: at the same pace a hero ran after it for forty seconds */ ? Tired : blood ? 1 + Chase * Skill.Aggression : 1);
+        if (g.Wide) Weigh(); float hp = Hp(M.Id), t = g.Elapsed; bool gone = Loose && Weary(t); bool blood = Wish is Wish.Fight or Wish.Seek && foe >= 0 && Hp(foe) < Scent && hp > Hp(foe) + 0.1f && !g.Brawl.Down(foe); M.SpeedMul = Wish == Wish.Flee && dart > 0 && foe >= 0 ? Math.Clamp(Faster * Growth.Speed(w.Monsters[foe].R) * w.Monsters[foe].SpeedMul / Growth.Speed(M.R), speed, 2.4f) : speed * (hp < Hurt + 0.05f ? Limp : Loose && winded > 1.9f * Breath ? Spent : g.Wide && winded > Breath || Wish == Wish.Flee && g.Happenings?.Bounty == M.Id /* "worn out", so the news said: at the same pace a hero ran after it for forty seconds */ ? Tired : blood ? 1 + Chase * Skill.Aggression : 1);
         { float q = g.Hero.Mass / M.Mass; M.GrowthMul = growth * (Loose ? g.Hurry : 1) * (!g.Setup.Catchup ? 1 : q > 1 ? MathF.Min(MathF.Pow(q, 0.3f), 1.45f) : g.Wide ? MathF.Sqrt(q) * Num.Clamp01((Ahead - M.R / g.Hero.R) * 10) /* on a way of half an hour one lucky minute of a rival must not decide it: it outgrows the player only so far (Normal 1.22 times, less than swallowing takes while the player stands), the better ones farther */ : MathF.Max(MathF.Sqrt(q), 0.45f)); }   // rubber band (web: catchup)
         int by = g.Brawl.HurtBy(M.Id); if (by >= 0 && g.Brawl.HurtAt(M.Id) > felt + 0.4f) { felt = g.Brawl.HurtAt(M.Id); Bear(by, 0.06f); } if (g.Falls[M.Id] > falls) { falls = g.Falls[M.Id]; if (Loose) gathered = ran = 0; /* up again: it may run once more */ if (by >= 0) Bear(by, 0.6f); }
         if (hp > Well) { well = true; ran = 0; }
+        if (gone) return;
         if (Wish == Wish.LastStand) { if (w.Monsters[foe].Alive && !w.Monsters[foe].Unseen(M) && !(hp > Well) && Dist(w.Monsters[foe]) < 40 * M.R + 80) return; Become(Wish.Eat); }
 
         if (Wish == Wish.Flee && diving && (surface > 0 ? t < surface && hp < Well : ran < 2 * RunMost)) return;   // on its way down or below: it stays there until it is well again

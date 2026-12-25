@@ -30,7 +30,7 @@ public sealed partial class Mind
             var o = w.Monsters[foe]; int on = 0; foreach (var q in g.Minds) if (q != this && q.M.Alive && q.foe == M.Id && q.Wish == Wish.Fight && q.Dist(M) < 9 * MathF.Max(q.M.R, M.R)) on++; if (g.Hero.Alive && b.HurtBy(M.Id) == g.Hero.Id && w.Time - b.HurtAt(M.Id) < 4) on++;
             if (o.Alive && !b.Down(foe) && (on > 1 && hp < 0.75f || hp < LeaveAt && Hp(foe) > hp + 0.2f) && hp < 0.95f && ran < RunMost) { Left++; away = t + LeaveFor; quarrel = MathF.Max(quarrel, t + LeaveFor + 6); rest = MathF.Max(rest, away); Become(Wish.Flee); return true; }
             /* a quarrel among rivals has an end: standing beside each other they never let go, and were at it more than half of the time */
-            if (Loose && foe != g.Hero.Id && o.Alive && !b.Down(foe) && t > until + 4 && ran < RunMost) { Left++; away = t + LeaveFor; quarrel = MathF.Max(quarrel, t + LeaveFor + 35); rest = MathF.Max(rest, away); Become(Wish.Flee); return true; }
+            if (Loose && foe != g.Hero.Id && o.Alive && !b.Down(foe) && t > until - QuarrelCut && ran < RunMost) { Left++; away = t + LeaveFor; quarrel = MathF.Max(quarrel, t + LeaveFor + QuarrelGap); rest = MathF.Max(rest, away); Become(Wish.Flee); return true; }
             company = false; return false;
         }
         if (Wish == Wish.Seek && company)

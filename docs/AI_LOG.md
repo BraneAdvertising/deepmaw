@@ -6714,6 +6714,18 @@ DEEPMAW 1.07 / 1.00 / 1.07 / 0.89 -> 0.00 / 0.01 / 0.00 / 0.00; FERROX 0.65 / 0.
 - **Tests, before the last merge of h33/join9:** ModesTest 82, CityTest 40, SameTest 25, ScaleTest 28 passed; CoreTests 701 passed, 2 FAIL (DEEPMAW's latch at R 30, fight's clips, not touched here); after the merge only the 8 checks and the builds. StoryTest, FightTests not run.
 - **Not verified:** by eye; a real person; over the net.
 
+## 2026-12-25, port, modes lane (branch h33/modes): a rival lets go of the player
+
+- Asked: newcomers with a rival near need up to 5.6 times the web's time for a doubling. Measured with `test/modes rivals <climbs> <human|skill> <level>` (new), 24 climbs, R 1 to 50,000. Doublings over twice the web's time with a rival in them, before: newcomer Easy 3 of 384, Normal 11 of 357, Hard 6 of 229; player 0.3 Easy 7, Normal 9, Hard 3. Sizes: from R 4 up, most at R 512 to 4,096 and 16,000 to 33,000.
+- What the rival does: it does not camp and does not trail, it fights and never let go, as nobody within seven sizes did. In the newcomer's slow doublings on Normal a rival was after the player 53 % of the time, the player after a fleeing one 13 %. On Hard a larger one chased for four minutes.
+- Mended (`Mind.Weary`, Free Play from the menu only): after 20 s + 30 x aggression at grips (Easy 29, Normal 33, Hard 44) it runs off to another island, eats, and leaves the player alone for 45 s; the other one waits 15 s. Rivals' quarrels are shorter (`Mind.Company.cs`).
+- One rival on the player without a break of 6 s, longest: Normal 92 to 39 s (over 45 s in 18 doublings, now none), Hard 98 to 44, Easy 35.
+- **What it did not mend:** the number of slow doublings hardly moved: newcomer Normal 11 to 9, Easy 3 to 4, Hard 6 to 4; player 0.3 Normal 9 to 10. The rival comes back, and the player goes after rivals. These counts are small, so differences of a few are chance.
+- **Side effect:** the last rival falls after 17.2 min in the middle (11.3 before, goal 8 to 12). Won 33 of 40 on Normal (35 before), 1 not finished in 60 min.
+- Swallowed by one 1.2 to 1.3 times the size: always after a fall or in a fight that was being lost; left as it is, it is the danger of Free Play (Normal 2 of 24, Hard 13, Easy 1).
+- New check (Pace.cs) for the runs with a rival: at most 50 s without a break, and for the newcomer at most 6 % slow doublings. It would have failed before (92 s).
+- Tests: modes 83, fight 102 (company 35 %; it was 44 % on e5375956 before this change), scale 27, same 24, godot/test 700: all pass. Not run: story, net_test, any picture. Player 0.3 on Easy and Hard not measured on the final rules.
+
 ## 2026-12-25 Port, fight lane (branch h33/fight): in the game the teeth met other places than in the checks; bites from behind and at a lying one; the swallowing sheet
 - **Found on a strip:** at a lying FERROX DEEPMAW bit the air about 1 R short of it, while the check said contact. **Cause:** the skin points (`core/Body/Hide.Data.cs`) named their bones by number, in the order of the file; the engine hands out the bones of a model in another order, so in the game a point could hang on a wrong bone. The checks load the file and could not see it. Since a84839df, seen on FERROX; which other forms were hit was not worked out.
 - **Changed:** the data names a bone by its place in the alphabet, `Hide.Of` fits it to the bones it is given (`core/Body/Hide.cs`, data written anew with `-- hides`); new check in `test/HideMaker.cs`: the same skin on shuffled bones, 16 of 16 forms.
@@ -6798,6 +6810,12 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Open question to the owner:** a slower walk while small (4.6 instead of 8.6 R/s at R 0.4), or the hop that is left.
 - **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
 
+## 2026-12-25, port, modes lane (branch h33/modes): joined with h33/join9 and the trees that feed (cd236abe); no rule changed
+
+- Company on that state: 36 % over 28 matches, 39 % in the check (14). It was 45 to 49 % there before the rivals learnt to let go (the lead's numbers). Normal: 21 of 24 newcomers won, last rival after 17.5 min in the middle: over the goal of 8 to 12, open with the lead.
+- Tests: fight 102, scale 27, same 24, godot/test 720 pass; modes 83 pass, **1 FAIL**: "a newcomer is not stuck in any single run", seed 12, 2.5 times the web at R 2048. No rival is near (40 to 100 sizes off). Traced: the player follows the sign "Islands", the sign goes out a few sizes before the island, the player looks elsewhere and turns away, several times. Plain join9 has such a run as well: 36 seeds each, 1 there (seed 30, R 512, 2.1 times), 1 here. The check takes 12 seeds, so it is chance whether it meets one. Limit not moved; it belongs to the sign or the test player (Lead.cs, HumanPilot.cs).
+- Not run: story, net_test, pictures.
+
 ## 2026-12-25 Port, fight lane (branch h33/fight): results for SKRITCH's clips (the entry further up)
 - **Results on the merge with h33/join9 30efab8f:** godot/test 723 passed 0 failed; same all passed; net_test all passed; DEEPMAW.csproj builds; test/fight: one FAIL, "company" 49 % (modes lane). Not verified: the real game window, phones, the time of a picture on a real card.
 ### City lane, part 34 (2026-12-25): the street breaks, 1 of 3: things on the pavements and garden fences
@@ -6809,6 +6827,22 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 **Pictures** (before above, now below): `docs/art/port/street_1_r15.jpg`, `street_2_r5.jpg`, `street_3_r20.jpg` (little to see at R 20: the feet pass beside most things), `street_4_fences.jpg`, `street_5_things.jpg` (a hydrant's water, a shelter, a kiosk).
 **Compared with the web version (read in js/kinds.js, js/combat_world.js, js/destroy.js):** there these things are also food; here they are not (computer players would hunt bins), so a hero does not eat a bench. Not done, a question for the lead. Things that fall do not hurt small monsters or people, there they do.
 **Not verified:** triangles before and after counted together, the fence and fountain sounds, play, a real card, `same` (sums change).
+
+## 2026-12-25 (12:08 UTC) Port, core lane (branch h33/pc): the eye no longer springs nearer in a fight (points 9 and 13)
+- **Found, real program without drawing, three fights, no wall involved:** the framing of the opponent (FightView.Far) lets the arm out to 1.27 and pulled it in by 15 % a second at R 17 and 18 % at R 700,000; the close-up of a knock-down (KnockOut.Close) by 19 % at R 100. EyeArm bounded only the way out; nearer was free up to 80 % a second, my own number of yesterday.
+- **The web is not at 3 % in a fight:** docs/WEB_MEASURES.md measured the 3 % while growing. From its code, js/meleecam.js brings the arm to 0.62 to 0.66 in bites and meals; not measured. The lead asked for 3 % and that is what is built.
+- **Changed:** core/Play/EyeArm.cs (fights, knock-downs and leaps change the arm by 3 % a second at most, out or in), game/Camera/ChaseCamera.cs (last limit in all: nearer 5 %, farther 10 % a second instead of 14; a wall may still bring it in at once; looking steeply up counts as the player's own, like the zoom), game/Camera/EyeLog.cs (column foe: where the opponent stands in the picture), tools/port/fightarm.sh and .py, godot/test/ArmChecks.cs.
+- **After, the same three fights:** the arm nearer by 3, 3 and 4 % a second; the eye's distance in all by 2, 4 and 6 %, farther by 11, 4 and 11 %. The opponent is out of the picture as often as before (0, 6 and 2 % of the time).
+- **What it costs:** the close-up of a knock-down is hardly there any more (about 5 %), and the leap out of the deep hardly draws back.
+- **Tests:** arm checks 19 passed; fightarm.sh fails on the old numbers (3 of 3) and passes now. Nothing else run.
+- **A crash, not mended:** in one of these runs (R 700,000, old camera numbers) the engine died with signal 11 on a thread of its own. Three logs of earlier runs show the same routine. The machine code there walks 6 slots and looks a name up in a table; that fits the engine's sound mixing (a sound plays on up to 6 buses), which is a guess from the code: the engine has no symbols. All four were headless with --fixed-fps 60, much faster than real time. Whether a player can meet it is not known.
+- **Not verified:** by eye in motion, a real card, chapters of the story, Together.
+
+## 2026-12-25, port, modes lane (branch h33/modes): rivals after the new blows. DO NOT JOIN YET, the lead has not decided
+
+- Pushed only so that the work is kept (the commit before says "NOT PUSHED", that was true when it was written). It replaces the letting go of 7b150be5.
+- Three of four aims hold on h33/join9 44a733c3, newcomer, Normal: company 39 % (52 without it), longest hold below R 50 37 s, 38 of 40 won. The fourth does not: last rival after 13.8 min in the middle, asked 10 to 13; h33/join9 without it is there too.
+- **Full test suites not run on this state**, nor story, net_test or a picture.
 
 ## 2026-12-25 Port, fight lane (branch h33/fight): bites of GORMAUL and FERROX by clips, DEEPMAW stands when it bites from behind
 - **GORMAUL** (`tools/motion/gormaul_fight.py` Nip, Maul): sits back, swells, arms up and open, then tips over onto the other one; two slow heaves, pushes it off and tears backwards. **FERROX** (`tools/motion/ferrox_fight.py` Snap, Press): the hull is run back, the jaw opens in two clicks, it is fired; three jolts, each closes the jaw a notch; all drives in reverse.
@@ -7062,3 +7096,9 @@ On h33/join9 242b6352. The panels need 940 x 530 units (comic look 980 x 536, mo
 - **Tests:** godot/test 731 passed, 0 failed (2 new); scale all passed; programs.sh from R 60 000, 60 s: PASS.
 - **Not verified:** time of a picture on a real card (the islets cost more in each point now); medium and ultra; a guest who joins AFTER somebody left the Earth is told only that all is gone and would see a blue ball; net_test not run; a film (only pictures, some seconds apart).
 - **Seen, not touched:** when somebody stands on an islet of the later seas, the rules' ground is a smooth dome and the picture has ridges: feet may stand up to about a tenth of the islet's size too high or low.
+## 2026-12-25, port, modes lane (branch h33/modes): rivals, accepted by the lead; joined with h33/join9 242b6352
+
+- **May be joined now**; the entry "DO NOT JOIN YET" above is settled. Sums of "same" stored anew (nothing moved).
+- On this state all four aims hold. Newcomer: Normal 80 climbs, 71 won (89 %, as 35 to 36 of 40), last rival after 12.0 min in the middle; Easy 40 of 40, 11.0 min; Hard 22 of 40 (55 %, 60 to 70 asked, uncertain by 8 points), 15.7 min. Company 39 % over 28 matches, longest hold below R 50 39 s. So no number was turned for Normal; a first series of 40 gave 33.
+- Tests: fight 102, modes 84, scale 27, same 24, godot/test 744, net_test 559 pass. story 78 pass, 1 FAIL: the police of chapter 3 (100 / 90 / 88 %), the same numbers on plain 242b6352. My check of the getaway asks for 80 m instead of 100, because the burst takes 8 s instead of 12.
+- Not verified: the running game (no picture).
