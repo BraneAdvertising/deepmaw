@@ -6017,3 +6017,7 @@ What was there against the web's page: listed in the entry above ("stopped on th
 **Tests:** three new checks in test/SeaChecks.cs (all kinds come, nothing jumps, guest has the host's sea). programs.sh in snow and in changing, R 3: PASS, 0 of 47 pictures waited, each.
 Full rule tests: running when this was pushed, result in the next entry of the log.
 **Not verified:** a real card; motion; two PCs or two programs online in this weather (only the rule check); the new entries on the pages by eye; snow at night; snow under a roof of a building still standing open (rubble and rooms inside stay bare by their kind, not by a map of roofs as on the web); footprints and wheel tracks are not drawn into it.
+
+## 2026-12-25 Port, look lane: full rule tests after snow and changing weather (dbb89eab)
+- core 544 passed 0 failed; scale all passed; city and fight ended without a fault. **Failed: modes 1** (Survival: a newcomer gets through 32 %, wanted about half) **and story 2** (chapter 7 from opening to end with seed 2; isles: 0 % of newcomers get through on Normal). The state before (2eeb68a0) was run too and fails in the same three with the same numbers, so they came with the joins, not with the weather. Not looked into.
+- c609c6b6 holds only the log by mistake; code and pictures are in dbb89eab.
