@@ -237,7 +237,7 @@ public sealed class ShoreLife : ISystem
     /// <summary>Takes health and a little of the mass, never below 85 % of the most it had; at nothing left it goes down. rest: seconds in which nothing else hurts it; root: it stands still that long.</summary>
     public void Wound(float blow, float dx, float dz, float rest, int by, float root = 0, int who = 0)
     {
-        var m = who == 1 ? Friend : Hero; var own = w.Fights?[m.Id]; if (m.Downed > 0 || Safe || Follows || own is { Safe: > 0 }) return; mercy[who] = MathF.Max(mercy[who], rest); sinceHurt[who] = 0; StruckBy = by; Blows++; m.Health -= blow; if (root > 0) { m.KnockX += dx * 3 * m.R; m.KnockZ += dz * 3 * m.R; m.RootedFor = MathF.Max(m.RootedFor, root); }
+        var m = who == 1 ? Friend : Hero; var own = w.Fights?[m.Id]; if (m.Downed > 0 || m.God || Safe || Follows || own is { Safe: > 0 }) return; mercy[who] = MathF.Max(mercy[who], rest); sinceHurt[who] = 0; StruckBy = by; Blows++; m.Health -= blow; if (root > 0) { m.KnockX += dx * 3 * m.R; m.KnockZ += dz * 3 * m.R; m.RootedFor = MathF.Max(m.RootedFor, root); }
         float least = PeakFloor * Growth.MassOf(m.PeakR); if (m.Mass > least) { m.Mass = MathF.Max(least, m.Mass * (1 - 0.2f * blow)); m.R = Growth.RadiusOf(m.Mass); }
         w.Emit(EventKind.Hurt, m.X, m.Y + m.R, m.Z, blow, m.Id); if (own != null) { own.Health = MathF.Max(0, m.Health); own.HurtAt = w.Time; if (own.Health <= 0) { own.Down = 3.5f; m.Downed = 3.5f; w.Emit(EventKind.Down, m.X, m.Y, m.Z, m.R, m.Id); } return; }
         if (m.Health <= 0) { m.Health = 0; m.Downed = 3; Falls++; }
