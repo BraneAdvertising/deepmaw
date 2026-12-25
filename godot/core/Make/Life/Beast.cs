@@ -31,7 +31,7 @@ public sealed class Beast
     public float Length { get; internal set; } public float Span { get; internal set; }
     // ---- how it moves, all shares of its own measures
     /// <summary>Can it leave the ground: a trot and a gallop beside the walk. An elephant never does.</summary>
-    public bool Runs = true; /* fore and hind leg of one side together: 0 the common walk, 1 a pace */ public float Pace; public float Nod = 0.06f, Waddle, Wave = 0.1f, Flex = 0.05f, Lift = 0.1f, FoldMost = 1.2f; public int Pairs; /* a fish beats its tail to the sides, a whale up and down */ public bool Sideways; public float Lighter = 1; /* its weight in flesh as a share of what it weighs: one of gold still moves like its kind */ public float Mass => Thing.Weight * Lighter; /* of a bird: how steeply its body stands, and how far its wing lies out when folded */ public float Lean, Flank; public bool Angry; /* holds its head low and lashes its tail */
+    public bool Runs = true; /* fore and hind leg of one side together: 0 the common walk, 1 a pace */ public float Pace; public float Nod = 0.06f, Waddle, Wave = 0.1f, Flex = 0.05f, Lift = 0.1f, FoldMost = 1.2f; public int Pairs; /* a fish beats its tail to the sides, a whale up and down */ public bool Sideways; public float Lighter = 1; /* its weight in flesh as a share of what it weighs: one of gold still moves like its kind */ public float Mass => Thing.Weight * Lighter; /* of a bird: how steeply its body stands, and how far its wing lies out when folded */ public float Lean, Flank; /* has wings and stays on the ground: a hen */ public bool Hen; public bool Angry; /* holds its head low and lashes its tail */
     public V Gape; /* the way the jaw turns about */
     /// <summary>It stands on a board with wheels: the parts that turn, and how large they are.</summary>
     public readonly List<int> Wheels = new(); public float Wheel;
@@ -44,20 +44,20 @@ public sealed class Beast
     }
 
     /// <summary>For each point of a mesh of this animal at rest: a second bone that moves it, and how much (the first moves the rest).</summary>
-    public (byte Other, float Share)[] Bind(Mesh m)
+    public (int Other, float Share)[] Bind(Mesh m)
     {
         var next = new List<int>[Thing.Parts.Count]; for (int i = 0; i < next.Length; i++) next[i] = new(); for (int i = 0; i < next.Length; i++) if (Soft[i] > 0 && Thing.Parts[i].Parent >= 0) next[Thing.Parts[i].Parent].Add(i);
-        var o = new (byte, float)[m.At.Count]; for (int k = 0; k < o.Length; k++)
+        var o = new (int, float)[m.At.Count]; for (int k = 0; k < o.Length; k++)
         {
-            int p = m.Part[k], who = p; float most = 0; V at = m.At[k]; if (Soft[p] > 0 && Thing.Parts[p].Parent >= 0) { float w = 0.5f * (1 - Ease(V.Dot(at - Joint[p], Out[p]) / Soft[p])); if (w > most) { most = w; who = Thing.Parts[p].Parent; } }
-            foreach (int c in next[p]) { float w = 0.5f * (1 - Ease(-V.Dot(at - Joint[c], Out[c]) / Soft[c])); if (w > most) { most = w; who = c; } } o[k] = ((byte)who, MathF.Min(0.5f, most));
+            int p = m.Of[k], who = p; float most = 0; V at = m.At[k]; if (Soft[p] > 0 && Thing.Parts[p].Parent >= 0) { float w = 0.5f * (1 - Ease(V.Dot(at - Joint[p], Out[p]) / Soft[p])); if (w > most) { most = w; who = Thing.Parts[p].Parent; } }
+            foreach (int c in next[p]) { float w = 0.5f * (1 - Ease(-V.Dot(at - Joint[c], Out[c]) / Soft[c])); if (w > most) { most = w; who = c; } } o[k] = (who, MathF.Min(0.5f, most));
         }
         return o; static float Ease(float x) { x = Math.Clamp(x, 0, 1); return x * (2 - x); }
     }
     /// <summary>The mesh as the bones stand now. to has the points of rest and keeps its lists.</summary>
-    public static void Bend(Mesh rest, (byte Other, float Share)[] bind, Pose[] now, V[] at, V[] normal)
+    public static void Bend(Mesh rest, (int Other, float Share)[] bind, Pose[] now, V[] at, V[] normal)
     {
-        for (int k = 0; k < at.Length; k++) { var p = now[rest.Part[k]]; V a = p.Place(rest.At[k]), n = p.Way(rest.Normal[k]); var (o, w) = bind[k]; if (w > 0) { var q = now[o]; a = V.Mix(a, q.Place(rest.At[k]), w); n = V.Mix(n, q.Way(rest.Normal[k]), w).Unit; } at[k] = a; normal[k] = n; }
+        for (int k = 0; k < at.Length; k++) { var p = now[rest.Of[k]]; V a = p.Place(rest.At[k]), n = p.Way(rest.Normal[k]); var (o, w) = bind[k]; if (w > 0) { var q = now[o]; a = V.Mix(a, q.Place(rest.At[k]), w); n = V.Mix(n, q.Way(rest.Normal[k]), w).Unit; } at[k] = a; normal[k] = n; }
     }
 }
 
@@ -65,7 +65,7 @@ public sealed class Beast
 public sealed class Body
 {
     public readonly Bench B; public readonly Beast Beast; public Coat Coat; readonly string stuff; /* how large, and how stout, this one is among its kind */ public float K = 1, Fat = 1; /* metres by which the middle of a swimmer lies over the ground it is put on */ public float Up; public Dice Dice => B.Dice;
-    public Body(Bench b, string name, string stuff, Coat coat, Way way) { B = b; Coat = coat; this.stuff = stuff; Beast = new Beast(name) { Thing = b.Thing, Way = way, Coat = coat }; b.Thing.Alive = Beast; }
+    public Body(Bench b, string name, string stuff, Coat coat, Way way) { B = b; Coat = coat; this.stuff = stuff; Beast = new Beast(name) { Thing = b.Thing, Way = way, Coat = coat }; b.Thing.Alive = Beast; b.Thing.Grown = true; }
     int Add(string name, string stuff, Shape s, int parent, V at, V way, float soft, Role role, uint? colour = null, float joint = 0)
     {
         if (parent >= 0) B.On(B.Thing.Parts[parent]); var p = B.Put(name, stuff, s, Pose.Origin, colour ?? Coat.Back, Hold.Fast /* grown together: the Mover bends it, no hinge does */, joint); if (p.Parent >= 0) p.Joint = p.Joint with { At = at, Axis = V.Right }; Beast.Joint.Add(at); Beast.Out.Add(way); Beast.Soft.Add(soft); Beast.Roles.Add(role); return B.Thing.Parts.Count - 1;
@@ -116,9 +116,9 @@ public sealed class Body
     /// <summary>A stiff part on a bone.</summary>
     public int Fix(string name, string of, Shape shape, int on, V at, Role role, uint? colour = null) => Add(name, of, shape, on, at, V.Up, 0, role, colour);
     /// <summary>A tapering spike or ear along a line.</summary>
-    public int Spike(string name, string of, int on, V[] line, float r0, float r1, Role role, uint? colour = null, float flat = 1, V? up = null, float most = -1)
+    public int Spike(string name, string of, int on, V[] line, float r0, float r1, Role role, uint? colour = null, float flat = 1, V? up = null, float most = -1, int sides = 8)
     {
-        var p = new (V, float, float, float)[line.Length]; for (int i = 0; i < p.Length; i++) { float t = i / (float)(p.Length - 1), r = most < 0 ? r0 + (r1 - r0) * t : (r0 + (r1 - r0) * t) + most * 4 * t * (1 - t); p[i] = (line[i], r * flat, r * flat, r); } V d = line[^1] - line[0], u = up ?? (MathF.Abs(d.Unit.Y) > 0.8f ? V.Ahead : V.Up); return Fix(name, of, new Flesh(Tube(u, p), V.Cross(u, d).Unit, 8, 2) { Coat = colour == null ? Coat : null }.Piece(0, p.Length - 1), on, line[0], role, colour);
+        var p = new (V, float, float, float)[line.Length]; for (int i = 0; i < p.Length; i++) { float t = i / (float)(p.Length - 1), r = most < 0 ? r0 + (r1 - r0) * t : (r0 + (r1 - r0) * t) + most * 4 * t * (1 - t); p[i] = (line[i], r * flat, r * flat, r); } V d = line[^1] - line[0], u = up ?? (MathF.Abs(d.Unit.Y) > 0.8f ? V.Ahead : V.Up); return Fix(name, of, new Flesh(Tube(u, p), V.Cross(u, d).Unit, sides, sides < 6 ? 1 : 2) { Coat = colour == null ? Coat : null }.Piece(0, p.Length - 1), on, line[0], role, colour);
     }
     /// <summary>A pair of eyes in the skin of a head: s along, a round from the top.</summary>
     public void Eyes(Flesh f, int on, float s, float a, float r, uint colour = 0x120d0a, float deep = 0.35f) { for (int k = 1; k >= -1; k -= 2) { V p = f.At(s, a), n = f.Normal(s, a); if (k * p.X < 0) { p = p with { X = -p.X }; n = n with { X = -n.X }; } var ball = new (float, float)[7]; for (int i = 0; i < 7; i++) ball[i] = (r * MathF.Sin(i * MathF.PI / 6), -r * MathF.Cos(i * MathF.PI / 6)); ball[0].Item1 = ball[6].Item1 = 0; B.On(B.Thing.Parts[on]); V at = p - n * (r * deep); B.Put(k > 0 ? "left eye" : "right eye", "eye", new Turned(ball, 10), Pose.To(at), colour); Beast.Joint.Add(at); Beast.Out.Add(V.Up); Beast.Soft.Add(0); Beast.Roles.Add(Role.Sees); V glint = at + (n * 0.8f + new V(0.15f * k, 0.55f, 0.35f)).Unit * (r * 0.86f); float q = r * 0.27f; Fix("glint", "eye", new Turned(new[] { (0f, -q), (0.87f * q, -0.5f * q), (0.87f * q, 0.5f * q), (0f, q) }, 6), B.Thing.Parts.Count - 1, glint, Role.None, 0xf4f4f0); B.Thing.Parts[^1].Pose = Pose.To(glint); } }

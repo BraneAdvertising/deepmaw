@@ -24,9 +24,9 @@ public static class Gait
     /// <summary>Strokes of a tail in a second: all that swim well sweep a fifth of their length and keep speed to sweep in one proportion (a Strouhal number of 0.3).</summary>
     public static float Stroke(float speed, float length) => 0.3f * speed / (0.2f * length);
     /// <summary>What it does when nothing hurries it, metres in a second.</summary>
-    public static float Cruise(Beast b) => b.Way switch { Way.Walk => MathF.Sqrt(0.2f * G * b.Hip), Way.Sprawl => MathF.Sqrt(0.1f * G * b.Hip), Way.Slither => 0.1f * MathF.Sqrt(G * b.Length), Way.Swim => 0.55f * MathF.Sqrt(b.Length), _ => MathF.Sqrt(2 * b.Mass * G / (1.225f * 0.8f * MathF.Max(1e-4f, Area(b)))) };
+    public static float Cruise(Beast b) => b.Way switch { Way.Fly when b.Hen => MathF.Sqrt(0.2f * G * b.Hip), Way.Walk => MathF.Sqrt(0.2f * G * b.Hip), Way.Sprawl => MathF.Sqrt(0.1f * G * b.Hip), Way.Slither => 0.1f * MathF.Sqrt(G * b.Length), Way.Swim => 0.55f * MathF.Sqrt(b.Length), _ => MathF.Sqrt(2 * b.Mass * G / (1.225f * 0.8f * MathF.Max(1e-4f, Area(b)))) };
     /// <summary>In a hurry: a gallop, a trot for what cannot gallop, a fast walk for what never runs.</summary>
-    public static float Hurry(Beast b) => b.Way switch { Way.Walk => MathF.Sqrt((b.Runs ? b.Pairs > 1 ? 6 : 1.5f : b.Pairs > 1 ? 0.9f : 0.35f) * G * b.Hip), Way.Sprawl => MathF.Sqrt(0.6f * G * b.Hip), _ => 1.8f * Cruise(b) };
+    public static float Hurry(Beast b) => b.Way switch { Way.Fly when b.Hen => MathF.Sqrt(1.2f * G * b.Hip), Way.Walk => MathF.Sqrt((b.Runs ? b.Pairs > 1 ? 6 : 1.5f : b.Pairs > 1 ? 0.9f : 0.35f) * G * b.Hip), Way.Sprawl => MathF.Sqrt(0.6f * G * b.Hip), _ => 1.8f * Cruise(b) };
     public static float Area(Beast b) => 0.14f * b.Span * b.Span;
 }
 
@@ -80,7 +80,7 @@ public sealed class Mover
     {
         Time += dt; Speed = speed; Heading += steer * dt; V ahead = new(MathF.Sin(Heading), 0, MathF.Cos(Heading)); if (!set) Begin(ground, ahead); X += ahead.X * speed * dt; Z += ahead.Z * speed * dt;
         Array.Clear(turn); Array.Clear(tip); Array.Clear(roll); Array.Clear(aside); var b = Beast; if (b.Wheel > 0) { Roll(speed * dt, ground, ahead); return; } if (b.Way == Way.Slither) { Crawl(speed * dt, ahead, ground); return; }
-        Flying = b.Way == Way.Fly && speed > 0.35f * Gait.Cruise(b) || Aloft && b.Span > 0; if (b.Way == Way.Swim || Flying) { Glide(dt, speed, steer); Hang(false, 0, 0, ground); return; } if (b.Span > 0) Folded();
+        Flying = b.Way == Way.Fly && !b.Hen && speed > 0.35f * Gait.Cruise(b) || Aloft && b.Span > 0; if (b.Way == Way.Swim || Flying) { Glide(dt, speed, steer); Hang(false, 0, 0, ground); return; } if (b.Span > 0) Folded();
         float h = MathF.Max(1e-4f, b.Hip), kind = b.Pairs == 2 && b.Runs ? Gait.Kind(speed, h) : 0, stride = Gait.Stride(speed, h), duty = Gait.Duty(speed, h); if (!b.Runs) duty = MathF.Max(0.55f, duty);
         bool still = speed < 0.02f * MathF.Sqrt(Gait.G * h); if (still) { duty = 0.7f; if (Astray(ahead)) Phase += dt * 0.35f * MathF.Sqrt(Gait.G / h); } else Phase += speed * dt / stride; if (Phase >= 4096) Phase -= 4096;
         float period = still ? 1 : stride / speed, go = still ? 0 : MathF.Min(1, speed / (0.25f * MathF.Sqrt(Gait.G * h))); Limbs(kind, go, steer); Rest(dt);
@@ -133,8 +133,8 @@ public sealed class Mover
         if (Beast.Way != Way.Fly) { float beat = 0.06f * Wave(Time * 0.35f * MathF.Sqrt(Gait.G / MathF.Max(0.02f, Beast.Hip + 0.3f * Beast.Span)) * 0.6f); foreach (var r in Beast.Rows) if (r.Role == Role.CutsAir) for (int i = 0; i < r.Bones.Length; i++) { roll[r.Bones[i]] += r.Side * (i == 0 ? 0.75f + beat : i == 1 ? -0.25f + beat : -0.1f); turn[r.Bones[i]] += r.Side * (i == 0 ? 0.35f : i == 1 ? -0.1f : 0.35f); } return; }
         Tucked();
     }
-    /// <summary>A bird's wing laid together against its flank: upper arm back along the body, forearm forward, hand and long feathers back again.</summary>
-    void Tucked() { fold = 1; foreach (var r in Beast.Rows) if (r.Role == Role.CutsAir) for (int i = 0; i < r.Bones.Length; i++) { int j = r.Bones[i]; if (i == 0) { tip[j] = MathF.PI / 2 - Beast.Lean; roll[j] = -r.Side * MathF.PI / 2; aside[j] = r.Side * Beast.Flank; } else turn[j] = r.Side * (i == 1 ? 2.95f : -2.95f); } }
+    /// <summary>A bird's wing laid together against its flank: the whole wing back along the body, drawn together to its length (Hang), the tip over the root of the tail.</summary>
+    void Tucked() { fold = 1; foreach (var r in Beast.Rows) if (r.Role == Role.CutsAir) for (int i = 0; i < r.Bones.Length; i++) { int j = r.Bones[i]; if (i == 0) { tip[j] = MathF.PI / 2 - Beast.Lean; roll[j] = -r.Side * MathF.PI / 2; aside[j] = r.Side * Beast.Flank; } else turn[j] = -0.3f * r.Side; /* the tip bends down with the back */ } }
     void Glide(float dt, float speed, float steer)
     {
         var b = Beast; V none = V.Zero; Height = Deep; set = true; if (b.Way == Way.Swim)
@@ -152,7 +152,7 @@ public sealed class Mover
         var b = Beast; var parts = b.Thing.Parts; var stand = Base; V side = stand.Right; for (int i = 0; i < Now.Length; i++)
         {
             if (legs && free[i]) continue; int parent = parts[i].Parent; if (parent < 0) { Now[i] = stand with { At = stand.At + new V(side.X * sway, up, side.Z * sway) }; continue; }
-            Now[i] = turn[i] == 0 && tip[i] == 0 && roll[i] == 0 ? Now[parent] : Now[parent].Then(About(b.Joint[i], turn[i], tip[i], roll[i])); if (aside[i] != 0) { var w = Now[i]; V joint = w.Place(b.Joint[i]) + Now[parent].Right * aside[i] - Now[parent].Up * (0.45f * MathF.Abs(b.Flank)); w = w with { Ahead = w.Ahead * 0.42f }; /* its feathers slide over one another: less than half as broad */ Now[i] = w with { At = joint - w.Way(b.Joint[i]) }; } if (legs && legOf[i] >= 0) Reach(legOf[i], Now[parent], stand, ground);
+            Now[i] = turn[i] == 0 && tip[i] == 0 && roll[i] == 0 ? Now[parent] : Now[parent].Then(About(b.Joint[i], turn[i], tip[i], roll[i])); if (aside[i] != 0) { var w = Now[i]; float half = MathF.Max(1e-4f, 0.5f * b.Span), side1 = MathF.Sign(aside[i]), shut = MathF.Min(1, 0.6f * b.Length / half); V back = w.Right * side1, inward = Now[parent].Right * -side1; V joint = w.Place(b.Joint[i]) + Now[parent].Right * (aside[i] - side1 * 0.18f * MathF.Abs(b.Flank)) - Now[parent].Up * (0.8f * MathF.Abs(b.Flank)) - back * (0.1f * b.Length); w = w with { Right = (back + inward * 0.06f).Unit * (side1 * shut), Ahead = w.Ahead * 0.5f }; /* its feathers slide over one another: shorter, and half as broad */ Now[i] = w with { At = joint - w.Way(b.Joint[i]) }; } if (legs && legOf[i] >= 0) Reach(legOf[i], Now[parent], stand, ground);
         }
     }
     void Reach(int k, Pose hip, Pose stand, Func<float, float, float> ground)
@@ -178,6 +178,16 @@ public sealed class Mover
     static Pose Set(V at, V along, V across, V to, V nowAlong, V nowAcross)
     {
         V a = along.Unit, c = (across - a * V.Dot(across, a)).Unit, e = V.Cross(a, c), a2 = nowAlong.Unit, c2 = (nowAcross - a2 * V.Dot(nowAcross, a2)).Unit, e2 = V.Cross(a2, c2); V T(V v) => a2 * V.Dot(v, a) + c2 * V.Dot(v, c) + e2 * V.Dot(v, e); var p = new Pose(T(V.Right), T(V.Up), T(V.Ahead), V.Zero); return p with { At = to - p.Way(at) };
+    }
+    /// <summary>A snake at rest: laid in rings, the tail outside, the neck up in a bow and the head looking out over it.</summary>
+    public void Coil()
+    {
+        var b = Beast; var bones = b.Rows[0].Bones; int n = bones.Length; float l = b.Length, thick = b.Thing.Size.Y; Array.Clear(aside); V Spot(float s)
+        {   // s: 0 the tip of the tail, 1 the nose
+            float r0 = 0.088f * l, lay = MathF.Min(s, 0.80f), turns = 0, done = 0; const int k = 60; float r = r0; for (int i = 0; i < k; i++) { float d = lay * l / k; r = r0 * (1 - 0.10f * turns); turns += d / (MathF.Tau * r); done += d; } float a = turns * MathF.Tau; V p = new(MathF.Cos(a) * r, 0.62f * thick * MathF.Max(0, turns - 0.9f), MathF.Sin(a) * r); if (s <= 0.80f) return p;
+            float u = (s - 0.80f) / 0.20f, up = 0.75f * MathF.Sin(MathF.Min(1, u * 1.25f) * MathF.PI / 2); V way = new(-MathF.Sin(a), 0, MathF.Cos(a)), to = new V(0, 0, 0.35f * r0) - p * 0.55f; return p + way * (0.05f * l * MathF.Sin(MathF.Min(1, u * 1.6f) * MathF.PI / 2)) + to * (u * u * (3 - 2 * u)) + new V(0, 0.115f * l * up, 0) + V.Ahead * (0.07f * l * MathF.Max(0, u - 0.62f) / 0.38f);
+        }
+        V last = Spot(1); for (int i = n - 1; i >= 0; i--) { int j = bones[i]; V p = Spot((b.Joint[j].Z + 0.5f * l) / l), d = last - p, side = V.Cross(V.Up, d).Unit; Now[j] = Set(b.Joint[j] with { Y = 0 }, V.Ahead, V.Right, p, d, side); last = p; } for (int i = 0; i < Now.Length; i++) if (Array.IndexOf(bones, i) < 0) Now[i] = Now[b.Thing.Parts[i].Parent];
     }
     /// <summary>A snake goes where its head went: every part of it follows the same winding line, which lies still on the ground.</summary>
     void Crawl(float went, V ahead, Func<float, float, float> ground)
