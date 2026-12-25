@@ -23,7 +23,7 @@ public sealed class Voyage : ISystem
     }
     public static Setup Rules(uint seed, float r, Level level)
     {
-        var up = level switch { Level.Easy => Level.Easy, Level.Normal => Level.Normal, _ => Level.Hard }; var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = r, Length = 0, Truce = 30, Events = false, Hunters = r < 950 /* the great squid and its kind: the sea defends itself up to 2 km */, Army = false, Far = true, Again = 60 };
+        var up = level switch { Level.Easy => Level.Easy, Level.Normal => Level.Normal, _ => Level.Hard }; var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = r, Length = 0, Truce = 30, Events = false, Hunters = r < 950 /* the great squid and its kind: the sea defends itself up to 2 km */, Army = false, Far = true };
         s.Rivals.Add(new RivalSetup { Species = Species.Gormaul, Level = up, Size = 0.88f, Growth = 1.15f, Powers = 2 }); s.Rivals.Add(new RivalSetup { Species = Species.Skritch, Level = up, Size = 0.84f, Growth = 1.2f, Powers = 2 }); return s;
     }
     /// <summary>A meal of the hero's: the first whole island is news.</summary>
@@ -44,7 +44,7 @@ public sealed class Voyage : ISystem
         w.Emit(EventKind.Splash, raider.X, 0, raider.Z, 2 * hero.R, raider.Id); Match.Tell(News.Ambush, raider.Id, hero.Id);
     }
     /// <summary>From a checkpoint of chapter 11 after the first death: who is gone stays gone and the other one keeps its peace, or the ticked goal would have to be met again before the Earth lets go.</summary>
-    public void Restore(System.Collections.Generic.List<Species> gone) { foreach (var k in Match.Minds) if (gone.Contains(k.M.Species)) { k.M.Alive = false; burnt = 1; foreach (var o in Match.Minds) if (o.M.Alive) Match.Kept = o.M.Id; Match.Setup.Again = 0; Match.Setup.Truce = float.MaxValue; break; } }
+    public void Restore(System.Collections.Generic.List<Species> gone) { foreach (var k in Match.Minds) if (gone.Contains(k.M.Species)) { k.M.Alive = false; burnt = 1; foreach (var o in Match.Minds) if (o.M.Alive) Match.Kept = o.M.Id; Match.Setup.Truce = float.MaxValue; break; } }
     /// <summary>Chapter 11: the breath kills who lies there; after the first death nobody comes in its place; without one nobody leaves.</summary>
     public void TellHeld(bool killed) => Held = last && !killed && Match.Big.R > 1.02f * Ladder.Stages[4].From; /* a guest */
     void Earth(float dt)
@@ -53,7 +53,7 @@ public sealed class Voyage : ISystem
         for (int i = 0; i < b.Waves; i++) { ref readonly var q = ref b.WaveAt(i); if (Killed > 0 || q.Ground || q.By != this.hero.Id && q.By != Match.Second?.Id || q.R < 3.5f * w.Monsters[q.By].R) continue; foreach (var k in Match.Minds) { var m = k.M; if (!m.Alive || b[m.Id].Down <= 0) continue; float dx = q.X - m.X, dy = q.Y - m.Y - 0.6f * m.R, dz = q.Z - m.Z; if (dx * dx + dy * dy + dz * dz > MathF.Pow(0.4f * q.R + 0.5f * m.R, 2)) continue; m.Alive = false; burnt++; b.Rest(m.Id); w.Emit(EventKind.Death, m.X, m.Y, m.Z, m.R, m.Id, q.By); break; /* one of the two only */ } }
         /* they keep up with the hero (web: follow): too big to be swallowed standing, 1.3 times, so one of them has to be felled; the one that is left comes along to the edge of the world and is out of reach even lying */
         float keep = Killed > 0 ? 0.92f : 0.82f; foreach (var k in Match.Minds) { var m = k.M; if (!m.Alive || m.R >= keep * hero.R) continue; m.Mass += (Growth.MassOf((keep + 0.01f) * hero.R) - m.Mass) * MathF.Min(1, 0.7f * dt); m.R = Growth.RadiusOf(m.Mass); m.PeakR = MathF.Max(m.PeakR, m.R); }
-        if (Killed > 0) { if (Match.Kept < 0) foreach (var k in Match.Minds) if (k.M.Alive) { Match.Kept = k.M.Id; Match.Setup.Again = 0; Match.Setup.Truce = float.MaxValue; /* the two that are left let each other be: they want off this planet */ Said?.Invoke("TWO MONSTERS REMAIN. OFFICIALS CALL IT PROGRESS."); break; } Held = false;
+        if (Killed > 0) { if (Match.Kept < 0) foreach (var k in Match.Minds) if (k.M.Alive) { Match.Kept = k.M.Id; Match.Setup.Truce = float.MaxValue; /* the two that are left let each other be: they want off this planet */ Said?.Invoke("TWO MONSTERS REMAIN. OFFICIALS CALL IT PROGRESS."); break; } Held = false;
             /* two have eaten the Earth bare before one of them was big enough: then the rest of it, ground and sea, does it slowly */ int eaten = this.hero.Eaten + (Match.Second?.Eaten ?? 0); if (eaten > had) { had = eaten; since = t; } if (t - since > 40) { hero.Gain(0.03f * hero.Mass * dt); } return;
         }
         Held = hero.R > 1.02f * Ladder.Stages[4].From; if (Held && t - told > 40) { told = t; Said?.Invoke("Big enough. Pick a rival. Either will do."); } foreach (var k in Match.Minds) if (k.M.Alive && b[k.M.Id].Down > 0) Said?.Invoke("Rival down. Charge the breath. Do not miss.");

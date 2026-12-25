@@ -82,6 +82,7 @@ public partial class GameLink : Node
         ui.Hud.Coach.Grips = grips;
         var H = M?.Happenings; string what = H?.Prize != null ? "Eat the glowing core" : H is { Bounty: >= 0 } ? $"Bring down {Words.Name(w.Monsters[H.Bounty].Species)}" : daring; s.Goals.Clear(); s.GoalsTitle = "";
         if (what.Length > 0) { s.GoalsTitle = "Event"; float left = H?.Prize?.Left ?? H?.Left ?? 0; goal.Text = what; goal.Count = Time(MathF.Max(0, left)); s.Goals.Add(goal); if (H?.Running is { } run) { part.Text = run.Kind == Dare.Eat ? $"{Math.Min(run.Now, run.Goal):0} of {run.Goal:0} eaten" : $"grown by {run.Now * 100:0}%"; part.Optional = true; s.Goals.Add(part); } }
+        if (what.Length == 0 && M is { Wide: true, Alone: true }) { s.GoalsTitle = "You are alone"; goal.Text = "No rival is left. Eat your way up to the stars"; goal.Count = ""; s.Goals.Add(goal); }
         var fight = M?.Brawl as Core.Combat.Brawl ?? net?.Fight; Hands(s, fight?[p.Id]); s.Time = s.Held && fight[fight[p.Id].Holder] is { Phase: Core.Combat.Phase.Hold } jaws ? 1 - Math.Clamp(jaws.T / MathF.Max(0.1f, jaws.Hold), 0, 1) : 1; s.Hope = !s.Held || fight[fight[p.Id].Holder] is not { Attack: Core.Combat.Attack.Seize } eater || fight[p.Id].Hope(eater.Hold);
         for (int i = 0; i < Powers.Count; i++)
         {
@@ -96,12 +97,12 @@ public partial class GameLink : Node
             }
         if (p.Frenzy is { } z) { s.Mult = z.Mult; s.MultNext = z.Next; s.MultLeft = Mathf.Clamp(z.Left / z.Full, 0, 1); s.Score = z.Score; }
         s.Marks.Clear(); if (H?.Prize is { } core) Mark(HudState.MarkKind.Prize, core.X, w.Island.HeightAt(core.X, core.Z) + 2.4f * core.Size, core.Z, "deepmaw", "");
-        foreach (var m in w.Monsters) { if (m == p || !m.Alive || M == null && net == null || M != null && M.Minds.Exists(q => q.M == m && q.Hidden)) continue; bool prize = H != null && H.Bounty == m.Id; Mark(prize ? HudState.MarkKind.Bounty : HudState.MarkKind.Rival, m.X, m.Y + 2.6f * m.R, m.Z, Id(m.Species), prize ? "Bounty  " : (net != null ? net.Who(m.Id) : Words.Name(m.Species)) + "  "); }
+        foreach (var m in w.Monsters) { if (m == p || !m.Alive || M == null && net == null || M != null && M.Minds.Exists(q => q.M == m && q.Hidden)) continue; bool prize = H != null && H.Bounty == m.Id; if (m.R < Core.Play.Lead.Seen * p.R) continue; /* nobody would see it there */ Mark(prize ? HudState.MarkKind.Bounty : HudState.MarkKind.Rival, m.X, m.Y + 2.6f * m.R, m.Z, Id(m.Species), prize ? "Bounty  " : (net != null ? net.Who(m.Id) : Words.Name(m.Species)) + "  "); }
         if (H?.Prize == null && H is not { Bounty: >= 0 }) { if (Main.Arg("sign") != null && !lead.On) lead.Show(w, p); else if (!lead.Outward(w, p)) lead.Step(w, p); bool busy = false; foreach (var r in s.Rivals) busy |= r.Near && !r.Dead && !r.Truce; if (lead.On) s.Dots.Add(new() { X = view.At(lead.X, lead.Z).X, Y = view.At(lead.X, lead.Z).Y, Species = "food" }); if (lead.On && !busy) Mark(HudState.MarkKind.Food, lead.X, lead.High ?? MathF.Max(0, w.Island.HeightAt(lead.X, lead.Z)) + 2 + 2 * p.R, lead.Z, "deepmaw", lead.High == null ? lead.What + "  " : lead.What, lead.High == null); }
         notice -= dt; s.Notice = notice > 0 ? say : ""; s.NoticeSub = notice > 0 ? saySub : ""; if (net != null && notice <= 0) s.NoticeSub = net.Line;
         if ((lookIn -= dt) <= 0)
         {
-            lookIn = 0.5; var l = ui.Hud.Coach; (l.FoodNear, l.BigNear) = Core.Play.Lead.Around(w, p); if (!l.Islands && p.R >= Core.Play.Lead.OutR && w.Isles is { Open: true } sea) foreach (var q in sea.Islets) if (q.Food >= 0 && w.Food.Alive[q.Food] && w.Food.Size[q.Food] < p.MaxFood) { l.Islands = true; break; }
+            lookIn = 0.5; var l = ui.Hud.Coach; (l.FoodNear, l.BigNear) = Core.Play.Lead.Around(w, p); l.Islands = lead.Isle; if (l.Islands) l.Land = lead.What;
         }
         ui.Hud.Coach.Space = w.Isles?.Skies is { Out: true }; ui.Hud.Coach.Swimming = w.Isles?.Skies is not { Out: true } && p.Depth > 1.3f * p.R; ui.Hud.Coach.Under = p.Sunk > 0.4f * p.R; if (p.Air && p.Depth > 1.3f * p.R) ui.Hud.Coach.Leapt = true; for (int i = 0; i < Powers.Count; i++) if (p.Powers.Cooldown((Power)i) > 0 || p.Powers.Active((Power)i)) ui.Hud.Coach.Used = true; Shake(s.Health, s.Held); var c = ui.Hud.Coach.Did; c.Eaten = p.Eaten; c.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) c.Bites++;
     }

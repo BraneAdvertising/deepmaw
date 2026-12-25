@@ -5,6 +5,7 @@ render_mode blend_mix, depth_draw_always, cull_back;
 global uniform vec4 look_sky;
 uniform float shown = 1.0;
 uniform vec3 light_to = vec3(0.6, 0.3, 0.7);
+uniform vec4 sun_at = vec4(0.0);   /* where the Sun stands in the world, a: 1 = it lights what goes round it */ varying flat vec3 from_sun;
 varying vec3 q; varying flat vec4 what; varying vec3 out_; varying flat float big_;
 float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
@@ -14,13 +15,13 @@ vec2 bowls(vec3 p, float n, float share) { vec3 g = p * n, c = floor(g); vec3 at
 // the normal of a surface with the height h (metres) laid on it
 vec3 relief(vec3 N, vec3 at, float h) { vec3 a = dFdx(at), b = dFdy(at), r1 = cross(b, N), r2 = cross(N, a); float d = dot(a, r1); return normalize(max(abs(d), 1e-12) * N - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }
 void vertex() {
-	what = INSTANCE_CUSTOM; q = VERTEX; big_ = length(MODEL_MATRIX[0].xyz); float k = what.x, lump = k < 0.5 ? 0.42 : k < 1.5 ? 0.30 : k < 2.5 ? 0.35 : 0.0;
+	what = INSTANCE_CUSTOM; { vec3 way = sun_at.xyz - MODEL_MATRIX[3].xyz; float far = length(way); from_sun = sun_at.w > 0.5 && what.x < 4.5 && far > 1.0 ? normalize(way / far + vec3(0.0, 0.25, 0.0)) : light_to; } q = VERTEX; big_ = length(MODEL_MATRIX[0].xyz); float k = what.x, lump = k < 0.5 ? 0.42 : k < 1.5 ? 0.30 : k < 2.5 ? 0.35 : 0.0;
 	if (lump > 0.0) { vec3 p = q * 1.5 + what.z * 57.0; float a = n3(p) + 0.45 * n3(p * 2.3); VERTEX *= 1.0 - lump * 0.7 + lump * a; vec3 e = vec3(0.12, 0.0, 0.0); NORMAL = normalize(q - lump * 1.2 * (vec3(n3(p + e.xyy), n3(p + e.yxy), n3(p + e.yyx)) - n3(p)) / 0.12); }
 	out_ = NORMAL; float t = look_sky.w * what.w, c = cos(t), s = sin(t); q.xz = mat2(vec2(c, s), vec2(-s, c)) * q.xz; }
 void fragment() {
 	if (before_monster(VERTEX, FRAGCOORD.xy)) discard;   /* a planet between the camera and the monster opens before it, like the cars in the street */
 
-	float k = what.x, form = what.y, dice = what.z; vec3 p = normalize(q), col = vec3(0.3), glow = vec3(0.0), o = vec3(dice * 41.0, dice * 17.0, dice * 73.0), N = normalize(NORMAL), L = normalize((VIEW_MATRIX * vec4(light_to, 0.0)).xyz);
+	float k = what.x, form = what.y, dice = what.z; vec3 p = normalize(q), col = vec3(0.3), glow = vec3(0.0), o = vec3(dice * 41.0, dice * 17.0, dice * 73.0), N = normalize(NORMAL), L = normalize((VIEW_MATRIX * vec4(from_sun, 0.0)).xyz);
 	float rough = 0.95, mu = clamp(dot(N, VIEW), 0.0, 1.0), rim = pow(1.0 - mu, 3.0), h = 0.0, fine = 1.0 - smoothstep(0.008, 0.05, length(fwidth(q))); vec3 air = vec3(0.0); float day = dot(N, L);
 	if (k < 0.5) {   // rock: rubble, bowls, dust in the hollows, veins of metal in some
 		float a = fb(q * 4.0 + o), b = fb(q * 13.0 + o); vec2 c = bowls(q + o, 2.6, 0.75) + bowls(q + o, 6.5, 0.6); h = 0.10 * a + 0.05 * b + 0.9 * c.x; vec3 A = dice < 0.35 ? vec3(0.055, 0.050, 0.048) : dice < 0.7 ? vec3(0.13, 0.105, 0.085) : vec3(0.16, 0.075, 0.045), B = dice < 0.35 ? vec3(0.20, 0.19, 0.185) : dice < 0.7 ? vec3(0.40, 0.34, 0.27) : vec3(0.44, 0.24, 0.14);

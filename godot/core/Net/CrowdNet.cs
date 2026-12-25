@@ -52,15 +52,24 @@ public sealed partial class WorldSim
             else
             {
                 int i = (int)r.U(12); float x = Place(r.U(17)), z = Place(r.U(17)), yaw = r.U(8) * (Num.Tau / 256), fear = r.U(4) / 15f; int d = r.Bool() ? 1 : -1, block = (int)r.U(10), door = 0; uint inside = r.U(2); if (inside != 0) door = (int)r.U(12); if (r.Bad || i >= c.People || block >= World.Town!.Block.Length) return;
-                float v = MathF.Sqrt(c.Vx[i] * c.Vx[i] + c.Vz[i] * c.Vz[i]); x += MathF.Sin(yaw) * v * since; z += MathF.Cos(yaw) * v * since; float off = MathF.Sqrt((x - c.X[i]) * (x - c.X[i]) + (z - c.Z[i]) * (z - c.Z[i])), k = off < 4 ? 0.4f : 1; Off(off);
-                c.X[i] += (x - c.X[i]) * k; c.Z[i] += (z - c.Z[i]) * k; c.Yaw[i] = yaw; c.Fear[i] = fear; c.dir[i] = (sbyte)d; c.block[i] = block; c.Vx[i] = MathF.Sin(yaw) * v; c.Vz[i] = MathF.Cos(yaw) * v; if (World.Food.Alive[c.PersonFood[i]]) { c.Told(i, (int)inside, door); c.Placed(i, false); }
+                float v = MathF.Sqrt(c.Vx[i] * c.Vx[i] + c.Vz[i] * c.Vz[i]), dx, dz; int slot = tick % Walks; bool known = _walked != null && tick >= 0 && _walkedAt![slot] == tick;
+                if (known) { dx = x - _walked![slot][3 * i]; dz = z - _walked[slot][3 * i + 1]; yaw = c.Yaw[i] + Num.AngDiff(_walked[slot][3 * i + 2], yaw); } /* the difference at that very step, laid on where it is by now: one that flees turns all the time, and a straight line from the old place led metres past it */
+                else { dx = x + MathF.Sin(yaw) * v * since - c.X[i]; dz = z + MathF.Cos(yaw) * v * since - c.Z[i]; }
+                float turn = Num.AngDiff(c.Yaw[i], yaw), off = MathF.Sqrt(dx * dx + dz * dz), k = off < 4 ? known ? 0.7f : 0.4f : 1; Off(off); dx *= k; dz *= k; c.X[i] += dx; c.Z[i] += dz; c.Yaw[i] = yaw;
+                if (known) for (int q2 = 0; q2 < Walks; q2++) if (_walkedAt![q2] >= tick) { float[] p = _walked![q2]; p[3 * i] += dx; p[3 * i + 1] += dz; p[3 * i + 2] += turn; } /* or the next word, sent before this one was heard, would do it again */
+                c.Fear[i] = fear; c.dir[i] = (sbyte)d; c.block[i] = block; c.Vx[i] = MathF.Sin(yaw) * v; c.Vz[i] = MathF.Cos(yaw) * v; if (World.Food.Alive[c.PersonFood[i]]) { c.Told(i, (int)inside, door); c.Placed(i, false); }
             }
         }
         void Off(float o) { CrowdOff += o; CrowdTold++; }
     }
-    private int _crowd = -1;
+    private int _crowd = -1; private const int Walks = 64; private float[][]? _walked; private int[]? _walkedAt; /* where everybody walked in the last second: x, z, yaw */
     private void CrowdFollows(int now)
     {
-        if (World.Crowd == null) return; if (_crowd < 0 || now - _crowd > 60 || _crowd - now > 30) _crowd = now - 1; long shown = World.Tick; while (_crowd < now) { World.At(++_crowd); World.Crowd.Step(World, World.Dt); } World.At(shown);
+        if (World.Crowd == null) return; if (_crowd < 0 || now - _crowd > 60 || _crowd - now > 30) _crowd = now - 1; long shown = World.Tick; while (_crowd < now) { World.At(++_crowd); World.Crowd.Step(World, World.Dt); Remember(World.Crowd); } World.At(shown);
+    }
+    private void Remember(Crowd c)
+    {
+        if (_walked == null || _walked[0].Length != 3 * c.People) { _walked = new float[Walks][]; for (int i = 0; i < Walks; i++) _walked[i] = new float[3 * c.People]; _walkedAt = new int[Walks]; Array.Fill(_walkedAt, -1); }
+        int slot = _crowd % Walks; float[] p = _walked[slot]; _walkedAt![slot] = _crowd; for (int i = 0, k = 0; i < c.People; i++) { p[k++] = c.X[i]; p[k++] = c.Z[i]; p[k++] = c.Yaw[i]; }
     }
 }

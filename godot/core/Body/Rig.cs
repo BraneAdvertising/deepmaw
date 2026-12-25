@@ -38,7 +38,7 @@ public sealed class Rig
     Limb Make(bool fore, bool left, bool walks)
     {
         string s = left ? "_L" : "_R"; var l = new Limb { Fore = fore, Left = left, Walks = walks, Upper = Of((fore ? "upperarm" : "thigh") + s), Lower = Of((fore ? "forearm" : "shin") + s), End = Of((fore ? "hand" : "foot") + s), Toe = Find((fore ? "claws" : "toe") + s) };
-        l.Root = Parent[l.Upper]; l.A = Rest[l.Lower].Length(); l.B = Rest[l.End].Length(); l.Length = l.A + l.B; l.Home = At[l.End]; l.Ball = fore || l.Toe < 0 ? default : new Vector3(0, -l.Home.Y, Rest[l.Toe].Z); return l;
+        l.Root = Parent[l.Upper]; l.A = Rest[l.Lower].Length(); l.B = Rest[l.End].Length(); l.Length = l.A + l.B; l.Home = At[l.End]; l.Ball = fore ? default : new Vector3(0, -l.Home.Y, l.Toe < 0 ? 0.2f : Rest[l.Toe].Z); /* a foot without toes (FERROX): a stiff plate that tips over its front */ return l;
     }
 }
 

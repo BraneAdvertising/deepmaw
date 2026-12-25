@@ -13,13 +13,15 @@ public static class Ball
     public static float Dip(float y) { if (K <= 0 || y <= 0) return 0; float c = 1 / (1 + y * K); return MathF.Sqrt(MathF.Max(0, 1 - c * c)); }
     /// <summary>How much of the air is still above the eye: 1 on the ground, 0 in space. Haze goes with it.</summary>
     public static float Air => was.X; static Vector2 was = Vector2.One;
+    /// <summary>The eye's height as the looks of ground, sea and clouds are chosen by it: once the Earth is let go it is always far off.</summary>
+    public static float High(float y) => Top != null ? MathF.Max(y, 3e6f) : y;
     /// <summary>Once a picture, before anything is drawn. hero: what the ball touches; eye: the camera, which stands off to one side of that point and so has an upright of its own.</summary>
     public static void Follow(Vector3 hero, Vector3 eye)
     {
-        K = Bend(eye.Y); At = new Vector2(hero.X, hero.Z); var up = Vector3.Up; float high = eye.Y;
+        /* once the Earth is let go there is no ground, whatever the height: an eye below the old sea level saw a flat sea above it, and haze */ K = Bend(High(eye.Y)); At = new Vector2(hero.X, hero.Z); Held = Top is null ? 1 : MathF.Max(0, Held - (float)((SceneTree)Engine.GetMainLoop()).Root.GetProcessDeltaTime() / 3); var up = Vector3.Up; float high = eye.Y;
         if (K > 0) { double r = 1.0 / K, x = eye.X - hero.X, y = eye.Y + r, z = eye.Z - hero.Z, l = Math.Sqrt(x * x + y * y + z * z); up = new Vector3((float)(x / l), (float)(y / l), (float)(z / l)); high = (float)(l - r); }
         float rim = 1; if (Top is { } top) { rim = shrink <= 1e-3f ? 0 /* swallowed: no rim of air is left, wherever one stands */ : 1 - Mathf.SmoothStep(.15f * Earth, 1.1f * Earth, top.DistanceTo(At)); At = top; K /= shrink; if (shrink < 1) At = mouth.Lerp(top, shrink); } rim *= 1 - Mathf.SmoothStep(1e7f, 5e7f, eye.Y); RenderingServer.GlobalShaderParameterSet(Names.Of("look_ball"), new Vector4(At.X, At.Y, K, FarSea.Seen ? 1 : 0)); RenderingServer.GlobalShaderParameterSet(Names.Of("look_up"), new Vector4(up.X, up.Y, up.Z, Dip(high)));
-        var air = new Vector2(1 - Mathf.SmoothStep(12e3f, 90e3f, high), 1 - Mathf.SmoothStep(3e3f, 16e3f, high)); Space = 1 - air.X; if (Space > .999f) air.X = rim - 1; /* below 0: out of the ball's own rim of light */ if (air != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_air"), was = air);
+        var air = new Vector2(1 - Mathf.SmoothStep(12e3f, 90e3f, high), 1 - Mathf.SmoothStep(3e3f, 16e3f, high)); if (Top != null) air = Vector2.Zero; Space = 1 - air.X; if (Space > .999f) air.X = rim - 1; /* below 0: out of the ball's own rim of light */ if (air != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_air"), was = air);
     }
     /// <summary>Where the ball lies once somebody has outgrown it (core/Scale/Skies.cs); null: under the hero.</summary>
     public static Vector2? Top; static float shrink = 1; static Vector2 mouth;
@@ -28,7 +30,9 @@ public static class Ball
     /// <summary>It goes into a mouth: 0 to 1.</summary>
     public static void Swallow(float t, Vector2 to) { t = Math.Clamp(t, 0, 1); shrink = MathF.Max(1e-3f, 1 - t * t * (3 - 2 * t)); mouth = to; }
     /// <summary>A new match begins.</summary>
-    public static void Again() { Top = null; shrink = 1; }
+    public static void Again() { Top = null; shrink = Held = 1; }
+    /// <summary>1 while monsters stand on it; it lets go of them within three seconds once somebody has outgrown it.</summary>
+    public static float Held { get; private set; } = 1;
     /// <summary>Where a point of the flat world is seen, for whole objects (rivals, name plates).</summary>
     public static Vector3 Of(Vector3 w)
     {
