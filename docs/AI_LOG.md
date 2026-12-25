@@ -5902,6 +5902,14 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - NOT verified: Windows, a real Mac, a real card, two real computers, sound by ear.
 - **Package of bda7e2c0 (after the last push of the day):** build exit 0, PACKED PASS, TITLE PASS twice, 0 late programs in six scenes. Keyboard tour through every mode, 41 pictures, 1629 s: one flaw, the last lines of How to play outside a 960 x 540 window (from the new line about the keys on foot). Mended after that, NOT in port/next yet; the page check now has 960 x 540 as well (110 views, all fit). Memory as before: .NET 7 to 9 MB, card about 1.1 GB from match to match (.NET 72 MB and 4289 nodes right after an online match, not followed up).
 
+## 2026-12-25 Port, PLAY lane, part 9: acceptance of the owner's 20 points, WIP, stopped to save usage (branch h33/play, on port/next 8edd1bc4)
+
+- **Goal (lead session):** docs/FEEDBACK36.md: see each of the 20 points in moving pictures ("before"), compare web and port by size, close points after their lanes.
+- **Where it stands:** only the tool exists: `godot/game/Play/Accept.cs`, called from `PlayDriver.cs`. `play.sh DIR "" --mode=free --r=4 "--script=wait 1; side 90; walk 0; strip walk 14 7; end"` plays a short script through keys and mouse, films strips (NAME, pictures, frames between them) and writes numbers for every frame to DIR/frames.csv.
+- **Tests:** build 0 errors. One run at R 4 (walk and run from the side): ended by itself, 28 pictures and frames.csv written, 5:39 of wall time at Medium 960 x 540. The pictures were NOT looked at. The commands food, foe, size, eat, powers, aim, key, mouse are not tried.
+- **Not done:** none of the 20 points is judged, no comparison with the web version, no list. No point is closed.
+- **Next:** look at the strip, then the points one by one; frames.csv (arm / r) shows points 9 and 13 without pictures.
+- **Commit:** the one of this entry.
 - 2026-12-25 Nature lane, points 4 and 5 of FEEDBACK36, WIP, DO NOT JOIN: stopped by the lead to save usage. Measured: the port swallowed a 6.1 m tree whole from R 1.52 (hero 3.5 m tall) and a grown person from R 0.4 (web 1.02), because the town's sizes are about half the web's under the same factor 1.25. Written: `Food.Fit` (true size for a mouth), `Want`, `Left`, `Held`, bites (`Monster.Chew`), trees and lamps go over by body, dash, tail, stomp, blasts and ray (`Monster.Fell`, `Blow`, `Collateral.Timber`), events Nibble and Shake. Only core was built; the game was not built, NO test run, nothing seen. Missing: `Food.Held` is not read by the crowd yet, bites online (`Left`), pictures and sounds of bites, shaking, lying lamps, cars without a roof; signs, fences, hydrants; TreesChecks must follow the new limits; table and strips; balance of modes and story not checked.
 
 ## 2026-12-25, sea lane (h33/sea), points 11, 14, 12 of FEEDBACK36: WIP, stopped on the lead's word at 04:32 UTC, NO code changed yet
