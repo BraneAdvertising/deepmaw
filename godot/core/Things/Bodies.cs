@@ -19,7 +19,7 @@ public sealed class Body
     /// <summary>The centre of its weight, how it is turned about that (only the axes count), and how it moves: metres and radians a second.</summary>
     public V At, Speed, Spin; public Pose Turn = Pose.Origin; /* one step before, for the picture */ public V Was; public Pose WasTurn = Pose.Origin;
     /// <summary>A box round it: half its size, and its middle seen from the centre of weight.</summary>
-    public V Half, Middle; public bool Rests, Gone, Piece; public float Still, Age, Whole = 1; internal float broke, up; internal bool wheels;
+    public V Half, Middle; public bool Rests, Gone, Piece, /* gone because it came apart */ Broke; public float Still, Age, Whole = 1; internal float broke, up; internal bool wheels;
     /// <summary>How little it holds on to the ground: 1 as things do, 0 like ice.</summary>
     public float Grip = 1;
     public float Reach { get; internal set; }
@@ -134,7 +134,7 @@ public sealed class Bodies
     /// <summary>A blow of so many newtons at a point of the world. If joints give way it comes apart: the pieces that are large enough go on by themselves. How many there are now (1: it held).</summary>
     public int Strike(Body b, V at, float force, V push = default)
     {
-        if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; V own = b.Turn.Own(at - b.At + b.Turn.Way(b.Thing.Balance)); var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; b.broke = 0.4f; b.Gone = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
+        if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; V own = b.Turn.Own(at - b.At + b.Turn.Way(b.Thing.Balance)); var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; b.broke = 0.4f; b.Gone = b.Broke = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
         foreach (var part in l)
         {
             var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; q.At = stand.Place(t.Balance); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);

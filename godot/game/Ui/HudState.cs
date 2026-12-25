@@ -6,7 +6,15 @@ namespace Deepmaw.Ui;
 public sealed class HudState
 {
     public string Species = "deepmaw", Name = "DEEPMAW", Form = "";
-    public float HeightM, EatsUpToM, Health = 1, Growth;      // Growth: 0..1 to the next step
+    public float HeightM, Health = 1, Growth;      // Growth: 0..1 to the next step
+    /// <summary>What goes down at a touch at this size, in words, long and short, from the rule itself (core/Food/Mouth.cs).</summary>
+    public string Eats = "", EatsShort = "", Prey = "things"; float eatsAt = -1; bool eatsOut, eatsWay; int eatsIn;
+    public void Feed(float r, bool isles, bool space)
+    {
+        int unit = UiSettings.Imperial ? 1 : 0; if (System.MathF.Abs(r - eatsAt) < 0.004f * r && isles == eatsOut && space == eatsWay && unit == eatsIn) return; eatsAt = r; eatsOut = isles; eatsWay = space; eatsIn = unit;
+        var m = Core.Mouth.Best(r); Prey = m?.Name ?? "things"; Eats = m == null ? "" : "eats " + m.Name; EatsShort = Eats; if (!isles || r < Core.Mouth.IslesFrom) return;
+        string wide = UiSettings.Length(Core.Mouth.Widest(r)); Prey = space ? "worlds" : "islands"; Eats = (space ? "eats worlds up to " : r < 6000 ? "eats islands up to " : "eats land up to ") + wide; EatsShort = space ? "eats worlds" : r < 6000 ? "eats islands" : "eats land";
+    }
     public string Mode = "", Clock = "", Progress = ""; public float World;   // Progress: the words under the bar, World: 0..1
     public readonly Power[] Powers = { new("atomic", "Atomic", "Eat people"), new("dash", "Dash", "Eat cars"), new("stomp", "Stomp", "Eat buildings"), new("sweep", "Sweep", "Eat soldiers"), new("ray", "Ray", "Eat lamps") };
     public readonly List<Rival> Rivals = new();

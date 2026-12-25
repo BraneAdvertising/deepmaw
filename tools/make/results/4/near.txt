@@ -1,0 +1,57 @@
+
+how well made, three times nearer: by artists 8.8 (8.0 to 9.0), flat on purpose 2.2 (2.0 to 3.0), words 5.4 (2.0 to 8.0)
+    2.0  flat:bucket              2 eight-sided and paper-thin, blank grey surface
+    2.0  flat:hydrant             2 crude few-sided shape with a sharp spike top
+    2.0  flat:radio               2 one colour all over; no dial, grille or knobs
+    2.0  snake                    2 dead straight like a stick, no curves
+    3.0  bag                      3 smooth angular lump without folds; neck piece is separate
+    3.0  boxes                    3 coarse stripes and orange colour, no flaps or wear
+    3.0  flat:armchair            3 hard blue blocks, no cushions, fabric or seams
+    4.0  cat                      4 muddled face, zebra-like stripes, no fur
+    4.0  cow                      4 blank white balloon body without coat, muscle or bone
+    4.0  crocodile                4 smooth tube body without scales, spikes sparsely stuck on
+    4.0  elephant                 4 smooth plastic skin without wrinkles, dot for an eye
+    4.0  giraffe                  4 coat patches are blurry smears, not clear giraffe markings
+    4.0  letterbox                4 no readable slot or lettering, drum overhangs the body
+    4.0  trolley                  4 basket floor is a blank white sheet, wheels unattached
+    5.0  bus stop                 5 bare sign, no route numbers; timetable shows a newspaper
+    5.0  dog                      5 coat is glossy blurred paint, not fur
+    5.0  eagle                    5 wings are flat stiff boards without feather layers
+    5.0  hand cart                5 wheels are flat solid discs without spokes or hub
+    5.0  horse                    5 smooth black plastic, mane and face without detail
+    5.0  kiosk                    5 plain flat walls, goods are blank coloured blocks
+    5.0  parking meter            5 blank display, no dial, coin slot or text
+    5.0  phone box                5 opaque flat glass, no phone visible inside
+    5.0  planter                  5 leaves are flat angular shards, flowers unreadable
+    5.0  scooter                  5 front shield is a flat board, headlamp a bare ball
+    5.0  vending machine          5 cans are flat unlabelled patches, no glass or buttons
+    5.0  whale                    5 smooth metallic skin, no throat grooves, scars or wetness
+    6.0  barrier                  6 lamp is a plain orange ball without housing
+    6.0  bicycle                  6 plain straight bar, no brakes or cables, blocky saddle
+    6.0  bollard                  6 rust sits in hard-edged bands that look mirrored
+    6.0  cafe set                 6 parasol is a flat stiff cone, no ribs or valance
+    6.0  cafe table               6 rust on foot is a stretched, hard-edged smear
+    6.0  chair                    6 seat is a paper-thin flat sheet with sharp corners
+    6.0  dumpster                 6 blank white label split by a rib
+    6.0  food cart                6 wheels are plain discs, body a flat green box
+    6.0  parasol                  6 canopy paper-thin and stiff, no valance or cloth folds
+    6.0  penguin                  6 belly is smooth plastic, no feathers
+    6.0  power box                6 vents are painted-on black stripes, door seam barely visible
+    6.0  spider                   6 smooth bald abdomen without hair or markings
+    6.0  stall                    6 fruit are identical blocky lumps in rows
+    6.0  street lamp              6 plain tapered post without mouldings or a proper base
+    6.0  street name              6 both plates point the same way; pole lacks base
+    6.0  traffic sign             6 pole has no foot, brackets or cap
+    6.0  tree guard               6 ground plate is a blank disc without grating slots
+    7.0  bench                    7 no bolts or visible supports under the slats
+    7.0  bicycle rack             7 hoops have no foot plates or fixings
+    7.0  bin                      7 inside is a flat grey fill, no depth
+    7.0  hydrant                  7 paint too clean and plastic, no cast-iron wear
+    7.0  news box                 7 coin box is a bare block without slot
+    7.0  poster column            7 vertical seam cuts through the poster, lettering cropped
+    7.0  sandwich board           7 computer font instead of chalk handwriting
+    8.0  cone                     8 too clean, no scuffs or dirt
+    8.0  known:fire_hydrant       8 base plate is a plain disc without bolts
+    9.0  known:ArmChair_01        9 fabric weave shimmers in moire rings
+    9.0  known:boombox            9 speaker grilles read as flat black discs
+    9.0  known:wooden_bucket_01   9 no rope or handle through the ears

@@ -19,7 +19,7 @@ public partial class Coach : RichLine
         /* the first minute: walk, look, eat, run, bite. Everything after that waits until the thing itself is there */
         new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3, Foot: null),
         new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f, Foot: null),
-        new("eat", _ => "Touch things *half your size* to eat them. *You grow.*", c => c.Did.Eaten >= 5, c => c.FoodNear),
+        new("eat", c => $"Touch *{c.hud.S.Prey}* and whatever is smaller to eat it. *You grow.*", c => c.Did.Eaten >= 5, c => c.FoodNear),
         new("run", c => K(UiSettings.Label("run")) + (c.hud.S.Powers[1].Level > 0 ? " Hold to run. Tap it to dash." : " Hold to run. Tap it to dash, once that is unlocked."), c => c.Ran > 0.6f, c => c.known.Contains("eat")),
         new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1, c => c.BigNear),
         new("guard", _ => K(UiSettings.Label("guard")) + " Hold to guard: *step back or aside without turning your back.*", c => Input.IsActionPressed("guard"), c => c.Near(_ => true) && c.known.Contains("bite")),
