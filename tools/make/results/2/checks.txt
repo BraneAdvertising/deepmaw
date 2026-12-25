@@ -1,0 +1,184 @@
+FAIL  bag                2 parts    558   176   68 triangles    19 KB   0.74 ms, most   1.7  0.59-0.59 m high  1.4-1.8 kg  tips at 11 degrees
+      FAULT  bag: part 'knot' hangs in the air: 2.9 cm from 'sack', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 86, age 0.25, style 0.33]
+FAIL  barrier           21 parts    992   296  280 triangles    50 KB   0.79 ms, most   1.1  1.23-1.23 m high  57.2-57.2 kg  tips at 45 degrees
+      FAULT  barrier: part 'foot' hangs in the air: over 60 cm from 'foot', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  barrier: part 'lamp' hangs in the air: 2.0 cm from 'post', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   barrier: part 'stripe' says 'post' holds it (60.0 cm away), but it touches 'stripe': write b.On(stripe) before it, or it will fall off at the wrong place  [2400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+FAIL  bench             20 parts   2056   596  264 triangles    78 KB   0.83 ms, most   1.7  0.46-0.86 m high  45.4-157.2 kg  tips at 28 degrees
+      FAULT  bench: part 'slat' hangs in the air: 14.4 cm from 'block', which should hold it, and it touches nothing else  [522 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      FAULT  bench: part 'back slat' hangs in the air: 13.3 cm from 'block', which should hold it, and it touches nothing else  [80 times in 200 seeds, most at seed 7, age 0.5, style 0.33]
+      FAULT  bench: part 'stay' runs 1.3 cm deep into 'block', which does not hold it  [80 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  bench: part 'block' hangs in the air: over 60 cm from 'block', which should hold it, and it touches nothing else  [20 times in 200 seeds, most at seed 2, age 0.5, style 0]
+      hint   bench: part 'slat' says 'side' holds it (35.0 cm away), but it touches 'front leg': write b.On(front leg) before it, or it will fall off at the wrong place  [430 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bench: part 'foot' says 'side' holds it (41.9 cm away), but it touches 'front leg': write b.On(front leg) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bench: part 'back slat' says 'block' holds it (37.2 cm away), but it touches 'stay': write b.On(stay) before it, or it will fall off at the wrong place  [160 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   bench: part 'side' says 'side' holds it (60.0 cm away), but it touches 'slat': write b.On(slat) before it, or it will fall off at the wrong place  [100 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bench: part 'block' says 'block' holds it (60.0 cm away), but it touches 'stay': write b.On(stay) before it, or it will fall off at the wrong place  [80 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   bench: part 'stay' says 'block' holds it (60.0 cm away), but it touches 'block': write b.On(block) before it, or it will fall off at the wrong place  [80 times in 200 seeds, most at seed 1, age 0.25, style 0]
+FAIL  bicycle           55 parts   2604  1294  866 triangles   142 KB   1.81 ms, most   2.8  0.98-0.98 m high  14.5-14.5 kg  tips at 1 degrees
+      FAULT  bicycle: part 'spoke' runs 1.7 cm deep into 'hub', which does not hold it  [5600 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      FAULT  bicycle: stands on a knife's edge: 0.9 degrees and it falls (asked: 6)  [200 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'spoke' says 'wheel' holds it (1.5 cm away), but it touches 'rim': write b.On(rim) before it, or it will fall off at the wrong place  [5600 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bicycle: part 'crank' says 'frame' holds it (3.4 cm away), but it touches 'chain wheel': write b.On(chain wheel) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'fork' says 'frame' holds it (53.8 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bicycle: part 'grip' says 'frame' holds it (54.6 cm away), but it touches 'handlebar': write b.On(handlebar) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'hub' says 'wheel' holds it (28.6 cm away), but it touches 'stay': write b.On(stay) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bicycle: part 'pedal' says 'frame' holds it (14.8 cm away), but it touches 'crank': write b.On(crank) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'wheel' says 'frame' holds it (26.8 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'chain wheel' says 'frame' holds it (2.7 cm away), but it touches 'crank': write b.On(crank) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'frame' says 'frame' holds it (52.9 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bicycle: part 'handlebar' says 'frame' holds it (55.0 cm away), but it touches 'grip': write b.On(grip) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'saddle' says 'frame' holds it (11.2 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: part 'stem' says 'frame' holds it (53.6 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle: its three meshes take 142 KB (budget 100)  [1 times in 200 seeds]
+FAIL  bicycle rack     113 parts   5928  2918 1822 triangles   309 KB   2.20 ms, most   4.8  0.98-0.98 m high  36.7-51.9 kg  tips at 47 degrees
+      FAULT  bicycle rack: part 'spoke' runs 1.7 cm deep into 'hub', which does not hold it  [7392 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      FAULT  bicycle rack: part 'hoop' hangs in the air: over 60 cm from 'hoop', which should hold it, and it touches nothing else  [400 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      FAULT  bicycle rack: part 'frame' hangs in the air: over 60 cm from 'hoop', which should hold it, and it touches nothing else  [264 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  bicycle rack: part 'wheel' (wheel) does not move free: at 45 degrees it runs 1.3 cm into 'hoop'  [136 times in 200 seeds, most at seed 102, age 0.5, style 0]
+      hint   bicycle rack: part 'spoke' says 'wheel' holds it (1.5 cm away), but it touches 'rim': write b.On(rim) before it, or it will fall off at the wrong place  [7392 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   bicycle rack: part 'crank' says 'frame' holds it (3.4 cm away), but it touches 'chain wheel': write b.On(chain wheel) before it, or it will fall off at the wrong place  [528 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bicycle rack: part 'fork' says 'frame' holds it (53.8 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [528 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: part 'grip' says 'frame' holds it (54.6 cm away), but it touches 'handlebar': write b.On(handlebar) before it, or it will fall off at the wrong place  [528 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: part 'hub' says 'wheel' holds it (28.6 cm away), but it touches 'stay': write b.On(stay) before it, or it will fall off at the wrong place  [528 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   bicycle rack: part 'pedal' says 'frame' holds it (14.8 cm away), but it touches 'crank': write b.On(crank) before it, or it will fall off at the wrong place  [528 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: part 'wheel' says 'frame' holds it (26.8 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [528 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: part 'chain wheel' says 'frame' holds it (2.7 cm away), but it touches 'crank': write b.On(crank) before it, or it will fall off at the wrong place  [264 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   bicycle rack: part 'frame' says 'frame' holds it (52.9 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [264 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: part 'handlebar' says 'frame' holds it (55.0 cm away), but it touches 'grip': write b.On(grip) before it, or it will fall off at the wrong place  [264 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: part 'saddle' says 'frame' holds it (11.2 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [264 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: part 'stem' says 'frame' holds it (53.6 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [264 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   bicycle rack: its three meshes take 309 KB (budget 100)  [1 times in 200 seeds]
+FAIL  bin               23 parts   1364   480  324 triangles    74 KB   0.47 ms, most   1.1  0.82-1.12 m high  19.8-42.5 kg  tips at 17 degrees
+      FAULT  bin: part 'plate' hangs in the air: 4.5 cm from 'inside', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 18, age 0.75, style 1]
+      hint   bin: part 'hoop' says 'inside' holds it (2.8 cm away), but it touches 'slat': write b.On(slat) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 172, age 0.5, style 0.67]
+      hint   bin: part 'slat' says 'inside' holds it (0.7 cm away), but it touches 'hoop': write b.On(hoop) before it, or it will fall off at the wrong place  [164 times in 200 seeds, most at seed 172, age 0.5, style 0.67]
+      hint   bin: part 'roof' says 'inside' holds it (19.4 cm away), but it touches 'stay': write b.On(stay) before it, or it will fall off at the wrong place  [100 times in 200 seeds, most at seed 157, age 0.5, style 1]
+PASS  bollard            2 parts    468   162   40 triangles    22 KB   0.11 ms, most   0.4  0.80-0.94 m high  34.6-82.6 kg  tips at 12 degrees
+PASS  boxes              8 parts    224    96   96 triangles    16 KB   0.13 ms, most   0.5  0.38-1.06 m high  1.2-3 kg  tips at 16 degrees
+      hint   boxes: part 'carton' says 'carton' holds it (3.4 cm away), but it touches 'tape': write b.On(tape) before it, or it will fall off at the wrong place  [9 times in 200 seeds, most at seed 46, age 0.25, style 0.33]
+PASS  bus stop           5 parts    232   102   78 triangles    15 KB   0.15 ms, most   0.9  2.61-2.61 m high  31.7-31.7 kg  tips at 3 degrees
+      hint   bus stop: part 'paper' says 'pole' holds it (3.2 cm away), but it touches 'times': write b.On(times) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+FAIL  cafe set          39 parts   2872  1204  452 triangles   144 KB   1.24 ms, most   2.2  0.90-2.59 m high  44.8-119.3 kg  tips at 20 degrees
+      FAULT  cafe set: part 'rib' hangs in the air: 0.9 cm from 'pole', which should hold it, and it touches nothing else  [1160 times in 200 seeds, most at seed 88, age 0.75, style 0.33]
+      FAULT  cafe set: part 'seat' hangs in the air: 49.2 cm from 'pole', which should hold it, and it touches nothing else  [400 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      FAULT  cafe set: part 'top' runs 1.9 cm deep into 'pole', which does not hold it  [68 times in 200 seeds, most at seed 52, age 0.5, style 0.67]
+      FAULT  cafe set: part 'top' hangs in the air: 0.6 cm from 'pole', which should hold it, and it touches nothing else  [23 times in 200 seeds, most at seed 3, age 0.75, style 0]
+      hint   cafe set: part 'back slat' says 'seat' holds it (33.6 cm away), but it touches 'back': write b.On(back) before it, or it will fall off at the wrong place  [1600 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   cafe set: part 'top' says 'pole' holds it (0.6 cm away), but it touches 'pole': write b.On(pole) before it, or it will fall off at the wrong place  [77 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   cafe set: its three meshes take 144 KB (budget 100)  [1 times in 200 seeds]
+FAIL  cafe table         4 parts    572   236   80 triangles    33 KB   0.23 ms, most   0.7  0.89-0.89 m high  25.8-29.4 kg  tips at 25 degrees
+      FAULT  cafe table: part 'top' hangs in the air: 0.6 cm from 'pole', which should hold it, and it touches nothing else  [100 times in 200 seeds, most at seed 1, age 0.25, style 0]
+PASS  chair              8 parts    816   328  110 triangles    36 KB   0.33 ms, most   0.7  0.85-0.85 m high  9.5-9.5 kg  tips at 24 degrees
+      hint   chair: part 'back slat' says 'seat' holds it (33.6 cm away), but it touches 'back': write b.On(back) before it, or it will fall off at the wrong place  [800 times in 200 seeds, most at seed 1, age 0.25, style 0]
+PASS  cone               4 parts    524   152   72 triangles    25 KB   0.20 ms, most   0.6  0.52-0.76 m high  6.3-6.8 kg  tips at 58 degrees
+      hint   cone: part 'band' says 'foot' holds it (44.8 cm away), but it touches 'cone': write b.On(cone) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+FAIL  dumpster          24 parts   2176   952  336 triangles   122 KB   1.04 ms, most   2.0  1.33-1.33 m high  278.4-278.4 kg  tips at 30 degrees
+      FAULT  dumpster: part 'lid' hangs in the air: 3.4 cm from 'tub', which should hold it, and it touches nothing else  [400 times in 200 seeds, most at seed 2, age 0.5, style 0]
+      hint   dumpster: part 'plate' says 'tub' holds it (0.9 cm away), but it touches 'rib': write b.On(rib) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 2, age 0.5, style 0]
+      hint   dumpster: its three meshes take 122 KB (budget 100)  [1 times in 200 seeds]
+FAIL  food cart         20 parts   1676   762  328 triangles    95 KB   0.76 ms, most   1.3  2.15-2.15 m high  184.4-184.4 kg  tips at 21 degrees
+      FAULT  food cart: part 'wheel' (wheel) does not move free: at 315 degrees it runs 15.5 cm into 'body'  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  food cart: part 'wheel' hangs in the air: 1.5 cm from 'body', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   food cart: part 'lid' says 'body' holds it (3.0 cm away), but it touches 'top': write b.On(top) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   food cart: part 'pole' says 'body' holds it (3.0 cm away), but it touches 'top': write b.On(top) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   food cart: part 'wheel' says 'body' holds it (1.5 cm away), but it touches 'menu': write b.On(menu) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+FAIL  hand cart         14 parts   1120   520  260 triangles    67 KB   0.59 ms, most   1.0  0.80-0.80 m high  100.4-100.4 kg  tips at 8 degrees
+      FAULT  hand cart: part 'axle' runs 2.0 cm deep into 'wheel', which does not hold it  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  hand cart: part 'axle' runs 2.6 cm deep into 'wheel rim', which does not hold it  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  hand cart: part 'wheel rim' runs 1.3 cm deep into 'axle', which does not hold it  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  hand cart: part 'handle' runs 1.7 cm deep into 'cross', which does not hold it  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   hand cart: part 'wheel' says 'bed' holds it (5.4 cm away), but it touches 'axle': write b.On(axle) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   hand cart: part 'axle' says 'bed' holds it (11.6 cm away), but it touches 'wheel': write b.On(wheel) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   hand cart: part 'cross' says 'bed' holds it (60.0 cm away), but it touches 'handle': write b.On(handle) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+PASS  hydrant           11 parts   1570   838  160 triangles    90 KB   0.63 ms, most   1.0  0.70-0.82 m high  77.9-84.6 kg  tips at 20 degrees
+      hint   hydrant: part 'chain' says 'body' holds it (3.4 cm away), but it touches 'outlet': write b.On(outlet) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 165, age 0, style 0.33]
+FAIL  kiosk             47 parts   1204   620  564 triangles    99 KB   1.08 ms, most   1.6  2.86-2.86 m high  672.4-684.6 kg  tips at 31 degrees
+      FAULT  kiosk: part 'pile' hangs in the air: over 60 cm from 'floor', which should hold it, and it touches nothing else  [349 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  kiosk: part 'crown' hangs in the air: 2.5 cm from 'roof', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  kiosk: part 'flap' hangs in the air: 4.3 cm from 'roof', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  kiosk: part 'lamp' hangs in the air: over 60 cm from 'floor', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  kiosk: part 'pile' runs 1.2 cm deep into 'counter', which does not hold it  [11 times in 200 seeds, most at seed 150, age 0, style 0.67]
+      hint   kiosk: part 'paper' says 'floor' holds it (60.0 cm away), but it touches 'shelf': write b.On(shelf) before it, or it will fall off at the wrong place  [5400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   kiosk: part 'shelf' says 'floor' holds it (60.0 cm away), but it touches 'dark': write b.On(dark) before it, or it will fall off at the wrong place  [600 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   kiosk: part 'pile' says 'floor' holds it (60.0 cm away), but it touches 'counter': write b.On(counter) before it, or it will fall off at the wrong place  [451 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   kiosk: part 'counter' says 'floor' holds it (60.0 cm away), but it touches 'side': write b.On(side) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   kiosk: part 'dark' says 'floor' holds it (60.0 cm away), but it touches 'shelf': write b.On(shelf) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   kiosk: part 'roof' says 'floor' holds it (60.0 cm away), but it touches 'back': write b.On(back) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+PASS  letterbox          8 parts    768   230  108 triangles    39 KB   0.27 ms, most   0.8  1.35-1.53 m high  57-273.5 kg  tips at 11 degrees
+      hint   letterbox: part 'times' says 'pillar' holds it (1.2 cm away), but it touches 'door': write b.On(door) before it, or it will fall off at the wrong place  [100 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+PASS  news box           8 parts    288    96   84 triangles    16 KB   0.26 ms, most   0.8  1.25-1.25 m high  79.6-79.6 kg  tips at 29 degrees
+      hint   news box: part 'foot' says 'case' holds it (2.5 cm away), but it touches 'plate': write b.On(plate) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   news box: part 'paper' says 'case' holds it (0.9 cm away), but it touches 'window': write b.On(window) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   news box: part 'plate' says 'case' holds it (32.0 cm away), but it touches 'foot': write b.On(foot) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+FAIL  parasol           19 parts    668   312  152 triangles    38 KB   0.43 ms, most   0.9  2.59-2.59 m high  59.5-72.7 kg  tips at 16 degrees
+      FAULT  parasol: part 'rib' hangs in the air: 0.9 cm from 'pole', which should hold it, and it touches nothing else  [1600 times in 200 seeds, most at seed 88, age 0.75, style 0.33]
+PASS  parking meter      4 parts    384   160   40 triangles    21 KB   0.16 ms, most   0.6  1.42-1.42 m high  13.8-13.8 kg  tips at 4 degrees
+FAIL  phone box         40 parts   1612   504  478 triangles    84 KB   0.90 ms, most   1.3  2.49-2.49 m high  843.1-843.1 kg  tips at 19 degrees
+      FAULT  phone box: part 'phone' hangs in the air: over 60 cm from 'floor', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   phone box: part 'bar' says 'floor' holds it (60.0 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [4200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   phone box: part 'word' says 'floor' holds it (60.0 cm away), but it touches 'head': write b.On(head) before it, or it will fall off at the wrong place  [800 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   phone box: part 'kick' says 'floor' holds it (1.0 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [600 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   phone box: part 'pane' says 'floor' holds it (41.5 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [600 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   phone box: part 'back' says 'floor' holds it (3.5 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   phone box: part 'dome' says 'floor' holds it (60.0 cm away), but it touches 'head': write b.On(head) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   phone box: part 'head' says 'floor' holds it (60.0 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+PASS  planter           10 parts   1872   612  258 triangles    83 KB   0.53 ms, most   1.2  0.95-1.02 m high  162.8-322.6 kg  tips at 39 degrees
+      hint   planter: part 'bush' says 'soil' holds it (7.0 cm away), but it touches 'bush': write b.On(bush) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 44, age 1, style 0]
+      hint   planter: part 'flowers' says 'soil' holds it (21.0 cm away), but it touches 'bush': write b.On(bush) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 42, age 0.5, style 0]
+FAIL  poster column      7 parts    736   340  110 triangles    42 KB   0.30 ms, most   0.8  3.24-3.24 m high  1625.1-1626 kg  tips at 26 degrees
+      FAULT  poster column: part 'poster' hangs in the air: 0.8 cm from 'column', which should hold it, and it touches nothing else  [591 times in 200 seeds, most at seed 87, age 0.5, style 0.33]
+FAIL  power box         20 parts    424   248  204 triangles    37 KB   0.34 ms, most   0.9  1.17-1.51 m high  159.5-266.3 kg  tips at 21 degrees
+      FAULT  power box: part 'door' (hinge) does not move free: at 26 degrees it runs 5.0 cm into 'case'  [293 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   power box: part 'slit' says 'case' holds it (0.7 cm away), but it touches 'door': write b.On(door) before it, or it will fall off at the wrong place  [1758 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   power box: part 'handle' says 'case' holds it (1.2 cm away), but it touches 'door': write b.On(door) before it, or it will fall off at the wrong place  [293 times in 200 seeds, most at seed 101, age 0.25, style 0]
+      hint   power box: part 'warning' says 'case' holds it (1.2 cm away), but it touches 'door': write b.On(door) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 101, age 0.25, style 0]
+FAIL  sandwich board     5 parts    132    64   60 triangles    10 KB   0.11 ms, most   0.5  1.01-1.01 m high  45.8-45.8 kg  tips at 31 degrees
+      FAULT  sandwich board: weighs 45.75 kg, the real one 5 to 30 (own knowledge: menu board of wood)  [200 times in 200 seeds, most at seed 101, age 0.25, style 0]
+FAIL  scooter           22 parts   2500   972  332 triangles   122 KB   1.05 ms, most   1.5  1.24-1.24 m high  113.4-113.4 kg  tips at 3 degrees
+      FAULT  scooter: part 'exhaust' hangs in the air: 3.6 cm from 'tail', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: part 'plate' hangs in the air: 4.1 cm from 'tail', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: part 'seat' hangs in the air: 0.8 cm from 'tail', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: part 'stand' hangs in the air: 6.1 cm from 'tail', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: part 'wheel' hangs in the air: 8.7 cm from 'tail', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: part 'column' runs 3.8 cm deep into 'wheel', which does not hold it  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: part 'column' runs 4.8 cm deep into 'wheel rim', which does not hold it  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: stands on a knife's edge: 3.5 degrees and it falls (asked: 6)  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'grip' says 'tail' holds it (57.2 cm away), but it touches 'handlebar': write b.On(handlebar) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'mirror' says 'tail' holds it (70.8 cm away), but it touches 'mirror stalk': write b.On(mirror stalk) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'mirror stalk' says 'tail' holds it (61.1 cm away), but it touches 'handlebar': write b.On(handlebar) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'column' says 'tail' holds it (45.3 cm away), but it touches 'shield': write b.On(shield) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'handlebar' says 'tail' holds it (57.4 cm away), but it touches 'grip': write b.On(grip) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'lamp' says 'tail' holds it (53.5 cm away), but it touches 'column': write b.On(column) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'mudguard' says 'tail' holds it (45.1 cm away), but it touches 'shield': write b.On(shield) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'shield' says 'tail' holds it (40.5 cm away), but it touches 'mudguard': write b.On(mudguard) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: part 'wheel' says 'tail' holds it (40.9 cm away), but it touches 'floor': write b.On(floor) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   scooter: its three meshes take 122 KB (budget 100)  [1 times in 200 seeds]
+FAIL  stall            105 parts   5268  3232  260 triangles   348 KB   2.74 ms, most   4.4  2.42-2.42 m high  155.2-155.2 kg  tips at 26 degrees
+      FAULT  stall: part 'skirt' hangs in the air: 0.9 cm from 'table', which should hold it, and it touches nothing else  [200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   stall: part 'awning' says 'table' holds it (60.0 cm away), but it touches 'post': write b.On(post) before it, or it will fall off at the wrong place  [2200 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   stall: its three meshes take 348 KB (budget 100)  [1 times in 200 seeds]
+PASS  street lamp        9 parts   1256   426  220 triangles    62 KB   0.29 ms, most   1.0  4.19-4.89 m high  70.1-94.1 kg  tips at 3 degrees
+      hint   street lamp: part 'glass' says 'pole' holds it (30.4 cm away), but it touches 'holder': write b.On(holder) before it, or it will fall off at the wrong place  [250 times in 200 seeds, most at seed 55, age 0, style 1]
+      hint   street lamp: part 'roof' says 'pole' holds it (43.8 cm away), but it touches 'glass': write b.On(glass) before it, or it will fall off at the wrong place  [250 times in 200 seeds, most at seed 17, age 0.5, style 1]
+      hint   street lamp: part 'holder' says 'pole' holds it (29.3 cm away), but it touches 'arm': write b.On(arm) before it, or it will fall off at the wrong place  [100 times in 200 seeds, most at seed 55, age 0, style 1]
+PASS  street name        3 parts    208    48   34 triangles    10 KB   0.10 ms, most   0.6  3.00-3.00 m high  29.5-29.5 kg  tips at -2 degrees
+FAIL  traffic sign       6 parts    556   184   88 triangles    31 KB   0.17 ms, most   0.7  2.75-2.87 m high  20.9-29.7 kg  tips at 0 degrees
+      FAULT  traffic sign: part 'words' hangs in the air: 21.9 cm from 'pole', which should hold it, and it touches nothing else  [87 times in 200 seeds, most at seed 153, age 0.75, style 0.67]
+      hint   traffic sign: part 'face' says 'pole' holds it (5.3 cm away), but it touches 'board': write b.On(board) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   traffic sign: part 'disc' says 'pole' holds it (1.1 cm away), but it touches 'face': write b.On(face) before it, or it will fall off at the wrong place  [70 times in 200 seeds, most at seed 1, age 0.25, style 0]
+      hint   traffic sign: part 'words' says 'pole' holds it (21.9 cm away), but it touches 'face': write b.On(face) before it, or it will fall off at the wrong place  [42 times in 200 seeds, most at seed 101, age 0.25, style 0]
+PASS  tree guard        12 parts   1524   528  294 triangles    59 KB   0.57 ms, most   1.2  1.55-1.55 m high  142.7-142.7 kg  tips at 78 degrees
+      hint   tree guard: part 'hoop' says 'grate' holds it (60.0 cm away), but it touches 'rod': write b.On(rod) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 1, age 0.25, style 0]
+FAIL  trolley           60 parts   2692  1584  800 triangles   183 KB   1.67 ms, most   2.2  1.04-1.04 m high  22.3-22.3 kg  tips at 20 degrees
+      FAULT  trolley: part 'wheel' hangs in the air: 43.7 cm from 'floor', which should hold it, and it touches nothing else  [800 times in 200 seeds, most at seed 151, age 0.25, style 0.67]
+      hint   trolley: part 'wire' says 'floor' holds it (43.8 cm away), but it touches 'wire': write b.On(wire) before it, or it will fall off at the wrong place  [8400 times in 200 seeds, most at seed 151, age 0.25, style 0.67]
+      hint   trolley: part 'frame' says 'floor' holds it (2.7 cm away), but it touches 'wire': write b.On(wire) before it, or it will fall off at the wrong place  [400 times in 200 seeds, most at seed 151, age 0.25, style 0.67]
+      hint   trolley: part 'handle' says 'floor' holds it (47.4 cm away), but it touches 'frame': write b.On(frame) before it, or it will fall off at the wrong place  [200 times in 200 seeds, most at seed 151, age 0.25, style 0.67]
+      hint   trolley: its three meshes take 183 KB (budget 100)  [1 times in 200 seeds]
+PASS  vending machine   42 parts   2464  1584  144 triangles   164 KB   1.23 ms, most   1.7  1.89-1.89 m high  213.1-213.1 kg  tips at 17 degrees
+      hint   vending machine: part 'can' says 'case' holds it (0.7 cm away), but it touches 'window': write b.On(window) before it, or it will fall off at the wrong place  [6000 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   vending machine: part 'shelf' says 'case' holds it (0.6 cm away), but it touches 'window': write b.On(window) before it, or it will fall off at the wrong place  [1000 times in 200 seeds, most at seed 51, age 0.25, style 0.67]
+      hint   vending machine: its three meshes take 164 KB (budget 100)  [1 times in 200 seeds]
+
+14 of 35 words without a fault, 47 faults, 100 hints, 200 seeds each; 0.70 ms on average for three meshes, 4.8 at most

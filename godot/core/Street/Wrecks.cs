@@ -48,7 +48,7 @@ public sealed partial class Crowd
     readonly record struct Near(float X, float Z, float Room, int Id);
     Furniture things; Near[] near = Array.Empty<Near>(); int[] tnext = Array.Empty<int>(); readonly int[] thead = new int[128 * 128]; const float ThingCell = 4, Ahead = 1.1f;
     /// <summary>How far from its middle people keep; 0: they may stand in it (a bus shelter).</summary>
-    static float Room(Thing t) => t switch { Thing.Table => 1.15f, Thing.Kiosk => 1.3f, Thing.Bench => 0.8f, Thing.Rack => 0.9f, Thing.Planter => 0.75f, Thing.Shelter or Thing.Towel => 0, _ => 0.4f };
+    static float Room(Thing t) => t switch { Thing.Table => 1.15f, Thing.Kiosk => 1.3f, Thing.Bench => 0.8f, Thing.Rack => 0.9f, Thing.Planter => 0.75f, Thing.Shelter or Thing.Towel => 0, > Thing.Covered and < Thing.Fence => MathF.Max(0.35f, Furniture.Wide(t) + 0.15f), _ => 0.4f };
     /// <summary>The thing on the pavement that stands within its room plus more (at most Ahead) of a place, or -1.</summary>
     int Blocks(float x, float z, float more)
     {
@@ -89,7 +89,7 @@ public sealed partial class Crowd
         foreach (var m in w.Monsters)
         {
             if (!m.Alive || fights[m.Id] is not { } f || !f.Beam.Lit) continue; ref var b = ref f.Beam; float dx = b.ToX - b.X, dy = b.ToY - b.Y, dz = b.ToZ - b.Z, l = dx * dx + dy * dy + dz * dz + 1e-6f; int burst = 0;
-            for (int i = 0; i < Cars && burst < 3; i++)
+            for (int i = 0; i < Cars && burst < 1 /* one a step: a chain, not one bang */; i++)
             {
                 if (heat[i] < 0 && Wreck[i] == 0) heat[i] = 0; if (heat[i] < 0 || Wreck[i] == 3 || !food.Alive[CarFood[i]]) continue; float y = Cy[i] + Lift[i] + 0.7f, t = Num.Clamp01(((Cx[i] - b.X) * dx + (y - b.Y) * dy + (Cz[i] - b.Z) * dz) / l), ax = Cx[i] - b.X - dx * t, ay = y - b.Y - dy * t, az = Cz[i] - b.Z - dz * t, near = b.Width + 1.4f;
                 if (ax * ax + ay * ay + az * az > near * near || (heat[i] += dt) < 0.10f + 0.12f * Dice(i, 90)) continue;

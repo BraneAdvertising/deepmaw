@@ -3,15 +3,22 @@ using Making;
 
 namespace Deepmaw.Core.Modes;
 
-/// <summary>STAND-IN: the first words that a street does not have, plain shapes, until the story lane's library brings them (a recipe there with the same name takes the place of the one here).</summary>
+/// <summary>The words are core/Make/Words.cs. STAND-IN here, until core/Make says it itself: which recipes slip, stick, burn, ring or give a current; and plain shapes for the few of them the library has no recipe for.</summary>
 public static class FirstWords
 {
-    static bool there;
+    static bool there; static readonly System.Collections.Generic.HashSet<string> mine = new(StringComparer.Ordinal); static readonly (string Said, string Is)[] also = { ("campfire", "camp fire"), ("fire", "camp fire"), ("puddle", "oil"), ("oil puddle", "oil"), ("banana peel", "banana skin"), ("steak", "meat"), ("ham", "meat"), ("rock", "boulder") };
+    /// <summary>What was typed, as a thing: the library's word, or one of those it does not have yet, with whatever adjectives stand before it.</summary>
+    public static Phrase Understand(string text)
+    {
+        Fill(); string s = text.Trim().ToLowerInvariant(); foreach (var (said, name) in also) if (mine.Contains(name) && (s == said || s.EndsWith(" " + said))) { s = s[..^said.Length] + name; break; } string best = null; foreach (string m in mine) if ((s == m || s.EndsWith(" " + m)) && (best == null || m.Length > best.Length)) best = m; if (best == null) return Making.Words.Understand(text); string before = s[..^best.Length].Trim(); var f = Making.Words.Understand((before + " ball").Trim()); return f with { Recipe = best };
+    }
+    /// <summary>Names that begin so, while one is typing.</summary>
+    public static System.Collections.Generic.IEnumerable<string> Begin(string s) { Fill(); s = s.TrimStart().ToLowerInvariant(); if (s.Length == 0) yield break; foreach (string m in mine) if (m.StartsWith(s, StringComparison.Ordinal)) yield return m; foreach (string q in Making.Words.Begin(s)) if (!mine.Contains(q)) yield return q; }
     public static void Fill()
     {
         lock (typeof(FirstWords))
         {
-            if (there) return; there = true; Street.Fill();
+            if (there) return; there = true; Making.Words.Fill();
             Add("anvil", b => { b.Box("body", "steel", new V(0.6f, 0.22f, 0.26f), new V(0, 0.45f, 0)); b.Box("neck", "steel", new V(0.3f, 0.24f, 0.2f), new V(0, 0.22f, 0)); b.Box("foot", "steel", new V(0.5f, 0.1f, 0.34f), new V(0, 0.05f, 0)); });
             Add("safe", b => { b.Box("body", "steel", new V(0.8f, 1.1f, 0.75f), new V(0, 0.55f, 0), wall: 0.05f); b.Box("door", "steel", new V(0.68f, 0.95f, 0.05f), new V(0, 0.55f, 0.39f)); b.Bar("wheel", "aluminium", new V(-0.12f, 0.6f, 0.46f), new V(0.12f, 0.6f, 0.46f), 0.02f); });
             Add("piano", b => { b.Box("case", "wood", new V(1.5f, 0.95f, 0.6f), new V(0, 0.72f, 0), 0.02f, 0x1a1210, wall: 0.05f); b.Box("harp", "iron", new V(1.3f, 0.8f, 0.05f), new V(0, 0.75f, -0.1f)); b.Box("keys", "plank", new V(1.2f, 0.04f, 0.2f), new V(0, 0.72f, 0.38f), colour: 0xf2efe6); b.Box("shelf", "wood", new V(1.4f, 0.06f, 0.3f), new V(0, 0.68f, 0.4f), colour: 0x1a1210); for (int k = -1; k < 2; k += 2) b.Box("leg", "wood", new V(0.08f, 0.66f, 0.08f), new V(0.66f * k, 0.33f, 0.46f), colour: 0x1a1210); });
@@ -34,6 +41,6 @@ public static class FirstWords
             Add("crate", b => { b.Box("box", "wood", new V(1, 1, 1), new V(0, 0.5f, 0), 0.02f, wall: 0.03f); }); Add("wall", b => b.Box("wall", "stone", new V(3, 2.2f, 0.35f), new V(0, 1.1f, 0), 0.02f, 0x9a5a44));
             Add("log", b => b.Bar("trunk", "wood", new V(-1.3f, 0.24f, 0), new V(1.3f, 0.24f, 0), 0.24f)); Add("ladder", b => { for (int k = -1; k < 2; k += 2) b.Bar("rail", "aluminium", new V(0.22f * k, 0, 0), new V(0.22f * k, 3.2f, 0), 0.03f); for (int i = 1; i < 11; i++) b.Bar("rung", "aluminium", new V(-0.22f, 0.3f * i, 0), new V(0.22f, 0.3f * i, 0), 0.015f); b.Thing.Use |= Use.Climb; });
         }
-        static void Add(string name, Action<Bench> make, Sense s = default) { if (Recipes.Knows(name)) return; Recipes.Add(name, make); Sense.Given[name] = s; }
+        static void Add(string name, Action<Bench> make, Sense s = default) { if (!Recipes.Knows(name)) { Recipes.Add(name, make); mine.Add(name); } Sense.Given[name] = s; }
     }
 }

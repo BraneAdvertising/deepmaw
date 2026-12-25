@@ -1,0 +1,46 @@
+group	word	code	judge 1	is	judge 2	is	judge 3	is
+things	bag	bax3	rubbish bag	exact	garbage bag	exact	garbage bag	exact
+things	barrier	bur7	road barrier	exact	road barrier	exact	road barrier	exact
+things	bench	fux4	bench	exact	bench	exact	bench	exact
+things	bicycle	tun9	bicycle	exact	bicycle	exact	bicycle	exact
+things	bin	rux8	litter bin	exact	trash can	exact	trash can	exact
+things	bollard	mor5	bollard	exact	bollard	exact	bollard	exact
+things	boxes	ror5	cardboard boxes	exact	cardboard boxes	exact	cardboard boxes	exact
+things	bus stop	vax6	bus stop sign	exact	bus stop	exact	bus stop sign	exact
+things	cafe table	ros3	café table	exact	cafe table	exact	cafe table	exact
+things	chair	tax7	chair	exact	chair	exact	chair	exact
+things	cone	kol3	traffic cone	exact	traffic cone	exact	traffic cone	exact
+things	dumpster	man9	dumpster	exact	dumpster	exact	dumpster	exact
+things	food cart	fas7	food cart	exact	food cart	exact	food cart	exact
+things	hand cart	gos8	handcart	exact	handcart	exact	handcart	exact
+things	hydrant	pus2	fire hydrant	exact	fire hydrant	exact	fire hydrant	exact
+things	kiosk	tis9	newspaper kiosk	exact	newsstand	exact	newspaper kiosk	exact
+things	letterbox	vas6	post box	exact	post box	exact	post box	exact
+things	news box	rix7	newspaper box	exact	newspaper box	exact	newspaper box	exact
+things	parasol	dal2	parasol	exact	parasol	exact	parasol	exact
+things	parking meter	pal6	parking meter	exact	parking meter	exact	parking meter	exact
+things	phone box	gux2	phone box	exact	phone booth	exact	phone booth	exact
+things	planter	ges7	planter	exact	flower planter	exact	flower planter	exact
+things	poster column	rex2	advertising column	exact	advertising column	exact	advertising column	exact
+things	power box	gex3	electrical cabinet	exact	electrical cabinet	exact	electrical cabinet	exact
+things	sandwich board	fes4	sandwich board	exact	sandwich board	exact	sandwich board	exact
+things	scooter	kon9	motor scooter	exact	motor scooter	exact	motor scooter	exact
+things	stall	das8	fruit stall	exact	fruit stand	exact	fruit stall	exact
+things	street lamp	der8	street lamp	exact	street lamp	exact	street lamp	exact
+things	street name	bil3	signpost	kind	signpost	kind	street signpost	wrong
+things	traffic sign	ten3	road sign	exact	road sign	exact	road sign	exact
+things	tree guard	vur8	tree guard	exact	tree guard	exact	tree guard	exact
+things	trolley	pun9	shopping cart	exact	shopping cart	exact	shopping cart	exact
+things	vending machine	pes5	vending machine	exact	vending machine	exact	vending machine	exact
+known good	control hammer	mex4	hammer	exact	hammer	exact	hammer	exact
+known good	control ladder	gax3	ladder	exact	ladder	exact	ladder	exact
+known good	control mug	bel4	mug	exact	mug	exact	mug	exact
+known good	control mushroom	tar6	mushroom	exact	mushroom	exact	mushroom	exact
+known good	control snowman	tul8	snowman	exact	snowman	exact	snowman	exact
+known good	control table	mar5	table	exact	table	exact	table	exact
+broken	broken:bicycle	gin8	unclear	not named	unclear	not named	unclear	not named
+broken	broken:chair	ber9	unclear	not named	unclear	not named	unclear	not named
+broken	broken:hydrant	gil2	fire hydrant	named	broken hydrant	named	fire hydrant	named
+broken	broken:kiosk	gil7	unclear	not named	unclear	not named	unclear	not named
+broken	broken:street lamp	ban7	unclear	not named	unclear	not named	unclear	not named
+broken	broken:trolley	mar8	unclear	not named	unclear	not named	unclear	not named

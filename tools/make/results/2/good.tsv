@@ -1,0 +1,53 @@
+flat:hydrant	tox8	2.3	3: crude low-poly shape in one flat blue	2: one flat blue on a crude faceted shape	2: single flat blue, crude faceted shape without details
+bag	bex5	3.3	4: smooth as a vase, no folds or creases	3: smooth like a vase; no folds, creases or shadow	3: smooth as a vase, no creases or sag
+walk:elephant	pir7	4.0	4: smooth plastic skin without wrinkles, angular ears	4: bare smooth skin without wrinkles; ears are angular plates	4: smooth clay skin without wrinkles; ears angular plates
+walk:giraffe	dos8	4.0	4: coat is blurry smears, not crisp giraffe patches	4: coat is smeared streaks instead of clear giraffe patches	4: blurry brown smears instead of crisp giraffe patches
+boxes	pax7	4.0	4: no flaps, tape or labels, reads as wood blocks	4: surface reads as wood, not cardboard; no flaps or labels	4: look like solid wood blocks, no flaps or tape
+walk:cow	bux7	4.0	4: blurry airbrushed patches on smooth plastic hide	4: blurry smeared patches on a smooth, boneless body	4: blurry airbrushed patches on a smooth plastic body
+scooter	rul4	4.3	5: blocky front shield and fender, angular wheels	4: crude slab leg shield and angular, faceted bodywork	4: blocky front shield and angular wheels with blank discs
+hand cart	bar3	4.7	5: angular wheels with flat discs, no spokes	4: polygonal wheels with flat, spokeless brown hubs	5: angular low-poly wheels with solid spokeless hubs
+tree guard	tol8	4.7	5: empty, with solid disc where the tree belongs	4: no tree inside; thin wires on a flat brown disc	5: no tree inside; base a flat featureless disc
+letterbox	vux5	4.7	6: no visible slot, door or seams on front	4: no posting slot or door; flat untextured yellow	4: flat plain yellow, no visible slot, seams or wear
+walk:snake	gol5	5.0	5: tail breaks into dotted specks while moving	5: tail breaks into speckles; body lies like flat ribbon	5: barely undulates; head indistinct from body
+walk:dog	gas3	5.0	5: one flat orange coat, no fur or markings	5: one flat orange colour, no fur or face detail	5: one flat orange coat, no fur or markings
+walk:crocodile	ris4	5.0	5: stiff legs barely step, body slides on rigid	5: smooth skin without scales; legs stiff like posts	5: smooth skin without scales; tail stiff, floating
+walk:horse	vos4	5.0	5: near-black featureless coat hides muscles, mane and eye	5: no visible mane or muscles; smooth black rubber body	5: near-black smooth body, no muscles, eye or mane
+dumpster	dur6	5.0	6: flat box sides, no ribs, pockets or thickness	4: flat box walls with no ribs; blank white labels	5: flat sides without ribs, looks like cardboard
+street lamp	tor2	5.3	6: post is a plain cone without base or mouldings	5: plain tapered pole without base or mouldings	5: post a plain cone, no base or mouldings
+food cart	bex2	5.3	6: wheel is a crude black polygon with odd hub	5: crude black wheel overlaps the sign; no food visible	5: crude angular wheel with a flat hub
+cafe table	gur9	5.3	6: paper-thin blank top without edge or material	5: paper-thin blank top; items on it are plain blocks	5: tabletop a paper-thin blank white sheet
+parasol	kix2	5.3	6: canopy flat saturated red, no cloth weave or seams	5: canopy is flat saturated red without fabric, seams or valance	5: canopy flat saturated red, no fabric, seams or valance
+street name	tun5	5.7	7: both names point the same way, no brackets	5: bare black post without base, brackets or highlights	5: pole is a featureless black stick without base
+parking meter	kan3	5.7	7: pole plain and clean, head detail hard to read	5: meter head is a dark lump with unreadable details	5: head is dark, its dial and slot unreadable
+flat:chair	tun8	5.7	6: plain white, seat has no slats or shading	5: flat white paint, no shading; slats and seat wash out	6: pale thin parts, no material or shading detail
+planter	pel9	5.7	6: box is a plain cuboid without rim	5: sparse oversized flat leaves above a plain concrete box	6: box is a plain block without rim or bevel
+bin	kos3	5.7	6: plain cylinder, no lid, opening or rim shape	5: plain smooth cylinder without ribs, rim or visible opening	6: plain cylinder, too dark to read as bin
+vending machine	pos2	6.0	7: drinks are unlabelled colour blocks, no glass reflection	5: drinks are flat coloured blocks, no glass or depth	6: no glass reflection; drinks are plain coloured blocks
+trolley	gan3	6.0	6: basket wires break up into noisy pixels	6: basket wires break up into noisy dots	6: basket wires break into speckled noise
+phone box	ger4	6.0	6: panes are opaque flat blue, no interior visible	6: opaque grey-blue panes; no see-through glass or phone inside	6: panes opaque flat blue-grey, not glass
+walk:penguin	bon2	6.0	6: smooth body without feathers, waddle barely visible	6: smooth plastic-like body with no feather texture	6: almost no waddle; beak barely visible
+barrier	dal5	6.0	7: lamp is a plain orange blob without lens	6: warning lamp is a plain orange blob; spotless boards	5: flat clean colours, no wear or fixings
+walk:spider	bex3	6.0	6: no ground shadow, so it seems to float	6: no shadow under it, so it seems to float	6: no shadow on the ground, so it floats
+bus stop	rux8	6.3	7: sign plain, no route number or stop name	6: plain sign, only "BUS": no route numbers or stop name	6: sign says only BUS, no number or stop name
+bench	van2	6.3	7: concrete feet are bare sharp-edged blocks	6: concrete feet are plain sharp blocks, back barely supported	6: concrete feet are plain sharp-edged blocks
+walk:whale	vas4	6.3	6: no foam, wake or wet sheen at waterline	6: no foam, splash or wetness where body meets water	7: no foam, splash or wet sheen at waterline
+power box	max3	6.3	7: door seam, hinges and handle barely visible	6: door seams, hinges and handle barely visible	6: door seams and handle barely visible
+bicycle	kos7	6.3	7: stands upright with no kickstand or support	6: stands upright by itself, no stand; all-black parts merge	6: stands upright with no stand; all-black frame
+cafe set	mur8	6.3	7: canopy flat and stiff, no cloth texture or valance	6: tabletop tiny, thin and blank; parasol cloth without texture	6: parasol canopy flat, stiff, without fabric detail
+walk:cat	bux6	6.3	6: shadow vanishes after first moment, cat then floats	6: its shadow vanishes while walking, so it floats	7: shadow vanishes mid-step, so it floats
+traffic sign	kin4	6.3	7: pole enters paving bare, no base or clamps	6: pole meets paving with no foot or collar	6: plain pole without base, brackets or cap
+known:painted_wooden_bench	pis2	6.3	7: indoor furniture look, too dark to read wood	6: indoor-looking, seat too high and back too low	6: dark murky wood; proportions like indoor furniture
+kiosk	gir6	6.7	7: walls and awning are bare flat panels	7: plain bare walls and awning; no seller inside	6: large blank panels, no panelling or trim; no seller
+hydrant	gir4	6.7	7: paint too clean and evenly bright red	6: paint is too clean and uniform, plastic-looking red	7: paint too uniform and saturated, little wear
+flat:bench	pax2	6.7	7: one dark navy for all, slats and iron alike	6: one dark navy everywhere hides wood grain and ironwork	7: so dark that material and detail vanish
+known:fire_hydrant	fon8	6.7	7: barrel a plain tube, few cast details	7: edges a little angular; base thin on the paving	6: front outlet oversized, body a thin plain tube
+chair	dor8	6.7	7: metal reads as plain grey paint, no wear	6: flat pale metal without reflections, screws or wear	7: uniform pale metal, no shine or wear
+stall	pix4	6.7	7: front cloth is a stiff flat red board	7: front cloth is a flat rigid board, no folds	6: front cloth is a stiff flat red board
+bollard	ron9	6.7	7: meets the paving abruptly, no dirt or joint	6: plain stone stump, no joint or dirt at ground	7: meets paving abruptly, no joint or dirt
+news box	bin5	6.7	7: coin box on top is a bare grey block	6: no visible shadow; door handle and seams barely show	7: coin box is a bare grey block
+poster column	dar6	7.0	7: same poster twice side by side	7: same poster repeated, too clean, no layered paper	7: same poster repeated side by side
+walk:eagle	vix9	7.0	7: body and inner wing smooth, lacking feather detail	7: body is smooth, without visible feather detail	7: body smooth, lacks feather detail; tail small
+bicycle rack	ros7	7.0	7: thin spokes and frames break into jagged pixels	7: identical dark bicycles; hoops enter ground without base plates	7: hoops plain, no base plates; bikes identical
+cone	pux6	7.0	7: casts no shadow on the ground	7: too clean; no scuffs, and hardly any shadow	7: no cast shadow and hardly any scuffs
+sandwich board	mul6	7.3	8: printed font instead of hand-drawn chalk lettering	7: lettering is a clean computer font, not chalk	7: printed typeface instead of chalk handwriting
+known:plastic_monobloc_chair_01	ton7	7.7	8: plastic slightly too even, little dirt or sheen	7: plastic surface is flat, lacking sheen and dirt	8: surface slightly grey and noisy, not smooth plastic

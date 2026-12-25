@@ -10,11 +10,19 @@ namespace Deepmaw;
 public partial class CardBook : Node
 {
     readonly ulong began = Time.GetTicksMsec(); double next; readonly Queue<double> lists = new(); double every;
-    public static void Begin(Node on) { if (Main.Arg("memory") != null || Main.Arg("cardlist") != null) on.AddChild(new CardBook { ProcessMode = ProcessModeEnum.Always }); }
+    static bool begun; public static void Begin(Node on) { if (begun) return; if (Main.Arg("memory") != null || Main.Arg("cardlist") != null || Main.Arg("lateprograms") != null) { begun = true; on.AddChild(new CardBook { ProcessMode = ProcessModeEnum.Always }); } }
     public override void _Ready() { every = Main.ArgF("memory", 5); foreach (var s in (Main.Arg("cardlist") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) lists.Enqueue(double.Parse(s, System.Globalization.CultureInfo.InvariantCulture)); }
     public override void _Process(double dt)
     {
-        double t = (Time.GetTicksMsec() - began) / 1000.0; if (t >= next) { next = t + every; GD.Print(FormattableString.Invariant($"MEM {t:F0} s, {Quality.Now.Id}: {Line()}")); } if (lists.Count > 0 && t >= lists.Peek()) { lists.Dequeue(); List(t); }
+        double t = (Time.GetTicksMsec() - began) / 1000.0; if (Main.Arg("lateprograms") != null) Late(t); if (Main.Arg("memory") != null && t >= next) { next = t + every; GD.Print(FormattableString.Invariant($"MEM {t:F0} s, {Quality.Now.Id}: {Line()}")); } if (lists.Count > 0 && t >= lists.Peek()) { lists.Dequeue(); List(t); }
+    }
+    /* --lateprograms: in any mode, a LATE line for every picture that waited for a program after the loading was over, and their sum when --playfor ends or every 10 s */
+    long[] had; int waited; double told; static readonly string[] kinds = { "canvas", "mesh", "surface", "draw" };
+    static long[] Programs() => new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw }.Select(i => (long)RenderingServer.GetRenderingInfo(i)).ToArray();
+    void Late(double t)
+    {
+        var now = Programs(); if (Readying.Share < 1) { had = null; return; } if (had == null) { had = now; GD.Print($"LATE counting begins at {t:F0} s: {string.Join(" ", kinds.Zip(now, (k, n) => $"{k} {n}"))}"); return; }
+        if (!now.SequenceEqual(had)) { waited++; GD.Print($"LATE at {t:F1} s: {string.Join(" ", kinds.Select((k, i) => (k, d: now[i] - had[i])).Where(x => x.d != 0).Select(x => $"{x.k} +{x.d}"))}"); had = now; } if (t - told > 10) { told = t; GD.Print($"LATE so far {waited} pictures at {t:F0} s"); }
     }
     static double Mb(double b) => b / 1048576;
     public static string Line()
