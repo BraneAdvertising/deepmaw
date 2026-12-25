@@ -7245,7 +7245,7 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - **Head:** it was already ahead of the body when that turns fastest (13 to 79 degrees); not changed. **Run into a bite:** filmed, no snap seen; the bite itself is the fight lane's.
 - **Picture:** docs/art/port/anim41_joins.jpg (leaps of all four, sharp turns of FERROX and SKRITCH, before is ae75e926). The leaps were filmed at another place in the second round, so the ground differs. My verdict: leaps plainly better; in the sharp turns the difference is in the feet and small to the eye.
 - **Files:** core/Motion/Fade.cs (new), core/Body/Mover.cs, Mover.Acts.cs, test/JoinChecks.cs (new, 26 cases), BodyChecks.cs ("the same foot twice" counts from 1 s on instead of 0.5: the first second may hold a step that catches the body).
-- **Tests:** PART2_RESULT
+- **Tests:** whole core 888 passed, 0 failed; fight 1 FAILED, the old "rivals fight each other", 42 % (limit 42; it wanders). Two failures on the way were mine and are mended: the traffic after a rampage, a GORMAUL that is swallowed (0.58 R from the mouth, now under 0.45). After the join with the newest h33/join9 (ecb4f08d) only body, step, footing, join, stand, grip, swallow, blow and mouth were run again: 595 passed, 0 failed. net_test not run.
 - **Not verified:** wading and the turn on the spot were measured, their strips not compared; a real card. Open: giants in a sharp turn and after a leap still drag a foot, up to 0.8 R; SKRITCH small in a turn on the spot 0.58.
 ## 2026-12-25 (18:20 UTC) Port, lead: joins after 16:54, state of version 10
 - **Goal:** something for the owner to test at the end of this 5-hour window; TOOLKIT.md: things from recipes for later games.
