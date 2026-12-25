@@ -11,7 +11,7 @@ public static partial class Wide
     static readonly uint[] Woods = { 0x8a623c, 0x6d4a2c, 0x9c7a50, 0x7a4f2e }, Cloths = { 0x8c2f2a, 0x2f4f78, 0x3f6a4c, 0x8a7a5c, 0x5a4a6c, 0xb0793a }, Paints = { 0xb3261e, 0x1f5fa8, 0x2c7a3f, 0xe0a417, 0xe9e6dd, 0x2a2c2f }; static readonly int[] Both = { -1, 1 };
     static bool there; static readonly object Gate = new();
     /// <summary>Puts all of them among the recipes. May be asked more than once.</summary>
-    public static void Fill() { lock (Gate) { if (there) return; Furniture(); Vessels(); Vehicles(); Boats(); Buildings(); Beasts(); Birds(); Swimmers(); Foods(); Tools(); Music(); Machines(); Odds(); there = true; } }
+    public static void Fill() { lock (Gate) { if (there) return; Furniture(); Vessels(); Vehicles(); Boats(); Buildings(); Beasts(); Birds(); Swimmers(); Foods(); Tools(); Music(); Machines(); Odds(); Useful(); there = true; } }
     static void Add(string name, Action<Bench> r) => Recipes.Add(name, b => { r(b); b.Thing.Settle = true; });
 
     // ---- small helps
