@@ -77,7 +77,7 @@ public sealed partial class Crowd
             if (!m.Alive || m.R < 0.7f || m.Y > m.R + 6) continue; float mx = (m.X - m.PrevX) / dt, mz = (m.Z - m.PrevZ) / dt, v = MathF.Sqrt(mx * mx + mz * mz); if (v < 0.8f || v > 200) continue;
             for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int i = chead[CarKey(m.X + a * CarCell, m.Z + b * CarCell)]; i >= 0; i = cnext[i])
                     {
-                        if (Wreck[i] == 1 && lies[i] < 0.25f || food.Size[CarFood[i]] <= m.MaxFood) continue; float dx = Cx[i] - m.X, dz = Cz[i] - m.Z, s = MathF.Sin(Cyaw[i]), c = MathF.Cos(Cyaw[i]), along = Math.Clamp(dx * s + dz * c, -Half(CarKind[i]) + 0.6f, Half(CarKind[i]) - 0.6f); dx -= s * along; dz -= c * along; float d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; if (d > 0.5f * m.R + 0.95f || dx * mx + dz * mz < 0) continue;
+                        if (Wreck[i] == 1 && lies[i] < 0.25f || food.Fit(CarFood[i]) <= m.MaxFood) continue; float dx = Cx[i] - m.X, dz = Cz[i] - m.Z, s = MathF.Sin(Cyaw[i]), c = MathF.Cos(Cyaw[i]), along = Math.Clamp(dx * s + dz * c, -Half(CarKind[i]) + 0.6f, Half(CarKind[i]) - 0.6f); dx -= s * along; dz -= c * along; float d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; if (d > 0.5f * m.R + 0.95f || dx * mx + dz * mz < 0) continue;
                         float push = v * MathF.Min(1.2f, m.R * m.R / (1.4f * Weight(CarKind[i]))); if (push > 0.6f) Hit(i, dx / d * push, push > 5 ? 1.5f : 0, dz / d * push, push > 2.2f);
                     }
         }
