@@ -63,4 +63,4 @@ def step(heavy):
             ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.56, 0.30), (0.68, 1.0), (0.8, 0.86), (0.9, 0.50), (0.965, 0.14)],
             ('step', 'pz'): [(0.0, 0.0), (0.5, 0.0), (0.58, 0.05), (0.67, 0.24), (0.76, 0.58), (0.86, 0.90), (0.94, 1.0), (1.0, 1.0)]}
 
-write('deepmaw', [('Heavy', calm(heavy(), 0.5, 0.65, 0.25), True), ('Light', calm(light(), 0.3, 0.35, 0.3), True), ('Start', calm(start(), 0.85, 0.8, 0.8), False), ('Stop', calm(stop(), 0.85, 0.8, 0.8), False), ('Turn', turn(), False)], (0.75, 0.95, 0.7), [('StepHeavy', step(True)), ('StepLight', step(False))])
+write('deepmaw', [('Heavy', calm(heavy(), 0.5, 0.65, 0.25), True), ('Light', calm(light(), 0.3, 0.35, 0.3), True), ('Start', calm(start(), 0.85, 0.8, 0.8), False), ('Stop', calm(stop(), 0.85, 0.8, 0.8), False), ('Turn', turn(), False), ('Swim', beat(7, 0.03, 2.2, 5, 0.018), True), ('Under', beat(10, 0.045, 1.6, 8, 0.02, 1.0), True), ('Duck', duck(17, 7, 6, 16), False), ('Rise', rise(17, 5, 9), False), ('Veer', veer(9, 3.5, 7, -2.0), False)], (0.75, 0.95, 0.7), [('StepHeavy', step(True)), ('StepLight', step(False))])
