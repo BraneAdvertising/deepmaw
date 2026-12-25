@@ -11,7 +11,7 @@ public enum Way : byte { Dropper, Trapper, Burner, Builder, Inventor, Lazy, Runs
 public sealed class MakerPilot
 {
     readonly Maker g; readonly Way way; readonly Runner legs; readonly Rng dice; readonly string only; float wait = 3; readonly Queue<string> late = new(); readonly float skill;
-    static readonly string[] Heavy = { "anvil", "safe", "piano", "boulder", "vending machine", "dumpster", "kiosk", "phone box", "letterbox" }, Ground = { "oil", "glue", "banana skin", "net", "honey", "bollard", "log", "soap", "barrier" }, Hot = { "camp fire", "battery", "torch", "generator", "crate" }, Off = { "wall", "meat", "siren", "crate", "fish", "radio", "bull", "tiger", "cow" };
+    static readonly string[] Heavy = { "anvil", "safe", "piano", "boulder", "vending machine", "dumpster", "kiosk", "phone box", "letterbox" }, Ground = { "oil", "glue", "banana skin", "net", "honey", "bollard", "log", "soap", "barrier" }, Hot = { "camp fire", "battery", "torch", "generator", "crate" }, Off = { "wall", "meat", "siren", "crate", "fish", "radio", "lion", "bear", "cow" };
     public MakerPilot(Maker m, Way w, float skill, uint seed, string word = null) { g = m; way = w; only = word; this.skill = skill; legs = new Runner(m.Game, skill, seed); dice = new Rng(seed * 101 + 7); }
     public void Step(float dt)
     {
