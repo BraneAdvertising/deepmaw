@@ -6798,3 +6798,13 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Files:** core/Body/Mover.cs, Style.cs, Clips.Deepmaw.cs, Clips.Ferrox.cs, tools/motion/deepmaw.py, ferrox.py, test/BodyChecks.cs.
 - **Tests:** whole core 715 passed, 0 failed. Fight: 1 FAILED, "company: rivals fight each other a quarter to a third of the time": 48 %, limit 42. The base 2c43bb56 without this work fails the same check with 46 %, so it is not new; not repaired here (fight lane). net_test not run (no rule changed).
 - **Not verified:** in a real match, on a real card.
+
+## 2026-12-25, lead, version 9 packaged, and joins 09:30 to 11:45 UTC (port/next edfc9cff)
+
+- **Package 9 = 2c43bb56**, Windows and Mac, source print 3102597348 in both. Not sent yet: waits for the play lane's last word (docs/PLAY_9.md). A first package of b7febb52 was stopped half way for ab0bdd4d (skin points on the wrong bones in the real program: bites beside a lying victim).
+- **All checks on that package:** starts 24 of 24 (title 6, Free Play 12, Survival 3, story 3), all 13 chapters open without errors, story 79/0, modes 81/0, scale 27/0, net_test 769/0, real online matches 16/0, perf 18/0, packed self-test passed; fight 101/1.
+- **The one failure, known:** "company" 46 % (limit 42). Measured: the rivals are unchanged; the test player lets a runaway go since e423ed7a (with the old player 37.6 % over 28 matches).
+- **Pace checks changed by the core lane** (runs with a rival near are left out); such runs still take up to 5.6 times the web: modes lane.
+- **Joined after the package, for the next version:** trees feed as in the web 27435f9c, GORMAUL's blows by clips c67e83f9, small walk with less hop d0d56171. Quick check on edfc9cff: core 720/0, city 44/0, sound 12/0, same 24/0. Long tests on it: not run.
+- **Open question to the owner:** a slower walk while small (4.6 instead of 8.6 R/s at R 0.4), or the hop that is left.
+- **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
