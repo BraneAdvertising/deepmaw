@@ -15,6 +15,8 @@ public sealed partial class KaijuPack
     const float Slim = 0.035f;
     sealed class Joined { public ArrayMesh Mesh; public Skin Skin; public int Stage; public string Name; public bool Shadow; public readonly List<(string part, int surface, int from, byte[] on)> Parts = new(); }
     static readonly Dictionary<string, List<Joined>> made = new(); static readonly HashSet<string> taken = new(); static readonly Regex Name = new(@"^(.*?)_LOD(\d)", RegexOptions.Compiled);
+    /// <summary>What the shadows are drawn with.</summary>
+    public ShaderMaterial Shade;
     public readonly List<MeshInstance3D> Pictures = new(), Shadows = new(); readonly List<(Joined j, MeshInstance3D n)> all = new(); readonly HashSet<string> off = new(); int stage = -1; bool gone; static int alive; List<string> parts;
     /// <summary>Names of all parts, without _LOD0 (brk_..._broken: what shows after the plate is broken).</summary>
     public IReadOnlyList<string> Parts => parts ??= all.SelectMany(a => a.j.Parts.Select(p => p.part)).Distinct().ToList();
