@@ -1,0 +1,22 @@
+things: 33 words, 99 answers: exact 96 (97 %), kind 2 (2 %), wrong 1 (1 %); most judges exact: 32 of 33, exact or kind: 33 of 33
+   street name            signpost [kind] | signpost [kind] | street signpost [wrong]
+known good: 6 words, 18 answers: exact 18 (100 %), kind 0 (0 %), wrong 0 (0 %); most judges exact: 6 of 6, exact or kind: 6 of 6
+broken: 3 of 18 answers still name the thing (a good judge: few)
+   broken:bicycle         unclear [not named] | unclear [not named] | unclear [not named]
+   broken:chair           unclear [not named] | unclear [not named] | unclear [not named]
+   broken:hydrant         fire hydrant [named] | broken hydrant [named] | fire hydrant [named]
+   broken:kiosk           unclear [not named] | unclear [not named] | unclear [not named]
+   broken:street lamp     unclear [not named] | unclear [not named] | unclear [not named]
+   broken:trolley         unclear [not named] | unclear [not named] | unclear [not named]
+
+| measure | now |
+| --- | --- |
+| words with a maker of their own | 33 |
+| words without a fault in the hard checks | 14 of 33 (200 seeds each) |
+| adjectives and relations | 0: there are none to test |
+| recognised blind, first answer or its kind | 99 % (exact 97 %) of 99 answers on 33 words; the judge named 18 of 18 known good and 3 of 18 broken ones |
+| random pairs adjective + noun | not measured: no adjectives yet |
+| word to coarse thing in the picture | not measured: nothing asks for a thing in the running game yet |
+| word to full detail | 0.5 ms mean, 5.0 ms most (three meshes on the CPU; upload and drawing not measured) |
+| memory per kind | 71 KB mean, 348 KB most; over 100 KB: stall 348, trolley 183, vending machine 164, bicycle 142, dumpster 122, scooter 122 (reckoned from points and indices, 24 bytes a point) |
+| 300 different things in view | not measured: the game does not draw them yet |

@@ -2,7 +2,7 @@
 # 'own knowledge' = nobody looked it up. A maker's author who has a better source: change the line and say so.
 bag	0.3	1.0	0.25	0.9	0.5	25	free	own knowledge: a filled rubbish bag
 barrier	0.9	1.3	1.1	2.6	10	70	free	own knowledge: road works barrier
-bench	0.7	1.05	1.2	2.4	30	220	free	own knowledge; a search found no data sheet
+bench	0.4	1.05	1.2	2.4	30	220	free	own knowledge; a search found no data sheet
 bicycle	0.9	1.2	1.6	1.95	8	22	free	17.5 to 19.5 kg, one 11.5 kg: https://www.decathlon.com.gr/en/p/168450-32467-elops-520-city-bike.html https://solebicycles.com/products/the-three-speed-city-cruiser ; size own knowledge
 bin	0.6	1.3	0.3	0.8	8	90	free	own knowledge: litter bin of a street
 bollard	0.8	1.15	0.1	0.4	16	100	fixed	0.90 to 1.07 m, 0.14 to 0.26 m, 16 to 100 kg: https://www.externalworksindex.co.uk/entry/47080/Furnitubes/Capital-Bollard-cast-iron-bollard/ https://www.externalworksindex.co.uk/entry/38557/Furnitubes/CIT-538-City-cast-iron-bollard/
