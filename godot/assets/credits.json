@@ -425,6 +425,13 @@
      "l": "CC0 1.0",
      "u": "https://polyhaven.com/a/covered_car",
      "c": 1
+    },
+    {
+     "t": "Surfaces of the things from recipes: coated_pine (Charlotte Baglioni, Rico Cilliers), rough_linen (colormass, Rico Cilliers), brushed_concrete (Dario Barresi, Dimitrios Savva), rust_coarse_01 (Dimitrios Savva, Rico Cilliers), brown_leather and fine_grained_wood (Rob Tuytel)",
+     "a": "Poly Haven, authors in brackets",
+     "l": "CC0 1.0",
+     "u": "https://polyhaven.com/a/",
+     "c": 1
     }
    ]
   },
@@ -1305,6 +1312,12 @@
     },
     {
      "t": "Music of the option \"New music\" (23 pieces, layers, calls of victory)",
+     "a": "DEEPMAW",
+     "l": "",
+     "u": ""
+    },
+    {
+     "t": "Signs, posters and labels on the things from recipes",
      "a": "DEEPMAW",
      "l": "",
      "u": ""
