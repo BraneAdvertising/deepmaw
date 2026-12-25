@@ -6737,3 +6737,15 @@ DEEPMAW 1.07 / 1.00 / 1.07 / 0.89 -> 0.00 / 0.01 / 0.00 / 0.00; FERROX 0.65 / 0.
 - **Result:** all 8 checks pass on h33/join9 d9e09a5f; the far town check fails (1 of 12) with the old rule. Newcomers over 24 seeds: 22 get to R 50,000 (19 before). Still slow with a rival near: up to 5.6 times the web (seed 23, R 512). That is the modes lane's.
 - **Tests, before the last merge of h33/join9:** ModesTest 82, CityTest 40, SameTest 25, ScaleTest 28 passed; CoreTests 701 passed, 2 FAIL (DEEPMAW's latch at R 30, fight's clips, not touched here); after the merge only the 8 checks and the builds. StoryTest, FightTests not run.
 - **Not verified:** by eye; a real person; over the net.
+
+## 2026-12-25, port, modes lane (branch h33/modes): a rival lets go of the player
+
+- Asked: newcomers with a rival near need up to 5.6 times the web's time for a doubling. Measured with `test/modes rivals <climbs> <human|skill> <level>` (new), 24 climbs, R 1 to 50,000. Doublings over twice the web's time with a rival in them, before: newcomer Easy 3 of 384, Normal 11 of 357, Hard 6 of 229; player 0.3 Easy 7, Normal 9, Hard 3. Sizes: from R 4 up, most at R 512 to 4,096 and 16,000 to 33,000.
+- What the rival does: it does not camp and does not trail, it fights and never let go, as nobody within seven sizes did. In the newcomer's slow doublings on Normal a rival was after the player 53 % of the time, the player after a fleeing one 13 %. On Hard a larger one chased for four minutes.
+- Mended (`Mind.Weary`, Free Play from the menu only): after 20 s + 30 x aggression at grips (Easy 29, Normal 33, Hard 44) it runs off to another island, eats, and leaves the player alone for 45 s; the other one waits 15 s. Rivals' quarrels are shorter (`Mind.Company.cs`).
+- One rival on the player without a break of 6 s, longest: Normal 92 to 39 s (over 45 s in 18 doublings, now none), Hard 98 to 44, Easy 35.
+- **What it did not mend:** the number of slow doublings hardly moved: newcomer Normal 11 to 9, Easy 3 to 4, Hard 6 to 4; player 0.3 Normal 9 to 10. The rival comes back, and the player goes after rivals. These counts are small, so differences of a few are chance.
+- **Side effect:** the last rival falls after 17.2 min in the middle (11.3 before, goal 8 to 12). Won 33 of 40 on Normal (35 before), 1 not finished in 60 min.
+- Swallowed by one 1.2 to 1.3 times the size: always after a fall or in a fight that was being lost; left as it is, it is the danger of Free Play (Normal 2 of 24, Hard 13, Easy 1).
+- New check (Pace.cs) for the runs with a rival: at most 50 s without a break, and for the newcomer at most 6 % slow doublings. It would have failed before (92 s).
+- Tests: modes 83, fight 102 (company 35 %; it was 44 % on e5375956 before this change), scale 27, same 24, godot/test 700: all pass. Not run: story, net_test, any picture. Player 0.3 on Easy and Hard not measured on the final rules.
