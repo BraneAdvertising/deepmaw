@@ -52,7 +52,7 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
 
     void Acts(Monster m, Fighter f, float r, float dt)
     {
-        act = default; float slow = 0.45f + 0.55f * soft; for (int i = 0; i < 6; i++) lost[i] = f == null ? 0 : f.Parts.Lost((Part)i); float now = f?.Down ?? m.Downed;
+        act = default; stuffs = false; float slow = 0.45f + 0.55f * soft; for (int i = 0; i < 6; i++) lost[i] = f == null ? 0 : f.Parts.Lost((Part)i); float now = f?.Down ?? m.Downed;
         FallAndRise(m, f, now, r, dt);
         // ---- a roar: breath drawn low, the head thrown up and swept round, down again
         if (roarT >= 0)
@@ -86,7 +86,7 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         // ---- the jaws
         var before = act;
         if (f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw) { Bite(f, slow); Down(f); Heave(f); }
-        else if (f.Attack == Attack.Seize) { if (Plays && Gulps(f)) GulpAct(f); else if (!Ends(f)) Gulp(f); }
+        else if (f.Attack == Attack.Seize) { if (Plays && Gulps(f)) GulpAct(f); else if (Fists && Eats(f) && EndOf(f) is Finish.Smash or Finish.None && Fists) Stuff(f); else if (!Ends(f)) Gulp(f); }
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
         if (Plays && f.Attack is (Attack.Chomp or Attack.Quick or Attack.Blow) || Punches && f.Attack == Attack.Blow || (Gnaws || Punches) && f.Attack is (Attack.Chomp or Attack.Quick)) { float grip = f.Attack == Attack.Blow ? 0 : act.Grip; act = before; act.Grip = grip; }   /* the clips act (Mover.Blows.cs) */
