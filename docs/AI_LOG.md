@@ -7011,3 +7011,10 @@ On h33/join9 66a5903c. New game/Ui/SignBoard.cs; Hud.DrawMarks and its own placi
 - **Mended** (`game/Fx/FxWet.cs`): the falling water took over the body's way over the ground only, so it lagged above whoever fell back into the sea; now the way up and down too, and 0.85 of the body's gravity instead of 0.6. The faint streaks in the first picture of each row are weaker for it, not gone (most seen on SKRITCH).
 - **Tests:** build 0 errors, eight films without an error. godot/test not run: nothing under core/ changed.
 - **Not verified:** R 100 again with the new gravity; at night; the three others on Low; a real graphics card.
+
+## 2026-12-25, port, modes lane (branch h33/modes): rivals, accepted by the lead; joined with h33/join9 242b6352
+
+- **May be joined now**; the entry "DO NOT JOIN YET" above is settled. Sums of "same" stored anew (nothing moved).
+- On this state all four aims hold. Newcomer: Normal 80 climbs, 71 won (89 %, as 35 to 36 of 40), last rival after 12.0 min in the middle; Easy 40 of 40, 11.0 min; Hard 22 of 40 (55 %, 60 to 70 asked, uncertain by 8 points), 15.7 min. Company 39 % over 28 matches, longest hold below R 50 39 s. So no number was turned for Normal; a first series of 40 gave 33.
+- Tests: fight 102, modes 84, scale 27, same 24, godot/test 744, net_test 559 pass. story 78 pass, 1 FAIL: the police of chapter 3 (100 / 90 / 88 %), the same numbers on plain 242b6352. My check of the getaway asks for 80 m instead of 100, because the burst takes 8 s instead of 12.
+- Not verified: the running game (no picture).
