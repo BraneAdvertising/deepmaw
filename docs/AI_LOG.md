@@ -7403,3 +7403,19 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Tests:** test/make all passed (35 checks); loose PASS; game builds. Checks of all 33 words 23 s, pictures 140 s for 45 things, the judges about 180,000 tokens each.
 - **Not built:** pairs adjective + noun (there are no adjectives, and no way to ask for one). **Not verified:** several seeds a word before the judge; drawing cost and upload; thin bars through plates (points only); the 12,000 triangles are my own number; core, net and the game's other suites were not run (nothing of the game changed).
 - **Not mine to change:** the faults of core/Make; the lines are for its author.
+### Effects lane, step 26 (2026-12-25): the smoke inside its limit, no long first moments, car blasts online, the missing films
+**Goal (lead):** smoke under 2.8 layers, the longest time measured (on this machine: average under 0.35 ms, longest under 2 ms), a guest sees a car's blast, films of the ray on a rival and of R 2 and R 100.
+**Smoke.** What covered the picture was not the smoke but the fire where the ray hits: 64 m wide at R 20. It is 1.1 to 1.8 widths of the ray now (was 1.7 to 2.7). Street film R 20: 2.23 layers at most (step 25: 3.68). With much smoke in the picture new blasts bring fewer puffs. Half of the smoke is wisps: single leftovers hung in the sky as balls.
+**Time** (`Fx.Average`, `Fx.Longest`; now with the moments a blast begins, before only the drawing; nothing else running):
+| film | average | longest |
+|---|---|---|
+| tank R 20 | 0.23 ms | 0.65 ms |
+| ray over cars, R 20 | 0.36 ms | 1.43 ms |
+| fight with a rival, a minute old, R 14, 64 fires | 0.79 ms | 1.21 ms |
+**So the average is met for the tank, just missed for the cars and missed by more than double in a long fight.** There: puffs 0.24, pieces 0.20, sparks 0.19, falling houses and rubble 0.25 (build lane). How it was before step 25 in that fight is not known.
+What helped: a tiny blast and a tiny fire while the game loads (the first ones took 3.6 and 1.9 ms, their code was made then); one car a step goes up instead of three; fires that are far or not in the picture make fewer puffs; pieces that lie are not reckoned anew.
+**Online** (`core/Net/FightNet.cs`): EventKind.Boom is a moment now, with its height. That also brings guests the bang of a base's hall and of a torn robot, which they did not get. New in `net_test -- forces`: 4 car blasts, both guests hear all of them at their step and in their place, none twice.
+**Films** (12 pictures each, camera of play): ray at a rival by day (R 14) and by night (R 29), ray over cars R 2 and R 100, atomic R 2 at night and R 100, helicopter R 2, shells on the hero R 100. Not filmed: a single car and a shell into a house at R 2 and R 100, the same beside the web.
+**Tests:** net 782, net_fights 80, net_giants 84, net_houses 60, fight 103, modes 86, core passed, 0 failed. scale: 26 passed and 1 failed ("the two seas are made quickly", 454 ms) while a film ran beside it; alone 27 passed. After these runs only drawing changed (Fx.cs, Sparks.cs); the game builds. city, story, perf not run.
+**Not verified:** motion, a real graphics card, two real computers, the option against flashing by eye.
+**Pictures:** `docs/art/port/fx_step26_ray_rival.jpg`, `fx_step26_small_hero.jpg` (R 2), `fx_step26_large_hero.jpg` (R 100).
