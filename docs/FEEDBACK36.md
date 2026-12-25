@@ -63,3 +63,20 @@ Word for word. The number is ours. "The artifact" is the web version; it is the 
 | web's numbers | qa | | docs/WEB_MEASURES.md: the web's values for points 1, 3, 4, 5, 6, 11 by size, measured in the running web version |
 
 **Added by the owner a few minutes later:** "Movement isn't just a Deepmaw problem. We need far better movement and animations across all monsters." See docs/MOTION.md: point 1 now means all four species, with one lane each.
+
+## Order of work (lead, 04:35 UTC): not everything at once
+
+The owner: tweak what exists over time, do not rebuild unless it is necessary. Movement is the one part where a rebuild is expected, and there a trial comes first.
+
+| Step | Lanes | Starts when |
+|---|---|---|
+| 1 | pc 9+13, modes 20 and the fields for 2, city 3, nature 4+5, fight 6, fx 10, sea 14+11+12, anim trial with DEEPMAW, qa web numbers | now |
+| 2 | ui 2 | modes has named the fields |
+| 2 | ultra 15 | pc is out of ChaseCamera.cs (cause found: the eye moves with each step, the point it looks at does not) |
+| 2 | build 8 | nature's falling trees are in (same shape of the body) |
+| 2 | motion of FERROX, GORMAUL, SKRITCH; anim 17 | the lead has seen the trial |
+| 3 | fight 7 | clips of group B |
+| 3 | late 16, story 18+19 | step 1 is joined |
+| last | play: accepts every point | joined build |
+
+Lean rules for all: only the files needed, no subagents, numbers before pictures, only the checks a change touches, the full set once at the end, a short message to the lead, then stop.
