@@ -8,8 +8,10 @@ public enum Face : byte { Front, Roof, Plaster, Floor, Ceiling, Broken, Steel, T
 /// <summary>Points and triangles of one ruin, in arrays that are used again. Positions are metres from the middle of the house's foot, as in the shader of whole houses, so a front looks the same before and after the first bite.</summary>
 public sealed class RuinMesh
 {
-    public float[] Pos = new float[3 * 4096], Nor = new float[3 * 4096], Data = new float[4 * 4096]; public int[] Index = new int[3 * 8192];
+    public float[] Pos, Nor, Data; public int[] Index;
     public int Points, Corners;
+    /// <param name="points">room to begin with; it doubles when it is full</param>
+    public RuinMesh(int points = 4096) { Pos = new float[3 * points]; Nor = new float[3 * points]; Data = new float[4 * points]; Index = new int[6 * points]; }
     public void Clear() { Points = Corners = 0; }
     public int Add(float x, float y, float z, float nx, float ny, float nz, Face f, float soot, float burnt, float paint)
     {

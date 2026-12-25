@@ -6821,6 +6821,7 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Correction to the entry about the camera:** the run that died there was slower than real time, not faster.
 - **Public reports:** one search with neutral words found no report of this fault; nothing was posted.
 - **Not verified:** a real sound card, Windows, Mac.
+
 ## 2026-12-25, port, modes lane (branch h33/modes): joined with h33/join9 and the trees that feed (cd236abe); no rule changed
 
 - Company on that state: 36 % over 28 matches, 39 % in the check (14). It was 45 to 49 % there before the rivals learnt to let go (the lead's numbers). Normal: 21 of 24 newcomers won, last rival after 17.5 min in the middle: over the goal of 8 to 12, open with the lead.
@@ -6838,16 +6839,6 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 **Pictures** (before above, now below): `docs/art/port/street_1_r15.jpg`, `street_2_r5.jpg`, `street_3_r20.jpg` (little to see at R 20: the feet pass beside most things), `street_4_fences.jpg`, `street_5_things.jpg` (a hydrant's water, a shelter, a kiosk).
 **Compared with the web version (read in js/kinds.js, js/combat_world.js, js/destroy.js):** there these things are also food; here they are not (computer players would hunt bins), so a hero does not eat a bench. Not done, a question for the lead. Things that fall do not hurt small monsters or people, there they do.
 **Not verified:** triangles before and after counted together, the fence and fountain sounds, play, a real card, `same` (sums change).
-
-## 2026-12-25 (12:08 UTC) Port, core lane (branch h33/pc): the eye no longer springs nearer in a fight (points 9 and 13)
-- **Found, real program without drawing, three fights, no wall involved:** the framing of the opponent (FightView.Far) lets the arm out to 1.27 and pulled it in by 15 % a second at R 17 and 18 % at R 700,000; the close-up of a knock-down (KnockOut.Close) by 19 % at R 100. EyeArm bounded only the way out; nearer was free up to 80 % a second, my own number of yesterday.
-- **The web is not at 3 % in a fight:** docs/WEB_MEASURES.md measured the 3 % while growing. From its code, js/meleecam.js brings the arm to 0.62 to 0.66 in bites and meals; not measured. The lead asked for 3 % and that is what is built.
-- **Changed:** core/Play/EyeArm.cs (fights, knock-downs and leaps change the arm by 3 % a second at most, out or in), game/Camera/ChaseCamera.cs (last limit in all: nearer 5 %, farther 10 % a second instead of 14; a wall may still bring it in at once; looking steeply up counts as the player's own, like the zoom), game/Camera/EyeLog.cs (column foe: where the opponent stands in the picture), tools/port/fightarm.sh and .py, godot/test/ArmChecks.cs.
-- **After, the same three fights:** the arm nearer by 3, 3 and 4 % a second; the eye's distance in all by 2, 4 and 6 %, farther by 11, 4 and 11 %. The opponent is out of the picture as often as before (0, 6 and 2 % of the time).
-- **What it costs:** the close-up of a knock-down is hardly there any more (about 5 %), and the leap out of the deep hardly draws back.
-- **Tests:** arm checks 19 passed; fightarm.sh fails on the old numbers (3 of 3) and passes now. Nothing else run.
-- **A crash, not mended:** in one of these runs (R 700,000, old camera numbers) the engine died with signal 11 on a thread of its own. Three logs of earlier runs show the same routine. The machine code there walks 6 slots and looks a name up in a table; that fits the engine's sound mixing (a sound plays on up to 6 buses), which is a guess from the code: the engine has no symbols. All four were headless with --fixed-fps 60, much faster than real time. Whether a player can meet it is not known.
-- **Not verified:** by eye in motion, a real card, chapters of the story, Together.
 
 ## 2026-12-25, port, modes lane (branch h33/modes): rivals after the new blows. DO NOT JOIN YET, the lead has not decided
 
@@ -6956,6 +6947,7 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **Files:** core/Body/Mover.cs, Mover.Grip.cs (one flag in Bites), Style.cs; test/BodyChecks.cs, StandChecks.cs (new).
 - **Tests:** whole core 821 passed, 0 failed. Fight: 1 FAILED, "company: rivals fight each other a quarter to a third of the time", 46 % (limit 42). It fails on 66a5903c without this work too (51 %). Two runs of mine, between which no rule changed, gave 43 and 46 %, so the number wanders from run to run. Left for the fight lane. net_test not run (no rule changed).
 - **Not verified:** in a real match, on a real card; the meal of the film in the real program (the check eats by the rules, without the picture's props). Known and left: FERROX running at R 8 to 10 slides 0.022.
+
 ## 2026-12-25 (14:05 to 14:50 UTC), port, nature lane (branch h33/nature): bushes and the small hero (point 4, from docs/PLAY_9.md)
 
 - **Goal (from the lead):** at R 0.4 DEEPMAW swallowed a garden bush of about his own height whole; match the web, without making eating while small harder.
@@ -6999,16 +6991,6 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **Commit:** the one of this entry.
 - **Note:** net_test on 55285f17: 773 PASS, no FAIL.
 
-## 2026-12-25 Port, fight lane (branch h33/fight): the three others topple instead of sinking into themselves
-- **Goal (from the lead):** GORMAUL and FERROX ended as a ball, SKRITCH flat on his belly. Now: knocked off balance away from the blow, an arm reaching for a hold, a long heavy topple, stretched out, limbs apart, still breathing.
-- **Changed:** new `core/Body/Mover.Fall.cs`: which way it goes over comes from how it was pushed; the body turns about its feet, slowly first, then faster and faster, the limbs let go on the way; on its back, over the shoulder when struck from the side, on its face when struck from behind; SKRITCH rolls onto his back, legs in the air. Trunk and head settle on the ground by the points of the skin, whatever way it lies. New Fall clips for GORMAUL and FERROX (`tools/motion/*_fight.py`): flung back, windmilling, the reaching arm, hips, back and head striking in turn. Dust round the body when it strikes (`game/Fx/Fx.cs`, EventKind.Down). DEEPMAW falls as before. The rules (time on the ground, place) are untouched.
-- **Swallowing:** who hangs in DEEPMAW's jaws has a straight neck and legs together (`Mover.Swallow.cs`); `test/SwallowChecks.cs` no longer measures the distance to the mouth once less than 12 % of the prey is left: that is down the throat, shrunk.
-- **Checks:** new `test/FallChecks.cs` (three species, struck from ahead, from the side, from behind): 4.0 R and more long or broad, 1.48 R high at most, 9 % of the skin under the ground at most, trunk 0.52 R from where it stood at most, head away from the blow. `-- lie` prints the table. Joints while falling and getting up 10.5 degrees a step at most.
-- **Results (on join9 312c827d):** godot/test 739 passed 0 failed; same all passed (two runs), no new sums; DEEPMAW.csproj builds; net_test on fa505b8e (before this change) all passed, 773, takes 11 minutes now.
-- **For looking:** `:q` in a list entry of the fight demo: from three quarters; kaiju demo `--act=fall --knock=-3 --knockx=0`.
-- **Pictures:** docs/art/port/fight_falls_long.jpg (side and three quarters), docs/art/port/fight_falls_sides.jpg (struck from the side and from behind).
-- **Open:** GORMAUL gets up rather stiffly, like the topple in reverse. Not verified: net_test after this change, the real game window, phones.
-
 ## 2026-12-25 (16:52 UTC) Port, core lane (branch h33/pc): the eye among houses, and the sign that went out too early
 - **Asked for:** (1) in town the eye jumps when a house comes between it and the hero (play lane: 9 times in 4 minutes); it must never stand inside a house. (2) the sign "Islands" goes out before the island and the newcomer turns away.
 - **Eye, before and after, the same six matches of 3 minutes in the real program (R 2, 4, 4, 6, 8, 12 at the start, test player):** jumps of over 20 % in the distance within a second 25 > 2 (5.6 > 0.4 in four minutes); pictures with the eye inside a house 297 > 0; the hero's middle hidden by a wall 2.7 > 1.8 % of the time; steps of over 0.6 R from one picture to the next 0 > 1. "Inside" (House.Within): in a wall, under a rest of the roof, or walls left on three sides.
@@ -7018,6 +7000,7 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **Checks:** tools/port/towneye.sh and .py (about 5 minutes; also FAIL when the hero did not play), fightarm.sh, two in ModesTest ("at sea a sign stands over a meal", "the sign stays lit").
 - **Tests:** CoreTests 741, StoryTest 80, ModesTest 85, CityTest 45, SameTest 25 passed; ScaleTest "the two seas are made quickly" failed beside other tests and passes alone (330 to 346 ms, limit 400: little room left). rounds.sh OK. FightTests not run.
 - **Not verified:** by eye in motion; what the search for a way costs in a picture; story chapters with walls of their own (hospital, fort); Together.
+
 ## 2026-12-25 (14:18 UTC) Port, core lane (branch h33/pc): the death with signal 11 is the engine's mixing thread
 - **Cause, now proven:** the engine (4.8) gives every playing sound in space a new record of its buses in each step and frees the old one two pictures later, without asking whether the mixing thread is still copying it. All five deaths on record (R 0.3, 4,000 twice, 700,000 twice) are at the same addresses as a project of 30 lines without our game and without C# (tools/port/mixer). The sound lane had found the fault on 24 December (26d130ca) and written that it could not force it; what was missing: a mixer with much work (300 sounds) and a quick main loop. Ordinary, not spatial, sounds do not have the fault: they wait for the mixer.
 - **Why the guard did not help:** SoundView took the sound server's lock only when delta was under 12 ms. delta is what the engine wishes, not how fast pictures come: with --fixed-fps 60 it is always 16.7.
@@ -7071,6 +7054,7 @@ On h33/join9 66a5903c. New game/Ui/SignBoard.cs; Hud.DrawMarks and its own placi
 On h33/join9 242b6352. The panels need 940 x 530 units (comic look 980 x 536, more with a long list of goals or three rivals); in a window with less the whole HUD is drawn smaller (Hud.Fit) instead of one panel over the other, so "larger words" has no effect on the HUD where they do not fit (768x432, 960x540). Large numbers, names and the line under the clock are written smaller before they reach their edge. Subtitles stand over the coach's line, take the scale of the HUD, and are narrower beside a long list of goals.
 - Check (interface demo, 103, all PASS): every rectangle really painted by the ten panels, the coach and the subtitle, 140 pictures: both looks, five windows, two sizes of words, seven scenes (longest numbers, 6 goals, notice, frenzy, held, shoving, on foot, chapter, subtitle). It found more than was seen: goals on frenzy and coach, subtitle on goals and rivals, large sizes on the clock. The check of the signs passes as well.
 - Pictures: docs/art/port/ui_panels.jpg (first: before). Only game/Ui changed; the other suites were not run. NOT verified: on a real screen, whether the words at 768x432 are large enough for everybody.
+
 ## 2026-12-25 (14:40 to 15:00 UTC), port, nature lane (branch h33/nature): a small hero in a town street, web beside port; nothing added
 
 - **Goal (from the lead):** a clumsy hero of R 0.4 hardly grows in a town street; measure the web, and add small food only if the web grows there and the port does not.
@@ -7101,6 +7085,7 @@ On h33/join9 242b6352. The panels need 940 x 530 units (comic look 980 x 536, mo
 - **Files:** core/Body/Mover.Stand.cs (new), Mover.cs, Mover.Flesh.cs, Mover.Moods.cs, Outline.cs; game/Kaiju/KaijuDemo.cs (--small=); test/StandChecks.cs.
 - **Tests:** before the join: whole core 836 passed, 0 failed, after 3 fails in StepChecks ("a standing foot does not slide", stop) in which a scratching hand counted as a standing foot; the check leaves such a hand out now, as it already did for the long habits. Fight 1 FAILED, the old "rivals fight each other", 48 % (limit 42). After the join with h33/join9 30d4fa30 (Mover.cs: one line, both kept): whole core 844 passed, 0 failed; fight the same 1 FAILED (48 %). net_test not run (no rule changed but the shape for hits, see above).
 - **Not verified:** in the real program, on a real card, with the play camera.
+
 ## 2026-12-25 (h33/late): the same Earth from everywhere, islands with coasts of their own, no flakes, the planets against the web
 
 - **Goal (lead, after the play lane's film of version 9):** four parts; triangles not above before; pictures at R 20 000, 105 000, 1.05 and 4 million: `docs/art/port/bites_step4_shapes.jpg`.
@@ -7127,6 +7112,7 @@ On h33/join9 242b6352. The panels need 940 x 530 units (comic look 980 x 536, mo
 - **Tests:** godot/test 731 passed, 0 failed (2 new); scale all passed; programs.sh from R 60 000, 60 s: PASS.
 - **Not verified:** time of a picture on a real card (the islets cost more in each point now); medium and ultra; a guest who joins AFTER somebody left the Earth is told only that all is gone and would see a blue ball; net_test not run; a film (only pictures, some seconds apart).
 - **Seen, not touched:** when somebody stands on an islet of the later seas, the rules' ground is a smooth dome and the picture has ridges: feet may stand up to about a tenth of the islet's size too high or low.
+
 ## 2026-12-25, port, modes lane (branch h33/modes): rivals, accepted by the lead; joined with h33/join9 242b6352
 
 - **May be joined now**; the entry "DO NOT JOIN YET" above is settled. Sums of "same" stored anew (nothing moved).
@@ -7155,6 +7141,17 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 **Checks:** city 50 (5 new: fells, soon, slow enough, seen to fall, R 5 fells nothing), core 744, modes 82 (pace), net_houses all passed (one check failed at 2.9 % late pictures, mended by larger heap pieces: 0.4 %), net_giants 84 and perf 19 on a state a few steps earlier.
 **Pictures**, 12 over 5 s, before above, now below: `docs/art/port/city_25_fall_tower_r20.jpg`, `city_26_fall_block_r20.jpg`.
 
+## 2026-12-25, port, modes lane (branch h33/modes): the two failing pace checks on h33/join9 1ef9d5d2. NO rule changed
+
+- **A newcomer in one single run** (2.82 times at R 1,024 on f303e725, seed 12 at R 2,048 before): gone on 1ef9d5d2, not by me. The check gives 1.28; over 48 climbs no run without a rival takes over 1.5 times the web from R 32 on (e6fc3f62 had 1). f303e725 itself was not traced.
+- **Newcomer with a rival: still FAILS, 7 of 91 (limit 0.06 allows 5).** No rise: 48 climbs give 21 slow doublings here, 26 on e6fc3f62. By dozens of seeds 7 5 4 5 here, 5 8 7 6 there: the true rate lies at the limit, so twelve seeds pass or fail by chance. That it passed on 242b6352 was luck.
+- What holds these runs up: fighting at R 250 to 33,000. In the slow ones a rival is after the player 55 % of the time, the player after a fleeing one 16 %.
+- Tried and taken back, 48 climbs each (21 without): the sign leads up to the island itself instead of going out five sizes before, 20, and the player left the place without a meal as often (35 against 34 %), so what I had read out of the traces of seed 12 is not the cause; a breather above R 50 too, 21, and Normal 77 of 80 won; the same with a minute of peace, 19, and the last rival after 15.1 min. Letting go shortens each fight and brings another one.
+- New in `test/modes rivals`: how often the sign led to a place and the player left without a meal.
+- Tests: fight 102, scale 27, same 24 pass; modes 83 pass, 1 FAIL (above). Story, net_test, core not run, as no rule changed.
+
+- **After merging h33/join9 :** the 13 pace checks and SameTest 25 passed, the game builds. The eye in town, built from the half merged state (all of the game, only two test files open): 3 jumps in 18 minutes, 0 pictures inside a house, 9 steps over 0.6 R, eight of them the test player turning its own view. Story, Core and City tests not run again.
+
 ### Lead (2026-12-25, 14:10 to 16:54 UTC): joins for the version after 9
 **Goal:** the owner's 20 points (docs/FEEDBACK36.md) and what they left to us ("you can continue iterating freely"). Nothing was packaged, published or changed in the main game.
 **Joined into `port/next` = `h33/join9`** (what and why is in each lane's own entry): falls and hit reactions (f524f7fd); sound crash guard always on (a6e12721); things in the street as food (dad8dbff, 1f9a0e06); signs that make room (a033291a) and panels that do not overlap (5c243310); water that runs off (242b6352); meals (a77fc5bd, 30d4fa30) and getting up over an arm (30d4fa30); bushes for small heroes (4063a4d5, ce0e1130); FERROX's stamping run (37368940); lands and islands of the Earth from every distance (874d6333), late guests see them bitten (e3508394), a bite into a continent without jumps (05588305); rivals that let go (d38e09e2); standing one can see (9124184d); houses that fall with weight (2d8c64ca).
@@ -7170,6 +7167,57 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 **Open:** `modes`, a newcomer with a rival: 6 of 87 and 7 of 91 doublings took over twice the web's time, 0.06 are allowed (with the modes lane). At f303e725 a newcomer also needed 2.82 times the web in one run at R 1024; at 1ef9d5d2 that check passed, the cause is NOT known. Hard is won 22 of 40 (aim 60 to 70 %). GORMAUL's knuckles slide while he brakes. Falling parts can fill the picture (build lane). Eye behind houses (pc lane). Story balance (story lane).
 **Not verified:** all of it in motion, by ear, on a real graphics card, on two real computers; the frame cost and first use of the meals' shader (fight lane checks).
 - **After merging h33/join9 :** the 13 pace checks and SameTest 25 passed, the game builds. The eye in town, built from the half merged state (all of the game, only two test files open): 3 jumps in 18 minutes, 0 pictures inside a house, 9 steps over 0.6 R, eight of them the test player turning its own view. Story, Core and City tests not run again.
+
+## 2026-12-25 (17:20 to 19:00 UTC), port, nature lane (branch h33/nature): trees and meadows as a buyer sees them
+
+- **Goal (from the lead):** play camera at five sizes in park, garden street, wood edge and isles, the worst three mended, free work looked at first, the tree maker parted into a general half (docs/TOOLKIT.md), trees that fall and break believably.
+- **Worst three found:** (1) crowns: leaves half a metre long, every tree the same ball on a pole, neon light; (2) ground: the park's lawn mustard yellow, meadow and islets smooth plastic where the blades end; (3) falling trees tipped over like boards, whole.
+- **Free work:** EZ-Tree (MIT, read as npm package 1.1.0, its own LICENSE file says MIT): its idea of branching taken, no code or picture; entered in godot/LICENSES.md. Its trees have thousands of triangles, ours 338. The leaves stay the CC0 ones of ambientCG.
+- **Trees:** `core/Make/Plant.cs` (new, no engine, knows nothing of DEEPMAW): `Plant.Tree(Numbers, detail)`, Numbers = seed, age, stem, fork, limbs, reach, rise and so on; bush, fir, palm, stump. `PlantMeshes.cs` only turns them into meshes. Limbs carry the clumps of leaves; every clump has a number, and `plant.gdshader` pushes each in or out by the tree's own dice (one in eleven is dead), so one mesh gives many outlines. `tools/port/leaves.py`: leaves about 8 and 4 cm on a grown tree, half of before. `bough.py`: 18 twigs a side, not 10.
+- **Falling:** the stem breaks 0.35 to 0.6 m above the ground, ends in pale splinters, turns about the break, the crown is pressed flat where it would sink into the ground; a stump stays to the end of the match (at most 600). Shown only: rules, food and the net are as before. Bushes go over with their roots.
+- **Ground** (`shaders/city/ground.gdshader`, city's file; `shaders/scale/isle.gdshaderinc`, isles'): park lawn in the colour of the garden lawns, turf in lush and dry patches with tufts, flowers go on as dust in the same patches where the blades end; islets have turf within 420 m.
+- **Triangles, near / far / speck:** fir 202 / 60 / 26, oak 338 / 104 / 24 (338 / 104), birch 180 / 68 / 20 (184 / 68), bush 144 / 56 / 14 (146 / 56).
+- **Cost on this machine, old build / new, one run each:** plants in the street 0.337 / 0.319 ms, houses 0.379 / 0.455 ms, where people and cars, not touched, read 2.244 / 2.694 as well: no difference that can be told from noise. **The 0.14 ms asked for is not met here, nor was it before;** docs/PORT_BUDGET.md has 0.311 for the street.
+- **Programs:** `programs.sh --seconds=30`, old and new build the same: PASS, 0 of 87 pictures waited. Run before the finer boughs and the islets' turf (no new material).
+- **Tests:** core 847 passed, 0 failed, with 3 new checks (MakePlantChecks: same twice, triangles, heights, 40 seeds, 1.8 ms a tree), run before the islets' turf and the last merge.
+- **Not done:** firs are only a little better, their boughs still close to solid shapes from afar; no pictures at dusk, in rain, snow or storm with the new trees; recipe form not agreed with the city lane (asked, no answer yet), so `Numbers` is a plain record that can be swapped. Falls seen in the test scene (`PlantsDemo`) from 26 m and in one run at R 3, not at R 20.
+- **Not verified:** a real graphics card (ground.gdshader asks for about five more noise values a point), phones or Low, two PCs, by hand.
+- **Pictures:** docs/art/port/trees_meadow.jpg, docs/art/port/park_isle.jpg (left before, right after).
+- **Measured again on h33/join9 with the houses that really fall (1ef9d5d2):** tools/port/towneye.sh 3 jumps in 18 minutes, 0 pictures inside a house; four more matches begun at R 20 and 40 (up to R 178, 8 minutes): 0 jumps, 0 inside, hidden 0.2 % of the time. Result of fightarm.sh there: 3 of 3 passed. Whether falling parts fly through the picture was not looked at.
+- **Correction to the line above:** the fight at R 17 FAILED there (12 % nearer and farther in a second): the player whirled round beside a house and the eye slid along its wall. EyeLog now logs that slide (column slid) and fightarm.py leaves such stretches aside as it does walls, printing their number: R 17 4 % nearer, 9 % farther, beside houses 12 %; R 100 4 and 7 %; R 700,000 5 and 11 %. All 3 pass. The camera itself was not changed for this.
+
+**Second step, R 100:** the first try was no better there: the clouds of a blow had the same size (about 7 m) for every body. On the web one cloud is about a third as high as the body. Now too (`FxTower.cs`, Gust), at most seven a second. Pictures: `city_27_fall_r100.jpg` (before above, now below, from behind as in play), `city_28_fall_web.jpg` (the web: a block and a tower at R 20, a tower at R 100, other houses than ours).
+**Checks after it:** net_giants 84, fight 101 passed and 1 failed (company 52 %, as before), story 78 passed and 1 failed: "the police matter", 90 % Normal and 88 % Hard, asked are 3 points between them. Played 120 times each before all this (f778276b) and now: Normal 97 and 97 / 98 and 97 %, Hard 75 and 87 / 76 and 88 % (skill 0.3 and 0.9): the same, so the check hangs on single matches.
+**Not verified:** the cost on a real card (up to 36 more pieces and more dust; the picture's frame time was not measured), Low and Medium by eye, rain and night, play, sound, a small house alone at R 20 looked at in a sheet, other species; perf not run again after the last changes to the rules. While two programs ran, the game was killed for memory several times on this machine (10 to 11 GB alone, as before).
+**Joined** with the newest h33/join9: city 50, net_houses 60, perf 18 passed; nothing else run on the joined state.
+
+## 2026-12-25 Port, FIGHT lane, part 15: the programs and the cost of the swallowing shader (branch h33/fight, on the join 30d4fa30)
+
+- **Goal (lead session):** every new variant (shadow body, cut at the lips, swelling, for skin, fur and plain) is compiled in loading, none on first use, first meal of each species, all levels; frame cost before and after; mend what is missing.
+- **Changed:** `godot/game/Look/ProgramsDemo.cs`: `tools/port/programs.sh --meals` lets each species eat another one before the camera right after loading (six meals), then the match goes on. `shaders/kaiju_swallow.gdshaderinc`, `kaiju_plain.gdshader`, `kaiju_shade.gdshader`: shadow, eyes and mouth have only the cut, not the swelling, so the shadow needs no normals.
+- **Programs** (`--meals --r=4 --seconds=50`, each level): low, medium, high, ultra RESULT PASS, 0 of 258 pictures waited (mesh, surface, draw 0). The cut was on in 27 drawn monsters, the swelling in 42, all six meals to 99 %. Cut and swelling are uniforms, no variants. Control in a copy, shadow shader first set at the first meal: RESULT FAIL, 8 surface programs in the middle of it, so the tool sees such a gap. Nothing had to be mended in the loading.
+- **In the background** (nobody waits, the tool does not count them): 37 on high and 28 on low, against 36 and 27 before this shader. The one more is built 0.3 s after the start, before any meal. Loading builds 443 surface programs instead of 440 on high.
+- **Cost** (88542d84 against 029bb85a with the lean shaders, software renderer, so only old against new counts): twelve monsters alone in the picture, four runs each, 208 ms before, 204 ms after, single runs from 189 to 215 ms: no difference that can be measured, the noise is about 6 %. Fight, medium, 1280x720, processor, three runs each: 10.3, 10.0, 8.4 ms before, 9.6, 9.8, 10.4 ms after, also within the noise (a picture strip ran beside the last pair). Draw calls 306 and 306, shadow triangles the same, memory the same.
+- **Not verified:** a real graphics card; story and online loading were not run with --meals; meals only at R 4 in Free Play.
+- **Commit:** the one of this entry.
+
+## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 1: the library (docs/TOOLKIT.md)
+
+- Goal (from the lead): makers and materials that know nothing of this game; from one recipe a picture at three levels, a collision shape, weight, hardness, what burns, floats, is eaten, joints and break lines; tests without the game.
+- Looked at first (licence files read): Infinigen (BSD 3-Clause; Python in Blender, seconds to minutes a thing: not for play), BOSL2 (BSD 2), three.js, ez-tree, fogleman/sdf (MIT), geometry3Sharp (Boost), ShapeAssembly (NOT free: no commercial use). **No code taken.** Taken as published ideas: parts that hang on one another (ShapeAssembly, the paper), rings that do not twist along a path (Wang, Juettler, Zheng, Liu 2008), fewer points on a line (Douglas, Peucker 1973).
+- `godot/core/Make` (namespace Make, README there): `V`, `Pose`; `Stuff` (20 materials); `Mesh`; shapes Box, Turned, Pipe, Shell, Leaves; `Thing`, `Part`, `Joint`, `Bench`, `Recipes`; `Street.cs` with 33 recipes. From the rest of core only `MathF` is used.
+- Measured (this machine, Release): recipe to three meshes 0.7 ms on average, 8 ms at most (the market stall); goal 50. About 1200, 560 and 230 triangles.
+- Tests: `godot/test/make` all passed: closed shapes that look outward, volumes, weights beside 16 real things (ranges from memory, not from sources), breaking, the same on every thread, no sine of the system. Not verified: the same on another processor (as core/MathF: only + - * / and square root).
+- Not in the game yet: that is part 2.
+
+## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
+
+- Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
+- The core lane's 96250513 (in h33/join9) mends (2). On f303e725 with that Lead.cs seed 9 takes 2.2 times instead of 2.8; in 36 seeds 2 runs over 1.5 times instead of 1, so it is no cure there. Letting Find see what lies within 5 R at sea, for (1), changed nothing on top of it (still 2.2) and is not in.
+- Now (h33/join9 a8febd85): 48 climbs, no run without a rival over 1.5 times from R 32 on. What of the world changed that between the two states was not isolated.
+- Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
+- Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
+- Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
 
 ## 2026-12-25 (17:21 to 18:20 UTC) Port, movement lane (branch h33/anim): stopping without dragging a foot, FERROX's walk (part 1 of the joins between acts)
 - **Asked (lead, on 496cb9d5; the owner: "far better movement and animations across all monsters"):** first what was open: GORMAUL's knuckles slide 0.03 to 0.11 R while he brakes; FERROX has no foot down 31 % of the walk at R 4 and slides 0.022 in a run at R 8 to 10.
@@ -7199,3 +7247,112 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - **Files:** core/Motion/Fade.cs (new), core/Body/Mover.cs, Mover.Acts.cs, test/JoinChecks.cs (new, 26 cases), BodyChecks.cs ("the same foot twice" counts from 1 s on instead of 0.5: the first second may hold a step that catches the body).
 - **Tests:** PART2_RESULT
 - **Not verified:** wading and the turn on the spot were measured, their strips not compared; a real card. Open: giants in a sharp turn and after a leap still drag a foot, up to 0.8 R; SKRITCH small in a turn on the spot 0.58.
+## 2026-12-25 (18:20 UTC) Port, lead: joins after 16:54, state of version 10
+- **Goal:** something for the owner to test at the end of this 5-hour window; TOOLKIT.md: things from recipes for later games.
+- **Joined:** 04113e22 (camera among houses, giants' dust, story tool), 496cb9d5 (docs/TOOLKIT.md), 17d85915, then fight 07494c38 (nothing compiled at the first meal), city ce3ce8da (core/Make, recipes, not in the game yet), speed 554c1345 and 4e80f57d (falling houses), play 098deb75 (mouse player without a window), anim ae75e926 (feet of a stop; FERROX walks lower). Not joined: speed 9d4f9d85 (leaves out what is not seen; waits for pictures of the edge and of shadows).
+- **Changed by me:** namespace Make > Making (it hid a helper of godot/test, which then did not build while the check still ran the old program; only the build error in the full output showed it); two switches in ChaseCamera.cs, DM_STEEP and DM_RISE, for a test of the play lane (without them nothing changes); same/sums.txt for two matches after anim; first line of the README in the package.
+- **Tests:** long tests on 04113e22: fight 102, story 79, modes 86, scale 27, net_test 782, perf 18, 0 failed. Quick check on 1dcb3632: core 862, city 50, sound 12, same 24, loose pass.
+- **Open:** modes says "a newcomer with a rival" lies on its limit (7 of 91 here), a coin toss at 12 seeds, not a rise; the check is to count more seeds. Play: at R 8 in high streets the eye swings steeply over the houses, up to 250 degrees a second; not fixed. My own comparison of flatter settings proves nothing (the test player hardly turned, or stood). Programs built in loading, High: version 9 672, now 679.
+- **Not verified:** a real graphics card, by ear, two real computers.
+
+- **Addition to the entry of the nature lane above (trees and meadows), 18:55 UTC:** the city lane's recipes came in with the last merge, so the plant maker now follows their form (core/Make/README.md): namespace Making, their `V`, nothing of the game in it. `Plant.AddRecipes()` adds "oak" and "birch" to `Recipes`: made of a stem, limbs and clumps held by joints; an oak weighs 516 kg in 25 parts, burns, floats, holds 50 N and breaks under a great blow (new check). The game still draws `Plant.Tree` (leaf cards for its shader), not `Thing.Draw`; bush, fir and palm are no recipes yet; the fall in the game does not use `Thing.Break`. Checks: MakePlant 4 passed, godot/test/make all passed; the test scene before and after the change: 1 of 720,000 points differs. Core as a whole, city and `programs.sh` were not run again after the last merge.
+## 2026-12-25 Port: light and overall look (h33/ultra, on h33/join9 496cb9d5), part 1: the first two of five faults
+
+- **Judged** (ten views from the play camera at High, 1600x900; Ultra only R 0.4, the rest not taken): 1 flat light on the town, street canyons as bright as roofs; 2 vehicles before the lens as a screen of dots; 3 rain grey and dry; 4 washed distance and weak contrast from R 20; 5 cracks and bricks that repeat (partly other lanes).
+- **Looked for what others have:** nothing free and ready for the shade of a whole town; Intel's ASSAO and XeGTAO (both MIT by their pages, code not taken) see only what is on the screen. The moving grain is common practice; formula by J. Jimenez, 2014. No code borrowed.
+- **Mend 2, 15f0be17:** `shaders/look/grain.gdshaderinc`: the grain by which things thin out moves on in every picture where FSR 2 gathers pictures (`look_grain`, set in `Look/Quality.cs`); used by street/lens, kaiju_lens, kaiju_fur, plants/plant (one line in nature's file). Dots gone on High; Low keeps them, there they would flicker. `--stillgrain` for comparing. Between two pictures of a still scene the vehicles change by 1.0 of 255 on average (0.6 before). docs/art/port/look_grain.jpg
+- **Mend 1, a3f89894:** `core/Tools/SkyShareMap.cs` (general: boxes and heights), `game/Look/SkyShare.cs`, `shaders/look/sky_share.gdshaderinc`: a map of 256 x 256 heights, blurred over some 20 and 90 m, takes light of the sky from ground, houses, ruins, cars, people and street things; made anew when houses have fallen. Not on the hero, who must stay readable. `--sky=0` switches it off. docs/art/port/look_sky_share.jpg
+- **Cost** (speed test, street R 3, software card, twice each, ms a picture on the card, without and with): Low 341, 337 and 339, 339; High 878, 860 and 851, 842. No difference beyond the noise. Without means: the early way out of the same shader, not the shader of yesterday.
+- `--settle=N`: a single picture waits N pictures first, as FSR 2 needs; pictures without it show more dots and noise than a player sees.
+- **Tests:** core 849 passed (5 new); all 85 shaders compile; programs.sh duel R 8, 14 s: PASS, 0 of 42 waited; wobble.sh 300: PASS.
+- **Not verified:** a real card; Medium and Ultra by eye; the grain on things that move fast; the map while houses fall, by eye; towns of far islands do not have it; the other parts of all.sh.
+### City lane, part 39 (2026-12-25): what falls no longer hides the hero
+Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the picture; parts near the eye should fade, in the picture only.
+**Now** (`shaders/street/lens.gdshaderinc`, beside_monster and before_falling, beside the older before_monster): of a falling part or slab that lies before the hero a sixth stays, in fine grain, so that one still sees it fall; what is nearer to the lens than a third of the way goes altogether; dust before the hero is a veil. What falls has a drawing program of its own (`ruin_fall.gdshader`, both from `ruin.gdshaderinc`), so that standing ruins cost no more; it is drawn once in loading. Shadows stay. The camera was not touched, nothing is needed from it.
+**Measured** (that film, 24 pictures over 5 s, falling parts painted in one colour with `--mask=1`; `--nofade=1` is before): before 47, 47 and 36 % of the picture in three pictures running, 0.6 s; now 21 % at most. Counted with everything half transparent and its glow: 55 % before, 38 and 35 % in two pictures now.
+**Two mistakes on the way:** cut away at the start of the shader, the points beside it got invalid colours and all falling parts shone white: a discard belongs at the end where pictures and slopes are read; and the first setting hid the tower itself.
+**Pictures:** `city_25_fall_tower_r20.jpg` (made anew, before above), `city_29_fall_covers.jpg` (what falling parts cover, before above).
+**Checks on the joined state:** net 782, net_giants 84, fight 102, story 79 passed. perf 17 passed, 1 failed: "free R 0.4: no step stalls the picture" 13.6 ms (asked 12). Run three times each, longest step at R 0.4: before my work of today (f778276b) 8.3, 5.6, 16.7 ms, now 25.1, 16.8, 10.8; at R 8 13.5, 9.7, 9.5 and 12.6, 23.7, 9.0. The long steps lie in Crowd in the first 6 seconds with no event, not in the street or the houses; most likely the compiler at work after the start, not proven. The other lanes' joins lie between the two as well.
+**A bad push:** 9e247364 held conflict marks in `HouseView.cs`, the game did not build for about 15 minutes, until c0d038c6. The merge was committed in one go without looking at the build. A block at R 20 was filmed after the mending: as it should be.
+**Not verified:** a real card, frame time, the other sizes and species with the thinning (only the tower at R 20 was measured), a player's own camera in motion, night and rain.
+### Effects lane, step 25 (2026-12-25): blasts have an order and a size, cars burn in the heat ray
+**Goal (lead):** explosions, fire, ray and army as a buyer sees them: films of 12 pictures through the camera of play beside the web version, the worst five ranked, 20 minutes on free work, then mend the largest first.
+**Films.** New `--scene=strip --what=car|house|hero|tank|heli|street|atomic` (`game/Fx/FxGame.cs`): the victim is put there by hand, the rest is the game's. Filmed in the port: tank R 2, 20 (day, night), 100; street, hero, house, heli, atomic R 20; car R 9. Web (`tools/dev/fxshot.js`): ray into tanks R 2, 20 (day, night), 100; ray, helicopter, shell into a house, tank fire, atomic R 20; a fuel tank R 2, 20 (day, night).
+**The worst five, before:** 1. a blast had one size: at R 20 a tank that goes up was a spark, shells on the hero were hardly seen. 2. Cars in the ray did nothing at all (web: they blow up). 3. The ray left no fire, only cyan flames, and its smoke grew into one brown egg. 4. The ball of fire was gone after half a second (web: yellow to 0.6 s, orange to 0.9 s, black at 1.2 s). 5. The lamp of a blast bleached its own smoke to cream. The atomic blast is NOT among them: it is better than the web's.
+**Mended** (`game/Fx/Fx.cs` Boom, RayAt; `ArmyView.cs`):
+- Order: flash, ball (a dome of puffs that glows from within and cools to soot), smoke that leaves in small dark pieces for some seconds, sparks, burning pieces, embers that sink last, dust, a burn that stays 240 s (was 60). A thin shock ring was tried and thrown out: it looked like a cartoon.
+- Size goes with the one who makes the blast or is hit (`Grown`: 1 up to R 6, 2.3 at R 20, at most 7). Picture only, the rules know nothing of it.
+- The lamp of a blast lights street and houses but not the smoke (light mask, own layer 17). No new lamp.
+- Ray: orange fire where it hits, only its heart has the colour of the ray; smaller smoke; 30 % of the fires it leaves burn in its colour, before all.
+- Many blasts at once share their puffs.
+- **Other lane's file:** `core/Street/Wrecks.cs` (Scorched): a car in the ray goes up after 0.10 to 0.22 s, once, throws its neighbours, burns on as a wreck. Nobody gains mass by it (web: a quarter of the car's).
+**Free work, two searches, summaries only read, nothing taken:** the CC0 flipbooks we already use are the best match; the others found are drawn in a cartoon style or did not show a licence in the summary.
+**Cost:** time of all effects on this machine without a graphics card, average of 12 pictures: tank R 2 0.30 before, 0.28 after; tank R 20 0.38 and 0.35; street R 20 0.28 and 0.54 with other programs running beside it. **So the limit of 0.10 ms is not shown to hold, neither before nor after, and the longest single time was not measured.** Smoke over the picture in the street film: 1.44 layers at most before, 3.68 after; the aim is 2.8, it is above that for about 2 s while the ray burns through the cars.
+**Tests:** all.sh same 24, net_fights 80, city 50, fight 103, story 79 passed, 0 failed (after them only numbers of puffs in Fx.cs changed; the game builds, 0 errors). core, modes, scale, perf, net_giants, net_houses not run. New check in `test/fight -- army`: 23 bursts of 23 cars in 12 s, none beside the ray, none without it.
+**Open:** online a guest does not see the car's blast: EventKind.Boom is not in FightNet.IsMoment (online lane). In the film of the falling helicopter the hero hides most of the fall. The ray on a rival, and R 2 and R 100 for car, house, hero, heli and atomic, were not filmed.
+**Not verified:** motion, a real graphics card, the option against flashing by eye (flash and lamp go through Calm, the glow of the cloud does not), whole test set.
+**Pictures**, above before, below now: `docs/art/port/fx_step25_blast_order.jpg` (R 2), `fx_step25_ray_cars.jpg` (R 20), `fx_step25_sizes.jpg` (R 20; third row: shells on the hero).
+
+### Part 2: rain and washed days (faults 3 and 4)
+- `Look/Tones.cs`: rain by day is brighter (exposure; middle of the picture 0.27 to 0.32 of 1), a storm stays as dark as it was. `Look/Look.cs`: contrast of a clear day 1.05 to 1.14; night and rain unchanged, there more only swallowed the dark. Tried and dropped: 1.19 for all (the shaded street at R 2 went black, rain got darker). docs/art/port/look_day_rain.jpg (left before, right after)
+- Cost: none, only values. programs.sh not run again for this, no shader changed. In the shade at R 2 now 3.5 % of the picture is below 0.05 (0.2 before).
+- **Open:** wet asphalt close to the lens still looks dry in rain; fault 5 (cracks and bricks that repeat) not begun; at R 20 the town's shade is still weak; Ultra and Medium by eye.
+
+## 2026-12-25 (18:40 to 19:20 UTC), port, nature lane (branch h33/nature): crowns, firs and meadow against photographs
+
+- **Goal (from the lead, who had seen the sheets):** (1) crowns look drawn: two flat greens with a hard border; (2) firs near and far; (3) the meadow is one even yellow-green with the same tuft everywhere. Same triangles, no new programs; the new noise of ground.gdshader measured on Low or left out there.
+- **Measured against** three panoramas of Poly Haven (CC0: charolettenbrunn_park, bismarckturm_hillside, ballawley_park; one cut is shown in the sheet, none is in the game). They show beech, lime, birch and spruce, no oak; Wikimedia and Openverse turned the search away (too many requests) and were not asked again. Light (0 to 1), hue in degrees, saturation, by eye-chosen cuts:
+
+| | light 25 / 50 / 75 % | hue | saturation |
+|---|---|---|---|
+| photo, crowns at noon | 0.17-0.20 / 0.21-0.27 / 0.28-0.34 | 94-113 | 0.28-0.37 |
+| ours before, two crowns | 0.10-0.12 / 0.13-0.31 / 0.23-0.45 | 82-88 | 0.76-0.83 |
+| ours now | 0.11-0.27 / 0.17-0.37 / 0.29-0.45 | 84-92 | 0.50-0.53 |
+| photo, meadow / lawn | 0.29 / 0.32 / 0.35; 0.30 / 0.42 / 0.46 | 109 / 70 | 0.41 / 0.41 |
+| ours before | 0.34 / 0.37 / 0.42; 0.42 / 0.46 / 0.48 | 72 / 66 | 0.67 / 0.76 |
+| ours now | 0.27 / 0.32 / 0.36; 0.41 / 0.44 / 0.46 | 88 / 75 | 0.53 / 0.58 |
+
+  Still a stronger green than the photographs, on purpose about halfway: the town beside it is painted stronger as well.
+- **Crowns** (`shaders/plants/plant.gdshader`, `core/Make/Plant.cs`): normals of a round clump instead of the flat card, turned a little to the sky; leaves darker towards the inside of the crown (baked in the corners); light through the leaves, yellower than what is thrown back; the shadow is cast from further in, so cards no longer cut hard edges into each other; every leaf its own tone (blue of `leaves.png`, from `tools/port/leaves.py` and `bough.py`).
+- **Firs:** 191 narrow boughs of one triangle each in 15 tiers instead of about 60 broad ones; far 47. Triangles as before: 202 / 60 / 26.
+- **Meadow** (`grass.gdshader`, `ground.gdshader`): five kinds of tuft in patches of 3 m from the same seven blades (tall with pale heads, low and broad, tussock, thin, plain), blades and ground share the same lush and dry patches.
+- **Low:** the five noise values are left out there (`if (road < 1)` in `turf`), so Low has the ground's old cost. The blades ask for two noise values a corner on every level (21 corners a tuft, 5,000 tufts on Low); what that costs a card was not measured.
+- **Tests on this state:** core 866 passed, 0 failed (MakePlant 4 of them); `programs.sh --seconds=30` PASS, 0 of 87 pictures waited; it lists 24 variants built in the background after loading, 23 before this round (which one is new was not looked into). City, fight, story and net not run: no rule was touched.
+- **Not verified:** a real graphics card, storm, rain and snow with the new leaves, the isles again after this change, by hand.
+- **Picture:** docs/art/port/crowns_meadow2.jpg: left before, right after (third row right: a first setting, a little greyer than now); below: against the low sun at 17:18, and the photograph.
+## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
+
+- Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
+- The core lane's 96250513 (in h33/join9) mends (2). On f303e725 with that Lead.cs seed 9 takes 2.2 times instead of 2.8; in 36 seeds 2 runs over 1.5 times instead of 1, so it is no cure there. Letting Find see what lies within 5 R at sea, for (1), changed nothing on top of it (still 2.2) and is not in.
+- Now (h33/join9 a8febd85): 48 climbs, no run without a rival over 1.5 times from R 32 on. What of the world changed that between the two states was not isolated.
+- Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
+- Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
+- Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
+
+## 2026-12-25 (19:30 UTC) Port, lead: version 10 sent, what is joined for version 11, no more polish of the old story
+- **Version 10** = caa5791c, sent to the owner at 19:15 UTC for Windows and Mac. Checks on it: 6 of 6 starts of the title, 12 free, 3 survival, 3 story starts, all 13 chapters load with 0 errors; fight 102, story 79, modes 86, scale 27, net_test 782, web pages 16, 0 failed. Self-test of the package and perf were still running when this was written.
+- **Owner:** the story need not be perfected now, it will be rebuilt later (docs/ROADMAP.md). The story lane was told to stop balancing.
+- **Joined for version 11 (build and quick check follow):** speed 9d4f9d85, ac34b2a4 (what nobody sees is left out; proof by --checkmay); nature 79e4146d and f46365ea (trees, lawn, firs, meadow); ultra 15f0be17, a3f89894 and the day and rain values; build c0d038c6 (falling parts thin out before the hero); fx b4cf5377 (blasts, cars burn in the ray: a rule change in core/Street/Wrecks.cs); modes.
+- **Merged by hand:** city/ruin.gdshader: build moved its text to ruin.gdshaderinc, ultra's two lines for the share of the sky went there.
+- **Worst open fault:** the camera among houses. Play lane, 10 matches of a minute, R 4 and 8: a house stands between eye and hero for longer than 1 s ten times, longer than 2 s four times (tools/port/camtown.sh, state fe5eb465); fastest tilt 250 degrees a second. Flatter or slower settings only trade one for the other. The core lane (h33/pc) now builds see-through houses instead of moving the eye.
+
+### Modes lane: the check "a newcomer, runs with a rival" counts 48 matches (lead's decision A). NO rule of the game changed
+- Goal: a check that does not pass or fail by chance. `godot/test/modes/Pace.cs`: the newcomer plays 48 seeds instead of 12, on all cores; the share of slow doublings and the longest hold are taken from all 48. The other checks beside it still use the first 12 seeds, as before.
+- Limit: 0.06 -> 0.08 of the contested doublings, so 29 of about 368. From the binomial: at a true rate of 6.3 % it passes 91 of 100 times, a rise by half (9.5 %) fails 83 of 100, a doubling 99.7. With 48 seeds both cannot be made sure at once. The binomial takes the doublings as independent; those of one match are not quite.
+- Measured on h33/join9 caa5791c merged: 25 of 368 (6.8 %), longest hold below R 50 37 s. The old limit would have FAILED it (22 allowed). Earlier states: 22 to 26 slow in 48 climbs.
+- Cost: the 48 matches alone take 5.5 minutes on 4 cores (they ran on all 4 before too), the whole modes suite now 9.3 minutes.
+- Tests: modes 86 pass, 0 fail. Nothing else was run on this merge (fight, same, scale, story, core, net_test, pictures: not verified).
+- Open: the GOOD player has 9 of 65 such slow doublings (14 %; 8 of 58 on the merge before). The comment in the check says 5 of 192; no limit guards that number, and the cause was not looked for.
+**Asked by the lead for version 10 (cut 18:10, read 18:50, so too late), on 51740dc8:** city 50 passed, loose PASS. `programs.sh --r=20 --seconds=60`: stopped by its own limit of 25 minutes before its RESULT line; up to 30 s of the match (R 20 to 37, 122 houses down) nothing of mesh, surface or draw was built in play, only specializations, which no picture waits for by the engine's design; one program more than the tour was built at the end of loading. The other sizes and levels: not run.
+
+## 2026-12-25 (19:45 UTC) Port, lead: checks after version 10, a maker for Survival
+- Version 10 after it was sent: self-test of the package PASS; perf 17 of 18: "free R 0.4: no step stalls the picture", 12.9 ms (asked 12), while a merge ran beside it. The same check alone on cd89dd6e, twice: 10.2 and 10.4 ms, PASS. The long steps are the crowd's and the small animals' first ones (0.0 to 0.3 s).
+- port/next = cd89dd6e: core 871, city 50, sound 12, same 24, loose pass. Long tests not yet run on it.
+- The owner asked how hard typed things in Survival would be: plan in docs/TOOLKIT.md, nothing built.
+
+## 2026-12-25 (19:55 UTC) Port, lead: docs/THINGS.md, the plan for things by name
+- **Goal (owner):** an innovative way to make detailed 3D things in play at once, with hardly any AI while playing; partly for DEEPMAW, later for an engine of our own.
+- **Read:** gamedeveloper.com and kotaku.com (Liz England on the library of Scribblenauts, read); Articraft, arXiv 2605.15187 (first third read, the rest as a summary: a program per thing written by a model, 10,018 of 10,909 kept, about $1.1 each, checks of parts and joints); 3DCodeBench, arXiv 2606.01057 (likewise: errors handed back 0.702 > 0.974, self-critique by pictures only +0.003 to +0.009). Searched without a find: a game with makers at run time and adjectives by role. That proves nothing.
+- **Decided:** makers written beforehand, run in the game; parts with roles; adjectives as tools; detail from construction; a table of exceptions from the first day; a workshop with hard checks and a blind judge. Shared out to words (story), matter and shape (city), living things (sea), workshop (build), play (modes).
+- Nothing built yet beyond core/Make (33 street things, 0.7 ms mean for three meshes).
+- Read after that: RFW-A, arXiv 2610.40333 (first third in full, the rest as a summary; licence of code and data not stated, nothing taken) and InfiniDream, 2610.26853. The workshop half of our plan is published work; what is left as ours is written in docs/THINGS.md.

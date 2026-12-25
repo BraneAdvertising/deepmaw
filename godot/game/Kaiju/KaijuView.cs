@@ -60,7 +60,7 @@ public partial class KaijuView : Node3D
     /// <summary>For demos without a match: it stands on this island.</summary>
     public KaijuView(Monster monster, Island isle) { m = monster; ground = new WorldGround(isle); }
     /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
-    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public readonly Dictionary<string, ShaderMaterial> Plain = new(); public bool Own; public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks, Down; public Vector2 Water, Space; public float Lit; }
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public readonly Dictionary<string, ShaderMaterial> Plain = new(); public bool Own; public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public float[] Sent; public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks, Down; public Vector2 Water, Space; public float Lit; }
     public override void _Ready()
     {
         if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
@@ -71,7 +71,7 @@ public partial class KaijuView : Node3D
     {
         var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Hides, b.Plain); b.Node.Visible = false; AddChild(b.Node); Fx.Body(b.Node); /* burnt ground is not painted on it */
         for (int k = 0; k < Mover.ShapeNames.Length; k++) foreach (var n in b.Pack.Pictures) { int i = n.FindBlendShapeByName(Mover.ShapeNames[k]); if (i >= 0) b.Faces.Add((k, n, i)); }
-        foreach (var p in b.Pack.Parts) if (p.EndsWith("_broken")) b.Plates.Add(p[..^7]); return b;
+        foreach (var p in b.Pack.Parts) if (p.EndsWith("_broken")) b.Plates.Add(p[..^7]); b.Sent = new float[b.Faces.Count]; for (int i = 0; i < b.Sent.Length; i++) b.Sent[i] = b.Faces[i].Item2.GetBlendShapeValue(b.Faces[i].Item3); return b;
     }
     public override void _EnterTree() => live.Add(this);
     public override void _ExitTree() => live.Remove(this);
@@ -107,14 +107,19 @@ public partial class KaijuView : Node3D
     Vector3 placed; float owed, lastX, lastY, lastZ, seen; int skipped, posed = -1; public static bool Saving = Main.Arg("everypose") == null; /// <summary>For measuring: how many poses were worked out.</summary>
     public static long Posed;
     /// <summary>A new pose every so many pictures: 2 from a tenth of the picture's height down, 4 from a twentieth.</summary>
-    int Every() => seen < 20 || Fighter is { } f && (f.Attack != Attack.None || f.Holder >= 0 || f.Down > 0 || f.Stun > 0 || f.SweepT >= 0 || f.RayTime > 0 || f.Flying) || m.Air ? 1 : seen < 40 ? 2 : 4;
+    /* Behind the lens, with its shadow: four at a time too; a turn of the camera finds a pose a fifteenth of a second old. What it does is decided by the rules, sounds and dust of its steps come from there. */
+    static readonly Herd.Eye view = new(); static ulong viewed; bool Off()
+    {
+        if (viewed != Engine.GetProcessFrames()) { viewed = Engine.GetProcessFrames(); if (GetViewport().GetCamera3D() is { } cam) view.Look(cam, 1e6f); else return false; } return view.Out(placed + Vector3.Up * m.R, 4 * m.R);
+    }
+    int Every() => (seen < 20 && !Off()) || Fighter is { } f && (f.Attack != Attack.None || f.Holder >= 0 || f.Down > 0 || f.Stun > 0 || f.SweepT >= 0 || f.RayTime > 0 || f.Flying) || m.Air ? 1 : seen < 40 && !Off() ? 2 : 4;
     /// <summary>Where the light on DEEPMAW's stalk hangs (after Draw); null for the others.</summary>
     public Vector3? Lure() { if (shown < 0 || m.Species != Species.Deepmaw) return null; var b = bodies[shown]; if (b.Tip == -2) b.Tip = b.Bones.FindBone("x_lure_3"); return b.Tip < 0 ? null : b.Bones.GlobalTransform * b.Bones.GetBoneGlobalPose(b.Tip).Origin; }
     /// <summary>Face, broken plates, glow and how finely it is drawn. Writes only what has changed.</summary>
     void Dress(Body b, Mover mv)
     {
         if (GetViewport().GetCamera3D() is Camera3D eye) { float far = eye.GlobalPosition.DistanceTo(GlobalPosition) / Scale.X * Mathf.Tan(Mathf.DegToRad(eye.Fov) / 2) * 1.75f; int want = far < (m.IsPlayer ? 17 : 8) * (1 - (level > 0 ? 0.15f : 0)) ? 0 : far < 70 * (1 - (level > 1 ? 0.15f : 0)) ? 1 : 2; if (want != level) level = want; seen = far; bool own = eye is ChaseCamera c && c.Who == m; if (own != b.Own) { b.Own = own; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("own"), own ? 1f : 0f); foreach (var h in b.Plain.Values) h.SetShaderParameter(Names.Of("own"), own ? 1f : 0f); } } b.Pack.Lod(level);   // the height in the picture decides: the second stage below a quarter of it for a rival, an eighth for a player's own monster
-        if (level < 2) for (int i = 0; i < b.Faces.Count; i++) { var (shape, mesh, index) = b.Faces[i]; float w = mv.Face[shape]; if (mesh.Visible && Mathf.Abs(mesh.GetBlendShapeValue(index) - w) > 0.012f) mesh.SetBlendShapeValue(index, w); }
+        if (level < 2) for (int i = 0; i < b.Faces.Count; i++) { var (shape, mesh, index) = b.Faces[i]; float w = mv.Face[shape]; if (Mathf.Abs(b.Sent[i] - w) > 0.012f && mesh.Visible) mesh.SetBlendShapeValue(index, b.Sent[i] = w); /* kept here: asking the engine for every face in every picture cost more than setting them */ }
         int broken = Mathf.FloorToInt(mv.Broken * (b.Plates.Count + 0.99f)); while (b.Broken < broken && b.Broken < b.Plates.Count) b.Pack.Break(b.Plates[b.Broken++], true); while (b.Broken > broken) b.Pack.Break(b.Plates[--b.Broken], false);
         if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("charge"), b.Lit); }
         var wet = new Vector2(Mathf.Snapped(mv.Wet, 0.02f), mv.WetLine); if (Mathf.Abs(b.Water.X - wet.X) > 0.015f || wet.X > 0.5f && Mathf.Abs(b.Water.Y - wet.Y) > 0.03f) { b.Water = wet; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("water"), wet); if (b.Plain.TryGetValue("fur", out var coat)) coat.SetShaderParameter(Names.Of("water"), wet); }
