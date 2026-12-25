@@ -6848,6 +6848,7 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **Results on the merge with h33/join9 e5f0a672:** godot/test 736 passed 0 failed; DEEPMAW.csproj builds; test/fight one FAIL, "company" 51 % (modes lane); **same 2 FAIL**, the two matches beside houses, by the new poses: two runs agree (2440ae5faec9c6ff, f9b42e37d415d087), as many houses hit as stored (41, 42); sums left to the lead. net_test: over 10 minutes, cut off, running again when this was written.
 - **Known:** a bite at SKRITCH from behind never comes in the test scene because DEEPMAW starts on top of its back there (its body reaches 2 R behind its point): the scene, not the bite.
 - **Pictures:** docs/art/port/fight_hits_others.jpg, docs/art/port/fight_falls_others.jpg.
+
 ## 2026-12-25 Port, fight lane (branch h33/fight): the three others topple instead of sinking into themselves
 - **Goal (from the lead):** GORMAUL and FERROX ended as a ball, SKRITCH flat on his belly. Now: knocked off balance away from the blow, an arm reaching for a hold, a long heavy topple, stretched out, limbs apart, still breathing.
 - **Changed:** new `core/Body/Mover.Fall.cs`: which way it goes over comes from how it was pushed; the body turns about its feet, slowly first, then faster and faster, the limbs let go on the way; on its back, over the shoulder when struck from the side, on its face when struck from behind; SKRITCH rolls onto his back, legs in the air. Trunk and head settle on the ground by the points of the skin, whatever way it lies. New Fall clips for GORMAUL and FERROX (`tools/motion/*_fight.py`): flung back, windmilling, the reaching arm, hips, back and head striking in turn. Dust round the body when it strikes (`game/Fx/Fx.cs`, EventKind.Down). DEEPMAW falls as before. The rules (time on the ground, place) are untouched.
@@ -6981,3 +6982,19 @@ On h33/join9 66a5903c. New game/Ui/SignBoard.cs; Hud.DrawMarks and its own placi
 On h33/join9 242b6352. The panels need 940 x 530 units (comic look 980 x 536, more with a long list of goals or three rivals); in a window with less the whole HUD is drawn smaller (Hud.Fit) instead of one panel over the other, so "larger words" has no effect on the HUD where they do not fit (768x432, 960x540). Large numbers, names and the line under the clock are written smaller before they reach their edge. Subtitles stand over the coach's line, take the scale of the HUD, and are narrower beside a long list of goals.
 - Check (interface demo, 103, all PASS): every rectangle really painted by the ten panels, the coach and the subtitle, 140 pictures: both looks, five windows, two sizes of words, seven scenes (longest numbers, 6 goals, notice, frenzy, held, shoving, on foot, chapter, subtitle). It found more than was seen: goals on frenzy and coach, subtitle on goals and rivals, large sizes on the clock. The check of the signs passes as well.
 - Pictures: docs/art/port/ui_panels.jpg (first: before). Only game/Ui changed; the other suites were not run. NOT verified: on a real screen, whether the words at 768x432 are large enough for everybody.
+## 2026-12-25 (14:40 to 15:00 UTC), port, nature lane (branch h33/nature): a small hero in a town street, web beside port; nothing added
+
+- **Goal (from the lead):** a clumsy hero of R 0.4 hardly grows in a town street; measure the web, and add small food only if the web grows there and the port does not.
+- **Result: the web has nothing to eat there either.** Clumsy pilot, 2 minutes, size not held, start 6 m from a person in the town. Web: `GROW=1 PLACES=town RS=0.3,0.4,0.6 SEEDS=6 SECS=120 node tools/test/clumsy.js`; port: 12 towns.
+
+| R | web: meals a minute | web: R after 2 min | web: mouthfuls within 10 R | port: meals a minute | port: R after 2 min | port: mouthfuls within 10 R |
+|---|---|---|---|---|---|---|
+| 0.3 | 0 | 0.30 | 0 | 0 | 0.30 | 0 |
+| 0.4 | 0 | 0.40 | 0 | 0 | 0.40 | 0 |
+| 0.6 | 0 | 0.60 | 0 | 36 | 2.64 to 3.15 | 8.5, nearly all people, in bites |
+
+  Counted is what lies between 0.12 and 1.25 R (port: also what goes down in bites, and the things of the pavement). Control on the web's beach, one run at R 0.4: 35 meals and R 0.79 after a minute, 37 mouthfuls within 10 R, so the counter works.
+- **So nothing was added, no rule changed.** From R 0.42 on people are eaten in bites (points 4 and 3); that makes R 0.6 in the port's town much easier than on the web, not harder.
+- **Open, the lead's to decide:** whether that is too easy; and whether, beyond the web, small things (litter, pigeons, weeds) should lie in the streets for a hero below R 0.42. The pigeons of the picture are not food.
+- **Files:** tools/test/clumsy.js (`GROW=1`: size every 30 s, what lies within 10 R). The port's side was measured with a throwaway program, not in the repository.
+- **Not verified:** other species, a player who bites with the key, the way from the beach into the town. No tests run: nothing in the game changed but the merge of join9.
