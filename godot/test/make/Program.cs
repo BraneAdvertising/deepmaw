@@ -3,6 +3,7 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 if (args.Length > 0 && args[0] == "names") { Street.Fill(); foreach (string n in Recipes.Names) Console.WriteLine(n); return 0; }
 if (args.Length > 0 && args[0] == "workshop") return Workshop.Run(args);
 if (args.Length > 2 && args[0] == "film") return Film.Run(args);
+if (args.Length > 0 && args[0] == "same") { foreach (string n in Making.Life.Animals.Names) for (uint s = 1; s <= 20; s++) Console.WriteLine($"{n} {s} {LifeChecks.Same(n, s):x16}"); return 0; }
 Street.Fill(); var street = Recipes.Names.ToHashSet();
 if (args.Length > 0 && args[0] == "say") { foreach (string q in args.Skip(1)) { var w = Stopwatch.StartNew(); var f = Words.Understand(q); Console.WriteLine($"{q}  ->  {f.Count} x {f.Recipe}, size {f.Wish.Size:G3}{(f.Wish.Stretch is { } v ? $" {v}" : "")}, {f.Wish.Stuff ?? "own stuff"}, {(f.Wish.Colour is { } c ? c.ToString("x6") : "own colour")}, age {f.Age}, glow {f.Wish.Glow}{(f.Sure ? "" : "  UNSURE")}  {f.Note}"); } return 0; }
 if (args.Length > 0 && args[0] == "each")
