@@ -6602,3 +6602,6 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Tests:** godot/test 642 passed, 0 failed; programs.sh from R 60 000, 50 s: PASS, no shader error.
 - **Not as asked:** at R 40 000 there is no picture of a bite on the four near continents: their pieces are 100 to 127 km wide and fit from about R 45 000 to 57 000 on; the first picture is at R 72 000. At R 1e6 the bot was not biting in the pictures taken: lump and pit at that size are NOT seen since the change.
 - **Not verified:** time of a picture on a real card (the pit reads one small texture up to 7 times more, only in fresh holes).
+## 2026-12-25 Port, look lane: full rule tests after snow and changing weather (dbb89eab)
+- core 544 passed 0 failed; scale all passed; city and fight ended without a fault. **Failed: modes 1** (Survival: a newcomer gets through 32 %, wanted about half) **and story 2** (chapter 7 from opening to end with seed 2; isles: 0 % of newcomers get through on Normal). The state before (2eeb68a0) was run too and fails in the same three with the same numbers, so they came with the joins, not with the weather. Not looked into.
+- c609c6b6 holds only the log by mistake; code and pictures are in dbb89eab.
