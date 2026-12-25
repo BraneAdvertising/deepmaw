@@ -7928,3 +7928,10 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Memory:** the whole game takes 13 GB while loading in the software driver of this machine, and once the kernel killed it. Not from this program: with a two-line stand-in for it the figure is the same (13.3 GB). Which part of the merged state it is, is not known.
 - Not verified: a real graphics card (float pictures read in the vertex stage are ordinary there, the speed is not measured); in motion; budget.sh at R 0.8 (stopped, see memory).
 - Open: worst street things of the judges (bag, boxes, letterbox slot, polygon wheels, parts in the air), draw calls of the town houses, `shaders/make/thing.gdshader` still beside this program.
+
+## 2026-12-25 (22:18 UTC) Port, lead: gate green again, port/next = 4b3c4cfb
+- **Joined:** sea adc08af1 (skins per pixel, 12 more animals), ultra cd725434 (asphalt), anim 6ccb6ff2 (stop without dragging, prey at the claws), city 8ebbd4f2 (one drawing program for all things), speed 5d9b3559 (perf set translates first).
+- **Gate on 4b3c4cfb:** core 929, city 50, sound 13, same 24 (stored anew), loose: all pass. godot/test/make: 1 FAILED: three things over 12,000 triangles (brick wall 13,828, disco ball 14,101, peacock 12,056), build lane. Long tests started on this state, result in the next entry.
+- **Mended in the joins:** Words no longer says "I have no peacock" now that there is one; test of the animals taken from the sea lane.
+- **Decided:** shorter steps at a walk below R 8 (anim's proposal), nothing changes from R 8 up. **To be found (speed lane):** 13 GB for loading the game in the software driver, reported by the city lane.
+- **Correction:** the times 21:52, 21:58, 22:00 (THINGS.md) and 22:08 of my entries were guessed; by git they were 21:42, 21:54, 21:54 and 22:01.
