@@ -7188,3 +7188,12 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - **Cost** (88542d84 against 029bb85a with the lean shaders, software renderer, so only old against new counts): twelve monsters alone in the picture, four runs each, 208 ms before, 204 ms after, single runs from 189 to 215 ms: no difference that can be measured, the noise is about 6 %. Fight, medium, 1280x720, processor, three runs each: 10.3, 10.0, 8.4 ms before, 9.6, 9.8, 10.4 ms after, also within the noise (a picture strip ran beside the last pair). Draw calls 306 and 306, shadow triangles the same, memory the same.
 - **Not verified:** a real graphics card; story and online loading were not run with --meals; meals only at R 4 in Free Play.
 - **Commit:** the one of this entry.
+
+## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 1: the library (docs/TOOLKIT.md)
+
+- Goal (from the lead): makers and materials that know nothing of this game; from one recipe a picture at three levels, a collision shape, weight, hardness, what burns, floats, is eaten, joints and break lines; tests without the game.
+- Looked at first (licence files read): Infinigen (BSD 3-Clause; Python in Blender, seconds to minutes a thing: not for play), BOSL2 (BSD 2), three.js, ez-tree, fogleman/sdf (MIT), geometry3Sharp (Boost), ShapeAssembly (NOT free: no commercial use). **No code taken.** Taken as published ideas: parts that hang on one another (ShapeAssembly, the paper), rings that do not twist along a path (Wang, Juettler, Zheng, Liu 2008), fewer points on a line (Douglas, Peucker 1973).
+- `godot/core/Make` (namespace Make, README there): `V`, `Pose`; `Stuff` (20 materials); `Mesh`; shapes Box, Turned, Pipe, Shell, Leaves; `Thing`, `Part`, `Joint`, `Bench`, `Recipes`; `Street.cs` with 33 recipes. From the rest of core only `MathF` is used.
+- Measured (this machine, Release): recipe to three meshes 0.7 ms on average, 8 ms at most (the market stall); goal 50. About 1200, 560 and 230 triangles.
+- Tests: `godot/test/make` all passed: closed shapes that look outward, volumes, weights beside 16 real things (ranges from memory, not from sources), breaking, the same on every thread, no sine of the system. Not verified: the same on another processor (as core/MathF: only + - * / and square root).
+- Not in the game yet: that is part 2.

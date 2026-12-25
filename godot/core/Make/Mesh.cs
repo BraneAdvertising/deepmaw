@@ -1,0 +1,23 @@
+using System;
+using System.Collections.Generic;
+
+namespace Make;
+
+/// <summary>Points and triangles as a picture wants them. Every point also knows its material (Look), a mark (what is written there, 0: nothing) and its part, so that parts can move or break off without a new mesh.</summary>
+public sealed class Mesh
+{
+    public readonly List<V> At = new(), Normal = new(); public readonly List<uint> Colour = new(); public readonly List<byte> Look = new(), Mark = new(), Part = new(); public readonly List<int> Index = new();
+    public int Triangles => Index.Count / 3;
+    Pose pose = Pose.Origin; uint colour; byte look, mark, part;
+    /// <summary>What the following points belong to.</summary>
+    public void Begin(Pose p, uint tint, int material, int text, int number) { pose = p; colour = tint; look = (byte)material; mark = (byte)text; part = (byte)number; }
+    public int Point(V at, V normal) { At.Add(pose.Place(at)); Normal.Add(pose.Way(normal)); Colour.Add(colour); Look.Add(look); Mark.Add(mark); Part.Add(part); return At.Count - 1; }
+    /// <summary>Corners in the order in which a clock runs, seen from outside.</summary>
+    public void Three(int a, int b, int c) { if (a == b || b == c || a == c) return; Index.Add(a); Index.Add(b); Index.Add(c); }
+    public void Four(int a, int b, int c, int d) { Three(a, b, c); Three(a, c, d); }
+    /// <summary>Volume inside, if it is closed (cubic metres), and the surface (square metres). from: first index.</summary>
+    public (float Volume, float Surface) Measure(int from = 0)
+    {
+        double v = 0, s = 0; for (int i = from; i < Index.Count; i += 3) { V a = At[Index[i]], b = At[Index[i + 1]], c = At[Index[i + 2]]; v -= V.Dot(a, V.Cross(b, c)); s += V.Cross(b - a, c - a).Length; } return ((float)(v / 6), (float)(s / 2));
+    }
+}
