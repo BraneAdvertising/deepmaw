@@ -6889,3 +6889,64 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **For looking:** `:q` in a list entry of the fight demo: from three quarters; kaiju demo `--act=fall --knock=-3 --knockx=0`.
 - **Pictures:** docs/art/port/fight_falls_long.jpg (side and three quarters), docs/art/port/fight_falls_sides.jpg (struck from the side and from behind).
 - **Open:** GORMAUL gets up rather stiffly, like the topple in reverse. Not verified: net_test after this change, the real game window, phones.
+
+## 2026-12-25, sea lane (h33/sea), part 1: water runs off a big body and no longer hangs over it in rags
+
+- **Goal (from the lead, seen in version 9):** coming out of the sea at R 20 and 100 white rags hung over back and tail.
+- **Causes, all three seen in the film before:** cards strewn round the hip (`Fx/FxWet.cs`) and more of them from `Sea/LipSpray.Shed`, falling with 9.8 m/s2 beside a giant for whom everything else falls faster; the run-off began up to three times one after the other, so it still fell 9 s later in the town; broad white bands on the skin (`shaders/kaiju_wet.gdshaderinc`).
+- **Now:** drops and a few thin sheets part from places of the skin as it stands in this pose (`Mover.Skin`, a reader only), keep the body's way and fall with 0.6 of the giant's gravity; they are the lit drops of the surf's spray (`LipSpray.Fall`), not thinned before the hero. The time starts anew with each third of the body that comes out and ends 1.7 to 2.3 s after the last. On the skin many thin clear runlets. The web (js/water_fx.js) does the same thing: small drops and sheets, the giant's gravity, 1.2 to 1.8 s.
+- **Picture:** `docs/art/port/sea_runoff.jpg`: R 20 before and after, R 100 before and after (the after rows are cut closer).
+- **Not verified:** the ape's fur, rat and robot; at night; Low; online guests; frame time; `programs.sh`; a real graphics card.
+
+## 2026-12-25, sea lane (h33/sea), part 2: small ones swim as fast as on the web (R 1 to 12)
+
+- **Changed:** `core/Monster/Monster.cs` (Wet, Cruise): a swimmer of R 1.1 and more has at least its walking pace and gathers way like the web's; between R 0.45 and 1.1 it comes in smoothly, below that nothing changed. The extra for long swims round R 20 begins at R 4 instead of 6, or the curve was too steep there.
+- **Table, head out, m/s**, W held, measured from the 3rd to the 6th second like the web's (h33/qa, WEB_MEASURES.md); "running" is our Run key, 1.35 times as everywhere; the web has no such figure:
+
+| R | web | before | now | now, R a second | now, running | before, running |
+|---|---|---|---|---|---|---|
+| 0.3 | 2.8 | 2.1 | 2.1 | 7.0 | 2.8 | 2.8 |
+| 0.6 | 8.0 | 3.2 | 4.1 | 6.8 | 5.5 | 4.3 |
+| 1 | 14.1 and 16.9 | 4.1 | 14.7 | 14.7 | 19.9 | 5.6 |
+| 2 | 18.3 | 5.3 | 17.3 | 8.7 | 23.4 | 7.0 |
+| 4 | 17.6 | 9.8 | 19.8 | 4.9 | 26.8 | 13.3 |
+| 8 | 26.6 | 27.8 | 30.1 | 3.8 | 39.6 | 37.3 |
+| 12 | not measured | 45.4 | 45.4 | 3.8 | 61.5 | 61.5 |
+
+- **Between R 0.6 and 1 it is steep** (4 to 15 m/s); the web rises there too (8 to 14). R 0.6 is still half the web's: left so because of chapters 1 and 2.
+- **Hunters**, 16 swims of 65 s each, bites per warning, before and now: straight on R 1.5 95 and 100 %, R 2.5 98 and 95, R 4 85 and 94, R 8 76 and 79, R 12 83 and 83; who turns aside at the warning R 1.5 9 and 0 %, R 2.5 5 and 0, R 4 3 and 6, R 8 9 and 10, R 12 (before not read) 13. Below R 4 he who turns aside is warned about half as often in the same time, because he gets farther away.
+- **Story, Normal, 40 seeds, skill 0.3 and 0.9, before and now:** chapter 1 100 and 100 %, chapter 2 95 and 100 %, chapter 7 100 and 100 %, all the same before and now, times as well.
+- **New check** in godot/test: R 1 to 12 against the web (within 0.88 to 1.3), no change of more than 12 % over 6 % of size (9.7 %). It failed at 12.1 % first; the curve was smoothed, not the limit.
+- **Tests:** build 0 errors; godot/test 731 passed, 0 failed; fight `army` 54 PASS, no FAIL. The rules' sums (`scale`, `same`) change and were not run.
+- **Not verified:** Easy and Hard, the other chapters, net tests, online for two, the feeling in the hand.
+- **Added to part 1:** the play lane's side view (play9/house20_100.jpg) filmed with the old four files and with the new ones, same places and moments: `docs/art/port/sea_runoff_side.jpg` (R 20 before, after; R 100 before, after). The tufts above back and tail are in every old row and in no new one at R 100; at R 20 a few faint streaks are still seen above the back in the first picture, while he is in the water. No code changed.
+
+## 2026-12-25 Port, PLAY lane, part 10: acceptance of version 9 (branch h33/play, on 2c43bb56, gaps on fa6c03a8)
+
+- **Goal (lead session):** the owner's 20 points played in the real program with strips of moving pictures, against version 8 and the web's numbers; "send" or "hold".
+- **Result:** `docs/PLAY_9.md`, pictures `docs/art/port/play9/`. Word: send it. Open or partly open: 1, 2 (three options), 4 and 5 (a bush as tall as the hero at R 0.4), 9 and 13 (houses between eye and hero), 18 (order of the planets not checked).
+- **Changed:** `godot/game/Play/Accept.cs` (new: scripts, films, numbers for every frame), `PlayDriver.cs` (calls it), `tools/port/play.sh` (keeps the card's programs from run to run). No rules, no pictures of the game.
+- **Tests:** game builds with 0 errors; `PlayTest free 4` (SIGN=1 LONGEST=3600, on b7febb52): 2 won, 2 lost. Other lanes' tests not run.
+- **Mistakes of mine:** an old queue ran beside the new one, two programs were killed for memory; the first films had the lesson's box over the feet and were thrown away.
+- **Not verified:** FERROX's oil, the bite of a sea hunter, the edge of the tile above R 300, the options page itself, benches and signs in the street, sound, frame rate, Ultra, a real card.
+- **Commit:** the one of this entry.
+
+
+## 2026-12-25, lead, joins 12:55 to 14:10 UTC, port/next 4899fc5e
+
+- **Joined for the version after 9:** houses without support come down (build 1d66bfeb), blows and falls of GORMAUL, FERROX, SKRITCH (fight fa505b8e; the falls go back, they end as heaps), water runs off the skin instead of white rags and swimming at R 1 to 12 as fast as on the web (sea 18263240, 873b5c90), the play lane's finished report docs/PLAY_9.md.
+- **Tests:** long tests on 312c827d: fight 101/1 (company 49 %, known), story 79/0, modes 82/0, scale 27/0, net_test 773/0, perf 18/0. Quick check on 4899fc5e: core 737/0, city 45/0, same 24/0, sound 12/0. Story, modes and net NOT run since the new swimming speed.
+- **Correction to the entry before:** the sound crash can reach a player, very rarely, on an overloaded computer: the engine frees a sound's bus record while the mixer still reads it (core lane, repeatable without the game, 13 of 36 starts). Version 9 guards only above 83 pictures a second; with the guard always on 0 of 84. Push follows.
+- **Given out from PLAY_9:** bushes at R 0.4 (nature), gait of FERROX and standing still (anim), swallowing and falls (fight), weight and rubble at R 20 and 100 (build), overlapping signs (ui), Earth and islands (late), eye behind houses and the crash guard (core), rivals (modes).
+- **Not verified:** a real graphics card, by eye in motion, by ear.
+
+## 2026-12-25 Port, FIGHT lane, part 13: two meals, GORMAUL's and SKRITCH's (branch h33/fight, on 76a0966e and the join b27b37bb)
+
+- **Goal (lead session, from docs/PLAY_9.md):** GORMAUL swallowing SKRITCH: the rat stood through his neck and shrank away above his head; it must go head first through the mouth, held by both fists, never outside the throat. SKRITCH eating GORMAUL: the body was gone from one picture to the next; the last bites shall take visible parts.
+- **GORMAUL:** he has the beaten one across both fists, lifts it past his face, strikes the ground with it twice, turns its head to his mouth and stuffs it in with four shoves; what is past his teeth narrows into the throat. A smaller live one the same way without the blows. Measured (prey SKRITCH x0.9 and x0.5, FERROX x0.9): fists at most 0.06 R off, nothing left at the end, head first.
+- **SKRITCH:** the first bite tears the hide, each of the other six takes something: hands and arms, legs, head, trunk. Left of the skin after each bite: GORMAUL 100 95 91 78 62 30 3 0 %, FERROX 100 93 87 79 67 38 8 0 %, DEEPMAW 100 95 90 85 72 30 24 0 % (his jaw goes a bite before his head; without that one bite took 48 %). His teeth aim at the part that goes next.
+- **Changed:** `godot/core/Body/Mover.Meals.cs` (new), `Mover.Swallow.cs`, `Mover.Acts.cs`, `Mover.Moods.cs`, `Mover.Grip.cs`, `Mover.Fall.cs` (carried: limbs together); `godot/test/SwallowChecks.cs` (GORMAUL's meals, SKRITCH's meals). Picture only, no rules. Pictures: `docs/art/port/fight_gormaul_eats.jpg`, `fight_skritch_eats.jpg` (before, now from the side, now from three quarters).
+- **Tests:** godot/test 747 passed, 0 failed; `same` all passed twice, sums as stored (6ed081e0f6f20324), the outputs differ only in timings; DEEPMAW.csproj 0 errors; test/fight 1 FAILED: "company" (50 %), known, with the modes lane. net_test: running when this was written, result in the note below.
+- **Known:** in the test scene of the seized small one it comes out of his mouth again after the meal: the scene has nobody who swallows, so the rules let it go (Brawl.cs, "nobody swallows it"); seen in the scene, not checked in a real game.
+- **Not verified:** a real game window, phones, frame cost of the meals, online for two by eye.
+- **Commit:** the one of this entry.

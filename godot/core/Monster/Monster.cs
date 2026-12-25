@@ -51,15 +51,15 @@ public sealed partial class Monster
     public struct Meal { public int Food; public byte Kind; public float X, Y, Z, Yaw, Size, Time; } public Meal Ate; public int Meals;
     public void Noted(World w, int e) { var f = w.Food; if (Meals > 0 && w.Time - Ate.Time < 0.1f && w.Time >= Ate.Time && f.Size[e] < Ate.Size) return; Ate = new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }; Meals++; }
     public float Speed { get { float pace = Growth.Speed(R) * Wet; if (R > 120 && R < Ladder.Stages[4].From) pace = Num.Lerp(MathF.Min(pace, GiantPace * R), pace, Afloat); return pace * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - 0.12f * Num.Clamp01(Sunk / R)); } }
-    /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). Below R 2 as it was: the first chapters are balanced on it.</summary>
-    public float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, 1.08f, Afloat * Num.Smooth(2, 8, R)); } }
+    /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). Below R 0.45 as it was: the first chapter is balanced on it.</summary>
+    public float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, Num.Lerp(1, 1.08f, Num.Smooth(2, 8, R)), Afloat * Num.Smooth(0.45f, 1.1f, R)); } }
     /// <summary>0 its feet reach the ground .. 1 it swims in deep water; shoaling water slows it down before it finds its feet.</summary>
     float Afloat => Swims ? Num.Smooth(1.1f, 2.4f, Depth / R) : 0;
     bool Swims => Depth > 1.1f * R && Depth < 1e8f /* in space there is no water */;
     /// <summary>A long straight swim gathers way in five seconds, the more the smaller the body (web: cruise in js/farsea.js). Goes by the speed it has now, so a guest's PC guesses the same; a turn, a stop or a bite takes it away.</summary>
     /// <summary>How much of the extra way for the long hauls between towns a swimmer gathers: none where the hunt is for boats close by (chapter 7).</summary>
     public float Haul = 1;
-    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * Num.Smooth(2, 8, R) + Haul * 2.1f * Num.Smooth(6, 18, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
+    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float small = Num.Smooth(0.45f, 1.1f, R), top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * small + Haul * 2.1f * Num.Smooth(4, 20, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
     /// <summary>Radii a second a giant (above 276 m, up to the end of the continents) walks on dry land at most. The stages' laws give it 2.6 there: with a heavy body's one step a second no leg reaches so far, its feet slid. A swimmer has no feet on the ground and is free of it.</summary>
     public const float GiantPace = 1.75f;
     /// <summary>0 dry, 1 chest deep.</summary>

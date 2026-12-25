@@ -24,6 +24,8 @@ public sealed partial class Mover
     {
         var h = Hide; var P = Pose; int a = h.Bone[i], b = h.Second[i]; float k = h.Share[i]; var p = h.At[i]; at = ToWorld(k * (P.P[a] + Vector3.Transform(p - Rig.At[a], P.Q[a])) + (1 - k) * (P.P[b] + Vector3.Transform(p - Rig.At[b], P.Q[b]))); way = Turned(Vector3.Transform(h.Out[i], P.Q[a]));
     }
+    /// <summary>For pictures: one place of the skin by its number, where it is in this pose, and which way it faces. False: this body has no skin on record.</summary>
+    public bool Skin(int number, out Vector3 at, out Vector3 way) { at = way = default; if (Hide == null || Scale <= 0) return false; SkinPoint(number % hide.Count, out at, out way); return true; }
     /// <summary>All points of the skin in the world; worked out once a picture, and only for those in a grip.</summary>
     bool Feel() { if (Hide == null || Scale <= 0) return false; if (skinTime == time && skinRoot == Root) return true; skinTime = time; skinRoot = Root; for (int i = 0; i < hide.Count; i++) SkinPoint(i, out skinAt[i], out skinOut[i]); return true; }
     bool Under(int bone, int of) { for (; bone >= 0; bone = Rig.Parent[bone]) if (bone == of) return true; return false; }
@@ -41,6 +43,7 @@ public sealed partial class Mover
     {
         if (other == null || f == null || f.Attack == Attack.None) return; mine = f; bool hold = f.Phase == Phase.Hold, teeth = f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw && !f.Missed && other.Hide != null;
         Aim(hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? other.PlaceOf(f.Site) : other.Nearest(new(m.X, m.Y, m.Z)), v?.Down > 0);
+        if (Gnaws && Eats(f) && EndOf(f) == Finish.Gnaw) { Aim(other.Morsel(f.PhaseU), true); return; }
         if (Plays && Gulps(f)) { if (f.PhaseU < 0.2f && !fresh) Aim(other.TakenAt(MouthAt, out _), true); return; }
         if ((Plays || Punches) && f.Attack == Attack.Blow && !f.Missed && (hold || f.Phase == Phase.Reach && f.T > f.Wind) && !fresh && other.Feel())
         {
