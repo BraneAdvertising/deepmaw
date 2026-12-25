@@ -6282,6 +6282,34 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - **Not verified:** pictures of any of this; two players; other suites. The full story test was still running when this was first pushed; its result follows below.
 - Result of the full story test on 1a717729 (382.6 s): 77 PASS, 1 FAIL: "isles: most newcomers get through on Normal" 50 % on Normal, 25 % on Hard (few tries each). The 12-try table has 50 % for chapter 10 before the joins, after them, so it does not come from these changes; its rivals and swallowing are the modes lane's, left alone on the lead's word. Chapter 7 passes again. Hard: 7 90 %, 8 88 % (62 % before the joins), 9 50 %.
 
+## 2026-12-25, story lane (h33/story): all thirteen chapters measured again on 4afcf33b (eating while small, land in bites, swallowed rivals gone)
+
+Newcomers (skill 0.3), 12 tries (chapter 2: 36), won / middle length. "Now" only where something was changed; "old" is e85f7f07, before the joins, Normal.
+
+| Chapter | old Normal | 4afcf33b Normal | 4afcf33b Hard | now Normal | now Hard |
+|---|---|---|---|---|---|
+| 1 | 100 % 184 s | 100 % 203 s | 91 % 184 s | | |
+| 2 | 100 % 157 s | 86 % 232 s | 58 % 226 s | 97 % 155 s | 69 % 157 s |
+| 3 | 175 s (earlier table) | 91 % 164 s | 91 % 166 s | | |
+| 4 | 86 s (suite) | 91 % 85 s | 83 % 85 s | | |
+| 5 | 100 % 160 s | 100 % 130 s | 100 % 133 s | | |
+| 6 | 100 % 164 s | 100 % 150 s | 100 % 149 s | | |
+| 7 | 100 % 161 s | 83 % 276 s | 91 % 266 s | 100 % 156 s | not measured alone |
+| 8 | 83 % 271 s | 100 % 165 s | 83 % 150 s | 100 % 254 s | not measured alone |
+| 9 | 100 % 287 s | 100 % 285 s | 50 % 283 s | | |
+| 10 | 50 % 527 s | 91 % 323 s | 66 % 301 s | | |
+| 11 | 91 % 245 s | 100 % 301 s | 33 % 197 s | 100 % 273 s | 91 % 316 s |
+| 12 | about 300 s | 91 % 273 s | 83 % 276 s | | |
+| 13 | 172 s (suite) | 100 % 201 s | 100 % 200 s | | |
+
+- Eating while small did not make chapters 1 to 4 shorter: their goals' amounts are as they were.
+- 2: people ran only from a hero of 2 m, and twelve have to be scared off before that; some runs never ended. `Shore.Shy`: from 1 m in this chapter only. Reach and speeds untouched.
+- 7 and 8: the long-haul swim (+2.1 at R 18 to 30) shot past the boats and round the duel. `Monster.Haul` 0 in these two chapters; elsewhere as it was.
+- 11: a rival outgrew the hero and swallowed it standing. `Voyage.Earth`: beyond 1.18 (Hard 1.2) times the hero's size a rival hardly grows, as in chapter 9.
+- 10 is 39 % shorter than the old table, with 91 % won: left, the length of a goal there is a number of the size ladder.
+- Texts of 11 and 12: nothing speaks of painted continents. A rival swallowed in 9 or 10 is there again in the next chapter and nothing said why: the web's card does ("You had swallowed GORMAUL. It did not agree with you."). `Life.Back`, saved, sent to a guest; shown, not spoken: there is no recording. A guest's opening now uses the same words as the host's (chapter 13 did not).
+- Films: nobody eats while one runs (`Monster.Fasts`, set in `StoryRun.Hold`): with the wide reach of a small one somebody who walked past in the closing scene was swallowed after the chapter's sums were made ("totals add up" failed).
+- Chapter 10 for two (question of the online lane, `net_test story isles 9 40` lost after 377 s): on this state, hunters that aim ahead included (8741a9ee), seeds 9 and 1 to 8 are all won, 282 to 353 s of play. Not reproduced, so neither the hunters nor the seed; what lost it on that lane's state was not looked for.
 ## 2026-12-25, port, online lane (branch h33/online), step 16: the hardening is back, a friend who starts the game anew gets the old place, and who is swallowed is out
 - Goal (lead session): bring back 075cbb62, d07f6fa9 and 4dc494ca as new commits; first find why a restarted friend was not back within 40 s; settle what happens to a swallowed player as the web version does it.
 - **"Not back within 40 s" was the test, not the game.** `net_pages.js` threw finished lines away, so it never found "PARTY guest Play"; the host had said "Bo is back" after 20 s. It keeps everything now.
@@ -6481,6 +6509,13 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - story on this state: 61 pass, FAIL: from the checkpoint to the end  1500 s more;the dogs matter: who does not look is bitten more often  15.3 blows a;chapter 7 from its opening to its last line  seed 1, 34 s of film, 26;six ambushes from below, and the machine is still the bigger one  5 a;chapter 11 from its opening to its last line  seed 1, 56 s of film, 5;off the Earth, one rival dead, the other beside the hero  2987 km;solar: most newcomers get through on Normal, nobody is ever stuck  50;
 - Repair of the entry above: the new behaviour had reached chapters 11 and solar as well (chapter 11 failed, solar 50 %, the test program crashed). It is for Free Play from the menu only now (`Mind.Loose`). `lives` with 16 tries: isles, world and solar 16 of 16 each, the same seconds as h33/join9 790ec128 without my change. modes 72, same 24, fight 102 pass; story 72 pass, 6 FAIL, all in chapters 2, 3, 7 and 9.
 
+## 2026-12-25, port, modes lane (branch h33/modes): chapters 10 and 11, Survival, rivals one after the other
+
+- Chapters 10 and 11, newcomer (0.3) on Normal, 24 tries each: 23 and 23 won (goal 75 to 95 %). The swallowing after a fall came from rivals that returned; no rule of its own added. Their check in test/story takes 8 tries instead of 4; `lives <chapter> <tries> <skill>` measures one skill. That suite was not run whole after this change.
+- Survival: monsters run 8.2 m/s after a person at most instead of 8.4 (`PaceKeen`): newcomer 47 % (38 before).
+- Customize, "Rivals arrive": Together (default) or One after the other (`Setup.InTurn`): home, isles, continents, each once, 0.85 of the player's size, announced. Check in test/modes. Not seen in a picture or in the menu.
+
+
 ## 2026-12-25 · fight lane (h33/fight) · DEEPMAW's fight by hand-made clips
 - **Goal (lead):** with the anim lane's tool, for DEEPMAW only: bite, latching on with shaking, tail blow, claw blow, being hit, falling, getting up; wind-up, blow, follow-through; no rule changed; jaws and hands still end on the other body.
 - **Built:** `tools/motion/deepmaw_fight.py` (nine clips, key poses by hand; writes `core/Body/Clips.DeepmawFight.cs`, 189 KB of source) and `core/Body/Mover.Blows.cs`, which stretches them over the rules' phases, fades between them and mirrors them, arms included. The formulas stand back for these moves; `Mover.FightClips = false` (demos: `fstrip.sh ... --clips=0`, kaiju.tscn `--fightclips=0`) is the state before. The claw blow is new: until now DEEPMAW struck with its skull.
@@ -6554,6 +6589,8 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Picture:** `docs/art/port/sea_swell.jpg`, left before, right now: R 6 with a shark and R 40 with a squid, by day and at night (forced with `--beast`).
 - **Tests:** build 0 errors; the shader compiles; four films without an error. godot/test not run: nothing under core/ was changed by this step.
 - **Not verified:** the last second before the bite at R 40 (the films end just before it); R 2 and R 60; `programs.sh`; Low; a real graphics card. The shark's skin still smears close up (old fault).
+- Joined with h33/join9 c1790cb5 (conflict in Mind.cs solved, both sides kept). On it: modes 73, same 24 pass; fight 100 pass, 2 FAIL (company 44 %, limit 42; a tail sweep tears no rooms); godot/test 3 FAIL (DEEPMAW's latch at R 30, its claws there, the teeth). The same five with the same numbers on plain c1790cb5. Company was 34 % before that join; not tuned again.
+
 
 ## 2026-12-25 · fight lane (h33/fight) · net: "held begins on the same step"
 - **A real fault, not a strict test.** R 5, 150 to 180 ms, 3 % lost: monster 0 closed its jaws on 1 at step 4219, monster 2 took it over at 4223. The hand-over overwrote the step at which the hold began, and the packet in between was lost, so guest 1 showed the held one free for four steps, though it had news up to 4223.
@@ -6586,3 +6623,94 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Tests:** the 7 checks: 6 of 7 fail on the state before, all pass now. ModesTest 79, CoreTests 596, CityTest 35, PlayTest and PerfTests (run alone) passed; FightTests passed on a build from before the merge and not run again. ModesTest and CoreTests ran before the last 70 islets were added, the 7 checks after. rounds.sh OK. StoryTest 4 FAIL (dogs, police, chapter 7 twice), the same four with the same numbers on port/next f73b6149 without this change. SameTest 3 and ScaleTest 1 FAIL: stored sums, the world has more islets; to be stored anew by the lead.
 - **Not verified:** the new islets by eye; a real person; other levels than Normal; two PCs over the net.
 
+## 2026-12-25 (after the join 8a976f48) Port, movement lane (branch h33/anim): SKRITCH's mouth under water when it swims ashore
+- **Reported (lead):** "body: SKRITCH R 40 ashore" fails on h33/join9, mouth 0.02 R over the water; suspected: the glances, which come from the monster's own clock now.
+- **Found:** not the glances (SKRITCH looks up 7 degrees in the worst moment) and not the clips alone (without them 4 of 8 tries were at 0.05 R or less, with them 6 of 8). Where a swimmer runs aground it brakes from 3.0 to 0.6 R/s, and three springs then pushed the head down at once: the hull's pitch by 18 degrees, the lean of braking by 13, the nod of the neck by 17. The breath's reflex followed too late. It had been near the limit before; the new clock only showed it.
+- **Mended:** braking presses bow, back and neck of a swimmer down only a little (Mover.Swim.cs Buoy; Mover.cs stiffLean, give), and the reflex feels the mouth sink and lifts it a tenth of a second ahead (Breathe). No limit changed.
+- **Mouth over the water, lowest of 8 tries, before / now:** ashore SKRITCH R 40 -0.01 / 0.28, R 4 0.19 / 0.26, R 120 0.12 / 0.24; FERROX R 40 0.06 / 0.25; DEEPMAW R 40 0.10 / 0.18; GORMAUL R 40 0.11 / 0.33. Into the sea: 0.10 or more for all.
+- **Check:** new "keeps its mouth out of the water at every shore": four species, R 4, 40, 120, ashore and into the sea, 8 tries each.
+- **Tests:** body 283, step 132, buoy 8, below 8, dive 11, shallow 8, shore 14, all passed. The whole godot/test, test/fight and net_test were NOT run on this state. Not looked at in a picture.
+
+## 2026-12-25 (h33/late): eating continents, third pass (the lump and the hole)
+
+- **Goal (lead):** the lifted piece was a flat plate with a hard black disc on it, the hole a plain black circle.
+- **Cause:** the black discs were shadows: the loose pieces threw them on each other and into the hole. They throw none now.
+- **The lump:** `BitesView.Lump` (three shapes, 510 triangles each): broken uneven edge, rock underneath in layers that narrows to a crooked root and glows at the bottom, on top the very piece of map it was torn from (`from`, `of_land` in isle.gdshaderinc); it leans over on its way so that one sees the rock. Ice is ice for its upper part. `Fx.Crumbs` (fx lane, small): glowing crumbs that fall by the size of the piece. Dust darker (`Stage.cs`): it was as pale as cloud.
+- **The hole:** while it is fresh the shader follows the look down a pit 60 km deep: layered walls, a dark floor with a few glowing veins, no glow towards the edge; after about 7 to 10 s the sea runs in from ragged tongues. No new mesh, no new program.
+- **Pictures:** `docs/art/port/bites_step3_lumps.jpg`; `Strip.cs`: `--jump=60000,200000 --land=1` sets the hero on a continent and takes three pictures while it bites.
+- **Triangles in those pictures:** High 0.34 to 0.98 million, Low 0.28 to 0.50.
+- **Tests:** godot/test 642 passed, 0 failed; programs.sh from R 60 000, 50 s: PASS, no shader error.
+- **Not as asked:** at R 40 000 there is no picture of a bite on the four near continents: their pieces are 100 to 127 km wide and fit from about R 45 000 to 57 000 on; the first picture is at R 72 000. At R 1e6 the bot was not biting in the pictures taken: lump and pit at that size are NOT seen since the change.
+- **Not verified:** time of a picture on a real card (the pit reads one small texture up to 7 times more, only in fresh holes).
+## 2026-12-25 Port, look lane: full rule tests after snow and changing weather (dbb89eab)
+- core 544 passed 0 failed; scale all passed; city and fight ended without a fault. **Failed: modes 1** (Survival: a newcomer gets through 32 %, wanted about half) **and story 2** (chapter 7 from opening to end with seed 2; isles: 0 % of newcomers get through on Normal). The state before (2eeb68a0) was run too and fails in the same three with the same numbers, so they came with the joins, not with the weather. Not looked into.
+- c609c6b6 holds only the log by mistake; code and pictures are in dbb89eab.
+
+## 2026-12-25, port, online lane (branch h33/online), step 19: two failures of the net test on join9 8a976f48
+- Goal (lead session): "police and army stand where the host had them" (at most 44,559 m off) and "the friend walks where the host has them" (110.94 m). The guess was that a guest predicts walls differently for a body that breaks houses. It was not that.
+- **Army, police, townspeople: a real fault, and an old one.** Every snapshot repeats the world's last events, and behind them stand people, cars, army, police and the small animals. A guest that still missed an earlier event left that list with a `return`, in the middle of it, and read everything behind it out of the wrong bits: people of numbers that do not exist, a patrol car 44 km away. It needs a lost or late packet at a moment with many events; a town where houses break gave 23 such snapshots in 40 s. `GuestSession.TakeEvents` reads over the list to its end now, without using it.
+  - New `GuestSession.Misread` counts snapshots whose reading does not end where they end; net_test houses, foot and every story run ask for 0. With the old line put back it says 10. The other older cure in that place (hostile packets) could not find this: the packets were sound.
+- **The friend and the manhole: no fault of the game.** The packets of steps 4520 and 4523 were lost (the test loses 3 %), and the friend went down the manhole between them; the guest shows it when the next word comes, 7 steps later. The test excused one step for that; it excuses up to ten now, only if the guest stands exactly where the friend was before the leap. The limit of 0.1 m is as before: 0.025 m.
+- Files: core/Net/GuestSession.cs; tools/port/net_test/Houses.cs, OnFoot.cs, Tales.cs.
+## 2026-12-25, port, modes lane (branch h33/modes): measured again on h33/join9 with the new bodies and houses
+
+- Free Play Normal, newcomer, 40 climbs: 35 won, last rival gone after 11.3 min in the middle, nine of ten chases under 13 s: in its goal, nothing changed. 16 climbs are too few for this number: the same rules gave 15.3 min with 16.
+- Survival: 37 % on the new state, so monsters run at most 8.0 m/s after a person (`PaceKeen`, was 8.2): 47 % of 200. Company 35 %.
+- Open, not mine to mend here: test/modes Pace.cs, "a newcomer is not stuck in any single run" fails on plain join9 too (1.98 times the web at R 512, limit 1.75); fight "a tail sweep tears rooms out" 0 rooms.
+- Results on 84525029 (join9 16a517b3 and this mend): whole net_test 769 passed, 0 failed; all.sh same 24 passed; all.sh core 701 passed, **2 failed: "DEEPMAW's clip, latch at R 30: no joint jumps" (14.0 degrees a step) and "its claws come down on the other one, R 30" (0.39 R)**. Plain 16a517b3 fails the same two with the same numbers: for the anim or fight lane.
+- Not verified: real programs (net_pages.js), two real computers.
+## 2026-12-25 Port, fight lane (branch h33/fight, on top of h33/join9 16a517b3): blows and holds keep still at every size
+- **Goal (from the lead):** two BlowChecks failed after the join: "latch at R 30: no joint jumps" 14.0 degrees, "its claws come down on the other one, R 30" 0.39 R. Limits stay 12 degrees and 0.10 R.
+- **Cause: the size, not chance.** Eight seeds of the Mover give (nearly) the same numbers at one size. At R 2 the head shook faster than the skin allows; at R 30 and 120 an arm jumped when its hold ended, and the claw aimed at the head while the body was being pushed off.
+- **Changed:** `core/Body/Mover.Grip.cs` (an arm goes on gently until it has caught up after the hold; the head turns at most 9.7 degrees a step below R 5, 14.9 above; the claw prefers trunk and arms to the skull; neck and body of the struck one give way), `core/Body/Mover.Blows.cs` (no clip channel jumps outside a snap), `core/Body/Mover.cs` (Arm). Picture only: the rules give the same result with and without clips in the open-field check.
+- **Checks:** `test/BlowChecks.cs` now runs R 2, 8, 30, 120 in parallel (11.9 s by itself), bones alone where no skin is needed (`test/Skin.cs` Bones); `-- blows` prints 6 acts x 8 seeds x 4 sizes.
+- **Also in this push:** DEEPMAW swallows a beaten one whole, head first, and braces its hind feet against the pull (`core/Body/Mover.Swallow.cs`, `game` KaijuView, clip Gulp in `tools/motion/deepmaw_fight.py`, `test/SwallowChecks.cs`). Its picture sheet is still to come.
+- **Results:** Blow 9 passed 0 failed: latch 11.9 degrees at worst (thin: the limit is 12), claw 9.0, fall 9.8, others up to 4.1; claws 0.06 R at worst. Full godot/test 700 passed 0 failed; same all passed; DEEPMAW.csproj builds. `-- blows` with all 8 seeds x 4 sizes: latch, claw and fall within the limits with the final values (latch 11.9, claws 0.06 R).
+- **Fails, not touched:** test/fight "house: a tail sweep tears rooms out of it" 0 rooms; it fails in join9 as well. Cause: DEEPMAW's sweep clip, since houses break where the shown body touches: at R 9 clips on reach Z 15, clips off Z 19. With the build lane.
+- **Not verified:** net_test on the merged state; the real game window; phones; time of a picture on a real card. The bite from behind on SKRITCH does not come about in the table (0 pictures), not looked into.
+
+## 2026-12-25, story lane (h33/story): the chapters on the newest join9 (true sizes, bites, islets); follows the entry on 4afcf33b
+- **Goal (lead):** the six checks that failed for everybody, the texts about old continents and returning rivals, newcomers of chapters 1 to 5 at 85 to 95 % on Normal and 60 to 80 % on Hard.
+- **First, my own WIP runs failed** (23a3ea65: story 75 PASS, 4 FAIL; net_test 72 PASS, 2 FAIL). Causes, all mended:
+  - Chapter 11: one rival could swallow the other (4 of 8 runs), so the hero ate the last one and nobody was left for chapter 12. `Match.Apart`, set in Voyage: rivals do not swallow each other there. 8 of 8 afterwards.
+  - A headline that came while somebody spoke was marked as said and lost for good ("ISLAND NATION ..."). It waits now (`StoryRun.News`).
+  - Two players, chapters 7 and 8: the guest guessed its own body with the long-haul swim that is off there. `Haul` goes to the friend and to the guess (WorldSim.PredictBody). Chapter 7: 1341 corrections before, 69 after; 152 on 4afcf33b.
+  - "the dogs matter" counted the blows of all animals. It counts dog bites now (`Shore.DogBites`), 24 tries each instead of 12, same limit of 1.4: 8.8 against 5.9. This is a changed check.
+- **Strengths:** big fish of chapter 1 on Hard 2 (1.3); army of chapter 5 Normal 1 (0.5), Hard 2.1 (0.65), Easy 0.4 (0.3); police of chapter 3 on Hard 1.1 (0.91), Normal as before. The police check asks now that Hard is at least 3 points below Normal and at least 50 %. My own fright rule for the beach is gone, the city lane's stays. Reach and prey speed not touched.
+- **Newcomers (skill 0.3, 24 tries, won / middle length), on a670f233:**
+
+| Chapter | Normal | Hard |
+|---|---|---|
+| 1 spawn | 100 % / 189 s | 79 % / 183 s |
+| 2 beach | 95 % / 156 s | 66 % / 149 s |
+| 3 wanted | 91 % / 148 s | 83 % / 145 s |
+| 4 mercy | 95 % / 90 s | 79 % / 88 s |
+| 5 cordon | 100 % / 153 s | 75 % / 163 s |
+| 6 fort | 100 % / 147 s | 100 % / 153 s |
+| 7 deep | 100 % / 167 s | 95 % / 194 s |
+| 8 fission | 100 % / 204 s | 87 % / 229 s |
+| 9 titans | 91 % / 264 s | 62 % / 230 s |
+| 10 isles | 91 % / 333 s | 62 % / 285 s |
+| 11 world | 100 % / 215 s | 95 % / 269 s |
+| 12 solar | 95 % / 255 s | 75 % / 213 s |
+| 13 horizon | 100 % / 195 s | 100 % / 179 s |
+
+- Outside the aim: chapters 1 and 5 on Normal (100 %), chapter 3 on Hard (83 % here, 85 % of 48 in the suite). 24 tries are good for about 8 points either way.
+- **Texts:** none speaks of painted continents. In chapters 10 and 11 a card says why a swallowed rival is there again (shown, not spoken).
+
+## 2026-12-25, lead, joins 07:53 to 09:30 UTC (port/next d63c8f0f)
+
+- **Joined:** lighter continents b0b8da8a and torn lumps of land 7ff2eeeb, point 8 (houses break only where the body touches them) 6a2e06ab, snow and changing weather dbb89eab (18504d04 had held only its log), the hunter's swell 520898a4, Survival and "one after the other" b06c9384 and aaa32273, running without slide cd5e9903, swimming as clips c701302d, growth without standstills c327a023, online mends 7d8b5bc4 and 84525029, DEEPMAW's blows at every size and swallowing 2a7f704e, story balance 44c2628a. All 20 points of FEEDBACK36 are in, in a first version.
+- **By hand:** snow went into shaders/scale/isle.gdshaderinc (the late lane had moved the shader there). `Took` (room taken from a house) had the same message number 16 as `Bitten` (food bitten into): it is 17, NetConst.Version 17. Who strikes or is held does not look about (Mover `struggle`): teeth 0.29 to 0.24 R at worst. Scale fingerprint 409FE64A7F6CBAE1 (more islets).
+- **Quick check on d63c8f0f:** core 700/0, city 40/0, sound 12/0, same 24/0.
+- **Long tests on 8a976f48** (before the online mend, blows and story): fight 101/1 (tail sweep breaks no house), story 75/3, modes 78/2 (newcomer: 10 of 12 get there, 1.98 times the web at R 512), scale 27/0, net_test 735/2, perf 18/0. The online lane: net_test 769/0 on 16a517b3 with its mend.
+- **Wrong start:** one run of the long tests on f8e31405 played nothing (wrong names in LIST).
+- **Open:** tail sweep (build lane), newcomer at R 512 (core lane). **Not verified:** long tests on d63c8f0f (running), a real graphics card, motion, sound by ear, two real computers.
+
+### City lane, part 31 (2026-12-25): point 8 joined with the clips; a swung tail breaks what it passes through
+**Joined with h33/join9** (last d9e09a5f): the pose the rules ask for wears the clips as the picture does. Distance of the real mesh to the first broken room, R, worst of front (three starts), R 20 / 50 / 100 / 300, on b0b8da8a without point 8 -> with it:
+DEEPMAW 1.07 / 1.00 / 1.07 / 0.89 -> 0.00 / 0.01 / 0.00 / 0.00; FERROX 0.65 / 0.70 / 0.75 / 0.69 -> 0.00; GORMAUL 0.19 / 0.41 / 0.63 / 0.36 -> 0.00; SKRITCH 0.98 / 1.21 / 1.43 / 1.29 -> 0.00 / 0.00 / 0.00 / 0.01. Along the wall, with the tail, growing beside it: at most 0.044 now (SKRITCH, R 20). A limb is up to 0.33 R in the wall before it gives.
+**The sweep:** at R 40 the tail went farther in a step than it is thick and left up to 65 % of the rooms it passed through; SKRITCH's tail reaches 7.2 R and was looked for up to 5 R only. Now the limbs strike their whole way since the last step (`Bodies.Before`). New check in test/city: rooms the tail of the real mesh passes through and that still stand, under 5 %. Measured before that check at R 4 and 9: none left; at R 40 a wall it only grazes keeps more (82 of 595, 244 of 830).
+**The test "a tail sweep tears rooms out of it"** failed because with the sweep clip DEEPMAW's tail passes only about 1.2 R ahead of its point (rooms at a wall 1.22 R ahead, none at 1.44); the test's wall stands at 1.0 R now. The clip is the fight lane's: I did not change the reach, so the rules' sweep still hits farther ahead than the tail one sees.
+**Net:** message `Took` is number 17. "Vehicles 44 km off" came from a guest that did not read over a list it had a gap before; the online lane mended the same at the same time, theirs is kept.
+**Run on 8a976f48 + this:** city 44, fight 102, net_fights 80, net_giants 84, net_houses 48 passed. core 688 passed, 3 failed, the same 3 with the same numbers without this. `same`: 3 match sums differ (the lead stores them). perf: free R 8 longest step 17.3 ms of 12 in the full set, not run alone. story 74 passed, 4 failed: "the dogs matter" also without this; chapter 7 (two: its length, 5 ambushes instead of 6) and "who only stands there is swallowed" **not compared with the state before, may come from this**. net: stopped, not finished. The lead runs the long ones on the joined state.

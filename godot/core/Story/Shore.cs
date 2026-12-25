@@ -156,7 +156,7 @@ public sealed class ShoreLife : ISystem
     /// <summary>What walks in a town goes round its houses.</summary>
     public Modes.ICover Cover;
     /// <summary>Kind of what struck last, how often the hero fell; what is wound up for a blow right now (food indices) for the engine side to mark.</summary>
-    public int StruckBy = -1, Falls, Blows; public readonly List<int> Winding = new(8);
+    public int StruckBy = -1, Falls, Blows, DogBites; public readonly List<int> Winding = new(8);
 
     public ShoreLife(World world, uint seed) { w = world; r = new Rng(seed ^ 0x77ab); }
     readonly bool[] fell = new bool[2];
@@ -241,7 +241,7 @@ public sealed class ShoreLife : ISystem
         if (h == Habit.Swim) { if (g > -0.3f || w.Island.Inland(x, z) < -60) { aim[i] = MathF.Atan2(-x, -z) + (g > -0.3f ? MathF.PI : 0) + r.Range(-0.6f, 0.6f); until[i] = 2; return; } F.Move(f, x, F.Y[f], z, yaw); }
         else { if (g < (h == Habit.Scuttle ? -0.05f : 0.12f) || g > 6 && Cover == null || Cover != null && Cover.Solid(x, g + 1, z)) { aim[i] = MathF.Atan2(hx[i] - x, hz[i] - z); until[i] = 1; return; } F.Move(f, x, g, z, yaw); }
     }
-    void Strike(int f, float blow, float dx, float dz, int who) { if (mercy[who] <= 0) Wound(blow * Harm, dx, dz, Mercy, w.Food.Kind[f], 0.22f, who); }
+    void Strike(int f, float blow, float dx, float dz, int who) { if (mercy[who] > 0) return; if ((Shore.TribeOf(w.Food.Kind[f]) & Tribe.Dog) != 0 && !Safe && !Follows) DogBites++; Wound(blow * Harm, dx, dz, Mercy, w.Food.Kind[f], 0.22f, who); }
     /// <summary>Takes health and a little of the mass, never below 85 % of the most it had; at nothing left it goes down. rest: seconds in which nothing else hurts it; root: it stands still that long.</summary>
     public void Wound(float blow, float dx, float dz, float rest, int by, float root = 0, int who = 0)
     {

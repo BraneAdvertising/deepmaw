@@ -109,15 +109,17 @@ public sealed class GuestSession
         Seat = seat; Actor = actor; Match = match; _hostTick = tick; _view = tick - 6; Tick = tick + 6; State = GuestState.Playing; Welcomed?.Invoke();
     }
 
-    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); bool gap = i > _events; /* something before them is still on its way: they are read over, never left lying, or all that follows in the packet is misread */ int near = 0;   /* what is known already is only read over */ while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); if (r.Bool()) { e.F = r.Var(); e.G = r.Var(); e.H = r.Var(); e.I = r.Var(); e.J = r.Var(); } } if (r.Bad) return; if (gap || i++ < _events) continue; _events++; _sim.Apply(e); } }
+    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); bool gap = i > _events; /* something before these is still on its way: read over them all the same, in a snapshot the people, the army and the police stand behind them */ int near = 0;   /* what is known already is only read over */ while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); if (r.Bool()) { e.F = r.Var(); e.G = r.Var(); e.H = r.Var(); e.I = r.Var(); e.J = r.Var(); } } if (r.Bad) return; if (gap || i++ < _events) continue; _events++; _sim.Apply(e); } }
     public int EventsTaken => _events; private readonly int[] _logAt = new int[32];
     /// <summary>up to this step every lasting change is here (a snapshot says how many there were)</summary>
     public int CompleteTo { get { int t = -1; for (int i = 0; i < _snap.Length; i++) if (_snap[i].Tick > t && _logAt[i] <= _events) t = _snap[i].Tick; return t; } }
 
+    /// <summary>snapshots whose end was not where the reading ended: writer and reader disagree somewhere (tests: never)</summary>
+    public int Misread { get; private set; }
     private void TakeSnap(ref BitReader r)
     {
         int tick = (int)r.U(32), back = (int)r.U(8); bool heard = r.Bool(); int seq = (int)r.U(16), early = (int)r.U(16) - 32768, missed = (int)r.U(8), told = (int)r.VarU(); if (r.Bad || tick <= _newest || tick > 1 << 30 || _newest >= 0 && tick > _hostTick + 1200 * NetConst.Rate) return; Frame? basis = null; if (back > 0) { foreach (Frame f in _snap) if (f.Tick == tick - back) basis = f; if (basis == null) return; }
-        if (!Snapshot.Read(ref r, basis, _scratch, tick)) return; if (r.Bool() && !r.Bad) TakeEvents(ref r); _sim.TakeExtra(ref r, tick, Tick);
+        if (!Snapshot.Read(ref r, basis, _scratch, tick)) return; if (r.Bool() && !r.Bad) TakeEvents(ref r); _sim.TakeExtra(ref r, tick, Tick); if (r.Bad || r.BitsLeft >= 8) Misread++;
         _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); _logAt[_head] = told; bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
         double off = tick - _hostTick; if (first || Math.Abs(off) > 30) _hostTick = tick; else { _jit += (Math.Min(12, Math.Abs(off)) - _jit) * 0.05; _hostTick += off * 0.1; }
         if (!first) _gap = Math.Max(Math.Min(12, tick - old), _gap - 0.002);
