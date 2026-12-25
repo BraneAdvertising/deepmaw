@@ -85,7 +85,7 @@ public sealed partial class Mover
             float u = phase + Offset(i); u -= MathF.Floor(u); bool free = run > 0 || gallop > 0.3f || Feet[i ^ 1].Down || four && walking && (Feet[i ^ 2].Down || Feet[i ^ 3].Down);   // of a pair only one is in the air, unless it runs or the other pair carries it
             if (f.Down)
             {
-                f.Since += dt; float dx = home.X - f.At.X, dz = home.Z - f.At.Z, off = MathF.Sqrt(dx * dx + dz * dz) / r + 0.5f * MathF.Abs(Num.AngDiff(f.Yaw, Yaw));
+                if (Rolls) f.At.Y = Height(ground, f.At.X, f.At.Z, r); f.Since += dt; float dx = home.X - f.At.X, dz = home.Z - f.At.Z, off = MathF.Sqrt(dx * dx + dz * dz) / r + 0.5f * MathF.Abs(Num.AngDiff(f.Yaw, Yaw));
                 if (walking)
                 {
                     if (u >= duty && u < duty + 0.6f * (1 - duty)) { if (free && (run > 0 || MathF.Abs(omega) < 0.3f || f.Since > 0.42f * brisk)) { inAir++; Lift(ref f, (1 - u) * cycle); f.Share = 1 - u; } }
@@ -126,6 +126,8 @@ public sealed partial class Mover
     }
     static void Lift(ref Foot f, float seconds) { f.Air = 1e-4f; f.SwingTime = Math.Clamp(seconds, 0.08f, 2.5f); f.Share = 0; f.From = f.At; f.To = f.At; f.FromYaw = f.Yaw; f.ToYaw = f.Yaw; }
     Vector3 Home(Rig.Limb l, float s, float c, float r) { float lx = l.Home.X * r, lz = l.Home.Z * r; float X = Root.X + lx * c + lz * s, Z = Root.Z - lx * s + lz * c; return new Vector3(X, Root.Y, Z); }
+    /// <summary>The ground turns under the body like a ball (a giant on the Earth): a standing foot goes up and down with it.</summary>
+    public bool Rolls;
     /// <summary>What a foot may stand on: the ground, but never far above or below the body (a wall, a cliff, deep water).</summary>
     float Height(IGround g, float x, float z, float r) => Math.Clamp(g.HeightAt(x, z, baseY.X), baseY.X - 1.1f * r, baseY.X + 0.8f * r);
     void Slope(ref Foot f, IGround g, float r)

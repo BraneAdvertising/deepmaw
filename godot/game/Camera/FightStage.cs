@@ -21,6 +21,7 @@ public partial class FightStage : Node
     {
         set = true; var g = w.Match; g.Setup.Truce = 0; g.Minds.Clear(); var P = main.Player; var a = w.Monsters[1]; var c = w.Monsters[2]; float r = scene == "giant" ? 300 : scene == "sea" ? 12 : 7, x = 0, z = 0; if (scene is "sea") z = w.Island.R0 + 700; if (scene == "giant") z = w.Island.R0 + 4000; if (scene == "shallows") { z = 100; while (w.Island.HeightAt(0, z) > -0.6f * r && z < 3000) z += 1; } /* it stands in the water, the other comes from the beach */ for (int i = 1; i < w.Monsters.Count; i++) if (i > 2 || scene is "sea" or "giant" or "shallows" or "end" or "fall" or "move" && i > 1) w.Monsters[i].Alive = false;
         Size(P, r, x, z, 0, w); Size(a, scene == "giant" ? 0.8f * r : r, x, z + (scene == "giant" ? 1.9f : scene == "pair" ? 9 : scene == "move" ? Main.ArgF("gap", 2.1f) : scene == "shallows" ? -5 : 3) * r, scene == "shallows" ? 0 : MathF.PI, w); if (scene == "shallows") P.Yaw = P.PrevYaw = MathF.PI; if (c.Alive) Size(c, r, x + 4 * r, z + (scene == "pair" ? 10 : -1) * r, -MathF.PI / 2, w);
+        if (scene == "far") { r = Main.ArgF("at", 1.05e6f); Size(P, r, 0, 0, 0, w); Size(a, r, -2.6f * r, 2.2f * r, 0.5f, w); if (c.Alive) Size(c, r, 2.4f * r, 3 * r, -1.2f, w); return; }   // giants on the ball of the Earth: do their feet touch it?
         if (scene == "pair") { b.Fight(a.Id, c.Id); b.Fight(c.Id, a.Id); } else if (scene is not ("giant" or "move")) { b.Fight(a.Id, 0); if (c.Alive) b.Fight(c.Id, 0); } if (scene == "end") b[a.Id].Health = 0.03f;
     }
     void Lead()
@@ -30,6 +31,7 @@ public partial class FightStage : Node
         if (scene == "end" && b[o.Id].Falls == 0 && b[o.Id].Down <= 0) b[o.Id].Health = MathF.Min(b[o.Id].Health, 0.03f);
         if (scene == "giant") { P.In.Sweep = t > 2 && hit < 0; if (P.In.Sweep) hit = t; return; } if (scene == "pair") return;
         if (scene == "fall") return;
+        if (scene == "far") { if (Main.Arg("still") == null) { P.In.MoveZ = 1; o.In.MoveX = MathF.Sin(0.5f); o.In.MoveZ = MathF.Cos(0.5f); } return; }
         if (scene == "move")
         {
             /* the hero's own special blow against one that stands there: --who=gormaul --act=throw|ray|dash|bite */
@@ -50,6 +52,9 @@ public partial class FightStage : Node
     public override async void _Process(double delta)
     {
         if (scene == "twice") { Twice(); return; }
+        if (scene == "far" && set && GetViewport().GetCamera3D() is { } eye) { var q = main.World.Monsters[1]; float r = q.R; var at = new Vector3(q.X, -0.2f * r, q.Z); eye.LookAtFromPosition(at + new Vector3(-3.6f, 1.1f, 1.2f) * r, at + new Vector3(0.8f, 0, -0.2f) * r); }
+        if (scene == "far" && set) foreach (var n in main.GetChildren()) if (n is KaijuView v && v.Whose is { Alive: true } q && main.World.Tick % 12 < 4) { var (over, under) = v.Soles(); GD.Print($"PIC SOLES {q.Species} R {q.R:E2} {over:F3} {under:F3} of R over the ball"); }
+        if (scene == "far" && set) foreach (var c in GetTree().Root.FindChildren("*", "CanvasLayer", true, false)) if (c is CanvasLayer l) l.Visible = false;
         if (scene == "match" && !set && !main.Loading && main.World.Match is { } g)
         {
             /* a real duel, played by the test player up to shortly before its last blow, then in pictures through the end of the match */
