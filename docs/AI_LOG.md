@@ -6921,3 +6921,11 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **Not verified:** FERROX's oil, the bite of a sea hunter, the edge of the tile above R 300, the options page itself, benches and signs in the street, sound, frame rate, Ultra, a real card.
 - **Commit:** the one of this entry.
 
+
+## 2026-12-25, lead, joins 12:55 to 14:10 UTC, port/next 4899fc5e
+
+- **Joined for the version after 9:** houses without support come down (build 1d66bfeb), blows and falls of GORMAUL, FERROX, SKRITCH (fight fa505b8e; the falls go back, they end as heaps), water runs off the skin instead of white rags and swimming at R 1 to 12 as fast as on the web (sea 18263240, 873b5c90), the play lane's finished report docs/PLAY_9.md.
+- **Tests:** long tests on 312c827d: fight 101/1 (company 49 %, known), story 79/0, modes 82/0, scale 27/0, net_test 773/0, perf 18/0. Quick check on 4899fc5e: core 737/0, city 45/0, same 24/0, sound 12/0. Story, modes and net NOT run since the new swimming speed.
+- **Correction to the entry before:** the sound crash can reach a player, very rarely, on an overloaded computer: the engine frees a sound's bus record while the mixer still reads it (core lane, repeatable without the game, 13 of 36 starts). Version 9 guards only above 83 pictures a second; with the guard always on 0 of 84. Push follows.
+- **Given out from PLAY_9:** bushes at R 0.4 (nature), gait of FERROX and standing still (anim), swallowing and falls (fight), weight and rubble at R 20 and 100 (build), overlapping signs (ui), Earth and islands (late), eye behind houses and the crash guard (core), rivals (modes).
+- **Not verified:** a real graphics card, by eye in motion, by ear.
