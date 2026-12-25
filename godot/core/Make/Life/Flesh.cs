@@ -25,7 +25,8 @@ public sealed class Flesh
     }
     V Side(in Ring r) { V u = r.A - r.B; float l = V.Dot(u, u); return l < 1e-12f ? side : (side - u * (V.Dot(side, u) / l)).Unit; }
     /// <summary>A place on the skin: s along, a round (0 at end A, a quarter turn towards the side).</summary>
-    public V At(float s, float a) { var r = Of(s); float c = MathF.Cos(a), z = MathF.Sin(a); V mid = V.Mix(r.B, r.A, r.Low); return mid + ((c > 0 ? r.A : r.B) - mid) * MathF.Abs(c) + Side(r) * (r.Wide * z); }
+    public V At(float s, float a) { var r = Of(s); return On(r, Side(r), a); }
+    static V On(in Ring r, V side, float a) { float c = MathF.Cos(a), z = MathF.Sin(a); V mid = V.Mix(r.B, r.A, r.Low); return mid + ((c > 0 ? r.A : r.B) - mid) * MathF.Abs(c) + side * (r.Wide * z); }
     public V Normal(float s, float a) { float e = 0.02f; V along = At(MathF.Min(Rings.Length - 1, s + e), a) - At(MathF.Max(0, s - e), a), round = At(s, a + e) - At(s, a - e); V n = V.Cross(round, along); return (turned ? -n : n).Unit; }
     public float Along(float s) { int i = Math.Clamp((int)s, 0, Rings.Length - 2); return reach[i] + (reach[i + 1] - reach[i]) * (s - i); }
     /// <summary>The way out of the slice, towards the last one.</summary>
@@ -45,7 +46,7 @@ public sealed class Flesh
             int n = level == 0 ? f.sides : level == 1 ? Math.Max(6, f.sides / 2) : Math.Max(4, f.sides / 4), sub = level == 0 ? f.fine : 1, rows = (to - from) * sub, skip = level == 2 && rows > 2 ? 2 : 1; int[] last = null; var ring = new V[n + 1];
             for (int k = 0; k <= rows; k = k == rows ? rows + 1 : Math.Min(rows, k + skip))
             {
-                float s = from + k / (float)sub; var now = new int[n + 1]; for (int i = 0; i <= n; i++) { float a = (i == n ? 0 : i) * MathF.Tau / n; V p = f.At(s, a), q = f.Normal(s, a); now[i] = Put(p, q, s, a); ring[i] = p; }
+                float s = from + k / (float)sub, e = 0.02f; Ring here = f.Of(s), next = f.Of(MathF.Min(f.Rings.Length - 1, s + e)), prev = f.Of(MathF.Max(0, s - e)); V sh = f.Side(here), sn = f.Side(next), sp = f.Side(prev); var now = new int[n + 1]; for (int i = 0; i <= n; i++) { float a = (i == n ? 0 : i) * MathF.Tau / n; V p = On(here, sh, a), q = V.Cross(On(here, sh, a + e) - On(here, sh, a - e), On(next, sn, a) - On(prev, sp, a)); q = (f.turned ? -q : q).Unit; now[i] = Put(p, q, s, a); ring[i] = p; }
                 if (last != null) for (int i = 0; i < n; i++) if (f.turned) m.Four(last[i], last[i + 1], now[i + 1], now[i]); else m.Four(last[i], now[i], now[i + 1], last[i + 1]);
                 if (k == 0 || k == rows) { V way = f.Way(s); if (k == 0) way = -way; V mid = V.Zero; for (int i = 0; i < n; i++) mid += ring[i]; mid *= 1f / n; int c = Put(mid, way, s, 0), first = 0; for (int i = 0; i <= n; i++) { int id = Put(ring[i], way, s, i * MathF.Tau / n); if (i == 0) first = id; } for (int i = 0; i < n; i++) if (k == 0 != f.turned) m.Three(c, first + i, first + i + 1); else m.Three(c, first + i + 1, first + i); }
                 last = now;

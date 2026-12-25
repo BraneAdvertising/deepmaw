@@ -31,3 +31,22 @@ var boat = f.Make(seed: 7);
 - `Act.cs`: what a thing does because of its stuff: how hard it lands, what comes off or goes to shards, lift in water, fire. No engine.
 - To see: `demo/make_room.tscn` (type a word; left click a blow, right click a flame), `demo/make_sheet.tscn --words="cow,red car" --shot=x.png` (a sheet without names).
 - Test helpers: `MakeTest say "pink elephant"`, `MakeTest each [recipe]` (milliseconds, triangles, weight, size).
+
+## Living things (Life/)
+
+Twelve animals: horse, cow, dog, cat, elephant, giraffe, crocodile, snake, spider, eagle, penguin, whale. `Animals.Fill()` enters them among the recipes, so `Recipes.Make("horse", 7)` gives a Thing that stands still. To let it move:
+
+```csharp
+var beast = Animals.Make("horse", seed, size: 1);      // Thing, roles, legs, rows of bones
+var mesh = beast.Thing.Draw(0); var bind = beast.Bind(mesh);   // once: a second bone and its share for every point
+var mover = new Mover(beast) { X = 3, Z = 4 };
+mover.Step(1 / 60f, speed, steer, (x, z) => height);   // each step; makes no garbage. mover.Now: one pose for every part, from rest to the world
+Beast.Bend(mesh, bind, mover.Now, points, normals);    // or the same two-bone sum in a vertex program
+```
+
+- **Drawing an animal** (Animals.cs): the outline seen from the side in metres, slice by slice (z and y of the upper edge, of the lower edge, half the width), and where one bone ends. A leg is the same from hip to sole, with four joints. Wings and fins are slices too. The parts share the slices at a joint and are bent together, so nothing gapes.
+- **Skin** (Coat.cs): colours, pattern, size of the pattern, share of the second colour. `Coat.At` gives the colour of any place at rest; the mesh carries it in its points.
+- **Gait** (Gait.cs): only from leg length, speed and gravity: length of stride, share of time a foot is down, order of the feet (walk, trot, gallop), beats of a wing, strokes of a tail. An animal made ten times as large steps about three times as slowly by itself. `Gait.Cruise` and `Gait.Hurry` are its own two paces.
+- **Footing** (Mover): a foot stays where it came down; hips stoop, in front and behind apart, until each foot that stands is in reach; soles follow the slope. A snake follows the way its head took.
+- **Roles** (`Beast.Roles`, one for each part): Carries, StandsOn, Steps, Sees, Bites, CutsAir, CutsWater, Hears, Grips, Swings, Covers, Head, Neck, Stabs.
+- **Pictures without the game**: `dotnet run -c Release --project godot/test/make -- film out.png horse,cow walk 6` (stand, walk, hurry, rough; `turn=` degrees, `far=` metres, `seed=`, `level=`).
