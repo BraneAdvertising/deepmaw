@@ -33,7 +33,7 @@ public sealed partial class Mover
     }
 
     /// <summary>Once a picture, before the trunk: what the clips say now. Sets clipOn, the share the formulas give up.</summary>
-    void Play(Monster m, bool walking, float dt)
+    void Play(Monster m, Combat.Fighter fight, bool walking, float dt)
     {
         Array.Clear(clip); if (!Clips) { clipOn = 0; return; } var K = sets[(int)Species];
         if (clipBone == null) { clipBone = new int[ClipsDeepmaw.Bones.Length]; for (int i = 0; i < clipBone.Length; i++) { clipBone[i] = Rig.Find(ClipsDeepmaw.Bones[i]); if (clipBone[i] < 0) clipBone[i] = Rig.Find("x_" + ClipsDeepmaw.Bones[i]); } }
@@ -43,7 +43,7 @@ public sealed partial class Mover
         bool turns = MathF.Abs(m.TurnNow) > 0.25f; if (turns) { float s = MathF.Sign(m.TurnNow); if (turnOn < 0.02f) { turnSide = s; turnAt = 0; } if (s != turnSide) turns = false; } turnAt += dt / (K.TurnTime * slow); turnOn = Num.Damp(turnOn, turns ? Num.Smooth(0.2f, 0.7f, MathF.Abs(m.TurnNow)) : 0, (turns ? 7 : 9) / slow, dt);
         if (clipOn > 0) { float turn = phase + 0.012f * Drift(2 * phase, m.Id + 7) /* the left foot lands at 0 */, more = 1 + 0.16f * Drift(2 * phase, m.Id + 3); Add(clip, K.Heavy, turn, clipOn * hv * more, true); Add(clip, K.Light, turn, clipOn * (1 - hv) * more, true); }
         if (startAt < 1) Add(clip, K.Start, startAt, calm, false); if (stopAt < 1) Add(clip, K.Stop, stopAt, calm, false); if (turnOn > 0.01f) Add(clip, K.Turn, turnAt, calm * turnOn, false, turnSide);
-        const float deg = MathF.PI / 18000; for (int i = 0; i < 3; i++) clip[i] *= 0.001f; for (int i = 3; i < Wide; i++) clip[i] *= deg;
+        Blows(fight, dt); const float deg = MathF.PI / 18000; for (int i = 0; i < 3; i++) clip[i] *= 0.001f; for (int i = 3; i < Wide; i++) clip[i] *= deg;
     }
 
     /// <summary>One foot's step from the clip: t 0 to 0.5 standing, 0.5 to 1 in the air. Side in R, height and way 0 to 1, heel and toes in radians.</summary>
