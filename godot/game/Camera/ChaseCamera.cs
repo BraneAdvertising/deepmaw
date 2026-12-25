@@ -38,10 +38,14 @@ public partial class ChaseCamera : Camera3D
     public void Apply(List<SimEvent> events)
     {
         foreach (var e in events)
-            if (e.Actor == who.Id && e.Kind == EventKind.Step && who.R > 2.5f) shake = Math.Max(shake, 0.012f * Num.Smooth(2.5f, 20, who.R) * (1 - Num.Smooth(60, 1500, who.R)));   /* a giant treads softly for itself: the ground would jump by hundreds of metres */
-            else if (e.Actor == who.Id && e.Kind == EventKind.Splash && e.Size > 1.25f * who.R) shake = Math.Max(shake, 0.022f * Math.Min(2, e.Size / who.R));
-            else if (e.Actor == who.Id && e.Kind == EventKind.Land) shake = Math.Max(shake, 0.03f * Math.Min(1.5f, e.Size / who.R));
+            if (e.Actor == who.Id && e.Kind == EventKind.Step && who.R > 2.5f) shake = Math.Max(shake, 0.012f * Num.Smooth(2.5f, 20, who.R) * Soft(who.R));   /* a giant treads softly for itself: the ground would jump by hundreds of metres */
+            else if (e.Actor == who.Id && e.Kind == EventKind.Splash && e.Size > 1.25f * who.R) shake = Math.Max(shake, 0.022f * Math.Min(2, e.Size / who.R) * Soft(who.R));
+            else if (e.Actor == who.Id && e.Kind == EventKind.Land) shake = Math.Max(shake, 0.03f * Math.Min(1.5f, e.Size / who.R) * Soft(who.R));
     }
+    /// <summary>How much of a shake is left for one of this size: all in the town, a tenth from R 150 on (at R 300 an island torn out moved the ground by 16 points), nothing from R 1500 on.</summary>
+    static float Soft(float r) => (1 - 0.9f * Num.Smooth(60, 150, r)) * (1 - Num.Smooth(300, 1500, r));
+    /// <summary>Where the eye stands without the shaking: the bend of the Earth and the height of the clouds go by it, or they would shake along.</summary>
+    public Vector3 Steady => GlobalPosition - jar;
     /// <summary>The ground jumps (a tower comes down): 0 to 1.</summary>
     public void Jolt(float k) => shake = Math.Max(shake, 0.022f * k);
     /// <summary>For the test player, who has no mouse: looks slowly towards the nearest rival, or where the hero walks.</summary>
