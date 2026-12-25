@@ -6025,3 +6025,13 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - **Picture:** docs/art/port/anim36_three_before_web_after.jpg.
 - **Tests:** body 192 passed, step 132 passed, whole godot/test 542 passed, 0 failed. Nothing of the rules changed, so fight and net_test were not run again.
 - **Not verified:** start, stop, turn and hills of the three against the web; in a real game; on a real card.
+
+## 2026-12-25 (05:55 to 06:20 UTC) Port, movement lane (branch h33/anim): the trial of docs/MOTION.md, clips for DEEPMAW
+- **Built:** tools/motion/deepmaw.py (Blender 5.2.6 as the Python package bpy, used as a tool only, nothing of it is in the game): key poses set by hand on our skeleton for five clips, walk of a giant, run of a small one, start, stop, turn; Blender's curves join them; written to core/Body/Clips.Deepmaw.cs (33 rows a clip, 51 KB of source). core/Body/Mover.Motion.cs plays them: the walk by the rules' clock of the steps, the others by their own time, slower with size. Feet stay with the contact layer, springs on top. The formulas give up as much as the clips take. `Mover.Clips = false` (demo: --clips=0) is the state before.
+- **What moves now:** the weight goes over the standing foot, more than twice as far (R 50: 0.034 to 0.084 R), hips drop on the free side, back, neck and head follow one after the other, the tail tells the step to its tip. Start: gathers, then thrusts. Stop: runs up against the leg, head down, tail up, rocks back. Turn: the head looks first, the hips lean last.
+- **Judged by its author, from docs/art/port/anim36_clips_trial.jpg (formulas, web, clip):** start, stop and turn plainly better than the formulas, the stop better than the web's as well. The walk at R 50 is better, not by much. The walk at R 4 hardly differs from the side.
+- **First try thrown away:** the head went up and down by 0.8 R at R 1.5 (web 0.26 R, measured at R 12); every joint from hips to head adds up. Now 0.29 to 0.35 R.
+- **What I think would do more for the walk:** clips for the legs as well (how a foot is peeled off, swung and set down is still a formula, the same for every step), and small differences from step to step.
+- **Check:** "body: DEEPMAW R ... acts with its whole body" (1.5, 4, 50): head and tail move more than with the formulas alone, weight over the standing foot, no joint turns more than 12 degrees in a 60th of a second through start, walk, stop and turns to both sides (most 10.1).
+- **Tests on the merge with port/next:** TRIAL_RESULT
+- **Not verified:** in a real game; the clips together with bites, blows and meals (they are laid over them); cost in ms; a real card; the other three have no clips.
