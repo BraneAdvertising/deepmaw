@@ -243,7 +243,7 @@ public sealed partial class Monster
     /// <summary>Below this nobody swallows a person whole, only in bites (web, walked through the town: none eaten at R 1, 23 a minute at R 2).</summary>
     public const float Swallows = 2;
     /// <summary>Whether it goes down in one piece.</summary>
-    public bool Whole(Food f, int e, float fit) => fit <= MaxFood && (R >= Swallows || f.Kind[e] != (byte)FoodKind.Person);
+    public bool Whole(Food f, int e, float fit) => Mouth.Of((FoodKind)f.Kind[e], fit, false, false, R) == Goes.Whole;
     /// <summary>What fits the mouth and lies in front or under it is eaten; what is far too small is crushed.</summary>
     void Eat(World w)
     {
@@ -253,8 +253,8 @@ public sealed partial class Monster
         int n = w.Food.Near(X, Z, Wide, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
-            int e = near[k]; float size = w.Food.Size[e], fit = w.Food.Fit(e); bool whole = Whole(w.Food, e, fit);
-            if (!whole && !(fit <= Food.Bites * MaxFood && (Biting > 0 || w.Food.Soft(e) || Gnaws && w.Food.Vehicle(e))) || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
+            int e = near[k]; float size = w.Food.Size[e], fit = w.Food.Fit(e); var goes = Mouth.Of((FoodKind)w.Food.Kind[e], fit, w.Food.Soft(e), Gnaws && w.Food.Vehicle(e), R); bool whole = goes == Goes.Whole;
+            if (goes == Goes.No || goes == Goes.Key && Biting <= 0 || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
             if (!Takes(w.Food.X[e], w.Food.Z[e], size, 1, whole ? w.Food.Kind[e] == (byte)FoodKind.Debris : Biting <= 0)) continue;   // what goes down in bites has to be before the jaws, unless the player bites
             if (!whole) { if (rest >= 0) continue; float ex = w.Food.X[e] - mx, ez = w.Food.Z[e] - mz, d = ex * ex + ez * ez; if (d < most) { most = d; chew = e; } continue; }
             bool crumb = size < Growth.EatMin * R; float left = w.Food.Left[e];
