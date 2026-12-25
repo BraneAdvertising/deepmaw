@@ -1,0 +1,79 @@
+pair/fir4	control snowman	1	0.2	0.21	
+pair/tix7	say:slippery mower	966	0.2	0.44	
+pair/mas6	say:metal cap	8961	0.2	0.47	
+pair/mon5	say:friendly rabbit	26	0.2	0.67	
+pair/don5	say:golden hand saw	6117	0.2	0.07	
+pair/fir9	say:tall pen	7432	0.2	0.57	
+pair/til3	say:orange bar stool	8802	0.2	0.77	
+pair/fex3	control table	1	0.2	0.96	
+pair/tis3	say:ice soap	238	0.2	0.63	
+pair/vux6	say:angry flying horse	7405	0.2	0.27	
+pair/fol5	say:rubber gift box	6236	0.2	0.90	
+pair/vir3	say:clay home	3454	0.2	0.38	
+pair/tur2	say:wet conifer	5125	0.2	0.13	
+pair/kan7	say:crimson dining chair	3562	0.2	0.22	
+pair/mol4	say:thin android	3209	0.2	0.07	
+pair/vur8	say:broken safe	4377	0.2	0.03	
+pair/kos7	say:brown gold	3967	0.2	0.19	
+pair/rir4	say:crystal alien ship	8508	0.2	0.10	
+pair/ras3	say:burning hen	9263	0.2	0.68	
+pair/vus3	say:mint dozer	3080	0.2	0.92	
+pair/mex2	say:fat pig	2405	0.2	0.07	
+pair/pin2	say:frozen desk fan	1603	0.2	0.39	
+pair/gir7	say:glass ram	6917	0.2	0.34	
+pair/pal2	say:long bongo	1005	0.2	0.71	
+pair/pox2	say:black die	6194	0.2	0.77	
+pair/gor3	say:sleeping toad	2120	0.2	0.80	
+pair/gux2	say:sticky fire truck	55	0.2	0.97	
+pair/fun2	say:flat plant pot	545	0.2	0.46	
+pair/kas5	say:electric wrist watch	481	0.2	0.72	
+pair/ras5	control ladder	1	0.2	0.74	
+pair/ban9	say:olive hay cart	9499	0.2	0.04	
+pair/tos4	say:rusty stool	5224	0.2	0.40	
+pair/dax3	say:wide mobile phone	948	0.2	0.83	
+pair/ber4	say:wooden sweet	1461	0.2	0.19	
+pair/mir9	say:flying bagel	2942	0.2	0.18	
+size/fon2	say:dog house	5855	0.2	0.95	figure
+size/bes4	say:small dog house	7956	0.2	0.69	figure
+size/kur4	say:small human	6217	0.2	0.06	figure
+size/pus2	say:giant alarm clock	7163	0.2	0.22	figure
+size/tes6	say:big rope	4730	0.2	0.41	figure
+size/von6	say:alarm clock	6196	0.2	0.49	figure
+size/dul5	say:tiny traffic light	4507	0.2	0.61	figure
+size/gis9	say:traffic light	4822	0.2	0.33	figure
+size/per7	say:tiny power generator	7942	0.2	0.66	figure
+size/gan7	say:huge wolf	5353	0.2	0.10	figure
+size/gox2	say:rope	8306	0.2	0.45	figure
+size/kix9	say:tiny photo camera	427	0.2	0.56	figure
+near/tan3	say:eagle	8199	0.2	0.45	near
+near/tas2	say:dining table	5389	0.2	0.75	near
+near/vus6	say:mop	6547	0.2	1.00	near
+near/tox3	say:cat	9558	0.2	0.23	near
+near/rul2	say:pigeon	8272	0.2	0.84	near
+near/pon2	say:off-roader	5130	0.2	0.87	near
+near/dux5	say:spider	376	0.2	0.97	near
+near/rul7	say:water well	8982	0.2	0.94	near
+near/rox7	say:penguin	1491	0.2	0.29	near
+near/ber6	known:boombox	7	0.2	0.30	near
+near/kir3	say:beef steak	2653	0.2	0.61	near
+near/tix4	known:wooden_bucket_01	7	0.2	0.68	near
+near/dos2	say:igloo	538	0.2	0.24	near
+near/kul4	known:fire_hydrant	7	0.2	0.33	near
+near/bas4	flat:bucket	7	0.2	0.11	near
+near/ver2	say:tomato	425	0.2	0.62	near
+near/bol6	known:ArmChair_01	7	0.2	0.31	near
+near/dar3	flat:radio	7	0.2	0.75	near
+near/til9	flat:armchair	7	0.2	0.80	near
+near/tan9	say:giraffe	9239	0.2	0.29	near
+near/tin5	say:crocodile	4840	0.2	0.88	near
+near/ris5	say:burning torch	8607	0.2	0.87	near
+near/tex7	flat:hydrant	7	0.2	0.59	near
+near/tar9	say:elephant	8032	0.2	0.25	near
+near/pan6	say:crate	9193	0.2	0.89	near
+near/dar6	say:snake	6839	0.2	0.37	near
+near/dox8	say:straw man	7485	0.2	0.92	near
+near/mol6	say:horse	1525	0.2	0.15	near
+near/kos8	say:whale	1636	0.2	0.84	near
+near/vis6	say:dog	6611	0.2	0.67	near
+near/bax3	say:railway	5599	0.2	0.56	near
+near/pux9	say:cow	8274	0.2	0.63	near
