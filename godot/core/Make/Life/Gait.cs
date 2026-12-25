@@ -47,7 +47,7 @@ public sealed class Mover
     static float Wave(float turns) => MathF.Sin(turns * MathF.Tau);
     static Pose About(V at, float turn, float tip, float roll) { var p = Pose.To(V.Zero, turn, tip, roll); return p with { At = at - p.Way(at) }; }
     /// <summary>The body tips about its hips, not about the ground beneath it.</summary>
-    Pose Base { get { var p = Pose.To(new V(X, Height, Z), Heading, tipped, rolled); float h = Beast.Legs.Count > 0 ? Beast.Hip : 0, back = MathF.Sin(tipped) * h; return p with { At = p.At + new V(-MathF.Sin(Heading) * back, h * (1 - MathF.Cos(tipped)), -MathF.Cos(Heading) * back) }; } }
+    Pose Base { get { var p = Pose.To(new V(X, Height, Z), Heading, tipped, rolled); if (Beast.Middle != 0) return p with { At = p.At - p.Way(new V(0, Beast.Middle, 0)) }; float h = Beast.Legs.Count > 0 ? Beast.Hip : 0, back = MathF.Sin(tipped) * h; return p with { At = p.At + new V(-MathF.Sin(Heading) * back, h * (1 - MathF.Cos(tipped)), -MathF.Cos(Heading) * back) }; } }
     /// <summary>Where a foot stands, and whether it bears.</summary>
     public (V At, bool Down) FootOf(int i) => (feet[i].Spot, feet[i].Down);
 
