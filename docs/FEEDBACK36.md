@@ -61,3 +61,5 @@ Word for word. The number is ours. "The artifact" is the web version; it is the 
 | 18 solar system; 19 diving in space | story | R 1e6 up | one Earth, the planets in order, sizes that make sense; in space C and Space do something sensible or nothing |
 | all | play | | acceptance: plays each point as the owner did, before and after |
 | web's numbers | qa | | docs/WEB_MEASURES.md: the web's values for points 1, 3, 4, 5, 6, 11 by size, measured in the running web version |
+
+**Added by the owner a few minutes later:** "Movement isn't just a Deepmaw problem. We need far better movement and animations across all monsters." See docs/MOTION.md: point 1 now means all four species, with one lane each.
