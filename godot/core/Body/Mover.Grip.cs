@@ -150,7 +150,7 @@ public sealed partial class Mover
             {
                 int b = i switch { 0 => Rig.Neck2, 1 => Rig.Neck1, 2 => Rig.Chest, 3 => Rig.Spine2, _ => Rig.Spine1 }; Along(want); Teeth(out up, out low); Vector3 a = 0.5f * (up + low) - Pose.P[b], c = goal - Pose.P[b]; var axis = Vector3.Cross(a, c); float s = axis.Length(); if (s < 1e-5f) continue; Turn(b, Quaternion.CreateFromAxisAngle(axis / s, MathF.Min(MathF.Atan2(s, Vector3.Dot(a, c)), i < 2 ? 0.35f : 0.16f))); Neck(b);
             }
-        Along(want); { var now = Pose.Turn[Rig.Head]; float ang = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(headWas, now)))), most = 0.17f * 60 * dt; if (latched && tugT > 0.12f && ang > most) Pose.Turn[Rig.Head] = Quaternion.Slerp(headWas, now, most / ang); headWas = Pose.Turn[Rig.Head]; } /* a small one shakes so fast that the skull cannot keep still in the skin: it gives a little */ Pose.Solve(Rig.Head);
+        Along(want); { var now = Pose.Turn[Rig.Head]; float ang = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(headWas, now)))), most = (r < 5 ? 0.17f : 0.26f) * 60 * dt; if (latched && tugT > 0.12f && ang > most) Pose.Turn[Rig.Head] = Quaternion.Slerp(headWas, now, most / ang); headWas = Pose.Turn[Rig.Head]; } /* a small one shakes so fast that the skull cannot keep still in the skin: it gives a little */ Pose.Solve(Rig.Head);
     }
     /// <summary>After the pose: what neck and trunk could not reach the body makes good, and it backs out of the other one. Both a little every picture, so that it settles instead of jumping.</summary>
     void Settle(float r, float dt)
