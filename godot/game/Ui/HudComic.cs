@@ -23,7 +23,7 @@ public partial class HudComic : Hud
     protected override void DrawMe(Block b)
     {
         Plate(b, new Rect2(60, 12, 270, 100)); Head(b, S.Species, new Vector2(52, 54), 46, S.Growth); string name = (S.Name + (S.Form.Length > 0 ? " \u00b7 " + S.Form : "")).ToUpper(); b.Say(name, 116, 31, b.Fits(name, 12, 850, 206), 850, Letters); Bar(b, 116, 39, 196, 17, S.Health);
-        var h = UiSettings.Length(S.HeightM); int big = b.Fits(h, 34, 900, 208); float x = 124 + b.Wide(h, big, 900); string eats = "Eats up to " + UiSettings.Length(S.EatsUpToM); if (x + b.Wide(eats, 13, 700) > 326) eats = "Eats " + UiSettings.Length(S.EatsUpToM); if (x + b.Wide(eats, 13, 700) > 326) eats = ""; b.Say(h, 114, 91, big, 900, Letters); b.Say(eats, x, 90, 13, 700, Soft);
+        var h = UiSettings.Length(S.HeightM); int big = b.Fits(h, 34, 900, 208); float x = 124 + b.Wide(h, big, 900); static string Up(string t) => t.Length > 0 ? "E" + t[1..] : t; string eats = Up(S.Eats); if (x + b.Wide(eats, 13, 700) > 326) eats = Up(S.EatsShort); if (x + b.Wide(eats, 13, 700) > 326) eats = ""; b.Say(h, 114, 91, big, 900, Letters); b.Say(eats, x, 90, 13, 700, Soft);
     }
     protected override void DrawTop(Block b)
     {
@@ -34,7 +34,7 @@ public partial class HudComic : Hud
     {
         float y = 0; foreach (var r in S.Rivals)
         {
-            var (word, col, icon) = Relation(r); float R = b.Size.X; string size = UiSettings.Length(r.HeightM); /* further left when word and size need more room than there is */ float left = r.Word.Length > 0 ? 24 : Mathf.Min(24, R - 78 - b.Wide(size, 13, 900) - 8 - b.Wide(word, 11, 800) - 14); Plate(b, new Rect2(left, y + 8, R - 32 - left, 48)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); if (r.Word.Length == 0) Bar(b, left + 16, y + 28, R - 98 - left, 10, r.Health, true);
+            var (word, col, icon) = Relation(r); float R = b.Size.X; string size = UiSettings.Length(r.HeightM); /* further left when word and size need more room than there is */ float left = r.Word.Length > 0 ? 24 : Mathf.Min(24, R - 78 - b.Wide(size, 13, 900) - 8 - b.Wide(word, 11, 800) - 14); Plate(b, new Rect2(left, y + 7, R - 32 - left, 54)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); if (r.Word.Length == 0) Bar(b, left + 16, y + 28, R - 98 - left, 10, r.Health, true);
             b.Say(size, R - 78, y + 53, 13, 900, Letters, 1); b.Say(word, left + 14, r.Word.Length > 0 ? y + 38 : y + 53, r.Word.Length > 0 ? 12 : 11, 800, Small && col.Luminance > 0.4f ? col.Darkened(0.55f) : col); var ic = new Vector2(R - 64, y + 54); b.Disc(ic, 13, Edge); b.Disc(ic, 10.5f, r.Truce || r.Dead ? new Color("c9b383") : col); b.Icon(icon, ic, 13, Edge); y += 80;
         }
     }
