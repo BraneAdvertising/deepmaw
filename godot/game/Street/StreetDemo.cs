@@ -60,7 +60,8 @@ public partial class StreetDemo : Node3D
         for (int k = 0; k < (Main.Arg("beside") != null ? 2 : CarShapes.Kinds); k++) for (int i = 0; i < c.Cars; i++) if (c.CarKind[i] == new[] { 0, 3, 6, 7, 4, 5, 1, 8, 9, 2 }[k] && w.Food.Alive[c.CarFood[i]]) { bool back = k > 4; var p = eye + f * (far + (back ? 11 : 0)) + r * (((k % 5) - 2) * gap * (back ? 1.35f : 1)); c.Cx[i] = p.X; c.Cz[i] = p.Z; c.Cy[i] = w.Island.HeightAt(p.X, p.Z); c.Cyaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0.6f); break; }
     }
     sealed class Once(float x, float z, float size, float when) : ISystem { bool done; public void Step(World w, float dt) { if (done || w.Time < when) return; done = true; w.Emit(EventKind.Quake, x, w.Island.HeightAt(x, z), z, size, 0); } }
-    void Step() { var t = System.Diagnostics.Stopwatch.GetTimestamp(); w.Step(); double q = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds; if (++steps > 60) { ms += q; worst = Math.Max(worst, q); } }
+    Core.Play.ClumsyPilot clumsy; /* --clumsy: the monster walks and eats like a player who aims badly */
+    void Step() { if (Main.Arg("clumsy") != null) (clumsy ??= new(hero, 2)).Step(w); var t = System.Diagnostics.Stopwatch.GetTimestamp(); w.Step(); double q = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds; if (++steps > 60) { ms += q; worst = Math.Max(worst, q); } }
     public override void _Process(double delta)
     {
         if (Main.Arg("series") != null) { Series(); return; }
@@ -80,7 +81,7 @@ public partial class StreetDemo : Node3D
         int n = (int)Main.ArgF("series", 6), settle = 10; for (int k = -settle; k < n; k++)
         {
             if (k == 0 && Main.Arg("hit") != null) { var b = w.Town.Buildings[door.House]; float x = door.X - 3 * MathF.Sin(door.Yaw), z = door.Z - 3 * MathF.Cos(door.Yaw); w.Breaking.Strike(BlowKind.Blow, x, b.Y + 10, z, x, b.Y + 10, z, 4, 0); }
-            if (k > 0 || Main.Arg("hit") == null) for (int i = 0; i < (k < 0 ? 2 : (int)(every * 60)); i++) { w.Step(); if (i + 1 < (int)(every * 60)) { stage.Apply(w.Events); w.Events.Clear(); } }
+            if (k > 0 || Main.Arg("hit") == null) for (int i = 0; i < (k < 0 ? 2 : (int)(every * 60)); i++) { Step(); if (i + 1 < (int)(every * 60)) { stage.Apply(w.Events); w.Events.Clear(); } }
             float dt = k < 0 ? 1 / 30f : every; if (Main.Arg("eye") == null && Main.Arg("hit") == null) { cam.Yaw = Main.ArgF("yaw", 0); for (int i = 0; i < 6; i++) cam.Follow(1, dt / 6); } body?.Draw(1, dt); stage.Apply(w.Events); w.Events.Clear(); for (int i = 0; i < 3; i++) { stage.Draw(1, cam, hero, i == 0 ? dt : 0.001f); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); }
             if (k >= 0) GetViewport().GetTexture().GetImage().SavePng(shot.Replace(".png", $"_{k}.png"));
         }

@@ -23,7 +23,7 @@ public sealed partial class Crowd : ISystem
     {
         town = t; food = w.Food; now = w; var g = new Rng(w.Rng.Next() > 0.5f ? 91u : 17u); int blocks = 0; foreach (var b in t.Block) if (b != 0) blocks++; if (blocks == 0) people = cars = 0; int all = people, guests = beach && people > 0 && Fine(w) ? Guests : 0, dockers = beach && people > 0 ? FindQuays(w) : 0; people += guests + dockers; People = people; Cars = cars;
         PersonFood = new int[people]; X = new float[people]; Z = new float[people]; Y = new float[people]; Vx = new float[people]; Vz = new float[people]; Yaw = new float[people]; Phase = new float[people]; Fear = new float[people]; pace = new float[people]; off = new float[people]; dir = new sbyte[people]; block = new int[people]; next = new int[people]; Mind(people); Garage(cars, people); Inside = new byte[people]; GoesTo = new short[people]; calm = new bool[people];
-        CarFood = new int[cars]; CarKind = new byte[cars]; Cx = new float[cars]; Cz = new float[cars]; Cy = new float[cars]; Left = new bool[cars]; hurry = new float[cars]; lonely = new float[cars]; Cyaw = new float[cars]; Cv = new float[cars]; s = new float[cars]; lane = new float[cars]; laneNow = new float[cars]; cd = new sbyte[cars]; alongX = new bool[cars]; cnext = new int[cars]; wish = new float[cars];
+        CarFood = new int[cars]; CarKind = new byte[cars]; Cx = new float[cars]; Cz = new float[cars]; Cy = new float[cars]; Left = new bool[cars]; hurry = new float[cars]; lonely = new float[cars]; jam = new float[cars]; stand = new float[cars]; Cyaw = new float[cars]; Cv = new float[cars]; s = new float[cars]; lane = new float[cars]; laneNow = new float[cars]; cd = new sbyte[cars]; alongX = new bool[cars]; cnext = new int[cars]; wish = new float[cars];
         Array.Fill(head, -1); Array.Fill(chead, -1);   // the lists of neighbours are built in every third step: empty until then
         for (int i = 0; i < all; i++)
         {
@@ -79,13 +79,13 @@ public sealed partial class Crowd : ISystem
     {
         float x = X[i], z = Z[i]; int c = block[i] % Town.Cols, r = block[i] / Town.Cols; float x0 = Town.ColX(c), z0 = Town.RowZ(r), x1 = x0 + Town.BlockW, z1 = z0 + Town.BlockD, m = 1.6f + off[i], v = pace[i], dx, dz;
         // whom to run from: the nearest monster that is no longer smaller than a dog
-        float gx = 0, gz = 0, gd = 1e9f, clear = 1e9f; seen = 1e9f; foreach (var o in w.Monsters) { if (!o.Alive || o.R < 0.3f) continue; float ox = x - o.X, oz = z - o.Z, od = MathF.Sqrt(ox * ox + oz * oz) + 0.01f; clear = MathF.Min(clear, od - Math.Clamp(20 * o.R, 14, 220)); if (od < seen) { seen = od; seenR = o.R; seenX = ox / od; seenZ = oz / od; } if (o.R < 0.55f) continue; if (od < Math.Clamp(6.5f * o.R, 7, 95) && od < gd) { gd = od; gx = ox / od; gz = oz / od; } }
+        float gx = 0, gz = 0, gd = 1e9f, gr = 0, clear = 1e9f; seen = 1e9f; foreach (var o in w.Monsters) { if (!o.Alive || o.R < 0.3f) continue; float ox = x - o.X, oz = z - o.Z, od = MathF.Sqrt(ox * ox + oz * oz) + 0.01f; clear = MathF.Min(clear, od - Math.Clamp(20 * o.R, 14, 220)); if (od < seen) { seen = od; seenR = o.R; seenX = ox / od; seenZ = oz / od; } if (od < Alarms(o.R) && od < gd) { gd = od; gr = o.R; gx = ox / od; gz = oz / od; } }
         Fear[i] = gd < 1e8f ? MathF.Min(1, Fear[i] + dt * 2.5f) : MathF.Max(0, Fear[i] - dt * 0.18f); float fear = Fear[i];
         calm[i] = clear > 90 && fear == 0 && over[i] == 0 && Inside[i] == 0;
         float dn = z - z0, ds = z1 - z, dw = x - x0, de = x1 - x, q = MathF.Min(MathF.Min(dn, ds), MathF.Min(dw, de)); int d = dir[i];
         if (!Sits[i] && !Stands[i] && over[i] == 0) m = q == dn ? Past(x, z, d, 0, 0, 1, q, m) : q == ds ? Past(x, z, -d, 0, 0, -1, q, m) : q == de ? Past(x, z, 0, d, -1, 0, q, m) : Past(x, z, 0, -d, 1, 0, q, m);   // round the furniture
         if (q == dn) { dx = d; dz = (m - dn) * 0.7f; } else if (q == ds) { dx = -d; dz = (ds - m) * 0.7f; } else if (q == de) { dz = d; dx = (de - m) * 0.7f; } else { dz = -d; dx = (m - dw) * 0.7f; }
-        if (fear > 0.05f) { v += fear * 4; if (gd < 1e8f) { dx = dx * (1 - fear * 0.8f) + gx * fear * 1.6f; dz = dz * (1 - fear * 0.8f) + gz * fear * 1.6f; } }
+        if (fear > 0.05f) { v = MathF.Min(v + fear * 4, Pace(i, gr)); if (gd < 1e8f) { dx = dx * (1 - fear * 0.8f) + gx * fear * 1.6f; dz = dz * (1 - fear * 0.8f) + gz * fear * 1.6f; } }
         // others beside it are given way to (1.2 m); as far as 4 m away their fear counts, but only while somebody is afraid at all
         float sx = 0, sz = 0, look = scared && clear < 60 ? Cell : 1.19f; /* fear is handed on over a few people, not across the town */ caught = 0; fallen = -1; int a0 = (int)MathF.Floor((x - look) / Cell), a1 = (int)MathF.Floor((x + look) / Cell), b0 = (int)MathF.Floor((z - look) / Cell), b1 = (int)MathF.Floor((z + look) / Cell);
         for (int a = a0; a <= a1; a++) for (int b = b0; b <= b1; b++) for (int j = head[(a & (Gw - 1)) + (b & (Gw - 1)) * Gw]; j >= 0; j = next[j]) { float ox = x - X[j], oz = z - Z[j], o = ox * ox + oz * oz; if (j == i) continue; if (Fear[j] > 0.55f && Fear[j] > caught) caught = Fear[j]; if (down[j] > 0.5f && o < 6) fallen = j; if (o > 1.4f || o < 1e-6f) continue; o = MathF.Sqrt(o); float p = (1.18f - o) / o; sx += ox * p; sz += oz * p; }
@@ -110,20 +110,42 @@ const float Clear = Town.Walk - 0.3f;   // half a body before the wall
     float[] wish = Array.Empty<float>();   // how fast each car wants to go
     void Drive(World w, int i, float dt)
     {
-        if (Left[i]) { Leave(w, i, dt); return; } bool ax = alongX[i], flees = hurry[i] > 0; if (flees) hurry[i] -= dt; float at = s[i], d = cd[i], v = Cv[i], top = 7.5f + i % 7 * 0.75f + (flees ? 5 : 0), free = 40, half = Half(CarKind[i]);
+        if (Left[i]) { Leave(w, i, dt); return; } bool ax = alongX[i], flees = hurry[i] > 0; if (flees) hurry[i] -= dt; float at = s[i], d = cd[i], v = Cv[i], top = 7.5f + i % 7 * 0.75f + (flees ? 5 : 0), free = 40, half = Half(CarKind[i]); bool barred = false;
         if (i % Think == (int)(w.Tick % Think)) {   // twenty times a second it looks about: who is ahead, the light, monsters, rubble, the end of the street
-        for (float a = 0; a <= 24; a += CarCell) for (int j = chead[CarKey(ax ? at + d * a : laneNow[i], ax ? laneNow[i] : at + d * a)]; j >= 0; j = cnext[j]) { if (j == i) continue; float along = ((ax ? Cx[j] : Cz[j]) - at) * d, side = MathF.Abs((ax ? Cz[j] : Cx[j]) - laneNow[i]); if (along > 0 && side < 1.9f) free = MathF.Min(free, along - half - Half(CarKind[j]) - 1.6f); }
+        stand[i] = stand[i] < 0 ? MathF.Min(0, stand[i] + Think * dt) : v < 0.3f ? stand[i] + Think * dt : 0; if (stand[i] > 5 + 3 * Dice(i, 92)) stand[i] = -5;   // whoever has stood for a while without a red light has the right of way over those across for five seconds: in a full crossing all waited for one another, for ever
+        float other = 2 * (ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : StreetX(lane[i])) - lane[i]; for (int k = 0; k < 2; k++) for (float a = 0; a <= 24; a += CarCell)
+        {
+            float ln0 = k == 0 ? lane[i] : other; if (k == 1 && (int)MathF.Floor(other / CarCell) == (int)MathF.Floor(lane[i] / CarCell)) break; for (int j = chead[CarKey(ax ? at + d * a : ln0, ax ? ln0 : at + d * a)]; j >= 0; j = cnext[j])
+            {
+                if (j == i) continue; float along = ((ax ? Cx[j] : Cz[j]) - at) * d; if (along < 0 || along == 0 && j > i) continue;
+                // along the same street only who is in this lane or on its way into it counts: one that turned at the end stood nose to nose with those behind it, for ever. Of those across, whoever stands in the way; with the right of way not even they
+                if (alongX[j] == ax ? cd[j] != cd[i] || MathF.Abs(lane[j] - lane[i]) > 1 : stand[i] < 0 || MathF.Abs((ax ? Cz[j] : Cx[j]) - laneNow[i]) > 1.9f) continue; free = MathF.Min(free, along - half - (alongX[j] == ax ? Half(CarKind[j]) : 1) - 1.6f);
+            }
+        }
         // the light at the next crossing: 72 m or 104 m apart, the boulevard in the middle
         float mid, wide = 8; if (ax) { float k = at * d, c0 = Town.HalfBoulevard + Town.BlockW + 8; if (k < 0 && k > -c0) { mid = 0; wide = Town.HalfBoulevard; } else mid = k < 0 ? -c0 - MathF.Floor((-k - c0) / Town.PitchX) * Town.PitchX : c0 + MathF.Ceiling(MathF.Max(0, k - c0) / Town.PitchX) * Town.PitchX; mid *= d; } else mid = MathF.Ceiling(at * d / Town.PitchZ) * Town.PitchZ * d;
-        float line = (mid - at) * d - wide - half - 5; if (!flees && line > -1.2f && line < 26 && Light(w.Time, ax ? mid : StreetX(lane[i]), ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : mid, ax) is var show && (show == 2 || show == 1 && line > v * v / 12)) free = MathF.Min(free, MathF.Max(0, line));
+        float line = (mid - at) * d - wide - half - 5; if (!flees && line > -1.2f && line < 26 && Light(w.Time, ax ? mid : StreetX(lane[i]), ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : mid, ax) is var show && (show == 2 || show == 1 && line > v * v / 12)) { free = MathF.Min(free, MathF.Max(0, line)); stand[i] = MathF.Min(0, stand[i]); } else if (!flees && line > -1.2f && line < 14 && Full(i, ax, at, d, lane[i], line + half, (mid - at) * d + wide + 2 * half + 2, 2)) { free = MathF.Min(free, MathF.Max(0, line)); stand[i] = MathF.Min(0, stand[i]); }   // nobody drives onto a crossing whose far side is full
         foreach (var m in w.Monsters) { if (!m.Alive || m.R < 0.3f) continue; float along = ((ax ? m.X : m.Z) - at) * d, side = MathF.Abs((ax ? m.Z : m.X) - laneNow[i]); if (along > -1 && along < 60 && side < 1.2f + m.R) free = MathF.Min(free, MathF.Max(0, along - half - 1.5f * m.R - 3)); if (m.R > 0.9f && Startle(i, m, along, side, d)) { if (Left[i]) return; d = cd[i]; } }
-        if (town.World?.Breaking is { Mounds.Changes: > 0 }) for (float a = 1; a <= 19; a += 3) { float q = at + d * (half + a); if (Rubble(ax ? q : laneNow[i], ax ? laneNow[i] : q) > 0.5f) { free = MathF.Min(free, MathF.Max(0, a - 3)); break; } }   // a fallen house bars the road
+        if (town.World?.Breaking is { Mounds.Changes: > 0 }) for (float a = 1; a <= 19; a += 3) { float q = at + d * (half + a); if (Rubble(ax ? q : laneNow[i], ax ? laneNow[i] : q) > 0.5f) { free = MathF.Min(free, MathF.Max(0, a - 3)); barred = a < 7; break; } }   // a fallen house bars the road: whoever has stood before it for a while turns round, or leaves the car
+        if (!barred) jam[i] = 0; else if ((jam[i] += Think * dt) > 2 + 3 * Dice(i, 91)) { jam[i] = 0; if (Road(ax, lane[i], at - d * (half + 9)) && Gap(i, ax, at, d, half)) { lane[i] = back; cd[i] = (sbyte)-cd[i]; d = -d; hurry[i] = 3; } else { Left[i] = true; lonely[i] = 0; return; } }
         wish[i] = Math.Clamp(MathF.Sqrt(MathF.Max(0, 9 * free)), 0, top);
-        if (!Road(ax, lane[i], at + d * (half + 7))) { wish[i] = MathF.Min(wish[i], 3); if (!Road(ax, lane[i], at + d * half)) { About(i); d = -d; } }
+        if (!Road(ax, lane[i], at + d * (half + 7))) { wish[i] = MathF.Min(wish[i], 3); if (!Road(ax, lane[i], at + d * half)) { if (Gap(i, ax, at, d, half)) { lane[i] = back; cd[i] = (sbyte)-cd[i]; d = -d; } else wish[i] = 0; } }
         }
         float go = wish[i]; v = go < v ? MathF.Max(go, v - 9 * dt) : MathF.Min(go, v + 2.6f * dt);
-        Cv[i] = v; s[i] = at + d * v * dt; float ln = laneNow[i], dl = Math.Clamp(lane[i] - ln, -v * dt, v * dt); laneNow[i] = ln + dl; Put(i); float side2 = dl / MathF.Max(1e-5f, dt), yaw = dl == 0 ? ax ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI : ax ? MathF.Atan2(d * v + (v < 0.1f ? d : 0), side2) : MathF.Atan2(side2, d * v + (v < 0.1f ? d : 0)); if (yaw != Cyaw[i]) Cyaw[i] += Num.AngDiff(Cyaw[i], yaw) * MathF.Min(1, dt * 4);
+        Cv[i] = v; s[i] = at + d * v * dt; float ln = laneNow[i], slide = MathF.Max(v, 2.5f) * dt, dl = Math.Clamp(lane[i] - ln, -slide, slide); laneNow[i] = ln + dl; Put(i); float side2 = dl / MathF.Max(1e-5f, dt), yaw = dl == 0 ? ax ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI : ax ? MathF.Atan2(d * v + (v < 0.1f ? d : 0), side2) : MathF.Atan2(side2, d * v + (v < 0.1f ? d : 0)); if (yaw != Cyaw[i]) Cyaw[i] += Num.AngDiff(Cyaw[i], yaw) * MathF.Min(1, dt * 4);
     }
+    /// <summary>Whether somebody no faster than slow is in this lane, going this way, between two distances ahead.</summary>
+    bool Full(int i, bool ax, float at, float d, float ln, float from, float to, float slow, int way = 1)
+    {
+        for (float a = from - CarCell; a <= to + CarCell; a += CarCell) for (int k = 0; k < 2; k++) for (int j = chead[CarKey(ax ? at + d * a : k == 0 ? ln : laneNow[i], ax ? k == 0 ? ln : laneNow[i] : at + d * a)]; j >= 0; j = cnext[j]) { if (j == i || alongX[j] != ax || cd[j] * d * way < 0 || Cv[j] > slow) continue; float along = ((ax ? Cx[j] : Cz[j]) - at) * d, h = Half(CarKind[j]); if (along + h > from && along - h < to && (MathF.Abs(lane[j] - ln) < 1 /* on its way into it */ || MathF.Abs((ax ? Cz[j] : Cx[j]) - ln) < 1.9f)) return true; } return false;
+    }
+    /// <summary>Whether there is room beside it, in the lane that goes back, to turn into.</summary>
+    bool Gap(int i, bool ax, float at, float d, float half)
+    {
+        float c = ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : StreetX(lane[i]); back = 2 * c - lane[i]; if (!Full(i, ax, at, d, back, -half - 5, half + 3, 99, -1)) return true; if (ax || MathF.Abs(lane[i]) > 20) return false;
+        back = MathF.CopySign(10.2f - MathF.Abs(back), back); return !Full(i, ax, at, d, back, -half - 5, half + 3, 99, -1);   // the boulevard has two lanes each way (3 and 7.2 m from its middle)
+    }
+    float back;
     /// <summary>What the lights at the crossing with its middle at (cx, cz) show to those who drive along x (or along z): 0 go, 1 amber, 2 stop. Never go for both. game/Street/FurnitureView.cs shows the same.</summary>
     /// <summary>Where a crossing is in its round of 22 s: at 0 those along x may go, at 11 those along z.</summary>
     static float Clock(float time, float cx, float cz) { int h = (int)MathF.Round(cx / 8) * 7 + (int)MathF.Round(cz / 8) * 5; return (time + (h & 7) * 1.9f) % 22; }

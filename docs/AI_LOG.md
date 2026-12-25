@@ -5908,3 +5908,27 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - FAIL, sent all the same, OPEN: fight "company" 20 % (limit just above 20 %); story "276 m on the first island" (seed 1 ends by the rule "city eaten" at 253 m, while the last line says 276 m); story "who only stands there" 2.62 (limit 2.5); net_test: big fish 1.23 m off in spawn at 150-180 ms, 13 meals given back in wanted seed 7, small animals 0.130 m off (limit 0.12) in wanted seed 12. Suspects, not proven: the stride change 4f2a8343 and the street's drivers who leave their cars.
 - NOT verified: Windows, a real Mac, a real card, two real computers, sound by ear.
 - **Package of bda7e2c0 (after the last push of the day):** build exit 0, PACKED PASS, TITLE PASS twice, 0 late programs in six scenes. Keyboard tour through every mode, 41 pictures, 1629 s: one flaw, the last lines of How to play outside a 960 x 540 window (from the new line about the keys on foot). Mended after that, NOT in port/next yet; the page check now has 960 x 540 as well (110 views, all fit). Memory as before: .NET 7 to 9 MB, card about 1.1 GB from match to match (.NET 72 MB and 4289 nodes right after an online match, not followed up).
+
+## 2026-12-25, port, street lane (branch h33/city), step 18: the owner's point 3 (eating while small), and the traffic that stood still
+
+- Goal (from the lead, docs/FEEDBACK36.md, 3): "too difficult to eat things when you are small, they run away and you have to be too precise". Then: the cars that all stand after three minutes.
+- **Measured before, web against port, the same clumsy pilot** (`tools/test/clumsy.js` in the running web version; `godot/core/Play/ClumsyPilot.cs`, `dotnet run -c Release --project godot/test/play -- clumsy 12`): it only walks, aims up to 35 degrees off, reacts after 0.4 s, its size is held, one minute. Meals a minute on the beach, mean:
+
+| R | web (9 runs) | port before (8) | port now (12) |
+|---|---|---|---|
+| 0.3 | 14 | 5 | 18 |
+| 0.6 | 32 | 6 | 42 |
+| 1 | 42 | 18 | 67 |
+| 2 | 57 | 46 | 76 |
+| 3 | 43 | 59 | 98 |
+
+  In the town at R 0.6: people eaten a minute 4 before, 31 now; they ran from it 87 % of the time before, 0 % now. The web gives 0 there (a person does not fit its mouth yet; sizes are the nature lane's, point 4).
+- **Why it was hard.** Reach: the web takes everything in a full circle of 1.35 R and half a metre (js/monster.js, eatEntities); the port only what lay in a spot of about 0.6 R before the jaws: a crab at R 0.4 had to lie within 0.40 m, on the web 0.79 m all round. Flight: here people ran from R 0.55 on at 5.4 m/s, where the hero walks 4.3; on the web nobody runs from a monster below about R 5 (js/social.js) and small prey never faster than 0.8 of its walk.
+- **Now.** `Monster.Takes`: the web's reach to 70 degrees on either side, less towards the back; from R 6 to 20 it goes over into the old one. The bite key reaches 1.4 times as far for 0.3 s. No homing: the steering is never touched. Flesh and rubble still have to be fetched with the jaws (else SKRITCH's trait was gone). Guests online guess by the same rule. `Mind.cs` (`Alarms`, `Pace`): nobody runs below R 0.9, up to R 5 they notice late, run at most 0.7 of its walk and are out of breath after three seconds. Crabs and hares slower; starfish and clam shells, which do not run, lie where matches begin. The story's shore (`Shore.cs`) likewise.
+- Turning the head and snapping was there already; it now has something to reach for: strip of 12 pictures, 0.15 s apart, `docs/art/port/street_14.jpg`.
+- **Traffic.** Before: 500 of 500 stood after 190 s, 483 of 495 after a rampage. Now, four towns, ten minutes: 0 or 1 stand for a whole minute (28 once, in the third minute of seed 7), 0 to 3 pairs in one another. Causes and cures (`Crowd.Drive`): cars turning at the end of a street stood nose to nose with those behind (now only the lane a car is going into counts, and it turns only into a gap, on the boulevard into either lane); full crossings (nobody drives on whose far side is full; whoever has waited 5 to 8 s without a red light has right of way for five seconds); rubble (turn round, or leave the car).
+- Checks new in core: "a clumsy player eats at least as often as in the web version", "nobody outruns a small one that walks", "the traffic still flows after three minutes" (quiet, and after a rampage).
+- **Found, not ours:** test/fight "rivals fight each other a quarter to a third of the time" rests on 14 matches. With 56 matches it is 17 % on port/next 8edd1bc4 WITHOUT these changes and 16 % with them: under its own limit of 20 %. It passes or fails by chance.
+- Files of other lanes, small changes: Monster.cs, WorldSim.cs, Populate.cs, Scurry.cs, Shore.cs.
+TESTS_HERE
+- Not verified: how it feels in a hand, a real card, a real online match, the hero's growth over a whole match with the wider reach (rivals eat by the same rule).
