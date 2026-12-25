@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/look/sky_share.gdshaderinc"
 #include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 // A house that is torn open, or a piece that falls out of one (core/City/Ruin.cs makes the mesh). CUSTOM0 = what the face is (Face), soot 0..1, when the ray burnt the room next to it (s, 0 never), paint 0..1.
@@ -62,5 +63,5 @@ void fragment() {
 	float out_s = k < 2 || k >= 8 ? look_wet.y : look_wet.y * 0.3; col *= mix(1.0, 0.72, out_s); nr.b = mix(nr.b, min(nr.b, 0.45), out_s); EMISSION += lit * look_wet.z * LIT;
 	if (k < 2 || k >= 8) metal *= 1.0 - lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8 * (1.0 - so), col, nr.b, spec);
 	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, vec3(0.30, 0.268, 0.228) * (0.45 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
-	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec;
+	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
