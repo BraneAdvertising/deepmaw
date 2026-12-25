@@ -7967,3 +7967,8 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 
 ### Effects lane (2026-12-25): h33/join9 (4b3c4cfb) merged into h33/fx after step 29
 Only this log and three generated .uid files were in conflict (theirs kept). Build 0 errors, loose PASS, make 88 passed, 1 FAILED: over 12000 triangles for brick wall, disco ball, peacock; the same in 4b3c4cfb alone. Nothing else run on the merge.
+
+## 2026-12-25 (22:20 UTC) Port, lead: things build themselves in the game, maker's mode with the real words
+- **Joined:** fx 999134a9 (made things rise and swirl together, broken ones splinter, burning pieces burn on), modes 921fc26c (the library's own properties, a see-through preview, animals that fight or flee; its log entry is still to come).
+- **By hand:** game/Modes/MakerView.cs is the modes lane's version; its splinters now follow `Made.Broken`. The effects lane's lamp for the brightest fire (glow) is gone with it. SurvivalGame keeps `stage.Fx.ByWord` of the effects lane.
+- **Checked:** the game builds; godot/test/make 1 FAILED (three things over 12,000 triangles, known). Gate not run: the long tests on 4b3c4cfb are running beside it. Nothing of the maker's mode looked at in this joined state.
