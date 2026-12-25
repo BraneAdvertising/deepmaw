@@ -82,6 +82,7 @@ public partial class GameLink : Node
         ui.Hud.Coach.Grips = grips;
         var H = M?.Happenings; string what = H?.Prize != null ? "Eat the glowing core" : H is { Bounty: >= 0 } ? $"Bring down {Words.Name(w.Monsters[H.Bounty].Species)}" : daring; s.Goals.Clear(); s.GoalsTitle = "";
         if (what.Length > 0) { s.GoalsTitle = "Event"; float left = H?.Prize?.Left ?? H?.Left ?? 0; goal.Text = what; goal.Count = Time(MathF.Max(0, left)); s.Goals.Add(goal); if (H?.Running is { } run) { part.Text = run.Kind == Dare.Eat ? $"{Math.Min(run.Now, run.Goal):0} of {run.Goal:0} eaten" : $"grown by {run.Now * 100:0}%"; part.Optional = true; s.Goals.Add(part); } }
+        if (what.Length == 0 && M is { Wide: true, Alone: true }) { s.GoalsTitle = "You are alone"; goal.Text = "No rival is left. Eat your way up to the stars"; goal.Count = ""; s.Goals.Add(goal); }
         var fight = M?.Brawl as Core.Combat.Brawl ?? net?.Fight; Hands(s, fight?[p.Id]); s.Time = s.Held && fight[fight[p.Id].Holder] is { Phase: Core.Combat.Phase.Hold } jaws ? 1 - Math.Clamp(jaws.T / MathF.Max(0.1f, jaws.Hold), 0, 1) : 1; s.Hope = !s.Held || fight[fight[p.Id].Holder] is not { Attack: Core.Combat.Attack.Seize } eater || fight[p.Id].Hope(eater.Hold);
         for (int i = 0; i < Powers.Count; i++)
         {
