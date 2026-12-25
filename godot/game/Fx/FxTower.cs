@@ -35,6 +35,7 @@ public partial class Fx
     sealed class Squeezed { public Fall F; public float Next, Out; public bool Down; } readonly List<Squeezed> feet = new(48); readonly HashSet<int> known = new();
     void Feet(float dt)
     {
+        gust -= dt;
         foreach (var f in town.Falls) if (f.Rooms.Length >= Told && (f.Sinks || f.Rooms.Length < Big) && known.Add(f.Id)) feet.Add(new Squeezed { F = f });
         float hero = w0.Monsters.Count > 0 ? Math.Clamp(w0.Monsters[0].R / 25, 1, 4) : 1, stays = MathF.Sqrt(hero); for (int i = feet.Count - 1; i >= 0; i--)
         {
@@ -54,6 +55,12 @@ public partial class Fx
             }
         }
     }
+    /// <summary>What a giant tears open with one step or bite goes up as a cloud about a third as high as itself (web: Fx.dust of the bite, up to 30 m), at most seven a second.</summary>
+    void Gust(Blow b, float giant)
+    {
+        if (gust > 0) return; gust = 0.14f; float size = giant * (3.2f + 0.45f * MathF.Cbrt(b.Rooms)), y = MathF.Max(b.Y, Ground(b.X, b.Z) + 0.4f * size); for (int k = Many(3 + MathF.Min(4, b.Rooms / 60f)); k > 0; k--) Smoke(new Vector3(b.X + N() * size, y + N() * 0.4f * size, b.Z + N() * size), new Vector3(N(), R(0.1f, 0.8f), N()) * 2.2f * giant, 0.7f * size, R(1.3f, 2) * size, R(2.6f, 4.6f), new Color(0.50f, 0.42f, 0.33f) * R(0.75f, 1.1f), 0.88f, 0, 0, U() < 0.35f ? Pic.Rough : Pic.Billow, 0, 1);
+    }
+    float gust;
     /// <summary>The dust of a middling fall goes on down the streets as well.</summary>
     void Front(Vector3 at, float wide, int rooms, float hero) { int n = Math.Clamp(5 + rooms / 8, 6, 12); for (int i = 0; i < n && rollers.Count < 60; i++) { float a = (i + 0.7f * U()) * Num.Tau / n; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); rollers.Add(new Roller { X = at.X + d.X * wide, Z = at.Z + d.Z * wide, Dx = d.X, Dz = d.Z, Speed = (9 + 0.12f * rooms) * MathF.Sqrt(hero) * R(0.8f, 1.2f), Size = Math.Clamp(1.6f + 0.03f * rooms, 2, 4) * hero * R(0.8f, 1.2f), Left = R(3, 5.5f) * MathF.Sqrt(hero) }); } }
     /// <summary>A piece of the wall that tips away from the house, out of the height it stood at.</summary>
