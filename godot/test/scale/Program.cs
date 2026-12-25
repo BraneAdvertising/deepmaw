@@ -7,10 +7,35 @@ static void Hunt(World w, ref int prey)
     var f = w.Food; var m = w.Monsters[0]; if (prey < 0 || !f.Alive[prey] || w.Tick % 600 == 0) { prey = -1; float best = 0; for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Hidden[i] || f.Size[i] > 0.98f * m.MaxFood || f.Size[i] < 0.1f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, v = MathF.Pow(f.Mass[i], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > best) { best = v; prey = i; } } }
     if (prey >= 0) { float dx = f.X[prey] - m.X, dz = f.Z[prey] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; m.In.MoveX = dx / d; m.In.MoveZ = dz / d; }
 }
+/* whoever stays on the land: the nearest piece ahead, whatever lies beside it */
+static void Graze(World w, ref int prey)
+{
+    var f = w.Food; var m = w.Monsters[0]; if (prey < 0 || !f.Alive[prey] || w.Tick % 300 == 0) { prey = -1; float best = float.MaxValue; foreach (var o in w.Isles.All) if (o.Bites != null) foreach (int i in o.Bites.Food) { if (!f.Alive[i] || f.Size[i] > 0.98f * m.MaxFood) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1.5f * m.R * MathF.Abs(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))); if (d < best) { best = d; prey = i; } } }
+    if (prey >= 0) { float dx = f.X[prey] - m.X, dz = f.Z[prey] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; m.In.MoveX = dx / d; m.In.MoveZ = dz / d; } else Hunt(w, ref prey);
+}
 static (float t, float r, float hungry, int eaten, List<(float, float)> way) Grow(uint seed, float from, float to, float most)
 {
     var w = Sea(seed, from); var m = w.Monsters[0]; int prey = -1, had = 0; float last = 0, hungry = 0, worst = 0, next = from; var way = new List<(float, float)>(); while (m.R < to && w.Time < most) { Hunt(w, ref prey); w.Step(); w.Events.Clear(); if (m.Eaten != had) { had = m.Eaten; last = w.Time; } if (w.Time - last > hungry) { hungry = w.Time - last; worst = m.R * 2.3f; } if (m.R >= next) { way.Add((m.R * 2.3f, w.Time)); next *= 1.5f; } }
     way.Insert(0, (worst, -1)); return (w.Time, m.R, hungry, m.Eaten, way);
+}
+if (args.Length > 0 && args[0] == "bites")
+{   // what the climb over the continents is made of
+    for (uint q = 1; q <= 4; q++)
+    {
+        var w = Sea(q, 50000); var m = w.Monsters[0]; var lands = w.Isles.All.Where(o => o.Bites != null).ToArray(); if (q == 1) { Console.WriteLine($"{lands.Length} continents, {lands.Sum(o => o.Bites.Food.Count(f => MathF.Sqrt(w.Food.X[f] * w.Food.X[f] + w.Food.Z[f] * w.Food.Z[f]) > 1.05f * Isles.Reach3))} pieces beyond the edge, {lands.Sum(o => o.Bites.Food.Count)} pieces, largest {lands.Max(o => o.Bites.Food.Count)}, land {100 * lands.Sum(o => o.Bites.Food.Count * (double)o.Bites.Wide * o.Bites.Wide) / (Math.PI * Isles.Reach3 * Isles.Reach3):F0} % of the map, R0 {string.Join("/", lands.Select(o => (o.R0 / 1000).ToString("F0")).Where((_, i) => i % 9 == 0))}, " + string.Join(", ", lands.SelectMany(o => o.Bites.What).GroupBy(g => g).Select(g => $"{g.Key} {g.Count()}"))); Console.WriteLine("mass of the pieces over mass of the lands " + string.Join(" ", lands.Select(o => (o.Bites.Food.Sum(f => (double)w.Food.Mass[f]) / w.Food.Mass[o.Food]).ToString("F2")).Take(60).Where((_, i) => i % 6 == 0))); }
+        int prey = -1; var n = new Dictionary<string, int>(); float last = 0, wait = 0, t100 = 0; string mark = ""; float next = 75000; while (m.R < 1.18e6f && w.Time < 1500) { if (args.Length > 1) Graze(w, ref prey); else Hunt(w, ref prey); w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Eat && e.Actor == 0) { byte k = w.Food.Kind[e.Target]; string s = Bites.Is(k) ? Bites.Of(k).ToString() : k == 17 ? "islet" : k == 18 ? "whole land" : k is 21 or 22 ? "patch" : "other"; n[s] = n.GetValueOrDefault(s) + 1; if (Bites.Is(k) || k == 18) { wait = MathF.Max(wait, w.Time - last); last = w.Time; } } w.Events.Clear(); if (m.R > next) { mark += $"{next / 1000:F0}k {w.Time:F0}s, "; next *= 1.5f; } }
+        Console.WriteLine($"{w.Time:F0} s: {mark} {string.Join(", ", n.Select(a => $"{a.Key} {a.Value}"))}; longest without land {wait:F0} s; lands touched {lands.Count(o => o.Bites.Left < o.Bites.Food.Count)}");
+    }
+    return 0;
+}
+if (args.Length > 0 && args[0] == "match")
+{   // a real match with rivals over the same sizes
+    var rows = new string[24]; Parallel.For(0, 24, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+    {
+        var u = Deepmaw.Core.Modes.Setup.Free((uint)i + 1, 3); u.StartR = 50000; var w = new World(new MatchSetup { Seed = (uint)i + 1, StartR = u.StartR, Rules = u }); Scatter.Fill(w); w.Isles = new Isles(w, true); var g = w.Match = new Deepmaw.Core.Modes.Match(w, u, new Deepmaw.Core.Combat.Brawl()); var p = new Deepmaw.Core.Modes.Pilot(g, 0.6f, (uint)i + 1); var m = w.Monsters[0]; string s = ""; float next = 0; int ate = 0; var kinds = new int[256]; int deaths = 0;
+        while (w.Time < 900 && m.R < 1.18e6f && g.Ending == Deepmaw.Core.Modes.Ending.None) { p.Step(w); w.Step(); foreach (var e in w.Events) { if (e.Kind == EventKind.Eat && e.Actor == 0) { ate++; if (e.Target >= 0) kinds[w.Food.Kind[e.Target]]++; } if (e.Kind == EventKind.Death && e.Target == 0 || e.Kind == EventKind.Death && e.Actor == 0) deaths++; } w.Events.Clear(); if (w.Time >= next) { next += 30; s += $"{m.R / 1000:F0} "; } }
+        rows[i] = $"{i + 1}: {w.Time:F0} s {g.Ending} R {m.R / 1000:F0}k eaten {ate} (islets {kinds[17]}, lands {kinds[18]}, pieces {kinds.Skip(50).Take(5).Sum()}, patches {kinds[21] + kinds[22]}) deaths {deaths} falls {g.Falls[0]} | {s}";
+    }); foreach (var r in rows) Console.WriteLine(r); return 0;
 }
 if (args.Length > 0 && args[0] == "grow") { float r0 = args.Length > 1 ? float.Parse(args[1]) : 90, r1 = args.Length > 2 ? float.Parse(args[2]) : 2571; var a = new (float, float, float, int, List<(float, float)>)[6]; Parallel.For(0, 6, i => a[i] = Grow((uint)i + 1, r0, r1, 3000)); foreach (var g in a) Console.WriteLine($"{g.Item1:F0} s to R {g.Item2:F0}, longest without a bite {g.Item3:F0} s, eaten {g.Item4}: {string.Join("  ", g.Item5.Select(x => $"{x.Item1:F0} m {x.Item2:F0} s"))}"); return 0; }
 

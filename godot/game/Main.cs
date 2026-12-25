@@ -66,7 +66,7 @@ public partial class Main : Node3D
         if (Arg("company") != null) AddChild(new FightStage(this));   // pictures of fights, tools/dev/fgame.sh
         if (Arg("battle") != null) { Battle.Lead(this); camera.Yaw = 0.2f; while (World.Time < Battle.Before) { Breathe(); World.Step(); stage.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); } }
         if (World.Match != null && !Shooting && !bot) Enter();
-        if (Arg("reel") is string film) reel = new Reel(this, film); else if (shot == null && Arg("walkshots") == null && Arg("company") == null) Warm(layer);
+        if (Arg("reel") is string film) reel = new Reel(this, film); else if (shot == null && Arg("strip") == null /* its pictures were of the tour */ && Arg("walkshots") == null && Arg("company") == null) Warm(layer);
         Safety.Break("match"); Stands = true; playFor = ArgF("playfor", -1);   // a plain start, as a player has it, for so many seconds of the match
         if (Arg("walkshots") is string round) AddChild(new WalkShots(this, round)); if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
         GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}, {Log.Memory()}");

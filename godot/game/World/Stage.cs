@@ -31,7 +31,7 @@ public partial class Stage : Node3D
     public CrowdView Crowd => crowd;
     /// <summary>Houses of far towns that HouseView draws from now on, and how far their fine houses reach (Scale/IslesView.cs).</summary>
     public System.Action<int> FarOpen; System.Action<float> FarRange;
-    public void Far(IslesView i) { if (houses != null) houses.Here = w.Town.Here; FarOpen = i.Open; FarRange = i.Range; Reach(); }
+    public void Far(IslesView i) { if (houses != null) houses.Here = w.Town.Here; FarOpen = i.Open; if (i.Bitten != null) i.Bitten.Broke = (at, size, what) => { var c = what switch { Ground.Ice => new Color(0.86f, 0.9f, 0.94f), Ground.Forest => new Color(0.24f, 0.22f, 0.15f), Ground.City => new Color(0.42f, 0.4f, 0.38f), _ => new Color(0.36f, 0.29f, 0.22f) }; Fx?.Dust(at + Vector3.Up * 0.1f * size, 0.45f * size, Vector3.Up * 0.3f * size, c); Splash?.Sea?.Foam(at.X, at.Z, 1.1f * size, 0.9f); }; FarRange = i.Range; Reach(); }
     void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); FarRange?.Invoke(350 * l.Near); houses?.Range(350 * l.Near * TownView.Small); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } if (things != null) things.Fine = l.Things; }
     /// <summary>One house out of the picture, or back (TownView.Away).</summary>
     public void Away(int house, bool away) { if (house < w.Town.Here && !w.Town.Opened.ContainsKey(house) && w.Town.Buildings[house].Down <= 0) town?.Away(house, away); }
