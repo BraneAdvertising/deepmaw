@@ -71,7 +71,7 @@ static class Pace
         const int legs = 16; static float Mid(IEnumerable<float> v) { var x = v.OrderBy(q => q).ToArray(); return x.Length == 0 ? 0 : x[x.Length / 2]; }
         foreach (float skill in Environment.GetEnvironmentVariable("QUICK") != null ? Array.Empty<float>() : new[] { 0.6f, -1 })
         {
-            int n = skill < 0 ? 12 : 6; /* a newcomer fights now and then for minutes at R 8 to 16: six of them are too few for a middle */ var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, 1, 50000, legs)); float worst = 0, single = 0, blind = 0; string at = "", one = ""; int stuck = all.Sum(q => q.Count(l => l is { Stuck: true })), lost = 0;
+            const int n = 12; /* a fight now and then takes minutes: six matches are too few for a middle */ var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, 1, 50000, legs)); float worst = 0, single = 0, blind = 0; string at = "", one = ""; int stuck = all.Sum(q => q.Count(l => l is { Stuck: true })), lost = 0;
             for (int k = 0; k < legs; k++)
             {
                 float a = MathF.Pow(2, k), web = WebSeconds(a, MathF.Min(50000, 2 * a)); var v = all.Select(q => q[k]).Where(q => q != null).ToList(); if (k == legs - 1) lost = n - v.Count - stuck; float mid = Mid(v.Select(q => q.Seconds)) / web; if (mid > worst) { worst = mid; at = $"R {a}"; } foreach (var q in v) if (!q.Contest) blind = MathF.Max(blind, q.Blind);
@@ -92,6 +92,10 @@ static class Pace
         {
             var w = new World(4); Populate.Town(w); var m = w.Add(new Monster(Species.Deepmaw, -300, 0, 50)); var way = new Deepmaw.Core.Ai.Steer(); float most = 0; for (int i = 0; i < 60 * 12; i++) { m.In.MoveX = 1; m.In.MoveZ = 0; m.In.Run = true; way.Bend(w, m); most = MathF.Max(most, MathF.Abs(m.In.MoveZ)); w.Step(); w.Events.Clear(); }
             check("a giant that knows its way goes through the town, not round every house", m.X > 200, $"{m.X + 300:F0} m in 12 s, turned aside {most:F1}");
+        }
+        {   // js/kinds.js: mass = 0.5 x size^3 x 0.28 (tree, small tree; pine and palm 0.25)
+            var w = new World(4); Populate.Town(w); var f = w.Food; float lo = 9, hi = 0; int k = 0; for (int i = 0; i < f.Count; i++) if (f.Kind[i] == (byte)FoodKind.Tree && f.Fit(i) > 2) { float t = f.Fit(i), v = f.Mass[i] / (0.14f * t * t * t); lo = MathF.Min(lo, v); hi = MathF.Max(hi, v); k++; }
+            check("a grown tree feeds as much as the web's of the same size", k > 500 && lo > 0.8f && hi < 1.25f, $"{k} trees, {lo:F2} to {hi:F2} times");
         }
         {   // the middle of a far town: a few blocks broken, the ones round them whole
             int stuck = 0, tried = 0; string at = ""; var w = new World(10); Populate.Town(w); w.Isles = new Isles(w, true); var t = w.Town; var m = w.Add(new Monster(Species.Deepmaw, 0, 0, 71));
