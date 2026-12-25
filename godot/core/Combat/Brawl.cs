@@ -78,7 +78,7 @@ public sealed partial class Brawl : IBrawl
     /// <summary>What time does to a body: falls, daze, healing, parts that grow back; and what is left of its walk.</summary>
     void Body(Fighter a, float dt)
     {
-        var m = a.M; m.Carried = false; float now = w.Time; if (m.God) { a.Safe = MathF.Max(a.Safe, 1); a.Health = 1; a.Down = a.Fall = a.Stun = a.Prone = 0; if (a.Holder >= 0) LetGo(a); } a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
+        var m = a.M; m.Carried = false; float now = w.Time; if (m.God) { a.Safe = MathF.Max(a.Safe, 1); a.Health = 1; a.Down = a.Fall = a.Stun = a.Prone = 0; if (a.Holder >= 0) LetGo(a); } a.Safe -= dt; a.Hatched -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
         float have = m.Mass + m.Stomach, ate = have - a.fed; a.fed = have; bool hot = now - a.HurtAt < 6; float calm = Calm(m) ? 1 : Hunted;
         if (ate > 0 && a.Health < 1) a.Health = MathF.Min(1, a.Health + MathF.Min(EatHealMost, EatHeal * ate / m.Mass) * (hot ? EatHot : 1) * calm);
         if (a.Down <= 0 && a.Health < 1 && now - MathF.Max(a.HurtAt, a.ShelledAt) > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * calm * dt);
@@ -125,7 +125,7 @@ public sealed partial class Brawl : IBrawl
             var o = f[i]; if (o == null || o == a || !o.M.Alive || Mates(a, o)) continue; o.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz);
             if (d > Reach(m.R, o.M.R) || MathF.Abs(o.M.Y - m.Y) > 2 * MathF.Max(m.R, o.M.R) || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.35f) continue; if (d - 0.7f * o.M.R < best) { best = d - 0.7f * o.M.R; v = o; gap = d; }
         }
-        a.BitAt = w.Time; w.Emit(EventKind.Bite, m.X, m.ChestY, m.Z, m.R, m.Id, v?.M.Id ?? -1); if (v == null || !Open) return;
+        a.BitAt = w.Time; w.Emit(EventKind.Bite, m.X, m.ChestY, m.Z, m.R, m.Id, v?.M.Id ?? -1); if (v == null) m.Biting = 0.35f; if (v == null || !Open) return;
         float b = Big(m.R), q = m.R / v.M.R; bool quick = v.Holder >= 0 || v.NoHold > 0 || v.Flying || v.Sweeping || v.Safe > 0;
         bool blow = !quick && a.Computer && v.Down <= 0 && w.Rng.Chance(a.Style.Blows) && (a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false));
         a.Attack = blow ? Attack.Blow : quick ? Attack.Quick : Attack.Chomp; a.Phase = Phase.Reach; a.T = 0; a.Victim = v.M.Id; a.Torn = a.Missed = false;
@@ -192,7 +192,7 @@ public sealed partial class Brawl : IBrawl
     /// <summary>The modes ask this for as long as one could swallow the other. True: it goes down now. False: wait (it struggles, or has just got away).</summary>
     public bool Seize(int id, int prey)
     {
-        var a = f[id]; var v = f[prey]; var m = a.M; var o = v.M; if (a.Attack == Attack.Seize) return a.Phase == Phase.Hold && a.Victim == prey && a.T >= a.Hold; float q = m.R / o.R; if (q > Morsel) return true;
+        var a = f[id]; var v = f[prey]; if (v.Hatched > 0) return false; var m = a.M; var o = v.M; if (a.Attack == Attack.Seize) return a.Phase == Phase.Hold && a.Victim == prey && a.T >= a.Hold; float q = m.R / o.R; if (q > Morsel) return true;
         if (w == null || v.freedFrom == id && w.Time - v.freedAt < SeizeSafe || w.Time < a.seizeAt || a.Lock >= 0 || a.Holder >= 0 || v.Holder >= 0 && v.Holder != id || a.Stomping || a.Charge >= 0 || a.SweepT >= 0 || o.Air || m.Air) return false;
         if (a.Attack != Attack.None) End(a); if (v.Attack != Attack.None) End(v); if (v.Lock >= 0) { f[v.Lock].Lock = -1; v.Lock = -1; } v.SweepT = -1; v.Beam.Lit = false; v.RayTime = 0; v.DashT = 0;
         a.Attack = Attack.Seize; a.Phase = Phase.Hold; a.T = 0; a.Hold = SeizeTime; a.Recoil = Num.Lerp(0.24f, 0.95f, Big(m.R)); a.Victim = prey; a.Torn = a.Missed = false; v.Holder = id; v.Pulls = 0; bool down = v.Down > 0;

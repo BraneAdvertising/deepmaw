@@ -23,4 +23,28 @@ def turn():
     for i, b in enumerate(TAIL): hold(c, b, 'ry', min(0.72, 0.25 + 0.05 * i), 2.4 + 0.3 * i, 1.8)
     return c
 
-write('skritch', [('Start', start(), False), ('Stop', stop(), False), ('Turn', turn(), False)], (0.5, 1.0, 0.45))
+def heavy():
+    """A walking rat: the back is a wave that runs from the rump to the nose with every step, side to side like a lizard's, up and down as the hind leg comes under; low, the head held still and the nose going."""
+    c = {('hips', 'px'): sides([(0.08, 0.0), (0.42, 0.04), (0.7, 0.03)]), ('hips', 'py'): twice([(0.0, 0.0), (0.3, -0.012), (0.7, 0.01)]), ('hips', 'rx'): twice([(0.0, -1.0), (0.5, 0.8)]), ('hips', 'ry'): sides([(0.0, -11), (0.5, -1.5)]), ('hips', 'rz'): sides([(0.05, -1), (0.32, 5), (0.72, 2.5)])}
+    yaw = sides([(0.02, 6.0), (0.5, 0.0), (0.9, -5.0)])
+    for i, b in enumerate(('spine_1', 'spine_2', 'chest')): d = 0.05 * i; c[b, 'ry'] = late(times(yaw, 1.1 - 0.15 * i), d); c[b, 'rx'] = late(twice([(0.0, 0.9), (0.5, -0.8)]), d); c[b, 'rz'] = late(sides([(0.3, -2.0), (0.75, -1.0)]), d)
+    nod = twice([(0.35, -2.5), (0.85, 2.0)]); c['neck_1', 'rx'] = [(t, v - 3.0) for t, v in late(nod, 0.03)]; c['neck_2', 'rx'] = [(t, v - 2.0) for t, v in late(times(nod, 0.6), 0.06)]; c['head', 'rx'] = [(t, v + 3.0) for t, v in late(times(nod, -1.1), 0.05)]
+    c['neck_1', 'ry'] = late(times(yaw, -0.6), 0.16); c['neck_2', 'ry'] = late(times(yaw, -0.6), 0.19); c['head', 'ry'] = late(times(yaw, -0.7), 0.21); c['head', 'rz'] = late(sides([(0.3, 2.5), (0.75, 1.0)]), 0.15)
+    for b, lift in (('hips', -3.5), ('spine_1', -2.5), ('spine_2', -2.0), ('chest', -1.0), ('neck_1', 3.0), ('neck_2', 2.0), ('head', 3.0)): c[b, 'rx'] = [(t, v + lift) for t, v in c[b, 'rx']]   # the breast is carried clear of the ground
+    for i, b in enumerate(TAIL): c[b, 'ry'] = late(sides([(0.02, 9 if i == 0 else 3.6 + 0.3 * i), (0.5, 1.0)]), 0.06 * i); c[b, 'rx'] = late(times(twice([(0.0, 0.6), (0.4, -0.8), (0.8, 0.6)]), 0.6 + 0.12 * i), 0.05 * i)
+    return c
+
+def light():
+    """A young one scurries: the back works harder, bending and stretching, the tail lashes."""
+    c = heavy(); return {(b, ch): (times(k, 1.5) if ch == 'rx' and b.startswith('spine') else times(k, 1.15) if ch == 'ry' else k) for (b, ch), k in c.items()}
+
+def foot(k):
+    """A long hind foot, set down flat and quickly, peeled off over the toes and snatched up under the belly."""
+    return {('step', 'rx'): [(0.0, -8), (0.05, 0.0), (0.20, 0.0), (0.33, 20), (0.44, 46 * k), (0.5, 58 * k), (0.58, 74 * k), (0.72, 40), (0.85, 0), (0.94, -9)], ('step', 'ry'): [(0.0, -6), (0.06, 0.0), (0.42, 0.0), (0.53, 8), (0.63, 34), (0.78, 12), (0.92, -10)],
+            ('step', 'px'): [(0.0, 0.0), (0.5, 0.0), (0.68, 0.04), (0.9, 0.0)], ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.56, 0.45), (0.66, 1.0), (0.8, 0.75), (0.91, 0.32), (0.97, 0.08)], ('step', 'pz'): [(0.0, 0.0), (0.5, 0.0), (0.57, 0.06), (0.66, 0.28), (0.76, 0.64), (0.86, 0.93), (0.93, 1.0), (1.0, 1.0)]}
+def paw(k):
+    """The hand: laid down with the fingers spread, rolled over the finger tips, tucked up limp against the breast and stretched out again."""
+    return {('step', 'rx'): [(0.0, -10 * k), (0.07, 0.0), (0.24, 0.0), (0.38, 20), (0.5, 48 * k), (0.60, 72 * k), (0.74, 45), (0.87, -4), (0.95, -12 * k)], ('step', 'ry'): [(0.0, -8), (0.1, 0.0), (0.4, 0.0), (0.52, 10), (0.66, 40), (0.82, 5), (0.93, -14)],
+            ('step', 'px'): [(0.0, 0.0), (0.5, 0.0), (0.7, 0.03), (0.92, 0.0)], ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.57, 0.5), (0.69, 1.0), (0.82, 0.72), (0.92, 0.28), (0.97, 0.06)], ('step', 'pz'): [(0.0, 0.0), (0.5, 0.0), (0.57, 0.06), (0.67, 0.29), (0.78, 0.68), (0.88, 0.95), (0.94, 1.0), (1.0, 1.0)]}
+
+write('skritch', [('Heavy', heavy(), True), ('Light', light(), True), ('Start', start(), False), ('Stop', stop(), False), ('Turn', turn(), False)], (0.5, 1.0, 0.45), [('StepHeavy', foot(1.0)), ('StepLight', foot(0.8)), ('HandHeavy', paw(1.0)), ('HandLight', paw(0.8))])

@@ -45,7 +45,7 @@ public sealed class HumanPilot
         if (Sign != null) { if (!g.Wide || !Sign.Outward(w, P)) Sign.Step(w, P); if (Sign.On) { Houses |= Sign.What == "Houses" && P.R > 4; Now = Doing.Goal; Head(P, MathF.Atan2(Sign.X - P.X, Sign.Z - P.Z)); P.In.Run = true; Watch(w, P, dt); return; } }
         if (house >= 0) { var b = w.Town.Buildings[house]; if (b.Down > 0 || (gnaw -= dt) < 0 || Dist(P, b.X, b.Z) < 0.4f * P.R) { bare[bares++ % bare.Length] = house; house = -1; } else { Now = Doing.Eat; Head(P, MathF.Atan2(b.X - P.X, b.Z - P.Z)); P.In.Run = Dist(P, b.X, b.Z) > 4 * P.R + 2; Watch(w, P, dt); return; } }
         else if (Houses && P.R < 60 && prey < 0 && think <= 0.02f) { house = Door(w, P); gnaw = 9; }
-        var F = w.Food; if (prey >= 0 && (!F.Alive[prey] || F.Size[prey] > P.MaxFood)) { prey = -1; think = rnd.Range(0.1f, 0.5f); } if (prey >= 0 && (tries += dt) > 8) { skip[skips++ % skip.Length] = prey; prey = -1; }
+        var F = w.Food; if (prey >= 0 && (!F.Alive[prey] || F.Want(prey) > P.MaxFood)) { prey = -1; think = rnd.Range(0.1f, 0.5f); } if (prey >= 0 && (tries += dt) > 8) { skip[skips++ % skip.Length] = prey; prey = -1; }
         if (prey < 0 && (think -= dt) <= 0) { prey = Seen(w, P); think = 0.4f; tries = 0; if (prey >= 0) Now = Doing.Eat; }
         if (prey >= 0) { float d = Dist(P, F.X[prey], F.Z[prey]); Head(P, MathF.Atan2(F.X[prey] - P.X, F.Z[prey] - P.Z)); P.In.Run = d > 4 * P.R + 2; Watch(w, P, dt); return; }
         /* nothing to eat in sight: a glance to the side, then on; from the edge back towards the town */
@@ -60,7 +60,7 @@ public sealed class HumanPilot
         var F = w.Food; int best = -1; float bs = 0, far = P.R < 11 ? 25 + 22 * P.R : MathF.Max(260, 14 * P.R); int n = F.Near(P.X, P.Z, far, near, 0.12f * P.R); if (n == 0 && P.R > 20) n = F.Near(P.X, P.Z, 60 * P.R, near, 0.12f * P.R);
         for (int k = 0; k < n; k++)
         {
-            int f = near[k]; float s = F.Size[f]; if (s > P.MaxFood || s < 0.12f * P.R || Array.IndexOf(skip, f) >= 0) continue; float dx = F.X[f] - P.X, dz = F.Z[f] - P.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (s / (d + 3 * P.R) < 0.004f) continue;
+            int f = near[k]; float s = F.Size[f]; if (F.Want(f) > P.MaxFood || s < 0.12f * P.R || F.Sunken(f, P.R) || Array.IndexOf(skip, f) >= 0) continue; float dx = F.X[f] - P.X, dz = F.Z[f] - P.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (s / (d + 3 * P.R) < 0.004f) continue;
             if (d > 3 * P.R && MathF.Abs(Num.AngDiff(eye, MathF.Atan2(dx, dz))) > 0.75f) continue; float v = s / (d + 2 * P.R) * rnd.Range(0.5f, 1); if (v <= bs) continue; if (d > 3 * P.R && g.Cover != null && g.Cover.Blocks(P.X, P.Y + 3.5f * P.R, P.Z, F.X[f], F.Y[f] + s, F.Z[f])) continue; bs = v; best = f;
         }
         return best;

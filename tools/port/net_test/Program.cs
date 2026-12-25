@@ -17,6 +17,7 @@ if (args.Length > 0 && args[0] == "leaps") { Leaps(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "worlds") { /* chapter 11 for two over many seeds */ uint k0 = args.Length > 1 ? uint.Parse(args[1]) : 1; for (uint k = k0; k < k0 + 10; k++) { Console.WriteLine($"seed {k}"); Tales.Run((c, t, v) => Ok(c, t, v), "world", k, false); } return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "cards") { Cards.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "lands") { Lands.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "lines") { for (int k = 1; k <= 16; k++) { BadLine.Seed = k; Match($"line {k}, 120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.1); } return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fuzz") { Fuzz.Run((c, t, v) => Ok(c, t, v), args.Length > 1 ? double.Parse(args[1]) : 60, args.Length > 2 ? args[2] : null); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "badline") { Parties.Long((c, t, v) => Ok(c, t, v)); Tales.Loss = 0.05; Tales.Hole = 5; foreach (var c in args.Length > 1 ? args[1..] : Deepmaw.Core.Progress.StoryMap.Chapters.Select(q => q.Id).ToArray()) Tales.Run((a, t, v) => Ok(a, t, v), c, 7, false); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
@@ -41,7 +42,7 @@ Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Ready(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Wanted(); Mercy(); Ring(); Base(); Under(); Core(); Three(); Seas(); Beyond(); Cards.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
+Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Ready(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Lands.Run((c, t, v) => Ok(c, t, v)); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Wanted(); Mercy(); Ring(); Base(); Under(); Core(); Three(); Seas(); Beyond(); Cards.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 12, false, 0.03, 30); }
@@ -107,7 +108,7 @@ void Match(string name, double delay, double jit, double loss)
 /* a wood in front of the beach: one guest walks through it and fells it, the other guest and a late one see the same */
 void Trees()
 {
-    Console.WriteLine("-- through a wood, R 2, 60 to 90 ms each way, 3 % lost"); World Make() { var w = new World(7); var at = WorldSim.Shore(w, 1, 0, 2); for (int i = 0; i < 90; i++) { float d = 8 + i, o = i % 5 - 2, x = at.X + MathF.Sin(at.Yaw) * d + MathF.Cos(at.Yaw) * o, z = at.Z + MathF.Cos(at.Yaw) * d - MathF.Sin(at.Yaw) * o; w.Food.Add(FoodKind.Tree, x, w.Island.HeightAt(x, z), z, i, i % 9 == 8 ? 3.9f : 2.8f, 0.18f); } return w; }
+    Console.WriteLine("-- through a wood, R 2, 60 to 90 ms each way, 3 % lost"); World Make() { var w = new World(7); var at = WorldSim.Shore(w, 1, 0, 2); for (int i = 0; i < 90; i++) { float d = 8 + i, o = i % 5 - 2, x = at.X + MathF.Sin(at.Yaw) * d + MathF.Cos(at.Yaw) * o, z = at.Z + MathF.Cos(at.Yaw) * d - MathF.Sin(at.Yaw) * o; w.Food.Add(FoodKind.Tree, x, w.Island.HeightAt(x, z), z, i, i % 9 == 8 ? 3.9f : 2, 0.01f); } return w; }
     var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var hs = new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 2)); var H = new HostSession(L.Host, hs, 4, 0, BitConverter.GetBytes(7)); var G = new List<GuestSession>(); var S = new List<WorldSim>(); double dt = 1 / 120.0, acc = 0; int told = 0;
     for (; L.Now < 24;)
     {

@@ -58,7 +58,7 @@ void fragment() {
 	if (unit > 1.5) { float w1 = noise(at / 41.0 + 3.0) * 0.5 + noise(at / 13.0) * 0.3 + noise(at / 4.3) * 0.2, crown = mix(0.5, noise(at / 1.1), fine); col = mix(col, mix(vec3(0.026, 0.052, 0.020), vec3(0.070, 0.108, 0.038), crown * 0.6 + b * 0.4), 0.92 * smoothstep(0.50, 0.535, w1) * (1.0 - what.g)); }   /* the next sea: lands and islets kilometres wide, their woods in patches with ragged edges */
 	col = mix(col, vec3(0.30, 0.29, 0.27) * (0.8 + 0.4 * c), what.g * (plan_n > 0 ? 0.12 : 0.75));
 	col = mix(col, rock, max(smoothstep(0.90, 0.72, n.y), smoothstep(0.50, 0.80, wp.y / rise + 0.25 * (g - 0.5))));
-	col = mix(col, vec3(0.80, 0.83, 0.86), unit > 100.0 ? smoothstep(0.85, 0.89, cold(wp.xz) + 0.10 * (g - 0.5)) /* an islet of the last sea is a dome 5 to 40 km high: by its height every one of them was white */ : smoothstep(280.0, 420.0, wp.y / min(unit, 6.0) + 160.0 * (g - 0.5)) * smoothstep(0.55, 0.8, n.y));
+	col = mix(col, unit > 100.0 ? vec3(0.46, 0.55, 0.62) : vec3(0.80, 0.83, 0.86), unit > 100.0 ? smoothstep(0.85, 0.89, cold(wp.xz) + 0.10 * (g - 0.5)) /* an islet of the last sea is a dome 5 to 40 km high: by its height every one of them was white */ : smoothstep(unit > 1.5 ? 760.0 : 280.0, unit > 1.5 ? 1000.0 : 420.0 /* the next sea: from 4.5 km on, its islets are domes of 2 km and were white too */, wp.y / min(unit, 6.0) + 160.0 * (g - 0.5)) * smoothstep(0.55, 0.8, n.y));
 #ifdef BITES
 	float reach = 19000.0 / land_half; vec2 ragged = (vec2(noise(at / 61.0 + 3.0), noise(at / 61.0 + 19.0)) - 0.5) * reach + (vec2(noise(at / 14.0 + 5.0), noise(at / 14.0 + 31.0)) - 0.5) * 0.45 * reach + (vec2(noise(at / 3.7 + 7.0), noise(at / 3.7 + 13.0)) - 0.5) * 0.14 * reach;
 	vec2 edge = texture(bitten, on_land + ragged).rg; if (edge.r > 0.5) discard;
@@ -66,7 +66,7 @@ void fragment() {
 		vec3 fields = mix(mix(vec3(0.075, 0.100, 0.032), vec3(0.215, 0.165, 0.078), smoothstep(0.30, 0.72, noise(at / 330.0) * 0.6 + g * 0.4)), mix(vec3(0.06, 0.10, 0.028), vec3(0.25, 0.195, 0.090), plot), 0.40 * fine);
 		vec3 trees = mix(vec3(0.014, 0.036, 0.012), vec3(0.038, 0.070, 0.022), a * 0.5 + noise(at / 8.0 + 3.0) * 0.3 + c * 0.2);
 		vec3 stone = mix(vec3(0.050, 0.040, 0.032), vec3(0.235, 0.190, 0.150), high * high * 1.1); stone = mix(stone, vec3(0.42, 0.40, 0.38), 0.5 * smoothstep(0.45, 0.9, wp.y / rise + 0.3 * (g - 0.5)));   /* paler towards the top; no snow veins: they were the white caps one could not name */
-		vec3 ice = mix(vec3(0.74, 0.82, 0.88), vec3(0.90, 0.93, 0.95), g); ice = mix(ice, vec3(0.30, 0.52, 0.66), smoothstep(0.90, 0.985, 1.0 - abs(noise(at / 24.0 + 41.0) * 2.0 - 1.0)) * 0.75);
+		vec3 ice = mix(vec3(0.30, 0.42, 0.52), vec3(0.52, 0.60, 0.66), g); ice = mix(ice, vec3(0.07, 0.24, 0.36), smoothstep(0.86, 0.97, 1.0 - abs(noise(at / 24.0 + 41.0) * 2.0 - 1.0)) * 0.75);
 		vec2 way = abs(fract(at / 7.0) - 0.5); vec3 town = mix(vec3(0.30, 0.29, 0.28), vec3(0.52, 0.50, 0.47), hash(floor(at / 7.0))); town = mix(town, vec3(0.13, 0.13, 0.14), smoothstep(0.38, 0.46, max(way.x, way.y)) * fine);
 		col = mix(mix(mix(mix(fields, trees, is.r), stone, is.g), ice, is.b), town, is.a * smoothstep(0.30, 0.45, noise(at / 17.0) + 0.35 * is.a));
 		if (look_wet.z > 0.01) EMISSION = vec3(1.0, 0.66, 0.32) * is.a * step(0.45, hash(floor(at / 3.5) + 3.0)) * look_wet.z * 0.5;

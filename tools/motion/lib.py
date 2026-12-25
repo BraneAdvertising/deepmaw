@@ -73,7 +73,7 @@ def write(species, clips, seconds, steps=(), hard=()):
         src += '    };\n'
     for name, c in steps:
         src += f'    /* one foot, 65 rows: out to the side 1/1000 R, height and way 1/1000, heel and toes 1/100 of a degree */\n    public static readonly short[] {name} =\n    {{\n'
-        for r in bake(name.lower(), c, True, ['step'], 65): src += '        ' + ', '.join([str(round(v * 1000)) for v in r[:3]] + [str(round(v * 5729.5779513)) for v in r[3:5]]) + ',\n'
+        for r in bake(name.lower(), c, True, ['step'], 65, hard=name in hard): src += '        ' + ', '.join([str(round(v * 1000)) for v in r[:3]] + [str(round(v * 5729.5779513)) for v in r[3:5]]) + ',\n'
         src += '    };\n'
     open(os.path.join(ROOT, f'godot/core/Body/Clips.{who}.cs'), 'w').write(src + '}\n')
     if '--blend' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, f'tools/motion/{species}.blend'), compress=True)
