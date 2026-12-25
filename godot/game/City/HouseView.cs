@@ -26,7 +26,7 @@ public partial class HouseView : Node3D
             if (s.Busy) continue; bool news = false; foreach (int id in s.Of) { var d = drawn[id]; news |= d.Joined != d.Version && time - d.Since > (wait ? 0 : Quiet); } if (!news) continue;
             s.Busy = true; var l = s.Parts; l.Clear(); s.Has.Clear(); foreach (int id in s.Of) { var d = drawn[id]; if (d.Joined != d.Version && time - d.Since <= (wait ? 0 : Quiet)) continue; l.Add((d.Shade.Position - s.At, d.Pos, d.Numbers, d.Index, d.Corners)); s.Has.Add((id, d.Version)); }
             void Join() { var m = s.All; m.Clear(); foreach (var (at, pos, numbers, index, corners) in l) { int p0 = m.Points; for (int i = 0; i < numbers; i += 3) m.Add(pos[i] + at.X, pos[i + 1] + at.Y, pos[i + 2] + at.Z, 0, 1, 0, Face.Plaster, 0, 0, 0); for (int i = 0; i < corners; i += 3) m.Tri(p0 + index[i], p0 + index[i + 1], p0 + index[i + 2]); } s.Made = Hand(m); }
-            if (wait) Join(); else Task.Run(() => { try { Join(); } catch (Exception e) { GD.PrintErr($"ERROR shadows of torn houses: {e}"); s.Made = new ArrayMesh(); } });
+            if (wait) Join(); else Masons.Do(() => { try { Join(); } catch (Exception e) { GD.PrintErr($"ERROR shadows of torn houses: {e}"); s.Made = new ArrayMesh(); } });
         }
     }
     Shadows Region(House h) { var f = Foot(h); var key = (h.Id < Here, (int)MathF.Round(f.X / 1500), (int)MathF.Round(f.Z / 1500)); if (!regions.TryGetValue(key, out var s)) { regions[key] = s = new Shadows { Node = Put(h), At = f }; s.Node.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; } s.Of.Add(h.Id); return s; }
@@ -69,12 +69,21 @@ public partial class HouseView : Node3D
         var free = whole ? idle : idlePieces; var j = free.Count > 0 ? free.Pop() : null; if (j == null) { var k = j = new Job(whole); k.Run = () => { try { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null, k.Piece != null); k.Made = Hand(k.Mesh); if (k.Piece == null) { k.Ruin.Build(k.House, k.Cells, k.Plain, false, true); k.MadePlain = Hand(k.Plain); k.Ruin.Dark(k.House, k.Cells, k.Dark); k.MadeDark = Hand(k.Dark); } } catch (Exception e) { GD.PrintErr($"ERROR ruin of house {k.House.Id}: {e}"); k.Made = new ArrayMesh(); k.MadePlain = new ArrayMesh(); k.MadeDark = new ArrayMesh(); } done.Enqueue(k); }; }
         j.House = h; j.Piece = null; j.Lump = null; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Cells.Length) j.Cells = new byte[h.Cells.Length]; return j;
     }
-    void Ask(House h) { var j = Blank(h, true); Array.Copy(h.Cells, j.Cells, h.Cells.Length); Task.Run(j.Run); }
+    void Ask(House h) { var j = Blank(h, true); Array.Copy(h.Cells, j.Cells, h.Cells.Length); Masons.Do(j.Run); }
     /// <summary>Asks for the mesh of a falling mass and of the lumps it breaks into (core/City/Lumps.cs). Returns how many meshes are coming.</summary>
     int Ask(House h, Piece p)
     {
         var f = p.Fall; Send(null, f.Rooms); p.Lumps = new Chunk[f.Lumps.Length]; for (int i = 0; i < p.Lumps.Length; i++) { var l = f.Lumps[i]; Send(p.Lumps[i] = new Chunk { Is = l, Mid = V(l.Mid), Half = V(l.Half), Axis = V(l.Axis) }, l.Rooms); } return 1 + p.Lumps.Length;
-        void Send(Chunk of, int[] rooms) { var j = Blank(h, false); j.Piece = p; j.Lump = of; Array.Clear(j.Cells); foreach (int k in rooms) j.Cells[k] = 1; Task.Run(j.Run); }
+        void Send(Chunk of, int[] rooms) { var j = Blank(h, false); j.Piece = p; j.Lump = of; Array.Clear(j.Cells); foreach (int k in rooms) j.Cells[k] = 1; Masons.Do(j.Run); }
+    }
+    /// <summary>Threads of their own for the meshes, below all others. In the common pool twenty meshes stood before the verdict on a house (Breaking.Verdict) for which the rules wait at a set step: the step then took 20 to 30 ms.</summary>
+    static class Masons
+    {
+        static readonly BlockingCollection<Action> line = new(); static int hired; static readonly int many = Math.Clamp(System.Environment.ProcessorCount - 2, 1, 4);
+        public static void Do(Action a)
+        {
+            line.Add(a); if (hired < many) { hired++; new System.Threading.Thread(() => { foreach (var x in line.GetConsumingEnumerable()) x(); }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "houses" }.Start(); }
+        }
     }
     /* Arrays for the engine are lent and taken back: new ones for every bite are big enough to start a full collection each time (17 a minute). Sizes go in quarter steps, so that they fit again; what is over is a point nobody uses and triangles without area. */
     static class Lent<T>
