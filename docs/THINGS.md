@@ -27,6 +27,21 @@ The owner, 2026-12-25: "come up with a new innovative solution to generate high 
 4. **It builds itself before your eyes.** The coarse thing stands there in the same picture; its parts then fly into place while the finer level is made beside the picture. No waiting, and it is the show.
 5. **A workshop that judges itself** (beforehand, not in the game). For every word: AI writes the maker > machine checks (closed, holds together, stands, weight and size in the range of the real one, 200 seeds without a fault, in budget) > pictures from six sides > **a judge that does not know the word says what it sees** > what is not recognised goes back. Nothing gets into the library because its author likes it. What research measured (3DCodeBench, 2026): handing a program its own errors back lifted what ran from 70 to 97 of 100; looking at its own pictures improved the result hardly at all. So: hard checks do the mending, the blind judge only lets in or sends back, and the measured reference (real sizes, photographs) is given BEFORE writing.
 
+## How thousands fit in: cards, not functions (owner's question, 2026-12-25)
+A word is a CARD of a few lines (data, one text file per topic), not a function. Code is only written for builders, and there are few of them. A card answers independent questions, because one tree cannot (a whale is a mammal, looks like a fish and lives where a ship is):
+1. **is a:** its place in the tree of kinds (lion > big cat > cat family > mammal > animal). Hands down sense and conduct: what it eats, fears, whether it swims. Also the way up for unknown words.
+2. **built by:** one of about 60 builders (four-legged, bird, fish, post, box with doors, seat, vehicle on wheels, vessel, dress, dish, tower ...). NOT the same as 1: a lamp post and a road sign share the builder "post", a whale has the builder "fish-shaped".
+3. **like:** another card it starts from, with only the differences: lion = like cat, 190 kg, mane, tuft on the tail, sand colour, plain. A tiger = like lion, no mane, stripes.
+4. **made of:** stuffs by role (coat: fur short sand; claws: horn). Surface and sound follow from it.
+5. **size:** real measures with the source.
+6. **does:** lights, rolls, roars, can be climbed; with what strength.
+7. **marks:** the two or three things by which people know it (mane!). The workshop checks these first; they must stay visible at the coarsest level.
+8. **words:** synonyms, plural, other meanings.
+What a card does not say comes from "like", then from the builder, then from the kind. Exceptions stand on the card itself.
+Example: `lamp post | is a: street lighting | built by: post | made of: iron painted | size: 4 to 6 m | parts: foot, shaft, arm, lamp | does: lights at night, conducts | marks: lamp on top`.
+**Measure:** time and lines per new card. Aim: a new word like an existing one under 10 lines and no code. If more than one card in ten needs code of its own, a builder is missing.
+**Order:** by how often people name the thing, builder by builder, not topic by topic at random: one builder opens dozens of words.
+
 ## Exceptions from the first day
 One plain table beside the makers: (thing or kind, adjective or situation) > what differs, with a reason. Read last, wins always. The workshop proposes entries when a pair fails; every entry that turns up in five kinds becomes a rule instead. Also sorted there: words with two meanings (bat, crane, bank), and a read-through of synonyms by hand, because a word list taken over blindly once gave that game an insult as a synonym for a fruit.
 

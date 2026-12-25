@@ -32,7 +32,38 @@ public static class Stuffs
         new("fruit",       950, 0.08f,   80, false, false, true,  0xffffff, 0.50f, 0.0f),
         new("soil",       1500, 0.20f,   20, false, false, false, 0x3a2b1f, 0.98f, 0.0f),
         new("light",      1200, 0.20f,  400, false, false, false, 0xfff0d0, 0.30f, 0.0f),   // a lamp or a lit board
-        new("water",      1000, 0.00f,    0, false, true,  false, 0x3d5a62, 0.05f, 0.0f),
+        new("water",      1000, 0.00f,    0, false, true,  false, 0x3d5a62, 0.16f, 0.0f),
+        // for things from words (Wide)
+        new("gold",      19300, 0.70f, 3000, false, true,  false, 0xe0a83a, 0.22f, 1.0f),
+        new("silver",    10500, 0.70f, 3500, false, true,  false, 0xd4d6d8, 0.20f, 1.0f),
+        new("copper",     8960, 0.75f, 4000, false, true,  false, 0xb86a42, 0.30f, 1.0f),
+        new("brass",      8500, 0.80f, 5000, false, true,  false, 0xc09a48, 0.28f, 1.0f),
+        new("bronze",     8800, 0.85f, 5500, false, true,  false, 0x86643a, 0.40f, 0.9f),
+        new("marble",     2700, 0.85f,  600, false, false, false, 0xe4e1da, 0.18f, 0.0f),
+        new("brick",      1800, 0.75f,  250, false, false, false, 0x9a4f38, 0.90f, 0.0f),
+        new("plaster",    1300, 0.55f,  200, false, false, false, 0xe6dfd0, 0.92f, 0.0f),
+        new("tile",       2000, 0.70f,  300, false, false, false, 0x9c4a30, 0.75f, 0.0f),   // of a roof
+        new("clay",       2000, 0.60f,  250, false, false, false, 0xb5623c, 0.80f, 0.0f, 0.007f),
+        new("china",      2400, 0.70f,  300, false, false, false, 0xf0eee8, 0.12f, 0.0f, 0.004f),
+        new("leather",     860, 0.12f,  900, true,  false, false, 0x6b3f26, 0.55f, 0.0f),
+        new("wool",        300, 0.04f,  200, true,  false, false, 0xe8e2d4, 1.00f, 0.0f),
+        new("fur",         950, 0.10f,  500, true,  false, true,  0x8a6844, 0.95f, 0.0f),   // an animal, skin and all
+        new("hide",       1000, 0.15f,  700, false, false, true,  0x8c8780, 0.75f, 0.0f),   // the same without hair
+        new("scale",      1000, 0.15f,  500, false, false, true,  0x8fa3ad, 0.30f, 0.0f),   // the same, wet and smooth
+        new("feather",     600, 0.05f,  300, true,  false, true,  0xe8e4da, 0.90f, 0.0f),
+        new("horn",       1300, 0.50f, 1500, true,  false, false, 0xd8c8a4, 0.45f, 0.0f),   // beaks, hoofs, tusks
+        new("straw",       120, 0.05f,   60, true,  false, false, 0xc9a552, 1.00f, 0.0f),
+        new("ice",         917, 0.35f,  150, false, false, false, 0xb8dcea, 0.08f, 0.0f),
+        new("snow",        350, 0.05f,   20, false, false, false, 0xf2f5f8, 0.95f, 0.0f),
+        new("wax",         900, 0.10f,  100, true,  false, false, 0xf0e6cc, 0.50f, 0.0f),
+        new("rope",       1100, 0.10f, 2500, true,  false, false, 0xb59a68, 0.95f, 0.0f),
+        new("bread",       270, 0.05f,   20, true,  false, true,  0xc58a48, 0.85f, 0.0f),
+        new("cake",        420, 0.03f,   10, true,  false, true,  0xe8c88a, 0.90f, 0.0f),
+        new("cheese",     1080, 0.08f,   60, false, false, true,  0xf0bc3c, 0.45f, 0.0f),
+        new("meat",       1050, 0.08f,   90, false, false, true,  0x8a4a30, 0.60f, 0.0f),
+        new("chocolate",  1300, 0.20f,  120, true,  false, true,  0x4a2816, 0.35f, 0.0f),
+        new("cream",       600, 0.01f,    5, false, false, true,  0xf6efe0, 0.55f, 0.0f),
+        new("jewel",      3500, 1.00f, 5000, false, false, false, 0xc02040, 0.03f, 0.0f),
         // living things: with flesh, bone and lungs beneath, so that a body of it weighs what the animal weighs
         new("fur",         980, 0.10f,  260, true,  false, true,  0x7a5a3c, 0.90f, 0.0f),
         new("hide",       1000, 0.18f,  320, false, false, true,  0x8a8078, 0.80f, 0.0f),

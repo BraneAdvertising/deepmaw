@@ -36,7 +36,7 @@ public partial class Sparks : MultiMeshInstance3D
 /// <summary>Small solid pieces that fly, bounce, lie for a moment and sink away. The large pieces of houses belong to the city.</summary>
 public partial class Chunks : MultiMeshInstance3D
 {
-    struct C { public Vector3 P, V, Axis; public float Age, Life, Size, Angle, Spin, Heat, Floor, Flat, Metal; public Color Tint; public int Seed; public bool Breaks; }
+    struct C { public Vector3 P, V, Axis; public float Age, Life, Size, Angle, Spin, Heat, Floor, Flat, Metal; public Color Tint; public int Seed; public bool Breaks, Lies; public Basis Turned; }
     const int Stride = 20; C[] p; int n, most; float[] buf; MultiMesh mm; public int Count => n;
     public Chunks() { }
     public Chunks(int capacity) { most = capacity; p = new C[capacity]; buf = new float[capacity * Stride]; }
@@ -55,6 +55,7 @@ public partial class Chunks : MultiMeshInstance3D
     }
     public void Add(Vector3 at, Vector3 v, float size, Color tint, float life, float floor, float heat = 0, float metal = 0, float flat = 1, bool breaks = false)
     { if (n < most) { var r = new Vector3(GD.Randf() - 0.5f, GD.Randf() - 0.5f, GD.Randf() - 0.5f).Normalized(); p[n++] = new C { P = at, V = v, Axis = r.LengthSquared() < 0.5f ? Vector3.Up : r, Size = size, Tint = tint, Life = life, Floor = floor, Heat = heat, Metal = metal, Flat = flat, Breaks = breaks, Spin = (GD.Randf() - 0.5f) * 14 / (1 + 2.5f * size) /* a heavy one turns slowly */, Angle = GD.Randf() * 6, Seed = n }; } }
+    static Basis Pose(in C q) { var b = new Basis(q.Axis, q.Angle).Scaled(new Vector3(q.Size, q.Size, q.Size)); return q.Flat != 1 ? b * Basis.FromScale(new Vector3(1, q.Flat, 1)) : b; }
     /// <summary>A heavy piece has struck the ground: where, how fast it was, how large, its colour. The piece itself goes on, smaller.</summary>
     public Action<Vector3, Vector3, float, Color> Broke; readonly System.Collections.Generic.List<(Vector3 At, Vector3 V, float Size, Color C)> broken = new(16);
     public void Draw(float dt)
@@ -62,9 +63,9 @@ public partial class Chunks : MultiMeshInstance3D
         int o = 0; foreach (var q in broken) Broke?.Invoke(q.At, q.V, q.Size, q.C); broken.Clear();
         for (int i = 0; i < n; i++)
         {
-            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } q.V.Y -= 9.8f * dt; q.P += q.V * dt; q.Angle += q.Spin * dt; q.Heat *= MathF.Exp(-0.9f * dt); float h = q.Floor + 0.3f * q.Size;
-            if (q.P.Y < h) { q.P.Y = h; if (q.Breaks) { q.Breaks = false; if (q.V.Y < -5) { broken.Add((q.P, q.V, q.Size, q.Tint)); q.Size *= 0.72f; } } if (q.V.Y < -1.2f) { q.V = new Vector3(q.V.X * 0.55f, -q.V.Y * 0.28f, q.V.Z * 0.55f); q.Spin *= 0.6f; } else { q.V = Vector3.Zero; q.Spin = 0; } }
-            float gone = Num.Smooth(0.8f, 1, q.Age / q.Life); var b = new Basis(q.Axis, q.Angle).Scaled(new Vector3(q.Size, q.Size, q.Size)); if (q.Flat != 1) b = b * Basis.FromScale(new Vector3(1, q.Flat, 1)); var at = q.P - new Vector3(0, gone * q.Size * 1.2f, 0);
+            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } q.Heat = q.Heat < 0.002f ? 0 : q.Heat * MathF.Exp(-0.9f * dt); float h = q.Floor + 0.3f * q.Size; if (!q.Lies) { q.V.Y -= 9.8f * dt; q.P += q.V * dt; q.Angle += q.Spin * dt; }
+            if (!q.Lies && q.P.Y < h) { q.P.Y = h; if (q.Breaks) { q.Breaks = false; if (q.V.Y < -5) { broken.Add((q.P, q.V, q.Size, q.Tint)); q.Size *= 0.72f; } } if (q.V.Y < -1.2f) { q.V = new Vector3(q.V.X * 0.55f, -q.V.Y * 0.28f, q.V.Z * 0.55f); q.Spin *= 0.6f; } else { q.V = Vector3.Zero; q.Spin = 0; q.Lies = true; q.Turned = Pose(q); /* from now on nothing about it changes until it sinks */ } }
+            float gone = Num.Smooth(0.8f, 1, q.Age / q.Life); var b = q.Lies ? q.Turned : Pose(q); var at = q.P - new Vector3(0, gone * q.Size * 1.2f, 0);
             buf[o] = b.X.X; buf[o + 1] = b.Y.X; buf[o + 2] = b.Z.X; buf[o + 3] = at.X; buf[o + 4] = b.X.Y; buf[o + 5] = b.Y.Y; buf[o + 6] = b.Z.Y; buf[o + 7] = at.Y; buf[o + 8] = b.X.Z; buf[o + 9] = b.Y.Z; buf[o + 10] = b.Z.Z; buf[o + 11] = at.Z;
             buf[o + 12] = q.Tint.R; buf[o + 13] = q.Tint.G; buf[o + 14] = q.Tint.B; buf[o + 15] = 1; buf[o + 16] = q.Heat; buf[o + 17] = q.Seed & 63; buf[o + 18] = q.Metal; buf[o + 19] = 0; o += Stride;
         }
