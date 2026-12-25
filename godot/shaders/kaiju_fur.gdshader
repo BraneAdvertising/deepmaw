@@ -4,11 +4,12 @@ render_mode cull_disabled;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_plain.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
+#include "res://shaders/kaiju_swallow.gdshaderinc"
 #include "res://shaders/look/body.gdshaderinc"
 #include "res://shaders/kaiju_wet.gdshaderinc"
 #include "res://shaders/kaiju_space.gdshaderinc"
 varying vec3 strand; varying float lift;   // along the hairs; each lock throws its light a little higher or lower
-void vertex() { high = VERTEX.y; beside = VERTEX.xz; flesh(VERTEX, NORMAL); }
+void vertex() { high = VERTEX.y; beside = VERTEX.xz; flesh(VERTEX, NORMAL); swallow(VERTEX, NORMAL); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec4 c; vec3 o, n, e; surface(UV, c, o, n, e); if (c.a < 0.46 + 0.40 * (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) - 0.5)) discard;   // the tips thin out in a fine grain instead of ending in a hard cut

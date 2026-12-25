@@ -24,7 +24,7 @@ public sealed class KaijuModel
     /// <summary>A body to pose. The meshes are shared between monsters as far as KaijuPack can; what glows is its own, so that one can charge alone.</summary>
     public Node3D Body(out Skeleton3D bones, out KaijuPack pack, List<ShaderMaterial> hides, Dictionary<string, ShaderMaterial> plain)
     {
-        var scene = Ui.Ahead.Copy<Node3D>(path); bones = Find<Skeleton3D>(scene); pack = KaijuPack.Of(scene, path); var own = new Dictionary<Material, Material>(); var room = new Aabb(new(-2.6f, -1, -4.2f), new(5.2f, 5, 8.4f)); foreach (var s in pack.Shadows) s.CustomAabb = room;
+        var scene = Ui.Ahead.Copy<Node3D>(path); bones = Find<Skeleton3D>(scene); pack = KaijuPack.Of(scene, path); var own = new Dictionary<Material, Material>(); var room = new Aabb(new(-2.6f, -1, -4.2f), new(5.2f, 5, 8.4f)); pack.Shade = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_shade.gdshader") }; foreach (var s in pack.Shadows) { s.CustomAabb = room; s.MaterialOverride = pack.Shade; }
         foreach (var p in pack.Pictures)
         {
             p.CustomAabb = room; for (int i = 0; i < p.Mesh.GetSurfaceCount(); i++) if (p.Mesh.SurfaceGetMaterial(i) is { } b)

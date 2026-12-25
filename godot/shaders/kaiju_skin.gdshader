@@ -9,10 +9,11 @@ uniform vec3 blood_dark = vec3(0.2, 0.008, 0.008); uniform vec3 blood_pale = vec
 uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
+#include "res://shaders/kaiju_swallow.gdshaderinc"
 #include "res://shaders/look/body.gdshaderinc"
 #include "res://shaders/kaiju_wet.gdshaderinc"
 #include "res://shaders/kaiju_space.gdshaderinc"
-void vertex() { high = VERTEX.y; beside = VERTEX.xz; flesh(VERTEX, NORMAL); }
+void vertex() { high = VERTEX.y; beside = VERTEX.xz; flesh(VERTEX, NORMAL); swallow(VERTEX, NORMAL); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = texture(skin, UV).rgb, o = texture(orm, UV).rgb, n = texture(relief, UV).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
