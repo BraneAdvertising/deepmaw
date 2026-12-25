@@ -151,6 +151,8 @@ public sealed class Survival : ISystem
         if (b == null) return; Searches++; b.Leg = 0; b.State = Hunt.Search; Lead(b); wait = Quiet;
     }
     /// <summary>The next spot of a search: beside the person, later ones nearer.</summary>
+    /// <summary>The nearest one that is only feeding comes to look for the player now (core/Play/Cheats.cs).</summary>
+    public bool Scent() { Hunter b = null; float bd = 1e38f; foreach (var h in Hunters) if (h.M.Alive && h.State is Hunt.Feed or Hunt.Lured && Dist(h.M, Person.X, Person.Z) is var d && d < bd) { bd = d; b = h; } if (b == null) return false; Elapsed = MathF.Max(Elapsed, Setup.Truce); b.Prey = Person.No; Searches++; b.Leg = 0; b.State = Hunt.Search; Lead(b); return true; }
     void Lead(Hunter h) { for (int i = 0; i < 10; i++) { float a = World.Rng.Range(0, Num.Tau), r = World.Rng.Range(15, 27) * (1 - 0.18f * h.Leg) * (People[h.Prey].Stays > StaysLong ? 0.25f : 1) + 0.6f * h.M.R; h.X = People[h.Prey].X + MathF.Sin(a) * r; h.Z = People[h.Prey].Z + MathF.Cos(a) * r; if (World.Island.HeightAt(h.X, h.Z) > 0.3f && !Cover.Solid(h.X, World.Island.HeightAt(h.X, h.Z) + 1.2f, h.Z)) break; } h.T = 0; h.Until = Elapsed + 14 + Dist(h.M, h.X, h.Z) / MathF.Max(1, 0.5f * h.M.Speed); }
     void Drive(Hunter h, float dt)
     {
