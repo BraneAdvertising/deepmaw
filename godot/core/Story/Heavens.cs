@@ -23,7 +23,7 @@ public sealed class Heavens : ISystem
     public static (float X, float Z, float Yaw) Start(World w, float r, bool last) { w.Isles ??= new Isles(w, true); w.Food.Remove(w.Isles.Home); foreach (var o in w.Isles.Skies.Orbs) if (o.Kind == OrbKind.Sun && !last) return (0, 0, MathF.Atan2(o.X, o.Z)); return (0, last ? 1.3f * Skies.Reach4 : 0, 0); }
     public static Setup Rules(uint seed, float r, Level level, Species rival, bool last)
     {
-        var up = level switch { Level.Easy => Level.Easy, Level.Normal => Level.Normal, _ => Level.Hard }; var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = r, Length = 0, Truce = 40, Events = false, Hunters = false, Army = false, Far = true, Again = 0 };
+        var up = level switch { Level.Easy => Level.Easy, Level.Normal => Level.Normal, _ => Level.Hard }; var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = r, Length = 0, Truce = 40, Events = false, Hunters = false, Army = false, Far = true };
         s.Rivals.Add(new RivalSetup { Species = rival, Level = up, Size = last ? 0.8f : 1.05f, Growth = 1.15f, Powers = 3 }); return s;
     }
     void Say(string s) { if (told.Add(s)) { Said?.Invoke(s); quiet = 0; } }
