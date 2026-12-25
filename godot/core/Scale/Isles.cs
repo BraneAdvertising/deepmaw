@@ -85,7 +85,7 @@ public sealed class Isles : ISystem
         core = 1.02f * Reach2; first = All.Count; Wild(r, 120, U3, Reach3, first, 76); Islands(first, All.Count, wide); for (int i = first; i < All.Count; i++) Grow(All[i], r, U3);
         Sprinkle(r, wide, first, U3 / U, 1.15f * Reach2, new[] { (0.35f, 1f, 420), (1, 1.75f, 560), (1.75f, 3, 200), (3, 5, 100) });
         for (int t = 0, n = 0; t < 1500 && n < 130; t++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(Num.Lerp(1.1f * 1.1f, 16, r.Range(0, 1))) * Reach2, s = r.Range(0.4f, 1.9f) * U3 * (0.5f + 0.5f * d / (4 * Reach2)), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (!Free(x, z, s, first) || !Clear(wide, x, z, 1.5f * s)) continue; n++; Put(wide, x, z, s, r, 0.6f, U3 / U); }
-        if (open) for (int i = first; i < All.Count; i++) All[i].Bites = new Bites(All[i], food, k => Patches[k], (uint)(home.Seed * 53 + i)); if (open) Skies = new Skies(w, r); taken = new bool[All.Count]; patch = k => Patches[k]; seaFood = food.Count - firstFood; Coasts = new Coasts(this); home.Beyond = this; w.Systems.Add(this); Sail(0);
+        if (open) for (int i = first; i < All.Count; i++) All[i].Bites = new Bites(this, All[i], food, k => Patches[k], (uint)(home.Seed * 53 + i)); if (open) Skies = new Skies(w, r); taken = new bool[All.Count]; patch = k => Patches[k]; seaFood = food.Count - firstFood; Coasts = new Coasts(this); home.Beyond = this; w.Systems.Add(this); Sail(0);
     }
     /// <summary>Wild islands lie in chains with open sea between them; few large ones, many small ones.</summary>
     void Wild(Rng r, int count, float u, float reach, int first, float largest = 36)
@@ -155,6 +155,8 @@ public sealed class Isles : ISystem
                 float size = 0.6f * big + 0.4f * MathF.Cbrt(w * d * tall); o.Blocks.Add(new Block { X = o.X + x, Y = g - 1, Z = o.Z + z, W = w, D = d, Tall = tall, Food = Open ? food.Add(BlockKind, o.X + x, g, o.Z + z, 0, size * 0.5f, 0.5f) : -1 });
             }
     }
+    /// <summary>The ground of this land at a place counted from its middle, also when the rules know no Earth any more: for the picture.</summary>
+    public static float Ground(Isle o, float dx, float dz) => MathF.Max(0, Height(o, dx, dz));
     internal static float Height(Isle o, float dx, float dz) { float fx = (dx + o.Half) / o.Cell, fz = (dz + o.Half) / o.Cell; if (!(fx >= 0 && fz >= 0 && fx < o.N - 1 && fz < o.N - 1)) return -1e9f; int i = (int)fx, j = (int)fz, k = j * o.N + i; fx -= i; fz -= j; return Num.Lerp(Num.Lerp(o.H[k], o.H[k + 1], fx), Num.Lerp(o.H[k + o.N], o.H[k + o.N + 1], fx), fz); }
     /// <summary>Height of an islet of size 1 at q of its radius: a low dome with a beach, below the water a cone. The view draws the same line.</summary>
     public static float IsletAt(float q) => q < 1 ? 0.24f * (1 - q * q) * (0.55f + 0.45f * (1 - q)) : -0.35f * (q - 1);
@@ -167,8 +169,9 @@ public sealed class Isles : ISystem
     // ------------------------------------------------------------------ rules
     /// <summary>The map ends where the other side of the Earth is, and later where the cosmos ends: there is nothing beyond, one slides along it.</summary>
     public void Edge(ref float x, ref float z) { if (MathF.Abs(x) < 1e7f && MathF.Abs(z) < 1e7f) return; float ox = 0, oz = 0, most = 1.05f * Reach3; if (Skies is { Out: true } s) { ox = s.TopX; oz = s.TopZ; most = 1.02f * Skies.Reach5; } float dx = x - ox, dz = z - oz, d = MathF.Sqrt(dx * dx + dz * dz); if (d <= most) return; x = ox + dx * most / d; z = oz + dz * most / d; }
-    public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex];
-    public bool HomeThere => There(Home);
+    /// <summary>Does it still stand? On an Earth that was left behind: did it stand then?</summary>
+    public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex] || Skies is { Then: { } t } && foodIndex < t.Length && t[foodIndex];
+    public bool HomeThere => Home < 0 || food.Alive[Home];
     /// <summary>The ground away from the first island: whichever island stands there, else the sea bed. It falls to 600 m far out; from there a monster of a kilometre can stand in the open sea, and for one of ten the sea is a puddle.</summary>
     public float HeightAt(float x, float z)
     {
