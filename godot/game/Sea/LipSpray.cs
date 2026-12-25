@@ -8,17 +8,22 @@ namespace Deepmaw;
 /// One MultiMesh of drops, moved here; nothing is allocated while it runs.</summary>
 public partial class LipSpray : MultiMeshInstance3D
 {
-    const int Max = 5200; const float Reach = 70; readonly Island isle; readonly Core.Sea sea; readonly Vector3[] at = new Vector3[Max], go = new Vector3[Max]; readonly float[] life = new float[Max], full = new float[Max], size = new float[Max]; readonly bool[] mist = new bool[Max]; readonly float[] data = new float[Max * 16];
+    const int Max = 5200; const float Reach = 70; readonly Island isle; readonly Core.Sea sea; readonly Vector3[] at = new Vector3[Max], go = new Vector3[Max]; readonly float[] life = new float[Max], full = new float[Max], size = new float[Max]; readonly bool[] mist = new bool[Max]; readonly float[] pull = new float[Max]; readonly float[] data = new float[Max * 16];
     int next; float last = -1; Rng r = new(5);
     public int Alive { get; private set; }
     public LipSpray() { }
     public LipSpray(Island i, Core.Sea s) { isle = i; sea = s; }
     public override void _Ready()
     {
+        Now = this;
         Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = Max }; CastShadow = ShadowCastingSetting.Off; CustomAabb = new Aabb(-55000, -50, -55000, 110000, 1000, 110000);
         MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/spray.gdshader"), RenderPriority = 5 };
     }
-    void Drop(Vector3 p, Vector3 v, float s, float t, bool hang = false) { int i = next; next = (next + 1) % Max; at[i] = p; go[i] = v; size[i] = s; life[i] = full[i] = t; mist[i] = hang; }
+    void Drop(Vector3 p, Vector3 v, float s, float t, bool hang = false) { int i = next; next = (next + 1) % Max; at[i] = p; go[i] = v; size[i] = s; life[i] = full[i] = t; mist[i] = hang; pull[i] = hang ? 0.55f : 9.81f; }
+    /// <summary>The spray of the world that is drawn now.</summary>
+    public static LipSpray Now; public override void _ExitTree() { if (Now == this) Now = null; }
+    /// <summary>Water that falls off a body (Fx/FxWet.cs): g is what pulls at it, for a giant more than at a drop of the surf.</summary>
+    public void Fall(Vector3 p, Vector3 v, float s, float t, float g) { int i = next; Drop(p, v, s, t); pull[i] = g == 9.81f ? 9.8f : g; }
     /// <summary>Once a frame, with the time the sea is drawn for.</summary>
     public void Follow(Vector3 eye, float time)
     {
@@ -26,9 +31,9 @@ public partial class LipSpray : MultiMeshInstance3D
         int n = 0; for (int i = 0; i < Max; i++)
         {
             if (life[i] <= 0) continue; life[i] -= dt; if (life[i] <= 0) continue;
-            float slow = MathF.Exp(-dt * (mist[i] ? 1.7f : 0.9f)); go[i] = new Vector3(go[i].X * slow, (go[i].Y - (mist[i] ? 0.55f : 9.81f) * dt) * slow, go[i].Z * slow); at[i] += go[i] * dt; if (at[i].Y < -0.6f) { life[i] = 0; continue; }
+            float slow = MathF.Exp(-dt * (mist[i] ? 1.7f : pull[i] != 9.81f ? 0.15f : 0.9f)); go[i] = new Vector3(go[i].X * slow, (go[i].Y - pull[i] * dt) * slow, go[i].Z * slow); at[i] += go[i] * dt; if (at[i].Y < -0.6f) { life[i] = 0; continue; }
             float age = 1 - life[i] / full[i], w = size[i] * (1 + (mist[i] ? 2.2f : 1.6f) * age); int o = n++ * 16;   // three rows of the transform, then the custom data: age, shape, stretch
-            data[o] = w; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = at[i].X; data[o + 4] = 0; data[o + 5] = w; data[o + 6] = 0; data[o + 7] = at[i].Y; data[o + 8] = 0; data[o + 9] = 0; data[o + 10] = w; data[o + 11] = at[i].Z; data[o + 12] = age; data[o + 13] = i * 0.6180f % 1 + (mist[i] ? 1 : 0); data[o + 14] = go[i].Y; data[o + 15] = size[i];
+            data[o] = w; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = at[i].X; data[o + 4] = 0; data[o + 5] = w; data[o + 6] = 0; data[o + 7] = at[i].Y; data[o + 8] = 0; data[o + 9] = 0; data[o + 10] = w; data[o + 11] = at[i].Z; data[o + 12] = age; data[o + 13] = i * 0.6180f % 1 + (mist[i] ? 1 : pull[i] != 9.81f ? 2 : 0); data[o + 14] = go[i].Y; data[o + 15] = size[i];
         }
         Alive = n; Multimesh.VisibleInstanceCount = n; Visible = n > 0; if (n > 0) RenderingServer.MultimeshSetBuffer(Multimesh.GetRid(), data);
     }
@@ -42,7 +47,7 @@ public partial class LipSpray : MultiMeshInstance3D
         {
             var m = KaijuView.Seen(real); int i = m.Id & 63; if (!m.Alive) { wet[i] = 0; continue; } bool lies = !m.Air && (m.Sunk > 0.25f * m.R || m.Depth > 0.4f * m.R); if (lies) { wet[i] = 1; continue; } if (wet[i] <= 0) continue; wet[i] -= dt / (1.6f + 0.5f * MathF.Sqrt(m.R)); if ((eye - new Vector3(m.X, m.Y, m.Z)).Length() > 60 + 25 * m.R) continue;
             /* a small one drips all over; from a giant it runs off in strings along both flanks and behind him, for a few seconds, and never as a curtain */
-            float big = Num.Smooth(4, 40, m.R), s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), n = Num.Lerp(14 /* a few drops; the sheets are Fx/FxWet.cs */, 300, big) * wet[i] * wet[i] * dt + r.Next(); wet[i] -= big * 0.12f * dt; for (int k = 0; k < (int)n; k++)
+            float big = Num.Smooth(4, 40, m.R), s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), n = Num.Lerp(14 /* a few drops; the sheets are Fx/FxWet.cs */, 300, big) * wet[i] * wet[i] * dt + r.Next(); wet[i] -= big * 0.12f * dt; n *= 1 - Num.Smooth(3, 10, m.R); /* from a big one these cards hung in the air like rags: his water is Fx/FxWet.cs */ for (int k = 0; k < (int)n; k++)
             {   // from the back, the flanks and the jaws, in strings
                 float along = r.Range(-1.9f, 1.5f) * m.R, u = r.Range(-1, 1f), side = Num.Lerp(0.55f * u, 0.62f * MathF.Sign(u) * (0.72f + 0.28f * MathF.Abs(u)), big) * m.R, up = r.Range(0.35f, 1.0f) * (along > 0 ? 2.1f : 1.5f) * m.R; Drop(new Vector3(m.X + s * along + c * side, m.Y + up, m.Z + c * along - s * side), new Vector3(m.Vx * 0.8f + r.Range(-0.5f, 0.5f), m.Vy * 0.75f - r.Range(0, 1.2f), m.Vz * 0.8f + r.Range(-0.5f, 0.5f)), r.Range(0.10f, 0.24f) * Num.Lerp(1, 0.34f, big) * m.R, r.Range(0.5f, 1.0f) * MathF.Sqrt(MathF.Max(0.5f, m.R)));
             }

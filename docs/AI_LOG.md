@@ -5902,6 +5902,14 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - NOT verified: Windows, a real Mac, a real card, two real computers, sound by ear.
 - **Package of bda7e2c0 (after the last push of the day):** build exit 0, PACKED PASS, TITLE PASS twice, 0 late programs in six scenes. Keyboard tour through every mode, 41 pictures, 1629 s: one flaw, the last lines of How to play outside a 960 x 540 window (from the new line about the keys on foot). Mended after that, NOT in port/next yet; the page check now has 960 x 540 as well (110 views, all fit). Memory as before: .NET 7 to 9 MB, card about 1.1 GB from match to match (.NET 72 MB and 4289 nodes right after an online match, not followed up).
 
+## 2026-12-25 Port, PLAY lane, part 9: acceptance of the owner's 20 points, WIP, stopped to save usage (branch h33/play, on port/next 8edd1bc4)
+
+- **Goal (lead session):** docs/FEEDBACK36.md: see each of the 20 points in moving pictures ("before"), compare web and port by size, close points after their lanes.
+- **Where it stands:** only the tool exists: `godot/game/Play/Accept.cs`, called from `PlayDriver.cs`. `play.sh DIR "" --mode=free --r=4 "--script=wait 1; side 90; walk 0; strip walk 14 7; end"` plays a short script through keys and mouse, films strips (NAME, pictures, frames between them) and writes numbers for every frame to DIR/frames.csv.
+- **Tests:** build 0 errors. One run at R 4 (walk and run from the side): ended by itself, 28 pictures and frames.csv written, 5:39 of wall time at Medium 960 x 540. The pictures were NOT looked at. The commands food, foe, size, eat, powers, aim, key, mouse are not tried.
+- **Not done:** none of the 20 points is judged, no comparison with the web version, no list. No point is closed.
+- **Next:** look at the strip, then the points one by one; frames.csv (arm / r) shows points 9 and 13 without pictures.
+- **Commit:** the one of this entry.
 - 2026-12-25 Nature lane, points 4 and 5 of FEEDBACK36, WIP, DO NOT JOIN: stopped by the lead to save usage. Measured: the port swallowed a 6.1 m tree whole from R 1.52 (hero 3.5 m tall) and a grown person from R 0.4 (web 1.02), because the town's sizes are about half the web's under the same factor 1.25. Written: `Food.Fit` (true size for a mouth), `Want`, `Left`, `Held`, bites (`Monster.Chew`), trees and lamps go over by body, dash, tail, stomp, blasts and ray (`Monster.Fell`, `Blow`, `Collateral.Timber`), events Nibble and Shake. Only core was built; the game was not built, NO test run, nothing seen. Missing: `Food.Held` is not read by the crowd yet, bites online (`Left`), pictures and sounds of bites, shaking, lying lamps, cars without a roof; signs, fences, hydrants; TreesChecks must follow the new limits; table and strips; balance of modes and story not checked.
 
 ## 2026-12-25, sea lane (h33/sea), points 11, 14, 12 of FEEDBACK36: WIP, stopped on the lead's word at 04:32 UTC, NO code changed yet
@@ -6860,11 +6868,80 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 - **Left out:** 7b150be5 (rivals let go): company is right (36 %), but the last rival falls after 17 instead of 11 min. The modes lane reworks it.
 - **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
 
+
+
 ### City lane, part 36 (2026-12-25): houses that hung over a tunnel come down
 Question of the lead (10:17, read 12:45): do floors come down soon after they lose their support? **Measured** (four houses of 29 to 46 m, DEEPMAW goes through, 12 to 14 s, no pictures): R 12 and R 40: yes, 0.2 to 1.45 s after the rule finds them weak, nothing hangs (one remnant 2.27 s). R 5: **no, a fault:** the narrower lane of point 8 left two of four houses standing for good on their two sides, 175 of 310 and 266 of 434 rooms over nothing. The rule (as in the web) knew only how far a floor reaches, not how much of the house hangs.
 **Mended** (`core/City/Statics.cs`): when more than 40 % of the rooms over the ground floor have no wall under them any more, those come down; the notice is 1.2 s at most (1.9). Now, at R 5: at most 1.42 s, at the end at most 19 % of a house over nothing. A new check in test/city says so. Network version 20 (both PCs must judge alike).
 **Checks:** city 45, net_houses 56, core 704 passed. fight 101 passed, 1 failed: "rivals fight each other a quarter to a third of the time" 48 % (asked: under 42 %); on 3b0a73f0, before the street and before this, 46 %, so it is older; the cause was not looked for.
 **Not verified:** a picture of the fall: the film of R 5 (11 s from the side) went with its camera into the rooms of the house after 5 s. In play the camera stands behind the hero; whether it can get into a standing house there now that houses stand longer was not looked at. story, modes, perf not run on this.
+## 2026-12-25 Port, fight lane (branch h33/fight): GORMAUL, FERROX and SKRITCH take blows, fall and get up by clips
+- **Changed:** five clips each (HitFront, HitSide, HitBack, Fall, Rise) in `tools/motion/<species>_fight.py`, played by `core/Body/Mover.Blows.cs` (`suffers`); the formulas for it stand back for all four species (`core/Body/Mover.Acts.cs`). GORMAUL is thrown up onto its haunches and paddles with its fists; FERROX swings itself out on its dampers, its torso is knocked round and wound back in notches, it falls after a short circuit, one knee after the other, and is started again; SKRITCH piles up behind its nose, is bent like a bow, flops down and shakes itself like a wet dog.
+- **Forelegs** of the two on four legs jumped by up to 130 degrees a step while they fell, measured with the new clips on; now at most 9 (`core/Body/Mover.cs`: the gentle turning comes after the limp pose). How much of it was there before the clips was not measured.
+- **DEEPMAW's claw** goes for neck and chest instead of the jaw, which flies back, and may step 1.0 R after it (was 0.8): 0.09 R off at worst, 0.17 R deep at worst.
+- **Checks:** `test/BlowChecks.cs` hit_g, hit_f, hit_s, fall_g, fall_f, fall_s: 11.3 degrees a step at worst (FERROX getting up, R 2), the others 10.4 and less. Only blows from the front are in the check; from behind seen on strips, from the side not looked at in pictures. Getting up: only the numbers, not looked at in pictures.
+- **Results on the merge with h33/join9 e5f0a672:** godot/test 736 passed 0 failed; DEEPMAW.csproj builds; test/fight one FAIL, "company" 51 % (modes lane); **same 2 FAIL**, the two matches beside houses, by the new poses: two runs agree (2440ae5faec9c6ff, f9b42e37d415d087), as many houses hit as stored (41, 42); sums left to the lead. net_test: over 10 minutes, cut off, running again when this was written.
+- **Known:** a bite at SKRITCH from behind never comes in the test scene because DEEPMAW starts on top of its back there (its body reaches 2 R behind its point): the scene, not the bite.
+- **Pictures:** docs/art/port/fight_hits_others.jpg, docs/art/port/fight_falls_others.jpg.
+## 2026-12-25, sea lane (h33/sea), part 1: water runs off a big body and no longer hangs over it in rags
+
+- **Goal (from the lead, seen in version 9):** coming out of the sea at R 20 and 100 white rags hung over back and tail.
+- **Causes, all three seen in the film before:** cards strewn round the hip (`Fx/FxWet.cs`) and more of them from `Sea/LipSpray.Shed`, falling with 9.8 m/s2 beside a giant for whom everything else falls faster; the run-off began up to three times one after the other, so it still fell 9 s later in the town; broad white bands on the skin (`shaders/kaiju_wet.gdshaderinc`).
+- **Now:** drops and a few thin sheets part from places of the skin as it stands in this pose (`Mover.Skin`, a reader only), keep the body's way and fall with 0.6 of the giant's gravity; they are the lit drops of the surf's spray (`LipSpray.Fall`), not thinned before the hero. The time starts anew with each third of the body that comes out and ends 1.7 to 2.3 s after the last. On the skin many thin clear runlets. The web (js/water_fx.js) does the same thing: small drops and sheets, the giant's gravity, 1.2 to 1.8 s.
+- **Picture:** `docs/art/port/sea_runoff.jpg`: R 20 before and after, R 100 before and after (the after rows are cut closer).
+- **Not verified:** the ape's fur, rat and robot; at night; Low; online guests; frame time; `programs.sh`; a real graphics card.
+
+## 2026-12-25, sea lane (h33/sea), part 2: small ones swim as fast as on the web (R 1 to 12)
+
+- **Changed:** `core/Monster/Monster.cs` (Wet, Cruise): a swimmer of R 1.1 and more has at least its walking pace and gathers way like the web's; between R 0.45 and 1.1 it comes in smoothly, below that nothing changed. The extra for long swims round R 20 begins at R 4 instead of 6, or the curve was too steep there.
+- **Table, head out, m/s**, W held, measured from the 3rd to the 6th second like the web's (h33/qa, WEB_MEASURES.md); "running" is our Run key, 1.35 times as everywhere; the web has no such figure:
+
+| R | web | before | now | now, R a second | now, running | before, running |
+|---|---|---|---|---|---|---|
+| 0.3 | 2.8 | 2.1 | 2.1 | 7.0 | 2.8 | 2.8 |
+| 0.6 | 8.0 | 3.2 | 4.1 | 6.8 | 5.5 | 4.3 |
+| 1 | 14.1 and 16.9 | 4.1 | 14.7 | 14.7 | 19.9 | 5.6 |
+| 2 | 18.3 | 5.3 | 17.3 | 8.7 | 23.4 | 7.0 |
+| 4 | 17.6 | 9.8 | 19.8 | 4.9 | 26.8 | 13.3 |
+| 8 | 26.6 | 27.8 | 30.1 | 3.8 | 39.6 | 37.3 |
+| 12 | not measured | 45.4 | 45.4 | 3.8 | 61.5 | 61.5 |
+
+- **Between R 0.6 and 1 it is steep** (4 to 15 m/s); the web rises there too (8 to 14). R 0.6 is still half the web's: left so because of chapters 1 and 2.
+- **Hunters**, 16 swims of 65 s each, bites per warning, before and now: straight on R 1.5 95 and 100 %, R 2.5 98 and 95, R 4 85 and 94, R 8 76 and 79, R 12 83 and 83; who turns aside at the warning R 1.5 9 and 0 %, R 2.5 5 and 0, R 4 3 and 6, R 8 9 and 10, R 12 (before not read) 13. Below R 4 he who turns aside is warned about half as often in the same time, because he gets farther away.
+- **Story, Normal, 40 seeds, skill 0.3 and 0.9, before and now:** chapter 1 100 and 100 %, chapter 2 95 and 100 %, chapter 7 100 and 100 %, all the same before and now, times as well.
+- **New check** in godot/test: R 1 to 12 against the web (within 0.88 to 1.3), no change of more than 12 % over 6 % of size (9.7 %). It failed at 12.1 % first; the curve was smoothed, not the limit.
+- **Tests:** build 0 errors; godot/test 731 passed, 0 failed; fight `army` 54 PASS, no FAIL. The rules' sums (`scale`, `same`) change and were not run.
+- **Not verified:** Easy and Hard, the other chapters, net tests, online for two, the feeling in the hand.
+- **Added to part 1:** the play lane's side view (play9/house20_100.jpg) filmed with the old four files and with the new ones, same places and moments: `docs/art/port/sea_runoff_side.jpg` (R 20 before, after; R 100 before, after). The tufts above back and tail are in every old row and in no new one at R 100; at R 20 a few faint streaks are still seen above the back in the first picture, while he is in the water. No code changed.
+
+## 2026-12-25 Port, PLAY lane, part 10: acceptance of version 9 (branch h33/play, on 2c43bb56, gaps on fa6c03a8)
+
+- **Goal (lead session):** the owner's 20 points played in the real program with strips of moving pictures, against version 8 and the web's numbers; "send" or "hold".
+- **Result:** `docs/PLAY_9.md`, pictures `docs/art/port/play9/`. Word: send it. Open or partly open: 1, 2 (three options), 4 and 5 (a bush as tall as the hero at R 0.4), 9 and 13 (houses between eye and hero), 18 (order of the planets not checked).
+- **Changed:** `godot/game/Play/Accept.cs` (new: scripts, films, numbers for every frame), `PlayDriver.cs` (calls it), `tools/port/play.sh` (keeps the card's programs from run to run). No rules, no pictures of the game.
+- **Tests:** game builds with 0 errors; `PlayTest free 4` (SIGN=1 LONGEST=3600, on b7febb52): 2 won, 2 lost. Other lanes' tests not run.
+- **Mistakes of mine:** an old queue ran beside the new one, two programs were killed for memory; the first films had the lesson's box over the feet and were thrown away.
+- **Not verified:** FERROX's oil, the bite of a sea hunter, the edge of the tile above R 300, the options page itself, benches and signs in the street, sound, frame rate, Ultra, a real card.
+- **Commit:** the one of this entry.
+
+
+## 2026-12-25, lead, joins 12:55 to 14:10 UTC, port/next 4899fc5e
+
+- **Joined for the version after 9:** houses without support come down (build 1d66bfeb), blows and falls of GORMAUL, FERROX, SKRITCH (fight fa505b8e; the falls go back, they end as heaps), water runs off the skin instead of white rags and swimming at R 1 to 12 as fast as on the web (sea 18263240, 873b5c90), the play lane's finished report docs/PLAY_9.md.
+- **Tests:** long tests on 312c827d: fight 101/1 (company 49 %, known), story 79/0, modes 82/0, scale 27/0, net_test 773/0, perf 18/0. Quick check on 4899fc5e: core 737/0, city 45/0, same 24/0, sound 12/0. Story, modes and net NOT run since the new swimming speed.
+- **Correction to the entry before:** the sound crash can reach a player, very rarely, on an overloaded computer: the engine frees a sound's bus record while the mixer still reads it (core lane, repeatable without the game, 13 of 36 starts). Version 9 guards only above 83 pictures a second; with the guard always on 0 of 84. Push follows.
+- **Given out from PLAY_9:** bushes at R 0.4 (nature), gait of FERROX and standing still (anim), swallowing and falls (fight), weight and rubble at R 20 and 100 (build), overlapping signs (ui), Earth and islands (late), eye behind houses and the crash guard (core), rivals (modes).
+- **Not verified:** a real graphics card, by eye in motion, by ear.
+## 2026-12-25 Port, fight lane (branch h33/fight): the three others topple instead of sinking into themselves
+- **Goal (from the lead):** GORMAUL and FERROX ended as a ball, SKRITCH flat on his belly. Now: knocked off balance away from the blow, an arm reaching for a hold, a long heavy topple, stretched out, limbs apart, still breathing.
+- **Changed:** new `core/Body/Mover.Fall.cs`: which way it goes over comes from how it was pushed; the body turns about its feet, slowly first, then faster and faster, the limbs let go on the way; on its back, over the shoulder when struck from the side, on its face when struck from behind; SKRITCH rolls onto his back, legs in the air. Trunk and head settle on the ground by the points of the skin, whatever way it lies. New Fall clips for GORMAUL and FERROX (`tools/motion/*_fight.py`): flung back, windmilling, the reaching arm, hips, back and head striking in turn. Dust round the body when it strikes (`game/Fx/Fx.cs`, EventKind.Down). DEEPMAW falls as before. The rules (time on the ground, place) are untouched.
+- **Swallowing:** who hangs in DEEPMAW's jaws has a straight neck and legs together (`Mover.Swallow.cs`); `test/SwallowChecks.cs` no longer measures the distance to the mouth once less than 12 % of the prey is left: that is down the throat, shrunk.
+- **Checks:** new `test/FallChecks.cs` (three species, struck from ahead, from the side, from behind): 4.0 R and more long or broad, 1.48 R high at most, 9 % of the skin under the ground at most, trunk 0.52 R from where it stood at most, head away from the blow. `-- lie` prints the table. Joints while falling and getting up 10.5 degrees a step at most.
+- **Results (on join9 312c827d):** godot/test 739 passed 0 failed; same all passed (two runs), no new sums; DEEPMAW.csproj builds; net_test on fa505b8e (before this change) all passed, 773, takes 11 minutes now.
+- **For looking:** `:q` in a list entry of the fight demo: from three quarters; kaiju demo `--act=fall --knock=-3 --knockx=0`.
+- **Pictures:** docs/art/port/fight_falls_long.jpg (side and three quarters), docs/art/port/fight_falls_sides.jpg (struck from the side and from behind).
+- **Open:** GORMAUL gets up rather stiffly, like the topple in reverse. Not verified: net_test after this change, the real game window, phones.
+
 
 ### City lane, part 37 (2026-12-25): the things of the street are food, and what falls hurts
 Order of the lead (12:45, read 13:11): eating as in the web, computers pass them by, falling lights hurt people first.
@@ -6877,3 +6954,4 @@ A computer player takes one only if no other food is within 12 R + 15 m. It does
 **Fails:** fight 101 passed, 1 failed: company, rivals fight each other 51 % (asked: under 42 %). It is older: the same join without this part gives 50 %, with it 53 % (12 matches each); how far this number swings by chance was not measured.
 **Picture:** `docs/art/port/street_24_eats_sign.jpg`: DEEPMAW, R 2, draws a road sign in with its tongue.
 **Not verified:** play, sound by ear, the picture of a falling light hitting people, other species with a thing in the hand, two real computers; story, same, scale and net_giants not run ("same" will give other sums). A guest who joins later was not looked at.
+**Joined** with h33/join9 at f524f7fd: core 744, net_houses 60 passed; nothing else run on the joined state.

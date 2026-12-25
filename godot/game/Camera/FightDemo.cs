@@ -12,7 +12,7 @@ namespace Deepmaw;
 /// attacker:victim:size of the victim against the attacker:act (chomp, quick, blow, throw, sweep, dash, stomp, ray, down, seize, guard)[:v = seen by the victim's player][:s = from the side]. See tools/dev/fstrip.sh.</summary>
 public partial class FightDemo : Node3D
 {
-    World w; Brawl b; Monster a, v; KaijuView va, vv; ChaseCamera cam; Camera3D side; Fx fx; string[] list; string act = ""; bool byVictim, fromSide; int row = -1, taken, wait, n; float dur, start, r; Image strip; readonly List<SimEvent> none = new();
+    World w; Brawl b; Monster a, v; KaijuView va, vv; ChaseCamera cam; Camera3D side; Fx fx; string[] list; string act = ""; bool byVictim, fromSide, quarter; int row = -1, taken, wait, n; float dur, start, r; Image strip; readonly List<SimEvent> none = new();
     const int W = 420, H = 270; readonly float longest = Main.ArgF("longest", 6); /* giants fly longer */
     public override void _Ready()
     {
@@ -26,7 +26,7 @@ public partial class FightDemo : Node3D
     /// <summary>Two bodies before each other, and a second for the feet to settle.</summary>
     void Stage(string line, uint seed, bool seen)
     {
-        var q = line.Split(':'); act = q[3]; byVictim = Array.IndexOf(q, "v", 4) > 0; fromSide = Array.IndexOf(q, "s", 4) > 0; float ratio = float.Parse(q[2], System.Globalization.CultureInfo.InvariantCulture), ra = r, rv = r * ratio;
+        var q = line.Split(':'); act = q[3]; byVictim = Array.IndexOf(q, "v", 4) > 0; quarter = Array.IndexOf(q, "q", 4) > 0 /* from three quarters: over the shoulder of who strikes, from the side */; fromSide = quarter || Array.IndexOf(q, "s", 4) > 0; float ratio = float.Parse(q[2], System.Globalization.CultureInfo.InvariantCulture), ra = r, rv = r * ratio;
         w = new World(seed); b = new Brawl(); w.Systems.Add(b); a = w.Add(new Monster(Enum.Parse<Species>(q[0], true), 0, 0, ra) { IsPlayer = !byVictim }); v = w.Add(new Monster(Enum.Parse<Species>(q[1], true), 0, act == "dash" ? 0.97f * Tuning.DashReach(ra, rv) : act == "ray" ? 7 * ra : act is "stomp" ? 2.2f * ra + rv : 0.86f * Tuning.Reach(ra, rv), rv, Array.IndexOf(q, "b", 4) > 0 ? 0.15f /* from behind */ : MathF.PI) { IsPlayer = byVictim });
         b.Enter(a, Skill.Of(Level.Normal), act == "blow"); b.Enter(v, Skill.Of(Level.Normal), false); foreach (var p in new[] { Power.Dash, Power.Stomp, Power.Sweep, Power.Ray }) a.Powers.SetLevel(p, 2);
         if (seen)
@@ -61,7 +61,7 @@ public partial class FightDemo : Node3D
         uint seed; (dur, seed) = Length(list[row]); Stage(list[row], seed, true); start = 1; while (w.Time < start - 1e-3f) { Step(false); Show(); } Order(); taken = 0; wait = 3; strip = Image.CreateEmpty(W * n, H, false, Image.Format.Rgb8); told = "";
     }
     string told;
-    void Show() { va.Draw(1, World.Dt); vv.Draw(1, World.Dt); fx.Apply(w.Events, w); w.Events.Clear(); cam.Follow(1, World.Dt); fx.Rays(w, b, 1, World.Dt); fx.Draw(fromSide ? side : cam, World.Dt); if (!fromSide) return; float d = 5.5f * MathF.Max(a.R, v.R) + 2 * r; var at = new Vector3((a.X + v.X) / 2, a.Y + 1.2f * r, (a.Z + v.Z) / 2); side.Near = 0.5f; side.Far = 4000; side.LookAtFromPosition(at + new Vector3(d, 0.25f * d, 0), at); }
+    void Show() { va.Draw(1, World.Dt); vv.Draw(1, World.Dt); fx.Apply(w.Events, w); w.Events.Clear(); cam.Follow(1, World.Dt); fx.Rays(w, b, 1, World.Dt); fx.Draw(fromSide ? side : cam, World.Dt); if (!fromSide) return; float d = 5.5f * MathF.Max(a.R, v.R) + 2 * r; var at = new Vector3((a.X + v.X) / 2, a.Y + 1.2f * r, (a.Z + v.Z) / 2); side.Near = 0.5f; side.Far = 4000; side.LookAtFromPosition(at + (quarter ? new Vector3(0.74f * d, 0.42f * d, -0.66f * d) : new Vector3(d, 0.25f * d, 0)), at); }
     public override void _Process(double delta)
     {
         if (strip == null) { Next(); return; } if (wait-- > 0) return;
