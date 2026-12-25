@@ -1,5 +1,7 @@
 // Things from recipes, without a game.  dotnet run -c Release --project godot/test/make
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using System.Threading.Tasks; using Making;
+if (args.Length > 0 && args[0] == "names") { Street.Fill(); foreach (string n in Recipes.Names) Console.WriteLine(n); return 0; }
+if (args.Length > 0 && args[0] == "workshop") return Workshop.Run(args);
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 Mesh Draw(Shape s, int level = 0) { var m = new Mesh(); m.Begin(Pose.Origin, 0xffffff, 0, 0, 0); s.Draw(m, level); return m; }
 // every triangle must look the way its points shine; a closed shape has every edge twice, once each way
@@ -41,4 +43,5 @@ Recipes.Add("test stool", b => { b.Turn("seat", "wood", new V(0, 0.45f, 0), new[
     foreach (var f in System.IO.Directory.GetFiles(Root("godot/core/Make"), "*.cs")) { string s = System.IO.File.ReadAllText(f); foreach (string no in new[] { "System.MathF", "Math.Sin", "Math.Cos", "Math.Pow", "Math.Log", "Math.Exp", "using System.Numerics", "using Godot", "Deepmaw" }) if (System.Text.RegularExpressions.Regex.IsMatch(s, @"(?<![\w.])" + System.Text.RegularExpressions.Regex.Escape(no) + (no.StartsWith("Math.") ? @"\(" : ""))) Check("the library knows no game, no engine and no sine of the system", false, System.IO.Path.GetFileName(f) + ": " + no); }
     string Root(string p) { string d = AppContext.BaseDirectory; while (d != null && !System.IO.Directory.Exists(System.IO.Path.Combine(d, p))) d = System.IO.Path.GetDirectoryName(d); return System.IO.Path.Combine(d, p); }
 }
+Workshop.Prove(Check);
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAILED"); return bad == 0 ? 0 : 1;

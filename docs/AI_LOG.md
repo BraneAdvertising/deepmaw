@@ -7219,6 +7219,8 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
 - Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
 
+
+
 ## 2026-12-25 (17:21 to 18:20 UTC) Port, movement lane (branch h33/anim): stopping without dragging a foot, FERROX's walk (part 1 of the joins between acts)
 - **Asked (lead, on 496cb9d5; the owner: "far better movement and animations across all monsters"):** first what was open: GORMAUL's knuckles slide 0.03 to 0.11 R while he brakes; FERROX has no foot down 31 % of the walk at R 4 and slides 0.022 in a run at R 8 to 10.
 - **Published work read first:** Spring-It-On by Daniel Holden (MIT, licence read at the source), its inertialization and dead blending; the search also gave papers on foot placement by the inverted pendulum and lipm-footstep-planner (MIT, licence read, code not read). Taken: ideas only (a foot stands well where the body will come to rest; for part 2: carry the old speed over a change and let it die away). No code and no motion data copied, so nothing new in LICENSES.md.
@@ -7254,6 +7256,16 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - **Tests:** long tests on 04113e22: fight 102, story 79, modes 86, scale 27, net_test 782, perf 18, 0 failed. Quick check on 1dcb3632: core 862, city 50, sound 12, same 24, loose pass.
 - **Open:** modes says "a newcomer with a rival" lies on its limit (7 of 91 here), a coin toss at 12 seeds, not a rise; the check is to count more seeds. Play: at R 8 in high streets the eye swings steeply over the houses, up to 250 degrees a second; not fixed. My own comparison of flatter settings proves nothing (the test player hardly turned, or stood). Programs built in loading, High: version 9 672, now 679.
 - **Not verified:** a real graphics card, by ear, two real computers.
+
+### Modes lane: the check "a newcomer, runs with a rival" counts 48 matches (lead's decision A). NO rule of the game changed
+- Goal: a check that does not pass or fail by chance. `godot/test/modes/Pace.cs`: the newcomer plays 48 seeds instead of 12, on all cores; the share of slow doublings and the longest hold are taken from all 48. The other checks beside it still use the first 12 seeds, as before.
+- Limit: 0.06 -> 0.08 of the contested doublings, so 29 of about 368. From the binomial: at a true rate of 6.3 % it passes 91 of 100 times, a rise by half (9.5 %) fails 83 of 100, a doubling 99.7. With 48 seeds both cannot be made sure at once. The binomial takes the doublings as independent; those of one match are not quite.
+- Measured on h33/join9 caa5791c merged: 25 of 368 (6.8 %), longest hold below R 50 37 s. The old limit would have FAILED it (22 allowed). Earlier states: 22 to 26 slow in 48 climbs.
+- Cost: the 48 matches alone take 5.5 minutes on 4 cores (they ran on all 4 before too), the whole modes suite now 9.3 minutes.
+- Tests: modes 86 pass, 0 fail. Nothing else was run on this merge (fight, same, scale, story, core, net_test, pictures: not verified).
+- Open: the GOOD player has 9 of 65 such slow doublings (14 %; 8 of 58 on the merge before). The comment in the check says 5 of 192; no limit guards that number, and the cause was not looked for.
+
+
 
 - **Addition to the entry of the nature lane above (trees and meadows), 18:55 UTC:** the city lane's recipes came in with the last merge, so the plant maker now follows their form (core/Make/README.md): namespace Making, their `V`, nothing of the game in it. `Plant.AddRecipes()` adds "oak" and "birch" to `Recipes`: made of a stem, limbs and clumps held by joints; an oak weighs 516 kg in 25 parts, burns, floats, holds 50 N and breaks under a great blow (new check). The game still draws `Plant.Tree` (leaf cards for its shader), not `Thing.Draw`; bush, fir and palm are no recipes yet; the fall in the game does not use `Thing.Break`. Checks: MakePlant 4 passed, godot/test/make all passed; the test scene before and after the change: 1 of 720,000 points differs. Core as a whole, city and `programs.sh` were not run again after the last merge.
 ## 2026-12-25 Port: light and overall look (h33/ultra, on h33/join9 496cb9d5), part 1: the first two of five faults
@@ -7336,6 +7348,24 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Merged by hand:** city/ruin.gdshader: build moved its text to ruin.gdshaderinc, ultra's two lines for the share of the sky went there.
 - **Worst open fault:** the camera among houses. Play lane, 10 matches of a minute, R 4 and 8: a house stands between eye and hero for longer than 1 s ten times, longer than 2 s four times (tools/port/camtown.sh, state fe5eb465); fastest tilt 250 degrees a second. Flatter or slower settings only trade one for the other. The core lane (h33/pc) now builds see-through houses instead of moving the eye.
 
+### Modes lane: does a good player with a rival grow more slowly than before? NO. No rule changed
+- Goal (lead): 9 of 65 slow doublings against "5 of 192" in the comment; find since when and by what.
+- The comparison was wrong, and it came from my report: 192 are ALL doublings of 12 matches (12 x 16), 65 only those with a rival. Counted alike it is 5 against 9 in 12 matches, too few to tell.
+- Measured alike, `rivals 48 0.6 normal`, seeds 1 to 48, good player (skill 0.6), Free Play Normal, R 1 to 50,000:
+
+| state | slow, of doublings with a rival | whole climb, mean / middle | in doublings with a rival (web) | a rival after the player | player after one that is not | falls | rivals eaten in |
+|---|---|---|---|---|---|---|---|
+| 7b150be5 (the comment's) | 25 of 303, 8.3 % | 11.3 / 10.8 min | 6.4 (6.8) min | 1.5 min | 2.0 min | 0.04 | 1.3 doublings |
+| d1f3f584 (rivals after the new blows) | 33 of 301, 11.0 % | 12.5 / 11.8 min | 7.7 (7.0) min | 2.6 min | 2.8 min | 0.17 | 1.6 |
+| now, join9 00aadca7 merged | 21 of 269, 7.8 % | 11.6 / 10.3 min | 6.4 (6.5) min | 2.2 min | 2.2 min | 0.09 | 1.7 |
+
+- So: no lasting rise. The web needs 15.8 minutes for the same way. d1f3f584 looked slower, but 33 against 25 is within chance.
+- What did change, and was meant so: above R 50 a rival no longer lets go after a while (it does below), so it is on the player 0.7 minutes longer per climb. In whole minutes that shows as 0.3 more in the mean and 0.5 less in the middle: not told apart from chance.
+- What the slow ones are made of (now): 21 doublings, 2,400 of their 5,009 s a rival is after the player, 1,696 s the player runs after a rival that is not. Falls hardly count. Single ones are long: up to 7.2 times the web (6.9 at 7b150be5), 8 minutes at R 512, seed 29. Meals that take longer and food driven off were NOT measured apart; without a rival the doublings take 5.2 minutes for the web's 9.3.
+- One of the 48 was swallowed now (seed 42, R 512), none before. The good player is a program; how a person feels it is not verified.
+- Files: test/modes/Pace.cs: `rivals` prints the line "whole climb"; the comment beside the check put right. Halving further between commits was not done, there is nothing to look for.
+- Tests: the modes suite builds; no suite was run on this merge of join9.
+
 ### Modes lane: the check "a newcomer, runs with a rival" counts 48 matches (lead's decision A). NO rule of the game changed
 - Goal: a check that does not pass or fail by chance. `godot/test/modes/Pace.cs`: the newcomer plays 48 seeds instead of 12, on all cores; the share of slow doublings and the longest hold are taken from all 48. The other checks beside it still use the first 12 seeds, as before.
 - Limit: 0.06 -> 0.08 of the contested doublings, so 29 of about 368. From the binomial: at a true rate of 6.3 % it passes 91 of 100 times, a rise by half (9.5 %) fails 83 of 100, a doubling 99.7. With 48 seeds both cannot be made sure at once. The binomial takes the doublings as independent; those of one match are not quite.
@@ -7366,3 +7396,26 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Files:** core/Body/Mover.cs, test/JoinChecks.cs (4 cases more: lands heavier and slower with size).
 - **Tests:** on the state joined with h33/join9 (ecb4f08d and this): whole core 901 passed, 0 failed; fight 1 FAILED, the old "rivals fight each other", 42 % (on its limit). net_test not run.
 - **Not verified:** the real program, a real card.
+## 2026-12-25 (14:35 to 19:40 UTC) Port, story lane (branch h33/story): strength of the chapters after street food and fast swimming; the old story is closed
+- **Asked (lead):** measure every chapter for a newcomer at Easy, Normal and Hard, beside version 9; correct with single numbers; free the police check from luck. At 19:24 stopped on the owner's decision: the story will be rebuilt later, only faults that crash or block are mended now.
+- **Tool, kept for the new story:** `StoryTest measure <chapter> <level> <tries> [skill] [factor]` (godot/test/story/Program.cs): share won with its scatter, lengths, falls, how often trouble is answered by the sea; `factor` makes every enemy of the chapter stronger without building again.
+- **Numbers changed** (won by a newcomer, before / now, scatter 2 to 5 points):
+  - 1 Hard: harm 2 > 2.5, 89 / 83 %. 5 Hard: harm 1.3 > 1.8, army 2.1 > 2.9, 85 / 70 %. 6 Hard: harm 1.3 > 2.2, 99 / 76 %. 7 Hard: harm 1.3 > 2.85, 98 / 75 %. All four over 225 lives on the final code.
+  - 9: how far a rival may outgrow the hero, Normal 1.18 > 1.12, 87 / 96 %; Hard 1.3 > 1.2, 54 / 79 % (144 lives). 11 Hard: the same limit 1.2 > 1.3, 92 / 79 % (96 lives). 13 Hard: 1.08 > 1.3, 100 / 94 % (96 lives; more does not make it harder). These three were measured through switches with the same values, not again on the final code.
+- **Left as they were:** 2: 99 / 74 % (Normal / Hard), 3: 95 / 80 (600 lives), 4: 92 / 80, 8: 97 / 69, 10: 96 / 74, 12: 100 / 80. Normal lies above 95 % in 1, 2, 5, 6, 7, 8, 11, 12, 13; not made harder, because the owner found the game too hard while small. Easy: 99 to 100 % in chapters 1 to 8.
+- **The sea as a way out** (the test player has no rule to flee there, so this says nothing about a person): in chapters 1, 2 and 7 hardly ever (1 to 4 times in some 900 troubles; 7 is all sea); 8: about one trouble on land in five, half of them safe after it; 9: about one in ten, half of them safe.
+- **Police check:** 172 lives instead of 168, but 80 Normal and 80 Hard; Hard must lie under Normal instead of 3 points under it. Reckoned from the measured shares it fails by luck once in some 500 runs (before: once in 16).
+- **Tests on f2f3124c:** story 79 passed, 0 failed (553 s, police 100 / 89 / 82 %); net_test story fort, deep, titans, world, horizon seed 3: 81 passed, 0 failed.
+- **Not measured:** version 9 beside it (only chapter 1 Normal and 11 Hard with 24 lives: the same), Easy in 9 to 13, chapters 2, 3, 4 and 8 after the last joins, any real player.
+- **Commits:** e281c642, 4e3a9f3b, 427ba6ed, f2f3124c.
+
+## 2026-12-25 (20:06 UTC) Port, lead: long tests, the joins between acts sent back
+- **Long tests on 42fac1c8** (a frozen copy; rules the same as cd89dd6e): fight 103, story 79, modes 86, scale 27, net_test 782, 0 failed. Perf still running when this was written.
+- **Joined:** speed 3479c0ab, play 148dbb8c, story ca8d437e (notes and tools only).
+- **Not joined: anim 777bc63d.** The sheet anim41_joins.jpg shows plainly better leaps, but godot/test/city fails 2 of 50 with it: houses give way 0.231 R beside GORMAUL (R 40, side) and 0.115 R beside SKRITCH (R 120, side), allowed is 0.05. The drawn body and the shape the rules use drift apart. Sent back to the lane. My merge is kept locally as wip/anim-join, not pushed.
+
+## 2026-12-25 (20:12 UTC) Port, lead: menus and workshop joined
+- **Perf on 42fac1c8**, the last of the long tests: 19 passed, 0 failed.
+- **Joined:** ui 460b9fc7 (island size, city density, how far the way leads as options; larger words in small windows; NetTypes.Version is 22 now), build 120b5673 (workshop: hard checks, studio, blind judge; no judgement yet), modes a3767451 (a comment and a print-out).
+- **Gate:** core 873, city 50, sound 12, loose pass; same 23 of 24: core/Modes/Setup.cs asked System.MathF for a power. Changed to our own; same all passed after it. Core and city were not run again after this one-word change.
+- **Slow growth of the good player:** the modes lane counted alike over 48 seeds: 25 of 303, 33 of 301, 21 of 269 slow doublings. No loss since; the worst single duel lasts 8 minutes at R 512.

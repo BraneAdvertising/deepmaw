@@ -34,8 +34,8 @@ public partial class HudComic : Hud
     {
         float y = 0; foreach (var r in S.Rivals)
         {
-            var (word, col, icon) = Relation(r); float R = b.Size.X; Plate(b, new Rect2(24, y + 8, R - 56, 48)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); if (r.Word.Length == 0) Bar(b, 40, y + 28, R - 122, 10, r.Health, true);
-            b.Say(UiSettings.Length(r.HeightM), R - 78, y + 53, 13, 900, Letters, 1); b.Say(word, 38, r.Word.Length > 0 ? y + 38 : y + 53, r.Word.Length > 0 ? 12 : 11, 800, Small && col.Luminance > 0.4f ? col.Darkened(0.55f) : col); var ic = new Vector2(R - 64, y + 54); b.Disc(ic, 13, Edge); b.Disc(ic, 10.5f, r.Truce || r.Dead ? new Color("c9b383") : col); b.Icon(icon, ic, 13, Edge); y += 80;
+            var (word, col, icon) = Relation(r); float R = b.Size.X; string size = UiSettings.Length(r.HeightM); /* further left when word and size need more room than there is */ float left = r.Word.Length > 0 ? 24 : Mathf.Min(24, R - 78 - b.Wide(size, 13, 900) - 8 - b.Wide(word, 11, 800) - 14); Plate(b, new Rect2(left, y + 8, R - 32 - left, 48)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); if (r.Word.Length == 0) Bar(b, left + 16, y + 28, R - 98 - left, 10, r.Health, true);
+            b.Say(size, R - 78, y + 53, 13, 900, Letters, 1); b.Say(word, left + 14, r.Word.Length > 0 ? y + 38 : y + 53, r.Word.Length > 0 ? 12 : 11, 800, Small && col.Luminance > 0.4f ? col.Darkened(0.55f) : col); var ic = new Vector2(R - 64, y + 54); b.Disc(ic, 13, Edge); b.Disc(ic, 10.5f, r.Truce || r.Dead ? new Color("c9b383") : col); b.Icon(icon, ic, 13, Edge); y += 80;
         }
     }
     protected override void DrawMap(Block b)
@@ -46,7 +46,7 @@ public partial class HudComic : Hud
     {
         const float s = 62, gap = 30; float x = b.Size.X / 2 - (5 * s + 4 * gap) / 2; foreach (var p in S.Powers)
         {
-            bool lk = p.Level == 0; var box = new Rect2(x, 10, s, s); b.Box(box.Grow(5), UiStyle.Box(Coach?.Pointed == p.Id ? UiStyle.Lure : Edge, 20)); b.Box(box.Grow(2.5f), UiStyle.Box(p.Ready ? new Color("38f0ff") : Rim, 17)); b.Box(box, UiStyle.Box(lk ? Paper.Darkened(Small ? 0.2f : 0) : Paper, 15)); b.Icon(p.Id, box.GetCenter(), 36, lk ? new Color(Soft, 0.6f) : p.Id == "atomic" ? new Color(Small ? "6d8a00" : "d8ff3a") : Small ? new Color("17a3c0") : new Color("38f0ff"));
+            bool lk = p.Level == 0; var box = new Rect2(x, 10, s, s); b.Box(box.Grow(5), UiStyle.Box(Coach?.Pointed == p.Id ? UiStyle.Lure : Edge, 20)); b.Box(box.Grow(2.5f), UiStyle.Box(p.Ready ? new Color("38f0ff") : Rim, 17)); b.Box(box, UiStyle.Box(lk ? Paper.Darkened(Small ? 0.2f : 0) : Paper, 15)); b.Icon(p.Id, box.GetCenter(), 36, lk ? new Color(Soft, 0.6f) : p.Cooldown > 0 ? new Color(Soft, 0.3f) /* the number stands on it */ : p.Id == "atomic" ? new Color(Small ? "6d8a00" : "d8ff3a") : Small ? new Color("17a3c0") : new Color("38f0ff"));
             if (!lk && p.Cooldown > 0) { b.Pie(box.Grow(-2), p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.6f)); b.Ink($"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 51, 24, 900, Colors.White, new Color("070403"), 8, 0); }
             if (!lk && p.Heat < 0.99f && p.Cooldown <= 0) { b.Rect(box.Position.X + 6, box.End.Y - 9, s - 12, 4, new Color(0, 0, 0, 0.55f)); b.Rect(box.Position.X + 6, box.End.Y - 9, (s - 12) * p.Heat, 4, p.Heat < 0.25f ? Danger : UiStyle.Lure); }
             var k = UiSettings.Label(p.Id); Glyph.Draw(b, k, x - 9, 11, 13);
