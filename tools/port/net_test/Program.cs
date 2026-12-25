@@ -28,7 +28,7 @@ if (args.Length > 0 && args[0] == "beyond") { Beyond(); return bad == 0 ? 0 : 1;
 if (args.Length > 0 && args[0] == "isles") { Seas(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "titans") { Three(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fission") { Core(); return bad == 0 ? 0 : 1; }
-/* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), false, args.Length > 3 ? 0.03 : 0.15, args.Length > 3 ? float.Parse(args[3]) : 0); return bad == 0 ? 0 : 1; }
+/* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), args.Contains("film"), args.Length > 3 && args[3] != "film" ? 0.03 : 0.15, args.Length > 3 && args[3] != "film" ? float.Parse(args[3]) : 0); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "ready") { Stalls(); Ready(); Seats(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "wanted") { Wanted(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "foot") { Foot(); return bad == 0 ? 0 : 1; }
