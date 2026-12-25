@@ -53,7 +53,7 @@ public sealed partial class Mover
     /// <summary>Getting up is no fall backwards: it rolls onto its side, plants the arm on that side, pushes the trunk up over it, gets one leg under itself, then the other, and stands. Same start as Toppled at its end, ends in the stand.</summary>
     (Vector3 at, Quaternion turn) Risen(Vector3 at, Quaternion stand)
     {
-        var s = (onFace ? onBelly : onBack)[(int)Species]; float u = rising, S(float a, float b) => Num.Smooth(a, b, u); var over = new Vector3(fallTo.Y, 0, -fallTo.X); float side = fallTo.X * (onFace ? 0 : 1), roll = onFace ? 0 : -side * 1.35f - 0.16f * fallSide * (1 - MathF.Abs(side));
+        var s = (onFace ? onBelly : onBack)[(int)Species]; float u = rising; float S(float a, float b) => Num.Smooth(a, b, u); var over = new Vector3(fallTo.Y, 0, -fallTo.X); float side = fallTo.X * (onFace ? 0 : 1), roll = onFace ? 0 : -side * 1.35f - 0.16f * fallSide * (1 - MathF.Abs(side));
         float tilt = 1.5f - 0.22f * S(0.06f, 0.26f) - 0.58f * S(0.24f, 0.48f) - 0.70f * S(0.46f, 0.76f), turn = Num.Lerp(roll, onFace ? 0 : PropSide * 1.3f, S(0.03f, 0.27f)) * (1 - S(0.44f, 0.76f)), bow = (onFace ? 0.1f : 0.62f) * S(0.42f, 0.62f) * (1 - S(0.68f, 0.96f));
         var q = Quaternion.CreateFromAxisAngle(Vector3.UnitX, bow) * Quaternion.CreateFromAxisAngle(over, tilt) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, turn) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -s.Lean * (1 - S(0.05f, 0.45f))) * stand;
         float lift = 0.45f * S(0.30f, 0.54f) + 0.55f * S(0.58f, 0.90f), away = -0.22f * (1 - S(0.3f, 0.7f)); return (new Vector3(at.X + fallTo.X * away, Num.Lerp(s.Hips, MathF.Max(at.Y, s.Hips), lift) + bedded * (1 - S(0.28f, 0.42f)), at.Z + fallTo.Y * away), q);
