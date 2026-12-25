@@ -132,7 +132,12 @@ public sealed class Breaking : ISystem
     public int Press(Monster m, Combat.Fighter fight, int who)
     {
         if (town.Near(m.X, m.Z, Body.Bodies.Reach * m.R + 1, near) == 0 || town.Whole(m, m.X, m.Z, 2.2f * m.R)) return 0; int n = 0, most = (int)(40 + 6 * m.R * m.R); float sole = m.Y + 0.02f * m.R + 0.05f;   // the floor it stands on is not in its way
-        foreach (ref readonly var l in world.Bodies.Of(m, fight)) { if (n >= most) break; float low = sole + l.R; n += Touch(l.A.X, MathF.Max(l.A.Y, low), l.A.Z, l.B.X, MathF.Max(l.B.Y, low), l.B.Z, l.R, most - n); }
+        var limbs = world.Bodies.Of(m, fight); var before = fight is { Sweeping: true } ? world.Bodies.Before(m) : default;
+        for (int i = 0; i < limbs.Length && n < most; i++)
+        {
+            ref readonly var l = ref limbs[i]; int parts = 1; float r = l.R; System.Numerics.Vector3 a = l.A, b = l.B; if (before.Length > 0) { if (l.Part == Combat.Part.Tail) r += 0.04f * m.R; /* fins and hair stand out of it */ a = before[i].A; b = before[i].B; parts = Math.Clamp((int)MathF.Ceiling(MathF.Sqrt(MathF.Max((l.A - a).LengthSquared(), (l.B - b).LengthSquared())) / (1.2f * r)), 1, 16); }   /* a tail or an arm that is swung: its whole way since the last step, no gaps */
+            float low = sole + r; for (int k = 1; k <= parts && n < most; k++) { float t = k / (float)parts; var p = parts == 1 ? l.A : System.Numerics.Vector3.Lerp(a, l.A, t); var q = parts == 1 ? l.B : System.Numerics.Vector3.Lerp(b, l.B, t); n += Touch(p.X, MathF.Max(p.Y, low), p.Z, q.X, MathF.Max(q.Y, low), q.Z, r, most - n); }
+        }
         for (int i = 0; i < holes; i++) { var o = hole[i]; o.Rooms.Sort(); int x = (int)MathF.Round(o.X - o.House.X0), z = (int)MathF.Round(o.Z - o.House.Z0); Take(o.House, x, z, o.Rooms, who); ToldTaken?.Invoke(world.Tick, landing || judged == world.Tick, o.House.Id, x, z, o.Rooms, who); }
         holes = 0; return n;
     }

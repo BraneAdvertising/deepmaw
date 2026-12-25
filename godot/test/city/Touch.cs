@@ -52,6 +52,21 @@ static class Touch
     }
     public static void Print(IEnumerable<Found> l) { foreach (var g in l.GroupBy(f => (f.S, f.R))) Console.WriteLine($"  {g.Key.S,-8} R {g.Key.R,3}  " + string.Join("   ", g.Select(f => $"{f.Way} {(f.Rooms == 0 ? "none" : $"{f.Gap:F3}")} (in {f.Deep:F2})"))); }
 
+    /// <summary>A tail sweep with a wall beside, before or behind the body: rooms the tail one sees passes through, and how many of them stand afterwards; how far from its point the tail comes (R).</summary>
+    public static (int Met, int Left, float Reach) Sweep(Skin skin, Species sp, float r, float wall, float yaw)
+    {
+        var w = new World(7, 4000); float y = w.Island.HeightAt(0, 0), deep = MathF.Max(9, 1.5f * r); var h = new One(0, wall * r + deep / 2, y, 7 * r, deep, 2.5f * r); var b = new Breaking(w, h); w.Breaking = b; w.Systems.Add(b); w.Obstacles = h; var f = new Deepmaw.Core.Combat.Brawl(); w.Systems.Add(f); w.Fights = f; w.Systems.Add(new Deepmaw.Core.Combat.Collateral(f, null));
+        var m = w.Add(new Monster(sp, 0, 0, r, yaw)); m.Y = m.PrevY = y; f.Enter(m, Deepmaw.Core.Modes.Skill.Of(Deepmaw.Core.Modes.Level.Normal), false); m.Powers.SetLevel(Power.Sweep, 2); var mv = new Mover(skin.Rig, sp, (uint)m.Id + 1); var g = new WorldGround(w.Island, w, m); var met = new HashSet<int>(); float reach = 0;
+        var tail = new List<int>(); for (int q = 0; q < skin.At.Length; q++) { int k = 0; for (int e = 1; e < 4; e++) if (skin.Share[4 * q + e] > skin.Share[4 * q + k]) k = e; if (skin.Rig.Names[skin.Bone[4 * q + k]].Contains("tail")) tail.Add(q); }
+        for (int i = 0; i < 240; i++)
+        {
+            m.In.Sweep = i == 30; w.Step(); w.Events.Clear(); mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt, f[0]); if (!f[0].Sweeping) continue; skin.Pose(mv);
+            foreach (int q in tail) { var p = skin.Out[q]; reach = MathF.Max(reach, MathF.Sqrt((p.X - m.X) * (p.X - m.X) + (p.Z - m.Z) * (p.Z - m.Z)) / r); int k = h.H.RoomAt(p.X, p.Y, p.Z); if (k >= 0 && h.H.Was[k] != 0) met.Add(k); }
+        }
+        return (met.Count, met.Count(k => h.H.Cells[k] != 0), reach);
+    }
+    public static void Sweeps() { string d = Models(); foreach (var sp in Enum.GetValues<Species>()) foreach (float r in new[] { 4f, 9, 40 }) { var skin = new Skin($"{d}{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); Console.WriteLine($"  {sp,-8} R {r,3}: " + string.Join("   ", new[] { (0f, 0.8f, "ahead"), (0f, 1.2f, "ahead"), (MathF.PI / 2, 1f, "beside"), (MathF.PI / 2, 1.6f, "beside"), (MathF.PI, 2.6f, "behind") }.Select(c => { var s = Sweep(skin, sp, r, c.Item2, c.Item1); return $"{c.Item3} {c.Item2:F1}: {s.Left} of {s.Met} left, reach {s.Reach:F2}"; }))); } }
+
     /// <summary>Straight on through the real town: how far, how much it ate and how many rooms went, in 20 s.</summary>
     public static void Blocks() => Through(2.5f, 5, 8, 14, 30, 60);
     /// <summary>Slow steps of all, and the least fed as a share of what the two balls gave before (Dec 25, commit d2718ccd).</summary>

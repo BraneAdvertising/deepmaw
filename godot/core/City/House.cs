@@ -64,6 +64,8 @@ public sealed class House
     public int At(int x, int y, int z) => (y * Nz + z) * Nx + x;
     public bool Has(int x, int y, int z) => (uint)x < (uint)Nx && (uint)y < (uint)Ny && (uint)z < (uint)Nz && Cells[At(x, y, z)] != 0;
     public bool Solid(float x, float y, float z) => Has(Field(Xs, x - X0), Field(Ys, y - Y0), Field(Zs, z - Z0));
+    /// <summary>The number of the room at this place, or -1.</summary>
+    public int RoomAt(float x, float y, float z) { int i = Field(Xs, x - X0), j = Field(Ys, y - Y0), k = Field(Zs, z - Z0); return (uint)i < (uint)Nx && (uint)j < (uint)Ny && (uint)k < (uint)Nz ? At(i, j, k) : -1; }
     public (float X, float Y, float Z) Middle(int k) { int y = k / Layer, r = k - y * Layer; int i = r % Nx, j = r / Nx; return (X0 + (Xs[i] + Xs[i + 1]) / 2, Y0 + (Ys[y] + Ys[y + 1]) / 2, Z0 + (Zs[j] + Zs[j + 1]) / 2); }
     /// <summary>Where the last hit came from; what falls free falls away from it.</summary>
     public float HitX, HitZ;
