@@ -129,7 +129,7 @@ public partial class IslesView : Node3D
     {
         var d = new Godot.Collections.Dictionary(); int w = o.N; float H(int i, int j) => o.H[j * w + i]; for (int s = 2; s <= 8 && (w - 1) % s == 0 && (w - 1) / s >= 6; s *= 2)
         {
-            var ix = new List<int>(); double err = 0; int n = 0; for (int j = 0; j + s < w; j += s) for (int i = 0; i + s < w; i += s) { int a = j * w + i, u = s * w; float top = MathF.Max(MathF.Max(H(i, j), H(i + s, j)), MathF.Max(H(i, j + s), H(i + s, j + s))); if (top < -60) continue; ix.Add(a); ix.Add(a + s); ix.Add(a + u); ix.Add(a + s); ix.Add(a + u + s); ix.Add(a + u); float e = H(i + s / 2, j + s / 2) - 0.5f * (H(i + s, j) + H(i, j + s)); if (top > 0) { err += e * e; n++; } }
+            var ix = new List<int>(); double err = 0; int n = 0; for (int j = 0; j + s < w; j += s) for (int i = 0; i + s < w; i += s) { int a = j * w + i, u = s * w; float top = MathF.Max(MathF.Max(H(i, j), H(i + s, j)), MathF.Max(H(i, j + s), H(i + s, j + s))); if (top < -400) continue; ix.Add(a); ix.Add(a + s); ix.Add(a + u); ix.Add(a + s); ix.Add(a + u + s); ix.Add(a + u); float e = H(i + s / 2, j + s / 2) - 0.5f * (H(i + s, j) + H(i, j + s)); if (top > 0) { err += e * e; n++; } }
             if (n > 0) d[(float)Math.Max(0.05 * s, 2 * Math.Sqrt(err / n))] = ix.ToArray();
         }
         return d;
@@ -216,7 +216,7 @@ public partial class IslesView : Node3D
         rougher[o] = Rougher(o);
         int w = o.N; var v = new Vector3[w * w]; var nn = new Vector3[w * w]; var c = new Color[w * w]; var ix = new List<int>(w * w * 6); top = 0; float H(int i, int j) => o.H[Math.Clamp(j, 0, w - 1) * w + Math.Clamp(i, 0, w - 1)];
         for (int j = 0; j < w; j++) for (int i = 0; i < w; i++) { float x = -o.Half + i * o.Cell, z = -o.Half + j * o.Cell, h = H(i, j); int k = j * w + i; top = MathF.Max(top, h); v[k] = new Vector3(x, h, z); nn[k] = new Vector3(H(i - 1, j) - H(i + 1, j), 2 * o.Cell, H(i, j - 1) - H(i, j + 1)).Normalized(); c[k] = new Color(Num.Clamp01(o.Inland(x, z) / (100 * o.Unit)), o.Town && h is > 2 and < 14 ? 1 : 0, 0); }
-        for (int j = 0; j + 1 < w; j++) for (int i = 0; i + 1 < w; i++) { int a = j * w + i; if (MathF.Max(MathF.Max(v[a].Y, v[a + 1].Y), MathF.Max(v[a + w].Y, v[a + w + 1].Y)) < -60 * MathF.Sqrt(o.Unit)) continue; ix.Add(a); ix.Add(a + 1); ix.Add(a + w); ix.Add(a + 1); ix.Add(a + w + 1); ix.Add(a + w); }
+        for (int j = 0; j + 1 < w; j++) for (int i = 0; i + 1 < w; i++) { int a = j * w + i; if (MathF.Max(MathF.Max(v[a].Y, v[a + 1].Y), MathF.Max(v[a + w].Y, v[a + w + 1].Y)) < -400 * MathF.Sqrt(o.Unit)) continue; ix.Add(a); ix.Add(a + 1); ix.Add(a + w); ix.Add(a + 1); ix.Add(a + w + 1); ix.Add(a + w); }
         return Pack(v, nn, c, ix.ToArray());
     }
     static readonly Core.Noise bumps = new(5);
@@ -224,8 +224,9 @@ public partial class IslesView : Node3D
     /// <summary>One islet of size 1, turned and scaled for all: the dome of Isles.IsletAt.</summary>
     static ArrayMesh Islet(int A, int R)
     {
+        const int Foot = 2; R += Foot; float Q(int r) => r < R - Foot ? (r + 1) * 1.35f / (R - Foot) : r == R - Foot ? 2.1f : 3.6f;   // two more rings run down out of sight: the shallows ended in the open water with a hard edge
         var v = new Vector3[A * R + 1]; var nn = new Vector3[v.Length]; var c = new Color[v.Length]; var ix = new List<int>();
-        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = (r + 1) * 1.35f / R, cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = Rise(cs, sn, q); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
+        for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = Q(r), cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = Rise(cs, sn, q); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
         v[A * R] = new Vector3(0, 0.27f, 0); c[A * R] = Colors.Red; for (int a = 0; a < A; a++) { ix.Add(A * R); ix.Add(a); ix.Add((a + 1) % A); } for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, p = o + A; ix.Add(o + a); ix.Add(p + a); ix.Add(p + b); ix.Add(o + a); ix.Add(p + b); ix.Add(o + b); }
         for (int t = 0; t < ix.Count; t += 3) { var f = (v[ix[t + 2]] - v[ix[t]]).Cross(v[ix[t + 1]] - v[ix[t]]); for (int k = 0; k < 3; k++) nn[ix[t + k]] += f; } for (int i = 0; i < nn.Length; i++) nn[i] = nn[i].Normalized();
         var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, Pack(v, nn, c, ix.ToArray())); return m;

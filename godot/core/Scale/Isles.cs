@@ -123,13 +123,17 @@ public sealed class Isles : ISystem
     void Mark(Net g, float x, float z, float r, int id) { for (int j = g.Sq(z - r); j <= g.Sq(z + r); j++) for (int i = g.Sq(x - r); i <= g.Sq(x + r); i++) (g.At[j * g.Side + i] ??= new()).Add(id); }
 
     // ------------------------------------------------------------------ shapes
-    static void Shape(Isle o, uint seed)
+    void Shape(Isle o, uint seed)
     {
         var n = new Noise(seed); float px = seed % 97 * 0.37f; o.Coast = new float[1025]; for (int i = 0; i < 1025; i++) { float th = (i % 1024) * Num.Tau / 1024, c = MathF.Cos(th), s = MathF.Sin(th); o.Coast[i] = o.R0 * Math.Clamp(1 + 0.42f * n.Fbm(c * 1.3f + 3.1f + px, s * 1.3f + 7.7f, 4) + 0.05f * n.Fbm(c * 9 + px, s * 9, 2), 0.55f, 1.32f); }
         o.Half = 1.4f * o.R0; o.N = o.R0 > 1200 ? 97 : 65; o.Cell = 2 * o.Half / (o.N - 1); o.H = new float[o.N * o.N];
         for (int j = 0; j < o.N; j++) for (int i = 0; i < o.N; i++)
             {
-                float x = -o.Half + i * o.Cell, z = -o.Half + j * o.Cell, u = o.Inland(x, z), q = 2.4f / o.R0, h; if (u < 0) { o.H[j * o.N + i] = MathF.Max(0.10f * u, -90 * MathF.Sqrt(o.Unit)); continue; }
+                float x = -o.Half + i * o.Cell, z = -o.Half + j * o.Cell, u = o.Inland(x, z), q = 2.4f / o.R0, h; if (u < 0)
+                {   // the shelf, and before the square ends the slope down to the sea bed that lies round it: it ended in the open water like a tile
+                    float d = MathF.Sqrt(x * x + z * z), edge = d * (o.Half - 1.5f * o.Cell) / MathF.Max(MathF.Abs(x), MathF.Abs(z)), k = Num.Smooth(0.25f, 1, -u / MathF.Max(1, edge - d - u)), bed = -MathF.Min(Island.SeaDepth(MathF.Max(0, Far(o.X + x, o.Z + z) - home.R0)), 600);
+                    o.H[j * o.N + i] = Num.Lerp(MathF.Max(0.10f * u, -90 * MathF.Sqrt(o.Unit)), MathF.Min(bed, 0.10f * u) - 1, k); continue;
+                }
                 float t = u / o.R0, ridge = 1 - MathF.Abs(n.Fbm(x * q + 40, z * q + 40 + px, 5)) * 2.2f, hill = 0.5f + 0.5f * n.Fbm(x * q * 1.7f - 20, z * q * 1.7f + px, 4);
                 if (o.Town) { float back = Num.Smooth(0.1f, -0.55f, (x * 0.8f + z * 0.6f) / o.R0); h = 6 * Num.Smooth(0, 0.08f, t) + back * Num.Smooth(0.1f, 0.4f, t) * (20 + 90 * MathF.Max(0, ridge) * hill); }
                 else h = (o.Unit > 100 ? 0.05f : o.Unit > 1 ? 0.32f : 1) /* mountains stop at a few kilometres */ * o.R0 * (0.02f * Num.Smooth(0, 0.05f, t) + 0.09f * hill * Num.Smooth(0.03f, 0.3f, t) + 0.17f * MathF.Max(0, ridge) * MathF.Max(0, ridge) * hill * Num.Smooth(0.08f, 0.6f, t));
