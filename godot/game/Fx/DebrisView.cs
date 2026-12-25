@@ -43,7 +43,7 @@ public partial class DebrisView : Node3D
     {
         if (bits.Count >= Room) { int k = bits.FindIndex(q => q.Sort == Sort.Stone); bits.RemoveAt(Math.Max(0, k)); }
         var q1 = new Bit { Food = i, Sort = s, Born = time, Seed = i * 0.6180339f % 1 * 64, Tint = of == null ? new Color(0.40f, 0.37f, 0.33f) * (0.75f + 0.5f * (i * 0.7548776f % 1)) : of.Species switch { Species.Gormaul => new Color(0.09f, 0.08f, 0.075f), Species.Skritch => new Color(0.16f, 0.12f, 0.09f), Species.Ferrox => new Color(0.25f, 0.27f, 0.30f), _ => new Color(0.06f, 0.15f, 0.18f) } };
-        if (of != null) { q1.From = new Vector3(of.X, of.ChestY, of.Z); q1.Fly = 0.55f * MathF.Sqrt(MathF.Max(0.3f, of.R) / 2); q1.Of = (int)of.Species; fx.Meat[i] = of.Species; if (Ui.UiSettings.Gore) fx.Spray(q1.From, new Vector3(w.Food.X[i], q1.From.Y, w.Food.Z[i]) - q1.From, of.R, Core.Body.Blood.Of(of.Species)); } else fx.Meat.Remove(i);
+        if (of != null) { q1.From = new Vector3(of.X, of.ChestY, of.Z); q1.Fly = 0.55f * MathF.Sqrt(MathF.Max(0.3f, of.R) / 2); q1.Of = (int)of.Species; fx.Meat[i] = of.Species; if (Ui.UiSettings.Gore) fx.Spray(q1.From, new Vector3(w.Food.X[i], q1.From.Y, w.Food.Z[i]) - q1.From, of.R, Core.Body.Blood.Of(of.Species)); if (Ui.UiSettings.Gore && s == Sort.Flesh) fx.Lies(new Vector3(w.Food.X[i], 0, w.Food.Z[i]), 0.9f * w.Food.Size[i], q1.Fly, Core.Body.Blood.Of(of.Species)); } else fx.Meat.Remove(i);
         bits.Add(q1);
     }
     /// <summary>Call with the events of the same step, before they are cleared.</summary>

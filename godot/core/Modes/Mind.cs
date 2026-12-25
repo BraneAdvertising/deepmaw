@@ -26,15 +26,13 @@ public sealed partial class Mind
     public bool AtGrips { get { if (foe < 0 || !g.Brawl.Fighting(M.Id)) return false; var o = g.World.Monsters[foe]; return Dist(o) < Close * Combat.Tuning.Reach(M.R, o.R); } }
     public bool AtHouse => Wish == Wish.Eat && food.AtHouse;
     /// <summary>How many times the player's size it can grow to by eating, in the wide world: Easy 1.15, Normal 1.22, Hard 1.31, Brutal 1.40. Swallowing takes 1.3 standing and 1.0 lying, so up to Normal it is a lost fight that ends the way. With 1.11 and 1.3 a newcomer was never swallowed at all (0 of 12).</summary>
-    float Ahead => 1 + 0.5f * Skill.Aggression;
+    internal float Ahead => 1 + 0.5f * Skill.Aggression;
     public static float Close = 1.5f;
     public int Outings, Ambushes, Pounces, Revenges, Prizes, LastStands;
 
     public Mind(Match match, Monster m, Skill s, RivalSetup v) { g = match; M = m; Skill = s; Nature = Nature.Of(m.Species); growth = s.Growth * v.Growth; speed = m.SpeedMul; think = 0.1f * m.Id; }
     /// <summary>Somebody else is already at it. Two against one is no fight: in 30 of 48 Free Play matches a newcomer had both rivals on it at once while they left each other alone.</summary>
     bool Taken(Monster o) { foreach (var q in g.Minds) if (q != this && q.M.Alive && q.foe == o.Id && q.Wish is (Wish.Fight or Wish.LastStand or Wish.Seek or Wish.Lurk)) return true; return false; }
-    /// <summary>Another one of its kind takes its place: no grudges, no plans.</summary>
-    internal void Anew() { Stay(); looked = 0; Array.Clear(grudge); Wish = Wish.Eat; foe = prize = -1; falls = 0; well = true; diving = Hidden = false; surface = peace = winded = ran = rest = until = 0; felt = -99; next = g.Elapsed + 25; think = 0.1f; M.SpeedMul = speed; foreach (var q in g.Minds) { if (q != this) q.grudge[M.Id] = 0; } }
     float Hp(int id) => g.Brawl.Health(id);
     float Dist(Monster o) { float dx = o.X - M.X, dz = o.Z - M.Z; return MathF.Sqrt(dx * dx + dz * dz); }
     public float Grudge(int id) => grudge[id];

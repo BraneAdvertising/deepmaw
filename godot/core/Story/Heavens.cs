@@ -23,7 +23,7 @@ public sealed class Heavens : ISystem
     public static (float X, float Z, float Yaw) Start(World w, float r, bool last) { w.Isles ??= new Isles(w, true); w.Food.Remove(w.Isles.Home); foreach (var o in w.Isles.Skies.Orbs) if (o.Kind == OrbKind.Sun && !last) return (0, 0, MathF.Atan2(o.X, o.Z)); return (0, last ? 1.3f * Skies.Reach4 : 0, 0); }
     public static Setup Rules(uint seed, float r, Level level, Species rival, bool last)
     {
-        var up = level switch { Level.Easy => Level.Easy, Level.Normal => Level.Normal, _ => Level.Hard }; var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = r, Length = 0, Truce = 40, Events = false, Hunters = false, Army = false, Far = true, Again = 0 };
+        var up = level switch { Level.Easy => Level.Easy, Level.Normal => Level.Normal, _ => Level.Hard }; var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = r, Length = 0, Truce = 40, Events = false, Hunters = false, Army = false, Far = true };
         s.Rivals.Add(new RivalSetup { Species = rival, Level = up, Size = last ? 0.8f : 1.05f, Growth = 1.15f, Powers = 3 }); return s;
     }
     void Say(string s) { if (told.Add(s)) { Said?.Invoke(s); quiet = 0; } }
@@ -32,7 +32,7 @@ public sealed class Heavens : ISystem
     {
         int n = skies.Of(f); if (n < 0) return; var o = skies.Orbs[n]; if (!own) { if (o.Kind == OrbKind.Comet) Say("Meanwhile, the rival helps itself to a comet."); return; }
         if (f == sun) SunEaten = true;
-        if (!Last) switch (o.Kind) { case OrbKind.Planet: planets++; Say(planets switch { 1 => "The red planet. Dry, but filling.", 2 => "The ringed giant is eaten, rings first.", 3 => "The gas giant proves to be mostly gas.", _ => "The Sun watches. The Sun is next." }); break; case OrbKind.Moon: Say("In which a moon is mistaken for an appetizer."); break; case OrbKind.Rock: if (quiet > 12) Say("An asteroid belt, served loose."); break; }
+        if (!Last) switch (o.Kind) { case OrbKind.Planet: planets++; if (o.Form == 2) Say("The red planet. Dry, but filling."); else if (o.Form == 4) Say("The ringed giant is eaten, rings first."); else if (o.Form is 3 or 5 or 6) Say("The gas giant proves to be mostly gas."); else if (planets > 3) Say("The Sun watches. The Sun is next."); break; case OrbKind.Moon: Say("In which a moon is mistaken for an appetizer."); break; case OrbKind.Rock: if (quiet > 12) Say("An asteroid belt, served loose."); break; }
         else switch (o.Kind) { case OrbKind.Galaxy: Say("A galaxy, swallowed like an oyster."); break; case OrbKind.Nebula: Say("A nebula: light, airy, slightly sweet."); break; case OrbKind.Star: if (quiet > 15) Say("The stars go out, one mouthful at a time."); break; }
     }
     public void Step(World _, float dt)
