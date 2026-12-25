@@ -32,6 +32,8 @@ public sealed partial class Mover
     short[] blow, blowWas; float blowSide = 1, blowAt, blowMix = 1; readonly float[] blowNow = new float[3 + 3 * 24], blowFrom = new float[3 + 3 * 24], blowSeen = new float[3 + 3 * 24];
     short[] taken; float takenT = 9, takenK, takenSide = 1; int takenSeen = -1;
 
+    /// <summary>A bite without a hold: the quick one, one that missed, one that let go before the piece came off.</summary>
+    static bool Short(Fighter f) => f.Attack == Attack.Quick || f.Missed || f.Phase == Phase.Recoil && !f.Torn;
     /// <summary>Where in its clip an attack is: the rules' phases, stretched.</summary>
     static float Clock(Fighter f) => f.Phase switch
     {
@@ -53,10 +55,10 @@ public sealed partial class Mover
     /// <summary>Once a picture, on top of what the walk's clips say (in the units of the clips).</summary>
     void Blows(Monster m, Fighter f, float dt)
     {
-        raiseL = raiseR = outL = outR = bendL = bendR = 0; winds = Punches && f is { Attack: Attack.Blow, Phase: Phase.Reach or Phase.Recoil }; Vault(m, f, Scale, dt); if (!Plays && !Punches && !Gnaws) return; float slow = 0.45f + 0.55f * soft; short[] now = null; float at = 0, side = 1;
-        if (Fists) { if (f is { Attack: Attack.Blow }) { now = Slams ? ClipsGormaulFight.Slam : ClipsGormaulFight.Hook; at = Clock(f); side = strikeSide; } }
-        else if (Gnaws) { if (leapT < 9) { now = ClipsSkritchFight.Leap; at = leapT < 1 ? 0.7f * leapT : 0.7f + 0.3f * (leapT - 1) / 0.45f; } else if (f is { Attack: Attack.Quick or Attack.Chomp }) { now = f.Attack == Attack.Quick || f.Missed || f.Phase == Phase.Recoil && !f.Torn ? ClipsSkritchFight.Nip : ClipsSkritchFight.Gnaw; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; } }
-        else if (Piston) { if (f is { Attack: Attack.Blow }) { now = ClipsFerroxFight.Punch; at = Clock(f); side = strikeSide; } }
+        raiseL = raiseR = outL = outR = bendL = bendR = 0; winds = Punches && f is { Attack: Attack.Blow, Phase: Phase.Reach or Phase.Recoil } || Fists && f is { Attack: Attack.Chomp or Attack.Quick }; Vault(m, f, Scale, dt); if (!Plays && !Punches && !Gnaws) return; float slow = 0.45f + 0.55f * soft; short[] now = null; float at = 0, side = 1;
+        if (Fists) { if (f is { Attack: Attack.Blow }) { now = Slams ? ClipsGormaulFight.Slam : ClipsGormaulFight.Hook; at = Clock(f); side = strikeSide; } else if (f is { Attack: Attack.Quick or Attack.Chomp }) { now = Short(f) ? ClipsGormaulFight.Nip : ClipsGormaulFight.Maul; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; } }
+        else if (Gnaws) { if (leapT < 9) { now = ClipsSkritchFight.Leap; at = leapT < 1 ? 0.7f * leapT : 0.7f + 0.3f * (leapT - 1) / 0.45f; } else if (f is { Attack: Attack.Quick or Attack.Chomp }) { now = Short(f) ? ClipsSkritchFight.Nip : ClipsSkritchFight.Gnaw; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; } }
+        else if (Piston) { if (f is { Attack: Attack.Blow }) { now = ClipsFerroxFight.Punch; at = Clock(f); side = strikeSide; } else if (f is { Attack: Attack.Quick or Attack.Chomp }) { now = Short(f) ? ClipsFerroxFight.Snap : ClipsFerroxFight.Press; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; } }
         else if (fallState == 1 && f is not { Flying: true }) { now = ClipsDeepmawFight.Fall; at = fallP < 1 ? 0.7f * fallP : 0.7f + 0.3f * Num.Clamp01(layFor * slow / 0.9f); side = fallSide; }
         else if (fallState == 2) { now = ClipsDeepmawFight.Rise; at = riseU; side = fallSide; }
         else if (f is { SweepT: >= 0 }) { now = ClipsDeepmawFight.Sweep; float x = f.SweepT, w = f.SweepWind, t = f.SweepTurn; at = x < w ? 0.25f * x / w : x < w + t ? 0.25f + 0.5f * (x - w) / t : 0.75f + 0.25f * Num.Clamp01((x - w - t) / f.SweepEnd); side = f.SweepLeft ? 1 : -1; }

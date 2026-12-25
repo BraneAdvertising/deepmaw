@@ -5,6 +5,7 @@ if (args.Length > 0 && args[0] == "mouth") { MouthTable.Print(); return 0; }
 if (args.Length > 0 && args[0] == "hides") { HideMaker.Write(); return 0; }
 if (args.Length > 0 && args[0] == "teeth") { GripTable.Teeth(); return 0; }
 if (args.Contains("old")) { GripTable.Old = true; args = args.Where(x => x != "old").ToArray(); }
+if (args.Length > 0 && args[0] == "behind") { BehindTable.Print(); return 0; }
 if (args.Length > 0 && args[0] == "reach") { TailChecks.Print(); return 0; }
 if (args.Length > 0 && args[0] == "blows") { BlowChecks.Print(); return 0; }
 if (args.Length > 0 && args[0] == "grip") { GripTable.Print(args.Length > 1 ? args.Skip(1).Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : new[] { 0.6f, 1, 1.3f }); return 0; }
