@@ -7,11 +7,13 @@ namespace Making;
 public sealed class Mesh
 {
     public readonly List<V> At = new(), Normal = new(); public readonly List<uint> Colour = new(); public readonly List<byte> Look = new(), Mark = new(), Part = new(); public readonly List<int> Index = new();
+    /// <summary>Print: where on a printed face a point lies, 0 to 1 from the left and from the top, -1: nowhere. Grain: metres along and across the fibre of the material, other for every part.</summary>
+    public readonly List<(float U, float V)> Print = new(), Grain = new();
     public int Triangles => Index.Count / 3;
     Pose pose = Pose.Origin; uint colour; byte look, mark, part;
     /// <summary>What the following points belong to.</summary>
     public void Begin(Pose p, uint tint, int material, int text, int number) { pose = p; colour = tint; look = (byte)material; mark = (byte)text; part = (byte)number; }
-    public int Point(V at, V normal) { At.Add(pose.Place(at)); Normal.Add(pose.Way(normal)); Colour.Add(colour); Look.Add(look); Mark.Add(mark); Part.Add(part); return At.Count - 1; }
+    public int Point(V at, V normal, float u = -1, float v = -1) { Print.Add((u, v)); At.Add(pose.Place(at)); Normal.Add(pose.Way(normal)); Colour.Add(colour); Look.Add(look); Mark.Add(mark); Part.Add(part); return At.Count - 1; }
     /// <summary>Corners in the order in which a clock runs, seen from outside.</summary>
     public void Three(int a, int b, int c) { if (a == b || b == c || a == c) return; Index.Add(a); Index.Add(b); Index.Add(c); }
     public void Four(int a, int b, int c, int d) { Three(a, b, c); Three(a, c, d); }
