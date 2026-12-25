@@ -61,9 +61,9 @@ public sealed partial class Mover
         var from = ToWorld(Pose.P[Rig.Neck1]); var mouth = MouthAt; int best = 0; float least = 1e30f; var R = o.Rig; var h = o.hide; float unit = MathF.Min(Scale, o.Scale);
         for (int i = 0; i < h.Count; i++)
         {
-            int b = h.Bone[i]; var to = from - o.skinAt[i]; float far = to.Length(), face = Vector3.Dot(to / MathF.Max(1e-4f, far), o.skinOut[i]), cost = (o.skinAt[i] - mouth).Length() / unit + 2.4f * MathF.Max(0, 0.85f - face); if (face < 0.3f) cost += 3; if (b == R.Neck2) cost += 0.4f; byte what = o.kind[i]; if ((what & Skull) != 0) cost += 1.5f; if ((what & Extra) != 0) cost += 1; if ((what & Paw) != 0) cost += 2.5f; /* a hand is no hold: it is small and flies about */
+            int b = h.Bone[i]; var to = from - o.skinAt[i]; float far = to.Length(), face = Vector3.Dot(to / MathF.Max(1e-4f, far), o.skinOut[i]), cost = (o.skinAt[i] - mouth).Length() / unit + 2.4f * MathF.Max(0, 0.85f - face); if (face < 0.3f) cost += 3; if (b == R.Neck2) cost += 0.4f; byte what = o.kind[i]; if ((what & Skull) != 0) cost += 1.5f; if ((what & Extra) != 0) cost += 1; if (o.lying < 0.5f) cost += 0.8f * MathF.Max(0, 1.35f - (o.skinAt[i].Y - o.Root.Y) / unit); /* not down at the belly or the knee: it would lie on its own to get there */ if ((what & Paw) != 0) cost += 2.5f; /* a hand is no hold: it is small and flies about */
             if (cost < least) { var room = o.skinAt[i] + o.skinOut[i] * 0.42f * Scale; var way = o.skinAt[i] + (0.6f * o.skinOut[i] + 0.4f * to / far) * 0.95f * Scale; for (int k = 0; k < h.Count; k += 2) { if ((o.skinAt[k] - room).LengthSquared() < 0.1f * Scale * Scale) cost += 0.12f; if ((o.skinAt[k] - way).LengthSquared() < 0.12f * Scale * Scale) cost += 0.12f; } } /* not in an armpit: there must be room for a head before it */
-            if (hold) cost += Belongs(o, b, f.Site) ? 0 : 0.5f; if (i == keep) cost -= 0.15f; if (cost < least) { least = cost; best = i; }
+            if (hold) cost += Belongs(o, b, f.Site) ? 0 : 0.5f; if (f.Site is not (Part.LegL or Part.LegR) && o.lying < 0.5f && (Belongs(o, b, Part.LegL) || Belongs(o, b, Part.LegR))) cost += 0.8f; if (i == keep) cost -= 0.15f; if (cost < least) { least = cost; best = i; }
             if (cost < price[Tries - 1]) { int k = Tries - 1; while (k > 0 && price[k - 1] > cost) { price[k] = price[k - 1]; top[k] = top[k - 1]; k--; } price[k] = cost; top[k] = i; }
         }
         if (!hold || Hide == null) return best;
@@ -152,7 +152,7 @@ public sealed partial class Mover
             }
         /* a small one shakes so fast that skull and neck cannot keep still in the skin: they give a little */
         bool calm = latched && tugT > 0.12f; float most = (r < 5 ? 0.17f : 0.2f) * 60 * dt; void Slowly(int b, ref Quaternion was) { var now = Pose.Turn[b]; float ang = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(was, now)))); if (calm && ang > most) Pose.Turn[b] = Quaternion.Slerp(was, now, most / ang); was = Pose.Turn[b]; }
-        if (Plays) { Slowly(Rig.Neck1, ref neck1Was); Slowly(Rig.Neck2, ref neck2Was); Pose.Solve(Rig.Neck1); } Along(want); Slowly(Rig.Head, ref headWas); Pose.Solve(Rig.Head);
+        if (Plays || Fists) { Slowly(Rig.Neck1, ref neck1Was); Slowly(Rig.Neck2, ref neck2Was); Pose.Solve(Rig.Neck1); } Along(want); Slowly(Rig.Head, ref headWas); Pose.Solve(Rig.Head);
     }
     /// <summary>After the pose: what neck and trunk could not reach the body makes good, and it backs out of the other one. Both a little every picture, so that it settles instead of jumping.</summary>
     void Settle(float r, float dt)

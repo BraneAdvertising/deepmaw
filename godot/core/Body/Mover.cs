@@ -129,6 +129,8 @@ public sealed partial class Mover
                 }
             }
         }
+        /* its jaws have hold and the body went after them: the hind feet hop after it, both at once if need be, or it would lie stretched out on its belly */
+        if (gripped && jaws >= 0 && !m.Air && Swim < 0.3f) for (int i = 0; i < 2; i++) { ref var f = ref Feet[i]; if (!f.Down) continue; var home = Home(Rig.Limbs[i], s, c, r); float dx = home.X - f.At.X, dz = home.Z - f.At.Z; if (dx * dx + dz * dz > 0.14f * r * r) { Lift(ref f, Num.Lerp(0.13f, 0.4f, Num.Clamp01(m.Heavy + 0.4f * (1 - soft)))); inAir++; if (late == i) late = -1; } }
         /* standing or turning on the spot: the foot that is furthest from its place steps, one after the other (those on four legs may move two) */
         float limit = MathF.Abs(omega) > 0.25f ? 0.2f : idle > 1.2f ? 0.08f : 0.16f;
         if (!walking && !m.Air && late >= 0 && worst > limit && inAir < (four ? 2 : 1) && (wasSweeping || shoved > 0.3f || Feet[late].Since > (MathF.Abs(omega) > 0.25f ? 0.6f * brisk : 0.1f)))   /* never quicker steps than in the walk */ Lift(ref Feet[late], wasSweeping ? Math.Clamp(1.1f / MathF.Max(1, MathF.Abs(omega)), 0.1f, 0.5f) : (1 - 0.45f * shoved) * Num.Lerp(0.26f, 0.62f, Num.Clamp01(m.Heavy + 0.4f * (1 - soft))));
@@ -224,7 +226,7 @@ public sealed partial class Mover
                 }
                 Pose.Reach(l, ankle, q);
             }
-            if (l.Fore && (Fists || Gnaws)) { int at = l.Left ? 0 : 2; if (((winds || Gnaws && !striking) && free > 0.05f || vault > 0 || (l.Left ? lateL : lateR)) && (Gnaws || !gripped)) Gently(l, dt); else if (l.Left) lateL = false; else lateR = false; armWas[at] = Pose.Turn[l.Upper]; armWas[at + 1] = Pose.Turn[l.Lower]; } if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
+            if (l.Fore && (Fists || Gnaws)) { int at = l.Left ? 0 : 2; if (((winds || Gnaws && !striking) && free > 0.05f || vault > 0 || (l.Left ? lateL : lateR)) && !(raking && gripped)) Gently(l, dt); else if (l.Left) lateL = false; else lateR = false; armWas[at] = Pose.Turn[l.Upper]; armWas[at + 1] = Pose.Turn[l.Lower]; } if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
         }
     }
     /// <summary>The small arms of those who walk on two legs swing against the legs and hang loose.</summary>
