@@ -261,6 +261,31 @@ Before: cries -7.2 (median, Duel R 6), -6.7 and -8.7 (Duel R 14), blows -6.5, te
 - **At R 300 the steps come nearly twice as fast as at R 30.** The time belongs to the body (`Monster.StrideLength`, `Growth.Speed` above R 120), not to the sound: not changed here.
 - The octave under a giant's step lay at half its energy below 19 Hz, which no loudspeaker gives. It is now a fourth lower instead of an octave (`Cue.Deepest`; half of the energy at R 300 now below 25 Hz instead of 19); and the largest size is louder (levels.js).
 
+### Size, echo, and what the street is made of (round 33)
+
+Pack `street` (`street.py`, CC0 recordings and synthesis; sources in PORT_SOUND.md), `SoundStreet.cs`:
+
+- **Things of the street** by what they are made of (wood, iron, pole, glass, cloth, pot, wheels); poles, kiosks and shelters are heard a second time when they hit the ground; a torn-off hydrant runs for 45 s. Bushes, cars run flat, cars that burst in the ray and burn for some 20 s.
+- **Meals:** lips close on the prey at each push, then the throat. **Bodies:** breath, weight shifted while standing, FERROX's pump and stamping, getting up, water that runs off after the sea. **Houses:** storeys that sink, slabs that strike.
+- **Size:** docs/SOUND_SIZES.md has the table. Longest take and echo grow up to a mile (echo after 0.39 s at 3 ft, 1.02 s at a mile). A blow far away comes later the larger the world is: 5 to 6 arms away 0.07 / 0.18 / 0.22 / 0.25 s at 3 ft / 60 ft / 750 ft / 1 mile (before: 0.07 to 0.08 at every size), and its echo carries further than the blow: a hit there lasts 0.21 / 2.11 / 3.70 / 4.16 s (before 0.21 / 0.36 / 0.51 / 0.51).
+- **32 places** instead of 48. Score = weight of the sound x loudness here x (size of who makes it / size of the hero)^0.22. What would reach the ear below -47 LUFS takes no place once half are taken. `--soundlog` prints `CUT` for every sound louder than -32 LUFS that was thrown out in its first 40 %: 2 to 23 a minute in a fight in town.
+- The victim cries 0.08 to 0.19 s after the bite or blow, not in the same instant.
+
+Fight in town with falling houses (`--scene=town`, 60 s, before 4 runs, after 6; fights differ from run to run). "Buried": more than 3 LU under everything else at that moment.
+
+| | before | after |
+|---|---|---|
+| whole | -15.4 to -15.7 LUFS | -15.4 to -16.2 |
+| highest peak of the output | -1.2 to -1.5 dBFS | -1.1 to -1.5 |
+| sounds at once | 36 | 30 to 31 |
+| own steps buried | 37 % of 132 | 30 % of 207 |
+| bite in the air, on things | 55 % of 20 | 21 % of 14 |
+| bite into the rival (`chomp`) | 26 % of 66 | 34 % of 93 |
+| hit | 31 % of 26 | 23 % of 35 |
+| tearing | 65 % of 26 | 36 % of 44 |
+
+The bite into the rival did not get better: hit, ray and cry of the same blow lie over it, and 1 LU more on it changed nothing.
+
 ### Off the Earth
 
 `SoundSpace.cs`, pack `space`. On the Earth it gets duller the higher the ears are; when the Earth lets go (`Skies.Out`) a push, the last air that roars past for nine seconds, and then none: no surf, no wind, everything outside 17 dB fainter and dull, one's own mouth and breath through the bones, and every 22 to 48 s a radio (hiss and tones, no voice), never while somebody speaks. What is swallowed sounds by its kind (rock, planet, gas giant, star, cloud, galaxy, hole). After the Sun, and before the star bursts, there is no sound at all for a moment. Staged: `--scene=leave`; a boat that flees: `--scene=flight --r=0.9`.

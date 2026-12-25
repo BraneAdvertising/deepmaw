@@ -57,7 +57,7 @@ public sealed class Flesh
                 if (k == 0 || k == rows) { V way = f.Way(s); if (k == 0) way = -way; V mid = V.Zero; for (int i = 0; i < n; i++) mid += ring[i]; mid *= 1f / n; int c = Put(mid, way, s, 0), first = 0; for (int i = 0; i <= n; i++) { int id = Put(ring[i], way, s, i * MathF.Tau / n); if (i == 0) first = id; } for (int i = 0; i < n; i++) if (k == 0 != f.turned) m.Three(c, first + i, first + i + 1); else m.Three(c, first + i + 1, first + i); }
                 last = now;
             }
-            int Put(V p, V q, float s, float a) { int id = m.Point(p, q); if (f.Coat is Coat c) { float t = f.Along(s); m.Colour[id] = c.At(p, q, f.End0 + (f.End1 - f.End0) * t / MathF.Max(1e-6f, f.Length), t, a > MathF.PI ? a - MathF.Tau : a); } return id; }
+            int Put(V p, V q, float s, float a) { int id = m.Point(p, q); if (f.Coat is Coat c) { float t = f.Along(s); var (one, two, mark) = c.Look(p, q, f.End0 + (f.End1 - f.End0) * t / MathF.Max(1e-6f, f.Length), t, a > MathF.PI ? a - MathF.Tau : a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Making.Life.Coat.Packed(two, mark); } return id; }
         }
     }
 }

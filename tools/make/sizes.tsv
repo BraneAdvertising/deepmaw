@@ -1,4 +1,4 @@
-# What the real thing measures, generously. word, height from and to, longest side on the ground from and to (metres), weight from and to (kg), free: it has to stand by itself; fixed: let into the ground, where the number comes from.
+# What the real thing measures, generously. word, height from and to, longest side on the ground from and to (metres), weight from and to (kg), free: it has to stand by itself; fixed: let into the ground or lying in water, alive: keeps its own balance, so only a hint, where the number comes from.
 # 'own knowledge' = nobody looked it up. A maker's author who has a better source: change the line and say so.
 bag	0.3	1.0	0.25	0.9	0.5	25	free	own knowledge: a filled rubbish bag
 barrier	0.9	1.3	1.1	2.6	10	70	free	own knowledge: road works barrier
@@ -37,3 +37,288 @@ oak	3	35	2	30	100	60000	fixed	own knowledge
 birch	3	28	1.2	14	30	8000	fixed	own knowledge
 cafe set	0.7	2.8	1.4	3.2	20	140	free	own knowledge: a table, two chairs, a parasol at times
 bicycle rack	0.7	1.2	1	4	10	150	fixed	own knowledge
+# any: it lies or stands as it likes: only its longest side (in the columns of the longest side) and its weight are compared, and it need not stand
+airliner	11	25	30	75	25000	280000	free	own knowledge, Dec 25, 2026, written without looking at ours
+alarm clock	0.06	0.25	0.06	0.25	0.08	1.2	free	own knowledge, Dec 25, 2026, written without looking at ours
+ambulance	2.2	3.2	5	7.5	2200	6500	free	own knowledge, Dec 25, 2026, written without looking at ours
+anchor	0	0	0.4	3	10	3000	any	own knowledge, Dec 25, 2026, written without looking at ours
+apple	0	0	0.06	0.11	0.08	0.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+armchair	0.7	1.15	0.65	1.15	12	60	free	own knowledge, Dec 25, 2026, written without looking at ours
+baguette	0	0	0.45	0.75	0.2	0.45	any	own knowledge, Dec 25, 2026, written without looking at ours
+ball	0	0	0.06	0.35	0.05	0.7	any	own knowledge, Dec 25, 2026, written without looking at ours
+balloon	12	32	9	28	250	1500	free	own knowledge, Dec 25, 2026, written without looking at ours
+banana	0	0	0.14	0.24	0.08	0.25	any	own knowledge, Dec 25, 2026, written without looking at ours
+bar stool	0.65	1.2	0.3	0.6	3	16	free	own knowledge, Dec 25, 2026, written without looking at ours
+barn	5	16	8	40	8000	400000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+barrel	0.7	1.05	0.5	0.85	25	90	free	own knowledge, Dec 25, 2026, written without looking at ours
+basket	0.15	0.6	0.25	0.7	0.3	3	free	own knowledge, Dec 25, 2026, written without looking at ours
+bathtub	0.45	0.85	1.4	2	25	250	free	own knowledge, Dec 25, 2026, written without looking at ours
+beach ball	0	0	0.25	0.7	0.05	0.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+bear	0.9	1.6	1.3	2.8	80	500	alive	own knowledge, Dec 25, 2026, written without looking at ours
+bed	0.7	1.4	1.9	2.3	30	120	free	own knowledge, Dec 25, 2026, written without looking at ours
+bee	0	0	0.01	0.03	0.00005	0.0006	any	own knowledge, Dec 25, 2026, written without looking at ours
+bell	0	0	0.08	1.5	0.2	900	any	own knowledge, Dec 25, 2026, written without looking at ours
+biscuit	0	0	0.04	0.1	0.006	0.05	any	own knowledge, Dec 25, 2026, written without looking at ours
+boat	0.4	1.8	2.5	7	40	900	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+bone	0	0	0.12	0.6	0.05	2	any	own knowledge, Dec 25, 2026, written without looking at ours
+book	0	0	0.17	0.4	0.15	3	any	own knowledge, Dec 25, 2026, written without looking at ours
+bookcase	1.2	2.5	0.5	1.6	20	120	free	own knowledge, Dec 25, 2026, written without looking at ours
+boot	0.15	0.6	0.24	0.75	0.4	3	free	own knowledge, Dec 25, 2026, written without looking at ours
+bottle	0	0	0.18	0.35	0.02	1.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+bowl	0.05	0.16	0.12	0.35	0.15	1.8	free	own knowledge, Dec 25, 2026, written without looking at ours
+box	0.1	0.8	0.2	0.9	0.1	3	free	own knowledge, Dec 25, 2026, written without looking at ours
+bread	0	0	0.18	0.4	0.3	1.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+broom	0	0	1	1.7	0.4	1.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+bucket	0.2	0.6	0.24	0.45	0.3	14	free	own knowledge, Dec 25, 2026, written without looking at ours
+bull	1.3	1.9	2	3.2	500	1300	alive	own knowledge, Dec 25, 2026, written without looking at ours
+burger	0.05	0.16	0.08	0.18	0.12	0.6	free	own knowledge, Dec 25, 2026, written without looking at ours
+bus	2.7	4.5	8	19	6500	19500	free	own knowledge, Dec 25, 2026, written without looking at ours
+bush	0.4	3	0.5	3.5	2	150	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+butterfly	0	0	0.03	0.2	0.0001	0.003	any	own knowledge, Dec 25, 2026, written without looking at ours
+cactus	0.1	6	0.06	3	0.2	3000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+cake	0.06	0.35	0.16	0.45	0.5	6	free	own knowledge, Dec 25, 2026, written without looking at ours
+camel	1.8	2.5	2	3.5	350	1000	alive	own knowledge, Dec 25, 2026, written without looking at ours
+camera	0.06	0.2	0.09	0.25	0.15	2.5	free	own knowledge, Dec 25, 2026, written without looking at ours
+candle	0.05	0.4	0.02	0.2	0.03	1.2	free	own knowledge, Dec 25, 2026, written without looking at ours
+canoe	0.3	0.75	3.5	6.5	15	60	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+car	1.3	1.75	3.5	5.2	850	2300	free	own knowledge, Dec 25, 2026, written without looking at ours
+carrot	0	0	0.12	0.35	0.04	0.3	any	own knowledge, Dec 25, 2026, written without looking at ours
+cart	0.8	2	1.5	4.5	60	700	free	own knowledge, Dec 25, 2026, written without looking at ours
+castle	10	60	20	200	500000	500000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+cauldron	0.25	0.9	0.3	1	5	90	free	own knowledge, Dec 25, 2026, written without looking at ours
+cheese	0	0	0.08	0.4	0.15	12	any	own knowledge, Dec 25, 2026, written without looking at ours
+cherry	0	0	0.02	0.11	0.004	0.03	any	own knowledge, Dec 25, 2026, written without looking at ours
+chest of drawers	0.7	1.4	0.6	1.6	25	110	free	own knowledge, Dec 25, 2026, written without looking at ours
+chicken	0.3	0.6	0.25	0.6	1	5	alive	own knowledge, Dec 25, 2026, written without looking at ours
+chicken leg	0	0	0.09	0.24	0.08	0.45	any	own knowledge, Dec 25, 2026, written without looking at ours
+chocolate	0	0	0.08	0.24	0.04	0.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+christmas tree	1.2	6	0.7	3.5	5	250	free	own knowledge, Dec 25, 2026, written without looking at ours
+church	12	90	15	100	200000	100000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+clock	0	0	0.15	0.6	0.2	6	any	own knowledge, Dec 25, 2026, written without looking at ours
+clownfish	0	0	0.05	0.16	0.01	0.25	any	own knowledge, Dec 25, 2026, written without looking at ours
+coffee table	0.28	0.55	0.6	1.5	7	60	free	own knowledge, Dec 25, 2026, written without looking at ours
+coin	0	0	0.015	0.045	0.002	0.04	any	own knowledge, Dec 25, 2026, written without looking at ours
+compass	0	0	0.03	0.12	0.02	0.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+computer	0.15	0.6	0.25	0.8	0.8	16	free	own knowledge, Dec 25, 2026, written without looking at ours
+cooker	0.8	1	0.5	0.95	30	95	free	own knowledge, Dec 25, 2026, written without looking at ours
+corn	0	0	0.14	0.32	0.12	0.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+cottage	3.5	9	5	16	30000	300000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+crab	0	0	0.05	0.4	0.03	4	any	own knowledge, Dec 25, 2026, written without looking at ours
+crane	15	90	12	80	8000	250000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+crate	0.2	1.1	0.3	1.3	3	60	free	own knowledge, Dec 25, 2026, written without looking at ours
+croissant	0	0	0.09	0.2	0.04	0.13	any	own knowledge, Dec 25, 2026, written without looking at ours
+crow	0.2	0.5	0.3	0.6	0.3	1.6	alive	own knowledge, Dec 25, 2026, written without looking at ours
+crown	0	0	0.14	0.35	0.3	3	any	own knowledge, Dec 25, 2026, written without looking at ours
+cup	0.06	0.13	0.08	0.16	0.12	0.8	free	own knowledge, Dec 25, 2026, written without looking at ours
+cupboard	0.7	2.3	0.6	2	20	150	free	own knowledge, Dec 25, 2026, written without looking at ours
+deer	0.9	2.4	1	2.6	25	350	alive	own knowledge, Dec 25, 2026, written without looking at ours
+desk	0.68	0.85	0.9	2	15	90	free	own knowledge, Dec 25, 2026, written without looking at ours
+dice	0	0	0.01	0.03	0.002	0.05	any	own knowledge, Dec 25, 2026, written without looking at ours
+digger	2.3	4.5	4.5	12	3000	40000	free	own knowledge, Dec 25, 2026, written without looking at ours
+dog house	0.6	1.3	0.6	1.6	10	70	free	own knowledge, Dec 25, 2026, written without looking at ours
+dolphin	0.5	1.3	1.7	4	100	500	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+donkey	1	1.8	1.3	2.3	130	450	alive	own knowledge, Dec 25, 2026, written without looking at ours
+double bed	0.7	1.4	1.9	2.3	40	160	free	own knowledge, Dec 25, 2026, written without looking at ours
+doughnut	0	0	0.07	0.13	0.03	0.13	any	own knowledge, Dec 25, 2026, written without looking at ours
+drum	0.12	0.7	0.25	0.75	1.5	16	free	own knowledge, Dec 25, 2026, written without looking at ours
+duck	0.2	0.5	0.35	0.7	0.6	2	alive	own knowledge, Dec 25, 2026, written without looking at ours
+duckling	0.06	0.2	0.06	0.2	0.03	0.3	alive	own knowledge, Dec 25, 2026, written without looking at ours
+egg	0	0	0.045	0.075	0.04	0.09	any	own knowledge, Dec 25, 2026, written without looking at ours
+fan	0.2	1.5	0.18	0.6	0.6	9	free	own knowledge, Dec 25, 2026, written without looking at ours
+fir	2	40	1	12	10	20000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+fire engine	2.6	3.8	6	12	7000	24000	free	own knowledge, Dec 25, 2026, written without looking at ours
+fish	0	0	0.12	1.2	0.05	15	any	own knowledge, Dec 25, 2026, written without looking at ours
+flag	1.5	14	0.4	3	1.5	120	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+flamingo	0.9	1.6	0.4	1.2	1.8	4.5	alive	own knowledge, Dec 25, 2026, written without looking at ours
+floor lamp	1.2	2	0.2	0.8	2.5	18	free	own knowledge, Dec 25, 2026, written without looking at ours
+flower	0	0	0.1	1	0.003	0.3	any	own knowledge, Dec 25, 2026, written without looking at ours
+flower pot	0.08	0.6	0.1	0.6	0.2	25	free	own knowledge, Dec 25, 2026, written without looking at ours
+flowers in a pot	0.2	1	0.15	0.8	0.5	25	free	own knowledge, Dec 25, 2026, written without looking at ours
+flute	0	0	0.3	0.75	0.1	0.8	any	own knowledge, Dec 25, 2026, written without looking at ours
+fork	0	0	0.14	0.24	0.02	0.1	any	own knowledge, Dec 25, 2026, written without looking at ours
+fox	0.3	0.65	0.6	1.4	3	14	alive	own knowledge, Dec 25, 2026, written without looking at ours
+fridge	0.8	2.1	0.5	1	25	140	free	own knowledge, Dec 25, 2026, written without looking at ours
+fried egg	0	0	0.07	0.18	0.03	0.1	any	own knowledge, Dec 25, 2026, written without looking at ours
+frog	0	0	0.03	0.2	0.005	0.8	any	own knowledge, Dec 25, 2026, written without looking at ours
+frying pan	0.03	0.2	0.3	0.6	0.5	4	free	own knowledge, Dec 25, 2026, written without looking at ours
+glasses	0	0	0.11	0.17	0.01	0.08	any	own knowledge, Dec 25, 2026, written without looking at ours
+globe	0.2	1.3	0.18	0.7	0.4	12	free	own knowledge, Dec 25, 2026, written without looking at ours
+goat	0.6	1.3	0.9	1.7	25	120	alive	own knowledge, Dec 25, 2026, written without looking at ours
+gold bar	0	0	0.1	0.8	1	400	any	own knowledge, Dec 25, 2026, written without looking at ours
+goldfish	0	0	0.04	0.35	0.01	1.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+grandfather clock	1.7	2.5	0.35	0.75	25	90	free	own knowledge, Dec 25, 2026, written without looking at ours
+grapes	0	0	0.1	0.3	0.15	1.2	any	own knowledge, Dec 25, 2026, written without looking at ours
+guitar	0	0	0.9	1.15	1	5	any	own knowledge, Dec 25, 2026, written without looking at ours
+hammer	0	0	0.25	0.4	0.3	1.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+harp	0.8	1.95	0.4	1.2	5	45	free	own knowledge, Dec 25, 2026, written without looking at ours
+hat	0	0	0.24	0.45	0.05	0.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+hedgehog	0.08	0.2	0.15	0.32	0.3	1.4	alive	own knowledge, Dec 25, 2026, written without looking at ours
+helicopter	2.2	5.5	7	20	500	7500	free	own knowledge, Dec 25, 2026, written without looking at ours
+hippo	1.2	1.8	2.7	5	1000	3500	alive	own knowledge, Dec 25, 2026, written without looking at ours
+hot dog	0	0	0.12	0.24	0.08	0.35	any	own knowledge, Dec 25, 2026, written without looking at ours
+house	5	12	6	20	40000	600000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+hut	2	5	2	7	500	40000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+ice cream	0	0	0.12	0.28	0.06	0.35	any	own knowledge, Dec 25, 2026, written without looking at ours
+igloo	1.4	3.5	2.4	7	800	15000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+jar	0.08	0.3	0.06	0.2	0.15	2	free	own knowledge, Dec 25, 2026, written without looking at ours
+jeep	1.6	2.1	3.3	5.1	1000	2600	free	own knowledge, Dec 25, 2026, written without looking at ours
+jellyfish	0	0	0.05	2.5	0.02	60	any	own knowledge, Dec 25, 2026, written without looking at ours
+jewel	0	0	0.004	0.08	0.0002	0.3	any	own knowledge, Dec 25, 2026, written without looking at ours
+jug	0.12	0.35	0.1	0.3	0.25	3	free	own knowledge, Dec 25, 2026, written without looking at ours
+kettle	0.15	0.32	0.15	0.35	0.4	2.5	free	own knowledge, Dec 25, 2026, written without looking at ours
+key	0	0	0.045	0.16	0.005	0.12	any	own knowledge, Dec 25, 2026, written without looking at ours
+kite	0	0	0.5	2.5	0.04	0.8	any	own knowledge, Dec 25, 2026, written without looking at ours
+ladder	1.4	6	0.35	1.8	3	25	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+ladybird	0	0	0.004	0.011	0.00001	0.0002	any	own knowledge, Dec 25, 2026, written without looking at ours
+lantern	0.15	0.6	0.1	0.35	0.3	4	free	own knowledge, Dec 25, 2026, written without looking at ours
+lawn mower	0.7	1.2	0.8	1.8	12	50	free	own knowledge, Dec 25, 2026, written without looking at ours
+lemon	0	0	0.055	0.11	0.06	0.2	any	own knowledge, Dec 25, 2026, written without looking at ours
+lighthouse	8	60	4	25	40000	20000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+lion	0.9	1.5	1.4	3.2	110	260	alive	own knowledge, Dec 25, 2026, written without looking at ours
+lobster	0	0	0.2	0.7	0.3	6	any	own knowledge, Dec 25, 2026, written without looking at ours
+lollipop	0	0	0.08	0.25	0.008	0.2	any	own knowledge, Dec 25, 2026, written without looking at ours
+magnifying glass	0	0	0.12	0.35	0.04	0.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+microwave	0.22	0.4	0.4	0.62	8	22	free	own knowledge, Dec 25, 2026, written without looking at ours
+milk bottle	0.18	0.32	0.06	0.13	0.03	1.7	free	own knowledge, Dec 25, 2026, written without looking at ours
+mirror	0.3	2.1	0.2	1.2	1	35	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+monkey	0.3	1.1	0.3	1.2	2	60	alive	own knowledge, Dec 25, 2026, written without looking at ours
+motorboat	0.8	3	3.5	10	150	4000	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+motorcycle	0.95	1.45	1.8	2.6	100	400	free	own knowledge, Dec 25, 2026, written without looking at ours
+mouse	0	0	0.06	0.25	0.015	0.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+mushroom	0	0	0.04	0.3	0.01	0.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+nightstand	0.4	0.8	0.3	0.65	6	30	free	own knowledge, Dec 25, 2026, written without looking at ours
+octopus	0	0	0.3	4	0.5	50	any	own knowledge, Dec 25, 2026, written without looking at ours
+office chair	0.8	1.35	0.5	0.8	7	28	free	own knowledge, Dec 25, 2026, written without looking at ours
+old television	0.35	1	0.4	1	8	50	free	own knowledge, Dec 25, 2026, written without looking at ours
+orange	0	0	0.055	0.1	0.09	0.35	any	own knowledge, Dec 25, 2026, written without looking at ours
+ostrich	1.8	2.8	0.8	2	70	150	alive	own knowledge, Dec 25, 2026, written without looking at ours
+owl	0.2	0.75	0.12	0.5	0.15	4.2	alive	own knowledge, Dec 25, 2026, written without looking at ours
+paint brush	0	0	0.14	0.35	0.02	0.3	any	own knowledge, Dec 25, 2026, written without looking at ours
+palm tree	3	30	1.5	9	100	6000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+panda	0.6	1.5	0.7	1.9	65	160	alive	own knowledge, Dec 25, 2026, written without looking at ours
+parrot	0.2	1	0.1	0.9	0.05	1.7	alive	own knowledge, Dec 25, 2026, written without looking at ours
+pear	0	0	0.07	0.14	0.1	0.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+pencil	0	0	0.1	0.2	0.003	0.012	any	own knowledge, Dec 25, 2026, written without looking at ours
+person	1.4	2	0.35	1.9	45	120	alive	own knowledge, Dec 25, 2026, written without looking at ours
+phone	0.06	0.25	0.15	0.32	0.4	3	free	own knowledge, Dec 25, 2026, written without looking at ours
+piano	0.9	1.9	1.35	2.8	150	550	free	own knowledge, Dec 25, 2026, written without looking at ours
+pickaxe	0	0	0.6	1.05	1.2	5	any	own knowledge, Dec 25, 2026, written without looking at ours
+pickup	1.5	2.1	4.5	6.2	1300	3000	free	own knowledge, Dec 25, 2026, written without looking at ours
+pig	0.5	1.1	0.9	2	40	350	alive	own knowledge, Dec 25, 2026, written without looking at ours
+pigeon	0.15	0.35	0.2	0.4	0.2	0.6	alive	own knowledge, Dec 25, 2026, written without looking at ours
+pineapple	0.2	0.45	0.1	0.35	0.6	3	free	own knowledge, Dec 25, 2026, written without looking at ours
+pizza	0	0	0.24	0.5	0.25	1.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+plane	1.8	3.8	6	14	350	2500	free	own knowledge, Dec 25, 2026, written without looking at ours
+plate	0.01	0.05	0.15	0.33	0.2	1.1	free	own knowledge, Dec 25, 2026, written without looking at ours
+polar bear	1	1.7	1.7	3	150	700	alive	own knowledge, Dec 25, 2026, written without looking at ours
+police car	1.35	1.95	4	5.6	1200	2500	free	own knowledge, Dec 25, 2026, written without looking at ours
+pot	0.08	0.4	0.18	0.65	0.6	8	free	own knowledge, Dec 25, 2026, written without looking at ours
+present	0	0	0.08	0.8	0.05	10	any	own knowledge, Dec 25, 2026, written without looking at ours
+pumpkin	0.1	0.6	0.15	0.8	1.2	60	free	own knowledge, Dec 25, 2026, written without looking at ours
+pyramid	15	150	20	240	1000000	7000000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+rabbit	0.15	0.5	0.25	0.65	0.8	7	alive	own knowledge, Dec 25, 2026, written without looking at ours
+radio	0.08	0.45	0.12	0.6	0.3	7	free	own knowledge, Dec 25, 2026, written without looking at ours
+raft	0.1	2.8	1.5	5	60	1500	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+rake	0	0	1.2	1.8	0.6	2.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+rhino	1.4	2	2.8	4.5	800	2900	alive	own knowledge, Dec 25, 2026, written without looking at ours
+ring	0	0	0.016	0.04	0.001	0.03	any	own knowledge, Dec 25, 2026, written without looking at ours
+rock	0	0	0.1	3	1	30000	any	own knowledge, Dec 25, 2026, written without looking at ours
+rocking chair	0.8	1.25	0.6	1.2	6	25	free	own knowledge, Dec 25, 2026, written without looking at ours
+rooster	0.35	0.75	0.35	0.75	1.5	6	alive	own knowledge, Dec 25, 2026, written without looking at ours
+round table	0.65	0.8	0.6	1.8	12	90	free	own knowledge, Dec 25, 2026, written without looking at ours
+rug	0	0	1	4	1.5	60	any	own knowledge, Dec 25, 2026, written without looking at ours
+sailboat	5	20	4	16	120	15000	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+sailing ship	18	65	20	110	80000	3000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+sandwich	0	0	0.09	0.2	0.1	0.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+saw	0	0	0.3	0.8	0.2	1.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+scarecrow	1.4	2.3	0.9	2	3	35	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+school bus	2.7	3.4	6.5	13	5000	15000	free	own knowledge, Dec 25, 2026, written without looking at ours
+scissors	0	0	0.1	0.3	0.02	0.3	any	own knowledge, Dec 25, 2026, written without looking at ours
+screwdriver	0	0	0.1	0.35	0.03	0.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+seal	0.3	1.2	1.1	3	45	350	alive	own knowledge, Dec 25, 2026, written without looking at ours
+sewing machine	0.24	0.45	0.3	0.6	5	20	free	own knowledge, Dec 25, 2026, written without looking at ours
+shark	0.5	2	1.5	6	50	2200	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+sheep	0.6	1.15	0.9	1.6	35	140	alive	own knowledge, Dec 25, 2026, written without looking at ours
+shelf	0.2	2.3	0.5	1.8	2	80	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+shell	0	0	0.02	0.3	0.005	1.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+ship	12	70	40	400	500000	250000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+shoe	0	0	0.22	0.35	0.15	0.9	any	own knowledge, Dec 25, 2026, written without looking at ours
+skateboard	0.08	0.17	0.65	1.15	1.5	5	free	own knowledge, Dec 25, 2026, written without looking at ours
+skull	0	0	0.16	0.26	0.4	5	any	own knowledge, Dec 25, 2026, written without looking at ours
+skyscraper	90	830	20	110	20000000	600000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+smartphone	0	0	0.12	0.18	0.12	0.26	any	own knowledge, Dec 25, 2026, written without looking at ours
+snail	0	0	0.02	0.18	0.003	0.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+snowman	0.8	2.6	0.6	2	30	900	free	own knowledge, Dec 25, 2026, written without looking at ours
+sofa	0.65	1.1	1.4	2.8	25	110	free	own knowledge, Dec 25, 2026, written without looking at ours
+songbird	0	0	0.09	0.26	0.008	0.12	any	own knowledge, Dec 25, 2026, written without looking at ours
+spade	0	0	0.8	1.3	1	3	any	own knowledge, Dec 25, 2026, written without looking at ours
+spanner	0	0	0.1	0.45	0.04	1.6	any	own knowledge, Dec 25, 2026, written without looking at ours
+spoon	0	0	0.12	0.36	0.015	0.2	any	own knowledge, Dec 25, 2026, written without looking at ours
+sports car	1	1.4	3.7	5	850	1900	free	own knowledge, Dec 25, 2026, written without looking at ours
+squirrel	0	0	0.18	0.5	0.15	1.1	any	own knowledge, Dec 25, 2026, written without looking at ours
+starfish	0	0	0.06	0.4	0.02	2	any	own knowledge, Dec 25, 2026, written without looking at ours
+statue	1.2	6	0.4	3	100	12000	free	own knowledge, Dec 25, 2026, written without looking at ours
+steam engine	3	5	6	24	15000	200000	free	own knowledge, Dec 25, 2026, written without looking at ours
+stool	0.25	0.8	0.25	0.5	1.5	9	free	own knowledge, Dec 25, 2026, written without looking at ours
+strawberry	0	0	0.02	0.06	0.007	0.05	any	own knowledge, Dec 25, 2026, written without looking at ours
+submarine	2	20	5	170	2000	50000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours; lies in water
+suitcase	0.3	0.85	0.35	0.85	1.2	8	free	own knowledge, Dec 25, 2026, written without looking at ours
+sushi	0	0	0.03	0.3	0.015	0.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+swan	0.4	1.3	0.7	1.6	6	15	alive	own knowledge, Dec 25, 2026, written without looking at ours
+table	0.68	0.82	0.9	2.6	12	110	free	own knowledge, Dec 25, 2026, written without looking at ours
+table lamp	0.25	0.8	0.12	0.5	0.6	6	free	own knowledge, Dec 25, 2026, written without looking at ours
+taxi	1.35	1.95	4	5.6	1200	2500	free	own knowledge, Dec 25, 2026, written without looking at ours
+teacup	0.05	0.11	0.09	0.18	0.12	0.6	free	own knowledge, Dec 25, 2026, written without looking at ours
+teapot	0.1	0.28	0.15	0.32	0.35	2	free	own knowledge, Dec 25, 2026, written without looking at ours
+teddy bear	0.15	1	0.12	0.8	0.08	5	free	own knowledge, Dec 25, 2026, written without looking at ours
+telescope	0.3	2.2	0.4	1.8	1	25	free	own knowledge, Dec 25, 2026, written without looking at ours
+television	0.4	1.1	0.6	1.75	5	45	free	own knowledge, Dec 25, 2026, written without looking at ours
+temple	6	40	10	90	200000	100000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+tent	0.9	3	1.6	6	1.5	60	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+throne	1.1	2.4	0.6	1.3	25	400	free	own knowledge, Dec 25, 2026, written without looking at ours
+tiger	0.8	1.25	1.7	3.3	90	310	alive	own knowledge, Dec 25, 2026, written without looking at ours
+toaster	0.15	0.25	0.2	0.42	0.8	4	free	own knowledge, Dec 25, 2026, written without looking at ours
+tomato	0	0	0.03	0.12	0.02	0.5	any	own knowledge, Dec 25, 2026, written without looking at ours
+top hat	0	0	0.25	0.36	0.08	0.35	any	own knowledge, Dec 25, 2026, written without looking at ours
+tower	8	100	4	25	100000	20000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+tractor	2.2	3.4	2.9	6	1500	9000	free	own knowledge, Dec 25, 2026, written without looking at ours
+traffic light	2.2	7	0.2	6	30	500	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+train	3.2	4.7	14	30	25000	130000	free	own knowledge, Dec 25, 2026, written without looking at ours
+treasure chest	0.35	0.9	0.5	1.3	10	250	free	own knowledge, Dec 25, 2026, written without looking at ours
+tree	3	40	2	25	50	30000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+trophy	0.12	0.8	0.08	0.4	0.3	8	free	own knowledge, Dec 25, 2026, written without looking at ours
+truck	2.3	4.2	5	18	3000	18000	free	own knowledge, Dec 25, 2026, written without looking at ours
+trumpet	0	0	0.4	0.6	0.8	1.4	any	own knowledge, Dec 25, 2026, written without looking at ours
+turkey	0.6	1.25	0.6	1.3	4	18	alive	own knowledge, Dec 25, 2026, written without looking at ours
+turtle	0	0	0.12	2	0.3	400	any	own knowledge, Dec 25, 2026, written without looking at ours
+umbrella	0	0	0.75	1.4	0.25	1	any	own knowledge, Dec 25, 2026, written without looking at ours
+vacuum cleaner	0.25	1.25	0.25	1.3	2	10	free	own knowledge, Dec 25, 2026, written without looking at ours
+van	1.8	2.9	4.2	7.5	1300	3500	free	own knowledge, Dec 25, 2026, written without looking at ours
+vase	0.12	0.8	0.08	0.4	0.3	9	free	own knowledge, Dec 25, 2026, written without looking at ours
+violin	0	0	0.55	0.8	0.35	0.75	any	own knowledge, Dec 25, 2026, written without looking at ours
+wardrobe	1.7	2.5	0.7	2.6	40	200	free	own knowledge, Dec 25, 2026, written without looking at ours
+washing machine	0.8	1	0.55	0.7	50	90	free	own knowledge, Dec 25, 2026, written without looking at ours
+watch	0	0	0.035	0.27	0.02	0.25	any	own knowledge, Dec 25, 2026, written without looking at ours
+watermelon	0	0	0.18	0.65	1.5	16	any	own knowledge, Dec 25, 2026, written without looking at ours
+well	1	3.4	1	2.6	300	6000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+wheelbarrow	0.5	0.85	1.2	1.7	8	28	free	own knowledge, Dec 25, 2026, written without looking at ours
+wind turbine	40	260	20	200	60000	2000000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+windmill	8	40	7	32	20000	1500000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
+wine bottle	0	0	0.27	0.36	0.35	1.7	any	own knowledge, Dec 25, 2026, written without looking at ours
+wine glass	0.13	0.27	0.06	0.12	0.08	0.4	free	own knowledge, Dec 25, 2026, written without looking at ours
+wolf	0.6	1.1	1	1.9	22	80	alive	own knowledge, Dec 25, 2026, written without looking at ours
+wooden chair	0.75	1.15	0.38	0.62	2.5	12	free	own knowledge, Dec 25, 2026, written without looking at ours
+xylophone	0.03	1	0.25	2.2	0.4	45	free	own knowledge, Dec 25, 2026, written without looking at ours
+zebra	1.3	2.1	1.8	3	200	450	alive	own knowledge, Dec 25, 2026, written without looking at ours
+horse	1.6	2.7	2	3	380	750	alive	own knowledge, Dec 25, 2026, written without looking at ours
+cow	1.3	2	2	3	450	950	alive	own knowledge, Dec 25, 2026, written without looking at ours
+dog	0.4	1	0.6	1.6	8	55	alive	own knowledge, Dec 25, 2026, written without looking at ours
+cat	0.22	0.48	0.4	1	3	8	alive	own knowledge, Dec 25, 2026, written without looking at ours
+elephant	2.6	4	4	8	2500	9500	alive	own knowledge, Dec 25, 2026, written without looking at ours
+giraffe	4.3	5.8	2	5	700	1700	alive	own knowledge, Dec 25, 2026, written without looking at ours
+crocodile	0.3	0.9	2	6	80	900	alive	own knowledge, Dec 25, 2026, written without looking at ours
+snake	0.02	0.3	0.6	6	0.2	60	free	own knowledge, Dec 25, 2026, written without looking at ours
+spider	0	0	0.02	0.28	0.0005	0.17	any	own knowledge, Dec 25, 2026, written without looking at ours
+eagle	0.4	1	0.4	2.4	3	7	alive	own knowledge, Dec 25, 2026, written without looking at ours
+penguin	0.6	1.3	0.25	0.7	5	48	alive	own knowledge, Dec 25, 2026, written without looking at ours
+whale	2	5	10	30	15000	160000	fixed	own knowledge, Dec 25, 2026, written without looking at ours
