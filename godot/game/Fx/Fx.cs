@@ -156,27 +156,34 @@ public partial class Fx : Node3D
     public void Shot(Vector3 at, Vector3 v, float seconds, float width, Color? c = null) => Sparks.Add(at, v, seconds, width, c ?? new Color(1, 0.6f, 0.25f), 14, 0, 0, -1e9f, 0.022f);
     /// <summary>What a launcher throws out behind when a rocket leaves.</summary>
     public void Backblast(Vector3 at, Vector3 dir, float s) { for (int i = Many(7); i > 0; i--) Smoke(at, (dir * R(2, 7) + new Vector3(N(), R(0, 0.6f), N())) * s, 0.4f * s, R(1.2f, 2) * s, R(1.4f, 3), Grey * 3.4f, 0.75f, 0.3f, 0.8f, U() < 0.5f ? Pic.Wisp : Pic.Billow, 0, 2.2f); }
+    static Color Tone((float R, float G, float B) c) => new(c.R, c.G, c.B);
+    /// <summary>What lies about and is a piece of a monster: number of the food, and whose flesh it is (told by DebrisView).</summary>
+    public readonly Dictionary<int, Species> Meat = new();
     /// <summary>Dark drops and a short mist out of a wound (only with Gore on; the caller asks).</summary>
     /* for pictures: how often flesh has flown, and where last */ public int Sprays { get; private set; } public Vector3 Sprayed { get; private set; }
-    public void Spray(Vector3 at, Vector3 way, float r)
+    public void Spray(Vector3 at, Vector3 way, float r, in Core.Body.Blood b)
     { Sprayed = at; Sprays++;
-        var d = way.Normalized(); float s = MathF.Sqrt(r); Smoke(at + d * 0.5f * r, d * 1.6f * s, 0.12f * r, R(0.3f, 0.5f) * r, 0.5f + 0.12f * s, new Color(0.16f, 0.006f, 0.006f), 0.55f, -2, 0, Pic.Wisp, 0, 2);
-        for (int i = Many(3); i > 0; i--) Chunks.Add(at + d * 0.5f * r, (d + new Vector3(N(), 0.4f + U(), N()) * 0.6f) * R(2, 5) * s, R(0.02f, 0.05f) * r, new Color(0.22f, 0.012f, 0.012f), R(2, 4), Ground(at.X, at.Z), 0, 0.6f);
+        var d = way.Normalized(); float s = MathF.Sqrt(r); Smoke(at + d * 0.5f * r, d * 1.6f * s, 0.12f * r, R(0.3f, 0.5f) * r, 0.5f + 0.12f * s, Tone(b.Mist), 0.55f, -2, 0, Pic.Wisp, 0, 2);
+        for (int i = 0; i < 2; i++) Smoke(at + d * R(0.3f, 0.7f) * r, (d + new Vector3(N(), U(), N()) * 0.5f) * R(1, 2.6f) * s, 0.08f * r, R(0.22f, 0.36f) * r, 0.45f + 0.10f * s, Tone(b.Mist), 0.75f, -3, 0, Pic.Wisp, 0, 2);
+        for (int i = Many(11); i > 0; i--) Chunks.Add(at + d * 0.5f * r, (d + new Vector3(N(), 0.4f + U(), N()) * 0.6f) * R(1.4f, 5) * s, R(0.012f, 0.05f) * r, Tone(b.Drop), R(2, 4), Ground(at.X, at.Z), 0, 0.6f);
     }
+    /// <summary>One monster has swallowed another: what still runs out between its jaws is the other's.</summary>
+    void Gulped(Monster by, Monster gone) { var ahead = new Vector3(MathF.Sin(by.Yaw), 0, MathF.Cos(by.Yaw)); var at = new Vector3(by.X, by.Y + 1.9f * by.R, by.Z) + ahead * 0.6f * by.R; float r = MathF.Min(by.R, 1.2f * gone.R); for (int i = -1; i <= 1; i++) Spray(at, ahead + new Vector3(ahead.Z, 0.2f, -ahead.X) * 0.7f * i, 0.8f * r, Core.Body.Blood.Of(gone.Species)); }
     /// <summary>For pictures: how many bites, and the last.</summary>
     public int Chews { get; private set; } public Vector3 Chewed { get; private set; }
     /// <summary>One bite through something small (KaijuView.Chewed): what flies out of the mouth depends on what is in it and on whose mouth it is. s: radius of the morsel in metres.</summary>
     public void Crumbs(Monster who, Vector3 at, float s, FoodKind kind)
     {
         Chews++; Chewed = at; s = Math.Clamp(s, 0.05f * who.R, 0.45f * who.R); float q = MathF.Sqrt(s), g = Ground(at.X, at.Z); var out1 = new Vector3(MathF.Sin(who.Yaw), 0.1f, MathF.Cos(who.Yaw)); var with = new Vector3(who.Vx, 0, who.Vz) * 0.6f;
-        bool metal = kind is FoodKind.Car or FoodKind.Truck or FoodKind.Tank or FoodKind.Lamp or FoodKind.Boat or FoodKind.Police, plant = kind is FoodKind.Tree or FoodKind.Bench, stone = kind is FoodKind.Debris or FoodKind.Rock, robot = who.Species == Species.Ferrox, flesh = !metal && !plant && !stone;
+        bool metal = kind is FoodKind.Car or FoodKind.Truck or FoodKind.Tank or FoodKind.Lamp or FoodKind.Boat or FoodKind.Police, plant = kind is FoodKind.Tree or FoodKind.Bench, stone = kind is FoodKind.Debris or FoodKind.Rock, robot = who.Species == Species.Ferrox, flesh = !metal && !plant && !stone; var inside = Core.Body.Blood.Red; if (kind == FoodKind.Debris && Meat.TryGetValue(who.Ate.Food, out var whose)) { inside = Core.Body.Blood.Of(whose); stone = false; flesh = !(metal = inside.Oil); }
         Vector3 Way(float wild, float up) => (out1 * R(0.2f, 1) + new Vector3(N(), up * U(), N()) * wild) * R(1.6f, 4.2f) * q + with;
         if (metal || robot && !flesh) for (int i = Many(robot ? 9 : 4); i > 0; i--) Sparks.Add(at, Way(1.1f, 0.9f) * 1.5f, R(0.3f, 0.8f), R(0.010f, 0.022f) * q, Ember, 9, 9.8f, 0.3f, g + 0.02f, 0.035f);
         if (robot && flesh) for (int i = Many(3); i > 0; i--) Sparks.Add(at, Way(0.8f, 0.8f) * 1.4f, R(0.2f, 0.5f), R(0.008f, 0.016f) * q, Ember, 7, 9.8f, 0.3f, g + 0.02f, 0.03f);
-        var tint = metal ? new Color(0.33f, 0.34f, 0.36f) : plant ? new Color(0.27f, 0.19f, 0.10f) : stone ? Tan : new Color(0.30f, 0.25f, 0.21f); bool blood = flesh && Ui.UiSettings.Gore; if (blood) tint = new Color(0.22f, 0.014f, 0.012f);
+        var tint = metal ? new Color(0.33f, 0.34f, 0.36f) : plant ? new Color(0.27f, 0.19f, 0.10f) : stone ? Tan : new Color(0.30f, 0.25f, 0.21f); bool blood = flesh && Ui.UiSettings.Gore; if (blood) tint = Tone(inside.Drop);
         for (int i = Many(robot ? 5 : who.Species == Species.Gormaul ? 8 : 4); i > 0; i--) Chunks.Add(at + new Vector3(N(), N(), N()) * 0.3f * s, Way(0.9f, 0.9f), R(0.05f, 0.16f) * s * (who.Species == Species.Gormaul ? 1.5f : 1), tint * R(0.7f, 1.3f), R(2, 4), g, 0, metal ? 1 : 0, R(0.25f, 0.9f));
         if (plant) for (int i = Many(5); i > 0; i--) Chunks.Add(at, Way(1.3f, 1) * 0.7f, R(0.05f, 0.1f) * s, new Color(0.17f, 0.27f, 0.09f) * R(0.7f, 1.4f), R(2, 4), g, 0, 0, 0.12f);
-        if (blood) Smoke(at, out1 * 1.2f * q + with, 0.3f * s, R(0.7f, 1.1f) * s, 0.45f, new Color(0.16f, 0.006f, 0.006f), 0.45f, -2, 0, Pic.Wisp, 0, 2);
+        if (blood) Smoke(at, out1 * 1.2f * q + with, 0.3f * s, R(0.7f, 1.1f) * s, 0.45f, Tone(inside.Mist), 0.45f, -2, 0, Pic.Wisp, 0, 2);
+        else if (inside.Oil && Ui.UiSettings.Gore) Spray(at, out1, 1.5f * s, inside);
         else if (stone || who.Species is Species.Gormaul or Species.Skritch) Smoke(at, out1 * 0.8f * q + with, 0.4f * s, R(0.9f, 1.4f) * s * (who.Species == Species.Gormaul ? 1.5f : 1), 0.9f, Tan, 0.5f, -0.8f, 0, Pic.Wisp, 0, 1.6f);
         if (who.Species == Species.Deepmaw)   // its mouth is always wet
         {
@@ -236,7 +243,7 @@ public partial class Fx : Node3D
             float r = m.R, k = f.HurtForce, s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), size = (0.1f + 0.2f * k) * r; var (side, up, ahead) = f.HurtPart switch { Core.Combat.Part.Head => (0f, 1.95f, 0.75f), Core.Combat.Part.ArmL => (0.6f, 1.35f, 0.25f), Core.Combat.Part.ArmR => (-0.6f, 1.35f, 0.25f), Core.Combat.Part.LegL => (0.4f, 0.55f, 0f), Core.Combat.Part.LegR => (-0.4f, 0.55f, 0f), Core.Combat.Part.Tail => (0, 0.7f, -1.3f), _ => (0, 1.25f, 0.2f) };
             var way = new Vector3(f.HurtDx, 0, f.HurtDz); var at = new Vector3(m.X + c * side * r + s * ahead * r, m.Y + up * r, m.Z - s * side * r + c * ahead * r) - way * 0.45f * r; bool metal = m.Species == Species.Ferrox; Struck++; StruckAt = at;
             bool bitten = b[f.HurtBy]?.Attack is Core.Combat.Attack.Chomp or Core.Combat.Attack.Quick or Core.Combat.Attack.Throw or Core.Combat.Attack.Seize; Dust(at, (bitten ? 0.4f : 0.75f) * size, way * 1.6f, (metal ? Grey * 1.4f : Tan * 0.62f)); if (!bitten) Dust(at + new Vector3(0, -0.3f * r, 0), 0.4f * size, new Vector3(-way.Z, 0.4f, way.X), Tan * 0.5f); Flash(at, (0.5f + 0.7f * k) * r, 0.09f, metal ? 1.5f : 0.7f, Pic.Star);
-            if (metal) for (int i = Many(8 + (int)(14 * k)); i > 0; i--) Sparks.Add(at, (new Vector3(N(), 0.4f + U(), N()) - way * 0.8f).Normalized() * R(3, 9) * MathF.Sqrt(r), R(0.3f, 0.8f), 0.02f * MathF.Sqrt(r), Ember, 8); else if (Ui.UiSettings.Gore) { Spray(at, -way + Vector3.Up * 0.5f, (0.35f + 0.65f * k) * r); if (k > 0.5f) Spray(at, way + Vector3.Up * 0.8f, 0.6f * r); }
+            if (metal) for (int i = Many(8 + (int)(14 * k)); i > 0; i--) Sparks.Add(at, (new Vector3(N(), 0.4f + U(), N()) - way * 0.8f).Normalized() * R(3, 9) * MathF.Sqrt(r), R(0.3f, 0.8f), 0.02f * MathF.Sqrt(r), Ember, 8); if (Ui.UiSettings.Gore) { var blood = Core.Body.Blood.Of(m.Species); Spray(at, -way + Vector3.Up * 0.5f, (0.35f + 0.65f * k) * r, blood); if (k > 0.5f) Spray(at, way + Vector3.Up * 0.8f, 0.6f * r, blood); }
             if (k > 0.3f && !m.Air && m.Depth <= 0.1f * r) Ring(new Vector3(m.X, m.Y, m.Z), 0.6f * r, (1 + 1.6f * k) * MathF.Sqrt(r), 0.2f * r, Tan, 10, 0.45f * k + 0.15f, 1 + 0.2f * MathF.Sqrt(r));
         }
     }
@@ -264,6 +271,7 @@ public partial class Fx : Node3D
                     for (int i = 0; i < 3; i++) { var way = (d + new Vector3(N(), N(), N()) * 0.012f).Normalized(); Shot(at + way * i * 7, way * 240, MathF.Max(0.02f, (l - 7 * i) / 240), 0.022f); } Sparks.Add(at + d * l, new Vector3(N(), U(), N()) * 3, 0.25f, 0.02f, Ember, 7); break;
                 }
                 case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) { Water?.Invoke(e.X, e.Z, 0.7f * e.Size, 1.3f); Plume(at, e.Size); } else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
+                case EventKind.Death: if (Ui.UiSettings.Gore && e.Actor >= 0 && e.Actor < w.Monsters.Count && e.Target >= 0 && e.Target < w.Monsters.Count && e.Target != e.Actor) Gulped(w.Monsters[e.Target], w.Monsters[e.Actor]); break;
                 case EventKind.Blast: Atomic(at, e.Size, e.Actor, w); break;
                 case EventKind.Quake: Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;
                 case EventKind.Fell: { float tall = 3.2f * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, 0.9f * MathF.Sqrt(tall / 7))); break; }   // the crown reaches the ground later
