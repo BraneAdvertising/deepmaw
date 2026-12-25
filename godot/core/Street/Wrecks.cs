@@ -89,7 +89,7 @@ public sealed partial class Crowd
         foreach (var m in w.Monsters)
         {
             if (!m.Alive || fights[m.Id] is not { } f || !f.Beam.Lit) continue; ref var b = ref f.Beam; float dx = b.ToX - b.X, dy = b.ToY - b.Y, dz = b.ToZ - b.Z, l = dx * dx + dy * dy + dz * dz + 1e-6f; int burst = 0;
-            for (int i = 0; i < Cars && burst < 3; i++)
+            for (int i = 0; i < Cars && burst < 1 /* one a step: a chain, not one bang */; i++)
             {
                 if (heat[i] < 0 && Wreck[i] == 0) heat[i] = 0; if (heat[i] < 0 || Wreck[i] == 3 || !food.Alive[CarFood[i]]) continue; float y = Cy[i] + Lift[i] + 0.7f, t = Num.Clamp01(((Cx[i] - b.X) * dx + (y - b.Y) * dy + (Cz[i] - b.Z) * dz) / l), ax = Cx[i] - b.X - dx * t, ay = y - b.Y - dy * t, az = Cz[i] - b.Z - dz * t, near = b.Width + 1.4f;
                 if (ax * ax + ay * ay + az * az > near * near || (heat[i] += dt) < 0.10f + 0.12f * Dice(i, 90)) continue;
