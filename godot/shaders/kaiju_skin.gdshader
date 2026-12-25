@@ -4,6 +4,7 @@ shader_type spatial;
 uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic; uniform sampler2D orm : hint_default_white, filter_linear_mipmap_anisotropic; uniform sampler2D light : source_color, hint_default_black, filter_linear_mipmap;
 uniform sampler2D hurt_skin : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D hurt_relief : hint_normal, filter_linear_mipmap_anisotropic; uniform sampler2D when : hint_default_black, filter_linear_mipmap;
 uniform float bump = 0.89; uniform float glow = 1.0; uniform vec3 colour : source_color = vec3(0.2, 0.9, 1.0); uniform float machine = 0.0;
+uniform vec3 blood_dark = vec3(0.2, 0.008, 0.008); uniform vec3 blood_pale = vec3(0.46, 0.05, 0.035); uniform vec3 blood_fat = vec3(0.62, 0.42, 0.30); uniform float repaint = 0.0; // core/Body/Blood.cs; the pictures of the wounds are painted red, repaint 1 gives them the colour of who is hurt
 uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
@@ -16,9 +17,11 @@ void fragment() {
 	vec3 c = texture(skin, UV).rgb, o = texture(orm, UV).rgb, n = texture(relief, UV).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
 	if (hurt > 0.0) {
 		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open) * smoothstep(0.02, 0.10, w.r); // whole hide (order 0) has no edge
-		vec3 h = texture(hurt_skin, UV).rgb; float flesh = (1.0 - machine) * open * smoothstep(0.02, 0.12, h.r - max(h.g, h.b) * 0.9);
-		h = mix(h, h * vec3(0.40, 0.17, 0.17), flesh); // raw meat is darker than the picture, and wet
-		c = mix(c * (1.0 - 0.6 * edge), h, open); n = mix(n, texture(hurt_relief, UV).rgb, open); o.g = mix(o.g, 0.34, 0.8 * flesh); o.b = mix(o.b, 0.0, flesh); e *= 1.0 - open;
+		vec3 h = texture(hurt_skin, UV).rgb; float fresh = repaint * smoothstep(0.012, 0.05, length(h - c)); /* only what the wound has changed: not the mouth and not a reddish hide */ float meat = (1.0 - machine) * open * smoothstep(0.02, 0.12, h.r - max(h.g, h.b) * 0.9);
+		float red = smoothstep(0.10, 0.35, (h.r - max(h.g, h.b)) / (h.r + 0.01)) /* the dark rims of a wound as well */, pale = smoothstep(0.12, 0.45, h.g); vec3 raw = mix(mix(blood_dark, blood_pale, smoothstep(0.03, 0.5, h.r)), blood_fat * 0.55, 0.75 * pale);
+		float wire = machine * smoothstep(0.0, 0.08, h.b - h.r); // blue wires and dark tears of the robot: soaked in oil
+		h = mix(h * mix(vec3(1.0), vec3(0.40, 0.17, 0.17), meat), raw, fresh * max((1.0 - machine) * red, wire)); // raw meat is darker than the picture, and wet
+		c = mix(c * (1.0 - 0.6 * edge), h, open); n = mix(n, texture(hurt_relief, UV).rgb, open); o.g = mix(o.g, 0.34, 0.8 * meat); o.b = mix(o.b, 0.0, meat); e *= 1.0 - open;
 		e += machine * edge * vec3(2.2, 0.5, 0.08); // torn plate still glows at its edge
 	}
 	if (charge > 0.0) { float lit = smoothstep(0.0, 0.12, charge * 1.12 - w.g); float veins = w.b * w.b * mix(0.45, 1.0, smoothstep(0.15, 0.5, dot(c, vec3(0.6)))); e = e * (1.0 + 1.8 * charge) + colour * colour * veins * lit * 1.7; }

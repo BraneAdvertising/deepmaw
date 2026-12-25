@@ -75,7 +75,7 @@ public sealed class Duelist
             case Mood.Evade: want = at + turn * (MathF.PI / 2 + 0.75f); run = 1; pace = 1; if (t > until) { if (d < 1.15f * reach && (v.Phase == Phase.Recoil || v.Missed || v.SweepT >= 0) && !v.Sweeping) Attack(w, a, true); else Ring(w, a); } break;
             case Mood.Ray:
                 pace = 0; if (!g.CanFire(a) && a.RayTime <= 0 || t > until || d < 0.85f * reach || off > 1.2f) { rayFor = w.Rng.Range(8, 13) / (0.7f + a.Style.Ray) * (m.Species == Species.Ferrox ? 0.5f : 1); Set(Mood.Watch, 0.2f); break; }
-                float err = (0.11f - 0.09f * a.Skill.Aggression) * (0.55f + 0.75f * MathF.Exp(-0.9f * a.RayTime)), q = w.Time * 1.7f + 2.1f * m.Id; c.Breath = true; c.AimYaw = at + err * MathF.Sin(q); c.AimPitch = MathF.Atan2(o.Y + 1.1f * o.R - (m.Y + 1.75f * m.R), MathF.Max(1, d - 0.95f * m.R)) + 0.6f * err * MathF.Sin(1.37f * q + 1); break;
+                float err = (0.11f - 0.09f * a.Skill.Aggression) * (0.55f + 0.75f * MathF.Exp(-0.9f * a.RayTime)), q = w.Time * 1.7f + 2.1f * m.Id; c.Breath = true; c.AimYaw = at + err * MathF.Sin(q); c.AimPitch = RayAim.Pitch(m, d, o.Y + 1.1f * o.R) + 0.6f * err * MathF.Sin(1.37f * q + 1); break;
         }
         if (turnNow && crowd > a.Style.Grit * (0.5f + a.Skill.Read) && Mood is Mood.Circle or Mood.Watch or Mood.Back or Mood.Stare) { crowd = 0; trade = w.Rng.Range(1.6f, 3.4f); Set(Mood.Trade); }   // it is not left alone: it stands its ground
         /* it waits for its turn: out of the way of the one who attacks, on the other side of the foe, and one can see that it waits */

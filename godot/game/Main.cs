@@ -36,7 +36,7 @@ public partial class Main : Node3D
     static Core.Modes.Setup Rules()
     {
         var s = Arg("mode") switch { "duel" => Core.Modes.Setup.Duel((uint)ArgF("seed", 7)), "feast" => Core.Modes.Setup.Feast((uint)ArgF("seed", 7)), "free" => Core.Modes.Setup.Free((uint)ArgF("seed", 7), (int)ArgF("rivals", 3)), _ => null }; if (s != null && ArgF("length", 0) is > 0 and var last) s.Length = last;
-        if (s != null) { s.StartR = ArgF("r", s.StartR); if (ArgF("stage", 0) is var part && part > 0) s.BeginIn((int)part); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } } return s;
+        if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } if (ArgF("stage", 0) is > 0 and var later) s.BeginIn((int)later); } return s;
     }
 
     public override void _Ready()
@@ -53,7 +53,7 @@ public partial class Main : Node3D
         if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = MathF.Max(World.Island.HeightAt(Player.X, Player.Z), -1.25f * Player.R); }
         AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality()); Lap.Load("stage, rest");
         AddChild(sea = new SeaView(World.Island, World.Sea)); Lap.Load("sea"); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); Lap.Load("under water, spray, reef"); AddChild(drift = new Drift(World)); stage.Splash.Sea = sea; if (Arg("nolife") == null) AddChild(life = new SeaLifeView(World, stage.Splash)); Lap.Load("splashes, sea life"); AddChild(wrecks = new WreckView(World)); AddChild(glow = new GlowView(World.Island)); AddChild(prints = new PrintsView(World));
-        AddChild(isles = new IslesView(World)); Lap.Load("isles"); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.OfHome.Add(wrecks); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; stage.Far(isles);
+        AddChild(isles = new IslesView(World)); Lap.Load("isles"); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.OfHome.Add(wrecks); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown; stage.Far(isles); if (Setup.Rules is { StartStage: 5 }) isles.NoEarth(Player);
         AddChild(hero = new KaijuView(Player)); Lap.Load("hero"); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
         if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
         Lap.Load("other monsters");
@@ -66,7 +66,7 @@ public partial class Main : Node3D
         if (Arg("company") != null) AddChild(new FightStage(this));   // pictures of fights, tools/dev/fgame.sh
         if (Arg("battle") != null) { Battle.Lead(this); camera.Yaw = 0.2f; while (World.Time < Battle.Before) { Breathe(); World.Step(); stage.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); } }
         if (World.Match != null && !Shooting && !bot) Enter();
-        if (Arg("reel") is string film) reel = new Reel(this, film); else if (shot == null && Arg("walkshots") == null && Arg("company") == null) Warm(layer);
+        if (Arg("reel") is string film) reel = new Reel(this, film); else if (shot == null && Arg("strip") == null /* its pictures were of the tour */ && Arg("walkshots") == null && Arg("company") == null) Warm(layer);
         Safety.Break("match"); Stands = true; playFor = ArgF("playfor", -1);   // a plain start, as a player has it, for so many seconds of the match
         if (Arg("walkshots") is string round) AddChild(new WalkShots(this, round)); if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
         GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}, {Log.Memory()}");
@@ -101,6 +101,7 @@ public partial class Main : Node3D
     public void Enter()
     {
         void Tread(Monster m, Vector3 at) { tread.Clear(); tread.Add(new(EventKind.Step, at.X, at.Y, at.Z, m.R, m.Id, -1)); stage.Apply(tread); prints.Apply(tread); camera.Apply(tread); sound?.Apply(tread); }
+        if (World.Isles?.Skies is { Out: true }) return; /* nobody comes ashore in space */
         camera.Yaw = Player.Yaw + 0.26f; /* it ends with the town beside the hero, not behind its back */ hero.Enter(World); hero.Trod = Tread; hero.Cried = m => sound?.Greets(m); foreach (var (m, v) in others) { v.Enter(World); v.Trod = Tread; v.Cried = q => sound?.Greets(q); }
     }
     double closing; bool closed;
@@ -125,7 +126,7 @@ public partial class Main : Node3D
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         Lap.Mark("rules"); if (World.Isles?.Skies is { } sky) { if (sky.Out) Ball.Top = new Vector2(sky.TopX, sky.TopZ); stage.Look.High(isles.Skies.ToSun, Num.Smooth(2e5f, 1.5e6f, Player.R)); sea.Visible = !isles.Gone && !FarSea.Over; } stage.Apply(World.Events); Lap.Mark("stage events"); isles.Apply(World.Events); isles.Follow((float)delta); Lap.Mark("isles"); sound?.Apply(World.Events); Lap.Mark("sound events"); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); wrecks.Apply(World.Events, drift); prints.Apply(World.Events); Lap.Mark("sea events"); camera.Apply(World.Events); World.Events.Clear(); Lap.Mark("other events");
-        foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) { v.Draw(clock.Blend, (float)delta); v.Position = v.Position.Lerp(Ball.Of(v.Position), 1 - Num.Smooth(3e5f, 1.2e6f, m.R)); /* one as large as the Earth stands beside it */ } }
+        foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) { v.Draw(clock.Blend, (float)delta); } }
         if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); if (sound != null) { sound.Comes(hero.Coming); foreach (var (_, v) in others) sound.Comes(v.Coming); } if (isles.Skies?.End is { } end) { end.Follow(World.Match?.Finale, camera); if (World.Match?.Finale != null) hero.Visible = end.Body; } Lap.Mark("monsters"); camera.Ahead = closed ? Num.Damp(camera.Ahead, 1, 1.7f, (float)delta) : hero.Ahead; hero.Visible = Player.Alive && (World.Match?.Finale == null || isles.Skies?.End is not { Body: false }) /* in the star nothing of it is seen */; if (closed && camera.Who != Player) camera.Yaw += Num.AngDiff(camera.Yaw, camera.Who.Yaw) * (1 - MathF.Exp(-2.5f * (float)delta)); camera.Follow(clock.Blend, real); Lap.Mark("camera"); if (Arg("close") != null && Nearest() is { } near) { float c = ArgF("close", 12), q = near.Yaw + 0.7f; var o = new Vector3(near.X, near.Y + 1.5f, near.Z); camera.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); } sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); Lap.Mark("sea"); stage.Draw(clock.Blend, camera, Player, (float)delta); Lap.Mark("stage"); Waters((float)delta); Lap.Mark("under water, reef, drift");  Lap.Mark("effects");
         if (hud.IsVisibleInTree()) hud.Text = $"{Ui.UiSettings.Tall(Player.R)} tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls"; Lap.Mark("text");
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }

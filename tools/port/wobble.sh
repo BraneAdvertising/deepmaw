@@ -1,0 +1,4 @@
+#!/bin/bash
+# Does the world stand still while a giant walks? bash tools/port/wobble.sh [R ...]   (without a number: from the town to space). Numbers only, nothing is drawn; about half a minute for each size. PASS or FAIL for each.
+. ~/.dmport/env.sh; cd "$(dirname "$0")/../.."; O=tools/dev/out/wobble; mkdir -p $O; S="$*"; [ -n "$S" ] || S="8 60 300 2000 6000 19000 60000 300000 1000000"; bad=0
+for r in $S; do timeout ${T:-400} "$GODOT" --headless --path godot --audio-driver Dummy --fixed-fps ${FPS:-60} res://demo/wobble.tscn -- --r=$r --walk=${WALK:-1.2} --yaw=1.2 --quality=high --nosound $A --dump=$PWD/$O/$r.tsv > $O/$r.log 2>&1; grep -E "^(WALK|WOBBLE|PART|RESULT)|SCRIPT ERROR|Exception" $O/$r.log; grep -q "^RESULT PASS" $O/$r.log || { bad=1; grep -q "^RESULT" $O/$r.log || echo "FAIL R $r: no result, see $O/$r.log"; }; done; exit $bad

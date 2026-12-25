@@ -29,7 +29,8 @@ public partial class OnlineGame : Node3D
     /// <summary>How the player of this PC is called, "" = by number; and its monster. In the lobby it changes at once, at the end for the next match.</summary>
     /// <summary>guest: knocking, nobody has answered yet</summary>
     public bool Knocking => _g is { State: GuestState.Connecting } && !_left && Round == 0;
-    public string MyName = ""; public int Kind => _species; public void Choose(int species) { if (!Has(species) || _sim?.Story != null || _sim?.Foot != null) return; _species = species; Card(); }
+    /// <summary>GuestSession.Home</summary>
+    public uint Home; public string MyName = ""; public int Kind => _species; public void Choose(int species) { if (!Has(species) || _sim?.Story != null || _sim?.Foot != null) return; _species = species; Card(); }
     private void Card() { if (_h != null) _h.Card(_species, MyName); else _g?.Card(_species, MyName); }
     /// <summary>what a guest reads when nothing comes back</summary>
     public const string Silence = "Nobody answers at that address. Three things to check with your friend: the match is still open; Windows on your friend's computer lets the game through its firewall; and if you are not in the same house, your friend has pressed \"Friend elsewhere\" in the lobby and sent you the address from there.";
@@ -119,7 +120,7 @@ public partial class OnlineGame : Node3D
     /// <summary>guest: a session, for the first match and for every other; the world is built when the host has said which</summary>
     private void Enter()
     {
-        var sim = new Later(); var g = _g = new GuestSession(_t!, sim, _species, _token) { Busy = DisplayServer.GetName() != "headless" }; Card();
+        var sim = new Later(); var g = _g = new GuestSession(_t!, sim, _species, _token) { Home = Home, Busy = DisplayServer.GetName() != "headless" }; Card();
         g.Welcomed = () => { if (g.Match.Length >= 4) _seed = BitConverter.ToUInt32(g.Match); Party = g.Match.Length > 8 ? PartySetup.Read(g.Match.AsSpan(8)) : null; Build(); if (_stall > 0) System.Threading.Thread.Sleep(_stall * 1000); if (g.Match.Length < 8 || BitConverter.ToUInt32(g.Match, 4) != WorldSim.ListOf(_w) || _breakList) { g.Bye(); _left = true; _msg.Text = "This PC built a different island than your friend's. Both need the same version of the game."; GD.Print("DIFFERENT ISLAND"); return; } _sim = new WorldSim(_w, false, null, Party) { Own = g.Actor }; if (_stroll) _sim.Compared = t => { if (t % 30 == 0) _towns[t] = _sim.TownHash(); }; sim.Real = _sim; if (Party != null) _players = Party.Players; Say(""); };
     }
     private void Build()
@@ -181,7 +182,7 @@ public partial class OnlineGame : Node3D
         if (_cam == null && Me >= 0 && Me < _w.Monsters.Count) { Watched = _w.Monsters[Me]; _place.AddChild(_cam = new ChaseCamera(Watched) { Ground = _w.Island, Houses = _w.Town, Scene = _w }); _place.AddChild(_ctl = new Controls(_cam)); _place.AddChild(_sound = new Sounds.SoundView(_w, Watched) { Sky = _stage.Look, Birds = _stage.Pets, Swimmers = _life, Army = _sim.Army, Sharks = _sim.Hunters }); if (!_cold && DisplayServer.GetName() != "headless") Warm(); }
         List<SimEvent> E = _w.Events; _stage.Apply(E); _isles?.Apply(E); if (_warming) { E.Clear(); return; }
         _drift?.Apply(E, _corals); _life?.Apply(E, _drift); /* effects and army: the stage */ _cam?.Apply(E); _sound?.Apply(E); foreach (SimEvent e in E) if (e.Kind == EventKind.Wreck) _wrecks++; else if (e.Kind == EventKind.Siren) _sirens++; else if (e.Kind == EventKind.Fin) _fins++; E.Clear(); _isles?.Follow(dt); Watch(); if (_sim.Hunters != null) foreach (var h in _sim.Hunters.All) if (h.Live) { _hunted++; break; }
-        foreach (var (i, v) in _bodies) { Monster m = _w.Monsters[i]; v.Fighter = _sim.Brawl[i]; v.Visible = m.Alive; if (m.Alive) { v.Draw(blend, dt); v.Position = Ball.Of(v.Position); } Label3D l = _names[i]; if (_sim.NameOf(i) is { Length: > 0 } called && l.Text != called) l.Text = called; l.Visible = m.Alive && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } if (Watched is not { } own || _cam == null) return; _cam.Follow(blend, dt);
+        foreach (var (i, v) in _bodies) { Monster m = _w.Monsters[i]; v.Fighter = _sim.Brawl[i]; v.Visible = m.Alive; if (m.Alive) { v.Draw(blend, dt); } Label3D l = _names[i]; if (_sim.NameOf(i) is { Length: > 0 } called && l.Text != called) l.Text = called; l.Visible = m.Alive && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } if (Watched is not { } own || _cam == null) return; _cam.Follow(blend, dt);
         Vector3 eye = _cam.GlobalPosition; float level = _w.Sea.Height(eye.X, eye.Z, _w.Time); _sea?.Body(own, _w.Monsters, dt); _sea?.Follow(eye, _w.Time); _stage.Draw(blend, _cam, own, dt); Waters(dt, eye, level, own.R, blend);
         if (Me >= 0 && Me < _w.Monsters.Count) { int n = 0; foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; _text.Text = $"{Ui.UiSettings.Length(Growth.ModelHeight * _w.Monsters[Me].R)} tall    {n} of {_players} players" + (_g != null ? $"    {_g.ViewLag * 1000 / 60} ms" : ""); }
     }

@@ -19,6 +19,17 @@ public sealed partial class Mind
     void Weigh() { if (g.Elapsed < looked) return; looked = g.Elapsed + 5; had[looks++ % had.Length] = M.Mass + M.Stomach; }
     void Stay() { bound = abroad = -1; food.HomeX = food.HomeZ = 0; looks = 0; }
 
+    /// <summary>Beaten at home it swims to another island, away from who beat it, eats there and grows; there the player meets it again.</summary>
+    bool Exile(World w, Isles sea)
+    {
+        var h = g.Hero; float best = 0; int to = -1; for (int i = 0; i < sea.All.Count; i++)
+        {
+            var o = sea.All[i]; if (!sea.There(o.Food)) continue; bool taken = false; foreach (var q in g.Minds) taken |= q != this && q.M.Alive && q.Away == i; if (taken) continue;
+            float mx = o.X - M.X, mz = o.Z - M.Z, hx = o.X - h.X, hz = o.Z - h.Z, d = MathF.Sqrt(mx * mx + mz * mz), e = MathF.Sqrt(hx * hx + hz * hz); if (e < 0.9f * d || e < 900) continue; float v = MathF.Sqrt(o.R0) * (o.Plan != null ? 2 : 1) / (d + 600); if (v > best) { best = v; to = i; }
+        }
+        if (to < 0) { outcast = false; return false; } bound = to; x = sea.All[to].X; z = sea.All[to].Z; Voyages++; Become(Wish.Travel); return true;
+    }
+
     /// <summary>True: it is on its way, and nothing else is to be decided.</summary>
     bool Voyage(World w)
     {
@@ -27,13 +38,13 @@ public sealed partial class Mind
         if (abroad >= 0) { if (Grown() < Leaves || M.R > 45) Stay(); return false; }
         if (bound < 0)
         {
-            if (g.Elapsed < NotBefore || M.R < FromR || M.R > ToR) return false; foreach (var q in g.Minds) if (q != this && q.M.Alive && q.Away >= 0) return false;
+            if (outcast) return Exile(w, sea); if (g.Elapsed < NotBefore || M.R < FromR || M.R > ToR) return false; foreach (var q in g.Minds) if (q != this && q.M.Alive && q.Away >= 0) return false;
             float grown = Grown(); if (!(grown < (g.Minds.IndexOf(this) == g.Setup.Seed % g.Minds.Count ? Restless : Settled))) return false;
             float best = 9000; for (int i = 0; i < sea.All.Count; i++) { var o = sea.All[i]; if (o.Plan == null || !sea.There(o.Food)) continue; float dx = o.X - M.X, dz = o.Z - M.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < best) { best = d; bound = i; } }
             if (bound < 0) return false; Voyages++;
         }
-        var to = sea.All[bound]; x = to.X; z = to.Z; if (to.Plan.Port) { x += to.Plan.RoadX0; z += to.Plan.RoadZ0; }   // it comes up the road from the harbour
-        if ((x - M.X) * (x - M.X) + (z - M.Z) * (z - M.Z) < (3 * M.R + 30) * (3 * M.R + 30)) { abroad = bound; bound = -1; looks = 0; Landings++; food.HomeX = x; food.HomeZ = z; Become(Wish.Eat); return false; }
+        var to = sea.All[bound]; x = to.X; z = to.Z; if (to.Plan is { Port: true }) { x += to.Plan.RoadX0; z += to.Plan.RoadZ0; }   // it comes up the road from the harbour
+        if ((x - M.X) * (x - M.X) + (z - M.Z) * (z - M.Z) < (3 * M.R + 30) * (3 * M.R + 30)) { abroad = bound; bound = -1; looks = 0; outcast = false; Landings++; food.HomeX = x; food.HomeZ = z; Become(Wish.Eat); return false; }
         Become(Wish.Travel); return true;
     }
 }
