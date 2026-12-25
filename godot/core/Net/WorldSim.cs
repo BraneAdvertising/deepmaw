@@ -79,7 +79,7 @@ public sealed partial class WorldSim : INetSim
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
         foreach (Monster m in World.Monsters) { float dx = m.X - f.X[e.A], dz = m.Z - f.Z[e.A], d = (dx * dx + dz * dz) / (m.R * m.R); if (m.Alive && d < best) { best = d; by = m.Id; } }   // the picture and the sound want to know who; not worth sending
-        f.Remove(e.A); if (best > 64 && DroveOff(e.A) || best > 9 && Core.Bites.Is(f.Kind[e.A]) /* bitten off long ago, told to somebody who has just come: no lump flies to anybody */) return; if (by >= 0 && f.Size[e.A] >= Growth.EatMin * World.Monsters[by].R) World.Monsters[by].Noted(World, e.A); World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
+        f.Remove(e.A); if (best > 64 && DroveOff(e.A) || best > 9 && Core.Bites.Is(f.Kind[e.A]) /* bitten off long ago, told to somebody who has just come: no lump flies to anybody */) return; if (by >= 0 && f.Fit(e.A) >= Growth.EatMin * World.Monsters[by].R) World.Monsters[by].Noted(World, e.A); World.Emit(by >= 0 && f.Fit(e.A) < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
     }
     public void PredictOwn(ref ActorState s, in PlayerInput input, int tick)
     {

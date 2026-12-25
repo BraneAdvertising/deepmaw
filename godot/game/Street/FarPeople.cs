@@ -41,7 +41,7 @@ public partial class FarPeople : Node3D
         p.There = true; p.Isle = i; p.Block = k; p.X = x; p.Z = z; p.Y = w.Island.HeightAt(x, z); p.Yaw = alongX ? MathF.PI / 2 * (dice.Chance(0.5f) ? 1 : -1) : dice.Chance(0.5f) ? 0 : MathF.PI; p.Does = Deed.Walk; p.For = dice.Range(0, 5); p.Wait = 0;
     }
     /// <summary>like: things of the first town of the same kind; the number of one of them tells picture and sound what it was.</summary>
-    void Tell(float x, float y, float z, float size, Monster by, int[] like) { if (like is { Length: > 0 } && Told.Count < 64) Told.Add(new SimEvent(by.R * Growth.EatMin > size ? EventKind.Crush : EventKind.Eat, x, y, z, size, by.Id, like[0])); }
+    void Tell(float x, float y, float z, float size, Monster by, int[] like) { if (like is { Length: > 0 } && Told.Count < 64) Told.Add(new SimEvent(by.R * Growth.EatMin > Food.Fit((FoodKind)w.Food.Kind[like[0]], size) /* the measure of core/Monster */ ? EventKind.Crush : EventKind.Eat, x, y, z, size, by.Id, like[0])); }
     /// <summary>Of so many streets taken by lot the one nearest to the camera: most life is where one looks.</summary>
     internal static (int Isle, int Street) Nearest(World w, List<(int Isle, int Street)> l, Rng dice, Vector3 eye, int of)
     {

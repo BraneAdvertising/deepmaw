@@ -75,7 +75,7 @@ static class BodyChecks
     static void Web(string root)
     {
         if (!File.Exists($"{root}/assets/kaiju/deepmaw_f0.glb")) return;
-        foreach (var (r, speed, rate, fly, sink) in new[] { (0.4f, 8.6f, 2.39f, 0.4f, 0.16f), (1.5f, 5.1f, 1.99f, 0.22f, 0.16f), (4, 2.85f, 1.2f, 0.18f, 0.17f), (12, 1.65f, 1.06f, 0, 0.16f), (50, 1.24f, 0.9f, 0, 0.16f), (300, 1.75f, 1.05f, 0, 0.17f) })
+        foreach (var (r, speed, rate, fly, sink) in new[] { (0.4f, 8.6f, 3.3f /* counted by its soles at R 0.3 and 0.6: 3.6 and 2.8 (docs/WEB_MEASURES.md). 2.39 before, from gait.js, whose body hung 0.5 R in the air at this size: there the clock runs without the feet */, 0.5f, 0.16f), (1.5f, 5.1f, 1.99f, 0.33f, 0.16f), (4, 2.85f, 1.2f, 0.3f, 0.17f), (12, 1.65f, 1.06f, 0, 0.16f), (50, 1.24f, 0.9f, 0, 0.16f), (300, 1.75f, 1.05f, 0, 0.17f) })
         {
             var sp = Species.Deepmaw; var rig = Load($"{root}/assets/kaiju/deepmaw_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane(); g.H = (_, _) => Island.Plate;
             int steps = 0, air = 0, n = 0, twice = 0, last = -1; float way = 0, lo = 9, hi = 0;

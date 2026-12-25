@@ -94,7 +94,7 @@ public sealed partial class Monster
         float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
         Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); { float drag = Air ? 0.5f : 3.5f / Growth.Inertia(R); /* in the air nothing brakes it */ KnockX = Num.Damp(KnockX, 0, drag, dt); KnockZ = Num.Damp(KnockZ, 0, drag, dt); }
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
-        if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); turning = Num.Damp(turning, Math.Clamp(hd * 3.4f, -turnMax, turnMax), 8, dt); t = Num.Lerp(t, turning, guard ? 0 : Heavy);   // a heavy body gathers way into a turn (web: turnW)
+        if (want || guard) { float quick = guard ? 0 : 1 - Num.Smooth(0, 0.2f, Heavy), most = MathF.Max(turnMax, 24 * TurnK * quick), t = Math.Clamp(hd * 5, -turnMax, turnMax); /* a small one is round in 0.42 s (web: 0.38, docs/WEB_MEASURES.md; 0.62 before); it gathers way for a moment, or head and tail would jerk */ turning = Num.Damp(turning, Math.Clamp(hd * Num.Lerp(3.4f, 4.8f, quick), -most, most), Num.Lerp(8, 15, quick), dt); t = Num.Lerp(t, turning, guard ? 0 : MathF.Max(Heavy, quick));   // a heavy body gathers way into a turn (web: turnW)
             Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
         else { TurnNow = Num.Damp(TurnNow, 0, 6, dt); turning = 0; }
 
@@ -200,7 +200,7 @@ public sealed partial class Monster
     public const float StepsMost = 2.39f, StepsHeavy = 1.05f;   // small, and heavy: 7.5 and 3.3 radians a second
     /// <summary>Metres covered by one full stride (two steps).
     /// The web version's (js/monster.js a.stride, js/kaijuAnim.js "cadence"), which the owner calls perfect: 2.4 steps a second at R 1, 2.0 at R 1.5, 1.2 at R 4, 1.1 at R 12, 0.8 at R 50. At half its pace the steps are shorter.</summary>
-    public float StrideLength => MathF.Max(Num.Tau * (Num.Lerp(1.5f, 0.44f, Heavy) + 0.2f / MathF.Max(1.1f, R)) / (2 - Heavy) * R, 2 * Speed / (Num.Lerp(StepsMost, StepsHeavy, Heavy) * (In.Run ? 1.25f : 1))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
+    public float StrideLength => MathF.Min((In.Run ? 6.6f : 5.3f) * R /* a quick little one steps more often, not farther (web: lock in js/kaijuAnim.js): at R 0.3 3.6 steps a second instead of 2.4 */, MathF.Max(Num.Tau * (Num.Lerp(1.5f, 0.44f, Heavy) + 0.2f / MathF.Max(1.1f, R)) / (2 - Heavy) * R, 2 * Speed / (Num.Lerp(StepsMost, StepsHeavy, Heavy) * (In.Run ? 1.25f : 1)))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     /// <summary>How hard it comes down, 0..2. A giant's speeds are all large, so for him the height he fell counts, in his own size: a leap is 2, a step down the shelf or off a swallowed island next to nothing.</summary>
     float Hard { get { float fell = Vy * Vy / (2 * Growth.Gravity(R) * R); return MathF.Min(2, Num.Lerp(-Vy / 10, 2.3f * fell * fell, Num.Smooth(6, 40, R))); } }
@@ -257,7 +257,7 @@ public sealed partial class Monster
             if (!whole && !(fit <= Food.Bites * MaxFood && (Biting > 0 || w.Food.Soft(e) || Gnaws && w.Food.Vehicle(e))) || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
             if (!Takes(w.Food.X[e], w.Food.Z[e], size, 1, whole ? w.Food.Kind[e] == (byte)FoodKind.Debris : Biting <= 0)) continue;   // what goes down in bites has to be before the jaws, unless the player bites
             if (!whole) { if (rest >= 0) continue; float ex = w.Food.X[e] - mx, ez = w.Food.Z[e] - mz, d = ex * ex + ez * ez; if (d < most) { most = d; chew = e; } continue; }
-            bool crumb = size < Growth.EatMin * R; float left = w.Food.Left[e];
+            bool crumb = fit < Growth.EatMin * R /* by the web's measure, like all that is eaten: by Size, half of it, people were trodden flat from R 11 on instead of R 28 */; float left = w.Food.Left[e];
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
             if (!crumb) { Gain(left * w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Noted(w, e); Powers.Ate((FoodKind)w.Food.Kind[e]); }
             w.Food.Remove(e);

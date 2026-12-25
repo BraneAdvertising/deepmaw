@@ -35,3 +35,5 @@ trolley	0.9	1.15	0.8	1.25	12	35	free	own knowledge; a search found nothing
 vending machine	1.7	2.0	0.53	1.05	165	400	free	1.83 to 1.89 m, 0.53 to 1.04 m wide, 168 to 368 kg: https://dimensions.com/element/snack-vending-machine-medium https://www.webstaurantstore.com/vend-mach-combo-all-cold-no-pymt-41x38x72/40BCC.html
 oak	3	35	2	30	100	60000	fixed	own knowledge
 birch	3	28	1.2	14	30	8000	fixed	own knowledge
+cafe set	0.7	2.8	1.4	3.2	20	140	free	own knowledge: a table, two chairs, a parasol at times
+bicycle rack	0.7	1.2	1	4	10	150	fixed	own knowledge
