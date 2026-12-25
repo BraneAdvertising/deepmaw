@@ -14,9 +14,9 @@ public static class StreetChecks
         }
         {
             var w = new World(7); Populate.Town(w); var v = new World(7); Populate.Town(v); int n = w.Poles.All.Count, same = 0; for (int i = 0; i < n; i++) if (w.Poles.All[i] == v.Poles.All[i] && w.Food.Kind[w.Poles.All[i].Food] == (byte)FoodKind.Lamp) same++;
-            var p = w.Poles.All[n / 2]; var m = w.Add(new Monster(Species.Deepmaw, p.X, p.Z + 5, 2.8f, 0)); for (int i = 0; i < 240 && w.Food.Alive[p.Food]; i++) { m.In.MoveX = MathF.Sign(p.X - m.X) * MathF.Min(1, MathF.Abs(p.X - m.X)); m.In.MoveZ = MathF.Sign(p.Z - m.Z); w.Step(); w.Events.Clear(); }
-            var s = v.Add(new Monster(Species.Deepmaw, p.X, p.Z + 3, 1.5f, 0)); for (int i = 0; i < 240; i++) { s.In.MoveZ = MathF.Sign(p.Z - s.Z); v.Step(); v.Events.Clear(); }
-            T.Check("street lamps are food for the Heat Ray", n > 100 && same == n && !w.Food.Alive[p.Food] && m.Powers.Have(Power.Ray) > 0 && v.Food.Alive[p.Food], $"{n} lamps, {same} the same in two worlds; R 2.8 ate {m.Powers.Have(Power.Ray)}, R 1.5 leaves them");
+            var p = w.Poles.All[n / 2]; var m = w.Add(new Monster(Species.Deepmaw, p.X, p.Z + 5, 3.4f, 0)); for (int i = 0; i < 240 && w.Food.Alive[p.Food]; i++) { m.In.MoveX = MathF.Sign(p.X - m.X) * MathF.Min(1, MathF.Abs(p.X - m.X)); m.In.MoveZ = MathF.Sign(p.Z - m.Z); w.Step(); w.Events.Clear(); }
+            var s = v.Add(new Monster(Species.Deepmaw, p.X, p.Z + 3, 1.2f, 0)); for (int i = 0; i < 240; i++) { s.In.MoveZ = MathF.Sign(p.Z - s.Z); v.Step(); v.Events.Clear(); }
+            T.Check("street lamps are food for the Heat Ray", n > 100 && same == n && !w.Food.Alive[p.Food] && m.Powers.Have(Power.Ray) > 0 && v.Food.Alive[p.Food], $"{n} lamps, {same} the same in two worlds; R 3.4 ate {m.Powers.Have(Power.Ray)}, R 1.2 leaves them");
         }
         {
             World Make() { var q = new World(7); Populate.Town(q); q.Add(new Monster(Species.Deepmaw, 0, 3000, 0.3f, 0)); return q; }

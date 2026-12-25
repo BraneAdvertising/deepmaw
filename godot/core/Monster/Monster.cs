@@ -43,6 +43,8 @@ public sealed partial class Monster
     public Monster(Species s, float x, float z, float r, float yaw = 0)
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }
 
+    /// <summary>A computer's monster bites cars apart until they have earned it the dash; for good, it would outgrow every player (duels in godot/test/modes).</summary>
+    public bool Gnaws => !IsPlayer && Powers.Level(Power.Dash) == 0;
     public float MaxFood => Growth.EatMax * R;
     /// <summary>The largest thing it ate in the last moment, for the picture: what, where it stood. Meals counts them.</summary>
     public struct Meal { public int Food; public byte Kind; public float X, Y, Z, Yaw, Size, Time; } public Meal Ate; public int Meals;
@@ -192,9 +194,9 @@ public sealed partial class Monster
         int n = w.Food.Near(mx, mz, reach * 0.6f, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
-            int e = near[k]; float size = w.Food.Size[e], fit = w.Food.Fit(e); if (fit > MaxFood && !(fit <= Food.Bites * MaxFood && (Biting > 0 || w.Food.Soft(e))) || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
+            int e = near[k]; float size = w.Food.Size[e], fit = w.Food.Fit(e); if (fit > MaxFood && !(fit <= Food.Bites * MaxFood && (Biting > 0 || w.Food.Soft(e) || Gnaws && w.Food.Vehicle(e))) || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
             if (fit > MaxFood) { if (rest >= 0) continue; float ex = w.Food.X[e] - mx, ez = w.Food.Z[e] - mz, d = ex * ex + ez * ez; if (d < most) { most = d; chew = e; } continue; }
-            bool crumb = fit < Growth.EatMin * R; float left = w.Food.Left[e];
+            bool crumb = size < Growth.EatMin * R; float left = w.Food.Left[e];
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
             if (!crumb) { Gain(left * w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Noted(w, e); Powers.Ate((FoodKind)w.Food.Kind[e]); }
             w.Food.Remove(e);

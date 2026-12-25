@@ -38,6 +38,9 @@ public sealed class Food
     public bool Soft(int i) => (FoodKind)Kind[i] == FoodKind.Person || Felled[i];
     /// <summary>What a mouth must be to make a meal of it, at once or in a few bites: for whoever looks for food.</summary>
     public float Want(int i) => Soft(i) ? Fit(i) / 1.9f : Fit(i);
+    public bool Vehicle(int i) => (FoodKind)Kind[i] is FoodKind.Car or FoodKind.Truck or FoodKind.Police;
+    /// <summary>The same for a computer's monster, which bites cars apart without a key.</summary>
+    public float Snatch(int i, bool gnaws) => gnaws && Vehicle(i) ? Fit(i) / 1.9f : Want(i);
     /// <summary>Which tree it is, for the picture only: 0 as the dice and the height fall, 1 fir, 2 oak, 3 birch, 4 bush. Whoever lays out a street sets it right after Add.</summary>
     public byte[] Form = new byte[1024];
     /// <summary>It is still there, but nobody finds it: a person inside a house.</summary>

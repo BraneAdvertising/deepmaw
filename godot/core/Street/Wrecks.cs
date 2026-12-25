@@ -70,6 +70,7 @@ public sealed partial class Crowd
         for (int k = w.Fresh; k < w.Events.Count; k++)
         {
             var e = w.Events[k]; int car = Cars > 0 ? e.Target - CarFood[0] : -1; if (e.Kind == EventKind.Crush && car >= 0 && car < Cars && Wreck[car] != 3) { Wreck[car] = 3; Pitch[car] = Roll[car] = Lift[car] = 0; lies[car] = 0; continue; }   // trodden flat, but it stays to be seen
+            if (e.Kind == EventKind.Nibble && car >= 0 && car < Cars) { Dent[car] = (byte)Math.Min(3, Dent[car] + 1); DentAt[car] = Dice(car, Dent[car] + 90) * 2 - 1; Cv[car] = 0; continue; }
             var (reach, power) = e.Kind switch { EventKind.Sweep => (2.6f, 7.5f), EventKind.Land => (1.9f, 4.5f), EventKind.Quake => (1, 7), EventKind.Boom or EventKind.Impact or EventKind.Blast => (1.7f, 9), EventKind.Blow => (1.3f, 3), _ => (0f, 0f) }; if (reach == 0 || e.Size < 0.8f) continue; Burst(e.X, e.Z, reach * e.Size, power * MathF.Pow(MathF.Min(e.Size, 30), 0.4f));
         }
         foreach (var m in w.Monsters)

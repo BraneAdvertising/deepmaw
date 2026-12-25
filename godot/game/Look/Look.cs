@@ -72,7 +72,7 @@ public partial class Look : Node3D
         if (lamps != null) lamps.Lights = l.Lights;
     }
     /// <summary>Street lamps: (foot of the pole, where the head points).</summary>
-    public void Light(System.Collections.Generic.List<(Vector3, float)> places, System.Func<int, bool> stands = null) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Stands = stands, Lights = Level.Lights }); }
+    public void Light(System.Collections.Generic.List<(Vector3, float)> places, System.Func<int, bool> stands = null, System.Func<int, float> lies = null) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Stands = stands, Lies = lies, Lights = Level.Lights }); }
     /// <summary>Pipelines the renderer has compiled so far.</summary>
     public static long Compiled() { long n = 0; foreach (var i in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += (long)RenderingServer.GetRenderingInfo(i); return n; }
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>
