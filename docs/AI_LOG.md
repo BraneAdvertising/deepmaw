@@ -6880,3 +6880,10 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **Results on the merge with h33/join9 e5f0a672:** godot/test 736 passed 0 failed; DEEPMAW.csproj builds; test/fight one FAIL, "company" 51 % (modes lane); **same 2 FAIL**, the two matches beside houses, by the new poses: two runs agree (2440ae5faec9c6ff, f9b42e37d415d087), as many houses hit as stored (41, 42); sums left to the lead. net_test: over 10 minutes, cut off, running again when this was written.
 - **Known:** a bite at SKRITCH from behind never comes in the test scene because DEEPMAW starts on top of its back there (its body reaches 2 R behind its point): the scene, not the bite.
 - **Pictures:** docs/art/port/fight_hits_others.jpg, docs/art/port/fight_falls_others.jpg.
+## 2026-12-25, sea lane (h33/sea), part 1: water runs off a big body and no longer hangs over it in rags
+
+- **Goal (from the lead, seen in version 9):** coming out of the sea at R 20 and 100 white rags hung over back and tail.
+- **Causes, all three seen in the film before:** cards strewn round the hip (`Fx/FxWet.cs`) and more of them from `Sea/LipSpray.Shed`, falling with 9.8 m/s2 beside a giant for whom everything else falls faster; the run-off began up to three times one after the other, so it still fell 9 s later in the town; broad white bands on the skin (`shaders/kaiju_wet.gdshaderinc`).
+- **Now:** drops and a few thin sheets part from places of the skin as it stands in this pose (`Mover.Skin`, a reader only), keep the body's way and fall with 0.6 of the giant's gravity; they are the lit drops of the surf's spray (`LipSpray.Fall`), not thinned before the hero. The time starts anew with each third of the body that comes out and ends 1.7 to 2.3 s after the last. On the skin many thin clear runlets. The web (js/water_fx.js) does the same thing: small drops and sheets, the giant's gravity, 1.2 to 1.8 s.
+- **Picture:** `docs/art/port/sea_runoff.jpg`: R 20 before and after, R 100 before and after (the after rows are cut closer).
+- **Not verified:** the ape's fur, rat and robot; at night; Low; online guests; frame time; `programs.sh`; a real graphics card.
