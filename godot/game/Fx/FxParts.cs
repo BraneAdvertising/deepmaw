@@ -102,12 +102,12 @@ public partial class Fx
     /// <summary>A thing builds itself before one's eyes in 0.4 s: its parts swirl up out of the ground and shoot into their places, in the order in which it holds together; then the whole settles. Call it in the picture in which the node is added. Its mesh must know its parts (CUSTOM2.r), as those of Shown do.</summary>
     public void Build(MeshInstance3D node, Making.Thing t, float seconds = 0.4f)
     {
-        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; foreach (var d in shines) if (!d.Visible) { r.Light = d; d.Visible = true; d.EmissionEnergy = 0; break; } rising.Add(r); Pose(r);
+        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; foreach (var d in shines) if (!d.Visible) { r.Light = d; d.Visible = true; d.EmissionEnergy = 0; break; } rising.Add(r); Pose(r); if (Noised != null) { Part most = t.Parts[0]; foreach (var p in t.Parts) if (p.Weight > most.Weight) most = p; Noised(Noise.Made, most.Stuff, node.GlobalTransform * Of(t.Balance), t.Size.Length * node.GlobalBasis.Scale.X, 0.5f); }
     }
     void Pose(Rising r)
     {
         var g = r.Grow; int n = Math.Min(Moved.Most, g.Thing.Parts.Count); float low = g.Thing.Low.Y, high = g.Settles(r.T), wide = 1 / MathF.Sqrt(high); var whole = new Transform3D(Basis.FromScale(new Vector3(wide, high, wide)), new Vector3(0, low * (1 - high), 0));
-        for (int i = 0; i < n; i++) { var (s, turn, h, v) = g.Now(i, r.T); var b = new Basis(Vector3.Up, turn).Scaled(Vector3.One * s); var o = new Transform3D(b, Of(h) - b * Of(h) + Of(v)); Moved.Put(r.Parts.Rows, i, high == 1 ? o : whole * o); } r.Parts.Show(); if (Noised != null) { Part most = t.Parts[0]; foreach (var p in t.Parts) if (p.Weight > most.Weight) most = p; Noised(Noise.Made, most.Stuff, node.GlobalTransform * Of(t.Balance), t.Size.Length * node.GlobalBasis.Scale.X, 0.5f); }
+        for (int i = 0; i < n; i++) { var (s, turn, h, v) = g.Now(i, r.T); var b = new Basis(Vector3.Up, turn).Scaled(Vector3.One * s); var o = new Transform3D(b, Of(h) - b * Of(h) + Of(v)); Moved.Put(r.Parts.Rows, i, high == 1 ? o : whole * o); } r.Parts.Show();
     }
     void Ready(int i) { var r = rising[i]; rising.RemoveAt(i); r.Parts.End(); if (r.Light != null) r.Light.Visible = false; }
     void Rise(float dt)
