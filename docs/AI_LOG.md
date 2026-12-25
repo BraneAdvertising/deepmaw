@@ -6235,3 +6235,14 @@ Lead.cs: a jump of more than 1.5 times forgets the old sign; no sign to an islan
 - Picture: docs/art/port/fx_step24_swallowed.jpg: top left before, then 0.1, 0.3 and 0.6 s after swallowing (DEEPMAW swallows an ape, R 8).
 - Tests: builds with 0 errors on port/next 5c7d67c7, no errors in the scene's log; godot/test not run (only this drawing changed).
 - Not verified: the other species as eater, sizes other than R 8, night, motion, a real card. The drops start a little ahead of the lip.
+## 2026-12-25, story lane (h33/story): chapters 5 to 11 after the joins (faster swimming, farther heat ray), points 3, 4, 7 of the play lane
+
+Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the joins (e85f7f07) -> after -> now:
+- 5: 100 % 160 s -> 100 % 178 s; 6: 100 % 164 s -> 100 % 156 s; 9: 100 % 287 s -> 91 % 229 s; 10: 50 % 527 s -> 50 % 505 s; 11: 91 % 245 s -> 100 % 217 s: within the lead's limits, not touched for the ray.
+- 7: 100 % 161 s -> 116 s -> 156 s. `Abyss.cs`: the machine's pace in water follows the hero's, boats farther apart, a meal at sea counts 0.55.
+- 8: 83 % 271 s -> 100 % 153 s -> 100 % 254 s. `Reactor.cs`: the armour takes a quarter of every blow and of the ray.
+- `StoryRun.News`: lines of goals reached together are spoken one after the other, and the chapter ends after them.
+- Chapter 1 (points 3 and 4): the big fish waits off the beach until it has really been after the hero (`Shore.Hunted`), then the 26 s run; a sign leads there when all else is done; while it is there wounds hardly heal. 184 s -> 199 s, 100 % on Normal, 91 % on Hard. New check: a minute on the beach ticks nothing.
+- Chapter 9 (point 7): measured with the new `StoryTest danger <chapter>`: in 9 of 12 runs never under 70 % health. `Titans.Rush`: at about 130 and 190 m the nearer rival goes for the hero for up to 30 s. Middle lowest health about 40 %, 11 of 12 won. The end of the chapter was not touched.
+- **Not verified:** pictures of any of this; two players; other suites. The full story test was still running when this was first pushed; its result follows below.
+- Result of the full story test on 1a717729 (382.6 s): 77 PASS, 1 FAIL: "isles: most newcomers get through on Normal" 50 % on Normal, 25 % on Hard (few tries each). The 12-try table has 50 % for chapter 10 before the joins, after them, so it does not come from these changes; its rivals and swallowing are the modes lane's, left alone on the lead's word. Chapter 7 passes again. Hard: 7 90 %, 8 88 % (62 % before the joins), 9 50 %.
