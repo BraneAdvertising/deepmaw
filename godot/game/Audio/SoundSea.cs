@@ -30,15 +30,17 @@ public partial class SoundView
         float r = 0.17f * e.Size; var kind = Beast(e.Actor)?.Kind ?? Core.Combat.Beast.GreatWhite; var voice = kind switch { Core.Combat.Beast.OldBull => bull, Core.Combat.Beast.ColossalSquid => squid, Core.Combat.Beast.Nightgape => gape, _ => null }; bool arms = kind == Core.Combat.Beast.ColossalSquid;
         switch (e.Kind)
         {
-            case EventKind.Fin: if (voice != null && !arms) Play(voice, at with { Y = -0.5f * r }, r, 0.7f); else Play(groan, at with { Y = -2.4f * r }, r, 0.7f); break;   // something heavy turns in the water
+            case EventKind.Fin: if (voice != null && !arms) { Play(voice, at with { Y = -0.5f * r }, r, 0.7f); if (e.Target == hero?.Id) huntAt = now; } else if (e.Target != hero?.Id) /* the hero hears of its own hunt in OpenSea, once */ Play(groan, at with { Y = -2.4f * r }, r, 0.7f); break;   // something heavy turns in the water
             case EventKind.Lunge: if (voice != null) Play(voice, at, r, 1.1f); else Play(muttering[0], at, 1.2f * r, 1.1f); Play(bigsplash, at with { Y = 0 }, 1.2f * r, 0.8f); break;
             case EventKind.Maul: if (arms) { Play(slap, at, r); Grips(e.Target); } else { Play(chomp, at, 1.2f * r); if (kind == Core.Combat.Beast.OldBull) Play(slap, at with { Y = 0 }, r, 0.9f); } Play(tear, at, 1.2f * r); Hurt(Who(e.Target)); break;
             case EventKind.Beaten: Play(hit, at, 1.2f * r); if (voice != null) Play(voice, at, r, 0.9f); else Play(hurt[0], at, 1.2f * r, 0.8f); Play(slap, at with { Y = 0 }, r, 0.7f); break;
         }
     }
+    readonly Core.Play.Below beneath = new(); int hunts; float huntAt = -99, huntDue = 1e9f; /* the low sound when something comes for the hero out of the water */
     float songAt = 9; bool wasDeep;
     void OpenSea()
     {
+        if (hero != null) { beneath.Look(world, hero, Sharks ?? world.Match?.Hunters, 0); if (beneath.Hunts > hunts) huntDue = now + 0.1f; hunts = beneath.Hunts; if (now >= huntDue) { huntDue = 1e9f; if (now - huntAt > 8) { huntAt = now; Play(groan, V(hero) with { Y = -1.5f * hero.R }, 1.6f * hero.R, 0.8f); } } }
         if ((Sharks ?? world.Match?.Hunters) is { } pack) for (int i = 0; i < pack.All.Length; i++) { var h = pack.All[i]; if (h.Live && h.Mood == Chase.Rush) Hold("swim", 500 + i, -21, new Vector3(h.X, MathF.Min(0, h.Y), h.Z), 2, Mathf.Lerp(1.1f, 0.5f, Core.Sound.Hearing.Of(0.17f * h.Length)), "Near", 0.17f * h.Length); }   // the water before its head
         if (hero is { Alive: true } m) { bool deep = m.Hidden; if (deep && !wasDeep && now > 2) Play(dive, V(m), m.R); wasDeep = deep; }
         if (now > songAt) { songAt = now + 14 + 22 * GD.Randf(); if (Around.Under && world.Island.HeightAt(ear.X, ear.Z) < -18) { float a = GD.Randf() * MathF.Tau; Play(whalesong, ear + 3 * arm * new Vector3(MathF.Cos(a), -0.2f, MathF.Sin(a)), 1, 0.9f); } }

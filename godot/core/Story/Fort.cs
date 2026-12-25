@@ -63,6 +63,7 @@ public sealed class Fort : Garrison, ICover, IObstacles
         }
     }
     public float FloorAt(float x, float z, float y, float radius) => town.FloorAt(x, z, y, radius);
+    public void Walls(ref float x, ref float z, float radius, float y0, float y1) => Halls(ref x, ref z, radius, y0); public float FloorOver(float x, float z, float y, float low) => town.FloorOver(x, z, y, low);
     public bool Solid(float x, float y, float z)
     {
         if (town.Solid(x, y, z)) return true; if (!Inside(x, z, 2)) return false; Span<(float X, float Z, float Wx, float Wz)> b = stackalloc (float, float, float, float)[3];

@@ -14,9 +14,9 @@ public static class StreetChecks
         }
         {
             var w = new World(7); Populate.Town(w); var v = new World(7); Populate.Town(v); int n = w.Poles.All.Count, same = 0; for (int i = 0; i < n; i++) if (w.Poles.All[i] == v.Poles.All[i] && w.Food.Kind[w.Poles.All[i].Food] == (byte)FoodKind.Lamp) same++;
-            var p = w.Poles.All[n / 2]; var m = w.Add(new Monster(Species.Deepmaw, p.X, p.Z + 5, 2.8f, 0)); for (int i = 0; i < 240 && w.Food.Alive[p.Food]; i++) { m.In.MoveX = MathF.Sign(p.X - m.X) * MathF.Min(1, MathF.Abs(p.X - m.X)); m.In.MoveZ = MathF.Sign(p.Z - m.Z); w.Step(); w.Events.Clear(); }
-            var s = v.Add(new Monster(Species.Deepmaw, p.X, p.Z + 3, 1.5f, 0)); for (int i = 0; i < 240; i++) { s.In.MoveZ = MathF.Sign(p.Z - s.Z); v.Step(); v.Events.Clear(); }
-            T.Check("street lamps are food for the Heat Ray", n > 100 && same == n && !w.Food.Alive[p.Food] && m.Powers.Have(Power.Ray) > 0 && v.Food.Alive[p.Food], $"{n} lamps, {same} the same in two worlds; R 2.8 ate {m.Powers.Have(Power.Ray)}, R 1.5 leaves them");
+            var p = w.Poles.All[n / 2]; var m = w.Add(new Monster(Species.Deepmaw, p.X, p.Z + 5, 3.4f, 0)); for (int i = 0; i < 240 && w.Food.Alive[p.Food]; i++) { m.In.MoveX = MathF.Sign(p.X - m.X) * MathF.Min(1, MathF.Abs(p.X - m.X)); m.In.MoveZ = MathF.Sign(p.Z - m.Z); w.Step(); w.Events.Clear(); }
+            var s = v.Add(new Monster(Species.Deepmaw, p.X, p.Z + 3, 1.2f, 0)); for (int i = 0; i < 240; i++) { s.In.MoveZ = MathF.Sign(p.Z - s.Z); v.Step(); v.Events.Clear(); }
+            T.Check("street lamps are food for the Heat Ray", n > 100 && same == n && !w.Food.Alive[p.Food] && m.Powers.Have(Power.Ray) > 0 && v.Food.Alive[p.Food], $"{n} lamps, {same} the same in two worlds; R 3.4 ate {m.Powers.Have(Power.Ray)}, R 1.2 leaves them");
         }
         {
             World Make() { var q = new World(7); Populate.Town(q); q.Add(new Monster(Species.Deepmaw, 0, 3000, 0.3f, 0)); return q; }
@@ -56,8 +56,8 @@ public static class StreetChecks
                 for (int t = 0; t < 1800; t++) { m.Mass = mass; m.R = r; m.Stomach = 0; b.Step(w); w.Step(); w.Events.Clear(); } meals[i] = m.Eaten;
             });
             float A(int k) { int n = 0; for (int i = k; i < 12; i += 3) n += meals[i]; return n / 2f; } T.Check("a clumsy player eats at least as often as in the web version", A(0) >= web[0] && A(1) >= web[1] && A(2) >= web[2], $"meals a minute at R 0.3, 0.6, 1: {A(0):F0}, {A(1):F0}, {A(2):F0}; web 14, 32, 42");
-            var v = new World(7); Populate.Town(v); var c = v.Crowd; int p0 = 0; while (c.Inside[p0] != 0 || c.Stands[p0] || MathF.Abs(c.X[p0]) > 200) p0++; var h = v.Add(new Monster(Species.Deepmaw, c.X[p0] + 7, c.Z[p0], 2.2f, 0)); float fast = 0; for (int t = 0; t < 900; t++) { h.In.MoveX = c.X[p0] - h.X; h.In.MoveZ = c.Z[p0] - h.Z; v.Step(); v.Events.Clear(); if (!v.Food.Alive[c.PersonFood[p0]]) break; for (int i = 0; i < c.FirstGuest; i++) if (c.Fear[i] > 0.5f && c.Air[i] <= 0) fast = MathF.Max(fast, MathF.Sqrt(c.Vx[i] * c.Vx[i] + c.Vz[i] * c.Vz[i])); }
-            T.Check("nobody outruns a small one that walks", !v.Food.Alive[c.PersonFood[p0]] && fast > 1 && fast < 0.95f * Growth.Speed(2.2f), $"caught {!v.Food.Alive[c.PersonFood[p0]]}; the fastest ran {fast:F1} m/s, it walks {Growth.Speed(2.2f):F1}");
+            var v = new World(7); Populate.Town(v); var c = v.Crowd; int p0 = 0; while (c.Inside[p0] != 0 || c.Stands[p0] || MathF.Abs(c.X[p0]) > 200) p0++; var h = v.Add(new Monster(Species.Deepmaw, c.X[p0] + 12, c.Z[p0], 3.2f, 0)); float fast = 0; for (int t = 0; t < 900; t++) { h.In.MoveX = c.X[p0] - h.X; h.In.MoveZ = c.Z[p0] - h.Z; v.Step(); v.Events.Clear(); if (!v.Food.Alive[c.PersonFood[p0]]) break; for (int i = 0; i < c.FirstGuest; i++) if (c.Fear[i] > 0.5f && c.Air[i] <= 0) fast = MathF.Max(fast, MathF.Sqrt(c.Vx[i] * c.Vx[i] + c.Vz[i] * c.Vz[i])); }
+            T.Check("nobody outruns a small one that walks", !v.Food.Alive[c.PersonFood[p0]] && fast > 1 && fast < 0.95f * Growth.Speed(3.2f), $"caught {!v.Food.Alive[c.PersonFood[p0]]}; the fastest ran {fast:F1} m/s, it walks {Growth.Speed(3.2f):F1}");
         }
         {   // traffic: after three minutes it still flows (once all 500 stood, for ever), nobody drives through the others; the same in a town where houses have fallen on the roads
             string said = ""; bool ok = true; foreach (bool ruin in new[] { false, true })

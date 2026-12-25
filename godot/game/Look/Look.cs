@@ -6,9 +6,10 @@ namespace Deepmaw;
 /// <summary>What the weather is, 0..1 each.</summary>
 public struct LookWeather
 {
-    public float Rain, Dark, Fog, Wind, Storm;
+    public float Rain, Dark, Fog, Wind, Storm, Snow; /* how far it lies */ public float White;
+    public static LookWeather Of(in Core.Air a) => new() { Rain = a.Rain, Dark = a.Dark, Fog = a.Fog, Wind = a.Wind, Storm = a.Storm, Snow = a.Snow, White = a.White };
     /// <summary>The kinds of the web version (ST in js/weather.js).</summary>
-    public static LookWeather Of(string name) => name switch { "rain" => new() { Rain = .6f, Dark = .75f, Fog = .15f, Wind = .35f }, "storm" => new() { Rain = 1, Dark = 1, Fog = .15f, Wind = .85f, Storm = 1 }, "mist" => new() { Dark = .28f, Fog = 1, Wind = .1f }, _ => new() { Wind = .12f } };
+    public static LookWeather Of(string name) => name switch { "rain" => new() { Rain = .6f, Dark = .75f, Fog = .15f, Wind = .35f }, "storm" => new() { Rain = 1, Dark = 1, Fog = .15f, Wind = .85f, Storm = 1 }, "mist" => new() { Dark = .28f, Fog = 1, Wind = .1f }, "snow" => new() { Snow = .8f, Dark = .5f, Fog = .16f, Wind = .3f, White = 1 }, _ => new() { Wind = .12f } };
 }
 
 /// <summary>Sun, moon, sky, clouds, haze, rain and the finishing of the picture. Everything follows Hour and Now, which may change at any time.</summary>
@@ -72,7 +73,7 @@ public partial class Look : Node3D
         if (lamps != null) lamps.Lights = l.Lights;
     }
     /// <summary>Street lamps: (foot of the pole, where the head points).</summary>
-    public void Light(System.Collections.Generic.List<(Vector3, float)> places, System.Func<int, bool> stands = null) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Stands = stands, Lights = Level.Lights }); }
+    public void Light(System.Collections.Generic.List<(Vector3, float)> places, System.Func<int, bool> stands = null, System.Func<int, float> lies = null) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Stands = stands, Lies = lies, Lights = Level.Lights }); }
     /// <summary>Pipelines the renderer has compiled so far.</summary>
     public static long Compiled() { long n = 0; foreach (var i in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += (long)RenderingServer.GetRenderingInfo(i); return n; }
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>
@@ -103,7 +104,7 @@ public partial class Look : Node3D
         void S(string n, Variant v) { if (skyToo) sky.SetShaderParameter(Names.Of(n), v); }
         S("top", t.Top); S("horizon", t.Hor); S("away", t.Away); S("mid", t.Mid); S("ground", t.Ground); S("sun_col", t.Sun * MathF.Min(1, t.Power / 1.7f) * (1 - t.Night) * (1 - .97f * d)); S("disc", (1 - d) * (1 - toStar)); S("night", t.Night * (1 - 0.9f * Mathf.SmoothStep(0.2f, 0.7f, d))); S("lit", t.Lit); S("shade", t.Shade); S("city", new Vector3(.017f, .0145f, .0135f) * t.Night * d);
         env.AmbientLightSkyContribution = 1 - (.10f + .32f * Mathf.SmoothStep(.05f, .40f, t.Up)) /* a low sun leaves the shade to the blue sky */ * (1 - t.Night) * (1 - d); env.AmbientLightColor = C((t.Sun * MathF.Min(1, t.Power / 2.6f) * new Vector3(.95f, .92f, .86f) + t.Away * .35f) * .62f); env.AmbientLightEnergy = t.Ambient * (1 + .25f * (1 - t.Night) * (1 - d));   /* shade is not lit by the blue sky alone: sunlit walls and streets give warm light back */ { float low = Mathf.SmoothStep(.45f, .15f, t.Up) * (1 - t.Night) * (1 - d); if (low > 0) { env.AmbientLightSkyContribution -= .28f * low; var c = env.AmbientLightColor.SrgbToLinear(); float l = .3f * c.R + .6f * c.G + .1f * c.B; env.AmbientLightColor = env.AmbientLightColor.Lerp(new Color(.62f * l, .92f * l, 1.75f * l).LinearToSrgb(), .60f * low); } }   /* a low sun is red, but the shade is lit by the sky over it and stays bluer than the sun: it was red there too */ env.TonemapExposure = t.Exposure; env.GlowIntensity = 0.30f + 0.10f * t.Night; env.GlowBloom = 0.01f; env.AdjustmentContrast = 1.05f; env.AdjustmentSaturation = 1.22f - 0.12f * d - (.22f - .19f * d) * t.Night; /* by moonlight colours fade */
-        var f = (t.Hor * 0.45f + t.Away * 0.55f); env.FogLightColor = C(f); env.FogLightEnergy = 1; env.FogSunScatter = 0.12f * (1 - d) * (1 - t.Night); haze = 0.00028f * t.Fog + 0.0005f * Now.Rain + 0.012f * Now.Fog * Now.Fog; env.FogDensity = haze * thin / MathF.Pow(far, 0.85f) * (1 - high); if (high > 0) { env.AmbientLightSkyContribution *= 1 - high; env.AmbientLightColor = env.AmbientLightColor.Lerp(new Color(.30f, .34f, .46f), high); env.AmbientLightEnergy = Mathf.Lerp(env.AmbientLightEnergy, .55f, high); } env.FogAerialPerspective = 0.55f * (1 - Now.Fog); env.FogSkyAffect = 0.88f * Now.Fog; env.FogHeight = 30; env.FogHeightDensity = 0.004f * Now.Fog;
+        var f = (t.Hor * 0.45f + t.Away * 0.55f); env.FogLightColor = C(f); env.FogLightEnergy = 1; env.FogSunScatter = 0.12f * (1 - d) * (1 - t.Night); haze = 0.00028f * t.Fog + 0.0005f * Now.Rain + 0.0011f * Now.Snow + 0.012f * Now.Fog * Now.Fog; env.FogDensity = haze * thin / MathF.Pow(far, 0.85f) * (1 - high); if (high > 0) { env.AmbientLightSkyContribution *= 1 - high; env.AmbientLightColor = env.AmbientLightColor.Lerp(new Color(.30f, .34f, .46f), high); env.AmbientLightEnergy = Mathf.Lerp(env.AmbientLightEnergy, .55f, high); } env.FogAerialPerspective = 0.55f * (1 - Now.Fog); env.FogSkyAffect = 0.88f * Now.Fog; env.FogHeight = 30; env.FogHeightDensity = 0.004f * Now.Fog;
         air = 0.0016f * Now.Rain + 0.005f * Now.Fog + 0.0010f * LampLight; Air();   /* only High and Ultra have it: it may add beams of lamps in wet air, never another colour of the distance */ env.VolumetricFogAlbedo = new Color(.9f, .93f, 1); env.VolumetricFogLength = 180; env.VolumetricFogAmbientInject = 0.05f; env.VolumetricFogSkyAffect = 0;
         dome.Sun = SunDir; dome.Cover = Cover(); dome.Heavy = d * d;
     }
@@ -143,11 +144,15 @@ public partial class Look : Node3D
     /// <summary>This monster gets an edge of light at night, so that it stands out against dark streets; nothing else is lit by it.</summary>
     public static void Edge(Node monster) { foreach (var n in monster.FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)n).Layers |= EdgeLayer; }
     public static Color C(Vector3 v) => new Color(v.X, v.Y, v.Z).LinearToSrgb();
-    float shown = float.NaN; LookWeather last, skyLast;
+    void Lay() { if (Now.White != lies) { lies = Now.White; RenderingServer.GlobalShaderParameterSet(Names.Of("look_snow"), new Vector4(lies, 0, 0, 0)); } }
+    /// <summary>The weather of this moment (core/World/Skyfall.cs).</summary>
+    public void Take(in Core.Air a) { Now = LookWeather.Of(a); Lay(); }
+    float lies = -1, shown = float.NaN; LookWeather last, skyLast;
     public override void _Process(double delta)
     {
         float dt = (float)Math.Min(delta, 0.1); seconds += dt; Wet = Now.Rain > 0.05f ? MathF.Min(1, Wet + dt * Now.Rain / 22) : MathF.Max(0, Wet - dt / 130);
-        if (!last.Equals(Now) || MathF.Abs(Hour - shown) > 0.002f || float.IsNaN(shown)) { shown = Hour; last = Now; Apply(); }
+        Lay(); var now = Now; now.White = 0; /* what lies is no new light of the sky */
+        if (!last.Equals(now) || MathF.Abs(Hour - shown) > 0.002f || float.IsNaN(shown)) { shown = Hour; last = now; Apply(); }
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
         Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), MathF.Max(1.9f * low, .7f * high)); edge.LightColor = cold.Lerp(warm, low * (1 - high)); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
         near = Mathf.MoveToward(near, lit, dt * .7f); Bodies();

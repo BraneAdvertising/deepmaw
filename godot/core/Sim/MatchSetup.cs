@@ -1,6 +1,6 @@
 namespace Deepmaw.Core;
 
-public enum Weather { Clear, Rain, Storm, Mist }
+public enum Weather { Clear, Rain, Storm, Mist, Snow, Changing }
 
 /// <summary>What was chosen before a match: the rules (core/Modes/Setup.cs) and the look of the day. The set-up screen fills it, World.Setup carries it, every lane reads it.</summary>
 public sealed class MatchSetup

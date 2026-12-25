@@ -116,7 +116,9 @@ public partial class SoundView
                 case EventKind.Step: Footfall(m, at); break;
                 case EventKind.Eat: Eaten(e, at, r); break;
                 case EventKind.Crush: if (Food(e.Target) is FoodKind.Car or FoodKind.Truck) { CarCrash(at); if (GD.Randf() < 0.25f) CarAlarm(at); } else if (Food(e.Target) is FoodKind.Lamp) Play(zap, at, 1); else if (r < 10) Play(pop, at, r, 0.25f); break;
-                case EventKind.Fell: Play(tree, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.2f * e.Size, 0.4f, 1)); break;
+                case EventKind.Nibble: Play(chomp, at, r, 0.55f); if (Food(e.Target) == FoodKind.Tree) Play(tree, at, MathF.Max(1, e.Size), 0.2f); break;
+                case EventKind.Shake: Play(tree, at, MathF.Max(1, e.Size), 0.22f); break;
+                case EventKind.Fell: if (Food(e.Target) == FoodKind.Lamp) { Play(zap, at, 1); Play(thud, at, 2, 0.8f); } else Play(tree, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.2f * e.Size, 0.4f, 1)); break;
                 case EventKind.Jump: Play(jump, at, r); break;
                 case EventKind.Land: Play(r > 6 && e.Size > r ? quake : thud, at, r, Math.Clamp(e.Size / MathF.Max(0.1f, r), 0.3f, 1.1f)); break;
                 case EventKind.Splash: if (m is { Air: true, Vy: > 0 }) { Play(breach, at, r); if (m.Burst > 0.5f) Roar(m); } Play(r > 6 ? bigsplash : splash, at, r, Math.Clamp(0.4f + 0.5f * e.Size / MathF.Max(0.1f, r), 0.4f, 1.1f)); break;
