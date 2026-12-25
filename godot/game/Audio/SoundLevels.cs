@@ -11,7 +11,7 @@ public partial class SoundView
     readonly SortedDictionary<string, List<float>> levelsHeard = new(); readonly SortedDictionary<string, (float On, double Sum, float Most)> bedsHeard = new(); readonly List<float> effects = new(); readonly bool trace = Main.Arg("soundtrace") != null; int over; double lastLevels;
     void Heard(string name, float lufs) { if (!levelsHeard.TryGetValue(name, out var l)) levelsHeard[name] = l = new(); l.Add(lufs); if (trace) GD.Print($"AT {now:F2} {name} {lufs:F1}"); }
     /// <summary>For the measuring stand: any sound by its name; Bare: no beds round it.</summary>
-    public bool PlayNamed(string name, Vector3 at, float r) { if (!Bank.Known(name)) return false; var c = Bank.Cue(name); c.Last = -9; return Play(c, at, r); } public bool Bare;
+    public bool PlayNamed(string name, Vector3 at, float r) { if (!Bank.Known(name)) return false; var c = Bank.Cue(name); c.Last = -9; return Play(c, at, r); } public bool Bare; public string Now_() => string.Join(' ', voices.Where(v => v.P.Playing).Select(v => $"{v.Name} {v.P.VolumeDb:F0} {v.P.GetPlaybackPosition():F1}")) + " | " + string.Join(' ', held.Keys) + $" | {later.Count(q => q.On)}";
     readonly bool mask = Main.Arg("soundmask") != null; readonly SortedDictionary<string, List<(float Over, float At, string By)>> masks = new();
     /// <summary>--soundmask: by how many LU what matters (louder than -27 LUFS at the ear: near by) stands over everything else at the moment it begins. Reckoned from the levels at the ear: single sounds fall 10 LU after 0.8 s, 25 after 2 s; music and beds as they are. Loudness only, not pitch.</summary>
     void Masked(string name, float lufs, int self)
