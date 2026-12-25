@@ -6,6 +6,8 @@ sealed class Skin
     public readonly Rig Rig; public readonly Vector3[] Rest; readonly int[] bone; readonly float[] weight; public readonly int[] Tri; public readonly bool[] Outer; public readonly int[] Main; /* the bone that moves it most */ public readonly List<int> Upper = new(), Lower = new(); /* teeth */ public readonly bool[] Counts; /* neither hair nor teeth nor tongue */
     static readonly string[] thin = { "fur", "whisker", "hair", "hackle", "quill", "filament", "spines", "tongue", "tooth", "teeth", "incisor", "gums", "glow", "aerial", "pelt", "photophores", "ear", "gills" }, bite = { "tooth", "teeth", "incisor", "grinder", "clevis" };
     static readonly Dictionary<string, Skin> kept = new();
+    /// <summary>The bones alone: quick.</summary>
+    public static Rig Bones(Species s, float r) { string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "assets/kaiju"))) root = Path.GetDirectoryName(root); return BodyChecks.Load($"{root}/assets/kaiju/{s.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", s); }
     public static Skin Of(Species s, float r) { string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(root, "assets/kaiju"))) root = Path.GetDirectoryName(root); string f = $"{root}/assets/kaiju/{s.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; lock (kept) return kept.TryGetValue(f, out var k) ? k : kept[f] = new Skin(f, s); }
     Skin(string file, Species s)
     {
