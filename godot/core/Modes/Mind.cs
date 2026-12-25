@@ -108,6 +108,8 @@ public sealed partial class Mind
         if (g.Open && Away < 0 && well && hp > 0.65f && t > next && t > g.Setup.Truce + 50 * (1 - Skill.Aggression) * (1 - Skill.Aggression)) Choose(w, small);
         if (Wish != Wish.Seek && Wish != Wish.Lurk) Become(Wish.Eat);
     }
+    /// <summary>It comes for this one now, sneaking or with a grudge (core/Play/Cheats.cs).</summary>
+    public void After(Monster o, bool sneak) { foe = o.Id; peace = rest = 0; well = true; x = o.X; z = o.Z; if (!sneak) Bear(o.Id, 3); until = g.Elapsed + 120; if (sneak && Den(g.World, o)) { Ambushes++; wait = -1; Become(Wish.Lurk); return; } Become(Wish.Seek); if (!sneak) g.Tell(News.Revenge, M.Id, foe); }
     void Pause(World w) => next = g.Elapsed + (g.Setup.Kind == ModeKind.Duel ? 0.35f : g.Wide && M.R > 60 ? 2 /* on the long way across the sea a fight every other minute was too many: it took a newcomer 42 minutes */ : 1) * w.Rng.Range(Nature.SeekMin, Nature.SeekMax) * (1.45f - 0.75f * Skill.Aggression);
     void Start(Monster o, World w) { foe = o.Id; until = g.Elapsed + (g.Minds.Count > 1 ? 12 : 28) + 10 * w.Rng.Next(); grudge[foe] *= 0.4f; Become(Wish.Fight); g.Brawl.Fight(M.Id, foe); Pause(w); }
 

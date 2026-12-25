@@ -33,7 +33,8 @@ public sealed partial class Monster
     /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
     /// <summary>In the jaws or fists of another one: bodies do not push it away.</summary>
     public bool Carried;
-    public float Health = 1, Downed;
+    public float Health = 1, Downed; /// <summary>Nothing harms, fells or swallows it (core/Play/Cheats.cs).</summary>
+    public bool God;
     /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
