@@ -6334,3 +6334,11 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - **Checks:** new "GORMAUL R ... walks on its knuckles" (six sizes, under 0.01). "walks like the web version": the limit for the sinking of the hips is now 0.16 or 0.17 at every size (was 0.12 to 0.30). "stands on the Earth": 0.12 to 0.13, and GORMAUL measured at its knuckles.
 - **Tests:** on the merge with port/next (0b32da5b): whole godot/test 601 passed, 0 failed; test/fight 102 PASS, 0 FAIL ("company" passes again since the merge). net_test not run: no rule changed.
 - **Not verified:** in a real match, over the net, on a real card.
+
+## 2026-12-25 (07:10 to 07:35 UTC) Port, movement lane (branch h33/anim): SKRITCH's walk as clips
+- **What:** tools/motion/skritch.py has the walk of a giant and of a small one, a hind foot's and a paw's step: the back is a wave from the rump to the nose, paws are laid down, roll over the finger tips and are tucked up against the breast, hind feet peel off and are snatched under the belly.
+- **Chest at a walk, lowest, in R, before / now / web:** R 1.5 0.57 / 0.65 / 0.64, R 12 0.49 / 0.60 / 0.62, R 50 0.46 / 0.54 / 0.62. All feet together slide 0.008 to 0.015 / 0.000 R per R of way, at every size.
+- **Files:** core/Body/Clips.Skritch.cs, Mover.Motion.cs, Mover.cs, Style.cs (Carriage.Dip: how far the breast comes down to an arm), test/BodyChecks.cs (new "walks without sliding"; higher limits for its chest).
+- **Picture:** docs/art/port/anim36_skritch_24.jpg (24 pictures of a stride, R 4 and R 50). My verdict: plainly better at both. Its "before" rows are the formulas with today's Style.cs, so the chest in them is a little higher than it was in the pushed state.
+- **Tests:** from a copy of 5b5412e1: godot/test 606 passed, 1 failed (CreditsChecks, only because the copy had no docs folder; run in the real tree: passed); test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
+- **Not verified:** in a real match, over the net, on a real card. A small one still walks and does not bound as MOTION.md asks.
