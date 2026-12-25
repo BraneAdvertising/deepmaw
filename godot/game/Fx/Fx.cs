@@ -95,6 +95,8 @@ public partial class Fx : Node3D
         var c = colour ?? Tan; float slow = Math.Clamp(MathF.Sqrt(s / 2), 0.7f, 2.5f); for (int i = Many(7); i > 0; i--) { var d = new Vector3(N(), N() * 0.6f, N()); Smoke(at + d * 0.7f * s, d * 1.6f * MathF.Sqrt(s) + way * R(0.4f, 1), 0.5f * s, R(1, 1.7f) * s, R(1.6f, 3.2f) * slow, c * R(0.8f, 1.1f), 0.8f, -0.25f * s / slow, 0, i % 3 == 0 ? Pic.Wisp : Pic.Billow, 0, 1.6f); }
         float g = Ground(at.X, at.Z); for (int i = Many(8); i > 0; i--) { var d = new Vector3(N(), N(), N()); Chunks.Add(at + d * 0.5f * s, d * 2.6f * MathF.Sqrt(s) + way * R(0.5f, 1.4f), R(0.05f, 0.2f) * MathF.Sqrt(s), c * R(0.6f, 1.2f), R(5, 9), g, 0, 0, R(0.4f, 1)); }
     }
+    /// <summary>Glowing crumbs that fall from a lump of land torn out of the ground (Scale/BitesView.cs); s: its size, everything goes by that, so that it looks the same at 50 km as at 5 m.</summary>
+    public void Crumbs(Vector3 at, float s) { for (int i = Many(16); i > 0; i--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Sparks.Add(at + d * s * R(0.2f, 0.9f) + Vector3.Up * s * R(-0.1f, 0.5f), (d * R(0.05f, 0.4f) + Vector3.Up * R(0.5f, 1.3f)) * s, R(0.9f, 1.9f), s * R(0.010f, 0.026f), Ember, 5, 1.5f * s, 0.2f, 0, 0.04f); } }
     /// <summary>What a falling house pushes out: a wall of dust that rolls down the streets and stands for a while. r: half width of the heap, h: how high the mass stood.</summary>
     public void Curtain(Vector3 at, float r, float h, Vector3 way, Color? colour = null)
     {

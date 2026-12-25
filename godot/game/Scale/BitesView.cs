@@ -7,15 +7,28 @@ namespace Deepmaw;
 /// </summary>
 public sealed class BitesView
 {
-    sealed class Sheet { public Isle Of; public int N, Shown = -1; public ushort[] Piece; public byte[] Px; public float[] Since; public ImageTexture Gone; public Image Pic; public Godot.Image Is; public float Hot = -1; public Monster By; }
-    readonly Isles isles; readonly World world; readonly Shader shader; readonly System.Collections.Concurrent.ConcurrentDictionary<Isle, Sheet> ready = new(); readonly List<Sheet> sheets = new(); readonly MeshInstance3D[] loose = new MeshInstance3D[14]; readonly ShaderMaterial[] kinds = new ShaderMaterial[Bites.Kinds]; int next, at; /* ms, the longest repainting of a land */ public double Longest; float clock; bool first = true;
+    sealed class Sheet { public Isle Of; public int N, Shown = -1; public ushort[] Piece; public byte[] Px; public float[] Since; public ImageTexture Gone, Kind; public Image Pic; public Godot.Image Is; public float Hot = -1; public Monster By; }
+    readonly Isles isles; readonly World world; readonly Shader shader; readonly System.Collections.Concurrent.ConcurrentDictionary<Isle, Sheet> ready = new(); readonly List<Sheet> sheets = new(); readonly MeshInstance3D[] loose = new MeshInstance3D[14]; readonly ShaderMaterial[] own = new ShaderMaterial[14]; int next, at; /* ms, the longest repainting of a land */ public double Longest; float clock; bool first = true;
     /// <summary>A piece breaks off here (place, size): dust and foam.</summary>
     public Action<Vector3, float, Ground> Broke; readonly float[] broke = new float[3];
-    public BitesView(IslesView on, World w, Mesh rock)
+    public BitesView(IslesView on, World w)
     {
         world = w; isles = w.Isles; shader = GD.Load<Shader>("res://shaders/scale/isle_bites.gdshader"); var none = Dot(0, 0, 0, 0);
-        for (int k = 0; k < kinds.Length; k++) { var m = kinds[k] = new ShaderMaterial { Shader = shader }; m.SetShaderParameter(Names.Of("unit"), Isles.U3 / Isles.U); m.SetShaderParameter(Names.Of("rise"), 12000f); m.SetShaderParameter(Names.Of("loose"), 1f); m.SetShaderParameter(Names.Of("ground_is"), Dot(k == 1 ? 255 : 0, k == 2 ? 255 : 0, k == 3 ? 255 : 0, k == 4 ? 255 : 0)); m.SetShaderParameter(Names.Of("bitten"), none); }
-        for (int k = 0; k < loose.Length; k++) { on.AddChild(loose[k] = new MeshInstance3D { Mesh = rock, MaterialOverride = kinds[k % kinds.Length], Visible = k == 0, Scale = Vector3.One * 1e-3f, Position = Vector3.Down * 5 }); RenderingServer.InstanceSetIgnoreCulling(loose[k].GetInstance(), true); }   /* the first is a speck in the ground while the match loads: that builds the program */
+        var lumps = new[] { Lump(1), Lump(2), Lump(3) }; for (int k = 0; k < loose.Length; k++)
+        {
+            var m = own[k] = new ShaderMaterial { Shader = shader }; m.SetShaderParameter(Names.Of("unit"), Isles.U3 / Isles.U); m.SetShaderParameter(Names.Of("rise"), 12000f); m.SetShaderParameter(Names.Of("loose"), 1f); m.SetShaderParameter(Names.Of("ground_is"), none); m.SetShaderParameter(Names.Of("bitten"), none);
+            /* no shadow: they threw hard round black discs on each other and into the hole */ on.AddChild(loose[k] = new MeshInstance3D { Mesh = lumps[k % 3], MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = k == 0, Scale = Vector3.One * 1e-3f, Position = Vector3.Down * 5 }); RenderingServer.InstanceSetIgnoreCulling(loose[k].GetInstance(), true);
+        }   /* the first is a speck in the ground while the match loads: that builds the program */
+    }
+    /// <summary>A lump of land of size 1: a top with a broken edge, under it rock that narrows in steps to a crooked root. COLOR.r 1 on top, COLOR.g the depth.</summary>
+    static ArrayMesh Lump(int seed)
+    {
+        const int A = 30; var r = new Rng((uint)seed * 97); var n = new Core.Noise((uint)seed * 31); (float q, float y, float top, float deep)[] ring = { (0.40f, 0.05f, 1, 0), (0.78f, 0.03f, 1, 0), (1, 0, 1, 0), (1.01f, -0.05f, 0, 0.06f), (0.93f, -0.17f, 0, 0.24f), (0.76f, -0.32f, 0, 0.45f), (0.55f, -0.50f, 0, 0.68f), (0.26f, -0.66f, 0, 0.9f), (0.02f, -0.74f, 0, 1) };
+        var v = new Vector3[A * ring.Length + 1]; var c = new Color[v.Length]; var rim = new float[A]; for (int a = 0; a < A; a++) { float th = a * Num.Tau / A; rim[a] = 0.98f + 0.42f * n.Fbm(MathF.Cos(th) * 1.5f + 3, MathF.Sin(th) * 1.5f, 3) + r.Range(-0.075f, 0.075f); }
+        for (int k = 0; k < ring.Length; k++) for (int a = 0; a < A; a++) { var (q, y, top, deep) = ring[k]; float th = a * Num.Tau / A, x = MathF.Cos(th), z = MathF.Sin(th), jag = k < 3 ? 0 : r.Range(-0.09f, 0.09f) + 0.25f * n.Fbm(x * 2.5f + k * 1.7f, z * 2.5f, 2), d = q * rim[a] * (1 + jag); v[k * A + a] = new Vector3(x * d + 0.10f * deep * seed, y + 0.05f * n.Fbm(x * q * 3, z * q * 3 + 9, 3) + (k > 3 ? r.Range(-0.05f, 0.05f) : 0), z * d); c[k * A + a] = new Color(top, deep, 0); }
+        v[^1] = new Vector3(0, 0.06f, 0); c[^1] = Colors.Red; var ix = new List<int>(); for (int a = 0; a < A; a++) { ix.Add(v.Length - 1); ix.Add(a); ix.Add((a + 1) % A); } for (int k = 0; k + 1 < ring.Length; k++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = k * A, p = o + A; ix.Add(o + a); ix.Add(p + a); ix.Add(p + b); ix.Add(o + a); ix.Add(p + b); ix.Add(o + b); }
+        /* every side of its own, so that the rock has edges */ var V = new Vector3[ix.Count]; var N = new Vector3[ix.Count]; var C = new Color[ix.Count]; var I = new int[ix.Count]; for (int t = 0; t < ix.Count; t += 3) { var f = (v[ix[t + 2]] - v[ix[t]]).Cross(v[ix[t + 1]] - v[ix[t]]).Normalized(); for (int k = 0; k < 3; k++) { V[t + k] = v[ix[t + k]]; C[t + k] = c[ix[t + k]]; N[t + k] = f; I[t + k] = t + k; } }
+        var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, IslesView.Pack(V, N, C, I)); return m;
     }
     static ImageTexture Dot(int r, int g, int b, int a) => ImageTexture.CreateFromImage(Image.CreateFromData(1, 1, false, Image.Format.Rgba8, new[] { (byte)r, (byte)g, (byte)b, (byte)a }));
     /// <summary>On any thread: which point of the picture belongs to which piece.</summary>
@@ -28,7 +41,7 @@ public sealed class BitesView
     public ShaderMaterial Dress(Isle o)
     {
         var m = new ShaderMaterial { Shader = shader }; if (!ready.TryRemove(o, out var s)) { Lay(o); ready.TryRemove(o, out s); } s.Pic = Image.CreateFromData(s.N, s.N, false, Image.Format.Rg8, s.Px); s.Gone = ImageTexture.CreateFromImage(s.Pic); sheets.Add(s); Look(s, true); Paint(s);
-        m.SetShaderParameter(Names.Of("ground_is"), ImageTexture.CreateFromImage(s.Is)); m.SetShaderParameter(Names.Of("bitten"), s.Gone); m.SetShaderParameter(Names.Of("land_half"), o.Half); s.Is = null; return m;
+        m.SetShaderParameter(Names.Of("ground_is"), s.Kind = ImageTexture.CreateFromImage(s.Is)); m.SetShaderParameter(Names.Of("bitten"), s.Gone); m.SetShaderParameter(Names.Of("land_half"), o.Half); s.Is = null; return m;
     }
     void Look(Sheet s, bool old) { var b = s.Of.Bites; for (int k = 0; k < s.Since.Length; k++) if (!b.There(k)) { if (s.Since[k] < 0) { s.Since[k] = old ? -1000 + 1e6f : world.Time; if (!old) s.Hot = world.Time; } } else s.Since[k] = -1; s.Shown = b.Left; }
     void Paint(Sheet s)
@@ -40,9 +53,10 @@ public sealed class BitesView
     /// <summary>Somebody bit a piece off: a rock of its kind for the way into the mouth.</summary>
     public MeshInstance3D Bitten(int food, Monster by, List<MeshInstance3D> busy)
     {
-        foreach (var s in sheets) { var l = s.Of.Bites.Food; if (l.Count > 0 && food >= l[0] && food <= l[^1]) { s.By = by; break; } } var f = world.Food; var what = Bites.Of(f.Kind[food]); var at = new Vector3(f.X[food], f.Y[food], f.Z[food]);
+        Sheet land = null; foreach (var s in sheets) { var l = s.Of.Bites.Food; if (l.Count > 0 && food >= l[0] && food <= l[^1]) { s.By = by; land = s; break; } } var f = world.Food; var what = Bites.Of(f.Kind[food]); var at = new Vector3(f.X[food], f.Y[food], f.Z[food]);
         int slot = Array.FindIndex(broke, t => world.Time - t > 0.35f || world.Time < t); if (slot >= 0) { broke[slot] = world.Time; Broke?.Invoke(at, f.Size[food], what); }
-        var n = loose[next++ % loose.Length]; if (busy.Contains(n)) return null; n.MaterialOverride = kinds[(int)what]; n.Transform = new Transform3D(new Basis(Vector3.Up, food * 2.4f).Scaled(Vector3.One * f.Size[food]), at); n.Visible = true; return n;
+        var n = loose[next++ % loose.Length]; if (busy.Contains(n)) return null; if (land != null) { var m = (ShaderMaterial)n.MaterialOverride; m.SetShaderParameter(Names.Of("ground_is"), land.Kind); m.SetShaderParameter(Names.Of("land_half"), land.Of.Half); m.SetShaderParameter(Names.Of("of_land"), new Vector2(land.Of.X, land.Of.Z)); m.SetShaderParameter(Names.Of("from"), new Vector4(at.X, at.Z, 1.05f * f.Size[food], 0)); }
+        n.Transform = new Transform3D(Basis.FromScale(Vector3.One * 1.05f * f.Size[food]), at); n.Visible = true; return n;
     }
     /// <param name="fell">a forest or a city that went down with its ground (its food, who ate it)</param>
     /// <param name="stands">is the land of this food still drawn where it lies?</param>
