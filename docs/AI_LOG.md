@@ -7740,3 +7740,8 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **godot/test/make on it: 4 FAILED**, with the long tests beside it: "every adjective shows on every animal", "every face looks outward" (coiled snake 48 of 1762) both with the sea lane; two time limits (snail 61.4, owl 60.7 ms), to be repeated alone.
 - **Blind judges (build lane, lot and seed pushed before the pictures, 2 judges):** 100 words exact 88 %, exact or kind 97 %; 40 pairs: noun 95 %, adjective seen 32 % (colours 12 of 14, materials 6 of 26, shapes 0 of 12); quality from near 5.6, artists' models 9.0, flat ones 2.1. My own count on 48 phrases was 17 of 22: an eye that knows the words is no judge.
 - **Set on it:** materials to city, shapes and styles to story, animals to sea.
+
+## 2026-12-25 (21:52 UTC) Port, lead: quitting while houses fall
+- **Fault (play lane):** 1 of 10 runs ended with a segmentation fault after the script was over, in the thread "houses". By reading: the workers of HouseView and MoundView make meshes of the engine and went on while the engine was taken down.
+- **Changed:** godot/game/Crew.cs (new): such work goes through Crew.Of; at the end of the program nothing new begins and what runs is waited for, at most 2 s, with the engine still taking orders. Used in HouseView (Masons, also the windows of the camera) and MoundView.
+- **Not proved:** I could not make the crash happen, with or without the change: demo/city.tscn was quit 8 times each way in the middle of falling houses, 10 of these 16 runs were cut off by my limit of 90 s beside the long tests, the other 6 ended with 0. The play lane repeats its own runs.
