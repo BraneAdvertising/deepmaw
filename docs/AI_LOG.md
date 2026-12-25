@@ -2093,3 +2093,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
   - with ce123b0d: smoke PASS; the sixth street person looked at, a grown tourist; menu and citylife: see the lead's message
 - Not verified: the changed net_fight has not run; the last change of net_twice (Survive together with the same host) has not run; labels and bang not tested on their own; real Safari; whether net_line is only the slow machine
 - Open: findings from reading, not tried: a guest's lunge from under water does not count on the host (net.js CASTS has none); a small diver on the bed cannot be swallowed by a wading giant (monster.js:457); online duels have no "Fighting starts" choice, nothing counts for 200 to 300 s (net.js hostCfg); soak runs never done; the suite is not shorter
+
+## 2026-12-25: test lane, web measures begun, stopped on the lead's order
+- Branch / commits: `h33/qa`, the one with this entry. WORK IN PROGRESS: docs/WEB_MEASURES.md has walking, swimming and camera at R 0.3, 8, 300 and the heat ray at R 4 and 20; tools/dev/measures.js has the parts move and ray, its part eat only counts the kinds yet. Not verified by a second run. Open: all other sizes, eating, people, growth, what comes back, the same for the port.
