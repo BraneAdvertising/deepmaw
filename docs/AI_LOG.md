@@ -6683,3 +6683,7 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 
 - Outside the aim: chapters 1 and 5 on Normal (100 %), chapter 3 on Hard (83 % here, 85 % of 48 in the suite). 24 tries are good for about 8 points either way.
 - **Texts:** none speaks of painted continents. In chapters 10 and 11 a card says why a swallowed rival is there again (shown, not spoken).
+- **Tests on 9aa3d49e (join9 fa31c38d in it):** story 79 PASS, 0 FAIL. net_test story: fort seeds 3, 4, 5 (54 PASS), isles 3 (16), spawn 3 (16), 0 FAIL. ModesTest 78 PASS, 2 FAIL (newcomer's growth: 10 of 12 got there; 1.98 times the web at R 512); the same two with the same numbers on fa31c38d without this lane.
+- On a670f233, before that join: net_test deep, fission, world and isles 9 with 40 all passed; fort 3 failed once ("the soldiers stand where the host had them", 3400 on one side only) and passes since the online lane's mend of missed events (join of fa31c38d). That this mend is the cause is a guess from its description.
+- **Commits:** 9dd88e48, f55e8f88, 2e3979a0, e81bb307, cb82a7c6, 0fb51a9c, a670f233, 9aa3d49e.
+- **Not verified:** no picture and no running game on this state (cards and waiting headlines seen in tests only), no real person, no real second PC; fight and core tests not run here. No table of the web's chapter lengths was found; lengths are compared with this lane's own earlier table.
