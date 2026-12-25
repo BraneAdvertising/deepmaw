@@ -7303,3 +7303,10 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
 - Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
 - Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
+
+## 2026-12-25 (19:30 UTC) Port, lead: version 10 sent, what is joined for version 11, no more polish of the old story
+- **Version 10** = caa5791c, sent to the owner at 19:15 UTC for Windows and Mac. Checks on it: 6 of 6 starts of the title, 12 free, 3 survival, 3 story starts, all 13 chapters load with 0 errors; fight 102, story 79, modes 86, scale 27, net_test 782, web pages 16, 0 failed. Self-test of the package and perf were still running when this was written.
+- **Owner:** the story need not be perfected now, it will be rebuilt later (docs/ROADMAP.md). The story lane was told to stop balancing.
+- **Joined for version 11 (build and quick check follow):** speed 9d4f9d85, ac34b2a4 (what nobody sees is left out; proof by --checkmay); nature 79e4146d and f46365ea (trees, lawn, firs, meadow); ultra 15f0be17, a3f89894 and the day and rain values; build c0d038c6 (falling parts thin out before the hero); fx b4cf5377 (blasts, cars burn in the ray: a rule change in core/Street/Wrecks.cs); modes.
+- **Merged by hand:** city/ruin.gdshader: build moved its text to ruin.gdshaderinc, ultra's two lines for the share of the sky went there.
+- **Worst open fault:** the camera among houses. Play lane, 10 matches of a minute, R 4 and 8: a house hides the hero for longer than 1 s twelve times, longer than 2 s four times; fastest tilt 250 degrees a second. Flatter or slower settings only trade one for the other. The core lane (h33/pc) now builds see-through houses instead of moving the eye.
