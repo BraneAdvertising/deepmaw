@@ -6752,4 +6752,10 @@ DEEPMAW 1.07 / 1.00 / 1.07 / 0.89 -> 0.00 / 0.01 / 0.00 / 0.00; FERROX 0.65 / 0.
 - **For looking:** `game/Camera/FightDemo.cs`: `:b` in a list entry shows it from behind, act `lying` bites one that lies.
 - **Pictures:** docs/art/port/fight_bite_lying.jpg, docs/art/port/fight_swallow.jpg (12 pictures each, before and now).
 - **Results before the merge with the newest join9:** godot/test 703 passed 0 failed (latch 11.5 degrees; teeth 0.053 R on average, 0.18 at worst); same all passed. Table x1: lying gap 0.064 R, worst 0.32; side 0.050, worst 0.21.
+- **On the merge with h33/join9 b7febb52:** godot/test 703 passed 0 failed, same all passed, DEEPMAW.csproj builds; test/fight one FAIL, "company" 46 % (as in join9 before, modes lane).
 - **Open:** a bite from behind (GORMAUL) still has the body low in its first half. A bite at SKRITCH from behind does not come about in the table (0 pictures), not looked into. Not verified: net_test, the real game window, an exported game (its joined models are read by the same code).
+
+
+### City lane, part 32 (2026-12-25): the strips of wall and tail
+`docs/art/port/city_19_wall.jpg`: DEEPMAW, R 12, walks at a glass tower, 12 pictures over 2.6 s from the side: head and shoulders are at the glass before it gives. `docs/art/port/city_20_tail.jpg`: its sweep beside a house, 12 pictures over 2 s from behind: the tail cuts a slot where it passes. Both on 1bac65fe, Low, software drawing.
+Films: `--reel --acts=sweep` needs `--mode=free` (without a match nobody fights); its hero now has the power (`game/Scale/Reel.cs`). No other code changed, no tests run for this. Not verified: the other species and sizes in pictures, play, a real card.
