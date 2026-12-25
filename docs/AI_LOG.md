@@ -6136,8 +6136,8 @@ Lead.cs: a jump of more than 1.5 times forgets the old sign; no sign to an islan
 - **First try thrown away:** the head went up and down by 0.8 R at R 1.5 (web 0.26 R, measured at R 12); every joint from hips to head adds up. Now 0.29 to 0.35 R.
 - **What I think would do more for the walk:** clips for the legs as well (how a foot is peeled off, swung and set down is still a formula, the same for every step), and small differences from step to step.
 - **Check:** "body: DEEPMAW R ... acts with its whole body" (1.5, 4, 50): head and tail move more than with the formulas alone, weight over the standing foot, no joint turns more than 12 degrees in a 60th of a second through start, walk, stop and turns to both sides (most 10.1).
-- **Tests on the merge with port/next:** TRIAL_RESULT
-- **Not verified:** in a real game; the clips together with bites, blows and meals (they are laid over them); cost in ms; a real card; the other three have no clips.
+- **Tests on the merge with port/next:** whole godot/test 567 passed, 0 failed; test/fight 102 PASS, 0 FAIL. net_test not run (no rule changed). Cost on this machine: 7.5 against 6.4 microseconds a pose, nothing allocated.
+- **Not verified:** in a real game; the clips together with bites, blows and meals (they are laid over them); a real card; the other three have no clips.
 ## 2026-12-25 Port: the speed lane, part 4 (h33/ultra), WIP: point 15, clouds and ground shake when a giant walks
 
 - **Where I am:** reproduced and measured, cause of the measured part found, NOTHING MENDED yet. Stopped by order of the lead (usage). New: `game/Look/WobbleDemo.cs`, `demo/wobble.tscn`, `tools/port/wobble.sh [R ...]` (numbers only, no drawing, 9 to 17 s for each size). It FAILS at all nine sizes from R 8 to 1e6, as it should now: things that stand still jump by up to 13 points of 1080 at R 19,000, 81 at R 300. Numbers before any repair: tools/dev/out/wobble_before (not in git; run the script again for them).
