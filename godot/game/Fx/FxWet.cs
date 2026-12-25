@@ -12,7 +12,7 @@ namespace Deepmaw;
 public partial class Fx
 {
     /// <summary>Seconds in which the water runs off.</summary>
-    const float Runs = 2.6f; struct Damp { public float Wet, Line, Run, Next, Deep; }
+    const float Runs = 1.7f; struct Damp { public float Wet, Line, Run, Deep; public Vector3 Way, At; }
     readonly Dictionary<KaijuView, Damp> damp = new(); readonly List<KaijuView> dryUp = new(); const int Prints = 96; MultiMeshInstance3D wetPrints; readonly float[] printBuf = new float[Prints * 16], printLeft = new float[Prints]; int nextPrint, printWarm; public int WetPrints { get; private set; }
     /// <summary>For pictures: how wet somebody is, and how much still runs off.</summary>
     public (float Wet, float Run) WetOf(KaijuView v) => damp.TryGetValue(v, out var d) ? (d.Wet, d.Run) : (0, 0);
@@ -32,21 +32,25 @@ public partial class Fx
     void Soak(KaijuView v, Core.Body.Mover mv, Vector3 eye, float dt)
     {
         damp.TryGetValue(v, out var d); float r = MathF.Max(0.05f, mv.Scale), x = mv.Root.X, z = mv.Root.Z, deep = w0.Island.HeightAt(x, z) > 0.5f * r + 1 ? -1 : (w0.Sea.Height(x, z, w0.Time) - mv.Root.Y) / r, slow = MathF.Pow(MathF.Max(0.5f, r), 0.25f);
-        d.Wet = mv.Wet; d.Line = mv.WetLine; deep = MathF.Min(deep, 2.4f); d.Deep = MathF.Max(d.Deep, deep); if (d.Deep - MathF.Max(deep, 0) > 0.35f && d.Run <= 0) { d.Run = 1; d.Deep = MathF.Max(deep, 0); }   // it has come out by another third of its size: now it runs
+        d.Wet = mv.Wet; d.Line = mv.WetLine; deep = MathF.Min(deep, 2.4f); d.Deep = MathF.Max(d.Deep, deep); if (d.Deep - MathF.Max(deep, 0) > 0.35f) { d.Run = 1; d.Deep = MathF.Max(deep, 0); }   // it has come out by another third of its size: now it runs. At once, or it ran three times one after the other and still far inland
+        { var now = new Vector3(x, mv.Root.Y, z); if (dt > 1e-4f) { var way = (now - d.At) / dt; if (way.Length() < 12 * r + 20) d.Way = d.Way.Lerp(way, MathF.Min(1, 12 * dt)); } d.At = now; }   // the way the body goes, up and down as well: the water keeps it
         float bare = d.Line - MathF.Max(deep, 0);
-        if (d.Run > 0) { d.Run = MathF.Max(0, d.Run - dt / (Runs * MathF.Min(slow, 1.35f))); if (bare > 0.2f && (d.Next -= dt) <= 0 && eye.DistanceTo(new Vector3(x, mv.Root.Y, z)) < 60 * r + 60) { d.Next = 1 / 30f; Sheets(mv, d, r); } }
+        if (d.Run > 0) { d.Run = MathF.Max(0, d.Run - dt / (Runs * MathF.Min(slow, 1.35f))); if (bare > 0.2f && eye.DistanceTo(new Vector3(x, mv.Root.Y, z)) < 60 * r + 60) Sheets(mv, d, r, dt); }
         damp[v] = d; v.Run(d.Run, dt);
     }
-    /// <summary>Curtains that tear off the back, the flanks and the jaw, and fall with the weight of water however big the body is.</summary>
-    void Sheets(Core.Body.Mover mv, in Damp d, float r)
+    /// <summary>What the skin cannot hold: drops and a few thin sheets, that part from the undersides of the body as it stands in this moment, keep its way and fall as fast as everything falls at that size. The water that runs down the skin itself is kaiju_wet.gdshaderinc.
+    /// Before, cards were strewn round the hip and fell with 9.8 m/s2: over a giant they hung in the air for seconds, a row of white rags, while he walked on.</summary>
+    int fell; float fellTold;
+    void Sheets(Core.Body.Mover mv, in Damp d, float r, float dt)
     {
-        /* a giant's water falls for ten seconds: it must not hide him that long, so it tears off his flanks only and turns to mist on the way */ float giant = Num.Smooth(12, 60, r), q = MathF.Sqrt(r), s = MathF.Sin(mv.Yaw), c = MathF.Cos(mv.Yaw); for (int i = Many(8 * d.Run * (1 - 0.55f * giant) + 0.5f); i > 0; i--)
+        float g = Num.Lerp(9.8f, 0.85f * Growth.Gravity(r), Num.Smooth(3, 15, r)), k = d.Run * d.Run; int n = (int)((80 + 1000 * k) * Amount * dt + U());
+        if (Main.Shooting && (fellTold += dt) > 1) { GD.Print($"WET R {r:F0}: {fell} drops in the last second of running water, run {d.Run:F2}"); fell = 0; fellTold = 0; }
+        for (int i = 0; i < n; i++)
         {
-            float along = R(-1.5f, 1.1f), side = R(-0.55f, 0.55f); if (giant > 0) side = Num.Lerp(side, MathF.Sign(side) * R(0.45f, 0.7f), giant); var hip = mv.PlaceOf(Core.Combat.Part.Trunk); var at = new Vector3(hip.X + (s * along + c * side) * r, hip.Y + R(-0.15f, 0.45f) * r * (1 - 0.35f * MathF.Abs(along)), hip.Z + (c * along - s * side) * r); float g = MathF.Max(Ground(at.X, at.Z), 0); if (at.Y < g + 0.1f * r) continue;
-            float fall = MathF.Sqrt(2 * MathF.Max(0.1f, at.Y - g) / 9.8f); var v = new Vector3(c * side, 0, -s * side) * 1.6f * q + new Vector3(N(), 0, N()) * 0.3f * q;
-            Puffs.Add(new Puff { X = at.X, Y = at.Y, Z = at.Z, Vx = v.X, Vy = -0.4f * q, Vz = v.Z, Life = MathF.Min(fall, 1.9f) * R(0.8f, 1.05f), S0 = R(0.05f, 0.10f) * r, S1 = R(0.09f, 0.20f) * r, Tall = R(1.6f, 2.8f), Turn = MathF.PI + N() * 0.2f, R = 0.82f, G = 0.88f, B = 0.91f, A = R(0.25f, 0.5f) * MathF.Min(1, 1.6f * d.Run), Lift = -9.8f, Drag = 0.15f, FadeIn = 0.05f, FadeOut = 0.45f, Pic = Pic.Wisp, Start = U() * 32, Rate = 9, Soft = 0.1f * r });
-            if (i % 2 == 0) Sparks.Add(at, v * 1.4f, fall * 1.1f, R(0.010f, 0.022f) * q, new Color(0.8f, 0.92f, 0.97f), 1.4f, 9.8f, 0.1f, g + 0.02f, 0.05f, R(5, 12));
-            if (i % 4 == 0 && fall < 1.9f) Smoke(new Vector3(at.X, g + 0.05f * r, at.Z), v * 0.6f, 0.06f * r, R(0.16f, 0.28f) * r, R(0.5f, 0.9f), White * 0.95f, 0.35f, 0.2f, 0, Pic.Wisp, fall, 1.5f);   // where it lands
+            System.Numerics.Vector3 p = default, o = default; bool found = false; for (int t = 0; t < 6 && !found; t++) { if (!mv.Skin((int)(U() * 65535), out p, out o)) return; found = i % 3 == 0 ? o.Y < -0.1f : MathF.Abs(o.Y) < 0.45f; } if (!found) continue;   // from below, and off the flanks, the arms and the edge of the tail
+            float floor = MathF.Max(Ground(p.X, p.Z), 0), h = p.Y - floor; if (h < 0.08f * r || p.Y > floor + (d.Line + 0.3f) * r) continue; float fall = MathF.Sqrt(2 * h / g); var at = new Vector3(p.X, p.Y, p.Z) + new Vector3(o.X, o.Y, o.Z) * 0.01f * r; var v = d.Way * 0.92f + new Vector3(o.X, 0, o.Z) * 0.45f * r + new Vector3(N(), 0, N()) * 0.06f * r;
+            LipSpray.Now?.Fall(at, v, R(0.035f, 0.080f) * r, MathF.Min(fall * 1.05f, 1.6f), g);
+            fell++; if (i % 4 == 1 && k > 0.08f) Puffs.Add(new Puff { X = at.X, Y = at.Y - 0.03f * r, Z = at.Z, Vx = v.X, Vy = v.Y - 0.25f * r, Vz = v.Z, Life = MathF.Min(fall, R(0.30f, 0.55f)), S0 = R(0.022f, 0.045f) * r, S1 = R(0.035f, 0.075f) * r, Tall = R(2.6f, 4.6f), Turn = MathF.PI + N() * 0.08f, R = 0.78f, G = 0.85f, B = 0.89f, A = R(0.28f, 0.5f) * MathF.Min(1, 1.6f * d.Run), Lift = -g, Drag = 0.05f, FadeIn = 0.12f, FadeOut = 0.6f, Pic = Pic.Wisp, Start = U() * 32, Rate = 9, Soft = 0.05f * r });
         }
     }
     /// <summary>A foot came down: while the body is wet it leaves a print that shines. Sand by the water has its own prints (Sea/PrintsView.cs).</summary>
