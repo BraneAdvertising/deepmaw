@@ -3,7 +3,7 @@ shader_type spatial;
 // and stops at what stands in front. So it is right from the side, from behind along its whole length, and where half of it passes a corner.
 // Each monster has its own: see kind below.
 render_mode blend_add, depth_draw_never, depth_test_disabled, cull_front, unshaded, fog_disabled, shadows_disabled;
-uniform vec3 colour : source_color = vec3(0.4, 0.95, 1.0); uniform vec3 origin; uniform float len = 40.0; uniform float width = 2.0; uniform float power = 1.0; uniform float t = 0.0; uniform float level = 1.0; uniform int kind = 0; // the monster: 0 Deepmaw, 1 Ferrox, 2 Gormaul, 3 Skritch
+uniform vec3 colour : source_color = vec3(0.4, 0.95, 1.0); uniform vec3 origin; uniform float len = 40.0; uniform float reach = 1000000.0; uniform float width = 2.0; uniform float power = 1.0; uniform float t = 0.0; uniform float level = 1.0; uniform int kind = 0; // the monster: 0 Deepmaw, 1 Ferrox, 2 Gormaul, 3 Skritch
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap; uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -31,5 +31,5 @@ void fragment() {
 		float c = sqrt(max(0.0, 1.0 - r * r)), core = smoothstep(0.62 - 0.05 * level, 1.0, c + 0.22 * (n - 0.5)), shell = c * (0.30 + 1.25 * strand), haze = exp(-1.9 * r) * smoothstep(2.1, 1.2, r) * (0.7 + 0.6 * n);
 		l = mix(colour * colour, colour, 0.35) * 1.7 * shell + colour * 1.1 * core + vec3(2.4) * core * core + colour * colour * 0.55 * haze;
 	}
-	ALBEDO = l * more * power * smoothstep(0.0, 0.12, deep) * smoothstep(0.02, 0.9, x + 0.25 * (1.0 - min(r, 1.0))) * smoothstep(0.0, 1.3, end);
+	ALBEDO = l * more * power * smoothstep(0.0, 0.12, deep) * smoothstep(0.02, 0.9, x + 0.25 * (1.0 - min(r, 1.0))) * smoothstep(0.0, 1.3, end) * (1.0 - smoothstep(0.6, 4.0, x * width / reach));
 }

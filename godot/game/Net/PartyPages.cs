@@ -24,7 +24,7 @@ public partial class PartyPages : CanvasLayer
     private Button Key(string text, Action a, bool on = true) { var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, 46), Disabled = !on }; b.Pressed += a; _body.AddChild(b); return b; }
     private void Row(string name, (string text, string value)[] all, string now, Action<string> pick) { _body.AddChild(UiStyle.Text(name, 14, 750, UiStyle.Dim)); var row = new HBoxContainer(); _body.AddChild(row); foreach (var (t, v) in all) { var b = new Button { Text = t, ToggleMode = true, ButtonPressed = v == now, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40) }; b.Pressed += () => pick(v); row.AddChild(b); } }
     public static string Name(PartyKind k) => k switch { PartyKind.Duel => "Duel", PartyKind.Feast => "Feast", PartyKind.Free => "Free Play", PartyKind.Survive => "Survival", PartyKind.Story => "Story", _ => "Last one standing" };
-    private static string About(PartyKind k) => k switch { PartyKind.Duel => "Two players. Swallow the other one; after 8 minutes the bigger one wins.", PartyKind.Feast => "Who eats most? The swallowed come back after 5 seconds.", PartyKind.Free => "As Feast, with computer rivals and the islands beyond.", PartyKind.Survive => "You are people on foot. Hide until the helicopter comes; help each other up.", PartyKind.Story => "A chapter of the story for two. What both of you eat counts.", _ => "Three or four players. Whoever is swallowed is out." };
+    private static string About(PartyKind k) => k switch { PartyKind.Duel => "Two players. Swallow the other one; after 8 minutes the bigger one wins.", PartyKind.Feast => "Who eats most?", PartyKind.Free => "As Feast, with computer rivals and the islands beyond.", PartyKind.Survive => "You are people on foot. Hide until the helicopter comes; help each other up.", PartyKind.Story => "A chapter of the story for two. What both of you eat counts.", _ => "Three or four players. Whoever is swallowed is out." };
 
     /// <summary>the host's choice before the match is opened</summary>
     public void Choose(PartySetup p)
@@ -36,7 +36,7 @@ public partial class PartyPages : CanvasLayer
     public override void _Process(double dt)
     {
         if (_choosing || !_g.OwnPages) return; if (_g.Rules is not { } q || _g.Rejoining || _g.Gone && !_g.HostGone) { if (_card.Visible) Hide_(); _big.Text = ""; return; }
-        float back = _g.Me < 0 ? 0 : q.BackIn(_g.Me); _big.Text = q.Stage == PartyPhase.Countdown ? MathF.Ceiling(q.StartsIn).ToString("0") : q.Stage == PartyPhase.Play && back > 0 ? $"Back in {MathF.Ceiling(back):0}" : q.Stage == PartyPhase.Play && back < 0 ? "You are out" + (q.Foot != null ? ". Your friend goes on" : "") : ""; _over = q.Stage == PartyPhase.Over ? _over + dt : 0;
+        float back = _g.Me < 0 ? 0 : q.BackIn(_g.Me); _big.Text = q.Stage == PartyPhase.Countdown ? MathF.Ceiling(q.StartsIn).ToString("0") : q.Stage == PartyPhase.Play && back < 0 ? "You are out" + (q.Foot != null ? ". Your friend goes on" : "") : ""; _over = q.Stage == PartyPhase.Over ? _over + dt : 0;
         if (q.Stage == PartyPhase.Lobby) Lobby(q); else if (q.Stage == PartyPhase.Over && _over > 2 && q.Story == null) Result(q); else Hide_();
     }
     private string Who(int actor) => actor == _g.Me ? "You" : _g.Who(actor);

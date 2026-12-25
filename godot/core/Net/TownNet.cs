@@ -12,7 +12,7 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12, Took = 16; private const float Grid = 64; private Breaking? Broken => World.Breaking;
+    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12, Took = 17; private const float Grid = 64; private Breaking? Broken => World.Breaking;
     private readonly List<int> _sorted = new(); private readonly Queue<int> _wanted = new();
 
     // ---- host
@@ -62,7 +62,7 @@ public sealed partial class WorldSim
     {
         for (; _hitAt < _hits.Count; _hitAt++)
         {
-            WorldEvent e = _hits[_hitAt]; if (e.A > _town || !late && (e.Kind == Sum || e.Kind is Struck or Took && (e.B & 4) != 0)) return;
+            WorldEvent e = _hits[_hitAt]; if (e.Kind == Rooms && e.B < 0) continue; if (e.A > _town || !late && (e.Kind == Sum || e.Kind is Struck or Took && (e.B & 4) != 0)) return;
             if (e.Kind == Struck) { float x = e.C / Grid, y = e.D / Grid, z = e.E / Grid; Broken!.Strike((BlowKind)(e.B & 3), x, y, z, x + e.G / Grid, y + e.H / Grid, z + e.I / Grid, e.F / Grid, e.J - 1, e.B >> 3); }
             else if (e.Kind == Took) TakeRooms(e);
             else if (e.Kind == Dug) Broken!.Mounds.Take(e.C / Grid, e.D / Grid, e.E / Grid, e.F / Grid);

@@ -38,7 +38,7 @@ public partial class PlantsView : Node3D
     void Put(int o, int i, int k, Basis b, Vector3 p)
     {
         var a = buf; a[o] = b.X.X; a[o + 1] = b.Y.X; a[o + 2] = b.Z.X; a[o + 3] = p.X; a[o + 4] = b.X.Y; a[o + 5] = b.Y.Y; a[o + 6] = b.Z.Y; a[o + 7] = p.Y; a[o + 8] = b.X.Z; a[o + 9] = b.Y.Z; a[o + 10] = b.Z.Z; a[o + 11] = p.Z;
-        var c = (k == 0 ? Cold : Tints)[(int)(Dice(i, 104729) * 4.999f)]; a[o + 12] = c.R; a[o + 13] = c.G; a[o + 14] = c.B; a[o + 15] = 1; a[o + 16] = Dice(i, 1299709); a[o + 17] = a[o + 18] = a[o + 19] = 0;
+        var c = (k == 0 ? Cold : Tints)[(int)(Dice(i, 104729) * 4.999f)]; a[o + 12] = c.R; a[o + 13] = c.G; a[o + 14] = c.B; a[o + 15] = 1; a[o + 16] = Dice(i, 1299709); a[o + 17] = 1 - w.Food.Left[i]; a[o + 18] = a[o + 19] = 0;
     }
     float ScaleOf(int i, int k) => k == 3 ? w.Food.Size[i] * 1.4f / 1.3f : 3.2f * w.Food.Size[i] * (k == 2 ? 0.72f : 1) / tall[k];
     void Fill(MultiMesh m, int n) { if (n > m.InstanceCount) { m.VisibleInstanceCount = 0; m.InstanceCount = Math.Max(n + n / 4, 64); } if (n > 0) RenderingServer.MultimeshSetBuffer(m.GetRid(), new ReadOnlySpan<float>(buf, 0, m.InstanceCount * Stride)); m.VisibleInstanceCount = n; }
@@ -49,7 +49,7 @@ public partial class PlantsView : Node3D
     {
         var f = w.Food; float fine = Quality.Now.Trees; foreach (var h in herd) h.Begin(cam, fine, shadow); var keep = buf;
         if (still.Length < tree.Count * Stride) { int was = still.Length / Stride; Array.Resize(ref still, (tree.Count + 200) * Stride); Array.Resize(ref laid, tree.Count + 200); } buf = still; for (; ready < tree.Count; ready++) Lay(ready);
-        for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (!f.Alive[i] || (busy.Count > 0 && busy.Contains(i))) continue; int k = sort[j]; if (f.Felled[i] != laid[j]) { Lay(j); herd[k].Changed(own[j]); } herd[k].Put(own[j], ScaleOf(i, k), still, j * Stride, false); }
+        for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (!f.Alive[i] || (busy.Count > 0 && busy.Contains(i))) continue; int k = sort[j]; if (f.Felled[i] != laid[j] || f.Left[i] < 1 && still[j * Stride + 17] != 1 - f.Left[i]) { Lay(j); herd[k].Changed(own[j]); } herd[k].Put(own[j], ScaleOf(i, k), still, j * Stride, false); }
         buf = keep; foreach (var h in herd) h.End();
     }
     float[] still = Array.Empty<float>(); bool[] laid = Array.Empty<bool>(); int ready; readonly List<int> own = new(); readonly int[] kinds = new int[4];
@@ -66,18 +66,21 @@ public partial class PlantsView : Node3D
         if (seen < w.Food.Count) Take(); rocks.Apply(events);
         foreach (var e in events)
         {
-            if (e.Target < 0 || e.Kind is not (EventKind.Eat or EventKind.Crush or EventKind.Fell) || e.Target >= w.Food.Count || (FoodKind)w.Food.Kind[e.Target] != FoodKind.Tree) continue; int j = tree.BinarySearch(e.Target); if (j < 0) continue; if (e.Kind != EventKind.Fell && busy.Remove(e.Target)) falling.RemoveAll(a => a.i == e.Target); if (e.Kind == EventKind.Eat || falling.Count >= 48) continue;
+            if (e.Target < 0 || e.Kind is not (EventKind.Eat or EventKind.Crush or EventKind.Fell or EventKind.Shake or EventKind.Nibble) || e.Target >= w.Food.Count || (FoodKind)w.Food.Kind[e.Target] != FoodKind.Tree) continue; int j = tree.BinarySearch(e.Target); if (j < 0) continue;
+            if (e.Kind is EventKind.Shake or EventKind.Nibble) { float ax = 0, az = 1; foreach (var m in w.Monsters) if (m.Id == e.Actor) { ax = e.X - m.X; az = e.Z - m.Z; } float al = MathF.Sqrt(ax * ax + az * az) + 1e-4f; leaves.Shed(new Vector3(e.X, e.Y, e.Z), ScaleOf(e.Target, sort[j]) * tall[sort[j]], ax / al, az / al, 0, Lost[sort[j]]); if (!w.Food.Felled[e.Target] && falling.Count < 48 && busy.Add(e.Target)) falling.Add((e.Target, sort[j], -Sway, ax / al, az / al, true)); continue; } if (e.Kind != EventKind.Fell && busy.Remove(e.Target)) falling.RemoveAll(a => a.i == e.Target); if (e.Kind == EventKind.Eat || falling.Count >= 48) continue;
             if (e.Kind == EventKind.Fell) { if (busy.Add(e.Target)) falling.Add((e.Target, sort[j], 0, MathF.Sin(w.Food.FallYaw[e.Target]), MathF.Cos(w.Food.FallYaw[e.Target]), true)); Shed(e.Target, sort[j], MathF.Sin(w.Food.FallYaw[e.Target]), MathF.Cos(w.Food.FallYaw[e.Target])); continue; } if (w.Food.Felled[e.Target]) continue;
             float dx = 0, dz = 1; foreach (var m in w.Monsters) if (m.Id == e.Actor) { dx = e.X - m.X + 0.6f * m.R * MathF.Sin(m.Yaw); dz = e.Z - m.Z + 0.6f * m.R * MathF.Cos(m.Yaw); } float l = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; falling.Add((e.Target, sort[j], 0, dx / l, dz / l, false)); Shed(e.Target, sort[j], dx / l, dz / l);
         }
     }
+    /// <summary>Seconds a tree shakes that was run against.</summary>
+    const float Sway = 0.8f;
     void Fall(float dt)
     {
         if (falling.Count == 0 && down[0].VisibleInstanceCount + down[1].VisibleInstanceCount + down[2].VisibleInstanceCount + down[3].VisibleInstanceCount == 0) return;
-        for (int j = falling.Count - 1; j >= 0; j--) { var a = falling[j]; a.t += dt; if (a.t > (a.stays ? 3.5f : 9)) { falling.RemoveAt(j); busy.Remove(a.i); } else falling[j] = a; }
+        for (int j = falling.Count - 1; j >= 0; j--) { var a = falling[j]; bool sways = a.t < 0; a.t += dt; if (sways && a.t >= 0 || a.t > (a.stays ? 3.5f : 9)) { falling.RemoveAt(j); busy.Remove(a.i); } else falling[j] = a; }
         for (int k = 0; k < 4; k++)
         {
-            int n = 0; foreach (var a in falling) { if (a.k != k) continue; float s = ScaleOf(a.i, k), h = s * tall[k], fall = 0.9f * MathF.Sqrt(h / 7), q = MathF.Min(1, a.t / fall), ang = Lay(a.i, k, a.dx, a.dz) * q * q, sink = a.stays ? 0.05f : Num.Smooth(7, 9, a.t) * 0.35f * h; if (a.t > fall) ang += 0.05f * MathF.Exp(-(a.t - fall) * 5) * MathF.Sin((a.t - fall) * 14); Put(n++ * Stride, a.i, k, new Basis(new Vector3(a.dz, 0, -a.dx), ang) * new Basis(Vector3.Up, w.Food.Yaw[a.i]).Scaled(Vector3.One * s), new Vector3(w.Food.X[a.i], w.Food.Y[a.i] - sink, w.Food.Z[a.i])); }
+            int n = 0; foreach (var a in falling) { if (a.k != k) continue; float s = ScaleOf(a.i, k), h = s * tall[k], fall = 0.9f * MathF.Sqrt(h / 7), q = MathF.Min(1, a.t / fall), ang = Lay(a.i, k, a.dx, a.dz) * q * q, sink = a.stays ? 0.05f : Num.Smooth(7, 9, a.t) * 0.35f * h; if (a.t < 0) { ang = 0.07f * MathF.Exp(-4 * (a.t + Sway)) * MathF.Sin(17 * (a.t + Sway)); sink = 0.05f; } if (a.t > fall) ang += 0.05f * MathF.Exp(-(a.t - fall) * 5) * MathF.Sin((a.t - fall) * 14); Put(n++ * Stride, a.i, k, new Basis(new Vector3(a.dz, 0, -a.dx), ang) * new Basis(Vector3.Up, w.Food.Yaw[a.i]).Scaled(Vector3.One * s), new Vector3(w.Food.X[a.i], w.Food.Y[a.i] - sink, w.Food.Z[a.i])); }
             Fill(down[k], n);
         }
     }

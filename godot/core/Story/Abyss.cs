@@ -12,8 +12,8 @@ public enum Hunting : byte { Patrol, Chase, Search }
 public sealed class Abyss : ISystem
 {
     /// <summary>Kinds of boats, how many of each. They sail between Near and Wide metres off the coast, where the water is deep enough to hide.</summary>
-    static readonly (string Kind, int Count)[] Fleet = { ("trawler", 7), ("yacht", 7), ("ferry", 4) }; const float Near = 300, Wide = 560;
-    public const float Ashore = 0.12f;
+    static readonly (string Kind, int Count)[] Fleet = { ("trawler", 7), ("yacht", 7), ("ferry", 4) }; const float Near = 320, Wide = 780;
+    public const float Ashore = 0.12f, AtSea = 0.55f; /* a swimmer is nearly twice as fast since the owner's first play and finds as much more: the chapter was over in 116 s instead of 161 */
     readonly World w; readonly Monster hero; readonly ShoreLife life; readonly Rng r; public readonly Monster Proto; public readonly List<int> Boats = new(24);
     public Hunting Mood { get; private set; } public int Ambushes { get; private set; } public int Rams { get; private set; } public float PingAt { get; private set; } = -99; public (float X, float Z) Last { get; private set; } public bool Stunned => stun > 0; public int Blows { get; private set; } public int Pings { get; private set; }
     /// <summary>Difficulty: harm of a blow, and a little of its speed. Feast: what all the boats of one fleet weigh together.</summary>
@@ -45,8 +45,8 @@ public sealed class Abyss : ISystem
     {
         for (int t = 0; t < 40; t++)
         {
-            float a = r.Range(0, Num.Tau); if (first && Boats.Count < 9) a = MathF.Atan2(hero.Z, hero.X) + r.Range(-0.55f, 0.55f); /* some of them within sight of the start */ float d = w.Island.CoastAt(a) + r.Range(Near, Wide), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (w.Island.HeightAt(x, z) > -50) continue;
-            float hx = x - hero.X, hz = z - hero.Z; if (hx * hx + hz * hz < (first ? 90 * 90 : 260 * 260)) continue; bool room = true; foreach (int b in Boats) if (w.Food.Alive[b]) { float bx = w.Food.X[b] - x, bz = w.Food.Z[b] - z; room &= bx * bx + bz * bz > 45 * 45; } if (!room) continue;
+            float a = r.Range(0, Num.Tau); if (first && Boats.Count < 6) a = MathF.Atan2(hero.Z, hero.X) + r.Range(-0.55f, 0.55f); /* some of them within sight of the start */ float d = w.Island.CoastAt(a) + r.Range(Near, Wide), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (w.Island.HeightAt(x, z) > -50) continue;
+            float hx = x - hero.X, hz = z - hero.Z; if (hx * hx + hz * hz < (first ? 90 * 90 : 260 * 260)) continue; bool room = true; foreach (int b in Boats) if (w.Food.Alive[b]) { float bx = w.Food.X[b] - x, bz = w.Food.Z[b] - z; room &= bx * bx + bz * bz > 95 * 95; } if (!room) continue;
             int k = Shore.IndexOf(kind), f = life.Put(k, x, 0, z, r.Range(0, Num.Tau), 1, Habit.Sail, r.Range(40, 90)); int all = 0; float share = 0; foreach (var (q, n) in Fleet) { all += n; share += n * Weight(q); } w.Food.Mass[f] = Feast * Weight(kind) / share / (Growth.EarlyBonus(hero.R) * Growth.LateBonus(hero.R));   /* what is meant here is what it becomes */ Boats.Add(f); return;
         }
     }
@@ -61,7 +61,7 @@ public sealed class Abyss : ISystem
     public void Step(World _, float dt)
     {
         Proto.In = default; int all = Swimmers; if (life.Safe) { for (int i = 0; i < all; i++) At(i).Was = At(i).M.Eaten; return; } if (t == 0) Said?.Invoke(Sonar.Begin); t += dt;
-        for (int i = 0; i < all; i++) { var s = At(i); s.M.GrowthMul = Dry(s.M) ? Ashore : 1; } for (int i = 0; i < all; i++) Ambush(At(i), dt); for (int i = 0; i < all; i++) Ram(At(i), dt);
+        for (int i = 0; i < all; i++) { var s = At(i); s.M.GrowthMul = Dry(s.M) ? Ashore : AtSea; } for (int i = 0; i < all; i++) Ambush(At(i), dt); for (int i = 0; i < all; i++) Ram(At(i), dt);
         if ((refill -= dt) <= 0) { refill = 5; Boats.RemoveAll(f => !w.Food.Alive[f]); foreach (var (k, n) in Fleet) { int have = 0; foreach (int f in Boats) if (Kind(w.Food.Kind[f]) == k) have++; if (have < n) { Put(k, false); break; } } }
         if ((talk -= dt) <= 0) { talk = 21; Said?.Invoke(MathF.Max(hero.R, all > 1 ? second.M.R : 0) > 27 ? Sonar.Growing : Mood == Hunting.Search ? Sonar.Reef : Proto.Wade > 0.3f ? Sonar.Wading : Sonar.Sweep); }
         Hunt(dt);
@@ -90,7 +90,7 @@ public sealed class Abyss : ISystem
         if (sees || feels) { if (Mood != Hunting.Chase) { Mood = Hunting.Chase; w.Emit(EventKind.Siren, Proto.X, Proto.ChestY, Proto.Z, R, Proto.Id, hero.Id); } Last = (hero.X, hero.Z); lost = 0; }
         else if (Mood == Hunting.Chase && (lost += dt) > 0.9f) { Mood = Hunting.Search; search = 18; ping = 1.5f; Said?.Invoke(Sonar.Lost); }
         /* in the water it is a little slower than the hero, on land faster: who stays ashore is caught */
-        float wet = Num.Clamp01(Proto.Wade), pace = Num.Lerp(1.12f, 0.96f + 0.08f * Harm, wet) * Growth.Speed(hero.R); void Go(float x, float z, float k) { float gx = x - Proto.X, gz = z - Proto.Z, g = MathF.Sqrt(gx * gx + gz * gz) + 1e-3f; Proto.In.MoveX = gx / g; Proto.In.MoveZ = gz / g; Proto.SpeedMul = k * pace / Growth.Speed(R) / (1 - 0.2f * wet); }
+        float wet = Num.Clamp01(Proto.Wade), /* in the water against the hero's own pace there, swimmers are faster than they were */ pace = Num.Lerp(1.12f, (0.96f + 0.08f * Harm) * hero.Wet / 0.79f, wet) * Growth.Speed(hero.R); void Go(float x, float z, float k) { float gx = x - Proto.X, gz = z - Proto.Z, g = MathF.Sqrt(gx * gx + gz * gz) + 1e-3f; Proto.In.MoveX = gx / g; Proto.In.MoveZ = gz / g; Proto.SpeedMul = k * pace / Growth.Speed(R) / (wet > 0 ? Proto.Wet : 1); }
         if (Mood == Hunting.Chase)
         {
             float lead = Math.Clamp(d / 60, 0, 1.2f), reach = 0.82f * (R + hero.R); if (hero.Downed > 0) { hitIn = MathF.Max(hitIn, 4.5f); if (d > 1.5f * reach) return; Go(Proto.X - dx, Proto.Z - dz, 0.5f); return; }   /* it lets a beaten one get up again */

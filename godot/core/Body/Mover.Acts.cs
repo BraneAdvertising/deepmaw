@@ -68,7 +68,7 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
             /* by place and by force (fight lane, Fighter.HurtPart): the head snaps back, an arm turns the trunk, the belly folds it, a leg gives way, the tail swings the hips round */
             if (f.Hurts != hurtsSeen)
             {
-                hurtsSeen = f.Hurts; float k = 0.35f + 0.9f * f.HurtForce, g = k * soft; struck = f.HurtPart; struckT = 0; struckK = k; float l = f.HurtPart is Part.ArmL or Part.LegL ? 1 : -1;
+                hurtsSeen = f.Hurts; float k = 0.35f + 0.9f * f.HurtForce, g = k * soft; struck = f.HurtPart; struckT = Plays ? 9 : 0; struckK = k; if (Plays) { float s1 = MathF.Sin(Yaw), c1 = MathF.Cos(Yaw); Taken(m, f, (m.KnockX * s1 + m.KnockZ * c1) / r, (m.KnockX * c1 - m.KnockZ * s1) / r); g *= 0.45f; } float l = f.HurtPart is Part.ArmL or Part.LegL ? 1 : -1;
                 if (struck == Part.Head) { neckX.V -= 5.5f * g; lean.V -= 1.1f * g; } else if (struck is Part.ArmL or Part.ArmR) { tilt.V -= 1.6f * l * g; neckY.V += 2.6f * l * g; } else if (struck == Part.Trunk) { lean.V += 2.2f * g; neckX.V += 3 * g; squash.V -= 1.2f * g; } else if (struck is Part.LegL or Part.LegR) { squash.V -= 1.9f * g; tilt.V += 1.9f * l * g; } else { lean.V += 1.4f * g; neckY.V += 3 * l * g; }
             }
             hurtSeen = f.HurtAt; }
@@ -84,19 +84,21 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         guard = Num.Damp(guard, f.Braced ? 1 : 0, 11 * slow, dt); if (guard > 0.01f) Shield(guard); if (f.Lock >= 0) { act.Crouch += 0.12f; act.Bow += 0.14f; act.NeckX -= 0.1f; act.ArmsUp += 0.7f; act.ArmsOut += 0.15f; act.Elbow += 0.7f; { lockUp = Num.Damp(lockUp, 1, 6 * slow, dt); act.FreeLeft = act.FreeRight = lockUp; act.Rear += four ? 0.5f * lockUp : 0; act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
         Warn(f, slow, dt);
         // ---- the jaws
+        var before = act;
         if (f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw) { Bite(f, slow); Down(f); Heave(f); }
         else if (f.Attack == Attack.Seize) { if (!Ends(f)) Gulp(f); }
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
+        if (Plays && f.Attack is (Attack.Chomp or Attack.Quick or Attack.Blow)) { float grip = f.Attack == Attack.Blow ? 0 : act.Grip; act = before; act.Grip = grip; }   /* the clips act (Mover.Blows.cs) */
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
         if (f.RayTime > 0)
         {
-            float draw = Tuning.RayDraw(r), u = Num.Clamp01(f.RayTime / draw), k = f.Beam.Lit ? 1 : 0; aimYaw = Num.AngDiff(Yaw, f.AimYaw); aimPitch = f.AimPitch; act.AimHead = Num.Smooth(0, 0.9f, u); act.Crouch += 0.1f * u; act.Bow += -0.2f * u * (1 - k) + 0.05f * k; act.Jaw += 0.2f * u + 0.9f * k; act.ArmsOut += 0.45f * u; act.ArmsUp -= 0.4f * u; act.Elbow += 0.3f * u; act.Shake += 0.5f * k; act.Forward -= 0.05f * k;
+            float draw = Tuning.RayDraw(r), u = Num.Clamp01(f.RayTime / draw), k = f.Beam.Lit ? 1 : 0; aimYaw = Num.AngDiff(Yaw, f.AimYaw); aimPitch = f.AimPitch; if (Species == Species.Skritch) act.Rear += 0.8f * u; /* on its hind legs, or its mouth would be in the ground when it aims down */ act.AimHead = Num.Smooth(0, 0.9f, u); act.Crouch += 0.1f * u; act.Bow += -0.2f * u * (1 - k) + 0.05f * k; act.Jaw += 0.2f * u + 0.9f * k; act.ArmsOut += 0.45f * u; act.ArmsUp -= 0.4f * u; act.Elbow += 0.3f * u; act.Shake += 0.5f * k; act.Forward -= 0.05f * k;
         }
-        if (f.Lock < 0) lockUp = 0; Leap(m, f, r);
+        if (f.Lock < 0) lockUp = 0; Leap(m, f, r); HandsUp();
         if (f.DashT > 0) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }
         if (f.Flying) { act.ArmsUp += 0.8f + 0.5f * MathF.Sin(time * 9); act.ArmsOut += 0.6f; act.Jaw += 0.6f; act.FreeLeft = act.FreeRight = 1; }
-        if (Species is Species.Deepmaw or Species.Skritch) Spin(m, f, r, dt); else if (f.SweepT >= 0) Swing(f);
+        if (Species is Species.Deepmaw or Species.Skritch) { var still = act; Spin(m, f, r, dt); if (Plays) act = still; } else if (f.SweepT >= 0) Swing(f);
         act.Side += 0.14f * (lost[4] - lost[3]);   // it leans over the leg it has left
     }
 
@@ -147,13 +149,13 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         {
             if (fallP < 1) { fallP += dt / fall; if (fallP >= 1) { fallP = 1; float k = 0.5f + 0.5f * soft; squash.V -= 2.2f * k; neckX.V += 2.5f * k; danglerX.V += 1.5f * k; for (int i = 0; i < tailXv.Length; i++) tailXv[i] += 2.6f * k * (i + 1) / tailXv.Length; } } else layFor += dt;
             float p = fallP; e = p < 1 ? MathF.Pow(Num.Smooth(0.1f, 1, p) * 0.35f + 0.65f * p * p, 1.25f) : 1 - 0.07f * MathF.Exp(-5 * layFor) * MathF.Abs(MathF.Sin(layFor * 11 * soft)); g = 0.75f * Num.Smooth(0, 0.55f, p) * (1 - e);
-            if (f is { Down: > 0, Flying: false } && p < 0.6f)   /* beaten: the last blow throws the head back and the arms wide, for a breath it stands like that, then the knees give way */
+            if (!Plays && f is { Down: > 0, Flying: false } && p < 0.6f)   /* beaten: the last blow throws the head back and the arms wide, for a breath it stands like that, then the knees give way */
             { float hit = Num.Smooth(0, 0.05f, p) * (1 - Num.Smooth(0.16f, 0.5f, p)), sag = Num.Smooth(0.1f, 0.34f, p) * (1 - Num.Smooth(0.34f, 0.6f, p)); act.NeckX -= 0.5f * hit; act.NeckY += 0.35f * fallSide * hit; act.Bow -= 0.2f * hit; act.Twist += 0.16f * fallSide * hit; act.Jaw += 0.75f * hit; act.ArmsOut += 0.5f * hit; act.ArmsUp += 0.35f * hit; act.Crouch += 0.3f * sag; act.NeckX += 0.3f * sag; }
         }
         else if (fallState == 2)
         {
             float before = riseU; riseU += dt / up * (m.In.MoveX != 0 || m.In.MoveZ != 0 ? 1.4f : 1); if (riseU >= 1) { fallState = 0; riseU = fallP = 0; }
-            else { float u = riseU; if (C.Machine) u = u < 0.5f ? 0.5f * Num.Smooth(0, 0.88f, u * 2) : 0.5f + 0.5f * Num.Smooth(0.08f, 0.95f, u * 2 - 1); if (before < 0.88f && riseU >= 0.88f) neckY.V += 2.4f * soft; rising = u; e = 1 - Num.Smooth(0, 0.46f, u); g = Num.Smooth(0, 0.3f, u) * (1 - Num.Smooth(four ? 0.6f : 0.5f, 1, u)); float heave = MathF.Sin(MathF.PI * Num.Smooth(0.35f, 1, u)); act.Bow += 0.26f * heave; act.NeckX += 0.2f * heave - 0.5f * Bell(0, 0.55f, u); act.ArmsOut += 0.35f * heave; act.ArmsUp += 0.5f * g; }
+            else { float u = riseU; if (C.Machine) u = u < 0.5f ? 0.5f * Num.Smooth(0, 0.88f, u * 2) : 0.5f + 0.5f * Num.Smooth(0.08f, 0.95f, u * 2 - 1); if (before < 0.88f && riseU >= 0.88f) neckY.V += 2.4f * soft; rising = u; e = 1 - Num.Smooth(0, 0.46f, u); g = Num.Smooth(0, 0.3f, u) * (1 - Num.Smooth(four ? 0.6f : 0.5f, 1, u)); float heave = Plays ? 0 : MathF.Sin(MathF.PI * Num.Smooth(0.35f, 1, u)); act.Bow += 0.26f * heave; act.NeckX += 0.2f * heave - (Plays ? 0 : 0.5f) * Bell(0, 0.55f, u); act.ArmsOut += 0.35f * heave; act.ArmsUp += 0.5f * g; }
         }
         lying = e < 0.001f ? 0 : e; folded = g; if (C.Machine) act.NeckX -= (fallWay < 0 ? 1.1f : 0.5f) * lying;
     }

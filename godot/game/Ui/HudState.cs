@@ -21,6 +21,8 @@ public sealed class HudState
     public Walker Foot; public sealed class Walker { public float Stamina = 1, LidWait, Under; public bool Winded, Sprint, Crouch, Dive; public int Flares, Danger; public string Use = ""; }
     /// <summary>A fight that needs the player's hands: Held = in a rival's jaws, Shove = shoving match. Share 0..1: how nearly free, or who is winning (0.5 = even). Lost: the parts that are gone, in words.</summary>
     public bool Held, Shove; public float Share; /* 1 to 0: the time left before it swallows */ public float Time = 1; /* false: far too big, no tapping helps, and nothing asks for it */ public bool Hope = true; public string Lost = "";
+    /// <summary>Something comes for the hero out of the water (BelowSign). On 0..1 shown, Angle where on the picture, Near 0..1, Under: straight below, Y: the height of the hero on the picture. Pulse: once, when it is about to bite. Bite 1..0 after it has struck, Told: the line about it.</summary>
+    public readonly Deep Below = new(); public sealed class Deep { public float On, Angle, Near, Pulse, Bite, Y = 0.6f, X; public bool Under, Fin, Soon, Told; }
     public string Notice = "", NoticeSub = "";                // the big words, one at a time
 
     public sealed class Power { public readonly string Id, Name, Food; public int Level, Have, Need; public float NeedHeight; /* Heat: what is left of the ray, 1 = all */ public float Heat = 1; public float Cooldown, CooldownMax; public bool Active; public Power(string id, string name, string food) { Id = id; Name = name; Food = food; } public bool Ready => Level > 0 && Cooldown <= 0; }

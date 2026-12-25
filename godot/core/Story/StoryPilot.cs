@@ -15,12 +15,12 @@ public sealed class StoryPilot
         if (g.Town != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Net.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = g.Net.X(g.Net.Column(m.X)); nz = g.Net.Z(g.Net.Row(m.Z)); } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - (friend ? wasX : m.PrevX)) + MathF.Abs(m.Z - (friend ? wasZ : m.PrevZ)) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; wasX = m.X; wasZ = m.Z; if (wedged > 0.8f + 0.35f * MathF.Max(0, m.R - 3) /* a heavy body needs its time to turn */) { wedged = 0; free = g.Hospital != null && g.Hospital.Inside(m.X, m.Z, 6) ? 0.35f : 1.5f; again = inAgain = 0; after = -1; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (g.Police != null && Town(w, m)) return; if (g.Army != null && War(w, m)) return; if (g.Hospital != null && Wards(w, m)) return; }
         if (g.Army != null && prey >= 0 && w.Town.Blocks(m.X, m.Y + 1.5f * m.R, m.Z, F.X[prey], F.Y[prey] + 1, F.Z[prey])) { skip[skips++ % skip.Length] = prey; prey = -1; }   /* behind a house: not worth the way */
         /* the big fish: into the shallows, a newcomer later than a good one; and people are there to be frightened */
-        if (g.Shore.Big >= 0 && !g.Shore.Escaped) { if (g.Shore.BigFor > 1 + 7 * (1 - skill)) { float dep = -w.Island.HeightAt(m.X, m.Z); if (dep > 0.8f * ShoreLife.Shallow) { Head(m, 0, 0); m.In.Run = true; return; } if (g.Shore.BigFor < ShoreLife.BigStays && prey >= 0 && w.Island.HeightAt(F.X[prey], F.Z[prey]) < -0.8f * ShoreLife.Shallow) prey = -1; } }
+        if (g.Shore.Big >= 0 && !g.Shore.Escaped && !g.Shore.Hunted) { if (g.Chapter.Id == "spawn" && g.Next(out float bx, out float bz)) { Head(m, bx, bz); return; } } else if (g.Shore.Big >= 0 && !g.Shore.Escaped) { if (g.Shore.BigFor > 1 + 7 * (1 - skill)) { float dep = -w.Island.HeightAt(m.X, m.Z); if (dep > 0.8f * ShoreLife.Shallow) { Head(m, 0, 0); m.In.Run = true; return; } if (g.Shore.BigFor < ShoreLife.BigStays && prey >= 0 && w.Island.HeightAt(F.X[prey], F.Z[prey]) < -0.8f * ShoreLife.Shallow) prey = -1; } }
         if (g.Chapter.Id == "beach" && !g.Met(3) && (g.Met(2) || rnd.Chance(0.002f) || scares > 0)) { if (scares <= 0) scares = 6; scares -= World.Dt; int b = -1; float bd = 1e9f; for (int i = 0; i < g.Shore.Count; i++) { int f = g.Shore.Index(i); if (!F.Alive[f] || (Shore.TribeOf(F.Kind[f]) & Tribe.Person) == 0 || g.Shore.Has(i)) continue; float ex = F.X[f] - m.X, ez = F.Z[f] - m.Z, e = ex * ex + ez * ez; if (e < bd) { bd = e; b = f; } } if (b >= 0) { m.In.Run = true; Head(m, F.X[b], F.Z[b]); return; } }
         /* something raises its claws: out of the way, if it notices */
         if (dodge <= 0) foreach (int f in g.Shore.Winding) { float ax = m.X - F.X[f], az = m.Z - F.Z[f], a = MathF.Sqrt(ax * ax + az * az) + 1e-3f; if (a < 1.2f * F.Size[f] + m.R && rnd.Chance(skill * 0.12f)) { dodge = 0.7f; dx0 = ax / a; dz0 = az / a; } }
         if (dodge > 0) { dodge -= World.Dt; m.In.MoveX = dx0; m.In.MoveZ = dz0; m.In.Run = true; return; }
-        if (prey >= 0 && (!F.Alive[prey] || F.Size[prey] > m.MaxFood)) { prey = -1; if (rnd.Chance(0.35f * (1 - skill))) { idle = rnd.Range(0.2f, 1.6f); return; } }
+        if (prey >= 0 && (!F.Alive[prey] || F.Want(prey) > m.MaxFood)) { prey = -1; if (rnd.Chance(0.35f * (1 - skill))) { idle = rnd.Range(0.2f, 1.6f); return; } }
         if (prey < 0 || w.Time > until) { prey = Pick(w, m); until = w.Time + 5; stuck = 0; }
         if (prey < 0 && g.Town != null) { var (tx, tz) = g.Net.At(Around(w, m, m.X, m.Z, true)); Head(m, tx, tz); return; } if (prey < 0) { float c = MathF.Atan2(m.Z, m.X) + 0.05f, d = w.Island.CoastAt(c) - 6; Head(m, MathF.Cos(c) * d, MathF.Sin(c) * d); return; }   // nothing here: along the beach
         float x = F.X[prey] - m.X, z = F.Z[prey] - m.Z, q = MathF.Sqrt(x * x + z * z); if (q < 1.2f * m.R + 0.3f && (stuck += World.Dt) > 1.5f) { skip[skips++ % skip.Length] = prey; prey = -1; stuck = 0; return; } m.In.Run = q > 4 * m.R + 1; if (g.Town != null && g.Fort is not { } && Shut(w, m, F.X[prey], F.Z[prey])) { Way(w, m, F.X[prey], F.Z[prey]); return; } Head(m, F.X[prey], F.Z[prey]);
@@ -30,7 +30,7 @@ public sealed class StoryPilot
     /// <summary>At the other one, jaws first, now and then a power; a raised claw is answered late or not at all; hurt, it goes away and eats. open: seconds it still lies there with its reactor bare.</summary>
     void Duel(World w, Monster m, Monster o, float open, bool on)
     {
-        var b = w.Fights; var a = b[m.Id]; var v = b[o.Id]; float dt = World.Dt, dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, at = MathF.Atan2(dx, dz), reach = Combat.Tuning.Reach(m.R, o.R); m.In.AimYaw = at; m.In.AimPitch = MathF.Atan2(o.Y + 0.7f * o.R - m.Y - 1.75f * m.R, MathF.Max(1, d - m.R)); m.In.Guard = m.In.Breath = false;
+        var b = w.Fights; var a = b[m.Id]; var v = b[o.Id]; float dt = World.Dt, dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, at = MathF.Atan2(dx, dz), reach = Combat.Tuning.Reach(m.R, o.R); m.In.AimYaw = at; m.In.AimPitch = Combat.RayAim.Pitch(m, d, o.Y + 0.7f * o.R); m.In.Guard = m.In.Breath = false;
         if (a.Holder >= 0 || a.Lock >= 0) { if (w.Time >= tapAt) { m.In.Bite = true; tapAt = w.Time + rnd.Range(0.13f, 0.24f) * (1.2f - 0.3f * skill); } return; }
         if (!on) { m.In.Run = true; if (d < 9 * o.R) Head(m, m.X - dx, m.Z - dz); else Meal(w, m); return; }
         if (a.Charge >= 0) return; if (open > 0) { feed = 0; if (seenOpen < 0) seenOpen = rnd.Range(0.3f, 0.6f + 2.4f * (1 - skill)); if ((seenOpen -= dt) > 0) return; seenOpen = 0; if (b.CanAtomic(a) && d < 6 * m.R) { if (MathF.Abs(Num.AngDiff(m.Yaw, at)) < 0.25f) m.In.Atomic = true; else Head(m, o.X, o.Z); return; } if (d > 5 * m.R) { m.In.Run = true; Head(m, o.X, o.Z); return; } }
@@ -42,7 +42,7 @@ public sealed class StoryPilot
         m.In.Run = d > 1.5f * reach; if (d > 0.8f * reach) Head(m, o.X, o.Z); else { m.In.MoveX = m.In.MoveZ = 0; } if (d < 1.02f * reach && MathF.Abs(Num.AngDiff(m.Yaw, at)) < 0.6f && rnd.Chance(0.05f + 0.2f * skill)) m.In.Bite = true;
     }
     /// <summary>The next house or whatever else fills the mouth.</summary>
-    void Meal(World w, Monster m) { var F = w.Food; if (prey >= 0 && (!F.Alive[prey] || F.Size[prey] > m.MaxFood) || w.Time > until) prey = -1; if (prey < 0) { prey = Pick(w, m); until = w.Time + 5; } if (prey >= 0) Head(m, F.X[prey], F.Z[prey]); else Head(m, 0, 0); }
+    void Meal(World w, Monster m) { var F = w.Food; if (prey >= 0 && (!F.Alive[prey] || F.Want(prey) > m.MaxFood) || w.Time > until) prey = -1; if (prey < 0) { prey = Pick(w, m); until = w.Time + 5; } if (prey >= 0) Head(m, F.X[prey], F.Z[prey]); else Head(m, 0, 0); }
     // ------------------------------------------------------------------ chapter 7: under water
     int boat = -1; float ram, rise, boatFor, listen, heal;
     /// <summary>Out to deep water, down, under a boat, up through it; still while the sonar pings; down at once when the machine comes.</summary>
@@ -131,7 +131,7 @@ public sealed class StoryPilot
         {
             int n = F.Near(m.X, m.Z, r, near); for (int k = 0; k < n; k++)
             {
-                int f = near[k]; float s = F.Size[f]; bool wanted = g.Wanted(F.Kind[f]); if (s > 0.97f * m.MaxFood || s < (wanted ? 0.06f : 0.15f) * m.R || Array.IndexOf(skip, f) >= 0) continue; float dx = F.X[f] - m.X, dz = F.Z[f] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
+                int f = near[k]; float s = F.Size[f]; bool wanted = g.Wanted(F.Kind[f]); if (F.Want(f) > 0.97f * m.MaxFood || s < (wanted ? 0.06f : 0.15f) * m.R || Array.IndexOf(skip, f) >= 0) continue; float dx = F.X[f] - m.X, dz = F.Z[f] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
                 float v = (MathF.Pow(F.Mass[f] / m.Mass, 0.55f) + (wanted ? 0.35f : 0)) / (d + 3 * m.R + 0.3f) * rnd.Range(skill, 1); if (v > bs) { bs = v; best = f; }
             }
             if (best >= 0) return best;

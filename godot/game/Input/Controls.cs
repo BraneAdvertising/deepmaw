@@ -16,7 +16,7 @@ public partial class Controls : Node
 
     public override void _Ready()
     {
-        ProcessPriority = -10;
+        ProcessPriority = -10; var over = new CanvasLayer { Layer = 0 }; AddChild(over); over.AddChild(new AimRing(camera));   /* the ring in the middle while the ray burns (fight lane) */
         Axis("left", JoyAxis.LeftX, -1, Key.A, Key.Left); Axis("right", JoyAxis.LeftX, 1, Key.D, Key.Right); Axis("forward", JoyAxis.LeftY, -1, Key.W, Key.Up); Axis("back", JoyAxis.LeftY, 1, Key.S, Key.Down);
         Axis("look_left", JoyAxis.RightX, -1); Axis("look_right", JoyAxis.RightX, 1); Axis("look_up", JoyAxis.RightY, -1); Axis("look_down", JoyAxis.RightY, 1);
         Button("jump", JoyButton.A, 0, Key.Space); Button("run", JoyButton.LeftStick, 0, Key.Shift); Button("bite", JoyButton.X, MouseButton.Left); Button("sweep", JoyButton.B, 0, Key.E);
@@ -36,15 +36,22 @@ public partial class Controls : Node
         else if (e.IsActionPressed("pause")) Input.MouseMode = Input.MouseMode == Input.MouseModeEnum.Captured ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
+    /// <summary>With the heat ray one looks up to almost straight overhead; afterwards the eye comes back down by itself.</summary>
+    float Low()
+    {
+        if (camera.Who is { Alive: true } m && m.Powers.Active(Power.Ray)) low = -1.35f; else if (low < -0.25f) low = Math.Min(-0.25f, Math.Max(low, Math.Min(camera.Pitch, -0.25f)) + 1.6f * (float)GetProcessDeltaTime()); return low;
+    }
+    float low = -0.25f;
     public Command Read()
     {
         var stick = Input.GetVector(Names.Of("look_left"), Names.Of("look_right"), Names.Of("look_up"), Names.Of("look_down")) * StickSpeed * (float)GetProcessDeltaTime();
-        camera.Yaw -= mouse.X * MouseSpeed + stick.X; camera.Pitch = Math.Clamp(camera.Pitch + (mouse.Y * MouseSpeed + stick.Y) * (InvertY ? -1 : 1), -0.25f, 1.35f); mouse = Vector2.Zero;
+        camera.Yaw -= mouse.X * MouseSpeed + stick.X; camera.Pitch = Math.Clamp(camera.Pitch + (mouse.Y * MouseSpeed + stick.Y) * (InvertY ? -1 : 1), Low(), 1.35f); mouse = Vector2.Zero;
         var mv = Input.GetVector(Names.Of("left"), Names.Of("right"), Names.Of("back"), Names.Of("forward")); float s = MathF.Sin(camera.Yaw), c = MathF.Cos(camera.Yaw);
-        return new Command
+        var c1 = new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
             Run = Ui.UiSettings.Held("run"), Dash = Press("run"), Stomp = Press("jump"), Atomic = Press("atomic"), Up = Input.IsActionPressed(Names.Of("jump")), Down = InputMap.HasAction(Names.Of("dive")) && Ui.UiSettings.Held("dive"), Jump = Input.IsActionPressed(Names.Of("jump")), Bite = Input.IsActionPressed(Names.Of("bite")) && (!Ui.UiSettings.HoldToTap || Time.GetTicksMsec() % 180 < 60), Sweep = Input.IsActionPressed(Names.Of("sweep")), Breath = Ui.UiSettings.Held("breath"), Guard = Ui.UiSettings.Held("guard"),
         };
+        AimRing.Point(camera, ref c1); return c1;
     }
 }

@@ -9,7 +9,7 @@ Two to four players. One of them is the host: that PC alone runs the world. No s
 | host | HostSession.cs | 60 steps a second; plays each guest's input at its own tick; 20 snapshots a second to each guest; the list of lasting changes (house lost a floor, thing eaten) once, reliable, in order, and to late comers from the beginning |
 | guest | GuestSession.cs | the own body moves at once with the host's own rule (`PredictOwn`) and is set right when the host's word differs; everybody else is drawn a moment in the past between two states that really were |
 | fairness | HostSession.SeenBy | a bite or blow is judged by what the biter saw, at most 0.4 s back |
-| seats | HostSession | full, wrong version, closed: said so; who loses the line has 60 s to come back into the same body, meanwhile the computer plays it |
+| seats | HostSession | full, wrong version, closed: said so; who loses the line has 60 s to come back into the same body, meanwhile the computer plays it; also with the game started anew: known by a random number each PC keeps (`GuestSession.Home`), else by name; at once, if the old line is silent for 1.5 s |
 | the real world | WorldSim.cs | joins core/Sim, Monster and Food to the sessions; a guest guesses with Monster.Move, the very code the host walks with; what is eaten is found by comparing the list of things with the last step |
 | wire | godot/game/Net/PeerTransport.cs | any of Godot's MultiplayerPeers; ENet by address now |
 | to play | godot/game/Net/OnlineGame.cs, demo/online_game.tscn | the page (host, matches in this house, an address) and the game with the core lane's own views |
@@ -31,7 +31,7 @@ The host alone runs `Brawl`. It sends no running clocks but steps of the match: 
 - **Judging:** for a guest's choice of victim, the moment its jaws close, and its ray, the others stand for that instant where this guest saw them (`Brawl.Eyes`), at most 0.4 s and one body radius back.
 - A press whose packet comes too late counts in the next step instead of being lost, and is never played twice.
 - **Moments** (blow, throw, tear, quake, ...) come as events with their step and reach `World.Events` of every PC when its picture is there. Newcomers do not get old ones.
-- Swallowing between players: the numbers of `Modes.Match` for a duel; who is swallowed is back at the beach after 5 s, as small as it began. Which online modes there are and how they end is for the modes lane to say.
+- Swallowing between players: the numbers of `Modes.Match` for a duel; who is swallowed is out for good in Duel, Last and Survive; Feast and Free: see the table. Which online modes there are and how they end is for the modes lane to say.
 - **For pictures and sounds:** read `WorldSim.Brawl[id]` (the `Fighter`), on host and guest alike. Attack, phase, T, Down, Fall, Holder, Beam, Parts are filled on a guest too. Not filled: Computer minds (Say), Chomps, Hits, `Powers.Have`.
 
 Compared: every beginning and end, step by step, bots of equal size with powers of level 2.
@@ -77,7 +77,7 @@ The host chooses mode, hour, weather, rivals and length before it opens the lobb
 | mode | players | swallowed | ends |
 |---|---|---|---|
 | Duel | 2 | has lost | one swallowed, or 8 minutes: the bigger one wins |
-| Feast | 2 to 4 | back after 5 s at a third of the size, never smaller than at the start | 80 % of the food eaten, or 12 minutes; order by food eaten |
+| Feast | 2 to 4 | the host chooses (`PartySetup.Out`): hatches again after 10 s, far from its eater, at half the eater's size and never larger than it was, 5 s untouchable, its score counts on (default); or out for good. Computer rivals are always gone for good | one left, no player left, 60 % of the island eaten, or 12 minutes; who is left first, then by food eaten |
 | Free | 2 to 4, 0 to 3 rivals | as Feast | as Feast |
 | Last | 3 or 4, 0 to 3 rivals | out, watches the others | one left, no player left, or 12 minutes |
 | Survive | 2 to 4 people on foot, 1 to 3 monsters | out, watches a friend | the helicopter leaves (after 5 minutes and 45 s), all who can still come are in it, or nobody is left |
@@ -86,7 +86,7 @@ A host who leaves ends the match with a result for all. If its program dies, eac
 
 For an interface, the same on every PC:
 - `OnlineGame`: `Party`, `Rules` (the WorldSim, null without a match), `Me`, `Watched`, `Round` (counts up with a rematch: the world is a new one then), `HostGone`; to call: `Host(PartySetup)`, `Yes` (ready, later rematch), host only `StartMatch()`. `OwnPages = false` keeps the plain pages of `PartyPages.cs` away.
-- `Rules`: `Stage`, `StartsIn`, `Roster[seat]` (In, Waiting, Yes, Species, Actor), `Seated`, `AllYes`, `BackIn(actor)` (seconds, 0 it is there, -1 never), `Match` (Left, Elapsed, Devoured, Notices), `End`, `Standings` (best first).
+- `Rules`: `Stage`, `StartsIn`, `Roster[seat]` (In, Waiting, Yes, Species, Actor), `Seated`, `AllYes`, `BackIn(actor)` (0 it is there, seconds until it hatches, -1 it is out), `Hatches`, `EatenBy(actor)`, `Match` (Left, Elapsed, Devoured, Notices), `End`, `Standings` (best first).
 
 ## Survival together (core/Net/FootNet.cs, core/Modes/Survival.cs)
 People are not monsters: they are actors of their own (number 24 + seat). A guest guesses its own person ahead with the same `Survival.Walk` the host runs; use, flare, manhole, who is hunted and who is down are the host's word, told with their step. The guest's `Survival` is never stepped but filled, so `SurvivalGame.cs` and the HUD read the same object as alone (`OnlineGame.Walk`).

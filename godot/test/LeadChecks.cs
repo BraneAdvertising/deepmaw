@@ -27,6 +27,10 @@ static class LeadChecks
                 var m = v.Monsters.Count > 0 ? v.Monsters[0] : v.Add(new Monster(Species.Deepmaw, 300, 0, r) { IsPlayer = true }); m.R = m.PrevR = m.PeakR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; v.Step(); v.Events.Clear(); lead.Reset(); all++; bool on = false; for (int i = 0; i < 60 * 25 && !on; i++) { m.R = m.PrevR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; v.Step(); v.Events.Clear(); lead.Step(v, m); on = lead.On; }
                 bool space = v.Isles.Skies.Out; if (on && lead.What.Length > 0 && (!space || lead.What is "Asteroids" or "Moons" or "Planets" or "Stars" or "The Sun" or "Star clusters" or "Nebulae" or "Galaxies" or "The Earth" or "A black hole")) there++; words += $"{r:0} {(on ? lead.What : "nothing")}, ";
             }
+            {   /* jumps from size to size: the sign follows at once, to something one can see and swallow */
+                var q = new World(5); Scatter.Fill(q); q.Isles = new Isles(q, true); var h = q.Add(new Monster(Species.Deepmaw, 3000, 0, 30) { IsPlayer = true }); var sign = new Lead(); string bad = "", told = ""; foreach (float r in new[] { 53f, 700, 1.9e4f, 1.05e5f, 53 }) { h.R = h.PrevR = h.PeakR = r; h.Mass = Growth.MassOf(r); bool on = sign.Outward(q, h); float s = 0; for (int i = 0; i < q.Food.Count; i++) if (q.Food.Alive[i] && q.Food.X[i] == sign.X && q.Food.Z[i] == sign.Z) s = q.Food.Size[i]; if (on && (!sign.Isle || s < Lead.Seen * r || s > h.MaxFood)) bad += $"{r}: {s}; "; if (!on && r < 1e5f) bad += $"{r}: none; "; told += $"R {r}: {(on ? $"{sign.What}, {s / r:0.00} R, {MathF.Sqrt((sign.X - h.X) * (sign.X - h.X) + (sign.Z - h.Z) * (sign.Z - h.Z)) / r:0} R away" : "nothing")}; "; }
+                Check("lead: after a jump in size the sign points at an island one can see", bad == "", bad + told);
+            }
             Check("lead: from the town to the galaxies there is always a next place", there == all, words);
         }
         {

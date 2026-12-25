@@ -11,7 +11,8 @@ public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, 
     /* a smaller one is seized before it is swallowed: Actor has it, Target struggles; if it gets away: Free */ Seize,
     /* hunters of the sea (core/Combat/Hunters.cs): Actor is the index in Hunters.All, Size its length. Seen first, about to come, has bitten, beaten or eaten */ Fin, Lunge, Maul, Beaten,
     /* online: a thing that seemed eaten is still there */ Back,
-    /* a burst from a rifle: Actor is the index in Army.Soldiers */ Rifle }
+    /* a burst from a rifle: Actor is the index in Army.Soldiers */ Rifle,
+    /* a thing too large for one mouthful has lost a bite (Food.Left); a tree or lamp was run against and stands */ Nibble, Shake }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 

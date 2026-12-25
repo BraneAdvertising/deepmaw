@@ -49,7 +49,7 @@ public sealed partial class Mover
     /// <summary>A fist laid on the victim, as far as the arm reaches.</summary>
     Vector3 Fist(Rig.Limb l, Vector3 fist, float k)
     {
-        if (k <= 0 || !hasAim) return fist; var a = Pose.P[l.Upper]; var d = ToModel(aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
+        if (Clasp(l, ref fist)) return fist; if (k <= 0 || !hasAim) return fist; var a = Pose.P[l.Upper]; var d = ToModel(aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
     }
     float cheerT = -1, cheerLong; int stamped;
     /// <summary>A machine does not roar: it throws its cannons up one after the other, stamps, its core flares with every stamp and steam hammers in its plates. The others roar.</summary>

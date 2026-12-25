@@ -8,7 +8,7 @@ public enum Attack : byte { None, Chomp, Quick, Blow, Throw,
 public enum Phase : byte { Reach, Hold, Recoil }
 
 /// <summary>The line of a heat ray in this step, for the picture and for the city.</summary>
-public struct Beam { /* Wall: a house stops it */ public bool Lit, Wall; public float X, Y, Z, ToX, ToY, ToZ, Width, Length; public int Level, Hit; }
+public struct Beam { /* Wall: a house stops it */ public bool Lit, Wall; public float X, Y, Z, ToX, ToY, ToZ, Width, Length; public int Level, Hit; /* the aim one step before, for the pictures between */ public float Yaw0, Pitch0; }
 
 /// <summary>Everything one monster is doing in a fight. The rules are in Brawl; pictures and sounds only read.</summary>
 public sealed class Fighter
@@ -16,7 +16,7 @@ public sealed class Fighter
     public readonly Monster M; public Skill Skill; public readonly bool Computer; public readonly Parts Parts; public readonly Style Style;
     public float Health = 1, HurtAt = -99; public int HurtBy = -1, Foe = -1;
     /// <summary>Seconds: on the ground, of that still falling, dazed, untouchable.</summary>
-    public float Down, Fall, FallTime, Stun, Safe, StunFree; public int Falls;
+    public float Down, Fall, FallTime, Stun, Safe, StunFree, /* seconds in which nobody can seize or swallow it: just hatched again (online, core/Net/PartyNet.cs) */ Hatched; public int Falls;
     /// <summary>Feet planted, arms up: it takes about half of what it sees coming.</summary>
     public bool Braced;
     /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>

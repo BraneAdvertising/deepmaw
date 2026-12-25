@@ -8,6 +8,10 @@ public static class TownChecks
     static World Live(uint seed, float r) { var w = new World(seed); Populate.Town(w); float th = MathF.PI / 2, d = w.Island.CoastAt(th) - 12; w.Add(new Monster(Species.Deepmaw, 0, d, r, MathF.PI) { IsPlayer = true }); return w; }
     public static void Run()
     {
+        {   // the owner's word: only the ape bleeds red, DEEPMAW and the rat green, the robot black like oil
+            static bool All(Deepmaw.Core.Body.Blood b, Func<(float R, float G, float B), bool> f) => f(b.Drop) && f(b.Mist) && f(b.Dark) && f(b.Pale); var red = Deepmaw.Core.Body.Blood.Of(Species.Gormaul); bool Green(Species s) => All(Deepmaw.Core.Body.Blood.Of(s), c => c.G > 1.8f * c.R && c.G > 2.5f * c.B && c.G < 0.13f);
+            T.Check("who bleeds in which colour", All(red, c => c.R > 5 * MathF.Max(c.G, c.B)) && Green(Species.Deepmaw) && Green(Species.Skritch) && All(Deepmaw.Core.Body.Blood.Of(Species.Ferrox), c => MathF.Max(c.R, MathF.Max(c.G, c.B)) < 0.03f && MathF.Abs(c.R - c.G) < 0.004f), "ape red, DEEPMAW and rat dark green, robot black");
+        }
         { var a = Fingerprint.Run(7, 600); var b = Fingerprint.Run(7, 600); var c = Fingerprint.Run(8, 600); T.Check("the same steps give the same fingerprint, another seed another one", a == b && a.end != c.end && a.start != a.end, $"{a.end:x16} {b.end:x16} {c.end:x16}"); }
         { var w = Live(9, 8); for (int i = 0; i < 600; i++) w.Step(); long a = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 3000; i++) { w.Step(); w.Events.Clear(); } a = GC.GetAllocatedBytesForCurrentThread() - a; T.Check("the town makes no garbage", a < 6000, $"{a} bytes in 3000 steps"); }
         { var w = Live(7, 0.4f); float r5 = 0; int steps = 60 * 60 * 10; for (int i = 0; i < steps; i++) { T.Bot(w); w.Step(); w.Events.Clear(); if (i == 60 * 300) r5 = w.Monsters[0].R; } var m = w.Monsters[0]; T.Check("ten minutes in the town", m.R > 3 && float.IsFinite(m.X), $"R 0.4 -> {r5:F2} after 5 min -> {m.R:F2} after 10, eaten {m.Eaten}"); }
