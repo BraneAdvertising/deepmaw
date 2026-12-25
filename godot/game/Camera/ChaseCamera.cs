@@ -67,26 +67,49 @@ public partial class ChaseCamera : Camera3D
         drift = first ? Fight.Shift : drift.MoveToward(Fight.Shift, 0.3f * r * dt); /* the point between two fighters lies up to 1.3 R ahead: when the fight ended it sprang back, and the world with it */ var goal = p + Vector3.Up * 1.35f * r + drift + Fight.Punch; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); { var late = target - goal; float far = late.Length(); if (far > 0.3f * r) target = goal + late * (0.3f * r / far); /* a dash left it 0.7 R behind, and the hero shrank */ } first = false; var town = Houses ?? (GetParent() as Main)?.World.Town; Find(town, yaw, tilt, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
         var dir = Way(yaw + swing, tilt + lift);
         // a house between the hero and the eye: come closer at once, go back slowly
-        float free = Math.Max(Least(r), Free(town, target, dir)), had = room; hold.Walls(free, dt, start); room = hold.Room; var pos = target + dir * arm * room;
+        float open = Free(town, target, dir), had = room; var seat = target + dir * arm * room; bool shut = InHouse(town, seat, r);
+        /* a wall between the two, but the eye itself stands free: small corners pass, and the eye has time to go round or over (Find). Only when that does not help it comes nearer. An eye in a wall or a room comes out at once */
+        cover = start || open >= room - 0.02f ? 0 : cover + dt; bool wait = !start && !shut && cover > 0 && cover < (toSwing != 0 || toLift != 0 ? 1.6f : 0.7f); float free = wait ? room : Math.Max(Least(r), open); hold.Walls(start ? free : MathF.Max(free, room * (1 - 0.15f * dt)) /* without haste: that it never stands in a wall is seen to below (slide) */, dt, start); room = hold.Room; var pos = target + dir * arm * room;
         // while it breathes fire the eye goes over a shoulder, and the point it looks at goes along: the ray is seen beside the head and one still aims the same way
-        bool fire = who.Alive && who.Powers.Active(Power.Ray); aside = Num.Damp(aside, fire ? 1 : 0, fire ? 7 : 2, dt); if (aside > 0.01f) { var right = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); if (town != null || Shut != null) { bool fresh = aside < 0.1f; if (fresh) { var q = pos + right * 3 * r; hand = Solid(town, q.X, q.Y, q.Z) ? -1 : 1; } float way = 1; for (float k = 3.2f; k > 0; k -= 0.4f) { var o = pos + right * hand * k * r + Vector3.Up * 0.8f * r; if (Solid(town, o.X, o.Y, o.Z)) way = MathF.Max(0, k - 0.6f) / 3.2f; } narrow = fresh ? way : Num.Damp(narrow, way, way < narrow ? 14 : 1.5f, dt); /* all the while: when the aim turns, houses come between */ /* a street too narrow: nearer to its back, never in a house */ } bool broad = who.Species is Species.Ferrox or Species.Gormaul; /* wide shoulders hid the ray and whom it hits (fight lane) */ var by = narrow * right * hand * (broad ? 3.1f : 2.2f) * r + Vector3.Up * (broad ? 1.1f : 0.8f) * r; look = aside * by; pos += look; } else look = Vector3.Zero;
+        bool fire = who.Alive && who.Powers.Active(Power.Ray); aside = Num.Damp(aside, fire ? 1 : 0, fire ? 7 : 2, dt); if (aside > 0.01f) { var right = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); if (town != null || Shut != null) { bool fresh = aside < 0.1f; if (fresh) { var q = pos + right * 3 * r; hand = Solid(town, q.X, q.Y, q.Z) ? -1 : 1; } float way = 1; for (float k = 3.2f; k > 0; k -= 0.4f) { var o = pos + right * hand * k * r + Vector3.Up * 0.8f * r; if (Solid(town, o.X, o.Y, o.Z)) way = MathF.Max(0, k - 0.6f) / 3.2f; } narrow = fresh ? way : Num.Damp(narrow, way, way < narrow ? 14 : 1.5f, dt); /* all the while: when the aim turns, houses come between */ /* a street too narrow: nearer to its back, never in a house */ } bool broad = who.Species is Species.Ferrox or Species.Gormaul; /* wide shoulders hid the ray and whom it hits (fight lane) */ var by = narrow * right * hand * (broad ? 3.1f : 2.2f) * r + Vector3.Up * (broad ? 1.1f : 0.8f) * r; look = aside * by; pos += look; pos = target + (pos - target).Normalized() * arm * room; /* round the hero, not away from it: the step aside made the way 23 % longer in a second */ } else look = Vector3.Zero;
         /* the last word: blows, falls, a dash and the way back from a fight are each limited, but add up (36 % in a second after a knock-down). Whatever it was, the hero goes away from the eye by 10 % a second at most; only the player's own zoom is free */
-        { var ahead = (target + look - pos).Normalized(); float away = (p + Vector3.Up * 1.35f * r - pos).Dot(ahead), most = deep * MathF.Exp(0.10f * dt) * hold.Key; if (!start && deep > 0 && away > most) { pos += ahead * (away - most); away = most; }
+        { var ahead = p + Vector3.Up * 1.35f * r - pos; float away = ahead.Length(); ahead /= Math.Max(away, 1e-3f); float most = deep * MathF.Exp(0.10f * dt) * hold.Key; if (!start && deep > 0 && away > most) { pos += ahead * (away - most); away = most; }
           float least = deep * MathF.Exp(-Core.Play.EyeArm.Nearer * dt) * hold.Key * Math.Min(1, room / had); if (!start && deep > 0 && away < least) { var back = pos - ahead * (least - away); if (!Solid0(town, back)) { pos = back; away = least; } } /* and nearer by 5 % at most, unless a wall stands there */ deep = MathF.Max(0.1f * r, away) / hold.Key; }
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), over = 0.06f * arm + 0.1f; dip = start ? who.Hidden ? 1 : 0 : Num.Damp(dip, who.Hidden ? 1 : who.Sunk > 0.6f * r ? dip : 0, 2.5f, dt); /* it follows a diver down, and stays over the water else */ float keep = Math.Max(ground, 0) + over, below = Math.Max(ground + over, Math.Min(pos.Y, -0.5f * r));
         loose = start ? who.Space ? 1 : 0 : Num.Damp(loose, who.Space ? 1 : 0, 1.5f, dt);   /* in space there is no ground and no sea to stay above; the change takes a second or two, or the eye would jump */
         pos.Y = Num.Lerp(Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip)), pos.Y, loose);
+        /* the last word on houses: out of a wall or a room by the shortest step there is, whichever way; what it was moved stays and lets go slowly. So it slides along a wall instead of flickering at its edge */
+        if (start) slide = Vector3.Zero; else { slide *= MathF.Exp(-0.5f * dt); if (slide.Length() < 0.02f * r) slide = Vector3.Zero; }
+        Vector3 Out(float wide, Vector3 on)
+        {
+            var from = pos + slide; if (!InHouse(town, from + on, r, wide)) return slide; var outward = (from - target).Normalized(); var right = outward.Cross(Vector3.Up).Normalized(); Vector3 best = slide; float least = 1e9f;
+            for (int k = 1; k <= 24 && least > 1e8f; k++) for (int w = 0; w < 9; w++)
+                {
+                    var way = w switch { 0 => Vector3.Up, 1 => right, 2 => -right, 3 => (Vector3.Up + outward).Normalized(), 4 => (Vector3.Up + right).Normalized(), 5 => (Vector3.Up - right).Normalized(), 6 => outward, 7 => (Vector3.Up - outward).Normalized(), _ => -outward }; var q = from + way * (0.15f * k * r); float d = (q - target).Length();
+                    if (d < 2.4f * r || InHouse(town, q + on, r, wide)) continue; float cost = MathF.Abs(MathF.Log(d / (from - target).Length())); if (cost < least) { least = cost; best = q - pos; }   /* of equally near ones that which keeps the distance */
+                }
+            return best;
+        }
+        /* in good time and softly, by where it will be in a third of a second and with room to spare; at once only when it would stand in the wall now */
+        if (!start && (town != null || Shut != null)) slide = slide.MoveToward(Out(0.7f, new Vector3(who.Vx, 0, who.Vz) * 0.35f), 5 * r * dt); slide = Out(0.25f, Vector3.Zero);
+        pos += slide;
         Eye = pos; var at = (target + look).Lerp(pos - Way(Yaw, Pitch) * arm, aside * (1 - Ahead)); /* breathing fire it looks exactly along Yaw and Pitch */
         shake = Num.Damp(shake, 0, 6, dt); jar = jar.Lerp(new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm, 1 - MathF.Exp(-20 * dt)); pos += jar;   /* softly, and the point it looks at goes along (below): shaking the eye alone swung the whole view, 81 of 1080 points at R 300 */
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */
         Near = Math.Max(Math.Clamp(0.05f * r, 0.03f, 2), 0.004f * r); Far = 9000 + 150 * r * (1 + 14 * Num.Smooth(6000, 90000, r)) /* above the air one sees as far as the planets */; LookAtFromPosition(pos, at + jar); if (((GetParent() as Main)?.World ?? Scene) is { } now) EyeLog.Put(this, who, now, blend);
     }
+    /// <summary>The eye goes round the hero by so many radians a second at most: it raced at 11 and one lost one's bearings.</summary>
+    const float Turn = 1.8f;
+    float cover, chosen; Vector3 slide; /* how far houses have moved the eye, metres */ public float Slid => slide.Length();
+    /// <summary>In a wall or a room (Town.Within), or so near to one that the lens would look into it.</summary>
+    bool InHouse(Town t, Vector3 q, float r, float wide = 0.25f) { if (Shut != null) return Shut(q.X, q.Y, q.Z); if (t == null) return false; float d = wide * MathF.Min(r, 6); return t.Within(q.X, q.Y, q.Z) || t.Within(q.X + d, q.Y, q.Z) || t.Within(q.X - d, q.Y, q.Z) || t.Within(q.X, q.Y, q.Z + d) || t.Within(q.X, q.Y, q.Z - d); }
     bool Solid0(Town t, Vector3 q) => (t != null || Shut != null) && Solid(t, q.X, q.Y, q.Z);
     float deep; Vector3 look, drift, jar; float loose;
     static Vector3 Way(float yaw, float pitch) { float c = MathF.Cos(pitch); return new Vector3(-MathF.Sin(yaw) * c, MathF.Sin(pitch), -MathF.Cos(yaw) * c); }
     /// <summary>The shortest arm that still stands outside the hero's own head and spikes.</summary>
     float Least(float r) => Math.Clamp(3.5f * r / arm, 0.3f, 0.8f);
-    float Free(Town t, Vector3 from, Vector3 dir) { if (t != null || Shut != null) for (int i = 1; i <= 16; i++) { var q = from + dir * arm * (i / 16f); if (Solid(t, q.X, q.Y, q.Z)) return Math.Max(0, i - 1.6f) / 16f; } return 1; }
+    /* a hero in the middle of a house has walls on every side: those it stands in do not count */
+    float Free(Town t, Vector3 from, Vector3 dir) { bool inside = InHouse(t, from, 0); if (t != null || Shut != null) for (int i = 1; i <= 16; i++) { var q = from + dir * arm * (i / 16f); if (!Solid(t, q.X, q.Y, q.Z)) inside = false; else if (!inside) return Math.Max(0, i - 1.6f) / 16f; } return 1; }
     /// <summary>0..1: how much another monster stands between the hero and an eye in that direction, or about the eye itself. A much smaller one does not count.</summary>
     float Crowded(Vector3 dir)
     {
@@ -122,12 +145,14 @@ public partial class ChaseCamera : Camera3D
     {
         if ((think -= dt) <= 0)
         {
-            think = 0.15f; float need = Math.Min(0.97f, Least(r) + Num.Lerp(0.34f, 0.24f, Num.Smooth(1.6f, 4, r))) /* a small one, with streets round it, looks for room sooner */, best = -1e9f, s0 = toSwing, l0 = toLift; if (Free(t, target, Way(yaw, Pitch)) >= need && Crowded(Way(yaw, Pitch)) < (s0 == 0 && l0 == 0 ? 0.25f : 0.1f) && Boarded(t, Way(yaw, Pitch), 1, r) == 0) toSwing = toLift = 0;
+            think = 0.15f; chosen -= 0.15f; float need = Math.Min(0.97f, Least(r) + Num.Lerp(0.34f, 0.24f, Num.Smooth(1.6f, 4, r))) /* a small one, with streets round it, looks for room sooner */, best = -1e9f, s0 = toSwing, l0 = toLift; var soon = target + new Vector3(who.Vx, 0, who.Vz) * 0.6f; /* where the hero will be: the way round begins before the house is there */ bool Bad(Vector3 d) => InHouse(t, target + d * arm, r) || InHouse(t, soon + d * arm, r); float Both(Vector3 d) => Math.Min(Free(t, target, d), Free(t, soon, d)); if (Both(Way(yaw, Pitch)) >= need && !Bad(Way(yaw, Pitch)) && Crowded(Way(yaw, Pitch)) < (s0 == 0 && l0 == 0 ? 0.25f : 0.1f) && Boarded(t, Way(yaw, Pitch), 1, r) == 0) toSwing = toLift = 0;
             else for (int k = 0; k < 4; k++) for (int i = -3; i <= 3; i++)
                 {
-                    float s = i * 0.35f, l = Math.Clamp(Pitch + k * 0.34f, Pitch, Math.Max(Pitch, 1.35f)) - Pitch, f = Free(t, target, Way(yaw + s, Pitch + l)), v = -2.2f * Crowded(Way(yaw + s, Pitch + l)) - 2 * Boarded(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) + (f > 0.3f && Sees(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) ? 0 : -1.5f) + 5 * Math.Min(f, need) + 0.4f * f - 0.55f * s * s - 1.3f * l * l /* a little of both rather than straight down */ - 0.35f * (MathF.Abs(s - s0) + MathF.Abs(l - l0)); if (v > best) { best = v; toSwing = s; toLift = l; }
+                    float s = i * 0.35f, l = Math.Clamp(Pitch + k * 0.34f, Pitch, Math.Max(Pitch, 1.35f)) - Pitch, f = Both(Way(yaw + s, Pitch + l)), v = (Bad(Way(yaw + s, Pitch + l)) ? -2 : 0) - 2.2f * Crowded(Way(yaw + s, Pitch + l)) - 2 * Boarded(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) + (f > 0.3f && Sees(t, Way(yaw + s, Pitch + l), Math.Min(f, 1), r) ? 0 : -1.5f) + 5 * Math.Min(f, need) + 0.4f * f - 0.55f * s * s - 1.3f * l * l /* a little of both rather than straight down */ - (chosen > 0 ? 1.4f : 0.35f) * (MathF.Abs(s - s0) + MathF.Abs(l - l0)) /* a side once taken is kept for a second, or it goes left, right and up in turn */; if (v > best) { best = v; toSwing = s; toLift = l; }
                 }
+            if (toSwing != s0 || toLift != l0) chosen = 1;
         }
-        float quick = toSwing == 0 && toLift == 0 ? 1.8f : 5; swing = Num.Damp(swing, toSwing, quick, dt); lift = Num.Damp(lift, toLift, quick, dt);
+        float quick = toSwing == 0 && toLift == 0 ? 1.8f : 5; 
+        float turn = Turn * dt; swing += Math.Clamp(Num.Damp(swing, toSwing, quick, dt) - swing, -turn, turn); lift += Math.Clamp(Num.Damp(lift, toLift, quick, dt) - lift, -turn, turn);
     }
 }

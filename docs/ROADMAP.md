@@ -29,3 +29,6 @@ Versions 9 to 15 are seven steps. Some may be joined (11 with 12, 14 with 15), s
 
 ## When I would say "ready"
 All 20 points of docs/FEEDBACK36.md closed by the owner, not by us. No crash in ten hours of play by others. Minimum computer measured. Papers complete. The owner's yes.
+
+## After DEEPMAW
+What we build is meant to serve later games: docs/TOOLKIT.md. The first piece, things made from recipes, already serves this one.

@@ -58,6 +58,8 @@ public sealed class Breaking : ISystem
     readonly List<Verdict> court = new(); readonly Stack<Verdict> idle = new();
     readonly Queue<(int House, int By)> judge = new(); readonly HashSet<int> waiting = new();
     readonly List<(int House, int By, float Time)> strained = new();
+    /// <summary>How large the one is who did it, 1 if nobody.</summary>
+    public float SizeOf(int who) => (uint)who < (uint)world.Monsters.Count ? world.Monsters[who].R : 1;
     public int StrainedCount => strained.Count;
     readonly int[] near = new int[256], gone = new int[32768]; readonly List<int> rooms = new(4096), group = new(4096); byte[] mark = new byte[4096]; int[] stack = new int[4096];
     int falls; float biteIn; int bites; public double Wrecked, Eaten, Rubble;

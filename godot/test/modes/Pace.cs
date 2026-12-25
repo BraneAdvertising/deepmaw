@@ -98,6 +98,15 @@ static class Pace
             var w = new World(4); Populate.Town(w); var m = w.Add(new Monster(Species.Deepmaw, -300, 0, 50)); var way = new Deepmaw.Core.Ai.Steer(); float most = 0; for (int i = 0; i < 60 * 12; i++) { m.In.MoveX = 1; m.In.MoveZ = 0; m.In.Run = true; way.Bend(w, m); most = MathF.Max(most, MathF.Abs(m.In.MoveZ)); w.Step(); w.Events.Clear(); }
             check("a giant that knows its way goes through the town, not round every house", m.X > 200, $"{m.X + 300:F0} m in 12 s, turned aside {most:F1}");
         }
+        {
+            var (share, far, n) = Signs(false); check("at sea a sign stands over a meal, not between two", share == 0 && n > 200, $"{100 * share:F0} % of {n} beside it, at most {far:F1} R");
+            var w = new World(5); w.Isles = new Isles(w, true); var m = w.Add(new Monster(Species.Deepmaw, 60000, 0, 2100)); m.GrowthMul = 0; var l = new Lead(); float lit = 0, gap = 0, off = 0; int eaten = 0; for (int i = 0; i < 60 * 240 && eaten < 3; i++)
+            {
+                l.Step(w, m); if (l.On) { if (off > 0) gap = MathF.Max(gap, off); off = 0; lit += World.Dt; float d = MathF.Atan2(l.X - m.X, l.Z - m.Z); m.In.MoveX = MathF.Sin(d); m.In.MoveZ = MathF.Cos(d); m.In.Run = true; } else { if (lit > 0) { eaten++; float near = 1e9f; foreach (var e in w.Events) if (e.Kind == EventKind.Eat && e.Actor == m.Id) near = 0; if (near > 0) for (int q = 0; q < w.Food.Count; q++) if (!w.Food.Alive[q] && w.Food.Size[q] > 0.15f * m.R) near = MathF.Min(near, MathF.Sqrt((w.Food.X[q] - m.X) * (w.Food.X[q] - m.X) + (w.Food.Z[q] - m.Z) * (w.Food.Z[q] - m.Z)) / m.R); gap = MathF.Max(gap, near); lit = 0; } m.In = default; }
+                w.Events.Clear(); w.Step();
+            }
+            check("the sign stays lit until its island is eaten", eaten == 3 && gap < 2.5f, $"{eaten} signs followed, went out at most {gap:F1} R from what was eaten");
+        }
         {   // js/kinds.js: mass = 0.5 x size^3 x 0.28 (tree, small tree; pine and palm 0.25)
             var w = new World(4); Populate.Town(w); var f = w.Food; float lo = 9, hi = 0; int k = 0; for (int i = 0; i < f.Count; i++) if (f.Kind[i] == (byte)FoodKind.Tree && f.Fit(i) > 2) { float t = f.Fit(i), v = f.Mass[i] / (0.14f * t * t * t); lo = MathF.Min(lo, v); hi = MathF.Max(hi, v); k++; }
             check("a grown tree feeds as much as the web's of the same size", k > 500 && lo > 0.8f && hi < 1.25f, $"{k} trees, {lo:F2} to {hi:F2} times");
@@ -115,6 +124,19 @@ static class Pace
     }
     /// <summary>How often the sign had led to a place, and how often the player left it without a meal.</summary>
     public static int Came, Turned;
+    /// <summary>Where a sign of Find stands, is there a meal? How far (in R) from the sign the nearest mouthful of 0.15 R and more lies, for sizes at sea.</summary>
+    public static (float share, float far, int n) Signs(bool print)
+    {
+        int miss = 0, n = 0; float far = 0; for (uint seed = 1; seed <= 6; seed++)
+        {
+            var w = new World(seed); w.Isles = new Isles(w, true); foreach (float r in new[] { 150f, 400, 1000, 2100, 3000, 6000, 12000, 25000 }) for (int k = 0; k < 6; k++)
+                {
+                    float a = 1.05f * k + seed, reach = r < 1200 ? 20000 : 300000; var m = new Monster(Species.Deepmaw, reach * MathF.Cos(a), reach * MathF.Sin(a), r); var l = new Lead(); if (!l.Find(w, m, out float x, out float z)) continue; float best = 1e9f; var f = w.Food;
+                    for (int i = 0; i < f.Count; i++) if (f.Alive[i] && f.Want(i) < 0.97f * m.MaxFood && f.Size[i] > 0.15f * r && f.Kind[i] != (byte)Skies.OrbFood && f.Kind[i] != (byte)Skies.EarthFood) best = MathF.Min(best, MathF.Sqrt((f.X[i] - x) * (f.X[i] - x) + (f.Z[i] - z) * (f.Z[i] - z)) / r); n++; if (best > 1) miss++; far = MathF.Max(far, best);
+                }
+        }
+        if (print) Console.WriteLine($"{miss} of {n} signs stand more than 1 R beside the nearest meal, at most {far:F1} R"); return (miss / (float)n, far, n);
+    }
     [ThreadStatic] static (int k, Leg l) dead;
     /// <summary>What a rival costs: rivals [climbs] [skill|human] [level] : doublings from R 1 to 50,000 that take more than twice the web's time with a rival in them, what the rival and the player did, and by whom the player was swallowed.</summary>
     public static string Rivals(int n, float skill, Level level)

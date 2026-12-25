@@ -36,6 +36,7 @@ if (mode == "stage") { var s = Setup.Free(3, 2); s.BeginIn(n); var w = new World
 if (mode == "keys") { string e = Space.Keys(out string t); Console.WriteLine($"{(e == "" ? "PASS" : "FAIL")} {t}{e}"); return 0; }
 if (mode == "space") { var o = new string[n]; Parallel.For(0, n, i => o[i] = Space.Run((uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f)); Console.WriteLine(Space.Census(1) + "\n" + string.Join("\n", o)); return 0; }
 if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
+if (mode == "signs") { Pace.Signs(true); return 0; }
 if (mode == "rivals") { Console.WriteLine(Pace.Rivals(n, args.Length > 2 && args[2] != "human" ? float.Parse(args[2]) : -1, args.Length > 3 ? Enum.Parse<Level>(args[3], true) : Level.Normal)); return 0; }
 if (mode == "food") { Console.WriteLine(Pace.Census((uint)n)); return 0; }
 if (mode == "pace") { Console.WriteLine(Pace.Table(n, args.Length > 2 && args[2] != "human" ? float.Parse(args[2]) : -1, args.Length > 3 ? float.Parse(args[3]) : 1, args.Length > 4 ? float.Parse(args[4]) : 1.2e6f, out _, out _)); return 0; }
