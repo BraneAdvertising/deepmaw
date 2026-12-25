@@ -5908,3 +5908,12 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - FAIL, sent all the same, OPEN: fight "company" 20 % (limit just above 20 %); story "276 m on the first island" (seed 1 ends by the rule "city eaten" at 253 m, while the last line says 276 m); story "who only stands there" 2.62 (limit 2.5); net_test: big fish 1.23 m off in spawn at 150-180 ms, 13 meals given back in wanted seed 7, small animals 0.130 m off (limit 0.12) in wanted seed 12. Suspects, not proven: the stride change 4f2a8343 and the street's drivers who leave their cars.
 - NOT verified: Windows, a real Mac, a real card, two real computers, sound by ear.
 - **Package of bda7e2c0 (after the last push of the day):** build exit 0, PACKED PASS, TITLE PASS twice, 0 late programs in six scenes. Keyboard tour through every mode, 41 pictures, 1629 s: one flaw, the last lines of How to play outside a 960 x 540 window (from the new line about the keys on foot). Mended after that, NOT in port/next yet; the page check now has 960 x 540 as well (110 views, all fit). Memory as before: .NET 7 to 9 MB, card about 1.1 GB from match to match (.NET 72 MB and 4289 nodes right after an online match, not followed up).
+
+## 2026-12-25 Port, PLAY lane, part 9: acceptance of the owner's 20 points, WIP, stopped to save usage (branch h33/play, on port/next 8edd1bc4)
+
+- **Goal (lead session):** docs/FEEDBACK36.md: see each of the 20 points in moving pictures ("before"), compare web and port by size, close points after their lanes.
+- **Where it stands:** only the tool exists: `godot/game/Play/Accept.cs`, called from `PlayDriver.cs`. `play.sh DIR "" --mode=free --r=4 "--script=wait 1; side 90; walk 0; strip walk 14 7; end"` plays a short script through keys and mouse, films strips (NAME, pictures, frames between them) and writes numbers for every frame to DIR/frames.csv.
+- **Tests:** build 0 errors. One run at R 4 (walk and run from the side): ended by itself, 28 pictures and frames.csv written, 5:39 of wall time at Medium 960 x 540. The pictures were NOT looked at. The commands food, foe, size, eat, powers, aim, key, mouse are not tried.
+- **Not done:** none of the 20 points is judged, no comparison with the web version, no list. No point is closed.
+- **Next:** look at the strip, then the points one by one; frames.csv (arm / r) shows points 9 and 13 without pictures.
+- **Commit:** the one of this entry.

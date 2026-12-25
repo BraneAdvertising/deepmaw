@@ -1,0 +1,73 @@
+using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using Deepmaw.Core; using Deepmaw.Core.Combat; using Godot;
+namespace Deepmaw.Play;
+
+/// <summary>
+/// Acceptance: a match played from a short script instead of by a head, with films and a line of numbers for every frame. Movement is judged from a strip of moving pictures, never from one.
+/// play.sh DIR "" --mode=free --r=4 "--script=wait 1; side 90; walk 0; strip stride 14 7; end"      a file name works too
+/// wait S | walk DEG (0: where the camera looked at the start) | halt | run on/off | side DEG (the eye beside the hero) | pitch P | key C on/off | mouse L on/off (L, R) | tap E | play S (the newcomer plays) | strip NAME N EVERY (frames of 1/60 s) | shot NAME
+/// food KIND LOW HIGH: walks to the nearest thing of that kind with that size over the hero's radius, until 3 radii from it | bite: goes on to it | foe SHARE DIST: puts the first rival there, that much of the hero's size | aim foe/sky/PITCH | size R: the hero has that radius | eat S: eats on by itself, following the sign, until radius S
+/// Everything goes in as keys and mouse except size, foe and the eye of side. Numbers: DIR/frames.csv
+/// </summary>
+public partial class PlayDriver
+{
+    List<string> acts; int act; float actT, forward, sideBy; bool going, runs, eats; int left, gap, tick, target = -1; string film; readonly List<string> rows = new(); Vector3 lastEye; Monster mark; float aimPitch = float.NaN;
+    static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+    bool Script(Main g, float dt)
+    {
+        if (acts == null) { if (Main.Arg("script") is not string s) return false; if (System.IO.File.Exists(s)) s = System.IO.File.ReadAllText(s); acts = s.Split(new[] { ';', '\n' }).Select(q => q.Trim()).Where(q => q != "" && q[0] != '#').ToList(); forward = g.Player.Yaw; rows.Add("t,r,x,y,z,speed,arm,eyeDist,room,eaten,health,pitch,fov,foeR,foeDist,sunk,stride"); limit = 1e9; }
+        var P = g.Player; var w = g.World; var cam = Find<ChaseCamera>(g); actT += dt; tick++;
+        var body = new Vector3(P.X, P.Y + 1.35f * P.R, P.Z); if (mark == null || !mark.Alive) mark = w.Monsters.Where(m => m != P && m.Alive).OrderBy(m => (m.X - P.X) * (m.X - P.X) + (m.Z - P.Z) * (m.Z - P.Z)).FirstOrDefault(); float fd = mark == null ? -1 : MathF.Sqrt((mark.X - P.X) * (mark.X - P.X) + (mark.Z - P.Z) * (mark.Z - P.Z));
+        rows.Add(string.Create(CultureInfo.InvariantCulture, $"{w.Time:F3},{P.R:G7},{P.X:G9},{P.Y:G9},{P.Z:G9},{P.SpeedNow:G6},{cam.Arm:G7},{cam.GlobalPosition.DistanceTo(body):G7},{cam.Room:F3},{P.Eaten},{P.Health:F3},{cam.Pitch:F3},{cam.Fov:F2},{mark?.R ?? 0:G6},{fd:G6},{P.Sunk:G5},{P.Stride:G7}"));
+        if (film != null) { See(true); if (left > 0 && --left == 0) { film = null; } else if (left >= 0 && left % gap == 0) Frame(film); }
+        else See(false);
+        if (eats) { Eat(g, w, P, cam, dt); if (P.R >= aimR || !P.Alive) { eats = false; LetGo(); Next(); } return true; }
+        if (playing > 0) { playing -= dt; human ??= new Core.Play.HumanPilot(w.Match, seed); human.Step(w); var c = P.In; P.In = default; Turn(cam, c.MoveX * c.MoveX + c.MoveZ * c.MoveZ > 0.01f ? MathF.Atan2(c.MoveX, c.MoveZ) : cam.Yaw, dt); Walk(cam, c.MoveX, c.MoveZ); Hold(Key.Shift, c.Run || c.Dash); Hold(MouseButton.Left, c.Bite); Hold(MouseButton.Right, c.Breath); Hold(Key.G, c.Guard); Hold(Key.E, c.Sweep); if (playing <= 0) { LetGo(); Next(); } return true; }
+        if (target >= 0 && w.Food.Alive[target]) { float dx = w.Food.X[target] - P.X, dz = w.Food.Z[target] - P.Z; forward = MathF.Atan2(dx, dz); }
+        cam.Yaw = forward + sideBy; if (!float.IsNaN(aimPitch)) cam.Pitch = aimPitch; if (aimFoe && mark != null) { cam.Yaw = forward = MathF.Atan2(mark.X - P.X, mark.Z - P.Z); }
+        Walk(cam, going ? MathF.Sin(forward) : 0, going ? MathF.Cos(forward) : 0); Hold(Key.Shift, runs && going);
+        for (int guard = 0; guard < 30; guard++) if (!One(g, w, P, cam)) break; return true;
+    }
+    float playing, aimR; bool aimFoe; int preyE = -1; float preyFor; readonly int[] nearE = new int[2048]; readonly Core.Play.Lead lead = new();
+    void Next() { act++; actT = 0; }
+    /// <summary>true: done, the next one in the same frame.</summary>
+    bool One(Main g, World w, Monster P, ChaseCamera cam)
+    {
+        if (act >= acts.Count) { End(); return false; } var a = acts[act].Split(' ', StringSplitOptions.RemoveEmptyEntries); string On(int i) => a.Length > i ? a[i] : "";
+        switch (a[0])
+        {
+            case "wait": if (actT < F(a[1])) return false; break;
+            case "walk": forward += Mathf.DegToRad(a.Length > 1 ? F(a[1]) : 0); going = true; target = -1; break;
+            case "halt": going = false; target = -1; break;
+            case "run": runs = On(1) == "on"; break;
+            case "side": sideBy = Mathf.DegToRad(F(a[1])); break;
+            case "pitch": case "aim": aimFoe = On(1) == "foe"; if (!aimFoe) aimPitch = F(a[1]); break;
+            case "key": Hold(Enum.Parse<Key>(a[1]), On(2) == "on"); break;
+            case "tap": if (actT == 0 || actT < 0.12f) { Hold(Enum.Parse<Key>(a[1]), true); return false; } Hold(Enum.Parse<Key>(a[1]), false); break;
+            case "mouse": Hold(a[1] == "L" ? MouseButton.Left : MouseButton.Right, On(2) == "on"); break;
+            case "size": P.R = P.PrevR = F(a[1]); P.Mass = Growth.MassOf(P.R); P.Form = Growth.Form(P.R); break;
+            case "play": playing = F(a[1]); return false;
+            case "eat": aimR = F(a[1]); eats = true; return false;
+            case "powers": for (int i = 0; i < 5; i++) P.Powers.SetLevel((Power)i, (int)F(a[1])); break;
+            case "foe": if (mark != null) { mark.R = mark.PrevR = F(a[1]) * P.R; mark.Mass = Growth.MassOf(mark.R); mark.Form = Growth.Form(mark.R); mark.X = mark.PrevX = P.X + MathF.Sin(forward) * F(a[2]) * P.R; mark.Z = mark.PrevZ = P.Z + MathF.Cos(forward) * F(a[2]) * P.R; mark.Y = mark.PrevY = MathF.Max(w.Island.HeightAt(mark.X, mark.Z), -1.2f * mark.R); if (On(3) is { Length: > 0 } hp) mark.Health = F(hp); } break;
+            case "food": { var f = w.Food; int best = -1; float bd = 1e18f; for (int i = 0; i < f.Count; i++) if (f.Alive[i] && ((FoodKind)f.Kind[i]).ToString() == a[1] && f.Size[i] >= F(a[2]) * P.R && f.Size[i] <= F(a[3]) * P.R) { float d = (f.X[i] - P.X) * (f.X[i] - P.X) + (f.Z[i] - P.Z) * (f.Z[i] - P.Z); if (d < bd) { bd = d; best = i; } }
+                if (best < 0) { Say($"no {a[1]} of that size"); break; } if (target < 0) { target = best; Say($"to {a[1]} size {f.Size[best]:F2} = {f.Size[best] / P.R:F2} R, {MathF.Sqrt(bd):F0} m away, hero R {P.R:F2}"); } going = true; float dd = MathF.Sqrt((f.X[target] - P.X) * (f.X[target] - P.X) + (f.Z[target] - P.Z) * (f.Z[target] - P.Z)); if (f.Alive[target] && dd > 3 * P.R + f.Size[target] && actT < 60) return false; break; }
+            case "bite": Say($"target {(target >= 0 ? w.Food.Alive[target] ? "stands" : "gone" : "-")} eaten {P.Eaten}"); break;
+            case "tell": Say($"{w.Time:F1} s R {P.R:G5} at {P.X:F0},{P.Y:F1},{P.Z:F0} v {P.SpeedNow:F1} eaten {P.Eaten} food {(target >= 0 ? w.Food.Alive[target] : null)} foe R {mark?.R:G5} {string.Join(' ', a.Skip(1))}"); break;
+            case "strip": if (film == null && actT == 0 | !filmed) { film = a[1]; gap = (int)F(a[3]); left = (int)F(a[2]) * gap + 9; count = 0; filmed = true; return false; } if (film != null) return false; filmed = false; break;
+            case "shot": if (!filmed) { film = a[1]; gap = 1000; left = 10; count = 0; filmed = true; return false; } if (film != null) { if (left == 1) Frame(film); return false; } filmed = false; break;
+            case "end": End(); return false;
+            default: Say("? " + acts[act]); break;
+        }
+        Next(); return true;
+    }
+    bool filmed; int count;
+    void Frame(string name) { if (left > 1000 * gap) return; DirAccess.MakeDirRecursiveAbsolute(dir); GetViewport().GetTexture().GetImage().SaveJpg($"{dir}/{name}_{count++:00}.jpg", 0.9f); }
+    void End() { LetGo(); System.IO.Directory.CreateDirectory(dir); System.IO.File.WriteAllLines($"{dir}/frames.csv", rows); Finish("the script is over"); }
+    /// <summary>Eats what lies about, and follows the sign when growth stands still: the way up without looking.</summary>
+    void Eat(Main g, World w, Monster P, ChaseCamera cam, float dt)
+    {
+        var f = w.Food; lead.Step(w, P); if (preyE >= 0 && (!f.Alive[preyE] || f.Size[preyE] > P.MaxFood || (preyFor += dt) > 8)) preyE = -1;
+        if (preyE < 0) { int n = f.Near(P.X, P.Z, 30 * P.R + 10, nearE, 0.1f * P.R); float b = 0; for (int k = 0; k < n; k++) { int i = nearE[k]; if (f.Size[i] > 0.97f * P.MaxFood) continue; float dx = f.X[i] - P.X, dz = f.Z[i] - P.Z, v = f.Size[i] / (MathF.Sqrt(dx * dx + dz * dz) + 2 * P.R); if (v > b) { b = v; preyE = i; } } preyFor = 0; }
+        float yaw = lead.On ? MathF.Atan2(lead.X - P.X, lead.Z - P.Z) : preyE >= 0 ? MathF.Atan2(f.X[preyE] - P.X, f.Z[preyE] - P.Z) : forward; forward = yaw; Turn(cam, yaw, dt); Walk(cam, MathF.Sin(yaw), MathF.Cos(yaw)); Hold(Key.Shift, true); bool space = w.Isles?.Skies is { Out: true }; if (space && preyE >= 0) { Hold(Key.Space, f.Y[preyE] > P.Y + 0.5f * P.R); Hold(Key.C, f.Y[preyE] < P.Y - 0.5f * P.R); }
+    }
+}
