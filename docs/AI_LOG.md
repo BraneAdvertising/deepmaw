@@ -6654,3 +6654,32 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - Free Play Normal, newcomer, 40 climbs: 35 won, last rival gone after 11.3 min in the middle, nine of ten chases under 13 s: in its goal, nothing changed. 16 climbs are too few for this number: the same rules gave 15.3 min with 16.
 - Survival: 37 % on the new state, so monsters run at most 8.0 m/s after a person (`PaceKeen`, was 8.2): 47 % of 200. Company 35 %.
 - Open, not mine to mend here: test/modes Pace.cs, "a newcomer is not stuck in any single run" fails on plain join9 too (1.98 times the web at R 512, limit 1.75); fight "a tail sweep tears rooms out" 0 rooms.
+
+## 2026-12-25, story lane (h33/story): the chapters on the newest join9 (true sizes, bites, islets); follows the entry on 4afcf33b
+- **Goal (lead):** the six checks that failed for everybody, the texts about old continents and returning rivals, newcomers of chapters 1 to 5 at 85 to 95 % on Normal and 60 to 80 % on Hard.
+- **First, my own WIP runs failed** (23a3ea65: story 75 PASS, 4 FAIL; net_test 72 PASS, 2 FAIL). Causes, all mended:
+  - Chapter 11: one rival could swallow the other (4 of 8 runs), so the hero ate the last one and nobody was left for chapter 12. `Match.Apart`, set in Voyage: rivals do not swallow each other there. 8 of 8 afterwards.
+  - A headline that came while somebody spoke was marked as said and lost for good ("ISLAND NATION ..."). It waits now (`StoryRun.News`).
+  - Two players, chapters 7 and 8: the guest guessed its own body with the long-haul swim that is off there. `Haul` goes to the friend and to the guess (WorldSim.PredictBody). Chapter 7: 1341 corrections before, 69 after; 152 on 4afcf33b.
+  - "the dogs matter" counted the blows of all animals. It counts dog bites now (`Shore.DogBites`), 24 tries each instead of 12, same limit of 1.4: 8.8 against 5.9. This is a changed check.
+- **Strengths:** big fish of chapter 1 on Hard 2 (1.3); army of chapter 5 Normal 1 (0.5), Hard 2.1 (0.65), Easy 0.4 (0.3); police of chapter 3 on Hard 1.1 (0.91), Normal as before. The police check asks now that Hard is at least 3 points below Normal and at least 50 %. My own fright rule for the beach is gone, the city lane's stays. Reach and prey speed not touched.
+- **Newcomers (skill 0.3, 24 tries, won / middle length), on a670f233:**
+
+| Chapter | Normal | Hard |
+|---|---|---|
+| 1 spawn | 100 % / 189 s | 79 % / 183 s |
+| 2 beach | 95 % / 156 s | 66 % / 149 s |
+| 3 wanted | 91 % / 148 s | 83 % / 145 s |
+| 4 mercy | 95 % / 90 s | 79 % / 88 s |
+| 5 cordon | 100 % / 153 s | 75 % / 163 s |
+| 6 fort | 100 % / 147 s | 100 % / 153 s |
+| 7 deep | 100 % / 167 s | 95 % / 194 s |
+| 8 fission | 100 % / 204 s | 87 % / 229 s |
+| 9 titans | 91 % / 264 s | 62 % / 230 s |
+| 10 isles | 91 % / 333 s | 62 % / 285 s |
+| 11 world | 100 % / 215 s | 95 % / 269 s |
+| 12 solar | 95 % / 255 s | 75 % / 213 s |
+| 13 horizon | 100 % / 195 s | 100 % / 179 s |
+
+- Outside the aim: chapters 1 and 5 on Normal (100 %), chapter 3 on Hard (83 % here, 85 % of 48 in the suite). 24 tries are good for about 8 points either way.
+- **Texts:** none speaks of painted continents. In chapters 10 and 11 a card says why a swallowed rival is there again (shown, not spoken).
