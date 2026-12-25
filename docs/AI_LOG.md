@@ -2096,3 +2096,9 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 
 ## 2026-12-25: test lane, web measures begun, stopped on the lead's order
 - Branch / commits: `h33/qa`, the one with this entry. WORK IN PROGRESS: docs/WEB_MEASURES.md has walking, swimming and camera at R 0.3, 8, 300 and the heat ray at R 4 and 20; tools/dev/measures.js has the parts move and ray, its part eat only counts the kinds yet. Not verified by a second run. Open: all other sizes, eating, people, growth, what comes back, the same for the port.
+
+## 2026-12-25: test lane, the web version measured by size
+- Branch / commits: `h33/qa`, the one with this entry. Goal: numbers of the running web version for the owner's points 1, 3, 4, 5, 6, 9, 11, 13, 20 (docs/FEEDBACK36.md on port/next). The owner approved the runs in this session.
+- Changed: tools/dev/measures.js (parts eat, people, grow, back; diving with C; ray in five directions), docs/WEB_MEASURES.md
+- Runs: 17, no page errors in any of them. Values that could not be trusted are named in the file and left out of the tables (R 120, swimming at R 1000, speed of people, feet from R 100 on)
+- Open: the same table for the port once the fixes are in
