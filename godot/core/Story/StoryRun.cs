@@ -189,7 +189,7 @@ public sealed class StoryRun : ISystem
     /// <summary>One turn in each of the first three chapters: a big fish comes for the hatchling; on the beach it is the hero's turn to frighten; in town a wound heals only out of the police's sight.</summary>
     void Turn()
     {
-        if (Chapter.N > 3) return; Shore.Healing = Police == null ? Chapter.Id == "spawn" ? Shore.Big >= 0 && !Shore.Escaped ? 0.12f : 0.45f /* the fish's bites were healed twenty seconds later: it was no danger */ : 1.25f : Police.Level > 0 ? 0.25f : 0.9f; if (Chapter.Id == "beach") { Shore.Shy = 0.45f; counts[3] = Had(3) + Shore.Frightened; }
+        if (Chapter.N > 3) return; Shore.Healing = Police == null ? Chapter.Id == "spawn" ? Shore.Big >= 0 && !Shore.Escaped ? 0.12f : 0.45f /* the fish's bites were healed twenty seconds later: it was no danger */ : 1.25f : Police.Level > 0 ? 0.25f : 0.9f; if (Chapter.Id == "beach") counts[3] = Had(3) + Shore.Frightened;
         if (Chapter.Id == "spawn" && Shore.Big < 0 && !Shore.Escaped && (counts[0] >= 16 || Hero.R > 0.2f) && Calm) { Shore.Send(); Say("The big fish has noticed you.", true); }
     }
     void Ate(int f, Monster by) { Heavens?.Ate(f, true); Voyage?.Ate(f); Shore.Ate(f, by); int k = World.Food.Kind[f]; if (Act != Act.Play) return; Police?.Ate(f, by); Army?.Ate(f, by); if (Hospital != null) { string q = Hospital.Ate(f); for (int i = 0; i < counts.Length; i++) { string id = Chapter.Goals[i].Id; if (q != null && (id == q || q == "medic" && id == "staff")) counts[i]++; } if (q == "pats" && speaking <= 0) Say("It took the patient and the bed."); return; } for (int i = 0; i < counts.Length; i++) if (Counts(Chapter.Id, Chapter.Goals[i].Id, k)) counts[i]++; }
