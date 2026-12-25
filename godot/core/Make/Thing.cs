@@ -25,7 +25,7 @@ public readonly record struct Joint(Hold Kind, V At, V Axis, float From, float T
 /// <summary>One part of a thing: a shape of one material, in its place, held by another part.</summary>
 public sealed class Part
 {
-    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */
+    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public float Bulk; /* cubic metres of water it pushes aside, its hollows shut */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */
 }
 
 /// <summary>What a thing can be used for, beside being looked at.</summary>
@@ -79,7 +79,7 @@ public sealed class Thing
         double w = 0, hard = 0, area = 0, all = 0, burns = 0, bulk = 0, food = 0; V sum = V.Zero, lo = new(1e9f, 1e9f, 1e9f), hi = -lo; bool leads = false; float ground = 1e9f; foreach (var p in Parts)
         {
             var m = new Mesh(); m.Begin(Pose.Origin, 0, 0, 0, 0); p.Shape.Draw(m, 0); var (v, s) = m.Measure(); v = MathF.Max(0, v); float skin = MathF.Abs(p.Shape.Wall); if (p.Shape is Shell or Leaves) { s *= 0.5f; v = s * skin; } float stuff = skin > 0 ? MathF.Min(p.Shape is Shell or Leaves ? 1e9f : v, s * skin) : v;
-            p.Weight = stuff * p.Stuff.Density; w += p.Weight; area += s; hard += s * p.Stuff.Hard; all += stuff; bulk += MathF.Max(v, stuff); if (p.Stuff.Burns) burns += stuff; if (p.Stuff.Food) food += p.Weight; (p.Half, p.Middle) = p.Shape.Bounds;
+            p.Weight = stuff * p.Stuff.Density; w += p.Weight; area += s; hard += s * p.Stuff.Hard; all += stuff; p.Bulk = MathF.Max(v, stuff); bulk += p.Bulk; if (p.Stuff.Burns) burns += stuff; if (p.Stuff.Food) food += p.Weight; (p.Half, p.Middle) = p.Shape.Bounds;
             var pose = p.Pose; if (Settle) foreach (var q in m.At) ground = MathF.Min(ground, pose.At.Y + pose.Right.Y * q.X + pose.Up.Y * q.Y + pose.Ahead.Y * q.Z); sum += pose.Place(p.Middle) * p.Weight; for (int k = 0; k < 8; k++) { V c = pose.Place(p.Middle + new V((k & 1) != 0 ? p.Half.X : -p.Half.X, (k & 2) != 0 ? p.Half.Y : -p.Half.Y, (k & 4) != 0 ? p.Half.Z : -p.Half.Z)); lo = V.Least(lo, c); hi = V.Most(hi, c); }
             if (p.Stuff.Conducts && p.Half.Length > 0.3f) leads = true;
         }
