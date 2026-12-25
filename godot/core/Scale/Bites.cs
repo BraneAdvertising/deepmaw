@@ -50,7 +50,7 @@ public sealed class Bites
     /// <summary>What was bitten off is missing when somebody swallows the rest, and forests and cities go down with their ground.</summary>
     public void Step(Func<int, Patch> patch)
     {
-        int left = 0; for (int i = 0; i < Food.Count; i++) if (food.Alive[Food[i]]) left++; if (left == Left) return; Left = left;
+        int left = 0; for (int i = 0; i < Food.Count; i++) if (There(i)) left++; if (left == Left) return; Left = left;
         foreach (int k in Land.Patches) { var p = patch(k); if (food.Alive[p.Food] && Gone(p.X - Land.X, p.Z - Land.Z)) food.Remove(p.Food); }
         if (left == 0) food.Remove(Land.Food); else food.Mass[Land.Food] = whole * left / Food.Count;
     }

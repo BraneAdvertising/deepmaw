@@ -191,7 +191,7 @@ public sealed class Isles : ISystem
     public void Step(World w, float dt)
     {
         if (!Open) return; Skies.Step(w); if (Skies.Out) return; Sail(w.Time);
-        for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; if (All[i].Blocks.Count > 0) w.Town?.FarSunk(i, w.Time); foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); All[i].Bites?.Clear(); } else if (!taken[i]) All[i].Bites?.Step(patch);
+        for (int i = 0; i < All.Count; i++) if (!taken[i] && !There(All[i].Food)) { taken[i] = true; if (All[i].Blocks.Count > 0) w.Town?.FarSunk(i, w.Time); foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); All[i].Bites?.Clear(); } else if (!taken[i]) All[i].Bites?.Step(patch);
         w.Town?.FarStep(w.Time, Follows);
         if (!homeTaken && HomeThere && w.Tick % 30 == 0) foreach (var m in w.Monsters) if (m.Alive && m.R > 20 * home.R0) { food.Remove(Home); break; }   // somebody grew past it without coming back for it: a dot beside a toe, and all who live there no longer matter
         if (!homeTaken && !HomeThere) { homeTaken = true; if (w.Town != null && w.Town == w.Obstacles) w.Town.HomeSunk(w.Time); /* the far towns still stand in the way */ else w.Obstacles = null; if (Follows) return; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.Kind[i] < (byte)Skies.OrbFood && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
