@@ -176,9 +176,11 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
             if (!moved) return;
         }
     }
-    public float FloorAt(float x, float z, float y, float radius)
+    public void Walls(ref float x, ref float z, float radius, float y0, float y1) { }   // all of a town gives way to who breaks houses
+    public float FloorAt(float x, float z, float y, float radius) => FloorOver(x, z, y, y, radius * 0.3f); public float FloorOver(float x, float z, float y, float low) => FloorOver(x, z, y, low, 0);
+    float FloorOver(float x, float z, float y, float low, float r)
     {
-        Span<int> f = stackalloc int[32]; int n = Near(x, z, radius * 0.3f, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = Opened.TryGetValue(f[k], out var o) ? o.FloorAt(x, z, y) : b.Y + b.H; if (t <= y + 0.3f && !(top >= t)) top = t; }
+        Span<int> f = stackalloc int[32]; int n = Near(x, z, r, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = Opened.TryGetValue(f[k], out var o) ? o.FloorAt(x, z, low) : b.Y + b.H; if (t <= low + 0.3f && !(top >= t)) top = t; }
         if (World?.Breaking is { Mounds.Changes: > 0 } br && br.Mounds.HeightAt(x, z) is > 0.05f and var up) { float t = MathF.Min(Island.HeightAt(x, z) + up, y + 0.3f); if (!(top >= t)) top = t; }   // rubble never bars the way: who meets a high edge climbs it a step at a time
         return top;
     }

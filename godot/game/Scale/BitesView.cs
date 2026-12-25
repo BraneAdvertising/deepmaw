@@ -8,7 +8,7 @@ namespace Deepmaw;
 public sealed class BitesView
 {
     sealed class Sheet { public Isle Of; public int N, Shown = -1; public ushort[] Piece; public byte[] Px; public float[] Since; public ImageTexture Gone; public Image Pic; public Godot.Image Is; public float Hot = -1; public Monster By; }
-    readonly Isles isles; readonly World world; readonly Shader shader; readonly System.Collections.Concurrent.ConcurrentDictionary<Isle, Sheet> ready = new(); readonly List<Sheet> sheets = new(); readonly MeshInstance3D[] loose = new MeshInstance3D[14]; readonly ShaderMaterial[] kinds = new ShaderMaterial[Bites.Kinds]; int next; float clock; bool first = true;
+    readonly Isles isles; readonly World world; readonly Shader shader; readonly System.Collections.Concurrent.ConcurrentDictionary<Isle, Sheet> ready = new(); readonly List<Sheet> sheets = new(); readonly MeshInstance3D[] loose = new MeshInstance3D[14]; readonly ShaderMaterial[] kinds = new ShaderMaterial[Bites.Kinds]; int next, at; /* ms, the longest repainting of a land */ public double Longest; float clock; bool first = true;
     /// <summary>A piece breaks off here (place, size): dust and foam.</summary>
     public Action<Vector3, float, Ground> Broke; readonly float[] broke = new float[3];
     public BitesView(IslesView on, World w, Mesh rock)
@@ -48,11 +48,12 @@ public sealed class BitesView
     /// <param name="stands">is the land of this food still drawn where it lies?</param>
     public void Follow(float dt, Action<int, Monster> fell, Func<int, bool> stands)
     {
-        if (first && !EmptyGuard.Loading) { first = false; loose[0].Visible = false; } clock -= dt; bool tick = clock <= 0; if (tick) clock = 0.1f; foreach (var s in sheets)
+        if (first && !EmptyGuard.Loading) { first = false; loose[0].Visible = false; } clock -= dt; int turn = -1; if (clock <= 0 && sheets.Count > 0) { clock = 0.03f; for (int k = 1; k <= sheets.Count && turn < 0; k++) if (sheets[(at + k) % sheets.Count].Hot >= 0) turn = at = (at + k) % sheets.Count; } /* one land in a picture: five at once took 45 ms */ for (int n = 0; n < sheets.Count; n++)
         {
+            var s = sheets[n];
             if (!isles.There(s.Of.Food) && !stands(s.Of.Food)) { s.Shown = s.Of.Bites.Left; s.Hot = -1; continue; }   /* swallowed whole: it flies as it was */
             if (s.Of.Bites.Left != s.Shown) { Look(s, false); foreach (int k in s.Of.Patches) if (isles.Patches[k].Food is >= 0 and var p && !isles.There(p)) fell(p, s.By); }
-            if (tick && s.Hot >= 0) { Paint(s); if (world.Time - s.Hot > 40) { for (int k = 0; k < s.Since.Length; k++) if (s.Since[k] >= 0) s.Since[k] = 1e6f; Paint(s); s.Hot = -1; } }
+            if (n == turn && s.Hot >= 0) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Paint(s); Longest = Math.Max(Longest, System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds); if (world.Time - s.Hot > 40) { for (int k = 0; k < s.Since.Length; k++) if (s.Since[k] >= 0) s.Since[k] = 1e6f; Paint(s); s.Hot = -1; } }
         }
     }
     /// <summary>For the check: how much of the picture of all lands is missing.</summary>

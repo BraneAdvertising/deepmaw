@@ -83,7 +83,7 @@ public sealed partial class Mover
     /// <summary>Where the claws come down: the skin nearest to a point before that shoulder, turned towards it.</summary>
     int Rake(Mover o, Rig.Limb l)
     {
-        var from = ToWorld(Pose.P[l.Upper]); var to = from + Turned(new Vector3(l.Left ? -0.1f : 0.1f, 0.15f, 1)) * 1.2f * Scale; int best = 0; float least = 1e30f; for (int i = 0; i < o.hide.Count; i++) { if ((o.kind[i] & (Extra | Paw)) != 0) continue; var d = from - o.skinAt[i]; float face = Vector3.Dot(d / MathF.Max(1e-4f, d.Length()), o.skinOut[i]), cost = (o.skinAt[i] - to).Length() / Scale + 0.4f * d.Length() / Scale + (face < 0.35f ? 3 : 0.8f * (1 - face)); if (cost < least) { least = cost; best = i; } } return best;
+        var from = ToWorld(Pose.P[l.Upper]); var to = from + Turned(new Vector3(l.Left ? -0.1f : 0.1f, 0.15f, 1)) * 1.2f * Scale; int best = 0; float least = 1e30f; for (int i = 0; i < o.hide.Count; i++) { if ((o.kind[i] & (Extra | Paw)) != 0) continue; var d = from - o.skinAt[i]; float face = Vector3.Dot(d / MathF.Max(1e-4f, d.Length()), o.skinOut[i]), cost = (o.skinAt[i] - to).Length() / Scale + 0.4f * d.Length() / Scale + ((o.kind[i] & Skull) != 0 ? 0.6f : 0) + (face < 0.35f ? 3 : 0.8f * (1 - face)); if (cost < least) { least = cost; best = i; } } return best;
     }
     static bool Belongs(Mover o, int b, Part p) => p switch { Part.ArmL => o.Under(b, o.Rig.Limbs[2].Upper), Part.ArmR => o.Under(b, o.Rig.Limbs[3].Upper), Part.LegL => o.Under(b, o.Rig.Limbs[0].Upper), Part.LegR => o.Under(b, o.Rig.Limbs[1].Upper), Part.Tail => o.Rig.Tail.Length > 0 && o.Under(b, o.Rig.Tail[0]), Part.Head => o.Under(b, o.Rig.Neck1), _ => o.Under(b, o.Rig.Spine1) && !o.Under(b, o.Rig.Head) && !o.Under(b, o.Rig.Limbs[2].Upper) && !o.Under(b, o.Rig.Limbs[3].Upper) };
     /// <summary>A place for each hand: what the arm reaches of the other's skin, on its own side, and not where the teeth are.</summary>
@@ -115,12 +115,12 @@ public sealed partial class Mover
         var clear = l.Left ? spareL : spareR; float k = l.Left ? holdOnL : holdOnR; int i = l.Left ? lastL : lastR; var o = lastOn; if (o == null || i < 0 || k < 0.005f || o.hide == null || o.skinAt == null) { fist += clear; return clear.LengthSquared() > 1e-5f; } o.Feel(); var q = Pose.Q[l.End]; var to = LimbTo(o, i, l, ref q); var a = Pose.P[l.Upper]; var d = to - a; float far = d.Length(), near = Num.Smooth(1.5f, 1.12f, far / l.Length); if (far < 1e-3f) return false;
         fist = Vector3.Lerp(fist, a + d * MathF.Min(1, 0.98f * l.Length / far), k * near) + clear; wrist = Quaternion.Slerp(Pose.Q[l.End], q, k * near); return true;
     }
-    readonly Quaternion[] armWas = { Quaternion.Identity, Quaternion.Identity, Quaternion.Identity, Quaternion.Identity };
+    Quaternion headWas = Quaternion.Identity; bool lateL, lateR; readonly Quaternion[] armWas = { Quaternion.Identity, Quaternion.Identity, Quaternion.Identity, Quaternion.Identity };
     /// <summary>An arm that holds turns no faster than 9 degrees in a 60th of a second: where its hold passes the shoulder the elbow would flip over.</summary>
     void Gently(Rig.Limb l, float dt)
     {
-        int at = l.Left ? 0 : 2; float most = 0.157f * 60 * dt; Quaternion To(Quaternion a, Quaternion b) { float ang = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(a, b)))); return ang <= most ? b : Quaternion.Slerp(a, b, most / ang); }
-        Pose.Turn[l.Upper] = To(armWas[at], Pose.Turn[l.Upper]); Pose.Turn[l.Lower] = To(armWas[at + 1], Pose.Turn[l.Lower]); Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End);
+        int at = l.Left ? 0 : 2; float most = 0.157f * 60 * dt; bool late = false; Quaternion To(Quaternion a, Quaternion b) { float ang = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(a, b)))); if (ang <= most) return b; late = true; return Quaternion.Slerp(a, b, most / ang); }
+        Pose.Turn[l.Upper] = To(armWas[at], Pose.Turn[l.Upper]); Pose.Turn[l.Lower] = To(armWas[at + 1], Pose.Turn[l.Lower]); if (l.Left) lateL = late; else lateR = late; /* still behind when the hold is over: it goes on gently until it has caught up */ Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End);
     }
     Quaternion wrist; float holdOnL, holdOnR; int lastL = -1, lastR = -1; Mover lastOn;
     void Holds(float dt)
@@ -150,7 +150,7 @@ public sealed partial class Mover
             {
                 int b = i switch { 0 => Rig.Neck2, 1 => Rig.Neck1, 2 => Rig.Chest, 3 => Rig.Spine2, _ => Rig.Spine1 }; Along(want); Teeth(out up, out low); Vector3 a = 0.5f * (up + low) - Pose.P[b], c = goal - Pose.P[b]; var axis = Vector3.Cross(a, c); float s = axis.Length(); if (s < 1e-5f) continue; Turn(b, Quaternion.CreateFromAxisAngle(axis / s, MathF.Min(MathF.Atan2(s, Vector3.Dot(a, c)), i < 2 ? 0.35f : 0.16f))); Neck(b);
             }
-        Along(want); Pose.Solve(Rig.Head);
+        Along(want); { var now = Pose.Turn[Rig.Head]; float ang = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(headWas, now)))), most = 0.17f * 60 * dt; if (latched && tugT > 0.12f && ang > most) Pose.Turn[Rig.Head] = Quaternion.Slerp(headWas, now, most / ang); headWas = Pose.Turn[Rig.Head]; } /* a small one shakes so fast that the skull cannot keep still in the skin: it gives a little */ Pose.Solve(Rig.Head);
     }
     /// <summary>After the pose: what neck and trunk could not reach the body makes good, and it backs out of the other one. Both a little every picture, so that it settles instead of jumping.</summary>
     void Settle(float r, float dt)
@@ -175,7 +175,7 @@ public sealed partial class Mover
     {
         bool on = gripped; handsOn = Num.Damp(handsOn, on ? 1 : 0, on ? 34 : 13, dt); var l = Rig.Limbs[strikeSide > 0 ? 2 : 3]; int i = l.Left ? handL : handR;
         if (on && i >= 0 && prey.Feel()) { var d = prey.skinAt[i] - ToWorld(Pose.P[l.Upper]); float flat = MathF.Sqrt(d.X * d.X + d.Z * d.Z) + 1e-4f, reach = 0.8f * (l.Length + Grasp(l).Length()) * r, need = flat - MathF.Sqrt(MathF.Max(0.04f * r * r, reach * reach - d.Y * d.Y)), k = 1 - MathF.Exp(-34 * dt); float go = Math.Clamp(need, -0.5f * r, 0.6f * r) * k / r, deep = 0;
-            if (Feel()) for (int j = 0; j < hide.Count; j += 2) if ((kind[j] & (ArmL | ArmR | Extra)) == 0) deep = MathF.Max(deep, prey.Depth(skinAt[j], out _)); /* the claws reach it, the skull does not go through it */ if (deep > 0.03f * r) go = -MathF.Min(0.6f * deep / r, 0.12f); else if (deep > 0) go = MathF.Min(go, 0);
+            float skull = 0; if (Feel()) for (int j = 0; j < hide.Count; j += 2) if ((kind[j] & (ArmL | ArmR | Extra)) == 0) { float into = prey.Depth(skinAt[j], out _); if ((kind[j] & Nape) != 0) skull = MathF.Max(skull, into); else deep = MathF.Max(deep, into); } /* the neck turns past it, only the trunk makes the body give way */ if (skull > 0.02f * r) { if (dodge < 0.05f) dodgeSide = -strikeSide /* away from the arm that strikes */; dodge = MathF.Min(1.2f, dodge + 20 * MathF.Min(0.4f, 0.08f + skull / r) * dt); } if (skull > 0.2f * r) deep = MathF.Max(deep, skull - 0.17f * r); /* the claws reach it, the skull does not go through it */ if (deep > 0.03f * r) go = -MathF.Min(0.6f * deep / r, 0.12f); else if (deep > 0) go = MathF.Min(go, 0);
             grabX = Math.Clamp(grabX + d.X / flat * go, -0.8f, 0.8f); grabZ = Math.Clamp(grabZ + d.Z / flat * go, -0.8f, 0.8f); }
         else { float home = MathF.Exp(-4 * dt); grabX *= home; grabZ *= home; if (handsOn < 0.01f) { raking = false; handL = handR = -1; prey = null; } } gripped = false;
     }
@@ -204,7 +204,7 @@ public sealed partial class Mover
     void Give(float dt)
     {
         if (MathF.Abs(grabY) > 0.001f) { Pose.Hips.Y += grabY; Pose.Solve(); }
-        pushOn = Num.Damp(pushOn, biter != null && lying < 0.3f ? 1 : 0, biter != null ? 9 : 6, dt); if (biter == null) { headIn = 0; dodge = MathF.Max(0, dodge - 1.6f * dt * (0.5f + soft)); if (pushOn < 0.01f && handsOn < 0.01f && !raking) handL = handR = -1; }
+        pushOn = Num.Damp(pushOn, biter != null && lying < 0.3f ? 1 : 0, biter != null ? 9 : 6, dt); if (biter == null) { headIn = 0; if (!(raking && gripped)) dodge = MathF.Max(0, dodge - 1.6f * dt * (0.5f + soft)); if (pushOn < 0.01f && handsOn < 0.01f && !raking) handL = handR = -1; }
         else
         {
             heldT += dt; if (!laid && heldT > 0.12f && biter.Feel() && Hide != null) { laid = true; Lay(biter, true); } var pull = ToOwn(biter.Tug) / Scale; float l = pull.Length(); if (l > 0.35f) pull *= 0.35f / l; int i = biter.jaws; if (i >= 0 && Hide != null)

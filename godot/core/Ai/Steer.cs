@@ -26,6 +26,6 @@ public sealed class Steer
     static float Room(World w, Monster m, float want, float side) { foreach (float t in Turns) if (Free(w, m, want + side * t)) return t; return 9; }
     static bool Free(World w, Monster m, float yaw)
     {
-        float s = MathF.Sin(yaw), c = MathF.Cos(yaw), y0 = m.Y + 0.35f * Growth.Small(m.R), y1 = m.Y + Growth.ModelHeight * m.R; for (int i = 1; i <= 3; i++) { float x = m.X + s * 0.6f * i * m.R, z = m.Z + c * 0.6f * i * m.R, nx = x, nz = z; w.Obstacles.Collide(ref nx, ref nz, 0.5f * m.R, y0, y1); if (MathF.Abs(nx - x) + MathF.Abs(nz - z) > 0.12f * m.R) return false; } return true;
+        float s = MathF.Sin(yaw), c = MathF.Cos(yaw); for (int i = 1; i <= 3; i++) { float x = m.X + s * 0.6f * i * m.R, z = m.Z + c * 0.6f * i * m.R, nx = x, nz = z; m.Walls(w, ref nx, ref nz); if (MathF.Abs(nx - x) + MathF.Abs(nz - z) > 0.12f * m.R) return false; } return true;
     }
 }
