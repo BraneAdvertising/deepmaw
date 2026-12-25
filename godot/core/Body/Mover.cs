@@ -171,7 +171,7 @@ float lung = C.Machine ? 0 : (2 * inhaled - 1) * (0.6f + effort + 0.7f * still) 
         float shoulders = four ? -sin : cos, over4 = four ? cos : sin; /* the shoulders go with the arms, a quarter of a stride after the legs */ float yaw = Rad * (C.Pelvis * cos + C.Shoulders * shoulders) + 0.22f * m.TurnNow + act.Twist, bend = Rad * C.Bend * sin + act.Side + Rad * lie[(int)Species].Bend * lying * fallSide, bow = Rad * (4 * walk + 6 * run) + 0.6f * stiffLean + 0.3f * crouch + act.Bow + (Topples ? 0.035f * MathF.Sin(2.4f * time * (0.4f + 0.6f * soft)) /* it still breathes, hard */ : 0.17f) * lying + 0.02f * act.Shake * MathF.Sin(time * 43);
         P.Turn[Rig.Spine1] = Pose.Euler(0.4f * bow, 0.41f * yaw, 0.35f * bend + 0.3f * roll); P.Turn[Rig.Spine2] = Pose.Euler(0.35f * bow - 0.8f * lung, 0.37f * yaw, 0.35f * bend + 0.25f * roll); P.Turn[Rig.Chest] = Pose.Euler(0.25f * bow - 1.1f * lung, 0.22f * yaw, 0.3f * bend + Rad * C.Sink * over4);
         Look(m, w, dt, lung, shoulders, over4, bend, roll, bow, crouch);
-        Wear(); SwimTrunk(); P.Solve(); if (brakes > 0.5f && !air && lying <= 0 && Swim < 0.1f && act.Grip <= 0 && jaws < 0 && biter == null) Kneel(dt); else knelt = 0;
+        Wear(); SwimTrunk(); P.Solve(); if (brakes > 0.5f && !air && lying <= 0 && Swim < 0.1f && act.Grip <= 0 && jaws < 0 && biter == null && !(mine is { Busy: true }) && struggle < 0.05f) Kneel(dt); else knelt = 0;
     }
 
     /// <summary>After a stop the body rocks back over limbs that stand: it comes down as far as the one needs that would not reach, instead of lifting it off the ground.</summary>
