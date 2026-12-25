@@ -29,9 +29,9 @@ public static class Tuning
     public static readonly float[] RayWidth = { 0.25f, 0.4f, 0.6f }, RayDamage = { 0.066f, 0.082f, 0.098f }, RayDrain = { 0.26f, 0.22f, 0.18f };
     public const float RayPvp = 0.45f, RayFill = 0.2f, RayLock = 2.2f, RayBurnLimb = 0.21f;
     // the sweep
-    public const float SweepDamage = 0.085f, SweepPerLevel = 0.03f, SweepPush = 8.5f;
+    public const float SweepDamage = 0.105f, SweepPerLevel = 0.03f, SweepPush = 8.5f;
     // the dash: a leap along the ground that rams what it meets
-    public const float DashFar = 2.8f, DashTime = 0.45f, RamShare = 0.35f, RamPush = 6;
+    public const float DashFar = 2.8f, DashTime = 0.45f, RamShare = 0.5f, RamPush = 6;
     /// <summary>Radii a second during the leap: the same all the way, so that it still hits hard at the end.</summary>
     public static float DashSpeed(float r) => DashFar / (DashTime * SizeTime(r));
     /// <summary>From how far a leap still reaches somebody.</summary>

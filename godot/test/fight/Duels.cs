@@ -1,0 +1,60 @@
+using System; using System.Collections.Generic; using System.Linq; using System.Threading.Tasks; using Deepmaw.Core; using Deepmaw.Core.Combat; using Deepmaw.Core.Modes; using Deepmaw.Core.Play;
+/// <summary>A duel judged as a game: whole matches of the test player (core/Play/HumanPilot.cs), every species against every other, at R 1, 8, 20 and 100. What hurts whom, what an answer to a raised claw brings, how often the lead changes, how long it lasts.
+/// `-- duels 48 [Level] [R]`: 48 of each size and species.</summary>
+static class Duels
+{
+    public enum Answer { None, Guard, Step, Strike }
+    public sealed class One
+    {
+        public Species Hero, Foe; public float R, T, Near, Fight; public bool Won, Clock, FirstDown, TurnedRound; public int Leads, Falls, FoeFalls; public readonly float[,] Dealt = new float[2, 12]; public readonly int[,] Landed = new int[2, 12];
+        /* by answer: how many, how often it was hit all the same, health won minus lost in the following four seconds */ public readonly int[] N = new int[4], Hit = new int[4]; public readonly float[] Gain = new float[4]; public readonly List<float> Told = new(); /* the rival's ray: health it took by what the player was doing, by distance in reaches; how many, seconds lit */ public readonly float[] RayWhile = new float[7], RayFrom = new float[8]; public int Swings, LostFalls, Rays; public float Healed0, Healed1, DealtWin, DealtLose, HpAt, Ratio, FirstRatio, StartRatio, HpThen; public float Lit;
+    }
+    public static One Play(uint seed, Species hero, Species foe, float r, Level level, Func<Match, HumanPilot> mind = null)
+    {
+        var s = Setup.Duel(seed, foe, level); s.Hero = hero; s.StartR = r; var w = new World(new MatchSetup { Seed = seed, StartR = r, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = mind?.Invoke(g) ?? new HumanPilot(g, seed); var P = g.Hero; var Q = g.Minds[0].M; var o = new One { Hero = hero, Foe = foe, R = r };
+        int up2 = 0; float rayWas = 0, lastH0 = 1, lastH1 = 1; int lead = 0; float first = -1; var open = new List<(Answer a, float at, float had, float gave)>(); bool wind = false, hit = false; Answer now = Answer.None; float windAt = 0; float Dealt(int i) { float x = 0; for (int k = 0; k < 11; k++) x += b.Dealt[i, k]; return x; }
+        while (g.Ending == Ending.None && w.Time < 700)
+        {
+            p.Step(w); if (b.Held(P.Id) && b.Down(P.Id) && w.Tick % 10 == 0) P.In.Bite = true; bool guard = P.In.Guard, runs = P.In.Run; float hp = b[P.Id].Health; w.Step(); var me = b[P.Id]; var it = b[Q.Id]; float d = MathF.Sqrt((P.X - Q.X) * (P.X - Q.X) + (P.Z - Q.Z) * (P.Z - Q.Z)), reach = Tuning.Reach(Q.R, P.R);
+            if (d < 2.5f * reach && g.Open) o.Near += World.Dt; if (me.Busy || it.Busy || me.Beam.Lit || it.Beam.Lit) o.Fight += World.Dt;
+            bool up = it.Winding && it.Attack != Attack.None && it.Victim == P.Id || it.Winding && it.SweepT >= 0 && d < Brawl.SweepReach(Q, P); if (up && !wind) { now = Answer.None; hit = false; windAt = w.Time; } if (up || wind) { if (guard && me.Braced && !runs) now = Answer.Guard; else if (now != Answer.Strike && p.Now == HumanPilot.Doing.Fight && runs && MathF.Cos(Num.AngDiff(MathF.Atan2(P.In.MoveX, P.In.MoveZ), MathF.Atan2(Q.X - P.X, Q.Z - P.Z))) < 0) now = Answer.Step; else if (now == Answer.None && me.Attack != Attack.None) now = Answer.Strike; }
+            if (!up && wind) { o.N[(int)now]++; o.Told.Add(w.Time - windAt); bool caught = me.Holder == Q.Id || me.HurtAt > w.Time - 0.05f; if (caught) o.Hit[(int)now]++; open.Add((now, w.Time, Dealt(P.Id), Dealt(Q.Id))); } wind = up;
+            for (int i = open.Count - 1; i >= 0; i--) if (w.Time > open[i].at + 4) { o.Gain[(int)open[i].a] += Dealt(P.Id) - open[i].had - (Dealt(Q.Id) - open[i].gave); open.RemoveAt(i); }
+            if (first < 0) { float h0 = me.Health, h1 = it.Health; o.Healed0 += MathF.Max(0, h0 - lastH0); o.Healed1 += MathF.Max(0, h1 - lastH1); lastH0 = h0; lastH1 = h1; }
+            { float h = me.Health - me.Falls - (it.Health - it.Falls); if (up2 <= 0 && h > 0.15f) { if (up2 < 0) o.Swings++; up2 = 1; } else if (up2 >= 0 && h < -0.15f) { if (up2 > 0) o.Swings++; up2 = -1; } }   /* who is better off: health, and falls count as a whole bar */
+            float diff = Dealt(P.Id) - Dealt(Q.Id); if (lead <= 0 && diff > 0.12f) { if (lead < 0) o.Leads++; lead = 1; } else if (lead >= 0 && diff < -0.12f) { if (lead > 0) o.Leads++; lead = -1; } if (first < 0 && (me.Falls > 0 || it.Falls > 0)) { first = w.Time; o.FirstDown = me.Falls > 0; o.FirstRatio = o.FirstDown ? Q.R / P.R : P.R / Q.R; o.HpThen = o.FirstDown ? it.Health : me.Health; o.DealtWin = Dealt(o.FirstDown ? Q.Id : P.Id); o.DealtLose = Dealt(o.FirstDown ? P.Id : Q.Id); o.HpAt = o.FirstDown ? o.Healed1 : o.Healed0; } if (o.StartRatio == 0 && me.HurtBy == Q.Id | it.HurtBy == P.Id) o.StartRatio = P.R / Q.R; if (P.Alive && Q.Alive) o.Ratio = P.R / Q.R;
+            { float x = b.Dealt[Q.Id, (int)Move.Ray] - rayWas; rayWas = b.Dealt[Q.Id, (int)Move.Ray]; if (x > 0) { o.RayWhile[(int)p.Now] += x; o.RayFrom[Math.Min(7, (int)(d / reach))] += x; } if (it.Beam.Lit) o.Lit += World.Dt; foreach (var e in w.Events) if (e.Kind == EventKind.Ray && e.Actor == Q.Id) o.Rays++; }
+            w.Events.Clear();
+        }
+        o.T = g.Elapsed - s.Truce; o.Won = g.Ending == Ending.Won; o.Clock = g.Elapsed >= s.Length - 1; o.Falls = b[P.Id].Falls; o.FoeFalls = b[Q.Id].Falls; o.TurnedRound = first >= 0 && o.FirstDown == o.Won; for (int k = 0; k < 11; k++) { o.Dealt[0, k] = b.Dealt[P.Id, k]; o.Dealt[1, k] = b.Dealt[Q.Id, k]; o.Landed[0, k] = b.Landed[P.Id, k]; o.Landed[1, k] = b.Landed[Q.Id, k]; } return o;
+    }
+    public static readonly float[] Sizes = { 1, 8, 20, 100 };
+    public static One[] Many(int n, Level level, float only = 0, Func<Match, HumanPilot> mind = null)
+    {
+        var jobs = (from r in only > 0 ? new[] { only } : Sizes from h in Enum.GetValues<Species>() from i in Enumerable.Range(1, n) select (r, h, i)).ToArray(); var a = new One[jobs.Length]; Parallel.For(0, a.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, k => { var (r, h, i) = jobs[k]; a[k] = Play((uint)i, h, (Species)(((int)h + 1 + i % 3) % 4), r, level, mind); }); return a;
+    }
+    /// <summary>Fits Brawl.DuelEdge (Easy 80, Normal 62, Hard 41, Brutal 22 of 100 won by the test player) and HeroEdge (every hero as good as the others).</summary>
+    public static void Fit(int n)
+    {
+        float[] goal = { 0.80f, 0.62f, 0.41f, 0.22f }; float Logit(float p) => MathF.Log(Math.Clamp(p, 0.04f, 0.96f) / (1 - Math.Clamp(p, 0.04f, 0.96f)));
+        for (int round = 0; round < 6; round++)
+        {
+            var hero = new float[4]; var cnt = new float[4]; foreach (Level l in Enum.GetValues<Level>()) { var jobs = Enumerable.Range(0, n).ToArray(); var a = new One[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => a[i] = Play((uint)(i + 1 + 1000 * round), (Species)(i % 4), (Species)((i % 4 + 1 + i / 4 % 3) % 4), Sizes[i / 12 % 4], l)); float p = a.Count(o => o.Won) / (float)n; Console.WriteLine($"round {round} {l}: edge {Brawl.DuelEdge[(int)l]:F3} won {p:P0} (goal {goal[(int)l]:P0}), {Med(a.Select(o => o.T)):F0} s, lead changes {a.Average(o => o.Leads):F2} / {a.Average(o => o.Swings):F2}, none {a.Count(o => o.Swings == 0) / (float)n:P0}, first down won {a.Count(o => o.TurnedRound) / (float)n:P0}"); foreach (var o in a) { cnt[(int)o.Hero]++; if (o.Won) hero[(int)o.Hero] += 1; hero[(int)o.Hero] -= goal[(int)l]; } Brawl.DuelEdge[(int)l] *= MathF.Exp(0.22f * (Logit(p) - Logit(goal[(int)l]))); }
+            float mean = hero.Sum() / cnt.Sum(); for (int i = 0; i < 4; i++) Brawl.HeroEdge[i] *= MathF.Exp(-0.6f * (hero[i] / cnt[i] - mean)); Console.WriteLine($"  hero edge {string.Join(" ", Brawl.HeroEdge.Select(x => x.ToString("F3")))} (over goal {string.Join(" ", hero.Zip(cnt, (h, c) => (h / c).ToString("P0")))}); duel edge {string.Join(" ", Brawl.DuelEdge.Select(x => x.ToString("F3")))}");
+        }
+    }
+    static float Med(IEnumerable<float> x) { var a = x.OrderBy(v => v).ToArray(); return a.Length == 0 ? 0 : a[a.Length / 2]; } static string Quart(IEnumerable<float> x) { var a = x.OrderBy(v => v).ToArray(); return $"{a[a.Length / 4]:F2} {a[3 * a.Length / 4]:F2}"; }
+    static string Shares(IEnumerable<One> l, int side) { var x = new float[11]; foreach (var o in l) for (int k = 0; k < 11; k++) x[k] += o.Dealt[side, k]; float s = MathF.Max(1e-6f, x.Sum()); return string.Join(" ", Enumerable.Range(0, 11).Where(k => x[k] > 0.005f * s).OrderByDescending(k => x[k]).Select(k => $"{(Move)k} {100 * x[k] / s:F0}")); }
+    public static string Line(string name, One[] l)
+    {
+        var t = l.Select(o => o.T).OrderBy(x => x).ToArray(); string A(Answer a) { int n = l.Sum(o => o.N[(int)a]); return $"{a} {n / (float)l.Length:F1} a duel, hit {100f * l.Sum(o => o.Hit[(int)a]) / Math.Max(1, n):F0} %, worth {100 * l.Sum(o => o.Gain[(int)a]) / Math.Max(1, n):+0.0;-0.0}"; }
+        return $"{name,-16} won {100f * l.Count(o => o.Won) / l.Length:F0} %, clock {100f * l.Count(o => o.Clock) / l.Length:F0} %, {t[t.Length / 4]:F0}/{t[t.Length / 2]:F0}/{t[3 * t.Length / 4]:F0} s, near {l.Average(o => o.Near):F0} s, busy {100 * l.Sum(o => o.Fight) / l.Sum(o => o.Near):F0} %, lead changes {l.Average(o => o.Leads):F2} by damage, {l.Average(o => o.Swings):F2} by health (none in {100f * l.Count(o => o.Swings == 0) / l.Length:F0} %), none in {100f * l.Count(o => o.Leads == 0) / l.Length:F0} %, first down won {100f * l.Count(o => o.TurnedRound) / l.Length:F0} %, falls {l.Average(o => o.Falls):F1}:{l.Average(o => o.FoeFalls):F1}\n      player: {Shares(l, 0)}\n      rival:  {Shares(l, 1)}\n      {string.Join(" | ", Enum.GetValues<Answer>().Select(A))}";
+    }
+    public static void Print(int n, Level level, float only)
+    {
+        var a = Many(n, level, only); Console.WriteLine(Line($"all, {level}", a)); foreach (var g in a.GroupBy(o => o.R)) Console.WriteLine(Line($"R {g.Key}", g.ToArray())); foreach (var g in a.GroupBy(o => o.Hero)) Console.WriteLine(Line($"as {g.Key}", g.ToArray())); foreach (var g in a.GroupBy(o => o.Foe).OrderBy(g => g.Key)) Console.WriteLine(Line($"against {g.Key}", g.ToArray()));
+        Console.WriteLine($"ends: falls of the loser {string.Join(" ", a.GroupBy(o => Math.Min(4, o.Won ? o.FoeFalls : o.Falls)).OrderBy(g => g.Key).Select(g => $"{g.Key}: {100 * g.Count() / a.Length} %"))}; size of the winner against the loser at the end {Med(a.Select(o => o.Won ? o.Ratio : 1 / o.Ratio)):F2}, of the standing one at the first fall {Med(a.Where(o => o.FirstRatio > 0).Select(o => o.FirstRatio)):F2} with health {Med(a.Where(o => o.FirstRatio > 0).Select(o => o.HpThen)):F2} (dealt {Med(a.Where(o => o.FirstRatio > 0).Select(o => o.DealtWin)):F2}, took {Med(a.Where(o => o.FirstRatio > 0).Select(o => o.DealtLose)):F2}, healed {Med(a.Where(o => o.FirstRatio > 0).Select(o => o.HpAt)):F2}); player against rival at the first blow {Med(a.Select(o => o.StartRatio)):F2} (quarters {Quart(a.Select(o => o.StartRatio))})");
+        foreach (var g in a.GroupBy(o => o.R)) { float all = MathF.Max(1e-6f, g.Sum(o => o.RayWhile.Sum())); Console.WriteLine($"the rival's ray, R {g.Key}: {g.Average(o => o.Rays):F1} a duel, lit {g.Average(o => o.Lit):F1} s, takes {100 * all / g.Count():F0} % health a duel; while the player: {string.Join(" ", Enumerable.Range(0, 7).Select(k => (k, x: g.Sum(o => o.RayWhile[k]) / all)).Where(q => q.x > 0.01f).Select(q => $"{(HumanPilot.Doing)q.k} {100 * q.x:F0}"))}; from reaches 0,1,2..: {string.Join(" ", Enumerable.Range(0, 8).Select(k => $"{100 * g.Sum(o => o.RayFrom[k]) / all:F0}"))}"); }
+        foreach (float r in Sizes) Console.WriteLine($"told, R {r}: {string.Join(", ", a.Where(o => o.R == r).GroupBy(o => o.Foe).OrderBy(g => g.Key).Select(g => { var t = g.SelectMany(o => o.Told).OrderBy(x => x).ToArray(); return t.Length == 0 ? $"{g.Key} -" : $"{g.Key} {t[t.Length / 2]:F2} s"; }))}");
+    }
+}

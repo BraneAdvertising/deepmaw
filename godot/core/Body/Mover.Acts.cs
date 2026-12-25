@@ -25,7 +25,7 @@ public sealed partial class Mover
     readonly float[] lost = new float[7]; bool striking; float strikeSide = 1;
 
     // falling and rising (web: fallRise in js/kaijuAnim.js): how far it lies on its side, how far the legs are folded under it, 0..1 through the way up
-    float lying, folded, rising; int fallState; float fallP, riseU, layFor; float fallSide = 1, fallWay = -1; /* a machine is as broad as it is high: on its side it would seem to sit, so it goes over like a tower, on its back or on its face */
+    float bareK, furyK, woundK; float lying, folded, rising; int fallState; float fallP, riseU, layFor; float fallSide = 1, fallWay = -1; /* a machine is as broad as it is high: on its side it would seem to sit, so it goes over like a tower, on its back or on its face */
     public float Lying => lying;
 
     /// <summary>A place in the world for the jaws: the part it bites. Set by the view before Update, from the pose of the other monster.</summary>
@@ -78,8 +78,11 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
             switch (struck) { case Part.Head: act.NeckX -= 0.5f * k; act.Jaw += 0.45f * k; act.ArmsOut += 0.3f * k; break; case Part.ArmL: case Part.ArmR: act.Twist -= 0.45f * l * k; act.ArmsUp += 0.35f * k; break; case Part.Trunk: act.Bow += 0.42f * k; act.NeckX += 0.3f * k; act.Crouch += 0.12f * k; act.Jaw += 0.3f * k; break; case Part.LegL: case Part.LegR: act.Crouch += 0.24f * k; act.Side += 0.16f * l * k; break; case Part.Tail: act.Twist += 0.3f * l * k; act.NeckY += 0.7f * l * k; act.Tail += 0.16f * k; break; }
         }
         if (f.Stun > 0) { float k = MathF.Min(1, 3 * f.Stun), t = time * 5 * slow; act.Side += 0.12f * k * MathF.Sin(t); act.NeckX += 0.3f * k; act.NeckY += 0.35f * k * MathF.Sin(t * 0.8f + 1); act.Crouch += 0.08f * k; act.Jaw += 0.2f * k; }
+        /* it has struck past its foe or into a guard and stands open (rules: Fighter.Bare): it stumbles on over its own swing, arms wide, throat bare; up again after a fall it is furious (Fury): the mark on its hide burns, its breath goes hard */
+        bareK = Num.Damp(bareK, f.Bare > 0 && f.Stun <= 0 && f.Down <= 0 ? 1 : 0, f.Bare > 0 ? 9 * slow : 6 * slow, dt); if (bareK > 0.01f) { act.Bow += 0.2f * bareK; act.NeckX -= 0.3f * bareK; act.NeckY += 0.22f * bareK * MathF.Sin(time * 6 * slow); act.ArmsOut += 0.4f * bareK; act.Side += 0.1f * bareK * MathF.Sin(time * 4.4f * slow); act.Jaw += 0.4f * bareK; act.Crouch += 0.08f * bareK; }
+        furyK = Num.Damp(furyK, f.Fury > 0 && f.Down <= 0 ? 1 : 0, 3, dt); if (furyK > 0.01f) { feast = MathF.Max(feast, furyK * (0.6f + 0.2f * MathF.Sin(time * 9 * slow))); }
         // ---- wounded: the head hangs, the back is round
-        float hurt = Num.Clamp01((1 - f.Health - 0.12f) / 0.76f) * (1 - lying); act.NeckX += 0.24f * hurt; act.Bow += 0.1f * hurt; act.Side -= 0.05f * hurt; effort = MathF.Max(effort, 0.7f * hurt);
+        woundK = Num.Damp(woundK, Num.Clamp01((1 - f.Health - 0.12f) / 0.76f), 4, dt); float hurt = woundK * (1 - lying); act.NeckX += 0.24f * hurt; act.Bow += 0.1f * hurt; act.Side -= 0.05f * hurt; effort = MathF.Max(effort, 0.7f * hurt);
         // ---- guard and the shoving match
         guard = Num.Damp(guard, f.Braced ? 1 : 0, 11 * slow, dt); if (guard > 0.01f) Shield(guard); if (f.Lock >= 0) { act.Crouch += 0.12f; act.Bow += 0.14f; act.NeckX -= 0.1f; act.ArmsUp += 0.7f; act.ArmsOut += 0.15f; act.Elbow += 0.7f; { lockUp = Num.Damp(lockUp, 1, 6 * slow, dt); act.FreeLeft = act.FreeRight = lockUp; act.Rear += four ? 0.5f * lockUp : 0; act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
         Warn(f, slow, dt);

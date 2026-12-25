@@ -12,6 +12,8 @@ if (args.Length > 0 && args[0] == "giants") { Giants.Print(args.Length > 1 ? int
 if (args.Length > 2 && args[0] == "level") { Jaws.One(Enum.Parse<Level>(args[2]), int.Parse(args[1])); return 0; }
 if (args.Length > 0 && args[0] == "levels") { Jaws.Levels(args.Length > 1 ? int.Parse(args[1]) : 80); return 0; }
 if (args.Length > 0 && args[0] == "jaws") { Jaws.Print(args.Length > 1 ? int.Parse(args[1]) : 48, args.Length > 2); return 0; }
+if (mode == "duels") { Duels.Print(num > 0 ? num : 48, args.Length > 2 ? Enum.Parse<Level>(args[2]) : Level.Normal, args.Length > 3 ? float.Parse(args[3]) : 0); return 0; }
+if (mode == "duelfit") { Duels.Fit(num > 0 ? num : 40); return 0; }
 if (mode == "character") { Character.Print(); return 0; }
 if (mode == "ray") { RayChecks.Run(Check); return bad; }
 if (mode == "army") { ArmyChecks.Run(Check); HouseChecks.Run(Check); SeizeChecks.Run(Check); SeaChecks.Run(Check); return bad; }   // only police and army

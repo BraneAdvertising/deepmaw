@@ -15,6 +15,8 @@ public sealed class Match : ISystem
     /// <summary>In a duel every fall makes the loser easier to swallow: 1.3 standing, then 1.15, 1.0 and so on when it lies there. One mistake does not end the match, and it cannot go on for ever either
     /// (the web version kept 1.3 for ever: a beaten rival ran about until the clock was out).</summary>
     public const float FallStep = 0.15f, FallLeast = 0.7f, DownSwallow = 1.12f;
+    /// <summary>In a duel the first fall does not make anybody easier to swallow: 63 of 100 losers were gone with their first, and getting up again meant nothing. How many times the player's size a rival can graze itself up to there: half of the duels at R 8 and R 20 were over before the first blow.</summary>
+    public const int DuelSpared = 1; public const float DuelAhead = 1.1f;
     /// <summary>The player who lies there in the wide world can be swallowed by one of its own size: a fall is the danger of the way.</summary>
     public const float WideSwallow = 1;
     /// <summary>How much faster the player grows in the wide world: half an hour is meant for the whole way.</summary>
@@ -70,7 +72,7 @@ public sealed class Match : ISystem
         }
         if (s.InTurn && Wide) for (int i = 1; i < Minds.Count; i++) { due[i] = MathF.Max(i == 1 ? 1.3f * Ladder.Stages[1].From : 1.15f * Ladder.Stages[3].From, s.StartR * MathF.Pow(6, i)); Minds[i].M.Alive = false; Minds[i].Hidden = true; }
         things = w.Food.Count; /* what is laid down later, rubble and tanks, is no part of the island: with it "devoured" went back to nothing */ for (int i = 0; i < things; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
-        Built(w); if (s.Events) Happenings = new Happenings(this); w.Systems.Add(brawl); if (brawl is Combat.Brawl fights) { fights.Walls = w.Obstacles as ICover; /* what stops a body stops a ray */ if (s.Army) w.Systems.Add(Army = new Combat.Army(w, fights, cover) { March = true }); w.Systems.Add(new Combat.Collateral(fights, Army)); if (s.Hunters) w.Systems.Add(Hunters = new Combat.Hunters(w, fights)); } w.Systems.Add(this);
+        if (s.Kind == ModeKind.Duel && s.Rivals.Count > 0 && brawl is Combat.Brawl own) { own.Duel = true; own.Edge = Combat.Brawl.DuelEdge[(int)s.Rivals[0].Level]; } Built(w); if (s.Events) Happenings = new Happenings(this); w.Systems.Add(brawl); if (brawl is Combat.Brawl fights) { fights.Walls = w.Obstacles as ICover; /* what stops a body stops a ray */ if (s.Army) w.Systems.Add(Army = new Combat.Army(w, fights, cover) { March = true }); w.Systems.Add(new Combat.Collateral(fights, Army)); if (s.Hunters) w.Systems.Add(Hunters = new Combat.Hunters(w, fights)); } w.Systems.Add(this);
     }
     /// <summary>Online (core/Net/PartyNet.cs): several players. Who comes in, who returns and how it ends is decided there; this one keeps the clock, the swallowing, the rivals' minds, police and hunters. On a guest it only carries what the host tells, for the same pictures.</summary>
     public readonly bool Party; public bool Running;
@@ -102,7 +104,9 @@ public sealed class Match : ISystem
     public int Spared; /// <summary>Whom nobody swallows (story, chapter 11: the one that leaves the Earth with the hero), or -1.</summary>
     public int Kept = -1; /// <summary>The rivals do not swallow each other (story, chapter 11: one of the two has to be left).</summary>
     public bool Apart;
-    public float NeedToSwallow(int id) => !Brawl.Down(id) || Spared > 0 && (id == Hero.Id || id == Second?.Id) && Falls[id] <= Spared ? Swallow : Setup.Kind == ModeKind.Duel ? MathF.Max(FallLeast, Swallow - FallStep * Falls[id]) : Wide && (id == Hero.Id || id == Second?.Id) ? WideSwallow : DownSwallow;
+    public float NeedToSwallow(int id) => !Brawl.Down(id) || Spared > 0 && (id == Hero.Id || id == Second?.Id) && Falls[id] <= Spared ? Swallow : Setup.Kind == ModeKind.Duel ? DuelNeed(Falls[id]) : Wide && (id == Hero.Id || id == Second?.Id) ? WideSwallow : DownSwallow;
+
+    public static float DuelNeed(int falls) => falls <= DuelSpared ? Swallow : MathF.Max(FallLeast, Swallow - FallStep * falls);
 
     public void Step(World w, float dt)
     {

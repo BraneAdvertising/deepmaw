@@ -16,7 +16,7 @@ public sealed class Duelist
     /// <summary>How much sooner it comes back at a person than at another computer (share of Skill.Rest).</summary>
     public static float HumanRest = 0.2f;
     public Mood Mood { get; private set; }
-    float t, until, rest, turn = 1, heading, crowd, seenAt = -1, ringK = 1, lastGap, closing, rayFor, stuck, trade, hurry = 1; bool punished; bool seen, wasMine, wasHeld, tired, stared, landed, charge, turnNow = true, early, wary, waits; /* what a person can see of its wit, counted for the tests */ public int Openings, Punished, Early, Waited, IntoGuard, Rushes; int loot = -1; float lootAt; readonly int[] near = new int[48];
+    float t, until, rest, turn = 1, heading, crowd, seenAt = -1, ringK = 1, lastGap, closing, rayFor, stuck, trade, hurry = 1; bool punished; bool seen, wasMine, wasHeld, tired, stared, landed, charge, turnNow = true, early, wary, waits; /* what a person can see of its wit, counted for the tests */ public int Openings, Punished, Early, Waited, IntoGuard, Rushes, Broke; int loot = -1; float lootAt; readonly int[] near = new int[48];
 
     public void Begin() { Set(Mood.Approach); rest = 0; crowd = 0; seen = wasMine = wasHeld = tired = false; seenAt = -1; lastGap = -1; turnNow = true; }
     void Set(Mood m, float length = 0) { Mood = m; t = 0; until = length; }
@@ -50,7 +50,7 @@ public sealed class Duelist
                 guard = !flees && d < 2.2f * reach; run = flees || d > 2.6f * reach ? 1 : 0; want = at + (!flees && d > 1.6f * reach ? a.Style.Flank * turn : 0); if (flees && d < 0.95f * reach) { if (off < 0.7f && a.Rest <= 0) c.Bite = true; break; } if (d > 1.15f * reach && closing < 0.25f * m.Speed && v.M.SpeedNow > 0.4f * v.M.Speed)   // it runs away: a leap after it, or the ray in its back
                 {
                     if (d < DashReach(m.R, o.R) && off < 0.5f && g.CanDash(a) && w.Rng.Chance((1 + 3 * a.Skill.Aggression) * dt)) { c.Dash = true; Set(Mood.Rush, 1.4f); heading = at; break; }
-                    if (d < 0.85f * RayLength(m.R, a.RayLevel) && off < 0.6f && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance((0.4f + 1.6f * a.Style.Ray) * dt)) { Set(Mood.Ray, w.Rng.Range(1.6f, 2.8f)); break; }
+                    if (d < (m.Species == Species.Ferrox ? 5 : 3) * reach && d < 0.85f * RayLength(m.R, a.RayLevel) && off < 0.6f && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance((0.4f + 1.6f * a.Style.Ray) * dt)) { Set(Mood.Ray, w.Rng.Range(1.6f, 2.8f)); break; }
                 }
                 if (!flees && d < 1.25f * ring) { if (!stared && w.Rng.Chance(0.7f)) Set(Mood.Stare, w.Rng.Range(0.7f, 1.3f)); else Ring(w, a); stared = true; } break;
             case Mood.Stare: pace = 0; if (t > until || d < 0.9f * reach) Ring(w, a); break;
@@ -58,7 +58,7 @@ public sealed class Duelist
                 { float need = (d - ring) / reach; want = at + turn * MathF.PI / 2 * Num.Clamp01(1 - MathF.Abs(need) * 1.4f); if (need < -0.12f) want = at + turn * (MathF.PI / 2 + 1.1f * Num.Clamp01(-need * 2.5f)); pace = MathF.Min(1, a.Style.Pace + 0.8f * MathF.Abs(need)); if (d > 2 * ring) { Set(Mood.Approach); break; } if (Blocked(m, dt)) turn = -turn; if (t > until) Choose(w, g, a, v, d, reach, off); break; }
             case Mood.Watch: pace = d < 0.9f * ring ? 0.5f : 0; want = at + MathF.PI; a.Braced = m.Species == Species.Ferrox || v.Winding; if (t > until) Choose(w, g, a, v, d, reach, off); break;
             case Mood.Tell:   // the warning before the big one: rooted, and at the end it no longer turns
-                pace = 0; a.Warns = Num.Clamp01(t / until); if (t < 0.7f * until) heading = at; if (t > until && wary && v.Braced && t < until + 1.8f) { if (!waits) { waits = true; Waited++; } heading = at; break; }   /* it sees the guard and waits for it to drop */ if (t > until) { Set(Mood.Rush, 2.6f); run = 1; if (charge && g.CanDash(a) && off < 0.8f) { c.Dash = true; want = heading; } charge = false; } break;
+                pace = 0; a.Warns = Num.Clamp01(t / until); if (t < 0.7f * until) heading = at; if (t > until && wary && v.Braced && d < DashReach(m.R, o.R) && d > 0.8f * (m.R + o.R) && off < 0.5f && g.CanDash(a)) { c.Dash = true; c.MoveX = MathF.Sin(at); c.MoveZ = MathF.Cos(at); Broke++; Set(Mood.Rush, 1.2f); heading = at; return; } /* a guard is broken by a leap */ if (t > until && wary && v.Braced && t < until + 1.8f) { if (!waits) { waits = true; Waited++; } heading = at; break; }   /* it sees the guard and waits for it to drop */ if (t > until) { Set(Mood.Rush, 2.6f); run = 1; if (charge && g.CanDash(a) && off < 0.8f) { c.Dash = true; want = heading; } charge = false; } break;
             case Mood.Steal:   // SKRITCH: off with what was torn out
                 {
                     var f = w.Food; guard = false; run = 1; if (loot < 0 || !f.Alive[loot] || t > until) { loot = -1; Ring(w, a); break; } float lx = f.X[loot] - m.X, lz = f.Z[loot] - m.Z, l = MathF.Sqrt(lx * lx + lz * lz) + 1e-3f; want = l < 0.3f * m.R ? m.Yaw : MathF.Atan2(lx, lz); break;
@@ -74,7 +74,7 @@ public sealed class Duelist
                 want = at + MathF.PI + 0.35f * turn; guard = !a.Style.Turns || d < 0.9f * reach; pace = a.Style.BackPace; if (a.Style.Turns) run = 1; if (t > until || d > 1.35f * ring) { if (rest <= 0 && d < 1.3f * ring && w.Rng.Chance(0.4f)) Choose(w, g, a, v, d, reach, off); else Ring(w, a); } break;
             case Mood.Evade: want = at + turn * (MathF.PI / 2 + 0.75f); run = 1; pace = 1; if (t > until) { if (d < 1.15f * reach && (v.Phase == Phase.Recoil || v.Missed || v.SweepT >= 0) && !v.Sweeping) Attack(w, a, true); else Ring(w, a); } break;
             case Mood.Ray:
-                pace = 0; if (!g.CanFire(a) && a.RayTime <= 0 || t > until || d < 0.85f * reach || off > 1.2f) { rayFor = w.Rng.Range(8, 13) / (0.7f + a.Style.Ray) * (m.Species == Species.Ferrox ? 0.5f : 1); Set(Mood.Watch, 0.2f); break; }
+                pace = 0; { float tell = 0.55f * (0.6f + a.Skill.Wind) * SizeTime(m.R) + 0.15f; if (t < tell) { a.Warns = Num.Clamp01(t / tell); until += dt; if (d < 0.85f * reach) Set(Mood.Watch, 0.2f); break; } } /* it draws breath, and one sees it */ if (!g.CanFire(a) && a.RayTime <= 0 || t > until || d < 0.85f * reach || off > 1.2f) { rayFor = w.Rng.Range(8, 13) / (0.7f + a.Style.Ray) * (m.Species == Species.Ferrox ? 0.5f : 1); Set(Mood.Watch, 0.2f); break; }
                 float err = (0.11f - 0.09f * a.Skill.Aggression) * (0.55f + 0.75f * MathF.Exp(-0.9f * a.RayTime)), q = w.Time * 1.7f + 2.1f * m.Id; c.Breath = true; c.AimYaw = at + err * MathF.Sin(q); c.AimPitch = RayAim.Pitch(m, d, o.Y + 1.1f * o.R) + 0.6f * err * MathF.Sin(1.37f * q + 1); break;
         }
         if (turnNow && crowd > a.Style.Grit * (0.5f + a.Skill.Read) && Mood is Mood.Circle or Mood.Watch or Mood.Back or Mood.Stare) { crowd = 0; trade = w.Rng.Range(1.6f, 3.4f); Set(Mood.Trade); }   // it is not left alone: it stands its ground
@@ -98,7 +98,9 @@ public sealed class Duelist
         }
         return loot >= 0;
     }
-    void Ring(World w, Fighter a) { ringK = w.Rng.Range(0.92f, 1.12f); if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Circle, w.Rng.Range(a.Style.CircleMin, a.Style.CircleMax) * MathF.Sqrt(a.Skill.Rest)); }
+    /// <summary>Against a person it circles and watches shorter: a Normal rival came four times in a whole duel.</summary>
+    public static float Press = 0.6f; static float Haste(World w, Fighter a) => a.Foe >= 0 && w.Monsters[a.Foe].IsPlayer ? Press : 1;
+    void Ring(World w, Fighter a) { ringK = w.Rng.Range(0.92f, 1.12f); if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Circle, w.Rng.Range(a.Style.CircleMin, a.Style.CircleMax) * MathF.Sqrt(a.Skill.Rest) * Haste(w, a)); }
     void Out(World w, Fighter a) { if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Back, a.Style.BackTime * w.Rng.Range(0.8f, 1.3f)); rest = a.Skill.Rest * hurry * w.Rng.Range(0.5f, 1.3f); }
     void Attack(World w, Fighter a, bool snap)
     {
@@ -107,14 +109,14 @@ public sealed class Duelist
     /// <summary>What to do next when it has circled or watched long enough.</summary>
     void Choose(World w, Brawl g, Fighter a, Fighter v, float d, float reach, float off)
     {
-        if (!turnNow) { if (w.Rng.Chance(0.4f)) Set(Mood.Watch, w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a); return; }   /* it waits for its turn */
+        if (!turnNow) { if (w.Rng.Chance(0.4f)) Set(Mood.Watch, Haste(w, a) * w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a); return; }   /* it waits for its turn */
         /* GORMAUL waits until there is room for a charge, warns, and comes like a landslide */
         if (a.M.Species == Species.Gormaul && rest <= 0.4f && v.Down <= 0 && off < 0.9f && d > 1.25f * reach && d < DashReach(a.M.R, v.M.R) && g.CanDash(a) && w.Rng.Chance(0.55f + 0.4f * a.Skill.Aggression)) { charge = true; Attack(w, a, false); return; }
-        if (a.M.Species == Species.Ferrox && d > 1.5f * reach && v.Health > 0.3f && w.Rng.Chance(0.6f)) { if (rayFor <= 0 && off < 0.6f && a.Heat > 0.4f && g.CanFire(a)) Set(Mood.Ray, w.Rng.Range(1.4f, 2.6f)); else if (w.Rng.Chance(0.5f)) Set(Mood.Watch, w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a); return; }   // from afar it fires or waits for the next shot
-        if (rest > 0) { if (Mood == Mood.Circle && w.Rng.Chance(0.45f)) Set(Mood.Watch, w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax) * a.Skill.Rest); else Ring(w, a); return; }
+        if (a.M.Species == Species.Ferrox && d > 1.5f * reach && v.Health > 0.3f && w.Rng.Chance(0.6f)) { if (rayFor <= 0 && off < 0.6f && a.Heat > 0.4f && g.CanFire(a)) Set(Mood.Ray, w.Rng.Range(1.4f, 2.6f)); else if (w.Rng.Chance(0.5f)) Set(Mood.Watch, Haste(w, a) * w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a); return; }   // from afar it fires or waits for the next shot
+        if (rest > 0) { if (Mood == Mood.Circle && w.Rng.Chance(0.45f)) Set(Mood.Watch, Haste(w, a) * w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax) * a.Skill.Rest); else Ring(w, a); return; }
         if (rayFor <= 0 && off < 0.6f && d > 1.15f * reach && d < 0.85f * RayLength(a.M.R, a.RayLevel) && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance(a.Style.Ray)) { Set(Mood.Ray, w.Rng.Range(1.3f, 2.4f)); return; }
         if (d < 1.05f * reach && g.CanSweep(a) && w.Rng.Chance(0.45f * a.Style.Sweep)) { a.M.In.Sweep = true; rest = 0.5f; Ring(w, a); return; }
-        bool weary = v.Health < 0.4f || v.Stun > 0 || v.Phase == Phase.Recoil && v.Attack != Combat.Attack.None; if (weary || w.Rng.Chance(0.35f + 0.6f * a.Skill.Aggression)) Attack(w, a, !w.Rng.Chance(a.Style.Lunge)); else if (w.Rng.Chance(0.5f)) Set(Mood.Watch, w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a);
+        bool weary = v.Health < 0.4f || v.Stun > 0 || v.Phase == Phase.Recoil && v.Attack != Combat.Attack.None; if (weary || w.Rng.Chance(0.35f + 0.6f * a.Skill.Aggression)) Attack(w, a, !w.Rng.Chance(a.Style.Lunge)); else if (w.Rng.Chance(0.5f)) Set(Mood.Watch, Haste(w, a) * w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a);
     }
     void After(World w, Fighter a, Fighter v, float d, float reach)
     {

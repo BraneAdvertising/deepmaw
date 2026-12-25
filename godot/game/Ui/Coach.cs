@@ -23,6 +23,7 @@ public partial class Coach : RichLine
         new("run", c => K(UiSettings.Label("run")) + (c.hud.S.Powers[1].Level > 0 ? " Hold to run. Tap it to dash." : " Hold to run. Tap it to dash, once that is unlocked."), c => c.Ran > 0.6f, c => c.known.Contains("eat")),
         new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1, c => c.BigNear),
         new("guard", _ => K(UiSettings.Label("guard")) + " Hold to guard: *step back or aside without turning your back.*", c => Input.IsActionPressed("guard"), c => c.Near(_ => true) && c.known.Contains("bite")),
+        new("counter", _ => $"*It missed.* {K(UiSettings.Label("bite"))} now: a blow into an opening hits harder.", When: c => c.Open, Secs: 5, Now: true),
         new("prize", _ => "A glowing core has landed: follow the *gold sign* and eat it before your rivals do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
         new("bounty", _ => "The *star* marks a tired rival. Knock it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
         new("chased", _ => "They chase you while they *see* you. Hide behind buildings or dive until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
@@ -45,7 +46,7 @@ public partial class Coach : RichLine
 
     readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 0.6; HudState.Power fed; Hud hud;
     /// <summary>Told by the game: the monster swims; a power has been used.</summary>
-    public bool Space /* beyond the Earth: no sea there */, Swimming, Used, Under, Leapt, Chased, Grips /* two monsters are at grips: no lessons now, only warnings */, FoodNear, BigNear, Islands /* the sign points at one */; /* what it is called at this size */ public string Land = "Small islands"; bool Town => hud.S.HeightM < 280; /* the first island still counts */ public float Ran; float swum, calm; bool high; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
+    public bool Space /* beyond the Earth: no sea there */, Swimming, Used, Under, Leapt, Chased, Grips /* two monsters are at grips: no lessons now, only warnings */, FoodNear, BigNear, /* a rival has struck past the player or into the guard */ Open, Islands /* the sign points at one */; /* what it is called at this size */ public string Land = "Small islands"; bool Town => hud.S.HeightM < 280; /* the first island still counts */ public float Ran; float swum, calm; bool high; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
     /// <summary>The line on the screen is known now and does not come back.</summary>
     public void Skip() { if (cur == null) return; Learn(cur.Id); Close(1.2); }
     public override void _UnhandledInput(InputEvent e) { if (cur != null && !Busy && IsVisibleInTree() && e.IsActionPressed("skip")) { Skip(); GetViewport().SetInputAsHandled(); } }

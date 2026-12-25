@@ -131,7 +131,8 @@ public partial class SoundView
                 case EventKind.Tear: Play(tear, at, r); if (m?.Species == Species.Ferrox) Play(plate, at, r); else Play(bones, at, r); if (!Again(torn, m, 0.8f)) cried[(m?.Id ?? 0) & 63] = -9; else if (now - cried[(m?.Id ?? 0) & 63] < 1.3f) break; Hurt(m, 1.1f); break;
                 case EventKind.Clash: if (m?.Species == Species.Ferrox || o?.Species == Species.Ferrox) Play(clunk, at, e.Size); Play(chomp, at, e.Size); Play(hit, at, e.Size); if (m?.Species == Species.Ferrox || o?.Species == Species.Ferrox) Play(plate, at, e.Size); break;
                 case EventKind.Down: if (m is { Carried: true }) { Play(down, at, r); Hurt(m); } /* struck on the ground by who has it in its hands: it lay beaten already */ else if (m != null) { Play(down, at, r); cried[m.Id & 63] = now + 2; Play(dying[(int)m.Species], V(m), r, 0.8f); if (m.Depth > 0.3f * r) Play(r > 6 ? bigsplash : splash, at, r); Boast(o, 5); } break;
-                case EventKind.Up: if (m != null) { Play(getup, at, r); if (m.Species == Species.Ferrox) Play(servo, at, r); Play(muttering[(int)m.Species], at, r); } break;
+                case EventKind.Counter: Play(hit, at, r, 1.1f); Play(bones, at, r); Hurt(o, 1.2f); break;
+                case EventKind.Up: if (m != null) { Play(getup, at, r); Roar(m) /* furious: core/Combat/Openings.cs */; if (m.Species == Species.Ferrox) Play(servo, at, r); Play(muttering[(int)m.Species], at, r); } break;
                 case EventKind.Sweep: Play(whirl, at, r); break;
                 case EventKind.Throw: Play(whoosh, at, r); Play(grab, at, r, 0.7f); break;
                 case EventKind.Free: Play(whoosh, at, r, 0.7f); Hurt(o, 0.7f); break;
