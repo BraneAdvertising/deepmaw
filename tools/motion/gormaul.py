@@ -36,6 +36,15 @@ def heavy(low=0.75):
 def light():
     c = heavy(0.38); return {(b, ch): times(k, 0.8 if ch != 'rx' else 0.7) for (b, ch), k in c.items()}
 
+def gallop():
+    """Once a stride: it is flung off both feet at 0, rocks over in the air and falls onto both fists at 0.5; the skull goes last each time."""
+    c = {('hips', 'py'): [(0.08, -0.05), (0.36, 0.05), (0.60, 0.02), (0.85, 0.04)], ('hips', 'pz'): [(0.08, -0.04), (0.45, 0.05), (0.8, 0.0)], ('hips', 'rx'): [(0.10, -4.0), (0.36, 2.0), (0.60, 11.0), (0.86, 3.0)]}
+    for i, b in enumerate(('spine_1', 'spine_2', 'chest')): c[b, 'rx'] = late([(0.06, 5.0), (0.34, 0.0), (0.60, 4.0), (0.86, 7.0)], 0.02 * i)
+    c['neck_1', 'rx'] = [(0.12, -2.0), (0.42, -12.0), (0.70, 0.0), (0.9, -6.0)]; c['neck_2', 'rx'] = [(0.14, -2.0), (0.45, -8.0), (0.73, 0.0), (0.92, -4.0)]; c['head', 'rx'] = [(0.12, -2.0), (0.42, 3.0), (0.70, -8.0), (0.9, -3.0)]; c['jaw', 'rx'] = [(0.2, 1.0), (0.65, 7.0)]
+    c['chest', 'rz'] = [(0.1, 0.0), (0.45, 3.0), (0.62, -3.0), (0.85, 0.0)]
+    for i, b in enumerate(TAIL): c[b, 'rx'] = late([(0.1, 5.0), (0.6, -5.0)], 0.05 * i)
+    return c
+
 def foot(k):
     """A flat ape's foot: set down on the heel, rolled off over the ball, the toes let go last; it is carried low."""
     return {('step', 'rx'): [(0.0, -13 * k), (0.06, 0.0), (0.20, 0.0), (0.34, 16), (0.45, 38 * k), (0.5, 46 * k), (0.60, 58 * k), (0.73, 28 * k), (0.85, -5), (0.94, -15 * k)], ('step', 'ry'): [(0.0, -8), (0.08, 0.0), (0.44, 0.0), (0.54, 6), (0.65, 26), (0.8, 8), (0.92, -12)],
@@ -45,4 +54,4 @@ def fist(k):
     return {('step', 'rx'): [(0.0, -24 * k), (0.10, -14), (0.25, 0.0), (0.40, 18), (0.5, 34 * k), (0.60, 50 * k), (0.74, 26), (0.87, -16), (0.95, -26 * k)], ('step', 'ry'): [(0.0, 0.0), (0.5, 0.0), (0.64, 16), (0.84, -8), (0.96, 0.0)],
             ('step', 'px'): [(0.0, 0.0), (0.5, 0.0), (0.7, 0.08 * k), (0.92, 0.01)], ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.58, 0.42), (0.71, 1.0), (0.84, 0.78), (0.93, 0.30), (0.975, 0.06)], ('step', 'pz'): [(0.0, 0.0), (0.5, 0.0), (0.58, 0.07), (0.68, 0.30), (0.79, 0.70), (0.88, 0.95), (0.94, 1.0), (1.0, 1.0)]}
 
-write('gormaul', [('Heavy', heavy(), True), ('Light', light(), True), ('Start', bolder(start(), 1.4, 1.7), False), ('Stop', bolder(stop(), 1.4, 1.7), False), ('Turn', turn(), False)], (0.95, 1.15, 0.8), [('StepHeavy', foot(1.0)), ('StepLight', foot(0.6)), ('HandHeavy', fist(1.0)), ('HandLight', fist(0.8))])
+write('gormaul', [('Heavy', heavy(), True), ('Light', light(), True), ('Gallop', gallop(), True), ('Start', bolder(start(), 1.4, 1.7), False), ('Stop', bolder(stop(), 1.4, 1.7), False), ('Turn', turn(), False), ('Swim', beat(9, 0.05, 3.5, 0, 0.03, 4.0), True), ('Under', beat(5, 0.06, 2.5, 0, 0.02), True), ('Duck', duck(16, 9, 5, 0), False), ('Rise', rise(20, 6, 16), False), ('Veer', veer(12, 5, 8, -3.0), False)], (0.95, 1.15, 0.8), [('StepHeavy', foot(1.0)), ('StepLight', foot(0.6)), ('HandHeavy', fist(1.0)), ('HandLight', fist(0.8))])
