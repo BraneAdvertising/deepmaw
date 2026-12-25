@@ -7019,3 +7019,4 @@ On h33/join9 66a5903c. New game/Ui/SignBoard.cs; Hud.DrawMarks and its own placi
 - **Limits of the new checks, set by me:** at most 12 % of the skin more than 0.08 R in the ground (he lies with 9 %), no bone quicker than 0.3 R a step. GORMAUL from his face is right at 12 %: fingers and fists.
 - **Not verified:** the swelling is plain on DEEPMAW; on GORMAUL arms and mane hide it in the side view. That the new shadow shader is compiled in loading follows from the body being drawn there, it was not measured. Frame cost, a real game window, phones, real graphics card. A victim rescued in the middle of a meal gets its limbs back at once.
 - **Commit:** the one of this entry.
+- **Correction:** net_test printed 777 PASS, not 773; no FAIL.
