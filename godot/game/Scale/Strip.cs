@@ -34,13 +34,15 @@ public partial class Strip : Node
         main.Ahead(() => Height >= at[i]); settle = 14;
     }
     /* --jump=300,2000,2e5,star: no way up is played, the hero simply has that R; "star" and "star:3" are the end of the cosmos, so many seconds of it. All pictures in one start. --yaw=, --pitch= turn the lens */
-    readonly string[] jump = Main.Arg("jump")?.Split(','); int ji; float jt = -1; string now;
+    readonly string[] jump = Main.Arg("jump")?.Split(','); int ji; float jt = -1; string now; readonly List<double> took = new();
     void Jump()
     {
-        if (jt >= 0) { var c = (ChaseCamera)GetViewport().GetCamera3D(); if (!now.StartsWith("star")) { c.Yaw = Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); } if (jt-- == 0) Shot(); return; }
+        if (jt >= 0) { took.Add(Stopwatch.GetElapsedTime(before).TotalMilliseconds); before = Stopwatch.GetTimestamp(); var c = (ChaseCamera)GetViewport().GetCamera3D(); if (!now.StartsWith("star")) { c.Yaw = Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); } if (jt-- == 0) Shot(); return; }
         if (ji >= jump.Length) { QuitGuard.Now(GetTree()); return; }
         now = jump[ji++]; var w = main.World; var m = main.Player;
         if (now.StartsWith("star")) { var sk = w.Isles.Skies; if (w.Match?.Finale == null) { int n = 0; foreach (var o in sk.Orbs) if (n++ % 20 != 0) w.Food.Remove(o.Food); main.Ahead(() => w.Match?.Finale != null || w.Time > 600); } float to = w.Time + (now.Contains(':') ? float.Parse(now[5..], CultureInfo.InvariantCulture) : 1); main.Ahead(() => w.Time >= to); jt = 6; return; }
+        if (now.StartsWith("p:")) { var q = now[2..].Split('/'); m.X = m.PrevX = float.Parse(q[0], CultureInfo.InvariantCulture); m.Z = m.PrevZ = float.Parse(q[1], CultureInfo.InvariantCulture); m.Y = m.PrevY = w.Island.HeightAt(m.X, m.Z); jt = 0; return; }   /* "p:3/-60": there */
+        if (now.StartsWith("t:")) { float s = float.Parse(now[2..], CultureInfo.InvariantCulture); main.Ahead(() => w.Time >= s - 1); jt = 45; return; }   /* "t:200": the second 200 of the match, for weather that moves */
         if (now.StartsWith("deep"))   /* "deep:80" metres under water, off the coast */
         {
             float d = float.Parse(now[5..], CultureInfo.InvariantCulture), x = 600; while (x < 9000 && w.Island.HeightAt(x, 0) > -d - 2.5f * m.R) x += 50; m.X = m.PrevX = x; m.Z = m.PrevZ = 0; for (int i = 0; i < 90; i++) { m.Y = m.PrevY = -d; m.Vy = 0; m.In = default; m.In.MoveX = 1; m.In.Down = true; int left = 1; main.Ahead(() => left-- <= 0); } GD.Print($"JUMP bed there {w.Island.HeightAt(m.X, m.Z):F0}, hero at {m.Y:F0}"); jt = 6; return;
@@ -58,7 +60,7 @@ public partial class Strip : Node
     }
     async void Shot()
     {
-        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{now.Replace(':', '_')}.png"); if (Main.Arg("press") is { } late) { keyAt = 0; keyFor = late == "late" ? -90 : 0; /* late: first a way off from the Earth */ } GD.Print($"JUMP {now}: R {main.Player.R:G4}, eye {GetViewport().GetCamera3D().GlobalPosition.Y / 1000:F1} km, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); busy = false;
+        busy = true; var ms = took.Skip(took.Count / 2).OrderBy(x => x).ToArray(); took.Clear(); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{now.Replace(':', '_').Replace('/', '_')}.png"); if (Main.Arg("press") is { } late) { keyAt = 0; keyFor = late == "late" ? -90 : 0; /* late: first a way off from the Earth */ } GD.Print($"JUMP {now}: {(ms.Length > 0 ? ms[ms.Length / 2] : 0):F0} ms a picture, R {main.Player.R:G4}, eye {GetViewport().GetCamera3D().GlobalPosition.Y / 1000:F1} km, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); busy = false;
     }
     /* --what: which nodes the triangles of the picture belong to (finest mesh, the engine may take a rougher one), thousands, by shader */
     void What()

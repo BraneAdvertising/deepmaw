@@ -66,7 +66,7 @@ public sealed partial class Monster
 
     public void Step(World w, float dt)
     {
-        PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R; Life += dt; snap = In.Bite && !Air ? 0.3f : MathF.Max(0, snap - dt);
+        PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R; snap = In.Bite && !Air ? 0.3f : MathF.Max(0, snap - dt); Life += dt;
         Move(w, dt); Shove(w); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>

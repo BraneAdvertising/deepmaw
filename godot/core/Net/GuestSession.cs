@@ -109,7 +109,7 @@ public sealed class GuestSession
         Seat = seat; Actor = actor; Match = match; _hostTick = tick; _view = tick - 6; Tick = tick + 6; State = GuestState.Playing; Welcomed?.Invoke();
     }
 
-    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i > _events) return; int near = 0;   /* what is known already is only read over */ while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); if (r.Bool()) { e.F = r.Var(); e.G = r.Var(); e.H = r.Var(); e.I = r.Var(); e.J = r.Var(); } } if (r.Bad) return; if (i++ < _events) continue; _events++; _sim.Apply(e); } }
+    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); bool gap = i > _events; /* something before them is still on its way: they are read over, never left lying, or all that follows in the packet is misread */ int near = 0;   /* what is known already is only read over */ while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); if (r.Bool()) { e.F = r.Var(); e.G = r.Var(); e.H = r.Var(); e.I = r.Var(); e.J = r.Var(); } } if (r.Bad) return; if (gap || i++ < _events) continue; _events++; _sim.Apply(e); } }
     public int EventsTaken => _events; private readonly int[] _logAt = new int[32];
     /// <summary>up to this step every lasting change is here (a snapshot says how many there were)</summary>
     public int CompleteTo { get { int t = -1; for (int i = 0; i < _snap.Length; i++) if (_snap[i].Tick > t && _logAt[i] <= _events) t = _snap[i].Tick; return t; } }

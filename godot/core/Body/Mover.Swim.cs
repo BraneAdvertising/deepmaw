@@ -122,7 +122,7 @@ public sealed partial class Mover
         float dir = waveDir; var at = waveHips;
         for (int i = 0; i < n; i++)
         {
-            float z1 = Rig.At[tail[i]].Z, z2 = i + 1 < n ? Rig.At[tail[i + 1]].Z : z1 + Rig.Rest[tail[i]].Z, to = MathF.Atan2(Line(z1) - Line(z2), z1 - z2); P.Turn[tail[i]] = Quaternion.Slerp(P.Turn[tail[i]], Quaternion.CreateFromAxisAngle(Vector3.UnitX, i == 0 ? V.Root - swimPitch : V.Each), Swim); About(tail[i], to - dir, ref at); dir = to;
+            float z1 = Rig.At[tail[i]].Z, z2 = i + 1 < n ? Rig.At[tail[i + 1]].Z : z1 + Rig.Rest[tail[i]].Z, to = MathF.Atan2(Line(z1) - Line(z2), z1 - z2); P.Turn[tail[i]] = Quaternion.Slerp(P.Turn[tail[i]], Quaternion.CreateFromAxisAngle(Vector3.UnitX, i == 0 ? V.Root - swimPitch : V.Each), Swim); About(tail[i], to - dir, ref at); dir = to; if (clipBone != null && i < 10) P.Turn[tail[i]] *= Quaternion.Slerp(Quaternion.Identity, ClipOf(14 + i), Swim);
         }
     }
     void About(int bone, float angle, ref Quaternion at) { var up = Vector3.Transform(Vector3.UnitY, Quaternion.Conjugate(at)); Pose.Turn[bone] = Quaternion.CreateFromAxisAngle(up, angle) * Pose.Turn[bone]; at *= Pose.Turn[bone]; }
@@ -149,6 +149,7 @@ public sealed partial class Mover
         float side = l.Left ? 1 : -1; if (l.Fore) { To(l.Upper, Pose.Euler(-Rad * arm, 0, side * Rad * raise)); To(l.Lower, Pose.Euler(-Rad * elbow, 0, 0)); To(l.End, Quaternion.Identity); }
         else { To(l.Upper, Pose.Euler(-Rad * hip, 0, side * Rad * spread)); To(l.Lower, Pose.Euler(Rad * knee, 0, 0)); To(l.End, Pose.Euler(C.Machine ? 0.9f : 0.75f, 0, 0)); }
         if (l.Toe >= 0) { To(l.Toe, Quaternion.Identity); }
+        if (l.Fore && clipBone != null) { int k0 = l.Left ? 8 : 11; for (int i = 0; i < 3; i++) { int b = i == 0 ? l.Upper : i == 1 ? l.Lower : l.End; Pose.Turn[b] *= Quaternion.Slerp(Quaternion.Identity, ClipOf(k0 + i), Swim); Pose.Bone(b); } if (l.Toe >= 0) Pose.Bone(l.Toe); }
     }
     void To(int bone, Quaternion q) { Pose.Turn[bone] = Quaternion.Slerp(Pose.Turn[bone], q, Swim); Pose.Bone(bone); }
     /// <summary>GORMAUL under water: both arms sweep out and back together, a glide, a frog's kick.</summary>

@@ -57,7 +57,9 @@ public sealed class World
     /// <summary>Wrecks and bones on its bed.</summary>
     public Wrecks Wrecks;
 
-    public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; Sea.Gale = setup.Weather switch { Weather.Storm => 1, Weather.Rain => 0.3f, _ => 0 }; }
+    public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; Blow(); }
+    /// <summary>The sea goes with the weather. The same on every PC: it follows from seed and clock (World/Skyfall.cs).</summary>
+    void Blow() => Sea.Gale = Skyfall.Gale(Setup.Weather, Setup.Seed, Tick * Dt /* not Time: the host adds it up, the guest multiplies */);
     public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }
 
     /// <summary>A cheat was used (core/Play/Cheats.cs): nothing that happens in this world is written into the save.</summary>
@@ -66,12 +68,12 @@ public sealed class World
 
     public void Step()
     {
-        Tick++; Time += Dt; Fresh = Events.Count;
+        Tick++; Time += Dt; Fresh = Events.Count; if (Setup.Weather == Weather.Changing) Blow();
         for (int i = 0; i < Monsters.Count; i++) if (Monsters[i].Alive) Monsters[i].Step(this, Dt);
         for (int i = 0; i < Systems.Count; i++) Systems[i].Step(this, Dt);
     }
     /// <summary>Online guest: the clock follows the host's (ships sail by it); the guest never calls Step.</summary>
-    public void At(long tick) { Tick = tick; Time = tick * Dt; }
+    public void At(long tick) { Tick = tick; Time = tick * Dt; if (Setup.Weather == Weather.Changing) Blow(); }
     public void Emit(EventKind k, float x, float y, float z, float size, int actor, int target = -1) { if (k == EventKind.Death && target >= 0 && target < Monsters.Count) Monsters[target].Frenzy?.Swallowed(); if (Events.Count < 4096) Events.Add(new SimEvent(k, x, y, z, size, actor, target)); }
 }
 

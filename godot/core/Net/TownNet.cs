@@ -12,7 +12,7 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12, Took = 17; private const float Grid = 64; private Breaking? Broken => World.Breaking;
+    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12, Took = 17 /* 16 is Bitten (WorldSim.cs) */; private const float Grid = 64; private Breaking? Broken => World.Breaking;
     private readonly List<int> _sorted = new(); private readonly Queue<int> _wanted = new();
 
     // ---- host
