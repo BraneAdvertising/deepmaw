@@ -152,11 +152,11 @@ public sealed partial class Mover
     /// <summary>Whoever stands lives: the weight goes from one leg to the other, the head is never quite at rest, the breath goes deep. A machine keeps its balance by its motors instead, a little at a time, and hums. Never on top of a blow or a hold: there every contact is laid on the pose. Its own clock, slower with size.</summary>
     void Stand(Monster m, Combat.Fighter f, float dt)
     {
-        bool on = !m.Air && !hung && Swim < 0.3f && (f == null || !f.Busy && f.Holder < 0); still = Num.Damp(still, on ? (1 - walk) * (1 - lying) * (1 - folded) * (1 - 0.3f * Bored) : 0, on ? 2.2f : 14, dt); sway += dt * (0.6f + 0.4f * soft); if (still < 0.002f) { still = 0; return; }
+        bool on = !m.Air && !hung && Swim < 0.3f && (f == null || !f.Busy && f.Holder < 0 && f.RayTime <= 0 && biter == null && jaws < 0) && act.AimHead <= 0 && act.Grip <= 0 && !struckAt; struckAt = false; still = Num.Damp(still, on ? (1 - walk) * (1 - lying) * (1 - folded) * (1 - 0.3f * Bored) : 0, on ? 2.2f : 30, dt); sway += dt * (0.6f + 0.4f * soft); if (still < 0.002f) { still = 0; return; }
         float t = sway + 1.7f * (m.Id % 16), k = still, swing = 1.05f * t + 0.5f * MathF.Sin(0.41f * t), side = MathF.Sin(swing), lean1 = 1.35f * side / (1 + 0.35f * side * side) /* it stays a while on each leg */; standX = (C.Machine ? 0.045f : 0.07f) * k * lean1; act.Forward += 0.03f * k * MathF.Cos(swing); standY = -0.012f * k * side * side + (C.Machine ? 0.002f * k * MathF.Sin(time * 23) : 0); standRoll = (C.Machine ? 0.02f : 0.045f) * k * lean1;
         act.Side -= 1.1f * standRoll; act.Twist += 0.045f * k * MathF.Sin(0.77f * t + 1); float ring = 1.45f * t + 0.6f * MathF.Sin(0.53f * t), wide = k * (1 + 0.25f * MathF.Sin(0.37f * t)); act.NeckY += 0.085f * wide * MathF.Sin(ring); act.NeckX += 0.05f * wide * MathF.Cos(ring); /* round and never back the same way: there is no moment in which all of it stands */ act.Elbow += 0.05f * k * MathF.Sin(1.2f * t); act.ArmsUp += 0.04f * k * MathF.Sin(0.9f * t + 0.8f);
     }
-    float standX, standY, standRoll;
+    float standX, standY, standRoll; bool struckAt; /* somebody strikes at it in this picture (Bites): it holds its ground */
 
     void Trunk(Monster m, float w, float dt)
     {

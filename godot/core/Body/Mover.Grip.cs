@@ -41,7 +41,7 @@ public sealed partial class Mover
     /// <summary>Before Update, the one that bites: whom, and what the rules say of both.</summary>
     public void Bites(Mover other, Monster m, Fighter f, Fighter v)
     {
-        if (other == null || f == null || f.Attack == Attack.None) return; mine = f; bool hold = f.Phase == Phase.Hold, teeth = f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw && !f.Missed && other.Hide != null;
+        if (other == null || f == null || f.Attack == Attack.None) return; mine = f; other.struckAt = true; bool hold = f.Phase == Phase.Hold, teeth = f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw && !f.Missed && other.Hide != null;
         Aim(hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? other.PlaceOf(f.Site) : other.Nearest(new(m.X, m.Y, m.Z)), v?.Down > 0);
         if (Plays && Gulps(f)) { if (f.PhaseU < 0.2f && !fresh) Aim(other.TakenAt(MouthAt, out _), true); return; }
         if ((Plays || Punches) && f.Attack == Attack.Blow && !f.Missed && (hold || f.Phase == Phase.Reach && f.T > f.Wind) && !fresh && other.Feel())
