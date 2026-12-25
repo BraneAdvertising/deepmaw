@@ -39,6 +39,14 @@ public sealed class Herd
     public float ShadowFrom = 9, ShadowTo = float.MaxValue;
     /// <summary>How large the thing with these numbers is on the screen, in points of a picture 1080 high.</summary>
     public float Size(ReadOnlySpan<float> from, float scale) { float x = from[3] - eye.X, y = from[7] - eye.Y, z = from[11] - eye.Z; return size * scale * focal / (MathF.Sqrt(x * x + y * y + z * z) + 1e-3f); }
+    /// <summary>Before anything is worked out for it: can a thing of this scale at this place be in the picture, large enough, or throw a shadow into it? room: metres it may reach beyond its size (an umbrella, a door).</summary>
+    public bool May(float x, float y, float z, float scale, float room = 0)
+    {
+        x -= eye.X; y -= eye.Y; z -= eye.Z; float s = size * scale, d = MathF.Sqrt(x * x + y * y + z * z) + 1e-3f; if (s * focal / d < Least) return false; s += room; return d < 3 * s || look.Falls(x, y, z, s);
+    }
+    /// <summary>The same by size alone, with the height left out: true if it is certainly too small to be drawn.</summary>
+    public bool Tiny(float x, float z, float scale) { x -= eye.X; z -= eye.Z; float s = size * scale * focal; return s * s < Least * Least * (x * x + z * z); }
+    float Least => until.Length > 0 ? until[^1] : ShadowFrom;   // Put draws nothing below it, no shadow either
     /// <summary>True: it is in the picture. shade: another herd draws it, this one only its shadow.</summary>
     public bool Put(int thing, float scale, bool shadeOnly = false) => Put(thing, scale, One, 0, true, shadeOnly);
     /// <summary>The numbers of the thing stand in from, beginning at o. moves false: they are the same as in the last picture (trees), then nothing is sent to the card for it.</summary>

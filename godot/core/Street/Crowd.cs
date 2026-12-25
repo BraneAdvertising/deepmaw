@@ -64,7 +64,7 @@ public sealed partial class Crowd : ISystem
     public void Step(World w, float dt)
     {
         if (w.Isles is { HomeThere: false }) { Alarm = 0; return; }
-        Alarm = MathF.Max(0, Alarm - dt); int turn = (int)(w.Tick % Think); if (turn == 0) { Array.Fill(head, -1); scared = false; for (int i = 0; i < People; i++) if (food.Alive[PersonFood[i]] && Inside[i] != 2) { scared |= Fear[i] > 0.55f; int k = Key(X[i], Z[i], Cell, Gw); next[i] = head[k]; head[k] = i; } }
+        Alarm = MathF.Max(0, Alarm - dt); int turn = (int)(w.Tick % Think); if (turn == 0) { for (int j = 0; j < linked; j++) head[cells[j]] = -1; /* only those of last time: the whole table is a megabyte */ linked = 0; scared = false; for (int i = 0; i < People; i++) if (food.Alive[PersonFood[i]] && Inside[i] != 2) { scared |= Fear[i] > 0.55f; int k = Key(X[i], Z[i], Cell, Gw); next[i] = head[k]; head[k] = i; if (cells.Length <= linked) Array.Resize(ref cells, People + 64); cells[linked++] = k; } }
         if (turn == 0) { Array.Fill(chead, -1); for (int i = 0; i < Cars; i++) if (food.Alive[CarFood[i]]) { int k = CarKey(Cx[i], Cz[i]); cnext[i] = chead[k]; chead[k] = i; } }
         long third = w.Tick / Think; Blows(w, dt); for (int i = 0; i < People; i++)
         {
@@ -72,6 +72,7 @@ public sealed partial class Crowd : ISystem
         }
         Sail(w, dt); Haul(w, dt); for (int i = 0; i < Cars; i++) if (Wreck[i] != 0) { if (food.Alive[CarFood[i]]) Tumble(w, i, dt); } else if (food.Alive[CarFood[i]]) { Drive(w, i, dt); food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); }
     }
+    int[] cells = Array.Empty<int>(); int linked;
     bool scared; bool[] calm = Array.Empty<bool>();   // somebody is afraid; and who walks far from every monster: such a one thinks ten times a second instead of twenty (nobody can see the difference from there)
     /// <summary>Is it this one's turn to think?</summary>
     bool Turn(int i, int turn, long third) => i % Think == turn && (!calm[i] || (third + i & 1) == 0);
