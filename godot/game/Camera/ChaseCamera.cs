@@ -59,12 +59,13 @@ public partial class ChaseCamera : Camera3D
         // while it breathes fire the eye goes over a shoulder, and the point it looks at goes along: the ray is seen beside the head and one still aims the same way
         bool fire = who.Alive && who.Powers.Active(Power.Ray); aside = Num.Damp(aside, fire ? 1 : 0, fire ? 7 : 2, dt); if (aside > 0.01f) { var right = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); if (aside < 0.1f && (town != null || Shut != null)) { var q = pos + right * 3 * r; hand = Solid(town, q.X, q.Y, q.Z) ? -1 : 1; narrow = 1; for (float k = 3.2f; k > 0.6f; k -= 0.5f) { var o = pos + right * hand * k * r; if (Solid(town, o.X, o.Y, o.Z)) narrow = (k - 0.5f) / 3.2f; } narrow = MathF.Max(narrow, 0.2f); /* a street too narrow: nearer to its back, never in a house */ } bool broad = who.Species is Species.Ferrox or Species.Gormaul; /* wide shoulders hid the ray and whom it hits (fight lane) */ var by = narrow * right * hand * (broad ? 3.1f : 2.2f) * r + Vector3.Up * (broad ? 1.1f : 0.8f) * r; look = aside * by; pos += look; } else look = Vector3.Zero;
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), over = 0.06f * arm + 0.1f; dip = start ? who.Hidden ? 1 : 0 : Num.Damp(dip, who.Hidden ? 1 : who.Sunk > 0.6f * r ? dip : 0, 2.5f, dt); /* it follows a diver down, and stays over the water else */ float keep = Math.Max(ground, 0) + over, below = Math.Max(ground + over, Math.Min(pos.Y, -0.5f * r));
-        pos.Y = Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip));
+        loose = start ? who.Space ? 1 : 0 : Num.Damp(loose, who.Space ? 1 : 0, 1.5f, dt);   /* in space there is no ground and no sea to stay above; the change takes a second or two, or the eye would jump */
+        pos.Y = Num.Lerp(Num.Lerp(Math.Max(pos.Y, keep), below, Num.Smooth(0, 1, dip)), pos.Y, loose);
         shake = Num.Damp(shake, 0, 6, dt); pos += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm;
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */
         Near = Math.Max(Math.Clamp(0.05f * r, 0.03f, 2), 0.004f * r); Far = 9000 + 150 * r * (1 + 14 * Num.Smooth(6000, 90000, r)) /* above the air one sees as far as the planets */; LookAtFromPosition(pos, target + look);
     }
-    Vector3 look;
+    Vector3 look; float loose;
     static Vector3 Way(float yaw, float pitch) { float c = MathF.Cos(pitch); return new Vector3(-MathF.Sin(yaw) * c, MathF.Sin(pitch), -MathF.Cos(yaw) * c); }
     /// <summary>The shortest arm that still stands outside the hero's own head and spikes.</summary>
     float Least(float r) => Math.Clamp(3.5f * r / arm, 0.3f, 0.8f);
