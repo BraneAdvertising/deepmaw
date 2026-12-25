@@ -7416,3 +7416,4 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Hard checks now:** 14 of 35 words without a fault, 47 faults, 100 hints, 200 seeds; animals are not in them (their own tests are the sea lane's).
 - **Tests:** test/make all passed after the merges; the game builds. 77 pictures 489 s, one judge about 135,000 tokens for 53 to 59 pictures.
 - **Not verified:** why small things (cone, spider, the cat after its first moment) cast no shadow in these pictures: studio or game; one seed a word; net_test, core, city, loose after the merges; marks of people.
+- (Part 41 was written at 20:46 UTC, not 21:05.)
