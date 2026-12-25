@@ -6348,7 +6348,7 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - **Sliding of its feet, before / now:** R 0.4 to 1.5 0.005 / 0.000, R 4 0.038 / 0.037, R 12 to 300 0.007 / 0.000 R per R of way. R 4 stays: there it runs with strides longer than its legs.
 - **Picture:** docs/art/port/anim36_ferrox_24.jpg (24 pictures of a stride, R 4 and R 50). My verdict: better at R 4 (hull level, plates flat), only a little better at R 50.
 - **Check:** "FERROX R ... walks without sliding", six sizes. **Files:** core/Body/Clips.Ferrox.cs, Mover.Motion.cs, test/BodyChecks.cs, tools/motion/lib.py (straight lines for steps too).
-- **Tests:** FERROX_RESULT
+- **Tests:** from a copy of the merge with port/next (f5320f68): godot/test 613 passed, 0 failed; test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
 - **Not verified:** in a real match, over the net, on a real card.
 ## 2026-12-25, port, online lane (branch h33/online), step 18: swallowed friends hatch again, small
 - Goal (lead session, its decision until the owner says otherwise): nobody sits and watches a climb of 25 minutes. Duel, Last and Survive stay as in the web version, out for good. In Feast and Free Play a swallowed PERSON hatches again; computer rivals stay gone.
