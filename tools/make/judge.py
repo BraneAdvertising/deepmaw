@@ -72,6 +72,9 @@ def said(d, part, line):
     for j in (1, 2, 3):
         p = os.path.join(d, f"{part}_answers_{j}.txt")
         if os.path.exists(p): o.append({m.group(1): m.groups()[1:] for m in re.finditer(line, open(p).read(), re.M)})
+    need = {l.split("\t")[0] for l in open(os.path.join(d, "key", part + ".tsv"))}
+    for j, a in enumerate(o, 1):
+        if need - set(a): sys.exit(f"{part}, judge {j}: {len(need - set(a))} of {len(need)} answers are missing ({', '.join(sorted(need - set(a))[:5])}): nothing is scored")
     return o
 def good(d):
     """The second question: marks, and the worst thing in the judges' own words."""

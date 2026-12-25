@@ -7412,6 +7412,19 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Gate:** core 873, city 50, sound 12, loose pass; same 23 of 24: core/Modes/Setup.cs asked System.MathF for a power. Changed to our own; same all passed after it. Core and city were not run again after this one-word change.
 - **Slow growth of the good player:** the modes lane counted alike over 48 seeds: 25 of 303, 33 of 301, 21 of 269 slow doublings. No loss since; the worst single duel lasts 8 minutes at R 512.
 
+## 2026-12-25 (21:05 UTC) Port, buildings lane, part 41: the judge looks at the game's own street, and asks how well made a thing is
+(The time of part 40 was written wrong: it was about 20:10 UTC.)
+- **Goal (lead):** one small picture at game distance in a street as the main number; a second question about quality with controls; the 12 animals, moving too; another control for the hydrant.
+- **Merged:** h33/join9 (e185f93e), h33/sea (545a2fde), h33/city (fb42b884; its scene keeps the name demo/make.tscn, the studio is demo/studio.tscn).
+- **New:** `godot/game/Make/MakeStreet.cs`: the real town, a free sunny spot, the thing as large as in a picture of 1920 x 1080 from ten times its size away; swimmers in the sea; `walk:` four moments of a stride. `judge.py`: two questions in two folders, few words with fewer controls, one judge is enough, missing answers stop the score. `known.sh`: three CC0 models by artists, outside the repository.
+- **Naming, 47 words, 3 judges, 141 answers:** 130 exact (92 %), 3 kind, 8 wrong; that is 94 %. Things 97 of 105 exact, animals 33 of 36. Wrong: the snake at rest is a rope to all three; one bin is an oil barrel to two. "Stone bollard" twice and "roadworks barrier" count as wrong only because the table lacks them; it was left alone. Known good 18 of 18, broken named 3 of 18 (one judge said "broken bicycle", "broken chair", "broken street lamp").
+- **How well made, 1 to 10:** things 5.9 (3.3 to 7.3), animals 5.3 (4.0 to 7.0), models by artists 6.9, ours made flat 4.9. **The controls do NOT carry this number:** the flat bench got 6.7, the artists' bench 6.3; only the hydrant (2.3 against 6.7) and the chair (5.7 against 7.7) come out right. At game distance much of the quality cannot be seen, and a dark bench was a weak control. The marks are no measure yet.
+- **What is worth something:** the three judges name the same fault without knowing of each other. Lowest: bag (no folds), elephant (no wrinkles, ears like plates), giraffe and cow (blurred patches), boxes (look like wood, no flaps), scooter (blocky shield), hand cart (wheels like polygons). All lines: `results/2/good.tsv`.
+- **Mistakes on the way:** the score was run once while the judges still worked, so the key lay beside the pictures for a few minutes. Their records: only the task and the pictures were opened, 59 or 53 each. The first task text called the artists' hydrant "fire hydrant" and ours "hydrant"; mended before any judge started.
+- **Hard checks now:** 14 of 35 words without a fault, 47 faults, 100 hints, 200 seeds; animals are not in them (their own tests are the sea lane's).
+- **Tests:** test/make all passed after the merges; the game builds. 77 pictures 489 s, one judge about 135,000 tokens for 53 to 59 pictures.
+- **Not verified:** why small things (cone, spider, the cat after its first moment) cast no shadow in these pictures: studio or game; one seed a word; net_test, core, city, loose after the merges; marks of people.
+- (Part 41 was written at 20:46 UTC, not 21:05.)
 ## 2026-12-25 (20:30 UTC) Port, buildings lane, part 40: the workshop and the judge (docs/THINGS.md), first run on the 33 street things
 - **Goal (lead):** one command for hard checks, pictures from six sides, blind naming with controls, the table of measures; first the number for the things that exist.
 - **New:** `tools/make/workshop.sh [word|all] [seeds] [run]` and `workshop.sh score <folder>`; `judge.py`, `sizes.tsv` (real sizes with sources; half of them own knowledge, marked so), `answers.tsv` (what counts, committed f3e1504a before any picture was judged), README.md; `godot/test/make/Workshop.cs` (checks) and its proof on 13 things in the ordinary test; `godot/game/Make/{MakeStudio,MakeControls}.cs`, `demo/make.tscn` (studio; not part of the game). Hashes 4bf7628f, 120b5673 and the one with this entry.
@@ -7453,7 +7466,6 @@ What helped: a tiny blast and a tiny fire while the game loads (the first ones t
 - **Sheet docs/art/port/words1.jpg:** 48 phrases, written down before the first picture, rendered in one go with demo/make_sheet.tscn (19 s with loading), none left out. By my eye: 26 plain words, 25 right (dinosaur gave a dragon); 22 with adjectives, 14 show what was asked. Not seen: rusty chair (wood does not rust), broken chair, flying car, striped car, winged horse; hardly: glowing pineapple; only in part: blue elephant (tusks), marble horse (mane, hoofs): the animals of core/Make/Life do not hand their coat to a Wish.
 - **godot/test/make:** 1 FAILED, "from the word to what is seen from close by under 50 ms", rooster 52.2 ms, mean 4.7, with the long tests running beside it. To be repeated alone. 1,277 names, 21,794 words of kin, phrase understood in 0.20 ms.
 - Core, city, same not yet run on this state.
-<<<<<<< HEAD
 ## 2026-12-25, port, play lane (branch h33/play), part 11: version 10 played, the eye in town measured, a standing round
 
 **Goal (lead):** play h33/join9 04113e22 in the real program, camera first; compare two camera settings and take the better one; then a standing round for each new state.
@@ -7487,6 +7499,7 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Gate on 21f8ac71** (with fx, words, sound, play report): core 875, city 50, sound 12, same 24, loose pass. godot/test/make alone: all passed, the slowest thing 33.9 ms (rooster), mean 3.3.
 - **Joined after that:** ui 1af92e3b; only the build was checked.
 - **Open, from the lanes:** the playing robot lost two Normal duels after 1:45 (two prove nothing); the atomic breath still locked at R 185 (425 m) after 1,119 things eaten; docs/PLAY_10.md.
+<<<<<<< HEAD
 ### Effects lane, step 27 (2026-12-25): states that any thing can have
 **Goal (lead, for the Survival with a maker):** burning, frozen, wet, charged, hot, smoking, sticky or slippery ground, breaking apart; seen from a thing's properties, never made for one thing; one call each, strength 0 to 1. Merged port/next (a5bca879) first; only docs/AI_LOG.md was in conflict, both sides kept.
 **Rules' half, no engine** (`core/Make/Spread.cs`): `Spread(thing, state, place)` says for every part when the state arrives, along the part at the pace of its stuff and over to parts that are joined or touch. Cloth goes five times faster than wood, steel only glows, painted sheet loses its paint, a current runs only through what conducts. Worked out once, the same on every PC: only state, place and start time need to be told. `Now` and `Burnt` can be asked by rules, so what looks on fire is on fire. The seconds are shorter than in the world, on purpose.
@@ -7503,7 +7516,6 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 **Open:** burning things throw no light on what stands round them (no more lamps allowed). Wood that is only "hot" looks painted red. A dent or a piece that flies off by `stuff.gdshader` (INSTANCE_CUSTOM) is not followed by the coat: call Clear when a thing breaks. The demo's car, piano and tree are recipes for the picture only.
 **Not verified:** motion, a real card, the option against flashing by eye, a state on a monster that moves in a match.
 **Picture:** `docs/art/port/fx_states.jpg` (`SCENE=res://demo/states.tscn`): chair, car, piano, tree, monster; burning, frozen, wet, charged, hot, smoking, ground (goo and film in turns), breaking; last row by night.
-=======
 ## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 2: in the streets
 
 - Goal (from the lead): about 30 street things from recipes in the game, only where they look better side by side; food by their real weight; they break into their parts; frame budget kept.
@@ -7529,4 +7541,5 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 
   People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
 - Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
->>>>>>> origin/h33/city
+=======
+>>>>>>> origin/h33/build
