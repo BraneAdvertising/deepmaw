@@ -67,7 +67,7 @@ static class Pace
         const int legs = 16; static float Mid(IEnumerable<float> v) { var x = v.OrderBy(q => q).ToArray(); return x.Length == 0 ? 0 : x[x.Length / 2]; }
         foreach (float skill in Environment.GetEnvironmentVariable("QUICK") != null ? Array.Empty<float>() : new[] { 0.6f, -1 })
         {
-            int n = skill < 0 ? 12 : 6; /* a newcomer fights now and then for minutes at R 8 to 16: six of them are too few for a middle */ var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, 1, 50000, legs)); float worst = 0, single = 0, blind = 0; string at = "", one = ""; int stuck = all.Sum(q => q.Count(l => l is { Stuck: true })), lost = 0;
+            const int n = 12; /* a fight now and then takes minutes: six matches are too few for a middle */ var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, 1, 50000, legs)); float worst = 0, single = 0, blind = 0; string at = "", one = ""; int stuck = all.Sum(q => q.Count(l => l is { Stuck: true })), lost = 0;
             for (int k = 0; k < legs; k++)
             {
                 float a = MathF.Pow(2, k), web = WebSeconds(a, MathF.Min(50000, 2 * a)); var v = all.Select(q => q[k]).Where(q => q != null).ToList(); if (k == legs - 1) lost = n - v.Count - stuck; float mid = Mid(v.Select(q => q.Seconds)) / web; if (mid > worst) { worst = mid; at = $"R {a}"; } foreach (var q in v) if (!q.Contest) blind = MathF.Max(blind, q.Blind);
