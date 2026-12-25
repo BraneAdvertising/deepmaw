@@ -17,7 +17,7 @@ public partial class Fx
         float hard = Math.Clamp(-v.Y, 5, 22), g = Ground(at.X, at.Z); if (g < 0.02f) return;   // in the sea nothing lies on top
         for (int i = 2 + (int)(U() * 3); i > 0; i--) Rubble.Add(at + new Vector3(N(), 0.3f, N()) * 0.4f * size, new Vector3(v.X * 0.4f + N() * 0.32f * hard, R(0.12f, 0.38f) * hard, v.Z * 0.4f + N() * 0.32f * hard), R(0.22f, 0.5f) * size, c * R(0.8f, 1.15f), R(55, 95), g, 0, 0, R(0.4f, 1));
         for (int i = Many(4); i > 0; i--) Chunks.Add(at, new Vector3(N() * 0.5f * hard, R(0.2f, 0.6f) * hard, N() * 0.5f * hard), R(0.06f, 0.16f) * size, c, R(6, 10), g, 0, 0, 0.7f);
-        Smoke(at, new Vector3(N(), 1.5f, N()), 0.7f * size, R(1.6f, 2.4f) * size, R(1.2f, 2.2f), Tan * R(0.8f, 1.05f), 0.75f, -0.2f, 0, Pic.Billow, 0, 1.5f); if (size > 1.6f) Tremor?.Invoke(at, 0.08f);
+        Smoke(at, new Vector3(N(), 1.5f, N()), 0.7f * size, R(1.6f, 2.4f) * size, R(1.2f, 2.2f), Tan * R(0.8f, 1.05f), 0.55f, -0.2f, 0, Pic.Wisp /* a ball of its own for every slab looked like popcorn */, 0, 1.5f); if (size > 1.6f) Tremor?.Invoke(at, 0.08f);
     }
 
     // ---- dust on the ground ------------------------------------------------------------------------------------------

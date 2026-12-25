@@ -12,7 +12,7 @@ namespace Deepmaw;
 public partial class Fx
 {
     /// <summary>From so many rooms on a fall is told here; smaller ones have the dust of City/DustView.</summary>
-    public const int Big = 60; /* set by the stage; the demo of the town has no Fx */ public static bool TellsFalls;
+    public const int Big = 60, Told = 12; /* set by the stage; the demo of the town has no Fx */ public static bool TellsFalls;
     sealed class Topple { public Fall F; public float Spark, Trail, Since = -1; public Vector3 Foot; public float Power; public int Down; public readonly List<(float When, Building B, Vector3 Way)> Glass = new(); }
     struct Roller { public float X, Z, Dx, Dz, Speed, Size, Left, Gone; public int Turns; }
     readonly List<Topple> topples = new(8); readonly HashSet<int> told = new(); readonly List<Roller> rollers = new(64); readonly int[] around = new int[256];
@@ -27,9 +27,39 @@ public partial class Fx
     }
     void Towers(float dt)
     {
-        if (town == null || w0 == null) return; foreach (var f in town.Falls) if (f.Rooms.Length >= Big && told.Add(f.Id)) { topples.Add(new Topple { F = f }); Tremor?.Invoke(new Vector3(f.MidX, f.HingeY, f.MidZ), 0.25f); }
+        if (town == null || w0 == null) return; Feet(dt); foreach (var f in town.Falls) if (f.Rooms.Length >= Big && !f.Only && told.Add(f.Id)) { topples.Add(new Topple { F = f }); Tremor?.Invoke(new Vector3(f.MidX, f.HingeY, f.MidZ), 0.25f); }
         for (int i = topples.Count - 1; i >= 0; i--) { var t = topples[i]; if (!t.F.Landed) Turn(t, dt); else { if (t.Since < 0) Land(t); t.Since += dt; Burst(t); if (t.Since > 6) topples.RemoveAt(i); } }
         for (int i = rollers.Count - 1; i >= 0; i--) { var r = rollers[i]; if (Roll(ref r, dt)) rollers[i] = r; else { rollers[i] = rollers[^1]; rollers.RemoveAt(rollers.Count - 1); } }
+    }
+    /// <summary>Masses of Told rooms and more that come down on themselves, or were broken loose by a body: as floor meets floor the air between them has to go somewhere, so dust shoots out low all round the foot for as long as it falls; slabs of the walls tip outwards and stay. The size of the clouds goes with the size of the hero: at R 100 a house is small in the picture.</summary>
+    sealed class Squeezed { public Fall F; public float Next, Out; public bool Down; } readonly List<Squeezed> feet = new(48); readonly HashSet<int> known = new();
+    void Feet(float dt)
+    {
+        foreach (var f in town.Falls) if (f.Rooms.Length >= Told && (f.Sinks || f.Rooms.Length < Big) && known.Add(f.Id)) feet.Add(new Squeezed { F = f });
+        float hero = w0.Monsters.Count > 0 ? Math.Clamp(w0.Monsters[0].R / 25, 1, 4) : 1, stays = MathF.Sqrt(hero); for (int i = feet.Count - 1; i >= 0; i--)
+        {
+            var q = feet[i]; var f = q.F; float wide = 0.5f * f.Wide, low = f.HingeY - f.Drop - f.Ground, big = Math.Clamp(0.19f * f.Wide + 0.03f * f.Tall, 1.6f, 5) * hero, hard = Math.Clamp(f.Falling, 5, 22);
+            if (f.Landed)
+            {
+                float lies = f.Sinks ? 0 : 0.5f * MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall; var at = new Vector3(f.MidX + f.DirX * lies, f.Ground, f.MidZ + f.DirZ * lies); if (!q.Down) { q.Down = true; q.Out = f.Only ? 0.25f : 0.7f; if (!f.Only && f.Rooms.Length < Big) Front(at, wide, f.Rooms.Length, hero); for (int k = Many(f.Only ? 1 + f.Rooms.Length / 30 : 2 + f.Rooms.Length / 14); k > 0; k--) Slab(at, wide, f, hard); Tremor?.Invoke(at, MathF.Min(0.3f, f.Rooms.Length / 500f)); if (hero > 1.6f && f.Rooms.Length >= 20) for (int k = Many(2 + MathF.Min(7, f.Rooms.Length / 35f)); k > 0; k--) { /* a giant looks down on roofs: only what rises above them tells it of the fall */ float u = U(), size = (3.2f + 1.6f * MathF.Min(1, f.Rooms.Length / 200f)) * hero; Smoke(at + new Vector3(N() * wide, (0.3f + u) * size, N() * wide), new Vector3(N() * 3, (3 + 5 * u) * stays, N() * 3), 0.8f * size, R(1.5f, 2.3f) * size, R(4.5f, 8), Tan * R(0.8f, 1.12f), 0.85f, 0.1f, 0, U() < 0.3f ? Pic.Rough : Pic.Billow, 0.5f * u, 0.4f); } }
+                if ((q.Out -= dt) < 0) { feet.RemoveAt(i); continue; }
+            }
+            else if (low > 6 || f.Falling < 3 && !(f.Angle > 0.25f)) continue;   // still in the air
+            if ((q.Next -= dt) > 0) continue; q.Next = 0.09f / MathF.Max(0.4f, Room) * (f.Only ? 1.6f : 1);
+            for (int k = Many(f.Only ? 1.5f : 4); k > 0; k--)
+            {
+                float a = U() * Num.Tau, c = MathF.Cos(a), s = MathF.Sin(a), out1 = wide * R(0.75f, 1.1f); var way = new Vector3(c, 0, s); var p = new Vector3(f.MidX + c * out1, 0, f.MidZ + s * out1); p.Y = Ground(p.X, p.Z) + 0.35f * big; if (p.Y < 0.4f * big) continue;
+                Smoke(p, way * R(0.5f, 1.1f) * hard * stays + Vector3.Up * R(0.3f, 1.8f) * hero, 0.8f * big, R(1.7f, 2.6f) * big, R(2.4f, 4.6f) * stays, Tan * R(0.78f, 1.1f), 0.85f, -0.1f, 0, U() < 0.45f ? Pic.Wisp : Pic.Billow, 0, 1.1f);
+                if (U() < 0.5f) Chunks.Add(p, way * R(3, 10) + Vector3.Up * R(2, 8), R(0.2f, 0.7f) * hero, Tan * R(0.5f, 1), R(5, 9), Ground(p.X, p.Z), 0, 0, R(0.35f, 1));
+            }
+        }
+    }
+    /// <summary>The dust of a middling fall goes on down the streets as well.</summary>
+    void Front(Vector3 at, float wide, int rooms, float hero) { int n = Math.Clamp(5 + rooms / 8, 6, 12); for (int i = 0; i < n && rollers.Count < 60; i++) { float a = (i + 0.7f * U()) * Num.Tau / n; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); rollers.Add(new Roller { X = at.X + d.X * wide, Z = at.Z + d.Z * wide, Dx = d.X, Dz = d.Z, Speed = (9 + 0.12f * rooms) * MathF.Sqrt(hero) * R(0.8f, 1.2f), Size = Math.Clamp(1.6f + 0.03f * rooms, 2, 4) * hero * R(0.8f, 1.2f), Left = R(3, 5.5f) * MathF.Sqrt(hero) }); } }
+    /// <summary>A piece of the wall that tips away from the house, out of the height it stood at.</summary>
+    void Slab(Vector3 at, float wide, Fall f, float hard)
+    {
+        float a = U() * Num.Tau; var way = (new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) + 0.7f * new Vector3(f.DirX, 0, f.DirZ)).Normalized(); var p = at + way * wide * R(0.7f, 1.05f); p.Y = Ground(p.X, p.Z) + R(0.15f, 0.5f) * MathF.Min(f.Tall, 16); Heavy(p, way * R(0.25f, 0.6f) * hard + Vector3.Up * R(-1, 3), R(1, 2.4f) * Math.Clamp(f.Wide / 10, 0.8f, 1.7f));
     }
     void Turn(Topple t, float dt)
     {
