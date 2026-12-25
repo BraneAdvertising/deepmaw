@@ -6967,3 +6967,20 @@ On h33/join9 66a5903c. New game/Ui/SignBoard.cs; Hud.DrawMarks and its own placi
 - **Mended** (`game/Fx/FxWet.cs`): the falling water took over the body's way over the ground only, so it lagged above whoever fell back into the sea; now the way up and down too, and 0.85 of the body's gravity instead of 0.6. The faint streaks in the first picture of each row are weaker for it, not gone (most seen on SKRITCH).
 - **Tests:** build 0 errors, eight films without an error. godot/test not run: nothing under core/ changed.
 - **Not verified:** R 100 again with the new gravity; at night; the three others on Low; a real graphics card.
+
+## 2026-12-25 (14:40 to 15:00 UTC), port, nature lane (branch h33/nature): a small hero in a town street, web beside port; nothing added
+
+- **Goal (from the lead):** a clumsy hero of R 0.4 hardly grows in a town street; measure the web, and add small food only if the web grows there and the port does not.
+- **Result: the web has nothing to eat there either.** Clumsy pilot, 2 minutes, size not held, start 6 m from a person in the town. Web: `GROW=1 PLACES=town RS=0.3,0.4,0.6 SEEDS=6 SECS=120 node tools/test/clumsy.js`; port: 12 towns.
+
+| R | web: meals a minute | web: R after 2 min | web: mouthfuls within 10 R | port: meals a minute | port: R after 2 min | port: mouthfuls within 10 R |
+|---|---|---|---|---|---|---|
+| 0.3 | 0 | 0.30 | 0 | 0 | 0.30 | 0 |
+| 0.4 | 0 | 0.40 | 0 | 0 | 0.40 | 0 |
+| 0.6 | 0 | 0.60 | 0 | 36 | 2.64 to 3.15 | 8.5, nearly all people, in bites |
+
+  Counted is what lies between 0.12 and 1.25 R (port: also what goes down in bites, and the things of the pavement). Control on the web's beach, one run at R 0.4: 35 meals and R 0.79 after a minute, 37 mouthfuls within 10 R, so the counter works.
+- **So nothing was added, no rule changed.** From R 0.42 on people are eaten in bites (points 4 and 3); that makes R 0.6 in the port's town much easier than on the web, not harder.
+- **Open, the lead's to decide:** whether that is too easy; and whether, beyond the web, small things (litter, pigeons, weeds) should lie in the streets for a hero below R 0.42. The pigeons of the picture are not food.
+- **Files:** tools/test/clumsy.js (`GROW=1`: size every 30 s, what lies within 10 R). The port's side was measured with a throwaway program, not in the repository.
+- **Not verified:** other species, a player who bites with the key, the way from the beach into the town. No tests run: nothing in the game changed but the merge of join9.
