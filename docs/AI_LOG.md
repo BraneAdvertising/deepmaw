@@ -7180,5 +7180,5 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - **General part:** core/Motion/Footing.cs (how hard something brakes, how far it still goes, how far a joint must come down), knows nothing of the game, with checks of its own.
 - **Picture:** docs/art/port/anim40_stop.jpg.
 - **Files:** core/Motion/Footing.cs (new), core/Body/Mover.cs, Style.cs, Clips.Ferrox.cs, tools/motion/ferrox.py, test/FootingChecks.cs (new, 18 cases), test/BodyChecks.cs (one limit).
-- **Tests:** PART1_RESULT
+- **Tests:** whole core 862 passed, 0 failed; fight without a failure (also "rivals fight each other", which wanders). In the first full run two failed: a claw 0.13 R off (the body came down to its feet in the middle of a blow; mended, 0.04) and the cost of a pose, 0.14 ms, while a film was rendered beside it (alone 0.03). net_test not run (no rule changed).
 - **Not verified:** in the real program (comes with part 2), on a real card.
