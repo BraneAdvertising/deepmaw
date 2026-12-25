@@ -1,0 +1,42 @@
+# What counts as an answer of the blind judge: word, exact (split by |), its kind. Written before the first judge saw a picture (Dec 25, 2026); what is added later is marked in the last column with the date.
+bag	rubbish bag|garbage bag|trash bag|bin bag|bag|refuse sack|sack|garbage bags|trash bags|rubbish bags	sacks|pouch|container|garbage|rubbish|trash|litter|beanbag|bean bag	
+barrier	barrier|barricade|road barrier|traffic barrier|road works barrier|construction barrier|roadblock|construction barricade|traffic barricade	fence|gate|railing|hurdle|road sign|crash barrier	
+bench	bench|park bench|garden bench|street bench	seat|chair|sofa|furniture|settee	
+bicycle	bicycle|bike|city bike|road bike	cycle|motorcycle|tricycle|moped|scooter|vehicle	
+bin	bin|litter bin|trash can|garbage can|rubbish bin|waste bin|trash bin|garbage bin|dustbin|waste basket|wastebasket	basket|container|barrel|ashtray|planter|bucket|dumpster|receptacle	
+bollard	bollard|street bollard|traffic bollard	post|pillar|pole|short post|column|barrier post	
+boxes	boxes|cardboard boxes|cartons|stack of boxes|stacked boxes|cardboard box|parcels|packages|box	crates|crate|carton|container|package|parcel	
+bus stop	bus stop|bus stop sign|bus sign|bus stop pole	sign|street sign|road sign|traffic sign|signpost|sign post|information sign|stop	
+cafe table	cafe table|table|bistro table|coffee table|restaurant table|side table|round table|bar table	furniture|stool|desk	
+chair	chair|cafe chair|bistro chair|garden chair|dining chair|metal chair	seat|stool|furniture|bench|armchair	
+cone	traffic cone|cone|road cone|safety cone|pylon	bollard|marker|road marker	
+dumpster	dumpster|waste container|skip|garbage container|trash container|wheelie bin|garbage dumpster|rubbish container	bin|container|trash can|garbage can|trash bin|garbage bin|rubbish bin|recycling bin	
+food cart	food cart|food stand|hot dog stand|hot dog cart|street food cart|vendor cart|ice cream cart|snack cart|food stall|vending cart	cart|stall|market stall|market cart|kiosk|stand|food truck|trolley|wagon	
+hand cart	hand cart|handcart|cart|wooden cart|pushcart|push cart|barrow|hand wagon	wagon|wheelbarrow|trailer|trolley|carriage	
+hydrant	hydrant|fire hydrant	standpipe|water pump|valve|pump	
+kiosk	kiosk|newsstand|news stand|newspaper stand|newspaper kiosk|street kiosk|booth	stall|stand|shop|ticket booth|market stall|hut|store|food stand|small shop	
+letterbox	letterbox|letter box|mailbox|mail box|post box|postbox|pillar box	box|bin|parcel box	
+news box	news box|newspaper box|newspaper vending box|newspaper dispenser|newspaper stand|newspaper vending machine|newspaper rack|news rack|newspaper vending|newsrack	dispenser|vending machine|mailbox|box|leaflet dispenser|cabinet	
+parasol	parasol|umbrella|sun umbrella|patio umbrella|beach umbrella|sunshade|garden umbrella|cafe umbrella|market umbrella	canopy|tent|shade|awning	
+parking meter	parking meter|meter	ticket machine|payphone|post|meter post	
+phone box	phone box|phone booth|telephone box|telephone booth|telephone kiosk|call box	booth|kiosk|cabin|shelter|guard booth	
+planter	planter|flower box|plant pot|flower pot|flowerpot|plant tub|flower planter|planter box|plant box|flower tub	plant|shrub|bush|potted plant|flowers|hedge|flower bed|urn	
+poster column	poster column|advertising column|advertising pillar|morris column|litfass column|litfasssaule|advertising kiosk|poster pillar	column|billboard|kiosk|pillar|tower|advertisement	
+power box	power box|electrical box|electrical cabinet|utility box|switch box|junction box|cable cabinet|electric box|electrical enclosure|utility cabinet|transformer box|distribution box|distribution cabinet|power cabinet	cabinet|locker|metal cabinet|cupboard|box|transformer|storage cabinet	
+sandwich board	sandwich board|a-board|a board|a-frame sign|menu board|pavement sign|sidewalk sign|a frame sign|aboard|folding sign|chalkboard sign|a-frame board	sign|board|blackboard|chalkboard|easel|advertising board	
+scooter	scooter|motor scooter|moped|vespa|motorscooter	motorcycle|motorbike|bike|vehicle	
+stall	stall|market stall|fruit stand|fruit stall|market stand|vegetable stand|vegetable stall|produce stand|greengrocer stall|fruit market stall|farmers market stall	stand|kiosk|booth|market|shop|food stand|cart	
+street lamp	street lamp|street light|streetlight|streetlamp|lamp post|lamppost|lantern|light post	lamp|light|pole|post	
+street name	street name sign|street sign|street name|street name signs|road name sign	sign|signpost|sign post|road sign|direction sign|directional sign|crossroads sign|weather vane	
+traffic sign	traffic sign|road sign|speed limit sign|speed sign|prohibition sign|no entry sign|stop sign	sign|street sign|signpost|sign post|parking sign	
+tree guard	tree guard|tree grate|tree protector|tree cage|tree protection|tree surround	fence|cage|railing|planter|enclosure|tree grille|grate	
+trolley	trolley|shopping trolley|shopping cart|supermarket trolley|grocery cart|supermarket cart	cart|basket|basket cart	
+vending machine	vending machine|drinks machine|snack machine|drink machine|soda machine|beverage vending machine	machine|refrigerator|fridge|cooler|dispenser|display fridge|cabinet|display cabinet	
+oak	oak|tree|oak tree|deciduous tree	bush|plant	
+birch	birch|birch tree|tree|deciduous tree	bush|plant	
+control table	table|wooden table|dining table|desk	furniture|bench|stool	
+control ladder	ladder|wooden ladder	steps|stairs|rack|rungs	
+control snowman	snowman	figure|toy|doll|snow figure	
+control hammer	hammer|sledgehammer|mallet	tool|axe	
+control mug	mug|cup|coffee cup|coffee mug|tea cup|teacup	tankard|jug|pitcher|beaker	
+control mushroom	mushroom|toadstool|fly agaric	fungus|plant	
