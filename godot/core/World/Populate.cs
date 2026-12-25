@@ -23,7 +23,7 @@ public static class Populate
             // what lies on the sand and never runs: starfish and shells, the first meals of a hatchling
             for (int i = 0; i < 900; i++) { float th = MathF.PI / 2 + (g.Chance(0.5f) ? 1 : -1) * g.Range(0.1f, 0.66f), d = I.CoastAt(th) - g.Range(0.5f, 24), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, y = I.HeightAt(x, z), turn = g.Range(0, Num.Tau), s = g.Range(0.05f, 0.2f); if (t.Solid(x, y + 0.3f, z)) continue; int e = w.Food.Add(FoodKind.Animal, x, y, z, turn, s); w.Food.Form[e] = (byte)(i % 2 == 0 ? Scurry.Star : Scurry.Clam); }
         }
-        w.Crowd = new Crowd(w, t, beach: animals); w.Systems.Add(w.Crowd); w.Systems.Add(w.Furniture = new Furniture(w, t)); w.Crowd.Seat(w.Furniture); t.World = w; w.Systems.Add(w.Breaking = new Breaking(w, t)); Scatter.Rocks(w); Waters.Fill(w); w.Poles = new Poles(w, t);
+        float full = w.Setup?.Rules is { } own ? own.Density * MathF.Pow(own.Radius(1), 2) /* a small island has fewer streets */ : 1; w.Crowd = new Crowd(w, t, (int)(3000 * full), (int)(500 * full), animals); w.Systems.Add(w.Crowd); w.Systems.Add(w.Furniture = new Furniture(w, t)); w.Crowd.Seat(w.Furniture); t.World = w; w.Systems.Add(w.Breaking = new Breaking(w, t)); Scatter.Rocks(w); Waters.Fill(w); w.Poles = new Poles(w, t);
         void Animal(float x, float z, float s) => w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), s);
     }
 }

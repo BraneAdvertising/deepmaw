@@ -26,8 +26,12 @@ public abstract partial class Hud : Control
     protected virtual Vector2 Room => new(940, S.Goals.Count > 0 ? Mathf.Max(530, 216 + 24 * S.Goals.Count + 214) : 530);
     void Fit()
     {
-        var all = GetParentAreaSize(); if (all.X < 1 || all.Y < 1) return; float k = Mathf.Clamp(Mathf.Min(all.X / Room.X, all.Y / Room.Y), 0.4f, 1); var off = all * (1 / k - 1); if (Mathf.IsEqualApprox(Scale.X, k) && Mathf.Abs(OffsetRight - off.X) < 0.5f && Mathf.Abs(OffsetBottom - off.Y) < 0.5f) return; Scale = new Vector2(k, k); OffsetRight = off.X; OffsetBottom = off.Y;
+        var all = GetParentAreaSize(); if (all.X < 1 || all.Y < 1) return; float k = Mathf.Clamp(Mathf.Min(all.X / Room.X, all.Y / Room.Y), 0.4f, 1); var off = all * (1 / k - 1);
+        /* what larger words would bring if there were room, and what is left of it */ { var win = GetWindow().Size; float T = UiSettings.TextSize > 0 ? UiSettings.TextSize : UiSettings.Small ? 1.2f : 1, now = GetWindow().ContentScaleFactor * k, plain = Mathf.Min(Mathf.Max(1, Mathf.Min(win.X / 1500f, win.Y / 900f)), Mathf.Min(win.X / Room.X, win.Y / Room.Y)), words = T <= 1.01f ? 1 : Mathf.Clamp(T * plain / now, 1, 1.25f); if (Mathf.Abs(words - Block.Words) > 0.01f) { Block.Words = words; foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) b?.QueueRedraw(); } }
+        if (Mathf.IsEqualApprox(Scale.X, k) && Mathf.Abs(OffsetRight - off.X) < 0.5f && Mathf.Abs(OffsetBottom - off.Y) < 0.5f) return; Scale = new Vector2(k, k); OffsetRight = off.X; OffsetBottom = off.Y;
     }
+    /// <summary>Two lines of one panel that lie over each other (larger words in a panel that could not grow).</summary>
+    public string Tangled() { string bad = ""; foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) for (int i = 0; i < b.Written.Count; i++) for (int j = 0; j < i; j++) if (b.Written[i].At.Grow(-1).Intersects(b.Written[j].At.Grow(-1))) bad += $"\"{b.Written[i].Text}\" on \"{b.Written[j].Text}\"; "; return bad; }
     /// <summary>The panels that show something now, by name and place.</summary>
     public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Drawn.Count > 0) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Now.Length > 0) yield return ("coach", new[] { Coach.GetRect() }); }
     ColorRect under; float dark;
@@ -116,7 +120,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     protected static Vector2 OnMap(Block b, HudState.MapDot d, float r) { var p = new Vector2(d.X, d.Y) * b.Size - b.Size / 2; return b.Size / 2 + p.LimitLength(r); }
     /// <summary>The list of goals is as wide as its longest line needs, between 290 and 420.</summary>
     public float GoalsWide { get; private set; } = 290;
-    protected float MeasureGoals(Block b, int head, int weight) { float w = b.Wide(S.GoalsTitle, head, 850) + 34; foreach (var g in S.Goals) w = Mathf.Max(w, 34 + b.Wide(g.Text, 14, weight) + (g.Count.Length > 0 ? 18 + b.Wide(g.Count, 14, 850) : 0) + 18); return GoalsWide = Mathf.Clamp(w, 290, 420); }
+    protected float MeasureGoals(Block b, int head, int weight) { float w = b.Wide(S.GoalsTitle, head, 850) + 34; foreach (var g in S.Goals) w = Mathf.Max(w, 34 + b.Wide(g.Text, 14, weight) + (g.Count.Length > 0 ? 18 + b.Wide(g.Count, 14, 850) : 0) + 18); return GoalsWide = Mathf.Clamp(w, 290, Block.Words > 1.05f ? 340 : 420) /* larger words are as large in the notice beside it */; }
     static Color OrbColour(Core.OrbKind k) => k switch { Core.OrbKind.Sun or Core.OrbKind.Star or Core.OrbKind.Giant => new("ffd36b"), Core.OrbKind.Cluster or Core.OrbKind.Galaxy => new("b9a8ff"), Core.OrbKind.Nebula or Core.OrbKind.Remnant => new("d06aa0"), Core.OrbKind.Hole => new("ff7a2e"), Core.OrbKind.Earth => new("4c8fd0"), Core.OrbKind.Planet => new("c08a5a"), Core.OrbKind.Ice or Core.OrbKind.Comet => new("a8d4e8"), _ => new("8d8f96") };
     protected void DrawLands(Block b, Vector2 c, float r, Color tint)
     {
@@ -149,29 +153,33 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     protected static Color HealthColour(float h) => UiSettings.ColourBlind ? (h > 0.6f ? new("3f9fe6") : h > 0.3f ? new("f0e442") : new("e8780a")) : h > 0.6f ? new("4fd91c") : h > 0.3f ? new("ffc022") : new("ff3a22");
     protected static Color Safe => UiSettings.ColourBlind ? new("56b4e9") : new("8dff5a"); protected static Color Danger => UiSettings.ColourBlind ? new("ff8c1a") : new("ff5a48");
     /// <summary>What a rival is to you: words, colour, sign.</summary>
-    protected static (string word, Color col, string icon) Relation(HudState.Rival r) => r.Word.Length > 0 ? (r.Word, r.Alarm == 2 ? Danger : r.Alarm == 1 ? UiStyle.Amber : UiStyle.Dim, r.Alarm > 0 ? "skull" : "bigger") : r.Dead ? ("Swallowed", UiStyle.Dim, "skull") : r.Truce ? ("Truce", UiStyle.Dim, r.Ratio >= 1 ? "smaller" : "bigger") : r.Ratio >= HudState.Swallow ? ("Swallow it", Safe, "bite") : r.Ratio <= 1 / HudState.Swallow ? ("Run", Danger, "skull") : r.Ratio >= 1 ? ("Grow a bit more", UiStyle.Bone, "smaller") : ($"{1 / r.Ratio:0.00}\u00d7 your size", UiStyle.Amber, "bigger");
+    protected static (string word, Color col, string icon) Relation(HudState.Rival r) => r.Word.Length > 0 ? (r.Word, r.Alarm == 2 ? Danger : r.Alarm == 1 ? UiStyle.Amber : UiStyle.Dim, r.Alarm > 0 ? "skull" : "bigger") : r.Dead ? ("Swallowed", UiStyle.Dim, "skull") : r.Truce ? ("Truce", UiStyle.Dim, r.Ratio >= 1 ? "smaller" : "bigger") : r.Ratio >= HudState.Swallow ? ("Swallow it", Safe, "bite") : r.Ratio <= 1 / HudState.Swallow ? ("Keep away", Danger, "skull") : r.Ratio >= 1 ? ("Grow a bit more", UiStyle.Bone, "smaller") : ($"{1 / r.Ratio:0.00}\u00d7 your size", UiStyle.Amber, "bigger");
 }
 
 /// <summary>One self-drawing part of the HUD, with the few strokes both looks need.</summary>
 public partial class Block : Control
 {
     public System.Action<Block> Paint; int key;
+    /// <summary>How much larger small words are written than the panels they stand in: more than 1 only where the player asked for larger words and the window has no room for larger panels (Hud.Fit).</summary>
+    public static float Words = 1; public static int Px(int size) => size >= 20 ? size : Mathf.RoundToInt(size * Words);
+    /// <summary>Where words stood in the last painting (check).</summary>
+    public readonly System.Collections.Generic.List<(Rect2 At, string Text)> Written = new();
     public bool Stale(int k) { if (k == key) return false; key = k; return true; }
     public Block() { TextureFilter = TextureFilterEnum.LinearWithMipmaps; }   // portraits and icons are drawn far smaller than they are stored
-    public override void _Draw() { Drawn.Clear(); Paint?.Invoke(this); }
+    public override void _Draw() { Drawn.Clear(); Written.Clear(); Paint?.Invoke(this); }
     /// <summary>What the last painting covers, for the check that no two panels meet.</summary>
     public readonly System.Collections.Generic.List<Rect2> Drawn = new(); void Mark(Rect2 r) => Drawn.Add(r);
 
     public void Box(Rect2 r, StyleBox s) { Mark(r); DrawStyleBox(s, r); }
     public void Rect(float x, float y, float w, float h, Color c) { Mark(new Rect2(x, y, w, h)); DrawRect(new Rect2(x, y, w, h), c); }
-    public float Wide(string t, int size, int weight) => UiStyle.Font(weight).GetStringSize(t, HorizontalAlignment.Left, -1, size).X;
+    public float Wide(string t, int size, int weight) => UiStyle.Font(weight).GetStringSize(t, HorizontalAlignment.Left, -1, Px(size)).X;
     /// <summary>The size at which a word fits into so much room.</summary>
-    public int Fits(string t, int size, int weight, float room) { while (size > 9 && Wide(t, size, weight) > room) size--; return size; }
+    public int Fits(string t, int size, int weight, float room) { while (Px(size) > 9 && Wide(t, size, weight) > room) size--; return size; }
     /// <summary>Letters with their foot on y. align: -1 from x to the right, 0 centred on x, 1 ending at x.</summary>
     public void Say(string t, float x, float y, int size, int weight, Color c, int align = -1, float shade = 0)
     {
         var f = UiStyle.Font(weight); if (align >= 0) x -= Wide(t, size, weight) * (align == 0 ? 0.5f : 1);
-        if (t.Length > 0) Mark(new Rect2(x, y - 0.76f * size, Wide(t, size, weight), 0.96f * size)); if (shade > 0) DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, (int)Mathf.Max(3, size * 0.28f), new Color(0, 0, 0, shade));
+        float wide = Wide(t, size, weight); size = Px(size); if (t.Length > 0) { var at = new Rect2(x, y - 0.76f * size, wide, 0.96f * size); Mark(at); Written.Add((at, t)); } if (shade > 0) DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, (int)Mathf.Max(3, size * 0.28f), new Color(0, 0, 0, shade));
         DrawString(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, c);
     }
     public void Ink(string t, float x, float y, int size, int weight, Color c, Color edge, int px, int align = -1) { var f = UiStyle.Font(weight); if (align >= 0) x -= Wide(t, size, weight) * (align == 0 ? 0.5f : 1); DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, px, edge); DrawString(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, c); }
