@@ -8,6 +8,7 @@ namespace Deepmaw;
 public partial class Strip : Node
 {
     readonly Main main; readonly string dir; readonly float[] at; int i, settle; Image last; readonly List<string> row = new(); int across = -1; double worstWork; float worstAt;
+    int patience = 150; float arm0;
     public Strip() { }
     public Strip(Main m, string d) { main = m; dir = d; at = (Main.Arg("at") ?? "80,140,200,270,300,420,800,1500").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray(); ProcessPriority = -5; Directory(); }
     /* the camera looks back to the first island, so that the old city can be seen getting small */
@@ -18,7 +19,7 @@ public partial class Strip : Node
     int steps; public void Work(double ms) { if (++steps > 120 && ms > worstWork) { worstWork = ms; worstAt = Height; } }
     public override void _Process(double delta)
     {
-        if (busy) return; if (settle > 0) { if (GetViewport().GetCamera3D() is ChaseCamera c && across is not (>= 0 and < 12)) { c.Yaw = MathF.Atan2(-main.Player.X, -main.Player.Z) + 0.22f; c.Pitch = 0.3f; } settle--; if (settle == 0) Take(); return; }
+        if (busy) return; if (settle > 0) { if (GetViewport().GetCamera3D() is ChaseCamera c && across is not (>= 0 and < 12)) { c.Yaw = MathF.Atan2(-main.Player.X, -main.Player.Z) + 0.22f; c.Pitch = 0.3f; } if (settle == 1 && main.Player.R > 4e4f && main.Isles.Left > 0) return; /* the last sea is made a little in every picture: before it stands there the picture shows less than play does */ if (settle == 1 && GetViewport().GetCamera3D() is { } eye && patience-- > 0) { var h = main.Player; float a = (eye.GlobalPosition - new Vector3(h.X, h.Y, h.Z)).Length() / h.R; bool still = MathF.Abs(a - arm0) < 0.002f * a; arm0 = a; if (!still) return; } /* the growth of the leap up to here is new to the camera: it draws back first */ settle--; if (settle == 0) { patience = 150; Take(); } return; }
         if (frames != null && i >= at.Length)   // --frames=520,3000: from each height on, sixty pictures as in play, the whole time of each
         {
             if (fi >= frames.Length) { frames = null; return; } long now = Stopwatch.GetTimestamp(); if (fn == 0) { main.Ahead(() => Height >= frames[fi]); fn = 1; times.Clear(); before = Stopwatch.GetTimestamp(); return; }
@@ -26,7 +27,7 @@ public partial class Strip : Node
             GD.Print($"FRAMES from {frames[fi]:F0} m: whole picture median {s[s.Length / 2]:F0} ms, longest {s[^1]:F0} ms; while the next sea was being made {busyOnes.Length} pictures, longest {busyOnes.Max():F0} ms, of it at most {main.Isles.MostMs:F1} ms for making it; {calm.Length} other pictures, longest {calm.Max():F0} ms; left to do {times[0].left} -> {times[^1].left}"); fn = 0; fi++; return;
         }
         if (jump != null) { if (!main.Loading) { if (keyAt >= 0) Keys((float)delta); else Jump(); } return; }
-        if (i >= at.Length) { GD.Print($"WORK most in one step (the first 120 left out: they are compiled then) {worstWork:F1} ms at {worstAt:F0} m"); QuitGuard.Now(GetTree()); return; }
+        if (i >= at.Length) { GD.Print($"WORK most in one step (the first 120 left out: they are compiled then) {worstWork:F1} ms at {worstAt:F0} m; longest repainting of a bitten land {main.Isles.Bitten?.Longest:F1} ms"); QuitGuard.Now(GetTree()); return; }
         if (across < 0 && at[i] > 276) { main.Ahead(() => Height >= 274.2f); across = 0; last = null; settle = 14; return; }
         if (across is >= 0 and < 12) { settle = 1; return; }
         if (across == 12) { across = 13; GD.Print("ACROSS " + string.Join(" | ", row)); }
@@ -59,9 +60,16 @@ public partial class Strip : Node
     {
         busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{dir}/{now.Replace(':', '_')}.png"); if (Main.Arg("press") is { } late) { keyAt = 0; keyFor = late == "late" ? -90 : 0; /* late: first a way off from the Earth */ } GD.Print($"JUMP {now}: R {main.Player.R:G4}, eye {GetViewport().GetCamera3D().GlobalPosition.Y / 1000:F1} km, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}"); busy = false;
     }
+    /* --what: which nodes the triangles of the picture belong to (finest mesh, the engine may take a rougher one), thousands, by shader */
+    void What()
+    {
+        GD.Print($"DRAWN {main.Isles.Drawn}, level {Quality.Now.Id}, lod {GetViewport().MeshLodThreshold}"); var sum = new Dictionary<string, (long t, int n)>(); void Go(Node n) { if (n is Node3D { Visible: false }) return; Mesh m = null; int many = 1; if (n is MeshInstance3D a) m = a.Mesh; else if (n is MultiMeshInstance3D { Multimesh: { } mm }) { m = mm.Mesh; many = mm.VisibleInstanceCount < 0 ? mm.InstanceCount : mm.VisibleInstanceCount; }
+            if (m is PrimitiveMesh pm) { long t = pm.GetFaces().Length / 3; string k = $"{pm.GetType().Name} {n.GetParent()?.GetType().Name}"; sum.TryGetValue(k, out var o); sum[k] = (o.t + t * many, o.n + 1); } if (m is ArrayMesh am) { long t = 0; string sh = "?"; for (int i = 0; i < am.GetSurfaceCount(); i++) { int q = am.SurfaceGetArrayIndexLen(i); t += (q > 0 ? q : am.SurfaceGetArrayLen(i)) / 3; if ((((GeometryInstance3D)n).MaterialOverride ?? am.SurfaceGetMaterial(i)) is ShaderMaterial { Shader: { } s }) sh = s.ResourcePath.GetFile(); } string k = $"{sh} {n.GetType().Name}"; sum.TryGetValue(k, out var o); sum[k] = (o.t + t * many, o.n + 1); } foreach (var c in n.GetChildren()) Go(c); }
+        Go(GetTree().Root); GD.Print("WHAT " + string.Join(", ", sum.OrderByDescending(x => x.Value.t).Take(14).Select(x => $"{x.Key} {x.Value.t / 1000}k in {x.Value.n}")));
+    }
     async void Take()
     {
-        busy = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var im = GetViewport().GetTexture().GetImage(); var m = main.Player; float arm = (GetViewport().GetCamera3D().GlobalPosition - new Vector3(m.X, m.Y + 1.35f * m.R, m.Z)).Length() / m.R;
+        busy = true; if (Main.Arg("what") != null) What(); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var im = GetViewport().GetTexture().GetImage(); var m = main.Player; float arm = (GetViewport().GetCamera3D().GlobalPosition - new Vector3(m.X, m.Y + 1.35f * m.R, m.Z)).Length() / m.R;
         if (across is >= 0 and < 12) { var small = (Image)im.Duplicate(); small.Resize(160, 90, Image.Interpolation.Bilinear); float diff = 0; if (last != null) { var a = small.GetData(); var b = last.GetData(); int n = Math.Min(a.Length, b.Length); for (int k = 0; k < n; k++) diff += Math.Abs(a[k] - b[k]); diff /= n; } last = small; row.Add($"{Height:F2} m diff {diff:F2} camera {arm:F3} R speed {m.Speed:F0} draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); across++; }
         else { im.SavePng($"{dir}/{i}_{at[i]:F0}m.png"); GD.Print($"STRIP {at[i]:F0} m at {main.World.Time:F0} s, camera {arm:F3} R, home there {main.World.Isles.HomeThere}, draws {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}, triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)}, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB"); i++; }
         busy = false;
