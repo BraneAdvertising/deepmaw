@@ -138,7 +138,7 @@ public sealed partial class Army : ISystem
             if (!found) return false;
         }
         float ground = MathF.Max(0, w.Island.HeightAt(x, z)); v.Live = true; v.Kind = k; v.X = v.PrevX = x; v.Z = v.PrevZ = z; v.Y = v.PrevY = k switch { Unit.Jet => ground + 60 + 3 * m.R, Unit.Eye => ground + 45 + 2 * m.R, Unit.Gunship => ground + 0.3f, _ => ground };
-        v.Yaw = MathF.Atan2(m.X - x, m.Z - z); v.Roll = v.Speed = v.Age = v.Turret = v.Gun = v.Recoil = v.Climb = v.Vy = v.Heat = 0; v.Falling = -1; v.Target = v.Killer = -1; v.Sees = false; v.Look = r.Range(0, 0.25f); v.Delay = r.Range(2.2f, 5.4f); v.Reload = r.Range(0.6f, 1.6f); v.Orbit = MathF.Atan2(z - m.Z, x - m.X); v.Turn = r.Chance(0.5f) ? 1 : -1;
+        v.Yaw = MathF.Atan2(m.X - x, m.Z - z); v.Roll = v.Speed = v.Age = v.Turret = v.Gun = v.Recoil = v.Climb = v.Vy = v.Heat = 0; v.Falling = -1; v.Target = v.Killer = -1; v.Sees = false; v.Look = r.Range(0, 0.25f); v.Delay = r.Range(2.2f, 5.4f); v.Reload = r.Range(0.6f, 1.6f); v.Orbit = MathF.Atan2(z - m.Z, x - m.X); v.Turn = r.Chance(0.5f) ? 1 : -1; if (k == Unit.Gunship && w.Island.HeightAt(x, z) < 0.5f) { v.Y = v.PrevY = 45 + 2 * m.R; v.Age = 3; }   /* over the sea it comes flying: nothing takes off from open water */
         v.I = v.ToI = v.FromI = i; v.J = v.ToJ = v.FromJ = j; v.Food = v.Flies ? -1 : w.Food.Add(k == Unit.Patrol ? FoodKind.Police : FoodKind.Tank, x, v.Y, z, v.Yaw, SizeOf(k), 0.6f); return true;
     }
     static float Dist(Monster m, float x, float z) => MathF.Sqrt((m.X - x) * (m.X - x) + (m.Z - z) * (m.Z - z));

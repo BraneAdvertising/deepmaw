@@ -85,6 +85,7 @@ public sealed class Parts
         hits += 0.25f * amount; int i = (int)p; if (p is Part.Trunk or Part.Head || Length[i] < 1) return false; Strength[i] -= amount / kind[i].Tough; if (Strength[i] > 0) return false; Lose(i); return true;
     }
     void Lose(int i) { Length[i] = Stump; Strength[i] = 0; since[i] = 0; Missing++; Version++; hits *= 0.4f; }
+    public void Sever(Part p) { if (p != Part.Trunk && Has(p) && Length[(int)p] >= 1) Lose((int)p); }
     public void Restore() { for (int i = 0; i < 6; i++) { if (Length[i] < 1) Version++; Length[i] = Strength[i] = 1; } Missing = 0; hits = 0; }
 
     /// <summary>Online guest: the lengths as the host has them.</summary>

@@ -78,7 +78,7 @@ public sealed partial class Brawl : IBrawl
     /// <summary>What time does to a body: falls, daze, healing, parts that grow back; and what is left of its walk.</summary>
     void Body(Fighter a, float dt)
     {
-        var m = a.M; m.Carried = false; float now = w.Time; a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
+        var m = a.M; m.Carried = false; float now = w.Time; if (m.God) { a.Safe = MathF.Max(a.Safe, 1); a.Health = 1; a.Down = a.Fall = a.Stun = a.Prone = 0; if (a.Holder >= 0) LetGo(a); } a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
         float have = m.Mass + m.Stomach, ate = have - a.fed; a.fed = have; bool hot = now - a.HurtAt < 6; float calm = Calm(m) ? 1 : Hunted;
         if (ate > 0 && a.Health < 1) a.Health = MathF.Min(1, a.Health + MathF.Min(EatHealMost, EatHeal * ate / m.Mass) * (hot ? EatHot : 1) * calm);
         if (a.Down <= 0 && a.Health < 1 && now - MathF.Max(a.HurtAt, a.ShelledAt) > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * calm * dt);
@@ -215,6 +215,9 @@ public sealed partial class Brawl : IBrawl
     void End(Fighter a) { Unhold(a); a.Attack = Attack.None; a.Victim = -1; a.Rest = MathF.Max(a.Rest, BiteGap * SizeTime(a.M.R)); if (a.Computer) a.M.GuardYaw = float.NaN; }
     void Unhold(Fighter a) { if (a.Victim >= 0 && f[a.Victim].Holder == a.M.Id) { f[a.Victim].Holder = -1; f[a.Victim].NoHold = MathF.Max(f[a.Victim].NoHold, Guard); } }
     void LetGo(Fighter a) { if (a.Holder >= 0) { End(f[a.Holder]); a.Holder = -1; } if (a.Attack != Attack.None) End(a); if (a.Lock >= 0) { f[a.Lock].Lock = -1; a.Lock = -1; } a.SweepT = -1; a.Beam.Lit = false; a.Stomping = false; a.Charge = -1; }
+    /// <summary>Whoever holds it lets go, whomever it holds goes free, what it was about to do is off; and a limb gone at once (core/Play/Cheats.cs).</summary>
+    public void Release(int id) { if (this[id] is { } a) LetGo(a); }
+    public void Sever(int id, Part p) { if (this[id] is { } a) a.Parts.Sever(p); }
     void Shift(Monster m, float x, float z) { float nx = m.X + x, nz = m.Z + z; w.Obstacles?.Collide(ref nx, ref nz, 0.5f * m.R, m.Y + 0.35f * Growth.Small(m.R), m.Y + Growth.ModelHeight * m.R); m.X = nx; m.Z = nz; }
 
     void Tear(Fighter a, Fighter v, float share)
