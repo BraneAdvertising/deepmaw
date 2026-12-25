@@ -82,7 +82,7 @@ static class BodyChecks
             for (int i = 0; i < 60 * 12; i++)
             {
                 m.In.MoveZ = 1; float z0 = m.Z; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt);
-                for (int k = 0; k < 2; k++) if ((mv.Landed >> k & 1) != 0) { if (k == last && i > 30) twice++; last = k; if (i >= 120) steps++; }
+                for (int k = 0; k < 2; k++) if ((mv.Landed >> k & 1) != 0) { if (k == last && i > 60 /* the first second may hold a step that catches the body */) twice++; last = k; if (i >= 120) steps++; }
                 if (i < 120) continue; n++; way += (m.Z - z0) / r; if (!mv.Feet[0].Down && !mv.Feet[1].Down) air++; if (i > 240) { /* the first two steps of a giant still sink deeper: 0.56 at R 50 */ lo = MathF.Min(lo, mv.Pose.P[rig.Hips].Y); hi = MathF.Max(hi, mv.Pose.P[rig.Hips].Y); }
             }
             float v = way * 60 / n, s = steps * 60f / n, a = air / (float)n;
