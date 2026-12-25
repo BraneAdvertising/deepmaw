@@ -52,7 +52,10 @@ public static class Prepared
         {
             var t = System.Diagnostics.Stopwatch.StartNew(); var why = new List<string>(); foreach (string at in Places())
             {
-                string bad = null; done = 0; try { bad = Room(at); } catch (Exception e) { bad = Say(e); }
+                string bad = null; done = 0;
+                // a double click starts two copies: one prepares, the other waits for what it makes. The system lets go of the lock when a copy ends, however it ends
+                using var alone = await Turn(on, at, text); text.Text = Wait; if (alone.Waited && Mount(at)) { on.TreeExiting -= Leave; GD.Print($"PREPARED by another copy of the game, waited {t.Elapsed.TotalSeconds:F0} s"); l.QueueFree(); then(); return; }
+                try { bad = Room(at); } catch (Exception e) { bad = Say(e); }
                 if (bad == null)
                 {
                     fault = null; work = Task.Run(() => Work(Pictures(at), at)); while (!work.IsCompleted) { bar.Value = done; await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); }
@@ -71,6 +74,19 @@ public static class Prepared
             text.Text = $"DEEPMAW has to put {whole / 1048576 + Meshes} MB of game data on this computer, but could not write to any of these folders:\n\n{string.Join("\n\n", why)}\n\nPlease make room and try again, or unpack the game into another folder."; text.AddThemeFontSizeOverride("font_size", 18); bar.Hide(); row.Show(); again.GrabFocus();
             pressed = false; while (!pressed) await on.ToSignal(on.GetTree(), SceneTree.SignalName.ProcessFrame); row.Hide(); bar.Show(); text.Text = Wait; text.AddThemeFontSizeOverride("font_size", 24);
         }
+    }
+    sealed class Lock1 : IDisposable { public FileStream File; public bool Waited; public void Dispose() => File?.Dispose(); }
+    /// <summary>Waits until no other copy of the game is at work in this folder, at most a quarter of an hour. Whoever holds the lock may tidy up: every .part there belongs to a copy that is gone.</summary>
+    static async Task<Lock1> Turn(Node on, string at, Label text)
+    {
+        var k = new Lock1(); var t = System.Diagnostics.Stopwatch.StartNew(); while (t.Elapsed.TotalMinutes < 15)
+        {
+            try { Directory.CreateDirectory(at); k.File = new FileStream(Path.Combine(at, "preparing.lock"), FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, FileShare.None); return k; }
+            catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33 or 11 or 35) { if (!k.Waited) { k.Waited = true; GD.Print($"WAITING: another copy of the game is preparing the pictures in {at}"); text.Text = "Another copy of the game is open and is preparing the pictures.\nThis one goes on when it is done."; } }
+            catch (Exception) { return k; /* the folder cannot be written: Room says so in words */ }
+            await on.ToSignal(on.GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
+        }
+        return k;
     }
     const int Meshes = 90;   // MB for the joined monsters and a little air
     /// <summary>Null if there is room and the folder can be written, else what is wrong.</summary>

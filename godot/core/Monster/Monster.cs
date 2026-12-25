@@ -152,9 +152,12 @@ public sealed partial class Monster
     {
         float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), t = Math.Clamp((X - x) * s + (Z - z) * c, from * Behind, Behind); dx = X - s * t - x; dz = Z - c * t - z;
     }
+    /// <summary>The most steps a second at a full walk: 1.8 at R 0.3, 0.9 at R 3. Bigger ones keep their own stride: their legs reach no farther without sliding or leaping.</summary>
+    public static float Steps(float r) => r < 3 ? Num.Lerp(0.9f, 1.8f, Num.Clamp01(MathF.Log(3 / MathF.Max(0.01f, r)) / 2.302585f)) : r < 5 ? Num.Lerp(0.9f, 1.4f, (r - 3) / 2) : 9;
     /// <summary>Metres covered by one full stride (two steps).
-    /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>
-    public float StrideLength => Num.Lerp(5.9f, 3.1f, Heavy) * R * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
+    /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).
+    /// A small one never steps quicker than Steps: longer strides, not more of them.</summary>
+    public float StrideLength => MathF.Max(Num.Lerp(5.9f, 3.1f, Heavy) * R, 2 * Speed / (Steps(R) * (In.Run ? 1.25f : 1))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     void Fall(World w, float dt)
     {
