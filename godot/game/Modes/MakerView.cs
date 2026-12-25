@@ -20,8 +20,8 @@ public partial class MakerView : Node3D
     {
         foreach (var m in Maker.All)
         {
-            var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D { Mesh = MakeView.Of(b.Thing, 0, m.Age) }, Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); }
-            o.Born += dt; var at = At(b, blend); float grow = o.Born < 0.22f ? 0.25f + 0.75f * Mathf.SmoothStep(0, 1, o.Born / 0.22f) : 1; o.Mesh.Transform = at * new Transform3D(Basis.FromScale(Vector3.One * grow), Vector3.Zero); if (grow < 1) continue;
+            var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D { Mesh = MakeView.Of(b.Thing, 0, m.Age) }, Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (!b.Piece) Fx.Build(o.Mesh, b.Thing); }
+            o.Born += dt; var at = At(b, blend); o.Mesh.Transform = at; if (o.Born < 0.5f) continue;
             bool lit = m.Burn > 0 && m.Sense.Fire > 0; if (lit != o.Lit) { o.Lit = lit; Fx.Set(o.Mesh, State.Burning, lit ? Mathf.Max(0.4f, m.Sense.Fire) : 0, To(b.Centre), b.Thing); }
             if (m.Shocks > 0 && !o.Wet) { o.Wet = true; Fx.Set(o.Mesh, State.Charged, 0.6f, null, b.Thing); } if (m.Shocks < o.Shocks) { o.Shocks = m.Shocks; var a = Maker.Moods[0].Hunter.M; Fx.Leap(To(b.Centre), new Vector3(a.X, a.Y + 0.6f * a.R, a.Z), 1); if (m.Shocks <= 0) Fx.Set(o.Mesh, State.Charged, 0); }
             if (b.Rests && !o.Wet && (m.Sense.Slip > 0 || m.Sense.Stick > 0) && b.Reach > 0.8f) { o.Wet = true; Fx.Patch(To(b.Centre), b.Reach * 0.95f, m.Sense.Stick > 0, 1, 120); }
