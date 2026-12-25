@@ -5913,3 +5913,16 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - Written: the colours in one place, `core/Body/Blood.cs` (GORMAUL red, DEEPMAW and SKRITCH green, FERROX oil); spray, crumbs, torn pieces, wounded skin and a gush when a monster is swallowed take them from there. Builds with 0 errors. The first film stopped at a shader error (`own` defined twice in `kaiju_skin.gdshader`); renamed since, NOT run again: no colour has been seen yet, no test run, no check in godot/test written.
 - Not there in the port and not in the web version either: pools, bloody footprints, stains on walls or other monsters. Not added (no new features this round). Not looked at: night, rain, sea, HUD, films.
 - Next: film the four species as victims (tools/dev/fstrip.sh), the sheet, the check; then the two army lines (gunships proven, jet not), then the ray's look with the fight lane.
+
+## 2026-12-25, port, effects lane (branch h33/fx), step 21: point 10 of FEEDBACK36, blood by species; gunships over the sea. Finishes the WIP f8844c83
+- Goal: the lead's order of 04:33 UTC: finish the blood, then the proven gunship line, nothing else.
+- Colours in ONE place, `core/Body/Blood.cs`: GORMAUL red, DEEPMAW and SKRITCH dark green, FERROX oil black (sparks as before); animals and people stay red. From there: spray and drops (`Fx.cs`), crumbs when a torn piece is eaten, torn pieces (`DebrisView.cs`, `flesh.gdshader`), wounds on the hide (`kaiju_skin.gdshader`, `KaijuModel.cs`: the wound pictures are painted red and are recoloured where the wound has changed the hide, so mouths stay as they are), a gush when a monster is swallowed.
+- The spray was three specks a hit, no colour could be read: 11 small drops and two more puffs of mist now. FERROX, which had only sparks, now leaks oil as well.
+- Green was too bright twice (slime on the hide, then emerald mist) and was made darker each time.
+- `Army.cs`: a gunship sent over the sea starts in the air. The jet's line is NOT in (not proven).
+- `FxGame.cs`: scene flesh takes --side and --sea=1.
+- Picture: docs/art/port/fx_step21_blood.jpg: wounds of all four; torn flesh by day, SKRITCH at night in rain, DEEPMAW in the sea; bottom row bitten, bitten, bitten, bitten, struck.
+- Tests: tools/port/all.sh: 12 of 14 parts pass (fight 95, core 486, same 24 and others), with the two new checks ("who bleeds in which colour"; "no gunship takes off from the open sea": 15 came, 0 from the water). FAIL story (3: chapter 9 whole, 276 m on the first island, who only stands there) and net (3: big fish, its meals, small animals). The same six checks fail on port/next 8edd1bc4 without this change (run again there); the numbers of net are identical, those of story differ a little.
+- Not verified: the gush of a swallowed monster was not seen in a picture; HUD and films not looked at (no blood was found in the HUD's code); DEEPMAW at night, GORMAUL and FERROX in the sea; a real card; motion.
+- Not there, not added: pools, bloody footprints, stains on walls or other monsters (the web version has none either).
+- Own mistake: a `//` in the middle of a line of the shader, against AGENTS.md, made all monsters white in one film; mended before any push that was meant for joining.

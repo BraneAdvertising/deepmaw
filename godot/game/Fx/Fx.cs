@@ -164,7 +164,8 @@ public partial class Fx : Node3D
     public void Spray(Vector3 at, Vector3 way, float r, in Core.Body.Blood b)
     { Sprayed = at; Sprays++;
         var d = way.Normalized(); float s = MathF.Sqrt(r); Smoke(at + d * 0.5f * r, d * 1.6f * s, 0.12f * r, R(0.3f, 0.5f) * r, 0.5f + 0.12f * s, Tone(b.Mist), 0.55f, -2, 0, Pic.Wisp, 0, 2);
-        for (int i = Many(3); i > 0; i--) Chunks.Add(at + d * 0.5f * r, (d + new Vector3(N(), 0.4f + U(), N()) * 0.6f) * R(2, 5) * s, R(0.02f, 0.05f) * r, Tone(b.Drop), R(2, 4), Ground(at.X, at.Z), 0, 0.6f);
+        for (int i = 0; i < 2; i++) Smoke(at + d * R(0.3f, 0.7f) * r, (d + new Vector3(N(), U(), N()) * 0.5f) * R(1, 2.6f) * s, 0.08f * r, R(0.22f, 0.36f) * r, 0.45f + 0.10f * s, Tone(b.Mist), 0.75f, -3, 0, Pic.Wisp, 0, 2);
+        for (int i = Many(11); i > 0; i--) Chunks.Add(at + d * 0.5f * r, (d + new Vector3(N(), 0.4f + U(), N()) * 0.6f) * R(1.4f, 5) * s, R(0.012f, 0.05f) * r, Tone(b.Drop), R(2, 4), Ground(at.X, at.Z), 0, 0.6f);
     }
     /// <summary>One monster has swallowed another: what still runs out between its jaws is the other's.</summary>
     void Gulped(Monster by, Monster gone) { var ahead = new Vector3(MathF.Sin(by.Yaw), 0, MathF.Cos(by.Yaw)); var at = new Vector3(by.X, by.Y + 1.9f * by.R, by.Z) + ahead * 0.6f * by.R; float r = MathF.Min(by.R, 1.2f * gone.R); for (int i = -1; i <= 1; i++) Spray(at, ahead + new Vector3(ahead.Z, 0.2f, -ahead.X) * 0.7f * i, 0.8f * r, Core.Body.Blood.Of(gone.Species)); }
