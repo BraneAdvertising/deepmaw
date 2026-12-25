@@ -24,7 +24,7 @@ public partial class Fx
     /// <summary>So many things lie in pieces at once; the oldest goes for a new one.</summary>
     public const int MostBroken = 10; const int MostBuilt = 12; const float Stays = 12;
     sealed class Wreck { public Node3D From; public Making.Thing Thing; public Transform3D Place; public Vector3 At; public float Force; public Broken Broken; public Tumble Tumble; public Shown.Raw Raw; public MeshInstance3D Node; public Moved.One Parts; public float Loud; public bool Still, Chips; }
-    sealed class Rising { public MeshInstance3D Node; public Grow Grow; public Moved.One Parts; public float T; public int Come; }
+    sealed class Rising { public MeshInstance3D Node; public Grow Grow; public Moved.One Parts; public float T; public Decal Light; public bool Landed; }
     readonly ConcurrentQueue<Wreck> broken = new(); readonly List<Wreck> wrecks = new(); readonly List<Rising> rising = new(); readonly Decal[] shines = new Decal[12];
     /// <summary>For pictures and tests.</summary>
     public int WrecksNow => wrecks.Count; public int RisingNow => rising.Count;
@@ -41,7 +41,7 @@ public partial class Fx
     /// <summary>What flies when a thing is broken: chips, shards, sparks and dust of each part near the blow, by what it is made of. The pieces themselves are Break, or the game's.</summary>
     public void Splinters(Making.Thing t, Transform3D place, Vector3 at, float force = 1, Broken how = null)
     {
-        var own = place.AffineInverse() * at; float size = MathF.Max(0.2f, t.Size.Length) * place.Basis.Scale.X, wide = 0.45f * MathF.Max(0.2f, t.Size.Length), sum = 0; var share = new float[t.Parts.Count]; for (int i = 0; i < share.Length; i++) { var p = t.Parts[i]; var c = p.Pose.Place(p.Middle); float d = new Vector3(c.X, c.Y, c.Z).DistanceTo(own) / wide; share[i] = MathF.Pow(p.Half.Length, 1.2f) / (1 + d * d); if (how != null) share[i] *= Num.Clamp01(1.4f * how.Felt[i] - 0.2f) * (Broken.Of(p.Stuff) == Gives.Bursts ? 3 : 1); sum += share[i]; }
+        Tell(t, place, at, force, how); var own = place.AffineInverse() * at; float size = MathF.Max(0.2f, t.Size.Length) * place.Basis.Scale.X, wide = 0.45f * MathF.Max(0.2f, t.Size.Length), sum = 0; var share = new float[t.Parts.Count]; for (int i = 0; i < share.Length; i++) { var p = t.Parts[i]; var c = p.Pose.Place(p.Middle); float d = new Vector3(c.X, c.Y, c.Z).DistanceTo(own) / wide; share[i] = MathF.Pow(p.Half.Length, 1.2f) / (1 + d * d); if (how != null) share[i] *= Num.Clamp01(1.4f * how.Felt[i] - 0.2f) * (Broken.Of(p.Stuff) == Gives.Bursts ? 3 : 1); sum += share[i]; }
         float all = Math.Clamp(26 + 26 * size, 26, 130) * (0.35f + 0.65f * Num.Clamp01(force)), fast = 1.9f * MathF.Pow(size, 0.25f) * (0.5f + force), unit = 0.028f * MathF.Pow(size, 0.55f); if (sum < 1e-6f) return; int clouds = Many(7);
         for (int i = 0; i < share.Length; i++)
         {
@@ -65,12 +65,12 @@ public partial class Fx
     int looks;
     void Fall(float dt)
     {
-        looks++; Wreck fresh = null;
+        looks++; Wreck fresh = null; Crush(dt);
         if (broken.TryDequeue(out var w))   // one in every picture
         {
-            if (wrecks.Count >= MostBroken) Away(0); bool there = GodotObject.IsInstanceValid(w.From) && w.From.IsInsideTree(); if (there) { Clear(w.From); w.From.Visible = false; }
-            if (w.Raw != null) { AddChild(w.Node = new MeshInstance3D { Mesh = Shown.Build(w.Raw, Shown.Skin), GlobalTransform = w.Place, Layers = 1 }); float far = 60 / MathF.Max(0.001f, w.Place.Basis.Scale.X); w.Parts = new Moved.One(w.Node, Math.Min(Moved.Most, w.Broken.Pieces.Count), new Aabb(Vector3.One * -far, Vector3.One * 2 * far)); w.Raw = null; wrecks.Add(w); }
-            Tell(w); if (w.Node == null) Splinters(w.Thing, w.Place, w.At, w.Force, w.Broken); else { w.Chips = true; fresh = w; }
+            if (wrecks.Count >= MostBroken) Away(0); bool there = GodotObject.IsInstanceValid(w.From) && w.From.IsInsideTree(); Ailing ill = null; if (there) { foreach (var q in ailing) if (q.Node == w.From) ill = q; w.From.Visible = false; }
+            if (w.Raw != null) { AddChild(w.Node = new MeshInstance3D { Mesh = Shown.Build(w.Raw, Shown.Skin), GlobalTransform = w.Place, Layers = 1 }); float far = 60 / MathF.Max(0.001f, w.Place.Basis.Scale.X); w.Parts = new Moved.One(w.Node, Math.Min(Moved.Most, w.Broken.Pieces.Count), new Aabb(Vector3.One * -far, Vector3.One * 2 * far)); w.Raw = null; wrecks.Add(w); if (ill != null) { var u = w.Tumble; float turn = w.Place.Basis.Scale.X; Inherit(ill, w.Node, w.Parts, w.Broken, (k, own) => { ref var b = ref u.Bodies[k]; return new Vector3(b.At.X, b.At.Y, b.At.Z) + new Basis(new Quaternion(b.Q.X, b.Q.Y, b.Q.Z, b.Q.W)) * ((own - Of(w.Broken.Pieces[k].Middle)) * turn); }); } } if (there) Clear(w.From);
+            if (w.Node == null) Splinters(w.Thing, w.Place, w.At, w.Force, w.Broken); else { w.Chips = true; fresh = w; }
         }
         for (int i = 0; i < wrecks.Count; i++) if (wrecks[i] is { Chips: true } c && c != fresh) { c.Chips = false; Splinters(c.Thing, c.Place, c.At, c.Force, c.Broken); break; }   /* one picture later, so that no picture has both */
         for (int i = wrecks.Count - 1; i >= 0; i--)
@@ -85,26 +85,43 @@ public partial class Fx
         }
     }
     /// <summary>The noises of the blow: the loudest of each way of giving in, no more than three.</summary>
-    void Tell(Wreck w) { if (Noised == null) return; Span<float> most = stackalloc float[6]; Span<int> who = stackalloc int[6]; for (int i = 0; i < w.Thing.Parts.Count; i++) { int g = (int)Broken.Of(w.Thing.Parts[i].Stuff); float v = MathF.Min(1, w.Broken.Felt[i]) * w.Thing.Parts[i].Half.Length; if (v > most[g]) { most[g] = v; who[g] = i; } } for (int n = 0; n < 3; n++) { int b = -1; for (int g = 0; g < 6; g++) if (most[g] > 0 && (b < 0 || most[g] > most[b])) b = g; if (b < 0) break; var p = w.Thing.Parts[who[b]]; Noised(Noise.Breaks, p.Stuff, w.Place * Of(p.Pose.Place(p.Middle)), 2 * p.Half.Length * w.Place.Basis.Scale.X, w.Force); most[b] = 0; } }
+    void Tell(Making.Thing t, Transform3D place, Vector3 at, float force, Broken how)
+    {
+        if (Noised == null) return; float size = place.Basis.Scale.X, wide = 0.35f * MathF.Max(0.1f, t.Size.Length * size); Span<float> most = stackalloc float[6]; Span<int> who = stackalloc int[6]; for (int i = 0; i < t.Parts.Count; i++) { var p = t.Parts[i]; int g = (int)Broken.Of(p.Stuff); float d = how == null ? (place * Of(p.Pose.Place(p.Middle))).DistanceTo(at) / wide : 0, v = (how != null ? MathF.Min(1, how.Felt[i]) : 1 / (1 + d * d)) * p.Half.Length; if (v > most[g]) { most[g] = v; who[g] = i; } }
+        for (int n = 0; n < 3; n++) { int b = -1; for (int g = 0; g < 6; g++) if (most[g] > 0 && (b < 0 || most[g] > most[b])) b = g; if (b < 0) break; var p = t.Parts[who[b]]; Noised(Noise.Breaks, p.Stuff, place * Of(p.Pose.Place(p.Middle)), 2 * p.Half.Length * size, Num.Clamp01(force)); most[b] = 0; }
+    }
+    readonly List<(Making.Thing Thing, Transform3D Place, Vector3 At, float Force, float Till, float Counts)> crushed = new();
+    /// <summary>A small thing of the street was hit or trodden down: chips, dust and noise. Where a giant takes a hundred at once only the ones that fill the most of the picture get theirs, one in every picture.</summary>
+    public void Crushed(Making.Thing t, Transform3D place, Vector3 at, float force) { float far = at.DistanceTo(lens), counts = t.Size.Length / MathF.Max(1, far) * ((at - lens).Dot(gaze) > 0 ? 1 : 0.1f); if (counts < 0.012f) return; crushed.Add((t, place, at, force, 0.12f, counts)); if (crushed.Count > 8) { int least = 0; for (int i = 1; i < crushed.Count; i++) if (crushed[i].Counts < crushed[least].Counts) least = i; crushed.RemoveAt(least); } }
+    void Crush(float dt) { int best = -1; for (int i = crushed.Count - 1; i >= 0; i--) { var q = crushed[i]; q.Till -= dt; if (q.Till < 0) { crushed.RemoveAt(i); if (best > i) best--; else if (best == i) best = -1; continue; } crushed[i] = q; if (best < 0 || q.Counts > crushed[best].Counts) best = i; } if (best < 0) return; var o = crushed[best]; crushed.RemoveAt(best); Splinters(o.Thing, o.Place, o.At, o.Force); }
     void Away(int i) { var w = wrecks[i]; wrecks.RemoveAt(i); w.Parts.End(); w.Node.QueueFree(); }
     /// <summary>No pieces any more, at once.</summary>
     public void Sweep() { for (int i = wrecks.Count - 1; i >= 0; i--) Away(i); }
 
     // ---- making -----------------------------------------------------------------------------------------------------
-    /// <summary>A thing builds itself before one's eyes in 0.4 s, part by part in the order in which it holds together. Call it in the picture in which the node is added. Its mesh must know its parts (CUSTOM2.r), as those of Shown do.</summary>
+    /// <summary>A thing builds itself before one's eyes in 0.4 s: its parts swirl up out of the ground and shoot into their places, in the order in which it holds together; then the whole settles. Call it in the picture in which the node is added. Its mesh must know its parts (CUSTOM2.r), as those of Shown do.</summary>
     public void Build(MeshInstance3D node, Making.Thing t, float seconds = 0.4f)
     {
-        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; rising.Add(r); Pose(r);
+        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; foreach (var d in shines) if (!d.Visible) { r.Light = d; d.Visible = true; d.EmissionEnergy = 0; break; } rising.Add(r); Pose(r);
     }
-    void Pose(Rising r) { int n = Math.Min(Moved.Most, r.Grow.Thing.Parts.Count); for (int i = 0; i < n; i++) { var (s, j, v) = r.Grow.Now(i, r.T); Moved.Put(r.Parts.Rows, i, new Transform3D(Basis.FromScale(Vector3.One * s), Of(j) * (1 - s) + Of(v))); } r.Parts.Show(); }
-    void Ready(int i) { var r = rising[i]; rising.RemoveAt(i); r.Parts.End(); }
+    void Pose(Rising r)
+    {
+        var g = r.Grow; int n = Math.Min(Moved.Most, g.Thing.Parts.Count); float low = g.Thing.Low.Y, high = g.Settles(r.T), wide = 1 / MathF.Sqrt(high); var whole = new Transform3D(Basis.FromScale(new Vector3(wide, high, wide)), new Vector3(0, low * (1 - high), 0));
+        for (int i = 0; i < n; i++) { var (s, turn, h, v) = g.Now(i, r.T); var b = new Basis(Vector3.Up, turn).Scaled(Vector3.One * s); var o = new Transform3D(b, Of(h) - b * Of(h) + Of(v)); Moved.Put(r.Parts.Rows, i, high == 1 ? o : whole * o); } r.Parts.Show();
+    }
+    void Ready(int i) { var r = rising[i]; rising.RemoveAt(i); r.Parts.End(); if (r.Light != null) r.Light.Visible = false; }
     void Rise(float dt)
     {
         for (int i = rising.Count - 1; i >= 0; i--)
         {
             var r = rising[i]; if (!GodotObject.IsInstanceValid(r.Node) || !r.Node.IsInsideTree()) { Ready(i); continue; } float before = r.T; r.T += dt; var t = r.Grow.Thing; var place = r.Node.GlobalTransform; float size = t.Size.Length * place.Basis.Scale.X, q = MathF.Sqrt(size), chance = MathF.Min(1, 14f / t.Parts.Count);
-            for (int k = 0; k < t.Parts.Count; k++) { float s = r.Grow.Starts[k]; if (s < before || s >= r.T || U() > chance) continue; var p = t.Parts[k]; var at = place * Of(p.Parent >= 0 ? p.Joint.At : p.Pose.Place(p.Middle)); for (int n = Many(3); n > 0; n--) Sparks.Add(at, new Vector3(N(), 0.3f + U(), N()) * 0.9f * q, R(0.2f, 0.5f), 0.003f * q + 0.002f, new Color(1, 0.8f, 0.45f), 4 * MathF.Max(Calm, 0.3f), 3, 1.5f, -1e9f, 0.03f); }
-            if (r.T < r.Grow.Lasts) { Pose(r); continue; } Ready(i); var foot = place * new Vector3((t.Low.X + t.High.X) / 2, t.Low.Y, (t.Low.Z + t.High.Z) / 2); for (int n = Many(6); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * 0.3f * size, d * 0.7f * q + Vector3.Up * 0.1f, 0.05f * size, R(0.12f, 0.2f) * size, R(0.5f, 0.9f), Tan * 1.2f, 0.28f, 0, 0, Pic.Wisp, 0, 2); } Noised?.Invoke(Noise.Made, t.Parts[0].Stuff, foot, size, 0.5f);
+            var foot = place * new Vector3((t.Low.X + t.High.X) / 2, t.Low.Y, (t.Low.Z + t.High.Z) / 2); float ring = (0.5f * MathF.Max(t.Size.X, t.Size.Z) + 0.16f * t.Size.Length) * place.Basis.Scale.X, u = Num.Clamp01(r.T / r.Grow.Lasts), bright = Calm < 1 ? 0.5f : 1;
+            if (r.Light is { } l) { l.Position = foot; l.Size = new Vector3(3.6f * ring, MathF.Max(0.5f, ring), 3.6f * ring); l.EmissionEnergy = (0.9f - 0.45f * Night) * bright * Num.Smooth(0, 0.35f, u) * (1 - Num.Smooth(r.Grow.Lasts, r.Grow.Whole, r.T)); }
+            if (u < 1) for (int n = Many(5 + 3 * MathF.Min(3, q)); n > 0; n--) { float a = U() * 6.28f, d = ring * (1.1f - 0.6f * u) * R(0.8f, 1.15f), fast = (1.5f + 3 * u) * q; Sparks.Add(foot + new Vector3(MathF.Sin(a) * d, R(0, 0.25f + 0.75f * u) * t.Size.Y * place.Basis.Scale.X, MathF.Cos(a) * d), new Vector3(MathF.Cos(a) * fast, R(0.5f, 1.6f) * fast, -MathF.Sin(a) * fast), R(0.12f, 0.3f), 0.004f * q, new Color(1, 0.74f, 0.36f), 6 * MathF.Max(Calm, 0.3f), -1, 1, -1e9f, 0.05f); }   // they go round with the parts
+            if (r.T > 0 && before <= 0) for (int n = Many(7); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * ring, d * 0.3f * q + Vector3.Up * 0.5f * q, 0.05f * size, R(0.12f, 0.2f) * size, R(0.4f, 0.8f), Tan * 1.1f, 0.35f, -0.1f, 0, Pic.Wisp, 0, 2); }   // the ground opens
+            for (int k = 0; k < t.Parts.Count; k++) { float s = r.Grow.Starts[k] + r.Grow.Flies[k]; if (s < before || s >= r.T || U() > chance) continue; var p = t.Parts[k]; var at = place * Of(p.Parent >= 0 ? p.Joint.At : p.Pose.Place(p.Middle)); for (int n = Many(3); n > 0; n--) Sparks.Add(at, new Vector3(N(), 0.3f + U(), N()) * 0.9f * q, R(0.15f, 0.4f), 0.004f * q, new Color(1, 0.8f, 0.45f), 5 * MathF.Max(Calm, 0.3f), 3, 1.5f, -1e9f, 0.03f); }
+            if (!r.Landed && r.T >= r.Grow.Lasts) { r.Landed = true; for (int n = Many(6); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * 0.6f * ring, d * 1.1f * q + Vector3.Up * 0.1f, 0.05f * size, R(0.12f, 0.2f) * size, R(0.5f, 0.9f), Tan * 1.2f, 0.28f, 0, 0, Pic.Wisp, 0, 2); } Noised?.Invoke(Noise.Made, t.Parts[0].Stuff, foot, size, 0.5f); }
+            if (r.T < r.Grow.Whole) Pose(r); else Ready(i);
         }
     }
 
@@ -118,7 +135,7 @@ public partial class Fx
     void Warm(Ailing b, int i, Transform3D place, float scale, float size, float dt)
     {
         if (b.Aim[0] <= 0 && b.Blaze < 0.01f) { if (b.Blaze > 0) { b.Blaze = 0; b.Coat.SetShaderParameter(Names.Of("blaze"), Vector4.Zero); Dark_(b); } return; }
-        float want = 0; var mid = Vector3.Zero; if (b.Aim[0] > 0) { float t = b.Age[0]; for (int k = i & 1; k < b.Spots.Length; k += 2) { float f = Burning(b.Spots[k], t) * b.Spots[k].Flame; if (f <= 0) continue; want += f; mid += b.Spots[k].At * f; } if (want > 0) { mid /= want; b.Heart = b.Blaze < 0.02f ? mid : b.Heart.Lerp(mid, 1 - MathF.Exp(-2 * dt)); } want = Num.Clamp01(5 * want / b.Spots.Length) * b.Much[0]; }
+        float want = 0; var mid = Vector3.Zero; var home = b.Moves ? place.AffineInverse() : default; if (b.Aim[0] > 0) { float t = b.Age[0]; for (int k = i & 1; k < b.Spots.Length; k += 2) { float f = Burning(b.Spots[k], t) * b.Spots[k].Flame; if (f <= 0) continue; want += f; mid += (b.Live != null && b.Moves ? home * b.Live(k) : b.Spots[k].At) * f; } if (want > 0) { mid /= want; b.Heart = b.Blaze < 0.02f ? mid : b.Heart.Lerp(mid, 1 - MathF.Exp(-2 * dt)); } want = Num.Clamp01(5 * want / b.Spots.Length) * b.Much[0]; }
         b.Blaze = Num.Damp(b.Blaze, want, 2.5f, dt); float time = b.Age[0] + i * 1.7f, live = 1 + (Calm < 1 ? 0 : 0.10f * MathF.Sin(time * 7.1f) + 0.07f * MathF.Sin(time * 11.7f)); b.Coat.SetShaderParameter(Names.Of("blaze"), new Vector4(b.Heart.X, b.Heart.Y + 0.12f * b.Size, b.Heart.Z, 0.55f * b.Blaze * live));
         if (b.Shine == null) foreach (var d in shines) if (!d.Visible) { b.Shine = d; d.Visible = true; break; } if (b.Shine is not { } s) return; var at = place * b.Heart; float g = Ground(at.X, at.Z), high = MathF.Max(0, at.Y - g), r = 0.95f * size + 0.4f * scale; s.Position = new Vector3(at.X, g, at.Z); s.Size = new Vector3(2 * r, MathF.Max(0.5f, 0.5f * r), 2 * r); s.EmissionEnergy = (0.36f - 0.12f * Night) * b.Blaze * live / (1 + high / r);
     }

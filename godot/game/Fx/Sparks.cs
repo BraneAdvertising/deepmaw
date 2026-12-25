@@ -8,7 +8,7 @@ namespace Deepmaw;
 public partial class Sparks : MultiMeshInstance3D
 {
     struct S { public float X, Glint, Y, Z, Vx, Vy, Vz, Age, Life, W, R, G, B, Power, Fall, Drag, Floor, Long; }
-    const int Stride = 16; S[] p; int n, most; float[] buf; MultiMesh mm; public int Count => n;
+    const int Stride = 16; S[] p; int n, most; float[] buf; MultiMesh mm; public int Count => n; public void Empty() => n = 0;
     public Sparks() { }
     public Sparks(int capacity) { most = capacity; p = new S[capacity]; buf = new float[capacity * Stride]; }
     public override void _Ready()
@@ -37,7 +37,7 @@ public partial class Sparks : MultiMeshInstance3D
 public partial class Chunks : MultiMeshInstance3D
 {
     struct C { public Vector3 P, V, Axis; public float Age, Life, Size, Angle, Spin, Heat, Floor, Flat, Metal, Long; public Color Tint; public int Seed; public bool Breaks, Lies; public Basis Turned; }
-    const int Stride = 20; C[] p; int n, most; float[] buf; MultiMesh mm; public int Count => n;
+    const int Stride = 20; C[] p; int n, most; float[] buf; MultiMesh mm; public int Count => n; public void Empty() => n = 0;
     public Chunks() { }
     public Chunks(int capacity) { most = capacity; p = new C[capacity]; buf = new float[capacity * Stride]; }
     public override void _Ready()
