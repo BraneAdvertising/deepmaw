@@ -13,18 +13,18 @@ public sealed partial class Mover
     public static bool Clips = true;
     const int Rows = 33; static readonly int Wide = 3 + 3 * ClipsDeepmaw.Bones.Length;
     /// <summary>One species' clips; no Heavy: it walks by the formulas.</summary>
-    sealed record ClipSet(short[] Heavy, short[] Light, short[] Start, short[] Stop, short[] Turn, float StartTime, float StopTime, float TurnTime);
+    sealed record ClipSet(short[] Heavy, short[] Light, short[] Start, short[] Stop, short[] Turn, float StartTime, float StopTime, float TurnTime, short[] StepHeavy = null, short[] StepLight = null, short[] HandHeavy = null, short[] HandLight = null);
     static readonly ClipSet[] sets =
     {
-        new(ClipsDeepmaw.Heavy, ClipsDeepmaw.Light, ClipsDeepmaw.Start, ClipsDeepmaw.Stop, ClipsDeepmaw.Turn, ClipsDeepmaw.StartTime, ClipsDeepmaw.StopTime, ClipsDeepmaw.TurnTime),
+        new(ClipsDeepmaw.Heavy, ClipsDeepmaw.Light, ClipsDeepmaw.Start, ClipsDeepmaw.Stop, ClipsDeepmaw.Turn, ClipsDeepmaw.StartTime, ClipsDeepmaw.StopTime, ClipsDeepmaw.TurnTime, ClipsDeepmaw.StepHeavy, ClipsDeepmaw.StepLight),
         new(null, null, ClipsFerrox.Start, ClipsFerrox.Stop, ClipsFerrox.Turn, ClipsFerrox.StartTime, ClipsFerrox.StopTime, ClipsFerrox.TurnTime),
-        new(null, null, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime),
+        new(ClipsGormaul.Heavy, ClipsGormaul.Light, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime, ClipsGormaul.StepHeavy, ClipsGormaul.StepLight, ClipsGormaul.HandHeavy, ClipsGormaul.HandLight),
         new(null, null, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime),
     };
     int[] clipBone; readonly float[] clip = new float[3 + 3 * 24]; float clipOn, startAt = 9, stopAt = 9, turnAt, turnOn, turnSide = 1; bool clipWent;
 
     /// <summary>The feet step by the clip.</summary>
-    bool steps => Clips && Species == Species.Deepmaw && Swim < 0.3f;
+    bool steps => Clips && sets[(int)Species].StepHeavy != null && Swim < 0.3f && gallop < 0.3f;
 
     static void Add(float[] to, short[] c, float t, float k, bool loop, float side = 1)
     {
@@ -47,9 +47,9 @@ public sealed partial class Mover
     }
 
     /// <summary>One foot's step from the clip: t 0 to 0.5 standing, 0.5 to 1 in the air. Side in R, height and way 0 to 1, heel and toes in radians.</summary>
-    static (float side, float height, float way, float heel, float toes) StepAt(float t, float heavy)
+    (float side, float height, float way, float heel, float toes) StepAt(float t, float heavy, bool fore)
     {
-        float at = Math.Clamp(t, 0, 1) * 64; int a = Math.Min((int)at, 63); float f = at - a; a *= 5; var h = ClipsDeepmaw.StepHeavy; var l = ClipsDeepmaw.StepLight;
+        float at = Math.Clamp(t, 0, 1) * 64; int a = Math.Min((int)at, 63); float f = at - a; a *= 5; var K = sets[(int)Species]; var h = fore ? K.HandHeavy : K.StepHeavy; var l = fore ? K.HandLight : K.StepLight;
         float V(int i) { float x = h[a + i] + (h[a + 5 + i] - h[a + i]) * f, y = l[a + i] + (l[a + 5 + i] - l[a + i]) * f; return y + (x - y) * heavy; } const float deg = MathF.PI / 18000; return (V(0) * 0.001f, V(1) * 0.001f, V(2) * 0.001f, V(3) * deg, V(4) * deg);
     }
     /// <summary>-1 to 1 for the n-th step: from the rules' count of the steps alone, so that everybody in a match sees the same.</summary>
