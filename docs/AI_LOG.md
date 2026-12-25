@@ -6821,3 +6821,9 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Joined after the package, for the next version:** trees feed as in the web 27435f9c, GORMAUL's blows by clips c67e83f9, small walk with less hop d0d56171. Quick check on edfc9cff: core 720/0, city 44/0, sound 12/0, same 24/0. Long tests on it: not run.
 - **Open question to the owner:** a slower walk while small (4.6 instead of 8.6 R/s at R 0.4), or the hop that is left.
 - **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
+
+## 2026-12-25, port, modes lane (branch h33/modes): joined with h33/join9 and the trees that feed (cd236abe); no rule changed
+
+- Company on that state: 36 % over 28 matches, 39 % in the check (14). It was 45 to 49 % there before the rivals learnt to let go (the lead's numbers). Normal: 21 of 24 newcomers won, last rival after 17.5 min in the middle: over the goal of 8 to 12, open with the lead.
+- Tests: fight 102, scale 27, same 24, godot/test 720 pass; modes 83 pass, **1 FAIL**: "a newcomer is not stuck in any single run", seed 12, 2.5 times the web at R 2048. No rival is near (40 to 100 sizes off). Traced: the player follows the sign "Islands", the sign goes out a few sizes before the island, the player looks elsewhere and turns away, several times. Plain join9 has such a run as well: 36 seeds each, 1 there (seed 30, R 512, 2.1 times), 1 here. The check takes 12 seeds, so it is chance whether it meets one. Limit not moved; it belongs to the sign or the test player (Lead.cs, HumanPilot.cs).
+- Not run: story, net_test, pictures.
