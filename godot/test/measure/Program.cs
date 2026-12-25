@@ -1,4 +1,4 @@
-// The port's numbers by size, taken as tools/dev/measures.js takes the web's (docs/WEB_MEASURES.md): dotnet run -c Release --project godot/test/measure -- move|swim|eat|reach|ray|people|cars|eye|back|long [number]   A measuring tool without checks: tools/port/all.sh runs it only when named.
+// The port's numbers by size, taken as tools/dev/measures.js takes the web's (docs/WEB_MEASURES.md): dotnet run -c Release --project godot/test/measure -- move|swim|eat|reach|ray|people|cars|eye|back|long [number]|breath [seeds]   A measuring tool without checks: tools/port/all.sh runs it only when named.
 using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Numerics; using Deepmaw.Core; using Deepmaw.Core.Body; using Deepmaw.Core.Combat; using Deepmaw.Core.Modes; using Deepmaw.Core.Play; using Deepmaw.Tests; using MathF = System.MathF;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; string part = args.Length > 0 ? args[0] : "move"; const float Dt = World.Dt; var sizes = new[] { 0.3f, 0.6f, 1, 2, 4, 8, 20, 50, 100, 300, 1000, 1e4f, 1e5f, 1e6f };
 World Flat(float r) => new(5);
@@ -54,14 +54,14 @@ if (part == "ray") foreach (float r in new[] { 4f, 8, 20, 50, 120, 300, 1000, 1e
 }
 if (part == "people") foreach (float r in args.Length > 1 ? args[1].Split(",").Select(float.Parse).ToArray() : new[] { 0.3f, 0.6f, 1, 2, 4, 8, 20 })
 {
-    var (w, g) = Play(r); var m = g.Hero; var c = w.Crowd; m.X = m.PrevX = 40; m.Z = m.PrevZ = 40; float yaw = 0.8f, lx = m.X, lz = m.Z; var seen = new HashSet<int>(); var ran = new Dictionary<int, float>(); var fast = new List<float>(); var slow = new List<float>(); int ate = 0;
+    var (w, g) = Play(r); var m = g.Hero; var c = w.Crowd; m.X = m.PrevX = 40; m.Z = m.PrevZ = 40; float yaw = 0.8f, lx = m.X, lz = m.Z; var seen = new HashSet<int>(); var ran = new Dictionary<int, float>(); var fast = new List<float>(); var slow = new List<float>(); int ate = 0, crushed = 0, inside = 0, live = 0; float went = 0; var close = new HashSet<int>(); for (int k = 0; k < c.People; k++) if (w.Food.Alive[c.PersonFood[k]]) { live++; if (c.Inside[k] != 0) inside++; }
     for (int i = 0; i < 3600; i++)
     {
-        Hold(m, r); m.In = default; m.In.MoveX = MathF.Sin(yaw); m.In.MoveZ = MathF.Cos(yaw); w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Eat && e.Actor == m.Id && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] == (byte)FoodKind.Person) ate++; w.Events.Clear();
+        Hold(m, r); m.In = default; m.In.MoveX = MathF.Sin(yaw); m.In.MoveZ = MathF.Cos(yaw); float ox = m.X, oz = m.Z; w.Step(); went += MathF.Sqrt((m.X - ox) * (m.X - ox) + (m.Z - oz) * (m.Z - oz)); foreach (var e in w.Events) if (e.Kind == EventKind.Eat && e.Actor == m.Id && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] == (byte)FoodKind.Person) ate++; else if (e.Kind == EventKind.Crush && e.Actor == m.Id && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] == (byte)FoodKind.Person) crushed++; w.Events.Clear(); if (i % 6 == 0) for (int k = 0; k < c.People; k++) if (w.Food.Alive[c.PersonFood[k]] && c.Inside[k] == 0 && MathF.Abs(c.X[k] - m.X) < 1.65f * r && (c.X[k] - m.X) * (c.X[k] - m.X) + (c.Z[k] - m.Z) * (c.Z[k] - m.Z) < 2.72f * r * r) close.Add(k);
         if (i % 60 == 0) { float home = MathF.Sqrt(m.X * m.X + m.Z * m.Z); if (home > 260) yaw = MathF.Atan2(-m.X, -m.Z); else if (MathF.Sqrt((m.X - lx) * (m.X - lx) + (m.Z - lz) * (m.Z - lz)) < 0.3f * Growth.Speed(r)) yaw += 1.9f; lx = m.X; lz = m.Z; }
         if (i % 6 == 0) for (int k = 0; k < c.People; k++) { if (!w.Food.Alive[c.PersonFood[k]] || c.Inside[k] != 0) continue; float d = MathF.Sqrt((c.X[k] - m.X) * (c.X[k] - m.X) + (c.Z[k] - m.Z) * (c.Z[k] - m.Z)); if (d > MathF.Min(400, 40 + 14 * r + 120)) continue; seen.Add(k); float v = MathF.Sqrt(c.Vx[k] * c.Vx[k] + c.Vz[k] * c.Vz[k]); bool run = c.Doing[k] is Deed.Run or Deed.Panic; if (run && !ran.ContainsKey(k)) ran[k] = d; if (v > 0.2f && i % 60 == 0) (run ? fast : slow).Add(v); }
     }
-    float Q(IEnumerable<float> a, float q) { var b = a.OrderBy(x => x).ToArray(); return b.Length == 0 ? -1 : b[(int)(q * (b.Length - 1))]; } Console.WriteLine($"R {r}: people near {seen.Count}, ran {ran.Count}, at {Q(ran.Values, 0.1f):F0} {Q(ran.Values, 0.5f):F0} {Q(ran.Values, 0.9f):F0} m; walk {Q(slow, 0.5f):F1}, run {Q(fast, 0.1f):F1} {Q(fast, 0.5f):F1} {Q(fast, 0.95f):F1} m/s; eaten {ate}; hero {Growth.Speed(r):F1} m/s");
+    float Q(IEnumerable<float> a, float q) { var b = a.OrderBy(x => x).ToArray(); return b.Length == 0 ? -1 : b[(int)(q * (b.Length - 1))]; } Console.WriteLine($"R {r}: people near {seen.Count}, ran {ran.Count}, at {Q(ran.Values, 0.1f):F0} {Q(ran.Values, 0.5f):F0} {Q(ran.Values, 0.9f):F0} m; walk {Q(slow, 0.5f):F1}, run {Q(fast, 0.1f):F1} {Q(fast, 0.5f):F1} {Q(fast, 0.95f):F1} m/s; eaten {ate}, trodden {crushed}, once within the web's 1.65 R {close.Count}; way {went:F0} m; town: {live} people, {inside} of them indoors at the start, {Enumerable.Range(0, c.People).Count(k => w.Food.Alive[c.PersonFood[k]] && c.Inside[k] == 2)} at the end; hero {Growth.Speed(r):F1} m/s");
 }
 if (part == "cars") foreach (float r in new[] { 0.6f, 1, 2, 4 })
 {
@@ -116,5 +116,23 @@ if (part == "long")
         }
     }
     Console.WriteLine($"plays with faults: {bad}");
+}
+// when the Atomic Breath comes (120 living things and R 28, as on the web), by species and way of playing: a normal player in Free Play with two rivals
+if (part == "breath")
+{
+    int seeds = args.Length > 1 ? int.Parse(args[1]) : 6; foreach (var way in new[] { "town first", "sea early" }) foreach (var sp in new[] { Species.Deepmaw, Species.Ferrox, Species.Gormaul, Species.Skritch })
+    {
+        var rows = new (float At, float R, float Full, int L28, int L50, int L120, float T28, float T120, string Menu)[seeds]; System.Threading.Tasks.Parallel.For(0, seeds, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 2 }, i =>
+        {
+            var s = Setup.Free((uint)i + 1, 2); s.Hero = sp; s.Rivals.RemoveAll(q => q.Species == sp); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); w.Isles = new Isles(w, true); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var h = g.Hero; h.Frenzy = new Frenzy(); var p = new HumanPilot(g, s.Seed) { Sign = new Lead() }; var o = (At: -1f, R: 0f, Full: -1f, L28: -1, L50: -1, L120: -1, T28: 0f, T120: 0f, Menu: "");
+            while (g.Ending == Ending.None && w.Time < 1500 && (o.At < 0 || h.R < 125))
+            {
+                p.Step(w); if (way == "sea early" && h.R > 16 && h.R < 120) { float d = MathF.Sqrt(h.X * h.X + h.Z * h.Z) + 1e-3f; if (w.Island.Inland(h.X, h.Z) > -8 * h.R - 60) { h.In.MoveX = h.X / d; h.In.MoveZ = h.Z / d; } } /* off the first island at R 16 and not back to it */
+                w.Step(); w.Events.Clear(); int life = h.Powers.Have(Power.Atomic); if (o.Full < 0 && life >= 120) o.Full = h.R; if (o.L28 < 0 && h.R >= 28) { o.L28 = life; o.T28 = w.Time; } if (o.L50 < 0 && h.R >= 50) o.L50 = life; if (o.L120 < 0 && h.R >= 120) { o.L120 = life; o.T120 = w.Time; } if (o.At < 0 && h.Powers.Level(Power.Atomic) > 0) { o.At = w.Time; o.R = h.R; }
+            }
+            o.Menu = $"{g.Ending} R{h.R:G3}"; rows[i] = o;
+        });
+        Console.WriteLine($"{way}, {sp}: breath at R {string.Join(" ", rows.Select(q => q.At < 0 ? "never" : $"{q.R:F0}"))}; minute {string.Join(" ", rows.Select(q => q.At < 0 ? "-" : $"{q.At / 60:F1}"))}; 120th living thing at R {string.Join(" ", rows.Select(q => $"{q.Full:F0}"))}; living things eaten by R 28 / 50 / 120: {string.Join(" ", rows.Select(q => $"{q.L28}/{q.L50}/{q.L120}"))}; R 28 after {string.Join(" ", rows.Select(q => $"{q.T28 / 60:F1}"))}, R 120 after {string.Join(" ", rows.Select(q => $"{q.T120 / 60:F1}"))} min | {string.Join(" ", rows.Select(q => q.Menu))}");
+    }
 }
 sealed class Level0 : IGround { public float HeightAt(float x, float z, float y) => Island.Plate; }
