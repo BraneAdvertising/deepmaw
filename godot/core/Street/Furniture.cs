@@ -104,7 +104,7 @@ public sealed partial class Furniture : ISystem
     {
         float dx = b.X - a.X, dy = b.Y - a.Y, dz = b.Z - a.Z, lo = 0, hi = 1, t = 0.5f; px = py = pz = 0; for (int n = 0; n < 8; n++) { px = a.X + dx * t; py = a.Y + dy * t; pz = a.Z + dz * t; float ex = px - x, ey = py - Math.Clamp(py, y, y + tall), ez = pz - z; if (ex * ex + ey * ey + ez * ez < r * r) return true; float slope = ex * dx + ey * dy + ez * dz; if (slope > 0) hi = t; else if (slope < 0) lo = t; else return false; t = (lo + hi) / 2; } return false;
     }
-    void Break(World w, int i, float yaw, float speed, bool flat, int by)
+    public void Break(World w, int i, float yaw, float speed, bool flat, int by)
     {
         var q = All[i]; if (q.What == Thing.Signal) yaw = q.Yaw + (MathF.Cos(yaw - q.Yaw) >= 0 ? 0 : MathF.PI); /* so that its arm comes to lie on the road */ if (q.What >= Thing.Fence) yaw = q.AlongX ? MathF.Cos(yaw) >= 0 ? 0 : MathF.PI : MathF.Sin(yaw) >= 0 ? MathF.PI / 2 : -MathF.PI / 2; /* a fence falls to one side or the other */ (yaw, speed) = Even(Turn8(yaw), Speed8(speed)); Set(i, w.Time, yaw, speed, flat, by); w.Emit(EventKind.Crush, q.X, q.Y, q.Z, q.Size, by, -1); Told?.Invoke(i);
     }

@@ -261,6 +261,94 @@ Before: cries -7.2 (median, Duel R 6), -6.7 and -8.7 (Duel R 14), blows -6.5, te
 - **At R 300 the steps come nearly twice as fast as at R 30.** The time belongs to the body (`Monster.StrideLength`, `Growth.Speed` above R 120), not to the sound: not changed here.
 - The octave under a giant's step lay at half its energy below 19 Hz, which no loudspeaker gives. It is now a fourth lower instead of an octave (`Cue.Deepest`; half of the energy at R 300 now below 25 Hz instead of 19); and the largest size is louder (levels.js).
 
+### Size, echo, and what the street is made of (round 33)
+
+Pack `street` (`street.py`, CC0 recordings and synthesis; sources in PORT_SOUND.md), `SoundStreet.cs`:
+
+- **Things of the street** by what they are made of (wood, iron, pole, glass, cloth, pot, wheels); poles, kiosks and shelters are heard a second time when they hit the ground; a torn-off hydrant runs for 45 s. Bushes, cars run flat, cars that burst in the ray and burn for some 20 s.
+- **Meals:** lips close on the prey at each push, then the throat. **Bodies:** breath, weight shifted while standing, FERROX's pump and stamping, getting up, water that runs off after the sea. **Houses:** storeys that sink, slabs that strike.
+- **Size:** docs/SOUND_SIZES.md has the table. Longest take and echo grow up to a mile (echo after 0.39 s at 3 ft, 1.02 s at a mile). A blow far away comes later the larger the world is: 5 to 6 arms away 0.07 / 0.18 / 0.22 / 0.25 s at 3 ft / 60 ft / 750 ft / 1 mile (before: 0.07 to 0.08 at every size), and its echo carries further than the blow: a hit there lasts 0.21 / 2.11 / 3.70 / 4.16 s (before 0.21 / 0.36 / 0.51 / 0.51).
+- **32 places** instead of 48. Score = weight of the sound x loudness here x (size of who makes it / size of the hero)^0.22. What would reach the ear below -47 LUFS takes no place once half are taken. `--soundlog` prints `CUT` for every sound louder than -32 LUFS that was thrown out in its first 40 %: 2 to 23 a minute in a fight in town.
+- The victim cries 0.08 to 0.19 s after the bite or blow, not in the same instant.
+
+Fight in town with falling houses (`--scene=town`, 60 s, before 4 runs, after 6; fights differ from run to run). "Buried": more than 3 LU under everything else at that moment.
+
+| | before | after |
+|---|---|---|
+| whole | -15.4 to -15.7 LUFS | -15.4 to -16.2 |
+| highest peak of the output | -1.2 to -1.5 dBFS | -1.1 to -1.5 |
+| sounds at once | 36 | 30 to 31 |
+| own steps buried | 37 % of 132 | 30 % of 207 |
+| bite in the air, on things | 55 % of 20 | 21 % of 14 |
+| bite into the rival (`chomp`) | 26 % of 66 | 34 % of 93 |
+| hit | 31 % of 26 | 23 % of 35 |
+| tearing | 65 % of 26 | 36 % of 44 |
+
+The bite into the rival did not get better: hit, ray and cry of the same blow lie over it, and 1 LU more on it changed nothing.
+
+### Any thing at all: by its stuff and size
+
+Pack `stuffs` (`stuff.py`), `core/Sound/Stuffed.cs`, `game/Audio/SoundStuff.cs`. No name of a thing is asked, only what it is made of and how many metres it is: glass, wood, metal, stone, soft, water, paper, plastic; each as a cup, a chair and a car (0.15, 0.9, 5 m), bent between them by speed. Gold is deeper than silver, china higher than clay. A stuff that nobody knows yet is sorted by its hardness, weight, metal and fire.
+
+- `OfStuff(stuff, Break | Fall | Hit | Made, place, metres, strength)`. `Rolls(...)` every picture while it rolls. `Moves(key, stuff, place, metres, velocity, spin, dt)` for anybody who moves bodies: finds landings, blows and rolling by itself.
+- `Hear(fx)`: what the effects break and build (`Fx.Noised`); done in every match, chapter, Survival and online. **Made is now sent when the building begins, not when it is over:** the sound rises for 0.4 s and ends with the thing standing.
+- Heard in Survival's maker mode (every thing one makes) and in the room where one types a word (`demo/make_room.tscn`). In the other modes nothing calls `fx.Break` or `fx.Build` yet.
+- A giant hears a cup some 17 dB fainter than a person does.
+
+Measured four metres in front of a person, small / middle / big (`stuffs.py`; to listen: `--scene=stuff [--only=wood] [--calls] [--fx]`):
+
+| stuff, deed | LUFS | peak dBFS | length s | half below Hz | does not follow |
+|---|---|---|---|---|---|
+| glass, break | -32.5 / -25.5 / -19.4 | -15.6 / -13.7 / -5.6 | 0.58 / 1.11 / 2.08 | 2217 / 3166 / 876 | middle higher |
+| glass, fall | -37.7 / -30.5 / -24.4 | -27.8 / -20.1 / -11.4 | 0.56 / 1.03 / 1.75 | 2730 / 1082 / 378 |  |
+| glass, hit | -35.4 / -28.1 / -22.2 | -23.7 / -16.2 / -11.2 | 0.46 / 0.81 / 1.56 | 2517 / 1073 / 348 |  |
+| glass, made | -38.3 / -31.0 / -25.0 | -27.9 / -19.3 / -12.9 | 0.64 / 0.77 / 1.06 | 2752 / 1022 / 376 |  |
+| glass, roll | -47.7 / -38.9 / -33.9 | -36.5 / -26.2 / -22.1 | 2.35 / 2.77 / 2.77 | 1628 / 923 / 512 |  |
+| wood, break | -33.6 / -26.6 / -20.9 | -12.6 / -6.8 / -3.8 | 0.33 / 1.84 / 2.01 | 771 / 446 / 257 |  |
+| wood, fall | -39.3 / -31.9 / -25.8 | -21.1 / -13.6 / -8.0 | 0.31 / 0.58 / 0.94 | 727 / 265 / 70 |  |
+| wood, hit | -38.1 / -30.0 / -23.8 | -20.0 / -9.4 / -7.0 | 0.13 / 0.29 / 0.51 | 809 / 265 / 77 |  |
+| wood, made | -39.4 / -32.2 / -26.3 | -22.4 / -17.2 / -9.3 | 0.50 / 0.68 / 0.86 | 763 / 249 / 111 |  |
+| wood, roll | -48.3 / -38.7 / -34.4 | -33.2 / -21.7 / -20.3 | 2.49 / 2.39 / 2.77 | 424 / 231 / 131 |  |
+| steel, break | -32.7 / -25.4 / -20.2 | -8.0 / -2.9 / -1.5 | 0.47 / 0.97 / 2.22 | 5412 / 1378 / 498 |  |
+| steel, fall | -37.9 / -30.6 / -24.3 | -19.1 / -14.9 / -10.5 | 0.69 / 1.53 / 2.12 | 4232 / 1115 / 289 |  |
+| steel, hit | -35.6 / -28.4 / -22.4 | -15.4 / -10.9 / -8.5 | 0.81 / 1.14 / 2.06 | 4571 / 1123 / 311 |  |
+| steel, made | -38.2 / -31.4 / -25.1 | -26.5 / -16.6 / -12.8 | 0.89 / 0.76 / 1.11 | 3521 / 1127 / 295 |  |
+| steel, roll | -46.9 / -38.8 / -33.1 | -34.4 / -27.5 / -19.1 | 2.49 / 2.78 / 2.78 | 2270 / 684 / 334 |  |
+| stone, break | -32.3 / -25.3 / -19.4 | -13.9 / -8.9 / -4.9 | 0.34 / 0.90 / 1.92 | 1089 / 726 / 386 |  |
+| stone, fall | -37.4 / -30.1 / -24.3 | -16.7 / -13.5 / -8.4 | 0.29 / 0.62 / 1.07 | 131 / 81 / 53 |  |
+| stone, hit | -36.0 / -27.9 / -22.2 | -16.4 / -10.3 / -7.0 | 0.16 / 0.60 / 1.13 | 145 / 80 / 46 |  |
+| stone, made | -37.9 / -30.6 / -24.7 | -22.0 / -14.5 / -8.4 | 0.55 / 0.80 / 1.02 | 168 / 80 / 54 |  |
+| stone, roll | -46.4 / -38.1 / -32.6 | -28.6 / -23.0 / -16.8 | 2.51 / 2.51 / 2.77 | 237 / 96 / 108 | big higher |
+| cloth, break | -39.3 / -31.6 / -25.1 | -19.5 / -12.4 / -4.8 | 0.23 / 0.41 / 0.73 | 408 / 175 / 179 |  |
+| cloth, fall | -44.5 / -37.2 / -30.6 | -23.4 / -18.0 / -8.6 | 0.26 / 0.28 / 0.39 | 438 / 249 / 112 |  |
+| cloth, hit | -42.4 / -34.7 / -28.6 | -21.1 / -14.6 / -10.6 | 0.12 / 0.22 / 0.36 | 501 / 209 / 105 |  |
+| cloth, made | -44.2 / -37.4 / -31.3 | -28.1 / -22.3 / -15.5 | 0.52 / 0.63 / 0.74 | 410 / 230 / 121 |  |
+| cloth, roll | -52.8 / -44.6 / -40.5 | -32.2 / -27.4 / -25.0 | 2.46 / 2.45 / 2.78 | 148 / 82 / 63 |  |
+| water, break | -35.7 / -28.2 / -22.5 | -22.0 / -16.0 / -11.2 | 0.42 / 0.93 / 2.07 | 2737 / 1611 / 1132 |  |
+| water, fall | -41.2 / -33.6 / -27.6 | -22.1 / -14.9 / -9.5 | 0.54 / 0.93 / 1.55 | 9774 / 2562 / 1806 |  |
+| water, hit | -38.9 / -31.7 / -25.6 | -22.3 / -19.3 / -12.5 | 0.54 / 0.93 / 1.52 | 2787 / 2984 / 1693 |  |
+| water, made | -42.0 / -34.4 / -28.4 | -18.9 / -19.7 / -14.2 | 0.59 / 0.80 / 1.09 | 8543 / 2155 / 1084 |  |
+| paper, break | -41.9 / -34.6 / -28.6 | -22.5 / -13.1 / -8.2 | 0.59 / 0.96 / 2.18 | 4357 / 3216 / 2192 |  |
+| paper, fall | -47.3 / -40.0 / -33.9 | -26.9 / -21.7 / -18.6 | 0.26 / 0.25 / 0.28 | 3346 / 2582 / 2065 |  |
+| paper, hit | -45.2 / -38.3 / -32.0 | -28.4 / -19.7 / -14.4 | 0.12 / 0.18 / 0.28 | 3484 / 2669 / 2207 |  |
+| paper, made | -47.5 / -40.6 / -34.6 | -32.3 / -24.7 / -19.8 | 0.53 / 0.57 / 0.67 | 2300 / 2315 / 2236 |  |
+| paper, roll | -56.2 / -47.5 / -42.2 | -40.8 / -33.1 / -29.5 | 2.41 / 2.77 / 2.77 | 1784 / 1265 / 804 |  |
+| plastic, break | -38.7 / -30.3 / -24.1 | -16.0 / -10.3 / -2.9 | 0.25 / 0.54 / 1.13 | 5782 / 5033 / 2872 |  |
+| plastic, fall | -42.5 / -35.3 / -28.8 | -22.7 / -17.6 / -12.6 | 0.31 / 0.51 / 0.88 | 1063 / 409 / 135 |  |
+| plastic, hit | -42.2 / -33.7 / -26.9 | -22.4 / -14.1 / -9.3 | 0.08 / 0.16 / 0.27 | 984 / 390 / 157 |  |
+| plastic, made | -42.2 / -35.3 / -29.0 | -23.6 / -17.7 / -13.7 | 0.50 / 0.53 / 0.66 | 1021 / 419 / 173 |  |
+| plastic, roll | -50.8 / -42.3 / -37.3 | -34.5 / -26.7 / -24.6 | 2.54 / 2.45 / 2.78 | 964 / 466 / 401 |  |
+
+Two of 39 do not follow the size: middle-sized breaking glass lay higher than small in this run (two recordings by turns), and big rolling stone 12 Hz above middle.
+
+### Animals made from words
+
+Pack `calls`, `Calls` in Stuffed.cs: 21 families from 30 CC0 clips: horse, cow, pig, sheep, goat, dog, wolf, cat, lion (tiger and leopard too), monkey, mouse, duck, goose, hen, rooster, raven, pigeon, parrot, owl, frog, dinosaur. 16 of the 37 animals on the cards have a voice; the others come from the older recipes. It calls when it is made and every 11 to 29 s; larger than in nature it calls deeper. Only what is made of flesh: a golden lion is silent.
+
+- **Silent, because no fitting free recording was found:** bear, camel, crab, crocodile, deer, dolphin, donkey, eagle, elephant, fox, giraffe, octopus, panda, penguin, polar bear, rabbit, shark, snake, spider, whale, zebra.
+- Refused by their own descriptions: wolf howls and monkeys made by people, an owl that says "it's just me", a wooden frog, a hawk cut from somebody else's clip, a "rhinoceros" that is a French horn. The bear roar in store is a human growl.
+- Not the thing itself: the wolf has the growl of a shepherd dog, the monkey is a troop of howler monkeys, tiger and leopard have a lion's voice, the dinosaur is a growl through a paper tube.
+
 ### Off the Earth
 
 `SoundSpace.cs`, pack `space`. On the Earth it gets duller the higher the ears are; when the Earth lets go (`Skies.Out`) a push, the last air that roars past for nine seconds, and then none: no surf, no wind, everything outside 17 dB fainter and dull, one's own mouth and breath through the bones, and every 22 to 48 s a radio (hiss and tones, no voice), never while somebody speaks. What is swallowed sounds by its kind (rock, planet, gas giant, star, cloud, galaxy, hole). After the Sun, and before the star bursts, there is no sound at all for a moment. Staged: `--scene=leave`; a boat that flees: `--scene=flight --r=0.9`.

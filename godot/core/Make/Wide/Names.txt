@@ -29,7 +29,7 @@ grandfather clock: longcase clock, pendulum clock
 bottle: water bottle, soda bottle, flask
 wine bottle: wine, champagne, bottle of wine
 milk bottle: milk, bottle of milk
-jar: jam, jam jar, honey > golden jar, marmalade > orange jar, jelly
+jar: jam, jam jar, honey > orange jar, marmalade > orange jar, jelly
 vase: urn, amphora
 flower pot: plant pot, clay pot, flowerpot
 cup: mug, coffee, cup of coffee, coffee cup, cocoa
@@ -67,7 +67,7 @@ school bus
 truck: lorry, semi, semitrailer, box truck, freight truck
 fire engine: fire truck, firetruck
 tractor: farm tractor
-digger: excavator, backhoe, bulldozer
+digger: excavator, backhoe
 crane: tower crane, building crane
 motorcycle: motorbike, moped > small motorcycle, chopper bike
 bicycle: bike, push bike, tricycle, cycle
@@ -82,13 +82,14 @@ plane: airplane, aeroplane, propeller plane, aircraft
 airliner: jet, jumbo jet, passenger plane, jumbo
 helicopter: chopper, copter
 rocket: rocket ship, spaceship, spacecraft, space ship, space rocket, space shuttle
-balloon: hot air balloon, hot-air balloon, airship, blimp
-balloons: party balloons, birthday balloons, party balloon
+hot air balloon: hot-air balloon, airship, blimp
+balloons: party balloons, birthday balloons
+balloon: party balloon, toy balloon, birthday balloon
 flying saucer: ufo, saucer ship, alien ship
 boat: rowboat, rowing boat, dinghy > small boat, skiff, gondola > long black boat, lifeboat > orange boat
 canoe: kayak
 raft: wooden raft, float
-sailboat: sailing boat, yacht, catamaran
+sailboat: sailing boat, yacht, ~catamaran
 motorboat: speedboat, speed boat, motor boat, powerboat
 ship: cargo ship, freighter, container ship, tanker, ferry, cruise ship > white ship, ocean liner, steamship
 sailing ship: pirate ship > black sailing ship, tall ship, galleon, frigate, schooner, viking ship, longship, caravel
@@ -157,7 +158,7 @@ pigeon: dove > white pigeon, seagull > white pigeon, gull > white pigeon
 swan: cygnet
 flamingo: heron > grey flamingo, stork > white flamingo
 ostrich: emu
-turkey: peacock
+turkey: ~peacock
 butterfly: moth > brown butterfly
 bee: wasp, bumblebee, honeybee, hornet, fly > small black bee
 ladybird: ladybug, beetle, bug, insect
@@ -228,12 +229,12 @@ pencil: pen, crayon, coloured pencil
 hand bell: handbell, school bell
 compass: navigator
 dice: die, cube
-guitar: acoustic guitar, ukulele > small guitar, banjo, lute
+guitar: acoustic guitar, ukulele > small guitar, ~banjo, ~lute
 violin: fiddle, viola, cello > huge violin, double bass > huge violin
 drum: snare drum, drums, bongo, tambourine
-piano: grand piano, keyboard, organ
+piano: grand piano, ~keyboard, ~organ
 trumpet: horn, bugle, trombone, saxophone, tuba
-flute: recorder, clarinet, pipe
+flute: recorder, ~clarinet, pipe
 xylophone: glockenspiel, marimba
 harp: lyre > small harp
 robot: android, droid, tin robot, machine
@@ -270,13 +271,13 @@ moon: crescent moon, crescent, half moon
 sun: sunshine
 cloud: rain cloud > dark grey cloud, clouds
 rock: stone, boulder > big rock, pebble > tiny rock, meteorite, asteroid
-crown: king's crown, tiara
+crown: king's crown, ~tiara
 ring: diamond ring, wedding ring, engagement ring
 jewel: diamond, gem, gemstone, ruby > red jewel, emerald > green jewel, sapphire > blue jewel, crystal
 coin: gold coin, money, penny > copper coin
 gold bar: gold bars, gold, ingot, bullion
 trophy: cup winner, prize, award
-book: novel, dictionary, bible, spell book, diary, magazine
+book: novel, dictionary, bible, spell book, diary, ~magazine
 hat: cap, fedora, cowboy hat > brown hat
 top hat: magician's hat, cylinder hat
 shoe: shoes, sneaker, trainer, running shoe, slipper
@@ -297,8 +298,8 @@ skull: skeleton, death's head
 bone: dog bone, dinosaur bone, fossil
 person: man, woman, boy > small person, girl > small person, child > small person, human, people, king, queen, wizard, witch, pirate, soldier, farmer, doctor, teacher, baby > tiny person, giant > gigantic person, dwarf > small person
 ghost: spirit, phantom, spook
-dragon: wyvern, dinosaur, monster, tyrannosaurus, t-rex, baby dragon > small dragon
-unicorn: pegasus
+dragon: wyvern, ~monster, baby dragon > small dragon
+horse: pegasus > winged horse
 parasol: sun shade, sunshade, beach umbrella
 bin: trash can, garbage can, dustbin, rubbish bin, litter bin, waste basket
 dumpster: skip, waste container
@@ -348,3 +349,6 @@ disco ball: mirror ball, glitter ball
 steak: meat, piece of meat, raw meat, beef steak, beef, pork chop
 church bell: bell, big bell, bell tower bell
 fish stall: fish market stall, fish market, fishmonger, fish stand
+wheelbarrow: barrow, garden cart
+door: front door, wooden door, gate door
+bulldozer: dozer, caterpillar tractor
