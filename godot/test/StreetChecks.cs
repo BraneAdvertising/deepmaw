@@ -108,5 +108,16 @@ public static class StreetChecks
             bool same = true; for (int i = 0; i < f.All.Count; i++) same &= f.Alive[i] == v.Furniture.Alive[i]; int panels = 0; for (int i = f.Panels; i < f.All.Count; i++) if (!f.Alive[i]) panels++; bool air = false; for (int i = 0; i < w.Crowd.People; i++) if (w.Crowd.Sits[i]) { float d = 1e9f; for (int k = 0; k < f.Panels; k++) if (f.Alive[k] && f.All[k].What is Thing.Bench or Thing.Table) d = MathF.Min(d, MathF.Abs(f.All[k].X - w.Crowd.X[i]) + MathF.Abs(f.All[k].Z - w.Crowd.Z[i])); air |= d > 2; }
             T.Check("things of the street and fences break where a body touches them, and lie the same on a guest", hit > 12 && panels > 3 && far < 0.35f && good && same && off < 0.6f && !air, $"{hit} went, {panels} panels of fences, farthest from the body {far:F2} m, a guest has them {off:F2} off, someone sits on air: {air}");
         }
+        {   // cars: a foot presses the roof in where it stands, jaws tear a hole on their side; no whole car is touched from afar
+            var w = new World(7); Populate.Town(w); var c = w.Crowd; var m = w.Add(new Monster(Species.Deepmaw, 3, -60, 2.5f, 0)); int pressed = 0, torn = 0, early = 0; float side = 9; for (int t = 0; t < 60 * 20; t++)
+            {
+                var p = (float[])c.Press.Clone(); var h = (float[])c.Torn.Clone(); m.In.MoveZ = 1; m.In.MoveX = 0.25f * MathF.Sin(t * 0.02f); m.In.Bite = t % 50 == 0; w.Step(); w.Events.Clear(); for (int i = 0; i < c.Cars; i++)
+                {
+                    if (c.Press[i] > p[i]) { pressed++; float d = 1e9f; foreach (var l in w.Bodies.Of(m)) d = MathF.Min(d, MathF.Min(MathF.Sqrt((l.A.X - c.Cx[i]) * (l.A.X - c.Cx[i]) + (l.A.Z - c.Cz[i]) * (l.A.Z - c.Cz[i])), MathF.Sqrt((l.B.X - c.Cx[i]) * (l.B.X - c.Cx[i]) + (l.B.Z - c.Cz[i]) * (l.B.Z - c.Cz[i]))) - l.R); if (d > Crowd.Half(c.CarKind[i]) + 0.6f) early++; }
+                    if (h[i] == 0 && c.Torn[i] > 0) { torn++; float s0 = MathF.Sin(c.Cyaw[i]), c0 = MathF.Cos(c.Cyaw[i]), hx = c.Cx[i] + c.HurtX[i] * c0 + c.HurtZ[i] * s0, hz = c.Cz[i] - c.HurtX[i] * s0 + c.HurtZ[i] * c0, jx = m.X + 0.9f * m.R * MathF.Sin(m.Yaw), jz = m.Z + 0.9f * m.R * MathF.Cos(m.Yaw), was = MathF.Sqrt((c.Cx[i] - jx) * (c.Cx[i] - jx) + (c.Cz[i] - jz) * (c.Cz[i] - jz)), now = MathF.Sqrt((hx - jx) * (hx - jx) + (hz - jz) * (hz - jz)); side = MathF.Min(side, was + 0.3f - now); }
+                }
+            }
+            T.Check("cars are crushed under a foot and torn on the side of the jaws", pressed > 4 && torn > 0 && early == 0 && side > 0, $"{pressed} pressed, {torn} bitten, {early} from too far away; the hole is nearer to the jaws than the middle by at least {side - 0.3f:F2} m");
+        }
     }
 }
