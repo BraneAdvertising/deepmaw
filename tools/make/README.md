@@ -19,6 +19,9 @@ Bias to know: one kind of judge is not three kinds of people, and marks of diffe
 **A lot** (words lane): `lot.py <seed> [100] [40] > lot_N.tsv` draws words and pairs; write `answers_N.tsv` and commit both; `judge.py lot lot_N.tsv <dir> [run]`; `cd godot`, `demo/studio.tscn` with `--street=1 --list=<dir>/key/list.tsv --into=<dir>`; judges for `name_N`, `pair_N` (what is it, what is special about it) and `near_N` (how well made, from three times nearer); `judge.py lotscore answers_N.tsv <dir>`.
 **The quality mark counts only from three times nearer** (`results/3`: artists 9.0, flat on purpose 2.1; from the game's distance the two overlap, `results/2`).
 Bias of the pairs: everything is shown about equally large, so "tiny" and "giant" can only be told from the paving and the people behind.
+**From near, daily:** `judge.py near "horse,tiny red car" <dir> [run]` (library words or phrases, with the eight controls), then the studio, one judge for `near_1.txt`, `judge.py lotscore answers_3.tsv <dir>`.
+**Lot of the second kind:** `lot.py <seed> 0 40 visible` (only adjectives that can be seen, nouns weighed by how often they are said: needs the Python package wordfreq from outside, its numbers are not kept here), `judge.py lot2 lot_4.tsv <dir>`: `pair`, `size` (beside a grey figure of 1.80 m) and `stuff` (30 balls: what is it made of?).
+**Hard checks** cover the whole library now (about 7 minutes for 60 seeds). Part against part is looked at for the first 20 seeds, which hold every age and style. Parts that meet at a common holder are only a hint. `sizes.tsv`: free, fixed, alive, any.
 
 ## Words (kin.py)
 

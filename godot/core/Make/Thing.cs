@@ -25,7 +25,7 @@ public readonly record struct Joint(Hold Kind, V At, V Axis, float From, float T
 /// <summary>One part of a thing: a shape of one material, in its place, held by another part.</summary>
 public sealed class Part
 {
-    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public float Bulk; /* cubic metres of water it pushes aside, its hollows shut */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Lit; /* burns from the first moment: a flame */ public float Noise, Volt, Springs, Grips; /* 0 to 1: what it says, the current it gives, how it throws one back, how it entangles */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */ public Job Jobs; /* what it is for (Jobs.cs) */ internal bool Said; /* the recipe itself said so */ public Part Copy() => (Part)MemberwiseClone();
+    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public float Bulk; /* cubic metres of water it pushes aside, its hollows shut */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Lit; /* burns from the first moment: a flame */ public float Noise, Volt, Springs, Grips, Slips, Sharp, Dense = 1; /* 0 to 1: what it says, the current it gives, how it throws one back, how it entangles */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */ public Job Jobs; /* what it is for (Jobs.cs) */ internal bool Said; /* the recipe itself said so */ public Part Copy() => (Part)MemberwiseClone();
 }
 
 /// <summary>What a thing can be used for, beside being looked at.</summary>
@@ -36,6 +36,8 @@ public sealed class Thing
 {
     public string Name; public uint Seed; public readonly List<Part> Parts = new(); public Use Use; /// <summary>Its bones, legs and gait, if it lives (Life/Beast.cs).</summary>
     public Life.Beast Alive;
+    /// <summary>A living body: its points carry the pattern of the coat, and its pieces share their rims; both would be lost if points were taken away as from other things.</summary>
+    public bool Grown;
     /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
     public uint? Main; /// <summary>Set it down on the ground once it is made, however low or high the recipe put it.</summary>
     public bool Settle;
@@ -46,7 +48,12 @@ public sealed class Thing
     /// <summary>More than half of it (by volume) burns; it swims with its hollows shut; somebody can live on it; it leads a current from top to foot.</summary>
     public bool Burns { get; private set; } public bool Floats { get; private set; } public bool Food { get; private set; } public bool Conducts { get; private set; }
     /// <summary>All 0 to 1, and all from parts and stuffs, never from the name. Slip and Stick: what a foot meets on its surface. Bright and Loud: how far it draws somebody. Spring: how it throws back who falls on it. Current: that it gives (Conducts: that it leads). Alight: it is on fire by itself.</summary>
-    public float Slip { get; private set; } public float Stick { get; private set; } public float Bright { get; private set; } public float Loud { get; private set; } public float Spring { get; private set; } public float Current { get; private set; } public bool Alight { get; private set; }
+    public float Slip { get; private set; } public float Stick { get; private set; } public float Bright { get; private set; } public float Loud { get; private set; } public float Spring { get; private set; } public float Current { get; private set; } /// <summary>It pricks who treads on it.</summary>
+    public float Sharp { get; private set; } /// <summary>Asked for by a word: it has wings; "angry", "friendly", "sleeping" or null. What follows is the game's.</summary>
+    public float Poison { get; internal set; } /// <summary>-1 to 1, what a word asked for; 0: like others of its kind.</summary>
+    public float Danger { get; internal set; } public float Courage { get; internal set; } public float Speed { get; internal set; } public float Strength { get; internal set; }
+    /// <summary>It burns from the first moment, and nothing of that is in its mesh: whoever draws it calls Fx.Set(node, State.Burning, ...).</summary>
+    public bool Kindled { get; internal set; } public bool Flies { get; internal set; } public string Mood { get; internal set; } public bool Alight { get; private set; }
     /// <summary>The corners of a box round all of it, and the centre of its weight.</summary>
     public V Low { get; private set; } public V High { get; private set; } public V Balance { get; private set; }
     public V Size => High - Low; /// <summary>A price for whoever makes it: a little for the thing itself, more for size and for what a joint of it bears. A flower 1, a chair 3, a car about 20, a house some 100.</summary>
@@ -57,11 +64,11 @@ public sealed class Thing
     /// <summary>The picture at one of three levels. only: that part alone.</summary>
     public Mesh Draw(int level, int only = -1)
     {
-        var m = new Mesh(); var starts = new List<int>(); for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (only >= 0 && i != only || level == 2 && p.Detail) continue; if (level > 0 && Parts.Count > 12 && p.Half.Length < (level == 1 ? 0.008f : 0.03f) * Size.Length) continue; /* smaller than a point of the picture there */ int from = m.At.Count; starts.Add(m.Index.Count); m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level);
+        var m = new Mesh(); var starts = new List<int>(); int locks = 0; for (int i = 0; i < Parts.Count; i++) { var p = Parts[i]; if (only >= 0 && i != only || level == 2 && p.Detail) continue; if (Grown && level > 0 && p.Name == "lock" && locks++ % (level + 1) > 0) continue; /* of a mane every second lock, far away every third */ if (level > 0 && Parts.Count > 12 && !(Grown && level == 2) /* an animal has said itself what is small: Detail, never a leg */ && p.Half.Length < (level == 1 ? 0.008f : 0.03f) * Size.Length) continue; /* smaller than a point of the picture there */ int from = m.At.Count; starts.Add(m.Index.Count); m.Begin(p.Pose, p.Colour, p.Stuff.Look, p.Mark, i); p.Shape.Draw(m, level);
             int l = p.Half.X >= p.Half.Y && p.Half.X >= p.Half.Z ? 0 : p.Half.Y >= p.Half.Z ? 1 : 2; float shift = i * 0.377f + Seed * 0.173f, other = i * 0.219f; shift -= MathF.Floor(shift); static float Axis(V v, int k) => k == 0 ? v.X : k == 1 ? v.Y : v.Z;   // the fibre runs along the longest side
             for (int k = from; k < m.At.Count; k++) { V a = p.Pose.Own(m.At[k]), n = m.Normal[k]; n = new(MathF.Abs(V.Dot(n, p.Pose.Right)), MathF.Abs(V.Dot(n, p.Pose.Up)), MathF.Abs(V.Dot(n, p.Pose.Ahead))); int x = (l + 1) % 3, y = (l + 2) % 3; bool end = Axis(n, l) > Axis(n, x) && Axis(n, l) > Axis(n, y); m.Grain.Add(end ? (Axis(a, x) * 0.15f + shift, Axis(a, y) + other) : (Axis(a, l) + shift, (Axis(n, x) > Axis(n, y) ? Axis(a, y) : Axis(a, x)) + other)); }
         }
-        int most = level == 0 ? 6000 : level == 1 ? 1600 : 800, all = m.Triangles; if (all <= most) return m; float share = most / (float)all, off = Size.Length * (level == 0 ? 0.004f : level == 1 ? 0.012f : 0.04f);   // whoever made too much: the heavy parts give up what one does not see
+        int most = Grown ? level == 1 ? 3200 : 1200 : level == 0 ? 6000 : level == 1 ? 1600 : 800, all = m.Triangles; if (all <= most || Grown && level == 0) return m; int small = 0; if (Grown) for (int k = 0; k < starts.Count; k++) { int n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - starts[k]; if (n < 3 * 60) small += n / 3; } /* they stay as they are: the others give for them */ float share = MathF.Max(0.1f, (most - small) / (float)Math.Max(1, all - small)), off = Size.Length * (level == 0 ? 0.004f : level == 1 ? 0.012f : 0.04f);   // whoever made too much: the heavy parts give up what one does not see
         for (int k = starts.Count - 1; k >= 0; k--) { int first = starts[k], n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - first; if (n < 3 * 60) continue; var tail = m.Index.GetRange(first + n, m.Index.Count - first - n); m.Index.RemoveRange(first + n, tail.Count); Lighter.Reduce(m, first, Math.Max(40, (int)(n / 3 * share)), off); m.Index.AddRange(tail); }
         return m.Swept();
     }
@@ -86,15 +93,17 @@ public sealed class Thing
     /// <summary>Some of its parts as a thing of their own, in the same place: what is left after a blow (Break).</summary>
     public Thing Take(List<int> parts)
     {
-        var t = new Thing { Name = Name, Seed = Seed, Use = Use & (Use.Eat | Use.Climb) }; foreach (int i in parts) { var p = Parts[i]; int up = p.Parent < 0 ? -1 : parts.IndexOf(p.Parent); var q = p.Copy(); q.Parent = up < 0 && t.Parts.Count > 0 ? 0 : up; t.Parts.Add(q); } t.Finish(); return t;
+        var t = new Thing { Name = Name, Seed = Seed, Filling = Filling, Use = Use & (Use.Eat | Use.Climb) }; foreach (int i in parts) { var p = Parts[i]; int up = p.Parent < 0 ? -1 : parts.IndexOf(p.Parent); var q = p.Copy(); q.Parent = up < 0 && t.Parts.Count > 0 ? 0 : up; t.Parts.Add(q); } t.Finish(); return t;
     }
 
+    /// <summary>What share of the drawn weight is there (Filling.cs).</summary>
+    internal float Filling = 1;
     internal void Finish()
     {
         double slip = 0, stick = 0, shine = 0, w = 0, hard = 0, area = 0, all = 0, burns = 0, bulk = 0, food = 0; V sum = V.Zero, lo = new(1e9f, 1e9f, 1e9f), hi = -lo; bool leads = false; float ground = 1e9f; foreach (var p in Parts)
         {
             var m = new Mesh(); m.Begin(Pose.Origin, 0, 0, 0, 0); p.Shape.Draw(m, p.Shape is Blob ? 1 : 0); /* soft bodies are dear to draw, and as heavy with fewer triangles */ var (v, s) = m.Measure(); v = MathF.Max(0, v); float skin = MathF.Abs(p.Shape.Wall); if (p.Shape is Shell or Leaves) { s *= 0.5f; v = s * skin; } float stuff = skin > 0 ? MathF.Min(p.Shape is Shell or Leaves ? 1e9f : v, s * skin) : v;
-            p.Weight = stuff * p.Stuff.Density; if (skin == 0 && p.Stuff.Name is "cloth" or "wool" or "leather" && !Life.Animals.Knows(Name) && p.Shape is not (Shell or Leaves) && MathF.Min(p.Half.X, MathF.Min(p.Half.Y, p.Half.Z)) > 0.02f) p.Weight = MathF.Min(p.Weight, v * 45 + s * 0.0015f * p.Stuff.Density); /* a cushion: a cover and mostly air */ w += p.Weight; area += s; hard += s * p.Stuff.Hard; slip += s * Stuffs.Slip(p.Stuff); stick += s * MathF.Max(p.Grips, Stuffs.Stick(p.Stuff)); shine += s * MathF.Max(p.Lit ? 4 : p.Glow, p.Stuff.Name == "light" ? 0.15f : 0); Loud = MathF.Max(Loud, p.Noise * Math.Clamp(0.55f + 0.45f * MathF.Log2(1 + p.Half.Length / 0.12f) / 1.6f, 0.2f, 1)); Current = MathF.Max(Current, p.Volt); Spring = MathF.Max(Spring, p.Springs); Alight |= p.Lit; all += stuff; p.Bulk = MathF.Max(v, stuff); bulk += p.Bulk; if (p.Stuff.Burns) burns += stuff; if (p.Stuff.Food) food += p.Weight; (p.Half, p.Middle) = p.Shape.Bounds;
+            p.Weight = stuff * p.Stuff.Density * Filling; if (skin == 0 && p.Stuff.Name is "cloth" or "wool" or "leather" && !Life.Animals.Knows(Name) && p.Shape is not (Shell or Leaves) && MathF.Min(p.Half.X, MathF.Min(p.Half.Y, p.Half.Z)) > 0.02f) p.Weight = MathF.Min(p.Weight, v * 45 + s * 0.0015f * p.Stuff.Density); /* a cushion: a cover and mostly air */ p.Weight *= p.Dense; w += p.Weight; area += s; hard += s * p.Stuff.Hard; slip += s * MathF.Max(p.Slips, Stuffs.Slip(p.Stuff)); Sharp = MathF.Max(Sharp, p.Sharp); stick += s * MathF.Max(p.Grips, Stuffs.Stick(p.Stuff)); shine += s * MathF.Max(p.Lit ? 4 : p.Glow, p.Stuff.Name == "light" ? 0.15f : 0); Loud = MathF.Max(Loud, p.Noise * Math.Clamp(0.55f + 0.45f * MathF.Log2(1 + p.Half.Length / 0.12f) / 1.6f, 0.2f, 1)); Current = MathF.Max(Current, p.Volt); Spring = MathF.Max(Spring, p.Springs); Alight |= p.Lit; all += stuff; p.Bulk = MathF.Max(v, stuff); bulk += p.Bulk; if (p.Stuff.Burns) burns += stuff; if (p.Stuff.Food) food += p.Weight; (p.Half, p.Middle) = p.Shape.Bounds;
             var pose = p.Pose; if (Settle) foreach (var q in m.At) ground = MathF.Min(ground, pose.At.Y + pose.Right.Y * q.X + pose.Up.Y * q.Y + pose.Ahead.Y * q.Z); sum += pose.Place(p.Middle) * p.Weight; for (int k = 0; k < 8; k++) { V c = pose.Place(p.Middle + new V((k & 1) != 0 ? p.Half.X : -p.Half.X, (k & 2) != 0 ? p.Half.Y : -p.Half.Y, (k & 4) != 0 ? p.Half.Z : -p.Half.Z)); lo = V.Least(lo, c); hi = V.Most(hi, c); }
             if (p.Stuff.Conducts && p.Half.Length > 0.3f) leads = true;
         }
@@ -160,5 +169,5 @@ public static class Recipes
     public static void Add(string name, Action<Bench> recipe) => all[name] = recipe;
     public static bool Knows(string name) => all.ContainsKey(name);
     public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f, Wish wish = null) { var t = Bare(name, seed, age, style, wish); if (wish != null && t.Alive == null) t.Settle = true; /* asked for by a word: it stands on the ground */ t.Finish(); return t; }
-    internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style) { Wish = wish }; all[name](b); wish?.Grant(b); if (wish != null) b.Thing.Alive?.Stretch((wish.Stretch ?? new V(1, 1, 1)) * wish.Size); return b.Thing; }
+    internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style) { Wish = wish }; all[name](b); if (wish?.Stuff == null) b.Thing.Filling = Fillings.Of(name); wish?.Grant(b); if (wish != null) b.Thing.Alive?.Stretch((wish.Stretch ?? new V(1, 1, 1)) * wish.Size); return b.Thing; }
 }

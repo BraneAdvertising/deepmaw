@@ -22,7 +22,7 @@ public partial class Fx
     /// <summary>One thing with something the matter.</summary>
     public sealed class Ailing
     {
-        internal Node3D Node; internal Func<Transform3D> Place; internal Func<int, Vector3> Live; internal Making.Thing Thing; internal readonly List<GeometryInstance3D> Skins = new(); internal ShaderMaterial Coat; internal Spot[] Spots = Array.Empty<Spot>(); internal Lazy<Spot[]> Finds; internal readonly bool[] Waits = new bool[States]; internal bool Gone; internal Vector3 Heart; /* of its fire, own numbers */ internal float Blaze; internal Decal Shine; internal Vector3 Low, High; internal float Size;
+        internal Node3D Node; internal Func<Transform3D> Place; internal Func<int, Vector3> Live; internal Making.Thing Thing; internal readonly List<GeometryInstance3D> Skins = new(); internal ShaderMaterial Coat; internal Spot[] Spots = Array.Empty<Spot>(); internal Lazy<Spot[]> Finds; internal readonly bool[] Waits = new bool[States]; internal bool Gone, Moves; /* in pieces: its coat is one that goes with them */ internal Vector3 Heart; /* of its fire, own numbers */ internal float Blaze, Share = 1; /* of the thing that is left in this node */ internal Decal Shine; internal Vector3 Low, High; internal float Size;
         internal readonly float[] Much = new float[States], Aim = new float[States], Age = new float[States]; internal readonly Spread[] Way = new Spread[States]; internal float Flames, Smokes, Drops, Bolts, Mist; internal readonly List<(int Spot, float When, float Long)> Ice = new();
         /// <summary>0 to 1: how much of a state it has now.</summary>
         public float Of(State s) => Much[(int)s];
@@ -31,14 +31,15 @@ public partial class Fx
         /// <summary>The way of a state over the parts, for rules that ask the same; null without a Thing, and for the few pictures in which it is worked out.</summary>
         public Spread Over(State s) => Way[(int)s];
     }
-    readonly List<Ailing> ailing = new(); readonly Stack<ShaderMaterial> coats = new(); MultiMeshInstance3D icicles; const int Icicles = 192; readonly float[] iceBuf = new float[Icicles * 12]; int stateWarm;
-    readonly (Decal D, float Age, float Life, float Much)[] patches = new (Decal, float, float, float)[10]; int nextPatch; Texture2D goo, gooOrm, gooNrm, film, filmOrm, filmNrm;
+    readonly List<Ailing> ailing = new(); readonly Stack<ShaderMaterial> coats = new(), movers = new(); const int MostMovers = 6; MultiMeshInstance3D icicles; const int Icicles = 192; readonly float[] iceBuf = new float[Icicles * 12]; int stateWarm;
+    readonly (Decal D, float Age, float Life, float Much)[] patches = new (Decal, float, float, float)[10]; int nextPatch; /// <summary>Things will be made by word here: their surfaces are rehearsed while the game loads as well. Set it before the first picture.</summary>
+    public bool ByWord; Texture2D goo, gooOrm, gooNrm, film, filmOrm, filmNrm;
     /// <summary>For pictures and tests: things in a state now.</summary>
     public int StatesNow => ailing.Count;
 
     void MakeStates()
     {
-        var sh = GD.Load<Shader>("res://shaders/fx/states.gdshader"); for (int i = 0; i < MostStates; i++) coats.Push(new ShaderMaterial { Shader = sh, RenderPriority = 1 });
+        var sh = GD.Load<Shader>("res://shaders/fx/states.gdshader"); for (int i = 0; i < MostStates; i++) coats.Push(new ShaderMaterial { Shader = sh, RenderPriority = 1 }); { var moved = new Shader { Code = Moved.Twin(sh).Code.Replace("part = min(int(CUSTOM2.r", "part = min(int(CUSTOM2.g") }; for (int i = 0; i < MostMovers; i++) movers.Push(new ShaderMaterial { Shader = moved, RenderPriority = 1 }); }
         var cone = new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0, Height = 1, RadialSegments = 6, Rings = 1, CapBottom = false }; var arr = cone.GetMeshArrays(); var v = (Vector3[])arr[(int)Mesh.ArrayType.Vertex]; for (int i = 0; i < v.Length; i++) v[i].Y -= 0.5f; arr[(int)Mesh.ArrayType.Vertex] = v; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); m.SurfaceSetMaterial(0, new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/ice.gdshader") });
         AddChild(icicles = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = m, InstanceCount = Icicles, VisibleInstanceCount = 1 }, CustomAabb = Herd.Wide, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         MakeShine(); MakeParts(); MakePatches(); for (int i = 0; i < patches.Length; i++) { bool s = i % 2 == 0; var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = s ? goo : film, TextureOrm = s ? gooOrm : filmOrm, TextureNormal = s ? gooNrm : filmNrm, Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.4f }; AddChild(d); patches[i].D = d; }
@@ -97,7 +98,15 @@ public partial class Fx
         var b = new Ailing { Node = node, Thing = thing, Place = place ?? (() => node.GlobalTransform), Live = live, Coat = coats.Pop() }; Skins(node, b.Skins); if (thing != null) { b.Low = Of(thing.Low); b.High = Of(thing.High); } else { var box = new Aabb(); bool any = false; foreach (var g in b.Skins) { var q = node.GlobalTransform.AffineInverse() * g.GlobalTransform * g.GetAabb(); box = any ? box.Merge(q) : q; any = true; } b.Low = box.Position; b.High = box.End; }
         b.Size = MathF.Max(0.05f, (b.High - b.Low).Length()); b.Finds = new(() => thing != null ? Surface(thing) : Round(b)); foreach (var g in b.Skins) g.MaterialOverlay = b.Coat; var c = b.Coat; c.SetShaderParameter(Names.Of("box_low"), new Vector4(b.Low.X, b.Low.Y, b.Low.Z, 1 / b.Size)); c.SetShaderParameter(Names.Of("box_high"), new Vector4(b.High.X, b.High.Y, b.High.Z, Calm < 1 ? 0 : 1)); c.SetShaderParameter(Names.Of("much"), Vector4.Zero); c.SetShaderParameter(Names.Of("heat"), Vector4.Zero); ailing.Add(b); return b;
     }
-    void Drop(int i) { var b = ailing[i]; ailing.RemoveAt(i); b.Gone = true; Dark_(b); foreach (var g in b.Skins) if (GodotObject.IsInstanceValid(g) && g.MaterialOverlay == b.Coat) g.MaterialOverlay = null; coats.Push(b.Coat); }
+    void Drop(int i) { var b = ailing[i]; ailing.RemoveAt(i); b.Gone = true; Dark_(b); foreach (var g in b.Skins) if (GodotObject.IsInstanceValid(g) && g.MaterialOverlay == b.Coat) g.MaterialOverlay = null; (b.Moves ? movers : coats).Push(b.Coat); }
+    static readonly string[] Worn = { "fire_in", "fire_how", "other_in", "other_how", "red", "heat_at", "ice_at", "box_low", "box_high", "blaze", "much", "since", "heat" };
+    /// <summary>What was the matter with a thing goes over to its pieces: the fire burns on where it was, what is black stays black. go: where a place of a piece is now, in the world.</summary>
+    void Inherit(Ailing a, MeshInstance3D node, Moved.One parts, Broken how, Func<int, Vector3, Vector3> go)
+    {
+        if (movers.Count == 0 || a.Spots.Length == 0) return; var b = new Ailing { Node = node, Thing = a.Thing, Place = () => node.GlobalTransform, Coat = movers.Pop(), Moves = true, Low = a.Low, High = a.High, Size = a.Size, Finds = a.Finds, Heart = a.Heart, Blaze = a.Blaze }; var of = new List<int>(); var spots = new List<Spot>();
+        foreach (var s in a.Spots) { int best = -1; float near = 1e9f; for (int k = 0; k < how.Pieces.Count && k < Moved.Most; k++) { var p = how.Pieces[k]; if (Array.IndexOf(p.Parts, s.Part) < 0) continue; var d = (s.At - Of(p.Middle)).Abs() - Of(p.Half); float out_ = d.Max(Vector3.Zero).LengthSquared(); if (out_ < near) { near = out_; best = k; } } if (best < 0) continue; of.Add(best); spots.Add(s); }
+        b.Spots = spots.ToArray(); b.Live = i => go(of[i], b.Spots[i].At); for (int k = 0; k < States; k++) { b.Much[k] = a.Much[k]; b.Aim[k] = a.Waits[k] ? 0 : a.Aim[k]; b.Age[k] = a.Age[k]; b.Way[k] = a.Way[k]; } foreach (string n in Worn) if (a.Coat.GetShaderParameter(n) is { VariantType: not Variant.Type.Nil } v) b.Coat.SetShaderParameter(n, v); parts.Coat = b.Coat; node.MaterialOverlay = b.Coat; b.Skins.Add(node); ailing.Add(b);
+    }
     static Vector3 Of(V v) => new(v.X, v.Y, v.Z); static V To(Vector3 v) => new(v.X, v.Y, v.Z);
     /// <summary>Places on the surface, more where there is more of it, the same for the same thing.</summary>
     static Spot[] Surface(Making.Thing t)
@@ -138,7 +147,7 @@ public partial class Fx
         for (var q = half; q != null || plans.TryDequeue(out q); q = null)
         {
             var b = q.B; bool second = q == half; half = null; if (b.Gone) continue; if (!second && q.Come != null) { b.Coat.SetShaderParameter(Names.Of(q.State == State.Burning ? "fire_in" : "other_in"), q.Come); half = q; return; }   // the long lists one after the other
-            int k = (int)q.State; b.Waits[k] = false; b.Age[k] = q.Since; b.Way[k] = q.Way; var c = b.Coat; if (b.Spots.Length == 0) b.Spots = b.Finds.Value; switch (q.State)
+            int k = (int)q.State; b.Waits[k] = false; b.Age[k] = q.Since; b.Way[k] = q.Way; var c = b.Coat; if (b.Spots.Length == 0) { b.Spots = b.Finds.Value; if (b.Thing != null) b.Share = Math.Clamp(b.Spots.Length / (float)Math.Clamp(60 + 2 * b.Thing.Parts.Count, 60, 160), 0.08f, 1); } switch (q.State)
             {
                 case State.Burning: c.SetShaderParameter(Names.Of("fire_how"), q.How); for (int i = 0; i < b.Spots.Length; i++) (b.Spots[i].Fire, b.Spots[i].Lasts, b.Spots[i].Flame, b.Spots[i].Smoke) = q.Spots[i]; break;
                 case State.Charged: c.SetShaderParameter(Names.Of("other_how"), q.One); for (int i = 0; i < b.Spots.Length; i++) b.Spots[i].Current = q.Spots[i].Fire; break;
@@ -154,6 +163,8 @@ public partial class Fx
         stateWarm++; if (stateWarm == 1)
         {
             Street.Fill(); var t = Recipes.Make("cone", 1); AddChild(trial = new MeshInstance3D { Mesh = Shown.Build(Shown.Work(t, 0)[1], Shown.Skin), Scale = Vector3.One * 0.001f, Position = lens + gaze * 3 }); foreach (var s in Enum.GetValues<State>()) Set(trial, s, 1, null, t); Leap(trial.Position, trial.Position + new Vector3(0.012f, 0, 0), 0); Splinters(t, trial.GlobalTransform, trial.Position, 0); foreach (bool made in new[] { true, false }) { var n = new MeshInstance3D { Mesh = trial.Mesh, Scale = trial.Scale, Position = trial.Position }; trial.AddChild(n); n.TopLevel = true; n.GlobalTransform = trial.GlobalTransform; if (made) Build(n, t, 0.2f); else Break(n, t, n.GlobalPosition, 0.1f); }
+            { var n = new MeshInstance3D { Mesh = trial.Mesh, MaterialOverlay = movers.Peek() }; trial.AddChild(n); }
+            if (ByWord) { var jar = Words.Understand("jar").Make(1); trial.AddChild(new MeshInstance3D { Mesh = MakeView.Of(jar, 0), Scale = Vector3.One * 0.1f, MaterialOverlay = coats.Peek() }); var n = new MeshInstance3D { Mesh = MakeView.Of(jar, 0) }; trial.AddChild(n); n.TopLevel = true; n.GlobalTransform = trial.GlobalTransform; Build(n, jar, 0.2f); }
             trialCoat = coats.Pop(); foreach (var v in KaijuView.Live) Coat(v);
         }
         else if (stateWarm == 5) { Clear(trial); trial.QueueFree(); trial = null; foreach (var v in KaijuView.Live) Bare(v); coats.Push(trialCoat); }
@@ -165,7 +176,7 @@ public partial class Fx
 
     void Dwell(float dt)
     {
-        int ice = 0; HandOver(); if (stateWarm < 5) { Rehearse(); if (stateWarm == 1) { iceBuf[0] = iceBuf[5] = iceBuf[10] = 1e-4f; var p = lens + gaze * 3; iceBuf[3] = p.X; iceBuf[7] = p.Y; iceBuf[11] = p.Z; Patch(p, 0.01f, true, 1, 0.1f); Patch(p, 0.01f, false, 1, 0.1f); RenderingServer.MultimeshSetBuffer(icicles.Multimesh.GetRid(), iceBuf); } if (stateWarm == 5) Sweep(); if (stateWarm == 5) icicles.Multimesh.VisibleInstanceCount = 0; }
+        int ice = 0; HandOver(); if (stateWarm < 5) { Rehearse(); if (stateWarm == 1) { iceBuf[0] = iceBuf[5] = iceBuf[10] = 1e-4f; var p = lens + gaze * 3; iceBuf[3] = p.X; iceBuf[7] = p.Y; iceBuf[11] = p.Z; Patch(p, 0.01f, true, 1, 0.1f); Patch(p, 0.01f, false, 1, 0.1f); RenderingServer.MultimeshSetBuffer(icicles.Multimesh.GetRid(), iceBuf); } if (stateWarm == 5) { Sweep(); Sparks.Empty(); Chunks.Empty(); } if (stateWarm == 5) icicles.Multimesh.VisibleInstanceCount = 0; }
         for (int i = 0; i < patches.Length; i++) { ref var q = ref patches[i]; if (!q.D.Visible) continue; q.Age += dt; if (q.Age > q.Life) { q.D.Visible = false; continue; } q.D.AlbedoMix = q.Much * MathF.Min(1, q.Age / 0.6f) * Num.Clamp01((q.Life - q.Age) / 3); q.D.Modulate = new Color(1, 1, 1, q.D.AlbedoMix); }
         int fires = 0; for (int i = ailing.Count - 1; i >= 0; i--)
         {
@@ -183,7 +194,7 @@ public partial class Fx
         Vector3 At(int i) => b.Live != null ? b.Live(i) : place * b.Spots[i].At; int Any() => Math.Min(b.Spots.Length - 1, (int)(U() * b.Spots.Length)); float A(State s) => b.Age[(int)s]; float M(State s) => b.Much[(int)s]; float unit = MathF.Pow(size, 0.72f), slow = Math.Clamp(MathF.Sqrt(unit), 0.35f, 3);
         if (b.Aim[0] > 0)
         {
-            float t = A(State.Burning); for (b.Flames += dt * see * Math.Clamp(8f / Math.Max(1, afire), 0.3f, 1) /* many fires share what one picture may hold */ * Math.Clamp(34 + 9 * size, 34, 70) * (0.4f + 0.6f * M(State.Burning)); b.Flames >= 1; b.Flames--)
+            float t = A(State.Burning); for (b.Flames += dt * see * Math.Clamp(8f / Math.Max(1, afire), 0.3f, 1) /* many fires share what one picture may hold */ * Math.Clamp(34 + 9 * size, 34, 70) * b.Share * (0.4f + 0.6f * M(State.Burning)); b.Flames >= 1; b.Flames--)
             {
                 int i = Any(); for (int k = 0; k < 4 && Burning(b.Spots[i], t) < 0.2f; k++) i = Any(); /* a small fire still burns well */ ref var s = ref b.Spots[i]; float f = Burning(s, t) * s.Flame; if (f < 0.12f) continue; var p = At(i); float h = 0.17f * unit * R(0.7f, 1.35f) * f * (0.6f + 0.4f * M(State.Burning)); Puffs.Add(new Puff { X = p.X, Y = p.Y + 0.75f * h, Z = p.Z, Vy = 0.35f * h, Life = R(0.7f, 1.3f) * MathF.Max(0.6f, slow), S0 = 0.42f * h, S1 = 0.58f * h, Tall = 2, Turn = N() * 0.14f, A = 0.1f, R = 0.05f, G = 0.045f, B = 0.04f, Heat = 0.75f, Pic = U() < 0.6f ? Pic.Flame : Pic.Lick, FadeIn = 0.16f, FadeOut = 0.45f, Start = U() * 64, Rate = 30 / MathF.Max(0.6f, slow), Soft = 0.3f * h });
                 if (U() < 0.16f) Sparks.Add(p + Vector3.Up * h, new Vector3(0.4f + 0.6f * N(), R(1, 2.6f), 0.6f * N()) * slow, R(0.6f, 1.8f), 0.006f * MathF.Sqrt(unit) + 0.002f, Ember, 5, -0.8f, 0.8f, -1e9f, 0.03f);

@@ -29,6 +29,10 @@ public sealed class Suburb
             if (!petrol && e.Length > 60 && g.Chance(0.5f)) petrol = House("petrol", e, 24, g.Chance(0.5f) ? 1 : -1, 26); if (!tower && e.Length > 90) tower = House("watertower", e, e.Length - 8, 1, 6);
             foreach (int side in new[] { -1, 1 }) for (float s = 13; s < e.Length;) { string n = Homes[g.Int(Homes.Length)]; var k = Kind.Of(Kind.Shape(n)); s += k.LotW / 2; if (!g.Chance(0.97f - 0.35f * s / e.Length) || !House(n, e, s, side, 0)) { s += 5 - k.LotW / 2; continue; } s += k.LotW / 2 + 1.2f; }
         }
+        // some plots are refused because their street climbs; a second walk fills what the dice left free elsewhere, so a town keeps its hundred homes
+        foreach (var e in ends) if (e.Length >= 34) foreach (int side in new[] { -1, 1 }) for (float s = 13; s < e.Length && Lots.Count < 135; s += 3) { string n = Homes[g.Int(Homes.Length)]; float half = Kind.Of(Kind.Shape(n)).LotW / 2; if (House(n, e, s + half, side, 0)) s += 2 * half - 1.8f; }
+        // every plot was levelled for itself; the streets between them took what was left, up to a slope of 68 degrees. Now they are graded, with eleven metres to either side
+        float m = 1.3f * isle.Cell; isle.Grade((x, z) => RoadAt(x, z) < 11 && !town.Paved(x, z) && isle.Inland(x, z) > 40 && !levels.Exists(q => x > q.x0 - m && x < q.x1 + m && z > q.z0 - m && z < q.z1 + m), 60);
     }
     static readonly string[] Homes = { "cottage", "bungalow", "villa", "double", "steep", "cottage", "bungalow" };
 
@@ -126,10 +130,10 @@ public sealed class Suburb
     }
     readonly List<(float x0, float z0, float x1, float z1, float y)> levels = new();
     /// <summary>Levels a lot. Who stands beside it already shares its level, as rows of houses do; false when that is too far up or down: there stays a gap.</summary>
-    bool Flat(float x, float z, float w, float d, float run)
+    bool Flat(float x, float z, float w, float d, float run, float want = float.NaN)
     {
-        float y = 0; for (int k = -1; k <= 1; k++) for (int i = -1; i <= 1; i++) y += isle.HeightAt(x + i * w * 0.4f, z + k * d * 0.4f); y /= 9; bool set = false;
-        foreach (var q in levels) if (x - w / 2 - 9 < q.x1 && x + w / 2 + 9 > q.x0 && z - d / 2 - 9 < q.z1 && z + d / 2 + 9 > q.z0) { if (MathF.Abs(y - q.y) > (set ? 0.5f : 1.9f)) return false; if (!set) { y = q.y; set = true; } }
+        float y = 0; for (int k = -1; k <= 1; k++) for (int i = -1; i <= 1; i++) y += isle.HeightAt(x + i * w * 0.4f, z + k * d * 0.4f); y /= 9; if (!float.IsNaN(want)) y = want; bool set = false;
+        foreach (var q in levels) if (x - w / 2 - 9 < q.x1 && x + w / 2 + 9 > q.x0 && z - d / 2 - 9 < q.z1 && z + d / 2 + 9 > q.z0) { if (MathF.Abs(y - q.y) > (set ? 0.5f : float.IsNaN(want) ? 1.9f : 2.7f)) return false; if (!set) { y = q.y; set = true; } }
         levels.Add((x - w / 2, z - d / 2, x + w / 2, z + d / 2, y)); isle.Level(x, z, w, d, y, run, (a, b) => town.Paved(a, b) || levels.Exists(q => q.y != y && a > q.x0 - 4 && a < q.x1 + 4 && b > q.z0 - 4 && b < q.z1 + 4)); return true;
     }
     int Put(string name, float x, float z, int turn, float y = float.NaN)
@@ -141,7 +145,8 @@ public sealed class Suburb
     bool House(string name, in End e, float s, int side, float yard)
     {
         var k = Kind.Of(Kind.Shape(name)); float w = yard > 0 ? k.W + 8 : k.LotW, d = yard > 0 ? k.D + yard : k.LotD, front = yard > 0 ? yard - 2 : 8, road = Street + 1.1f, off = road + d / 2, back = road + front + k.D / 2; bool x = e.Dx != 0; float bx = e.X + e.Dx * s, bz = e.Z + e.Dz * s;
-        float lx = x ? bx : bx + side * off, lz = x ? bz + side * off : bz, lw = x ? w : d, ld = x ? d : w; if (!Free(lx, lz, lw - 0.6f, ld - 0.6f, 6.5f) || !Flat(lx, lz, lw, ld, 11)) return false; int turn = x ? side > 0 ? 2 : 0 : side > 0 ? 3 : 1;
+        float lx = x ? bx : bx + side * off, lz = x ? bz + side * off : bz, lw = x ? w : d, ld = x ? d : w; float mine = isle.Before(bx, bz); for (int q = -1; q <= 1; q++) if (MathF.Abs(isle.HeightAt(bx + e.Dx * q * (w / 2 + 3), bz + e.Dz * q * (w / 2 + 3)) - mine) > 2.3f) return false;   /* the street before it lies at another height already */
+        if (!Free(lx, lz, lw - 0.6f, ld - 0.6f, 6.5f) || !Flat(lx, lz, lw, ld, 11, mine /* it meets the street: what the land is higher or lower becomes a bank behind the garden, not a step in the road */)) return false; int turn = x ? side > 0 ? 2 : 0 : side > 0 ? 3 : 1;
         int n = Put(name, x ? bx : bx + side * back, x ? bz + side * back : bz, turn); taken.Add((lx - lw / 2, lz - ld / 2, lx + lw / 2, lz + ld / 2)); Yards.Add((lx, lz, lw, ld)); if (yard == 0) Lots.Add(new(lx, lz, lw, ld, n, turn));
         var (dx, dz) = Turn(turn, yard > 0 ? 0 : w / 2 - 3, yard > 10 ? k.D / 2 + 8 : k.D / 2 + 1); var b = town.Buildings[n]; float ex = b.X + dx, ez = b.Z + dz, tx = x ? ex : bx, tz = x ? bz : ez; Draw(ex, ez, tx, tz, yard > 10 ? 7 : Drive); return true;
     }

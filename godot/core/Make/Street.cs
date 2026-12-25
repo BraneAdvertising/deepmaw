@@ -86,6 +86,11 @@ public static class Street
         });
 
         // ---- water, mail, power
+        Add("drinking fountain", b =>
+        {   // one stone: the foot runs into the bowl, the basin is cut out of it
+            string stuff = b.Dice.Pick("stone", "concrete", "marble"); float h = 0.82f + 0.06f * b.Style, w = 0.27f; var c = new Carved(36).Add(Carved.Kind.Box, P(0.2f, 0.05f, 0.2f), Pose.To(P(0, 0.05f, 0)), 0.012f).Melt(Carved.Kind.Post, P(0.095f, h / 2 - 0.05f, 0), Pose.To(P(0, h / 2, 0)), 0.09f).Melt(b.Style < 0.5f ? Carved.Kind.Box : Carved.Kind.Post, P(w, 0.075f, w), Pose.To(P(0, h, 0)), 0.12f, 0.015f).Cut(Carved.Kind.Ball, P(w * 0.82f, 0.1f, w * 0.82f), Pose.To(P(0, h + 0.085f, 0)));
+            var body = b.Put("body", stuff, c, Pose.Origin); Bench.Does(body, Job.Carries | Job.Stands | Job.Holds); b.Turn("water", "water", P(0, h + 0.035f, 0), new[] { (0f, 0f), (0.19f, 0.001f), (0f, 0.002f) }, 20); b.Pipe("spout", "brass", Making.Pipe.Curve(4, P(0, h + 0.05f, -w * 0.7f), P(0, h + 0.16f, -w * 0.72f), P(0, h + 0.19f, -w * 0.45f), P(0, h + 0.15f, -w * 0.3f)), 0.012f); var knob = b.Turn("knob", "brass", P(0.07f, h + 0.07f, -w * 0.78f), new[] { (0.012f, 0f), (0.012f, 0.03f), (0.026f, 0.034f), (0.026f, 0.05f), (0f, 0.054f) }, 12); b.Thing.Use = Use.Holds;
+        });
         Add("hydrant", b =>
         {
             uint c = b.Dice.Pick(Red, Red, Yellow, 0x2a5f9eu), cap = b.Dice.Pick(0xd9d6ccu, 0x9aa0a4u, Yellow); float h = b.Dice.Range(0.7f, 0.82f), r = 0.095f; var body = b.Turn("body", "iron", P(0, 0, 0), new[] { (0.165f, 0f), (0.165f, 0.03f), (0.115f, 0.035f), (r, 0.06f), (r, 0.12f), (0.125f, 0.125f), (0.125f, 0.15f), (r, 0.155f), (r * 0.94f, h * 0.68f), (0.135f, h * 0.69f), (0.135f, h * 0.73f), (0.118f, h * 0.74f), (0.112f, h * 0.84f), (0.08f, h * 0.93f), (0.035f, h * 0.965f), (0.03f, h * 0.97f), (0.03f, h), (0f, h) }, 22, c, wall: 0.014f);
