@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Deepmaw.Core.Modes;
 using Godot;
@@ -8,7 +9,7 @@ namespace Deepmaw;
 /// <summary>Draws what the person of the maker's mode has made (core/Modes/Maker): the mesh of the recipe where the rules say the thing is; fire, current, slippery and sticky ground by the states of Fx (game/Fx/FxStates.cs).</summary>
 public partial class MakerView : Node3D
 {
-    sealed class One { public MeshInstance3D Mesh; public float Born, Shocks; public bool Lit, Wet; }
+    sealed class One { public MeshInstance3D Mesh; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public float Born, Shocks; public bool Lit, Wet; }
     public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new();
     public override void _Ready() { MakeView.Skin(); MakeView.Clear(); }
     static Transform3D At(Body b, float t)
@@ -20,12 +21,12 @@ public partial class MakerView : Node3D
     {
         foreach (var m in Maker.All)
         {
-            var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D { Mesh = MakeView.Of(b.Thing, 0, m.Age) }, Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (!b.Piece) Fx.Build(o.Mesh, b.Thing); }
-            o.Born += dt; var at = At(b, blend); o.Mesh.Transform = at; if (o.Born < 0.5f) continue;
+            var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D(), Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; if (b.Piece || (o.Walks = Walker.Of(o.Mesh, b.Thing, m.Age)) == null) o.Mesh.Mesh = MakeView.Of(b.Thing, 0, m.Age); AddChild(o.Mesh); if (!b.Piece) Fx.Build(o.Mesh, b.Thing); }
+            o.Born += dt; var at = At(b, blend); if (o.Walks == null) o.Mesh.Transform = at; else o.Walks.Show(at, dt, o.Born >= 0.5f && b.Turn.Up.Y > 0.9f && MathF.Abs(b.Speed.Y) < 2); if (o.Born < 0.5f) continue;
             bool lit = m.Burn > 0 && m.Sense.Fire > 0; if (lit != o.Lit) { o.Lit = lit; Fx.Set(o.Mesh, State.Burning, lit ? Mathf.Max(0.4f, m.Sense.Fire) : 0, To(b.Centre), b.Thing); }
             if (m.Shocks > 0 && !o.Wet) { o.Wet = true; Fx.Set(o.Mesh, State.Charged, 0.6f, null, b.Thing); } if (m.Shocks < o.Shocks) { o.Shocks = m.Shocks; var a = Maker.Moods[0].Hunter.M; Fx.Leap(To(b.Centre), new Vector3(a.X, a.Y + 0.6f * a.R, a.Z), 1); if (m.Shocks <= 0) Fx.Set(o.Mesh, State.Charged, 0); }
             if (b.Rests && !o.Wet && (m.Sense.Slip > 0 || m.Sense.Stick > 0) && b.Reach > 0.8f) { o.Wet = true; Fx.Patch(To(b.Centre), b.Reach * 0.95f, m.Sense.Stick > 0, 1, 120); }
         }
-        gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { var o = shown[m]; if (m.Broken) Fx.Splinters(m.Body.Thing, o.Mesh.Transform, To(m.Body.Centre), 0.8f); Fx.Clear(o.Mesh); o.Mesh.QueueFree(); shown.Remove(m); }
+        gone.Clear(); foreach (var m in shown.Keys) if (m.Body.Gone || !Maker.All.Contains(m)) gone.Add(m); foreach (var m in gone) { var o = shown[m]; if (m.Broken) Fx.Splinters(m.Body.Thing, o.Mesh.Transform, To(m.Body.Centre), 0.8f); Fx.Clear(o.Mesh); o.Walks?.End(); o.Mesh.QueueFree(); shown.Remove(m); }
     }
 }

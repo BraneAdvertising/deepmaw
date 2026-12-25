@@ -602,7 +602,7 @@ sheep
   horn: none
   udder: none
   muzzle: none
-  body/bumps: 0.045 0.12
+  body/bumps: 0.045 0.14
   body/sides: 34
   body/fine: 8
   tail.long: 0.35
