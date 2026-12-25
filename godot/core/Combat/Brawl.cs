@@ -125,7 +125,7 @@ public sealed partial class Brawl : IBrawl
             var o = f[i]; if (o == null || o == a || !o.M.Alive || Mates(a, o)) continue; o.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz);
             if (d > Reach(m.R, o.M.R) || MathF.Abs(o.M.Y - m.Y) > 2 * MathF.Max(m.R, o.M.R) || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.35f) continue; if (d - 0.7f * o.M.R < best) { best = d - 0.7f * o.M.R; v = o; gap = d; }
         }
-        a.BitAt = w.Time; w.Emit(EventKind.Bite, m.X, m.ChestY, m.Z, m.R, m.Id, v?.M.Id ?? -1); if (v == null || !Open) return;
+        a.BitAt = w.Time; w.Emit(EventKind.Bite, m.X, m.ChestY, m.Z, m.R, m.Id, v?.M.Id ?? -1); if (v == null) m.Biting = 0.35f; if (v == null || !Open) return;
         float b = Big(m.R), q = m.R / v.M.R; bool quick = v.Holder >= 0 || v.NoHold > 0 || v.Flying || v.Sweeping || v.Safe > 0;
         bool blow = !quick && a.Computer && v.Down <= 0 && w.Rng.Chance(a.Style.Blows) && (a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false));
         a.Attack = blow ? Attack.Blow : quick ? Attack.Quick : Attack.Chomp; a.Phase = Phase.Reach; a.T = 0; a.Victim = v.M.Id; a.Torn = a.Missed = false;

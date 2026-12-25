@@ -19,7 +19,7 @@ public sealed class ClumsyPilot
             {
                 float best = 0; tried = 0; int n = F.Near(m.X, m.Z, 25 + 22 * m.R, near); for (int k = 0; k < n; k++)
                 {
-                    int e = near[k]; float s = F.Size[e]; if (e == bad || s > m.MaxFood || s < 0.12f * m.R || MathF.Abs(F.Y[e] - m.Y) > 2 * m.R + 1) continue; float dx = F.X[e] - m.X, dz = F.Z[e] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
+                    int e = near[k]; float s = F.Size[e]; if (e == bad || F.Want(e) > m.MaxFood || s < 0.12f * m.R || MathF.Abs(F.Y[e] - m.Y) > 2 * m.R + 1) continue; float dx = F.X[e] - m.X, dz = F.Z[e] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
                     if (d > 3 * m.R && MathF.Abs(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) > 1.2f) continue; float v = s / (d + 2 * m.R) * rnd.Range(0.5f, 1); if (v > best) { best = v; prey = e; }
                 }
             }
