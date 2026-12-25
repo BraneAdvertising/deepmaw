@@ -7,7 +7,7 @@ using Deepmaw.Core.Modes;
 
 namespace Deepmaw.Net;
 
-public enum PartyKind : byte { /* two; who is swallowed has lost */ Duel, /* who eats most; swallowed ones come back */ Feast, /* the same with computer rivals, and out to sea */ Free, /* three or four; nobody comes back */ Last, /* people on foot against the monsters, until the helicopter comes (FootNet.cs) */ Survive, /* a chapter of the story for two (StoryNet.cs) */ Story }
+public enum PartyKind : byte { /* two; who is swallowed has lost */ Duel, /* who eats most, or who is left; who is swallowed is out, as in the web version */ Feast, /* the same with computer rivals, and out to sea */ Free, /* three or four; nobody comes back */ Last, /* people on foot against the monsters, until the helicopter comes (FootNet.cs) */ Survive, /* a chapter of the story for two (StoryNet.cs) */ Story }
 public enum PartyPhase : byte { Lobby, Countdown, Play, Over }
 public enum PartyEnd : byte { None, Swallowed, Time, Eaten, LastStanding, PlayersLeft, HostLeft, /* seen by a guest only */ LineLost, /* on foot: somebody got away in the helicopter */ Rescued, ChapterWon, ChapterLost }
 
@@ -63,9 +63,10 @@ public sealed partial class WorldSim
     /// <summary>everybody stands still: before the start and after the end</summary>
     public bool Frozen => Party != null && Stage != PartyPhase.Play;
     public float StartsIn => Stage == PartyPhase.Countdown ? MathF.Max(0, _startTick - (float)_nowTick) / NetConst.Rate : 0;
-    /// <summary>seconds until that monster is back, 0: it is there, -1: never</summary>
-    public float BackIn(int actor) { if (Story != null) return 0; if (Is(actor)) return Stage == PartyPhase.Play && actor - OnFoot < Foot!.People.Count && !Foot.People[actor - OnFoot].Alive ? -1 : 0; if ((uint)actor >= (uint)World.Monsters.Count || World.Monsters[actor].Alive || Stage != PartyPhase.Play) return 0; if (!Returns) return -1; if (_host) return MathF.Max(0.01f, _back[actor]); int died = -_a[actor].Health; return MathF.Max(0.01f, ComeBack - (float)(_nowTick - died) / NetConst.Rate); }
-    private bool Returns => Party != null && Party.Kind is PartyKind.Feast or PartyKind.Free;
+    /// <summary>0: that one is in the match, -1: it is out and watches. Whoever is swallowed is out for good in every mode, as in the web version (js/game.js, checkEnd)</summary>
+    public float BackIn(int actor) { if (Story != null) return 0; if (Is(actor)) return Stage == PartyPhase.Play && actor - OnFoot < Foot!.People.Count && !Foot.People[actor - OnFoot].Alive ? -1 : 0; if ((uint)actor >= (uint)World.Monsters.Count || World.Monsters[actor].Alive || Stage != PartyPhase.Play) return 0; return -1; }
+    /// <summary>who comes late still gets a place, and what was eaten decides</summary>
+    private bool Open => Party != null && Party.Kind is PartyKind.Feast or PartyKind.Free;
     /// <summary>all who are here want another match</summary>
     public bool AllYes { get { int n = 0; foreach (SeatState p in Roster) { if (!p.In) continue; n++; if (!p.Yes) return false; } return n > 1; } }
     public int Seated { get { int n = 0; foreach (SeatState p in Roster) if (p.In) n++; return n; } }
@@ -75,12 +76,12 @@ public sealed partial class WorldSim
     public Func<int, bool>? Loading;
     public bool AnyLoading { get { if (Loading != null) for (int s = 0; s < Roster.Length; s++) if (Roster[s].In && Loading(s)) return true; return false; } }
     /// <summary>host: nobody new may come in any more</summary>
-    public bool Shut => Party != null && (Stage == PartyPhase.Over || Stage != PartyPhase.Lobby && !Returns && Story == null);
+    public bool Shut => Party != null && (Stage == PartyPhase.Over || Stage != PartyPhase.Lobby && !Open && Story == null);
 
     // ---- host
     private int _startTick, _toldShare = -1, _outs; private double _nowTick; private readonly float[] _size = new float[NetConst.MaxActors]; private readonly int[] _out = new int[NetConst.MaxActors]; private readonly bool[] _lived = new bool[NetConst.MaxActors], _goneFor = new bool[NetConst.MaxActors]; private int _news;
     private void Seat(int seat, SeatState p) { SeatState was = Roster[seat]; if (was.In == p.In && was.Waiting == p.Waiting && was.Yes == p.Yes && was.Actor == p.Actor && was.Species == p.Species) return; Known(); Roster[seat] = p; Vacant(seat); _new.Add(new WorldEvent { Kind = PRoster, A = seat, B = (p.In ? 1 : 0) | (p.Waiting ? 2 : 0) | (p.Yes ? 4 : 0) | (int)p.Species << 3, C = p.Actor + 1 }); }
-    private void Sat(int seat, int actor) { if (Party == null || seat >= Roster.Length) return; Seat(seat, new SeatState { In = true, Species = Is(actor) ? 0 : World.Monsters[actor].Species, Actor = actor }); if (Is(actor) || Story != null) return; if (Stage == PartyPhase.Play && World.Monsters[actor] is { Alive: true } m && !_lived[actor]) Dress(m, Spot(actor), Match!.Setup.StartR); }
+    private void Sat(int seat, int actor) { if (Party == null || seat >= Roster.Length) return; Seat(seat, new SeatState { In = true, Species = Is(actor) ? 0 : World.Monsters[actor].Species, Actor = actor }); if (Is(actor) || Story != null) return; if (_goneFor[actor]) { /* it had left, or its place had run out, and comes in again: a new body, unless it had been swallowed */ _goneFor[actor] = false; if (Stage == PartyPhase.Play && Open && !World.Monsters[actor].Alive && Swallowed[actor] == 0) { _out[actor] = 0; Dress(World.Monsters[actor], Spot(actor), Match!.Setup.StartR); return; } } if (Stage == PartyPhase.Play && World.Monsters[actor] is { Alive: true } m && !_lived[actor]) Dress(m, Spot(actor), Match!.Setup.StartR); }
     private readonly int[] _votedAt = [-99, -99, -99, -99];
     private void Voted(int seat, bool yes) { if (seat >= Roster.Length || Stage is not (PartyPhase.Lobby or PartyPhase.Over)) return; SeatState p = Roster[seat]; if (p.In && p.Yes != yes && _tick - _votedAt[seat] >= 12) { _votedAt[seat] = _tick; p.Yes = yes; Seat(seat, p); } }
     /// <summary>The host presses start (or all seats are taken and ready). false: not enough people.</summary>
@@ -116,15 +117,14 @@ public sealed partial class WorldSim
         for (; _news < Match.Notices.Count; _news++) { Notice q = Match.Notices[_news]; _new.Add(new WorldEvent { Kind = PNews, A = (int)q.What, B = _tick, C = q.Who + 1, D = q.Whom + 1, E = (int)MathF.Round(q.Value * 256) }); }
         for (int i = 0; i < n; i++)
         {
-            Monster m = L[i]; if (m.Alive) { _size[i] = m.R; _back[i] = 0; _out[i] = 0; continue; } if (!_lived[i]) continue; if (_out[i] == 0) { _out[i] = ++_outs; _back[i] = Returns && !_goneFor[i] ? ComeBack : 0; Swallowed[i]++; }
-            if (_back[i] > 0 && (_back[i] -= World.Dt) <= 0 && !_goneFor[i]) { float peak = m.PeakR; Dress(m, Spot(i), MathF.Max(Match.Setup.StartR, _size[i] * ReturnShare)); m.PeakR = MathF.Max(peak, m.R); }
+            Monster m = L[i]; if (m.Alive) { _size[i] = m.R; _back[i] = 0; _out[i] = 0; continue; } if (!_lived[i]) continue; if (_out[i] == 0) { _out[i] = ++_outs; Swallowed[i]++; }
         }
         int share = (int)(Match.Devoured * 1000); if (share != _toldShare) { _toldShare = share; _new.Add(new WorldEvent { Kind = PProgress, A = share }); } Judge(n);
     }
     private void Judge(int n)
     {
         int alive = 0, people = 0, here = 0; for (int i = 0; i < n; i++) if (World.Monsters[i].Alive && _lived[i]) { alive++; if (_seat[i] != -1) people++; } foreach (SeatState p in Roster) if (p.In || p.Waiting) here++;
-        PartyEnd e = here < 2 ? PartyEnd.PlayersLeft : Party!.Kind == PartyKind.Duel && alive < 2 ? PartyEnd.Swallowed : Party.Kind == PartyKind.Last && (alive < 2 || people == 0) ? PartyEnd.LastStanding : Returns && Match!.Devoured >= Devour ? PartyEnd.Eaten : Match!.Left <= 0 ? PartyEnd.Time : PartyEnd.None; if (e != PartyEnd.None) Finish(e);
+        PartyEnd e = here < 2 ? PartyEnd.PlayersLeft : Party!.Kind == PartyKind.Duel && alive < 2 ? PartyEnd.Swallowed : alive < 2 || people == 0 ? PartyEnd.LastStanding : Open && Match!.Devoured >= Devour ? PartyEnd.Eaten : Match!.Left <= 0 ? PartyEnd.Time : PartyEnd.None; if (e != PartyEnd.None) Finish(e);
     }
     /// <summary>host: the match ends now (also when the host goes home); everybody gets the result</summary>
     public void Finish(PartyEnd why)
@@ -134,7 +134,7 @@ public sealed partial class WorldSim
     private void Rank()
     {
         if (Story != null) { StoryRank(); return; } if (Foot != null) { FootRank(); return; } Standings.Clear(); int n = Math.Min(World.Monsters.Count, NetConst.MaxActors); for (int i = 0; i < n; i++) { Monster m = World.Monsters[i]; if (_host && !_lived[i]) continue; Standings.Add(new Standing { Actor = i, Alive = m.Alive, Player = _seat[i] != -1 || !_host && m.IsPlayer, Species = m.Species, Devoured = (float)m.Devoured, PeakR = m.PeakR, R = m.Alive || !_host ? m.R : _size[i], Eaten = m.Eaten, Kills = Match!.Kills[i], Falls = Match.Falls[i] }); }
-        bool size = !Returns || !_host; Standings.Sort((a, b) => { int c; if (size) { if ((c = b.Alive.CompareTo(a.Alive)) != 0) return c; if (!a.Alive && _host && (c = _out[b.Actor].CompareTo(_out[a.Actor])) != 0) return c; if ((c = b.R.CompareTo(a.R)) != 0) return c; } else if ((c = b.Devoured.CompareTo(a.Devoured)) != 0) return c; return a.Actor.CompareTo(b.Actor); }); for (int i = 0; i < Standings.Count; i++) { Standing s = Standings[i]; s.Place = i + 1; Standings[i] = s; }
+        bool size = !Open || !_host; Standings.Sort((a, b) => { int c; if ((c = b.Alive.CompareTo(a.Alive)) != 0) return c; if (!a.Alive && _host && (c = _out[b.Actor].CompareTo(_out[a.Actor])) != 0) return c; if ((c = size ? b.R.CompareTo(a.R) : b.Devoured.CompareTo(a.Devoured)) != 0) return c; return a.Actor.CompareTo(b.Actor); }); for (int i = 0; i < Standings.Count; i++) { Standing s = Standings[i]; s.Place = i + 1; Standings[i] = s; }
     }
 
     // ---- guest

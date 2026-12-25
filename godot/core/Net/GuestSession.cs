@@ -46,6 +46,8 @@ public sealed class GuestSession
     /// <summary>ticks between what this player sees of the others and the host's present</summary>
     public int ViewLag { get; private set; }
 
+    /// <summary>a number this PC keeps from one start of the game to the next (0: none): the host knows by it who had to start the game anew</summary>
+    public uint Home { get; init; }
     public GuestSession(ITransport net, INetSim sim, int species, ulong token) { _net = net; _sim = sim; _species = species; _token = token; for (int i = 0; i < _snap.Length; i++) _snap[i] = new Frame(); }
 
     /// <summary>real time passed; runs zero or more steps</summary>
@@ -86,7 +88,7 @@ public sealed class GuestSession
     {
         if (!Busy && !_awake && State == GuestState.Playing) { _awake = true; var c = new BitWriter(_out); c.U((uint)Msg.Awake, 8); Send(_out.AsSpan(0, c.Bytes), true); }
         if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
-        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
+        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); w.U(Home, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
         for (int most = 2000; most > 0 && _net.Poll(_buf, out _, out int len, out NetSignal sig); most--)
         {
             if (sig == NetSignal.Connected) continue; if (sig == NetSignal.Gone) { if (State is GuestState.Playing or GuestState.Connecting) State = GuestState.Lost; continue; }

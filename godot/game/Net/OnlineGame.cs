@@ -29,7 +29,8 @@ public partial class OnlineGame : Node3D
     /// <summary>How the player of this PC is called, "" = by number; and its monster. In the lobby it changes at once, at the end for the next match.</summary>
     /// <summary>guest: knocking, nobody has answered yet</summary>
     public bool Knocking => _g is { State: GuestState.Connecting } && !_left && Round == 0;
-    public string MyName = ""; public int Kind => _species; public void Choose(int species) { if (!Has(species) || _sim?.Story != null || _sim?.Foot != null) return; _species = species; Card(); }
+    /// <summary>GuestSession.Home</summary>
+    public uint Home; public string MyName = ""; public int Kind => _species; public void Choose(int species) { if (!Has(species) || _sim?.Story != null || _sim?.Foot != null) return; _species = species; Card(); }
     private void Card() { if (_h != null) _h.Card(_species, MyName); else _g?.Card(_species, MyName); }
     /// <summary>what a guest reads when nothing comes back</summary>
     public const string Silence = "Nobody answers at that address. Three things to check with your friend: the match is still open; Windows on your friend's computer lets the game through its firewall; and if you are not in the same house, your friend has pressed \"Friend elsewhere\" in the lobby and sent you the address from there.";
@@ -119,7 +120,7 @@ public partial class OnlineGame : Node3D
     /// <summary>guest: a session, for the first match and for every other; the world is built when the host has said which</summary>
     private void Enter()
     {
-        var sim = new Later(); var g = _g = new GuestSession(_t!, sim, _species, _token) { Busy = DisplayServer.GetName() != "headless" }; Card();
+        var sim = new Later(); var g = _g = new GuestSession(_t!, sim, _species, _token) { Home = Home, Busy = DisplayServer.GetName() != "headless" }; Card();
         g.Welcomed = () => { if (g.Match.Length >= 4) _seed = BitConverter.ToUInt32(g.Match); Party = g.Match.Length > 8 ? PartySetup.Read(g.Match.AsSpan(8)) : null; Build(); if (_stall > 0) System.Threading.Thread.Sleep(_stall * 1000); if (g.Match.Length < 8 || BitConverter.ToUInt32(g.Match, 4) != WorldSim.ListOf(_w) || _breakList) { g.Bye(); _left = true; _msg.Text = "This PC built a different island than your friend's. Both need the same version of the game."; GD.Print("DIFFERENT ISLAND"); return; } _sim = new WorldSim(_w, false, null, Party) { Own = g.Actor }; if (_stroll) _sim.Compared = t => { if (t % 30 == 0) _towns[t] = _sim.TownHash(); }; sim.Real = _sim; if (Party != null) _players = Party.Players; Say(""); };
     }
     private void Build()

@@ -14,7 +14,7 @@ public sealed class HostSession
     private sealed class Guest
     {
         public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard, Seq; public bool Awake;
-        public string Name = "", NewName = ""; public int NewKind, CardAt = -9999, Since; public bool NewCard; public float Doubts; public ulong Token; public bool In; public int GoneAt = -1;
+        public string Name = "", NewName = ""; public uint Home; public int NewKind, CardAt = -9999, Since; public bool NewCard; public float Doubts; public ulong Token; public bool In; public int GoneAt = -1;
         public PlayerInput Last; public int LastTick = -1, SeenTick = -1; public ushort Owed; public readonly PlayerInput[] In_ = new PlayerInput[Ring]; public readonly int[] InTick = new int[Ring];
         public readonly Frame[] Held = new Frame[32]; public int Late, Missing;
         public Guest() { Array.Fill(InTick, -1); for (int i = 0; i < Held.Length; i++) Held[i] = new Frame(); }
@@ -42,7 +42,7 @@ public sealed class HostSession
     /// <summary>Another match with the same people: everybody keeps the seat, gets the word, builds the new world and comes in again.</summary>
     public HostSession(HostSession old, INetSim sim, ReadOnlySpan<byte> match) : this(old._net, sim, old._seats, old._g[0].Species, match)
     {
-        for (int s = 1; s < _seats; s++) { Guest o = old._g[s]; if (!o.In) continue; _g[s].Token = o.Token; _g[s].Name = o.Name; _g[s].GoneAt = 0; if (old._again) continue; var w = new BitWriter(_out); w.U((uint)Msg.Again, 8); Send(o.Peer, _out.AsSpan(0, w.Bytes), true); }
+        for (int s = 1; s < _seats; s++) { Guest o = old._g[s]; if (!o.In) continue; _g[s].Token = o.Token; _g[s].Name = o.Name; _g[s].Home = o.Home; _g[s].GoneAt = 0; if (old._again) continue; var w = new BitWriter(_out); w.U((uint)Msg.Again, 8); Send(o.Peer, _out.AsSpan(0, w.Bytes), true); }
     }
     private bool _again;
     /// <summary>ticks a guest may be silent before its seat is given up: longer in the lobby</summary>
@@ -123,14 +123,16 @@ public sealed class HostSession
 
     private void Hello(int peer, ref BitReader r)
     {
-        string name = ""; int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (ver == NetConst.Version) { if (r.U(32) != NetConst.Build) ver = -1; else name = CardText.Read(ref r); if (r.Bad || species > 3) return; } /* any other version gets its answer, whatever else it said */
+        string name = ""; uint home = 0; int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (ver == NetConst.Version) { if (r.U(32) != NetConst.Build) ver = -1; else { home = r.U(32); name = CardText.Read(ref r); } if (r.Bad || species > 3) return; } /* any other version gets its answer, whatever else it said */
         if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (_g[s].In && _g[s].Token == token) { if (_g[s].Peer == peer) return; int was = _g[s].Peer; Leave(_g[s], true); _net.Drop(was); }   // it noticed the cut line sooner than this side
+        if (ver == NetConst.Version && home != 0) for (int s = 1; s < _seats; s++) if (_g[s] is { In: true, Awake: true } q && q.Home == home && q.Peer != peer && Tick - q.LastHeard > NetConst.Rate * 3 / 2) { int was = q.Peer; Leave(q, true); _net.Drop(was); break; }   /* the program ended and was started anew before this side gave the old line up: one that runs speaks 30 times a second */
         Guest? seat = null; if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Token == token) seat = _g[s];   // back after a lost line: the old place
+        if (seat == null && ver == NetConst.Version && home != 0) for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Home == home) seat = _g[s];   /* the same PC with a program started anew: another token, and most people never type a name */
         if (seat == null && ver == NetConst.Version && name.Length > 0) for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Name == name) seat = _g[s];   /* a place that is kept for somebody goes to nobody else, also in a match that is closed; who had to start the game anew has another token, but the same name */
         if (seat == null && ver == NetConst.Version && !Closed) { /* a seat with no body of somebody else first */ for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0 && _g[s].Actor < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; }
         var w = new BitWriter(_out);
         if (seat == null) { w.U((uint)Msg.Refused, 8); w.U((uint)(ver != NetConst.Version ? Refusal.Version : Closed ? Refusal.Closed : Refusal.Full), 8); Send(peer, _out.AsSpan(0, w.Bytes), true); if (_strange.Count < 64) _strange[peer] = Tick + 3 * NetConst.Rate; return; } _strange.Remove(peer);
-        seat.In = true; seat.Name = name; seat.Since = Tick; seat.NewCard = false; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = seat.SeenTick = Tick; seat.Owed = 0; seat.Newest = seat.Acked = -1; seat.Heard = seat.Seq = 0; seat.Awake = false; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
+        seat.In = true; seat.Name = name; seat.Home = home; seat.Since = Tick; seat.NewCard = false; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = seat.SeenTick = Tick; seat.Owed = 0; seat.Newest = seat.Acked = -1; seat.Heard = seat.Seq = 0; seat.Awake = false; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
         seat.Actor = _sim.Join(seat.Seat, species); if (name.Length > 0) _sim.Card(seat.Seat, species, name);
         w.U((uint)Msg.Welcome, 8); w.U((uint)seat.Seat, 4); w.U((uint)seat.Actor, 5); w.U((uint)Tick, 32); w.U((uint)_match.Length, 10); foreach (byte b in _match) w.U(b, 8); Send(peer, _out.AsSpan(0, w.Bytes), true); Changed?.Invoke(seat.Seat, true);
     }
