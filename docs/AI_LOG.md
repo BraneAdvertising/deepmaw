@@ -7140,6 +7140,16 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 **Measured now:** at R 20 the first large part of a struck house goes 0.5 to 1.3 s after the first touch, large parts of a tower take 3.3 to 4.0 s, a quarter of the rooms still stand 8 s later (mostly towers at R 100 between the legs). A walk through the blocks feeds 0.98 to 1.11 of before from R 14 to 60. Memory of a film 11.76 GB, before 11.77.
 **Checks:** city 50 (5 new: fells, soon, slow enough, seen to fall, R 5 fells nothing), core 744, modes 82 (pace), net_houses all passed (one check failed at 2.9 % late pictures, mended by larger heap pieces: 0.4 %), net_giants 84 and perf 19 on a state a few steps earlier.
 **Pictures**, 12 over 5 s, before above, now below: `docs/art/port/city_25_fall_tower_r20.jpg`, `city_26_fall_block_r20.jpg`.
+
+## 2026-12-25, port, modes lane (branch h33/modes): the two failing pace checks on h33/join9 1ef9d5d2. NO rule changed
+
+- **A newcomer in one single run** (2.82 times at R 1,024 on f303e725, seed 12 at R 2,048 before): gone on 1ef9d5d2, not by me. The check gives 1.28; over 48 climbs no run without a rival takes over 1.5 times the web from R 32 on (e6fc3f62 had 1). f303e725 itself was not traced.
+- **Newcomer with a rival: still FAILS, 7 of 91 (limit 0.06 allows 5).** No rise: 48 climbs give 21 slow doublings here, 26 on e6fc3f62. By dozens of seeds 7 5 4 5 here, 5 8 7 6 there: the true rate lies at the limit, so twelve seeds pass or fail by chance. That it passed on 242b6352 was luck.
+- What holds these runs up: fighting at R 250 to 33,000. In the slow ones a rival is after the player 55 % of the time, the player after a fleeing one 16 %.
+- Tried and taken back, 48 climbs each (21 without): the sign leads up to the island itself instead of going out five sizes before, 20, and the player left the place without a meal as often (35 against 34 %), so what I had read out of the traces of seed 12 is not the cause; a breather above R 50 too, 21, and Normal 77 of 80 won; the same with a minute of peace, 19, and the last rival after 15.1 min. Letting go shortens each fight and brings another one.
+- New in `test/modes rivals`: how often the sign led to a place and the player left without a meal.
+- Tests: fight 102, scale 27, same 24 pass; modes 83 pass, 1 FAIL (above). Story, net_test, core not run, as no rule changed.
+
 - **After merging h33/join9 :** the 13 pace checks and SameTest 25 passed, the game builds. The eye in town, built from the half merged state (all of the game, only two test files open): 3 jumps in 18 minutes, 0 pictures inside a house, 9 steps over 0.6 R, eight of them the test player turning its own view. Story, Core and City tests not run again.
 
 ### Lead (2026-12-25, 14:10 to 16:54 UTC): joins for the version after 9
@@ -7285,3 +7295,11 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Tests on this state:** core 866 passed, 0 failed (MakePlant 4 of them); `programs.sh --seconds=30` PASS, 0 of 87 pictures waited; it lists 24 variants built in the background after loading, 23 before this round (which one is new was not looked into). City, fight, story and net not run: no rule was touched.
 - **Not verified:** a real graphics card, storm, rain and snow with the new leaves, the isles again after this change, by hand.
 - **Picture:** docs/art/port/crowns_meadow2.jpg: left before, right after (third row right: a first setting, a little greyer than now); below: against the low sun at 17:18, and the photograph.
+## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
+
+- Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
+- The core lane's 96250513 (in h33/join9) mends (2). On f303e725 with that Lead.cs seed 9 takes 2.2 times instead of 2.8; in 36 seeds 2 runs over 1.5 times instead of 1, so it is no cure there. Letting Find see what lies within 5 R at sea, for (1), changed nothing on top of it (still 2.2) and is not in.
+- Now (h33/join9 a8febd85): 48 climbs, no run without a rival over 1.5 times from R 32 on. What of the world changed that between the two states was not isolated.
+- Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
+- Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
+- Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
