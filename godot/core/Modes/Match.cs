@@ -52,7 +52,7 @@ public sealed class Match : ISystem
     public bool Open => Elapsed >= Setup.Truce;
     public float FoodAtStart { get; private set; }
     public float Devoured { get; internal set; }
-    public readonly int[] Falls = new int[16], Kills = new int[16], /* who swallowed this one last, plus one; 0: nobody yet */ By = new int[16]; readonly int things; readonly bool[] wasDown = new bool[16]; bool told, alone; readonly bool menu; float sweep;
+    public readonly int[] Falls = new int[16], Kills = new int[16], /* who swallowed this one last, plus one; 0: nobody yet */ By = new int[16]; readonly int things; readonly bool[] wasDown = new bool[16]; bool told, alone; internal readonly bool menu; float sweep;
 
     /// <summary>Everybody comes ashore on both sides of the boulevard, where the town meets the sea. From anywhere on the coast most fights took place on the meadows and the city was only their backdrop.</summary>
     public static bool ByTown = true;
@@ -108,7 +108,7 @@ public sealed class Match : ISystem
         foreach (var m in w.Monsters) { bool d = m.Alive && Brawl.Down(m.Id); if (d && !wasDown[m.Id]) { Falls[m.Id]++; if (Wide && m == Hero) foreach (var q in Minds) if (q.M.Alive) q.Content(); if (Setup.Kind == ModeKind.Duel) Brawl.Stay(m.Id, MathF.Min(StayMost, StayDown * (Falls[m.Id] - 1))); Tell(News.Down, m.Id, Brawl.HurtBy(m.Id)); } wasDown[m.Id] = d; }
         if (Open) Swallows(w);
         for (int i = 0; i < Minds.Count; i++) { Minds[i].Step(w, dt); if (Minds[i].M.Alive && !Minds[i].AtGrips && !Minds[i].AtHouse) Minds[i].Way.Bend(w, Minds[i].M); }   // whoever set the command, the mind or the fight: round the houses
-        Happenings?.Step(w, dt); if (Wide && (menu || Happenings != null)) { if (Happenings == null) Hero.GrowthMul = 1; /* with events they set it anew in every step; without them one grew a quarter slower */ Hero.GrowthMul *= WideGrowth * (1 + 0.45f * Num.Smooth(6, 20, Hero.R) * (1 - Num.Smooth(100, 200, Hero.R))); } /* half an hour is meant for the whole way: the last third of the city took too much of it */ if (Setup.Kind == ModeKind.Feast) foreach (var m in w.Monsters) if (m.Alive) m.GrowthMul = (Happenings != null ? m.GrowthMul : 1) * Sated(m.R); Judge(w, dt);
+        Happenings?.Step(w, dt); if (Wide && (menu || Happenings != null)) { if (Happenings == null) Hero.GrowthMul = 1; /* with events they set it anew in every step; without them one grew a quarter slower */ Hero.GrowthMul *= Hurry; } /* half an hour is meant for the whole way: the last third of the city took too much of it */ if (Setup.Kind == ModeKind.Feast) foreach (var m in w.Monsters) if (m.Alive) m.GrowthMul = (Happenings != null ? m.GrowthMul : 1) * Sated(m.R); Judge(w, dt);
     }
 
     void Swallows(World w)
@@ -125,6 +125,8 @@ public sealed class Match : ISystem
     public bool Wide => !Party && Setup.Far && Setup.Kind == ModeKind.Free;
     /// <summary>No rival is left. Whoever was swallowed is gone for the whole match (the owner's word, FEEDBACK36 no. 20: one came back after two minutes, larger than whoever had eaten it); food, army, hunters and the way up to space go on.</summary>
     public bool Alone => !Party && Minds.Count > 0 && !Minds.Exists(static q => q.M.Alive);
+    /// <summary>How much faster everybody grows in the wide world, the rivals too: half an hour is meant for the whole way, and the last third of the city took too much of it. When only the player did, the rivals were half as large two minutes after the truce.</summary>
+    internal float Hurry => WideGrowth * (1 + 0.45f * Num.Smooth(6, 20, Hero.R) * (1 - Num.Smooth(100, 200, Hero.R)));
     /// <summary>The end of the way has begun: star, supernova, hole.</summary>
     public Finale Finale { get; private set; }
     /// <summary>a guest: that one turns into a star, so many seconds ago; what falls in is the host's word</summary>
