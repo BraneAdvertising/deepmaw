@@ -16,7 +16,7 @@ public static class Moved
     /// <summary>How the numbers of a part are kept: three rows of a matrix.</summary>
     public static void Put(Vector4[] to, int k, in Transform3D t) { to[3 * k] = new(t.Basis.Row0.X, t.Basis.Row0.Y, t.Basis.Row0.Z, t.Origin.X); to[3 * k + 1] = new(t.Basis.Row1.X, t.Basis.Row1.Y, t.Basis.Row1.Z, t.Origin.Y); to[3 * k + 2] = new(t.Basis.Row2.X, t.Basis.Row2.Y, t.Basis.Row2.Z, t.Origin.Z); }
     /// <summary>The program with the line in it: before the ground is bent, or else at the end of vertex().</summary>
-    static Shader Twin(Shader s)
+    public static Shader Twin(Shader s)
     {
         if (twins.TryGetValue(s, out var t)) return t; string c = System.Text.RegularExpressions.Regex.Replace(s.Code, "#include \"(?!res://)([^\"]+)\"", m => $"#include \"{(s.ResourcePath.GetBaseDir() + "/" + m.Groups[1].Value).SimplifyPath()}\""); /* the twin has no place of its own from which a way could start */ int v = c.IndexOf("void vertex()", StringComparison.Ordinal); if (v < 0) { v = c.IndexOf("void fragment()", StringComparison.Ordinal); c = c[..v] + Uniform + "void vertex() {" + Line + "}\n" + c[v..]; }
         else { int open = c.IndexOf('{', v), end = open, deep = 0; for (; end < c.Length; end++) { if (c[end] == '{') deep++; else if (c[end] == '}' && --deep == 0) break; } int at = c.IndexOf("VERTEX = bend(", open, end - open, StringComparison.Ordinal); if (at < 0) at = end; c = c[..v] + Uniform + c[v..at] + Line + c[at..]; }
@@ -34,12 +34,12 @@ public static class Moved
     /// <summary>One thing whose parts move.</summary>
     public sealed class One
     {
-        readonly MeshInstance3D node; readonly List<(Material Own, ShaderMaterial Twin, Material Before)> worn = new(); readonly Aabb box; public readonly Vector4[] Rows; static readonly StringName name = "moved_";
+        readonly MeshInstance3D node; readonly List<(Material Own, ShaderMaterial Twin, Material Before)> worn = new(); readonly Aabb box; public readonly Vector4[] Rows; /* what it wears over it, moved the same way */ public ShaderMaterial Coat; static readonly StringName name = "moved_";
         public One(MeshInstance3D node, int parts, Aabb room)
         {
             this.node = node; box = node.CustomAabb; node.CustomAabb = room; Rows = new Vector4[3 * parts]; for (int i = 0; i < parts; i++) Put(Rows, i, Transform3D.Identity); for (int i = 0; i < node.Mesh.GetSurfaceCount(); i++) { var before = node.GetSurfaceOverrideMaterial(i); var own = before ?? node.Mesh.SurfaceGetMaterial(i); if (own == null) continue; var t = Lend(own); worn.Add((own, t, before)); node.SetSurfaceOverrideMaterial(i, t); }
         }
-        public void Show() { foreach (var w in worn) w.Twin.SetShaderParameter(name, Rows); }
+        public void Show() { foreach (var w in worn) w.Twin.SetShaderParameter(name, Rows); Coat?.SetShaderParameter(name, Rows); }
         /// <summary>Wears its own surface again.</summary>
         public void End() { bool lives = GodotObject.IsInstanceValid(node); if (lives) node.CustomAabb = box; for (int i = 0; i < worn.Count; i++) { if (lives) node.SetSurfaceOverrideMaterial(i, worn[i].Before); Return(worn[i].Own, worn[i].Twin); } worn.Clear(); }
     }

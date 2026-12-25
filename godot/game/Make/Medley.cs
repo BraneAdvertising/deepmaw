@@ -39,6 +39,8 @@ public sealed class Medley
         }
         if (px > ShadowFrom && d < dark * 1.1f + s && look.Falls(x, y, z, s)) { int k = 2; while (k > 0 && !g.Has(k)) k--; var l = g.Levels[k]; Take(shade, thing, g, k, l.First, l.Solid, a, moves, since, burnt); shaded[thing] = tick; } return drawn;
     }
+    /// <summary>Call it once while loading, wherever things may appear later: the two drawing programs are compiled then and not in play.</summary>
+    public static void Warm(Node3D on) { foreach (var m in new[] { Depot.Solid, Depot.Clear }) foreach (var how in new[] { GeometryInstance3D.ShadowCastingSetting.Off, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly }) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = Depot.Bundle, InstanceCount = 1 }; var n = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = m, CastShadow = how, CustomAabb = new Aabb(new(-1e4f, -1e4f, -1e4f), new(2e4f, 2e4f, 2e4f)) }; on.AddChild(n); on.GetTree().CreateTimer(1).Timeout += n.QueueFree; } }
     static void Take(Bin b, int thing, Depot.Goods g, int level, int first, int n, float[] a, bool moves, float since, float burnt)
     {
         var at = b.At[thing]; if (at != null && (b.What[thing] != g || b.Level[thing] != level)) { b.Empty(thing); b.Here.Remove(thing); at = null; } if (at != null && !moves) return;
