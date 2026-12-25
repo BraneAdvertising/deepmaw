@@ -6850,3 +6850,11 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 **Budget** (same place, 3b0a73f0 -> now, High): garden street 436,368 -> 439,848 triangles, 150 -> 162 calls; boulevard 824,690 -> 831,722, 274 -> 278; edge of the town 777,469 -> 781,405, 302 -> 306. So +0.5 to +0.9 %; the calls are the herds of fences and water, not one for each piece.
 **Pictures:** `street_16_cars_hurt.jpg` (made by hand, --hurt: every second pressed, the others bitten), `street_17_cars_r2.jpg` (before above, now below). Strips at R 5 and 20 were made and show next to nothing of the cars: too small in the picture, not kept.
 **Not verified:** the cost of cars drawn from both sides on a real card, play, two real PCs, `same` (sums change), story and fight (not run on this).
+
+## 2026-12-25, sea lane (h33/sea), part 1: water runs off a big body and no longer hangs over it in rags
+
+- **Goal (from the lead, seen in version 9):** coming out of the sea at R 20 and 100 white rags hung over back and tail.
+- **Causes, all three seen in the film before:** cards strewn round the hip (`Fx/FxWet.cs`) and more of them from `Sea/LipSpray.Shed`, falling with 9.8 m/s2 beside a giant for whom everything else falls faster; the run-off began up to three times one after the other, so it still fell 9 s later in the town; broad white bands on the skin (`shaders/kaiju_wet.gdshaderinc`).
+- **Now:** drops and a few thin sheets part from places of the skin as it stands in this pose (`Mover.Skin`, a reader only), keep the body's way and fall with 0.6 of the giant's gravity; they are the lit drops of the surf's spray (`LipSpray.Fall`), not thinned before the hero. The time starts anew with each third of the body that comes out and ends 1.7 to 2.3 s after the last. On the skin many thin clear runlets. The web (js/water_fx.js) does the same thing: small drops and sheets, the giant's gravity, 1.2 to 1.8 s.
+- **Picture:** `docs/art/port/sea_runoff.jpg`: R 20 before and after, R 100 before and after (the after rows are cut closer).
+- **Not verified:** the ape's fur, rat and robot; at night; Low; online guests; frame time; `programs.sh`; a real graphics card.
