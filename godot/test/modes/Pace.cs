@@ -62,10 +62,10 @@ static class Pace
     /// <summary>The rule tests: growth does not stand still up to R 50,000.</summary>
     public static void Checks(Action<string, bool, string> check)
     {
-        const int n = 6, legs = 16; static float Mid(IEnumerable<float> v) { var x = v.OrderBy(q => q).ToArray(); return x.Length == 0 ? 0 : x[x.Length / 2]; }
+        const int legs = 16; static float Mid(IEnumerable<float> v) { var x = v.OrderBy(q => q).ToArray(); return x.Length == 0 ? 0 : x[x.Length / 2]; }
         foreach (float skill in new[] { 0.6f, -1 })
         {
-            var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, 1, 50000, legs)); float worst = 0, single = 0, blind = 0; string at = "", one = ""; int arrived = 0;
+            int n = skill < 0 ? 12 : 6; /* a newcomer fights now and then for minutes at R 8 to 16: six of them are too few for a middle */ var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, 1, 50000, legs)); float worst = 0, single = 0, blind = 0; string at = "", one = ""; int arrived = 0;
             for (int k = 0; k < legs; k++)
             {
                 float a = MathF.Pow(2, k), web = WebSeconds(a, MathF.Min(50000, 2 * a)); var v = all.Select(q => q[k]).Where(q => q != null).ToList(); if (k == legs - 1) arrived = v.Count; float mid = Mid(v.Select(q => q.Seconds)) / web; if (mid > worst) { worst = mid; at = $"R {a}"; } blind = MathF.Max(blind, v.Count == 0 ? 0 : v.Max(q => q.Blind));
