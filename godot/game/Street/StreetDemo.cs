@@ -85,12 +85,12 @@ public partial class StreetDemo : Node3D
             float dt = k < 0 ? 1 / 30f : every; if (Main.Arg("eye") == null && Main.Arg("hit") == null) { cam.Yaw = Main.ArgF("yaw", 0); for (int i = 0; i < 6; i++) cam.Follow(1, dt / 6); } body?.Draw(1, dt); stage.Apply(w.Events); w.Events.Clear(); for (int i = 0; i < 3; i++) { stage.Draw(1, cam, hero, i == 0 ? dt : 0.001f); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); }
             if (k >= 0) GetViewport().GetTexture().GetImage().SavePng(shot.Replace(".png", $"_{k}.png"));
         }
-        GD.Print("SHOT series done"); GetTree().Quit();
+        GD.Print("SHOT series done"); QuitGuard.Now(GetTree());
     }
     async void Take()
     {
         string file = shot; shot = null; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); var c = w.Crowd; var by = Enumerable.Range(0, c.People).Where(i => w.Food.Alive[c.PersonFood[i]]).GroupBy(i => c.Doing[i]).Select(g => $"{g.Key} {g.Count()}");
         GD.Print($"SHOT {file} {string.Join(", ", by)}; a step {ms / Math.Max(1, steps - 60):F2} ms, worst {worst:F1}; draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB"); foreach (var n in stage.OfHome) if (n is CrowdView v) GD.Print("SHOT " + v); long[] Now() => new[] { (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame), (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) };
-        var with = Now(); foreach (var n in stage.OfHome) if (n is CrowdView or FurnitureView or AnimalsView) n.Visible = false; for (int i = 0; i < 4; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var less = Now(); GD.Print($"SHOT people, vehicles, animals, things with their shadows: {with[0] - less[0]} draw calls, {with[1] - less[1]} triangles"); GetTree().Quit();
+        var with = Now(); foreach (var n in stage.OfHome) if (n is FurnitureView) n.Visible = false; for (int i = 0; i < 4; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var bare = Now(); GD.Print($"SHOT things on the pavement alone, with their shadows: {with[0] - bare[0]} draw calls, {with[1] - bare[1]} triangles"); foreach (var n in stage.OfHome) if (n is CrowdView or FurnitureView or AnimalsView) n.Visible = false; for (int i = 0; i < 4; i++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); var less = Now(); GD.Print($"SHOT people, vehicles, animals, things with their shadows: {with[0] - less[0]} draw calls, {with[1] - less[1]} triangles"); QuitGuard.Now(GetTree());
     }
 }

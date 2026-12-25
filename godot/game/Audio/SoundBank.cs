@@ -13,7 +13,7 @@ public sealed class Cue
 {
     public string Name; public int Id; public Kin Kin; public float Pri = 3, Carry = 1, Gap = 0.08f, Mood;
     /// <summary>Big ones sound an octave deeper and twice as long on top of themselves: how much of that, 0..1 (SoundView.Play).</summary>
-    public float Heavy; /* not slower than this: half the speed of a giant's step lies below 25 Hz, where no loudspeaker gives it */ public float Deepest; public bool Cry; /* heard over and over it gets fainter, 1.5 dB each time, 6 at most; four seconds of rest and it is fresh again */ public bool Tires; public float Worn;
+    public float Heavy; /* not slower than this: half the speed of a giant's step lies below 25 Hz, where no loudspeaker gives it */ public float Deepest; /* how much of a blow stays in ground and air (SoundStreet.Tails) */ public float Tail; public bool Cry; /* heard over and over it gets fainter, 1.5 dB each time, 6 at most; four seconds of rest and it is fresh again */ public bool Tires; public float Worn;
     /// <summary>For things that break: weight of stone, gaps when little and when much breaks (core/Sound/Rubble.cs).</summary>
     public float Weight, Few, Many; public bool Big, Glass;
     public float[] Level = { -24, -24, -24, -24, -24 }; public readonly Take[][] Sets = new Take[5][]; public float Last = -9; int turn; /* a sound taken from another one, slower */ public float Slow = 1;
@@ -28,7 +28,7 @@ public sealed class Cue
     {
         int s = Nearest(big); speed = 1; var set = Sets[s]; if (set == null || set.Length == 0) return null;
         if (Sets[0] != Sets[4]) speed = MathF.Pow(2, Math.Clamp(At[s] - big, -0.12f, 0.12f) * 2.2f); if (big > 0.66f) speed *= MathF.Pow(2, (0.66f - big) * 1.7f);   /* past the largest recordings: slower still */ speed *= 0.96f + 0.08f * GD.Randf();
-        speed *= Slow; int own = 0; while (own < set.Length && set[own].Own) own++; if (own > 0 && own < set.Length) { if (Beside && GD.Randf() < 0.25f) return set[own + (int)(GD.Randi() % (uint)(set.Length - own))]; turn = own > 1 ? (turn + 1 + (int)(GD.Randi() % (uint)(own - 1))) % own : 0; return set[turn]; }
+        if (s == 4) speed = MathF.Max(0.45f, 0.8f * speed); /* the largest recordings lay hardly under those of the city: at a mile many sounds were shorter and higher than at 750 ft (tools/port/sound/sizes.py) */ speed *= Slow; int own = 0; while (own < set.Length && set[own].Own) own++; if (own > 0 && own < set.Length) { if (Beside && GD.Randf() < 0.25f) return set[own + (int)(GD.Randi() % (uint)(set.Length - own))]; turn = own > 1 ? (turn + 1 + (int)(GD.Randi() % (uint)(own - 1))) % own : 0; return set[turn]; }
         if (set.Length > 1) turn = (turn + 1 + (int)(GD.Randi() % (uint)(set.Length - 1))) % set.Length; else turn = 0; return set[turn];
     }
 }
@@ -80,6 +80,7 @@ public sealed class SoundBank
         }
     }
     public Take One(string name) => takes.TryGetValue(name, out var l) ? l[0] : null;
+    public bool Known(string cue) => cues.ContainsKey(cue);
     public bool Has(string cue) => takes.ContainsKey(cue) || takes.ContainsKey(cue + ".0");
     /// <summary>A cue by name; asked for the first time it is put together. levelsOf: take the levels of another one, moved by db.</summary>
     public Cue Cue(string name, Kin kin = Kin.Body, float pri = 3, float carry = 1, float gap = 0.08f, float mood = 0, string levelsOf = null, float db = 0, string takesOf = null)
