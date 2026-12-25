@@ -69,7 +69,7 @@ public sealed class Forage
         return b;
         void Judge(int e)
         {
-            float s = f.Size[e]; if (!f.Alive[e] || f.Hidden[e] || Waters.Holds(f.Kind[e]) && !sea || f.Snatch(e, m.Gnaws) > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
+            float s = f.Size[e]; if (!f.Alive[e] || f.Hidden[e] || f.Sunken(e, m.R) || Waters.Holds(f.Kind[e]) && !sea || f.Snatch(e, m.Gnaws) > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
             if (lands && s < 0.1f * m.R && !Bites.Is(f.Kind[e])) return; float v = Worth(f, m, e); if (lands && Bites.Is(f.Kind[e])) v *= MathF.Max(1, 0.32f * m.R * m.R / (s * s)); if (v > best) { best = v; b = e; }
         }
     }

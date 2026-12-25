@@ -36,6 +36,8 @@ public sealed class Food
     };
     /// <summary>Goes down in bites at a touch, without a key: people, and what lies.</summary>
     public bool Soft(int i) => (FoodKind)Kind[i] == FoodKind.Person || Felled[i];
+    /// <summary>It lies on the sea bed, deeper than the jaws of a swimmer of this size come (it floats 1.25 R deep and reaches 2 R up and down): who looks for food passes it by, or it circles above it for ever.</summary>
+    public bool Sunken(int i, float r) => Y[i] < 0 && (FoodKind)Kind[i] is not (Skies.OrbFood or Skies.EarthFood) && Y[i] < -3.2f * r - Size[i];
     /// <summary>What a mouth must be to make a meal of it, at once or in a few bites: for whoever looks for food.</summary>
     public float Want(int i) => Soft(i) ? Fit(i) / 1.9f : Fit(i);
     public bool Vehicle(int i) => (FoodKind)Kind[i] is FoodKind.Car or FoodKind.Truck or FoodKind.Police;
