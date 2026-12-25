@@ -1,5 +1,5 @@
 // What the rules cost the processor, system by system, in whole matches played by the pilot: time of a step (middle, 99 %, longest, and what the longest ones did), garbage of every system, memory.
-//   dotnet run -c Release --project godot/test/perf                    the standard set (about a minute), PASS / FAIL against the budget
+//   dotnet run -c Release --project godot/test/perf                    the standard set (about a minute), PASS / FAIL against the budget; rehearsed first, as in the game (--cold: not)
 //   ... -- --mode=free --r=8 --minutes=10 --seed=7 [--breaking] [--rehearse]   one match, all numbers; the program is cold, as after a start, unless it rehearses
 // Times are those of the machine it runs on: compare old with new on the same machine. Garbage, counts and the ranking hold everywhere.
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Combat;
@@ -10,7 +10,8 @@ float ArgF(string n, float d) => Arg(n) is { Length: > 0 } s ? float.Parse(s, Sy
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 if (Arg("rehearse") != null) { var q = Stopwatch.StartNew(); Rehearsal.Start().Join(); Console.WriteLine($"rehearsal {q.ElapsedMilliseconds} ms"); }
 if (Arg("mode") != null || Arg("r") != null) { Play(Arg("mode") ?? "free", ArgF("r", 0.4f), ArgF("minutes", 10), (uint)ArgF("seed", 7), Arg("breaking") != null, true); return 0; }
-Play("free", 4, 0.2f, 1, false, false);   // the compiler warms up
+if (Arg("cold") == null && Arg("rehearse") == null) { var q = Stopwatch.StartNew(); Rehearsal.Start().Join(); Console.WriteLine($"rehearsal {q.ElapsedMilliseconds} ms"); }   // as the game does before its first picture (Main.cs waits for it): without it the first step is .NET translating the rules, not the rules; --cold leaves it out
+Play("free", 4, 0.2f, 1, false, false);
 foreach (var (mode, r, min) in new[] { ("free", 0.4f, 4f), ("free", 8f, 4f), ("free", 40f, 4f), ("free", 17000f, 2f), ("duel", 5f, 3f), ("feast", 1f, 3f) })
 {
     var q = Play(mode, r, min, 7, false, true); int most = r > 1000 ? 512 : 256;   // a giant flattens the whole first city in these two minutes: a thousand houses are opened as rooms, 36 KB each, once
