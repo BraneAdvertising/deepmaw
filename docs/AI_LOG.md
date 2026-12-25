@@ -6950,3 +6950,4 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **Known:** in the test scene of the seized small one it comes out of his mouth again after the meal: the scene has nobody who swallows, so the rules let it go (Brawl.cs, "nobody swallows it"); seen in the scene, not checked in a real game.
 - **Not verified:** a real game window, phones, frame cost of the meals, online for two by eye.
 - **Commit:** the one of this entry.
+- **Note:** net_test on 55285f17: 773 PASS, no FAIL.
