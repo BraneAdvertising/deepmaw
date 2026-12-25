@@ -46,6 +46,9 @@ public sealed class Herd
     }
     /// <summary>The same by size alone, with the height left out: true if it is certainly too small to be drawn.</summary>
     public bool Tiny(float x, float z, float scale) { x -= eye.X; z -= eye.Z; float s = size * scale * focal; return s * s < Least * Least * (x * x + z * z); }
+    /// <summary>For the check of May and Tiny (--checkmay): has it been taken into this picture, or its shadow?</summary>
+    public bool Has(int thing) => thing < seen.Length && (seen[thing] == tick || shaded[thing] == tick);
+    public static readonly bool Check = Main.Arg("checkmay") != null; public static long Left, Lost;
     float Least => until.Length > 0 ? until[^1] : ShadowFrom;   // Put draws nothing below it, no shadow either
     /// <summary>True: it is in the picture. shade: another herd draws it, this one only its shadow.</summary>
     public bool Put(int thing, float scale, bool shadeOnly = false) => Put(thing, scale, One, 0, true, shadeOnly);
@@ -67,6 +70,8 @@ public sealed class Herd
         /// <summary>shadow: metres to which the shadows are drawn.</summary>
         public void Look(Camera3D cam, float shadow) { at = cam.GlobalPosition; dir = -cam.GlobalBasis.Z; float t = MathF.Tan(cam.Fov * MathF.PI / 360), open = MathF.Atan(t * MathF.Sqrt(1 + 1.78f * 1.78f)) + 0.06f; openS = MathF.Sin(open); openC = MathF.Cos(open); dark = shadow; rays = all ? Vector3.Zero : Quality.Rays; steep = 1.5f / MathF.Max(0.12f, -rays.Y); }
         public bool Shadow(Vector3 p, float s) { p -= at; return p.Length() < dark * 1.1f + 2.5f * s && Falls(p.X, p.Y, p.Z, s); }
+        /// <summary>Neither a thing of size s at this place nor its shadow is in the picture.</summary>
+        public bool Out(Vector3 p, float s) { p -= at; return p.Length() > 3 * s && !Falls(p.X, p.Y, p.Z, s); }
         /// <summary>Can the thing of size s (seen from the camera) or the shadow it throws be in the picture? What stands behind the camera with the sun before it cannot, and every shadow is drawn in each ring of the shadow map.</summary>
         public bool Falls(float x, float y, float z, float s)
         {
