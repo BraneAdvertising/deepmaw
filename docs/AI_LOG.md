@@ -6488,3 +6488,8 @@ Full rule tests: running when this was pushed, result in the next entry of the l
 - **Long tests on dd77b36e:** fight 102/0, scale 27/0, perf 18/0, net_test 730/1 ("held begins on the same step": at most 4 steps apart), modes 70/1 (meadow duels on Hard 66 %; the limit has moved since), story 73/5 (dogs matter 11.8 against 11.7; chapter 7 from start to end, 5 of 6 ambushes; chapter 9 from start to end, 276 m on the first island).
 - **Open:** point 8 (houses break before they are touched, build lane); story goals after easier eating (story lane); running at small sizes slides (anim lane); the swell over a hunter looks like a net of foam (sea lane).
 - **Not verified:** long tests on 18504d04 (running), anything on a real graphics card, in motion, by ear, or on two real computers.
+
+## 2026-12-25 · fight lane (h33/fight) · net: "held begins on the same step"
+- **A real fault, not a strict test.** R 5, 150 to 180 ms, 3 % lost: monster 0 closed its jaws on 1 at step 4219, monster 2 took it over at 4223. The hand-over overwrote the step at which the hold began, and the packet in between was lost, so guest 1 showed the held one free for four steps, though it had news up to 4223.
+- **Mended in core/Net/FightNet.cs:** from one pair of jaws into another the hold keeps its first step (HeldAt), the hand-over is sent at once like before (Urgent), and a guest names the new holder only when that state is reached. No field more in the packets. The test's limit is as it was; Fights.cs now prints the case when one is off.
+- **Tests:** net_test all passed (before: 1 FAIL, the same one on this commit without the change). The host's rules are not touched.
