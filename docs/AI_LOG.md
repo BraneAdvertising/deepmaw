@@ -7257,3 +7257,8 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 **Open:** online a guest does not see the car's blast: EventKind.Boom is not in FightNet.IsMoment (online lane). In the film of the falling helicopter the hero hides most of the fall. The ray on a rival, and R 2 and R 100 for car, house, hero, heli and atomic, were not filmed.
 **Not verified:** motion, a real graphics card, the option against flashing by eye (flash and lamp go through Calm, the glow of the cloud does not), whole test set.
 **Pictures**, above before, below now: `docs/art/port/fx_step25_blast_order.jpg` (R 2), `fx_step25_ray_cars.jpg` (R 20), `fx_step25_sizes.jpg` (R 20; third row: shells on the hero).
+
+### Part 2: rain and washed days (faults 3 and 4)
+- `Look/Tones.cs`: rain by day is brighter (exposure; middle of the picture 0.27 to 0.32 of 1), a storm stays as dark as it was. `Look/Look.cs`: contrast of a clear day 1.05 to 1.14; night and rain unchanged, there more only swallowed the dark. Tried and dropped: 1.19 for all (the shaded street at R 2 went black, rain got darker). docs/art/port/look_day_rain.jpg (left before, right after)
+- Cost: none, only values. programs.sh not run again for this, no shader changed. In the shade at R 2 now 3.5 % of the picture is below 0.05 (0.2 before).
+- **Open:** wet asphalt close to the lens still looks dry in rain; fault 5 (cracks and bricks that repeat) not begun; at R 20 the town's shade is still weak; Ultra and Medium by eye.
