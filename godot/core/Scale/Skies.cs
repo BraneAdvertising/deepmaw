@@ -89,12 +89,14 @@ public sealed class Skies
     public float Eaten { get; private set; } double all; int look;
     /// <summary>What still stood on the Earth when somebody outgrew it: the ball that is left behind goes on showing that, bites included (Isles.There).</summary>
     public bool[] Then { get; private set; }
+    /// <summary>Online the host says when (Net/WorldSim.cs, Outgrown): the word that all is struck from the rules reaches a guest before its picture gets there.</summary>
+    public void Keep() => Then ??= food.Alive.AsSpan(0, first).ToArray();
     public void Step(World w)
     {
         if (!Out)
         {
-            Monster big = null; foreach (var m in w.Monsters) if (m.Alive && (big == null || m.IsPlayer && !big.IsPlayer || m.IsPlayer == big.IsPlayer && m.R > big.R)) big = m; if (big == null) return; TopX = big.X; TopZ = big.Z; if (big.R < Leaves) return;
-            Out = true; w.Obstacles = null; Then = food.Alive.AsSpan(0, first).ToArray(); for (int i = 0; i < first; i++) food.Remove(i);   // what is left on the Earth goes on being drawn, and is swallowed with it
+            Monster big = null; foreach (var m in w.Monsters) if (m.Alive && (big == null || m.IsPlayer && !big.IsPlayer || m.IsPlayer == big.IsPlayer && m.R > big.R)) big = m; if (big == null) return; TopX = big.X; TopZ = big.Z; if (big.R < Leaves || Then == null && w.Isles is { Follows: true } /* a guest waits for the word: whoever comes late sees the giant before it has heard what was eaten */) return;
+            Out = true; w.Obstacles = null; Keep(); for (int i = 0; i < first; i++) food.Remove(i);   // what is left on the Earth goes on being drawn, and is swallowed with it
             foreach (var o in Orbs) { food.Move(o.Food, TopX + o.X, o.Y, TopZ + o.Z, 0); food.Show(o.Food); } foreach (var m in w.Monsters) if (m.Alive) { m.Vy = 0; m.Air = false; } w.Emit(EventKind.Grow, big.X, big.Y, big.Z, big.R, big.Id);
         }
         if (--look > 0) return; look = 60; double left = 0; foreach (var o in Orbs) if (food.Alive[o.Food]) left += food.Mass[o.Food]; if (all == 0) { foreach (var o in Orbs) all += food.Mass[o.Food]; } Eaten = (float)(1 - left / all);
