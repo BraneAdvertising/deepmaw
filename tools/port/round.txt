@@ -3,6 +3,7 @@
 first      | 6 | --go=Hunt,Free_Play,start --every=25 --most=300 |
 menus      | 4 | --go=Hunt,Free_Play,customize,back,back,back,Settings,back,Story,back,Together,back,done --every=9 --most=1 |
 town1      | 6 | --mode=free --r=1 --seed=5 --pilot=5 | wait 1; at 0 60; hud off; play 3; roll a 12 15; play 45; roll b 12 15; play 4; end
+street06   | 6 | --mode=free --r=0.6 --seed=7 --pilot=7 | wait 1; at 0 60; hud off; play 2; roll a 12 20; play 11; roll b 12 20; play 5; end
 town4      | 6 | --mode=free --r=4 --seed=6 --pilot=6 | wait 1; at 0 60; hud off; play 3; roll a 12 15; play 12.5; roll b 24 11; play 5; end
 town8      | 6 | --mode=free --r=8 --seed=6 --pilot=6 | wait 1; at 0 60; hud off; play 0.5; roll a 12 15; play 12; roll b 12 15; play 4; end
 town20     | 6 | --mode=free --r=20 --seed=7 --pilot=5 | wait 1; at 0 60; hud off; play 3; roll a 12 15; play 8; roll b 12 15; play 4; end
