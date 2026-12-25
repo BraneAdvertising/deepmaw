@@ -32,11 +32,14 @@ if (mode == "feast") Console.WriteLine(Line(Many(n, Setup.Feast, 0.3f)));
 if (mode == "free") Console.WriteLine(Line(Many(n, City, 0.3f)));
 if (mode == "survival") foreach (float a in new[] { 0.25f, 0.55f, 0.9f }) foreach (float k in new[] { 0f, 0.3f, 0.6f, 0.85f }) Console.WriteLine($"appetite {a} skill {k}: {Hide(n, a, k)}");
 if (mode == "cost") Climb.Cost(args.Length > 1 ? uint.Parse(args[1]) : 1, args.Length > 2 ? float.Parse(args[2]) : 10000);   // what each system costs for a hero of that radius
+if (mode == "keys") { string e = Space.Keys(out string t); Console.WriteLine($"{(e == "" ? "PASS" : "FAIL")} {t}{e}"); return 0; }
+if (mode == "space") { var o = new string[n]; Parallel.For(0, n, i => o[i] = Space.Run((uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f)); Console.WriteLine(Space.Census(1) + "\n" + string.Join("\n", o)); return 0; }
 if (mode == "climbs") Console.WriteLine(Climb.All(n, args.Length > 2 ? args[2] == "human" ? -1 : float.Parse(args[2]) : 0.3f, 60, args.Length > 3 ? Enum.Parse<Level>(args[3], true) : Level.Normal));
 if (mode == "climb") { if (args.Length > 3) Climb.Trace = float.Parse(args[3]); var o = new string[n]; uint only = args.Length > 4 ? uint.Parse(args[4]) : 0; Parallel.For(0, n, i => o[i] = Climb.Run(only > 0 ? only : (uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f, args.Length > 5 ? float.Parse(args[5]) : 60)); foreach (var l in o) Console.WriteLine(l); }   // the whole way in Free Play as it is shipped: climb [n] [skill]
 int bad = 0; if (mode == "")
 {
     void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
+    { string wrong = Space.Keys(out string told); Check("no key makes a splash, a leap or a dive in space, nor while the Earth is left", wrong == "", told + wrong); }
     { float a = DayClock.At(16, 0), gold = DayClock.At(17.5f, 420), late = DayClock.At(17.5f, 640), noon = DayClock.At(13, 300), jump = 0; bool back = false; for (int k = 0; k < 4000; k++) { float g = DayClock.At(16, k + 1) - DayClock.At(16, k); if (g < -12) g += 24; back |= g <= 0; jump = MathF.Max(jump, g); }
       Check("the day passes: never back, never in jumps, seven minutes of gold", MathF.Abs(a - 16) < .001f && !back && jump < .0252f && gold < 18.05f && late > 18.3f && MathF.Abs(noon - 17) < .01f && !DayClock.Passes(ModeKind.Duel) && !DayClock.Passes(ModeKind.Survival), $"17:30 is {gold:F2} after 7 minutes and {late:F2} after 10:40, 13:00 is {noon:F2} after 5 minutes, at most {jump:F4} h a second"); }
     { var a = Play(Setup.Duel(5), 0.5f); var b = Play(Setup.Duel(5), 0.5f); Check("same seed, same duel", a == b, $"{a.End} after {a.T:F1} s, R {a.R:F3}"); }

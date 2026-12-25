@@ -130,6 +130,8 @@ public sealed class ShoreLife : ISystem
     public bool Escaped => bigGone;
     /// <summary>a guest: the host has sent it</summary>
     internal void Sent(float x, float z, float yaw, float size) { if (Big >= 0) return; Big = Put(Shore.IndexOf("tuna"), x, 0, z, yaw, size, Habit.Swim, 0, true); BigFor = 0; }
+    /// <summary>a guest: it has swum since it was sent; so many seconds later it is here</summary>
+    internal void CatchUp(float seconds, float dt) { if (Big < 0 || Hero == null || Safe) return; int i = all.IndexOf(Big); if (i >= 0) for (; seconds > 0.5f * dt; seconds -= dt) { var prey = Nearer(w.Food.X[Big], w.Food.Z[Big]); float dx = prey.X - w.Food.X[Big], dz = prey.Z - w.Food.Z[Big]; Hunt(i, Big, dx, dz, MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, dt, prey == Friend ? 1 : 0); } }
     /// <summary>It comes in from the open water, on the far side of the hero.</summary>
     public void Send()
     {

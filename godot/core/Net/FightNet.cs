@@ -150,7 +150,7 @@ public sealed partial class WorldSim
     private int Known(int id) => id < World.Monsters.Count ? id : -1;
     private static void Light(Fighter f, in ActorState a)
     {
-        Monster m = f.M; ref Beam b = ref f.Beam; b.Lit = f.RayTime > 0 && a.RayLen > 0; if (!b.Lit) return; int level = Math.Clamp(f.RayLevel, 1, 3); float s = MathF.Sin(f.AimYaw), c = MathF.Cos(f.AimYaw), cp = MathF.Cos(f.AimPitch); b.X = m.X + s * 0.95f * m.R; b.Y = m.Y + 1.75f * m.R; b.Z = m.Z + c * 0.95f * m.R; b.Level = level; b.Width = Tuning.RayWidth[level - 1] * m.R; b.Length = NetConst.At(a.RayLen); b.ToX = b.X + s * cp * b.Length; b.ToY = b.Y + MathF.Sin(f.AimPitch) * b.Length; b.ToZ = b.Z + c * cp * b.Length; b.Hit = -1; b.Wall = (a.Act & 32768) != 0;
+        Monster m = f.M; ref Beam b = ref f.Beam; b.Lit = f.RayTime > 0 && a.RayLen > 0; if (!b.Lit) return; int level = Math.Clamp(f.RayLevel, 1, 3); float s = MathF.Sin(f.AimYaw), c = MathF.Cos(f.AimYaw), cp = MathF.Cos(f.AimPitch); RayAim.Mouth(m, f.AimYaw, f.AimPitch, out b.X, out b.Y, out b.Z); b.Yaw0 = f.AimYaw; b.Pitch0 = f.AimPitch; b.Level = level; b.Width = Tuning.RayWidth[level - 1] * m.R; b.Length = NetConst.At(a.RayLen); b.ToX = b.X + s * cp * b.Length; b.ToY = b.Y + MathF.Sin(f.AimPitch) * b.Length; b.ToZ = b.Z + c * cp * b.Length; b.Hit = -1; b.Wall = (a.Act & 32768) != 0;
     }
 
     // the own monster: what its player pressed is shown at once, until the host has spoken about that tick

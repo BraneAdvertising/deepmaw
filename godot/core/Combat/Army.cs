@@ -191,7 +191,7 @@ public sealed partial class Army : ISystem
     }
     void Jet(int id, Vehicle v, Monster m, float dt)
     {
-        v.Speed = Pace(Unit.Jet); v.X += MathF.Sin(v.Yaw) * v.Speed * dt; v.Z += MathF.Cos(v.Yaw) * v.Speed * dt; if (m != null && v.Delay <= 0 && v.Reload <= 0 && v.Sees && Dist(m, v.X, v.Z) < 500) { v.Reload = 5; Fire(id, v, m, true); }
+        v.Speed = Pace(Unit.Jet); v.X += MathF.Sin(v.Yaw) * v.Speed * dt; v.Z += MathF.Cos(v.Yaw) * v.Speed * dt; if (m != null && v.Delay <= 0 && v.Reload <= 0 && v.Sees && Dist(m, v.X, v.Z) < 500 && MathF.Cos(Num.AngDiff(v.Yaw, MathF.Atan2(m.X - v.X, m.Z - v.Z))) > 0.5f /* only ahead: once past, its rocket went back through itself */) { v.Reload = 5; Fire(id, v, m, true); }
         if (v.Age > 22) v.Live = false;   // gone over the sea; the next one comes from somewhere else
     }
 
