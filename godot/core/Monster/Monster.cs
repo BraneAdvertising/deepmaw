@@ -47,7 +47,12 @@ public sealed partial class Monster
     /// <summary>The largest thing it ate in the last moment, for the picture: what, where it stood. Meals counts them.</summary>
     public struct Meal { public int Food; public byte Kind; public float X, Y, Z, Yaw, Size, Time; } public Meal Ate; public int Meals;
     public void Noted(World w, int e) { var f = w.Food; if (Meals > 0 && w.Time - Ate.Time < 0.1f && w.Time >= Ate.Time && f.Size[e] < Ate.Size) return; Ate = new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }; Meals++; }
-    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade) * (1 - 0.12f * Num.Clamp01(Sunk / R));
+    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * Wet * (1 - 0.12f * Num.Clamp01(Sunk / R));
+    /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). Below R 2 as it was: the first chapters are balanced on it.</summary>
+    float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Swims ? Num.Lerp(wade, 1.08f, Num.Smooth(1.1f, 2.4f, Depth / R) /* shoaling water slows it down before it finds its feet */ * Num.Smooth(2, 8, R)) : wade; } }
+    bool Swims => Depth > 1.1f * R && Depth < 1e8f /* in space there is no water */;
+    /// <summary>A long straight swim gathers way in five seconds, the more the smaller the body (web: cruise in js/farsea.js). Goes by the speed it has now, so a guest's PC guesses the same; a turn, a stop or a bite takes it away.</summary>
+    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * Num.Smooth(2, 8, R)); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
     /// <summary>0 dry, 1 chest deep.</summary>
     public float Wade => Num.Clamp01((Depth - 0.12f * R) / R);
     public float ChestY => Y + 1.35f * R;
@@ -67,6 +72,7 @@ public sealed partial class Monster
         RootedFor = MathF.Max(0, RootedFor - dt); bool rooted = RootedFor > 0; if (rooted) { ix = iz = il = 0; }
         bool want = il > 0.05f; float sp = Speed, hr = MathF.Min(R, 60);
         Heavy = Num.Damp(Heavy, Air || rooted ? 0 : Num.Smooth(2.5f, 9, hr), 6, dt);
+        if (il > 0.9f && !Air && float.IsNaN(GuardYaw)) sp = Cruise(sp, 8.5f / (1 + 0.03f * hr), dt);
         float tx = ix * sp, tz = iz * sp, turnMax = Num.Lerp(7, 1.25f, Heavy) / (1 + 0.012f * MathF.Max(0, hr - 9)), hd = 0; bool guard = !float.IsNaN(GuardYaw); turnMax *= TurnK;
         if (guard) hd = Num.AngDiff(Yaw, GuardYaw); else if (want) hd = Num.AngDiff(Yaw, MathF.Atan2(ix, iz));
         if (guard && want) { float back = 0.5f - 0.5f * MathF.Cos(Num.AngDiff(Yaw, MathF.Atan2(ix, iz))); tx *= 1 - 0.3f * back; tz *= 1 - 0.3f * back; }   // backwards it is slower than forwards
@@ -159,6 +165,8 @@ public sealed partial class Monster
     /// A small one never steps quicker than Steps: longer strides, not more of them.</summary>
     public float StrideLength => MathF.Max(Num.Lerp(5.9f, 3.1f, Heavy) * R, 2 * Speed / (Steps(R) * (In.Run ? 1.25f : 1))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
+    /// <summary>How hard it comes down, 0..2. A giant's speeds are all large, so for him the height he fell counts, in his own size: a leap is 2, a step down the shelf or off a swallowed island next to nothing.</summary>
+    float Hard { get { float fell = Vy * Vy / (2 * Growth.Gravity(R) * R); return MathF.Min(2, Num.Lerp(-Vy / 10, 2.3f * fell * fell, Num.Smooth(6, 40, R))); } }
     void Fall(World w, float dt)
     {
         float g = w.Island.HeightAt(X, Z), roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
@@ -168,7 +176,7 @@ public sealed partial class Monster
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)
         {
             Air = true; Vy -= Growth.Gravity(R) * dt; Y += Vy * dt;
-            if (Y <= floor) { Y = floor; Air = false; Burst = 0; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * MathF.Min(2, -Vy / 10), Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
+            if (Y <= floor) { Y = floor; Air = false; Burst = 0; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * Hard, Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
         }
         else { Y = Num.Damp(Y, floor, Y < floor ? 22 : 30, dt); Vy = 0; }
     }

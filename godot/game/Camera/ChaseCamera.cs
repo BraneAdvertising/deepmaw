@@ -38,6 +38,7 @@ public partial class ChaseCamera : Camera3D
         foreach (var e in events)
             if (e.Actor == who.Id && e.Kind == EventKind.Step && who.R > 2.5f) shake = Math.Max(shake, 0.012f * Num.Smooth(2.5f, 20, who.R));
             else if (e.Actor == who.Id && e.Kind == EventKind.Splash && e.Size > 1.25f * who.R) shake = Math.Max(shake, 0.022f * Math.Min(2, e.Size / who.R));
+            else if (e.Target == who.Id && e.Kind == EventKind.Maul) shake = Math.Max(shake, 0.05f);   // jaws from below
             else if (e.Actor == who.Id && e.Kind == EventKind.Land) shake = Math.Max(shake, 0.03f * Math.Min(1.5f, e.Size / who.R));
     }
     /// <summary>The ground jumps (a tower comes down): 0 to 1.</summary>
