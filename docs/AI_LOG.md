@@ -7492,6 +7492,17 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Joined:** speed 3479c0ab, play 148dbb8c, story ca8d437e (notes and tools only).
 - **Not joined: anim 777bc63d.** The sheet anim41_joins.jpg shows plainly better leaps, but godot/test/city fails 2 of 50 with it: houses give way 0.231 R beside GORMAUL (R 40, side) and 0.115 R beside SKRITCH (R 120, side), allowed is 0.05. The drawn body and the shape the rules use drift apart. Sent back to the lane. My merge is kept locally as wip/anim-join, not pushed.
 
+### Modes lane: Survival with a maker, step A begun: a thing falls on a monster in the real program
+- Goal (lead, 2026-12-25 19:40 UTC): a kind of Survival beside today's in which a person names a thing and it stands there; effects from properties only; first report when one thing falls on one monster, with a film; then the balance table.
+- **New, general, knows nothing of this game:** core/Things/Bodies.cs: made things as bodies (fall, tip, stack, roll on wheels, come apart where joints give way, rest; no dice). One box round each thing for now, not its separate parts. core/Make/Thing.cs: one method, `Take` (some parts as a thing of their own).
+- **New, core/Modes/Maker:** Maker.cs (charge, price, what things do to a monster, nerve, driven off or caught), Sense.cs (properties, never the name), Words.cs (STAND-IN words until the story lane's library), MakerPilot.cs (test players, seven ways to play). Survival.cs: a few hooks, none of them does anything without a maker. Combat/Brawl.cs: `Topple` and `Stagger`.
+- **Game:** `--mode=maker` starts it (not in any menu yet). game/Modes/MakerView.cs, shaders/street/made.gdshader; `--film=folder` and `--drop=piano,oil` for staged films. NOT there: typing, offers, the wheel, slowed time, charge on the screen, sounds of its own.
+- **Film:** docs/art/port/maker1_first.jpg, four rows: piano from above fells it, oil, glue, camp fire. STAGED: monster and person are put in place, the rules are the real ones. It ended by itself: held by glue and weak, it counted as caught.
+- **First table (24 nights each, before any balancing): far too easy.** Won by helicopter, driving off or catching: Dropper 96 %, Trapper 100, Burner 83, Builder 100, Inventor 100; whoever makes nothing 33 %. Since then changed (searches again sooner, stays under 1.5 times its first size, food out of reach called twice only) and not measured again.
+- Tests: new `modes things` 6 pass; make 22, same 24 pass; the two Survival checks of modes read as before (0 % / 47 %), the rest of modes was not waited for. Not run: fight, scale, story, core, net_test. Together (online) not built. "Under 50 ms" for a new thing not measured.
+- Memory: a film takes 9 of 16 GB; tests beside it got it killed once.
+
+
 ## 2026-12-25 (20:12 UTC) Port, lead: menus and workshop joined
 - **Perf on 42fac1c8**, the last of the long tests: 19 passed, 0 failed.
 - **Joined:** ui 460b9fc7 (island size, city density, how far the way leads as options; larger words in small windows; NetTypes.Version is 22 now), build 120b5673 (workshop: hard checks, studio, blind judge; no judgement yet), modes a3767451 (a comment and a print-out).
@@ -7713,6 +7724,8 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Seen in films** (docs/art/port/make2_fire.jpg, make2_pool.jpg): chair and bookcase burn, char, fall apart, the stone chair does not; the boat dropped from 3 m stays on top, the pineapple goes under and comes up, the anchor sinks. Mended on the way: pieces of the bookcase took the flames from the chair (24 things at most have a state): now at most 20 bodies, small pieces are only black.
 - **Tests:** godot/test/make all passed; the game builds. Not run: core, net and the others. **Not verified:** putting out by water (no film), a real card.
 
+
+
 ## 2026-12-25 (21:15 UTC) Port, sea lane: animals as cards, wishes that reach the coat, 25 more animals, what they do standing
 - **Asked (lead, four messages):** cards instead of functions with the twelve unchanged; then new ones by cards alone; coats that obey a Wish; looks of horse, cow, dog, eagle; look about, eat, lie, flee; adjectives on all; 12 more by name; the rough lion, zebra, owl ... of the story lane as cards.
 - **Cards:** `core/Make/Cards.cs` (loader for any topic, no animal in it), `Cards/animals.txt`, one builder `Life/Outline.cs` under seven names (four-legged, two-legged, bird, fish-shaped, snake, sprawling, many legs). `Animals.cs` went from 193 lines of code to 20. Proof before any change of looks: 20 seeds of each of the twelve compared by points, colours, bones and 300 steps: nine bit for bit the same; cat (nose), crocodile (teeth, crest) and snake differ. Of the snake I only compared weight and size (same to the last digit shown), the cause of its difference I did not find.
@@ -7725,6 +7738,7 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Pictures:** docs/art/port/life_cards.jpg, life_wishes.jpg, life_acts.jpg, all by the painter of the tests, not by the game.
 - **Not verified:** the blind judge; anything in the game's light; real sizes looked up (all "own knowledge" on the cards); two PCs.
 - **Open:** muscles at shoulder and haunch (still a crease), skins as a surface program for each pixel (patterns are as coarse as the mesh; thing.gdshader gives fur by stuff already), the horse's mane parts when it eats, a tail may dip into the ground when a cat lies. Of the story lane's animals still rough: bull, rhino, hippo, squirrel, hedgehog, turtle, mouse, snail and most birds and fish.
+
 
 ## 2026-12-25: core lane (h33/pc), houses before the eye get a window
 **Asked by the lead:** the eye no longer moves away for a house; the house between eye and hero becomes see-through (round window, soft edge, 0.25 s), measured with the play lane's method. **Done:** `game/City/HouseWindows.cs` (which houses, fading), `shaders/city/ruin_window.gdshader` (a program of its own, built in loading), a whole house is drawn as rooms while it has a window (floors and far walls there, shadow unchanged), `ruin_fall` has the same window (falling masses veiled the hero), `ChaseCamera.cs`: slide, lift, swing and pull-in for houses are gone, except in story chapters with walls of their own (`Shut`), which keep the old way; going round another monster is limited to 46 degrees a second; DM_STEEP and DM_RISE are out. `--nowindow=1` to compare.
@@ -7747,6 +7761,18 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Gate:** 13952392 passed all and is port/next. 592b9336: core 914 passed, 1 FAILED (footing: DEEPMAW R 1 drags a foot 0.077 R when stopping, limit 0.03; anim lane has it), city 50, sound 13, same 24, loose pass, godot/test/make all passed. port/next stays at 13952392 until that is mended.
 - **By the lanes, not repeated by me:** hero hidden behind houses 9.7 -> 1.2 % of the time, tilts 17.8 -> 0.9 a minute, jumps 7.3 -> 0 (5 seeds, R 4 and 8, 10 minutes). 60 words drawn by lot, one judge (a model, not a person) named all 60. People eaten in a minute at R 20: 0 -> 207, web 599.
 - **Running:** long tests on 592b9336. **Not verified:** a real graphics card, motion by eye, online between two computers.
+
+## 2026-12-25 (22:05 UTC) Port, sea lane: surfaces of living things, twelve more cards after the judge's list
+- **Why:** the workshop's judges (results/3 on h33/build) marked animals lowest because all of them shine like plastic, and because some words gave another animal: boar, dromedary, fawn, chimp, swan, cockerel, peacock, baby duck, pegasus, tyrannosaurus.
+- **Merged:** h33/join9 e817ff4e and h33/city 420ad9dd (its one drawing program for all things was not joined yet; no lane's work was left out, Part has both Bulk and Jobs).
+- **Surfaces:** new `shaders/make/skins.gdshaderinc`: fur, wool, feathers, short close feathers, scales, hide, shell. Reckoned from the place on the body at rest, no picture read, finer on small animals, faded where a pixel is too coarse. Used by both programs, `all.gdshaderinc` (streets) and `thing.gdshader` (sheets); chosen by stuff in Depot.cs and MakeView.cs. No new program, no new variant.
+- **Cards:** boar, dromedary, fawn, chimpanzee, gorilla, swan, chicken, rooster, peacock, duckling, unicorn, pegasus: 49 animals. New verb "feathered" (tail of single feathers, with eyes for the peacock), new keys "flies: no" (a hen walks) and "wings: yes".
+- **Standing birds:** `Animals.Still(thing)` gives the thing as it stands, wings folded; words use it (MakeWord). `Thing.Grown`: living bodies keep up to 12,000 triangles where others are cut at 6,000, because the cut took away the points that carry the pattern.
+- **Picture:** docs/art/port/life_skins.jpg, twenty words in the engine (demo/make_sheet.tscn, software drawing).
+- **After the lead's note (21:28):** adjectives red: my check compared points by number, and city's thinning of meshes changes their count; it now compares the mean colour. Blue on blue (peacock) and winged on what has wings are left out. "Coiled snake" (story's soft body, 48 of 1762 faces turned) is gone: a snake named by a word now lies in rings (`Mover.Coil`), scales and saddles on it, and the names moved to its card. The zebra: patterns are drawn for each pixel now. A point carries its ground colour, the second colour and a number (Coat.Look, in Mesh.Print of parts without a mark); the programs draw the edge, ragged as hair lies. The faint seam on the lion's back came from thinning; living bodies are not thinned from close by.
+- Pictures that cannot draw patterns (Shown.cs) ask for `Mesh.Baked()`: patterns there as before, as coarse as the points. New pattern Shades for soft light and dark (bear, wolf); Fields only where the edge is sharp (cow).
+- **Tests:** make: all passed, alone: snail 47.0 ms is the slowest thing (limit 50; it is the story lane's soft body, over the 40 the lead asked for; not made cheaper), owl is a card and no longer among the slow ones. Both programs drawn once without a shader error.
+- **Not verified:** cost of the surfaces on a graphics card (one to three looks along the axes, up to some 20 noises a pixel for hide and fur, nothing beyond the distance where it can be seen is saved yet); movement by eye in the engine; the blind judge.
 ### Part 3: fault 1 again, bolder (order of the lead: the town still read as a flat midday model), then wet streets
 - **Measured on photographs:** 360-degree pictures of streets from Poly Haven (CC0, real light values; only measured, nothing of them is in the game): sunlit against shaded ground of the same kind 9.7 (pretville_street) and 10.5 (venetian_crossroads) in narrow places, 1.6 to 3.1 where the shade is a tree's or open; the shade 1.1 to 1.8 times bluer; a shaded wall opposite a sunlit one is warmer, not bluer. Wikimedia and Openverse refused (429).
 - **Why it was flat:** not too little contrast (asphalt at R 3 was 17 to 1 in our picture) but the way of the light: high, and from behind the camera, so all walls in view were equally bright.
@@ -7808,6 +7834,17 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; both sides kept. `Mesh.Part` now stops at 255 (`Of` holds the whole number); MakeView and Shown read `Of`. `Fx.Set(since, only)` of the story lane works with the states that are worked out beside the picture.
 **Tests:** build 0 errors, loose PASS, make 80 passed and 2 FAILED ("coiled snake" faces, "every adjective shows on every animal"). The same two fail in c35b96f8 without this merge (74 passed, 2 failed). Nothing else run.
 
+## 2026-12-25 (21:15 to 22:10 UTC) Port, movement lane (branch h33/anim): FERROX's prey and hanging feet; the red stop of DEEPMAW mended
+- **Asked (lead):** the red check "footing: DEEPMAW R 1 stops without dragging a foot" after the join, with the qa lane's StrideLength kept; count no foot down at R 0.4 and 1; then docs/PLAY_10.md faults 4 and 6 (FERROX hangs over his shadow; his prey does not touch him).
+- **Stop, mended:** out of a long step the hind leg was stretched before the other foot was down, and was dragged 0.077 R. A small one on two legs lets go of it now: 0.021 R in the check, over 40 moments of stopping 0.024 at R 1, 0.061 at R 0.4.
+- **Hanging at a start, a fault of its own:** who started off to one side reckoned the first swing by a clock that hardly moved; that foot hung for a second and the other had to leave too. No foot down in one stretch, before / now: FERROX R 4 0.73 / 0.18 s, DEEPMAW R 4 0.62 / 0.15 at 60 degrees, 0.58 / 0.35 at 120. DEEPMAW R 4 still has 0.47 s at a turn of 180 degrees (not in the check). Small ones only; giants keep their long swing.
+- **Prey:** what FERROX burns out hangs at his claws until the rules burst it (it was drawn nowhere near them). Five checks in SwallowChecks.cs. The film of the meal was made before the last join and with the shorter steps named below.
+- **No foot down in the walk, with StrideLength as in h33/join9:** core, flat ground: DEEPMAW R 0.4 16 %, R 1 18 %, R 4 15 %; FERROX R 0.4 23, R 1 26, R 4 18. Real program, FERROX R 4: walk 34 %, no sole over 0.05 R; run 32 %, 8 % over 0.05 R (play lane before: 38 and 15). So fault 4 is smaller, NOT gone.
+- **Shorter steps would end it, tried and not in this version, to be decided by the lead:** at a walk no longer than 3.8 R a stride for FERROX, 3.9 to 4.2 for DEEPMAW: 0 % at R 0.4 and 1, DEEPMAW R 4 4 %, FERROX R 4 0 %, the last also in the real program. Price: steps a second R 0.4 3.2 to 4.4, R 1 2.5 to 3.1 (FERROX 3.4), R 4 1.1 to 1.4 (1.5); speed the same; nothing changes from R 8 on.
+- **Picture:** docs/art/port/anim44_ferrox.jpg, all from the real program; the second row is the shorter step.
+- **Files:** core/Body/Mover.cs, Mover.Meals.cs, test/JoinChecks.cs (2 checks new), SwallowChecks.cs, test/same/sums.txt, three .uid files the engine made for files of other lanes.
+- **Tests, on 0c5c84ac:** core 922 passed, 1 FAILED: "credits: every source of LICENSES.md ... stands on the page", Models Armchair 01, Boombox, Wooden Bucket 01, not of this lane, left. Fight all passed. City all good. same: the two sums of a match changed, because houses break by the changed body; stored anew. After that a newer h33/join9 was merged; what ran on it stands in the commit. net_test not run.
+- **Not verified:** a real card; DEEPMAW in the real program with this version's steps.
 ## 2026-12-25 (21:50 UTC) Port, sound lane (branch h33/audio): the street, meals, bodies and falling houses sound; size up to a mile; the mix of a fight in town
 - **Goal (lead):** sounds for what is new since the last round; the same event at 3 ft, 60 ft, 750 ft and 1 mile must sound of that size; in a fight in town nothing clips, bites and steps are heard, a limited number of sounds, near and large first. The owner's music and effects stay the default (not touched). Free sources only: CC0 and synthesis, no paid service.
 - **A fault of mine that was already in h33/join9:** the new sound "breath" had the name of the owner's first-atomic-breath music (34 s), so a monster at rest played that. It came with b46ee6b2, is mended in 5b049198 (now "breathe"), and test/sound checks for equal names.
@@ -7869,6 +7906,74 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Tests:** godot/test/make all passed (3.6 ms on average, slowest 43.7 ms, coiled snake; 28 adjectives and pairs of them on 16 things in the check, **the slowest 244 ms**, striped melted house: far over the 50). The game builds. Core not run again after this step.
 - **Open:** materials and glow go to the city lane (28 stuffs of mine are not in their program yet); bows and velvet for "fancy" and "royal"; crosses; scissors, tablespoon, desk chair, sports car, sun, all marked low by the judges; cards for my recipes: none yet.
 
+## 2026-12-25 (22:08 UTC) Port, lead: banks, hints, word changes joined; two phrases of the owner
+- **Gate on e48dc9f4** (ui 440eb042, build f00a0fca, nature ccbbfb6d joined): city 50, sound 13, same 24 (stored anew), loose pass; core 921 passed, 1 FAILED (footing DEEPMAW R 1, anim lane).
+- **Joined after it, only the build checked:** speed 3f28efcd (perf set rehearses like the game), story 9e3bfd1f.
+- **The owner's phrases, typed into this state:** "ladder with wings" gives a ladder with wings. "super dangerous lion" gives a plain lion: neither word is known (core/Make/Words.cs), the note says so. To be built by the story lane: words of meaning (dangerous, scary, brave ...) set a few dials which each kind of thing answers in its own way, and "super" strengthens the next word.
+## 2026-12-25 (22:40 UTC) Port, sea lane: folded wings for real, a cheaper snail, h33/join9 (19e849eb) merged
+- **Goal (lead, 21:28):** birds stand with folded wings; owl and snail under 40 ms alone.
+- **Correction to my entry of 22:05:** the wings were called folded there; in the engine they still stood off the body like a fan. Seen only now, in a picture of six birds.
+- **Wings:** `core/Make/Life/Gait.cs`: at rest the whole wing lies back along the flank, shortened to the length of the body and half as broad, the tip bent down with the back. Before, its three bones were folded over one another. Picture: `docs/art/port/life_folded.jpg` (duck, stone duck, owl, eagle, swan, chicken).
+- **Snail:** `core/Make/Wide/Beasts.cs`: shell of 44 instead of 64 points, fineness 64 instead of 76. It was 49.6 ms and is no longer the slowest thing.
+- **Merge:** conflicts in AI_LOG.md, Mesh.cs, Thing.cs, MakeView.cs, both sides kept. h33/join9 has gone on since (e48dc9f4); that is not in here.
+- **Tests on this state:** godot/test/make all passed; slowest thing 40.4 ms (pumpkin, limit 50), animals 4.77 ms on average, 16.4 at most; the game builds, 0 errors. **Core not run on this state:** the last run, before this merge and the wings, gave 914 passed, 1 failed (footing: DEEPMAW R 1 stops without dragging a foot, 0.077 R; the lead has it with the animation lane).
+- **Not verified:** the change from standing to flying and back by eye (the wing may jump), cost of the new surfaces on a real graphics card, blind judges on the new animals.
+- **Open:** the front edge of the folded wing is a blunt cut; the stone duck shows a round disc at the breast where the body begins; the wrinkles of a blue elephant look blocky; butterfly, turtle, hippo and others are not cards yet.
+- (Correction: the times in the headings of my last two entries, 22:05 and 22:40, were guessed and are too late; this line was written at 22:01 UTC by the clock. The commit of the entry above is 19cd7172.)
+## 2026-12-25, port, city lane (branch h33/city), things by name: matter and shape, part 1 (docs/THINGS.md)
+
+- Goal (from the lead): roles of parts and sockets; missing shapes; detail from construction with one surface program for all; things that build themselves; many different things in few draw calls.
+- **Roles and sockets** (`core/Make/Jobs.cs`): guessed for every part from joint, place, stuff and name, `Bench.Does` overrides; agreed with the story lane. Weakness: a name the word list does not know gives no role.
+- **Seams** (`Built.cs`), **row of numbers** (`Pack.cs`), **lighter meshes** (`Lighter.cs`, quadrics of Garland and Heckbert, own code), **carved bodies with sharp edges** (`Carved.cs`, dual contouring after Ju and others, own code; new recipe "drinking fountain"). Soft bodies were there already (story lane's `Blob`); its grid is 0.65 as fine now (`Wide/Forms.cs`, one line), because 41,000 triangles for a ball took 100 ms to make lighter.
+- **One drawing program** (`shaders/make/all.gdshaderinc`, `game/Make/Depot.cs`, `Medley.cs`): triangles are looked up in a float picture, 96 to a bundle, so different things share a draw call. Edge wear, flaking paint, welds, screws, dowels, stitches, dirt in corners, rust that runs down: worked out in the program from the row, no picture per thing.
+- **Builds itself** (`Order.cs`): the parts fly to their places, carriers first; a worker makes the coarse level, then the full one.
+- Streets use it (`FurnitureView.cs`): the pavement costs 18 to 20 draw calls instead of 47 to 66 in the three places measured (budget 30).
+- `make_surfaces.py`: the surface pictures were blocky (lossy slopes, amplified colour noise); slopes lossless now, stuff pictures 8 MB each on the card instead of 2.
+- The scene demo/make.tscn had been taken over by the workshop's studio in a join; the rows have `demo/make_rows.tscn`.
+
+| measure of THINGS.md | now |
+|---|---|
+| 300 different things in view | 296 seen: 2 draw calls (solid, glass), 223,000 triangles; shadows were off at that distance and come on top, one call for each ring |
+| word to coarse thing | in the next picture (7 words, slow software drawing: 37 to 166 ms) |
+| word to full detail | make test 41 ms at most; in the running picture 37 to 190 ms here |
+| memory per kind | **199 KB on average, the plan wants under 100** |
+
+- Pictures: docs/art/port/city43_hall.jpg, city43_detail_before_after.jpg (ten things, old above new), city43_builds_itself.jpg. My view of the before/after: better, but not strikingly so at this distance. No photographs were laid beside.
+- **Tests:** godot/test 875 passed, 0 failed; make all passed (new: roles, sockets, seams, the row gives back its mesh, a carved hole, a lighter ball); city ALL GOOD; fight, same all passed; loose pass; programs.sh 25 s RESULT PASS (0 of 73 pictures waited). modes and net_test not run on this state.
+- **Memory:** the whole game takes 13 GB while loading in the software driver of this machine, and once the kernel killed it. Not from this program: with a two-line stand-in for it the figure is the same (13.3 GB). Which part of the merged state it is, is not known.
+- Not verified: a real graphics card (float pictures read in the vertex stage are ordinary there, the speed is not measured); in motion; budget.sh at R 0.8 (stopped, see memory).
+- Open: worst street things of the judges (bag, boxes, letterbox slot, polygon wheels, parts in the air), draw calls of the town houses, `shaders/make/thing.gdshader` still beside this program.
+
+## 2026-12-25 (22:18 UTC) Port, lead: gate green again, port/next = 4b3c4cfb
+- **Joined:** sea adc08af1 (skins per pixel, 12 more animals), ultra cd725434 (asphalt), anim 6ccb6ff2 (stop without dragging, prey at the claws), city 8ebbd4f2 (one drawing program for all things), speed 5d9b3559 (perf set translates first).
+- **Gate on 4b3c4cfb:** core 929, city 50, sound 13, same 24 (stored anew), loose: all pass. godot/test/make: 1 FAILED: three things over 12,000 triangles (brick wall 13,828, disco ball 14,101, peacock 12,056), build lane. Long tests started on this state, result in the next entry.
+- **Mended in the joins:** Words no longer says "I have no peacock" now that there is one; test of the animals taken from the sea lane.
+- **Decided:** shorter steps at a walk below R 8 (anim's proposal), nothing changes from R 8 up. **To be found (speed lane):** 13 GB for loading the game in the software driver, reported by the city lane.
+- **Correction:** the times 21:52, 21:58, 22:00 (THINGS.md) and 22:08 of my entries were guessed; by git they were 21:42, 21:54, 21:54 and 22:01.
+### Effects lane, step 29 (2026-12-25): breaking and building in the game, fire that stays on the pieces
+**Goal (lead):** call Break and Build in the game (room, Survival, street, within the budget); a burning thing that breaks keeps its fire; parts come out of the ground or a swirl with light, faster towards the end, with a small settle.
+**Building** (`core/Make/Grow.cs`, `game/Fx/FxParts.cs`): large parts rise out of the ground where they stand, small ones swirl in from a ring round the thing; they land closer and closer after one another; at 0.4 s all sit, then the whole gives 4 % and stands at 0.56 s. Warm light on the ground (one of the 12 decals), sparks that go round with the parts, dust.
+**Fire on pieces:** `fx.Break` hands the states over to the pieces: flames sit where they were and move with their piece, black stays black (6 such wrecks at once; a seventh loses its fire). Pieces that are nodes of their own (room) use the story lane's `since` and `only`; their flames are now as many as their share of the thing.
+**Where it is called:**
+- Room (`MakeRoom.cs`): `Build` for every new thing; breaking called `Splinters` already.
+- Survival with a maker (`MakerView.cs`): `Build` for a new thing, `Splinters` when it goes and pieces come, `Set(Burning)` in place of its own particles; it draws with `MakeView` now, `made.gdshader` is not used by it any more. By the rules (`Maker.Take`) pieces do not burn there, so they are drawn without fire.
+- Street (`FurnitureView.cs` -> `Fx.Crushed`, wired in `Stage.cs`): chips, dust and noise for things from recipes; the pieces themselves are still the street shader's. One thing in a picture, those that fill most of it first, nothing for far ones. Fences, boards and traffic lights are not recipes and get nothing new.
+- `fx.Splinters` now raises `fx.Noised(Breaks)`, so all of these are heard once the audio lane listens.
+**Other lanes' files:** the ones above, `Furniture.Break` is public (for the staged scene `fx_game.tscn --scene=strip --what=things`).
+**Cost** (this machine, no graphics card): a crushed street thing 0.12 to 0.37 ms; that scene 0.13 on average, 0.79 at most. Building five things 0.32 and 0.84. Street with the ray: 2.86 at most in one run, 1.46 in the next; nothing was crushed in either, so it is noise or older.
+**Tests:** build 0 errors, loose PASS, modes 86 passed, make 80 passed and 2 FAILED (coiled snake faces, adjectives on animals), the two that c35b96f8 has. With films beside it up to three time checks of make failed as well; alone they pass. core, city, fight, net, story, scale, perf, sound not run.
+**Not seen:** building in Survival (the staged piano appears over the monster's head, outside the picture); a camp fire there (only its light is in the picture). In the bot matches I ran (R 4 and 8, 40 s) the hero itself hit nothing made from recipes; only the staged scene shows it.
+**Not verified:** motion as such, a real card, online guests, no-flashing by eye.
+**Pictures:** docs/art/port/fx_step29_building.jpg, fx_step29_room.jpg (a chair is made, burns, is struck, burns on; taken before the flames of pieces were cut to their share), fx_step29_burning_breaks.jpg, fx_step29_survival.jpg.
+
+### Effects lane (2026-12-25): h33/join9 (4b3c4cfb) merged into h33/fx after step 29
+Only this log and three generated .uid files were in conflict (theirs kept). Build 0 errors, loose PASS, make 88 passed, 1 FAILED: over 12000 triangles for brick wall, disco ball, peacock; the same in 4b3c4cfb alone. Nothing else run on the merge.
+
+## 2026-12-25 (22:20 UTC) Port, lead: things build themselves in the game, maker's mode with the real words
+- **Joined:** fx 999134a9 (made things rise and swirl together, broken ones splinter, burning pieces burn on), modes 921fc26c (the library's own properties, a see-through preview, animals that fight or flee; its log entry is still to come).
+- **By hand:** game/Modes/MakerView.cs is the modes lane's version; its splinters now follow `Made.Broken`. The effects lane's lamp for the brightest fire (glow) is gone with it. SurvivalGame keeps `stage.Fx.ByWord` of the effects lane.
+- **Checked:** the game builds; godot/test/make 1 FAILED (three things over 12,000 triangles, known). Gate not run: the long tests on 4b3c4cfb are running beside it. Nothing of the maker's mode looked at in this joined state.
+
 ## 2026-12-25 (22:15 UTC) Port, story lane: fewer and stronger adjectives
 - **Asked (lead, after the owner's question; docs/THINGS.md, last chapter):** about 40 effects; near words lead to them; what is dropped is answered in words. h33/join9 e48dc9f4 merged.
 - **Now a table:** core/Make/Wide/Adjectives.txt (kept word: near words; ~ for "something else, say so"; last line: not yet). 47 effects beside the colours. **Eight of them are not in the lead's list,** kept by its rule because they do something or are seen from afar: on wheels, on legs, with a hat, spiky, striped, spotted, inflated, melted; and two stuffs that make food: chocolate, cheese. One line each in the table takes them out.
@@ -7877,3 +7982,15 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Found:** printing any `V` never ended and stopped the program (a record prints its properties, and `Unit` is a `V`). Any log line with a stretched wish would have crashed the game. Mended, with a check.
 - **Picture:** docs/art/port/make4_kept.jpg, phrases chosen and seen by me only; **not judged blind.** Weak to my eye: the friendly bus (mouth lost in the dark front), the flames of the burning chair, old (one has to look twice).
 - **Tests:** godot/test/make all passed: 30 adjectives and pairs x 16 things, each state does what it says; slowest plain thing 43.9 ms, slowest adjective pair about 230 ms (over the 50). The game builds. Core: 921 passed, 1 failed (the footing of DEEPMAW at R 1, which fails the same on join9 without this lane). Modes: 1 failed, "a good player is not stuck in any single run between the town and the lands", 1.88 times the web at R 1024; whether that comes from here: see the next entry.
+
+## 2026-12-25 (22:50 UTC) Port, story lane: a layer of meaning between word and look
+- **Asked (lead, after the owner typed "super dangerous lion"):** words of degree, dials, each kind answers in its own way, about 300 words; fire of the effects lane for "burning"; size beside a grey figure. h33/join9 548366b2 merged.
+- **Meanings.txt:** 329 words in 101 different meanings, written by us, no list from outside. Eleven dials: the ten asked for and noise. **Meaning.cs:** the answers. Danger: an animal grows by up to 28 %, has red eyes, fangs, claws, spines; a car stripes, spikes, rockets; a ladder or a house stripes and spikes; food goes green, smokes, `Poison`. Courage: cape and star, or wide eyes. Speed: two rockets, or a ball on a chain. Strength: steel bands and joints that bear up to five times as much, or plasters. Weight: up to 3.5 times as heavy, or balloons. Shine, dirt, stars of magic, brass horns, a taped mouth, faces.
+- **Degrees:** super, ultra, extremely, very, rather, slightly, hardly, not ... for every adjective; "not" turns a dial, a size or a shape round and takes a state away.
+- **Also:** "burning" uses fx.Set (`Thing.Kindled`), only what cannot burn has flames of its own; sheet with `--figure=1`; "very big cat" is a cat again.
+- **A fault of mine that was already joined:** a hat, spikes or drops on an animal had no bone; the maker's mode moves animals and reads the bones of all parts. I did not see it crash, but the lists were too short. Now what is fastened goes with the bone it hangs on (tested with the Mover); a cat that stands ON something does not walk.
+- **Modes, the failure of the entry before:** the same on an untouched e48dc9f4 (1.88 times at R 1024). Not from here.
+- **Faces on what has eyes** (animals, dolls, robots) were a second pair in the air before them; now their own eyes grow and look.
+- **Picture:** docs/art/port/make5_meaning.jpg. Phrases chosen and seen by me; not judged blind. Weak to my eye: "scared bus", plasters on small things, the fangs of the teddy bear stand a little before its mouth.
+- **For others:** peacock has 12,056 triangles, over the 12,000 of the test (sea lane). The wings of the lion are the sea lane's too.
+- **Tests:** godot/test/make: 1 failed, the triangles of the peacock (sea lane, came with join9), all else passed; new: every line of Meanings.txt on six kinds, degrees, bones. A thing with a meaning takes 7 ms on average, 81 at most (abandoned house); adjectives up to 218 ms. The game builds. Core and modes were still running when this was written: see the next line in this file.

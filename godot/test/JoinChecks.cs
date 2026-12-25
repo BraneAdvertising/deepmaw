@@ -32,7 +32,15 @@ static class JoinChecks
         foreach (var sp in Enum.GetValues<Species>())
         {
             var small = Lands(root, sp, 2); var big = Lands(root, sp, 100); Check($"joins: {sp.ToString().ToUpper()} lands heavier and slower the larger it is", big.dip > 1.4f * small.dip && big.at > 4 * small.at, $"R 2 goes down {small.dip:F2} R, lowest after {small.at:F2} s; R 100 {big.dip:F2} R, {big.at:F2} s");
+            if (sp is Species.Deepmaw or Species.Ferrox) { float a = Hangs(root, sp, 4, 1.05f), b = Hangs(root, sp, 4, 2.1f), c = Hangs(root, sp, 1, 1.05f); Check($"joins: {sp.ToString().ToUpper()} does not hang in the air when it starts off to one side", MathF.Max(a, MathF.Max(b, c)) < 0.4f, $"no foot down for {a:F2} s at R 4 and 60 degrees, {b:F2} s at 120, {c:F2} s at R 1"); }
         }
+    }
+    /// <summary>Seconds without a foot on the ground, the longest stretch, of a start that goes off to one side.</summary>
+    static float Hangs(string root, Species sp, float r, float side)
+    {
+        var rig = BodyChecks.Load($"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new BodyChecks.Plane { H = (_, _) => Island.Plate }; int gone = 0, most = 0;
+        for (int i = 0; i < 240; i++) { m.In = default; if (i > 60) { m.In.MoveX = MathF.Sin(side); m.In.MoveZ = MathF.Cos(side); } m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); gone = mv.Feet[0].Down || mv.Feet[1].Down ? 0 : gone + 1; most = Math.Max(most, gone); }
+        return most / 60f;
     }
     static (float dip, float at) Lands(string root, Species sp, float r)
     {

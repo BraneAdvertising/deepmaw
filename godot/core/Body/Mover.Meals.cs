@@ -44,7 +44,12 @@ public sealed partial class Mover
     void Burnt()
     {
         sizes ??= new float[Pose.P.Length]; Array.Fill(sizes, 1f); float gone = MathF.Max(0.002f, 1 - Num.Smooth(Brawl.Bursts, Brawl.Bursts + 0.025f, eatenAt)); foreach (var l in Rig.Limbs) sizes[l.Upper] = gone; sizes[Rig.Neck1] = gone; sizes[Rig.Hips] = 1 - 0.998f * Num.Smooth(0.96f, 1, eatenAt); Shrunk = sizes;
+        /* it is drawn where his claws have it, sunk into its flank, and turns with them; the rules hold it a hand's breadth farther off */
+        float on = Num.Smooth(0.05f, 0.2f, eatenAt); var hips = Pose.P[Rig.Hips]; var trunk = 0.45f * hips + 0.55f * Pose.P[Rig.Chest]; var upright = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw); var sag = Quaternion.CreateFromAxisAngle(Vector3.Normalize(eater.Turned(Vector3.UnitZ)), 0.1f * MathF.Sin(2.1f * time)); CarryTurn = Quaternion.Slerp(upright, sag * upright, on);
+        CarryAt = Vector3.Lerp(Root, eater.Claws + eater.Turned(Vector3.UnitZ) * 0.3f * Scale - Vector3.Transform(trunk * Scale, CarryTurn), on); Carried = 1;
     }
+    /// <summary>Between the tips of both claws, or of the one that is left.</summary>
+    Vector3 Claws { get { Vector3 at = default; int n = 0; foreach (var l in Rig.Limbs) if (l.Fore && lost[l.Left ? 1 : 2] < 0.5f) { at += PalmAt(l); n++; } return n == 0 ? ToWorld(Pose.P[Rig.Chest] + Vector3.UnitZ) : ToWorld(at / n); } }
 
     // ---------------------------------------------------------------- eaten by SKRITCH
     readonly int[] course = { 0, 1, 2, 3 }; /* its limbs, the nearest to the teeth first */ bool served;

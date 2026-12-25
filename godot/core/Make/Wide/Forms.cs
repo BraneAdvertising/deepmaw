@@ -157,6 +157,6 @@ public sealed class Stretched : Shape
     public override (V, V) Bounds => (half, middle);
     public override void Draw(Mesh m, int level)
     {
-        var t = new Mesh(); t.Begin(Pose.Origin, m.Tint, 0, 0, 0); s.Draw(t, level); V back = new(1 / k.X, 1 / k.Y, 1 / k.Z); uint own = m.Tint; int o = m.At.Count; for (int i = 0; i < t.At.Count; i++) { m.Tint = t.Colour[i]; m.Point(Way(t.At[i]), pose.Own(pose.Way(t.Normal[i]) * back).Unit); } m.Tint = own; for (int i = 0; i < t.Index.Count; i += 3) m.Three(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]);
+        var t = new Mesh(); t.Begin(Pose.Origin, m.Tint, 0, 0, 0); s.Draw(t, level); V back = new(1 / k.X, 1 / k.Y, 1 / k.Z); uint own = m.Tint; int o = m.At.Count; for (int i = 0; i < t.At.Count; i++) { m.Tint = t.Colour[i]; m.Point(Way(t.At[i]), pose.Own(pose.Way(t.Normal[i]) * back).Unit); m.Print[^1] = t.Print[i]; } m.Tint = own; for (int i = 0; i < t.Index.Count; i += 3) m.Three(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]);
     }
 }
