@@ -11,7 +11,7 @@ using N3 = System.Numerics;
 namespace Deepmaw;
 
 /// <summary>What a noise is about; the stuff says how it sounds.</summary>
-public enum Noise : byte { /* a thing gives way */ Breaks, /* a piece meets the ground */ Falls, /* a thing has built itself */ Made }
+public enum Noise : byte { /* a thing gives way */ Breaks, /* a piece meets the ground */ Falls, /* a thing begins to build itself: the sound rises for 0.4 s and ends when it stands */ Made }
 
 /// <summary>
 /// A thing breaks (Break), and a thing builds itself (Build): both for any Thing, from its parts and what they are of. What the pieces look like is core/Make/Broken.cs, how they fall core/Motion/Tumble.cs, in which order parts come core/Make/Grow.cs; here is only the drawing: one mesh each time, its parts moved by Moved.cs.
@@ -94,7 +94,7 @@ public partial class Fx
     /// <summary>A thing builds itself before one's eyes in 0.4 s, part by part in the order in which it holds together. Call it in the picture in which the node is added. Its mesh must know its parts (CUSTOM2.r), as those of Shown do.</summary>
     public void Build(MeshInstance3D node, Making.Thing t, float seconds = 0.4f)
     {
-        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; rising.Add(r); Pose(r);
+        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; rising.Add(r); Pose(r); if (Noised != null) { Part most = t.Parts[0]; foreach (var p in t.Parts) if (p.Weight > most.Weight) most = p; Noised(Noise.Made, most.Stuff, node.GlobalTransform * Of(t.Balance), t.Size.Length * node.GlobalBasis.Scale.X, 0.5f); }
     }
     void Pose(Rising r) { int n = Math.Min(Moved.Most, r.Grow.Thing.Parts.Count); for (int i = 0; i < n; i++) { var (s, j, v) = r.Grow.Now(i, r.T); Moved.Put(r.Parts.Rows, i, new Transform3D(Basis.FromScale(Vector3.One * s), Of(j) * (1 - s) + Of(v))); } r.Parts.Show(); }
     void Ready(int i) { var r = rising[i]; rising.RemoveAt(i); r.Parts.End(); }
@@ -104,7 +104,7 @@ public partial class Fx
         {
             var r = rising[i]; if (!GodotObject.IsInstanceValid(r.Node) || !r.Node.IsInsideTree()) { Ready(i); continue; } float before = r.T; r.T += dt; var t = r.Grow.Thing; var place = r.Node.GlobalTransform; float size = t.Size.Length * place.Basis.Scale.X, q = MathF.Sqrt(size), chance = MathF.Min(1, 14f / t.Parts.Count);
             for (int k = 0; k < t.Parts.Count; k++) { float s = r.Grow.Starts[k]; if (s < before || s >= r.T || U() > chance) continue; var p = t.Parts[k]; var at = place * Of(p.Parent >= 0 ? p.Joint.At : p.Pose.Place(p.Middle)); for (int n = Many(3); n > 0; n--) Sparks.Add(at, new Vector3(N(), 0.3f + U(), N()) * 0.9f * q, R(0.2f, 0.5f), 0.003f * q + 0.002f, new Color(1, 0.8f, 0.45f), 4 * MathF.Max(Calm, 0.3f), 3, 1.5f, -1e9f, 0.03f); }
-            if (r.T < r.Grow.Lasts) { Pose(r); continue; } Ready(i); var foot = place * new Vector3((t.Low.X + t.High.X) / 2, t.Low.Y, (t.Low.Z + t.High.Z) / 2); for (int n = Many(6); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * 0.3f * size, d * 0.7f * q + Vector3.Up * 0.1f, 0.05f * size, R(0.12f, 0.2f) * size, R(0.5f, 0.9f), Tan * 1.2f, 0.28f, 0, 0, Pic.Wisp, 0, 2); } Noised?.Invoke(Noise.Made, t.Parts[0].Stuff, foot, size, 0.5f);
+            if (r.T < r.Grow.Lasts) { Pose(r); continue; } Ready(i); var foot = place * new Vector3((t.Low.X + t.High.X) / 2, t.Low.Y, (t.Low.Z + t.High.Z) / 2); for (int n = Many(6); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * 0.3f * size, d * 0.7f * q + Vector3.Up * 0.1f, 0.05f * size, R(0.12f, 0.2f) * size, R(0.5f, 0.9f), Tan * 1.2f, 0.28f, 0, 0, Pic.Wisp, 0, 2); }
         }
     }
 
