@@ -131,16 +131,17 @@ public sealed class Slab : Shape
 /// <summary>One small shape many times, each in its place and a little darker or lighter: kernels, spines, straws. They count as one part.</summary>
 public sealed class Many : Shape
 {
-    readonly Shape s; readonly (Pose At, float Shade)[] all; readonly V half, middle; readonly int far;
-    /// <param name="far">across the street only every so-manieth</param>
-    public Many(Shape one, IList<(Pose, float)> places, int far = 2)
+    readonly Shape s; readonly (Pose At, float Shade)[] all; readonly V half, middle; readonly int far, last;
+    /// <param name="far">across the street only every so-manieth</param> <param name="last">the same for the coarsest level; 0: twice the square of far</param>
+    public Many(Shape one, IList<(Pose, float)> places, int far = 2, int last = 0)
     {
+        this.last = last > 0 ? last : far * far * 2;
         s = one; all = new (Pose, float)[places.Count]; places.CopyTo(all, 0); this.far = far; Wall = one.Wall; var (h, o) = one.Bounds; V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; foreach (var (p, _) in all) { V a = p.Way(new(h.X, 0, 0)), b = p.Way(new(0, h.Y, 0)), c = p.Way(new(0, 0, h.Z)), q = p.Place(o), e = new(MathF.Abs(a.X) + MathF.Abs(b.X) + MathF.Abs(c.X), MathF.Abs(a.Y) + MathF.Abs(b.Y) + MathF.Abs(c.Y), MathF.Abs(a.Z) + MathF.Abs(b.Z) + MathF.Abs(c.Z)); lo = V.Least(lo, q - e); hi = V.Most(hi, q + e); } half = (hi - lo) * 0.5f; middle = (hi + lo) * 0.5f;
     }
     public override (V, V) Bounds => (half, middle);
     public override void Draw(Mesh m, int level)
     {
-        var t = new Mesh(); t.Begin(Pose.Origin, 0, 0, 0, 0); s.Draw(t, level); uint own = m.Tint; for (int k = 0; k < all.Length; k += level == 0 ? 1 : level == 1 ? far : far * far * 2) { var (p, shade) = all[k]; int o = m.At.Count; m.Tint = shade == 1 ? own : Wish.Shade(own, shade); for (int i = 0; i < t.At.Count; i++) m.Point(p.Place(t.At[i]), p.Way(t.Normal[i])); for (int i = 0; i < t.Index.Count; i += 3) m.Three(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]); } m.Tint = own;
+        var t = new Mesh(); t.Begin(Pose.Origin, 0, 0, 0, 0); s.Draw(t, level); uint own = m.Tint; for (int k = 0; k < all.Length; k += level == 0 ? 1 : level == 1 ? far : last) { var (p, shade) = all[k]; int o = m.At.Count; m.Tint = shade == 1 ? own : Wish.Shade(own, shade); for (int i = 0; i < t.At.Count; i++) m.Point(p.Place(t.At[i]), p.Way(t.Normal[i])); for (int i = 0; i < t.Index.Count; i += 3) m.Three(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]); } m.Tint = own;
     }
 }
 

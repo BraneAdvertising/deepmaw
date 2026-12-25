@@ -143,6 +143,13 @@ def lotscore(answers, d):
             ex, ki, ad = tp[x]; ns = [rate(x.split(" ", 1)[1], q[0], {x.split(" ", 1)[1]: (ex, ki)}) for q in a]; whole = [plain(q[0]) + " " + plain(q[1]) for q in a]; az = [any(re.search(rf"\b{re.escape(z)}\b", y) for z in ad) for y in whole]; n += ns; adj += az; both += [i != "wrong" and j for i, j in zip(ns, az)]
             line = [f"{q[0]} [{i}]; {q[1]} [{'seen' if j else 'not seen'}]" for q, i, j in zip(a, ns, az)]; print(f"   {x:28} " + " | ".join(line)); out.append(["pair", "pair", x] + line)
         print(f"{part}s: noun exact {pct(n.count('exact'), len(n))}, exact or kind {pct(len(n) - n.count('wrong'), len(n))}; adjective seen {pct(sum(adj), len(adj))}; both {pct(sum(both), len(both))}")
+        of = os.path.join(os.path.dirname(answers), os.path.basename(answers).replace("answers", "lot"))
+        if os.path.exists(of):
+            kind = {c[1]: c[3] for c in (l.rstrip("\n").split("\t") for l in open(of)) if c[0] == "pair"}; by = {}
+            for c, w in key(part):
+                x = w.split(":")[-1]
+                if x in tp: by.setdefault(kind.get(x, "?"), []).extend(any(re.search(rf"\b{re.escape(z)}\b", plain(s[c][0]) + " " + plain(s[c][1])) for z in tp[x][2]) for s in js)
+            print("   adjective seen by kind: " + ", ".join(f"{k} {sum(v)} of {len(v)}" for k, v in by.items()))
     js = said(d, "stuff", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*(.+)$")
     if js:
         ts = {c[1]: c[2].split("|") for c in (l.rstrip("\n").split("\t") for l in open(answers)) if c[0] == "stuff"}; f = []; print()
