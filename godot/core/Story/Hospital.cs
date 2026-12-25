@@ -120,7 +120,8 @@ public sealed class Hospital : ISystem, ICover, IObstacles
                 if (d < 1e-4f) { float l = MathF.Sqrt(dx * dx + dz * dz); ex = -dz / l; ez = dx / l; d = 0; } else { ex /= d; ez /= d; } x += ex * (m - d); z += ez * (m - d);
             }
     }
-    public float FloorAt(float x, float z, float y, float radius) { float f = town.FloorAt(x, z, y, radius); if (Inside(x, z)) { float g = Lot.Y + (y > Lot.Y + High - 0.3f && Broken < 3 ? High + 0.5f : FloorUp); if (float.IsNaN(f) || f < g) f = g; } return f; }
+    void IObstacles.Walls(ref float x, ref float z, float radius, float y0, float y1) => Wing(ref x, ref z, radius, y0); public float FloorOver(float x, float z, float y, float low) => Over(x, z, y, town.FloorOver(x, z, y, low));
+    public float FloorAt(float x, float z, float y, float radius) => Over(x, z, y, town.FloorAt(x, z, y, radius)); float Over(float x, float z, float y, float f) { if (Inside(x, z)) { float g = Lot.Y + (y > Lot.Y + High - 0.3f && Broken < 3 ? High + 0.5f : FloorUp); if (float.IsNaN(f) || f < g) f = g; } return f; }
     static bool Cross(float ax, float az, float bx, float bz, Wall q)
     {
         float cx = q.Wx0, cz = q.Wz0, dx = q.Wx1, dz = q.Wz1; if (((dx - cx) * (az - cz) - (dz - cz) * (ax - cx)) * ((dx - cx) * (bz - cz) - (dz - cz) * (bx - cx)) > 0) return false; return ((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) * ((bx - ax) * (dz - az) - (bz - az) * (dx - ax)) <= 0;

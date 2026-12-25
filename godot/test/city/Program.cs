@@ -1,5 +1,6 @@
 // Houses that break, without the engine.  dotnet run -c Release --project godot/test/city
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using Deepmaw.Core;
+if (args.Length > 0 && args[0] == "touch") { Touch.Print(Touch.All(12, 40, 120)); return 0; } if (args.Length > 0 && args[0] == "blocks") { Touch.Blocks(); return 0; }
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 {   // every person of street, beach, quay and story is drawn from this file: all of them must be adults, by name, by height and by the points of the body
     string d = AppContext.BaseDirectory; while (d != null && !System.IO.File.Exists(d + "/godot/assets/street/people.bin")) d = System.IO.Path.GetDirectoryName(d); using var f = new System.IO.BinaryReader(System.IO.File.OpenRead(d + "/godot/assets/street/people.bin")); f.ReadInt32(); int n = f.ReadInt32(), levels = f.ReadInt32(); float least = 9, body = 9; string which = "";
@@ -92,6 +93,9 @@ var L = new List<int>(); var gone = new int[4096];
   var w = new World(7); Populate.Town(w); w.Isles = new Isles(w, true); var t = w.Town; int id = Enumerable.Range(t.Here, t.Buildings.Count - t.Here).First(i => Kind.Of(t.Buildings[i].Shape)?.Name == "quay"); var b = t.Buildings[id]; float Pushed(float feet, float R) { float x = b.X + 1, z = b.Z; w.Obstacles.Collide(ref x, ref z, 0.5f * R, feet + 0.35f, feet + 2 * R); return MathF.Abs(x - b.X - 1) + MathF.Abs(z - b.Z); }
   var by = new int[8]; int here = t.Buildings.FindIndex(q => Kind.Of(q.Shape)?.Name == "quay" && t.Near(q.X + 1, q.Z, 5, by) == 1); var h = t.Buildings[here]; float hx = h.X + 1, hz = h.Z; w.Obstacles.Collide(ref hx, ref hz, 4, h.Y + h.H - 1.15f, h.Y + h.H + 15);
   float top = b.Y + b.H; Check("a low edge is a step for a big body and a wall for a small one", Pushed(top - 1.5f, 8) == 0 && Pushed(top - 1.5f, 1) > 0 && Pushed(top - 5, 8) > 0 && here < t.Here && hx == h.X + 1 && hz == h.Z, $"{Pushed(top - 1.5f, 8):F1}, {Pushed(top - 1.5f, 1):F1}, {Pushed(top - 5, 8):F1} m pushed"); }
+{   // the real mesh in the pose one sees, walking at a house from the front and along it, turning its tail into it, growing beside it: the first room goes when the body is there, not before
+  var l = Touch.All(12, 40, 120); foreach (var g in l.GroupBy(q => q.S)) { var hit = g.Where(q => q.Rooms > 0).ToArray(); var top = hit.OrderBy(q => q.Gap).Last(); Check($"houses break only where {g.Key.ToString().ToUpper()} touches them", hit.Length >= g.Count() - 3 && hit.Where(q => q.Way != "tail").Count() == g.Count() - 3 && top.Gap < 0.05f && hit.Max(q => q.Deep) < 0.4f, $"farthest {top.Gap:F3} R (R {top.R}, {top.Way}), deepest in the wall before it gave way {hit.Max(q => q.Deep):F2} R, {hit.Length} walks"); }
+  var p = Touch.Through(2.5f, 5, 14); Check("walking through a block is no obstacle", p.Slow == 0 && p.Fed > 0.85, $"{p.Slow} slow steps, the least anyone is fed is {p.Fed:F2} of what it was"); }
 Console.WriteLine(bad == 0 ? "ALL GOOD" : $"{bad} BAD"); return bad;
 
 /// <summary>A street with towers on both sides, a stand-in for the town.</summary>

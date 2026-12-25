@@ -15,7 +15,7 @@ static class HouseChecks
     }
     static (World w, Brawl b, One h, Monster a, Monster v, Collateral c) Scene(float r, float houseZ, float w0 = 40, float deep = 9, float tall = 30, bool two = true)
     {
-        var w = new World(5); float y = w.Island.HeightAt(0, houseZ); var h = new One(0, houseZ, y, w0, deep, tall); var b = new Brawl { Walls = h }; var br = new Breaking(w, h); w.Systems.Add(br); w.Systems.Add(b); var c = new Collateral(b, null); w.Systems.Add(c);
+        var w = new World(5); float y = w.Island.HeightAt(0, houseZ); var h = new One(0, houseZ, y, w0, deep, tall); var b = new Brawl { Walls = h }; var br = new Breaking(w, h); w.Systems.Add(br); w.Systems.Add(b); w.Fights = b; var c = new Collateral(b, null); w.Systems.Add(c);
         var a = w.Add(new Monster(Species.Deepmaw, 0, 0, r)); b.Enter(a, Skill.Of(Level.Normal), false); Monster v = null; if (two) { v = w.Add(new Monster(Species.Gormaul, 0, 2 * houseZ, r, MathF.PI)); b.Enter(v, Skill.Of(Level.Normal), false); } return (w, b, h, a, v, c);
     }
     public static void Run(Action<string, bool, string> Check)
@@ -28,7 +28,7 @@ static class HouseChecks
             var (w, b, h, a, v, c) = Scene(3, 14, 40, 12); a.Powers.SetLevel(Power.Ray, 1); float t = 0; for (int i = 0; i < 400; i++) { a.In.Breath = true; w.Step(); w.Events.Clear(); if (b.Health(1) < 0.999f && t == 0) t = w.Time; }
             Check("house: a small one's ray needs more than two seconds for a house 12 m deep", t == 0 || t > 2, $"through after {t:F1} s, {c.Rooms} rooms");
         }
-        { var (w, b, h, a, v, c) = Scene(9, 22, 30, 9, 20, false); a.Powers.SetLevel(Power.Sweep, 2); a.In.Sweep = true; for (int i = 0; i < 180; i++) { w.Step(); w.Events.Clear(); } Check("house: a tail sweep tears rooms out of it", c.Rooms > 3, $"{c.Rooms} rooms"); }
+        { var (w, b, h, a, v, c) = Scene(9, 19, 30, 9, 20, false) /* as far as the tail one sees comes round: 1.8 R; at 1.9 it swings past */; a.Powers.SetLevel(Power.Sweep, 2); a.In.Sweep = true; for (int i = 0; i < 180; i++) { w.Step(); w.Events.Clear(); } Check("house: a tail sweep tears rooms out of it", c.Rooms > 3, $"{c.Rooms} rooms"); }
         { var (w, b, h, a, v, c) = Scene(9, 22, 30, 9, 20, false); a.Powers.SetLevel(Power.Stomp, 3); a.In.Stomp = true; for (int i = 0; i < 240; i++) { w.Step(); w.Events.Clear(); } Check("house: a stomp breaks its foot", c.Rooms > 3, $"{c.Rooms} rooms"); }
         { var (w, b, h, a, v, c) = Scene(9, 16, 60, 12, 24, false); a.X = 0; a.Z = -4; a.Yaw = MathF.PI; a.KnockZ = 7 * a.R; for (int i = 0; i < 40; i++) { w.Step(); w.Events.Clear(); } Check("house: a body knocked against it goes into the wall", c.Rooms > 3, $"{c.Rooms} rooms"); }
         { var (w, b, h, a, v, c) = Scene(9, 18, 60, 12, 24, false); a.Yaw = MathF.PI; b[0].Down = 3; b[0].FallTime = b[0].Fall = 0.8f; for (int i = 0; i < 90; i++) { a.Yaw = MathF.PI; w.Step(); w.Events.Clear(); } Check("house: a beaten one that falls onto it breaks it", c.Rooms > 3, $"{c.Rooms} rooms"); }

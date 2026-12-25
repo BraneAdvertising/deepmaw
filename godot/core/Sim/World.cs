@@ -32,6 +32,8 @@ public sealed class World
     public IObstacles Obstacles;
     /// <summary>Set by Scatter.Fill; null in tests of a bare island.</summary>
     public Town Town; public Crowd Crowd; public Furniture Furniture; public Poles Poles; public Breaking Breaking;
+    /// <summary>The bodies as they are shown, for rules that ask what they touch (core/Body/Outline.cs).</summary>
+    public Body.Bodies Bodies => bodies ??= new Body.Bodies(this); Body.Bodies bodies;
     /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>
     public readonly List<SimEvent> Events = new(256);
     /// <summary>Where in Events this step begins: systems read from here what has just happened.</summary>
@@ -81,6 +83,10 @@ public interface IObstacles
     void Collide(ref float x, ref float z, float radius, float y0, float y1);
     /// <summary>Height of the floor a body of this radius stands on at or below y (roofs, bridges), or NaN for the ground.</summary>
     float FloorAt(float x, float z, float y, float radius);
+    /// <summary>The same for a body that breaks houses (City/Breaking.cs): only what it cannot break stops it. What it touches gives way by itself.</summary>
+    void Walls(ref float x, ref float z, float radius, float y0, float y1) => Collide(ref x, ref z, radius, y0, y1);
+    /// <summary>The same for such a body: it treads houses down instead of climbing them, so of houses only roofs up to low count; rubble up to y.</summary>
+    float FloorOver(float x, float z, float y, float low) => FloorAt(x, z, y, 0);
 }
 
 /// <summary>Turns uneven frames into even steps. Blend is how far the picture stands between the last two steps.</summary>
