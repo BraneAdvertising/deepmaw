@@ -23,6 +23,14 @@ public sealed class Setup
     public bool Events = true;
     /// <summary>World scale: false ends with the first island (the others are a view), true: whoever outgrows it swims on and eats the islands, up to 127 km. Isles has to be made with the same value.</summary>
     public bool Far;
+    /// <summary>Free Play: how fast the player grows, 0.25 to 4 (web: "Your growth speed").</summary>
+    public float Growth = 1;
+    /// <summary>A rival eases off when it is far ahead of the player and hurries when it is far behind (web: "Rival catch-up help"). False: pure growth speed, and nothing holds a rival back.</summary>
+    public bool Catchup = true;
+    /// <summary>Free Play begins in this part of the way: 0 City, 1 Isles, 2 Archipelago, 3 Continents, 4 Solar system, 5 Cosmos (web: "Begins in"). Set it with BeginIn.</summary>
+    public int StartStage { get; private set; }
+    /// <summary>Above 0 the size follows from the place, and the way up is open.</summary>
+    public void BeginIn(int stage) { StartStage = System.Math.Clamp(stage, 0, Ladder.Stages.Length - 1); if (StartStage > 0) { StartR = 1.15f * Ladder.Stages[StartStage].From; Far = true; } }
     /// <summary>The city defends itself (core/Combat/Army.cs).</summary>
     public bool Army = true;
     /// <summary>Sharks and worse hunt whoever swims (core/Combat/Hunters.cs).</summary>
