@@ -41,7 +41,7 @@ public sealed class Titans : ISystem
             if (w.Town is { } T) for (int i = 0; i < T.Here; i++) { var b = T.Buildings[i]; if (b.H > 0 && b.Down <= 0) left += Breaking.RoomMass * Breaking.Feeds * (w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / 27); }
             /* alone, and a minute and a half without a worthwhile meal: what is left stands in corners nobody finds */ bool idle = most <= 0 && t - since > 90;
             float food = left * Growth.LateBonus(hero.R), need = Growth.MassOf(120.5f) - hero.Mass - hero.Stomach; Scraps = most <= 1 && need > 0 ? Math.Clamp(1.25f * need / MathF.Max(food, 1), 1, 6) : 1;
-            Finished = hero.Alive && most <= 1 && hero.R > 60 && (idle || food * Scraps + hero.Stomach < 0.15f * hero.Mass);
+            Finished = hero.Alive && most <= 1 && hero.R > 60 && (idle || food * Scraps < need && food * Scraps + hero.Stomach < 0.15f * hero.Mass);
         }
         if ((next -= dt) <= 0) { next = 24; Said?.Invoke(hero.R > 100 ? Press.Overcast : Pages[page++ % Pages.Length]); }
     }
