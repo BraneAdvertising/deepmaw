@@ -75,6 +75,6 @@ public partial class Stage : Node3D
         Tell(was); houses?.EndSample(); if (Main.Arg("play") != null) GD.Print($"READY warm-up took {(Time.GetTicksMsec() - from) / 1000f:F1} s"); Safety.Break("tour"); toured = fine = true;
         }
         finally { if (!fine) EmptyGuard.Loading = false; if (IsInstanceValid(this) && IsInsideTree()) { houses?.EndSample(); look.Warming = false; look.Hour = hr; look.Now = sky; look.Dry(sky); q.Set(was); cam.GlobalTransform = at; } }   /* also when something went wrong: the match may not stay in the rain of the tour */
-        q.Prepared(was); SeaModels.SeaAnimal.First(); await Look.Built(this); EmptyGuard.Loading = false;
+        q.Prepared(was); SeaModels.SeaAnimal.First(); await Shapes2D.Show(this); await Look.Built(this); EmptyGuard.Loading = false;
     }
 }

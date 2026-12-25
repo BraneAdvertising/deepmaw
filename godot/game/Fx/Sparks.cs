@@ -36,7 +36,7 @@ public partial class Sparks : MultiMeshInstance3D
 /// <summary>Small solid pieces that fly, bounce, lie for a moment and sink away. The large pieces of houses belong to the city.</summary>
 public partial class Chunks : MultiMeshInstance3D
 {
-    struct C { public Vector3 P, V, Axis; public float Age, Life, Size, Angle, Spin, Heat, Floor, Flat, Metal; public Color Tint; public int Seed; public bool Breaks, Lies; public Basis Turned; }
+    struct C { public Vector3 P, V, Axis; public float Age, Life, Size, Angle, Spin, Heat, Floor, Flat, Metal, Long; public Color Tint; public int Seed; public bool Breaks, Lies; public Basis Turned; }
     const int Stride = 20; C[] p; int n, most; float[] buf; MultiMesh mm; public int Count => n;
     public Chunks() { }
     public Chunks(int capacity) { most = capacity; p = new C[capacity]; buf = new float[capacity * Stride]; }
@@ -53,9 +53,9 @@ public partial class Chunks : MultiMeshInstance3D
         foreach (var q in f) foreach (var t in new[] { new[] { 0, 1, 2 }, new[] { 0, 2, 3 } }) { Vector3 a = v[q[t[0]]], c = v[q[t[1]]], d = v[q[t[2]]]; if ((c - a).Cross(d - a).Dot(a + c + d) > 0) (c, d) = (d, c); st.AddVertex(a); st.AddVertex(c); st.AddVertex(d); }   // clockwise seen from outside
         st.GenerateNormals(); st.SetMaterial(m); return st.Commit();
     }
-    public void Add(Vector3 at, Vector3 v, float size, Color tint, float life, float floor, float heat = 0, float metal = 0, float flat = 1, bool breaks = false)
-    { if (n < most) { var r = new Vector3(GD.Randf() - 0.5f, GD.Randf() - 0.5f, GD.Randf() - 0.5f).Normalized(); p[n++] = new C { P = at, V = v, Axis = r.LengthSquared() < 0.5f ? Vector3.Up : r, Size = size, Tint = tint, Life = life, Floor = floor, Heat = heat, Metal = metal, Flat = flat, Breaks = breaks, Spin = (GD.Randf() - 0.5f) * 14 / (1 + 2.5f * size) /* a heavy one turns slowly */, Angle = GD.Randf() * 6, Seed = n }; } }
-    static Basis Pose(in C q) { var b = new Basis(q.Axis, q.Angle).Scaled(new Vector3(q.Size, q.Size, q.Size)); return q.Flat != 1 ? b * Basis.FromScale(new Vector3(1, q.Flat, 1)) : b; }
+    public void Add(Vector3 at, Vector3 v, float size, Color tint, float life, float floor, float heat = 0, float metal = 0, float flat = 1, bool breaks = false, float longer = 1 /* a splinter: so many times as long as thick */)
+    { if (n < most) { var r = new Vector3(GD.Randf() - 0.5f, GD.Randf() - 0.5f, GD.Randf() - 0.5f).Normalized(); p[n++] = new C { P = at, V = v, Axis = r.LengthSquared() < 0.5f ? Vector3.Up : r, Size = size, Tint = tint, Life = life, Floor = floor, Heat = heat, Metal = metal, Flat = flat, Long = longer, Breaks = breaks, Spin = (GD.Randf() - 0.5f) * 14 / (1 + 2.5f * size) /* a heavy one turns slowly */, Angle = GD.Randf() * 6, Seed = n }; } }
+    static Basis Pose(in C q) { var b = new Basis(q.Axis, q.Angle).Scaled(new Vector3(q.Size, q.Size, q.Size)); return q.Flat != 1 || q.Long != 1 ? b * Basis.FromScale(new Vector3(1, q.Flat, q.Long)) : b; }
     /// <summary>A heavy piece has struck the ground: where, how fast it was, how large, its colour. The piece itself goes on, smaller.</summary>
     public Action<Vector3, Vector3, float, Color> Broke; readonly System.Collections.Generic.List<(Vector3 At, Vector3 V, float Size, Color C)> broken = new(16);
     public void Draw(float dt)

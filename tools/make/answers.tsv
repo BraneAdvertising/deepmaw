@@ -40,3 +40,17 @@ control snowman	snowman	figure|toy|doll|snow figure
 control hammer	hammer|sledgehammer|mallet	tool|axe	
 control mug	mug|cup|coffee cup|coffee mug|tea cup|teacup	tankard|jug|pitcher|beaker	
 control mushroom	mushroom|toadstool|fly agaric	fungus|plant	
+cafe set	cafe set|cafe table|table and chairs|bistro set|cafe seating|patio set|outdoor seating|cafe table and chairs|table with chairs|bistro table|cafe tables|patio table|table with umbrella	table|parasol|umbrella|chairs|furniture|garden furniture	added Dec 25, 20:30 UTC, before it was judged
+bicycle rack	bicycle rack|bike rack|bicycle stand|bike stand|cycle rack|parked bicycles|bicycles|bikes|parked bikes	bicycle|bike|railing|rail	added Dec 25, 20:30 UTC, before it was judged
+horse	horse|pony|foal|mare|stallion	donkey|mule|animal|deer	added Dec 25, 20:30 UTC, before it was judged
+cow	cow|dairy cow|holstein|cattle|bull	ox|calf|animal	added Dec 25, 20:30 UTC, before it was judged
+dog	dog|hound|beagle|labrador	puppy|animal|wolf	added Dec 25, 20:30 UTC, before it was judged
+cat	cat|tabby|tabby cat|kitten	animal|lynx	added Dec 25, 20:30 UTC, before it was judged
+elephant	elephant|african elephant	mammoth|animal	added Dec 25, 20:30 UTC, before it was judged
+giraffe	giraffe	animal|okapi	added Dec 25, 20:30 UTC, before it was judged
+crocodile	crocodile|alligator|croc|gator	lizard|reptile|animal	added Dec 25, 20:30 UTC, before it was judged
+snake	snake|python|viper|rattlesnake	reptile|worm|animal	added Dec 25, 20:30 UTC, before it was judged
+spider	spider|tarantula	insect|bug|crab|animal	added Dec 25, 20:30 UTC, before it was judged
+eagle	eagle|bald eagle	bird|hawk|falcon|vulture|bird of prey|animal	added Dec 25, 20:30 UTC, before it was judged
+penguin	penguin|king penguin|emperor penguin	bird|animal	added Dec 25, 20:30 UTC, before it was judged
+whale	whale|humpback whale|blue whale|humpback	dolphin|fish|shark|animal|sea animal	added Dec 25, 20:30 UTC, before it was judged

@@ -23,6 +23,11 @@ public partial class ProgramsDemo : Node3D
             Mesh m = g is MeshInstance3D a ? a.Mesh : g is MultiMeshInstance3D b ? b.Multimesh?.Mesh : null; string is_ = $"{g.IsVisibleInTree()} {m?.GetInstanceId()} {g.MaterialOverride?.GetInstanceId()} {g.MaterialOverlay?.GetInstanceId()} {g.CastShadow}"; if (there.TryGetValue(g.GetInstanceId(), out var was) && was == is_) continue; there[g.GetInstanceId()] = is_; if (was == null && !on || !g.IsVisibleInTree()) continue;
             var mat = g.MaterialOverride ?? (m != null && m.GetSurfaceCount() > 0 ? m.SurfaceGetMaterial(0) : null); if (g is MeshInstance3D c && g.MaterialOverride == null && c.GetSurfaceOverrideMaterialCount() > 0) mat = c.GetSurfaceOverrideMaterial(0) ?? mat; o.Add($"{(was == null ? "came" : "changed")} {main.GetPathTo(g)} {g.GetClass()} mesh {m?.GetClass()} form {(m is ArrayMesh q && q.GetSurfaceCount() > 0 ? ((long)q.SurfaceGetFormat(0)).ToString("x") : "")} material {(mat is ShaderMaterial h ? h.Shader?.ResourcePath : mat?.GetClass())} shadow {g.CastShadow}");
         }
+        foreach (var c in GetTree().Root.FindChildren("*", "CanvasItem", true, false).OfType<CanvasItem>())
+        {
+            string is_ = $"{c.IsVisibleInTree()} {c.Material?.GetInstanceId()} {(c as TextureRect)?.Texture?.GetInstanceId()}"; if (there.TryGetValue(c.GetInstanceId(), out var was) && was == is_) continue; there[c.GetInstanceId()] = is_; if (was == null && !on || !c.IsVisibleInTree()) continue;
+            o.Insert(0, $"2D {(was == null ? "came" : "changed")} {GetTree().Root.GetPathTo(c)} {c.GetClass()} material {(c.Material is ShaderMaterial h ? h.Shader?.ResourcePath : c.Material?.GetClass())}");
+        }
         return o;
     }
     static long[] Count() => new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }.Select(i => (long)RenderingServer.GetRenderingInfo(i)).ToArray();

@@ -2,13 +2,13 @@
 """The blind judge of the workshop (docs/THINGS.md).
   judge.py orders <word|all> <dir> [run]   writes the list for the studio, the key (kept away from the pictures) and what to say to the three judges
   judge.py table <dir>                     the table of measures of docs/THINGS.md from the last checks and answers in <dir>
-  judge.py score <dir>                     reads <dir>/answers_1.txt .. _3.txt (a line for each picture: code: answer) and says exact / kind / wrong
+  judge.py score <dir>                     reads <dir>/name_answers_1.txt .. _3.txt and good_answers_1.txt .. _3.txt (a line for each picture: code: answer) and says exact / kind / wrong
 Every run shuffles anew and mixes in six simple things that everybody knows and six that are broken on purpose: a judge that misses the first or names the second is worth nothing."""
 import os, random, re, subprocess, sys, unicodedata
-HERE = os.path.dirname(os.path.abspath(__file__)); GOOD = ["table", "ladder", "snowman", "hammer", "mug", "mushroom"]; BROKEN = ["bicycle", "chair", "street lamp", "hydrant", "trolley", "kiosk"]
+HERE = os.path.dirname(os.path.abspath(__file__)); GOOD = ["table", "ladder", "snowman", "hammer", "mug", "mushroom"]; BROKEN = ["bicycle", "chair", "street lamp", "scooter", "trolley", "kiosk"]
 SAY = """You are shown pictures and say what is in them. Nothing else is asked, and there is no trick question.
 
-For each picture below: open it with the Read tool, look at it, and decide what the thing is, before you open the next one. Each picture is one sheet with seven views of ONE thing: front, slanted, side, back, other side, from above, and next to a grey figure of a person 1.80 m tall that only shows the size. Writing on things is not drawn. Pictures have nothing to do with each other.
+For each picture below: open it with the Read tool, look at it, and decide what the thing is, before you open the next one. Each picture is cut out of a video game; what is asked for is the thing in the MIDDLE, not the street around it. Pictures have nothing to do with each other.
 
 Rules: use no tool but Read, and open no file but these pictures. Do not look for names, lists or other files, and do not guess from the file names (they are random). Say in one or two words what a passer-by would call the thing. If you cannot tell, or if it is only a heap of parts, say: unclear.
 
@@ -30,31 +30,75 @@ def rate(word, answer, t):
     a = forms(plain(answer)); exact, kind = t[word]
     return "exact" if any(a & forms(e) for e in exact) else "kind" if any(a & forms(k) for k in kind) else "wrong"
 
+LOOK = """You are shown pictures from a video game that people pay for, and judge ONE thing in each: the thing named beside the picture, which is in the middle. The street around it is not judged.
+
+For each picture below: open it with the Read tool, look at the named thing only, and give your verdict before you open the next one. A wide picture with four parts shows four moments of one step or stroke: judge the movement too.
+
+Rules: use no tool but Read, and open no file but these pictures. File names are random and mean nothing. The things have different makers; do not try to be even or kind.
+
+The question: how well made is this, as a thing in a game one has paid for? 1 = a placeholder, 3 = a cheap game, 5 = acceptable and plain, 7 = good, 9 = as in the best games, 10 = could be a photograph. And what is the ONE worst thing about it, in at most ten words, so that its maker knows what to change?
+
+The pictures, in this order:
+%s
+
+Your whole answer: one line for each picture, "code: number; the worst thing" (the code is the file name without .png), nothing else."""
+KNOWN = {"known:fire_hydrant": "hydrant", "known:painted_wooden_bench": "bench", "known:plastic_monobloc_chair_01": "chair"}; FLAT = ["flat:hydrant", "flat:bench", "flat:chair"]
+ANIMALS = "horse cow dog cat elephant giraffe crocodile snake spider eagle penguin whale".split()
+
+def names(what):
+    n = subprocess.run(["dotnet", "run", "-c", "Release", "--no-build", "--project", os.path.join(HERE, "../../godot/test/make"), "--", "names"], capture_output=True, text=True).stdout.split("\n"); n = [x for x in n if x.strip()] + ANIMALS
+    if what == "all": return n
+    want = [w.strip() for w in what.split(",")]; bad = [w for w in want if w not in n]
+    if bad: sys.exit(f"no recipe called {', '.join(bad)}")
+    return want
 def orders(what, d, run):
-    names = subprocess.run(["dotnet", "run", "-c", "Release", "--no-build", "--project", os.path.join(HERE, "../../godot/test/make"), "--", "names"], capture_output=True, text=True).stdout.split("\n"); names = [n for n in names if n.strip()]
-    if what != "all": names = [n for n in names if n == what]
-    if not names: sys.exit(f"no recipe called '{what}'")
-    r = random.Random(run); rows = [(n, r.randint(1, 9999), r.choice([0, .25, .5]), round(r.random(), 2)) for n in names] + [("control " + g, 1, 0.1, 0.5) for g in GOOD] + [("broken:" + b, r.randint(1, 9999), 0.2, 0.5) for b in BROKEN]; r.shuffle(rows)
-    codes = r.sample([a + b + c + str(k) for a in "bdfgkmprtv" for b in "aeiou" for c in "lnrsx" for k in range(2, 10)], len(rows)); pics = os.path.join(d, "p"); os.makedirs(pics, exist_ok=True); os.makedirs(os.path.join(d, "key"), exist_ok=True)
-    with open(os.path.join(d, "key", "list.tsv"), "w") as f:
-        for c, (w, s, a, st) in zip(codes, rows): f.write(f"{c}\t{w}\t{s}\t{a}\t{st}\n")
+    """Into <dir>/name (what is it?) and <dir>/good (how well made?). A few words only: fewer controls, and one judge is enough."""
+    r = random.Random(run); n = names(what); small = len(n) < 12; seed = {w: (r.randint(1, 9999), r.choice([0, .25, .5]), round(r.random(), 2)) for w in n}; pool = [a + b + c + str(k) for a in "bdfgkmprtv" for b in "aeiou" for c in "lnrsx" for k in range(2, 10)]; r.shuffle(pool)
+    ask = {"name": [(w, *seed[w]) for w in n] + [("control " + g, 1, 0.1, 0.5) for g in (r.sample(GOOD, 2) if small else GOOD)] + [("broken:" + b, r.randint(1, 9999), 0.2, 0.5) for b in (r.sample(BROKEN, 2) if small else BROKEN)],
+           "good": [(("walk:" if w in ANIMALS else "") + w, *seed[w]) for w in n] + [(k, r.randint(1, 9999), 0.2, 0.5) for k in [*KNOWN, *FLAT]]}
+    os.makedirs(os.path.join(d, "key"), exist_ok=True); every = open(os.path.join(d, "key", "list.tsv"), "w"); first = {}; twice = open(os.path.join(d, "key", "same.tsv"), "w")
+    for part, rows in ask.items():
+        r.shuffle(rows); p = os.path.join(d, part); os.makedirs(p, exist_ok=True); codes = [pool.pop() for _ in rows]; key = open(os.path.join(d, "key", part + ".tsv"), "w")
+        for c, (w, s, a, st) in zip(codes, rows):
+            key.write(f"{c}\t{w}\t{s}\t{a}\t{st}\n")
+            if (w, s) in first: twice.write(f"{first[w, s]}\t{part}/{c}\n")   # the same picture for both questions
+            else: first[w, s] = f"{part}/{c}"; every.write(f"{part}/{c}\t{w}\t{s}\t{a}\t{st}\n")
+        word = dict(zip(codes, (KNOWN.get(w[0], w[0].split(":")[-1]) for w in rows)))
+        for j in (1, 2, 3): mine = codes[:]; r.shuffle(mine); open(os.path.join(d, f"{part}_{j}.txt"), "w").write((SAY if part == "name" else LOOK) % "\n".join(os.path.join(p, c + ".png") + ("" if part == "name" else "   " + word[c]) for c in mine))
+    print(f"{sum(map(len, ask.values()))} pictures ordered in {d}")
+
+def said(d, part, line):
+    o = []
     for j in (1, 2, 3):
-        mine = codes[:]; r.shuffle(mine); open(os.path.join(d, f"say_{j}.txt"), "w").write(SAY % "\n".join(os.path.join(pics, c + ".png") for c in mine))
-    print(f"{len(rows)} orders in {d}")
+        p = os.path.join(d, f"{part}_answers_{j}.txt")
+        if os.path.exists(p): o.append({m.group(1): m.groups()[1:] for m in re.finditer(line, open(p).read(), re.M)})
+    need = {l.split("\t")[0] for l in open(os.path.join(d, "key", part + ".tsv"))}
+    for j, a in enumerate(o, 1):
+        if need - set(a): sys.exit(f"{part}, judge {j}: {len(need - set(a))} of {len(need)} answers are missing ({', '.join(sorted(need - set(a))[:5])}): nothing is scored")
+    return o
+def good(d):
+    """The second question: marks, and the worst thing in the judges' own words."""
+    js = said(d, "good", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*(\d+(?:\.\d)?)\s*[;,:-]*\s*(.*)$")
+    if not js: return
+    mean = lambda v: sum(v) / max(1, len(v)); rows = []
+    for l in open(os.path.join(d, "key", "good.tsv")):
+        c, w = l.split("\t")[:2]; a = [(float(s[c][0]), s[c][1]) for s in js if c in s]; rows.append((w, c, mean([x[0] for x in a]), a))
+    rows.sort(key=lambda x: x[2]); g = {"known, by artists": [x for x in rows if x[0] in KNOWN], "flat on purpose": [x for x in rows if x[0] in FLAT], "animals": [x for x in rows if x[0].startswith("walk:")]}; g["things"] = [x for x in rows if x not in sum(g.values(), [])]
+    print("\nhow well made, 1 to 10, mean of", len(js), "judges:")
+    for k in g: print(f"   {k}: {mean([x[2] for x in g[k]]):.1f}" + (f" ({g[k][0][2]:.1f} to {g[k][-1][2]:.1f})" if g[k] else ""))
+    with open(os.path.join(d, "good.tsv"), "w") as f:
+        for w, c, m, a in rows: f.write(f"{w}\t{c}\t{m:.1f}\t" + "\t".join(f"{x:g}: {y}" for x, y in a) + "\n"); print(f"   {m:4.1f}  {w.replace('walk:', ''):22} " + " | ".join(f"{x:g} {y}" for x, y in a))
 
 def score(d):
-    t = table(); key = [l.rstrip("\n").split("\t") for l in open(os.path.join(d, "key", "list.tsv"))]; said = []
-    for j in (1, 2, 3):
-        p = os.path.join(d, f"answers_{j}.txt")
-        if os.path.exists(p): said.append({m.group(1): m.group(2).strip() for m in re.finditer(r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*(.+)$", open(p).read(), re.M)})
-    if not said: sys.exit("no answers yet"); 
-    groups = {"things": [], "known good": [], "broken": []}
+    t = table(); key = [l.rstrip("\n").split("\t") for l in open(os.path.join(d, "key", "name.tsv"))]; js = [{k: v[0].strip() for k, v in s.items()} for s in said(d, "name", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*(.+)$")]
+    if not js: return good(d)
+    groups = {"things": [], "animals": [], "known good": [], "broken": []}
     for code, word, *_ in sorted(key, key=lambda k: k[1]):
-        a = [s.get(code, "(no answer)") for s in said]
+        a = [s.get(code, "(no answer)") for s in js]
         if word.startswith("broken:"): r = ["named" if rate(word[7:], x, t) != "wrong" or any(re.search(rf"\b{re.escape(e)}\b", plain(x)) for e in t[word[7:]][0]) else "not named" for x in a]; g = "broken"
-        else: r = [rate(word, x, t) for x in a]; g = "known good" if word.startswith("control ") else "things"
+        else: r = [rate(word, x, t) for x in a]; g = "known good" if word.startswith("control ") else "animals" if word in ANIMALS else "things"
         groups[g].append((word, code, a, r))
-    out = ["group\tword\tcode\t" + "\t".join(f"judge {i+1}\tis" for i in range(len(said)))]
+    out = ["group\tword\tcode\t" + "\t".join(f"judge {i+1}\tis" for i in range(len(js)))]
     for g, rows in groups.items():
         if not rows: continue
         n = sum(len(r) for *_, r in rows); c = lambda x: sum(r.count(x) for *_, r in rows)
@@ -65,13 +109,13 @@ def score(d):
         for w, code, a, r in rows:
             out.append(f"{g}\t{w}\t{code}\t" + "\t".join(f"{x}\t{y}" for x, y in zip(a, r)))
             if g == "broken" or set(r) != {"exact"}: print(f"   {w:22} " + " | ".join(f"{x} [{y}]" for x, y in zip(a, r)))
-    open(os.path.join(d, "result.tsv"), "w").write("\n".join(out) + "\n")
+    open(os.path.join(d, "result.tsv"), "w").write("\n".join(out) + "\n"); good(d)
 
 def measures(d):
     """What was measured, and in plain words what was not."""
     m = [dict(zip(h, l.rstrip("\n").split("\t"))) for f in [open(os.path.join(d, "key", "measures.tsv"))] for h in [f.readline().rstrip("\n").split("\t")] for l in f]; p = os.path.join(d, "result.tsv"); blind = "not measured"
     if os.path.exists(p):
-        rows = [l.rstrip("\n").split("\t") for l in open(p)][1:]; t = [r[4::2] for r in rows if r[0] == "things"]; a = [x for r in t for x in r]; good = [x for r in rows if r[0] == "known good" for x in r[4::2]]; bad = [x for r in rows if r[0] == "broken" for x in r[4::2]]
+        rows = [l.rstrip("\n").split("\t") for l in open(p)][1:]; t = [r[4::2] for r in rows if r[0] in ("things", "animals")]; a = [x for r in t for x in r]; good = [x for r in rows if r[0] == "known good" for x in r[4::2]]; bad = [x for r in rows if r[0] == "broken" for x in r[4::2]]
         blind = f"{100 * sum(x != 'wrong' for x in a) / len(a):.0f} % (exact {100 * a.count('exact') / len(a):.0f} %) of {len(a)} answers on {len(t)} words; the judge named {sum(x != 'wrong' for x in good)} of {len(good)} known good and {bad.count('named')} of {len(bad)} broken ones"
     kb = [float(r["kb"]) for r in m]; ms = [float(r["ms"]) for r in m]; over = sorted((r for r in m if float(r["kb"]) > 100), key=lambda r: -float(r["kb"]))
     for a, b in [("measure", "now"), ("---", "---"), ("words with a maker of their own", len(m)), ("words without a fault in the hard checks", f"{sum(r['faults'] == '0' for r in m)} of {len(m)} ({m[0]['seeds']} seeds each)"), ("adjectives and relations", "0: there are none to test"), ("recognised blind, first answer or its kind", blind), ("random pairs adjective + noun", "not measured: no adjectives yet"), ("word to coarse thing in the picture", "not measured: nothing asks for a thing in the running game yet"),
