@@ -1,0 +1,4 @@
+config_version=5
+[application]
+config/name="mixer"
+run/main_scene="res://m.tscn"

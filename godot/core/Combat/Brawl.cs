@@ -55,6 +55,9 @@ public sealed partial class Brawl : IBrawl
         if (health > 0.004f) /* not for every bullet */ w.Emit(EventKind.Hurt, m.X, m.ChestY, m.Z, m.R, id, -1);
     }
 
+    /// <summary>A falling light, sign or shelter hit it (Furniture.Lands): this share of its health, a fifth of that of its mass, and half a second dazed (web: hurt 'crush').</summary>
+    public void Crushed(int id, float health, float dx, float dz) { var a = this[id]; if (a == null || a.Safe > 0 || a.Down > 0) return; Shelled(id, health / Army.Hide(a.M.R), 0.2f * health * a.M.Mass, dx, dz); Daze(a, 0.5f); }
+
     // ---------------------------------------------------------------- online (core/Net/FightNet.cs)
     /// <summary>Host: true = for a moment the others stand where this guest saw them when it pressed the button.</summary>
     public Action<int, bool> Eyes;

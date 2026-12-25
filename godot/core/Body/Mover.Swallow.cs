@@ -28,9 +28,10 @@ public sealed partial class Mover
     void GulpAct(Fighter f) { float u = f.PhaseU; act.Grip = hasAim ? Num.Smooth(0.03f, 0.1f, u) * (1 - Num.Smooth(0.13f, 0.21f, u)) : 0; }
 
     /// <summary>Before Update, the one that is eaten: by whom, and what the rules say of the eater.</summary>
-    void Swallowed(Mover by, Fighter a) { eater = by is { Plays: true } && Gulps(a) ? by : null; if (eater != null) { eatenAt = a.PhaseU; eaterLong = a.Hold; } }
-    void Sink(float r, float dt)
+    void Swallowed(Mover by, Fighter a) { bool eats = by != null && FightClips && Eats(a); gnawn = eats && by.Gnaws && by.EndOf(a) == Finish.Gnaw; eater = eats && (by.Plays && Gulps(a) || gnawn || by.Fists && by.EndOf(a) is Finish.Smash or Finish.None) ? by : null; if (!gnawn) served = false; if (eater != null) { eatenAt = a.PhaseU; eaterLong = a.Hold; } }
+    bool gnawn; void Sink(float r, float dt)
     {
+        if (eater != null && gnawn) { Gnawed(); return; } if (eater is { Fists: true }) { Stuffed(dt); return; }
         bool on = eater != null && eatenAt > Closes; if (!on && Carried <= 0.002f) { Carried = 0; Shrunk = null; took = false; CarryTurn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw); return; }
         Carried = Num.Damp(Carried, on ? 1 : 0, on ? 20 : 7, dt); var upright = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw); var hips = Pose.P[Rig.Hips]; var axis = Axis(out float top); if (!on) { Shrunk = null; took = false; CarryTurn = Quaternion.Slerp(CarryTurn, upright, 1 - MathF.Exp(-9 * dt)); CarryAt = Vector3.Lerp(Root, CarryAt, MathF.Exp(-9 * dt)); return; }
         eater.Teeth(out var up, out var low); var mouth = eater.ToWorld(0.5f * (up + low)); var ahead = eater.Turned(Vector3.Transform(Vector3.UnitZ, eater.Pose.Q[eater.Rig.Head])); if (!took) { took = true; TakenAt(mouth, out tookAt); CarryTurn = upright; CarryAt = Root; }
@@ -38,10 +39,11 @@ public sealed partial class Mover
         /* its line from the head to the hips: hanging down from the jaws, the more upright the nearer to the head they have it; after the toss out of the mouth, straight on */
         var line = Vector3.Transform(-axis, CarryTurn); var level = new Vector3(line.X, 0, line.Z); level = level.LengthSquared() < 1e-4f ? ahead : Vector3.Normalize(level); float steep = Num.Smooth(0.05f, 0.65f, tookAt / top); var want = Vector3.Normalize(Vector3.Lerp(Vector3.Normalize(Vector3.Lerp(level, new Vector3(0.15f * ahead.X, -1, 0.15f * ahead.Z), 0.25f + 0.7f * steep)), ahead, Num.Smooth(Tossed, Tossed + 0.04f, u)) + new Vector3(0, 1e-3f, 0));
         { var over = Vector3.Cross(line, want); float s = over.Length(), c = Vector3.Dot(line, want), ang = MathF.Atan2(s, c); if (s < 1e-3f) { over = c < 0 ? eater.Turned(Vector3.UnitX) : Vector3.UnitY; s = 1; } CarryTurn = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(over / s, ang * (1 - MathF.Exp(-(u > Tossed ? 3.4f / MathF.Max(0.05f, (Caught - Tossed) * eaterLong) : 6) * dt))) * CarryTurn); }
-        var place = mouth + ahead * ((Species == Species.Gormaul ? 0.45f : 0) /* its shoulders are as broad as the skull that holds it */ * Scale * (1 - toss)) - Vector3.Transform((hips + axis * at) * Scale, CarryTurn) + new Vector3(0, (-(Species == Species.Gormaul ? 0.7f : Species == Species.Skritch ? 0.28f : 0.5f) * Scale) * (1 - toss) + 0.5f * eater.Scale * MathF.Sin(MathF.PI * Num.Clamp01((u - Tossed) / (Caught + 0.03f - Tossed))), 0); CarryAt = Vector3.Lerp(Root, place, Carried);
+        var place = mouth + ahead * (Before /* its shoulders are as broad as the skull that holds it */ * Scale * (1 - toss)) - Vector3.Transform((hips + axis * at) * Scale, CarryTurn) + new Vector3(0, (-Hangs * Scale) * (1 - toss) + 0.5f * eater.Scale * MathF.Sin(MathF.PI * Num.Clamp01((u - Tossed) / (Caught + 0.03f - Tossed))), 0); CarryAt = Vector3.Lerp(Root, place, Carried);
         /* what has gone in */
-        int n = Pose.P.Length; whole ??= new float[n]; sizes ??= new float[n]; float thin = Num.Smooth(Caught - 0.02f, Caught + 0.04f, u); for (int i = 0; i < n; i++) { float s = at - Vector3.Dot(Pose.P[i] - hips, axis) /* above 0: still outside */, g = Num.Lerp(1, MathF.Max(0.002f, Num.Smooth(-0.25f, 0.7f, s)), thin); int p = Rig.Parent[i]; if (p >= 0) { g = MathF.Min(g, whole[p]); sizes[i] = g / whole[p]; } else sizes[i] = g; whole[i] = g; } Shrunk = sizes;
+        Narrow(hips, axis, at, Num.Smooth(Caught - 0.02f, Caught + 0.04f, u));
     }
+    float Hangs => Species == Species.Gormaul ? 0.6f : Species == Species.Skritch ? 0.28f : Species == Species.Ferrox ? 0.35f : 0.5f; float Before => Species == Species.Gormaul ? 0.6f : 0;
     Vector3 Hinge => ToWorld(Pose.P[Rig.Jaw]);
     /// <summary>Between the open jaws, half way from the front teeth to the hinge: here what is swallowed goes in.</summary>
     public Vector3 Gullet { get { Teeth(out var up, out var low); return Vector3.Lerp(ToWorld(0.5f * (up + low)), Hinge, 0.5f); } }
