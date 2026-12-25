@@ -30,6 +30,8 @@ public partial class ChaseCamera : Camera3D
     public void On(Monster m) { if (m == null || m == who) return; who = m; first = true; }
     /// <summary>Goes over to somebody else without a cut.</summary>
     public void Over(Monster m) => who = m;
+    /// <summary>The next picture stands where it belongs at once.</summary>
+    public void Cut() => first = true;
     public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = 55; ProcessPriority = 10; }
 
     public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), 0f);
