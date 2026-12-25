@@ -7155,3 +7155,19 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 **Checks:** city 50 (5 new: fells, soon, slow enough, seen to fall, R 5 fells nothing), core 744, modes 82 (pace), net_houses all passed (one check failed at 2.9 % late pictures, mended by larger heap pieces: 0.4 %), net_giants 84 and perf 19 on a state a few steps earlier.
 **Pictures**, 12 over 5 s, before above, now below: `docs/art/port/city_25_fall_tower_r20.jpg`, `city_26_fall_block_r20.jpg`.
 - **After merging h33/join9 :** the 13 pace checks and SameTest 25 passed, the game builds. The eye in town, built from the half merged state (all of the game, only two test files open): 3 jumps in 18 minutes, 0 pictures inside a house, 9 steps over 0.6 R, eight of them the test player turning its own view. Story, Core and City tests not run again.
+
+### Lead (2026-12-25, 14:10 to 16:54 UTC): joins for the version after 9
+**Goal:** the owner's 20 points (docs/FEEDBACK36.md) and what they left to us ("you can continue iterating freely"). Nothing was packaged, published or changed in the main game.
+**Joined into `port/next` = `h33/join9`** (what and why is in each lane's own entry): falls and hit reactions (f524f7fd); sound crash guard always on (a6e12721); things in the street as food (dad8dbff, 1f9a0e06); signs that make room (a033291a) and panels that do not overlap (5c243310); water that runs off (242b6352); meals (a77fc5bd, 30d4fa30) and getting up over an arm (30d4fa30); bushes for small heroes (4063a4d5, ce0e1130); FERROX's stamping run (37368940); lands and islands of the Earth from every distance (874d6333), late guests see them bitten (e3508394), a bite into a continent without jumps (05588305); rivals that let go (d38e09e2); standing one can see (9124184d); houses that fall with weight (2d8c64ca).
+**Own change, f303e725** (`tools/port/net_test/Houses.cs`): "police and army stand where the host had them" failed with 27 impacts on a guest for 30 on the host. The three fell in the last third of a second, which the guest's picture had not reached. The test now counts the host's moments up to the guest's view; the game was not touched. After it both sides are equal in all four cases.
+**Quick checks** (core, city, sound, same, loose) passed at every join; at 1ef9d5d2: core 844, city 50, sound 12, same 24, loose pass, 0 failed.
+**Long tests**
+| state | fight | story | modes | scale | net_test | perf |
+|---|---|---|---|---|---|---|
+| 1f9a0e06 | 101, 1 failed (company 51 %) | 78, 1 failed (police of chapter 3: 100 / 90 / 88 %) | 82 | 27 | 777 | 18 |
+| 30d4fa30 | 101, 1 failed (company 46 %) | 79 | 82 | 27 | 776, 1 failed (the test's own fault above) | 18 |
+| f303e725 | 102 | 79 | 82, 2 failed | 27 | 782 | 18 |
+| 1ef9d5d2 | 102 | 79 | 83, 1 failed | 27 | 782 | 18 |
+**Open:** `modes`, a newcomer with a rival: 6 of 87 and 7 of 91 doublings took over twice the web's time, 0.06 are allowed (with the modes lane). At f303e725 a newcomer also needed 2.82 times the web in one run at R 1024; at 1ef9d5d2 that check passed, the cause is NOT known. Hard is won 22 of 40 (aim 60 to 70 %). GORMAUL's knuckles slide while he brakes. Falling parts can fill the picture (build lane). Eye behind houses (pc lane). Story balance (story lane).
+**Not verified:** all of it in motion, by ear, on a real graphics card, on two real computers; the frame cost and first use of the meals' shader (fight lane checks).
+- **Measured again on h33/join9 with the houses that really fall (1ef9d5d2):** tools/port/towneye.sh 3 jumps in 18 minutes, 0 pictures inside a house; four more matches begun at R 20 and 40 (up to R 178, 8 minutes): 0 jumps, 0 inside, hidden 0.2 % of the time. Result of fightarm.sh there: 3 of 3 passed. Whether falling parts fly through the picture was not looked at.
