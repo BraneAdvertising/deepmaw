@@ -11,7 +11,7 @@ namespace Deepmaw;
 public partial class WobbleDemo : Node3D
 {
     Main main; Deck deck; Camera3D cam; double from = -1; readonly List<string> names = new(); readonly List<(double x, double z, double up)> at = new(); readonly List<List<Vector2>> seen = new(); readonly List<double[]> rest = new(); int steps; string dump;
-    public override void _Ready() { ProcessPriority = 100; AddChild(main = new Main { Name = "Main" }); dump = Main.Arg("dump"); main.World.Systems.Add(new Ear { Hear = w => { foreach (var e in w.Events) if (e.Kind == Core.EventKind.Step && e.Actor == main.Player.Id) steps++; } }); }
+    public override void _Ready() { ProcessPriority = 100; AddChild(main = new Main { Name = "Main" }); dump = Main.Arg("dump"); main.World.Systems.Add(new Ear { Hear = w => { foreach (var e in w.Events) if (e.Actor == main.Player.Id) { if (e.Kind == Core.EventKind.Step) steps++; else if (w.Time > 2 && Main.Arg("tell") != null) GD.Print($"EVENT {w.Time:F2} {e.Kind} {e.Size / main.Player.R:F2} R"); } } }); }
     sealed class Ear : Core.ISystem { public Action<Core.World> Hear; public void Step(Core.World w, float dt) => Hear(w); }
     /// <summary>Ball.Of in 64 bits.</summary>
     static (double x, double y, double z) Of(double x, double y, double z)
