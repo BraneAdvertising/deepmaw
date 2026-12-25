@@ -108,7 +108,7 @@ void fragment() {
 		vec4 m = shore_mirror(at + vec3(0.0, 0.05, 0.0), ball_turn(go, wp, 1.0), 0.3 + 0.015 * far, 60.0 + 4.0 * far, dice, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX); m.w *= film * (1.0 - foam); EMISSION += m.rgb * fres * m.w; SPECULAR *= 1.0 - m.w; }
 	{ float dim = 1.0 - 0.45 * gloom * (1.0 - foam); ALBEDO *= dim; EMISSION *= dim; SPECULAR *= mix(1.0, 0.6, gloom); }
 	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
-	{ float cs = cloud_shade(p) * mix(1.0, 0.4, smoothstep(300.0, 3000.0, CAMERA_POSITION_WORLD.y)) /* from high up they lay on the water like holes with hard rims */; ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
+	{ float cs = cloud_shade_sea(p, CAMERA_POSITION_WORLD.y); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
 	NORMAL = normalize((VIEW_MATRIX * vec4(ball_turn(mix(N, normalize(N + vec3(t1.y - 0.5, 0.75, t1.z - 0.5) * 0.9), foam), wp, 1.0), 0.0)).xyz);
 	}
 }
