@@ -7837,3 +7837,13 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Gate on 19e849eb** with sums stored anew: city 50, sound 13, same 24, loose pass; core 914 passed, 2 FAILED: footing DEEPMAW R 1 (0.077 R, anim lane) and credits not made anew (done now). godot/test/make 2 FAILED: snake's faces, adjectives on animals (sea lane). port/next stays at 13952392.
 - **Joined after it:** audio a411450d; only the build was checked. (My entry of "21:52" above was written at about 21:43; the hour was guessed.)
 - **Decision after a question of the owner:** fewer and stronger adjectives, docs/THINGS.md, last section.
+
+## 2026-12-25 (22:34 UTC) Port, buildings lane, part 44: weights in one table, the budget as a limit
+- **Goal (lead):** a filling for every recipe that weighs wrong, in one table; 12,000 / 4,000 / 1,200 triangles and 300 KB as limits the check fails on; the worst to the lanes; lot 4 waits for the narrower adjectives.
+- **Merged:** h33/join9 (fbd15c12).
+- **New:** `godot/core/Make/Filling.cs`, one table of 46 recipes: the drawn weight times this number (sofa 0.07, suitcase 0.066). Two things differ from the order: some numbers are above 1 (bus, washing machine, sailing ship: motors, floors and ballast are not drawn), and the animals that can walk needed none except the panda. Wished of another material, a thing is solid (stone sofa 2,519 kg). Pieces keep the number.
+- **Now:** sofa 60, armchair 35, bed 70, double bed 97, bear 272 to 399, suitcase 3.5, tent 9 kg. Of 363 recipes one is still out of range (birch, 14 kg, the plants' lane).
+- **Budget** (workshop, FAULT): near 2 over, middle 5, far 12, KB 3 (reckoned with 24 bytes a point as before; the engine's own arrays hold more, not measured). The limits are not in the ordinary test, or it would be red until the lanes are done. 235 of 363 recipes without a fault (results/5).
+- **Rule touched:** the sandwich board (46 to 12 kg) feeds less, so `test/same` gives another sum after 120 s; stored anew on purpose. Network version left at 22: it was raised after version 10 was sent.
+- **Tests:** city 50 passed, modes 86 passed, same 24 passed (after storing), core 915 passed and 1 failed: "footing: DEEPMAW R 1 stops without dragging a foot"; the same line fails the same way on h33/join9 (03cbde23) without my change. test/make: 3 failed, the same three on h33/join9 without my change (coiled snake faces, 50 ms for the snail, "every adjective shows on every animal"); my four new checks pass. Game builds.
+- **Not verified:** net, fight, story, scale, sound; how bodies thrown or carried feel with the new weights; prices in Survival, which follow the weight.
