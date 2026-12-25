@@ -6402,3 +6402,11 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - **Files:** core/Body/Mover.cs, Mover.Motion.cs, Style.cs, Clips.Gormaul.cs, Clips.Skritch.cs, tools/motion/gormaul.py, skritch.py, test/BodyChecks.cs.
 - **Tests:** from a copy of the commit: godot/test 663 passed, 0 failed; test/fight 102 PASS, 0 FAIL. net_test not run: no rule changed.
 - **Open:** running at R 8, DEEPMAW 0.012 and FERROX 0.023. **Not verified:** in a real match, over the net, on a real card.
+
+## 2026-12-25 (08:00 to 08:35 UTC) Port, movement lane (branch h33/anim): swimming, diving and turning in the water as clips
+- **What:** five clips for each of the four, laid over the wave of back and tail, the paddling and the thrusters of core/Body/Mover.Swim.cs, which stay: the beat at the surface and under it (the body rolls with the tail, surges at every push, the head answers last), going under (a breath with the head thrown up, the head plunges, the back follows, the tail stands out of the water last), coming up (head out with the mouth open, water shaken off), a turn (head first, the back a bow, the tail a rudder). tools/motion/lib.py: beat, duck, rise, veer, with numbers for each species in its own file; Mover.Motion.cs, Paddles.
+- **Picture:** docs/art/port/anim36_swim.jpg, 12 pictures each, before and now, swimming, diving and turning at R 4, DEEPMAW swimming at R 50 as well; the straight swimming of the others at R 50 was filmed but only the turn check looks at them. My verdict: going under plainly better for DEEPMAW and SKRITCH, better for GORMAUL, a little for FERROX; turns better for all; swimming straight on hardly changed, it was good before.
+- **Check:** "body: ... acts in the water", four species, R 4 and 50: straight, circle, under, up; no joint turns more than 8.4 degrees in a 60th of a second (limit 12). It found that giants never got the clip of the turn, because they turn more slowly than its threshold; mended.
+- **Taken back:** SKRITCH's nod in the water was so strong that its mouth went under when it swam ashore.
+- **Tests:** SWIM_RESULT
+- **Not verified:** coming up (not in the picture's window, only in the check), in a real sea with waves, in a real match, on a real card.

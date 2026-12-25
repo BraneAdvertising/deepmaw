@@ -13,13 +13,13 @@ public sealed partial class Mover
     public static bool Clips = true;
     const int Rows = 33; static readonly int Wide = 3 + 3 * ClipsDeepmaw.Bones.Length;
     /// <summary>One species' clips; no Heavy: it walks by the formulas.</summary>
-    sealed record ClipSet(short[] Heavy, short[] Light, short[] Start, short[] Stop, short[] Turn, float StartTime, float StopTime, float TurnTime, short[] StepHeavy = null, short[] StepLight = null, short[] HandHeavy = null, short[] HandLight = null, short[] Gallop = null);
+    sealed record ClipSet(short[] Heavy, short[] Light, short[] Start, short[] Stop, short[] Turn, float StartTime, float StopTime, float TurnTime, short[] StepHeavy = null, short[] StepLight = null, short[] HandHeavy = null, short[] HandLight = null, short[] Gallop = null) { public short[] Swim, Under, Duck, Rise, Veer; };
     static readonly ClipSet[] sets =
     {
-        new(ClipsDeepmaw.Heavy, ClipsDeepmaw.Light, ClipsDeepmaw.Start, ClipsDeepmaw.Stop, ClipsDeepmaw.Turn, ClipsDeepmaw.StartTime, ClipsDeepmaw.StopTime, ClipsDeepmaw.TurnTime, ClipsDeepmaw.StepHeavy, ClipsDeepmaw.StepLight),
-        new(ClipsFerrox.Heavy, ClipsFerrox.Light, ClipsFerrox.Start, ClipsFerrox.Stop, ClipsFerrox.Turn, ClipsFerrox.StartTime, ClipsFerrox.StopTime, ClipsFerrox.TurnTime, ClipsFerrox.StepHeavy, ClipsFerrox.StepLight),
-        new(ClipsGormaul.Heavy, ClipsGormaul.Light, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime, ClipsGormaul.StepHeavy, ClipsGormaul.StepLight, ClipsGormaul.HandHeavy, ClipsGormaul.HandLight, ClipsGormaul.Gallop),
-        new(ClipsSkritch.Heavy, ClipsSkritch.Light, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime, ClipsSkritch.StepHeavy, ClipsSkritch.StepLight, ClipsSkritch.HandHeavy, ClipsSkritch.HandLight, ClipsSkritch.Gallop),
+        new(ClipsDeepmaw.Heavy, ClipsDeepmaw.Light, ClipsDeepmaw.Start, ClipsDeepmaw.Stop, ClipsDeepmaw.Turn, ClipsDeepmaw.StartTime, ClipsDeepmaw.StopTime, ClipsDeepmaw.TurnTime, ClipsDeepmaw.StepHeavy, ClipsDeepmaw.StepLight) { Swim = ClipsDeepmaw.Swim, Under = ClipsDeepmaw.Under, Duck = ClipsDeepmaw.Duck, Rise = ClipsDeepmaw.Rise, Veer = ClipsDeepmaw.Veer },
+        new(ClipsFerrox.Heavy, ClipsFerrox.Light, ClipsFerrox.Start, ClipsFerrox.Stop, ClipsFerrox.Turn, ClipsFerrox.StartTime, ClipsFerrox.StopTime, ClipsFerrox.TurnTime, ClipsFerrox.StepHeavy, ClipsFerrox.StepLight) { Swim = ClipsFerrox.Swim, Under = ClipsFerrox.Under, Duck = ClipsFerrox.Duck, Rise = ClipsFerrox.Rise, Veer = ClipsFerrox.Veer },
+        new(ClipsGormaul.Heavy, ClipsGormaul.Light, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime, ClipsGormaul.StepHeavy, ClipsGormaul.StepLight, ClipsGormaul.HandHeavy, ClipsGormaul.HandLight, ClipsGormaul.Gallop) { Swim = ClipsGormaul.Swim, Under = ClipsGormaul.Under, Duck = ClipsGormaul.Duck, Rise = ClipsGormaul.Rise, Veer = ClipsGormaul.Veer },
+        new(ClipsSkritch.Heavy, ClipsSkritch.Light, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime, ClipsSkritch.StepHeavy, ClipsSkritch.StepLight, ClipsSkritch.HandHeavy, ClipsSkritch.HandLight, ClipsSkritch.Gallop) { Swim = ClipsSkritch.Swim, Under = ClipsSkritch.Under, Duck = ClipsSkritch.Duck, Rise = ClipsSkritch.Rise, Veer = ClipsSkritch.Veer },
     };
     int[] clipBone; readonly float[] clip = new float[3 + 3 * 24]; float clipOn, startAt = 9, stopAt = 9, turnAt, turnOn, turnSide = 1; bool clipWent;
 
@@ -43,7 +43,19 @@ public sealed partial class Mover
         bool turns = MathF.Abs(m.TurnNow) > 0.25f; if (turns) { float s = MathF.Sign(m.TurnNow); if (turnOn < 0.02f) { turnSide = s; turnAt = 0; } if (s != turnSide) turns = false; } turnAt += dt / (K.TurnTime * slow); turnOn = Num.Damp(turnOn, turns ? Num.Smooth(0.2f, 0.7f, MathF.Abs(m.TurnNow)) : 0, (turns ? 7 : 9) / slow, dt);
         if (clipOn > 0) { float turn = phase + 0.012f * Drift(2 * phase, m.Id + 7) /* the left foot lands at 0 */, more = 1 + 0.16f * Drift(2 * phase, m.Id + 3); float rush = K.Gallop == null ? 0 : gallop; Add(clip, K.Heavy, turn, clipOn * hv * more * (1 - rush), true); Add(clip, K.Light, turn, clipOn * (1 - hv) * more * (1 - rush), true); Add(clip, K.Gallop, turn, clipOn * more * rush, true); }
         if (startAt < 1) Add(clip, K.Start, startAt, calm, false); if (stopAt < 1) Add(clip, K.Stop, stopAt, calm, false); if (turnOn > 0.01f) Add(clip, K.Turn, turnAt, calm * turnOn, false, turnSide);
+        if (Swim > 0) Paddles(m, K, slow, dt); else { duckAt = riseAt = 9; veerOn = 0; }
         const float deg = MathF.PI / 18000; for (int i = 0; i < 3; i++) clip[i] *= 0.001f; for (int i = 3; i < Wide; i++) clip[i] *= deg;
+    }
+
+    float duckAt = 9, riseAt = 9, veerAt, veerOn, veerSide = 1; bool under;
+    /// <summary>In the water, over the wave of back and tail (Mover.Swim.cs): the beat, at the surface and under it, going under, coming up, turning.</summary>
+    void Paddles(Monster m, ClipSet K, float slow, float dt)
+    {
+        float on = Swim * (1 - lying) * (1 - MathF.Max(act.Grip, act.AimHead)) * (leaps ? 0.3f : 1), hard = on * Math.Clamp(strength, 0.3f, 1.1f);
+        Add(clip, K.Swim, Stroke, hard * (1 - Dived), true); Add(clip, K.Under, Stroke, hard * Dived, true);
+        bool deep = under ? m.Sunk > 0.1f * m.R : m.Sunk > 0.2f * m.R; if (fresh) under = deep; if (deep && !under) { duckAt = 0; riseAt = 9; } if (!deep && under && !leaps) { riseAt = 0; duckAt = 9; } under = deep;
+        duckAt += dt / (1.1f * slow); riseAt += dt / (1.3f * slow); if (duckAt < 1) Add(clip, K.Duck, duckAt, on, false); if (riseAt < 1) Add(clip, K.Rise, riseAt, on, false);
+        float bend = curve * slow; /* a giant turns slowly and means it as much */ bool turns = MathF.Abs(bend) > 0.2f; if (turns) { float s = MathF.Sign(curve); if (veerOn < 0.02f) { veerSide = s; veerAt = 0; } if (s != veerSide) turns = false; } veerAt += dt / (0.9f * slow); veerOn = Num.Damp(veerOn, turns ? Num.Smooth(0.15f, 0.7f, MathF.Abs(bend)) : 0, (turns ? 6 : 5) / slow, dt); if (veerOn > 0.01f) Add(clip, K.Veer, veerAt, on * veerOn, false, veerSide);
     }
 
     /// <summary>One foot's step from the clip: t 0 to 0.5 standing, 0.5 to 1 in the air. Side in R, height and way 0 to 1, heel and toes in radians.</summary>
