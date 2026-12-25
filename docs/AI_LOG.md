@@ -6856,3 +6856,9 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 - **Tests:** arm checks 19 passed; fightarm.sh fails on the old numbers (3 of 3) and passes now. Nothing else run.
 - **A crash, not mended:** in one of these runs (R 700,000, old camera numbers) the engine died with signal 11 on a thread of its own. Three logs of earlier runs show the same routine. The machine code there walks 6 slots and looks a name up in a table; that fits the engine's sound mixing (a sound plays on up to 6 buses), which is a guess from the code: the engine has no symbols. All four were headless with --fixed-fps 60, much faster than real time. Whether a player can meet it is not known.
 - **Not verified:** by eye in motion, a real card, chapters of the story, Together.
+
+## 2026-12-25, port, modes lane (branch h33/modes): rivals after the new blows. DO NOT JOIN YET, the lead has not decided
+
+- Pushed only so that the work is kept (the commit before says "NOT PUSHED", that was true when it was written). It replaces the letting go of 7b150be5.
+- Three of four aims hold on h33/join9 44a733c3, newcomer, Normal: company 39 % (52 without it), longest hold below R 50 37 s, 38 of 40 won. The fourth does not: last rival after 13.8 min in the middle, asked 10 to 13; h33/join9 without it is there too.
+- **Full test suites not run on this state**, nor story, net_test or a picture.
