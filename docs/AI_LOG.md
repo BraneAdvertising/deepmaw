@@ -7935,3 +7935,21 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Mended in the joins:** Words no longer says "I have no peacock" now that there is one; test of the animals taken from the sea lane.
 - **Decided:** shorter steps at a walk below R 8 (anim's proposal), nothing changes from R 8 up. **To be found (speed lane):** 13 GB for loading the game in the software driver, reported by the city lane.
 - **Correction:** the times 21:52, 21:58, 22:00 (THINGS.md) and 22:08 of my entries were guessed; by git they were 21:42, 21:54, 21:54 and 22:01.
+### Effects lane, step 29 (2026-12-25): breaking and building in the game, fire that stays on the pieces
+**Goal (lead):** call Break and Build in the game (room, Survival, street, within the budget); a burning thing that breaks keeps its fire; parts come out of the ground or a swirl with light, faster towards the end, with a small settle.
+**Building** (`core/Make/Grow.cs`, `game/Fx/FxParts.cs`): large parts rise out of the ground where they stand, small ones swirl in from a ring round the thing; they land closer and closer after one another; at 0.4 s all sit, then the whole gives 4 % and stands at 0.56 s. Warm light on the ground (one of the 12 decals), sparks that go round with the parts, dust.
+**Fire on pieces:** `fx.Break` hands the states over to the pieces: flames sit where they were and move with their piece, black stays black (6 such wrecks at once; a seventh loses its fire). Pieces that are nodes of their own (room) use the story lane's `since` and `only`; their flames are now as many as their share of the thing.
+**Where it is called:**
+- Room (`MakeRoom.cs`): `Build` for every new thing; breaking called `Splinters` already.
+- Survival with a maker (`MakerView.cs`): `Build` for a new thing, `Splinters` when it goes and pieces come, `Set(Burning)` in place of its own particles; it draws with `MakeView` now, `made.gdshader` is not used by it any more. By the rules (`Maker.Take`) pieces do not burn there, so they are drawn without fire.
+- Street (`FurnitureView.cs` -> `Fx.Crushed`, wired in `Stage.cs`): chips, dust and noise for things from recipes; the pieces themselves are still the street shader's. One thing in a picture, those that fill most of it first, nothing for far ones. Fences, boards and traffic lights are not recipes and get nothing new.
+- `fx.Splinters` now raises `fx.Noised(Breaks)`, so all of these are heard once the audio lane listens.
+**Other lanes' files:** the ones above, `Furniture.Break` is public (for the staged scene `fx_game.tscn --scene=strip --what=things`).
+**Cost** (this machine, no graphics card): a crushed street thing 0.12 to 0.37 ms; that scene 0.13 on average, 0.79 at most. Building five things 0.32 and 0.84. Street with the ray: 2.86 at most in one run, 1.46 in the next; nothing was crushed in either, so it is noise or older.
+**Tests:** build 0 errors, loose PASS, modes 86 passed, make 80 passed and 2 FAILED (coiled snake faces, adjectives on animals), the two that c35b96f8 has. With films beside it up to three time checks of make failed as well; alone they pass. core, city, fight, net, story, scale, perf, sound not run.
+**Not seen:** building in Survival (the staged piano appears over the monster's head, outside the picture); a camp fire there (only its light is in the picture). In the bot matches I ran (R 4 and 8, 40 s) the hero itself hit nothing made from recipes; only the staged scene shows it.
+**Not verified:** motion as such, a real card, online guests, no-flashing by eye.
+**Pictures:** docs/art/port/fx_step29_building.jpg, fx_step29_room.jpg (a chair is made, burns, is struck, burns on; taken before the flames of pieces were cut to their share), fx_step29_burning_breaks.jpg, fx_step29_survival.jpg.
+
+### Effects lane (2026-12-25): h33/join9 (4b3c4cfb) merged into h33/fx after step 29
+Only this log and three generated .uid files were in conflict (theirs kept). Build 0 errors, loose PASS, make 88 passed, 1 FAILED: over 12000 triangles for brick wall, disco ball, peacock; the same in 4b3c4cfb alone. Nothing else run on the merge.
