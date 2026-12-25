@@ -90,8 +90,8 @@ public sealed class Isles : ISystem
         for (int n = 0; n < count; n++) for (int t = 0; t < (largest > 36 ? 160 : 40); t++)
             {
                 int i = largest > 36 ? count - 1 - n : n; /* continents: the largest first, else they find no room */ float size = 5.5f * u * MathF.Pow(largest / 5.5f, MathF.Pow((i + 0.5f) / count, 1.7f)); var h = hubs[r.Int(hubs.Count)]; float p = (r.Range(0, 1) + r.Range(0, 1) + r.Range(0, 1) - 1.5f) * 120 * u, q = (r.Range(0, 1) + r.Range(0, 1) - 1) * 40 * u, x = h.x + MathF.Cos(h.a) * p - MathF.Sin(h.a) * q, z = h.z + MathF.Sin(h.a) * p + MathF.Cos(h.a) * q, d = Far(x, z);
-                if (largest > 36 && n < 3) { float th = first + 2.0944f * n + r.Range(-0.4f, 0.4f); d = inner + 1.42f * size + r.Range(0, 4) * u; x = MathF.Cos(th) * d; z = MathF.Sin(th) * d; }   /* three of the largest lie round the sea one comes from */
-                if (d > 0.95f * reach || largest > 36 && d + 1.33f * size > 1.04f * reach /* the map ends there: nobody could reach its far coast */ || d < inner + 1.4f * size || !Free(x, z, 1.3f * size + 3.5f * u, first)) continue; All.Add(new Isle { X = x, Z = z, R0 = size, Unit = u / U }); break;
+                bool ring = largest > 36 && n < 4; if (ring) { size = 1.4e6f - 1e5f * n; float th = 1.5708f * n + r.Range(-0.1f, 0.1f); d = core + 1.36f * size + 4 * u; x = MathF.Cos(th) * d; z = MathF.Sin(th) * d; }   /* four continents right round the sea one comes from: whoever outgrows it sees land */
+                if (d > 0.95f * reach || largest > 36 && d + 1.33f * size > 1.04f * reach /* the map ends there: nobody could reach its far coast */ || !ring && d < inner + 1.4f * size || !Free(x, z, 1.3f * size + 3.5f * u, first)) continue; All.Add(new Isle { X = x, Z = z, R0 = size, Unit = u / U }); break;
             }
     }
     void Islands(int from, int to, Net net)
