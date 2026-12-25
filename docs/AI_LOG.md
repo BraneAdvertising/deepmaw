@@ -6858,3 +6858,25 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 - **Now:** drops and a few thin sheets part from places of the skin as it stands in this pose (`Mover.Skin`, a reader only), keep the body's way and fall with 0.6 of the giant's gravity; they are the lit drops of the surf's spray (`LipSpray.Fall`), not thinned before the hero. The time starts anew with each third of the body that comes out and ends 1.7 to 2.3 s after the last. On the skin many thin clear runlets. The web (js/water_fx.js) does the same thing: small drops and sheets, the giant's gravity, 1.2 to 1.8 s.
 - **Picture:** `docs/art/port/sea_runoff.jpg`: R 20 before and after, R 100 before and after (the after rows are cut closer).
 - **Not verified:** the ape's fur, rat and robot; at night; Low; online guests; frame time; `programs.sh`; a real graphics card.
+
+## 2026-12-25, sea lane (h33/sea), part 2: small ones swim as fast as on the web (R 1 to 12)
+
+- **Changed:** `core/Monster/Monster.cs` (Wet, Cruise): a swimmer of R 1.1 and more has at least its walking pace and gathers way like the web's; between R 0.45 and 1.1 it comes in smoothly, below that nothing changed. The extra for long swims round R 20 begins at R 4 instead of 6, or the curve was too steep there.
+- **Table, head out, m/s**, W held, measured from the 3rd to the 6th second like the web's (h33/qa, WEB_MEASURES.md); "running" is our Run key, 1.35 times as everywhere; the web has no such figure:
+
+| R | web | before | now | now, R a second | now, running | before, running |
+|---|---|---|---|---|---|---|
+| 0.3 | 2.8 | 2.1 | 2.1 | 7.0 | 2.8 | 2.8 |
+| 0.6 | 8.0 | 3.2 | 4.1 | 6.8 | 5.5 | 4.3 |
+| 1 | 14.1 and 16.9 | 4.1 | 14.7 | 14.7 | 19.9 | 5.6 |
+| 2 | 18.3 | 5.3 | 17.3 | 8.7 | 23.4 | 7.0 |
+| 4 | 17.6 | 9.8 | 19.8 | 4.9 | 26.8 | 13.3 |
+| 8 | 26.6 | 27.8 | 30.1 | 3.8 | 39.6 | 37.3 |
+| 12 | not measured | 45.4 | 45.4 | 3.8 | 61.5 | 61.5 |
+
+- **Between R 0.6 and 1 it is steep** (4 to 15 m/s); the web rises there too (8 to 14). R 0.6 is still half the web's: left so because of chapters 1 and 2.
+- **Hunters**, 16 swims of 65 s each, bites per warning, before and now: straight on R 1.5 95 and 100 %, R 2.5 98 and 95, R 4 85 and 94, R 8 76 and 79, R 12 83 and 83; who turns aside at the warning R 1.5 9 and 0 %, R 2.5 5 and 0, R 4 3 and 6, R 8 9 and 10, R 12 (before not read) 13. Below R 4 he who turns aside is warned about half as often in the same time, because he gets farther away.
+- **Story, Normal, 40 seeds, skill 0.3 and 0.9, before and now:** chapter 1 100 and 100 %, chapter 2 95 and 100 %, chapter 7 100 and 100 %, all the same before and now, times as well.
+- **New check** in godot/test: R 1 to 12 against the web (within 0.88 to 1.3), no change of more than 12 % over 6 % of size (9.7 %). It failed at 12.1 % first; the curve was smoothed, not the limit.
+- **Tests:** build 0 errors; godot/test 731 passed, 0 failed; fight `army` 54 PASS, no FAIL. The rules' sums (`scale`, `same`) change and were not run.
+- **Not verified:** Easy and Hard, the other chapters, net tests, online for two, the feeling in the hand.
