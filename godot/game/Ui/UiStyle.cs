@@ -143,3 +143,13 @@ public partial class Stepper : Button
         string t = say(at); float left = x0 + 24, wide = Wide - 48; if (Face != null) { string who = Face(at); if (who.Length > 0) DrawTextureRect(UiStyle.Portrait(who), new Rect2(x0 + 26, 4, 28, 28), false); left += 26; wide -= 26; } int size = 15; while (size > 11 && UiStyle.Font(750).GetStringSize(t, HorizontalAlignment.Left, -1, size).X > wide) size--; DrawString(UiStyle.Font(750), new Vector2(left, 23), t, HorizontalAlignment.Center, wide, size, new Color(mine ? Colors.White : UiStyle.Bone, k));
     }
 }
+
+/// <summary>The content of a page: it comes in from the side it was opened from, a short way and quickly, and out of the other one on the way back. Nothing moves with "less motion".</summary>
+public partial class Gliding : VBoxContainer
+{
+    float left; int way; const float Time = 0.17f, Far = 34;
+    public void Glide(int way) { this.way = way; left = UiSettings.LessMotion || !IsInsideTree() ? 0 : 1; Place(); }
+    public override void _Process(double dt) { if (left <= 0) return; left = Mathf.MoveToward(left, 0, (float)dt / Time); Place(); }
+    public override void _Notification(int what) { if (what == NotificationSortChildren && left > 0) CallDeferred(MethodName.Place); }
+    void Place() { float e = left * left; Position = new Vector2(way * Far * e, Position.Y); Modulate = new Color(1, 1, 1, 1 - 0.9f * left); }
+}

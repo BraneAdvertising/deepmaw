@@ -13,6 +13,7 @@ var stool = Recipes.Make("stool", seed: 7, age: 0.5f);   // Weight, Floats, Soli
 - Shapes (`Makers.cs`): Box (bevel, taper), Turned (a profile), Pipe (along a path), Shell (a skin over a grid), Leaves. A new shape needs `Draw` and `Bounds`, nothing else.
 - Materials (`Stuff.cs`) by name. Every point of a mesh knows its material, a mark (what is written there) and its part.
 - Knows nothing of any game or engine. Only `MathF` (sine and the like, the same on every PC; godot/core/MathF.cs) comes from outside. No `System.MathF`, no `System.Numerics`: two PCs must come to the same thing.
+- Namespace `Making` (the folder is Make). Put a recipe inside another with `Bench.Set`. `Thing.Pieces()` gives the parts that stay together when it breaks. A bridge to an engine is small: godot/game/Make/Shown.cs with one shader for all materials.
 - Tests without a game: `dotnet run -c Release --project godot/test/make`.
 
 ## Living things (Life/)

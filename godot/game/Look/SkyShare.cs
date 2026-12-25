@@ -14,9 +14,11 @@ public partial class SkyShare : Node
     public override void _Ready()
     {
         if (w?.Town == null || Strength <= 0) return; float side = 0, x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f; var t = w.Town; for (int i = 0; i < t.Here; i++) { var b = t.Buildings[i]; x0 = Mathf.Min(x0, b.X); x1 = Mathf.Max(x1, b.X); z0 = Mathf.Min(z0, b.Z); z1 = Mathf.Max(z1, b.Z); } if (t.Here == 0) return;
-        side = Mathf.Max(x1 - x0, z1 - z0) + 300; map = new SkyShareMap(N, (x0 + x1) / 2, (z0 + z1) / 2, side, w.Island.HeightAt); was = Count(); pic = ImageTexture.CreateFromImage(Make()); RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights"), pic); on = true; RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), new Vector4(map.X, map.Z, 1 / side, Strength));
+        side = Mathf.Max(x1 - x0, z1 - z0) + 300; map = new SkyShareMap(N, (x0 + x1) / 2, (z0 + z1) / 2, side, w.Island.HeightAt); was = Count(); pic = ImageTexture.CreateFromImage(Make()); RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights"), pic); on = true; now = this; RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), new Vector4(map.X, map.Z, 1 / side, Strength));
     }
-    public override void _ExitTree() { if (on) RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), Vector4.Zero); }
+    public override void _ExitTree() { if (now == this) now = null; if (on) RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), Vector4.Zero); }
+    static SkyShare now; /// <summary>How much sky there is over a place: 1 in the open.</summary>
+    public static float At(Vector3 p) => now is { on: true } s ? s.map.Share(p.X, p.Y, p.Z) : 1;
     long Count() { long n = w.Town.Opened.Count; for (int i = 0; i < w.Town.Here; i++) if (w.Town.Buildings[i].Down > 0) n += 100000; foreach (var h in w.Town.Opened.Values) n += h.Version / 8 * 1000003L; return n; }
     void Boxes() { map.Clear(); var t = w.Town; for (int i = 0; i < t.Here; i++) { var b = t.Buildings[i]; if (b.Down > 0) continue; float high = b.H; if (t.Opened.TryGetValue(i, out var h) && h.Whole > 0) high *= (float)h.Count / h.Whole; map.Box(b.X - b.W / 2, b.Z - b.D / 2, b.X + b.W / 2, b.Z + b.D / 2, high); } }
     Image Make() { Boxes(); return Finish(); }
