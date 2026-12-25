@@ -85,7 +85,7 @@ public partial class HouseView : Node3D
         static readonly BlockingCollection<Action> line = new(); static int hired; static readonly int many = Math.Clamp(System.Environment.ProcessorCount - 2, 1, 4);
         public static void Do(Action a)
         {
-            line.Add(a); if (hired < many) { hired++; new System.Threading.Thread(() => { foreach (var x in line.GetConsumingEnumerable()) x(); }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "houses" }.Start(); }
+            line.Add(Crew.Of(a)); /* waited for at the end */ if (hired < many) { hired++; new System.Threading.Thread(() => { foreach (var x in line.GetConsumingEnumerable()) x(); }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "houses" }.Start(); }
         }
     }
     /* Arrays for the engine are lent and taken back: new ones for every bite are big enough to start a full collection each time (17 a minute). Sizes go in quarter steps, so that they fit again; what is over is a point nobody uses and triangles without area. */

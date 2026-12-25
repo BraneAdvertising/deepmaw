@@ -16,7 +16,9 @@ Keep `key/` away meanwhile, and look at the end in their records that they opene
 Bias to know: one kind of judge is not three kinds of people, and marks of different runs may only be compared through the controls.
 `results/1`: the old sheets with seven large views. `results/2`: the street; not comparable with 1.
 
-**Pairs adjective + noun**: not built, because there are no adjectives yet. They need a way to ask for one (`Recipes.Make` has only age and style).
+**A lot** (words lane): `lot.py <seed> [100] [40] > lot_N.tsv` draws words and pairs; write `answers_N.tsv` and commit both; `judge.py lot lot_N.tsv <dir> [run]`; `cd godot`, `demo/studio.tscn` with `--street=1 --list=<dir>/key/list.tsv --into=<dir>`; judges for `name_N`, `pair_N` (what is it, what is special about it) and `near_N` (how well made, from three times nearer); `judge.py lotscore answers_N.tsv <dir>`.
+**The quality mark counts only from three times nearer** (`results/3`: artists 9.0, flat on purpose 2.1; from the game's distance the two overlap, `results/2`).
+Bias of the pairs: everything is shown about equally large, so "tiny" and "giant" can only be told from the paving and the people behind.
 
 ## Words (kin.py)
 

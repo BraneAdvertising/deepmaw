@@ -133,8 +133,8 @@ public sealed class Mover
         if (Beast.Way != Way.Fly) { float beat = 0.06f * Wave(Time * 0.35f * MathF.Sqrt(Gait.G / MathF.Max(0.02f, Beast.Hip + 0.3f * Beast.Span)) * 0.6f); foreach (var r in Beast.Rows) if (r.Role == Role.CutsAir) for (int i = 0; i < r.Bones.Length; i++) { roll[r.Bones[i]] += r.Side * (i == 0 ? 0.75f + beat : i == 1 ? -0.25f + beat : -0.1f); turn[r.Bones[i]] += r.Side * (i == 0 ? 0.35f : i == 1 ? -0.1f : 0.35f); } return; }
         Tucked();
     }
-    /// <summary>A bird's wing laid together against its flank: upper arm back along the body, forearm forward, hand and long feathers back again.</summary>
-    void Tucked() { fold = 1; foreach (var r in Beast.Rows) if (r.Role == Role.CutsAir) for (int i = 0; i < r.Bones.Length; i++) { int j = r.Bones[i]; if (i == 0) { tip[j] = MathF.PI / 2 - Beast.Lean; roll[j] = -r.Side * MathF.PI / 2; aside[j] = r.Side * Beast.Flank; } else turn[j] = r.Side * (i == 1 ? 2.95f : -2.95f); } }
+    /// <summary>A bird's wing laid together against its flank: the whole wing back along the body, drawn together to its length (Hang), the tip over the root of the tail.</summary>
+    void Tucked() { fold = 1; foreach (var r in Beast.Rows) if (r.Role == Role.CutsAir) for (int i = 0; i < r.Bones.Length; i++) { int j = r.Bones[i]; if (i == 0) { tip[j] = MathF.PI / 2 - Beast.Lean; roll[j] = -r.Side * MathF.PI / 2; aside[j] = r.Side * Beast.Flank; } else turn[j] = -0.3f * r.Side; /* the tip bends down with the back */ } }
     void Glide(float dt, float speed, float steer)
     {
         var b = Beast; V none = V.Zero; Height = Deep; set = true; if (b.Way == Way.Swim)
@@ -152,7 +152,7 @@ public sealed class Mover
         var b = Beast; var parts = b.Thing.Parts; var stand = Base; V side = stand.Right; for (int i = 0; i < Now.Length; i++)
         {
             if (legs && free[i]) continue; int parent = parts[i].Parent; if (parent < 0) { Now[i] = stand with { At = stand.At + new V(side.X * sway, up, side.Z * sway) }; continue; }
-            Now[i] = turn[i] == 0 && tip[i] == 0 && roll[i] == 0 ? Now[parent] : Now[parent].Then(About(b.Joint[i], turn[i], tip[i], roll[i])); if (aside[i] != 0) { var w = Now[i]; V joint = w.Place(b.Joint[i]) + Now[parent].Right * aside[i] - Now[parent].Up * (0.45f * MathF.Abs(b.Flank)); w = w with { Ahead = w.Ahead * 0.42f }; /* its feathers slide over one another: less than half as broad */ Now[i] = w with { At = joint - w.Way(b.Joint[i]) }; } if (legs && legOf[i] >= 0) Reach(legOf[i], Now[parent], stand, ground);
+            Now[i] = turn[i] == 0 && tip[i] == 0 && roll[i] == 0 ? Now[parent] : Now[parent].Then(About(b.Joint[i], turn[i], tip[i], roll[i])); if (aside[i] != 0) { var w = Now[i]; float half = MathF.Max(1e-4f, 0.5f * b.Span), side1 = MathF.Sign(aside[i]), shut = MathF.Min(1, 0.6f * b.Length / half); V back = w.Right * side1, inward = Now[parent].Right * -side1; V joint = w.Place(b.Joint[i]) + Now[parent].Right * (aside[i] - side1 * 0.18f * MathF.Abs(b.Flank)) - Now[parent].Up * (0.8f * MathF.Abs(b.Flank)) - back * (0.1f * b.Length); w = w with { Right = (back + inward * 0.06f).Unit * (side1 * shut), Ahead = w.Ahead * 0.5f }; /* its feathers slide over one another: shorter, and half as broad */ Now[i] = w with { At = joint - w.Way(b.Joint[i]) }; } if (legs && legOf[i] >= 0) Reach(legOf[i], Now[parent], stand, ground);
         }
     }
     void Reach(int k, Pose hip, Pose stand, Func<float, float, float> ground)

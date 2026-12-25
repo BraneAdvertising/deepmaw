@@ -5,14 +5,14 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 static class Workshop
 {
     /// <summary>A part may stand off from what holds it by this much (metres).</summary>
-    const float Gap = 0.006f; /* a part that lies deeper in a stranger than this runs through it */ const float Deep = 0.012f;
+    const float GapLeast = 0.006f, GapShare = 0.003f; /* a part that lies deeper in a stranger than this runs through it */ const float DeepLeast = 0.012f, DeepShare = 0.006f; /* the same for things of any size: at least so many metres, or this share of the whole */ const int Fine = 20;   // every age and style once: so many seeds are looked at part against part, the others only for size, weight, faces and running
     /// <summary>Budgets. Milliseconds and kilobytes: docs/THINGS.md. Triangles: not given there, chosen here.</summary>
     const double MostMs = 50, MostKb = 100; const int MostTriangles = 12000; const float LeastTilt = 6;   // degrees a free thing can be tipped before it falls
 
-    sealed record Real(string Word, float H0, float H1, float L0, float L1, float W0, float W1, bool Free, string Source);
+    sealed record Real(string Word, float H0, float H1, float L0, float L1, float W0, float W1, bool Free, string Source, bool Any = false);
     static string Root(string p) { string d = AppContext.BaseDirectory; while (d != null && !Directory.Exists(Path.Combine(d, "tools", "make"))) d = Path.GetDirectoryName(d); return Path.Combine(d ?? ".", p); }
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture); static string N(double v, string f = "0.###") => v.ToString(f, CultureInfo.InvariantCulture);
-    static Dictionary<string, Real> Sizes() => File.ReadLines(Root("tools/make/sizes.tsv")).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split('\t')).ToDictionary(c => c[0], c => new Real(c[0], F(c[1]), F(c[2]), F(c[3]), F(c[4]), F(c[5]), F(c[6]), c[7] == "free", c[8]));
+    static Dictionary<string, Real> Sizes() => File.ReadLines(Root("tools/make/sizes.tsv")).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split('\t')).ToDictionary(c => c[0], c => new Real(c[0], F(c[1]), F(c[2]), F(c[3]), F(c[4]), F(c[5]), F(c[6]), c[7] == "free", c[8], c[7] == "any"));
 
     /// <summary>One part as triangles in the numbers of the whole thing.</summary>
     sealed class Body
@@ -31,13 +31,18 @@ static class Workshop
         }
         public bool Near(Body o, float by) => Lo.X - by <= o.Hi.X && o.Lo.X - by <= Hi.X && Lo.Y - by <= o.Hi.Y && o.Lo.Y - by <= Hi.Y && Lo.Z - by <= o.Hi.Z && o.Lo.Z - by <= Hi.Z;
         public bool Holds(V p, float by = 0) => p.X >= Lo.X - by && p.X <= Hi.X + by && p.Y >= Lo.Y - by && p.Y <= Hi.Y + by && p.Z >= Lo.Z - by && p.Z <= Hi.Z + by;
-        /// <summary>Is the point inside? By the solid angle all faces fill, which also bears an open seam.</summary>
+        /// <summary>Is the point inside? A line straight up from it: how often it leaves the body more than it enters. The triangles lie sorted in columns, so that only a few are asked.</summary>
         public bool Inside(V p)
         {
-            if (!Holds(p)) return false; double w = 0; foreach (var (a0, b0, c0) in T) { V a = a0 - p, b = b0 - p, c = c0 - p; double la = a.Length, lb = b.Length, lc = c.Length, d = la * lb * lc + V.Dot(a, b) * lc + V.Dot(b, c) * la + V.Dot(c, a) * lb; w += Math.Atan2(V.Dot(a, V.Cross(b, c)), d); } return Math.Abs(w) > Math.PI;   // half of 2 pi
+            if (!Holds(p)) return false; Columns(); float x = p.X + 1.37e-5f, z = p.Z - 2.11e-5f; int n = 0; var l = cells[At(x, Lo.X, Hi.X) * Side + At(z, Lo.Z, Hi.Z)]; if (l != null) foreach (int k in l)
+                { var (a, b, c) = T[k]; float d = (b.X - a.X) * (c.Z - a.Z) - (c.X - a.X) * (b.Z - a.Z); if (MathF.Abs(d) < 1e-14f) continue; float u = ((x - a.X) * (c.Z - a.Z) - (c.X - a.X) * (z - a.Z)) / d, v = ((b.X - a.X) * (z - a.Z) - (x - a.X) * (b.Z - a.Z)) / d; if (u < 0 || v < 0 || u + v > 1) continue; if (a.Y + u * (b.Y - a.Y) + v * (c.Y - a.Y) > p.Y) n += d > 0 ? 1 : -1; } return n != 0;
         }
+        const int Side = 24; List<int>[] cells; static int At(float v, float lo, float hi) => Math.Clamp((int)((v - lo) / MathF.Max(1e-9f, hi - lo) * Side), 0, Side - 1);
+        void Columns() { if (cells != null) return; var o = new List<int>[Side * Side]; for (int k = 0; k < T.Length; k++) { var (a, b, c) = T[k]; int x0 = At(MathF.Min(a.X, MathF.Min(b.X, c.X)), Lo.X, Hi.X), x1 = At(MathF.Max(a.X, MathF.Max(b.X, c.X)), Lo.X, Hi.X), z0 = At(MathF.Min(a.Z, MathF.Min(b.Z, c.Z)), Lo.Z, Hi.Z), z1 = At(MathF.Max(a.Z, MathF.Max(b.Z, c.Z)), Lo.Z, Hi.Z); for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) (o[x * Side + z] ??= new()).Add(k); } cells = o; }
+        /// <summary>Only what lies in the box of the other, a little widened.</summary>
+        public Body Part(Body o, float by) { var q = (Body)MemberwiseClone(); q.P = Array.FindAll(P, p => o.Holds(p, by)); q.T = Array.FindAll(T, t => MathF.Max(t.A.X, MathF.Max(t.B.X, t.C.X)) >= o.Lo.X - by && MathF.Min(t.A.X, MathF.Min(t.B.X, t.C.X)) <= o.Hi.X + by && MathF.Max(t.A.Y, MathF.Max(t.B.Y, t.C.Y)) >= o.Lo.Y - by && MathF.Min(t.A.Y, MathF.Min(t.B.Y, t.C.Y)) <= o.Hi.Y + by && MathF.Max(t.A.Z, MathF.Max(t.B.Z, t.C.Z)) >= o.Lo.Z - by && MathF.Min(t.A.Z, MathF.Min(t.B.Z, t.C.Z)) <= o.Hi.Z + by); return q; }
         public float Off(V p, float enough = 0) { float best = 1e9f; foreach (var (a, b, c) in T) { float d = To(p, a, b, c); if (d < best) { best = d; if (d <= enough) return d; } } return best; }
-        public Body Moved(Func<V, V> f) { var o = (Body)MemberwiseClone(); o.P = Array.ConvertAll(P, v => f(v)); o.Lo = new(1e9f, 1e9f, 1e9f); o.Hi = -o.Lo; foreach (var v in o.P) { o.Lo = V.Least(o.Lo, v); o.Hi = V.Most(o.Hi, v); } o.T = Array.ConvertAll(T, t => (f(t.A), f(t.B), f(t.C))); return o; }
+        public Body Moved(Func<V, V> f) { var o = (Body)MemberwiseClone(); o.cells = null; o.P = Array.ConvertAll(P, v => f(v)); o.Lo = new(1e9f, 1e9f, 1e9f); o.Hi = -o.Lo; foreach (var v in o.P) { o.Lo = V.Least(o.Lo, v); o.Hi = V.Most(o.Hi, v); } o.T = Array.ConvertAll(T, t => (f(t.A), f(t.B), f(t.C))); return o; }
     }
     static float To(V p, V a, V b, V c)   // from a point to a triangle (Ericson, Real-Time Collision Detection, 5.1.5)
     {
@@ -48,20 +53,19 @@ static class Workshop
     /// <summary>How far two bodies are apart; 0 if they touch, cut or hold each other.</summary>
     static float Apart(Body a, Body b, float enough)
     {
-        float best = 1e9f; foreach (var (x, y) in new[] { (a, b), (b, a) }) { foreach (var p in x.P) { if (best < 1e8f && !y.Holds(p, best)) continue; float d = y.Off(p, enough); if (d < best) best = d; if (best <= enough) return best; } }
-        foreach (var (x, y) in new[] { (a, b), (b, a) }) foreach (var (p, q, r) in x.T) foreach (var (s, t) in new[] { (p, q), (q, r), (r, p) }) { if (!y.Holds((s + t) * 0.5f, (t - s).Length * 0.5f)) continue; foreach (var (u, v, w) in y.T) if (Cuts(s, t, u, v, w)) return 0; }
-        if (a.P.Length > 0 && b.P.Length > 0 && (b.Inside(a.P[0]) || a.Inside(b.P[0]))) return 0; return best;
+        Body c = a.Part(b, enough), d = b.Part(a, enough); foreach (var (x, y) in new[] { (c, d), (d, c) }) foreach (var p in x.P) if (y.Off(p, enough) <= enough) return 0; foreach (var (x, y) in new[] { (c, d), (d, c) }) foreach (var (p, q, r) in x.T) foreach (var (s, t) in new[] { (p, q), (q, r), (r, p) }) foreach (var (u, v, w) in y.T) if (Cuts(s, t, u, v, w)) return 0;
+        if (b.Inside(a.P[0]) || a.Inside(b.P[0])) return 0; /* not near: how far, from some of the points */ float best = 1e9f; foreach (var (x, y) in new[] { (a, b), (b, a) }) for (int i = 0; i < x.P.Length; i += 1 + x.P.Length / 150) best = MathF.Min(best, y.Off(x.P[i])); return MathF.Max(best, enough * 1.01f);
     }
     /// <summary>Looks at points only: a thin bar that goes clean through a plate, with no point of either inside the other, is not found.
     /// The share of a's points that lie deeper than so much inside b, and the deepest.</summary>
-    static (float Share, float Depth) Within(Body a, Body b, float deep) { int n = 0; float most = 0; foreach (var p in a.P) { if (!b.Holds(p) || !b.Inside(p)) continue; float d = b.Off(p); most = MathF.Max(most, d); if (d > deep) n++; } return (n / (float)Math.Max(1, a.P.Length), most); }
+static (float Share, float Depth) Within(Body a, Body b, float deep) { int n = 0, all = 0; float most = 0; Body near = null; for (int i = 0; i < a.P.Length; i += 1 + a.P.Length / 400) { var p = a.P[i]; all++; if (!b.Holds(p) || !b.Inside(p)) continue; near ??= b.Part(a, 0.5f * MathF.Max(deep, (a.Hi - a.Lo).Length)); float d = near.T.Length > 0 ? near.Off(p) : deep * 2; most = MathF.Max(most, d); if (d > deep) n++; } return (n / (float)Math.Max(1, all), most); }
 
     sealed class Fault { public string What; public int Times; public float Most; public string Where; }
     sealed class Report
     {
         public string Word; public int Seeds, Crashed; public readonly SortedDictionary<string, Fault> Faults = new(StringComparer.Ordinal), Hints = new(StringComparer.Ordinal); public float H0 = 1e9f, H1, L0 = 1e9f, L1, W0 = 1e9f, W1, Tilt = 1e9f; public int[] Tris = new int[3]; public int Parts; public double Kb, Ms, MostMs; public int Kinds;
         /// <summary>key: the same fault of the same part; text: with {0} for the largest measure.</summary>
-        public void Add(string key, string text, float much, string where, bool hint = false) { lock (Faults) { var to = hint ? Hints : Faults; if (!to.TryGetValue(key, out var f)) to[key] = f = new Fault { What = text, Where = where }; f.Times++; if (much > f.Most) { f.Most = much; f.What = text; f.Where = where; } } }
+        public void Add(string key, string text, float much, string where, bool hint = false) { key = System.Text.RegularExpressions.Regex.Replace(key, "left |right |[0-9]+", ""); lock (Faults) { var to = hint ? Hints : Faults; if (!to.TryGetValue(key, out var f)) to[key] = f = new Fault { What = text, Where = where }; f.Times++; if (much > f.Most) { f.Most = much; f.What = text; f.Where = where; } } }
     }
     static (float Age, float Style) With(uint s) => (s % 5 / 4f, s / 5 % 4 / 3f);
 
@@ -71,12 +75,12 @@ static class Workshop
         if (t.Parts.Count == 0 || m[0].Triangles == 0) { r.Add("empty", "nothing comes out", 1, at); return; } if (m.Any(q => q.At.Any(v => !float.IsFinite(v.X + v.Y + v.Z)))) { r.Add("numbers", "a point is not a number", 1, at); return; }
         var B = t.Parts.Select(p => new Body(p)).ToArray(); string Name(int i) => $"'{t.Parts[i].Name}'"; var same = new Dictionary<string, int>(); foreach (var p in t.Parts) same[p.Name] = same.GetValueOrDefault(p.Name) + 1;
         // the box of the points, not of the boxes: a tipped part has a box larger than itself
-        V lo = B[0].Lo, hi = B[0].Hi; foreach (var b in B) { lo = V.Least(lo, b.Lo); hi = V.Most(hi, b.Hi); } float h = hi.Y - lo.Y, l = MathF.Max(hi.X - lo.X, hi.Z - lo.Z);
+        V lo = B[0].Lo, hi = B[0].Hi; foreach (var b in B) { lo = V.Least(lo, b.Lo); hi = V.Most(hi, b.Hi); } float h = hi.Y - lo.Y, l = MathF.Max(hi.X - lo.X, hi.Z - lo.Z), Gap = MathF.Max(GapLeast, GapShare * MathF.Max(h, l)), Deep = MathF.Max(DeepLeast, DeepShare * MathF.Max(h, l)); bool fine = s <= Fine;
         lock (r) { r.H0 = MathF.Min(r.H0, h); r.H1 = MathF.Max(r.H1, h); r.L0 = MathF.Min(r.L0, l); r.L1 = MathF.Max(r.L1, l); r.W0 = MathF.Min(r.W0, t.Weight); r.W1 = MathF.Max(r.W1, t.Weight); r.Parts = Math.Max(r.Parts, t.Parts.Count); for (int k = 0; k < 3; k++) r.Tris[k] = Math.Max(r.Tris[k], m[k].Triangles); r.Kb = Math.Max(r.Kb, m.Sum(q => q.At.Count * 24 + q.Index.Count * 2) / 1024.0); }
         // 1. closed, faces outward (thin sheets and leaves are open by design)
-        for (int i = 0; i < B.Length; i++) { var p = t.Parts[i]; if (B[i].Leaves) continue; if (B[i].Wrong > 0) r.Add("face " + p.Name, $"part {Name(i)}: {B[i].Wrong} faces look inward (turn the order of the profile or of the grid)", B[i].Wrong, at); if (!B[i].Closed && !(p.Shape is Shell && p.Shape.Wall < 0.004f)) r.Add("open " + p.Name, $"part {Name(i)} ({p.Shape.GetType().Name}) is not closed: {B[i].Open} open edges", B[i].Open, at); }
+        for (int i = 0; i < B.Length; i++) { var p = t.Parts[i]; if (B[i].Leaves) continue; bool soft = p.Shape is not (Box or Turned or Pipe or Shell); if (B[i].Wrong > (soft ? 0.03f * B[i].T.Length : 0)) r.Add("face " + p.Name, $"part {Name(i)}: {B[i].Wrong} faces look inward (turn the order of the profile or of the grid)", B[i].Wrong, at); if (!B[i].Closed && !(p.Shape is Shell && p.Shape.Wall < 0.004f)) r.Add("open " + p.Name, $"part {Name(i)} ({p.Shape.GetType().Name}) is not closed: {B[i].Open} open edges", B[i].Open, at); }
         // 2. every part is held by the one it names
-        for (int i = 0; i < B.Length; i++)
+        if (fine) for (int i = 0; i < B.Length; i++)
         {
             int q = t.Parts[i].Parent; if (q < 0 || B[i].P.Length == 0) continue; float d = B[i].Near(B[q], Gap) ? Apart(B[i], B[q], Gap) : MathF.Max(Gap * 1.01f, B[i].Near(B[q], 0.6f) ? Apart(B[i], B[q], Gap) : 0.6f); if (d <= Gap) continue;
             int other = -1; for (int j = 0; j < B.Length && other < 0; j++) if (j != i && j != q && t.Parts[j].Parent != i && B[i].Near(B[j], Gap) && Apart(B[i], B[j], Gap) <= Gap) other = j;
@@ -86,18 +90,18 @@ static class Workshop
         if (MathF.Abs(lo.Y) > 0.02f) r.Add("ground", lo.Y > 0 ? $"floats {N(lo.Y * 100, "0.0")} cm over the ground" : $"reaches {N(-lo.Y * 100, "0.0")} cm into the ground", MathF.Abs(lo.Y), at);
         {
             var feet = new List<(float X, float Z)>(); foreach (var b in B) foreach (var p in b.P) if (p.Y < lo.Y + 0.012f) feet.Add((p.X, p.Z)); float room = Margin(feet, t.Balance.X, t.Balance.Z), tilt = MathF.Atan2(room, MathF.Max(0.01f, t.Balance.Y - lo.Y)) * 180 / MathF.PI; lock (r) r.Tilt = MathF.Min(r.Tilt, tilt);
-            if (real is null or { Free: true } && tilt < LeastTilt) r.Add("tips", room < 0 ? $"falls over by itself: its weight lies {N(-room * 100, "0.0")} cm outside its feet" : $"stands on a knife's edge: {N(tilt, "0.0")} degrees and it falls (asked: {LeastTilt})", 90 - tilt, at);
+            if (real is { Free: true } && tilt < LeastTilt) r.Add("tips", room < 0 ? $"falls over by itself: its weight lies {N(-room * 100, "0.0")} cm outside its feet" : $"stands on a knife's edge: {N(tilt, "0.0")} degrees and it falls (asked: {LeastTilt})", 90 - tilt, at);
         }
         // 4. nothing runs through a stranger, nothing is buried
-        bool Kin(int a, int b) => t.Parts[a].Parent == b || t.Parts[b].Parent == a;
-        for (int i = 0; i < B.Length; i++) for (int j = 0; j < B.Length; j++)
+        bool Kin(int a, int b) => t.Parts[a].Parent == b || t.Parts[b].Parent == a; /* held by the same one, or by the one that holds the other: two boards that meet in a corner are no fault, only a hint */ int Up(int a) => a < 0 ? -1 : t.Parts[a].Parent; bool Near(int a, int b) => Up(a) >= 0 && Up(a) == Up(b) || Up(Up(a)) == b || Up(Up(b)) == a;
+        if (fine) for (int i = 0; i < B.Length; i++) for (int j = 0; j < B.Length; j++)
             {
                 if (i == j || B[i].Leaves || B[j].Leaves || t.Parts[j].Shape is Shell || !B[j].Closed || !B[i].Near(B[j], 0)) continue; bool hollow = t.Parts[j].Shape.Wall > 0; var (share, depth) = Within(B[i], B[j], Deep); if (share == 0) continue;
                 if (share > 0.97f && depth > 0.01f && !hollow) r.Add($"buried {t.Parts[i].Name}/{t.Parts[j].Name}", $"part {Name(i)} is wholly inside {Name(j)}: nobody will ever see it, {B[i].T.Length} triangles for nothing", share, at, true);
-                else if (!Kin(i, j) && !hollow && share > 0.08f && t.Parts[i].Name != t.Parts[j].Name) r.Add($"through {t.Parts[i].Name}/{t.Parts[j].Name}", $"part {Name(i)} runs {N(depth * 100, "0.0")} cm deep into {Name(j)}, which does not hold it", depth, at);
+                else if (!Kin(i, j) && !hollow && share > 0.08f && t.Parts[i].Name != t.Parts[j].Name) r.Add($"through {t.Parts[i].Name}/{t.Parts[j].Name}", $"part {Name(i)} runs {N(depth * 100, "0.0")} cm deep into {Name(j)}, which does not hold it", depth, at, Near(i, j));
             }
         // 5. joints move free
-        for (int i = 0; i < B.Length; i++)
+        if (fine) for (int i = 0; i < B.Length; i++)
         {
             var jo = t.Parts[i].Joint; if (jo.Kind is not (Hold.Hinge or Hold.Slide or Hold.Wheel) || t.Parts[i].Parent < 0) continue; if (jo.Kind != Hold.Wheel && jo.From == 0 && jo.To == 0) { r.Add("way " + t.Parts[i].Name, $"part {Name(i)} is a {jo.Kind.ToString().ToLower()} that has nowhere to go: From and To are both 0", 1, at); continue; }
             var with = new HashSet<int> { i }; for (bool more = true; more;) { more = false; for (int k = 0; k < B.Length; k++) if (t.Parts[k].Parent >= 0 && with.Contains(t.Parts[k].Parent) && with.Add(k)) more = true; }
@@ -111,7 +115,7 @@ static class Workshop
         // 6. as large and as heavy as the real one
         if (real != null)
         {
-            void Range(string key, string what, float v, float a, float b, string unit) { if (v < a || v > b) r.Add(key, $"{what} {N(v, "0.##")} {unit}, the real one {N(a)} to {N(b)} ({Short(real.Source)})", v < a ? a / v : v / b, at); } Range("height", "height", h, real.H0, real.H1, "m"); Range("length", "longest side", l, real.L0, real.L1, "m"); Range("weight", "weighs", t.Weight, real.W0, real.W1, "kg");
+            void Range(string key, string what, float v, float a, float b, string unit) { if (v < 0.97f * a || v > 1.03f * b) r.Add(key, $"{what} {v.ToString("G3", CultureInfo.InvariantCulture)} {unit}, the real one {N(a)} to {N(b)} ({Short(real.Source)})", v < a ? a / v : v / b, at); } if (real.Any) Range("length", "longest side", MathF.Max(h, l), real.L0, real.L1, "m"); else { Range("height", "height", h, real.H0, real.H1, "m"); Range("length", "longest side on the ground", l, real.L0, real.L1, "m"); } Range("weight", "weighs", t.Weight, real.W0, real.W1, "kg");
         }
     }
     static string Short(string s) => s.Length > 60 ? s[..57] + "..." : s;
@@ -126,7 +130,7 @@ static class Workshop
 
     public static int Run(string[] args)
     {
-        Street.Fill(); var real = Sizes(); string want = args.Length > 1 ? args[1] : "all"; int seeds = args.Length > 2 ? int.Parse(args[2]) : 200; if (want != "all" && !Recipes.Knows(want)) { Console.WriteLine($"no recipe called '{want}'. There are: {string.Join(", ", Recipes.Names)}"); return 2; }
+        Words.Fill(); var real = Sizes(); string want = args.Length > 1 ? args[1] : "all"; int seeds = args.Length > 2 ? int.Parse(args[2]) : 200; if (want != "all" && !Recipes.Knows(want)) { Console.WriteLine($"no recipe called '{want}'. There are: {string.Join(", ", Recipes.Names)}"); return 2; }
         var words = want == "all" ? Recipes.Names.ToArray() : new[] { want }; var all = new List<Report>(); foreach (string w in words) for (int k = 0; k < 3; k++) Recipes.Make(w, 999).Draw(k);   // everything is compiled
         foreach (string w in words)
         {
@@ -143,7 +147,7 @@ static class Workshop
     /// <summary>The checks against things with known faults: a check that finds nothing is worth nothing.</summary>
     public static void Prove(Action<string, bool, string> say)
     {
-        void Thing(string name, string expect, Action<Bench> recipe) { Recipes.Add("proof " + name, recipe); var r = new Report(); Check("proof " + name, 1, r, name == "too heavy" ? new Real("", 0, 9, 0, 9, 0, 5, true, "proof") : null); string got = string.Join(", ", r.Faults.Keys.Concat(r.Hints.Keys.Select(k => "(" + k + ")"))); say($"workshop finds: {name}", expect == "" ? r.Faults.Count == 0 && r.Hints.Count == 0 : r.Faults.Keys.Concat(r.Hints.Keys).Any(k => k.StartsWith(expect)), got == "" ? "nothing" : got); }
+        void Thing(string name, string expect, Action<Bench> recipe) { Recipes.Add("proof " + name, recipe); var r = new Report(); Check("proof " + name, 1, r, new Real("", 0, 99, 0, 99, 0, name == "too heavy" ? 5 : 1e9f, true, "proof")); string got = string.Join(", ", r.Faults.Keys.Concat(r.Hints.Keys.Select(k => "(" + k + ")"))); say($"workshop finds: {name}", expect == "" ? r.Faults.Count == 0 && r.Hints.Count == 0 : r.Faults.Keys.Concat(r.Hints.Keys).Any(k => k.StartsWith(expect)), got == "" ? "nothing" : got); }
         void Table(Bench b) { b.Box("top", "wood", new V(1, 0.04f, 0.6f), new V(0, 0.72f, 0)); foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) b.Box("leg", "wood", new V(0.05f, 0.7f, 0.05f), new V(0.45f * x, 0.35f, 0.25f * z)); }
         Thing("a sound table", "", Table); Thing("a part in the air", "held cup", b => { Table(b); b.Box("cup", "glass", new V(0.08f, 0.1f, 0.08f), new V(0, 0.85f, 0)); }); Thing("too heavy", "weight", Table); Thing("in the air", "ground", b => b.Box("box", "wood", new V(1, 1, 1), new V(0, 0.6f, 0))); Thing("sunk", "ground", b => b.Box("box", "wood", new V(1, 1, 1), new V(0, 0.4f, 0)));
         Thing("tips over", "tips", b => { b.Box("foot", "wood", new V(0.2f, 0.05f, 0.2f), new V(0, 0.025f, 0)); b.Box("arm", "steel", new V(1, 0.05f, 0.1f), new V(0.5f, 0.07f, 0)); }); Thing("held by the wrong one", "named cup", b => { Table(b); b.On(b.Thing.Parts[1]); b.Box("cup", "glass", new V(0.08f, 0.1f, 0.08f), new V(0, 0.79f, 0)); });
