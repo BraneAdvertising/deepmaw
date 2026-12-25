@@ -6,11 +6,15 @@
 Not found: a thin bar clean through a plate (only points are looked at), parts that jam on another *moving* part, anything about beauty.
 Things with known faults run in the ordinary test (`Prove`): each check has to find its own.
 
-**Pictures** (`demo/make.tscn`, 3 s a thing on this machine): six sides and one beside a grey figure of 1.80 m, in the game's light, under random names. What is written on things is drawn nowhere yet, so it is not in the pictures: signs suffer from that.
+**Pictures** (`demo/studio.tscn`): one small picture of each thing in the MAIN test: on a sunny pavement of the real town, at ten times its size away (3 to 12 m, farther if it is large), 640 x 480 points cut out of what a player sees at 1920 x 1080. Swimmers lie in the sea. Animals also in four moments of one stride. About 5 s a still, 25 s a strip, a minute to load the town. Without `--street=1` the same scene makes the old sheet of six sides beside a person, for looking for faults.
 
-**Judges**: three helpers that did not see this work, each with its own order. They get `say_N.txt` and the picture files, nothing else; keep `key/` away from the folder meanwhile, and look at the end in their records that they opened nothing else. Mixed in: six things that everybody knows and six broken on purpose. A helper without any tool cannot open a picture here, so they have a file reader.
-`answers.tsv` says what counts; it was written before the first picture was judged. Additions carry a date in the last column, and then **both** scores are reported.
-Bias to know: 33 street things in one row help each other ("another thing from the street"); one kind of judge is not three kinds of people.
+**Judges** know nothing of this work and get only `name_N.txt` or `good_N.txt` with their pictures. Two questions, never to the same judge:
+1. *What is it?* Mixed in: six things that everybody knows, six broken on purpose.
+2. *How well made is it, 1 to 10, as a thing in a game one has paid for, and what is the one worst thing about it?* They are told the word. Mixed in: three models by artists (`known.sh`, CC0, kept outside the repository) and three of ours made coarse and flat. If the first are not clearly above the second, the marks are worth nothing.
+Keep `key/` away meanwhile, and look at the end in their records that they opened nothing else. A helper without any tool cannot open a picture here, so they have a file reader. **Daily: one judge for each question and only new or changed words** (`workshop.sh "horse,kiosk"`); three for a milestone.
+`answers.tsv` says what counts; lines are written before the word is judged. Later additions carry a date, and then **both** scores are reported.
+Bias to know: one kind of judge is not three kinds of people, and marks of different runs may only be compared through the controls.
+`results/1`: the old sheets with seven large views. `results/2`: the street; not comparable with 1.
 
 **Pairs adjective + noun**: not built, because there are no adjectives yet. They need a way to ask for one (`Recipes.Make` has only age and style).
 
