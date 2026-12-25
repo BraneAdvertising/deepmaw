@@ -1,0 +1,89 @@
+using System; using System.Collections.Generic; using System.Linq; using System.Text;
+using Deepmaw.Core; using Deepmaw.Core.Combat; using Deepmaw.Core.Modes; using Deepmaw.Core.Play;
+
+/// <summary>
+/// How long each doubling of R takes in Free Play as it is shipped, beside the web (docs/WEB_MEASURES.md, "Growing"): pace [seeds] [skill|human] [from R] [to R]. A doubling in which a rival was swallowed is counted apart.
+/// blind: longest time with nothing in sight that fits into the jaws and is worth a bite (0.15 to 1.25 R, no further than 60 R, large enough to be seen), and no house that can be bitten.
+/// </summary>
+static class Pace
+{
+    /// <summary>Seconds the web needs from one R to the next (its middle runs), spread evenly over the doublings between.</summary>
+    static readonly (float a, float b, float s)[] Web = { (0.3f, 0.6f, 53), (0.6f, 1, 36), (1, 2, 49), (2, 4, 57), (4, 8, 54), (8, 20, 90), (20, 50, 82), (50, 110, 114), (110, 300, 109), (300, 1000, 117), (1000, 1e4f, 174), (1e4f, 1e5f, 148), (1e5f, 1.3e6f, 178) };
+    public static float WebSeconds(float a, float b) { float s = 0; foreach (var w in Web) { float lo = Math.Max(a, w.a), hi = Math.Min(b, w.b); if (hi > lo) s += w.s * (float)(Math.Log(hi / lo) / Math.Log(w.b / w.a)); } return s; }
+    public sealed class Leg { public float Seconds, Blind, Hungry, Full, Near; public bool Rival, Fell; }
+        static bool InSight(World w, Monster h, int[] near)
+    {
+        var f = w.Food; float far = 60 * h.R; int n = f.Near(h.X, h.Z, far, near, 0.15f * h.R); bool space = w.Isles.Skies.Out;
+        for (int k = 0; k < n; k++) { int i = near[k]; float s = f.Size[i]; if (s < 0.15f * h.R || s > h.MaxFood || !space && (f.Kind[i] == (byte)Skies.OrbFood || f.Kind[i] == (byte)Skies.EarthFood) || f.Y[i] < -1.5f * h.R) continue; float dx = f.X[i] - h.X, dz = f.Z[i] - h.Z; if (s > 0.004f * (MathF.Sqrt(dx * dx + dz * dz) + 3 * h.R)) return true; }
+        if (h.R >= Breaking.BiteR && h.R < 60) for (int i = 0; i < w.Town.Buildings.Count; i++) { var b = w.Town.Buildings[i]; if (b.H <= 0.3f * h.R || i >= w.Town.Here && b.Down > 0) continue; float dx = b.X - h.X, dz = b.Z - h.Z; if (dx * dx + dz * dz < 900 * h.R * h.R && !(w.Breaking.Houses.TryGetValue(i, out var o) && o.Count == 0)) return true; }
+        return false;
+    }
+    /// <summary>For the trace (PACE=seed): the nearest three mouthfuls that count, and what stands of the town.</summary>
+    public static string Census(uint seed)
+    {
+        var s = Setup.Free(seed, 2, Level.Normal); var w = new World(new MatchSetup { Seed = seed, Rules = s }); Populate.Town(w); w.Isles = new Isles(w, s.Far); var f = w.Food; var b = new StringBuilder($"seed {seed}: kind, number, middle size, middle share of a full mouthful of its size, all together as mass of a body of R\n");
+        foreach (var k in Enumerable.Range(0, f.Count).Where(i => f.Size[i] < 60).GroupBy(i => f.Kind[i]).OrderBy(k => k.Key)) { var z = k.OrderBy(i => f.Size[i]).ToArray(); int m = z[z.Length / 2]; b.Append($"   {k.Key} {(FoodKind)k.Key}: {z.Length}, {f.Size[m]:F2} m, {f.Mass[m] / Growth.MassOf(f.Size[m]):F3}, R {Growth.RadiusOf(z.Sum(i => f.Mass[i])):F1}\n"); }
+        foreach (var (lo, hi) in new[] { (6f, 15f), (10f, 25f), (16f, 38f), (24f, 60f), (40f, 100f), (60f, 150f), (90f, 220f) }) { var v = Enumerable.Range(0, f.Count).Where(i => f.Kind[i] is 17 or 19 or 20 or 18 && f.Size[i] >= lo && f.Size[i] <= hi).Select(i => MathF.Sqrt(f.X[i] * f.X[i] + f.Z[i] * f.Z[i])).OrderBy(x => x).ToArray(); b.Append($"   islands, ships and blocks for R {hi / 1.25f:F0} ({lo}-{hi} m): nearest at {string.Join(" ", v.Take(5).Select(x => $"{x:F0}"))} m, within 3 km {v.Count(x => x < 3000)}, 6 km {v.Count(x => x < 6000)}\n"); }
+        return b.ToString();
+    }
+    static string Around(World w, Monster h)
+    {
+        var f = w.Food; var l = new List<(float d, float s, int k)>(); for (int i = 0; i < f.Count; i++) if (f.Alive[i] && !f.Hidden[i] && f.Size[i] <= h.MaxFood && f.Size[i] > 0.15f * h.R && f.Kind[i] != (byte)Skies.OrbFood) l.Add((MathF.Sqrt((f.X[i] - h.X) * (f.X[i] - h.X) + (f.Z[i] - h.Z) * (f.Z[i] - h.Z)) / h.R, f.Size[i] / h.R, f.Kind[i])); l.Sort();
+        int up = 0; float rooms = 0; for (int i = 0; i < w.Town.Here; i++) { var b = w.Town.Buildings[i]; if (b.H <= 0 || b.Down > 0) continue; up++; rooms += w.Breaking.Houses.TryGetValue(i, out var o) ? o.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); }
+        return $"food {string.Join(" ", l.Take(3).Select(q => $"{q.k}:{q.s:F2}R@{q.d:F0}R"))} houses {up} worth {rooms * Breaking.RoomMass * Breaking.Feeds / h.Mass:F2} of the body";
+    }
+    public static Leg[] Run(uint seed, float skill, float from, float to, int legs, float minutes = 90)
+    {
+        var s = Setup.Free(seed, 2, Level.Normal); var w = new World(new MatchSetup { Seed = seed, Rules = s }); Populate.Town(w); w.Isles = new Isles(w, s.Far); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var h = g.Hero; h.Frenzy = new Frenzy(); var p = skill < 0 ? null : new Pilot(g, skill, seed); var human = skill < 0 ? new HumanPilot(g, seed) { Sign = new Lead() } : null;
+        var o = new Leg[legs]; int k = -1, had = 0, kills = 0, falls = 0; float t0 = 0, last = 0, seen = 0; var near = new int[16384]; Leg l = new();
+        while (g.Ending == Ending.None && w.Time < 60 * minutes && k < legs)
+        {
+            p?.Step(w); human?.Step(w); w.Step(); w.Events.Clear(); if (h.Eaten != had) { had = h.Eaten; last = w.Time; } l.Hungry = MathF.Max(l.Hungry, w.Time - last); if (h.Stomach > 0.02f * h.Mass) l.Full += World.Dt;
+            if (w.Tick % 30 == 0) { if (InSight(w, h, near)) seen = w.Time; l.Blind = MathF.Max(l.Blind, w.Time - seen); foreach (var q in g.Minds) if (q.M.Alive && (q.M.X - h.X) * (q.M.X - h.X) + (q.M.Z - h.Z) * (q.M.Z - h.Z) < 200 * h.R * h.R) { l.Near += 0.5f; break; } }
+            if (g.Kills[0] != kills) { kills = g.Kills[0]; l.Rival = true; } if (g.Falls[0] != falls) { falls = g.Falls[0]; l.Fell = true; }
+            if (Environment.GetEnvironmentVariable("PACE") is { } only && only == seed.ToString() && w.Tick % 180 == 0) { int e = p?.Meal.Target ?? -1; Console.Error.WriteLine($"{seed} {w.Time:F0} s R {h.R:F1} at {h.X:F0},{h.Z:F0},{h.Y:F0} v {h.SpeedNow / h.R:F2} of {h.Speed / h.R:F2} full {h.Stomach / h.Mass:F2} eaten {had} hp {g.Brawl.Health(0):F2} {human?.Now} target {(e >= 0 ? $"{w.Food.Kind[e]} {w.Food.Size[e] / h.R:F2} R, {MathF.Sqrt((w.Food.X[e] - h.X) * (w.Food.X[e] - h.X) + (w.Food.Z[e] - h.Z) * (w.Food.Z[e] - h.Z)) / h.R:F0} R off" : "none")} house {p?.Meal.AtHouse} blind {w.Time - seen:F0} go {h.In.MoveX:F1},{h.In.MoveZ:F1} prize {(g.Happenings?.Prize is { } z ? $"{(z.X - h.X) / h.R:F1},{(z.Z - h.Z) / h.R:F1} fits {z.Fits(h)}" : "no")} {Around(w, h)}{(human != null ? $" sign {human.Sign.On} {human.Sign.What} {(human.Sign.X - h.X) / h.R:F0},{(human.Sign.Z - h.Z) / h.R:F0} R" : "")} | {string.Join(" ", g.Minds.Select(q => q.M.Alive ? $"{q.Wish} {q.M.R / h.R:F2} at {(q.M.X - h.X) / h.R:F1},{(q.M.Z - h.Z) / h.R:F1}" : "-"))}"); }
+            while (k < legs && h.R >= Math.Min(to, from * MathF.Pow(2, k + 1))) { if (k >= 0) { l.Seconds = w.Time - t0; o[k] = l; } k++; l = new(); t0 = last = seen = w.Time; if (k < legs && k >= 0 && from * MathF.Pow(2, k) >= to) { k = legs; } }
+        }
+        return o;
+    }
+    public static string Table(int n, float skill, float from, float to, out int slow, out int blind)
+    {
+        int legs = 0; while (from * MathF.Pow(2, legs) < to) legs++; var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, from, to, legs));
+        slow = blind = 0; var b = new StringBuilder($"{(skill < 0 ? "newcomer" : $"player {skill}")}, Free Play, Normal, {n} seeds; seconds per doubling\n| from R to R | web | middle | longest | runs | with a rival eaten: runs, middle | longest without a meal, middle | nothing in sight: longest, runs over 15 s | digesting | a rival near |\n|---|---|---|---|---|---|---|---|---|---|\n");
+        static float Mid(IEnumerable<float> v) { var x = v.OrderBy(q => q).ToArray(); return x.Length == 0 ? 0 : x[x.Length / 2]; }
+        for (int k = 0; k < legs; k++)
+        {
+            float a = from * MathF.Pow(2, k), c = MathF.Min(to, 2 * a), web = WebSeconds(a, c); var v = all.Select(q => q[k]).Where(q => q != null).ToList(); var own = v.Where(q => !q.Rival).ToList(); var riv = v.Where(q => q.Rival).ToList(); if (v.Count == 0) continue; float mid = Mid(own.Select(q => q.Seconds)); bool late = mid > 1.5f * web, dark = v.Count(q => q.Blind > 15) > 0; if (late) slow++; if (dark) blind++;
+            b.Append($"| {a:G4} to {c:G4} | {web:F0} | {(late ? $"**{mid:F0}**" : $"{mid:F0}")} | {(own.Count > 0 ? own.Max(q => q.Seconds) : 0):F0} | {own.Count} | {riv.Count}, {Mid(riv.Select(q => q.Seconds)):F0} | {Mid(v.Select(q => q.Hungry)):F0} | {v.Max(q => q.Blind):F0}, {v.Count(q => q.Blind > 15)} | {100 * v.Sum(q => q.Full) / v.Sum(q => q.Seconds):F0} % | {100 * v.Sum(q => q.Near) / v.Sum(q => q.Seconds):F0} % |\n");
+        }
+        b.Append("single runs over 1.5 times the web, or over 15 s with nothing in sight:"); for (int k = 0; k < legs; k++) for (int i = 0; i < n; i++) if (all[i][k] is { } q) { float a = from * MathF.Pow(2, k), web = WebSeconds(a, MathF.Min(to, 2 * a)); if (q.Seconds > 1.5f * web || q.Blind > 15) b.Append($"\n   seed {i + 1} from R {a:G4}: {q.Seconds:F0} s ({q.Seconds / web:F1} times), without a meal {q.Hungry:F0} s, blind {q.Blind:F0} s, digesting {100 * q.Full / q.Seconds:F0} %, a rival near {100 * q.Near / q.Seconds:F0} %{(q.Rival ? ", rival eaten" : "")}{(q.Fell ? ", fell" : "")}"); }
+        return b.Append($"\ndoublings slower than 1.5 times the web: {slow}; with nothing in sight for over 15 s in some run: {blind}").ToString();
+    }
+    /// <summary>The rule tests: growth does not stand still up to R 50,000.</summary>
+    public static void Checks(Action<string, bool, string> check)
+    {
+        const int n = 6, legs = 16; static float Mid(IEnumerable<float> v) { var x = v.OrderBy(q => q).ToArray(); return x.Length == 0 ? 0 : x[x.Length / 2]; }
+        foreach (float skill in new[] { 0.6f, -1 })
+        {
+            var all = new Leg[n][]; System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i => all[i] = Run((uint)i + 1, skill, 1, 50000, legs)); float worst = 0, single = 0, blind = 0; string at = "", one = ""; int arrived = 0;
+            for (int k = 0; k < legs; k++)
+            {
+                float a = MathF.Pow(2, k), web = WebSeconds(a, MathF.Min(50000, 2 * a)); var v = all.Select(q => q[k]).Where(q => q != null).ToList(); if (k == legs - 1) arrived = v.Count; float mid = Mid(v.Select(q => q.Seconds)) / web; if (mid > worst) { worst = mid; at = $"R {a}"; } blind = MathF.Max(blind, v.Count == 0 ? 0 : v.Max(q => q.Blind));
+                if (a >= 32 && a < 4096) foreach (var q in v) if (!q.Fell && !q.Rival && q.Seconds / web > single) { single = q.Seconds / web; one = $"R {a}"; }
+            }
+            string who = skill < 0 ? "a newcomer" : "a good player"; check($"{who} doubles in at most 1.5 times the web's time, R 1 to 50,000, and always has a meal in sight", worst < 1.5f && blind <= 15 && arrived == n, $"slowest middle {worst:F2} at {at}, longest without {blind:F0} s, {arrived} of {n} got there");
+            check($"{who} is not stuck in any single run between the town and the lands (R 32 to 8,000)", single < 1.75f, $"slowest {single:F2} times the web at {one}");
+        }
+        {
+            float far = 0; int none = 0, runs = 0; for (uint seed = 1; seed <= 8; seed++) { var w = new World(seed); w.Isles = new Isles(w, true); foreach (float r in new[] { 26f, 32, 40, 50 }) { var m = new Monster(Species.Deepmaw, 0, 0, r); var l = new Lead(); runs++; if (!l.Outward(w, m)) { none++; continue; } far = MathF.Max(far, MathF.Sqrt(l.X * l.X + l.Z * l.Z) / r); } }
+            check("a small island that fits lies near the first coast for every size, and the sign never points past 90 R", none == 0 && far < Lead.FarOut + 0.1f, $"farthest {far:F0} R, none in {none} of {runs}");
+            var x = new World(6); x.Isles = new Isles(x, true); var h = new Monster(Species.Deepmaw, 0, 0, 30); var sign = new Lead(); sign.Outward(x, h); int first = Fit(x, sign); int near = -1; foreach (var q in x.Isles.Islets) if (q.Food != first && x.Food.Size[q.Food] > 0.4f * h.R && x.Food.Size[q.Food] < 0.9f * h.MaxFood && (near < 0 || q.X * q.X + q.Z * q.Z > x.Food.X[near] * x.Food.X[near] + x.Food.Z[near] * x.Food.Z[near]) && q.X * q.X + q.Z * q.Z < 9e6f) near = q.Food;
+            h.X = h.PrevX = x.Food.X[near] + 3 * h.R; h.Z = h.PrevZ = x.Food.Z[near]; for (int i = 0; i < 240; i++) x.Step(); sign.Outward(x, h); check("the sign moves to an island that lies right here, instead of staying on the far one", near >= 0 && Fit(x, sign) == near, $"was {first}, is {Fit(x, sign)}, near {near}");
+        }
+        {
+            var w = new World(4); Populate.Town(w); var m = w.Add(new Monster(Species.Deepmaw, -300, 0, 50)); var way = new Deepmaw.Core.Ai.Steer(); float most = 0; for (int i = 0; i < 60 * 12; i++) { m.In.MoveX = 1; m.In.MoveZ = 0; m.In.Run = true; way.Bend(w, m); most = MathF.Max(most, MathF.Abs(m.In.MoveZ)); w.Step(); w.Events.Clear(); }
+            check("a giant that knows its way goes through the town, not round every house", m.X > 200, $"{m.X + 300:F0} m in 12 s, turned aside {most:F1}");
+        }
+    }
+    static int Fit(World w, Lead l) { foreach (var q in w.Isles.Islets) if (q.X == l.X && q.Z == l.Z) return q.Food; return -1; }
+}

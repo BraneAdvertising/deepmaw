@@ -33,10 +33,16 @@ public sealed class Lead
     {
         /* all at once much larger or smaller (a cheat, a later world): what was pointed at belongs to the old size */ if (size > 0 && (m.R > 1.5f * size || m.R < size / 1.5f)) Reset(); size = m.R;
         if (w.Isles?.Skies is { Out: true } sky) return Named(w, m, sky); var f = w.Food; if (islet >= 0 && !f.Alive[islet]) { islet = -1; eaten++; if (On) { On = false; seconds = 0; } } if (w.Isles is not { Open: true, Skies: not { Out: true } } sea || m.R < OutR || eaten >= Lessons) { if (islet >= 0) { islet = -1; On = false; } return false; }
-        if (islet >= 0) { if (f.Size[islet] < m.MaxFood && f.Size[islet] > Seen * m.R) return On = true; islet = -1; On = false; }
-        float best = 0; foreach (var q in sea.Islets) { if (q.Food < 0 || !f.Alive[q.Food] || f.Size[q.Food] > 0.97f * m.MaxFood || f.Size[q.Food] < 1.2f * Seen * m.R) continue; float dx = q.X - m.X, dz = q.Z - m.Z, v = MathF.Min(1, f.Size[q.Food] / (0.4f * m.R)) /* a good mouthful; beyond that the nearer one is the better */ / (MathF.Sqrt(dx * dx + dz * dz) + 20 * m.R + 30); if (v > best) { best = v; islet = q.Food; X = q.X; Z = q.Z; } }
-        if (islet < 0) return false; What = Name(w, islet); High = null; return On = true;
+        /* every three seconds it looks round: what was too big a while ago may lie right here by now, and the one pointed at 20 km away */
+        float best = 0; if (islet >= 0) { if (f.Size[islet] < m.MaxFood && f.Size[islet] > Seen * m.R) { if (w.Time < again && w.Time > again - 4) return On = true; best = 1.4f * Mouth(m, X, Z, f.Size[islet]); } else { islet = -1; On = false; } }
+        again = w.Time + 3; int old = islet; foreach (var q in sea.Islets) { if (q.Food < 0 || !f.Alive[q.Food] || f.Size[q.Food] > 0.97f * m.MaxFood || f.Size[q.Food] < 1.2f * Seen * m.R) continue; float v = Mouth(m, q.X, q.Z, f.Size[q.Food]); if (v > best) { best = v; islet = q.Food; X = q.X; Z = q.Z; } }
+        if (islet < 0) return false; if (islet != old) { What = Name(w, islet); High = null; } return On = true;
     }
+    float again;
+    /// <summary>Farther than this many R a lone island is no next meal: then the best place anywhere is told (Find), and that is often the town.</summary>
+    public const float FarOut = 90;
+    /// <summary>What an island is worth for the way there: a good mouthful; beyond that the nearer one is the better. 0: too far.</summary>
+    static float Mouth(Monster m, float x, float z, float size) { float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); return d > FarOut * m.R ? 0 : MathF.Min(1, size / (0.4f * m.R)) / (d + 20 * m.R + 30); }
 
     int named = -1;
     /// <summary>In space: the planets one by one, each with its name, as soon as it fits into the jaws.</summary>
@@ -75,9 +81,10 @@ public sealed class Lead
                 var b = w.Town.Buildings[i]; if (b.H <= 0 || i >= w.Town.Here && (b.Down > 0 || w.Town.Mouthful(i, m.MaxFood))) continue; float rooms = w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); Put(b.X, b.Z, 0.5f * rooms * Breaking.RoomMass * Breaking.Feeds, -2);   /* half: a house is work */
             }
         /* a body takes in only so much at one place, and the way costs time */
-        float best = 0, full = 0.6f * m.Mass, floor = 0.06f * m.Mass; foreach (var c in cells.Values)
+        /* on the first island what lies round the place counts too: a town of small houses feeds longer than one far block. A place that was told already is kept until another is worth half as much again, or whoever follows is sent to and fro */
+        bool wide = m.R > 16 && m.R < 120; /* at sea the next place is a swim of its own, and below R 16 it made a newcomer slower (32 seeds: 93 s instead of 70 from R 8 to 16) */ float best = 0, full = 0.6f * m.Mass, floor = 0.06f * m.Mass; long told = On ? (long)MathF.Floor(X / cell) << 32 ^ (uint)(int)MathF.Floor(Z / cell) : long.MinValue; foreach (var (key, c) in cells)
         {
-            if (c.mass < floor) continue; float cx = (float)(c.x / c.mass), cz = (float)(c.z / c.mass), dx = cx - m.X, dz = cz - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 5 * m.R + 12) continue; float v = MathF.Min(full, (float)c.mass) / (d + 20 * m.R + 30);
+            if (c.mass < 0.3f * floor) continue; int kx = (int)(key >> 32), kz = (int)key; double round = !wide ? c.mass : 0; if (wide) for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) if (cells.TryGetValue((long)(kx + i) << 32 ^ (uint)(kz + j), out var o)) round += o.mass; if (round < floor) continue; float cx = (float)(c.x / c.mass), cz = (float)(c.z / c.mass), dx = cx - m.X, dz = cz - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 5 * m.R + 12) continue; float v = (wide && key == told ? 1.5f : 1) * MathF.Min(full, (float)round) / (d + 20 * m.R + 30);
             if (v > best) { best = v; x = cx; z = cz; most = c.thing; }
         }
         return best > 0;

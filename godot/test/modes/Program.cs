@@ -34,6 +34,9 @@ if (mode == "survival") foreach (float a in new[] { 0.25f, 0.55f, 0.9f }) foreac
 if (mode == "cost") Climb.Cost(args.Length > 1 ? uint.Parse(args[1]) : 1, args.Length > 2 ? float.Parse(args[2]) : 10000);   // what each system costs for a hero of that radius
 if (mode == "keys") { string e = Space.Keys(out string t); Console.WriteLine($"{(e == "" ? "PASS" : "FAIL")} {t}{e}"); return 0; }
 if (mode == "space") { var o = new string[n]; Parallel.For(0, n, i => o[i] = Space.Run((uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f)); Console.WriteLine(Space.Census(1) + "\n" + string.Join("\n", o)); return 0; }
+if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
+if (mode == "food") { Console.WriteLine(Pace.Census((uint)n)); return 0; }
+if (mode == "pace") { Console.WriteLine(Pace.Table(n, args.Length > 2 && args[2] != "human" ? float.Parse(args[2]) : -1, args.Length > 3 ? float.Parse(args[3]) : 1, args.Length > 4 ? float.Parse(args[4]) : 1.2e6f, out _, out _)); return 0; }
 if (mode == "climbs") Console.WriteLine(Climb.All(n, args.Length > 2 ? args[2] == "human" ? -1 : float.Parse(args[2]) : 0.3f, 60, args.Length > 3 ? Enum.Parse<Level>(args[3], true) : Level.Normal));
 if (mode == "climb") { if (args.Length > 3) Climb.Trace = float.Parse(args[3]); var o = new string[n]; uint only = args.Length > 4 ? uint.Parse(args[4]) : 0; Parallel.For(0, n, i => o[i] = Climb.Run(only > 0 ? only : (uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f, args.Length > 5 ? float.Parse(args[5]) : 60)); foreach (var l in o) Console.WriteLine(l); }   // the whole way in Free Play as it is shipped: climb [n] [skill]
 int bad = 0; if (mode == "")
@@ -74,6 +77,7 @@ int bad = 0; if (mode == "")
         Check("a rival that starts with nothing hunts what earns it the dash, and earns it only by eating", cars >= 16 && ate == 0, $"{cars} of 20 within 30 s, {ate} without the meals");
     }
     ProgressChecks.Run(Check);
+    Pace.Checks(Check);
     Console.WriteLine(bad == 0 ? "all passed" : $"{bad} FAILED");
 }
 Console.WriteLine($"{T.Elapsed.TotalSeconds:F1} s"); return bad;
