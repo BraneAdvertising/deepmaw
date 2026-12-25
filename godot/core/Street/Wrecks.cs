@@ -10,13 +10,15 @@ public sealed partial class Crowd
     public byte[] Wreck = Array.Empty<byte>();
     /// <summary>Dents 0 to 3 and where they are (turn against the car's own front). Pitch and Roll of a car that was thrown; Lift: metres its wheels are above the road.</summary>
     public byte[] Dent = Array.Empty<byte>(); public float[] DentAt = Array.Empty<float>(), Pitch = Array.Empty<float>(), Roll = Array.Empty<float>(), Lift = Array.Empty<float>();
+    /// <summary>Where a car was trodden on or bitten (metres from its middle: to its left, ahead), how far it is pressed down there (0..1) and how large the bite is (metres).</summary>
+    public float[] HurtX = Array.Empty<float>(), HurtZ = Array.Empty<float>(), Press = Array.Empty<float>(), Torn = Array.Empty<float>();
     float[] wx = Array.Empty<float>(), wy = Array.Empty<float>(), wz = Array.Empty<float>(), spin = Array.Empty<float>(), rolls = Array.Empty<float>(), lies = Array.Empty<float>();
     /// <summary>Height of a person who was thrown, above the ground.</summary>
     public float[] Air = Array.Empty<float>(); float[] py = Array.Empty<float>(); int thrown;
     /// <summary>Sits on a bench or at a table until something comes.</summary>
     public bool[] Sits = Array.Empty<bool>(); int read;
 
-    void Garage(int cars, int people) { Wreck = new byte[cars]; Dent = new byte[cars]; DentAt = new float[cars]; Pitch = new float[cars]; Roll = new float[cars]; Lift = new float[cars]; wx = new float[cars]; wy = new float[cars]; wz = new float[cars]; spin = new float[cars]; rolls = new float[cars]; lies = new float[cars]; Air = new float[people]; py = new float[people]; Sits = new bool[people]; }
+    void Garage(int cars, int people) { Wreck = new byte[cars]; HurtX = new float[cars]; HurtZ = new float[cars]; Press = new float[cars]; Torn = new float[cars]; Dent = new byte[cars]; DentAt = new float[cars]; Pitch = new float[cars]; Roll = new float[cars]; Lift = new float[cars]; wx = new float[cars]; wy = new float[cars]; wz = new float[cars]; spin = new float[cars]; rolls = new float[cars]; lies = new float[cars]; Air = new float[people]; py = new float[people]; Sits = new bool[people]; }
     static float Weight(byte kind) => kind switch { 2 => 4, 9 => 5, 1 or 8 => 1.7f, 4 or 5 => 1.3f, _ => 1 };
 
     /// <summary>Some of the walkers of a block sit down on its benches and at its tables.</summary>
@@ -70,31 +72,72 @@ public sealed partial class Crowd
     /// <summary>What the monsters did in this step: the events since World.Fresh, and bodies that walk into cars too large to eat.</summary>
     void Blows(World w, float dt)
     {
+        if (!Follows && CarTold != null) foreach (int i in told) if (food.Alive[CarFood[i]] || Wreck[i] == 3) CarTold(i); told.Clear();   /* what the last step did, each car once */
         for (int k = w.Fresh; k < w.Events.Count; k++)
         {
-            var e = w.Events[k]; int car = Cars > 0 ? e.Target - CarFood[0] : -1; if (e.Kind == EventKind.Crush && car >= 0 && car < Cars && Wreck[car] != 3) { Wreck[car] = 3; Pitch[car] = Roll[car] = Lift[car] = 0; lies[car] = 0; continue; }   // trodden flat, but it stays to be seen
-            if (e.Kind == EventKind.Nibble && car >= 0 && car < Cars) { Dent[car] = (byte)Math.Min(3, Dent[car] + 1); DentAt[car] = Dice(car, Dent[car] + 90) * 2 - 1; Cv[car] = 0; continue; }
+            var e = w.Events[k]; int car = Cars > 0 ? e.Target - CarFood[0] : -1; if (e.Kind == EventKind.Crush && car >= 0 && car < Cars && Wreck[car] != 3) { if (Follows) continue; Wreck[car] = 3; Pitch[car] = Roll[car] = Lift[car] = 0; lies[car] = 0; Hurt(car); continue; }   // trodden flat, but it stays to be seen
+            if (e.Kind == EventKind.Nibble && car >= 0 && car < Cars) { if (!Follows) Bite(w, car, e.Actor); continue; }
             var (reach, power) = e.Kind switch { EventKind.Sweep => (2.6f, 7.5f), EventKind.Land => (1.9f, 4.5f), EventKind.Quake => (1, 7), EventKind.Boom or EventKind.Impact or EventKind.Blast => (1.7f, 9), EventKind.Blow => (1.3f, 3), _ => (0f, 0f) }; if (reach == 0 || e.Size < 0.8f) continue; Burst(e.X, e.Z, reach * e.Size, power * MathF.Pow(MathF.Min(e.Size, 30), 0.4f));
         }
+        if (Follows) return; foreach (var m in w.Monsters) if (m.Alive && m.R >= 0.9f && (w.Tick + m.Id) % 3 == 1) Tread(w, m);
         foreach (var m in w.Monsters)
         {
             if (!m.Alive || m.R < 0.7f || m.Y > m.R + 6) continue; float mx = (m.X - m.PrevX) / dt, mz = (m.Z - m.PrevZ) / dt, v = MathF.Sqrt(mx * mx + mz * mz); if (v < 0.8f || v > 200) continue;
             for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int i = chead[CarKey(m.X + a * CarCell, m.Z + b * CarCell)]; i >= 0; i = cnext[i])
                     {
-                        if (Wreck[i] == 1 && lies[i] < 0.25f || food.Fit(CarFood[i]) <= m.MaxFood) continue; float dx = Cx[i] - m.X, dz = Cz[i] - m.Z, s = MathF.Sin(Cyaw[i]), c = MathF.Cos(Cyaw[i]), along = Math.Clamp(dx * s + dz * c, -Half(CarKind[i]) + 0.6f, Half(CarKind[i]) - 0.6f); dx -= s * along; dz -= c * along; float d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; if (d > 0.5f * m.R + 0.95f || dx * mx + dz * mz < 0) continue;
+                        if (Wreck[i] == 1 && lies[i] < 0.25f || Press[i] > 0.5f /* it is flat enough to step over */ || food.Fit(CarFood[i]) <= m.MaxFood) continue; float dx = Cx[i] - m.X, dz = Cz[i] - m.Z, s = MathF.Sin(Cyaw[i]), c = MathF.Cos(Cyaw[i]), along = Math.Clamp(dx * s + dz * c, -Half(CarKind[i]) + 0.6f, Half(CarKind[i]) - 0.6f); dx -= s * along; dz -= c * along; float d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f; if (d > 0.5f * m.R + 0.95f || dx * mx + dz * mz < 0) continue;
                         float push = v * MathF.Min(1.2f, m.R * m.R / (1.4f * Weight(CarKind[i]))); if (push > 0.6f) Hit(i, dx / d * push, push > 5 ? 1.5f : 0, dz / d * push, push > 2.2f);
                     }
         }
     }
+
+    /// <summary>A place in the world as the car sees it: to its left, ahead.</summary>
+    (float, float) Seen(int i, float x, float z) { float dx = x - Cx[i], dz = z - Cz[i], s = MathF.Sin(Cyaw[i]), c = MathF.Cos(Cyaw[i]); return (dx * c - dz * s, dx * s + dz * c); }
+    /// <summary>A mouthful is torn out of it on the side of the jaws; the more of it is gone, the larger the hole.</summary>
+    void Bite(World w, int i, int by)
+    {
+        float x = 0, z = Half(CarKind[i]); foreach (var m in w.Monsters) if (m.Id == by) (x, z) = Seen(i, m.X + 0.9f * m.R * MathF.Sin(m.Yaw), m.Z + 0.9f * m.R * MathF.Cos(m.Yaw)); x = Math.Clamp(x, -0.8f, 0.8f); z = Math.Clamp(z, -Half(CarKind[i]) + 0.3f, Half(CarKind[i]) - 0.3f);
+        if (Torn[i] <= 0) { HurtX[i] = x; HurtZ[i] = z; } float left = food.Left[CarFood[i]]; Torn[i] = MathF.Max(Torn[i] + 0.1f, Math.Clamp(0.55f + 1.2f * (1 - left), 0.6f, 1.75f)); Dent[i] = (byte)Math.Min(3, Dent[i] + 1); DentAt[i] = MathF.Atan2(x, z); Cv[i] = 0; if (Wreck[i] == 0) { Wreck[i] = 2; lies[i] = 0; } Hurt(i);
+    }
+    /// <summary>Feet and fists that come down on cars press the roof in where they stand (Body/Outline.cs).</summary>
+    void Tread(World w, Monster m)
+    {
+        float far = 5 * m.R + 7; ReadOnlySpan<Body.Limb> limbs = default; bool posed = false; for (int i = 0; i < Cars; i++)
+        {
+            if (Wreck[i] is 1 or 3 || Press[i] >= 1 || !food.Alive[CarFood[i]] || MathF.Abs(Cx[i] - m.X) > far || MathF.Abs(Cz[i] - m.Z) > far) continue; if (!posed) { posed = true; limbs = w.Bodies.Of(m, w.Fights?[m.Id]); } float half = Half(CarKind[i]), wide = Wide(CarKind[i]), top = Cy[i] + Tall(CarKind[i]) * (1 - 0.6f * Press[i]);
+            foreach (ref readonly var l in limbs)
+            {
+                float low = MathF.Min(l.A.Y, l.B.Y) - l.R; if (low > top - 0.05f || low < Cy[i] - 2 * l.R || l.Part is Combat.Part.Head or Combat.Part.Tail) continue; for (int k = 0; k < 3; k++)
+                {
+                    var p = System.Numerics.Vector3.Lerp(l.A, l.B, k / 2f); if (p.Y - l.R > top) continue; var (x, z) = Seen(i, p.X, p.Z); float ex = MathF.Max(0, MathF.Abs(x) - wide), ez = MathF.Max(0, MathF.Abs(z) - half); if (ex * ex + ez * ez > 0.5f * l.R * l.R) continue;
+                    float press = Num.Clamp01((m.R - 0.6f) / (2.6f * MathF.Sqrt(Weight(CarKind[i])))); if (press < MathF.Max(0.15f, Press[i] + 0.08f)) break; Press[i] = press; if (Torn[i] <= 0) { HurtX[i] = Math.Clamp(x, -0.8f, 0.8f); HurtZ[i] = Math.Clamp(z, -half + 0.4f, half - 0.4f); }
+                    Cv[i] = 0; if (Wreck[i] == 0 && press > 0.3f) { Wreck[i] = 2; lies[i] = 0; } w.Emit(EventKind.Crush, Cx[i], Cy[i], Cz[i], 2.2f, m.Id, -1); Hurt(i); break;
+                }
+            }
+        }
+    }
+    /// <summary>Online: the host tells how a car was hurt and where it came to lie.</summary>
+    public Action<int> CarTold; public bool Follows; readonly System.Collections.Generic.List<int> told = new(); void Hurt(int i) { if (CarTold != null && !told.Contains(i)) told.Add(i); }
+    static int Byte(float v, float per) => Math.Clamp((int)MathF.Round(v * per), -127, 127) & 255; static float Back(int v, int at, float per) => (sbyte)(v >> at & 255) / per; static int Turn16(float a) => (int)MathF.Round(a * (65536 / Num.Tau)) & 65535;
+    /// <summary>All that a guest must know of a car that was hurt, thrown or towed away, in seven numbers; and taken over by it.</summary>
+    public (int, int, int, int, int, int, int) Say(int i) => (Wreck[i] | Dent[i] << 2 | (Left[i] ? 16 : 0) | (cd[i] > 0 ? 32 : 0) | Hole(i) << 8, (int)MathF.Round(Cx[i] * 32), (int)MathF.Round(Cz[i] * 32), Turn16(Cyaw[i]) | Turn16(DentAt[i]) << 16, Turn16(Roll[i]) | Byte(Lift[i], 8) << 16, Byte(wx[i], 5) | Byte(wy[i], 5) << 8 | Byte(wz[i], 5) << 16, Byte(spin[i], 20) | Byte(rolls[i], 16) << 8);
+    public void Heed(int i, int a, int x, int z, int turns, int roll, int way, int whirl)
+    {
+        if ((uint)i >= (uint)Cars) return; Wreck[i] = (byte)(a & 3); Dent[i] = (byte)(a >> 2 & 3); Left[i] = (a & 16) != 0; cd[i] = (sbyte)((a & 32) != 0 ? 1 : -1); int q = a >> 8; HurtX[i] = ((q & 7) - 3.5f) / 3.5f * 0.9f; HurtZ[i] = ((q >> 3 & 15) - 7.5f) * 0.75f; Press[i] = (q >> 7 & 3) / 3f; Torn[i] = (q >> 9 & 7) / 4f;
+        float X = Math.Clamp(x / 32f, -9000, 9000), Z = Math.Clamp(z / 32f, -9000, 9000); Cx[i] = X; Cz[i] = Z; Cy[i] = town.Island.HeightAt(X, Z); Cyaw[i] = (turns & 65535) * (Num.Tau / 65536); DentAt[i] = Num.AngDiff(0, (turns >> 16 & 65535) * (Num.Tau / 65536)); Roll[i] = (roll & 65535) * (Num.Tau / 65536); Pitch[i] = 0; Lift[i] = MathF.Max(0, Back(roll, 16, 8)); wx[i] = Back(way, 0, 5); wy[i] = Back(way, 8, 5); wz[i] = Back(way, 16, 5); spin[i] = Back(whirl, 0, 20); rolls[i] = Back(whirl, 8, 16); lies[i] = 0; Cv[i] = 0;
+        if (Wreck[i] != 3 && food.Alive[CarFood[i]]) food.Move(CarFood[i], X, Cy[i] + Lift[i], Z, Cyaw[i]);
+    }
+    /// <summary>The hurt place as the picture takes it (shaders/street/car.gdshader): a whole number, 0 for none.</summary>
+    public int Hole(int i) => Press[i] <= 0 && Torn[i] <= 0 ? 0 : Math.Clamp((int)MathF.Round(HurtX[i] / 0.9f * 3.5f + 3.5f), 0, 7) + 8 * Math.Clamp((int)MathF.Round(HurtZ[i] / 0.75f + 7.5f), 0, 15) + 128 * (Press[i] <= 0 ? 0 : Math.Clamp((int)MathF.Round(Press[i] * 3), 1, 3)) + 512 * Math.Clamp((int)MathF.Round(Torn[i] * 4), 0, 7);
     void Burst(float x, float z, float reach, float power)
     {
-        for (int i = 0; i < Cars; i++) { if (Wreck[i] == 3 || !food.Alive[CarFood[i]]) continue; float dx = Cx[i] - x, dz = Cz[i] - z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.1f; if (d > reach + 1.5f) continue; float k = power * (1.15f - 0.75f * MathF.Min(1, d / reach)) / Weight(CarKind[i]); Hit(i, dx / d * k, k * (0.45f + 0.4f * Dice(i, 70)), dz / d * k, true); }
+        if (!Follows) for (int i = 0; i < Cars; i++) { if (Wreck[i] == 3 || !food.Alive[CarFood[i]]) continue; float dx = Cx[i] - x, dz = Cz[i] - z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.1f; if (d > reach + 1.5f) continue; float k = power * (1.15f - 0.75f * MathF.Min(1, d / reach)) / Weight(CarKind[i]); Hit(i, dx / d * k, k * (0.45f + 0.4f * Dice(i, 70)), dz / d * k, true); }
         for (int i = 0; i < People; i++) { if (Air[i] > 0 || Inside[i] == 2 || !food.Alive[PersonFood[i]]) continue; float dx = X[i] - x, dz = Z[i] - z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.1f; if (d > reach) continue; float k = power * (1.2f - 0.7f * d / reach); Vx[i] = dx / d * k; Vz[i] = dz / d * k; py[i] = k * (0.5f + 0.35f * Dice(i, 71)); Air[i] = 0.01f; Inside[i] = 0; thrown++; Sits[i] = Stands[i] = false; over[i] = 0; Do(i, Deed.Fly, 0); Fear[i] = 1; }
     }
     void Hit(int i, float x, float up, float z, bool dent)
     {
         wx[i] = x; wz[i] = z; wy[i] = MathF.Max(up, 0); float a = Num.AngDiff(Cyaw[i], MathF.Atan2(-x, -z)), v = MathF.Sqrt(x * x + z * z) + up; if (dent && Dent[i] < 3) { Dent[i]++; DentAt[i] = a; }
-        float side = MathF.Sin(a); if (up > 0.5f) { rolls[i] = side * MathF.Min(6, 0.8f * v) / MathF.Sqrt(Weight(CarKind[i])); spin[i] = (Dice(i, Dent[i] + 80) - 0.5f) * 3.2f; } else { rolls[i] = 0; spin[i] = side * 0.6f * (Dice(i, 81) - 0.5f); } Wreck[i] = 1; lies[i] = 0; Cv[i] = 0;
+        float side = MathF.Sin(a); if (up > 0.5f) { rolls[i] = side * MathF.Min(6, 0.8f * v) / MathF.Sqrt(Weight(CarKind[i])); spin[i] = (Dice(i, Dent[i] + 80) - 0.5f) * 3.2f; } else { rolls[i] = 0; spin[i] = side * 0.6f * (Dice(i, 81) - 0.5f); } Wreck[i] = 1; lies[i] = 0; Cv[i] = 0; Hurt(i);
     }
 
     /// <summary>A thrown car flies, bounces, slides and settles on the side that is nearest.</summary>
@@ -103,11 +146,11 @@ public sealed partial class Crowd
         lies[i] += dt; if (Wreck[i] == 3) { if (lies[i] > 90) lies[i] = 90; return; }
         if (Wreck[i] == 2)
         {   // after a while, when no monster is near, it is towed away and drives again
-            if (lies[i] < 75) return; foreach (var m in w.Monsters) if (m.Alive && (m.X - Cx[i]) * (m.X - Cx[i]) + (m.Z - Cz[i]) * (m.Z - Cz[i]) < 160 * 160) return; Wreck[i] = Dent[i] = 0; Left[i] = false; Pitch[i] = Roll[i] = Lift[i] = 0; Put(i); Cyaw[i] = alongX[i] ? cd[i] * MathF.PI / 2 : cd[i] > 0 ? 0 : MathF.PI; food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); return;
+            if (Follows || lies[i] < 75) return; foreach (var m in w.Monsters) if (m.Alive && (m.X - Cx[i]) * (m.X - Cx[i]) + (m.Z - Cz[i]) * (m.Z - Cz[i]) < 160 * 160) return; Wreck[i] = Dent[i] = 0; Press[i] = Torn[i] = 0; Left[i] = false; Pitch[i] = Roll[i] = Lift[i] = 0; Put(i); Cyaw[i] = alongX[i] ? cd[i] * MathF.PI / 2 : cd[i] > 0 ? 0 : MathF.PI; food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); Hurt(i); return;
         }
         Cx[i] += wx[i] * dt; Cz[i] += wz[i] * dt; wy[i] -= 12 * dt; Lift[i] += wy[i] * dt; Cyaw[i] += spin[i] * dt; Roll[i] += rolls[i] * dt; float g = town.Island.HeightAt(Cx[i], Cz[i]); Cy[i] = g;
         Wall(ref Cx[i], ref Cz[i], 1.1f, ref wx[i], ref wz[i]);
-        if (Lift[i] <= 0) { Lift[i] = 0; if (wy[i] < -2.5f) { wy[i] *= -0.28f; rolls[i] *= 0.6f; if (Dent[i] < 3 && wy[i] > 1.2f) Dent[i]++; } else wy[i] = 0; float slow = MathF.Exp(-2.6f * dt); wx[i] *= slow; wz[i] *= slow; spin[i] *= slow; if (wy[i] == 0) { float rest = MathF.Round(Roll[i] / (MathF.PI / 2)) * (MathF.PI / 2), d = rest - Roll[i]; rolls[i] = 0; Roll[i] += d * MathF.Min(1, dt * 7); if (wx[i] * wx[i] + wz[i] * wz[i] < 0.03f && MathF.Abs(d) < 0.03f) { Roll[i] = rest; Wreck[i] = 2; lies[i] = 0; } } }
+        if (Lift[i] <= 0) { Lift[i] = 0; if (wy[i] < -2.5f) { wy[i] *= -0.28f; rolls[i] *= 0.6f; if (Dent[i] < 3 && wy[i] > 1.2f) Dent[i]++; } else wy[i] = 0; float slow = MathF.Exp(-2.6f * dt); wx[i] *= slow; wz[i] *= slow; spin[i] *= slow; if (wy[i] == 0) { float rest = MathF.Round(Roll[i] / (MathF.PI / 2)) * (MathF.PI / 2), d = rest - Roll[i]; rolls[i] = 0; Roll[i] += d * MathF.Min(1, dt * 7); if (wx[i] * wx[i] + wz[i] * wz[i] < 0.03f && MathF.Abs(d) < 0.03f) { Roll[i] = rest; Wreck[i] = 2; lies[i] = 0; Hurt(i); } } }
         food.Move(CarFood[i], Cx[i], Cy[i] + Lift[i], Cz[i], Cyaw[i]);
     }
     /// <summary>Houses stop what flies.</summary>
