@@ -14,6 +14,20 @@ public partial class KaijuView : Node3D
     sealed class Level : IGround { public float HeightAt(float x, float z, float y) => y; }
     readonly World given; /// <summary>Without a world (demos): as high as the monster itself. A body on no ground was never drawn.</summary>
     sealed class Flat : IGround { readonly Monster m; public Flat(Monster who) { m = who; } public float HeightAt(float x, float z, float y) => m.Y; }
+    readonly RoundGround round = new(); Basis plain = Basis.Identity;
+    /// <summary>For checks (tools/dev/fgame.sh far): how far the soles that stand are from the ball as it is drawn, in R: the highest, the lowest.</summary>
+    public (float over, float under) Soles()
+    {
+        if (shown < 0) return default; var mv = movers[shown]; float up = -9, low = 9, r = Scale.X, k = Ball.K; for (int i = 0; i < mv.Rig.Limbs.Length && i < 4; i++)
+        {
+            var l = mv.Rig.Limbs[i]; if (!l.Walks || !mv.Feet[i].Down) continue; var v = mv.Pose.P[l.End] + System.Numerics.Vector3.Transform(l.Fore ? new System.Numerics.Vector3(0, -l.Home.Y, 0) : l.Ball, mv.Pose.Q[l.End]); var p = Transform * new Vector3(v.X, v.Y, v.Z);
+            double x = p.X - Ball.At.X, z = p.Z - Ball.At.Y, y = p.Y - (ground?.HeightAt(m.X, m.Z, m.Y) ?? 0), h = k <= 0 ? y : System.Math.Sqrt(x * x + z * z + (y + 1.0 / k) * (y + 1.0 / k)) - 1.0 / k; float g = (float)(h / r); up = Mathf.Max(up, g); low = Mathf.Min(low, g);
+        }
+        return (up, low);
+    }
+    public Monster Whose => m;
+    /// <summary>On the Earth as it is drawn, a ball (core/Body/RoundGround.cs).</summary>
+    void Stand() { var (at, q) = round.Place(new System.Numerics.Vector3(placed.X, placed.Y, placed.Z)); Transform = new Transform3D(new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)) * plain, new Vector3(at.X, at.Y, at.Z)); }
     FootShade foot; readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
     /// <summary>Its side of the fight; without it, that of the match.</summary>
     public Fighter Fighter;
@@ -67,14 +81,14 @@ public partial class KaijuView : Node3D
         if (shown != m.Form) { if (shown >= 0) bodies[shown].Node.Visible = false; bodies[shown = m.Form].Node.Visible = true; }
         float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; float nx = Num.Lerp(m.PrevX, m.X, blend), ny = Num.Lerp(m.PrevY, m.Y, blend), nz = Num.Lerp(m.PrevZ, m.Z, blend); Monster who = m; if (enter != null) { enter.Step(Mathf.Min(dt, 0.1f)); if (enter.Cries) { mv.Cheer(Entrance.Roars - 0.2f); Cried?.Invoke(m); } if (enter.Over) enter = null; else { who = enter.Ghost; (nx, ny, nz) = (who.X, who.Y, who.Z); } }
         /* a rival that is small in the picture gets a new pose only every second or fourth time; between them it is carried along as it is. Not while it fights, is held, falls or has just changed its form */
-        owed += dt; if (!m.IsPlayer && enter == null && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); Position = placed; (lastX, lastY, lastZ) = (nx, ny, nz); return; }
+        owed += dt; if (!m.IsPlayer && enter == null && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); Stand(); (lastX, lastY, lastZ) = (nx, ny, nz); return; }
         dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Fights is { } b ? b[m.Id] : null;
         if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(f.Phase == Phase.Hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? o.Mover.PlaceOf(f.Site) : o.Mover.Nearest(new(m.X, m.Y, m.Z)), o.Fighter?.Down > 0);   // the jaws go to the place they bite
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
         if (mv.Sea == null && World() is World wet) mv.Sea = (x, z) => wet.Sea.Height(x, z, wet.Time);
-        mv.Droop = sulk; mv.Update(who, ground, nx, ny, nz, who.PrevYaw + Num.AngDiff(who.PrevYaw, who.Yaw) * blend, r, dt, Fighter); if (enter != null && mv.Landed != 0) Trod?.Invoke(m, new Vector3(nx, ny, nz));
+        mv.Droop = sulk; round.Flat = ground; round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); mv.Rolls = round.Rolls; mv.Update(who, round, nx, ny, nz, who.PrevYaw + Num.AngDiff(who.PrevYaw, who.Yaw) * blend, r, dt, Fighter); if (enter != null && mv.Landed != 0) Trod?.Invoke(m, new Vector3(nx, ny, nz));
         float left = Left(out var mouth); var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
-        Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root); placed = root; if (foot == null) AddChild(foot = new FootShade(m)); foot.Follow(new Vector3(nx, ny, nz), mv.Yaw, FootShade.Need > 0 ? ground.HeightAt(nx, nz, ny + 0.2f * r) : ny);
+        plain = new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left); placed = root; Stand(); if (foot == null) AddChild(foot = new FootShade(m)); foot.Follow(new Vector3(nx, ny, nz), mv.Yaw, FootShade.Need > 0 ? ground.HeightAt(nx, nz, ny + 0.2f * r) : ny);
         var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }

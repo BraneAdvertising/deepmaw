@@ -59,8 +59,9 @@ public sealed class Match : ISystem
     /* hero: one who stands there already (story, chapter 9) */ public Match(World w, Setup s, IBrawl brawl, ICover cover = null, Monster hero = null)
     {
         World = w; Setup = s; Brawl = brawl; brawl.Open = Open; Cover = cover; var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau); if (w.Town != null && ByTown) a0 = MathF.PI / 2 + w.Rng.Range(-0.12f, 0.12f) - (s.Rivals.Count > 0 ? 0.5f * MathF.Max(s.Apart, 16 * s.StartR) / I.CoastAt(MathF.PI / 2) : 0);
+        bool given = hero != null; if (!given && s.StartStage > 0 && w.Isles is { Open: true }) hero = Late(w, s);
         giants = hero == null && s.Rivals.Count > 0 && 16 * s.StartR * (s.Rivals.Count + 1) > Num.Tau * I.CoastAt(a0) ? MathF.Max(I.CoastAt(a0), 2.3f * s.StartR / MathF.Sin(MathF.PI / (s.Rivals.Count + 1))) : 0;   /* a match that begins with giants (tests, pictures): the island has no room for them, they stood in each other and were flung apart; now they stand round it in the shallows */
-        if (hero != null) a0 = MathF.Atan2(hero.Z, hero.X); Hero = hero ?? Place(s.Hero, a0, s.StartR); Hero.IsPlayer = true; Arm(Hero, s.Powers); brawl.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false); if (hero == null) Hero.Powers.Fit(s.StartR);
+        if (hero != null) a0 = MathF.Atan2(hero.Z, hero.X); Hero = hero ?? Place(s.Hero, a0, s.StartR); Hero.IsPlayer = true; Hero.Pace = s.Growth; Arm(Hero, s.Powers); brawl.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false); if (!given) Hero.Powers.Fit(s.StartR);
         float step = MathF.Max(s.Apart, 16 * s.StartR) / I.CoastAt(a0); bool ring = step > 1.6f; /* only giants, who find nothing on the island any more: at R 45 one that began in the open sea had a single meal in four minutes; so far apart the coast is not long enough: at R 300 all four stood in one place */
         for (int i = 0; i < s.Rivals.Count; i++)
         {
@@ -82,6 +83,12 @@ public sealed class Match : ISystem
         var k = Skill.Of(v.Level); var m = World.Add(new Monster(v.Species, x, z, Setup.StartR * v.Size, yaw)); m.SpeedMul = k.Speed * v.Speed; Arm(m, v.Powers); Brawl.Enter(m, k, true); Minds.Add(new Mind(this, m, k, v)); return m;
     }
     internal static void Arm(Monster m, int level) { if (level > 0) { m.Powers.SetLevel(Power.Dash, level); m.Powers.SetLevel(Power.Sweep, level); m.Powers.SetLevel(Power.Ray, level); } }
+    /// <summary>The hero of a match that begins in a later world: before the nearest island bigger than itself, or in space, as the late chapters do it (core/Story/Voyage.cs, Heavens.cs).</summary>
+    static Monster Late(World w, Setup s)
+    {
+        bool space = s.StartStage >= 4, last = s.StartStage == 5; var (x, z, yaw) = space ? Story.Heavens.Start(w, s.StartR, last) : Story.Voyage.Start(w, s.StartR); var m = w.Add(new Monster(s.Hero, x, z, s.StartR, yaw)); if (!space) return m;
+        m.Y = m.PrevY = 0; w.Isles.Skies.Step(w); if (last) foreach (var o in w.Isles.Skies.Orbs) if (o.X * o.X + o.Z * o.Z < Skies.Reach4 * Skies.Reach4) w.Food.Remove(o.Food); return m;
+    }
     readonly float giants;
     Monster Place(Species k, float angle, float r) { float d = giants > 0 ? giants : World.Island.CoastAt(angle) - 10 - r; return World.Add(new Monster(k, MathF.Cos(angle) * d, MathF.Sin(angle) * d, r, angle + MathF.PI)); }
 

@@ -19,15 +19,23 @@ public sealed class PartySetup
     public float Length, Truce = -1, StartR;
     /// <summary>PartyKind.Story: which chapter, and where it begins</summary>
     public StoryStart? Tale;
+    /// <summary>what the host chose beyond that, on the page Customize (core/Modes/Choices.cs), or null</summary>
+    public Choices? More;
+    public ModeKind Mode => Kind switch { PartyKind.Duel => ModeKind.Duel, PartyKind.Feast => ModeKind.Feast, PartyKind.Survive => ModeKind.Survival, _ => ModeKind.Free };
     public const int Bytes = 24;
     /// <summary>seats and rivals as the mode allows them</summary>
     public PartySetup Fit() { Players = Kind is PartyKind.Duel or PartyKind.Story ? 2 : Math.Clamp(Players, Kind == PartyKind.Last ? 3 : 2, NetConst.MaxPlayers); Rivals = Kind is PartyKind.Duel or PartyKind.Feast or PartyKind.Story ? 0 : Math.Clamp(Rivals, Kind == PartyKind.Survive ? 1 : 0, 3); if (!(Hour >= 0 && Hour < 24)) Hour = 16; if ((uint)Weather > (uint)Weather.Mist) Weather = Weather.Clear; if ((uint)Level > (uint)Level.Brutal) Level = Level.Normal; return this; }
-    public byte[] Write() { var b = new byte[Bytes]; BitConverter.TryWriteBytes(b.AsSpan(0), Seed); b[4] = (byte)Kind; b[5] = (byte)Weather; b[6] = (byte)Players; b[7] = (byte)Rivals; b[8] = (byte)Level; BitConverter.TryWriteBytes(b.AsSpan(9), (ushort)(Hour * 100)); BitConverter.TryWriteBytes(b.AsSpan(11), (ushort)Math.Clamp(Length, 0, 65535)); BitConverter.TryWriteBytes(b.AsSpan(13), (short)Math.Clamp(Truce, -1, 32000)); BitConverter.TryWriteBytes(b.AsSpan(15), StartR); return Kind == PartyKind.Story && Tale != null ? [.. b, .. Tale.Write()] : b; }
+    public byte[] Write() { var b = new byte[Bytes]; BitConverter.TryWriteBytes(b.AsSpan(0), Seed); b[4] = (byte)Kind; b[5] = (byte)Weather; b[6] = (byte)Players; b[7] = (byte)Rivals; b[8] = (byte)Level; BitConverter.TryWriteBytes(b.AsSpan(9), (ushort)(Hour * 100)); BitConverter.TryWriteBytes(b.AsSpan(11), (ushort)Math.Clamp(Length, 0, 65535)); BitConverter.TryWriteBytes(b.AsSpan(13), (short)Math.Clamp(Truce, -1, 32000)); BitConverter.TryWriteBytes(b.AsSpan(15), StartR); return Kind == PartyKind.Story && Tale != null ? [.. b, .. Tale.Write()] : More is { } m && m.Mode == Mode ? [.. b, .. m.Bytes()] : b; }
     public static PartySetup? Read(ReadOnlySpan<byte> b)
     {
-        if (b.Length < Bytes || b[4] > (byte)PartyKind.Story) return null; float r = BitConverter.ToSingle(b[15..]); StoryStart? tale = b[4] == (byte)PartyKind.Story ? StoryStart.Read(b[Bytes..]) : null; if (b[4] == (byte)PartyKind.Story && tale == null) return null; return new PartySetup { Tale = tale, Seed = BitConverter.ToUInt32(b), Kind = (PartyKind)b[4], Weather = (Weather)b[5], Players = b[6], Rivals = b[7], Level = (Level)b[8], Hour = BitConverter.ToUInt16(b[9..]) / 100f, Length = BitConverter.ToUInt16(b[11..]), Truce = BitConverter.ToInt16(b[13..]), StartR = r is >= 0 and < 1000 ? r : 0 }.Fit();
+        if (b.Length < Bytes || b[4] > (byte)PartyKind.Story) return null; float r = BitConverter.ToSingle(b[15..]); StoryStart? tale = b[4] == (byte)PartyKind.Story ? StoryStart.Read(b[Bytes..]) : null; if (b[4] == (byte)PartyKind.Story && tale == null) return null; var p = new PartySetup { Tale = tale, Seed = BitConverter.ToUInt32(b), Kind = (PartyKind)b[4], Weather = (Weather)b[5], Players = b[6], Rivals = b[7], Level = (Level)b[8], Hour = BitConverter.ToUInt16(b[9..]) / 100f, Length = BitConverter.ToUInt16(b[11..]), Truce = BitConverter.ToInt16(b[13..]), StartR = r is >= 0 and < 1000 ? r : 0 }.Fit(); if (tale == null && b.Length > Bytes) { p.More = new Choices(p.Mode); p.More.Read(b[Bytes..]); } return p;
     }
     public Setup Rules()
+    {
+        Setup r = Plain(); if (More is { } m && m.Mode == Mode) { r.Hero = (Species)(-1); /* nobody is taken by the host */ m.Over(new MatchSetup { Rules = r }); r.Hero = Species.Deepmaw; if (Kind == PartyKind.Last) r.Far = false; r.StartStage = 0; } return r;
+    }
+    /// <summary>without the page Customize</summary>
+    public Setup Plain()
     {
         if (Kind == PartyKind.Survive) { Setup f = Setup.Survival(Seed, Rivals); f.Appetite = Level switch { Level.Easy => 0.3f, Level.Normal => 0.55f, Level.Hard => 0.8f, _ => 1 }; if (Length > 0) f.Length = Length; if (Truce >= 0) f.Truce = Truce; if (StartR > 0) f.StartR = StartR; return f; }
         Setup s = Kind switch { PartyKind.Duel => Setup.Duel(Seed), PartyKind.Feast => Setup.Feast(Seed), _ => Setup.Free(Seed, Rivals, Level) }; if (Kind == PartyKind.Duel) s.Rivals.Clear(); else { s.Length = 720; if (Kind != PartyKind.Feast) s.Truce = 60; } if (Kind == PartyKind.Last) { s.Far = false; s.Powers = 1; foreach (RivalSetup v in s.Rivals) v.Powers = 1; }
@@ -96,7 +104,7 @@ public sealed partial class WorldSim
     private void Dress(Monster m, (float x, float z, float yaw) at, float r)
     {
         m.R = m.PrevR = r; m.PeakR = MathF.Max(r, m.Alive ? r : m.PeakR); m.Mass = Growth.MassOf(r); m.Stomach = 0; m.Form = Growth.Form(m.PeakR); m.X = m.PrevX = at.x; m.Z = m.PrevZ = at.z; m.Y = m.PrevY = MathF.Max(World.Island.HeightAt(at.x, at.z), -0.72f * r); m.Yaw = m.PrevYaw = at.yaw; m.Vx = m.Vy = m.Vz = m.KnockX = m.KnockZ = m.RootedFor = 0; m.GuardYaw = float.NaN; m.MoveK = m.TurnK = m.Health = 1; m.Air = false; m.Alive = true; _lived[m.Id] = true;
-        bool pc = _f[m.Id]?.Computer ?? false; Skill sk = _f[m.Id]?.Skill ?? Human; if (!pc) Match.Arm(m, Match!.Setup.Powers); Brawl.Enter(m, sk, pc); _f[m.Id] = Brawl[m.Id]; _c[m.Id] ??= new Count(); _f[m.Id]!.Safe = 3;
+        bool pc = _f[m.Id]?.Computer ?? false; Skill sk = _f[m.Id]?.Skill ?? Human; if (!pc) { Match.Arm(m, Match!.Setup.Powers); m.Pace = Match.Setup.Growth; } Brawl.Enter(m, sk, pc); _f[m.Id] = Brawl[m.Id]; _c[m.Id] ??= new Count(); _f[m.Id]!.Safe = 3;
     }
     private void PartyBefore() { if (Party == null || Match == null) return; _nowTick = _tick; if (Stage == PartyPhase.Countdown && _tick >= _startTick) { Stage = PartyPhase.Play; Match.Running = true; } int big = -1; for (int i = 0; i < _seat.Length && i < World.Monsters.Count; i++) if (_seat[i] >= 0 && World.Monsters[i].Alive && (big < 0 || World.Monsters[i].R > World.Monsters[big].R)) big = i; if (big < 0) for (int i = 0; i < _seat.Length && big < 0; i++) if (_seat[i] >= 0) big = i; if (big >= 0) Match.Hero = World.Monsters[big]; }
     private void PartyAfter()

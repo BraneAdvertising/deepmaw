@@ -24,7 +24,7 @@ public sealed partial class Monster
     public float R, Mass, Stomach; public readonly float StartMass; public float PeakR;
     public bool Air; public float Depth;              // metres of water above the ground it stands on
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
-    public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1;
+    public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1; /* chosen before the match, multiplies the other one, which the modes set anew in every step */ public float Pace = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
     /// <summary>The way the body faces while the feet go elsewhere: circling, stepping back, aiming (web: guardYaw). NaN: it faces where it walks.</summary>
     public float GuardYaw = float.NaN;
@@ -204,11 +204,11 @@ public sealed partial class Monster
     /// <summary>All it has eaten so far, houses and monsters as well.</summary>
     public double Devoured;
     /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
-    public void Gain(float mass, float filling = 1) { Devoured += mass; Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
+    public void Gain(float mass, float filling = 1) { Devoured += mass; Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * Pace * filling, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {
-        float dm = MathF.Min(Stomach * (1 - MathF.Exp(-3.2f * dt)), Mass * Growth.RateCap(R) * GrowthMul * dt); if (dm <= 0) return;
+        float dm = MathF.Min(Stomach * (1 - MathF.Exp(-3.2f * dt)), Mass * Growth.RateCap(R) * GrowthMul * Pace * dt); if (dm <= 0) return;
         Stomach -= dm; Mass += dm; R = Growth.RadiusOf(Mass); PeakR = MathF.Max(PeakR, R);
         int f = Growth.Form(PeakR); if (f != Form) { Form = f; w.Emit(EventKind.Grow, X, Y, Z, R, Id); }
     }
