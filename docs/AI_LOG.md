@@ -7692,3 +7692,12 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Cost**, old and new shaders in turn on the software card, street R 3: Low new 348, 341, old 340, 356 ms; High new 892, 853, old 858, 910. Nothing measurable. The puddles came after that and only change numbers.
 - **Tests:** core 850 passed; 85 shaders compile; programs.sh duel R 8: PASS twice (12 s, 8 s).
 - **Not verified:** a real card; story chapters and their light; sunrise and sunset; the eye getting used to the dark, in motion; Medium.
+
+### Part 4: Ultra beside High, repeats in the asphalt (h33/join9 e817ff4e merged)
+- **Ultra beside High** (R 2, R 20, night, beach, 1600x900, 20 pictures to settle): see-through vehicles are right on Ultra. Ultra has cleaner shadow edges, thicker grass, more lamps on cars far off; at a glance one can hardly tell the two apart.
+- **Tried for Ultra and dropped:** a sun with a width (--sunwide=0.6), so that shadows soften with the distance: dots on walls and pavements that do not settle in 24 pictures. The better filter for it would throw all drawing programs away when the level changes.
+- **Asphalt** (`city/ground.gdshader`, from Medium on for the photograph, from High on for the cracks): tar lines were up to 30 cm wide in one unbroken net; now a hand wide at most, jagged, in pieces. The photograph is mixed with itself at 2.3 times the size, so its cracks no longer come back every 4 m. docs/art/port/look_asphalt.jpg (left before; the lower pair is the same place, the camera stands differently since the merge)
+- **Cost:** High, picture full of asphalt, 65 pictures, new and old in turn: 118.9 and 115.8 s, old 118.4 and 113.4 s: about 3 % with a spread of 4. Low does not run these lines.
+- **Memory:** the speed test (`speed.tscn`, two levels, 1280x720) no longer fits this machine after the merge: killed at 15 GB, 12.9 GB before it. Which lane's part it is was not looked for.
+- **Tests:** 92 shaders compile, programs.sh duel R 8, 8 s: PASS. core not run again (no core file of this lane changed).
+- **Open:** stripes of its own shadow on the church spire at R 20 on High (not on Ultra), bias hardly helps; bricks repeat; what could make Ultra worth its name.
