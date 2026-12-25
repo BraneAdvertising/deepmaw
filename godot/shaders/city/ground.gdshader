@@ -126,5 +126,5 @@ void fragment() {
 	vec2 m = n.rg * 2.0 - 1.0; float gloss = 0.4, dry = smoothstep(-0.5, -6.0, wp.y); vec3 before = c; /* neither rain nor the shade of clouds reaches the sea floor: there the ground ended in a straight edge against the open sea's bed (sea/bed.gdshader) */ lk_wet(wp.xz, town > 0.1 ? 1.0 : 0.75 * min(1.0, low) /* ruts and hollows of the fields hold water */, dist, town > 0.1 ? min(1.0, 0.12 + 0.4 * n2(wp.xz * 0.05) + 1.3 * low) : min(0.6, low), c, n.b, gloss, m); n.rg = m * 0.5 + 0.5;   // rain (look lane)
 	{ float sn = lk_snow(wp.xz, wn.y, (town > 0.1 && (road_x || road_z) ? 0.46 : 1.0) * smoothstep(0.1, 0.8, wp.y), c, n.b, gloss); n.rg = mix(n.rg, vec2(0.5), 0.7 * sn); }
 	c = mix(c, before, dry); ALBEDO = c * (1.0 - 0.75 * cloud_shade(wp.xz) * (1.0 - dry)); NORMAL_MAP = vec3(n.rg, sqrt(max(0.0, 1.0 - dot(m, m))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = smoothstep(500.0, 30.0, dist); ROUGHNESS = clamp(n.b, 0.05, 1.0);
-	AO = sky_share(wp, vec3(0.0, 1.0, 0.0)); SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
+	AO = sky_share(wp, vec3(0.0, 1.0, 0.0)); EMISSION += street_light(ALBEDO, vec3(0.0, 1.0, 0.0), AO); SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }

@@ -1,0 +1,351 @@
+# The words by hand: recipe: other names; "word > phrase" stands for the phrase (puppy > small dog). Whatever is not here is looked up in Kin.txt.
+wooden chair: chair, dining chair, kitchen chair, seat
+armchair: easy chair, recliner, lounge chair
+sofa: couch, settee, loveseat > small sofa, divan
+stool: footstool > small stool, milking stool
+bar stool: barstool
+rocking chair: rocker
+office chair: desk chair, swivel chair
+throne: royal chair
+bench: park bench, pew
+table: dining table, kitchen table, workbench
+round table
+coffee table: side table
+cafe table: bistro table
+desk: writing desk, bureau
+bed: single bed, cot, bunk, cradle > tiny bed
+double bed: king size bed, queen size bed
+wardrobe: closet, armoire
+cupboard: cabinet, sideboard, dresser
+chest of drawers: drawers, commode, drawer
+nightstand: bedside table, night table
+bookcase: bookshelf, library
+shelf: shelves, rack
+floor lamp: lamp, standing lamp, light
+table lamp: desk lamp, bedside lamp
+mirror: looking glass
+rug: carpet, mat, magic carpet
+grandfather clock: longcase clock, pendulum clock
+bottle: water bottle, soda bottle, flask
+wine bottle: wine, champagne, bottle of wine
+milk bottle: milk, bottle of milk
+jar: jam, jam jar, honey > golden jar, marmalade > orange jar, jelly
+vase: urn, amphora
+flower pot: plant pot, clay pot, flowerpot
+cup: mug, coffee, cup of coffee, coffee cup, cocoa
+teacup: tea, cup of tea, tea cup
+teapot: tea pot, magic lamp > golden teapot
+kettle: tea kettle
+jug: pitcher, carafe, ewer
+wine glass: goblet, glass of wine, glass, chalice > golden wine glass, drinking glass
+bowl: dish, basin, soup bowl
+plate: dinner plate, saucer > small plate, platter > big plate
+pot: cooking pot, saucepan, stew pot, casserole
+frying pan: pan, skillet, wok
+bucket: pail
+barrel: cask, keg, tun > huge barrel
+basket: picnic basket, wicker basket, hamper
+crate: wooden box, wooden crate
+treasure chest: chest, treasure, pirate chest, pirate treasure
+box: cardboard box, carton, package, parcel
+present: gift, gift box, birthday present, christmas present
+suitcase: luggage, bag, briefcase > small suitcase, trunk > big suitcase, backpack
+bathtub: bath, tub
+cauldron: witch's cauldron, witch cauldron, potion
+candle: candlestick, taper
+lantern: oil lamp, street lantern
+car: automobile, saloon, sedan, auto, vehicle, hatchback, station wagon, estate car, limousine > long car, limo > long car
+taxi: cab, taxicab
+sports car: racing car, race car, supercar, racer
+jeep: off-roader, suv, land rover, safari car
+van: minivan, minibus, delivery van, camper, camper van
+ambulance
+police car: cop car, patrol car, police cruiser
+pickup: pickup truck, pick-up, ute
+bus: city bus, coach
+school bus
+truck: lorry, semi, semitrailer, box truck, freight truck
+fire engine: fire truck, firetruck
+tractor: farm tractor
+digger: excavator, backhoe, bulldozer
+crane: tower crane, building crane
+motorcycle: motorbike, moped > small motorcycle, chopper bike
+bicycle: bike, push bike, tricycle, cycle
+scooter: kick scooter, push scooter
+skateboard: skate board, longboard > long skateboard
+cart: wagon, carriage, horse cart, hay cart, chariot
+wheelbarrow: barrow
+hand cart: handcart
+steam engine: locomotive, steam locomotive
+train: steam train, railway, railroad, subway, tram
+plane: airplane, aeroplane, propeller plane, aircraft
+airliner: jet, jumbo jet, passenger plane, jumbo
+helicopter: chopper, copter
+rocket: rocket ship, spaceship, spacecraft, space ship, space rocket, space shuttle
+balloon: hot air balloon, hot-air balloon, airship, blimp
+balloons: party balloons, birthday balloons, party balloon
+flying saucer: ufo, saucer ship, alien ship
+boat: rowboat, rowing boat, dinghy > small boat, skiff, gondola > long black boat, lifeboat > orange boat
+canoe: kayak
+raft: wooden raft, float
+sailboat: sailing boat, yacht, catamaran
+motorboat: speedboat, speed boat, motor boat, powerboat
+ship: cargo ship, freighter, container ship, tanker, ferry, cruise ship > white ship, ocean liner, steamship
+sailing ship: pirate ship > black sailing ship, tall ship, galleon, frigate, schooner, viking ship, longship, caravel
+submarine: u-boat, sub
+house: home, villa, mansion > huge house, manor > huge house, family house, farmhouse, bungalow > flat house, dollhouse > tiny house, doll house > tiny house, school, hotel > huge house, hospital
+cottage: country cottage, thatched cottage
+hut: log cabin, cabin, shed, shack, lodge, chalet
+barn: stable, farm, cowshed, garage
+church: chapel > small church, cathedral > huge church, abbey, monastery
+tower: watchtower, keep, turret, wizard's tower, wizard tower, silo
+castle: fortress, fort, citadel, palace
+lighthouse: light house, beacon
+skyscraper: high-rise, office tower, apartment block, office building, tower block
+tent: camping tent, marquee > huge white tent, tipi, teepee, wigwam, yurt
+igloo: snow house, ice house
+windmill: mill
+wind turbine: wind wheel
+pyramid: step pyramid
+well: wishing well, water well
+temple: greek temple, shrine > small temple, parthenon, museum, bank, courthouse
+dog house: doghouse, kennel
+dog: hound, puppy > small dog, pup > small dog, doggy, labrador, retriever, golden retriever, beagle, poodle > white dog, terrier, dachshund > long flat dog
+cat: kitty, kitten > small cat, tomcat, pussycat, tabby
+horse: pony > small horse, foal > small horse, stallion, mare, steed
+zebra
+donkey: mule, ass, burro
+cow: cattle, calf > small cow, dairy cow
+bull: ox, buffalo, bison, yak
+pig: hog, piglet > small pig, piggy, swine, sow, boar > brown pig, wild boar > brown pig, piggy bank > small pink china pig
+sheep: lamb > small sheep, ram, ewe
+goat: billy goat, kid goat > small goat, ibex
+elephant: mammoth > huge brown elephant
+rhino: rhinoceros
+hippo: hippopotamus
+giraffe
+camel: dromedary, llama > small camel, alpaca > small white camel
+lion: lioness
+tiger: big cat, leopard, cheetah, jaguar, panther > black tiger
+bear: brown bear, grizzly, grizzly bear, bear cub > small bear
+polar bear: ice bear, white bear
+panda: panda bear, giant panda
+wolf: husky, coyote, jackal
+fox: red fox, vixen, arctic fox > white fox
+deer: stag, reindeer, elk > big deer, moose > huge deer, antelope, gazelle, doe, fawn > small deer, buck
+rabbit: bunny, hare, easter bunny
+mouse: rat > big mouse, hamster, gerbil
+squirrel: chipmunk > small squirrel
+monkey: ape, chimpanzee, chimp, gorilla > huge black monkey, baboon, orangutan > big orange monkey
+hedgehog: porcupine > big hedgehog
+crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile
+turtle: tortoise, sea turtle, terrapin
+frog: toad > brown frog, tree frog
+coiled snake: snake, serpent, cobra, python > big snake, viper, rattlesnake
+snail: slug
+spider: tarantula > big spider, black widow
+duck: mallard, drake, goose > white duck
+duckling: rubber duck > yellow plastic duckling, chick > small yellow duckling, baby duck, ducky
+chicken: hen
+rooster: cock, cockerel
+penguin: emperor penguin
+owl: barn owl
+eagle: hawk, falcon, vulture, bald eagle
+parrot: macaw, cockatoo > white parrot, parakeet > small green parrot, budgie > small green parrot
+songbird: bird, robin, sparrow, finch, bluebird > blue songbird, canary > yellow songbird, tit, swallow, nightingale
+crow: raven, blackbird, jackdaw, magpie
+pigeon: dove > white pigeon, seagull > white pigeon, gull > white pigeon
+swan: cygnet
+flamingo: heron > grey flamingo, stork > white flamingo
+ostrich: emu
+turkey: peacock
+butterfly: moth > brown butterfly
+bee: wasp, bumblebee, honeybee, hornet, fly > small black bee
+ladybird: ladybug, beetle, bug, insect
+fish: trout, salmon, cod, herring, tuna, carp, bass, sardine > small fish
+goldfish: gold fish
+clownfish: clown fish, tropical fish, nemo
+shark: great white shark
+whale: blue whale, sperm whale, orca, killer whale
+dolphin: porpoise
+octopus: squid, kraken > gigantic octopus
+crab: king crab, hermit crab
+lobster: crayfish, shrimp > tiny lobster, prawn > tiny lobster
+starfish: sea star
+jellyfish: jelly fish, medusa
+seal: sea lion, walrus
+shell: seashell, clam, oyster, mussel, scallop
+apple
+pear: avocado > green pear
+orange: tangerine, mandarin, clementine, grapefruit, peach, apricot
+lemon: lime > green lemon, mango
+banana: bananas, plantain
+strawberry: raspberry, berry
+cherry: cherries
+grapes: grape, bunch of grapes, raisin
+watermelon: melon, water melon
+pineapple: ananas
+tomato: red pepper
+carrot: parsnip > white carrot, radish
+pumpkin: squash, gourd, jack-o'-lantern > glowing pumpkin, halloween pumpkin
+mushroom: toadstool, fly agaric, champignon > white mushroom
+corn: maize, corn on the cob, sweetcorn
+bread: loaf, loaf of bread, toast
+baguette: french bread, bread stick
+croissant: pastry
+cheese: piece of cheese, swiss cheese, cheddar
+egg: easter egg > pink egg, chicken egg, dinosaur egg > huge egg
+fried egg: omelette, sunny side up
+burger: hamburger, cheeseburger
+hot dog: hotdog, sausage, frankfurter
+pizza: pizza pie
+cake: birthday cake, wedding cake > big white cake, pie, tart, cupcake > small cake, muffin > small cake
+doughnut: donut, bagel
+ice cream: ice cream cone, ice-cream, icecream, gelato
+lollipop: lolly, candy, sweet, sweets
+chocolate: chocolate bar, bar of chocolate
+biscuit: cookie, cracker
+sandwich: club sandwich, toastie
+sushi: sashimi
+chicken leg: drumstick, chicken drumstick, roast chicken, ham
+hammer: mallet, claw hammer, sledgehammer > big hammer
+screwdriver: screw driver
+spanner: wrench
+saw: hand saw, handsaw
+spade: shovel, trowel > small spade
+rake: garden rake, hoe, pitchfork
+broom: broomstick, witch's broom, besom, mop
+paint brush: paintbrush, brush
+pickaxe: pick, axe, ax, hatchet
+ladder: step ladder, stepladder, steps
+scissors: shears, pair of scissors
+fork: dinner fork
+spoon: teaspoon > small spoon, ladle, tablespoon > big spoon
+key: door key, old key
+umbrella: brolly, parasol umbrella
+anchor: ship's anchor
+magnifying glass: magnifier, loupe
+pencil: pen, crayon, coloured pencil
+hand bell: handbell, school bell
+compass: navigator
+dice: die, cube
+guitar: acoustic guitar, ukulele > small guitar, banjo, lute
+violin: fiddle, viola, cello > huge violin, double bass > huge violin
+drum: snare drum, drums, bongo, tambourine
+piano: grand piano, keyboard, organ
+trumpet: horn, bugle, trombone, saxophone, tuba
+flute: recorder, clarinet, pipe
+xylophone: glockenspiel, marimba
+harp: lyre > small harp
+robot: android, droid, tin robot, machine
+television: tv, flat screen, telly, tv set, screen, monitor
+old television: retro tv, old tv
+computer: laptop, notebook, pc
+phone: telephone, rotary phone, dial phone
+smartphone: mobile phone, cell phone, mobile, cellphone, tablet > big smartphone, iphone
+camera: photo camera, film camera
+alarm clock: alarm
+clock: wall clock
+watch: wristwatch, wrist watch
+washing machine: washer, dryer, dishwasher
+fridge: refrigerator, freezer, icebox
+cooker: stove, oven, kitchen stove
+microwave: microwave oven
+toaster: bread toaster
+radio: transistor radio, wireless, stereo, speaker
+fan: ventilator, desk fan
+vacuum cleaner: hoover, vacuum
+sewing machine
+telescope: spyglass
+globe: earth, world, planet, planet earth, world globe
+lawn mower: lawnmower, mower
+ball: football, soccer ball, basketball > orange ball
+beach ball: beachball, toy ball
+teddy bear: teddy, stuffed bear, soft toy, doll, toy
+snowman: snow man
+statue: sculpture, monument
+scarecrow: straw man
+heart: love
+star: gold star, christmas star
+moon: crescent moon, crescent, half moon
+sun: sunshine
+cloud: rain cloud > dark grey cloud, clouds
+rock: stone, boulder > big rock, pebble > tiny rock, meteorite, asteroid
+crown: king's crown, tiara
+ring: diamond ring, wedding ring, engagement ring
+jewel: diamond, gem, gemstone, ruby > red jewel, emerald > green jewel, sapphire > blue jewel, crystal
+coin: gold coin, money, penny > copper coin
+gold bar: gold bars, gold, ingot, bullion
+trophy: cup winner, prize, award
+book: novel, dictionary, bible, spell book, diary, magazine
+hat: cap, fedora, cowboy hat > brown hat
+top hat: magician's hat, cylinder hat
+shoe: shoes, sneaker, trainer, running shoe, slipper
+boot: boots, wellington, rubber boot, welly
+glasses: spectacles, eyeglasses, sunglasses > black glasses, goggles
+flag: banner, flagpole
+kite: paper kite
+flower: daisy > white flower, tulip, rose, sunflower > big yellow flower, poppy, lily > white flower, blossom, dandelion > yellow flower
+flowers in a pot: potted plant, houseplant, pot plant, geranium, plant, flowers
+cactus: cacti
+fir: fir tree, pine tree, pine, spruce, conifer, evergreen, christmas tree without lights
+christmas tree: xmas tree, decorated tree
+palm tree: palm, coconut tree, coconut palm
+bush: shrub, hedge
+tree: oak, oak tree, apple tree, beech, maple, chestnut, elm, linden
+birch: birch tree
+skull: skeleton, death's head
+bone: dog bone, dinosaur bone, fossil
+person: man, woman, boy > small person, girl > small person, child > small person, human, people, king, queen, wizard, witch, pirate, soldier, farmer, doctor, teacher, baby > tiny person, giant > gigantic person, dwarf > small person
+ghost: spirit, phantom, spook
+dragon: wyvern, dinosaur, monster, tyrannosaurus, t-rex, baby dragon > small dragon
+unicorn: pegasus
+parasol: sun shade, sunshade, beach umbrella
+bin: trash can, garbage can, dustbin, rubbish bin, litter bin, waste basket
+dumpster: skip, waste container
+hydrant: fire hydrant
+letterbox: mailbox, postbox, letter box, mail box, post box
+street lamp: street light, lamp post, lamppost, streetlight
+traffic sign: road sign, stop sign, sign
+traffic light: traffic lights, stoplight
+sandwich board: chalk board, blackboard
+bus stop: bus shelter
+bollard: post
+barrier: road block, fence
+cone: traffic cone, pylon
+planter: flower box, flower tub
+stall: market stall, market stand
+kiosk: newsstand, news stand
+food cart: ice cream cart, hot dog stand, hot dog cart
+vending machine: drinks machine, soda machine
+parking meter
+phone box: phone booth, telephone box, telephone booth
+trolley: shopping cart, shopping trolley
+# what helps against something large in a street
+anvil: smith's anvil
+safe: strongbox, vault, bank safe
+banana skin: banana peel, peel
+soap: bar of soap, soap bar
+oil puddle: puddle of oil, oil slick, oil, oil spill, slick
+water puddle: puddle, puddle of water
+honey puddle: puddle of honey, spilled honey
+glue puddle: puddle of glue, spilled glue
+block of ice: ice block, ice cube > tiny block of ice, iceberg > gigantic block of ice
+pot of glue: glue, glue pot, paste, superglue
+net: fishing net, trap net, cargo net
+camp fire: campfire, fire, bonfire > huge camp fire, fireplace fire, flame, flames, blaze > big camp fire
+torch: burning torch, flaming torch
+battery: car battery, accumulator
+generator: power generator, dynamo, motor generator
+siren: alarm, air raid siren, alarm horn
+loudspeaker: speaker, amplifier, boom box, subwoofer, sound system > big loudspeaker
+brick wall: wall, stone wall > stone brick wall, rampart > big brick wall
+log: tree trunk, trunk of a tree, timber, wooden log
+mattress: air mattress
+pillow: head pillow
+trampoline: bouncer
+rope: coil of rope, cord, lasso, string > thin rope
+disco ball: mirror ball, glitter ball
+steak: meat, piece of meat, raw meat, beef steak, beef, pork chop
+church bell: bell, big bell, bell tower bell
+fish stall: fish market stall, fish market, fishmonger, fish stand

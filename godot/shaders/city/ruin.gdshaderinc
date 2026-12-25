@@ -17,6 +17,20 @@ instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, hei
 instance uniform vec4 pile = vec4(0.0); // a falling mass meets the ground: height of the ground, how thick the heap is (0: it does not fall), the middle of the heap x, z
 varying float crushed;
 #endif
+#if defined(WINDOW) || defined(FALLS)
+#include "res://shaders/look/grain.gdshaderinc"
+uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window in metres (game/City/HouseView.cs)
+#ifdef FALLS
+uniform float window = 0.0;   // one for all that falls
+#else
+instance uniform float window = 0.0;   // 0: shut, 1: open
+#endif
+// A tube from the eye to the hero is cut out of everything the house has: front, floors, rooms. It ends just before the hero, so that what is behind it stays.
+bool in_window(vec3 v, vec3 to, vec2 pixel) {
+	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d), there = max(smoothstep(0.86, 1.1, length(v - d * t) / window_wide), smoothstep(far - 0.55 * window_wide, far - 0.15 * window_wide, t));
+	there = 1.0 - window * (1.0 - there); return there < 1.0 && there <= grain(pixel);
+}
+#endif
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
 #include "res://shaders/city/front_head.gdshaderinc"
 #include "res://shaders/look/glass.gdshaderinc"
@@ -64,17 +78,20 @@ void fragment() {
 	/* soot, and edges that still glow */
 	float so = clamp(what.y * 1.5 - 0.1 + (grit - 0.5) * 0.5 * step(0.02, what.y), 0.0, 1.0); so = so * so * (3.0 - 2.0 * so); col = mix(col, vec3(0.018, 0.016, 0.015), so * 0.92); nr.b = mix(nr.b, 0.95, so); spec = mix(spec, 0.2, so); lit *= 1.0 - so;
 	float heat = what.z > 0.0 ? exp(-(match_time - what.z) / 1.8) * smoothstep(0.3, 0.75, grit + (k == 5 || k == 6 ? 0.35 : 0.0)) : 0.0; EMISSION = vec3(3.2, 0.62, 0.06) * pow(heat, 1.6) * 3.0 + vec3(3.0, 2.2, 0.9) * pow(heat, 6.0) * 3.0;
-	{ vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float pane = (k == 0 ? 1.0 : 0.0) * smoothstep(0.55, 0.88, spec) * smoothstep(420.0, 260.0, dist); if (pane > 0.02 && abs(wn.y) < 0.4) { lk_glass(at, normalize(at - CAMERA_POSITION_WORLD), wn, pane, look_wet.z, dist * 0.0012, col, spec, lit); nr.b = min(nr.b, mix(1.0, 0.20, pane)); } }   // panes mirror the other side of the street (look lane)
+	{ vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float pane = (k == 0 ? 1.0 : 0.0) * smoothstep(0.55, 0.88, spec) * smoothstep(420.0, 260.0, dist); if (pane > 0.02 && abs(wn.y) < 0.4) { lk_glass(at, normalize(at - CAMERA_POSITION_WORLD), wn, pane, look_wet.z, dist * 0.0012, col, spec, metal, lit); nr.b = min(nr.b, mix(1.0, 0.20, pane)); } }   // panes mirror the other side of the street (look lane)
 	float out_s = k < 2 || k >= 8 ? look_wet.y : look_wet.y * 0.3; col *= mix(1.0, 0.72, out_s); nr.b = mix(nr.b, min(nr.b, 0.45), out_s); EMISSION += lit * look_wet.z * LIT;
 	if (k < 2 || k >= 8) metal *= 1.0 - lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8 * (1.0 - so), col, nr.b, spec);
 #ifdef FALLS
 	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, vec3(0.30, 0.268, 0.228) * (0.45 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
 #endif
-	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; { vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn); EMISSION += street_light(ALBEDO, wn, AO); }
 #ifdef MASK
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
 #ifdef FALLS
-	if (!IN_SHADOW_PASS && before_falling(VERTEX, FRAGCOORD.xy)) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+	if (!IN_SHADOW_PASS && (before_falling(VERTEX, FRAGCOORD.xy) || in_window(VERTEX, (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, FRAGCOORD.xy))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+#endif
+#ifdef WINDOW
+	if (!IN_SHADOW_PASS && in_window(VERTEX, (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, FRAGCOORD.xy)) discard;   /* last of all, as above */
 #endif
 }

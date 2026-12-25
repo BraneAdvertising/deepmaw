@@ -8,7 +8,7 @@ public sealed class HudState
     public string Species = "deepmaw", Name = "DEEPMAW", Form = "";
     public float HeightM, EatsUpToM, Health = 1, Growth;      // Growth: 0..1 to the next step
     public string Mode = "", Clock = "", Progress = ""; public float World;   // Progress: the words under the bar, World: 0..1
-    public readonly Power[] Powers = { new("atomic", "Atomic", "Creatures"), new("dash", "Dash", "Vehicles"), new("stomp", "Stomp", "Buildings"), new("sweep", "Sweep", "Army"), new("ray", "Ray", "Electric") };
+    public readonly Power[] Powers = { new("atomic", "Atomic", "Eat people"), new("dash", "Dash", "Eat cars"), new("stomp", "Stomp", "Eat buildings"), new("sweep", "Sweep", "Eat soldiers"), new("ray", "Ray", "Eat lamps") };
     public readonly List<Rival> Rivals = new();
     public readonly List<Goal> Goals = new(); public string GoalsTitle = "";
     public readonly List<MapDot> Dots = new(); public Godot.Texture2D Map; public float Yaw;

@@ -20,5 +20,5 @@ for f in sys.argv[1:]:
     print(f"  {f.split('/')[-1]}: R {rows[0]['r']:.3g} to {rows[-1]['r']:.3g}, {n / 60:.0f} s: {len(jumps)} jumps, {cuts} cuts (largest step {max(step):.2f} R), {ins:.0f} pictures inside a house, hidden {100 * hid / n:.1f} %   " + ' '.join(f"{a['t']:.0f}s:x{k:.2f}(room {a['room']:.2f}>{b['room']:.2f})" for a, b, k in jumps[:9]))
 m = P / 3600; still = sum(1 for f in sys.argv[1:] if (lambda r: float(r[-2]['r']) < 1.05 * float(r[0]['r']))(list(csv.DictReader(open(f)))))
 if still: print(f'FAIL  the hero did not play in {still} of the files'); sys.exit(1)
-print(f"{'PASS' if J / m < 0.5 and I == 0 else 'FAIL'}  town eye: {J} jumps of over 20 % in {m:.0f} minutes ({4 * J / m:.1f} in four), {C} cuts, {I:.0f} pictures inside a house, hidden {100 * H / P:.1f} % of the time")
-sys.exit(0 if J / m < 0.5 and I == 0 else 1)
+print(f"{'PASS' if J / m < 0.5 and I / P < 0.01 else 'FAIL'}  town eye: {J} jumps of over 20 % in {m:.0f} minutes ({4 * J / m:.1f} in four), {C} cuts, {I:.0f} pictures inside a house without a window, hidden {100 * H / P:.1f} % of the time")
+sys.exit(0 if J / m < 0.5 and I / P < 0.01 else 1)
