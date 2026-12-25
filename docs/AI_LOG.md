@@ -8042,6 +8042,8 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Picture:** docs/art/port/make5_meaning.jpg. Phrases chosen and seen by me; not judged blind. Weak to my eye: "scared bus", plasters on small things, the fangs of the teddy bear stand a little before its mouth.
 - **For others:** peacock has 12,056 triangles, over the 12,000 of the test (sea lane). The wings of the lion are the sea lane's too.
 - **Tests:** godot/test/make: 1 failed, the triangles of the peacock (sea lane, came with join9), all else passed; new: every line of Meanings.txt on six kinds, degrees, bones. A thing with a meaning takes 7 ms on average, 81 at most (abandoned house); adjectives up to 218 ms. The game builds. Core and modes were still running when this was written: see the next line in this file.
+
+
 ## 2026-12-25: core lane (h33/pc), proof by the play lane's films, trees and lamp posts before the lens
 **Asked by the lead:** never longer than 0.3 s behind a house, proof by the films R 4 seed 6 (from t 16.5 s) and R 1 seed 5 (from t 52 s), camtown numbers, street trees thin out whole.
 **camtown.sh** (5 seeds, R 4 / R 8, 5 minutes each): tilts 10 / 9 (79 / 100 before), fastest 46 / 46 degrees a second (235 / 250), jumps 0 / 0 (45 / 41), hidden 1.3 / 1.7 % (8.2 / 9.1), longest 0.1 s, never longer than 0.5 s. "Hidden" does not count a house whose window is more than half open, the old numbers count every house; "inside" (2499 / 2667 pictures) is normal now. Measured with the house windows, before the changes below, which touch only shaders.
@@ -8049,6 +8051,26 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 **The black wedge** at R 0.6: the film (04113e22) was made before the nature lane's new trees; there the dark core of the crown was probably pulled down to the foot of the tree (read in the code, not filmed again). On today's state I found with the same start, pilot 1: a **lamp post** as a black column (it had no see-through way at all), a trunk drawn as a sieve, leaves at the lens. Now posts (`look/lamppost.gdshader`, a program of its own), trunks and cores give way point by point, leaves right before the lens shrink away: `docs/art/port/lamp_in_lens.jpg` (above before, below after). New film `street06` in round.txt; it does not happen to show the fault.
 **Checks:** programs.sh at Medium, 15 s each, R 0.6 and R 6 among falling houses: PASS twice (0 of 45 pictures waited). At High the same run was stopped by the memory of this machine (13 GB with or without windows). One of eight headless games ended with a segmentation fault; its log says the script was over, so it fell while closing; not looked into.
 **Not verified:** real card, motion by eye, High for the post and the new tree text, far islands, online.
+## 2026-12-25 (22:42 UTC) Port, sound lane (branch h33/audio): any thing sounds by its stuff and size; animals made from words have voices
+- **Goal (lead):** listen to fx.Noised; glass, wood, metal, stone, soft, water, paper, each small, middle, big; breaking, falling, being hit, rolling; "made" as a rising sound of 0.4 s; then a call for each family of animals. CC0 only; silent rather than wrong.
+- **Changed:** tools/port/sound/stuff.py, packs stuffs (285 sounds, 3.5 MB) and calls (45, 0.7 MB); core/Sound/Stuffed.cs (stuff to sound, level, pitch; which animal has a voice); game/Audio/SoundStuff.cs (OfStuff, Rolls, Moves, Call, Hear); plastic added as an eighth kind; test scene SoundStuffs.cs (--scene=stuff), tools/port/sound/stuffs.py (table). 33 cuts from 23 new CC0 clips (tools/snd_src/build.py --new), each one checked against the authors' own list on Zenodo: 131 clips, 0 not CC0.
+- **In files of other lanes:** game/Fx/FxParts.cs: Noise.Made is sent when the building begins (it was sent when it was over: a sound that rises could not have ended with it) and names the heaviest stuff; one line each in Main, StoryGame, SurvivalGame, OnlineGame (sound.Hear); Make/MakeRoom.cs has sound now.
+- **Measured** four metres before a person (docs/SOUND.md): 37 of 39 follow the size in length, pitch and loudness. fx.Build and fx.Break of chair, bottle, barrel, vase: every noise heard. Maker mode played by the robot 100 s: -24.0 LUFS, peak -3.9 dBFS, at most 22 sounds at once, no errors.
+- **Animals:** 21 families; 16 of the 37 on the cards; silent: bear, camel, crab, crocodile, deer, dolphin, donkey, eagle, elephant, fox, giraffe, octopus, panda, penguin, polar bear, rabbit, shark, snake, spider, whale, zebra. The wolf is a shepherd dog, tiger and leopard are lions, the monkey a troop of howlers.
+- **Tests:** test/sound 16 PASS (3 new). Core 915 passed, 1 FAILED: "footing: DEEPMAW R 1 stops without dragging a foot", 0.077 R. The same with the same number in 19e849eb (h33/join9 before this merge) without this work. There "credits" failed too (Armchair 01, Boombox, Wooden Bucket 01 were not on the page): mended here by running credits.py. test/make and the others not run.
+- **Not verified:** nothing heard by an ear; the animals were judged by descriptions and spectrograms only; fx.Break and fx.Build in a match (nobody calls them there); online with things.
+- **Samples:** docs/art/port/sound_38 (four things build themselves and break), 39 (21 animals), 40 (eight stuffs break and fall).
+- **Commits:** 99020411 and the one with this entry.
+## 2026-12-25 (22:12 to 22:50 UTC) Port, movement lane (branch h33/anim): shorter steps at a walk below R 8
+- **Decided (lead, 22:11):** shorter steps for the small ones on two legs, nothing changed from R 8 up, with a check for that.
+- **Steps a second at a walk, before / now, speed the same:** DEEPMAW R 0.4 3.2 / 4.4, R 1 2.5 / 3.1, R 4 1.1 / 1.4; FERROX R 0.4 3.2 / 4.6, R 1 2.5 / 3.4, R 4 1.1 / 1.5. The run (R 0.3 too), GORMAUL and SKRITCH are untouched.
+- **No foot down, real program:** FERROX R 4 34 / 0 %; DEEPMAW R 0.4 now 4 % (its film was made just before the last change, which concerns FERROX alone). Core, flat: DEEPMAW 0 % at R 0.4 and 1, 4 to 5 % at R 4. The RUN still flies: FERROX R 4 32 %, 12 % of the pictures with every sole over 0.05 R; DEEPMAW R 0.4 41 %.
+- **With it:** the feet are lifted higher again in the walk (they had been held low to hide the flight); a hatchling FERROX stands a little shorter, or the leg behind was pulled along.
+- **Checks:** new, in BodyChecks.cs: at R 8, 12, 20, 50, 100, 300, 1000 DEEPMAW and FERROX step exactly as often as GORMAUL, whose clock nobody touched. **Limits changed:** steps a second and time in the air at R 0.4, 1.5 and 4 (air now 0.04 / 0.06 / 0.08, was 0.4 / 0.22 / 0.18); jerk of a turn at R 0.4 10.5 instead of 10; WebChecks.cs, steps of a hatchling at most 1.4 times the web's instead of 1.3 (4.8 and 3.8 a second, web 3.6 and 2.8).
+- **Picture:** docs/art/port/anim45_shorter_steps.jpg.
+- **Files:** core/Monster/Monster.cs (StrideLength), core/Body/Mover.cs, Style.cs, test/BodyChecks.cs, WebChecks.cs, test/same/sums.txt.
+- **Tests, before the newest h33/join9 was merged:** core 934 passed, 2 FAILED, the hatchling's step limits above, changed after it; fight all passed; city all good; same: three sums changed as expected (the clock of the steps is a rule). **After the merge:** web, body, foot, join, Swallow passed, sums stored anew. In the merge two .uid files were in conflict, theirs taken.
+- **Not verified:** net_test, a real card, the sound of the quicker steps.
 
 - Core on the entry above: 929 passed, 0 failed (begun before the last changes to faces). Modes: still running, see below.
 
@@ -8058,6 +8080,16 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Limits** (4,000 triangles in the middle, 1,200 far away, `Thing.Draw`): what the reducer cannot make lighter because it is many small parts goes by size, smallest first. All 361 things that `MakeTest each` prints are inside 12,000 / 4,000 / 1,200. **Not checked:** the 300 KB, the workshop's own run, and how things with adjectives stand to the limits.
 - **Picture:** docs/art/port/make6_mended.jpg (before the mud on the cow was made smaller), seen by me only.
 - **Tests:** godot/test/make all passed before the last change (size of the mud on animals); slowest thing 46.3 ms, adjectives up to 217, meanings 8 on average. The game builds. Core not run on this state.
+
+## 2026-12-25 (22:50 UTC) Port, lead: long tests green, words of meaning, port/next = 098283f3
+- **Long tests on 4b3c4cfb:** fight 103, story 79, modes 86, scale 27, net_test 782, perf 18: 0 failed.
+- **Gate green on 094137d9 and on 098283f3:** core 929, city 50, sound 16, same 24, loose; godot/test/make all passed on 098283f3.
+- **Joined:** build 64c8dabc, story (narrower adjectives, 329 words of meaning on eleven dials, degrees), pc c0bd2a9b (dust, lamp posts, trunks and leaves give way before the hero), then audio 3c1dae9b, anim (shorter steps at a walk below R 8), story's mended pictures. The gate on the last three follows.
+- **By hand:** godot/core/Make/Thing.cs (the line of Part from the story lane, the budget of the sea lane and Filling of the build lane kept), Words.cs from the story lane with "found != name".
+- **Seen myself:** "super dangerous lion" and seven more phrases on 098283f3, all to be read at a glance; rockets on the dangerous taxi and second eyes on the lion sent back.
+- **Correction by the build lane:** the judges' lot 3 (materials 6 of 26, quality 5.6, animals 4.5) was drawn with the street's surface, not with the one the game uses for typed things; those numbers do not hold for materials and quality. Lot 4 decides.
+- **Known, not mended:** modes "a good player is not stuck in any single run" 1.88 at R 1024, reported by the story lane on e48dc9f4; passed here on 4b3c4cfb.
+
 - Modes on d188d0e1: passed, 0 failed (h33/join9 had mended the run that was too slow).
 
 ## 2026-12-25 (23:20 UTC) Port, story lane: four degrees of danger, an animal's own face, no missiles
@@ -8065,7 +8097,7 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - h33/join9 098283f3 merged. **Picture:** docs/art/port/make7_degrees.jpg, seen by me only. Weak: the slightly dangerous pizza only looks badly baked; the mouth on the pizza is ragged.
 - **Tests:** godot/test/make all passed (slowest thing 41.4 ms, meanings 5 on average, 44 at most); the game builds. Core and modes not run on this state.
 
-## 2026-12-26 (00:00 UTC) Port, story lane: 56 things as cards, without a line of code each
+## 2026-12-25 (23:19 UTC) Port, story lane: 56 things as cards, without a line of code each
 - **Asked (lead):** cards, not functions. New: `godot/core/Make/Cards/things.txt` (56 cards: swing, slide, bunk bed, aquarium, drum kit, popcorn, pretzel, taco, fountain, gate, wheelchair, typewriter, garden gnome, ferris wheel, carousel, tree house ...; the grammar stands at its head) and one builder for them, "assembled" (`Wide/Assembled.cs`): nine shapes, mirror, ring, row, colours by chance, start from another recipe.
 - **Who holds what** nobody writes down: a part hangs on the nearest one above it in the card; `on` names another. The workshop's tool found some 20 parts in the air this way (wheels, cabins, a net); mended. Bars lie along their own axis now; before, a slanted bar had a box and a joint many times too big.
 - A slip in a card (unknown shape, word or holder) is a fault of the test "cards read without a fault"; before, the part was left out silently.
