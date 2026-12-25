@@ -16,7 +16,7 @@ public sealed partial class Crowd
     /// <summary>Boats: place, way, speed, 1 a sailing boat, 0 a motor boat; and their numbers in Food.</summary>
     public float[] Bx = Array.Empty<float>(), Bz = Array.Empty<float>(), Byaw = Array.Empty<float>(), Bv = Array.Empty<float>(); public byte[] Sails = Array.Empty<byte>(); public int[] BoatFood = Array.Empty<int>(); bool[] away = Array.Empty<bool>(); float[] anchor = Array.Empty<float>();
     /// <summary>Sun and no storm: otherwise nobody lies on the beach.</summary>
-    static bool Fine(World w) => w.Setup is null || w.Setup.Hour is > 8 and < 19.5f && w.Setup.Weather is not (Weather.Storm or Weather.Rain);
+    static bool Fine(World w) => w.Setup is null || w.Setup.Hour is > 8 and < 19.5f && w.Setup.Weather is not (Weather.Storm or Weather.Rain or Weather.Snow);
 
     void OpenBeach(World w, int from, int guests, int dockers)
     {

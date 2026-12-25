@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 // A house that is torn open, or a piece that falls out of one (core/City/Ruin.cs makes the mesh). CUSTOM0 = what the face is (Face), soot 0..1, when the ray burnt the room next to it (s, 0 never), paint 0..1.
 // Its front is the same text as that of whole houses (front.gdshaderinc), so nothing jumps at the first bite. Positions are metres from the middle of the house's foot.
@@ -52,5 +53,6 @@ void fragment() {
 	float heat = what.z > 0.0 ? exp(-(match_time - what.z) / 1.8) * smoothstep(0.3, 0.75, grit + (k == 5 || k == 6 ? 0.35 : 0.0)) : 0.0; EMISSION = vec3(3.2, 0.62, 0.06) * pow(heat, 1.6) * 3.0 + vec3(3.0, 2.2, 0.9) * pow(heat, 6.0) * 3.0;
 	{ vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float pane = (k == 0 ? 1.0 : 0.0) * smoothstep(0.55, 0.88, spec) * smoothstep(420.0, 260.0, dist); if (pane > 0.02 && abs(wn.y) < 0.4) { lk_glass(at, normalize(at - CAMERA_POSITION_WORLD), wn, pane, look_wet.z, dist * 0.0012, col, spec, lit); nr.b = min(nr.b, mix(1.0, 0.20, pane)); } }   // panes mirror the other side of the street (look lane)
 	float out_s = k < 2 || k >= 8 ? look_wet.y : look_wet.y * 0.3; col *= mix(1.0, 0.72, out_s); nr.b = mix(nr.b, min(nr.b, 0.45), out_s); EMISSION += lit * look_wet.z * LIT;
+	if (k < 2 || k >= 8) metal *= 1.0 - lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8 * (1.0 - so), col, nr.b, spec);
 	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec;
 }

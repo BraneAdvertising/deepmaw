@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 // Islands seen from a kilometre up: beach, fields, forest, rock and snow by height above the sea and slope. COLOR.r: metres to the waterline / 100, COLOR.g: 1 where a town stands.
 uniform vec2 home_at = vec2(0.0);   // where it lay
@@ -56,5 +57,6 @@ void fragment() {
 	if (plan_n > 0) { vec3 s = ALBEDO; float r = ROUGHNESS, k = streets(wp.xz - home_at, smoothstep(0.88, 0.94, n.y), inland, b, c, s, r); ALBEDO = s; ROUGHNESS = r;
 		/* at night from far off: lamps and windows are smaller than a point there, their light lies over the town in spots */
 		if (look_wet.z > 0.01 && far > 900.0) { vec2 g = (wp.xz - home_at + plan_r0) / 66.0 + 0.5; int me = plan_at(ivec2(floor(g))); if (me > 0) { float a_ = clamp(fwidth(g.x) * 3.0, 0.0, 1.0), spot = mix(smoothstep(0.62, 0.95, hash(floor(g * 6.0) + 5.0)) * 2.6, 0.45, a_); EMISSION = mix(vec3(1.0, 0.6, 0.27), vec3(0.9, 0.86, 0.75), hash(floor(g * 6.0) + 9.0) * 0.6) * spot * (me == 1 ? 1.0 : 0.4) * look_wet.z * smoothstep(900.0, 2600.0, far) * 0.55; } } }
+	if (look_snow.x > 0.0) { vec3 s_ = ALBEDO; float r_ = ROUGHNESS, p_ = SPECULAR; lk_snow(wp.xz, n.y, smoothstep(0.2, 1.0, wp.y / unit), s_, r_, p_); ALBEDO = s_; ROUGHNESS = r_; SPECULAR = p_; }
 	ALBEDO *= 1.0 - 0.75 * cloud_shade(wp.xz);
 }

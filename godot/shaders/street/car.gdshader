@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 #include "lens.gdshaderinc"
 // One of the vehicles (game/Street/CarShapes.cs). INSTANCE_CUSTOM: seed, dents (0 to 3, and in the fraction / 0.9 where, 0.5 the front; 4 trodden flat), braking (2: empty at the kerb, lights out; from there to 3 its alarm lights all lamps), coat (0 by number, 1 taxi, 2 white, 3 red) + 0.5 while the blue lights turn. CUSTOM0: r part, g tone.
@@ -25,5 +26,6 @@ void fragment() {
 	else if (p == 8) { c = vec3(0.01, 0.03, 0.3); r = 0.1; EMISSION = vec3(0.15, 0.6, 7.0) * turn * live * step(0.5, fract(TIME * 2.2 + tone * 0.5 + inst.x * 7.0)); } else if (p == 9) { c = vec3(0.6, 0.45, 0.1); r = 0.4; EMISSION = vec3(1.7, 0.95, 0.25) * (0.25 + 1.2 * look_wet.z) * live; }
 	if (crack > 0.05) { if (p == 1) { float g = n2(lp.zy * 26.0) * n2(lp.xy * 31.0 + 4.0); c = mix(c, vec3(0.42, 0.45, 0.46), smoothstep(0.2, 0.45, g) * min(1.0, crack)); r = 0.4; } else if (p == 0 || p == 7) { float g = smoothstep(0.55, 0.75, n2(lp.zy * 9.0 + 3.0)) * min(1.0, crack); c = mix(c, vec3(0.16, 0.155, 0.15), g); r = mix(r, 0.6, g); CLEARCOAT *= 1.0 - g; } else if (p == 4 || p == 5) EMISSION *= 1.0 - min(1.0, crack); }
 	if (p == 4 || p == 5) EMISSION += vec3(5.0, 2.1, 0.2) * ring; else if (p == 8) EMISSION += vec3(0.15, 0.6, 7.0) * turn * ring;
+	if (look_snow.x > 0.0 && p != 4 && p != 5 && p != 8) { float k_ = lk_snow(lp.xz * 2.0 + inst.x * 40.0, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, live > 0.5 ? 0.62 : 0.9, c, r, s); m *= 1.0 - k_; CLEARCOAT *= 1.0 - k_; }
 	ALBEDO = c; ROUGHNESS = r * mix(1.0, 0.7, look_wet.y); METALLIC = m; SPECULAR = s;
 }
