@@ -22,15 +22,22 @@ uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 varying vec3 wp;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 // Bodies that fell into the water or leapt out of it: x, z, radius, second of it (radius 0: none). First a hole, then the water that closes over it stands up, and rings run out.
-uniform vec4 plunge[4]; uniform bool plunged = false;
+uniform vec4 plunge[4]; uniform vec4 plunge_high = vec4(1.0);   /* how high and deep in metres each of them may go */
+uniform bool plunged = false;
 vec2 hole(vec2 p) {   // x height, y how white
-	vec2 o = vec2(0.0); if (plunged) for (int i = 0; i < 4; i++) { vec4 k = plunge[i]; if (k.z <= 0.0) continue; float t = (time - k.w) / sqrt(k.z / 2.4), r = length(p - k.xy) / k.z; if (t < 0.0 || t > 14.0 || r > 12.0) continue;
+	vec2 o = vec2(0.0); if (plunged) for (int i = 0; i < 4; i++) { vec4 k = plunge[i]; if (k.z <= 0.0) continue; float t = (time - k.w) / min(sqrt(k.z / 2.4), 2.0) /* a giant falls faster than a stone would: his hole is closed after 3 seconds, not after 30 */, r = length(p - k.xy) / k.z; if (t < 0.0 || t > 14.0 || r > 12.0) continue;
 		float open = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.7, 1.7, t)), jet = smoothstep(1.4, 2.1, t) * (1.0 - smoothstep(2.3, 3.4, t)), front = 0.9 + 0.95 * t, lip = 0.30 * exp(-2.5 * (r - 1.25) * (r - 1.25)) * open, x = r - front, fade = exp(-0.30 * t) * smoothstep(0.3, 1.2, t) / sqrt(max(r, 0.6));
-		o.x += k.z * (-0.75 * open * exp(-1.6 * r * r) + lip + 0.55 * jet * exp(-5.0 * r * r) + 0.26 * fade * cos(3.6 * x) * exp(-0.55 * x * x)); o.y = max(o.y, max(0.95 * smoothstep(1.7, 1.0, r) * smoothstep(0.1, 0.5, t) * exp(-0.28 * t), 0.75 * fade * exp(-5.0 * (x + 0.1) * (x + 0.1)))); }
+		o.x += plunge_high[i] * (-0.75 * open * exp(-1.6 * r * r) + lip + 0.55 * jet * exp(-5.0 * r * r) + 0.26 * fade * cos(3.6 * x) * exp(-0.55 * x * x)); o.y = max(o.y, max(0.95 * smoothstep(1.7, 1.0, r) * smoothstep(0.1, 0.5, t) * exp(-0.28 * t), 0.75 * fade * exp(-5.0 * (x + 0.1) * (x + 0.1)))); }
 	return o; }
 // Something huge comes up from below: before it breaks through, the water over it stands up as a smooth dome, then runs off to all sides. x, z, radius of the body, how high 0..1 (game/Sea/SeaView.cs).
 uniform vec4 rise = vec4(0.0, 0.0, 1.0, 0.0);
-float dome(vec2 p) { vec2 q = (p - rise.xy) / rise.z; float r2 = dot(q, q); return rise.w > 0.0 && r2 < 16.0 ? rise.z * rise.w * (0.85 * exp(-0.75 * r2) - 0.10 * exp(-1.6 * (sqrt(r2) - 2.3) * (sqrt(r2) - 2.3))) : 0.0; }
+uniform vec3 rise_go = vec3(0.0);   // where the hill of water is pushed to (x, z; 0: it only comes up) and how far it has come, in its own sizes
+/* place on it, in its own sizes: x ahead, y to the side */
+vec2 on_rise(vec2 p) { vec2 q = (p - rise.xy) / rise.z; return dot(rise_go.xy, rise_go.xy) > 0.5 ? vec2(dot(q, rise_go.xy), q.y * rise_go.x - q.x * rise_go.y) : q; }
+float dome(vec2 p) {
+	if (rise.w <= 0.0) return 0.0; vec2 q = on_rise(p); if (dot(q, q) > 36.0) return 0.0; float r2 = dot(q, q);
+	if (dot(rise_go.xy, rise_go.xy) > 0.5) { q.x *= q.x > 0.0 ? 1.15 : 0.42; q.y *= 0.72; return rise.z * rise.w * 0.85 * (exp(-0.9 * dot(q, q)) - 0.16 * exp(-2.0 * (q.x - 1.9) * (q.x - 1.9) - 0.5 * q.y * q.y)); }   // pushed: steep before, long behind, a hollow in front of it
+	return rise.z * rise.w * (0.85 * exp(-0.75 * r2) - 0.10 * exp(-1.6 * (sqrt(r2) - 2.3) * (sqrt(r2) - 2.3))); }
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
 	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
@@ -91,7 +98,10 @@ void fragment() {
 	float big = smoothstep(40.0, 220.0, body.z), by = length(p - body.xy) / max(body.z, 1.0), girdle = 0.0, gloom = 0.0; if (big > 0.0 && by < 2.6) {
 		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw)) + vec3(0.0, 1e-12, 0.0)); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
 		girdle = big * reach * max(leg * smoothstep(1.3, 1.05, by) * smoothstep(0.16, 0.0, thin + 0.10 * (0.5 - pat)), 0.42 * smoothstep(0.40, 0.72, pat + 0.12 * beat + 0.5 * (texture(ripples, p / (R * 1.3) + time * 0.004).z - 0.5)) * smoothstep(1.5, 0.35, by)); gloom = big * reach * smoothstep(1.7, 0.4, by); }
-	if (rise.w > 0.0) { vec2 q = (p - rise.xy) / rise.z; float r = length(q); if (r < 3.0) { float a = atan(q.y, q.x), run = texture(foam_tile, vec2(a * 1.6, r * 0.35 - time * 0.55 / sqrt(rise.z))).x; fo = max(fo, rise.w * smoothstep(0.35, 0.95, rise.w) * smoothstep(0.35, 0.75, run + 0.35 * r - 0.1) * smoothstep(2.4, 1.3, r) * 0.85); } }   /* white threads run down its sides */
+	if (rise.w > 0.0) { vec2 q = on_rise(p); float r = length(q); if (r < 4.5) {   // the hill itself is dark clear water; white only where it breaks, drawn out by the flow and left behind in the water, never a net over it
+		bool go = dot(rise_go.xy, rise_go.xy) > 0.5; vec2 way = vec2(q.y, q.x + rise_go.z), bent = way + 0.55 * (vec2(texture(ripples, way * 0.31).z, texture(ripples, way.yx * 0.27 + 0.5).z) - 0.5), k = go ? vec2(bent.x * 0.62, bent.y * 0.30) : vec2(atan(q.y, q.x) * 1.9, r * 0.22 - time * 0.5 / sqrt(rise.z));
+		float n = 0.42 * texture(ripples, k).z + 0.33 * texture(ripples, k * vec2(2.7, 2.1) + 0.4).z + 0.25 * texture(ripples, k * vec2(6.9, 5.3) + 0.7).z, where = go ? max(smoothstep(0.40, 0.95, q.x) * smoothstep(1.75, 1.15, q.x) * smoothstep(1.7, 0.5, abs(q.y)), 0.55 * smoothstep(0.35, 0.0, abs(abs(q.y) - 0.95 - 0.16 * max(0.0, 0.6 - q.x))) * smoothstep(1.0, 0.2, q.x) * smoothstep(-4.3, -1.0, q.x)) : 0.7 * smoothstep(0.8, 1.3, r) * smoothstep(2.3, 1.5, r);
+		float fine = texture(foam_tile, p / 3.1).x; girdle = max(girdle, smoothstep(0.15, 0.55, rise.w) * where * smoothstep(0.50, 0.68, n + 0.34 * (fine - 0.5) + 0.09 * where) * 0.85); } }
 	if (plunged) fo = max(fo, hole(p).y);
 	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
 	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = max(smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo), girdle);
@@ -107,7 +117,7 @@ void fragment() {
 		vec4 m = shore_mirror(at + vec3(0.0, 0.05, 0.0), ball_turn(go, wp, 1.0), 0.3 + 0.015 * far, 60.0 + 4.0 * far, dice, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX); m.w *= film * (1.0 - foam); EMISSION += m.rgb * fres * m.w; SPECULAR *= 1.0 - m.w; }
 	{ float dim = 1.0 - 0.45 * gloom * (1.0 - foam); ALBEDO *= dim; EMISSION *= dim; SPECULAR *= mix(1.0, 0.6, gloom); }
 	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
-	{ float cs = cloud_shade(p); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
+	{ float cs = cloud_shade_sea(p, CAMERA_POSITION_WORLD.y); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
 	NORMAL = normalize((VIEW_MATRIX * vec4(ball_turn(mix(N, normalize(N + vec3(t1.y - 0.5, 0.75, t1.z - 0.5) * 0.9), foam), wp, 1.0), 0.0)).xyz);
 	}
 }

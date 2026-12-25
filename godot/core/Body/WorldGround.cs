@@ -9,6 +9,6 @@ public sealed class WorldGround : IGround
     public float HeightAt(float x, float z, float y)
     {
         float g = isle.HeightAt(x, z); if (world?.Obstacles == null || who == null || who.R > 60 /* no house is a step for that */) return g; float r = who.R, own = isle.HeightAt(who.X, who.Z);
-        float roof = world.Obstacles.FloorAt(x, z, MathF.Max(y, who.Y) + 0.3f * r, 0); if (!float.IsNaN(roof) && roof > g) g = roof; bool up = !who.Air && who.Depth <= 0 && who.Y > own + 0.3f * r; return up && g < who.Y - 0.55f * r ? who.Y - 0.3f * r : g;
+        float top = MathF.Max(y, who.Y), roof = who.Breaks(world) ? world.Obstacles.FloorOver(x, z, top + 0.3f * r, who.Y + 0.05f * r) : world.Obstacles.FloorAt(x, z, top + 0.3f * r, 0); if (!float.IsNaN(roof) && roof > g) g = roof; bool up = !who.Air && who.Depth <= 0 && who.Y > own + 0.3f * r; return up && g < who.Y - 0.55f * r ? who.Y - 0.3f * r : g;
     }
 }

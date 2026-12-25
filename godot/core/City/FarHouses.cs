@@ -77,6 +77,8 @@ public sealed partial class Town
         return n;
     }
     /// <summary>Is this house part of a block that a mouth of this size takes as a whole?</summary>
+    /// <summary>Its block fits into the jaws, whole or not: what still stands of a broken one stops nobody of that size. It did, and beside a whole block nobody bites (IHouses.Whole): so a giant stood between the two for good.</summary>
+    public bool Passes(int house, float mostFood) { if (house < Here) return false; ref var b = ref FarBlocks[BlockOf(house)]; return b.Food >= 0 && farFood.Size[b.Food] <= 0.97f * mostFood; }
     public bool Mouthful(int house, float mostFood) { if (house < Here) return false; ref var b = ref FarBlocks[BlockOf(house)]; return b.State == FarState.Whole && b.Food >= 0 && (!farFood.Alive[b.Food] /* eaten in this very step, its houses go in the next */ || farFood.Size[b.Food] <= 0.97f * mostFood); }
     /// <summary>Does a block stand here that this monster swallows whole? Then its jaws do not tear at the houses there.</summary>
     bool IHouses.Whole(Monster m, float x, float z, float r)

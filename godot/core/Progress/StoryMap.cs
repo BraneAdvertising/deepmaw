@@ -141,7 +141,7 @@ public static class StoryMap
     /// <summary>How the hero comes into a chapter: as it left the one before, held to what the chapter can be played with; without a record as a normal player would be by then.</summary>
     public static Life Entry(Profile p, Chapter c)
     {
-        p.Enter.TryGetValue(c.Id, out var had); if (c.N == 1) had = null; var l = new Life { HeightM = Math.Clamp(had?.HeightM ?? c.EnterM, c.LeastM, c.MostM), Eaten = had?.Eaten ?? 0, Seconds = had?.Seconds ?? 0 }; if (had != null) l.Gone.AddRange(had.Gone);
+        p.Enter.TryGetValue(c.Id, out var had); if (c.N == 1) had = null; var l = new Life { HeightM = Math.Clamp(had?.HeightM ?? c.EnterM, c.LeastM, c.MostM), Eaten = had?.Eaten ?? 0, Seconds = had?.Seconds ?? 0 }; if (had != null) { l.Gone.AddRange(had.Gone); l.Back.AddRange(had.Back); }
         for (int i = 0; i < 5; i++) { l.Levels[i] = Math.Clamp(Math.Max((had?.Levels ?? c.Levels)[i], c.Given?[i] ?? 0), 0, 3); l.Counts[i] = had?.Counts[i] ?? 0; } if (c.N < 8) l.Levels[(int)Power.Atomic] = 0;   /* the Atomic Breath is chapter 8's */ return l;
     }
 }

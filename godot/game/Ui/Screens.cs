@@ -7,22 +7,6 @@ using Deepmaw.Core.Progress;
 
 namespace Deepmaw.Ui;
 
-/// <summary>What stands on the set-up screen; Make turns it into the MatchSetup the rules read. One set of choices per mode, kept while the program runs.</summary>
-sealed class Picks
-{
-    public readonly ModeKind Mode; public string Hero = "deepmaw", Rival = "", Level = "Normal", Mood = "sunset", Weather = "Clear"; public int Rivals = 2; public float StartR, Length, Truce, Size = 1, Growth, Appetite; public bool Events = true, Far;
-    static readonly string[] All = { "deepmaw", "gormaul", "skritch", "ferrox" };
-    static T Of<T>(string s) where T : struct, Enum => Enum.Parse<T>(s, true);
-    Setup Defaults(uint seed) => Mode switch { ModeKind.Duel => Core.Modes.Setup.Duel(seed), ModeKind.Feast => Core.Modes.Setup.Feast(seed), ModeKind.Survival => Core.Modes.Setup.Survival(seed), _ => Core.Modes.Setup.Free(seed) };
-    public Picks(ModeKind mode) { Mode = mode; var d = Defaults(1); StartR = d.StartR; Length = d.Length; Truce = d.Truce; Growth = d.MonsterGrowth; Far = d.Far; Appetite = d.Appetite; }
-    public MatchSetup Make()
-    {
-        var s = Defaults(GD.Randi()); s.Hero = Of<Species>(Hero); s.StartR = StartR; s.Length = Length; s.Truce = Truce; s.Events = Events; s.Far = Far; s.MonsterGrowth = Growth; s.Appetite = Appetite; s.Rivals.Clear(); var others = new List<string>(All); if (Mode != ModeKind.Survival) others.Remove(Hero); int n = Mode == ModeKind.Survival ? Rivals : Mode == ModeKind.Duel ? 1 : Mode == ModeKind.Free ? Rivals : 0;
-        for (int i = 0; i < n; i++) s.Rivals.Add(new RivalSetup { Species = Of<Species>(Mode == ModeKind.Duel && Rival != "" ? Rival : others[(int)((s.Seed + i) % others.Count)]), Level = Of<Level>(Level), Size = Size });
-        return new MatchSetup { Rules = s, Hour = Mood == "day" ? 13 : Mood == "night" ? 23 : 17.5f, Weather = Of<Weather>(Weather) };
-    }
-}
-
 /// <summary>A screen with the column on the left: title, back, content. Title screen and pause menu are both made of it.</summary>
 public abstract partial class ColumnScreen : Control
 {
@@ -66,7 +50,7 @@ public abstract partial class ColumnScreen : Control
 /// <summary>Title screen: Hunt, Settings, How to play, Quit. The game draws what is behind it.</summary>
 public partial class TitleScreen : ColumnScreen
 {
-    public Action<MatchSetup> Start; public Action Quit; readonly Dictionary<ModeKind, Picks> picks = new();
+    public Action<MatchSetup> Start; public Action Quit; readonly Dictionary<ModeKind, Choices> picks = new();
     /// <summary>Starts a chapter by its id, from its checkpoint or from its beginning. The item is shown when this is set and a chapter can be played (StoryMap, Chapter.Ready), or with AllChapters (demo).</summary>
     public Action<string, bool> Story; public bool AllChapters;
     /// <summary>The save; the demo puts one of its own here, which is never written.</summary>
@@ -84,7 +68,7 @@ public partial class TitleScreen : ColumnScreen
     public void OpenHowTo() => Go(ShowHowTo); public void OpenCredits() => Go(ShowCredits);
     public void OpenStory() => Go(StoryPage);
     static Button Main(string t, string name) { var b = new Button { Text = t, Name = name, CustomMinimumSize = new Vector2(0, 54) }; b.AddThemeStyleboxOverride("normal", UiStyle.Box(UiStyle.Bone, 3)); b.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); b.AddThemeFontOverride("font", UiStyle.Font(900)); b.AddThemeFontSizeOverride("font_size", 20); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) b.AddThemeColorOverride(c, UiStyle.Ink); return b; }
-    static VBoxContainer Scroll(Node to) { var sc = to.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4); var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 6); return v; }
+    internal static VBoxContainer Scroll(Node to) { var sc = to.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4); var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 6); return v; }
 
     // ---- the story: continue on top, every chapter below it
     async void Seen(Control line, ScrollContainer list) { for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (IsInstanceValid(line) && IsInstanceValid(list) && line.IsInsideTree()) list.EnsureControlVisible(line); }
@@ -114,10 +98,11 @@ public partial class TitleScreen : ColumnScreen
     void HostPage()
     {
         Title("Host a match"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void F(string t, (string, string)[] o, string now, Action<string> set) { page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); page.Add(new Choice(o, now, x => { set(x); party.Fit(); CallDeferred(MethodName.RefreshPage); })); } var P = party;
-        F("Mode", new[] { ("Duel", "Duel"), ("Feast", "Feast"), ("Free", "Free Play"), ("Last", "Last one"), ("Survive", "Survival"), ("Story", "Story") }, P.Kind.ToString(), x => P.Kind = Enum.Parse<Deepmaw.Net.PartyKind>(x)); page.Add(UiStyle.Text(PartyScreen.About(P.Kind), 15, 600, UiStyle.Bone, true));
+        F("Mode", new[] { ("Duel", "Duel"), ("Feast", "Feast"), ("Free", "Free Play"), ("Last", "Last one"), ("Survive", "Survival"), ("Story", "Story") }, P.Kind.ToString(), x => P.Kind = Enum.Parse<Deepmaw.Net.PartyKind>(x)); page.Add(UiStyle.Text(PartyScreen.About(P), 15, 600, UiStyle.Bone, true));
         if (P.Kind == Deepmaw.Net.PartyKind.Story) { int at = P.Tale?.Chapter.N ?? Math.Min(Deepmaw.Story.StoryGame.Together, StoryMap.Current(Now).N); void Tell(int n) { var c = StoryMap.Chapters[n - 1]; P.Tale = Deepmaw.Net.StoryStart.Of(Now, c, Now.Check?.Chapter == c.Id ? Now.Check : null); } Tell(at); var open = Array.FindAll(StoryMap.Chapters, c => c.N <= Deepmaw.Story.StoryGame.Together && c.Ready && StoryMap.Of(Now, c) != Place.Locked); for (int from = 0; from < open.Length; from += 5) { var some = open[from..Math.Min(open.Length, from + 5)]; var o = Array.ConvertAll(some, c => ($"{c.N}", $"{c.N}")); if (from == 0) F("Chapter", o, $"{at}", x => Tell(int.Parse(x))); else { var more = page.Add(new Choice(o, $"{at}", x => { Tell(int.Parse(x)); CallDeferred(MethodName.RefreshPage); })); } } page.Add(UiStyle.Text($"{at}. {StoryMap.Chapters[at - 1].Title}: {StoryMap.Chapters[at - 1].Sub}", 15, 750, UiStyle.Bone, true)); page.Add(UiStyle.Text("Your friend plays a DEEPMAW as big as yours.", 15, 600, UiStyle.Dim, true)); }
-        if (P.Kind is not (Deepmaw.Net.PartyKind.Duel or Deepmaw.Net.PartyKind.Story)) F("Players", P.Kind == Deepmaw.Net.PartyKind.Last ? new[] { ("3", "3"), ("4", "4") } : new[] { ("2", "2"), ("3", "3"), ("4", "4") }, P.Players.ToString(), x => P.Players = int.Parse(x)); if (P.Kind == Deepmaw.Net.PartyKind.Survive) F("Monsters", new[] { ("1", "1"), ("2", "2"), ("3", "3") }, Math.Clamp(P.Rivals, 1, 3).ToString(), x => P.Rivals = int.Parse(x)); if (P.Kind is Deepmaw.Net.PartyKind.Free or Deepmaw.Net.PartyKind.Last) F("Computer rivals", new[] { ("0", "0"), ("1", "1"), ("2", "2"), ("3", "3") }, P.Rivals.ToString(), x => P.Rivals = int.Parse(x));
-        if (P.Kind != Deepmaw.Net.PartyKind.Story) { F("Time of day", new[] { ("13", "Day"), ("17.5", "Sunset"), ("23", "Night") }, P.Hour > 20 ? "23" : P.Hour > 17 ? "17.5" : "13", x => P.Hour = float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)); F("Weather", new[] { ("Clear", "Clear"), ("Rain", "Rain"), ("Storm", "Storm"), ("Mist", "Mist") }, P.Weather.ToString(), x => P.Weather = Enum.Parse<Weather>(x)); }
+        if (P.Kind is not (Deepmaw.Net.PartyKind.Duel or Deepmaw.Net.PartyKind.Story)) F("Players", P.Kind == Deepmaw.Net.PartyKind.Last ? new[] { ("3", "3"), ("4", "4") } : new[] { ("2", "2"), ("3", "3"), ("4", "4") }, P.Players.ToString(), x => P.Players = int.Parse(x)); if (P.Kind == Deepmaw.Net.PartyKind.Survive) F("Monsters", new[] { ("1", "1"), ("2", "2"), ("3", "3") }, Math.Clamp(P.Rivals, 1, 3).ToString(), x => P.Rivals = int.Parse(x)); if (P.Kind is Deepmaw.Net.PartyKind.Free or Deepmaw.Net.PartyKind.Last) F("Computer rivals", new[] { ("0", "0"), ("1", "1"), ("2", "2"), ("3", "3") }, P.Rivals.ToString(), x => P.Rivals = int.Parse(x)); if (P.Kind is Deepmaw.Net.PartyKind.Feast or Deepmaw.Net.PartyKind.Free) F("Swallowed friends", new[] { ("hatch", "Hatch again, small"), ("out", "Are out") }, P.Out ? "out" : "hatch", x => P.Out = x == "out");
+        if (P.Kind != Deepmaw.Net.PartyKind.Story) { F("Time of day", new[] { ("13", "Day"), ("17.5", "Sunset"), ("23", "Night") }, P.Hour > 20 ? "23" : P.Hour > 17 ? "17.5" : "13", x => P.Hour = float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)); F("Weather", new[] { ("Clear", "Clear"), ("Rain", "Rain"), ("Storm", "Storm"), ("Mist", "Mist"), ("Snow", "Snow"), ("Changing", "Changing") }, P.Weather.ToString(), x => P.Weather = Enum.Parse<Weather>(x)); }
+        if (P.Kind != Deepmaw.Net.PartyKind.Story) { if (P.More?.Mode != P.Mode) P.More = new Choices(P.Mode, () => { var plain = new Deepmaw.Net.PartySetup { Kind = P.Kind, Rivals = P.Rivals, Players = P.Players }.Fit(); return new MatchSetup { Rules = plain.Plain() }; }); if (Array.Exists(P.More.Options, o => o.Online)) { var more = Body.Add(new Button { Name = "customize", Text = P.More.Count_ > 0 ? "Customize  \u203a   your own rules are on" : "Customize  \u203a", CustomMinimumSize = new Vector2(0, 44), Alignment = HorizontalAlignment.Left }); more.Pressed += () => Customize(P.More, PartyScreen.Name(P.Kind), true, P.Kind is Deepmaw.Net.PartyKind.Free or Deepmaw.Net.PartyKind.Last ? P.Rivals : 0); } }
         var go = Body.Add(Main("OPEN THE MATCH", "open")); status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false; go.Pressed += () => { TogetherSays("Opening the match\u2026"); Together?.Invoke("host", friendHero, P); };
     }
     public void RefreshPage() => Refresh();
@@ -128,29 +113,46 @@ public partial class TitleScreen : ColumnScreen
         finder.Update(dt); if (finder.Matches.Count == shown) return; shown = finder.Matches.Count; foreach (var n in found.GetChildren()) { found.RemoveChild(n); n.QueueFree(); } if (shown == 0) { found.Add(UiStyle.Text("Looking for matches\u2026", 15, 600, new Color(UiStyle.Bone, 0.7f))); return; }
         foreach (var m in finder.Matches.Values) { var b = found.Add(new Button { Text = $"{m.Name}, {m.Players} of {m.Seats} players", CustomMinimumSize = new Vector2(0, 44), Disabled = m.Players >= m.Seats }); b.Pressed += () => Join($"{m.Address}:{m.Port}"); }
     }
+    /// <summary>The choices of a mode, as they were left the last time.</summary>
+    Choices Pick(ModeKind mode) { if (!picks.TryGetValue(mode, out var m)) { picks[mode] = m = new Choices(mode); m.Read(UiSettings.Picked[(int)mode]); } return m; }
+    /// <summary>Reads the kept choices anew (tests).</summary>
+    public void Fresh() => picks.Clear();
+    void Kept(Choices m) { UiSettings.Picked[(int)m.Mode] = m.Text; UiSettings.Save(); }
+    static string Said(Option o, int i) => o.Sized ? (o.Of[i].Text.Length > 0 ? o.Of[i].Text + ", " : "") + UiSettings.Length(o.Of[i].Value * Growth.ModelHeight) : o.Of[i].Text;
+    static string Face(Species k) => k.ToString().ToLower();
+    /// <summary>The first page of a mode: the few things most people choose, Customize with everything else, Start.</summary>
     void Setup(ModeKind mode, string name) => Go(() =>
     {
-        if (!picks.TryGetValue(mode, out var m)) picks[mode] = m = new Picks(mode); bool low = GetViewportRect().Size.Y < 820; Title(name); if (mode != ModeKind.Survival) Ahead.Want(Enum.Parse<Species>(m.Hero, true));
-        var sc = Body.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4);
-        var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", low ? 11 : 15); VBoxContainer to = v; var inv = System.Globalization.CultureInfo.InvariantCulture;
-        void F(string label, Control c) { var f = to.Add(new VBoxContainer()); f.AddThemeConstantOverride("separation", 6); f.Add(UiStyle.Text(label, 14, 750, UiStyle.Dim)); f.Add(c); }
-        void N(string label, float now, Action<float> set, params (float v, string t)[] o) { var l = new List<(string, string)>(); string at = ""; float best = float.MaxValue; foreach (var (x, t) in o) { var k = x.ToString(inv); l.Add((k, t)); if (Math.Abs(x - now) < best) { best = Math.Abs(x - now); at = k; } } F(label, new Choice(l.ToArray(), at, x => set(float.Parse(x, inv)))); }
-        (float, string) H(float r) => (r, UiSettings.Length(r * Growth.ModelHeight)); bool duel = mode == ModeKind.Duel, free = mode == ModeKind.Free, foot = mode == ModeKind.Survival;
-        if (foot) { N("Monsters", m.Rivals, x => m.Rivals = (int)x, (1, "1"), (2, "2"), (3, "3"), (4, "4")); N("Survive for", m.Length, x => m.Length = x, (180, "3:00"), (300, "5:00"), (480, "8:00"), (720, "12:00")); N("Monsters are", m.Appetite, x => m.Appetite = x, (0.25f, "Wary"), (0.55f, "Hungry"), (0.9f, "Relentless")); }
-        else F("Your monster", new Faces(false, m.Hero, x => { m.Hero = x; Ahead.Want(Enum.Parse<Species>(x, true)); })); if (duel) F("Rival", new Faces(true, m.Rival, x => { m.Rival = x; if (x != "") Ahead.Want(Enum.Parse<Species>(x, true)); })); if (free) N("Rivals", m.Rivals, x => m.Rivals = (int)x, (0, "0"), (1, "1"), (2, "2"), (3, "3"));
-        if (foot) { } else if (mode != ModeKind.Feast) F("Difficulty", new Choice(new[] { ("Easy", "Easy"), ("Normal", "Normal"), ("Hard", "Hard"), ("Brutal", "Brutal") }, m.Level, x => m.Level = x)); else { N("Starting size", m.StartR, x => m.StartR = x, H(0.1f), H(1.1f), H(2.18f), H(5)); N("Match length", m.Length, x => m.Length = x, (300, "5:00"), (600, "10:00"), (1200, "20:00"), (0, "No limit")); }
-        F("Time of day", new Choice(new[] { ("day", "Day"), ("sunset", "Sunset"), ("night", "Night") }, m.Mood, x => m.Mood = x));
-        var more = v.Add(new Button { Text = "More options", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Name = "more" }); var adv = v.Add(new VBoxContainer { Visible = false }); adv.AddThemeConstantOverride("separation", 15); more.Pressed += () => { adv.Visible = !adv.Visible; more.Text = adv.Visible ? "Fewer options" : "More options"; }; to = adv;
-        F("Weather", new Choice(new[] { ("Clear", "Clear"), ("Rain", "Rain"), ("Storm", "Storm"), ("Mist", "Mist") }, m.Weather, x => m.Weather = x));
-        if (foot) { N("Monster size at start", m.StartR, x => m.StartR = x, (0.4f, "Small"), (1.2f, "Your size"), (3, "Big"), (8, "Huge")); N("Monster growth", m.Growth, x => m.Growth = x, (1, "Normal"), (2, "Fast"), (4, "Wild")); }
-        else if (mode != ModeKind.Feast)
+        var m = Pick(mode); bool low = GetViewportRect().Size.Y < 820, foot = mode == ModeKind.Survival; Title(name); if (!foot) Ahead.Want(m.Hero); var v = Scroll(Body); v.AddThemeConstantOverride("separation", low ? 11 : 15); Button custom = null, start = null;
+        void F(string label, Control c) { var f = v.Add(new VBoxContainer()); f.AddThemeConstantOverride("separation", 6); f.Add(UiStyle.Text(label, 14, 750, UiStyle.Dim)); f.Add(c); }
+        void Word() { bool own = false; foreach (var o in m.Options) own |= !o.Quick && !o.Room && m.Chosen(o.Id); own |= m.Seed != 0; custom.Text = own ? "Customize  \u203a   your own rules are on" : foot ? "Customize  \u203a   which monsters, size, growth, weather" : "Customize  \u203a   size, growth, powers, weather, army\u2026"; start.Text = m.Count_ == 0 ? "QUICK START" : "START"; }
+        if (!foot) F("Your monster", new Faces(false, Face(m.Hero), x => { m.Hero = Enum.Parse<Species>(x, true); Ahead.Want(m.Hero); Kept(m); }));
+        var quick = Array.FindAll(m.Options, o => o.Quick); int First(Option o) => o.Id == "r0.kind" ? 0 : 1; Array.Sort(quick, (a, b) => First(a) != First(b) ? First(a) - First(b) : Array.IndexOf(m.Options, a) - Array.IndexOf(m.Options, b)); foreach (var o in quick)
+            {
+                void Set(float x) { m[o.Id] = x; Kept(m); Word(); } if (o.Id.EndsWith(".kind")) { float now = m[o.Id]; F(o.Label, new Faces(true, now < 0 ? "" : Face((Species)(int)now), x => { if (x == "") Set(Choices.Anyone); else { var k = Enum.Parse<Species>(x, true); Ahead.Want(k); Set((float)k); } })); continue; }
+                if (o.Of.Length > 5) { v.Add(new Stepper(o.Label, o.Of.Length, o.At(m[o.Id]), i => Said(o, i), i => Set(o.Of[i].Value)) { Name = "q_" + o.Id }); continue; }
+                var l = new (string, string)[o.Of.Length]; for (int i = 0; i < l.Length; i++) l[i] = ($"{i}", o.Sized ? UiSettings.Length(o.Of[i].Value * Growth.ModelHeight) : o.Of[i].Text); F(o.Label, new Choice(l, $"{o.At(m[o.Id])}", x => Set(o.Of[int.Parse(x)].Value)) { Name = "q_" + o.Id });
+            }
+        custom = Body.Add(new Button { Name = "customize", CustomMinimumSize = new Vector2(0, 46), Alignment = HorizontalAlignment.Left }); custom.AddThemeStyleboxOverride("normal", UiStyle.Box(new Color(UiStyle.Lure, 0.08f), 4, new Color(UiStyle.Lure, 0.55f), 1, 14, 9)); custom.Pressed += () => Customize(m, name, false);
+        start = Body.Add(Main("START", "start")); start.Pressed += () => Start?.Invoke(m.Make(GD.Randi())); Word();
+    });
+    /// <summary>Everything that can be chosen, in groups, one line each. room: what the host of an online match can choose.</summary>
+    void Customize(Choices m, string name, bool room, int rivals = -1) => Go(() =>
+    {
+        bool foot = m.Mode == ModeKind.Survival; Title("Customize"); Body.Add(UiStyle.Text(room ? $"{name}. All players get the same rules" : $"{name}. Your choices are kept for the next time", 15, 650, UiStyle.Dim, true)); var v = Scroll(Body); v.AddThemeConstantOverride("separation", 4); var lines = new List<(Option o, Stepper s)>();
+        void Shown() { float stage = room ? 0 : foot || m.Mode != ModeKind.Free ? 0 : m["stage"]; foreach (var (o, s) in lines) { if (!m.Chosen(o.Id)) s.Show(o.At(m[o.Id])); s.Mine = m.Chosen(o.Id); s.Locked = stage > 0 && o.Id is "size" or "far" && stage > 0; } }
+        var groups = new List<string>(); foreach (var o in m.Options) if (!groups.Contains(o.Group)) groups.Add(o.Group); int n = rivals >= 0 ? rivals : foot || m.Mode == ModeKind.Free ? (int)m["rivals"] : 1;
+        foreach (string g in groups)
         {
-            if (duel) N("Starting size", m.StartR, x => m.StartR = x, H(1.1f), H(2.18f), H(5), H(20)); else N("Starting size", m.StartR, x => m.StartR = x, H(0.1f), H(1.1f), H(5), H(20)); N("Match length", m.Length, x => m.Length = x, (300, "5:00"), (480, "8:00"), (1800, "30:00"), (0, "No limit"));
-            if (duel) N("Fighting starts", m.Truce, x => m.Truce = x, (0, "At once"), (30, "After 0:30"), (120, "After 2:00")); else { N("Fighting starts", m.Truce > 1e9f ? 999 : m.Truce, x => m.Truce = x > 900 ? float.MaxValue : x, (0, "At once"), (30, "0:30"), (120, "2:00"), (999, "Never")); N("Rivals begin", m.Size, x => m.Size = x, (0.5f, "Half my size"), (1, "The same"), (2, "Double")); }
+            var some = Array.FindAll(m.Options, o => o.Group == g && o.Rival < n && (room ? o.Online : !o.Room)); if (some.Length == 0) continue; var head = v.Add(UiStyle.Text(g, 15, 850, UiStyle.Amber)); head.CustomMinimumSize = new Vector2(0, 30); head.VerticalAlignment = VerticalAlignment.Bottom;
+            foreach (var o in some)
+            {
+                var s = v.Add(new Stepper(o.Label, o.Of.Length, o.At(m[o.Id]), i => Said(o, i), i => { m[o.Id] = o.Of[i].Value; if (!room) Kept(m); Shown(); if (o.Id == "rivals") CallDeferred(MethodName.RefreshPage); if (o.Id.EndsWith(".kind") && o.Of[i].Value >= 0) Ahead.Want((Species)(int)o.Of[i].Value); }, o.Hint) { Name = "c_" + o.Id.Replace('.', '_') }); if (o.Id.EndsWith(".kind")) s.Face = i => o.Of[i].Value < 0 ? "" : Face((Species)(int)o.Of[i].Value); lines.Add((o, s));
+            }
         }
-        if (mode is ModeKind.Free or ModeKind.Feast) F("World", new Choice(new[] { ("0", "The city"), ("1", "On to the islands") }, m.Far ? "1" : "0", x => m.Far = x == "1"));
-        if (!foot) F("Events", new Choice(new[] { ("1", "On"), ("0", "Off") }, m.Events ? "1" : "0", x => m.Events = x == "1"));
-        var go = Body.Add(new Button { Text = "START", Name = "start", CustomMinimumSize = new Vector2(0, 54) }); var on = UiStyle.Box(UiStyle.Bone, 3); go.AddThemeStyleboxOverride("normal", on); go.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); go.AddThemeFontOverride("font", UiStyle.Font(900)); go.AddThemeFontSizeOverride("font_size", 20); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) go.AddThemeColorOverride(c, UiStyle.Ink); go.Pressed += () => Start?.Invoke(m.Make());
+        if (!room) { var row = v.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 10); var t = row.Add(UiStyle.Text("Island number", 15, 650, new Color(UiStyle.Bone, 0.88f), true)); t.VerticalAlignment = VerticalAlignment.Center; var e = row.Add(new LineEdit { Name = "seed", Text = m.Seed == 0 ? "" : $"{m.Seed}", PlaceholderText = "another one each time", MaxLength = 9, CustomMinimumSize = new Vector2(220, 36) }); e.TextChanged += x => { m.Seed = uint.TryParse(x, out uint q) ? q : 0; Kept(m); }; }
+        var back = Body.Add(new Button { Text = "Back to the usual rules", Name = "usual", SizeFlagsHorizontal = SizeFlags.ShrinkBegin }); back.Pressed += () => { m.Forget(); if (!room) Kept(m); CallDeferred(MethodName.RefreshPage); };
+        if (!room) { var go = Body.Add(Main("START", "start")); go.Pressed += () => Start?.Invoke(m.Make(GD.Randi())); } Shown();
     });
 }
 
@@ -188,10 +190,23 @@ public partial class PauseScreen : ColumnScreen
 {
     /// <summary>Live: a match with other people goes on behind this page and cannot begin again.</summary>
     public Action Resume, Restart, Quit; public string Line = ""; public bool Live;
+    /// <summary>What the page "Cheats" acts on, set by the match or the chapter while it runs; null: the page is not there. Cut: the camera jumps to a new size instead of travelling.</summary>
+    public Core.Play.Cheats Cheats; public Action Cut; Label cheated;
     public void Home() => Root(() =>
     {
-        Title(Live ? "Menu" : "Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); if (!Live) Item("Restart", () => Restart?.Invoke()); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); Item("Credits", () => Go(ShowCredits)); Item(Live ? "Leave the match" : "Quit to menu", () => Quit?.Invoke());
+        bool low = GetViewportRect().Size.Y < 700; Col.OffsetTop = low ? 60 : 150; Title(Live ? "Menu" : "Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", low ? 2 : 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); if (!Live) Item("Restart", () => Restart?.Invoke()); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); if (Core.Play.Cheats.On && Cheats != null && !Live) Item("Cheats", () => Go(ShowCheats)); Item("Credits", () => Go(ShowCredits)); Item(Live ? "Leave the match" : "Quit to menu", () => Quit?.Invoke());
     });
+    public void OpenCheats() => Go(ShowCheats);
+    void ShowCheats()
+    {
+        Col.OffsetTop = 60; Title("Cheats"); Body.AddThemeConstantOverride("separation", 8); cheated = Body.Add(UiStyle.Text("For trying things out. A match in which one was used earns nothing.", 15, 700, UiStyle.Amber, true)); cheated.Name = "said"; cheated.CustomMinimumSize = new Vector2(0, 40); var v = TitleScreen.Scroll(Body);
+        Button B(HFlowContainer row, string id, string text) { var b = row.Add(new Button { Text = text, Name = "ch_" + id }); b.Pressed += () => { cheated.Text = Cheats.Do(id); Cut?.Invoke(); }; return b; }
+        HFlowContainer Row(string head) { v.Add(UiStyle.Text(head, 14, 750, UiStyle.Dim)); var r = v.Add(new HFlowContainer()); r.AddThemeConstantOverride("h_separation", 6); r.AddThemeConstantOverride("v_separation", 6); return r; }
+        var size = Row("Jump to size"); foreach (var (id, text, _) in Core.Play.Cheats.Sizes) B(size, id, text);
+        var you = Row("You and the match"); foreach (var (id, text) in Core.Play.Cheats.You) { var b = B(you, id, text); if (id != "god") continue; void Word() => b.Text = "God mode: " + (Core.Play.Cheats.God ? "ON" : "OFF"); Word(); b.Pressed += Word; }
+        var body = Row("Body"); { var b = B(body, "who", ""); void Word() => b.Text = "Body of: " + (Cheats.OnRival ? "RIVAL" : "YOU"); Word(); b.Pressed += Word; } foreach (var (id, text) in Core.Play.Cheats.Body) B(body, id, text);
+        var now = Row("Make it happen"); foreach (var (id, text) in Core.Play.Cheats.Happen) B(now, id, text);
+    }
     public override void _Ready() { base._Ready(); Col.OffsetTop = 150; Home(); }
     public void OpenSettings(int page = 0) { Go(ShowSettings); Settings.Open(page); Settings.FocusFirst(); }
 }

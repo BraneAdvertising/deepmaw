@@ -60,7 +60,7 @@ public sealed class Breaking : ISystem
     readonly List<(int House, int By, float Time)> strained = new();
     public int StrainedCount => strained.Count;
     readonly int[] near = new int[256], gone = new int[32768]; readonly List<int> rooms = new(4096), group = new(4096); byte[] mark = new byte[4096]; int[] stack = new int[4096];
-    int falls; float biteIn; public double Wrecked, Eaten, Rubble;
+    int falls; float biteIn; int bites; public double Wrecked, Eaten, Rubble;
 
     // ---- online (core/Net/TownNet.cs). The host tells every hit that took rooms, with its step (Late: after the judging of that step, by a landing mass, a shell, a tail); a guest strikes the same and
     // works out the rest itself: what hangs free, what gives way, and when.
@@ -91,13 +91,22 @@ public sealed class Breaking : ISystem
     public bool Push(ref float x, ref float z, float radius, float y0, float y1) { bool moved = false; foreach (var f in Lying) if (world.Time < f.GoneAt) foreach (var l in f.Lumps) moved |= l.Push(ref x, ref z, radius, y0, y1, world.Time); return moved; }
     void Hit(House h, BlowKind kind, float x, float y, float z, float r, int n, int who)
     {
-        if (Blows.Count < 512) Blows.Add(new Blow(h.Id, kind, x, y, z, r, n, who)); world.Emit(EventKind.Break, x, y, z, MathF.Cbrt(n) * House.Room * 0.5f, who);
+        if (kind == BlowKind.Bite) Bitten(h.Id, x, y, z, r, n, who); else Show(new Blow(h.Id, kind, x, y, z, r, n, who));
         if (h.Count == 0) town.Gone(h.Id); else if (waiting.Add(h.Id)) judge.Enqueue((h.Id, who));
     }
 
+    /// <summary>A body strikes with many limbs at once: what they take out of one house in one step is one blow for eye and ear.</summary>
+    void Bitten(int house, float x, float y, float z, float r, int n, int who)
+    {
+        for (int i = 0; i < bitten.Count; i++) if (bitten[i].House == house && bitten[i].By == who) { var b = bitten[i]; float t = n / (float)(b.Rooms + n); bitten[i] = b with { X = b.X + (x - b.X) * t, Y = b.Y + (y - b.Y) * t, Z = b.Z + (z - b.Z) * t, Radius = MathF.Max(b.Radius, r), Rooms = b.Rooms + n }; return; }
+        bitten.Add(new Blow(house, BlowKind.Bite, x, y, z, r, n, who));
+    }
+    readonly List<Blow> bitten = new(16); void Show(Blow b) { if (Blows.Count < 512) Blows.Add(b); world.Emit(EventKind.Break, b.X, b.Y, b.Z, MathF.Cbrt(b.Rooms) * House.Room * 0.5f, b.By); }
+    void Shown() { if (bitten.Count == 0) return; foreach (var b in bitten) Show(b); bitten.Clear(); }
+
     public void Step(World w, float dt)
     {
-        if (w.Isles?.Skies is { Out: true }) return; /* no house is left */ if (!Follows) Dig(); if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive) Bite(w.Monsters[i]); }
+        Shown(); if (w.Isles?.Skies is { Out: true }) return; /* no house is left */ if (!Follows) Dig(); if (!Follows) foreach (var m in w.Monsters) if (m.Alive && m.R >= BiteR && town.Near(m.X, m.Z, Body.Bodies.Reach * m.R + 1, near) > 0) w.Bodies.Of(m, w.Fights?[m.Id]); /* every step, or its feet would not stand where one sees them */ if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; bites++; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive && (w.Monsters[i].R < 10 || (bites + i & 1) == 0)) Bite(w.Monsters[i]); Shown(); /* a big body covers less of its own length in that time: ten times a second is enough, and half the words online */ }
         judged = w.Tick; for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
         for (int i = 0, let = 1; i < court.Count && let > 0; i++) { var v = court[i]; if (v.Due > w.Tick) continue; v.Work.Wait(); court.RemoveAt(i--); let--; Sentence(v); idle.Push(v); }
         for (int i = strained.Count - 1; i >= 0; i--)
@@ -109,13 +118,56 @@ public sealed class Breaking : ISystem
     }
     void Again(House h, int by) { if (h.Count > 0 && waiting.Add(h.Id)) judge.Enqueue((h.Id, by)); }
 
+    /// <summary>What one room feeds, by species and size (R 2.5, 5, 8, 14, 30, 60). The body clears a narrower lane than the two balls did that struck before it, a slim one more so than one that walks on its fists:
+    /// with these shares a walk of 20 s through the blocks feeds each of them as it did (test/city blocks).</summary>
+    static readonly float[][] rich = { new[] { 0.8f, 1, 1.25f, 1.4f, 1.25f, 1.2f }, new[] { 0.7f, 0.75f, 0.85f, 1.03f, 1.4f, 2 }, new[] { 0.6f, 0.65f, 0.8f, 1.08f, 1.15f, 1.5f }, new[] { 1, 1.5f, 1.65f, 1.75f, 1.15f, 1.05f } }; static readonly float[] sizes = { 2.5f, 5, 8, 14, 30, 60 };
+    static float Rich(Monster m) { var t = rich[(int)m.Species]; int i = 0; while (i < 5 && m.R > sizes[i]) i++; return i == 0 ? t[0] : Num.Lerp(t[i - 1], t[i], Num.Clamp01((m.R - sizes[i - 1]) / (sizes[i] - sizes[i - 1]))); }
+    public double Fed;
     void Bite(Monster m)
     {
-        if (m.R < BiteR || m.Downed > 0 || town.Whole(m, m.X, m.Z, 2.2f * m.R)) return; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), R = m.R; int most = (int)(40 + 6 * R * R), n = 0;
-        // the chest, which clears the way for the body down to the street, and the jaws, which clear it for the head (web: the two zones of eatBuildings)
-        float x = m.X + s * 0.45f * R, y = m.Y + 1.1f * R, z = m.Z + c * 0.45f * R; n += Strike(BlowKind.Bite, x, y, z, x, y, z, 1.3f * R, m.Id, most);
-        x = m.X + s * 0.9f * R; y = m.Y + 1.95f * R; z = m.Z + c * 0.9f * R; n += Strike(BlowKind.Bite, x, y, z, m.X, y, m.Z, 0.9f * R, m.Id, most);
-        if (n > 0) { m.Gain(n * RoomMass * Feeds, Growth.LateBonus(m.R)); /* as with everything else it eats: without it a monster of 40 m starved among houses */ Eaten += n * RoomMass; }
+        if (m.R < BiteR || m.Downed > 0) return; var fight = world.Fights?[m.Id]; if (fight is { Down: > 0 }) return; int n = Press(m, fight, m.Id);
+        if (n > 0) { float fed = n * RoomMass * Rich(m); Fed += fed; m.Gain(fed * Feeds, Growth.LateBonus(m.R)); /* as with everything else it eats: without it a monster of 40 m starved among houses */ Eaten += n * RoomMass; }
+    }
+    /// <summary>Every room that the body touches in the pose one sees goes, for whoever is to blame. Nothing goes before it is touched.</summary>
+    public int Press(Monster m, Combat.Fighter fight, int who)
+    {
+        if (town.Near(m.X, m.Z, Body.Bodies.Reach * m.R + 1, near) == 0 || town.Whole(m, m.X, m.Z, 2.2f * m.R)) return 0; int n = 0, most = (int)(40 + 6 * m.R * m.R); float sole = m.Y + 0.02f * m.R + 0.05f;   // the floor it stands on is not in its way
+        var limbs = world.Bodies.Of(m, fight); var before = fight is { Sweeping: true } ? world.Bodies.Before(m) : default;
+        for (int i = 0; i < limbs.Length && n < most; i++)
+        {
+            ref readonly var l = ref limbs[i]; int parts = 1; float r = l.R; System.Numerics.Vector3 a = l.A, b = l.B; if (before.Length > 0) { if (l.Part == Combat.Part.Tail) r += 0.04f * m.R; /* fins and hair stand out of it */ a = before[i].A; b = before[i].B; parts = Math.Clamp((int)MathF.Ceiling(MathF.Sqrt(MathF.Max((l.A - a).LengthSquared(), (l.B - b).LengthSquared())) / (1.2f * r)), 1, 16); }   /* a tail or an arm that is swung: its whole way since the last step, no gaps */
+            float low = sole + r; for (int k = 1; k <= parts && n < most; k++) { float t = k / (float)parts; var p = parts == 1 ? l.A : System.Numerics.Vector3.Lerp(a, l.A, t); var q = parts == 1 ? l.B : System.Numerics.Vector3.Lerp(b, l.B, t); n += Touch(p.X, MathF.Max(p.Y, low), p.Z, q.X, MathF.Max(q.Y, low), q.Z, r, most - n); }
+        }
+        for (int i = 0; i < holes; i++) { var o = hole[i]; o.Rooms.Sort(); int x = (int)MathF.Round(o.X - o.House.X0), z = (int)MathF.Round(o.Z - o.House.Z0); Take(o.House, x, z, o.Rooms, who); ToldTaken?.Invoke(world.Tick, landing || judged == world.Tick, o.House.Id, x, z, o.Rooms, who); }
+        holes = 0; return n;
+    }
+    /// <summary>What a body took out of one house in one step: the limb that took the most tells which way the rest falls.</summary>
+    sealed class Hole { public House House; public readonly List<int> Rooms = new(64); public float X, Z; public int Most; }
+    readonly List<Hole> hole = new(); int holes;
+    /// <summary>Host: the rooms a body took, once for each house (ascending). A guest gives them to Taken. (Each limb told by itself was too much for the line.)</summary>
+    public Action<long, bool, int, int, int, List<int>, int> ToldTaken;
+    int Touch(float ax, float ay, float az, float bx, float by, float bz, float r, int most)
+    {
+        float mx = (ax + bx) / 2, mz = (az + bz) / 2, half = MathF.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)) / 2; int n = town.Near(mx, mz, half + r + 0.1f, near), all = 0; Array.Sort(near, 0, n);
+        for (int i = 0; i < n && all < most; i++)
+        {
+            int id = near[i]; bool known = Houses.TryGetValue(id, out var h); if (!known) { if (!town.Reaches(id, ax, ay, az, bx, by, bz, r)) continue; h = town.Open(id); } if (h == null || h.Count == 0) continue;
+            int k = h.Carve(ax, ay, az, bx, by, bz, r, gone.AsSpan(0, Math.Min(gone.Length, most - all)), touch: true); if (k == 0) { if (!known) town.Shut(id); continue; }
+            Houses[id] = h; all += k; Hole o = null; for (int q = 0; q < holes; q++) if (hole[q].House == h) o = hole[q]; if (o == null) { if (holes == hole.Count) hole.Add(new Hole()); o = hole[holes++]; o.House = h; o.Rooms.Clear(); o.Most = 0; }
+            float sx = 0, sz = 0; for (int q = 0; q < k; q++) { var (x, _, z) = h.Middle(gone[q]); sx += x; sz += z; o.Rooms.Add(gone[q]); }
+            if (k > o.Most) { o.Most = k; float ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez, t = l2 > 1e-6f ? Num.Clamp01(((sx / k - ax) * ex + (sz / k - az) * ez) / l2) : 0; o.X = ax + ex * t; o.Z = az + ez * t; }
+        }
+        return all;
+    }
+    /// <summary>Guest: the rooms that a body took out of a house on the host.</summary>
+    public void Taken(int id, int x, int z, List<int> took, int who)
+    {
+        if (!Houses.TryGetValue(id, out var h)) { h = town.Open(id); if (h == null) return; Houses[id] = h; }
+        for (int i = took.Count - 1; i >= 0; i--) if ((uint)took[i] >= (uint)h.Cells.Length || !h.Take(took[i])) took.RemoveAt(i); if (took.Count > 0) Take(h, x, z, took, who);
+    }
+    void Take(House h, int x0, int z0 /* where the limb was, whole metres from the corner of the house */, List<int> took, int who)
+    {
+        int k = took.Count; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; foreach (int q in took) { var (x, y, z) = h.Middle(q); sx += x; sy += y; sz += z; } h.HitX = h.X0 + x0; h.HitZ = h.Z0 + z0; Hit(h, BlowKind.Bite, sx / k, sy / k, sz / k, MathF.Cbrt(k) * House.Room * 0.6f, k, who);
     }
 
     bool InCourt(int id) { foreach (var v in court) if (v.House.Id == id) return true; return false; }

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 // The ground of the island: sand at the water, meadow, bare rock where it is steep, and on the plate the town's streets with their paint, pavements and parks, worked out from the place alone (numbers: core/City/Town.cs).
 uniform sampler2D coast : filter_linear, repeat_disable;          // metres to the waterline
@@ -13,7 +14,8 @@ uniform sampler2D lanes : filter_linear, repeat_disable;            // roads and
 #include "../look/shade.gdshaderinc"
 varying vec3 wp; varying vec3 wn;
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; TANGENT = normalize(cross(NORMAL, vec3(0.0, 0.0, -1.0))); BINORMAL = normalize(cross(NORMAL, TANGENT)); VERTEX = bend(VERTEX, MODEL_MATRIX); }
+instance uniform float lifted = 0.0;   // 1: torn out of the sea and on its way into a mouth
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (lifted > 0.0) { wp = VERTEX; float k = smoothstep(-4.0, -50.0, VERTEX.y); VERTEX.xz *= 1.0 - k; VERTEX.y *= 1.0 + 3.0 * k; }   /* the bed round the island folds in underneath, as with the other islands: the whole square tile flew up */ wn = NORMAL; TANGENT = normalize(cross(NORMAL, vec3(0.0, 0.0, -1.0))); BINORMAL = normalize(cross(NORMAL, TANGENT)); if (lifted <= 0.0) VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void lay(float layer, float size, float k, inout vec3 c, inout vec3 n) { vec3 a = texture(ground_col, vec3(wp.xz / size, layer)).rgb, b = texture(ground_col, vec3(wp.zx / (size * 3.7), layer)).rgb; c = mix(c, mix(a, b, 0.35), k); n = mix(n, texture(ground_nrm, vec3(wp.xz / size, layer)).rgb, k); }
 float line(float d, float w) { float a = fwidth(d) + 0.01; return (1.0 - smoothstep(w - a, w + a, abs(d))) * min(1.0, w * 2.0 / a); }
 float block_at(ivec2 q) { return q.x < 0 || q.y < 0 || q.x > 15 || q.y > 21 ? 0.0 : texelFetch(blocks, q, 0).r; }
@@ -113,6 +115,7 @@ void fragment() {
 	float wet = 1.0 - smoothstep(0.05, 0.45, wp.y + 0.12 * wear); c *= mix(1.0, 0.45, wet); n.b = mix(n.b, 0.22, wet);
 	if (wp.y < -10.0) { vec2 lean = vec2(0.0); rock_wall(wp.xz, wp.y, normalize(wn), c, n.b, lean); n.rg = clamp(n.rg + 0.5 * lean, 0.0, 1.0); }   // the wall of the trench (sea lane)
 	vec2 m = n.rg * 2.0 - 1.0; float gloss = 0.4, dry = smoothstep(-0.5, -6.0, wp.y); vec3 before = c; /* neither rain nor the shade of clouds reaches the sea floor: there the ground ended in a straight edge against the open sea's bed (sea/bed.gdshader) */ lk_wet(wp.xz, town > 0.1 ? 1.0 : 0.75 * min(1.0, low) /* ruts and hollows of the fields hold water */, dist, town > 0.1 ? min(1.0, 0.12 + 0.4 * n2(wp.xz * 0.05) + 1.3 * low) : min(0.6, low), c, n.b, gloss, m); n.rg = m * 0.5 + 0.5;   // rain (look lane)
+	{ float sn = lk_snow(wp.xz, wn.y, (town > 0.1 && (road_x || road_z) ? 0.46 : 1.0) * smoothstep(0.1, 0.8, wp.y), c, n.b, gloss); n.rg = mix(n.rg, vec2(0.5), 0.7 * sn); }
 	c = mix(c, before, dry); ALBEDO = c * (1.0 - 0.75 * cloud_shade(wp.xz) * (1.0 - dry)); NORMAL_MAP = vec3(n.rg, sqrt(max(0.0, 1.0 - dot(m, m))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = smoothstep(500.0, 30.0, dist); ROUGHNESS = clamp(n.b, 0.05, 1.0);
 	SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }

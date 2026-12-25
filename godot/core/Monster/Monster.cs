@@ -24,7 +24,7 @@ public sealed partial class Monster
     public float R, Mass, Stomach; public readonly float StartMass; public float PeakR;
     public bool Air; public float Depth;              // metres of water above the ground it stands on
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
-    public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1;
+    public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1; /* chosen before the match, multiplies the other one, which the modes set anew in every step */ public float Pace = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
     /// <summary>The way the body faces while the feet go elsewhere: circling, stepping back, aiming (web: guardYaw). NaN: it faces where it walks.</summary>
     public float GuardYaw = float.NaN;
@@ -33,7 +33,8 @@ public sealed partial class Monster
     /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
     /// <summary>In the jaws or fists of another one: bodies do not push it away.</summary>
     public bool Carried;
-    public float Health = 1, Downed;
+    public float Health = 1, Downed; /// <summary>Nothing harms, fells or swallows it (core/Play/Cheats.cs).</summary>
+    public bool God;
     /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
@@ -43,18 +44,31 @@ public sealed partial class Monster
     public Monster(Species s, float x, float z, float r, float yaw = 0)
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }
 
+    /// <summary>A computer's monster bites cars apart until they have earned it the dash; for good, it would outgrow every player (duels in godot/test/modes).</summary>
+    public bool Gnaws => !IsPlayer && Powers.Level(Power.Dash) == 0;
     public float MaxFood => Growth.EatMax * R;
     /// <summary>The largest thing it ate in the last moment, for the picture: what, where it stood. Meals counts them.</summary>
     public struct Meal { public int Food; public byte Kind; public float X, Y, Z, Yaw, Size, Time; } public Meal Ate; public int Meals;
     public void Noted(World w, int e) { var f = w.Food; if (Meals > 0 && w.Time - Ate.Time < 0.1f && w.Time >= Ate.Time && f.Size[e] < Ate.Size) return; Ate = new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }; Meals++; }
-    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade) * (1 - 0.12f * Num.Clamp01(Sunk / R));
+    public float Speed { get { float pace = Growth.Speed(R) * Wet; if (R > 120 && R < Ladder.Stages[4].From) pace = Num.Lerp(MathF.Min(pace, GiantPace * R), pace, Afloat); return pace * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - 0.12f * Num.Clamp01(Sunk / R)); } }
+    /// <summary>What water makes of the pace: wading slows a small body more than a big one; whoever swims is no wader (web: swimK in js/swim.js, measured there: 1.4 times its walk at R 8, 1.05 at R 300). Below R 2 as it was: the first chapters are balanced on it.</summary>
+    public float Wet { get { float wade = 1 - Num.Lerp(0.2f + 0.18f * Growth.Small(R), 0.14f, Num.Smooth(6, 40, R)) * Wade; return Num.Lerp(wade, 1.08f, Afloat * Num.Smooth(2, 8, R)); } }
+    /// <summary>0 its feet reach the ground .. 1 it swims in deep water; shoaling water slows it down before it finds its feet.</summary>
+    float Afloat => Swims ? Num.Smooth(1.1f, 2.4f, Depth / R) : 0;
+    bool Swims => Depth > 1.1f * R && Depth < 1e8f /* in space there is no water */;
+    /// <summary>A long straight swim gathers way in five seconds, the more the smaller the body (web: cruise in js/farsea.js). Goes by the speed it has now, so a guest's PC guesses the same; a turn, a stop or a bite takes it away.</summary>
+    /// <summary>How much of the extra way for the long hauls between towns a swimmer gathers: none where the hunt is for boats close by (chapter 7).</summary>
+    public float Haul = 1;
+    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * Num.Smooth(2, 8, R) + Haul * 2.1f * Num.Smooth(6, 18, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
+    /// <summary>Radii a second a giant (above 276 m, up to the end of the continents) walks on dry land at most. The stages' laws give it 2.6 there: with a heavy body's one step a second no leg reaches so far, its feet slid. A swimmer has no feet on the ground and is free of it.</summary>
+    public const float GiantPace = 1.75f;
     /// <summary>0 dry, 1 chest deep.</summary>
     public float Wade => Num.Clamp01((Depth - 0.12f * R) / R);
     public float ChestY => Y + 1.35f * R;
 
     public void Step(World w, float dt)
     {
-        PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
+        PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R; snap = In.Bite && !Air ? 0.3f : MathF.Max(0, snap - dt); Life += dt;
         Move(w, dt); Shove(w); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
@@ -67,6 +81,7 @@ public sealed partial class Monster
         RootedFor = MathF.Max(0, RootedFor - dt); bool rooted = RootedFor > 0; if (rooted) { ix = iz = il = 0; }
         bool want = il > 0.05f; float sp = Speed, hr = MathF.Min(R, 60);
         Heavy = Num.Damp(Heavy, Air || rooted ? 0 : Num.Smooth(2.5f, 9, hr), 6, dt);
+        if (il > 0.9f && !Air && float.IsNaN(GuardYaw)) sp = Cruise(sp, 8.5f / (1 + 0.03f * hr), dt);
         float tx = ix * sp, tz = iz * sp, turnMax = Num.Lerp(7, 1.25f, Heavy) / (1 + 0.012f * MathF.Max(0, hr - 9)), hd = 0; bool guard = !float.IsNaN(GuardYaw); turnMax *= TurnK;
         if (guard) hd = Num.AngDiff(Yaw, GuardYaw); else if (want) hd = Num.AngDiff(Yaw, MathF.Atan2(ix, iz));
         if (guard && want) { float back = 0.5f - 0.5f * MathF.Cos(Num.AngDiff(Yaw, MathF.Atan2(ix, iz))); tx *= 1 - 0.3f * back; tz *= 1 - 0.3f * back; }   // backwards it is slower than forwards
@@ -84,7 +99,7 @@ public sealed partial class Monster
 
         float gait = 1 - 0.55f * Heavy * MathF.Cos(2 * Stride * Num.Tau) * Num.Clamp01(SpeedNow / MathF.Max(0.01f, 0.45f * sp));
         float nx = X + (Vx * gait + KnockX) * dt, nz = Z + (Vz * gait + KnockZ) * dt;
-        w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
+        Walls(w, ref nx, ref nz);
         foreach (var o in w.Monsters)
         {
             if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
@@ -94,16 +109,25 @@ public sealed partial class Monster
         Bump(w, ref nx, ref nz, dt); w.Isles?.Edge(ref nx, ref nz); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
-        Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
+        Stride += SpeedNow * dt / StrideLength; /* js/monster.js: the clock of the steps runs evenly, only the way pulses. With the pulse in both a giant went 17 % too slowly and stepped too seldom */ int foot = (int)MathF.Floor(Stride * 2);
         if (foot != lastFoot)
         {
             lastFoot = foot; if (Depth > 1.25f * R) return; /* a swimmer treads on nothing */ float side = (foot & 1) == 0 ? 0.35f : -0.35f, c = MathF.Cos(Yaw), s = MathF.Sin(Yaw);
             w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
         }
     }
-    /// <summary>What a trunk stands against, as a share of the tree's mass. Above it the tree goes over, below it the body stops.</summary>
-    public const float Topple = 1.3f;
-    bool Fells(Food f, int e) => (FoodKind)f.Kind[e] == FoodKind.Tree && Mass > Topple * f.Mass[e];
+    /// <summary>Seconds it has lived in this match (0 on the PC of a guest).</summary>
+    public float Life;
+    /// <summary>Does its body go through houses?</summary>
+    public bool Breaks(World w) => R >= Breaking.BiteR && Downed <= 0 && w.Breaking != null;
+    /// <summary>What stops this body, round its point: walls, or for one that breaks them only what does not break.</summary>
+    public void Walls(World w, ref float x, ref float z) { float y0 = Y + 0.35f * Growth.Small(R), y1 = Y + Growth.ModelHeight * R; if (Breaks(w)) w.Obstacles?.Walls(ref x, ref z, 0.5f * R, y0, y1); else w.Obstacles?.Collide(ref x, ref z, 0.5f * R, y0, y1); }
+    /// <summary>From this share of its Fit on a body runs a tree or a lamp over: 1 / 3 as in the web version (2.4 mouths of 1.25 R); with a dash or a blow from a little less.</summary>
+    public const float Topple = 1 / 3f, Rammed = 0.8f / 3;
+    static bool Falls(Food f, int e) => !f.Felled[e] && (FoodKind)f.Kind[e] is FoodKind.Tree or FoodKind.Lamp && !f.Felled[e];
+    bool Fells(Food f, int e) => Falls(f, e) && R >= (Dashing ? Rammed : Topple) * f.Fit(e);
+    /// <summary>Faster than it can run: a dash, or thrown.</summary>
+    bool Dashing => (Vx + KnockX) * (Vx + KnockX) + (Vz + KnockZ) * (Vz + KnockZ) > 2.1f * Speed * Speed;
     /// <summary>Trunks and rocks that are too much for this body push it out. Changes nothing but the body, so a guest's PC may guess it ahead.</summary>
     void Bump(World w, ref float nx, ref float nz, float dt)
     {
@@ -116,16 +140,24 @@ public sealed partial class Monster
             if (on > 0.97f * way) { float s = (side < 0 ? 0.3f : -0.3f) * on; nx += dz * s; nz -= dx * s; }   // met head on it slips past to one side instead of standing there
         }
     }
-    /// <summary>A tree too big to eat but light enough goes over, away from the body and the way the body goes. Only where the match is worked out: guests hear of it (core/Net/WorldSim.cs).</summary>
+    /// <summary>A tree or lamp too big to eat goes over when the body is large enough for it, away from the body and the way the body goes; under a smaller one it shakes. Only where the match is worked out: guests hear of it (core/Net/WorldSim.cs).</summary>
     void Fell(World w)
     {
-        var f = w.Food; int n = f.Blocking(X, Z, 0.55f * R, MaxFood, near);
+        var f = w.Food; int n = f.Blocking(X, Z, 0.56f * R, MaxFood, near); float vx = Vx + KnockX, vz = Vz + KnockZ, v = MathF.Sqrt(vx * vx + vz * vz) + 1e-4f;
         for (int k = 0; k < n; k++)
         {
-            int e = near[k]; if (!Fells(f, e) || Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue;
-            float vx = Vx + KnockX, vz = Vz + KnockZ, v = MathF.Sqrt(vx * vx + vz * vz) + 1e-4f, dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
-            f.Fell(e, MathF.Atan2(vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e);
+            int e = near[k]; if (Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue; float dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
+            if (Fells(f, e)) Over(w, e, vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d, Id);
+            else if (Falls(f, e) && w.Time > shookAt + 0.7f && (dx * In.MoveX + dz * In.MoveZ) / d > 0.3f && R > 0.1f * f.Fit(e)) { shookAt = w.Time; w.Emit(EventKind.Shake, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e); }
         }
+    }
+    float shookAt = -9;
+    static void Over(World w, int e, float x, float z, int by) { var f = w.Food; f.Fell(e, MathF.Atan2(x, z)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], by, e); }
+    /// <summary>A blow from (x, z): trees and lamps within reach go over, away from it, if one of size r can do that; others shake. low: height of the blow, a treetop below it is passed over.</summary>
+    public static void Blow(World w, float x, float y, float z, float reach, float r, int by)
+    {
+        var f = w.Food; Span<int> found = stackalloc int[96]; int n = f.Blocking(x, z, reach, Growth.EatMax * r, found);
+        for (int k = 0; k < n; k++) { int e = found[k]; if (!Falls(f, e) || y > f.Top(e) + 0.5f * r) continue; float dx = f.X[e] - x, dz = f.Z[e] - z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (r >= Rammed * f.Fit(e)) Over(w, e, dx / d + 1e-3f, dz / d, by); else w.Emit(EventKind.Shake, f.X[e], f.Y[e], f.Z[e], f.Size[e], by, e); }
     }
     /// <summary>How far behind X, Z (where the jaws bite) the trunk stands, in R, measured on the drawn models.</summary>
     public float Behind => (Species switch { Species.Deepmaw => 1.26f, Species.Ferrox => 0.26f, Species.Gormaul => 1.19f, _ => 2.04f }) * R;
@@ -152,51 +184,93 @@ public sealed partial class Monster
     {
         float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), t = Math.Clamp((X - x) * s + (Z - z) * c, from * Behind, Behind); dx = X - s * t - x; dz = Z - c * t - z;
     }
-    /// <summary>The most steps a second at a full walk: 1.8 at R 0.3, 0.9 at R 3. Bigger ones keep their own stride: their legs reach no farther without sliding or leaping.</summary>
-    public static float Steps(float r) => r < 3 ? Num.Lerp(0.9f, 1.8f, Num.Clamp01(MathF.Log(3 / MathF.Max(0.01f, r)) / 2.302585f)) : r < 5 ? Num.Lerp(0.9f, 1.4f, (r - 3) / 2) : 9;
+    /// <summary>The most steps a second at a full walk, the web version's (js/monster.js, a.stride: 7.5 radians a second).</summary>
+    public const float StepsMost = 2.39f, StepsHeavy = 1.05f;   // small, and heavy: 7.5 and 3.3 radians a second
     /// <summary>Metres covered by one full stride (two steps).
-    /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).
-    /// A small one never steps quicker than Steps: longer strides, not more of them.</summary>
-    public float StrideLength => MathF.Max(Num.Lerp(5.9f, 3.1f, Heavy) * R, 2 * Speed / (Steps(R) * (In.Run ? 1.25f : 1))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
+    /// The web version's (js/monster.js a.stride, js/kaijuAnim.js "cadence"), which the owner calls perfect: 2.4 steps a second at R 1, 2.0 at R 1.5, 1.2 at R 4, 1.1 at R 12, 0.8 at R 50. At half its pace the steps are shorter.</summary>
+    public float StrideLength => MathF.Max(Num.Tau * (Num.Lerp(1.5f, 0.44f, Heavy) + 0.2f / MathF.Max(1.1f, R)) / (2 - Heavy) * R, 2 * Speed / (Num.Lerp(StepsMost, StepsHeavy, Heavy) * (In.Run ? 1.25f : 1))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
+    /// <summary>How hard it comes down, 0..2. A giant's speeds are all large, so for him the height he fell counts, in his own size: a leap is 2, a step down the shelf or off a swallowed island next to nothing.</summary>
+    float Hard { get { float fell = Vy * Vy / (2 * Growth.Gravity(R) * R); return MathF.Min(2, Num.Lerp(-Vy / 10, 2.3f * fell * fell, Num.Smooth(6, 40, R))); } }
+    /// <summary>Beyond the Earth: no ground, no water, no weight.</summary>
+    public bool Space { get; private set; }
+    /// <summary>In space nobody falls, dives or leaps: dive held sinks it a little under the plane where the planets go, jump held lifts it above, and let go it drifts back.</summary>
+    void Drift(World w, float dt)
+    {
+        float ball = w.Isles?.Skies?.Surface(X, Z) ?? -1e30f, to = RootedFor > 0 || Downed > 0 ? 0 : In.Down ? -FloatMost * R : In.Jump ? FloatMost * R : 0, pace = 0.8f * Growth.Speed(R), v = Math.Clamp(1.6f * (MathF.Max(to, ball) - Y), -pace, pace); Vy = Num.Damp(Vy, v, 4, dt); Y += Vy * dt; Air = false; Burst = Sunk = 0; Depth = 1.3f * R; /* the pose of a swimmer */
+    }
+    public const float FloatMost = 3;
     void Fall(World w, float dt)
     {
-        float g = w.Island.HeightAt(X, Z), roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
-        float sea = g < -1e9f ? 1.25f * R /* in space it swims where it stood */ : g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
+        float g = w.Island.HeightAt(X, Z); if (Space = g < -1e9f) { Drift(w, dt); return; } float roof = (Breaks(w) ? w.Obstacles?.FloorOver(X, Z, Y + 0.3f * R, Y + 0.05f * R) : w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R)) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
+        float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
         if (!Air && deep && (In.Down && RootedFor <= 0 && Downed <= 0 || Y < top - 0.25f * R || MathF.Abs(Vy) > 0.3f * R)) { Dive(w, top, g, dt); if (!Air) Sunk = MathF.Max(0, top - Y); return; }
         if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)
         {
             Air = true; Vy -= Growth.Gravity(R) * dt; Y += Vy * dt;
-            if (Y <= floor) { Y = floor; Air = false; Burst = 0; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * MathF.Min(2, -Vy / 10), Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
+            if (Y <= floor) { Y = floor; Air = false; Burst = 0; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * Hard, Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
         }
         else { Y = Num.Damp(Y, floor, Y < floor ? 22 : 30, dt); Vy = 0; }
     }
 
+    /// <summary>Seconds a snap still reaches farther (the bite key).</summary>
+    float snap;
+    /// <summary>How far from the middle of the body Takes can say yes, without the size of the thing.</summary>
+    public float Wide => MathF.Max((1.35f * R + 0.5f * Growth.Small(R)) * (snap > 0 ? 1.4f : 1) + 0.375f * R, 1.05f * R + 0.08f * Growth.Small(R));
+    /// <summary>Whether head and hands reach a thing of this size there. A small one takes what is near it, as in the web version (js/monster.js, eatEntities: a full circle of 1.35 R and half a metre): all round, so nobody has to aim; the bite key reaches farther in front.
+    /// From R 6 to 20 this gives way to the place before the jaws alone. torn: flesh and rubble have to be fetched with the jaws (that SKRITCH steals flesh is its trait). share: a guest online guesses its meals a little closer (core/Net/WorldSim.cs).</summary>
+    public bool Takes(float x, float z, float size, float share = 1, bool torn = false)
+    {
+        float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), dx = x - X, dz = z - Z, jx = dx - s * 0.45f * R, jz = dz - c * 0.45f * R, jaw = 0.6f * share * (0.95f * R + 0.12f * Growth.Small(R)) + size; if (jx * jx + jz * jz < jaw * jaw) return true; if (torn) return false;
+        float small = 1 - Num.Smooth(6, 20, R); if (small <= 0) return false; float d = MathF.Sqrt(dx * dx + dz * dz), front = d < 1e-4f ? 1 : (dx * s + dz * c) / d, round = Num.Smooth(-0.7f, 0.35f, front);   // the whole reach up to 70 degrees to either side
+        float far = (1.35f * R + 0.5f * Growth.Small(R)) * Num.Lerp(1, snap > 0 ? 1.4f : 1, round) + MathF.Min(0.5f * size, 0.375f * R); return d < far * share * small;
+    }
+    /// <summary>It takes nothing (a film runs): with the wide reach of a small one, whoever walked past in a closing scene was swallowed, after the chapter's sums were made.</summary>
+    public bool Fasts;
+    /// <summary>Below this nobody swallows a person whole, only in bites (web, walked through the town: none eaten at R 1, 23 a minute at R 2).</summary>
+    public const float Swallows = 2;
+    /// <summary>Whether it goes down in one piece.</summary>
+    public bool Whole(Food f, int e, float fit) => fit <= MaxFood && (R >= Swallows || f.Kind[e] != (byte)FoodKind.Person);
     /// <summary>What fits the mouth and lies in front or under it is eaten; what is far too small is crushed.</summary>
     void Eat(World w)
     {
-        float reach = 0.95f * R + 0.12f * Growth.Small(R), s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), mx = X + s * 0.45f * R, mz = Z + c * 0.45f * R;
-        int n = w.Food.Near(mx, mz, reach * 0.6f, near, 0.01f * R);
+        if (Fasts) return;
+        float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), mx = X + s * 0.45f * R, mz = Z + c * 0.45f * R;
+        Biting = MathF.Max(0, Biting - World.Dt); int chew = -1; float most = 1e9f, rest = chewAt - w.Time;
+        int n = w.Food.Near(X, Z, Wide, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
-            int e = near[k]; float size = w.Food.Size[e]; if (size > MaxFood || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
-            bool crumb = size < Growth.EatMin * R;
+            int e = near[k]; float size = w.Food.Size[e], fit = w.Food.Fit(e); bool whole = Whole(w.Food, e, fit);
+            if (!whole && !(fit <= Food.Bites * MaxFood && (Biting > 0 || w.Food.Soft(e) || Gnaws && w.Food.Vehicle(e))) || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
+            if (!Takes(w.Food.X[e], w.Food.Z[e], size, 1, whole ? w.Food.Kind[e] == (byte)FoodKind.Debris : Biting <= 0)) continue;   // what goes down in bites has to be before the jaws, unless the player bites
+            if (!whole) { if (rest >= 0) continue; float ex = w.Food.X[e] - mx, ez = w.Food.Z[e] - mz, d = ex * ex + ez * ez; if (d < most) { most = d; chew = e; } continue; }
+            bool crumb = size < Growth.EatMin * R; float left = w.Food.Left[e];
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
-            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Noted(w, e); Powers.Ate((FoodKind)w.Food.Kind[e]); }
+            if (!crumb) { Gain(left * w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Noted(w, e); Powers.Ate((FoodKind)w.Food.Kind[e]); }
             w.Food.Remove(e);
         }
+        if (chew >= 0) Chew(w, chew);
+    }
+    /// <summary>Seconds left of a bite that hit no monster: the jaws are open for what stands before them (Brawl).</summary>
+    public float Biting; float chewAt = -9;
+    /// <summary>One bite out of a thing too large for the mouth: at most two thirds, at least a sixth of it. A person is held meanwhile; a tree with most of its crown gone goes over.</summary>
+    void Chew(World w, int e)
+    {
+        var f = w.Food; float k = MaxFood / f.Fit(e), part = MathF.Min(f.Left[e], Math.Clamp(k * k, 0.17f, 0.67f)); if (f.Left[e] - part < 0.08f) part = f.Left[e]; chewAt = w.Time + 0.3f * Growth.Inertia(R); Biting = 0;
+        Gain(part * f.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); f.Left[e] -= part; f.Held[e] = chewAt + 0.25f; if (f.Left[e] > 0) { w.Emit(EventKind.Nibble, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e); if (f.Left[e] < 0.45f && Falls(f, e)) Over(w, e, f.X[e] - X, f.Z[e] - Z, Id); return; }
+        w.Emit(EventKind.Eat, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e); Eaten++; Noted(w, e); Powers.Ate((FoodKind)f.Kind[e]); f.Remove(e);
     }
     /// <summary>Flesh torn off: it gets smaller, but never smaller than it began.</summary>
     public void Lose(float mass) { Mass = MathF.Max(MathF.Min(Mass, StartMass), Mass - mass); R = Growth.RadiusOf(Mass); }
     /// <summary>All it has eaten so far, houses and monsters as well.</summary>
     public double Devoured;
     /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
-    public void Gain(float mass, float filling = 1) { Devoured += mass; Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
+    public void Gain(float mass, float filling = 1) { Devoured += mass; Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * Pace * filling, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {
-        float dm = MathF.Min(Stomach * (1 - MathF.Exp(-3.2f * dt)), Mass * Growth.RateCap(R) * GrowthMul * dt); if (dm <= 0) return;
+        float dm = MathF.Min(Stomach * (1 - MathF.Exp(-3.2f * dt)), Mass * Growth.RateCap(R) * GrowthMul * Pace * dt); if (dm <= 0) return;
         Stomach -= dm; Mass += dm; R = Growth.RadiusOf(Mass); PeakR = MathF.Max(PeakR, R);
         int f = Growth.Form(PeakR); if (f != Form) { Form = f; w.Emit(EventKind.Grow, X, Y, Z, R, Id); }
     }

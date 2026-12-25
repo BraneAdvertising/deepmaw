@@ -1,0 +1,51 @@
+using System;
+using Deepmaw.Core.Combat;
+
+namespace Deepmaw.Core.Body;
+
+/// <summary>
+/// The fight by clips (docs/MOTION.md, group B): key poses by hand (tools/motion/deepmaw_fight.py), so far for DEEPMAW: both bites, the tail, the claw, blows taken from three sides, falling and getting up.
+/// The rules hold the clock: a clip is stretched so that its blow lands in the step in which the rules strike. The formulas of Mover.Acts and Mover.Moods stand back for these moves; the grip (Mover.Grip.cs) lies on top.
+/// </summary>
+public sealed partial class Mover
+{
+    /// <summary>Off: the formulas alone, to compare.</summary>
+    public static bool FightClips = true;
+    bool Plays => FightClips && Species == Species.Deepmaw;
+    short[] blow, blowWas; float blowSide = 1, blowAt, blowMix = 1; readonly float[] blowNow = new float[3 + 3 * 24], blowFrom = new float[3 + 3 * 24], blowSeen = new float[3 + 3 * 24];
+    short[] taken; float takenT = 9, takenK, takenSide = 1; int takenSeen = -1;
+
+    /// <summary>Where in its clip an attack is: the rules' phases, stretched.</summary>
+    static float Clock(Fighter f) => f.Phase switch
+    {
+        Phase.Reach => f.T < f.Wind ? ClipsDeepmawFight.Wound * f.T / MathF.Max(1e-3f, f.Wind) : Num.Lerp(ClipsDeepmawFight.Wound, ClipsDeepmawFight.Struck, Num.Clamp01((f.T - f.Wind) / MathF.Max(1e-3f, f.Contact - f.Wind))),
+        Phase.Hold => Num.Lerp(ClipsDeepmawFight.Struck, ClipsDeepmawFight.Held, f.PhaseU), _ => Num.Lerp(ClipsDeepmawFight.Held, 1, f.PhaseU),
+    };
+    /// <summary>One row of a clip added on; mirrored, the arms change places as well.</summary>
+    static void Lay(float[] to, short[] c, float t, float k, float side)
+    {
+        int rows = c.Length / Wide; float at = Num.Clamp01(t) * (rows - 1); int a = Math.Min((int)at, rows - 2); float f = at - a; a *= Wide; int b = a + Wide;
+        for (int i = 0; i < Wide; i++) { int j = i; float s = 1; if (side < 0) { int bone = i / 3 - 1; if (bone is >= 8 and < 11) j = i + 9; else if (bone is >= 11 and < 14) j = i - 9; if (i < 3 ? i == 0 : i % 3 != 0) s = -1; } to[i] += (c[a + j] + (c[b + j] - c[a + j]) * f) * k * s; }
+    }
+    /// <summary>A blow is taken: from where, and how hard (0.3 to 1.3).</summary>
+    void Taken(Monster m, Fighter f, float ahead, float left)
+    {
+        float by = MathF.Abs(ahead) + MathF.Abs(left); if (by < 0.05f) { (ahead, left) = f.HurtPart switch { Part.ArmL or Part.LegL => (0, -1), Part.ArmR or Part.LegR => (0, 1), Part.Tail => (1, 0), _ => (-1f, 0f) }; }
+        bool beside = MathF.Abs(left) > 0.9f * MathF.Abs(ahead); taken = beside ? ClipsDeepmawFight.HitSide : ahead < 0 ? ClipsDeepmawFight.HitFront : ClipsDeepmawFight.HitBack; takenSide = beside ? left < 0 ? 1 : -1 : rng.Chance(0.5f) ? 1 : -1; takenT = 0; takenK = Math.Clamp(0.4f + 0.9f * f.HurtForce, 0.45f, 1.25f);
+    }
+    /// <summary>Once a picture, on top of what the walk's clips say (in the units of the clips).</summary>
+    void Blows(Fighter f, float dt)
+    {
+        if (!Plays) return; float slow = 0.45f + 0.55f * soft; short[] now = null; float at = 0, side = 1;
+        if (fallState == 1 && f is not { Flying: true }) { now = ClipsDeepmawFight.Fall; at = fallP < 1 ? 0.7f * fallP : 0.7f + 0.3f * Num.Clamp01(layFor * slow / 0.9f); side = fallSide; }
+        else if (fallState == 2) { now = ClipsDeepmawFight.Rise; at = riseU; side = fallSide; }
+        else if (f is { SweepT: >= 0 }) { now = ClipsDeepmawFight.Sweep; float x = f.SweepT, w = f.SweepWind, t = f.SweepTurn; at = x < w ? 0.25f * x / w : x < w + t ? 0.25f + 0.5f * (x - w) / t : 0.75f + 0.25f * Num.Clamp01((x - w - t) / f.SweepEnd); side = f.SweepLeft ? 1 : -1; }
+        else if (f != null) switch (f.Attack) { case Attack.Quick: now = ClipsDeepmawFight.Bite; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; break; case Attack.Chomp: now = f.Missed || f.Phase == Phase.Recoil && !f.Torn ? ClipsDeepmawFight.Bite : ClipsDeepmawFight.Latch; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; break; case Attack.Seize when Gulps(f): now = ClipsDeepmawFight.Gulp; at = f.PhaseU; break; case Attack.Blow: now = ClipsDeepmawFight.Claw; at = Clock(f); side = strikeSide; break; }
+        if (now != blow || at < blowAt - 0.02f) { Array.Copy(blowNow, blowFrom, Wide); blowMix = 0; } blow = now; blowAt = at; blowMix = MathF.Min(1, blowMix + dt / (now == null ? 0.2f : 0.09f) * slow);
+        Array.Clear(blowNow); if (now != null) Lay(blowNow, now, at, 1 - 0.7f * Swim, side); if (blowMix < 1) { float k = 1 - Num.Smooth(0, 1, blowMix); for (int i = 0; i < Wide; i++) blowNow[i] = Num.Lerp(blowNow[i], blowFrom[i], k); } 
+        /* a small one's hold lasts half a second: outside of the snap itself no joint of the clip goes faster than this, the shake gets smaller instead */
+        bool snap = f != null && f.Attack != Attack.None && (f.Phase == Phase.Reach && f.T > f.Wind || f.Phase == Phase.Hold && (f.T < 0.12f || f.PhaseU > 0.66f && f.PhaseU < 0.9f)) || f is { SweepT: >= 0 } && f.SweepT > f.SweepWind || fallState == 1; float most = 250 * 60 * dt; if (!snap && !fresh) for (int i = 3; i < Wide; i++) blowNow[i] = Math.Clamp(blowNow[i], blowSeen[i] - most, blowSeen[i] + most); Array.Copy(blowNow, blowSeen, Wide);
+        for (int i = 0; i < Wide; i++) clip[i] += blowNow[i];
+        if (takenT < 1) { takenT += dt * slow / 0.8f; Lay(clip, taken, takenT, takenK * (1 - lying) * (now == null ? 1 : fallState == 0 ? 0.45f : 0) * (1 - 0.5f * Swim), takenSide); }
+    }
+}

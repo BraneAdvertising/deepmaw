@@ -30,6 +30,10 @@ public sealed partial class Crowd
         Stands[i] = true; face[i] = MathF.Atan2(gx0 - x, gz0 - z); Yaw[i] = face[i]; Doing[i] = k == 0 ? Deed.Talk : Deed.Idle;
     }
     float gx0, gz0;
+    /// <summary>How near a monster must come before people run. A small one is stared at, nobody runs from it (web: js/social.js, fear is 0 up to R 5); between R 2 and 5 they notice it later than a big one.</summary>
+    public static float Alarms(float r) => r <= 2 ? 0 : MathF.Min(Math.Clamp(6.5f * r, 7, 95), 6.5f * r * Num.Smooth(2, 5, r) + 2 * r);
+    /// <summary>The fastest somebody runs from a monster of this size: never as fast as a small one walks, and after three seconds they are out of breath. Nobody chased (r 0): no limit.</summary>
+    float Pace(int i, float r) => r <= 0 || r > 8 ? 99 : Growth.Speed(r) * (Doing[i] is Deed.Run or Deed.Panic ? Num.Lerp(0.7f, 0.42f, Num.Clamp01((For[i] - 3) / 1.5f)) : 0.7f);
     void Do(int i, Deed a, float dt) { if (Doing[i] == a) For[i] += dt; else { Doing[i] = a; For[i] = 0; } }
 
     /// <summary>At the corner half of them go straight on over the side street: they wait at the kerb until those they cross have red, then walk over the zebra, faster than they stroll. True: it waits. Nobody walks over the boulevard.</summary>

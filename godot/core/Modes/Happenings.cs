@@ -28,6 +28,12 @@ public sealed class Happenings
         if (Prize != null) { PrizeStep(w, dt); return; } if (bounty >= 0) { BountyStep(w, dt); return; } if (daring) { DareStep(w, dt); return; }
         if (g.Elapsed < next) return; Offered++; if (Weak(w)) return; prizeLast = !prizeLast; if (prizeLast ? Lay(w) : Ask(w)) return; prizeLast = !prizeLast; next = g.Elapsed + 6;
     }
+    /// <summary>"core", "bounty" or "dare" at once, whatever ran before (core/Play/Cheats.cs). False: there is no place or nobody for it.</summary>
+    public bool Call(World w, string what)
+    {
+        Done(w); Offered++; if (what == "dare") return Ask(w); if (what == "core") return Lay(w); float bd = 1e38f; int at = -1; var P = g.Hero; foreach (var q in g.Minds) if (q.M.Alive) { float d = (q.M.X - P.X) * (q.M.X - P.X) + (q.M.Z - P.Z) * (q.M.Z - P.Z); if (d < bd) { bd = d; at = q.M.Id; } }
+        if (at < 0) return false; bounty = at; left = BountyTime; g.Tell(News.Bounty, at); return true;
+    }
     void Done(World w) { Prize = null; bounty = -1; daring = false; next = g.Elapsed + w.Rng.Range(GapMin, GapMax); }
 
     bool Lay(World w)

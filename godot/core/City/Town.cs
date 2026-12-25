@@ -168,7 +168,7 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
         {
             int n = Near(x, z, radius, f); bool moved = false; for (int k = 0; k < n; k++)
             {
-                ref var b = ref all[f[k]]; float step = f[k] >= Here || b.Shape >= Quay && b.Shape < Quay + 4 ? 0.4f * radius : 0; /* the far towns and every quay; for all houses of the first town it changed the course of chapter 9 */ if (y0 + step > b.Y + b.H - 0.3f || f[k] >= Here && Mouthful(f[k], Growth.EatMax * 2 * radius)) continue; /* the body of a monster is half its R; whoever can swallow the block is not stopped by it */ if (Opened.TryGetValue(f[k], out var o)) { moved |= o.Collide(ref x, ref z, radius, y0, y1, step); continue; } float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
+                ref var b = ref all[f[k]]; float step = f[k] >= Here || b.Shape >= Quay && b.Shape < Quay + 4 ? 0.4f * radius : 0; /* the far towns and every quay; for all houses of the first town it changed the course of chapter 9 */ if (y0 + step > b.Y + b.H - 0.3f || f[k] >= Here && Passes(f[k], Growth.EatMax * 2 * radius)) continue; /* the body of a monster is half its R; whoever can swallow the block is not stopped by it */ if (Opened.TryGetValue(f[k], out var o)) { moved |= o.Collide(ref x, ref z, radius, y0, y1, step); continue; } float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
                 if (l > 1e-8f) { l = MathF.Sqrt(l); x += ex / l * (radius - l); z += ez / l * (radius - l); }
                 else if (hw - MathF.Abs(dx) < hd - MathF.Abs(dz)) x = b.X + (dx < 0 ? -hw - radius : hw + radius); else z = b.Z + (dz < 0 ? -hd - radius : hd + radius);
             }
@@ -176,9 +176,11 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
             if (!moved) return;
         }
     }
-    public float FloorAt(float x, float z, float y, float radius)
+    public void Walls(ref float x, ref float z, float radius, float y0, float y1) { }   // all of a town gives way to who breaks houses
+    public float FloorAt(float x, float z, float y, float radius) => FloorOver(x, z, y, y, radius * 0.3f); public float FloorOver(float x, float z, float y, float low) => FloorOver(x, z, y, low, 0);
+    float FloorOver(float x, float z, float y, float low, float r)
     {
-        Span<int> f = stackalloc int[32]; int n = Near(x, z, radius * 0.3f, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = Opened.TryGetValue(f[k], out var o) ? o.FloorAt(x, z, y) : b.Y + b.H; if (t <= y + 0.3f && !(top >= t)) top = t; }
+        Span<int> f = stackalloc int[32]; int n = Near(x, z, r, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = Opened.TryGetValue(f[k], out var o) ? o.FloorAt(x, z, low) : b.Y + b.H; if (t <= low + 0.3f && !(top >= t)) top = t; }
         if (World?.Breaking is { Mounds.Changes: > 0 } br && br.Mounds.HeightAt(x, z) is > 0.05f and var up) { float t = MathF.Min(Island.HeightAt(x, z) + up, y + 0.3f); if (!(top >= t)) top = t; }   // rubble never bars the way: who meets a high edge climbs it a step at a time
         return top;
     }
@@ -188,11 +190,14 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
     int boxed = -1; float x0, x1, z0, z1, top;
     /// <summary>Which part of the way from a to a + d lies between lo and hi.</summary>
     static void Cut(float a, float d, float lo, float hi, ref double u0, ref double u1) { if (MathF.Abs(d) < 1e-6f) { if (a < lo || a > hi) u1 = -1; return; } double p = ((double)lo - a) / d, q = ((double)hi - a) / d; if (p > q) (p, q) = (q, p); u0 = Math.Max(u0, p); u1 = Math.Min(u1, q); }
+    void Box() { if (boxed != Here) { boxed = Here; x0 = z0 = 1e9f; x1 = z1 = top = -1e9f; for (int i = 0; i < boxed; i++) { var b = Buildings[i]; x0 = MathF.Min(x0, b.X - b.W / 2); x1 = MathF.Max(x1, b.X + b.W / 2); z0 = MathF.Min(z0, b.Z - b.D / 2); z1 = MathF.Max(z1, b.Z + b.D / 2); top = MathF.Max(top, b.Y + b.H); } } }
+    /// <summary>The stretch of a line on which a house can stand. False: none can.</summary>
+    public bool Along(float x, float y, float z, float dx, float dy, float dz, float max, out float from, out float to) { Box(); double u0 = 0, u1 = max; Cut(x, dx, x0 - 1, x1 + 1, ref u0, ref u1); Cut(z, dz, z0 - 1, z1 + 1, ref u0, ref u1); Cut(y, dy, -1e9f, top + 1, ref u0, ref u1); from = (float)u0; to = (float)u1; return u0 <= u1 && World?.Isles is not { HomeThere: false }; }
     public bool Blocks(float ax, float ay, float az, float bx, float by, float bz)
     {
         float dx = bx - ax, dy = by - ay, dz = bz - az, l = MathF.Sqrt(dx * dx + dz * dz); int n = Math.Max(1, (int)(l / 3));
         /* only where houses can stand: a giant is tens of kilometres away, and a point every 3 m on the whole way cost up to 190 ms a step */
-        if (n > 700 && World?.Isles is { HomeThere: false }) return false; if (boxed != Here) { boxed = Here; x0 = z0 = 1e9f; x1 = z1 = top = -1e9f; for (int i = 0; i < boxed; i++) { var b = Buildings[i]; x0 = MathF.Min(x0, b.X - b.W / 2); x1 = MathF.Max(x1, b.X + b.W / 2); z0 = MathF.Min(z0, b.Z - b.D / 2); z1 = MathF.Max(z1, b.Z + b.D / 2); top = MathF.Max(top, b.Y + b.H); } }
+        if (n > 700 && World?.Isles is { HomeThere: false }) return false; Box();
         double u0 = 0, u1 = 1; Cut(ax, dx, x0 - 1, x1 + 1, ref u0, ref u1); Cut(az, dz, z0 - 1, z1 + 1, ref u0, ref u1); Cut(ay, dy, -1e9f, top + 1, ref u0, ref u1); if (u0 > u1) return false;
         for (int i = Math.Max(1, (int)(u0 * n) - 1), e = Math.Min(n, (int)(u1 * n) + 3); i < e; i++) { float u = i / (float)n; if (Solid(ax + dx * u, ay + dy * u, az + dz * u)) return true; } return false;
     }

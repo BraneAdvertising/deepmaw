@@ -14,9 +14,9 @@ public static class StreetChecks
         }
         {
             var w = new World(7); Populate.Town(w); var v = new World(7); Populate.Town(v); int n = w.Poles.All.Count, same = 0; for (int i = 0; i < n; i++) if (w.Poles.All[i] == v.Poles.All[i] && w.Food.Kind[w.Poles.All[i].Food] == (byte)FoodKind.Lamp) same++;
-            var p = w.Poles.All[n / 2]; var m = w.Add(new Monster(Species.Deepmaw, p.X, p.Z + 5, 2.8f, 0)); for (int i = 0; i < 240 && w.Food.Alive[p.Food]; i++) { m.In.MoveX = MathF.Sign(p.X - m.X) * MathF.Min(1, MathF.Abs(p.X - m.X)); m.In.MoveZ = MathF.Sign(p.Z - m.Z); w.Step(); w.Events.Clear(); }
-            var s = v.Add(new Monster(Species.Deepmaw, p.X, p.Z + 3, 1.5f, 0)); for (int i = 0; i < 240; i++) { s.In.MoveZ = MathF.Sign(p.Z - s.Z); v.Step(); v.Events.Clear(); }
-            T.Check("street lamps are food for the Heat Ray", n > 100 && same == n && !w.Food.Alive[p.Food] && m.Powers.Have(Power.Ray) > 0 && v.Food.Alive[p.Food], $"{n} lamps, {same} the same in two worlds; R 2.8 ate {m.Powers.Have(Power.Ray)}, R 1.5 leaves them");
+            var p = w.Poles.All[n / 2]; var m = w.Add(new Monster(Species.Deepmaw, p.X, p.Z + 5, 3.4f, 0)); for (int i = 0; i < 240 && w.Food.Alive[p.Food]; i++) { m.In.MoveX = MathF.Sign(p.X - m.X) * MathF.Min(1, MathF.Abs(p.X - m.X)); m.In.MoveZ = MathF.Sign(p.Z - m.Z); w.Step(); w.Events.Clear(); }
+            var s = v.Add(new Monster(Species.Deepmaw, p.X, p.Z + 3, 1.2f, 0)); for (int i = 0; i < 240; i++) { s.In.MoveZ = MathF.Sign(p.Z - s.Z); v.Step(); v.Events.Clear(); }
+            T.Check("street lamps are food for the Heat Ray", n > 100 && same == n && !w.Food.Alive[p.Food] && m.Powers.Have(Power.Ray) > 0 && v.Food.Alive[p.Food], $"{n} lamps, {same} the same in two worlds; R 3.4 ate {m.Powers.Have(Power.Ray)}, R 1.2 leaves them");
         }
         {
             World Make() { var q = new World(7); Populate.Town(q); q.Add(new Monster(Species.Deepmaw, 0, 3000, 0.3f, 0)); return q; }
@@ -48,6 +48,25 @@ public static class StreetChecks
         {
             int cars = 0, bad = 0, least = 999; for (uint q = 1; q <= 6; q++) { var w = new World(q); Populate.Town(w); int here = 0; foreach (var i in w.Furniture.All) if (i.What == Thing.Covered) { here++; float a = MathF.Sin(i.Yaw), b = MathF.Cos(i.Yaw); for (float d = -2.1f; d <= 2.1f; d += 0.7f) if (w.Town.Solid(i.X + a * d, i.Y + 0.5f, i.Z + b * d) || w.Town.OutRoad(i.X + a * d, i.Z + b * d)) { bad++; break; } } cars += here; least = Math.Min(least, here); }
             T.Check("covered cars stand in the gardens, not in walls or on roads", least >= 5 && bad == 0, $"6 towns: {cars}, at least {least} in each, {bad} badly placed");
+        }
+        {   // the owner's third point: eating while small. A player who aims up to 35 degrees off eats at least as often as in the web version (tools/test/clumsy.js, nine runs: 14, 32, 42 a minute at R 0.3, 0.6 and 1)
+            float[] size = { 0.3f, 0.6f, 1 }, web = { 14, 32, 42 }; var meals = new int[12]; System.Threading.Tasks.Parallel.For(0, 12, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+            {
+                float r = size[i % 3]; var w = new World((uint)(i / 3) + 1); Populate.Town(w); var g = new Rng((uint)i + 5); float th = MathF.PI / 2 - 0.4f + g.Range(-0.1f, 0.1f), d = w.Island.CoastAt(th) - 10 - r; var m = w.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, g.Range(0, 6.28f))); var b = new Core.Play.ClumsyPilot(m, (uint)(i / 3) + 1); float mass = m.Mass;
+                for (int t = 0; t < 1800; t++) { m.Mass = mass; m.R = r; m.Stomach = 0; b.Step(w); w.Step(); w.Events.Clear(); } meals[i] = m.Eaten;
+            });
+            float A(int k) { int n = 0; for (int i = k; i < 12; i += 3) n += meals[i]; return n / 2f; } T.Check("a clumsy player eats at least as often as in the web version", A(0) >= web[0] && A(1) >= web[1] && A(2) >= web[2], $"meals a minute at R 0.3, 0.6, 1: {A(0):F0}, {A(1):F0}, {A(2):F0}; web 14, 32, 42");
+            var v = new World(7); Populate.Town(v); var c = v.Crowd; int p0 = 0; while (c.Inside[p0] != 0 || c.Stands[p0] || MathF.Abs(c.X[p0]) > 200) p0++; var h = v.Add(new Monster(Species.Deepmaw, c.X[p0] + 12, c.Z[p0], 3.2f, 0)); float fast = 0; for (int t = 0; t < 900; t++) { h.In.MoveX = c.X[p0] - h.X; h.In.MoveZ = c.Z[p0] - h.Z; v.Step(); v.Events.Clear(); if (!v.Food.Alive[c.PersonFood[p0]]) break; for (int i = 0; i < c.FirstGuest; i++) if (c.Fear[i] > 0.5f && c.Air[i] <= 0) fast = MathF.Max(fast, MathF.Sqrt(c.Vx[i] * c.Vx[i] + c.Vz[i] * c.Vz[i])); }
+            T.Check("nobody outruns a small one that walks", !v.Food.Alive[c.PersonFood[p0]] && fast > 1 && fast < 0.95f * Growth.Speed(3.2f), $"caught {!v.Food.Alive[c.PersonFood[p0]]}; the fastest ran {fast:F1} m/s, it walks {Growth.Speed(3.2f):F1}");
+        }
+        {   // traffic: after three minutes it still flows (once all 500 stood, for ever), nobody drives through the others; the same in a town where houses have fallen on the roads
+            string said = ""; bool ok = true; foreach (bool ruin in new[] { false, true })
+            {
+                var w = new World(7); Populate.Town(w); var c = w.Crowd; var m = w.Add(new Monster(Species.Deepmaw, ruin ? 60 : 3000, ruin ? 60 : 3000, ruin ? 14 : 0.3f, 0)); int t = 0; for (; ruin && t < 60 * 40; t++) { m.In.MoveX = MathF.Sin(t / 300f); m.In.MoveZ = MathF.Cos(t / 170f); w.Step(); w.Events.Clear(); }
+                void Go(int s) { for (int i = 0; i < 60 * s; i++) { m.X = m.Z = 3000; m.In = default; w.Step(); w.Events.Clear(); } } Go(120); var x = (float[])c.Cx.Clone(); var z = (float[])c.Cz.Clone(); Go(60); int all = 0, stuck = 0, pairs = 0; for (int i = 0; i < c.Cars; i++) if (w.Food.Alive[c.CarFood[i]] && c.Wreck[i] == 0) { all++; if (MathF.Abs(c.Cx[i] - x[i]) + MathF.Abs(c.Cz[i] - z[i]) < 5) stuck++; for (int j = 0; j < i; j++) if (w.Food.Alive[c.CarFood[j]] && c.Wreck[j] == 0 && MathF.Abs(c.Cx[i] - c.Cx[j]) + MathF.Abs(c.Cz[i] - c.Cz[j]) < 2) pairs++; }
+                ok &= stuck < 0.12f * all && pairs < 8; said += $"{(ruin ? "after a rampage" : "quiet town")}: {stuck} of {all} stood for the whole third minute, {pairs} pairs in one another; ";
+            }
+            T.Check("the traffic still flows after three minutes", ok, said);
         }
         {   // drivers: before a monster on the boulevard they turn round or leave the car; nobody stays off the road, and the cars left are fetched when it has gone
             var w = new World(7); Populate.Town(w); var c = w.Crowd; var m = w.Add(new Monster(Species.Deepmaw, 0, 60, 4, 0)); for (int i = 0; i < 60 * 40; i++) { m.In.MoveZ = i / 600 % 2 == 0 ? 1 : -1; w.Step(); w.Events.Clear(); } int left = 0, moving = 0; for (int i = 0; i < c.Cars; i++) if (c.Left[i]) { left++; if (c.Cv[i] > 0.1f && c.Wreck[i] == 0) moving++; }

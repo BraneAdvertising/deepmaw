@@ -64,6 +64,8 @@ public sealed class House
     public int At(int x, int y, int z) => (y * Nz + z) * Nx + x;
     public bool Has(int x, int y, int z) => (uint)x < (uint)Nx && (uint)y < (uint)Ny && (uint)z < (uint)Nz && Cells[At(x, y, z)] != 0;
     public bool Solid(float x, float y, float z) => Has(Field(Xs, x - X0), Field(Ys, y - Y0), Field(Zs, z - Z0));
+    /// <summary>The number of the room at this place, or -1.</summary>
+    public int RoomAt(float x, float y, float z) { int i = Field(Xs, x - X0), j = Field(Ys, y - Y0), k = Field(Zs, z - Z0); return (uint)i < (uint)Nx && (uint)j < (uint)Ny && (uint)k < (uint)Nz ? At(i, j, k) : -1; }
     public (float X, float Y, float Z) Middle(int k) { int y = k / Layer, r = k - y * Layer; int i = r % Nx, j = r / Nx; return (X0 + (Xs[i] + Xs[i + 1]) / 2, Y0 + (Ys[y] + Ys[y + 1]) / 2, Z0 + (Zs[j] + Zs[j + 1]) / 2); }
     /// <summary>Where the last hit came from; what falls free falls away from it.</summary>
     public float HitX, HitZ;
@@ -74,21 +76,28 @@ public sealed class House
     /// <summary>A number 0..1 that belongs to this room of this house for good.</summary>
     public float Hash(int a, int b, int c) { uint h = (uint)(a * 374761393 + b * 668265263 + c * 2147483647 + Id * 1274126177); h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) & 0xffffff) / 16777216f; }
 
-    /// <summary>Takes every room whose middle lies within r of the line a-b (a point when both are the same); the edge is uneven by about half a room, or a bite would be a clean ball. Writes the rooms into gone, ascending, and returns how many.</summary>
-    public int Carve(float ax, float ay, float az, float bx, float by, float bz, float r, Span<int> gone, float heat = 0, float now = 0)
+    /// <summary>With touch: every room the capsule touches, no more and no less. Without: takes every room whose middle lies within r of the line a-b (a point when both are the same); the edge is uneven by about half a room, or a bite would be a clean ball. Writes the rooms into gone, ascending, and returns how many.</summary>
+    public int Carve(float ax, float ay, float az, float bx, float by, float bz, float r, Span<int> gone, float heat = 0, float now = 0, bool touch = false)
     {
-        float dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz, il = l2 > 1e-6f ? 1 / l2 : 0, q = r + 0.8f; int n = 0;
+        float dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz, il = l2 > 1e-6f ? 1 / l2 : 0, q = r + (touch ? 0 : 0.8f); int n = 0;
         int i0 = Math.Max(0, Field(Xs, MathF.Min(ax, bx) - q - X0)), i1 = Math.Min(Nx - 1, Field(Xs, MathF.Max(ax, bx) + q - X0));
         int j0 = Math.Max(0, Field(Ys, MathF.Min(ay, by) - q - Y0)), j1 = Math.Min(Ny - 1, Field(Ys, MathF.Max(ay, by) + q - Y0));
         int k0 = Math.Max(0, Field(Zs, MathF.Min(az, bz) - q - Z0)), k1 = Math.Min(Nz - 1, Field(Zs, MathF.Max(az, bz) + q - Z0));
         for (int j = j0; j <= j1; j++) for (int k = k0; k <= k1; k++) for (int i = i0; i <= i1; i++)
                 {
-                    int c = At(i, j, k); if (Cells[c] == 0) continue; var (px, py, pz) = Middle(c); px -= ax; py -= ay; pz -= az;
+                    int c = At(i, j, k); if (Cells[c] == 0) continue; if (touch) { if (!Touches(i, j, k, ax, ay, az, dx, dy, dz, r)) continue; if (n == gone.Length) return n; Take(c); gone[n++] = c; continue; } var (px, py, pz) = Middle(c); px -= ax; py -= ay; pz -= az;
                     float t = Num.Clamp01((px * dx + py * dy + pz * dz) * il); px -= dx * t; py -= dy * t; pz -= dz * t;
                     float e = r + (Hash(i, j, k) - 0.5f) * 1.6f; if (px * px + py * py + pz * pz > e * e) continue;
                     if (n == gone.Length) return n; Take(c); gone[n++] = c; if (heat > 0) Burn(i, j, k, heat, now);
                 }
         return n;
+    }
+    /// <summary>Is any point of this room's box nearer than r to the line from a along d? (The square of the distance is a bowl along the line: its lowest place is found by halving.)</summary>
+    bool Touches(int i, int j, int k, float ax, float ay, float az, float dx, float dy, float dz, float r)
+    {
+        ax -= X0; ay -= Y0; az -= Z0; float x0 = Xs[i], x1 = Xs[i + 1], y0 = Ys[j], y1 = Ys[j + 1], z0 = Zs[k], z1 = Zs[k + 1], r2 = r * r, lo = 0, hi = 1, t = 0.5f;
+        for (int n = 0; n < 9; n++) { float px = ax + dx * t, py = ay + dy * t, pz = az + dz * t, ex = px - Math.Clamp(px, x0, x1), ey = py - Math.Clamp(py, y0, y1), ez = pz - Math.Clamp(pz, z0, z1); if (ex * ex + ey * ey + ez * ez < r2) return true; float slope = ex * dx + ey * dy + ez * dz; if (slope > 0) hi = t; else if (slope < 0) lo = t; else return false; t = (lo + hi) / 2; }
+        return false;
     }
     /// <summary>Pushes a round body out of the rooms that still stand between y0 and y1. True when it moved.</summary>
     public bool Collide(ref float x, ref float z, float radius, float y0, float y1, float step = 0)

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/look/snow.gdshaderinc"
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_plain.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
@@ -12,6 +13,7 @@ void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec4 c; vec3 o, n, e; surface(UV, c, o, n, e); if (c.a < 0.46 + 0.40 * (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) - 0.5)) discard;   // the tips thin out in a fine grain instead of ending in a hard cut
 	vec3 dry = c.rgb; soak(dry, o.g, o.b, UV, 0.9); space_form(dry, o.g, o.b, e, UV, vec3(0.0), FRONT_FACING ? NORMAL : -NORMAL, VIEW); c.rgb = dry;
+	{ vec3 s3 = c.rgb; if (look_snow.x > 0.0) { float s_ = 0.5; o.b *= 1.0 - lk_snow(beside * 3.0, (INV_VIEW_MATRIX * vec4((FRONT_FACING ? NORMAL : -NORMAL), 0.0)).y, 0.50 * (1.0 - water.x), s3, o.g, s_); } c.rgb = s3; }
 	ALBEDO = c.rgb; ROUGHNESS = body_wet(o.g); METALLIC = o.b; AO = o.r; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e + body_light(VERTEX, c.rgb, n, bump, o.r, TANGENT, BINORMAL, FRONT_FACING ? NORMAL : -NORMAL, VIEW, INV_VIEW_MATRIX);
 	strand = normalize(BINORMAL); lift = 0.10 * (dot(c.rgb, vec3(0.33)) * 4.0 - 0.5) + 0.03 * sin(UV.x * 151.0);
 }

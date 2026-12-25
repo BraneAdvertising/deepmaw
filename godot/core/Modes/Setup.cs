@@ -23,14 +23,21 @@ public sealed class Setup
     public bool Events = true;
     /// <summary>World scale: false ends with the first island (the others are a view), true: whoever outgrows it swims on and eats the islands, up to 127 km. Isles has to be made with the same value.</summary>
     public bool Far;
-    /// <summary>Whoever is swallowed is followed by another of its kind, out of the sea, after this many seconds (0: never). In a wide world the match goes on without rivals, and an empty world is dull.</summary>
-    public float Again = 120;
+    /// <summary>Free Play with the way up open: the rivals come one after the other, each once: the first at home, the next in the isles, the third on the continents. False (as on the web): all are there from the start.</summary>
+    public bool InTurn;
     /// <summary>The city defends itself (core/Combat/Army.cs).</summary>
     public bool Army = true;
     /// <summary>Sharks and worse hunt whoever swims (core/Combat/Hunters.cs).</summary>
     public bool Hunters = true;
     /// <summary>Dash, tail sweep and heat ray the hero begins with, 0 to 3.</summary>
     public int Powers;
+    /// <summary>How fast the hero grows, 0.25 to 4 times.</summary>
+    public float Growth = 1;
+    /// <summary>Rivals ease off when far ahead of the hero and hurry when far behind.</summary>
+    public bool Catchup = true;
+    /// <summary>Where it begins: 0 the city, 1 isles, 2 archipelago, 3 continents, 4 solar system, 5 cosmos. Set it with BeginIn: a later world has its own size and needs the wide sea.</summary>
+    public int StartStage;
+    public void BeginIn(int stage) { StartStage = System.Math.Clamp(stage, 0, 5); if (StartStage == 0) return; Far = true; StartR = StartStage >= 4 ? Story.Heavens.Least(StartStage == 5) : 1.05f * Ladder.Stages[StartStage].From; }
     public readonly List<RivalSetup> Rivals = new();
     /// <summary>Survival: how fast the monsters grow (1, 2, 4) and how keen they are on a person (0..1).</summary>
     public float MonsterGrowth = 2, Appetite = 0.55f;
@@ -39,7 +46,7 @@ public sealed class Setup
     public static Setup Feast(uint seed) => new() { Kind = ModeKind.Feast, Seed = seed, StartR = 1.1f, Length = 600, Truce = 0 };   // the web gave 27 minutes for an island that is eaten in under ten: the clock never mattered
     public static Setup Free(uint seed, int rivals = 2, Level level = Level.Normal)
     {
-        var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = 0.3f, Length = 0 /* it ends where the way ends */, Truce = 120, Apart = 420, Far = true }; Species[] kinds = { Species.Gormaul, Species.Skritch, Species.Ferrox };
+        var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = 1.1f /* a person, as on the web: from 23 cm the first five minutes bring next to nothing */, Length = 0 /* it ends where the way ends */, Truce = 120, Apart = 420, Far = true }; Species[] kinds = { Species.Gormaul, Species.Skritch, Species.Ferrox };
         for (int i = 0; i < rivals; i++) s.Rivals.Add(new RivalSetup { Species = kinds[i % 3], Level = level }); return s;
     }
     public static Setup Survival(uint seed, int monsters = 2)

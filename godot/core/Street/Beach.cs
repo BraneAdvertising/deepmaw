@@ -16,7 +16,7 @@ public sealed partial class Crowd
     /// <summary>Boats: place, way, speed, 1 a sailing boat, 0 a motor boat; and their numbers in Food.</summary>
     public float[] Bx = Array.Empty<float>(), Bz = Array.Empty<float>(), Byaw = Array.Empty<float>(), Bv = Array.Empty<float>(); public byte[] Sails = Array.Empty<byte>(); public int[] BoatFood = Array.Empty<int>(); bool[] away = Array.Empty<bool>(); float[] anchor = Array.Empty<float>();
     /// <summary>Sun and no storm: otherwise nobody lies on the beach.</summary>
-    static bool Fine(World w) => w.Setup is null || w.Setup.Hour is > 8 and < 19.5f && w.Setup.Weather is not (Weather.Storm or Weather.Rain);
+    static bool Fine(World w) => w.Setup is null || w.Setup.Hour is > 8 and < 19.5f && w.Setup.Weather is not (Weather.Storm or Weather.Rain or Weather.Snow);
 
     void OpenBeach(World w, int from, int guests, int dockers)
     {
@@ -37,7 +37,7 @@ public sealed partial class Crowd
     /// <summary>What a guest does now; it stands in for Decide.</summary>
     void Bathe(World w, int i, float dt)
     {
-        int k = i - FirstGuest; float x = X[i], z = Z[i], gx = 0, gz = 0, gd = 1e9f, clear = 1e9f; seen = 1e9f; foreach (var o in w.Monsters) { if (!o.Alive || o.R < 0.3f) continue; float ox = x - o.X, oz = z - o.Z, od = MathF.Sqrt(ox * ox + oz * oz) + 0.01f; clear = MathF.Min(clear, od - Math.Clamp(20 * o.R, 14, 220)); if (od < seen) { seen = od; seenR = o.R; seenX = ox / od; seenZ = oz / od; } if (od < Math.Clamp(6.5f * o.R + 3.5f, 6, 95) && od < gd) { gd = od; gx = ox / od; gz = oz / od; } }
+        int k = i - FirstGuest; float x = X[i], z = Z[i], gx = 0, gz = 0, gd = 1e9f, gr = 0, clear = 1e9f; seen = 1e9f; foreach (var o in w.Monsters) { if (!o.Alive || o.R < 0.3f) continue; float ox = x - o.X, oz = z - o.Z, od = MathF.Sqrt(ox * ox + oz * oz) + 0.01f; clear = MathF.Min(clear, od - Math.Clamp(20 * o.R, 14, 220)); if (od < seen) { seen = od; seenR = o.R; seenX = ox / od; seenZ = oz / od; } if (od < Alarms(o.R) && od < gd) { gd = od; gr = o.R; gx = ox / od; gz = oz / od; } }
         Fear[i] = gd < 1e8f ? MathF.Min(1, Fear[i] + dt * 2.5f) : MathF.Max(0, Fear[i] - dt * 0.12f); float fear = Fear[i], inland = town.Island.Inland(x, z), l = MathF.Sqrt(x * x + z * z) + 1e-3f, ix = -x / l, iz = -z / l, sight = Math.Clamp(20 * seenR, 14, 220), v; Deed does; bool wet = inland < 0.5f; calm[i] = clear > 90 && fear == 0 && down[i] <= 0;
         // fear is catching here as well
         if (scared && fear < 0.5f && Afraid(i, x, z)) fear = Fear[i] = MathF.Max(fear, 0.5f);
@@ -46,7 +46,7 @@ public sealed partial class Crowd
         {
             Alarm = 20; if (At[k] is not (Leisure.Swims or Leisure.Works)) At[k] = Leisure.Strolls; float dx = gx, dz = gz; if (gd > 1e8f) { dx = ix; dz = iz; } if (wet) { dx = 0.35f * dx + ix; dz = 0.35f * dz + iz; v = 1.5f * pace[i]; does = Deed.Panic; }   // through the water to the shore
             else { float side = (i & 1) == 0 ? 0.5f : -0.5f; (dx, dz) = (dx - dz * side, dz + dx * side); if (inland < 4) { dx += ix * 1.2f; dz += iz * 1.2f; } else if (inland > 60) { dx -= ix * 0.6f; dz -= iz * 0.6f; } v = 3.2f * pace[i]; /* sand is slow */ if (fear > 0.7f && For[i] > 1 && w.Tick / Think % 20 == i % 20 && Dice(i, ((int)(w.Tick / 60) + i) * 3 + 5) < 0.08f) { down[i] = FallTime + Lies; Vx[i] = Vz[i] = 0; Do(i, Deed.Fall, 0); return; } does = Dice(i, 9) < 0.35f ? Deed.Panic : Deed.Run; if (At[k] == Leisure.Swims) At[k] = Leisure.Talks; }
-            Go(i, dx, dz, v, 8 * dt); Do(i, does, dt); return;
+            Go(i, dx, dz, MathF.Min(v, Pace(i, gr)), 8 * dt); Do(i, does, dt); return;
         }
         if (seen < sight && Dice(i, 11) < 0.75f) { Vx[i] = Vz[i] = 0; Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 4); float q = Dice(i, 13); Do(i, wet ? Deed.Stare : q < 0.35f ? Deed.Film : q < 0.5f ? Deed.Point : Deed.Stare, dt); return; }
         switch (At[k])

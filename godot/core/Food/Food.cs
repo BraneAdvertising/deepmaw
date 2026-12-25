@@ -6,7 +6,7 @@ namespace Deepmaw.Core;
 public enum FoodKind : byte { Person, Car, Truck, Tree, Lamp, Bench, Boat, Animal, Fish, Police, Tank, Debris, Rock }
 
 /// <summary>Every small thing in the world, in arrays so that tens of thousands cost little. A grid finds what is near.
-/// Size is the radius that decides who can eat it (a monster of radius R eats up to 1.25 R, web: EAT_MAX).</summary>
+/// Fit decides who can eat it (a monster of radius R takes 1.25 R whole, web: EAT_MAX); Size is its radius on the ground.</summary>
 public sealed class Food
 {
     public const float GridCell = 16;
@@ -20,12 +20,35 @@ public sealed class Food
     public byte[] Kind = new byte[1024]; public bool[] Alive = new bool[1024];
     /// <summary>A tree that was pushed over: it lies there, in nobody's way, until it is eaten. FallYaw: where its top points.</summary>
     public bool[] Felled = new bool[1024]; public float[] FallYaw = new float[1024];
+    /// <summary>How much of it is left: 1 whole, less after bites.</summary>
+    public float[] Left = new float[1024];
+    /// <summary>Somebody has it in the jaws until this moment: it does not get away.</summary>
+    public float[] Held = new float[1024];
+    /// <summary>A mouth of this much takes a thing of 1 whole; what is up to this many times too large goes down in bites, and falls when a body runs into it (web: CMB.topBig).</summary>
+    public const float Bites = 2.4f;
+    /// <summary>How large a thing is for a mouth, from its true measures as the web counts them (0.6 of the longest side and 0.4 of the cube root of its box): a monster of radius R takes 1.25 R whole.
+    /// Size is about half of that for what stands in the town, and stays the measure for grids, meals and masses.</summary>
+    public float Fit(int i) => Fit((FoodKind)Kind[i], Size[i], Form[i]);
+    public static float Fit(FoodKind k, float size, byte form = 0) => k switch
+    {
+        FoodKind.Tree => form == 4 || size < 1 ? 1.15f * size : 2.8f * size, FoodKind.Lamp => 1.18f * size, FoodKind.Person => 2.54f * size, FoodKind.Car or FoodKind.Police => 2.2f * size, FoodKind.Truck => size > 3 ? 2.75f * size : 2.2f * size,
+        FoodKind.Tank => 2.6f * size, FoodKind.Boat => 1.8f * size, FoodKind.Rock => 1.7f * size, _ => size
+    };
+    /// <summary>Goes down in bites at a touch, without a key: people, and what lies.</summary>
+    public bool Soft(int i) => (FoodKind)Kind[i] == FoodKind.Person || Felled[i];
+    /// <summary>It lies on the sea bed, deeper than the jaws of a swimmer of this size come (it floats 1.25 R deep and reaches 2 R up and down): who looks for food passes it by, or it circles above it for ever.</summary>
+    public bool Sunken(int i, float r) => Y[i] < 0 && (FoodKind)Kind[i] is not (Skies.OrbFood or Skies.EarthFood) && Y[i] < -3.2f * r - Size[i];
+    /// <summary>What a mouth must be to make a meal of it, at once or in a few bites: for whoever looks for food.</summary>
+    public float Want(int i) => Soft(i) ? Fit(i) / 1.9f : Fit(i);
+    public bool Vehicle(int i) => (FoodKind)Kind[i] is FoodKind.Car or FoodKind.Truck or FoodKind.Police;
+    /// <summary>The same for a computer's monster, which bites cars apart without a key.</summary>
+    public float Snatch(int i, bool gnaws) => gnaws && Vehicle(i) ? Fit(i) / 1.9f : Want(i);
     /// <summary>Which tree it is, for the picture only: 0 as the dice and the height fall, 1 fir, 2 oak, 3 birch, 4 bush. Whoever lays out a street sets it right after Add.</summary>
     public byte[] Form = new byte[1024];
     /// <summary>It is still there, but nobody finds it: a person inside a house.</summary>
     public bool[] Hidden = new bool[1024];
     int[] next = new int[1024], cellOf = new int[1024]; readonly int[] head; readonly int side; readonly float half;
-    public float MaxSize { get; private set; } float maxSolid;
+    public float MaxSize { get; private set; } float maxSolid, maxFit;
 
     public Food(float worldHalf) { half = worldHalf; side = (int)MathF.Ceiling(2 * half / GridCell) + 1; head = new int[side * side]; Array.Fill(head, -1); }
 
@@ -39,13 +62,13 @@ public sealed class Food
     public int Add(FoodKind kind, float x, float y, float z, float yaw, float size, float massMul = 1)
     {
         if (Count == X.Length) Grow();
-        int i = Count++; X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; Size[i] = size; Mass[i] = Growth.MassOf(size) * massMul; Kind[i] = (byte)kind; Alive[i] = true;
+        int i = Count++; X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; Size[i] = size; Mass[i] = Growth.MassOf(size) * massMul; Kind[i] = (byte)kind; Alive[i] = true; Left[i] = 1; Held[i] = 0;
         if (size >= Large) Link(i, OuterAt(size, x, z)); else { MaxSize = MathF.Max(MaxSize, size); Link(i, CellAt(x, z)); }
-        maxSolid = MathF.Max(maxSolid, Solid(i)); return i;
+        float solid = Solid(i); if (solid > 0) { maxSolid = MathF.Max(maxSolid, solid); maxFit = MathF.Max(maxFit, Fit(i)); } return i;
     }
     void Grow()
     {
-        int n = X.Length * 2; Array.Resize(ref X, n); Array.Resize(ref Y, n); Array.Resize(ref Z, n); Array.Resize(ref Yaw, n); Array.Resize(ref Size, n); Array.Resize(ref Mass, n); Array.Resize(ref Kind, n); Array.Resize(ref Alive, n); Array.Resize(ref Felled, n); Array.Resize(ref FallYaw, n); Array.Resize(ref Form, n); Array.Resize(ref Hidden, n); Array.Resize(ref next, n); Array.Resize(ref cellOf, n);
+        int n = X.Length * 2; Array.Resize(ref X, n); Array.Resize(ref Y, n); Array.Resize(ref Z, n); Array.Resize(ref Yaw, n); Array.Resize(ref Size, n); Array.Resize(ref Mass, n); Array.Resize(ref Kind, n); Array.Resize(ref Alive, n); Array.Resize(ref Felled, n); Array.Resize(ref FallYaw, n); Array.Resize(ref Form, n); Array.Resize(ref Left, n); Array.Resize(ref Held, n); Array.Resize(ref Hidden, n); Array.Resize(ref next, n); Array.Resize(ref cellOf, n);
     }
     ref int Head(int c) { if (c >= 0) return ref head[c]; int k = -2 - c; return ref outer[k / Code].Head[k % Code]; }
     void Link(int i, int c) { cellOf[i] = c; ref int h = ref Head(c); next[i] = h; h = i; }
@@ -63,20 +86,20 @@ public sealed class Food
     public void Show(int i) { if (!Alive[i] || !Hidden[i]) return; Hidden[i] = false; Link(i, Size[i] >= Large ? OuterAt(Size[i], X[i], Z[i]) : CellAt(X[i], Z[i])); }
 
     /// <summary>Radius of what a body bumps into: a trunk, a rock. 0: nothing in the way (bushes, saplings, a tree that lies).</summary>
-    public float Solid(int i) => (FoodKind)Kind[i] switch { FoodKind.Tree => Felled[i] || Size[i] < 1 ? 0 : 0.13f * Size[i], FoodKind.Rock => 0.85f * Size[i], _ => 0 };
+    public float Solid(int i) => (FoodKind)Kind[i] switch { FoodKind.Tree => Felled[i] || Size[i] < 1 ? 0 : 0.13f * Size[i], FoodKind.Lamp => Felled[i] ? 0 : 0.12f, FoodKind.Rock => 0.85f * Size[i], _ => 0 };
     /// <summary>Height of what Solid tells.</summary>
-    public float Top(int i) => Y[i] + ((FoodKind)Kind[i] == FoodKind.Tree ? 2.2f : 0.9f) * Size[i];
+    public float Top(int i) => Y[i] + ((FoodKind)Kind[i] is FoodKind.Tree or FoodKind.Lamp ? 2.2f : 0.9f) * Size[i];
     public void Fell(int i, float yaw) { Felled[i] = true; FallYaw[i] = yaw; }
-    /// <summary>Like Near, but only what stands in the way and is larger than over (a body eats what is smaller).</summary>
+    /// <summary>Like Near, but only what stands in the way and does not fit a mouth of over (a body eats what does).</summary>
     public int Blocking(float x, float z, float r, float over, Span<int> found)
     {
-        if (maxSolid <= 0 || over >= MaxSize) return 0; int n = 0; float q = r + maxSolid;
+        if (maxSolid <= 0 || over >= maxFit) return 0; int n = 0; float q = r + maxSolid;
         int i0 = Math.Clamp((int)((x - q + half) / GridCell), 0, side - 1), i1 = Math.Clamp((int)((x + q + half) / GridCell), 0, side - 1);
         int j0 = Math.Clamp((int)((z - q + half) / GridCell), 0, side - 1), j1 = Math.Clamp((int)((z + q + half) / GridCell), 0, side - 1);
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)
                 for (int e = head[j * side + i]; e >= 0; e = next[e])
                 {
-                    float s; if (Size[e] <= over || (s = Solid(e)) <= 0) continue; float dx = X[e] - x, dz = Z[e] - z, rr = r + s;
+                    float s = Solid(e); if (s <= 0 || Fit(e) <= over) continue; float dx = X[e] - x, dz = Z[e] - z, rr = r + s;
                     if (dx * dx + dz * dz < rr * rr) { found[n++] = e; if (n == found.Length) return n; }
                 }
         return n;
