@@ -25,7 +25,7 @@ public readonly record struct Joint(Hold Kind, V At, V Axis, float From, float T
 /// <summary>One part of a thing: a shape of one material, in its place, held by another part.</summary>
 public sealed class Part
 {
-    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public float Bulk; /* cubic metres of water it pushes aside, its hollows shut */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */ public Job Jobs; /* what it is for (Jobs.cs) */ internal bool Said; /* the recipe itself said so */
+    public string Name; public Stuff Stuff; public Shape Shape; public Pose Pose; public uint Colour; public int Mark; /* what is written on it, 0: nothing */ public int Parent = -1; public Joint Joint; public float Weight; /* kilograms */ public float Bulk; /* cubic metres of water it pushes aside, its hollows shut */ public V Half, Middle; /* a box round it, in its own pose */ public float Glow; /* 1: shines like a lamp */ public bool Lit; /* burns from the first moment: a flame */ public float Noise, Volt, Springs, Grips; /* 0 to 1: what it says, the current it gives, how it throws one back, how it entangles */ public bool Clear; /* one sees through it: the glass of a jar; a window of a car is not worth it */ public bool Detail; /* too small to be seen from across the street */ public Job Jobs; /* what it is for (Jobs.cs) */ internal bool Said; /* the recipe itself said so */
 }
 
 /// <summary>What a thing can be used for, beside being looked at.</summary>
@@ -45,9 +45,12 @@ public sealed class Thing
     public float Hard { get; private set; }
     /// <summary>More than half of it (by volume) burns; it swims with its hollows shut; somebody can live on it; it leads a current from top to foot.</summary>
     public bool Burns { get; private set; } public bool Floats { get; private set; } public bool Food { get; private set; } public bool Conducts { get; private set; }
+    /// <summary>All 0 to 1, and all from parts and stuffs, never from the name. Slip and Stick: what a foot meets on its surface. Bright and Loud: how far it draws somebody. Spring: how it throws back who falls on it. Current: that it gives (Conducts: that it leads). Alight: it is on fire by itself.</summary>
+    public float Slip { get; private set; } public float Stick { get; private set; } public float Bright { get; private set; } public float Loud { get; private set; } public float Spring { get; private set; } public float Current { get; private set; } public bool Alight { get; private set; }
     /// <summary>The corners of a box round all of it, and the centre of its weight.</summary>
     public V Low { get; private set; } public V High { get; private set; } public V Balance { get; private set; }
-    public V Size => High - Low;
+    public V Size => High - Low; /// <summary>A price for whoever makes it: a little for the thing itself, more for size and for what a joint of it bears. A flower 1, a chair 3, a car about 20, a house some 100.</summary>
+    public int Price => Math.Max(1, (int)MathF.Round(1 + 2.4f * MathF.Pow(MathF.Max(0.001f, Size.X * Size.Y + Size.Y * Size.Z + Size.X * Size.Z), 0.75f) * (0.5f + Hard) + 0.12f * MathF.Pow(Weight, 0.45f)));
 
     /// <summary>Where something can be fastened to it: a hat, wings, a load.</summary>
     public Socket Socket(Side side) => Jobs.Place(this, side);
@@ -88,15 +91,15 @@ public sealed class Thing
 
     internal void Finish()
     {
-        double w = 0, hard = 0, area = 0, all = 0, burns = 0, bulk = 0, food = 0; V sum = V.Zero, lo = new(1e9f, 1e9f, 1e9f), hi = -lo; bool leads = false; float ground = 1e9f; foreach (var p in Parts)
+        double slip = 0, stick = 0, shine = 0, w = 0, hard = 0, area = 0, all = 0, burns = 0, bulk = 0, food = 0; V sum = V.Zero, lo = new(1e9f, 1e9f, 1e9f), hi = -lo; bool leads = false; float ground = 1e9f; foreach (var p in Parts)
         {
             var m = new Mesh(); m.Begin(Pose.Origin, 0, 0, 0, 0); p.Shape.Draw(m, p.Shape is Blob ? 1 : 0); /* soft bodies are dear to draw, and as heavy with fewer triangles */ var (v, s) = m.Measure(); v = MathF.Max(0, v); float skin = MathF.Abs(p.Shape.Wall); if (p.Shape is Shell or Leaves) { s *= 0.5f; v = s * skin; } float stuff = skin > 0 ? MathF.Min(p.Shape is Shell or Leaves ? 1e9f : v, s * skin) : v;
-            p.Weight = stuff * p.Stuff.Density; w += p.Weight; area += s; hard += s * p.Stuff.Hard; all += stuff; p.Bulk = MathF.Max(v, stuff); bulk += p.Bulk; if (p.Stuff.Burns) burns += stuff; if (p.Stuff.Food) food += p.Weight; (p.Half, p.Middle) = p.Shape.Bounds;
+            p.Weight = stuff * p.Stuff.Density; w += p.Weight; area += s; hard += s * p.Stuff.Hard; slip += s * Stuffs.Slip(p.Stuff); stick += s * MathF.Max(p.Grips, Stuffs.Stick(p.Stuff)); shine += s * MathF.Max(p.Lit ? 4 : p.Glow, p.Stuff.Name == "light" ? 0.15f : 0); Loud = MathF.Max(Loud, p.Noise * Math.Clamp(0.55f + 0.45f * MathF.Log2(1 + p.Half.Length / 0.12f) / 1.6f, 0.2f, 1)); Current = MathF.Max(Current, p.Volt); Spring = MathF.Max(Spring, p.Springs); Alight |= p.Lit; all += stuff; p.Bulk = MathF.Max(v, stuff); bulk += p.Bulk; if (p.Stuff.Burns) burns += stuff; if (p.Stuff.Food) food += p.Weight; (p.Half, p.Middle) = p.Shape.Bounds;
             var pose = p.Pose; if (Settle) foreach (var q in m.At) ground = MathF.Min(ground, pose.At.Y + pose.Right.Y * q.X + pose.Up.Y * q.Y + pose.Ahead.Y * q.Z); sum += pose.Place(p.Middle) * p.Weight; for (int k = 0; k < 8; k++) { V c = pose.Place(p.Middle + new V((k & 1) != 0 ? p.Half.X : -p.Half.X, (k & 2) != 0 ? p.Half.Y : -p.Half.Y, (k & 4) != 0 ? p.Half.Z : -p.Half.Z)); lo = V.Least(lo, c); hi = V.Most(hi, c); }
             if (p.Stuff.Conducts && p.Half.Length > 0.3f) leads = true;
         }
         if (Settle && ground < 1e8f) { V down = new(0, -ground, 0); foreach (var p in Parts) { p.Pose = p.Pose with { At = p.Pose.At + down }; p.Joint = p.Joint with { At = p.Joint.At + down }; } lo = new(lo.X, 0, lo.Z); hi += down; sum += down * (float)w; }
-        Weight = (float)w; Hard = (float)(hard / Math.Max(1e-9, area)); Burns = burns > 0.5 * all; Floats = w < 1000 * bulk; Food = food > 0.3 * w; Conducts = leads; Low = lo; High = hi; Balance = w > 0 ? sum * (float)(1 / w) : V.Zero; if (Food) Use |= Use.Eat; Jobs.Find(this);
+        Slip = (float)(slip / Math.Max(1e-9, area)); Stick = (float)(stick / Math.Max(1e-9, area)); Bright = 1 - MathF.Exp(-1.6f * MathF.Sqrt((float)shine)); Weight = (float)w; Hard = (float)(hard / Math.Max(1e-9, area)); Burns = burns > 0.5 * all; Floats = w < 1000 * bulk; Food = food > 0.3 * w; Conducts = leads; Low = lo; High = hi; Balance = w > 0 ? sum * (float)(1 / w) : V.Zero; if (Food) Use |= Use.Eat; Jobs.Find(this);
     }
 }
 
