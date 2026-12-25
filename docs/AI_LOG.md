@@ -7328,3 +7328,8 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - Tests: modes 86 pass, 0 fail. Nothing else was run on this merge (fight, same, scale, story, core, net_test, pictures: not verified).
 - Open: the GOOD player has 9 of 65 such slow doublings (14 %; 8 of 58 on the merge before). The comment in the check says 5 of 192; no limit guards that number, and the cause was not looked for.
 **Asked by the lead for version 10 (cut 18:10, read 18:50, so too late), on 51740dc8:** city 50 passed, loose PASS. `programs.sh --r=20 --seconds=60`: stopped by its own limit of 25 minutes before its RESULT line; up to 30 s of the match (R 20 to 37, 122 houses down) nothing of mesh, surface or draw was built in play, only specializations, which no picture waits for by the engine's design; one program more than the tour was built at the end of loading. The other sizes and levels: not run.
+
+## 2026-12-25 (19:45 UTC) Port, lead: checks after version 10, a maker for Survival
+- Version 10 after it was sent: self-test of the package PASS; perf 17 of 18: "free R 0.4: no step stalls the picture", 12.9 ms (asked 12), while a merge ran beside it. The same check alone on cd89dd6e, twice: 10.2 and 10.4 ms, PASS. The long steps are the crowd's and the small animals' first ones (0.0 to 0.3 s).
+- port/next = cd89dd6e: core 871, city 50, sound 12, same 24, loose pass. Long tests not yet run on it.
+- The owner asked how hard typed things in Survival would be: plan in docs/TOOLKIT.md, nothing built.

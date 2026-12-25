@@ -33,5 +33,8 @@ All 20 points of docs/FEEDBACK36.md closed by the owner, not by us. No crash in 
 ## The new story (owner, 2026-12-25)
 "Maybe don't focus so much on making sure the story is perfect right now. Down the line, I will be asking you to rebuild the story so it is much more robust and fun." So: no balancing or polish of the 13 chapters taken over from the web version; only crashes and blocked chapters are mended. The rebuild starts when the owner asks for it, with an outline for them first. Kept for it: the measuring tool of the story lane, the chapter engine, the test player. Its place among the versions is open: before the release if the release shall have it.
 
+## Survival with a maker (owner's idea, 2026-12-25)
+Typed things against monsters, a kind of Survival; plan in docs/TOOLKIT.md. Step A (30 words, one street) after the word maker of the story lane has been judged; it is also the test for the later game.
+
 ## After DEEPMAW
 What we build is meant to serve later games: docs/TOOLKIT.md. The first piece, things made from recipes, already serves this one.
