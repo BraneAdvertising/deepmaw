@@ -7769,3 +7769,10 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Not verified:** the engine with a picture (the game project builds); whether the head visibly turns to what is eaten beside it; chapter 1 by hand (its rule tests pass). No check guards the stalemate rule: it shows only in 48 climbs.
 - **Open:** gaps 3, 7 (other lanes), 8 (left). h33/join9 has 95 commits more than what this was tested on.
 - Commits: faa54d7c, 430cc73b, 00f9afbd, c25dbe95.
+
+## 2026-12-25 (23:55 UTC) Port, test lane: trial merge with h33/join9 of 23:40 UTC, NOT pushed; resting as asked
+
+- This branch stays on c35b96f8 plus my commits (tested, see the entry before). A merge with the newer join9 was tried and taken back.
+- **Conflict:** only godot/test/WebChecks.cs (and this log). Take join9's line for the steps (limit 1.4 x web) and this branch's lines for the rest.
+- **Results on that merge:** net_fights 80, net_houses 60, scale 27 passed, 0 failed; the game project builds. FAILED, cause not looked for: core 1 of 940, "the traffic still flows after three minutes" (104 of 484 cars stood after a rampage); modes 1 of 86, "Free Play: monsters meet, ambushes and stars happen" (won 93 %, ambush 0.03); fight 1 of 103, "rivals fight each other" 45 % (limit 42; it wanders, see before).
+- Not known whether the first two come from join9 alone or from both together. All three passed on this branch before the merge. The wider reach and the stalemate rule are the first suspects on this side.
