@@ -7,7 +7,7 @@ namespace Deepmaw.Core;
 /// The answers depend on the rooms alone, no random numbers. Every thread has its own scratch memory, so houses can be judged side by side.</summary>
 public static class Statics
 {
-    const byte Far = 250;
+    const byte Far = 250; const float Hung = 0.4f;
     [ThreadStatic] static byte[] dist; [ThreadStatic] static int[] stack;
 
     static void Room(int n) { if (dist == null || dist.Length < n) { dist = new byte[n * 2]; stack = new int[n * 2]; } }
@@ -61,10 +61,12 @@ public static class Statics
             }
             above += a; sx += ax; sz += az;
         }
-        for (int k = 0; k < c.Length; k++) if (c[k] != 0 && (d[k] > h.Span || cut >= 0 && k >= cut * L)) outRooms.Add(k);
-        return cut;
+        // a floor may reach out, but not most of a house: where a body has gone through under it and more than Hung of all rooms have no wall straight under them any more, those come down (a tunnel of R 5 left houses standing on their two sides for good)
+        int over = 0, all = 0; for (int k = L; k < c.Length; k++) if (c[k] != 0) { all++; if (d[k] > 0 && c[k % L] == 0 && h.Was[k % L] != 0) over++; } bool hangs = over > 8 && over > Hung * all;
+        for (int k = 0; k < c.Length; k++) if (c[k] != 0 && (d[k] > h.Span || cut >= 0 && k >= cut * L || hangs && d[k] > 0 && k >= L && c[k % L] == 0 && h.Was[k % L] != 0)) outRooms.Add(k);
+        return hangs && cut < 0 ? 1 : cut;
     }
 
     /// <summary>Seconds a house of which n rooms are about to go gives notice before it falls: the bigger, the longer.</summary>
-    public static float Notice(int n) => Math.Clamp(0.3f + 0.075f * MathF.Sqrt(n), 0.45f, 1.9f);
+    public static float Notice(int n) => Math.Clamp(0.3f + 0.075f * MathF.Sqrt(n), 0.45f, 1.2f);   // the lead, Dec 25: nothing hangs longer than about a second and a half
 }
