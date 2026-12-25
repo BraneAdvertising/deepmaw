@@ -6791,6 +6791,16 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Tests:** before the last merge: CoreTests 701, StoryTest 80, ModesTest 83 passed, ScaleTest 28 (run alone); FightTests 2 FAIL (company; "a tail sweep tears rooms out", which failed without these changes too). After it: the 9 pace checks and CityTest 44 passed, the game builds; SameTest 3 FAIL: stored sums, trees weigh more, for the lead to store anew. The others were not run again.
 - **Correction to the entry before:** without those changes 18 of 24 newcomers got to R 50,000, not 19.
 - **Not verified:** by eye; a real person; over the net.
+
+## 2026-12-25 (12:08 UTC) Port, core lane (branch h33/pc): the eye no longer springs nearer in a fight (points 9 and 13)
+- **Found, real program without drawing, three fights, no wall involved:** the framing of the opponent (FightView.Far) lets the arm out to 1.27 and pulled it in by 15 % a second at R 17 and 18 % at R 700,000; the close-up of a knock-down (KnockOut.Close) by 19 % at R 100. EyeArm bounded only the way out; nearer was free up to 80 % a second, my own number of yesterday.
+- **The web is not at 3 % in a fight:** docs/WEB_MEASURES.md measured the 3 % while growing. From its code, js/meleecam.js brings the arm to 0.62 to 0.66 in bites and meals; not measured. The lead asked for 3 % and that is what is built.
+- **Changed:** core/Play/EyeArm.cs (fights, knock-downs and leaps change the arm by 3 % a second at most, out or in), game/Camera/ChaseCamera.cs (last limit in all: nearer 5 %, farther 10 % a second instead of 14; a wall may still bring it in at once; looking steeply up counts as the player's own, like the zoom), game/Camera/EyeLog.cs (column foe: where the opponent stands in the picture), tools/port/fightarm.sh and .py, godot/test/ArmChecks.cs.
+- **After, the same three fights:** the arm nearer by 3, 3 and 4 % a second; the eye's distance in all by 2, 4 and 6 %, farther by 11, 4 and 11 %. The opponent is out of the picture as often as before (0, 6 and 2 % of the time).
+- **What it costs:** the close-up of a knock-down is hardly there any more (about 5 %), and the leap out of the deep hardly draws back.
+- **Tests:** arm checks 19 passed; fightarm.sh fails on the old numbers (3 of 3) and passes now. Nothing else run.
+- **A crash, not mended:** in one of these runs (R 700,000, old camera numbers) the engine died with signal 11 on a thread of its own. Three logs of earlier runs show the same routine. The machine code there walks 6 slots and looks a name up in a table; that fits the engine's sound mixing (a sound plays on up to 6 buses), which is a guess from the code: the engine has no symbols. All four were headless with --fixed-fps 60, much faster than real time. Whether a player can meet it is not known.
+- **Not verified:** by eye in motion, a real card, chapters of the story, Together.
 ## 2026-12-25 Port, fight lane (branch h33/fight): FERROX punches by a clip
 - **Changed:** `tools/motion/ferrox_fight.py` -> `core/Body/Clips.FerroxFight.cs` (Punch): the springs unlock, the torso is cranked back with the arm folded, stops with a rattle, the piston fires in one line, the blow comes back through the hull. Left and right by turns, straight lines between the keys. Contact as for GORMAUL's fists (`Punches` in `core/Body/Mover.Blows.cs`, `Mover.Grip.cs`, `Mover.Acts.cs`, `Mover.cs`). Picture only.
 - **Checks:** `test/BlowChecks.cs` act punch (R 2 and 30; all sizes and 8 seeds with `-- blows`): fist 0.05 R off at worst, bodies 0.11 R into each other at worst, arms at most 9 degrees a step outside of the strike.
@@ -6938,3 +6948,15 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **For looking:** `:q` in a list entry of the fight demo: from three quarters; kaiju demo `--act=fall --knock=-3 --knockx=0`.
 - **Pictures:** docs/art/port/fight_falls_long.jpg (side and three quarters), docs/art/port/fight_falls_sides.jpg (struck from the side and from behind).
 - **Open:** GORMAUL gets up rather stiffly, like the topple in reverse. Not verified: net_test after this change, the real game window, phones.
+
+## 2026-12-25 (14:18 UTC) Port, core lane (branch h33/pc): the death with signal 11 is the engine's mixing thread
+- **Cause, now proven:** the engine (4.8) gives every playing sound in space a new record of its buses in each step and frees the old one two pictures later, without asking whether the mixing thread is still copying it. All five deaths on record (R 0.3, 4,000 twice, 700,000 twice) are at the same addresses as a project of 30 lines without our game and without C# (tools/port/mixer). The sound lane had found the fault on 24 December (26d130ca) and written that it could not force it; what was missing: a mixer with much work (300 sounds) and a quick main loop. Ordinary, not spatial, sounds do not have the fault: they wait for the mixer.
+- **Why the guard did not help:** SoundView took the sound server's lock only when delta was under 12 ms. delta is what the engine wishes, not how fast pictures come: with --fixed-fps 60 it is always 16.7.
+- **Changed:** game/Audio/SoundView.cs (the guard runs in every picture; --nomixerguard for tests), tools/port/mixer.sh and mixer/ (new), hammer.sh calls it and looks that the guard is still there.
+- **Numbers, freed memory overwritten:** quick pictures, 12 at once: 13 of 36 died without the guard, 0 of 36 with it. At 60 pictures a second, 24 programs on 4 cores, one minute each: 4 of 48 without, 0 of 48 with. In the real game before the change 1 of 16 long runs died.
+- **For players:** version 9 can die of it below 83 pictures a second when the PC is badly overloaded; very rarely, how often on a real PC is not measured. That the death of the fifth file on 24 December was this one is likely, not proven.
+- **Cost:** 0.6 ms a picture in the middle (R 8, real time, without a sound card); new only for whoever plays below 83 pictures a second.
+- **Tests with the change:** rounds.sh OK (2 starts), SoundTest 12 passed, 8 starts of the real game without a death (too few to prove anything: 10 without the guard did not die either). hammer.sh itself not run (needs a package).
+- **Correction to the entry about the camera:** the run that died there was slower than real time, not faster.
+- **Public reports:** one search with neutral words found no report of this fault; nothing was posted.
+- **Not verified:** a real sound card, Windows, Mac.
