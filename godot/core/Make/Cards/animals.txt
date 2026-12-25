@@ -1152,7 +1152,7 @@ peacock
   comb: none
   wattle: none
   crown: spike | pair | on head | of feather | colour 1c50a0 | r 0.002 0.007 | line 0.002 0.735 0.20  0.006 0.77 0.19  0.012 0.80 0.18
-  tail: feathered | on body | count 25 | colour 2c7a3a | at 0 0.50 -0.18 | long 0.95 | wide 0.075 | rise 1.45 | open 1.45 | curve 0 | spots c8902a 1438a0
+  tail: feathered | on body | count 21 | colour 2c7a3a | at 0 0.50 -0.18 | long 0.95 | wide 0.088 | rise 1.45 | open 1.45 | curve 0 | spots c8902a 1438a0
 
 duckling
   is a: water bird

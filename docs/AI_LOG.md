@@ -7835,3 +7835,12 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Not verified:** the change from standing to flying and back by eye (the wing may jump), cost of the new surfaces on a real graphics card, blind judges on the new animals.
 - **Open:** the front edge of the folded wing is a blunt cut; the stone duck shows a round disc at the breast where the body begins; the wrinkles of a blue elephant look blocky; butterfly, turtle, hippo and others are not cards yet.
 - (Correction: the times in the headings of my last two entries, 22:05 and 22:40, were guessed and are too late; this line was written at 22:01 UTC by the clock. The commit of the entry above is 19cd7172.)
+
+## 2026-12-25 (22:30 UTC) Port, sea lane: every animal inside the triangle budget
+- **Why:** note of the buildings lane: the lead's budget is 12,000 / 4,000 / 1,200 triangles near, middle, far; the lion had 4,960 in the middle and 3,068 far. My own count also found the peacock (12,056 / 5,294 / 1,544) and the rooster (1,240 far) over it.
+- **Cause:** thin parts (locks, feathers; 5 or 6 sides) were never drawn with fewer sides further away, and the thinning in Thing.Draw passes over small parts and did not count that.
+- **Changed:** core/Make/Life/Flesh.cs (thin parts: 4 sides and fewer rings further away), core/Make/Thing.cs (animals only: of a mane every second lock in the middle, every third far; the small parts are counted; far limit 1,200), Outline.cs (eye spots of the peacock simpler), Cards/animals.txt (peacock 21 wider feathers instead of 25).
+- **Also mended:** far away the lion's fore feet floated and the peacock's shanks were missing: small leg parts were left out there.
+- **New checks in test/make/Life.cs:** all animals inside the budget (one seed each); no leg has a gap far away (one seed each).
+- **Tests:** godot/test/make all passed, animals 6.00 ms on average, 22.4 at most; slowest thing in the last run the turtle, 48.4 ms (limit 50; the runs before gave the pumpkin with 39.8). The game builds. Seen: lion, peacock, rooster, duck at all three levels. **Not run:** core. **Not verified:** the change between the levels while the camera moves; other seeds.
+- **Not done:** the judge's low marks for my animals (mean 4.5; snake 2, cat, cow, crocodile, elephant, giraffe 4) are of shapes of about 21:10 UTC, before the new skins; they need a new judging. Turkey (1,362 far) is still an old recipe of Wide/Birds.cs, not a card.
