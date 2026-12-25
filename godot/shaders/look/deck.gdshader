@@ -8,7 +8,9 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable
 uniform vec2 drift = vec2(0.0); uniform float thick = 600.0; uniform int steps = 24; uniform float fine = 1.0; uniform float amount = 0.0; uniform float near = 20.0; /* metres to the hero: no cloud comes between */ uniform float reach = 1e5; // metres to the horizon
 uniform vec3 lit = vec3(2.0); uniform vec3 shade = vec3(0.4); uniform vec3 air = vec3(0.6); uniform vec3 sun = vec3(0.0, 1.0, 0.0);
 varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; VERTEX = bend(VERTEX, MODEL_MATRIX); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	/* its rings lie a sixth of their distance apart: on the ball a straight piece between two of them sinks up to 60 km, below the sea, and from far off only dashed circles were left of the clouds */
+	float a = min(distance(wp.xz, look_ball.xy) * look_ball.z, 3.1415), up = look_ball.z <= 0.0 ? 0.0 : (1.06 * (1.0 - cos(0.0885 * a)) + 0.0012 * sin(a)) / look_ball.z * smoothstep(4.0e5, 2.0e6, CAMERA_POSITION_WORLD.y); VERTEX.y += up / max(length(MODEL_MATRIX[1].xyz), 1e-6); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 /* top of the cloud over its base, in shares of thick */
 float top(vec2 p, float lod, out float t) { vec2 f = cloud_field(p - drift, lod); t = f.x; return f.x * (0.34 + 0.24 * f.x + 0.42 * f.y * f.x); }
 void fragment() {
