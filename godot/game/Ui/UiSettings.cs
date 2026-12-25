@@ -17,7 +17,7 @@ public static class UiSettings
     // picture
     public static string Quality = "high"; public static string Window = "full"; public static int Monitor = -1; /* -1: the main screen */ public static int Cap = 0; public static float Fov = 62; public static float TextSize = 0; public static bool ShowFps;
     // sound
-    public static float Volume = 0.8f, Music = 1, Effects = 1, Voices = 1; public static float Subtitles = 1, SubField = 0.76f; /* off: the tracks of the web version */ public static bool NewMusic;
+    public static float Volume = 0.8f, Music = 1, Effects = 1, Voices = 1; public static float Subtitles = 1, SubField = 0.76f; /* off: the tracks of the web version */ public static bool NewMusic { get => newMusic && HasNewMusic; set => newMusic = value; } static bool newMusic; static bool? hasNewMusic; /* the package leaves it out, tools/port/slim.py */ public static bool HasNewMusic => hasNewMusic ??= Godot.FileAccess.FileExists("res://assets/sound/pieces.pak");
     // controls
     public static float LookSpeed = 1; public static bool InvertLook, Vibration = true;
     /// <summary>PressOnce: running, guarding, crouching and the heat ray stay on after one press until the next. HoldToTap: holding the key counts as pressing it again and again.</summary>

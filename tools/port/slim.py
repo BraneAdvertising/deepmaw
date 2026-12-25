@@ -9,6 +9,7 @@ f = open(pck, 'rb'); head = f.read(104); assert head[:4] == b'GDPC' and struct.u
 flags, base, at = struct.unpack('<IQQ', head[20:40]); assert flags == 2, 'encrypted or unknown'; f.seek(at); files = []
 for _ in range(struct.unpack('<I', f.read(4))[0]):
     n = struct.unpack('<I', f.read(4))[0]; p = f.read(n).rstrip(b'\0').decode(); o, s = struct.unpack('<QQ', f.read(16)); files.append([p, base + o, s, f.read(16), struct.unpack('<I', f.read(4))[0]])
+files = [e for e in files if not re.match(r'assets/sound/(pieces|music)\.(pak|json)$', e[0])]   # the option "New music" (36 MB) is not in the package: a file above 400 MiB cannot be sent. Without it the menu does not offer the choice (Ui/UiSettings.cs, HasNewMusic)
 def body(e): f.seek(e[1]); return f.read(e[2])
 by = {e[0]: e for e in files}; out = {}; todo = []
 for e in files:
