@@ -19,7 +19,7 @@ public partial class MakeSheet : Node3D
         for (int i = 0; i < words.Length; i++)
         {
             var t = MakeWord.Thing(words[i], (uint)Main.ArgF("seed", 1), out float age); var mesh = MakeView.Of(t, (int)Main.ArgF("level", 0), age); var basis = new Basis(Vector3.Right, tip) * new Basis(Vector3.Up, -turn); Vector3 lo = new(1e9f, 1e9f, 1e9f), hi = -lo; for (int f = 0; f < mesh.GetSurfaceCount(); f++) foreach (var v in mesh.SurfaceGetArrays(f)[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array()) { var q = basis * v; lo = lo.Min(q); hi = hi.Max(q); }
-            float k = 0.86f / MathF.Max(hi.X - lo.X, hi.Y - lo.Y); var mid = (lo + hi) / 2; AddChild(new MeshInstance3D { Mesh = mesh, Transform = new(basis.Scaled(new Vector3(k, k, k)), new Vector3(i % cols + 0.5f, -(i / cols) - 0.5f, 0) - mid * k) });
+            if (Main.Arg("face") != null && t.Parts.Find(q => q.Name == "head") is { } face) { var m = face.Pose.Place(face.Middle); var e = face.Half; var mid0 = basis * new Vector3(m.X, m.Y, m.Z); float w = 1.5f * MathF.Max(e.X, MathF.Max(e.Y, e.Z)); lo = mid0 - Vector3.One * w; hi = mid0 + Vector3.One * w; } /* the head only: one thing a picture */ float k = 0.86f / MathF.Max(hi.X - lo.X, hi.Y - lo.Y); var mid = (lo + hi) / 2; AddChild(new MeshInstance3D { Mesh = mesh, Transform = new(basis.Scaled(new Vector3(k, k, k)), new Vector3(i % cols + 0.5f, -(i / cols) - 0.5f, 0) - mid * k) });
         }
     }
     public override void _Process(double delta)
