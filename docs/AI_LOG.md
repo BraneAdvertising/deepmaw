@@ -6694,3 +6694,12 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 
 - Outside the aim: chapters 1 and 5 on Normal (100 %), chapter 3 on Hard (83 % here, 85 % of 48 in the suite). 24 tries are good for about 8 points either way.
 - **Texts:** none speaks of painted continents. In chapters 10 and 11 a card says why a swallowed rival is there again (shown, not spoken).
+
+## 2026-12-25, lead, joins 07:53 to 09:30 UTC (port/next d63c8f0f)
+
+- **Joined:** lighter continents b0b8da8a and torn lumps of land 7ff2eeeb, point 8 (houses break only where the body touches them) 6a2e06ab, snow and changing weather dbb89eab (18504d04 had held only its log), the hunter's swell 520898a4, Survival and "one after the other" b06c9384 and aaa32273, running without slide cd5e9903, swimming as clips c701302d, growth without standstills c327a023, online mends 7d8b5bc4 and 84525029, DEEPMAW's blows at every size and swallowing 2a7f704e, story balance 44c2628a. All 20 points of FEEDBACK36 are in, in a first version.
+- **By hand:** snow went into shaders/scale/isle.gdshaderinc (the late lane had moved the shader there). `Took` (room taken from a house) had the same message number 16 as `Bitten` (food bitten into): it is 17, NetConst.Version 17. Who strikes or is held does not look about (Mover `struggle`): teeth 0.29 to 0.24 R at worst. Scale fingerprint 409FE64A7F6CBAE1 (more islets).
+- **Quick check on d63c8f0f:** core 700/0, city 40/0, sound 12/0, same 24/0.
+- **Long tests on 8a976f48** (before the online mend, blows and story): fight 101/1 (tail sweep breaks no house), story 75/3, modes 78/2 (newcomer: 10 of 12 get there, 1.98 times the web at R 512), scale 27/0, net_test 735/2, perf 18/0. The online lane: net_test 769/0 on 16a517b3 with its mend.
+- **Wrong start:** one run of the long tests on f8e31405 played nothing (wrong names in LIST).
+- **Open:** tail sweep (build lane), newcomer at R 512 (core lane). **Not verified:** long tests on d63c8f0f (running), a real graphics card, motion, sound by ear, two real computers.
