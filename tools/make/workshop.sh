@@ -9,5 +9,5 @@ dotnet build -c Release -v:q "$G/test/make" 2>&1 | grep -E " error " | sort -u |
 [ "$CHECKS" = 0 ] || dotnet run -c Release --no-build --project "$G/test/make" -- workshop "$W" "$N" "$D/key/measures.tsv" | tee "$D/key/checks.txt"
 python3 "$H/judge.py" orders "$W" "$D" "$R" || exit 1
 ( cd "$G" && dotnet build -v:q 2>&1 | grep -E " error " | sort -u | grep . ) && exit 1
-timeout ${T:-1200} xvfb-run -a "$GODOT" --path "$G" --audio-driver Dummy res://demo/make.tscn -- --shot=x --list="$D/key/list.tsv" --into="$D/p" 2>&1 | grep -E "SHOT|ERROR|rror:" | sort | uniq -c | head
+timeout ${T:-1200} xvfb-run -a "$GODOT" --path "$G" --audio-driver Dummy res://demo/studio.tscn -- --shot=x --list="$D/key/list.tsv" --into="$D/p" 2>&1 | grep -E "SHOT|ERROR|rror:" | sort | uniq -c | head
 echo "pictures: $D/p ($(ls "$D/p" | wc -l) of $(wc -l < "$D/key/list.tsv")); give say_1.txt, say_2.txt, say_3.txt to three judges that know nothing, write what they say into $D/answers_1.txt .. _3.txt, then: workshop.sh score $D"

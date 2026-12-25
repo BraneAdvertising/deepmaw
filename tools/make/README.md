@@ -6,7 +6,7 @@
 Not found: a thin bar clean through a plate (only points are looked at), parts that jam on another *moving* part, anything about beauty.
 Things with known faults run in the ordinary test (`Prove`): each check has to find its own.
 
-**Pictures** (`demo/make.tscn`, 3 s a thing on this machine): six sides and one beside a grey figure of 1.80 m, in the game's light, under random names. What is written on things is drawn nowhere yet, so it is not in the pictures: signs suffer from that.
+**Pictures** (`demo/studio.tscn`, 3 s a thing on this machine): six sides and one beside a grey figure of 1.80 m, in the game's light, under random names. What is written on things is drawn nowhere yet, so it is not in the pictures: signs suffer from that.
 
 **Judges**: three helpers that did not see this work, each with its own order. They get `say_N.txt` and the picture files, nothing else; keep `key/` away from the folder meanwhile, and look at the end in their records that they opened nothing else. Mixed in: six things that everybody knows and six broken on purpose. A helper without any tool cannot open a picture here, so they have a file reader.
 `answers.tsv` says what counts; it was written before the first picture was judged. Additions carry a date in the last column, and then **both** scores are reported.
