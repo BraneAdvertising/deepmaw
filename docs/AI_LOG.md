@@ -6463,7 +6463,7 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 Full rule tests: running when this was pushed, result in the next entry of the log.
 **Not verified:** a real card; motion; two PCs or two programs online in this weather (only the rule check); the new entries on the pages by eye; snow at night; snow under a roof of a building still standing open (rubble and rooms inside stay bare by their kind, not by a map of roofs as on the web); footprints and wheel tracks are not drawn into it.
 
-## 2026-12-25, lead, joins 06:25 to 08:05 UTC (port/next 18504d04)
+## 2026-12-25, lead, joins 06:25 to 07:53 UTC (port/next 18504d04)
 
 - **Joined:** fx and story 4afcf33b, online 50117f57, DEEPMAW's legs 790ec128, Free Play options 1a91b0cc, city a8c212c3, contact of bites f73b6149, rejoin and hatching again fed6d72f, GORMAUL's walk f663c9d3, SKRITCH's walk 707b1a55, true sizes and falling trees dd77b36e (points 4 and 5), warning from below 4970769a (point 11), FERROX's walk 0ff97c4a, rivals that flee a5d8509d, DEEPMAW's attacks and falls as clips 85985b4a, snow and changing weather 18504d04.
 - **By hand:** core/Modes/Match.cs, core/Modes/Mind.cs, test/modes/Program.cs when the fleeing rivals came in: the newer side was taken, with the hero's extra growth kept to the wide Free Play (`Wide`, `Hurry`).
