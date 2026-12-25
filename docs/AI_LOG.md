@@ -7734,3 +7734,9 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Checked:** the records of all six judges: only their text and their pictures. The key was away until all six were done. About 151,000 to 163,000 tokens for 108 to 112 pictures, 125,000 for 44: many pictures for one judge cost hardly more.
 - **Tests:** test/make all passed after the merge; the game builds. **Not verified:** hard checks on the words lane's things (sizes.tsv has no numbers for them), quality of the street things and walking animals from near, more than one seed, whether people judge alike; core, net, city after the merge.
 - (Corrections to part 42: "nothing special" was said 32 times of 80, not 37; another 22 times something was named, but not the word. Exact or kind for the 100 words is 194 of 200, 97 %; the commit message says 96.)
+
+## 2026-12-25 (21:33 UTC) Port, lead: seven more lanes joined; the blind number for adjectives is 32 %
+- **Joined after 592b9336:** ultra a1e9c47e (sun, glass, puddles), play, audio b1ca1ff4, qa ff8c4df6, city 420ad9dd (jobs and sockets, one drawing program, pavement 18 to 20 calls), build 30784ce2, story 7a21e721. The game builds. **Not run on it:** the gate and the long tests (these run on 592b9336).
+- **godot/test/make on it: 4 FAILED**, with the long tests beside it: "every adjective shows on every animal", "every face looks outward" (coiled snake 48 of 1762) both with the sea lane; two time limits (snail 61.4, owl 60.7 ms), to be repeated alone.
+- **Blind judges (build lane, lot and seed pushed before the pictures, 2 judges):** 100 words exact 88 %, exact or kind 97 %; 40 pairs: noun 95 %, adjective seen 32 % (colours 12 of 14, materials 6 of 26, shapes 0 of 12); quality from near 5.6, artists' models 9.0, flat ones 2.1. My own count on 48 phrases was 17 of 22: an eye that knows the words is no judge.
+- **Set on it:** materials to city, shapes and styles to story, animals to sea.
