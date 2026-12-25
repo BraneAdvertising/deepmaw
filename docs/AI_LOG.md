@@ -5952,6 +5952,13 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - **FAIL that are new, both in chapter 11 with one fixed seed:** story "chapter 11 from its opening to its last line" (seed 1 wins, but nobody is killed before the end, so the line "TWO MONSTERS REMAIN" is not said) and net_test "story for two, world, seed 7" (lost). Over many seeds: story 46 of 48 won (47 before), the line said in 39 of 48 both times; for two 46 of 54 won (50 before), which may be chance but a small loss cannot be ruled out. The checks were left as they are. Story "who only stands there" failed before (2.62) and passes now; also chance.
 - **Seen running:** Free Play as DEEPMAW at R 7 only; in chapter 9 the numbers (tilt 0.93 asked and reached, 1608 m), no picture. **Not verified:** the ring and the aim in a running online game; pictures of the other three species and of other sizes; a real mouse or gamepad; a real graphics card. Helicopters of the story's garrisons (core/Story/Garrison.cs) can be hit but do not draw the aim.
 
+## 2026-12-25, story lane (h33/story): WIP, points 18 and 19 of the owner's first play (docs/FEEDBACK36.md); stopped on the lead's word
+
+- **Do not join yet: only `godot/core` and `godot/test/modes` were built with this, no test was run and no picture was looked at.** `godot/game/Camera/ChaseCamera.cs` was changed and not compiled.
+- Cause of 18, from reading: the Sun stood alone at the edge, the planets on random turns round the Earth, and 74 invented worlds between them, some with sea and land.
+- Done in `core/Scale/Skies.cs`: one Sun in the middle, the planets on rings in their true order, the Moon beside the Earth, large moons beside their planets, rocks between Mars and Jupiter, ice beyond Neptune; the invented worlds are gone.
+- Cause of 19, from reading: in space the ground is 1e10 m down, so a dive counts as deep water and never ends. Done: `Monster.Drift` (dive sinks up to 3 R, jump rises up to 3 R, let go it drifts back; no leap, splash or hiding), no wetness in space (`Mover.Swim.cs`), the eye no longer held above a sea there (`ChaseCamera.cs`).
+- Missing: pictures before and after; growth in space measured against the old rules (much food was taken away); light from the Sun on each planet, orbit rings, names and what fits the mouth; the planet lines of chapter 12 by planet; the check that presses every key at every stage; new sums for "same"; then points 3, 4, 7 of the play lane and the closing line of chapter 9.
 ## 2026-12-25, interface lane (h33/ui): stopped on the lead's word, FEEDBACK36 points 2 and 11 not begun in code
 Only port/next 8edd1bc4 taken in; no code changed, no tests run. Point 2: web options read and compared. Missing on our page: per rival species, level, growth, speed, powers; rival size 4x; the hero's growth and powers; more start sizes and clock lengths; "after 1:00 / 4:00"; begins in (six worlds); catch-up help; army; hunters; seed; Survival's species for each monster; weather snow and changing (not in the port's Weather); island size and city density (the modes lane: not in the port's world, no switch). Plan: core/Modes/Choices.cs, one list of options that the page, the memory of the last choice, online rooms (behind PartySetup's bytes, NetConst.Version up) and a check in godot/test all read; page = quick start plus a visible Customize. Names agreed with the modes lane: Setup.Growth, StartStage with BeginIn(stage), Catchup, Match.Alone (to be told on the HUD), all coming on h33/modes. To mind: online, army on with hunters off leaves a guest without army (core/Net/ArmyNet.cs line 25, read, not tested). Point 11 (warning on the HUD): nothing yet.
 
@@ -6060,6 +6067,12 @@ What was there against the web's page: listed in the entry above ("stopped on th
 Lead.cs: a jump of more than 1.5 times forgets the old sign; no sign to an island under 0.15 of the hero's R; the nearer good mouthful wins (R 700: 3 R away, was 110); the sign has the name of its size (Small islands, Islands, Lands). Coach: the island lesson comes only with that sign and under that name; "Outgrow the city" and "Cars unlock Dash" only up to 280 m; the line is no wider than the space beside the map (it lay over it at 960x540). No sign over rivals under 0.15 of the hero's size. Checks: LeadChecks 8 passed, interface demo all PASS (100). Seen in pictures at 122 m, 1.6 km, 241 km, before the last two changes (nearer island, tiny rivals); those two not seen in a picture.
 - **Point 11 against the qa lane's full table** (docs/WEB_MEASURES.md, h33/qa 2eabae02), long straight swim, best within 10 s, measured in the rules of the state dfe5be2f, one run each: R 8 30.3 m/s (web 27), R 50 90.5 (web 80), R 300 864 (web 385). Correction to the entry above: the web's 0.62 to 1.35 times walking was there partly only read from the code; **measured** on the web are 22.5 (R 8) and 387 (R 300) after 3 s and the three figures here (qa); **only read** are the build-up `1.25 + 2.6 / (1 + 0.55 R)` in five seconds (js/farsea.js:125) and the 0.24 of a bite (js/leviathan.js). "About 10 m/s before" at R 8 was reckoned, not measured.
 
+## 2026-12-25, sea lane (h33/sea): cloud shadows on the sea, pace at R 20, attack at R 40
+
+- **Cloud shadows on the sea** (most likely the owner's "divots" too): proved by switching the term off, the dark patches went. They were read finer than the clouds themselves and with a narrow rim. New `cloud_shade_sea` in `shaders/look/shade.gdshaderinc` (coarser the higher the eye, a wide rim, 0.85 of the strength at 200 m of eye height to 0.35 at 5 km), used by `sea.gdshader` and `far_sea.gdshaderinc`; same place and drift as before. The land keeps `cloud_shade`. `docs/art/port/sea_shadows.jpg`: above before, below after; R 60, R 700 by day and at sunset, R 5000 by day and at sunset.
+- **Pace:** `Monster.Cruise`: more on a long straight course round R 20. First island to the nearest town, shore to shore: R 20 26.3 s (new check in godot/test: under 28 s), R 30 21.5, R 60 19, R 100 17, R 200 6. The swimmer's pace is lost when a hunter bites (`Hunters.cs`).
+- **Attacks and the new pace:** a hero who swam straight on was never bitten in 60 s at R 8, 16 and 40 (measured in the rules, 0 bites): the hunter aimed at where he was. Now it aims ahead by the course he held when the warning began (`Hunters.cs`, CourseX/Z): first bite after 7 to 9 s from a Megatooth, 24 s from the old bull. Who turns aside at the warning still gets away (0 % hit; 91 % of those who stay). The Nightgape at R 60 found no bite in a minute. New check: a straight swimmer is bitten and dragged under.
+- `docs/art/port/sea_bite40.jpg`: attack at R 40 (forced with `--beast=Megatooth`; by itself that kind comes only up to R 18): bite, burst, dragged under to the lure, up again.
 ## 2026-12-25, port, online lane (branch h33/online), step 15: the three failures of the net test that had stayed since version 8
 - Goal (lead session): find the cause of each and mend it; widen a limit only with a reason. State: port/next fd9da3b4 merged in.
 - **No limit was widened.** Two countings were made right, both named below.
@@ -6084,4 +6097,59 @@ Lead.cs: a jump of more than 1.5 times forgets the old sign; no sign to an islan
 - **Not verified:** a fight at that size (jaws on the other body), online at that size, the three seconds of leaving the Earth, a real card. Beyond 1690 miles monsters are in space and have no ground: that is as on the web and not touched.
 - **After merging port/next (34 commits; ChaseCamera.cs joined by hand, all of the pc lane's arm, drift and shake kept):** godot/test 526 passed, same all passed, fight all passed ("company" passes again), film `aim` looked at again: as before the merge. modes 1 FAIL, "Survival: who stands still is found, a newcomer gets through" 0 %, 32 %: the same numbers on a clean export of port/next without this work. Story, net_test and ui were run before this merge, not after it.
 - Commits: 9d00e559 and the merge after it.
+
+## 2026-12-25, story lane (h33/story): points 18 and 19 of the owner's first play, finished; replaces the WIP entry above
+
+**18, several Earths, a solar system without sense.** Counted before (seed 1): 57 "planets", 49 of them invented, some with sea and land, on random turns round the Earth, the Sun alone at the edge. Now 8 and the Earth: the Sun in the middle, Mercury to Neptune on rings in their true order (Pluto beyond), the Moon beside the Earth, large moons beside their planets, rocks mostly between Mars and Jupiter, ice beyond Neptune (`core/Scale/Skies.cs`). Orbits are drawn as thin lines, every body is lit from where the Sun stands, the far cosmos shines through only faintly until the solar system is nearly eaten (`SkiesView.cs`, `orb.gdshader`, `Look.cs`).
+- What fits: the sign names the next one: Moon, Pluto, Mercury, Mars, Venus, Earth, Neptune, Uranus, Saturn, Jupiter, Sun.
+- Chapter 12: the remarks go by the planet that was eaten, not by the count.
+
+**19, diving in space.** Seen: an eye below the old sea level made the picture think it stood on the ground: a flat sea overhead, grey haze, the Earth plain teal; and the rules let the hero sink without end and hide. Now `Monster.Drift`: dive sinks up to 3 R, jump lifts up to 3 R, let go it comes back; not into the Earth. No splash, leap or wetness. `Ball.High`: once the Earth is let go the looks of ground, sea and clouds no longer ask for the eye's height. Stomp does nothing in space.
+
+**Checks**
+- New in `godot/test/modes`: ten keys at seven sizes, on the Earth, while it is left, and beyond: the old rules fail it (hidden, does not come back), the new ones pass. `ModesTest space <n>` and `keys` run alone.
+- New `--press` for `game/Scale/Strip.cs`: in the game at R 1.35e6 each key moves the eye at most 0.07 R a picture (15 a second), no sea or air seen; the ray 0.87 R: its move over the shoulder, the same everywhere, not touched.
+- Story 'all passed', 556 s. Modes: no FAIL. Scale: 1 FAIL, "the same world as every other one": the world is another one now, the sum has to be stored anew (lead).
+- Free Play through the solar system, test player, 8 seeds: 219 to 479 s before the last food was put back (old rules 130 to 357 s). Not measured again after that; the scale check says 6.0 to 7.7 minutes from the Earth to the end of the cosmos, longest wait 25 s.
+- Chapter 12, 10 seeds each: newcomers 100 % on Normal, about 300 s; 70 % on Hard.
+- Pictures: `docs/art/port/story_14_space.jpg`. The first and the last one were taken before the outer ice was thinned / before the orbits were drawn.
+
+**Not verified:** a real graphics card; Ultra; Jupiter, Venus and Mars from near; online with two; the map in space.
+**Not done:** points 3, 4 and 7 of the play lane; names written beside the planets.
+
+## 2026-12-25 (05:35 to 05:55 UTC) Port, movement lane (branch h33/anim): the walk of FERROX, GORMAUL and SKRITCH against the web's
+- **Measured at R 1.5, 12, 50.** Pace and steps a second follow the same rule for all four since 7ab2ad73 (2.0, 1.0, 0.9 steps/s). The web's three walk at about 0.75 of that in its test because computer rivals are slowed there; steps for the way covered are the same. What was off is how the body is carried. Lowest hips / chest at a walk, in R, before / after / web:
+
+| | R 1.5 | R 12 | R 50 |
+|---|---|---|---|
+| FERROX hips | 0.73 / 0.92 / 0.93 | 0.63 / 0.85 / 0.88 | 0.78 / 0.91 / 0.83 |
+| GORMAUL hips | 0.77 / 0.77 / 0.83 | 0.75 / 0.74 / 0.63 | 0.62 / 0.63 / 0.59 |
+| SKRITCH hips | 0.65 / 0.66 / 0.65 | 0.62 / 0.64 / 0.62 | 0.54 / 0.61 / 0.60 |
+| SKRITCH chest | 0.52 / 0.57 / 0.64 | 0.47 / 0.50 / 0.62 | 0.39 / 0.45 / 0.62 |
+
+- **FERROX did the splits:** its foot came down too far ahead and stood too long. Now per species: Carriage.Ahead (0.34 for it), Stand, and its foot, a plate without toes, tips over its front edge. The price: at R 1.5 it is off the ground 41 % of the time instead of 23, as a runner is; at R 4 its feet slide 0.038 R per R of way instead of 0.008.
+- **SKRITCH dragged its chest:** every one of its four footfalls pushed the whole body down (Carriage.Thud 0.4), and its short forelegs now stand for a shorter part of the stride (ForeStand, StandHeavy). Better, but its chest is still lower than the web's.
+- **GORMAUL:** not changed. It carries itself more upright than the web's, which reaches forward with its arms; every try made its hands slide.
+- **Files:** core/Body/Style.cs, Mover.cs, Rig.cs (ball of a foot without toes), test/BodyChecks.cs (new: "carries itself at a walk", nine cases, limits near the web's numbers).
+- **Picture:** docs/art/port/anim36_three_before_web_after.jpg.
+- **Tests:** body 192 passed, step 132 passed, whole godot/test 542 passed, 0 failed. Nothing of the rules changed, so fight and net_test were not run again.
+- **Not verified:** start, stop, turn and hills of the three against the web; in a real game; on a real card.
+
+## 2026-12-25 Port: the speed lane, part 4 (h33/ultra), WIP: point 15, clouds and ground shake when a giant walks
+
+- **Where I am:** reproduced and measured, cause of the measured part found, NOTHING MENDED yet. Stopped by order of the lead (usage). New: `game/Look/WobbleDemo.cs`, `demo/wobble.tscn`, `tools/port/wobble.sh [R ...]` (numbers only, no drawing, 9 to 17 s for each size). It FAILS at all nine sizes from R 8 to 1e6, as it should now: things that stand still jump by up to 13 points of 1080 at R 19,000, 81 at R 300. Numbers before any repair: tools/dev/out/wobble_before (not in git; run the script again for them).
+- **Cause (measured parts):** ChaseCamera.Follow throws the eye to a new random place in every picture after a step (0.012 arms, landing up to 0.045), but not the point it looks at, so the whole view turns; and Ball.Bend and Deck.Tall take the eye's height with the shaking in it, so the bend of the Earth pumps (1.6 % at R 19,000, up to 37 % at R 300, where the bend sets in). Arm, hero's way and rules steps are smooth, about 1e-4 or less, apart from the hero's height at R 60 to 6,000 (up to 1 % of R).
+- **Plan:** eye and target shaken together, softly instead of at random, fading out for giants; bend and height of the clouds from the unshaken eye.
+- **Not looked at:** numbers of 32 bits in the shaders, shadows, sea and mist (needs strips of real pictures), space. At R 300,000 and up some points of the check lie beside or behind the lens (values like 246,906): the check must leave those out before its numbers there count.
+
+## 2026-12-25 Port: the speed lane, part 5 (h33/ultra, on h33/join9): point 15, clouds and ground shake when a giant walks
+
+- **Result:** the cause was the camera's shake (see part 4). The pc lane mended the steps (e4c1e125); the rest here. At R 19,000 (27 miles) a step moved ground and clouds by up to 13 points of 1080, now 0.04 at most.
+- **Changed:** `game/Camera/ChaseCamera.cs`: splashes and landings of the hero fade out with its size like steps do (`Soft`: all up to R 60, a tenth from R 150, nothing from R 1500); at R 300 islands torn out moved the ground by 16 points, now 1.7. `Steady`: the eye without the shaking; the bend of the Earth (`World/Stage.cs`) and the height of clouds and far sea (`Look/Look.cs`, `Look/Deck.cs`) go by it.
+- **Check:** `tools/port/wobble.sh`: PASS at R 8, 60, 150, 300, 2000, 6000, 19,000, 60,000, 300,000, 1e6 (goal: root of the mean square under 0.5 points; near the feet not judged below R 100, where a step shakes on purpose). Its points are now only such as are in the picture.
+- **Real pictures** (`tools/port/wobble_pics.sh R FOLDER`, 25 pictures in a row, High, 1280x720, compared with 64-bit sums): all patches beside the hero jump together by 0.18 points at R 19,000, 0.21 at R 300,000, 0.19 at R 19,000 some 2.9 million m from the origin. It reads low: a jump of 3 points put in on purpose shows as 1.3 to 1.9. No fault of 32 bits found in ground, sea and clouds; shadow, spray and mist only looked at, they stand still. The shadow's edge is ragged from above, not mended.
+- **Not verified:** a real card; Ultra (the owner's level; High was measured); picture rates that change, all runs had an even 60 a second; other weather than clear day; the strips are 0.4 s long and hold no step.
+- **Tests:** all.sh once: 11 of 14 parts passed (core 518, city 35, story 77, modes 58, scale 27, same 24 ...). FAILED: fight (company: rivals fight each other 20 % of the time, a quarter is asked), net (the big fish hunts as on the host; its meals vanish at once; small animals near where the host has them), perf (free R 0.4: longest step 12.3 ms, 12 asked). This lane's files under godot/core, godot/test and net_test are the same as on h33/join9, so these come from there; not run on h33/join9 itself.
+- **Tests (sea lane, this step), after the merge of port/next:** build 0 errors; godot/test 557 passed, 0 failed. Before the merge: fight `army` with the sea hunters no FAIL. A run beside a drawing game failed "the street lives" on time (1.509 ms against 1.5); alone 1.130 ms, passed. The rules' sums (`scale`, `same`) change again and were not run. The game itself was not started after the merge.
+- **Not verified:** a real graphics card, the shadows' drift in motion, `programs.sh` (no new material, one shader function more), story, net and online tests.
 

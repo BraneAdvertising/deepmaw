@@ -39,7 +39,7 @@ public sealed class Titans : ISystem
         {
             look = 2; float left = 0; var F = w.Food; for (int i = 0; i < F.Count; i++) if (F.Alive[i] && (FoodKind)F.Kind[i] != FoodKind.Lamp && F.Size[i] >= Growth.EatMin * hero.R && w.Island.HeightAt(F.X[i], F.Z[i]) > -1) left += F.Mass[i];
             if (w.Town is { } T) for (int i = 0; i < T.Here; i++) { var b = T.Buildings[i]; if (b.H > 0 && b.Down <= 0) left += Breaking.RoomMass * Breaking.Feeds * (w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / 27); }
-            /* alone, and a minute and a half without a worthwhile meal: what is left stands in corners nobody finds */ bool idle = most <= 0 && t - since > 90;
+            /* nobody bigger, and a minute and a half without a worthwhile meal: what is left stands in corners nobody finds. A small rival who hides does not hold up the end */ bool idle = most <= 1 && t - since > 90;
             float food = left * Growth.LateBonus(hero.R), need = Growth.MassOf(120.5f) - hero.Mass - hero.Stomach; Scraps = most <= 1 && need > 0 ? Math.Clamp(1.25f * need / MathF.Max(food, 1), 1, 6) : 1;
             Finished = hero.Alive && most <= 1 && hero.R > 60 && (idle || food * Scraps < need && food * Scraps + hero.Stomach < 0.15f * hero.Mass);
         }
