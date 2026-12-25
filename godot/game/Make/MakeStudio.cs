@@ -25,7 +25,7 @@ public partial class MakeStudio : Node3D
         AddChild(cam = new Camera3D { Fov = 28, Near = 0.02f, Far = 3000 }); cam.Current = true; AddChild(thing = new MeshInstance3D { Position = new(0, y0, 0) }); AddChild(person = new MeshInstance3D { Mesh = StreetShapes.Person(new StandardMaterial3D { AlbedoColor = new(0.62f, 0.62f, 0.62f), Roughness = 0.9f }), Visible = false }); began = Time.GetTicksMsec();
     }
     /// <summary>A thing as the game draws it; flat: its coarsest shape in one plain colour, on purpose poor (a control for the judge of quality).</summary>
-    static ArrayMesh Built(Making.Thing t, float age, int level, bool flat) { var m = Shown.Build(Shown.Work(t, age)[flat ? 2 : level], Shown.Skin); if (flat) { uint c = t.Parts.MaxBy(p => p.Weight).Colour; m.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c), Roughness = 0.8f }); } return m; }
+    static ArrayMesh Built(Making.Thing t, float age, int level, bool flat) { var m = MakeView.Of(t, flat ? 2 : level, age); if (flat) { uint c = t.Parts.MaxBy(p => p.Weight).Colour; m.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c), Roughness = 0.8f }); } return m; }
     bool Next()
     {
         if (++at >= orders.Count) return false; var o = orders[at]; bool broken = o.Word.StartsWith("broken:"); var t = Recipes.Make(broken ? o.Word[7..] : o.Word, o.Seed, o.Age, o.Style); if (broken) MakeControls.Break(t, o.Seed * 7 + 3);

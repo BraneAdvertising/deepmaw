@@ -63,8 +63,8 @@ public partial class MakeStreet : Node3D
     /// <summary>The animal as its bones stand now, held in the middle of the picture.</summary>
     void Move(float seconds)
     {
-        int n = (int)MathF.Ceiling(seconds * 60); float v = Gait.Cruise(beast); for (int i = 0; i < n; i++) mover.Step(seconds / n, v, 0, (x, z) => 0); var rest = beast.Thing.Draw(level); var at = rest.At.ToArray(); var normal = rest.Normal.ToArray(); Beast.Bend(rest, beast.Bind(rest), mover.Now, at, normal); var raw = Shown.Work(beast.Thing, age)[level]; float low = beast.Way is Way.Fly or Way.Swim ? mover.Height - 0 : 0;
-        float s = MathF.Sin(mover.Heading), c = MathF.Cos(mover.Heading); for (int i = 0; i < at.Length; i++) { float x = at[i].X - mover.X, z = at[i].Z - mover.Z; raw.At[i] = new(x * c - z * s, at[i].Y - low, x * s + z * c); raw.Normal[i] = new(normal[i].X * c - normal[i].Z * s, normal[i].Y, normal[i].X * s + normal[i].Z * c); } thing.Mesh = Shown.Build(raw, Shown.Skin);
+        int n = (int)MathF.Ceiling(seconds * 60); float v = Gait.Cruise(beast); for (int i = 0; i < n; i++) mover.Step(seconds / n, v, 0, (x, z) => 0); var rest = beast.Thing.Draw(level); var at = rest.At.ToArray(); var normal = rest.Normal.ToArray(); Beast.Bend(rest, beast.Bind(rest), mover.Now, at, normal); var raw = MakeView.Work(beast.Thing, level, age); float low = beast.Way is Way.Fly or Way.Swim ? mover.Height - 0 : 0;
+        float s = MathF.Sin(mover.Heading), c = MathF.Cos(mover.Heading); for (int i = 0; i < at.Length; i++) { float x = at[i].X - mover.X, z = at[i].Z - mover.Z; raw.At[i] = new(x * c - z * s, at[i].Y - low, x * s + z * c); raw.Normal[i] = new(normal[i].X * c - normal[i].Z * s, normal[i].Y, normal[i].X * s + normal[i].Z * c); } thing.Mesh = MakeView.Build(raw);
     }
     public override void _Process(double delta)
     {

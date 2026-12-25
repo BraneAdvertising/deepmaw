@@ -15,7 +15,7 @@ public static class Built
 {
     /// <summary>A part as a box of its own: for a straight pipe along the pipe, for the rest as the part stands.</summary>
     internal readonly record struct Frame(Pose Pose, V Half, bool Round);
-    static Shape Inner(Shape s) { while (s is Stretched q) s = q.Inner; return s; }
+    static Shape Inner(Shape s) { while (true) { if (s is Stretched q) s = q.Inner; else if (s is Tufted t) s = t.Inner; else return s; } }
     internal static Frame Of(Part p)
     {
         if (p.Shape is Pipe { Ring: false } k && k.Path.Length == 2) { V a = p.Pose.Place(k.Path[0]), b = p.Pose.Place(k.Path[1]); float r = MathF.Max(k.Thick[0], k.Thick[1]); if ((b - a).Length > 1e-5f) return new(Pose.Along(a, b), new(r, (b - a).Length / 2, r), true); }

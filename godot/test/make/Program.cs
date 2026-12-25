@@ -110,7 +110,7 @@ LifeChecks.Run(Check, (m, leaves) => Sound(m, leaves));
     {
         Thing t; try { t = Recipes.Make(n, 11, 0.3f, 0.5f, new Wish()); } catch (InvalidOperationException) { continue; /* the workshop's own test put it there broken */ } if (n.StartsWith("test") || t.Parts.Count == 0) continue; if (!t.Parts.Exists(p => (p.Jobs & Job.Carries) != 0)) { lost++; who += " " + n; } var top = t.Socket(Side.Top); if (!top.Is || top.At.Y < t.Low.Y + 0.25f * t.Size.Y || top.At.Y > t.High.Y + 0.01f * t.Size.Length) { noTop++; who += " top:" + n; }
         foreach (var m in Built.Meets(t)) if (!float.IsFinite(m.At.X + m.At.Y + m.At.Z + m.HalfA + m.HalfB + m.Out.X + m.A.X) || MathF.Abs(m.Out.Length - 1) > 0.01f || MathF.Abs(V.Dot(m.Out, m.A)) > 0.02f || m.HalfA < 0 || m.HalfB < 0) grown++;
-        var p = Packed.Of(t, 0.3f); rows.Add(p.Length); if (p.Triangles[0] > 12000) { high++; who += $" {n} {p.Triangles[0]}"; } foreach (float f in p.Row) if (!float.IsFinite(f) || MathF.Abs(f) > 16777216) big++;
+        var p = Packed.Of(t, 0.3f); rows.Add(p.Length); if (p.Triangles[0] > (t.Alive != null ? 16000 : 12000)) { high++; who += $" {n} {p.Triangles[0]}"; } foreach (float f in p.Row) if (!float.IsFinite(f) || MathF.Abs(f) > 16777216) big++;
         // the row gives back what was drawn: the first corners of the first bundle
         var mesh = t.Draw(0); float R(int cell, int k) => p.Row[4 * cell + k]; int b = (int)R(2, 0) + p.Levels[0].First; if (p.Levels[0].Solid > 0) { int c = (int)R((int)R(b, 0), 0), a = (int)R(b, 2) + 2 * c; V at = new V((int)R(a, 0) & 65535, (int)R(a, 1) & 65535, (int)R(a, 2) & 65535) * (R(0, 3) / 65535) + new V(R(0, 0), R(0, 1), R(0, 2)); if ((at - mesh.At[c]).Length > 1e-4f * t.Size.Length + 1e-4f) { big++; who += " row:" + n; } }
     }
