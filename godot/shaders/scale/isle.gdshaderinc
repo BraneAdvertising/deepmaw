@@ -117,6 +117,8 @@ void fragment() {
 		if (root > 0.5) { float layer = noise(vec2(what.g * 13.0 + noise(p * 6.0 + o), noise(p * 1.5 + o) * 2.0)); bare = mix(vec3(0.055, 0.040, 0.030), vec3(0.235, 0.160, 0.105), layer) * mix(1.0, 0.45, what.g); col = bare; }
 		inland = 100.0; }
 #endif
+	if (unit < 1.5 && far < 420.0) {   // turf from close by: tufts, darker clumps and dry tips; from afar it was one smooth green
+		float near_by = 1.0 - smoothstep(120.0, 420.0, far), hair = 1.0 - smoothstep(20.0, 80.0, far); vec2 go = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at; float clump = noise(go / 5.3 + 3.0), tuft = noise(go / 1.3 + 17.0 + clump), blade = noise(at / 0.31 + 3.0 * tuft) * 0.5 + noise(go.yx / 0.13 + 5.0) * 0.5; vec3 turf = col * mix(vec3(0.36, 0.52, 0.38), vec3(0.78, 0.74, 0.6), smoothstep(0.25, 0.75, clump * 0.55 + tuft * 0.45)) * mix(1.0, mix(0.55, 1.4, blade), hair); col = mix(col, turf, near_by * smoothstep(0.72, 0.9, n.y)); }
 	if (unit > 100.0) sand = mix(sand, col, smoothstep(4000.0, 25000.0, length(fwidth(wp.xz))));   /* a beach narrower than a point of the picture is not seen */
 	col = mix(sand, col, smoothstep(14.0, 34.0, inland + 14.0 * (g - 0.5)));
 	float wet = 1.0 - smoothstep(0.3, 2.5, wp.y / unit); ALBEDO = col * mix(1.0, 0.5, wet); ROUGHNESS = mix(0.95, 0.4, wet); SPECULAR = 0.3 * smoothstep(-1.0, 0.5, wp.y / unit);
