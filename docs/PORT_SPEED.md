@@ -16,7 +16,19 @@ Free Play, R 8, software card, whole program, one run each. Version 10 (caa5791c
 | Low | 10.1 > 5.8 GB | 157 > 82 s | 488 > 372 | 57 > 13 MB |
 | High | killed at 13.6 > 10.8 GB (highest 11.2) | not finished > 185 s | 698 (not finished) > 574 | 55 > 57 MB |
 
-High gains less because FSR 2 asks for the same group. Pictures the same: docs/art/port/speed_people_sss.jpg. Not known yet: what a real PC takes; FSR 2 per level is being measured.
+High gains less because FSR 2 asks for the same group. Pictures the same: docs/art/port/speed_people_sss.jpg. 
+**After the mend, by level** (same place, 320 x 180, one run each; "without" = bilinear with FXAA, as on Low):
+| | whole program | loading | programs | card | shader store |
+|---|---|---|---|---|---|
+| Title, High | 3.5 GB | | 98 | 496 MB | 12 MB |
+| Low, R 0.4 / R 8 | 5.6 / 5.9 GB | 52 / 54 s | 373 / 372 | 936 / 823 MB | 13 MB |
+| Medium, R 8, with FSR 2 / without | 10.4 / 6.0 GB | 120 / 70 s | 545 / 427 | 897 / 842 MB | 57 / 13 MB |
+| High, R 8, with FSR 2 / without | 11.1 / 6.4 GB | 133 / 68 s | 577 / 428 | 1137 / 1073 MB | 57 / 13 MB |
+| Ultra, R 0.4, with FSR 2 | 11.0 GB | 163 s | 573 | 1391 MB | 57 MB |
+
+Held by the engine and the game's own native part, as far as the sampling caught it: Low 0.9 GB, High 2.8, High without FSR 2 0.9. The rest is mostly the software driver.
+**Proposal, not done:** Low and Medium without FSR 2, High and Ultra with it. Picture: docs/art/port/speed_fsr2_levels.jpg (above Medium, below High; left with, right without): without it edges are a little more jagged and faces and distant things softer, on Medium more than on High. Not judged: shimmer while moving, which is what FSR 2 is best at; its time on a real card.
+**Not known:** what a real PC takes. The goals (4 GB, Low 2 GB) are not confirmed. "deep" and R 8 on Ultra were not measured, nor the card's share at real window sizes.
 
 ## State of 2026-12-25: a day of new things measured (75af9ee8 against 496cb9d5)
 **Processor side**, Free Play, 60 s, seeds 7 and 11, the two states in turn on one machine, old > new:

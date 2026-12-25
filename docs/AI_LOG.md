@@ -7321,3 +7321,10 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **NOT TO BE JOINED YET:** 84b8e782 (display texts), 91870502 (head lamps), 771151f0 (boats). They compile, but were not run, measured or checked for popping.
 - Not verified: memory and first-use stalls on a real PC; chapters isles, world, solar, horizon and Survival; programs.sh at R 1 (deepmaw) and R 20 (ferrox).
 - Next: FSR 2 per level as a proposal (runs are going); later: fewer shader files, deep, the chapters left, review points.
+
+## 2026-12-26 (00:05 UTC) Port, speed lane: memory by level, FSR 2 as a proposal
+- Goal (lead): FSR 2 per level measured and proposed, one message, then rest. Changed: docs only (PORT_SPEED.md, docs/art/port/speed_fsr2_levels.jpg). No level was changed.
+- Result: without FSR 2 Medium takes 6.0 GB instead of 10.4 and loads in 70 s instead of 120; High 6.4 instead of 11.1. The engine's own part on High 2.8 > 0.9 GB. Proposal: Medium without, High and Ultra with it; the lead decides.
+- Measured with one run each on h33/join9 plus the mend 49159ac3 and a switch `--nofsr2` that is not in the repo.
+- Not verified: a real PC, shimmer in motion without FSR 2, "deep" and Ultra at R 8.
+- Open as in the entry before, among them the three commits not to be joined yet: 84b8e782, 91870502, 771151f0.
