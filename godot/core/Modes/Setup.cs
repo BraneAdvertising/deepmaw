@@ -41,7 +41,7 @@ public sealed class Setup
     /// <summary>With Far: the way ends when the last continents are too small, on the Earth; false: it leads on to the stars.</summary>
     public bool Earth;
     /// <summary>Size of the first island (0.75 to 1.2, as on the web: its radius goes with the power of 0.85) and how many people and cars its city has (0.7 to 1.25).</summary>
-    public float Land = 1, Density = 1; public float Radius(float usual) => Land == 1 ? usual : usual * System.MathF.Pow(Land, 0.85f);
+    public float Land = 1, Density = 1; public float Radius(float usual) => Land == 1 ? usual : usual * MathF.Pow(Land, 0.85f);
     public readonly List<RivalSetup> Rivals = new();
     /// <summary>Survival: how fast the monsters grow (1, 2, 4) and how keen they are on a person (0..1).</summary>
     public float MonsterGrowth = 2, Appetite = 0.55f;
