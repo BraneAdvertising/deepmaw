@@ -33,6 +33,16 @@ public static class Stuffs
         new("soil",       1500, 0.20f,   20, false, false, false, 0x3a2b1f, 0.98f, 0.0f),
         new("light",      1200, 0.20f,  400, false, false, false, 0xfff0d0, 0.30f, 0.0f),   // a lamp or a lit board
         new("water",      1000, 0.00f,    0, false, true,  false, 0x3d5a62, 0.05f, 0.0f),
+        // living things: with flesh, bone and lungs beneath, so that a body of it weighs what the animal weighs
+        new("fur",         980, 0.10f,  260, true,  false, true,  0x7a5a3c, 0.90f, 0.0f),
+        new("hide",       1000, 0.18f,  320, false, false, true,  0x8a8078, 0.80f, 0.0f),
+        new("scale",      1020, 0.30f,  340, false, false, true,  0x5a5a3c, 0.55f, 0.0f),
+        new("feather",     135, 0.06f,  160, true,  false, true,  0x4a3a2c, 0.85f, 0.0f),   // of one that flies: most of what one sees is air
+        new("plume",       730, 0.08f,  220, true,  false, true,  0x1c1f25, 0.70f, 0.0f),   // short and close, of one that swims
+        new("chitin",     1080, 0.30f,  200, false, false, true,  0x2c2420, 0.40f, 0.0f),
+        new("horn",       1300, 0.55f,  900, false, false, false, 0x2c2824, 0.50f, 0.0f),   // hooves, claws, beaks, teeth, tusks
+        new("hair",        300, 0.04f,  120, true,  false, false, 0x1c1612, 0.85f, 0.0f),   // manes, tufts
+        new("eye",        1050, 0.05f,   60, false, false, false, 0x0c0a08, 0.08f, 0.0f),
     };
     static readonly Dictionary<string, Stuff> names = new();
     static Stuffs() { for (int i = 0; i < All.Length; i++) { All[i].Look = i; names[All[i].Name] = All[i]; } }
