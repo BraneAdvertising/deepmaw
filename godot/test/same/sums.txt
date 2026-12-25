@@ -4,5 +4,5 @@
 9416ab18c8e3b9da things
 000000003e76f2cb list for a match
 2a826c71d0dccb6b match after 40 s, 20 houses hit
-ecfc6dac63a1bf93 match after 80 s, 45 houses hit
-837ed33e62149a85 match after 120 s, 61 houses hit
+0d694e0dd85bf902 match after 80 s, 45 houses hit
+9e6fdb187e261ba6 match after 120 s, 61 houses hit
