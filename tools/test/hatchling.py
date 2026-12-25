@@ -199,6 +199,7 @@ for name, frames in record["clips"].items():
     ground = []
     tracks = []
     sweep = []
+    fore_heights = []
     widths = []
     gape = []
     errors = []
@@ -210,6 +211,11 @@ for name, frames in record["clips"].items():
             widths.append(spans(evaluated) / rest_spans)
         if name == "Walk":
             check_legs(evaluated)
+        if name == "Run":
+            # Average the two shoulders to separate the drop from side-to-side roll.
+            bones = rig.pose.bones
+            shoulders = (bones["arm_L"].head.z + bones["arm_R"].head.z) / 2
+            fore_heights.append((shoulders, bones["anchor_mouth"].head.z))
         if name in ("Swim", "Run"):
             check_body(evaluated)
             if f:
@@ -292,6 +298,19 @@ for name, frames in record["clips"].items():
         )
         results["minPlanted"] = int((dy < 0.001).sum(axis=1).min())
         if name == "Run":
+            # Include the loop seam. Keep a visible rise, then let the chest
+            # settle through the second catch without snapping the snout down.
+            heights = np.array(fore_heights[:-1])
+            velocity = heights - np.roll(heights, 1, axis=0)
+            acceleration = velocity - np.roll(velocity, 1, axis=0)
+            results["maxDrop"] = (-velocity.min(axis=0)).round(4).tolist()
+            results["maxAcceleration"] = abs(acceleration).max(axis=0).round(4).tolist()
+            assert np.all(-velocity.min(axis=0) < [0.065, 0.09])
+            assert np.all(abs(acceleration).max(axis=0) < [0.03, 0.04])
+            for shoulders in np.split(heights[:, 0], 2):
+                assert np.ptp(shoulders) > 0.25
+                assert 3 <= shoulders.argmin() <= 5
+                assert 12 <= shoulders.argmax() <= 14
             contacts = dy[:-1] < 0.001
             results["landings"] = {
                 key: np.flatnonzero(row & ~np.roll(row, 1)).tolist()
@@ -314,8 +333,8 @@ for name, frames in record["clips"].items():
                     # the ground, through the fold and into the next reach.
                     indices = np.add.outer(contact, np.arange(18)) % len(contacts)
                     swing = tracks[indices, paw, 1]
-                    trail = swing[:, 7] - swing[:, 4]
-                    assert np.all(swing.argmax(axis=1) == 7) and trail.min() > 0.5
+                    trail = swing[:, 7] - swing[:, 5]
+                    assert np.all(swing.argmax(axis=1) == 7) and trail.min() > 0.35
                     assert np.ptp(swing, axis=1).min() > 1.5
                     results["followThrough"][key] = trail.round(4).tolist()
         results["spanRatios"] = {
@@ -349,15 +368,15 @@ assert run["frames"] == 37 and record["fps"] == 30
 assert run["landings"] == {
     "hand_R": [0, 18],
     "hand_L": [3, 21],
-    "foot_L": [6, 24],
-    "foot_R": [9, 27],
+    "foot_L": [9, 27],
+    "foot_R": [12, 30],
 }
-assert run["contactIntervals"] == [8] * 4
-assert run["flight"] == [*range(14, 18), *range(32, 36)]
-high, low = run["clearance"]
-assert high > low + 0.04 and low > 0.18 and min(run["lift"]) > 0.28
+assert run["contactIntervals"] == [10, 10, 8, 8]
+assert run["flight"] == [17, 35]
+assert all(0.04 < h < 0.1 for h in run["clearance"])
+assert min(run["lift"][:2]) > 0.35 and min(run["lift"][2:]) > 0.18
 print(
-    "PASS staggered gallop, front paw follow-through and four airborne frames per stride"
+    "PASS staggered gallop, gradual chest drop, wrist follow-through and one airborne frame per stride"
 )
 print("PASS 10 recessed tail openings and tail tip clearance on all frames")
 print(

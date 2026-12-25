@@ -62,21 +62,19 @@ function runBody(bones, cycle) {
   // Catch the weight on the right shoulder, pass it across the chest,
   // then drive the hindquarters up behind the forequarters.
   const play = Math.cos(.5*beat-2.38);
-  const frame = cycle%1*runFrames;
-  const spring = (.049*play-.024)*pulse(frame,11,14,16,18);
-  const f = 1+frame/2;
-  const rear = arcThrough([.285,.32,.215,.10,.005,-.061,-.083,-.068,.041,.285,.32,.215],f)+spring;
-  const fore = arcThrough([.295,-.035,-.091,-.12,-.094,-.027,.103,.273,.395,.295,-.035,-.091],f)+spring;
+  // Let the shoulders start falling while the hind paws still carry weight.
+  // Settle through both front contacts before lifting the chest again.
+  const rear = .036+.119*Math.cos(beat-1.25);
+  const fore = .047+(.16+.012*play)*Math.cos(beat-4.49);
   const pitch = (rear-fore)/1.32;
-  const twist = .09*Math.sin(beat-1.75);
+  const twist = .067*Math.sin(beat-2.45);
   hips.position.y = skeleton.hips.world[1]+rear;
-  hips.position.x = .055*Math.sin(beat-.85);
-  hips.rotation.set(pitch,twist,-.042*Math.sin(beat-.4),'YXZ');
-  const curl = .059*pulse(frame,4,7,10,13);
-  chest.rotation.set(-.45*pitch+curl,-twist+.094*Math.sin(beat-1.25),.064*Math.cos(beat-.37));
-  neck.rotation.set(.012-.30*pitch-curl,-.064*Math.sin(beat-1.25),-.025*Math.cos(beat-.37));
+  hips.position.x = .052*Math.sin(beat-.85);
+  hips.rotation.set(pitch,twist,-.028*Math.sin(beat-1.4),'YXZ');
+  chest.rotation.set(-.45*pitch,-twist+.094*Math.sin(beat-1.25),.064*Math.cos(beat-.37));
+  neck.rotation.set(.012-.30*pitch,-.064*Math.sin(beat-1.25),-.025*Math.cos(beat-.37));
   neck_upper.rotation.set(-.018-.22*pitch,-.025*Math.sin(beat-1.25),0);
-  head.rotation.set(-.025+.069*Math.sin(beat-.9),.043*play,.04*Math.sin(beat)+.061*play);
+  head.rotation.set(-.025+.045*Math.sin(beat-.95),.043*play,.04*Math.sin(beat)+.061*play);
   jaw.rotation.x = .14-.074*Math.cos(beat-.4)+.026*play;
 
   // The tail rides high. Delay the wag and the upward flick towards the tip.
@@ -91,34 +89,34 @@ function runBody(bones, cycle) {
   }
 }
 
-// A rotary gallop. Separate the catches by three frames within each pair.
-// During each four-frame stance the sole travels back at ground speed.
+// A rotary gallop. The hind pair lands half a stride after the front pair.
+// Hold the front paws one frame longer to carry the transfer to the hips.
 function gallopPaw(goal,front,sign,frame,upper){
-  const contact = front ? (sign>0 ? 3 : 0) : (sign>0 ? 6 : 9);
+  const contact = front ? (sign>0 ? 3 : 0) : runFrames/2+(sign>0 ? 0 : 3);
   const t = (frame+runFrames-contact)%runFrames;
   const travel = runStride/runFrames;
   const offset = front ? -.088 : .135;
   if(front) goal.x -= sign*.045;
-  if(t<=4){
+  if(t<=(front ? 5 : 4)){
     goal.z += (2-t)*travel+offset;
     return 0;
   }
   // Trail the wrist past the elbow before turning the pads forward.
   // The reaching paw stays high while its partner takes the weight.
   const key = values=>arcThrough(values,t-3);
-  const reach = front ? [-.56,-.746,-.892,-.841,-.56,-.228,.062,.287,.432,.51,.53,.476,.37] :
+  const reach = front ? [offset-3*travel,-.746,-.892,-.841,-.56,-.228,.062,.287,.432,.51,.53,.476,.37] :
                          [-.26,-.316,-.385,-.391,-.327,-.237,-.07,.08,.2,.31,.405,.456,.486];
   goal.z += key([offset-travel,offset-2*travel,...reach,offset+2*travel,offset+travel]);
   const dy = upper.matrixWorld.elements[13]-skeleton[upper.name].world[1];
-  const height = front ? [.064,.166,.265,.30,.254,.184,.163,.223,.319,.391,.455,.411,.252] :
+  const height = front ? [0,.11,.23,.29,.254,.184,.163,.223,.316,.389,.406,.312,.155] :
                           [.086,.18,.246,.257,.188,.125,.09,.025,-.012,.008,.029,.054,.039];
   const lift = Math.sin(Math.PI*(t-4)/(runFrames-4));
   const rise = front ? ease((t-7)/5)*ease((runFrames-t)/4) : ease(Math.min(t-4,runFrames-t)/4);
   goal.y += key([0,0,...height,0,0]) + dy*rise;
   if(!front && sign<0) goal.y += .095*pulse(t,12,14.7,15.2,18);
-  if(front) goal.x += sign*(.072*pulse(t,11,14,15,18)-.076*lift*lift);
+  if(front) goal.x += sign*(.072*pulse(t,11,14,15,18)-.065*lift*lift);
   else goal.x += sign*.116*lift*lift;
-  return front ? .49*pulse(t,4.6,8,8.42,11.35)-.71*pulse(t,10.8,13.6,15.65,18)
+  return front ? .48*pulse(t,5,8,8.42,11.35)-.71*pulse(t,10.8,13.6,15.65,18)
                : .39*pulse(t,4,8,9,12.8)-.11*pulse(t,12,14,15,18);
 }
 
@@ -164,7 +162,7 @@ function groundGait(bones, cycle, running) {
         // Swivel the bent knee or elbow outward about the shoulder-to-paw
         // line so the limb clears the ribs without moving the contact point.
         const flex = ease((-bend*top-.25)/.74);
-        const swivel = -sign*bend*flex*(front ? .225 : .22);
+        const swivel = -sign*bend*flex*(front ? .175 : .22);
         upper.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(delta.normalize(),swivel));
       }
       lower.rotation.x = bottom-top;

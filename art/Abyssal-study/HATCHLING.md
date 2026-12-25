@@ -18,7 +18,7 @@ Open `index.html` directly. Choose a motion and camera, drag to orbit or scroll 
 
 Select **Walk** and **Hind legs** to inspect the knees and paws. Each hind paw lands before the front paw on the same side. The hips and shoulders turn in opposite directions. The clip stays in place, so move the character forward by 1.22 model units per cycle to keep the paws planted during travel.
 
-Select **Run** and **Front** at ½× to see the gallop. The right forepaw lands first, followed by the left forepaw, left hind paw and right hind paw at 0.1-second intervals. In **Profile**, watch each wrist continue back for three frames after the toes leave the ground. The pads turn forward before the next catch. For forward travel at 1×, move 2.88 model units per stride or 5.76 units per loop (4.8 units per second). The adult and gameplay speed rules are unchanged.
+Select **Run** and **Front** at ½× to watch the shoulders ease down through both front paw landings. Each 0.6-second stride starts with the right forepaw at 0.0 s, then the left at 0.1 s. The left hind paw lands at 0.3 s and the right at 0.4 s. In **Profile**, each wrist swings back for two more frames after lift-off before the pads turn forward. For forward travel at 1×, move 2.88 model units per stride or 5.76 units per loop (4.8 units per second). The adult and gameplay speed rules are unchanged.
 
 Select **Swim** and **Overhead** to see the stroke travel from the hips to the tip of the tail. The head stays steady, the forelegs fold against the ribs and the rear paws trail beside the tail. Use **Chase** to check clearance as the tail changes direction. The clip loops in place, so the game controls forward speed.
 
@@ -26,7 +26,7 @@ Select **Swim** and **Overhead** to see the stroke travel from the hips to the t
 | --- | ---: | --- |
 | Idle | 3 s | Loop with breathing and a cautious glance |
 | Walk | 1 s | In-place loop for 1.22 model units of forward travel per cycle |
-| Run | 1.2 s | Two galloping strides in place, each with four airborne frames at 30 fps |
+| Run | 1.2 s | Two galloping strides in place, each with one airborne frame at 30 fps |
 | Bite | 1 s | Open, snap and recover |
 | Swim | 1.5 s | In-place loop driven by a side-to-side tail sweep |
 | Roar | 2.5 s | Crouch, raise the head, hold and settle |
