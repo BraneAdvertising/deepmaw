@@ -10,7 +10,7 @@ uniform sampler2DArray stuff_col : source_color, filter_linear_mipmap_anisotropi
 uniform sampler2D prints : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds
 varying flat ivec4 who; /* row of the thing, its part, stuff, mark */ varying flat vec4 has; /* age, a number of its own, glow, charred */ varying flat vec4 body; /* half sizes of the part, its form */
-varying vec3 tint; varying vec3 lp; varying vec3 own; varying vec3 on; varying vec3 ln; varying vec3 wp; varying vec4 uvs;
+varying flat float big; /* how much finer the spots are on a small thing */ varying vec3 tint; varying vec3 lp; varying vec3 own; varying vec3 on; varying vec3 ln; varying vec3 wp; varying vec4 uvs;
 vec4 cell(int i) { return texelFetch(rows, ivec3(i & 255, (i >> 8) & 255, i >> 16), 0); }
 float hash(float p) { return fract(sin(p * 91.17 + 3.1) * 43758.5453); }
 float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -19,13 +19,13 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 mat3 about(vec3 a, float r) { float c = cos(r), s = sin(r), k = 1.0 - c; return mat3(vec3(c + a.x * a.x * k, a.y * a.x * k + a.z * s, a.z * a.x * k - a.y * s), vec3(a.x * a.y * k - a.z * s, c + a.y * a.y * k, a.z * a.y * k + a.x * s), vec3(a.x * a.z * k + a.y * s, a.y * a.z * k - a.x * s, c + a.z * a.z * k)); }
 void vertex() {
 	int base = int(COLOR.r + 0.5); vec4 h0 = cell(base), h1 = cell(base + 1), h2 = cell(base + 2), b = cell(base + int(h2.x + COLOR.g + 0.5)); int v = VERTEX_ID; float since = COLOR.b, burnt = COLOR.a;
-	if (v >= int(b.y) * 3) { VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0); who = ivec4(0); has = vec4(0.0); body = vec4(1.0); tint = lp = own = on = ln = wp = vec3(0.0); uvs = vec4(0.0); }
+	if (v >= int(b.y) * 3) { VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0); who = ivec4(0); has = vec4(0.0); body = vec4(1.0); tint = lp = own = on = ln = wp = vec3(0.0); uvs = vec4(0.0); big = 1.0; }
 	else {
 		vec4 four = cell(base + int(b.x) + v / 4); int c = int(four[v & 3] + 0.5); vec4 p0 = cell(base + int(b.z) + 2 * c), p1 = cell(base + int(b.z) + 2 * c + 1); ivec3 q = ivec3(p0.xyz) /* whole numbers up to 2^24: adding a half would round them wrongly */; int part = (q.x >> 16) | ((q.y >> 16) << 8);
 		vec3 at = vec3(q & ivec3(65535)) * (h0.w / 65535.0) + h0.xyz; int nn = int(p0.w); vec2 o = vec2(float(nn & 4095), float(nn >> 12)) / 4095.0 * 2.0 - 1.0; vec3 n = vec3(o.x, 1.0 - abs(o.x) - abs(o.y), o.y); if (n.y < 0.0) n.xz = (1.0 - abs(n.zx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0); n = normalize(n);
 		int pa = base + int(h1.x + 0.5) + 8 * part; vec4 r0 = cell(pa), r1 = cell(pa + 1), r2 = cell(pa + 2), k4 = cell(pa + 4), k5 = cell(pa + 5), k6 = cell(pa + 6); body = cell(pa + 3);
 		int rgb = int(p1.x); tint = pow(vec3(float(rgb >> 16), float((rgb >> 8) & 255), float(rgb & 255)) / 255.0, vec3(2.2)); int pr = int(p1.w); uvs = vec4(p1.yz, pr == 0 ? vec2(-1.0) : vec2(float((pr & 4095) - 1), float(pr >> 12)) / vec2(4094.0, 4095.0));
-		who = ivec4(base, pa, int(k4.x + 0.5), int(k4.y + 0.5)); has = vec4(h1.z, INSTANCE_CUSTOM.x, k6.z, burnt); lp = at; ln = n; own = vec3(dot(r0.xyz, at) + r0.w, dot(r1.xyz, at) + r1.w, dot(r2.xyz, at) + r2.w); on = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
+		who = ivec4(base, pa, int(k4.x + 0.5), int(k4.y + 0.5)); has = vec4(h1.z, INSTANCE_CUSTOM.x, k6.z, burnt); lp = at; ln = n; big = clamp(1.4 / h0.w, 1.0, 14.0); own = vec3(dot(r0.xyz, at) + r0.w, dot(r1.xyz, at) + r1.w, dot(r2.xyz, at) + r2.w); on = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
 		VERTEX = at; NORMAL = n; float hurt = INSTANCE_CUSTOM.z, g = k4.z;
 		if (since < 2.0) {   // it builds itself: every part flies to its place, those first that carry the others
 			vec3 mid = -(r0.xyz * r0.w + r1.xyz * r1.w + r2.xyz * r2.w), heart = h0.xyz + vec3(0.5) * h0.w; float t = clamp((since - 0.55 * k6.w) / 0.32, 0.0, 1.0), e = 1.0 - pow(1.0 - t, 3.0), far = 1.0 - e; vec3 out_ = normalize(mid - vec3(heart.x, h0.y, heart.z) + vec3(0.001, 0.02, 0.001));
@@ -42,7 +42,7 @@ float seen(float wide, float px) { return 1.0 - smoothstep(0.25, 0.8, px / wide)
 void fragment() {
 	if (!IN_SHADOW_PASS && before_monster(VERTEX, FRAGCOORD.xy)) discard;
 	vec4 s0 = texelFetch(stuffs, ivec2(who.z, 0), 0), s1 = texelFetch(stuffs, ivec2(who.z, 1), 0); int kind = int(s0.z + 0.5), under = int(s1.w + 0.5), jobs = int(cell(who.y + 4).w + 0.5); float age = has.x, r = s0.x, m = s0.y, sp = 0.5, h = 0.0; vec3 c = tint; vec2 g = uvs.xy; vec3 N = normalize(ln), O = normalize(on); EMISSION = vec3(0.0);
-	float px = max(length(dFdx(lp)), length(dFdy(lp))) + 1e-6, near = seen(0.012, px), mid = seen(0.05, px); vec3 seed = vec3(float(who.y % 97), has.y * 31.0, float(who.x % 89)); float blot = n3(lp * 3.0 + seed) * 0.6 + n3(lp * 11.0 + seed) * 0.4, fine = near > 0.0 ? n3(lp * 160.0) : 0.5;
+	float px = max(length(dFdx(lp)), length(dFdy(lp))) + 1e-6, near = seen(0.012, px), mid = seen(0.05, px); vec3 seed = vec3(float(who.y % 97), has.y * 31.0, float(who.x % 89)); float blot = n3(lp * 3.0 * big + seed) * 0.6 + n3(lp * 11.0 * big + seed) * 0.4, fine = near > 0.0 ? n3(lp * 160.0) : 0.5;
 	// the stuff itself
 	vec3 t = vec3(0.214), nt = vec3(0.5, 0.5, r); if (s1.x >= 0.0) { t = texture(stuff_col, vec3(g * s1.y, s1.x)).rgb; nt = texture(stuff_nrm, vec3(g * s1.y, s1.x)).rgb; } float grain = dot(t, vec3(0.33)) / 0.214;
 	if (kind == 1) { r *= mix(0.85, 1.25, nt.b); c *= 0.94 + 0.12 * blot; } else if (kind == 2) { r *= 0.92 + 0.2 * blot; c *= 0.96 + 0.08 * blot; h += 0.00012 * near * n3(lp * 420.0); } else if (kind == 3) { c *= mix(vec3(1.0), t / 0.214, 0.85); c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(1.0, 0.97, 0.92), 0.55 * age); r = mix(r, nt.b, 0.4); } else if (kind == 4) { c *= mix(vec3(1.0), t / 0.214, 0.3); r = mix(r, nt.b, 0.4); }
@@ -53,11 +53,12 @@ void fragment() {
 	bool made = kind != 8 && kind != 10 && kind != 11 && kind != 14 && kind != 15; float bare = 0.0, small = min(body.x, min(body.y, body.z));
 	// edges give way first, each as its stuff does; hands, feet and those who sit wear the middle
 	if (made && body.w > 0.5) { vec3 d = max(body.xyz - abs(own), 0.0); float edge; if (body.w < 1.5) edge = d.x + d.y + d.z - max(d.x, max(d.y, d.z)) - min(d.x, min(d.y, d.z)); else edge = length(vec2(d.y, max(body.x - length(own.xz), 0.0)));
-		float wide = clamp(0.35 * small, 0.001, 0.012), bite = (n3(lp * 70.0 + seed) * 0.65 + n3(lp * 23.0 + seed) * 0.35); bare = smoothstep(0.5, 0.62, bite + 0.55 * age - 0.18 - 0.9 * edge / wide * 0.4) * seen(wide, px); }
+		float wide = clamp(0.45 * small, 0.001, 0.02) * (0.5 + 1.2 * age), bite = n3(lp * 60.0 * sqrt(big) + seed) * 0.55 + n3(lp * 17.0 * sqrt(big) + seed) * 0.45; bare = smoothstep(0.48, 0.58, bite + 0.5 * age - 0.1 - 0.42 * edge / wide) * smoothstep(0.02, 0.15, age) * seen(wide * 1.5, px); }
+	if (under == 2) bare = max(bare, smoothstep(0.62, 0.7, blot + 0.35 * age + 0.12 * (grain - 1.0)) * smoothstep(0.05, 0.2, age));   // paint comes off wood in flakes
 	bool top = N.y > 0.6; if (made && (jobs & 4) != 0 && top) { float way = length(own.xz / max(body.xz, vec2(0.01))); float rub = smoothstep(1.05, 0.2, way) * (0.15 + 0.85 * age); r = mix(r, r * 0.72, rub); c = mix(c, c * 1.12 + 0.01, rub * 0.6); bare = max(bare, smoothstep(0.62, 0.75, blot * 0.6 + 0.5 * rub)); }
 	if (made && (jobs & 16) != 0) { r *= mix(1.0, 0.65, 0.4 + 0.6 * age); bare = max(bare, smoothstep(0.55, 0.7, blot * 0.55 + 0.5 * age)); }
-	if (made && (jobs & 2) != 0) { float low = smoothstep(0.06, 0.0, lp.y); bare = max(bare, low * smoothstep(0.55, 0.65, n3(lp * 45.0 + seed) + 0.4 * age - 0.1)); }
-	float rust = 0.0; if (kind <= 2 && kind > 0 && under == 1) { float edge = smoothstep(0.45, 0.0, lp.y) * 0.22; rust = smoothstep(0.72, 0.82, blot * 0.75 + 0.34 * age + edge * age + 0.06 * (grain - 1.0)); }
+	if (made && (jobs & 2) != 0) { float low = smoothstep(0.06, 0.0, lp.y * big); bare = max(bare, low * smoothstep(0.55, 0.65, n3(lp * 45.0 * sqrt(big) + seed) + 0.4 * age - 0.1)); }
+	float rust = 0.0; if (kind <= 2 && kind > 0 && under == 1) { float edge = smoothstep(0.45, 0.0, lp.y * big) * 0.22; rust = smoothstep(0.72, 0.82, blot * 0.75 + 0.34 * age + edge * age + 0.06 * (grain - 1.0)); }
 	// where it meets other parts
 	vec4 k6 = cell(who.y + 6); int n = px < 0.03 ? int(k6.y + 0.5) : 0, first = who.x + int(cell(who.x + 1).y + 4.0 * k6.x + 0.5); float shade = 0.0, run = 0.0; vec3 seamC = c; float seamA = 0.0, seamR = r, seamM = m;
 	for (int i = 0; i < n; i++) {
@@ -78,7 +79,7 @@ void fragment() {
 	c = mix(c, beneath, bare); r = mix(r, br, bare); m = mix(m, bm, bare); h -= bare * min(0.0012, 0.1 * small) * near * (under == 0 ? 0.0 : 1.0); c = mix(c, vec3(0.105, 0.045, 0.022) * (0.6 + 0.6 * fine) * mix(1.0, grain, 0.6), rust); r = mix(r, 0.9, rust); m = mix(m, 0.0, rust);
 	c = mix(c, seamC, seamA); r = mix(r, seamR, seamA); m = mix(m, seamM, seamA);
 	if (who.w > 0 && uvs.z >= 0.0) { vec2 cel = vec2(float(who.w % 8), float(who.w / 8)); vec4 p = texture(prints, (cel + mix(vec2(0.012), vec2(0.988), uvs.zw)) / 8.0); c = mix(c, p.rgb, p.a * (1.0 - 0.45 * age * blot)); if (kind == 15) EMISSION = c * mix(0.12, 2.6, look_wet.z); }
-	if (made || kind == 10) { float dirt = shade * (0.12 + 0.55 * age); c = mix(c * (1.0 - 0.42 * shade), vec3(0.07, 0.06, 0.05), dirt * 0.6); r = mix(r, 0.92, dirt * 0.7); AO = 1.0 - 0.6 * shade; float up = smoothstep(0.35, 0.0, lp.y) * (0.35 + 0.65 * blot); c = mix(c, vec3(0.085, 0.074, 0.06), up * (0.1 + 0.6 * age)); r = mix(r, 0.9, up * 0.6 * age); }   // dirt gathers in corners and splashes up from the road
+	if (made || kind == 10) { float dirt = shade * (0.12 + 0.55 * age); c = mix(c * (1.0 - 0.42 * shade), vec3(0.07, 0.06, 0.05), dirt * 0.6); r = mix(r, 0.92, dirt * 0.7); AO = 1.0 - 0.6 * shade; float up = smoothstep(0.35, 0.0, lp.y * big) * (0.35 + 0.65 * blot); c = mix(c, vec3(0.085, 0.074, 0.06), up * (0.1 + 0.6 * age)); r = mix(r, 0.9, up * 0.6 * age); }   // dirt gathers in corners and splashes up from the road
 	if (abs(h) > 0.0) { vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx); float det = dot(dx, r1), hx = dFdx(h), hy = dFdy(h); NORMAL = normalize(abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2)); }
 	if (kind == 15) EMISSION = max(EMISSION, tint * mix(0.12, 3.2, look_wet.z)); EMISSION += tint * has.z * 1.6; c = mix(c, vec3(0.015), has.w); r = mix(r, 0.95, has.w);
 	float drinks = kind >= 3 && kind <= 6 || kind == 13 || kind == 16 ? 0.55 : 0.92; c *= mix(1.0, drinks, look_wet.y); if (look_snow.x > 0.0 && kind != 8 && kind != 15) { m *= 1.0 - lk_snow(wp.xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.9, c, r, sp); }
