@@ -6004,7 +6004,7 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - Working now: modes 20, city 3, nature 4+5, fight 6, sea 11+12+14, ui 2, anim 17 then the other three species then the clip trial, ultra 15, build 8, late 16, story 18+19, online (net), fx (blood that stays).
 - Commits: 6ba4fb65, 32d47811, fd9da3b4.
 
-## 2025-12-25 (h33/late): FEEDBACK36 point 16, eating continents
+## 2026-12-25 (h33/late): FEEDBACK36 point 16, eating continents
 
 - **Goal:** land bitten off in visible bites from the size at which only islets fitted; it stays gone from above and from space; forests, mountains, cities and ice told apart; the white caps become what they are or go; pace as before.
 - **What was wrong (measured):** 1. The continents one saw were not in the rules: `shaders/look/far_sea.gdshaderinc` painted them into the sea out of cloud noise. Real land was about 3 % of the map. 2. The white caps: an islet of the last sea is a dome up to about 26 km high and the snow line there began at 280 m times 6, so nearly every one was white; white veins on the painted lands came from the same painting. 3. `--strip` photographed the loading tour (beach, shop front "JEWELS"), not the game: earlier strips made with it since the tour exists are worthless.
