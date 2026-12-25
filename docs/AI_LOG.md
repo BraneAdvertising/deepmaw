@@ -7179,3 +7179,29 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Measured (this machine, Release): recipe to three meshes 0.7 ms on average, 8 ms at most (the market stall); goal 50. About 1200, 560 and 230 triangles.
 - Tests: `godot/test/make` all passed: closed shapes that look outward, volumes, weights beside 16 real things (ranges from memory, not from sources), breaking, the same on every thread, no sine of the system. Not verified: the same on another processor (as core/MathF: only + - * / and square root).
 - Not in the game yet: that is part 2.
+
+## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 2: in the streets
+
+- Goal (from the lead): about 30 street things from recipes in the game, only where they look better side by side; food by their real weight; they break into their parts; frame budget kept.
+- **My own fault, repaired:** part 1 (ce3ce8da) broke the build of `godot/test`: the namespace `Make` hid helper methods of the same name in two test files. I had not run the core tests after that commit. The namespace is now `Making`; the folder stays.
+- `godot/core/Street/Made.cs` (new): which recipe each kind comes from, three variants of each (a block has its own style, one in four differs), weight, size, how it feeds, over which side it goes and at which angle it lies still. 20 new kinds (about 1000 things in a town): power boxes, news boxes, meters, bollards, cones, barriers, dumpsters, bags, boxes, scooters, stalls, food carts, vending machines, phone boxes, poster columns, street names, bus stops, boards, hand carts, trolleys. `Furniture.cs`: meals, falls and resting place by that table.
+- Replaced after comparing old and new in the same place: sign, bin, bench, hydrant, letterbox, planter, bicycle rack, cafe table, kiosk; parasol. Kept as they were: traffic light, shelter, towel, net, covered car, fences. The old shapes are removed from `FurnitureView.cs`. Lamps of the street are not replaced (the recipe exists).
+- Feeding: kinds known from the web keep the web's mean, varied by the weight of the variant; new kinds 0.015 mass per kilogram.
+- `godot/game/Make` (Shown, MakeDemo), `demo/make.tscn`, `shaders/make/stuff.gdshader` (one surface program for all materials; broken pieces fly and land in the vertex shader), `assets/make` (six CC0 surfaces of Poly Haven, own prints; entries in LICENSES.md, credits.json made anew), `tools/port/make_surfaces.py`, `tools/port/prints.py`.
+- `StreetDemo`, `MakeDemo` end through QuitGuard (they hung for minutes after the picture); the street demo prints what the pavement things cost alone.
+- **Cost** (three places, High, 960 x 540, shadows included), old things -> new: 47 -> 66, 34 -> 47, 42 -> 53 draw calls; 97 k -> 115 k, 97 k -> 108 k, 94 k -> 111 k triangles. **The budget of this group is 30 calls: it was over before and is further over now.** Whole pictures there: 344, 357, 288 of 400. Fixed places (tools/port/budget.sh, High, 1920 x 1080), table of docs/PORT_BUDGET.md -> now: street R 0.8 403 -> **410 calls (goal 400)**, 1.38 -> 1.44 M triangles; street R 3 356 -> 357 calls, 1.31 -> 1.41 M. The table there is not rewritten; what other lanes changed since it was made is in these differences too. Tried and dropped: the three variants joined in one mesh (as many calls, 30 k triangles more).
+- Meshes at the start: 86 things in 0.3 s on worker threads, 0.5 s with the engine, once while loading.
+- Pictures: docs/art/port/city42_things.jpg (35 recipes x 3 seeds), city42_before_after.jpg (old left, new right), city42_broken.jpg.
+- **Tests** (cb7429bb): godot/test 845 passed, 0 failed (new: things from recipes stand on the pavement, not in a wall or on a road, feed by weight, lie on a side); make all passed; city ALL GOOD; modes all passed (86; a good player's slowest doubling 0.81 of the web's time, a newcomer's 1.02); fight all passed; net_test all passed; loose pass; programs.sh --r=1.1 --seconds=25 RESULT PASS (0 of 73 pictures waited, 23 specializations in the background). **same: 4 FAIL, all "as stored"**: the town has other things in it, the sums must be stored anew at the join.
+- **Meals a minute in the town, clumsy player, size held** (web 3 runs, port 6, one minute each: rough):
+
+| R | web: meals | web: people | port: meals | port: people |
+|---|---|---|---|---|
+| 0.6 | 0 | 0 | 13 | 13 |
+| 1 | 1 | 0 | 19 | 19 |
+| 2 | 139 | 19 | 100 | 80 |
+| 3 | 219 | 13 | 52 | 30 |
+| 6 | 550 | 26 | not measured | not measured |
+
+  People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
+- Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
