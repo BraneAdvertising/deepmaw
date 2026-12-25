@@ -6007,3 +6007,21 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - **Check:** "body: ... stands on the Earth as it is drawn", four species, R 1.5e5 and 1.05e6, 0 to 4.5 R from the hero: soles -0.06 to 0.11 R; put down flat, as before, up to 2.2 R.
 - **Tests:** whole godot/test 499 passed, 0 failed, before the merge with port/next 5552a4e7; on the merge: build without errors, test/fight all passed (95). net_test not run again: nothing of the rules changed.
 - **Not verified:** a fight at that size (jaws on the other body), online at that size, the three seconds of leaving the Earth, a real card. Beyond 1690 miles monsters are in space and have no ground: that is as on the web and not touched.
+
+## 2026-12-25 (05:35 to 05:55 UTC) Port, movement lane (branch h33/anim): the walk of FERROX, GORMAUL and SKRITCH against the web's
+- **Measured at R 1.5, 12, 50.** Pace and steps a second follow the same rule for all four since 7ab2ad73 (2.0, 1.0, 0.9 steps/s). The web's three walk at about 0.75 of that in its test because computer rivals are slowed there; steps for the way covered are the same. What was off is how the body is carried. Lowest hips / chest at a walk, in R, before / after / web:
+
+| | R 1.5 | R 12 | R 50 |
+|---|---|---|---|
+| FERROX hips | 0.73 / 0.92 / 0.93 | 0.63 / 0.85 / 0.88 | 0.78 / 0.91 / 0.83 |
+| GORMAUL hips | 0.77 / 0.77 / 0.83 | 0.75 / 0.74 / 0.63 | 0.62 / 0.63 / 0.59 |
+| SKRITCH hips | 0.65 / 0.66 / 0.65 | 0.62 / 0.64 / 0.62 | 0.54 / 0.61 / 0.60 |
+| SKRITCH chest | 0.52 / 0.57 / 0.64 | 0.47 / 0.50 / 0.62 | 0.39 / 0.45 / 0.62 |
+
+- **FERROX did the splits:** its foot came down too far ahead and stood too long. Now per species: Carriage.Ahead (0.34 for it), Stand, and its foot, a plate without toes, tips over its front edge. The price: at R 1.5 it is off the ground 41 % of the time instead of 23, as a runner is; at R 4 its feet slide 0.038 R per R of way instead of 0.008.
+- **SKRITCH dragged its chest:** every one of its four footfalls pushed the whole body down (Carriage.Thud 0.4), and its short forelegs now stand for a shorter part of the stride (ForeStand, StandHeavy). Better, but its chest is still lower than the web's.
+- **GORMAUL:** not changed. It carries itself more upright than the web's, which reaches forward with its arms; every try made its hands slide.
+- **Files:** core/Body/Style.cs, Mover.cs, Rig.cs (ball of a foot without toes), test/BodyChecks.cs (new: "carries itself at a walk", nine cases, limits near the web's numbers).
+- **Picture:** docs/art/port/anim36_three_before_web_after.jpg.
+- **Tests:** body 192 passed, step 132 passed, whole godot/test 542 passed, 0 failed. Nothing of the rules changed, so fight and net_test were not run again.
+- **Not verified:** start, stop, turn and hills of the three against the web; in a real game; on a real card.
