@@ -6582,3 +6582,26 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Not mended:** the newcomer from R 1 to 16: single runs still take up to 2.7 times the web (fights with a rival; grazing trees and reef, which feed next to nothing: a coral head counts 0.9 % of its size, a tree 18 %). R 1.05e6 to 1.2e6 takes the good player 21 s, web 9 (late lane's range).
 - **Tests:** the 7 checks: 6 of 7 fail on the state before, all pass now. ModesTest 79, CoreTests 596, CityTest 35, PlayTest and PerfTests (run alone) passed; FightTests passed on a build from before the merge and not run again. ModesTest and CoreTests ran before the last 70 islets were added, the 7 checks after. rounds.sh OK. StoryTest 4 FAIL (dogs, police, chapter 7 twice), the same four with the same numbers on port/next f73b6149 without this change. SameTest 3 and ScaleTest 1 FAIL: stored sums, the world has more islets; to be stored anew by the lead.
 - **Not verified:** the new islets by eye; a real person; other levels than Normal; two PCs over the net.
+
+## 2026-12-25 (after the join 8a976f48) Port, movement lane (branch h33/anim): SKRITCH's mouth under water when it swims ashore
+- **Reported (lead):** "body: SKRITCH R 40 ashore" fails on h33/join9, mouth 0.02 R over the water; suspected: the glances, which come from the monster's own clock now.
+- **Found:** not the glances (SKRITCH looks up 7 degrees in the worst moment) and not the clips alone (without them 4 of 8 tries were at 0.05 R or less, with them 6 of 8). Where a swimmer runs aground it brakes from 3.0 to 0.6 R/s, and three springs then pushed the head down at once: the hull's pitch by 18 degrees, the lean of braking by 13, the nod of the neck by 17. The breath's reflex followed too late. It had been near the limit before; the new clock only showed it.
+- **Mended:** braking presses bow, back and neck of a swimmer down only a little (Mover.Swim.cs Buoy; Mover.cs stiffLean, give), and the reflex feels the mouth sink and lifts it a tenth of a second ahead (Breathe). No limit changed.
+- **Mouth over the water, lowest of 8 tries, before / now:** ashore SKRITCH R 40 -0.01 / 0.28, R 4 0.19 / 0.26, R 120 0.12 / 0.24; FERROX R 40 0.06 / 0.25; DEEPMAW R 40 0.10 / 0.18; GORMAUL R 40 0.11 / 0.33. Into the sea: 0.10 or more for all.
+- **Check:** new "keeps its mouth out of the water at every shore": four species, R 4, 40, 120, ashore and into the sea, 8 tries each.
+- **Tests:** body 283, step 132, buoy 8, below 8, dive 11, shallow 8, shore 14, all passed. The whole godot/test, test/fight and net_test were NOT run on this state. Not looked at in a picture.
+
+## 2026-12-25 (h33/late): eating continents, third pass (the lump and the hole)
+
+- **Goal (lead):** the lifted piece was a flat plate with a hard black disc on it, the hole a plain black circle.
+- **Cause:** the black discs were shadows: the loose pieces threw them on each other and into the hole. They throw none now.
+- **The lump:** `BitesView.Lump` (three shapes, 510 triangles each): broken uneven edge, rock underneath in layers that narrows to a crooked root and glows at the bottom, on top the very piece of map it was torn from (`from`, `of_land` in isle.gdshaderinc); it leans over on its way so that one sees the rock. Ice is ice for its upper part. `Fx.Crumbs` (fx lane, small): glowing crumbs that fall by the size of the piece. Dust darker (`Stage.cs`): it was as pale as cloud.
+- **The hole:** while it is fresh the shader follows the look down a pit 60 km deep: layered walls, a dark floor with a few glowing veins, no glow towards the edge; after about 7 to 10 s the sea runs in from ragged tongues. No new mesh, no new program.
+- **Pictures:** `docs/art/port/bites_step3_lumps.jpg`; `Strip.cs`: `--jump=60000,200000 --land=1` sets the hero on a continent and takes three pictures while it bites.
+- **Triangles in those pictures:** High 0.34 to 0.98 million, Low 0.28 to 0.50.
+- **Tests:** godot/test 642 passed, 0 failed; programs.sh from R 60 000, 50 s: PASS, no shader error.
+- **Not as asked:** at R 40 000 there is no picture of a bite on the four near continents: their pieces are 100 to 127 km wide and fit from about R 45 000 to 57 000 on; the first picture is at R 72 000. At R 1e6 the bot was not biting in the pictures taken: lump and pit at that size are NOT seen since the change.
+- **Not verified:** time of a picture on a real card (the pit reads one small texture up to 7 times more, only in fresh holes).
+## 2026-12-25 Port, look lane: full rule tests after snow and changing weather (dbb89eab)
+- core 544 passed 0 failed; scale all passed; city and fight ended without a fault. **Failed: modes 1** (Survival: a newcomer gets through 32 %, wanted about half) **and story 2** (chapter 7 from opening to end with seed 2; isles: 0 % of newcomers get through on Normal). The state before (2eeb68a0) was run too and fails in the same three with the same numbers, so they came with the joins, not with the weather. Not looked into.
+- c609c6b6 holds only the log by mistake; code and pictures are in dbb89eab.

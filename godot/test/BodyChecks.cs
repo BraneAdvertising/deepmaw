@@ -21,7 +21,7 @@ static class BodyChecks
     public static void Run()
     {
         string root = Root(); if (root == null) { Check("body: models found", false, "no assets/kaiju"); return; } var rigs = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/deepmaw_f{f}.glb", Species.Deepmaw)).ToArray();
-        Web(root); Carry(root); Earth(root); Acting(root); Steps(root); Knuckles(root); Paws(root, Species.Deepmaw, 0.01f, 0.01f); Paws(root, Species.Skritch, 0.01f, 0.01f); Paws(root, Species.Gormaul, 0.01f, 0.01f); Paws(root, Species.Ferrox, 0.01f, 0.01f); Moods(root); Waters(root);
+        Web(root); Carry(root); Earth(root); Acting(root); Steps(root); Knuckles(root); Paws(root, Species.Deepmaw, 0.01f, 0.01f); Paws(root, Species.Skritch, 0.01f, 0.01f); Paws(root, Species.Gormaul, 0.01f, 0.01f); Paws(root, Species.Ferrox, 0.01f, 0.01f); Moods(root); Waters(root); Shores(root);
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; var own = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/{who}_f{f}.glb", sp)).ToArray(); foreach (float r in new[] { 0.4f, 1.4f, 8, 40 }) foreach (string act in new[] { "walk", "turn", "stop", "hill", "down", "kerbs" }) One(sp, own[Growth.Form(r)], r, act); foreach (float r in new[] { 0.3f, 1, 3, 12, 30, 120 }) One(sp, own[Growth.Form(r)], r, "walk"); }
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; foreach (float r in new[] { 1.4f, 8, 40 }) { var rig = Load($"{root}/assets/kaiju/{who}_f{Growth.Form(r)}.glb", sp); foreach (string act in new[] { "swim", "float", "ashore", "in" }) Wet(sp, rig, r, act); } }
         {   // cost and garbage
@@ -239,6 +239,25 @@ static class BodyChecks
                 foreach (int n in bones) for (int k = 0; k < 2; k++) { var q = (k == 0 ? a : b).Pose.Turn[n]; if (i > 60) { float e = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(was[k][n], q)))) * 180 / MathF.PI; if (k == 1) old = MathF.Max(old, e); else if (e > pop) { pop = e; who = $"{rig.Names[n]} at {t:F1}"; } } was[k][n] = q; }
             }
             Check($"body: {sp.ToString().ToUpper()} R {r} acts in the water", a.Swim > 0.99f && far[1] > 0.08f && far[2] > 0.15f && far[3] > 0.08f && pop < 12, $"head or tail up to {far[0]:F2} R (straight), {far[1]:F2} (turn), {far[2]:F2} (going under), {far[3]:F2} (coming up) from the wave alone; most a joint turns in a 60th of a second {pop:F1} degrees ({old:F1}) by {who}");
+        }
+    }
+
+    /// <summary>Out of the sea and into it, eight times each with another number and another moment (other glances, another phase of the stroke): braking where it runs aground used to press bow and neck down faster than the breath could lift them (SKRITCH R 40: mouth 0.01 R under the water).</summary>
+    static void Shores(string root)
+    {
+        foreach (var sp in Enum.GetValues<Species>()) foreach (float r in new[] { 4f, 40, 120 })
+        {
+            string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); float worst = 9; string at = "";
+            foreach (bool ashore in new[] { true, false }) for (int seed = 0; seed < 8; seed++)
+            {
+                var w = new World(5); Monster m = null; for (int k = 0; k <= seed; k++) { m = w.Add(new Monster(sp, 0, -0.37f * seed * r, r)); m.Alive = k == seed; } var mv = new Mover(rig, sp); float sea = Island.Plate, tilt = ashore ? 0.22f : -0.22f; var g = new Plane { H = (_, z) => Math.Clamp(sea + tilt * (z - (ashore ? 8 : 9) * r), sea - 6 * r, sea + 9 * r) };
+                for (int i = 0; i < 60 * 120 && m.Z < (ashore ? 13 : 24) * r; i++)
+                {
+                    m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); float h = g.H(m.X, m.Z); m.Air = false; m.Depth = MathF.Max(0, sea - h); m.Y = MathF.Max(h, sea - 1.25f * r); mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, r, World.Dt); if (i < 120) continue;
+                    float o = (mv.ToWorld(mv.Pose.P[rig.Head] + Vector3.Transform(rig.Mouth, mv.Pose.Q[rig.Head])).Y - sea) / r; if (o < worst) { worst = o; at = $"{(ashore ? "ashore" : "into the sea")}, number {seed}, {i / 60f:F1} s, {m.Depth / r:F2} R deep"; }
+                }
+            }
+            Check($"body: {sp.ToString().ToUpper()} R {r} keeps its mouth out of the water at every shore", worst > 0.07f, $"never nearer than {worst:F2} R in 16 ways ({at})");
         }
     }
 }
