@@ -252,12 +252,19 @@ public partial class Subtitles : RichLine
     public override void _Ready() { AnchorLeft = AnchorRight = 0.5f; AnchorTop = AnchorBottom = 1; OffsetTop = OffsetBottom = -205; Visible = false; }
     /// <summary>What stands behind the words, as the player wants it.</summary>
     protected override StyleBox Under => UiSettings.SubField < 0.3f ? null : UiStyle.Box(new Color(0.012f, 0.03f, 0.04f, UiSettings.SubField), 4);
-    public void Say(string who, string words, double secs) { if (UiSettings.Subtitles < 0.5f) { left = 0; Visible = false; return; } int s = (int)(20 * UiSettings.Subtitles); Set((who.Length > 0 ? $"^{Clean(who).ToUpper()}^  " : "") + Clean(words), s, 34 * s); left = secs; Visible = words.Length > 0; }
+    public void Say(string who, string words, double secs) { if (UiSettings.Subtitles < 0.5f) { left = 0; Visible = false; return; } said = (who.Length > 0 ? $"^{Clean(who).ToUpper()}^  " : "") + Clean(words); Lay(); left = secs; Visible = words.Length > 0; }
+    string said = "";
+    /// <summary>As wide as there is room now: beside a long list of goals it is narrower.</summary>
+    void Lay()
+    {
+        int s = (int)(20 * UiSettings.Subtitles * Mathf.Max(K, 0.7f)); var all = GetParentAreaSize(); float room = Mathf.Min(34 * s, all.X - 76); if (Below > all.Y + Lift - lines_ * 1.5f * s - 24) room = Mathf.Min(room, Mathf.Max(200, all.X - Beside - 66)); Set(said, s, room);
+    }
+    const int lines_ = 4;
     /// <summary>Told by UiRoot: down to here, in pixels from the top, the left edge belongs to the list of goals. A line at that height stands beside it, not on it.</summary>
-    public float Below, Beside = 290;
+    public float Below, Beside = 290; /* the scale of the HUD, and how far its lower edge stands from the bottom: over the claws and the coach */ public float K = 1, Lift = -205;
     public override void _Process(double dt)
     {
-        if (Visible && (left -= dt) <= 0) Visible = false; if (!Visible) return; var wide = GetParentAreaSize().X; bool beside = Below > 0 && Position.Y < Below + 6; float push = beside ? Mathf.Clamp(Beside + 40 - (wide - Size.X) / 2, 0, Mathf.Max(0, (wide - Size.X) / 2 - 12)) : 0;
+        if (Visible && (left -= dt) <= 0) Visible = false; if (!Visible) return; Lay(); if (Mathf.Abs(OffsetBottom - Lift) > 0.5f) { OffsetTop += Lift - OffsetBottom; OffsetBottom = Lift; } var wide = GetParentAreaSize().X; bool beside = Below > 0 && Position.Y < Below + 6; float push = beside ? Mathf.Clamp(Beside + 46 - (wide - Size.X) / 2, 0, Mathf.Max(0, (wide - Size.X) / 2 - 12)) : 0;
         float half = Size.X / 2; if (Mathf.Abs(OffsetLeft - (push - half)) > 0.5f) { OffsetLeft = push - half; OffsetRight = push + half; }
     }
 }

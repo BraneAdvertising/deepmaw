@@ -8,7 +8,7 @@ public partial class RichLine : Control
 {
     enum Kind { Plain, Bold, Cap, Who }
     record struct Bit(string T, Kind K, float W, float X, int Line);
-    readonly List<Bit> bits = new(); int size = 18, lines = 1; bool pad; float wide, lineH; readonly List<float> widths = new();
+    readonly List<Bit> bits = new(); int size = 18, lines = 1; float most; bool pad; float wide, lineH; readonly List<float> widths = new();
     public string Said { get; private set; } = "";
     static readonly StyleBoxFlat Field = UiStyle.Box(new Color(0.012f, 0.03f, 0.04f, 0.76f), 4);
     protected virtual StyleBox Under => Field;
@@ -20,7 +20,7 @@ public partial class RichLine : Control
 
     public void Set(string t, int px, float max)
     {
-        if (t == Said && px == size && pad == UiSettings.PadInUse) return; Said = t; pad = UiSettings.PadInUse; size = px; bits.Clear(); widths.Clear(); lineH = px * 1.5f; float x = 0; int line = 0; var kind = Kind.Plain; var word = ""; float space = F(Kind.Plain).GetStringSize(" ", HorizontalAlignment.Left, -1, px).X;
+        if (t == Said && px == size && Mathf.Abs(max - most) < 2 && pad == UiSettings.PadInUse) return; most = max; Said = t; pad = UiSettings.PadInUse; size = px; bits.Clear(); widths.Clear(); lineH = px * 1.5f; float x = 0; int line = 0; var kind = Kind.Plain; var word = ""; float space = F(Kind.Plain).GetStringSize(" ", HorizontalAlignment.Left, -1, px).X;
         void Put() { if (word.Length == 0) return; float w = kind == Kind.Cap ? Glyph.Wide(word, Px(kind)) : F(kind).GetStringSize(word, HorizontalAlignment.Left, -1, Px(kind)).X; if (x > 0 && x + w > max) { widths.Add(x - space); x = 0; line++; } bits.Add(new Bit(word, kind, w, x, line)); x += w; word = ""; }
         foreach (var c in t)
         {
