@@ -3,6 +3,7 @@ using System; using System.Collections.Generic; using System.Diagnostics; using 
 if (args.Length > 0 && args[0] == "names") { Street.Fill(); foreach (string n in Recipes.Names) Console.WriteLine(n); return 0; }
 if (args.Length > 0 && args[0] == "workshop") return Workshop.Run(args);
 if (args.Length > 2 && args[0] == "film") return Film.Run(args);
+if (args.Length > 0 && args[0] == "same") { foreach (string n in Making.Life.Animals.Names) for (uint s = 1; s <= 20; s++) Console.WriteLine($"{n} {s} {LifeChecks.Same(n, s):x16}"); return 0; }
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 Mesh Draw(Shape s, int level = 0) { var m = new Mesh(); m.Begin(Pose.Origin, 0xffffff, 0, 0, 0); s.Draw(m, level); return m; }
 // every triangle must look the way its points shine; a closed shape has every edge twice, once each way

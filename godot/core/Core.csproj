@@ -10,6 +10,8 @@
     <!-- the engine exports as "ExportRelease"; .NET optimizes only what is called "Release", so the exported game ran its rules at half speed -->
     <Optimize Condition="'$(Configuration)' != 'Debug'">true</Optimize>
   </PropertyGroup>
+  <!-- cards of the maker: Make/Cards/<topic>.txt (Make/Cards.cs) -->
+  <ItemGroup><EmbeddedResource Include="Make/Cards/*.txt" LogicalName="Making.%(Filename).txt" /></ItemGroup>
   <!-- Two games play together when their core comes from the same sources (core/Net/NetTypes.cs, NetConst.Build). The number of the finished file is no use for that: it is another one for Windows, for the Mac and for every folder it is built in. -->
   <UsingTask TaskName="SourcePrint" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup><Root ParameterType="System.String" Required="true" /><Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" /><Target ParameterType="System.String" Required="true" /></ParameterGroup>
@@ -26,7 +28,7 @@
     </Task>
   </UsingTask>
   <Target Name="PrintSources" BeforeTargets="CoreCompile">
-    <SourcePrint Root="$(MSBuildProjectDirectory)" Files="@(Compile)" Target="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)SourcePrint.cs" />
+    <SourcePrint Root="$(MSBuildProjectDirectory)" Files="@(Compile);@(EmbeddedResource)" Target="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)SourcePrint.cs" />
     <ItemGroup><Compile Include="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)SourcePrint.cs" /></ItemGroup>
   </Target>
 </Project>
