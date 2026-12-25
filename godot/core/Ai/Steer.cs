@@ -5,6 +5,8 @@ namespace Deepmaw.Core.Ai;
 /// until the straight way is free again. Works with anything that is an obstacle, without a map. One per walker; no garbage.</summary>
 public sealed class Steer
 {
+    /// <summary>From this size on the chest and the jaws clear the way for the body (City/Breaking.Bite): there is nothing to go round. A giant that dodged houses ran up and down in the town for minutes while the next island lay in sight.</summary>
+    public const float Through = 12;
     static readonly float[] Turns = { 0.5f, 0.95f, 1.4f, 1.9f, 2.4f }; float side = 1, turned, until, held; int wait;
     /// <summary>Bends m.In.MoveX and MoveZ. Call after they were set, once a step.</summary>
     public void Bend(World w, Monster m)
@@ -13,7 +15,7 @@ public sealed class Steer
         if (--wait <= 0)
         {
             wait = 6; float go = m.SpeedNow > 0.2f * m.Speed && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.SpeedNow * World.Dt ? 1 : 0; held = go > 0 ? held + 6 * World.Dt : 0;
-            if (Free(w, m, want) && held < 0.4f) { if (w.Time > until) turned = 0; }
+            if ((m.R >= Through && w.Breaking != null || Free(w, m, want)) && held < 0.4f) { if (w.Time > until) turned = 0; }
             else
             {
                 if (turned == 0) { side = Room(w, m, want, 1) <= Room(w, m, want, -1) ? 1 : -1; } else if (held > 1.2f) { side = -side; held = 0; }

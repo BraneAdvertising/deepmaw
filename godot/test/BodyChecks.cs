@@ -21,7 +21,7 @@ static class BodyChecks
     public static void Run()
     {
         string root = Root(); if (root == null) { Check("body: models found", false, "no assets/kaiju"); return; } var rigs = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/deepmaw_f{f}.glb", Species.Deepmaw)).ToArray();
-        Web(root); Carry(root); Earth(root); Acting(root); Steps(root); Knuckles(root); Paws(root, Species.Deepmaw, 0.01f, 0.01f); Paws(root, Species.Skritch, 0.01f, 0.01f); Paws(root, Species.Gormaul, 0.01f, 0.01f); Paws(root, Species.Ferrox, 0.01f, 0.01f); Moods(root);
+        Web(root); Carry(root); Earth(root); Acting(root); Steps(root); Knuckles(root); Paws(root, Species.Deepmaw, 0.01f, 0.01f); Paws(root, Species.Skritch, 0.01f, 0.01f); Paws(root, Species.Gormaul, 0.01f, 0.01f); Paws(root, Species.Ferrox, 0.01f, 0.01f); Moods(root); Waters(root);
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; var own = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/{who}_f{f}.glb", sp)).ToArray(); foreach (float r in new[] { 0.4f, 1.4f, 8, 40 }) foreach (string act in new[] { "walk", "turn", "stop", "hill", "down", "kerbs" }) One(sp, own[Growth.Form(r)], r, act); foreach (float r in new[] { 0.3f, 1, 3, 12, 30, 120 }) One(sp, own[Growth.Form(r)], r, "walk"); }
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; foreach (float r in new[] { 1.4f, 8, 40 }) { var rig = Load($"{root}/assets/kaiju/{who}_f{Growth.Form(r)}.glb", sp); foreach (string act in new[] { "swim", "float", "ashore", "in" }) Wet(sp, rig, r, act); } }
         {   // cost and garbage
@@ -220,6 +220,25 @@ static class BodyChecks
                 foreach (int n in new[] { rig.Hips, rig.Spine1, rig.Spine2, rig.Chest, rig.Neck1, rig.Neck2, rig.Head }) for (int k = 0; k < 2; k++) { var q = (k == 0 ? a : b).Pose.Turn[n]; if (i > 5) { float d = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(was[k][n], q)))) * 180 / MathF.PI; if (k == 1) old = MathF.Max(old, d); else if (d > pop) { pop = d; who = $"{rig.Names[n]} at {t:F1} s"; } } was[k][n] = q; }
             }
             Check($"body: {sp.ToString().ToUpper()} R {r} acts when it starts, stops and turns", far[0] > 0.1f && far[1] > 0.1f && far[2] > 0.1f && pop < 12 && low > 0.1f, $"head up to {far[0]:F2}, {far[1]:F2}, {far[2]:F2} R from where the formulas alone have it; most a joint turns in a 60th of a second {pop:F1} degrees ({old:F1}) by {who}; head never under {low:F2} R");
+        }
+    }
+
+    /// <summary>The clips in the water: swimming straight, a circle, going under, along under water and up again. The whole body takes part (how far head and tail stray from what the wave alone does) and nothing jumps.</summary>
+    static void Waters(string root)
+    {
+        foreach (var sp in Enum.GetValues<Species>()) foreach (float r in new[] { 4f, 50 })
+        {
+            string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var a = new Mover(rig, sp); var b = new Mover(rig, sp); float sea = 0, bed = -40 * r; var g = new Plane { H = (_, _) => bed };
+            var far = new float[4]; float pop = 0, old = 0, slowly = MathF.Sqrt(MathF.Max(1, r / 4)); string who = ""; var was = new Quaternion[2][] { new Quaternion[rig.Names.Length], new Quaternion[rig.Names.Length] }; var bones = new List<int> { rig.Hips, rig.Spine1, rig.Spine2, rig.Chest, rig.Neck1, rig.Neck2, rig.Head }; if (rig.Tail.Length > 0) { bones.Add(rig.Tail[0]); bones.Add(rig.Tail[^1]); }
+            float sunk = 0, v = 0; for (int i = 0; i < 60 * 24 * slowly; i++)
+            {
+                float t = i / 60f / slowly; m.In.MoveZ = 1; m.In.MoveX = 0; m.PrevYaw = m.Yaw; if (t is > 6 and < 10) m.Yaw += 0.7f / slowly / 60; float want = t is > 13 and < 18 ? 3 * r : 0; v += Math.Clamp((want - sunk) * 2 - 2.5f * v, -3 * r, 3 * r) / 60 / slowly; float d = v / 60; sunk = MathF.Max(0, sunk + d);
+                m.Sunk = sunk; m.Depth = sea - bed; m.Vy = -d * 60; m.Y = sea - 1.25f * r - sunk; m.Air = false; m.SpeedNow = 1.2f * r; m.Vx = MathF.Sin(m.Yaw) * 1.2f * r; m.Vz = MathF.Cos(m.Yaw) * 1.2f * r; m.X += m.Vx / 60; m.Z += m.Vz / 60;
+                Mover.Clips = true; a.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); Mover.Clips = false; b.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); Mover.Clips = true;
+                int part = t is > 3 and < 6 ? 0 : t is > 6 and < 9 ? 1 : t is > 13 and < 16 ? 2 : t > 18 ? 3 : -1; if (part >= 0) { far[part] = MathF.Max(far[part], (a.Pose.P[rig.Head] - b.Pose.P[rig.Head]).Length()); if (rig.Tail.Length > 0) far[part] = MathF.Max(far[part], (a.Pose.P[rig.Tail[^1]] - b.Pose.P[rig.Tail[^1]]).Length()); }
+                foreach (int n in bones) for (int k = 0; k < 2; k++) { var q = (k == 0 ? a : b).Pose.Turn[n]; if (i > 60) { float e = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(was[k][n], q)))) * 180 / MathF.PI; if (k == 1) old = MathF.Max(old, e); else if (e > pop) { pop = e; who = $"{rig.Names[n]} at {t:F1}"; } } was[k][n] = q; }
+            }
+            Check($"body: {sp.ToString().ToUpper()} R {r} acts in the water", a.Swim > 0.99f && far[1] > 0.08f && far[2] > 0.15f && far[3] > 0.08f && pop < 12, $"head or tail up to {far[0]:F2} R (straight), {far[1]:F2} (turn), {far[2]:F2} (going under), {far[3]:F2} (coming up) from the wave alone; most a joint turns in a 60th of a second {pop:F1} degrees ({old:F1}) by {who}");
         }
     }
 }
