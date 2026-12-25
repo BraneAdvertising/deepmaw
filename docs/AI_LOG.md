@@ -6815,4 +6815,5 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Joined after the package, for the next version:** trees feed as in the web 27435f9c, GORMAUL's blows by clips c67e83f9, small walk with less hop d0d56171. Quick check on edfc9cff: core 720/0, city 44/0, sound 12/0, same 24/0. Long tests on it: not run.
 - **Open question to the owner:** a slower walk while small (4.6 instead of 8.6 R/s at R 0.4), or the hop that is left.
 - **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
+## 2026-12-25 Port, fight lane (branch h33/fight): results for SKRITCH's clips (the entry further up)
 - **Results on the merge with h33/join9 30efab8f:** godot/test 723 passed 0 failed; same all passed; net_test all passed; DEEPMAW.csproj builds; test/fight: one FAIL, "company" 49 % (modes lane). Not verified: the real game window, phones, the time of a picture on a real card.
