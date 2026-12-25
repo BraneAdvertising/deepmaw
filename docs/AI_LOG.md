@@ -6378,3 +6378,4 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 - **Picture:** `docs/art/port/sea_swell.jpg`, left before, right now: R 6 with a shark and R 40 with a squid, by day and at night (forced with `--beast`).
 - **Tests:** build 0 errors; the shader compiles; four films without an error. godot/test not run: nothing under core/ was changed by this step.
 - **Not verified:** the last second before the bite at R 40 (the films end just before it); R 2 and R 60; `programs.sh`; Low; a real graphics card. The shark's skin still smears close up (old fault).
+- **Added after:** one longer film at R 40 by night: the swell at its tallest right behind the hero is dark with a white front edge and takes about a tenth of the picture. The squid missed him there, so the bite itself at R 40 with the new swell is still not seen.
