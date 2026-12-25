@@ -174,5 +174,7 @@ public static class Recipes
     public static void Add(string name, Action<Bench> recipe) => all[name] = recipe;
     public static bool Knows(string name) => all.ContainsKey(name);
     public static Thing Make(string name, uint seed, float age = 0.2f, float style = 0.5f, Wish wish = null) { var t = Bare(name, seed, age, style, wish); if (wish != null && t.Alive == null) t.Settle = true; /* asked for by a word: it stands on the ground */ t.Finish(); return t; }
+    /// <summary>The parts of another recipe, on this bench.</summary>
+    internal static void Into(string name, Bench b) => all[name](b);
     internal static Thing Bare(string name, uint seed, float age, float style, Wish wish = null) { var b = new Bench(name, seed, age, style) { Wish = wish }; all[name](b); if (wish?.Stuff == null) b.Thing.Filling = Fillings.Of(name); wish?.Grant(b); if (wish != null) b.Thing.Alive?.Stretch((wish.Stretch ?? new V(1, 1, 1)) * wish.Size); return b.Thing; }
 }
