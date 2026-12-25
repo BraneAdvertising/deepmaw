@@ -6276,3 +6276,9 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - **Checks:** new "body: DEEPMAW R ... steps by the clip" (slide, steps differ, the same at 60 and 30 pictures a second). Changed: in "acts with its whole body" the head has to move 1.3 instead of 1.5 times as much as with the formulas, because I took back half of the clip's drop of the hips.
 - **Tests:** whole godot/test 572 passed, 0 failed; test/fight 101 PASS, 1 FAIL ("company: rivals fight each other", 53 %, wanted a quarter to a third; it is with the modes lane, 28 % before the merge of port/next 5c7d67c7; no rule code uses what was changed here). net_test not run.
 - **Not verified:** in a real match, between two PCs over the net, on a real card. **Open:** the hips of a giant still sink by 0.26 to 0.29 R in a step at R 12 and R 300 (web 0.13 at R 12).
+
+## 2026-12-25, port, online lane (branch h33/online), step 17: the lead's six net failures on 2e7f3874
+- "The same is eaten on both" in the shoals: no fault of the game. What differs is one thing that has just vanished on the host; looked at four times a second, every difference was gone within a quarter of a second. The test waits for such a moment now (the city lane's version).
+- Chapter 10 on join9 4afcf33b: seeds 7 and 9 (friend after 40 s) are both WON now. The "one fault not mended" of step 16 is gone with that merge; which commit did it was not looked for.
+- "651 corrections, largest 2532 m" there: 133 corrections in 369 s on this state. All 133 printed with what differed: half below 0.03 of the body, nine of ten below 0.29, the largest 1.17. They are growth by a meal the guest had not heard of, blows, and an island eaten under the feet. At 12 km of height a metre says nothing, so the line now gives the largest share of the body as well (tools/port/net_test/Tales.cs). No change in the game.
+- Tests: story isles 7 and isles 9 40 on this state: all passed. The whole net_test was not run again.
