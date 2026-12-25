@@ -75,3 +75,8 @@ Body plans (four legs, two, wings, fins, snake, many legs) with proportions, ski
 
 ## Where it can fail
 Things known by one exact look (a certain car, a face) are the weakness of makers. Many words are not things (freedom, Tuesday). 500 good words need weeks of work beforehand, whoever does it. And a wide library with no fun in it is a catalogue: Survival must show early that inventing pays.
+
+## Fewer and stronger adjectives (25 December, 22:00 UTC, after the owner's question)
+
+An adjective stays if it changes what a thing does in play, or is seen at the size of a thumb. Kept, about 40 effects: size (tiny, small, big, huge, giant); shape (long, tall, wide, flat, fat, thin), because each is one stretch and matters in play; colours; twelve materials (wood, stone, metal, gold, glass, ice, rubber, paper, wool, marble, clay, crystal); states (burning, frozen, wet, electric, sticky, slippery, glowing, broken, rusty); living (angry, friendly, sleeping, flying). Dropped for now: styles (royal, fancy, elegant, ornate) and fine shades. Near words lead to the kept ones; what is dropped is answered in words. Basis: blind judges saw the adjective in 32 % of 80 answers, styles 0 of 6, shapes 0 of 12 at stretches of 0.6 to 1.8; whether the stronger stretches are seen is for the next blind lot to say.
+

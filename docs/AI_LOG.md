@@ -7823,3 +7823,9 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Not verified:** nothing was heard by an ear; loudspeakers of phones; real sound cards; a full match on a real graphics card; the size table was measured before the bites were made louder and distant echoes longer.
 - **Open:** seven older and three new sounds that do not follow at one size (docs/SOUND_SIZES.md); at R 12 to 25 with four monsters in town some 250 to 400 of 700 to 850 sounds in 40 s are still thrown out by nearer ones, most of them faint.
 - **Commits:** b46ee6b2, 5b049198, b1ca1ff4 and the one with this entry.
+
+## 2026-12-25 (21:58 UTC) Port, lead: long tests, gate, fewer adjectives
+- **Long tests on 592b9336** (camera windows, walking, eating from R 11, first Survival step): fight 103, story 79, modes 86, scale 27, net_test 782, 0 failed; perf 17 passed, 1 FAILED: free R 0.4, first step 14.1 ms, limit 12. The qa lane measured 12 to 17 ms without its changes too.
+- **Gate on 19e849eb** with sums stored anew: city 50, sound 13, same 24, loose pass; core 914 passed, 2 FAILED: footing DEEPMAW R 1 (0.077 R, anim lane) and credits not made anew (done now). godot/test/make 2 FAILED: snake's faces, adjectives on animals (sea lane). port/next stays at 13952392.
+- **Joined after it:** audio a411450d; only the build was checked. (My entry of "21:52" above was written at about 21:43; the hour was guessed.)
+- **Decision after a question of the owner:** fewer and stronger adjectives, docs/THINGS.md, last section.
