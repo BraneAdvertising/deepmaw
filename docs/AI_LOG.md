@@ -7329,3 +7329,21 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Joined for version 11 (build and quick check follow):** speed 9d4f9d85, ac34b2a4 (what nobody sees is left out; proof by --checkmay); nature 79e4146d and f46365ea (trees, lawn, firs, meadow); ultra 15f0be17, a3f89894 and the day and rain values; build c0d038c6 (falling parts thin out before the hero); fx b4cf5377 (blasts, cars burn in the ray: a rule change in core/Street/Wrecks.cs); modes.
 - **Merged by hand:** city/ruin.gdshader: build moved its text to ruin.gdshaderinc, ultra's two lines for the share of the sky went there.
 - **Worst open fault:** the camera among houses. Play lane, 10 matches of a minute, R 4 and 8: a house stands between eye and hero for longer than 1 s ten times, longer than 2 s four times (tools/port/camtown.sh, state fe5eb465); fastest tilt 250 degrees a second. Flatter or slower settings only trade one for the other. The core lane (h33/pc) now builds see-through houses instead of moving the eye.
+
+### Modes lane: does a good player with a rival grow more slowly than before? NO. No rule changed
+- Goal (lead): 9 of 65 slow doublings against "5 of 192" in the comment; find since when and by what.
+- The comparison was wrong, and it came from my report: 192 are ALL doublings of 12 matches (12 x 16), 65 only those with a rival. Counted alike it is 5 against 9 in 12 matches, too few to tell.
+- Measured alike, `rivals 48 0.6 normal`, seeds 1 to 48, good player (skill 0.6), Free Play Normal, R 1 to 50,000:
+
+| state | slow, of doublings with a rival | whole climb, mean / middle | in doublings with a rival (web) | a rival after the player | player after one that is not | falls | rivals eaten in |
+|---|---|---|---|---|---|---|---|
+| 7b150be5 (the comment's) | 25 of 303, 8.3 % | 11.3 / 10.8 min | 6.4 (6.8) min | 1.5 min | 2.0 min | 0.04 | 1.3 doublings |
+| d1f3f584 (rivals after the new blows) | 33 of 301, 11.0 % | 12.5 / 11.8 min | 7.7 (7.0) min | 2.6 min | 2.8 min | 0.17 | 1.6 |
+| now, join9 00aadca7 merged | 21 of 269, 7.8 % | 11.6 / 10.3 min | 6.4 (6.5) min | 2.2 min | 2.2 min | 0.09 | 1.7 |
+
+- So: no lasting rise. The web needs 15.8 minutes for the same way. d1f3f584 looked slower, but 33 against 25 is within chance.
+- What did change, and was meant so: above R 50 a rival no longer lets go after a while (it does below), so it is on the player 0.7 minutes longer per climb. In whole minutes that shows as 0.3 more in the mean and 0.5 less in the middle: not told apart from chance.
+- What the slow ones are made of (now): 21 doublings, 2,400 of their 5,009 s a rival is after the player, 1,696 s the player runs after a rival that is not. Falls hardly count. Single ones are long: up to 7.2 times the web (6.9 at 7b150be5), 8 minutes at R 512, seed 29. Meals that take longer and food driven off were NOT measured apart; without a rival the doublings take 5.2 minutes for the web's 9.3.
+- One of the 48 was swallowed now (seed 42, R 512), none before. The good player is a program; how a person feels it is not verified.
+- Files: test/modes/Pace.cs: `rivals` prints the line "whole climb"; the comment beside the check put right. Halving further between commits was not done, there is nothing to look for.
+- Tests: the modes suite builds; no suite was run on this merge of join9.
