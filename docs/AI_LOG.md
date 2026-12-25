@@ -8078,3 +8078,12 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Limits** (4,000 triangles in the middle, 1,200 far away, `Thing.Draw`): what the reducer cannot make lighter because it is many small parts goes by size, smallest first. All 361 things that `MakeTest each` prints are inside 12,000 / 4,000 / 1,200. **Not checked:** the 300 KB, the workshop's own run, and how things with adjectives stand to the limits.
 - **Picture:** docs/art/port/make6_mended.jpg (before the mud on the cow was made smaller), seen by me only.
 - **Tests:** godot/test/make all passed before the last change (size of the mud on animals); slowest thing 46.3 ms, adjectives up to 217, meanings 8 on average. The game builds. Core not run on this state.
+
+## 2026-12-25 (22:50 UTC) Port, lead: long tests green, words of meaning, port/next = 098283f3
+- **Long tests on 4b3c4cfb:** fight 103, story 79, modes 86, scale 27, net_test 782, perf 18: 0 failed.
+- **Gate green on 094137d9 and on 098283f3:** core 929, city 50, sound 16, same 24, loose; godot/test/make all passed on 098283f3.
+- **Joined:** build 64c8dabc, story (narrower adjectives, 329 words of meaning on eleven dials, degrees), pc c0bd2a9b (dust, lamp posts, trunks and leaves give way before the hero), then audio 3c1dae9b, anim (shorter steps at a walk below R 8), story's mended pictures. The gate on the last three follows.
+- **By hand:** godot/core/Make/Thing.cs (the line of Part from the story lane, the budget of the sea lane and Filling of the build lane kept), Words.cs from the story lane with "found != name".
+- **Seen myself:** "super dangerous lion" and seven more phrases on 098283f3, all to be read at a glance; rockets on the dangerous taxi and second eyes on the lion sent back.
+- **Correction by the build lane:** the judges' lot 3 (materials 6 of 26, quality 5.6, animals 4.5) was drawn with the street's surface, not with the one the game uses for typed things; those numbers do not hold for materials and quality. Lot 4 decides.
+- **Known, not mended:** modes "a good player is not stuck in any single run" 1.88 at R 1024, reported by the story lane on e48dc9f4; passed here on 4b3c4cfb.
