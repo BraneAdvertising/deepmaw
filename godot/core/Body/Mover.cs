@@ -156,7 +156,7 @@ public sealed partial class Mover
         {
             ref var f = ref Feet[i]; if (lost[i - 1] > 0.3f) continue; var l = Rig.Limbs[i]; var a = ToModel(f.Down ? f.At : f.To); var q = P.P[l.Upper]; float hx = a.X - q.X, hz = a.Z - q.Z - (f.Down ? 0 : go * (1 - f.Air) * f.SwingTime) + (steps ? l.Home.Y * MathF.Sin(f.Roll) : 0), top = a.Y + l.Home.Y * (steps ? MathF.Cos(f.Roll) : 1) + MathF.Sqrt(MathF.Max(0.05f, l.Length * l.Length * 0.94f - hx * hx - hz * hz)), need = q.Y + dip.X - top; low = MathF.Max(low, need * (1 - (l.Left ? act.FreeLeft : act.FreeRight)) * (f.Down ? 1 : Num.Smooth(0.25f, 0.95f, f.Air)));
         }
-        float buoyed = MathF.Max(0.85f * wading, Swim);   /* the water carries: the chest does not go down for a far step */ dip.Step(MathF.Min(low, 0.3f * Rig.At[Rig.Limbs[2].Upper].Y) * (1 - buoyed), 20 * MathF.Max(0.6f, soft), 1, dt);
+        float buoyed = MathF.Max(0.85f * wading, Swim);   /* the water carries: the chest does not go down for a far step */ dip.Step(MathF.Min(low, C.Dip * Rig.At[Rig.Limbs[2].Upper].Y) * (1 - buoyed), 20 * MathF.Max(0.6f, soft), 1, dt);
         float down = MathF.Max(squash.X, -0.3f * rest) - 0.05f * heavy * walk * MathF.Pow(MathF.Max(0, MathF.Cos(2 * w)), 3), crouch = MathF.Max(0, -down) + 0.6f * act.Crouch; down -= act.Crouch; float lieY = C.Machine && fallWay < 0 ? 0.27f : lie[(int)Species].H, over = lying * 1.42f * fallSide;
         P.Hips = new Vector3(0.05f * sin * (0.35f + 0.65f * heavy), Num.Lerp(hipY.X + down + fly + 0.01f * lung / Rad, lieY, lying), -0.3f * crouch + act.Forward + (C.Machine ? 0.55f * rest * lying * fallWay : 0));
         float stiffLean = Math.Clamp(lean.X, -0.22f, 0.22f), roll = Math.Clamp(tilt.X, -0.16f, 0.16f);

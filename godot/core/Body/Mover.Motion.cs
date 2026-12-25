@@ -19,7 +19,7 @@ public sealed partial class Mover
         new(ClipsDeepmaw.Heavy, ClipsDeepmaw.Light, ClipsDeepmaw.Start, ClipsDeepmaw.Stop, ClipsDeepmaw.Turn, ClipsDeepmaw.StartTime, ClipsDeepmaw.StopTime, ClipsDeepmaw.TurnTime, ClipsDeepmaw.StepHeavy, ClipsDeepmaw.StepLight),
         new(null, null, ClipsFerrox.Start, ClipsFerrox.Stop, ClipsFerrox.Turn, ClipsFerrox.StartTime, ClipsFerrox.StopTime, ClipsFerrox.TurnTime),
         new(ClipsGormaul.Heavy, ClipsGormaul.Light, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime, ClipsGormaul.StepHeavy, ClipsGormaul.StepLight, ClipsGormaul.HandHeavy, ClipsGormaul.HandLight),
-        new(null, null, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime),
+        new(ClipsSkritch.Heavy, ClipsSkritch.Light, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime, ClipsSkritch.StepHeavy, ClipsSkritch.StepLight, ClipsSkritch.HandHeavy, ClipsSkritch.HandLight),
     };
     int[] clipBone; readonly float[] clip = new float[3 + 3 * 24]; float clipOn, startAt = 9, stopAt = 9, turnAt, turnOn, turnSide = 1; bool clipWent;
 
