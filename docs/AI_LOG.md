@@ -6462,3 +6462,12 @@ Limit of the rules, not changed: the sea is 600 m deep at most, so no beast hunt
 **Tests:** three new checks in test/SeaChecks.cs (all kinds come, nothing jumps, guest has the host's sea). programs.sh in snow and in changing, R 3: PASS, 0 of 47 pictures waited, each.
 Full rule tests: running when this was pushed, result in the next entry of the log.
 **Not verified:** a real card; motion; two PCs or two programs online in this weather (only the rule check); the new entries on the pages by eye; snow at night; snow under a roof of a building still standing open (rubble and rooms inside stay bare by their kind, not by a map of roofs as on the web); footprints and wheel tracks are not drawn into it.
+
+## 2026-12-25, lead, joins 06:25 to 08:05 UTC (port/next 18504d04)
+
+- **Joined:** fx and story 4afcf33b, online 50117f57, DEEPMAW's legs 790ec128, Free Play options 1a91b0cc, city a8c212c3, contact of bites f73b6149, rejoin and hatching again fed6d72f, GORMAUL's walk f663c9d3, SKRITCH's walk 707b1a55, true sizes and falling trees dd77b36e (points 4 and 5), warning from below 4970769a (point 11), FERROX's walk 0ff97c4a, rivals that flee a5d8509d, DEEPMAW's attacks and falls as clips 85985b4a, snow and changing weather 18504d04.
+- **By hand:** core/Modes/Match.cs, core/Modes/Mind.cs, test/modes/Program.cs when the fleeing rivals came in: the newer side was taken, with the hero's extra growth kept to the wide Free Play (`Wide`, `Hurry`).
+- **Quick check on 18504d04:** core 642/0, city 35/0, sound 12/0, same 24/0, both slow test programs build.
+- **Long tests on dd77b36e:** fight 102/0, scale 27/0, perf 18/0, net_test 730/1 ("held begins on the same step": at most 4 steps apart), modes 70/1 (meadow duels on Hard 66 %; the limit has moved since), story 73/5 (dogs matter 11.8 against 11.7; chapter 7 from start to end, 5 of 6 ambushes; chapter 9 from start to end, 276 m on the first island).
+- **Open:** point 8 (houses break before they are touched, build lane); story goals after easier eating (story lane); running at small sizes slides (anim lane); the swell over a hunter looks like a net of foam (sea lane).
+- **Not verified:** long tests on 18504d04 (running), anything on a real graphics card, in motion, by ear, or on two real computers.
