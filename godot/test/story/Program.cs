@@ -32,6 +32,23 @@ if (args.Length > 0 && args[0] == "reveal")
     var w = new World(new MatchSetup { Seed = 7 }, 560); Populate.Town(w, false); var g = new StoryRun(w, StoryMap.Find("fort"), new Profile(), voice, null, false); foreach (var s in g.Fort.Works_) if (s.Kind != Works.Hangar9) s.Health = 0.001f; g.Hero.R = g.Hero.PeakR = 20.1f; g.Hero.Mass = Growth.MassOf(20.1f); foreach (var s in g.Fort.Works_) g.Fort.Restore(s.Kind, s.Kind == Works.Hangar9 ? 0 : 9); float real = 0; var clock = new Clock(); float at = 0;
     while (real < 45) { real += 1 / 60f; g.Frame(1 / 60f); clock.Scale = g.Slow; for (int n = clock.Advance(1 / 60.0); n > 0; n--) { w.Step(); w.Events.Clear(); } g.Cues.Clear(); g.Spoken.Clear(); if (real > at) { at += 1; var P = g.Fort.Proto; var (u, v) = g.Fort.In(P.X, P.Z); var (hu, hv) = g.Fort.In(g.Hero.X, g.Hero.Z); Console.WriteLine($"{real,4:F0} s {g.Act} {g.Scene?.Scene.Id} {g.Scene?.Index} doors {g.Fort.Doors:F2} proto alive {P.Alive} {u:F0},{v:F0} speed {P.SpeedNow:F1} of {P.Speed:F1} in {P.In.MoveX:F0},{P.In.MoveZ:F0} root {P.RootedFor:F1} air {P.Air} hero {hu:F0},{hv:F0}"); } } return 0;
 }
+/* measure <chapter> <level> <tries> [skill]: wins with their spread, lengths, and what follows a blow: "trouble" is a loss of health after 8 s without one; "by sea": from dry ground into swimming within 8 s; "safe": not hit again in the 8 s after that */
+if (args.Length > 3 && args[0] == "measure")
+{
+    int n = int.Parse(args[3]); var lv = Enum.Parse<Level>(args[2]); float k = args.Length > 4 ? float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 0.3f; var a = new Try[n]; var sum = new int[5];
+    Parallel.For(0, n, i =>
+    {
+        float hp = 1, hit = -99, began = -99, wet = -99; bool dry = false; var c = new int[5]; /* troubles, on dry ground, by sea, safe, swimming when hit */
+        a[i] = Play(args[1], new Profile { SeenIntro = true, StoryLevel = lv }, (uint)i + 1000, k, null, true, g =>
+        {
+            if (!g.Playing) return; bool swims = g.Hero.Depth > 1.1f * g.Hero.R && g.Hero.Depth < 1e8f; float now = g.World.Fights != null ? g.World.Fights[g.Hero.Id].Health : g.Hero.Health, t = g.Seconds; bool lost = now < hp - 0.004f; hp = now;
+            if (wet >= 0 && (lost || t - wet > 8)) { if (!lost) c[3]++; wet = -99; }
+            if (lost) { if (t - hit > 8) { began = t; dry = !swims; c[0]++; c[dry ? 1 : 4]++; } hit = t; }
+            if (dry && t - began <= 8 && swims) { c[2]++; dry = false; wet = t; }
+        }); lock (sum) for (int j = 0; j < 5; j++) sum[j] += c[j]; a[i] = a[i] with { Run = null, Said = null, Cues = null };
+    });
+    float w = a.Average(x => x.Act == Act.Won ? 1f : 0); var s = a.Select(x => x.Seconds).ToArray(); var ok = a.Where(x => x.Act == Act.Won).Select(x => x.Seconds).DefaultIfEmpty(0).ToArray(); Console.WriteLine($"{args[1]} {lv} n {n} won {100 * w:F1} +- {100 * MathF.Sqrt(w * (1 - w) / n):F1} %; won runs {Q(ok, 0.1f):F0} / {Q(ok, 0.5f):F0} / {Q(ok, 0.9f):F0} s; falls {a.Average(x => x.Falls):F2}; neither won nor lost {a.Count(x => x.Act != Act.Won && x.Act != Act.Lost)}; troubles {sum[0] / (float)n:F1} a run, on dry ground {sum[1]}, by sea {sum[2]}, safe there {sum[3]}, swimming when hit {sum[4]}"); return 0;
+}
 if (args.Length > 2 && args[0] == "whole") { int n = int.Parse(args[2]); var a = new Try[n]; Parallel.For(0, n, i => a[i] = Play(args[1], new Profile { SeenIntro = true }, (uint)i + 1, 0.7f)); for (int i = 0; i < n; i++) { var g = a[i].Run; Console.WriteLine($"seed {i + 1} {a[i].Act} {a[i].Seconds:F0} s, swallowings {(g.Match == null ? "" : string.Join(" ", g.Match.Notices.Where(x => x.What == Deepmaw.Core.Modes.News.Swallowed).Select(x => $"{x.Who}>{x.Whom}")))}, headlines: {string.Join(" | ", a[i].Said.Where(s => s == s.ToUpperInvariant()))}"); } return 0; }
 if (args.Length > 0 && args[0] == "play")
 {
