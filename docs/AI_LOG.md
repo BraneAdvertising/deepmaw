@@ -7461,3 +7461,9 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Seen, not mine:** in the Free Play run Atomic was still locked at 425 m after 1,119 things eaten, and out at sea its food is hardly there any more.
 - **Slip:** one command stopped the compiler server by name (pkill), which the rules of the lanes forbid. Only this container's own compiler was hit.
 - **Picture:** docs/art/port/ui_finish.jpg (top before, below after). **Commits:** 460b9fc7 and the one with this entry.
+
+## 2026-12-25 (20:42 UTC) Port, lead: long tests with the new street things
+- **Long tests on a5bca879** (street things from recipes, look, workshop, first animals): fight 103, story 79, modes 86, scale 27, net_test 782, perf 18; 0 failed. So the new things to eat move no balance over a limit; how much faster one grows was not measured apart.
+- **Gate on 21f8ac71** (with fx, words, sound, play report): core 875, city 50, sound 12, same 24, loose pass. godot/test/make alone: all passed, the slowest thing 33.9 ms (rooster), mean 3.3.
+- **Joined after that:** ui 1af92e3b; only the build was checked.
+- **Open, from the lanes:** the playing robot lost two Normal duels after 1:45 (two prove nothing); the atomic breath still locked at R 185 (425 m) after 1,119 things eaten; docs/PLAY_10.md.
