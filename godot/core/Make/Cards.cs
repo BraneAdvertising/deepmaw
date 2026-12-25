@@ -42,6 +42,8 @@ public readonly struct Fields
     readonly Dictionary<string, string> f; public readonly string First;
     public Fields(string line) { f = new(); First = null; foreach (string part in line.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)) { int i = part.IndexOf(' '); string n = i < 0 ? part : part[..i]; First ??= n; f[n] = i < 0 ? "" : part[(i + 1)..].Trim(); } }
     public bool Has(string n) => f.ContainsKey(n); public string Text(string n, string or = "") => f.TryGetValue(n, out var v) ? v : or;
+    public Fields With(string n, string v) { var o = new Fields(""); foreach (var (k, q) in f) o.f[k] = q; o.f[n] = v; return new(First, o.f); }
+    Fields(string first, Dictionary<string, string> all) { First = first; f = all; }
     public float Number(string n, float or) => f.TryGetValue(n, out var v) ? Card.Number(v) : or;
     public float[] Numbers(string n) { if (!f.TryGetValue(n, out var v)) return Array.Empty<float>(); var p = v.Split((char[])null, StringSplitOptions.RemoveEmptyEntries); var o = new float[p.Length]; for (int i = 0; i < o.Length; i++) o[i] = Card.Number(p[i]); return o; }
     public string[] List(string n) => Text(n).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);

@@ -7370,7 +7370,6 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Decided:** makers written beforehand, run in the game; parts with roles; adjectives as tools; detail from construction; a table of exceptions from the first day; a workshop with hard checks and a blind judge. Shared out to words (story), matter and shape (city), living things (sea), workshop (build), play (modes).
 - Nothing built yet beyond core/Make (33 street things, 0.7 ms mean for three meshes).
 - Read after that: RFW-A, arXiv 2610.40333 (first third in full, the rest as a summary; licence of code and data not stated, nothing taken) and InfiniDream, 2610.26853. The workshop half of our plan is published work; what is left as ours is written in docs/THINGS.md.
-<<<<<<< HEAD
 
 ## 2026-12-25 (20:20 UTC) Port, sea lane: living things as recipes (core/Make/Life), first twelve animals
 - **Goal (lead):** body plans, proportions, skins as numbers, a gait by rule out of leg length and speed, footing on uneven ground, roles; horse, cow, dog, cat, elephant, giraffe, crocodile, snake, spider, eagle, penguin, whale; judged from 5 to 30 m, moving.
@@ -7380,8 +7379,6 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Sources:** the idea of like gaits at like v*v/(g*leg) is Alexander and Jayes 1983 (found again by a search). The numbers 2.3 and 0.3 in the length of a stride, the wing beat after Pennycuick and all sizes and weights are own knowledge, NOT looked up; the share of time a foot is down is my own fit. The strides agree with what I know of horses (1.98 m at 1.7 m/s, 6.4 m at 12 m/s). No code or model was taken from anybody.
 - **Not verified:** the blind judge has not seen them; nothing was drawn in the game's own light or with a surface program (fur and feathers are colour only); two PCs were not compared, only threads; the change of gait while speeding up was tested by numbers at fixed speeds only.
 - **Open:** a crease where the thigh meets the trunk (waits for city's soft shapes); a dog's face is plain; patterns are as coarse as the mesh, a surface program could call the same sums for each pixel; roles live in `Beast.Roles`, city and story had pushed none to join with; the studio of the workshop needs `Making.Life.Animals.Fill()` beside `Street.Fill()`.
-=======
->>>>>>> origin/h33/join9
 ## 2026-12-25 (14:35 to 19:40 UTC) Port, story lane (branch h33/story): strength of the chapters after street food and fast swimming; the old story is closed
 - **Asked (lead):** measure every chapter for a newcomer at Easy, Normal and Hard, beside version 9; correct with single numbers; free the police check from luck. At 19:24 stopped on the owner's decision: the story will be rebuilt later, only faults that crash or block are mended now.
 - **Tool, kept for the new story:** `StoryTest measure <chapter> <level> <tries> [skill] [factor]` (godot/test/story/Program.cs): share won with its scatter, lengths, falls, how often trouble is answered by the sea; `factor` makes every enemy of the chapter stronger without building again.
@@ -7431,8 +7428,6 @@ What helped: a tiny blast and a tiny fire while the game loads (the first ones t
 **Tests:** net 782, net_fights 80, net_giants 84, net_houses 60, fight 103, modes 86, core passed, 0 failed. scale: 26 passed and 1 failed ("the two seas are made quickly", 454 ms) while a film ran beside it; alone 27 passed. After these runs only drawing changed (Fx.cs, Sparks.cs); the game builds. city, story, perf not run.
 **Not verified:** motion, a real graphics card, two real computers, the option against flashing by eye.
 **Pictures:** `docs/art/port/fx_step26_ray_rival.jpg`, `fx_step26_small_hero.jpg` (R 2), `fx_step26_large_hero.jpg` (R 100).
-<<<<<<< HEAD
-=======
 
 ## 2026-12-25 (20:20 UTC) Port, sea lane: living things as recipes (core/Make/Life), first twelve animals
 - **Goal (lead):** body plans, proportions, skins as numbers, a gait by rule out of leg length and speed, footing on uneven ground, roles; horse, cow, dog, cat, elephant, giraffe, crocodile, snake, spider, eagle, penguin, whale; judged from 5 to 30 m, moving.
@@ -7448,4 +7443,16 @@ What helped: a tiny blast and a tiny fire while the game loads (the first ones t
 - **Sheet docs/art/port/words1.jpg:** 48 phrases, written down before the first picture, rendered in one go with demo/make_sheet.tscn (19 s with loading), none left out. By my eye: 26 plain words, 25 right (dinosaur gave a dragon); 22 with adjectives, 14 show what was asked. Not seen: rusty chair (wood does not rust), broken chair, flying car, striped car, winged horse; hardly: glowing pineapple; only in part: blue elephant (tusks), marble horse (mane, hoofs): the animals of core/Make/Life do not hand their coat to a Wish.
 - **godot/test/make:** 1 FAILED, "from the word to what is seen from close by under 50 ms", rooster 52.2 ms, mean 4.7, with the long tests running beside it. To be repeated alone. 1,277 names, 21,794 words of kin, phrase understood in 0.20 ms.
 - Core, city, same not yet run on this state.
->>>>>>> origin/h33/join9
+
+## 2026-12-25 (21:15 UTC) Port, sea lane: animals as cards, wishes that reach the coat, 25 more animals, what they do standing
+- **Asked (lead, four messages):** cards instead of functions with the twelve unchanged; then new ones by cards alone; coats that obey a Wish; looks of horse, cow, dog, eagle; look about, eat, lie, flee; adjectives on all; 12 more by name; the rough lion, zebra, owl ... of the story lane as cards.
+- **Cards:** `core/Make/Cards.cs` (loader for any topic, no animal in it), `Cards/animals.txt`, one builder `Life/Outline.cs` under seven names (four-legged, two-legged, bird, fish-shaped, snake, sprawling, many legs). `Animals.cs` went from 193 lines of code to 20. Proof before any change of looks: 20 seeds of each of the twelve compared by points, colours, bones and 300 steps: nine bit for bit the same; cat (nose), crocodile (teeth, crest) and snake differ. Of the snake I only compared weight and size (same to the last digit shown), the cause of its difference I did not find.
+- **Count:** 37 animals. 21 of them are "like" another one: 8 to 29 lines each, 21 on average, so the aim of under 10 is reached only by leopard and polar bear; most lines are coat, size and marks. New code was needed for 5 marks: lion's mane (ruff), sheep's wool (bumps), zebra's bands, octopus' arms, dinosaur's claws; and for birds the folded wing and longer or shorter wings, for the shark the tail beating sideways, for wolf and lion the hanging tail (tail.tilt). That is more than one card in ten; each of them is a word any card can use now.
+- **Wishes:** colour, stuff, size, stretch, glow, and new in Wish and Words.cs: striped, spotted, winged, on wheels, angry. `Thing.Alive` leads from a thing made by words to its bones. Words of the cards (names, other names) go into the dictionary and win over Names.txt.
+- **Standing:** Act.Look, Act.Eat (forelegs give when the neck is too short: giraffe), Act.Lie, Mover.Flee, Mover.Aloft; birds fold their wings.
+- **Looks:** glint in the eye, thicker neck of the horse, shorter cow with a larger head and patches with bent edges, leaner dog with larger ears.
+- **Mended on the way:** conflict marks that stood in this log since a merge of mine; the print of the rules (core/Core.csproj) now counts cards and word lists too, because two games with different cards would build different animals.
+- **Tests:** make: all passed (new: cards without a fault; ranges of weight, height and pace from each card, 60 seeds; 440 pairs of adjective and animal; look, eat, lie, get up, flee). The rooster of the wide recipes went over 50 ms only while another test ran beside it. Core 875 passed, 0 failed (run before the last changes to standing, which only touch core/Make). The game project builds.
+- **Pictures:** docs/art/port/life_cards.jpg, life_wishes.jpg, life_acts.jpg, all by the painter of the tests, not by the game.
+- **Not verified:** the blind judge; anything in the game's light; real sizes looked up (all "own knowledge" on the cards); two PCs.
+- **Open:** muscles at shoulder and haunch (still a crease), skins as a surface program for each pixel (patterns are as coarse as the mesh; thing.gdshader gives fur by stuff already), the horse's mane parts when it eats, a tail may dip into the ground when a cat lies. Of the story lane's animals still rough: bull, rhino, hippo, squirrel, hedgehog, turtle, mouse, snail and most birds and fish.
