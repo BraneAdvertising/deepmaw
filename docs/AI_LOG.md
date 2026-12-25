@@ -6788,6 +6788,13 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Checks:** `test/BlowChecks.cs` act punch (R 2 and 30; all sizes and 8 seeds with `-- blows`): fist 0.05 R off at worst, bodies 0.11 R into each other at worst, arms at most 9 degrees a step outside of the strike.
 - **Picture:** docs/art/port/fight_ferrox_punch.jpg.
 - **Results:** godot/test 708 passed 0 failed (BlowChecks by itself 19 s); same all passed; DEEPMAW.csproj builds. Not run after this change: test/fight, net_test. Not verified: the real game window.
+## 2026-12-25 Port, fight lane (branch h33/fight): SKRITCH bites and leaps by clips
+- **Changed:** `tools/motion/skritch_fight.py` -> `core/Body/Clips.SkritchFight.cs`: Nip (the quick bite), Gnaw (it coils with its back humped, the back snaps straight, then a small fast shake from the head down to the tail, the rip, the gulp) and Leap. The rules slide it along the ground as before; in the picture it flies an arc over that way, legs stretched, drawn up, reaching out, and lands after the hit (`Vault` in `core/Body/Mover.Blows.cs`, the legs in `core/Body/Mover.cs`, `Mover.Acts.cs`). Not in deep water, in the air or lying. The blow with the paws keeps its formulas.
+- **Forelegs:** they turn at most 9 degrees a step in bite and leap; without clips it had been up to 24.
+- **Mind:** houses break where the shown body is (City/Breaking), so a leap goes over what is low and can hit a house higher up than the slide did. Not measured.
+- **Checks:** `test/BlowChecks.cs` gnaw, nip, leap (R 2 and 30): 10.8, 4.8 and 9.0 degrees a step at most. A leap at R 120 does not come about in that scene, without clips either; not looked into.
+- **Picture:** docs/art/port/fight_skritch.jpg.
+
 ## 2026-12-25 (11:10 to 11:45 UTC) Port, movement lane (branch h33/anim): the walk of small ones hops
 - **Asked (lead, after the play lane's films of version 9):** no foot on the ground less than 10 % of the time at a walk, R 0.4 to 3, DEEPMAW, FERROX, SKRITCH; speed, sliding under 0.01 and at most the web's steps a second unchanged.
 - **Not possible for DEEPMAW and FERROX with all three of these:** a step is speed divided by steps a second, 3.59 R at R 0.4, 2.73 at R 1, 2.46 at R 3; a foot that does not slide covers what its leg reaches, 1.6 to 1.9 R. The rest is air: at least 52, 37, 33 % for DEEPMAW, 48, 32, 24 % for FERROX (a little less in a crouch). For 10 % DEEPMAW would need 4.5 steps a second at R 0.4 and 3.4 at R 1 (web 2.39), or a walk of 4.6 R/s instead of 8.6 and 6.5. Both are rules: the lead's or owner's choice. The web version itself is in the air 100 % at R 0.4 and 61 % at R 1.
@@ -6808,3 +6815,5 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Joined after the package, for the next version:** trees feed as in the web 27435f9c, GORMAUL's blows by clips c67e83f9, small walk with less hop d0d56171. Quick check on edfc9cff: core 720/0, city 44/0, sound 12/0, same 24/0. Long tests on it: not run.
 - **Open question to the owner:** a slower walk while small (4.6 instead of 8.6 R/s at R 0.4), or the hop that is left.
 - **Not verified:** a real graphics card, motion by eye, sound by ear, two real computers.
+## 2026-12-25 Port, fight lane (branch h33/fight): results for SKRITCH's clips (the entry further up)
+- **Results on the merge with h33/join9 30efab8f:** godot/test 723 passed 0 failed; same all passed; net_test all passed; DEEPMAW.csproj builds; test/fight: one FAIL, "company" 49 % (modes lane). Not verified: the real game window, phones, the time of a picture on a real card.
