@@ -19,6 +19,12 @@ public sealed class SkyShareMap
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { float w = (MathF.Min(b, i + 1) - MathF.Max(a, i)) * (MathF.Min(d, j + 1) - MathF.Max(c, j)); if (w > 0) over[j * N + i] += w * high; }
     }
     public float Over(int i, int j) => over[j * N + i];
+    /// <summary>How much sky a place in the open sees, 0..1: the mean height of what stands within reach metres, over the head of whoever stands at y.</summary>
+    public float Share(float x, float y, float z, float reach = 26)
+    {
+        float k = N / Side; int i = (int)MathF.Floor((x - X) * k + N * 0.5f), j = (int)MathF.Floor((z - Z) * k + N * 0.5f), r = Math.Max(1, (int)(reach * k)); if (i < r || j < r || i >= N - r || j >= N - r) return 1; float sum = 0; int n = 0; for (int b = j - r; b <= j + r; b++) for (int a = i - r; a <= i + r; a++) { sum += over[b * N + a]; n++; }
+        return MathF.Exp(-MathF.Max(0, sum / n - MathF.Max(0, y - ground[j * N + i])) / reach);
+    }
     /// <summary>Writes Halves: two numbers of 16 bits for each square, for the card.</summary>
     public void Pack() { for (int k = 0; k < over.Length; k++) { BitConverter.TryWriteBytes(Halves.AsSpan(k * 4), (Half)over[k]); BitConverter.TryWriteBytes(Halves.AsSpan(k * 4 + 2), (Half)ground[k]); } }
 }
