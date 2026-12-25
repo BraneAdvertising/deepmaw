@@ -5,7 +5,7 @@ namespace Deepmaw.Core.Modes;
 /// <summary>Finds the next meal: what is worth most for the way there (web: Brain.pickForage). One per eater; makes no garbage.</summary>
 public sealed class Forage
 {
-    readonly int[] near = new int[512]; int target = -1; float until, slow;
+    readonly int[] near = new int[512]; int target = -1; float until, slow, fromX = 1e9f, fromZ;
     readonly int[] skip = new int[8]; int skipN;
     public int Target => target; /// <summary>Where it goes when it knows nothing to eat.</summary>
     public float HomeX, HomeZ;
@@ -28,7 +28,7 @@ public sealed class Forage
             else { Head(m, q.X, q.Z); if (hd < 0.4f * m.R) { tired[tiredN++ % tired.Length] = house; house = -1; } return true; }
         }
         if (target >= 0 && (!f.Alive[target] || f.Snatch(target, m.Gnaws) > m.MaxFood)) target = -1;
-        if (target < 0 || w.Time > until) { int was = target, now = Pick(w, m); target = was >= 0 && now >= 0 && Worth(f, m, now) < 1.3f * Worth(f, m, was) ? was : now; /* on its way it is not turned round by something hardly better */ until = w.Time + 6; slow = 0; house = Door(w, m, target >= 0 ? Worth(f, m, target) : 0); if (house >= 0) { gnaw = 9; target = -1; return true; } }
+        if (target >= 0 && w.Time > until && (m.X - fromX) * (m.X - fromX) + (m.Z - fromZ) * (m.Z - fromZ) < (m.R + 0.5f) * (m.R + 0.5f)) { skip[skipN++ & 7] = target; target = -1; } /* six seconds on one spot: something stands before it */ if (target < 0 || w.Time > until) { fromX = m.X; fromZ = m.Z; int was = target, now = Pick(w, m); target = was >= 0 && now >= 0 && Worth(f, m, now) < 1.3f * Worth(f, m, was) ? was : now; /* on its way it is not turned round by something hardly better */ until = w.Time + 6; slow = 0; house = Door(w, m, target >= 0 ? Worth(f, m, target) : 0); if (house >= 0) { gnaw = 9; target = -1; return true; } }
         if (target < 0) { Head(m, HomeX, HomeZ); return false; }
         float dx = f.X[target] - m.X, dz = f.Z[target] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
         /* standing beside it for a second and it is still there: something else */

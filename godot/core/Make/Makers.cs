@@ -83,7 +83,9 @@ public sealed class Turned : Shape
 /// <summary>A round pipe along a path, thick or thin where one wants it. The rings do not twist: their frames follow Wang, Juettler, Zheng, Liu, "Computation of Rotation Minimizing Frames" (2008), the double reflection.</summary>
 public sealed class Pipe : Shape
 {
-    readonly V[] path; readonly float[] r; readonly int sides; readonly bool ring; readonly float flat; readonly V half, middle;
+    readonly V[] path; readonly float[] r; readonly int sides; readonly bool ring; /// <summary>Its points and how thick it is there.</summary>
+    internal V[] Path => path; internal float[] Thick => r; internal bool Ring => ring;
+    readonly float flat; readonly V half, middle;
     /// <param name="ring">the end meets the beginning</param> <param name="flat">height across as a share of the width: a strap, a rail</param>
     public Pipe(V[] path, float radius, int sides = 10, bool ring = false, float flat = 1, float end = -1)
     {

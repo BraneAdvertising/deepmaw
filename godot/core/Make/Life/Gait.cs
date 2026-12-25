@@ -31,7 +31,7 @@ public static class Gait
 }
 
 /// <summary>What it does while it stands. None: it only breathes and sways its tail.</summary>
-public enum Act : byte { None, /* turns its head here and there */ Look, /* head down to the ground */ Eat, /* on its belly, legs folded */ Lie }
+public enum Doing : byte { None, /* turns its head here and there */ Look, /* head down to the ground */ Eat, /* on its belly, legs folded */ Lie }
 
 /// <summary>Moves one beast over a ground: feet that stay where they stood until they lift, a body that follows its feet. No chance and no engine in it; one step makes no new objects.</summary>
 public sealed class Mover
@@ -39,7 +39,7 @@ public sealed class Mover
     /// <summary>A flyer, or whoever got wings, goes up when this is set (and comes down when it is not); one that is made for the air does so by its speed.</summary>
     public bool Aloft;
     /// <summary>What it is to do; it goes over into it by itself, and gets up before it walks.</summary>
-    public Act Does; float looks, eats, lies; readonly float belly, stoop, bow; /* how far a neck must bend for the mouth to reach the ground */
+    public Doing Does; float looks, eats, lies; readonly float belly, stoop, bow; /* how far a neck must bend for the mouth to reach the ground */
     /// <summary>Away from a place: how to steer, at the pace of Gait.Hurry.</summary>
     public float Flee(float x, float z) { float away = MathF.Atan2(X - x, Z - z) - Heading; away -= MathF.Tau * MathF.Round(away / MathF.Tau); return Math.Clamp(3 * away, -1.6f, 1.6f); }
     /// <summary>Looks one way for a while, then another: no two times alike, the same on every PC.</summary>
@@ -47,7 +47,7 @@ public sealed class Mover
     /// <summary>Head and neck of one who looks about or eats.</summary>
     void Rest(float dt)
     {
-        var b = Beast; float pace = MathF.Sqrt(Gait.G / MathF.Max(0.05f, b.Hip)), step = MathF.Min(1, dt * 0.9f * pace), go = Speed > 0 ? 0 : 1; looks += ((Does == Act.Look ? go : 0) - looks) * step; eats += ((Does == Act.Eat ? go : 0) - eats) * step; float lie = Does == Act.Lie ? go : 0; lies += Math.Clamp(lie - lies, -0.45f * dt * pace, 0.45f * dt * pace); if (looks < 1e-3f && eats < 1e-3f && lies <= 0) return;
+        var b = Beast; float pace = MathF.Sqrt(Gait.G / MathF.Max(0.05f, b.Hip)), step = MathF.Min(1, dt * 0.9f * pace), go = Speed > 0 ? 0 : 1; looks += ((Does == Doing.Look ? go : 0) - looks) * step; eats += ((Does == Doing.Eat ? go : 0) - eats) * step; float lie = Does == Doing.Lie ? go : 0; lies += Math.Clamp(lie - lies, -0.45f * dt * pace, 0.45f * dt * pace); if (looks < 1e-3f && eats < 1e-3f && lies <= 0) return;
         foreach (var r in b.Rows) if (r.Role == Role.Neck) { int n = r.Bones.Length; if (b.Rows.Exists(static q => q.Role == Role.Grips)) foreach (int j in r.Bones) tip[j] -= stoop * eats / MathF.Max(1, r.Bones.Length - 1) * (j == r.Bones[^1] ? -0.32f : 1) - 0.12f * eats; /* who has a trunk eats with it */ float to = 0.75f * looks * Gaze(Time * 0.16f * pace), up = -0.10f * looks * MathF.Abs(Gaze(Time * 0.16f * pace + 40)), peck = b.Way == Way.Fly || b.Pairs == 1 ? 0.5f + 0.5f * MathF.Max(0, Wave(Time * 0.5f * pace)) : 1; for (int i = 0; i < n; i++) { int j = r.Bones[i]; bool head = i == n - 1 && n > 1; turn[j] += to / n * (head ? 1.4f : 1); tip[j] += head ? -0.32f * stoop * eats * peck + 0.05f * eats * Wave(Time * 0.45f * pace) + up : stoop * eats * peck / MathF.Max(1, n - 1); } }
     }
     float turned;

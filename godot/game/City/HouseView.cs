@@ -39,7 +39,7 @@ public partial class HouseView : Node3D
 
     public HouseView() { }
     /// <summary>look: width, depth, height, skin + seed of a building, as the shader of whole houses takes them.</summary>
-    public HouseView(Breaking b, ShaderMaterial material, Func<int, Vector4> look) { breaking = b; skin = material; this.look = look; if (material == null) return; falling = new ShaderMaterial { Shader = Seen("city/ruin_fall") }; foreach (var u in material.Shader.GetShaderUniformList()) { var k = u.AsGodotDictionary()["name"].AsStringName(); var v = material.GetShaderParameter(k); if (v.VariantType != Variant.Type.Nil) falling.SetShaderParameter(k, v); } }
+    public HouseView(Breaking b, ShaderMaterial material, Func<int, Vector4> look) { breaking = b; skin = material; this.look = look; if (material == null) return; falling = new ShaderMaterial { Shader = Seen("city/ruin_fall") }; windowed = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/city/ruin_window.gdshader") }; foreach (var u in material.Shader.GetShaderUniformList()) { var k = u.AsGodotDictionary()["name"].AsStringName(); var v = material.GetShaderParameter(k); if (v.VariantType != Variant.Type.Nil) { falling.SetShaderParameter(k, v); windowed.SetShaderParameter(k, v); } } }
     /* what falls has a program of its own: it is crushed on the ground, and gives way before the camera */ readonly ShaderMaterial falling;
     /// <summary>A shader of falling parts; with --mask=1 it paints them in one colour, to count what they hide.</summary>
     public static Shader Seen(string name) { var s = GD.Load<Shader>($"res://shaders/{name}.gdshader"); return Main.Arg("mask") == null ? s : new Shader { Code = s.Code.Replace("shader_type spatial;", "shader_type spatial;\n#define MASK" + (Main.Arg("nofade") != null ? "\n#define NOFADE" : "")) }; }
@@ -47,23 +47,23 @@ public partial class HouseView : Node3D
     public static HouseView Of(World w)
     {
         var m = Surfaces.Mat("city/ruin", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("shop_words", GD.Load<Texture2D>("res://assets/street/words.png")));
-        return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; bool odd = (Kind.Turn(b.Shape) & 1) != 0; return new Vector4(odd ? b.D : b.W, odd ? b.W : b.D, b.H, Kind.Paint(b)); });
+        return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; bool odd = (Kind.Turn(b.Shape) & 1) != 0; return new Vector4(odd ? b.D : b.W, odd ? b.W : b.D, b.H, Kind.Paint(b)); }) { world = w };
     }
     MoundView mounds;
     /// <summary>What stands or lies on the first island: goes into the mouth with it. Ruins on other islands stay. Here: the first house that is not on the first island.</summary>
     public readonly Node3D Home = new() { Name = "Home" }; public int Here = int.MaxValue;
-    public override void _Ready() { AddChild(dust); AddChild(Home); Home.AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
-    public override void _ExitTree() { if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
+    public override void _Ready() { if (world != null) now = this; AddChild(dust); AddChild(Home); Home.AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
+    public override void _ExitTree() { if (now == this) now = null; foreach (var c in cuts.Values) c.Mesh?.Dispose(); if (cutMade > 0 && (Main.Arg("play") ?? Main.Arg("go")) != null) GD.Print($"READY windows: {cutMade} houses made ready, at most {mostOpen} open at once, {cutAll / cutTimes:F3} ms a picture, {cutSlow} over 2 ms, worst {cutWorst:F1} ms"); if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
     MoundView[] farMounds;
     void FarMounds(bool wait) { var m = breaking.Mounds; farMounds ??= new MoundView[m.Lands]; for (int i = 0; i < m.Lands; i++) if (m.Far(i) is { } f) { if (farMounds[i] == null) AddChild(farMounds[i] = new MoundView(f, breaking.GroundAt, skin)); farMounds[i].Draw(wait); } }
-    MeshInstance3D sample, sampleFalls;
+    MeshInstance3D sample, sampleFalls, sampleCut;
     /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
     public void Sample(Vector3 at, float now)
     {
-        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job(true) { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sampleFalls = new MeshInstance3D { Mesh = Hand(j.Mesh, true), Position = new(2, 0, 0) }; sample.AddChild(sampleFalls); sampleFalls.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); sampleFalls.SetInstanceShaderParameter(Names.Of("pile"), new Vector4(at.Y - 4, 3, at.X, at.Z)); sample.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); }
-        sample.Position = at - new Vector3(0, 4, 0); dust.Puff(at.X, at.Y, at.Z, 3, 2, 0, 0, 3, 1, now - 0.3f);
+        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job(true) { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sampleFalls = new MeshInstance3D { Mesh = Hand(j.Mesh, true), Position = new(2, 0, 0) }; sample.AddChild(sampleFalls); sampleCut = new MeshInstance3D { Mesh = sample.Mesh, Position = new(-2, 0, 0), MaterialOverride = windowed }; sample.AddChild(sampleCut); sampleCut.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); sampleCut.SetInstanceShaderParameter(Names.Of("window"), 0.5f); sampleFalls.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); sampleFalls.SetInstanceShaderParameter(Names.Of("pile"), new Vector4(at.Y - 4, 3, at.X, at.Z)); sample.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); }
+        sample.Position = at - new Vector3(0, 4, 0); windowed.SetShaderParameter(Names.Of("window_to"), at); windowed.SetShaderParameter(Names.Of("window_wide"), 3f); dust.Puff(at.X, at.Y, at.Z, 3, 2, 0, 0, 3, 1, now - 0.3f);
     }
-    public void EndSample() { sample?.QueueFree(); sample = null; dust.Clear(); }
+    public void EndSample() { sample?.QueueFree(); sample = sampleCut = null; dust.Clear(); }
     /// <summary>A ruin's mesh at once, for pictures.</summary>
     public static ArrayMesh MeshOf(RuinMesh m, ShaderMaterial skin) { var v = new HouseView(null, skin, null); var mesh = v.Hand(m); v.Home.Free(); v.Free(); return mesh; }
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
@@ -85,7 +85,7 @@ public partial class HouseView : Node3D
         static readonly BlockingCollection<Action> line = new(); static int hired; static readonly int many = Math.Clamp(System.Environment.ProcessorCount - 2, 1, 4);
         public static void Do(Action a)
         {
-            line.Add(a); if (hired < many) { hired++; new System.Threading.Thread(() => { foreach (var x in line.GetConsumingEnumerable()) x(); }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "houses" }.Start(); }
+            line.Add(Crew.Of(a)); /* waited for at the end */ if (hired < many) { hired++; new System.Threading.Thread(() => { foreach (var x in line.GetConsumingEnumerable()) x(); }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "houses" }.Start(); }
         }
     }
     /* Arrays for the engine are lent and taken back: new ones for every bite are big enough to start a full collection each time (17 a minute). Sizes go in quarter steps, so that they fit again; what is over is a point nobody uses and triangles without area. */

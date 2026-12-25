@@ -1,0 +1,177 @@
+words: exact 177 of 200 (88 %), kind 17 of 200 (8 %), wrong 6 of 200 (3 %); all judges at least kind: 97 of 100
+   boar                 bear [wrong] | bear [wrong]
+   bulldozer            excavator [kind] | excavator [kind]
+   catamaran            sailboat [kind] | sailboat [kind]
+   gemstone             unclear [wrong] | unclear [wrong]
+   insect               unclear [wrong] | unclear [wrong]
+   lute                 guitar [kind] | guitar [kind]
+   magazine             book [kind] | book [kind]
+   peacock              turkey [kind] | turkey [kind]
+   pegasus              unicorn [kind] | unicorn [kind]
+   side table           coffee table [exact] | table [kind]
+   tiara                crown [kind] | crown [kind]
+   tyrannosaurus        dragon [kind] | dragon [kind]
+known good: exact 12 of 12 (100 %), kind 0 of 12 (0 %), wrong 0 of 12 (0 %); all judges at least kind: 6 of 6
+broken: still named 2 of 12 (17 %)
+   bicycle              unclear [not named] | broken bicycle [named]
+   chair                unclear [not named] | broken chair [named]
+   kiosk                unclear [not named] | unclear [not named]
+   scooter              unclear [not named] | unclear [not named]
+   street lamp          unclear [not named] | unclear [not named]
+   trolley              unclear [not named] | unclear [not named]
+
+   control hammer               hammer; nothing | hammer; nothing
+   control ladder               ladder; nothing | ladder; nothing
+   control snowman              snowman; nothing | snowman; nothing
+   control table                table; nothing | table; nothing
+   blond airliner               airliner [exact]; gold parts [seen] | airplane [exact]; gold parts [seen]
+   brass tea                    teacup [exact]; gold [seen] | teacup [exact]; golden [seen]
+   chubby doe                   stag [kind]; nothing [not seen] | deer [exact]; nothing [not seen]
+   clay birch tree              tree [exact]; copper [not seen] | tree [exact]; copper [not seen]
+   cream urn                    vase [exact]; nothing [not seen] | vase [exact]; nothing [not seen]
+   crystal barrel               barrel [exact]; metal [not seen] | barrel [exact]; blue metal [not seen]
+   crystal door key             key [exact]; silver, bluish [not seen] | key [exact]; pale blue [not seen]
+   cyan great white shark       shark [exact]; bright blue [seen] | shark [exact]; bright blue [seen]
+   diamond double bass          cello [exact]; all red [not seen] | cello [exact]; all red [not seen]
+   dirty grizzly                black bear [wrong]; nothing [not seen] | black bear [wrong]; nothing [not seen]
+   furry squirrel               squirrel [exact]; nothing [not seen] | squirrel [exact]; nothing [not seen]
+   giant glockenspiel           xylophone [exact]; nothing [not seen] | xylophone [exact]; nothing [not seen]
+   high bison                   bull [kind]; nothing [not seen] | bull [kind]; nothing [not seen]
+   huge tomato                  tomato [exact]; large [seen] | tomato [exact]; oversized [seen]
+   icy tiara                    crown [kind]; silver, bluish [not seen] | crown [kind]; pale blue [not seen]
+   lilac kayak                  canoe [exact]; purple, rusty patches [seen] | canoe [exact]; purple, patchy [seen]
+   lit emerald                  green gem [wrong]; nothing [not seen] | unclear [wrong]; green [not seen]
+   lit gold fish                goldfish [exact]; nothing [not seen] | goldfish [exact]; nothing [not seen]
+   marble white bear            polar bear [exact]; all white [not seen] | polar bear [exact]; all white [not seen]
+   maroon squid                 octopus [kind]; dark red [seen] | octopus [kind]; dark red [seen]
+   mega gold coin               coin [exact]; gold [not seen] | coin [exact]; large, gold [seen]
+   mega taper                   candle [exact]; nothing [not seen] | candle [exact]; giant [seen]
+   porcelain tower crane        tower crane [exact]; all white [seen] | tower crane [exact]; all white [seen]
+   rosy melon                   watermelon [exact]; pink [seen] | watermelon [exact]; pink rind [seen]
+   rusty backhoe                excavator [exact]; rusty [seen] | excavator [exact]; rusty [seen]
+   sand biscuit                 cookie [exact]; white [not seen] | cookie [exact]; white [not seen]
+   short straw man              scarecrow [exact]; nothing [not seen] | scarecrow [exact]; nothing [not seen]
+   silvery suv                  car [kind]; all white [not seen] | car [kind]; all white [not seen]
+   skinny ingot                 gold bars [exact]; nothing [not seen] | gold bars [exact]; nothing [not seen]
+   slim pair of scissors        scissors [exact]; nothing [not seen] | scissors [exact]; nothing [not seen]
+   square brush                 paintbrush [exact]; nothing [not seen] | paintbrush [exact]; nothing [not seen]
+   square doghouse              doghouse [exact]; nothing [not seen] | doghouse [exact]; nothing [not seen]
+   square ship's anchor         anchor [exact]; nothing [not seen] | anchor [exact]; nothing [not seen]
+   teeny ghost                  ghost [exact]; small [seen] | ghost [exact]; small [seen]
+   thick saxophone              trumpet [kind]; nothing [not seen] | trumpet [kind]; nothing [not seen]
+   wee basin                    bowl [exact]; blue [not seen] | bowl [exact]; dark blue [not seen]
+   wee magnifier                magnifying glass [exact]; nothing [not seen] | magnifying glass [exact]; nothing [not seen]
+   wooden sculpture             statue [exact]; wooden [seen] | statue [exact]; wooden [seen]
+   wool skillet                 frying pan [exact]; silver [not seen] | frying pan [exact]; silver [not seen]
+   yellow sunshine              sun [exact]; gold [seen] | sun [exact]; golden [seen]
+pairs: noun exact 65 of 80 (81 %), exact or kind 76 of 80 (95 %); adjective seen 26 of 80 (32 %); both 26 of 80 (32 %)
+
+how well made, three times nearer: by artists 9.0 (9.0 to 9.0), flat on purpose 2.1 (2.0 to 2.5), words 5.6 (2.0 to 8.0)
+    2.0  flat:armchair            2 hard-edged boxes, no cushions or fabric | 2 hard blue boxes, no cushions, fabric or feet
+    2.0  flat:hydrant             2 crude few-sided shape with a spiked cone top | 2 crude low-sided prism with spike top, one flat red
+    2.0  flat:radio               2 single brown colour, no dial or knobs | 2 one brown colour throughout, no dial or knobs
+    2.0  gemstone                 2 opaque smooth pebble, no facets, sparkle or transparency | 2 opaque smooth pebble; no facets, sparkle or transparency
+    2.5  flat:bucket              3 eight-sided rim, far too few facets | 2 eight-sided and paper thin, no material
+    3.0  boar                     3 shiny brown pig without tusks, bristles or visible eyes | 3 shiny bald balloon; no eyes, tusks or bristles
+    3.0  dromedary                3 two humps, no feet, smooth clay skin | 3 two humps, footless peg legs, featureless tan skin
+    3.0  tyrannosaurus            3 it is a winged fire-breathing dragon, not a tyrannosaurus | 3 a winged dragon, not a tyrannosaurus; fire a blob
+    3.5  bulldozer                4 an excavator, not a bulldozer; pistons float loose | 3 an excavator, with hydraulic rods floating unattached
+    3.5  pegasus                  3 it has a horn and no wings, a unicorn | 4 a unicorn without wings; tail a solid spike
+    3.5  sun                      3 flat cardboard cutout that does not glow | 4 flat plastic badge that does not glow
+    4.0  butterfly                4 white dots float off the wing edge | 4 white wing dots misplaced, floating off the wing
+    4.0  fawn                     4 a fawn has no antlers, and lacks its spots | 4 antlered stag, not a fawn; shiny plastic coat
+    4.0  pair of scissors         4 handle rings overlap each other though blades are open | 4 handles overlap each other while blades are open
+    4.0  swan                     4 ball body and lumpy neck, no feathers | 4 lumpy bead-like neck stuck on egg body, no feathers
+    4.0  tablespoon               4 handle is a flat white strip, cut off square | 4 handle a flat white strip with square end
+    4.5  baby duck                5 smooth plastic skin, no down | 4 smooth plastic body without any down
+    4.5  burro                    5 smooth clay body, no coat or visible mane | 4 smooth rubber skin, no coat; dog-like nose
+    4.5  chimp                    5 plastic toy skin, and a chimp has no tail | 4 plastic furless body, fingerless stubs; chimps have no tail
+    4.5  desk chair               5 pure black upholstery hides all shape and material | 4 pure black upholstery hides all form and fabric
+    4.5  peacock                  4 it is a turkey, not a peacock | 5 it is a turkey, not a peacock; featherless body
+    4.5  supercar                 5 boxy wedge body with flat rectangular headlights | 4 boxy flat panels, no sculpted supercar curves
+    5.0  balloon                  5 envelope visibly angular, basket a plain box | 5 angular envelope outline, basket a plain brown box
+    5.0  banner                   5 cloth is stiff and flat, no folds | 5 cloth nearly flat, no folds or fabric shading
+    5.0  catamaran                5 single hull, so no catamaran; sails flat grey | 5 single hull, not a catamaran; sails flat blank grey
+    5.0  cockerel                 5 tail feathers are fat tubes, body has no plumage | 5 tail feathers are sausage tubes, body featherless
+    5.0  cookie                   5 dough perfectly smooth, no crumbs or cracks | 5 dough perfectly smooth, no crumbs or cracks
+    5.0  magazine                 5 a thick hardback book, not a magazine | 5 a hardback book, not a magazine; title just bars
+    5.0  organ                    5 it is a grand piano, not an organ | 5 it is a grand piano, lid streaky grey
+    5.0  paint brush              5 bristles are sparse sticks with gaps between them | 5 bristles are sparse thick sticks with gaps
+    5.0  pastry                   5 hard two-tone stripes, no flaky crust | 5 hard alternating colour bands instead of flaky layers
+    5.0  pear                     5 hard shadow patch on plain skin, no speckles | 5 hard-edged shadow patch, skin without speckles
+    5.0  sculpture                5 crude figure without face, hands or clothing | 5 figure crude, faceless, with thin noisy limbs
+    5.0  sea lion                 5 blunt rear with thin stuck-on tail flippers | 5 blunt cut-off rear with thin stuck-on tail flipper
+    5.0  shrub                    5 bare dark ball shows underneath the leaves | 5 bare dark ball shows through beneath the leaves
+    5.0  snow house               5 blocks missing above the tunnel, leaving a hole | 5 entrance blocked by wall, blocks missing around tunnel
+    5.0  submarine                5 fin cuts across a porthole; plain toy hull | 5 dive fin cuts across the portholes
+    5.0  wrist watch              5 strap is paper-thin, without buckle, holes or stitching | 5 paper-thin strap, no buckle, holes or stitching
+    5.5  anchor                   6 nearly black, no visible iron texture or rust | 5 near-black flat metal, no rust or wear
+    5.5  chopper                  6 ragged jagged edge where glass meets body | 5 ragged edge between windscreen and body, no doors
+    5.5  drumstick                6 meat is one smooth colour without crisp skin | 5 meat smooth like plastic, no crisp skin texture
+    5.5  egg                      6 shell has no speckles or pores | 5 hard shadow edge, shell has no speckles or pores
+    5.5  fish                     6 bulging stuck-on eyes, dull scales without sheen | 5 matte dry skin, bulging stuck-on eyes
+    5.5  mill                     6 tower wall is blank white without plaster or stone | 5 tower wall blank flat white, no texture
+    5.5  mushroom                 6 uniform button spots, plain smooth stem | 5 identical button-like spots, stem plain with jagged shadow
+    5.5  party balloon            6 matte opaque skins, no shine or translucency | 5 flat matte skin, no gloss or translucency
+    5.5  rat                      6 smooth porcelain body, no fur | 5 smooth porcelain body, no fur
+    5.5  spook                    6 solid and opaque, nothing ghostly or see-through | 5 stubby tube arms stuck on, no cloth folds
+    5.5  teapot                   6 matte surface without glaze, spout bends too sharply | 5 matte plain green, no ceramic glaze; spout tip closed
+    5.5  tiara                    5 a king's crown, not a tiara; gold looks plastic | 6 king's crown, not a tiara; gold and gems dull
+    5.5  turtle                   6 legs are plain smooth stumps without claws | 5 blurry painted shell pattern, legs shapeless lumps
+    5.5  wizard's tower           6 roof is a smooth cone without tiles | 5 smooth red roof has no tiles, walls no masonry
+    6.0  barn                     6 peeling paint smears sideways across the vertical boards | 6 peeling paint differs between side and front walls
+    6.0  dolphin                  6 back is pale and featureless, fin too upright | 6 back pale and featureless, upright fin looks stuck on
+    6.0  donut                    6 icing ends in a straight line, no drips | 6 icing edge a perfect ring, no drips
+    6.0  fire engine              6 flat paint and windows, lights are plain rectangles | 6 flat matte surfaces, headlights just pale rectangles
+    6.0  flowers                  6 leaves are flat jagged shards without veins | 6 leaves are flat jagged cards without veins
+    6.0  freighter                6 containers are smooth coloured boxes, hull featureless black | 6 containers are plain coloured boxes without ribs
+    6.0  hamper                   6 smooth plastic strands without wicker fibre | 6 plastic-smooth strands, no wicker fibre texture
+    6.0  handsaw                  6 handle is a rounded block, hand hole too small | 6 handle a plain rounded block, not a shaped grip
+    6.0  hoover                   6 tube has no handle, hose joins it abruptly | 6 hose runs stiff and straight, no handle grip
+    6.0  insect                   6 so tiny that no detail can be seen | 6 so tiny that its details cannot be read
+    6.0  magnifying glass         6 lens is opaque white, neither transparent nor magnifying | 6 lens is opaque white, not see-through glass
+    6.0  notebook                 6 keys are blank equal squares, no space bar | 6 keys look like brown stone, uniform with no spacebar
+    6.0  old key                  6 clean flat yellow, no tarnish or metal reflection | 6 matte mustard colour, no metal shine or age
+    6.0  parcel                   6 tape crosses the flap seam instead of sealing it | 6 tape runs across the flap seam, not along it
+    6.0  patrol car               6 low-poly hexagon hubcaps, flat angular body | 6 low-poly boxy body, flat grey hubcap discs
+    6.0  pirate ship              6 blotchy camouflage wear on hull; no skull flag | 6 hull wear is blotchy camouflage, not planking
+    6.0  pizza pie                6 toppings are flat painted discs, crust too regular | 6 crust a perfect smooth ring, no browning
+    6.0  skate board              6 deck ends are angular, colour smears off one end | 6 angular, low-poly nose and tail outline
+    6.0  snail                    6 shell is a banded sausage, not a tight spiral | 6 body smooth and dry, lacking wet wrinkled skin
+    6.0  sunny side up            6 white is blank, no browned edge or wet shine | 6 white blown out flat, no crisp edge or gloss
+    6.0  telescope                6 brass is flat yellow, legs are plain sticks | 6 brass is flat yellow without metallic shine
+    6.0  vase                     6 lower ring sinks into the body, a broken line | 6 lower band sinks into body as broken line
+    6.0  ventilator               6 cage halves stand apart, unjoined at the rim | 6 cage halves unconnected, leaving the sides open
+    6.0  violin                   6 figure-eight body lacks pointed violin corners | 6 figure-eight body lacks pointed waist corners
+    6.0  wireless                 6 dial is a blank card without numbers | 6 dial plate sticks out past the body edge
+    6.5  cherry                   7 leaf is flat and has no veins | 6 leaf is a flat plain shape without veins
+    6.5  drums                    7 blue shell texture is smeared and changes direction | 6 blue shell texture smeared and swirly
+    6.5  freezer                  6 plain box with randomly stamped rust smudges | 7 handles vanish into the same grey as doors
+    6.5  lawn mower               7 grass bag is a shapeless black blob | 6 grass bag is a featureless black blob
+    6.5  lute                     6 it is a guitar, not a pear-shaped lute | 7 a guitar, not a lute; coarse plank-like grain
+    6.5  pirate treasure          6 gold is a flat slab with few loose coins | 7 treasure is a flat gold slab with sparse coins
+    6.5  plate                    7 no glaze shine, well barely readable | 6 washed-out white, no glaze shine or clear well
+    6.5  straw man                6 clothes are stiff tubes without folds or patches | 7 clothes are stiff tubes without folds or patches
+    6.5  tower block              7 glass is uniform, floors barely readable | 6 repetitive glass grid, broken white mullion lines
+    7.0  beachball                7 surface grain stretches into streaks near the top | 7 surface streaks like fur or leather, not vinyl
+    7.0  bedside table            7 angular knobs, wood grain oversized for its size | 7 brass knobs crude and faceted
+    7.0  birthday cake            7 icing drips are uniform cones, flames do not glow | 7 icing drips are stiff, uniform pegs
+    7.0  chair                    7 seat is a flat slab, joints too simple | 7 seat a flat slab without shaping
+    7.0  compass                  7 dial has no N, E, S, W letters | 7 dial has no letters, no visible glass
+    7.0  crane                    7 counterweight and cab are plain boxes | 7 thin lattice and cables break into dashes
+    7.0  double bed               7 blanket is plain orange without folds or weave | 7 blanket flat plain orange, no folds or weave
+    7.0  drawers                  7 blotchy blue tint in the wood fronts | 7 purple-blue tint in the front wood
+    7.0  kitchen stove            7 stray dirt smudge on side looks pasted on | 7 oven window a flat black rectangle without reflection
+    7.0  pan                      7 handle is a plain rod with cut end | 7 handle a plain bent tube without rivets
+    7.0  screwdriver              7 handle grip grooves are too faint | 7 handle plain single red, grip grooves faint
+    7.0  side table               7 plain design, top has sharp unworn edges | 7 plain design, sharp unbevelled top edges
+    7.0  stepladder               7 no metal hinges or screws | 7 no metal hinges or fittings visible
+    7.0  umbrella                 7 ribs poke through cloth as specks | 7 panel seams barely visible, stray light pixels
+    7.0  washer                   7 single rust smudge looks stamped on the side | 7 rust patch looks like a randomly stamped smudge
+    7.0  well                     7 roof is flat red without shingles | 7 roof a plain red slab without tiles
+    7.5  cask                     8 hoops are flat black without rivets or wear | 7 hoops flat black without rivets or metal sheen
+    8.0  wooden crate             8 no nails, edges too clean | 8 no nails or hardware holding the boards
+    9.0  known:ArmChair_01        9 black wood hides the carving | 9 black frame swallows the carving detail
+    9.0  known:boombox            9 front is so dark the speakers lose detail | 9 speaker cones too dark to show the grille
+    9.0  known:fire_hydrant       9 lower barrel plain with a visible seam | 9 main outlet gapes open without its cap
+    9.0  known:wooden_bucket_01   9 no rope or handle between the ears | 9 no handle or rope between the raised staves
