@@ -8088,7 +8088,7 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Correction by the build lane:** the judges' lot 3 (materials 6 of 26, quality 5.6, animals 4.5) was drawn with the street's surface, not with the one the game uses for typed things; those numbers do not hold for materials and quality. Lot 4 decides.
 - **Known, not mended:** modes "a good player is not stuck in any single run" 1.88 at R 1024, reported by the story lane on e48dc9f4; passed here on 4b3c4cfb.
 
-## 2026-12-25 (22:50 to 23:45 UTC) Port, movement lane (branch h33/anim): the half turn of the small ones, and weight before a leap
+## 2026-12-25 (22:44 to 23:33 UTC) Port, movement lane (branch h33/anim): the half turn of the small ones, and weight before a leap
 - **Asked (lead, 22:11):** the half turn at R 4 (0.47 s with both feet up), then take-off and landing of a leap: weight before, sinking after, by size.
 - **Half turn (commit 6c5cbf9f, pushed first):** a foot in the air now comes down before the standing leg has run out of reach, reckoned from the reach left, the speed and the spin. Longest stretch without a foot down at R 4 over starts of 60 to 180 degrees, before / now: DEEPMAW 0.38 / 0.27 s, FERROX 0.42 / 0.32 (the 0.47 of before was with the longer steps). **Not nothing:** it depends on the moment, no variant tried brought it to zero. Price: a standing foot of DEEPMAW R 1 is dragged 0.20 R in a half turn, was 0.17. Only on two legs and small; GORMAUL and SKRITCH at R 4 still have 0.28 and 0.38 s.
 - **Take-off:** the rules throw the body up in the same 60th of a second as the key, and that stays so (nothing of the rules changed). The picture gathers itself first: the feet stay where they stand, the hips go down, the legs stretch, then the body catches up with the rules. Feet on the ground for 0.18 to 0.22 s at R 2, 0.43 to 0.45 at R 60; hips down first by 0.05 to 0.08 R and 0.15 to 0.22 R. The drawn body is up to about half an R below the place the rules have for it in that moment; houses go by the drawn body as everywhere.
@@ -8097,5 +8097,5 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Checks, new in JoinChecks.cs:** four, "gathers itself before a leap, a giant longer and deeper"; the check of hanging starts has half turns too. The kaiju scene has a new act, `leap`.
 - **Picture:** docs/art/port/anim46_leap.jpg, kaiju scene, fixed camera, before and now. In the real program filmed too (DEEPMAW R 4, GORMAUL R 60), but the camera goes along and little is to be seen.
 - **Files:** core/Body/Mover.cs, game/Kaiju/KaijuDemo.cs, test/JoinChecks.cs.
-- **Tests:** half turn, on 6c5cbf9f: core 936 passed, 0 failed, fight, city and same all passed. Leap: in the next entry of this lane or the commit after this one.
+- **Tests:** half turn, on 6c5cbf9f: core 936 passed, 0 failed, fight, city and same all passed. Leap, on this state (only this log changed after it): core 940 passed, 0 failed, fight, city and same all passed, sums unchanged.
 - **Not verified:** net_test, a real card, a leap out of the water, SKRITCH's own leap at prey (another way in the code, untouched).
