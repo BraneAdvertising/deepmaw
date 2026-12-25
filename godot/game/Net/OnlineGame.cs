@@ -191,7 +191,7 @@ public partial class OnlineGame : Node3D
     /// <summary>Out for good: the camera goes to who swallowed it, a bite goes on to the next.</summary>
     private void Watch()
     {
-        if (Me < 0 || Me >= _w.Monsters.Count) return; Monster me = _w.Monsters[Me]; if (me.Alive || Rules is not { } q || q.BackIn(Me) >= 0 && q.Stage != PartyPhase.Over) { Watched = me; _watch = -1; } else { bool go = _ctl != null && Input.IsActionPressed("bite"), next = go && !_next; _next = go; if (_watch < 0 || next || !_w.Monsters[_watch].Alive) for (int k = 1; k <= _w.Monsters.Count; k++) { int i = (Math.Max(_watch, Me) + k) % _w.Monsters.Count; if (_w.Monsters[i].Alive && i != Me) { _watch = i; break; } } Watched = _watch >= 0 ? _w.Monsters[_watch] : me; } _cam?.On(Watched);
+        if (Me < 0 || Me >= _w.Monsters.Count) return; Monster me = _w.Monsters[Me]; if (me.Alive || Rules is not { } q || q.BackIn(Me) >= 0 && q.Stage != PartyPhase.Over) { Watched = !me.Alive && Rules?.EatenBy(Me) is >= 0 and int by && by < _w.Monsters.Count && _w.Monsters[by].Alive ? _w.Monsters[by] : me; _watch = -1; } else { bool go = _ctl != null && Input.IsActionPressed("bite"), next = go && !_next; _next = go; if (_watch < 0 || next || !_w.Monsters[_watch].Alive) for (int k = 1; k <= _w.Monsters.Count; k++) { int i = (Math.Max(_watch, Me) + k) % _w.Monsters.Count; if (_w.Monsters[i].Alive && i != Me) { _watch = i; break; } } Watched = _watch >= 0 ? _w.Monsters[_watch] : me; } _cam?.On(Watched);
     }
     /// <summary>--auto: for tests, starts when all seats are taken and wants --again more matches</summary>
     /* --become: another monster, chosen in the lobby */ private int _become = -1; private bool _door; /* --door: asks the router, for tests */

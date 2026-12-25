@@ -92,7 +92,7 @@ public partial class GameLink : Node
         /* news of the rules, one after the other; what is older than five seconds is not worth a line any more */
         if (M != null) while (heard < M.Notices.Count && notice <= 0.8 && !(M.Notices[heard] is { What: News.Down, Who: >= 0 } fresh && M.Brawl.Down(fresh.Who) && M.Brawl.Falling(fresh.Who)) /* first it falls, then the words (fight lane) */)
             {
-                var q = M.Notices[heard++]; bool dare = q.What is News.Dare or News.DareDone or News.DareLost; Core.Monster At(int k) => !dare && k >= 0 && k < w.Monsters.Count ? w.Monsters[k] : null; var (big, small) = Words.Of(q.What, At(q.Who), At(q.Whom), q.Value, p, (Dare)Math.Max(0, q.Whom)); if (q.What == News.Dare) daring = small.Replace(" before the time is up", ""); else if (dare) daring = "";
+                var q = M.Notices[heard++]; if (net?.Rules is { Foot: null, Story: null } room && q.What == News.Swallowed && room.WasPlayer(q.Whom)) continue; /* friends by their names: Comings */ bool dare = q.What is News.Dare or News.DareDone or News.DareLost; Core.Monster At(int k) => !dare && k >= 0 && k < w.Monsters.Count ? w.Monsters[k] : null; var (big, small) = Words.Of(q.What, At(q.Who), At(q.Whom), q.Value, p, (Dare)Math.Max(0, q.Whom)); if (q.What == News.Dare) daring = small.Replace(" before the time is up", ""); else if (dare) daring = "";
                 if (big.Length > 0 && M.Elapsed - q.At < 5) { say = big; saySub = small; notice = q.What == News.Alone ? 6 : 3.5; }
             }
         if (p.Frenzy is { } z) { s.Mult = z.Mult; s.MultNext = z.Next; s.MultLeft = Mathf.Clamp(z.Left / z.Full, 0, 1); s.Score = z.Score; }
@@ -146,7 +146,7 @@ public partial class GameLink : Node
         if (lobby)
         {
             var rows = new System.Collections.Generic.List<PartyScreen.Row>(); for (int i = 0; i < set.Players; i++) { var t = q.Roster[i]; rows.Add(t.In ? new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), t.Actor == net.Me ? "You" : net.Who(t.Actor), q.Foot != null ? "on foot" : Words.Name(t.Species), net.Trouble(i) is { Length: > 0 } bad ? bad : t.Waiting ? "offline" : i == 0 ? "host" : t.Yes ? "ready" : "not ready", t.Actor == net.Me, i == 0 || t.Yes) : new("", "Open slot", "", "", false, false)); }
-            int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set.Kind) + (set.Rivals > 0 ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? "\n" + Way() : "\nThe host starts the match.");
+            int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set) + (set.Rivals > 0 ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? "\n" + Way() : "\nThe host starts the match.");
             P.Set($"L{q.Seated} {ready} {net.Yes} {net.Kind} {net.Door?.State} {copied}", PartyScreen.Name(set.Kind), true, line, rows, net.Hosting ? With((q.AnyLoading ? "A friend is still loading" : q.Seated < 2 && q.Story == null ? "Waiting for friends" : q.Seated < 2 ? "Start alone, a friend can join later" : ready < q.Seated - 1 ? "Start now" : "Start", !q.AnyLoading && (q.Seated > 1 || q.Story != null), (Action)(() => net.StartMatch())), ("Leave", true, leave), Elsewhere()) : With((net.Yes ? "Not ready yet" : "I am ready", true, (Action)(() => net.Yes = !net.Yes)), ("Leave", true, leave)));
         }
         else if (end)
@@ -159,7 +159,7 @@ public partial class GameLink : Node
         else if (net.WaitsFor is { Length: > 0 } silent && !end) { say = silent; saySub = "Waiting for a signal"; notice = 0.3; PartyScreen.Read("in the middle: " + silent); }
         Comings(q, set.Players);
         if (Main.Arg("auto") != null) Hand(lobby, end, q);
-        if (page || open) return; float back_ = net.Me < 0 ? 0 : q.BackIn(net.Me); if (q.Stage == Deepmaw.Net.PartyPhase.Countdown) Big(MathF.Ceiling(q.StartsIn).ToString("0"), "Get ready"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ < 0) Big("You are out", q.Foot != null ? Why(q.Foot, net.Me - Deepmaw.Net.WorldSim.OnFoot) : net.Watched is { } o ? $"Watching {Who(o.Id)}. {UiSettings.Label("bite")}: next player" : "");
+        if (page || open) return; float back_ = net.Me < 0 ? 0 : q.BackIn(net.Me); if (q.Stage == Deepmaw.Net.PartyPhase.Countdown) Big(MathF.Ceiling(q.StartsIn).ToString("0"), "Get ready"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ > 0) { var (a, b) = PartyScreen.Eaten("", q.EatenBy(net.Me) is >= 0 and int by ? net.Who(by) : "", true, back_); Big(a, b); } else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ < 0) Big("You are out", q.Foot != null ? Why(q.Foot, net.Me - Deepmaw.Net.WorldSim.OnFoot) : net.Watched is { } o ? $"Watching {Who(o.Id)}. {UiSettings.Label("bite")}: next player" : "");
         void Big(string a, string b) { say = a; saySub = b; notice = 0.3; if (a.Length > 2) PartyScreen.Read($"in the middle: {a} / {b}"); }
     }
     int shotAt; string told = "";
@@ -170,7 +170,7 @@ public partial class GameLink : Node
         if (end && net.Round >= (int)Main.ArgF("matches", 1)) return; if (GetViewport().GuiGetFocusOwner() is Button { Disabled: false } b && ui.Party.IsAncestorOf(b) && b.GetIndex() == 0 && (net.Hosting && lobby ? q.Seated >= (int)Main.ArgF("wait", 2) : !net.Yes)) { GD.Print($"PARTY presses '{b.Text}'"); b.EmitSignal(BaseButton.SignalName.Pressed); }
     }
     string Reach() => $"Friends can join at {Address()}" + (net.Door is { State: Deepmaw.Game.Net.Door.Is.Open } d ? $", from elsewhere at {d.Outside}" : "");
-    readonly int[] there = new int[4]; readonly double[] joining = new double[4]; Deepmaw.Net.WorldSim thereOf; string news = "", newsSub = ""; double newsFor;
+    readonly int[] there = new int[4]; readonly double[] joining = new double[4]; Deepmaw.Net.WorldSim thereOf; int fed; string news = "", newsSub = ""; double newsFor;
     /// <summary>Who comes, goes or has lost the line while the match runs: a word in the middle of the screen.</summary>
     void Comings(Deepmaw.Net.WorldSim q, int players)
     {
@@ -180,6 +180,12 @@ public partial class GameLink : Node
             if (now == 2 && was == 0 && joining[i] == 0) { joining[i] = 4; there[i] = 0; continue; } /* the name comes a moment later */ if (now == 2 && was == 0) { if (q.Names[i].Length == 0 && (joining[i] -= GetProcessDeltaTime()) > 0) { there[i] = 0; continue; } joining[i] = 0; }
             (news, newsSub) = now == 2 ? was == 1 ? ($"{who} is back", "") : ($"{who} has joined", "") : now == 1 ? ($"{who} has lost the connection", "The place is kept for a minute") : was == 1 ? ($"{who} did not come back", "") : ($"{who} has left", ""); newsFor = 3.5; PartyScreen.Read($"in the middle: {news} / {newsSub}");
         }
+        /* who is swallowed, and who has hatched again */
+        if (first) fed = q.Match?.Notices.Count ?? 0; else if (q.Match != null && q.Foot == null && q.Story == null) for (; fed < q.Match.Notices.Count; fed++)
+            {
+                var n = q.Match.Notices[fed]; int one = n.What == News.Swallowed ? n.Whom : n.What == News.Up ? n.Who : -1; if (one < 0 || !q.WasPlayer(one)) continue; bool me = one == net.Me; if (me && n.What == News.Swallowed) continue; /* it reads the seconds */
+                (news, newsSub) = n.What == News.Up ? PartyScreen.Hatched(net.Who(one), me) : PartyScreen.Eaten(net.Who(one), n.Who == net.Me ? "you" : n.Who >= 0 ? net.Who(n.Who) : "", false, q.Hatches ? Deepmaw.Net.WorldSim.HatchAfter : -1); newsFor = 3.5; PartyScreen.Read($"in the middle: {news} / {newsSub}");
+            }
         if (newsFor > 0 && q.Stage == Deepmaw.Net.PartyPhase.Play) { newsFor -= GetProcessDeltaTime(); if (notice <= 0.35) { say = news; saySub = newsSub; notice = 0.3; } }
     }
     /// <summary>Survival with friends: what happened to who is out, and whom the picture follows now.</summary>
