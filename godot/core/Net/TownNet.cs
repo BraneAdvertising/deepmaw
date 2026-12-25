@@ -24,10 +24,11 @@ public sealed partial class WorldSim
     private void TellTaken(long tick, bool late, int id, int x, int z, List<int> rooms, int who)
     {
         _lastHit = (int)tick; Span<int> run = stackalloc int[5]; int n = 0, end = 0;
-        for (int i = 0; i < rooms.Count;) { int k = 1; while (k < 64 && i + k < rooms.Count && rooms[i + k] == rooms[i] + k) k++; if (n == 0) end = 0; run[n++] = (rooms[i] - end) << 6 | k - 1; end = rooms[i] + k; i += k; if (n < 5 && i < rooms.Count) continue; run[n..].Fill(-1); n = 0; _new.Add(new WorldEvent { Kind = Took, A = (int)tick, B = (late ? 4 : 0) | who + 1 << 3, C = id, D = x, E = z, F = run[0], G = run[1], H = run[2], I = run[3], J = run[4] }); }
+        for (int i = 0; i < rooms.Count;) { int k = 1; while (k < 64 && i + k < rooms.Count && rooms[i + k] == rooms[i] + k) k++; if (n == 0) end = 0; run[n++] = (rooms[i] - end) << 6 | k - 1; end = rooms[i] + k; i += k; if (n < 5 && i < rooms.Count) continue; run[n..].Fill(-1); n = 0; _new.Add(new WorldEvent { Kind = Took, A = (int)tick, B = (late ? 4 : 0) | (i < rooms.Count ? 1 : 0) /* the same blow goes on in the next word */ | who + 1 << 3, C = id, D = x, E = z, F = run[0], G = run[1], H = run[2], I = run[3], J = run[4] }); }
     }
     private readonly List<int> _took = new();
-    private void TakeRooms(in WorldEvent e) { _took.Clear(); int end = 0; Run(e.F, ref end); Run(e.G, ref end); Run(e.H, ref end); Run(e.I, ref end); Run(e.J, ref end); if ((uint)e.C < (uint)World.Town!.Buildings.Count) Broken!.Taken(e.C, e.D, e.E, _took, (e.B >> 3) - 1); void Run(int v, ref int at) { if (v < 0) return; at += v >> 6; for (int k = v & 63; k >= 0; k--) _took.Add(at++); } }
+    private bool _more;
+    private void TakeRooms(in WorldEvent e) { if (!_more) _took.Clear(); int end = 0; Run(e.F, ref end); Run(e.G, ref end); Run(e.H, ref end); Run(e.I, ref end); Run(e.J, ref end); _more = (e.B & 1) != 0; if (_more) return; /* one blow is one blow: a house struck hard falls otherwise than one bitten twice */ if ((uint)e.C < (uint)World.Town!.Buildings.Count) Broken!.Taken(e.C, e.D, e.E, _took, (e.B >> 3) - 1); void Run(int v, ref int at) { if (v < 0) return; at += v >> 6; for (int k = v & 63; k >= 0; k--) _took.Add(at++); } }
     private readonly Dictionary<int, int> _summed = new(); private readonly List<int> _order = new(); private readonly HashSet<int> _known = new(); private int _turn;
     private void TownStep()
     {

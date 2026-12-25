@@ -58,7 +58,7 @@ public sealed class House
     static int Field(float[] l, float v) { int n = l.Length - 1; if (v < 0) return -1; int i = Math.Min(n - 1, (int)(v / l[n] * n)); while (i > 0 && v < l[i]) i--; while (i < n && v >= l[i + 1]) if (++i == n) return n; return i; }
     House shadow;
     /// <summary>A still picture of the rooms as they are now, for a worker thread; the same object is used again each time.</summary>
-    public House Still() { shadow ??= new House(this); Array.Copy(Cells, shadow.Cells, Cells.Length); shadow.Count = Count; shadow.Version = Version; return shadow; }
+    public House Still() { shadow ??= new House(this); Array.Copy(Cells, shadow.Cells, Cells.Length); shadow.Count = Count; shadow.Version = Version; shadow.Blow = Blow; return shadow; }
     House(House h) { Id = h.Id; Nx = h.Nx; Ny = h.Ny; Nz = h.Nz; Whole = h.Whole; Shape = h.Shape; Xs = h.Xs; Ys = h.Ys; Zs = h.Zs; Was = h.Was; X0 = h.X0; Y0 = h.Y0; Z0 = h.Z0; Cx = h.Cx; Cy = h.Cy; Cz = h.Cz; Span = h.Span; Cells = new byte[h.Cells.Length]; }
     public int Layer => Nx * Nz;
     public int At(int x, int y, int z) => (y * Nz + z) * Nx + x;
@@ -69,6 +69,8 @@ public sealed class House
     public (float X, float Y, float Z) Middle(int k) { int y = k / Layer, r = k - y * Layer; int i = r % Nx, j = r / Nx; return (X0 + (Xs[i] + Xs[i + 1]) / 2, Y0 + (Ys[y] + Ys[y + 1]) / 2, Z0 + (Zs[j] + Zs[j + 1]) / 2); }
     /// <summary>Where the last hit came from; what falls free falls away from it.</summary>
     public float HitX, HitZ;
+    /// <summary>Something large ran into it: a storey that has lost some of its rooms gives way round the hole (Statics.Weak), once for each such blow. It follows from the rooms that went in one blow, so an online guest knows it by itself.</summary>
+    public bool Hard => Blow > 0; /* the rooms of the largest such blow */ public int Blow; public void Calm() => Blow = 0; public void Shaken(int rooms) { if (rooms >= 14 || rooms >= 5 && rooms > 0.15f * Whole) Blow = Math.Max(Blow, rooms); }
     /// <summary>Online: the rooms as the host has them.</summary>
     public void Become(int k, bool there) { if (Cells[k] != 0 == there) return; Cells[k] = (byte)(there ? 1 : 0); Count += there ? 1 : -1; Version++; }
     public bool Take(int k) { if (Cells[k] == 0) return false; Cells[k] = 0; Count--; Version++; return true; }
