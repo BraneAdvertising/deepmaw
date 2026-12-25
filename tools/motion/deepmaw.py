@@ -3,8 +3,8 @@ from lib import *
 
 def heavy():
     """A giant: it falls onto each foot, the weight goes over it, the breast sinks after the hips, the head after the breast, and the tail tells the step to its tip last of all."""
-    c = {('hips', 'px'): sides([(0.08, 0.0), (0.42, 0.115), (0.7, 0.10)]), ('hips', 'py'): twice([(0.0, 0.0), (0.22, -0.055), (0.62, 0.035), (0.85, 0.03)]), ('hips', 'pz'): twice([(0.1, 0.03), (0.6, -0.03)]),
-         ('hips', 'rx'): twice([(0.02, 0.0), (0.24, 4.5), (0.7, -2.5)]), ('hips', 'ry'): sides([(0.0, -10), (0.5, -1.5)]), ('hips', 'rz'): sides([(0.05, -1.5), (0.32, 7.5), (0.72, 4.0)])}
+    c = {('hips', 'px'): sides([(0.08, 0.0), (0.42, 0.115), (0.7, 0.10)]), ('hips', 'py'): twice([(0.0, 0.03), (0.3, -0.06), (0.62, -0.02), (0.85, 0.03)]), ('hips', 'pz'): twice([(0.1, 0.03), (0.6, -0.03)]),
+         ('hips', 'rx'): twice([(0.02, 0.0), (0.24, 4.5), (0.7, -2.5)]), ('hips', 'ry'): sides([(0.0, -13), (0.5, -1.5)]), ('hips', 'rz'): sides([(0.05, -1.5), (0.32, 7.5), (0.72, 4.0)])}
     yaw, sink, roll = sides([(0.06, 5.5), (0.55, 1.0)]), twice([(0.0, -1.0), (0.3, 3.0), (0.75, -2.2)]), sides([(0.05, 1.0), (0.32, -3.0), (0.72, -1.6)])
     for i, b in enumerate(('spine_1', 'spine_2', 'chest')): c[b, 'ry'] = late(yaw, 0.02 * i); c[b, 'rx'] = late(times(sink, 0.6 + 0.3 * i), 0.02 + 0.02 * i); c[b, 'rz'] = late(roll, 0.015 * i)
     nod = twice([(0.02, -2.0), (0.4, 8.5), (0.82, -5.5)])   # the head is heavy: it goes on down when the body has already stopped, and is thrown up again
@@ -57,7 +57,7 @@ def step(heavy):
     """One foot, one step: it stands from 0 to 0.5 and is in the air from 0.5 to 1. rx: the heel comes up over the ball (+) or the toes point up (-); ry: the toes curl under (+) or spread (-); px: out to the side, R;
     py: height, 1 = the step's own; pz: the way from where it stood to where it comes down, 0 to 1. The foot peels off, hangs behind for a moment while the knee pulls it up, swings through late and quickly, and is set down heel first, the toes after."""
     k = 1.0 if heavy else 0.85
-    return {('step', 'rx'): [(0.0, -17 * k), (0.055, 0.0), (0.24, 0.0), (0.36, 17), (0.5, 50 * k), (0.60, 74 * k), (0.72, 44), (0.84, -4), (0.94, -19 * k)],
+    return {('step', 'rx'): [(0.0, -17 * k), (0.055, 0.0), (0.20, 0.0), (0.33, 22), (0.44, 47 * k), (0.5, 58 * k), (0.60, 76 * k), (0.72, 44), (0.84, -4), (0.94, -19 * k)],
             ('step', 'ry'): [(0.0, -10), (0.08, 0.0), (0.42, 0.0), (0.53, 6), (0.64, 34), (0.78, 14), (0.92, -14)],
             ('step', 'px'): [(0.0, 0.0), (0.5, 0.0), (0.68, 0.07 if heavy else 0.03), (0.9, 0.01)],
             ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.56, 0.30), (0.68, 1.0), (0.8, 0.86), (0.9, 0.50), (0.965, 0.14)],
