@@ -99,9 +99,9 @@ def lotscore(answers, d):
     if js:
         g = {"words": [], "known good": [], "broken": []}
         for c, w in sorted(key("name"), key=lambda k: k[1]):
-            a = [s[c] for s in js]; kind = "broken" if w.startswith("broken:") else "known good" if w.startswith("control ") else "words"; x = w.split(":")[-1]; rs = [rate(x, q, t if kind != "words" else tw) for q in a]; g[kind].append((x, a, rs)); out.append(["name", kind, x] + [f"{q} [{z}]" for q, z in zip(a, rs)])
+            a = [s[c] for s in js]; kind = "broken" if w.startswith("broken:") else "known good" if w.startswith("control ") else "words"; x = w.split(":")[-1]; rs = [rate(x, q, t if kind != "words" else tw) for q in a]; rs = [("named" if z != "wrong" or x in plain(q) else "not named") for z, q in zip(rs, a)] if kind == "broken" else rs; g[kind].append((x, a, rs)); out.append(["name", kind, x] + [f"{q} [{z}]" for q, z in zip(a, rs)])
         for k, rows in g.items():
-            f = [z for *_, rs in rows for z in rs]; print(f"{k}: exact {pct(f.count('exact'), len(f))}, kind {pct(f.count('kind'), len(f))}, wrong {pct(f.count('wrong'), len(f))}; all judges at least kind: {sum('wrong' not in rs for *_, rs in rows)} of {len(rows)}")
+            f = [z for *_, rs in rows for z in rs]; print(f"{k}: still named {pct(f.count('named'), len(f))}" if k == "broken" else f"{k}: exact {pct(f.count('exact'), len(f))}, kind {pct(f.count('kind'), len(f))}, wrong {pct(f.count('wrong'), len(f))}; all judges at least kind: {sum('wrong' not in rs for *_, rs in rows)} of {len(rows)}")
             for x, a, rs in rows:
                 if k == "broken" or set(rs) != {"exact"}: print(f"   {x:20} " + " | ".join(f"{q} [{z}]" for q, z in zip(a, rs)))
     js = said(d, "pair", r"^\W*([a-z]{3}\d)(?:\.png)?\W*:\W*([^;]+?)\s*;\s*(.+)$")
