@@ -23,6 +23,8 @@ public sealed class Setup
     public bool Events = true;
     /// <summary>World scale: false ends with the first island (the others are a view), true: whoever outgrows it swims on and eats the islands, up to 127 km. Isles has to be made with the same value.</summary>
     public bool Far;
+    /// <summary>Free Play with the way up open: the rivals come one after the other, each once: the first at home, the next in the isles, the third on the continents. False (as on the web): all are there from the start.</summary>
+    public bool InTurn;
     /// <summary>The city defends itself (core/Combat/Army.cs).</summary>
     public bool Army = true;
     /// <summary>Sharks and worse hunt whoever swims (core/Combat/Hunters.cs).</summary>

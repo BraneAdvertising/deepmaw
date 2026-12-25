@@ -49,6 +49,7 @@ public sealed class Choices
         if (free || duel)
         {
             var t = A("Rivals", "truce", "Fighting starts", new[] { (0, "At once"), (30, "After 0:30"), (60, "After 1:00"), (120, "After 2:00"), (240, "After 4:00"), (Never, "Never") }, m => m.Rules.Truce, (m, v) => { m.Rules.Truce = v; if (free && v <= 0) m.Rules.Apart = 90; }); if (free) t.Hint = "At once: your rivals begin close to you";
+            if (free) Flag("Rivals", "turns", "Rivals arrive", s => s.InTurn, (s, v) => s.InTurn = v, false).Of = new (float, string)[] { (0, "Together"), (1, "One after the other") };
             Flag("Rivals", "catchup", "Rivals keep pace", s => s.Catchup, (s, v) => s.Catchup = v, free).Hint = "On: they ease off when far ahead of you and hurry when far behind";
         }
         for (int k = 0; k < (free ? 3 : foot ? 4 : duel ? 1 : 0); k++)

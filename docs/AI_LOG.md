@@ -6536,3 +6536,8 @@ The tail (DEEPMAW, SKRITCH) broke nothing before; now it breaks what it swings i
 - **Mended in core/Net/FightNet.cs:** from one pair of jaws into another the hold keeps its first step (HeldAt), the hand-over is sent at once like before (Urgent), and a guest names the new holder only when that state is reached. No field more in the packets. The test's limit is as it was; Fights.cs now prints the case when one is off.
 - **Tests:** net_test all passed (before: 1 FAIL, the same one on this commit without the change). The host's rules are not touched.
 - **Added after:** one longer film at R 40 by night: the swell at its tallest right behind the hero is dark with a white front edge and takes about a tenth of the picture. The squid missed him there, so the bite itself at R 40 with the new swell is still not seen.
+## 2026-12-25, port, modes lane (branch h33/modes): chapters 10 and 11, Survival, rivals one after the other
+
+- Chapters 10 and 11, newcomer (0.3) on Normal, 24 tries each: 23 and 23 won (goal 75 to 95 %). The swallowing after a fall came from rivals that returned; no rule of its own added. Their check in test/story takes 8 tries instead of 4; `lives <chapter> <tries> <skill>` measures one skill. That suite was not run whole after this change.
+- Survival: monsters run 8.2 m/s after a person at most instead of 8.4 (`PaceKeen`): newcomer 47 % (38 before).
+- Customize, "Rivals arrive": Together (default) or One after the other (`Setup.InTurn`): home, isles, continents, each once, 0.85 of the player's size, announced. Check in test/modes. Not seen in a picture or in the menu.
