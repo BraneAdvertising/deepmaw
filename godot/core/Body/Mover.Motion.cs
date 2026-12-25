@@ -44,7 +44,7 @@ public sealed partial class Mover
         if (clipOn > 0) { float turn = phase + 0.012f * Drift(2 * phase, m.Id + 7) /* the left foot lands at 0 */, more = 1 + 0.16f * Drift(2 * phase, m.Id + 3); float rush = K.Gallop == null ? 0 : gallop; Add(clip, K.Heavy, turn, clipOn * hv * more * (1 - rush), true); Add(clip, K.Light, turn, clipOn * (1 - hv) * more * (1 - rush), true); Add(clip, K.Gallop, turn, clipOn * more * rush, true); }
         if (startAt < 1) Add(clip, K.Start, startAt, calm, false); if (stopAt < 1) Add(clip, K.Stop, stopAt, calm, false); if (turnOn > 0.01f) Add(clip, K.Turn, turnAt, calm * turnOn, false, turnSide);
         if (Swim > 0) Paddles(m, K, slow, dt); else { duckAt = riseAt = 9; veerOn = 0; }
-        Blows(fight, dt); const float deg = MathF.PI / 18000; for (int i = 0; i < 3; i++) clip[i] *= 0.001f; for (int i = 3; i < Wide; i++) clip[i] *= deg;
+        Blows(m, fight, dt); const float deg = MathF.PI / 18000; for (int i = 0; i < 3; i++) clip[i] *= 0.001f; for (int i = 3; i < Wide; i++) clip[i] *= deg;
     }
 
     float duckAt = 9, riseAt = 9, veerAt, veerOn, veerSide = 1; bool under;

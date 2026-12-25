@@ -6778,3 +6778,9 @@ Nothing had to be mended for the look. Not verified: play, a real card, the othe
 - **Checks:** `test/BlowChecks.cs` act punch (R 2 and 30; all sizes and 8 seeds with `-- blows`): fist 0.05 R off at worst, bodies 0.11 R into each other at worst, arms at most 9 degrees a step outside of the strike.
 - **Picture:** docs/art/port/fight_ferrox_punch.jpg.
 - **Results:** godot/test 708 passed 0 failed (BlowChecks by itself 19 s); same all passed; DEEPMAW.csproj builds. Not run after this change: test/fight, net_test. Not verified: the real game window.
+## 2026-12-25 Port, fight lane (branch h33/fight): SKRITCH bites and leaps by clips
+- **Changed:** `tools/motion/skritch_fight.py` -> `core/Body/Clips.SkritchFight.cs`: Nip (the quick bite), Gnaw (it coils with its back humped, the back snaps straight, then a small fast shake from the head down to the tail, the rip, the gulp) and Leap. The rules slide it along the ground as before; in the picture it flies an arc over that way, legs stretched, drawn up, reaching out, and lands after the hit (`Vault` in `core/Body/Mover.Blows.cs`, the legs in `core/Body/Mover.cs`, `Mover.Acts.cs`). Not in deep water, in the air or lying. The blow with the paws keeps its formulas.
+- **Forelegs:** they turn at most 9 degrees a step in bite and leap; without clips it had been up to 24.
+- **Mind:** houses break where the shown body is (City/Breaking), so a leap goes over what is low and can hit a house higher up than the slide did. Not measured.
+- **Checks:** `test/BlowChecks.cs` gnaw, nip, leap (R 2 and 30): 10.8, 4.8 and 9.0 degrees a step at most. A leap at R 120 does not come about in that scene, without clips either; not looked into.
+- **Picture:** docs/art/port/fight_skritch.jpg.
