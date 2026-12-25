@@ -17,7 +17,11 @@ public sealed class Lead
     /// <summary>Growth counts as standing still when the mass has grown by less than this share in Window seconds.</summary>
     public const float Slow = 0.1f, Window = 20;
     readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (double mass, double x, double z, float top, int thing)> cells = new();
-    public void Reset() { On = false; seconds = 0; next = 0; islet = named = -1; eaten = 0; look = 0; }
+    public void Reset() { On = false; seconds = 0; next = 0; islet = named = -1; eaten = 0; look = 0; size = 0; }
+    /// <summary>Smaller than this share of the hero nothing is seen beside it, and no sign points there.</summary>
+    public const float Seen = 0.15f; float size;
+    /// <summary>The sign stands over an island that fits into the jaws.</summary>
+    public bool Isle => On && islet >= 0;
 
     /// <summary>At once, without waiting for the growth to stand still (pictures: --sign).</summary>
     public void Show(World w, Monster m) { if (On = Find(w, m, out float x, out float z)) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = m.Mass + m.Stomach; since = next = w.Time; } }
@@ -27,10 +31,11 @@ public sealed class Lead
     /// <summary>Points at the next small island that fits into the jaws, until a few have been eaten. True: it does.</summary>
     public bool Outward(World w, Monster m)
     {
+        /* all at once much larger or smaller (a cheat, a later world): what was pointed at belongs to the old size */ if (size > 0 && (m.R > 1.5f * size || m.R < size / 1.5f)) Reset(); size = m.R;
         if (w.Isles?.Skies is { Out: true } sky) return Named(w, m, sky); var f = w.Food; if (islet >= 0 && !f.Alive[islet]) { islet = -1; eaten++; if (On) { On = false; seconds = 0; } } if (w.Isles is not { Open: true, Skies: not { Out: true } } sea || m.R < OutR || eaten >= Lessons) { if (islet >= 0) { islet = -1; On = false; } return false; }
-        if (islet >= 0) { if (f.Size[islet] < m.MaxFood) return On = true; islet = -1; }
-        float best = 0, full = 0.6f * m.Mass; foreach (var q in sea.Islets) { if (q.Food < 0 || !f.Alive[q.Food] || f.Size[q.Food] > 0.97f * m.MaxFood) continue; float dx = q.X - m.X, dz = q.Z - m.Z, v = MathF.Min(full, f.Mass[q.Food]) / (MathF.Sqrt(dx * dx + dz * dz) + 20 * m.R + 30); if (v > best) { best = v; islet = q.Food; X = q.X; Z = q.Z; } }
-        if (islet < 0) return false; What = "Small islands"; High = null; return On = true;
+        if (islet >= 0) { if (f.Size[islet] < m.MaxFood && f.Size[islet] > Seen * m.R) return On = true; islet = -1; On = false; }
+        float best = 0; foreach (var q in sea.Islets) { if (q.Food < 0 || !f.Alive[q.Food] || f.Size[q.Food] > 0.97f * m.MaxFood || f.Size[q.Food] < 1.2f * Seen * m.R) continue; float dx = q.X - m.X, dz = q.Z - m.Z, v = MathF.Min(1, f.Size[q.Food] / (0.4f * m.R)) /* a good mouthful; beyond that the nearer one is the better */ / (MathF.Sqrt(dx * dx + dz * dz) + 20 * m.R + 30); if (v > best) { best = v; islet = q.Food; X = q.X; Z = q.Z; } }
+        if (islet < 0) return false; What = Name(w, islet); High = null; return On = true;
     }
 
     int named = -1;
