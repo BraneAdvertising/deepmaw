@@ -24,7 +24,7 @@ public sealed partial class WorldSim
         int n = 0, most = Math.Min(Few, (bits - w.Bits - 5) / OneBits); bool[] alive = World.Food.Alive;
         for (int i = 0; i < told.Length; i++)
         {
-            bool car = i >= c.People; int k = car ? i - c.People : i; if (!alive[car ? c.CarFood[k] : c.PersonFood[k]]) continue; float dx = (car ? c.Cx[k] : c.X[k]) - mx, dz = (car ? c.Cz[k] : c.Z[k]) - mz, u = (dx * dx + dz * dz) / (near * near), s = (_tick - told[i]) / (1 + 2 * u) * (car || c.Fear[k] < 0.05f ? 1 : 2);
+            bool car = i >= c.People; int k = car ? i - c.People : i; if (!alive[car ? c.CarFood[k] : c.PersonFood[k]] || car && c.Wreck[k] != 0) continue; float dx = (car ? c.Cx[k] : c.X[k]) - mx, dz = (car ? c.Cz[k] : c.Z[k]) - mz, u = (dx * dx + dz * dz) / (near * near), s = (_tick - told[i]) / (1 + 2 * u) * (car || c.Fear[k] < 0.05f ? 1 : 2);
             if (n == most && s <= _score[n - 1]) continue; int at = n < most ? n++ : n - 1; for (; at > 0 && _score[at - 1] < s; at--) { _score[at] = _score[at - 1]; _best[at] = _best[at - 1]; } _score[at] = s; _best[at] = i;
         }
         w.U((uint)n, 5);
@@ -46,7 +46,7 @@ public sealed partial class WorldSim
         {
             if (r.Bool())
             {
-                int i = (int)r.U(9); float s = Place(r.U(17)), ln = Place(r.U(17)), lane = Place(r.U(17)); int d = r.Bool() ? 1 : -1; float v = r.U(8) / 8f; if (r.Bad || i >= c.Cars) return; s += d * v * since; float off = MathF.Abs(s - c.s[i]) + MathF.Abs(ln - c.laneNow[i]), k = off < 6 && d == c.cd[i] ? 0.4f : 1; Off(off);
+                int i = (int)r.U(9); float s = Place(r.U(17)), ln = Place(r.U(17)), lane = Place(r.U(17)); int d = r.Bool() ? 1 : -1; float v = r.U(8) / 8f; if (r.Bad || i >= c.Cars) return; if (c.Wreck[i] != 0) continue; s += d * v * since; float off = MathF.Abs(s - c.s[i]) + MathF.Abs(ln - c.laneNow[i]), k = off < 6 && d == c.cd[i] ? 0.4f : 1; Off(off);
                 c.s[i] += (s - c.s[i]) * k; c.laneNow[i] += (ln - c.laneNow[i]) * k; c.lane[i] = lane; if (d != c.cd[i]) { c.cd[i] = (sbyte)d; c.Cyaw[i] = c.alongX[i] ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI; } c.Cv[i] = v; if (World.Food.Alive[c.CarFood[i]]) c.Placed(i, true);
             }
             else

@@ -114,8 +114,8 @@ public sealed class Suburb
     public IReadOnlyList<(float X0, float Z0, float X1, float Z1, int House)> Boards => boards ??= Fences(); List<(float, float, float, float, int)> boards; public const float BoardsHigh = 1.8f;
     List<(float, float, float, float, int)> Fences()
     {
-        var l = new List<(float, float, float, float, int)>(); int part = Kit.Find("boards");
-        foreach (var q in Lots) { bool any = false; if (Kind.Of(town.Buildings[q.House].Shape) is { } k) foreach (var s in k.Stands) any |= s.Part == part; if (!any) continue; bool across = (q.Turn & 1) == 1; float x = (across ? q.D : q.W) / 2, f = (across ? q.W : q.D) / 2, b = -f; f -= 8; void Run(float u0, float v0, float u1, float v1) { var (a0, c0) = Turn(q.Turn, u0, v0); var (a1, c1) = Turn(q.Turn, u1, v1); l.Add((q.X + a0, q.Z + c0, q.X + a1, q.Z + c1, q.House)); } Run(-x, b, x, b); Run(-x, b, -x, f); Run(x, b, x, f); }
+        var l = new List<(float, float, float, float, int)>();
+        foreach (var q in Lots) { bool any = false; if (Kind.Of(town.Buildings[q.House].Shape) is { } k) any = k.Fences.Count > 0; if (!any) continue; bool across = (q.Turn & 1) == 1; float x = (across ? q.D : q.W) / 2, f = (across ? q.W : q.D) / 2, b = -f; f -= 8; void Run(float u0, float v0, float u1, float v1) { var (a0, c0) = Turn(q.Turn, u0, v0); var (a1, c1) = Turn(q.Turn, u1, v1); l.Add((q.X + a0, q.Z + c0, q.X + a1, q.Z + c1, q.House)); } Run(-x, b, x, b); Run(-x, b, -x, f); Run(x, b, x, f); }
         return l;
     }
     static (float, float) Turn(int t, float x, float z) => t switch { 1 => (z, -x), 2 => (-x, -z), 3 => (-z, x), _ => (x, z) };

@@ -95,5 +95,29 @@ public static class StreetChecks
             T.Check("people wait at the crossing and walk over", over > 150 && waited > over && hit <= seen / 100, $"{over} went over in two minutes, {hit} of {seen} looks at people on a road found one inside a moving car"); T.Check("people walk round tables, benches, bins and tubs", inside <= calm / 500, $"{inside} of {calm} looks found one standing in them");
         }
         { var w = new World(7); Populate.Town(w); var m = w.Add(new Monster(Species.Deepmaw, 15, 40, 6, 0)); int all = 0, left = 0, food = w.Food.Count; for (int i = 0; i < 600; i++) { m.In.MoveZ = 1; w.Step(); w.Events.Clear(); } for (int i = 0; i < w.Furniture.All.Count; i++) { all++; if (w.Furniture.Alive[i]) left++; } var s = new World(7); Populate.Town(s); var small = s.Add(new Monster(Species.Deepmaw, 15, 40, 0.35f, 0)); for (int i = 0; i < 600; i++) { small.In.MoveZ = 1; s.Step(); s.Events.Clear(); } int stand = 0; foreach (bool b in s.Furniture.Alive) if (b) stand++; T.Check("what stands on the pavement goes flat under a large one only", left < all - 5 && stand == all && all > 500, $"{all} things, {all - left} flat behind R 6, {all - stand} behind R 0.35"); }
+        {   // a body of R 1.5 and one of R 5 along a pavement and through garden fences: what they touch goes, nothing before; it comes to rest on the ground, and one word tells a guest the same
+            var w = new World(7); Populate.Town(w); var f = w.Furniture; var gate = f.Runs[f.RunOf[200]]; bool good = true; int hit = 0; float far = 0, off = 0; foreach (var (x, z, yaw, r) in new[] { (15f, 9f, 0f, 1.5f), (15, 9, 0, 5), (gate.X - 8, gate.Z - 8, 0.8f, 1.5f), (gate.X - 20, gate.Z - 20, 0.8f, 5) })
+            {
+                var m = w.Add(new Monster(Species.Deepmaw, x, z, r, yaw)); m.Y = w.Island.HeightAt(x, z); var was = (bool[])f.Alive.Clone(); for (int t = 0; t < 60 * 8; t++)
+                {
+                    m.In.MoveX = MathF.Sin(yaw); m.In.MoveZ = MathF.Cos(yaw); w.Step(); w.Events.Clear(); for (int i = 0; i < was.Length; i++) if (was[i] && !f.Alive[i]) { was[i] = false; hit++; var q = f.All[i]; float d = 1e9f; foreach (var l in w.Bodies.Of(m)) { var a = l.B - l.A; float u = Math.Clamp(((q.X - l.A.X) * a.X + (q.Z - l.A.Z) * a.Z) / (a.X * a.X + a.Z * a.Z + 1e-6f), 0, 1), dx = q.X - l.A.X - a.X * u, dz = q.Z - l.A.Z - a.Z * u; d = MathF.Min(d, MathF.Sqrt(dx * dx + dz * dz) - l.R); } far = MathF.Max(far, d - Furniture.Wide(q.What) - (q.What >= Thing.Fence ? 1 : 0)); }
+                }
+                m.Alive = false;
+            }
+            var v = new World(7); Populate.Town(v); v.Furniture.Follows = true; for (int i = 0; i < f.All.Count; i++) if (!f.Alive[i]) { v.Furniture.Hear(v, i, f.Word(i), f.Fates[i].At); for (float s = 0; s <= 5; s += 0.1f) { var a = f.Lie(i, f.Fates[i].At + s); var b = v.Furniture.Lie(i, f.Fates[i].At + s); good &= float.IsFinite(a.X + a.Y + a.Z + a.Over + a.High) && a.Y > w.Island.HeightAt(a.X, a.Z) - 0.01f; off = MathF.Max(off, MathF.Abs(a.X - b.X) + MathF.Abs(a.Z - b.Z) + MathF.Abs(a.Over - b.Over)); } }
+            bool same = true; for (int i = 0; i < f.All.Count; i++) same &= f.Alive[i] == v.Furniture.Alive[i]; int panels = 0; for (int i = f.Panels; i < f.All.Count; i++) if (!f.Alive[i]) panels++; bool air = false; for (int i = 0; i < w.Crowd.People; i++) if (w.Crowd.Sits[i]) { float d = 1e9f; for (int k = 0; k < f.Panels; k++) if (f.Alive[k] && f.All[k].What is Thing.Bench or Thing.Table) d = MathF.Min(d, MathF.Abs(f.All[k].X - w.Crowd.X[i]) + MathF.Abs(f.All[k].Z - w.Crowd.Z[i])); air |= d > 2; }
+            T.Check("things of the street and fences break where a body touches them, and lie the same on a guest", hit > 12 && panels > 3 && far < 0.35f && good && same && off < 0.6f && !air, $"{hit} went, {panels} panels of fences, farthest from the body {far:F2} m, a guest has them {off:F2} off, someone sits on air: {air}");
+        }
+        {   // cars: a foot presses the roof in where it stands, jaws tear a hole on their side; no whole car is touched from afar
+            var w = new World(7); Populate.Town(w); var c = w.Crowd; var m = w.Add(new Monster(Species.Deepmaw, 3, -60, 2.5f, 0)); int pressed = 0, torn = 0, early = 0; float side = 9; for (int t = 0; t < 60 * 20; t++)
+            {
+                var p = (float[])c.Press.Clone(); var h = (float[])c.Torn.Clone(); m.In.MoveZ = 1; m.In.MoveX = 0.25f * MathF.Sin(t * 0.02f); m.In.Bite = t % 50 == 0; w.Step(); w.Events.Clear(); for (int i = 0; i < c.Cars; i++)
+                {
+                    if (c.Press[i] > p[i]) { pressed++; float d = 1e9f; foreach (var l in w.Bodies.Of(m)) d = MathF.Min(d, MathF.Min(MathF.Sqrt((l.A.X - c.Cx[i]) * (l.A.X - c.Cx[i]) + (l.A.Z - c.Cz[i]) * (l.A.Z - c.Cz[i])), MathF.Sqrt((l.B.X - c.Cx[i]) * (l.B.X - c.Cx[i]) + (l.B.Z - c.Cz[i]) * (l.B.Z - c.Cz[i]))) - l.R); if (d > Crowd.Half(c.CarKind[i]) + 0.6f) early++; }
+                    if (h[i] == 0 && c.Torn[i] > 0) { torn++; float s0 = MathF.Sin(c.Cyaw[i]), c0 = MathF.Cos(c.Cyaw[i]), hx = c.Cx[i] + c.HurtX[i] * c0 + c.HurtZ[i] * s0, hz = c.Cz[i] - c.HurtX[i] * s0 + c.HurtZ[i] * c0, jx = m.X + 0.9f * m.R * MathF.Sin(m.Yaw), jz = m.Z + 0.9f * m.R * MathF.Cos(m.Yaw), was = MathF.Sqrt((c.Cx[i] - jx) * (c.Cx[i] - jx) + (c.Cz[i] - jz) * (c.Cz[i] - jz)), now = MathF.Sqrt((hx - jx) * (hx - jx) + (hz - jz) * (hz - jz)); side = MathF.Min(side, was + 0.3f - now); }
+                }
+            }
+            T.Check("cars are crushed under a foot and torn on the side of the jaws", pressed > 4 && torn > 0 && early == 0 && side > 0, $"{pressed} pressed, {torn} bitten, {early} from too far away; the hole is nearer to the jaws than the middle by at least {side - 0.3f:F2} m");
+        }
     }
 }

@@ -9,5 +9,6 @@ void soak(inout vec3 c, inout float rough, inout float metal, vec2 uv, float muc
 	float w = 0.8 * look_wet.y, sea = 0.0;
 	if (water.x > 0.0) { float ragged = 0.10 * sin(uv.x * 173.0 + 3.0 * sin(uv.y * 91.0)) + 0.06 * sin(uv.y * 257.0); sea = (1.0 - smoothstep(water.y - 0.16, water.y + 0.06, high + ragged)) * smoothstep(1.0 - water.x, 1.25 - water.x, 0.25 + 0.75 * wet_n(beside * 3.1 + high * 1.7)); w = max(w, sea); }
 	if (w <= 0.0) return; c = mix(c, c * c * 0.35 + c * 0.42, 0.85 * w * much); rough = mix(rough, max(0.10, min(rough * 0.36, 0.24)), 0.9 * w);
-	if (runs.x > 0.0 && sea > 0.0) { vec2 p = vec2((beside.x + beside.y * 0.7) * 9.0, high * 1.6 + runs.y * 2.6); float s = smoothstep(0.62, 0.80, wet_n(p) * 0.65 + wet_n(p * vec2(2.3, 1.7) + 3.0) * 0.35) * sea * runs.x; c = mix(c, vec3(0.62, 0.70, 0.73), 0.55 * s); rough = mix(rough, 0.08, s); metal *= 1.0 - s; }
+	if (runs.x > 0.0 && sea > 0.0) {   // clear water in many thin runlets that wander and break off: it shines, it is not paint (wide it lay there in white bands)
+		float across = (beside.x + beside.y * 0.7) * 34.0; vec2 p = vec2(across + 1.6 * wet_n(vec2(across * 0.25, high * 5.0)), high * 3.2 + runs.y * 3.4); float s = smoothstep(0.60, 0.78, wet_n(p) * 0.6 + wet_n(p * vec2(2.7, 1.9) + 3.0) * 0.4) * sea * sqrt(runs.x); c = mix(c, c * 0.8 + vec3(0.10, 0.125, 0.135), 0.55 * s); rough = mix(rough, 0.05, s); metal *= 1.0 - s; }
 }
