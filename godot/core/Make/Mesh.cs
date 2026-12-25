@@ -12,7 +12,7 @@ public sealed class Mesh
     public int Triangles => Index.Count / 3;
     Pose pose = Pose.Origin; uint colour; byte look, mark, part;
     /// <summary>What the following points belong to.</summary>
-    public void Begin(Pose p, uint tint, int material, int text, int number) { pose = p; colour = tint; look = (byte)material; mark = (byte)text; part = (byte)number; }
+    public void Begin(Pose p, uint tint, int material, int text, int number) { pose = p; colour = tint; look = (byte)material; mark = (byte)text; part = (byte)Math.Min(255, number); /* a wrapped number would move with a part it has nothing to do with */ }
     /// <summary>The colour of the following points, for shapes that are painted in several.</summary>
     public uint Tint { get => colour; set => colour = value; }
     public int Point(V at, V normal, float u = -1, float v = -1) { Print.Add((u, v)); At.Add(pose.Place(at)); Normal.Add(pose.Way(normal)); Colour.Add(colour); Look.Add(look); Mark.Add(mark); Part.Add(part); return At.Count - 1; }

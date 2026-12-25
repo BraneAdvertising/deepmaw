@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Deepmaw.Core;
 using Godot;
 using Making;
@@ -17,17 +18,17 @@ public partial class Fx
     /// <summary>So many things can be in a state at once; one more takes the place of the farthest.</summary>
     public const int MostStates = 24; const int PartsMost = 128, States = 6;
     /// <summary>A place on the surface, in the numbers of the thing.</summary>
-    internal struct Spot { public Vector3 At, Out; public int Part; public float Fire, Lasts, Flame, Smoke, Current; }
+    internal struct Spot { public Vector3 At, Out; public int Part; public float Fire, Lasts, Flame, Smoke, Current; /* it blackens in the heat and does not glow */ public bool Chars; }
     /// <summary>One thing with something the matter.</summary>
     public sealed class Ailing
     {
-        internal Node3D Node; internal Func<Transform3D> Place; internal Func<int, Vector3> Live; internal Making.Thing Thing; internal readonly List<GeometryInstance3D> Skins = new(); internal ShaderMaterial Coat; internal Spot[] Spots = Array.Empty<Spot>(); internal Vector3 Low, High; internal float Size;
+        internal Node3D Node; internal Func<Transform3D> Place; internal Func<int, Vector3> Live; internal Making.Thing Thing; internal readonly List<GeometryInstance3D> Skins = new(); internal ShaderMaterial Coat; internal Spot[] Spots = Array.Empty<Spot>(); internal Lazy<Spot[]> Finds; internal readonly bool[] Waits = new bool[States]; internal bool Gone; internal Vector3 Heart; /* of its fire, own numbers */ internal float Blaze; internal Decal Shine; internal Vector3 Low, High; internal float Size;
         internal readonly float[] Much = new float[States], Aim = new float[States], Age = new float[States]; internal readonly Spread[] Way = new Spread[States]; internal float Flames, Smokes, Drops, Bolts, Mist; internal readonly List<(int Spot, float When, float Long)> Ice = new();
         /// <summary>0 to 1: how much of a state it has now.</summary>
         public float Of(State s) => Much[(int)s];
         /// <summary>Seconds since it began.</summary>
         public float Since(State s) => Age[(int)s];
-        /// <summary>The way of a state over the parts, for rules that ask the same; null without a Thing.</summary>
+        /// <summary>The way of a state over the parts, for rules that ask the same; null without a Thing, and for the few pictures in which it is worked out.</summary>
         public Spread Over(State s) => Way[(int)s];
     }
     readonly List<Ailing> ailing = new(); readonly Stack<ShaderMaterial> coats = new(); MultiMeshInstance3D icicles; const int Icicles = 192; readonly float[] iceBuf = new float[Icicles * 12]; int stateWarm;
@@ -40,7 +41,7 @@ public partial class Fx
         var sh = GD.Load<Shader>("res://shaders/fx/states.gdshader"); for (int i = 0; i < MostStates; i++) coats.Push(new ShaderMaterial { Shader = sh, RenderPriority = 1 });
         var cone = new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0, Height = 1, RadialSegments = 6, Rings = 1, CapBottom = false }; var arr = cone.GetMeshArrays(); var v = (Vector3[])arr[(int)Mesh.ArrayType.Vertex]; for (int i = 0; i < v.Length; i++) v[i].Y -= 0.5f; arr[(int)Mesh.ArrayType.Vertex] = v; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); m.SurfaceSetMaterial(0, new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/ice.gdshader") });
         AddChild(icicles = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = m, InstanceCount = Icicles, VisibleInstanceCount = 1 }, CustomAabb = Herd.Wide, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        MakePatches(); for (int i = 0; i < patches.Length; i++) { bool s = i % 2 == 0; var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = s ? goo : film, TextureOrm = s ? gooOrm : filmOrm, TextureNormal = s ? gooNrm : filmNrm, Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.4f }; AddChild(d); patches[i].D = d; }
+        MakeShine(); MakeParts(); MakePatches(); for (int i = 0; i < patches.Length; i++) { bool s = i % 2 == 0; var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = s ? goo : film, TextureOrm = s ? gooOrm : filmOrm, TextureNormal = s ? gooNrm : filmNrm, Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.4f }; AddChild(d); patches[i].D = d; }
     }
     /// <summary>Two pools with a ragged rim: thick goo with bubbles and strings, and a film as thin as oil. Colour, gloss and relief.</summary>
     void MakePatches()
@@ -67,7 +68,7 @@ public partial class Fx
     {
         Ailing b = null; foreach (var q in ailing) if (q.Node == node) b = q; if (b == null) { if (strength <= 0) return null; b = Take(node, thing, place, live); }
         int k = (int)state; strength = Num.Clamp01(strength); bool begins = b.Aim[k] <= 0 && b.Much[k] <= 0.01f && strength > 0; b.Aim[k] = strength; if (!begins) return b;
-        b.Age[k] = 0; var own = at is { } w ? b.Place().AffineInverse() * w : new Vector3((b.Low.X + b.High.X) / 2, b.Low.Y, (b.Low.Z + b.High.Z) / 2); Begin(b, state, own, at != null); if (state == State.Wet) Patch(b.Place() * new Vector3(own.X, b.Low.Y, own.Z), 0.42f * b.Size * b.Place().Basis.Scale.X, false, 0.7f * strength, 25); return b;
+        b.Age[k] = 0; b.Waits[k] = true; var own = at is { } w ? b.Place().AffineInverse() * w : new Vector3((b.Low.X + b.High.X) / 2, b.Low.Y, (b.Low.Z + b.High.Z) / 2); Begin(b, state, own, at != null); if (state == State.Wet) Patch(b.Place() * new Vector3(own.X, b.Low.Y, own.Z), 0.42f * b.Size * b.Place().Basis.Scale.X, false, 0.7f * strength, 25); return b;
     }
     /// <summary>Nothing is the matter with it any more, at once.</summary>
     public void Clear(Node3D node) { for (int i = ailing.Count - 1; i >= 0; i--) if (ailing[i].Node == node) Drop(i); }
@@ -87,43 +88,15 @@ public partial class Fx
         for (int i = Many(3); i > 0; i--) Sparks.Add(to, new Vector3(N(), U(), N()) * 2.2f * MathF.Sqrt(l), R(0.15f, 0.5f), 0.4f * w, new Color(0.6f, 0.85f, 1), 6 * Calm, 9.8f, 0.5f, Ground(to.X, to.Z) + 0.02f, 0.03f);
     }
     void Bolt(Vector3 a, Vector3 b, float w, float hold) { const float slow = 0.001f; /* a streak is as long as its way in Long seconds: here it hardly moves and is only long */ Sparks.Add((a + b) / 2, (b - a) * slow, hold, w, new Color(0.62f, 0.84f, 1), 16 * MathF.Max(Calm, 0.25f), 0, 0, -1e9f, 1 / slow); Sparks.Add((a + b) / 2, (b - a) * slow, hold, 4.5f * w, new Color(0.16f, 0.36f, 1), 1.6f * MathF.Max(Calm, 0.25f), 0, 0, -1e9f, 1 / slow); }
-    /// <summary>What flies when a thing is broken at a place (in the world) with a force from 0 to 1: of each part near the blow what its stuff gives. The large pieces themselves are the game's.</summary>
-    public void Splinters(Making.Thing t, Transform3D place, Vector3 at, float force = 1)
-    {
-        var own = place.AffineInverse() * at; float size = MathF.Max(0.2f, t.Size.Length) * place.Basis.Scale.X, wide = 0.45f * MathF.Max(0.2f, t.Size.Length), sum = 0; var share = new float[t.Parts.Count]; for (int i = 0; i < share.Length; i++) { var p = t.Parts[i]; var c = p.Pose.Place(p.Middle); float d = new Vector3(c.X, c.Y, c.Z).DistanceTo(own) / wide; share[i] = MathF.Pow(p.Half.Length, 1.2f) / (1 + d * d); sum += share[i]; }
-        float all = Math.Clamp(26 + 26 * size, 26, 130) * (0.35f + 0.65f * Num.Clamp01(force)), fast = 1.9f * MathF.Pow(size, 0.25f) * (0.5f + force); float unit = 0.028f * MathF.Pow(size, 0.55f);
-        for (int i = 0; i < share.Length; i++)
-        {
-            var p = t.Parts[i]; float want = all * share[i] / sum * Amount; for (int n = (int)(want + U()); n > 0; n--)
-            {
-                var q = p.Pose.Place(p.Middle + new V(N() * p.Half.X, N() * p.Half.Y, N() * p.Half.Z)); var w = place * new Vector3(q.X, q.Y, q.Z); var out_ = (w - at) * (1.3f / size) + new Vector3(N(), 0.5f + 0.7f * U(), N()); Shard(p, w, out_ * fast * R(0.4f, 1.3f), unit, Ground(w.X, w.Z));
-            }
-        }
-        string main = t.Parts[0].Stuff.Name; float most = 0; foreach (var p in t.Parts) if (p.Weight > most) { most = p.Weight; main = p.Stuff.Name; } if (main is "stone" or "concrete" or "soil" or "wood" or "plank") for (int i = Many(4); i > 0; i--) Smoke(at + new Vector3(N(), U(), N()) * 0.2f * size, new Vector3(N(), 0.6f, N()) * 0.5f * size, 0.10f * size, R(0.22f, 0.4f) * size, R(0.7f, 1.4f), Tan * R(0.8f, 1.1f), 0.5f, -0.1f, 0, Pic.Wisp, 0, 1.8f);
-    }
-    void Shard(Part p, Vector3 at, Vector3 v, float s, float g)
-    {
-        var c = Color.Color8((byte)(p.Colour >> 16), (byte)(p.Colour >> 8), (byte)p.Colour).SrgbToLinear(); switch (p.Stuff.Name)
-        {
-            case "wood": case "plank": case "horn": { var raw = new Color(0.42f, 0.27f, 0.13f); /* fresh wood under the paint */ Chunks.Add(at, v, s * R(0.35f, 0.9f), U() < 0.6f ? raw * R(0.7f, 1.2f) : c, R(5, 9), g, 0, 0, R(0.3f, 0.8f), false, R(3.5f, 9)); break; }
-            case "glass": case "eye": if (U() < 0.55f) Sparks.Add(at, v * 1.2f, R(0.8f, 1.8f), 0.35f * s, new Color(0.75f, 0.9f, 1), 2.2f, 9.8f, 0.3f, g + 0.01f, 0.012f, R(9, 22)); else Chunks.Add(at, v, s * R(0.4f, 1.1f), new Color(0.32f, 0.42f, 0.44f), R(6, 11), g, 0, 1, 0.08f, false, R(1, 2)); break;
-            case "steel": case "iron": case "zinc": case "aluminium": case "paint": if (U() < 0.5f) Sparks.Add(at, v * 1.6f, R(0.25f, 0.8f), 0.12f * s + 0.003f, Ember, 9 * MathF.Max(Calm, 0.3f), 9.8f, 0.4f, g + 0.01f, 0.05f); else Chunks.Add(at, 0.8f * v, s * R(0.4f, 0.9f), c, R(6, 11), g, 0, 1, 0.12f, false, R(1, 2.6f)); break;
-            case "cloth": case "paper": case "card": case "leaf": case "hair": case "feather": case "plume": case "fur": Chunks.Add(at, v * 0.55f + Vector3.Up * 1.2f, s * R(0.6f, 1.5f), c * R(0.8f, 1.15f), R(5, 9), g, 0, 0, 0.05f, false, R(0.8f, 1.8f)); break;
-            case "light": Sparks.Add(at, v, R(0.3f, 0.9f), 0.2f * s, new Color(1, 0.9f, 0.6f), 7 * MathF.Max(Calm, 0.3f), 9.8f, 0.4f, g + 0.01f, 0.03f); break;
-            case "water": Sparks.Add(at, v, R(0.4f, 1), 0.3f * s, new Color(0.6f, 0.75f, 0.85f), 0.9f, 9.8f, 0.2f, g + 0.01f, 0.03f); break;
-            default: Chunks.Add(at, v * 0.85f, s * R(0.5f, 1.5f), c * R(0.8f, 1.1f), R(6, 11), g, 0, 0, R(0.5f, 1)); break;
-        }
-    }
-
     // ---- inside -----------------------------------------------------------------------------------------------------
     static void Skins(Node n, List<GeometryInstance3D> into) { if (n is MeshInstance3D or MultiMeshInstance3D) into.Add((GeometryInstance3D)n); foreach (var c in n.GetChildren()) Skins(c, into); }
     Ailing Take(Node3D node, Making.Thing thing, Func<Transform3D> place, Func<int, Vector3> live)
     {
         if (coats.Count == 0) { int far = 0; float most = -1; for (int i = 0; i < ailing.Count; i++) { float d = GodotObject.IsInstanceValid(ailing[i].Node) ? ailing[i].Place().Origin.DistanceSquaredTo(lens) : 1e30f; if (d > most) { most = d; far = i; } } Drop(far); }
         var b = new Ailing { Node = node, Thing = thing, Place = place ?? (() => node.GlobalTransform), Live = live, Coat = coats.Pop() }; Skins(node, b.Skins); if (thing != null) { b.Low = Of(thing.Low); b.High = Of(thing.High); } else { var box = new Aabb(); bool any = false; foreach (var g in b.Skins) { var q = node.GlobalTransform.AffineInverse() * g.GlobalTransform * g.GetAabb(); box = any ? box.Merge(q) : q; any = true; } b.Low = box.Position; b.High = box.End; }
-        b.Size = MathF.Max(0.05f, (b.High - b.Low).Length()); b.Spots = thing != null ? Surface(thing) : Round(b); foreach (var g in b.Skins) g.MaterialOverlay = b.Coat; var c = b.Coat; c.SetShaderParameter(Names.Of("box_low"), new Vector4(b.Low.X, b.Low.Y, b.Low.Z, 1 / b.Size)); c.SetShaderParameter(Names.Of("box_high"), new Vector4(b.High.X, b.High.Y, b.High.Z, Calm < 1 ? 0 : 1)); c.SetShaderParameter(Names.Of("much"), Vector4.Zero); c.SetShaderParameter(Names.Of("heat"), Vector4.Zero); ailing.Add(b); return b;
+        b.Size = MathF.Max(0.05f, (b.High - b.Low).Length()); b.Finds = new(() => thing != null ? Surface(thing) : Round(b)); foreach (var g in b.Skins) g.MaterialOverlay = b.Coat; var c = b.Coat; c.SetShaderParameter(Names.Of("box_low"), new Vector4(b.Low.X, b.Low.Y, b.Low.Z, 1 / b.Size)); c.SetShaderParameter(Names.Of("box_high"), new Vector4(b.High.X, b.High.Y, b.High.Z, Calm < 1 ? 0 : 1)); c.SetShaderParameter(Names.Of("much"), Vector4.Zero); c.SetShaderParameter(Names.Of("heat"), Vector4.Zero); ailing.Add(b); return b;
     }
-    void Drop(int i) { var b = ailing[i]; ailing.RemoveAt(i); foreach (var g in b.Skins) if (GodotObject.IsInstanceValid(g) && g.MaterialOverlay == b.Coat) g.MaterialOverlay = null; coats.Push(b.Coat); }
+    void Drop(int i) { var b = ailing[i]; ailing.RemoveAt(i); b.Gone = true; Dark_(b); foreach (var g in b.Skins) if (GodotObject.IsInstanceValid(g) && g.MaterialOverlay == b.Coat) g.MaterialOverlay = null; coats.Push(b.Coat); }
     static Vector3 Of(V v) => new(v.X, v.Y, v.Z); static V To(Vector3 v) => new(v.X, v.Y, v.Z);
     /// <summary>Places on the surface, more where there is more of it, the same for the same thing.</summary>
     static Spot[] Surface(Making.Thing t)
@@ -134,23 +107,43 @@ public partial class Fx
     }
     /// <summary>Without a recipe: a grain of places on an egg inside its box; Live gives better ones.</summary>
     static Spot[] Round(Ailing b) { var s = new Spot[80]; var mid = (b.Low + b.High) / 2; var half = (b.High - b.Low) / 2; for (int i = 0; i < s.Length; i++) { float y = 1 - 2 * (i + 0.5f) / s.Length, r = MathF.Sqrt(1 - y * y), a = i * 2.39996f; var o = new Vector3(MathF.Cos(a) * r, y, MathF.Sin(a) * r); s[i] = new Spot { At = mid + o * half * 0.8f, Out = o }; } return s; }
-    void Begin(Ailing b, State state, Vector3 at, bool told)
+    /// <summary>What is worked out beside the picture when a state begins.</summary>
+    sealed class Plan { public Ailing B; public State State; public Vector3 At; public Spread Way; public Vector4[] Come, How; public float[] One; public (float Fire, float Lasts, float Flame, float Smoke)[] Spots; public List<(int, float, float)> Ice; }
+    readonly System.Collections.Concurrent.ConcurrentQueue<Plan> plans = new();
+    /// <summary>1: it glows red, 0: it blackens and smokes, or is only warm.</summary>
+    static float Reds(Stuff s) => s.Name == "water" || s.Burns ? 0 : s.Metal > 0 || s.Conducts ? 1 : s.Hard >= 0.5f && !s.Food && s.Name != "ice" ? 0.75f : 0;
+    void Begin(Ailing b, State state, Vector3 at, bool told) { uint seed = rnd.Randi(); Task.Run(() => plans.Enqueue(Work(b, state, at, told, seed))); }
+    static Plan Work(Ailing b, State state, Vector3 at, bool told, uint seed)
     {
-        var c = b.Coat; int k = (int)state; Spread w = b.Thing == null ? null : b.Way[k] = new Spread(b.Thing, state, To(at), told); float pace = 2.2f / b.Size;   // one part: over it in some seconds, however large
+        var spots = b.Finds.Value; var q = new Plan { B = b, State = state, At = at }; Spread w = b.Thing == null ? null : q.Way = new Spread(b.Thing, state, To(at), told); float pace = 2.2f / b.Size;   // one part: over it in some seconds, however large
         if (state is State.Burning or State.Charged)
         {
-            var come = new Vector4[PartsMost]; var how = new Vector4[PartsMost]; var one = new float[PartsMost]; for (int i = 0; i < PartsMost; i++)
+            q.Come = new Vector4[PartsMost]; q.How = new Vector4[PartsMost]; q.One = new float[PartsMost]; for (int i = 0; i < PartsMost; i++)
             {
-                if (w == null) { come[i] = new Vector4(at.X, at.Y, at.Z, 0); how[i] = new Vector4(3.2f * pace, 26, 0.1f, 0.6f); one[i] = 0.3f * pace; continue; } if (i >= w.At.Length) break; var e = w.Enters[i]; var burn = Making.Burn.Of(b.Thing.Parts[i].Stuff); come[i] = new Vector4(e.X, e.Y, e.Z, w.At[i]); how[i] = new Vector4(MathF.Min(w.Pace[i], 1e3f), w.Lasts[i], burn.Ash, burn.Glow); one[i] = MathF.Min(w.Pace[i], 1e3f);
+                if (w == null) { q.Come[i] = new Vector4(at.X, at.Y, at.Z, 0); q.How[i] = new Vector4(3.2f * pace, 26, 0.1f, 0.6f); q.One[i] = 0.3f * pace; continue; } if (i >= w.At.Length) break; var e = w.Enters[i]; var burn = Making.Burn.Of(b.Thing.Parts[i].Stuff); q.Come[i] = new Vector4(e.X, e.Y, e.Z, w.At[i]); q.How[i] = new Vector4(MathF.Min(w.Pace[i], 1e3f), w.Lasts[i], burn.Ash, burn.Glow); q.One[i] = MathF.Min(w.Pace[i], 1e3f);
             }
-            if (state == State.Burning) { c.SetShaderParameter(Names.Of("fire_in"), come); c.SetShaderParameter(Names.Of("fire_how"), how); } else { c.SetShaderParameter(Names.Of("other_in"), come); c.SetShaderParameter(Names.Of("other_how"), one); }
+            q.Spots = new (float, float, float, float)[spots.Length]; for (int i = 0; i < spots.Length; i++)
+            {
+                var s = spots[i]; if (state == State.Charged) q.Spots[i].Fire = w == null ? 0.3f * pace * s.At.DistanceTo(at) : w.When(s.Part, To(s.At)); else if (w == null) q.Spots[i] = (s.At.DistanceTo(at) * 3.2f * pace, 26, 0.8f, 0.5f); else { var burn = Making.Burn.Of(b.Thing.Parts[s.Part].Stuff); q.Spots[i] = (w.When(s.Part, To(s.At)), w.Lasts[s.Part], burn.Flame, burn.Smoke); }
+            }
         }
-        else if (state == State.Frozen) { c.SetShaderParameter(Names.Of("ice_at"), at); b.Ice.Clear(); int want = Math.Clamp((int)(6 + 5 * MathF.Sqrt(b.Size)), 6, 20); for (int n = 0; n < b.Spots.Length; n++) if (b.Spots[n] is var s && s.Out.Y < 0.35f && b.Ice.Count < want && s.At.Y > b.Low.Y + 0.12f * (b.High.Y - b.Low.Y)) b.Ice.Add((n, 2.6f * s.At.DistanceTo(at) / b.Size + 1 + U(), R(0.035f, 0.12f) * MathF.Pow(b.Size, 0.75f))); }
-        else if (state == State.Hot) c.SetShaderParameter(Names.Of("heat_at"), at);
-        for (int i = 0; i < b.Spots.Length; i++)
+        else if (state == State.Frozen) { var dice = new Dice(seed); q.Ice = new(); int want = Math.Clamp((int)(6 + 5 * MathF.Sqrt(b.Size)), 6, 20); for (int n = 0; n < spots.Length; n++) if (spots[n] is var s && s.Out.Y < 0.35f && q.Ice.Count < want && s.At.Y > b.Low.Y + 0.12f * (b.High.Y - b.Low.Y)) q.Ice.Add((n, 2.6f * s.At.DistanceTo(at) / b.Size + 1 + dice.Next(), dice.Range(0.035f, 0.12f) * MathF.Pow(b.Size, 0.75f))); }
+        else if (state == State.Hot) { q.One = new float[PartsMost]; for (int i = 0; i < PartsMost; i++) q.One[i] = b.Thing == null ? 0.6f : i < b.Thing.Parts.Count ? Reds(b.Thing.Parts[i].Stuff) : 0; }
+        return q;
+    }
+    /// <summary>One at most in every picture: many that begin at once are spread over as many pictures.</summary>
+    Plan half; void HandOver()
+    {
+        for (var q = half; q != null || plans.TryDequeue(out q); q = null)
         {
-            ref var s = ref b.Spots[i]; if (state == State.Burning) { if (w == null) (s.Fire, s.Lasts, s.Flame, s.Smoke) = (s.At.DistanceTo(at) * 3.2f * pace, 26, 0.8f, 0.5f); else { var burn = Making.Burn.Of(b.Thing.Parts[s.Part].Stuff); (s.Fire, s.Lasts, s.Flame, s.Smoke) = (w.When(s.Part, To(s.At)), w.Lasts[s.Part], burn.Flame, burn.Smoke); } }
-            else if (state == State.Charged) s.Current = w == null ? 0.3f * pace * s.At.DistanceTo(at) : w.When(s.Part, To(s.At));
+            var b = q.B; bool second = q == half; half = null; if (b.Gone) continue; if (!second && q.Come != null) { b.Coat.SetShaderParameter(Names.Of(q.State == State.Burning ? "fire_in" : "other_in"), q.Come); half = q; return; }   // the long lists one after the other
+            int k = (int)q.State; b.Waits[k] = false; b.Age[k] = 0; b.Way[k] = q.Way; var c = b.Coat; if (b.Spots.Length == 0) b.Spots = b.Finds.Value; switch (q.State)
+            {
+                case State.Burning: c.SetShaderParameter(Names.Of("fire_how"), q.How); for (int i = 0; i < b.Spots.Length; i++) (b.Spots[i].Fire, b.Spots[i].Lasts, b.Spots[i].Flame, b.Spots[i].Smoke) = q.Spots[i]; break;
+                case State.Charged: c.SetShaderParameter(Names.Of("other_how"), q.One); for (int i = 0; i < b.Spots.Length; i++) b.Spots[i].Current = q.Spots[i].Fire; break;
+                case State.Frozen: c.SetShaderParameter(Names.Of("ice_at"), q.At); b.Ice.Clear(); b.Ice.AddRange(q.Ice); break; case State.Hot: c.SetShaderParameter(Names.Of("heat_at"), q.At); c.SetShaderParameter(Names.Of("red"), q.One); for (int i = 0; i < b.Spots.Length; i++) b.Spots[i].Chars = q.One[Math.Min(PartsMost - 1, b.Spots[i].Part)] < 0.1f; break;
+            }
+            return;
         }
     }
     int afire; MeshInstance3D trial; ShaderMaterial trialCoat;
@@ -159,7 +152,7 @@ public partial class Fx
     {
         stateWarm++; if (stateWarm == 1)
         {
-            Street.Fill(); var t = Recipes.Make("cone", 1); AddChild(trial = new MeshInstance3D { Mesh = Shown.Build(Shown.Work(t, 0)[1], Shown.Skin), Scale = Vector3.One * 0.001f, Position = lens + gaze * 3 }); foreach (var s in Enum.GetValues<State>()) Set(trial, s, 1, null, t); Leap(trial.Position, trial.Position + new Vector3(0.012f, 0, 0), 0); Splinters(t, trial.GlobalTransform, trial.Position, 0);
+            Street.Fill(); var t = Recipes.Make("cone", 1); AddChild(trial = new MeshInstance3D { Mesh = Shown.Build(Shown.Work(t, 0)[1], Shown.Skin), Scale = Vector3.One * 0.001f, Position = lens + gaze * 3 }); foreach (var s in Enum.GetValues<State>()) Set(trial, s, 1, null, t); Leap(trial.Position, trial.Position + new Vector3(0.012f, 0, 0), 0); Splinters(t, trial.GlobalTransform, trial.Position, 0); foreach (bool made in new[] { true, false }) { var n = new MeshInstance3D { Mesh = trial.Mesh, Scale = trial.Scale, Position = trial.Position }; trial.AddChild(n); n.TopLevel = true; n.GlobalTransform = trial.GlobalTransform; if (made) Build(n, t, 0.2f); else Break(n, t, n.GlobalPosition, 0.1f); }
             trialCoat = coats.Pop(); foreach (var v in KaijuView.Live) Coat(v);
         }
         else if (stateWarm == 5) { Clear(trial); trial.QueueFree(); trial = null; foreach (var v in KaijuView.Live) Bare(v); coats.Push(trialCoat); }
@@ -171,14 +164,14 @@ public partial class Fx
 
     void Dwell(float dt)
     {
-        int ice = 0; if (stateWarm < 5) { Rehearse(); if (stateWarm == 1) { iceBuf[0] = iceBuf[5] = iceBuf[10] = 1e-4f; var p = lens + gaze * 3; iceBuf[3] = p.X; iceBuf[7] = p.Y; iceBuf[11] = p.Z; Patch(p, 0.01f, true, 1, 0.1f); Patch(p, 0.01f, false, 1, 0.1f); RenderingServer.MultimeshSetBuffer(icicles.Multimesh.GetRid(), iceBuf); } if (stateWarm == 5) icicles.Multimesh.VisibleInstanceCount = 0; }
+        int ice = 0; HandOver(); if (stateWarm < 5) { Rehearse(); if (stateWarm == 1) { iceBuf[0] = iceBuf[5] = iceBuf[10] = 1e-4f; var p = lens + gaze * 3; iceBuf[3] = p.X; iceBuf[7] = p.Y; iceBuf[11] = p.Z; Patch(p, 0.01f, true, 1, 0.1f); Patch(p, 0.01f, false, 1, 0.1f); RenderingServer.MultimeshSetBuffer(icicles.Multimesh.GetRid(), iceBuf); } if (stateWarm == 5) Sweep(); if (stateWarm == 5) icicles.Multimesh.VisibleInstanceCount = 0; }
         for (int i = 0; i < patches.Length; i++) { ref var q = ref patches[i]; if (!q.D.Visible) continue; q.Age += dt; if (q.Age > q.Life) { q.D.Visible = false; continue; } q.D.AlbedoMix = q.Much * MathF.Min(1, q.Age / 0.6f) * Num.Clamp01((q.Life - q.Age) / 3); q.D.Modulate = new Color(1, 1, 1, q.D.AlbedoMix); }
         int fires = 0; for (int i = ailing.Count - 1; i >= 0; i--)
         {
-            var b = ailing[i]; if (b.Aim[0] > 0) fires++; if (!GodotObject.IsInstanceValid(b.Node) || !b.Node.IsInsideTree()) { Drop(i); continue; } var place = b.Place(); float scale = place.Basis.Scale.X, size = b.Size * scale, much = 0; for (int k = 0; k < States; k++) { b.Much[k] = Num.Damp(b.Much[k], b.Aim[k], b.Aim[k] > b.Much[k] ? 6 : 2.5f, dt); if (b.Much[k] < 0.01f && b.Aim[k] <= 0 && k != (int)State.Burning) b.Much[k] = 0; if (b.Much[k] > 0) b.Age[k] += dt; much += b.Much[k]; }
+            var b = ailing[i]; if (b.Aim[0] > 0) fires++; if (!GodotObject.IsInstanceValid(b.Node) || !b.Node.IsInsideTree()) { Drop(i); continue; } var place = b.Place(); float scale = place.Basis.Scale.X, size = b.Size * scale, much = 0; for (int k = 0; k < States; k++) { if (b.Waits[k]) { much += 1; continue; } b.Much[k] = Num.Damp(b.Much[k], b.Aim[k], b.Aim[k] > b.Much[k] ? 6 : 2.5f, dt); if (b.Much[k] < 0.01f && b.Aim[k] <= 0 && k != (int)State.Burning) b.Much[k] = 0; if (b.Much[k] > 0) b.Age[k] += dt; much += b.Much[k]; }
             bool charred = b.Age[0] > 1 && b.Aim[0] <= 0; if (much < 0.02f && !charred) { Drop(i); continue; } var c = b.Coat; float A(State s) => b.Age[(int)s]; float M(State s) => b.Much[(int)s];
-            c.SetShaderParameter(Names.Of("much"), new Vector4(charred ? 1 : M(State.Burning), M(State.Frozen), M(State.Wet), M(State.Charged))); c.SetShaderParameter(Names.Of("since"), new Vector4(A(State.Burning), A(State.Frozen), A(State.Wet), A(State.Charged))); c.SetShaderParameter(Names.Of("heat"), new Vector4(M(State.Hot), A(State.Hot), 1.8f / b.Size, b.Thing == null ? 0.6f : 0));
-            var to = place.Origin - lens; float far = to.Length(), see = (to.Dot(gaze) < 0.25f * far && far > 2 * size ? 0.25f : Math.Clamp(70 * size / MathF.Max(1, far), 0.15f, 1)) * Thin; if (b.Spots.Length > 0) Give(b, place, scale, size, see, dt);
+            c.SetShaderParameter(Names.Of("much"), new Vector4(charred ? 1 : M(State.Burning), M(State.Frozen), M(State.Wet), M(State.Charged))); c.SetShaderParameter(Names.Of("since"), new Vector4(A(State.Burning), A(State.Frozen), A(State.Wet), A(State.Charged))); c.SetShaderParameter(Names.Of("heat"), new Vector4(M(State.Hot), A(State.Hot), 1.8f / b.Size, 0));
+            var to = place.Origin - lens; float far = to.Length(), see = (to.Dot(gaze) < 0.25f * far && far > 2 * size ? 0.25f : Math.Clamp(70 * size / MathF.Max(1, far), 0.15f, 1)) * Thin; if (b.Spots.Length > 0) { Give(b, place, scale, size, see, dt); Warm(b, i, place, scale, size, dt); }
             if (M(State.Frozen) > 0) foreach (var q in b.Ice) { if (ice >= Icicles) break; float grown = Num.Smooth(0, 4, A(State.Frozen) - q.When) * M(State.Frozen) * q.Long * scale; if (grown < 0.002f) continue; var at = b.Live != null ? b.Live(q.Spot) : place * b.Spots[q.Spot].At; int o = 12 * ice++; float w = 0.24f * grown; iceBuf[o] = w; iceBuf[o + 1] = iceBuf[o + 2] = 0; iceBuf[o + 3] = at.X; iceBuf[o + 4] = 0; iceBuf[o + 5] = grown; iceBuf[o + 6] = 0; iceBuf[o + 7] = at.Y; iceBuf[o + 8] = iceBuf[o + 9] = 0; iceBuf[o + 10] = w; iceBuf[o + 11] = at.Z; }
         }
         if (ice > 0) RenderingServer.MultimeshSetBuffer(icicles.Multimesh.GetRid(), iceBuf); icicles.Multimesh.VisibleInstanceCount = stateWarm < 5 ? Math.Max(1, ice) : ice; afire = fires;
@@ -197,6 +190,7 @@ public partial class Fx
             }
         }
         if (M(State.Smoking) > 0.05f) for (b.Smokes += dt * see * 11 * M(State.Smoking); b.Smokes >= 1; b.Smokes--) { int i = Any(); if (b.Spots[i].Out.Y < -0.2f) i = Any(); Smoke(At(i), new Vector3(0.15f * N(), R(0.5f, 1) * slow, 0.15f * N()), 0.07f * unit, R(0.26f, 0.46f) * unit, R(1.8f, 3.4f) * slow, Grey * R(0.6f, 1.1f), 0.42f * M(State.Smoking), 0.12f * slow, 0, Pic.Wisp, 0, 0.6f); }
+        if (M(State.Hot) > 0.2f) for (b.Smokes += dt * see * 14 * M(State.Hot) * Num.Clamp01(A(State.Hot) / 2); b.Smokes >= 1; b.Smokes--) { int i = Any(); if (b.Spots[i].Out.Y < -0.3f) i = Any(); if (b.Spots[i].Chars) Smoke(At(i), new Vector3(0.12f * N(), R(0.6f, 1) * slow, 0.12f * N()), 0.05f * unit, R(0.2f, 0.36f) * unit, R(1.6f, 3) * slow, Grey * R(0.5f, 1), 0.4f * M(State.Hot), 0.15f * slow, 0, Pic.Wisp, 0, 0.6f); }   // what burns does not glow, it chars
         if (M(State.Hot) > 0.4f) for (b.Mist += dt * see * 1.2f; b.Mist >= 1; b.Mist--) Smoke(At(Any()), new Vector3(0.1f * N(), 0.8f * slow, 0.1f * N()), 0.04f * unit, R(0.14f, 0.24f) * unit, R(1, 1.8f) * slow, Grey * 1.4f, 0.22f, 0.2f * slow, 0, Pic.Wisp, 0, 0.6f);
         if (M(State.Frozen) > 0.1f) for (b.Mist += dt * see * 5 * M(State.Frozen); b.Mist >= 1; b.Mist--) { var p = At(Any()); Smoke(p, new Vector3(0.12f * N(), -0.12f * slow, 0.12f * N()), 0.07f * unit, R(0.18f, 0.32f) * unit, R(1.6f, 3) * slow, White, 0.13f, -0.06f * slow, 0, Pic.Wisp, 0, 0.8f); }
         if (M(State.Wet) > 0.05f) for (b.Drops += dt * see * Math.Clamp(16 + 5 * size, 16, 50) * M(State.Wet); b.Drops >= 1; b.Drops--) { int i = Any(); if (b.Spots[i].Out.Y > 0.3f) continue; var p = At(i); float g = Ground(p.X, p.Z), fall = MathF.Sqrt(MathF.Max(0.02f, 2 * (p.Y - g) / 9.8f)); Sparks.Add(p, Vector3.Down * 0.05f, fall + 0.18f, 0.0045f + 0.003f * MathF.Sqrt(unit), new Color(0.70f, 0.82f, 0.92f), 2 - 1.5f * Night, 9.8f, 0, g + 0.01f, 0.03f); }
