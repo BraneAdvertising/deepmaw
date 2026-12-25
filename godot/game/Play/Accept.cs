@@ -57,6 +57,14 @@ public partial class PlayDriver
             case "eat": aimR = F(a[1]); eats = true; return false;
             case "powers": for (int i = 0; i < 5; i++) P.Powers.SetLevel((Power)i, (int)F(a[1])); break;
             case "kin": mark = w.Monsters.FirstOrDefault(m => m != P && m.Alive && m.Species.ToString() == a[1]); if (mark == null) { Say($"no {a[1]} there"); while (act + 1 < acts.Count && !acts[act + 1].StartsWith("kin") && !acts[act + 1].StartsWith("zoom")) act++; break; } foreach (var o in w.Monsters) if (o != P && o != mark) { o.X = o.PrevX = P.X + 900 * P.R; o.Z = o.PrevZ = P.Z; } break;
+            case "try":   /* KIND LOW HIGH N: walks into N things of that size, one after the other, and counts what becomes of them */
+                {
+                    var f = w.Food; if (heap == null) { heap = new(); told.Clear(); for (int i = 0; i < f.Count && heap.Count < 400; i++) if (f.Alive[i] && !f.Felled[i] && ((FoodKind)f.Kind[i]).ToString() == a[1] && f.Size[i] >= F(a[2]) * P.R && f.Size[i] <= F(a[3]) * P.R && w.Island.HeightAt(f.X[i], f.Z[i]) > 1) heap.Add(i); int all = heap.Count, n = (int)F(a[4]); heap = heap.Where((_, k) => k % Math.Max(1, all / n) == 0).Take(n).ToList(); tryT = -1; keepR = P.R; Say($"{all} of {a[1]} with {a[2]} to {a[3]} R"); }
+                    if (heap.Count == 0) { Say($"TRY R {keepR:F2} {a[1]} {a[2]}-{a[3]} R: {string.Join(", ", told.GroupBy(x => x).Select(x => $"{x.Key} {x.Count()}"))}; height over the hero's: {string.Join(", ", high.GroupBy(x => x.Item1).Select(x => $"{x.Key} {x.Min(y => y.Item2):F2} to {x.Max(y => y.Item2):F2}"))}"); high.Clear(); heap = null; going = false; break; }
+                    int e = heap[0]; if (tryT < 0) { P.R = P.PrevR = keepR; P.Mass = Growth.MassOf(keepR); P.Stomach = 0; float off = 3 * keepR + f.Size[e]; P.X = P.PrevX = f.X[e] - off; P.Z = P.PrevZ = f.Z[e]; P.Y = P.PrevY = w.Island.HeightAt(P.X, P.Z); P.Vx = P.Vz = 0; forward = P.Yaw = P.PrevYaw = MathF.PI / 2; going = true; tryT = 0; return false; }
+                    forward = MathF.Atan2(f.X[e] - P.X, f.Z[e] - P.Z); tryT += 1 / 60f; if (f.Alive[e] && !f.Felled[e] && tryT < 3) return false; high.Add((!f.Alive[e] ? "eaten" : f.Felled[e] ? "falls" : "stands", (f.Top(e) - f.Y[e]) / (Growth.ModelHeight * keepR))); told.Add(!f.Alive[e] ? "eaten" : f.Felled[e] ? "falls" : f.Left[e] is > 0 and < 1 ? "bitten" : "stands"); heap.RemoveAt(0); tryT = -1; return false;
+                }
+            case "hunter": if (w.Match?.Hunters is { } hs && hs.All.Any(h => h.Live && h.Mood is Core.Combat.Chase.Tell or Core.Combat.Chase.Rush)) { Say($"a hunter comes at {w.Time:F1} s"); break; } if (actT < F(a[1])) return false; Say("no hunter came"); break;
             case "zoom": cam.Zoom = F(a[1]); break;
             case "foe":   /* SHARE DIST [health 0..1] [down S: lies for that long] */
                 if (mark != null && w.Match?.Brawl is Brawl bw) { mark.R = mark.PrevR = F(a[1]) * P.R; mark.Mass = Growth.MassOf(mark.R); mark.Form = Growth.Form(mark.R); mark.X = mark.PrevX = P.X + MathF.Sin(forward) * F(a[2]) * P.R; mark.Z = mark.PrevZ = P.Z + MathF.Cos(forward) * F(a[2]) * P.R; mark.Y = mark.PrevY = MathF.Max(w.Island.HeightAt(mark.X, mark.Z), -1.2f * mark.R); mark.Vx = mark.Vz = mark.KnockX = mark.KnockZ = 0; if (bw[mark.Id] is { } fm) { if (a.Length > 3) fm.Health = F(a[3]); if (On(4) == "down") fm.Down = F(a[5]); } } break;
@@ -76,6 +84,7 @@ public partial class PlayDriver
         }
         Next(); return true;
     }
+    List<int> heap; readonly List<string> told = new(); readonly List<(string, float)> high = new(); float tryT, keepR;
     bool filmed, bare, wasBare; int count;
     void Frame(string name) { if (left > 1000 * gap) return; DirAccess.MakeDirRecursiveAbsolute(dir); GetViewport().GetTexture().GetImage().SaveJpg($"{dir}/{name}_{count++:00}.jpg", 0.9f); }
     void End() { LetGo(); System.IO.Directory.CreateDirectory(dir); System.IO.File.WriteAllLines($"{dir}/frames.csv", rows); Finish("the script is over"); }
