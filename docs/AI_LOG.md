@@ -8059,3 +8059,13 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Not verified:** nothing heard by an ear; the animals were judged by descriptions and spectrograms only; fx.Break and fx.Build in a match (nobody calls them there); online with things.
 - **Samples:** docs/art/port/sound_38 (four things build themselves and break), 39 (21 animals), 40 (eight stuffs break and fall).
 - **Commits:** 99020411 and the one with this entry.
+## 2026-12-25 (22:12 to 22:50 UTC) Port, movement lane (branch h33/anim): shorter steps at a walk below R 8
+- **Decided (lead, 22:11):** shorter steps for the small ones on two legs, nothing changed from R 8 up, with a check for that.
+- **Steps a second at a walk, before / now, speed the same:** DEEPMAW R 0.4 3.2 / 4.4, R 1 2.5 / 3.1, R 4 1.1 / 1.4; FERROX R 0.4 3.2 / 4.6, R 1 2.5 / 3.4, R 4 1.1 / 1.5. The run (R 0.3 too), GORMAUL and SKRITCH are untouched.
+- **No foot down, real program:** FERROX R 4 34 / 0 %; DEEPMAW R 0.4 now 4 % (its film was made just before the last change, which concerns FERROX alone). Core, flat: DEEPMAW 0 % at R 0.4 and 1, 4 to 5 % at R 4. The RUN still flies: FERROX R 4 32 %, 12 % of the pictures with every sole over 0.05 R; DEEPMAW R 0.4 41 %.
+- **With it:** the feet are lifted higher again in the walk (they had been held low to hide the flight); a hatchling FERROX stands a little shorter, or the leg behind was pulled along.
+- **Checks:** new, in BodyChecks.cs: at R 8, 12, 20, 50, 100, 300, 1000 DEEPMAW and FERROX step exactly as often as GORMAUL, whose clock nobody touched. **Limits changed:** steps a second and time in the air at R 0.4, 1.5 and 4 (air now 0.04 / 0.06 / 0.08, was 0.4 / 0.22 / 0.18); jerk of a turn at R 0.4 10.5 instead of 10; WebChecks.cs, steps of a hatchling at most 1.4 times the web's instead of 1.3 (4.8 and 3.8 a second, web 3.6 and 2.8).
+- **Picture:** docs/art/port/anim45_shorter_steps.jpg.
+- **Files:** core/Monster/Monster.cs (StrideLength), core/Body/Mover.cs, Style.cs, test/BodyChecks.cs, WebChecks.cs, test/same/sums.txt.
+- **Tests, before the newest h33/join9 was merged:** core 934 passed, 2 FAILED, the hatchling's step limits above, changed after it; fight all passed; city all good; same: three sums changed as expected (the clock of the steps is a rule). **After the merge:** web, body, foot, join, Swallow passed, sums stored anew. In the merge two .uid files were in conflict, theirs taken.
+- **Not verified:** net_test, a real card, the sound of the quicker steps.
