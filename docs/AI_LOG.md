@@ -6737,3 +6737,7 @@ DEEPMAW 1.07 / 1.00 / 1.07 / 0.89 -> 0.00 / 0.01 / 0.00 / 0.00; FERROX 0.65 / 0.
 - **Result:** all 8 checks pass on h33/join9 d9e09a5f; the far town check fails (1 of 12) with the old rule. Newcomers over 24 seeds: 22 get to R 50,000 (19 before). Still slow with a rival near: up to 5.6 times the web (seed 23, R 512). That is the modes lane's.
 - **Tests, before the last merge of h33/join9:** ModesTest 82, CityTest 40, SameTest 25, ScaleTest 28 passed; CoreTests 701 passed, 2 FAIL (DEEPMAW's latch at R 30, fight's clips, not touched here); after the merge only the 8 checks and the builds. StoryTest, FightTests not run.
 - **Not verified:** by eye; a real person; over the net.
+
+### City lane, part 32 (2026-12-25): the strips of wall and tail
+`docs/art/port/city_19_wall.jpg`: DEEPMAW, R 12, walks at a glass tower, 12 pictures over 2.6 s from the side: head and shoulders are at the glass before it gives. `docs/art/port/city_20_tail.jpg`: its sweep beside a house, 12 pictures over 2 s from behind: the tail cuts a slot where it passes. Both on 1bac65fe, Low, software drawing.
+Films: `--reel --acts=sweep` needs `--mode=free` (without a match nobody fights); its hero now has the power (`game/Scale/Reel.cs`). No other code changed, no tests run for this. Not verified: the other species and sizes in pictures, play, a real card.
