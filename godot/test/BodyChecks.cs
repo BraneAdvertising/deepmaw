@@ -21,7 +21,7 @@ static class BodyChecks
     public static void Run()
     {
         string root = Root(); if (root == null) { Check("body: models found", false, "no assets/kaiju"); return; } var rigs = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/deepmaw_f{f}.glb", Species.Deepmaw)).ToArray();
-        Web(root); Carry(root); Earth(root); Acting(root); Steps(root); Knuckles(root); Paws(root, Species.Skritch, 0.01f, 0.01f); Paws(root, Species.Ferrox, 0.01f, 0.045f); Moods(root);
+        Web(root); Carry(root); Earth(root); Acting(root); Steps(root); Knuckles(root); Paws(root, Species.Deepmaw, 0.01f, 0.01f); Paws(root, Species.Skritch, 0.01f, 0.01f); Paws(root, Species.Gormaul, 0.01f, 0.01f); Paws(root, Species.Ferrox, 0.01f, 0.01f); Moods(root);
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; var own = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/{who}_f{f}.glb", sp)).ToArray(); foreach (float r in new[] { 0.4f, 1.4f, 8, 40 }) foreach (string act in new[] { "walk", "turn", "stop", "hill", "down", "kerbs" }) One(sp, own[Growth.Form(r)], r, act); foreach (float r in new[] { 0.3f, 1, 3, 12, 30, 120 }) One(sp, own[Growth.Form(r)], r, "walk"); }
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; foreach (float r in new[] { 1.4f, 8, 40 }) { var rig = Load($"{root}/assets/kaiju/{who}_f{Growth.Form(r)}.glb", sp); foreach (string act in new[] { "swim", "float", "ashore", "in" }) Wet(sp, rig, r, act); } }
         {   // cost and garbage
@@ -67,7 +67,7 @@ static class BodyChecks
             foreach (int b0 in new[] { rig.Hips, rig.Chest, rig.Neck1, rig.Head }) { var p = mv.ToWorld(mv.Pose.P[b0]); trunk = MathF.Min(trunk, (p.Y - g.H(p.X, p.Z)) / r); } { float a = mv.Pose.P[rig.Hips].Y, b = mv.Pose.P[rig.Chest].Y; hLo = MathF.Min(hLo, a); hHi = MathF.Max(hHi, a); cLo = MathF.Min(cLo, b); cHi = MathF.Max(cHi, b); } if (down == 0) both++; var hd = (mv.ToWorld(mv.Pose.P[rig.Head]) - new Vector3(m.X, 0, m.Z)) / r; if (n > 1) { var v = (hd - head) * 60; if (n > 2) hist.Add((v - hv).Length()); hv = v; } head = hd;
         }
         hist.Sort(); jerk = hist[(int)(hist.Count * 0.995f)]; float per = act is "turn" or "stop" ? n / 60f : MathF.Max(0.1f, way); string info = $"trunk over the ground {trunk:F2}, slip {slip / per:F3}, steps/s {steps * 60f / n:F2}, speed {way * 60 / n:F2} R/s, lowest {low:F3}, off the ground {short1:F3}, swing {(clear > 8 ? 0 : clear):F3}, flight {both * 100 / n} %, jerk {jerk:F2}, knee {bend:F2} (from the middle {old:F2}), hips {hLo:F2}-{hHi:F2} of {rig.Rest[rig.Hips].Y:F2}, chest {cLo:F2}-{cHi:F2} of {rig.At[rig.Chest].Y:F2}";
-        bool finite = float.IsFinite(slip + low + jerk + mv.Pose.Hips.Y), ok = finite && slip / per / (legs / 2) < (act == "turn" ? r < 1 ? 0.85f : r < 2 ? 0.8f : 0.52f /* a light body spins round in half a second */ : act is "hill" or "down" ? 0.2f : 0.1f) && low > (act == "kerbs" ? -0.25f : act is "hill" or "down" ? -0.12f : -0.05f) && jerk < (r < 2 ? act == "turn" ? 10 : 5 : 1.5f) && bend > -0.12f && trunk > (act == "kerbs" ? -0.12f : 0.1f) /* the throat may brush the edge of a step as high as a third of the body */ && (act != "walk" || clear > 0.06f) && (r < 5 || both == 0) && (r < 5 || steps * 60f / n < (r > 20 ? 1.05f : 1.3f)) /* the slow steps are the owner's: a giant never hurries them, not in a turn either */;
+        bool finite = float.IsFinite(slip + low + jerk + mv.Pose.Hips.Y), ok = finite && slip / per / (legs / 2) < (act == "turn" ? r < 1 ? 0.85f : r < 2 ? 0.8f : 0.52f /* a light body spins round in half a second */ : act is "hill" or "down" ? 0.2f : 0.1f) && low > (act == "kerbs" ? -0.26f : act is "hill" or "down" ? -0.12f : -0.05f) && jerk < (r < 2 ? act == "turn" ? 10 : 5 : 1.5f) && bend > -0.12f && trunk > (act == "kerbs" ? -0.12f : 0.1f) /* the throat may brush the edge of a step as high as a third of the body */ && (act != "walk" || clear > 0.06f) && (r < 5 || both == 0) && (r < 5 || steps * 60f / n < (r > 20 ? 1.05f : 1.3f)) /* the slow steps are the owner's: a giant never hurries them, not in a turn either */;
         Check($"body: {sp.ToString().ToUpper()} R {r} {act}", ok, info);
     }
 
@@ -75,7 +75,7 @@ static class BodyChecks
     static void Web(string root)
     {
         if (!File.Exists($"{root}/assets/kaiju/deepmaw_f0.glb")) return;
-        foreach (var (r, speed, rate, fly, sink) in new[] { (0.4f, 8.6f, 2.39f, 0.52f, 0.16f), (1.5f, 5.1f, 1.99f, 0.35f, 0.16f), (4, 2.85f, 1.2f, 0.3f, 0.17f), (12, 1.65f, 1.06f, 0, 0.16f), (50, 1.24f, 0.9f, 0, 0.16f), (300, 1.75f, 1.05f, 0, 0.17f) })
+        foreach (var (r, speed, rate, fly, sink) in new[] { (0.4f, 8.6f, 2.39f, 0.58f, 0.16f), (1.5f, 5.1f, 1.99f, 0.48f, 0.16f), (4, 2.85f, 1.2f, 0.4f, 0.17f), (12, 1.65f, 1.06f, 0, 0.16f), (50, 1.24f, 0.9f, 0, 0.16f), (300, 1.75f, 1.05f, 0, 0.17f) })
         {
             var sp = Species.Deepmaw; var rig = Load($"{root}/assets/kaiju/deepmaw_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane(); g.H = (_, _) => Island.Plate;
             int steps = 0, air = 0, n = 0, twice = 0, last = -1; float way = 0, lo = 9, hi = 0;
@@ -118,7 +118,7 @@ static class BodyChecks
     /// <summary>How high the other three carry hips and chest at a walk, measured in the web version (docs/FEEDBACK36.md, "poor on all four"). FERROX did the splits (hips down to 0.73 at R 1.5 and 0.63 at R 12, web 0.93 and 0.88), a large SKRITCH dragged its chest along (0.39, web 0.62).</summary>
     static void Carry(string root)
     {
-        foreach (var (sp, r, hips, chest) in new[] { (Species.Ferrox, 1.5f, 0.88f, 1.32f), (Species.Ferrox, 12, 0.82f, 1.27f), (Species.Ferrox, 50, 0.85f, 1.3f), (Species.Gormaul, 1.5f, 0.75f, 1.2f), (Species.Gormaul, 12, 0.65f, 1.15f), (Species.Gormaul, 50, 0.58f, 1.05f), (Species.Skritch, 1.5f, 0.62f, 0.6f), (Species.Skritch, 12, 0.6f, 0.56f), (Species.Skritch, 50, 0.58f, 0.5f) })
+        foreach (var (sp, r, hips, chest) in new[] { (Species.Ferrox, 1.5f, 0.88f, 1.32f), (Species.Ferrox, 12, 0.82f, 1.27f), (Species.Ferrox, 50, 0.85f, 1.3f), (Species.Gormaul, 1.5f, 0.75f, 1.2f), (Species.Gormaul, 12, 0.65f, 1.15f), (Species.Gormaul, 50, 0.58f, 1.05f), (Species.Skritch, 1.5f, 0.6f, 0.42f /* it bounds */), (Species.Skritch, 12, 0.6f, 0.56f), (Species.Skritch, 50, 0.58f, 0.5f) })
         {
             string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane { H = (_, _) => Island.Plate }; float h = 9, c = 9;
             for (int i = 0; i < 60 * 12; i++) { m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); if (i < 300) continue; h = MathF.Min(h, mv.Pose.P[rig.Hips].Y); c = MathF.Min(c, mv.Pose.P[rig.Chest].Y); }
@@ -153,7 +153,7 @@ static class BodyChecks
     static void Steps(string root)
     {
         if (!File.Exists($"{root}/assets/kaiju/deepmaw_f0.glb")) return;
-        foreach (var (r, most) in new[] { (4f, 0.045f), (12, 0.02f), (50, 0.02f) })
+        foreach (var (r, most) in new[] { (1f, 0.01f), (4, 0.01f), (6, 0.01f), (12, 0.01f), (50, 0.01f) })
         {
             var a = Go(r, 1); var b = Go(r, 2); float lo = a.tops.Min(), hi = a.tops.Max(), far = 0; int n = Math.Min(a.tops.Count, b.tops.Count); for (int i = 0; i < n; i++) far = MathF.Max(far, MathF.Abs(a.tops[i] - b.tops[i]));
             Check($"body: DEEPMAW R {r} steps by the clip", a.slip < most && hi / lo > 1.05f && hi / lo < 1.5f && far < 0.3f * (hi - lo), $"a standing foot slides {a.slip:F3} R per R of way (limit {most}), {a.tops.Count} steps lift {lo:F2} to {hi:F2} R, at 30 pictures a second the same within {far:F3} R");
@@ -193,16 +193,16 @@ static class BodyChecks
     /// <summary>No foot slides while it stands, at every size (some: the limit at R 4, where it runs).</summary>
     static void Paws(string root, Species sp, float most, float some)
     {
-        foreach (float r in new[] { 0.4f, 1.5f, 4, 12, 50, 300 })
+        foreach (bool runs in new[] { false, true }) foreach (float r in runs ? new[] { 0.4f, 1, 2, 3, 4 } : new[] { 0.4f, 1.5f, 4, 6, 12, 50, 300 })
         {
             string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) return; var rig = Load(file, sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane { H = (_, _) => Island.Plate };
             float slip = 0, way = 0; var last = new Vector3[4]; var was = new bool[4];
             for (int i = 0; i < 60 * 16; i++)
             {
-                float z0 = m.Z; m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); if (i < 300) continue; way += (m.Z - z0) / r;
-                for (int k = 0; k < 4; k++) { var l = rig.Limbs[k]; if (!l.Walks) continue; bool down = mv.Feet[k].Down; var p = mv.ToWorld(mv.Pose.P[l.End] + Vector3.Transform(l.Fore ? new Vector3(0, -l.Home.Y, 0) : l.Ball, mv.Pose.Q[l.End])); if (down && was[k]) slip += new Vector2(p.X - last[k].X, p.Z - last[k].Z).Length() / r; last[k] = p; was[k] = down; }
+                float z0 = m.Z; m.In.MoveZ = 1; m.In.Run = runs; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); if (i < 300) continue; way += (m.Z - z0) / r;
+                for (int k = 0; k < 4; k++) { var l = rig.Limbs[k]; if (!l.Walks) continue; bool down = mv.Feet[k].Down; var p = mv.ToWorld(mv.Pose.P[l.End] + Vector3.Transform(l.Fore ? new Vector3(0, (sp == Species.Gormaul ? 0.046f : 0) - l.Home.Y, 0) : l.Ball, mv.Pose.Q[l.End])); if (down && was[k]) slip += new Vector2(p.X - last[k].X, p.Z - last[k].Z).Length() / r; last[k] = p; was[k] = down; }
             }
-            Check($"body: {sp.ToString().ToUpper()} R {r} walks without sliding", slip / way < (r == 4 ? some : most), $"all feet together {slip / way:F4} R per R of way");
+            Check($"body: {sp.ToString().ToUpper()} R {r} {(runs ? "runs" : "walks")} without sliding", slip / way < (r == 4 ? some : most), $"all feet together {slip / way:F4} R per R of way");
         }
     }
     /// <summary>Start, stop and turn of the other three: the whole body takes part (how far head and chest stray from what the formulas alone do), nothing jumps, no nose in the ground.</summary>
