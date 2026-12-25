@@ -7387,3 +7387,9 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Long tests on 42fac1c8** (a frozen copy; rules the same as cd89dd6e): fight 103, story 79, modes 86, scale 27, net_test 782, 0 failed. Perf still running when this was written.
 - **Joined:** speed 3479c0ab, play 148dbb8c, story ca8d437e (notes and tools only).
 - **Not joined: anim 777bc63d.** The sheet anim41_joins.jpg shows plainly better leaps, but godot/test/city fails 2 of 50 with it: houses give way 0.231 R beside GORMAUL (R 40, side) and 0.115 R beside SKRITCH (R 120, side), allowed is 0.05. The drawn body and the shape the rules use drift apart. Sent back to the lane. My merge is kept locally as wip/anim-join, not pushed.
+
+## 2026-12-25 (20:12 UTC) Port, lead: menus and workshop joined
+- **Perf on 42fac1c8**, the last of the long tests: 19 passed, 0 failed.
+- **Joined:** ui 460b9fc7 (island size, city density, how far the way leads as options; larger words in small windows; NetTypes.Version is 22 now), build 120b5673 (workshop: hard checks, studio, blind judge; no judgement yet), modes a3767451 (a comment and a print-out).
+- **Gate:** core 873, city 50, sound 12, loose pass; same 23 of 24: core/Modes/Setup.cs asked System.MathF for a power. Changed to our own; same all passed after it. Core and city were not run again after this one-word change.
+- **Slow growth of the good player:** the modes lane counted alike over 48 seeds: 25 of 303, 33 of 301, 21 of 269 slow doublings. No loss since; the worst single duel lasts 8 minutes at R 512.
