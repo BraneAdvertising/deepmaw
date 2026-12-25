@@ -7,7 +7,7 @@ for f in sys.argv[1:]:
     for q in csv.DictReader(open(f)):
         try: R.append({k: float(q[k]) for k in ('t', 'r', 'eyeDist', 'pitch', 'lookPitch', 'lookYaw', 'hidden')})
         except (TypeError, ValueError, KeyError): pass
-    R = R[90:]; n = len(R); t = j = 0; top = 0.0; last = -99; W = 6
+    R = R[210:]; n = len(R); t = j = 0; top = 0.0; last = -99; W = 6   # the cut from the entrance to the game lies in the first 3.5 s
     for i in range(n - W):
         a, b = R[i], R[i + W]; dt = b['t'] - a['t']
         if dt <= 0: continue
