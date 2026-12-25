@@ -1,6 +1,6 @@
 // Pictures of what the recipes make, without a game and without a graphics card: a small painter with a depth buffer, sun, sky and shadow on the ground.
 //   dotnet run -c Release --project godot/test/make -- film out.png horse,cow walk 6      animals, gait (stand walk hurry rough), pictures of one stride;  turn=30 (degrees round it) seed=1 level=0 size=420x300 far=0 (metres; 0: as large as fits)
-using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Linq; using Making; using Making.Life; using Act = Making.Life.Act;
+using System; using System.Collections.Generic; using System.IO; using System.IO.Compression; using System.Linq; using Making; using Making.Life;
 
 static class Film
 {
