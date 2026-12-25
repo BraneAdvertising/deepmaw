@@ -6766,5 +6766,10 @@ Films: `--reel --acts=sweep` needs `--mode=free` (without a match nobody fights)
 - **Picture only:** the same sum of the rules with and without clips; which blow it is, is counted by the picture alone, two PCs online may show another one for the same hit.
 - **Checks:** `test/BlowChecks.cs` hook and slam (R 2 and 30; all sizes and 8 seeds with `-- blows`). Measured on all of them, before the coarser steps of the check: fists 0.08 R at worst (R 2), bodies into each other 0.29 R at worst for a few steps, heads counted; the check samples more coarsely and reads up to 0.21, limit 0.25.
 - **For looking:** `:2` at the end of a list entry of the fight demo shows the blow with both fists. Picture: docs/art/port/fight_gormaul_fists.jpg.
-- **Results before the merge with the newest join9:** godot/test 707 passed 0 failed; same all passed.
+- **Results on the merge with h33/join9 2c43bb56:** godot/test 707 passed 0 failed (BlowChecks by itself 19 s); same all passed; DEEPMAW.csproj builds; test/fight one FAIL, "company" 43 % (modes lane).
 - **Open:** GORMAUL's bites still have hardly any wind-up (nothing moves for half a second, then it falls forward): formulas, not asked for so far. The stomp and the swing of both arms are as they were. Not verified: net_test, the real game window.
+
+
+### City lane, part 33 (2026-12-25): before and now at a brick house
+Eight pictures each, above b0b8da8a (without point 8), below 97a438a7, same place and camera, Low, software drawing. `docs/art/port/city_21_brick12.jpg` DEEPMAW R 12 walks in: before, the house comes apart with air between it and the head; now it stands until the head is at it, the body goes through and the side it does not touch stays standing. `city_22_brick40.jpg` R 40: before, dust over the block in front of the feet; now no dust there; houses in front hide the feet, so the touch itself is not seen. `city_23_bricktail.jpg` sweep at R 12: before, a little dust; now the tail takes a floor out where it passes.
+Nothing had to be mended for the look. Not verified: play, a real card, the other species in pictures. No code changed, no tests run.
