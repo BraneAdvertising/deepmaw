@@ -9,7 +9,7 @@ namespace Deepmaw;
 /// 10 / 11 / 12 the red, amber and green lamp, 13 a lit poster, 14 bare metal, 15 cloth (by number), 16 blossoms (by number).</summary>
 public partial class FurnitureView : Node3D
 {
-    readonly World w; readonly Furniture f; Herd[] herds, made; int[] which = Array.Empty<int>(); /* which of the made ones thing i is, -1: its shape is drawn by hand here */ float[][] put; public float Fine = 1;
+    readonly World w; readonly Furniture f; Herd[] herds; Medley made; Depot.Goods[] goods; /* the things from recipes: a kind has three variants */ int[] which = Array.Empty<int>(); /* which of the made ones thing i is, -1: its shape is drawn by hand here */ float[][] put; public float Fine = 1;
     public FurnitureView() { }
     public FurnitureView(World world) { w = world; f = w.Furniture; }
     static Vector3 V(float x, float y, float z) => new(x, y, z);
@@ -46,14 +46,14 @@ public partial class FurnitureView : Node3D
         g.Free(); return r;
     }
     static float Half(Thing t) => t switch { Thing.Signal => 3, Thing.Shelter => 2, Thing.Covered => 2.2f, Thing.Net => .8f, _ => 1 };
-    Herd Of(int i) => which[i] >= 0 ? made[which[i]] : herds[(int)f.All[i].What];
+    void Show(int i, float[] a, bool moves) { if (which[i] >= 0) made.Put(i, goods[which[i]], a, 1, moves); else herds[(int)f.All[i].What].Put(i, 1, a, 0, moves); }
     /// <summary>The kinds that come out of recipes (core/Street/Made.cs): their numbers are worked out side by side, then the engine gets the meshes. One surface program for all of them.</summary>
     void Makes(Aabb all)
     {
-        var clock = System.Diagnostics.Stopwatch.StartNew(); var kinds = Enum.GetValues<Thing>(); made = new Herd[kinds.Length * Made.Variants]; which = new int[f.All.Count]; var count = new int[made.Length]; for (int i = 0; i < which.Length; i++) { var q = f.All[i]; which[i] = i < f.Panels && Made.Recipe(q.What) != null ? (int)q.What * Made.Variants + Made.Of(q.X, q.Z, q.What) : -1; if (which[i] >= 0) count[which[i]]++; }
-        var raw = new Shown.Raw[made.Length][]; var longest = new float[made.Length]; System.Threading.Tasks.Parallel.For(0, made.Length, k => { if (count[k] == 0) return; int v = k % Made.Variants; var t = Made.One((Thing)(k / Made.Variants), v); raw[k] = Shown.Work(t, Made.Age(v)); longest[k] = 0.5f * MathF.Max(t.Size.X, MathF.Max(t.Size.Y, t.Size.Z)); }); double worked = clock.Elapsed.TotalMilliseconds;
-        for (int k = 0; k < made.Length; k++) if (raw[k] != null) made[k] = new Herd(this, $"{(Thing)(k / Made.Variants)}{k % Made.Variants}", all, Math.Max(1, f.All.Count), longest[k], Array.ConvertAll(raw[k][..2], q => (Mesh)Shown.Build(q, Shown.Skin)), new[] { 100f, 9 }, new[] { Math.Min(24, count[k]), count[k] }, count[k], dark: Shown.Build(raw[k][2], Shown.Skin)) { ShadowFrom = 55 };
-        GD.Print($"READY things from recipes: {count.Length - Array.FindAll(count, q => q == 0).Length} meshes, numbers {worked:F0} ms, with the engine {clock.Elapsed.TotalMilliseconds:F0} ms");
+        var clock = System.Diagnostics.Stopwatch.StartNew(); var kinds = Enum.GetValues<Thing>(); goods = new Depot.Goods[kinds.Length * Made.Variants]; which = new int[f.All.Count]; var count = new int[goods.Length]; for (int i = 0; i < which.Length; i++) { var q = f.All[i]; which[i] = i < f.Panels && Made.Recipe(q.What) != null ? (int)q.What * Made.Variants + Made.Of(q.X, q.Z, q.What) : -1; if (which[i] >= 0) count[which[i]]++; }
+        var raw = new Making.Packed[goods.Length]; System.Threading.Tasks.Parallel.For(0, goods.Length, k => { if (count[k] == 0) return; int v = k % Made.Variants; raw[k] = Making.Packed.Of(Made.One((Thing)(k / Made.Variants), v), Made.Age(v)); }); double worked = clock.Elapsed.TotalMilliseconds;
+        for (int k = 0; k < goods.Length; k++) if (raw[k] != null) goods[k] = Depot.Add(raw[k], $"{(Thing)(k / Made.Variants)}{k % Made.Variants}"); Depot.Send(); made = new Medley(this, "Made", all, Math.Max(1, f.All.Count));
+        GD.Print($"READY things from recipes: {count.Length - Array.FindAll(count, q => q == 0).Length} different ones, {Depot.Used * 16 / 1024} KB, numbers {worked:F0} ms, with the engine {clock.Elapsed.TotalMilliseconds:F0} ms");
     }
     public override void _Ready()
     {
@@ -65,14 +65,14 @@ public partial class FurnitureView : Node3D
     float[][] runs; static void Panel(float[] a, float x, float y, float z, bool along, float len) { if (along) { a[0] = len; a[10] = 1; } else { a[2] = 1; a[8] = -len; } a[5] = 1; a[3] = x; a[7] = y; a[11] = z; }
     public void Draw(Camera3D cam, float shadow)
     {
-        foreach (var h in herds) h?.Begin(cam, Fine, shadow); foreach (var h in made) h?.Begin(cam, Fine, shadow); /* a fence is one piece until somebody goes through it; then it is drawn panel by panel */ for (int r = 0; r < runs.Length; r++)
+        foreach (var h in herds) h?.Begin(cam, Fine, shadow); made.Begin(cam, Fine, shadow); /* a fence is one piece until somebody goes through it; then it is drawn panel by panel */ for (int r = 0; r < runs.Length; r++)
         {
             var q = f.Runs[r]; var h = herds[(int)(q.High ? Thing.Boards : Thing.Fence)]; if (f.BrokenOf[r] == 0) { h.Put(r, .5f * q.Len, runs[r], 0, false); continue; }
             for (int i = q.First; i < q.First + q.Count; i++) { bool moves = !f.Alive[i] && !still[i]; if (moves) Fallen(i, f.All[i]); h.Put(runs.Length + i - f.Panels, 1, put[i], 0, moves); }
         }
-        for (int i = 0; i < f.Panels; i++) { var q = f.All[i]; if (f.Eaten(i)) { if (put[i][13] < 3) { put[i][13] = 3; if (q.What == Thing.Hydrant) open.Add(i); } continue; } if (!f.Alive[i]) { bool moves = !still[i]; if (moves) { if (put[i][13] < 3 && q.What == Thing.Hydrant) open.Add(i); Fallen(i, q); } Of(i).Put(i, 1, put[i], 0, moves); continue; } bool light = q.What == Thing.Signal; if (light) put[i][13] = Crowd.Light(w.Time, q.CrossX, q.CrossZ, q.AlongX); Of(i).Put(i, 1, put[i], 0, light); }
-        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) { ref readonly var e = ref eater.Prey(j); int i = f.Of(e.Food); if (i < 0) continue; var h = Of(i); CrowdView.Held(h.One, e, 1, .5f * Furniture.Tall(f.All[i].What)); h.One[12] = put[i][12]; h.One[13] = 3; h.One[14] = 0; h.One[15] = put[i][15]; h.Put(i, 1); }   // in the jaws or the hands
-        foreach (var h in herds) h?.End(); foreach (var h in made) h?.End();
+        for (int i = 0; i < f.Panels; i++) { var q = f.All[i]; if (f.Eaten(i)) { if (put[i][13] < 3) { put[i][13] = 3; if (q.What == Thing.Hydrant) open.Add(i); } continue; } if (!f.Alive[i]) { bool moves = !still[i]; if (moves) { if (put[i][13] < 3 && q.What == Thing.Hydrant) open.Add(i); Fallen(i, q); } Show(i, put[i], moves); continue; } bool light = q.What == Thing.Signal; if (light) put[i][13] = Crowd.Light(w.Time, q.CrossX, q.CrossZ, q.AlongX); Show(i, put[i], light); }
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) { ref readonly var e = ref eater.Prey(j); int i = f.Of(e.Food); if (i < 0) continue; var one = made.One; CrowdView.Held(one, e, 1, .5f * Furniture.Tall(f.All[i].What)); one[12] = put[i][12]; one[13] = 3; one[14] = 0; one[15] = put[i][15]; Show(i, one, true); }   // in the jaws or the hands
+        foreach (var h in herds) h?.End(); made.End();
         // where hydrants were torn off the water stands for three quarters of a minute
         water.Begin(cam, Fine, 0); for (int k = open.Count - 1; k >= 0; k--) { int i = open[k]; float left = 1 - (w.Time - f.Fates[i].At) / 45; if (left <= 0) { open.RemoveAt(k); continue; } var q = f.All[i]; var a = water.One; Surfaces.Put(a, 0, 0, 1, q.X, q.Y, q.Z); a[12] = i * .618f % 1; a[13] = MathF.Min(1, 2.5f * left); water.Put(i, 1, a, 0, true); } water.End();
     }
@@ -88,5 +88,5 @@ public partial class FurnitureView : Node3D
         const int n = 84; var at = new Vector3[n * 4]; var uv = new Vector2[n * 4]; var id = new Vector2[n * 4]; var nor = new Vector3[n * 4]; var ix = new int[n * 6]; for (int i = 0; i < n; i++) { for (int k = 0; k < 4; k++) { uv[i * 4 + k] = new(k & 1, k >> 1); id[i * 4 + k] = new(i, 0); nor[i * 4 + k] = Vector3.Up; at[i * 4 + k] = new(uv[i * 4 + k].X - .5f, uv[i * 4 + k].Y * 4, 0); } int b = i * 4, o = i * 6; ix[o] = b; ix[o + 1] = b + 1; ix[o + 2] = b + 2; ix[o + 3] = b + 2; ix[o + 4] = b + 1; ix[o + 5] = b + 3; }
         var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = at; arr[(int)Mesh.ArrayType.Normal] = nor; arr[(int)Mesh.ArrayType.TexUV] = uv; arr[(int)Mesh.ArrayType.TexUV2] = id; arr[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); m.SurfaceSetMaterial(0, Surfaces.Mat("street/fountain")); return m;
     }
-    public override string ToString() => string.Join(", ", (object[])herds) + "; from recipes " + string.Join(", ", Array.FindAll(made, h => h is { Drawn: > 0 }).Select(h => h.ToString()));
+    public override string ToString() => string.Join(", ", (object[])herds) + "; from recipes " + made;
 }

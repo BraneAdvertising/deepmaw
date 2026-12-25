@@ -22,7 +22,7 @@ public partial class MoundView : Node3D
     void Ask(int c)
     {
         const int S = Mounds.Chunk + 3; int ci = c % Mounds.Chunks * Mounds.Chunk, ck = c / Mounds.Chunks * Mounds.Chunk; var h = new float[S * S]; for (int k = 0; k < S; k++) for (int i = 0; i < S; i++) h[k * S + i] = mounds.Node(ci + i - 1, ck + k - 1);   // a copy: the rules go on while the worker draws
-        busy++; Task.Run(() => { ArrayMesh m; try { m = Make(ci, ck, h, S); } catch (Exception e) { GD.PrintErr($"ERROR rubble: {e}"); m = new ArrayMesh(); } done.Enqueue((c, m)); });
+        busy++; Task.Run(Crew.Of(() => { ArrayMesh m; try { m = Make(ci, ck, h, S); } catch (Exception e) { GD.PrintErr($"ERROR rubble: {e}"); m = new ArrayMesh(); } done.Enqueue((c, m)); }));
     }
     static float Hash(int i, int k) { uint q = (uint)(i * 73856093 ^ k * 19349663) * 2654435761u; q ^= q >> 15; q *= 0x85ebca6b; q ^= q >> 13; return (q & 4095) / 4095f; }
     ArrayMesh Make(int ci, int ck, float[] h, int S)

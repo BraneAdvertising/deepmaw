@@ -1,7 +1,7 @@
 #!/bin/bash
 # Models of known quality for the judge (CC0, Poly Haven, made by artists from photographs): kept outside the repository in ~/.dmport/known, never in the game.
 D=~/.dmport/known; mkdir -p "$D"
-for a in fire_hydrant painted_wooden_bench plastic_monobloc_chair_01; do
+for a in fire_hydrant painted_wooden_bench plastic_monobloc_chair_01 ArmChair_01 boombox wooden_bucket_01; do
   [ -s "$D/$a/$a.gltf" ] && continue; mkdir -p "$D/$a"
   curl -sf -m 60 -A "Mozilla/5.0" "https://api.polyhaven.com/files/$a" | python3 -Ic '
 import json,sys
