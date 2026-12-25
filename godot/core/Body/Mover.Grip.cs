@@ -41,6 +41,7 @@ public sealed partial class Mover
     {
         if (other == null || f == null || f.Attack == Attack.None) return; mine = f; bool hold = f.Phase == Phase.Hold, teeth = f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw && !f.Missed && other.Hide != null;
         Aim(hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? other.PlaceOf(f.Site) : other.Nearest(new(m.X, m.Y, m.Z)), v?.Down > 0);
+        if (Plays && Gulps(f)) { if (f.PhaseU < 0.2f && !fresh) Aim(other.TakenAt(MouthAt, out _), true); return; }
         if (Plays && f.Attack == Attack.Blow && !f.Missed && (hold || f.Phase == Phase.Reach && f.T > f.Wind) && !fresh && other.Feel())
         {
             var l = Rig.Limbs[strikeSide > 0 ? 2 : 3]; if (!raking || prey != other) { raking = true; prey = other; handL = handR = -1; int at = Rake(other, l); if (l.Left) handL = at; else handR = at; } gripped = true; return;
@@ -49,7 +50,7 @@ public sealed partial class Mover
         if (prey != other || !latched) { int was = jaws; bool same = prey == other; prey = other; if (hold || !same || was < 0 || ++looks % 4 == 0) jaws = Choose(other, f, hold, same ? was : -1); if (jaws != was || !same) bitWas = other.skinAt[jaws]; if (hold) { latched = true; laid = false; handL = handR = -1; tugT = 0; } }
         gripped = true; var now = other.skinAt[jaws]; bitAt = now + Vector3.Clamp(now - bitWas, new(-0.05f * Scale), new(0.05f * Scale)) * (other.time > time ? 0 : 1); bitWas = now; bitWay = other.skinOut[jaws]; aim = bitAt;
     }
-    bool gripped;
+    bool gripped; float brace, braceWay = 1;
     /// <summary>For measuring.</summary>
     public string TellHand { get { bool l = strikeSide > 0; int i = l ? lastL : lastR; if (i < 0 || lastOn == null) return "no hand"; lastOn.Feel(); var limb = Rig.Limbs[l ? 2 : 3]; var tip = ToWorld(Pose.P[limb.End] + Vector3.Transform(Grasp(limb), Pose.Q[limb.End])); return $"side {strikeSide} on {(l ? holdOnL : holdOnR):F2} tip off {(tip - lastOn.skinAt[i]).Length() / Scale:F2} shoulder {(ToWorld(Pose.P[limb.Upper]) - lastOn.skinAt[i]).Length() / Scale:F2} arm {limb.Length:F2}+{Grasp(limb).Length():F2} grab {grabX:F2},{grabZ:F2} bites {lastOn.Rig.Names[lastOn.hide.Bone[i]]}"; } }
     public string Tell => jaws < 0 || prey?.hide == null ? "none" : $"bites {prey.Rig.Names[prey.hide.Bone[jaws]]} miss {missed.Length() / Scale:F2} (up {missed.Y / Scale:F2}) lips {lips:F2} chest {pressed:F2} dodge {dodge:F2}/{prey.dodge:F2} off {off.Length():F2} trim {trim:F2} grab {grabX:F2},{grabZ:F2} face {Vector3.Dot(Vector3.Normalize(ToWorld(Pose.P[Rig.Neck1]) - bitAt), bitWay):F2}";
@@ -154,7 +155,7 @@ public sealed partial class Mover
     /// <summary>After the pose: what neck and trunk could not reach the body makes good, and it backs out of the other one. Both a little every picture, so that it settles instead of jumping.</summary>
     void Settle(float r, float dt)
     {
-        Holds(dt);
+        Holds(dt); { bool pulls = gripped && latched || biter != null; if (pulls && brace < 0.05f) braceWay = 1; brace = Num.Damp(brace, pulls ? 1 : 0, pulls ? 9 : 3, dt); }
         if (raking) { Raked(r, dt); return; } bool on = gripped && prey != null && jaws >= 0; jawsOn = Num.Damp(jawsOn, on ? 1 : 0, on ? 16 : 7, dt); handsOn = Num.Damp(handsOn, on && latched ? 1 : 0, on ? 11 : 6, dt); tugT += dt;
         if (on)
         {
@@ -196,6 +197,7 @@ public sealed partial class Mover
     /// <summary>Before Update, the one that is bitten.</summary>
     public void Bitten(Mover by, Fighter f, Fighter a)
     {
+        Swallowed(by, a);
         bool on = by != null && f != null && by.latched && by.prey == this && a != null && a.Phase == Phase.Hold && !a.Torn; if (on && biter != by) { biter = by; heldT = 0; handL = handR = -1; laid = false; } else if (!on) { if (biter != null) { biter = null; lean.V -= 1.8f * soft; neckX.V -= 3 * soft; squash.V -= 1.2f * soft; } /* let go: what it pulled against is gone */ }
     }
     /// <summary>The bitten side goes with the tug, hips a little, the spine more; the head keeps out of the biter, and the arms push it away, now harder, now weaker.</summary>

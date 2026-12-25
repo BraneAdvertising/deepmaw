@@ -92,7 +92,23 @@ def rise():
     for i, b in enumerate(TAIL): d = 0.01 * i; once(c, b, 'rx', (0.26 + d, 3.2), (0.38 + d, -3.0), (0.60 + d, 2.4), (0.78 + d, -0.8)); once(c, b, 'ry', (0.30 + d, 2.4), (0.52 + d, -2.6), (0.74 + d, 1.2))
     return c
 
-rig('deepmaw'); N = 65; clips = [('Bite', bite()), ('Latch', latch()), ('Sweep', sweep()), ('Claw', claw()), ('HitFront', hit_front()), ('HitSide', hit_side()), ('HitBack', hit_back()), ('Fall', fall()), ('Rise', rise())]
+def gulp():
+    """Swallowing one whole, over the three seconds the rules take (or the shorter time for a small one). To 0.12 down to it, the jaws close on its head; to 0.38 it hauls it up, the prey hangs and swings; a dip, and at 0.48 it throws its head up with it; then four gulps, each a jerk of the skull forward under it; at 0.93 the jaws snap shut, the head sinks, the throat works."""
+    c = {}; end = 0.999
+    def k(b, ch, *keys): c[b, ch] = [(0.0, 0.0)] + list(keys) + [(1.0, keys[-1][1])]
+    beats = (0.55, 0.65, 0.75, 0.85)
+    def jerk(base, out, back): return [x for t in beats for x in ((t, base + out), (t + 0.045, base + back))]
+    k('hips', 'py', (0.05, 0.02), (0.11, -0.16), (0.17, -0.18), (0.32, -0.02), (0.41, -0.10), (0.48, 0.03), *jerk(-0.01, 0.02, -0.05), (0.94, -0.03), (end, -0.05)); k('hips', 'pz', (0.05, -0.05), (0.11, 0.12), (0.18, 0.05), (0.34, -0.12), (0.41, -0.06), (0.48, -0.10), (0.9, -0.06), (end, 0.0)); k('hips', 'rx', (0.05, -3), (0.11, 9), (0.17, 8), (0.34, -7), (0.41, 0), (0.48, -9), *jerk(-8, 2, -2), (0.95, -3), (end, 0))
+    k('hips', 'ry', (0.18, 0), (0.24, 6), (0.31, -5), (0.38, 0), (end, 0)); k('hips', 'rz', (0.18, 0), (0.25, -4), (0.32, 3), (0.39, 0), (end, 0))
+    for i, b in enumerate(SPINE): k(b, 'rx', (0.05, -2), (0.11, 4), (0.17, 4), (0.35 + 0.01 * i, -4), (0.41, 1), (0.49, -6), *jerk(-5, 2, -1.5), (0.95, -1), (end, 1)); k(b, 'ry', (0.18, 0), (0.25, 5), (0.32, -4), (0.39, 0), (end, 0))
+    k('neck_1', 'rx', (0.05, -14), (0.11, 14), (0.17, 12), (0.33, -14), (0.41, 2), (0.49, -27), *jerk(-24, 9, -5), (0.94, -20), (0.97, -6), (end, 3)); k('neck_2', 'rx', (0.05, -8), (0.11, 8), (0.17, 6), (0.33, -8), (0.41, 2), (0.49, -16), *jerk(-14, 6, -3), (0.94, -12), (0.97, 0), (end, 4)); k('head', 'rx', (0.05, 8), (0.11, 4), (0.17, 4), (0.33, 2), (0.41, 6), (0.49, -24), *jerk(-22, 4, -4), (0.94, -14), (0.97, 2), (end, 5))
+    k('neck_1', 'ry', (0.18, 0), (0.26, 9), (0.33, -7), (0.40, 0), (end, 0)); k('head', 'rz', (0.18, 0), (0.27, -8), (0.34, 7), (0.41, 0), (end, 0))
+    k('jaw', 'rx', (0.03, 12), (0.075, 46), (0.115, 16), (0.38, 15), (0.44, 20), (0.49, 58), *jerk(50, 8, -8), (0.905, 50), (0.935, 2), (0.96, 9), (end, 2))
+    for i, b in enumerate(TAIL): d = 0.008 * i; k(b, 'rx', (0.06 + d, -1.5), (0.13 + d, 2.6), (0.34 + d / 2, -2.2), (0.42 + d / 4, 0.5), (0.50 + d / 4, -2.8), (0.6 + d / 4, -1.6), (0.7 + d / 4, -2.6), (0.9, -1.2), (end, 0)); k(b, 'ry', (0.18, 0), (0.25 + d / 2, -2.4), (0.33 + d / 2, 2.0), (0.42 + d / 4, 0), (end, 0))
+    for s, g in (('L', 1), ('R', -1)): k('upperarm_' + s, 'rx', (0.06, 20), (0.12, -30), (0.36, 14), (0.49, 34), *jerk(26, 6, -8), (end, 0)); k('upperarm_' + s, 'rz', (0.12, 10 * g), (0.49, 26 * g), (0.9, 18 * g), (end, 0)); k('hand_' + s, 'rx', (0.12, -20), (0.5, 18), (0.9, 10), (end, 0))
+    return c
+
+rig('deepmaw'); N = 65; clips = [('Bite', bite()), ('Latch', latch()), ('Sweep', sweep()), ('Claw', claw()), ('HitFront', hit_front()), ('HitSide', hit_side()), ('HitBack', hit_back()), ('Fall', fall()), ('Rise', rise()), ('Gulp', gulp())]
 src = '// written by tools/motion/deepmaw_fight.py: change the key poses there, not here\nnamespace Deepmaw.Core.Body;\n\npublic static class ClipsDeepmawFight\n{\n    /* %d rows, bones as in ClipsDeepmaw; the hips in 1/1000 R, turns in 1/100 of a degree */\n    public const float Wound = %gf, Struck = %gf, Held = %gf;\n' % (N, W, C, H)
 for name, c in clips:
     src += f'    public static readonly short[] {name} =\n    {{\n'

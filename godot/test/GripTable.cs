@@ -8,11 +8,11 @@ static class GripTable
     sealed class Flat : IGround { public float HeightAt(float x, float z, float y) => Island.Plate; }
     /// <summary>In radii of the smaller one. Gap: from the farther of the two rows of teeth to the skin, mean and worst. Body: deepest point of either body in the other without the biter's head; Head: its head and jaw. Slide: how far the mouth wanders over the skin while it holds. Where: what goes deepest.</summary>
     public record struct Grip(float Gap, float WorstGap, float Body, float Head, float Slide, float MeanBody, float MeanHead, int Pictures, string Where, string More = "");
-    public static Grip Of(Species a, Species v, float ratio, float r = 8, float turned = MathF.PI, uint seed = 5, Action<float, Mover, Mover, Fighter, Fighter> each = null, Action<double, bool> timed = null)
+    public static Grip Of(Species a, Species v, float ratio, float r = 8, float turned = MathF.PI, uint seed = 5, Action<float, Mover, Mover, Fighter, Fighter> each = null, Action<double, bool> timed = null, bool lies = false)
     {
         var w = new World(seed); var b = new Brawl(); w.Systems.Add(b); float rv = r * ratio; var A = w.Add(new Monster(a, 0, 0, r) { IsPlayer = true }); var V = w.Add(new Monster(v, 0, 0.86f * Tuning.Reach(r, rv), rv, turned)); b.Enter(A, Skill.Of(Level.Normal), false); b.Enter(V, Skill.Of(Level.Normal), false); Skin sa = Skin.Of(a, r), sv = Skin.Of(v, rv); Mover ma = new(sa.Rig, a, 1), mv = new(sv.Rig, v, 2); var g = new Flat(); float small = MathF.Min(r, rv);
         void Draw() { if (!Old) ma.Bites(mv, A, b[0], b[1]); else if (b[0].Attack != Attack.None) ma.Aim(b[0].Phase == Phase.Hold && b[0].Site != Part.Trunk ? mv.PlaceOf(b[0].Site) : mv.Nearest(new(A.X, A.Y, A.Z)), b[1].Down > 0); ma.Update(A, g, A.X, A.Y, A.Z, A.Yaw, A.R, World.Dt, b[0]); if (!Old) mv.Bitten(ma, b[1], b[0]); mv.Update(V, g, V.X, V.Y, V.Z, V.Yaw, V.R, World.Dt, b[1]); }
-        void Step(bool bite) { A.In = default; V.In = default; A.In.Bite = bite; foreach (var m in w.Monsters) { m.Air = false; m.Depth = 0; } w.Step(); foreach (var m in w.Monsters) m.Y = m.PrevY = Island.Plate; w.Events.Clear(); }
+        void Step(bool bite) { if (lies) { b[1].Down = 5; b[1].FallTime = 0.5f; } A.In = default; V.In = default; A.In.Bite = bite; foreach (var m in w.Monsters) { m.Air = false; m.Depth = 0; } w.Step(); foreach (var m in w.Monsters) m.Y = m.PrevY = Island.Plate; w.Events.Clear(); }
         for (int i = 0; i < 60; i++) { Step(false); Draw(); } bool go = true; float mb = 0, mh = 0, gap = 0, worst = 0, body = 0, head = 0, slide = 0; int n = 0, since = 0; string where = "", more = ""; Vector3? first = null;
         for (int i = 0; i < 60 * 12; i++)
         {
@@ -41,6 +41,7 @@ static class GripTable
     {
         var all = Enum.GetValues<Species>(); float gs = 0, bs = 0, hs = 0, wb = 0, wg = 0, wh = 0; int n = 0; Console.WriteLine("in radii of the smaller one: gap mean / worst | body in body mean / worst | head in body mean / worst | mouth slides");
         foreach (float q in sizes) foreach (var a in all) foreach (var v in all) { var g = Of(a, v, q); Console.WriteLine($"{a,8} on {v,-8} x{q:F1}: {g.Gap:F2} / {g.WorstGap:F2} | {g.MeanBody:F2} / {g.Body:F2} | {g.MeanHead:F2} / {g.Head:F2} | {g.Slide:F2}   ({g.Pictures} pictures) {g.Where} | {g.More}"); gs += g.Gap; bs += g.MeanBody; hs += g.MeanHead; wb = MathF.Max(wb, g.Body); wg = MathF.Max(wg, g.WorstGap); wh = MathF.Max(wh, g.Head); n++; }
+        foreach (var (what, turn, down) in new[] { ("from behind", 0.15f, false), ("from the side", 1.6f, false), ("lying", MathF.PI, true) }) { float g1 = 0, b1 = 0, h1 = 0, w1 = 0; foreach (var a in all) foreach (var v in all) { var g = Of(a, v, 1, 8, turn, lies: down); g1 += g.Gap / 16; b1 += g.MeanBody / 16; h1 += g.MeanHead / 16; w1 = MathF.Max(w1, g.WorstGap); if (g.Gap > 0.2f || g.Pictures < 3) Console.WriteLine($"   {what}: {a} on {v} gap {g.Gap:F2}, {g.Pictures} pictures | {g.More}"); } Console.WriteLine($"{what}, x1: gap {g1:F3}, worst {w1:F2}, body {b1:F3}, head {h1:F3}"); }
         var cost = Cost(); Console.WriteLine($"both bodies {cost.mean:F2} ms a picture while they hold, at most {cost.most:F2}, {cost.alone:F2} else"); Console.WriteLine($"MEAN gap {gs / n:F3}, body {bs / n:F3}, head {hs / n:F3}; WORST gap {wg:F2}, body {wb:F2}, head {wh:F2}");
     }
 }
