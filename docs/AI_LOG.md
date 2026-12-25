@@ -7220,6 +7220,7 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
 
 
+
 ## 2026-12-25 (17:21 to 18:20 UTC) Port, movement lane (branch h33/anim): stopping without dragging a foot, FERROX's walk (part 1 of the joins between acts)
 - **Asked (lead, on 496cb9d5; the owner: "far better movement and animations across all monsters"):** first what was open: GORMAUL's knuckles slide 0.03 to 0.11 R while he brakes; FERROX has no foot down 31 % of the walk at R 4 and slides 0.022 in a run at R 8 to 10.
 - **Published work read first:** Spring-It-On by Daniel Holden (MIT, licence read at the source), its inertialization and dead blending; the search also gave papers on foot placement by the inverted pendulum and lipm-footstep-planner (MIT, licence read, code not read). Taken: ideas only (a foot stands well where the body will come to rest; for part 2: carry the old speed over a change and let it die away). No code and no motion data copied, so nothing new in LICENSES.md.
@@ -7247,6 +7248,7 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Cost: the 48 matches alone take 5.5 minutes on 4 cores (they ran on all 4 before too), the whole modes suite now 9.3 minutes.
 - Tests: modes 86 pass, 0 fail. Nothing else was run on this merge (fight, same, scale, story, core, net_test, pictures: not verified).
 - Open: the GOOD player has 9 of 65 such slow doublings (14 %; 8 of 58 on the merge before). The comment in the check says 5 of 192; no limit guards that number, and the cause was not looked for.
+
 
 
 - **Addition to the entry of the nature lane above (trees and meadows), 18:55 UTC:** the city lane's recipes came in with the last merge, so the plant maker now follows their form (core/Make/README.md): namespace Making, their `V`, nothing of the game in it. `Plant.AddRecipes()` adds "oak" and "birch" to `Recipes`: made of a stem, limbs and clumps held by joints; an oak weighs 516 kg in 25 parts, burns, floats, holds 50 N and breaks under a great blow (new check). The game still draws `Plant.Tree` (leaf cards for its shader), not `Thing.Draw`; bush, fir and palm are no recipes yet; the fall in the game does not use `Thing.Break`. Checks: MakePlant 4 passed, godot/test/make all passed; the test scene before and after the change: 1 of 720,000 points differs. Core as a whole, city and `programs.sh` were not run again after the last merge.
@@ -7347,3 +7349,41 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - One of the 48 was swallowed now (seed 42, R 512), none before. The good player is a program; how a person feels it is not verified.
 - Files: test/modes/Pace.cs: `rivals` prints the line "whole climb"; the comment beside the check put right. Halving further between commits was not done, there is nothing to look for.
 - Tests: the modes suite builds; no suite was run on this merge of join9.
+
+### Modes lane: the check "a newcomer, runs with a rival" counts 48 matches (lead's decision A). NO rule of the game changed
+- Goal: a check that does not pass or fail by chance. `godot/test/modes/Pace.cs`: the newcomer plays 48 seeds instead of 12, on all cores; the share of slow doublings and the longest hold are taken from all 48. The other checks beside it still use the first 12 seeds, as before.
+- Limit: 0.06 -> 0.08 of the contested doublings, so 29 of about 368. From the binomial: at a true rate of 6.3 % it passes 91 of 100 times, a rise by half (9.5 %) fails 83 of 100, a doubling 99.7. With 48 seeds both cannot be made sure at once. The binomial takes the doublings as independent; those of one match are not quite.
+- Measured on h33/join9 caa5791c merged: 25 of 368 (6.8 %), longest hold below R 50 37 s. The old limit would have FAILED it (22 allowed). Earlier states: 22 to 26 slow in 48 climbs.
+- Cost: the 48 matches alone take 5.5 minutes on 4 cores (they ran on all 4 before too), the whole modes suite now 9.3 minutes.
+- Tests: modes 86 pass, 0 fail. Nothing else was run on this merge (fight, same, scale, story, core, net_test, pictures: not verified).
+- Open: the GOOD player has 9 of 65 such slow doublings (14 %; 8 of 58 on the merge before). The comment in the check says 5 of 192; no limit guards that number, and the cause was not looked for.
+**Asked by the lead for version 10 (cut 18:10, read 18:50, so too late), on 51740dc8:** city 50 passed, loose PASS. `programs.sh --r=20 --seconds=60`: stopped by its own limit of 25 minutes before its RESULT line; up to 30 s of the match (R 20 to 37, 122 houses down) nothing of mesh, surface or draw was built in play, only specializations, which no picture waits for by the engine's design; one program more than the tour was built at the end of loading. The other sizes and levels: not run.
+
+## 2026-12-25 (19:45 UTC) Port, lead: checks after version 10, a maker for Survival
+- Version 10 after it was sent: self-test of the package PASS; perf 17 of 18: "free R 0.4: no step stalls the picture", 12.9 ms (asked 12), while a merge ran beside it. The same check alone on cd89dd6e, twice: 10.2 and 10.4 ms, PASS. The long steps are the crowd's and the small animals' first ones (0.0 to 0.3 s).
+- port/next = cd89dd6e: core 871, city 50, sound 12, same 24, loose pass. Long tests not yet run on it.
+- The owner asked how hard typed things in Survival would be: plan in docs/TOOLKIT.md, nothing built.
+
+## 2026-12-25 (19:55 UTC) Port, lead: docs/THINGS.md, the plan for things by name
+- **Goal (owner):** an innovative way to make detailed 3D things in play at once, with hardly any AI while playing; partly for DEEPMAW, later for an engine of our own.
+- **Read:** gamedeveloper.com and kotaku.com (Liz England on the library of Scribblenauts, read); Articraft, arXiv 2605.15187 (first third read, the rest as a summary: a program per thing written by a model, 10,018 of 10,909 kept, about $1.1 each, checks of parts and joints); 3DCodeBench, arXiv 2606.01057 (likewise: errors handed back 0.702 > 0.974, self-critique by pictures only +0.003 to +0.009). Searched without a find: a game with makers at run time and adjectives by role. That proves nothing.
+- **Decided:** makers written beforehand, run in the game; parts with roles; adjectives as tools; detail from construction; a table of exceptions from the first day; a workshop with hard checks and a blind judge. Shared out to words (story), matter and shape (city), living things (sea), workshop (build), play (modes).
+- Nothing built yet beyond core/Make (33 street things, 0.7 ms mean for three meshes).
+- Read after that: RFW-A, arXiv 2610.40333 (first third in full, the rest as a summary; licence of code and data not stated, nothing taken) and InfiniDream, 2610.26853. The workshop half of our plan is published work; what is left as ours is written in docs/THINGS.md.
+## 2026-12-25 (14:35 to 19:40 UTC) Port, story lane (branch h33/story): strength of the chapters after street food and fast swimming; the old story is closed
+- **Asked (lead):** measure every chapter for a newcomer at Easy, Normal and Hard, beside version 9; correct with single numbers; free the police check from luck. At 19:24 stopped on the owner's decision: the story will be rebuilt later, only faults that crash or block are mended now.
+- **Tool, kept for the new story:** `StoryTest measure <chapter> <level> <tries> [skill] [factor]` (godot/test/story/Program.cs): share won with its scatter, lengths, falls, how often trouble is answered by the sea; `factor` makes every enemy of the chapter stronger without building again.
+- **Numbers changed** (won by a newcomer, before / now, scatter 2 to 5 points):
+  - 1 Hard: harm 2 > 2.5, 89 / 83 %. 5 Hard: harm 1.3 > 1.8, army 2.1 > 2.9, 85 / 70 %. 6 Hard: harm 1.3 > 2.2, 99 / 76 %. 7 Hard: harm 1.3 > 2.85, 98 / 75 %. All four over 225 lives on the final code.
+  - 9: how far a rival may outgrow the hero, Normal 1.18 > 1.12, 87 / 96 %; Hard 1.3 > 1.2, 54 / 79 % (144 lives). 11 Hard: the same limit 1.2 > 1.3, 92 / 79 % (96 lives). 13 Hard: 1.08 > 1.3, 100 / 94 % (96 lives; more does not make it harder). These three were measured through switches with the same values, not again on the final code.
+- **Left as they were:** 2: 99 / 74 % (Normal / Hard), 3: 95 / 80 (600 lives), 4: 92 / 80, 8: 97 / 69, 10: 96 / 74, 12: 100 / 80. Normal lies above 95 % in 1, 2, 5, 6, 7, 8, 11, 12, 13; not made harder, because the owner found the game too hard while small. Easy: 99 to 100 % in chapters 1 to 8.
+- **The sea as a way out** (the test player has no rule to flee there, so this says nothing about a person): in chapters 1, 2 and 7 hardly ever (1 to 4 times in some 900 troubles; 7 is all sea); 8: about one trouble on land in five, half of them safe after it; 9: about one in ten, half of them safe.
+- **Police check:** 172 lives instead of 168, but 80 Normal and 80 Hard; Hard must lie under Normal instead of 3 points under it. Reckoned from the measured shares it fails by luck once in some 500 runs (before: once in 16).
+- **Tests on f2f3124c:** story 79 passed, 0 failed (553 s, police 100 / 89 / 82 %); net_test story fort, deep, titans, world, horizon seed 3: 81 passed, 0 failed.
+- **Not measured:** version 9 beside it (only chapter 1 Normal and 11 Hard with 24 lives: the same), Easy in 9 to 13, chapters 2, 3, 4 and 8 after the last joins, any real player.
+- **Commits:** e281c642, 4e3a9f3b, 427ba6ed, f2f3124c.
+
+## 2026-12-25 (20:06 UTC) Port, lead: long tests, the joins between acts sent back
+- **Long tests on 42fac1c8** (a frozen copy; rules the same as cd89dd6e): fight 103, story 79, modes 86, scale 27, net_test 782, 0 failed. Perf still running when this was written.
+- **Joined:** speed 3479c0ab, play 148dbb8c, story ca8d437e (notes and tools only).
+- **Not joined: anim 777bc63d.** The sheet anim41_joins.jpg shows plainly better leaps, but godot/test/city fails 2 of 50 with it: houses give way 0.231 R beside GORMAUL (R 40, side) and 0.115 R beside SKRITCH (R 120, side), allowed is 0.05. The drawn body and the shape the rules use drift apart. Sent back to the lane. My merge is kept locally as wip/anim-join, not pushed.

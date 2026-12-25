@@ -11,7 +11,7 @@ public enum Press { Start, Tower, Subway, Insurers, Army, Property, Zoo, Order, 
 public sealed class Titans : ISystem
 {
     /// <summary>Past this many times the hero's size a rival hardly grows any more, by difficulty.</summary>
-    static float CapOf(Level l) => l switch { Level.Easy => 1.05f, Level.Normal => 1.18f, _ => 1.3f };
+    static float CapOf(Level l) => l switch { Level.Easy => 1.05f, Level.Normal => 1.12f, _ => 1.2f };
     /// <summary>A house of the new city feeds this many times what it did: with the old ones the whole island ended at 175 m; here three eat until one has 276, and at 200 m most of the island is only crushed.</summary>
     public const float Rich = 27 /* 22 ended at 266 m once houses that are bitten counted fully (modes lane) */, Leash = 1100;
     readonly World w; readonly Monster hero; readonly ShoreLife life; readonly float cap, pace; public readonly Match Match; public event Action<Press> Said; float t, next = 16; int page; bool bigger, tower, subway; static readonly Press[] Pages = { Press.Insurers, Press.Army, Press.Property, Press.Zoo, Press.Order, Press.Large };
