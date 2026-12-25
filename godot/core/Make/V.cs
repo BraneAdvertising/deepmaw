@@ -16,6 +16,7 @@ public readonly record struct V(float X, float Y, float Z)
     public static V Mix(V a, V b, float t) => a + (b - a) * t;
     public static V Least(V a, V b) => new(MathF.Min(a.X, b.X), MathF.Min(a.Y, b.Y), MathF.Min(a.Z, b.Z));
     public static V Most(V a, V b) => new(MathF.Max(a.X, b.X), MathF.Max(a.Y, b.Y), MathF.Max(a.Z, b.Z));
+    /* a record prints its properties, and Unit is a V again: without this it never ends */ public override string ToString() => $"({X:G4}, {Y:G4}, {Z:G4})";
     public float Length => MathF.Sqrt(X * X + Y * Y + Z * Z);
     public V Unit { get { float l = Length; return l < 1e-9f ? Up : new(X / l, Y / l, Z / l); } }
 }

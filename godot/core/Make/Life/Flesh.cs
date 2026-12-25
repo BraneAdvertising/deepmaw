@@ -49,7 +49,7 @@ public sealed class Flesh
         public override (V, V) Bounds => (half, middle);
         public override void Draw(Mesh m, int level)
         {
-            int n = level == 0 ? f.sides : level == 1 ? Math.Max(6, f.sides / 2) : Math.Max(4, f.sides / 4), sub = level == 0 ? f.fine : 1, rows = (to - from) * sub, skip = level == 2 && rows > 2 ? 2 : 1; int[] last = null; var ring = new V[n + 1];
+            bool thin = f.sides <= 6; /* a lock, a feather */ int n = level == 0 ? f.sides : thin ? Math.Min(4, f.sides) : level == 1 ? Math.Max(6, f.sides / 2) : Math.Max(4, f.sides / 4), sub = level == 0 ? f.fine : 1, rows = (to - from) * sub, skip = level == 2 && thin ? rows > 5 ? 4 : 2 : (level == 2 || thin) && level > 0 && rows > 2 ? 2 : 1; int[] last = null; var ring = new V[n + 1];
             for (int k = 0; k <= rows; k = k == rows ? rows + 1 : Math.Min(rows, k + skip))
             {
                 float s = from + k / (float)sub, e = 0.02f; Ring here = f.Of(s), next = f.Of(MathF.Min(f.Rings.Length - 1, s + e)), prev = f.Of(MathF.Max(0, s - e)); V sh = f.Side(here), sn = f.Side(next), sp = f.Side(prev); var now = new int[n + 1]; for (int i = 0; i <= n; i++) { float a = (i == n ? 0 : i) * MathF.Tau / n; V p = On(here, sh, a), q = V.Cross(On(here, sh, a + e) - On(here, sh, a - e), On(next, sn, a) - On(prev, sp, a)); q = (f.turned ? -q : q).Unit; f.Lump(ref p, ref q); now[i] = Put(p, q, s, a); ring[i] = p; }
@@ -57,7 +57,7 @@ public sealed class Flesh
                 if (k == 0 || k == rows) { V way = f.Way(s); if (k == 0) way = -way; V mid = V.Zero; for (int i = 0; i < n; i++) mid += ring[i]; mid *= 1f / n; int c = Put(mid, way, s, 0), first = 0; for (int i = 0; i <= n; i++) { int id = Put(ring[i], way, s, i * MathF.Tau / n); if (i == 0) first = id; } for (int i = 0; i < n; i++) if (k == 0 != f.turned) m.Three(c, first + i, first + i + 1); else m.Three(c, first + i + 1, first + i); }
                 last = now;
             }
-            int Put(V p, V q, float s, float a) { int id = m.Point(p, q); if (f.Coat is Coat c) { float t = f.Along(s); m.Colour[id] = c.At(p, q, f.End0 + (f.End1 - f.End0) * t / MathF.Max(1e-6f, f.Length), t, a > MathF.PI ? a - MathF.Tau : a); } return id; }
+            int Put(V p, V q, float s, float a) { int id = m.Point(p, q); if (f.Coat is Coat c) { float t = f.Along(s); var (one, two, mark) = c.Look(p, q, f.End0 + (f.End1 - f.End0) * t / MathF.Max(1e-6f, f.Length), t, a > MathF.PI ? a - MathF.Tau : a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Making.Life.Coat.Packed(two, mark); } return id; }
         }
     }
 }

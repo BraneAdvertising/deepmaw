@@ -50,7 +50,7 @@ public partial class StatesDemo : Node3D
         foreach (var (n, t, live) in things)
         {
             fx.Clear(n); n.Visible = true; var foot = n.GlobalPosition; if (what == "ground") { fx.Patch(foot, t == null ? 1.1f : 0.6f * MathF.Max(t.Size.X, t.Size.Z), things.IndexOf((n, t, live)) % 2 == 0); continue; }
-            if (what == "breaking") { if (t == null) continue; fx.Break(n, t, n.GlobalTransform * new Vector3(0.3f * t.High.X, t.Low.Y + 0.6f * t.Size.Y, 0.8f * t.High.Z), 1); continue; } if (what == "making") { if (t != null) fx.Build((MeshInstance3D)n, t); continue; } if (!Enum.TryParse<State>(what, true, out var st)) continue;
+            if (what == "breaking") { if (t == null) continue; fx.Break(n, t, n.GlobalTransform * new Vector3(0.3f * t.High.X, t.Low.Y + 0.6f * t.Size.Y, 0.8f * t.High.Z), 1); continue; } if (what == "making") { if (t != null) fx.Build((MeshInstance3D)n, t); continue; } if (!Enum.TryParse<State>(what == "burnbreak" ? "burning" : what, true, out var st)) continue;
             Vector3? at = t == null ? foot + new Vector3(0.3f, 0.6f, 0.4f) : n.GlobalTransform * new Vector3(t.High.X, st is State.Burning or State.Hot ? 0.35f * t.High.Y : 0.5f * t.High.Y, t.High.Z); if (st is State.Frozen or State.Charged) at = null; fx.Set(n, st, 1, at, t, null, live);
         }
     }
@@ -58,7 +58,7 @@ public partial class StatesDemo : Node3D
     {
         if (busy) return; if (frames++ < 16) { fx.Draw(eye, frames < 8 ? 0.001f : 0.5f); return; } if (now >= list.Length) return; if (!begun) { begun = true; t = 0; Begin(list[now]); fx.Watch(); }
         if (shot == null) { hero?.Draw(1, (float)delta); fx.Draw(eye, (float)delta); if ((t += (float)delta) > 12) { begun = false; now = (now + 1) % list.Length; } return; }
-        if (Main.Arg("live") != null && t < times[taken]) { hero?.Draw(1, Dt); fx.Draw(eye, Dt); t += Dt; return; } while (t < times[taken]) { System.Threading.Thread.Sleep(t < 0.1f ? 20 : 0); hero?.Draw(1, Dt); fx.Draw(eye, Dt); t += Dt; } busy = true; Take();
+        if (Main.Arg("live") != null && t < times[taken]) { hero?.Draw(1, Dt); fx.Draw(eye, Dt); t += Dt; return; } while (t < times[taken]) { if (list[now] == "burnbreak" && t < 5 && t + Dt >= 5) foreach (var (n, q, _) in things) if (q != null) fx.Break(n, q, n.GlobalTransform * new Vector3(0.3f * q.High.X, q.Low.Y + 0.6f * q.Size.Y, 0.8f * q.High.Z), 0.8f); if (t is > 5 and < 5.2f) System.Threading.Thread.Sleep(15); System.Threading.Thread.Sleep(t < 0.1f ? 20 : 0); hero?.Draw(1, Dt); fx.Draw(eye, Dt); t += Dt; } busy = true; Take();
     }
     async void Take()
     {

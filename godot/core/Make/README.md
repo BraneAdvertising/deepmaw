@@ -28,6 +28,8 @@ var boat = f.Make(seed: 7);
 - `Wide/`: makers by family (seats, cases, turned vessels, cars, hulls, houses, beasts, birds, fish ...) and the recipes that use them. A new name for a thing is a word in Names.txt ("puppy > small dog"); a new thing of a known family is mostly one line of numbers.
 - `Wide/Wish.cs`: adjectives work on the finished parts of any recipe; a recipe need not know of them. Tyres, lamps and windows keep their stuff.
 - `Wide/Forms.cs`: more shapes: Blob (soft bodies), Loft (rings), Slab (outlines), Many (one small shape many times), Stretched.
+- `Wide/Adjectives.txt`: the adjectives that are kept, few and strong, the words that lead to them (~ : something else, the player is told), and those that cannot be done yet. One stays only if it changes what a thing does or is seen at the size of a thumb.
+- `Wide/Change.cs`: what adds something (flying, wheeled, legged, hatted, spiky, a face, burning, frozen, wet, electric, sticky, slippery) or changes the form (melted, inflated, broken, old, striped, spotted), and relations ("a cat on a piano", "a bathtub full of frogs", "a robot with a balloon"). They measure the finished thing (rays against its mesh) and know no recipe. A game reads `Slip, Stick, Current, Spring, Sharp, Alight, Flies, Mood` of the Thing.
 - For a game: `Words.Read(text, out recipe, out understood)`, `Words.Near(typed, 8)` (offers while typing), `Words.Understand(text).Make(seed)`. A Thing tells `Weight, Burns, Floats, Food, Conducts`, and 0 to 1 `Hard, Slip, Stick, Bright, Loud, Spring, Current`, `Alight` (burns from the start), `Price`. All of it follows from parts and stuffs, never from the name: a chair made of ice is slippery.
 - `Act.cs`: what a thing does because of its stuff: how hard it lands, what comes off or goes to shards, lift in water, fire. No engine.
 - To see: `demo/make_room.tscn` (type a word; left click a blow, right click a flame), `demo/make_sheet.tscn --words="cow,red car" --shot=x.png` (a sheet without names).
@@ -65,3 +67,17 @@ Beast.Bend(mesh, bind, mover.Now, points, normals);    // or the same two-bone s
 - **Footing** (Mover): a foot stays where it came down; hips stoop, in front and behind apart, until each foot that stands is in reach; soles follow the slope. A snake follows the way its head took.
 - **Roles** (`Beast.Roles`, one for each part): Carries, StandsOn, Steps, Sees, Bites, CutsAir, CutsWater, Hears, Grips, Swings, Covers, Head, Neck, Stabs.
 - **Pictures without the game**: `dotnet run -c Release --project godot/test/make -- film out.png horse,cow walk 6` (stand, walk, hurry, rough; `turn=` degrees, `far=` metres, `seed=`, `level=`).
+
+## Matter and shape (city lane)
+
+- **Jobs** (`Jobs.cs`): what a part is for. `Job`, flags: Carries, Stands, Seat, Closes, Held, Rolls, Flies, Sees, Covers, Holds, Lights, Cuts, Shows, Adorns. Found from joint, place, stuff and the words of the part's name when the thing is finished; `Bench.Does(part, Job.X)` where the guess is wrong.
+- **Sockets**: `thing.Socket(Side.Top | Front | Back | Left | Right | Under | Inside | Grip)`: place, direction outward, up, room in metres, the part that carries it. `Is` false: there is no such place. Front is +Z.
+- **Seams** (`Built.cs`): where two parts meet and what one sees there (weld, screws, dowels, stitches, mortar, seal, or only the dark of the corner), from the two stuffs.
+- **Carved** (`Carved.cs`): bodies put together, melted into one another, cut out of each other; sharp edges stay sharp. `Blob` (Wide/Forms.cs) for what has no edges at all.
+- **Lighter**: takes triangles away where nobody misses them. `Thing.Draw` does it by itself above 6000 / 1600 / 800 triangles.
+- **Pack** (`Pack.cs`): a whole thing as one row of numbers. In the engine: `Depot` holds the rows, `Medley` draws any number of different things in one call (one more for glass, one for each ring of the shadow map), `Order` makes a thing on a worker while it builds itself in the picture, `Medley.Warm` once while loading. One program: `shaders/make/all.gdshaderinc`.
+
+```csharp
+var o = new Order(() => Recipes.Make("kiosk", 7), 0.2f);          // when the word is known
+if (o.Poll(now)) medley.Put(0, o.Goods, a, 1, true, o.Since(now)); // every picture, between Begin and End
+```

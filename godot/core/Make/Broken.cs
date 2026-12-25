@@ -61,8 +61,8 @@ public sealed class Broken
         Total = Pieces.Count; if (Pieces.Count > limit) { Pieces.Sort((a, b) => b.Weight.CompareTo(a.Weight)); Pieces.RemoveRange(limit, Pieces.Count - limit); }
     }
 
-    /// <summary>All pieces in one mesh, in which the number of the part is that of the piece: so one drawing can move them all.</summary>
-    public Mesh Whole() { var o = new Mesh(); for (int k = 0; k < Pieces.Count; k++) { int from = o.At.Count; Join(o, Pieces[k].Mesh); for (int i = from; i < o.At.Count; i++) { o.Part[i] = (byte)Math.Min(255, k); o.Of[i] = k; } } return o; }
+    /// <summary>All pieces in one mesh, in which Part is the number of the piece, so that one drawing can move them all; Of is still that of the part.</summary>
+    public Mesh Whole() { var o = new Mesh(); for (int k = 0; k < Pieces.Count; k++) { int from = o.At.Count; Join(o, Pieces[k].Mesh); for (int i = from; i < o.At.Count; i++) o.Part[i] = (byte)Math.Min(255, k); } return o; }
 
     static V Near(Part p, V to) { V o = p.Pose.Own(to) - p.Middle; return p.Pose.Place(p.Middle + new V(Math.Clamp(o.X, -p.Half.X, p.Half.X), Math.Clamp(o.Y, -p.Half.Y, p.Half.Y), Math.Clamp(o.Z, -p.Half.Z, p.Half.Z))); }
     static Piece Finish(Mesh m, float w, Stuff s, int[] parts, bool shard) { V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; foreach (V v in m.At) { lo = V.Least(lo, v); hi = V.Most(hi, v); } if (m.At.Count == 0) lo = hi = V.Zero; return new Piece { Mesh = m, Weight = MathF.Max(0.001f, w), Stuff = s, Parts = parts, Shard = shard, Middle = (lo + hi) * 0.5f, Half = (hi - lo) * 0.5f }; }

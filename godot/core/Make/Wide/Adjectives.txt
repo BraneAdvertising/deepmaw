@@ -1,0 +1,57 @@
+# Adjectives: few and strong (docs/THINGS.md). The kept word, then words that mean nearly the same and lead to it. ~ before a word: it is something else, and the player is told what was taken instead.
+# One stays only if it changes what a thing does, or is seen at the size of a thumb. What each one does stands in Words.cs, Wish.cs and Change.cs.
+# size
+tiny: microscopic, miniature, mini, teeny, wee, toy, minuscule, itsy-bitsy, minute
+small: little, smallish, baby, compact
+big: large, great, sizable, oversized
+huge: enormous, massive, vast, immense, mega
+giant: gigantic, colossal, titanic, monumental, monstrous, humongous
+# shape
+long: stretched, lengthy, elongated, extended
+tall: high, towering, lofty
+wide: broad
+flat: squashed, flattened, low, pressed
+fat: thick, chubby, plump, stout, bulky, obese, pudgy, chunky
+thin: skinny, slim, slender, narrow, lanky, lean
+# stuff
+wooden: wood, oaken, oak, pine, ~wicker, ~bamboo
+stone: rocky, ~concrete, ~brick, granite, ~sand
+metal: metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
+golden: gold, gilded
+glass: glassy
+ice: icy, ~snow, ~snowy
+rubber: ~plastic, rubbery, latex
+paper: ~cardboard, papery, origami
+woollen: wool, woolen, woolly, knitted, ~cloth, ~fabric, ~leather, ~furry, ~fluffy, ~fur, felt, ~velvet, ~silk
+marble: marbled
+clay: ~ceramic, ~china, ~porcelain, earthen, terracotta
+crystal: diamond, jewelled, jeweled, ~gemstone
+chocolate: 
+cheese: cheesy
+# states
+burning: flaming, fiery, blazing, ablaze, lit
+frozen: frosty, frosted, freezing, iced
+wet: soaked, soaking, dripping, damp, soggy, drenched, moist
+electric: electrified, charged, sparking, electrical, live
+sticky: gooey, gluey, slimy, gummy, tacky
+slippery: soapy, oily, greasy, slick, slippy, buttered
+glowing: shining, luminous, neon, bright, radiant, magic, magical, illuminated
+broken: smashed, shattered, wrecked, ruined, cracked, crushed, demolished
+rusty: rusted, corroded
+old: ancient, antique, vintage, shabby, worn, rotten, weathered, battered, patched
+# living
+angry: furious, mad, grumpy, fierce, evil, cross, raging
+friendly: happy, smiling, cheerful, laughing, kind, joyful
+sleeping: sleepy, tired, drowsy, asleep, snoring
+flying: winged, airborne, soaring
+# more that do something or are seen from afar
+wheeled: rolling
+legged: walking, running, marching
+hatted: 
+spiky: spiked, spiny, thorny, prickly
+striped: stripy, stripey
+spotted: spotty, dotted, speckled
+inflated: inflatable, puffy, swollen, bouncy, blown-up
+melted: melting, molten
+# not yet: the player is told so
+-: royal, fancy, elegant, ornate, plain, simple, square, round, boxy, cubic, majestic, kingly, decorated, luxurious, posh, stylish, short, twisted, spiral, bent, crooked, leaning, crumpled, dented, wrinkled, sad, crying, unhappy, surprised, shocked, scared, bread, gingerbread, wax, bone, ivory, straw, dirty, dusty, muddy, invisible, haunted, ghostly, musical, fast, slow, quick, loud, quiet, heavy, light-weight, soft, hard
