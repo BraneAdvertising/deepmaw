@@ -128,6 +128,8 @@ public sealed class ShoreLife : ISystem
     /// <summary>Chapter 1: the big fish that comes for the hatchling, or -1; how long it stays; how long it has been there. It cannot follow where the water is shallow.</summary>
     public int Big { get; private set; } = -1; public float BigFor { get; private set; } public const float BigStays = 26; bool bigGone;
     public bool Escaped => bigGone;
+    /// <summary>It has been after somebody who was in water deep enough for it, and close. Until then it stays about: who only stands on the beach has got away from nothing.</summary>
+    public bool Hunted { get; private set; } float faced;
     /// <summary>a guest: the host has sent it</summary>
     internal void Sent(float x, float z, float yaw, float size) { if (Big >= 0) return; Big = Put(Shore.IndexOf("tuna"), x, 0, z, yaw, size, Habit.Swim, 0, true); BigFor = 0; }
     /// <summary>a guest: it has swum since it was sent; so many seconds later it is here</summary>
@@ -140,10 +142,14 @@ public sealed class ShoreLife : ISystem
     /// <summary>It does nothing but come for the hero, a little faster than it swims, in turns: a rush, a circle. Where it is shallower than its belly it turns off.</summary>
     void Hunt(int i, int f, float dx, float dz, float d, float dt, int who)
     {
-        var F = w.Food; var m = who == 1 ? Friend : Hero; /* two together: the nearer one */ BigFor += dt; float x = F.X[f], z = F.Z[f], sp = 1.18f * m.Speed, dir = MathF.Atan2(dx, dz), depth = -w.Island.HeightAt(m.X, m.Z); bool safe = depth < Shallow, over = BigFor > BigStays; if (over) { bigGone = true; if (!Follows) F.Remove(f); return; }
-        if (BigFor > BigStays - 4 || m.Downed > 0) dir += MathF.PI; else if (safe && d < 9 || tired[i] > 0) { dir += 1.5f; sp *= 0.6f; } tired[i] = MathF.Max(0, tired[i] - dt);
+        var F = w.Food; var m = who == 1 ? Friend : Hero; /* two together: the nearer one */ if (!Hunted) BigFor = MathF.Min(BigFor, BigStays - 14); BigFor += dt; float x = F.X[f], z = F.Z[f], sp = 1.18f * m.Speed, dir = MathF.Atan2(dx, dz), depth = -w.Island.HeightAt(m.X, m.Z); bool safe = depth < Shallow, over = BigFor > BigStays; if (!safe && !Safe && d < 12 && (faced += dt) > 1.2f) Hunted = true; if (over) { bigGone = true; if (!Follows) F.Remove(f); return; }
+        if (!Hunted && safe)
+        {   /* nobody in deep water yet: it goes up and down off the beach, abreast of the hero */
+            float at = MathF.Atan2(m.Z, m.X), off = w.Island.CoastAt(at) + 20 + 4 * MathF.Sin(0.4f * BigFor + 0.5f * w.Time), gx = MathF.Cos(at) * off - x, gz = MathF.Sin(at) * off - z, g = MathF.Sqrt(gx * gx + gz * gz); dir = MathF.Atan2(gx, gz); if (g < 6) sp *= 0.5f; else if (g > 40) sp *= 1.8f;
+        }
+        else if (BigFor > BigStays - 4 || m.Downed > 0) dir += MathF.PI; else if (safe && d < 9 || tired[i] > 0) { dir += 1.5f; sp *= 0.6f; } tired[i] = MathF.Max(0, tired[i] - dt);
         float yaw = Turn(F.Yaw[f], dir, 2.6f * dt), nx = x + MathF.Sin(yaw) * sp * dt, nz = z + MathF.Cos(yaw) * sp * dt; if (w.Island.HeightAt(nx, nz) > -0.75f * Shallow) { yaw = Turn(yaw, MathF.Atan2(x, z), 5 * dt); nx = x + MathF.Sin(yaw) * sp * dt; nz = z + MathF.Cos(yaw) * sp * dt; if (w.Island.HeightAt(nx, nz) > -0.5f * Shallow) { nx = x; nz = z; } } F.Move(f, nx, F.Y[f], nz, yaw);
-        if (!safe && !Safe && d < 0.5f * m.R + 0.75f * F.Size[f] && tired[i] <= 0 && mercy[who] <= 0) { tired[i] = 3.2f; Wound(0.34f * Harm, dx / d, dz / d, Mercy, F.Kind[f], 0.3f, who); }
+        if (!safe && !Safe && d < 0.5f * m.R + 0.75f * F.Size[f] && tired[i] <= 0 && mercy[who] <= 0) { tired[i] = 3.2f; Hunted = true; Wound(0.34f * Harm, dx / d, dz / d, Mercy, F.Kind[f], 0.3f, who); }
     }
     /// <summary>Metres of water in which the hatchling is out of its reach.</summary>
     public const float Shallow = 0.7f;
@@ -219,7 +225,7 @@ public sealed class ShoreLife : ISystem
             default:
             {
                 bool man = h == Habit.Walk; if (Safe && Scare <= 0 && (man || h == Habit.Roam) && d < 30) { if (man) F.Move(f, x, F.Y[f], z, Turn(yaw, MathF.Atan2(dx, dz), 2.5f * dt)); return; }   /* a scene runs: they stand and look */
-                float fear = man ? Scare > 0 ? 42 : m.R > 0.9f ? 1 + 5 * m.R : 0 : prey ? 1.2f * small + 1.4f * m.R : 0;
+                float fear = man ? Scare > 0 ? 42 : m.R > 0.45f ? 5 + 6 * m.R : 0 : prey ? 1.2f * small + 1.4f * m.R : 0;
                 if (d < fear && tired[i] < (man ? 9 : 1.6f)) { tired[i] += dt; until[i] = r.Range(0.5f, 2); if (man) { hx[i] = x; hz[i] = z; if (!ran[i] && Scare <= 0) { ran[i] = true; Frightened++; } } float away = MathF.Atan2(-dx, -dz); if (man) away = MathF.Atan2(-dx / d - 0.8f * x / Far(x, z), -dz / d - 0.8f * z / Far(x, z)); Go(i, f, away + (Lot(i, 5) - 0.5f) * 0.9f, MathF.Min((man ? 2.3f : 1.35f) * sp, 0.7f * Growth.Speed(m.R)), dt); return; }
                 tired[i] = MathF.Max(0, tired[i] - 0.2f * dt); if ((until[i] -= dt) < 0) { float ex = hx[i] + r.Range(-1, 1) * area[i] * MathF.Max(0.3f, small), ez = hz[i] + r.Range(-1, 1) * area[i] * MathF.Max(0.3f, small); aim[i] = r.Chance(man ? 0.55f : 0.4f) ? 99 : MathF.Atan2(ex - x, ez - z); until[i] = r.Range(1, man ? 6 : 3); }
                 if (aim[i] < 90) Go(i, f, aim[i], (man ? 0.7f : 0.6f) * sp, dt); return;
