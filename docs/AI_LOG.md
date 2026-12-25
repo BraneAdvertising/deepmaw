@@ -7474,3 +7474,4 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Not verified:** the hints in space in the real game (demo only); a real graphics card; sounds by ear; the page movement as film; two computers online; the small and the large island played.
 - **Still missing against the web:** the look of the monsters and the army in Survival.
 - **Picture:** docs/art/port/ui_eats.jpg.
+- **Afterwards, on 440eb042 itself:** net_test 782 passed, 0 failed.
