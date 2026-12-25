@@ -6745,6 +6745,16 @@ DEEPMAW 1.07 / 1.00 / 1.07 / 0.89 -> 0.00 / 0.01 / 0.00 / 0.00; FERROX 0.65 / 0.
 - **Result:** all 8 checks pass on h33/join9 d9e09a5f; the far town check fails (1 of 12) with the old rule. Newcomers over 24 seeds: 22 get to R 50,000 (19 before). Still slow with a rival near: up to 5.6 times the web (seed 23, R 512). That is the modes lane's.
 - **Tests, before the last merge of h33/join9:** ModesTest 82, CityTest 40, SameTest 25, ScaleTest 28 passed; CoreTests 701 passed, 2 FAIL (DEEPMAW's latch at R 30, fight's clips, not touched here); after the merge only the 8 checks and the builds. StoryTest, FightTests not run.
 - **Not verified:** by eye; a real person; over the net.
+## 2026-12-25 Port, fight lane (branch h33/fight): in the game the teeth met other places than in the checks; bites from behind and at a lying one; the swallowing sheet
+- **Found on a strip:** at a lying FERROX DEEPMAW bit the air about 1 R short of it, while the check said contact. **Cause:** the skin points (`core/Body/Hide.Data.cs`) named their bones by number, in the order of the file; the engine hands out the bones of a model in another order, so in the game a point could hang on a wrong bone. The checks load the file and could not see it. Since a84839df, seen on FERROX; which other forms were hit was not worked out.
+- **Changed:** the data names a bone by its place in the alphabet, `Hide.Of` fits it to the bones it is given (`core/Body/Hide.cs`, data written anew with `-- hides`); new check in `test/HideMaker.cs`: the same skin on shuffled bones, 16 of 16 forms.
+- **Stance:** the braced hind foot stood so far back that the hips came down to 0.4 R (from 0.96). Narrower stance, hips held at 0.82 of their height while it bites (`core/Body/Mover.cs`), less reach downwards, the neck turns as gently as the head for DEEPMAW (`core/Body/Mover.Grip.cs`).
+- **For looking:** `game/Camera/FightDemo.cs`: `:b` in a list entry shows it from behind, act `lying` bites one that lies.
+- **Pictures:** docs/art/port/fight_bite_lying.jpg, docs/art/port/fight_swallow.jpg (12 pictures each, before and now).
+- **Results before the merge with the newest join9:** godot/test 703 passed 0 failed (latch 11.5 degrees; teeth 0.053 R on average, 0.18 at worst); same all passed. Table x1: lying gap 0.064 R, worst 0.32; side 0.050, worst 0.21.
+- **On the merge with h33/join9 b7febb52:** godot/test 703 passed 0 failed, same all passed, DEEPMAW.csproj builds; test/fight one FAIL, "company" 46 % (as in join9 before, modes lane).
+- **Open:** a bite from behind (GORMAUL) still has the body low in its first half. A bite at SKRITCH from behind does not come about in the table (0 pictures), not looked into. Not verified: net_test, the real game window, an exported game (its joined models are read by the same code).
+
 
 ### City lane, part 32 (2026-12-25): the strips of wall and tail
 `docs/art/port/city_19_wall.jpg`: DEEPMAW, R 12, walks at a glass tower, 12 pictures over 2.6 s from the side: head and shoulders are at the glass before it gives. `docs/art/port/city_20_tail.jpg`: its sweep beside a house, 12 pictures over 2 s from behind: the tail cuts a slot where it passes. Both on 1bac65fe, Low, software drawing.
