@@ -24,4 +24,5 @@ for i in range(N):
 m = np.asarray(mask.resize((512, 512), Image.LANCZOS)).astype(float); g = np.asarray(light, float); w = np.asarray(mask, float) / 255
 small = lambda q: np.asarray(Image.fromarray(q.astype('float32'), 'F').resize((512, 512), Image.BOX)); mean = small(g * w) / np.maximum(small(w), .02); mean = np.where(small(w) > .03, mean, 108)
 old = np.asarray(Image.open(OUT).convert('RGB')).copy(); cell = old[:, 512:1024].copy(); on = cell[..., 0] > 128; print('before: covered', round(float(on.mean()), 3), 'light', round(float(cell[..., 1][on].mean()), 1)); k = m > 128; mean = np.clip(mean - mean[k].mean() + 108, 0, 255); print('now: covered', round(float(k.mean()), 3))
-old[:, 512:1024] = np.dstack([m.clip(0, 255), mean, mean]).astype('uint8'); Image.fromarray(old).save(OUT, optimize=True)
+yy, xx = np.mgrid[0:512, 0:512]; way = yy + .62 * abs(xx - 256); tone = np.random.default_rng(3).random(64)[(way / 26).astype(int) * 2 % 62 + (xx > 256)]   # blue: the dice of each side twig
+old[:, 512:1024] = np.dstack([m.clip(0, 255), mean, 255 * tone]).astype('uint8'); Image.fromarray(old).save(OUT, optimize=True)

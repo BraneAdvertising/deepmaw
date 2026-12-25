@@ -68,7 +68,7 @@ public sealed class Plant
             }
         for (int i = l.Count - 1; i > 0; i--) { int j = (int)(dice.Next() * (i + 1)); (l[i], l[j]) = (l[j], l[i]); }
         int n = Math.Min(l.Count, cards); float h0 = big * r * 2.1f / MathF.Sqrt(n);
-        for (int i = 0; i < n; i++) { var (p, d, g, gl, id) = l[i]; Card(p, Unit(d * 0.45f + g * (0.55f / gl) + new V(0, 0.12f, 0)), h0 * (0.74f + 0.5f * dice.Next()), Hex(greens[id % greens.Length]) * ((0.36f + 0.4f * MathF.Min(1, gl) + 0.3f * MathF.Max(0, 0.5f + 0.5f * g.Y)) * (0.82f + 0.34f * dice.Next())), leaf + 0.01f * id); }
+        for (int i = 0; i < n; i++) { var (p, d, g, gl, id) = l[i]; Card(p, Unit(d * 0.45f + g * (0.55f / gl) + new V(0, 0.12f, 0)), h0 * (0.74f + 0.5f * dice.Next()), Hex(greens[id % greens.Length]) * ((0.3f + 0.52f * MathF.Min(1, gl * gl) + 0.24f * MathF.Max(0, 0.5f + 0.5f * g.Y) /* dark towards the inside of the crown */) * (0.86f + 0.28f * dice.Next())), leaf + 0.01f * id); }
     }
     void Heart(V mid, float r, float ry, V k, int g, int hs)
     {
@@ -106,11 +106,12 @@ public sealed class Plant
     public static Plant Fir(int detail)
     {
         var m = new Plant(); var r = new Throw(911); var g = Needles; if (detail > 1) { m.Tube(V.Zero, new V(0, 9.8f, 0), 0.95f, 0.02f, Hex(0x2b3d2c), 3, 3, 0.6f, 1); for (int i = 0; i < 5; i++) { float t = i / 5f, y = 1.4f + 8 * MathF.Pow(t, 0.9f), wide = 2.6f * MathF.Pow(1 - t * 0.9f, 0.86f); for (int k = 0; k < 4; k++) m.Bough(i * 2.39996f + k * Tau / 4, y, wide, -0.55f + t, 0.25f, MathF.Min(wide * 0.8f, 1.7f), g[(i + k) % 3], 0.78f + 0.4f * t, 1, 0.05f, 0.5f); } return m; }
-        const float H = 10.3f, y0 = 1.15f; bool far = detail == 1; m.Tube(V.Zero, new V(0, H - 0.4f, 0), 0.27f, 0.025f, Hex(0x54483d), far ? 4 : 6, 0, 1, 0.4f); m.Tube(new V(0, y0, 0), new V(0, H - 0.7f, 0), far ? 0.72f : 0.55f, 0.02f, Hex(0x223024), far ? 4 : 5, 3, 0.5f, 0.95f);
-        int lv = far ? 9 : 14; for (int i = 0; i < lv; i++)
+        const float H = 10.3f, y0 = 0.9f; bool far = detail == 1; m.Tube(V.Zero, new V(0, H - 0.4f, 0), 0.25f, 0.02f, Hex(0x54483d), far ? 3 : 5, 0, 1, 0.5f); if (far) m.Tube(new V(0, y0, 0), new V(0, H - 0.9f, 0), 0.6f, 0.02f, Hex(0x223024), 3, 3, 0.5f, 0.95f);
+        // many narrow boughs of one triangle each, in whorls that lie in one another's gaps: three triangles a bough made few broad ones, like the teeth of a leaf
+        int most = far ? 47 : 191; for (int i = 0; i < most; i++)
         {
-            float t = (i + (far ? 0.2f : 0)) / (lv - 0.6f), y = y0 + (H - y0 - 0.5f) * MathF.Pow(t, 0.84f), wide = 2.6f * MathF.Pow(1 - t * 0.93f, 0.86f) * (i > 0 ? 1 : 0.8f), a0 = i * 2.39996f + r.Next(); int n = far ? (i < 7 ? 5 : 4) : i < 5 ? 6 : i < 11 ? 5 : 3;
-            for (int k = 0; k < n; k++) { float l = wide * (0.74f + 0.46f * r.Next()), q = r.Next(); m.Bough(a0 + (k + 0.45f * (r.Next() - 0.5f)) / n * Tau, y + (r.Next() - 0.5f) * 0.45f, l, -0.62f + 1.05f * t + 0.2f * (q - 0.5f), 0.3f - 0.12f * t, MathF.Min(l * (far ? 0.58f : 0.48f), 1) + 0.06f, g[(i + k) % 3], (0.72f + 0.42f * t) * (0.86f + 0.3f * r.Next()), far || i > 9 ? 1 : 2, 0.05f, 0.35f + 0.3f * r.Next()); }
+            float t = MathF.Pow((i + 0.5f) / most, 1.35f), y = y0 + (H - y0 - 0.35f) * t, wide = (2.75f * MathF.Pow(1 - t, 0.8f) + 0.12f) * (t < 0.05f ? 0.8f : 1), tier = 0.5f + 0.5f * MathF.Cos(t * 15 * Tau), l = wide * (0.66f + 0.3f * tier + 0.26f * r.Next()), q = r.Next();   // tiers: long boughs and short ones between them
+            m.Bough(i * 2.39996f + 0.5f * r.Next(), y + 0.12f * (r.Next() - 0.5f), l, -0.5f + 0.95f * t + 0.22f * (q - 0.5f), 0.16f - 0.06f * t, MathF.Min(l * (far ? 0.5f : 0.3f), 0.8f) + 0.05f, g[(int)(r.Next() * 2.99f)], (0.62f + 0.3f * tier + 0.3f * t) * (0.8f + 0.4f * r.Next()), 1, 0.03f, 0.3f + 0.35f * r.Next());
         }
         m.Bough(0.4f, H - 1, 0.13f, 8.4f, 0, 0.17f, g[2], 1.1f, 1, 0.01f, 1.2f); return m;
     }

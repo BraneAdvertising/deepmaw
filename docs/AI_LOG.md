@@ -7262,3 +7262,26 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - `Look/Tones.cs`: rain by day is brighter (exposure; middle of the picture 0.27 to 0.32 of 1), a storm stays as dark as it was. `Look/Look.cs`: contrast of a clear day 1.05 to 1.14; night and rain unchanged, there more only swallowed the dark. Tried and dropped: 1.19 for all (the shaded street at R 2 went black, rain got darker). docs/art/port/look_day_rain.jpg (left before, right after)
 - Cost: none, only values. programs.sh not run again for this, no shader changed. In the shade at R 2 now 3.5 % of the picture is below 0.05 (0.2 before).
 - **Open:** wet asphalt close to the lens still looks dry in rain; fault 5 (cracks and bricks that repeat) not begun; at R 20 the town's shade is still weak; Ultra and Medium by eye.
+
+## 2026-12-25 (18:40 to 19:20 UTC), port, nature lane (branch h33/nature): crowns, firs and meadow against photographs
+
+- **Goal (from the lead, who had seen the sheets):** (1) crowns look drawn: two flat greens with a hard border; (2) firs near and far; (3) the meadow is one even yellow-green with the same tuft everywhere. Same triangles, no new programs; the new noise of ground.gdshader measured on Low or left out there.
+- **Measured against** three panoramas of Poly Haven (CC0: charolettenbrunn_park, bismarckturm_hillside, ballawley_park; one cut is shown in the sheet, none is in the game). They show beech, lime, birch and spruce, no oak; Wikimedia and Openverse turned the search away (too many requests) and were not asked again. Light (0 to 1), hue in degrees, saturation, by eye-chosen cuts:
+
+| | light 25 / 50 / 75 % | hue | saturation |
+|---|---|---|---|
+| photo, crowns at noon | 0.17-0.20 / 0.21-0.27 / 0.28-0.34 | 94-113 | 0.28-0.37 |
+| ours before, two crowns | 0.10-0.12 / 0.13-0.31 / 0.23-0.45 | 82-88 | 0.76-0.83 |
+| ours now | 0.11-0.27 / 0.17-0.37 / 0.29-0.45 | 84-92 | 0.50-0.53 |
+| photo, meadow / lawn | 0.29 / 0.32 / 0.35; 0.30 / 0.42 / 0.46 | 109 / 70 | 0.41 / 0.41 |
+| ours before | 0.34 / 0.37 / 0.42; 0.42 / 0.46 / 0.48 | 72 / 66 | 0.67 / 0.76 |
+| ours now | 0.27 / 0.32 / 0.36; 0.41 / 0.44 / 0.46 | 88 / 75 | 0.53 / 0.58 |
+
+  Still a stronger green than the photographs, on purpose about halfway: the town beside it is painted stronger as well.
+- **Crowns** (`shaders/plants/plant.gdshader`, `core/Make/Plant.cs`): normals of a round clump instead of the flat card, turned a little to the sky; leaves darker towards the inside of the crown (baked in the corners); light through the leaves, yellower than what is thrown back; the shadow is cast from further in, so cards no longer cut hard edges into each other; every leaf its own tone (blue of `leaves.png`, from `tools/port/leaves.py` and `bough.py`).
+- **Firs:** 191 narrow boughs of one triangle each in 15 tiers instead of about 60 broad ones; far 47. Triangles as before: 202 / 60 / 26.
+- **Meadow** (`grass.gdshader`, `ground.gdshader`): five kinds of tuft in patches of 3 m from the same seven blades (tall with pale heads, low and broad, tussock, thin, plain), blades and ground share the same lush and dry patches.
+- **Low:** the five noise values are left out there (`if (road < 1)` in `turf`), so Low has the ground's old cost. The blades ask for two noise values a corner on every level (21 corners a tuft, 5,000 tufts on Low); what that costs a card was not measured.
+- **Tests on this state:** core 866 passed, 0 failed (MakePlant 4 of them); `programs.sh --seconds=30` PASS, 0 of 87 pictures waited; it lists 24 variants built in the background after loading, 23 before this round (which one is new was not looked into). City, fight, story and net not run: no rule was touched.
+- **Not verified:** a real graphics card, storm, rain and snow with the new leaves, the isles again after this change, by hand.
+- **Picture:** docs/art/port/crowns_meadow2.jpg: left before, right after (third row right: a first setting, a little greyer than now); below: against the low sun at 17:18, and the photograph.
