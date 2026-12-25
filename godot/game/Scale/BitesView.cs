@@ -21,7 +21,7 @@ public sealed class BitesView
         }   /* the first is a speck in the ground while the match loads: that builds the program */
     }
     /// <summary>A lump of land of size 1: a top with a broken edge, under it rock that narrows in steps to a crooked root. COLOR.r 1 on top, COLOR.g the depth.</summary>
-    static ArrayMesh Lump(int seed)
+    public static ArrayMesh Lump(int seed)
     {
         const int A = 30; var r = new Rng((uint)seed * 97); var n = new Core.Noise((uint)seed * 31); (float q, float y, float top, float deep)[] ring = { (0.40f, 0.05f, 1, 0), (0.78f, 0.03f, 1, 0), (1, 0, 1, 0), (1.01f, -0.05f, 0, 0.06f), (0.93f, -0.17f, 0, 0.24f), (0.76f, -0.32f, 0, 0.45f), (0.55f, -0.50f, 0, 0.68f), (0.26f, -0.66f, 0, 0.9f), (0.02f, -0.74f, 0, 1) };
         var v = new Vector3[A * ring.Length + 1]; var c = new Color[v.Length]; var rim = new float[A]; for (int a = 0; a < A; a++) { float th = a * Num.Tau / A; rim[a] = 0.98f + 0.42f * n.Fbm(MathF.Cos(th) * 1.5f + 3, MathF.Sin(th) * 1.5f, 3) + r.Range(-0.075f, 0.075f); }

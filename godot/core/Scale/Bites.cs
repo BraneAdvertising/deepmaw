@@ -22,9 +22,10 @@ public sealed class Bites
     public int Left; readonly int[] at; readonly int side; readonly float whole;
     readonly Food food;
 
-    public Bites(Isle o, Food f, Func<int, Patch> patch, uint seed)
+    readonly Isles sea;
+    public Bites(Isles all, Isle o, Food f, Func<int, Patch> patch, uint seed)
     {
-        Land = o; food = f; Wide = Math.Clamp(o.R0 / 11, 70000, 130000); Size = 0.565f * Wide; side = (int)(2 * 1.33f * o.R0 / Wide) + 3; at = new int[side * side]; Array.Fill(at, -1); var r = new Rng(seed); var n = new Noise(seed ^ 0x51); whole = o.Food >= 0 ? f.Mass[o.Food] : 0; float top = 0; foreach (float h in o.H) top = MathF.Max(top, h);
+        sea = all; Land = o; food = f; Wide = Math.Clamp(o.R0 / 11, 70000, 130000); Size = 0.565f * Wide; side = (int)(2 * 1.33f * o.R0 / Wide) + 3; at = new int[side * side]; Array.Fill(at, -1); var r = new Rng(seed); var n = new Noise(seed ^ 0x51); whole = o.Food >= 0 ? f.Mass[o.Food] : 0; float top = 0; foreach (float h in o.H) top = MathF.Max(top, h);
         for (int j = 0; j < side; j++) for (int i = 0; i < side; i++)
             {
                 float x = (i + 0.5f - 0.5f * side + r.Range(-0.32f, 0.32f)) * Wide, z = (j + 0.5f - 0.5f * side + r.Range(-0.32f, 0.32f)) * Wide; if (o.Inland(x, z) < 0.12f * Wide) continue;
@@ -44,7 +45,7 @@ public sealed class Bites
         for (int j = Math.Max(0, j0 - 2); j <= Math.Min(side - 1, j0 + 2); j++) for (int i = Math.Max(0, i0 - 2); i <= Math.Min(side - 1, i0 + 2); i++) { int k = at[j * side + i]; if (k < 0) continue; float x = X[k] - dx, z = Z[k] - dz, d = x * x + z * z; if (d < best) { best = d; found = k; } }
         return found;
     }
-    public bool There(int piece) => food.Alive[Food[piece]];
+    public bool There(int piece) => sea.There(Food[piece]);
     public bool Gone(float dx, float dz) { if (Left == X.Count) return false; int k = At(dx, dz); return k >= 0 && !There(k); }
     /// <summary>What was bitten off is missing when somebody swallows the rest, and forests and cities go down with their ground.</summary>
     public void Step(Func<int, Patch> patch)

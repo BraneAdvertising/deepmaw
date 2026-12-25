@@ -6843,3 +6843,30 @@ Order of the lead (10:17): the street breaks as the houses do; parts: (1) things
 - **Results (on join9 30efab8f):** godot/test 725 passed 0 failed; Blow 19 passed 0 failed, joints 11.5 degrees a step at most; teeth 0.054 R on average, 0.22 at worst; bodies in each other 0.31 R at worst (limit 0.35, before 0.24); DEEPMAW.csproj builds; test/fight fails only "company" (modes lane).
 - **same: 2 FAIL, sums NOT stored anew by this lane:** the two matches beside houses (80 s and 120 s). Reason: houses break where the shown body is (City/Breaking, Body/Outline), and the bites have new poses. With only these four bite clips switched off all passes; two runs give the same new sums; as many houses are hit as before (41 and 45). Whoever joins has to decide on storing.
 - **Pictures:** docs/art/port/fight_bites_others.jpg, docs/art/port/fight_bite_behind.jpg. Not verified: net_test, the real game window.
+
+## 2026-12-25 (h33/late): the same Earth from everywhere, islands with coasts of their own, no flakes, the planets against the web
+
+- **Goal (lead, after the play lane's film of version 9):** four parts; triangles not above before; pictures at R 20 000, 105 000, 1.05 and 4 million: `docs/art/port/bites_step4_shapes.jpg`.
+- **1, the blue Earth.** Whoever outgrows the Earth has everything on it struck from the rules; the picture asked the rules, so what had not been drawn before never was: started at R 4 million, all 39 continents were gone before the first picture. `Skies.Then` keeps what stood at that moment, `Isles.There` answers from it. Bites stay too. Also: far off the clouds sank below the sea between their rings (dashed white circles): `deck.gdshader` lifts them by just that much; beaches narrower than a point of the picture are not drawn.
+- **2, the biscuits.** All islets of the later seas were one round mesh. Now each has a number, and `isle.gdshaderinc` (`shore`, `height_of`) works out its coast for every point of the picture: bays, headlands, outliers, a shelf, ridges, the lands' colours, sand in some bays only; the same outline on the roughest mesh. The islets of the first sea get it from R 2000 on. On its way into a mouth it is a lump with its own map on top and rock below. The rules still know them as round (Isles.IsletAt); nothing in the world changed (scale fingerprint the same). Continents can be bitten at R 105 000: in the picture.
+- **3, the flakes.** They were stars. Their size came from the view direction squeezed for the horizon; below the ball it grew until each star filled its square of the grid. `sky.gdshader` (look lane, small). On the way: cities built after leaving the Earth were set at -1e10 m; they ask their own land now (`Isles.Ground`).
+- **4, the planets.** Ring and radius in the units of the solar stage (843 km here); nothing changed. The order is the web's and the true one. Rings are 1.4 to 1.9 times as wide, the inner planets have more room between them; against the Earth Jupiter is larger than on the web, the others a little smaller.
+
+| | ring web | ring here | here/web | radius web | radius here | in Earths: web | here | true |
+|---|---|---|---|---|---|---|---|---|
+| Mercury | 52 | 75 | 1.44 | 2.2 | 2.3 | 0.38 | 0.30 | 0.38 |
+| Venus | 78 | 125 | 1.60 | 5.3 | 6.0 | 0.91 | 0.79 | 0.95 |
+| Earth | 104 | 190 | 1.83 | 5.8 | 7.6 | 1 | 1 | 1 |
+| Mars | 132 | 245 | 1.86 | 3.1 | 3.2 | 0.53 | 0.42 | 0.53 |
+| belt | 160-202 | 272-318 | | | | | | |
+| Jupiter | 232 | 352 | 1.52 | 13.5 | 21 | 2.33 | 2.78 | 11.2 |
+| Saturn | 270 | 415 | 1.54 | 14.5 | 17 | 2.50 | 2.25 | 9.45 |
+| Uranus | 302 | 465 | 1.54 | 9.5 | 12 | 1.64 | 1.59 | 4.01 |
+| Neptune | 330 | 508 | 1.54 | 9 | 11 | 1.55 | 1.46 | 3.88 |
+| Sun | 0 | 0 | | 16.5 | 31 | 2.84 | 4.10 | 109 |
+
+- **Triangles** at the four sizes, High: before 1.418, 0.915, 0.801, 0.642 million; now 1.418, 0.819, 0.736, 0.658 (the last a little more: there are lands now). Low now 0.568, 0.423, 0.490, 0.452.
+- **My own fault, mended:** since 7ff2eeeb `--jump` without `--land` took no picture at all (the end of a line was cut off). New in Strip.cs: `--to=earth`, `--aside=`, `--jump=...,hide:block` (hides whatever a shader or class of that name draws: who draws this?), `--what=1` there too.
+- **Tests:** godot/test 731 passed, 0 failed (2 new); scale all passed; programs.sh from R 60 000, 60 s: PASS.
+- **Not verified:** time of a picture on a real card (the islets cost more in each point now); medium and ultra; a guest who joins AFTER somebody left the Earth is told only that all is gone and would see a blue ball; net_test not run; a film (only pictures, some seconds apart).
+- **Seen, not touched:** when somebody stands on an islet of the later seas, the rules' ground is a smooth dome and the picture has ridges: feet may stand up to about a tenth of the islet's size too high or low.
