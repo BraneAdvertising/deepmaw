@@ -7236,3 +7236,11 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - **Tests:** long tests on 04113e22: fight 102, story 79, modes 86, scale 27, net_test 782, perf 18, 0 failed. Quick check on 1dcb3632: core 862, city 50, sound 12, same 24, loose pass.
 - **Open:** modes says "a newcomer with a rival" lies on its limit (7 of 91 here), a coin toss at 12 seeds, not a rise; the check is to count more seeds. Play: at R 8 in high streets the eye swings steeply over the houses, up to 250 degrees a second; not fixed. My own comparison of flatter settings proves nothing (the test player hardly turned, or stood). Programs built in loading, High: version 9 672, now 679.
 - **Not verified:** a real graphics card, by ear, two real computers.
+
+### Modes lane: the check "a newcomer, runs with a rival" counts 48 matches (lead's decision A). NO rule of the game changed
+- Goal: a check that does not pass or fail by chance. `godot/test/modes/Pace.cs`: the newcomer plays 48 seeds instead of 12, on all cores; the share of slow doublings and the longest hold are taken from all 48. The other checks beside it still use the first 12 seeds, as before.
+- Limit: 0.06 -> 0.08 of the contested doublings, so 29 of about 368. From the binomial: at a true rate of 6.3 % it passes 91 of 100 times, a rise by half (9.5 %) fails 83 of 100, a doubling 99.7. With 48 seeds both cannot be made sure at once. The binomial takes the doublings as independent; those of one match are not quite.
+- Measured on h33/join9 caa5791c merged: 25 of 368 (6.8 %), longest hold below R 50 37 s. The old limit would have FAILED it (22 allowed). Earlier states: 22 to 26 slow in 48 climbs.
+- Cost: the 48 matches alone take 5.5 minutes on 4 cores (they ran on all 4 before too), the whole modes suite now 9.3 minutes.
+- Tests: modes 86 pass, 0 fail. Nothing else was run on this merge (fight, same, scale, story, core, net_test, pictures: not verified).
+- Open: the GOOD player has 9 of 65 such slow doublings (14 %; 8 of 58 on the merge before). The comment in the check says 5 of 192; no limit guards that number, and the cause was not looked for.
