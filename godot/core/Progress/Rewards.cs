@@ -10,14 +10,14 @@ public static class Rewards
 {
     public static List<Reward> Of(Profile p, Match g)
     {
-        var won = new List<Reward>(); if (g.Ending == Ending.None) return won; int me = g.Hero.Id; bool win = g.Ending == Ending.Won; var stars = Stars.Of(g);
+        var won = new List<Reward>(); if (g.Ending == Ending.None || g.World.Cheated) return won; int me = g.Hero.Id; bool win = g.Ending == Ending.Won; var stars = Stars.Of(g);
         Count(p, g.Setup.Kind, win, stars, g.Hero.Frenzy?.Score ?? 0, win ? g.Elapsed : 0, Growth.ModelHeight * g.Hero.PeakR, won);
         /* a win on Hard counts as one too: the match itself shows the next goal in that place */
         if (win && g.Setup.Kind == ModeKind.Duel && g.Setup.Rivals.Exists(r => r.Level >= Level.Hard)) Medal(p.Of(ModeKind.Duel), Goal.WinOnHard, won);
         foreach (var n in g.Notices) if (n.What == News.Swallowed) { var ms = g.World.Monsters; if (n.Who == me) { var s = ms[n.Whom].Species; p.Beat[(int)s]++; Open(p, s, won); } else if (n.Whom == me) p.LostTo[(int)ms[n.Who].Species]++; }
         return won;
     }
-    public static List<Reward> Of(Profile p, Survival g) { var won = new List<Reward>(); if (g.Ending != Ending.None) Count(p, ModeKind.Survival, g.Ending == Ending.Won, Stars.Of(g), 0, 0, 0, won); return won; }
+    public static List<Reward> Of(Profile p, Survival g) { var won = new List<Reward>(); if (g.Ending != Ending.None && !g.World.Cheated) Count(p, ModeKind.Survival, g.Ending == Ending.Won, Stars.Of(g), 0, 0, 0, won); return won; }
 
     /// <summary>A chapter is won: the next one opens, and the hero enters it as it is now.</summary>
     public static List<Reward> Finish(Profile p, string chapter, Life life)

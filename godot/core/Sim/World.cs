@@ -58,6 +58,8 @@ public sealed class World
     public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; Sea.Gale = setup.Weather switch { Weather.Storm => 1, Weather.Rain => 0.3f, _ => 0 }; }
     public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }
 
+    /// <summary>A cheat was used (core/Play/Cheats.cs): nothing that happens in this world is written into the save.</summary>
+    public bool Cheated;
     public Monster Add(Monster m) { m.Id = Monsters.Count; Monsters.Add(m); m.Y = m.PrevY = MathF.Max(Island.HeightAt(m.X, m.Z), -0.72f * m.R); return m; }
 
     public void Step()

@@ -42,7 +42,7 @@ public sealed class KaijuModel
     ShaderMaterial Hide(string part)
     {
         var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_skin.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm", "light", "when" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("hurt_skin", Picture("hurt")); h.SetShaderParameter("hurt_relief", Picture("torn"));
-        h.SetShaderParameter("bump", Bump); h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("kin", (int)who); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); return h;
+        h.SetShaderParameter("bump", Bump); h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("kin", (int)who); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); { var k = Core.Body.Blood.Of(who); h.SetShaderParameter("blood_dark", new Vector3(k.Dark.R, k.Dark.G, k.Dark.B)); h.SetShaderParameter("blood_pale", new Vector3(k.Pale.R, k.Pale.G, k.Pale.B)); h.SetShaderParameter("blood_fat", new Vector3(k.Fat.R, k.Fat.G, k.Fat.B)); h.SetShaderParameter("repaint", who == Species.Gormaul ? 0f : 1f); } h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); return h;
     }
     /// <summary>Eyes, mouth, visor and fur: never wounded, but they thin out in the lens like the rest.</summary>
     ShaderMaterial Plain(string part)

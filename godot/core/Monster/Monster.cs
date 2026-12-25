@@ -33,7 +33,8 @@ public sealed partial class Monster
     /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
     /// <summary>In the jaws or fists of another one: bodies do not push it away.</summary>
     public bool Carried;
-    public float Health = 1, Downed;
+    public float Health = 1, Downed; /// <summary>Nothing harms, fells or swallows it (core/Play/Cheats.cs).</summary>
+    public bool God;
     /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
@@ -49,7 +50,9 @@ public sealed partial class Monster
     /// <summary>The largest thing it ate in the last moment, for the picture: what, where it stood. Meals counts them.</summary>
     public struct Meal { public int Food; public byte Kind; public float X, Y, Z, Yaw, Size, Time; } public Meal Ate; public int Meals;
     public void Noted(World w, int e) { var f = w.Food; if (Meals > 0 && w.Time - Ate.Time < 0.1f && w.Time >= Ate.Time && f.Size[e] < Ate.Size) return; Ate = new Meal { Food = e, Kind = f.Kind[e], X = f.X[e], Y = f.Y[e], Z = f.Z[e], Yaw = f.Yaw[e], Size = f.Size[e], Time = w.Time }; Meals++; }
-    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade) * (1 - 0.12f * Num.Clamp01(Sunk / R));
+    public float Speed => MathF.Min(Growth.Speed(R) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade), R > 120 && R < Ladder.Stages[4].From ? GiantPace * R : float.MaxValue) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - 0.12f * Num.Clamp01(Sunk / R));
+    /// <summary>Radii a second a giant (above 276 m, up to the end of the continents) walks on dry land at most. The stages' laws give it 2.6 there: with a heavy body's one step a second no leg reaches so far, its feet slid. In the water, where it mostly is, nothing changes.</summary>
+    public const float GiantPace = 1.75f;
     /// <summary>0 dry, 1 chest deep.</summary>
     public float Wade => Num.Clamp01((Depth - 0.12f * R) / R);
     public float ChestY => Y + 1.35f * R;
@@ -96,7 +99,7 @@ public sealed partial class Monster
         Bump(w, ref nx, ref nz, dt); w.Isles?.Edge(ref nx, ref nz); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
-        Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
+        Stride += SpeedNow * dt / StrideLength; /* js/monster.js: the clock of the steps runs evenly, only the way pulses. With the pulse in both a giant went 17 % too slowly and stepped too seldom */ int foot = (int)MathF.Floor(Stride * 2);
         if (foot != lastFoot)
         {
             lastFoot = foot; if (Depth > 1.25f * R) return; /* a swimmer treads on nothing */ float side = (foot & 1) == 0 ? 0.35f : -0.35f, c = MathF.Cos(Yaw), s = MathF.Sin(Yaw);
@@ -165,12 +168,11 @@ public sealed partial class Monster
     {
         float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), t = Math.Clamp((X - x) * s + (Z - z) * c, from * Behind, Behind); dx = X - s * t - x; dz = Z - c * t - z;
     }
-    /// <summary>The most steps a second at a full walk: 1.8 at R 0.3, 0.9 at R 3. Bigger ones keep their own stride: their legs reach no farther without sliding or leaping.</summary>
-    public static float Steps(float r) => r < 3 ? Num.Lerp(0.9f, 1.8f, Num.Clamp01(MathF.Log(3 / MathF.Max(0.01f, r)) / 2.302585f)) : r < 5 ? Num.Lerp(0.9f, 1.4f, (r - 3) / 2) : 9;
+    /// <summary>The most steps a second at a full walk, the web version's (js/monster.js, a.stride: 7.5 radians a second).</summary>
+    public const float StepsMost = 2.39f, StepsHeavy = 1.05f;   // small, and heavy: 7.5 and 3.3 radians a second
     /// <summary>Metres covered by one full stride (two steps).
-    /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).
-    /// A small one never steps quicker than Steps: longer strides, not more of them.</summary>
-    public float StrideLength => MathF.Max(Num.Lerp(5.9f, 3.1f, Heavy) * R, 2 * Speed / (Steps(R) * (In.Run ? 1.25f : 1))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
+    /// The web version's (js/monster.js a.stride, js/kaijuAnim.js "cadence"), which the owner calls perfect: 2.4 steps a second at R 1, 2.0 at R 1.5, 1.2 at R 4, 1.1 at R 12, 0.8 at R 50. At half its pace the steps are shorter.</summary>
+    public float StrideLength => MathF.Max(Num.Tau * (Num.Lerp(1.5f, 0.44f, Heavy) + 0.2f / MathF.Max(1.1f, R)) / (2 - Heavy) * R, 2 * Speed / (Num.Lerp(StepsMost, StepsHeavy, Heavy) * (In.Run ? 1.25f : 1))) * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     void Fall(World w, float dt)
     {
