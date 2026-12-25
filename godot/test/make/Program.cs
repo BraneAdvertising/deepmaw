@@ -1,5 +1,6 @@
 // Things from recipes, without a game.  dotnet run -c Release --project godot/test/make
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using System.Threading.Tasks; using Making;
+if (args.Length > 0 && args[0] == "names") { Street.Fill(); foreach (string n in Recipes.Names) Console.WriteLine(n); return 0; }
 if (args.Length > 0 && args[0] == "workshop") return Workshop.Run(args);
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 Mesh Draw(Shape s, int level = 0) { var m = new Mesh(); m.Begin(Pose.Origin, 0xffffff, 0, 0, 0); s.Draw(m, level); return m; }
