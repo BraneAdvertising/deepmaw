@@ -9,10 +9,10 @@ static class Workshop
     /// <summary>Budgets. Milliseconds and kilobytes: docs/THINGS.md. Triangles: not given there, chosen here.</summary>
     const double MostMs = 50, MostKb = 100; const int MostTriangles = 12000; const float LeastTilt = 6;   // degrees a free thing can be tipped before it falls
 
-    sealed record Real(string Word, float H0, float H1, float L0, float L1, float W0, float W1, bool Free, string Source, bool Any = false);
+    sealed record Real(string Word, float H0, float H1, float L0, float L1, float W0, float W1, bool Free, string Source, bool Any = false, bool Alive = false);
     static string Root(string p) { string d = AppContext.BaseDirectory; while (d != null && !Directory.Exists(Path.Combine(d, "tools", "make"))) d = Path.GetDirectoryName(d); return Path.Combine(d ?? ".", p); }
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture); static string N(double v, string f = "0.###") => v.ToString(f, CultureInfo.InvariantCulture);
-    static Dictionary<string, Real> Sizes() => File.ReadLines(Root("tools/make/sizes.tsv")).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split('\t')).ToDictionary(c => c[0], c => new Real(c[0], F(c[1]), F(c[2]), F(c[3]), F(c[4]), F(c[5]), F(c[6]), c[7] == "free", c[8], c[7] == "any"));
+    static Dictionary<string, Real> Sizes() => File.ReadLines(Root("tools/make/sizes.tsv")).Where(l => l.Length > 0 && l[0] != '#').Select(l => l.Split('\t')).ToDictionary(c => c[0], c => new Real(c[0], F(c[1]), F(c[2]), F(c[3]), F(c[4]), F(c[5]), F(c[6]), c[7] == "free", c[8], c[7] == "any", c[7] == "alive"));
 
     /// <summary>One part as triangles in the numbers of the whole thing.</summary>
     sealed class Body
@@ -90,7 +90,7 @@ static (float Share, float Depth) Within(Body a, Body b, float deep) { int n = 0
         if (MathF.Abs(lo.Y) > 0.02f) r.Add("ground", lo.Y > 0 ? $"floats {N(lo.Y * 100, "0.0")} cm over the ground" : $"reaches {N(-lo.Y * 100, "0.0")} cm into the ground", MathF.Abs(lo.Y), at);
         {
             var feet = new List<(float X, float Z)>(); foreach (var b in B) foreach (var p in b.P) if (p.Y < lo.Y + 0.012f) feet.Add((p.X, p.Z)); float room = Margin(feet, t.Balance.X, t.Balance.Z), tilt = MathF.Atan2(room, MathF.Max(0.01f, t.Balance.Y - lo.Y)) * 180 / MathF.PI; lock (r) r.Tilt = MathF.Min(r.Tilt, tilt);
-            if (real is { Free: true } && tilt < LeastTilt) r.Add("tips", room < 0 ? $"falls over by itself: its weight lies {N(-room * 100, "0.0")} cm outside its feet" : $"stands on a knife's edge: {N(tilt, "0.0")} degrees and it falls (asked: {LeastTilt})", 90 - tilt, at);
+            if (real is { Free: true } or { Alive: true } && tilt < LeastTilt) r.Add("tips", room < 0 ? $"falls over by itself: its weight lies {N(-room * 100, "0.0")} cm outside its feet" : $"stands on a knife's edge: {N(tilt, "0.0")} degrees and it falls (asked: {LeastTilt})", 90 - tilt, at, real.Alive);
         }
         // 4. nothing runs through a stranger, nothing is buried
         bool Kin(int a, int b) => t.Parts[a].Parent == b || t.Parts[b].Parent == a; /* held by the same one, or by the one that holds the other: two boards that meet in a corner are no fault, only a hint */ int Up(int a) => a < 0 ? -1 : t.Parts[a].Parent; bool Near(int a, int b) => Up(a) >= 0 && Up(a) == Up(b) || Up(Up(a)) == b || Up(Up(b)) == a;
@@ -115,7 +115,7 @@ static (float Share, float Depth) Within(Body a, Body b, float deep) { int n = 0
         // 6. as large and as heavy as the real one
         if (real != null)
         {
-            void Range(string key, string what, float v, float a, float b, string unit) { if (v < 0.97f * a || v > 1.03f * b) r.Add(key, $"{what} {v.ToString("G3", CultureInfo.InvariantCulture)} {unit}, the real one {N(a)} to {N(b)} ({Short(real.Source)})", v < a ? a / v : v / b, at); } if (real.Any) Range("length", "longest side", MathF.Max(h, l), real.L0, real.L1, "m"); else { Range("height", "height", h, real.H0, real.H1, "m"); Range("length", "longest side on the ground", l, real.L0, real.L1, "m"); } Range("weight", "weighs", t.Weight, real.W0, real.W1, "kg");
+            void Range(string key, string what, float v, float a, float b, string unit) { if (v < 0.97f * a || v > 1.03f * b) r.Add(key, $"{what} {v.ToString("G3", CultureInfo.InvariantCulture)} {unit}, the real one {a.ToString("G3", CultureInfo.InvariantCulture)} to {b.ToString("G3", CultureInfo.InvariantCulture)} ({Short(real.Source)})", v < a ? a / v : v / b, at); } if (real.Any) Range("length", "longest side", MathF.Max(h, l), real.L0, real.L1, "m"); else { Range("height", "height", h, real.H0, real.H1, "m"); Range("length", "longest side on the ground", l, real.L0, real.L1, "m"); } Range("weight", "weighs", t.Weight, real.W0, real.W1, "kg");
         }
     }
     static string Short(string s) => s.Length > 60 ? s[..57] + "..." : s;
