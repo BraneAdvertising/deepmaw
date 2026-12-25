@@ -6909,3 +6909,15 @@ Question of the lead (10:17, read 12:45): do floors come down soon after they lo
 - **New check** in godot/test: R 1 to 12 against the web (within 0.88 to 1.3), no change of more than 12 % over 6 % of size (9.7 %). It failed at 12.1 % first; the curve was smoothed, not the limit.
 - **Tests:** build 0 errors; godot/test 731 passed, 0 failed; fight `army` 54 PASS, no FAIL. The rules' sums (`scale`, `same`) change and were not run.
 - **Not verified:** Easy and Hard, the other chapters, net tests, online for two, the feeling in the hand.
+
+## 2026-12-25 (14:05 to 14:50 UTC), port, nature lane (branch h33/nature): bushes and the small hero (point 4, from docs/PLAY_9.md)
+
+- **Goal (from the lead):** at R 0.4 DEEPMAW swallowed a garden bush of about his own height whole; match the web, without making eating while small harder.
+- **Web measured** (docs/WEB_MEASURES.md, "Plants for a small hero"; tools/dev/measures.js got `PLANTS=1`): a bush counts 1.22 times its height for the mouth; whole up to 0.42 of the hero's height, knocked over up to 1.05, larger ones stand.
+- **Cause:** my factor for bushes in `Food.Fit` was 1.15 of their size, 0.82 of the height they are drawn with; now 1.7. Trees were right (0.875 of the height, web 0.86). PLAY_9 reckoned a bush's height with `Food.Top` (2.2 of its size); it is drawn 1.4 of it tall, so its 0.91 to 1.00 were about 0.58 to 0.64 as seen: still too much against 0.42.
+- **Now** (`Monster.Brush`): a bush too large for the mouth tips over when the body pushes through, up to 3 R as on the web, and is eaten in bites; a larger one sways and lets the body pass (on the web it stands in the way). `Food.Want`: pilots and rivals know that they can eat it so. `Fx.cs`: the dust of a falling bush fits its height. In the town only bushes are below size 1; hedges, flowers and reeds are scenery there, nobody eats them.
+- **Check (TreesChecks):** "no plant near the hero's own height is swallowed whole, at any size from R 0.3 to 4", 357 pairs of plant and hero: bushes whole up to 0.45 of the hero's height, tipped over and bitten up to 1.06; trees 0.60 and 1.47.
+- **Pace,** clumsy player from R 0.4, 12 seeds a place, middle R after 30, 60, 90, 120 s. Beach before: 0.59, 0.90, 1.29, 1.96; now: 0.59, 0.88, 1.22, 1.85 (slowest after 120 s 1.03 before, 1.40 now). Town: 0.40 all the time before, 0.40, 0.40, 0.41, 0.41 now: who starts in a street at that size finds next to nothing, before as now.
+- **Tests:** core 738 passed, 0 failed; city 45 PASS, 0 FAIL; same: sums stored anew; net_test `trees`: no FAIL. Run before the last merge of join9.
+- **Not verified:** modes, fight, story and the whole net_test (rivals and pilots now go for bushes as well); a real card; by hand.
+- **Picture:** docs/art/port/bush_small.jpg, R 0.5 walks through a bush of 0.98 m.

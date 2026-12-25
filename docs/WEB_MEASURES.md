@@ -75,6 +75,15 @@ What happened to one thing of each kind when the hero walked into it. S swallowe
 
 "Size" is the game's own number for a thing, for tall thin ones less than the height: a lamp of 0.76 of the hero's height goes in at R 4, a tree of that height does not. Things were set still, cars out of the traffic. From the code: reach 1.35 R + 0.5 of the small-size unit + half the thing's radius, all round, no bite needed (eatEntities); under 0.045 R trodden flat; a rival is swallowed from 1.3 times its size, a fallen one from 1.12.
 
+**Plants for a small hero** (`PLANTS=1 PART=eat R=0.3,0.4,0.6,1`, six sizes of every plant; height over the hero's). The web has no hedges, flowers or reeds that can be eaten; its planters stand from 1.16 m up.
+
+| R | bush whole | bush knocked over | bush stands | tree | small things (shells, pebbles, kelp) |
+|---|---|---|---|---|---|
+| 0.3 | none | none | 1.40 to 2.48 (the smallest is 0.97 m) | none in reach of the size limit | all whole, up to 0.29 |
+| 0.4 | none | 1.05 | 1.20 up | 3.45 up stand | all whole |
+| 0.6 | none | 0.70 to 1.02 | 1.31 | 2.30 up stand | all whole |
+| 1 | 0.42 | 0.48 to 0.79 | none | 1.38 knocked over, 1.73 up stand | all whole |
+
 **The bite** (left click) is for rivals. From the code, not measured: 1.7 R + 0.7 of the rival's R in front, 70 degrees to each side (Monster.bite).
 
 ## People

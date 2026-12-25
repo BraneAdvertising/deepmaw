@@ -278,7 +278,7 @@ public partial class Fx : Node3D
                 case EventKind.Death: if (Ui.UiSettings.Gore && e.Actor >= 0 && e.Actor < w.Monsters.Count && e.Target >= 0 && e.Target < w.Monsters.Count && e.Target != e.Actor) Gulped(w.Monsters[e.Target], w.Monsters[e.Actor]); break;
                 case EventKind.Blast: Atomic(at, e.Size, e.Actor, w); break;
                 case EventKind.Quake: Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;
-                case EventKind.Fell: { float tall = 3.2f * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, 0.9f * MathF.Sqrt(tall / 7))); break; }   // the crown reaches the ground later
+                case EventKind.Fell: { float tall = (e.Size < 1 ? 1.4f /* a bush */ : 3.2f) * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, 0.9f * MathF.Sqrt(tall / 7))); break; }   // the crown reaches the ground later
                 case EventKind.Dash: Foot(at, 1.6f * e.Size); break;
                 case EventKind.Boom: Boom(at, Math.Max(0.4f, e.Size)); break;
             }
