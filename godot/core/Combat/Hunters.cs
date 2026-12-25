@@ -11,7 +11,7 @@ public sealed class Hunter
     public bool Live; public Beast Kind; public Chase Mood; public float X, Y, Z, PrevX, PrevY, PrevZ, Yaw, Length, Speed, Health, T;
     /// <summary>The monster it is after; 0..1 how far its jaws are open; seconds since it was hurt.</summary>
     public int Target = -1; public float Jaws, Hurt = 9;
-    internal float Until, Turn, Heading; internal bool Bit; internal int Passes;
+    internal float Until, Turn, Heading, CourseX, CourseZ; /* the way its prey swam when the warning began */ internal bool Bit; internal int Passes;
 }
 
 /// <summary>Sharks near the shore, an old bull whale, a colossal squid and the nightgape in the deep (web: js/leviathan.js, its numbers). They hunt whoever swims, hero or rival, and are bigger than their prey at every size.
@@ -66,11 +66,11 @@ public sealed class Hunters : ISystem
         if (h.Mood != Chase.Flee && (!m.Alive || m.Wade < 0.6f || m.Downed > 0 || Water(m.X, m.Z) < 0.5f * q.Need)) Set(h, Chase.Flee, 9); if (Struck(id, h, dt)) return;
         switch (h.Mood)
         {
-            case Chase.Stalk: { float ring = 1.6f * L + 4 * m.R; want = at + h.Turn * MathF.PI / 2 * Num.Clamp01(1 - (d - ring) / ring) + (d < 0.7f * ring ? h.Turn * 0.7f : 0); go = d > 1.5f * ring ? 1.3f * pace : 0.8f * pace; if (h.T > h.Until && d < 1.6f * ring) { Set(h, Chase.Tell, q.Tell); w.Emit(EventKind.Lunge, h.X, h.Y, h.Z, L, id, m.Id); } break; }
-            case Chase.Tell: want = at; bend = 4; jaws = true; if (h.T > h.Until) { h.Bit = false; h.Heading = MathF.Atan2(m.X + 0.25f * m.Vx - h.X, m.Z + 0.25f * m.Vz - h.Z); Set(h, Chase.Rush, (d + 1.2f * L) / (2 * pace) + 0.2f); } break;
+            case Chase.Stalk: { float ring = 1.6f * L + 4 * m.R; want = at + h.Turn * MathF.PI / 2 * Num.Clamp01(1 - (d - ring) / ring) + (d < 0.7f * ring ? h.Turn * 0.7f : 0); go = d > 1.5f * ring ? 1.3f * pace : 0.8f * pace; if (h.T > h.Until && d < 1.6f * ring) { h.CourseX = m.Vx; h.CourseZ = m.Vz; Set(h, Chase.Tell, q.Tell); w.Emit(EventKind.Lunge, h.X, h.Y, h.Z, L, id, m.Id); } break; }
+            case Chase.Tell: want = at; bend = 4; jaws = true; if (h.T > h.Until) { h.Bit = false; float t = 0; for (int k = 0; k < 4; k++) { float ax = dx + h.CourseX * t, az = dz + h.CourseZ * t; t = MathF.Min(6, MathF.Sqrt(ax * ax + az * az) / (2 * pace)); } /* it cuts off whoever swims straight on; who turned aside at the warning is not there */ h.Heading = MathF.Atan2(dx + h.CourseX * t, dz + h.CourseZ * t); Set(h, Chase.Rush, t + 1.2f * L / (2 * pace) + 0.2f); } break;
             case Chase.Rush:
-                h.Heading += Math.Clamp(Num.AngDiff(h.Heading, at), -0.06f * dt, 0.06f * dt) * (d > 0.6f * L ? 1 : 0); want = h.Heading; bend = 8; go = 2 * pace; jaws = !h.Bit;
-                if (!h.Bit) { float jx = h.X + MathF.Sin(h.Yaw) * 0.42f * L - m.X, jz = h.Z + MathF.Cos(h.Yaw) * 0.42f * L - m.Z; if (jx * jx + jz * jz < MathF.Pow(0.55f * m.R + 0.1f * L, 2) && MathF.Abs(h.Y - m.Y) < 1.5f * m.R + 0.3f * L) { h.Bit = true; Bites++; float s = MathF.Sin(h.Yaw), c = MathF.Cos(h.Yaw); brawl.Shelled(m.Id, q.Bite, 0.2f * q.Bite * m.Mass, s, c); m.KnockX += s * 7 * m.R; m.KnockZ += c * 7 * m.R; if (!m.Air && m.Depth > 1.27f * m.R) m.Vy = MathF.Min(m.Vy, -1.6f * m.R); /* it is dragged along and under for a moment */ w.Emit(EventKind.Maul, m.X, m.ChestY, m.Z, L, id, m.Id); } }
+                h.Heading += Math.Clamp(Num.AngDiff(h.Heading, at), -0.06f * dt, 0.06f * dt) * (d > 0.6f * L && h.CourseX * h.CourseX + h.CourseZ * h.CourseZ < 0.04f * pace * pace ? 1 : 0); want = h.Heading; bend = 8; go = 2 * pace; jaws = !h.Bit;
+                if (!h.Bit) { float jx = h.X + MathF.Sin(h.Yaw) * 0.42f * L - m.X, jz = h.Z + MathF.Cos(h.Yaw) * 0.42f * L - m.Z; if (jx * jx + jz * jz < MathF.Pow(0.55f * m.R + 0.1f * L, 2) && MathF.Abs(h.Y - m.Y) < 1.5f * m.R + 0.3f * L) { h.Bit = true; Bites++; float s = MathF.Sin(h.Yaw), c = MathF.Cos(h.Yaw); brawl.Shelled(m.Id, q.Bite, 0.2f * q.Bite * m.Mass, s, c); m.Vx *= 0.3f; m.Vz *= 0.3f; m.KnockX += s * 7 * m.R; m.KnockZ += c * 7 * m.R; if (!m.Air && m.Depth > 1.27f * m.R) m.Vy = MathF.Min(m.Vy, -1.6f * m.R); /* it is dragged along and under for a moment */ w.Emit(EventKind.Maul, m.X, m.ChestY, m.Z, L, id, m.Id); } }
                 if (h.T > h.Until) { h.Passes++; Set(h, Chase.Turn, r.Range(q.CoolMin, q.CoolMax)); } break;
             case Chase.Turn: want = at + h.Turn * 0.9f; go = 0.75f * pace; bend = 0.9f; if (h.T > h.Until) { if (h.Passes > 5) Set(h, Chase.Flee, 9); else Set(h, Chase.Stalk, r.Range(1.5f, 4)); } break;
             case Chase.Flee: want = at + MathF.PI; go = 1.7f * pace; if (h.T > h.Until) { h.Live = false; return; } break;

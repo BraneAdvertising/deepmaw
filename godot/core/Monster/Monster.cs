@@ -55,7 +55,7 @@ public sealed partial class Monster
     float Afloat => Swims ? Num.Smooth(1.1f, 2.4f, Depth / R) : 0;
     bool Swims => Depth > 1.1f * R && Depth < 1e8f /* in space there is no water */;
     /// <summary>A long straight swim gathers way in five seconds, the more the smaller the body (web: cruise in js/farsea.js). Goes by the speed it has now, so a guest's PC guesses the same; a turn, a stop or a bite takes it away.</summary>
-    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * Num.Smooth(2, 8, R)); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
+    float Cruise(float sp, float lam, float dt) { if (!Swims || Downed > 0) return sp; float top = sp * (1 + (0.25f + 2.6f / (1 + 0.55f * R)) * Num.Smooth(2, 8, R) + 2.1f * Num.Smooth(6, 18, R) * (1 - Num.Smooth(30, 150, R)) /* too big for the first island, and the next town is 2 km off */); return SpeedNow < 0.9f * sp ? sp : Math.Clamp(SpeedNow + (top - sp) / (5 * lam), sp, top); }
     /// <summary>Radii a second a giant (above 276 m, up to the end of the continents) walks on dry land at most. The stages' laws give it 2.6 there: with a heavy body's one step a second no leg reaches so far, its feet slid. A swimmer has no feet on the ground and is free of it.</summary>
     public const float GiantPace = 1.75f;
     /// <summary>0 dry, 1 chest deep.</summary>
