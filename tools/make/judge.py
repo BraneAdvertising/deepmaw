@@ -72,7 +72,7 @@ PAIR = """You are shown pictures and say what is in them. There is no trick ques
 
 For each picture below: open it with the Read tool and look at the thing in the MIDDLE, not at the place around it, before you open the next one. Pictures come from a video game and have nothing to do with each other. Some of the things are out of the ordinary, others are not.
 
-Rules: use no tool but Read, and open no file but these pictures. File names are random and mean nothing. Say (1) in one or two words what the thing is, and (2) in one or two words what is special about it against an ordinary one: its material, colour, size, shape, age, light. If nothing is special say: nothing. If you cannot tell what it is say: unclear.
+Rules: use no tool but Read, and open no file but these pictures. File names are random and mean nothing. Say (1) in one or two words what the thing is, and (2) in one or two words what is special about it against an ordinary one: its material, colour, size, shape, age, light, state or mood. If nothing is special say: nothing. If you cannot tell what it is say: unclear.
 
 The pictures, in this order:
 %s
@@ -105,7 +105,9 @@ def near(what, d, run):
 def lot2(file, d, run):
     """The second kind of lot (lot.py visible): pairs, those about size beside a grey figure; and balls of many materials."""
     r = random.Random(run * 7 + 2); rows = [l.rstrip("\n").split("\t") for l in open(file) if l[0] != "#"]; seed = lambda: r.randint(1, 9999)
-    write(d, {"pair": [("say:" + x[1], seed(), "") for x in rows if x[0] == "pair" and x[3] != "sizes"] + [("control " + g, 1, "") for g in GOOD[:3]], "size": [("say:" + x[1], seed(), "figure") for x in rows if x[0] == "pair" and x[3] == "sizes"] + [("say:" + x[2], seed(), "figure") for x in rows if x[0] == "pair" and x[3] == "sizes"][:4], "stuff": [("say:" + x[1], seed(), "near") for x in rows if x[0] == "stuff"]}, {"pair": (PAIR, None), "size": (FIGURE, None), "stuff": (STUFF, None)}, run)
+    of = lambda kind: [x for x in rows if x[0] == kind]; big = lambda x: x[3] in ("size", "sizes"); animals = [("say:" + a, seed(), "near") for a in ANIMALS]
+    ask = {"pair": [("say:" + x[1], seed(), "") for x in of("pair") if not big(x)] + [("control " + g, 1, "") for g in GOOD[:3]], "size": [("say:" + x[1], seed(), "figure") for x in of("pair") if big(x)] + [("say:" + x[2], seed(), "figure") for x in of("pair") if big(x)][:4], "stuff": [("say:" + x[1], seed(), "near") for x in of("stuff")], "near": [("say:" + x[1], seed(), "near") for x in of("near")] + animals + [(k, 7, "near") for k, _ in CLOSE]}
+    write(d, {k: v for k, v in ask.items() if v and (k != "near" or of("near"))}, {"pair": (PAIR, None), "size": (FIGURE, None), "stuff": (STUFF, None), "near": (NEAR, lambda w: dict(CLOSE).get(w, w.split(":")[-1]))}, run)
 def lot(file, d, run):
     """A lot of words and pairs (lot.py): name (what is it), pair (and what is special), near (how well made, from three times nearer)."""
     r = random.Random(run); rows = [l.rstrip("\n").split("\t") for l in open(file) if l[0] != "#"]; words = [x[1] for x in rows if x[0] == "word"]; pairs = [x[1] for x in rows if x[0] == "pair"]; seed = {w: r.randint(1, 9999) for w in words + pairs}
