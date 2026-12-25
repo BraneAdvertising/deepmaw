@@ -14,14 +14,20 @@ public static class Shown
     {
         var (of, mid) = t.Pieces(); var heavy = new float[mid.Length]; for (int i = 0; i < of.Length; i++) heavy[of[i]] += t.Parts[i].Weight; var r = new Raw[3]; for (int l = 0; l < 3; l++)
         {
-            var m = t.Draw(l); int n = m.At.Count; var a = r[l] = new Raw { At = new Vector3[n], Normal = new Vector3[n], Colour = new Color[n], Grain = new Vector2[n], Print = new Vector2[n], Kind = new byte[n * 4], Part = new byte[n * 4], Piece = new float[n * 4], Index = m.Index.ToArray() };
+            var m = t.Draw(l).Baked(); int n = m.At.Count; var a = r[l] = new Raw { At = new Vector3[n], Normal = new Vector3[n], Colour = new Color[n], Grain = new Vector2[n], Print = new Vector2[n], Kind = new byte[n * 4], Part = new byte[n * 4], Piece = new float[n * 4], Index = m.Index.ToArray() };
             for (int i = 0; i < n; i++)
             {
-                var p = m.At[i]; var q = m.Normal[i]; uint c = m.Colour[i]; int part = m.Part[i], k = of[part]; var g = mid[k]; a.At[i] = new(p.X, p.Y, p.Z); a.Normal[i] = new(q.X, q.Y, q.Z); a.Colour[i] = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c); a.Grain[i] = new(m.Grain[i].U, m.Grain[i].V); a.Print[i] = new(m.Print[i].U, m.Print[i].V);
+                var p = m.At[i]; var q = m.Normal[i]; uint c = m.Colour[i]; int part = m.Of[i], k = of[part]; var g = mid[k]; a.At[i] = new(p.X, p.Y, p.Z); a.Normal[i] = new(q.X, q.Y, q.Z); a.Colour[i] = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c); a.Grain[i] = new(m.Grain[i].U, m.Grain[i].V); a.Print[i] = new(m.Print[i].U, m.Print[i].V);
                 a.Part[4 * i] = m.Part[i]; a.Kind[4 * i] = m.Look[i]; a.Kind[4 * i + 1] = m.Mark[i]; a.Kind[4 * i + 2] = (byte)Math.Min(255, k); a.Kind[4 * i + 3] = (byte)(255 * age); a.Piece[4 * i] = g.X; a.Piece[4 * i + 1] = g.Y; a.Piece[4 * i + 2] = g.Z; a.Piece[4 * i + 3] = 1 / (1 + 0.1f * heavy[k]);
             }
         }
         return r;
+    }
+    /// <summary>One mesh as it is, for the pieces of a broken thing (Fx/FxParts.cs): CUSTOM2 has the number of the piece, then that of the part.</summary>
+    public static Raw Plain(Making.Mesh m, float age)
+    {
+        int n = m.At.Count; var a = new Raw { At = new Vector3[n], Normal = new Vector3[n], Colour = new Color[n], Grain = new Vector2[n], Print = new Vector2[n], Kind = new byte[n * 4], Part = new byte[n * 4], Piece = new float[n * 4], Index = m.Index.ToArray() };
+        for (int i = 0; i < n; i++) { var p = m.At[i]; var q = m.Normal[i]; uint c = m.Colour[i]; a.At[i] = new(p.X, p.Y, p.Z); a.Normal[i] = new(q.X, q.Y, q.Z); a.Colour[i] = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c); a.Grain[i] = new(m.Grain[i].U, m.Grain[i].V); a.Print[i] = new(m.Print[i].U, m.Print[i].V); a.Part[4 * i] = m.Part[i]; a.Part[4 * i + 1] = (byte)Math.Min(255, m.Of[i]); a.Kind[4 * i] = m.Look[i]; a.Kind[4 * i + 1] = m.Mark[i]; a.Kind[4 * i + 3] = (byte)(255 * age); } return a;
     }
     public static ArrayMesh Build(Raw r, Material mat)
     {

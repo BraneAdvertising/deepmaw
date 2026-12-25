@@ -81,6 +81,14 @@ public sealed class Island
                 float px = -Half + i * Cell, pz = -Half + k * Cell, ex = MathF.Max(0, MathF.Abs(px - x) - w / 2 - 0.99f * Cell), ez = MathF.Max(0, MathF.Abs(pz - z) - d / 2 - 0.99f * Cell), far = MathF.Sqrt(ex * ex + ez * ez); if (far >= run || far > 0 && keep(px, pz)) continue; ref float h = ref H[k * N + i]; h = Num.Lerp(to, h, Num.Smooth(0, run, far));
             }
     }
+    /// <summary>The height here before anybody built (at the nearest point of the grid).</summary>
+    public float Before(float x, float z) { int I(float v) => Math.Clamp((int)MathF.Round((v + Half) / Cell), 0, N - 1); return (raw ?? H)[I(z) * N + I(x)]; }
+    /// <summary>Builders grade a strip of land between places that are already level: wherever free says so the ground becomes the smoothest skin between what lies round it, so a step of two metres is spread over the whole strip.</summary>
+    public void Grade(Func<float, float, bool> free, int rounds)
+    {
+        raw ??= (float[])H.Clone(); var at = new System.Collections.Generic.List<int>(); for (int k = 1; k < N - 1; k++) for (int i = 1; i < N - 1; i++) if (free(-Half + i * Cell, -Half + k * Cell)) at.Add(k * N + i);
+        var next = new float[at.Count]; for (int n = 0; n < rounds; n++) { for (int j = 0; j < next.Length; j++) { int o = at[j]; next[j] = 0.2f * (H[o] + H[o - 1] + H[o + 1] + H[o - N] + H[o + N]); } for (int j = 0; j < next.Length; j++) H[at[j]] = next[j]; }
+    }
     public float HeightAt(float x, float z)
     {
         float fx = (x + Half) / Cell, fz = (z + Half) / Cell;
