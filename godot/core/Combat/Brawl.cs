@@ -218,7 +218,7 @@ public sealed partial class Brawl : IBrawl
     /// <summary>Whoever holds it lets go, whomever it holds goes free, what it was about to do is off; and a limb gone at once (core/Play/Cheats.cs).</summary>
     public void Release(int id) { if (this[id] is { } a) LetGo(a); }
     public void Sever(int id, Part p) { if (this[id] is { } a) a.Parts.Sever(p); }
-    void Shift(Monster m, float x, float z) { float nx = m.X + x, nz = m.Z + z; w.Obstacles?.Collide(ref nx, ref nz, 0.5f * m.R, m.Y + 0.35f * Growth.Small(m.R), m.Y + Growth.ModelHeight * m.R); m.X = nx; m.Z = nz; }
+    void Shift(Monster m, float x, float z) { float nx = m.X + x, nz = m.Z + z; m.Walls(w, ref nx, ref nz); m.X = nx; m.Z = nz; }
 
     void Tear(Fighter a, Fighter v, float share)
     {

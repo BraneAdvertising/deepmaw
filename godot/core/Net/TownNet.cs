@@ -12,13 +12,21 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12; private const float Grid = 64; private Breaking? Broken => World.Breaking;
+    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12, Took = 16; private const float Grid = 64; private Breaking? Broken => World.Breaking;
     private readonly List<int> _sorted = new(); private readonly Queue<int> _wanted = new();
 
     // ---- host
-    private void TownBegins() { if (Broken == null) return; if (_host) { Broken.Told = Tell; Broken.ToldDug = (t, x, z, r, v) => { _lastHit = (int)t; _new.Add(new WorldEvent { Kind = Dug, A = (int)t, C = G(x), D = G(z), E = G(r), F = G(v) }); }; } else Broken.Follows = true; }
+    private void TownBegins() { if (Broken == null) return; if (_host) { Broken.Told = Tell; Broken.ToldTaken = TellTaken; Broken.ToldDug = (t, x, z, r, v) => { _lastHit = (int)t; _new.Add(new WorldEvent { Kind = Dug, A = (int)t, C = G(x), D = G(z), E = G(r), F = G(v) }); }; } else Broken.Follows = true; }
     private static int G(float v) => (int)MathF.Round(v * Grid);
     private int _lastHit; private bool _sumDue; private void Tell(Breaking.Struck s) { _lastHit = (int)s.Tick; _new.Add(new WorldEvent { Kind = Struck, A = (int)s.Tick, B = (int)s.Kind | (s.Late ? 4 : 0) | s.Most << 3, C = G(s.Ax), D = G(s.Ay), E = G(s.Az), F = G(s.R), G = G(s.Bx - s.Ax), H = G(s.By - s.Ay), I = G(s.Bz - s.Az), J = s.Who + 1 }); }
+    /// <summary>Rooms a body took out of a house: five runs in each message, a run as the gap since the last one and how many follow each other.</summary>
+    private void TellTaken(long tick, bool late, int id, int x, int z, List<int> rooms, int who)
+    {
+        _lastHit = (int)tick; Span<int> run = stackalloc int[5]; int n = 0, end = 0;
+        for (int i = 0; i < rooms.Count;) { int k = 1; while (k < 64 && i + k < rooms.Count && rooms[i + k] == rooms[i] + k) k++; if (n == 0) end = 0; run[n++] = (rooms[i] - end) << 6 | k - 1; end = rooms[i] + k; i += k; if (n < 5 && i < rooms.Count) continue; run[n..].Fill(-1); n = 0; _new.Add(new WorldEvent { Kind = Took, A = (int)tick, B = (late ? 4 : 0) | who + 1 << 3, C = id, D = x, E = z, F = run[0], G = run[1], H = run[2], I = run[3], J = run[4] }); }
+    }
+    private readonly List<int> _took = new();
+    private void TakeRooms(in WorldEvent e) { _took.Clear(); int end = 0; Run(e.F, ref end); Run(e.G, ref end); Run(e.H, ref end); Run(e.I, ref end); Run(e.J, ref end); if ((uint)e.C < (uint)World.Town!.Buildings.Count) Broken!.Taken(e.C, e.D, e.E, _took, (e.B >> 3) - 1); void Run(int v, ref int at) { if (v < 0) return; at += v >> 6; for (int k = v & 63; k >= 0; k--) _took.Add(at++); } }
     private readonly Dictionary<int, int> _summed = new(); private readonly List<int> _order = new(); private readonly HashSet<int> _known = new(); private int _turn;
     private void TownStep()
     {
@@ -54,8 +62,9 @@ public sealed partial class WorldSim
     {
         for (; _hitAt < _hits.Count; _hitAt++)
         {
-            WorldEvent e = _hits[_hitAt]; if (e.A > _town || !late && (e.Kind == Sum || e.Kind == Struck && (e.B & 4) != 0)) return;
+            WorldEvent e = _hits[_hitAt]; if (e.A > _town || !late && (e.Kind == Sum || e.Kind is Struck or Took && (e.B & 4) != 0)) return;
             if (e.Kind == Struck) { float x = e.C / Grid, y = e.D / Grid, z = e.E / Grid; Broken!.Strike((BlowKind)(e.B & 3), x, y, z, x + e.G / Grid, y + e.H / Grid, z + e.I / Grid, e.F / Grid, e.J - 1, e.B >> 3); }
+            else if (e.Kind == Took) TakeRooms(e);
             else if (e.Kind == Dug) Broken!.Mounds.Take(e.C / Grid, e.D / Grid, e.E / Grid, e.F / Grid);
             else if (e.Kind == Sum) { if (!Broken!.Houses.TryGetValue(e.B, out House? h) || SumOf(h) != e.C) { HousesSetRight++; if (!_doubts.Contains(e.B)) _doubts.Enqueue(e.B); } }
             else Become(e);
@@ -72,6 +81,6 @@ public sealed partial class WorldSim
     public ulong TownHash() { ulong s = 14695981039346656037; if (Broken == null) return s; _sorted.Clear(); _sorted.AddRange(Broken.Houses.Keys); _sorted.Sort(); foreach (int id in _sorted) { s = (s ^ (uint)id) * 1099511628211; s = (s ^ (uint)SumOf(Broken.Houses[id])) * 1099511628211; s = (s ^ (uint)Broken.Houses[id].Count) * 1099511628211; } return s; }
 
     /// <summary>A body that is big enough takes whole rooms, so on the host no wall stops it; a guest hears of the open wall later than it walks there, and its guess must not be stopped either.</summary>
-    private sealed class NoWalls : IObstacles { public IObstacles Real = null!; public void Collide(ref float x, ref float z, float radius, float y0, float y1) { (Real as Deepmaw.Core.Story.Hospital)?.Wing(ref x, ref z, radius, y0); (Real as Deepmaw.Core.Story.Fort)?.Halls(ref x, ref z, radius, y0); } public float FloorAt(float x, float z, float y, float radius) => Real.FloorAt(x, z, y, radius); }
+    private sealed class NoWalls : IObstacles { public IObstacles Real = null!; public void Collide(ref float x, ref float z, float radius, float y0, float y1) { (Real as Deepmaw.Core.Story.Hospital)?.Wing(ref x, ref z, radius, y0); (Real as Deepmaw.Core.Story.Fort)?.Halls(ref x, ref z, radius, y0); } public float FloorAt(float x, float z, float y, float radius) => Real.FloorAt(x, z, y, radius); public float FloorOver(float x, float z, float y, float low) => Real.FloorOver(x, z, y, low); }
     private readonly NoWalls _noWalls = new();
 }

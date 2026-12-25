@@ -15,8 +15,11 @@ public sealed partial class Mover
     public int Landed;
 
     float early, ticks; bool went; float time, soft = 1, px, py, pz, vx, vz, omega, phase, walk, duty = 0.6f, run, effort, breath, idle, offX, offZ, heading, middle, centre; bool fresh = true, wasAir;
-    Spring dip, hipY, baseY, pitch, squash, lean, tilt, neckX, neckY, danglerX, danglerZ, lookX, lookY; float lookToX, lookToY, lookNext; readonly float[] tailY, tailYv, tailX, tailXv; readonly Rng rng;
+    Spring dip, hipY, baseY, pitch, squash, lean, tilt, neckX, neckY, danglerX, danglerZ, lookX, lookY; float lookToX, lookToY; int lookAt = -1; static readonly float[] slots = { 2.7f, 3, 4, 4.9f }; readonly float[] tailY, tailYv, tailX, tailXv; readonly Rng rng;
     readonly bool four; readonly float legReach; float lockUp; bool hung; IGround world;
+
+    /// <summary>Nobody has asked for a while: the next picture stands where the monster is, without a leap there.</summary>
+    public void Afresh() => fresh = true;
 
     public Mover(Rig rig, Species s, uint seed = 1)
     {
@@ -158,11 +161,16 @@ public sealed partial class Mover
         SwimTrunk(); P.Solve();
     }
 
+    /// <summary>A number 0..1 that belongs to this moment of this monster.</summary>
+    static float Dice(int who, int n, int k) { uint h = (uint)(who * 7919 + 13) * 374761393 + (uint)n * 668265263 + (uint)k * 2246822519; h = (h ^ (h >> 13)) * 1274126177; h = (h ^ (h >> 15)) * 2246822519; return ((h ^ (h >> 16)) & 0xffffff) / 16777216f; }
+
     /// <summary>Neck, head and jaw: they look into a turn, wander about at rest, keep level while the body works under them and answer late to a stop or a blow.</summary>
     void Look(Monster m, float w, float dt, float lung, float cos, float sin, float bend, float roll, float bow, float crouch)
     {
-        lookNext -= dt; if (lookNext <= 0) { lookNext = rng.Range(1.2f, 4.2f) / MathF.Max(0.55f, soft); bool there = rng.Chance(0.3f); lookToY = there ? rng.Range(-6, 6) : (rng.Chance(0.5f) ? -1 : 1) * rng.Range(12, 46) * (walk > 0.3f ? 0.4f : 1); lookToX = rng.Range(-9, 7); }
-        bool heeds = Heed(out float toY, out float toX); if (heeds) { lookToY = Math.Clamp(toY, -C.Look, C.Look); lookToX = Math.Clamp(toX, -24, 44); lookNext = 0.6f; }   /* a rival holds its eye */
+        {   /* where it looks next follows from its own clock, not from how often it was drawn: the pose the rules ask for (Outline.cs) looks the same way as the one on the screen */
+            float long_ = slots[Math.Clamp(m.Form, 0, 3)], at = (m.Life > 0 ? m.Life : time) / long_; int n = (int)at; if (n != lookAt && at - n > 0.6f * Dice(m.Id, n, 0)) { lookAt = n; float to = Dice(m.Id, n, 1), way = Dice(m.Id, n, 2); lookToY = to < 0.3f ? 40 * to - 6 : (way < 0.5f ? -1 : 1) * (12 + 34 * (way < 0.5f ? 2 * way : 2 * way - 1)) * (walk > 0.3f || Swim > 0.3f ? 0.4f : 1); lookToX = Species == Species.Skritch ? -5 - 4 * Dice(m.Id, n, 3) /* its head is near the ground as it is: it carries its nose up */ : 16 * Dice(m.Id, n, 3) - 9; if (lookToX > 0) lookToX *= 1 - Swim; /* a swimmer keeps its mouth over the water */ }
+        }
+        bool heeds = Heed(out float toY, out float toX); if (heeds) { lookToY = Math.Clamp(toY, -C.Look, C.Look); lookToX = Math.Clamp(toX, -24, 44); lookAt = -1; }   /* a rival holds its eye */
         float free = (1 - MathF.Max(lying, MathF.Max(act.Grip, act.AimHead))) * (1 - 0.85f * Bored); float turn = m.TurnNow * (heeds ? 8 : 26), y = Math.Clamp(lookToY * (1 - MathF.Min(1, MathF.Abs(m.TurnNow) * 2)) + turn, -C.Look, C.Look), rate = C.LookRate * MathF.Max(0.32f, soft); lookY.Step(y, rate, 1, dt); lookX.Step(lookToX, rate, 1, dt);
         float ly = Rad * lookY.X * free + act.NeckY, lx = Rad * lookX.X * free + act.NeckX, back = -Rad * C.Steady * C.Shoulders * cos, nod = Rad * C.Nod * MathF.Cos(2 * w - 0.7f) * walk, give = Math.Clamp(neckX.X, -0.2f, 0.2f), side = Math.Clamp(neckY.X, -0.25f, 0.25f), level = bow + 0.5f * crouch - 0.6f * pitch.X + dip.X / 1.4f; var P = Pose;
         P.Turn[Rig.Neck1] = Pose.Euler(0.6f * nod + 0.7f * give - 0.45f * level + 0.3f * lx + 1.3f * lung, 0.35f * ly + 0.5f * back + 0.45f * side, -0.8f * (bend + Rad * C.Sink * sin));
