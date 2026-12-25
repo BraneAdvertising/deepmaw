@@ -38,6 +38,16 @@ def light():
     """A young one scurries: the back works harder, bending and stretching, the tail lashes."""
     c = heavy(); return {(b, ch): (times(k, 1.5) if ch == 'rx' and b.startswith('spine') else times(k, 1.15) if ch == 'ry' else k) for (b, ch), k in c.items()}
 
+def gallop():
+    """The bound of a small one, once a stride: both hind feet push at 0, the whole back is stretched out in the air at 0.3, the hands take the ground at 0.5, the back humps up and the hind legs are pulled through under it at 0.85."""
+    c = {('hips', 'py'): [(0.08, -0.03), (0.34, 0.05), (0.58, -0.01), (0.84, 0.05)], ('hips', 'pz'): [(0.05, -0.03), (0.35, 0.05), (0.85, -0.04)], ('hips', 'rx'): [(0.06, -10.0), (0.34, 1.0), (0.58, 2.5), (0.86, -11.0)]}
+    back = [(0.04, 5.0), (0.32, -6.0), (0.58, -2.0), (0.86, 9.0)]
+    for i, b in enumerate(('spine_1', 'spine_2', 'chest')): c[b, 'rx'] = late(times(back, (1.0, 0.9, 0.4)[i]), 0.025 * i)
+    c['chest', 'rx'] = [(t, v - 3.0) for t, v in c['chest', 'rx']]
+    c['neck_1', 'rx'] = [(0.08, 1.0), (0.36, 1.0), (0.62, -9.0), (0.9, -9.0)]; c['neck_2', 'rx'] = [(0.1, 2.0), (0.38, 1.0), (0.64, -6.0), (0.92, -4.0)]; c['head', 'rx'] = [(0.08, 0.0), (0.36, 2.0), (0.62, 6.0), (0.9, 1.0)]
+    for i, b in enumerate(TAIL): c[b, 'rx'] = late([(0.1, 1.6), (0.4, -1.6), (0.7, 1.4), (0.92, -1.2)], 0.045 * i); c[b, 'ry'] = late([(0.0, 2.0), (0.5, -2.0)], 0.06 * i)
+    return c
+
 def foot(k):
     """A long hind foot, set down flat and quickly, peeled off over the toes and snatched up under the belly."""
     return {('step', 'rx'): [(0.0, -8), (0.05, 0.0), (0.20, 0.0), (0.33, 20), (0.44, 46 * k), (0.5, 58 * k), (0.58, 74 * k), (0.72, 40), (0.85, 0), (0.94, -9)], ('step', 'ry'): [(0.0, -6), (0.06, 0.0), (0.42, 0.0), (0.53, 8), (0.63, 34), (0.78, 12), (0.92, -10)],
@@ -47,4 +57,4 @@ def paw(k):
     return {('step', 'rx'): [(0.0, -10 * k), (0.07, 0.0), (0.24, 0.0), (0.38, 20), (0.5, 48 * k), (0.60, 72 * k), (0.74, 45), (0.87, -4), (0.95, -12 * k)], ('step', 'ry'): [(0.0, -8), (0.1, 0.0), (0.4, 0.0), (0.52, 10), (0.66, 40), (0.82, 5), (0.93, -14)],
             ('step', 'px'): [(0.0, 0.0), (0.5, 0.0), (0.7, 0.03), (0.92, 0.0)], ('step', 'py'): [(0.0, 0.0), (0.5, 0.0), (0.57, 0.5), (0.69, 1.0), (0.82, 0.72), (0.92, 0.28), (0.97, 0.06)], ('step', 'pz'): [(0.0, 0.0), (0.5, 0.0), (0.57, 0.06), (0.67, 0.29), (0.78, 0.68), (0.88, 0.95), (0.94, 1.0), (1.0, 1.0)]}
 
-write('skritch', [('Heavy', heavy(), True), ('Light', light(), True), ('Start', start(), False), ('Stop', stop(), False), ('Turn', turn(), False)], (0.5, 1.0, 0.45), [('StepHeavy', foot(1.0)), ('StepLight', foot(0.8)), ('HandHeavy', paw(1.0)), ('HandLight', paw(0.8))])
+write('skritch', [('Heavy', heavy(), True), ('Light', light(), True), ('Gallop', bolder(gallop(), 1.7, 1.8), True), ('Start', start(), False), ('Stop', stop(), False), ('Turn', turn(), False)], (0.5, 1.0, 0.45), [('StepHeavy', foot(1.0)), ('StepLight', foot(0.8)), ('HandHeavy', paw(1.0)), ('HandLight', paw(0.65))])

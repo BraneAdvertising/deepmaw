@@ -13,22 +13,22 @@ public sealed partial class Mover
     public static bool Clips = true;
     const int Rows = 33; static readonly int Wide = 3 + 3 * ClipsDeepmaw.Bones.Length;
     /// <summary>One species' clips; no Heavy: it walks by the formulas.</summary>
-    sealed record ClipSet(short[] Heavy, short[] Light, short[] Start, short[] Stop, short[] Turn, float StartTime, float StopTime, float TurnTime, short[] StepHeavy = null, short[] StepLight = null, short[] HandHeavy = null, short[] HandLight = null);
+    sealed record ClipSet(short[] Heavy, short[] Light, short[] Start, short[] Stop, short[] Turn, float StartTime, float StopTime, float TurnTime, short[] StepHeavy = null, short[] StepLight = null, short[] HandHeavy = null, short[] HandLight = null, short[] Gallop = null);
     static readonly ClipSet[] sets =
     {
         new(ClipsDeepmaw.Heavy, ClipsDeepmaw.Light, ClipsDeepmaw.Start, ClipsDeepmaw.Stop, ClipsDeepmaw.Turn, ClipsDeepmaw.StartTime, ClipsDeepmaw.StopTime, ClipsDeepmaw.TurnTime, ClipsDeepmaw.StepHeavy, ClipsDeepmaw.StepLight),
         new(ClipsFerrox.Heavy, ClipsFerrox.Light, ClipsFerrox.Start, ClipsFerrox.Stop, ClipsFerrox.Turn, ClipsFerrox.StartTime, ClipsFerrox.StopTime, ClipsFerrox.TurnTime, ClipsFerrox.StepHeavy, ClipsFerrox.StepLight),
-        new(ClipsGormaul.Heavy, ClipsGormaul.Light, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime, ClipsGormaul.StepHeavy, ClipsGormaul.StepLight, ClipsGormaul.HandHeavy, ClipsGormaul.HandLight),
-        new(ClipsSkritch.Heavy, ClipsSkritch.Light, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime, ClipsSkritch.StepHeavy, ClipsSkritch.StepLight, ClipsSkritch.HandHeavy, ClipsSkritch.HandLight),
+        new(ClipsGormaul.Heavy, ClipsGormaul.Light, ClipsGormaul.Start, ClipsGormaul.Stop, ClipsGormaul.Turn, ClipsGormaul.StartTime, ClipsGormaul.StopTime, ClipsGormaul.TurnTime, ClipsGormaul.StepHeavy, ClipsGormaul.StepLight, ClipsGormaul.HandHeavy, ClipsGormaul.HandLight, ClipsGormaul.Gallop),
+        new(ClipsSkritch.Heavy, ClipsSkritch.Light, ClipsSkritch.Start, ClipsSkritch.Stop, ClipsSkritch.Turn, ClipsSkritch.StartTime, ClipsSkritch.StopTime, ClipsSkritch.TurnTime, ClipsSkritch.StepHeavy, ClipsSkritch.StepLight, ClipsSkritch.HandHeavy, ClipsSkritch.HandLight, ClipsSkritch.Gallop),
     };
     int[] clipBone; readonly float[] clip = new float[3 + 3 * 24]; float clipOn, startAt = 9, stopAt = 9, turnAt, turnOn, turnSide = 1; bool clipWent;
 
     /// <summary>The feet step by the clip.</summary>
-    bool steps => Clips && sets[(int)Species].StepHeavy != null && Swim < 0.3f && gallop < 0.3f;
+    bool steps => Clips && sets[(int)Species].StepHeavy != null && Swim < 0.3f;
 
     static void Add(float[] to, short[] c, float t, float k, bool loop, float side = 1)
     {
-        if (k == 0) return; t = loop ? t - MathF.Floor(t) : Math.Clamp(t, 0, 1); float at = t * (Rows - 1); int a = Math.Min((int)at, Rows - 2); float f = at - a; a *= Wide; int b = a + Wide;
+        if (k == 0 || c == null) return; t = loop ? t - MathF.Floor(t) : Math.Clamp(t, 0, 1); float at = t * (Rows - 1); int a = Math.Min((int)at, Rows - 2); float f = at - a; a *= Wide; int b = a + Wide;
         for (int i = 0; i < Wide; i++) { float v = c[a + i] + (c[b + i] - c[a + i]) * f; /* the other side: left and right, and turns about Y and Z, change places */ bool flip = i < 3 ? i == 0 : (i % 3) != 0; to[i] += v * k * (flip ? side : 1); }
     }
 
@@ -41,7 +41,7 @@ public sealed partial class Mover
         bool go = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.01f && walking; if (fresh) clipWent = go; if (go && !clipWent) { startAt = 0; stopAt = 9; } if (!go && clipWent && walk > 0.4f) { stopAt = 0; startAt = 9; } clipWent = go;
         startAt += dt / (K.StartTime * slow); stopAt += dt / (K.StopTime * slow);
         bool turns = MathF.Abs(m.TurnNow) > 0.25f; if (turns) { float s = MathF.Sign(m.TurnNow); if (turnOn < 0.02f) { turnSide = s; turnAt = 0; } if (s != turnSide) turns = false; } turnAt += dt / (K.TurnTime * slow); turnOn = Num.Damp(turnOn, turns ? Num.Smooth(0.2f, 0.7f, MathF.Abs(m.TurnNow)) : 0, (turns ? 7 : 9) / slow, dt);
-        if (clipOn > 0) { float turn = phase + 0.012f * Drift(2 * phase, m.Id + 7) /* the left foot lands at 0 */, more = 1 + 0.16f * Drift(2 * phase, m.Id + 3); Add(clip, K.Heavy, turn, clipOn * hv * more, true); Add(clip, K.Light, turn, clipOn * (1 - hv) * more, true); }
+        if (clipOn > 0) { float turn = phase + 0.012f * Drift(2 * phase, m.Id + 7) /* the left foot lands at 0 */, more = 1 + 0.16f * Drift(2 * phase, m.Id + 3); float rush = K.Gallop == null ? 0 : gallop; Add(clip, K.Heavy, turn, clipOn * hv * more * (1 - rush), true); Add(clip, K.Light, turn, clipOn * (1 - hv) * more * (1 - rush), true); Add(clip, K.Gallop, turn, clipOn * more * rush, true); }
         if (startAt < 1) Add(clip, K.Start, startAt, calm, false); if (stopAt < 1) Add(clip, K.Stop, stopAt, calm, false); if (turnOn > 0.01f) Add(clip, K.Turn, turnAt, calm * turnOn, false, turnSide);
         Blows(fight, dt); const float deg = MathF.PI / 18000; for (int i = 0; i < 3; i++) clip[i] *= 0.001f; for (int i = 3; i < Wide; i++) clip[i] *= deg;
     }
