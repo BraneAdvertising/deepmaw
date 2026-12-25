@@ -11,7 +11,7 @@ using N3 = System.Numerics;
 namespace Deepmaw;
 
 /// <summary>What a noise is about; the stuff says how it sounds.</summary>
-public enum Noise : byte { /* a thing gives way */ Breaks, /* a piece meets the ground */ Falls, /* a thing has built itself */ Made }
+public enum Noise : byte { /* a thing gives way */ Breaks, /* a piece meets the ground */ Falls, /* a thing begins to build itself: the sound rises for 0.4 s and ends when it stands */ Made }
 
 /// <summary>
 /// A thing breaks (Break), and a thing builds itself (Build): both for any Thing, from its parts and what they are of. What the pieces look like is core/Make/Broken.cs, how they fall core/Motion/Tumble.cs, in which order parts come core/Make/Grow.cs; here is only the drawing: one mesh each time, its parts moved by Moved.cs.
@@ -102,7 +102,7 @@ public partial class Fx
     /// <summary>A thing builds itself before one's eyes in 0.4 s: its parts swirl up out of the ground and shoot into their places, in the order in which it holds together; then the whole settles. Call it in the picture in which the node is added. Its mesh must know its parts (CUSTOM2.r), as those of Shown do.</summary>
     public void Build(MeshInstance3D node, Making.Thing t, float seconds = 0.4f)
     {
-        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; foreach (var d in shines) if (!d.Visible) { r.Light = d; d.Visible = true; d.EmissionEnergy = 0; break; } rising.Add(r); Pose(r);
+        if (rising.Count >= MostBuilt) Ready(0); float far = t.Size.Length; var low = Of(t.Low); var r = new Rising { Node = node, Grow = new Grow(t, seconds), Parts = new Moved.One(node, Math.Min(Moved.Most, t.Parts.Count), new Aabb(low - Vector3.One * 0.5f * far, Of(t.Size) + Vector3.One * far)) }; foreach (var d in shines) if (!d.Visible) { r.Light = d; d.Visible = true; d.EmissionEnergy = 0; break; } rising.Add(r); Pose(r); if (Noised != null) { Part most = t.Parts[0]; foreach (var p in t.Parts) if (p.Weight > most.Weight) most = p; Noised(Noise.Made, most.Stuff, node.GlobalTransform * Of(t.Balance), t.Size.Length * node.GlobalBasis.Scale.X, 0.5f); }
     }
     void Pose(Rising r)
     {
@@ -120,7 +120,7 @@ public partial class Fx
             if (u < 1) for (int n = Many(5 + 3 * MathF.Min(3, q)); n > 0; n--) { float a = U() * 6.28f, d = ring * (1.1f - 0.6f * u) * R(0.8f, 1.15f), fast = (1.5f + 3 * u) * q; Sparks.Add(foot + new Vector3(MathF.Sin(a) * d, R(0, 0.25f + 0.75f * u) * t.Size.Y * place.Basis.Scale.X, MathF.Cos(a) * d), new Vector3(MathF.Cos(a) * fast, R(0.5f, 1.6f) * fast, -MathF.Sin(a) * fast), R(0.12f, 0.3f), 0.004f * q, new Color(1, 0.74f, 0.36f), 6 * MathF.Max(Calm, 0.3f), -1, 1, -1e9f, 0.05f); }   // they go round with the parts
             if (r.T > 0 && before <= 0) for (int n = Many(7); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * ring, d * 0.3f * q + Vector3.Up * 0.5f * q, 0.05f * size, R(0.12f, 0.2f) * size, R(0.4f, 0.8f), Tan * 1.1f, 0.35f, -0.1f, 0, Pic.Wisp, 0, 2); }   // the ground opens
             for (int k = 0; k < t.Parts.Count; k++) { float s = r.Grow.Starts[k] + r.Grow.Flies[k]; if (s < before || s >= r.T || U() > chance) continue; var p = t.Parts[k]; var at = place * Of(p.Parent >= 0 ? p.Joint.At : p.Pose.Place(p.Middle)); for (int n = Many(3); n > 0; n--) Sparks.Add(at, new Vector3(N(), 0.3f + U(), N()) * 0.9f * q, R(0.15f, 0.4f), 0.004f * q, new Color(1, 0.8f, 0.45f), 5 * MathF.Max(Calm, 0.3f), 3, 1.5f, -1e9f, 0.03f); }
-            if (!r.Landed && r.T >= r.Grow.Lasts) { r.Landed = true; for (int n = Many(6); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * 0.6f * ring, d * 1.1f * q + Vector3.Up * 0.1f, 0.05f * size, R(0.12f, 0.2f) * size, R(0.5f, 0.9f), Tan * 1.2f, 0.28f, 0, 0, Pic.Wisp, 0, 2); } Noised?.Invoke(Noise.Made, t.Parts[0].Stuff, foot, size, 0.5f); }
+            if (!r.Landed && r.T >= r.Grow.Lasts) { r.Landed = true; for (int n = Many(6); n > 0; n--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Smoke(foot + d * 0.6f * ring, d * 1.1f * q + Vector3.Up * 0.1f, 0.05f * size, R(0.12f, 0.2f) * size, R(0.5f, 0.9f), Tan * 1.2f, 0.28f, 0, 0, Pic.Wisp, 0, 2); } }
             if (r.T < r.Grow.Whole) Pose(r); else Ready(i);
         }
     }
