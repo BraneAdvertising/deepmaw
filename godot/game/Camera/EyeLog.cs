@@ -10,11 +10,17 @@ namespace Deepmaw;
 public static class EyeLog
 {
     static StreamWriter to; static bool asked;
+    /// <summary>Where the one it fights stands in a picture of 16 to 9: 0 the middle, 1 the edge, more: out of it, 0 as well when nobody is within 5 R.</summary>
+    static float Foe(ChaseCamera c, Monster m, World w)
+    {
+        Monster foe = null; float bd = 5 * m.R; foreach (var o in w.Monsters) if (o != m && o.Alive && o.R > 0.3f * m.R && c.Fight.Far != 1) { float d = MathF.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)); if (d < bd) { bd = d; foe = o; } } if (foe == null) return 0;
+        var q = c.GlobalTransform.AffineInverse() * new Vector3(foe.X, foe.Y + 1.15f * foe.R, foe.Z); if (q.Z >= 0) return 9; float t = MathF.Tan(Mathf.DegToRad(c.Fov) / 2) * -q.Z; return MathF.Min(9, MathF.Max(MathF.Abs(q.X) / (t * 16 / 9), MathF.Abs(q.Y) / t));
+    }
     public static void Put(ChaseCamera c, Monster m, World w, float blend)
     {
-        if (!asked) { asked = true; if (Main.Arg("eyelog") is string f) { to = new StreamWriter(f); to.WriteLine("t,r,mass,stomach,arm,eye,zoom,far,close,burst,room,swing,lift,form,stage,near,farplane,fov,ball,hidden,air,depth,y,held,out,pr"); } } if (to == null) return;
+        if (!asked) { asked = true; if (Main.Arg("eyelog") is string f) { to = new StreamWriter(f); to.WriteLine("t,r,mass,stomach,arm,eye,zoom,far,close,burst,room,swing,lift,form,stage,near,farplane,fov,ball,hidden,air,depth,y,held,out,pr,foe"); } } if (to == null) return;
         float r = Num.Lerp(m.PrevR, m.R, blend); var p = new Vector3(Num.Lerp(m.PrevX, m.X, blend), Num.Lerp(m.PrevY, m.Y, blend) + 1.35f * r, Num.Lerp(m.PrevZ, m.Z, blend)); var k = CultureInfo.InvariantCulture;
-        to.WriteLine(string.Create(k, $"{w.Time:F3},{r:R},{m.Mass:R},{m.Stomach / m.Mass:F4},{c.Arm / r:F4},{(p - c.GlobalPosition).Dot(-c.GlobalBasis.Z) / r:F4},{c.Zoom:F3},{c.Fight.Far:F3},{c.Fight.Close:F3},{m.Burst:F3},{c.Room:F3},{c.Turned.X:F3},{c.Turned.Y:F3},{m.Form},{Ladder.StageOf(r)},{c.Near:F2},{c.Far:F0},{c.Fov:F1},{Ball.K:R},{(m.Hidden ? 1 : 0)},{(m.Air ? 1 : 0)},{m.Depth / r:F2},{m.Y / r:F2},{(m.Carried ? 1 : 0)},{(w.Isles?.Skies is { Out: true } ? 1 : 0)},{m.PrevR:R}"));
+        to.WriteLine(string.Create(k, $"{w.Time:F3},{r:R},{m.Mass:R},{m.Stomach / m.Mass:F4},{c.Arm / r:F4},{(p - c.GlobalPosition).Dot(-c.GlobalBasis.Z) / r:F4},{c.Zoom:F3},{c.Fight.Far:F3},{c.Fight.Close:F3},{m.Burst:F3},{c.Room:F3},{c.Turned.X:F3},{c.Turned.Y:F3},{m.Form},{Ladder.StageOf(r)},{c.Near:F2},{c.Far:F0},{c.Fov:F1},{Ball.K:R},{(m.Hidden ? 1 : 0)},{(m.Air ? 1 : 0)},{m.Depth / r:F2},{m.Y / r:F2},{(m.Carried ? 1 : 0)},{(w.Isles?.Skies is { Out: true } ? 1 : 0)},{m.PrevR:R},{Foe(c, m, w):F2}"));
         if ((w.Tick & 1023) == 0) to.Flush();
     }
 }
