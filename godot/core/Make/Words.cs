@@ -44,10 +44,30 @@ public static class Words
     static readonly HashSet<string> empty = new() { "a", "an", "the", "of", "my", "your", "our", "his", "her", "their", "and", "please", "very", "really", "with", "made", "from", "out", "me", "give", "make", "i", "want", "need", "nice", "pretty", "beautiful", "lovely", "cute", "good", "that", "is", "in", "coloured", "colored", "real", "just", "like", "single", "wild" };
     static readonly HashSet<string> bright = new() { "dark", "light", "pale", "deep" };
 
+    /// <summary>For a game that only asks yes or no: is there a thing for it; its recipe; what was understood, to be shown. Make it with Understand(text).Make(seed), then the adjectives count too.</summary>
+    public static bool Read(string text, out string recipe, out string understood) { var f = Understand(text); recipe = f.Recipe; understood = f.Recipe == null ? f.Note : f.Note != "" ? f.Note : (f.Count > 1 ? f.Count + " x " : "") + f.Recipe; return f.Recipe != null; }
+    /// <summary>Offers while one types: names that begin with the last words, the shortest first; if there are none, the one that looks most like it.</summary>
+    public static List<string> Near(string typed, int most = 8)
+    {
+        Fill(); var w = Split(typed ?? ""); var o = new List<string>(); if (w.Count == 0) return o; for (int from = 0; from < w.Count && o.Count < most; from++) { string s = string.Join(' ', w.Skip(from)), head = string.Join(' ', w.Take(from)); foreach (string n in Begin(s).OrderBy(n => n.Length).ThenBy(n => n, StringComparer.Ordinal)) { string all = from == 0 ? n : head + " " + n; if (o.Count < most && !o.Contains(all)) o.Add(all); } }
+        if (o.Count == 0 && w[^1].Length > 3 && Slip(w[^1], null, out string alike, out _)) o.Add(alike); return o;
+    }
+    /// <summary>"As big as a house", "the size of a car", "house-sized": the words that say so are taken out, and what is left is made so large that its longest way through is that of the other thing.</summary>
+    static string AsBig(List<string> w)
+    {
+        for (int i = 0; i < w.Count; i++) if (w[i].EndsWith("-sized") && w[i].Length > 6) { string q = w[i][..^6]; w.RemoveAt(i); return Named(q); }
+        for (int i = 0; i < w.Count; i++)
+        {
+            int from = w[i] == "as" && i + 2 < w.Count && w[i + 2] == "as" ? i + 3 : i + 2 < w.Count && w[i] == "size" && w[i + 1] == "of" ? i + 2 : -1; if (from < 0) continue; int start = i > 0 && w[i] == "size" && w[i - 1] == "the" ? i - 1 : i; string q = Named(string.Join(' ', w.Skip(from))); w.RemoveRange(start, w.Count - start); return q;
+        }
+        return null; static string Named(string s) { var f = Understand(s); return f.Recipe != null && f.Sure ? f.Recipe : null; }
+    }
+    static readonly Dictionary<string, float> length = new(); static float Long(string recipe) { lock (gate) { if (!length.TryGetValue(recipe, out float l)) length[recipe] = l = MathF.Max(0.01f, Recipes.Make(recipe, 1).Size.Length); return l; } }
+
     /// <summary>Understands a phrase. Never fails: whatever is typed gives a thing, and the note says what was guessed.</summary>
     public static Phrase Understand(string text)
     {
-        Fill(); var w = Split(text); string note = ""; if (w.Count == 0) return new(null, null, 0, 0, 0, false, "Say what you would like."); int from = 0; string found = null; bool plural = false, sure = true;
+        Fill(); var w = Split(text); string like = w.Count > 2 || w.Count == 2 && w[0].EndsWith("-sized") ? AsBig(w) : null; string note = ""; if (w.Count == 0) return new(null, null, 0, 0, 0, false, "Say what you would like."); int from = 0; string found = null; bool plural = false, sure = true;
         /* the thing is the last of the words that is a name, the longest one that fits: "red fire engine", "house of bricks" */
         string first = null; int cut = -1; for (int i = 1; i < w.Count; i++) if (w[i] is "of" or "with" or "in" or "made" or "that" or "from" or "for") { cut = i; break; } int end = cut > 0 ? cut : w.Count; if (Longest(w, w.Count, out int all, out plural) is { } whole && all == 0 || w.Count <= 4 && Longest(w, w.Count, out all, out plural) != null && cut > all) { found = Longest(w, w.Count, out from, out plural); end = w.Count; } else { found = Longest(w, end, out from, out plural); first = found; }
         var rest = new List<string>(); if (found != null) { rest.AddRange(w.Take(from)); rest.AddRange(w.Skip(end)); }
@@ -67,7 +87,7 @@ public static class Words
             string q = rest[i]; if (empty.Contains(q)) continue; if (bright.Contains(q)) { shade = q is "dark" or "deep" ? -1 : 1; continue; } string adj = q.EndsWith("ish") && colours.ContainsKey(q[..^3]) ? q[..^3] : q;
             if (sizes.TryGetValue(q, out float s)) size *= s; else if (shapes.TryGetValue(q, out V v)) way = way * v; else if (colours.TryGetValue(adj, out uint c)) colour = c; else if (stuffs.TryGetValue(adj, out string m)) stuff = m; else if (ages.TryGetValue(q, out var a)) { age = a.Age; rust = MathF.Max(rust, a.Rust); } else if (glows.TryGetValue(q, out float g)) glow = MathF.Max(glow, g); else if (styles.TryGetValue(q, out float y)) style = y; else if (numbers.TryGetValue(q, out int n) || int.TryParse(q, out n)) { count = Math.Clamp(n, 1, 12); counted = true; } else if (Material(q) is { } mm) stuff = mm; else if (names.TryGetValue(Single(q), out string other) && stuffs.TryGetValue(other, out mm)) stuff = mm; else lost.Add(q);
         }
-        if (stuff == Same(name)) stuff = null; if (shade != 0 && colour is { } k0) colour = shade < 0 ? Wish.Shade(k0, 0.5f) : Wish.Mix(k0, 0xffffff, 0.45f); if (plural && !counted) count = 3; if (lost.Count > 0 && note == "") note = $"I do not know what \"{string.Join(" ", lost)}\" means here."; size = Math.Clamp(size, 0.05f, 12);
+        if (stuff == Same(name)) stuff = null; if (shade != 0 && colour is { } k0) colour = shade < 0 ? Wish.Shade(k0, 0.5f) : Wish.Mix(k0, 0xffffff, 0.45f); if (plural && !counted) count = 3; if (lost.Count > 0) note += (note == "" ? "" : " ") + $"I do not know what \"{string.Join(" ", lost)}\" means here."; size = Math.Clamp(size, 0.05f, 12); if (like != null) size = Math.Clamp(size * Long(like) / Long(name), 0.02f, 400);
         return new(name, new Wish(size, way == new V(1, 1, 1) ? null : way, stuff, colour, glow, rust), age, style, count, sure && lost.Count == 0, note);
     }
     /// <summary>A treasure of gold is asked for by "gold bar": the word is part of the name, not a wish.</summary>
