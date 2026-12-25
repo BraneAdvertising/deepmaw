@@ -84,7 +84,7 @@ public partial class TitleScreen : ColumnScreen
     public void OpenHowTo() => Go(ShowHowTo); public void OpenCredits() => Go(ShowCredits);
     public void OpenStory() => Go(StoryPage);
     static Button Main(string t, string name) { var b = new Button { Text = t, Name = name, CustomMinimumSize = new Vector2(0, 54) }; b.AddThemeStyleboxOverride("normal", UiStyle.Box(UiStyle.Bone, 3)); b.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); b.AddThemeFontOverride("font", UiStyle.Font(900)); b.AddThemeFontSizeOverride("font_size", 20); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) b.AddThemeColorOverride(c, UiStyle.Ink); return b; }
-    static VBoxContainer Scroll(Node to) { var sc = to.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4); var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 6); return v; }
+    internal static VBoxContainer Scroll(Node to) { var sc = to.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4); var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 6); return v; }
 
     // ---- the story: continue on top, every chapter below it
     async void Seen(Control line, ScrollContainer list) { for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (IsInstanceValid(line) && IsInstanceValid(list) && line.IsInsideTree()) list.EnsureControlVisible(line); }
@@ -188,10 +188,23 @@ public partial class PauseScreen : ColumnScreen
 {
     /// <summary>Live: a match with other people goes on behind this page and cannot begin again.</summary>
     public Action Resume, Restart, Quit; public string Line = ""; public bool Live;
+    /// <summary>What the page "Cheats" acts on, set by the match or the chapter while it runs; null: the page is not there. Cut: the camera jumps to a new size instead of travelling.</summary>
+    public Core.Play.Cheats Cheats; public Action Cut; Label cheated;
     public void Home() => Root(() =>
     {
-        Title(Live ? "Menu" : "Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); if (!Live) Item("Restart", () => Restart?.Invoke()); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); Item("Credits", () => Go(ShowCredits)); Item(Live ? "Leave the match" : "Quit to menu", () => Quit?.Invoke());
+        bool low = GetViewportRect().Size.Y < 700; Col.OffsetTop = low ? 60 : 150; Title(Live ? "Menu" : "Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", low ? 2 : 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); if (!Live) Item("Restart", () => Restart?.Invoke()); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); if (Core.Play.Cheats.On && Cheats != null && !Live) Item("Cheats", () => Go(ShowCheats)); Item("Credits", () => Go(ShowCredits)); Item(Live ? "Leave the match" : "Quit to menu", () => Quit?.Invoke());
     });
+    public void OpenCheats() => Go(ShowCheats);
+    void ShowCheats()
+    {
+        Col.OffsetTop = 60; Title("Cheats"); Body.AddThemeConstantOverride("separation", 8); cheated = Body.Add(UiStyle.Text("For trying things out. A match in which one was used earns nothing.", 15, 700, UiStyle.Amber, true)); cheated.Name = "said"; cheated.CustomMinimumSize = new Vector2(0, 40); var v = TitleScreen.Scroll(Body);
+        Button B(HFlowContainer row, string id, string text) { var b = row.Add(new Button { Text = text, Name = "ch_" + id }); b.Pressed += () => { cheated.Text = Cheats.Do(id); Cut?.Invoke(); }; return b; }
+        HFlowContainer Row(string head) { v.Add(UiStyle.Text(head, 14, 750, UiStyle.Dim)); var r = v.Add(new HFlowContainer()); r.AddThemeConstantOverride("h_separation", 6); r.AddThemeConstantOverride("v_separation", 6); return r; }
+        var size = Row("Jump to size"); foreach (var (id, text, _) in Core.Play.Cheats.Sizes) B(size, id, text);
+        var you = Row("You and the match"); foreach (var (id, text) in Core.Play.Cheats.You) { var b = B(you, id, text); if (id != "god") continue; void Word() => b.Text = "God mode: " + (Core.Play.Cheats.God ? "ON" : "OFF"); Word(); b.Pressed += Word; }
+        var body = Row("Body"); { var b = B(body, "who", ""); void Word() => b.Text = "Body of: " + (Cheats.OnRival ? "RIVAL" : "YOU"); Word(); b.Pressed += Word; } foreach (var (id, text) in Core.Play.Cheats.Body) B(body, id, text);
+        var now = Row("Make it happen"); foreach (var (id, text) in Core.Play.Cheats.Happen) B(now, id, text);
+    }
     public override void _Ready() { base._Ready(); Col.OffsetTop = 150; Home(); }
     public void OpenSettings(int page = 0) { Go(ShowSettings); Settings.Open(page); Settings.FocusFirst(); }
 }
