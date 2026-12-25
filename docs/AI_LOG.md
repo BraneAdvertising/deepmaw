@@ -6749,3 +6749,7 @@ DEEPMAW 1.07 / 1.00 / 1.07 / 0.89 -> 0.00 / 0.01 / 0.00 / 0.00; FERROX 0.65 / 0.
 ### City lane, part 32 (2026-12-25): the strips of wall and tail
 `docs/art/port/city_19_wall.jpg`: DEEPMAW, R 12, walks at a glass tower, 12 pictures over 2.6 s from the side: head and shoulders are at the glass before it gives. `docs/art/port/city_20_tail.jpg`: its sweep beside a house, 12 pictures over 2 s from behind: the tail cuts a slot where it passes. Both on 1bac65fe, Low, software drawing.
 Films: `--reel --acts=sweep` needs `--mode=free` (without a match nobody fights); its hero now has the power (`game/Scale/Reel.cs`). No other code changed, no tests run for this. Not verified: the other species and sizes in pictures, play, a real card.
+
+### City lane, part 33 (2026-12-25): before and now at a brick house
+Eight pictures each, above b0b8da8a (without point 8), below 97a438a7, same place and camera, Low, software drawing. `docs/art/port/city_21_brick12.jpg` DEEPMAW R 12 walks in: before, the house comes apart with air between it and the head; now it stands until the head is at it, the body goes through and the side it does not touch stays standing. `city_22_brick40.jpg` R 40: before, dust over the block in front of the feet; now no dust there; houses in front hide the feet, so the touch itself is not seen. `city_23_bricktail.jpg` sweep at R 12: before, a little dust; now the tail takes a floor out where it passes.
+Nothing had to be mended for the look. Not verified: play, a real card, the other species in pictures. No code changed, no tests run.
