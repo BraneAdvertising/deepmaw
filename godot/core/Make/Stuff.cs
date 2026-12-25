@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Make;
+namespace Making;
 
 /// <summary>What a part is made of. Hard: 0 paper, 1 steel. Strong: how much a joint of it bears, in newtons for each square centimetre. Look: the number a picture knows it by (Stuffs.All).</summary>
 /// <param name="Density">kilograms in a cubic metre</param> <param name="Sheet">parts of it are bent from sheet so thick, unless the recipe says otherwise; 0: solid</param>

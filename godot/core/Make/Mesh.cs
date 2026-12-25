@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Make;
+namespace Making;
 
 /// <summary>Points and triangles as a picture wants them. Every point also knows its material (Look), a mark (what is written there, 0: nothing) and its part, so that parts can move or break off without a new mesh.</summary>
 public sealed class Mesh

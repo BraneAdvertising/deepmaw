@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Make;
+namespace Making;
 
 /// <summary>A shape that can be drawn at three levels: 0 from close by, 1 across the street, 2 far away. A shape is only numbers; Draw gives it points around its own middle.</summary>
 public abstract class Shape

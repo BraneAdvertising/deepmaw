@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Make;
+namespace Making;
 
 /// <summary>Numbers by chance that are the same on every PC for the same seed.</summary>
 public sealed class Dice
