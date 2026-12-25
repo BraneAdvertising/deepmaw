@@ -35,12 +35,12 @@ wet: soaked, soaking, dripping, damp, soggy, drenched, moist
 electric: electrified, charged, sparking, electrical, live
 sticky: gooey, gluey, slimy, gummy, tacky
 slippery: soapy, oily, greasy, slick, slippy, buttered
-glowing: shining, luminous, neon, bright, radiant, magic, magical, illuminated
+glowing: shining, luminous, neon, bright, radiant, illuminated
 broken: smashed, shattered, wrecked, ruined, cracked, crushed, demolished
 rusty: rusted, corroded
 old: ancient, antique, vintage, shabby, worn, rotten, weathered, battered, patched
 # living
-angry: furious, mad, grumpy, fierce, evil, cross, raging
+angry: furious, mad, grumpy, cross, raging
 friendly: happy, smiling, cheerful, laughing, kind, joyful
 sleeping: sleepy, tired, drowsy, asleep, snoring
 flying: winged, airborne, soaring
@@ -54,4 +54,4 @@ spotted: spotty, dotted, speckled
 inflated: inflatable, puffy, swollen, bouncy, blown-up
 melted: melting, molten
 # not yet: the player is told so
--: royal, fancy, elegant, ornate, plain, simple, square, round, boxy, cubic, majestic, kingly, decorated, luxurious, posh, stylish, short, twisted, spiral, bent, crooked, leaning, crumpled, dented, wrinkled, sad, crying, unhappy, surprised, shocked, scared, bread, gingerbread, wax, bone, ivory, straw, dirty, dusty, muddy, invisible, haunted, ghostly, musical, fast, slow, quick, loud, quiet, heavy, light-weight, soft, hard
+-: royal, fancy, elegant, ornate, plain, simple, square, round, boxy, cubic, kingly, decorated, luxurious, posh, stylish, short, twisted, spiral, bent, crooked, leaning, crumpled, dented, wrinkled, bread, gingerbread, wax, bone, ivory, straw, invisible

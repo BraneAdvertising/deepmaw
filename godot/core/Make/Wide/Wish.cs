@@ -13,7 +13,8 @@ public sealed partial record Wish(float Size = 1, V? Stretch = null, string Stuf
     /// <param name="moves">it gets bones: nothing may be added to it any more</param>
     internal void Grant(Bench b, bool moves = false)
     {
-        var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b); main = Plainly(b, main); var t = b.Thing; t.Flies |= Wings; t.Mood = Angry ? "angry" : Mood ?? t.Mood; if (!moves) Change(b, main);
+        var parts = b.Thing.Parts; if (parts.Count == 0) return; uint main = Of(b); main = Plainly(b, main); var t = b.Thing; t.Flies |= Wings; t.Mood = Angry ? "angry" : Mood ?? t.Mood; if (Dials is { } d) { t.Danger = d.Danger; t.Courage = d.Courage; t.Speed = d.Speed; t.Strength = d.Strength; } if (moves) return; int had = parts.Count; Change(b, main);
+        /* what was fastened to an animal hangs stiff on the bone it is fastened to; one that stands on something, is full of something or has company walks no more */ if (t.Alive is { } a) { if (On != null || Full != null || With != null || Legs) t.Alive = null; else { V k = (Stretch ?? new V(1, 1, 1)) * Size; for (int i = had; i < parts.Count; i++) { V at = parts[i].Joint.At; a.Joint.Add(new V(at.X / k.X, at.Y / k.Y, at.Z / k.Z)); a.Out.Add(V.Up); a.Soft.Add(0); a.Roles.Add(Life.Role.Covers); } } }
     }
     uint Plainly(Bench b, uint main)
     {
