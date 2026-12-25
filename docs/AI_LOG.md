@@ -7310,3 +7310,14 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Joined for version 11 (build and quick check follow):** speed 9d4f9d85, ac34b2a4 (what nobody sees is left out; proof by --checkmay); nature 79e4146d and f46365ea (trees, lawn, firs, meadow); ultra 15f0be17, a3f89894 and the day and rain values; build c0d038c6 (falling parts thin out before the hero); fx b4cf5377 (blasts, cars burn in the ray: a rule change in core/Street/Wrecks.cs); modes.
 - **Merged by hand:** city/ruin.gdshader: build moved its text to ruin.gdshaderinc, ultra's two lines for the share of the sky went there.
 - **Worst open fault:** the camera among houses. Play lane, 10 matches of a minute, R 4 and 8: a house stands between eye and hero for longer than 1 s ten times, longer than 2 s four times (tools/port/camtown.sh, state fe5eb465); fastest tilt 250 degrees a second. Flatter or slower settings only trade one for the other. The core lane (h33/pc) now builds see-through houses instead of moving the eye.
+
+## 2026-12-25 (23:15 UTC) Port, speed lane: garbage, first-use stalls, perf test, memory (WORK IN PROGRESS)
+- Who: speed lane with Claude Code. Branch h33/speed. Goal (lead): measure join9 again, mend the worst rises, no drawing program built in play, then review points; from 22:11 on: why the drawn game takes 13 GB.
+- Commits: 554c1345, 4e80f57d, 9d4f9d85, ac34b2a4, 3479c0ab, 2c7a1ddd, 6dd029a3 (`--lateprograms`), 3f28efcd and 5d9b3559 (perf test loads as the game does), 49159ac3 (memory).
+- **Memory:** cause and numbers in docs/PORT_SPEED.md, "Memory: variants of shaders". One line in street/person.gdshader made the engine build 28 variants of every shader instead of 8. Low 10.1 > 5.8 GB, loading 157 > 82 s. New: godot/test/ShaderChecks.cs, tools/port/who.c and who.py (who holds the memory).
+- **Perf test:** the step of 12 to 17 ms at R 0.4 and the one of 9 to 12 ms at R 8, 106.5 s were .NET translating in a cold test program. The game translates and rehearses while it loads; the test does so now. No rule changed. My first word to the lead that the second one was real was wrong.
+- **Programs built in play:** 9 of 13 chapters run (spawn, beach, wanted, mercy, cordon, fort, deep, fission, titans): none, except deep: 16 surface programs in one picture 95 s after loading. OPEN, cause not found.
+- Tests: godot/test 872 passed, 0 failed; the new check fails with the old line put back; perf PASS twice; same: all as stored.
+- **NOT TO BE JOINED YET:** 84b8e782 (display texts), 91870502 (head lamps), 771151f0 (boats). They compile, but were not run, measured or checked for popping.
+- Not verified: memory and first-use stalls on a real PC; chapters isles, world, solar, horizon and Survival; programs.sh at R 1 (deepmaw) and R 20 (ferrox).
+- Next: FSR 2 per level as a proposal (runs are going); later: fewer shader files, deep, the chapters left, review points.

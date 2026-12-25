@@ -6,6 +6,18 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## Memory: variants of shaders (2026-12-25, night)
+Free Play, R 8, software card, whole program, one run each. Version 10 (caa5791c) takes the same as h33/join9 (de6e8808): 13.57 GB with 693 programs, and 13.38 GB at 663, killed while loading. The join is not the cause.
+**Who holds it** (join9, High, 13.5 GB; `tools/port/who.c` samples one allocation in about 256 KB with its call stack, 9.6 GB of the 13.5 were caught): about 6.9 GB the software driver's own copies of the shaders, which no player has; about 2.5 GB the engine itself, outside its own count of 459 MB. By its source (4.8, rendering_device_driver_vulkan.cpp, `respv_stage_shaders`) Godot keeps a parsed copy of every variant of every such shader on any Vulkan card, so players very probably have this one. It goes with **shader files x variants**, not with programs.
+**Variants:** a shader has 8 in the base group and 20 more in the advanced group. The second is built for ALL shaders as soon as one thing asks for it: subsurface scattering (merely WRITING `SSS_STRENGTH`, even 0), motion vectors (FSR 2, TAA), screen reflections, SDFGI, lightmaps. We have about 83 shaders in a match.
+**Mended (49159ac3):** `street/person.gdshader` wrote `SSS_STRENGTH = 0.0`, which drew nothing. `godot/test/ShaderChecks.cs` keeps it out. On join9, 320 x 180, before > after:
+| | whole program | loading | programs | shader store on disk |
+|---|---|---|---|---|
+| Low | 10.1 > 5.8 GB | 157 > 82 s | 488 > 372 | 57 > 13 MB |
+| High | killed at 13.6 > 10.8 GB (highest 11.2) | not finished > 185 s | 698 (not finished) > 574 | 55 > 57 MB |
+
+High gains less because FSR 2 asks for the same group. Pictures the same: docs/art/port/speed_people_sss.jpg. Not known yet: what a real PC takes; FSR 2 per level is being measured.
+
 ## State of 2026-12-25: a day of new things measured (75af9ee8 against 496cb9d5)
 **Processor side**, Free Play, 60 s, seeds 7 and 11, the two states in turn on one machine, old > new:
 | R | middle picture ms | 99 % | over 8 ms, of 7200 | garbage KB/s | longest |
@@ -50,7 +62,7 @@ More: isles (95 > 119 k, in the fight 165 > 276 k), things of the street (76 > 1
 | Ultra | 627 | 1406 (1561) | not measured | 1107 |
 
 At the sizes people play at, MB at rest (highest seen while loading): 1920 x 1080 Low 902 in the town, 653 in space; Medium 1121 (1246); High 1419 (1560) in the town, 1129 at R 40, 1143 (1294) in space. 2560 x 1440 Ultra: up to 2364 while loading; at rest not measured, the machine ran out of memory. The goals were 2, 3, 5 and 8 GB.
-**Why a drawn game takes 7 to 12 GB here:** the software card. Its driver keeps the machine code of every drawing program, about 16 MB each: 2.8 GB with 11 programs, 10.2 GB with 479, while the card's own share stood still. That it is the machine code is inferred; the driver does not say. The packed game does the same. A real PC needs the card's share there and roughly 1.5 GB of main memory.
+**Why a drawn game takes 7 to 13 GB here** (corrected on 2026-12-25; "16 MB of machine code for each program", which stood here, was a guess and wrong: executable memory is 27 to 44 MB in all): see "Memory: variants of shaders" below.
 **Largest on Low in the town:** monsters 219 MB (331 before: Low and Medium read their pictures from 2048 on, `Look/Sized.cs`), town pictures 117, shapes 94, pictures made by the game 48, herds 37, sky 20. Largest single ones: the town's facades 27 + 27, ground and walls 4 x 16, sea foam and leaves sheet 16, milky way 11 (not packed), clouds 9, grass map 8, title picture 8 and logo 8 (both stay in the match, not packed).
 **Loading goes through the chosen level and those below it** (`Quality.Wanted`), not all four: Low builds 357 programs instead of 513. A higher level chosen later is prepared behind a page with a bar (`Stage.Higher`); online it changes at once.
 **No programs after the start:** 23 came in the first two seconds, with the first coral or starfish loaded from the disk. The engine orders programs when a mesh is loaded, and only for features of the picture already in use, so one model of each of the five kinds of material is loaded after the tour (`SeaAnimal.First`). programs.sh passes at R 1, 12, 40, 300, 5000 and 30 000 000. Found with the engine's `--verbose`, which names every file it loads.
