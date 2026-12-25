@@ -13,6 +13,8 @@ public sealed class Mesh
     Pose pose = Pose.Origin; uint colour; byte look, mark, part;
     /// <summary>What the following points belong to.</summary>
     public void Begin(Pose p, uint tint, int material, int text, int number) { pose = p; colour = tint; look = (byte)material; mark = (byte)text; part = (byte)number; }
+    /// <summary>The colour of the following points, for shapes that are painted in several.</summary>
+    public uint Tint { get => colour; set => colour = value; }
     public int Point(V at, V normal, float u = -1, float v = -1) { Print.Add((u, v)); At.Add(pose.Place(at)); Normal.Add(pose.Way(normal)); Colour.Add(colour); Look.Add(look); Mark.Add(mark); Part.Add(part); return At.Count - 1; }
     /// <summary>Corners in the order in which a clock runs, seen from outside.</summary>
     public void Three(int a, int b, int c) { if (a == b || b == c || a == c) return; Index.Add(a); Index.Add(b); Index.Add(c); }
