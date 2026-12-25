@@ -171,7 +171,7 @@ public partial class Main : Node3D
         if (prey < 0 || !f.Alive[prey] || World.Tick % 600 == 0)   // every ten seconds anew: a small thing inside its turning circle it would go round for ever
         {
             prey = -1; float best = 0;
-            for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.12f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, q = MathF.Pow(f.Mass[i], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (q > best) { best = q; prey = i; } }
+            for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Want(i) > m.MaxFood || f.Size[i] < 0.12f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, q = MathF.Pow(f.Mass[i], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (q > best) { best = q; prey = i; } }
         }
         if (prey >= 0) { m.In.MoveX = f.X[prey] - m.X; m.In.MoveZ = f.Z[prey] - m.Z; }
     }
