@@ -42,12 +42,12 @@ def latch():
     return c
 
 def sweep():
-    """The tail, turning to the left: it coils away from the turn and low, the eye stays on its foe; then the head goes first, hips after, the tail is dragged behind in a bow and cracks through at the end; it catches itself, one leg wide, and shakes the turn out of its neck."""
+    """The tail, turning to the left: it coils away from the turn and low, the eye stays on its foe; then the head goes first, hips after, the tail is dragged behind for a moment, whips out long and stays straight while it goes round (it must be seen to reach what the rules strike), and cracks through at the end; it catches itself, one leg wide, and shakes the turn out of its neck."""
     c = {}; once(c, 'hips', 'py', (0.10, -0.06), (0.22, -0.17), (0.40, -0.10), (0.62, -0.14), (0.80, -0.16), (0.92, -0.03)); once(c, 'hips', 'ry', (0.21, -11), (0.34, 8), (0.60, 4), (0.80, 12), (0.92, -3)); once(c, 'hips', 'rz', (0.20, 6), (0.36, -10), (0.62, -11), (0.80, 7), (0.92, -2)); once(c, 'hips', 'rx', (0.21, 6), (0.40, 9), (0.64, 8), (0.80, -5), (0.92, 1)); once(c, 'hips', 'px', (0.21, 0.06), (0.45, -0.07), (0.8, 0.08))
     spine(c, 'ry', (0.21, -9), (0.33, 11), (0.58, 6), (0.80, 8), (0.92, -3), lag=0.01); spine(c, 'rz', (0.21, 3), (0.40, -5), (0.62, -4), (0.81, 4)); spine(c, 'rx', (0.21, 4), (0.45, 3), (0.82, -3))
     once(c, 'neck_1', 'ry', (0.08, 4), (0.21, 26), (0.30, 24), (0.55, 13), (0.76, 2), (0.84, 16), (0.93, -5)); once(c, 'neck_2', 'ry', (0.21, 16), (0.30, 18), (0.55, 9), (0.77, 0), (0.85, 10), (0.94, -3)); once(c, 'head', 'ry', (0.21, 12), (0.29, 14), (0.55, 6), (0.78, -2), (0.86, 7)); once(c, 'neck_1', 'rx', (0.21, 8), (0.42, 14), (0.70, 9), (0.83, -9), (0.93, 2)); once(c, 'head', 'rx', (0.21, -5), (0.42, -10), (0.83, 6)); once(c, 'jaw', 'rx', (0.18, 3), (0.32, 26), (0.60, 20), (0.80, 6), (0.88, 13))
     for i, b in enumerate(TAIL):
-        d = 0.011 * i; g = 1 + 0.06 * i; once(c, b, 'ry', (0.12 + d / 2, 1.5 * g), (0.23 + d / 3, 4.6 * g), (0.36 + d, -6.2 * g), (0.52 + d, -5.0 * g), (0.66 + d, 4.8 * g), (0.78 + d, 6.0 * g), (0.89 + d / 2, -1.6)); once(c, b, 'rx', (0.22, 1.2), (0.36 + d, 2.2 if i < 5 else -0.8), (0.62 + d, 1.6 if i < 5 else -0.5), (0.80 + d, -1.2))
+        d = 0.011 * i; g = 1 + 0.06 * i; once(c, b, 'ry', (0.12 + d / 2, 1.5 * g), (0.23 + d / 3, 4.6 * g), (0.33 + d / 2, -3.4 * g), (0.42 + d / 3, -0.6), (0.52 + d / 3, 0.5), (0.64 + d / 3, 1.0), (0.77 + d, 5.4 * g), (0.89 + d / 2, -1.6)); once(c, b, 'rx', (0.22, 1.2), (0.36 + d, 2.2 if i < 5 else -0.8), (0.62 + d, 1.6 if i < 5 else -0.5), (0.80 + d, -1.2))
     arms(c, 'rx', (0.2, 20), (0.4, -24), (0.8, 10)); arms(c, 'rz', (0.4, 26), (0.66, 22), (0.84, 8), out=True); return c
 
 def claw():
