@@ -5987,3 +5987,15 @@ Goal (lead): the owner tests with the web version's cheats and the port had none
 - Not verified: the gush of a swallowed monster was not seen in a picture; HUD and films not looked at (no blood was found in the HUD's code); DEEPMAW at night, GORMAUL and FERROX in the sea; a real card; motion.
 - Not there, not added: pools, bloody footprints, stains on walls or other monsters (the web version has none either).
 - Own mistake: a `//` in the middle of a line of the shader, against AGENTS.md, made all monsters white in one film; mended before any push that was meant for joining.
+
+## 2026-12-25 (05:00 to 05:30 UTC) - Lead: first joins for version 9
+- Goal (owner, after playing version 8): the 20 points of docs/FEEDBACK36.md, all monsters' movement (docs/MOTION.md), all cheats back for testing; "continue iterating freely beyond my direct requests"; no new package needed tonight. Usage: lanes start in the order of their dependencies, tweak instead of rebuild.
+- Joined on port/next: h33/ui ceb51fc2 (page Cheats), h33/qa (docs/WEB_MEASURES.md, tools/dev/measures.js), h33/pc f2f6d9c7 and e4c1e125 (eye arm, step shake), h33/anim 7ab2ad73 (DEEPMAW's walk), h33/fx 7d648304 (blood by species).
+- Chapter 9 (godot/core/Story/Titans.cs, StoryRun.cs): ended at 253 m in the test although it promises 276. When no rival is larger than the hero, what is left of the island now feeds up to 6 times as much (Titans.Scraps), and the chapter ends short only when nothing at all is left to bring the hero there. Test player, titans Normal, 6 seeds each: 100 % at skill 0.3 and 0.9 (before 83 and 100 %).
+- Limit widened in godot/test/story/Program.cs: "who only stands there" 2.5 to 2.75 times the hero, because the rivals' cap itself rises by 0.005 a second once the hero stops growing (measured 2.62).
+- godot/test/same/sums.txt stored anew: DEEPMAW's strides and pace are rules.
+- Tests on fd9da3b4 (gate.sh): core 525 passed 0 failed; city 35, sound 12, same 24, all passed; loose passed; the slow tests' builds passed. Whole story test 77 PASS 0 FAIL and modes 58 PASS 0 FAIL, both on a copy taken after the zoom and BEFORE the walk and the blood were joined.
+- Not run on the joined state: fight, story, modes, net. Known to fail since version 8: net 3 (big fish 1.23 m off, 13 meals given back in seed 7, small animals 0.130 m in seed 12; now with the online lane), fight "company" (modes lane).
+- Not verified: anything on a graphics card; the zoom, the walk and the shake by eye in motion; the page Cheats clicked by hand inside a chapter. Camera: at R 300 the ground near by still moves by 13 points a step (ultra lane).
+- Working now: modes 20, city 3, nature 4+5, fight 6, sea 11+12+14, ui 2, anim 17 then the other three species then the clip trial, ultra 15, build 8, late 16, story 18+19, online (net), fx (blood that stays).
+- Commits: 6ba4fb65, 32d47811, fd9da3b4.
