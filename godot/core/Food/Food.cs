@@ -31,7 +31,7 @@ public sealed class Food
     public float Fit(int i) => Fit((FoodKind)Kind[i], Size[i], Form[i]);
     public static float Fit(FoodKind k, float size, byte form = 0) => k switch
     {
-        FoodKind.Tree => form == 4 || size < 1 ? 1.15f * size : 2.8f * size, FoodKind.Lamp => 1.18f * size, FoodKind.Person => 2.54f * size, FoodKind.Car or FoodKind.Police => 2.2f * size, FoodKind.Truck => size > 3 ? 2.75f * size : 2.2f * size,
+        FoodKind.Tree => size < 1 || form == 4 ? 1.7f * size /* a bush is 1.4 of it tall and wider than tall: on the web 1.22 of its height (tools/dev/measures.js, PLANTS=1) */ : 2.8f * size, FoodKind.Lamp => 1.18f * size, FoodKind.Person => 2.54f * size, FoodKind.Car or FoodKind.Police => 2.2f * size, FoodKind.Truck => size > 3 ? 2.75f * size : 2.2f * size,
         FoodKind.Tank => 2.6f * size, FoodKind.Boat => 1.8f * size, FoodKind.Rock => 1.7f * size, _ => size
     };
     /// <summary>Goes down in bites at a touch, without a key: people, and what lies.</summary>
@@ -39,7 +39,7 @@ public sealed class Food
     /// <summary>It lies on the sea bed, deeper than the jaws of a swimmer of this size come (it floats 1.25 R deep and reaches 2 R up and down): who looks for food passes it by, or it circles above it for ever.</summary>
     public bool Sunken(int i, float r) => Y[i] < 0 && (FoodKind)Kind[i] is not (Skies.OrbFood or Skies.EarthFood) && Y[i] < -3.2f * r - Size[i];
     /// <summary>What a mouth must be to make a meal of it, at once or in a few bites: for whoever looks for food.</summary>
-    public float Want(int i) => Soft(i) ? Fit(i) / 1.9f : Fit(i);
+    public float Want(int i) => Soft(i) || (FoodKind)Kind[i] == FoodKind.Tree && Size[i] < 1 /* a bush tips over as the body goes through it */ ? Fit(i) / 1.9f : Fit(i);
     public bool Vehicle(int i) => (FoodKind)Kind[i] is FoodKind.Car or FoodKind.Truck or FoodKind.Police;
     /// <summary>The same for a computer's monster, which bites cars apart without a key.</summary>
     public float Snatch(int i, bool gnaws) => gnaws && Vehicle(i) ? Fit(i) / 1.9f : Want(i);

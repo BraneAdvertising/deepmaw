@@ -9,15 +9,15 @@ public partial class HudQuiet : Hud
 
     protected override void DrawMe(Block b)
     {
-        var c = new Vector2(52, 54); string eats = "eats up to " + UiSettings.Length(S.EatsUpToM); float Need() => 128 + b.Wide(UiSettings.Length(S.HeightM), 36, 900) + b.Wide(eats, 14, 600) + 16; float space = GetViewportRect().Size.X / 2 - 140 - 24 - 12; if (Need() > space) eats = "eats " + UiSettings.Length(S.EatsUpToM); if (Need() > space) eats = ""; float need = Need();   /* the clock's panel begins there */ b.Box(new Rect2(52, 8, Mathf.Max(292, need - 52), 94), Plate); b.Disc(c, 54, new Color("050c10")); b.Disc(c, 46, new Color("123640")); b.Face(UiStyle.Portrait(S.Species), c, 46, Colors.White);
+        var c = new Vector2(52, 54); string eats = "eats up to " + UiSettings.Length(S.EatsUpToM); float space = Size.X / 2 - 100 - 24 - 4; string tall = UiSettings.Length(S.HeightM), name = S.Name + (S.Form.Length > 0 ? "  " + S.Form : ""); int big = b.Fits(tall, 36, 900, space - 144); float Need() => 128 + b.Wide(tall, big, 900) + b.Wide(eats, 14, 600) + 16; if (Need() > space) eats = "eats " + UiSettings.Length(S.EatsUpToM); if (Need() > space) eats = ""; float need = Need();   /* the clock's panel begins there */ b.Box(new Rect2(52, 8, Mathf.Max(292, need - 52), 94), Plate); b.Disc(c, 54, new Color("050c10")); b.Disc(c, 46, new Color("123640")); b.Face(UiStyle.Portrait(S.Species), c, 46, Colors.White);
         b.Arc(c, 50.5f, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.16f), 5); b.Arc(c, 50.5f, Mathf.Pi / 2, Mathf.Pi / 2 + S.Growth * Mathf.Tau, SpeciesColour(S.Species), 5);
-        b.Say(S.Name + (S.Form.Length > 0 ? "  " + S.Form : ""), 118, 28, 13, 700, UiStyle.Dim); b.Say(UiSettings.Length(S.HeightM), 116, 66, 36, 900, Colors.White); float w = b.Wide(UiSettings.Length(S.HeightM), 36, 900);
+        b.Say(name, 118, 28, b.Fits(name, 13, 700, 218), 700, UiStyle.Dim); b.Say(tall, 116, 66, big, 900, Colors.White); float w = b.Wide(tall, big, 900);
         b.Say(eats, 128 + w, 65, 14, 600, UiStyle.Dim); b.Rect(118, 80, 210, 10, new Color(UiStyle.Bone, 0.16f)); b.Rect(118, 80, 210 * S.Health, 10, HealthColour(S.Health));
     }
     protected override void DrawTop(Block b)
     {
         bool clock = S.Clock.Length > 0; float m = b.Size.X / 2; if (!clock) { if (S.Mode.Length > 0) { float w = b.Wide(S.Mode, 13, 700) + 32; b.Box(new Rect2(m - w / 2, -4, w, 32), Plate); b.Say(S.Mode, m, 19, 13, 700, UiStyle.Dim, 0); } return; }
-        b.Box(new Rect2(m - 100, -4, 200, 82), Plate); b.Say(S.Mode, m, 18, 13, 700, UiStyle.Dim, 0); b.Say(S.Clock, m, 48, 30, 900, Colors.White, 0); b.Rect(m - 84, 56, 168, 4, new Color(UiStyle.Bone, 0.16f)); b.Rect(m - 84, 56, 168 * S.World, 4, UiStyle.Bone); b.Say(S.Progress, m, 73, 11, 600, UiStyle.Dim, 0);
+        b.Box(new Rect2(m - 100, -4, 200, 82), Plate); b.Say(S.Mode, m, 18, 13, 700, UiStyle.Dim, 0); b.Say(S.Clock, m, 48, 30, 900, Colors.White, 0); b.Rect(m - 84, 56, 168, 4, new Color(UiStyle.Bone, 0.16f)); b.Rect(m - 84, 56, 168 * S.World, 4, UiStyle.Bone); b.Say(S.Progress, m, 73, b.Fits(S.Progress, 11, 600, 188), 600, UiStyle.Dim, 0);
     }
     /// <summary>Where a rival's panel begins: further left when name and size need more room than there is ("3.2 million km").</summary>
     public static float FoeLeft(Block b, string name, string size) => Mathf.Min(18, b.Size.X - 64 - b.Wide(size, 16, 900) - 14 - b.Wide(name, 14, 800) - 12);
