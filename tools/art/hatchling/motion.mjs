@@ -77,12 +77,21 @@ function runBody(bones, cycle) {
   head.rotation.set(-.025+.045*Math.sin(beat-.95),.043*play,.04*Math.sin(beat)+.061*play);
   jaw.rotation.x = .14-.074*Math.cos(beat-.4)+.026*play;
 
-  // The tail rides high. Delay the wag and the upward flick towards the tip.
+  // Follow the pelvic pitch at the base, keeping the wag centered between
+  // the thighs. Spread the bend so the spines above the hips stay apart.
   let lastPitch = pitch, lastYaw = twist;
+  let lift = 0, sway = 0;
   for(let i=0;i<10;i++){
     const wave = beat-.28*i;
-    const tipPitch = .15+.027*i+.063*play+(.144+.01*i)*Math.cos(wave+.7);
-    const tipYaw = (.20+.048*i)*Math.sin(wave-1.85)+(.08+.029*i)*Math.sin(.5*wave+.42);
+    const up = .15+.027*i+.063*play+(.144+.01*i)*Math.cos(wave+.7);
+    const across = (.20+.048*i)*Math.sin(wave-1.85)+(.08+.029*i)*Math.sin(.5*wave+.42);
+    const flex = ease((i+2)/8);
+    // Return the withheld swing over the outer tail to keep the tip's arc.
+    lift += (up-pitch)*(1-flex);
+    sway += across*(1-flex);
+    const carry = .2*ease((i-2)/5);
+    const tipPitch = T.MathUtils.lerp(pitch,up,flex)+carry*lift;
+    const tipYaw = across*flex+carry*sway;
     bones['tail_'+i].rotation.set(tipPitch-lastPitch,tipYaw-lastYaw,0);
     lastPitch = tipPitch;
     lastYaw = tipYaw;

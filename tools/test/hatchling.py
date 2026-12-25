@@ -68,6 +68,19 @@ for ob in spines + eyes:
     assert shell.overlap(surface), ob.name + " detached in bind pose"
 print("PASS 34 spine roots and 6 eye surfaces seated in the bind pose")
 
+# Follow the same tips from the hips to the tail through the gallop.
+# The skin can bunch up here without ever intersecting itself.
+ridge = [bpy.data.objects[f"Spine.{i:02}"] for i in range(6, 24)]
+tip_indices = [coords(o)[:, 2].argmax() for o in ridge]
+
+
+def spine_gaps(objects):
+    points = [o.data.vertices[int(i)].co[:] for o, i in zip(objects, tip_indices)]
+    return np.linalg.norm(np.diff(points, axis=0), axis=1)
+
+
+rest_gaps = spine_gaps(ridge)
+
 # Each vent has seven cross sections. Test the center of the slit against the
 # two overhanging edges and against the actual tail, including the full curl.
 vents = [obj for obj in sc.objects if obj.name.startswith("Vent.")]
@@ -200,6 +213,7 @@ for name, frames in record["clips"].items():
     tracks = []
     sweep = []
     fore_heights = []
+    gap_ratios = []
     widths = []
     gape = []
     errors = []
@@ -212,6 +226,8 @@ for name, frames in record["clips"].items():
         if name == "Walk":
             check_legs(evaluated)
         if name == "Run":
+            gaps = spine_gaps(o.evaluated_get(graph) for o in ridge)
+            gap_ratios.append(gaps / rest_gaps)
             # Average the two shoulders to separate the drop from side-to-side roll.
             bones = rig.pose.bones
             shoulders = (bones["arm_L"].head.z + bones["arm_R"].head.z) / 2
@@ -298,6 +314,11 @@ for name, frames in record["clips"].items():
         )
         results["minPlanted"] = int((dy < 0.001).sum(axis=1).min())
         if name == "Run":
+            results["spineGapRange"] = [
+                float(np.min(gap_ratios)),
+                float(np.max(gap_ratios)),
+            ]
+            assert np.min(gap_ratios) > 0.8 and np.max(gap_ratios) < 1.15
             # Include the loop seam. Keep a visible rise, then let the chest
             # settle through the second catch without snapping the snout down.
             heights = np.array(fore_heights[:-1])
