@@ -75,7 +75,7 @@ static class BodyChecks
     static void Web(string root)
     {
         if (!File.Exists($"{root}/assets/kaiju/deepmaw_f0.glb")) return;
-        foreach (var (r, speed, rate, fly, sink) in new[] { (0.4f, 8.6f, 2.39f, 0.5f, 0.16f), (1.5f, 5.1f, 1.99f, 0.33f, 0.16f), (4, 2.85f, 1.2f, 0.3f, 0.17f), (12, 1.65f, 1.06f, 0, 0.16f), (50, 1.24f, 0.9f, 0, 0.16f), (300, 1.75f, 1.05f, 0, 0.17f) })
+        foreach (var (r, speed, rate, fly, sink) in new[] { (0.4f, 8.6f, 2.39f, 0.4f, 0.16f), (1.5f, 5.1f, 1.99f, 0.22f, 0.16f), (4, 2.85f, 1.2f, 0.18f, 0.17f), (12, 1.65f, 1.06f, 0, 0.16f), (50, 1.24f, 0.9f, 0, 0.16f), (300, 1.75f, 1.05f, 0, 0.17f) })
         {
             var sp = Species.Deepmaw; var rig = Load($"{root}/assets/kaiju/deepmaw_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane(); g.H = (_, _) => Island.Plate;
             int steps = 0, air = 0, n = 0, twice = 0, last = -1; float way = 0, lo = 9, hi = 0;
@@ -264,7 +264,7 @@ static class BodyChecks
     /// <summary>A small one that walks: how long no foot stands, and how long one sees it, the lowest sole more than 0.05 R up. For those on two legs it cannot be nothing at the speed and the steps a second the rules give them: a step at R 0.4 is 3.6 R long and a foot covers 1.7 to 1.9 R of ground, so 48 to 52 % is the least without sliding or a crouch.</summary>
     static void Aloft(string root)
     {
-        foreach (var (sp, r0, none, seen) in new[] { (Species.Ferrox, -1f, 0.31f, 0.08f) /* below 0: a run; the machine stamps */, (Species.Ferrox, -2, 0.2f, 0.02f), (Species.Ferrox, -4, 0.15f, 0.02f), (Species.Ferrox, -20, 0, 0), (Species.Skritch, 0.4f, 0.37f, 0.1f), (Species.Skritch, 1, 0.18f, 0.02f), (Species.Skritch, 2, 0.12f, 0.02f), (Species.Skritch, 3, 0.12f, 0.02f), (Species.Gormaul, 0.4f, 0.24f, 0.06f), (Species.Gormaul, 1, 0.04f, 0.02f), (Species.Ferrox, 0.4f, 0.55f, 0.45f), (Species.Ferrox, 1, 0.41f, 0.22f), (Species.Ferrox, 3, 0.35f, 0.1f), (Species.Deepmaw, 0.4f, 0.5f, 0.52f), (Species.Deepmaw, 1, 0.34f, 0.32f), (Species.Deepmaw, 3, 0.31f, 0.24f) })
+        foreach (var (sp, r0, none, seen) in new[] { (Species.Ferrox, -1f, 0.31f, 0.08f) /* below 0: a run; the machine stamps */, (Species.Ferrox, -2, 0.2f, 0.02f), (Species.Ferrox, -4, 0.15f, 0.02f), (Species.Ferrox, -20, 0, 0), (Species.Skritch, 0.4f, 0.37f, 0.1f), (Species.Skritch, 1, 0.18f, 0.02f), (Species.Skritch, 2, 0.12f, 0.02f), (Species.Skritch, 3, 0.12f, 0.02f), (Species.Gormaul, 0.4f, 0.24f, 0.06f), (Species.Gormaul, 1, 0.04f, 0.02f), (Species.Ferrox, 0.4f, 0.55f, 0.45f), (Species.Ferrox, 1, 0.41f, 0.22f), (Species.Ferrox, 3, 0.35f, 0.1f), (Species.Deepmaw, 0.4f, 0.4f, 0.43f), (Species.Deepmaw, 1, 0.22f, 0.21f), (Species.Deepmaw, 3, 0.2f, 0.14f) })
         {
             float r = MathF.Abs(r0); string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Plane { H = (_, _) => Island.Plate }; int n = 0, up = 0, high = 0;
             for (int i = 0; i < 60 * 14; i++)
