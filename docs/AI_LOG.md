@@ -6267,3 +6267,9 @@ Newcomers (skill 0.3), Normal, 12 tries each, won / middle length, before the jo
 - Not verified: two real computers; by eye how a swallowed player watches in Feast and Free Play; the story, fight, modes and core tests; a friend who comes back on another PC without a name is still a stranger; a person who sits down at a place whose last owner was swallowed only watches until the next match.
 
 - Online lane, step 16, afterwards: merged with join9 4afcf33b (the city lane's cure of the same comparison in Tales.cs was kept). On that state only: net_test shoal, parties and `story deep 9 40` all passed; the game builds. The whole net_test and the real programs were not run again.
+
+## 2026-12-25, port, online lane (branch h33/online), step 17: the lead's six net failures on 2e7f3874
+- "The same is eaten on both" in the shoals: no fault of the game. What differs is one thing that has just vanished on the host; looked at four times a second, every difference was gone within a quarter of a second. The test waits for such a moment now (the city lane's version).
+- Chapter 10 on join9 4afcf33b: seeds 7 and 9 (friend after 40 s) are both WON now. The "one fault not mended" of step 16 is gone with that merge; which commit did it was not looked for.
+- "651 corrections, largest 2532 m" there: 133 corrections in 369 s on this state. All 133 printed with what differed: half below 0.03 of the body, nine of ten below 0.29, the largest 1.17. They are growth by a meal the guest had not heard of, blows, and an island eaten under the feet. At 12 km of height a metre says nothing, so the line now gives the largest share of the body as well (tools/port/net_test/Tales.cs). No change in the game.
+- Tests: story isles 7 and isles 9 40 on this state: all passed. The whole net_test was not run again.
