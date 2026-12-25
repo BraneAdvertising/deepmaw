@@ -1,10 +1,12 @@
 # Things without a line of code. A card is a name, then "key: value". Common keys: is a, words (other names), like (start from another card), use (sit, holds, opens, rolls, lights, eat, climb, ride).
 # built by: assembled. colour: the main colour, or several with / between, one is taken by chance. from: another thing | size 1.5 | stretch 1 2 1 | stuff gold: that thing is made first.
-# Every other line with a shape is a part, held by the nearest part above it, so write what holds first; "on <key>" names another holder. The word before the number is its name: "leg 2" is a leg. A shape or word the builder does not know is a fault of the test.
+# start: a whole thing by its measures, other lines are put to it: seat | wide deep high back arms pad places; table | wide deep high round thick; cupboard | wide high deep doors drawers boards foot;
+#   bed | wide long; bottle | of r high shoulder neck cork label; car | long wide belt high wheels axles nose tail screen rear floor posts doors round. No colour on the card: the maker takes one by chance.
+# Every other line with a shape is a part. Who holds whom is found by nearness, whatever the order; "on <key>" names the holder. The word before the number is its name: "leg 2" is a leg. A shape, stuff or word the builder does not know is a fault of the test.
 #   box | size x y z | at x y z (middle of its foot) | bevel | taper          turn | profile r y r y ... | at | soft 3 | sides | squash        ball | r | high | at (its middle)
 #   bar | from x y z | to x y z | r | end                                     pipe | line x y z x y z ... | r | soft 4 | closed | flat          wheel | r | wide | at (its middle)
 #   slab | line x y x y ... (against the clock) | thick | lies or side | soft  sheet | size w h | wave a n | sag | lies                         soft | bones x y z x y z r r ...
-#   for all: of <stuff> | colour hex, main or main*0.8 | yaw, tip, roll in degrees | mirror x, z or xz | ring 8 | row 5 dx dy dz | wall | glow | clear | loose | noise, springs, grips, slips, current
+#   for all: of <stuff> | colour hex, main or main*0.8 | yaw, tip, roll in degrees | mirror x, z or xz | ring 8 | row 5 dx dy dz | wall | glow | clear | loose; a turn: hollow 0.004 (a vessel, so thick), and open (a hole below too) | noise, springs, grips, slips, current
 # Metres, foot at 0, front towards +z. Sizes are those of the real things as far as known from memory.
 
 swing
@@ -16,7 +18,7 @@ swing
   beam: bar | of zinc | from -1.3 2.2 0 | to 1.3 2.2 0 | r 0.045 | colour main
   leg: bar | of zinc | from 1.25 2.2 0 | to 1.45 0 0.8 | r 0.035 | mirror xz | colour main
   rope: bar | of rope | from 0.41 2.18 0 | to 0.41 0.52 0 | r 0.012 | mirror x
-  seat: box | of plank | size 0.45 0.035 0.18 | at 0.6 0.5 0 | mirror x | colour 3a2a1c | on rope
+  seat: box | of plank | size 0.45 0.035 0.18 | at 0.6 0.5 0 | mirror x | colour 3a2a1c
   rope 2: bar | of rope | from 0.79 2.18 0 | to 0.79 0.52 0 | r 0.012 | mirror x
 
 seesaw
@@ -38,10 +40,10 @@ slide
   use: climb
   colour: d83820/2f6fc0/e0a418
   deck: box | of paint | size 0.54 0.04 0.55 | at 0 1.58 -0.78 | colour 8a8f94
-  post: bar | of zinc | from 0.25 0 -1.2 | to 0.25 2.3 -1 | r 0.025 | mirror x | on deck
-  post 2: bar | of zinc | from 0.25 0 -0.6 | to 0.25 1.6 -0.6 | r 0.025 | mirror x | on deck
+  post: bar | of zinc | from 0.25 0 -1.2 | to 0.25 2.3 -1 | r 0.025 | mirror x
+  post 2: bar | of zinc | from 0.25 0 -0.6 | to 0.25 1.6 -0.6 | r 0.025 | mirror x
   step: box | of paint | size 0.5 0.03 0.12 | at 0 0.25 -1.17 | row 5 0 0.27 0.024 | colour 8a8f94
-  chute: pipe | of plastic | line 0 1.62 -0.55 0 1.3 -0.1 0 0.75 0.6 0 0.33 1.2 0 0.24 1.7 | r 0.27 | flat 0.12 | soft 5 | sides 16 | slips 0.6 | on deck
+  chute: pipe | of plastic | line 0 1.62 -0.55 0 1.3 -0.1 0 0.75 0.6 0 0.33 1.2 0 0.24 1.7 | r 0.27 | flat 0.12 | soft 5 | sides 16 | slips 0.6
   rim: pipe | of plastic | line 0.26 1.72 -0.55 0.26 1.4 -0.08 0.26 0.85 0.62 0.26 0.43 1.2 0.26 0.34 1.7 | r 0.035 | soft 5 | mirror x
   rail: pipe | of zinc | line 0.27 1.6 -1.02 0.27 2.3 -0.98 0.27 2.25 -0.6 0.27 1.7 -0.45 | r 0.02 | soft 4 | mirror x
 
@@ -52,11 +54,11 @@ picnic table
   use: sit
   colour: a8784a/8a5a34
   top bearer: box | size 0.74 0.08 0.04 | at 0 0.66 0.6
-  board: box | size 0.145 0.035 1.8 | at -0.31 0.74 0 | row 5 0.155 0 0 | vary 0.08 | on top bearer
-  top bearer 2: box | size 0.74 0.08 0.04 | at 0 0.66 -0.6 | on board
+  board: box | size 0.145 0.035 1.8 | at -0.31 0.74 0 | row 5 0.155 0 0 | vary 0.08
+  top bearer 2: box | size 0.74 0.08 0.04 | at 0 0.66 -0.6
   brace: bar | from 0 0.72 0.3 | to 0 0.4 0.62 | r 0.03 | sides 4 | mirror z
-  bearer: box | size 1.6 0.09 0.04 | at 0 0.35 0.6 | mirror z | on brace
-  bench: box | size 0.13 0.035 1.8 | at 0.62 0.44 0 | row 2 0.14 0 0 | mirror x | vary 0.08 | on bearer
+  bearer: box | size 1.6 0.09 0.04 | at 0 0.35 0.6 | mirror z
+  bench: box | size 0.13 0.035 1.8 | at 0.62 0.44 0 | row 2 0.14 0 0 | mirror x | vary 0.08
   leg: bar | from 0.24 0.72 0.64 | to 0.62 0 0.64 | r 0.045 | sides 4 | mirror xz
 
 hammock
@@ -68,7 +70,7 @@ hammock
   foot 2: box | of wood | size 1 0.07 0.1 | at 0 0 0.9 | mirror z | colour 7a5230
   arm: pipe | of wood | line 0 0.08 1.2 0 0.7 1.55 0 1.25 1.62 | r 0.045 | soft 4 | mirror z | colour 7a5230
   cord: bar | of rope | from 0 0.58 0.9 | to 0 1.24 1.6 | r 0.012 | mirror z
-  net: soft | of cloth | bones 0 0.55 -0.75 0 0.42 0 0.2 0.3 0 0.42 0 0 0.55 0.75 0.3 0.2 | grips 0.3 | on cord
+  net: soft | of cloth | bones 0 0.55 -0.75 0 0.42 0 0.2 0.3 0 0.42 0 0 0.55 0.75 0.3 0.2 | grips 0.3
   cord 2: bar | of rope | from 0.13 0.5 0.85 | to 0.01 1.22 1.6 | r 0.008 | mirror xz
   pillow: ball | of cloth | r 0.17 | high 0.45 | at 0 0.68 -0.6 | colour f0ece0
 
@@ -80,7 +82,7 @@ deckchair
   colour: 2f6fc0/c8301c/2f8a4c
   rail: bar | of wood | from 0.29 0.02 0.55 | to 0.29 1 -0.45 | r 0.02 | mirror x | colour b08a58
   rail 2: bar | of wood | from 0.26 0.02 -0.5 | to 0.26 0.42 0.45 | r 0.02 | mirror x | colour b08a58
-  cross: bar | of wood | from -0.3 1 -0.45 | to 0.3 1 -0.45 | r 0.02 | colour b08a58 | on rail
+  cross: bar | of wood | from -0.3 1 -0.45 | to 0.3 1 -0.45 | r 0.02 | colour b08a58
   cross 2: bar | of wood | from -0.27 0.42 0.45 | to 0.27 0.42 0.45 | r 0.02 | colour b08a58
   seat: box | of cloth | size 0.086 0.012 1.02 | at -0.215 0.4 -0.02 | tip 32 | row 6 0.086 0 0 | colour f0ece0/main | bevel 0.002
   prop: bar | of wood | from 0.31 0.45 0.12 | to 0.31 0.05 -0.35 | r 0.014 | mirror x | colour b08a58
@@ -92,8 +94,8 @@ bunk bed
   use: sit, climb
   colour: a8784a/8a5a34
   frame: box | size 0.98 0.12 2 | at 0 0.28 0 | wall 0.02
-  post: box | size 0.08 1.75 0.08 | at 0.48 0 0.98 | mirror xz | on frame
-  frame 2: box | size 0.98 0.12 2 | at 0 1.13 0 | wall 0.02 | on post
+  post: box | size 0.08 1.75 0.08 | at 0.48 0 0.98 | mirror xz
+  frame 2: box | size 0.98 0.12 2 | at 0 1.13 0 | wall 0.02
   mattress: box | of cloth | size 0.88 0.15 1.88 | at 0 0.38 0 | row 2 0 0.85 0 | colour f0ece0 | bevel 0.04
   blanket: box | of cloth | size 0.92 0.05 1.25 | at 0 0.5 0.28 | row 2 0 0.85 0 | colour 2f5fa8/c8402a/3f8a5a | bevel 0.02
   pillow: ball | of cloth | r 0.28 | high 0.3 | squash 0.6 | at 0 0.58 -0.7 | row 2 0 0.85 0 | colour ffffff
@@ -101,7 +103,7 @@ bunk bed
   board 2: box | size 0.96 0.3 0.03 | at 0 1.3 0.98 | mirror z
   rung: bar | from 0.54 0.25 0.35 | to 0.54 0.25 0.75 | r 0.016 | row 4 0 0.3 0
   ladder: bar | from 0.54 0 0.35 | to 0.54 1.45 0.35 | r 0.02 | on rung
-  ladder 2: bar | from 0.54 0 0.75 | to 0.54 1.45 0.75 | r 0.02
+  ladder 2: bar | from 0.54 0 0.75 | to 0.54 1.45 0.75 | r 0.02 | on rung
 
 coat rack
   is a: furniture
@@ -142,7 +144,7 @@ birdcage
   hoop: turn | of brass | profile 0.188 0.2 0.194 0.2 0.194 0.207 0.188 0.207 0.188 0.2 | colour main | row 2 0 0.15 0
   ring: turn | of brass | profile 0.012 0.55 0.02 0.57 0 0.6 | colour main
   perch: bar | of wood | from -0.19 0.22 0 | to 0.19 0.22 0 | r 0.006 | colour 8a623c
-  bird: ball | of feather | r 0.045 | high 1.1 | squash 1.2 | at 0.02 0.275 0 | colour f0cc28
+  bird: ball | of feather | r 0.045 | high 1.1 | squash 1.2 | at 0.02 0.275 0 | colour f0cc28 | on perch
   head: ball | of feather | r 0.028 | at 0.02 0.335 0.025 | colour f0cc28 | on bird
   beak: turn | of horn | profile 0.008 0 0 0.018 | at 0.02 0.333 0.05 | tip 90 | colour e07818 | on head
 
@@ -154,7 +156,7 @@ cage
   colour: 3a3f44
   floor: box | of steel | size 2.2 0.1 1.6 | at 0 0 0 | wall 0.004
   bar: bar | of steel | from -1.05 0.08 0.75 | to -1.05 1.92 0.75 | r 0.018 | row 15 0.15 0 0 | colour main
-  roof: box | of steel | size 2.2 0.1 1.6 | at 0 1.9 0 | wall 0.004 | on bar
+  roof: box | of steel | size 2.2 0.1 1.6 | at 0 1.9 0 | wall 0.004
   bar 2: bar | of steel | from -1.05 0.08 -0.75 | to -1.05 1.92 -0.75 | r 0.018 | row 15 0.15 0 0 | colour main
   bar 3: bar | of steel | from 1.05 0.08 -0.6 | to 1.05 1.92 -0.6 | r 0.018 | row 9 0 0 0.15 | mirror x | colour main
   lock: box | of brass | size 0.1 0.12 0.05 | at 0.15 0.95 0.78 | colour d0a040
@@ -184,11 +186,11 @@ dartboard
   built by: assembled
   colour: 1c1c1e
   board: turn | of cloth | profile 0.225 0 0.225 0.035 0 0.035 | at 0 0.225 -0.02 | tip 90 | sides 40 | colour main
-  ring: turn | of cloth | profile 0.155 0.034 0.17 0.034 0.17 0.038 0.155 0.038 0.155 0.034 | at 0 0.225 -0.02 | tip 90 | sides 40 | colour c8281c | on board
+  ring: turn | of cloth | profile 0.155 0.034 0.17 0.034 0.17 0.038 0.155 0.038 0.155 0.034 | at 0 0.225 -0.02 | tip 90 | sides 40 | colour c8281c
   field: turn | of cloth | profile 0.155 0.034 0.153 0.037 0 0.037 | at 0 0.225 -0.02 | tip 90 | sides 40 | colour f0e4c4
-  ring 2: turn | of cloth | profile 0.092 0.034 0.105 0.034 0.105 0.039 0.092 0.039 0.092 0.034 | at 0 0.225 -0.02 | tip 90 | sides 40 | colour 2f8a4c | on field
-  ring 3: turn | of cloth | profile 0.055 0.034 0.054 0.039 0 0.039 | at 0 0.225 -0.02 | tip 90 | sides 32 | colour 2f8a4c | on field
-  eye: turn | of cloth | profile 0.022 0.034 0.021 0.042 0 0.042 | at 0 0.225 -0.02 | tip 90 | sides 24 | colour c8281c | on ring 3
+  ring 2: turn | of cloth | profile 0.092 0.034 0.105 0.034 0.105 0.039 0.092 0.039 0.092 0.034 | at 0 0.225 -0.02 | tip 90 | sides 40 | colour 2f8a4c
+  ring 3: turn | of cloth | profile 0.055 0.034 0.054 0.039 0 0.039 | at 0 0.225 -0.02 | tip 90 | sides 32 | colour 2f8a4c
+  eye: turn | of cloth | profile 0.022 0.034 0.021 0.042 0 0.042 | at 0 0.225 -0.02 | tip 90 | sides 24 | colour c8281c
   wire: bar | of steel | from 0 0.225 0.019 | to 0 0.39 0.019 | r 0.0012 | sides 4
   wire 2: bar | of steel | from 0 0.225 0.019 | to 0.143 0.142 0.019 | r 0.0012 | sides 4 | mirror x
 
@@ -199,7 +201,7 @@ hourglass
   colour: 7a4a28
   foot: turn | profile 0.06 0 0.062 0.008 0.058 0.018 0 0.018
   post: turn | profile 0.004 0 0.006 0.05 0.004 0.09 0.006 0.13 0.004 0.18 | soft 2 | at 0 0.01 0.053 | ring 4 | sides 10
-  head: turn | profile 0.06 0 0.062 0.008 0.058 0.018 0 0.018 | at 0 0.182 0 | on post
+  head: turn | profile 0.06 0 0.062 0.008 0.058 0.018 0 0.018 | at 0 0.182 0
   glass: turn | of glass | profile 0.012 0.018 0.042 0.03 0.044 0.055 0.02 0.095 0.005 0.109 0.02 0.123 0.044 0.163 0.042 0.188 0.012 0.2 | soft 3 | clear | wall 0.002 | colour d8eef4
   sand: turn | of soil | profile 0.038 0.022 0.04 0.032 0.015 0.05 0 0.056 | soft 2 | colour e0b860
   sand 2: turn | of soil | profile 0 0.108 0.016 0.123 0.034 0.146 0 0.143 | soft 2 | colour e0b860
@@ -210,7 +212,7 @@ abacus
   built by: assembled
   colour: 8a5a34
   beam: box | size 0.4 0.02 0.028 | at 0 0.28 0 | row 2 0 -0.26 0
-  post: box | size 0.022 0.3 0.03 | at 0.19 0 0 | mirror x | on beam
+  post: box | size 0.022 0.3 0.03 | at 0.19 0 0 | mirror x
   foot: box | size 0.03 0.018 0.12 | at 0.19 0 0 | mirror x
   wire: bar | of steel | from -0.185 0.06 0 | to 0.185 0.06 0 | r 0.002 | row 5 0 0.048 0
   bead: ball | sides 12 | r 0.019 | high 0.9 | at -0.16 0.06 0 | row 6 0.034 0 0 | colour c8301c
@@ -229,10 +231,10 @@ easel
   leg 2: bar | from 0 1.8 -0.02 | to 0 0 -0.6 | r 0.018 | sides 4
   shelf: box | size 0.75 0.03 0.09 | at 0 0.66 0.23
   canvas: box | of cloth | size 0.75 0.6 0.025 | at 0 0.69 0.22 | tip -9 | colour f4f0e6
-  sky: box | of paint | size 0.69 0.28 0.004 | at 0 0.98 0.187 | tip -9 | colour 6ab4e0 | on canvas
-  field: box | of paint | size 0.69 0.26 0.004 | at 0 0.725 0.23 | tip -9 | colour 4a9a3a | on canvas
-  sun: turn | of paint | profile 0.06 0 0.055 0.006 0 0.006 | at 0.2 1.14 0.166 | tip 81 | colour f8c820 | on canvas
-  house: box | of paint | size 0.16 0.12 0.004 | at -0.12 0.86 0.213 | tip -9 | colour c8402a | on canvas
+  sky: box | of paint | size 0.69 0.28 0.004 | at 0 0.98 0.187 | tip -9 | colour 6ab4e0
+  field: box | of paint | size 0.69 0.26 0.004 | at 0 0.725 0.23 | tip -9 | colour 4a9a3a
+  sun: turn | of paint | profile 0.06 0 0.055 0.006 0 0.006 | at 0.2 1.14 0.166 | tip 81 | colour f8c820
+  house: box | of paint | size 0.16 0.12 0.004 | at -0.12 0.86 0.213 | tip -9 | colour c8402a
 
 microphone
   is a: device
@@ -258,18 +260,18 @@ drum kit
   tom: turn | of wood | profile 0.15 0 0.15 0.2 | at 0.17 0.62 -0.02 | tip 14 | mirror x | sides 30
   tom skin: turn | of leather | profile 0.155 0.2 0.152 0.206 0 0.206 | at 0.17 0.62 -0.02 | tip 14 | mirror x | sides 30 | colour f4f0e6
   arm: bar | of steel | from 0.2 0.45 -0.1 | to 0.6 0.6 0.066 | r 0.01 | mirror x
-  pole: bar | of steel | from 0.62 0 0.12 | to 0.58 1.12 0.02 | r 0.012 | mirror x | on arm
-  tom link: bar | of steel | from -0.27 0.3 -0.1 | to -0.32 0.3 -0.35 | r 0.01 | on bass
-  tom leg: bar | of steel | from -0.32 0 -0.35 | to -0.32 0.5 -0.35 | r 0.009 | on tom link
-  floor tom: turn | of wood | profile 0.2 0.2 0.2 0.58 | at -0.52 0 -0.35 | sides 32 | on tom leg
+  pole: bar | of steel | from 0.62 0 0.12 | to 0.58 1.12 0.02 | r 0.012 | mirror x
+  tom link: bar | of steel | from -0.27 0.3 -0.1 | to -0.32 0.3 -0.35 | r 0.01
+  tom leg: bar | of steel | from -0.32 0 -0.35 | to -0.32 0.5 -0.35 | r 0.009
+  floor tom: turn | of wood | profile 0.2 0.2 0.2 0.58 | at -0.52 0 -0.35 | sides 32
   floor skin: turn | of leather | profile 0.205 0.575 0.2 0.585 0 0.585 | at -0.52 0 -0.35 | sides 32 | colour f4f0e6
-  tom leg 2: bar | of steel | from -0.62 0 -0.177 | to -0.62 0.5 -0.177 | r 0.009 | on floor tom
-  tom leg 3: bar | of steel | from -0.62 0 -0.523 | to -0.62 0.5 -0.523 | r 0.009 | on floor tom
+  tom leg 2: bar | of steel | from -0.62 0 -0.177 | to -0.62 0.5 -0.177 | r 0.009
+  tom leg 3: bar | of steel | from -0.62 0 -0.523 | to -0.62 0.5 -0.523 | r 0.009
   link: bar | of steel | from 0.29 0.3 -0.1 | to 0.48 0.35 -0.38 | r 0.01
   stand: bar | of steel | from 0.48 0.52 -0.4 | to 0.48 0 -0.2 | r 0.01
   stand 2: bar | of steel | from 0.48 0.52 -0.4 | to 0.33 0 -0.52 | r 0.01
   stand 3: bar | of steel | from 0.48 0.52 -0.4 | to 0.63 0 -0.52 | r 0.01
-  snare: turn | of steel | profile 0.18 0.5 0.18 0.64 | at 0.48 0 -0.4 | sides 32 | on stand
+  snare: turn | of steel | profile 0.18 0.5 0.18 0.64 | at 0.48 0 -0.4 | sides 32
   snare skin: turn | of leather | profile 0.185 0.635 0.18 0.645 0 0.645 | at 0.48 0 -0.4 | sides 32 | colour f4f0e6
   cymbal: turn | of brass | profile 0.24 0 0.05 0.022 0.03 0.04 0 0.042 | at 0.58 1.1 0.02 | tip 14 | mirror x | sides 32 | wall 0.002 | colour e0b040 | noise 0.9
   leg: bar | of steel | from 0.24 0.2 0.15 | to 0.4 0 0.25 | r 0.009 | mirror x
@@ -402,12 +404,12 @@ totem pole
   ring: turn | profile 0.32 0 0.33 0.03 0.33 0.09 0.32 0.12 | at 0 1.12 0 | row 3 0 1.15 0 | sides 24 | colour c8301c
   eye: ball | of paint | r 0.09 | squash 0.6 | at 0.13 0.78 0.27 | mirror x | row 3 0 1.15 0 | colour f4f0e0
   pupil: ball | of paint | r 0.045 | at 0.13 0.78 0.325 | mirror x | row 3 0 1.15 0 | colour 14140f
-  nose: box | size 0.12 0.3 0.2 | at 0 0.45 0.3 | taper 0.5 | colour e0a020 | on pole
+  nose: box | size 0.12 0.3 0.2 | at 0 0.45 0.3 | taper 0.5 | colour e0a020
   mouth: box | of paint | size 0.36 0.1 0.05 | at 0 0.26 0.28 | row 3 0 1.15 0 | colour c8301c
   tooth: box | of paint | size 0.05 0.045 0.03 | at -0.12 0.31 0.3 | row 5 0.06 0 0 | colour f4f0e0
   beak: turn | profile 0.11 0 0.09 0.18 0 0.42 | at 0 1.7 0.24 | tip 100 | sides 4 | colour e0a020
   nose 2: ball | r 0.11 | high 0.8 | at 0 2.85 0.32 | colour 2f7a4c
-  wing: slab | line 0 0 0.35 0.12 0.95 0.5 0.95 0.75 0.4 0.62 0 0.55 | thick 0.07 | at 0.2 2.75 0 | mirror x | colour 2f6fa8 | on pole
+  wing: slab | line 0 0 0.35 0.12 0.95 0.5 0.95 0.75 0.4 0.62 0 0.55 | thick 0.07 | at 0.2 2.75 0 | mirror x | colour 2f6fa8
   feather: slab | line 0.12 0.16 0.85 0.58 0.85 0.66 0.12 0.32 | thick 0.09 | at 0.2 2.75 0 | mirror x | colour f0dca0
   ear: turn | profile 0.09 0 0 0.24 | at 0.16 3.66 0 | mirror x | colour c8301c
 
@@ -431,19 +433,19 @@ bridge
   use: climb
   colour: a8703c/b83a24
   beam: box | size 1.6 0.09 0.09 | at 0 0.7 0
-  arch: pipe | line 0.75 0.05 -2.6 0.75 0.55 -1.3 0.75 0.75 0 0.75 0.55 1.3 0.75 0.05 2.6 | r 0.08 | soft 5 | mirror x | sides 6 | on beam
-  plank: box | size 1.7 0.05 0.2 | at 0 0.83 0 | vary 0.08 | on arch
-  plank 2: box | size 1.7 0.05 0.2 | at 0 0.82 0.22 | tip 3 | mirror z | vary 0.08 | on arch
-  plank 3: box | size 1.7 0.05 0.2 | at 0 0.795 0.44 | tip 7 | mirror z | vary 0.08 | on arch
-  plank 4: box | size 1.7 0.05 0.2 | at 0 0.755 0.66 | tip 9 | mirror z | vary 0.08 | on arch
-  plank 5: box | size 1.7 0.05 0.2 | at 0 0.71 0.88 | tip 11 | mirror z | vary 0.08 | on arch
-  plank 6: box | size 1.7 0.05 0.2 | at 0 0.655 1.1 | tip 13 | mirror z | vary 0.08 | on arch
-  plank 7: box | size 1.7 0.05 0.2 | at 0 0.59 1.32 | tip 16 | mirror z | vary 0.08 | on arch
-  plank 8: box | size 1.7 0.05 0.2 | at 0 0.51 1.54 | tip 19 | mirror z | vary 0.08 | on arch
-  plank 9: box | size 1.7 0.05 0.2 | at 0 0.425 1.76 | tip 21 | mirror z | vary 0.08 | on arch
-  plank 10: box | size 1.7 0.05 0.2 | at 0 0.335 1.98 | tip 22 | mirror z | vary 0.08 | on arch
-  plank 11: box | size 1.7 0.05 0.2 | at 0 0.245 2.2 | tip 22 | mirror z | vary 0.08 | on arch
-  plank 12: box | size 1.7 0.05 0.2 | at 0 0.155 2.42 | tip 22 | mirror z | vary 0.08 | on arch
+  arch: pipe | line 0.75 0.05 -2.6 0.75 0.55 -1.3 0.75 0.75 0 0.75 0.55 1.3 0.75 0.05 2.6 | r 0.08 | soft 5 | mirror x | sides 6
+  plank: box | size 1.7 0.05 0.2 | at 0 0.83 0 | vary 0.08
+  plank 2: box | size 1.7 0.05 0.2 | at 0 0.82 0.22 | tip 3 | mirror z | vary 0.08
+  plank 3: box | size 1.7 0.05 0.2 | at 0 0.795 0.44 | tip 7 | mirror z | vary 0.08
+  plank 4: box | size 1.7 0.05 0.2 | at 0 0.755 0.66 | tip 9 | mirror z | vary 0.08
+  plank 5: box | size 1.7 0.05 0.2 | at 0 0.71 0.88 | tip 11 | mirror z | vary 0.08
+  plank 6: box | size 1.7 0.05 0.2 | at 0 0.655 1.1 | tip 13 | mirror z | vary 0.08
+  plank 7: box | size 1.7 0.05 0.2 | at 0 0.59 1.32 | tip 16 | mirror z | vary 0.08
+  plank 8: box | size 1.7 0.05 0.2 | at 0 0.51 1.54 | tip 19 | mirror z | vary 0.08
+  plank 9: box | size 1.7 0.05 0.2 | at 0 0.425 1.76 | tip 21 | mirror z | vary 0.08
+  plank 10: box | size 1.7 0.05 0.2 | at 0 0.335 1.98 | tip 22 | mirror z | vary 0.08
+  plank 11: box | size 1.7 0.05 0.2 | at 0 0.245 2.2 | tip 22 | mirror z | vary 0.08
+  plank 12: box | size 1.7 0.05 0.2 | at 0 0.155 2.42 | tip 22 | mirror z | vary 0.08
   post: box | size 0.09 1 0.09 | at 0.78 0.75 0 | mirror x
   post 2: box | size 0.09 1 0.09 | at 0.78 0.52 1.25 | mirror xz
   post 3: box | size 0.1 1.05 0.1 | at 0.78 0.05 2.45 | mirror xz
@@ -457,11 +459,11 @@ gate
   colour: 26282b
   sill: box | of stone | size 3.35 0.05 0.5 | at 0 0 0
   pillar: box | of brick | size 0.45 2.1 0.45 | at 1.45 0 0 | mirror x | colour a85a40
-  rail: box | of iron | size 1.2 0.05 0.03 | at 0.63 0.25 0 | mirror x | on pillar
+  rail: box | of iron | size 1.2 0.05 0.03 | at 0.63 0.25 0 | mirror x
   cap: box | of stone | size 0.56 0.1 0.56 | at 1.45 2.1 0 | mirror x
   ball: ball | of stone | r 0.17 | at 1.45 2.35 0 | mirror x
-  bar: bar | of iron | from 0.12 0.12 0 | to 0.12 1.85 0 | r 0.014 | row 8 0.145 0 0 | sides 6 | on rail
-  bar 2: bar | of iron | from -0.12 0.12 0 | to -0.12 1.85 0 | r 0.014 | row 8 -0.145 0 0 | sides 6 | on rail
+  bar: bar | of iron | from 0.12 0.12 0 | to 0.12 1.85 0 | r 0.014 | row 8 0.145 0 0 | sides 6
+  bar 2: bar | of iron | from -0.12 0.12 0 | to -0.12 1.85 0 | r 0.014 | row 8 -0.145 0 0 | sides 6
   tip: turn | of iron | profile 0.02 0 0.03 0.03 0 0.12 | at 0.12 1.84 0 | row 8 0.145 0 0 | sides 8 | colour d0a040
   tip 2: turn | of iron | profile 0.02 0 0.03 0.03 0 0.12 | at -0.12 1.84 0 | row 8 -0.145 0 0 | sides 8 | colour d0a040
   rail 2: box | of iron | size 1.2 0.05 0.03 | at 0.63 1.55 0 | mirror x
@@ -519,16 +521,16 @@ wheelchair
   arm pad: box | of leather | size 0.05 0.03 0.3 | at 0.25 0.72 -0.03 | mirror x | colour 1c1c1e
   stay: bar | of steel | from 0.24 0.5 -0.15 | to 0.24 0.3 -0.1 | r 0.012 | mirror x
   axle: bar | of steel | from -0.31 0.3 -0.1 | to 0.31 0.3 -0.1 | r 0.014
-  spoke: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.58 -0.1 | r 0.0025 | mirror x | sides 4 | on axle
-  spoke 2: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.02 -0.1 | r 0.0025 | mirror x | sides 4 | on axle
-  spoke 3: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.44 0.142 | r 0.0025 | mirror x | sides 4 | on axle
-  spoke 4: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.16 -0.342 | r 0.0025 | mirror x | sides 4 | on axle
-  spoke 5: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.16 0.142 | r 0.0025 | mirror x | sides 4 | on axle
-  spoke 6: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.44 -0.342 | r 0.0025 | mirror x | sides 4 | on axle
+  spoke: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.58 -0.1 | r 0.0025 | mirror x | sides 4
+  spoke 2: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.02 -0.1 | r 0.0025 | mirror x | sides 4
+  spoke 3: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.44 0.142 | r 0.0025 | mirror x | sides 4
+  spoke 4: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.16 -0.342 | r 0.0025 | mirror x | sides 4
+  spoke 5: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.16 0.142 | r 0.0025 | mirror x | sides 4
+  spoke 6: bar | of steel | from 0.3 0.3 -0.1 | to 0.3 0.44 -0.342 | r 0.0025 | mirror x | sides 4
   tyre: turn | of rubber | profile 0.285 -0.013 0.3 0 0.285 0.013 0.278 0 0.285 -0.013 | at 0.3 0.3 -0.1 | roll 90 | mirror x | sides 36 | wheel | colour 1a1a1c | on spoke
-  rim: turn | of steel | profile 0.25 -0.007 0.258 0 0.25 0.007 0.243 0 0.25 -0.007 | at 0.315 0.3 -0.1 | roll 90 | mirror x | sides 32 | on tyre
+  rim: turn | of steel | profile 0.25 -0.007 0.258 0 0.25 0.007 0.243 0 0.25 -0.007 | at 0.315 0.3 -0.1 | roll 90 | mirror x | sides 32
   fork: bar | of steel | from 0.262 0.075 0.38 | to 0.24 0.3 0.42 | r 0.008 | mirror x
-  castor: wheel | of rubber | r 0.075 | wide 0.03 | at 0.24 0.075 0.38 | mirror x | wheel | colour 1a1a1c | on fork
+  castor: wheel | of rubber | r 0.075 | wide 0.03 | at 0.24 0.075 0.38 | mirror x | wheel | colour 1a1a1c
   step: box | of plastic | size 0.23 0.02 0.15 | at 0.122 0.12 0.52 | mirror x | colour 1c1c1e
 
 fire extinguisher
@@ -541,7 +543,7 @@ fire extinguisher
   valve: box | of brass | size 0.05 0.05 0.05 | at 0 0.45 0 | colour d0a040
   lever: box | of steel | size 0.025 0.012 0.16 | at 0 0.5 0.05 | tip -12 | colour 1c1c1e
   lever 2: box | of steel | size 0.025 0.012 0.14 | at 0 0.465 0.06 | tip 10 | colour 1c1c1e
-  hose: pipe | of rubber | line -0.02 0.47 0 -0.1 0.46 0.02 -0.115 0.3 0.05 -0.1 0.12 0.05 | r 0.011 | soft 5 | colour 1c1c1e | on valve
+  hose: pipe | of rubber | line -0.02 0.47 0 -0.1 0.46 0.02 -0.115 0.3 0.05 -0.1 0.12 0.05 | r 0.011 | soft 5 | colour 1c1c1e
   nozzle: turn | of rubber | profile 0.01 0 0.03 -0.09 0.026 -0.09 0 -0.03 | at -0.1 0.13 0.05 | colour 1c1c1e
 
 water tower
@@ -567,7 +569,7 @@ satellite dish
   colour: e8e8e4
   foot: turn | of steel | profile 0.3 0 0.3 0.03 0.07 0.06 0.06 1.1 | colour 5a5e62
   joint: ball | of steel | at 0 1.16 0.02 | r 0.12 | colour 5a5e62
-  dish: turn | of paint | profile 0 0 0.35 0.05 0.65 0.17 0.8 0.3 | soft 4 | at 0 1.25 0.05 | tip 55 | sides 40 | wall 0.012 | colour main | on joint
+  dish: turn | of paint | profile 0 0 0.35 0.05 0.65 0.17 0.8 0.3 | soft 4 | at 0 1.25 0.05 | tip 55 | sides 40 | wall 0.012 | colour main
   arm: bar | of steel | from 0 1.2 0.02 | to 0 1.75 0.83 | r 0.015 | colour 5a5e62
   eye: turn | of plastic | profile 0.05 0 0.055 0.1 0.03 0.13 0 0.13 | at 0 1.68 0.78 | tip -125 | colour 2a2a2e
 
@@ -658,7 +660,7 @@ nest
   floor: turn | of straw | profile 0.1 0 0.12 0.03 0 0.035 | colour main*0.8
   twig: bar | of wood | from 0.09 0.1 -0.1 | to 0.14 0.06 0.1 | r 0.004 | ring 11 | sides 5 | colour 6a4a2a
   twig 2: bar | of wood | from 0.16 0.05 -0.05 | to 0.1 0.115 0.09 | r 0.004 | ring 9 | sides 5 | colour a87a48
-  egg: ball | of china | r 0.03 | high 1.3 | at 0.03 0.07 0.02 | ring 3 | colour a8d8e0 | loose | on floor
+  egg: ball | of china | r 0.03 | high 1.3 | at 0.03 0.07 0.02 | ring 3 | colour a8d8e0 | loose
 
 trailer
   is a: vehicle
@@ -672,8 +674,8 @@ trailer
   bar: bar | of steel | from 0.5 0.47 1.2 | to 0 0.45 2.2 | r 0.035 | mirror x
   hitch: ball | of steel | r 0.07 | at 0 0.45 2.25
   spring: box | of steel | size 0.06 0.24 0.3 | at 0.6 0.28 -0.1 | mirror x
-  axle: box | of steel | size 1.7 0.06 0.06 | at 0 0.27 -0.1 | on spring
-  tyre: wheel | of rubber | r 0.3 | wide 0.18 | at 0.9 0.3 -0.1 | mirror x | wheel | colour 1a1a1c | on axle
+  axle: box | of steel | size 1.7 0.06 0.06 | at 0 0.27 -0.1
+  tyre: wheel | of rubber | r 0.3 | wide 0.18 | at 0.9 0.3 -0.1 | mirror x | wheel | colour 1a1a1c
   rim: wheel | of steel | r 0.16 | wide 0.2 | at 0.9 0.3 -0.1 | mirror x
   bracket: bar | of steel | from 0.74 0.66 -0.1 | to 0.86 0.68 -0.1 | r 0.015 | mirror x
   guard: pipe | of plastic | line 0.9 0.4 0.32 0.9 0.64 0.18 0.9 0.68 -0.1 0.9 0.64 -0.38 0.9 0.4 -0.52 | r 0.1 | flat 0.15 | soft 3 | mirror x | colour 1c1c1e
@@ -715,10 +717,10 @@ goal
   built by: assembled
   colour: f4f4f0
   beam: bar | of paint | from -1.5 2 0.5 | to 1.5 2 0.5 | r 0.05 | colour main
-  post: bar | of paint | from 1.5 0 0.5 | to 1.5 2 0.5 | r 0.05 | mirror x | colour main | on beam
+  post: bar | of paint | from 1.5 0 0.5 | to 1.5 2 0.5 | r 0.05 | mirror x | colour main
   stay: pipe | of paint | line 1.5 2 0.5 1.5 1.9 0.1 1.5 0.03 -0.6 | r 0.025 | mirror x | colour main
   foot: bar | of paint | from -1.5 0.03 -0.6 | to 1.5 0.03 -0.6 | r 0.025 | colour main
-  net: pipe | of rope | line -1.4 1.98 0.45 -1.4 1.86 0.1 -1.4 0.05 -0.58 | r 0.007 | row 15 0.2 0 0 | sides 4 | colour e8e8e4 | grips 0.6 | on foot
+  net: pipe | of rope | line -1.4 1.98 0.45 -1.4 1.86 0.1 -1.4 0.05 -0.58 | r 0.007 | row 15 0.2 0 0 | sides 4 | colour e8e8e4 | grips 0.6
   net 2: bar | of rope | from -1.5 1.86 0.1 | to 1.5 1.86 0.1 | r 0.007 | row 10 0 -0.2 -0.0745 | sides 4 | colour e8e8e4 | grips 0.6
 
 basketball hoop
@@ -765,9 +767,9 @@ ferris wheel
   use: ride
   colour: d83820/2f6fc0
   hub: bar | of steel | from -0.75 6 0 | to 0.75 6 0 | r 0.3 | sides 20 | colour main
-  leg: bar | of steel | from 0.5 6 0 | to 1.2 0 3 | r 0.12 | mirror xz | colour e8e4da | on hub
+  leg: bar | of steel | from 0.5 6 0 | to 1.2 0 3 | r 0.12 | mirror xz | colour e8e4da
   spoke: bar | of steel | from 0.42 6 0 | to 0.42 11 0 | r 0.04 | mirror x | sides 6 | colour e8e4da
-  rim: turn | of steel | profile 5 -0.06 5.1 0 5 0.06 4.92 0 5 -0.06 | at 0.42 6 0 | roll 90 | mirror x | sides 48 | colour main | on spoke
+  rim: turn | of steel | profile 5 -0.06 5.1 0 5 0.06 4.92 0 5 -0.06 | at 0.42 6 0 | roll 90 | mirror x | sides 48 | colour main
   spoke 2: bar | of steel | from 0.42 6 0 | to 0.42 1 0 | r 0.04 | mirror x | sides 6 | colour e8e4da
   spoke 3: bar | of steel | from 0.42 6 0 | to 0.42 6 5 | r 0.04 | mirror xz | sides 6 | colour e8e4da
   spoke 4: bar | of steel | from 0.42 6 0 | to 0.42 9.54 3.54 | r 0.04 | mirror xz | sides 6 | colour e8e4da
@@ -801,10 +803,10 @@ carousel
   rim: turn | of plank | profile 2.5 2.45 2.55 2.5 2.55 2.8 2.5 2.85 | sides 32 | wall 0.02 | colour f0b820
   bulb: ball | of light | r 0.05 | at 0 2.65 2.57 | ring 24 | sides 8 | glow 1 | colour fff0b0
   pole: bar | of brass | from 0 0.25 1.75 | to 0 2.75 1.75 | r 0.025 | ring 8 | sides 6
-  horse: slab | of plastic | line -0.42 -0.47 -0.33 -0.47 -0.24 -0.12 0.16 -0.14 0.28 -0.45 0.37 -0.45 0.31 -0.05 0.4 0.28 0.6 0.24 0.66 0.33 0.5 0.56 0.42 0.66 0.36 0.56 0.26 0.5 0.12 0.2 -0.3 0.18 -0.5 0.14 -0.66 -0.12 -0.56 -0.16 -0.42 0 -0.42 -0.16 | thick 0.2 | bevel 0.014 | ring 4 | on pole | at 0 1.1 1.75 | colour f4f0e8
-  horse 2: slab | of plastic | line -0.42 -0.47 -0.33 -0.47 -0.24 -0.12 0.16 -0.14 0.28 -0.45 0.37 -0.45 0.31 -0.05 0.4 0.28 0.6 0.24 0.66 0.33 0.5 0.56 0.42 0.66 0.36 0.56 0.26 0.5 0.12 0.2 -0.3 0.18 -0.5 0.14 -0.66 -0.12 -0.56 -0.16 -0.42 0 -0.42 -0.16 | thick 0.2 | bevel 0.014 | ring 4 | on pole | at 1.237 1.35 1.237 | yaw 45 | colour 8a5a34
-  saddle: box | of leather | size 0.24 0.06 0.24 | at 0 1.26 1.75 | ring 4 | bevel 0.02 | colour c8301c | on horse
-  saddle 2: box | of leather | size 0.24 0.06 0.24 | at 1.237 1.51 1.237 | yaw 45 | ring 4 | bevel 0.02 | colour f0b820 | on horse 2
+  horse: slab | of plastic | line -0.42 -0.47 -0.33 -0.47 -0.24 -0.12 0.16 -0.14 0.28 -0.45 0.37 -0.45 0.31 -0.05 0.4 0.28 0.6 0.24 0.66 0.33 0.5 0.56 0.42 0.66 0.36 0.56 0.26 0.5 0.12 0.2 -0.3 0.18 -0.5 0.14 -0.66 -0.12 -0.56 -0.16 -0.42 0 -0.42 -0.16 | thick 0.2 | bevel 0.014 | ring 4 | at 0 1.1 1.75 | colour f4f0e8
+  horse 2: slab | of plastic | line -0.42 -0.47 -0.33 -0.47 -0.24 -0.12 0.16 -0.14 0.28 -0.45 0.37 -0.45 0.31 -0.05 0.4 0.28 0.6 0.24 0.66 0.33 0.5 0.56 0.42 0.66 0.36 0.56 0.26 0.5 0.12 0.2 -0.3 0.18 -0.5 0.14 -0.66 -0.12 -0.56 -0.16 -0.42 0 -0.42 -0.16 | thick 0.2 | bevel 0.014 | ring 4 | at 1.237 1.35 1.237 | yaw 45 | colour 8a5a34
+  saddle: box | of leather | size 0.24 0.06 0.24 | at 0 1.26 1.75 | ring 4 | bevel 0.02 | colour c8301c
+  saddle 2: box | of leather | size 0.24 0.06 0.24 | at 1.237 1.51 1.237 | yaw 45 | ring 4 | bevel 0.02 | colour f0b820
   flag: slab | of cloth | line 0 0 0.35 0.1 0 0.2 | thick 0.01 | at 0 4.1 0 | colour f0b820
 
 # made out of something that is there already
@@ -839,7 +841,277 @@ tree house
   door: box | of plank | size 0.55 1 0.05 | at -0.35 2.62 1.16 | colour 5a3418
   window: box | of glass | size 0.45 0.45 0.05 | at 0.5 3.05 1.16
   post: bar | of wood | from -1.28 2.6 1.45 | to -1.28 3.1 1.45 | r 0.03 | row 5 0.64 0 0 | colour 8a5a34
-  rail: bar | of wood | from -1.28 3.1 1.45 | to 1.28 3.1 1.45 | r 0.03 | colour 8a5a34 | on post
+  rail: bar | of wood | from -1.28 3.1 1.45 | to 1.28 3.1 1.45 | r 0.03 | colour 8a5a34
   ladder: bar | of rope | from -0.55 2.5 1.5 | to -0.55 0 1.7 | r 0.02
   ladder 2: bar | of rope | from -0.15 2.5 1.5 | to -0.15 0 1.7 | r 0.02
   rung: bar | of wood | from -0.57 0.3 1.68 | to -0.13 0.3 1.68 | r 0.025 | row 7 0 0.33 -0.026 | colour 8a5a34
+
+wooden chair
+  is a: chair
+  built by: assembled
+  start: seat | wide 0.43 | deep 0.42 | high 0.46 | back 0.48
+
+armchair
+  is a: chair
+  built by: assembled
+  start: seat | wide 0.92 | deep 0.88 | high 0.46 | back 0.46 | arms 0.18 | pad 0.16
+
+sofa
+  is a: chair
+  built by: assembled
+  start: seat | wide 2.05 | deep 0.92 | high 0.45 | back 0.42 | arms 0.18 | pad 0.16 | places 3
+
+rocking chair
+  is a: chair
+  built by: assembled
+  start: seat | wide 0.52 | deep 0.46 | high 0.44 | back 0.66 | arms 0.22
+  rocker: pipe | line 0.24 0.09 -0.5 0.24 0.01 -0.2 0.24 0.01 0.15 0.24 0.09 0.42 | r 0.022 | soft 5 | mirror x | sides 8
+
+loveseat
+  is a: chair
+  words: love seat, two-seater, settee
+  built by: assembled
+  start: seat | wide 1.45 | deep 0.88 | high 0.45 | back 0.42 | arms 0.18 | pad 0.16 | places 2
+
+high chair
+  is a: chair
+  words: highchair, baby chair
+  built by: assembled
+  start: seat | wide 0.4 | deep 0.4 | high 0.62 | back 0.4 | arms 0.2
+  tray: box | size 0.44 0.025 0.26 | at 0 0.83 0.27 | bevel 0.01 | colour f0ece0
+  bowl: turn | of china | profile 0.03 0 0.06 0.04 0.057 0.04 0.028 0.006 0 0.006 | at -0.08 0.855 0.28 | colour 4a9ad0
+  step: box | size 0.34 0.02 0.12 | at 0 0.24 0.24
+
+footstool
+  is a: chair
+  words: foot stool, ottoman, pouf, hassock
+  built by: assembled
+  use: sit
+  colour: 8c2f2a/2f4f78/3f6a4c/b0793a
+  cushion: box | of cloth | size 0.5 0.2 0.5 | at 0 0.18 0 | bevel 0.06
+  foot: turn | of wood | profile 0.02 0 0.03 0.06 0.022 0.1 0.032 0.2 | at 0.18 0 0.18 | mirror xz | colour 6d4a2c
+  button: ball | of cloth | r 0.022 | high 0.5 | at 0 0.38 0 | colour main*0.7
+
+bean bag
+  is a: chair
+  words: beanbag, bean bag chair
+  built by: assembled
+  use: sit
+  colour: c8301c/2f6fc0/e0a418/3f8a5a
+  bag: soft | of cloth | bones -0.16 0.2 0.08 0.16 0.2 0.08 0.27 0.27 -0.12 0.24 -0.14 0.12 0.24 -0.14 0.3 0.3 0 0.36 -0.2 0 0.54 -0.28 0.27 0.17 | melt 0.8 | fine 34 | springs 0.2
+  knot: ball | of cloth | r 0.04 | at 0 0.72 -0.31 | colour main*0.75
+
+futon
+  is a: bed
+  words: sofa bed
+  built by: assembled
+  use: sit
+  colour: 2f4f78/8c2f2a/3f6a4c
+  side: box | size 0.05 0.34 0.9 | at 0.95 0 0.04 | mirror x | colour a8784a
+  slat: box | size 1.9 0.03 0.08 | at 0 0.26 -0.32 | row 7 0 0 0.12 | colour a8784a
+  mattress: box | of cloth | size 1.86 0.17 0.86 | at 0 0.28 0.05 | bevel 0.06
+  stay: bar | from 0.8 0.2 -0.3 | to 0.8 0.92 -0.56 | r 0.02 | mirror x | colour a8784a
+  back: box | of cloth | size 1.86 0.17 0.62 | at 0 0.6 -0.42 | tip -72 | bevel 0.06
+  pillow: box | of cloth | size 0.42 0.13 0.42 | at 0.62 0.6 -0.2 | tip -65 | mirror x | bevel 0.05 | colour f0ece0
+
+table
+  is a: table
+  built by: assembled
+  start: table | wide 1.6 | deep 0.85 | high 0.75
+
+round table
+  is a: table
+  built by: assembled
+  start: table | wide 1.15 | high 0.75 | round
+
+coffee table
+  is a: table
+  built by: assembled
+  start: table | wide 1.1 | deep 0.6 | high 0.42
+
+ping pong table
+  is a: table
+  words: table tennis table, table tennis, ping-pong table, ping pong
+  built by: assembled
+  colour: 1f5a9c/2f7a4c
+  top: box | of plank | size 1.525 0.025 2.74 | at 0 0.735 0
+  edge: box | of paint | size 0.02 0.003 2.74 | at 0.752 0.759 0 | mirror x | colour f4f4f0 | bevel 0
+  end: box | of paint | size 1.525 0.003 0.02 | at 0 0.759 1.36 | mirror z | colour f4f4f0 | bevel 0
+  middle: box | of paint | size 0.01 0.003 2.72 | at 0 0.759 0 | colour f4f4f0 | bevel 0
+  leg: bar | of steel | from 0.6 0.74 0.95 | to 0.6 0 1.05 | r 0.02 | mirror xz | colour 2a2a2e
+  net: box | of cloth | size 1.7 0.15 0.006 | at 0 0.762 0 | colour 26282b | bevel 0
+  band: box | of cloth | size 1.7 0.015 0.01 | at 0 0.912 0 | colour f4f4f0
+  bat: turn | of rubber | profile 0.075 0 0.075 0.012 0 0.012 | at 0.3 0.76 0.8 | colour c8281c | loose
+  grip: box | size 0.028 0.014 0.1 | at 0.3 0.76 0.92 | colour a8784a
+  ball: ball | of plastic | r 0.02 | at 0.05 0.78 0.7 | colour ffffff | loose
+
+pool table
+  is a: table
+  words: billiard table, billiards, snooker table, snooker
+  built by: assembled
+  colour: 6d3a20/4a2a1a
+  bed: box | size 1.4 0.14 2.5 | at 0 0.66 0
+  cloth: box | of cloth | size 1.2 0.02 2.3 | at 0 0.79 0 | colour 1f7a48 | bevel 0
+  rail: box | size 0.13 0.07 2.6 | at 0.66 0.78 0 | mirror x | bevel 0.02
+  rail 2: box | size 1.2 0.07 0.13 | at 0 0.78 1.24 | mirror z | bevel 0.02
+  pocket: turn | of leather | profile 0.06 0 0.062 0.004 0 0.004 | at 0.6 0.848 1.18 | mirror xz | colour 141416
+  pocket 2: turn | of leather | profile 0.06 0 0.062 0.004 0 0.004 | at 0.61 0.848 0 | mirror x | colour 141416
+  leg: turn | profile 0.05 0 0.07 0.06 0.045 0.2 0.08 0.5 0.1 0.66 | soft 3 | at 0.55 0 1.05 | mirror xz
+  ball: ball | of plastic | sides 12 | r 0.03 | at 0 0.84 -0.5 | colour f0b820 | loose
+  ball 2: ball | of plastic | sides 12 | r 0.03 | at -0.031 0.84 -0.554 | row 2 0.062 0 0 | colour c8281c | loose
+  ball 3: ball | of plastic | sides 12 | r 0.03 | at -0.062 0.84 -0.608 | row 3 0.062 0 0 | colour 2f5fb8 | loose
+  ball 4: ball | of plastic | sides 12 | r 0.03 | at -0.093 0.84 -0.662 | row 4 0.062 0 0 | colour 7a2f8a | loose
+  cue ball: ball | of plastic | sides 12 | r 0.03 | at 0.05 0.84 0.5 | colour ffffff | loose
+  cue: bar | from 0.1 0.815 0.6 | to 0.3 0.878 2 | r 0.012 | end 0.018 | colour d0a060
+
+wardrobe
+  is a: cupboard
+  built by: assembled
+  start: cupboard | wide 1.15 | high 1.95 | deep 0.58 | doors 2 | drawers 1
+
+cupboard
+  is a: furniture
+  built by: assembled
+  start: cupboard | wide 0.95 | high 1.1 | deep 0.45 | doors 2 | drawers 1
+
+chest of drawers
+  is a: cupboard
+  words: dresser, drawers, commode
+  built by: assembled
+  start: cupboard | wide 0.9 | high 0.9 | deep 0.46 | drawers 4
+
+nightstand
+  is a: cupboard
+  built by: assembled
+  start: cupboard | wide 0.45 | high 0.52 | deep 0.38 | drawers 2
+
+shelf
+  is a: cupboard
+  built by: assembled
+  start: cupboard | wide 0.9 | high 1.6 | deep 0.32 | boards 3
+
+shoe rack
+  is a: cupboard
+  words: shoe shelf, shoe cabinet
+  built by: assembled
+  start: cupboard | wide 0.85 | high 0.6 | deep 0.32 | boards 1
+  shoe: soft | of leather | bones 0 0.13 -0.08 0 0.12 -0.02 0.035 0.035 0 0.12 -0.02 0 0.115 0.09 0.035 0.032 0 0.17 -0.08 0 0.14 -0.08 0.034 0.034 | at -0.32 0 0 | row 5 0.14 0 0 | fine 15 | colour 3a2418 | loose
+  shoe 2: soft | of leather | bones 0 0.4 -0.08 0 0.39 -0.02 0.035 0.035 0 0.39 -0.02 0 0.385 0.09 0.035 0.032 0 0.44 -0.08 0 0.41 -0.08 0.034 0.034 | at -0.3 0 0 | row 4 0.13 0 0 | fine 15 | colour c8301c | loose
+
+filing cabinet
+  is a: cupboard
+  words: file cabinet
+  built by: assembled
+  use: opens, holds
+  colour: 8a9094/5a6a5a/3a3f44
+  body: box | of paint | size 0.46 1.32 0.6 | at 0 0 0 | wall 0.002
+  drawer: box | of paint | size 0.42 0.3 0.02 | at 0 0.04 0.3 | row 4 0 0.32 0 | colour main*1.15 | bevel 0.006
+  handle: box | of steel | size 0.14 0.02 0.03 | at 0 0.2 0.32 | row 4 0 0.32 0
+  label: box | of paper | size 0.09 0.05 0.004 | at 0 0.26 0.311 | row 4 0 0.32 0 | colour f4f0e6
+
+bed
+  is a: furniture
+  built by: assembled
+  start: bed | wide 0.95 | long 2.02
+
+double bed
+  is a: bed
+  built by: assembled
+  start: bed | wide 1.65 | long 2.05
+
+crib
+  is a: bed
+  words: cot, baby bed, cradle
+  built by: assembled
+  use: sit
+  colour: f0ece0/a8784a
+  post: box | size 0.05 0.95 0.05 | at 0.34 0 0.62 | mirror xz
+  floor: box | size 0.66 0.03 1.22 | at 0 0.35 0
+  rail: box | size 0.03 0.05 1.24 | at 0.34 0.88 0 | mirror x
+  rail 2: box | size 0.03 0.05 1.24 | at 0.34 0.33 0 | mirror x
+  end: box | size 0.66 0.6 0.03 | at 0 0.33 0.62 | mirror z
+  bar: bar | from 0.34 0.36 -0.52 | to 0.34 0.9 -0.52 | r 0.009 | row 11 0 0 0.104 | sides 6
+  bar 2: bar | from -0.34 0.36 -0.52 | to -0.34 0.9 -0.52 | r 0.009 | row 11 0 0 0.104 | sides 6
+  mattress: box | of cloth | size 0.62 0.1 1.18 | at 0 0.38 0 | bevel 0.03 | colour ffffff
+  blanket: box | of cloth | size 0.63 0.05 0.7 | at 0 0.46 0.22 | bevel 0.02 | colour 8ac0e8/f0b0c0/f0d880
+  pillow: ball | of cloth | r 0.2 | high 0.25 | squash 0.6 | at 0 0.51 -0.42 | colour ffffff
+  bear: soft | of wool | bones -0.12 0.53 -0.24 -0.12 0.62 -0.27 0.055 0.045 -0.12 0.67 -0.27 -0.12 0.68 -0.27 0.045 0.045 -0.16 0.715 -0.27 -0.16 0.72 -0.27 0.018 0.018 -0.08 0.715 -0.27 -0.08 0.72 -0.27 0.018 0.018 | fine 26 | colour a8703c | loose
+
+bottle
+  is a: container
+  built by: assembled
+  colour: 3f7a55/4a8fa8/8a5a24
+  start: bottle | r 0.036 | high 0.27 | shoulder 0.55 | neck 0.013 | cork c8302a | label eeebe2
+
+wine bottle
+  is a: bottle
+  built by: assembled
+  colour: 1f3a24
+  start: bottle | r 0.038 | high 0.31 | shoulder 0.58 | neck 0.013 | cork c79a68 | label efe3c4
+
+milk bottle
+  is a: bottle
+  built by: assembled
+  colour: f4f3ee
+  start: bottle | r 0.045 | high 0.25 | shoulder 0.5 | neck 0.02 | cork 2f6fb0
+
+ketchup
+  is a: bottle
+  words: ketchup bottle, tomato sauce
+  built by: assembled
+  colour: c01c14
+  start: bottle | of plastic | r 0.034 | high 0.2 | shoulder 0.62 | neck 0.012 | cork f4f0e6 | label f4f0e6
+  tomato: ball | of paper | r 0.014 | squash 0.3 | at 0 0.082 0.0345 | colour d8281c | sides 12
+  leaf: slab | of paper | line 0.01 0 0.003 0.003 0 0.01 -0.003 0.003 -0.01 0 -0.003 -0.003 0 -0.005 0.003 -0.003 | thick 0.003 | at 0 0.096 0.0375 | colour 3f8a3a
+
+mustard
+  is a: bottle
+  words: mustard bottle
+  built by: assembled
+  colour: e8b418
+  start: bottle | of plastic | r 0.03 | high 0.17 | shoulder 0.62 | neck 0.01 | cork c8281c | label c8281c
+
+perfume
+  is a: bottle
+  words: perfume bottle, cologne, scent
+  built by: assembled
+  use: holds
+  colour: e8a0b8/a8c8e8/e8c880
+  flask: box | of glass | size 0.06 0.065 0.028 | at 0 0 0 | bevel 0.008 | clear | colour main
+  neck: turn | of gold | profile 0.009 0.06 0.009 0.074
+  ball: ball | of glass | r 0.015 | at 0 0.085 0 | colour main*1.3
+  label: box | of gold | size 0.03 0.02 0.002 | at 0 0.022 0.0138
+
+car
+  is a: vehicle
+  built by: assembled
+  start: car
+
+station wagon
+  is a: car
+  words: estate car, estate, family car
+  built by: assembled
+  start: car | long 4.75 | rear -2.24 -2.0 | axles 1.45 -1.4 | tail 0.92 | posts 2 | doors 0.72 -0.22 -1.02
+  rail: bar | of aluminium | from 0.6 1.47 -1.7 | to 0.6 1.47 0 | r 0.018 | mirror x
+
+hatchback
+  is a: car
+  words: small car, compact car
+  built by: assembled
+  start: car | long 3.7 | wide 1.68 | high 1.48 | axles 1.17 -1.17 | screen 0.85 0.25 | rear -1.7 -1.35 | tail 0.92 | nose 0.8 | doors 0.6 -0.5
+
+suv
+  is a: car
+  words: off-roader, crossover
+  built by: assembled
+  start: car | long 4.8 | wide 1.95 | belt 1.12 | high 1.8 | wheels 0.39 | axles 1.5 -1.4 | nose 1.05 | tail 1.1 | screen 0.95 0.35 | rear -2.2 -1.95 | floor 0.32 | posts 2 | doors 0.8 -0.2 -1.1
+  rail: bar | of aluminium | from 0.62 1.8 -1.7 | to 0.62 1.8 0.05 | r 0.02 | mirror x
+
+limousine
+  is a: car
+  words: limo, stretch limousine, stretch limo
+  built by: assembled
+  colour: 141518/f0eee8
+  start: car | long 8.2 | axles 3.26 -3.22 | screen 2.82 2.2 | rear -3.62 -3.02 | posts 5 | doors 2.6 1.6 -1.7 -2.7
+  pole: bar | of steel | from 0.72 0.75 3.4 | to 0.72 1.14 3.4 | r 0.006 | mirror x
+  flag: slab | of cloth | line 0 0 0.16 0 0.16 0.1 0 0.1 | thick 0.004 | side | at 0.72 1.02 3.4 | mirror x | colour c8281c
