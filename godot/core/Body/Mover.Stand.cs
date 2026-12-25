@@ -6,7 +6,7 @@ namespace Deepmaw.Core.Body;
 /// <summary>Whoever stands lives, to be seen from the play camera: chest and shoulders heave with the breath, the weight goes from one side to the other, and now and then each does a small thing of its own, which any wish of the player ends at once. Never on top of a blow or a hold: there every contact is laid on the pose. Picture only.</summary>
 public sealed partial class Mover
 {
-    /// <summary>Without all this: the shape the rules measure hits by (Outline.cs) does not hang on a breath.</summary>
+    /// <summary>Without all this, and with the plain steps: for checks that measure one thing alone. Never for the shape the rules measure by (Outline.cs): that has to be the body one sees (godot/test/city).</summary>
     public bool Bare;
     float still, sway, inhaled, standX, standY, standRoll, lungs, earL, earR, gills, vents, wag; bool struckAt; /* somebody strikes at it in this picture (Bites): it holds its ground */
     float fidOn, fid = -1, fidLong, fidNext = 1.2f; int fidCount, fidKind;
