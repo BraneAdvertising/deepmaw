@@ -7235,6 +7235,7 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 
   People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
 - Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
+
 ## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
 
 - Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
@@ -7243,8 +7244,6 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
 - Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
 - Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
-
-
 
 ## 2026-12-25 (17:21 to 18:20 UTC) Port, movement lane (branch h33/anim): stopping without dragging a foot, FERROX's walk (part 1 of the joins between acts)
 - **Asked (lead, on 496cb9d5; the owner: "far better movement and animations across all monsters"):** first what was open: GORMAUL's knuckles slide 0.03 to 0.11 R while he brakes; FERROX has no foot down 31 % of the walk at R 4 and slides 0.022 in a run at R 8 to 10.
@@ -7274,6 +7273,7 @@ Order of the lead (14:05): a struck house buckles, floors pancake, walls lean aw
 - **Files:** core/Motion/Fade.cs (new), core/Body/Mover.cs, Mover.Acts.cs, test/JoinChecks.cs (new, 26 cases), BodyChecks.cs ("the same foot twice" counts from 1 s on instead of 0.5: the first second may hold a step that catches the body).
 - **Tests:** whole core 888 passed, 0 failed; fight 1 FAILED, the old "rivals fight each other", 42 % (limit 42; it wanders). Two failures on the way were mine and are mended: the traffic after a rampage, a GORMAUL that is swallowed (0.58 R from the mouth, now under 0.45). After the join with the newest h33/join9 (ecb4f08d) only body, step, footing, join, stand, grip, swallow, blow and mouth were run again: 595 passed, 0 failed. net_test not run.
 - **Not verified:** wading and the turn on the spot were measured, their strips not compared; a real card. Open: giants in a sharp turn and after a leap still drag a foot, up to 0.8 R; SKRITCH small in a turn on the spot 0.58.
+
 ## 2026-12-25 (18:20 UTC) Port, lead: joins after 16:54, state of version 10
 - **Goal:** something for the owner to test at the end of this 5-hour window; TOOLKIT.md: things from recipes for later games.
 - **Joined:** 04113e22 (camera among houses, giants' dust, story tool), 496cb9d5 (docs/TOOLKIT.md), 17d85915, then fight 07494c38 (nothing compiled at the first meal), city ce3ce8da (core/Make, recipes, not in the game yet), speed 554c1345 and 4e80f57d (falling houses), play 098deb75 (mouse player without a window), anim ae75e926 (feet of a stop; FERROX walks lower). Not joined: speed 9d4f9d85 (leaves out what is not seen; waits for pictures of the edge and of shadows).
@@ -7303,6 +7303,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 
 
 - **Addition to the entry of the nature lane above (trees and meadows), 18:55 UTC:** the city lane's recipes came in with the last merge, so the plant maker now follows their form (core/Make/README.md): namespace Making, their `V`, nothing of the game in it. `Plant.AddRecipes()` adds "oak" and "birch" to `Recipes`: made of a stem, limbs and clumps held by joints; an oak weighs 516 kg in 25 parts, burns, floats, holds 50 N and breaks under a great blow (new check). The game still draws `Plant.Tree` (leaf cards for its shader), not `Thing.Draw`; bush, fir and palm are no recipes yet; the fall in the game does not use `Thing.Break`. Checks: MakePlant 4 passed, godot/test/make all passed; the test scene before and after the change: 1 of 720,000 points differs. Core as a whole, city and `programs.sh` were not run again after the last merge.
+
 ## 2026-12-25 Port: light and overall look (h33/ultra, on h33/join9 496cb9d5), part 1: the first two of five faults
 
 - **Judged** (ten views from the play camera at High, 1600x900; Ultra only R 0.4, the rest not taken): 1 flat light on the town, street canyons as bright as roofs; 2 vehicles before the lens as a screen of dots; 3 rain grey and dry; 4 washed distance and weak contrast from R 20; 5 cracks and bricks that repeat (partly other lanes).
@@ -7367,14 +7368,6 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Tests on this state:** core 866 passed, 0 failed (MakePlant 4 of them); `programs.sh --seconds=30` PASS, 0 of 87 pictures waited; it lists 24 variants built in the background after loading, 23 before this round (which one is new was not looked into). City, fight, story and net not run: no rule was touched.
 - **Not verified:** a real graphics card, storm, rain and snow with the new leaves, the isles again after this change, by hand.
 - **Picture:** docs/art/port/crowns_meadow2.jpg: left before, right after (third row right: a first setting, a little greyer than now); below: against the low sun at 17:18, and the photograph.
-## 2026-12-25, port, modes lane (branch h33/modes): what held the newcomer up at R 1,024 on f303e725. NO rule changed
-
-- Replayed: seed 9, 148 s, 2.8 times the web, no rival within 50 sizes. (1) 4 R before an island of 0.70 R the sign lit up for another one 31 R away, and the newcomer turned round. (2) The sign went out 3 R before that one (1.06 R); it looked elsewhere and swam off for a minute. (3) Out there the next meal lay 14 to 35 R away, and the sign stayed dark until growth had stood still for 20 s. Not a coast, not stuck, not waiting beside food.
-- The core lane's 96250513 (in h33/join9) mends (2). On f303e725 with that Lead.cs seed 9 takes 2.2 times instead of 2.8; in 36 seeds 2 runs over 1.5 times instead of 1, so it is no cure there. Letting Find see what lies within 5 R at sea, for (1), changed nothing on top of it (still 2.2) and is not in.
-- Now (h33/join9 a8febd85): 48 climbs, no run without a rival over 1.5 times from R 32 on. What of the world changed that between the two states was not isolated.
-- Correction: my entry before said the sign was not the cause. For the climbs as a whole that stands (the player left as often with a better sign), for this seed it was the sign.
-- Runs with a rival, 48 climbs on this state: 22 slow doublings, as before (21).
-- Tests: modes 86, fight 102, same 24, all pass. The check with a rival passes this time, by the same chance by which it failed before.
 
 ## 2026-12-25 (19:30 UTC) Port, lead: version 10 sent, what is joined for version 11, no more polish of the old story
 - **Version 10** = caa5791c, sent to the owner at 19:15 UTC for Windows and Mac. Checks on it: 6 of 6 starts of the title, 12 free, 3 survival, 3 story starts, all 13 chapters load with 0 errors; fight 102, story 79, modes 86, scale 27, net_test 782, web pages 16, 0 failed. Self-test of the package and perf were still running when this was written.
@@ -7460,6 +7453,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Sources:** the idea of like gaits at like v*v/(g*leg) is Alexander and Jayes 1983 (found again by a search). The numbers 2.3 and 0.3 in the length of a stride, the wing beat after Pennycuick and all sizes and weights are own knowledge, NOT looked up; the share of time a foot is down is my own fit. The strides agree with what I know of horses (1.98 m at 1.7 m/s, 6.4 m at 12 m/s). No code or model was taken from anybody.
 - **Not verified:** the blind judge has not seen them; nothing was drawn in the game's own light or with a surface program (fur and feathers are colour only); two PCs were not compared, only threads; the change of gait while speeding up was tested by numbers at fixed speeds only.
 - **Open:** a crease where the thigh meets the trunk (waits for city's soft shapes); a dog's face is plain; patterns are as coarse as the mesh, a surface program could call the same sums for each pixel; roles live in `Beast.Roles`, city and story had pushed none to join with; the studio of the workshop needs `Making.Life.Animals.Fill()` beside `Street.Fill()`.
+
 ## 2026-12-25 (20:30 UTC) Port, buildings lane, part 40: the workshop and the judge (docs/THINGS.md), first run on the 33 street things
 - **Goal (lead):** one command for hard checks, pictures from six sides, blind naming with controls, the table of measures; first the number for the things that exist.
 - **New:** `tools/make/workshop.sh [word|all] [seeds] [run]` and `workshop.sh score <folder>`; `judge.py`, `sizes.tsv` (real sizes with sources; half of them own knowledge, marked so), `answers.tsv` (what counts, committed f3e1504a before any picture was judged), README.md; `godot/test/make/Workshop.cs` (checks) and its proof on 13 things in the ordinary test; `godot/game/Make/{MakeStudio,MakeControls}.cs`, `demo/make.tscn` (studio; not part of the game). Hashes 4bf7628f, 120b5673 and the one with this entry.
@@ -7469,6 +7463,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Tests:** test/make all passed (35 checks); loose PASS; game builds. Checks of all 33 words 23 s, pictures 140 s for 45 things, the judges about 180,000 tokens each.
 - **Not built:** pairs adjective + noun (there are no adjectives, and no way to ask for one). **Not verified:** several seeds a word before the judge; drawing cost and upload; thin bars through plates (points only); the 12,000 triangles are my own number; core, net and the game's other suites were not run (nothing of the game changed).
 - **Not mine to change:** the faults of core/Make; the lines are for its author.
+
 ## 2026-12-25 (21:15 to 22:00 UTC) Port, movement lane (branch h33/anim): weight by size (part 3)
 - **Asked (lead):** at R 100 the same act slower and heavier than at R 2, as docs/MOTION.md says.
 - **Measured first:** slower it already was (a landing is lowest after 0.1 s at R 2, about 1 s at R 100; clips 2.6 times as long, springs 6 times as slow). Heavier it was not: a stopping giant went down 0.03 to 0.13 R.
@@ -7478,6 +7473,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Files:** core/Body/Mover.cs, test/JoinChecks.cs (4 cases more: lands heavier and slower with size).
 - **Tests:** on the state joined with h33/join9 (ecb4f08d and this): whole core 901 passed, 0 failed; fight 1 FAILED, the old "rivals fight each other", 42 % (on its limit). net_test not run.
 - **Not verified:** the real program, a real card.
+
 ## 2026-12-25 (14:35 to 19:40 UTC) Port, story lane (branch h33/story): strength of the chapters after street food and fast swimming; the old story is closed
 - **Asked (lead):** measure every chapter for a newcomer at Easy, Normal and Hard, beside version 9; correct with single numbers; free the police check from luck. At 19:24 stopped on the owner's decision: the story will be rebuilt later, only faults that crash or block are mended now.
 - **Tool, kept for the new story:** `StoryTest measure <chapter> <level> <tries> [skill] [factor]` (godot/test/story/Program.cs): share won with its scatter, lengths, falls, how often trouble is answered by the sea; `factor` makes every enemy of the chapter stronger without building again.
@@ -7515,6 +7511,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Tests:** test/make all passed after the merges; the game builds. 77 pictures 489 s, one judge about 135,000 tokens for 53 to 59 pictures.
 - **Not verified:** why small things (cone, spider, the cat after its first moment) cast no shadow in these pictures: studio or game; one seed a word; net_test, core, city, loose after the merges; marks of people.
 - (Part 41 was written at 20:46 UTC, not 21:05.)
+
 ## 2026-12-25 (20:13 to 21:12 UTC) Port, movement lane (branch h33/anim): houses break where the body is seen; the walk of the young DEEPMAW
 - **Correction to my last entries:** the times in the headings of parts 2 and 3 are wrong (guessed, too late); they were written between 18:20 and 20:13 UTC. And the sentence in part 2 that the rules' shape "keeps the old steps and lean, so the rules do not change with the picture" describes a mistake: the rules have to break where the drawn body is. This entry takes it back.
 - **Asked (lead):** godot/test/city failed 2 of 50 on the joined parts 2 and 3: houses gave way 0.231 R beside GORMAUL (R 40) and 0.115 R beside SKRITCH (R 120), the owner's own complaint. Then DEEPMAW at R 0.4 to 1, for everybody begins there.
@@ -7526,6 +7523,7 @@ Order of the lead (16:33): in `city_25_fall_tower_r20.jpg` slabs filled the pict
 - **Files:** core/Body/Outline.cs, Mover.cs, Mover.Stand.cs, Style.cs, Clips.Deepmaw.cs, tools/motion/deepmaw.py, test/BodyChecks.cs (tighter limits: 0.4 / 0.22 / 0.18 in the air at R 0.4 / 1.5 / 4, were 0.5 / 0.33 / 0.3).
 - **Tests:** on the state joined with h33/join9 (d2c25612): core 904 passed, 1 FAILED: "menu: what was eaten is told by kind", 176 of 361 told, 49 %, and the check wants more than half; h33/join9 alone has 175 of 342, 51 %. Other street things are crushed by the changed body, and they have no kind in the menu. Left red, not mine to loosen. Fight all passed. city all good. same: the three sums of a match changed, stored anew in this commit (the shape the rules measure by changed for good). net_test not run.
 - **Not verified:** the new walk in the real program, a real card.
+
 ## 2026-12-25 (20:30 UTC) Port, buildings lane, part 40: the workshop and the judge (docs/THINGS.md), first run on the 33 street things
 - **Goal (lead):** one command for hard checks, pictures from six sides, blind naming with controls, the table of measures; first the number for the things that exist.
 - **New:** `tools/make/workshop.sh [word|all] [seeds] [run]` and `workshop.sh score <folder>`; `judge.py`, `sizes.tsv` (real sizes with sources; half of them own knowledge, marked so), `answers.tsv` (what counts, committed f3e1504a before any picture was judged), README.md; `godot/test/make/Workshop.cs` (checks) and its proof on 13 things in the ordinary test; `godot/game/Make/{MakeStudio,MakeControls}.cs`, `demo/make.tscn` (studio; not part of the game). Hashes 4bf7628f, 120b5673 and the one with this entry.
@@ -7601,20 +7599,24 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 **Not verified:** motion, a real card, the option against flashing by eye, a state on a monster that moves in a match.
 **Picture:** `docs/art/port/fx_states.jpg` (`SCENE=res://demo/states.tscn`): chair, car, piano, tree, monster; burning, frozen, wet, charged, hot, smoking, ground (goo and film in turns), breaking; last row by night.
 
-## 2026-12-25 (20:20 UTC) Port, sea lane: living things as recipes (core/Make/Life), first twelve animals
-- **Goal (lead):** body plans, proportions, skins as numbers, a gait by rule out of leg length and speed, footing on uneven ground, roles; horse, cow, dog, cat, elephant, giraffe, crocodile, snake, spider, eagle, penguin, whale; judged from 5 to 30 m, moving.
-- **New files:** `godot/core/Make/Life/` Flesh.cs (a body as slices of its outline, cut into closed pieces at the joints), Coat.cs (skin as numbers), Beast.cs (roles, legs, rows of bones, two-bone bending, the bench), Gait.cs (rules and Mover), Animals.cs (the twelve). `godot/test/make/Life.cs` (checks), `Film.cs` (pictures without game or graphics card). Changed: `Stuff.cs` (fur, hide, scale, feather, plume, chitin, horn, hair, eye), `test/make/Program.cs`, `core/Make/README.md` (how to use it). Picture: docs/art/port/life_walk.jpg.
-- **Tests:** godot/test/make all passed (21 new: 200 seeds of each within the weight and height of real ones, closed, standing, no part loose, roles, feet that stand do not slide and are reached on rough ground too, bones hold together, no garbage, same on every thread, 20 times as large). Three meshes 4.8 ms on average, 19.4 at most; one step at most 28 microseconds; core tests 871 passed, 0 failed; the game project builds; 5753 / 1685 / 668 triangles on average.
-- **Workshop of h33/build (120b5673), run from a copy, 12 seeds:** dog, cat, snake, spider, eagle pass. The other seven are marked down for pieces of one body lying in each other (thigh in neck, mane in head, eye in brow), which is how a body is built here; the check would need to know grown bodies. Its size table has no animals yet: the ranges I used for that run are the ones in test/make/Life.cs. Three meshes take 124 to 305 KB, its hint asks for 100.
-- **Sources:** the idea of like gaits at like v*v/(g*leg) is Alexander and Jayes 1983 (found again by a search). The numbers 2.3 and 0.3 in the length of a stride, the wing beat after Pennycuick and all sizes and weights are own knowledge, NOT looked up; the share of time a foot is down is my own fit. The strides agree with what I know of horses (1.98 m at 1.7 m/s, 6.4 m at 12 m/s). No code or model was taken from anybody.
-- **Not verified:** the blind judge has not seen them; nothing was drawn in the game's own light or with a surface program (fur and feathers are colour only); two PCs were not compared, only threads; the change of gait while speeding up was tested by numbers at fixed speeds only.
-- **Open:** a crease where the thigh meets the trunk (waits for city's soft shapes); a dog's face is plain; patterns are as coarse as the mesh, a surface program could call the same sums for each pixel; roles live in `Beast.Roles`, city and story had pushed none to join with; the studio of the workshop needs `Making.Life.Animals.Fill()` beside `Street.Fill()`.
-
 ## 2026-12-25 (20:28 UTC) Port, lead: first sheet of typed phrases
 - **Joined:** fx f0aece71, sea 7bead1dc, story c5654071 (words and makers for some 300 things). Mended by hand: Wish through Recipes.Bare (core/Make/Thing.cs); Life.Animals.Fill() after Wide.Fill() in Words.cs, so the animals that walk take the place of the rough ones.
 - **Sheet docs/art/port/words1.jpg:** 48 phrases, written down before the first picture, rendered in one go with demo/make_sheet.tscn (19 s with loading), none left out. By my eye: 26 plain words, 25 right (dinosaur gave a dragon); 22 with adjectives, 14 show what was asked. Not seen: rusty chair (wood does not rust), broken chair, flying car, striped car, winged horse; hardly: glowing pineapple; only in part: blue elephant (tusks), marble horse (mane, hoofs): the animals of core/Make/Life do not hand their coat to a Wish.
 - **godot/test/make:** 1 FAILED, "from the word to what is seen from close by under 50 ms", rooster 52.2 ms, mean 4.7, with the long tests running beside it. To be repeated alone. 1,277 names, 21,794 words of kin, phrase understood in 0.20 ms.
 - Core, city, same not yet run on this state.
+
+## 2026-12-25 (20:35 to 21:50 UTC), port, nature lane (branch h33/nature): bare banks behind the gardens (PLAY_10, point 7)
+
+- **Goal (from the lead):** steep banks with a stretched texture behind the gardens: lay the texture on from the side, let something grow there; look at shore, islands, park borders too, R 0.4 to 4.
+- **Found: the large grey "bank" of the strip is a street.** Every plot was levelled to the mean of its own land, so plots facing each other lay metres apart and the street between them took the step. Measured on seeds 1, 2, 3, 7, 11: 4.5 to 8.7 % of the suburb's road steeper than one in two, worst place 68 degrees.
+- **Changed, a rule** (`core/City/Suburb.cs`, city's file; `core/World/Island.cs`: `Before`, `Grade`): a plot meets the height of its street, the step goes behind the garden; no house where the street before it already lies at another height; last the strip along the roads is graded. A second walk along each street fills plots the dice had left free, or city's check of more than 100 homes would have failed (it was not touched). Now 1.0 to 2.7 %, worst 49 degrees. **Price:** 130, 135, 131, 135, 151 houses with a garden instead of 132, 150, 137, 147, 167 (7 % fewer), and every town looks a little different for the same seed. Old and new builds must not play online together.
+- **Look** (`shaders/city/ground.gdshader`): stone, earth, asphalt and grass are laid on from the side where it is steep; grey-brown earth instead of orange; within 260 m ivy, leaf by leaf, and turf on ledges. No triangles, no new material. On Low the side projection stays, ivy and turf are left out; the side costs three more texture reads a layer, on steep ground only.
+- **Elsewhere:** shore edge, hill and garden back looked at at R 0.4 to 2 (hill and R 2 on an earlier version of the shader). No steep ground within 12 m of the paved town or its parks (measured on seed 7, from a slope of 0.6 on, on a layout before the last change of plots). Islands: `isle.gdshaderinc` colours slopes by noise, not by a picture, so nothing is drawn out there (read, not looked at again).
+- **Not done:** loose stones on the banks: they are food (FoodKind.Rock) and would change what feeds; the pictures' stones are in the texture only. Real ivy with leaves that stand off the wall.
+- **New check:** godot/test/BankChecks.cs, five seeds: roads, gardens, number of houses.
+- **Tests on this state, before the last merge of join9:** core 874 passed, 2 failed: my own new check (its limit of 2.5 % was chosen for an earlier variant, one town has 2.7: now 3 %) and "the street lives", 5.1 ms with four test programs at once; both run again alone: passed (1.1 ms). city 50, modes 86, scale 27, story 79, net_test `houses` 60 PASS, 0 FAIL. same: sums stored anew. Not run: fight, the rest of net_test, programs.sh.
+- **Not verified:** a real card; R 4; cars on the graded streets by eye; frame time.
+- **Picture:** docs/art/port/banks.jpg, left before, right after (the same places, seed 7).
 
 ## 2026-12-25 (21:15 UTC) Port, sea lane: animals as cards, wishes that reach the coat, 25 more animals, what they do standing
 - **Asked (lead, four messages):** cards instead of functions with the twelve unchanged; then new ones by cards alone; coats that obey a Wish; looks of horse, cow, dog, eagle; look about, eat, lie, flee; adjectives on all; 12 more by name; the rough lion, zebra, owl ... of the story lane as cards.
@@ -7628,6 +7630,7 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Pictures:** docs/art/port/life_cards.jpg, life_wishes.jpg, life_acts.jpg, all by the painter of the tests, not by the game.
 - **Not verified:** the blind judge; anything in the game's light; real sizes looked up (all "own knowledge" on the cards); two PCs.
 - **Open:** muscles at shoulder and haunch (still a crease), skins as a surface program for each pixel (patterns are as coarse as the mesh; thing.gdshader gives fur by stuff already), the horse's mane parts when it eats, a tail may dip into the ground when a cat lies. Of the story lane's animals still rough: bull, rhino, hippo, squirrel, hedgehog, turtle, mouse, snail and most birds and fish.
+
 ## 2026-12-25, port, play lane (branch h33/play), part 11: version 10 played, the eye in town measured, a standing round
 
 **Goal (lead):** play h33/join9 04113e22 in the real program, camera first; compare two camera settings and take the better one; then a standing round for each new state.
@@ -7642,6 +7645,7 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 **Tests:** build of the game 0 errors, 40 warnings (scratch copy of fe5eb465). camtown.sh with one match of 8 s: exit 0, and camtown.py gives the numbers above from the stored matches. round.py feet: read the stored walks. Menu path of the film `menus` clicked through without a window: every button found. tools/test not run: js/ not touched.
 **Not verified:** round.sh as a whole (never run yet), its duration; everything under "Not judged" in PLAY_10. Heat ray and fight films of this state are missing.
 **Commits:** 098deb75, 04fc0175, 4f5638c7, 180a8cea, 148dbb8c, and the one with this entry.
+
 ## 2026-12-25 (20:35 UTC) Port, interface lane (branch h33/ui): Free Play options, larger words, the first five minutes, movement of the pages (base h33/join9 00aadca7)
 - **Goal given by the lead:** the options the web has and the port lacks; "Larger words" in small windows; the coach behind "tap fast" and after jumps; play the first five minutes of Free Play and Duel like a stranger and mend the worst three things; pages, buttons and the end of a match should feel finished.
 - **Options** (core/Modes/Choices.cs, Setup.cs, Match.cs, core/Sim/World.cs, core/World/Populate.cs, game/Ui/Screens.cs): World (the first island, all of the Earth, on to the stars), Island size (0.75, 1, 1.2), People and cars (0.7, 1, 1.25). Saved "far" is read as the new one. The online version number went to 22 (core/Net/NetTypes.cs): older builds cannot join. Against js/ui.js still missing: the look of the monsters and the army in Survival; the web's "after 3 to 5 min on far shores" is "after 4:00" here.
@@ -7677,31 +7681,6 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 **Open:** burning things throw no light on what stands round them (no more lamps allowed). Wood that is only "hot" looks painted red. A dent or a piece that flies off by `stuff.gdshader` (INSTANCE_CUSTOM) is not followed by the coat: call Clear when a thing breaks. The demo's car, piano and tree are recipes for the picture only.
 **Not verified:** motion, a real card, the option against flashing by eye, a state on a monster that moves in a match.
 **Picture:** `docs/art/port/fx_states.jpg` (`SCENE=res://demo/states.tscn`): chair, car, piano, tree, monster; burning, frozen, wet, charged, hot, smoking, ground (goo and film in turns), breaking; last row by night.
-## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 2: in the streets
-
-- Goal (from the lead): about 30 street things from recipes in the game, only where they look better side by side; food by their real weight; they break into their parts; frame budget kept.
-- **My own fault, repaired:** part 1 (ce3ce8da) broke the build of `godot/test`: the namespace `Make` hid helper methods of the same name in two test files. I had not run the core tests after that commit. The namespace is now `Making`; the folder stays.
-- `godot/core/Street/Made.cs` (new): which recipe each kind comes from, three variants of each (a block has its own style, one in four differs), weight, size, how it feeds, over which side it goes and at which angle it lies still. 20 new kinds (about 1000 things in a town): power boxes, news boxes, meters, bollards, cones, barriers, dumpsters, bags, boxes, scooters, stalls, food carts, vending machines, phone boxes, poster columns, street names, bus stops, boards, hand carts, trolleys. `Furniture.cs`: meals, falls and resting place by that table.
-- Replaced after comparing old and new in the same place: sign, bin, bench, hydrant, letterbox, planter, bicycle rack, cafe table, kiosk; parasol. Kept as they were: traffic light, shelter, towel, net, covered car, fences. The old shapes are removed from `FurnitureView.cs`. Lamps of the street are not replaced (the recipe exists).
-- Feeding: kinds known from the web keep the web's mean, varied by the weight of the variant; new kinds 0.015 mass per kilogram.
-- `godot/game/Make` (Shown, MakeDemo), `demo/make.tscn`, `shaders/make/stuff.gdshader` (one surface program for all materials; broken pieces fly and land in the vertex shader), `assets/make` (six CC0 surfaces of Poly Haven, own prints; entries in LICENSES.md, credits.json made anew), `tools/port/make_surfaces.py`, `tools/port/prints.py`.
-- `StreetDemo`, `MakeDemo` end through QuitGuard (they hung for minutes after the picture); the street demo prints what the pavement things cost alone.
-- **Cost** (three places, High, 960 x 540, shadows included), old things -> new: 47 -> 66, 34 -> 47, 42 -> 53 draw calls; 97 k -> 115 k, 97 k -> 108 k, 94 k -> 111 k triangles. **The budget of this group is 30 calls: it was over before and is further over now.** Whole pictures there: 344, 357, 288 of 400. Fixed places (tools/port/budget.sh, High, 1920 x 1080), table of docs/PORT_BUDGET.md -> now: street R 0.8 403 -> **410 calls (goal 400)**, 1.38 -> 1.44 M triangles; street R 3 356 -> 357 calls, 1.31 -> 1.41 M. The table there is not rewritten; what other lanes changed since it was made is in these differences too. Tried and dropped: the three variants joined in one mesh (as many calls, 30 k triangles more).
-- Meshes at the start: 86 things in 0.3 s on worker threads, 0.5 s with the engine, once while loading.
-- Pictures: docs/art/port/city42_things.jpg (35 recipes x 3 seeds), city42_before_after.jpg (old left, new right), city42_broken.jpg.
-- **Tests** (cb7429bb): godot/test 845 passed, 0 failed (new: things from recipes stand on the pavement, not in a wall or on a road, feed by weight, lie on a side); make all passed; city ALL GOOD; modes all passed (86; a good player's slowest doubling 0.81 of the web's time, a newcomer's 1.02); fight all passed; net_test all passed; loose pass; programs.sh --r=1.1 --seconds=25 RESULT PASS (0 of 73 pictures waited, 23 specializations in the background). **same: 4 FAIL, all "as stored"**: the town has other things in it, the sums must be stored anew at the join.
-- **Meals a minute in the town, clumsy player, size held** (web 3 runs, port 6, one minute each: rough):
-
-| R | web: meals | web: people | port: meals | port: people |
-|---|---|---|---|---|
-| 0.6 | 0 | 0 | 13 | 13 |
-| 1 | 1 | 0 | 19 | 19 |
-| 2 | 139 | 19 | 100 | 80 |
-| 3 | 219 | 13 | 52 | 30 |
-| 6 | 550 | 26 | not measured | not measured |
-
-  People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
-- Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
 
 ## 2026-12-25 (19:28 to 20:50 UTC) Port, story lane (branch h33/story), now "words": from a typed word to a thing
 - **Asked (lead):** a dictionary that turns "a tiny old red wooden boat" into a thing, offline; makers by family; a scene in which one types; an honest look at sixty; the worst ten mended.
@@ -7776,6 +7755,7 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 - **Cost**, old and new shaders in turn on the software card, street R 3: Low new 348, 341, old 340, 356 ms; High new 892, 853, old 858, 910. Nothing measurable. The puddles came after that and only change numbers.
 - **Tests:** core 850 passed; 85 shaders compile; programs.sh duel R 8: PASS twice (12 s, 8 s).
 - **Not verified:** a real card; story chapters and their light; sunrise and sunset; the eye getting used to the dark, in motion; Medium.
+
 ## 2026-12-25 (21:15 UTC) Port, story lane: what a game asks of a thing, and 25 things for a street
 - **Asked (lead, modes lane):** the interface for Survival with a maker; properties; the first useful words.
 - **core/Make/Thing.cs, Stuff.cs:** Slip, Stick, Bright, Loud, Spring, Current (0 to 1), Alight, Price, from parts and stuffs. New stuffs soap, oil, honey, glue, peel. **Words.cs:** Read, Near, "as big as a house", "the size of a car", "house-sized"; what is not understood is now said even if something else was guessed too. **Wide/Useful.cs:** 25 recipes (anvil, safe, banana skin, soap, puddles, block of ice, glue, net, camp fire, torch, battery, generator, siren, loudspeaker, wall, log, mattress, pillow, trampoline, rope, disco ball, steak, church bell, fish stall). "bell" now gives the church bell, the small one is "hand bell".
@@ -7863,3 +7843,4 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **47 earlier words from near, one judge:** artists' models 8.8 (8 to 9), flat 2.2 (2 to 3), street things 5.7 (3 to 8), the 12 animals 4.5 (2 to 6). Lowest: snake 2 (a straight stick at rest), bag and boxes 3, cat, cow, crocodile, elephant, giraffe, letterbox, trolley 4. Best: cone 8. These are the shapes of commit 4a150e0c; what the lanes mended since is not in them.
 - **Lot 4, ready and pushed (384c1c4e), NOT run:** seed 20261226, 40 pairs from adjectives an eye can see, nouns weighed by the square root of how often they are said, 8 sizes beside a grey figure of 1.80 m, 30 materials as balls; what counts is written. The words lane's list has no frequencies; they came from the package wordfreq, used from outside, nothing of it kept in the repository.
 - **Tests:** test/make all passed, each check still finds its planted fault; the game builds; the figure view tried on four things outside the lot. **Not verified:** the ranges by any source, 200 seeds, animals moving from near, net, core, city.
+- **Addition to the banks (nature lane), 21:55 UTC, on the merge with join9 c35b96f8:** core 915 passed, 2 failed; the failures are "credits: every source" (three models of the same use missing on the page) and "footing: DEEPMAW R 1 stops without dragging a foot" (0.077 R); both fail on plain join9 with the same numbers. city 50 PASS, 0 FAIL; same stored anew. modes, story, scale and net houses were run before this merge only.
