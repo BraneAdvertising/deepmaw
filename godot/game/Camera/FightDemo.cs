@@ -16,7 +16,7 @@ public partial class FightDemo : Node3D
     const int W = 420, H = 270; readonly float longest = Main.ArgF("longest", 6); /* giants fly longer */
     public override void _Ready()
     {
-        list = Main.Arg("list", "deepmaw:gormaul:1:chomp").Split(','); n = (int)Main.ArgF("n", 8); r = Main.ArgF("r", 8); GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(W, H); float y = new World(5).Island.HeightAt(0, 0);
+        Core.Body.Mover.FightClips = Main.Arg("clips") != "0"; list = Main.Arg("list", "deepmaw:gormaul:1:chomp").Split(','); n = (int)Main.ArgF("n", 8); r = Main.ArgF("r", 8); GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(W, H); float y = new World(5).Island.HeightAt(0, 0);
         AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = new ProceduralSkyMaterial() }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, AmbientLightEnergy = 1, TonemapMode = Godot.Environment.ToneMapper.Aces } });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-42, 150, 0), LightEnergy = 1.5f, ShadowEnabled = true, DirectionalShadowMaxDistance = 40 * r });
         var img = Image.CreateEmpty(64, 64, true, Image.Format.Rgb8); for (int j = 0; j < 64; j++) for (int i = 0; i < 64; i++) img.SetPixel(i, j, (i < 32) == (j < 32) ? new Color(0.42f, 0.44f, 0.41f) : new Color(0.5f, 0.52f, 0.48f)); img.GenerateMipmaps();

@@ -41,12 +41,17 @@ public sealed partial class Mover
     {
         if (other == null || f == null || f.Attack == Attack.None) return; mine = f; bool hold = f.Phase == Phase.Hold, teeth = f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw && !f.Missed && other.Hide != null;
         Aim(hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? other.PlaceOf(f.Site) : other.Nearest(new(m.X, m.Y, m.Z)), v?.Down > 0);
+        if (Plays && f.Attack == Attack.Blow && !f.Missed && (hold || f.Phase == Phase.Reach && f.T > f.Wind) && !fresh && other.Feel())
+        {
+            var l = Rig.Limbs[strikeSide > 0 ? 2 : 3]; if (!raking || prey != other) { raking = true; prey = other; handL = handR = -1; int at = Rake(other, l); if (l.Left) handL = at; else handR = at; } gripped = true; return;
+        }
         if (!teeth || !(hold && !f.Torn || f.Phase == Phase.Reach && f.T > f.Wind) || fresh || lost[0] > 0.3f || !other.Feel()) return;
         if (prey != other || !latched) { int was = jaws; bool same = prey == other; prey = other; if (hold || !same || was < 0 || ++looks % 4 == 0) jaws = Choose(other, f, hold, same ? was : -1); if (jaws != was || !same) bitWas = other.skinAt[jaws]; if (hold) { latched = true; laid = false; handL = handR = -1; tugT = 0; } }
         gripped = true; var now = other.skinAt[jaws]; bitAt = now + Vector3.Clamp(now - bitWas, new(-0.05f * Scale), new(0.05f * Scale)) * (other.time > time ? 0 : 1); bitWas = now; bitWay = other.skinOut[jaws]; aim = bitAt;
     }
     bool gripped;
     /// <summary>For measuring.</summary>
+    public string TellHand { get { bool l = strikeSide > 0; int i = l ? lastL : lastR; if (i < 0 || lastOn == null) return "no hand"; lastOn.Feel(); var limb = Rig.Limbs[l ? 2 : 3]; var tip = ToWorld(Pose.P[limb.End] + Vector3.Transform(Grasp(limb), Pose.Q[limb.End])); return $"side {strikeSide} on {(l ? holdOnL : holdOnR):F2} tip off {(tip - lastOn.skinAt[i]).Length() / Scale:F2} shoulder {(ToWorld(Pose.P[limb.Upper]) - lastOn.skinAt[i]).Length() / Scale:F2} arm {limb.Length:F2}+{Grasp(limb).Length():F2} grab {grabX:F2},{grabZ:F2} bites {lastOn.Rig.Names[lastOn.hide.Bone[i]]}"; } }
     public string Tell => jaws < 0 || prey?.hide == null ? "none" : $"bites {prey.Rig.Names[prey.hide.Bone[jaws]]} miss {missed.Length() / Scale:F2} (up {missed.Y / Scale:F2}) lips {lips:F2} chest {pressed:F2} dodge {dodge:F2}/{prey.dodge:F2} off {off.Length():F2} trim {trim:F2} grab {grabX:F2},{grabZ:F2} face {Vector3.Dot(Vector3.Normalize(ToWorld(Pose.P[Rig.Neck1]) - bitAt), bitWay):F2}";
     /// <summary>The place of the skin for the jaws: on the part the rules tear at, turned towards the biter, as near to its mouth as may be.</summary>
     int Choose(Mover o, Fighter f, bool hold, int keep)
@@ -73,6 +78,12 @@ public sealed partial class Mover
         return best;
     }
     const int Tries = 10; int[] snout;
+    bool raking;
+    /// <summary>Where the claws come down: the skin nearest to a point before that shoulder, turned towards it.</summary>
+    int Rake(Mover o, Rig.Limb l)
+    {
+        var from = ToWorld(Pose.P[l.Upper]); var to = from + Turned(new Vector3(l.Left ? -0.1f : 0.1f, 0.15f, 1)) * 1.2f * Scale; int best = 0; float least = 1e30f; for (int i = 0; i < o.hide.Count; i++) { if ((o.kind[i] & (Extra | Paw)) != 0) continue; var d = from - o.skinAt[i]; float face = Vector3.Dot(d / MathF.Max(1e-4f, d.Length()), o.skinOut[i]), cost = (o.skinAt[i] - to).Length() / Scale + 0.4f * d.Length() / Scale + (face < 0.35f ? 3 : 0.8f * (1 - face)); if (cost < least) { least = cost; best = i; } } return best;
+    }
     static bool Belongs(Mover o, int b, Part p) => p switch { Part.ArmL => o.Under(b, o.Rig.Limbs[2].Upper), Part.ArmR => o.Under(b, o.Rig.Limbs[3].Upper), Part.LegL => o.Under(b, o.Rig.Limbs[0].Upper), Part.LegR => o.Under(b, o.Rig.Limbs[1].Upper), Part.Tail => o.Rig.Tail.Length > 0 && o.Under(b, o.Rig.Tail[0]), Part.Head => o.Under(b, o.Rig.Neck1), _ => o.Under(b, o.Rig.Spine1) && !o.Under(b, o.Rig.Head) && !o.Under(b, o.Rig.Limbs[2].Upper) && !o.Under(b, o.Rig.Limbs[3].Upper) };
     /// <summary>A place for each hand: what the arm reaches of the other's skin, on its own side, and not where the teeth are.</summary>
     void Lay(Mover o, bool push = false)
@@ -99,10 +110,23 @@ public sealed partial class Mover
     /// <summary>A hand on the skin of the other one, as far as the arm reaches. Without a grip: false.</summary>
     bool Clasp(Rig.Limb l, ref Vector3 fist)
     {
-        var o = handsOn > 0.01f ? prey : pushOn > 0.01f ? biter : null; int i = l.Left ? handL : handR; var clear = l.Left ? spareL : spareR; if (o == null || i < 0 || o.hide == null || o.skinAt == null) { fist += clear; return clear.LengthSquared() > 1e-5f; } float k = MathF.Max(handsOn, pushOn); var q = Pose.Q[l.End]; var to = LimbTo(o, i, l, ref q); var a = Pose.P[l.Upper]; var d = to - a; float far = d.Length(), near = Num.Smooth(1.5f, 1.12f, far / l.Length); if (far < 1e-3f) return false;
+        /* each hand goes to its hold and leaves it by itself, gently: the last hold is kept while it leaves */
+        var clear = l.Left ? spareL : spareR; float k = l.Left ? holdOnL : holdOnR; int i = l.Left ? lastL : lastR; var o = lastOn; if (o == null || i < 0 || k < 0.005f || o.hide == null || o.skinAt == null) { fist += clear; return clear.LengthSquared() > 1e-5f; } o.Feel(); var q = Pose.Q[l.End]; var to = LimbTo(o, i, l, ref q); var a = Pose.P[l.Upper]; var d = to - a; float far = d.Length(), near = Num.Smooth(1.5f, 1.12f, far / l.Length); if (far < 1e-3f) return false;
         fist = Vector3.Lerp(fist, a + d * MathF.Min(1, 0.98f * l.Length / far), k * near) + clear; wrist = Quaternion.Slerp(Pose.Q[l.End], q, k * near); return true;
     }
-    Quaternion wrist;
+    readonly Quaternion[] armWas = { Quaternion.Identity, Quaternion.Identity, Quaternion.Identity, Quaternion.Identity };
+    /// <summary>An arm that holds turns no faster than 9 degrees in a 60th of a second: where its hold passes the shoulder the elbow would flip over.</summary>
+    void Gently(Rig.Limb l, float dt)
+    {
+        int at = l.Left ? 0 : 2; float most = 0.157f * 60 * dt; Quaternion To(Quaternion a, Quaternion b) { float ang = 2 * MathF.Acos(MathF.Min(1, MathF.Abs(Quaternion.Dot(a, b)))); return ang <= most ? b : Quaternion.Slerp(a, b, most / ang); }
+        Pose.Turn[l.Upper] = To(armWas[at], Pose.Turn[l.Upper]); Pose.Turn[l.Lower] = To(armWas[at + 1], Pose.Turn[l.Lower]); Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End);
+    }
+    Quaternion wrist; float holdOnL, holdOnR; int lastL = -1, lastR = -1; Mover lastOn;
+    void Holds(float dt)
+    {
+        var o = handsOn > 0.01f && prey != null ? prey : biter; bool on = o != null && (gripped || biter != null); if (on && o != lastOn && MathF.Max(holdOnL, holdOnR) < 0.05f) { lastOn = o; lastL = lastR = -1; } bool same = on && o == lastOn; float rise = raking ? 34 : 9 * MathF.Max(0.5f, soft) + 2, fall = raking ? 10 : 8;
+        void One(int hand, ref int last, ref float k) { bool want = same && hand >= 0; if (want && hand != last && k < 0.1f) last = hand; want &= hand == last; k = Num.Damp(k, want ? 1 : 0, want ? rise : fall, dt); } One(handL, ref lastL, ref holdOnL); One(handR, ref lastR, ref holdOnR); if (!on && holdOnL < 0.005f && holdOnR < 0.005f) lastOn = null;
+    }
     /// <summary>One on four legs gets up to use its hands: the biter both, the bitten one that is nearer.</summary>
     void HandsUp()
     {
@@ -130,7 +154,8 @@ public sealed partial class Mover
     /// <summary>After the pose: what neck and trunk could not reach the body makes good, and it backs out of the other one. Both a little every picture, so that it settles instead of jumping.</summary>
     void Settle(float r, float dt)
     {
-        bool on = gripped && prey != null && jaws >= 0; jawsOn = Num.Damp(jawsOn, on ? 1 : 0, on ? 16 : 7, dt); handsOn = Num.Damp(handsOn, on && latched ? 1 : 0, on ? 11 : 6, dt); tugT += dt;
+        Holds(dt);
+        if (raking) { Raked(r, dt); return; } bool on = gripped && prey != null && jaws >= 0; jawsOn = Num.Damp(jawsOn, on ? 1 : 0, on ? 16 : 7, dt); handsOn = Num.Damp(handsOn, on && latched ? 1 : 0, on ? 11 : 6, dt); tugT += dt;
         if (on)
         {
             if (Feel() && prey.Feel())
@@ -143,6 +168,15 @@ public sealed partial class Mover
         }
         else { if (latched && jawsOn > 0.9f) { lean.V -= 1.4f * soft; neckX.V -= 2.4f * soft; } off = default; trim = nip = 0; grabY *= MathF.Exp(-4 * dt); tugX.Step(0, 12, 0.6f, dt); tugY.Step(0, 12, 0.6f, dt); tugZ.Step(0, 12, 0.6f, dt); float home = MathF.Exp(-3.2f * dt); if (biter == null) { grabX *= home; grabZ *= home; } if (jawsOn < 0.01f) { jaws = -1; latched = false; if (handsOn < 0.01f) { prey = null; if (biter == null) handL = handR = -1; } } }
         Clear(prey != null && on ? prey : biter, dt); gripped = false;
+    }
+    /// <summary>The claw blow: hand to the skin, the body after it as far as the arm is short; then it lets go and the clip rakes on.</summary>
+    void Raked(float r, float dt)
+    {
+        bool on = gripped; handsOn = Num.Damp(handsOn, on ? 1 : 0, on ? 34 : 13, dt); var l = Rig.Limbs[strikeSide > 0 ? 2 : 3]; int i = l.Left ? handL : handR;
+        if (on && i >= 0 && prey.Feel()) { var d = prey.skinAt[i] - ToWorld(Pose.P[l.Upper]); float flat = MathF.Sqrt(d.X * d.X + d.Z * d.Z) + 1e-4f, reach = 0.8f * (l.Length + Grasp(l).Length()) * r, need = flat - MathF.Sqrt(MathF.Max(0.04f * r * r, reach * reach - d.Y * d.Y)), k = 1 - MathF.Exp(-34 * dt); float go = Math.Clamp(need, -0.5f * r, 0.6f * r) * k / r, deep = 0;
+            if (Feel()) for (int j = 0; j < hide.Count; j += 2) if ((kind[j] & (ArmL | ArmR | Extra)) == 0) deep = MathF.Max(deep, prey.Depth(skinAt[j], out _)); /* the claws reach it, the skull does not go through it */ if (deep > 0.03f * r) go = -MathF.Min(0.6f * deep / r, 0.12f); else if (deep > 0) go = MathF.Min(go, 0);
+            grabX = Math.Clamp(grabX + d.X / flat * go, -0.8f, 0.8f); grabZ = Math.Clamp(grabZ + d.Z / flat * go, -0.8f, 0.8f); }
+        else { float home = MathF.Exp(-4 * dt); grabX *= home; grabZ *= home; if (handsOn < 0.01f) { raking = false; handL = handR = -1; prey = null; } } gripped = false;
     }
     /// <summary>Forearms and hands move out of the other one, each by itself.</summary>
     void Clear(Mover o, float dt)
@@ -168,7 +202,7 @@ public sealed partial class Mover
     void Give(float dt)
     {
         if (MathF.Abs(grabY) > 0.001f) { Pose.Hips.Y += grabY; Pose.Solve(); }
-        pushOn = Num.Damp(pushOn, biter != null && lying < 0.3f ? 1 : 0, biter != null ? 9 : 6, dt); if (biter == null) { headIn = 0; dodge = MathF.Max(0, dodge - 1.6f * dt * (0.5f + soft)); if (pushOn < 0.01f && handsOn < 0.01f) handL = handR = -1; }
+        pushOn = Num.Damp(pushOn, biter != null && lying < 0.3f ? 1 : 0, biter != null ? 9 : 6, dt); if (biter == null) { headIn = 0; dodge = MathF.Max(0, dodge - 1.6f * dt * (0.5f + soft)); if (pushOn < 0.01f && handsOn < 0.01f && !raking) handL = handR = -1; }
         else
         {
             heldT += dt; if (!laid && heldT > 0.12f && biter.Feel() && Hide != null) { laid = true; Lay(biter, true); } var pull = ToOwn(biter.Tug) / Scale; float l = pull.Length(); if (l > 0.35f) pull *= 0.35f / l; int i = biter.jaws; if (i >= 0 && Hide != null)
