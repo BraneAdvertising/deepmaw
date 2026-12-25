@@ -62,13 +62,14 @@ public partial class Fx
     // ---- what the game asks for -------------------------------------------------------------------------------------
     /// <summary>
     /// A state for a thing, 0 to 1; 0 ends it (it fades within a second, what is burnt stays black until Clear). at: where it begins, in the world; without it the foot of the thing. thing: its recipe, if it has one.
+    /// since: it has had it for so many seconds (a piece that broke off a burning thing); only: these parts of the thing are left in this node.
     /// place: where it stands, if that is not the node's own transform (a MultiMesh). live: places on the surface of something that moves its shape, by number, in the world.
     /// </summary>
-    public Ailing Set(Node3D node, State state, float strength, Vector3? at = null, Making.Thing thing = null, Func<Transform3D> place = null, Func<int, Vector3> live = null)
+    public Ailing Set(Node3D node, State state, float strength, Vector3? at = null, Making.Thing thing = null, Func<Transform3D> place = null, Func<int, Vector3> live = null, float since = 0, ICollection<int> only = null)
     {
-        Ailing b = null; foreach (var q in ailing) if (q.Node == node) b = q; if (b == null) { if (strength <= 0) return null; b = Take(node, thing, place, live); }
+        Ailing b = null; foreach (var q in ailing) if (q.Node == node) b = q; if (b == null) { if (strength <= 0) return null; b = Take(node, thing, place, live); if (only != null) { var set = new HashSet<int>(only); b.Finds = new(() => Array.FindAll(Surface(thing), s => set.Contains(s.Part))); } }
         int k = (int)state; strength = Num.Clamp01(strength); bool begins = b.Aim[k] <= 0 && b.Much[k] <= 0.01f && strength > 0; b.Aim[k] = strength; if (!begins) return b;
-        b.Age[k] = 0; b.Waits[k] = true; var own = at is { } w ? b.Place().AffineInverse() * w : new Vector3((b.Low.X + b.High.X) / 2, b.Low.Y, (b.Low.Z + b.High.Z) / 2); Begin(b, state, own, at != null); if (state == State.Wet) Patch(b.Place() * new Vector3(own.X, b.Low.Y, own.Z), 0.42f * b.Size * b.Place().Basis.Scale.X, false, 0.7f * strength, 25); return b;
+        b.Age[k] = 0; b.Waits[k] = true; var own = at is { } w ? b.Place().AffineInverse() * w : new Vector3((b.Low.X + b.High.X) / 2, b.Low.Y, (b.Low.Z + b.High.Z) / 2); Begin(b, state, own, at != null, since); if (state == State.Wet) Patch(b.Place() * new Vector3(own.X, b.Low.Y, own.Z), 0.42f * b.Size * b.Place().Basis.Scale.X, false, 0.7f * strength, 25); return b;
     }
     /// <summary>Nothing is the matter with it any more, at once.</summary>
     public void Clear(Node3D node) { for (int i = ailing.Count - 1; i >= 0; i--) if (ailing[i].Node == node) Drop(i); }
@@ -108,11 +109,11 @@ public partial class Fx
     /// <summary>Without a recipe: a grain of places on an egg inside its box; Live gives better ones.</summary>
     static Spot[] Round(Ailing b) { var s = new Spot[80]; var mid = (b.Low + b.High) / 2; var half = (b.High - b.Low) / 2; for (int i = 0; i < s.Length; i++) { float y = 1 - 2 * (i + 0.5f) / s.Length, r = MathF.Sqrt(1 - y * y), a = i * 2.39996f; var o = new Vector3(MathF.Cos(a) * r, y, MathF.Sin(a) * r); s[i] = new Spot { At = mid + o * half * 0.8f, Out = o }; } return s; }
     /// <summary>What is worked out beside the picture when a state begins.</summary>
-    sealed class Plan { public Ailing B; public State State; public Vector3 At; public Spread Way; public Vector4[] Come, How; public float[] One; public (float Fire, float Lasts, float Flame, float Smoke)[] Spots; public List<(int, float, float)> Ice; }
+    sealed class Plan { public Ailing B; public State State; public Vector3 At; public float Since; public Spread Way; public Vector4[] Come, How; public float[] One; public (float Fire, float Lasts, float Flame, float Smoke)[] Spots; public List<(int, float, float)> Ice; }
     readonly System.Collections.Concurrent.ConcurrentQueue<Plan> plans = new();
     /// <summary>1: it glows red, 0: it blackens and smokes, or is only warm.</summary>
     static float Reds(Stuff s) => s.Name == "water" || s.Burns ? 0 : s.Metal > 0 || s.Conducts ? 1 : s.Hard >= 0.5f && !s.Food && s.Name != "ice" ? 0.75f : 0;
-    void Begin(Ailing b, State state, Vector3 at, bool told) { uint seed = rnd.Randi(); Task.Run(() => plans.Enqueue(Work(b, state, at, told, seed))); }
+    void Begin(Ailing b, State state, Vector3 at, bool told, float since) { uint seed = rnd.Randi(); Task.Run(() => { var q = Work(b, state, at, told, seed); q.Since = since; plans.Enqueue(q); }); }
     static Plan Work(Ailing b, State state, Vector3 at, bool told, uint seed)
     {
         var spots = b.Finds.Value; var q = new Plan { B = b, State = state, At = at }; Spread w = b.Thing == null ? null : q.Way = new Spread(b.Thing, state, To(at), told); float pace = 2.2f / b.Size;   // one part: over it in some seconds, however large
@@ -137,7 +138,7 @@ public partial class Fx
         for (var q = half; q != null || plans.TryDequeue(out q); q = null)
         {
             var b = q.B; bool second = q == half; half = null; if (b.Gone) continue; if (!second && q.Come != null) { b.Coat.SetShaderParameter(Names.Of(q.State == State.Burning ? "fire_in" : "other_in"), q.Come); half = q; return; }   // the long lists one after the other
-            int k = (int)q.State; b.Waits[k] = false; b.Age[k] = 0; b.Way[k] = q.Way; var c = b.Coat; if (b.Spots.Length == 0) b.Spots = b.Finds.Value; switch (q.State)
+            int k = (int)q.State; b.Waits[k] = false; b.Age[k] = q.Since; b.Way[k] = q.Way; var c = b.Coat; if (b.Spots.Length == 0) b.Spots = b.Finds.Value; switch (q.State)
             {
                 case State.Burning: c.SetShaderParameter(Names.Of("fire_how"), q.How); for (int i = 0; i < b.Spots.Length; i++) (b.Spots[i].Fire, b.Spots[i].Lasts, b.Spots[i].Flame, b.Spots[i].Smoke) = q.Spots[i]; break;
                 case State.Charged: c.SetShaderParameter(Names.Of("other_how"), q.One); for (int i = 0; i < b.Spots.Length; i++) b.Spots[i].Current = q.Spots[i].Fire; break;

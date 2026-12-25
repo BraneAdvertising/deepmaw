@@ -1,0 +1,77 @@
+name/kos5	street name	804	0.25	0.41
+name/pex6	dumpster	6423	0.5	0.42
+name/man4	chair	3487	0	0.45
+name/pin4	bench	5976	0	0.42
+name/kal4	hydrant	7283	0.25	0.41
+name/dos4	parking meter	7774	0.25	0.87
+name/dir3	hand cart	9520	0.5	0.75
+name/box3	cafe table	5080	0.25	0.38
+name/kan8	spider	4359	0.5	0.75
+name/kar6	street lamp	7457	0	0.07
+name/von9	giraffe	6030	0.5	0.81
+name/mes2	bin	5687	0.5	0.0
+name/gas4	elephant	2524	0.25	0.93
+name/tux3	horse	947	0	0.27
+name/dor4	crocodile	2422	0	0.46
+name/tis2	control ladder	1	0.1	0.5
+name/mer5	barrier	3758	0	0.88
+name/kon2	planter	2297	0	0.16
+name/kos6	cone	2937	0.5	0.13
+name/fel8	sandwich board	4870	0.25	0.93
+name/kel2	power box	8472	0	0.58
+name/val2	letterbox	3241	0	0.41
+name/mus5	trolley	4565	0	0.93
+name/vox5	broken:chair	1503	0.2	0.5
+name/ras5	broken:trolley	1820	0.2	0.5
+name/gax6	cow	8216	0.25	0.97
+name/kis7	bicycle	5017	0.25	0.09
+name/pun3	kiosk	9523	0.25	0.91
+name/fos3	bicycle rack	8384	0	0.1
+name/ror9	scooter	6682	0.25	0.76
+name/mon9	parasol	1479	0.5	0.74
+name/pes9	control hammer	1	0.1	0.5
+name/ror5	news box	5603	0.25	0.87
+name/del8	cafe set	6337	0	0.59
+name/pun4	stall	5803	0.5	0.61
+name/fil4	snake	9730	0	0.79
+name/dis6	broken:scooter	8641	0.2	0.5
+name/rex7	control snowman	1	0.1	0.5
+name/max9	penguin	9897	0.5	0.54
+name/pir6	food cart	4071	0.5	0.82
+name/gas6	phone box	5942	0	0.44
+name/pun9	traffic sign	2841	0	0.74
+name/das2	poster column	5097	0	0.92
+name/fun8	broken:bicycle	7114	0.2	0.5
+name/ban4	control mushroom	1	0.1	0.5
+name/val3	dog	8971	0.25	0.76
+name/del7	bollard	2539	0.5	0.09
+name/rus8	broken:street lamp	7011	0.2	0.5
+name/kol4	vending machine	4259	0.5	0.53
+name/kux3	broken:kiosk	5762	0.2	0.5
+name/mar6	cat	4127	0.5	0.69
+name/tos8	boxes	1004	0.25	0.26
+name/mir9	control table	1	0.1	0.5
+name/gar4	eagle	9061	0.5	0.83
+name/fir9	bus stop	9044	0.5	0.84
+name/min5	bag	8667	0.25	0.59
+name/vil9	tree guard	5602	0.25	0.36
+name/mes3	whale	7565	0	0.41
+name/gol9	control mug	1	0.1	0.5
+good/vix9	walk:eagle	9061	0.5	0.83
+good/vas4	walk:whale	7565	0	0.41
+good/gol5	walk:snake	9730	0	0.79
+good/pir7	walk:elephant	2524	0.25	0.93
+good/gas3	walk:dog	8971	0.25	0.76
+good/dos8	walk:giraffe	6030	0.5	0.81
+good/bon2	walk:penguin	9897	0.5	0.54
+good/ris4	walk:crocodile	2422	0	0.46
+good/pax2	flat:bench	8058	0.2	0.5
+good/tun8	flat:chair	5633	0.2	0.5
+good/bux6	walk:cat	4127	0.5	0.69
+good/fon8	known:fire_hydrant	5586	0.2	0.5
+good/ton7	known:plastic_monobloc_chair_01	9740	0.2	0.5
+good/bex3	walk:spider	4359	0.5	0.75
+good/bux7	walk:cow	8216	0.25	0.97
+good/pis2	known:painted_wooden_bench	7853	0.2	0.5
+good/tox8	flat:hydrant	6510	0.2	0.5
+good/vos4	walk:horse	947	0	0.27

@@ -10,6 +10,8 @@ namespace Deepmaw;
 public sealed class FightView
 {
     /// <summary>Added to the yaw of the picture; the point it looks at, from the hero's own; how much longer the arm is.</summary>
+    /// <summary>Does it choose the side with fewer walls?</summary>
+    public bool Walls = true;
     public float Swing { get; private set; } public Vector3 Shift { get; private set; } public float Far { get; private set; } = 1; /* the end of a fight, 0 to 1: KnockOut.cs */ public float Close; /* a heavy hit pushes the eye the way it struck, metres */ public Vector3 Punch;
     /// <summary>Reduced motion: it stays where the player looks.</summary>
     public bool Still;
@@ -24,7 +26,7 @@ public sealed class FightView
         float dx = foe.X - who.X, dz = foe.Z - who.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, line = MathF.Atan2(dx, dz), off = Num.AngDiff(yaw, line), R = who.R;
         /* how far round: enough for the other one to stand clear of the hero's shoulders; nothing when the player looks elsewhere */
         float round = MathF.Min(1.02f, MathF.Asin(Math.Clamp((0.21f * (5.5f * R + l) + 0.75f * foe.R + (who.Species == Species.Deepmaw ? 0.4f : who.Species == Species.Skritch ? 0.8f : 0) * R) / MathF.Max(l, 1.2f * R), 0, 0.97f)));
-        if ((look -= dt) <= 0) { look = 0.5f; float Score(float s) => Room(w.Town, who, line + s * round, arm) + (s == side ? 0.8f : 0) + (weight < 0.15f ? 0.6f * MathF.Sign(-off) * s * MathF.Min(1, 3 * MathF.Abs(off)) : 0); if (Score(-side) > Score(side)) side = -side; }
+        if ((look -= dt) <= 0) { look = 0.5f; float Score(float s) => Room(Walls ? w.Town : null, who, line + s * round, arm) + (s == side ? 0.8f : 0) + (weight < 0.15f ? 0.6f * MathF.Sign(-off) * s * MathF.Min(1, 3 * MathF.Abs(off)) : 0); if (Score(-side) > Score(side)) side = -side; }
         float seen = Num.Clamp01((1.25f - MathF.Abs(off)) / 0.55f); Swing = Num.Damp(Swing, (side * round + 0.35f * off) * seen, 2.6f, dt);
         float move = MathF.Min(0.3f * l, 1.3f * R) * seen; Shift = Shift.Lerp(new Vector3(dx / l * move, 0, dz / l * move), 1 - MathF.Exp(-4 * dt)); Far = Num.Damp(Far, Num.Lerp(1, Math.Clamp((0.5f * l + 3.9f * MathF.Max(R, 0.8f * foe.R)) / arm, 0.9f, 1.35f), seen), 2, dt);
     }

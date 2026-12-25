@@ -62,11 +62,11 @@ public sealed class Broken
     }
 
     /// <summary>All pieces in one mesh, in which the number of the part is that of the piece: so one drawing can move them all.</summary>
-    public Mesh Whole() { var o = new Mesh(); for (int k = 0; k < Pieces.Count; k++) { int from = o.At.Count; Join(o, Pieces[k].Mesh); for (int i = from; i < o.At.Count; i++) o.Part[i] = (byte)Math.Min(255, k); } return o; }
+    public Mesh Whole() { var o = new Mesh(); for (int k = 0; k < Pieces.Count; k++) { int from = o.At.Count; Join(o, Pieces[k].Mesh); for (int i = from; i < o.At.Count; i++) { o.Part[i] = (byte)Math.Min(255, k); o.Of[i] = k; } } return o; }
 
     static V Near(Part p, V to) { V o = p.Pose.Own(to) - p.Middle; return p.Pose.Place(p.Middle + new V(Math.Clamp(o.X, -p.Half.X, p.Half.X), Math.Clamp(o.Y, -p.Half.Y, p.Half.Y), Math.Clamp(o.Z, -p.Half.Z, p.Half.Z))); }
     static Piece Finish(Mesh m, float w, Stuff s, int[] parts, bool shard) { V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; foreach (V v in m.At) { lo = V.Least(lo, v); hi = V.Most(hi, v); } if (m.At.Count == 0) lo = hi = V.Zero; return new Piece { Mesh = m, Weight = MathF.Max(0.001f, w), Stuff = s, Parts = parts, Shard = shard, Middle = (lo + hi) * 0.5f, Half = (hi - lo) * 0.5f }; }
-    static int Take(Mesh to, Mesh from, int i, V at, V normal) { to.At.Add(at); to.Normal.Add(normal); to.Colour.Add(from.Colour[i]); to.Look.Add(from.Look[i]); to.Mark.Add(from.Mark[i]); to.Part.Add(from.Part[i]); to.Print.Add(from.Print[i]); to.Grain.Add(from.Grain[i]); return to.At.Count - 1; }
+    static int Take(Mesh to, Mesh from, int i, V at, V normal) { to.At.Add(at); to.Normal.Add(normal); to.Colour.Add(from.Colour[i]); to.Look.Add(from.Look[i]); to.Mark.Add(from.Mark[i]); to.Part.Add(from.Part[i]); to.Of.Add(from.Of[i]); to.Print.Add(from.Print[i]); to.Grain.Add(from.Grain[i]); return to.At.Count - 1; }
     static void Join(Mesh to, Mesh m) { int b = to.At.Count; for (int i = 0; i < m.At.Count; i++) Take(to, m, i, m.At[i], m.Normal[i]); foreach (int i in m.Index) to.Index.Add(b + i); }
     /// <summary>Large triangles near a place are cut smaller, so that a dent has something to bend.</summary>
     static Mesh Finer(Mesh m, V at, float reach, float edge)
