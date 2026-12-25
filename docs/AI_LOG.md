@@ -7867,3 +7867,8 @@ In conflict: AI_LOG.md, Mesh.cs, Thing.cs, FxStates.cs, test/make/Program.cs; bo
 - **Picture:** docs/art/port/make3_shapes.jpg, chosen and seen by me only. On it the cobweb is hardly to be seen on car and house.
 - **Tests:** godot/test/make all passed (3.6 ms on average, slowest 43.7 ms, coiled snake; 28 adjectives and pairs of them on 16 things in the check, **the slowest 244 ms**, striped melted house: far over the 50). The game builds. Core not run again after this step.
 - **Open:** materials and glow go to the city lane (28 stuffs of mine are not in their program yet); bows and velvet for "fancy" and "royal"; crosses; scissors, tablespoon, desk chair, sports car, sun, all marked low by the judges; cards for my recipes: none yet.
+
+## 2026-12-25 (22:08 UTC) Port, lead: banks, hints, word changes joined; two phrases of the owner
+- **Gate on e48dc9f4** (ui 440eb042, build f00a0fca, nature ccbbfb6d joined): city 50, sound 13, same 24 (stored anew), loose pass; core 921 passed, 1 FAILED (footing DEEPMAW R 1, anim lane).
+- **Joined after it, only the build checked:** speed 3f28efcd (perf set rehearses like the game), story 9e3bfd1f.
+- **The owner's phrases, typed into this state:** "ladder with wings" gives a ladder with wings. "super dangerous lion" gives a plain lion: neither word is known (core/Make/Words.cs), the note says so. To be built by the story lane: words of meaning (dangerous, scary, brave ...) set a few dials which each kind of thing answers in its own way, and "super" strengthens the next word.
