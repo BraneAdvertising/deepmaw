@@ -66,6 +66,16 @@ public sealed partial class Crowd
         int j = Blocks(X[i], Z[i], 0); if (j < 0) return; var q = things.All[j]; float dx = X[i] - q.X, dz = Z[i] - q.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 0.01f, k = MathF.Min(0.2f, Room(q.What) - d + 0.01f) / d; X[i] += dx * k; Z[i] += dz * k;
     }
 
+    /// <summary>Something of this length and half width came down from (x, z) along (s, c): who stands or sits under it is knocked flat, at most this many. How many it were.</summary>
+    internal int Under(float x, float y, float z, float s, float c, float length, float half, int most)
+    {
+        int n = 0; for (int i = 0; i < People && n < most; i++)
+        {
+            float rx = X[i] - x, rz = Z[i] - z; if (rx * rx + rz * rz > (length + 1) * (length + 1) || Air[i] > 0 || down[i] > 0 || Inside[i] != 0 || MathF.Abs(Y[i] - y) > 2 || !food.Alive[PersonFood[i]]) continue; float al = Math.Clamp(rx * s + rz * c, 0, length), px = rx - s * al, pz = rz - c * al; if (px * px + pz * pz > half * half) continue;
+            n++; Sits[i] = Stands[i] = false; over[i] = 0; Vx[i] = Vz[i] = 0; down[i] = FallTime + Lies; Do(i, Deed.Fall, 0); For[i] = 0; Fear[i] = MathF.Max(Fear[i], 0.6f);
+        }
+        return n;
+    }
     /// <summary>The bench or table here is gone: nobody sits on air.</summary>
     internal void Upset(float x, float z) { for (int i = 0; i < People; i++) if (Sits[i] && (X[i] - x) * (X[i] - x) + (Z[i] - z) * (Z[i] - z) < 1.6f) { Sits[i] = false; Fear[i] = 1; Do(i, Deed.Run, 0); } }
 
