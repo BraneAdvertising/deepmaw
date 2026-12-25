@@ -17,7 +17,7 @@ public sealed class MakerPilot
     {
         legs.Step(dt); if (way == Way.Runs || (wait -= dt) > 0 || !g.Game.Person.Here) return; Survival.Hunter h = null; float d = 1e9f; var p = g.Game.Person; foreach (var q in g.Moods) if (!q.Off && !q.Trapped) { float e = MathF.Sqrt((q.Hunter.M.X - p.X) * (q.Hunter.M.X - p.X) + (q.Hunter.M.Z - p.Z) * (q.Hunter.M.Z - p.Z)); if (e < d) { d = e; h = q.Hunter; } }
         wait = 0.3f; if (h == null || d > 28 + 1.5f * h.M.R || !g.Game.Open) return; bool after = h.State is Hunt.Chase or Hunt.Stare, saw = !g.Blocks(p.X, p.Y + 1.6f, p.Z, h.M.X, h.M.Y + 1.6f * h.M.R, h.M.Z) || after; if (!saw && !after) return; string word = Choose(h, d, after); if (word == null) return;
-        var m = h.M; float r = m.R, yaw = MathF.Atan2(m.X - p.X, m.Z - p.Z), miss = (1.1f - skill) * 1.6f, x, y, z; var t = Making.Words.Understand(word).Make(1); var s = Sense.Of(t); if (t.Size.Length > Maker.Largest) return; float ux = MathF.Sin(yaw), uz = MathF.Cos(yaw);
+        var m = h.M; float r = m.R, yaw = MathF.Atan2(m.X - p.X, m.Z - p.Z), miss = (1.1f - skill) * 1.6f, x, y, z; var t = Maker.Meant(word).Make(1); var s = Sense.Of(t); if (t.Size.Length > Maker.Largest) return; float ux = MathF.Sin(yaw), uz = MathF.Cos(yaw);
         if (s.Loud > 0.4f || s.Food > 0.05f && s.Stick <= 0 || way == Way.Lazy && s.Bright > 0.5f && s.Fire <= 0) { /* away to the side */ float a = yaw + (dice.Next() < 0.5f ? 1.3f : -1.3f); x = p.X + MathF.Sin(a) * 22; z = p.Z + MathF.Cos(a) * 22; y = p.Y; }
         else if (s.Low || t.Weight < 40 && t.Size.Y < 1.2f) { /* before its feet, on the way to the person */ float on = MathF.Min(d - 1.2f, 0.9f * r + 1.5f + 0.35f * m.SpeedNow); x = m.X - ux * on; z = m.Z - uz * on; y = p.Y; }
         else if (t.Size.X > 2.4f || !after && d > 18 && way == Way.Builder) { x = p.X + ux * MathF.Min(5, 0.4f * d); z = p.Z + uz * MathF.Min(5, 0.4f * d); y = p.Y; }
@@ -28,6 +28,6 @@ public sealed class MakerPilot
     string Choose(Survival.Hunter h, float d, bool after)
     {
         if (way == Way.Lazy) return Can(only) ? only : null; string[] from = way switch { Way.Dropper => Heavy, Way.Trapper => Ground, Way.Burner => Hot, Way.Builder => Off, _ => null }; if (from == null) { float u = dice.Next(); from = after ? u < 0.45f ? Heavy : u < 0.8f ? Ground : Hot : u < 0.4f ? Off : u < 0.7f ? Ground : Heavy; }
-        for (int i = 0; i < 6; i++) { string w = from[(int)(dice.Next() * from.Length) % from.Length]; if (!late.Contains(w) && Can(w)) return w; } return null; bool Can(string w) => g.Price(Making.Words.Understand(w).Make(1), w) <= g.Charge;
+        for (int i = 0; i < 6; i++) { string w = from[(int)(dice.Next() * from.Length) % from.Length]; if (!late.Contains(w) && Can(w)) return w; } return null; bool Can(string w) => g.Price(Maker.Meant(w).Make(1), w) <= g.Charge;
     }
 }

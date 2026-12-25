@@ -33,12 +33,14 @@ public sealed class Maker : ISystem, IGround, ICover
     // ---------------------------------------------------------------- making
     /// <summary>The seed of the next thing: what one sees before it is made is what one gets.</summary>
     public uint Seed => World.Setup.Seed * 31 + (uint)Count;
+    /// <summary>What was typed, as a thing. Who says glue, honey or oil here means it on the ground, not in its pot.</summary>
+    public static Phrase Meant(string text) { string q = text.Trim().ToLowerInvariant(); int cut = q.LastIndexOf(' '); return Making.Words.Understand(q.Length > 0 && Recipes.Knows(q[(cut + 1)..] + " puddle") ? q + " puddle" : text); }
     /// <summary>What a thing costs: the more it weighs and the stronger what it does; the same word again within a minute and a half costs two thirds more each time.</summary>
     public float Price(Thing t, string word) { var s = Sense.Of(t); float p = 5 + 3.4f * MathF.Cbrt(t.Weight) + 1.5f * t.Size.Length + 9 * s.Fire + 14 * s.Current + 9 * s.Slip + 13 * s.Stick + 8 * s.Loud + 3 * s.Bright + (s.Fierce ? 8 : 0); int again = 0; foreach (var (q, at) in last) if (q == word && World.Time - at < 90) again++; return p * MathF.Pow(1.67f, again); }
     /// <summary>Makes a thing with its foot at a place, if there is charge for it and it is near enough to the person.</summary>
     public Refused Make(Person by, string word, float x, float y, float z, float yaw, out Made made)
     {
-        made = null; Understood = Making.Words.Understand(word); word = Understood.Recipe; /* another colour is not another idea */ if (word == null) return Refused.Word; var t = Understood.Make(Seed); if (t.Size.Length > Largest) return Refused.Size; float price = Price(t, word); if (price > Charge) return Refused.Charge; float dx = x - by.X, dz = z - by.Z; if (dx * dx + dz * dz > Reach * Reach) return Refused.Far; float g = Floor(x, y + 0.5f, z); y = MathF.Max(g, MathF.Min(y, World.Island.HeightAt(x, z) + High)); if (g > by.Y + High) return Refused.Far; if (cover.Solid(x, y + 0.3f, z) || World.Island.HeightAt(x, z) < 0.2f) return Refused.Place;
+        made = null; Understood = Meant(word); word = Understood.Recipe; /* another colour is not another idea */ if (word == null) return Refused.Word; var t = Understood.Make(Seed); if (t.Size.Length > Largest) return Refused.Size; float price = Price(t, word); if (price > Charge) return Refused.Charge; float dx = x - by.X, dz = z - by.Z; if (dx * dx + dz * dz > Reach * Reach) return Refused.Far; float g = Floor(x, y + 0.5f, z); y = MathF.Max(g, MathF.Min(y, World.Island.HeightAt(x, z) + High)); if (g > by.Y + High) return Refused.Far; if (cover.Solid(x, y + 0.3f, z) || World.Island.HeightAt(x, z) < 0.2f) return Refused.Place;
         Charge -= price; Count++; Used[word] = Used.GetValueOrDefault(word) + 1; last.Add((word, World.Time)); if (last.Count > 24) last.RemoveAt(0); made = Take(Things.Put(t, new V(x, y + 0.02f, z), yaw), word); made.Age = Understood.Age; return Refused.None;
     }
     /// <summary>Where a thing would appear for somebody who looks from an eye along a way: over the head of a monster one looks at, or before its feet if the thing works on the ground; otherwise where the look meets the ground, a house or a thing; into the sky: up in the air.</summary>
@@ -90,7 +92,7 @@ public sealed class Maker : ISystem, IGround, ICover
     /// <summary>It looks up and goes to see what is ringing or shining there.</summary>
     void Draw(Mood q, Made m, float call)
     {
-        var h = q.Hunter; float d = Dist(h.M, m.Body.Centre); if (q.Off || q.Trapped || d > 25 + 110 * call || !Game.Open) return; float k = Fresh(q, Effect.Draw, m.Word); if (k < 0.3f || h.State == Hunt.Chase && (Dist(h.M, new V(Game.People[h.Prey].X, 0, Game.People[h.Prey].Z)) < 9 + 1.5f * h.M.R || k * call < 0.45f)) return; Knows(q, Effect.Draw, m.Word, 0.7f, 0.2f); Deeds.Add(new(World.Time, h.M.Id, Effect.Draw, m.Word, k * call)); Game.Lure(h, m.Body.Centre.X, m.Body.Centre.Z, 4 + 7 * k * call); q.at = null;
+        var h = q.Hunter; float d = Dist(h.M, m.Body.Centre); if (q.Off || q.Trapped || d > 25 + 110 * call || !Game.Open) return; float k = Fresh(q, Effect.Draw, m.Word); if (k < 0.3f || h.State == Hunt.Chase && (Dist(h.M, new V(Game.People[h.Prey].X, 0, Game.People[h.Prey].Z)) < 9 + 1.5f * h.M.R || k * call < 0.45f)) return; Knows(q, Effect.Draw, m.Word, 0.7f, 0.2f); Deeds.Add(new(World.Time, h.M.Id, Effect.Draw, m.Word, k * call)); Game.Lure(h, m.Body.Centre.X, m.Body.Centre.Z, 3 + 5 * k * call); q.at = null;
     }
 
     /// <summary>A living thing on its feet: one with horns, tusks or claws goes for the monster, which turns to it; any other runs from it, and is a meal that runs.</summary>
@@ -116,7 +118,7 @@ public sealed class Maker : ISystem, IGround, ICover
         foreach (var m in All)
         {
             var b = m.Body; if (b.Gone) continue; V c = b.Centre; float dx = c.X - a.X, dz = c.Z - a.Z, far = r + b.Reach; bool foot = b.Foot < a.Y + 0.5f * a.R;
-            if (b.Rests && !down && MathF.Abs(b.Foot - a.Y) < 0.5f * a.R && (m.Sense.Low && m.Sense.Fire <= 0 || b.Top - a.Y < 0.85f * a.R && m.Sense.Hard > 0.3f) && q.words.GetValueOrDefault(m.Word) > 0.55f) Round(a, dx, dz, b.Reach);
+            if (b.Rests && !down && MathF.Abs(b.Foot - a.Y) < 0.5f * a.R && (m.Sense.Low && m.Sense.Fire <= 0 || b.Top - a.Y < 0.85f * a.R && m.Sense.Hard > 0.3f) && q.words.GetValueOrDefault(m.Word) > 0.9f) Round(a, dx, dz, b.Reach);
             if (m.Sense.Fire > 0) Heat(q, m, MathF.Sqrt(dx * dx + dz * dz) - r, dt);
             if (dx * dx + dz * dz > far * far || b.Foot > a.Y + tall || b.Top < a.Y - 0.5f) continue; V axis = new(a.X, Math.Clamp(c.Y, a.Y, a.Y + tall), a.Z), near = b.Nearest(axis, out bool inside); float ex = near.X - a.X, ez = near.Z - a.Z, e = MathF.Sqrt(ex * ex + ez * ez); if (e > r && !inside) continue; float t = b.Weight / 1000;
             if (e < 1e-3f) { ex = MathF.Sin(a.Yaw); ez = MathF.Cos(a.Yaw); e = 1e-3f; } else { ex /= e; ez /= e; }
@@ -134,8 +136,8 @@ public sealed class Maker : ISystem, IGround, ICover
             if (!foot) { if (b.Speed.Y < 0 && b.Speed.Y > -Falls) b.Push(c, new V(ex * b.Weight * 1.5f, 0, ez * b.Weight * 1.5f)); /* it slides off its back */ continue; }
             if (down) { Shove(q, b, ex, ez, r - e, 0.3f); continue; }
             float going = MathF.Max(0, a.Vx * ex + a.Vz * ez), pace = going / MathF.Max(1, 6);
-            if (m.Sense.Slip > 0.3f) { if (q.Slid <= 0 && pace > 0.35f && b.Speed.Length < 1) { q.Slid = 4; float p = Feel(q, Effect.Slide, m, m.Sense.Slip * MathF.Min(1.2f, pace) * MathF.Min(1, 0.55f + 0.4f * b.Reach), 0.26f); if (p > 0.42f) { a.KnockX += 5 * ex; a.KnockZ += 5 * ez; fight.Topple(a.Id, 0.3f, ex, ez); } else if (p > 0.15f) { a.KnockX += 4 * ex; a.KnockZ += 4 * ez; fight.Stagger(a.Id, 0.5f); } if (b.Reach < 0.8f) b.Gone = true; } continue; }
-            if (m.Sense.Stick > 0.3f) { if (m.Eaten >= 0 && q.Stuck <= 0) { m.Eaten = -1; q.Stuck = 9 * Feel(q, Effect.Hold, m, m.Sense.Stick * MathF.Min(1, 0.4f + 0.45f * b.Reach), 0.16f); q.at = m; } continue; }
+            if (m.Sense.Slip > 0.3f) { if (q.Slid <= 0 && pace > 0.35f && b.Speed.Length < 1) { q.Slid = 4; float p = Feel(q, Effect.Slide, m, m.Sense.Slip * MathF.Min(1.2f, pace) * MathF.Min(1, 0.55f + 0.4f * b.Reach), 0.3f); if (p > 0.42f) { a.KnockX += 5 * ex; a.KnockZ += 5 * ez; fight.Topple(a.Id, 0.3f, ex, ez); } else if (p > 0.15f) { a.KnockX += 4 * ex; a.KnockZ += 4 * ez; fight.Stagger(a.Id, 0.5f); } if (b.Reach < 0.8f) b.Gone = true; } continue; }
+            if (m.Sense.Stick > 0.3f) { if (m.Eaten >= 0 && q.Stuck <= 0) { m.Eaten = -1; q.Stuck = 9 * Feel(q, Effect.Hold, m, m.Sense.Stick * MathF.Min(1, 0.4f + 0.45f * b.Reach), 0.24f); q.at = m; } continue; }
             // something low and hard before the feet
             float top = b.Top - a.Y, weighs = t / (0.0022f * tons); if (top > 0.1f * a.R && top < 0.85f * a.R && m.Sense.Hard > 0.3f && pace > 0.7f && q.tripped <= 0) { float p = m.Sense.Hard * MathF.Min(1.2f, weighs) * MathF.Min(1.3f, pace); if (p > 0.2f) { q.tripped = 5; p = Feel(q, Effect.Trip, m, p, 0.24f); b.Push(near, new V(ex, 0.3f, ez) * (b.Weight * 3)); if (p > 0.38f) { a.KnockX += 4 * ex; a.KnockZ += 4 * ez; fight.Topple(a.Id, 0.7f * p, ex, ez); } else fight.Stagger(a.Id, 0.5f); continue; } }
             Shove(q, b, ex, ez, r - e, going); if (top > 0.45f * a.R && b.Weight > 9 * tons && going > 0.2f) { barred = true; q.at = m; }
@@ -159,7 +161,7 @@ public sealed class Maker : ISystem, IGround, ICover
         if (q.burnt <= 0 && d < 0.5f * keep) { q.burnt = 2; float p = Feel(q, Effect.Fire, m, m.Sense.Fire * (d < 0.4f ? 1 : 0.55f), 0.24f); if (d < 0.4f && p > 0.3f) fight.Stagger(a.Id, 0.4f); }
     }
     /// <summary>A meal: it stops for it, and it does it good.</summary>
-    void Eat(Mood q, Made m) { var a = q.Hunter.M; float t = m.Sense.Food / 1000; if (m.Body.Speed.Length > 6) return; Feel(q, Effect.Lure, m, MathF.Min(1, 0.4f + 0.1f * m.Sense.Food), 0); a.Stomach += t; q.Nerve = MathF.Min(1, q.Nerve + 0.05f + 0.004f * MathF.Min(20, m.Sense.Food)); m.Body.Gone = true; q.Hunter.Until = MathF.Min(q.Hunter.Until, Game.Elapsed + 1.5f + 0.1f * MathF.Min(30, m.Sense.Food)); World.Emit(EventKind.Eat, m.Body.At.X, m.Body.At.Y, m.Body.At.Z, MathF.Cbrt(t), a.Id, -1); }
+    void Eat(Mood q, Made m) { var a = q.Hunter.M; float t = m.Sense.Food / 1000; if (m.Body.Speed.Length > 6) return; Feel(q, Effect.Lure, m, MathF.Min(1, 0.4f + 0.1f * m.Sense.Food), 0); a.Stomach += t; q.Nerve = MathF.Min(1, q.Nerve + 0.05f + 0.004f * MathF.Min(20, m.Sense.Food)); m.Body.Gone = true; q.Hunter.Until = MathF.Min(q.Hunter.Until, Game.Elapsed + 1 + 0.06f * MathF.Min(30, m.Sense.Food)); World.Emit(EventKind.Eat, m.Body.At.X, m.Body.At.Y, m.Body.At.Z, MathF.Cbrt(t), a.Id, -1); }
 
     /// <summary>Asked by Survival before it drives one: true if the things have it in their hands (felled, held, on its way back to the sea, or going for a meal).</summary>
     internal bool Drives(Survival.Hunter h, float dt)
@@ -173,6 +175,6 @@ public sealed class Maker : ISystem, IGround, ICover
     void Smell(Mood q)
     {
         var h = q.Hunter; if (h.State is Hunt.Lured or Hunt.Stare) return; Made best = null; float bv = 0; foreach (var m in All) if (m.Sense.Food > 0.05f && m.calls < 2 && !m.Body.Gone) { float d = Dist(h.M, m.Body.Centre), k = Fresh(q, Effect.Lure, m.Word), v = MathF.Min(1, 0.35f + 0.12f * MathF.Sqrt(m.Sense.Food)) * k / (1 + d / 14); if (d < 45 && v > bv) { bv = v; best = m; } }
-        if (best == null || bv < 0.08f) return; if (h.State == Hunt.Chase) { var p = Game.People[h.Prey]; float d = Dist(h.M, new V(p.X, 0, p.Z)); if (bv < 0.75f / (1 + d / 6)) return; } best.calls++; Knows(q, Effect.Lure, best.Word, 0.6f); /* twice, then it has seen that it cannot get there */ Game.Lure(h, best.Body.Centre.X, best.Body.Centre.Z, 9);
+        if (best == null || bv < 0.08f) return; if (h.State == Hunt.Chase) { var p = Game.People[h.Prey]; float d = Dist(h.M, new V(p.X, 0, p.Z)); if (bv < 0.75f / (1 + d / 6)) return; } best.calls++; Knows(q, Effect.Lure, best.Word, 0.6f); /* twice, then it has seen that it cannot get there */ Game.Lure(h, best.Body.Centre.X, best.Body.Centre.Z, 5);
     }
 }

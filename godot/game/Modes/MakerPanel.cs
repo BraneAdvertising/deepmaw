@@ -25,7 +25,7 @@ public partial class MakerPanel : Control
     /// <summary>What is typed becomes a thing beside the picture (up to 60 ms for the finest); the last word wins.</summary>
     void Read(string s)
     {
-        int no = ++asked; if (s.Trim().Length == 0) { Got(null, null, null); return; } uint seed = Maker.Seed; System.Threading.Tasks.Task.Run(() => { var f = Making.Words.Understand(s); var t = f.Recipe == null ? null : f.Make(seed); ready = (no, f, t, t == null ? null : MakeView.Work(t, 1, f.Age)); });
+        int no = ++asked; if (s.Trim().Length == 0) { Got(null, null, null); return; } uint seed = Maker.Seed; System.Threading.Tasks.Task.Run(() => { var f = Maker.Meant(s); var t = f.Recipe == null ? null : f.Make(seed); ready = (no, f, t, t == null ? null : MakeView.Work(t, 1, f.Age)); });
     }
     int asked; volatile Tuple<int, Phrase, Making.Thing, MakeView.Raw> box; (int No, Phrase F, Making.Thing T, MakeView.Raw R) ready { set => box = new(value.No, value.F, value.T, value.R); } MeshInstance3D ghost; Making.Thing shape;
     void Got(Phrase f, Making.Thing t, MakeView.Raw r) { phrase = f; shape = t; sense = t == null ? default : Sense.Of(t); price = t == null ? 0 : Maker.Price(t, f.Recipe); ghost.Mesh = r == null ? null : MakeView.Build(r); if (ghost.Mesh != null) for (int i = 0; i < ghost.Mesh.GetSurfaceCount(); i++) ghost.SetSurfaceOverrideMaterial(i, veil); } StandardMaterial3D veil;
@@ -35,7 +35,7 @@ public partial class MakerPanel : Control
     List<string> Fresh(int n) => Ideas.Where(q => !last.Contains(q)).OrderBy(q => ((q.GetHashCode(StringComparison.Ordinal) & 1023) + (int)(Maker.World.Time / 20) * 37) % 101).Take(n).ToList();
     void Do(string s)
     {
-        if (s.Trim().Length == 0) return; asked++; phrase = Making.Words.Understand(s); if (phrase.Recipe == null) { refused = 0.5f; Say(phrase.Note); return; } sense = Sense.Of(phrase.Make(Maker.Seed)); price = Maker.Price(phrase.Make(Maker.Seed), phrase.Recipe); V p = Place(out _); var me = Me(); var r = Maker.Make(me, s, p.X, p.Y, p.Z, MathF.Atan2(p.X - me.X, p.Z - me.Z), out var made); string name = phrase.Recipe; if (r == Refused.None) { last.Remove(s); last.Insert(0, s); if (last.Count > 8) last.RemoveAt(8); Say(phrase.Note); }
+        if (s.Trim().Length == 0) return; asked++; phrase = Maker.Meant(s); if (phrase.Recipe == null) { refused = 0.5f; Say(phrase.Note); return; } sense = Sense.Of(phrase.Make(Maker.Seed)); price = Maker.Price(phrase.Make(Maker.Seed), phrase.Recipe); V p = Place(out _); var me = Me(); var r = Maker.Make(me, s, p.X, p.Y, p.Z, MathF.Atan2(p.X - me.X, p.Z - me.Z), out var made); string name = phrase.Recipe; if (r == Refused.None) { last.Remove(s); last.Insert(0, s); if (last.Count > 8) last.RemoveAt(8); Say(phrase.Note); }
         else { refused = 0.5f; Say(r switch { Refused.Charge => $"Not enough charge for {name}: {price:0} of {Maker.Full:0}", Refused.Word => phrase.Note, Refused.Size => $"{name}: too large for this street", Refused.Far => "Too far away", _ => "No room there" }); }
     }
     void Say(string s) { if (string.IsNullOrEmpty(s)) return; say = s; sayFor = 3.5f; }
