@@ -290,20 +290,21 @@ public partial class Fx : Node3D
     public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt)
     {
         if (fights == null) return; int id = 0;
-        if (stroke.Left > 0 && stroke.Id >= 0 && stroke.Id < w.Monsters.Count) { stroke.Left -= dt; var m = w.Monsters[stroke.Id]; var o = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.95f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.95f * m.R); var d = stroke.To - o; float l = d.Length(); if (l > 1) rays[^1].Set(o, d / l, l, 0.62f * m.R, 3, Hue(m.Species), m.Species); }   // the stroke itself
+        if (stroke.Left > 0 && stroke.Id >= 0 && stroke.Id < w.Monsters.Count) { stroke.Left -= dt; var m = w.Monsters[stroke.Id]; var d = stroke.To - new Vector3(m.X, m.Y + 1.6f * m.R, m.Z); var o = Maw(m, 1, m.Yaw, MathF.Atan2(d.Y, new Vector2(d.X, d.Z).Length())); d = stroke.To - o; float l = d.Length(); rays[^1].Reach = 1e6f; if (l > 1) rays[^1].Set(o, d / l, l, 0.62f * m.R, 3, Hue(m.Species), m.Species); }   // the stroke itself
         foreach (var m in w.Monsters) if (m.Alive && fights[m.Id] is { Charge: >= 0 } b)   // the charge: light gathers in the throat, streaks run into it
         {
-            float k = Num.Clamp01(b.Charge / Core.Combat.Tuning.AtomicCharge(m.R)); var o = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.9f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.9f * m.R); var hue = Hue(m.Species); if ((charge -= dt) > 0) continue; charge = 0.03f; Light(o, (4 + 10 * k) * m.R, hue, 1 + 7 * k * k, 0.12f);
+            float k = Num.Clamp01(b.Charge / Core.Combat.Tuning.AtomicCharge(m.R)); var o = Maw(m, blend, m.Yaw, b.AimPitch); var hue = Hue(m.Species); if ((charge -= dt) > 0) continue; charge = 0.03f; Light(o, (4 + 10 * k) * m.R, hue, 1 + 7 * k * k, 0.12f);
             for (int i = Many(2 + 5 * k); i > 0; i--) { var d = new Vector3(N(), N(), N()).Normalized(); Sparks.Add(o + d * (1 + 1.3f * U()) * m.R, -d * 5.5f * m.R, 0.24f, (0.006f + 0.01f * k) * m.R, hue, 7 + 8 * k, 0, 0, -1e9f, 0.05f); } Sparks.Add(o, Vector3.Up * 0.01f, 0.09f, (0.10f + 0.22f * k * k) * m.R, hue, 3 + 9 * k, 0, 0, -1e9f, 0);
         }
          foreach (var m in w.Monsters)
         {
-            if (!m.Alive || id >= rays.Length || fights[m.Id] is not { } a || !a.Beam.Lit || a.Beam.Length < 0.1f) continue; ref var q = ref a.Beam; float back = 1 - blend; var o = new Vector3(q.X - (m.X - m.PrevX) * back, q.Y - (m.Y - m.PrevY) * back, q.Z - (m.Z - m.PrevZ) * back); var d = new Vector3(q.ToX - q.X, q.ToY - q.Y, q.ToZ - q.Z) / q.Length;
+            if (!m.Alive || id >= rays.Length || fights[m.Id] is not { } a || !a.Beam.Lit || a.Beam.Length < 0.1f) continue; ref var q = ref a.Beam; /* the aim too is taken between two steps, or the far end jumps by metres */ float yaw = q.Yaw0 + Num.AngDiff(q.Yaw0, a.AimYaw) * blend, tilt = Num.Lerp(q.Pitch0, a.AimPitch, blend), ct = MathF.Cos(tilt); var o = Maw(m, blend, yaw, tilt); var d = new Vector3(MathF.Sin(yaw) * ct, MathF.Sin(tilt), MathF.Cos(yaw) * ct); rays[id & 3].Reach = Core.Combat.Tuning.RayLength(m.R, q.Level);
             float g = w.Island.HeightAt(q.ToX, q.ToZ); var hit = q.Hit >= 0 ? RayHit.Body : q.Wall ? RayHit.Wall : q.ToY < MathF.Max(0, g) + 0.8f ? (g < -0.1f ? RayHit.Sea : RayHit.Ground) : RayHit.None;
             var n = hit is RayHit.Ground or RayHit.Sea ? Vector3.Up : hit == RayHit.Wall ? (MathF.Abs(d.X) > MathF.Abs(d.Z) ? new Vector3(-MathF.Sign(d.X), 0, 0) : new Vector3(0, 0, -MathF.Sign(d.Z))) : -d;   // the town stands square to the compass
             RayAt(id++, o, d, q.Length, m.R, q.Level, m.Species, hit, n, dt);
         }
     }
+    static Vector3 Maw(Monster m, float blend, float yaw, float pitch) { Core.Combat.RayAim.Mouth(m.Species, Num.Lerp(m.PrevX, m.X, blend), Num.Lerp(m.PrevY, m.Y, blend), Num.Lerp(m.PrevZ, m.Z, blend), Num.Lerp(m.PrevR, m.R, blend), m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, yaw, pitch, out float x, out float y, out float z); return new Vector3(x, y, z); }
     /// <summary>The colour each monster breathes (web: glowHex in js/species).</summary>
     public static Color Hue(Species s) => s switch { Species.Ferrox => new Color(1, 0.227f, 0.29f), Species.Gormaul => new Color(1, 0.694f, 0.227f), Species.Skritch => new Color(0.714f, 1, 0.227f), _ => new Color(0.22f, 0.941f, 1) };
     readonly Mushroom[] clouds = { new(), new(), new() }; OmniLight3D glare; float glareT = 9, glareSlow = 1, glarePower; (int Id, float Left, Vector3 To) stroke; float charge;

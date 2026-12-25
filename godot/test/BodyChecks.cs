@@ -21,7 +21,7 @@ static class BodyChecks
     public static void Run()
     {
         string root = Root(); if (root == null) { Check("body: models found", false, "no assets/kaiju"); return; } var rigs = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/deepmaw_f{f}.glb", Species.Deepmaw)).ToArray();
-        Web(root);
+        Web(root); Earth(root);
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; var own = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/{who}_f{f}.glb", sp)).ToArray(); foreach (float r in new[] { 0.4f, 1.4f, 8, 40 }) foreach (string act in new[] { "walk", "turn", "stop", "hill", "down", "kerbs" }) One(sp, own[Growth.Form(r)], r, act); foreach (float r in new[] { 0.3f, 1, 3, 12, 30, 120 }) One(sp, own[Growth.Form(r)], r, "walk"); }
         foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; foreach (float r in new[] { 1.4f, 8, 40 }) { var rig = Load($"{root}/assets/kaiju/{who}_f{Growth.Form(r)}.glb", sp); foreach (string act in new[] { "swim", "float", "ashore", "in" }) Wet(sp, rig, r, act); } }
         {   // cost and garbage
@@ -87,6 +87,31 @@ static class BodyChecks
             }
             float v = way * 60 / n, s = steps * 60f / n, a = air / (float)n;
             Check($"body: walks like the web version at R {r}", MathF.Abs(v / speed - 1) < 0.08f && MathF.Abs(s / rate - 1) < 0.16f && a <= fly && hi - lo < sink && twice == 0, $"{v:F2} R/s ({speed}), {s:F2} steps/s ({rate}), {100 * a:F0} % in the air, hips {lo:F2}-{hi:F2}, the same foot twice in a row {twice} times");
+        }
+    }
+
+    /// <summary>At 1500 miles (R 1.05e6) the Earth in the picture is a ball six times as large as the body. Everybody floated over it: the feet of a SKRITCH three lengths from the hero 1.7 R (the owner's point 17).</summary>
+    static void Earth(string root)
+    {
+        const float Bend = 1 / 6371e3f;
+        foreach (var sp in Enum.GetValues<Species>()) foreach (float r in new[] { 1.5e5f, 1.05e6f })
+        {
+            string file = $"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f3.glb"; if (!File.Exists(file)) continue; var rig = Load(file, sp); int legs = sp is Species.Gormaul or Species.Skritch ? 4 : 2; float up = 0, low = 0, flat = 0;
+            foreach (float d in new[] { 0, 1.5f, 2.4f, 3.2f, 4.5f })
+            {
+                var w = new World(5); var m = w.Add(new Monster(sp, d * r, 0, r)); var mv = new Mover(rig, sp); var g = new Plane { H = (_, _) => 0 }; var ball = new RoundGround { Flat = g };
+                for (int i = 0; i < 60 * 9; i++)
+                {
+                    m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.X = d * r; m.Y = 0; m.Air = false; m.Depth = 0; ball.Set(Bend, 1, 0, m.Z, m.X, m.Z, r); mv.Rolls = ball.Rolls; mv.Update(m, ball, m.X, 0, m.Z, m.Yaw, r, World.Dt); if (i < 240) continue; var (at, lean) = ball.Place(mv.Root);
+                    for (int k = 0; k < legs; k++)
+                    {
+                        if (!mv.Feet[k].Down) continue; var l = rig.Limbs[k]; var p = mv.ToWorld(mv.Pose.P[l.End] + Vector3.Transform(l.Fore ? new Vector3(0, -l.Home.Y, 0) : l.Ball, mv.Pose.Q[l.End])); var q = at + Vector3.Transform(p - mv.Root, lean);
+                        float Off(Vector3 v) { double x = v.X, z = v.Z - m.Z, y = v.Y + 1.0 / Bend; return (float)((Math.Sqrt(x * x + y * y + z * z) - 1.0 / Bend) / r); }
+                        up = MathF.Max(up, Off(q)); low = MathF.Min(low, Off(q)); flat = MathF.Max(flat, Off(p));
+                    }
+                }
+            }
+            Check($"body: {sp.ToString().ToUpper()} R {r:0.##E0} stands on the Earth as it is drawn, up to 4.5 R from the hero", up < 0.12f && low > -0.12f, $"standing soles {low:F3} to {up:F3} R over the ball (put down flat: up to {flat:F2})");
         }
     }
 }
