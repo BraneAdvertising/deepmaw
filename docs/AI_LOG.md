@@ -7997,3 +7997,9 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Memory:** the speed test (`speed.tscn`, two levels, 1280x720) no longer fits this machine after the merge: killed at 15 GB, 12.9 GB before it. Which lane's part it is was not looked for.
 - **Tests:** 92 shaders compile, programs.sh duel R 8, 8 s: PASS. core not run again (no core file of this lane changed).
 - **Open:** stripes of its own shadow on the church spire at R 20 on High (not on Ultra), bias hardly helps; bricks repeat; what could make Ultra worth its name.
+
+## 2026-12-25 (22:33 UTC) Port, lead: first film of typed words, memory found, six more joins
+- **Joined:** modes 75d32a16 (typing in the real program, docs/art/port/maker2_typed.mp4), audio 99020411 (any thing sounds by its stuff), build 1a8e3fff (one table of fillings), sea 890b92a5 (animals inside the budget), ultra 6d4a11a0.
+- **Fault of the joins, mended:** f46f238e did not build (the call for the sound of a thing that builds itself had been put into Pose by the automatic merge); d81e814d builds.
+- **Checked:** the game builds; godot/test/make 1 FAILED (brick wall 13,828 and disco ball 14,101 triangles, limit 12,000). Gate not run on this state: the long tests on 4b3c4cfb still run.
+- **Memory (speed lane's finding):** version 10 already takes 13.6 GB in the software driver, about 6.9 GB of it that driver's own; about 2.5 GB is the engine's parsed copy of every shader variant and very probably on players' PCs too (from the engine's source, not measured on a card). Suspect: person.gdshader writes SSS_STRENGTH. Being measured.
