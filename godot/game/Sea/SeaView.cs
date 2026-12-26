@@ -13,7 +13,7 @@ public partial class SeaView : MeshInstance3D
     public SeaView(Island i, Core.Sea s) { island = i; sea = s; }
     public override void _Ready()
     {
-        mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/sea.gdshader") }; for (int f = 0; f < 3; f++) { nets[f] = new ArrayMesh[Wedges]; for (int k = 0; k < Wedges; k++) nets[f][k] = Rings(k, Fine[f]); } for (int k = 0; k < Wedges; k++) AddChild(wedge[k] = new MeshInstance3D { Mesh = nets[0][k, coarse = Coarse], CastShadow = ShadowCastingSetting.Off, ExtraCullMargin = 100, MaterialOverride = mat }); foreach (var q in wedge) RenderingServer.InstanceSetIgnoreCulling(q.GetInstance(), true); /* Cull() decides */
+        mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/sea.gdshader") }; Knit(); for (int k = 0; k < Wedges; k++) AddChild(wedge[k] = new MeshInstance3D { Mesh = nets[net][k], CastShadow = ShadowCastingSetting.Off, ExtraCullMargin = 100, MaterialOverride = mat }); foreach (var q in wedge) RenderingServer.InstanceSetIgnoreCulling(q.GetInstance(), true); /* Cull() decides */
         const int S = 1024; var b = new float[S * S]; float h = island.Half; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) b[j * S + i] = island.Inland(-h + (i + 0.5f) * 2 * h / S, -h + (j + 0.5f) * 2 * h / S); });
         var bytes = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, bytes, 0, bytes.Length); mat.SetShaderParameter(Names.Of("coast"), ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rf, bytes))); mat.SetShaderParameter(Names.Of("half_size"), h);
         wake = new SeaWake(); mat.SetShaderParameter(Names.Of("wake"), wake.Texture); mat.SetShaderParameter(Names.Of("ripples"), SeaTiles.Ripples()); mat.SetShaderParameter(Names.Of("film_a"), SeaSpectrum.A()); mat.SetShaderParameter(Names.Of("film_b"), SeaSpectrum.B()); if (Main.Arg("oldripples") != null) mat.SetShaderParameter(Names.Of("spectrum"), false); if (Main.Arg("shot") != null) GD.Print("READY " + SeaSpectrum.Told); mat.SetShaderParameter(Names.Of("foam_tile"), SeaTiles.Foam());
@@ -22,7 +22,7 @@ public partial class SeaView : MeshInstance3D
     /// <summary>Whether the sea mirrors the shore too is a matter of the graphics level; a value, no other shader.</summary>
     /// <summary>Low has a net of its own with 60 % of the triangles: every one of them is moved by the waves, and it was a quarter of all triangles there.</summary>
     static bool Coarse => Main.Arg("seanet") is string n ? n == "low" : Quality.Now.Road == 0; bool coarse;
-    void Mirror() { if (coarse != Coarse) { coarse = Coarse; for (int k = 0; k < Wedges; k++) wedge[k].Mesh = Rings(k, coarse); } mat.SetShaderParameter(Names.Of("film_rich"), Quality.Now.Road > 0 /* not on Low */); Mirrors(); }
+    void Mirror() { if (coarse != Coarse) { Knit(); for (int k = 0; k < Wedges; k++) wedge[k].Mesh = nets[net][k]; } mat.SetShaderParameter(Names.Of("film_rich"), Quality.Now.Road > 0 /* not on Low */); Mirrors(); }
     void Mirrors() => mat.SetShaderParameter(Names.Of("mirror_steps"), Main.Arg("mirror") is string n ? int.Parse(n) : Quality.Now.SeaMirror);
     public override void _ExitTree() => Quality.Changed -= Mirror;
     CoastTables others;
@@ -60,6 +60,8 @@ public partial class SeaView : MeshInstance3D
     /// <summary>The body that stirs the water: foam where it breaks the surface and two arms of a wake; behind it and behind all others churned water. dt 0: time stands still.</summary>
     public void Body(Monster m, System.Collections.Generic.List<Monster> all, float dt) { wake.Begin(m.X, m.Z, m.R, dt); if (all == null) wake.Body(m); else foreach (var o in all) if (o.Alive) wake.Body(o); wake.Arms(dt); wake.End(mat); bool afloat = m.Depth > 0.15f * m.R && !m.Air; float k = afloat ? Num.Clamp01(m.Depth / m.R) : 0; mat.SetShaderParameter(Names.Of("body"), new Vector4(m.X, m.Z, m.R, k)); mat.SetShaderParameter(Names.Of("body_go"), new Vector3(MathF.Sin(m.Yaw), MathF.Cos(m.Yaw), m.SpeedNow)); Hulls(m, all, dt); Rise(m, all, dt); Reach(m.R); }
     readonly ArrayMesh[][] nets = new ArrayMesh[3][]; static readonly float[] Fine = { 1, 8, 40 }; int net;
+    /// <summary>All nets for the level of quality of now: a wider one on Low, each in three sizes of its fine part.</summary>
+    void Knit() { coarse = Coarse; for (int f = 0; f < 3; f++) { nets[f] = new ArrayMesh[Wedges]; for (int k = 0; k < Wedges; k++) nets[f][k] = Rings(k, coarse, Fine[f]); } }
     /// <summary>The fine rings of the sea lie where the hero is: under a giant hundreds of metres from the lens, or his bow wave falls through the net.</summary>
     void Reach(float r) { int want = net switch { 0 => r > 40 ? 1 : 0, 1 => r > 130 ? 2 : r < 34 ? 0 : 1, _ => r < 110 ? 1 : 2 }; if (want == net || nets[want] == null) return; net = want; for (int k = 0; k < Wedges; k++) wedge[k].Mesh = nets[net][k]; mat.SetShaderParameter(Names.Of("mesh_fine"), Fine[net]); }
     const int Most = 3; readonly Vector4[] hulls = new Vector4[Most], hullsGo = new Vector4[Most]; readonly System.Collections.Generic.Dictionary<int, float> push = new(); bool pushed0;
