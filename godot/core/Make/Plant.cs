@@ -30,7 +30,7 @@ public sealed class Plant
     }
     public static readonly Numbers OakTree = new(5, 1, 5.1f, 0.30f, 0.12f, 0.5f, 7, 1.75f, 0.85f, 1.12f, 0.45f, 0.05f, 103, 48, 1, 0, 0x4d4a44, 0x2c3a22, new uint[] { 0x586b39, 0x4c6133, 0x63743f, 0x465a31 }) { Core = 0 };
     /// <summary>Height on the screen, in points, at which the first and the second rougher mesh take over.</summary>
-    public const float Near = 130, Mid = 24;
+    public const float Near = 80, Mid = 24;
     public static readonly Numbers BirchTree = new(3, 1, 3.7f, 0.085f, 0.03f, 0.42f, 8, 0.72f, 0.75f, 0.52f, 0.75f, 0.16f, 70, 30, 1.5f, 0.2f, 0xb4b1a8, 0x4a5a2c, new uint[] { 0x74854a, 0x687c43, 0x808e50 }) { Speck = 7, Tall = 4.3f, Core = 0, Sides = 5, LimbSides = 0, Gnarl = 0.1f, Big = 1.1f };
 
     const float Tau = 2 * MathF.PI; static float Lerp(float a, float b, float t) => a + (b - a) * t;
@@ -68,12 +68,12 @@ public sealed class Plant
         var dice = new Throw(seed * 6007 + 11); var l = new List<(V p, V d, V g, float gl, int c)>(); var sq = new V(1, flat, 1);
         foreach (var b in all) for (int i = 0; i < 46; i++)
             {
-                float uy = 1 - 2 * (i + 0.5f) / 46, a = i * 2.39996f + b.P.X, h = MathF.Sqrt(1 - uy * uy); var d = new V(MathF.Cos(a) * h, uy, MathF.Sin(a) * h); var p = b.P + d * (b.R * (0.72f + 0.34f * dice.Next())) * sq; bool hid = false; foreach (var e in all) if (e.Id != b.Id && Div(p - e.P, sq).Length < e.R * 0.7f) { hid = true; break; }
+                float uy = 1 - 2 * (i + 0.5f) / 46, a = i * 2.39996f + b.P.X, h = MathF.Sqrt(1 - uy * uy); var d = new V(MathF.Cos(a) * h, uy, MathF.Sin(a) * h); var p = b.P + d * (b.R * (0.62f + 0.5f * dice.Next())) * sq; bool hid = false; foreach (var e in all) if (e.Id != b.Id && Div(p - e.P, sq).Length < e.R * 0.7f) { hid = true; break; }
                 var g = Div(p - mid, new V(r, ry, r)); float gl = g.Length; if (!hid && gl >= 0.42f) l.Add((p, d, g, gl, b.Id));
             }
         for (int i = l.Count - 1; i > 0; i--) { int j = (int)(dice.Next() * (i + 1)); (l[i], l[j]) = (l[j], l[i]); }
         int n = Math.Min(l.Count, cards); float h0 = big * r * 2.1f / MathF.Sqrt(n), wider = next > 0 ? MathF.Sqrt(n / (float)Math.Min(n, next)) : 1;
-        for (int i = 0; i < n; i++) { var (p, d, g, gl, id) = l[i]; if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } Card(p, Unit(d * 0.45f + g * (0.55f / gl) + new V(0, 0.12f, 0)), h0 * (0.74f + 0.5f * dice.Next()), Hex(greens[id % greens.Length]) * ((0.3f + 0.52f * MathF.Min(1, gl * gl) + 0.24f * MathF.Max(0, 0.5f + 0.5f * g.Y) /* dark towards the inside of the crown */) * (0.86f + 0.28f * dice.Next())), leaf + 0.01f * id); }
+        for (int i = 0; i < n; i++) { var (p, d, g, gl, id) = l[i]; if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } Card(p, Unit(d * 0.45f + g * (0.55f / gl) + new V(0, 0.12f, 0)), h0 * (0.74f + 0.5f * dice.Next()), Hex(greens[id % greens.Length]) * ((0.36f + 0.5f * MathF.Min(1, gl * gl) + 0.12f * MathF.Max(0, 0.5f + 0.5f * g.Y) /* dark towards the inside of the crown */) * (0.58f + 0.42f * Math.Clamp((d.Y + 0.75f) / 1.25f, 0, 1)) /* every clump dark below, or the crown is one pale ball */ * (0.86f + 0.28f * dice.Next())), leaf + 0.01f * id); }
         grow = 1; stepAt = 0;
     }
     void Heart(V mid, float r, float ry, V k, int g, int hs)
@@ -113,12 +113,12 @@ public sealed class Plant
     public static Plant Fir(int detail)
     {
         var m = new Plant(); var r = new Throw(911); var g = Needles; if (detail > 1) { m.Tube(V.Zero, new V(0, 9.8f, 0), 0.95f, 0.02f, Hex(0x2b3d2c), 3, 3, 0.6f, 1); for (int i = 0; i < 5; i++) { float t = i / 5f, y = 1.4f + 8 * MathF.Pow(t, 0.9f), wide = 2.6f * MathF.Pow(1 - t * 0.9f, 0.86f); for (int k = 0; k < 4; k++) m.Bough(i * 2.39996f + k * Tau / 4, y, wide, -0.55f + t, 0.25f, MathF.Min(wide * 0.8f, 1.7f), g[(i + k) % 3], 0.78f + 0.4f * t, 1, 0.05f, 0.5f); } return m; }
-        const float H = 10.3f, y0 = 0.9f; bool far = detail == 1; m.Tube(V.Zero, new V(0, H - 0.4f, 0), 0.25f, 0.02f, Hex(0x54483d), far ? 3 : 5, 0, 1, 0.5f); if (far) m.Tube(new V(0, y0, 0), new V(0, H - 0.9f, 0), 0.6f, 0.02f, Hex(0x223024), 3, 3, 0.5f, 0.95f);
+        const float H = 10.3f, y0 = 0.9f; bool far = detail == 1; m.Tube(V.Zero, new V(0, H - 0.4f, 0), 0.25f, 0.02f, Hex(0x54483d), far ? 3 : 5, 0, 1, 0.5f); m.Tube(new V(0, y0, 0), new V(0, H - 0.9f, 0), far ? 0.6f : 0.5f, 0.02f, Hex(0x263527), 3, 3, 0.5f, 0.95f);   // the dark inside, in both: where only the rough one had it, a bare brown stem came out as he walked up
         // many narrow boughs of one triangle each, in whorls that lie in one another's gaps: three triangles a bough made few broad ones, like the teeth of a leaf
-        const int most = 188; for (int i = 0; i < most; i++)
+        const int most = 180; for (int i = 0; i < most; i++)
         {
             float t = MathF.Pow((i + 0.5f) / most, 1.35f), y = y0 + (H - y0 - 0.35f) * t, wide = (2.75f * MathF.Pow(1 - t, 0.8f) + 0.12f) * (t < 0.05f ? 0.8f : 1), tier = 0.5f + 0.5f * MathF.Cos(t * 15 * Tau), l = wide * (0.66f + 0.3f * tier + 0.26f * r.Next()), q = r.Next();   // tiers: long boughs and short ones between them
-            bool stays = i % 4 == 1; float a = i * 2.39996f + 0.5f * r.Next(), lift = 0.12f * (r.Next() - 0.5f), tone = r.Next(), light = r.Next(), up = r.Next(), broad = MathF.Min(l * 0.3f, 0.8f) + 0.05f; if (far && !stays) continue; if (!far) { m.grow = stays ? 1.75f : 0; m.stepAt = Near / 10.4f; }
+            bool stays = i % 4 == 1; float a = i * 2.39996f + 0.5f * r.Next(), lift = 0.12f * (r.Next() - 0.5f), tone = r.Next(), light = r.Next(), up = r.Next(), broad = MathF.Min(l * 0.28f, 0.72f) + 0.05f; if (far && !stays) continue; if (!far) { m.grow = stays ? 1.75f : 0; m.stepAt = Near / 10.4f; }
             m.Bough(a, y + lift, l, -0.5f + 0.95f * t + 0.22f * (q - 0.5f), 0.16f - 0.06f * t, far ? 1.75f * broad : broad, g[(int)(tone * 2.99f)], (0.62f + 0.3f * tier + 0.3f * t) * (0.8f + 0.4f * light), 1, 0.03f, 0.3f + 0.35f * up);
         }
         m.grow = 1; m.stepAt = 0;

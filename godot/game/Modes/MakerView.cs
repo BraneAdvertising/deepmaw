@@ -41,6 +41,8 @@ public partial class MakerView : Node3D
         static Transform3D Turned(Vector3 about, Basis b) => new(b, about - b * about);
         public void End() => parts?.End();
     }
+    /// <summary>Does it now what it does at such an hour? (Doings knows)</summary>
+    bool Does(Body b, When w) { if (b.Thing.Deeds is not { } l) return false; ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++) if (l[i].When == w && (on >> i & 1) != 0) return true; return w == When.Night && Maker.Dark; }
     static Vector3 To(V v) => new(v.X, v.Y, v.Z);
     public void Draw(float blend, float dt)
     {
@@ -48,7 +50,7 @@ public partial class MakerView : Node3D
         foreach (var m in Maker.All)
         {
             var b = m.Body; if (!shown.TryGetValue(m, out var o)) { shown[m] = o = new One { Mesh = new MeshInstance3D(), Born = b.Piece ? 9 : 0, Shocks = m.Shocks }; AddChild(o.Mesh); if (Shapes.Remove(b.Thing, out var mesh)) Wear(m, o, mesh); else { var job = new Job { M = m, O = o }; System.Threading.Tasks.Task.Run(Crew.Of(() => { job.Raw = MakeView.Work(job.M.Body.Thing, 0, job.M.Age, bones: !job.M.Body.Piece && Walker.Wants(job.M.Body.Thing)); done.Enqueue(job); })); } }
-            o.Born += dt; var at = At(b, blend); if (o.Walks == null) o.Mesh.Transform = at; else o.Walks.Show(at, dt, o.Born >= 0.5f && b.Turn.Up.Y > 0.9f && MathF.Abs(b.Speed.Y) < 2); if (o.Born < 0.5f || o.Mesh.Mesh == null) continue;
+            o.Born += dt; var at = At(b, blend); if (o.Walks == null) o.Mesh.Transform = at; else o.Walks.Show(at, dt, o.Born >= 0.5f && b.Turn.Up.Y > 0.9f && MathF.Abs(b.Speed.Y) < 2, true, Does(b, When.Near), Does(b, When.Touched), Does(b, When.Hurt), Does(b, When.Night), Does(b, When.Wet), Does(b, When.Told)); if (o.Born < 0.5f || o.Mesh.Mesh == null) continue;
             if (o.Born > 1 && o.Walks == null && !b.Piece) { var d = Maker.Doings.Of(b); o.Moves ??= new Limbs(o.Mesh, b.Thing, d.Nature.Flaps); if (o.Moves.Any) o.Moves.Show(d.Beat, V.Dot(b.At - b.Was, b.Turn.Ahead)); }
             bool lit = m.Burn > 0 && m.Sense.Fire > 0; if (lit != o.Lit) { o.Lit = lit; Fx.Set(o.Mesh, State.Burning, lit ? Mathf.Max(0.4f, m.Sense.Fire) : 0, To(b.Centre), b.Thing); }
             if (m.Shocks > 0 && !o.Wet) { o.Wet = true; Fx.Set(o.Mesh, State.Charged, 0.6f, null, b.Thing); } if (m.Shocks < o.Shocks) { o.Shocks = m.Shocks; var a = Maker.Moods[0].Hunter.M; Fx.Leap(To(b.Centre), new Vector3(a.X, a.Y + 0.6f * a.R, a.Z), 1); if (m.Shocks <= 0) Fx.Set(o.Mesh, State.Charged, 0); }

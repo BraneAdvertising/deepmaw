@@ -8,7 +8,7 @@ namespace Deepmaw.Core;
 public sealed class Lump
 {
     /// <summary>From this many rooms on a falling mass breaks into lumps.</summary>
-    public const int Least = 24, Most = 12;
+    public const int Least = 14, Most = 12;
     public int[] Rooms = Array.Empty<int>(); /* from the middle of the house's foot */ public Vector3 Mid, Half, Axis; public float Turn;
     /// <summary>At rest: its middle, how wide it lies and how high it stands. CrushedAt: when something heavy trod on it (0: whole).</summary>
     public Vector3 Rest; public float Wide, Top, CrushedAt;
@@ -19,7 +19,7 @@ public sealed class Lump
     /// <summary>Every room goes to the nearest of a few seeds, and some of those on the seams are crushed.</summary>
     public static Lump[] Of(House h, Fall f)
     {
-        int rooms = f.Rooms.Length; if (rooms < Least) return Array.Empty<Lump>(); int n = Math.Clamp(2 + rooms / 28, 2, Most); var foot = Foot(h); var seeds = new Vector3[n]; var lo = new Vector3[n]; var hi = new Vector3[n]; var has = new List<int>[n];
+        int rooms = f.Rooms.Length; if (rooms < Least) return Array.Empty<Lump>(); int n = Math.Clamp(2 + rooms / 12, 2, Most); var foot = Foot(h); var seeds = new Vector3[n]; var lo = new Vector3[n]; var hi = new Vector3[n]; var has = new List<int>[n];
         for (int i = 0; i < n; i++) { seeds[i] = Middle(h, f.Rooms[Math.Min(rooms - 1, (int)((i + h.Hash(f.Id, i, 21)) / n * rooms))], foot); lo[i] = new(1e6f); hi[i] = new(-1e6f); has[i] = new(rooms / n + 8); }
         var half = new Vector3(h.Cx, h.Cy, h.Cz) * 0.5f; foreach (int k in f.Rooms)
         {

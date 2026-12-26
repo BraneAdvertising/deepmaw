@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Deepmaw.Core;
 using Godot;
@@ -13,18 +14,32 @@ public partial class AnimalsView : Node3D
     static Vector3 V(float x, float y, float z) => new(x, y, z);
     static void Tube(CarShapes.Skin s, (Vector3 c, float rx, float ry)[] r, int n, float part, float limb) { Vector3 P(int k, int i) { float a = i * MathF.Tau / n; return r[k].c + V(MathF.Cos(a) * r[k].rx, MathF.Sin(a) * r[k].ry, 0); } for (int k = 0; k + 1 < r.Length; k++) for (int i = 0; i < n; i++) s.Quad(P(k, i), P(k, i + 1), P(k + 1, i + 1), P(k + 1, i), part, limb); for (int i = 0; i < n; i++) { s.Quad(r[0].c, P(0, i + 1), P(0, i), r[0].c, part, limb); s.Quad(r[^1].c, P(r.Length - 1, i), P(r.Length - 1, i + 1), r[^1].c, part, limb); } }
     static void Leg(CarShapes.Skin s, float x, float z, float top, float part, float limb) { foreach (var (a, b, r) in new[] { (V(x, top, z), V(x, top * .5f, z + (limb < 3 ? .01f : -.03f)), .042f), (V(x, top * .5f, z + (limb < 3 ? .01f : -.03f)), V(x, .02f, z), .024f) }) for (int i = 0; i < 5; i++) { Vector3 P(Vector3 c, float q, int k) => c + V(MathF.Cos(k * MathF.Tau / 5), 0, MathF.Sin(k * MathF.Tau / 5)) * q; s.Quad(P(b, r * .7f, i), P(a, r, i), P(a, r, i + 1), P(b, r * .7f, i + 1), part, limb); } s.Box(V(x, .018f, z + .02f), V(.024f, .018f, .04f), part, limb); }
+    /// <summary>Bodies that flow together out of round bones (Making.Blob), one skin for each limb that moves. Tint of a bone: 0 coat, 1 dark, 2 pale.</summary>
+    sealed class Flow
+    {
+        readonly Mesher m = new(); readonly List<Making.Blob.Bone> b = new(); static Making.V M(Vector3 v) => new(v.X, v.Y, v.Z);
+        public Flow Bone(Vector3 a, Vector3 c, float ra, float rb, uint tint = 0, float melt = .6f, float wide = 1) { b.Add(new(M(a), M(c), ra, rb, tint, new(wide, 1, 1), melt)); return this; }
+        public Flow Limb(float number, int fine)
+        {
+            var t = new Making.Mesh(); t.Begin(Making.Pose.Origin, 9, 0, 0, 0); new Making.Blob(b, fine) { Paint = (_, _, _, k) => k == 0 ? 9 : k }.Draw(t, 0); int o = -1; for (int i = 0; i < t.At.Count; i++) { var (a, n) = (t.At[i], t.Normal[i]); int v = m.Vert(new(a.X, a.Y, a.Z), new(n.X, n.Y, n.Z), t.Colour[i] == 9 ? 0 : t.Colour[i], number, 0, 0); if (o < 0) o = v; }
+            for (int i = 0; i < t.Index.Count; i += 3) m.Tri(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]); b.Clear(); return this;
+        }
+        public ArrayMesh Done(Material mat) => m.Done(mat);
+    }
     static ArrayMesh Dog(Material m)
     {
-        var s = new CarShapes.Skin(); Tube(s, new[] { (V(0, .42f, -.34f), .05f, .06f), (V(0, .43f, -.27f), .095f, .105f), (V(0, .42f, -.05f), .095f, .105f), (V(0, .41f, .17f), .11f, .135f), (V(0, .46f, .3f), .075f, .1f), (V(0, .56f, .37f), .06f, .075f) }, 8, 0, 0);
-        Tube(s, new[] { (V(0, .62f, .33f), .055f, .06f), (V(0, .635f, .41f), .075f, .075f), (V(0, .61f, .48f), .055f, .055f), (V(0, .59f, .57f), .036f, .036f) }, 7, 0, 8); s.Box(V(0, .6f, .578f), V(.016f, .013f, .012f), 1, 8); foreach (int k in new[] { -1, 1 }) { s.Box(V(.066f * k, .66f, .38f), V(.012f, .05f, .03f), 1, 8); s.Box(V(.035f * k, .652f, .474f), V(.009f, .009f, .009f), 1, 8); }
-        Leg(s, .07f, .2f, .38f, 0, 1); Leg(s, -.07f, .2f, .38f, 0, 2); Leg(s, .07f, -.25f, .4f, 0, 3); Leg(s, -.07f, -.25f, .4f, 0, 4); Tube(s, new[] { (V(0, .47f, -.32f), .025f, .025f), (V(0, .56f, -.44f), .022f, .022f), (V(0, .66f, -.5f), .012f, .012f) }, 5, 0, 5); return s.Finish(m, Vector2.Zero);
+        var f = new Flow(); f.Bone(V(0, .43f, .15f), V(0, .43f, 0), .118f, .1f, wide: .82f).Bone(V(0, .43f, 0), V(0, .455f, -.26f), .1f, .085f, wide: .85f).Bone(V(0, .42f, .2f), V(0, .57f, .34f), .095f, .062f).Bone(V(0, .38f, .2f), V(0, .37f, .1f), .06f, .06f, 2, .6f); foreach (int k in new[] { -1, 1 }) f.Bone(V(.05f * k, .45f, .16f), V(.066f * k, .34f, .19f), .065f, .042f).Bone(V(.045f * k, .45f, -.25f), V(.07f * k, .34f, -.23f), .078f, .048f); f.Limb(0, 24);
+        f.Bone(V(0, .635f, .38f), V(0, .63f, .42f), .07f, .062f).Bone(V(0, .61f, .45f), V(0, .592f, .56f), .042f, .029f).Bone(V(0, .57f, .45f), V(0, .565f, .53f), .026f, .018f, 0, .4f).Bone(V(0, .602f, .582f), V(0, .6f, .588f), .015f, .013f, 1, .1f, 1.3f); foreach (int k in new[] { -1, 1 }) f.Bone(V(.05f * k, .682f, .375f), V(.079f * k, .645f, .39f), .02f, .022f, 1, .4f, .6f).Bone(V(.079f * k, .645f, .39f), V(.078f * k, .6f, .4f), .024f, .013f, 1, .4f, .55f).Bone(V(.032f * k, .647f, .474f), V(.033f * k, .647f, .476f), .0095f, .0095f, 3, .05f).Bone(V(.026f * k, .664f, .458f), V(.04f * k, .66f, .452f), .012f, .01f, 0, .4f); f.Limb(8, 24);
+        foreach (int k in new[] { 1, -1 }) f.Bone(V(.066f * k, .36f, .19f), V(.068f * k, .2f, .2f), .044f, .026f).Bone(V(.068f * k, .2f, .2f), V(.068f * k, .05f, .19f), .024f, .018f).Bone(V(.068f * k, .022f, .2f), V(.068f * k, .018f, .235f), .024f, .02f, 0, .5f, 1.15f).Limb(k > 0 ? 1 : 2, 13);
+        foreach (int k in new[] { 1, -1 }) f.Bone(V(.068f * k, .38f, -.24f), V(.07f * k, .24f, -.21f), .06f, .036f).Bone(V(.07f * k, .24f, -.21f), V(.07f * k, .14f, -.3f), .032f, .02f).Bone(V(.07f * k, .14f, -.3f), V(.07f * k, .04f, -.275f), .019f, .017f).Bone(V(.07f * k, .022f, -.265f), V(.07f * k, .018f, -.225f), .023f, .02f, 0, .5f, 1.15f).Limb(k > 0 ? 3 : 4, 14);
+        return f.Bone(V(0, .475f, -.3f), V(0, .53f, -.42f), .026f, .022f).Bone(V(0, .53f, -.42f), V(0, .65f, -.5f), .022f, .01f).Limb(5, 11).Done(m);
     }
     /// <summary>A cat that sits, at twice its size.</summary>
     static ArrayMesh Cat(Material m)
     {
-        var s = new CarShapes.Skin(); FurnitureView.Dome(s, V(0, 0, -.1f), .2f, .5f, 0, 10, 4); FurnitureView.Dome(s, V(0, .1f, .06f), .14f, .52f, 0, 9, 4); Tube(s, new[] { (V(0, .66f, -.04f), .06f, .06f), (V(0, .68f, .05f), .115f, .105f), (V(0, .67f, .14f), .1f, .09f), (V(0, .64f, .21f), .045f, .04f) }, 8, 0, 0); s.Box(V(0, .655f, .215f), V(.014f, .01f, .012f), 1, 0);
-        foreach (int k in new[] { -1, 1 }) { FurnitureView.Dome(s, V(.068f * k, .74f, .05f), .038f, .11f, 0, 4, 1); s.Box(V(.05f * k, .7f, .185f), V(.014f, .014f, .01f), 1, 0); s.Box(V(.055f * k, .17f, .19f), V(.032f, .17f, .035f), 0, 0); s.Box(V(.055f * k, .02f, .22f), V(.036f, .02f, .055f), 0, 0); }
-        Tube(s, new[] { (V(.12f, .035f, -.26f), .03f, .03f), (V(.21f, .035f, -.16f), .034f, .034f), (V(.23f, .035f, 0), .034f, .034f), (V(.19f, .035f, .14f), .03f, .03f), (V(.13f, .035f, .22f), .012f, .012f) }, 6, 1, 0); return s.Finish(m, Vector2.Zero);
+        var f = new Flow(); f.Bone(V(0, .15f, -.13f), V(0, .36f, -.02f), .165f, .12f).Bone(V(0, .36f, -.02f), V(0, .57f, .03f), .115f, .07f).Bone(V(0, .3f, .07f), V(0, .44f, .08f), .075f, .06f, 2, .6f).Bone(V(0, .67f, .05f), V(0, .665f, .09f), .1f, .088f, 0, .3f, 1.08f).Bone(V(0, .635f, .15f), V(0, .632f, .175f), .046f, .036f, 2, .6f, 1.15f).Bone(V(0, .652f, .208f), V(0, .65f, .212f), .013f, .01f, 1, .1f);
+        foreach (int k in new[] { -1, 1 }) f.Bone(V(.058f * k, .735f, .05f), V(.074f * k, .82f, .045f), .042f, .006f, 0, .3f, .9f).Bone(V(.043f * k, .685f, .158f), V(.044f * k, .685f, .162f), .018f, .018f, 3, .05f).Bone(V(.055f * k, .3f, .08f), V(.05f * k, .06f, .16f), .05f, .036f).Bone(V(.05f * k, .035f, .17f), V(.05f * k, .03f, .22f), .04f, .032f, 2, .4f).Bone(V(.12f * k, .13f, -.09f), V(.13f * k, .07f, .03f), .1f, .06f).Bone(V(.13f * k, .035f, .03f), V(.13f * k, .03f, .1f), .04f, .032f, 0, .4f);
+        return f.Bone(V(.06f, .05f, -.27f), V(.2f, .04f, -.2f), .038f, .036f).Bone(V(.2f, .04f, -.2f), V(.25f, .035f, -.02f), .036f, .034f).Bone(V(.25f, .035f, -.02f), V(.2f, .035f, .14f), .034f, .032f, 1).Bone(V(.2f, .035f, .14f), V(.1f, .035f, .25f), .032f, .02f, 1).Limb(0, 38).Done(m);
     }
     /// <summary>Cats sit on covered cars and here and there on a bench; from a monster they are gone in one leap and come back when it has been away for half a minute.</summary>
     void Cats(Camera3D cam, float shadow)

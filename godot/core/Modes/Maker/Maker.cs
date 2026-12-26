@@ -6,7 +6,7 @@ namespace Deepmaw.Core.Modes;
 using Body = Making.Body; using Thing = Making.Thing;
 
 /// <summary>What a thing did to a monster.</summary>
-public enum Effect : byte { Crush, Trip, Slide, Hold, Fire, Shock, Lure, Draw, Block, /* by an animal */ Bite, /* it ate something bad */ Sick, /* frightened, blown about, held in arms: by a thing that was told to (Deeds) */ Scare, Push }
+public enum Effect : byte { Crush, Trip, Slide, Hold, Fire, Shock, Lure, Draw, Block, /* by an animal */ Bite, /* it ate something bad */ Sick, /* frightened, blown about, held in arms: by a thing that was told to (Deeds) */ Scare, Push, /* it stops and looks at one that dances */ Watch }
 /// <summary>One of them, for the screen, the sound and the table: when, which hunter, by what thing, how strong (after getting used to it).</summary>
 public readonly record struct Felt(float At, int Who, Effect What, string Word, float Power);
 public enum Refused : byte { None, Word, Size, Charge, Place, Far }
@@ -22,7 +22,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>A thing as the monsters see it.</summary>
     public sealed class Made { /* it came apart: its pieces go on */ public bool Broken => Body.Broke; public float Age; public Body Body; public Sense Sense; public string Word; public float Heat, /* seconds it burns on */ Burn, Shocks, Eaten; public float Told = -99; internal float chewed; internal int cut, calls; internal int gave; internal float bites; /* seconds since a person threw it */ public float Thrown; }
     /// <summary>What goes on in one of them.</summary>
-    public sealed class Mood { public Survival.Hunter Hunter; public float Nerve = 1, Stuck, Slid, Barred, Bash, Struck; public bool Off, Trapped; public float Leaves; internal readonly float[] knows = new float[16]; internal readonly Dictionary<string, float> words = new(StringComparer.Ordinal); internal Made at; internal float sat, shock, burnt, tripped; }
+    public sealed class Mood { public Survival.Hunter Hunter; public float Nerve = 1, Stuck, Slid, Barred, Bash, Struck, Gaze; public bool Off, Trapped; public float Leaves; internal readonly float[] knows = new float[16]; internal readonly Dictionary<string, float> words = new(StringComparer.Ordinal); internal Made at, show; internal float sat, shock, burnt, tripped; }
     public readonly List<Mood> Moods = new(); readonly ICover cover; readonly List<(string Word, float At)> last = new(); readonly Combat.Brawl fight;
 
     public Maker(World w, Setup s)
@@ -171,6 +171,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
         Mood q = null; foreach (var m in Moods) if (m.Hunter == h) q = m; var a = h.M; if (q == null) return false; if (q.Trapped) { a.RootedFor = 0.2f; a.In = default; a.In.MoveX = 0.05f * MathF.Sin(World.Time); return true; }
         if (q.Off) { float c = MathF.Atan2(a.Z, a.X); Forage.Head(a, MathF.Cos(c) * 5000, MathF.Sin(c) * 5000); a.In.Run = true; h.Way.Bend(World, a); return true; }
         if (a.Downed > 0 || fight[a.Id] is { Stun: > 0 } || q.Stuck > 0) { a.In.MoveX = a.In.MoveZ = 0; if (h.State is Hunt.Chase) h.T -= 0.5f * dt; return true; }
+        if (q.Gaze > 0) { q.Gaze -= dt; if (q.show is { Body.Gone: false } s) { V c = s.Body.Centre; Forage.Head(a, c.X, c.Z); a.In.MoveX *= 0.03f; a.In.MoveZ *= 0.03f; a.In.Run = false; if (h.State is Hunt.Chase) h.T -= 0.5f * dt; return true; } q.Gaze = 0; }
         if (Game.Open && World.Tick % 15 == (a.Id & 7)) Smell(q); return false;
     }
     /// <summary>Food lies there: whoever is not about to have the person goes for it.</summary>

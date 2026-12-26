@@ -73,7 +73,7 @@ public partial class SoundView
     /// <summary>Every picture (or step) in which a thing does something it was told to: singing, snoring, dancing (core/Sound/Rhythm.cs). key and no: the thing and which of its deeds; whoever moves it knows when it does it (near, at night, when touched). word: the word of Verbs.txt, if known; name: what it is, for the voice of an animal.</summary>
     public void Performs(int key, int no, Making.Thing t, Making.Deed deed, Vector3 at, float dt, string word = null, string name = null)
     {
-        if (Silent || Bank == null || deed == null) return; if (!doers.TryGetValue((key, no), out var d)) doers[(key, no)] = d = new Doer { R = new Rhythm(t, deed, (uint)(key * 31 + no), word, name) }; d.Seen = now; if (!d.R.Heard) return; notes.Clear(); d.R.Step(dt, notes); if (notes.Count == 0) return;
+        if (Silent || Bank == null || deed == null) return; if (!doers.TryGetValue((key, no), out var d)) doers[(key, no)] = d = new Doer { R = new Rhythm(t, deed, (uint)(key * 31 + no), word ?? deed.Word, name) }; d.Seen = now; if (!d.R.Heard) return; notes.Clear(); d.R.Step(dt, notes); if (notes.Count == 0) return;
         float metres = MathF.Max(t.Size.X, MathF.Max(t.Size.Y, t.Size.Z)), q = metres / Tall, size = Math.Clamp(8 * MathF.Log10(MathF.Max(1e-3f, metres)), -8, 7) + (q < 0.15f ? MathF.Max(-24, 11 * MathF.Log10(q / 0.15f)) : 0);
         foreach (var n in notes) { if (n.Cue == null) { var (name_, speed) = Stuffed.Sound(n.Stuff, Does.Hit, n.Metres); Given(Known(name_, Does.Hit), at, n.Metres, n.Db + size - (Stuffed.Of(n.Stuff) is Matter.Soft or Matter.Paper ? 5 : 0), speed * n.Speed, false); } else Given(Piece(n.Cue), at, metres, n.Db + size, n.Speed, false); }
     }
@@ -81,7 +81,7 @@ public partial class SoundView
     /// <summary>All that a thing does by itself, for one who does not know better when it does it: its deeds that go on always, and one that was made asleep snores. age: seconds since it was made.</summary>
     public void Behaves(int key, Making.Thing t, Vector3 at, float dt, float age = 9, string name = null)
     {
-        bool sleeps = false; if (t.Deeds is { } l) for (int i = 0; i < l.Count; i++) { sleeps |= l[i].Verb == Verb.Sleep; if (l[i].When is When.Always or When.Now_and_then || l[i].When == When.Once && age < 3) Performs(key, i, t, l[i], at, dt, null, name); } if (!sleeps && t.Mood == "sleeping") Performs(key, 99, t, slumber, at, dt, "snore", name);
+        bool sleeps = false; if (t.Deeds is { } l) for (int i = 0; i < l.Count; i++) { sleeps |= l[i].Verb == Verb.Sleep; if (l[i].When is When.Always or When.Now_and_then || l[i].When == When.Once && age < 3) Performs(key, i, t, l[i], at, dt, l[i].Word, name); } if (!sleeps && t.Mood == "sleeping") Performs(key, 99, t, slumber, at, dt, "snore", name);
     }
     Cue Piece(string name) { if (!stuffCues.TryGetValue(name, out var c)) stuffCues[name] = c = Bank.Cue(name, Kin.Body, 2, 1.1f, -1 /* two notes at once */); return c; }
     void Rests() { if (doers.Count == 0) return; idle.Clear(); foreach (var (k, d) in doers) if (d.Seen < now - 3) idle.Add(k); foreach (var k in idle) doers.Remove(k); }
@@ -94,7 +94,7 @@ public partial class SoundView
         {
             var b = m.Body; if (b.Gone || Main_(b.Thing) is not { } s) continue; var at = new Vector3(b.At.X, b.At.Y, b.At.Z); float size = 2 * MathF.Max(b.Half.X, MathF.Max(b.Half.Y, b.Half.Z));
             if (!known.TryGetValue(m, out float speaksAt)) { if (!b.Piece) { OfStuff(s, Does.Made, at, size, 0.7f); Call(b.Thing, m.Word, m.Word, at, 0.8f, 0.6f); } else if (Stuffed.Of(s) != broke) { broke = Stuffed.Of(s); OfStuff(s, Does.Break, at, size * 1.3f, 0.9f); } known[m] = speaksAt = now + 9 + 14 * GD.Randf(); }
-            if (!b.Piece) Behaves(5000 + b.Id, b.Thing, at, dt, b.Age); if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { known[m] = now + 11 + 18 * GD.Randf(); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f); }
+            if (!b.Piece) { if (b.Thing.Deeds is { Count: > 0 } l) { ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++) if ((on >> i & 1) != 0) Performs(5000 + b.Id, i, b.Thing, l[i], at, dt, null, m.Word); } else Behaves(5000 + b.Id, b.Thing, at, dt, b.Age, m.Word); } if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { known[m] = now + 11 + 18 * GD.Randf(); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f); }
         }
         lost_.Clear(); foreach (var m in known.Keys) if (m.Body.Gone) lost_.Add(m); foreach (var m in lost_) known.Remove(m);
     }

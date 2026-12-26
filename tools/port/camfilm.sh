@@ -1,0 +1,22 @@
+#!/bin/bash
+# The camera judged by eye: bash tools/port/camfilm.sh OUT [R ...]   (build first). One start a size (0.5 4 20 100), each with four films as the player sees them: town (walking and eating by HumanPilot), wall (up to a house, then a turn by 180 degrees), duel, dive (down, up, out).
+# Then OUT/R<size>.jpg, a sheet of all pictures, one film after the other. Medium, 960 x 540, half a second between two pictures (wall: a fifth).
+cd "$(dirname "$0")/../.." || exit 1; O=$(realpath -m "${1:?OUT}"); shift; mkdir -p "$O"
+for r in ${*:-0.5 4 20 100}; do
+  case $r in 0.5) h="2 60";; 100) h="0.2 9";; *) h="2 9";; esac
+  s="wait 1; at 0 60; play 1.5; roll a_town 16 30; play 8.5; at 0 60; walk 0; house $h 1.4; roll b_wall 12 12; walk 180; wait 2.6; at 0 420; powers 2; kin Gormaul; foe 0.95 5 1; roll c_duel 16 30; hunt 8.5; at 0 420; sea 2.2; roll d_dive 16 30; key C on; wait 3; key C off; key Space on; wait 3.5; key Space off; wait 2; end"
+  T=${T:-1500} MALLOC_ARENA_MAX=2 bash tools/port/play.sh "$O/R$r" "" --quality=medium --win=960x540 --most=9999 --lazy=1 --mode=free --r=$r --seed=7 --pilot=5 --truce=1 "--script=$s" < /dev/null | grep -vE "PLAY (picture|HOUSE|buttons)" | cut -c1-160
+done
+python3 -I - "$O" <<'P'
+import sys, glob, os
+from PIL import Image, ImageDraw
+for d in sorted(glob.glob(sys.argv[1] + '/R*/')):
+    f = sorted(glob.glob(d + '*.jpg')); 
+    if not f: continue
+    w, h, c = 480, 270, 4; rows = []; names = sorted({os.path.basename(x)[:-7] for x in f})
+    for n in names: g = [x for x in f if os.path.basename(x)[:-7] == n]; rows += [g[i:i + c] for i in range(0, len(g), c)]
+    S = Image.new('RGB', (c * w, len(rows) * h)); D = ImageDraw.Draw(S)
+    for y, r in enumerate(rows):
+        for x, p in enumerate(r): S.paste(Image.open(p).convert('RGB').resize((w, h), Image.LANCZOS), (x * w, y * h)); D.text((x * w + 4, y * h + h - 14), os.path.basename(p)[:-4], fill='yellow')
+    S.save(d.rstrip('/') + '.jpg', quality=80)
+P
