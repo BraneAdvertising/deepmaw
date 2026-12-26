@@ -98,7 +98,7 @@ beep, honk: Sound of=horn
 fart: Blow Now_and_then of=air
 leak, drip, drool: Pour of=water
 melt: Shrink
-cook, bake, make food, make pizza, serve food: Drop Now_and_then of=food
+cook, bake, make food, serve food: Drop Now_and_then of=food
 play: beat=1.8 hop=0.2 go=0.6
 stand still, stay, wait: beat=0.3 bob=0.01
 # voices and noises of all sorts
@@ -161,7 +161,7 @@ wipe, rinse, bathe, wash itself, shave: Clean Itself nod=0.15 beat=1.5
 boil, simmer, stink, smell: Give of=smoke
 bubble: Give of=bubbles
 flood, flow, wet: Pour of=water
-mix, stir, fry, prepare: Drop Now_and_then of=food turn=0.2
+mix, fry, prepare: Drop Now_and_then of=food turn=0.2
 pass, throw away: Throw Other
 arrest, jail, hook, tie, tie down: Hold Foe
 keep, own, collect coins: Carry Itself
@@ -191,3 +191,44 @@ direct, direct traffic, conduct, point: reach=0.8 beat=0.8
 go round, go around, go round and round, go in circles, run around, drive around in circles: Circle Maker
 fall asleep: Sleep
 come back, come back up: Go go=1
+# round 4: verbs of two words, and those whose kin led astray
+go up-and-down, bob up-and-down, rise and fall: beat=0.4 bob=0.6
+go round-and-round, spin round-and-round, fly round-and-round, go in circles, drive in circles: Circle
+go round, go around: Go go=0.8
+melt, dissolve: Shrink
+come alive, come to life, get up, wake up: Wake go=0.4
+hand, hand over, pass, give away, give out, hand round, pass round: Drop Now_and_then
+put, place, set down, put down, put back: Carry
+leave, leave behind, scatter, sprinkle: Drop Ground Now_and_then
+fetch, collect, pick up, gather, bring back, tidy away: Carry Maker
+stop, stay, stand still, wait: beat=0.2 bob=0.01
+round up, herd: Chase Other
+repeat, copy: Sound Maker of=talk
+cross: Go
+knit, sew, weave: beat=2 reach=0.3
+lie down, take a nap, go for a nap, have a nap, nap, go to sleep, fall asleep, snooze: Sleep
+flip, toss: Throw Sky
+catch: Hold Other
+find, look for, search for, sniff out: Go Kind
+tidy up, tidy, sweep up, clean up, mop: Clean Ground
+shut, close: Open
+stretch: beat=0.5 nod=0.2 reach=1
+land, touch down: Go Ground
+light up, light itself, glow: Shine
+turn on, switch on: Shine Told
+hover: bob=0.05 beat=0.5
+comb, brush, brush hair, brush teeth, comb hair, wash itself, groom, preen: Clean Itself beat=1.5 nod=0.1
+change colour, change color, change colours, change shape: Become Itself
+launch, blast off, lift off: Go Sky
+do a backflip, backflip, somersault, do a flip, do a somersault, do backflips, do somersaults, do flips, do cartwheels, cartwheel, do a cartwheel: beat=0.7 hop=0.6 tip=1 turn=0.2
+do a handstand, do a headstand, do tricks: beat=1 tip=1 reach=0.4
+do a dance, do the splits, do yoga, do ballet: dance
+do the dishes, do the washing, do the laundry, do the cleaning, do the housework, do chores: Clean Ground
+let on, let in, let ride, let: Carry Other
+lift up, lift, hoist up, hold up: Carry Other
+stir, whisk: beat=1 sway=0.15 reach=0.5
+do homework, do paperwork, write, do sums, take notes: Paint Nobody of=letter
+go, travel, journey: Go
+let out, let go, release, set free: Drop
+breathe: Blow Foe
+sit, sit down, crouch, perch: beat=0.2 bob=0.01

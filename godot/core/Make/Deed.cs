@@ -39,7 +39,14 @@ public readonly record struct Moves(float Beat = 1, float Bob = 0, float Sway = 
 }
 
 /// <summary>One thing it does. "A dog that breakdances slowly when I come near": Move, Moves of breakdance, slower, About Maker, When Near.</summary>
-public sealed record Deed(Verb Verb, About About = About.Nobody, string Object = null, When When = When.Always, Moves Moves = default, float Much = 1);
+public sealed record Deed(Verb Verb, About About = About.Nobody, string Object = null, When When = When.Always, Moves Moves = default, float Much = 1)
+{
+    /// <summary>The word of Verbs.txt it came from ("breakdance"): which way of moving, which voice.</summary>
+    public string Word { get; init; } /// <summary>The object with its adjectives, as it was said ("tiny golden egg"): Words.Understand(Of).Make(seed) is what comes out. Null: Object alone.</summary>
+    public string Of { get; init; } /// <summary>When Object is what comes out and it is done to something else: "waters the flowers" (Object water, Whom flower), "turns frogs into cakes" (Object cake, Whom frog). A recipe; the nearest of that kind.</summary>
+    public string Whom { get; init; } /// <summary>Where, by a thing that is there: "jumps on roofs", "hides behind doors", "knocks it off the table". Prep is the little word, At a recipe, the nearest of that kind.</summary>
+    public string At { get; init; } public string Prep { get; init; }
+}
 
 /// <summary>Reads Verbs.txt: words and what they mean as deeds. A new word is a line; a new way to move is a line of numbers; only a new KIND of deed is code.</summary>
 public static class Verbs
@@ -59,7 +66,7 @@ public static class Verbs
                     int e = w.IndexOf('='); if (e < 0) { if (words.TryGetValue(w, out d)) { verb = d.Verb; about = d.About; when = d.When; of = d.Object; v = new float[Moves.Count]; for (int i = 0; i < v.Length; i++) v[i] = d.Moves[i]; } else if (Enum.TryParse(w, true, out Verb a)) verb = a; else if (Enum.TryParse(w, true, out About b)) about = b; else if (Enum.TryParse(w, true, out When t)) when = t; else Faults.Add($"{n}: {w}"); continue; }
                     string key = w[..e], val = w[(e + 1)..]; if (key == "of") { of = val.Replace('_', ' '); continue; } int k = Array.IndexOf(Moves.Names, key); if (k < 0 || !float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out float x)) { Faults.Add($"{n}: {w}"); continue; } if (v == null) { v = new float[Moves.Count]; v[0] = 1; v[13] = 1; } v[k] = x;
                 }
-                if (verb == Verb.None) { if (v == null) { Faults.Add($"{n}: no deed"); continue; } verb = Verb.Move; } d = new Deed(verb, about, of, when, v == null ? default : Moves.Of(v)); foreach (string name in line[..c].Split(',')) words[name.Trim()] = d;
+                if (verb == Verb.None) { if (v == null) { Faults.Add($"{n}: no deed"); continue; } verb = Verb.Move; } d = new Deed(verb, about, of, when, v == null ? default : Moves.Of(v)); foreach (string name in line[..c].Split(',')) words[name.Trim()] = d with { Word = name.Trim() };
             }
             full = true;
         }
