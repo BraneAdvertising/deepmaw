@@ -69,7 +69,7 @@ public partial class Tour : Node
     async Task Settings()
     {
         await Reach("Settings"); await Press("ok"); await Pictures(4); Ok(Focus().StartsWith("tab_"), "settings: the light is on the tabs", Focus());
-        foreach (var (p, i) in new[] { ("picture", 0), ("sound", 1), ("controls", 2), ("game", 3) }) { if (i > 0) { await Press("next"); if (!pad) await Press("ok"); } await Shot("settings_" + p); string seen = ""; ulong last = 0; for (int k = 0; k < 30; k++) { await Press("down"); ulong id = GetViewport().GuiGetFocusOwner()?.GetInstanceId() ?? 0; if (id == last) break; last = id; seen = Focus(); } Ok(seen.Length > 0 && !seen.StartsWith("tab_"), $"settings {p}: down goes into the page", seen); await Shot("settings_" + p + "_end"); for (int k = 0; k < 40 && !Focus().StartsWith("tab_"); k++) await Press("up"); Ok(Focus().ToLower() == "tab_" + p, $"settings {p}: up comes back to its own tab", Focus()); }
+        foreach (var (p, i) in new[] { ("picture", 0), ("sound", 1), ("controls", 2), ("game", 3), ("voice", 4) }) { if (i > 0) { await Press("next"); if (!pad) await Press("ok"); } await Shot("settings_" + p); string seen = ""; ulong last = 0; for (int k = 0; k < 30; k++) { await Press("down"); ulong id = GetViewport().GuiGetFocusOwner()?.GetInstanceId() ?? 0; if (id == last) break; last = id; seen = Focus(); } Ok(seen.Length > 0 && !seen.StartsWith("tab_"), $"settings {p}: down goes into the page", seen); await Shot("settings_" + p + "_end"); for (int k = 0; k < 40 && !Focus().StartsWith("tab_"); k++) await Press("up"); Ok(Focus().ToLower() == "tab_" + p, $"settings {p}: up comes back to its own tab", Focus()); }
         await Press("back"); await Title("settings"); await Top();
     }
     async Task Pause(string name, bool settings)

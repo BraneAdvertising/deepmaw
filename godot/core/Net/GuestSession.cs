@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace Deepmaw.Net;
 
@@ -100,10 +101,15 @@ public sealed class GuestSession
             else if (m == Msg.Again) { if (State == GuestState.Playing) { State = GuestState.Again; return; } }
             else if (m == Msg.Welcome && State == GuestState.Connecting) Welcome(ref r);
             else if (State != GuestState.Playing) continue;
-            else try { if (m == Msg.Event) TakeEvents(ref r); else if (m == Msg.Snap) TakeSnap(ref r); } catch (Exception x) { Faults++; LastFault = x.ToString(); }   // one bad word of the host does not end the game
+            else try { if (m == Msg.Voice) { int from = (int)r.U(3), how = (int)r.U(3); float level = r.U(6) / 63f; bool shut = r.Bool(); int seq = (int)r.U(16), n = (int)r.U(8); if (how <= (int)Hearing.Belly && from < NetConst.MaxPlayers && n is > 0 and <= Talk.Largest && r.BitsLeft >= n * 8 && Heard.Count < 256) { var d = new byte[n]; for (int i = 0; i < n; i++) d[i] = (byte)r.U(8); Heard.Enqueue(new(from, new((Hearing)how, level, shut), (ushort)seq, d)); } } else if (m == Msg.Say) { int from = (int)r.U(3); bool team = r.Bool(); if (from < NetConst.MaxPlayers && HostSession.TakeText(ref r) is { Length: > 0 } text && Read.Count < 64) Read.Enqueue(new(from, team, text)); } else if (m == Msg.Event) TakeEvents(ref r); else if (m == Msg.Snap) TakeSnap(ref r); } catch (Exception x) { Faults++; LastFault = x.ToString(); }   // one bad word of the host does not end the game
         }
     }
 
+    /// <summary>what this player hears, and reads (VoiceNet.cs)</summary>
+    public readonly Queue<Spoken> Heard = new(); public readonly Queue<Line> Read = new(); private ushort _spoke; private readonly byte[] _say = new byte[1024];
+    /// <summary>a piece of the own voice, every 20 ms while it speaks</summary>
+    public void Speak(byte[] d) { if (State != GuestState.Playing || d.Length is 0 or > Talk.Largest) return; var w = new BitWriter(_say); w.U((uint)Msg.Voice, 8); w.U(++_spoke, 16); w.U((uint)d.Length, 8); foreach (byte b in d) w.U(b, 8); _net.Voice(0, _say.AsSpan(0, w.Bytes)); }
+    public bool Say(bool team, string text) { text = Talk.Clean(text); if (State != GuestState.Playing || text.Length == 0) return false; var w = new BitWriter(_say); w.U((uint)Msg.Say, 8); w.Bool(team); HostSession.PutText(ref w, text); Send(_say.AsSpan(0, w.Bytes), true); return true; }
     public int Faults { get; private set; } public string LastFault = "";
     private void Welcome(ref BitReader r)
     {
@@ -143,7 +149,7 @@ public sealed class GuestSession
     /// <summary>What is left of a correction runs off like a damped spring: it sets off gently, is quickest after 0.07 s and has 5 % left after 0.34 s. Thrown by somebody else, a body is told so a round trip later, up to four radii from where it is shown; a glide that began at its full speed was seen as a leap.</summary>
     private static void Glide(ref float e, ref float v, float dt) { const float w = 14; float a = (v + w * e) * dt, k = MathF.Exp(-w * dt); v = (v - w * a) * k; e = (e + a) * k; }
     private ActorState _shown; private bool _any;
-    private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor < 0 || _newest < 0) return; ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; float dx = NetConst.At(_shown.X) - NetConst.At(t.X), dy = NetConst.At(_shown.Y) - NetConst.At(t.Y), dz = NetConst.At(_shown.Z) - NetConst.At(t.Z); if (_any && ((_shown.Flags ^ t.Flags) & (int)ActorFlags.Alive) == 0 && MathF.Sqrt(dx * dx + dy * dy + dz * dz) < 8 * NetConst.Big(t.Size) + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = _gx = _gy = _gz = 0; }   // a glide here too
+    private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor < 0 || _newest < 0) return; ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; float dx = NetConst.At(_shown.X) - NetConst.At(t.X), dy = NetConst.At(_shown.Y) - NetConst.At(t.Y), dz = NetConst.At(_shown.Z) - NetConst.At(t.Z); dx += _ex; dy += _ey; dz += _ez; if (_any && ((_shown.Flags ^ t.Flags) & (int)ActorFlags.Alive) == 0 && MathF.Sqrt(dx * dx + dy * dy + dz * dz) < 8 * NetConst.Big(t.Size) + 2) { _ex = dx; _ey = dy; _ez = dz; } else _ex = _ey = _ez = _gx = _gy = _gz = 0; _shown = t; /* after ten seconds of standing still hundreds of snapshots come in one picture, each starts anew here: counted from the first each time the sum threw the body a hundred metres away, below the ground */ }   // a glide here too
 
     /// <summary>my own body now, with what is left of a correction laid over it (metres of the tier)</summary>
     /// <summary>how far the next step has come, 0 to 1</summary>

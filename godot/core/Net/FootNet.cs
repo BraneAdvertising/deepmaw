@@ -24,7 +24,7 @@ public sealed partial class WorldSim
 
     private void FootBegins(PartySetup party)
     {
-        Setup s = party.Rules(); Foot = new Survival(World, s, World.Town!) { Follows = !_host, Waits = true }; Foot.Settle(World.Town!, s.Seed); Array.Fill(_mood, -1); _used = new bool[Foot.Spots.Count]; foreach (Survival.Hunter h in Foot.Hunters) Take(h.M.Id);
+        Setup s = party.Rules(); Foot = new Survival(World, s, World.Town!) { Follows = !_host, Waits = true }; Foot.Settle(World.Town!, s.Seed); Array.Fill(_mood, -1); _used = new bool[Foot.Spots.Count]; if (Hunted) { Foot.Hunted = true; while (Foot.People.Count < Roster.Length) Foot.Join(); foreach (Person p in Foot.People) p.Gone = true; if (_host) Foot.Prey = new Prey(Foot, Foot.Hunters[0]); } foreach (Survival.Hunter h in Foot.Hunters) Take(h.M.Id);
     }
     private bool[] _used = Array.Empty<bool>();
 
@@ -43,7 +43,7 @@ public sealed partial class WorldSim
         {
             int s = _walk[p.No]; if (s < 0 || s >= inputs.Length) continue; PlayerInput q = inputs[s]; Voted(s, (q.Buttons & Yes) != 0); if (Frozen) { q.MoveX = q.MoveZ = 0; q.Buttons = 0; } Wish(p, q, _keys[p.No]); Crafts(p, q, _keys[p.No]);
             bool Press(int key, int k) { bool now = (q.Buttons & key) != 0 && (_keys[p.No] & key) == 0 && _tick - _pressed[p.No, k] > 18; if (now) _pressed[p.No, k] = _tick; return now; }   // a lost packet must not make two flares of one key
-            if (Craft != null && Press(Guard, 0)) Craft.HandsOver(p); p.WantUse = Press(Sweep, 0); p.WantFlare = Press(Atomic, 1); p.Holds = (q.Buttons & Sweep) != 0; _keys[p.No] = q.Buttons;
+            p.WantUse = Press(Sweep, 0); p.WantFlare = Press(Atomic, 1); if (p.WantFlare && Craft != null && Craft.HandsOver(p)) p.WantFlare = false; /* at the helm with somebody along it gives the helm away */ p.Holds = (q.Buttons & Sweep) != 0; _keys[p.No] = q.Buttons;
         }
     }
     /// <summary>What a key means on foot: run, crouch (the key that dives), jump or bite to throw oneself aside. The rest is not guessed.</summary>
@@ -86,8 +86,8 @@ public sealed partial class WorldSim
     /// <summary>host: who got away first, then who lived, then who lasted longest. Kills: whom it helped up; Devoured: seconds it lasted</summary>
     private void FootRank()
     {
-        Standings.Clear(); Survival g = Foot!; foreach (Person p in g.People) if (Craft == null || _walk[p.No] != -1) Standings.Add(new Standing { Actor = OnFoot + p.No, Alive = p.Alive && !p.Gone, Player = true, R = Person.BodyR, PeakR = p.Aboard ? 1 : 0, Kills = p.Helped, Falls = p.Falls, Devoured = p.Alive ? g.Elapsed : MathF.Max(0, (_outAt[p.No] - _startTick) / (float)NetConst.Rate) });
-        if (Craft != null) foreach (Survival.Hunter h in g.Hunters) if (_seat[h.M.Id] is >= 0 or <= -2) { Maker.Mood? q = Craft.Moods.Find(q => q.Hunter == h); Standings.Add(new Standing { Actor = h.M.Id, Alive = q is { Off: false, Trapped: false }, Player = true, Species = h.M.Species, R = h.M.R, PeakR = g.Ending == Ending.Lost ? 2 : 0, Kills = h.Ate, Devoured = g.Ending == Ending.Lost ? 9999 : 0 }); } /* the monsters have won if nobody on foot is left */
+        Standings.Clear(); Survival g = Foot!; foreach (Person p in g.People) if (!Roles || _walk[p.No] != -1) Standings.Add(new Standing { Actor = OnFoot + p.No, Alive = p.Alive && !p.Gone, Player = true, R = Person.BodyR, PeakR = p.Aboard ? 1 : 0, Kills = p.Helped, Falls = p.Falls, Devoured = p.Alive ? g.Elapsed : MathF.Max(0, (_outAt[p.No] - _startTick) / (float)NetConst.Rate) });
+        if (Roles) foreach (Survival.Hunter h in g.Hunters) if (_seat[h.M.Id] is >= 0 or <= -2) { Maker.Mood? q = Craft?.Moods.Find(q => q.Hunter == h); Standings.Add(new Standing { Actor = h.M.Id, Alive = Craft == null || q is { Off: false, Trapped: false }, Player = true, Species = h.M.Species, R = h.M.R, PeakR = g.Ending == Ending.Lost ? 2 : 0, Kills = h.Ate, Devoured = g.Ending == Ending.Lost ? 9999 : 0 }); } /* the monsters have won if nobody on foot is left */
         Standings.Sort((a, b) => { int c; if ((c = b.PeakR.CompareTo(a.PeakR)) != 0 || (c = b.Alive.CompareTo(a.Alive)) != 0 || (c = b.Devoured.CompareTo(a.Devoured)) != 0) return c; return a.Actor.CompareTo(b.Actor); }); for (int i = 0; i < Standings.Count; i++) { Standing s = Standings[i]; s.Place = i + 1; Standings[i] = s; }
         if (_host) Tell(Said.Sum, (int)(MathF.Min(g.Nearest, 9999) * 64), g.Chases | g.Shaken << 12, g.Searches | g.Lids << 12);
     }
@@ -104,6 +104,7 @@ public sealed partial class WorldSim
     {
         Survival g = Foot!; for (int i = 0; i < 4; i++)
         {
+            if (Roles && i < Roster.Length && Roster[i].Actor is >= 0 and < OnFoot && i < g.People.Count) { g.People[i].Gone = true; continue; } /* plays the monster now: the person it was before must not stand about */
             ActorState a; float x, y, z; bool own = OnFoot + i == s.Actor, there = own; if (own) a = s.Own(out x, out y, out z); else there = s.Seen(OnFoot + i, out a, out x, out y, out z); if (!there || a.Species != Walker) continue; while (g.People.Count <= i) g.People.Add(new Person { No = g.People.Count }); Person p = g.People[i]; float ox = p.X, oz = p.Z; int help = p.No; PutPerson(p, a); p.X = x; p.Y = y; p.Z = z; _walk[i] = a.Seat;
             if (own && s.Seen(OnFoot + i, out ActorState t, out _, out _, out _)) { p.Down = (t.Act & 1) != 0; p.Aboard = (t.Act & 2) != 0; p.Alive = (t.Flags & (int)ActorFlags.Alive) != 0; p.Bleed = t.FallEnd / (float)NetConst.Rate; p.Help = t.StunEnd * 0.001f; p.Flares = t.Speedy; if (Craft != null) { a.Stride = t.Stride; a.Heavy = t.Heavy; Craft.Charges(p, t.KnockZ / 100f); } }   // what happens to me is shown when it is shown on the others
             float way = MathF.Abs(p.X - ox) + MathF.Abs(p.Z - oz); if (way < 5) p.Moved += way; if (own) { p.WantCrouch = (s.Input.Buttons & Down) != 0; p.WantSprint = (s.Input.Buttons & Run) != 0; }

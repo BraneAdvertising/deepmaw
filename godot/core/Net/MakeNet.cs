@@ -16,7 +16,7 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte PMake = 21; private enum It { Text, Made, Broke, Gone, Felt, No, On, Tie, Loose } public const int MakerCard = 4; /* on a card: a maker; 8 and the species: that monster */
+    private const byte PMake = 21; private enum It { Text, Made, Broke, Gone, Felt, No, On, Tie, Loose, Did } public const int MakerCard = 4; /* on a card: a maker; 8 and the species: that monster */
     /// <summary>the rules of the maker's mode, null in every other mode</summary>
     public Maker? Craft { get; private set; }
     /// <summary>the game: things are worked out on another thread, a phrase takes up to a tenth of a second; tests wait for it</summary>
@@ -33,8 +33,8 @@ public sealed partial class WorldSim
     /// <summary>letters, digits, blanks and a few signs, no more than a line</summary>
     public static string CleanPhrase(string? s) { var b = new StringBuilder(); foreach (char c in s ?? "") if (b.Length < Maker.Longest && (char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' or ',' or '.' or '!' or '?' or '&' or '%')) b.Append(c); return b.ToString().Trim(); }
     public bool Wants(out (string text, float x, float y, float z, float yaw) wish) => Wishes.TryDequeue(out wish);
-    public int ActorAt(int seat) => Craft == null || (uint)seat >= (uint)Roster.Length || !Roster[seat].In ? -1 : Roster[seat].Actor;
-    private Survival.Hunter? Playing(int seat) { if (Craft != null) foreach (Survival.Hunter h in Foot!.Hunters) if (_seat[h.M.Id] == seat) return h; return null; }
+    public int ActorAt(int seat) => !Roles || (uint)seat >= (uint)Roster.Length || !Roster[seat].In ? -1 : Roster[seat].Actor;
+    private Survival.Hunter? Playing(int seat) { if (Roles) foreach (Survival.Hunter h in Foot!.Hunters) if (_seat[h.M.Id] == seat) return h; return null; }
 
     /// <summary>what a maker wants, as the keys that travel</summary>
     public static PlayerInput PackMaker(Person p) { PlayerInput q = Pack(p); q.Buttons &= unchecked((ushort)~Jump); if (p.WantJump) q.Buttons |= Jump; if (p.WantThrow || p.WantDive) q.Buttons |= Bite; q.AimYaw = (ushort)Turn16(p.AimYaw); q.AimPitch = (sbyte)Math.Clamp(p.AimPitch / (MathF.PI / 2) * 127, -127, 127); return q; }
@@ -56,11 +56,11 @@ public sealed partial class WorldSim
         now.M.Species = (Species)(kind & 3); Mounts(now, seat);
     }
     private sealed class Order { public int Seat; public string Text = ""; public V At; public float Yaw; public Plan? Ready; public Task? Work; public uint Seed; }
-    private readonly List<Order> _orders = new(); private readonly int[] _askedAt = { -99, -99, -99, -99 };
+    private readonly List<Order> _orders = new(); private readonly int[] _askedAt = { -99, -99, -99, -99 }, _noAt = { -99, -99, -99, -99 };
     /// <summary>host: a guest has typed something</summary>
     public void Wish(int seat, string text, float x, float y, float z, float yaw)
     {
-        if (Craft == null || Stage != PartyPhase.Play || (uint)seat >= 4 || _walk[seat] != seat || !(MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) + MathF.Abs(yaw) < 1e6f)) return; if (_tick - _askedAt[seat] < 12 || _orders.Exists(q => q.Seat == seat)) { No(seat, Refused.None); return; } _askedAt[seat] = _tick; text = CleanPhrase(text); if (text.Length == 0) return;
+        if (Craft == null || Stage != PartyPhase.Play || (uint)seat >= 4 || _walk[seat] != seat || !(MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) + MathF.Abs(yaw) < 1e6f)) return; if (_tick - _askedAt[seat] < 12 || _orders.Exists(q => q.Seat == seat)) { /* said once in that time: every answer stays in the list that all guests get */ if (_tick - _noAt[seat] >= 12) { _noAt[seat] = _tick; No(seat, Refused.None); } return; } _askedAt[seat] = _tick; text = CleanPhrase(text); if (text.Length == 0) return;
         var o = new Order { Seat = seat, Text = text, At = new V(x, y, z), Yaw = yaw, Seed = Craft.SeedOf(Foot!.People[seat]) }; float beast = Craft.Moods.Count > 0 ? Craft.Moods[0].Hunter.M.R : 2.2f; void Do() => o.Ready = Plan.Of(o.Text, o.Seed, beast); if (Beside) o.Work = Task.Run(Do); else Do(); _orders.Add(o);
     }
     private void No(int seat, Refused why) => _new.Add(new WorldEvent { Kind = PMake, A = (int)It.No, B = _tick, C = seat, D = (int)why });
@@ -69,15 +69,18 @@ public sealed partial class WorldSim
         for (int i = 0; i < _orders.Count; i++) { Order o = _orders[i]; if (o.Work is { IsCompleted: false }) continue; _orders.RemoveAt(i--); Person p = Foot!.People[o.Seat]; if (o.Work is { IsFaulted: true } || o.Ready?.Thing == null) { No(o.Seat, Refused.Word); continue; } if (!p.Here || p.Down || p.Under > 0) continue; Refused r = Craft!.Make(p, o.Text, o.At.X, o.At.Y, o.At.Z, o.Yaw, out _, o.Ready); if (r != Refused.None) No(o.Seat, r); }
     }
     private readonly HashSet<int> _things = new(); private int _felt; private readonly List<int> _went = new();
+    /// <summary>seats of those who play a monster: who is in, whose place is kept</summary>
+    private void RolesAfter() { for (int s = 0; s < Roster.Length; s++) { SeatState q = Roster[s]; if (q.Actor < 0 || q.Actor >= OnFoot || q is { In: false, Waiting: false }) continue; bool here = _seat[q.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != q.In || may != q.Waiting) { q.In = here; q.Waiting = may; q.Yes &= here; Seat(s, q); if (!here && !may) _seat[q.Actor] = -1; } } }
     private void MakeAfter()
     {
-        Survival g = Foot!; Maker k = Craft!; for (int s = 0; s < Roster.Length; s++) { SeatState q = Roster[s]; if (q.Actor < 0 || q.Actor >= OnFoot || q is { In: false, Waiting: false }) continue; bool here = _seat[q.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != q.In || may != q.Waiting) { q.In = here; q.Waiting = may; q.Yes &= here; Seat(s, q); if (!here && !may) _seat[q.Actor] = -1; } }
+        Survival g = Foot!; Maker k = Craft!;
         foreach (Maker.Made m in k.Came)
         {
             Body b = m.Body; bool own = m.Nth == 0 || m.Twin; if (own) { string text = CleanPhrase(m.Text ?? m.Word); byte[] t = [.. BitConverter.GetBytes(m.Beast), .. Encoding.UTF8.GetBytes(text)]; for (int at = 0; at < t.Length; at += 24) { Span<byte> c = stackalloc byte[24]; c.Clear(); int n = Math.Min(24, t.Length - at); t.AsSpan(at, n).CopyTo(c); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Text, B = _tick, C = b.Id, D = at << 8 | n, E = BitConverter.ToInt32(c), F = BitConverter.ToInt32(c[4..]), G = BitConverter.ToInt32(c[8..]), H = BitConverter.ToInt32(c[12..]), I = BitConverter.ToInt32(c[16..]), J = BitConverter.ToInt32(c[20..]) }); } }
             V foot = b.Stand.At; _things.Add(b.Id); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Made, B = _tick, C = b.Id, D = m.By + 1 | m.Nth << 3 | (own ? 0 : m.Nth) << 7 | (m.Raw ? 2 : m.Planned ? 0 : 1) << 11, E = unchecked((int)(m.Planned ? m.Seed : b.Thing.Seed)), F = Q(foot.X), G = Q(foot.Y), H = Q(foot.Z), I = Turn16(MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z)), J = (int)(m.Age * 1000) });
         }
         k.Came.Clear(); foreach (var (id, first, own, force) in k.Things.Broken!) { _things.Remove(id); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Broke, B = _tick, C = id, D = first, E = Bits(own.X), F = Bits(own.Y), G = Bits(own.Z), H = Bits(force) }); foreach (Body b in k.Things.All) if (b.Piece && b.Id >= first) _things.Add(b.Id); } k.Things.Broken.Clear();
+        foreach (Done o in k.Dones) if (!o.By.Piece && o.By.Thing.Deeds?.IndexOf(o.Deed) is >= 0 and int nth) _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Did, B = _tick, C = o.By.Id, D = nth, E = (o.To?.Id ?? -1) + 1, F = Q(o.At.X), G = Q(o.At.Y), H = Q(o.At.Z), I = Turn16(MathF.Atan2(o.Way.X, o.Way.Z)), J = (int)(Math.Clamp(o.Way.Y, -1, 1) * 1000) }); k.Dones.Clear();
         Bound(k); _went.Clear(); foreach (int id in _things) if (k.Things.Find(id) is not { Gone: false }) _went.Add(id); _went.Sort(); foreach (int id in _went) { _things.Remove(id); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Gone, B = _tick, C = id }); }
         for (; _felt < k.Deeds.Count; _felt++) { Felt f = k.Deeds[_felt]; int id = -1; foreach (Maker.Made m in k.All) if (m.Word == f.Word) id = m.Body.Id; _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Felt, B = _tick, C = f.Who, D = (int)f.What, E = (int)(f.Power * 1000), F = f.Word == "caught" ? -2 : id }); }
     }
@@ -126,7 +129,9 @@ public sealed partial class WorldSim
     private static Pose Turned(float x, float y, float z, float w) { float l = 1 / MathF.Sqrt(x * x + y * y + z * z + w * w + 1e-12f); x *= l; y *= l; z *= l; w *= l; return new Pose(new V(1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)), new V(2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)), new V(2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)), V.Zero); }
 
     // ---- guest
-    private readonly Dictionary<int, Laid[]> _laid = new(); private readonly List<WorldEvent> _waits = new(); private readonly Dictionary<int, byte[]> _texts = new(); private sealed class Coming { public string Text = ""; public Plan? Plan; public bool Late; public string? Word; public float Age; public Making.Thing? Thing; public Task? Work; public int Left; } private readonly Dictionary<int, Coming> _coming = new();
+    private readonly Dictionary<int, Laid[]> _laid = new(); private readonly List<WorldEvent> _waits = new(); /// <summary>guest: how many changes wait for their moment</summary>
+    public int Queued => _waits.Count;
+    private readonly Dictionary<int, byte[]> _texts = new(); private sealed class Coming { public string Text = ""; public Plan? Plan; public bool Late; public string? Word; public float Age; public Making.Thing? Thing; public Task? Work; public int Left; } private readonly Dictionary<int, Coming> _coming = new();
     private readonly (int tick, float nerve, bool off, bool held, bool stuck)[] _moods = new (int, float, bool, bool, bool)[4];
     private void TakeThings(ref BitReader r, int tick)
     {
@@ -149,6 +154,7 @@ public sealed partial class WorldSim
                 case It.Broke: k.Falls_(e.C, e.D, new V(Bits(e.E), Bits(e.F), Bits(e.G)), Bits(e.H)); break; case It.Gone: if (k.Things.Find(e.C) is { } b) b.Gone = true; _laid.Remove(e.C); break;
                 case It.Felt: if (view - e.B < 2 * NetConst.Rate && k.Deeds.Count < 4096 && (uint)e.C < (uint)World.Monsters.Count) { string word = e.F == -2 ? "caught" : ""; foreach (Maker.Made m in k.All) if (m.Body.Id == e.F) word = m.Word; k.Deeds.Add(new Felt(World.Time, e.C, (Effect)Math.Clamp(e.D, 0, (int)Effect.Watch), word, e.E / 1000f)); } break;
                 case It.On: k.Sits(e.C, e.D - 1, new V(Bits(e.E), Bits(e.F), Bits(e.G)), Bits(e.H), e.I - 1); if (e.D == 0 && k.Things.Find(e.C) is { } free) Here(free, e.B); break; case It.Tie: if (k.Things.Find(e.C) is { } ta && k.Things.Find(e.D) is { } tb && (uint)e.E < (uint)_ropes.Length) { k.Bind(ta, tb, Plan.Line(_ropes[e.E], unchecked((uint)e.F))); k.Ties[^1].Long = Bits(e.G); } break; case It.Loose: foreach (Maker.Tie t in k.Ties) if (t.A.Id == e.C && t.B.Id == e.D) t.Gone = true; k.Ties.RemoveAll(static t => t.Gone); break;
+                case It.Did: if (view - e.B < NetConst.Rate) { float yaw = e.I * (Num.Tau / 65536), up = e.J / 1000f, flat = MathF.Sqrt(MathF.Max(0, 1 - up * up)); k.Did(e.C, e.D, e.E - 1, new V(NetConst.At(e.F), NetConst.At(e.G), NetConst.At(e.H)), new V(MathF.Sin(yaw) * flat, up, MathF.Cos(yaw) * flat)); } break;
                 case It.No: if (OnFoot + e.C == Own) Denied = ((Refused)Math.Clamp(e.D, 0, (int)Refused.Far), World.Time); break;
             }
         }

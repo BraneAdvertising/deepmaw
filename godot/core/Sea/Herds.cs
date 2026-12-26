@@ -5,11 +5,14 @@ using System.Numerics;
 namespace Deepmaw.Core;
 
 /// <summary>A mountain that burns: its mouth, and how wide its island is.</summary>
-public readonly record struct Fire(float X, float Y, float Z, float Size, int Food)
+public readonly record struct Fire(float X, float Y, float Z, float Size, int Food, bool Cone = false)
 {
     /// <summary>A giant so near stirs it up; one it is only a crumb for does not.</summary>
     public bool Wakes(float x, float z, float r) { if (Size < 0.25f * r) return false; float dx = x - X, dz = z - Z, d = 11 * r + Size; return dx * dx + dz * dz < d * d; }
 }
+
+/// <summary>A cyclone that drifts over the second sea (web: t2_cyclone, late_play.js): cloud, to be swallowed by whoever is large enough. Its picture is Wide sizes across to each side.</summary>
+public readonly record struct Cyclone(float X, float Z, float Way, float Phase, float Beat, float Size, int Food) { public const float Wide = 5; public const FoodKind Kind = (FoodKind)23; public (float X, float Z) At(float time) => (X + Way * MathF.Cos(Phase + Beat * time), Z + Way * MathF.Sin(Phase + Beat * time)); }
 
 /// <summary>Herds of giant whales in the two seas beyond the first island (web: t1_whale and t2_whale, js/tiers/seas.js), 0.3 to 17 km long: something that moves, takes fright and can be eaten between R 100 and 16,000.
 /// As with ships and the animals of SeaLife a place follows from the clock and from where the monsters are, so host and guests see the same without a word over the net. What has been eaten is known from World.Food.
@@ -20,7 +23,7 @@ public sealed class Herds
     /// <summary>Length of the body in sizes, as for the whales of SeaLife; metres it swims in a second, in sizes.</summary>
     public const float Long = 2.9f, Pace = 0.22f;
     public readonly record struct Whale(float X, float Z, float A, float B, float Turn, float Phase, float Beat, float Size, float Side, float Back, int Food);
-    public readonly List<Whale> All = new(); public readonly List<Fire> Fires = new(); public int Count { get; private set; }
+    public readonly List<Whale> All = new(); public readonly List<Fire> Fires = new(); public readonly List<Cyclone> Storms = new(); /* the chain of burning cones off the first island: numbers in Isles.Islets, smallest first */ public readonly List<int> Chain = new(); public int Count { get; private set; }
     readonly World w; float[] turnC = Array.Empty<float>(), turnS = Array.Empty<float>(), four = Array.Empty<float>(); bool[] close = Array.Empty<bool>(); bool row;
     public Herds(World world) => w = world;
     /// <summary>One herd: its middle, the half axes of its round, the size of the largest.</summary>
@@ -33,6 +36,7 @@ public sealed class Herds
             All.Add(new Whale(x, z, way, b, turn, phase, beat, s, side, back, open ? w.Food.Add(Kind, x, 0, z, 0, s, 0.12f) : -1));
         }
     }
+    public void Storm(float x, float z, float s, Rng r, bool open) { float way = s * r.Range(1.5f, 4), beat = (r.Chance(0.5f) ? 1 : -1) * 0.10f * s / way; Storms.Add(new Cyclone(x, z, way, r.Range(0, Num.Tau), beat, s, open ? w.Food.Add(Cyclone.Kind, x, 0, z, 0, s, 0.05f) : -1)); }
     (float, float) Round(int i, in Whale a, float t) { float u = a.A * MathF.Cos(t), v = a.B * MathF.Sin(t), c = turnC[i], s = turnS[i]; return (a.X + u * c + v * s, a.Z + v * c - u * s); }
     static float Lot(int i, int salt) => ((uint)(i * 73856093 ^ salt * 19349663) * 2654435761u >> 8) / 16777216f;
     /// <summary>One jump in every so many seconds: how high, 0 to 1.</summary>
@@ -52,6 +56,8 @@ public sealed class Herds
     {
         var (x, y, z, h) = At(i, time); var (x1, y1, z1, _) = At(i, time + 0.12f); float dx = x1 - x, dy = y1 - y, dz = z1 - z, d = MathF.Sqrt(dx * dx + dz * dz); return (x, y, z, d < 1e-5f ? 0 : MathF.Atan2(dx, dz), Math.Clamp(MathF.Atan2(dy, d + 0.12f * All[i].Size), -0.8f, 0.8f), h);
     }
+    bool left; /// <summary>The Earth is let go: what swims and blows there is no food any more (their numbers lie behind those of the sky, which Skies.Step leaves alone; a thousand whales hung in space).</summary>
+    public void Leave() { if (left) return; left = true; foreach (var a in All) if (a.Food >= 0) w.Food.Remove(a.Food); foreach (var c in Storms) if (c.Food >= 0) w.Food.Remove(c.Food); foreach (int k in Chain) if (w.Isles?.Islets[k].Food is >= 0 and var f) w.Food.Remove(f); }
     /// <summary>What of each whale never changes, side by side, so that all of them can be asked at once.</summary>
     void Ready()
     {
@@ -61,6 +67,7 @@ public sealed class Herds
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     public void Step(float time, long tick)
     {
+        if (tick % 6 == 0) foreach (var c in Storms) if (c.Food >= 0 && w.Food.Alive[c.Food]) { var (x, z) = c.At(time); w.Food.Move(c.Food, x, 0, z, 0); }
         int n = All.Count; if (n == 0) return; if (turnC.Length != n) Ready(); if (All[0].Food < 0) return; var f = w.Food; Array.Clear(close);
         for (int k = 0; k < w.Monsters.Count; k++)
         {

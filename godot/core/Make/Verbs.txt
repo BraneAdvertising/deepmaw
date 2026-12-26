@@ -136,7 +136,7 @@ launch, catapult, shoot, kick away, spit at: Throw Foe
 rescue, save, shelter, watch over, look after, babysit: Guard Maker
 entertain, amuse, annoy, bother, tease, confuse, bore, impress, trick, fool, prank: Lure Foe
 tidy, vacuum, polish, iron, scrub, dust, mow: Clean Ground
-dig, burrow, plough, plow, bury, tunnel, plant, water plants: Break Ground nod=0.35 beat=1.5
+dig, burrow, plough, plow, bury, tunnel, plant: Break Ground nod=0.35 beat=1.5
 knit, sew, weave, write, scribble, sketch, type, carve, sculpt, decorate, print, photograph: Paint Other reach=0.3 beat=3
 teach, help, assist, support, massage, kiss, cuddle, stroke, pet: Heal Maker
 change colour, change color, turn blue, turn red, turn invisible, blush: Become
@@ -260,3 +260,9 @@ count down, count: Sound of=talk
 live, dwell, hang out: beat=0.3 bob=0.01
 flush: Pour of=water
 milk: Feed Kind
+loop, do a loop: beat=0.5 hop=0.8 tip=1
+switch off, turn off: Open Kind
+tuck in, tuck up, wrap up: Hold Maker
+do the washing up, do the dishes, do the washing: Clean Ground
+pop up, spring up, jump out, leap out, jump up: jump
+blow bubbles, breathe bubbles: Blow of=bubbles

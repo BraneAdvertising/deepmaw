@@ -29,3 +29,22 @@ One blind agent writes the wishes; a second one, which has never seen the first 
 - **The goal of 75 % on a fresh list is not met: 65 %.** 40 wishes are few: one more or less is 2.5 points, and two judges do not mark alike.
 - The judge reads words. That the thing looks right, or that the world does the deed, is not in these numbers. Later lists repeat favourites (washing machine, lighthouse, my nan); the mended marks after round 4 were not judged again.
 - What is still half: conditions the world cannot know (when it boils, when they are rude), one part in another colour (a pink mane), so many legs, several persons who each do something, "with a spinning light".
+
+## Rounds 9 to 14 (100 wishes each): 80 % is not reached
+
+| list, 100 wishes | right | half | wrong | what was new in the code |
+|---|---|---|---|---|
+| round 9 | **64** | 31 | 5 | |
+| round 10 | **57** | 39 | 4 | rules from round 9 |
+| round 11 | **57** | 36 | 7 | rules from round 10 |
+| round 12 | **71** | 26 | 3 | the grammar (Wide/Grammar.cs) |
+| round 13 | **59** | 36 | 5 | rules from round 12 |
+| round 14 | **38** | 53 | 9 | rules from round 13, 60 adjectives |
+
+Three rounds before the grammar: 178 of 300 (59 %). Three after it: 168 of 300 (56 %). **Whether the grammar helped on unseen wishes is therefore not shown.** A comparison of old and new code on the same list was only made for the last step:
+
+- **Same list, same judge, old code against new** (calibration_key.tsv: a = round 14 with the code of round 13, b = round 13's first answers, c = round 14's answers that differ; calibration_judged.tsv the marks; 219 lines shuffled, the judge did not know which was which): round 14 **39 with the old code, 39 with the new**. The new rules changed 19 of 100 answers: 1 better, 2 worse, 16 marked the same. Both worse ones came from rules that reached too far; narrowed afterwards, not judged again.
+- **The judges are steady:** the second marked 92 of 100 lines of round 13 and 93 of round 14 like the first (round 13: 62 instead of 59).
+- **So the list is what differs.** In round 14 short wishes were 18 of 34, middle ones 20 of 37, long ones **0 of 29**. Long ones there are scenes: three actors, each with a deed, tied by "while", "until", "so that".
+- **What this says about the way we go:** a rule written for a missed sentence mends that sentence and hardly any that nobody has seen. More rules of this kind will not bring 80 %. What would have to be there for long wishes is several actors in one wish, each with its own deeds, place and condition. The short misses are mostly things that do not exist yet (snowstorm, fog, northern lights, bagpipes, sauna, hammock) or two known things joined in a way of their own (tornado of socks, frog of tin that is wound up).
+

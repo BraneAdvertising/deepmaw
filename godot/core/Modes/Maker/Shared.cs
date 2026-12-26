@@ -41,9 +41,13 @@ public sealed partial class Maker
     /// <summary>Once a picture: what has gone is taken away.</summary>
     public void Follow(float dt)
     {
+        Does_();
         for (int i = Things.All.Count - 1; i >= 0; i--) { var b = Things.All[i]; b.Age += dt; if (b.Gone) { Things.All.RemoveAt(i); Doings.All.Remove(b.Id); } } for (int i = All.Count - 1; i >= 0; i--) if (All[i].Body.Gone) All.RemoveAt(i);
         for (int i = Doings.Riders.Count - 1; i >= 0; i--) if (Doings.Riders[i].On.Gone) Doings.Riders.RemoveAt(i); foreach (var b in Things.All) if (!b.Piece && !b.Rests && Doings.Of(b) is { } d && (d.Nature.Can & Can.Fly) != 0) d.Beat += dt * Math.Clamp(1.1f * MathF.Pow(b.Weight, 1 / 6f) / MathF.Max(0.25f, MathF.Sqrt(d.Nature.Lift / 100)), 0.8f, 6);
     }
+    /// <summary>The deeds of the things, for the picture: when it is their hour the host has said (Ongoing.Acts); one that has somebody or something for its aim comes as a word of its own.</summary>
+    void Does_() { if (Seen == null) return; foreach (var m in All) if (!m.Body.Piece && !m.Body.Gone && !m.Body.Held && m.Body.Thing.Deeds is { Count: > 0 } l) { ulong on = Doings.Of(m.Body).Acts; for (int i = 0; i < l.Count && i < 8; i++) if ((on >> i & 1) != 0 && Steady(l[i].Verb) && Doings.Again(m.Body, i, l[i].Verb switch { Verb.Blow => 0.25f, Verb.Shine or Verb.Sound => 1, Verb.Move => 0.5f, Verb.Pour => 3, _ => 2.5f })) Shows(new Done(l[i], m.Body, m.Body.Centre, m.Body.Turn.Ahead, null)); } }
+    public void Did(int by, int deed, int to, V at, V way) { if (Things.Find(by) is { } b && b.Thing.Deeds is { } l && (uint)deed < (uint)l.Count) Shows(new Done(l[deed], b, at, way, to < 0 ? null : Things.Find(to))); }
     /// <summary>Whoever is on a thing is where the thing is shown, on every screen; what is in the hands is where the hands are.</summary>
     public void Seated() { Things.Carried(); foreach (var r in Doings.Riders) if (r.Hold.How != Grasp.Take && r.Who >= 0 && r.Who < Game.People.Count) { var p = Game.People[r.Who]; V at = r.At, v = r.Speed; p.X = at.X; p.Y = MathF.Max(at.Y, World.Island.HeightAt(at.X, at.Z)); p.Z = at.Z; p.Vx = v.X; p.Vz = v.Z; p.Crouch = 0; p.Air = false; } Hands(0); }
     /// <summary>Somebody is on or in a thing now (or has it in the hands): the number of the place among those of the thing (Nature.Places); id -1: nothing. The thing that was let go, or null.</summary>
@@ -52,7 +56,7 @@ public sealed partial class Maker
         var r = hand ? Doings.Holding(p.No) : Doings.Riding(p.No); var b = id < 0 ? null : Things.Find(id); if (b is { Gone: true }) b = null; if (r != null && r.On == b && r.Place == place) { Steer(r); return null; } var was = r?.On; if (r != null) { if (hand) { was.Held = false; Doings.Release(p.No); } else Doings.Let(p.No); }
         var l = b == null ? null : Doings.Of(b).Nature.Places; if (l == null || (uint)place >= (uint)l.Count || l[place].How == Grasp.Take != hand) return hand ? was : null; if (Doings.At(b, place) is { } old) Doings.Riders.Remove(old); r = Doings.Take(p.No, Heavy, b, l[place]); r.Place = place; if (hand) b.Held = true; Steer(r); return hand ? was : null;
     }
-    void Steer(Rider r) { var b = r.On; var n = Doings.Of(b).Nature; r.Steers = n.Steered && r.Place == n.Helm && !b.Thing.Driverless; }
+    void Steer(Rider r) => Doings.Helms(r);
     /// <summary>One thing sits, stands or lies on another now, or no longer does.</summary>
     public void Sits(int id, int on, V at, float turn, int place)
     {

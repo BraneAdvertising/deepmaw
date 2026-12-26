@@ -23,6 +23,7 @@ boot_splash/show_image=false
 [audio]
 
 buses/default_bus_layout="res://game/buses.tres"
+driver/enable_input=true
 
 [debug]
 
@@ -186,6 +187,10 @@ look_drops={
 look_open={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
+}
+ground_ring={
+"type": "vec4",
+"value": Vector4(0, 99, 5, 0.2)
 }
 look_wet={
 "type": "vec4",
