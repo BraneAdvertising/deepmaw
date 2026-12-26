@@ -1,8 +1,10 @@
 DEEPMAW - test version 11, for trying out
 
-START     Unpack the whole folder, then double click DEEPMAW.exe.
+START     From the setup file: double click DEEPMAW on your desktop.
+          From a zip: unpack the whole folder, keep its files together, then
+          double click DEEPMAW.exe.
           Windows may say it does not know the program: More info, Run anyway.
-          Keep all files of the folder together. The very first start takes
+          The very first start takes
           longer: a page with a bar prepares the pictures for your PC, once,
           and needs about 1 GB of free disk space. "Loading" before the first
           match can also take a minute or more; later matches load quickly.
@@ -21,8 +23,8 @@ AIM       Eat what is smaller than you, grow, and swallow your rivals.
 
 DOES NOT  "DEEPMAW cannot run on this computer yet": install the newest driver
 START?    from NVIDIA, AMD or Intel, restart the PC.
-          Nothing happens at all: did you unpack the folder, or start it from
-          inside the zip? Unpack first. Does your virus scanner hold it back?
+          Nothing happens at all: did you start it from inside a zip?
+          Unpack first. Does your virus scanner hold it back?
           It stopped while loading: start it again, it then chooses the lowest
           graphics by itself. Still nothing: send me the log (see FILES).
 
@@ -74,7 +76,7 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
           Neither of you can open one: install Tailscale (free for private
           use) on both computers, sign in, share your computer with your
           friend there, and send the code the game then shows.
-          "different versions of the game": both unpack the same file again.
+          "different versions of the game": both download the newest one.
           Nobody answers: step 3, and is the match still open?
 
           If the line breaks for a moment, the game connects again by itself.
@@ -85,7 +87,8 @@ MAKER     Hunt, Maker: you are a person on foot. Press T, type a thing, Enter.
 
 SLOW?     Settings, Picture, Graphics: Low, Medium, High or Ultra.
 
-SEND ME   Please double click "Speed test.cmd" once. It plays eleven
+SEND ME   Please double click "Speed test.cmd" once (it lies beside DEEPMAW.exe;
+          right click DEEPMAW on your desktop, Open file location). It plays eleven
           places at every graphics level by itself, five to six minutes, then
           shows a table. Press "Copy the result" and paste it into your message.
 

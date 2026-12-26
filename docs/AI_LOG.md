@@ -10272,3 +10272,9 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - Joined: sea cc2df3a3 (calmer dive: body checks 323 passed, 0 failed), modes 9109b118 (box on wheels), story 6b716317, fx 59585749, nature 639911a8, anim f7737b00 (sheet of wind-ups, looked at: each blow is told by the outline), city 0a92f165 (faces). Sums stored, shaders 104 odd 0. Still missing: ultra (contact shade, cheaper trees).
 - Known and open: a street tree inside a crater stands at road height; a typed person's mouth and brows partly buried at some distances; "make me big" and "make me invisible" do nothing to the player; hamster 3 of 10; library check "under 100 ms" red under load.
 - Now: gate, long tests, programs.
+
+## 2026-12-26 15:43 UTC: version 12's long tests; the setup file made by a script
+
+- 2774de89: gate complete, core 1084/0, pushed to port/next. Long tests (run a second time, the machine had restarted): story 80, fight 105, modes 144, scale 28, net_test 915, perf 18, all 0 failed. programs.sh still running.
+- New: tools/port/setup_file.sh with tools/port/pack/setup.nsi, one Windows setup file from the package, unpacked again and compared by itself; one README for the zip and the setup file. NOT run yet in this form (the setup file of version 11 was made with the same script by hand).
+- sea: baked splashes stay out (about 10 % dearer on software, blind 5.5 against 5); 73e64533 comes with the next join.
