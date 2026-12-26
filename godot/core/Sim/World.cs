@@ -34,7 +34,7 @@ public sealed class World
     /// <summary>Set by Scatter.Fill; null in tests of a bare island.</summary>
     public Town Town; public Crowd Crowd; public Furniture Furniture; public Poles Poles; public Breaking Breaking;
     /// <summary>The bodies as they are shown, for rules that ask what they touch (core/Body/Outline.cs).</summary>
-    public Body.Bodies Bodies => bodies ??= new Body.Bodies(this); Body.Bodies bodies;
+    public Body.Bodies Bodies => bodies ??= new Body.Bodies(this); Body.Bodies bodies; /* a guest never asks: poses come out a little different on another kind of processor (net_test) */ public bool Posed => bodies != null;
     /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>
     public readonly List<SimEvent> Events = new(256);
     /// <summary>Where in Events this step begins: systems read from here what has just happened.</summary>

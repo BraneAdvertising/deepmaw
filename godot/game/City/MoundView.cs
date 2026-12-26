@@ -33,6 +33,18 @@ public partial class MoundView : Node3D
         var p = new List<Vector3>(); var nn = new List<Vector3>(); var d = new List<float>(); var ix = new List<int>(); var at = new int[w * w]; Array.Fill(at, -1);
         int Vert(int i, int k) { ref int v = ref at[k * w + i]; if (v >= 0) return v; v = p.Count; float x = mounds.Cx + Mounds.At(ci) + (i - 1) * step, z = mounds.Cz + Mounds.At(ck) + (k - 1) * step; p.Add(new(x, ground(x, z) + y[k * w + i], z)); nn.Add(new Vector3(y[k * w + i - 1] - y[k * w + i + 1], 2 * step, y[(k - 1) * w + i] - y[(k + 1) * w + i]).Normalized()); d.Add(11); d.Add(0); d.Add(0); d.Add(Hash(ci * F + i + 7, ck * F + k)); return v; }
         for (int k = 1; k <= M; k++) for (int i = 1; i <= M; i++) { if (MathF.Max(MathF.Max(y[k * w + i], y[k * w + i + 1]), MathF.Max(y[(k + 1) * w + i], y[(k + 1) * w + i + 1])) <= 0) continue; int a = Vert(i, k), b = Vert(i + 1, k), c = Vert(i, k + 1), e = Vert(i + 1, k + 1); if (((i + k) & 1) == 0) { ix.Add(a); ix.Add(b); ix.Add(e); ix.Add(a); ix.Add(e); ix.Add(c); } else { ix.Add(a); ix.Add(b); ix.Add(c); ix.Add(b); ix.Add(e); ix.Add(c); } }
+        // what sticks out of it: slabs of floor and wall, beams; one to a field of the rules at most, always the same ones in the same place
+        for (int k = 0; k < Mounds.Chunk; k++) for (int i = 0; i < Mounds.Chunk; i++)
+            {
+                float q = h[(k + 1) * S + i + 1]; int gi = ci + i, gk = ck + k; float R1(int n) => Hash(gi * 31 + n * 977, gk * 17 + n * 131); if (q < 0.25f || R1(1) > 0.4f + 0.3f * q) continue; float grand = q > 1.2f && R1(12) < 0.4f ? 1.9f : q < 0.7f ? 0.7f : 1; /* a few large ones; at the rim small ones, or it ends in a clean line */
+                bool beam = R1(2) < 0.35f; float x = mounds.Cx + Mounds.At(gi) + (R1(3) - 0.5f) * 2.4f, z = mounds.Cz + Mounds.At(gk) + (R1(4) - 0.5f) * 2.4f; var half = beam ? new Vector3(0.11f, 0.11f, 1.2f + 1.5f * R1(5)) : new Vector3(0.6f + 0.9f * R1(5), 0.13f, 0.5f + 0.8f * R1(6));
+                var turn = new Basis(Vector3.Up, R1(7) * Mathf.Tau) * new Basis(Vector3.Right, (beam ? 0.12f + 0.5f * R1(8) : 0.15f + 0.75f * R1(8)) * (R1(9) < 0.5f ? -1 : 1)); var mid = new Vector3(x, ground(x, z) + 0.92f * q + 0.25f * half.Z, z); float kind = beam ? R1(10) < 0.6f ? 6 : 5 : R1(10) < 0.55f ? 5 : R1(10) < 0.8f ? 2 : 8, tone = R1(11);
+                for (int side = 0; side < 6; side++)
+                {
+                    int axis = side / 2, sign = side % 2 * 2 - 1; var n = Vector3.Zero; n[axis] = sign; int u = (axis + 1) % 3, v = (axis + 2) % 3; int o = p.Count; for (int c = 0; c < 4; c++) { var e = Vector3.Zero; e[axis] = sign * half[axis]; e[u] = (c is 1 or 2 ? 1 : -1) * half[u]; e[v] = (c > 1 ? 1 : -1) * half[v]; e *= grand; if (!beam) { e.X *= 0.82f + 0.3f * Hash(gi * 7 + (c is 1 or 2 ? 1 : 0), gk * 5 + (c > 1 ? 1 : 0)); } p.Add(mid + turn * e); nn.Add(turn * n); d.Add(kind); d.Add(0); d.Add(0); d.Add(tone); }
+                    if (sign > 0) { ix.Add(o); ix.Add(o + 2); ix.Add(o + 1); ix.Add(o); ix.Add(o + 3); ix.Add(o + 2); } else { ix.Add(o); ix.Add(o + 1); ix.Add(o + 2); ix.Add(o); ix.Add(o + 2); ix.Add(o + 3); }
+                }
+            }
         var mesh = new ArrayMesh(); if (ix.Count == 0) return mesh; using var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = p.ToArray(); arr[(int)Mesh.ArrayType.Normal] = nn.ToArray(); arr[(int)Mesh.ArrayType.Custom0] = d.ToArray(); arr[(int)Mesh.ArrayType.Index] = ix.ToArray();
         mesh.Surface(Mesh.PrimitiveType.Triangles, arr, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin); return mesh;
     }

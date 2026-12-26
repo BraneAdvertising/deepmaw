@@ -37,6 +37,8 @@ public sealed class Pelt
     /// <summary>A line in the second colour of the coat, where the coat has a pattern: the marks of a tabby on brow and cheek.</summary>
     public void Mark(V a, V b, float ra, float rb, V way) => marks.Add((a, b, ra, rb, way.Unit)); /* way: from where it is laid on */
     readonly List<(V A, V B, float Ra, float Rb, V Way)> marks = new(); readonly List<(V A, V B, float Ra, float Rb, uint Colour)> tones = new();
+    /// <summary>How far a place lies outside what has been built so far (under 0: inside): to lay something on it.</summary>
+    public float Deep(V at) { lumps = all.ToArray(); Array.Sort(lumps, static (a, b) => a.Group.CompareTo(b.Group)); var i = new int[lumps.Length]; for (int k = 0; k < i.Length; k++) i[k] = k; var c = new int[cuts.Count]; for (int k = 0; k < c.Length; k++) c[k] = k; return Field(at, i, i.Length, c, c.Length); }
     /// <summary>Round this place the net is so many times finer.</summary>
     public void Near(V at, float r, float fine) => near.Add((at, r, fine));
 

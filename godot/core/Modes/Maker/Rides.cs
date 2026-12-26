@@ -37,7 +37,7 @@ public sealed class Rides : Scene
         foreach (var p in all)
         {
             p.MoveX = p.MoveZ = 0; p.WantSprint = p.WantCrouch = false; if (!p.Here || p.Down) continue; float d = Far(p, m); var r = Maker.Doings.Riding(p.No); if (r != null) { if (r.Steers) Steer(p, r, m, d, full); else Along(p, m, d, dt); continue; }
-            if (bus != null && !p.Air) { float dx = bus.At.X - p.X, dz = bus.At.Z - p.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; bool turn = p != all[0] || Maker.Doings.Helm(bus) != null || Next == words.Length || mine; if (turn && bus.Age > 0.7f && Maker.Offer(p, out var on, out var hold, out _) && on == bus) { p.WantUse = true; gone = 0; continue; } if (l > 0.4f) { p.MoveX = dx / l; p.MoveZ = dz / l; } p.WantSprint = l > 2; continue; }
+            if (bus != null && !p.Air) { var way = Maker.Doings.Of(bus).Nature.Places; V door = way.Count > 0 && way[0].How == Grasp.Enter ? bus.Stand.Place(way[0].At * bus.Size) : bus.At; float dx = door.X - p.X, dz = door.Z - p.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; bool turn = p != all[0] || Maker.Doings.Helm(bus) != null || Next == words.Length || mine; if (turn && bus.Age > 0.7f && Maker.Offer(p, out var on, out var hold, out _) && on == bus) { p.WantUse = true; gone = 0; continue; } if (l > 0.4f) { p.MoveX = dx / l; p.MoveZ = dz / l; } p.WantSprint = l > 2; continue; }
             if (d < 26) Away(p, m.X, m.Z, d);
         }
     }

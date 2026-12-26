@@ -8,7 +8,9 @@ public sealed class Mounds
 {
     public const float Cell = 3, Most = 8; public const int Chunk = 16, Chunks = 38, N = Chunk * Chunks; const float Half = N * Cell / 2;
     /// <summary>Cubic metres of rubble a room of a house leaves: the rest of it was air.</summary>
-    public const float PerRoom = 5.4f;
+    public const float PerRoom = 7f;
+    /// <summary>How wide so many cubic metres lie at the least: rubble does not stand steeper than about four in ten, piled into a narrower ring it made cones.</summary>
+    public static float Foot(float volume) => MathF.Cbrt(volume / 0.42f);
     const float Unit = 4096; readonly int[] h = new int[N * N]; static float Metres(int q) => Math.Clamp(q / Unit, 0, Most);
     /// <summary>Counts up whenever a piece of the ground changes; 0: nothing lies there.</summary>
     public readonly int[] Version = new int[Chunks * Chunks]; public int Changes; public double Volume, Lost, Dug;
