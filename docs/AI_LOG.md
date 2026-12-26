@@ -8567,3 +8567,10 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **Wolf:** the two recordings that also named a university (MSU Acoustic Atlas) are out of tools/snd_src, the pack, the licence files and the credits. Instead one howl from Denali, "Credit / Author: NPS", from the sound gallery whose page says that its files are in the public domain. So nothing has to be marked as not cleared. They remain in the history of git (e4e4bbcf to 5e136c93).
 - **Built from relatives (lead's order):** donkey (horse, high and low by turns, 0.56 to 0.95 speed), zebra (four short barks from the horse, 0.84), camel and dromedary (cow, 0.70 falling to 0.56). 36 of 49 animals have a voice. Elephant, gorilla, peacock and the others stay silent.
 - **Measured:** four metres away -20.6 to -23.4 LUFS for these four; whole sample sound_39 peak -7.5 dBFS. **Tests:** test/sound 21 PASS; core: see below. **Not verified:** by ear, above all whether the donkey passes for one.
+
+## 2026-12-26 (03:40 UTC) Port, sound lane (branch h33/audio): the drum follows the dancer's score
+- **Cause of the red check:** dances have become phrases (Moves.Phrase); the drum knew one constant beat.
+- **Changed:** core/Sound/Rhythm.cs reads Verbs.Scores with the clock of Dancer: hits on the beats of the body, none in a freeze, a strong one after it and where a leap lands, a small one where it takes off. Steps are one a beat (they were two, twice as many as the feet make). Deed.Word is used ("a chair that moos").
+- **Tests:** test/sound 23 PASS, two new: nine dances against their scores (no stray hit, none in a freeze); against the real Dancer in a ballet of 60 s: 14 strong hits, at most 0.033 s from a landing. Core on this merge: not finished when this was pushed.
+- **Not verified:** by ear; pictures and drum together in a film. The hold of a dance uses the smoothed beat of the body, so a hit can come up to a beat late when the pace changes.
+- **Sample:** sound_41_deeds.ogg made anew.

@@ -73,7 +73,7 @@ public partial class SoundView
     /// <summary>Every picture (or step) in which a thing does something it was told to: singing, snoring, dancing (core/Sound/Rhythm.cs). key and no: the thing and which of its deeds; whoever moves it knows when it does it (near, at night, when touched). word: the word of Verbs.txt, if known; name: what it is, for the voice of an animal.</summary>
     public void Performs(int key, int no, Making.Thing t, Making.Deed deed, Vector3 at, float dt, string word = null, string name = null)
     {
-        if (Silent || Bank == null || deed == null) return; if (!doers.TryGetValue((key, no), out var d)) doers[(key, no)] = d = new Doer { R = new Rhythm(t, deed, (uint)(key * 31 + no), word, name) }; d.Seen = now; if (!d.R.Heard) return; notes.Clear(); d.R.Step(dt, notes); if (notes.Count == 0) return;
+        if (Silent || Bank == null || deed == null) return; if (!doers.TryGetValue((key, no), out var d)) doers[(key, no)] = d = new Doer { R = new Rhythm(t, deed, (uint)(key * 31 + no), word ?? deed.Word, name) }; d.Seen = now; if (!d.R.Heard) return; notes.Clear(); d.R.Step(dt, notes); if (notes.Count == 0) return;
         float metres = MathF.Max(t.Size.X, MathF.Max(t.Size.Y, t.Size.Z)), q = metres / Tall, size = Math.Clamp(8 * MathF.Log10(MathF.Max(1e-3f, metres)), -8, 7) + (q < 0.15f ? MathF.Max(-24, 11 * MathF.Log10(q / 0.15f)) : 0);
         foreach (var n in notes) { if (n.Cue == null) { var (name_, speed) = Stuffed.Sound(n.Stuff, Does.Hit, n.Metres); Given(Known(name_, Does.Hit), at, n.Metres, n.Db + size - (Stuffed.Of(n.Stuff) is Matter.Soft or Matter.Paper ? 5 : 0), speed * n.Speed, false); } else Given(Piece(n.Cue), at, metres, n.Db + size, n.Speed, false); }
     }

@@ -354,7 +354,7 @@ Pack `calls`, `Calls` in Stuffed.cs: 34 families. 36 of the 49 animals on the ca
 
 ### Sounds of deeds
 
-"A singing chair", "a snoring cat", "a dog that waltzes" (docs/VERBS.md). `core/Sound/Rhythm.cs` strings some thirty single sounds together (pack `deeds`, `deeds.py`: one sung note, one ha, one syllable, one tick; voices are synthesis, nobody spoke them). No recording belongs to a word. All 683 words of Verbs.txt were run on a chair and a dog: every one that makes a sound is heard within ten seconds.
+"A singing chair", "a snoring cat", "a dog that waltzes" (docs/VERBS.md). `core/Sound/Rhythm.cs` strings some thirty single sounds together (pack `deeds`, `deeds.py`: one sung note, one ha, one syllable, one tick; voices are synthesis, nobody spoke them). No recording belongs to a word. All 785 words of Verbs.txt were run on a chair and a dog: every one that makes a sound is heard within ten seconds.
 
 | Deed | What is heard | From the thing |
 |---|---|---|
@@ -365,11 +365,11 @@ Pack `calls`, `Calls` in Stuffed.cs: 34 families. 36 of the 49 animals on the ca
 | ring, tick, honk | bell; half a swing of a pendulum half as long as the clock; horn | size |
 | sleep, or made asleep | snore in, blow out | size |
 | fly, flap | wings, 0.6 to 14 beats a second; only what has wings | size |
-| steps | a light knock of what its foot is made of, on Beat | stuff, size, Beat, Step |
-| dance | a quiet drum of its own at Beat (halved above 3.1), waltz in three, 9 to 20 LU under a voice | Beat, Turn, Go |
+| steps | a light knock of what its foot is made of, one on each beat of the body | stuff, size, Beat, Step |
+| dance | a quiet drum on the beats of the body, by the score the dancer reads (Moves.Phrase): silent while it holds still, strong after that and where a leap lands; every second beat above 3.1 a second; waltz in three | Beat and score, step, hop |
 | eat, clean, build | chewing, brushing, hammering | size, stuff |
 
-For whoever moves things: `sound.Performs(key, no, thing, deed, place, dt, word, name)` in every picture in which it does it. `Behaves(key, thing, place, dt, age, name)` does it for all deeds that go on always; Survival's maker mode and the word room use that, so a deed that waits (when I come near, at night, when touched) is silent there until the modes lane calls Performs. `word` is needed for "moo", "clap", "creak": Deed does not carry it yet, so those only call.
+For whoever moves things: `sound.Performs(key, no, thing, deed, place, dt, word, name)` in every picture in which it does it. `Behaves(key, thing, place, dt, age, name)` does it for all deeds that go on always; Survival's maker mode and the word room use that, so a deed that waits (when I come near, at night, when touched) is silent there until the modes lane calls Performs. The word comes from Deed.Word, so a chair that moos has the voice of a cow.
 Listen: `--scene=stuff --deeds [--say="a singing whale|..."]`, sample `sound_41_deeds.ogg`.
 
 ### Off the Earth
