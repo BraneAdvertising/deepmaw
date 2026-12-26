@@ -48,8 +48,28 @@ void vertex() {
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
 	#define H(q) fract(sin(dot(i + q, vec3(127.1, 311.7, 74.7))) * 43758.5453)
 	return mix(mix(mix(H(e.xxx), H(e.yxx), f.x), mix(H(e.xyx), H(e.yyx), f.x), f.y), mix(mix(H(e.xxy), H(e.yxy), f.x), mix(H(e.xyy), H(e.yyy), f.x), f.y), f.z); }
-// folds: long ones that hang, finer ones at the joints
-float folds(vec3 p) { float a = n3(p * vec3(24.0, 7.0, 24.0) + own * 40.0), b = n3(p * vec3(52.0, 21.0, 52.0) + 7.0); return a * 0.68 + b * 0.32; }
+// Folds as cloth makes them, a height of 0..1 from the place on the body at rest: ridges with sharp valleys between, each where cloth is pulled or pushed together (elbow, armpit, waist, crotch, back of the knee, over the shoe), and long ones that hang.
+// q: a slow wander that bends the ridges and lets them run out, so that no two are the same.
+float ridge(float p) { float s = abs(fract(p) - 0.5) * 2.0; return s * s * (3.0 - 2.0 * s); }
+float folds(vec3 p) {
+	float q = n3(p * vec3(13.0, 9.0, 13.0) + own * 40.0), e = n3(p * vec3(30.0, 22.0, 30.0) + 7.0), side = own < 0.5 ? 1.0 : -1.0, x = abs(p.x), h = 0.55 + 0.45 * q, w = 0.0, f = 0.0, k; vec3 u = vec3(x, p.y, p.z);
+	#define FOLD(mask, wave) k = (mask) * smoothstep(0.18, 0.62, e + 0.25 * q); f += k * ridge(wave); w += k;
+	if (part > 1.5 && part < 2.5) {
+		if (kind != 5 && kind != 6 && kind != 11) {   // trousers
+			FOLD(exp(-pow((p.y - 0.455) / 0.085, 2.0)) * (p.z < 0.0 ? 1.0 : 0.6), p.y * 17.0 + q * 1.6 + x * 5.0 * side)
+			FOLD(smoothstep(0.30, 0.12, p.y), p.y * 21.0 + q * 1.8 - p.z * 4.0)
+			FOLD(smoothstep(0.24, 0.06, length(vec2(x, p.y - 0.84))) * smoothstep(0.0, 0.035, x + 0.02 * q) * 0.8, atan(x + 0.03, 0.95 - p.y) * 3.0 + q * 1.7)
+			FOLD(0.35, (x * 9.0 + p.z * 7.0) + q * 1.4)
+		} else { FOLD(0.25 + 0.75 * smoothstep(0.95, 0.60, p.y), atan(p.x, p.z) * 2.6 + q * 1.3) }
+	} else {
+		vec2 d = vec2(x - 0.19, p.y - 1.33); float arm = smoothstep(0.165, 0.190, x + 0.2 * (p.y - 1.33));
+		FOLD((1.0 - arm) * smoothstep(0.24, 0.05, length(d)), atan(d.y, -d.x) * 2.6 + q * 1.1)
+		FOLD((1.0 - arm) * exp(-pow((p.y - 1.03) / 0.10, 2.0)), p.y * 14.0 + x * 5.0 * sign(p.x * side) + q * 2.0)
+		FOLD((1.0 - arm) * 0.3, p.x * 7.0 + p.y * 3.0 * side + q * 1.5)
+		if (arm > 0.0) { float along = dot(u - vec3(0.265, 1.08, -0.01), vec3(0.44, -0.89, 0.09)); FOLD(arm * exp(-pow(along / 0.085, 2.0)), along * 17.0 + p.z * 7.0 + q * 1.5) FOLD(arm * 0.55, along * 9.0 - p.z * 9.0 + q * 1.9) }
+		if ((kind == 5 || kind == 7 || kind == 10) && p.y < 1.0) { FOLD(smoothstep(1.0, 0.65, p.y), atan(p.x, p.z) * 2.6 + q * 1.3) }
+	}
+	return mix(0.72, f / max(w, 1e-3), min(w, 1.0)) * 0.9 + 0.1 * e; }
 void bump(vec3 p, float h, inout vec3 n) { vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); n = normalize((abs(d) + 1e-12) * n - clamp(g, -abs(d) * 0.9, abs(d) * 0.9)); }
 // What a tailor does, drawn from the place on the body at rest: opening, lapels, tie, buttons, strips, pockets. No triangle more. px: metres a point covers
 float line_(float d, float w, float px) { return smoothstep(w + px, w, abs(d)) * min(1.0, w / px + 0.35); }
@@ -70,13 +90,14 @@ void sewn(inout vec3 c, inout float r, float near, float px) {
 void fragment() {
 	if (!IN_SHADOW_PASS && before_monster(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = tone * shade; float r = 0.86, sp = 0.35, near = rough ? 0.0 : 1.0 - smoothstep(6.0, 16.0, -VERTEX.z); bool cloth = part > 0.5 && part < 2.5 || part > 5.5;
-	if (cloth) {
+	if (cloth) { if (part > 1.5 && part < 2.5 && (kind == 7 || kind == 10) && at.y > 0.6) c = coat * 0.9;   /* what the coat covers never shows through it */
 		if (kind == 26) { float a = n3(at * vec3(9.0, 7.0, 9.0)), b = n3(at * vec3(15.0, 12.0, 15.0) + 9.0); c *= a > 0.58 ? vec3(0.42, 0.50, 0.42) : b > 0.6 ? vec3(1.75, 1.6, 1.45) : vec3(1.0); if (abs(at.y - 1.0) < 0.028) c = vec3(0.05, 0.045, 0.03); }   // camouflage as in fx/soldier.gdshader, and a belt
 		if (part < 1.5 && (kind == 1 || kind == 4 || kind == 6 || kind == 10)) { float q = dice(own, 20.0); if (q < 0.22) c *= mix(1.0, 0.42, smoothstep(0.42, 0.5, abs(fract(at.y * 14.0) - 0.5) * 2.0)); else if (q < 0.4) { vec2 k = abs(fract(vec2(at.x, at.y) * 17.0) - 0.5) * 2.0; c *= mix(0.55, 1.0, 0.5 * smoothstep(0.45, 0.55, k.x) + 0.5 * smoothstep(0.45, 0.55, k.y)); } }
 		if (!rough && at.z > 0.0 && abs(at.x) < 0.17 && part != 2.0) sewn(c, r, 1.0 - smoothstep(9.0, 22.0, -VERTEX.z), max(length(fwidth(at.xy)), 0.0006));
-		if (near > 0.0) { float f = folds(at); c *= mix(1.0, 0.86 + 0.28 * f, near); bump(VERTEX, f * 0.011 * near, NORMAL); c *= mix(1.0, 0.93 + 0.14 * n3(at * 700.0), near * near); }
-	} else if (part < 0.5) { r = 0.52; sp = 0.4; c *= mix(1.0, 0.93 + 0.14 * n3(at * 220.0), near); } else if (part > 3.5 && part < 4.5) { r = 0.5; sp = 0.45; c *= mix(1.0, 0.6 + 0.8 * n3(at * vec3(420.0, 30.0, 420.0)), max(near, 0.35)); } else if (part > 2.5 && part < 3.5) { r = 0.5; }
-	else r = max(shade.r, shade.b) < 0.2 && at.y > 1.4 ? 0.12 : 0.55;
+		if (near > 0.0) { float f = folds(at); c += vec3(0.013, 0.0135, 0.015) * near * (1.0 - smoothstep(0.02, 0.09, max(c.r, max(c.g, c.b)))); c *= mix(1.0, 0.60 + 0.52 * f, near); bump(VERTEX, f * 0.012 * near, NORMAL); float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0); c += (0.010 + 0.05 * c) * rim * rim * near;   /* the nap of cloth catches light at the edge: black clothes keep their form */ c *= mix(1.0, 0.93 + 0.14 * n3(at * 700.0), near * near); }
+	} else if (part < 0.5) { r = 0.52; sp = 0.4; c *= mix(1.0, 0.93 + 0.14 * n3(at * 220.0), near); } else if (part > 3.5 && part < 4.5) { r = 0.5; sp = 0.45; c *= mix(1.0, 0.6 + 0.8 * n3(at * vec3(420.0, 30.0, 420.0)), max(near, 0.35)); if (near > 0.0) { float l = ridge(at.x * 34.0 + 2.2 * n3(at * vec3(26.0, 16.0, 26.0) + own * 9.0) + at.z * 9.0); c *= mix(1.0, 0.55 + 0.75 * l, near); c += 0.012 * l * near; bump(VERTEX, l * 0.0045 * near, NORMAL); } }   /* locks, not a cap */ else if (part > 2.5 && part < 3.5) { r = 0.5; }
+	else if (part < 5.5 && max(shade.r, shade.b) < 0.2 && at.y > 1.4) { r = 0.12; if (kind < 20 && max(shade.r, max(shade.g, shade.b)) > 0.03) { float e = dice(own, 41.0), sk = dice(own, 9.0); c = sk > 0.17 && sk < 0.84 || e < 0.5 ? vec3(0.062, 0.030, 0.014) : e < 0.75 ? vec3(0.075, 0.105, 0.125) : vec3(0.085, 0.080, 0.035); } }   /* eyes: mostly brown */
+	else r = 0.55;
 	if (part > 4.5 && part < 5.5 && (kind == 3 || kind == 13) && at.y < 1.4 && min(abs(at.y - 0.988), abs(at.y - 1.122)) < 0.022 && shade.r > 0.1) { c = vec3(0.62, 0.64, 0.64); r = 0.3; }   // the silver bands of a warning vest (tools/port/people.py says where)
 	float wet = look_wet.y * (part < 0.5 ? 0.5 : 1.0); c *= mix(1.0, cloth ? 0.62 : 0.85, wet); r = mix(r, r * 0.62, wet);
 	ALBEDO = min(c, vec3(0.86)); ROUGHNESS = r; SPECULAR = sp; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, vec3(0.0)); EMISSION = small_light(ALBEDO) * (0.75 + 0.25 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);   /* less from below, or a body is flat */
