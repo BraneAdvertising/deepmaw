@@ -15,6 +15,8 @@ public enum Refused : byte { None, Word, Size, Charge, Place, Far }
 /// A monster has nerve: what strikes, trips, burns or shocks it wears that down, the less the more often it has met the same. Without nerve it runs back into the sea; held fast long enough while it is weak it is caught. Either ends the night, as the helicopter does.</summary>
 public sealed partial class Maker : ISystem, IGround, ICover, IScene
 {
+    /// <summary>The newest thing has not had its moment yet, or it is just being told (Moment.cs).</summary>
+    public bool Busy => last1 is { Waits: true, Body.Gone: false } || World.Time - LineAt < 2.2f;
     public const float Largest = 9, /* metres from corner to corner: a street has no room for more */ Full = 100, Refill = 4.1f, Reach = 30, High = 14, /* metres a second at which something falling hurts */ Falls = 3.5f, Caught = 9, Weak = 0.55f;
     public readonly Survival Game; public readonly World World; public readonly Town Town; public readonly Bodies Things; public readonly List<Felt> Deeds = new(); public readonly List<Made> All = new();
     /// <summary>What was made of the last words, and what was guessed (Phrase.Note).</summary>
@@ -153,9 +155,10 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
             float going = MathF.Max(0, a.Vx * ex + a.Vz * ez), pace = going / MathF.Max(1, 6);
             if (m.Sense.Slip > 0.3f) { if (q.Slid <= 0 && pace > 0.35f && b.Speed.Length < 1) { q.Slid = 4; float p = Feel(q, Effect.Slide, m, m.Sense.Slip * MathF.Min(1.2f, pace) * MathF.Min(1, 0.55f + 0.4f * b.Reach), 0.3f); if (p > 0.42f) { a.KnockX += 5 * ex; a.KnockZ += 5 * ez; fight.Topple(a.Id, 0.3f, ex, ez); } else if (p > 0.15f) { a.KnockX += 4 * ex; a.KnockZ += 4 * ez; fight.Stagger(a.Id, 0.5f); } if (b.Reach < 0.8f) b.Gone = true; } continue; }
             if (m.Sense.Stick > 0.3f) { if (m.Eaten >= 0 && q.Stuck <= 0) { m.Eaten = -1; q.Stuck = 9 * Feel(q, Effect.Hold, m, m.Sense.Stick * MathF.Min(1, 0.4f + 0.45f * b.Reach), 0.24f); q.at = m; } continue; }
+            if (going > 1 && Doings.Aboard(b) > 0) Shake(q, m, ex, ez);
             // something low and hard before the feet
             float top = b.Top - a.Y, weighs = t / (0.0022f * tons); if (top > 0.1f * a.R && top < 0.85f * a.R && m.Sense.Hard > 0.3f && pace > 0.7f && q.tripped <= 0) { float p = m.Sense.Hard * MathF.Min(1.2f, weighs) * MathF.Min(1.3f, pace); if (p > 0.2f) { q.tripped = 5; p = Feel(q, Effect.Trip, m, p, 0.24f); b.Push(near, new V(ex, 0.3f, ez) * (b.Weight * 3)); if (p > 0.38f) { a.KnockX += 4 * ex; a.KnockZ += 4 * ez; fight.Topple(a.Id, 0.7f * p, ex, ez); } else fight.Stagger(a.Id, 0.5f); continue; } }
-            if (going > 1 && Doings.Aboard(b) > 0) Shake(q, m, ex, ez); Shove(q, b, ex, ez, r - e, going); if (top > 0.45f * a.R && b.Weight > 9 * tons && going > 0.2f) { barred = true; q.at = m; }
+            Shove(q, b, ex, ez, r - e, going); if (top > 0.45f * a.R && b.Weight > 9 * tons && going > 0.2f) { barred = true; q.at = m; }
         }
         if (q.Stuck > 0) { q.Stuck -= dt; q.sat += dt; a.RootedFor = MathF.Max(a.RootedFor, 0.1f); if (q.sat > Caught && q.Nerve < Weak) { q.Trapped = true; a.In = default; h.State = Hunt.Held; Deeds.Add(new(World.Time, a.Id, Effect.Hold, "caught", 1)); } if (q.Stuck <= 0 && q.at != null && q.at.Sense.Stick > 0.3f) { q.at.Body.Gone = true; q.sat *= 0.6f; } } else q.sat = MathF.Max(0, q.sat - 0.1f * dt);
         q.Barred = barred ? q.Barred + dt : MathF.Max(0, q.Barred - 2 * dt); if (q.Barred > 0.9f / (1 + 0.8f * q.knows[(int)Effect.Block]) && q.at != null) { q.Barred = 0; var b = q.at.Body; if (!q.at.Body.Gone) { Feel(q, Effect.Block, q.at, 0.3f, 0.03f); V way = new V(b.At.X - a.X, 0, b.At.Z - a.Z).Unit; World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, a.R, a.Id, -1); if (q.at.Sense.Lives || Things.Strike(b, b.Nearest(new V(a.X, a.Y + a.R, a.Z), out _), 2.2e4f * tons, way * (b.Weight * 4)) < 2) { b.Push(b.At + new V(0, b.Half.Y, 0), way * (b.Weight * MathF.Min(7, 500 * tons / b.Weight)) + new V(0, 1.5f * b.Weight, 0)); q.at.cut++; if (q.at.cut > 2 + 5 * q.at.Sense.Hard) b.Gone = true; } } }
