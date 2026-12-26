@@ -10358,3 +10358,10 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - Joined: speed 1171878c (merge of what was in, log: 240 logs, 0 broken handles with both fixes; the grove fault showed only with the engine's own library, packed games use the repaired one), ultra 4e63756a (soft shade where things touch the ground, silt and litter, cheaper leaf cards; trees merged there). Sums stored, shaders 105.
 - Known: things close to the lens are thinned out and keep a full shadow (cars, scooters); High about 5 % dearer than e5c08c1e on software, noise as large.
 - Now: gate, long tests, programs on this state.
+
+## 2026-12-26 17:14 UTC: 266e550b failed three checks; two of them so far
+
+- Full run on 266e550b: core 1083/1, story 80, fight 110, modes 143/1, scale 28, net_test 914/1, perf 18, programs PASS. NOT pushed to port/next (which stays 2774de89).
+- "two heads, not one mass" 0.99 R, wanted 1.0 (2774de89: 1.01). Cause: the holds are a quarter shorter, less time for the head to go. Mended in the pose, not in the limit: Mover.Give quicker (9 -> 14) and the neck 10 % further; 1.01 R, teeth 0.049 R (was 0.052), depth of bodies the same. FERROX on GORMAUL stays at 0.50 R, the closest pair: open. body 323/0.
+- "a correction glides" judged the single worst of 1,500 corrections: over 20 bad lines each red 8 times before the fight changes and 9 times after, so it said nothing. Now three lines for each size and one in 100: 0.17-0.22 before, 0.18-0.25 after (six rounds each), limit 0.30, worst under 0.8. Planted: no gliding at all gives 1.02 (caught); twice as abrupt gives 0.24 (NOT caught, by the old check not reliably either).
+- "a newcomer is not stuck in any single run" 1.80 at R 2048, wanted 1.75: comparison of 48 runs each on both states is running.
