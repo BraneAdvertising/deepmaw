@@ -9346,3 +9346,24 @@ Goal (lead): round bodies, wheel arches, gaps, lamps with depth, glass one sees 
 - **SKRITCH half round, worst drag:** R 5 1.23 / 0.08, R 6 0.70 / 0.06, R 7 0.19 / 0.12; R 14 still 0.34. Weakest now: GORMAUL R 7, 0.40.
 - **Tail sooner:** hangs back in a quarter turn at R 8 32 degrees, R 14 36 (DEEPMAW), 31 and 45 (SKRITCH); at R 14 it was 24 and 22, no more than idle wagging.
 - **Tests:** aside, body, joins, tail and steps on this state 511 passed, 0 failed; same good (sums stored anew); the game builds. The full set ran on ebdea622, before tail and SKRITCH, and was not finished at this entry. **Not done:** the film for the owner.
+## 2026-12-26 - Effects lane, step 34 (branch h33/fx): meals the player can see
+
+**Goal (lead):** from the player's own camera the hero's back hid every meal. After the snap the head comes up to the side the lens has free, prey crosswise above the shoulder, one shake, the gulp; small prey flicked up and caught; not longer than now. Also the glow of a seen person wider at R 12.
+
+**Merged:** port/next b4637bbf (conflicts: this log, one line in KaijuView.cs, both sides kept). `tools/port/all_shaders.sh` after it: SHADERS 100 odd 0, PASS.
+
+**Changed (picture only, no rule):**
+- `core/Body/Mover.Eat.cs`: `Free` (which side the lens sees; KaijuView sets it from the camera, only for the player's own monster and never in the middle of a meal). DEEPMAW and SKRITCH: small prey goes up above the head and back, large prey across the jaws; FERROX and GORMAUL lift the HAND with the prey up there first, and take what lies before them with the hand one can see. A bite out of something large: 0.72 instead of 0.85 of the time, head up from the haul on, the throat moves.
+- `game/Fx/FxBites.cs` (`Tugs`): what is smaller than 1.25 R is carried crosswise beside the jaws, larger things are lifted at one end; 0.62 s instead of 1.05.
+- `game/Fx/FxSighted.cs`: least width of the glow 1.8 % of the picture's height instead of 1.3. NOT filmed again.
+- Sheet `docs/art/port/fx_step34_meals.jpg`, all from the player's camera, a row each: DEEPMAW R 4 person, R 4 car, R 2.4 car (too large to swallow); FERROX R 4 car; GORMAUL R 4 person; SKRITCH R 4 person.
+
+**Seen:** five of the six rows show the prey clearly. **SKRITCH does not:** it eats out of its paws before its breast, its own body hides them (open).
+**Not verified:** GORMAUL and FERROX with things too large to swallow after this change, a bus after it, eating while walking, the pads of two players on one screen, movement by eye, a real card. No blind judge.
+**Tests:** running when this was written; result in the next entry.
+
+## 2026-12-26 - Effects lane, step 34, tests (branch h33/fx)
+
+On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with port/next); loose PASS; core 1023 passed, 1 FAILED: a DEEPMAW of 0.8 m, prey jumps 0.75 R in one picture (limit 0.6). Cause: my flick began while the tongue still drew it in. `Mover.Eat.cs`: the flick begins when it is at the mouth, the gulp 0.04 later. After it: core 1024 passed, 0 failed (that check stands at 0.60, right at its limit); build 0 errors. Fight, city and loose NOT run again after this change, no new film of it.
+
+**Next:** the signs of a far giant for people on foot (core lane, h33/pc b1135c67: puddles, dust, leaves, cars), SKRITCH's meal in sight, slabs out of a stomp.
