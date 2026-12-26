@@ -31,6 +31,7 @@ sleepy, drowsy, tired, exhausted, lazy: mood sleepy
 as-tame: tame
 as-wild: wild
 as-free: free
+as-seat: seat
 @crane, telescope, remote control: steer
 @big button: switch
 @umbrella, parachute, parasol, kite: glide

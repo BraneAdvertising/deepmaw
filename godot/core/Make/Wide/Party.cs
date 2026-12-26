@@ -23,7 +23,7 @@ public sealed record Party(IReadOnlyList<Member> Members, IReadOnlyList<Errand> 
         float mid = 0; for (int i = 0; i < first.Count; i++) mid += all[i].At.X / first.Count; for (int i = 0; i < all.Count; i++) all[i] = all[i] with { At = all[i].At - new V(mid, 0, 0) };
         for (int k = 0; k < starts.Count; k++) foreach (var d in starts[k].Said.Wish.Deeds ?? Array.Empty<Deed>()) for (int i = 0; i < starts[k].Count; i++)
         {
-            int whom = -1; if (d.About == About.Kind) for (int j = 0; j < starts.Count && whom < 0; j++) if (j != k && starts[j].Said.Recipe == d.Object) whom = starts[j].From + i % starts[j].Count; Phrase brings = null; if (d.Object != null && whom < 0 && d.About != About.Kind && d.Verb is Verb.Drop or Verb.Give or Verb.Throw or Verb.Carry or Verb.Pour or Verb.Blow or Verb.Feed or Verb.Build or Verb.Become) { var b = Words.Understand(d.Of ?? d.Object); if (b.Recipe != null && (d.Of != null || Recipes.Knows(d.Object))) brings = b with { Count = 1 }; } acts.Add(new(starts[k].From + i, d, whom, brings));
+            int whom = -1; if (d.About == About.Kind) for (int j = 0; j < starts.Count && whom < 0; j++) if (j != k && starts[j].Said.Recipe == (d.Whom ?? d.Object)) whom = starts[j].From + i % starts[j].Count; Phrase brings = null; if (d.Object != null && (d.Whom != null || whom < 0 && d.About != About.Kind) && d.Verb is Verb.Drop or Verb.Give or Verb.Throw or Verb.Carry or Verb.Pour or Verb.Blow or Verb.Feed or Verb.Build or Verb.Become) { var b = Words.Understand(d.Of ?? d.Object); if (b.Recipe != null && (d.Of != null || Recipes.Knows(d.Object))) brings = b with { Count = 1 }; } acts.Add(new(starts[k].From + i, d, whom, brings));
         }
         return new(all, acts, first.Note, first.Plain);
     }

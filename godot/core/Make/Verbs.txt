@@ -189,3 +189,30 @@ direct, direct traffic, conduct, point: reach=0.8 beat=0.8
 go round, go around, go round and round, go in circles, run around, drive around in circles: Circle Maker
 fall asleep: Sleep
 come back, come back up: Go go=1
+# round 4: verbs of two words, and those whose kin led astray
+go up-and-down, bob up-and-down, rise and fall: beat=0.4 bob=0.6
+go round-and-round, spin round-and-round, fly round-and-round, go in circles, drive in circles: Circle
+go round, go around: Go go=0.8
+melt, dissolve: Shrink
+come alive, come to life, get up, wake up: Wake go=0.4
+hand, hand over, pass, give away, give out, hand round, pass round: Drop Now_and_then
+put, place, set down, put down, put back: Carry
+leave, leave behind, scatter, sprinkle: Drop Ground Now_and_then
+fetch, collect, pick up, gather, bring back, tidy away: Carry Maker
+stop, stay, stand still, wait: beat=0.2 bob=0.01
+round up, herd: Chase Other
+repeat, copy: Sound Maker of=talk
+cross: Go
+knit, sew, weave: beat=2 reach=0.3
+sit down, sit, lie down, take a nap, go for a nap, have a nap, nap, go to sleep, fall asleep, snooze: Sleep
+flip, toss: Throw Sky
+catch: Hold Other
+find, look for, search for, sniff out: Go Kind
+tidy up, tidy, sweep up, clean up, mop: Clean Ground
+shut, close: Open
+stretch: beat=0.5 nod=0.2 reach=1
+land, touch down: Go Ground
+light up, light itself, glow: Shine
+turn on, switch on: Shine Told
+hover: bob=0.05 beat=0.5
+comb, brush, brush hair, brush teeth, comb hair, wash itself, groom, preen: Clean Itself beat=1.5 nod=0.1

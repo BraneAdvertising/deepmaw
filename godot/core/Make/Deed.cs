@@ -43,7 +43,9 @@ public sealed record Deed(Verb Verb, About About = About.Nobody, string Object =
 {
     /// <summary>The word of Verbs.txt it came from ("breakdance"): which way of moving, which voice.</summary>
     public string Word { get; init; } /// <summary>The object with its adjectives, as it was said ("tiny golden egg"): Words.Understand(Of).Make(seed) is what comes out. Null: Object alone.</summary>
-    public string Of { get; init; }
+    public string Of { get; init; } /// <summary>When Object is what comes out and it is done to something else: "waters the flowers" (Object water, Whom flower), "turns frogs into cakes" (Object cake, Whom frog). A recipe; the nearest of that kind.</summary>
+    public string Whom { get; init; } /// <summary>Where, by a thing that is there: "jumps on roofs", "hides behind doors", "knocks it off the table". Prep is the little word, At a recipe, the nearest of that kind.</summary>
+    public string At { get; init; } public string Prep { get; init; }
 }
 
 /// <summary>Reads Verbs.txt: words and what they mean as deeds. A new word is a line; a new way to move is a line of numbers; only a new KIND of deed is code.</summary>
