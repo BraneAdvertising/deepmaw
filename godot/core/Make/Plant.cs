@@ -88,10 +88,12 @@ public sealed class Plant
     {
         var dice = new Throw(seed * 6007 + 11); var l = new List<(Spray S, int Turn, float Rank)>(); foreach (var q in sprays) l.Add((q, 0, dice.Next())); l.Sort((a, b) => a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : a.S.P.Y.CompareTo(b.S.P.Y)); var had = new Dictionary<int, int>(); for (int i = 0; i < l.Count; i++) { had.TryGetValue(l[i].S.Id, out int k); had[l[i].S.Id] = k + 1; l[i] = (l[i].S, k, l[i].Rank); }
         l.Sort((a, b) => a.Turn != b.Turn ? a.Turn.CompareTo(b.Turn) : a.Rank.CompareTo(b.Rank)); int n = Math.Min(l.Count, cards); float big = MathF.Sqrt(l.Count / (float)n), wider = next > 0 ? MathF.Sqrt(n / (float)Math.Min(n, next)) : 1;
+        // how much hangs over each spray: what lies under others is dark, whatever is on top or at the rim is light, so that a crown has masses and hollows
+        var under = new float[n]; for (int i = 0; i < n; i++) { var a = l[i].S.P; float sum = 0; foreach (var o in sprays) { float up = o.P.Y - a.Y, x = o.P.X - a.X, z = o.P.Z - a.Z, dd = x * x + z * z, wide = o.H + 0.25f * MathF.Max(0, up); if (up > 0.05f && dd < 4 * wide * wide) sum += MathF.Exp(-dd / (wide * wide)) * MathF.Exp(-0.45f * up); } under[i] = 1 / (1 + 0.55f * sum); }
         for (int i = 0; i < n; i++)
         {
             var q = l[i].S; var g = Div(q.P - mid, new V(r, ry, r)); float gl = MathF.Max(0.05f, g.Length); var d = Unit(g * (0.9f / gl) * new V(1, flat, 1) + q.Way * (three ? 0.3f : 0.1f) + new V(0, 0.15f, 0)); if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } way = q.Way; hangs = q.Out; float tone = dice.Next();
-            var k = Hex(greens[q.Id % greens.Length]) * ((0.26f + 0.72f * MathF.Min(1, gl * gl)) * (0.74f + 0.26f * Math.Clamp((g.Y + 0.8f) / 1.2f, 0, 1)) * (0.9f + 0.1f * tone + 0.1f * dice.Next())); float h = q.H * big, kind = leaf + 0.01f * q.Id;
+            var k = Hex(greens[q.Id % greens.Length]) * ((three ? (0.26f + 0.72f * MathF.Min(1, gl * gl)) * (0.74f + 0.26f * Math.Clamp((g.Y + 0.8f) / 1.2f, 0, 1)) : (0.6f + 0.4f * MathF.Min(1, gl)) * (0.22f + 0.95f * under[i])) * (0.9f + 0.1f * tone + 0.1f * dice.Next())); float h = q.H * big, kind = leaf + 0.01f * q.Id;
             if (!three) { Card(q.P, d, h, k, kind); continue; }
             var a = Unit(V.Cross(MathF.Abs(d.Y) > 0.9f ? V.Right : V.Up, d)); var b = V.Cross(d, a); void P(float u, float w) => Add(q.P + (a * u + b * w) * h, d, k, kind, h, u, w); P(-1.3f, -1); P(1.3f, -1); P(0, 1.1f);
         }
