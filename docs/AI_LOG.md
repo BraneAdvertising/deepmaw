@@ -8521,3 +8521,10 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Other lanes' files:** game/Audio/SoundStuff.cs, one word: Behaves hands Deed.Word to Performs; docs/SOUND.md says so. Not listened to. Core.csproj: two more texts. Phrase.Of (lead's) now also sees Wish.Deeds.
 - **Tests:** on dd8581a8 (newest join9 merged) godot/test/make all passed, the game builds. On 17c98e4c, before that merge: core 966 passed, 0 failed; modes exit 0, no FAIL. Core and modes on dd8581a8: running when this was written, see the line below.
 - **What remains:** conditions the world cannot know ("when it boils") become now and then; a part in another colour; "100 legs"; several persons who each act; the world does not read Of, Whom, At or Party yet; sizes of the new things not checked against sizes.tsv; the four phrases of the lead's film were checked in words, not on film.
+
+### 2026-12-26 Port, story lane: stopped on the lead's word (limit on usage)
+- **Done:** everything in the entry above, pushed; nothing is half done, no WIP. Merged with join9 as of dd8581a8.
+- **Tested on dd8581a8:** godot/test/make all passed, the game builds.
+- **Not tested on dd8581a8:** core and modes; both runs were stopped before they ended. They passed on 17c98e4c, before the merge and before the rule for the little words. Whoever joins this branch should run them.
+- **Open:** 65 % right on a fresh list, not 75; the modes lane does not call Party.Of yet; Deed.Word in the sound not listened to; the 80 new things judged by nobody.
+- **Next, if wanted:** Party.Of in the maker mode, then a part in another colour ("a pink mane") and several persons who each act.
