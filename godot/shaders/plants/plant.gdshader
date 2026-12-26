@@ -9,15 +9,15 @@ uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;   /
 uniform vec4 wind = vec4(0.8, 0.6, 1.0, 0.0);   // direction x, z, strength, seconds
 uniform vec4 hero = vec4(0.0, -1000.0, 0.0, 1.0);   // the player's place and radius: crowns lean out of its way
 uniform vec4 watched = vec4(0.0, -1000.0, 0.0, 1.0);   // middle and radius of what the camera follows: nothing may hide it
-#include "../look/grain.gdshaderinc"
+#include "res://shaders/street/lens.gdshaderinc"
 #include "gust.gdshaderinc"
+global uniform vec4 look_bounce;   // light that street and walls send back (sky_share.gdshaderinc)
 global uniform vec4 look_wet;   // rain now, how wet (game/Look/Look.cs)
 varying flat float kind;
 varying vec2 leaf;
 varying vec3 out_n;
 varying vec3 op;
 varying float torn;   // metres above the place where the stem broke
-varying float seen;   // 0: a trunk between the camera and the monster, drawn as a sieve
 void vertex() {
 	float k = CUSTOM0.x, hs = INSTANCE_CUSTOM.x, t = wind.w; mat4 M = MODEL_MATRIX; float sc = max(length(M[1].xyz), 1e-5), up = max(M[1].y / sc, 0.0); vec3 at = M[3].xyz, c = VERTEX, n = NORMAL; float ph = dot(at.xz, vec2(0.137, 0.171));
 	bool card = k > 0.9 && k < 1.7, bough = k > 1.9 && k < 2.1; float w = CUSTOM0.y; vec2 rd = vec2(1.0, 0.0); vec3 A = vec3(0.0), B = vec3(0.0); kind = k; leaf = vec2(0.0); op = VERTEX; torn = 9.0; float id = card ? floor((k - (k > 1.4 ? 1.5 : 1.0)) * 100.0 + 0.5) : k < 0.35 ? CUSTOM0.z : 0.0, out_on = card ? 1.0 : CUSTOM0.y;
@@ -33,8 +33,8 @@ void vertex() {
 	c += transpose(mat3(M)) * vec3(D.x, 0.0, D.y) / (sc * sc);
 	if (INSTANCE_CUSTOM.z > 0.0) { mat3 R = mat3(M); vec3 off = R * vec3(c.x, 0.0, c.z); float g = sc * mix(max(brk, 0.1), 0.22, clamp(c.y / 3.5, 0.0, 1.0)), q = off.y + g, k0 = 0.7 * sc, to = q < k0 ? k0 * exp((q - k0) / k0) : k0 + (q - k0) * 0.8; float dy = (to - q) * INSTANCE_CUSTOM.z * smoothstep(0.0, 0.6, length(c.xz)); c += transpose(R) * vec3(-off.x * 0.0, dy, 0.0) / (sc * sc); c.xz += normalize(c.xz + vec2(1e-4)) * min(abs(dy) / sc, 1.0) * 0.18; }   // what would be under the ground is pressed flat and spreads
 	bool eye = PROJECTION_MATRIX[3][3] < 0.5;
-	seen = 1.0; if (eye && watched.y > -500.0) {   // leaves between the camera and the monster shrink away, or the player looks into a black crown; shadows keep them
-		vec3 from = CAMERA_POSITION_WORLD, L = watched.xyz - from, W = (M * vec4(c, 1.0)).xyz - from; float s = clamp(dot(W, L) / max(dot(L, L), 1e-4), 0.0, 0.85), r = 1.2 * watched.w + 0.8, f = smoothstep(0.8 * r, 1.6 * r, length(W - s * L)); if (card || bough) w *= f < 0.5 ? 0.0 : f; else if (k > 0.9) c *= f; /* the dark core of a bush goes with its leaves */ else seen = f; }
+	if (eye && watched.y > -500.0) {   // leaves between the camera and the monster shrink away, or the player looks into a black crown; shadows keep them
+		vec3 from = CAMERA_POSITION_WORLD, L = watched.xyz - from, W = (M * vec4(c, 1.0)).xyz - from; float s = clamp(dot(W, L) / max(dot(L, L), 1e-4), 0.0, 0.85), r = 1.2 * watched.w + 0.8, f = smoothstep(0.8 * r, 1.6 * r, length(W - s * L)); if (kaiju_arm > 0.0) { float n_ = min(0.95 * kaiju_arm, 5.5); f = min(f, smoothstep(0.35 * n_, 0.75 * n_, length(W))); } /* right before the lens: gone too */ if (card || bough) w *= f < 0.5 ? 0.0 : f; }   /* trunk, limbs and the dark core of a crown: point by point in fragment(). Corner by corner a trunk stayed as a sieve (its corners are metres apart), and the core was pulled down to the foot of its plant, a black wedge before the lens */
 	if (card || bough) {
 		vec3 V = eye ? CAMERA_POSITION_WORLD - (M * vec4(c, 1.0)).xyz : INV_VIEW_MATRIX[2].xyz; V = normalize(transpose(mat3(M)) * V);
 		if (bough) { c.y += CUSTOM0.z * CUSTOM0.z * gust * 0.05 * length(c.xz) * sin(t * 1.7 + ph * 2.0 + n.x * 5.0 + c.y); vec3 T = normalize(vec3(rd.x, CUSTOM0.w, rd.y)), S = cross(T, V); S /= max(length(S), 0.12); float sd = abs(CUSTOM0.y) < 1e-3 ? 0.0 : sign(CUSTOM0.y);
@@ -44,6 +44,10 @@ void vertex() {
 	VERTEX = c; vec3 wn_ = normalize((M * vec4(n, 0.0)).xyz); if (card || bough) wn_ = normalize(wn_ + vec3(0.0, 0.55, 0.0)); /* the shaded side still sees the sky through its leaves */ out_n = normalize((VIEW_MATRIX * vec4(wn_, 0.0)).xyz); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// Between the camera and what it follows, or right before the lens: gone altogether, with a rim of grain.
+bool in_the_way(vec3 v, vec3 to, vec2 pixel) {
+	float s = clamp(dot(v, to) / max(dot(to, to), 1e-4), 0.0, 0.85), r = 1.2 * watched.w + 0.8, f = smoothstep(1.1 * r, 1.6 * r, length(v - s * to)); return f < 1.0 && f <= grain(pixel);
+}
 void fragment() {
 	vec3 col = COLOR.rgb; NORMAL = normalize(out_n); ROUGHNESS = 0.9; SPECULAR = 0.15;
 	if (kind > 0.9 && kind < 2.1) {
@@ -52,6 +56,8 @@ void fragment() {
 		float own = mix(t.b, 0.5, min(lod * 0.16, 1.0)) - 0.5; col = mix(vec3(dot(col, vec3(0.25, 0.65, 0.1))), col, needle ? 0.78 : 0.7) * 1.18;   /* measured on photographs of real crowns: about half as strong a green as was painted here */
 		col *= mix(vec3(0.6, 0.68, 0.74), vec3(1.2, 1.14, 1.0), smoothstep(0.15, 0.85, t.g)) * (1.0 + 0.5 * own) * vec3(1.0 + 0.34 * own, 1.0, 1.0 - 0.3 * own);   /* every leaf its own tone: lighter ones towards yellow, darker ones towards blue */
 		NORMAL = normalize(NORMAL + (needle ? 0.25 : 0.55) * vec3(own, t.g - 0.5, 0.0)); BACKLIGHT = col * (needle ? vec3(0.22, 0.24, 0.16) : vec3(0.62, 0.66, 0.26));   /* light comes through a leaf, yellower than it is thrown back */ }
-	else if (kind < 0.5) { if (kind > 0.35 || torn < (FRONT_FACING ? 0.1 + 0.16 * noise(op * vec3(19.0, 0.0, 19.0)) : 0.7)) { float f_ = noise(op * vec3(38.0, 2.5, 38.0)); col = mix(col, vec3(0.56, 0.4, 0.2), kind > 0.35 ? 0.0 : 0.9) * (0.7 + 0.5 * f_); } if (seen < grain(FRAGCOORD.xy)) discard; if (kind < 0.1) { float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); } else if (kind < 0.35) { float bark = noise(op * vec3(9.0, 34.0, 9.0)) * noise(op * vec3(3.0, 5.0, 3.0) + 7.0); col *= mix(1.1, 0.2, smoothstep(0.3, 0.42, bark)); } }
+	else if (kind < 0.5) { if (kind > 0.35 || torn < (FRONT_FACING ? 0.1 + 0.16 * noise(op * vec3(19.0, 0.0, 19.0)) : 0.7)) { float f_ = noise(op * vec3(38.0, 2.5, 38.0)); col = mix(col, vec3(0.56, 0.4, 0.2), kind > 0.35 ? 0.0 : 0.9) * (0.7 + 0.5 * f_); } if (kind < 0.1) { float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); } else if (kind < 0.35) { float bark = noise(op * vec3(9.0, 34.0, 9.0)) * noise(op * vec3(3.0, 5.0, 3.0) + 7.0); col *= mix(1.1, 0.2, smoothstep(0.3, 0.42, bark)); } }
 	if (look_snow.x > 0.0) { float r_ = ROUGHNESS, p_ = SPECULAR, k_ = lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz * 2.0, 0.25 + 0.75 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8, col, r_, p_); BACKLIGHT *= 1.0 - k_; }
-	float lw = look_wet.y; ALBEDO = col * (1.0 - 0.32 * lw) * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); ROUGHNESS = mix(ROUGHNESS, kind < 0.5 ? 0.45 : 0.55, lw); SPECULAR = mix(SPECULAR, kind < 0.5 ? 0.4 : 0.2, lw); }
+	float lw = look_wet.y; ALBEDO = col * (1.0 - 0.32 * lw) * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); ROUGHNESS = mix(ROUGHNESS, kind < 0.5 ? 0.45 : 0.55, lw); SPECULAR = mix(SPECULAR, kind < 0.5 ? 0.4 : 0.2, lw); { float b_ = dot(look_bounce.rgb, vec3(0.3, 0.6, 0.1)); bool leaf_ = kind > 0.9 && kind < 2.1; EMISSION = ALBEDO * b_ * (leaf_ ? vec3(1.38, 1.55, 1.15) : vec3(1.0)); }   /* a crown in the shade is lit from all sides, through its leaves too; the engine lights it by the open sky alone, and it was nearly black */
+	if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && !(kind > 0.9 && kind < 2.1) && watched.y > -500.0 && (before_monster(VERTEX, FRAGCOORD.xy) || in_the_way(VERTEX, (VIEW_MATRIX * vec4(watched.xyz, 1.0)).xyz, FRAGCOORD.xy))) discard;   /* last of all: the slopes that the pictures are read by stay right */
+}

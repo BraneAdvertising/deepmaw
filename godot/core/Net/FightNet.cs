@@ -101,12 +101,12 @@ public sealed partial class WorldSim
     }
 
     // ---------------------------------------------------------------- moments: what is heard and seen for an instant
-    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock || k is >= EventKind.Blow and <= EventKind.Fizzle || Theirs(k) || k is EventKind.Seize or EventKind.Counter or EventKind.Shake /* a tree that stands: only the host knew */;
+    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock or EventKind.Boom /* a car in the ray, a base's hall, a robot torn open */ || k is >= EventKind.Blow and <= EventKind.Fizzle || Theirs(k) || k is EventKind.Seize or EventKind.Counter or EventKind.Shake /* a tree that stands: only the host knew */;
     /// <summary>moments of the army and of the hunters of the sea: Actor is no monster</summary>
     private static bool Theirs(EventKind k) => k is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten;
     private void Moments(int from)
     {
-        var L = World.Events; for (int i = from; i < L.Count; i++) { SimEvent e = L[i]; if (!IsMoment(e.Kind) || e.Actor < 0 && !Theirs(e.Kind)) continue; int vx = 0, vy = 0, vz = 0; if (e.Kind is EventKind.Shot or EventKind.Impact) ShotBook.Add((e.Kind == EventKind.Shot, _tick)); if (e.Kind == EventKind.Shot) Aim(e.Actor, ref vx, ref vy, ref vz); _new.Add(new WorldEvent { Kind = (byte)(WorldEvent.Moment + (int)e.Kind), A = e.Actor + 1 | e.Target + 1 << 8, B = _tick, C = Q(e.X), D = Q(e.Z), E = NetConst.Pack(e.Size, 256), F = Theirs(e.Kind) || e.Kind is EventKind.Blast or EventKind.Quake ? NetConst.Pack(e.Y, 32) : 0, G = vx, H = vy, I = vz }); }
+        var L = World.Events; for (int i = from; i < L.Count; i++) { SimEvent e = L[i]; if (!IsMoment(e.Kind) || e.Actor < 0 && !Theirs(e.Kind)) continue; int vx = 0, vy = 0, vz = 0; if (e.Kind is EventKind.Shot or EventKind.Impact) ShotBook.Add((e.Kind == EventKind.Shot, _tick)); if (e.Kind == EventKind.Shot) Aim(e.Actor, ref vx, ref vy, ref vz); _new.Add(new WorldEvent { Kind = (byte)(WorldEvent.Moment + (int)e.Kind), A = e.Actor + 1 | e.Target + 1 << 8, B = _tick, C = Q(e.X), D = Q(e.Z), E = NetConst.Pack(e.Size, 256), F = Theirs(e.Kind) || e.Kind is EventKind.Blast or EventKind.Quake or EventKind.Boom ? NetConst.Pack(e.Y, 32) : 0, G = vx, H = vy, I = vz }); }
     }
     private readonly List<WorldEvent> _soon = new(64);
     /// <summary>guest: moments shown so far, and how many came after their time</summary>
@@ -118,7 +118,7 @@ public sealed partial class WorldSim
         for (int i = 0; i < _soon.Count; i++)
         {
             WorldEvent e = _soon[i]; if (e.B > view) continue; _soon.RemoveAt(i--); if (e.Kind == PNews) { Told(e, view); continue; } int who = (e.A & 255) - 1, whom = (e.A >> 8) - 1; EventKind k = (EventKind)(e.Kind - WorldEvent.Moment); bool other = Theirs(k); if (view - e.B > 60 || !other && (uint)who >= (uint)World.Monsters.Count) { LateMoments++; continue; } if (who == Own && Mine(k)) continue;
-            if (view - e.B > 2) LateMoments++; Shown++; float x = NetConst.At(e.C), z = NetConst.At(e.D); if (other) { Act(k, who, whom, x, NetConst.Unpack(e.F, 32), z, e); World.Emit(k, x, NetConst.Unpack(e.F, 32), z, NetConst.Unpack(e.E, 256), who, whom); continue; } Monster at = World.Monsters[(uint)whom < (uint)World.Monsters.Count && k is EventKind.Blow ? whom : who]; World.Emit(k, x, k is EventKind.Blast or EventKind.Quake ? NetConst.Unpack(e.F, 32) : k is EventKind.Quake or EventKind.Down or EventKind.Up or EventKind.Dash or EventKind.Sweep ? at.Y : at.ChestY, z, NetConst.Unpack(e.E, 256), who, whom);
+            if (view - e.B > 2) LateMoments++; Shown++; float x = NetConst.At(e.C), z = NetConst.At(e.D); if (other) { Act(k, who, whom, x, NetConst.Unpack(e.F, 32), z, e); World.Emit(k, x, NetConst.Unpack(e.F, 32), z, NetConst.Unpack(e.E, 256), who, whom); continue; } Monster at = World.Monsters[(uint)whom < (uint)World.Monsters.Count && k is EventKind.Blow ? whom : who]; World.Emit(k, x, k is EventKind.Blast or EventKind.Quake or EventKind.Boom ? NetConst.Unpack(e.F, 32) : k is EventKind.Quake or EventKind.Down or EventKind.Up or EventKind.Dash or EventKind.Sweep ? at.Y : at.ChestY, z, NetConst.Unpack(e.E, 256), who, whom);
         }
     }
 

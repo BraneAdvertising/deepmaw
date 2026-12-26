@@ -23,7 +23,7 @@ public static class UiSettings
     /// <summary>PressOnce: running, guarding, crouching and the heat ray stay on after one press until the next. HoldToTap: holding the key counts as pressing it again and again.</summary>
     public static bool PressOnce, HoldToTap;
     // game
-    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; public static string HudLook = "quiet", /* how friends see this player online, "" = by number */ Called = "";
+    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; /* the whole HUD from the first moment, as it was before Calm.cs */ public static bool ShowAll; public static string HudLook = "quiet", /* how friends see this player online, "" = by number */ Called = "";
 
     /// <summary>The names are those of game/Input/Controls.cs, the keys those of the web version. Alt: a second key that stays as long as nothing else uses it.</summary>
     public record Act(string Id, string Name, Key Key, JoyButton Pad = JoyButton.Invalid, MouseButton Mouse = MouseButton.None, Key Alt = Key.None);
@@ -114,7 +114,7 @@ public static class UiSettings
         ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
         ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "new_music", () => NewMusic, v => NewMusic = v.AsBool()), ("sound", "subtitles", () => Subtitles, v => Subtitles = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)), ("sound", "subtitle_field", () => SubField, v => SubField = Mathf.Clamp(v.AsSingle(), 0, 1)),
         ("controls", "look_speed", () => LookSpeed, v => LookSpeed = Mathf.Clamp(v.AsSingle(), 0.25f, 2.5f)), ("controls", "invert_look", () => InvertLook, v => InvertLook = v.AsBool()), ("controls", "vibration", () => Vibration, v => Vibration = v.AsBool()), ("controls", "press_once", () => PressOnce, v => PressOnce = v.AsBool()), ("controls", "hold_to_tap", () => HoldToTap, v => HoldToTap = v.AsBool()),
-        ("game", "flashing", () => Flashing, v => Flashing = v.AsBool()), ("game", "hints", () => Hints, v => Hints = v.AsBool()),
+        ("game", "flashing", () => Flashing, v => Flashing = v.AsBool()), ("game", "hints", () => Hints, v => Hints = v.AsBool()), ("game", "show_all", () => ShowAll, v => ShowAll = v.AsBool()),
         ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())), ("game", "home", () => (long)home, v => home = (uint)v.AsInt64()),
         ("matches", "duel", () => Picked[0], v => Picked[0] = v.AsString()), ("matches", "feast", () => Picked[1], v => Picked[1] = v.AsString()), ("matches", "free", () => Picked[2], v => Picked[2] = v.AsString()), ("matches", "survival", () => Picked[3], v => Picked[3] = v.AsString()),
     };
@@ -164,16 +164,10 @@ public static class UiSettings
 
     /// <summary>How tall a kaiju of radius r is said to be.</summary>
     public static string Tall(float r) => Length(Deepmaw.Core.Growth.ModelHeight * r);
-    /// <summary>From where the Earth is left on the told length runs ahead of the drawn one, up to light years (core Ladder.Height).</summary>
-    static string FarLength(double h)
-    {
-        const double AU = 1.495978707e11, LY = 9.4607e15; if (Imperial && h < 0.3 * AU) return h < 1e9 ? N(h / 1609.344) + " mi" : N(h / 1609.344e6) + " million mi"; string N(double v) => v < 10 ? v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(v).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-        return h < 1e9 ? N(h / 1000) + " km" : h < 0.3 * AU ? N(h / 1e9) + " million km" : h < 0.1 * LY ? N(h / AU) + " AU" : h < 1e6 * LY ? N(h / LY) + " light years" : h < 1e9 * LY ? N(h / LY / 1e6) + " million light years" : h < 8e25 ? N(h / LY / 1e9) + " billion light years" : "the universe";
-    }
+    /// <summary>A HEIGHT or a size. From where the Earth is left on the told one runs ahead of the drawn one, up to light years (core Ladder.Height); distances go through Core.Play.Telling.</summary>
     public static string Length(float m)
     {
-        if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) { double far = Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight); return FarLength(far); }
-        if (Imperial) { float ft = m * 3.28084f; return ft < 1 ? $"{ft * 12:0} in" : ft < 10 ? $"{ft:0.0} ft" : ft < 5280 ? $"{ft:0} ft" : $"{ft / 5280:0.0} mi"; }
-        return m < 0.995f ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
+        if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) return Deepmaw.Core.Play.Telling.Far(Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight), Imperial);
+        return Deepmaw.Core.Play.Telling.Near(m, Imperial);
     }
 }

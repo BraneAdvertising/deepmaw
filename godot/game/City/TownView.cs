@@ -57,7 +57,7 @@ public partial class TownView : Node3D
             if (Kind.Of(b.Shape) is { } k)
             {
                 float kx = b.W / k.W, kz = b.D / k.D; foreach (var q in k.Blocks) Add(q.X0 * kx, q.Z0 * kz, q.X1 * kx, q.Z1 * kz, q.Y0, q.Y1);
-                foreach (var q in k.Stands) if (q.Far && q.SX > 4 && q.SY > 3 && q.SZ > 4) { bool cross = (q.Turn & 1) == 1; float t = q.SY > 2 * q.SX ? 0.18f : 0.32f, x = t * (cross ? q.SZ : q.SX), z = t * (cross ? q.SX : q.SZ); Add(q.X * kx - x, q.Z * kz - z, q.X * kx + x, q.Z * kz + z, q.Y, q.Y + 0.7f * q.SY); }   // domes, spires, slopes: a slimmer block of most of their height
+                foreach (var q in k.Stands) if (q.Far && q.SX > 4 && q.SY > 3 && q.SZ > 4) { bool cross = (q.Turn & 1) == 1, slim = q.SY > 2 * q.SX; float wx = cross ? q.SZ : q.SX, wz = cross ? q.SX : q.SZ; void In(float t, float y0, float y1) => Add(q.X * kx - t * wx, q.Z * kz - t * wz, q.X * kx + t * wx, q.Z * kz + t * wz, q.Y + y0 * q.SY, q.Y + y1 * q.SY); In(slim ? .17f : .25f, 0, .45f); In(slim ? .07f : .13f, .45f, slim ? .78f : .7f); }   // domes, spires, slopes: two blocks, one on the other, that stay inside them with their corners too: one alone came through the slope and drew stripes of shadow on it
             }
             else if (b.Shape == 1) { Add(-w, -d, w, d, 0, 0.42f * h); Add(-0.76f * w, -0.76f * d, 0.76f * w, 0.76f * d, 0.42f * h, 0.8f * h); Add(-0.5f * w, -0.5f * d, 0.5f * w, 0.5f * d, 0.8f * h, h); }
             else if (b.Shape == 2) { Add(-w, -d, 0.1f * w, d, 0, h); Add(0.1f * w, -d, w, 0.04f * d, 0, 0.72f * h); }
@@ -74,7 +74,7 @@ public partial class TownView : Node3D
         foreach (var q in herd) q?.Begin(cam, Quality.Now.Near, shadow); boxes.Begin(cam, Quality.Now.Near, shadow); var town1 = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(town.Buildings);
         for (int i = 0; i < off.Length; i++) if (!off[i])
         {
-            ref readonly var b = ref town1[from + i]; int o = i * 16; float s = MathF.Max(b.H, 0.7f * MathF.Max(b.W, b.D)), px = boxes.Size(flat.AsSpan(o), s); if (above || px > Exact) herd[kindOf[i]].Put(i, s, flat, o, false, picture: above);
+            ref readonly var b = ref town1[from + i]; int o = i * 16; float s = MathF.Max(b.H, 0.7f * MathF.Max(b.W, b.D)), px = boxes.Size(flat.AsSpan(o), s); if (above || px > Exact) herd[kindOf[i]].Put(i, s, flat, o, false, picture: above && !(cut != null && cut[i]));
             if (px <= Exact && px > 9) for (int j = firstBox[i]; j < firstBox[i + 1]; j++) boxes.Put(j, s, box, j * 16, false);
         }
         foreach (var q in herd) q?.End(); boxes.End();
@@ -82,6 +82,14 @@ public partial class TownView : Node3D
     /// <summary>A house that is open to the sky hides nothing any more; called when the city lane takes over its picture.</summary>
     public void Open(int house) { Show(house, false); if (hide[house] != null) hide[house].Visible = false; }
     /// <summary>A box a little smaller than the house, one for each of its high blocks. Each house has its own: taking one away costs nothing, building a shared one anew took up to 16 ms.</summary>
+    /// <summary>The house is drawn elsewhere for a while (HouseView: with a window in it), but goes on throwing its shadow from here. Its box hides nothing meanwhile: the eye may stand inside.</summary>
+    public void Cut(int house, bool on)
+    {
+        cut ??= new bool[count]; if (cut[house - from] == on || off != null && off[house - from]) return; Show(house, !on); cut[house - from] = on; if (off != null) off[house - from] = false;
+    }
+    bool[] cut;
+    /// <summary>Its box hides what is behind it, or not.</summary>
+    public void Blind(int house, bool on) { if (hide?[house - from] is { } h && !town.Opened.ContainsKey(house)) h.Visible = on; }
     /// <summary>Leaves a whole house out of the picture while it stands between the lens and what it looks at.</summary>
     public void Away(int house, bool away) { if (!(away ? left.Add(house) : left.Remove(house))) return; Show(house, !away); if (hide[house] != null) hide[house].Visible = !away; } readonly HashSet<int> left = new();
     void Hide(int q)
@@ -94,7 +102,7 @@ public partial class TownView : Node3D
     /// <summary>Takes one house out of the picture, or puts it back: a damaged house is drawn by the city lane. Its box stops hiding what is behind it only once Building.Down is set.</summary>
     public void Show(int house, bool on)
     {
-        if (off != null) off[house - from] = !on; var (n, f, slot, mid, _) = where[house - from]; var b = town.Buildings[house]; var tr = on ? new Transform3D(new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2), new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
+        if (off != null) off[house - from] = !on; if (cut != null) cut[house - from] = false; var (n, f, slot, mid, _) = where[house - from]; var b = town.Buildings[house]; var tr = on ? new Transform3D(new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2), new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
     }
     public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = 0.7f * r + 0.7071f * Piece; foreach (var n in plain) n.VisibilityRangeBegin = 0.7f * r + 0.7071f * Piece; float o = r * Small + 0.7071f * Piece; foreach (var n in fineOwn) n.VisibilityRangeEnd = o; foreach (var n in plainOwn) n.VisibilityRangeBegin = o; }
     /// <summary>Railings, awnings, furniture: how far they are drawn, as a share of the reach of the fine houses (350 m at High).</summary>

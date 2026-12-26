@@ -21,17 +21,31 @@ public static class Words
             News.Grudge => mine ? ($"{a} has a grudge", "It will come back for you") : ("", ""),
             News.Revenge => mine ? ($"{a} wants revenge", "") : ("", ""),
             News.Ambush => mine || whom == null ? ("Ambush!", a.Length > 0 ? $"{a} was waiting for you" : "") : ("", ""),
-            News.Arrives => (a.Length > 0 ? $"{a} is coming" : "", "The next rival has found you"), News.Alone => (me ? "You ate them all" : "You are alone now", "No rival is left. Keep growing, up to the stars"), News.CoreLies => ("A core is glowing", "Eat it before the others do"), News.CoreEaten => me ? ("Core eaten", "You grow faster for a while") : (a.Length > 0 ? $"{a} got the core" : "The core is gone", ""), News.CoreCold => ("The core went cold", ""),
+            News.Arrives => (a.Length > 0 ? $"{a} is coming" : "", "The next rival has found you"), News.Alone => (me ? "You ate them all" : "You are alone now", "No rival is left. Keep growing, up to the stars"), News.CoreLies => ("A core is glowing", "Eat it first and you grow faster for a while"), News.CoreEaten => me ? ("Core eaten", "You grow faster for a while") : (a.Length > 0 ? $"{a} got the core" : "The core is gone", ""), News.CoreCold => ("The core went cold", ""),
             News.Bounty => (b.Length > 0 && !mine ? $"{b} is worn out" : a.Length > 0 && !me ? $"{a} is worn out" : "A rival is worn out", "Bring it down now for a reward"), News.BountyPaid => ("Bounty earned", ""), News.BountyLost => ("It got away", ""),
             News.Dare => ("A dare", dare == Dare.Eat ? $"Eat {value:0} things before the time is up" : $"Grow by {value * 100:0}% before the time is up"), News.DareDone => ("Dare won", "It counts toward your stars"), News.DareLost => ("Dare lost", ""),
             _ => ("", ""),
         };
     }
+    /// <summary>Who did it, and what to do about it next time.</summary>
+    static string Fate(Match m)
+    {
+        var L = m.World.Monsters; for (int i = m.Notices.Count - 1; i >= 0; i--) if (m.Notices[i] is { What: News.Swallowed } n && n.Whom == m.Hero.Id && n.Who >= 0 && n.Who < L.Count) return $"{Name(L[n.Who].Species)} swallowed you whole. " + (L[n.Who].R > 1.15f * m.Hero.R ? "Keep away while it is bigger, and eat." : "Get up and run when you are down.");
+        return "You were swallowed whole.";
+    }
+    /// <summary>The first words of a match: what it is about.</summary>
+    public static (string big, string small) Start(Match m) => m.Setup.Kind switch
+    {
+        ModeKind.Duel when m.Minds.Count > 0 => ($"Outgrow {Name(m.Minds[0].M.Species)}", "Eat all you can and grow. Then swallow your rival"),
+        ModeKind.Feast => ("Eat the whole island", "The more you eat, the bigger your next meal"),
+        ModeKind.Free => ("Eat and grow", m.Setup.StartStage > 0 ? "The more you eat, the bigger your next meal" : !m.Setup.Far ? "First the people, then the city, then the island" : m.Setup.Earth ? "First the city, then the islands, then the Earth" : "First the city, then the Earth, then the stars"),
+        _ => ("", ""),
+    };
     public static (string title, string line) End(Match m) => m.Ending switch
     {
         Ending.Won when m.Setup.Kind == ModeKind.Feast => ("The island is yours", "There is nothing left to eat."),
-        Ending.Won when m.Finale != null => ("A star", "You became a star, and the star swallowed everything."), Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Kills[m.Hero.Id] > 0 && m.Minds.Count == 1 => ("Victory", $"You swallowed {Name(m.Minds[0].M.Species)} whole."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
-        Ending.Lost when !m.Hero.Alive => ("Devoured", "You were swallowed whole."), Ending.Lost => ("Defeat", "Time is up, and a rival is bigger."), _ => ("Time is up", $"You devoured {m.Devoured * 100:0}% of the island."),
+        Ending.Won when m.Setup.Earth && m.AtTheTop => ("The Earth is yours", "No continent is left that is too big for you."), Ending.Won when m.Finale != null => ("A star", "You became a star, and the star swallowed everything."), Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Kills[m.Hero.Id] > 0 && m.Minds.Count == 1 => ("Victory", $"You swallowed {Name(m.Minds[0].M.Species)} whole."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
+        Ending.Lost when !m.Hero.Alive => ("Devoured", Fate(m)), Ending.Lost => ("Defeat", "Time is up, and a rival is bigger."), _ => ("Time is up", $"You devoured {m.Devoured * 100:0}% of the island."),
     };
     /// <summary>Survival: the news as the person hears it.</summary>
     public static (string big, string small) Of(News n, Monster who) => n switch

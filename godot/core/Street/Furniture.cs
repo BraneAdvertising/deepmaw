@@ -4,10 +4,10 @@ using System.Collections.Generic;
 namespace Deepmaw.Core;
 
 /// <summary>What stands on a pavement, in the order of game/Street/FurnitureView.cs.</summary>
-public enum Thing : byte { Signal, Sign, Bin, Bench, Hydrant, Letterbox, Planter, Rack, Shelter, Table, Kiosk, Towel, Parasol, Net, Covered, /* two metres of a garden fence, low and white or as high as a man */ Fence, Boards }
+public enum Thing : byte { Signal, Sign, Bin, Bench, Hydrant, Letterbox, Planter, Rack, Shelter, Table, Kiosk, Towel, Parasol, Net, Covered, /* from recipes only (Made.cs) */ PowerBox, NewsBox, Meter, Bollard, Cone, Barrier, Dumpster, Bag, Boxes, Scooter, Stall, Cart, Vending, Phone, Column, StreetName, BusStop, Board, HandCart, Trolley, /* two metres of a garden fence, low and white or as high as a man */ Fence, Boards }
 
 /// <summary>The things on the pavements. What a body touches falls, flies or is trodden flat, and stays to be seen. A player eats what fits into the mouth, standing or lying, as in the web version (Meal); a computer player only when there is nothing else, so that nobody hunts bins. What topples hurts who stands under it (Lands).</summary>
-public sealed class Furniture : ISystem
+public sealed partial class Furniture : ISystem
 {
     public readonly record struct Item(Thing What, float X, float Y, float Z, float Yaw, float Size, float CrossX, float CrossZ, bool AlongX);
     public readonly List<Item> All = new();
@@ -50,13 +50,15 @@ public sealed class Furniture : ISystem
     public static (float Size, float Weight, FoodKind Kind) Meal(Thing t) => t switch
     {
         Thing.Signal => (3, 0.5f, FoodKind.Lamp), Thing.Bin => (0.9f, 1, FoodKind.Bench), Thing.Bench => (1.7f, 1, FoodKind.Bench), Thing.Hydrant => (0.8f, 1, FoodKind.Bench), Thing.Letterbox => (1.2f, 1, FoodKind.Bench), Thing.Shelter => (3.4f, 0.5f, FoodKind.Bench), Thing.Kiosk => (3, 1, FoodKind.Bench), Thing.Parasol => (2.6f, 1, FoodKind.Bench), Thing.Covered => (3.5f, 1, FoodKind.Car),
-        Thing.Sign => (1.9f, Light, FoodKind.Bench), Thing.Planter => (1.6f, Light, FoodKind.Bench), Thing.Rack => (2, Light, FoodKind.Bench), Thing.Table => (2.4f, Light, FoodKind.Bench), Thing.Towel => (0.45f, Light, FoodKind.Bench), Thing.Net => (1, Light, FoodKind.Bench), _ => (0, 0, FoodKind.Bench)
+        Thing.Sign => (1.9f, Light, FoodKind.Bench), Thing.Planter => (1.6f, Light, FoodKind.Bench), Thing.Rack => (2, Light, FoodKind.Bench), Thing.Table => (2.4f, Light, FoodKind.Bench), Thing.Towel => (0.45f, Light, FoodKind.Bench), Thing.Net => (1, Light, FoodKind.Bench), Thing.Fence or Thing.Boards => (0, 0, FoodKind.Bench), Thing.PowerBox or Thing.Vending => (Made.Mouth(t), 1, FoodKind.Lamp), Thing.Scooter => (Made.Mouth(t), 1, FoodKind.Car), _ => (Made.Mouth(t), 1, FoodKind.Bench)
     };
     const float Light = 1e-4f;
+    /// <summary>What thing i adds to a body: the web's number for its kind, more or less as this one is heavier or lighter than others of its kind; for a kind the web does not know its real weight.</summary>
+    public float Feed(int i) { var q = All[i]; var (size, weight, _) = Meal(q.What); return Made.Feed(q.What, Made.Of(q.X, q.Z, q.What), 0.5f * size * size * size * weight); }
     /// <summary>A thing of the street in an event or a meal, where others have their number in World.Food; and back (-1: it is none).</summary>
     public static int Number(int i) => -100000 - i; public int Of(int food) => food <= -100000 && -100000 - food < All.Count ? -100000 - food : -1;
     /// <summary>What it is made of, for the crumbs and the sound.</summary>
-    public static FoodKind Stuff(Thing t) => t switch { Thing.Covered => FoodKind.Car, Thing.Signal or Thing.Sign or Thing.Bin or Thing.Hydrant or Thing.Letterbox or Thing.Rack or Thing.Shelter => FoodKind.Lamp, _ => FoodKind.Bench };
+    public static FoodKind Stuff(Thing t) => t switch { Thing.Covered => FoodKind.Car, Thing.Signal or Thing.Sign or Thing.Bin or Thing.Hydrant or Thing.Letterbox or Thing.Rack or Thing.Shelter => FoodKind.Lamp, Thing.Scooter => FoodKind.Car, Thing.PowerBox or Thing.NewsBox or Thing.Meter or Thing.Bollard or Thing.Dumpster or Thing.Vending or Thing.Phone or Thing.StreetName or Thing.BusStop or Thing.Trolley => FoodKind.Lamp, _ => FoodKind.Bench };
     /// <summary>How many lie about that nobody has eaten: then it is worth looking for them as well.</summary>
     int Lying; public bool Eaten(int i) => Fates[i].By > 0;
     /// <summary>Takes what fits the mouth and lies in its reach, before the body knocks it over.</summary>
@@ -66,7 +68,7 @@ public sealed class Furniture : ISystem
         {
             int i = near[u]; var q = All[i]; var (size, weight, kind) = Meal(q.What); if (size > m.MaxFood || size < Growth.EatMin * m.R || size == 0) continue; float x = q.X, y = q.Y, z = q.Z; if (!Alive[i]) { if (w.Time < Fates[i].At + 0.6f) continue; /* it is seen to fall first */ (x, y, z, _, _, _) = Lie(i, w.Time); }
             float half = size / 2; if (MathF.Abs(y - m.Y) > 2 * m.R + half || !m.Takes(x, z, half)) continue; if (!asked) { if (HasFood(w, m)) return; asked = true; }
-            m.Gain(0.5f * size * size * size * weight * Growth.EarlyBonus(m.R), Growth.LateBonus(m.R)); m.Eaten++; m.Powers.Ate(kind); Gone(w, i, m.Id, w.Time); Told?.Invoke(i);
+            m.Gain(Feed(i) * Growth.EarlyBonus(m.R), Growth.LateBonus(m.R)); m.Eaten++; m.Powers.Ate(kind); Gone(w, i, m.Id, w.Time); Told?.Invoke(i);
         }
     }
     readonly int[] food = new int[256];
@@ -94,7 +96,7 @@ public sealed class Furniture : ISystem
     const float Clearly = 1.35f; /* people knocked flat by falling things */ public int Struck { get; private set; }
     /// <summary>Seconds until a thing that goes over lies.</summary>
     static float Takes(Thing t, float speed) => 0.62f * MathF.Sqrt(Tall(t) / 3) / (0.6f + 0.09f * speed);
-    static bool Hits(Thing t) => t is Thing.Signal or Thing.Sign or Thing.Parasol or Thing.Kiosk or Thing.Shelter;
+    static bool Hits(Thing t) => t is Thing.Signal or Thing.Sign or Thing.Parasol or Thing.Kiosk or Thing.Shelter or Thing.Phone or Thing.Column or Thing.Vending or Thing.StreetName or Thing.BusStop;
     /// <summary>A thing of half this many times its R is too much for a body.</summary>
     const float Most = 1.4f;
     /// <summary>Does the line a-b come nearer than r to the upright of this height at (x, y, z)? Where on it.</summary>
@@ -102,7 +104,7 @@ public sealed class Furniture : ISystem
     {
         float dx = b.X - a.X, dy = b.Y - a.Y, dz = b.Z - a.Z, lo = 0, hi = 1, t = 0.5f; px = py = pz = 0; for (int n = 0; n < 8; n++) { px = a.X + dx * t; py = a.Y + dy * t; pz = a.Z + dz * t; float ex = px - x, ey = py - Math.Clamp(py, y, y + tall), ez = pz - z; if (ex * ex + ey * ey + ez * ez < r * r) return true; float slope = ex * dx + ey * dy + ez * dz; if (slope > 0) hi = t; else if (slope < 0) lo = t; else return false; t = (lo + hi) / 2; } return false;
     }
-    void Break(World w, int i, float yaw, float speed, bool flat, int by)
+    public void Break(World w, int i, float yaw, float speed, bool flat, int by)
     {
         var q = All[i]; if (q.What == Thing.Signal) yaw = q.Yaw + (MathF.Cos(yaw - q.Yaw) >= 0 ? 0 : MathF.PI); /* so that its arm comes to lie on the road */ if (q.What >= Thing.Fence) yaw = q.AlongX ? MathF.Cos(yaw) >= 0 ? 0 : MathF.PI : MathF.Sin(yaw) >= 0 ? MathF.PI / 2 : -MathF.PI / 2; /* a fence falls to one side or the other */ (yaw, speed) = Even(Turn8(yaw), Speed8(speed)); Set(i, w.Time, yaw, speed, flat, by); w.Emit(EventKind.Crush, q.X, q.Y, q.Z, q.Size, by, -1); Told?.Invoke(i);
     }
@@ -120,29 +122,31 @@ public sealed class Furniture : ISystem
     }
     /// <summary>How long a thing moves after it was hit.</summary>
     public const float Settles = 4;
-    static bool Falls(Thing t) => t is Thing.Signal or Thing.Sign or Thing.Parasol or Thing.Kiosk or Thing.Shelter or Thing.Covered or Thing.Net or Thing.Planter or Thing.Fence or Thing.Boards;
+    static bool Falls(Thing t) => t is Thing.Signal or Thing.Sign or Thing.Parasol or Thing.Kiosk or Thing.Shelter or Thing.Covered or Thing.Net or Thing.Planter or Thing.Fence or Thing.Boards || Made.Stands(t);
     static float Dice(int i, int k) { uint h = (uint)(i * 374761393 + k * 668265263); h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) & 0xffffff) / 16777216f; }
+    /// <summary>The direction in which it tips over: things from recipes go over one of their four sides, whatever way they are pushed.</summary>
+    public float Tips(int i) { var q = All[i]; return Made.Recipe(q.What) != null ? q.Yaw + Made.Side(q.What, Made.Of(q.X, q.Z, q.What), Fates[i].Yaw - q.Yaw) * MathF.PI / 2 : Fates[i].Yaw; }
     /// <summary>Where a thing is that was hit, and how it lies: its foot, the turn over the line across its way (radians), its height as a share of what it was, and how crumpled it is (0..1).</summary>
     public (float X, float Y, float Z, float Over, float High, float Crumple) Lie(int i, float now)
     {
-        var q = All[i]; ref var f = ref Fates[i]; float t = MathF.Max(0, now - f.At), s = MathF.Sin(f.Yaw), c = MathF.Cos(f.Yaw), tall = Tall(q.What), half = Wide(q.What), way = 0, up = 0, over = 0, high = 1, crumple;
+        var q = All[i]; ref var f = ref Fates[i]; float t = MathF.Max(0, now - f.At), s = MathF.Sin(f.Yaw), c = MathF.Cos(f.Yaw), tall = Tall(q.What), half = Wide(q.What), way = 0, up = 0, over = 0, high = 1, crumple; bool made = Made.Recipe(q.What) != null; int look = made ? Made.Of(q.X, q.Z, q.What) : 0, side = made ? Made.Side(q.What, look, f.Yaw - q.Yaw) : 0;
         if (f.Flat || q.What is Thing.Net) { high = 1 - (1 - (q.What == Thing.Covered ? 0.3f : MathF.Max(0.05f, 0.09f / tall))) * MathF.Min(1, t * 9); return (q.X, q.Y, q.Z, 0, high, MathF.Min(1, t * 9)); }
         if (Falls(q.What))
         {   // it stood in the ground: it goes over, and lands with a jolt
-            float most = q.What switch { Thing.Signal => 1.52f, Thing.Sign => 1.1f + 0.4f * Dice(i, 3), Thing.Shelter => 0.35f, Thing.Kiosk => MathF.PI / 2, Thing.Covered or Thing.Planter => 0.12f, Thing.Fence or Thing.Boards => 1.4f + 0.13f * Dice(i, 3), _ => 1.5f }, takes = Takes(q.What, f.Speed), u = MathF.Min(1, t / takes); over = most * u * u; if (t > takes) over -= 0.06f * most * MathF.Abs(MathF.Sin(9 * (t - takes))) * MathF.Exp(-4.5f * (t - takes));
+            float most = q.What switch { Thing.Signal => 1.52f, Thing.Sign => 1.1f + 0.4f * Dice(i, 3), Thing.Shelter => 0.35f, Thing.Covered or Thing.Planter => 0.12f, Thing.Fence or Thing.Boards => 1.4f + 0.13f * Dice(i, 3), _ => made ? Made.Rest(q.What, look, side) : 1.5f }, takes = Takes(q.What, f.Speed), u = MathF.Min(1, t / takes); over = most * u * u; if (t > takes) over -= 0.06f * most * MathF.Abs(MathF.Sin(9 * (t - takes))) * MathF.Exp(-4.5f * (t - takes));
             way = MathF.Min(f.Room, (q.What is Thing.Covered or Thing.Planter ? 0.22f : q.What >= Thing.Fence ? 0.05f + 0.2f * Dice(i, 4) : 0.07f) * f.Speed) * (1 - MathF.Exp(-4 * t)); if (q.What == Thing.Shelter) high = 1 - 0.55f * u; if (q.What == Thing.Covered) high = 1 - 0.25f * u; crumple = u * Math.Clamp(0.25f + 0.07f * f.Speed, 0.3f, 1);
         }
         else
         {   // loose, or torn off its bolts: it flies, hops once and slides
             float vy = (q.What == Thing.Hydrant ? 4 : 0.6f) + 0.42f * f.Speed, air = 2 * vy / 9.8f, hop = 0.32f * vy, air2 = 2 * hop / 9.8f, slow = 0.45f * f.Speed, stop = slow / 6, all = air + stop; way = f.Speed * MathF.Min(t, air); if (t < air) up = vy * t - 4.9f * t * t; else { float a = t - air, b = MathF.Min(a, stop); way += slow * b - 3 * b * b; if (a < air2) up = hop * a - 4.9f * a * a; } way = MathF.Min(way, f.Room);
-            int quarters = 1 + (int)(Dice(i, 1) * 2.99f) + 4 * (int)(f.Speed / 8); if (q.What is Thing.Bin or Thing.Hydrant or Thing.Letterbox or Thing.Table) quarters |= 1; /* what is slim lies on its side */ if (q.What == Thing.Towel) quarters = 4; float k = MathF.Min(1, t / MathF.Max(0.3f, all)); over = quarters * MathF.PI / 2 * k * (2 - k); crumple = MathF.Min(1, t * 6) * Math.Clamp(0.05f * f.Speed, 0.1f, 0.8f); if (q.What is Thing.Hydrant or Thing.Letterbox) crumple = 0.02f; /* cast iron */
+            int quarters = 1 + (int)(Dice(i, 1) * 2.99f) + 4 * (int)(f.Speed / 8); if (made) quarters |= 1; /* it comes to lie on a side */ if (q.What == Thing.Towel) quarters = 4; float k = MathF.Min(1, t / MathF.Max(0.3f, all)); over = (!made ? quarters * MathF.PI / 2 : (quarters & 2) == 0 ? (quarters - 1) * MathF.PI / 2 + Made.Rest(q.What, look, side) : (quarters + 1) * MathF.PI / 2 - Made.Rest(q.What, look, side + 2 & 3)) * k * (2 - k); crumple = MathF.Min(1, t * 6) * Math.Clamp(0.05f * f.Speed, 0.1f, 0.8f); if (q.What is Thing.Hydrant or Thing.Letterbox) crumple = 0.02f; /* cast iron */
         }
         // the lowest corner touches the ground
-        float sn = MathF.Sin(over), cs = MathF.Cos(over), h = tall * high, low = MathF.Min(0, h * cs) - half * MathF.Abs(sn), X = q.X + s * way, Z = q.Z + c * way; return (X, town.Island.HeightAt(X, Z) + up - low, Z, over, high, crumple);
+        float sn = MathF.Sin(over), cs = MathF.Cos(over), h = tall * high, low = made ? MathF.Min(0, Made.Low(q.What, look, side, sn, cs, high)) : MathF.Min(0, h * cs) - half * MathF.Abs(sn), X = q.X + s * way, Z = q.Z + c * way; return (X, town.Island.HeightAt(X, Z) + up - low, Z, over, high, crumple);
     }
     /// <summary>Height and half width in metres.</summary>
-    public static float Tall(Thing t) => t switch { Thing.Signal => 5.6f, Thing.Sign => 2.75f, Thing.Bin => 1, Thing.Bench => 0.9f, Thing.Hydrant => 0.77f, Thing.Letterbox => 1.54f, Thing.Planter => 0.95f, Thing.Rack => 1, Thing.Shelter => 2.6f, Thing.Table => 2.4f, Thing.Kiosk => 2.5f, Thing.Towel => 0.05f, Thing.Parasol => 2.15f, Thing.Net => 0.4f, Thing.Fence => 1.1f, Thing.Boards => 1.8f, _ => 1.5f };
-    public static float Wide(Thing t) => t switch { Thing.Signal => 0.12f, Thing.Sign => 0.1f, Thing.Bin => 0.26f, Thing.Bench => 0.28f, Thing.Hydrant => 0.18f, Thing.Letterbox => 0.26f, Thing.Planter => 0.4f, Thing.Rack => 0.4f, Thing.Shelter => 0.9f, Thing.Table => 0.5f, Thing.Kiosk => 1, Thing.Towel => 0.4f, Thing.Parasol => 0.1f, Thing.Net => 0.7f, Thing.Fence or Thing.Boards => 0.04f, _ => 1 };
+    public static float Tall(Thing t) => t switch { Thing.Signal => 5.6f, Thing.Sign => 2.75f, Thing.Bin => 1, Thing.Bench => 0.9f, Thing.Hydrant => 0.77f, Thing.Letterbox => 1.54f, Thing.Planter => 0.95f, Thing.Rack => 1, Thing.Shelter => 2.6f, Thing.Table => 2.4f, Thing.Kiosk => 2.5f, Thing.Towel => 0.05f, Thing.Parasol => 2.15f, Thing.Net => 0.4f, Thing.Fence => 1.1f, Thing.Boards => 1.8f, Thing.Covered => 1.5f, _ => Made.Tall(t) };
+    public static float Wide(Thing t) => t switch { Thing.Signal => 0.12f, Thing.Sign => 0.1f, Thing.Bin => 0.26f, Thing.Bench => 0.28f, Thing.Hydrant => 0.18f, Thing.Letterbox => 0.26f, Thing.Planter => 0.4f, Thing.Rack => 0.4f, Thing.Shelter => 0.9f, Thing.Table => 0.5f, Thing.Kiosk => 1, Thing.Towel => 0.4f, Thing.Parasol => 0.1f, Thing.Net => 0.7f, Thing.Fence or Thing.Boards => 0.04f, Thing.Covered => 1, _ => Made.Wide(t) };
     /// <summary>A whole fence in one line, as it is drawn until somebody walks through it: its panels are the things First to First + Count - 1.</summary>
     public readonly record struct Run(bool High, float X, float Y, float Z, bool AlongX, float Len, int First, int Count);
     public readonly List<Run> Runs = new(); public int Panels { get; private set; } /* the first of them */ public int[] RunOf = Array.Empty<int>(), BrokenOf = Array.Empty<int>();
@@ -158,7 +162,7 @@ public sealed class Furniture : ISystem
         return n;
     }
     const float Slid = 12;
-    static float Size(Thing t) => t switch { Thing.Fence => 0.45f, Thing.Boards => 0.8f, Thing.Signal => 1.6f, Thing.Shelter => 1.5f, Thing.Kiosk => 1.4f, Thing.Covered => 1.3f, Thing.Bench or Thing.Table or Thing.Rack => 0.7f, Thing.Sign => 0.6f, _ => 0.45f };
+    static float Size(Thing t) => t switch { Thing.Fence => 0.45f, Thing.Boards => 0.8f, Thing.Signal => 1.6f, Thing.Shelter => 1.5f, Thing.Kiosk => 1.4f, Thing.Covered => 1.3f, Thing.Bench or Thing.Table or Thing.Rack => 0.7f, Thing.Sign => 0.6f, _ => t > Thing.Covered ? Made.Bulk(t) : 0.45f };
 
     public Furniture(World w, Town t)
     {
@@ -197,6 +201,7 @@ public sealed class Furniture : ISystem
         // a car under its cover in the garden of every third house outside, where it stands clear of walls, trees and road. Last of all: the dice for who sits on which bench go by the number of the thing (Wrecks.cs, Seat)
         var gc = new Rng(0xc0a7u); foreach (var b in t.Buildings) if (Kind.Of(b.Shape) is { Name: "cottage" or "bungalow" or "villa" or "double" or "steep" }) { bool wants = gc.Chance(0.34f); int from = gc.Int(4); for (int k = 0; wants && k < 4; k++) { int side = (from + k) % 4; float ox = side == 0 ? 1 : side == 1 ? -1 : 0, oz = side == 2 ? 1 : side == 3 ? -1 : 0; if (side == Kind.Turn(b.Shape) switch { 0 => 2, 1 => 0, 2 => 3, _ => 1 }) continue; /* the front door */ float x = b.X + ox * (b.W / 2 + 1.7f), z = b.Z + oz * (b.D / 2 + 1.7f); if (!Free(x, z, oz, ox)) continue; Put(Thing.Covered, x, z, ox != 0 ? 0 : MathF.PI / 2); break; } }
         bool Free(float x, float z, float dx, float dz) { for (float s = -2.4f; s <= 2.4f; s += 1.2f) foreach (float o in new[] { -0.95f, 0.95f }) { float px = x + dx * s + dz * o, pz = z + dz * s + dx * o, y = t.Island.HeightAt(px, pz); if (!t.Garden(px, pz) || t.OutRoad(px, pz) || t.Solid(px, y + 0.5f, pz) || MathF.Abs(y - t.Island.HeightAt(x, z)) > 0.35f) return false; } foreach (var q in t.Trees) if ((q.X - x) * (q.X - x) + (q.Z - z) * (q.Z - z) < 9) return false; return true; }
+        More(t);
         // the fences of the gardens, last of all as well
         Panels = All.Count; var of = new List<int>(); foreach (var b in t.Buildings) if (Kind.Of(b.Shape) is { Fences.Count: > 0 } k) foreach (var p in k.Fences) { bool ax = (p.Turn & 1) == 0; int n = Math.Max(1, (int)MathF.Round(p.Len / 2)); float x = b.X + p.X, z = b.Z + p.Z, step = p.Len / n; Runs.Add(new(p.High, x, b.Y, z, ax, p.Len, All.Count, n)); for (int i = 0; i < n; i++) { float d = (i + 0.5f) * step - p.Len / 2; Thing w1 = p.High ? Thing.Boards : Thing.Fence; All.Add(new(w1, x + (ax ? d : 0), b.Y, z + (ax ? 0 : d), ax ? 0 : MathF.PI / 2, Size(w1), 0, 0, ax)); of.Add(Runs.Count - 1); } }
         RunOf = of.ToArray(); BrokenOf = new int[Runs.Count]; Sort();

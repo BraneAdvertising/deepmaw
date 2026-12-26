@@ -23,10 +23,11 @@ public sealed class Guest
     public bool Driven;
 
     /// <summary>The movement of somebody one plays, from what the rules say about it. stride: metres walked so far.</summary>
+    public Deed? Standing; /* what it does while it only stands there (the maker's mode points at the place) */
     public void Move(Person p, float stride, float time, float dt)
     {
         static float In(Deed d, float at) => (int)d + System.Math.Clamp(at - Mathf.Floor(at), 0, 0.999f);
-        float v = p.Speed; Deed d; float at; if (p.Down) { d = Deed.Fall; at = 0.968f * (1 - 0.5f * p.Help); } else if (p.DiveLeft > 0) { d = Deed.Run; at = 0.2f; } else if (p.Crouch > 0.5f) { d = v > 0.15f ? Deed.Creep : Deed.Crouch; at = v > 0.15f ? stride / 1.0f : time * 0.16f; } else if (v > 2.4f) { d = Deed.Run; at = stride / 2.5f; } else if (v > 0.15f) { d = Deed.Walk; at = stride / 1.05f; } else { d = Deed.Idle; at = time * 0.22f; }
+        float v = p.Speed; Deed d; float at; if (p.Down) { d = Deed.Fall; at = 0.968f * (1 - 0.5f * p.Help); } else if (p.DiveLeft > 0) { d = Deed.Run; at = 0.2f; } else if (p.Crouch > 0.5f) { d = v > 0.15f ? Deed.Creep : Deed.Crouch; at = v > 0.15f ? stride / 1.0f : time * 0.16f; } else if (v > 2.4f) { d = Deed.Run; at = stride / 2.5f; } else if (v > 0.15f) { d = Deed.Walk; at = stride / 1.05f; } else if (Standing is { } w) { d = w; at = 0.5f + 0.06f * Mathf.Sin(time * 1.7f); } else { d = Deed.Idle; at = time * 0.22f; }
         Now = In(d, at); if (d != doing) { if ((int)doing != 255) { from = last; Over = 0; } doing = d; } last = Now; Over = Mathf.Min(1, Over + dt * 6); Other = from; Share = Mathf.Max(0.02f, Over * Over * (3 - 2 * Over));
     }
     Deed doing = (Deed)255; float last, from, Over = 1;

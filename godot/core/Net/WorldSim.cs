@@ -70,6 +70,7 @@ public sealed partial class WorldSim : INetSim
     public int TakeEvents(Span<WorldEvent> into) { int n = Math.Min(into.Length, _new.Count - _taken); for (int i = 0; i < n; i++) into[i] = _new[_taken + i]; _taken += n; if (_taken == _new.Count) { _new.Clear(); _taken = 0; } return n; }
 
     // ---- guest
+    int _shows; // pictures since it came, up to half a second: what it is told of before that happened long ago
     public void Apply(in WorldEvent e)
     {
         if (_soon.Count > 4096 || _foot.Count > 4096 || _tale.Count > 4096 || _hits.Count - _hitAt > 60000 || e.Kind == New && World.Food.Count > 200000) return; /* no honest host is that far ahead */ if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind == Dented) { World.Crowd?.Heed(e.B, e.C, e.D, e.E, e.F, e.G, e.H, e.I); return; } if (e.Kind == Thrown) { if (_thrown.Count < 20000) _thrown.Add(e); return; } if (e.Kind is Struck or Sum or Rooms or Dug or Took) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == PName) { if ((uint)e.A < (uint)Names.Length) { Known(); Names[e.A] = CardText.Of(e); } return; } if (e.Kind == PFoot) { _foot.Add(e); return; } if (e.Kind == PStory && e.A == (int)Tale.Wall) { WallFalls(e.C); return; } if (e.Kind == PStory && e.A == (int)Tale.Hall) { Story?.Fort?.Fell(e.C); return; } if (e.Kind == PStory) { _tale.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = NetConst.At(e.C), nz = NetConst.At(e.D); if (!ToShore(e, nx, nz)) World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, NetConst.Unpack(e.E, 4096)); } return; }
@@ -79,7 +80,7 @@ public sealed partial class WorldSim : INetSim
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
         foreach (Monster m in World.Monsters) { float dx = m.X - f.X[e.A], dz = m.Z - f.Z[e.A], d = (dx * dx + dz * dz) / (m.R * m.R); if (m.Alive && d < best) { best = d; by = m.Id; } }   // the picture and the sound want to know who; not worth sending
-        f.Remove(e.A); if (best > 64 && DroveOff(e.A) || best > 9 && Core.Bites.Is(f.Kind[e.A]) /* bitten off long ago, told to somebody who has just come: no lump flies to anybody */) return; if (by >= 0 && f.Size[e.A] >= Growth.EatMin * World.Monsters[by].R) World.Monsters[by].Noted(World, e.A); World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
+        f.Remove(e.A); if (best > 64 && DroveOff(e.A) || Core.Bites.Is(f.Kind[e.A]) && (best > 9 || _shows < 30) /* bitten off long ago, told to somebody who has just come: no lump flies to anybody */) return; if (by >= 0 && f.Fit(e.A) >= Growth.EatMin * World.Monsters[by].R) World.Monsters[by].Noted(World, e.A); World.Emit(by >= 0 && f.Fit(e.A) < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
     }
     public void PredictOwn(ref ActorState s, in PlayerInput input, int tick)
     {
@@ -115,7 +116,7 @@ public sealed partial class WorldSim : INetSim
         if (World.Breaking is { Lying.Count: > 0 } b) foreach (Monster m in World.Monsters) if (m.Alive) { float x = m.X, z = m.Z; b.Push(ref x, ref z, 0.5f * m.R, m.Y + 0.35f * Growth.Small(m.R), m.Y + Growth.ModelHeight * m.R); }
     }
     public void Show(GuestSession g)
-    {
+    { if (_shows < 30) _shows++;
         if (g.Latest.Tick < 0) return;   // no word about anybody yet: a body made now would be of the wrong species, in the middle of the island
         World.At((long)g.ViewTick); if (World.Isles != null) { World.Isles.Follows = true; World.Isles.Step(World, 0); } World.Life?.Step(World, 0); double now = g.ViewTick; float passed = (float)Math.Clamp((now - _shownAt) / NetConst.Rate, 0, 0.25); _shownAt = now; int view = (int)Math.Floor(now); TownFollows(view, g.CompleteTo);   // ships, and what goes with a swallowed island: from the clock and the list, as on the host
         Own = g.Actor; _from = g; if (Foot != null) FootShow(g, passed); for (int i = 0; i < (Foot != null ? OnFoot : NetConst.MaxActors); i++)
@@ -138,7 +139,7 @@ public sealed partial class WorldSim : INetSim
     {
         int own = g.Actor; if (own < 0 || own >= World.Monsters.Count) return; Monster m = World.Monsters[own]; Food f = World.Food; if (_meal.Count > 0) { int sure = g.CompleteTo; _given.Clear(); foreach (var (e, at) in _meal) if (sure > at + 20) _given.Add(e); foreach (int e in _given) { _meal.Remove(e); _refused.Add(e); f.Revive(e); MealsWrong++; World.Emit(EventKind.Back, f.X[e], f.Y[e], f.Z[e], f.Size[e], own, e); } }
         if (!m.Alive || m.Air || _bound > 0) return; float R = m.R; int n = f.Near(m.X, m.Z, m.Wide, _near, 0.01f * R);
-        for (int k = 0; k < n; k++) { int e = _near[k]; float size = f.Size[e]; if (!m.Whole(f, e, f.Fit(e) / 0.97f) || !m.Takes(f.X[e], f.Z[e], size, 0.9f, f.Kind[e] == (byte)FoodKind.Debris) || size >= Food.Large || (FoodKind)f.Kind[e] is FoodKind.Rock or FoodKind.Police or FoodKind.Tank || _refused.Contains(e) || MathF.Abs(f.Y[e] - m.Y) > 1.8f * R + size) continue; World.Emit(size < Growth.EatMin * R ? EventKind.Crush : EventKind.Eat, f.X[e], f.Y[e], f.Z[e], size, own, e); if (size >= Growth.EatMin * R) m.Noted(World, e); f.Remove(e); _meal[e] = g.Tick; }   // a little less than Monster.Eat takes: better a moment late than given back
+        for (int k = 0; k < n; k++) { int e = _near[k]; float size = f.Size[e]; if (!m.Whole(f, e, f.Fit(e) / 0.97f) || !m.Takes(f.X[e], f.Z[e], size, 0.9f, f.Kind[e] == (byte)FoodKind.Debris) || size >= Food.Large || (FoodKind)f.Kind[e] is FoodKind.Rock or FoodKind.Police or FoodKind.Tank || _refused.Contains(e) || MathF.Abs(f.Y[e] - m.Y) > 1.8f * R + size) continue; World.Emit(f.Fit(e) < Growth.EatMin * R ? EventKind.Crush : EventKind.Eat, f.X[e], f.Y[e], f.Z[e], size, own, e); if (f.Fit(e) >= Growth.EatMin * R) m.Noted(World, e); f.Remove(e); _meal[e] = g.Tick; }   // a little less than Monster.Eat takes: better a moment late than given back
     }
     private double _shownAt; private readonly bool[] _air = new bool[NetConst.MaxActors];
     private static int Q(float v) => NetConst.Pack(v, NetConst.Unit);

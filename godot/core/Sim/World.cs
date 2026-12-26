@@ -58,7 +58,7 @@ public sealed class World
     /// <summary>Wrecks and bones on its bed.</summary>
     public Wrecks Wrecks;
 
-    public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; Blow(); }
+    public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, setup.Rules?.Radius(islandRadius) ?? islandRadius) { Setup = setup; Blow(); }
     /// <summary>The sea goes with the weather. The same on every PC: it follows from seed and clock (World/Skyfall.cs).</summary>
     void Blow() => Sea.Gale = Skyfall.Gale(Setup.Weather, Setup.Seed, Tick * Dt /* not Time: the host adds it up, the guest multiplies */);
     public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }

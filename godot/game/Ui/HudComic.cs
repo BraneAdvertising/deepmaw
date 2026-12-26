@@ -23,7 +23,7 @@ public partial class HudComic : Hud
     protected override void DrawMe(Block b)
     {
         Plate(b, new Rect2(60, 12, 270, 100)); Head(b, S.Species, new Vector2(52, 54), 46, S.Growth); string name = (S.Name + (S.Form.Length > 0 ? " \u00b7 " + S.Form : "")).ToUpper(); b.Say(name, 116, 31, b.Fits(name, 12, 850, 206), 850, Letters); Bar(b, 116, 39, 196, 17, S.Health);
-        var h = UiSettings.Length(S.HeightM); int big = b.Fits(h, 34, 900, 208); float x = 124 + b.Wide(h, big, 900); string eats = "Eats up to " + UiSettings.Length(S.EatsUpToM); if (x + b.Wide(eats, 13, 700) > 326) eats = "Eats " + UiSettings.Length(S.EatsUpToM); if (x + b.Wide(eats, 13, 700) > 326) eats = ""; b.Say(h, 114, 91, big, 900, Letters); b.Say(eats, x, 90, 13, 700, Soft);
+        var h = UiSettings.Length(S.HeightM); int big = b.Fits(h, 34, 900, 208); float x = 124 + b.Wide(h, big, 900); static string Up(string t) => t.Length > 0 ? "E" + t[1..] : t; string eats = Up(S.Eats); if (x + b.Wide(eats, 13, 700) > 326) eats = Up(S.EatsShort); if (x + b.Wide(eats, 13, 700) > 326) eats = ""; b.Say(h, 114, 91, big, 900, Letters); b.Say(eats, x, 90, 13, 700, Soft);
     }
     protected override void DrawTop(Block b)
     {
@@ -34,8 +34,9 @@ public partial class HudComic : Hud
     {
         float y = 0; foreach (var r in S.Rivals)
         {
-            var (word, col, icon) = Relation(r); float R = b.Size.X; Plate(b, new Rect2(24, y + 8, R - 56, 48)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); if (r.Word.Length == 0) Bar(b, 40, y + 28, R - 122, 10, r.Health, true);
-            b.Say(UiSettings.Length(r.HeightM), R - 78, y + 53, 13, 900, Letters, 1); b.Say(word, 38, r.Word.Length > 0 ? y + 38 : y + 53, r.Word.Length > 0 ? 12 : 11, 800, Small && col.Luminance > 0.4f ? col.Darkened(0.55f) : col); var ic = new Vector2(R - 64, y + 54); b.Disc(ic, 13, Edge); b.Disc(ic, 10.5f, r.Truce || r.Dead ? new Color("c9b383") : col); b.Icon(icon, ic, 13, Edge); y += 80;
+            if (!Calm.Lists(r)) continue;
+            var (word, col, icon) = Relation(r); float R = b.Size.X; string size = UiSettings.Length(r.HeightM); /* further left when word and size need more room than there is */ float left = r.Word.Length > 0 ? 24 : Mathf.Min(24, R - 78 - b.Wide(size, 13, 900) - 8 - b.Wide(word, 11, 800) - 14); Plate(b, new Rect2(left, y + 7, R - 32 - left, 54)); Head(b, r.Species, new Vector2(R - 34, y + 32), 30, -1); var nc = SpeciesColour(r.Species); b.Say(r.Name, R - 78, y + 23, 12, 850, Small ? nc.Darkened(0.45f) : nc, 1); if (r.Word.Length == 0) Bar(b, left + 16, y + 28, R - 98 - left, 10, r.Health, true);
+            b.Say(size, R - 78, y + 53, 13, 900, Letters, 1); b.Say(word, left + 14, r.Word.Length > 0 ? y + 38 : y + 53, r.Word.Length > 0 ? 12 : 11, 800, Small && col.Luminance > 0.4f ? col.Darkened(0.55f) : col); var ic = new Vector2(R - 64, y + 54); b.Disc(ic, 13, Edge); b.Disc(ic, 10.5f, r.Truce || r.Dead ? new Color("c9b383") : col); b.Icon(icon, ic, 13, Edge); y += 80;
         }
     }
     protected override void DrawMap(Block b)
@@ -44,15 +45,17 @@ public partial class HudComic : Hud
     }
     protected override void DrawClaws(Block b)
     {
-        const float s = 62, gap = 30; float x = b.Size.X / 2 - (5 * s + 4 * gap) / 2; foreach (var p in S.Powers)
+        const float s = 62, gap = 30; bool all = Calm.All; for (int n = 0; n < 5; n++)
         {
-            bool lk = p.Level == 0; var box = new Rect2(x, 10, s, s); b.Box(box.Grow(5), UiStyle.Box(Coach?.Pointed == p.Id ? UiStyle.Lure : Edge, 20)); b.Box(box.Grow(2.5f), UiStyle.Box(p.Ready ? new Color("38f0ff") : Rim, 17)); b.Box(box, UiStyle.Box(lk ? Paper.Darkened(Small ? 0.2f : 0) : Paper, 15)); b.Icon(p.Id, box.GetCenter(), 36, lk ? new Color(Soft, 0.6f) : p.Id == "atomic" ? new Color(Small ? "6d8a00" : "d8ff3a") : Small ? new Color("17a3c0") : new Color("38f0ff"));
+            var p = S.Powers[n]; if (Calm.In(n) <= 0) continue; var (x, down) = Slot(b, n, s, gap); b.DrawSetTransform(new Vector2(0, down)); string under = all ? "" : Calm.Under(p);
+            bool lk = p.Level == 0; var box = new Rect2(x, 10, s, s); b.Box(box.Grow(5), UiStyle.Box(Coach?.Pointed == p.Id ? UiStyle.Lure : Edge, 20)); b.Box(box.Grow(2.5f), UiStyle.Box(p.Ready ? new Color("38f0ff") : Rim, 17)); b.Box(box, UiStyle.Box(lk ? Paper.Darkened(Small ? 0.2f : 0) : Paper, 15)); b.Icon(p.Id, box.GetCenter(), 36, lk ? new Color(Soft, 0.6f) : p.Cooldown > 0 ? new Color(Soft, 0.3f) /* the number stands on it */ : p.Id == "atomic" ? new Color(Small ? "6d8a00" : "d8ff3a") : Small ? new Color("17a3c0") : new Color("38f0ff"));
             if (!lk && p.Cooldown > 0) { b.Pie(box.Grow(-2), p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.6f)); b.Ink($"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 51, 24, 900, Colors.White, new Color("070403"), 8, 0); }
             if (!lk && p.Heat < 0.99f && p.Cooldown <= 0) { b.Rect(box.Position.X + 6, box.End.Y - 9, s - 12, 4, new Color(0, 0, 0, 0.55f)); b.Rect(box.Position.X + 6, box.End.Y - 9, (s - 12) * p.Heat, 4, p.Heat < 0.25f ? Danger : UiStyle.Lure); }
             var k = UiSettings.Label(p.Id); Glyph.Draw(b, k, x - 9, 11, 13);
             b.Ink(p.Name.ToUpper(), x + s / 2, 94, 13, 900, new Color("fff6dc"), new Color("070403"), 7, 0); if (lk && p.Need > 0) { b.Box(new Rect2(x + 6, 10 + s - 11, s - 12, 6), UiStyle.Box(Edge, 3)); b.Box(new Rect2(x + 7, 10 + s - 10, Mathf.Max(4, (s - 14) * Mathf.Min(1, p.Have / (float)p.Need)), 4), UiStyle.Box(new Color("17a3c0"), 2)); }
-            if (lk) b.Ink(p.NeedHeight > 0 ? "at " + UiSettings.Length(p.NeedHeight) : p.Food, x + s / 2, 111, 13, 800, new Color("fff6dc"), new Color("070403"), 7, 0); else for (int i = 0; i < 3; i++) { var a = new Vector2(x + s / 2 - 16 + i * 16, 100); b.DrawColoredPolygon(new[] { a + new Vector2(-8, -1), a + new Vector2(8, -1), a + new Vector2(0, 13) }, new Color("070403")); b.DrawColoredPolygon(new[] { a + new Vector2(-5, 1), a + new Vector2(5, 1), a + new Vector2(0, 9) }, i < p.Level ? new Color("38f0ff") : new Color("4a3f36")); } x += s + gap;
+            if (lk) b.Ink(p.NeedHeight > 0 ? "at " + UiSettings.Length(p.NeedHeight) : p.Food, x + s / 2, 111, 13, 800, new Color("fff6dc"), new Color("070403"), 7, 0); else if (under.Length > 0) b.Ink(under, x + s / 2, 111, 13, 800, new Color("7df4ff"), new Color("070403"), 7, 0); else if (all || p.Level > 1) for (int i = 0; i < 3; i++) { var a = new Vector2(x + s / 2 - 16 + i * 16, 100); b.DrawColoredPolygon(new[] { a + new Vector2(-8, -1), a + new Vector2(8, -1), a + new Vector2(0, 13) }, new Color("070403")); b.DrawColoredPolygon(new[] { a + new Vector2(-5, 1), a + new Vector2(5, 1), a + new Vector2(0, 9) }, i < p.Level ? new Color("38f0ff") : new Color("4a3f36")); }
         }
+        b.DrawSetTransform(Vector2.Zero);
     }
     protected override void DrawGoals(Block b)
     {

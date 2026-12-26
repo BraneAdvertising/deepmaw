@@ -36,7 +36,7 @@ public partial class Main : Node3D
     static Core.Modes.Setup Rules()
     {
         var s = Arg("mode") switch { "duel" => Core.Modes.Setup.Duel((uint)ArgF("seed", 7)), "feast" => Core.Modes.Setup.Feast((uint)ArgF("seed", 7)), "free" => Core.Modes.Setup.Free((uint)ArgF("seed", 7), (int)ArgF("rivals", 3)), _ => null }; if (s != null && ArgF("length", 0) is > 0 and var last) s.Length = last;
-        if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } if (ArgF("stage", 0) is > 0 and var later) s.BeginIn((int)later); } return s;
+        if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; /* tests: --rival=1.2 its size against the hero, --foe=skritch, --apart=60, --truce=0 */ s.Apart = ArgF("apart", s.Apart); s.Truce = ArgF("truce", s.Truce); foreach (var v in s.Rivals) { v.Size = ArgF("rival", v.Size); if (System.Enum.TryParse<Species>(Arg("foe"), true, out var foe)) v.Species = foe; } if (ArgF("stage", 0) is > 0 and var later) s.BeginIn((int)later); s.Land = ArgF("land", s.Land); s.Density = ArgF("dense", s.Density); } return s;
     }
 
     public override void _Ready()
@@ -65,7 +65,7 @@ public partial class Main : Node3D
         Look.Edge(hero); foreach (var (_, v) in others) Look.Edge(v);
         AddChild(camera = new ChaseCamera(Player));
         camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
-        AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null && Arg("reel") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look, Birds = stage.Pets, Swimmers = life }); Lap.Load("sound"); }
+        AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null && Arg("reel") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look, Birds = stage.Pets, Swimmers = life }); sound.Hear(stage.Fx); Lap.Load("sound"); }
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
         if (Arg("company") != null) AddChild(new FightStage(this));   // pictures of fights, tools/dev/fgame.sh
@@ -148,7 +148,7 @@ public partial class Main : Node3D
     {
         string file = Arg("shot"); SetProcess(false); /* the picture settles as it does for who plays (FSR 2 gathers it from many) */ for (int i = (int)ArgF("settle", 0); i >= 0; i--) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(file);
-        if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} army {Troops()} puffs {fx.Puffs.Count} in {fx.Puffs.Layers:F2} layers, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, effects {fx.CpuMs:F2} ms on one core, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
+        if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms picture {Quality.It?.GpuMs ?? 0:F0} ms on this card, windows {HouseView.Windows}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} army {Troops()} puffs {fx.Puffs.Count} in {fx.Puffs.Layers:F2} layers, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, effects {fx.CpuMs:F2} ms on one core, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
         await Look.Settled(this); QuitGuard.Now(GetTree());
     }
     int prey = -1; Core.Modes.Pilot pilot;

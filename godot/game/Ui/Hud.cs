@@ -11,7 +11,7 @@ public abstract partial class Hud : Control
 {
     public HudState S = new();
     protected Block Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Marks, Prompt, Fight, Deep; bool deep; double acc; bool marked; float share, flash;
-    public Coach Coach;
+    public Coach Coach; public Calm Calm;
 
     public override void _Ready()
     {
@@ -26,10 +26,14 @@ public abstract partial class Hud : Control
     protected virtual Vector2 Room => new(940, S.Goals.Count > 0 ? Mathf.Max(530, 216 + 24 * S.Goals.Count + 214) : 530);
     void Fit()
     {
-        var all = GetParentAreaSize(); if (all.X < 1 || all.Y < 1) return; float k = Mathf.Clamp(Mathf.Min(all.X / Room.X, all.Y / Room.Y), 0.4f, 1); var off = all * (1 / k - 1); if (Mathf.IsEqualApprox(Scale.X, k) && Mathf.Abs(OffsetRight - off.X) < 0.5f && Mathf.Abs(OffsetBottom - off.Y) < 0.5f) return; Scale = new Vector2(k, k); OffsetRight = off.X; OffsetBottom = off.Y;
+        var all = GetParentAreaSize(); if (all.X < 1 || all.Y < 1) return; float k = Mathf.Clamp(Mathf.Min(all.X / Room.X, all.Y / Room.Y), 0.4f, 1); var off = all * (1 / k - 1);
+        /* what larger words would bring if there were room, and what is left of it */ { var win = GetWindow().Size; float T = UiSettings.TextSize > 0 ? UiSettings.TextSize : UiSettings.Small ? 1.2f : 1, now = GetWindow().ContentScaleFactor * k, plain = Mathf.Min(Mathf.Max(1, Mathf.Min(win.X / 1500f, win.Y / 900f)), Mathf.Min(win.X / Room.X, win.Y / Room.Y)), words = T <= 1.01f ? 1 : Mathf.Clamp(T * plain / now, 1, 1.25f); if (Mathf.Abs(words - Block.Words) > 0.01f) { Block.Words = words; foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) b?.QueueRedraw(); } }
+        if (Mathf.IsEqualApprox(Scale.X, k) && Mathf.Abs(OffsetRight - off.X) < 0.5f && Mathf.Abs(OffsetBottom - off.Y) < 0.5f) return; Scale = new Vector2(k, k); OffsetRight = off.X; OffsetBottom = off.Y;
     }
+    /// <summary>Two lines of one panel that lie over each other (larger words in a panel that could not grow).</summary>
+    public string Tangled() { string bad = ""; foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) for (int i = 0; i < b.Written.Count; i++) for (int j = 0; j < i; j++) if (b.Written[i].At.Grow(-1).Intersects(b.Written[j].At.Grow(-1))) bad += $"\"{b.Written[i].Text}\" on \"{b.Written[j].Text}\"; "; return bad; }
     /// <summary>The panels that show something now, by name and place.</summary>
-    public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Drawn.Count > 0) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Now.Length > 0) yield return ("coach", new[] { Coach.GetRect() }); }
+    public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Visible && b.Drawn.Count > 0) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Now.Length > 0) yield return ("coach", new[] { Coach.GetRect() }); }
     ColorRect under; float dark;
     public override void _ExitTree() => UiSettings.Changed -= OnChanged;
     void OnChanged(string what) => Redraw();
@@ -37,9 +41,24 @@ public abstract partial class Hud : Control
     {
         var b = new Block { Paint = draw, MouseFilter = MouseFilterEnum.Ignore, AnchorLeft = ax, AnchorRight = ax, AnchorTop = ay, AnchorBottom = ay, OffsetLeft = at.X, OffsetTop = at.Y, OffsetRight = at.X + size.X, OffsetBottom = at.Y + size.Y }; AddChild(b); return b;
     }
+    /// <summary>A part that is not shown yet is not there; it comes in softly.</summary>
+    static void Fade(Block b, bool on, float dt) { float a = b.Modulate.A, to = on ? 1 : 0; if (a != to) b.Modulate = new Color(1, 1, 1, UiSettings.LessMotion || dt <= 0 ? to : Mathf.MoveToward(a, to, dt * 2.5f)); b.Visible = b.Modulate.A > 0; }
+    /// <summary>What is shown now (Calm). dt 0: at once.</summary>
+    public void Quiet(float dt) { Fade(Top, Calm.Shows(Calm.Part.Clock), dt); Fade(Frenzy, Calm.Shows(Calm.Part.Frenzy), dt); Fade(Goals, Calm.Shows(Calm.Part.Goals), dt); for (int i = S.Marks.Count - 1; i >= 0; i--) if (!Calm.Signs(S.Marks[i])) S.Marks.RemoveAt(i); }
+    /// <summary>Where the slot of a power begins and how far it has still to come up: those that are there stand together in the middle.</summary>
+    protected (float x, float y) Slot(Block b, int i, float wide, float gap)
+    {
+        float all = 0, before = 0; for (int k = 0; k < 5; k++) { float q = Calm.In(k); q = q * q * (3 - 2 * q); if (k < i) before += q; all += q; } float u = Calm.In(i); return (b.Size.X / 2 - (all * (wide + gap) - gap) / 2 + before * (wide + gap), 130 * (1 - u) * (1 - u));
+    }
+    /// <summary>The room for the line of help between the goals and the rivals: its middle, seen from the middle of the picture, and how wide it is.</summary>
+    public (float mid, float wide) Free()
+    {
+        float w = Size.X, l = S.Goals.Count > 0 && Calm.Shows(Calm.Part.Goals) ? 24 + GoalsWide + 12 : 24, r = w - (Listed > 1 ? 290 : 24), half = Mathf.Min(w / 2 - l, r - w / 2); return half >= 230 ? (0, 2 * half) : ((l + r - w) / 2, r - l);
+    }
+    int Listed { get { int n = 0; foreach (var r in S.Rivals) if (Calm.Lists(r)) n++; return n; } }
     public override void _Process(double dt)
     {
-        Fit();
+        Fit(); if (IsVisibleInTree()) { Calm.Tick((float)dt); Quiet((float)dt); if (Calm.Moving) Claws.QueueRedraw(); }
         if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; LaySigns((float)dt); Marks.QueueRedraw(); }   // they move with the camera
         { var q = S.Below; bool now = S.Foot == null && (q.On > 0 || q.Bite > 0 || q.Told); if (now || deep) { deep = now; Deep.QueueRedraw(); } }
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
@@ -52,11 +71,11 @@ public abstract partial class Hud : Control
     {
         var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Dive); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
 static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) * 700);   /* a change of a thousandth is drawn anew, at every size: centimetres no longer fit an int beyond the Earth */
-        if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add(Size(S.HeightM)); h.Add(Size(S.EatsUpToM)); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); h.Add(S.Lost); }
+        if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add(Size(S.HeightM)); h.Add(S.Eats); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); h.Add(S.Lost); }
         else if (b == Fight) { h.Add(S.Held); h.Add(S.Hope); h.Add(S.Shove); h.Add((int)(S.Share * 100)); }
         else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add((int)(S.World * 500)); }
-        else if (b == Foes) foreach (var r in S.Rivals) { h.Add(r.Name); h.Add((int)(r.Health * 100)); h.Add(Size(r.HeightM)); h.Add((int)(r.Ratio * 50)); h.Add(r.Dead); h.Add(r.Truce); h.Add(r.Word); h.Add(r.Alarm); }
-        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add((int)(p.Heat * 40)); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
+        else if (b == Foes) foreach (var r in S.Rivals) { h.Add(Calm.Lists(r)); h.Add(r.Name); h.Add((int)(r.Health * 100)); h.Add(Size(r.HeightM)); h.Add((int)(r.Ratio * 50)); h.Add(r.Dead); h.Add(r.Truce); h.Add(r.Word); h.Add(r.Alarm); }
+        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add((int)(p.Heat * 40)); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); h.Add(Calm.All); h.Add(Calm.In(System.Array.IndexOf(S.Powers, p)) > 0); h.Add(Calm.Under(p)); }
         else if (b == Goals) { h.Add(S.GoalsTitle); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } }
         else if (b == Notice) { h.Add(S.Notice); h.Add(S.NoticeSub); }
         else if (b == Map) { h.Add(S.Map); h.Add((int)(S.MapX * 400)); h.Add((int)(S.MapY * 400)); h.Add((int)(S.MapZoom * 300)); h.Add(S.LandsAt); h.Add(S.HomeGone); h.Add((int)(S.Yaw * 60)); foreach (var d in S.Dots) { h.Add((int)(d.X * 400)); h.Add((int)(d.Y * 400)); } }
@@ -116,7 +135,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     protected static Vector2 OnMap(Block b, HudState.MapDot d, float r) { var p = new Vector2(d.X, d.Y) * b.Size - b.Size / 2; return b.Size / 2 + p.LimitLength(r); }
     /// <summary>The list of goals is as wide as its longest line needs, between 290 and 420.</summary>
     public float GoalsWide { get; private set; } = 290;
-    protected float MeasureGoals(Block b, int head, int weight) { float w = b.Wide(S.GoalsTitle, head, 850) + 34; foreach (var g in S.Goals) w = Mathf.Max(w, 34 + b.Wide(g.Text, 14, weight) + (g.Count.Length > 0 ? 18 + b.Wide(g.Count, 14, 850) : 0) + 18); return GoalsWide = Mathf.Clamp(w, 290, 420); }
+    protected float MeasureGoals(Block b, int head, int weight) { float w = b.Wide(S.GoalsTitle, head, 850) + 34; foreach (var g in S.Goals) w = Mathf.Max(w, 34 + b.Wide(g.Text, 14, weight) + (g.Count.Length > 0 ? 18 + b.Wide(g.Count, 14, 850) : 0) + 18); return GoalsWide = Mathf.Clamp(w, 290, Block.Words > 1.05f ? 340 : 420) /* larger words are as large in the notice beside it */; }
     static Color OrbColour(Core.OrbKind k) => k switch { Core.OrbKind.Sun or Core.OrbKind.Star or Core.OrbKind.Giant => new("ffd36b"), Core.OrbKind.Cluster or Core.OrbKind.Galaxy => new("b9a8ff"), Core.OrbKind.Nebula or Core.OrbKind.Remnant => new("d06aa0"), Core.OrbKind.Hole => new("ff7a2e"), Core.OrbKind.Earth => new("4c8fd0"), Core.OrbKind.Planet => new("c08a5a"), Core.OrbKind.Ice or Core.OrbKind.Comet => new("a8d4e8"), _ => new("8d8f96") };
     protected void DrawLands(Block b, Vector2 c, float r, Color tint)
     {
@@ -135,8 +154,8 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     /// <summary>Where the panels, the lines and the arc from below are now: no sign stands on them.</summary>
     void LaySigns(float dt)
     {
-        float w = Size.X, h = Size.Y; if (w < 400 || h < 300) { Board.Clear(); return; } var P = panels; P.Clear(); P.Add(new Rect2(16, 12, S.Foot != null ? 310 : 350, S.Lost.Length > 0 ? 138 : 120)); if (S.Clock.Length > 0) P.Add(new Rect2(w / 2 - 125, 0, 250, 96)); else if (S.Mode.Length > 0) P.Add(new Rect2(w / 2 - 120, 0, 240, 40)); if (S.Rivals.Count > 0) P.Add(new Rect2(w - 296, 14, 296, 66 * Mathf.Min(4, S.Rivals.Count) + 6));
-        if (S.Goals.Count > 0) P.Add(new Rect2(16, 170, GoalsWide + 14, 54 + 24 * S.Goals.Count)); P.Add(new Rect2(w - 212, h - 212, 212, 212)); P.Add(new Rect2(w / 2 - 248, h - 134, 496, 134)); if (S.Mult > 1) P.Add(new Rect2(18, h - 194, 240, 84)); if (S.Notice.Length > 0) P.Add(new Rect2(w / 2 - 260, 122, 520, S.NoticeSub.Length > 0 ? 64 : 42));
+        float w = Size.X, h = Size.Y; if (w < 400 || h < 300) { Board.Clear(); return; } var P = panels; P.Clear(); P.Add(new Rect2(16, 12, S.Foot != null ? 310 : 350, S.Lost.Length > 0 ? 138 : 120)); bool top = Calm.Shows(Calm.Part.Clock); int rows = Listed; if (top && S.Clock.Length > 0) P.Add(new Rect2(w / 2 - 125, 0, 250, 96)); else if (top && S.Mode.Length > 0) P.Add(new Rect2(w / 2 - 120, 0, 240, 40)); if (rows > 0) P.Add(new Rect2(w - 296, 14, 296, 66 * Mathf.Min(4, rows) + 6));
+        if (S.Goals.Count > 0 && Calm.Shows(Calm.Part.Goals)) P.Add(new Rect2(16, 170, GoalsWide + 14, 54 + 24 * S.Goals.Count)); P.Add(new Rect2(w - 212, h - 212, 212, 212)); P.Add(new Rect2(w / 2 - 248, h - 134, 496, 134)); if (S.Mult > 1 && Calm.Shows(Calm.Part.Frenzy)) P.Add(new Rect2(18, h - 194, 240, 84)); if (S.Notice.Length > 0) P.Add(new Rect2(w / 2 - 260, 122, 520, S.NoticeSub.Length > 0 ? 64 : 42));
         if (Coach is { Now.Length: > 0 }) P.Add(Coach.GetRect()); if (S.Foot is { Use.Length: > 0 }) P.Add(new Rect2(w / 2 - 200, h - 196, 400, 46)); if (S.Shove || S.Held && S.Hope) P.Add(new Rect2(w / 2 - 232, h / 2 + 32, 464, 88)); if (Said.Size.X > 0) P.Add(Said);
         var q = S.Below; if (S.Foot == null && (q.On > 0.01f || q.Bite > 0.01f)) { if (q.Under || q.Bite > 0) P.Add(new Rect2(0.39f * w - 14, q.Y * h, 0.22f * w + 28, 0.075f * h + 50)); else { var g = Ring(w, h); var c = new Vector2(w / 2 + Mathf.Cos(q.Angle) * (g.X + 10), 0.46f * h + Mathf.Sin(q.Angle) * (g.Y + 10)); float half = 0.2f + 0.3f * q.Near, rx = 26 + half * g.X * Mathf.Abs(Mathf.Sin(q.Angle)), ry = 26 + half * g.Y * Mathf.Abs(Mathf.Cos(q.Angle)); P.Add(new Rect2(c.X - rx, c.Y - ry, 2 * rx, 2 * ry)); } } if (q.Told) P.Add(new Rect2(w / 2 - 175, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225) - 24, 350, 34));
         bool low = h < 560; Board.Lay(S, Size, low ? 104 : 132, low ? 160 : 170, P, dt);
@@ -149,29 +168,33 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     protected static Color HealthColour(float h) => UiSettings.ColourBlind ? (h > 0.6f ? new("3f9fe6") : h > 0.3f ? new("f0e442") : new("e8780a")) : h > 0.6f ? new("4fd91c") : h > 0.3f ? new("ffc022") : new("ff3a22");
     protected static Color Safe => UiSettings.ColourBlind ? new("56b4e9") : new("8dff5a"); protected static Color Danger => UiSettings.ColourBlind ? new("ff8c1a") : new("ff5a48");
     /// <summary>What a rival is to you: words, colour, sign.</summary>
-    protected static (string word, Color col, string icon) Relation(HudState.Rival r) => r.Word.Length > 0 ? (r.Word, r.Alarm == 2 ? Danger : r.Alarm == 1 ? UiStyle.Amber : UiStyle.Dim, r.Alarm > 0 ? "skull" : "bigger") : r.Dead ? ("Swallowed", UiStyle.Dim, "skull") : r.Truce ? ("Truce", UiStyle.Dim, r.Ratio >= 1 ? "smaller" : "bigger") : r.Ratio >= HudState.Swallow ? ("Swallow it", Safe, "bite") : r.Ratio <= 1 / HudState.Swallow ? ("Run", Danger, "skull") : r.Ratio >= 1 ? ("Grow a bit more", UiStyle.Bone, "smaller") : ($"{1 / r.Ratio:0.00}\u00d7 your size", UiStyle.Amber, "bigger");
+    protected static (string word, Color col, string icon) Relation(HudState.Rival r) => r.Word.Length > 0 ? (r.Word, r.Alarm == 2 ? Danger : r.Alarm == 1 ? UiStyle.Amber : UiStyle.Dim, r.Alarm > 0 ? "skull" : "bigger") : r.Dead ? ("Swallowed", UiStyle.Dim, "skull") : r.Truce ? ("Truce", UiStyle.Dim, r.Ratio >= 1 ? "smaller" : "bigger") : r.Ratio >= HudState.Swallow ? ("Swallow it", Safe, "bite") : r.Ratio <= 1 / HudState.Swallow ? ("Keep away", Danger, "skull") : r.Ratio >= 1 ? ("Grow a bit more", UiStyle.Bone, "smaller") : ($"{1 / r.Ratio:0.00}\u00d7 your size", UiStyle.Amber, "bigger");
 }
 
 /// <summary>One self-drawing part of the HUD, with the few strokes both looks need.</summary>
 public partial class Block : Control
 {
     public System.Action<Block> Paint; int key;
+    /// <summary>How much larger small words are written than the panels they stand in: more than 1 only where the player asked for larger words and the window has no room for larger panels (Hud.Fit).</summary>
+    public static float Words = 1; public static int Px(int size) => size >= 20 ? size : Mathf.RoundToInt(size * Words);
+    /// <summary>Where words stood in the last painting (check).</summary>
+    public readonly System.Collections.Generic.List<(Rect2 At, string Text)> Written = new();
     public bool Stale(int k) { if (k == key) return false; key = k; return true; }
     public Block() { TextureFilter = TextureFilterEnum.LinearWithMipmaps; }   // portraits and icons are drawn far smaller than they are stored
-    public override void _Draw() { Drawn.Clear(); Paint?.Invoke(this); }
+    public override void _Draw() { Drawn.Clear(); Written.Clear(); Paint?.Invoke(this); }
     /// <summary>What the last painting covers, for the check that no two panels meet.</summary>
     public readonly System.Collections.Generic.List<Rect2> Drawn = new(); void Mark(Rect2 r) => Drawn.Add(r);
 
     public void Box(Rect2 r, StyleBox s) { Mark(r); DrawStyleBox(s, r); }
     public void Rect(float x, float y, float w, float h, Color c) { Mark(new Rect2(x, y, w, h)); DrawRect(new Rect2(x, y, w, h), c); }
-    public float Wide(string t, int size, int weight) => UiStyle.Font(weight).GetStringSize(t, HorizontalAlignment.Left, -1, size).X;
+    public float Wide(string t, int size, int weight) => UiStyle.Font(weight).GetStringSize(t, HorizontalAlignment.Left, -1, Px(size)).X;
     /// <summary>The size at which a word fits into so much room.</summary>
-    public int Fits(string t, int size, int weight, float room) { while (size > 9 && Wide(t, size, weight) > room) size--; return size; }
+    public int Fits(string t, int size, int weight, float room) { while (Px(size) > 9 && Wide(t, size, weight) > room) size--; return size; }
     /// <summary>Letters with their foot on y. align: -1 from x to the right, 0 centred on x, 1 ending at x.</summary>
     public void Say(string t, float x, float y, int size, int weight, Color c, int align = -1, float shade = 0)
     {
         var f = UiStyle.Font(weight); if (align >= 0) x -= Wide(t, size, weight) * (align == 0 ? 0.5f : 1);
-        if (t.Length > 0) Mark(new Rect2(x, y - 0.76f * size, Wide(t, size, weight), 0.96f * size)); if (shade > 0) DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, (int)Mathf.Max(3, size * 0.28f), new Color(0, 0, 0, shade));
+        float wide = Wide(t, size, weight); size = Px(size); if (t.Length > 0) { var at = new Rect2(x, y - 0.76f * size, wide, 0.96f * size); Mark(at); Written.Add((at, t)); } if (shade > 0) DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, (int)Mathf.Max(3, size * 0.28f), new Color(0, 0, 0, shade));
         DrawString(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, c);
     }
     public void Ink(string t, float x, float y, int size, int weight, Color c, Color edge, int px, int align = -1) { var f = UiStyle.Font(weight); if (align >= 0) x -= Wide(t, size, weight) * (align == 0 ? 0.5f : 1); DrawStringOutline(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, px, edge); DrawString(f, new Vector2(x, y), t, HorizontalAlignment.Left, -1, size, c); }

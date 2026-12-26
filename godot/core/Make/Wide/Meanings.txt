@@ -1,0 +1,116 @@
+# What words mean, on dials from -1 to 1: danger courage speed strength weight size mood age shine magic noise.
+# One line, one or more words of the same meaning. Our own estimates, no list from outside. Each kind of thing answers a dial in its own way (Meaning.cs).
+# danger
+dangerous: danger 0.7, strength 0.3, mood -0.5
+deadly, lethal, fatal: danger 0.9, mood -0.6
+scary, frightening, spooky, creepy: danger 0.6, mood -0.6
+terrifying, horrifying, nightmarish: danger 0.9, mood -0.8, size 0.3
+horrible, horrid, awful, nasty: danger 0.4, mood -0.7
+fierce, ferocious, savage: danger 0.7, mood -0.8, courage 0.5
+evil, wicked, sinister, villainous: danger 0.7, mood -0.8, magic 0.3
+vicious, brutal, ruthless, cruel: danger 0.8, mood -0.9
+aggressive, hostile, violent: danger 0.6, mood -0.8, courage 0.4
+menacing, threatening, ominous: danger 0.6, mood -0.6
+bloodthirsty, predatory: danger 0.8, mood -0.7, speed 0.3
+venomous, poisonous, toxic: danger 0.8, magic 0.2
+demonic, diabolical, hellish: danger 0.9, mood -0.9, magic 0.6
+murderous: danger 0.9, mood -0.9
+wild, untamed, feral: danger 0.5, courage 0.4, speed 0.3
+harmful, hazardous, perilous, risky: danger 0.6
+cursed, jinxed, hexed: danger 0.6, magic 0.7, mood -0.5
+bad, naughty: danger 0.3, mood -0.5
+harmless, safe, innocent: danger -0.7, mood 0.4
+gentle, tender, mild, soft: danger -0.6, mood 0.6
+tame, peaceful, docile, calm: danger -0.6, mood 0.4, speed -0.2
+# courage
+brave, courageous, bold, fearless: courage 0.8, mood 0.2
+heroic, valiant, gallant: courage 0.9, strength 0.5, shine 0.4
+daring, adventurous: courage 0.7, speed 0.4
+proud, noble: courage 0.6, shine 0.4
+confident, cocky: courage 0.6, mood 0.4
+legendary, epic, mythical: courage 0.7, strength 0.6, magic 0.5, shine 0.5
+cowardly, timid, shy: courage -0.8, size -0.2
+scared, frightened, afraid, terrified: courage -0.9, speed 0.2
+nervous, anxious, worried, jumpy: courage -0.6
+shocked, surprised, startled: courage -0.5
+meek, humble: courage -0.5, size -0.2
+# speed
+fast, quick, speedy, swift, rapid: speed 0.8
+supersonic, lightning-fast, turbo: speed 1, noise 0.4
+racing, sporty: speed 0.8, courage 0.3
+hasty, hurried, rushing: speed 0.6, mood -0.1
+agile, nimble: speed 0.6, weight -0.4
+energetic, lively, hyperactive: speed 0.7, mood 0.5
+slow, sluggish: speed -0.8
+lazy, idle: speed -0.7, courage -0.1, mood 0.2
+clumsy, awkward: speed -0.4, strength -0.3
+stubborn, immovable: speed -0.6, strength 0.4, weight 0.4
+# strength
+strong, powerful, sturdy, robust, tough: strength 0.7
+mighty, almighty: strength 0.9, size 0.3, courage 0.4
+muscular, beefy, brawny: strength 0.8, weight 0.3
+invincible, unbeatable, indestructible, unbreakable: strength 1, courage 0.6, shine 0.3
+armoured, armored, reinforced: strength 0.9, weight 0.5
+solid, durable, hard: strength 0.6
+super: strength 0.6, speed 0.5, courage 0.6, shine 0.4
+weak, feeble, frail: strength -0.8, courage -0.2
+fragile, delicate, brittle, flimsy: strength -0.9, weight -0.3
+sick, ill, injured, wounded: strength -0.7, mood -0.5, speed -0.4
+wobbly, shaky, rickety: strength -0.6, age 0.4
+# weight
+heavy, weighty, hefty: weight 0.8
+leaden, ponderous: weight 1, speed -0.4
+light-weight, lightweight, weightless, featherlight: weight -0.9
+floating, hovering, airy: weight -1, magic 0.2
+hungry, starving, greedy: weight -0.3, danger 0.4, mood -0.3
+stuffed, full-up: weight 0.6, mood 0.3, speed -0.3
+# mood
+sad, unhappy, gloomy, miserable, crying, depressed: mood -0.7, courage -0.2
+lonely, homesick: mood -0.5
+grumbling, moody, sulky, bitter: mood -0.5
+jolly, merry, delighted, ecstatic: mood 0.9
+funny, silly, goofy, hilarious: mood 0.8, courage 0.2
+cute, adorable, sweet, cuddly: mood 0.7, danger -0.5, size -0.3
+nice, good, lovely: mood 0.5
+polite, helpful, loyal, faithful: mood 0.6, courage 0.2
+playful, cheeky, mischievous: mood 0.6, speed 0.4
+crazy, insane, bonkers, nutty: mood 0.6, speed 0.7, danger 0.3
+drunk, dizzy: speed -0.4, strength -0.3, mood 0.4
+jealous, envious: mood -0.5, danger 0.2
+# size, beside the plain words of Adjectives.txt
+majestic, grand, imposing: size 0.5, courage 0.5, shine 0.3
+towering-over, king-size, jumbo: size 0.8
+petite, puny, dinky: size -0.6, strength -0.3
+# age
+young, youthful, newborn, juvenile: age -0.8
+prehistoric, primeval, antediluvian: age 1, size 0.3
+dusty, mouldy, moldy, decayed: age 0.7, shine -0.4
+abandoned, forgotten, neglected: age 0.8, shine -0.5, mood -0.3
+futuristic, advanced, high-tech: age -0.4, shine 0.7, speed 0.4
+# shine
+sparkling, glittering, glittery, shimmering, dazzling: shine 0.9
+polished, gleaming, glossy: shine 0.6
+precious, priceless, expensive, valuable: shine 0.8, weight 0.2
+famous, celebrated, award-winning: shine 0.7, courage 0.3
+beautiful, gorgeous, stunning, pretty: shine 0.6, mood 0.3
+dirty, filthy, muddy, grubby, stained: shine -0.8
+ugly, hideous, revolting: shine -0.6, mood -0.3
+dull, boring, drab: shine -0.5, speed -0.2
+stinky, smelly, disgusting: shine -0.7, danger 0.2
+sneaky, stealthy, sly, cunning: shine -0.5, speed 0.4, danger 0.3
+# magic
+magical, magic, enchanted, mystical, mystic, spellbound: magic 0.9, shine 0.3
+haunted, ghostly, possessed: magic 0.8, danger 0.4, mood -0.4
+divine, holy, heavenly, angelic, sacred: magic 0.7, shine 0.7, mood 0.5
+alien, extraterrestrial, otherworldly: magic 0.7, danger 0.2
+mysterious, strange, weird, odd: magic 0.5
+lucky, blessed: magic 0.4, shine 0.4, mood 0.4
+radioactive, nuclear: danger 0.7, magic 0.8, shine 0.4
+cosmic, galactic, interstellar: magic 0.8, size 0.4, shine 0.5
+wise, clever, smart, intelligent, genius: magic 0.4, courage 0.2
+# noise
+loud, noisy, deafening, blaring: noise 0.9
+roaring, thundering, thunderous, booming: noise 1, danger 0.4, strength 0.4
+screaming, howling, shrieking: noise 0.9, mood -0.5
+musical, singing, melodic: noise 0.6, mood 0.6
+quiet, silent, hushed: noise -0.8

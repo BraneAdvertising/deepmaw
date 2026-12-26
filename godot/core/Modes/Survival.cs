@@ -22,7 +22,7 @@ public sealed class Person
     /// <summary>How far off it is noticed: a sprinting figure catches the eye, a still one less, a crouching one least.</summary>
     public float Loud => Speed > 5 ? 1.2f : Crouch > 0.5f ? (Speed < 0.5f ? 0.55f : 0.65f) : Speed < 0.5f ? 0.75f : 1;
 }
-public enum Hunt { Feed, Search, Lured, Stare, Chase }
+public enum Hunt { Feed, Search, Lured, Stare, Chase, /* only with a maker (Maker/Maker.cs): caught, driven off */ Held, Gone }
 
 /// <summary>SURVIVAL: a person against monsters (web: js/escape.js and survivalAI in js/survivor.js). They eat and grow, but only to a size that still cares for people. After a quiet while one of them comes to look, near but not exactly
 /// where the person is. Only what it SEES starts a chase; it stands and roars first, and it runs hardly faster than a person sprints: corners save you, not legs. Ways out: a car alarm, a flare, a manhole. When the clock runs out a helicopter lands.</summary>
@@ -35,6 +35,8 @@ public sealed class Survival : ISystem
     public float Elapsed, Rescue = -1, LandX, LandZ; /* the last flare and the last car that rang: for the picture */ public float FlareX, FlareZ, FlareAt = -99, AlarmX, AlarmZ, AlarmAt = -99; /// <summary>online, on a guest: it only shows what the host tells (core/Net)</summary>
     public bool Follows; /// <summary>nothing moves yet: people are still coming</summary>
     public bool Waits; public Ending Ending; public bool Escaped; public int Searches, Chases, Shaken, Alarms, FlaresThrown, Lids; public float Nearest = 1e9f;
+    /// <summary>The person can make things (Maker/Maker.cs); null in the Survival that was always there.</summary>
+    public Maker Maker;
     float quiet, wait, think; readonly float hungry; readonly List<(Person p, float d)> order = new();
     public bool Open => Elapsed >= Setup.Truce;
     public bool LidReady => Person.LidWait <= 0;
@@ -62,7 +64,7 @@ public sealed class Survival : ISystem
     /// <summary>In the real town: the person stands in a street, cars at the kerbs and lids in the middle of the streets can be used, the helicopter lands in a street. The same for the same seed.</summary>
     public void Settle(Town real, uint seed)
     {
-        town = real; var p = Person; Street(ref p.X, ref p.Z, 5); p.Y = World.Island.HeightAt(p.X, p.Z); var r = new Rng(seed + 91); for (int row = 0; row < Town.Rows; row++) for (int c = 0; c < Town.Cols; c++)
+        town = real; var p = Person; if (Setup.Quarter == 1) { p.X = 40 * MathF.Sin(seed); p.Z = 40 * MathF.Cos(seed * 1.7f); foreach (var h in Hunters) { float a = MathF.Atan2(h.M.Z, h.M.X), d = MathF.Min(190, 0.6f * World.Island.CoastAt(a)); h.M.X = h.M.PrevX = MathF.Cos(a) * d; h.M.Z = h.M.PrevZ = MathF.Sin(a) * d; h.M.Y = h.M.PrevY = World.Island.HeightAt(h.M.X, h.M.Z); } } Street(ref p.X, ref p.Z, 5); p.Y = World.Island.HeightAt(p.X, p.Z); var r = new Rng(seed + 91); for (int row = 0; row < Town.Rows; row++) for (int c = 0; c < Town.Cols; c++)
             {
                 if (town.At(c, row) == 0) continue; float x0 = Town.ColX(c), kerb = Town.RowZ(row) - 1.6f; for (int k = 0; k < 3; k++) if (r.Chance(0.7f)) Spots.Add(new Spot { Kind = r.Chance(0.12f) ? SpotKind.RescueCar : SpotKind.Car, X = x0 + 8 + 26 * k + r.Range(0, 18), Z = kerb }); if (r.Chance(0.7f)) Spots.Add(new Spot { Kind = SpotKind.Lid, X = x0 + r.Range(8, 80), Z = kerb - 6.4f });
             }
@@ -75,7 +77,7 @@ public sealed class Survival : ISystem
     /// <summary>Until the city lane hands over its own: cars and lids along the streets of the stand-in town.</summary>
     public void FillSpots() { var I = World.Island; var r = World.Rng; for (float x = -I.R0; x < I.R0; x += Scatter.Block) for (float z = -I.R0; z < I.R0; z += Scatter.Block) { if (I.Inland(x, z) < 40) continue; for (int k = 0; k < 2; k++) if (r.Chance(0.75f)) Spots.Add(new Spot { Kind = r.Chance(0.12f) ? SpotKind.RescueCar : SpotKind.Car, X = x + r.Range(8, 56), Z = z + 4 }); if (r.Chance(0.5f)) Spots.Add(new Spot { Kind = SpotKind.Lid, X = x, Z = z + r.Range(8, 56) }); } }
     void Tell(News n, int who = -1, float v = 0, int whom = -1) { if (Notices.Count < 512) Notices.Add(new Notice(Elapsed, n, who, whom, v)); }
-    float Quiet => hungry < 0.4f ? 60 : hungry > 0.8f ? 20 : 36;
+    float Quiet => Maker != null ? 5 : hungry < 0.4f ? 60 : hungry > 0.8f ? 20 : 36;
 
     public void Step(World w, float dt)
     {
@@ -113,7 +115,7 @@ public sealed class Survival : ISystem
         bool sprint = p.WantSprint && l > 0.05f && !p.WantCrouch && p.Winded <= 0 && p.Stamina > 0.02f; if (sprint) { p.Stamina -= 0.2f * dt; if (p.Stamina <= 0.02f) p.Winded = 1.6f; } else { p.Winded -= dt; p.Stamina = MathF.Min(1, p.Stamina + (l > 0.05f ? 0.1f : 0.17f) * dt); }
         if (p.WantDive && p.DiveWait <= 0) { p.DiveLeft = Person.DiveTime; p.DiveWait = Person.DiveGap; p.Safe = MathF.Max(p.Safe, 0.38f); } p.WantDive = false; float sp = p.DiveLeft > 0 ? Person.DiveSpeed : p.WantCrouch ? Person.Creep : sprint ? Person.Sprint : Person.Run; p.DiveLeft -= dt;
         p.Vx = Num.Damp(p.Vx, ix * sp, 11, dt); p.Vz = Num.Damp(p.Vz, iz * sp, 11, dt); float nx = p.X + p.Vx * dt, nz = p.Z + p.Vz * dt; if (Cover.Solid(nx, p.Y + 1, p.Z) || World.Island.HeightAt(nx, p.Z) < 0.2f) nx = p.X; if (Cover.Solid(nx, p.Y + 1, nz) || World.Island.HeightAt(nx, nz) < 0.2f) nz = p.Z;
-        p.Moved += MathF.Abs(nx - p.X) + MathF.Abs(nz - p.Z); p.X = nx; p.Z = nz; p.Y = World.Island.HeightAt(nx, nz); if (l > 0.05f) p.Yaw = MathF.Atan2(ix, iz);
+        p.Moved += MathF.Abs(nx - p.X) + MathF.Abs(nz - p.Z); p.X = nx; p.Z = nz; p.Y = Maker?.Under(p, nx, nz) ?? World.Island.HeightAt(nx, nz); if (l > 0.05f) p.Yaw = MathF.Atan2(ix, iz);
     }
     /// <summary>The nearest thing the person could use from here, or -1.</summary>
     public int InReach() => InReach(Person);
@@ -136,14 +138,14 @@ public sealed class Survival : ISystem
         if (p.Under > 0 || !p.Here) return false; float d = Dist(m, p.X, p.Z), ang = MathF.Abs(Num.AngDiff(m.Yaw, MathF.Atan2(p.X - m.X, p.Z - m.Z))); if (ang > 1.25f && d > 0.9f * m.R + 1.5f) return false;
         return d < MathF.Min(80, (22 + 5 * m.R) * (0.7f + 0.6f * hungry)) * p.Loud && !Cover.Blocks(m.X, m.Y + 1.9f * m.R, m.Z, p.X, p.Y + 1.45f - 0.55f * p.Crouch, p.Z);
     }
-    void Lose(Hunter h) { h.State = Hunt.Feed; h.BlindTill = Elapsed + Blind; Shaken++; quiet = 0; wait = Quiet * World.Rng.Range(0.6f, 0.9f); Tell(News.Lost, h.M.Id); }
+    void Lose(Hunter h) { h.State = Hunt.Feed; h.BlindTill = Elapsed + (Maker != null ? 5 : Blind); Shaken++; quiet = 0; wait = Quiet * World.Rng.Range(0.6f, 0.9f); Tell(News.Lost, h.M.Id); }
     void Think(float dt)
     {
-        float u = Num.Clamp01(Elapsed / Setup.Length), end = Setup.MonsterGrowth <= 1 ? 6.5f : Setup.MonsterGrowth <= 2 ? 9 : 14; bool busy = false;
+        float u = Num.Clamp01(Elapsed / Setup.Length), end = Setup.Makes ? 1.5f * Setup.StartR : Setup.MonsterGrowth <= 1 ? 6.5f : Setup.MonsterGrowth <= 2 ? 9 : 14; bool busy = false;
         foreach (var h in Hunters)
         {
             var m = h.M; h.Cap = MathF.Max(1.35f * Setup.StartR, Num.Lerp(1.6f * Setup.StartR, MathF.Max(end, 1.6f * Setup.StartR), MathF.Pow(u, 0.75f))); m.GrowthMul = Setup.MonsterGrowth * Math.Clamp(3 * (1.12f - m.R / h.Cap), 0.004f, 1); foreach (var q in People) if (q.Here) Nearest = MathF.Min(Nearest, Dist(m, q.X, q.Z));
-            bool can = Open && Elapsed > h.BlindTill && m.R > 1.3f * Person.BodyR && m.R < HardR; if (h.State is Hunt.Chase or Hunt.Stare) { var p = People[h.Prey]; busy = true; if (Sees(m, p)) { h.X = p.X; h.Z = p.Z; h.SeenAt = Elapsed; } else if (h.State == Hunt.Chase && (Dist(m, h.X, h.Z) < 0.8f * m.R + 1 || Elapsed - h.SeenAt > 5) || !p.Here) Lose(h); continue; }
+            if (h.State is Hunt.Held or Hunt.Gone) continue; bool can = Open && Elapsed > h.BlindTill && m.R > 1.3f * Person.BodyR && m.R < HardR; if (h.State is Hunt.Chase or Hunt.Stare) { var p = People[h.Prey]; busy = true; if (Sees(m, p)) { h.X = p.X; h.Z = p.Z; h.SeenAt = Elapsed; } else if (h.State == Hunt.Chase && (Dist(m, h.X, h.Z) < 0.8f * m.R + 1 || Elapsed - h.SeenAt > 5) || !p.Here) Lose(h); continue; }
             busy |= h.State == Hunt.Search; if (!can) continue; order.Clear(); foreach (var q in People) if (q.Here) order.Add((q, Dist(m, q.X, q.Z))); if (order.Count > 1) order.Sort(static (a, b) => a.d.CompareTo(b.d));
             foreach (var (p, _) in order) if (Sees(m, p) && World.Rng.Chance(hungry * 0.5f * (h.State == Hunt.Search ? 1.6f : h.State == Hunt.Lured ? 0.35f : MathF.Min(1, 8 / m.R)))) { h.Prey = p.No; h.State = Hunt.Stare; h.T = StareTime; h.X = p.X; h.Z = p.Z; h.SeenAt = Elapsed; Chases++; Tell(News.Spotted, m.Id, 0, p.No); break; }
         }
@@ -154,8 +156,13 @@ public sealed class Survival : ISystem
     /// <summary>The nearest one that is only feeding comes to look for the player now (core/Play/Cheats.cs).</summary>
     public bool Scent() { Hunter b = null; float bd = 1e38f; foreach (var h in Hunters) if (h.M.Alive && h.State is Hunt.Feed or Hunt.Lured && Dist(h.M, Person.X, Person.Z) is var d && d < bd) { bd = d; b = h; } if (b == null) return false; Elapsed = MathF.Max(Elapsed, Setup.Truce); b.Prey = Person.No; Searches++; b.Leg = 0; b.State = Hunt.Search; Lead(b); return true; }
     void Lead(Hunter h) { for (int i = 0; i < 10; i++) { float a = World.Rng.Range(0, Num.Tau), r = World.Rng.Range(15, 27) * (1 - 0.18f * h.Leg) * (People[h.Prey].Stays > StaysLong ? 0.25f : 1) + 0.6f * h.M.R; h.X = People[h.Prey].X + MathF.Sin(a) * r; h.Z = People[h.Prey].Z + MathF.Cos(a) * r; if (World.Island.HeightAt(h.X, h.Z) > 0.3f && !Cover.Solid(h.X, World.Island.HeightAt(h.X, h.Z) + 1.2f, h.Z)) break; } h.T = 0; h.Until = Elapsed + 14 + Dist(h.M, h.X, h.Z) / MathF.Max(1, 0.5f * h.M.Speed); }
+    /// <summary>For the maker: one of them goes to a place for a while; one of them loses the person; the last of them is driven off or caught.</summary>
+    internal void Lure(Hunter h, float x, float z, float time) { if (h.State is Hunt.Chase or Hunt.Stare) Lose(h); h.State = Hunt.Lured; h.X = x; h.Z = z; h.Until = Elapsed + time + Dist(h.M, x, z) / MathF.Max(2, 0.7f * h.M.Speed); Tell(News.Lured, h.M.Id); }
+    internal void Forget(Hunter h, Hunt then = Hunt.Feed) { if (h.State is Hunt.Chase or Hunt.Stare) Lose(h); h.State = then; }
+    internal void Finish() => End(Ending.Won);
     void Drive(Hunter h, float dt)
     {
+        if (Maker != null && Maker.Drives(h, dt)) return;
         var m = h.M; m.SpeedMul = 1; m.In.Run = false; switch (h.State)
         {
             case Hunt.Feed: h.Food.Go(World, m); break;

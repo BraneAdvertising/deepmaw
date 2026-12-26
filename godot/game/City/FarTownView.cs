@@ -55,6 +55,7 @@ public partial class FarTownView : Node3D
         if (lamps.Count > 0) { if (d < 120 && IsVisibleInTree()) Lamps.Away = lamps; else if (Lamps.Away == lamps) Lamps.Away = null; }
         for (int k = 0; k < 2; k++) { turn = (turn + 1) % count; int id = first + turn; bool up = town.Buildings[id].Down <= 0; if (up == shown[turn] || up && town.Opened.ContainsKey(id)) continue; Show(id, up); }
     }
+    public void Cut(int house, bool on) => fine?.Cut(house, on);
     public bool Has(int house) => house >= first && house < first + count;
     /// <summary>One house out of the picture, or back.</summary>
     public void Show(int house, bool on)

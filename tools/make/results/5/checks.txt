@@ -1,0 +1,583 @@
+FAIL  airliner          78 parts   5720  1320  312 triangles   175 KB   5.31 ms, most   7.9  11.30-11.30 m high  28645-28645 kg  tips at 4 degrees
+      FAULT  airliner: part 'window' hangs in the air: 33.2 cm from 'hull', which should hold it, and it touches nothing else  [120 times in 20 seeds, most at seed 12, age 0.5, style 0.67]
+      FAULT  airliner: stands on a knife's edge: 4.0 degrees and it falls (asked: 6)  [20 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+FAIL  alarm clock       27 parts   2656  1096    0 triangles    92 KB   2.26 ms, most  11.3  0.17-0.17 m high  0.8-0.8 kg  tips at -3 degrees
+      FAULT  alarm clock: falls over by itself: its weight lies 0.5 cm outside its feet  [20 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+FAIL  ambulance         48 parts   3064  1360  854 triangles    95 KB   6.49 ms, most  18.9  2.74-2.74 m high  3210.4-3210.4 kg  tips at 49 degrees
+      FAULT  ambulance: part 'mirror' hangs in the air: 6.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  anchor            10 parts   1692   570  162 triangles    45 KB   2.06 ms, most  15.7  1.42-1.42 m high  127.9-127.9 kg  tips at -0 degrees
+PASS  anvil              6 parts    428   132   60 triangles    12 KB   0.37 ms, most   0.5  0.31-0.31 m high  152-152 kg  tips at 36 degrees
+PASS  apple              3 parts   1580   336    0 triangles    48 KB   0.70 ms, most   1.1  0.09-0.09 m high  0.2-0.2 kg  tips at 37 degrees
+PASS  armchair          12 parts    728   264  112 triangles    19 KB   0.70 ms, most   4.2  0.92-0.92 m high  34.9-34.9 kg  tips at 42 degrees
+FAIL  bag                2 parts    558   176   68 triangles    12 KB   0.51 ms, most   4.4  0.59-0.59 m high  1.4-1.8 kg  tips at 11 degrees
+      FAULT  bag: part 'knot' hangs in the air: 3.0 cm from 'sack', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  baguette           7 parts   3152  1000  136 triangles    56 KB   4.12 ms, most  11.7  0.06-0.06 m high  0.2-0.2 kg  tips at 40 degrees
+FAIL  ball               1 parts   6000  1598  800 triangles   106 KB  72.56 ms, most 124.8  0.22-0.22 m high  0.4-0.4 kg  tips at 23 degrees
+      FAULT  ball: part 'ball' (Blob) is not closed: 6 open edges  [20 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+      FAULT  ball: takes 72.6 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  balloon           31 parts   4804  1624  412 triangles   149 KB   5.38 ms, most   7.4  13.40-13.40 m high  1259-1259 kg  tips at 6 degrees
+      FAULT  balloon: longest side on the ground 8.13 m, the real one 9 to 28 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  balloons          16 parts   5504  1152  240 triangles   174 KB   2.37 ms, most   6.8  1.56-1.56 m high  0.5-0.5 kg  tips at 3 degrees
+PASS  banana             3 parts   1950   546  130 triangles    99 KB   2.86 ms, most   9.6  0.09-0.09 m high  0.2-0.2 kg  tips at 25 degrees
+PASS  banana skin        6 parts   1424   376    0 triangles    30 KB   0.84 ms, most   2.5  0.10-0.10 m high  0-0 kg  tips at 67 degrees
+PASS  bar stool          4 parts   1228   356  144 triangles    36 KB   0.64 ms, most   0.8  0.81-0.81 m high  7.7-7.7 kg  tips at 22 degrees
+FAIL  barn              62 parts   3344  1108  804 triangles    90 KB   2.29 ms, most   5.9  7.85-7.85 m high  87967.7-87967.7 kg  tips at 38 degrees
+      FAULT  barn: part 'roof' (Shell) is not closed: 284 open edges  [80 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  barrel            24 parts   3264  1056  344 triangles   112 KB   2.73 ms, most  11.2  0.88-0.88 m high  39-39 kg  tips at 29 degrees
+FAIL  barrier           21 parts    992   296  280 triangles    21 KB   0.83 ms, most   5.4  1.23-1.23 m high  57.2-57.2 kg  tips at 45 degrees
+      FAULT  barrier: part 'foot' hangs in the air: over 60 cm from 'foot', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  barrier: part 'lamp' hangs in the air: 2.0 cm from 'post', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  basket            11 parts   5989  1608  826 triangles   122 KB  12.14 ms, most  17.3  0.44-0.44 m high  0.6-0.6 kg  tips at 58 degrees
+PASS  bathtub            8 parts   2664   836  832 triangles    65 KB   4.71 ms, most   8.6  0.79-0.79 m high  121.3-121.3 kg  tips at 37 degrees
+PASS  battery           11 parts    760   360   36 triangles    25 KB   0.86 ms, most   4.6  0.23-0.23 m high  8.3-8.3 kg  tips at 41 degrees
+PASS  beach ball         8 parts   2448   648  192 triangles    53 KB   1.23 ms, most   1.7  0.40-0.40 m high  0.4-0.4 kg  tips at 12 degrees
+PASS  bear              29 parts   4360  1164  550 triangles   102 KB  15.04 ms, most  22.5  1.12-1.26 m high  272-399 kg  tips at 15 degrees
+PASS  bed               11 parts   2092   612  424 triangles    45 KB   1.53 ms, most   3.6  1.05-1.05 m high  70-70 kg  tips at 55 degrees
+PASS  bee               18 parts   5092  1658    0 triangles   111 KB   7.55 ms, most  16.1  0.01-0.01 m high  0-0 kg  tips at 31 degrees
+FAIL  bench             20 parts   2056   596  264 triangles    47 KB   0.82 ms, most   4.2  0.46-0.86 m high  46.9-157 kg  tips at 29 degrees
+      FAULT  bench: part 'slat' hangs in the air: 14.4 cm from 'block', which should hold it, and it touches nothing else  [58 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+      FAULT  bench: part 'back slat' hangs in the air: 13.3 cm from 'block', which should hold it, and it touches nothing else  [8 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+      FAULT  bench: part 'block' hangs in the air: over 60 cm from 'block', which should hold it, and it touches nothing else  [2 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  bicycle           55 parts   2604  1294  866 triangles    69 KB   2.36 ms, most   3.6  0.98-0.98 m high  14.5-14.5 kg  tips at 1 degrees
+      FAULT  bicycle: stands on a knife's edge: 0.9 degrees and it falls (asked: 6)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  bicycle rack     113 parts   5928  2712 1822 triangles   154 KB   5.65 ms, most  22.8  0.98-0.98 m high  36.7-51.9 kg  tips at 47 degrees
+      FAULT  bicycle rack: part 'hoop' hangs in the air: over 60 cm from 'hoop', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  bicycle rack: part 'frame' hangs in the air: over 60 cm from 'hoop', which should hold it, and it touches nothing else  [28 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  bicycle rack: part 'wheel' (wheel) does not move free: at 45 degrees it runs 1.3 cm into 'hoop'  [18 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+      FAULT  bicycle rack: 1822 triangles far away (at most 1200)  [1 times in 20 seeds]
+FAIL  bin               23 parts   1364   480  324 triangles    38 KB   2.04 ms, most  21.6  0.83-1.10 m high  20.8-39.2 kg  tips at 17 degrees
+      FAULT  bin: part 'plate' hangs in the air: 4.5 cm from 'inside', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 18, age 0.75, style 1]
+FAIL  birch             28 parts   2576  1024  447 triangles    78 KB   1.67 ms, most   9.9  4.46-4.59 m high  13.8-28.3 kg  tips at -5 degrees
+      FAULT  birch: part 'leaves 0' hangs in the air: 36.3 cm from 'stem 2', which should hold it, and it touches nothing else  [23 times in 20 seeds, most at seed 17, age 0.5, style 1]
+      FAULT  birch: weighs 13.8 kg, the real one 30 to 8E+03 (own knowledge)  [20 times in 20 seeds, most at seed 10, age 0, style 0.67]
+      FAULT  birch: part 'limb 4' (Pipe) is not closed: 4 open edges  [1 times in 20 seeds, most at seed 9, age 1, style 0.33]
+PASS  biscuit           16 parts   1464   850    0 triangles    53 KB   1.25 ms, most   9.6  0.02-0.02 m high  0-0 kg  tips at 75 degrees
+PASS  block of ice       7 parts    104   604   72 triangles     4 KB   2.91 ms, most   6.4  0.40-0.40 m high  96.6-96.7 kg  tips at 44 degrees
+PASS  boat              14 parts   2592   732  264 triangles    60 KB   1.31 ms, most   1.8  0.71-0.71 m high  131.2-131.2 kg  tips at 35 degrees
+PASS  bollard            2 parts    468   162   40 triangles    15 KB   0.12 ms, most   0.3  0.80-0.94 m high  34.6-82.6 kg  tips at 12 degrees
+PASS  bone               1 parts   2636   748  260 triangles    46 KB   3.29 ms, most   6.3  0.03-0.03 m high  0.2-0.2 kg  tips at 58 degrees
+PASS  book              14 parts    324   168   68 triangles    10 KB   0.42 ms, most   0.5  0.04-0.04 m high  0.8-0.8 kg  tips at 75 degrees
+FAIL  bookcase         107 parts   4708  1284 1284 triangles    88 KB   3.14 ms, most   6.9  1.88-1.88 m high  42.3-55.6 kg  tips at 6 degrees
+      FAULT  bookcase: 1284 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  boot               4 parts   5996  1609  742 triangles   117 KB  14.68 ms, most  26.6  0.35-0.35 m high  1.4-1.4 kg  tips at 15 degrees
+PASS  bottle             3 parts   1752   260   28 triangles    56 KB   0.61 ms, most   2.0  0.28-0.28 m high  0.6-0.6 kg  tips at 17 degrees
+PASS  bowl               1 parts   1600   256   48 triangles    50 KB   0.53 ms, most   1.1  0.09-0.09 m high  0.7-0.7 kg  tips at 43 degrees
+PASS  box                5 parts     92    60   36 triangles     3 KB   0.11 ms, most   0.2  0.30-0.30 m high  1-1 kg  tips at 45 degrees
+PASS  boxes              8 parts    224    96   96 triangles     6 KB   0.15 ms, most   0.3  0.46-1.06 m high  1.5-2.8 kg  tips at 18 degrees
+PASS  bread              5 parts   1448   444  100 triangles    44 KB   1.74 ms, most   2.7  0.10-0.10 m high  0.7-0.7 kg  tips at 39 degrees
+FAIL  brick wall         5 parts  13828  3780 1908 triangles   258 KB  28.31 ms, most  47.3  2.07-2.07 m high  5483.8-5483.8 kg  tips at 7 degrees
+      FAULT  brick wall: 13828 triangles from close by (at most 12000)  [1 times in 20 seeds]
+      FAULT  brick wall: 1908 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  broom              3 parts   3128  1605  452 triangles   149 KB   5.73 ms, most  10.4  1.42-1.42 m high  0.8-0.8 kg  tips at 5 degrees
+PASS  bucket             4 parts   1296   418  140 triangles    40 KB   0.79 ms, most   2.2  0.27-0.27 m high  1.8-9.7 kg  tips at 32 degrees
+PASS  bull              17 parts   6092  1698  844 triangles   125 KB  39.93 ms, most  58.6  1.53-1.53 m high  1014.6-1014.6 kg  tips at 23 degrees
+PASS  burger            52 parts   5272  2252   48 triangles   177 KB   5.49 ms, most  14.9  0.09-0.09 m high  0.4-0.4 kg  tips at 56 degrees
+PASS  bus               51 parts   3228  1424  916 triangles    99 KB   3.54 ms, most  12.3  3.00-3.00 m high  10902.9-10902.9 kg  tips at 40 degrees
+PASS  bus stop           5 parts    232   102   78 triangles     7 KB   0.23 ms, most   1.1  2.61-2.61 m high  31.7-31.7 kg  tips at 3 degrees
+PASS  bush              15 parts   6028  1638  871 triangles   205 KB  15.51 ms, most  24.3  0.96-0.98 m high  108.9-108.9 kg  tips at 2 degrees
+PASS  butterfly         27 parts   3560  1668    0 triangles   112 KB   6.10 ms, most  14.1  0.04-0.04 m high  0-0 kg  tips at 6 degrees
+FAIL  cactus             6 parts   6452  1710  798 triangles   182 KB  52.79 ms, most  76.8  1.79-1.79 m high  114.9-114.9 kg  tips at 3 degrees
+      FAULT  cactus: part 'flower' hangs in the air: 4.5 cm from 'cactus', which should hold it, and it touches nothing else  [80 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  cactus: takes 52.8 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  cafe set          39 parts   2872  1204  440 triangles    84 KB   1.62 ms, most   2.7  0.90-2.59 m high  45.1-118.6 kg  tips at 21 degrees
+      FAULT  cafe set: part 'rib' hangs in the air: 0.9 cm from 'pole', which should hold it, and it touches nothing else  [86 times in 20 seeds, most at seed 18, age 0.75, style 1]
+      FAULT  cafe set: part 'seat' hangs in the air: 49.2 cm from 'pole', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  cafe set: part 'top' runs 1.9 cm deep into 'pole', which does not hold it  [7 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+FAIL  cafe table         4 parts    572   236   80 triangles    21 KB   0.77 ms, most  10.5  0.89-0.89 m high  25.9-29.1 kg  tips at 25 degrees
+      FAULT  cafe table: part 'top' hangs in the air: 0.6 cm from 'pole', which should hold it, and it touches nothing else  [10 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  cake              55 parts   6125  2195  104 triangles   146 KB  30.41 ms, most  51.1  0.18-0.18 m high  3.8-3.8 kg  tips at 70 degrees
+PASS  camel             36 parts   5640  1504  520 triangles   131 KB   9.45 ms, most  24.6  2.14-2.33 m high  674-891.2 kg  tips at 9 degrees
+PASS  camera            11 parts   1700   746    0 triangles    51 KB   1.00 ms, most   6.3  0.11-0.11 m high  0.5-0.5 kg  tips at 11 degrees
+FAIL  camp fire         21 parts   6153  1698 1050 triangles   115 KB  53.62 ms, most 105.3  0.75-1.01 m high  155.1-167.4 kg  tips at 58 degrees
+      FAULT  camp fire: part 'stone' hangs in the air: over 60 cm from 'stone', which should hold it, and it touches nothing else  [180 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+      FAULT  camp fire: takes 53.6 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  candle             9 parts   1344   358   28 triangles    40 KB   0.77 ms, most   4.6  0.20-0.20 m high  0.8-0.8 kg  tips at 61 degrees
+      FAULT  candle: part 'handle': 16 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  canoe              7 parts   2020   512  228 triangles    47 KB   1.23 ms, most   4.4  0.65-0.65 m high  59.4-59.4 kg  tips at 22 degrees
+FAIL  car               44 parts   2976  1320  792 triangles    93 KB   2.14 ms, most   4.8  1.44-1.44 m high  1108.9-1108.9 kg  tips at 61 degrees
+      FAULT  car: part 'mirror' hangs in the air: 6.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  car: part 'sill' hangs in the air: 3.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  carrot            73 parts   5070  1706   30 triangles   140 KB   3.58 ms, most   7.5  0.10-0.10 m high  0.1-0.1 kg  tips at -64 degrees
+FAIL  cart              46 parts   2724  1104  648 triangles    78 KB   2.43 ms, most   6.0  1.16-1.16 m high  248.5-248.5 kg  tips at 1 degrees
+      FAULT  cart: part 'wheel' hangs in the air: 10.5 cm from 'bed', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  cart: stands on a knife's edge: 1.4 degrees and it falls (asked: 6)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  castle           160 parts   7684  2580  484 triangles   175 KB  11.59 ms, most  20.8  20.00-20.00 m high  7832855-7832855 kg  tips at 71 degrees
+PASS  cat               33 parts   4580  1212  596 triangles   107 KB   7.55 ms, most  22.4  0.36-0.41 m high  4.7-6.9 kg  tips at 13 degrees
+PASS  cauldron          16 parts   5076  1454  278 triangles   158 KB   2.37 ms, most   9.4  0.52-0.52 m high  69.3-69.7 kg  tips at 23 degrees
+PASS  chair              8 parts    816   328  110 triangles    22 KB   0.67 ms, most   4.4  0.85-0.85 m high  9.5-9.5 kg  tips at 24 degrees
+PASS  cheese            11 parts    732   316   52 triangles    30 KB   0.45 ms, most   0.5  0.08-0.08 m high  1-1 kg  tips at 44 degrees
+PASS  cherry             5 parts   1856   484    0 triangles    56 KB   0.66 ms, most   1.0  0.07-0.07 m high  0-0 kg  tips at 43 degrees
+PASS  chest of drawers  18 parts   1208   504  120 triangles    37 KB   0.95 ms, most   2.8  0.93-0.93 m high  54.9-54.9 kg  tips at 23 degrees
+FAIL  chicken           28 parts   6284  1920  798 triangles   122 KB  52.22 ms, most  82.0  0.47-0.47 m high  1.4-1.4 kg  tips at -2 degrees
+      FAULT  chicken: part 'leg' (Pipe) is not closed: 4 open edges  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  chicken: takes 52.2 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  chicken leg        2 parts   3958  1208    0 triangles    70 KB   4.30 ms, most   9.5  0.07-0.07 m high  0.3-0.3 kg  tips at 34 degrees
+      FAULT  chicken leg: part 'meat' (Blob) is not closed: 6 open edges  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  chocolate         27 parts   1188   324    0 triangles    22 KB   0.61 ms, most   1.8  0.01-0.01 m high  0.2-0.2 kg  tips at 76 degrees
+FAIL  christmas tree   147 parts  11114  6041  876 triangles   544 KB  50.43 ms, most  79.0  2.95-2.95 m high  57.8-58.3 kg  tips at 4 degrees
+      FAULT  christmas tree: part 'bough' (Shell) is not closed: 196 open edges  [1840 times in 20 seeds, most at seed 12, age 0.5, style 0.67]
+      FAULT  christmas tree: part 'bauble' hangs in the air: over 60 cm from 'trunk', which should hold it, and it touches nothing else  [298 times in 20 seeds, most at seed 12, age 0.5, style 0.67]
+      FAULT  christmas tree: part 'light' hangs in the air: over 60 cm from 'trunk', which should hold it, and it touches nothing else  [220 times in 20 seeds, most at seed 3, age 0.75, style 0]
+      FAULT  christmas tree: stands on a knife's edge: 3.8 degrees and it falls (asked: 6)  [20 times in 20 seeds, most at seed 5, age 0, style 0.33]
+      FAULT  christmas tree: its mesh from close by takes 544 KB (at most 300)  [1 times in 20 seeds]
+      FAULT  christmas tree: takes 50.4 ms on average (budget 50)  [1 times in 20 seeds]
+      FAULT  christmas tree: 6041 triangles in the middle (at most 4000)  [1 times in 20 seeds]
+PASS  church            57 parts   2676  1000  802 triangles    93 KB   4.24 ms, most  24.2  24.27-24.27 m high  1463001.6-1463001.6 kg  tips at -52 degrees
+PASS  church bell       14 parts   3100   644  270 triangles    96 KB   2.40 ms, most  13.7  1.99-1.99 m high  924.6-924.6 kg  tips at 25 degrees
+PASS  clock             18 parts   1352   696  138 triangles    50 KB   0.83 ms, most   2.6  0.34-0.34 m high  1.9-1.9 kg  tips at 5 degrees
+PASS  cloud              1 parts   6000  1600  792 triangles   106 KB  30.16 ms, most  60.8  1.28-1.45 m high  1012.1-1054.9 kg  tips at -41 degrees
+PASS  clownfish         17 parts   6018  1828    0 triangles   126 KB  34.41 ms, most  68.3  0.06-0.06 m high  0-0 kg  tips at 6 degrees
+PASS  coffee table       9 parts    988   444  140 triangles    31 KB   0.29 ms, most   0.5  0.42-0.42 m high  20.1-21.1 kg  tips at 35 degrees
+FAIL  coiled snake      11 parts   6114  1762  800 triangles   112 KB  86.22 ms, most 130.1  0.35-0.35 m high  8.7-8.7 kg  tips at 25 degrees
+      FAULT  coiled snake: takes 86.2 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  coin               2 parts    556   276    0 triangles    19 KB   0.23 ms, most   0.3  0.00-0.00 m high  0-0 kg  tips at 52 degrees
+PASS  compass           23 parts   1056   560    0 triangles    39 KB   0.65 ms, most   1.0  0.02-0.02 m high  0.1-0.1 kg  tips at 76 degrees
+PASS  computer          87 parts   3316  1044   72 triangles    68 KB   2.78 ms, most   8.4  0.22-0.22 m high  2.3-2.3 kg  tips at 24 degrees
+PASS  cone               4 parts    524   152   72 triangles    16 KB   0.21 ms, most   0.3  0.52-0.76 m high  6.3-6.8 kg  tips at 58 degrees
+PASS  cooker            22 parts   1656   636  184 triangles    59 KB   0.92 ms, most   1.7  0.85-0.85 m high  62.3-62.3 kg  tips at 23 degrees
+FAIL  corn               6 parts  10814  2368  829 triangles   425 KB  35.44 ms, most  69.7  0.13-0.13 m high  0.3-0.3 kg  tips at -24 degrees
+      FAULT  corn: its mesh from close by takes 425 KB (at most 300)  [1 times in 20 seeds]
+PASS  cottage           65 parts   5976  1656 1056 triangles   152 KB   4.09 ms, most   7.4  6.95-6.95 m high  111011.2-111011.3 kg  tips at 46 degrees
+PASS  cow               38 parts   6862  1642  696 triangles   150 KB  19.53 ms, most  27.5  1.73-1.89 m high  576.9-763.5 kg  tips at 12 degrees
+PASS  crab              36 parts   2804  1216  608 triangles    74 KB   7.70 ms, most  15.5  0.09-0.11 m high  0.5-1 kg  tips at 2 degrees
+PASS  crane            179 parts   3400  2876  276 triangles   119 KB   5.43 ms, most  22.4  45.07-45.07 m high  190321.7-190321.7 kg  tips at 9 degrees
+PASS  crate             51 parts   2212   612  612 triangles    42 KB   2.77 ms, most  30.3  0.60-0.60 m high  49.3-49.3 kg  tips at 46 degrees
+PASS  crocodile         72 parts   6164  2534  400 triangles   155 KB  14.49 ms, most  24.1  0.50-0.61 m high  223.4-428.3 kg  tips at 53 degrees
+PASS  croissant          1 parts   6000  1600  800 triangles   105 KB  23.20 ms, most  26.9  0.06-0.06 m high  0.1-0.1 kg  tips at 50 degrees
+PASS  crow              25 parts   5832  1668  460 triangles   117 KB  10.15 ms, most  11.3  0.39-0.39 m high  0.6-0.6 kg  tips at -1 degrees
+PASS  crown             26 parts   3840  1520   68 triangles   120 KB   1.92 ms, most   4.4  0.10-0.10 m high  1.2-1.2 kg  tips at 69 degrees
+PASS  cup                3 parts   1020   326    0 triangles    29 KB   0.74 ms, most   8.6  0.09-0.09 m high  0.3-0.3 kg  tips at 39 degrees
+FAIL  cupboard          17 parts    828   284  156 triangles    20 KB   0.49 ms, most   0.6  1.13-1.13 m high  63.8-63.8 kg  tips at 18 degrees
+      FAULT  cupboard: part 'handle' hangs in the air: 1.6 cm from 'door', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  deer              42 parts   7114  1792  728 triangles   156 KB  18.08 ms, most  24.5  1.77-1.93 m high  81-107.3 kg  tips at 8 degrees
+      FAULT  deer: part 'tail 3' runs 3.1 cm deep into 'rump', which does not hold it  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  desk              18 parts    720   240  144 triangles    16 KB   0.45 ms, most   0.5  0.76-0.76 m high  44.9-44.9 kg  tips at 33 degrees
+      FAULT  desk: part 'handle' hangs in the air: 52.2 cm from 'top', which should hold it, and it touches nothing else  [120 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  dice              22 parts   1220   600    0 triangles    52 KB   0.72 ms, most   2.5  0.03-0.03 m high  0-0 kg  tips at 45 degrees
+      FAULT  dice: longest side 0.0314 m, the real one 0.01 to 0.03 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  digger            67 parts   4256  1628 1024 triangles   123 KB   4.11 ms, most   8.4  3.91-3.91 m high  31681.7-31681.7 kg  tips at 51 degrees
+      FAULT  digger: part 'ram' hangs in the air: over 60 cm from 'track', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  dinosaur          52 parts   6224  2064  418 triangles   147 KB  13.39 ms, most  18.9  4.88-5.43 m high  6466.9-9014.9 kg  tips at 1 degrees
+      FAULT  dinosaur: part 'tooth' hangs in the air: 3.6 cm from 'head', which should hold it, and it touches nothing else  [7 times in 20 seeds, most at seed 13, age 0.75, style 0.67]
+FAIL  disco ball         6 parts  14105  3850 1836 triangles   273 KB  21.01 ms, most  23.8  0.56-0.56 m high  49-49 kg  tips at 17 degrees
+      FAULT  disco ball: 14105 triangles from close by (at most 12000)  [1 times in 20 seeds]
+      FAULT  disco ball: 1836 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  dog               33 parts   3980  1254  592 triangles    96 KB   4.48 ms, most   6.3  0.76-0.89 m high  25.9-42.2 kg  tips at 11 degrees
+FAIL  dog house          8 parts    552   252  236 triangles    18 KB   0.46 ms, most   0.5  1.08-1.08 m high  30.7-30.7 kg  tips at 33 degrees
+      FAULT  dog house: part 'bone': 8 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  dolphin           19 parts   3652   780  336 triangles    85 KB   3.18 ms, most   6.7  0.75-0.82 m high  164-217.9 kg  tips at -3 degrees
+PASS  donkey            36 parts   5104  1448  568 triangles   120 KB   4.13 ms, most   5.9  1.65-1.80 m high  204.6-270.5 kg  tips at 11 degrees
+PASS  double bed        12 parts   3144   880  696 triangles    63 KB   3.13 ms, most  14.5  1.05-1.05 m high  96.7-96.7 kg  tips at 67 degrees
+PASS  doughnut          48 parts   5016  1368    0 triangles   127 KB   2.13 ms, most   4.4  0.03-0.03 m high  0.1-0.1 kg  tips at 70 degrees
+FAIL  dragon            40 parts   6169  1992  818 triangles   139 KB  34.75 ms, most  41.2  2.44-2.44 m high  1869.7-1869.7 kg  tips at 6 degrees
+      FAULT  dragon: part 'web' (Shell) is not closed: 7 open edges  [120 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  dragon: part 'web': 2 faces look inward (turn the order of the profile or of the grid)  [80 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  dragon: reaches 8.8 cm into the ground  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  dragon: part 'fire' hangs in the air: 7.8 cm from 'body', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  drum              27 parts   1800   972  400 triangles    63 KB   1.74 ms, most  10.8  0.31-0.31 m high  8.5-8.5 kg  tips at 54 degrees
+FAIL  duck              47 parts   4924  1856  776 triangles   119 KB   7.03 ms, most  10.8  0.42-0.47 m high  0.7-1 kg  tips at 7 degrees
+      FAULT  duck: longest side on the ground 0.817 m, the real one 0.35 to 0.7 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  duckling          19 parts   6116  1778  688 triangles   117 KB  31.65 ms, most  38.8  0.18-0.18 m high  0.1-0.1 kg  tips at 6 degrees
+FAIL  dumpster          24 parts   2176   952  336 triangles    69 KB   1.17 ms, most   1.9  1.33-1.33 m high  278.4-278.4 kg  tips at 30 degrees
+      FAULT  dumpster: part 'lid' hangs in the air: 3.4 cm from 'tub', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  eagle             55 parts   5612  1988  680 triangles   136 KB   7.49 ms, most   8.3  0.63-0.70 m high  3.9-5.4 kg  tips at 10 degrees
+PASS  egg                2 parts   1260   294    0 triangles    40 KB   1.02 ms, most  13.1  0.06-0.06 m high  0.1-0.1 kg  tips at 31 degrees
+PASS  elephant          40 parts   5984  1642  786 triangles   140 KB  13.82 ms, most  17.5  3.21-3.56 m high  5911-8240.9 kg  tips at 16 degrees
+PASS  fan               57 parts   6010  2457  658 triangles   159 KB   9.20 ms, most  17.6  0.45-0.45 m high  3-3 kg  tips at 28 degrees
+FAIL  fir               94 parts   8518  4096  776 triangles   469 KB  28.18 ms, most  40.1  2.70-2.70 m high  128.3-132.3 kg  tips at 5 degrees
+      FAULT  fir: part 'bough' (Shell) is not closed: 196 open edges  [1840 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  fir: its mesh from close by takes 469 KB (at most 300)  [1 times in 20 seeds]
+      FAULT  fir: 4096 triangles in the middle (at most 4000)  [1 times in 20 seeds]
+FAIL  fire engine      123 parts   4880  2254 1776 triangles   166 KB   5.92 ms, most  13.0  3.05-3.05 m high  6955.3-6955.3 kg  tips at 39 degrees
+      FAULT  fire engine: part 'mirror' hangs in the air: over 60 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  fire engine: part 'tail light' hangs in the air: 25.2 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  fire engine: part 'tank' hangs in the air: 15.0 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  fire engine: part 'wheel' hangs in the air: 40.0 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  fire engine: 1776 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  fish              13 parts   6004  1692  544 triangles   125 KB  21.73 ms, most  30.4  0.15-0.15 m high  0.8-0.8 kg  tips at -10 degrees
+FAIL  fish stall        54 parts   6056  1750  928 triangles   190 KB  29.76 ms, most  43.7  2.42-2.42 m high  246.8-246.8 kg  tips at 34 degrees
+      FAULT  fish stall: part 'eye' hangs in the air: over 60 cm from 'post', which should hold it, and it touches nothing else  [360 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  fish stall: part 'post' hangs in the air: over 60 cm from 'post', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+PASS  flag               6 parts    912   372   90 triangles    32 KB   0.57 ms, most   0.8  3.17-3.17 m high  67.9-67.9 kg  tips at 12 degrees
+PASS  flamingo          19 parts   6078  1684  752 triangles   117 KB  20.21 ms, most  32.3  1.40-1.40 m high  3.2-3.2 kg  tips at 0 degrees
+FAIL  floor lamp         3 parts    748   266   64 triangles    25 KB   0.84 ms, most   5.4  1.57-1.57 m high  5.4-5.4 kg  tips at 10 degrees
+      FAULT  floor lamp: part 'shade' hangs in the air: 17.7 cm from 'foot', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+PASS  flower            22 parts   2368   572   18 triangles    57 KB   2.54 ms, most   9.9  0.38-0.38 m high  0-0 kg  tips at -4 degrees
+PASS  flower pot         2 parts    444   222   44 triangles    16 KB   0.20 ms, most   0.3  0.20-0.20 m high  6.7-6.7 kg  tips at 33 degrees
+PASS  flowers in a pot  75 parts   5244  1666  163 triangles   200 KB   4.18 ms, most  12.6  0.41-0.43 m high  6.8-6.8 kg  tips at 32 degrees
+PASS  flute             21 parts   2112  1032   32 triangles    81 KB   1.84 ms, most  13.9  0.02-0.02 m high  0.5-0.5 kg  tips at 38 degrees
+PASS  flying saucer     20 parts   4736  1512  190 triangles   158 KB   1.91 ms, most   5.6  3.40-3.40 m high  2888.1-2888.1 kg  tips at 39 degrees
+FAIL  food cart         20 parts   1676   762  328 triangles    53 KB   0.96 ms, most   2.0  2.15-2.15 m high  184.4-184.4 kg  tips at 21 degrees
+      FAULT  food cart: part 'wheel' (wheel) does not move free: at 315 degrees it runs 15.5 cm into 'body'  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  food cart: part 'wheel' hangs in the air: 1.5 cm from 'body', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  fork               6 parts    648   180    0 triangles    15 KB   0.32 ms, most   0.4  0.01-0.01 m high  0-0 kg  tips at 49 degrees
+PASS  fox               34 parts   4124  1290  616 triangles   100 KB   5.06 ms, most  13.3  0.49-0.57 m high  6.7-10.9 kg  tips at 12 degrees
+PASS  fridge            10 parts   1040   380   96 triangles    28 KB   4.30 ms, most  54.8  1.75-1.75 m high  79.7-79.7 kg  tips at 12 degrees
+PASS  fried egg          2 parts   5998  1600    0 triangles   114 KB  17.78 ms, most  41.9  0.02-0.02 m high  0-0 kg  tips at 77 degrees
+PASS  frog              25 parts   2620  1014  684 triangles    69 KB   5.49 ms, most  14.7  0.07-0.09 m high  0.2-0.4 kg  tips at 46 degrees
+PASS  frying pan         2 parts    520   166   66 triangles    16 KB   0.21 ms, most   0.3  0.07-0.07 m high  3.3-3.3 kg  tips at 74 degrees
+PASS  generator         27 parts   2644  1092  376 triangles    76 KB   2.33 ms, most   5.4  0.64-0.64 m high  141.3-141.3 kg  tips at 44 degrees
+FAIL  ghost              6 parts   3876  1186  196 triangles    91 KB   1.87 ms, most   7.3  1.32-1.32 m high  22.3-22.3 kg  tips at 23 degrees
+      FAULT  ghost: part 'sheet': 1 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  ghost: part 'sheet' (Shell) is not closed: 7 open edges  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+PASS  giraffe           40 parts   9946  1912  656 triangles   209 KB  29.95 ms, most  65.2  4.80-5.24 m high  1038.3-1371.8 kg  tips at 7 degrees
+PASS  glasses            7 parts   1808   464    0 triangles    43 KB   0.56 ms, most   0.9  0.05-0.05 m high  0-0 kg  tips at 35 degrees
+FAIL  globe              5 parts   6058  1718  836 triangles   110 KB  73.92 ms, most 107.9  0.37-0.37 m high  1.1-1.1 kg  tips at 28 degrees
+      FAULT  globe: part 'ball' (Blob) is not closed: 6 open edges  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  globe: takes 73.9 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  glue puddle        9 parts   2244  1060  800 triangles    81 KB   4.27 ms, most   7.8  0.05-0.05 m high  150.8-179.2 kg  tips at 88 degrees
+      FAULT  glue puddle: part 'drop' hangs in the air: 44.2 cm from 'puddle', which should hold it, and it touches nothing else  [116 times in 20 seeds, most at seed 3, age 0.75, style 0]
+FAIL  goat              37 parts   6786  1620  608 triangles   149 KB  19.59 ms, most  43.8  1.05-1.14 m high  43.5-57.5 kg  tips at 10 degrees
+      FAULT  goat: part 'tail 3' runs 2.6 cm deep into 'rump', which does not hold it  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  gold bar           6 parts    264    72   72 triangles     5 KB   0.62 ms, most   6.5  0.11-0.11 m high  54.7-54.7 kg  tips at 67 degrees
+PASS  goldfish          12 parts   6038  1762    0 triangles   118 KB  44.03 ms, most  74.8  0.09-0.09 m high  0.1-0.1 kg  tips at -13 degrees
+PASS  grandfather clock  24 parts   1252   440  176 triangles    45 KB   1.26 ms, most  11.0  2.15-2.15 m high  49.2-49.2 kg  tips at 6 degrees
+PASS  grapes            59 parts   8067  2307    0 triangles   255 KB  29.53 ms, most  53.6  0.17-0.17 m high  0.3-0.3 kg  tips at 7 degrees
+PASS  guitar            35 parts   2220  1096  644 triangles    74 KB   5.79 ms, most  20.9  1.04-1.04 m high  2-2 kg  tips at 5 degrees
+PASS  hammer             5 parts    876   210   20 triangles    26 KB   0.43 ms, most   2.5  0.33-0.33 m high  0.8-0.8 kg  tips at 2 degrees
+PASS  hand bell          4 parts   2140   364    0 triangles    68 KB   0.70 ms, most   1.4  0.18-0.18 m high  0.6-0.6 kg  tips at 11 degrees
+FAIL  hand cart         14 parts   1120   520  260 triangles    36 KB   0.67 ms, most   1.1  0.80-0.80 m high  100.4-100.4 kg  tips at 8 degrees
+      FAULT  hand cart: part 'axle' runs 2.6 cm deep into 'wheel rim', which does not hold it  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  hand cart: part 'wheel rim' runs 1.3 cm deep into 'axle', which does not hold it  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  harp              26 parts   1432   510  322 triangles    42 KB   1.34 ms, most   3.9  1.70-1.70 m high  26.7-26.7 kg  tips at 15 degrees
+      FAULT  harp: part 'neck' (Pipe) is not closed: 4 open edges  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  hat                3 parts   1876   452  104 triangles    60 KB   1.23 ms, most   5.6  0.13-0.13 m high  0.1-0.1 kg  tips at 77 degrees
+PASS  heart              1 parts   1320   352  264 triangles    68 KB   2.54 ms, most   6.0  0.12-0.12 m high  1-1 kg  tips at 5 degrees
+FAIL  hedgehog           7 parts   5149  1641  441 triangles   122 KB   9.95 ms, most  34.5  0.13-0.13 m high  1-1 kg  tips at 35 degrees
+      FAULT  hedgehog: part 'spines' (Spines) is not closed: 1077 open edges  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  helicopter        20 parts   6084  1684  816 triangles   114 KB  16.23 ms, most  36.8  3.61-3.61 m high  1327.3-1327.3 kg  tips at 6 degrees
+FAIL  hippo             18 parts   6052  1642  816 triangles   124 KB  49.14 ms, most  86.2  2.02-2.02 m high  1818.9-1818.9 kg  tips at -9 degrees
+      FAULT  hippo: reaches 6.6 cm into the ground  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  hippo: height 2.02 m, the real one 1.2 to 1.8 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  honey puddle       9 parts   2244  1074  800 triangles    81 KB   5.71 ms, most  14.8  0.05-0.05 m high  215.9-256.6 kg  tips at 88 degrees
+      FAULT  honey puddle: part 'drop' hangs in the air: 44.2 cm from 'puddle', which should hold it, and it touches nothing else  [116 times in 20 seeds, most at seed 3, age 0.75, style 0]
+FAIL  horse             37 parts   5164  1484  544 triangles   122 KB   4.82 ms, most   8.0  2.25-2.46 m high  502-663.6 kg  tips at 9 degrees
+      FAULT  horse: part 'forelock' runs 3.1 cm deep into 'upper mane', which does not hold it  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  hot dog            7 parts   5458  1420  396 triangles   106 KB   3.02 ms, most   8.4  0.06-0.06 m high  0.3-0.3 kg  tips at 50 degrees
+FAIL  house            178 parts   7780  2162 1856 triangles   151 KB   7.62 ms, most  14.4  9.95-9.95 m high  295182.3-295182.3 kg  tips at 49 degrees
+      FAULT  house: 1856 triangles far away (at most 1200)  [1 times in 20 seeds]
+FAIL  hut               66 parts   2784  1152  760 triangles    77 KB   3.22 ms, most  11.9  3.78-3.78 m high  12465.2-12465.2 kg  tips at 39 degrees
+      FAULT  hut: part 'door' (hinge) does not move free: at -73 degrees it runs 4.6 cm into 'frame'  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  hydrant           11 parts   1570   838  150 triangles    53 KB   1.79 ms, most  10.2  0.72-0.82 m high  78.7-84.5 kg  tips at 20 degrees
+FAIL  ice cream         23 parts   6700  2164    0 triangles   130 KB  61.32 ms, most 105.9  0.24-0.24 m high  0.2-0.2 kg  tips at 1 degrees
+      FAULT  ice cream: takes 61.3 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  igloo            102 parts   4828  2120  432 triangles   191 KB   4.40 ms, most   7.0  2.08-2.08 m high  4525.9-4525.9 kg  tips at 63 degrees
+PASS  jar                5 parts   1184   568    0 triangles    40 KB   0.42 ms, most   0.5  0.12-0.12 m high  0.9-0.9 kg  tips at 35 degrees
+FAIL  jeep              47 parts   3392  1556  834 triangles   109 KB   2.86 ms, most   9.0  1.85-1.85 m high  1503.2-1503.2 kg  tips at 52 degrees
+      FAULT  jeep: part 'mirror' hangs in the air: 6.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  jeep: part 'body': 8 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  jellyfish         19 parts   3948  1318  494 triangles   104 KB   2.14 ms, most   8.5  0.54-0.54 m high  7.4-7.4 kg  tips at 10 degrees
+      FAULT  jellyfish: part 'thread' hangs in the air: 0.8 cm from 'bell', which should hold it, and it touches nothing else  [60 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  jellyfish: part 'arm': 7 faces look inward (turn the order of the profile or of the grid)  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  jewel              1 parts     60    36    0 triangles     2 KB   0.04 ms, most   0.1  0.04-0.04 m high  0.2-0.2 kg  tips at -0 degrees
+PASS  jug                3 parts   2852   490  134 triangles    83 KB   1.11 ms, most   3.4  0.25-0.25 m high  1.5-1.5 kg  tips at 24 degrees
+PASS  kettle             5 parts   2128   486   84 triangles    58 KB   0.67 ms, most   0.7  0.27-0.27 m high  1.1-2.2 kg  tips at 41 degrees
+FAIL  key                4 parts    692   224    0 triangles    17 KB   0.36 ms, most   2.7  0.01-0.01 m high  0-0 kg  tips at 57 degrees
+      FAULT  key: part 'bit': 2 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  kiosk             47 parts   1204   620  564 triangles    37 KB   1.26 ms, most   3.1  2.86-2.86 m high  673.5-682.1 kg  tips at 31 degrees
+      FAULT  kiosk: part 'pile' hangs in the air: over 60 cm from 'floor', which should hold it, and it touches nothing else  [24 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  kiosk: part 'crown' hangs in the air: 2.5 cm from 'roof', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  kiosk: part 'flap' hangs in the air: 4.3 cm from 'roof', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  kiosk: part 'lamp' hangs in the air: over 60 cm from 'floor', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  kite              18 parts    560   240   98 triangles    19 KB   0.40 ms, most   1.0  1.27-1.27 m high  0.8-0.8 kg  tips at -51 degrees
+PASS  ladder            16 parts    628   212  192 triangles    14 KB   0.43 ms, most   0.6  1.92-1.92 m high  13.5-13.5 kg  tips at 13 degrees
+PASS  ladybird          12 parts   6242  1820    0 triangles   115 KB  36.90 ms, most  72.1  0.01-0.01 m high  0-0 kg  tips at 23 degrees
+PASS  lantern           12 parts    544   312  156 triangles    17 KB   0.36 ms, most   0.4  0.39-0.39 m high  1.2-1.2 kg  tips at 29 degrees
+PASS  lawn mower        18 parts   4788  1641  826 triangles   126 KB   5.95 ms, most  14.3  0.97-0.97 m high  28.1-28.1 kg  tips at 45 degrees
+PASS  lemon              1 parts   1508   260    0 triangles    47 KB   0.46 ms, most   0.7  0.06-0.06 m high  0.1-0.1 kg  tips at 33 degrees
+PASS  leopard           33 parts   4580  1224  548 triangles   107 KB   8.02 ms, most   9.9  0.77-0.87 m high  53.6-78.7 kg  tips at 11 degrees
+PASS  letterbox          8 parts    768   230  108 triangles    24 KB   0.29 ms, most   0.4  1.35-1.53 m high  57-273.5 kg  tips at 11 degrees
+PASS  lighthouse        49 parts   3790  1408  500 triangles   123 KB   2.16 ms, most   5.1  21.90-21.90 m high  578605.6-578605.6 kg  tips at 50 degrees
+FAIL  lion             138 parts   8050  4960 3068 triangles   201 KB  35.75 ms, most  53.8  1.23-1.41 m high  169-247.6 kg  tips at 11 degrees
+      FAULT  lion: part 'lock' runs 5.3 cm deep into 'chest', which does not hold it  [40 times in 20 seeds, most at seed 2, age 0.5, style 0]
+      FAULT  lion: 4960 triangles in the middle (at most 4000)  [1 times in 20 seeds]
+      FAULT  lion: 3068 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  lobster           12 parts   6030  1828  676 triangles   117 KB  36.26 ms, most  65.6  0.11-0.11 m high  1-1 kg  tips at 44 degrees
+PASS  log               26 parts   2732   772  392 triangles    96 KB   1.35 ms, most   1.8  0.53-0.53 m high  154.8-154.8 kg  tips at 1 degrees
+FAIL  lollipop           4 parts   1728   848    0 triangles    39 KB   0.52 ms, most   1.0  0.20-0.20 m high  0.1-0.1 kg  tips at 1 degrees
+      FAULT  lollipop: part 'swirl': 4 faces look inward (turn the order of the profile or of the grid)  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  loudspeaker       17 parts   3228  1292  144 triangles   111 KB   2.36 ms, most   7.2  1.06-1.06 m high  51.1-51.1 kg  tips at 18 degrees
+PASS  magnifying glass   4 parts   1392   314    0 triangles    39 KB   0.69 ms, most   6.0  0.02-0.02 m high  0.3-0.3 kg  tips at 76 degrees
+PASS  mattress          32 parts   2504  1000  120 triangles    93 KB   1.77 ms, most   2.6  0.21-0.21 m high  169.8-169.8 kg  tips at 81 degrees
+FAIL  microwave         25 parts   1172   476   48 triangles    32 KB   0.65 ms, most   1.3  0.29-0.29 m high  9-9 kg  tips at 36 degrees
+      FAULT  microwave: part 'handle' hangs in the air: 3.3 cm from 'case', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+PASS  milk bottle        2 parts   1528   232   28 triangles    48 KB   0.48 ms, most   0.8  0.26-0.26 m high  0.5-0.5 kg  tips at 20 degrees
+PASS  mirror             6 parts    912   432  424 triangles    31 KB   1.34 ms, most   3.0  1.75-1.75 m high  17.7-17.7 kg  tips at 6 degrees
+PASS  monkey            34 parts   4736  1332  648 triangles   113 KB   6.44 ms, most   7.0  0.60-0.68 m high  7.6-11.2 kg  tips at 10 degrees
+PASS  moon               1 parts    380   188  188 triangles    13 KB   0.67 ms, most   0.7  0.24-0.24 m high  1.3-1.3 kg  tips at 6 degrees
+FAIL  motorboat         13 parts   1594   488  210 triangles    55 KB   2.18 ms, most   8.0  1.43-1.43 m high  1221.2-1221.2 kg  tips at -68 degrees
+      FAULT  motorboat: part 'deck': 4 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  motorcycle        44 parts   5252  1808 1056 triangles   129 KB   9.85 ms, most  18.9  1.25-1.25 m high  344.6-344.6 kg  tips at 4 degrees
+      FAULT  motorcycle: part 'spoke' runs 6.9 cm deep into 'wheel rim', which does not hold it  [100 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  motorcycle: part 'fin' hangs in the air: 28.3 cm from 'wheel', which should hold it, and it touches nothing else  [60 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  motorcycle: part 'mudguard' hangs in the air: over 60 cm from 'wheel', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  motorcycle: stands on a knife's edge: 4.2 degrees and it falls (asked: 6)  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+PASS  mouse             17 parts   6004  1621    0 triangles   125 KB  17.84 ms, most  34.2  0.04-0.04 m high  0.1-0.1 kg  tips at 38 degrees
+PASS  mushroom          20 parts   3260  1360    0 triangles   113 KB   1.35 ms, most   2.4  0.09-0.10 m high  0.2-0.2 kg  tips at 17 degrees
+PASS  net               38 parts   5940  1768  420 triangles   148 KB  14.72 ms, most  36.9  0.40-0.40 m high  12.1-12.1 kg  tips at 74 degrees
+PASS  news box           8 parts    288    96   84 triangles     6 KB   0.19 ms, most   0.2  1.25-1.25 m high  79.6-79.6 kg  tips at 29 degrees
+PASS  nightstand        10 parts    544   192   96 triangles    14 KB   0.36 ms, most   1.8  0.55-0.55 m high  20.3-20.3 kg  tips at 29 degrees
+FAIL  oak               25 parts   2296   912  484 triangles    70 KB   1.40 ms, most   7.2  6.62-6.81 m high  247.6-517.8 kg  tips at -4 degrees
+      FAULT  oak: part 'leaves 4' hangs in the air: over 60 cm from 'limb 4', which should hold it, and it touches nothing else  [46 times in 20 seeds, most at seed 10, age 0, style 0.67]
+      FAULT  oak: reaches 3.1 cm into the ground  [8 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+PASS  octopus           38 parts   5244  1936  918 triangles   124 KB  12.28 ms, most  37.8  0.47-0.54 m high  14.6-22.2 kg  tips at 51 degrees
+FAIL  office chair      16 parts   1620   648  184 triangles    48 KB   2.54 ms, most   6.8  1.14-1.14 m high  14.8-14.8 kg  tips at 21 degrees
+      FAULT  office chair: part 'caster' hangs in the air: 26.1 cm from 'column', which should hold it, and it touches nothing else  [100 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+FAIL  oil puddle         9 parts   2244   990  800 triangles    81 KB  14.91 ms, most  30.7  0.02-0.02 m high  74.5-88.5 kg  tips at 89 degrees
+      FAULT  oil puddle: part 'drop' hangs in the air: 54.0 cm from 'puddle', which should hold it, and it touches nothing else  [116 times in 20 seeds, most at seed 3, age 0.75, style 0]
+FAIL  old television    22 parts   1400   568  120 triangles    40 KB   2.68 ms, most  21.0  1.13-1.13 m high  19.3-19.3 kg  tips at 16 degrees
+      FAULT  old television: height 1.13 m, the real one 0.35 to 1 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 2, age 0.5, style 0]
+PASS  orange             3 parts   1020   258    0 triangles    32 KB   0.91 ms, most   4.6  0.08-0.08 m high  0.2-0.2 kg  tips at 36 degrees
+FAIL  ostrich           25 parts   6178  1760  848 triangles   120 KB  69.45 ms, most  99.5  2.22-2.22 m high  111.3-111.3 kg  tips at 1 degrees
+      FAULT  ostrich: takes 69.5 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  owl               58 parts   5792  2204  764 triangles   146 KB  11.95 ms, most  20.3  0.51-0.56 m high  1.1-1.5 kg  tips at 8 degrees
+      FAULT  owl: longest side on the ground 1.25 m, the real one 0.12 to 0.5 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  paint brush        4 parts   2488  1408    0 triangles   110 KB   2.78 ms, most  33.6  0.24-0.24 m high  0.3-0.3 kg  tips at 5 degrees
+FAIL  palm tree        229 parts   5292  2293 1656 triangles   154 KB   8.21 ms, most  14.2  5.07-5.08 m high  215.9-216.6 kg  tips at -8 degrees
+      FAULT  palm tree: part 'ring' (Pipe) is not closed: 4 open edges  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  palm tree: 1656 triangles far away (at most 1200)  [1 times in 20 seeds]
+FAIL  panda             31 parts   4560  1284  698 triangles   110 KB   6.40 ms, most  26.4  0.92-1.04 m high  100-146.7 kg  tips at 14 degrees
+      FAULT  panda: part 'glint' runs 2.6 cm deep into 'right patch', which does not hold it  [24 times in 20 seeds, most at seed 2, age 0.5, style 0]
+FAIL  parasol           19 parts    668   312  152 triangles    19 KB   0.99 ms, most   5.2  2.59-2.59 m high  60.3-71.7 kg  tips at 17 degrees
+      FAULT  parasol: part 'rib' hangs in the air: 0.9 cm from 'pole', which should hold it, and it touches nothing else  [146 times in 20 seeds, most at seed 18, age 0.75, style 1]
+PASS  parking meter      4 parts    384   160   40 triangles    12 KB   0.43 ms, most   3.9  1.42-1.42 m high  13.8-13.8 kg  tips at 4 degrees
+FAIL  parrot            27 parts   5764  1660  544 triangles   124 KB  13.62 ms, most  17.6  0.57-0.57 m high  0.5-0.5 kg  tips at -22 degrees
+      FAULT  parrot: part 'beak': 8 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+PASS  pear               3 parts   1804   344    0 triangles    55 KB   0.91 ms, most   5.8  0.13-0.13 m high  0.2-0.2 kg  tips at 28 degrees
+PASS  pencil             5 parts    260   144    0 triangles    11 KB   0.21 ms, most   0.3  0.01-0.01 m high  0-0 kg  tips at 22 degrees
+FAIL  penguin           24 parts   3448  1012  454 triangles    81 KB   3.80 ms, most   7.8  1.05-1.15 m high  33.8-44.8 kg  tips at 7 degrees
+      FAULT  penguin: part 'left leg shank' runs 3.1 cm deep into 'body', which does not hold it  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  person             5 parts   6020  1634  624 triangles   111 KB  31.74 ms, most  58.0  1.81-1.81 m high  53.9-53.9 kg  tips at 5 degrees
+PASS  phone             19 parts   4944  1832  216 triangles   123 KB   6.60 ms, most  17.3  0.14-0.14 m high  0.8-0.8 kg  tips at 57 degrees
+FAIL  phone box         40 parts   1612   504  478 triangles    32 KB   1.44 ms, most   5.7  2.49-2.49 m high  843.1-843.1 kg  tips at 19 degrees
+      FAULT  phone box: part 'phone' hangs in the air: over 60 cm from 'floor', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+FAIL  piano            104 parts   6178  1900  840 triangles   159 KB  14.16 ms, most  72.5  1.89-1.89 m high  288.6-288.6 kg  tips at 11 degrees
+      FAULT  piano: part 'pedal' hangs in the air: 57.0 cm from 'body', which should hold it, and it touches nothing else  [60 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+PASS  pickaxe            2 parts   1620   408  140 triangles    34 KB   8.16 ms, most  26.1  0.86-0.86 m high  3.9-3.9 kg  tips at 1 degrees
+FAIL  pickup            48 parts   3152  1368  832 triangles    96 KB   8.45 ms, most  28.9  1.75-1.75 m high  1616.1-1616.1 kg  tips at 57 degrees
+      FAULT  pickup: part 'mirror' hangs in the air: 6.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  pickup: part 'body': 11 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  pig               33 parts   6598  1510  752 triangles   144 KB  28.19 ms, most  55.6  0.76-0.83 m high  228.2-302.2 kg  tips at 21 degrees
+      FAULT  pig: part 'left fore shin' runs 4.9 cm deep into 'neck', which does not hold it  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  pigeon            25 parts   6072  1726  660 triangles   119 KB  64.12 ms, most 194.7  0.31-0.31 m high  0.3-0.3 kg  tips at -5 degrees
+      FAULT  pigeon: takes 64.1 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  pillow             3 parts   5996  1596  688 triangles   111 KB  56.59 ms, most 122.3  0.17-0.17 m high  3.4-3.4 kg  tips at 57 degrees
+      FAULT  pillow: part 'down' hangs in the air: 1.3 cm from 'pillow', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 16, age 0.25, style 1]
+      FAULT  pillow: takes 56.6 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  pineapple        177 parts   6733  4336   70 triangles   242 KB  18.95 ms, most  26.2  0.31-0.31 m high  1.7-1.7 kg  tips at 28 degrees
+      FAULT  pineapple: 4336 triangles in the middle (at most 4000)  [1 times in 20 seeds]
+FAIL  pizza             20 parts   5828  1899  118 triangles   156 KB  58.03 ms, most 126.5  0.02-0.02 m high  0.5-0.5 kg  tips at 86 degrees
+      FAULT  pizza: takes 58.0 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  plane             28 parts   3036  1126  288 triangles   109 KB   4.38 ms, most   7.1  3.30-3.30 m high  1025.5-1025.5 kg  tips at 16 degrees
+PASS  planter           10 parts   1872   612  258 triangles    54 KB   0.59 ms, most   1.2  0.96-1.00 m high  162.8-322.6 kg  tips at 39 degrees
+PASS  plate              2 parts    800   240   80 triangles    26 KB   0.42 ms, most   0.5  0.03-0.03 m high  1-1 kg  tips at 81 degrees
+PASS  polar bear        29 parts   4360  1164  550 triangles   102 KB   7.12 ms, most  12.7  1.26-1.43 m high  352.8-517.6 kg  tips at 15 degrees
+FAIL  police car        51 parts   3380  1468  920 triangles   103 KB   8.33 ms, most  29.1  1.58-1.58 m high  1185.2-1185.2 kg  tips at 60 degrees
+      FAULT  police car: part 'mirror' hangs in the air: 6.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  police car: part 'sill' hangs in the air: 3.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  poster column      7 parts    736   340  110 triangles    25 KB   1.36 ms, most   5.0  3.24-3.24 m high  1625.2-1625.8 kg  tips at 26 degrees
+PASS  pot                5 parts    960   432   48 triangles    30 KB   0.83 ms, most   5.1  0.18-0.18 m high  1.4-3.8 kg  tips at 50 degrees
+PASS  pot of glue        6 parts    944   408   60 triangles    34 KB   1.64 ms, most  16.7  0.23-0.23 m high  1.4-1.4 kg  tips at 45 degrees
+FAIL  power box         20 parts    424   248  204 triangles    14 KB   0.75 ms, most   4.5  1.21-1.51 m high  161.6-258.9 kg  tips at 21 degrees
+      FAULT  power box: part 'door' (hinge) does not move free: at 13 degrees it runs 5.0 cm into 'case'  [28 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  present           11 parts   2360   580   48 triangles    50 KB   1.60 ms, most   4.9  0.33-0.33 m high  7.3-7.3 kg  tips at 51 degrees
+FAIL  pumpkin            2 parts   6014  1630  800 triangles   106 KB  120.17 ms, most 332.4  0.25-0.25 m high  9.4-9.4 kg  tips at 51 degrees
+      FAULT  pumpkin: takes 120.2 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  pyramid           18 parts    792   216  204 triangles    15 KB   0.45 ms, most   0.5  21.60-21.60 m high  24229180-24229180 kg  tips at 72 degrees
+PASS  rabbit            29 parts   4360  1164  566 triangles   102 KB   5.62 ms, most   8.6  0.30-0.34 m high  2.9-4.2 kg  tips at 21 degrees
+PASS  radio             25 parts   1480   624  158 triangles    44 KB   1.46 ms, most  12.0  0.44-0.44 m high  1.3-1.7 kg  tips at 6 degrees
+FAIL  raft              38 parts   3796  1852 1324 triangles    88 KB   4.00 ms, most   5.8  2.68-2.69 m high  836.6-1018.1 kg  tips at 63 degrees
+      FAULT  raft: 1324 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  rake              15 parts   1172   560   24 triangles    29 KB   0.76 ms, most   4.8  1.50-1.50 m high  2.1-2.1 kg  tips at -14 degrees
+FAIL  rhino             12 parts   6038  1704  826 triangles   116 KB  45.52 ms, most  59.1  2.13-2.13 m high  1993.9-1993.9 kg  tips at -11 degrees
+      FAULT  rhino: reaches 3.2 cm into the ground  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  rhino: height 2.13 m, the real one 1.4 to 2 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  ring               3 parts    996   288    0 triangles    22 KB   0.25 ms, most   0.3  0.03-0.03 m high  0-0 kg  tips at 8 degrees
+PASS  robot             56 parts   6001  2029  198 triangles   187 KB  10.53 ms, most  17.3  1.30-1.30 m high  55.5-55.5 kg  tips at 10 degrees
+FAIL  rock               1 parts   6000  1600  780 triangles   106 KB  28.89 ms, most  43.0  0.54-0.64 m high  527.6-639.1 kg  tips at -32 degrees
+      FAULT  rock: part 'rock' (Blob) is not closed: 6 open edges  [1 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  rocket            10 parts   2476   612  244 triangles    81 KB   0.94 ms, most   2.0  8.60-8.60 m high  2918.7-2918.7 kg  tips at 26 degrees
+FAIL  rocking chair     22 parts   1872   660  304 triangles    54 KB   1.16 ms, most   4.1  1.15-1.15 m high  11.8-12.2 kg  tips at 18 degrees
+      FAULT  rocking chair: part 'rail' hangs in the air: 16.9 cm from 'seat', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  rooster           28 parts   6156  1808  800 triangles   121 KB  43.55 ms, most  48.2  0.69-0.69 m high  2.2-2.2 kg  tips at -14 degrees
+PASS  rope               5 parts   3064  1008  456 triangles    61 KB   1.45 ms, most  13.0  0.18-0.18 m high  6.9-6.9 kg  tips at 55 degrees
+PASS  round table        6 parts   1332   226  114 triangles    38 KB   0.49 ms, most   0.5  0.75-0.75 m high  28.4-28.4 kg  tips at 25 degrees
+PASS  rug               91 parts   3908  1092  132 triangles    76 KB   2.49 ms, most   9.2  0.02-0.02 m high  10.5-10.5 kg  tips at 89 degrees
+FAIL  safe              34 parts   2512  1144  112 triangles    89 KB   2.12 ms, most   9.3  0.95-0.95 m high  1343.4-1343.4 kg  tips at 29 degrees
+      FAULT  safe: part 'door' (hinge) does not move free: at 41 degrees 'dial' runs 21.0 cm into 'case'  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  sailboat          16 parts   2514   772  230 triangles    81 KB   2.40 ms, most   9.8  8.65-8.65 m high  1036.1-1036.1 kg  tips at 0 degrees
+      FAULT  sailboat: part 'sail': 4 faces look inward (turn the order of the profile or of the grid)  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  sailboat: part 'sail' hangs in the air: 9.3 cm from 'hull', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  sailboat: part 'sail' (Shell) is not closed: 4 open edges  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  sailing ship      65 parts   6146  1894  726 triangles   178 KB  12.21 ms, most  19.0  20.50-20.50 m high  501573.9-501573.9 kg  tips at -3 degrees
+      FAULT  sailing ship: part 'hatch' hangs in the air: 48.3 cm from 'hull', which should hold it, and it touches nothing else  [80 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+      FAULT  sailing ship: part 'sail': 3 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  sandwich           8 parts    160    64   56 triangles     7 KB   0.15 ms, most   0.2  0.05-0.05 m high  0.2-0.2 kg  tips at 53 degrees
+PASS  sandwich board     5 parts    132    64   60 triangles     4 KB   0.15 ms, most   0.2  1.01-1.01 m high  11.9-11.9 kg  tips at 31 degrees
+PASS  saw                5 parts   1444   716  544 triangles    52 KB   3.28 ms, most   4.2  0.16-0.16 m high  0.9-0.9 kg  tips at -58 degrees
+PASS  scarecrow         93 parts   6021  2281  928 triangles   162 KB  16.89 ms, most  26.1  1.80-1.80 m high  10-10 kg  tips at -0 degrees
+PASS  school bus        49 parts   3420  1528  896 triangles   107 KB   4.43 ms, most  28.2  3.00-3.00 m high  9434-9434 kg  tips at 44 degrees
+PASS  scissors           7 parts   1128   340    0 triangles    26 KB   1.02 ms, most  13.4  0.02-0.02 m high  0.1-0.1 kg  tips at 72 degrees
+FAIL  scooter           22 parts   2500   972  332 triangles    74 KB   1.46 ms, most   3.5  1.24-1.24 m high  113.4-113.4 kg  tips at 3 degrees
+      FAULT  scooter: part 'exhaust' hangs in the air: 3.6 cm from 'tail', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  scooter: part 'plate' hangs in the air: 4.1 cm from 'tail', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  scooter: part 'seat' hangs in the air: 1.2 cm from 'tail', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  scooter: part 'stand' hangs in the air: 6.1 cm from 'tail', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  scooter: part 'wheel' hangs in the air: 8.7 cm from 'tail', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  scooter: part 'column' runs 4.8 cm deep into 'wheel rim', which does not hold it  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  scooter: stands on a knife's edge: 3.5 degrees and it falls (asked: 6)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  screwdriver        4 parts    456   164    0 triangles    16 KB   0.20 ms, most   0.3  0.03-0.03 m high  0.1-0.1 kg  tips at 37 degrees
+FAIL  seal              12 parts   6016  1652  524 triangles   116 KB  18.49 ms, most  32.1  0.77-0.77 m high  146.1-146.1 kg  tips at -3 degrees
+      FAULT  seal: part 'whisker' hangs in the air: 0.8 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+PASS  sewing machine    20 parts   5984  1739  476 triangles   124 KB  11.38 ms, most  26.4  0.36-0.36 m high  20.5-20.5 kg  tips at 41 degrees
+PASS  shark             22 parts   2676   840  364 triangles    69 KB   2.74 ms, most   9.4  1.25-1.37 m high  619.4-823 kg  tips at -40 degrees
+FAIL  sheep             34 parts   8804  1582  608 triangles   184 KB  27.02 ms, most  37.3  0.92-1.01 m high  47.5-62.9 kg  tips at 13 degrees
+      FAULT  sheep: part 'tail 3' runs 4.4 cm deep into 'rump', which does not hold it  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  shelf              9 parts    396   108  108 triangles     7 KB   0.24 ms, most   0.3  1.63-1.63 m high  51.1-51.1 kg  tips at 8 degrees
+FAIL  shell              7 parts   2908   932    0 triangles    63 KB   2.46 ms, most  12.2  0.06-0.06 m high  0-0 kg  tips at 9 degrees
+      FAULT  shell: part 'shell': 16 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  ship              89 parts   6340  1782 1046 triangles   144 KB   8.86 ms, most  13.9  21.00-21.00 m high  1536389-1557671.1 kg  tips at -1 degrees
+PASS  shoe              18 parts   5424  1626  476 triangles   110 KB   7.34 ms, most  20.9  0.11-0.11 m high  0.8-0.8 kg  tips at 59 degrees
+PASS  siren              7 parts   1692   716  288 triangles    58 KB   1.77 ms, most  19.3  2.55-2.55 m high  67.9-67.9 kg  tips at 3 degrees
+PASS  skateboard         9 parts   1208   476   64 triangles    37 KB   2.41 ms, most  24.9  0.17-0.17 m high  2.5-2.5 kg  tips at 49 degrees
+FAIL  skull             16 parts   6536  1728  800 triangles   120 KB  75.77 ms, most 123.2  0.21-0.21 m high  3.7-3.7 kg  tips at -18 degrees
+      FAULT  skull: takes 75.8 ms on average (budget 50)  [1 times in 20 seeds]
+FAIL  skyscraper       150 parts   6739  1792 1260 triangles   129 KB   5.66 ms, most  11.3  173.20-173.20 m high  98924152-98924152 kg  tips at 14 degrees
+      FAULT  skyscraper: 1260 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  smartphone        24 parts   1056   288    0 triangles    20 KB   0.50 ms, most   0.6  0.15-0.15 m high  0.2-0.2 kg  tips at 22 degrees
+FAIL  snail              4 parts   6028  1646    0 triangles   107 KB  92.58 ms, most 127.9  0.07-0.07 m high  0-0 kg  tips at 26 degrees
+      FAULT  snail: takes 92.6 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  snake             31 parts   4824  1008    0 triangles   112 KB   4.95 ms, most  10.2  0.07-0.09 m high  5.6-12.6 kg  tips at 35 degrees
+FAIL  snowman           27 parts   5450  1654  354 triangles   174 KB   4.00 ms, most  11.8  1.74-1.74 m high  172.5-172.5 kg  tips at 6 degrees
+      FAULT  snowman: part 'button' hangs in the air: 7.3 cm from 'ball', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+      FAULT  snowman: stands on a knife's edge: 5.7 degrees and it falls (asked: 6)  [20 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+PASS  soap              18 parts   3256  1584    0 triangles   114 KB   5.35 ms, most  17.4  0.03-0.04 m high  0.1-0.2 kg  tips at 67 degrees
+PASS  sofa              16 parts    904   312  160 triangles    22 KB   0.49 ms, most   0.6  0.87-0.87 m high  59.9-59.9 kg  tips at 42 degrees
+PASS  songbird          25 parts   6062  1716  384 triangles   119 KB  28.55 ms, most  63.3  0.15-0.15 m high  0-0 kg  tips at -1 degrees
+FAIL  spade              6 parts    632   204   28 triangles    16 KB   0.42 ms, most   1.3  1.09-1.09 m high  1.9-1.9 kg  tips at 0 degrees
+      FAULT  spade: part 'blade': 2 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  spanner            2 parts    216   104   92 triangles     8 KB   0.30 ms, most   2.3  0.01-0.01 m high  0.3-0.3 kg  tips at 65 degrees
+PASS  spider            42 parts   3600  1504  784 triangles    94 KB   7.44 ms, most   9.7  0.04-0.05 m high  0-0.1 kg  tips at 57 degrees
+FAIL  spoon              2 parts    672   168    0 triangles    14 KB   0.51 ms, most   4.3  0.01-0.01 m high  0.1-0.1 kg  tips at 53 degrees
+      FAULT  spoon: part 'bowl': 12 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  sports car        46 parts   3192  1368  792 triangles    98 KB   1.97 ms, most   2.6  1.14-1.14 m high  1168-1168 kg  tips at 67 degrees
+      FAULT  sports car: part 'sill' hangs in the air: 8.2 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  sports car: part 'body': 14 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  squirrel          11 parts   6040  1798  800 triangles   117 KB  48.97 ms, most  72.0  0.25-0.25 m high  0.4-0.4 kg  tips at 8 degrees
+FAIL  stall            105 parts   5268  3232  260 triangles   200 KB   4.98 ms, most  15.1  2.42-2.42 m high  155.2-155.2 kg  tips at 26 degrees
+      FAULT  stall: part 'skirt' hangs in the air: 0.9 cm from 'table', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  star               1 parts     60    40   40 triangles     3 KB   0.08 ms, most   0.1  0.22-0.22 m high  1.8-1.8 kg  tips at -33 degrees
+PASS  starfish           1 parts   5904  1600  520 triangles   104 KB  16.04 ms, most  52.9  0.04-0.04 m high  0.3-0.3 kg  tips at 76 degrees
+PASS  statue             4 parts   6030  1610  744 triangles   106 KB  30.36 ms, most  52.6  2.72-2.72 m high  1631.4-1631.4 kg  tips at 35 degrees
+PASS  steak              8 parts   1092   572  440 triangles    40 KB   1.72 ms, most   2.7  0.03-0.03 m high  1.1-1.1 kg  tips at 79 degrees
+FAIL  steam engine     135 parts   7752  3565 1886 triangles   243 KB  25.25 ms, most  38.7  3.60-3.60 m high  69780.9-69780.9 kg  tips at 29 degrees
+      FAULT  steam engine: part 'cow catcher' hangs in the air: 11.5 cm from 'frame', which should hold it, and it touches nothing else  [180 times in 20 seeds, most at seed 17, age 0.5, style 1]
+      FAULT  steam engine: part 'wheel' (wheel) does not move free: at 90 degrees 'spoke' runs 10.3 cm into 'frame'  [120 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+      FAULT  steam engine: 1886 triangles far away (at most 1200)  [1 times in 20 seeds]
+PASS  stool              7 parts    400   186   96 triangles    14 KB   1.02 ms, most   5.5  0.49-0.49 m high  2.8-2.8 kg  tips at 16 degrees
+PASS  strawberry        63 parts   3732  2270    0 triangles   133 KB   4.12 ms, most  14.3  0.05-0.05 m high  0-0 kg  tips at 31 degrees
+PASS  street lamp        9 parts   1256   426  220 triangles    38 KB   0.30 ms, most   0.6  4.22-4.83 m high  70.5-92.9 kg  tips at 3 degrees
+PASS  street name        3 parts    208    48   34 triangles     6 KB   0.11 ms, most   0.2  3.00-3.00 m high  29.5-29.5 kg  tips at -2 degrees
+PASS  submarine         29 parts   3976  1528  646 triangles   142 KB   3.21 ms, most  14.2  5.52-5.52 m high  17564-17564 kg  tips at -13 degrees
+PASS  suitcase          15 parts   1848   834   84 triangles    57 KB   2.60 ms, most  35.5  0.51-0.51 m high  3.5-3.5 kg  tips at 23 degrees
+PASS  sun                2 parts    940   228  148 triangles    31 KB   0.61 ms, most   0.7  0.34-0.34 m high  2.3-2.3 kg  tips at -1 degrees
+PASS  sushi             21 parts   3348  1196   12 triangles    83 KB   4.18 ms, most  26.2  0.04-0.04 m high  0.3-0.3 kg  tips at 77 degrees
+PASS  swan              19 parts   6080  1690  844 triangles   117 KB  24.54 ms, most  38.6  1.06-1.06 m high  9.7-9.7 kg  tips at 1 degrees
+PASS  table              9 parts    988   348  140 triangles    31 KB   0.37 ms, most   1.6  0.75-0.75 m high  39.1-40.9 kg  tips at 29 degrees
+FAIL  table lamp         4 parts   1452   406   68 triangles    46 KB   0.49 ms, most   0.5  0.51-0.51 m high  2.1-2.1 kg  tips at 19 degrees
+      FAULT  table lamp: part 'shade' hangs in the air: 14.6 cm from 'foot', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+FAIL  taxi              89 parts   3548  1768  802 triangles   121 KB   5.68 ms, most  13.6  1.60-1.60 m high  1494.4-1494.4 kg  tips at 61 degrees
+      FAULT  taxi: part 'mirror' hangs in the air: 6.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  taxi: part 'sill' hangs in the air: 3.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  teacup             4 parts   1260   492   28 triangles    38 KB   0.48 ms, most   0.7  0.07-0.07 m high  0.3-0.3 kg  tips at 60 degrees
+PASS  teapot             4 parts   2848   542   56 triangles    80 KB   1.33 ms, most   9.1  0.18-0.18 m high  1.5-1.5 kg  tips at 31 degrees
+FAIL  teddy bear        10 parts   6050  1750  800 triangles   110 KB  83.93 ms, most 116.2  0.38-0.38 m high  0.6-0.6 kg  tips at 6 degrees
+      FAULT  teddy bear: takes 83.9 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  telescope          9 parts   1256   374  132 triangles    43 KB   1.30 ms, most  15.4  1.60-1.60 m high  16.7-16.7 kg  tips at 10 degrees
+PASS  television         8 parts    472   168  112 triangles    14 KB   0.28 ms, most   0.4  0.81-0.81 m high  25.7-25.7 kg  tips at 18 degrees
+PASS  temple            25 parts   5984  1380  420 triangles   182 KB  12.00 ms, most  28.9  10.90-10.90 m high  1944879.6-1944879.6 kg  tips at 48 degrees
+FAIL  tent              22 parts   1564   624  204 triangles    47 KB   2.39 ms, most  17.5  1.51-1.51 m high  8.9-8.9 kg  tips at 71 degrees
+      FAULT  tent: part 'back': 1 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  tent: part 'flap': 2 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  throne            20 parts   3968  1310  300 triangles   127 KB   2.35 ms, most   8.2  1.89-1.89 m high  165.6-165.6 kg  tips at 16 degrees
+PASS  tiger             33 parts   4580  1224  548 triangles   107 KB   5.27 ms, most  11.6  1.13-1.27 m high  168.9-247.8 kg  tips at 11 degrees
+PASS  toaster           11 parts    908   380   44 triangles    31 KB   0.96 ms, most   3.2  0.25-0.25 m high  2.8-2.8 kg  tips at 39 degrees
+PASS  tomato             7 parts   1680   416    0 triangles    49 KB   1.23 ms, most   6.8  0.06-0.06 m high  0.2-0.2 kg  tips at 47 degrees
+PASS  top hat            3 parts   1604   452  104 triangles    51 KB   0.72 ms, most   1.4  0.18-0.18 m high  0.2-0.2 kg  tips at 71 degrees
+PASS  torch              7 parts   5996  1601  700 triangles   122 KB  13.29 ms, most  19.5  1.29-1.39 m high  12.4-12.7 kg  tips at 17 degrees
+PASS  tower             40 parts   4112  1148  424 triangles   129 KB   2.62 ms, most   7.4  20.30-20.30 m high  557792.1-557792.1 kg  tips at 23 degrees
+FAIL  tractor           68 parts   4848  1742 1108 triangles   126 KB   4.30 ms, most   9.5  2.46-2.46 m high  4891.2-4891.2 kg  tips at -25 degrees
+      FAULT  tractor: part 'fender' hangs in the air: 31.1 cm from 'hood', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+      FAULT  tractor: part 'front wheel' hangs in the air: 20.4 cm from 'hood', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  tractor: part 'back wheel' (wheel) does not move free: at 315 degrees it runs 2.4 cm into 'lug'  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  tractor: part 'column' hangs in the air: 1.0 cm from 'hood', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  tractor: part 'grille' hangs in the air: 1.0 cm from 'hood', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  tractor: part 'seat back' hangs in the air: over 60 cm from 'hood', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  tractor: part 'wheel to steer' hangs in the air: 33.2 cm from 'hood', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  tractor: falls over by itself: its weight lies 39.0 cm outside its feet  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  traffic light      9 parts    980   316  110 triangles    36 KB   0.88 ms, most   3.0  3.20-3.20 m high  45.8-45.8 kg  tips at 1 degrees
+FAIL  traffic sign       6 parts    556   184   88 triangles    18 KB   0.21 ms, most   0.5  2.75-2.87 m high  20.9-29.7 kg  tips at 0 degrees
+      FAULT  traffic sign: part 'words' hangs in the air: 21.9 cm from 'pole', which should hold it, and it touches nothing else  [11 times in 20 seeds, most at seed 7, age 0.5, style 0.33]
+FAIL  train            203 parts   9769  5582  804 triangles   287 KB  52.67 ms, most  63.8  3.60-3.60 m high  42315.3-42315.3 kg  tips at 25 degrees
+      FAULT  train: takes 52.7 ms on average (budget 50)  [1 times in 20 seeds]
+      FAULT  train: 5582 triangles in the middle (at most 4000)  [1 times in 20 seeds]
+PASS  trampoline        57 parts   3392  1472  936 triangles    91 KB   2.60 ms, most   8.0  0.78-0.78 m high  130.7-130.7 kg  tips at 64 degrees
+FAIL  treasure chest    67 parts   6048  2510  548 triangles   201 KB  12.37 ms, most  24.0  0.83-0.83 m high  89.9-89.9 kg  tips at 27 degrees
+      FAULT  treasure chest: part 'coin' hangs in the air: 5.7 cm from 'body', which should hold it, and it touches nothing else  [345 times in 20 seeds, most at seed 13, age 0.75, style 0.67]
+      FAULT  treasure chest: part 'jewel' hangs in the air: 4.0 cm from 'body', which should hold it, and it touches nothing else  [34 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  treasure chest: part 'lid' hangs in the air: 1.4 cm from 'body', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 2, age 0.5, style 0]
+      FAULT  treasure chest: part 'coin' (Turned) is not closed: 4 open edges  [1 times in 20 seeds, most at seed 8, age 0.75, style 0.33]
+PASS  tree              21 parts   6603  1980  917 triangles   230 KB  40.46 ms, most  71.4  4.78-4.84 m high  2118.8-2118.9 kg  tips at -2 degrees
+PASS  tree guard        12 parts   1524   528  294 triangles    35 KB   1.03 ms, most   8.5  1.55-1.55 m high  142.7-142.7 kg  tips at 78 degrees
+FAIL  trolley           60 parts   2692  1584  800 triangles    92 KB   3.13 ms, most   9.5  1.04-1.04 m high  22.3-22.3 kg  tips at 20 degrees
+      FAULT  trolley: part 'wheel' hangs in the air: 43.7 cm from 'floor', which should hold it, and it touches nothing else  [80 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+PASS  trophy             6 parts   4620   860  108 triangles   130 KB   2.78 ms, most  14.5  0.25-0.25 m high  4.5-4.5 kg  tips at 22 degrees
+FAIL  truck             49 parts   3748  1560  902 triangles   110 KB   2.93 ms, most   7.1  3.35-3.35 m high  7401.2-7401.2 kg  tips at 38 degrees
+      FAULT  truck: part 'mirror' hangs in the air: over 60 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  truck: part 'tail light' hangs in the air: 25.2 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  truck: part 'tank' hangs in the air: 15.0 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+      FAULT  truck: part 'wheel' hangs in the air: 40.0 cm from 'frame', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  trumpet           13 parts   2272   916  146 triangles    72 KB   1.21 ms, most   5.4  0.17-0.17 m high  1.1-1.1 kg  tips at 8 degrees
+FAIL  turkey            56 parts   6518  3216 1362 triangles   141 KB  76.56 ms, most  95.1  0.77-0.77 m high  6.3-6.3 kg  tips at 2 degrees
+      FAULT  turkey: takes 76.6 ms on average (budget 50)  [1 times in 20 seeds]
+      FAULT  turkey: 1362 triangles far away (at most 1200)  [1 times in 20 seeds]
+FAIL  turtle             7 parts   6402  1880  814 triangles   118 KB  89.64 ms, most 121.8  0.30-0.30 m high  46.7-46.7 kg  tips at 24 degrees
+      FAULT  turtle: takes 89.6 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  umbrella          27 parts   2344   944  400 triangles    56 KB   2.23 ms, most  13.8  0.97-0.97 m high  0.5-0.5 kg  tips at -0 degrees
+FAIL  unicorn           20 parts   6224  1883  862 triangles   123 KB  63.00 ms, most  83.8  1.95-1.95 m high  504.9-504.9 kg  tips at 13 degrees
+      FAULT  unicorn: takes 63.0 ms on average (budget 50)  [1 times in 20 seeds]
+PASS  vacuum cleaner    44 parts   5967  2217  532 triangles   125 KB  17.17 ms, most  25.5  0.96-0.96 m high  7.3-7.3 kg  tips at 25 degrees
+FAIL  van               39 parts   2872  1268  772 triangles    90 KB   2.43 ms, most   4.2  2.20-2.20 m high  1683.4-1683.4 kg  tips at 49 degrees
+      FAULT  van: part 'mirror' hangs in the air: 6.4 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+      FAULT  van: part 'sill' hangs in the air: 1.8 cm from 'body', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 11, age 0.25, style 0.67]
+PASS  vase               3 parts   4416   608  176 triangles   137 KB   2.07 ms, most   5.2  0.36-0.36 m high  3.3-3.3 kg  tips at 19 degrees
+PASS  vending machine   42 parts   2464  1584  144 triangles    92 KB   1.43 ms, most   2.0  1.89-1.89 m high  213.1-213.1 kg  tips at 17 degrees
+FAIL  violin            22 parts   2568  1000  620 triangles    76 KB   4.51 ms, most   7.1  0.72-0.72 m high  0.7-0.7 kg  tips at 5 degrees
+      FAULT  violin: part 'scroll': 28 faces look inward (turn the order of the profile or of the grid)  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+FAIL  wardrobe          17 parts    828   284  156 triangles    20 KB   0.58 ms, most   0.6  1.98-1.98 m high  126.1-126.1 kg  tips at 13 degrees
+      FAULT  wardrobe: part 'handle' hangs in the air: 1.6 cm from 'door', which should hold it, and it touches nothing else  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  washing machine   16 parts   2128   826  112 triangles    71 KB   1.09 ms, most   1.8  0.85-0.85 m high  70.6-70.6 kg  tips at 22 degrees
+PASS  watch             18 parts   1256   572    0 triangles    41 KB   1.03 ms, most   1.1  0.06-0.06 m high  0.1-0.1 kg  tips at 13 degrees
+FAIL  water puddle       9 parts   2244   990  800 triangles    81 KB   7.39 ms, most  12.3  0.02-0.02 m high  82.8-98.3 kg  tips at 89 degrees
+      FAULT  water puddle: part 'drop' hangs in the air: 54.0 cm from 'puddle', which should hold it, and it touches nothing else  [116 times in 20 seeds, most at seed 3, age 0.75, style 0]
+PASS  watermelon        25 parts   4156  1620  470 triangles   118 KB   4.51 ms, most  17.4  0.31-0.31 m high  12.6-12.6 kg  tips at -13 degrees
+FAIL  well              65 parts   3624  1268 1017 triangles    80 KB   4.06 ms, most  16.0  2.70-2.70 m high  3388.6-3388.6 kg  tips at 31 degrees
+      FAULT  well: part 'bucket' hangs in the air: 30.6 cm from 'ring', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  whale             33 parts   5994  1428  590 triangles   151 KB  15.35 ms, most  36.3  3.01-3.28 m high  32101.5-42628.3 kg  tips at -16 degrees
+FAIL  wheelbarrow        9 parts   1168   408  208 triangles    35 KB   0.89 ms, most   1.0  0.63-0.63 m high  16.3-16.3 kg  tips at -50 degrees
+      FAULT  wheelbarrow: part 'leg': 4 faces look inward (turn the order of the profile or of the grid)  [40 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  wheelbarrow: part 'wheel' hangs in the air: 17.9 cm from 'tray', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  wheelbarrow: longest side on the ground 1.89 m, the real one 1.2 to 1.7 (own knowledge, Dec 25, 2026, written without looking at ours)  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+      FAULT  wheelbarrow: falls over by itself: its weight lies 41.4 cm outside its feet  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  wind turbine       6 parts   1244   376  162 triangles    53 KB   1.75 ms, most  11.3  109.47-109.47 m high  185483-185483 kg  tips at 3 degrees
+FAIL  windmill          82 parts   4300  1140  692 triangles    94 KB   2.89 ms, most   6.2  16.32-16.32 m high  142490.1-142490.1 kg  tips at 32 degrees
+      FAULT  windmill: part 'shaft' (wheel) does not move free: at 45 degrees it runs 77.6 cm into 'cap'  [20 times in 20 seeds, most at seed 1, age 0.25, style 0]
+PASS  wine bottle        3 parts   1752   288   28 triangles    56 KB   0.95 ms, most   7.3  0.32-0.32 m high  0.8-0.8 kg  tips at 16 degrees
+PASS  wine glass         3 parts   1240   448    0 triangles    41 KB   0.57 ms, most   2.8  0.20-0.20 m high  0.4-0.4 kg  tips at 16 degrees
+PASS  wolf              33 parts   4044  1254  592 triangles    98 KB   6.51 ms, most   9.0  0.96-1.13 m high  41.6-67.9 kg  tips at 10 degrees
+FAIL  wooden chair      15 parts   1184   508  208 triangles    38 KB   0.50 ms, most   0.8  0.97-0.97 m high  7.4-7.9 kg  tips at 19 degrees
+      FAULT  wooden chair: part 'rail' hangs in the air: 18.0 cm from 'seat', which should hold it, and it touches nothing else  [20 times in 20 seeds, most at seed 6, age 0.25, style 0.33]
+PASS  xylophone         32 parts   1744   816   84 triangles    58 KB   1.74 ms, most   4.9  0.07-0.07 m high  2-2 kg  tips at 67 degrees
+PASS  zebra             36 parts   6158  1644  592 triangles   135 KB  18.48 ms, most  28.2  1.81-1.98 m high  287-379.5 kg  tips at 10 degrees
+
+235 of 363 words without a fault, 218 faults, 1047 hints, 20 seeds each; 10.09 ms on average for three meshes, 332.4 at most

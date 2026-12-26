@@ -11,6 +11,8 @@ namespace Deepmaw;
 public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float Min, float Max, int ShadowSize, float ShadowFar, bool FourSplits, bool Ssao, bool Ssil, bool Ssr, bool Sdfgi, bool Glow, bool Air, float Lod, bool Fxaa, float Near, float Things, float Trees)
 {
     public float ShadowArm { get; init; } = 22;
+    /// <summary>Steps by which panes and cars look for the houses they mirror (shaders/look/mirror.gdshaderinc); 0: a made-up row of houses.</summary>
+    public int Mirror { get; init; } = 0;
     /// <summary>Tufts of grass along one side of the meadow round the camera, 1 = High.</summary>
     public float Grass { get; init; } = 1;
     /// <summary>The ground of the town (shaders/city/ground.gdshader): 0 plain asphalt with its paint, 1 with patches, drains and covers, 2 everything.</summary>
@@ -28,15 +30,16 @@ public partial class Quality : Node
     // Chosen by pictures and time in godot/demo/quality.tscn, street of stand-in houses, R 0.4 to 20 (software renderer; look again when city and sky are in):
     //   SSIL (bounce light of the picture) changes at most 2 % of the pixels by more than 8 of 255 and costs 5 to 16 %: off. SSR shows on wet ground only: WantSsr. SDFGI darkens the ground of a street, costs 20 % and more,
     //   and builds 17 programs when it is switched on (6 s here): off, and never to be switched in play.
+    //   FSR 2 makes the engine build most programs a second time (movement of points): Medium 10.4 GB and 120 s to load, without it 6.0 GB and 70 s (software driver, docs/PORT_SPEED.md). High and Ultra keep it.
     public static readonly LookLevel[] Levels =
     {
         new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f)
             { ShadowArm = 14, Grass = 0.5f, Road = 0, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0, Monsters = 2048 },
-        new("medium", Viewport.Scaling3DModeEnum.Fsr2,     0.50f, 0.65f, 4096, 360, false, true, false, false, false, true, false, 1.5f, false, 0.6f, 0.7f, 0.65f)
+        new("medium", Viewport.Scaling3DModeEnum.Bilinear, 0.55f, 0.75f, 4096, 360, false, true, false, false, false, true, false, 1.5f, true, 0.6f, 0.7f, 0.65f)
             { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0, Monsters = 2048 },
         new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
         new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
-            { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, MirrorSteps = 64, SeaMirror = 32 },
+            { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, Mirror = 26, MirrorSteps = 64, SeaMirror = 32 },
     };
     /// <summary>The level at work. Other views read their distances here and listen to Changed.</summary>
     public static LookLevel Now { get; private set; } = Levels[2]; public static event Action Changed;
@@ -96,7 +99,7 @@ public partial class Quality : Node
     public void Set(LookLevel l)
     {
         Now = l; told = Offer = false; Budget(); gov.Range(l.Min, l.Max); var v = GetViewport(); v.Scaling3DMode = l.Up; v.FsrSharpness = 0.3f; v.ScreenSpaceAA = l.Fxaa ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled; v.MeshLodThreshold = l.Lod; v.Scaling3DScale = gov.Scale;
-        RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); fitted = null; Refresh(); Changed?.Invoke();
+        RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); fitted = null; Refresh(); RenderingServer.GlobalShaderParameterSet(Names.Of("look_mirror"), Main.ArgF("mirror", l.Mirror)); Changed?.Invoke();
     }
     /// <summary>Sun and air of the running world; called again by whoever puts a new sun or a new Environment into the scene.</summary>
     DirectionalLight3D fitted;

@@ -43,7 +43,7 @@ public sealed class SignBoard
         for (int i = most; i < want.Count; i++) if (want[i].Edge) Counted(want[i]);
         foreach (var s in Signs) s.Alpha = MathF.Min(1, s.Alpha + dt * 5); for (int i = pool.Count - 1; i >= 0; i--) if (!pool[i].Fresh) pool.RemoveAt(i); Signs.Sort(static (a, b) => a.Rank != b.Rank ? a.Rank - b.Rank : a.Order - b.Order);
     }
-    static float Width(string t) => UiStyle.Font(800).GetStringSize(t, HorizontalAlignment.Left, -1, 14).X;
+    static float Width(string t) => UiStyle.Font(800).GetStringSize(t, HorizontalAlignment.Left, -1, Block.Px(14)).X;
     bool Stand(Sign s) { s.At = s.Goal; if (!s.Live) s.Alpha = 0; if (Free(s, s.At, true)) return true; s.Label = false; return Free(s, s.At, true); }
     /// <summary>Two signs keep three pixels between them. signs: only the others count, a thing that is seen may lie behind a panel.</summary>
     bool Free(Sign s, Vector2 p, bool signs = false) { var r = s.Around(p); if (!signs && !new Rect2(4, 4, size.X - 8, size.Y - 8).Encloses(r)) return false; r = r.Grow(1.5f); for (int i = signs ? full.Count - Signs.Count : 0; i < full.Count; i++) if (r.Intersects(full[i].Grow(1.5f))) return false; return true; }

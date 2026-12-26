@@ -6,9 +6,19 @@ namespace Deepmaw.Ui;
 public sealed class HudState
 {
     public string Species = "deepmaw", Name = "DEEPMAW", Form = "";
-    public float HeightM, EatsUpToM, Health = 1, Growth;      // Growth: 0..1 to the next step
+    public float HeightM, Health = 1, Growth;      // Growth: 0..1 to the next step
+    /// <summary>What goes down at a touch at this size, in words, long and short, from the rule itself (core/Food/Mouth.cs).</summary>
+    public string Eats = "", EatsShort = "", Prey = "things"; float eatsAt = -1; bool eatsOut, eatsWay; int eatsIn;
+    public void Feed(float r, bool isles, bool space)
+    {
+        int unit = UiSettings.Imperial ? 1 : 0; if (System.MathF.Abs(r - eatsAt) < 0.004f * r && isles == eatsOut && space == eatsWay && unit == eatsIn) return; eatsAt = r; eatsOut = isles; eatsWay = space; eatsIn = unit;
+        var m = Core.Mouth.Best(r); Prey = m?.Name ?? "things"; Eats = m == null ? "" : "eats " + m.Name; EatsShort = Eats; if (!isles || r < Core.Mouth.IslesFrom) return;
+        string wide = UiSettings.Length(Core.Mouth.Widest(r)); Prey = space ? "worlds" : "islands"; Eats = (space ? "eats worlds up to " : r < 6000 ? "eats islands up to " : "eats land up to ") + wide; EatsShort = space ? "eats worlds" : r < 6000 ? "eats islands" : "eats land";
+    }
+    /// <summary>Somebody hunts the hero; the others are people, not rivals of the computer (Calm).</summary>
+    public bool Chased, Friends;
     public string Mode = "", Clock = "", Progress = ""; public float World;   // Progress: the words under the bar, World: 0..1
-    public readonly Power[] Powers = { new("atomic", "Atomic", "Creatures"), new("dash", "Dash", "Vehicles"), new("stomp", "Stomp", "Buildings"), new("sweep", "Sweep", "Army"), new("ray", "Ray", "Electric") };
+    public readonly Power[] Powers = { new("atomic", "Atomic", "Eat people"), new("dash", "Dash", "Eat cars"), new("stomp", "Stomp", "Eat buildings"), new("sweep", "Sweep", "Eat soldiers"), new("ray", "Ray", "Eat lamps") };
     public readonly List<Rival> Rivals = new();
     public readonly List<Goal> Goals = new(); public string GoalsTitle = "";
     public readonly List<MapDot> Dots = new(); public Godot.Texture2D Map; public float Yaw;
@@ -26,7 +36,7 @@ public sealed class HudState
     public string Notice = "", NoticeSub = "";                // the big words, one at a time
 
     public sealed class Power { public readonly string Id, Name, Food; public int Level, Have, Need; public float NeedHeight; /* Heat: what is left of the ray, 1 = all */ public float Heat = 1; public float Cooldown, CooldownMax; public bool Active; public Power(string id, string name, string food) { Id = id; Name = name; Food = food; } public bool Ready => Level > 0 && Cooldown <= 0; }
-    public sealed class Rival { public string Species = "", Name = ""; public float HeightM, Health = 1, Ratio = 1; public bool Dead, Truce, Near; public string Word = ""; public int Alarm; }   // Ratio: your size / its size; Near: close enough to matter now; Word: said instead of the sizes, Alarm 0 to 2 its colour
+    public sealed class Rival { public string Species = "", Name = ""; public float HeightM, Health = 1, Ratio = 1; public bool Dead, Truce, Near; /* how many times the larger body away */ public float Far = 1e9f; public string Word = ""; public int Alarm; }   // Ratio: your size / its size; Near: close enough to matter now; Word: said instead of the sizes, Alarm 0 to 2 its colour
     public sealed class Goal { public string Text = "", Count = ""; public bool Done, Optional; }
     public struct MapDot { public float X, Y; public string Species; public bool Me; }   // 0..1 on the map
 

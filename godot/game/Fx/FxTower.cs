@@ -36,7 +36,8 @@ public partial class Fx
     void Feet(float dt)
     {
         gust -= dt;
-        foreach (var f in town.Falls) if (f.Rooms.Length >= Told && (f.Sinks || f.Rooms.Length < Big) && known.Add(f.Id)) feet.Add(new Squeezed { F = f });
+        foreach (var f in town.Falls) if (f.Rooms.Length >= Told && (f.Sinks || f.Rooms.Length < Big) && known.Add(f.Id)) { feet.Add(new Squeezed { F = f }); Crack(f); }
+        if ((creak -= dt) <= 0) { creak = 0.07f; for (int i = 0; i < town.StrainedCount && i < 4; i++) Creak(town.Strained(i)); }
         float hero = w0.Monsters.Count > 0 ? Math.Clamp(w0.Monsters[0].R / 25, 1, 4) : 1, stays = MathF.Sqrt(hero); for (int i = feet.Count - 1; i >= 0; i--)
         {
             var q = feet[i]; var f = q.F; float wide = 0.5f * f.Wide, low = f.HingeY - f.Drop - f.Ground, big = Math.Clamp(0.19f * f.Wide + 0.03f * f.Tall, 1.6f, 5) * hero, hard = Math.Clamp(f.Falling, 5, 22);
@@ -60,7 +61,22 @@ public partial class Fx
     {
         if (gust > 0) return; gust = 0.14f; float size = giant * (3.2f + 0.45f * MathF.Cbrt(b.Rooms)), y = MathF.Max(b.Y, Ground(b.X, b.Z) + 0.4f * size); for (int k = Many(3 + MathF.Min(4, b.Rooms / 60f)); k > 0; k--) Smoke(new Vector3(b.X + N() * size, y + N() * 0.4f * size, b.Z + N() * size), new Vector3(N(), R(0.1f, 0.8f), N()) * 2.2f * giant, 0.7f * size, R(1.3f, 2) * size, R(2.6f, 4.6f), new Color(0.50f, 0.42f, 0.33f) * R(0.75f, 1.1f), 0.88f, 0, 0, U() < 0.35f ? Pic.Rough : Pic.Billow, 0, 1);
     }
-    float gust;
+    float gust, creak;
+    /// <summary>Before it goes: mortar trickles out of the break and small stones jump off.</summary>
+    void Creak(House h)
+    {
+        float y = h.Y0 + R(0.15f, 0.6f) * h.Ny * h.Cy; var p = new Vector3(h.HitX + N() * 4, y, h.HitZ + N() * 4); float g = Ground(p.X, p.Z); if (p.Y < g + 0.5f) return;
+        Smoke(p, new Vector3(N(), -R(1, 3), N()), 0.35f, R(0.8f, 1.5f), R(0.5f, 0.9f), Tan * R(0.75f, 1), 0.6f, -2, 0, Pic.Wisp, 0, 0.8f); for (int k = Many(2); k > 0; k--) Chunks.Add(p, new Vector3(N() * 3, R(0, 3), N() * 3), R(0.08f, 0.3f), Tan * R(0.5f, 1), R(2, 4), g, 0, 0, R(0.3f, 1));
+    }
+    /// <summary>It lets go: light things fly at once, out of the break; the heavy ones come down with the mass (Slab, Heavy in Feet).</summary>
+    void Crack(Fall f)
+    {
+        float wide = 0.5f * f.Wide; for (int k = Many(6 + MathF.Min(14, f.Rooms.Length / 12f)); k > 0; k--)
+        {
+            float a = U() * Num.Tau; var way = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = new Vector3(f.MidX, f.HingeY + R(0, 0.5f) * f.Tall, f.MidZ) + way * wide; float g = Ground(p.X, p.Z); if (p.Y < g + 0.3f) continue;
+            Chunks.Add(p, way * R(3, 9) + Vector3.Up * R(2, 7), R(0.12f, 0.5f), Tan * R(0.45f, 1), R(5, 9), g, 0, 0, R(0.3f, 1)); if (k % 4 == 0) Smoke(p, way * R(1, 3) + Vector3.Down * 2, 0.6f, R(1.4f, 2.6f), R(0.6f, 1), Tan * R(0.75f, 1), 0.7f, -2, 0, Pic.Wisp, 0, 0.8f);
+        }
+    }
     /// <summary>The dust of a middling fall goes on down the streets as well.</summary>
     void Front(Vector3 at, float wide, int rooms, float hero) { int n = Math.Clamp(5 + rooms / 8, 6, 12); for (int i = 0; i < n && rollers.Count < 60; i++) { float a = (i + 0.7f * U()) * Num.Tau / n; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); rollers.Add(new Roller { X = at.X + d.X * wide, Z = at.Z + d.Z * wide, Dx = d.X, Dz = d.Z, Speed = (9 + 0.12f * rooms) * MathF.Sqrt(hero) * R(0.8f, 1.2f), Size = Math.Clamp(1.6f + 0.03f * rooms, 2, 4) * hero * R(0.8f, 1.2f), Left = R(3, 5.5f) * MathF.Sqrt(hero) }); } }
     /// <summary>A piece of the wall that tips away from the house, out of the height it stood at.</summary>

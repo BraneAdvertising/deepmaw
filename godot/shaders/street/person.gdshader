@@ -58,8 +58,7 @@ void fragment() {
 		if (kind == 26) { float a = n3(at * vec3(9.0, 7.0, 9.0)), b = n3(at * vec3(15.0, 12.0, 15.0) + 9.0); c *= a > 0.58 ? vec3(0.42, 0.50, 0.42) : b > 0.6 ? vec3(1.75, 1.6, 1.45) : vec3(1.0); if (abs(at.y - 1.0) < 0.028) c = vec3(0.05, 0.045, 0.03); }   // camouflage as in fx/soldier.gdshader, and a belt
 		if (part < 1.5 && (kind == 1 || kind == 4 || kind == 6 || kind == 10)) { float q = dice(own, 20.0); if (q < 0.22) c *= mix(1.0, 0.42, smoothstep(0.42, 0.5, abs(fract(at.y * 14.0) - 0.5) * 2.0)); else if (q < 0.4) { vec2 k = abs(fract(vec2(at.x, at.y) * 17.0) - 0.5) * 2.0; c *= mix(0.55, 1.0, 0.5 * smoothstep(0.45, 0.55, k.x) + 0.5 * smoothstep(0.45, 0.55, k.y)); } }
 		if (near > 0.0) { float f = folds(at); c *= mix(1.0, 0.86 + 0.28 * f, near); bump(VERTEX, f * 0.011 * near, NORMAL); c *= mix(1.0, 0.93 + 0.14 * n3(at * 700.0), near * near); }
-		RIM = 0.25; RIM_TINT = 0.6;
-	} else if (part < 0.5) { r = 0.52; sp = 0.4; SSS_STRENGTH = 0.0; c *= mix(1.0, 0.93 + 0.14 * n3(at * 220.0), near); } else if (part > 3.5 && part < 4.5) { r = 0.5; sp = 0.45; c *= mix(1.0, 0.6 + 0.8 * n3(at * vec3(420.0, 30.0, 420.0)), max(near, 0.35)); } else if (part > 2.5 && part < 3.5) { r = 0.5; }
+	} else if (part < 0.5) { r = 0.52; sp = 0.4; c *= mix(1.0, 0.93 + 0.14 * n3(at * 220.0), near); } else if (part > 3.5 && part < 4.5) { r = 0.5; sp = 0.45; c *= mix(1.0, 0.6 + 0.8 * n3(at * vec3(420.0, 30.0, 420.0)), max(near, 0.35)); } else if (part > 2.5 && part < 3.5) { r = 0.5; }
 	else r = max(shade.r, shade.b) < 0.2 && at.y > 1.4 ? 0.12 : 0.55;
 	float wet = look_wet.y * (part < 0.5 ? 0.5 : 1.0); c *= mix(1.0, cloth ? 0.62 : 0.85, wet); r = mix(r, r * 0.62, wet);
 	ALBEDO = min(c, vec3(0.86)); ROUGHNESS = r; SPECULAR = sp; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, vec3(0.0));

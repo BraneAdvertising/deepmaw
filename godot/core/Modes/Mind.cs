@@ -37,12 +37,12 @@ public sealed partial class Mind
     /// <summary>In the wide world nobody who was swallowed comes back, so a rival has to be able to save itself: chased by somebody who could swallow it, it is for Dart seconds a third faster than that one, and out of sight. Not again within Gather seconds: who follows it up catches it.</summary>
     const float Dart = 8, Gather = 45, QuarrelCut = 3, QuarrelGap = 35, Faster = 1.35f, /* health at which it breaks off a fight with the player: whoever is felled is eaten, and gone */ Careful = 0.5f; float dart, gathered; bool outcast;
     /// <summary>A beginner gets a breath: below R Beginner a rival that has been at grips with the player for Patience seconds, and nobody has won, lets go for a moment and stays near, where it can be found. Larger ones fight it out: letting go there made the match half as long again.</summary>
-    const float Beginner = 50, Patience = 28, LetGoFor = 8; float clash, leaving = -1;
+    const float Beginner = 50, Patience = 28, LetGoFor = 8, Stalemate = 60 /* above that size: two that are equals fought for ten minutes, neither ate nor won (growth up to 12 times the web's time); it swims off to another island and leaves the player alone for a minute */; float clash, leaving = -1;
     bool Weary(float t)
     {
         var h = g.Hero; if (!h.Alive) return false; if (t < leaving) { foe = h.Id; Become(Wish.Flee); return true; }
-        clash = foe == h.Id && Wish is Wish.Fight or Wish.LastStand ? clash + 0.3f : MathF.Max(0, clash - 0.1f); if (clash < Patience || h.R > Beginner || g.Brawl.Down(h.Id) || g.Brawl.Seizes(M.Id, h.Id)) return false;
-        clash = 0; leaving = t + LetGoFor; peace = leaving + 12; ran = 0; g.Brawl.Rest(M.Id); foe = h.Id; Become(Wish.Flee); return true;
+        clash = foe == h.Id && Wish is Wish.Fight or Wish.LastStand ? clash + 0.3f : MathF.Max(0, clash - 0.1f); bool large = h.R > Beginner; if (clash < (large ? Stalemate : Patience) || g.Brawl.Down(h.Id) || g.Brawl.Seizes(M.Id, h.Id)) return false;
+        clash = 0; leaving = t + (large ? 14 : LetGoFor); peace = leaving + (large ? 45 : 12); if (large) { dart = 12; gathered = t + Gather; outcast = true; } ran = 0; g.Brawl.Rest(M.Id); foe = h.Id; Become(Wish.Flee); return true;
     }
     /* only in Free Play from the menu: the chapters are measured with rivals that stay and fight */ bool Loose => g.Wide && g.menu; bool Outmatched(Monster o) => Loose && o.R >= 0.97f * Match.Swallow * M.R;
     float Hp(int id) => g.Brawl.Health(id);

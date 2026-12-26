@@ -43,10 +43,10 @@ public sealed class Powers
     public bool Use(Power p) { int i = (int)p; if (!Ready(p)) return false; wait[i] = waitMax[i] = Waits[i][level[i] - 1]; return true; }
 
     /// <summary>What was eaten since the match began, for the page at the end; no rule asks for it.</summary>
-    public enum Meal { People, Animals, Vehicles, Trees, Army, Storeys, Islands, Worlds } public readonly int[] Menu = new int[8];
+    public enum Meal { People, Animals, Vehicles, Trees, Army, Storeys, Islands, Worlds, Things /* lamps, benches, bins, rubble: what has no kind of its own */ } public readonly int[] Menu = new int[9];
     void Count_(FoodKind k)
     {
-        int n = (int)k; var t = n is >= 16 and <= 22 or 60 or 61 ? Story.Tribe.Thing : Story.Shore.TribeOf(n); int g = n is 16 or 17 or 18 ? 6 : n is 60 or 61 ? 7 : n == 19 ? 2 : n is 20 or 22 ? 5 : n == 21 ? 3 : k switch { FoodKind.Person => 0, FoodKind.Animal or FoodKind.Fish => 1, FoodKind.Car or FoodKind.Truck or FoodKind.Boat => 2, FoodKind.Tree => 3, FoodKind.Police or FoodKind.Tank => 4, _ => (t & Story.Tribe.Person) != 0 ? 0 : (t & Story.Tribe.Life) != 0 ? 1 : -1 }; if (g >= 0) Menu[g]++;
+        int n = (int)k; var t = n is >= 16 and <= 22 or 60 or 61 ? Story.Tribe.Thing : Story.Shore.TribeOf(n); int g = n is 16 or 17 or 18 ? 6 : n is 60 or 61 ? 7 : n == 19 ? 2 : n is 20 or 22 ? 5 : n == 21 ? 3 : k switch { FoodKind.Person => 0, FoodKind.Animal or FoodKind.Fish => 1, FoodKind.Car or FoodKind.Truck or FoodKind.Boat => 2, FoodKind.Tree => 3, FoodKind.Police or FoodKind.Tank => 4, _ => (t & Story.Tribe.Person) != 0 ? 0 : (t & Story.Tribe.Life) != 0 ? 1 : 8 }; Menu[g]++;
     }
     public void Ate(FoodKind k)
     {
@@ -58,6 +58,8 @@ public sealed class Powers
             case FoodKind.Bench: case FoodKind.Debris: case FoodKind.Rock: have[(int)Power.Stomp]++; break;
             case FoodKind.Police: case FoodKind.Tank: have[(int)Power.Sweep]++; break;
             case FoodKind.Lamp: have[(int)Power.Ray]++; break;
+            /* who lives there is eaten with it. Without them a player who left the first island with fewer than 120 living things found none from R 28 to 89,000 (docs/PORT_MEASURES.md, "Atomic Breath") */
+            case Isles.ShipKind: have[(int)Power.Atomic] += 5; break; case Isles.BlockKind: have[(int)Power.Atomic] += 8; break; case Isles.CityKind: have[(int)Power.Atomic] += 40; break; case Isles.IsletKind: have[(int)Power.Atomic] += 2; break; case Isles.IsleKind: have[(int)Power.Atomic] += 10; break;
             default: if ((Story.Shore.TribeOf((int)k) & Story.Tribe.Life) != 0) have[(int)Power.Atomic]++; break;   // the creatures of the shore
         }
     }

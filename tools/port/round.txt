@@ -1,0 +1,30 @@
+# The standing round: one film a line.  NAME | columns | arguments | script (empty: the test player plays by itself)
+# Keep names and scripts as they are: a film is only worth something beside the same film of the last state.
+first      | 6 | --go=Hunt,Free_Play,start --every=25 --most=300 |
+menus      | 4 | --go=Hunt,Free_Play,customize,back,back,back,Settings,back,Story,back,Together,back,done --every=9 --most=1 |
+town1      | 6 | --mode=free --r=1 --seed=5 --pilot=5 | wait 1; at 0 60; hud off; play 3; roll a 12 15; play 45; roll b 12 15; play 4; end
+street06   | 6 | --mode=free --r=0.6 --seed=7 --pilot=7 | wait 1; at 0 60; hud off; play 2; roll a 12 20; play 11; roll b 12 20; play 5; end
+town4      | 6 | --mode=free --r=4 --seed=6 --pilot=6 | wait 1; at 0 60; hud off; play 3; roll a 12 15; play 12.5; roll b 24 11; play 5; end
+town8      | 6 | --mode=free --r=8 --seed=6 --pilot=6 | wait 1; at 0 60; hud off; play 0.5; roll a 12 15; play 12; roll b 12 15; play 4; end
+town20     | 6 | --mode=free --r=20 --seed=7 --pilot=5 | wait 1; at 0 60; hud off; play 3; roll a 12 15; play 8; roll b 12 15; play 4; end
+town100    | 6 | --mode=free --r=100 --seed=7 --pilot=5 | wait 1; at 0 420; hud off; play 3; roll a 12 15; play 4; end
+duel_Deepmaw | 6 | --mode=duel --who=Deepmaw --every=7 --most=240 |
+duel_Ferrox  | 6 | --mode=duel --who=Ferrox --every=7 --most=240 |
+duel_Gormaul | 6 | --mode=duel --who=Gormaul --every=7 --most=240 |
+duel_Skritch | 6 | --mode=duel --who=Skritch --every=7 --most=240 |
+fight      | 6 | --mode=free --r=8 --truce=2 | wait 1; at 0 420; hud off; powers 3; kin Gormaul; foe 0.95 5 1; hunt 2; roll hit 24 8; hunt 4; aim foe; roll ray 12 12; key F on; wait 2.2; key F off; wait 0.6; end
+meal       | 7 | --mode=free --r=4 --truce=2 | wait 1; hud off; powers 3; side 90; pitch 0.1; zoom 0.75; wait 3; kin Gormaul; foe 0.7 2.4 0.05 down 8; roll eat 21 14; hunt 7; wait 1; end
+walk_Deepmaw | 8 | --mode=free --who=Deepmaw --r=0.6 | wait 1; hud off; side 90; pitch 0.12; walk 0; wait 1.5; roll walk 16 5; wait 1.8; run on; wait 1; roll run 16 4; wait 1.5; end
+walk_Ferrox  | 8 | --mode=free --who=Ferrox --r=4 | wait 1; hud off; side 90; pitch 0.12; walk 0; wait 1.5; roll walk 16 7; wait 2.2; run on; wait 1; roll run 16 5; wait 1.8; end
+walk_Gormaul | 8 | --mode=free --who=Gormaul --r=4 | wait 1; hud off; side 90; pitch 0.12; walk 0; wait 1.5; roll walk 16 7; wait 2.2; run on; wait 1; roll run 16 5; wait 1.8; end
+walk_Skritch | 8 | --mode=free --who=Skritch --r=4 | wait 1; hud off; side 90; pitch 0.12; walk 0; wait 1.5; roll walk 16 7; wait 2.2; run on; wait 1; roll run 16 5; wait 1.8; end
+swim4      | 6 | --mode=free --r=4 | wait 1; hud off; sea 2; side 90; roll swim 12 12; wait 3; end
+swim100    | 6 | --mode=free --r=100 | wait 1; hud off; sea 1.5; side 90; wait 1; roll swim 12 15; wait 3.5; at 0 420; roll out 6 15; wait 2; end
+house20    | 6 | --mode=free --r=20 | wait 1; hud off; at 0 420; side 90; pitch 0.2; house 2 9 1.5; roll br 18 12; wait 4; end
+trees      | 6 | --mode=free --r=1.5 | wait 1; hud off; side 90; pitch 0.12; food Tree 0.8 1.3; roll tree 18 8; wait 3; end
+isles      | 6 | --mode=free --r=700 | wait 1; walk 0; run on; roll isl 12 40; hunt 9; end
+continent  | 6 | --mode=free --r=400000 | wait 1; hud off; pitch 0.35; roll a 4 30; eat 430000; roll b 8 12; eat 480000; end
+earth      | 6 | --mode=free --r=4000000 | wait 1; roll sys 6 40; walk 0; wait 5; key C on; roll dive 6 12; wait 1.5; key C off; end
+dusk       | 6 | --mode=free --r=2 --hour=19.3 | wait 1; at 0 60; play 2; roll a 6 40; play 5; end
+night      | 6 | --mode=free --r=2 --hour=23.5 | wait 1; at 0 60; play 2; roll a 6 40; play 5; end
+rain       | 6 | --mode=free --r=2 --hour=13 --weather=rain | wait 1; at 0 60; play 2; roll a 6 40; play 5; end

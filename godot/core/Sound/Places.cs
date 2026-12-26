@@ -9,11 +9,12 @@ public enum Kin : byte { Body, Breaking, Siren, Town, Always }
 /// What breaks may hold five at most under a storm, sirens have two and the town three that nobody can take.</summary>
 public sealed class Places
 {
-    public const int All = 48, ForSirens = 2, ForTown = 3, ForBreaking = 5, MostBreaking = 12;
+    public const int All = 32, ForSirens = 2, ForTown = 3, ForBreaking = 5, MostBreaking = 12;
     public struct Place { public bool Taken; public Kin Kin; public float Score, From, Until; public int Name; }
     public readonly Place[] At = new Place[All];
     public int Stolen, Refused, StolenFromTown;
     public int Count(Kin k, float now) { int n = 0; for (int i = 0; i < All; i++) if (At[i].Taken && At[i].Until > now && At[i].Kin == k) n++; return n; }
+    public int Busy(float now) { int n = 0; for (int i = 0; i < All; i++) if (At[i].Taken && At[i].Until > now) n++; return n; }
     /// <summary>Asks for a place. score: how much the sound matters times how loud it is here. Returns the place, or -1; robbed: somebody was thrown out for it (fade that one).</summary>
     public int Ask(Kin kin, float score, float now, float seconds, out bool robbed, int name = 0)
     {
