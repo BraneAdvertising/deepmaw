@@ -10,6 +10,9 @@ public readonly record struct Fire(float X, float Y, float Z, float Size, int Fo
     public bool Wakes(float x, float z, float r) { if (Size < 0.25f * r) return false; float dx = x - X, dz = z - Z, d = 11 * r + Size; return dx * dx + dz * dz < d * d; }
 }
 
+/// <summary>A cyclone that drifts over the second sea (web: t2_cyclone, late_play.js): cloud, to be swallowed by whoever is large enough. Its picture is Wide sizes across to each side.</summary>
+public readonly record struct Cyclone(float X, float Z, float Way, float Phase, float Beat, float Size, int Food) { public const float Wide = 5; public const FoodKind Kind = (FoodKind)23; public (float X, float Z) At(float time) => (X + Way * MathF.Cos(Phase + Beat * time), Z + Way * MathF.Sin(Phase + Beat * time)); }
+
 /// <summary>Herds of giant whales in the two seas beyond the first island (web: t1_whale and t2_whale, js/tiers/seas.js), 0.3 to 17 km long: something that moves, takes fright and can be eaten between R 100 and 16,000.
 /// As with ships and the animals of SeaLife a place follows from the clock and from where the monsters are, so host and guests see the same without a word over the net. What has been eaten is known from World.Food.
 /// And the islands with a fire in them (Fires): the rules only say where they are, the picture does the rest (game/Scale/FiresView.cs).</summary>
@@ -19,7 +22,7 @@ public sealed class Herds
     /// <summary>Length of the body in sizes, as for the whales of SeaLife; metres it swims in a second, in sizes.</summary>
     public const float Long = 2.9f, Pace = 0.22f;
     public readonly record struct Whale(float X, float Z, float A, float B, float Turn, float Phase, float Beat, float Size, float Side, float Back, int Food);
-    public readonly List<Whale> All = new(); public readonly List<Fire> Fires = new(); public int Count { get; private set; }
+    public readonly List<Whale> All = new(); public readonly List<Fire> Fires = new(); public readonly List<Cyclone> Storms = new(); public int Count { get; private set; }
     readonly World w;
     public Herds(World world) => w = world;
     /// <summary>One herd: its middle, the half axes of its round, the size of the largest.</summary>
@@ -32,6 +35,7 @@ public sealed class Herds
             All.Add(new Whale(x, z, way, b, turn, phase, beat, s, side, back, open ? w.Food.Add(Kind, x, 0, z, 0, s, 0.12f) : -1));
         }
     }
+    public void Storm(float x, float z, float s, Rng r, bool open) { float way = s * r.Range(1.5f, 4), beat = (r.Chance(0.5f) ? 1 : -1) * 0.10f * s / way; Storms.Add(new Cyclone(x, z, way, r.Range(0, Num.Tau), beat, s, open ? w.Food.Add(Cyclone.Kind, x, 0, z, 0, s, 0.05f) : -1)); }
     static (float, float) Round(in Whale a, float t) { float u = a.A * MathF.Cos(t), v = a.B * MathF.Sin(t), c = MathF.Cos(a.Turn), s = MathF.Sin(a.Turn); return (a.X + u * c + v * s, a.Z + v * c - u * s); }
     static float Lot(int i, int salt) => ((uint)(i * 73856093 ^ salt * 19349663) * 2654435761u >> 8) / 16777216f;
     /// <summary>One jump in every so many seconds: how high, 0 to 1.</summary>
@@ -54,6 +58,7 @@ public sealed class Herds
     /// <summary>Called by Isles.Step. Those far from every monster are only moved now and then.</summary>
     public void Step(float time, long tick)
     {
+        if (tick % 6 == 0) foreach (var c in Storms) if (c.Food >= 0 && w.Food.Alive[c.Food]) { var (x, z) = c.At(time); w.Food.Move(c.Food, x, 0, z, 0); }
         for (int i = 0; i < All.Count; i++)
         {
             var a = All[i]; if (a.Food < 0 || !w.Food.Alive[a.Food]) continue; bool near = (tick + i) % 40 == 0; for (int k = 0; k < w.Monsters.Count && !near; k++) { var m = w.Monsters[k]; float dx = w.Food.X[a.Food] - m.X, dz = w.Food.Z[a.Food] - m.Z, d = 9 * m.R + 4 * a.Size; near = m.Alive && dx * dx + dz * dz < d * d; }

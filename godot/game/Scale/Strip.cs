@@ -7,6 +7,7 @@ namespace Deepmaw;
 /// pictures in a row are compared with each other. Prints how long the rules and the island view took at most in one picture.</summary>
 public partial class Strip : Node
 {
+    int looked;
     readonly Main main; readonly string dir; readonly float[] at; int i, settle; Image last; readonly List<string> row = new(); int across = -1; double worstWork; float worstAt;
     int patience = 150; float arm0;
     public Strip() { }
@@ -45,7 +46,7 @@ public partial class Strip : Node
             if (landN == 0) { if (main.Isles.Left > 0 || !still || landT < 40) { if (landT < 900) return; } Put(); landN = 1; landT = 1; return; }
             if (landT < 24 + 5 * landN) return; string was = now; now = $"{float.Parse(was, CultureInfo.InvariantCulture):0}_{landN}"; Shot(); now = was; if (++landN > 3) { landT = -1; landN = 0; } return;
         }
-        if (jt >= 0) { took.Add(Stopwatch.GetElapsedTime(before).TotalMilliseconds); before = Stopwatch.GetTimestamp(); var c = (ChaseCamera)GetViewport().GetCamera3D(); if (!now.StartsWith("star")) { c.Yaw = Main.ArgF("yaw", 0.6f); c.Pitch = Main.ArgF("pitch", 0.3f); if (Main.Arg("to") == "earth" && Ball.Top is { } top) { var h = main.Player; c.Yaw = MathF.Atan2(top.X - h.X, top.Y - h.Z) + Main.ArgF("aside", 0.35f); } } if (jt == 1 && (main.Player.R > 230 && main.Isles.Left != 0 || !Still() && patience-- > 0)) return; if (jt-- == 0) Shot(); return; }
+        if (jt >= 0) { took.Add(Stopwatch.GetElapsedTime(before).TotalMilliseconds); before = Stopwatch.GetTimestamp(); var c = (ChaseCamera)GetViewport().GetCamera3D(); if (!now.StartsWith("star")) { c.Yaw = Main.ArgF("yaw", 0.6f); if (Main.Arg("look") == "storm" && main.World.Isles?.Herds is { } hs) { /* at the nearest cyclone */ var P = main.Player; float bd = 1e30f; foreach (var q in hs.Storms) { var (sx, sz) = q.At(main.World.Time); float dx = sx - P.X, dz = sz - P.Z; if (main.World.Isles.There(q.Food) && dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; c.Yaw = MathF.Atan2(dx, dz); } } if (looked++ % 40 == 0) GD.Print($"STORM {MathF.Sqrt(bd) / 1000:F0} km off, R {P.R:F0}"); } c.Pitch = Main.ArgF("pitch", 0.3f); if (Main.Arg("to") == "earth" && Ball.Top is { } top) { var h = main.Player; c.Yaw = MathF.Atan2(top.X - h.X, top.Y - h.Z) + Main.ArgF("aside", 0.35f); } } if (jt == 1 && (main.Player.R > 230 && main.Isles.Left != 0 || !Still() && patience-- > 0)) return; if (jt-- == 0) Shot(); return; }
         if (ji >= jump.Length) { QuitGuard.Now(GetTree()); return; }
         now = jump[ji++]; var w = main.World; var m = main.Player;
         if (now.StartsWith("star")) { var sk = w.Isles.Skies; if (w.Match?.Finale == null) { int n = 0; foreach (var o in sk.Orbs) if (n++ % 20 != 0) w.Food.Remove(o.Food); main.Ahead(() => w.Match?.Finale != null || w.Time > 600); } float to = w.Time + (now.Contains(':') ? float.Parse(now[5..], CultureInfo.InvariantCulture) : 1); main.Ahead(() => w.Time >= to); jt = 6; return; }
