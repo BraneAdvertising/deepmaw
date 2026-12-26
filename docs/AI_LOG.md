@@ -8219,3 +8219,9 @@ Goal (lead): sunrise, sunset, Medium and every story chapter after the change of
 - **Not verified:** chapters 1, 2, 4, 5, 7, 12, 13 were not taken again after the last changes, chapter 3 not after the change for chapter 11; a real graphics card; h33/join9 is 33 commits ahead and not merged here.
 - **Open:** at R 1,000 thin veils of cloud round the legs are still flat; the town at R 100 is one brown from afar; stripes on the church spire at R 20.
 - **Resting on the lead's order** (22:56 UTC, read only at 00:31 UTC, after this part was pushed). Not begun, in the order wanted: (1) Ultra seen at a glance: reflections of sky and houses opposite in glass and cars, denser detail far off, at most 1.5 times the cost of High, no new programs per house; (2) bricks that repeat; (3) stripes on the church spire at R 20; (4) from `look_chapters.jpg` the three weakest chapters. Nothing that switches on an advanced group of the engine (SSS_STRENGTH) without the speed lane.
+## 2026-12-25, port, play lane (branch h33/play), part 12: first round and docs/POLISH.md
+
+**Goal (lead):** play h33/join9 e817ff4e with the new camera, town first; a mark for each area. **Result:** docs/POLISH.md; first draft, "not judged" where nothing was filmed.
+**Files:** docs/POLISH.md; docs/art/port/round (strips of this state, to compare the next one with); tools/port/round.sh (length of a film without a script counts again: the newcomer film of version 10 had run on for 25 minutes).
+**Tests:** build 0 errors; camtown.sh 10 matches: 9 exit 0, one segmentation fault after the end of the script (R 4, seed 8; kernel: thread "houses"); 13 films, all exit 0.
+**Not verified:** the mend for quitting (test under way), newcomer film, everything named "not judged" in POLISH.md. **Commit:** the one with this entry.
