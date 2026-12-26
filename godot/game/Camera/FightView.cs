@@ -33,7 +33,7 @@ public sealed class FightView
         float round = MathF.Min(1.02f, MathF.Asin(Math.Clamp((0.21f * (5.5f * R + l) + 0.75f * foe.R + (who.Species == Species.Deepmaw ? 0.4f : who.Species == Species.Skritch ? 0.8f : 0) * R) / MathF.Max(l, 1.2f * R), 0, 0.97f)));
         if ((look -= dt) <= 0) { look = 0.5f; float Score(float s) => Room(Walls ? w.Town : null, who, line + s * round, arm) + (s == side ? 0.8f : 0) + (weight < 0.15f ? 0.6f * MathF.Sign(-off) * s * MathF.Min(1, 3 * MathF.Abs(off)) : 0); if (Score(-side) > Score(side)) side = -side; }
         float seen = Num.Clamp01((1.25f - MathF.Abs(off)) / 0.55f); Swing = Num.Damp(Swing, (side * round + 0.35f * off) * seen, 2.6f, dt);
-        float move = MathF.Min(0.3f * l, 1.3f * R) * seen; Shift = Shift.Lerp(new Vector3(dx / l * move, 1.75f * MathF.Max(R, foe.R) * Ends, dz / l * move), 1 - MathF.Exp(-4 * dt)); Far = Num.Damp(Far, Num.Lerp(1, Math.Clamp((0.5f * l + 3.9f * MathF.Max(R, 0.8f * foe.R)) / arm, 0.9f, 1.35f), seen) * (1 + 0.45f * Ends), 3, dt);
+        float move = MathF.Min(0.18f * l, 0.9f * R) * seen; /* nearer to the hero than to the middle: his tail was cut off by the edge */ Shift = Shift.Lerp(new Vector3(dx / l * move, 0, dz / l * move), 1 - MathF.Exp(-4 * dt)); Far = Num.Damp(Far, Num.Lerp(1, Math.Clamp((0.5f * l + 3.9f * MathF.Max(R, 0.8f * foe.R)) / arm * 1.1f, 1, 1.4f), seen) * (1 + 0.45f * Ends), 3, dt);
     }
     /// <summary>Who is being fought: near, of about its size, and one of the two has done something about it lately.</summary>
     static Monster Foe(World w, Brawl b, Monster who, Fighter me)

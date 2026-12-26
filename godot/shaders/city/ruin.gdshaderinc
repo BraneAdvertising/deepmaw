@@ -17,11 +17,11 @@ instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, hei
 instance uniform vec4 pile = vec4(0.0); // a falling mass meets the ground: height of the ground, how thick the heap is (0: it does not fall), the middle of the heap x, z
 varying float crushed; instance uniform float broken = 0.0;   // 0 whole, 1: it has come apart on its way down
 #endif
-#if defined(WINDOW) || defined(FALLS)
+#if defined(WINDOW) || defined(FALLS) || defined(HEAP)
 #include "res://shaders/look/grain.gdshaderinc"
 uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window beside it in metres (game/City/HouseView.cs)
-#ifdef FALLS
-uniform float window = 0.0;   // one for all that falls
+#if defined(FALLS) || defined(HEAP)
+uniform float window = 0.0;   // one for all that falls or lies in heaps
 #else
 instance uniform float window = 0.0;   // 0: shut, 1: open, over 1: the whole house goes
 #endif
@@ -121,7 +121,7 @@ void fragment() {
 #ifdef MASK
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
-#if defined(WINDOW) || defined(FALLS)
+#if defined(WINDOW) || defined(FALLS) || defined(HEAP)
 	if (window > 0.0 && (window_wide < 32.0 || (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > window_to.y - 0.087 * window_wide)) {   /* a giant (R 14 and more) is hidden only by what is higher than its thighs: houses that fall at its feet are to be seen */
 		vec3 to = (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; float whole = smoothstep(0.86, 0.76, dot((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz, to) / max(dot(to, to), 0.01)); bool room = k >= 2 && k <= 7 || k == 12; float e;
 		if (room) {   /* rooms go by whole storeys and a little before the front, so that no shards of them hang at the rim; what is left of them is dull and does not catch the eye */

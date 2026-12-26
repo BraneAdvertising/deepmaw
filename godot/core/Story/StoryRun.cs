@@ -190,7 +190,7 @@ public sealed class StoryRun : ISystem
     void Turn()
     {
         if (Chapter.N > 3) return; Shore.Healing = Police == null ? Chapter.Id == "spawn" ? Shore.Big >= 0 && !Shore.Escaped ? 0.12f : 0.45f /* the fish's bites were healed twenty seconds later: it was no danger */ : 1.25f : Police.Level > 0 ? 0.25f : 0.9f; if (Chapter.Id == "beach") counts[3] = Had(3) + Shore.Frightened;
-        if (Chapter.Id == "spawn" && Shore.Big < 0 && !Shore.Escaped && (counts[0] >= 16 || Hero.R > 0.2f) && Calm) { Shore.Send(); Say("The big fish has noticed you.", true); }
+        if (Chapter.Id == "spawn" && Shore.Big < 0 && !Shore.Escaped && (counts[0] >= 16 || Hero.R > 0.2f) && Calm && (World.Island.HeightAt(Hero.X, Hero.Z) < -0.05f || Others(2)) /* not while it stands on dry sand */) { Shore.Send(); Say("The big fish has noticed you.", true); }
     }
     void Ate(int f, Monster by) { Heavens?.Ate(f, true); Voyage?.Ate(f); Shore.Ate(f, by); int k = World.Food.Kind[f]; if (Act != Act.Play) return; Police?.Ate(f, by); Army?.Ate(f, by); if (Hospital != null) { string q = Hospital.Ate(f); for (int i = 0; i < counts.Length; i++) { string id = Chapter.Goals[i].Id; if (q != null && (id == q || q == "medic" && id == "staff")) counts[i]++; } if (q == "pats" && speaking <= 0) Say("It took the patient and the bed."); return; } for (int i = 0; i < counts.Length; i++) if (Counts(Chapter.Id, Chapter.Goals[i].Id, k)) counts[i]++; }
     public event Action<int> GoalMet; string want;
@@ -263,7 +263,7 @@ public sealed class StoryRun : ISystem
     /// <summary>Where the next open goal is to be found, for the map and the test player; false: anywhere.</summary>
     public bool Next(out float x, out float z, Monster me = null)
     {
-        me ??= Hero; x = z = 0; if (Heavens is { Last: false, SunEaten: false } sky && me.R >= sky.ForSun) { (x, z) = sky.Sun; return true; } if (Hospital is { Seen: false } h) { x = h.Lot.X; z = h.Lot.Z; return true; }
+        me ??= Hero; x = z = 0; if (Heavens is { Last: false, SunEaten: false } sky && me.R >= sky.ForSun) { (x, z) = sky.Due(me, Had(0)); return true; } if (Hospital is { Seen: false } h) { x = h.Lot.X; z = h.Lot.Z; return true; }
         if (Chapter.Id == "spawn" && Shore.Big >= 0 && !Shore.Hunted && !Shore.Escaped && Others(2)) { x = World.Food.X[Shore.Big]; z = World.Food.Z[Shore.Big]; return true; }   /* it waits off the beach, and nobody gets away from what he has not met */
         if (Cordon is { } k) { if (!Met(0)) { var b = k.Nearest(me.X, me.Z, true); if (b != null) { x = b.X; z = b.Z; return true; } } for (int i = 0; i < counts.Length; i++) if (Chapter.Goals[i].Id == "out" && !Met(i)) { (x, z) = k.Exit; return true; } }
         if (Abyss is { } sea && !Met(0)) { int f0 = sea.Prey(me.X, me.Z, true); if (f0 >= 0) { x = World.Food.X[f0]; z = World.Food.Z[f0]; return true; } }

@@ -12,26 +12,26 @@ namespace Deepmaw.Net;
 public sealed partial class WorldSim
 {
     private const int Few = 16, OneBits = 84; private const float Walk32 = 32;
-    private int[][]? _toldAt; private readonly int[] _best = new int[Few]; private readonly float[] _score = new float[Few];
+    private int[][]? _toldAt; private byte[][]? _toldTurns; private readonly int[] _best = new int[Few]; private readonly float[] _score = new float[Few];
     private static uint Place(float v) => (uint)Math.Clamp((int)MathF.Round(v * Walk32) + 65536, 0, 131071); private static float Place(uint v) => ((int)v - 65536) / Walk32;
 
-    public void Extra(int seat, ref BitWriter w, int bits) { Things(seat, ref w, bits - 400); Few16(seat, ref w, bits - 1); Forces(seat, ref w, bits); Men(seat, ref w, bits); Cops(seat, ref w, bits); Inmates(seat, ref w, bits); Squads(seat, ref w, bits); Deep(seat, ref w, bits); Small(seat, ref w, bits); }
-    public void TakeExtra(ref BitReader r, int tick, int now) { TakeThings(ref r, tick); TakeFew(ref r, tick, now); TakeForces(ref r, tick); TakeMen(ref r, tick); TakeCops(ref r, tick); TakeInmates(ref r, tick); TakeSquads(ref r, tick); TakeDeep(ref r, tick); TakeSmall(ref r, tick); }
+    public void Extra(int seat, ref BitWriter w, int bits) { PreyTold(seat, ref w); Things(seat, ref w, bits - 400); Few16(seat, ref w, bits - 1); Forces(seat, ref w, bits); Men(seat, ref w, bits); Cops(seat, ref w, bits); Inmates(seat, ref w, bits); Squads(seat, ref w, bits); Deep(seat, ref w, bits); Small(seat, ref w, bits); }
+    public void TakeExtra(ref BitReader r, int tick, int now) { PreyHeard(ref r); TakeThings(ref r, tick); TakeFew(ref r, tick, now); TakeForces(ref r, tick); TakeMen(ref r, tick); TakeCops(ref r, tick); TakeInmates(ref r, tick); TakeSquads(ref r, tick); TakeDeep(ref r, tick); TakeSmall(ref r, tick); }
     private void Few16(int seat, ref BitWriter w, int bits)
     {
         Crowd? c = World.Crowd; if (c == null || c.People + c.Cars == 0 || c.People > 4096 || c.Cars > 512 || w.Bits + 5 + OneBits > bits) { w.U(0, 5); return; }
-        _toldAt ??= new int[NetConst.MaxPlayers][]; int[] told = _toldAt[seat] ??= new int[c.People + c.Cars]; Monster? me = null; for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat && i < World.Monsters.Count) me = World.Monsters[i]; Person? walker = At(seat); float mx = walker?.X ?? me?.X ?? 0, mz = walker?.Z ?? me?.Z ?? 0, near = walker != null ? 60 : 8 * (me?.R ?? 1) + 15;
+        _toldAt ??= new int[NetConst.MaxPlayers][]; int[] told = _toldAt[seat] ??= new int[c.People + c.Cars]; _toldTurns ??= new byte[NetConst.MaxPlayers][]; byte[] turns = _toldTurns[seat] ??= new byte[c.Cars]; Monster? me = null; for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat && i < World.Monsters.Count) me = World.Monsters[i]; Person? walker = At(seat); float mx = walker?.X ?? me?.X ?? 0, mz = walker?.Z ?? me?.Z ?? 0, near = walker != null ? 60 : 8 * (me?.R ?? 1) + 15;
         int n = 0, most = Math.Min(Few, (bits - w.Bits - 5) / OneBits); bool[] alive = World.Food.Alive;
         for (int i = 0; i < told.Length; i++)
         {
-            bool car = i >= c.People; int k = car ? i - c.People : i; if (!alive[car ? c.CarFood[k] : c.PersonFood[k]] || car && c.Wreck[k] != 0) continue; float dx = (car ? c.Cx[k] : c.X[k]) - mx, dz = (car ? c.Cz[k] : c.Z[k]) - mz, u = (dx * dx + dz * dz) / (near * near), s = (_tick - told[i]) / (1 + 2 * u) * (car || c.Fear[k] < 0.05f ? 1 : 2);
+            bool car = i >= c.People; int k = car ? i - c.People : i; if (!alive[car ? c.CarFood[k] : c.PersonFood[k]] || car && c.Wreck[k] != 0) continue; float dx = (car ? c.Cx[k] : c.X[k]) - mx, dz = (car ? c.Cz[k] : c.Z[k]) - mz, u = (dx * dx + dz * dz) / (near * near), s = (_tick - told[i]) / (1 + 2 * u) * (car || c.Fear[k] < 0.05f ? 1 : 2); if (car && (told[i] == 0 || turns[k] != c.Turns[k])) s = 4000 / (1 + 0.01f * u); /* a car this guest has never heard of (it came late), or one that has taken another street: first of all, wherever it is */
             if (n == most && s <= _score[n - 1]) continue; int at = n < most ? n++ : n - 1; for (; at > 0 && _score[at - 1] < s; at--) { _score[at] = _score[at - 1]; _best[at] = _best[at - 1]; } _score[at] = s; _best[at] = i;
         }
         w.U((uint)n, 5);
         for (int q = 0; q < n; q++)
         {
             int i = _best[q]; told[i] = _tick; bool car = i >= c.People; w.Bool(car);
-            if (car) { i -= c.People; w.U((uint)i, 9); w.Bool(c.alongX[i]); w.U(Place(c.s[i]), 17); w.U(Place(c.laneNow[i]), 17); w.U(Place(c.lane[i]), 17); w.Bool(c.cd[i] > 0); w.U((uint)Math.Clamp((int)MathF.Round(c.Cv[i] * 8), 0, 255), 8); }
+            if (car) { i -= c.People; turns[i] = c.Turns[i]; w.U((uint)i, 9); w.Bool(c.alongX[i]); w.Bool(c.Left[i]); w.U(Place(c.s[i]), 17); w.U(Place(c.laneNow[i]), 17); w.U(Place(c.lane[i]), 17); w.Bool(c.cd[i] > 0); w.U((uint)Math.Clamp((int)MathF.Round(c.Cv[i] * 8), 0, 255), 8); }
             else { w.U((uint)i, 12); w.U(Place(c.X[i]), 17); w.U(Place(c.Z[i]), 17); w.U((uint)Turn16(c.Yaw[i]) >> 8, 8); w.U((uint)MathF.Round(c.Fear[i] * 15), 4); w.Bool(c.dir[i] > 0); w.U((uint)c.block[i], 10); w.U(c.Inside[i], 2); if (c.Inside[i] != 0) w.U((uint)c.GoesTo[i], 12); }
         }
     }
@@ -46,8 +46,8 @@ public sealed partial class WorldSim
         {
             if (r.Bool())
             {
-                int i = (int)r.U(9); bool ax = r.Bool(); float s = Place(r.U(17)), ln = Place(r.U(17)), lane = Place(r.U(17)); int d = r.Bool() ? 1 : -1; float v = r.U(8) / 8f; if (r.Bad || i >= c.Cars) return; if (c.Wreck[i] != 0) continue; s += d * v * since; bool same = ax == c.alongX[i]; float off = same ? MathF.Abs(s - c.s[i]) + MathF.Abs(ln - c.laneNow[i]) : MathF.Abs(s - c.laneNow[i]) + MathF.Abs(ln - c.s[i]), k = off < 6 && same && d == c.cd[i] ? 0.4f : 1; Off(off);
-                c.s[i] += (s - c.s[i]) * k; c.laneNow[i] += (ln - c.laneNow[i]) * k; c.lane[i] = lane; if (!same || d != c.cd[i]) { c.alongX[i] = ax; /* it has taken another street at a crossing */ c.cd[i] = (sbyte)d; c.Cyaw[i] = c.alongX[i] ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI; } c.Cv[i] = v; if (World.Food.Alive[c.CarFood[i]]) c.Placed(i, true);
+                int i = (int)r.U(9); bool ax = r.Bool(), left = r.Bool(); float s = Place(r.U(17)), ln = Place(r.U(17)), lane = Place(r.U(17)); int d = r.Bool() ? 1 : -1; float v = r.U(8) / 8f; if (r.Bad || i >= c.Cars) return; if (c.Wreck[i] != 0) continue; s += d * v * since; bool same = ax == c.alongX[i]; float off = same ? MathF.Abs(s - c.s[i]) + MathF.Abs(ln - c.laneNow[i]) : MathF.Abs(s - c.laneNow[i]) + MathF.Abs(ln - c.s[i]), k = off < 6 && same && d == c.cd[i] ? 0.4f : 1; Off(off);
+                c.s[i] += (s - c.s[i]) * k; c.laneNow[i] += (ln - c.laneNow[i]) * k; c.lane[i] = lane; if (!same || d != c.cd[i]) { c.alongX[i] = ax; /* it has taken another street at a crossing */ c.cd[i] = (sbyte)d; c.Cyaw[i] = c.alongX[i] ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI; } c.Cv[i] = v; c.Left[i] = left; if (World.Food.Alive[c.CarFood[i]]) c.Placed(i, true);
             }
             else
             {

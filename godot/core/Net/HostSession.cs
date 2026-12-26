@@ -134,7 +134,7 @@ public sealed class HostSession
             else if (m == Msg.Awake) { g.Awake = true; g.LastHeard = Tick; }
             else if (m == Msg.Card) { int kind = (int)r.U(8); string name = CardText.Read(ref r); if (!r.Bad && kind < 12) { g.NewCard = true; g.NewKind = kind; g.NewName = name; } }
             else if (m == Msg.Doubt) { int id = (int)r.U(16); if (!r.Bad && g.Doubts < 8) { g.Doubts++; _sim.Doubted(id); } }
-            else if (m == Msg.Wish) { int n = (int)r.U(9); if (n <= 400) { Span<byte> t = stackalloc byte[n]; for (int i = 0; i < n; i++) t[i] = (byte)r.U(8); float x = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), y = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), z = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), yaw = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))); if (!r.Bad) _sim.Wish(g.Seat, System.Text.Encoding.UTF8.GetString(t), x, y, z, yaw); } }
+            else if (m == Msg.Wish) { int n = (int)r.U(9); if (n <= 400) { /* not on the stack: up to 2000 packets are heard in one step */ byte[] t = new byte[n]; for (int i = 0; i < n; i++) t[i] = (byte)r.U(8); float x = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), y = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), z = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), yaw = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))); if (!r.Bad) _sim.Wish(g.Seat, System.Text.Encoding.UTF8.GetString(t), x, y, z, yaw); } }
             else if (m == Msg.Voice) { int seq = (int)r.U(16), n = (int)r.U(8); if (n is 0 or > Talk.Largest || r.BitsLeft < n * 8 || !g.Voice.Take(Tick, Talk.PerSecond, Talk.PerSecond / 2)) continue; var d = new byte[n]; for (int i = 0; i < n; i++) d[i] = (byte)r.U(8); Passes(g.Seat, (ushort)seq, d); }
             else if (m == Msg.Say) { bool team = r.Bool(); if (TakeText(ref r) is { Length: > 0 } text && g.Lines.Take(Tick, Talk.Lines / (float)Talk.Within, Talk.Lines)) Tells(g.Seat, team, text); }
             else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
@@ -194,7 +194,7 @@ public sealed class HostSession
     /// <summary>The changes of the last moments once more with every snapshot: a lost packet is made good 50 ms later, not a round trip later (houses must break in time with the picture).</summary>
     private void Again(ref BitWriter w, Guest g)
     {
-        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 60 && w.Bits < (NetConst.MaxPacket - 420) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
+        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 400 /* a giant in the town makes a hundred in ten steps; what does not fit comes with the packets of its own */ && w.Bits < (NetConst.MaxPacket - 420) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
     }
     private int Changes(ref BitWriter w, int from, int bits)
     {

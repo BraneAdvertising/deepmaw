@@ -79,7 +79,7 @@ public partial class Main : Node3D
 
     void Waters(float dt)
     {
-        if (World.Match != null && Core.Modes.DayClock.Passes(Setup.Rules.Kind) && !warm) stage.Look.Hour = Num.Lerp(Core.Modes.DayClock.At(Setup.Hour, World.Time), 13, Ball.Space); /* above the air it is always day */ under.Light(stage.Look.SunDir, stage.Look.Day);
+        if (World.Match != null && Core.Modes.DayClock.Passes(Setup.Rules.Kind) && !warm) { float h = Core.Modes.DayClock.At(Setup.Hour, World.Time), more = Core.Modes.DayClock.Grown(h, Player.R); grownDay = grownDay < 0 ? more : Mathf.MoveToward(grownDay, more, 1.2f * (float)GetProcessDeltaTime()); /* no bite turns the sky at once */ stage.Look.Hour = Num.Lerp((h + grownDay) % 24, 13, Ball.Space); } /* above the air it is always day */ under.Light(stage.Look.SunDir, stage.Look.Day);
         var eye = camera.GlobalPosition; spray.Shed(World.Monsters, eye, dt); spray.Follow(eye, World.Time); prints.Follow(dt); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt, Player.R); life?.Light(hero.Lure(), Player.R, stage.Look.Day); life?.Follow(camera, level, clock.Blend); wrecks.Follow(); glow.Follow(eye, level, World.Time, stage.Look.Day, Player.R); glow.Lure(1, eye.Y < level ? life?.Lure : null, life?.LureSize ?? 1, level, stage.Look.Day); glow.Lure(0, eye.Y < level ? hero.Lure() : null, Player.R, level, stage.Look.Day); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale, Player.R);
     }
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
@@ -120,7 +120,7 @@ public partial class Main : Node3D
             if (star != Player) { camera.Yaw = star.Yaw; camera.Over(star); }
         }
         closing += dt; if (closing - dt < 0.9 && closing >= 0.9) { bool won = M.Ending != Core.Modes.Ending.Lost; if (camera.Who == Player) hero.Finale(won); else foreach (var (m, v) in others) if (m == camera.Who) { v.Cried = q => sound?.Roar(q); v.Finale(true); } }
-        return closing < 3.6 && !(closing > 0.8 && (Input.IsActionJustPressed("ui_accept") || Input.IsActionJustPressed("jump")));
+        return closing < (M.Finale != null ? 0.7 : 3.6) /* after the hole all is black: nothing to look at any longer */ && !(closing > 0.8 && (Input.IsActionJustPressed("ui_accept") || Input.IsActionJustPressed("jump")));
     }
     void Play(double delta)
     {
@@ -160,7 +160,7 @@ public partial class Main : Node3D
     string Troops() { if (World.Match?.Army is not { } a) return "none"; var t = ""; foreach (var u in a.Units) if (u.Live) t += $"{u.Kind} {MathF.Sqrt((u.X - Player.X) * (u.X - Player.X) + (u.Z - Player.Z) * (u.Z - Player.Z)):F0} m, "; return $"[{t}fired {a.Fired} struck {a.Struck} lost {a.Lost}]"; }
     /// <summary>--breath=1..3: the hero breathes at that level without tiring, ahead swinging by --aim radians, raised by --rise (pictures of the ray; needs --mode).</summary>
     /// <summary>demo/fx_game.tscn: called before each step, after the keys were read.</summary>
-    public Action Drive; public Fx Effects => stage.Fx; Fx fx => stage.Fx; public void ByHand() => shot = null; /* for a camera that was put somewhere else: who is in the picture is decided anew */ public void Again() => stage.Draw(1, camera, Player, 0);
+    float grownDay = -1; public Action Drive; public Fx Effects => stage.Fx; Fx fx => stage.Fx; public void ByHand() => shot = null; /* for a camera that was put somewhere else: who is in the picture is decided anew */ public void Again() => stage.Draw(1, camera, Player, 0);
     void Breathe()
     {
         Drive?.Invoke(); if (Arg("beast") is string guest && World.Match?.Hunters is { } pack && World.Time > 1 && Array.TrueForAll(pack.All, h => !h.Live) && Enum.TryParse<Core.Combat.Beast>(guest, true, out var beast)) pack.Meet(beast, Player); if (Arg("beast") != null && World.Match?.Hunters is { } seen) foreach (var h in seen.All) if (h.Live) camera.Yaw = MathF.Atan2(h.X - Player.X, h.Z - Player.Z) + ArgF("side", 0.45f);   // --mode=free --beast=OldBull: it comes at once, for pictures

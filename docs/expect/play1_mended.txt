@@ -1,0 +1,311 @@
+# a trampoline
+    Understood as: a trampoline
+    1x trampoline (0.8 m high, 3.1 m long; plastic, zinc): goes 11 m, comes to the monster or it comes to it
+    the monster: Trip by trampoline x1
+
+# sofa
+    Understood as: a sofa
+    1x sofa (0.9 m high, 2.1 m long; cloth, wood): goes 11 m, comes to the monster or it comes to it
+
+# tall ladder
+    Understood as: a tall ladder
+    1x ladder (4.2 m high, 2.1 m long; wood, rope): goes 6 m, comes to the monster or it comes to it, breaks after 5 s
+
+# pizza
+    Understood as: a big pizza
+    1x pizza (0.0 m high, 0.5 m long; bread, fruit): stays where it is, comes to the monster or it comes to it, gone after 4 s
+    the monster: Lure by pizza x1
+
+# ice cream
+    Understood as: a huge ice cream
+    1x ice cream (0.7 m high, 0.2 m long; cream, bread): stays where it is, comes to the monster or it comes to it, gone after 4 s
+    the monster: Lure by ice cream x1
+
+# paper planes
+    Understood as: 3 tiny gliders
+    3x glider (0.5 m high, 4.6 m long; plastic, glass): goes 3 m, comes to the monster or it comes to it, breaks after 2 s
+    the monster: Draw by glider x3
+
+# grand piano
+    Understood as: a piano
+    1x piano (1.9 m high, 1.9 m long; lacquer, brass): goes 9 m, comes to the monster or it comes to it
+    the monster: Trip by piano x1
+
+# bowling ball
+    Understood as: a big ball; it goes about
+    1x ball (0.4 m high, 0.4 m long; leather, rubber): goes 14 m, comes to the monster or it comes to it
+
+# butterfly swarm
+    Understood as: 10 huge butterflys
+    10x butterfly (0.1 m high, 0.4 m long; paper, fur): goes 7 m, up to 6.2 m high, comes to the monster or it comes to it
+
+# tiny dragon
+    Understood as: a tiny dragon
+    1x dragon (0.7 m high, 1.6 m long; scale, light): stays where it is, comes to the monster or it comes to it, gone after 7 s
+    the monster: Bite by dragon x1; Lure by dragon x1
+
+# traffic cone
+    Understood as: a cone
+    1x cone (0.5 m high, 0.4 m long; rubber, plastic): goes 11 m, comes to the monster or it comes to it
+
+# blimp
+    Understood as: a small zeppelin
+    1x zeppelin (3.3 m high, 7.5 m long; plank, steel): stays where it is, up to 0.7 m high, comes to the monster or it comes to it, breaks after 2 s
+    the monster: Draw by zeppelin x1; Block by zeppelin x1
+
+# disco ball
+    Understood as: a disco ball
+    1x disco ball (0.6 m high, 0.5 m long; silver, plastic): goes 11 m, comes to the monster or it comes to it
+    the monster: Draw by disco ball x2
+
+# sandcastle
+    Understood as: a sandcastle
+    1x sandcastle (0.9 m high, 1.3 m long; soil, plastic): goes 3 m, comes to the monster or it comes to it
+
+# robot butler
+    Understood as: a robot
+    1x robot (1.3 m high, 0.8 m long; paint, steel): goes 4 m, comes to the monster or it comes to it, breaks after 4 s
+    the monster: Trip by robot x2
+
+# rain cloud
+    Understood as: a cloud
+    1x cloud (1.3 m high, 3.5 m long; wool): goes 11 m, comes to the monster or it comes to it
+
+# jet ski
+    Understood as: a small motorboat
+    1x motorboat (0.9 m high, 3.4 m long; plastic, aluminium): goes 11 m, comes to the monster or it comes to it
+
+# marshmallows
+    Understood as: 3 huge lollipops | the game says: Nearest to a marshmallow: a lollipop.
+    3x lollipop (0.6 m high, 0.2 m long; glass, cream): goes 7 m, comes to the monster or it comes to it, breaks after 4 s
+
+# parrot
+    Understood as: a parrot
+    1x parrot (0.6 m high, 0.4 m long; feather, horn): goes 11 m, up to 6.2 m high, comes to the monster or it comes to it
+
+# knitting grandma
+    Understood as: an old person; it knits
+    1x person (1.7 m high, 0.6 m long; cloth, iron): stays where it is, comes to the monster or it comes to it
+    does: person: Move x38
+    the monster: Draw by person x3
+
+# a flock of angry seagulls
+    Understood as: 7 big angry white pigeons
+    7x pigeon (0.5 m high, 0.6 m long; feather, horn): goes 11 m, up to 4.8 m high, comes to the monster or it comes to it
+    the monster: Lure by pigeon x2
+
+# a brass marching band
+    Understood as: 4 persons, together with a trumpet
+    4x person (1.8 m high, 0.9 m long; cloth, brass): stays where it is, comes to the monster or it comes to it
+    does: person: Move x152
+    the monster: Draw by person x3
+
+# giant inflatable swan
+    Understood as: a huge inflated swan
+    1x swan (3.8 m high, 6.8 m long; rubber, horn): goes 13 m, comes to the monster or it comes to it
+
+# ten tiny chefs with frying pans
+    Understood as: 10 tiny chefs, together with a frying pan | the game says: I read "frying" as frying pan.
+    10x chef (0.5 m high, 0.5 m long; iron, cloth): goes 2 m, comes to the monster or it comes to it, breaks after 4 s
+
+# a wooden rowing boat
+    Understood as: a wood boat
+    1x boat (0.7 m high, 4.5 m long; wood): goes 12 m, comes to the monster or it comes to it
+    the monster: Trip by boat x1
+
+# shopping cart full of cabbages
+    Understood as: a trolley, in it or on it 3 salads
+    1x trolley (1.0 m high, 1.1 m long; zinc, china): goes 4 m, comes to the monster or it comes to it, breaks after 4 s
+    the monster: Trip by trolley x1
+
+# a metal trash can
+    Understood as: a steel bin
+    1x bin (1.0 m high, 0.5 m long; steel): goes 5 m, comes to the monster or it comes to it
+    the monster: Trip by bin x1
+
+# a sleepy hedgehog in a nightcap
+    Understood as: a big sleeping hedgehog; it is sleepy | the game says: Hedgehog, but not "nightcap".
+    1x hedgehog (0.3 m high, 0.5 m long; fur, horn): stays where it is
+
+# a row of parked bicycles
+    Understood as: 6 bicycles | the game says: Bicycle, but not "parked".
+    6x bicycle (1.0 m high, 1.7 m long; paint, rubber): goes 8 m, comes to the monster or it comes to it, breaks after 4 s
+
+# a stack of pancakes with syrup
+    Understood as: 5 big pancakes | the game says: Pancakes, but not "syrup".
+    5x pancakes (0.2 m high, 0.4 m long; china, honey): stays where it is, up to 1.0 m high, comes to the monster or it comes to it, gone after 20 s
+    the monster: Lure by pancakes x3
+
+# a giant balloon dog
+    Understood as: a giant dog | the game says: Dog, but not "balloon".
+    1x dog (4.5 m high, 7.3 m long; fur, hide; alive): goes 47 m, comes to the monster or it comes to it
+    the monster: Crush by dog x1
+
+# three juggling clowns
+    Understood as: 3 clowns; they juggle
+    3x clown (2.0 m high, 0.6 m long; cloth, leather): stays where it is, comes to the monster or it comes to it
+    does: clown: Move balls x114
+    the monster: Draw by clown x3
+
+# a cardboard box fort
+    Understood as: a tiny paper castle | the game says: Castle, but not "box". paper for "cardboard".
+    1x castle (3.5 m high, 5.6 m long; paper, glass): stays where it is, comes to the monster or it comes to it, breaks after 2 s
+    the monster: Block by castle x4
+
+# a fire hydrant spraying water
+    Understood as: a hydrant; it pours out a water puddle
+    1x hydrant (0.8 m high, 0.4 m long; iron, zinc): goes 24 m, comes to the monster or it comes to it
+    after 1 s 1x water puddle (0.0 m high, 2.8 m long; water): goes 2 m, comes to the monster or it comes to it
+    after 4 s 1x water puddle (0.0 m high, 2.7 m long; water): stays where it is
+    after 7 s 1x water puddle (0.0 m high, 2.7 m long; water): stays where it is
+    after 10 s 1x water puddle (0.0 m high, 2.7 m long; water): stays where it is
+    does: hydrant: Pour water puddle x7
+    the monster: Slide by water puddle x2; Trip by hydrant x1
+
+# a fish tank full of goldfish
+    Understood as: an aquarium, in it or on it a goldfish
+    1x aquarium (0.8 m high, 1.0 m long; water, plastic): goes 9 m, comes to the monster or it comes to it
+
+# a ghost on roller skates
+    Understood as: a ghost with wheels
+    1x ghost (1.5 m high, 1.2 m long; wood, cloth): goes 53 m, comes to the monster or it comes to it
+    the monster: Draw by ghost x2
+
+# a sheep wearing sunglasses
+    Understood as: a sheep with sunglasses
+    1x sheep (0.9 m high, 1.4 m long; wool, plastic; alive): goes 26 m, comes to the monster or it comes to it
+
+# a school bus full of penguins
+    Understood as: a school bus
+    1x school bus (2.7 m high, 7.8 m long; paint, glass): stays where it is, comes to the monster or it comes to it, breaks after 20 s
+    9x penguin (1.0 m high, 0.4 m long; plume, horn; alive): goes 1 m, up to 1.3 m high
+    the monster: Block by school bus x1
+
+# a row of wind chimes
+    Understood as: 6 drums | the game says: Nearest to a chime: a drum. Drum, but not "wind".
+    6x drum (0.3 m high, 0.4 m long; brass, wood): goes 5 m, comes to the monster or it comes to it
+
+# a crocodile in a bathtub
+    Understood as: a big bathtub
+    1x bathtub (1.9 m high, 4.1 m long; china, brass): stays where it is, comes to the monster or it comes to it
+    1x crocodile (0.5 m high, 3.5 m long; scale, eye; alive): stays where it is, comes to the monster or it comes to it
+    the monster: Trip by bathtub x1
+
+# a baby elephant that charges the monster
+    Understood as: a small elephant; it goes to monsters
+    1x elephant (2.0 m high, 2.7 m long; hide, horn; alive): goes 36 m, up to 1.1 m high, comes to the monster or it comes to it
+    the monster: Block by elephant x1
+
+# a shopping trolley with a rocket engine
+    Understood as: a trolley with a rocket engine
+    1x trolley (1.0 m high, 1.6 m long; steel, zinc): goes 15 m, comes to the monster or it comes to it
+    the monster: Draw by trolley x2; Trip by trolley x1
+
+# a giant sneaker that stomps the ground
+    Understood as: a giant shoe; it stomps for the ground
+    1x shoe (0.9 m high, 2.2 m long; rubber, cloth): stays where it is, comes to the monster or it comes to it
+    does: shoe: Move x38
+    the monster: Watch by shoe x1; Draw by shoe x1
+
+# a mother duck leading ducklings in a line
+    Understood as: a duck
+    6x duck (0.4 m high, 0.8 m long; feather, horn; alive): goes 93 m, comes to the monster or it comes to it
+    the monster: Lure by duck x3
+
+# a bridge made of spaghetti across the road
+    Understood as: a bridge | the game says: Bridge, but not "spaghetti across road".
+    1x bridge (1.8 m high, 5.3 m long; wood): stays where it is, comes to the monster or it comes to it, breaks after 6 s
+    the monster: Trip by bridge x1; Block by bridge x1
+
+# two firefighters with a water hose
+    Understood as: 2 firefighters | the game says: Firefighter, but not "a water green rope".
+    2x firefighter (1.9 m high, 0.9 m long; cloth, plastic): goes 13 m, comes to the monster or it comes to it
+
+# a snowman that sneezes glitter
+    Understood as: a snowman; it blows sparks now and then
+    1x snowman (1.8 m high, 1.6 m long; snow, cloth): goes 10 m, comes to the monster or it comes to it
+    does: snowman: Blow sparks x28
+    the monster: Push by snowman x3
+
+# an old steam train stopping across the street
+    Understood as: a small old train; it stops across the street
+    1x train (1.6 m high, 8.3 m long; paint, steel): goes 1 m, comes to the monster or it comes to it, breaks after 4 s
+    does: train: Move x8
+    the monster: Draw by train x1; Trip by train x1; Block by train x1
+
+# a cheese wheel rolling down the street
+    Understood as: a cheese box with wheels; it rolls along; it goes about | the game says: "street"? Perhaps in this box.
+    1x box (0.4 m high, 0.5 m long; cheese, wood): goes 8 m, comes to the monster or it comes to it, gone after 3 s
+    the monster: Lure by box x1
+
+# a tortoise carrying a tiny umbrella
+    Understood as: a turtle; it carries a tiny umbrella; beside it stands a tiny umbrella
+    1x turtle (0.3 m high, 0.7 m long; horn, hide): goes 11 m, comes to the monster or it comes to it
+    1x umbrella (0.2 m high, 0.3 m long; cloth, steel): goes 11 m, comes to the monster or it comes to it
+    does: turtle: Carry umbrella x1
+    the monster: Trip by turtle x1
+
+# a pirate ship on wheels with black sails
+    Understood as: a tiny black sailing ship with wheels and 2 black sails
+    1x sailing ship (7.2 m high, 3.5 m long; wood, aluminium): stays where it is, comes to the monster or it comes to it, breaks after 2 s
+    the monster: Block by sailing ship x1; Trip by sailing ship x1
+
+# a roller coaster looping around a lamp post
+    Understood as: a small roller coaster; it circles around a lamp post; beside it stands a street lamp
+    1x roller coaster (2.8 m high, 7.6 m long; concrete, steel): goes 2 m, comes to the monster or it comes to it, breaks after 2 s
+    1x street lamp (4.2 m high, 0.4 m long; iron, paint): stays where it is
+    the monster: Block by roller coaster x2
+
+# a giant red rubber ball that bounces off the monster's head
+    Understood as: a giant red rubber ball; it hops; it bounces for monsters over the head
+    1x ball (1.8 m high, 1.8 m long; rubber): goes 25 m, comes to the monster or it comes to it
+    does: ball: Move x38
+    the monster: Draw by ball x1; Bite by ball x5
+
+# dozens of tiny toy cars driving in a line
+    Understood as: 6 tiny cars
+    6x car (0.1 m high, 0.3 m long; paint, aluminium): goes 16 m, comes to the monster or it comes to it
+
+# a grumpy orange cat that refuses to move
+    Understood as: an angry orange cat; it does not move
+    1x cat (0.4 m high, 0.7 m long; fur, hide; alive): goes 4 m, comes to the monster or it comes to it, gone after 7 s
+    the monster: Lure by cat x1
+
+# a teddy bear drifting down on a parachute
+    Understood as: a teddy bear; it flies; it goes to a parachute; beside it stands a parachute
+    1x teddy bear (0.7 m high, 0.4 m long; cloth, rubber): goes 26 m, up to 6.3 m high
+    1x parachute (3.5 m high, 3.6 m long; cloth, rope): goes 6 m, comes to the monster or it comes to it
+    the monster: Draw by teddy bear x3
+
+# a giant cartoon hand rising from the road to wave
+    Understood as: a giant glove; it goes about along the road; it waves | the game says: Nearest to a hand: a glove. Glove, but not "cartoon".
+    1x glove (2.0 m high, 1.1 m long; wool): goes 15 m, comes to the monster or it comes to it
+    does: glove: Move x38
+    the monster: Draw by glove x3
+
+# a flying carpet with a tea set on top
+    Understood as: a rug with wings; it flies; it flies up into the air
+    1x rug (0.9 m high, 5.4 m long; wool, feather): goes 44 m, up to 10.8 m high, comes to the monster or it comes to it
+    1x spoon (0.0 m high, 0.6 m long; steel): goes 45 m, up to 10.9 m high, comes to the monster or it comes to it
+    the monster: Draw by rug x3
+
+# a vending machine dispensing sodas
+    Understood as: a vending machine; it makes sodas that come out now and then
+    1x vending machine (1.9 m high, 0.9 m long; paint, iron): goes 6 m, comes to the monster or it comes to it
+    after 1 s 1x drink (0.2 m high, 0.1 m long; water, glass): goes 3 m, up to 0.9 m high, comes to the monster or it comes to it
+    after 3 s 1x drink (0.2 m high, 0.1 m long; water, glass): goes 7 m, up to 0.9 m high
+    does: vending machine: Drop drink x2
+    the monster: Draw by vending machine x1; Trip by vending machine x1
+
+# a bubble machine blowing giant bubbles
+    Understood as: a coffee machine; it gives off bubbles
+    1x coffee machine (0.8 m high, 0.6 m long; steel, paint): goes 5 m, comes to the monster or it comes to it
+    after 1 s 1x bubbles (0.5 m high, 0.4 m long; plastic): goes 3 m, comes to the monster or it comes to it
+    after 3 s 1x bubbles (0.5 m high, 0.4 m long; plastic): goes 7 m
+    after 6 s 1x bubbles (0.5 m high, 0.4 m long; plastic): goes 6 m
+    after 8 s 1x bubbles (0.5 m high, 0.4 m long; plastic): stays where it is
+    after 11 s 1x bubbles (0.5 m high, 0.4 m long; plastic): stays where it is
+    after 13 s 1x bubbles (0.5 m high, 0.4 m long; plastic): stays where it is
+    does: coffee machine: Give bubbles x8
+    the monster: Trip by coffee machine x1
+
