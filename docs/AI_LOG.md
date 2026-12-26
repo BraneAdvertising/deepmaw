@@ -8854,3 +8854,10 @@ In round 2 the bite film showed no hit at all (staging). After round 3 I changed
 
 ### Effects lane (2026-12-26): h33/join9 (8954128d) merged into h33/fx after step 30
 Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one film of the ray in the real game: no errors, effects 0.39 ms mean, 0.87 longest. No other tests on the merge.
+## 2026-12-26, port, online lane (branch h33/online), step 22: talking with friends, voice and text, first state
+- Goal (lead session, wish of the owner): voice by nearness and over a radio, text; free; microphone off until switched on.
+- **New:** docs/VOICE.md (plan and state), core/Net/VoiceNet.cs, game/Net/VoiceLine.cs, tools/port/net_test/Voices.cs. **Changed:** HostSession, GuestSession, NetTypes (version 26), PeerTransport (a channel for speech), OnlineGame, UiSettings, SettingsPanel, MakerPanel (closed while a line is written), project.godot (audio input allowed), DEEPMAW.csproj and net_test.csproj (package Concentus 2.2.2, Opus in C#, BSD, licence read in the package and copied to game/Net/licences), credits.py and credits.json.
+- **Decided, the lead may change it:** swallowed: two seconds muffled out of the monster, then only those who are out hear them.
+- **Tests:** net_test `voices`: 11 PASS: every row of the table of who hears whom, text to all or the own side, floods cut off; 103 ms from mouth to ear at 15 to 20 ms each way, 170 ms at 75 to 105 ms with 3 % loss (without codec and sound card), 5.2 % gaps from guest to guest there. net_pages.js talk, maker (three programs without a screen): 8 PASS, 0 FAIL.
+- **Not verified:** a real microphone, how it sounds, direction and distance by ear, Windows and Mac (a Mac asks for the microphone and needs a line in the package for that), the settings page as a picture, a gamepad. Only the lobby was used for the typed line, not a match.
+- **Open:** see the state in docs/VOICE.md.
