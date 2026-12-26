@@ -72,7 +72,7 @@ public sealed class Pelt
         void Fill(int x, int y, int z, int n, float v) { for (int k = z; k <= z + n; k++) for (int j = y; j <= y + n; j++) { int o = (k * g.Ny + j) * g.Nx + x; for (int i = 0; i <= n; i++) if (float.IsNaN(g.F[o + i])) g.F[o + i] = v; } }
         for (int z = 0; z + Big < g.Nz + 0; z += Big) for (int y = 0; y + Big < g.Ny; y += Big) for (int x = 0; x + Big < g.Nx; x += Big)
         {
-            var (m, r) = Ball(x, y, z, Big); int n = Some(m, r, every, every.Length, some), c = SomeCuts(m, r, cAll, cAll.Length, cSome); if (n == 0) { Fill(x, y, z, Big, 1); continue; }
+            Quit.Check(); var (m, r) = Ball(x, y, z, Big); int n = Some(m, r, every, every.Length, some), c = SomeCuts(m, r, cAll, cAll.Length, cSome); if (n == 0) { Fill(x, y, z, Big, 1); continue; }
             for (int zz = z; zz < z + Big; zz += B) for (int yy = y; yy < y + Big; yy += B) for (int xx = x; xx < x + Big; xx += B)
             {
                 var (mm, rr) = Ball(xx, yy, zz, B); int nn = Some(mm, rr, some, n, few), cc = SomeCuts(mm, rr, cSome, c, cFew); if (nn == 0) { Fill(xx, yy, zz, B, 1); continue; } float mid = Field(mm, few, nn, cFew, cc); if (MathF.Abs(mid) > 2.2f * rr) { Fill(xx, yy, zz, B, mid); continue; }
@@ -89,6 +89,7 @@ public sealed class Pelt
         var m = new Mesh(); m.Begin(Pose.Origin, 0, 0, 0, 0); var id = new int[g.F.Length]; int sx = 1, sy = g.Nx, sz = g.Nx * g.Ny; int[] every = new int[lumps.Length], some = new int[lumps.Length], cAll = new int[cuts.Count], cSome = new int[cuts.Count]; for (int i = 0; i < every.Length; i++) every[i] = i; for (int i = 0; i < cAll.Length; i++) cAll[i] = i;
         var blocks = new Dictionary<int, (int[], int[])>(); const int Side = 12; (int[], int[]) Here(int i, int j, int k)
         {   // what lies near a block of the net, sought once for all its points
+            Quit.Check();
             int x = i / Side, y = j / Side, z = k / Side, id2 = (z * 1024 + y) * 1024 + x; if (blocks.TryGetValue(id2, out var l)) return l; V q = g.Lo + new V(x + 0.5f, y + 0.5f, z + 0.5f) * (Side * g.H), m0 = Warp(q); float r = 0; for (int n = 0; n < 8; n++) r = MathF.Max(r, (Warp(g.Lo + new V(x + (n & 1), y + (n >> 1 & 1), z + (n >> 2)) * (Side * g.H)) - m0).Length); r = 1.15f * r + 5 * g.H; int a = Some(m0, r, every, every.Length, some), b = SomeCuts(m0, r, cAll, cAll.Length, cSome); return blocks[id2] = (some[..a], cSome[..b]);
         }
         for (int k = 0; k + 1 < g.Nz; k++) for (int j = 0; j + 1 < g.Ny; j++) for (int i = 0; i + 1 < g.Nx; i++)

@@ -38,6 +38,8 @@ public sealed class Thing
     public Life.Beast Alive;
     /// <summary>A living body: its points carry the pattern of the coat, and its pieces share their rims; both would be lost if points were taken away as from other things.</summary>
     bool Shaped => Grown || Parts.Exists(static p => p.Shape is Life.Pelt.Locks); /* its shapes count their triangles themselves */
+    /// <summary>Its near picture takes longer than a moment: show the far one first.</summary>
+    public bool Slow => Pelt != null || Shaped && !Grown;
     public bool Grown; /// <summary>One closed skin over its bones, instead of the single pieces (Life/Pelt.cs).</summary>
     public Life.Pelt Pelt;
     /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
