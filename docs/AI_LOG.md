@@ -8910,3 +8910,10 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Tests, this state:** same 24, net_houses 64, net_giants 84, city 50, core 977, scale 28, perf 18 passed; Breaking at most 0.053 ms a step; modes 85 passed, 1 FAILED: "on the meadow this test player wins most Normal duels" 57 / 52 / 31 %; see the next line. net_houses failed once beside other tests (behind the picture in 2.4 %, limit 2) and passed alone.
 - **Open:** at R 4 the rubble is a flat carpet, a higher heap is wanted; at R 20 some torn houses stand as roofless boxes; at R 60 hardly a tower is seen to fall; neighbours keep no lasting damage (cracks, lost windows).
 - **Not tested:** real card, High, Low, night, snow; programs.sh; the last change of the sliver rule was not filmed.
+## 2026-12-26, port, play lane (branch h33/play), part 14: second round of marks, Maker mode, typed things, long matches
+
+**Goal (lead):** all areas of docs/POLISH.md again on 86fd1320, two new ones; then long matches of every mode; no more series for win rates (the owner judges balance).
+**Result:** docs/POLISH.md (newest on top), docs/LONG_MATCHES.md (12 points, worst first). **Files:** those two, docs/art/port/round, docs/art/port/long.
+**Tests:** build 0 errors. 21 films of the round: 20 exit 0, `continent` exit 134 (abort while quitting, after the script). camtown.sh 10 of 10 exit 0. test/perf: no FAIL. test/sound: no FAIL. modes maker 24: table in POLISH.md. Films of long matches: 6, all exit 0.
+**Wrong and taken back:** "FERROX hangs over his shadow" (05:45 UTC) came from pictures too small; enlarged and by the numbers his standing foot is on the ground. "Goal done but its star dark" (story 2) was the page still lighting its stars.
+**Not verified:** point 3 of LONG_MATCHES by a person; Together, story from chapter 3 on; a real card. **Commits:** 35730204 and the one with this entry.
