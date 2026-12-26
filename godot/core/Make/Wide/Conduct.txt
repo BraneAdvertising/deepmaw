@@ -51,3 +51,7 @@ as-seat: seat
 @zeppelin: soar
 @slime: hop
 @jetpack: soar steer
+@clown, chef, postman, astronaut, alien, angel, elf, santa, magician, police officer, firefighter, doctor, butler, bride, king, knight, monster, gingerbread man: walk mood lively
+@fairy, bat, drone: fly mood lively
+@mermaid: swim mood lively
+@ant, caterpillar: walk mood lively

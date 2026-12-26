@@ -159,7 +159,7 @@ wipe, rinse, bathe, wash itself, shave: Clean Itself nod=0.15 beat=1.5
 boil, simmer, stink, smell: Give of=smoke
 bubble: Give of=bubbles
 flood, flow, wet: Pour of=water
-mix, stir, fry, prepare: Drop Now_and_then of=food turn=0.2
+mix, fry, prepare: Drop Now_and_then of=food turn=0.2
 pass, throw away: Throw Other
 arrest, jail, hook, tie, tie down: Hold Foe
 keep, own, collect coins: Carry Itself
@@ -224,3 +224,7 @@ do a dance, do the splits, do yoga, do ballet: dance
 do the dishes, do the washing, do the laundry, do the cleaning, do the housework, do chores: Clean Ground
 let on, let in, let ride, let: Carry Other
 lift up, lift, hoist up, hold up: Carry Other
+stir, whisk: beat=1 sway=0.15 reach=0.5
+do homework, do paperwork, write, do sums, take notes: Paint Other of=letter
+go, travel, journey: Go
+let out, let go, release, set free: Drop

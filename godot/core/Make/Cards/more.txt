@@ -506,7 +506,7 @@ window
 
 coffee machine
   is a: machine
-  words: espresso machine, coffee maker, machine, tea machine, drinks machine, popcorn machine, candy machine, bubble machine, money machine, snow machine, fog machine, ice cream machine, chocolate machine, slot machine, pinball machine, claw machine, printer, photocopier, copier, copy machine, scanner, ~3d printer, money printer, dispenser, contraption, gadget
+  words: espresso machine, coffee maker, machine, tea machine, drinks machine, popcorn machine, candy machine, bubble machine, money machine, snow machine, fog machine, ice cream machine, chocolate machine, slot machine, pinball machine, claw machine, dispenser, contraption, gadget
   built by: assembled
   colour: c83028/2a6a9a/3a3e44
   base: box | of steel | size 0.5 0.08 0.45 | at 0 0 0 | bevel 0.015 | colour 9aa0a6
@@ -891,3 +891,17 @@ tap
   stem: bar | of brass | from 0 0.61 0.03 | to 0 0.69 0.03 | r 0.008
   drop: ball | of water | r 0.012 | high 1.3 | at 0 0.51 0.12 | colour 8ad0f0
   foot: turn | of stone | profile 0.14 0 0.13 0.04 0 0.045
+
+printer
+  is a: machine
+  words: photocopier, copier, copy machine, scanner, 3d printer, money printer, fax machine, xerox machine, office printer
+  built by: assembled
+  body: box | of plastic | size 0.62 0.75 0.55 | at 0 0.05 0 | bevel 0.02 | colour e4e6e8
+  drawer: box | of plastic | size 0.54 0.13 0.03 | at 0 0.12 0.27 | row 3 0 0.16 0 | colour c4c8cc
+  grip: box | of plastic | size 0.16 0.02 0.02 | at 0 0.19 0.29 | row 3 0 0.16 0 | colour 5a6066
+  lid: box | of plastic | size 0.6 0.07 0.5 | at 0 0.86 -0.01 | bevel 0.015 | colour 4a5058
+  neck: box | of plastic | size 0.6 0.06 0.5 | at 0 0.8 -0.01 | colour 2a2e34
+  tray: box | of plastic | size 0.26 0.015 0.4 | at 0.43 0.55 0 | roll 12 | colour 5a6066
+  sheet: box | of paper | size 0.21 0.004 0.3 | at 0.43 0.57 0 | roll 12 | colour fbfbf8
+  panel: box | of glass | size 0.18 0.012 0.09 | at 0.17 0.83 0.27 | tip 25 | glow 0.4 | colour 5ab0e8
+  button: ball | of light | r 0.012 | at 0.02 0.845 0.29 | glow 0.7 | colour 50e070
