@@ -8320,6 +8320,7 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **Ambush in Free Play:** the check passes. 0.03 is the leaps out of an ambush a match (two in 60); ambushes laid are 0.23 a match. The limit only asks for more than none, so it guards nothing; the rule makes them rare in the city game. Not changed: a decision about how the game should feel.
 - **Tests:** fight 102 passed, 1 FAILED: "neither side has an advantage", 55 % (duels; not looked into, the fight lane's; I changed nothing there today). things 6, same 24, modes without the pace part (state before the last merge) no failure. NOT run: story, core, scale, city, net_test, make, the long set.
 
+
 ## 2026-12-26 (00:49 to 01:44 UTC) Port, movement lane (branch h33/anim): the run of the small ones
 - **Asked (lead):** docs/POLISH.md, movement: DEEPMAW at R 0.6 hangs over his shadow in the run, FERROX leaves the ground too long; a flight of at most 15 to 20 %, the body lowest under load and highest in flight, foot and shadow meeting, lean, head and tail late; same speed, nothing changed from R 8 up.
 - **Done:** shorter steps in the run too (at most 4.75 R a stride for DEEPMAW, 4.8 for FERROX, was 6.6); a small DEEPMAW runs low, hips 16 % down, legs reaching farther; FERROX's bounce was the wrong way round (lowest in flight), now right. Speed as it was.
@@ -8351,3 +8352,16 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **Played** from the title, 1280x720, software drawing: Free Play 300 s, Duel 110 s, all pictures looked at. The swimming robot had earned no power after five minutes of Free Play, so that run shows none.
 - **Not verified:** a real graphics card, the controller by hand (the checks press its buttons), 4K beyond the panel check, a chapter of the story seen with the calm screen, Survival and rooms in a real match (rule: nothing changes there), DEEPMAW swallowing a floating rival (filmed lying, not eaten), the FERROX meal after a change.
 - **Picture:** docs/art/port/ui_calm.jpg. Before and after are different matches; minute 5 differs by course, not only by the screen.
+
+
+### Modes lane: the maker's mode to watch (lead's task of 2026-12-26 01:03 UTC)
+- **Eye:** the houses before the eye open for a person as they do for a monster (`Stage.Afoot`, City/HouseWindows.cs), so it stays 3.7 m behind her; only where no house can open it goes up over her head. Today's Survival keeps its old eye. Seen in the film: no hair in the picture; no wall stood close behind her there, so the opening itself is NOT seen.
+- **"Caught!"** (or "It runs back into the sea!") stands for two seconds and more, with how many things and words.
+- **Cost of making:** words, thing and mesh points are worked out on a worker (`Crew.Of`) while one types; what was shown is what is made. Handing the mesh over must stay on the main thread (Depot). Measured in the film: most in one picture 10.2 ms for the things (a second one 6.3, all others under 4). In the rules: made 0.1 ms, broken at most 5.6 ms (vending machine). The machine here draws by software; on a player's PC not measured. Pieces come one a picture.
+- **Fault mended that the join had made:** Fx.Build threw on every new thing, because the new surfaces keep vertex() in a common file (shaders/make/all.gdshaderinc) and Moved.Twin looked for it in the program itself. Whoever breaks or builds things by Fx was hit, not only this mode. game/Fx/Moved.cs. The packed game (exporter) was not tried with it.
+- **Another monster, another place:** `--mode=maker --who=Gormaul --quarter=1` (middle of the town), `--monsters=2` (not tried). Table: `WHO=Gormaul QUARTER=1 ModesTest maker 24`: varied 79 % (aim 60 to 75; scatter about 9), heavy 29, traps 33, fire 17, walls and lures 50, nothing 0.
+- **Film:** docs/art/port/maker4_town.mp4 (34 s, 1280 x 720, one take, seed 34 of 60): "sleeping bear" is eaten, "angry lion", "piano", "glue", "anvil", caught.
+- **Living things do not break apart any more** (a lion came to eight pieces).
+- **Fight, "company":** the rule is right and so is the limit of 42 %; the CHECK was wrong. 60 matches give 38 %, 40 give 37 %; with 14 matches it swung between 38 and 52. Now 40 matches, limit as it was, the name says what it asks.
+- **Ambush in Free Play:** the check passes. 0.03 is the leaps out of an ambush a match (two in 60); ambushes laid are 0.23 a match. The limit only asks for more than none, so it guards nothing; the rule makes them rare in the city game. Not changed: a decision about how the game should feel.
+- **Tests:** fight 102 passed, 1 FAILED: "neither side has an advantage", 55 % (duels; not looked into, the fight lane's; I changed nothing there today). things 6, same 24, modes without the pace part (state before the last merge) no failure. NOT run: story, core, scale, city, net_test, make, the long set.
