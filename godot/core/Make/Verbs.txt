@@ -228,3 +228,4 @@ stir, whisk: beat=1 sway=0.15 reach=0.5
 do homework, do paperwork, write, do sums, take notes: Paint Other of=letter
 go, travel, journey: Go
 let out, let go, release, set free: Drop
+breathe: Blow Foe

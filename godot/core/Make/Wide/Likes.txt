@@ -221,3 +221,4 @@ solar system: planet* with a sun
 cup of coffee, coffee cup, mug of coffee: brown cup*
 hot chocolate, cocoa: brown cup*
 cat tree, scratching post: tree house*
+jelly, jello: red slime*
