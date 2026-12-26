@@ -49,7 +49,7 @@ public partial class Fx
         {
             System.Numerics.Vector3 p = default, o = default; bool found = false; for (int t = 0; t < 6 && !found; t++) { if (!mv.Skin((int)(U() * 65535), out p, out o)) return; found = i % 3 == 0 ? o.Y < -0.1f : MathF.Abs(o.Y) < 0.45f; } if (!found) continue;   // from below, and off the flanks, the arms and the edge of the tail
             float floor = MathF.Max(Ground(p.X, p.Z), 0), h = p.Y - floor; if (h < 0.08f * r || p.Y > floor + (d.Line + 0.3f) * r) continue; float fall = MathF.Sqrt(2 * h / g); var at = new Vector3(p.X, p.Y, p.Z) + new Vector3(o.X, o.Y, o.Z) * 0.01f * r; var v = d.Way * 0.92f + new Vector3(o.X, 0, o.Z) * 0.45f * r + new Vector3(N(), 0, N()) * 0.06f * r;
-            LipSpray.Now?.Fall(at, v, R(0.035f, 0.080f) * r, MathF.Min(fall * 1.05f, 1.6f), g);
+            float grain = U(); LipSpray.Now?.Fall(at, v, (0.018f + 0.085f * grain * grain) * r /* many small, few large: all of one size they hung there like dashes */, MathF.Min(fall * 1.05f, 1.6f), g);
             fell++; if (i % 4 == 1 && k > 0.08f) Puffs.Add(new Puff { X = at.X, Y = at.Y - 0.03f * r, Z = at.Z, Vx = v.X, Vy = v.Y - 0.25f * r, Vz = v.Z, Life = MathF.Min(fall, R(0.30f, 0.55f)), S0 = R(0.022f, 0.045f) * r, S1 = R(0.035f, 0.075f) * r, Tall = R(2.6f, 4.6f), Turn = MathF.PI + N() * 0.08f, R = 0.78f, G = 0.85f, B = 0.89f, A = R(0.28f, 0.5f) * MathF.Min(1, 1.6f * d.Run), Lift = -g, Drag = 0.05f, FadeIn = 0.12f, FadeOut = 0.6f, Pic = Pic.Wisp, Start = U() * 32, Rate = 9, Soft = 0.05f * r });
         }
     }

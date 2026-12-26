@@ -12,24 +12,38 @@ namespace Deepmaw;
 public partial class Fx
 {
     Texture2D rift; readonly float[] powerT = new float[64]; readonly Vector3[] trod = new Vector3[64]; readonly (MeshInstance3D Node, ShaderMaterial Mat, float Left)[] arcs = new (MeshInstance3D, ShaderMaterial, float)[4]; int arcWarm = 3;
-    /// <summary>Ground that has burst from the middle outwards: cracks that glow, in white, coloured by the mark that wears it.</summary>
+    /// <summary>The middles of the plates into which a stomp breaks the ground, 1 the edge of the mark; the slabs that stand up take the places of the outer ones (FxSlabs.cs).</summary>
+    static readonly Vector2[] Plates = Shatter(); const int Inner = 7, Middle = Inner + 9; Texture2D riftBumps; float riftTurn;
+    static Vector2[] Shatter() { var l = new System.Collections.Generic.List<Vector2> { Vector2.Zero }; var r = new Rng(77); foreach (var (n, far) in new[] { (6, 0.21f), (9, 0.45f), (12, 0.70f), (15, 1.0f) }) { float t = r.Range(0, 1); for (int i = 0; i < n; i++) { float a = (i + t + r.Range(-0.27f, 0.27f)) / n * Num.Tau, d = far * r.Range(0.86f, 1.13f); l.Add(new Vector2(MathF.Cos(a), MathF.Sin(a)) * d); } } return l.ToArray(); }
+    /// <summary>Broken road: straight cracks between plates, most of them running outwards, a hole with corners under the foot. The bumps (every plate a little askew, edges chipped) are lit by the sun itself, so every edge has a light and a dark side whatever way the mark is turned.</summary>
     void Rift()
     {
-        const int S = 256; var a = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); var g = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); var f = new FastNoiseLite { Seed = 31, Frequency = 0.03f, FractalOctaves = 3 }; var lines = new (float A, float Bend, float Far)[13]; var r0 = new Rng(77); for (int i = 0; i < lines.Length; i++) lines[i] = ((i + r0.Range(-0.3f, 0.3f)) / lines.Length * Num.Tau, r0.Range(0.10f, 0.26f), r0.Range(0.62f, 0.98f));
-        /* each line runs out to its end without a gap, thinner and thinner, and throws off two branches; plates that broke loose lie between them, each a little lighter or darker */ for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
+        const int S = 512; var a = new byte[S * S * 4]; var g = new byte[S * S * 4]; var b = new byte[S * S * 4]; var high = new float[S * S]; var f = new FastNoiseLite { Seed = 31, Frequency = 0.045f, FractalOctaves = 3 }; static float H(int q) { float v = MathF.Sin(q * 91.7f + 4.1f) * 43758.5f; return v - MathF.Floor(v); } static byte B(float v) => (byte)(255 * Num.Clamp01(v) + 0.5f);
+        for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
         {
-            float u = (x - 127.5f) / 128, v = (y - 127.5f) / 128, r = MathF.Sqrt(u * u + v * v), th = MathF.Atan2(v, u), best = 9, n = f.GetNoise2D(x, y), hot = 0; foreach (var l in lines)
+            float n = f.GetNoise2D(x, y), grit = f.GetNoise2D(4 * x + 700, 4 * y); var p = new Vector2((x + 0.5f) / (S / 2) - 1, (y + 0.5f) / (S / 2) - 1); float r = p.Length(); p += new Vector2(grit, f.GetNoise2D(4 * x, 4 * y + 700)) * 0.010f; /* chips along the edges */
+            int own = 0; float near = 9; for (int i = 0; i < Plates.Length; i++) { float d = p.DistanceSquaredTo(Plates[i]); if (d < near) { near = d; own = i; } }
+            bool hole = own < Inner && own != 3; float crack = 9, rim = 9; for (int i = 0; i < Plates.Length; i++)
             {
-                float way = l.A + l.Bend * (1.5f * f.GetNoise2D(95 * r, 700 * l.A) + 0.42f * Jag(r * 11 + 9 * l.A) / MathF.Max(0.12f, r) + 0.20f * Jag(r * 27 + 31 * l.A) / MathF.Max(0.12f, r)); for (int k = 0; k < 3; k++) { float from = k == 0 ? 0 : (0.25f + 0.22f * k) * l.Far, to = k == 0 ? l.Far : MathF.Min(1, l.Far * (0.75f + 0.13f * k)); if (r < from || r > to) continue; float a1 = way + (k == 0 ? 0 : (k == 1 ? 1 : -1) * 0.75f * (r - from) / MathF.Max(0.2f, r)), d = MathF.Abs(Num.AngDiff(a1, th)) * r, wide = (k == 0 ? 0.017f : 0.010f) * MathF.Pow(1 - r / to, 0.7f) + 0.0035f; if (d / wide < best) { best = d / wide; hot = MathF.Pow(1 - 0.92f * r / to, 1.7f) * (k == 0 ? 1 : 0.7f); } }
+                if (i == own) continue; var way = Plates[i] - Plates[own]; float l = way.Length(), d = ((Plates[i] + Plates[own]) / 2 - p).Dot(way) / l; bool other = i < Inner && i != 3; if (other != hole) { rim = MathF.Min(rim, d); continue; } if (hole) continue;
+                var mid = (Plates[i] + Plates[own]) / 2; float round = MathF.Abs(mid.Normalized().Dot(way / l)) /* 1: the crack runs round the middle, 0: outwards from it */, keep = Num.Lerp(1.15f - 0.55f * mid.Length(), 0.62f - 0.6f * mid.Length(), round); if (H(Math.Min(i, own) * 64 + Math.Max(i, own)) > keep) continue; crack = MathF.Min(crack, d / (0.0045f + 0.016f * (1 - Num.Smooth(0.2f, 0.95f, r)) * (1 - 0.4f * round)));
             }
-            float core = Num.Clamp01((0.13f - r + 0.10f * n) * 10), edge = Num.Clamp01((0.95f - r + 0.12f * n) * 4), crack = Num.Clamp01(1.5f - best), broken = Num.Clamp01(1.15f - best / 4.5f) * edge, soot = Num.Clamp01((0.62f - r + 0.5f * n) * 1.8f) * 0.6f, plate = MathF.Floor(3 * (f.GetNoise2D(0.7f * x + 900, 0.7f * y) + 1)) % 2 * 0.05f; a.SetPixel(x, y, new Color(0.03f + plate, 0.028f + plate, 0.026f + plate, Num.Clamp01(MathF.Max(soot, MathF.Max(0.75f * broken, crack))) * 0.95f * edge)); /* the pit under the foot: earth in the dark, with a torn rim; what glows does so only deep in the cracks */ float pit = Num.Clamp01((0.31f - r + 0.16f * n + 0.05f * Jag(th * 4)) * 10), rim = Num.Clamp01(1 - MathF.Abs(0.31f - r + 0.16f * n + 0.05f * Jag(th * 4)) * 26); if (pit > 0) { var q = a.GetPixel(x, y); float e = 0.010f + 0.030f * Num.Clamp01(0.5f + 1.3f * f.GetNoise2D(3 * x + 500, 3 * y)); a.SetPixel(x, y, q.Lerp(new Color(1.25f * e, e, 0.75f * e, 1), pit).Lerp(new Color(0.16f, 0.14f, 0.12f, 1), 0.7f * rim)); }
-            float g0 = MathF.Max(crack * crack * hot * (1 - 0.75f * pit), 0.35f * core * core); g.SetPixel(x, y, new Color(g0, g0, g0));
+            float edge = Num.Clamp01((0.97f - r + 0.05f * n) * 6), open = Num.Clamp01(1.5f - crack), chip = Num.Clamp01(1 - MathF.Abs(crack - 2.1f) / 1.3f), dust = 0.30f * Num.Clamp01((0.75f - r + 0.3f * n) * 2.2f); float c = 0.20f + 0.10f * (H(own) - 0.5f) + 0.05f * grit, much = dust; if (rim < 9 && !hole) { float lip = Num.Clamp01(1 - rim / 0.022f); chip = MathF.Max(chip, lip); }
+            c = Num.Lerp(c, 0.30f + 0.10f * grit, chip); much = MathF.Max(much, 0.60f * chip); c = Num.Lerp(c, 0.012f, open); much = MathF.Max(much, open); var tone = new Vector3(c, 0.95f * c, 0.88f * c); float tall = -0.030f * open + 0.05f * (p - Plates[own]).Dot(new Vector2(H(own + 100) - 0.5f, H(own + 200) - 0.5f)) * (r < 0.9f ? 1 : 0) + 0.003f * grit;
+            if (hole) { float e = 0.030f + 0.030f * Num.Clamp01(0.5f + 1.3f * n) + 0.02f * grit, wall = Num.Clamp01(rim / 0.045f); tone = new Vector3(1.25f * e, e, 0.75f * e) * (0.35f + 0.65f * wall); much = 1; tall = -0.055f * wall + 0.016f * n + 0.006f * grit; }
+            int o = 4 * (y * S + x); a[o] = B(tone.X); a[o + 1] = B(tone.Y); a[o + 2] = B(tone.Z); a[o + 3] = B(much * edge * 0.97f); high[y * S + x] = tall * edge; float hot = MathF.Pow(Num.Clamp01(1 - r / 0.8f), 1.5f), g0 = hole ? 0.35f * Num.Clamp01((0.13f - r + 0.10f * n) * 10) : open * open * hot; g[o] = g[o + 1] = g[o + 2] = B(g0); g[o + 3] = 255;
         }
-        /* ground breaks in straight pieces with corners, it does not bend */ static float Jag(float t) { float i = MathF.Floor(t), k = t - i; static float H(float q) { float v = MathF.Sin(q * 91.7f + 4.1f) * 43758.5f; return 2 * (v - MathF.Floor(v)) - 1; } return H(i) + (H(i + 1) - H(i)) * k; }
-        a.GenerateMipmaps(); g.GenerateMipmaps(); rift = ImageTexture.CreateFromImage(a); glows[6] = ImageTexture.CreateFromImage(g);
+        for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float At(int u, int v) => high[Math.Clamp(v, 0, S - 1) * S + Math.Clamp(u, 0, S - 1)]; var q = new Vector3(At(x - 1, y) - At(x + 1, y), 4f / S, At(x, y - 1) - At(x, y + 1)).Normalized(); int o = 4 * (y * S + x); b[o] = B(0.5f + 0.5f * q.X); b[o + 1] = B(0.5f - 0.5f * q.Z); b[o + 2] = B(0.5f + 0.5f * q.Y); b[o + 3] = 255; }
+        static Texture2D Ready(byte[] of) { var m = Image.CreateFromData(S, S, false, Image.Format.Rgba8, of); m.GenerateMipmaps(); return ImageTexture.CreateFromImage(m); } rift = Ready(a); glows[6] = Ready(g); riftBumps = Ready(b);
     }
     /* molten rock is redder than the light of the ape */ static Color Glowing(Species s) => s == Species.Gormaul ? new Color(1, 0.36f, 0.07f) : Hue(s);
-    void Crack(Vector3 at, float size, Color hue, float hot, float life = 50) { at.Y = Ground(at.X, at.Z); Scorch(at, Vector3.Up, size, life, hot * (1 - 0.5f * Night), 6); var d = marks[(nextMark - 1) % marks.Length].D; d.TextureAlbedo = rift; d.Modulate = hue; d.Size = d.Size with { Y = MathF.Max(1.2f, 0.12f * size) }; /* flat: it lies on the ground and not in the trees */ }
+    void Crack(Vector3 at, float size, Color hue, float hot, float life = 50)
+    {
+        at.Y = Ground(at.X, at.Z); riftTurn = U() * Num.Tau; for (int k = 0; k < 2; k++)
+        {   /* the glow is a mark of its own, gone when it is cold: its colour also dyed the grey edges */
+            bool glow = k == 0; if (glow && hot <= 0) continue; Scorch(at, Vector3.Up, size, glow ? 14 : life, glow ? hot * (1 - 0.5f * Night) : 0, 6); var d = marks[(nextMark - 1) % marks.Length].D; d.TextureAlbedo = glow ? null : rift; d.TextureNormal = glow ? null : riftBumps; if (glow) d.Modulate = hue; else d.TextureEmission = null; d.Basis = new Basis(Vector3.Up, riftTurn); d.Size = d.Size with { Y = MathF.Max(1.2f, 0.12f * size) }; /* flat: it lies on the ground and not in the trees */
+        }
+    }
     void MakeArcs()
     {
         var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); const int n = 48; for (int i = 0; i < n; i++) { float a = i * Num.Tau / n, b = (i + 1) * Num.Tau / n; Vector3 P(float w, float r) => new(MathF.Sin(w) * r, 0, MathF.Cos(w) * r); foreach (var v in new[] { P(a, 0.35f), P(b, 1.01f), P(a, 1.01f), P(a, 0.35f), P(b, 0.35f), P(b, 1.01f) }) st.AddVertex(v); } var mesh = st.Commit(); var sh = GD.Load<Shader>("res://shaders/fx/swoosh.gdshader"); var noise = new NoiseTexture2D { Width = 128, Height = 128, Seamless = true, Normalize = true, GenerateMipmaps = true, Noise = new FastNoiseLite { Seed = 9, Frequency = 0.04f, FractalOctaves = 3 } };
@@ -42,7 +56,7 @@ public partial class Fx
     }
     void Arcs(float dt)
     {
-        Bursts(); StandSlabs(dt);
+        long c0 = Clock(); Bursts(); Part("bursts", c0); c0 = Clock(); StandSlabs(dt); KeepPits(dt); Part("slabs", c0);
         for (int i = 0; i < arcs.Length; i++) { ref var a = ref arcs[i]; if (arcWarm > 0) { a.Node.Visible = true; a.Node.Transform = new Transform3D(Basis.FromScale(Vector3.One * 1e-4f), lens + gaze * 3); continue; } if (!a.Node.Visible) continue; a.Left -= 3.5f * dt; if (a.Left <= 0) { a.Node.Visible = false; continue; } a.Mat.SetShaderParameter(Names.Of("power"), MathF.Min(1, 1.25f * a.Left)); a.Mat.SetShaderParameter(Names.Of("t"), glowT); } if (arcWarm > 0 && --arcWarm == 0) foreach (var a in arcs) a.Node.Visible = false;
     }
     /// <summary>A little of what a monster is made of, given off at a place. way: where it goes, already with its speed; s: size in metres.</summary>
@@ -101,8 +115,11 @@ public partial class Fx
     void Stomped(Monster m, Vector3 at, float reach)
     {
         float r = m.R, q = MathF.Sqrt(r); var hue = Hue(m.Species); Crack(at, 0.75f * reach, Glowing(m.Species), 6); Light(at + Vector3.Up * r, 2.2f * reach, hue, 2.4f, 0.4f, true); { int m0 = Many(14); float b0 = U() * 6.28f; for (int i = 0; i < m0; i++) { float b = b0 + i * Num.Tau / m0; var d = new Vector3(MathF.Cos(b), 0, MathF.Sin(b)); Veil(at + d * 0.9f * r + Vector3.Up * 0.12f * r, d * 3.2f * q, 0.6f * r, R(1.3f, 1.8f) * r, R(1.2f, 2), Tan, 0.8f); } } /* one low ring of dust, from the foot on */ Shake?.Invoke(at, Num.Clamp01(r / 20));
-        Upheave(at, reach, 0.75f * r, m.R > 3); bursts.Add((m, at, reach, U() * 6.28f, 2));
+        { long c0 = Clock(); float wide = MathF.Max(1.35f * r, 0.42f * reach); bool sinks = Sink(at with { Y = Ground(at.X, at.Z) }, r, wide, m.Id == Own); Upheave(at, reach, sinks ? 0.72f * wide : 0.75f * r, m.R > 3, sinks); Part("ground", c0); } bursts.Add((m, at, reach, U() * 6.28f, 2));
     }
+    static readonly bool parts = Main.Arg("parts") != null; static double made, paused; static double Paused() => GC.GetTotalPauseDuration().TotalMilliseconds; static double Compiled() => System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds; static long Clock() { if (!parts) return 0; made = Compiled(); paused = Paused(); return System.Diagnostics.Stopwatch.GetTimestamp(); }
+    /// <summary>--parts=1: tells what of the effects took longer than half a thousandth in one picture, and how much of it went into compiling methods that ran for the first time (since the last Clock()).</summary>
+    static void Part(string what, long since) { if (parts && System.Diagnostics.Stopwatch.GetElapsedTime(since).TotalMilliseconds is > 0.5 and var ms) GD.Print($"PART {what} {ms:F2} ms, compiling {Compiled() - made:F2}, clearing memory {Paused() - paused:F2}"); }
     void Erupt(Monster m, Vector3 at, float reach, float a0, int part)
     {
         float r = m.R, q = MathF.Sqrt(r); var hue = Hue(m.Species); int n = Many(12); for (int i = part; i < n; i += 2) { float a = a0 + i * Num.Tau / n; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = at + d * R(0.35f, 0.9f) * reach; p.Y = Ground(p.X, p.Z) + 0.1f * r; Essence(m.Species, p, d * 1.5f * q + Vector3.Up * R(2, 4) * q, 0.45f * r); if (m.Species == Species.Skritch && i % 2 == 0) { var e = at + d.Rotated(Vector3.Up, 0.3f * N()) * reach; e.Y = Ground(e.X, e.Z) + 0.05f; Leap(at + d * 0.5f * r, e, MathF.Min(4, 1 + 0.3f * r), hue); } }

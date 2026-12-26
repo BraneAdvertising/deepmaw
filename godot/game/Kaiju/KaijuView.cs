@@ -62,7 +62,7 @@ public partial class KaijuView : Node3D
     /// <summary>For demos without a match: it stands on this island.</summary>
     public KaijuView(Monster monster, Island isle) { m = monster; ground = new WorldGround(isle); }
     /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
-    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public readonly Dictionary<string, ShaderMaterial> Plain = new(); public bool Own; public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public float[] Sent; public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks, Down; public Vector2 Water, Space; public float Lit; }
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public readonly Dictionary<string, ShaderMaterial> Plain = new(); public bool Own; public float Hurt, Edge; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public float[] Sent; public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks, Down; public Vector2 Water, Space; public float Lit; }
     public override void _Ready()
     {
         if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
@@ -112,6 +112,13 @@ public partial class KaijuView : Node3D
         return buoy = to == 0 && buoy < 0.002f * r ? 0 : Num.Damp(buoy, to, 5, dt);
     }
     static bool Burns(Fighter f) => f.Attack == Attack.Seize && f.Phase == Phase.Hold && f.Finish == Finish.Harvest && f.M.Depth > 1.2f * f.M.R && f.M.Depth < 1e8f;
+    /// <summary>0 to 1: the hero and the one it fights stand so near each other that their outlines run into one. Only for these two.</summary>
+    const float EdgeLight = 0.42f;
+    float Edge()
+    {
+        if (GetViewport()?.GetCamera3D() is not ChaseCamera { Fight: { Other: { Alive: true } foe } fight } || World() is not World w) return 0; Monster hero = null; if (m == foe) { foreach (var o in w.Monsters) if (o.IsPlayer && o != foe && (hero == null || o.Id == 0)) hero = o; } else if (m.IsPlayer) hero = m; if (hero == null) return 0;
+        float x = foe.X - hero.X, z = foe.Z - hero.Z; return fight.Weight * Num.Smooth(2.4f, 1.5f, Mathf.Sqrt(x * x + z * z) / (foe.R + hero.R));
+    }
     float buoy; bool rises;
     /// <summary>In the jaws of somebody it gets less and less (fight lane, core/Combat/Finishers.cs).</summary>
     float Left(out Vector3? mouth)
@@ -138,6 +145,7 @@ public partial class KaijuView : Node3D
         if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("charge"), b.Lit); }
         var wet = new Vector2(Mathf.Snapped(mv.Wet, 0.02f), mv.WetLine); if (Mathf.Abs(b.Water.X - wet.X) > 0.015f || wet.X > 0.5f && Mathf.Abs(b.Water.Y - wet.Y) > 0.03f) { b.Water = wet; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("water"), wet); if (b.Plain.TryGetValue("fur", out var coat)) coat.SetShaderParameter(Names.Of("water"), wet); }
         { var far = Far(); if (Mathf.Abs(b.Space.X - far.X) > 0.004f || Mathf.Abs(b.Space.Y - far.Y) > 0.004f || far == Vector2.Zero && b.Space != far) { b.Space = far; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("space"), far); if (b.Plain.TryGetValue("fur", out var coat)) coat.SetShaderParameter(Names.Of("space"), far); } }
+        { float e = Edge(); if (Mathf.Abs(e - b.Edge) > 0.03f || e == 0 && b.Edge != 0) { b.Edge = e; var hue = Fx.Hue(m.Species); foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("grip_rim"), new Vector3(hue.R, hue.G, hue.B) * EdgeLight * e); } }
         if (Mathf.Abs(b.Hurt - mv.Wounds) > 0.006f || mv.Wounds == 0 && b.Hurt != 0) { b.Hurt = mv.Wounds; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("hurt"), b.Hurt); }
     }
     /// <summary>The form of space (shaders/kaiju_space.gdshaderinc): how far it is, from the size of a continent to where the air ends; how far the cracks have opened, near the end of the way and in the hero's last seconds.</summary>
