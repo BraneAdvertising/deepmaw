@@ -33,8 +33,8 @@ public sealed partial class WorldSim
     /// <summary>letters, digits, blanks and a few signs, no more than a line</summary>
     public static string CleanPhrase(string? s) { var b = new StringBuilder(); foreach (char c in s ?? "") if (b.Length < Maker.Longest && (char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' or ',' or '.' or '!' or '?' or '&' or '%')) b.Append(c); return b.ToString().Trim(); }
     public bool Wants(out (string text, float x, float y, float z, float yaw) wish) => Wishes.TryDequeue(out wish);
-    public int ActorAt(int seat) => Craft == null || (uint)seat >= (uint)Roster.Length || !Roster[seat].In ? -1 : Roster[seat].Actor;
-    private Survival.Hunter? Playing(int seat) { if (Craft != null) foreach (Survival.Hunter h in Foot!.Hunters) if (_seat[h.M.Id] == seat) return h; return null; }
+    public int ActorAt(int seat) => !Roles || (uint)seat >= (uint)Roster.Length || !Roster[seat].In ? -1 : Roster[seat].Actor;
+    private Survival.Hunter? Playing(int seat) { if (Roles) foreach (Survival.Hunter h in Foot!.Hunters) if (_seat[h.M.Id] == seat) return h; return null; }
 
     /// <summary>what a maker wants, as the keys that travel</summary>
     public static PlayerInput PackMaker(Person p) { PlayerInput q = Pack(p); q.Buttons &= unchecked((ushort)~Jump); if (p.WantJump) q.Buttons |= Jump; if (p.WantThrow || p.WantDive) q.Buttons |= Bite; q.AimYaw = (ushort)Turn16(p.AimYaw); q.AimPitch = (sbyte)Math.Clamp(p.AimPitch / (MathF.PI / 2) * 127, -127, 127); return q; }
@@ -69,9 +69,11 @@ public sealed partial class WorldSim
         for (int i = 0; i < _orders.Count; i++) { Order o = _orders[i]; if (o.Work is { IsCompleted: false }) continue; _orders.RemoveAt(i--); Person p = Foot!.People[o.Seat]; if (o.Work is { IsFaulted: true } || o.Ready?.Thing == null) { No(o.Seat, Refused.Word); continue; } if (!p.Here || p.Down || p.Under > 0) continue; Refused r = Craft!.Make(p, o.Text, o.At.X, o.At.Y, o.At.Z, o.Yaw, out _, o.Ready); if (r != Refused.None) No(o.Seat, r); }
     }
     private readonly HashSet<int> _things = new(); private int _felt; private readonly List<int> _went = new();
+    /// <summary>seats of those who play a monster: who is in, whose place is kept</summary>
+    private void RolesAfter() { for (int s = 0; s < Roster.Length; s++) { SeatState q = Roster[s]; if (q.Actor < 0 || q.Actor >= OnFoot || q is { In: false, Waiting: false }) continue; bool here = _seat[q.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != q.In || may != q.Waiting) { q.In = here; q.Waiting = may; q.Yes &= here; Seat(s, q); if (!here && !may) _seat[q.Actor] = -1; } } }
     private void MakeAfter()
     {
-        Survival g = Foot!; Maker k = Craft!; for (int s = 0; s < Roster.Length; s++) { SeatState q = Roster[s]; if (q.Actor < 0 || q.Actor >= OnFoot || q is { In: false, Waiting: false }) continue; bool here = _seat[q.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != q.In || may != q.Waiting) { q.In = here; q.Waiting = may; q.Yes &= here; Seat(s, q); if (!here && !may) _seat[q.Actor] = -1; } }
+        Survival g = Foot!; Maker k = Craft!;
         foreach (Maker.Made m in k.Came)
         {
             Body b = m.Body; bool own = m.Nth == 0 || m.Twin; if (own) { string text = CleanPhrase(m.Text ?? m.Word); byte[] t = [.. BitConverter.GetBytes(m.Beast), .. Encoding.UTF8.GetBytes(text)]; for (int at = 0; at < t.Length; at += 24) { Span<byte> c = stackalloc byte[24]; c.Clear(); int n = Math.Min(24, t.Length - at); t.AsSpan(at, n).CopyTo(c); _new.Add(new WorldEvent { Kind = PMake, A = (int)It.Text, B = _tick, C = b.Id, D = at << 8 | n, E = BitConverter.ToInt32(c), F = BitConverter.ToInt32(c[4..]), G = BitConverter.ToInt32(c[8..]), H = BitConverter.ToInt32(c[12..]), I = BitConverter.ToInt32(c[16..]), J = BitConverter.ToInt32(c[20..]) }); } }

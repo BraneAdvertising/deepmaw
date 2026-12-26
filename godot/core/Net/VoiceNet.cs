@@ -75,5 +75,5 @@ public sealed partial class WorldSim
         if (pa != pb && !Overheard) return default; float reach = Talk.Reach(pa, pb, ra, rb), level = Talk.Level(d, 0.45f * reach, reach); return level > 0 ? new(Hearing.Near, level, shut) : default;
     }
     /// <summary>the same side: all on foot, or all who play the monsters in the maker's mode; elsewhere every monster is for itself and a line for the team goes to all</summary>
-    public bool Mates(int from, int to) => Craft == null || (Roster[from].Actor >= OnFoot) == (Roster[to].Actor >= OnFoot);
+    public bool Mates(int from, int to) => !Roles || (Roster[from].Actor >= OnFoot) == (Roster[to].Actor >= OnFoot);
 }
