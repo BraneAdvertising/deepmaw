@@ -9651,3 +9651,24 @@ Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below.
 - **Corrections of 2 to 3 bodies** in the friend's own body were there before my work (49b57d75: 2.2, 2.8, 3.0 in 48 runs). Not looked into, the online lane's.
 - **Fast leap among computers, slow against a person:** decided on the host by who the target is (Fighter.Computer of the foe); guests get begin and end of the leap over the net. Read in the code, no test of its own.
 - **Tests on e8f99e49:** net 898, modes 91, net_fights 84 passed, 0 failed. "Houses keep up" and "doubles in at most 1.5 times" are green here too. The check of tearing free now says what it counts. Not run again: fight as a whole, core, story, same.
+## 2026-12-26 - Effects lane, step 36 (branch h33/fx): meals of large monsters are drawn at all, in profile; jets under water and in the cosmos
+
+**Found (an old fault, not the staging):** from about R 6 on NOTHING a monster ate was seen in hand or mouth. `game/Street/CrowdView.cs` drew eaten cars and people only with their near shapes, and from there on the eye stands beyond those. Now the far shapes are drawn too. Seen at R 8 with all four. Not looked at: animals and hares in the mouth (same line of thought, only their near shape is drawn).
+**Also:** a car eaten just after a crumb was left out of the picture; one 1.6 times as large now takes over (`core/Body/Mover.Eat.cs`).
+
+**Changed after the readers:** the bite is shown in profile on the side the lens sees (all four), prey between the teeth from the grip on, DEEPMAW's goes in two gulps, a swelling runs down the throat (not FERROX); no toss any more: it was in the lead's order, but two readers in a row called it weightless. Eaten in the same time as before.
+
+**Blind readers, strips of eight, a new one each round (R 1.5 a person / R 8 a car):**
+| | round 1 | round 2 | round 3 |
+|---|---|---|---|
+| DEEPMAW | 4 / 1 | 3 / 2 | 4 / 5 |
+| SKRITCH | 6 / 3 | 5 / 5 | 6 / 5 |
+| GORMAUL | 3 / 2 | 4 / 5 | 4 / 6 |
+| FERROX | 5 / 2 | 3 / 4 | 4 / 5 |
+
+**8 is not reached.** In round 1 the car was not drawn. After round 3 only the toss went and the two gulps came: NOT judged again. What they still name: GORMAUL's grab happens behind his body; FERROX's prey sits on the tip of the arm and goes under behind his shoulder; the swallow hardly reads.
+
+**Jets:** under water nothing was seen of them, the water is painted over the picture after them; with the lens under water they are now drawn after it, as torn foam. Looked at: 30 m deep at R 6, solar system R 4e6, cosmos R 6e7. `game/Scale/Strip.cs`: `--run=1` also without `--press` (good for `deep:`; in space the eye does not come up with it, use `--press`).
+**Sheet:** `docs/art/port/fx_step36_meals_jets.jpg` (DEEPMAW, SKRITCH, GORMAUL, FERROX with a car at R 8, SKRITCH with a person at R 1.5; the jets).
+**Tests on ee64caa0:** build 0 errors, city 50, fight 105, core 1045 passed, loose PASS, all_shaders 101 odd 0 PASS.
+**Not verified:** eating while walking, online guests, cost of the far shapes in the mouth (two things more a picture at most), movement by eye, a real card. Once two games ran at the same time by my mistake and one was killed for lack of memory; nothing was lost.
