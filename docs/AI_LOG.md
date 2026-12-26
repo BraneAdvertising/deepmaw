@@ -9738,3 +9738,16 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 ## 2026-12-26 (12:22 UTC) Port, lead session: Windows with a Mac, first proof
 - **Joined:** online, newest commit after b61d812f. net_test as an ARM program (emulated) against Intel: houses, fights, Hunted, maker, story, endings, sizes, 32 phrases, no line differs; one weak place mended (lumps of a fallen house). The houses on ARM after that mend were still running when written. What only a real Mac can show: docs/PORT.md.
 - **Corrections of 2 to 3 bodies when hit:** glide over about 0.3 s, no jump in the picture (at most 0.24 bodies a step, on the host itself 0.40); nothing changed, now a check.
+
+**Step 32 (online lane), not finished: the Mac and voices; an evening with friends.** Goal from the lead. Merged join9 0ec3e0fb.
+(1) Mac: `tools/port/mac.sh` gives the reason for the microphone (NSMicrophoneUsageDescription), `mac.entitlements` the right com.apple.security.device.audio-input, `mac_check.py` looks for both. The package was built whole from a copy: MAC PASS, 391 MB; not started, there is no Mac. `VoiceLine.MayListen` asks when the microphone is switched on (the engine's Mac program holds the call for it; whether the name of the permission is the right one for the Mac is not verified). Pure silence for five seconds: one line in the chat and on the settings page, with the way through the Mac's settings, and everything goes on. The list of matches says after eight seconds without a match what to do, on a Mac also where to allow the local network; so does the word when nobody answers. README-mac.txt told of an address and buttons that are gone; it now tells of the code.
+(2) New `net_pages evening`: three programs play Hunted, each is the monster once, the line of one is dead for 15 s, the host takes another mode twice, one leaves, a fourth comes in the middle, all speak. What the first run showed, and what became of it:
+- No way to another mode without everybody leaving and coming in again. New: "Another mode" for the host in the lobby and on the last page (`OnlineGame.Others`, `Switch`; `GameLink.Choose`), everybody comes along. Only modes that fit the places the match was opened with: a duel only with two.
+- After "Play again" everybody had to say "I am ready" and the host "Start". Now all are ready and it starts by itself after eight seconds; it waits while somebody loads or wants time.
+- Who came in the middle was turned away and had to try again by hand. Now the PC waits at the door, says so, and comes in with the next match (`OnlineGame.Queued`).
+- The list called a running match full. It says that it runs, and one can wait for the next.
+- After all had agreed, "Play again" stood there once more while the host built the match: now "The next match is being built".
+- The lobby showed four empty places before the host's first word: it waits for that word.
+- "Waiting for the others, 2 of 3" while one is missing: now that one's name.
+Houses on ARM with the mended rubble (step 30): 89 of 89 lines as on Intel, no FAIL.
+Not verified yet: the second run of the evening (it runs now), other net_pages on this state, pictures.

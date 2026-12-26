@@ -48,9 +48,14 @@ public sealed partial class VoiceLine : Node
     // ---------------------------------------------------------------- the microphone
     void Open()
     {
-        if (mic != null || fake) return; int i = AudioServer.GetBusIndex("Chat_mic"); if (i < 0) { Bus("Chat_mic", "Master", takes = new AudioEffectCapture { BufferLength = 0.3f }); i = AudioServer.GetBusIndex("Chat_mic"); AudioServer.SetBusMute(i, true); /* nobody hears himself */ } else takes = (AudioEffectCapture)AudioServer.GetBusEffect(i, 0); AddChild(mic = new AudioStreamPlayer { Stream = new AudioStreamMicrophone(), Bus = "Chat_mic" }); mic.Play(); opened = Time.GetTicksMsec(); takes.ClearBuffer();
+        if (mic != null || fake) return; MayListen(); int i = AudioServer.GetBusIndex("Chat_mic"); if (i < 0) { Bus("Chat_mic", "Master", takes = new AudioEffectCapture { BufferLength = 0.3f }); i = AudioServer.GetBusIndex("Chat_mic"); AudioServer.SetBusMute(i, true); /* nobody hears himself */ } else takes = (AudioEffectCapture)AudioServer.GetBusEffect(i, 0); AddChild(mic = new AudioStreamPlayer { Stream = new AudioStreamMicrophone(), Bus = "Chat_mic" }); mic.Play(); opened = Time.GetTicksMsec(); takes.ClearBuffer();
     }
     void Close() { if (mic == null) return; mic.Stop(); mic.QueueFree(); mic = null; held.Clear(); }
+    /// <summary>A Mac asks the player once whether the game may use the microphone. Asked for when it is switched on, not at the start.</summary>
+    public static void MayListen() { if (OS.GetName() == "macOS") OS.RequestPermission("appleembedded.permission.AUDIO_RECORD"); }
+    bool gave, said; /// <summary>Not the least sound for five seconds: the system keeps the microphone from the game (a Mac gives pure silence then), or there is none. Said once; talking to it is of no use, everything else goes on.</summary>
+    void Deaf() { gave |= Level > 0; if (gave || said || Time.GetTicksMsec() - opened < 5000) return; said = true; string s = NoSound; lines.Add(new("", s, false, 0)); PartyScreen.Read("text: " + s); }
+    public static string NoSound => "No sound from your microphone. " + (OS.GetName() == "macOS" ? "Allow DEEPMAW in System Settings, Privacy & Security, Microphone. " : "Allow it in your system settings, or choose another one under Settings, Voice. ") + "You still hear your friends and can write.";
     /// <summary>What the microphone gave, at 48000 a second whatever the sound card runs at.</summary>
     void Takes(bool speaks)
     {
@@ -61,7 +66,7 @@ public sealed partial class VoiceLine : Node
     public override void _Process(double dt)
     {
         bool on = UiSettings.Chat; Level = MathF.Max(0, Level - 2 * (float)dt); if (!on || UiSettings.Mic == "off") Close(); else Open(); if (Teams() != sided) team = sided = Teams(); /* where somebody hides, a line goes to the own side unless he chooses otherwise */ Points(on); Speaks = on && !Typing && (fake || UiSettings.Mic switch { "open" => true, "push" => InputMap.HasAction("talk") && Input.IsActionPressed("talk") && !(MakerPanel.Writes && UiSettings.PadInUse) /* the cross walks over the letters */, _ => false });
-        if (mic != null) Takes(Speaks); if (fake && Speaks) { for (fakes += dt; fakes >= 0.02; fakes -= 0.02) { var p = new short[Piece]; for (int i = 0; i < Piece; i++) p[i] = (short)(8000 * Math.Sin(i * 2 * Math.PI * 200 / Rate)); raw.TryAdd(p); } }
+        if (mic != null) { Takes(Speaks); Deaf(); } if (fake && Speaks) { for (fakes += dt; fakes >= 0.02; fakes -= 0.02) { var p = new short[Piece]; for (int i = 0; i < Piece; i++) p[i] = (short)(8000 * Math.Sin(i * 2 * Math.PI * 200 / Rate)); raw.TryAdd(p); } }
         while (done.TryDequeue(out var d)) { if (!on) continue; Out++; Send(d); }
         if (Heard() is { } h) while (h.TryDequeue(out var q)) { if (!on) continue; In++; var f = Of(q.From); f.Pieces.Put(q); }
         if (Read() is { } r) while (r.TryDequeue(out var l)) if (on && !Muted(l.From)) { lines.Add(new(Name_(l.From), l.Text, l.Team && Teams(), 0)); if (lines.Count > 20) lines.RemoveAt(0); PartyScreen.Read($"text: {(l.Team && Teams() ? "[Team] " : "")}{Name_(l.From)}: {l.Text}"); }
