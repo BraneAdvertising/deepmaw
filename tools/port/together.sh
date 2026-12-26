@@ -1,0 +1,9 @@
+#!/bin/bash
+# From the first menu into one match, two real programs side by side, every button clicked with the mouse, filmed: bash tools/port/together.sh <dir> [host's buttons] [guest's buttons]
+#   It prints the clicks of both and the seconds: until the match stands in the friend's list, until both can move. DIR of the game: G=godot. Software drawing: the seconds are longer than on a real card. FRIEND=6: the friend starts so many seconds later.
+if [ "$1" = one ]; then shift; . ~/.dmport/env.sh; [ -f ~/.dmport/lvp.sh ] && . ~/.dmport/lvp.sh; who=$1 x=$2 go=$3; shift 3; XDG_DATA_HOME=$(mktemp -d) timeout ${T:-420} "$GODOT" --path "$G" --audio-driver Dummy --position $x,0 res://demo/play.tscn -- --go=$go --out="$D/$who" --win=640x480 --film --name=$who --most=${MOST:-14} --every=1000 --quality=low "$@" 2>&1 | while IFS= read -r l; do printf '%s %s\n' $(date +%s.%1N) "$l"; done > "$D/$who.txt"; exit; fi
+. ~/.dmport/env.sh; [ -f ~/.dmport/lvp.sh ] && . ~/.dmport/lvp.sh; D=$(realpath -m "$1"); mkdir -p "$D"; G=$(realpath "${G:-$(dirname "$0")/../../godot}"); H=${2:-Together,host,open}; F=${3:-Together,@match}
+ME=$(realpath "$0"); export ME D G GODOT T MOST; export H F FRIEND
+xvfb-run -a -s "-screen 0 1280x480x24" bash -c 'ffmpeg -loglevel error -y -f x11grab -framerate 8 -video_size 1280x480 -i $DISPLAY -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p "$D/together.mp4" & V=$!
+bash $ME one Ana 0 "$H" & A=$!; sleep ${FRIEND:-6}; bash $ME one Bo 640 "$F" & B=$!; wait $A $B; kill -INT $V; wait $V'
+for w in Ana Bo; do t0=$(grep -m1 "PLAY" "$D/$w.txt" | cut -d' ' -f1); echo "$w: $(grep -c 'PLAY clicks' "$D/$w.txt") clicks"; grep -E "PLAY (clicks|online|[0-9.]+ s |plays|done|no match)|Exception" "$D/$w.txt" | awk -v t=$t0 '{printf "  %5.1f s ", $1 - t; $1 = ""; print}' | cut -c1-190; done

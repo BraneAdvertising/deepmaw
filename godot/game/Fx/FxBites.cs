@@ -56,7 +56,7 @@ public partial class Fx
     void MakeBites()
     {
         Tugs.Add(-1, Vector3.Right, 1, 1, null); Tugs.Step(0.01f, MouthOf); var a = new float[16]; Surfaces.Put(a, 0, 0, 1, 0, 0, 0); Tugs.Pull(-1, a); Tugs.Step(9, MouthOf); nips.Add((default, 1)); nips.Clear();
-        foreach (var f in typeof(Fx).GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly)) if (!f.ContainsGenericParameters && f.GetMethodBody() != null && (f.Name is "Meet" or "Nips" or "Piece" or "Jaws" or "MouthOf" or "Aside" or "Spray" or "Splatter" or "Torn" or "Slash" or "Erupt" or "Stomped" or "Bursts" or "Crack" or "Essence" or "Quaked" or "Ring" or "Moving" or "Hits" || f.Name.Contains("<Piece>"))) System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(f.MethodHandle);
+        foreach (var f in typeof(Fx).GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly)) if (!f.ContainsGenericParameters && f.GetMethodBody() != null && (f.Name is "Meet" or "Nips" or "Piece" or "Jaws" or "MouthOf" or "Aside" or "Spray" or "Splatter" or "Torn" or "Leftover" or "Slash" or "Erupt" or "Stomped" or "Bursts" or "Crack" or "Essence" or "Quaked" or "Ring" or "Moving" or "Hits" || f.Name.Contains("<Piece>"))) System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(f.MethodHandle);
     }
     /// <summary>The end of a bite: it comes away with the head, one way, in strings and rags. way: from the biter to the bitten.</summary>
     void Torn(Vector3 at, Vector3 way, float r, float k, bool metal, in Core.Body.Blood blood)
@@ -69,6 +69,13 @@ public partial class Fx
             else if (Ui.UiSettings.Gore) Chunks.Add(p, v, R(0.02f, i % 5 == 0 ? 0.12f : 0.06f) * r, Tone(blood.Drop) * R(0.5f, 0.9f), R(2, 4), g, 0, 0.5f, R(0.3f, 0.8f), false, R(1, 4)); else Chunks.Add(p, v, R(0.02f, 0.06f) * r, Tan * 0.4f, R(2, 4), g);
         }
         for (int i = 0; i < 3; i++) Smoke(at + pull * 0.2f * i * r, pull * R(1.5f, 3) * q, 0.12f * r, R(0.35f, 0.55f) * r, 0.5f + 0.1f * q, metal ? Grey : Ui.UiSettings.Gore ? Tone(blood.Mist) : Tan * 0.6f, 0.5f, -2, 0, Pic.Wisp, 0, 2);
+    }
+    /// <summary>It has gone down: what did not falls from the corner of the mouth, a wheel, a shoe, a branch.</summary>
+    public void Leftover(Monster who, Vector3 at, float r, FoodKind kind)
+    {
+        var ahead = new Vector3(MathF.Sin(who.Yaw), 0, MathF.Cos(who.Yaw)); float g = Ground(at.X, at.Z), q = MathF.Sqrt(r); bool car = kind is FoodKind.Car or FoodKind.Truck or FoodKind.Tank or FoodKind.Police;
+        if (car) Chunks.Add(at, (Aside(ahead, 0.2f, 0.4f) * 0.8f + Vector3.Up * 0.5f) * q, 0.42f, new Color(0.03f, 0.03f, 0.032f), 9, g, 0, 0, 0.35f); var tint = car ? new Color(0.4f, 0.41f, 0.43f) : kind == FoodKind.Tree ? new Color(0.17f, 0.27f, 0.09f) : new Color(0.24f, 0.24f, 0.30f);
+        for (int i = Many(9); i > 0; i--) Chunks.Add(at + new Vector3(N(), 0, N()) * 0.12f * r, (Aside(ahead, 0.3f, 0.3f) * R(0.3f, 1) + Vector3.Up * R(-0.2f, 0.5f)) * q, R(0.02f, 0.055f) * r, tint * R(0.6f, 1.5f), R(3, 6), g, 0, car ? 1 : 0, R(0.15f, 0.8f));
     }
     /// <summary>Every step: whose jaws have just closed on a rival, and who shakes one.</summary>
     void Jaws(World w, Brawl b, float dt)
@@ -105,7 +112,7 @@ public static class Tugs
         var m = new Transform3D(new Basis(new Vector3(a[0], a[4], a[8]), new Vector3(a[1], a[5], a[9]), new Vector3(a[2], a[6], a[10])), new Vector3(a[3], a[7], a[11])); float yaw = q.By?.Yaw ?? 0; var left = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * q.Side;
         if (q.By != null && q.Mouth is { } mouth && q.Size < 1.25f * q.By.R)   /* it holds it crosswise, above its shoulder, on the side one can see */
         {
-            float r = q.By.R, small = 1 - Num.Smooth(0.3f, 0.7f, q.Size / r); var beside = mouth + left * (0.45f + 0.35f * q.Size / r + 0.06f * shake) * r + Vector3.Up * (Num.Lerp(0.15f, 0.55f, small) * r - (small > 0.5f ? 0.8f : 0.3f)); var flat = m.Basis.Column2 with { Y = 0 }; float turn = flat.LengthSquared() > 1e-6f ? flat.SignedAngleTo(left, Vector3.Up) : 0; if (turn > MathF.PI / 2) turn -= MathF.PI; else if (turn < -MathF.PI / 2) turn += MathF.PI;
+            float r = q.By.R, small = 1 - Num.Smooth(0.3f, 0.7f, q.Size / r); var beside = mouth + left * (0.62f + 0.35f * q.Size / r + 0.06f * shake) * r + Vector3.Up * (Num.Lerp(0.15f, 0.55f, small) * r - (small > 0.5f ? 0.8f : 0.3f)); var flat = m.Basis.Column2 with { Y = 0 }; float turn = flat.LengthSquared() > 1e-6f ? flat.SignedAngleTo(left, Vector3.Up) : 0; if (turn > MathF.PI / 2) turn -= MathF.PI; else if (turn < -MathF.PI / 2) turn += MathF.PI;
             var ahead = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); m = new Transform3D(new Basis(ahead, (0.22f * q.Side + 0.22f * shake) * on) * new Basis(Vector3.Up, turn * on) * m.Basis, m.Origin.Lerp(beside, on) + Vector3.Up * drop * r);
         }
         else

@@ -41,7 +41,7 @@ static class SeizeChecks
         { var r = Meet(1.5f, 0.09f); Check("grab: who pulls hard enough gets away, hurt but alive", r.free && r.eaten < 0 && r.b.Health(0) is > 0.1f and < 1, $"health {r.b.Health(0):F2}"); for (int i = 0; i < 150; i++) { r.w.Step(); r.w.Events.Clear(); } Check("grab: and is not seized again at once", r.g.Hero.Alive, ""); }
         {
             var r = Meet(1.5f, 0.09f); float fast = 0; int frees = 0; for (int i = 0; i < 120; i++) { r.w.Step(); foreach (var e in r.w.Events) if (e.Kind == EventKind.Free) frees++; r.w.Events.Clear(); foreach (var m in r.w.Monsters) fast = MathF.Max(fast, MathF.Sqrt((m.X - m.PrevX) * (m.X - m.PrevX) + (m.Z - m.PrevZ) * (m.Z - m.PrevZ)) / World.Dt / m.R); }
-            Check("grab: tearing free happens once, and throws nobody across the town", r.free && frees == 0 && fast < 15, $"{frees} more times, at most {fast:F1} radii a second");
+            Check("grab: tearing free happens once, and throws nobody across the town", r.free && frees == 0 && fast < 15, $"got loose: {r.free}; told a second time {frees} times; thrown at {fast:F1} radii a second at most (limit 15)");
         }
         {
             /* finishers: each species its own, about three seconds, and whoever hits the eater saves the other one */

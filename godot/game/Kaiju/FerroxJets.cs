@@ -39,6 +39,7 @@ public partial class FerroxJets : Node3D
         if (space != wasSpace) { wasSpace = space; fire[0].SetShaderParameter(Names.Of("wet"), space ? 0f : 1f); fire[0].SetShaderParameter(Names.Of("colour"), space ? new Color(1, 0.36f, 0.10f) : new Color(0.55f, 0.85f, 1)); } fire[0].SetShaderParameter(Names.Of("calm"), Ui.UiSettings.Flashing ? 1f : 0.2f); fire[1].SetShaderParameter(Names.Of("calm"), Ui.UiSettings.Flashing ? 1f : 0.2f);
         boost = Num.Damp(boost, mv.Swim > 0.6f && (runs && speed > 0.2f || dashes) ? 1 : 0, 3.5f, dt); /* the run key in the water: full thrust */ spin = (spin + dt * (2 + 9 * Math.Clamp(speed, 0, 2) + 14 * boost)) % MathF.Tau;
         unfold = Num.Damp(unfold, mv.Swim > 0.6f ? 1 : 0, 3, dt); swim = Num.Damp(swim, mv.Swim > 0.6f ? Math.Clamp(0.25f + 0.6f * speed, 0, 1.3f) : 0, 4, dt); dash = Num.Damp(dash, dashes ? 1.3f : 0, dashes ? 22 : 5, dt); Visible = unfold > 0.02f || dash > 0.02f; if (!Visible) return;
+        { int order = UnderWater.Deep >= 0 ? 112 : 0; if (fire[0].RenderPriority != order) fire[0].RenderPriority = fire[1].RenderPriority = order; } /* with the lens under water: after the water that is painted over the picture, or nothing is seen of them (as Sea/GlowView.cs) */
         fire[0].SetShaderParameter(Names.Of("power"), (1.6f + 1.6f * boost) * swim); fire[1].SetShaderParameter(Names.Of("power"), 2.6f * dash);
         var chest = mv.Pose.P[mv.Rig.Chest]; var turn = mv.Pose.Q[mv.Rig.Chest]; var hips = mv.Pose.Q[mv.Rig.Hips];
         for (int i = 0; i < 4; i++)

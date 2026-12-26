@@ -6,7 +6,7 @@ namespace Deepmaw.Core.Modes;
 using Body = Making.Body; using Thing = Making.Thing;
 
 /// <summary>What two things did to each other, for the picture, the sound and the tests.</summary>
-public enum Met : byte { /* it caught fire */ Lit, /* a fire went out */ Quenched, Melted, /* current met water or a machine */ Shorted, Popped, /* iron flew to a magnet */ Stuck, /* one hunts the other; caught it */ Hunts, Tumbles, Fears, /* went to pieces under it */ Smashed, Squashed, Caged, Slipped, Glued, Tied, Snapped, Eaten, Carried, Jolted, /* thrown off by the monster */ Shaken, /* the cars of the town fly to a magnet */ Drawn }
+public enum Met : byte { /* it caught fire */ Lit, /* a fire went out */ Quenched, Melted, /* current met water or a machine */ Shorted, Popped, /* iron flew to a magnet */ Stuck, /* one hunts the other; caught it */ Hunts, Tumbles, Fears, /* went to pieces under it */ Smashed, Squashed, Caged, Slipped, Glued, Tied, Snapped, Eaten, Carried, Jolted, /* thrown off by the monster */ Shaken, /* the cars of the town fly to a magnet */ Drawn, /* the monster shakes the cage it is in */ Rattles, /* and is out of it */ Freed }
 public readonly record struct Meeting(float At, Met What, Body By, Body To, V Where);
 
 /// <summary>THINGS AND THINGS: what happens where two made things come near each other. Every rule asks what they are made of, how heavy and hard they are, whether they live, hunt, burn, conduct or stick; none asks for a name. (docs/USES.md)</summary>
@@ -31,7 +31,7 @@ public sealed partial class Maker
     static bool Wet(Making.Deed d) => d.Verb is Verb.Pour or Verb.Blow or Verb.Give or Verb.Drop or Verb.Touch or Verb.Throw && Has(d.Object, "water", "rain", "snow", "ice"); static bool Hot(Making.Deed d) => d.Verb is Verb.Pour or Verb.Blow or Verb.Give or Verb.Touch && Has(d.Object, "fire", "flame", "lava");
 
     /// <summary>Made things that go meet the cars of the town.</summary>
-    void Traffic() { if (World.Crowd is not { } c) return; c.Clocked(World.Time); foreach (var m in All) { var b = m.Body; if (b.Gone || b.Held || b.Rests || b.Weight < 80 || b.Speed.X * b.Speed.X + b.Speed.Z * b.Speed.Z < 2 || b.Foot > World.Island.HeightAt(b.At.X, b.At.Z) + 1.2f) continue; float keep = c.Ram(b.At.X, b.At.Z, MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z), b.Half.Z, b.Half.X, b.Speed.X, b.Speed.Z, b.Weight / 1000); if (keep < 1) { b.Speed = new(b.Speed.X * keep, b.Speed.Y, b.Speed.Z * keep); World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, 0.4f, -1, -1); } } }
+    void Traffic() { if (World.Crowd is not { } c) return; c.Clocked(World.Time); foreach (var m in All) { var b = m.Body; if (b.Gone || b.Held || b.Rests || b.Weight < 80 || b.Speed.X * b.Speed.X + b.Speed.Z * b.Speed.Z < 2 || b.Foot > World.Island.HeightAt(b.At.X, b.At.Z) + 1.2f) continue; c.Part(b.At.X, b.At.Z, MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z), b.Half.Z, b.Half.X, b.Speed.X, b.Speed.Z); float keep = c.Ram(b.At.X, b.At.Z, MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z), b.Half.Z, b.Half.X, b.Speed.X, b.Speed.Z, b.Weight / 1000); if (keep < 1) { b.Speed = new(b.Speed.X * keep, b.Speed.Y, b.Speed.Z * keep); World.Emit(EventKind.Blow, b.At.X, b.At.Y, b.At.Z, 0.4f, -1, -1); } } }
     void Between(float dt)
     {
         if (World.Tick % 2 == 0) Traffic();
@@ -98,7 +98,7 @@ public sealed partial class Maker
     /// <summary>A rope that comes to lie by two things ties them: the coil itself is used up.</summary>
     void Knot(Made m)
     {
-        if (m.Body.Age is < 0.5f or > 6 || m.Body.Held || m.Word != "rope" || Ties.Count > 6) return; Body a = null, b = null; float da = 3, db = 9; foreach (var o in All) if (o != m && !o.Body.Gone && !o.Body.Piece && !o.Body.Held && o.Body.Weight > 5) { float d = (o.Body.Nearest(m.Body.Centre, out _) - m.Body.Centre).Length; if (d < da) { b = a; db = da; a = o.Body; da = d; } else if (d < db) { b = o.Body; db = d; } } if (a == null || b == null) return; Bind(a, b, Plan.Line("rope", Seed)); m.Body.Gone = true;
+        if (m.Body.Age is < 0.5f or > 6 || m.Body.Held || m.Word != "rope" || Ties.Count > 6) return; Body a = null, b = null; float da = 3, db = 9; foreach (var o in All) if (o != m && !o.Body.Gone && !o.Body.Piece && !o.Body.Held && o.Body.Weight > 5) { float d = (o.Body.Nearest(m.Body.Centre, out _) - m.Body.Centre).Length; if (d < da) { b = a; db = da; a = o.Body; da = d; } else if (d < db) { b = o.Body; db = d; } } if (a == null || b == null) return; Bind(a, b, Plan.Line(Plan.Kind(m.Text), Seed)); m.Body.Gone = true;
     }
     public void Bind(Body a, Body b, Thing line) { var t = new Tie { A = a, B = b, Line = line }; t.Long = MathF.Max(1.5f, (t.To - t.From).Length + 0.15f); Ties.Add(t); Tell(Met.Tied, a, b, (t.From + t.To) * 0.5f); }
 
@@ -112,6 +112,8 @@ public sealed partial class Maker
     void Caged(Mood q, float dt)
     {
         if (q.cage == null) foreach (var o in All) if (o.Over && !o.Body.Gone && !o.Body.Held && o.Body.Age < 2 && o.Body.Foot > q.Hunter.M.Y + 0.3f * q.Hunter.M.R) { var w = q.Hunter.M; V mid = o.Body.Centre; o.Body.At += new V(Math.Clamp(w.X - mid.X, -9 * dt, 9 * dt), 0, Math.Clamp(w.Z - mid.Z, -9 * dt, 9 * dt)); } /* asked for over it: it comes down on it and not beside */
-        if (q.cage is not { } m) return; var a = q.Hunter.M; var b = m.Body; float low = MathF.Max(a.Y, b.Foot - 12 * dt); b.Was = b.At; b.WasTurn = b.Turn; b.Turn = Pose.To(V.Zero, a.Yaw); V c = b.Turn.Way(b.Middle); b.At = new V(a.X - c.X, low + b.Half.Y - c.Y, a.Z - c.Z); b.Speed = V.Zero; if (q.Stuck > 0 || q.Trapped || b.Gone) return; q.cage = null; b.Held = false; m.Eaten = World.Time; b.Wake(); if (Things.Strike(b, b.Centre, 1e6f, new V(0, 3 * b.Weight, 0)) < 2) b.Gone = true;
+        if (q.cage is not { } m) return; var a = q.Hunter.M; var b = m.Body; float low = MathF.Max(a.Y, b.Foot - 12 * dt); b.Was = b.At; b.WasTurn = b.Turn; b.Turn = Pose.To(V.Zero, a.Yaw); V c = b.Turn.Way(b.Middle); b.At = new V(a.X - c.X, low + b.Half.Y - c.Y, a.Z - c.Z); b.Speed = V.Zero;
+        /* it throws itself against the bars, first now and then, at last without a pause; at each blow the cage tips and jumps */ if (q.Stuck > 0 && !q.Trapped && !b.Gone) { q.rattle += dt; float pause = Math.Clamp(0.45f + 0.28f * q.Stuck, 0.5f, 1.7f), t = q.rattle; if (t > pause) { q.rattle = t = 0; q.side = -q.side; fight.Stagger(a.Id, 0.3f); Tell(Met.Rattles, b, null, b.Centre); World.Emit(EventKind.Blow, a.X, a.Y + a.R, a.Z, 0.5f * a.R, a.Id, a.Id); if (q.Stuck > 2) Tells($"It throws itself against {The(m)}"); } float hit = MathF.Exp(-6 * t) * MathF.Sin(MathF.Min(1, 9 * t) * MathF.PI * 0.5f) * (0.10f + 0.14f / (1 + 0.5f * q.Stuck)); b.Turn = Pose.To(V.Zero, a.Yaw, 0.4f * hit, q.side * hit); b.At += new V(0, b.Half.X * MathF.Sin(hit), 0); return; }
+        if (q.Trapped || b.Gone) return; Tell(Met.Freed, b, null, b.Centre); Tells($"It has broken out of {The(m)}"); q.cage = null; b.Held = false; m.Eaten = World.Time; b.Wake(); if (Things.Strike(b, b.Centre, 1e6f, new V(0, 3 * b.Weight, 0)) < 2) b.Gone = true;
     }
 }

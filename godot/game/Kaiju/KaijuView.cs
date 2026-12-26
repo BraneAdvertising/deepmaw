@@ -35,7 +35,7 @@ public partial class KaijuView : Node3D
     public Fighter Fighter;
     public Mover Mover => shown < 0 ? null : movers[shown];
     /// <summary>All monsters on show; and each bite that goes through something small: who, where, how large it was, what it was. For crumbs, sparks and sounds.</summary>
-    public static IReadOnlyList<KaijuView> Live => live; public static event System.Action<Monster, Vector3, float, FoodKind> Chewed; int chews;
+    public static IReadOnlyList<KaijuView> Live => live; public static event System.Action<Monster, Vector3, float, FoodKind> Chewed, Gulped; int chews, gulps;
     Entrance enter; float sulk; /* the body that comes ashore, while it does */ public Monster Coming => enter?.Ghost;
     /// <summary>The start of a match: it comes ashore in the picture (core/Body/Entrance.cs).</summary>
     public void Enter(World w) => enter = new Entrance(w, m);
@@ -100,6 +100,7 @@ public partial class KaijuView : Node3D
         if (mv.Shrunk != null || it.Down) { it.Down = mv.Shrunk != null; for (int i = 0; i < turn.Length; i++) body.SetBonePoseScale(i, Vector3.One * (mv.Shrunk?[i] ?? 1)); }   /* going down a throat (core/Body/Mover.Swallow.cs) */
         if (mv.Lick != 1 || it.Licks) { it.Licks = mv.Lick != 1; if (it.Tongue == -2) it.Tongue = body.FindBone("tongue_1"); if (it.Tongue >= 0) body.SetBonePoseScale(it.Tongue, new Vector3(1, 1, mv.Lick)); }
         if (mv.Chews != chews) { chews = mv.Chews; var q = mv.ChewAt; Chewed?.Invoke(m, new Vector3(q.X, q.Y, q.Z), mv.ChewSize, (FoodKind)mv.ChewKind); }
+        if (mv.Downs != gulps) { gulps = mv.Downs; var q = mv.MouthAt; Gulped?.Invoke(m, new Vector3(q.X, q.Y, q.Z), r, (FoodKind)mv.GulpKind); }
         if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0 || rises, m.SpeedNow / r, m.In.Run, dt, m.R >= Ladder.Stages[4].From);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }

@@ -24,8 +24,8 @@ public partial class SoundView
             }
         if (Houses != null)
         {
-            foreach (var f in Houses.Falls) if (falls.Contains(f)) Sinking(f); else { falls.Add(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX, f.MidY, f.MidZ), f.Rooms.Length, false); }
-            for (int i = falls.Count - 1; i >= 0; i--) { var f = falls[i]; if (!f.Landed && Houses.Falls.Contains(f)) continue; falls.RemoveAt(i); Strikes(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX + 0.5f * f.DirX * f.Tall, f.Ground, f.MidZ + 0.5f * f.DirZ * f.Tall), f.Rooms.Length, true); }
+            foreach (var f in Houses.Falls) if (falls.Contains(f)) { if (f.Tower) Leans(f); else Sinking(f); } else { falls.Add(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX, f.MidY, f.MidZ), f.Rooms.Length, false); }
+            for (int i = falls.Count - 1; i >= 0; i--) { var f = falls[i]; if (!f.Landed && Houses.Falls.Contains(f)) continue; falls.RemoveAt(i); Strikes(f); Lies(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX + 0.5f * f.DirX * f.Tall, f.Ground, f.MidZ + 0.5f * f.DirZ * f.Tall), f.Rooms.Length, true); }
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
         if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");

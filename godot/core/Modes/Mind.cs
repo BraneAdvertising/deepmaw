@@ -68,7 +68,7 @@ public sealed partial class Mind
     /// <summary>In the wide world a chase has an end: who has run for so many seconds gets slower until it has rested as long. At the same pace a hero followed one for forty minutes across the open sea.</summary>
     const float Breath = 9, Tired = 0.78f, Spent = 0.6f; float winded;
     float peace; /// <summary>In the wide world: it has felled the player and is content, goes back to its meals and leaves this one alone for a while, unless it is bitten.</summary>
-    internal void Content() { peace = g.Elapsed + 40 * (1.35f - Skill.Aggression); if (foe == g.Hero.Id && Wish is Wish.Fight or Wish.Seek or Wish.Lurk) { Become(Wish.Eat); Pause(g.World); } }
+    internal void Content() { peace = g.Elapsed + 40 * (1.35f - Skill.Aggression); if (foe >= 0 && (foe == g.Hero.Id || g.World.Monsters[foe].IsPlayer) && Wish is Wish.Fight or Wish.Seek or Wish.Lurk) { Become(Wish.Eat); Pause(g.World); } }
     bool diving; float surface; public int Dives;
     /// <summary>Is the sea a way out? The coast has to be near and not behind the one it runs from.</summary>
     bool SeaNear(World w, Monster from)

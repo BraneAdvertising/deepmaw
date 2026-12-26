@@ -13,7 +13,7 @@ public sealed class ChatWords
     public readonly record struct Voice(string Who, bool Radio, Vector2? At);
     public readonly List<Said> Lines = new(); public readonly List<Voice> Voices = new();
     /// <summary>A line is being typed; Teams: there are sides in this match, Team: it goes to the own side only.</summary>
-    public bool Typing, Teams, Team; public string Text = "";
+    public bool Typing, Teams, Team; public string Text = ""; /* small, over the field while the line goes to all */ public string Warn = "";
     /// <summary>The own microphone sends right now.</summary>
     public bool Mic;
     /// <summary>The wheel of short phrases, and the one that is pointed at.</summary>
@@ -49,13 +49,13 @@ public partial class ChatHud : Control
         var z = GetViewportRect().Size; float k = K(z); var box = At(z, V); float x = box.Position.X, y = box.End.Y; int px = Px(k);
         foreach (var q in V.Voices) if (q.At is { } p) Sign(new Vector2(Mathf.Clamp(p.X, 30 * k, z.X - 30 * k), Mathf.Clamp(p.Y, 60 * k, z.Y - 60 * k)), 16 * k, q.Radio, UiStyle.Lure);
         if (V.Wheel) Wheel(z, k);
-        if (V.Typing) { Field(box, k, px); y -= 40 * k; }
+        if (V.Typing) { Field(box, k, px); y -= 40 * k; if (V.Teams && !V.Team && V.Warn.Length > 0) { int s = Math.Max(9, (int)(0.85f * px)); Say(x, y, V.Warn, s, 700, UiStyle.Gold); y -= 1.4f * px; } }
         else if (V.Mic || V.Voices.Count > 0)
         {
             float at = x; void Chip(string s, bool radio, bool mine) { float w = Wide(s, px, 700) + 36 * k; if (at + w > 0.45f * z.X && at > x) return; DrawStyleBox(UiStyle.Box(UiStyle.Night, 4), new Rect2(at, y - 26 * k, w, 26 * k)); if (mine) DrawCircle(new Vector2(at + 13 * k, y - 13 * k), 5 * k, UiStyle.Red); else Sign(new Vector2(at + 14 * k, y - 13 * k), 11 * k, radio, UiStyle.Lure); DrawString(UiStyle.Font(700), new Vector2(at + 28 * k, y - 13 * k + 0.36f * px), s, HorizontalAlignment.Left, -1, px, UiStyle.Bone); at += w + 6 * k; }
             if (V.Mic) Chip("You", false, true); foreach (var q in V.Voices) Chip(q.Who, q.Radio, false); y -= 32 * k;
         }
-        int most = Room(V), shown = 0; if (V.Page && (V.Typing || V.Lines.Count > 0 && V.Lines[^1].Age < Fades)) DrawStyleBox(UiStyle.Box(UiStyle.Night with { A = 0.94f }, 4), new Rect2(x - 10 * k, y - (most + 0.1f) * 1.4f * px, box.Size.X + 20 * k, (most + 0.45f) * 1.4f * px)); for (int i = V.Lines.Count - 1; i >= 0 && shown < most; i--)
+        int most = Room(V) - (V.Typing && V.Teams && !V.Team && V.Warn.Length > 0 ? 1 : 0), shown = 0; if (V.Page && (V.Typing || V.Lines.Count > 0 && V.Lines[^1].Age < Fades)) DrawStyleBox(UiStyle.Box(UiStyle.Night with { A = 0.94f }, 4), new Rect2(x - 10 * k, y - (most + 0.1f) * 1.4f * px, box.Size.X + 20 * k, (most + 0.45f) * 1.4f * px)); for (int i = V.Lines.Count - 1; i >= 0 && shown < most; i--)
         {
             var l = V.Lines[i]; float a = V.Typing ? 1 : Mathf.Clamp(Fades - l.Age, 0, 1); if (a <= 0) break; string who = l.Who.Length == 0 ? "" : l.Who + (l.Team ? " (team)" : "") + ":  "; var rows = Rows(l.Text, px, box.Size.X, Wide(who, px, 800)); if (shown > 0 && shown + rows.Count > most) break;
             for (int r = rows.Count - 1; r >= 0; r--, shown++) { float from = x; if (r == 0 && who.Length > 0) { Say(x, y, who, px, 800, new Color(l.Team ? UiStyle.Lure : UiStyle.Gold, a)); from += Wide(who, px, 800); } Say(from, y, rows[r], px, 600, new Color(who.Length > 0 ? UiStyle.Bone : UiStyle.Dim, a)); y -= 1.4f * px; }
