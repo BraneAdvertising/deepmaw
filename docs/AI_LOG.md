@@ -10084,3 +10084,6 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 **Sheet:** `docs/art/port/cam_tail_roofs.jpg`: rows in pairs, before and after: town R 20, duel R 20, duel R 400 (each fight plays differently, only the framing is compared). No judge was asked.
 
 **Later:** fightarm run again on c21a5e46, with the roofs: 3 PASS, the same figures as before them.
+- **FERROX's sweep** (3.5 from a blind reader): the whole upper body goes once round on the hip like a crane, wound up the other way, one arm stretched out low, a hard stop that rocks (Mover.Acts.cs, Crane). Drawing only: reach and time are the rule's, and the arm is where the rule strikes. Feet braced; the slid foot is not done. docs/art/port/fight9_crane.jpg. No reader has seen it yet.
+- **A rim of light** in the colour of each while hero and rival are at close quarters (kaiju_skin.gdshader grip_rim, KaijuView.Edge), no new program. docs/art/port/fight9_rim.jpg, top row without. The picture shows 0.55, now 0.42. Not seen at night, nor on the fur of SKRITCH's own shader.
+- **Tests:** fight 105, net_fights 84, blows 27 (the crane is new) passed before the rim; the rim is only in the picture.
