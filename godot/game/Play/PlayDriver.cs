@@ -72,9 +72,23 @@ public partial class PlayDriver : Node
         Hold(Key.Shift, c.Run || c.Dash); Hold(MouseButton.Left, c.Bite); Hold(MouseButton.Right, c.Breath); Hold(Key.G, c.Guard); Hold(Key.E, c.Sweep); Hold(Key.Space, c.Stomp);
         Shots(w.Time, $"R {P.R:F2} at {P.X:F0},{P.Z:F0} eaten {P.Eaten} health {w.Match.Brawl.Health(P.Id):F2} does {human.Now} wedged {human.Wedged}");
     }
+    /* what somebody types who has never made anything: letter by letter, a new thing every twenty seconds or when a monster is near */
+    static readonly string[] Tries = { "piano", "wall", "a big dog", "trampoline", "dragon", "unicorn with laser eyes", "banana skin", "helicopter", "rocket", "a very sad clown" }; int tried, letter = -1; float typeAt = 6;
+    static void Letter(Key k, char c) { foreach (bool on in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Unicode = on ? c : 0, Pressed = on }); }
+    bool Making_(SurvivalGame g, float dt)
+    {
+        if (g.Maker == null || g.Game.Ending != Ending.None) return false; if (letter < 0 && ((typeAt -= dt) > 0 || !g.Game.Person.Here)) return false; string s = Tries[tried % Tries.Length]; if (letter < 0) { LetGo(); Letter(Key.T, 't'); letter = 0; typeAt = 0.2f; return true; }
+        if ((typeAt -= dt) > 0) return true; typeAt = 0.12f; if (letter < s.Length) { char c = s[letter++]; Letter(c == ' ' ? Key.Space : Key.A + (c - 'a'), c); if (letter == s.Length) typeAt = 0.8f; return true; } if (letter == s.Length) { letter++; Take($"typed_{tried}"); return true; } Letter(Key.Enter, '\0'); Say($"typed {s}, made so far {g.Maker.Count}, charge {g.Maker.Charge:F0}"); tried++; letter = -1; typeAt = 18; return true;
+    }
+    /// <summary>--end=off, caught, rescued, late: brings a night on foot to that end after eight seconds, to look at its page. Off and caught need the maker.</summary>
+    static void Bring(SurvivalGame g, string how)
+    {
+        var G = g.Game; var p = G.Person; if (g.Maker is { } k) { foreach (var q in k.Moods) if (how == "off") q.Nerve = 0; else if (how == "caught") { q.Nerve = 0.3f; q.Trapped = true; } return; }
+        p.Safe = 5; if (G.Rescue < 0) G.Elapsed = MathF.Max(G.Elapsed, G.Setup.Length - 1); else if (how == "rescued") { p.X = G.LandX; p.Z = G.LandZ; }
+    }
     void OnFoot(SurvivalGame g, float dt)
     {
-        if (g.Game == null || g.World.Time <= 0 && !g.IsProcessing()) return; menuT = 0; var cam = Find<ChaseCamera>(g); var p = g.Game.Person; runner ??= new Runner(g.Game, skill, seed); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; p.WantUse = p.WantFlare = p.WantDive = false;
+        if (g.Game == null || g.World.Time <= 0 && !g.IsProcessing()) return; menuT = 0; if (Main.Arg("end") is string how && g.World.Time > 8) Bring(g, how); if (Making_(g, dt)) { if (drawing == 0) See(false); return; } var cam = Find<ChaseCamera>(g); var p = g.Game.Person; runner ??= new Runner(g.Game, skill, seed); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; p.WantUse = p.WantFlare = p.WantDive = false;
         if (x * x + z * z > 0.01f) Turn(cam, MathF.Atan2(x, z), dt); Walk(cam, x, z); Hold(Key.Shift, run); Hold(Key.C, low); Hold(Key.E, use); Hold(Key.Q, flare); Hold(Key.Space, dive); Shots(g.World.Time, $"at {p.X:F0},{p.Z:F0} breath {p.Stamina:F2} chases {g.Game.Chases} searches {g.Game.Searches}");
     }
     void Tale(StoryGame g, float dt)
