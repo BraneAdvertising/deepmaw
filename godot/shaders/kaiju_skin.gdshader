@@ -16,7 +16,9 @@ uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0
 void vertex() { high = VERTEX.y; beside = VERTEX.xz; flesh(VERTEX, NORMAL); swallow(VERTEX, NORMAL); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
-	vec3 c = texture(skin, UV).rgb, o = texture(orm, UV).rgb, n = texture(relief, UV).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
+	/* few points of the picture for a scale: then each wet scale shone alone, and the tail before the lens was a heap of white and grey dots, worst at night. Its relief and folds are read coarser there and its shine is wider */
+	vec2 ux = dFdx(UV) * 2048.0, uy = dFdy(UV) * 2048.0; float small = smoothstep(0.7, 3.2, sqrt(max(dot(ux, ux), dot(uy, uy)))), deep_ = bump * mix(1.0, 0.55, small);
+	vec3 c = texture(skin, UV, 0.5 * small).rgb, o = texture(orm, UV, 1.6 * small).rgb, n = texture(relief, UV, 1.6 * small).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
 	if (hurt > 0.0) {
 		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open) * smoothstep(0.02, 0.10, w.r); // whole hide (order 0) has no edge
 		vec3 h = texture(hurt_skin, UV).rgb; float fresh = repaint * smoothstep(0.012, 0.05, length(h - c)); /* only what the wound has changed: not the mouth and not a reddish hide */ float meat = (1.0 - machine) * open * smoothstep(0.02, 0.12, h.r - max(h.g, h.b) * 0.9);
@@ -31,5 +33,5 @@ void fragment() {
 	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine);
 	if (look_snow.x > 0.0) { float s_ = 0.5; o.b *= 1.0 - lk_snow(beside * 3.0, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.50 * (1.0 - water.x), c, o.g, s_); }   // it lies on backs and shoulders
 	space_form(c, o.g, o.b, e, UV, w, NORMAL, VIEW);
-	ALBEDO = c; ROUGHNESS = body_wet(o.g); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e * glow + body_light(VERTEX, c, n, bump, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
+	ALBEDO = c; ROUGHNESS = max(body_wet(o.g), 0.46 * small); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = deep_; EMISSION = e * glow + body_light(VERTEX, c, n, deep_, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
 }

@@ -1,5 +1,5 @@
 // What a whole match costs the processor with everything running (rules, monsters, crowd, views): the test player plays it, picture by picture, 1/60 s each.   bash tools/port/match.sh
-//   --mode=free|duel|feast  --r=8  --seed=7  --play=120 (seconds of the match)
+//   --mode=free|duel|four|feast  --r=8  --seed=7  --play=120 (seconds of the match)
 // Time and garbage of every part (Lap), the share of pictures over 4 and 8 ms, and what the longest pictures did. Without a window the engine's own work for the card is NOT in it.
 using System;
 using System.Collections.Generic;
@@ -12,15 +12,19 @@ namespace Deepmaw;
 
 public partial class MatchDemo : Node3D
 {
+    /* a duel with two more rivals: four in one fight from the first second */
+    static Core.Modes.Setup Four(uint seed) { var s = Core.Modes.Setup.Duel(seed); foreach (var k in new[] { Species.Ferrox, Species.Skritch }) s.Rivals.Add(new Core.Modes.RivalSetup { Species = k, Level = Core.Modes.Level.Normal, Powers = 1 }); return s; }
     Main main; bool done; Action begin;   /* --ahead: as after some time in the menus (Ui/Ahead.cs) */
     public override void _Ready()
     {
-        uint seed = (uint)Main.ArgF("seed", 7); var rules = Main.Arg("mode", "free") switch { "duel" => Core.Modes.Setup.Duel(seed), "feast" => Core.Modes.Setup.Feast(seed), _ => Core.Modes.Setup.Free(seed, 3) }; rules.StartR = Main.ArgF("r", 0.4f);
+        uint seed = (uint)Main.ArgF("seed", 7); if (Main.Arg("mode") == "maker") { var q = Core.Modes.Setup.Making(seed, (int)Main.ArgF("monsters", 1)); q.StartR = Main.ArgF("r", q.StartR); q.Length = 1e6f; AddChild(foot = new SurvivalGame { Setup = new MatchSetup { Seed = seed, StartR = q.StartR, Rules = q, Hour = 17.5f } }); return; }
+        var rules = Main.Arg("mode", "free") switch { "duel" => Core.Modes.Setup.Duel(seed), "feast" => Core.Modes.Setup.Feast(seed), "four" => Four(seed), _ => Core.Modes.Setup.Free(seed, 3) }; rules.StartR = Main.ArgF("r", 0.4f);
         if (Main.Arg("ahead") != null) { Ui.Ahead.Common(); foreach (var s in System.Enum.GetValues<Species>()) Ui.Ahead.Want(s); }
         begin = () => AddChild(main = new Main { Name = "Main", Setup = new MatchSetup { Seed = seed, Hour = 16, StartR = rules.StartR, Rules = rules } });
     }
     public override void _Process(double delta)
     {
+        if (foot != null) { if (done || foot.Loading || foot.World.Time < 0.05f) return; done = true; foot.SetProcess(false); try { Make(); } catch (Exception e) { GD.Print("FAIL " + e); } QuitGuard.Now(GetTree()); return; }
         if (main == null) { Ui.Ahead.Look(); if (Ui.Ahead.Busy || Main.Arg("ahead") != null && (Rehearsal.Start().IsAlive || Beforehand.Start().IsAlive)) return; GD.Print($"BEGIN {Godot.Time.GetTicksMsec()} ms after the start"); begin(); return; }
         if (done || main.World.Time < 0.05f) return; done = true; main.SetProcess(false); try { Play(); } catch (Exception e) { GD.Print("FAIL " + e); } QuitGuard.Now(GetTree());
     }
@@ -43,6 +47,20 @@ public partial class MatchDemo : Node3D
         GD.Print(FormattableString.Invariant($"MATCH {Main.Arg("mode", "free")} R {r0:F1} to {main.Player.R:F1}, {sec:F0} s, {w.Match.Ending}: a picture middle {o[i / 2]:F2} ms, 99 % {o[i * 99 / 100]:F2}, longest {o[^1]:F1}; over 4 ms {o.Count(x => x > 4)}, over 8 ms {o.Count(x => x > 8)} of {i}; garbage {bytes / 1024.0 / sec:F0} KB/s, collections {GC.CollectionCount(0) - g0} / {GC.CollectionCount(1) - g1} / {GC.CollectionCount(2) - g2}"));
         foreach (var (k, p) in Lap.Parts.OrderByDescending(x => x.Value.Ms)) GD.Print(FormattableString.Invariant($"  {p.Ms / i,7:F3} ms  longest {p.Worst,6:F2}  {p.Bytes / 1024.0 / sec,8:F1} KB/s  {k}"));
         foreach (var (q, what) in worst.OrderByDescending(x => x.Ms)) GD.Print(FormattableString.Invariant($"  long {q:F2} ms {what}"));
+    }
+    /* --mode=maker --things=40: the street with that many made things standing, falling, walking and burning round the person, made anew as they go; how long a picture takes by the number of them */
+    SurvivalGame foot; static readonly string[] words = { "anvil", "dog", "piano", "tree", "camp fire", "horse", "ladder with wings", "car", "cow", "wall", "lion", "table", "dragon that breathes fire", "chair", "lamp", "bear", "crate", "ball", "statue", "barrel" };
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+    void Make()
+    {
+        const float dt = 1 / 60f; int n = (int)(60 * Main.ArgF("play", 60)), most = (int)Main.ArgF("things", 40), next = 0, refused = 0; var g = foot.Maker; var ms = new double[n]; var made = new double[n]; var worst = new List<(double, string)>(); long bytes = 0, sum = 0; Lap.On = true; Lap.Parts.Clear(); GC.Collect(); int c0 = GC.CollectionCount(0), c2 = GC.CollectionCount(2);
+        for (int i = 0; i < n; i++)
+        {
+            var p = g.Game.Person; p.Safe = 9; g.Charge = Core.Modes.Maker.Full; string word = ""; long t = Stopwatch.GetTimestamp(); if (i % 12 == 0 && g.All.Count < most) { float a = next * 2.4f, far = 6 + next * 7 % 17; word = words[next++ % words.Length]; if (g.Make(p, word, p.X + MathF.Sin(a) * far, p.Y + 0.2f, p.Z + MathF.Cos(a) * far, a, out _) != Core.Modes.Refused.None) refused++; } made[i] = Stopwatch.GetElapsedTime(t).TotalMilliseconds;
+            Lap.Picture(i); int c = GC.CollectionCount(0); long b = GC.GetAllocatedBytesForCurrentThread(); t = Stopwatch.GetTimestamp(); foot._Process(dt); ms[i] = Stopwatch.GetElapsedTime(t).TotalMilliseconds; bytes += GC.GetAllocatedBytesForCurrentThread() - b; sum += g.All.Count; worst.Add((ms[i], FormattableString.Invariant($"at {i / 60f:F1} s, {g.All.Count} things {word}{(GC.CollectionCount(0) > c ? ", collection" : "")}")));
+        }
+        Lap.On = false; var o = ms.OrderBy(x => x).ToArray(); double sec = n / 60.0; GD.Print(FormattableString.Invariant($"MATCH maker R {g.Game.Hunters[0].M.R:F1} to {g.Game.Hunters[0].M.R:F1}, {sec:F0} s, None: {(double)sum / n:F0} things on the average, {refused} refused; a picture middle {o[n / 2]:F2} ms, 99 % {o[n * 99 / 100]:F2}, longest {o[^1]:F1}; over 4 ms {o.Count(x => x > 4)}, over 8 ms {o.Count(x => x > 8)} of {n}; garbage {bytes / 1024.0 / sec:F0} KB/s, collections {GC.CollectionCount(0) - c0} / 0 / {GC.CollectionCount(2) - c2}; making one: longest {made.Max():F1} ms"));
+        foreach (var (k, q) in Lap.Parts.OrderByDescending(x => x.Value.Ms)) GD.Print(FormattableString.Invariant($"  {q.Ms / n,7:F3} ms  longest {q.Worst,6:F2}  {q.Bytes / 1024.0 / sec,8:F1} KB/s  {k}")); foreach (var (q, what) in worst.OrderByDescending(x => x.Item1).Take(12)) GD.Print(FormattableString.Invariant($"  long {q:F2} ms {what}"));
     }
     sealed class Timed : ISystem { public readonly ISystem S; public double Ms; public Timed(ISystem s) { S = s; } public void Step(World w, float dt) { long a = Stopwatch.GetTimestamp(); S.Step(w, dt); Ms += Stopwatch.GetElapsedTime(a).TotalMilliseconds; } }
 }

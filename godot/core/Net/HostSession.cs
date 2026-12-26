@@ -67,16 +67,18 @@ public sealed class HostSession
     /// <summary>one step of 1/60 s</summary>
     public void Step()
     {
-        Hear(); Tick++; foreach (Guest q in _g) { if (q.Doubts > 0) q.Doubts -= 4f / NetConst.Rate; if (q.NewCard && Tick - q.CardAt >= 30) { q.NewCard = false; q.CardAt = Tick; if (q.In) { q.Species = q.NewKind; q.Name = q.NewName; _sim.Card(q.Seat, q.NewKind, q.NewName); } } }
+        Hear(); Tick++; foreach (Guest q in _g) { if (q.Doubts > 0) q.Doubts -= 4f / NetConst.Rate; if (q.NewCard && Tick - q.CardAt >= 30) { q.NewCard = false; q.CardAt = Tick; if (q.In) { if (q.NewKind != 4) q.Species = q.NewKind & 3; q.Name = q.NewName; _sim.Card(q.Seat, q.NewKind, q.NewName); } } }
         if (_strange.Count > 0 && Tick % 30 == 0) { _out4.Clear(); foreach (var (p, until) in _strange) if (Tick > until) _out4.Add(p); foreach (int p in _out4) { _strange.Remove(p); if (!Seated(p)) _net.Drop(p); } }   // a line without a seat is kept for a while only: there are few places
         for (int s = 0; s < _seats; s++) _in[s] = s == 0 ? Input : _g[s].In ? InputAt(_g[s]) : default;
         _sim.Step(Tick, _in);
         for (int n; (n = _sim.TakeEvents(_ev)) > 0;) { for (int i = 0; i < n; i++) _log.Add(_ev[i]); if (n < _ev.Length) break; }
+        for (int s = 0; s < _seats; s++) if (_g[s].In && _sim.ActorAt(s) is >= 0 and int body) _g[s].Actor = body;
         _now.Tick = Tick; _now.Present = 0; int c = Math.Min(_sim.ActorCount, NetConst.MaxActors); for (int i = 0; i < c; i++) if (_sim.There(i)) { _now.A[i] = _sim.Actor(i); _now.Present |= 1u << i; }
         _past[Tick % Ring].CopyFrom(_now); _told[Tick % Ring] = _log.Count;
         for (int s = 1; s < _seats; s++)
         {
             Guest g = _g[s]; if (!g.In) { if (g.GoneAt >= 0 && Tick - g.GoneAt > 60 * NetConst.Rate) { g.Token = 0; g.GoneAt = -1; } continue; }
+            if (g.Awake && Tick - g.LastHeard == 2 * NetConst.Rate) _sim.Silent(g.Seat);
             if (Tick - g.LastHeard > (g.Awake ? Patience : NetConst.BuildTicks)) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
             SendEvents(g); if ((Tick + s) % NetConst.SnapEvery == 0 || _sim.Urgent) SendSnap(g);   // not all guests in the same tick
         }
@@ -113,8 +115,9 @@ public sealed class HostSession
             else if (g == null) continue;
             else if (m == Msg.Input) TakeInput(g, ref r);
             else if (m == Msg.Awake) { g.Awake = true; g.LastHeard = Tick; }
-            else if (m == Msg.Card) { int kind = (int)r.U(8); string name = CardText.Read(ref r); if (!r.Bad && kind < 4) { g.NewCard = true; g.NewKind = kind; g.NewName = name; } }
+            else if (m == Msg.Card) { int kind = (int)r.U(8); string name = CardText.Read(ref r); if (!r.Bad && kind < 12) { g.NewCard = true; g.NewKind = kind; g.NewName = name; } }
             else if (m == Msg.Doubt) { int id = (int)r.U(16); if (!r.Bad && g.Doubts < 8) { g.Doubts++; _sim.Doubted(id); } }
+            else if (m == Msg.Wish) { int n = (int)r.U(9); if (n <= 400) { Span<byte> t = stackalloc byte[n]; for (int i = 0; i < n; i++) t[i] = (byte)r.U(8); float x = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), y = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), z = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))), yaw = BitConverter.Int32BitsToSingle(unchecked((int)r.U(32))); if (!r.Bad) _sim.Wish(g.Seat, System.Text.Encoding.UTF8.GetString(t), x, y, z, yaw); } }
             else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
             }
             catch (Exception x) { Faults++; LastFault = x.ToString(); if (g is { In: true }) Leave(g, true); _net.Drop(peer); }   // whatever it was: the others play on
