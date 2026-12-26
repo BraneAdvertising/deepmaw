@@ -9265,3 +9265,14 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 **Story** (state d38ef397, test/story play, Normal): all 13 chapters come to their end, so no goal is out of reach. Against each other: chapters 9 and 10 give a bonus for swallowing a rival, and the next one opens with it back ("You had swallowed them both. Neither agreed with you."), against point 20 of the owner; chapter 12 says "Planets are marbles now", but the third planet is eaten after 228 and 284 s of 238 and 299; chapter 3 says "Avoid the flashlights" and asks for two officers.
 **Files:** docs/POLISH.md, docs/art/port/round. **Tests:** build 0 errors, camtown.sh 10 of 10 exit 0, films see POLISH.md.
 **Not verified:** sound, speed and foot numbers on this state; the first planet's time; Maker on defd5643 itself. **Commits:** 65bda0e0, 1e4ca9ed and the one with this entry.
+
+## 2026-12-26 (08:20 UTC) Port, test lane (h33/qa): gate on bb86ac1d as far as it had come, and 9.6 hours over the net
+- **Rough evenings** on the core of bdf26912: 140 evenings, 329 matches, 9.6 h of play, 705 returns after a cut, 9,058 wishes, 1,278 times somebody put on a shared thing: no real fault. The one FAULT line is the test's own (a body in the lobby, not placed yet; mended in c88820cf, not run again).
+- **Gate, bb86ac1d, 08:17 UTC, other programs beside it:** city 50, fight 104, modes_phrases 8, same 24, sound 32 pass. modes 85 and 1 FAIL ("Free Play: monsters meet, ambushes and stars happen": won 98 %, revenge 0.00). make 136 and 4 FAIL: the dragon twice (open wings, no ears; known, city lane), two of time (slowest 377.7 and 137.1 ms, limit 100; perhaps the load, not repeated alone).
+- **Not finished then:** story, net, net_fights, net_giants, net_houses, scale, perf, core, quality. Nothing is claimed about them. After the gate only a check in test/story was changed back (22f405d9).
+- **Correction** to the entry before and to my message to the lead: the monster's player thrown out on return was seen in 9 of about 33 evenings of all modes, not "nearly every evening" and not "8 of about 40".
+
+## 2026-12-26 (08:30 UTC) Port, test lane (h33/qa): the gate on bb86ac1d finished
+- 13 of 16 parts pass: city 50, fight 104, modes_phrases 8, same 24, sound 32, net 880, net_fights 84, net_giants 84, net_houses 64, quality 27, scale 28, perf 18, core 1024.
+- Red: modes 1 and make 4 (entry before); story 79 passed, 1 FAIL: titans, "who only stands there is left behind and swallowed": not swallowed after 533 s, 2 falls, the biggest rival 1.44 times the hero. On bdf26912, about an hour before, the same check passed (swallowed after 104 s), so it came with the merge of join9 in bb86ac1d or hangs on small changes; cause not looked for.
+- Not run again: the strict check of three planets (22f405d9), the two time checks of make on an idle machine.
