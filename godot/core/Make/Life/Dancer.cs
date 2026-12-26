@@ -18,6 +18,8 @@ public sealed class Dancer
     /// <summary>What a number needs: 0 the feet, 1 the trunk, 2 the head, 3 whatever hangs free. Two ways of moving go side by side when they need different ones.</summary>
     static readonly int[] needs = { -1, 1, 1, 2, 0, 0, 0, 3, 0, 0, 1, -1, 0, -1 };
 
+    /// <summary>Its limbs and trunk follow through their weight (Weight.cs); false: it does exactly what it wants, like a puppet.</summary>
+    public bool Weighs = true; readonly Weight weight; bool final, flew;
     public Dancer(Thing t)
     {
         Thing = t; Beast = t.Alive is { Wheel: <= 0 } a ? a : null; int n = t.Parts.Count; Now = new Pose[n]; Array.Fill(Now, Pose.Origin); about = new V[n]; angle = new float[n]; legOf = new int[n]; inner = new bool[n]; pivot = new int[n]; Array.Fill(legOf, -1); high = MathF.Max(1e-3f, t.Size.Y); wide = MathF.Max(1e-3f, t.Size.X); length = MathF.Max(1e-3f, MathF.Max(t.Size.Z, 0.6f * t.Size.X)); middle = (t.Low + t.High) * 0.5f; lies = Pi / 2;
@@ -33,7 +35,7 @@ public sealed class Dancer
         }
         slow = Math.Clamp(MathF.Sqrt(1.5f / MathF.Max(0.01f, t.Size.Length)), 0.3f, 1.2f); joints = new V[feet.Length]; stands = feet.Length > 0; float h = 0, z = 0, k0 = 0; back = 0; foreach (var f in feet) { h += f.Hip.Y / feet.Length; if (!f.Fore) { z += f.Hip.Z; k0++; } } hip = stands ? h : 0.5f * high; back = k0 > 0 ? z / k0 : middle.Z; if (feet.Length == 2) back = 0.5f * (feet[0].Hip.Z + feet[1].Hip.Z); balance = middle - new V(0, hip, back);
         // only parts that are worth it are asked how low they reach
-        int p1 = 0; for (int i = 0; i < n; i++) if (n < 40 || t.Parts[i].Half.Length > 0.05f * t.Size.Length) pivot[p1++] = i; if (p1 == 0) p1 = 1; Array.Resize(ref pivot, p1);
+        int p1 = 0; for (int i = 0; i < n; i++) if (n < 40 || t.Parts[i].Half.Length > 0.05f * t.Size.Length) pivot[p1++] = i; if (p1 == 0) p1 = 1; Array.Resize(ref pivot, p1); weight = new Weight(t, Beast, Limbs, hip);
     }
 
     /// <summary>Two ways of moving at once: each number is taken from the first that uses the limbs it needs; what the second needs and cannot have, it does not do. Free: did the second get anything at all.</summary>
@@ -94,19 +96,20 @@ public sealed class Dancer
         float flat = m.Squash * (0.45f * Dip(bt) - 0.22f) + (hop > 0 ? (0.3f * crouch - 0.12f * (up ? MathF.Sin(Pi * u) : 0)) * MathF.Min(1, 0.4f + m.Squash) : 0); bool plain = !flesh && Limbs.All.Count == 0; if (plain) flat += 0.16f * m.Reach * (Dip(ba) - 0.5f); flat = Math.Clamp(flat, -0.4f, 0.5f); float shear = flesh ? 0 : m.Sway * sway * (0.3f + 0.6f * m.Squash) * (1 - loose);
         // ---- the trunk: turned about the hips that carry it
         V hinge = rear > 0 || four ? new V(0, hip, back) : new V(0, hip, stands ? back : middle.Z); whirl = (flips ? 1 : 0) * S(0, 0.2f, u) * (1 - S(0.8f, 1, u)); float pitch = reared - lean + flip + trunkNod * (four && rear < 0.5f ? 1 : 0.8f); hinge = V.Mix(hinge, middle, whirl);
+        float drop = MathF.Max(0, bob + 0.42f * hip * crouch * (stands && flesh ? 1 : 0)); if (Weighs) { float lands = flew && !up ? MathF.Min(4 * hop / MathF.Max(0.05f, 0.66f / MathF.Max(0.2f, beatNow[0])), 3 * MathF.Sqrt(9.81f * high)) : 0; flew = up; float level1 = pitch - flip, tilt = roll + rock; weight.Trunk(ref level1, ref tilt, ref drop, ref flat, ref shift, ref shear, lands, rise, dt, beatNow[1] * MathF.Min(1, 8 * (MathF.Abs(m.Bob) + m.Sway)), beatNow[2] * MathF.Min(1, 4 * MathF.Abs(m.Nod))); pitch = level1 + flip; roll = tilt - rock; drop = Math.Clamp(drop, -0.06f * hip, 0.42f * hip); shift = Math.Clamp(shift, -0.2f * hip, 0.2f * hip); }
         var turn = Pose.To(V.Zero, yaw, pitch, roll + rock); if (flat != 0 || shear != 0) { float w = 1 + 0.5f * flat; turn = turn with { Up = turn.Up * (1 - flat) + turn.Right * -shear, Right = turn.Right * w, Ahead = turn.Ahead * w }; }
-        float drop = MathF.Max(0, bob + 0.42f * hip * crouch * (stands && flesh ? 1 : 0)); V carry = turn.Way(balance); float offset = (carry.X * ahead.X + carry.Z * ahead.Z) - balance.Z, pull = MathF.Min(1, rear * 1.4f + (four ? 0 : 0.8f)); V centre = new V(px0, floor + hinge.Y + rise - drop - low, pz0) + ahead * (hinge.Z - offset * pull) + side * (shift - 0.5f * (carry.X * side.X + carry.Z * side.Z) * (stands ? 1 : 0));
+        V carry = turn.Way(balance); float offset = (carry.X * ahead.X + carry.Z * ahead.Z) - balance.Z, pull = MathF.Min(1, rear * 1.4f + (four ? 0 : 0.8f)); V centre = new V(px0, floor + hinge.Y + rise - drop - low, pz0) + ahead * (hinge.Z - offset * pull) + side * (shift - 0.5f * (carry.X * side.X + carry.Z * side.Z) * (stands ? 1 : 0));
         if (lain > 0 || whirl > 0) { V keep = new V(px0, centre.Y, pz0) + ahead * (middle.Z * (1 - lain)) - turn.Way(middle - hinge) with { Y = 0 }; centre = V.Mix(centre, keep, MathF.Max(lain, whirl)); } var stand = turn with { At = centre - turn.Way(hinge) };
         Bend(m, bf, bt, bh, ba, sway, headNod, lain, headed, rear, rise > 0 ? 1 - 2 * u : 0);
         // ---- feet: which stand, which are on their way
         Feet(dt, m, Beat(0, 0.5f) /* a foot has weight: it does not snap like a hand */, px0, pz0, wx, wz, rate, ahead, side, floor, up, loose, rear, rise);
         // ---- hang every part on what carries it; the hips come down until the feet that stand are in reach
-        for (int pass = 0; pass < 2; pass++)
+        final = false; for (int pass = 0; pass < 3; pass++)
         {
-            Hang(stand, m, ba, bf, ahead, side, loose, rear, lain, headed, up, off, over); if (pass == 1 || loose >= 1 || up || !stands) break; float need = 0; for (int i = 0; i < feet.Length; i++) if (feet[i].Down && feet[i].Free < 0.5f) need = MathF.Max(need, Short(i, stand) * (1 - S(0, 0.5f, feet[i].Free))); need = MathF.Min(need, 8 * hip * dt); /* it gives, it does not drop */ if (need < 1e-4f * hip) break; low = MathF.Min(0.5f * hip, low + need); stand = stand with { At = stand.At - new V(0, need, 0) };
-        } low *= MathF.Exp(-6 * dt);
+            Hang(stand, m, ba, bf, ahead, side, loose, rear, lain, headed, up, off, over); if (pass == 2 || loose >= 1 || up || !stands) break; float need = 0; for (int i = 0; i < feet.Length; i++) if (feet[i].Down && feet[i].Free < 0.5f) need = MathF.Max(need, Short(i, stand) * (1 - S(0, 0.5f, feet[i].Free))); need = MathF.Min(need, 8 * hip * dt); /* it gives, it does not drop */ if (need < 1e-4f * hip) break; low = MathF.Min(0.5f * hip, low + need); stand = stand with { At = stand.At - new V(0, need, 0) };
+        } if (Weighs) { final = true; Hang(stand, m, ba, bf, ahead, side, loose, rear, lain, headed, up, off, over); final = false; } low *= MathF.Exp(-6 * dt);
         // ---- what does not stand on feet lies on the ground with its lowest point
-        float lie = stands ? loose : 1; if (lie > 0 || pitch < -0.1f) { float least = 1e9f; for (int k = 0; k < pivot.Length; k++) { int i = pivot[k]; var p = Thing.Parts[i]; var q = Now[i].Then(p.Pose); V c = q.Place(p.Middle); float round = p.Shape is Turned && MathF.Abs(q.Up.Y) < 0.98f ? 0.86f : flesh ? 0.72f : 1; float e = (MathF.Abs(q.Right.Y) * p.Half.X + MathF.Abs(q.Up.Y) * p.Half.Y + MathF.Abs(q.Ahead.Y) * p.Half.Z) * round; least = MathF.Min(least, c.Y - e); } float by = lie > 0 ? (floor + rise - least) * lie * (1 - whirl) : 0; by = MathF.Max(by, floor - least); for (int i = 0; i < Now.Length; i++) Now[i] = Now[i] with { At = Now[i].At + new V(0, by, 0) }; }
+        float lie = stands ? loose : 1; if (lie > 0 || pitch < -0.1f || Weighs) { float least = 1e9f; for (int k = 0; k < pivot.Length; k++) { int i = pivot[k]; var p = Thing.Parts[i]; var q = Now[i].Then(p.Pose); V c = q.Place(p.Middle); float round = p.Shape is Turned && MathF.Abs(q.Up.Y) < 0.98f ? 0.86f : flesh ? 0.72f : 1; float e = (MathF.Abs(q.Right.Y) * p.Half.X + MathF.Abs(q.Up.Y) * p.Half.Y + MathF.Abs(q.Ahead.Y) * p.Half.Z) * round; least = MathF.Min(least, c.Y - e); } float by = lie > 0 ? (floor + rise - least) * lie * (1 - whirl) : 0; by = MathF.Max(by, floor - least); for (int i = 0; i < Now.Length; i++) Now[i] = Now[i] with { At = Now[i].At + new V(0, by, 0) }; }
         set = true;
     }
 
@@ -161,7 +164,7 @@ public sealed class Dancer
     {
         if (Beast == null) { Things(stand, m, ba, bf, loose, rear, lain, headed, up, off, over); return; } var b = Beast; var parts = Thing.Parts; float open = S(0.05f, 0.4f, m.Reach); for (int i = 0; i < Now.Length; i++)
         {
-            if (inner[i]) continue; int p = parts[i].Parent; if (p < 0) { Now[i] = stand; continue; } Pose q = angle[i] == 0 ? Now[p] : Now[p].Then(Spin(b.Joint[i], about[i], angle[i])); if (b.Way == Way.Fly && (b.Roles[i] & Role.CutsAir) != 0 && open < 1) q = Mixed(Shut(i, Now[p]), q, open); Now[i] = q; if (legOf[i] >= 0) Leg(legOf[i], q = Now[p], stand, m, ba, ahead, loose, rear, lain, headed, up, off, over);
+            if (inner[i]) continue; int p = parts[i].Parent; if (p < 0) { Now[i] = stand; continue; } Pose q; if (Weighs && weight.Loose[i]) { V turn = final ? weight.Hung(i, about[i] * angle[i], Now[p], tick) : about[i] * angle[i]; float a = turn.Length; q = a < 1e-5f ? Now[p] : Now[p].Then(Spin(b.Joint[i], turn * (1 / a), a)); } else q = angle[i] == 0 ? Now[p] : Now[p].Then(Spin(b.Joint[i], about[i], angle[i])); if (b.Way == Way.Fly && (b.Roles[i] & Role.CutsAir) != 0 && open < 1) q = Mixed(Shut(i, Now[p]), q, open); Now[i] = q; if (legOf[i] >= 0) Leg(legOf[i], q = Now[p], stand, m, ba, ahead, loose, rear, lain, headed, up, off, over);
         }
     }
     /// <summary>A bird's wing against its flank, as Mover lays it.</summary>
@@ -186,7 +189,7 @@ public sealed class Dancer
         var l = Beast.Legs[i]; ref var f = ref feet[i]; V a = hip1.Place(l.At[0]); float free = MathF.Max(air, f.Free); float lift = f.Down ? 0 : 4 * f.Clock * (1 - f.Clock), yaw = MathF.Atan2(ahead.X, ahead.Z); var flat = Pose.To(V.Zero, yaw, free < 1 && !f.Down && m.Go >= -0.02f ? 0.5f * MathF.Max(0, 1 - 1.4f * f.Clock) * MathF.Min(1, 2 * m.Step) : 0); if (m.Go < -0.02f && f.Down) flat = Pose.To(V.Zero, yaw, 0.45f * MathF.Min(1, -3 * m.Go)); if (m.Go < -0.02f && f.Down) flat = flat with { At = f.Spot + new V(0, 0.0f, 0) - flat.Way(l.At[4]) }; else flat = flat with { At = f.Spot - flat.Way(l.At[4]) };
         var foot = flat; if (free > 0) { V to = a + hip1.Way(Swung(i, m, ba, loose, rear, lain, headed, up, off, over)); var hung = hip1.Then(Pose.To(V.Zero, 0, f.Fore ? 0.5f : 0.35f + 0.5f * lain)); hung = hung with { At = to - hung.Way(l.At[4]) }; foot = Mixed(flat, hung, free); if (free < 1) { /* on an arc from the one to the other, not straight through the shoulder */ V one = flat.Place(l.At[3]) - a, two = hung.Place(l.At[3]) - a, mid = foot.Place(l.At[3]) - a; { float apart = V.Dot(one.Unit, two.Unit), wide1 = 4 * free * (1 - free) * (1 - S(-0.7f, 0.5f, apart)) * l.Length * 0.6f; V by = stand.Ahead * ((f.Fore ? 1 : -1) * wide1); mid += by; foot = foot with { At = foot.At + by }; } float want = one.Length + (two.Length - one.Length) * free, has = mid.Length; if (has < want && has > 1e-5f) foot = foot with { At = foot.At + mid * (want / has - 1) }; } }
         { V own = V.Zero; var o = stand.At; V rel = foot.Place(l.At[3]) - o; own = new(V.Dot(rel, stand.Right), V.Dot(rel, stand.Up), V.Dot(rel, stand.Ahead)); if (set && (free > 0.12f || free > 0 && loose > 0 || !f.Down && loose > 0)) { V d = own - f.Last; float far = d.Length, most = 6 * l.Length * tick; if (far > most) { V held = f.Last + d * (most / far); V to = stand.Right * held.X + stand.Up * held.Y + stand.Ahead * held.Z - rel; foot = foot with { At = foot.At + to }; own = held; } } f.Last = own; } /* a leg in the air is no faster than flesh is */
-        Stretch(l, a, foot, stand, f.Give += ((free > 0.5f ? 0.35f * (1 - 0.7f * lain) : lift * MathF.Min(1, 1.3f * m.Step + 0.15f) * Beast.FoldMost) - f.Give) * 0.3f);
+        Stretch(l, a, foot, stand, f.Give += Weighs && !final ? 0 : ((free > 0.5f ? 0.35f * (1 - 0.7f * lain) : lift * MathF.Min(1, 1.3f * m.Step + 0.15f) * Beast.FoldMost) - f.Give) * 0.3f);
     }
     /// <summary>Three bones from a hip to an ankle (as Mover.Reach): the lower joint gives, and stretches when the way is long.</summary>
     void Stretch(Leg l, V a, Pose foot, in Pose stand, float give)
@@ -218,9 +221,11 @@ public sealed class Dancer
                 case Limb.Head: { float nod = m.Nod * (0.5f - 0.5f * MathF.Cos(Tau * bh)); q = stand.Then(Spin(o.At, V.Right, Math.Clamp(1.1f * nod, -0.9f, 0.9f))).Then(Spin(o.At, V.Ahead, -0.7f * m.Sway * sway)).Then(Spin(o.At, V.Up, 0.5f * m.Sway * Swing(bt + 0.5f))); if (m.Reach > 0) q = q with { At = q.At + stand.Up * (0.03f * high * m.Reach * (0.5f + 0.5f * Swing(2 * ba))) }; break; }
                 default: q = stand.Then(Spin(o.At, o.Axis, 0.95f * MathF.Max(m.Reach, 0.5f * MathF.Min(1, 4 * m.Bob + m.Hop)) * (0.5f + 0.5f * w))); break;
             }
-            foreach (int i in o.Parts) Now[i] = q;
+            if (final && weight.Loose[k]) q = Swung1(k, o.At, q); foreach (int i in o.Parts) Now[i] = q;
         }
+        if (final) for (int i = 0; i < Now.Length; i++) { int k = Limbs.All.Count + i; if (weight.Loose[k]) Now[i] = Swung1(k, new V(Thing.Parts[i].Pose.Place(Thing.Parts[i].Middle).X, Jobs.Span(Thing.Parts[i]).Low, Thing.Parts[i].Pose.Place(Thing.Parts[i].Middle).Z), Now[i]); }
     }
+    Pose Swung1(int k, V at, in Pose q) { V turn = weight.Hung(k, V.Zero, q, tick); float a = turn.Length; return a < 1e-5f ? q : q.Then(Spin(at, turn * (1 / a), a)); }
     /// <summary>The mesh of a thing without bones, as its parts are now.</summary>
     public void Bent(Mesh rest, V[] at, V[] normal) { for (int k = 0; k < at.Length; k++) { var p = Now[rest.Of[k]]; at[k] = p.Place(rest.At[k]); normal[k] = p.Way(rest.Normal[k]).Unit; } }
 }

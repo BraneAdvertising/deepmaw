@@ -9,7 +9,8 @@ static class Dance
         public readonly Making.Thing Thing; public readonly Dancer D; public readonly Mesh Mesh; readonly (int, float)[] bind; public readonly V[] At, Normal; public Moves Moves, Also;
         public Show(string body, string deed, int level = 0)
         {
-            var ph = Words.Understand(body); Thing = Recipes.Make(ph.Recipe, 1, wish: ph.Wish); D = new Dancer(Thing); Mesh = Thing.Draw(level); bind = D.Beast != null ? Thing.Alive.Bind(Mesh) : null; At = new V[Mesh.At.Count]; Normal = new V[At.Length]; var two = deed.Split('+'); Moves = Of(two[0]); if (two.Length > 1) Also = Of(two[1]);
+            bool puppet = deed.EndsWith("!"); if (puppet) deed = deed[..^1]; /* without its weight, to compare */
+            var ph = Words.Understand(body); Thing = Recipes.Make(ph.Recipe, 1, wish: ph.Wish); D = new Dancer(Thing) { Weighs = !puppet }; Mesh = Thing.Draw(level); bind = D.Beast != null ? Thing.Alive.Bind(Mesh) : null; At = new V[Mesh.At.Count]; Normal = new V[At.Length]; var two = deed.Split('+'); Moves = Of(two[0]); if (two.Length > 1) Also = Of(two[1]);
         }
         public static Moves Of(string deed) { if (deed == "still") return default; if (!Verbs.Find(deed, out var d)) throw new Exception("no such verb: " + deed); return d.Moves; }
         public void Step(float dt) => D.Step(dt, Moves, Also); public void Bend() { if (bind != null) Beast.Bend(Mesh, bind, D.Now, At, Normal); else D.Bent(Mesh, At, Normal); }
