@@ -82,7 +82,7 @@ public sealed class Rider
 }
 
 /// <summary>What a thing is about.</summary>
-public sealed class Ongoing { public Body Body; public Nature Nature; public float Breath = 40 /* seconds it can still fly with all it has */, Beat /* turns of its wings, for the picture and the sound */, Next, Yaw, Share /* what it can lift by what it must */; public bool On = true, Strains; public Whom? After; }
+public sealed class Ongoing { public Body Body; public Nature Nature; public float Breath = 40 /* seconds it can still fly with all it has */, Beat /* turns of its wings, for the picture and the sound */, Next, Yaw, Share /* what it can lift by what it must */; public bool On = true, Strains; public Whom? After; /* which of its deeds it is doing in this step, a bit for each; and how long a touch still works on it */ public ulong Acts; internal float Touch; }
 
 /// <summary>Things live: they rise, roll, hop, go after somebody, carry whoever holds on, obey whoever holds the reins. Call Step before Bodies.Step. The same on every PC for the same calls; no dice.</summary>
 public sealed partial class Doings
@@ -108,7 +108,7 @@ public sealed partial class Doings
 
     void Live(Ongoing d, float dt)
     {
-        var b = d.Body; var n = d.Nature; if (b.Age < 0.6f) return; float load = 0; Rider hand = null; foreach (var r in Riders) if (r.On == b) { if (r.Hold.How == Grasp.Take) return; /* it is in somebody's hands */ load += r.Weight; r.Steers = n.Steered && r.Hold.How != Grasp.Hang; if (r.Steers) hand ??= r; }
+        var b = d.Body; var n = d.Nature; if (b.Age < 0.6f) return; float load = 0; Rider hand = null; Hours(d, dt); foreach (var r in Riders) if (r.On == b) { if (r.Hold.How == Grasp.Take) return; /* it is in somebody's hands */ load += r.Weight; r.Steers = n.Steered && r.Hold.How != Grasp.Hang; if (r.Steers) hand ??= r; }
         float ahead = 0, turn = 0, up = 0; bool goes = false; d.After = null;
         if (hand == null && Does(d, dt, out ahead, out turn, out up)) goes = true;   /* what the words told it to do comes before what it would do (Deeds.cs) */
         else if (n.Manner == Manner.Waits || hand != null && n.Steered) { if (hand == null) { if ((n.Rein & Rein.Leash) == 0 || !scene.Near(b, Whom.Maker, out V m, out _)) { if (n.Manner == Manner.Waits) { d.Share = 0; return; } } else { d.After = Whom.Maker; goes = Toward(m, 2.5f, out ahead, out turn); } } else { ahead = hand.Ahead; turn = hand.Turn; up = hand.Up; goes = true; } }

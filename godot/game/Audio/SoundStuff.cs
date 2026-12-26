@@ -94,7 +94,7 @@ public partial class SoundView
         {
             var b = m.Body; if (b.Gone || Main_(b.Thing) is not { } s) continue; var at = new Vector3(b.At.X, b.At.Y, b.At.Z); float size = 2 * MathF.Max(b.Half.X, MathF.Max(b.Half.Y, b.Half.Z));
             if (!known.TryGetValue(m, out float speaksAt)) { if (!b.Piece) { OfStuff(s, Does.Made, at, size, 0.7f); Call(b.Thing, m.Word, m.Word, at, 0.8f, 0.6f); } else if (Stuffed.Of(s) != broke) { broke = Stuffed.Of(s); OfStuff(s, Does.Break, at, size * 1.3f, 0.9f); } known[m] = speaksAt = now + 9 + 14 * GD.Randf(); }
-            if (!b.Piece) Behaves(5000 + b.Id, b.Thing, at, dt, b.Age); if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { known[m] = now + 11 + 18 * GD.Randf(); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f); }
+            if (!b.Piece) { if (b.Thing.Deeds is { Count: > 0 } l) { ulong on = Maker.Doings.Of(b).Acts; for (int i = 0; i < l.Count && i < 64; i++) if ((on >> i & 1) != 0) Performs(5000 + b.Id, i, b.Thing, l[i], at, dt, null, m.Word); } else Behaves(5000 + b.Id, b.Thing, at, dt, b.Age, m.Word); } if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { known[m] = now + 11 + 18 * GD.Randf(); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f); }
         }
         lost_.Clear(); foreach (var m in known.Keys) if (m.Body.Gone) lost_.Add(m); foreach (var m in lost_) known.Remove(m);
     }
