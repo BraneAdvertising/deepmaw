@@ -43,7 +43,18 @@ public sealed class SeaLife : ISystem
                     float phase = r.Range(0, Num.Tau), pace = (r.Chance(0.5f) ? 1 : -1) * o.Way * r.Range(0.8f, 1.2f) / a; int food = w.Food.Add((FoodKind)(First + k), x, -5, z, 0, size, o.Worth); All.Add(new Animal((Kind)k, x, z, a, b, turn, phase, pace, high, size, food)); break;
                 }
         }
+        if (w.Setup?.Rules is { Kind: Modes.ModeKind.Free or Modes.ModeKind.Feast }) Near(new Rng(seed * 7177 + 5));
         for (int i = 0; i < All.Count; i++) Put(i, w.Time);
+    }
+    /// <summary>Shoals close under the surface off the shore where a match from the menu begins. The others swim in the middle of the water, out of reach of a small swimmer: who went the wrong way at the start found nothing for minutes.</summary>
+    public const int Shallow = 60;
+    void Near(Rng r)
+    {
+        var o = Of[0]; for (int n = 0; n < Shallow; n++) for (int t = 0; t < 30; t++)
+            {
+                float th = MathF.PI / 2 + r.Range(-0.7f, 0.7f), d = isle.CoastAt(th) + 25 + 475 * (n + r.Next()) / Shallow, a = 14 * r.Range(0.6f, 1.4f), b = a * r.Range(0.4f, 0.9f), turn = r.Range(0, Num.Tau), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, size = o.Size * r.Range(0.8f, 1.2f); bool wet = MathF.Abs(x) < isle.Half - a && MathF.Abs(z) < isle.Half - a; for (int i = 0; i < 12 && wet; i++) { var (px, pz) = Round(x, z, a, b, turn, i * Num.Tau / 12); wet = isle.HeightAt(px, pz) < -2.6f; } if (!wet) continue;
+                int food = w.Food.Add((FoodKind)First, x, -1, z, 0, size, o.Worth); All.Add(new Animal(Kind.Shoal, x, z, a, b, turn, r.Range(0, Num.Tau), (r.Chance(0.5f) ? 1 : -1) * o.Way * r.Range(0.8f, 1.2f) / a, 1, size, food)); break;
+            }
     }
     static (float, float) Round(float x, float z, float a, float b, float turn, float t)
     {   // an egg-shaped round with a wobble, so that it never looks like a circle
@@ -89,7 +100,7 @@ public sealed class SeaLife : ISystem
     static float Rise(in Animal a, float time) => a.Kind switch { Kind.Whale => 0.5f + 0.5f * MathF.Cos(time * Num.Tau / 90 + a.Phase * 7), Kind.Turtle => MathF.Pow(0.5f + 0.5f * MathF.Cos(time * Num.Tau / 70 + a.Phase * 5), 3), _ => 0 };
     float Deep(in Animal a, float x, float z, float time)
     {
-        float bed = MathF.Max(isle.Shelf(x, z), -90) /* over the trench they stay at the height of the shelf: along its wall they would plunge */, high = a.High + 0.08f * MathF.Sin(0.13f * time + a.Phase * 3); if (a.Kind == Kind.Whale) return Num.Lerp(-22, -0.1f * a.Size, Rise(a, time)); return Num.Lerp(Num.Lerp(bed, 0, Num.Clamp01(high)), 0, Rise(a, time));
+        float bed = MathF.Max(isle.Shelf(x, z), -90) /* over the trench they stay at the height of the shelf: along its wall they would plunge */, high = a.High >= 1 ? 0.97f + 0.02f * MathF.Sin(0.13f * time + a.Phase * 3) : a.High + 0.08f * MathF.Sin(0.13f * time + a.Phase * 3); if (a.Kind == Kind.Whale) return Num.Lerp(-22, -0.1f * a.Size, Rise(a, time)); return Num.Lerp(Num.Lerp(bed, 0, Num.Clamp01(high)), 0, Rise(a, time));
     }
     /// <summary>How close a whale's back is to the air, 0..1: it blows near 1.</summary>
     public float Breath(int i, float time) => All[i].Kind == Kind.Whale ? Rise(All[i], time) : 0;

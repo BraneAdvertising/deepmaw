@@ -18,8 +18,10 @@ public sealed class Lead
     public float Size { get; private set; }
     /// <summary>Growth counts as standing still when the mass has grown by less than this share in Window seconds.</summary>
     public const float Slow = 0.1f, Window = 20;
+    /// <summary>Seconds without food about a small hero before the sign lights up.</summary>
+    public const int Bare = 4; int bare;
     readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (double mass, double x, double z, float top, int thing)> cells = new();
-    public void Reset() { On = false; seconds = 0; next = 0; islet = named = -1; eaten = 0; look = 0; size = 0; }
+    public void Reset() { bare = 0; On = false; seconds = 0; next = 0; islet = named = -1; eaten = 0; look = 0; size = 0; }
     /// <summary>Smaller than this share of the hero nothing is seen beside it, and no sign points there.</summary>
     public const float Seen = 0.15f; float size;
     /// <summary>The sign stands over an island that fits into the jaws.</summary>
@@ -70,6 +72,8 @@ public sealed class Lead
             if (most >= 0 && m.R >= 120 && w.Isles?.Skies is not { Out: true } && w.Time - since < 60) return; /* one goal at a time: another one every ten seconds led to and fro */
             if (w.Time - since > 10) { since = w.Time; On = Find(w, m, out float x, out float z); if (On) { X = x; Z = z; What = Name(w, most); Size = 0; High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; } } return;
         }
+        /* a small one with nothing to eat about him is told at once: 20 seconds of a growth that stands still are long for who has just begun, and he swam out to sea in them */
+        if (m.R < OutR) { bare = Around(w, m).Food ? 0 : bare + 1; if (bare >= Bare) { bare = 0; if (Find(w, m, out float nx, out float nz)) { On = true; X = nx; Z = nz; What = Name(w, most); Size = 0; High = null; had = all; since = w.Time; return; } } }
         if (seconds <= past.Length || all > (1 + Slow) * was) return;
         if (Find(w, m, out float fx, out float fz)) { On = true; X = fx; Z = fz; What = Name(w, most); Size = 0; High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = all; since = w.Time; } else seconds = 0;
     }

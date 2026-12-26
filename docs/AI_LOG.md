@@ -8515,6 +8515,24 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Not verified:** nothing heard by an ear; whether the synthetic voices are pleasant; deeds that wait for something (nobody calls Performs for them yet).
 - **Open:** Deed should carry its word (the story lane has it on its branch): until then "moos", "claps", "creaks" only call.
 - **Afterwards:** the two time limits of test/make fail in e67c4d37 without this work as well (drinking fountain 166.6 ms, fawn 124.1).
+## 2026-12-26 (03:15 UTC) Port, interface lane (branch h33/ui): the first four minutes of a new player (base h33/join9 e67c4d37)
+- **Goal given by the lead:** first bite under 10 s, growth felt under 30 s, first power under 2 min, never 25 s without food in sight; later growth as it is; compare with the web version.
+- **Measured** with `test/play -- first 20` (new): Free Play as the menu makes it, HumanPilot that sees only what is before him and, new (`Lost`), goes on where he looks instead of back to the town. Median (worst):
+
+| | first power | without a meal | no food near | lost for over 80 s |
+|---|---|---|---|---|
+| before, looks at the sign (10 starts) | 102 s (189) | 16 (31) | 0 (26) | 0 of 10 |
+| now, looks at the sign (20) | 48 s (70) | 11 (21) | 0 (9) | 0 of 20 |
+| before, never looks at it, dash already early (20) | 46 (never) | 11 (200) | 6 (200) | 6 of 20 |
+| now, never looks at it (20) | 45 (never) | 10 (157) | 3 (157) | 2 of 20 |
+
+  First bite at once (shells lie at his feet), a tenth taller after 8 s (worst 25 with, 31 without the sign).
+- **The web version is slower.** Same clumsy player in both (`node tools/test/first.js`, `test/play -- firstclumsy 10`; walks only, no rivals, ten starts): first bite 7.9 s there, 0 here; a tenth taller 22 s there, 5.5 here; first power he can use: in 2 of 10 starts within four minutes there (217 and 227 s), 70 s here. (There trees give the passive healing after 49 to 104 s; it does not exist here.)
+- **Means:** (1) the first dash is also earned by 30 meals of any kind (`Powers.Early`, core/Sim/Powers.cs), for the hero of Free Play and Feast from the menu; cars earn it as before. So dash is the first power, ray and sweep follow. (2) The sign to food lights up after 4 s without food about a small hero (`Lead.Bare`), not after 20 s of growth standing still, and the help says so. (3) 60 shoals close under the surface off the shore where matches begin (`SeaLife.Near`), Free Play and Feast only; the others swim too deep for a small swimmer.
+- **Online version number 23** (the list of food changed). Rooms with friends do not get the early dash.
+- **Tests:** `test/StartChecks.cs`, 5 new, pass. Core 972 and 1 FAIL (my own check of the shoals; mended, that class run again: 5 passed), modes 86, scale 27, fight 103, 0 failed; net_test 785 and 1 FAIL ("the same people and cars are eaten"), the same with the same numbers on e67c4d37 without my changes. Story not run: nothing there uses the changed parts except the text of the help.
+- **Not verified:** in a film from the title; how the shoals look at the surface; Feast; a real player.
+- **Begun:** `game/Ui/MakerHud.cs`, the maker's screen (next entry).
 ### Modes lane: things live their nature in the maker's mode, and she catches, rides, throws them; deeds act (2026-12-26, 02:10 to 03:10 UTC)
 - **Goal (lead, after the owner's correction in docs/USES.md):** the winged ladder rises by itself and carries off whoever catches it; only with saddle and reins is it flown; then what a deed ("that chases the monster") does in the world.
 - **core/Modes/Maker/Hands.cs (new):** one key does the likeliest thing, its word is shown before (Pick up, Grab on, Fly, Ride, Drive, Get in, Sit down, Let go, Get off); on, in or under a thing the person goes where it goes, and steers only where Nature says so; jump; a thing in the hands is thrown in the arc that reaches what one looks at; an umbrella lets one down slowly; a fall of more than 6 m costs the breath; inside a thing nobody is seen unless seen going in, and then it is broken open. Chosen by properties, never by name. Keys: E, Space, left mouse to throw; walking keys steer, Shift or Space up, C down.

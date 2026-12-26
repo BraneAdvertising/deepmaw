@@ -22,6 +22,8 @@ public sealed class Powers
     float sinceAny = 1e6f, sinceNew = 1e6f, look;
     /// <summary>False holds a power back for now (a rival must not get the Atomic Breath early); set by the rules of the fight.</summary>
     public Func<Power, bool> Allowed;
+    /// <summary>The first dash is also earned by so many meals of any kind (0: only by cars). For the hero of a match from the menu: who began in the sea or on the sand waited three minutes for his first power, or for ever.</summary>
+    public int Early; int meals;
 
     public int Have(Power p) => have[(int)p]; public int Level(Power p) => level[(int)p]; public float Cooldown(Power p) => wait[(int)p]; public float CooldownMax(Power p) => waitMax[(int)p];
     public bool Ready(Power p) => level[(int)p] > 0 && wait[(int)p] <= 0; public bool Active(Power p) => active[(int)p]; public void SetActive(Power p, bool on) => active[(int)p] = on;
@@ -50,7 +52,7 @@ public sealed class Powers
     }
     public void Ate(FoodKind k)
     {
-        Count_(k);
+        Count_(k); meals++;
         switch (k)
         {
             case FoodKind.Person: case FoodKind.Animal: case FoodKind.Fish: have[(int)Power.Atomic]++; break;
@@ -73,7 +75,7 @@ public sealed class Powers
         for (int i = 0; i < Count; i++) wait[i] = MathF.Max(0, wait[i] - dt); sinceAny += dt; sinceNew += dt; if ((look -= dt) > 0) return; look = 0.4f;
         foreach (var p in Order)
         {
-            int i = (int)p, l = level[i]; if (l >= 3 || have[i] < Meals[i][l] || m.R < Sizes[i][l] || sinceAny < GapAny || (l == 0 && sinceNew < GapNew) || (Allowed != null && !Allowed(p))) continue;
+            int i = (int)p, l = level[i]; if (l >= 3 || have[i] < Meals[i][l] && !(p == Power.Dash && l == 0 && Early > 0 && meals >= Early) || m.R < Sizes[i][l] || sinceAny < GapAny || (l == 0 && sinceNew < GapNew) || (Allowed != null && !Allowed(p))) continue;
             level[i] = l + 1; sinceAny = 0; if (l == 0) sinceNew = 0; w.Emit(EventKind.Unlock, m.X, m.Y, m.Z, l + 1, m.Id, i); return;
         }
     }
