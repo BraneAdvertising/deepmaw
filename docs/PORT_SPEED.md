@@ -6,6 +6,22 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## Memory, split by who holds it (2026-12-26, 84bdc06e, Free Play R 8, software card, 320 x 180)
+| MB | Low | High | how known |
+|---|---|---|---|
+| Whole program here | 6,800 | 13,400 | measured |
+| The software card's own copies and code | about 3,400 | about 5,900 | allocations sampled; the sampling misses 1.2 to 2 GB, whose owner is not known |
+| On the card, which the software card keeps in main memory | 804 | 1,139 | the engine's count |
+| Engine: its copies of the shaders | about 700 | about 2,700 | sampled, less its own count and less what the list of pictures had fetched itself |
+| Engine: all else | 434 | 483 | its own count |
+| C# | 110 to 260 | 100 to 270 | .NET's count |
+
+**A player's PC, estimated, not measured:** main memory Low about 1.8 GB, High about 3.8 GB, each plus what the real driver keeps. That is the game without any driver, about 1.1 GB (1.5 GB measured headless, where the engine keeps the pictures in main memory as well), and the shader copies. Aims: 3 GB of main memory is met on Low and Medium and missed on High and Ultra; 2.5 and 5 GB on the card are met (the largest seen was 2.4 GB, Ultra at 2560 x 1440 while loading).
+**What the shader copies go by:** the number of shaders, not their length. One shader on High costs 42 to 96 MB, an ordinary one about 40, the ground of the town 96 (loaded one at a time, `WHO_STEP=16384`). A match of Free Play holds 78, nearly all used there (`--cardlist` names them). They cannot be let go: the engine's Vulkan driver frees them only with the shader.
+`tools/port/shadersize.py` ranks our shaders by their text written out; good for one shader before against after, not for the megabytes.
+**Pictures:** 244 of 259 are compressed for the card, 257 have small sizes. Largest: numbers of the made things 64 MB (now 16 in Free Play, grows; the Maker takes all 64 while it loads), town fronts 2 x 27, monsters 245 on High and 133 on Low for all four species. Uncompressed and not worth much: prints 16, milky way 11, covered car 3 x 5, title 8, logo 8.
+**Trap:** `--cardlist` itself fetches every mesh into main memory: 700 MB more in the engine's count afterwards.
+
 ## State of 2026-12-26, morning: a night of new things (86fd1320 against e67c4d37)
 Free Play 200 s, seed 7, High, without a window, one run each, before this morning's mends, old > new:
 | R | middle picture ms | 99 % | over 8 ms, of 12,000 | garbage KB/s |

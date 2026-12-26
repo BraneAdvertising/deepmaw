@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_add, unshaded, depth_draw_never, shadows_disabled, cull_disabled;
+render_mode blend_add, unshaded, fog_disabled, depth_draw_never, shadows_disabled, cull_disabled;
 #include "ball.gdshaderinc"
 void vertex() { VERTEX = bend(VERTEX, MODEL_MATRIX); }
 // Two head lamps on the road in front of a car: a flat card that begins at the bumper (UV.y 0) and widens forward. Wet streets drink some of it and mirror the lamps themselves instead.

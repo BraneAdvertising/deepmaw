@@ -17,11 +17,11 @@ instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, hei
 instance uniform vec4 pile = vec4(0.0); // a falling mass meets the ground: height of the ground, how thick the heap is (0: it does not fall), the middle of the heap x, z
 varying float crushed; instance uniform float broken = 0.0;   // 0 whole, 1: it has come apart on its way down
 #endif
-#if defined(WINDOW) || defined(FALLS)
+#if defined(WINDOW) || defined(FALLS) || defined(HEAP)
 #include "res://shaders/look/grain.gdshaderinc"
 uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window beside it in metres (game/City/HouseView.cs)
-#ifdef FALLS
-uniform float window = 0.0;   // one for all that falls
+#if defined(FALLS) || defined(HEAP)
+uniform float window = 0.0;   // one for all that falls or lies in heaps
 #else
 instance uniform float window = 0.0;   // 0: shut, 1: open, over 1: the whole house goes
 #endif
@@ -114,14 +114,14 @@ void fragment() {
 	if (k < 2 || k == 5 || k >= 8 && k <= 10) { float g = dot(col, vec3(0.3, 0.6, 0.1)); col = mix(col, vec3(g), 0.3) * mix(0.62, 0.9, grit); col = mix(col, vec3(0.30, 0.27, 0.23), 0.55 * smoothstep(0.35, 0.7, noise(mp * 0.55) * 0.75 + grit * 0.3)); spec *= 0.6; nr.b = mix(nr.b, 0.95, 0.5); }   /* fronts and roofs that come down are cracked and powdered: clean white slabs weighed nothing */
 	if (broken > 0.02) {   /* what falls does not come down as one clean front: cracks open between blocks of two to three metres, the panes are gone */
 		vec3 q = mp / vec3(2.6, 2.1, 2.6) + 0.35 * vec3(noise(mp * 0.8), noise(mp * 0.8 + 9.0), noise(mp * 0.8 + 21.0)), id = floor(q); float near1 = 9.0, near2 = 9.0; for (int i = 0; i < 27; i++) { vec3 o = vec3(float(i % 3), float(i / 3 % 3), float(i / 9)) - 1.0, c = id + o; vec3 at = c + 0.15 + 0.7 * vec3(h2(c.xy + c.z * 7.0), h2(c.yz + c.x * 5.0 + 3.0), h2(c.zx + c.y * 9.0 + 8.0)); float l = length(at - q); if (l < near1) { near2 = near1; near1 = l; } else near2 = min(near2, l); }
-		float seam = near2 - near1 + 0.10 * (noise(mp * 2.7) - 0.5), open = 0.085 * broken * smoothstep(0.2, 0.6, noise(mp * 0.33 + 5.0));   /* not every seam opens, or it looks like a giraffe */ if (seam < open * (0.6 + 0.8 * grit)) { if (broken > 0.35 && !IN_SHADOW_PASS) discard; col *= 0.12; } col *= mix(1.0, smoothstep(open, open + 0.10, seam) * 0.25 + 0.75, broken); spec *= 1.0 - 0.7 * broken; if (k == 0 && nr.b < 0.35) { col *= 1.0 - 0.8 * broken; nr.b = mix(nr.b, 0.9, broken); } }
+		float seam = near2 - near1 + 0.10 * (noise(mp * 2.7) - 0.5), open = 0.085 * broken * smoothstep(0.2, 0.6, noise(mp * 0.33 + 5.0));   /* not every seam opens, or it looks like a giraffe */ if (seam < open * (0.6 + 0.8 * grit)) { if (broken > 0.35 && k != 1 && k != 10 && abs(ln.y) < 0.5 && !IN_SHADOW_PASS) discard; col *= k == 1 ? 0.35 : 0.12; } col *= mix(1.0, smoothstep(open, open + 0.10, seam) * 0.25 + 0.75, broken); spec *= 1.0 - 0.7 * broken; if (k == 0 && nr.b < 0.35) { col *= 1.0 - 0.8 * broken; nr.b = mix(nr.b, 0.9, broken); } }
 	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, mix(vec3(0.30, 0.268, 0.228), vec3(0.31, 0.15, 0.10), smoothstep(0.45, 0.6, noise(mp * 0.8 + 3.0)) * step(0.35, h1(seed * 53.0))) * (0.4 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
 #endif
 	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = mix(mix(0.65, 0.14, smoothstep(6.0, 45.0, length(VERTEX))) /* joints of bricks are a centimetre deep, not a hand */, 1.0, smoothstep(0.45, 0.6, spec)); ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; { vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn); EMISSION += street_light(ALBEDO, wn, AO); }
 #ifdef MASK
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
-#if defined(WINDOW) || defined(FALLS)
+#if defined(WINDOW) || defined(FALLS) || defined(HEAP)
 	if (window > 0.0 && (window_wide < 32.0 || (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > window_to.y - 0.087 * window_wide)) {   /* a giant (R 14 and more) is hidden only by what is higher than its thighs: houses that fall at its feet are to be seen */
 		vec3 to = (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; float whole = smoothstep(0.86, 0.76, dot((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz, to) / max(dot(to, to), 0.01)); bool room = k >= 2 && k <= 7 || k == 12; float e;
 		if (room) {   /* rooms go by whole storeys and a little before the front, so that no shards of them hang at the rim; what is left of them is dull and does not catch the eye */
