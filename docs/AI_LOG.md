@@ -9798,3 +9798,14 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Joined, not checked as a whole:** fx e8907581 (a stomp throws plates of the road; one reader 6, 4, 5, 3 before pit, cracks and dust were changed), ui (word menu next; judge: menus 7.5, friends 6.5, play 6.5, typing 5, end 7).
 - **Disk:** full at 12:39 UTC while long tests ran on 024e4960; freed 8 temporary folders of 24 and 25 December in /tmp, old screenshots of 17 December in the scratchpad and one leftover pack of git; repository checked, whole.
 - **Decided:** ground that really sinks under a stomp is drawn only (a list of up to 8 pits in the ground shaders and a bowl below), the rules stay flat.
+
+## 2026-12-26 (12:47 UTC) Port, buildings lane, part 53: the neighbours of a fall keep the marks
+- Goal (lead, job 3 of the morning): lasting damage on neighbours.
+- **New:** game/City/HurtMap.cs, a map of the first town (4 m to the point, 456 x 456, two bytes): how badly a place has suffered and up to which height. Every mass of 14 rooms and more that lands writes into it along its line, every step of a giant (R 7 and more) a little. It stays for the match.
+- **Drawing** (shaders/city/front_head.gdshaderinc hurt_wall, called at the end of front.gdshaderinc, so whole and torn houses look alike): on the side that looks at the fall panes are gone, with the edges of the floors behind them; cracks; plaster off, brick walls lose stones; soot, dust from below. Two shader globals in project.godot (town_hurt, town_hurt_on; 0 skips all of it).
+- **Only a picture:** core is untouched, no sums, nothing online. Each computer paints from the falls it sees: who joins late sees walls unhurt.
+- **Judge** (blind, six stills): neighbours without 3, with 5; scene 5 and 6. The lower scene of the version without was missing from the judge's picture (my film was not finished), so only the brick house was compared. Changed after that and NOT judged again: wider and higher reach, more dust, soot, brick loses stones instead of plaster.
+- **Not in it:** roofs; far islands; shots, explosions and the ray (only falls and steps write); marks on trees, lamps, streets.
+- **Tests:** build 0 errors, 101 shaders compile, loose PASS. Films without errors. The rules are those of f8909994. Tests on those rules run beside my films: story 80 passed; net and modes were stopped by the time limit of 1500 s (394 and 81 passed, no check failed), so NOT complete; they are run again alone.
+- **Not verified:** what it costs on a real card (one look into the map for each point of a front, more only where there is damage), Low, night, snow, rain, the change from one match to the next by eye.
+- **Films:** --marks=0 shows the same town without the marks. Sheet: docs/art/port/marks_before_after.jpg.
