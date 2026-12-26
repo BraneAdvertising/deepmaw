@@ -9869,3 +9869,14 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 ## 2026-12-26 (12:55 UTC) Port, lead session: broken handles, an evening with friends
 - **Joined, not checked as a whole:** speed 9b2b9692 (a monster's file is kept until loading is over; under stress 652 broken handles in each start before, 0 in 4 starts after, a long run is going), online 0e7fd3a8 with ui in it (another mode without leaving, a rematch by itself, who comes late waits at the door; the Mac asks for the microphone; the wheel of words as a ring round a clear middle).
 - **Usage:** 64 % of the week, 47 % of five hours at 12:49 UTC.
+
+## 2026-12-26 (12:51 UTC) Port, movement lane (h33/anim): in a hold two dark bodies read as two
+- **Goal (lead):** the fight judge gave 6 of 10: one cannot tell who holds whom. Poses only, sums the same. h33/join9 600e94c8 merged first, no conflict.
+- **Changed, core/Body/Mover.Grip.cs:** the held one arches away from its holder, back a little, neck and head a lot (1.2 rad together), as fast as it starts to push; the holder keeps its breast at 1.2 R of both, as long as its teeth stay on the skin. Both fade out where the held one is 1.02 to 1.12 times as big: a small biter does not bend a bigger one back, and there the teeth came off (0.25 to 0.31 R in eleven trials, limit 0.25; the limit is as it was).
+- **Measured (R 8):** head to head 0.91 R before, 1.02 now on average over 12 pairs of the same size; least 0.48 before (GORMAUL on FERROX) and 0.48 now (FERROX on GORMAUL): their arms are short. Teeth off the skin 0.058 before, 0.053 now, worst 0.22 both. Body in body 0.024 and 0.017.
+- **New check** in test/GripTable.cs: heads more than 1.0 R apart on average (the old pose fails with 0.91).
+- **Tests:** core 1056/0, fight 105/0, city 50/0, same 24/0 without storing: the rules see nothing of it.
+- **Picture:** docs/art/port/anim57_hold.jpg, before and after in the running game with the fight camera, day and night, R 1, 8, 20, every species as holder and as held. Taken on open ground: in town at R 20 houses stood before the camera, at R 1 cars, before and after alike. The pictures are cut to the two bodies. For the stills FightStage.cs was changed for the time being (size, place, claws off), not committed.
+- **Not better:** GORMAUL holds SKRITCH (its throw) from behind GORMAUL's shoulder: one sees SKRITCH's head over it now, but the bodies still cover each other. That is the side the camera takes, not the pose.
+- **Not verified:** no blind judge has seen it; not seen in motion in the game, only stills; held ones lying on the ground were not photographed.
+- **Commit:** 2abd2c98.
