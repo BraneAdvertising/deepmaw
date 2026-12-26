@@ -13,14 +13,16 @@ public partial class SeaView : MeshInstance3D
     public SeaView(Island i, Core.Sea s) { island = i; sea = s; }
     public override void _Ready()
     {
-        mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/sea.gdshader") }; for (int k = 0; k < Wedges; k++) AddChild(wedge[k] = new MeshInstance3D { Mesh = Rings(k), CastShadow = ShadowCastingSetting.Off, ExtraCullMargin = 100, MaterialOverride = mat }); foreach (var q in wedge) RenderingServer.InstanceSetIgnoreCulling(q.GetInstance(), true); /* Cull() decides */
+        mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/sea.gdshader") }; for (int k = 0; k < Wedges; k++) AddChild(wedge[k] = new MeshInstance3D { Mesh = Rings(k, coarse = Coarse), CastShadow = ShadowCastingSetting.Off, ExtraCullMargin = 100, MaterialOverride = mat }); foreach (var q in wedge) RenderingServer.InstanceSetIgnoreCulling(q.GetInstance(), true); /* Cull() decides */
         const int S = 1024; var b = new float[S * S]; float h = island.Half; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) b[j * S + i] = island.Inland(-h + (i + 0.5f) * 2 * h / S, -h + (j + 0.5f) * 2 * h / S); });
         var bytes = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, bytes, 0, bytes.Length); mat.SetShaderParameter(Names.Of("coast"), ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rf, bytes))); mat.SetShaderParameter(Names.Of("half_size"), h);
         wake = new SeaWake(); mat.SetShaderParameter(Names.Of("wake"), wake.Texture); mat.SetShaderParameter(Names.Of("ripples"), SeaTiles.Ripples()); mat.SetShaderParameter(Names.Of("film_a"), SeaSpectrum.A()); mat.SetShaderParameter(Names.Of("film_b"), SeaSpectrum.B()); if (Main.Arg("oldripples") != null) mat.SetShaderParameter(Names.Of("spectrum"), false); if (Main.Arg("shot") != null) GD.Print("READY " + SeaSpectrum.Told); mat.SetShaderParameter(Names.Of("foam_tile"), SeaTiles.Foam());
         if (island.Beyond is { } far) { others = CoastTables.Of(far.Coasts); others.Give(mat); } AddChild(bed = Bed()); Waves(); Quality.Changed += Mirror; Mirror();
     }
     /// <summary>Whether the sea mirrors the shore too is a matter of the graphics level; a value, no other shader.</summary>
-    void Mirror() { mat.SetShaderParameter(Names.Of("film_rich"), Quality.Now.Road > 0 /* not on Low */); Mirrors(); }
+    /// <summary>Low has a net of its own with 60 % of the triangles: every one of them is moved by the waves, and it was a quarter of all triangles there.</summary>
+    static bool Coarse => Main.Arg("seanet") is string n ? n == "low" : Quality.Now.Road == 0; bool coarse;
+    void Mirror() { if (coarse != Coarse) { coarse = Coarse; for (int k = 0; k < Wedges; k++) wedge[k].Mesh = Rings(k, coarse); } mat.SetShaderParameter(Names.Of("film_rich"), Quality.Now.Road > 0 /* not on Low */); Mirrors(); }
     void Mirrors() => mat.SetShaderParameter(Names.Of("mirror_steps"), Main.Arg("mirror") is string n ? int.Parse(n) : Quality.Now.SeaMirror);
     public override void _ExitTree() => Quality.Changed -= Mirror;
     CoastTables others;
@@ -88,9 +90,9 @@ public partial class SeaView : MeshInstance3D
     public void Ahead(World world, Monster m) { now = world.Time; if (world.Tick % 6 != 0) return; wake.Begin(m.X, m.Z, m.R, 6 * World.Dt); foreach (var o in world.Monsters) if (o.Alive) wake.Body(o); wake.Arms(6 * World.Dt); }
     /// <summary>A small picture of heights drawn by the card with the same uniforms, for the check against core.</summary>
     public ShaderMaterial Probe(Vector4 area) { var p = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/probe.gdshader") }; foreach (var n in new[] { "coast", "half_size", "time", "waves", "wave_t", "gale", "isle_near", "isle_info", "isle_line", "isle_reach" }) p.SetShaderParameter(n, mat.GetShaderParameter(n)); p.SetShaderParameter(Names.Of("area"), area); return p; }
-    static ArrayMesh Rings(int part)
+    static ArrayMesh Rings(int part, bool coarse)
     {
-        const int A = 448, W = A / Wedges; var ring = new System.Collections.Generic.List<float>(); for (float d = 0.5f; d < 2.1e7f /* to the other side of the Earth */; d *= d is > 5 and < 90 ? 1.013f : d < 15000 ? 1.05f : d < 400000 ? 1.12f : 1.06f) ring.Add(d); int R = ring.Count, S = W + 1; /* finest where the breakers stand */ var v = new Vector3[S * R + 1]; var ix = new int[W * 3 + (R - 1) * W * 6]; int q = 0; v[S * R] = Vector3.Zero;
+        int A = coarse ? 336 : 448, W = A / Wedges; var ring = new System.Collections.Generic.List<float>(); for (float d = 0.5f; d < 2.1e7f /* to the other side of the Earth */; d *= d is > 5 and < 90 ? (coarse ? 1.019f : 1.013f) : d < 15000 ? (coarse ? 1.065f : 1.05f) : d < 400000 ? 1.12f : 1.06f) ring.Add(d); int R = ring.Count, S = W + 1; /* finest where the breakers stand */ var v = new Vector3[S * R + 1]; var ix = new int[W * 3 + (R - 1) * W * 6]; int q = 0; v[S * R] = Vector3.Zero;
         for (int r = 0; r < R; r++) { float d = ring[r]; for (int a = 0; a < S; a++) { float th = (part * W + a + 0.5f * (r & 1)) * Num.Tau / A; v[r * S + a] = new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d); } }   // the same points at both sides of a cut, so no seam
         for (int a = 0; a < W; a++) { ix[q++] = S * R; ix[q++] = a; ix[q++] = a + 1; }
         for (int r = 0; r + 1 < R; r++) for (int a = 0; a < W; a++) { int b = a + 1, o = r * S, n = o + S; ix[q++] = o + a; ix[q++] = n + a; ix[q++] = n + b; ix[q++] = o + a; ix[q++] = n + b; ix[q++] = o + b; }
