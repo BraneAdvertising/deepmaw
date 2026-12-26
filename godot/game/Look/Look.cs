@@ -39,7 +39,7 @@ public partial class Look : Node3D
         Quality.Changed += Follow; Level = Quality.Now; Use(Level); Apply();
     }
     /// <summary>The next picture is the title, on a flat Earth and by its own light.</summary>
-    public override void _ExitTree() { Quality.Changed -= Follow; Ball.Again(); Ball.Follow(Vector3.Zero, Vector3.Zero); RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), Vector4.Zero); }
+    public override void _ExitTree() { Streaks.Clear(); Quality.Changed -= Follow; Ball.Again(); Ball.Follow(Vector3.Zero, Vector3.Zero); RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), Vector4.Zero); }
     /// <summary>Quality.cs is in charge of the window, the shadows and which effects are on; this follows its level with the sky, the rain and the lamps.</summary>
     void Follow() { var l = Quality.Now; if (l != Level) Use(l); }
     float far = 1, haze, air, stand = 20, thin = 1;
@@ -170,6 +170,7 @@ public partial class Look : Node3D
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
         var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt, lamps, LampLight); bolt.Follow(cam, Now.Rain); float high1 = Ball.High((cam as ChaseCamera)?.Steady.Y ?? cam?.GlobalPosition.Y ?? 0); beyond.Follow(high1, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, high1, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
+        Streaks.Air(MathF.Min(1, .8f * Now.Rain + .9f * Now.Fog));
         bool misty = env.VolumetricFogDensity > 0.0002f || Warming; if (misty != Quality.WantAir) { Quality.WantAir = misty; Quality.It?.Refresh(); }   /* a clear day needs none */
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }

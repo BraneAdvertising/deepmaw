@@ -16,4 +16,4 @@ void soak(inout vec3 c, inout float rough, inout float metal, vec2 uv, float muc
 /* Rain that bursts on his back: short bright points, each lives a tenth of a second, and a thin mist where it falls thickest. wp: place in the world, up: how far the hide faces the sky, away: metres from the lens (a point stays some pixels wide) */
 vec3 body_drops(vec3 wp, float up, float away) {
 	if (look_wet.x < 0.02 || up < 0.05) return vec3(0.0); float c = max(0.05, 0.011 * away); vec2 q = wp.xz / c, i = floor(q), f = fract(q) - 0.5; float t = floor(look_wet.w * 11.0), r = fract(sin(dot(i + t * vec2(0.37, 0.71), vec2(127.1, 311.7))) * 43758.5453);
-	float hit = step(1.0 - 0.10 * look_wet.x, r) * smoothstep(0.34, 0.10, length(f)); return vec3(0.75, 0.86, 1.0) * up * look_wet.x * (0.16 * hit + 0.006); }
+	float hit = step(1.0 - 0.10 * look_wet.x, r) * smoothstep(0.34, 0.10, length(f)); return vec3(0.75, 0.86, 1.0) * up * look_wet.x * (0.16 * hit + 0.002); }
