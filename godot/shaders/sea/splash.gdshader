@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_never, shadows_disabled, specular_disabled;
-// A burst of water: five cards that show a film of our own (tools/art/splash: a pool of water and a body, worked out in Blender's liquid solver). Three films, each 8 x 5 pictures: a crown (something bursts out), a sheet (something strikes flat), a trail (something ploughs through). Red: how much water, green: how much light reaches it.
+// A burst of water: three cards that show a film of our own (tools/art/splash: a pool of water and a body, worked out in Blender's liquid solver). Three films, each 8 x 5 pictures: a crown (something bursts out), a sheet (something strikes flat), a trail (something ploughs through). Red: how much water, green: how much light reaches it.
 #include "clear.gdshaderinc"
 uniform sampler2D films : filter_linear_mipmap, repeat_disable;
 instance uniform float age = 100.0;
@@ -19,7 +19,7 @@ void vertex() {
 	lay = right * flip; if (gone) at = vec3(0.0, -1e4, 0.0); VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz; NORMAL = vec3(0.0, 1.0, 0.0); }
 vec2 shot(vec2 uv, float i) { i = min(i, 39.0); return textureLod(films, (vec2(mod(i, 8.0), floor(i / 8.0) + 5.0 * film) + clamp(uv, vec2(0.012), vec2(0.988))) / vec2(8.0, 15.0), max(0.0, log2(max(length(dFdx(uv) * vec2(256.0, 192.0)), length(dFdy(uv) * vec2(256.0, 192.0)))))).rg; }
 void fragment() {
-	float f = clamp(life, 0.0, 1.0) * 38.0 + 1.0, i = floor(f); vec2 s = mix(shot(UV, i), shot(UV, i + 1.0), f - i);
+	float f = clamp(life, 0.0, 1.0) * 38.0 + 1.0, i = floor(f); float hi = 1.0 - UV.y; vec2 at = vec2(0.5 + (UV.x - 0.5) / (0.70 + 0.75 * hi) + 0.03 * sin(hi * 9.0 + dice * 40.0) * hi, UV.y); /* thrown outwards: the pool of the solver sent it straight up */ vec2 s = abs(at.x - 0.5) < 0.488 ? mix(shot(at, i), shot(at, i + 1.0), f - i) : vec2(0.0); if (s.r < 0.02) discard;   /* most of a card is empty */
 	float n = 0.45 * vn(UV * vec2(8.0, 6.0) * grain * 0.5 + dice * 31.0) + 0.55 * vn(UV * vec2(8.0, 6.0) * grain * 1.6 + dice * 7.0), a = 0.93 * smoothstep(0.12 + 0.62 * n, 0.72 + 0.62 * n, s.r * 1.2) + 0.16 * s.r;   /* water does not grow with who throws it: the edges break into drops finer than the picture holds */
 	a *= smoothstep(1.0, 0.72, life); ALPHA = clamp(a * free_, 0.0, 1.0); if (ALPHA < 0.004) discard;
 	float g = clamp(pow(s.g, 0.7) * (0.80 + 0.4 * n), 0.0, 1.0); ALBEDO = mix(vec3(0.13, 0.27, 0.30), vec3(0.80, 0.85, 0.87), g) * (0.72 + 0.28 * g); ROUGHNESS = 1.0;

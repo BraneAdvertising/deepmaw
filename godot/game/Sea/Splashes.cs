@@ -8,7 +8,7 @@ namespace Deepmaw;
 /// <summary>Water thrown up: a body that falls into the sea, steps in the shallows, and whatever calls Burst (blasts, shells). Twenty-two bursts at most, all made at the start; the oldest gives way.</summary>
 public partial class Splashes : Node3D
 {
-    const int Pieces = 5, Bursts = 22; readonly World w; readonly MultiMeshInstance3D[] b = new MultiMeshInstance3D[Bursts]; readonly float[] age = new float[Bursts], end = new float[Bursts], wide = new float[Bursts], quick = new float[Bursts], force = new float[Bursts];
+    const int Pieces = 3, Bursts = 22; readonly World w; readonly MultiMeshInstance3D[] b = new MultiMeshInstance3D[Bursts]; readonly float[] age = new float[Bursts], end = new float[Bursts], wide = new float[Bursts], quick = new float[Bursts], force = new float[Bursts];
     /// <summary>Where the foam goes that stays on the water when the burst has fallen back.</summary>
     public SeaView Sea; float dice;
     /// <summary>The splashes of the world that is drawn now, for the hands that strike the water (SeaWake.Strokes).</summary>
