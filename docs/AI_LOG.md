@@ -9488,3 +9488,12 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Joined after it, not checked as a whole:** speed (chapter 7 builds all sea animals while loading, 0 programs in play in 468 s, before 12), sky c54868a9, ui 2ef359e1, modes 2812ec2e.
 - **Modes lane reports:** first wishes, nouns by lot, visible effect within 8 s: near the monster 17 > 40 of 40, start of a match 7 > 40; second lot 18 and 4 > 40 and 40. Counts unknown words that become a box, and ignores what stands between; to be measured again without boxes. Film docs/art/port/maker9_first.mp4, looked at as stills by me: "Nobody sees you" while the monster stands beside her, and a passer-by with the player's looks; both handed back.
 - The make suite does not hang (that lane's note): in three parts it ends here after about 9 minutes.
+
+## 2026-12-26 - Effects lane, step 35 (branch h33/fx): SKRITCH's, GORMAUL's and FERROX's meals in sight
+
+**Goal (lead):** SKRITCH's prey seen before the bite, in the mouth, going down; then GORMAUL's hand and FERROX's meal. Merged first: join9 7f683a10.
+**Cause at SKRITCH:** it sat up and bowed its head to its breast; the toss rose behind its own neck.
+**Changed:** `core/Body/Mover.Eat.cs` (picture only): SKRITCH flicks it up past its ears, catches it and gnaws with head and paws turned to the side the lens sees. GORMAUL and FERROX hold it up farther out and longer, nothing is bitten off meanwhile (`Shown`, `Later`); out of GORMAUL's fist it sticks out. The whole meal is as long as before (1.5 to 2.7 s in the check).
+**Seen:** `docs/art/port/fx_step35_meals.jpg`, eight stills each at R 4 from the player's camera: SKRITCH and GORMAUL a person, FERROX a car.
+**Tests:** build 0 errors; core 1045 passed, 0 failed. Fight, city, loose not run for this.
+**Not verified:** while walking or swimming, movement by eye, a real card; a blind reader follows.
