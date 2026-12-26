@@ -57,7 +57,7 @@ public sealed class Plan
     // ---------------------------------------------------------------- a thing as large as the street allows
     /* what stands beside it goes along ("a ship with a crane": the crane kept its 45 metres, and the ship was shrunk again and again down to nothing) */ static Phrase Sized(Phrase f, float k) => f with { Wish = (f.Wish ?? new Making.Wish()) with { Size = Math.Clamp((f.Wish?.Size ?? 1) * k, 0.002f, 1000), With = f.Wish?.With is { } w ? Sized(w, k) : null } };
     /// <summary>What is said without a size is large enough to be seen across a street: a pizza as wide as an arm is long, a brick a little larger than life. "Tiny" and "small" stay as they are.</summary>
-    const float Seen = 0.75f; static float Larger(Phrase f, Thing t) { float l = t.Size.Length; if (l >= Seen || (f.Wish?.Size ?? 1) < 0.99f || l < 1e-3f) return 1; return MathF.Min(MathF.Min(3, Seen / l), MathF.Cbrt(MathF.Max(1, 9 / MathF.Max(0.01f, t.Weight)))); }
+    const float Seen = 0.75f; static float Larger(Phrase f, Thing t) { float l = t.Size.Length; if (l >= Seen || (f.Wish?.Size ?? 1) < 0.99f || l < 1e-3f) return 1; return MathF.Min(MathF.Min(3, Seen / l), MathF.Cbrt(MathF.Max(1, 4 / MathF.Max(0.01f, t.Weight)))); }
     Thing Make(ref Phrase f, float most = Maker.Largest) { var t = f.Make(seed + (uint)Seats.Count); if (Larger(f, t) is > 1.05f and var more) { f = Sized(f, more); t = f.Make(seed + (uint)Seats.Count); } for (int i = 0; i < 3 && t.Size.Length > most; i++) { f = Sized(f, 0.96f * most / t.Size.Length); t = f.Make(seed + (uint)Seats.Count); if (Seats.Count == 0) Shrunk = true; } return t; } /// <summary>It came smaller than it was meant: there is no room for more.</summary>
     public bool Shrunk;
     static bool Knows(string q, out Phrase f) { f = Maker.Meant(q); return f.Recipe != null; }
@@ -102,7 +102,7 @@ public sealed class Plan
     }
     /// <summary>It is one thing by that name: a pair of glasses, a chest of drawers, a glass of water.</summary>
     static bool Whole(string q) => q.Contains(" of ") && Maker.Meant(q) is { Recipe: { } r, Sure: true, Count: 1, Note: "" } && (r.Contains(" of ") || !groups.ContainsKey(group.Match(q).Groups[2].Value));
-    static readonly Regex hangs = new(@"^(.+?) (?:(?:that is |which is )?(?:drifting|floating|falling|coming|gliding|sailing|hanging|dangling|jumping)(?: slowly| gently)?(?: down)? )?(?:on|under|with|from|by) (?:an? |its |his |her )?((?:[\w-]+ )*?(?:parachute|umbrella|paraglider|balloons?|kite))$", quick);
+    static readonly Regex hangs = Rx.Of(@"^(.+?) (?:(?:that is |which is )?(?:drifting|floating|falling|coming|gliding|sailing|hanging|dangling|jumping)(?: slowly| gently)?(?: down)? )?(?:on|under|with|from|by) (?:an? |its |his |her )?((?:[\w-]+ )*?(?:parachute|umbrella|paraglider|balloons?|kite))$");
     /// <summary>Somebody under a parachute: it carries them down, from high up.</summary>
     bool Hangs(string q)
     {
@@ -138,14 +138,14 @@ public sealed class Plan
         if (between.Match(q) is not { Success: true } m) return false; string ends = m.Groups[3].Value; Phrase a, b; if (ends.Split(" and ") is { Length: 2 } two) { if (!Knows(two[0], out a) || !Knows(two[1], out b)) return false; } else { if (!Knows(ends is "them" or "things" ? "two trees" : ends, out a)) return false; b = a; } a = a with { Count = 1 }; b = b with { Count = 1 }; if (a.Recipe == null || b.Recipe == null) return false;
         var s = Make(ref a, 6); Seats.Add(new(a, s, V.Zero, 0)); var t = Make(ref b, 6); Seats.Add(new(b, t, V.Zero, 0)); float gap = 0.5f * (s.Size.X + t.Size.X) + 3.4f; Seats[0] = Seats[0] with { At = new V(-0.5f * gap, 0, 0) }; Seats[1] = Seats[1] with { At = new V(0.5f * gap, 0, 0) }; First = a; Rope = Line(m.Groups[2].Value, seed); return true;
     }
-    static readonly Regex together = new(@"^(.+?) (?:tied|chained|roped|bound|hitched|linked) (?:together|to each other)(?: (?:with|by) (?:an? )?(?:[\w-]+ )*?(rope|chain|string|cable|wire|cord)s?)?$", quick), tiedTo = new(@"^(.+?) (?:tied|chained|roped|hitched|tethered|hanging|dangling|leashed) (?:to|from|by|on) (?:an? |the )?(.+?)(?: (?:with|by) (?:an? )?(?:[\w-]+ )*?(rope|chain|string|cable|wire|cord))?$", quick);
+    static readonly Regex together = Rx.Of(@"^(.+?) (?:tied|chained|roped|bound|hitched|linked) (?:together|to each other)(?: (?:with|by) (?:an? )?(?:[\w-]+ )*?(rope|chain|string|cable|wire|cord)s?)?$", quick), tiedTo = new(@"^(.+?) (?:tied|chained|roped|hitched|tethered|hanging|dangling|leashed) (?:to|from|by|on) (?:an? |the )?(.+?)(?: (?:with|by) (?:an? )?(?:[\w-]+ )*?(rope|chain|string|cable|wire|cord))?$");
     /// <summary>"Two canoes tied together with rope", "a goat chained to a piano".</summary>
     bool Bound(string q)
     {
         Phrase a, b; string line = "rope"; if (together.Match(q) is { Success: true } m) { if (m.Groups[2].Success) line = m.Groups[2].Value; if (m.Groups[1].Value.Split(" and ") is { Length: 2 } two) { if (!Knows(two[0], out a) || !Knows(two[1], out b)) return false; } else { if (!Knows(m.Groups[1].Value, out a)) return false; b = a; } } else if (tiedTo.Match(q) is { Success: true } t) { if (t.Groups[3].Success) line = t.Groups[3].Value; if (!Knows(t.Groups[1].Value, out a) || !Knows(t.Groups[2].Value, out b)) return false; } else return false;
         if (!a.Sure || !b.Sure) return false; a = a with { Count = 1 }; b = b with { Count = 1 }; var s = Make(ref a, 7); Seats.Add(new(a, s, V.Zero, 0)); var u = Make(ref b, 7); Seats.Add(new(b, u, V.Zero, 0)); float gap = 0.5f * (s.Size.X + u.Size.X) + 1.6f; Seats[0] = Seats[0] with { At = new V(-0.5f * gap, 0, 0) }; Seats[1] = Seats[1] with { At = new V(0.5f * gap, 0, 0) }; First = a; Rope = Line(line, seed); return true;
     }
-    static readonly Regex posed = new(@"^(.+?) (?:(?:that is |which is )?(?:perched|sitting|seated|standing|balanced|balancing|lying|resting|nesting|leaning|coiled|wrapped|curled|hiding|sheltering|waiting|parked|placed|stuck|sleeping)(?: up)? )?(on top of|on|in|under|underneath|beneath|below|against|next to|beside|around|behind) (?:an? |the |its |their )?(.+)$", quick);
+    static readonly Regex posed = Rx.Of(@"^(.+?) (?:(?:that is |which is )?(?:perched|sitting|seated|standing|balanced|balancing|lying|resting|nesting|leaning|coiled|wrapped|curled|hiding|sheltering|waiting|parked|placed|stuck|sleeping)(?: up)? )?(on top of|on|in|under|underneath|beneath|below|against|next to|beside|around|behind) (?:an? |the |its |their )?(.+)$");
     /// <summary>One thing on, under or beside another, when the words library made no single thing of it.</summary>
     bool Posed(string q)
     {

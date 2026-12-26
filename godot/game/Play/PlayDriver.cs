@@ -125,8 +125,14 @@ public partial class PlayDriver : Node
     double started; bool shotDue; double endAt;
     double sceneNext; int chapters = (int)Main.ArgF("chapters", 1);
     /// <summary>A picture when it is time; otherwise nothing is drawn, so that minutes of play take less.</summary>
+    /* the line of help and the living: how long it stood, how often it lay on a body, how long the longest stood at a time */ double helped, longest, stood, lastT; int onBody, noted, lines; string lineNow = "";
+    void Help(double t)
+    {
+        double dt = Math.Clamp(t - lastT, 0, 0.5); lastT = t; if (Find<UiRoot>(this)?.Hud is not { } h || !h.Visible) return; h.Bodies.Look(h); if (h.Worded is { } w && h.Bodies.Touches(w, 0)) noted++; if (h.Coach.Shown) { helped += dt; if (h.Coach.Now != lineNow) { lineNow = h.Coach.Now; lines++; stood = 0; Say($"help '{lineNow}' at {t:F0} s, {h.Coach.GetRect()}"); } longest = Math.Max(longest, stood += dt); if (h.Bodies.Touches(h.Coach.GetRect(), 0)) onBody++; } else if (h.Coach.Now == "") lineNow = "";
+    }
     void Shots(double t, string what)
     {
+        Help(t); if (t >= most && !done_) Say($"help: {lines} lines, {helped:F0} s in all, the longest {longest:F1} s; on a body in {onBody} pictures, the big words in {noted}");
         if (t >= most) { Take("last"); LetGo(); done_ = true; return; } if (t < next) { See(false); return; } next = t < 2 ? (t < 0.5 ? 2 : every) : next + every; Say($"{t,5:F0} s  {what}"); Take($"{t:000}");
     }
     bool done_;
