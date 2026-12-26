@@ -8243,3 +8243,21 @@ Goal (lead): sunrise, sunset, Medium and every story chapter after the change of
 
 ## 2026-12-26: core lane (h33/pc), at rest as asked; what remains
 Pushed and finished: the entry before this. **Not begun:** the maker's mode, whose eye once stood inside the monster (maker2_typed.mp4 at 15 s; with the modes lane). **Not answered:** how much of gap 3 was the way of measuring (port settled, web while growing; the web also went to 5.25 R where a size was set): I took the web's values while growing without separating the two. If the picture now looks too far away, that is the place: `EyeArm.Frame`. **Missing proof:** programs.sh at Medium and High.
+## 2026-12-25 (23:37 UTC) Port, test lane (h33/qa, merged with h33/join9 c35b96f8): people, reach, swimming, stalemates, the Atomic Breath
+
+- **Goal (lead):** two thirds of the web's people at R 11 to 50; the hatchling's swimming to the web's speed; reach beside the hero from R 20; growth stalls at R 256 to 4096; when the Atomic Breath comes, and mend its food if it comes too late; then the ten long matches.
+- **Result:** docs/PORT_MEASURES.md, "Second round" and "The Atomic Breath".
+- **Changed:** core/Monster/Monster.cs (Takes: 1.25 R ahead, 1.15 R beside from R 24 on, sliding from R 8; Speed, Wet, Cruise for small swimmers), core/Modes/Mind.cs (Stalemate), core/Sim/Powers.cs (people aboard and ashore), core/Net/WorldSim.cs (a guest's own meals by the mouth's measure; a latecomer no longer sees old bites in the lands as meals), tools/port/net_test/Houses.cs (at R 16 all cars in reach are eaten now, as at R 9: none left to compare; R 6 still compares them), godot/test/WebChecks.cs (4 more checks), godot/test/modes/Pace.cs (one more line in the table), godot/test/measure (part breath), tools/dev/measures.js (grow tells the breath).
+- **One number differs from the order:** beside the hero 1.15 R instead of 1.0, because 1.0 gave 60 % of the web's people at R 20.
+- **Tests, final state:** net 782 passed, 0 failed. core 918 passed, 2 FAILED: credits page, and DEEPMAW R 1 stops without dragging a foot; both fail on c35b96f8 without this work.
+- **Tests before the last change (WorldSim and one net test only):** city 50, fight 103, modes 86, perf 18, scale 27, sound 13, quality 22, 0 failed; after it net_fights 80, net_giants 84, net_houses 60, 0 failed. make: 73 passed, 3 FAILED; two of them fail on c35b96f8 too, the third is a time limit (80 ms, asked 50) that passed there. story: 78 passed, 1 FAILED, "the dogs matter", 9.1 bites against 6.7 (1.4 times asked, 1.36 found; c35b96f8 has 1.43): balance, left alone. `same`: 3 sums differ, to be stored anew by the lead.
+- **Not verified:** the engine with a picture (the game project builds); whether the head visibly turns to what is eaten beside it; chapter 1 by hand (its rule tests pass). No check guards the stalemate rule: it shows only in 48 climbs.
+- **Open:** gaps 3, 7 (other lanes), 8 (left). h33/join9 has 95 commits more than what this was tested on.
+- Commits: faa54d7c, 430cc73b, 00f9afbd, c25dbe95.
+
+## 2026-12-25 (23:55 UTC) Port, test lane: trial merge with h33/join9 of 23:40 UTC, NOT pushed; resting as asked
+
+- This branch stays on c35b96f8 plus my commits (tested, see the entry before). A merge with the newer join9 was tried and taken back.
+- **Conflict:** only godot/test/WebChecks.cs (and this log). Take join9's line for the steps (limit 1.4 x web) and this branch's lines for the rest.
+- **Results on that merge:** net_fights 80, net_houses 60, scale 27 passed, 0 failed; the game project builds. FAILED, cause not looked for: core 1 of 940, "the traffic still flows after three minutes" (104 of 484 cars stood after a rampage); modes 1 of 86, "Free Play: monsters meet, ambushes and stars happen" (won 93 %, ambush 0.03); fight 1 of 103, "rivals fight each other" 45 % (limit 42; it wanders, see before).
+- Not known whether the first two come from join9 alone or from both together. All three passed on this branch before the merge. The wider reach and the stalemate rule are the first suspects on this side.
