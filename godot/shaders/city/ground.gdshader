@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "res://shaders/look/sky_share.gdshaderinc"
+#include "res://shaders/look/contact.gdshaderinc"
 #include "res://shaders/look/mirror.gdshaderinc"
 #include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
@@ -111,14 +112,30 @@ void pavement(float here, float edge, vec2 cell, bool blvd, float dist, float we
 	// the kerb: long stones, a dark joint every metre, worn round and pale at the edge
 	float k = 1.0 - smoothstep(0.24 - s, 0.24 + s, edge); if (k > 0.0) { float al = abs(cell.x - 44.0) > 43.7 && !blvd || blvd ? wp.z : wp.x; vec3 st = vec3(0.36, 0.355, 0.34) * mix(0.8, 1.15, hash(vec2(floor(al), 3.0))) * mix(0.85, 1.1, n2(wp.xz * 14.0)); st *= 1.0 - 0.6 * smoothstep(0.485, 0.5, abs(fract(al) - 0.5)) * near; st = mix(st, vec3(0.5), 0.5 * smoothstep(0.07, 0.02, edge)); st *= mix(1.0, 0.45, smoothstep(0.02 + s, 0.0, edge) * near); c = mix(c, st, k); n = mix(n, vec3(0.5, 0.5, 0.75), k); low -= k * 0.6; }
 }
+// What wind and rain leave where the ground meets a kerb or a wall: silt with an uneven rim, and close by leaves, paper, ends of cigarettes, each with a dark edge on one side. d: metres off that line.
+void litter(vec2 p, float d, float dist, float wear, inout vec3 c, inout vec3 n, inout float low) {
+	if (d > 1.7) return; float lies = n2(p * 0.23 + 17.0) * 0.65 + n2(p * 0.9 + 5.0) * 0.35, much = smoothstep(0.30, 0.66, lies), far_ = 1.0 - smoothstep(60.0, 110.0, dist);
+	float grain = road > 0 && dist < 40.0 ? n2(p * 7.0) * 0.5 + n2(p * 23.0) * 0.5 : 0.5, silt = smoothstep(0.42 + 0.75 * much, 0.0, d + 0.45 * (grain - 0.5)) * mix(0.25, 0.75, much) * far_;
+	c = mix(c, mix(vec3(0.062, 0.052, 0.040), vec3(0.150, 0.125, 0.092), grain), silt); n.b = mix(n.b, 0.95, silt); n.rg = mix(n.rg, vec2(0.5), 0.6 * silt);
+	if (road < 1 || dist > 34.0) return; float near = 1.0 - smoothstep(20.0, 34.0, dist), px = clamp(dist * 0.0018, 0.003, 0.08);
+	for (int k = 0; k < road; k++) {   // two nets of cells of different size: the pieces do not stand in rows
+		float size = k == 0 ? 0.23 : 0.37; vec2 s = p / size + float(k) * 7.3, id = floor(s); float pick = hash(id + 77.0), room = (0.02 + 0.62 * much * much) * exp(-d * 1.9); if (pick > room) continue;
+		float a = 6.283 * hash(id + 5.0), kind = hash(id + 31.0), tone = hash(id + 13.0), cs = cos(a), sn = sin(a); vec2 q = (fract(s) - 0.5) * size - (vec2(hash(id + 7.0), hash(id + 9.0)) - 0.5) * size * 0.35; q = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs); vec2 sh = vec2(cs * 0.010 - sn * 0.006, sn * 0.010 + cs * 0.006);
+		vec2 half_ = kind < 0.62 ? vec2(0.052, 0.024) * (0.7 + 0.7 * tone) : kind < 0.78 ? vec2(0.055, 0.038) * (0.6 + 0.8 * tone) : kind < 0.965 ? vec2(0.022, 0.0045) : vec2(0.058, 0.030); vec2 e = abs(q) - half_, f = abs(q - sh) - half_ - 0.003; float in_, under;
+		if (kind < 0.62) { float w = half_.y * (1.0 - pow(min(abs(q.x) / half_.x, 1.0), 2.0)), w2 = half_.y * 1.2 * (1.0 - pow(min(abs(q.x - sh.x) / (half_.x * 1.1), 1.0), 2.0)); in_ = 1.0 - smoothstep(-px, px, abs(q.y) - w); under = 1.0 - smoothstep(-0.004, 0.008 + px, abs(q.y - sh.y) - w2); in_ *= step(abs(q.x), half_.x); under *= step(abs(q.x - sh.x), half_.x * 1.1); }
+		else { in_ = 1.0 - smoothstep(-px, px, max(e.x, e.y)); under = 1.0 - smoothstep(-0.004, 0.010 + px, max(f.x, f.y)); }
+		vec3 own = kind < 0.62 ? mix(mix(vec3(0.17, 0.085, 0.030), vec3(0.30, 0.20, 0.055), tone), vec3(0.075, 0.095, 0.030), step(0.86, hash(id + 41.0))) * (1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.004 + px, abs(q.y)))) : kind < 0.78 ? mix(vec3(0.46, 0.44, 0.40), vec3(0.34, 0.27, 0.17), step(0.6, tone)) * (0.8 + 0.25 * step(0.0, q.x * 0.7 + q.y)) : kind < 0.965 ? (q.x > 0.008 ? vec3(0.36, 0.20, 0.07) : vec3(0.50, 0.48, 0.44)) : mix(vec3(0.24, 0.060, 0.050), vec3(0.09, 0.13, 0.20), step(0.5, tone)) * (0.7 + 0.5 * smoothstep(0.35, 0.5, abs(fract(q.x * 38.0) - 0.5)));
+		c *= 1.0 - 0.5 * under * (1.0 - in_) * near; c = mix(c, own, in_ * near); n.b = mix(n.b, 0.7, in_ * near); n.rg = mix(n.rg, vec2(0.5), in_ * near); }
+}
 void fragment() {
 	float inland = texture(coast, (wp.xz + half_size) / (2.0 * half_size)).r, ax = abs(wp.x), bx = ax - 22.0, col = max(0.0, floor(bx / 104.0)), fx = bx - col * 104.0, row = floor(wp.z / 72.0), fz = wp.z - row * 72.0;
 	ivec2 q = ivec2(wp.x < 0.0 ? 7 - int(col) : 8 + int(col), int(row) + 11); float here = block_at(q); bool blvd = bx < 0.0, road_z = blvd || fx > 88.0, road_x = fz < 8.0 || fz > 64.0; int out_x = wp.x < 0.0 ? -1 : 1, near_z = fz < 36.0 ? -1 : 1;
 	float town = here; if (road_x) town = max(town, block_at(q + ivec2(0, near_z))); if (road_z) { ivec2 o = q + ivec2(blvd ? 0 : out_x, 0); if (blvd) o.x = 15 - q.x; town = max(town, block_at(o)); if (road_x) town = max(town, block_at(o + ivec2(0, near_z))); }
 	vec3 c = vec3(0.3), n = vec3(0.5, 0.5, 0.9); float wear = n2(wp.xz * 0.09) * 0.6 + n2(wp.xz * 0.6) * 0.4, slope = 1.0 - wn.y, dist = length(VERTEX);
-	float low = 0.0; if (town > 0.1) {
+	float low = 0.0, kerb_ = 1.0, wall_ = dist < 420.0 ? wall_far(wp.xz) : 6.0; if (town > 0.1) {
 		vec2 cell = vec2(fx, fz - 8.0); float edge = min(min(cell.x + (col < 0.5 ? 8.0 : 0.0), 88.0 - cell.x), min(cell.y, 56.0 - cell.y)) /* beside the boulevard the pavement goes on for 8 m */, curb = !road_z && !road_x ? edge : blvd && !road_x ? ax - 14.0 : -1.0; if (blvd && !road_x) edge = ax - 14.0;
-		if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else carriageway(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
+		float down_; { down_ = curb >= 0.0 ? 9.0 : blvd && !road_x ? 14.0 - ax : road_z && !road_x ? 8.0 - abs(fx - 96.0) : road_x && !road_z ? 8.0 - min(fz, 72.0 - fz) : 9.0; kerb_ = 1.0 - look_walls_at.w * (0.42 * exp(-max(down_, 0.0) * 5.0) + 0.08 * exp(-max(down_, 0.0) * 1.3)); }   /* the gutter lies under its kerb */ if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else carriageway(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
+		if (dist < 110.0) litter(wp.xz, min(down_, curb >= 0.0 ? min(0.30 + 2.2 * edge, wall_ < -0.5 ? 9.0 : max(wall_ - 0.12, 0.0)) : 9.0), dist, wear, c, n, low);
 	} else {
 		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, 3.0, 1.0, g, gn); lay(2.0, 9.0, smoothstep(20.0, 80.0, dist), g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.205, 0.37, 0.215), mix(c, vec3(dot(c, vec3(0.33))), 0.6) * vec3(0.56, 0.54, 0.47) /* grey-brown earth and stone: it was orange */, steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02)); c = mix(c, vec3(0.118, 0.155, 0.068) * (0.55 + 0.5 * n2(wp.xz * 0.021 + 5.0) + 0.35 * n2(wp.xz * 0.19) + 0.25 * n2(wp.xz * vec2(1.1, 0.7)) + (road > 0 ? 0.55 * (n2(wp.xz * 0.47 + 70.0) * n2(wp.xz * 1.7 + 33.0) - 0.25) * (1.0 - smoothstep(140.0, 320.0, dist)) : 0.0)), 0.75 * (1.0 - steep) * smoothstep(12.0, 42.0, dist));   /* far off, where no blades stand any more, the ground has their colour */ c = mix(turf(wp.xz, dist, c, 1.0), c, steep);
 		if (road > 0 && steep > 0.0 && dist < 260.0) {   // a bank near by: ivy that hangs over the stone, turf on its ledges
@@ -138,5 +155,5 @@ void fragment() {
 		vec3 way_ = normalize(wp - CAMERA_POSITION_WORLD), up_ = normalize(vec3(-m.x * 0.35, 1.0, m.y * 0.35)); float flat_ = 1.0 - clamp(-dot(way_, up_), 0.0, 1.0), F = 0.07 + 0.80 * pow(flat_, 4.0); vec3 r_ = reflect(way_, up_); r_.y = max(r_.y, 0.03); vec4 o_ = lk_wet_street(wp, r_, look_wet.z);
 		float k = smoothstep(0.05, 0.6, look_wet.y) * (1.0 - dry) * smoothstep(160.0, 90.0, dist); seen_ = o_.rgb * F * k * 1.5; gloss *= 1.0 - 0.50 * o_.a * k; }
 	c = mix(c, before, dry); ALBEDO = c * (1.0 - 0.75 * cloud_shade(wp.xz) * (1.0 - dry)); NORMAL_MAP = vec3(n.rg, sqrt(max(0.0, 1.0 - dot(m, m))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = smoothstep(500.0, 30.0, dist); ROUGHNESS = clamp(n.b, 0.05, 1.0);
-	AO = sky_share(wp, vec3(0.0, 1.0, 0.0)); EMISSION += seen_ + street_light(ALBEDO, vec3(0.0, 1.0, 0.0), AO); AO *= mix(1.0, AO, 0.6); SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
+	AO = sky_share(wp, vec3(0.0, 1.0, 0.0)); EMISSION += seen_ + street_light(ALBEDO, vec3(0.0, 1.0, 0.0), AO); AO *= mix(1.0, AO, 0.6); { float foot_ = dist < 420.0 ? mix((look_open.w > 0.0 ? mix(wall_foot(wall_), 1.0, look_open.w * smoothstep(1.0, 0.7, length(wp.xz - look_open.xy) / look_open.z)) /* a house that makes way for the camera leaves no dark line on the ground */ : wall_foot(wall_)) * kerb_, 1.0, smoothstep(260.0, 420.0, dist)) : 1.0; AO *= foot_; EMISSION *= mix(1.0, foot_, 0.5); } /* where walls and kerbs stand on it */ SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }

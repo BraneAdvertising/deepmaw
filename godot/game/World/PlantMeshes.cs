@@ -22,6 +22,8 @@ public sealed class PlantMeshes
     }
     /// <summary>kind: 0 fir, 1 oak, 2 birch, 3 bush, 4 tall oval tree, 5 tree like a vase. detail: -1 close by, 0 near, 1 afar, 2 a dozen to thirty triangles for the horizon.</summary>
     public static PlantMeshes Of(int kind, int detail) => new(kind switch { 1 => Plant.Tree(Plant.OakTree, detail), 2 => Plant.Tree(Plant.BirchTree, detail), 3 => Plant.Bush(detail), 4 => Plant.Tree(Plant.OvalTree, detail), 5 => Plant.Tree(Plant.VaseTree, detail), _ => Plant.Fir(detail) });
+    /// <summary>What throws the shadow of a broadleaf tree: the far mesh with fewer and larger cards; null: the kind uses its far mesh. The height goes with it as with the others, so the shadow makes way together with the tree.</summary>
+    public static PlantMeshes Shade(int kind) => kind switch { 1 => new(Plant.Tree(Plant.OakTree, 1, 40)), 2 => new(Plant.Tree(Plant.BirchTree, 1, 26)), 4 => new(Plant.Tree(Plant.OvalTree, 1, 40)), 5 => new(Plant.Tree(Plant.VaseTree, 1, 40)), _ => null };
     public static PlantMeshes Speck(int kind) => kind == 4 ? new(Plant.Palm(2)) : Of(kind, 2);
     public static PlantMeshes Fir(bool far) => Of(0, far ? 1 : 0);
     public static PlantMeshes Oak(bool far) => Of(1, far ? 1 : 0);

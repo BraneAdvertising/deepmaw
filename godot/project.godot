@@ -172,6 +172,14 @@ look_heights={
 "type": "sampler2D",
 "value": ""
 }
+look_walls={
+"type": "sampler2D",
+"value": ""
+}
+look_walls_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 look_heights_at={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

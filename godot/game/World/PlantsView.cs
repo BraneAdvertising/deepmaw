@@ -25,9 +25,9 @@ public partial class PlantsView : Node3D
     public override void _Ready()
     {
         leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter(Names.Of("leaves"), GD.Load<Texture2D>("res://assets/plants/leaves.png"));
-        var close = new Mesh[Kinds]; var fine = new Mesh[Kinds]; var plain = new Mesh[Kinds];
-        for (int k = 0; k < Kinds; k++) { var a = PlantMeshes.Of(k, 0).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = PlantMeshes.Of(k, 1).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; var c = PlantMeshes.Of(k, -1).Mesh(); c.SurfaceSetMaterial(0, leaf); close[k] = c; down[k] = Many(c, true); }
-        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < Kinds; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { close[k], fine[k], plain[k], Speck(k) }, new[] { Making.Plant.Close, Making.Plant.Near, Making.Plant.Mid, k == 3 ? 5 : 1.6f }, new[] { 96, 320, many, many }, many, true, plain[k]) { ShadowFrom = 16 }; } { var b = PlantMeshes.Stump().Mesh(); b.SurfaceSetMaterial(0, leaf); stump = Many(b, true, 600); } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
+        var close = new Mesh[Kinds]; var fine = new Mesh[Kinds]; var plain = new Mesh[Kinds]; var shade = new Mesh[Kinds];
+        for (int k = 0; k < Kinds; k++) { var a = PlantMeshes.Of(k, 0).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = PlantMeshes.Of(k, 1).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; var s = PlantMeshes.Shade(k)?.Mesh(); s?.SurfaceSetMaterial(0, leaf); shade[k] = s ?? b; var c = PlantMeshes.Of(k, -1).Mesh(); c.SurfaceSetMaterial(0, leaf); close[k] = c; down[k] = Many(c, true); }
+        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < Kinds; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { close[k], fine[k], plain[k], Speck(k) }, new[] { Making.Plant.Close, Making.Plant.Near, Making.Plant.Mid, k == 3 ? 5 : 1.6f }, new[] { 96, 320, many, many }, many, true, shade[k]) { ShadowFrom = 16 }; } { var b = PlantMeshes.Stump().Mesh(); b.SurfaceSetMaterial(0, leaf); stump = Many(b, true, 600); } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
     }
     ArrayMesh Speck(int k) { var m = PlantMeshes.Of(k, 2).Mesh(); m.SurfaceSetMaterial(0, leaf); return m; }
     MultiMesh Many(Mesh m, bool shadow, int room = 64) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = room, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
@@ -61,9 +61,23 @@ public partial class PlantsView : Node3D
     {
         var f = w.Food; float fine = Quality.Now.Trees; foreach (var h in herd) h.Begin(cam, fine, shadow); leaf.SetShaderParameter(Names.Of("focal"), herd[0].Focal); var keep = buf;
         if (still.Length < tree.Count * Stride) { int was = still.Length / Stride; Array.Resize(ref still, (tree.Count + 200) * Stride); Array.Resize(ref laid, tree.Count + 200); } buf = still; for (; ready < tree.Count; ready++) Lay(ready);
-        for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (!f.Alive[i] || (busy.Count > 0 && busy.Contains(i))) continue; int k = sort[j]; if (f.Felled[i] != laid[j] || f.Left[i] < 1 && still[j * Stride + 17] != 1 - f.Left[i]) { Lay(j); herd[k].Changed(own[j]); } herd[k].Put(own[j], ScaleOf(i, k), still, j * Stride, false); }
+        for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (!f.Alive[i] || (busy.Count > 0 && busy.Contains(i))) continue; int k = sort[j]; if (f.Felled[i] != laid[j] || f.Left[i] < 1 && still[j * Stride + 17] != 1 - f.Left[i]) { Lay(j); herd[k].Changed(own[j]); } if (herd[k].Put(own[j], ScaleOf(i, k), still, j * Stride, false) && !laid[j]) Foot(i, k); }
         buf = keep; foreach (var h in herd) h.End();
     }
+    /// <summary>The shade a tree stands in: a wide faint one under its crown, a dark one round the stem. It goes when the tree makes way for the monster.</summary>
+    void Foot(int i, int k)
+    {
+        var f = w.Food; float h = ScaleOf(i, k) * tall[k], x = f.X[i], z = f.Z[i], y = f.Y[i]; if (!Feet.Near(x, y, z, .4f * h)) return; float there = Mathf.SmoothStep(.5f, .95f, There(new Vector3(x, y, z), h)); if (there <= 0) return;
+        if (!slopes.TryGetValue(i, out var n)) { float e = .3f * h; slopes[i] = n = ((w.Island.HeightAt(x + e, z) - w.Island.HeightAt(x - e, z)) / (2 * e), (w.Island.HeightAt(x, z + e) - w.Island.HeightAt(x, z - e)) / (2 * e)); }
+        float r = h * (k == 3 ? .75f : Broad(k) ? .42f : k == 0 ? .26f : .28f); Feet.Put(x, y, z, 0, r, r, 0, (k == 3 ? .8f : .58f) * f.Left[i] * there, n.X, n.Z); if (k != 3) Feet.Put(x, y, z, 0, .12f * h, .12f * h, 0, .5f * there, n.X, n.Z);
+    }
+    /// <summary>The same question as `there_` in plants/plant.gdshader: 1 the tree is drawn, below it makes way.</summary>
+    float There(Vector3 at, float high)
+    {
+        if (seenBy.Y <= -500) return 1; var L = new Vector3(seenBy.X, seenBy.Y, seenBy.Z) - lensAt; float far = MathF.Max(L.Length(), 1e-3f), r = 1.2f * seenBy.W + .8f, o = 1;
+        for (int i = 0; i < 5; i++) { var q = at + Vector3.Up * ((.1f + .2f * i) * high) - lensAt; float d = q.Dot(L), u = Math.Clamp(d / (far * far), 0, .85f); o = MathF.Min(o, MathF.Max(Mathf.SmoothStep(.95f * r, 1.3f * r, (q - u * L).Length()), Mathf.SmoothStep(far - 1.5f * seenBy.W, far - .9f * seenBy.W, d / far))); } return o;
+    }
+    Vector4 seenBy = new(0, -999, 0, 1); Vector3 lensAt; readonly Dictionary<int, (float X, float Z)> slopes = new();
     float[] still = Array.Empty<float>(); bool[] laid = Array.Empty<bool>(); int ready; readonly List<int> own = new(); readonly int[] kinds = new int[Kinds];
     /// <summary>The numbers of a tree that stands or lies still, worked out once.</summary>
     void Lay(int j)
@@ -143,7 +157,7 @@ public partial class PlantsView : Node3D
     /// <summary>hero: crowns lean out of its way. watched: middle and radius of what the camera follows, if that is somebody else (Survival). shadow: metres to which the sun's shadows are drawn.</summary>
     public void Draw(Camera3D cam, Monster hero, float dt, Vector4? watched = null, float shadow = 300)
     {
-        var eye = cam.GlobalPosition; Fall(dt); Stand(cam, shadow); rocks.Draw(eye);
+        var eye = cam.GlobalPosition; Fall(dt); lensAt = eye; seenBy = watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R); Stand(cam, shadow); rocks.Draw(eye);
         var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaves.Draw(dt, wind); blown.Follow(cam, w.Sea.Gale, eye.DistanceTo(new Vector3(hero.X, hero.Y + hero.R, hero.Z)), w.Island.Inland(eye.X, eye.Z), wind, dt); leaf.SetShaderParameter(Names.Of("wind"), new Vector4(wind.X, wind.Y, 1 + 10 * w.Sea.Gale, wind.W)); leaf.SetShaderParameter(Names.Of("hero"), h); leaf.SetShaderParameter(Names.Of("lens"), eye); leaf.SetShaderParameter(Names.Of("watched"), watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R)); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter(Names.Of("wind"), wind); grass[i].SetShaderParameter(Names.Of("hero"), h); }
     }
     void Meadow()

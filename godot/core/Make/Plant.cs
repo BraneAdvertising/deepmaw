@@ -32,12 +32,12 @@ public sealed class Plant
         public float Spread { get; init; } = 2.1f; public float Leafy { get; init; } = 0.22f;
         public int Speck { get; init; } = 9; public float Tall { get; init; } = 7.3f;
     }
-    public static readonly Numbers OakTree = new(5, 1, 5.1f, 0.30f, 0.12f, 0.5f, 7, 1.75f, 0.85f, 1.12f, 0.45f, 0.05f, 210, 84, 1, 0, 0x4d4a44, 0x2c3a22, new uint[] { 0x586b39, 0x4c6133, 0x63743f, 0x465a31 }) { Core = 0 };
+    public static readonly Numbers OakTree = new(5, 1, 5.1f, 0.30f, 0.12f, 0.5f, 7, 1.75f, 0.85f, 1.12f, 0.45f, 0.05f, 150, 56, 1, 0, 0x4d4a44, 0x2c3a22, new uint[] { 0x586b39, 0x4c6133, 0x63743f, 0x465a31 }) { Core = 0 };
     /// <summary>Two more builds of a broadleaf tree for streets and parks: a tall oval one, and one whose limbs rise like a vase. As high as the oak, with the same stem.</summary>
-    public static readonly Numbers OvalTree = OakTree with { Seed = 12, Cards = 205, Trunk = 5.9f, Fork = 0.36f, Limbs = 8, Reach = 1.35f, Rise = 1.1f, Clump = 1.0f, Slim = 0.5f, Sides2 = 5, Sprays = 5 }, VaseTree = OakTree with { Seed = 29, Fork = 0.44f, Limbs = 7, Reach = 1.6f, Rise = 1.5f, Clump = 1.05f, Slim = 0.1f };
+    public static readonly Numbers OvalTree = OakTree with { Seed = 12, Cards = 148, Trunk = 5.9f, Fork = 0.36f, Limbs = 8, Reach = 1.35f, Rise = 1.1f, Clump = 1.0f, Slim = 0.5f, Sides2 = 5, Sprays = 5 }, VaseTree = OakTree with { Seed = 29, Fork = 0.44f, Limbs = 7, Reach = 1.6f, Rise = 1.5f, Clump = 1.05f, Slim = 0.1f };
     /// <summary>Height on the screen, in points, down to which the meshes 0 (Close, detail -1), 1 (Near, detail 0) and 2 (Mid, detail 1) are used.</summary>
     public const float Close = 170, Near = 80, Mid = 24;
-    public static readonly Numbers BirchTree = new(3, 1, 3.7f, 0.085f, 0.03f, 0.42f, 8, 0.72f, 0.75f, 0.52f, 0.75f, 0.16f, 130, 48, 1.5f, 0.2f, 0xb4b1a8, 0x4a5a2c, new uint[] { 0x74854a, 0x687c43, 0x808e50 }) { Speck = 7, Tall = 4.3f, Core = 0, Sides = 5, LimbSides = 3, Gnarl = 0.1f, Big = 1.1f, Sides2 = 5, Sprays = 4, Weep = 0.75f, Spread = 1.7f, Leafy = 0.245f };
+    public static readonly Numbers BirchTree = new(3, 1, 3.7f, 0.085f, 0.03f, 0.42f, 8, 0.72f, 0.75f, 0.52f, 0.75f, 0.16f, 95, 34, 1.5f, 0.2f, 0xb4b1a8, 0x4a5a2c, new uint[] { 0x74854a, 0x687c43, 0x808e50 }) { Speck = 7, Tall = 4.3f, Core = 0, Sides = 5, LimbSides = 3, Gnarl = 0.1f, Big = 1.1f, Sides2 = 5, Sprays = 4, Weep = 0.75f, Spread = 1.7f, Leafy = 0.245f };
 
     const float Tau = 2 * MathF.PI; static float Lerp(float a, float b, float t) => a + (b - a) * t;
     struct Throw { uint s; public Throw(uint x) { s = x; } public float Next() { s = s * 1664525 + 1013904223; return s / 4294967296f; } public float Way() => 2 * Next() - 1; }
