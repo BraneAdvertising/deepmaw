@@ -3,7 +3,7 @@
 # fly roll walk swim hop spin: does that by itself. soar: flies without wings. glide, blow: for whoever holds it. burst: goes off in a cloud of confetti. act X: what one hears and sees of it.
 # mood X. seat steer leash switch: as if it had the part. A line that begins with @ is about things and not about words.
 tame, tamed, domesticated, domestic, trained, obedient, well-trained, well-behaved, broken-in, disciplined, docile, peaceful, helpful: tame
-loyal, faithful, devoted, trusty, trusted, my, our, pet, friendly: tame
+loyal, faithful, devoted, trusty, trusted, my, our, pet, friendly, guard, rescue, police, working: tame
 remote-controlled, remote-control, radio-controlled, rc, remote-operated: tame steer +remote
 self-driving, driverless, autonomous, automatic, self-propelled, unmanned, self-moving: free
 runaway, escaped, disobedient, stray, unruly, stubborn, uncontrollable, out-of-control, rebellious, loose: free
@@ -31,6 +31,8 @@ sleepy, drowsy, tired, exhausted, lazy: mood sleepy
 as-tame: tame
 as-wild: wild
 as-free: free
+@crane, telescope, remote control: steer
+@big button: switch
 @umbrella, parachute, parasol, kite: glide
 @fan, hair dryer, bellows: blow
 @airliner, plane, glider, helicopter, rocket: fly steer
@@ -44,4 +46,7 @@ as-free: free
 @skeleton: walk mood lively
 @swordfish: swim mood lively
 @swarm of bees: soar mood angry
+@tornado: spin roll
+@zeppelin: soar
+@slime: hop
 @jetpack: soar steer

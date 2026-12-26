@@ -18,7 +18,7 @@ wooden: wood, oaken, oak, pine, ~wicker, ~bamboo
 stone: rocky, ~concrete, ~brick, granite
 metal: robot, robotic, mechanical, metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
 golden: gold, gilded
-glass: ~invisible, glassy
+glass: ~invisible, transparent, see-through, glassy
 ice: icy, ~snow, ~snowy
 rubber: ~plastic, rubbery, latex
 paper: ~cardboard, papery, origami

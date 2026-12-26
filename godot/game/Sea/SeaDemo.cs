@@ -27,12 +27,18 @@ public partial class SeaDemo : Node3D
         AddChild(cam = new Camera3D { Fov = 60, Far = 60000, Near = 0.1f }); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Cos(look), MathF.Tan(Main.ArgF("pitch", -0.06f)), MathF.Sin(look))); cam.MakeCurrent(); GD.Print($"isle {k} of {w.Isles.Coasts.Count}, radius {r:F0} m, at {cx:F0}, {cz:F0}");
     }
     Vector2 coastAt;
-    /// <summary>--swim=R: a DEEPMAW of that size swims out to sea, seen from behind.</summary>
+    /// <summary>--swim=R --who=Gormaul [--strip=8 --every=0.25 --side=1.2 --pace=0.6]: one of the four swims out to sea and is drawn as in the game, step by step; the camera goes along (side: how far beside him it looks from, 0 from behind).</summary>
+    KaijuView swimmer; Vector3 eyeOff;
     void Swimmer(Island isle, Core.Sea sea, float r, float th)
     {
-        float d = isle.CoastAt(th) + 60 + 8 * r, go = MathF.PI / 2 - th - 0.5f; var m = new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, go) { SpeedNow = Growth.Speed(r) * 0.6f, Depth = 9 * r }; m.Y = sea.Under(m.X, m.Z, r, t) - 1.35f * r;
-        var k = new KaijuView(m, isle); AddChild(k); body = m; m.PrevX = m.X; m.PrevY = m.Y; m.PrevZ = m.Z; k.Draw(1, 0);
-        AddChild(cam = new Camera3D { Fov = 55, Far = 20000, Near = 0.05f * r }); float a = go + 0.55f, arm = 7.5f * r; var at = new Vector3(m.X, 0.4f * r, m.Z); cam.LookAtFromPosition(at + new Vector3(-MathF.Sin(a) * arm, 2.6f * r, -MathF.Cos(a) * arm), at); cam.MakeCurrent();
+        float d = isle.CoastAt(th) + 60 + 8 * r, go = MathF.PI / 2 - th - 0.5f; var m = new Monster(Enum.TryParse<Species>(Main.Arg("who") ?? "Deepmaw", true, out var sp) ? sp : Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, go) { SpeedNow = Growth.Speed(r) * Main.ArgF("pace", 0.6f), Depth = 9 * r }; m.Y = -1.25f * r;
+        AddChild(swimmer = new KaijuView(m, isle)); body = m; m.PrevX = m.X; m.PrevY = m.Y; m.PrevZ = m.Z; swimmer.Draw(1, 0); if (swimmer.Mover != null) swimmer.Mover.Sea = (x, z) => sea.Height(x, z, t);
+        AddChild(cam = new Camera3D { Fov = 55, Far = 20000, Near = 0.05f * r }); float a = go + Main.ArgF("side", 0.55f), arm = Main.ArgF("arm", 7.5f) * r; eyeOff = new Vector3(-MathF.Sin(a) * arm, Main.ArgF("high", 2.2f) * r, -MathF.Cos(a) * arm); Watch(); cam.MakeCurrent();
+    }
+    void Watch() { var at = new Vector3(body.X, 0.3f * body.R, body.Z); cam.LookAtFromPosition(at + eyeOff, at - new Vector3(MathF.Sin(body.Yaw), 0, MathF.Cos(body.Yaw)) * 0.6f * body.R); }
+    void Swims(float dt)
+    {
+        const float h = 1 / 60f; for (int n = (int)MathF.Round(dt / h); n > 0; n--) { t += h; body.PrevX = body.X; body.PrevZ = body.Z; body.PrevYaw = body.Yaw; float bend = Main.ArgF("bend", 0); body.TurnNow = 2 * bend; body.Yaw += bend * h; body.X += MathF.Sin(body.Yaw) * body.SpeedNow * h; body.Z += MathF.Cos(body.Yaw) * body.SpeedNow * h; body.Vx = MathF.Sin(body.Yaw) * body.SpeedNow; body.Vz = MathF.Cos(body.Yaw) * body.SpeedNow; swimmer.Draw(1, h); if (n % 2 == 1) { view.Body(body, null, 2 * h); spray.Run(cam.GlobalPosition, t); } } Watch();
     }
     /// <summary>A light of the demo's own, so that the sea can be judged before the look lane is merged: day, low sun, moon.</summary>
     void Light(float hour)
@@ -49,12 +55,12 @@ public partial class SeaDemo : Node3D
     public override void _Process(double delta)
     {
         if (frames == 0 && Main.Arg("probe") != null) { frames = -100000; Probe(); return; } if (frames < 0) return;
-        if (body != null && frames == 0 && shot != null) { float bend = Main.ArgF("bend", 0), x = body.X, z = body.Z, yaw = body.Yaw, h = 0.05f; int n = 200; for (int i = 0; i < n; i++) { body.X -= MathF.Sin(body.Yaw) * body.SpeedNow * h; body.Z -= MathF.Cos(body.Yaw) * body.SpeedNow * h; body.Yaw -= bend * h; } for (int i = 0; i < n; i++) { body.Yaw += bend * h; body.X += MathF.Sin(body.Yaw) * body.SpeedNow * h; body.Z += MathF.Cos(body.Yaw) * body.SpeedNow * h; view.Body(body, null, h); } body.X = x; body.Z = z; body.Yaw = yaw; body.TurnNow = bend * 2; view.Body(body, null, 0); }
+        if (swimmer != null && frames == 0 && shot != null) Swims(6);
         if (shot == null) t += (float)delta; view.Follow(cam.GlobalPosition, t); spray.Run(cam.GlobalPosition, t); if (shot != null && ++frames == 6) Take();
     }
     async void Take()
     {
-        int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.3f); splash?.Draw(Main.ArgF("every", 0.3f)); view.Follow(cam.GlobalPosition, t); spray.Run(cam.GlobalPosition, t); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
+        int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { if (swimmer != null) Swims(Main.ArgF("every", 0.3f)); else t += Main.ArgF("every", 0.3f); splash?.Draw(Main.ArgF("every", 0.3f)); view.Follow(cam.GlobalPosition, t); spray.Run(cam.GlobalPosition, t); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
         GD.Print($"SHOT {shot} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} card {RenderingServer.GetVideoAdapterName()}"); QuitGuard.Now(GetTree());
     }
     async void Probe()
