@@ -13,7 +13,7 @@ public partial class MicMeter : Control
     void Close() { if (mic == null) return; mic.Stop(); mic.QueueFree(); mic = null; }
     void Open()
     {
-        if (mic != null) return; int i = AudioServer.GetBusIndex("Mic_try"); if (i < 0) { i = AudioServer.BusCount; AudioServer.AddBus(); AudioServer.SetBusName(i, "Mic_try"); AudioServer.AddBusEffect(i, new AudioEffectCapture { BufferLength = 0.2f }); AudioServer.SetBusMute(i, true); /* nobody hears himself */ } takes = (AudioEffectCapture)AudioServer.GetBusEffect(i, 0); takes.ClearBuffer(); AddChild(mic = new AudioStreamPlayer { Stream = new AudioStreamMicrophone(), Bus = "Mic_try" }); mic.Play(); opened = Time.GetTicksMsec(); heard = false;
+        if (mic != null) return; VoiceLine.MayListen(); int i = AudioServer.GetBusIndex("Mic_try"); if (i < 0) { i = AudioServer.BusCount; AudioServer.AddBus(); AudioServer.SetBusName(i, "Mic_try"); AudioServer.AddBusEffect(i, new AudioEffectCapture { BufferLength = 0.2f }); AudioServer.SetBusMute(i, true); /* nobody hears himself */ } takes = (AudioEffectCapture)AudioServer.GetBusEffect(i, 0); takes.ClearBuffer(); AddChild(mic = new AudioStreamPlayer { Stream = new AudioStreamMicrophone(), Bus = "Mic_try" }); mic.Play(); opened = Time.GetTicksMsec(); heard = false;
     }
     /// <summary>0 to 1 from the largest swing: from a whisper (-50 dB) to too loud.</summary>
     public static float Shown(float swing) => swing <= 1e-5f ? 0 : Mathf.Clamp(1 + 20 * MathF.Log10(swing) / 50, 0, 1);

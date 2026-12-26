@@ -18,6 +18,17 @@ public sealed partial class Crowd
         }
         return keeps;
     }
+    /// <summary>People in the way of something that comes along the street: whoever stands less than a second before it leaps to the side; whoever it still touches is pushed off, tumbles and gets up again. How many.</summary>
+    public int Part(float x, float z, float yaw, float half, float wide, float vx, float vz)
+    {
+        float v = MathF.Sqrt(vx * vx + vz * vz); if (v < 2.5f) return 0; float ux = vx / v, uz = vz / v, s = MathF.Abs(MathF.Sin(yaw) * ux + MathF.Cos(yaw) * uz), front = half * s + wide * (1 - s), side = wide * s + half * (1 - s), ahead = front + MathF.Min(13, 0.8f * v); int n = 0;
+        for (int i = 0; i < People; i++)
+        {
+            float dx = X[i] - x, dz = Z[i] - z; if (dx * dx + dz * dz > (ahead + 2) * (ahead + 2) || Air[i] > 0 || Inside[i] == 2 || down[i] > 0 || !food.Alive[PersonFood[i]] || food.Held[PersonFood[i]] > time) continue; float along = dx * ux + dz * uz, off = dz * ux - dx * uz; if (along < -front || along > ahead || MathF.Abs(off) > side + 0.45f) continue;
+            bool hit = along < front + 0.4f; float way = off >= 0 ? 1 : -1, k = hit ? MathF.Min(7, 2.5f + 0.35f * v) : 3.6f; Vx[i] = -uz * way * k + (hit ? 0.35f * vx : 0); Vz[i] = ux * way * k + (hit ? 0.35f * vz : 0); py[i] = hit ? 3.2f : 2.4f; Air[i] = 0.01f; Inside[i] = 0; thrown++; Sits[i] = Stands[i] = false; over[i] = 0; Do(i, Deed.Fly, 0); Fear[i] = 1; n++;
+        }
+        return n;
+    }
     /// <summary>A strong magnet: the cars round it slide and leap to it. True: one moved.</summary>
     public bool Drawn(float x, float z, float reach, float strength)
     {

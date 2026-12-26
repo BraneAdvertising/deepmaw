@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;   // through the hole of a bite one sees the inside
+#include "res://shaders/look/tread.gdshaderinc"
 #include "res://shaders/look/sky_share.gdshaderinc"
 #include "res://shaders/look/mirror.gdshaderinc"
 #include "res://shaders/look/snow.gdshaderinc"
@@ -16,6 +17,7 @@ void vertex() { inst = INSTANCE_CUSTOM; { float q = floor(inst.x); inst.x = frac
 		float a = (fract(inst.y) / 0.9 - 0.5) * TAU; vec2 d = vec2(sin(a), cos(a)), at = VERTEX.xz / vec2(1.0, 2.3); float k = smoothstep(0.35, 1.1, dot(at, d)) * hurt, w = fract(sin(dot(floor(VERTEX * 3.3), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.xz -= d * k * (0.09 + 0.11 * w) * vec2(1.0, 1.7); VERTEX.y -= k * 0.05 * w * step(0.7, VERTEX.y); NORMAL = normalize(NORMAL + (vec3(w, fract(w * 7.0), fract(w * 13.0)) - 0.5) * 0.7 * min(1.0, k)); crack = k; }
 	if (hurt > 3.5) { float w = fract(sin(dot(floor(VERTEX * 2.5), vec3(12.9, 78.2, 37.7))) * 43758.5); VERTEX.y = VERTEX.y * 0.16 + w * 0.13; VERTEX.xz *= 1.12; NORMAL = normalize(NORMAL + vec3(w - 0.5, 0.4, 0.5 - w)); } if (hole.z > 0.0 && hurt < 3.5) {   // a foot has stood there: the roof is down, the sides bulge
 		vec2 from = VERTEX.xz - hole.xy; float w = fract(sin(dot(floor(VERTEX * 3.1), vec3(12.9, 78.2, 37.7))) * 43758.5), k = hole.z * (1.0 - 0.75 * smoothstep(0.8, 2.6, length(from))); VERTEX.y = mix(VERTEX.y, min(VERTEX.y, 0.3 + 0.16 * VERTEX.y + 0.14 * w), k); VERTEX.xz += normalize(from + 0.001) * k * (0.08 + 0.16 * w); NORMAL = normalize(NORMAL + (vec3(w, fract(w * 7.0), fract(w * 13.0)) - 0.5) * 0.9 * k); crack = max(crack, k); }
+	{ float up = smoothstep(0.35, 0.8, VERTEX.y), t = tread(2.9, 0.45); VERTEX.y += 0.05 * t * up; VERTEX.x += 0.05 * t * up * VERTEX.y; }   /* a step nearby: it rocks on its springs, the wheels stay */
 	lp = VERTEX; seat = CUSTOM0.ba; le = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1, 1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 // the borders of a net of splinters: 1 on a crack; far off it melts into its mean

@@ -113,7 +113,7 @@ public partial class PlantsView : Node3D
             var (i, j, flat) = lying[n]; var f = w.Food; if (!f.Alive[i] || flat >= 1) { lying.RemoveAt(n); continue; } int k = sort[j]; float h = ScaleOf(i, k) * tall[k], dx = MathF.Sin(f.FallYaw[i]), dz = MathF.Cos(f.FallYaw[i]), to = 0;
             bool falls = false; foreach (var a in falling) if (a.i == i) falls = a.t < 0.8f * FallTime(h, a.push); if (falls) continue;
             foreach (var m in w.Monsters) { if (!m.Alive || m.Air) continue; float x = m.X - f.X[i], z = m.Z - f.Z[i], u = Math.Clamp(x * dx + z * dz, 0.3f * h, 0.95f * h); x -= u * dx; z -= u * dz; if (x * x + z * z < (0.9f * m.R + 0.18f * h) * (0.9f * m.R + 0.18f * h)) to = MathF.Max(to, Num.Smooth(0.08f, 0.22f, m.R / h)); }
-            if (to <= flat) continue; flat = MathF.Min(to, flat + 7 * dt); lying[n] = (i, j, flat); flats[i] = flat; if (!busy.Contains(i)) { Lay(j); herd[k].Changed(own[j]); }
+            if (to <= flat) continue; flat = MathF.Min(to, flat + 7 * dt); lying[n] = (i, j, flat); flats[i] = flat; if (!busy.Contains(i) && j < ready) { var keep = buf; buf = still; /* it lies among the still ones, not among the falling */ Lay(j); buf = keep; herd[k].Changed(own[j]); }
         }
     }
     void Fall(float dt)

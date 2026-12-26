@@ -113,13 +113,16 @@ public sealed class Breaking : ISystem
     {
         Shown(); if (w.Isles?.Skies is { Out: true }) return; /* no house is left */ if (!Follows) Dig(); if (!Follows) foreach (var m in w.Monsters) if (m.Alive && m.R >= BiteR && town.Near(m.X, m.Z, Body.Bodies.Reach * m.R + 1, near) > 0) w.Bodies.Of(m, w.Fights?[m.Id]); /* every step, or its feet would not stand where one sees them */ if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; bites++; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive && (w.Monsters[i].R < 10 || (bites + i & 1) == 0)) Bite(w.Monsters[i]); Shown(); /* a big body covers less of its own length in that time: ten times a second is enough, and half the words online */ }
         if (!Follows) Tread(); judged = w.Tick; for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
-        for (int i = 0, let = 1; i < court.Count && let > 0; i++) { var v = court[i]; if (v.Due > w.Tick) continue; v.Work.Wait(); court.RemoveAt(i--); let--; Sentence(v); idle.Push(v); }
+        /* first one whose notice is over: in the queue behind all others half a tower that could not hold stood for 2.7 s when a giant had struck thirty houses. Then one of the others, two if many wait: up to four come in with every step */
+        for (int i = 0; i < court.Count; i++) if (court[i].Go && court[i].Due <= w.Tick) { Close(i); break; }
+        for (int i = 0, let = court.Count > 10 ? 2 : 1; i < court.Count && let > 0; i++) if (court[i].Due <= w.Tick) { Close(i--); let--; }
         for (int i = strained.Count - 1; i >= 0; i--)
         {
             var s = strained[i]; if ((s.Time -= dt) > 0 || InCourt(s.House)) { strained[i] = s; continue; }
             strained.RemoveAt(i); var h = Houses[s.House]; if (h.Count > 0) Sue(h, s.By, true);
         }
         for (int i = Falls.Count - 1; i >= 0; i--) if (Falls[i].Tower && !Follows) Sweep(Falls[i]);
+        foreach (var f in Falls) if (!f.Only && !f.Sinks && !f.Straight && f.Lowest > 0 && (w.Tick + f.Id & 3) == 0 && f.HingeY - f.Drop > f.Ground + 3 && !Rests(f)) { f.Straight = true; f.Time = MathF.Max(f.Time, f.Hold); f.Falling = MathF.Max(f.Falling, 1); }
         for (int i = Falls.Count - 1; i >= 0; i--) if (Move(Falls[i], dt)) { var f = Falls[i]; Falls.RemoveAt(i); landing = true; Land(f); landing = false; }
     }
     /// <summary>From this size on the ground breaks round a foot that comes down. A giant's legs stand so wide apart that whole rows of houses lay unhurt between them: at R 60 it walked over eleven houses of 18 m and not a room was gone.</summary>
@@ -132,6 +135,7 @@ public sealed class Breaking : ISystem
             float k = Num.Smooth(Weighty, 45, m.R), r = m.R * Num.Lerp(0.2f, 0.42f, k), high = m.Y + 0.6f * r; Strike(BlowKind.Fall, m.TrodX, high, m.TrodZ, m.TrodX + (m.X - m.TrodX) * 0.8f * k, high, m.TrodZ + (m.Z - m.TrodZ) * 0.8f * k /* and inwards, to under the body */, r, i, 700);
         }
     }
+    void Close(int i) { var v = court[i]; v.Work.Wait(); court.RemoveAt(i); Sentence(v); idle.Push(v); }
     void Again(House h, int by) { if (h.Count > 0 && waiting.Add(h.Id)) judge.Enqueue((h.Id, by)); }
 
     /// <summary>What one room feeds, by species and size (R 2.5, 5, 8, 14, 30, 60). The body clears a narrower lane than the two balls did that struck before it, a slim one more so than one that walks on its fists:
@@ -183,7 +187,7 @@ public sealed class Breaking : ISystem
     }
     void Take(House h, int x0, int z0 /* where the limb was, whole metres from the corner of the house */, List<int> took, int who)
     {
-        int k = took.Count; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; foreach (int q in took) { var (x, y, z) = h.Middle(q); sx += x; sy += y; sz += z; } h.From(h.X0 + x0, h.Z0 + z0); Hit(h, BlowKind.Bite, sx / k, sy / k, sz / k, MathF.Cbrt(k) * House.Room * 0.6f, k, who); if (k >= Shove) { group.Clear(); group.AddRange(took); Shoved(h, who); }
+        int k = took.Count; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; foreach (int q in took) { var (x, y, z) = h.Middle(q); sx += x; sy += y; sz += z; } { float mx = Even(sx / k), mz = Even(sz / k); float much = Even(k * Mounds.PerRoom * Left); Mounds.Add(mx, mz, mx, mz, Even(MathF.Max(6, Mounds.Foot(much))), much); if (!Follows) Crumbs += much; } /* what a body breaks out of a house lies there too: until then only what fell left rubble */ h.From(h.X0 + x0, h.Z0 + z0); Hit(h, BlowKind.Bite, sx / k, sy / k, sz / k, MathF.Cbrt(k) * House.Room * 0.6f, k, who); if (k >= Shove) { group.Clear(); group.AddRange(took); Shoved(h, who); }
     }
 
     /// <summary>A large body does not eat what it runs into in one go, it breaks it loose (web: js/breakup.js, loose): from Shove rooms on what one step takes out of a house is seen to fall as well. For the eye, the ear and the dust only.</summary>
@@ -191,6 +195,10 @@ public sealed class Breaking : ISystem
     {
         int now = 0; foreach (var f in Falls) if (f.Only) now++; if (now < Shoves && group.Count >= Shove + now /* the more there are, the larger: a street of small houses would take the places of the tower */) Start(h, who, true, true);
     }
+    /// <summary>The share of a room's rubble that stays where a body broke the room out.</summary>
+    const float Left = 0.45f;
+    /// <summary>Cubic metres of it so far, for the tests.</summary>
+    public double Crumbs { get; private set; }
     const int Shove = 5, Shoves = 36; int shoved;
 
     bool InCourt(int id) { foreach (var v in court) if (v.House.Id == id) return true; return false; }
@@ -243,7 +251,7 @@ public sealed class Breaking : ISystem
         if (held > 0 && !f.Tower) { f.HingeX = cx; f.HingeY = cy - h.Cy * 0.5f; f.HingeZ = cz; }
         else { float far = 0; foreach (int k in group) { var (x, _, z) = h.Middle(k); far = MathF.Max(far, (x - mx) * dx + (z - mz) * dz); } f.HingeX = mx + dx * (far + h.Cx * 0.5f); f.HingeZ = mz + dz * (far + h.Cz * 0.5f); f.HingeY = h.Y0 + lo * h.Cy; }
         float T = 1.7f + 0.9f * MathF.Sqrt(f.Tall / 10); f.Accel = 3.2f / (T * T); f.Straight = held == 0 || crushed || flat; f.Turning = crushed ? 0.2f : held > 0 ? 0.05f : 0.12f; f.Lean = 0.064f; f.Hold = Math.Clamp(0.22f + 0.0016f * n, 0.24f, 0.5f);
-        if (f.Tower) { f.Straight = held == 0 && lo > 0; f.Turning = 0.06f; f.Lean = 0.11f; f.Hold = Math.Clamp(0.5f + 0.006f * f.Tall, 0.6f, 1.1f); f.Accel *= 0.85f; }   // it leans first, for up to a second
+        if (f.Tower) { f.Straight = held == 0 && lo > 0; f.Turning = 0.06f; f.Lean = 0.11f; f.Hold = f.Straight ? 0.3f : Math.Clamp(0.5f + 0.006f * f.Tall, 0.6f, 1.1f); f.Accel *= 0.85f; }   // it leans first, for up to a second
         f.FreeAngle = f.Tower ? 1.35f : Math.Clamp(0.35f + f.Tall / f.Wide * 0.9f, 0.35f, 1.3f); f.Sinks = !f.Tower && (held == 0 && !only && n >= 60 && f.Tall > 0.9f * f.Wide && h.Hash(f.Id, n, 3) < 0.6f || h.Hard && crushed && !only && (n >= SmallGroup && f.Tall < 1.4f * f.Wide /* a low house has no way to topple: its floors come down on each other */)); f.Ground = world.Island.HeightAt(mx, mz); if (f.Sinks) f.HingeY = h.Y0 + lo * h.Cy; if (only) { f.Hold = 0.02f; f.Sinks = true; f.Turning = Math.Clamp(9 / f.Tall, 0.15f, 0.9f); f.HingeY = h.Y0 + lo * h.Cy; } if (n < SmallGroup) { f.Hold = 0; f.Straight = true; f.Turning = 0.6f; }
         if (!f.Sinks && !only) f.Lumps = Lump.Of(h, f); /* what sinks into itself is one crushed heap (shaders/city/ruin.gdshader) */ Falls.Add(f);
     }
@@ -255,6 +263,12 @@ public sealed class Breaking : ISystem
     {
         if (f.Swept >= 3 || f.Angle < 0.6f + 0.3f * f.Swept) return; f.Swept++; float s = MathF.Sin(f.Angle), c = MathF.Cos(f.Angle), a = 0.55f * f.Tall, b = f.Tall, y = f.HingeY - f.Drop, r = Math.Clamp(0.35f * f.Wide, 3, 12); landing = true;
         Strike(BlowKind.Fall, f.HingeX + f.DirX * s * a, y + c * a, f.HingeZ + f.DirZ * s * a, f.HingeX + f.DirX * s * b, y + c * b, f.HingeZ + f.DirZ * s * b, r, f.By, Second(f) ? 220 : TowerTip); landing = false;
+    }
+    /// <summary>Whether anything of its house still touches a mass from below or from the side. It turned on, twenty metres up, for three seconds after the stump it had tipped off was gone: from then on it drops as it turns.</summary>
+    public bool Rests(Fall f)
+    {
+        var h = Houses[f.House]; if (h.Count == 0) return false; var c = h.Cells; int L = h.Layer, nx = h.Nx, nz = h.Nz;
+        foreach (int k in f.Rooms) { int q = k % L, x = q % nx, z = q / nx; if (k >= L && c[k - L] != 0 || x > 0 && c[k - 1] != 0 || x < nx - 1 && c[k + 1] != 0 || z > 0 && c[k - nx] != 0 || z < nz - 1 && c[k + nx] != 0) return true; } return false;
     }
     /// <summary>True when it has landed.</summary>
     static bool Move(Fall f, float dt)
@@ -282,10 +296,10 @@ public sealed class Breaking : ISystem
     const float Share = 0.15f;
     void Heap(float x0, float z0, float x1, float z1, float r, int rooms, float feeds = 1)
     {
-        if (rooms <= 0) return; int n = feeds < 1 ? Math.Clamp(rooms / 24, 1, 20) /* what a large body ran down lies in larger pieces: small ones are crumbs to it, and each is a word online */ : Math.Clamp(rooms / 10, 1, 40); float each = rooms * RoomMass / n, size = Growth.RadiusOf(each * 0.5f), wide = Even(Math.Clamp(r * 0.85f, 4, 15)), part = Even(rooms * Mounds.PerRoom * feeds / n); var g = new Rng(unchecked((uint)((int)(Even(x0) * 64) * 73856093 ^ (int)(Even(z1) * 64) * 19349663 ^ rooms * 83492791))); if (!Follows) Rubble += rooms * RoomMass * feeds;
+        if (rooms <= 0) return; int n = feeds < 1 ? Math.Clamp(rooms / 24, 1, 20) /* what a large body ran down lies in larger pieces: small ones are crumbs to it, and each is a word online */ : Math.Clamp(rooms / 10, 1, 40); float each = rooms * RoomMass / n, size = Growth.RadiusOf(each * 0.5f), part = Even(rooms * Mounds.PerRoom * feeds / n), wide = Even(MathF.Max(Math.Clamp(r * 0.68f, 4, 13), Mounds.Foot(part))); var g = new Rng(unchecked((uint)((int)(Even(x0) * 64) * 73856093 ^ (int)(Even(z1) * 64) * 19349663 ^ rooms * 83492791))); if (!Follows) Rubble += rooms * RoomMass * feeds;
         for (int i = 0; i < n; i++)
         {
-            float a = g.Next() * Num.Tau, d = MathF.Sqrt(g.Next()) * r * 1.1f, u = g.Next(), x = Even(x0 + (x1 - x0) * u + MathF.Cos(a) * d), z = Even(z0 + (z1 - z0) * u + MathF.Sin(a) * d); Mounds.Add(x, z, x, z, wide, part); if (Follows) continue;
+            float a = g.Next() * Num.Tau, d = MathF.Sqrt(g.Next()) * r * 0.85f /* a heap, not a carpet */, u = g.Next(), x = Even(x0 + (x1 - x0) * u + MathF.Cos(a) * d), z = Even(z0 + (z1 - z0) * u + MathF.Sin(a) * d); Mounds.Add(x, z, x, z, wide, part); if (Follows) continue;
             int e = world.Food.Add(FoodKind.Debris, x, world.Island.HeightAt(x, z), z, a, size); world.Food.Mass[e] = each * Feeds * feeds; pieces.Add((e, x, z, wide, part));
         }
     }

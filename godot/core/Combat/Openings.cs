@@ -45,7 +45,7 @@ public sealed partial class Brawl
     }
 
     /// <summary>Against a person a rival bites in two ways. The quick bite: a guard throws it off. The heavy one, drawn back longer: it goes through a guard, only a step aside or a blow into its wind-up helps. Who stands behind his guard all the time gets more of these. Before, every warning had the same answer.</summary>
-    public static float FierceOften = 0.22f, FierceGuarded = 0.55f; public const float FierceMore = 0.45f, FierceShare = 1.25f;
+    public static float FierceOften = 0.22f, FierceGuarded = 0.55f; public const float FierceMore = 0.45f, FierceShare = 1.25f, /* of a bite, when the jaws close */ Closing = 0.2f;
     bool Gathers(Fighter a, Fighter v) => a.Computer && !v.Computer && v.Down <= 0 && w.Rng.Chance(v.Braced ? FierceGuarded : FierceOften);
 
     /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give nothing.</summary>
@@ -59,6 +59,17 @@ public sealed partial class Brawl
             var o = f[i]; if (o == null || i == id || !o.M.Alive || o.Attack is Attack.None or Attack.Seize || o.Phase != Phase.Reach || o.Victim != id) continue; float dx = o.M.X - x, dz = o.M.Z - z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if ((mx * dx + mz * dz) / (d * MathF.Sqrt(mx * mx + mz * mz)) < 0.35f) return MathF.Atan2(dx, dz);
         }
         return float.NaN;
+    }
+
+    /// <summary>In a fight with a person the two give each other room while neither strikes: they stood in each other up to 0.62 of both radii, in the picture one dark mass. A bite reaches from 1.2, so nobody loses his chance.</summary>
+    public const float RoomFar = 0.95f;
+    void Apart(float dt)
+    {
+        for (int i = 0; i < n; i++) for (int k = i + 1; k < n; k++)
+            {
+                if (f[i] is not { Able: true, Busy: false } a || f[k] is not { Able: true, Busy: false } b || a.Computer == b.Computer || !Open || a.DashT > 0 || b.DashT > 0 || Mates(a, b)) continue; var m = a.M; var o = b.M; if (m.Air || o.Air || m.R > 1.7f * o.R || o.R > 1.7f * m.R) continue;
+                float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, near = RoomFar - d / (m.R + o.R); if (near <= 0 || MathF.Abs(m.Y - o.Y) > MathF.Max(m.R, o.R)) continue; float go = MathF.Min(1, 6 * near) * 1.1f * MathF.Min(m.R, o.R) * dt, mine = o.Mass / (o.Mass + m.Mass); dx /= d; dz /= d; Shift(m, -dx * go * mine, -dz * go * mine); Shift(o, dx * go * (1 - mine), dz * go * (1 - mine));
+            }
     }
 
     // ---------------------------------------------------------------- four ways to use the same key

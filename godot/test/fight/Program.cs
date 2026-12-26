@@ -16,6 +16,7 @@ if (mode == "duels") { Duels.Print(num > 0 ? num : 48, args.Length > 2 ? Enum.Pa
 if (mode == "duelfit") { Duels.Fit(num > 0 ? num : 40); return 0; }
 if (mode == "character") { Character.Print(); return 0; }
 if (mode == "ray") { RayChecks.Run(Check); return bad; }
+if (mode == "feel") { Feel.Print(); return 0; }
 if (mode == "third") { foreach (int from in new[] { 0, 1000 }) { var r = Crowd.Free(40, 500, Level.Normal, from); Console.WriteLine($"rivals fight each other {r.Rivals / r.Opened:P1}"); } return 0; }
 if (mode == "company") { Crowd.Run(Check); return bad; }
 if (mode == "army") { ArmyChecks.Run(Check); HouseChecks.Run(Check); SeizeChecks.Run(Check); SeaChecks.Run(Check); return bad; }   // only police and army

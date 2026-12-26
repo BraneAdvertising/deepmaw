@@ -104,7 +104,7 @@ public sealed class Isles : ISystem
         }
         core = laid;
         /* cyclones, the smaller ones nearer: the first can be swallowed at R 2,500, the largest at 13,000; none starts in another */
-        for (int t = 0, n = 0; t < 4000 && n < 34; t++) { float k = (n + r.Range(0, 1)) / 34, d = Reach * (1.3f + 9 * k * k), a = r.Range(0, Num.Tau), s = 3200 * MathF.Pow(5, 0.7f * k + r.Range(0, 0.3f)), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (Herds.Storms.Exists(c => Far(c.X - x, c.Z - z) < 4 * (c.Size + s))) continue; n++; Herds.Storm(x, z, s, r, open); }
+        for (int t = 0, n = 0; t < 4000 && n < 34; t++) { float k = n < 3 ? 0.1f * n : r.Range(0, 1) /* never by the count alone: where there was no room left it tried the same ring for ever */, d = Reach * (1.3f + 9 * k), a = r.Range(0, Num.Tau), s = 3200 * MathF.Pow(5, 0.7f * k + r.Range(0, 0.3f)), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (Herds.Storms.Exists(c => Far(c.X - x, c.Z - z) < 6 * (c.Size + s))) continue; n++; Herds.Storm(x, z, s, r, open); }
         for (int i = 0, n = 0; i < last; i++) { var o = All[i]; if (o.Town || n++ % 3 != 0) continue; int top = 0; for (int k = 0; k < o.H.Length; k++) if (o.H[k] > o.H[top]) top = k; Herds.Fires.Add(new Fire(o.X - o.Half + top % o.N * o.Cell, o.H[top], o.Z - o.Half + top / o.N * o.Cell, o.R0, o.Food)); }
         for (int i = 0, n = 0; i < Islets.Count; i++) { var q = Islets[i]; if (q.Unit > 100 || q.Size < 250 * q.Unit || n++ % 6 != 0) continue; Herds.Fires.Add(new Fire(q.X, q.Size * IsletAt(0), q.Z, q.Size, q.Food)); }
     }

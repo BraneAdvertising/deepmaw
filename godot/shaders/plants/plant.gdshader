@@ -12,6 +12,7 @@ uniform vec4 watched = vec4(0.0, -1000.0, 0.0, 1.0);   // middle and radius of w
 #include "res://shaders/street/lens.gdshaderinc"
 uniform float focal = 0.0;   // points of the screen a metre has at one metre (World/Herd.cs); 0: no other mesh takes over
 #include "gust.gdshaderinc"
+#include "res://shaders/look/tread.gdshaderinc"
 global uniform vec4 look_bounce;   // light that street and walls send back (sky_share.gdshaderinc)
 global uniform vec4 look_wet;   // rain now, how wet (game/Look/Look.cs)
 #include "../look/lamp_light.gdshaderinc"
@@ -51,7 +52,7 @@ void vertex() {
 		vec3 V = eye ? CAMERA_POSITION_WORLD - (M * vec4(c, 1.0)).xyz : INV_VIEW_MATRIX[2].xyz; V = normalize(transpose(mat3(M)) * V);
 		if (bough) { c.y += CUSTOM0.z * CUSTOM0.z * gust * 0.05 * length(c.xz) * sin(t * 1.7 + ph * 2.0 + n.x * 5.0 + c.y); vec3 T = normalize(vec3(rd.x, CUSTOM0.w, rd.y)), S = cross(T, V); S /= max(length(S), 0.12); float sd = abs(CUSTOM0.y) < 1e-3 ? 0.0 : sign(CUSTOM0.y);
 			leaf = vec2(-sd * (rd.y * V.x - rd.x * V.z < 0.0 ? -1.0 : 1.0), CUSTOM0.z * 2.0 - 1.0); c += S * w; if (!eye) c -= V * min(0.6, 0.5 * length(c.xz)); /* thrown from further in, as with the leaf cards: each bough lay in its own shade, and a fir went from bright to black as he walked round it */ }
-		else { c += w * 0.075 * gust * wind.z * sin(t * vec3(3.1, 2.3, 2.7) + ph * 3.0 + c.zxy * vec3(2.9, 3.7, 2.3)); vec3 F = normalize(V + 0.45 * n + vec3(1e-4, 0.0, 2e-4)), v = n - dot(n, F) * F + vec3(0.07, 0.11, 0.05); v = normalize(v - dot(v, F) * F); vec3 u = cross(v, F);
+		else { c += w * (0.075 * gust * wind.z + 0.18 * tread_left(0.6)) * sin(t * vec3(3.1, 2.3, 2.7) + ph * 3.0 + c.zxy * vec3(2.9, 3.7, 2.3)); vec3 F = normalize(V + 0.45 * n + vec3(1e-4, 0.0, 2e-4)), v = n - dot(n, F) * F + vec3(0.07, 0.11, 0.05); v = normalize(v - dot(v, F) * F); vec3 u = cross(v, F);
 			if (spray) { vec3 T = CUSTOM1.xyz; F = normalize(fir ? V + vec3(1e-4, 0.8 * (V.y < -0.05 ? -1.0 : 1.0), 2e-4) : V + 0.3 * n + vec3(1e-4, 0.0, 2e-4)); /* a fir's shoots lie flat, tier over tier */ vec3 p_ = T - dot(T, F) * F; p_ = normalize(p_ + 0.02 * v); v = normalize(mix(T, p_, 0.6)); u = normalize(cross(v, F)); if (fract(dot(T, vec3(7.1, 3.7, 5.3))) > 0.5) u = -u; }   /* a twig keeps the way it grows and turns only about itself */
 			float a = spray ? 0.0 : fract(dot(VERTEX - CUSTOM0.y * (A * CUSTOM0.z + B * CUSTOM0.w), vec3(7.13, 3.71, 5.37))) * 6.283; vec2 q = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * CUSTOM0.zw; leaf = CUSTOM0.zw; if (!eye) c -= V * w * (spray ? 0.8 : 1.1); /* the shadow is thrown from further in: leaves do not lie in the shade of the card beside them */ c += w * (u * q.x + v * q.y); n = normalize(n + (spray ? (fir ? 0.35 : 0.18) : 0.75) * (u * q.x + v * q.y)); } }
 	VERTEX = c; vec3 wn_ = normalize((M * vec4(n, 0.0)).xyz); if (card || bough) wn_ = normalize(wn_ + vec3(0.0, 0.3, 0.0)); /* the shaded side still sees the sky through its leaves */ out_n = normalize((VIEW_MATRIX * vec4(wn_, 0.0)).xyz); VERTEX = bend(VERTEX, MODEL_MATRIX); }

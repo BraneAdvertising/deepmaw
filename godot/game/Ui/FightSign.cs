@@ -33,10 +33,10 @@ public partial class FightSign : Control
             {
                 /* the camera counts in points of the window, the HUD in its own, which are larger or smaller (size of the words, 4K) */
                 var own = GetGlobalTransformWithCanvas().AffineInverse(); var room = own.BasisXform(GetViewportRect().Size); high = room.Y; Vector2 a = own * cam.UnprojectPosition(mid), b = own * cam.UnprojectPosition(mid + 0.8f * who.R * cam.GlobalBasis.X), o = own * Vector2.Zero;
-                size = Mathf.Clamp(a.DistanceTo(b), 0.055f * high, 0.13f * high); at = a.Clamp(o + new Vector2(0.1f * room.X, 0.2f * high), o + new Vector2(0.9f * room.X, 0.66f * high));
+                size = Mathf.Clamp(a.DistanceTo(b), 0.055f * high, 0.13f * high); at = a.Clamp(o + new Vector2(0.1f * room.X, 0.2f * high), o + new Vector2(0.9f * room.X, 0.66f * high)); if (at.Y > o.Y + 0.52f * high) at.X = MathF.Min(at.X, o.X + 0.72f * room.X); /* not under the map */
             } }
         if (now != Sign.None && now != was) { word = told[(int)now]++ < Lessons ? now switch { Sign.Blow => "Guard or step back", Sign.Through => "Too strong to guard: step aside", Sign.Warns => "Watch out", _ => "Strike now" } : ""; }
-        pulse += dt; if (now != Sign.None) sign = now; was = now; on = Mathf.MoveToward(on, now != Sign.None ? 1 : 0, dt * (now != Sign.None ? 14 : 7)); Visible = on > 0; if (Visible) QueueRedraw();
+        if (who != null && rules[who.Id] is { } hit && hit.HurtBy == me.Id && w.Time - hit.HurtAt < 0.3f && now != Sign.Open) { now = Sign.None; on = 0; } /* the player's own blow lands: nothing stands before the fist */ pulse += dt; if (now != Sign.None) sign = now; was = now; on = Mathf.MoveToward(on, now != Sign.None ? 1 : 0, dt * (now != Sign.None ? 14 : 7)); Visible = on > 0; if (Visible) QueueRedraw();
     }
     void Ring(float r, float from, float to, Color c, float wide) { DrawArc(at, r, from, to, 40, Dark with { A = Dark.A * c.A }, wide + 3, true); DrawArc(at, r, from, to, 40, c, wide, true); }
     public override void _Draw()

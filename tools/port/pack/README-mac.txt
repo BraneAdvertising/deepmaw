@@ -32,9 +32,11 @@ PLAYING TOGETHER
 The Mac asks whether DEEPMAW may find devices on the local network. Answer "Allow", or friends in the
 same house cannot join. Mac and Windows can play together if both have the same version of the game.
 Title page: Together. One opens the match (Host a match), the others see it in the list and click it. A friend
-somewhere else: the host presses "Friend elsewhere", then "Copy the address", and sends it; the friend types it
-in and presses Join. If that fails: UPnP must be on in the host's router, or let the other one open the match, or
-use Tailscale (free for private use) on both computers and type the 100.x.x.x address.
+somewhere else: the host presses "Invite over the internet" and sends the code that appears; the friend types it
+in and presses Join. If the lobby says that no code works outside, it also says what helps.
+Answered "Don't Allow"? System Settings, Privacy & Security, Local Network: switch DEEPMAW on, start it again.
+Talking: Settings, Voice, switch the microphone on. The Mac asks once whether DEEPMAW may use it. Without it
+you still hear your friends and can write. To change your mind: Privacy & Security, Microphone.
 
 IT DOES NOT START
 "DEEPMAW is damaged and can't be opened": it is not damaged, the Mac says this about programs without Apple's
