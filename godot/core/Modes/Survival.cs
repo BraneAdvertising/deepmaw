@@ -36,7 +36,8 @@ public sealed class Survival : ISystem
     public bool Follows; /// <summary>nothing moves yet: people are still coming</summary>
     public bool Waits; public Ending Ending; public bool Escaped; public int Searches, Chases, Shaken, Alarms, FlaresThrown, Lids; public float Nearest = 1e9f;
     /// <summary>The person can make things (Maker/Maker.cs); null in the Survival that was always there.</summary>
-    public Maker Maker;
+    public Maker Maker; /// <summary>One of the players is the monster (online): what it perceives; null otherwise.</summary>
+    public Prey Prey; public bool Hunted;
     float quiet, wait, think; readonly float hungry; readonly List<(Person p, float d)> order = new();
     public bool Open => Elapsed >= Setup.Truce;
     public bool LidReady => Person.LidWait <= 0;
@@ -162,14 +163,14 @@ public sealed class Survival : ISystem
     internal void Forget(Hunter h, Hunt then = Hunt.Feed) { if (h.State is Hunt.Chase or Hunt.Stare) Lose(h); h.State = then; }
     internal void Finish() => End(Ending.Won);
     /// <summary>More than one person is, or was, in it: then a fallen one can be helped up.</summary>
-    bool Several { get { if (Maker == null) return People.Count > 1; int n = 0; foreach (var p in People) if (!p.Gone) n++; return n > 1; } }
+    bool Several { get { if (Maker == null && !Hunted) return People.Count > 1; int n = 0; foreach (var p in People) if (!p.Gone) n++; return n > 1; } }
     /// <summary>As fast as a hungry one on the hunt while it runs, else a good deal slower: the same on every PC.</summary>
     public static void Pace(Monster m) { m.SpeedMul = 1; m.SpeedMul = MathF.Min(1, PaceKeen / m.Speed) * (m.In.Run ? 1 : 0.75f); }
     /// <summary>A player's monster: it goes where the keys say, and swallows whoever is before its jaws when it bites.</summary>
     void Plays(Hunter h)
     {
         var m = h.M; if (h.State is not (Hunt.Held or Hunt.Gone)) h.State = Hunt.Feed; Pace(m); if (!m.In.Bite || !Open || !m.Alive || m.Downed > 0) return;
-        foreach (var p in People) if (p.Here && p.Under <= 0 && p.Safe <= 0 && Dist(m, p.X, p.Z) < m.R + 0.8f && MathF.Abs(Num.AngDiff(m.Yaw, MathF.Atan2(p.X - m.X, p.Z - m.Z))) < 1.2f && (Maker == null || Maker.Open(p, m))) { p.Alive = false; h.Ate++; Tell(News.Swallowed, m.Id, 0, p.No); break; }
+        foreach (var p in People) if (p.Here && p.Under <= 0 && p.Safe <= 0 && Dist(m, p.X, p.Z) < m.R + 0.8f && (Prey?.Locked == p.No || MathF.Abs(Num.AngDiff(m.Yaw, MathF.Atan2(p.X - m.X, p.Z - m.Z))) < 1.2f) && (Maker == null || Maker.Open(p, m))) { p.Alive = false; h.Ate++; Tell(News.Swallowed, m.Id, 0, p.No); break; }
     }
     void Drive(Hunter h, float dt)
     {

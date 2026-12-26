@@ -194,7 +194,7 @@ public sealed class HostSession
     /// <summary>The changes of the last moments once more with every snapshot: a lost packet is made good 50 ms later, not a round trip later (houses must break in time with the picture).</summary>
     private void Again(ref BitWriter w, Guest g)
     {
-        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 60 && w.Bits < (NetConst.MaxPacket - 420) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
+        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 400 /* a giant in the town makes a hundred in ten steps; what does not fit comes with the packets of its own */ && w.Bits < (NetConst.MaxPacket - 420) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
     }
     private int Changes(ref BitWriter w, int from, int bits)
     {
