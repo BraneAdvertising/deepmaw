@@ -176,7 +176,7 @@ jellyfish: jelly fish, medusa
 seal: sea lion, walrus
 shell: seashell, clam, oyster, mussel, scallop
 apple
-pear: 
+pear: conference pear, williams pear
 orange: tangerine, mandarin, clementine, grapefruit, peach, apricot
 lemon: lime > green lemon, mango
 banana: bananas, plantain
