@@ -1,4 +1,4 @@
-DEEPMAW - test version 10, for trying out
+DEEPMAW - test version 11, for trying out
 
 START     Unpack the whole folder, then double click DEEPMAW.exe.
           Windows may say it does not know the program: More info, Run anyway.
@@ -31,36 +31,57 @@ FRIEND    any mixture. One of you opens the match, the others join. It costs
           nothing and needs no account.
 
           Who opens it:
-          1. Title page: Together. Choose your monster, type your name.
-          2. HOST A MATCH, choose Duel, Free Play, Story ..., OPEN THE MATCH.
+          1. Title page: Together. Type your name.
+          2. HOST A MATCH, choose Duel, Free Play, Survival ..., then
+             OPEN THE MATCH.
           3. Windows asks once whether DEEPMAW may use the network: tick BOTH
-             private and public networks, then Allow. Without it nobody gets
-             in. (Said no by mistake? Windows Security, Firewall and network
-             protection, Allow an app through firewall, DEEPMAW: tick both.)
+             private and public networks, then Allow. A Mac asks about
+             incoming connections and the local network: Allow. Without it
+             nobody gets in. (Said no by mistake? Windows Security, Firewall
+             and network protection, Allow an app through firewall, DEEPMAW:
+             tick both.)
           4. Friend in the same house: nothing more to do.
-             Friend somewhere else: press "Friend elsewhere". The game asks
-             your router to let your friend in and shows an address. Press
-             "Copy the address" and send it to your friend.
-          5. When your friend is in the list: Start.
+             Friend somewhere else: press "Invite over the internet" FIRST. The
+             game asks your router to let your friend in and shows a new code.
+             THEN press "Copy" and send it. (A code copied before that works
+             in your house only.)
+          5. When your friend is in the list: Start. You can change to
+             another mode later without anybody leaving.
 
           Who joins:
           Title page: Together. In the same house the match stands in the
-          list: click it. Otherwise type the address you were sent, Join.
-          Then press "I am ready".
+          list: click it. Otherwise type the code you were sent under "Code or
+          address", Join. You are ready at once: your friend starts. "Change"
+          beside your name picks another monster. A match that has begun
+          already: wait there, you come in with the next one.
+
+          HUNTED: Survival, then "Who is the monster": One of us. The others
+          hide among the people of the town. After each round it is the next
+          one's turn. No map shows the monster:
+          listen, and feel the ground.
+
+          TALKING: Settings, Voice: switch the microphone on, then hold V to
+          talk. It is off until you do, and nothing is recorded. Enter writes
+          a message (in the Maker and before a match: Y). Use headphones,
+          or friends hear themselves.
 
           It does not work?
-          "No router answers" or "your router said no": switch on UPnP in the
-          settings of your router, or forward UDP port 47623 to your PC there.
-          "Your provider puts several homes behind one address": then nobody
+          "No router answers" or "Your router said no": switch on UPnP in the
+          settings of your router, or let your friend open the match instead.
+          ("Why?" on the screen tells more.)
+          "Your internet provider shares one address between homes": nobody
           can get in to you. Let your friend open the match instead.
           Neither of you can open one: install Tailscale (free for private
-          use) on both PCs, sign in, share your PC with your friend there,
-          and type the 100.x.x.x address it shows for the host's PC.
+          use) on both computers, sign in, share your computer with your
+          friend there, and send the code the game then shows.
           "different versions of the game": both unpack the same file again.
-          "Nobody answers": step 3, and is the match still open?
+          Nobody answers: step 3, and is the match still open?
 
           If the line breaks for a moment, the game connects again by itself.
           Your router closes the door again when you leave the match.
+
+MAKER     Hunt, Maker: you are a person on foot. Press T, type a thing, Enter.
+          "ladder", "giant umbrella", "angry dog with wings": try anything.
 
 SLOW?     Settings, Picture, Graphics: Low, Medium, High or Ultra.
 

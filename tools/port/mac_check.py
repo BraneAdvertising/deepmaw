@@ -8,7 +8,7 @@ d = tempfile.mkdtemp(); z = zipfile.ZipFile(sys.argv[1])
 for i in z.infolist(): p = z.extract(i, d); os.chmod(p, (i.external_attr >> 16) & 0o777 or 0o644)
 C = d + '/DEEPMAW.app/Contents'; p = plistlib.load(open(C + '/Info.plist', 'rb')); exe = f"{C}/MacOS/{p['CFBundleExecutable']}"
 ok(os.path.exists(exe) and os.access(exe, os.X_OK), 'the program is there and may be run: ' + p['CFBundleExecutable']); ok(not [k for k, v in p.items() if isinstance(v, str) and '$' in v], 'nothing left open in Info.plist')
-ok('NSLocalNetworkUsageDescription' in p, 'asks for the local network'); print('      ' + ', '.join(f'{k} {p.get(k)}' for k in ('CFBundleIdentifier', 'CFBundleShortVersionString', 'LSMinimumSystemVersion')))
+ok('NSLocalNetworkUsageDescription' in p, 'asks for the local network'); ok(len(p.get('NSMicrophoneUsageDescription', '')) > 20, 'says why it wants the microphone (without it the Mac ends the program)'); print('      ' + ', '.join(f'{k} {p.get(k)}' for k in ('CFBundleIdentifier', 'CFBundleShortVersionString', 'LSMinimumSystemVersion')))
 NAME = {0x01000007: 'x86_64', 0x0100000c: 'arm64'}
 def parts(b):
     if b[:4] == b'\xca\xfe\xba\xbe':
@@ -43,5 +43,5 @@ for r, _, fs in os.walk(C):
         if e is None or (isinstance(e, dict) and 'hash2' in e and e['hash2'] != hashlib.sha256(open(os.path.join(r, f), 'rb').read()).digest()): miss.append(q)
 ok(not miss, f'the seal fits {len(s)} files ' + ' '.join(miss[:4]))
 v = subprocess.run([sys.argv[2], 'verify', exe], capture_output=True, text=True); print('      rcodesign verify: ' + (v.stdout + v.stderr).strip().replace('\n', ' | ')[:300])
-i = subprocess.run([sys.argv[2], 'print-signature-info', exe], capture_output=True, text=True).stdout; ok(i.lower().count('adhoc') >= 1 and 'allow-jit' in i, 'signed ad hoc, with the rights .NET needs')
+i = subprocess.run([sys.argv[2], 'print-signature-info', exe], capture_output=True, text=True).stdout; ok(i.lower().count('adhoc') >= 1 and 'allow-jit' in i, 'signed ad hoc, with the rights .NET needs'); ok('com.apple.security.device.audio-input' in i, 'signed with the right to the microphone')
 print('MAC PASS' if not bad else f'MAC FAIL {bad}'); sys.exit(bad > 0)

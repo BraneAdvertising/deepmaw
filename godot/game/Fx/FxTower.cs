@@ -95,7 +95,7 @@ public partial class Fx
     /// <summary>A giant sets its foot down: the ground kicks, dust runs along the street, and the houses about it lose panes and tiles on the side that looks at the foot, the nearer the more.</summary>
     void Shock(Vector3 at, float r)
     {
-        if (r < 7 || r > 260 || w0?.Town is not { } streets) return; float k = Num.Smooth(7, 20, r), reach = 1.9f * r; int n = Math.Min(shaken.Length, streets.Near(at.X, at.Z, MathF.Min(reach, 90), shaken)); for (int i = 0, told = 0; i < n && told < 6; i++)
+        if (r < 7 || r > 260 || w0?.Town is not { } streets) return; HouseView.Mark(at.X, at.Z, 1.6f * r, 0.22f * Num.Smooth(7, 24, r), 1.3f * r); /* one step leaves little, a walk through the street a row of blind windows */ float k = Num.Smooth(7, 20, r), reach = 1.9f * r; int n = Math.Min(shaken.Length, streets.Near(at.X, at.Z, MathF.Min(reach, 90), shaken)); for (int i = 0, told = 0; i < n && told < 6; i++)
         {
             var h = streets.Buildings[shaken[i]]; if (h.Down > 0) continue; float dx = at.X - h.X, dz = at.Z - h.Z, gx = MathF.Max(0, MathF.Abs(dx) - h.W / 2), gz = MathF.Max(0, MathF.Abs(dz) - h.D / 2), far = MathF.Sqrt(gx * gx + gz * gz); if (far > reach || far < 0.2f * r) continue; told++;
             var way = gx > gz ? new Vector3(MathF.Sign(dx), 0, 0) : new Vector3(0, 0, MathF.Sign(dz)); float near1 = (1 - far / reach) * k, half = way.X != 0 ? h.D / 2 : h.W / 2, top = MathF.Min(h.H, 1.6f * r); var side = new Vector3(way.Z, 0, way.X); var face = new Vector3(h.X, h.Y, h.Z) + new Vector3(way.X * (h.W / 2 + 0.3f), 0, way.Z * (h.D / 2 + 0.3f)); float g = Ground(face.X, face.Z), s = MathF.Min(2, MathF.Sqrt(r / 10));
