@@ -44,7 +44,7 @@ float sq(float x) { return x * x; }
 vec2 hull(vec2 p) {   // x height, y where it breaks
 	vec2 o = vec2(0.0); for (int i = 0; i < hulls_n; i++) { vec4 k = hulls[i]; vec2 q = (p - k.xy) / k.z; if (dot(q, q) > 170.0) continue; vec2 g = hulls_go[i].xy; float a = dot(q, g), s = abs(q.x * g.y - q.y * g.x), d = max(0.0, 1.35 - a), line = 0.42 + 0.40 * d, w = 0.20 + 0.055 * d;
 		float front = exp(-sq((a - 1.45) / (a > 1.45 ? 0.34 : 0.55)) - sq(s / 0.72)), arms = smoothstep(0.0, 0.5, d) * exp(-sq((s - line) / w)) * exp(-d / 5.5), sink = exp(-sq((a + 0.7) / 1.5) - sq(s / 0.6)), swell = smoothstep(2.6, 4.5, d) * cos(1.9 * (d - 4.2)) * exp(-d / 5.0) * exp(-sq(s / (0.5 + 0.30 * d)));
-		o.x += k.z * k.w * (0.34 * front + 0.24 * arms - 0.13 * sink + 0.12 * swell); o.y = max(o.y, k.w * max(front * smoothstep(1.2, 1.55, a), arms * smoothstep(3.6, 0.6, d) * step(line - 0.3 * w, s))); }
+		o.x += k.z * k.w * (0.34 * front + 0.24 * arms - 0.13 * sink + 0.12 * swell); o.y = max(o.y, k.w * max(front * smoothstep(1.2, 1.55, a), 0.66 * arms * smoothstep(2.8, 0.4, d) * smoothstep(line - 0.5 * w, line, s) /* the crests break only near the breast, and in tufts */)); }
 	return o; }
 void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
@@ -103,7 +103,7 @@ void fragment() {
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float rim = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, rim) * smoothstep(0.72, 1.0, rim) * (0.4 + 0.4 * pace); vec2 rq = p / body.z; ring *= smoothstep(0.30, 0.62, 0.6 * texture(ripples, rq * 0.9 + time * 0.03).z + 0.4 * texture(ripples, rq.yx * 2.3 - time * 0.05).z);   /* broken, or it is a line drawn round him */
 		fo = max(fo, body.w * ring); }
-	if (hulls_n > 0) { vec2 b = hull(p); vec2 q = p / hulls[0].z; fo = max(fo, 0.95 * smoothstep(0.42, 0.85, b.y + 0.55 * (texture(ripples, q * 0.7 - time * 0.04).z - 0.5) + 0.35 * (texture(ripples, q.yx * 2.1 + time * 0.06).z - 0.5))); }
+	if (hulls_n > 0) { vec2 b = hull(p); vec2 q = p / hulls[0].z; fo = max(fo, 0.85 * smoothstep(0.42, 0.95, b.y + 0.95 * (texture(ripples, q * 0.7 - time * 0.04).z - 0.5) + 0.6 * (texture(ripples, q.yx * 2.1 + time * 0.06).z - 0.5))); }
 	/* a giant stands in the sea (look lane): white water wherever a leg cuts the surface, measured by how little water lies before what is behind it; so it fits every monster and pose. Its grain grows with the giant. */
 	float big = smoothstep(40.0, 220.0, body.z), by = length(p - body.xy) / max(body.z, 1.0), girdle = 0.0, gloom = 0.0; if (big > 0.0 && by < 2.6) {
 		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw)) + vec3(0.0, 1e-12, 0.0)); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
