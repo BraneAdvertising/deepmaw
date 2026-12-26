@@ -79,6 +79,8 @@ public sealed class SoundBank
             if (!takes.TryGetValue(name, out var l)) takes[name] = l = new(); l.Add(new Take { Stream = s, M = d["m"].AsSingle(), Seconds = d["sec"].AsSingle(), Own = pack == "owner" });
         }
     }
+    /// <summary>The k-th recording under this name, round and round.</summary>
+    public Take One(string name, int k) => takes.TryGetValue(name, out var l) ? l[k % l.Count] : null;
     public Take One(string name) => takes.TryGetValue(name, out var l) ? l[0] : null;
     public bool Known(string cue) => cues.ContainsKey(cue);
     public bool Has(string cue) => takes.ContainsKey(cue) || takes.ContainsKey(cue + ".0");

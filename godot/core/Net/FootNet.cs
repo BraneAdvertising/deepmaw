@@ -24,7 +24,7 @@ public sealed partial class WorldSim
 
     private void FootBegins(PartySetup party)
     {
-        Setup s = party.Rules(); Foot = new Survival(World, s, World.Town!) { Follows = !_host, Waits = true }; Foot.Settle(World.Town!, s.Seed); Array.Fill(_mood, -1); _used = new bool[Foot.Spots.Count]; foreach (Survival.Hunter h in Foot.Hunters) Take(h.M.Id);
+        Setup s = party.Rules(); Foot = new Survival(World, s, World.Town!) { Follows = !_host, Waits = true }; Foot.Settle(World.Town!, s.Seed); Array.Fill(_mood, -1); _used = new bool[Foot.Spots.Count]; if (Hunted) { Foot.Hunted = true; while (Foot.People.Count < Roster.Length) Foot.Join(); foreach (Person p in Foot.People) p.Gone = true; if (_host) Foot.Prey = new Prey(Foot, Foot.Hunters[0]); } foreach (Survival.Hunter h in Foot.Hunters) Take(h.M.Id);
     }
     private bool[] _used = Array.Empty<bool>();
 
@@ -86,8 +86,8 @@ public sealed partial class WorldSim
     /// <summary>host: who got away first, then who lived, then who lasted longest. Kills: whom it helped up; Devoured: seconds it lasted</summary>
     private void FootRank()
     {
-        Standings.Clear(); Survival g = Foot!; foreach (Person p in g.People) if (Craft == null || _walk[p.No] != -1) Standings.Add(new Standing { Actor = OnFoot + p.No, Alive = p.Alive && !p.Gone, Player = true, R = Person.BodyR, PeakR = p.Aboard ? 1 : 0, Kills = p.Helped, Falls = p.Falls, Devoured = p.Alive ? g.Elapsed : MathF.Max(0, (_outAt[p.No] - _startTick) / (float)NetConst.Rate) });
-        if (Craft != null) foreach (Survival.Hunter h in g.Hunters) if (_seat[h.M.Id] is >= 0 or <= -2) { Maker.Mood? q = Craft.Moods.Find(q => q.Hunter == h); Standings.Add(new Standing { Actor = h.M.Id, Alive = q is { Off: false, Trapped: false }, Player = true, Species = h.M.Species, R = h.M.R, PeakR = g.Ending == Ending.Lost ? 2 : 0, Kills = h.Ate, Devoured = g.Ending == Ending.Lost ? 9999 : 0 }); } /* the monsters have won if nobody on foot is left */
+        Standings.Clear(); Survival g = Foot!; foreach (Person p in g.People) if (!Roles || _walk[p.No] != -1) Standings.Add(new Standing { Actor = OnFoot + p.No, Alive = p.Alive && !p.Gone, Player = true, R = Person.BodyR, PeakR = p.Aboard ? 1 : 0, Kills = p.Helped, Falls = p.Falls, Devoured = p.Alive ? g.Elapsed : MathF.Max(0, (_outAt[p.No] - _startTick) / (float)NetConst.Rate) });
+        if (Roles) foreach (Survival.Hunter h in g.Hunters) if (_seat[h.M.Id] is >= 0 or <= -2) { Maker.Mood? q = Craft?.Moods.Find(q => q.Hunter == h); Standings.Add(new Standing { Actor = h.M.Id, Alive = Craft == null || q is { Off: false, Trapped: false }, Player = true, Species = h.M.Species, R = h.M.R, PeakR = g.Ending == Ending.Lost ? 2 : 0, Kills = h.Ate, Devoured = g.Ending == Ending.Lost ? 9999 : 0 }); } /* the monsters have won if nobody on foot is left */
         Standings.Sort((a, b) => { int c; if ((c = b.PeakR.CompareTo(a.PeakR)) != 0 || (c = b.Alive.CompareTo(a.Alive)) != 0 || (c = b.Devoured.CompareTo(a.Devoured)) != 0) return c; return a.Actor.CompareTo(b.Actor); }); for (int i = 0; i < Standings.Count; i++) { Standing s = Standings[i]; s.Place = i + 1; Standings[i] = s; }
         if (_host) Tell(Said.Sum, (int)(MathF.Min(g.Nearest, 9999) * 64), g.Chases | g.Shaken << 12, g.Searches | g.Lids << 12);
     }

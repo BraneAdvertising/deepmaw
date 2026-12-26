@@ -19,10 +19,15 @@ public partial class CardBook : Node
     /* --lateprograms: in any mode, a LATE line for every picture that waited for a program after the loading was over, and their sum when --playfor ends or every 10 s */
     long[] had; int waited; double told; static readonly string[] kinds = { "canvas", "mesh", "surface", "draw" };
     static long[] Programs() => new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw }.Select(i => (long)RenderingServer.GetRenderingInfo(i)).ToArray();
+    /* what is to be seen for the first time in this picture: it is what the program was built for, or beside it */
+    readonly HashSet<string> met = new(); readonly List<string> fresh = new(); List<string> last = new();
+    static string Drawn(GeometryInstance3D g) { var l = new List<string>(); void Mat(Material m) { for (; m != null; m = m.NextPass) l.Add(m is ShaderMaterial { Shader: { } h } ? h.ResourcePath.Length > 0 ? h.ResourcePath["res://".Length..] : "made shader" : m.GetType().Name); } Mesh s = g is MeshInstance3D q ? q.Mesh : g is MultiMeshInstance3D p ? p.Multimesh?.Mesh : null; if (s == null) return null; int n = s.GetSurfaceCount(); if (g.MaterialOverride != null) Mat(g.MaterialOverride); else for (int i = 0; i < n; i++) Mat((g as MeshInstance3D)?.GetSurfaceOverrideMaterial(i) ?? s.SurfaceGetMaterial(i)); Mat(g.MaterialOverlay); return $"{string.Join("+", l.Distinct())} format {(n > 0 && s is ArrayMesh a ? ((long)a.SurfaceGetFormat(0)).ToString("x") : s.GetType().Name)} shadow {g.CastShadow}{(g is MultiMeshInstance3D ? " many" : "")}"; }
+    void Seen(Node n) { if (n is Node3D { Visible: false }) return; if (n is GeometryInstance3D g && Drawn(g) is { } what && met.Add(what)) fresh.Add($"{n.GetParent()?.Name}/{n.Name}: {what}"); foreach (var c in n.GetChildren()) Seen(c); }
     void Late(double t)
     {
+        fresh.Clear(); Seen(GetTree().Root);
         var now = Programs(); if (Readying.Share < 1) { had = null; return; } if (had == null) { had = now; GD.Print($"LATE counting begins at {t:F0} s: {string.Join(" ", kinds.Zip(now, (k, n) => $"{k} {n}"))}"); return; }
-        if (!now.SequenceEqual(had)) { waited++; GD.Print($"LATE at {t:F1} s: {string.Join(" ", kinds.Select((k, i) => (k, d: now[i] - had[i])).Where(x => x.d != 0).Select(x => $"{x.k} +{x.d}"))}"); had = now; } if (t - told > 10) { told = t; GD.Print($"LATE so far {waited} pictures at {t:F0} s"); }
+        if (!now.SequenceEqual(had)) { waited++; GD.Print($"LATE at {t:F1} s: {string.Join(" ", kinds.Select((k, i) => (k, d: now[i] - had[i])).Where(x => x.d != 0).Select(x => $"{x.k} +{x.d}"))}; new to the eye now or one picture ago: {(fresh.Count + last.Count == 0 ? "nothing" : string.Join("; ", last.Concat(fresh)))}"); had = now; } last = new(fresh); if (t - told > 10) { told = t; GD.Print($"LATE so far {waited} pictures at {t:F0} s"); }
     }
     static double Mb(double b) => b / 1048576;
     public static string Line()
@@ -36,6 +41,8 @@ public partial class CardBook : Node
         var d = RenderingServer.GetRenderingDevice(); if (d == null) return; var seen = new HashSet<ulong>(); var all = new List<Thing>(); void Walk(Node n) { Look(n, n.Name, d, seen, all); foreach (var c in n.GetChildren(true)) Walk(c); } Walk(GetTree().Root);
         double sum = all.Sum(x => x.Bytes); GD.Print(FormattableString.Invariant($"CARDLIST {at:F0} s, {Quality.Now.Id}: {all.Count} things in the scene, {Mb(sum):F0} MB; {Line()}"));
         foreach (var g in all.GroupBy(Group).OrderByDescending(g => g.Sum(x => x.Bytes)).Take(16)) GD.Print(FormattableString.Invariant($"  group {Mb(g.Sum(x => x.Bytes)),7:F1} MB  {g.Count(),4}  {g.Key}"));
+        /* each costs the engine about 40 MB of main memory on High and Ultra (FSR 2), much less without it, whether it is drawn or not (docs/PORT_SPEED.md) */
+        var held = new List<string>(); void Dir(string d2) { foreach (var f in DirAccess.GetFilesAt(d2)) if (f.TrimSuffix(".remap").EndsWith(".gdshader") && ResourceLoader.HasCached($"{d2}/{f.TrimSuffix(".remap")}")) held.Add($"{d2}/{f.TrimSuffix(".remap")}"["res://shaders/".Length..]); foreach (var k in DirAccess.GetDirectoriesAt(d2)) Dir($"{d2}/{k}"); } Dir("res://shaders"); GD.Print($"  shaders held: {held.Count}: {string.Join(" ", held)}");
         foreach (var x in all.OrderByDescending(x => x.Bytes).Take((int)Main.ArgF("top", 20))) GD.Print(FormattableString.Invariant($"  large {Mb(x.Bytes),7:F1} MB  {x.Kind,-8} {x.Name}  {x.What}"));
     }
     static string Group(Thing x) { string s = x.Name; int i = s.IndexOf("res://"); if (i < 0) return x.Kind + " made by the game"; s = s[(i + 6)..]; var p = s.Split('/'); return x.Kind + " " + string.Join('/', p.Take(Math.Min(2, p.Length - 1))); }

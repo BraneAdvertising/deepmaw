@@ -30,6 +30,8 @@ static class JoinChecks
             Check($"joins: {sp.ToString().ToUpper()} R {r}, {act}", pop < snap && far < drag, $"most a joint changes its speed in a 60th of a second {pop:F0} degrees (limit {snap:F0}; {who}), a standing foot is dragged {far:F2} R at worst ({drag:F2})");
         }
         foreach (var sp in Enum.GetValues<Species>()) { float far = 0, at = 0; foreach (float r in new[] { 0.6f, 1, 2, 4 }) { float d = Starts(root, sp, r); if (d > far) { far = d; at = r; } } Check($"joins: {sp.ToString().ToUpper()} sets off without dragging a foot, R 0.6 to 4", far < 0.3f, $"a standing foot is dragged {far:F2} R at worst, at R {at} (0.3)"); }
+        foreach (var sp in Enum.GetValues<Species>()) { float far = 0, at = 0; foreach (float r in new[] { 2, 6, 7, 9f }) { float d = Starts(root, sp, r, run: true, still: false); if (d > far) { far = d; at = r; } } Check($"joins: {sp.ToString().ToUpper()} in a steady run holds its feet, R 2 to 9", far < 0.2f, $"dragged {far:F2} R at worst, at R {at} (0.2)"); }
+        { float far = 0, at = 0; foreach (float r in new[] { 2, 6, 10, 14f }) { float d = Starts(root, Species.Gormaul, r, run: true); if (d > far) { far = d; at = r; } } Check("joins: GORMAUL sets off at a run without dragging a foot, R 2 to 14", far < 0.3f, $"dragged {far:F2} R at worst, at R {at} (0.3)"); }
         foreach (var sp in Enum.GetValues<Species>())
         {
             { var a = Leaps(root, sp, 2); var b = Leaps(root, sp, 60); Check($"joins: {sp.ToString().ToUpper()} gathers itself before a leap, a giant longer and deeper", a.stays > 0.08f && a.gathers > 0.03f && b.stays > 1.5f * a.stays && b.gathers > 1.5f * a.gathers, $"R 2 its feet stay for {a.stays:F2} s and the hips go down {a.gathers:F2} R, R 60 {b.stays:F2} s and {b.gathers:F2} R"); }
@@ -38,14 +40,14 @@ static class JoinChecks
         }
     }
     /// <summary>It stands, then walks straight ahead: how far a foot that stands is dragged in the first second and a half (R), the worst of five moments to begin.</summary>
-    static float Starts(string root, Species sp, float r)
+    static float Starts(string root, Species sp, float r, bool run = false, bool still = true)
     {
         var rig = BodyChecks.Load($"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); float far = 0; for (int go = 240; go < 290; go += 11)
         {
             var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new BodyChecks.Plane { H = (_, _) => Island.Plate }; var foot = new Vector3?[4];
             for (int i = 0; i < go + 100; i++)
             {
-                m.In = default; if (i >= go) m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt);
+                m.In = default; m.In.Run = run; if (i >= go || !still) m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt);
                 for (int k = 0; k < 4; k++) { var l = rig.Limbs[k]; if (!l.Walks) continue; if (i < go || !mv.Planted(k)) { foot[k] = null; continue; } var p = mv.ToWorld(mv.Pose.P[l.End] + Vector3.Transform(l.Fore ? new(0, (sp == Species.Gormaul ? 0.046f : 0) - l.Home.Y, 0) : l.Ball, mv.Pose.Q[l.End])); if (foot[k] is { } was) far = MathF.Max(far, new Vector2(p.X - was.X, p.Z - was.Z).Length() / r); else foot[k] = p; }
             }
         }
