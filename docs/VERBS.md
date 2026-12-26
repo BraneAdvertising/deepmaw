@@ -26,5 +26,13 @@ A phrase is **thing x deed x whom it is about x when x how**. Each is a short li
 - **anim:** Moves on any body: animals by their bones, lifeless things by the jobs of their parts, whole bodies without limbs by tipping, hopping and squashing.
 - **modes:** deeds that do something in the world (Doings), in DEEPMAW's Survival; what they mean to the monster (a dancing dog draws its eyes, a singing one its ears).
 
+## Moving by numbers: how it is built (core/Make/Life/Dancer.cs, Limbs.cs)
+- `var d = new Dancer(thing); d.Step(dt, moves, also);` then `d.Now[i]` holds for every part the way from rest to now. Any Thing. In the game: `Walker` (game/Make/Walker.cs) does it by itself when `Thing.Deeds` has a Move; `walker.Moves = ...` overrules them. `Dancer.Of(deeds, ...)` picks what its hour is (When).
+- **Living things** keep their bones: feet step and stand, forelegs become arms when it rears, wings, fins, ears, tail and the arms of an octopus do what "limbs that hang free" do. **The others** are taken apart by place, size and job, never by name: legs, rails between them, arms, a head on top, lids and doors. What has none of it rocks, hops, bends and flattens.
+- **Tip:** 0.4 leans far back, 0.75 on its back, 1 on its head. With Hop above a half it turns over in the air instead and lands on its feet. **Nod:** slow ones bow the whole body, quick ones only the head. **Go:** to and fro on a line, in a circle when it turns as well; below 0 backwards, feet flat. **Snap:** a stop on each beat.
+- **Two ways at once** go side by side when they need different limbs (feet, trunk, head, free limbs); otherwise they take turns, five seconds each.
+- **Until the grammar fills Thing.Deeds,** `Phrase.Of(text)` reads ways of moving that stand before the thing ("breakdancing dog", "tap dancing chair"); it steps back when `Words.Understand` brings deeds of its own.
+- **See it:** `dotnet run -c Release --project godot/test/make -- dance out.png "dog:dance;chair:waltz" 9`; in the engine `demo/make_room.tscn -- --film=dir --say="breakdancing dog"`.
+
 ## Test
 100 phrases with verbs written by somebody who does not know the tables, and what they expect to see. Films without words before a blind judge: "what does it do?" Goal 70 % for the deed, 50 % for which dance.
