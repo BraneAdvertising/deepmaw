@@ -73,7 +73,7 @@ public abstract partial class Hud : Control
     public override void _Process(double dt)
     {
         float seen = Modulate.A, want = Still ? 0 : 1; if (seen != want) Modulate = new Color(1, 1, 1, Still && !UiSettings.LessMotion ? Mathf.MoveToward(seen, 0, (float)dt / 0.7f) : want); Fit(); if (IsVisibleInTree()) { Calm.Tick((float)dt); Quiet((float)dt); if (Calm.Moving) foreach (var b in claw) b.QueueRedraw(); Yield((float)dt); }
-        if (IsVisibleInTree()) LaySigns((float)dt); /* the words need to know the free places too */ if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; Marks.QueueRedraw(); }   // they move with the camera
+        if (IsVisibleInTree()) LaySigns((float)dt); /* the words need to know the free places too */ if (S.Marks.Count > 0 || marked || S.Foot?.HideAt != null) { marked = S.Marks.Count > 0 || S.Foot?.HideAt != null; Marks.QueueRedraw(); }   // they move with the camera
         { var q = S.Below; bool now = S.Foot == null && (q.On > 0 || q.Bite > 0 || q.Told); if (now || deep) { deep = now; Deep.QueueRedraw(); } }
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
         if (S.Held && Fight != null) { if (S.Share > share + 0.01f) flash = 1; share = S.Share; flash = Mathf.MoveToward(flash, 0, (float)dt * 7); Fight.QueueRedraw(); } else { share = 0; flash = 0; }   /* every frame while it is held: each tap must be seen at once */
@@ -168,7 +168,12 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     /// <summary>The signs over the world and at the edge of the picture.</summary>
     public readonly SignBoard Board = new(); readonly System.Collections.Generic.List<Rect2> panels = new();
     static readonly bool shows = Main.Arg("outline") != null; /* for looking at it: the circles words keep away from */
-    void DrawMarks(Block b) { Board.Draw(b, SpeciesColour); if (shows) foreach (var (p, q) in Bodies.Spots) b.Arc(p, q, 0, Mathf.Tau, UiStyle.Red, 1); }
+    /// <summary>At the thing that hides: an eye with a line through it, and two words.</summary>
+    static void DrawHide(Block b, Vector2 at)
+    {
+        const string t = "Hides you"; float w = b.Wide(t, 14, 800) + 46; b.Box(new Rect2(at.X - w / 2, at.Y - 15, w, 30), UiStyle.Box(UiStyle.Night, 15)); var o = new Vector2(at.X - w / 2 + 20, at.Y); var lid = new Vector2[18]; for (int i = 0; i < 9; i++) { float u = i / 8f; lid[i] = o + new Vector2(-9 + 18 * u, -6 * Mathf.Sin(Mathf.Pi * u)); lid[17 - i] = o + new Vector2(-9 + 18 * u, 6 * Mathf.Sin(Mathf.Pi * u)); } b.DrawPolyline(lid, UiStyle.Bone, 1.8f, true); b.DrawCircle(o, 2.8f, UiStyle.Bone, true, -1, true); b.DrawLine(o + new Vector2(-8, 8), o + new Vector2(8, -8), Safe, 2.6f, true); b.Say(t, o.X + 15, at.Y + 5, 14, 800, Colors.White);
+    }
+    void DrawMarks(Block b) { if (S.Foot?.HideAt is { } hide) DrawHide(b, hide); Board.Draw(b, SpeciesColour); if (shows) foreach (var (p, q) in Bodies.Spots) b.Arc(p, q, 0, Mathf.Tau, UiStyle.Red, 1); }
     /// <summary>Where the panels, the lines and the arc from below are now: no sign stands on them.</summary>
     void LaySigns(float dt)
     {
@@ -176,7 +181,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         if (S.Goals.Count > 0 && Calm.Shows(Calm.Part.Goals)) P.Add(new Rect2(16, 170, GoalsWide + 14, 54 + 24 * S.Goals.Count)); P.Add(new Rect2(w - 212, h - 212, 212, 212)); P.Add(new Rect2(w / 2 - 248, h - 134, 496, 134)); if (S.Mult > 1 && Calm.Shows(Calm.Part.Frenzy)) P.Add(new Rect2(18, h - 194, 240, 84));
         if (S.Foot is { Maker: true }) P.Add(new Rect2(w / 2 - 280, 110, 560, 76)); /* the maker's field and its lines */ if (S.Foot is { Use.Length: > 0 }) P.Add(new Rect2(w / 2 - 200, h - 196, 400, 46)); if (S.Shove || S.Held && S.Hope) P.Add(new Rect2(w / 2 - 232, h / 2 + 32, 464, 88)); if (Said.Size.X > 0) P.Add(Said);
         var q = S.Below; if (S.Foot == null && (q.On > 0.01f || q.Bite > 0.01f)) { if (q.Under || q.Bite > 0) P.Add(new Rect2(0.39f * w - 14, q.Y * h, 0.22f * w + 28, 0.075f * h + 50)); else { var g = Ring(w, h); var c = new Vector2(w / 2 + Mathf.Cos(q.Angle) * (g.X + 10), 0.46f * h + Mathf.Sin(q.Angle) * (g.Y + 10)); float half = 0.2f + 0.3f * q.Near, rx = 26 + half * g.X * Mathf.Abs(Mathf.Sin(q.Angle)), ry = 26 + half * g.Y * Mathf.Abs(Mathf.Cos(q.Angle)); P.Add(new Rect2(c.X - rx, c.Y - ry, 2 * rx, 2 * ry)); } } if (q.Told) P.Add(new Rect2(w / 2 - 175, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225) - 24, 350, 34));
-        fixed_ = P.Count; LayNotice(dt); Back(); if (Worded is { } big) P.Add(big); if (Coach is { Shown: true }) P.Add(Coach.GetRect()); if (S.Person is { } runner) P.Add(runner.Grow(6));   /* the signs give way to the line of help; it looks for a place among the others */
+        fixed_ = P.Count; LayNotice(dt); Back(); if (Worded is { } big) P.Add(big); if (Coach is { Shown: true }) P.Add(Coach.GetRect()); if (S.Person is { } runner) P.Add(runner.Grow(6)); if (S.Foot?.HideAt is { } hides) P.Add(new Rect2(hides - new Vector2(70, 18), new Vector2(140, 36)));   /* the signs give way to the line of help; it looks for a place among the others */
         bool low = h < 560; Board.Lay(S, Size, low ? 104 : 132, low ? 160 : 170, P, dt);
     }
     /* under the big words: dark only where the world behind them is bright (shaders/ui/behind.gdshader) */ ColorRect behind;

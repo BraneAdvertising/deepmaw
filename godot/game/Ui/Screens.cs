@@ -229,7 +229,12 @@ public partial class PauseScreen : ColumnScreen
 public sealed class EndResult { public string Title = "Victory", Line = ""; public bool Won = true; public float HeightM; public int Eaten; public string Time = ""; public List<(string, string)> More = new(); public string Score = ""; public bool Best; public int Stars; public List<(string Text, bool Done)> Goals = new();
     /// <summary>Who it was, for the portrait, and what went into it.</summary>
     public string Species = "", Form = ""; public List<(string What, int N)> Ate = new();
-    public void Hero(Core.Monster m, string form) { Species = m.Species.ToString().ToLower(); Form = form; string[] w = { "people", "animals", "vehicles", "trees", "army", "storeys", "islands", "worlds", "other things" }; for (int i = 0; i < w.Length; i++) if (m.Powers.Menu[i] > 0) Ate.Add((w[i], m.Powers.Menu[i])); }
+    public void Hero(Core.Monster m, string form) { Species = m.Species.ToString().ToLower(); Form = form; string[] w = { "people", "animals", "vehicles", "trees", "army", "storeys", "islands", "worlds", "other things" }; for (int i = 0; i < w.Length; i++) if (m.Powers.Menu[i] > 0) Ate.Add((w[i], m.Powers.Menu[i])); Agree(); }
+    /// <summary>The parts add up to the things eaten: storeys are no things and stand with the buildings, and what no part knows are other things.</summary>
+    public void Agree()
+    {
+        int at = Ate.FindIndex(static q => q.What == "storeys"); if (at >= 0) { More.Add(("Storeys eaten", $"{Ate[at].N:N0}")); Ate.RemoveAt(at); } int sum = 0; foreach (var (_, n) in Ate) sum += n; if (sum > Eaten) Eaten = sum; else if (sum < Eaten) { int o = Ate.FindIndex(static q => q.What == "other things"); if (o >= 0) Ate[o] = ("other things", Ate[o].N + Eaten - sum); else Ate.Add(("other things", Eaten - sum)); }
+    }
     /// <summary>The three big numbers; null = height, things eaten, time.</summary>
     public (string, string)[] Big;
     /// <summary>What this match brought that is new, in one line.</summary>
