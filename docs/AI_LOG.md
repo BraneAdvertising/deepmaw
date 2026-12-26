@@ -9371,3 +9371,4 @@ Goal (lead): round bodies, wheel arches, gaps, lamps with depth, glass one sees 
 - **Mended after it, not judged:** "Caught" read like a defeat; whoever plays the monster read "Hunted"; one task stood in two lines; the charge of the Maker had no name; "again" at the last phrase; hints name the rival and the power; the same thing said twice on the end pages; Start says that it does not wait.
 - **Open from it:** the list of buttons in the lobby mixes role, voice and exit; nothing in Survival shows what counts as cover; the descriptions in the menu are small.
 - **Tests, final state:** test (core) 1045 passed, 0 failed; interface demo all PASS; net_pages code, signs, hunted: . Not run in this round: modes, fight, story, make (no rules changed except the new JoinCode).
+- **Addition (10:41 UTC):** the line of tests above lacks a result for net_pages: code and signs passed; hunted had been cut off by my time limit, run again alone on 721ddf72: all passed.
