@@ -683,7 +683,7 @@ trailer
 
 caravan
   is a: vehicle
-  words: camper, camping trailer, mobile home
+  words: camping trailer, mobile home
   built by: assembled
   use: holds, rolls
   colour: f0ece0

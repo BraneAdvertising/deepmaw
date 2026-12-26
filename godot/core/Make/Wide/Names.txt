@@ -41,7 +41,7 @@ wine glass: goblet, glass of wine, glass, chalice > golden wine glass, drinking 
 bowl: dish, basin, soup bowl
 plate: dinner plate, saucer > small plate, platter > big plate
 pot: cooking pot, saucepan, stew pot, casserole
-frying pan: pan, skillet, wok
+frying pan: pan, skillet, ~wok
 bucket: pail
 barrel: cask, keg, tun > huge barrel
 basket: picnic basket, wicker basket, hamper
@@ -58,7 +58,7 @@ car: automobile, saloon, sedan, auto, vehicle, hatchback, station wagon, estate 
 taxi: cab, taxicab
 sports car: racing car, race car, supercar, racer
 jeep: off-roader, suv, land rover, safari car
-van: minivan, minibus, delivery van, camper, camper van
+van: minivan, minibus, delivery van
 ambulance
 police car: cop car, patrol car, police cruiser
 pickup: pickup truck, pick-up, ute
@@ -70,14 +70,14 @@ tractor: farm tractor
 digger: excavator, backhoe
 crane: tower crane, building crane
 motorcycle: motorbike, moped > small motorcycle, chopper bike
-bicycle: bike, push bike, tricycle, cycle
+bicycle: bike, push bike, ~tricycle, cycle
 scooter: kick scooter, push scooter
 skateboard: skate board, longboard > long skateboard
 cart: wagon, carriage, horse cart, hay cart, chariot
 wheelbarrow: barrow
 hand cart: handcart
 steam engine: locomotive, steam locomotive
-train: steam train, railway, railroad, subway, tram
+train: steam train, ~railway, railroad, ~subway, ~tram
 plane: airplane, aeroplane, propeller plane, aircraft
 airliner: jet, jumbo jet, passenger plane, jumbo
 helicopter: chopper, copter
@@ -89,16 +89,16 @@ flying saucer: ufo, saucer ship, alien ship
 boat: rowboat, rowing boat, dinghy > small boat, skiff, gondola > long black boat, lifeboat > orange boat
 canoe: kayak
 raft: wooden raft, float
-sailboat: sailing boat, yacht, ~catamaran
+sailboat: sailing boat, ~yacht, ~catamaran
 motorboat: speedboat, speed boat, motor boat, powerboat
 ship: cargo ship, freighter, container ship, tanker, ferry, cruise ship > white ship, ocean liner, steamship
-sailing ship: pirate ship > black sailing ship, tall ship, galleon, frigate, schooner, viking ship, longship, caravel
+sailing ship: tall ship, ~galleon, ~frigate, ~schooner, ~viking ship, ~longship, ~caravel
 submarine: u-boat, sub
-house: home, villa, mansion > huge house, manor > huge house, family house, farmhouse, bungalow > flat house, dollhouse > tiny house, doll house > tiny house, hotel > huge house
+house: home, villa, mansion > huge house, manor > huge house, family house, farmhouse, bungalow > flat house, dollhouse > tiny house, doll house > tiny house, ~hotel > huge house
 cottage: country cottage, thatched cottage
 hut: log cabin, cabin, shed, shack, lodge, chalet
-barn: stable, farm, cowshed
-church: chapel > small church, cathedral > huge church, abbey, monastery
+barn: ~stable, ~farm, cowshed
+church: ~chapel > small church, ~cathedral > huge church, ~abbey, ~monastery
 tower: watchtower, keep, turret, wizard's tower, wizard tower
 castle: fortress, fort, citadel, palace
 lighthouse: light house, beacon
@@ -115,31 +115,31 @@ dog: hound, puppy > small dog, pup > small dog, doggy, labrador, retriever, gold
 cat: kitty, kitten > small cat, tomcat, pussycat, tabby
 horse: pony > small horse, foal > small horse, stallion, mare, steed
 zebra
-donkey: mule, ass, burro
+donkey: ~mule, ass, burro
 cow: cattle, calf > small cow, dairy cow
 bull: ox
 pig: hog, piglet > small pig, piggy, swine, sow, boar > brown pig, wild boar > brown pig, piggy bank > small pink china pig
 sheep: lamb > small sheep, ram, ewe
-goat: billy goat, kid goat > small goat, ibex
-elephant: mammoth > huge brown elephant
+goat: billy goat, kid goat > small goat, ~ibex
+elephant: ~mammoth > huge brown elephant
 rhino: rhinoceros
 hippo: hippopotamus
 giraffe
 camel: dromedary
 lion: lioness
-tiger: leopard, cheetah, jaguar, panther > black tiger
+tiger: leopard, ~cheetah, ~jaguar, ~panther > black tiger
 bear: brown bear, grizzly, grizzly bear, bear cub > small bear
 polar bear: ice bear, white bear
 panda: panda bear, giant panda
-wolf: husky, coyote
+wolf: husky, ~coyote
 fox: red fox, vixen, arctic fox > white fox
-deer: stag, reindeer, elk > big deer, moose > huge deer, antelope, gazelle, doe, fawn > small deer, buck
+deer: stag, ~reindeer, ~elk > big deer, ~antelope, ~gazelle, doe, fawn > small deer, buck
 rabbit: bunny, hare, easter bunny
-mouse: rat > big mouse
-squirrel: chipmunk > small squirrel
-monkey: ape, chimpanzee, chimp, gorilla > huge black monkey, baboon, orangutan > big orange monkey
+mouse: ~rat > big mouse
+squirrel: ~chipmunk > small squirrel
+monkey: ape, chimpanzee, chimp, gorilla > huge black monkey, ~baboon, orangutan > big orange monkey
 hedgehog: porcupine > big hedgehog
-crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile, ~chameleon > tiny crocodile
+crocodile: alligator, croc, ~lizard > small crocodile, gecko > tiny crocodile, ~chameleon > tiny crocodile
 turtle: tortoise, sea turtle, terrapin
 frog: toad > brown frog, tree frog
 snail: ~caterpillar > green snail, slug
@@ -150,35 +150,35 @@ chicken: hen
 rooster: cock, cockerel
 penguin: emperor penguin
 owl: barn owl
-eagle: hawk, falcon, vulture, bald eagle
-parrot: macaw, cockatoo > white parrot, parakeet > small green parrot, budgie > small green parrot
-songbird: bird, robin, sparrow, finch, bluebird > blue songbird, canary > yellow songbird, tit, swallow, nightingale
-crow: raven, blackbird, jackdaw, magpie
+eagle: ~hawk, ~falcon, ~vulture, bald eagle
+parrot: ~macaw, ~cockatoo > white parrot, ~parakeet > small green parrot, ~budgie > small green parrot
+songbird: bird, ~robin, ~sparrow, ~finch, ~bluebird > blue songbird, canary > yellow songbird, tit, swallow, ~nightingale
+crow: ~raven, ~blackbird, ~jackdaw, ~magpie
 pigeon: dove > white pigeon, seagull > white pigeon, gull > white pigeon
 swan: cygnet
-flamingo: heron > grey flamingo, stork > white flamingo
+flamingo: heron > grey flamingo, ~stork > white flamingo
 ostrich: emu
 turkey: ~peacock
-butterfly: moth > brown butterfly
+butterfly: ~moth > brown butterfly
 bee: wasp, bumblebee, honeybee, hornet, fly > small black bee
-ladybird: ladybug, beetle, bug, insect
+ladybird: ladybug, ~beetle, bug, insect
 fish: trout, salmon, cod, herring, tuna, carp, bass, sardine > small fish
 goldfish: gold fish
 clownfish: clown fish, tropical fish, nemo
 shark: great white shark
 whale: blue whale, sperm whale, orca, killer whale
-dolphin: porpoise
-octopus: squid, kraken > gigantic octopus
-crab: king crab, hermit crab
-lobster: crayfish, shrimp > tiny lobster, prawn > tiny lobster
+dolphin: ~porpoise
+octopus: ~squid, kraken > gigantic octopus
+crab: king crab, ~hermit crab
+lobster: ~crayfish, shrimp > tiny lobster, ~prawn > tiny lobster
 starfish: sea star
 jellyfish: jelly fish, medusa
-seal: sea lion, walrus
+seal: ~sea lion, ~walrus
 shell: seashell, clam, oyster, mussel, scallop
 apple
 pear: conference pear, williams pear
 orange: tangerine, mandarin, clementine, grapefruit, peach, apricot
-lemon: lime > green lemon, mango
+lemon: lime > green lemon
 banana: bananas, plantain
 strawberry: raspberry, berry
 cherry: cherries
@@ -186,7 +186,7 @@ grapes: grape, bunch of grapes, raisin
 watermelon: melon, water melon
 pineapple: ananas
 tomato: red pepper
-carrot: parsnip > white carrot
+carrot: ~parsnip > white carrot
 pumpkin: squash, gourd, jack-o'-lantern > glowing pumpkin, halloween pumpkin
 mushroom: toadstool, fly agaric, champignon > white mushroom
 corn: maize, corn on the cob, sweetcorn
@@ -195,19 +195,19 @@ baguette: french bread, bread stick
 croissant: pastry
 cheese: piece of cheese, cheese wheel, swiss cheese, cheddar
 egg: easter egg > pink egg, chicken egg, dinosaur egg > huge egg
-fried egg: omelette, sunny side up
+fried egg: ~omelette, sunny side up
 burger: hamburger, cheeseburger
 hot dog: hotdog, sausage, frankfurter
 pizza: pizza pie
-cake: birthday cake, wedding cake > big white cake, pie, tart
+cake: birthday cake, wedding cake > big white cake, pie, ~tart
 doughnut: donut, bagel
 ice cream: ice cream cone, ice-cream, icecream, gelato
 lollipop: lolly, candy, sweet, sweets
 chocolate: chocolate bar, bar of chocolate
 biscuit: cookie, cracker
 sandwich: club sandwich, toastie
-sushi: sashimi
-chicken leg: drumstick, chicken drumstick, roast chicken, ham
+sushi: ~sashimi
+chicken leg: drumstick, chicken drumstick, roast chicken, ~ham
 hammer: mallet, claw hammer, sledgehammer > big hammer
 screwdriver: screw driver
 spanner: wrench
@@ -225,18 +225,18 @@ key: door key, old key
 umbrella: brolly, parasol umbrella
 anchor: ship's anchor
 magnifying glass: magnifier, loupe
-pencil: pen, crayon, coloured pencil
+pencil: pen, ~crayon, coloured pencil
 hand bell: handbell, school bell
 compass: navigator
 dice: die, cube
-guitar: acoustic guitar, ukulele > small guitar, ~lute
+guitar: acoustic guitar, ~ukulele > small guitar, ~lute
 violin: fiddle, viola
 drum: snare drum, drums, bongo, tambourine
 piano: grand piano, ~keyboard, ~organ
 trumpet: horn, bugle
 flute: recorder, ~clarinet, pipe
-xylophone: glockenspiel, marimba
-harp: lyre > small harp
+xylophone: ~glockenspiel, marimba
+harp: ~lyre > small harp
 robot: butler, robot butler > hatted robot, android, cyborg, android, droid, tin robot, machine
 television: tv, flat screen, telly, tv set, screen, monitor
 old television: retro tv, old tv
@@ -247,8 +247,8 @@ camera: photo camera, film camera
 alarm clock: alarm
 clock: wall clock
 watch: wristwatch, wrist watch
-washing machine: washer, dryer, dishwasher
-fridge: refrigerator, freezer, icebox
+washing machine: washer, dryer, ~dishwasher
+fridge: refrigerator, ~freezer, icebox
 cooker: stove, oven, kitchen stove
 microwave: microwave oven
 toaster: bread toaster
@@ -278,14 +278,14 @@ coin: gold coin, money, penny > copper coin
 gold bar: gold bars, gold, ingot, bullion
 trophy: cup winner, prize, award
 book: novel, dictionary, bible, spell book, diary, ~magazine
-hat: ~wizard hat, ~chef hat, ~cowboy hat, cap, fedora, cowboy hat > brown hat
+hat: ~wizard hat, ~chef hat, ~cowboy hat, cap, fedora, ~cowboy hat > brown hat
 top hat: magician's hat, cylinder hat
 shoe: shoes, sneaker, trainer, running shoe, slipper
 boot: boots, wellington, rubber boot, welly
 glasses: spectacles, eyeglasses, sunglasses > black glasses, goggles
 flag: banner, flagpole
 kite: paper kite
-flower: daisy > white flower, tulip, rose, sunflower > big yellow flower, poppy, lily > white flower, blossom, dandelion > yellow flower
+flower: ~daisy > white flower, tulip, rose, ~sunflower > big yellow flower, ~poppy, lily > white flower, blossom, dandelion > yellow flower
 flowers in a pot: potted plant, houseplant, pot plant, geranium, plant, flowers
 cactus: cacti
 fir: fir tree, pine tree, pine, spruce, conifer, evergreen, christmas tree without lights
@@ -330,7 +330,7 @@ oil puddle: puddle of oil, oil slick, oil, oil spill, slick
 water puddle: puddle, puddle of water
 honey puddle: puddle of honey, spilled honey
 glue puddle: puddle of glue, spilled glue
-block of ice: ice block, ice cube > tiny block of ice, iceberg > gigantic block of ice
+block of ice: ice block, ice cube > tiny block of ice, ~iceberg > gigantic block of ice
 pot of glue: glue, glue pot, paste, superglue
 net: fishing net, trap net, cargo net
 camp fire: campfire, fire, bonfire > huge camp fire, fireplace fire, flame, flames, blaze > big camp fire
@@ -346,7 +346,7 @@ pillow: head pillow
 trampoline: bouncer
 rope: coil of rope, cord, lasso
 disco ball: mirror ball, glitter ball
-steak: meat, piece of meat, raw meat, beef steak, beef, pork chop
+steak: meat, piece of meat, ~raw meat, beef steak, beef, pork chop
 church bell: bell, big bell, bell tower bell
 fish stall: fish market stall, fish market, fishmonger, fish stand
 wheelbarrow: barrow, garden cart

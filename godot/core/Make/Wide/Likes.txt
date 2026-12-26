@@ -5,6 +5,7 @@ orange tree: tree* full of oranges
 lemon tree: tree* full of lemons
 cherry tree: tree* full of cherries
 pear tree: tree* full of pears
+mango tree: tree* full of mangos
 banana tree: palm tree* with bananas
 coconut tree: palm tree*
 money tree: tree* full of coins
@@ -106,7 +107,7 @@ scales, scale: seesaw*
 brownie: small chocolate cake*
 meadow, lawn: ten flower*
 nan, nana, nanny, gran, grandad, granddad, gramps, grandparent, grampa, old lady, old man: old person*
-pa, daddy, mommy, mummy dear, cousin, stranger, spy, detective, judge, prisoner, shepherd, blacksmith, barber, librarian, artist, painter, poet, writer, model, hippie, punk, nun, priest, pope, mayor, president, teenager, tailor, hairdresser: person*
+pa, daddy, mommy, mummy dear, cousin, stranger, spy, detective, judge, prisoner, shepherd, blacksmith, barber, librarian, artist, painter, poet, writer, model, hippie, punk, priest, pope, mayor, president, teenager, tailor, hairdresser: person*
 sis, bro, niece, nephew, schoolboy, schoolgirl: small person*
 twins: two small person
 family: four person*
@@ -219,3 +220,4 @@ eclipse, solar eclipse: huge black sun*
 starry night, starry sky, meteor shower, shooting stars, falling stars: 12 glowing star*
 steam train, steam locomotive: steam engine*
 poop, poo, dog poo, dog poop, pile of poop, turd: brown ice cream*
+kid, child, toddler, boy, girl, schoolboy, schoolgirl: small person*
