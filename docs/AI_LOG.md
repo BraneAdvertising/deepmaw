@@ -9404,3 +9404,11 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Decided:** DEEPMAW is blue at every size and hour (`Blue` in KaijuModel.cs, 0 brings the green young one back); open for the owner. Friends join by a short code made from the address, no outside service (ui and online lanes).
 - **Not joined:** h33/modes 8d989d88 (still on 86fd1320), h33/city (cost while typing not measured).
 - Not verified: this joined state as a whole (gate starts next), anything drawn on a real card, by ear, on a Mac.
+
+### The same day, 09:28 to 10:15 UTC: notes of the lead on vehicles and fronts (h33/join9 merged as 8f1851ab)
+- **Taxis lit from inside in the dark** (blind readers of the sky lane): paint loses 42 % of its colour and 42 % of its light as the lamps come on (`street/car.gdshader`); storm at 15 h and night at 22 h looked at.
+- **Broken glass** was read as snow: now a net of fine cracks over dark glass, melting into its mean far off.
+- **Fronts:** flower boxes (9 % of the windows), coolers (7 %), a low top floor on every second house; up to 130 m.
+- **Flicker** from roof height (film of a walk, Medium, R 20, 14 pictures, fronts of 36907eae against now): points that jump there and back 4.82 % before, 4.92 % now. In the same film a bitten house keeps its front round the bite.
+- **Cost of these extras on Low,** seconds a picture, in turn: .403 .412, without .429 .457.
+- **Tests:** all_shaders.sh 101 PASS; programs.sh duel R 8, 8 s, High: PASS, 0 pictures waited. Not judged blind. Left out of the lead's list: a different ground floor (the shops are it), more balconies (geometry).
