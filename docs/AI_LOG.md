@@ -9775,3 +9775,14 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Houses on ARM against Intel after the mended rubble:** 89 of 89 lines equal (online lane).
 - **Joined, not checked as a whole:** fx 778dd8be (prey goes into the mouth at nearly full size; reader R 1.5 / R 8: DEEPMAW 5/6, SKRITCH 4/4, GORMAUL 5/6, FERROX 4/4, SKRITCH mended after it), speed 3f025120 (ten chapter runs and Together: 0 programs in play), late c26def87 (storm from its edge).
 - **Open:** "Handle is not initialized" in 1 of 12 guest starts; the speed lane provokes it with a collector that runs while loading.
+## 2026-12-26 - Effects lane, step 38 (branch h33/fx): plates of the ground stand up out of a stomp
+
+**Goal (lead):** slabs that stand up out of a stomp, one thing with the breaking ground. Merged first: join9 024e4960 (raised heaps, hollow vehicles).
+**Changed, all only drawn (as the buildings lane advised: no rule, no sums, Mounds.cs and Breaking.cs not touched):**
+- `godot/game/Fx/FxSlabs.cs`, `shaders/fx/slab.gdshader` (new): up to 38 plates a stomp (22 below R 3, fewer on Low), hinged at their outer edge, steep near the foot, flatter at the rim; they run outwards, stand 20 to 28 s and sink. One draw call, never more than 160, the oldest give way; road or turf on top, broken stone at the sides. Not in water, not in houses. Cars and people go through them: the rules know nothing of them, and online each PC throws its own.
+- `FxPowers.cs`: the mark under the foot is a dark torn pit, the cracks are narrower and glow half as much, the flash of light is halved, one low ring of dust starts at the foot.
+- The slabs in `MoundView.cs` were not taken over: they are built into the mesh of a heap and cannot move.
+**One blind reader, BEFORE the pit, the narrower cracks and the ring of dust:** GORMAUL by day 6, SKRITCH R 2 4, DEEPMAW by night 5, FERROX R 14 on Low 3; "nowhere do I see the street sink". Changed after that, NOT judged again. The street still does not really sink, it only looks dark there.
+**Sheet:** `docs/art/port/fx_step38_slabs.jpg`: row 1 before, row 2 now (GORMAUL R 6), row 3 SKRITCH R 2 and DEEPMAW R 6 by night (state of the reader), FERROX R 14 on Low (now).
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (before the pit, no shader changed since). Core, fight, city NOT run: no rule touched. Effects 0.18 to 0.29 ms on average; longest picture 1.4 to 1.8 ms at R 2 and 6, but 3.3 to 4.0 ms at R 14 on Low; it was 3.4 before I spread the plates over more pictures, cause not found (houses break there as well).
+**Not verified:** on grass, sand, snow and slopes, two stomps on one spot, movement by eye, a real card.
