@@ -129,6 +129,35 @@ public sealed class Slab : Shape
 }
 
 /// <summary>One small shape many times, each in its place and a little darker or lighter: kernels, spines, straws. They count as one part.</summary>
+/// <summary>Painted letters and figures, flat, seen from ahead (z), its middle in the origin. Each sign is one or more strokes on a field 4 wide and 6 high ("0006": from the lower left corner straight up).</summary>
+public sealed class Lettering : Shape
+{
+    static readonly System.Collections.Generic.Dictionary<char, string> strokes = new()
+    {
+        ['0'] = "1040 4145 3616 0501 0110 4041 4536 1605", ['1'] = "0526 2620 1030", ['2'] = "0516 1636 3645 4544 4400 0040", ['3'] = "0516 1636 3645 4544 4433 3313 3342 4241 4130 3010 1001", ['4'] = "3036 3602 0242", ['5'] = "4606 0603 0333 3342 4241 4130 3000", ['6'] = "4536 3616 1605 0501 0110 1030 3041 4142 4233 3303", ['7'] = "0646 4610", ['8'] = "1030 3041 4142 4233 3313 1302 0201 0110 1304 0405 0516 1636 3645 4544 4433", ['9'] = "4313 1304 0405 0516 1636 3645 4541 4130 3010",
+        ['A'] = "0026 2640 1232", ['B'] = "0006 0636 3645 4544 4433 3303 3342 4241 4130 3000", ['C'] = "4536 3616 1605 0501 0110 1030 3041", ['D'] = "0006 0626 2644 4442 4220 2000", ['E'] = "4000 0006 0646 0333", ['F'] = "0006 0646 0333", ['G'] = "4536 3616 1605 0501 0110 1030 3041 4143 4323", ['H'] = "0006 4046 0343", ['I'] = "2026", ['K'] = "0006 4602 1440", ['L'] = "0600 0040", ['M'] = "0006 0623 2346 4640", ['N'] = "0006 0640 4046", ['O'] = "1030 3041 4145 4536 3616 1605 0501 0110", ['P'] = "0006 0636 3645 4544 4433 3303", ['R'] = "0006 0636 3645 4544 4433 3303 2340", ['S'] = "4536 3616 1605 0504 0413 1333 3342 4241 4130 3010 1001", ['T'] = "2026 0646", ['U'] = "0601 0110 1030 3041 4146", ['V'] = "0620 2046", ['X'] = "0046 0640", ['Y'] = "0623 4623 2320", ['Z'] = "0646 4600 0040", ['-'] = "0333"
+    };
+    readonly System.Collections.Generic.List<(V, V)> l = new(); readonly float w; readonly V half;
+    /// <param name="round">the signs stand round a dial of this radius instead of in a row, the last of the words on top</param>
+    public Lettering(string text, float high, float thick = 0.13f, float round = 0)
+    {
+        Wall = 0.0002f; w = high * thick * 0.5f; float k = high / 6; void One(string s, V at) { float x = at.X - (s.Length * 5.6f - 1.6f) * k / 2; foreach (char c in s) { if (strokes.TryGetValue(c, out var q)) foreach (string t in q.Split(' ')) l.Add((new V(x + (t[0] - '0') * k, at.Y + (t[1] - '3') * k, 0), new V(x + (t[2] - '0') * k, at.Y + (t[3] - '3') * k, 0))); x += 5.6f * k; } }
+        if (round > 0) { var n = text.Split(' '); for (int i = 0; i < n.Length; i++) { float a = (i + 1) * MathF.Tau / n.Length; One(n[i], new V(round * MathF.Sin(a), round * MathF.Cos(a), 0)); } half = new V(round + high, round + high * 0.6f, 0.0002f); } else { One(text, V.Zero); half = new V((text.Length * 5.6f - 1.6f) * k / 2 + w, high / 2 + w, 0.0002f); }
+    }
+    public override (V, V) Bounds => (half, V.Zero);
+    public override void Draw(Mesh m, int level)
+    {
+        if (level == 2) return; foreach (var (a, b) in l) { V d = (b - a).Unit * w, s = new V(-d.Y, d.X, 0); V p = a - d * 0.8f, q = b + d * 0.8f; int i = m.Point(p - s, V.Ahead); m.Point(p + s, V.Ahead); m.Point(q + s, V.Ahead); m.Point(q - s, V.Ahead); m.Four(i, i + 1, i + 2, i + 3); }
+    }
+}
+/// <summary>Any shape in more than one colour: place and normal in its own directions, and its own colour, give the colour of every corner.</summary>
+public sealed class Painted : Shape
+{
+    readonly Shape s; readonly Func<V, V, uint, uint> rule;
+    public Painted(Shape shape, Func<V, V, uint, uint> colour) { s = shape; rule = colour; Wall = shape.Wall; }
+    public override (V, V) Bounds => s.Bounds;
+    public override void Draw(Mesh m, int level) { var t = new Mesh(); t.Begin(Pose.Origin, 0, 0, 0, 0); s.Draw(t, level); uint own = m.Tint; int o = m.At.Count; for (int i = 0; i < t.At.Count; i++) { m.Tint = rule(t.At[i], t.Normal[i], own); m.Point(t.At[i], t.Normal[i]); } for (int i = 0; i < t.Index.Count; i += 3) m.Three(o + t.Index[i], o + t.Index[i + 1], o + t.Index[i + 2]); m.Tint = own; }
+}
 public sealed class Many : Shape
 {
     readonly Shape s; readonly (Pose At, float Shade)[] all; readonly V half, middle; readonly int far, last;
