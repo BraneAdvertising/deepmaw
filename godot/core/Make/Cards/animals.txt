@@ -1408,7 +1408,7 @@ koala
   like: bear
   size: high 0.35 0.7 | kg 5 20 | pace 0.3 0.8 | source own knowledge
   marks: big round fluffy ears, large black nose, grey, hardly a tail
-  tall: 0.255
+  tall: 0.275
   head.big: 1.25
   head.snout: 0.7
   legs.thick: 1.15
