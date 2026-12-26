@@ -71,7 +71,7 @@ public partial class Fx
                 {
                     float u = u1 - k / 6f * t / f.SweepTurn; if (u is < 0.03f or > 0.98f) continue; float a = m.Yaw + MathF.PI + u * u * (3 - 2 * u) * Num.Tau * (f.SweepLeft ? 1 : -1), fast = 6 * u * (1 - u) * Num.Tau / f.SweepTurn * far; var o = new Vector3(MathF.Sin(a), 0, MathF.Cos(a)); var along = new Vector3(o.Z, 0, -o.X) * (f.SweepLeft ? 1 : -1); var tip = new Vector3(m.X, m.Y + (m.Species is Species.Ferrox or Species.Gormaul ? 1.3f : 0.4f) * r, m.Z) + o * far * R(0.8f, 1.05f);
                     if (k % 2 == 0) Essence(m.Species, tip, along * 0.25f * fast + o * 0.6f * r, R(0.4f, 0.65f) * r); var foot = new Vector3(tip.X, Ground(tip.X, tip.Z) + 0.15f * r, tip.Z); if (k % 2 == 1) Veil(foot, along * 0.2f * fast + o * 1.5f * MathF.Sqrt(r), 0.45f * r, R(1, 1.7f) * r, R(1, 1.9f), Tan, 0.45f);
-                    for (int i = 0; i < 3; i++) Sparks.Add(tip + o * R(-0.9f, 0.15f) * r + Vector3.Up * R(-0.2f, 0.7f) * r, along * 0.7f * fast, R(0.16f, 0.28f), 0.018f * r, Hue(m.Species), 7 * MathF.Max(0.3f, Calm), 0, 0, -1e9f, 0.12f);   // the light the blow draws
+                    for (int i = 0; i < 2; i++) { var g = new Vector3(tip.X, Ground(tip.X, tip.Z) + 0.05f * r, tip.Z); Sparks.Add(g, along * R(0.1f, 0.35f) * fast + new Vector3(N(), 0.6f + U(), N()) * MathF.Sqrt(r) * 1.6f, R(0.3f, 0.8f), 0.010f * r, Ember, 8 * MathF.Max(0.3f, Calm), 9.8f, 0.6f, g.Y, 0.045f); }
                 }
             }
         }

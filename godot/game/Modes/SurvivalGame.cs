@@ -183,6 +183,7 @@ public partial class SurvivalGame : Node3D
     public Command Wish() { var c = Controls.Read(); if (Beast() != null) return c; if (panel is { Typing: true }) return typed with { AimYaw = aim.Yaw, AimPitch = -aim.Pitch }; typed = new Command { MoveX = c.MoveX, MoveZ = c.MoveZ, Run = c.Run }; return new Command { MoveX = c.MoveX, MoveZ = c.MoveZ, Run = c.Run, Down = Ui.UiSettings.Held("dive"), Jump = Ui.UiSettings.Held("jump"), Bite = Ui.UiSettings.Held("bite"), Sweep = Ui.UiSettings.Held("sweep"), Atomic = Ui.UiSettings.Held("atomic"), AimYaw = aim.Yaw, AimPitch = Maker != null ? -aim.Pitch : 0 }; }
     static bool Hit(string a) => InputMap.HasAction(a) && Input.IsActionJustPressed(a);
     /// <summary>The test player looks at the nearest monster, so that a picture shows it.</summary>
+    /* tests, for pictures */ public void Face(float yaw, float pitch) { aim.Yaw = yaw; aim.Pitch = pitch; }
     void Hunterward() { var p = Game.Person; Monster b = null; float bd = 1e9f; foreach (var h in Game.Hunters) { float d = Dist(h.M.X, h.M.Z, p.X, p.Z); if (d < bd) { bd = d; b = h.M; } } aim.Yaw = MathF.Atan2(b.X - p.X, b.Z - p.Z); }
     void Draw(float blend, float dt)
     {

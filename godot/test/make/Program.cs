@@ -17,7 +17,7 @@ if (args.Length > 0 && args[0] == "same") { foreach (string n in Making.Life.Ani
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 if (args.Length > 0 && args[0] == "dances") { DanceChecks.Run(Check); return bad > 0 ? 1 : 0; }
 if (args.Length > 0 && args[0] == "nature") { NatureChecks.Run(Check);ExpectChecks.Run(Check);LimitChecks.Run(Check); return bad > 0 ? 1 : 0; }
-NatureChecks.Run(Check);ExpectChecks.Run(Check);LimitChecks.Run(Check);
+/* "rest": all but the parts "nature" and "dances", to run the three at the same time */ bool only = args.Contains("rest"); if (!only) { NatureChecks.Run(Check); ExpectChecks.Run(Check); LimitChecks.Run(Check); }
 Mesh Draw(Shape s, int level = 0) { var m = new Mesh(); m.Begin(Pose.Origin, 0xffffff, 0, 0, 0); s.Draw(m, level); return m; }
 // every triangle must look the way its points shine; a closed shape has every edge twice, once each way
 (int Wrong, int Open) Sound(Mesh m, bool leaves = false) { int leaf = Stuffs.Of("leaf").Look; int wrong = 0; var e = new Dictionary<(V, V), int>(); V K(V v) => new(MathF.Round(v.X * 1e4f), MathF.Round(v.Y * 1e4f), MathF.Round(v.Z * 1e4f)); for (int i = 0; i < m.Index.Count; i += 3) { int a = m.Index[i], b = m.Index[i + 1], c = m.Index[i + 2]; V n = V.Cross(m.At[c] - m.At[a], m.At[b] - m.At[a]), s = m.Normal[a] + m.Normal[b] + m.Normal[c]; if (!(leaves && m.Look[a] == leaf /* blades are seen from both sides and shine like the bush */) && n.Length > 1e-10f && V.Dot(n, s) < 0) wrong++; foreach (var (p, q) in new[] { (a, b), (b, c), (c, a) }) { var x = K(m.At[p]); var y = K(m.At[q]); if (x == y) continue; e[(x, y)] = e.GetValueOrDefault((x, y)) + 1; } } int open = e.Count(q => e.GetValueOrDefault((q.Key.Item2, q.Key.Item1)) != q.Value); return (wrong, open); }
@@ -116,7 +116,7 @@ Recipes.Add("test rod", b => { var w = b.Box("wood", "wood", new V(1, 0.05f, 0.0
     foreach (var f in System.IO.Directory.GetFiles(Root("godot/core/Make"), "*.cs", System.IO.SearchOption.AllDirectories)) { string s = System.IO.File.ReadAllText(f); foreach (string no in new[] { "System.MathF", "Math.Sin", "Math.Cos", "Math.Pow", "Math.Log", "Math.Exp", "using System.Numerics", "using Godot", "Deepmaw" }) if (System.Text.RegularExpressions.Regex.IsMatch(s, @"(?<![\w.])" + System.Text.RegularExpressions.Regex.Escape(no) + (no.StartsWith("Math.") ? @"\(" : ""))) Check("the library knows no game, no engine and no sine of the system", false, System.IO.Path.GetFileName(f) + ": " + no); }
 }
 Workshop.Prove(Check);
-DanceChecks.Run(Check);
+if (!only) DanceChecks.Run(Check);
 LifeChecks.Run(Check, (m, leaves) => Sound(m, leaves));
 {   // matter and shape: jobs, places to fasten something, seams, the packed row, lighter meshes, carved bodies
     Words.Fill(); int lost = 0, noTop = 0, grown = 0, high = 0, big = 0; string who = ""; var rows = new List<int>(); foreach (string n in Recipes.Names.ToArray())
