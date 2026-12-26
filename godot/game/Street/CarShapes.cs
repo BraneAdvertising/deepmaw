@@ -151,7 +151,7 @@ public static class CarShapes
         foreach (float wz in c.Wheels) for (int side = 1; side >= -1; side -= 2)
             {
                 int seg = far == 0 ? 18 : 8; float a0 = -1.55f, r = c.Wheel * 1.17f; Vector3 P(int i, float rr, float x) { float a = a0 - 2 * a0 * i / seg, y = c.Wheel + MathF.Cos(a) * rr, z = wz + MathF.Sin(a) * rr; return new((Flank(z, y).X + x) * side, MathF.Max(y, cut(z)[2] + 0.01f), z); }
-                for (int i = 0; i < seg; i++) { void Q(float r0, float x0, float r1, float x1) { Vector3 a = P(i, r0, x0), b = P(i, r1, x1), d = P(i + 1, r1, x1), e = P(i + 1, r0, x0); if (side > 0) skin.Quad(a, b, d, e, kind is 4 or 5 ? 3 : 0); else skin.Quad(e, d, b, a, kind is 4 or 5 ? 3 : 0); } Q(r + 0.055f, 0.0005f, r + 0.018f, 0.017f); Q(r + 0.018f, 0.017f, r - 0.006f, 0.012f); if (far == 0) Q(r - 0.006f, 0.012f, r - 0.012f, -0.05f); }
+                for (int i = 0; i < seg; i++) { float low_ = c.Wheel + MathF.Min(MathF.Cos(a0 - 2 * a0 * i / seg), MathF.Cos(a0 - 2 * a0 * (i + 1) / seg)) * (r + 0.055f); if (low_ < cut(wz)[2] + 0.05f) continue; /* it ends above the sill */ void Q(float r0, float x0, float r1, float x1) { Vector3 a = P(i, r0, x0), b = P(i, r1, x1), d = P(i + 1, r1, x1), e = P(i + 1, r0, x0); if (side > 0) skin.Quad(a, b, d, e, kind is 4 or 5 ? 3 : 0); else skin.Quad(e, d, b, a, kind is 4 or 5 ? 3 : 0); } Q(r + 0.055f, 0.0005f, r + 0.018f, 0.017f); Q(r + 0.018f, 0.017f, r - 0.006f, 0.012f); if (far == 0) Q(r - 0.006f, 0.012f, r - 0.012f, -0.05f); }
             }
         if (far == 0)
         {
