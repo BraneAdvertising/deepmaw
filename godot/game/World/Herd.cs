@@ -13,7 +13,8 @@ public sealed class Herd
     public static readonly Aabb Wide = new(new Vector3(-6e4f, -900, -6e4f), new Vector3(1.2e5f, 10000, 1.2e5f));
     sealed class Bin { public MultiMesh Mesh; public MultiMeshInstance3D Node; public float[] Buf; public int[] Who, At; public int Top, Count, Tris; public bool News; }
     Bin[] pic; readonly Bin shade; readonly int[] seen, shaded; readonly float[] until; readonly float size; readonly byte[] bin; int tick;
-    Vector3 eye, dir; float openS, openC, focal, dark;
+    Vector3 eye, dir; float openS, openC, focal, dark; /// <summary>Points on the screen of one metre at a distance of one metre, as the levels are chosen by.</summary>
+    public float Focal => focal;
     /// <summary>For Put: a transform by rows, then (colours) COLOR, then INSTANCE_CUSTOM.</summary>
     public readonly float[] One; readonly int W;
     public int Drawn { get; private set; }

@@ -24,7 +24,7 @@ public enum When : byte { Always, Touched, Near, Hurt, Night, Day, Wet, Told, On
 
 /// <summary>How a body moves in time, for any body: every number works on roles (Job, Role), never on a certain animal. A dance is one row of these; so is a shiver, a waddle or a bow.</summary>
 /// <param name="Beat">movements a second</param> <param name="Bob">up and down, in heights of the body</param> <param name="Sway">from side to side, radians</param> <param name="Nod">fore and aft, radians</param>
-/// <param name="Turn">turns about the upright axis a second</param> <param name="Tip">how far it leans over for good: 0 upright, 0.5 on its side or hind legs up, 1 on its back or head</param> <param name="Step">how high feet lift, one after another, in lengths of the leg</param>
+/// <param name="Turn">turns about the upright axis a second</param> <param name="Tip">how far it falls over backwards for good: 0 upright, 0.4 leaning far back, 0.75 on its back, 1 on its head; with Hop above a half it turns over in the air instead and lands on its feet</param> <param name="Step">how high feet lift, one after another, in lengths of the leg</param>
 /// <param name="Reach">how far limbs that do not stand swing out, 0 to 1</param> <param name="Hop">leaves the ground, in heights of the body</param> <param name="Go">wanders about while it does so, in lengths of the body a second</param> <param name="Squash">stiff things bend, soft ones flatten, 0 to 1</param>
 /// <param name="Snap">0 flowing, 1 in jerks with a stop on each beat</param> <param name="Rear">stands up on its hind legs, 0 to 1</param> <param name="Off">0: both sides together, 1: left and right against each other</param>
 public readonly record struct Moves(float Beat = 1, float Bob = 0, float Sway = 0, float Nod = 0, float Turn = 0, float Tip = 0, float Step = 0, float Reach = 0, float Hop = 0, float Go = 0, float Squash = 0, float Snap = 0, float Rear = 0, float Off = 1)
@@ -63,6 +63,11 @@ public static class Verbs
             }
             full = true;
         }
+    }
+    /// <summary>The ways of moving that stand before a thing ("a breakdancing dog", "dancing and headbanging robots"), and the words without them. Only for the time until the grammar of docs/VERBS.md fills Thing.Deeds itself.</summary>
+    public static string Before(string words, List<Deed> deeds)
+    {
+        var w = words.Split(' ', StringSplitOptions.RemoveEmptyEntries); var rest = new List<string>(); for (int i = 0; i < w.Length; i++) { Deed d; if (i + 2 < w.Length && Moving(w[i] + " " + w[i + 1], out d)) { deeds.Add(d); i++; } else if (i + 1 < w.Length && w[i].EndsWith("ing", StringComparison.Ordinal) && Moving(w[i], out d)) deeds.Add(d); else rest.Add(w[i]); } if (deeds.Count > 0) rest.Remove("and"); return string.Join(' ', rest); static bool Moving(string s, out Deed d) => Find(s, out d) && d.Verb == Verb.Move;
     }
     /// <summary>A verb in any of its forms: dances, danced, dancing, dancer.</summary>
     public static bool Find(string word, out Deed deed)

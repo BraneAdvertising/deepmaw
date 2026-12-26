@@ -1377,6 +1377,97 @@
      "c": 1
     },
     {
+     "t": "Sangsvan-short.aiff",
+     "a": "soundatADM",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/223697/",
+     "c": 1
+    },
+    {
+     "t": "Grizzly Bear Vocalizations",
+     "a": "NPS / Dan Bergum",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm",
+     "c": 1
+    },
+    {
+     "t": "Elk Bugle One",
+     "a": "NPS / Neal Herbert",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+     "c": 1
+    },
+    {
+     "t": "Elk Bugle Two",
+     "a": "NPS / Neal Herbert",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+     "c": 1
+    },
+    {
+     "t": "Elk Calf",
+     "a": "NPS / Shan Burson",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+     "c": 1
+    },
+    {
+     "t": "Red Fox",
+     "a": "NPS / Shan Burson",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-redfox.htm",
+     "c": 1
+    },
+    {
+     "t": "Wolf howling",
+     "a": "NPS and MSU Acoustic Atlas / Jennifer Jerrett",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm",
+     "c": 1
+    },
+    {
+     "t": "Chorus of Wolves",
+     "a": "NPS and MSU Acoustic Atlas / Jennifer Jerrett",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm",
+     "c": 1
+    },
+    {
+     "t": "Alligator",
+     "a": "NPS",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/subjects/sound/sounds-alligator.htm",
+     "c": 1
+    },
+    {
+     "t": "Bald Eagle",
+     "a": "NPS",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/subjects/sound/sounds-bald-eagle.htm",
+     "c": 1
+    },
+    {
+     "t": "Western Gull",
+     "a": "NPS",
+     "l": "Public domain",
+     "u": "https://www.nps.gov/subjects/sound/sounds-western-gull.htm",
+     "c": 1
+    },
+    {
+     "t": "Bottlenose dolphin",
+     "a": "NOAA Fisheries, Passive Acoustics Group",
+     "l": "Public domain",
+     "u": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+     "c": 1
+    },
+    {
+     "t": "Humpback whale song",
+     "a": "NOAA Fisheries, Passive Acoustics Group",
+     "l": "Public domain",
+     "u": "https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals",
+     "c": 1
+    },
+    {
      "t": "FSD50K, the collection through which the free sounds were found (selection and labels, none of it is in the game)",
      "a": "E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra",
      "l": "CC BY 4.0",

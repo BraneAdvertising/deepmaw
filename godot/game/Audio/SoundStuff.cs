@@ -27,10 +27,10 @@ public partial class SoundView
     {
         if (Silent || Bank == null || d == Does.Roll || !(metres > 0.005f) /* rehearsals are that small */) return false; var (name, speed) = Stuffed.Sound(s, d, metres); return Given(Known(name, d), at, metres, Stuffed.Level(Stuffed.Of(s), d, metres, strength, Tall), speed);
     }
-    bool Given(Cue c, Vector3 at, float metres, float level, float speed)
+    bool Given(Cue c, Vector3 at, float metres, float level, float speed, bool loose = true /* a tuned one is played as high as it is asked */)
     {
         if (now - c.Last < c.Gap) return false; var h = HeardAt(at, c.Carry, 0.4f * metres); if (h.Gain < 0.004f || c.Pick(0.3f, out float any) is not { } t) return false; c.Last = now;
-        return Send(new Later { Cue = c, Take = t, At = at, When = now + MathF.Min(1.2f, h.Delay), Db = level - t.M + Mathf.LinearToDb(h.Gain), Speed = speed * any, Bus = Band(h.Cutoff), Kin = c.Kin, Score = c.Pri * h.Gain * Near01(0.4f * metres), On = true }, h.Delay);
+        return Send(new Later { Cue = c, Take = t, At = at, When = now + MathF.Min(1.2f, h.Delay), Db = level - t.M + Mathf.LinearToDb(h.Gain), Speed = loose ? speed * any : speed, Bus = Band(h.Cutoff), Kin = c.Kin, Score = c.Pri * h.Gain * Near01(0.4f * metres), On = true }, h.Delay);
     }
     /// <summary>It rolls: every picture as long as it does. key: the same for the same thing.</summary>
     public void Rolls(int key, Stuff s, Vector3 at, float metres, float speed)
@@ -67,6 +67,25 @@ public partial class SoundView
     }
     static readonly Dictionary<string, float> Natural = Nature(); static Dictionary<string, float> Nature() { var l = new Dictionary<string, float>(); foreach (var f in Calls.Families) if (Calls.Of(f == "raven" ? "crow" : f) is { } c) l[c.Cue] = c.Metres; return l; }
 
+    // ---- deeds ----
+    sealed class Doer { public Rhythm R; public float Seen; }
+    readonly Dictionary<(int, int), Doer> doers = new(); readonly List<(int, int)> idle = new(); readonly List<Note> notes = new();
+    /// <summary>Every picture (or step) in which a thing does something it was told to: singing, snoring, dancing (core/Sound/Rhythm.cs). key and no: the thing and which of its deeds; whoever moves it knows when it does it (near, at night, when touched). word: the word of Verbs.txt, if known; name: what it is, for the voice of an animal.</summary>
+    public void Performs(int key, int no, Making.Thing t, Making.Deed deed, Vector3 at, float dt, string word = null, string name = null)
+    {
+        if (Silent || Bank == null || deed == null) return; if (!doers.TryGetValue((key, no), out var d)) doers[(key, no)] = d = new Doer { R = new Rhythm(t, deed, (uint)(key * 31 + no), word, name) }; d.Seen = now; if (!d.R.Heard) return; notes.Clear(); d.R.Step(dt, notes); if (notes.Count == 0) return;
+        float metres = MathF.Max(t.Size.X, MathF.Max(t.Size.Y, t.Size.Z)), q = metres / Tall, size = Math.Clamp(8 * MathF.Log10(MathF.Max(1e-3f, metres)), -8, 7) + (q < 0.15f ? MathF.Max(-24, 11 * MathF.Log10(q / 0.15f)) : 0);
+        foreach (var n in notes) { if (n.Cue == null) { var (name_, speed) = Stuffed.Sound(n.Stuff, Does.Hit, n.Metres); Given(Known(name_, Does.Hit), at, n.Metres, n.Db + size - (Stuffed.Of(n.Stuff) is Matter.Soft or Matter.Paper ? 5 : 0), speed * n.Speed, false); } else Given(Piece(n.Cue), at, metres, n.Db + size, n.Speed, false); }
+    }
+    static readonly Making.Deed slumber = new(Verb.Sleep);
+    /// <summary>All that a thing does by itself, for one who does not know better when it does it: its deeds that go on always, and one that was made asleep snores. age: seconds since it was made.</summary>
+    public void Behaves(int key, Making.Thing t, Vector3 at, float dt, float age = 9, string name = null)
+    {
+        bool sleeps = false; if (t.Deeds is { } l) for (int i = 0; i < l.Count; i++) { sleeps |= l[i].Verb == Verb.Sleep; if (l[i].When is When.Always or When.Now_and_then || l[i].When == When.Once && age < 3) Performs(key, i, t, l[i], at, dt, null, name); } if (!sleeps && t.Mood == "sleeping") Performs(key, 99, t, slumber, at, dt, "snore", name);
+    }
+    Cue Piece(string name) { if (!stuffCues.TryGetValue(name, out var c)) stuffCues[name] = c = Bank.Cue(name, Kin.Body, 2, 1.1f, -1 /* two notes at once */); return c; }
+    void Rests() { if (doers.Count == 0) return; idle.Clear(); foreach (var (k, d) in doers) if (d.Seen < now - 3) idle.Add(k); foreach (var k in idle) doers.Remove(k); }
+
     // ---- the mode in which a person makes things ----
     readonly Dictionary<Maker.Made, float> known = new(); readonly List<Maker.Made> lost_ = new();
     void Makes(float dt)
@@ -75,10 +94,10 @@ public partial class SoundView
         {
             var b = m.Body; if (b.Gone || Main_(b.Thing) is not { } s) continue; var at = new Vector3(b.At.X, b.At.Y, b.At.Z); float size = 2 * MathF.Max(b.Half.X, MathF.Max(b.Half.Y, b.Half.Z));
             if (!known.TryGetValue(m, out float speaksAt)) { if (!b.Piece) { OfStuff(s, Does.Made, at, size, 0.7f); Call(b.Thing, m.Word, m.Word, at, 0.8f, 0.6f); } else if (Stuffed.Of(s) != broke) { broke = Stuffed.Of(s); OfStuff(s, Does.Break, at, size * 1.3f, 0.9f); } known[m] = speaksAt = now + 9 + 14 * GD.Randf(); }
-            if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { known[m] = now + 11 + 18 * GD.Randf(); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f); }
+            if (!b.Piece) Behaves(5000 + b.Id, b.Thing, at, dt, b.Age); if (!b.Rests) Moves(5000 + b.Id, s, at, size, new Vector3(b.Speed.X, b.Speed.Y, b.Speed.Z), MathF.Sqrt(b.Spin.X * b.Spin.X + b.Spin.Z * b.Spin.Z), dt); if (now > speaksAt) { known[m] = now + 11 + 18 * GD.Randf(); if (!b.Piece) Call(b.Thing, m.Word, m.Word, at, 0.6f); }
         }
         lost_.Clear(); foreach (var m in known.Keys) if (m.Body.Gone) lost_.Add(m); foreach (var m in lost_) known.Remove(m);
     }
     /// <summary>Once a picture, from Tick.</summary>
-    void Things(float dt) { Forget(); Makes(dt); for (int i = speaks.Count - 1; i >= 0; i--) if (speaks[i].When <= now) { var q = speaks[i]; speaks.RemoveAt(i); Speak(q.Cue, q.At, q.Metres, q.Loud); } }
+    void Things(float dt) { Forget(); Rests(); Makes(dt); for (int i = speaks.Count - 1; i >= 0; i--) if (speaks[i].When <= now) { var q = speaks[i]; speaks.RemoveAt(i); Speak(q.Cue, q.At, q.Metres, q.Loud); } }
 }

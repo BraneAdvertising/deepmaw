@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "../look/ball.gdshaderinc"
+#include "../look/sky_share.gdshaderinc"
 // Dogs and pigeons (game/Street/AnimalsView.cs). INSTANCE_CUSTOM: x a number of its own, y place in the step or beat of the wings (0..1), z how fast it walks (0..1), w in the air. CUSTOM0: r colour, g limb.
 global uniform vec4 look_wet;
 varying flat float part; varying flat float own; varying flat float bird; varying vec3 lp;
@@ -17,5 +18,5 @@ void fragment() {
 	vec3 c; bool pigeon = lp.y < 0.24 && abs(lp.z) < 0.16 && abs(lp.x) < 0.25 && part < 3.5 && (bird > 0.5 || lp.y > 0.06 && abs(lp.z) < 0.14 && abs(lp.x) < 0.052); int p = int(part + 0.5);
 	if (p == 3) c = vec3(0.35, 0.09, 0.07); else if (pigeon) c = p == 1 ? mix(vec3(0.05, 0.12, 0.09), vec3(0.12, 0.13, 0.16), smoothstep(0.16, 0.18, lp.y)) : p == 2 ? mix(vec3(0.2, 0.215, 0.235), vec3(0.04), step(abs(lp.z + 0.05), 0.012)) : vec3(0.21, 0.22, 0.245) * mix(0.7, 1.4, own);
 	else { c = COAT[int(own * 4.99)]; if (p == 1) c *= 0.25; if (fract(own * 7.3) > 0.55) c = mix(c, vec3(0.62, 0.58, 0.52), smoothstep(0.4, 0.33, lp.y + 0.1 * sin(lp.z * 13.0))); }
-	ALBEDO = c * mix(1.0, 0.65, look_wet.y); ROUGHNESS = 0.8; SPECULAR = 0.25;
+	ALBEDO = c * mix(1.0, 0.65, look_wet.y); ROUGHNESS = 0.8; SPECULAR = 0.25; EMISSION = small_light(ALBEDO);
 }
