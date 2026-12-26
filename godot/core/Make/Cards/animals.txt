@@ -124,6 +124,7 @@ dog
   form.shoulder: 0.18
   form.hock: 0.06
   bridge: bridge | on head | from 1.9 | to 5.2 | r 0.030 0.018 | high 0.009
+  skin: one | toes 4
 
 cat
   is a: cat family
@@ -162,6 +163,7 @@ cat
   form.hock: 0.10
   mouth: mouth | on head | from 3.6 1.95 | to 4.8 2.45 | r 0.0011
   bridge: bridge | on head | from 2.3 | to 4.6 | r 0.010 0.006 | high 0.003
+  skin: one | toes 4 | claw 0.3
   whisker pad: ball | pair | on head | colour belly | r 0.0105 | at 0.0085 0.2635 0.299
 
 elephant
