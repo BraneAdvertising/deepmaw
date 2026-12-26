@@ -24,7 +24,7 @@ public partial class HouseView
     bool Through(Vector3 q) { foreach (var c in cuts.Values) if (c.Open > 0.5f) { var b = world.Town.Buildings[c.Id]; if (MathF.Abs(q.X - b.X) <= b.W / 2 + 0.1f && MathF.Abs(q.Z - b.Z) <= b.D / 2 + 0.1f) return true; } return false; }
     /// <summary>For checks: so many windows are open, and the most there ever were at once.</summary>
     public static int Windows => now?.open ?? 0; public static int MostWindows => now?.mostOpen ?? 0; int open, mostOpen, cutMade; float fallen; int cutSlow, cutTimes; double cutWorst, cutAll;
-    const int Many = 8; const float Fade = 0.25f; public const float Wide = 1.7f; readonly (int id, float d)[] best = new (int, float)[Many]; readonly int[] near = new int[64]; readonly HashSet<int> met = new(); readonly List<int> old = new();
+    const int Many = 8; const float Fade = 0.25f; public const float Wide = 2.3f; readonly (int id, float d)[] best = new (int, float)[Many]; readonly int[] near = new int[64]; readonly HashSet<int> met = new(); readonly List<int> old = new();
 
     /// <summary>Once per picture, after Draw. eye: where the picture is taken from, hero: the middle of the one it follows, r its size; on: false while another camera is at work.</summary>
     public void Look(Vector3 eye, Vector3 hero, float r, float dt, bool on, bool wait = false)
