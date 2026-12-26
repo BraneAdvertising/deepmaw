@@ -221,7 +221,7 @@ public partial class GameLink : Node
     // ------------------------------------------------------------------ Survival: a person on foot
     void OnFoot()
     {
-        Stop(); if (setup == null) { var q = Main.Arg("mode") == "maker" ? Core.Modes.Setup.Making((uint)Main.ArgF("seed", 7)) : Core.Modes.Setup.Survival((uint)Main.ArgF("seed", 7)); q.StartR = Main.ArgF("r", q.StartR); q.Length = Main.ArgF("length", q.Length); setup = new MatchSetup { Seed = q.Seed, StartR = q.StartR, Rules = q, Hour = Main.ArgF("hour", 17.5f) }; }
+        Stop(); if (setup == null) { var q = Main.Arg("mode") == "maker" ? Core.Modes.Setup.Making((uint)Main.ArgF("seed", 7), (int)Main.ArgF("monsters", 1), Enum.TryParse<Species>(Main.Arg("who"), true, out var first) ? first : Species.Deepmaw, (int)Main.ArgF("quarter", 0)) : Core.Modes.Setup.Survival((uint)Main.ArgF("seed", 7)); q.StartR = Main.ArgF("r", q.StartR); q.Length = Main.ArgF("length", q.Length); setup = new MatchSetup { Seed = q.Seed, StartR = q.StartR, Rules = q, Hour = Main.ArgF("hour", 17.5f) }; }
         foot = new SurvivalGame { Setup = setup, ProcessMode = ProcessModeEnum.Pausable }; AddChild(foot); MoveChild(foot, 0); Afoot(foot);
     }
     /// <summary>The panels for somebody on foot, alone or with friends.</summary>
