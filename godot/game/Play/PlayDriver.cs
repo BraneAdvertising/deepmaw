@@ -106,7 +106,7 @@ public partial class PlayDriver : Node
         if (!netSeen) { netSeen = true; Say($"online: {(g.Go == "host" ? "opens a match" : "joins " + g.Go)}"); } See(false); pageT += dt; var ui = Find<UiRoot>(this); string now = $"{g.Rules?.Stage} seated {g.Rules?.Seated} title {ui?.Title.Visible} says '{ui?.Title.TogetherLine}'"; if (now != page) { page = now; pageT = 0; Say($"{clockT:F1} s  {now}"); if (ui is { Party.Visible: true }) shotDue = true; }
         if (shotDue && pageT > 1) { shotDue = false; Take(g.Rules?.Stage.ToString() ?? "wait"); return; }
         if (ui is { Party.Visible: true } && !(g.Tale != null && g.Rules?.Stage == Deepmaw.Net.PartyPhase.Play) /* the page stays marked visible behind the story's own screen */) { LetGo(); if (g.Rules?.Stage == Deepmaw.Net.PartyPhase.Over) { if (pageT > 6) Finish("the result page"); return; } if (pageT > 2.5) foreach (var word in new[] { press ?? "Start", "Start", "Start now", "I am ready" }) if (Button_(ui.Party, word) is { Disabled: false } b) { if (!lobbied) { lobbied = true; pageT = 0.5; Take("lobby"); return; } pageT = 0; if (word == press) press = null; Click(b); shotDue = true; return; } return; }
-        if (g.Rules?.Stage != Deepmaw.Net.PartyPhase.Play) { LetGo(); return; } started += dt; var w = g.World;
+        if (g.Rules?.Stage != Deepmaw.Net.PartyPhase.Play) { LetGo(); return; } if (started == 0) Say("plays: can move now"); started += dt; var w = g.World;
         if (g.Walk is { } foot) { if (Making_(foot, dt)) return; var p = foot.Me; if (runner == null) runner = new Runner(foot.Game, skill, seed + (g.Go == "host" ? 0u : 9u), p); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; var eye = Find<ChaseCamera>(foot); if (x * x + z * z > 0.01f) Turn(eye, MathF.Atan2(x, z), dt); Walk(eye, x, z); Hold(Key.Shift, run); Hold(Key.C, low); Hold(Key.E, use); Hold(Key.Q, flare); Hold(Key.Space, dive); var o = foot.Game.People; Shots(started, $"on foot at {p.X:F0},{p.Z:F0} down {p.Down} of {o.Count}, other {(o.Count > 1 ? $"{o[p == o[0] ? 1 : 0].X:F0},{o[p == o[0] ? 1 : 0].Z:F0}" : "-")} chases {foot.Game.Chases}"); return; }
         if (g.Tale is { Run: { } r } tg)
         {
@@ -125,19 +125,19 @@ public partial class PlayDriver : Node
     double started; bool shotDue; double endAt;
     double sceneNext; int chapters = (int)Main.ArgF("chapters", 1);
     /// <summary>A picture when it is time; otherwise nothing is drawn, so that minutes of play take less.</summary>
-    /* the line of help and the living: how long it stood, how often it lay on a body, how long the longest stood at a time */ double helped, longest, stood, lastT; int onBody, noted, lines; string lineNow = "";
+    /* the line of help and the living: how long it stood, how often it lay on a body, how long the longest stood at a time */ double helped, longest, stood, lastT; int onBody, noted, spoke, lines; string lineNow = "";
     void Help(double t)
     {
-        double dt = Math.Clamp(t - lastT, 0, 0.5); lastT = t; if (Find<UiRoot>(this)?.Hud is not { } h || !h.Visible) return; h.Bodies.Look(h); if (h.Worded is { } w && h.Bodies.Touches(w, 0)) noted++; if (h.Coach.Shown) { helped += dt; if (h.Coach.Now != lineNow) { lineNow = h.Coach.Now; lines++; stood = 0; Say($"help '{lineNow}' at {t:F0} s, {h.Coach.GetRect()}"); } longest = Math.Max(longest, stood += dt); if (h.Bodies.Touches(h.Coach.GetRect(), 0)) onBody++; } else if (h.Coach.Now == "") lineNow = "";
+        double dt = Math.Clamp(t - lastT, 0, 0.5); lastT = t; UiRoot shown = null; void Shown(Node n) { if (shown != null) return; if (n is UiRoot { Playing: true, Visible: true } u && u.Hud.IsVisibleInTree()) { shown = u; return; } foreach (var c in n.GetChildren()) Shown(c); } Shown(this); /* a chapter has an interface of its own */ if (shown?.Hud is not { } h) return; h.Bodies.Look(h); if (shown.Subs.Visible && h.Bodies.Touches(h.Said, 0)) spoke++; if (h.Worded is { } w && h.Bodies.Touches(w, 0)) noted++; if (h.Coach.Shown) { helped += dt; if (h.Coach.Now != lineNow) { lineNow = h.Coach.Now; lines++; stood = 0; Say($"help '{lineNow}' at {t:F0} s, {h.Coach.GetRect()}"); } longest = Math.Max(longest, stood += dt); if (h.Bodies.Touches(h.Coach.GetRect(), 0)) onBody++; } else if (h.Coach.Now == "") lineNow = "";
     }
     void Shots(double t, string what)
     {
-        Help(t); if (t >= most && !done_) Say($"help: {lines} lines, {helped:F0} s in all, the longest {longest:F1} s; on a body in {onBody} pictures, the big words in {noted}");
+        Help(t); if (t >= most && !done_) Say($"help: {lines} lines, {helped:F0} s in all, the longest {longest:F1} s; on a body in {onBody} pictures, the big words in {noted}, what is said in {spoke}");
         if (t >= most) { Take("last"); LetGo(); done_ = true; return; } if (t < next) { See(false); return; } next = t < 2 ? (t < 0.5 ? 2 : every) : next + every; Say($"{t,5:F0} s  {what}"); Take($"{t:000}");
     }
     bool done_;
     /// <summary>The window's picture is worked out or not; the engine's frames go on either way (with RenderLoopEnabled off their memory is never given back).</summary>
-    bool sees = true; void See(bool on) { if (on == sees) return; sees = on; RenderingServer.ViewportSetUpdateMode(GetViewport().GetViewportRid(), on ? RenderingServer.ViewportUpdateMode.Always : RenderingServer.ViewportUpdateMode.Disabled); }
+    bool sees = true; static readonly bool drawn = Main.Arg("film") != null; /* every picture is drawn, for a film */ void See(bool on) { on |= drawn; if (on == sees) return; sees = on; RenderingServer.ViewportSetUpdateMode(GetViewport().GetViewportRid(), on ? RenderingServer.ViewportUpdateMode.Always : RenderingServer.ViewportUpdateMode.Disabled); }
     void Take(string name) { label = $"{n++:00}_{name}"; See(true); drawing = 6; }
     void Save() { DirAccess.MakeDirRecursiveAbsolute(dir); GetViewport().GetTexture().GetImage().SaveJpg($"{dir}/{label}.jpg", 0.88f); Say($"picture {label}"); if (done_) Finish("the time is up"); }
     void Say(string s) => GD.Print("PLAY " + s);

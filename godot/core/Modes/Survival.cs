@@ -30,7 +30,7 @@ public sealed class Survival : ISystem
 {
     public const float Early = 34, StareTime = 1.9f, PaceWary = 7.2f, PaceKeen = 8.0f, Blind = 8, TireWary = 8, TireKeen = 15, /* the last two: seconds until it is tired of running after a mouthful; */ /* m/s after a person, by appetite; seconds before one that has lost you can notice you again */ LookTime = 2.6f, AlarmTime = 13, HearCar = 170, FlareTime = 11, SeeFlare = 230, FlareThrow = 32, LidWait = 26, UnderTime = 2.3f, UseReach = 2.6f, RescueTime = 45, BoardReach = 5, HardR = 26, StaysLong = 40, /* together: seconds a friend has to come, seconds of help, metres, health of nobody: a person is up or down */ BleedTime = 30, HelpTime = 3, HelpReach = 2.4f;
     public sealed class Hunter { public Monster M; public Hunt State; public float X, Z, T, Until, SeenAt, Cap, BlindTill, /* seconds it still hurries to something new (Maker) */ Rush; public int Leg; /* whom it is after: place in People */ public int Prey; /* a player's keys drive it (online, with a maker); how many it has eaten */ public bool Played; public int Ate; internal readonly Forage Food = new() { Eats = true }; internal readonly Ai.Steer Way = new(); }
-    public readonly World World; public readonly Setup Setup; public readonly ICover Cover; public readonly List<Person> People = new(); /// <summary>the first one; alone: the player</summary>
+    public readonly World World; public readonly Setup Setup; public readonly ICover Cover; /* who sees whom, for all monsters */ public readonly Sight Sight; public readonly List<Person> People = new(); /// <summary>the first one; alone: the player</summary>
     public Person Person => People[0]; public readonly List<Hunter> Hunters = new(); public readonly List<Spot> Spots = new(); public readonly List<Notice> Notices = new(64);
     public float Elapsed, Rescue = -1, LandX, LandZ; /* the last flare and the last car that rang: for the picture */ public float FlareX, FlareZ, FlareAt = -99, AlarmX, AlarmZ, AlarmAt = -99; /// <summary>online, on a guest: it only shows what the host tells (core/Net)</summary>
     public bool Follows; /// <summary>nothing moves yet: people are still coming</summary>
@@ -44,7 +44,7 @@ public sealed class Survival : ISystem
 
     public Survival(World w, Setup s, ICover cover)
     {
-        World = w; Setup = s; Cover = cover; hungry = s.Appetite; People.Add(new Person()); var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau); int n = s.Rivals.Count;
+        World = w; Setup = s; Cover = cover; Sight = new Sight(this); hungry = s.Appetite; People.Add(new Person()); var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau); int n = s.Rivals.Count;
         /* in a street, about a minute's walk from the shore where the first one lands */
         float best = 1e9f; for (int i = 0; i < 200; i++) { float x = w.Rng.Range(-I.R0, I.R0), z = MathF.Round(w.Rng.Range(-I.R0, I.R0) / Scatter.Block) * Scatter.Block, a = MathF.Atan2(z, x), q = MathF.Sqrt(x * x + z * z) / I.CoastAt(a), v = MathF.Abs(q - 0.55f) * 100 + 45 * MathF.Max(0, MathF.Abs(Num.AngDiff(a0, a)) - 0.25f); if (v < best && !cover.Solid(x, I.HeightAt(x, z) + 1, z)) { best = v; Person.X = x; Person.Z = z; } }
         Person.Y = I.HeightAt(Person.X, Person.Z);
@@ -138,7 +138,7 @@ public sealed class Survival : ISystem
     public bool Sees(Monster m, Person p)
     {
         if (p.Under > 0 || !p.Here || Maker != null && Maker.Hides(p, m)) return false; float d = Dist(m, p.X, p.Z), ang = MathF.Abs(Num.AngDiff(m.Yaw, MathF.Atan2(p.X - m.X, p.Z - m.Z))); if (ang > 1.25f && d > 0.9f * m.R + 1.5f) return false;
-        return d < MathF.Min(80, (22 + 5 * m.R) * (0.7f + 0.6f * hungry)) * p.Loud && !Cover.Blocks(m.X, m.Y + 1.9f * m.R, m.Z, p.X, p.Y + 1.45f - 0.55f * p.Crouch, p.Z);
+        return d < MathF.Min(80, (22 + 5 * m.R) * (0.7f + 0.6f * hungry)) * p.Loud && Sight.Open(m, p);
     }
     void Lose(Hunter h) { h.State = Hunt.Feed; h.BlindTill = Elapsed + (Maker != null ? 5 : Blind); Shaken++; quiet = 0; wait = Quiet * World.Rng.Range(0.6f, 0.9f); Tell(News.Lost, h.M.Id); }
     void Think(float dt)

@@ -38,6 +38,8 @@ public sealed class Thing
     public Life.Beast Alive;
     /// <summary>A living body: its points carry the pattern of the coat, and its pieces share their rims; both would be lost if points were taken away as from other things.</summary>
     bool Shaped => Grown || Parts.Exists(static p => p.Shape is Life.Pelt.Locks); /* its shapes count their triangles themselves */
+    /// <summary>Its near picture takes longer than a moment: show the far one first.</summary>
+    public bool Slow => Pelt != null || Shaped && !Grown;
     public bool Grown; /// <summary>One closed skin over its bones, instead of the single pieces (Life/Pelt.cs).</summary>
     public Life.Pelt Pelt;
     /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
@@ -78,7 +80,7 @@ public sealed class Thing
             int l = p.Half.X >= p.Half.Y && p.Half.X >= p.Half.Z ? 0 : p.Half.Y >= p.Half.Z ? 1 : 2; float shift = i * 0.377f + Seed * 0.173f, other = i * 0.219f; shift -= MathF.Floor(shift); static float Axis(V v, int k) => k == 0 ? v.X : k == 1 ? v.Y : v.Z;   // the fibre runs along the longest side
             for (int k = from; k < m.At.Count; k++) { V a = p.Pose.Own(m.At[k]), n = m.Normal[k]; n = new(MathF.Abs(V.Dot(n, p.Pose.Right)), MathF.Abs(V.Dot(n, p.Pose.Up)), MathF.Abs(V.Dot(n, p.Pose.Ahead))); int x = (l + 1) % 3, y = (l + 2) % 3; bool end = Axis(n, l) > Axis(n, x) && Axis(n, l) > Axis(n, y); m.Grain.Add(end ? (Axis(a, x) * 0.15f + shift, Axis(a, y) + other) : (Axis(a, l) + shift, (Axis(n, x) > Axis(n, y) ? Axis(a, y) : Axis(a, x)) + other)); }
         }
-        if (skin != null) { starts.Add(m.Index.Count); skin.Draw(m, this, level, Math.Max(level == 0 ? 5000 : level == 1 ? 1500 : 420, (level == 0 ? 11500 : level == 1 ? 3150 : 1150) - m.Triangles)); while (m.Grain.Count < m.At.Count) m.Grain.Add((0, 0)); }
+        if (skin != null) { starts.Add(m.Index.Count); skin.Draw(m, this, level, Math.Max(level == 0 ? 4000 : level == 1 ? 900 : 260, (level == 0 ? 11500 : level == 1 ? 3150 : 1150) - m.Triangles)); while (m.Grain.Count < m.At.Count) m.Grain.Add((0, 0)); }
         int most = Shaped ? level == 0 ? 11900 : level == 1 ? 3200 : 1200 : level == 0 ? 9000 : level == 1 ? 1600 : 800, all = m.Triangles; if (all <= most || Grown && level == 0) return m; if (all > 1.7f * most && !plain && (Parts.Count > 40 || Parts.Exists(static p => p.Shape is Many))) return Drawn(level, only, least, true); int small = 0; if (Shaped) for (int k = 0; k < starts.Count; k++) { int n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - starts[k]; if (n < 3 * 60) small += n / 3; } /* they stay as they are: the others give for them */ float share = MathF.Max(0.1f, (most - small) / (float)Math.Max(1, all - small)), off = Size.Length * (level == 0 ? 0.004f : level == 1 ? 0.012f : 0.04f);   // whoever made too much: the heavy parts give up what one does not see
         for (int k = starts.Count - 1; k >= 0; k--) { int first = starts[k], n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - first; if (n < 3 * 60) continue; var tail = m.Index.GetRange(first + n, m.Index.Count - first - n); m.Index.RemoveRange(first + n, tail.Count); Lighter.Reduce(m, first, Math.Max(40, (int)(n / 3 * share)), off); m.Index.AddRange(tail); }
         return m.Swept();
