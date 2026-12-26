@@ -52,7 +52,7 @@ public sealed class Plan
     public static Plan Of(Phrase f, uint seed) { var p = new Plan(seed); p.Plain(f); p.Note = f.Note ?? ""; return p; }
 
     // ---------------------------------------------------------------- a thing as large as the street allows
-    static Phrase Sized(Phrase f, float k) => f with { Wish = (f.Wish ?? new Making.Wish()) with { Size = (f.Wish?.Size ?? 1) * k } };
+    /* what stands beside it goes along ("a ship with a crane": the crane kept its 45 metres, and the ship was shrunk again and again down to nothing) */ static Phrase Sized(Phrase f, float k) => f with { Wish = (f.Wish ?? new Making.Wish()) with { Size = Math.Clamp((f.Wish?.Size ?? 1) * k, 0.002f, 1000), With = f.Wish?.With is { } w ? Sized(w, k) : null } };
     Thing Make(ref Phrase f, float most = Maker.Largest) { var t = f.Make(seed + (uint)Seats.Count); for (int i = 0; i < 3 && t.Size.Length > most; i++) { f = Sized(f, 0.96f * most / t.Size.Length); t = f.Make(seed + (uint)Seats.Count); if (Seats.Count == 0) Shrunk = true; } return t; } /// <summary>It came smaller than it was meant: there is no room for more.</summary>
     public bool Shrunk;
     static bool Knows(string q, out Phrase f) { f = Maker.Meant(q); return f.Recipe != null; }
