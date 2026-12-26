@@ -135,15 +135,15 @@ public sealed class Plant
     public static Plant Fir(int detail)
     {
         var m = new Plant(); var r = new Throw(911); const float H = 10.3f, y0 = 0.7f; bool close = detail < 0; V wood = Hex(0x54483d);
-        m.Tube(V.Zero, new V(0, H - 0.4f, 0), 0.25f, 0.02f, wood, close ? 7 : detail == 0 ? 5 : 3, 0, 1, 0.5f); if (!close) m.Tube(new V(0, y0 + 0.4f, 0), new V(0, H - 0.9f, 0), detail == 0 ? 0.4f : 0.55f, 0.02f, Hex(0x263527), 3, 3, 0.5f, 0.95f);
+        m.Tube(V.Zero, new V(0, H - 0.4f, 0), 0.25f, 0.02f, wood, close ? 7 : detail == 0 ? 5 : 3, 0, 1, 0.5f); if (!close) m.Tube(new V(0, y0 + 0.4f, 0), new V(0, H - 0.9f, 0), detail == 0 ? 0.5f : 0.6f, 0.02f, Hex(0x263527), 3, 3, 0.5f, 0.95f);
         // boughs in tiers, each a branch that hangs, lifts its end and carries flat side shoots; from afar the same shoots, fewer and larger
-        const int most = 62; for (int i = 0; i < most; i++)
+        const int most = 66; for (int i = 0; i < most; i++)
         {
             float t = MathF.Pow((i + 0.5f) / most, 1.2f), y = y0 + (H - y0 - 0.5f) * t, wide = (2.75f * MathF.Pow(1 - t, 0.85f) + 0.16f) * (t < 0.05f ? 0.85f : 1), l = wide * (0.72f + 0.42f * r.Next()), az = i * 2.39996f + 0.6f * r.Next(), s0 = -0.42f + 0.95f * t + 0.12f * r.Way(), bend = 0.2f - 0.08f * t; int id = i + 1;
             V Go(float u) => new(MathF.Sin(az) * l * u, y + l * (s0 * u + bend * u * u), MathF.Cos(az) * l * u); V Way(float u) => Unit(new V(MathF.Sin(az), s0 + 2 * bend * u, MathF.Cos(az))); var side = new V(MathF.Cos(az), 0, -MathF.Sin(az));
             if (close) { m.Tube(Go(0), Go(0.55f), 0.02f + 0.012f * l, 0.012f + 0.006f * l, wood, 3, 0, 0.8f, 0.6f, 0, 0.55f, id); if (l > 0.9f) m.Tube(Go(0.55f), Go(0.95f), 0.012f + 0.006f * l, 0.008f, wood, 3, 0, 0.6f, 0.5f, 0.55f, 0.95f, id); }
-            float h = 0.2f + 0.115f * l; int n = Math.Max(2, (int)(l / 0.34f)); m.sprays.Add(new(Go(1) - Way(1) * (0.35f * h), Way(1), h, id, 0.9f));
-            for (int k = 0; k < n; k++) { float u = 0.22f + 0.66f * (k + 0.3f * r.Next()) / n; var way = Unit(Way(u) * 0.75f + side * (((k & 1) == 0 ? 0.8f : -0.8f) * (0.8f + 0.4f * r.Next())) + new V(0, -0.22f + 0.2f * r.Way(), 0)); float q = h * (1.12f - 0.35f * u) * (0.85f + 0.3f * r.Next()); m.sprays.Add(new(Go(u) + way * (0.75f * q), way, q, id, u)); }
+            float h = 0.25f + 0.14f * l; int n = Math.Max(2, (int)(l / 0.34f)); m.sprays.Add(new(Go(1) - Way(1) * (0.35f * h), Way(1), h, id, 0.9f));
+            for (int k = 0; k < n; k++) { float u = 0.12f + 0.76f * (k + 0.3f * r.Next()) / n; var way = Unit(Way(u) * 0.75f + side * (((k & 1) == 0 ? 0.8f : -0.8f) * (0.8f + 0.4f * r.Next())) + new V(0, -0.22f + 0.2f * r.Way(), 0)); float q = h * (1.12f - 0.35f * u) * (0.85f + 0.3f * r.Next()); m.sprays.Add(new(Go(u) + way * (0.75f * q), way, q, id, u)); }
         }
         m.sprays.Add(new(new V(0, H - 0.3f, 0), V.Up, 0.42f, 0, 0)); int N(int d) => d < 0 ? 9999 : d == 0 ? 180 : d == 1 ? 48 : 14;
         m.Foliage(911, new V(0, 4.2f, 0), 2.7f, 6.4f, Needle, N(detail), 2.3f, detail < 2 ? N(detail + 1) : 0, At(detail) / 10.4f, true, 0.35f); return m;
