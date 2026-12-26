@@ -10352,3 +10352,9 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **New:** the soft shade under a tree goes when the tree makes way (`PlantsView.There`, the same reckoning as `there_`) or is felled. Limits in MakePlantChecks lowered to the new counts.
 - **Checks on the merged state:** core 1084 passed, 0 failed; all_shaders.sh PASS (105); strict programs.sh High R 8 and Low R 1.5, 10 s each: PASS, 0 pictures waited. Four High pictures looked at (R 0.6 sun and rain, R 2, R 3 in rain with a tree that made way: its pit is empty, no patch left). **Not run:** cost (lead: stop measuring here), story, online, snow; the shade fading while walking was not filmed.
 - **Next, noted only:** kerb with visible height, less uniform pavement, half-dissolved cars that throw a full black shadow. The two pale scooters in look_litter.jpg are the same case: `before_monster` (shaders/street/lens.gdshaderinc) thins what is near the lens, and by its own rule "Shadows stay".
+
+## 2026-12-26 16:15 UTC: the last two for version 12
+
+- Joined: speed 1171878c (merge of what was in, log: 240 logs, 0 broken handles with both fixes; the grove fault showed only with the engine's own library, packed games use the repaired one), ultra 4e63756a (soft shade where things touch the ground, silt and litter, cheaper leaf cards; trees merged there). Sums stored, shaders 105.
+- Known: things close to the lens are thinned out and keep a full shadow (cars, scooters); High about 5 % dearer than e5c08c1e on software, noise as large.
+- Now: gate, long tests, programs on this state.
