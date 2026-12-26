@@ -1,0 +1,201 @@
+id	pair	place	phrase	alone	first	then
+1		street	parachute	Nothing, it lies there as a packed bag, or a limp heap of cloth.	I put it on and look for a tall building to jump off.	If I jump from a roof it opens and I float down over the monster.
+2		cliff	ancient stone statue	Nothing, it stands there, heavy and mossy.	I hide behind it and then try to push it over the edge.	It tips, falls down the cliff and smashes whatever is below.
+3		shore	chicken	It clucks, pecks at the sand and wanders about.	I pick it up and throw it towards the monster.	It flaps away squawking and the monster goes for it instead of me.
+4		street	dancing skeleton	It dances on the spot, bones rattling, and does not stop.	I run behind it and hope the monster looks at it.	The monster stops, stares or stomps it, and bones fly all over the street.
+5		cliff	bicycle	Nothing, it stands on its stand or falls over.	I get on and pedal away along the cliff.	I go much faster than on foot, and fall if I steer over the edge.
+6		shore	underground shelter	Nothing, there is a hatch in the sand that waits to be opened.	I open the hatch, climb down and shut it behind me.	The monster stomps above, the room shakes, but it cannot reach me.
+7		street	piano	Nothing, it stands there silent.	I press the keys and play something.	It makes real notes, and the monster hears it and comes or listens.
+8		cliff	three legged chair	It wobbles and perhaps tips over, because a leg is missing.	I carefully try to sit on it.	It topples and I land on the ground, dangerously near the edge.
+9		shore	kraken	It rises out of the sea, waving huge tentacles and looking for prey.	I run back from the water and lead the monster towards it.	The two giants grab each other and fight while I get away.
+10	23	street	crocodile	It crawls forward, opens its jaws and snaps at whoever is nearest, probably me.	I back off and run so that the monster is behind it.	It bites the monster's foot or chases me until the monster squashes it.
+11	23	cliff	well behaved crocodile	It lies quietly, looks at me and waits without snapping.	I pat it carefully and climb on its back.	It lets me and walks slowly along, never biting me.
+12		shore	luxury yacht	It floats on the water by the shore, rocking gently.	I wade out, climb aboard and take the wheel.	The engine starts and I sail out to sea in style, away from the monster.
+13	17	street	boat	Nothing, it lies on the road, since there is no water here.	I climb in and duck down to hide.	It goes nowhere, and the monster probably crushes it or picks it up.
+14	17	cliff	ghost ship with nobody at the wheel	It drifts along by itself in a pale mist, sails moving, with nobody steering.	I jump down from the cliff onto its deck.	It carries me off wherever it wants, and I cannot really steer it.
+15		shore	giant fan on a truck	The truck stands there, and the fan blades perhaps turn slowly.	I switch the fan on and point it at the monster.	A storm of wind blows sand and pushes the monster back.
+16		street	tent	Nothing, it stands there pitched, with its flap moving a little.	I crawl inside and keep still.	The monster loses sight of me for a moment, but it can flatten the tent.
+17		cliff	money	Nothing much, some notes flutter away in the wind.	I grab as much of it as I can.	I am richer, and hope I can buy something or bribe someone.
+18		shore	cheese	Nothing, it lies there and smells.	I take a bite and then throw the rest to the monster.	I feel a bit better, and the monster stops to eat the cheese.
+19	12	street	robot	It powers up, its eyes light, and it walks about looking around.	I shout at it to stop the monster.	It marches at the monster and punches it, and buys me time.
+20	12	cliff	robot butler that does what i say	It stands politely, bows and waits for my order.	I tell it to carry me away from here.	It says "very good", picks me up and does exactly that.
+21		shore	lighthouse	It stands there and its light beam turns round and round.	I run inside, climb the stairs and lock the door.	I see everything from the top, and the beam dazzles the monster when it passes.
+22	11	street	shopping cart	Nothing, it stands there, unless the street slopes.	I push it, run and hop on.	It rolls down the street with me inside, hard to steer but faster than walking.
+23	11	cliff	runaway shopping cart	It races off by itself, rattling, and probably shoots over the edge.	I chase it and try to jump in before it goes.	Either it carries me away wildly or we both sail off the cliff.
+24	10	shore	broomstick	Nothing, it lies on the sand.	I sit on it and try to fly.	I hope it lifts off, otherwise I use it to whack things.
+25	10	street	broomstick with a mind of its own	It rises, sweeps the street by itself and darts about as it likes.	I grab hold of it and swing a leg over.	It takes off with me, going where it wants and trying to shake me off.
+26		cliff	first aid kit	Nothing, it lies there, a white box with a red cross.	I open it and use the bandages on myself.	My health comes back and the box is used up.
+27		shore	very long ladder	Nothing, it lies on the sand or stands propped up.	I lean it against the nearest high thing and climb.	I get up onto a roof or rock where I can stay out of reach.
+28		street	island with palm trees	It appears as a lump of sand and palms, blocking the whole street.	I climb on it and hide between the palms.	The monster has to go round or smash the trees, and coconuts fall.
+29		cliff	house on top of a turtle	The turtle walks slowly along with the house swaying on its back.	I climb up its shell and go in the front door.	I ride inside the house while the turtle trudges on, slow but safe.
+30		shore	old pirate ship	It floats offshore with creaking timbers and flapping sails.	I climb aboard and run to the cannons.	I fire at the monster and then sail away with the wind.
+31		street	giant banana peel	Nothing, it lies on the road, yellow and slippery.	I run past it so the monster steps on it.	The monster slips, falls flat and shakes the whole street.
+32		cliff	swimming pool full of jelly	The jelly wobbles a little, nothing else.	I jump in.	I bounce and sink slowly in it, and get out sticky and slow.
+33		shore	secret tunnel	Nothing, there is just a hidden entrance in the ground.	I find the opening and run in.	It leads me out somewhere else, and the monster has lost me.
+34		street	really tall skyscraper	It stands there, towering over everything.	I run in and take the lift to the top.	I get a great view, until the monster climbs or knocks it down.
+35	4	cliff	wild horse	It snorts, rears and gallops around, shy of everyone.	I approach slowly and try to jump on its back.	It bucks and throws me off, or if I hold on it gallops off wildly.
+36	4	shore	horse that comes when i whistle	It stands and grazes, with its ears turned towards me.	I walk away a bit and whistle.	It trots up to me, and I mount and gallop along the beach.
+37		street	baby dinosaur	It squeaks, stumbles about curiously and follows whoever is near.	I pick it up or call it to run with me.	It runs along behind me chirping, and may nip the monster's toe.
+38	24	cliff	flying carpet	It hovers a little above the ground, its fringe waving.	I sit down on it and tell it to go.	It glides out over the cliff and I fly where I want.
+39	24	shore	disobedient flying carpet	It flutters about and keeps dodging away on its own.	I leap on it and hold tight.	It flies the opposite way to where I steer and perhaps dumps me in the sea.
+40		street	huge fishing net	Nothing, it lies there in a big heap.	I drag it across the road or throw it at the monster.	The monster gets tangled in it and struggles while I run.
+41		cliff	dog on a surfboard	The dog balances happily on the board, wagging and barking, with no wave here.	I pat it and push the board.	It slides along, and off the cliff it would surf the air down to the water.
+42		shore	sword fish	It swims fast in the water, or flops about if it lands on the sand.	I grab it by the tail and use it as a sword.	I stab the monster with the pointed nose, and it wriggles in my hands.
+43	9	street	helicopter	It stands there with its rotor still or slowly turning.	I climb into the cockpit and start it.	I lift off between the buildings and fly away over the monster's head.
+44	9	cliff	remote controlled helicopter	Nothing, it sits there small, with a remote control beside it.	I take the remote and fly it up.	It buzzes round the monster's head and distracts it while I stand here.
+45		shore	evil garden gnome	It grins, and creeps closer whenever I look away.	I kick it away and run.	It chases me giggling and bites my ankles, or bothers the monster.
+46		street	invisible car	Nothing that I can see, though something is parked there.	I feel for the door handle and get in.	I drive off apparently sitting in mid air, and the monster is confused.
+47		cliff	red sports car	Nothing, it stands there shining.	I jump in and put my foot down.	It roars away very fast, and flies off the cliff if I miss the turn.
+48		shore	airplane	It stands on the sand with its engines off.	I get in the cockpit and take off along the beach.	It speeds up, lifts and I fly out over the sea.
+49		street	house	Nothing, it stands there.	I run in and shut the door.	I am hidden for a while, until the monster tears off the roof.
+50	15	cliff	shark	It flops about helplessly on the rock, snapping, because there is no water.	I push it over the edge into the sea.	It splashes in and swims around with its fin up, hunting.
+51	15	shore	shark wearing a harness	It swims back and forth in the shallows, with its harness on.	I wade in and grab the harness.	It pulls me through the water at speed, like a jet ski.
+52		street	wooden raft	Nothing, it lies flat on the road.	I drag it or hold it over me as a cover.	It is no use without water, and the monster steps on it and breaks it.
+53		cliff	cheap plastic chair	Nothing, it stands there, though the wind may blow it over.	I sit down on it for a moment.	It bends and creaks, then a leg snaps, or I throw it at the monster.
+54		shore	glass elevator	It stands there with its doors open, waiting.	I step in and press the up button.	It rises high above the beach and I look down through the glass.
+55		street	cow on a skateboard	It rolls slowly along the street, mooing and trying to keep its balance.	I give it a good push at the monster.	It shoots off and bumps into the monster's leg with a long moo.
+56		cliff	unicorn	It stands there glittering, tosses its mane and paws the ground.	I stroke it and climb on.	It gallops off with me and maybe does magic with its horn.
+57	13	shore	elephant	It walks about, flaps its ears and sprays water with its trunk.	I climb on its back.	It lumbers forward with me and charges when the monster comes too near.
+58	13	street	circus elephant with a rider	It parades along the street, with the rider steering and waving.	I shout to the rider to take me up.	The elephant lifts me with its trunk and we stomp away together.
+59		cliff	talking tree	It stands there and starts talking, greeting me or grumbling.	I ask it how to escape the monster.	It answers with advice, or with a long story while the monster comes nearer.
+60		shore	chariot pulled by giant chickens	The giant chickens cluck, scratch and pull impatiently at the chariot.	I jump on and grab the reins.	The chickens race along the beach, faster than the monster, feathers flying.
+61		street	giant rubber duck	Nothing, it sits there, big and yellow.	I push it in the monster's way and squeeze it.	It squeaks loudly and the monster bounces off or bites it.
+62	29	cliff	cat	It sits, licks its paw, and strolls about.	I stroke it and pick it up.	It purrs, or jumps down and wanders off when the monster roars.
+63	29	shore	cat that ignores everyone	It sits with its back to everybody, washing itself.	I call it and try to stroke it.	It takes no notice of me, nor even of the monster.
+64		street	small yellow submarine	Nothing, it lies on the road like a stranded fish.	I open the hatch and climb in.	I am shut in a little steel shell that the monster can roll about.
+65		cliff	skateboard	It stands there, or rolls slowly if the ground slopes.	I step on and push off.	I roll fast along the cliff top and can do a jump.
+66		shore	boat with a trampoline on deck	It floats near the beach, the trampoline swaying on its deck.	I climb aboard and jump on the trampoline.	I bounce very high, over the monster, and land in the water or the boat.
+67		street	submarine	Nothing, it lies there huge and out of place, blocking the road.	I climb in through the hatch and hide.	The monster bangs on the hull, but it holds for a good while.
+68		cliff	colossal robot crab	It stomps sideways with whirring legs and clacks its huge claws.	I get behind it, or climb on if there is a cockpit.	It pinches the monster in its claws and the two giants fight.
+69		shore	steel wall	Nothing, it stands there, solid.	I get behind it.	The monster hammers against it and needs many blows to dent it.
+70		street	cat with a top hat	It sits there elegantly, then strolls off with its hat on.	I take the hat and try it on.	The cat looks offended, and maybe something pops out of the hat.
+71		cliff	rolling giant meatball	It rolls by itself, faster and faster, and drops off the cliff.	I jump aside and try to steer it at the monster.	It bowls over whatever stands in its way and leaves sauce everywhere.
+72		shore	sandwich with everything on it	Nothing, it lies there, stacked high.	I eat it.	I feel full and strong, and seagulls come for the crumbs.
+73		street	invisible cloak	Nothing I can see, or at most a shimmer on the ground.	I put it on at once.	I become invisible and the monster searches about for me.
+74		cliff	carriage pulled by snails	The snails crawl along terribly slowly, pulling the carriage and leaving slime.	I sit down in the carriage.	We go slower than walking, so I soon get out again.
+75	8	shore	bus	Nothing, it stands there empty.	I get in the driver's seat and drive off.	It rumbles along the beach, heavy enough to ram the monster's leg.
+76	8	street	bus with a driver who takes me anywhere	It waits with its engine running, and the driver opens the door.	I get in and say where I want to go.	He nods and drives me there while I look out of the back window.
+77	6	cliff	dragon	It spreads its wings, roars and breathes fire, a danger to everybody.	I duck and hope that it goes for the monster.	It attacks the monster with fire, or me if I am in the way.
+78	6	shore	my loyal pet dragon	It lands beside me, nuzzles me and watches the monster growling.	I climb on its back.	It flies off with me and spits fire at the monster when I ask.
+79		street	tower made of pancakes	It sways a little, steaming, with syrup running down.	I eat a piece from the bottom or climb it.	It topples over and buries the monster in soft pancakes.
+80	21	cliff	swarm of bees	They buzz about in a cloud and sting whatever gets close.	I run away and lead them to the monster.	They swarm round the monster's head and it slaps at itself.
+81	21	shore	swarm of bees under my command	They hover humming beside me in a tidy cloud and wait.	I point at the monster and order them to attack.	They fly at its face and sting, and come back when I call.
+82		street	frozen chicken nugget	Nothing, it lies there, hard and icy.	I throw it at the monster.	It bounces off, and the monster perhaps sniffs at it and eats it.
+83		cliff	wooden treehouse	Nothing, it stands up in its tree.	I climb the ladder and hide inside.	I am out of sight up there until the monster shakes the tree.
+84		shore	spinning teacup ride	It spins round and round with music and lights.	I jump into a cup.	I whirl round, get dizzy and stagger when I get out.
+85		street	sofa	Nothing, it stands there.	I duck behind it, or sit down for a second.	I bounce softly on it, then the monster kicks it across the street.
+86		cliff	giant baby	It sits there, babbles, crawls about and grabs at things, then cries.	I keep out of reach of its hands and calm it.	It crawls to the monster and wants to play with it like a toy.
+87		shore	hamburger	Nothing, it lies there and smells good.	I eat it.	I get some health back, or the monster comes for the smell.
+88		street	ladder	Nothing, it lies or stands there.	I lean it against a building and climb up.	I get onto the roof and can pull the ladder up after me.
+89		cliff	pink fluffy unicorn	It prances about happily, shaking its fluffy mane and leaving sparkles.	I hug it and climb on.	It carries me off, perhaps on a rainbow right over the cliff.
+90	26	shore	whale	It swims offshore, blows a fountain and slaps its tail.	I swim out and try to climb on its back.	It carries me out to sea, or dives and leaves me floating.
+91	26	street	whale with a captain on top	It lies stranded on the road, while the captain on top shouts orders.	I call to the captain and climb up to him.	He tries to get it moving, but without water it only thrashes its tail.
+92		cliff	piano on fire	It burns and crackles, strings snapping, and slowly falls to pieces.	I push it at the monster without touching the flames.	It rolls off burning and sets fire to whatever it hits.
+93		shore	motorcycle	Nothing, it stands on its stand.	I jump on, start it and race off along the beach.	It is fast and loud, and the monster falls behind.
+94		street	rope	Nothing, it lies there in a coil.	I tie it across the street between two posts.	The monster trips over it, or I use it to climb.
+95		cliff	bunker	Nothing, it sits there, thick concrete.	I run in and slam the heavy door.	The monster pounds on the roof, but I am safe inside.
+96		shore	car with wings	It stands there with its wings spread.	I get in, drive fast and pull up.	It takes off from the beach and I fly over the sea.
+97		street	bathtub full of spaghetti	Nothing, it stands there steaming.	I shove it in the monster's way.	Spaghetti spills out and the monster skids on it, or slurps it up.
+98		cliff	suitcase full of money	Nothing, it lies there closed.	I open it and look.	It is full of banknotes, some blow away, and I carry the rest.
+99		shore	glowing mushroom	It stands there and glows softly, pulsing a bit.	I touch it, then take a small bite.	Something strange happens to me, perhaps I grow, shrink or glow too.
+100		street	enormous spider	It scuttles about on its long legs, spins threads and goes for prey.	I run the other way and let it meet the monster.	It wraps the monster in web, or comes after me.
+101		cliff	electric scooter	Nothing, it stands there.	I step on and turn the handle.	It hums off along the path at a good speed until the battery is empty.
+102	22	shore	t-rex	It roars, stomps about and hunts whatever moves, me included.	I hide and let it notice the monster.	The two bite and ram each other and forget about me.
+103	22	street	t-rex with a seat on its back and a steering wheel	It stands there breathing and waits for a driver, tail swinging.	I climb into the seat and grab the wheel.	I steer it down the street and make it bite the monster.
+104		cliff	tree	Nothing, it stands there, its leaves rustling.	I climb up or hide behind the trunk.	I am partly hidden, and the monster may pull the tree out.
+105		shore	burger with legs	It runs about on its little legs, trying not to be eaten.	I chase it and try to catch it.	It dodges me and runs off, and the monster runs after it.
+106		street	bridge made of cheese	Nothing, it stands there over the road, going soft in the sun.	I run up on it and nibble at the railing.	It holds me, but it breaks when the monster steps on it.
+107	3	cliff	car	Nothing, it stands there with its engine off.	I get in and drive.	I speed away from the monster, and must brake before the edge.
+108	3	shore	haunted car	Its lights flicker, it hoots and it drives about with nobody in it.	I pull the door open and get in.	It locks the doors and drives me where it wants, or hunts the monster.
+109		street	helicopter with a rope ladder	It hovers above the street with its rope ladder dangling.	I run, grab the ladder and climb.	It lifts me up and away, just out of the monster's reach.
+110		cliff	ice cream	It melts slowly and drips.	I lick it quickly before it melts.	It tastes good and gives me a little health.
+111		shore	banana	Nothing, it lies there.	I eat it and throw the peel behind me.	I feel better, and whoever steps on the peel slips.
+112		street	fast speedboat	Nothing, it lies on the road, useless without water.	I climb in and try the engine.	The propeller howls in the air, but I hardly move.
+113		cliff	tiny elephant	It trots about, trumpets squeakily and flaps its ears.	I pick it up and set it on my hand.	It strokes me with its little trunk and comes along with me.
+114		shore	flashlight	Nothing, it lies there switched off.	I pick it up and switch it on.	A beam lights my way, and I dazzle the monster with it.
+115		street	massive pineapple	Nothing, it stands there, big and spiky.	I hide behind it, or roll it at the monster.	The monster hurts its foot on the spikes or takes a juicy bite.
+116		cliff	golden toilet	Nothing, it stands there gleaming.	I sit down on it like a king.	It flushes grandly, and I feel rich but no safer.
+117		shore	huge teddy bear	Nothing, it sits there, soft and friendly.	I hide behind it and hug it.	The monster grabs it instead of me and tears out the stuffing.
+118		street	truck full of fireworks	It stands there parked, loaded to the top.	I light a fuse and run, or drive it at the monster.	Everything goes off in a colourful roar and the monster reels back.
+119		cliff	super strong magnet	Everything made of metal nearby slides and flies towards it and sticks.	I aim it at some cars close to the monster.	The cars come flying and hit the monster on the way.
+120		shore	bouncing tomato	It bounces up and down on its own along the beach.	I try to catch it, or jump on it.	It bounces me along until it bursts with a splat.
+121		street	angry goose	It hisses, spreads its wings and chases whoever is nearest, probably me.	I run in a circle so it sees the monster.	It pecks the monster's toes without any fear.
+122		cliff	penguin with sunglasses	It waddles about looking cool.	I waddle after it and say hello.	It nods, then slides on its belly down towards the water.
+123	27	shore	ostrich	It struts around, looks at me and runs off when startled.	I try to jump on its back.	It dashes off along the beach with me and perhaps throws me off.
+124	27	street	racing ostrich with bridle	It scrapes its feet, ready to start, and lets me take the bridle.	I jump on and take the reins.	It races down the street and I can steer it, faster than the monster.
+125		cliff	dog	It wags its tail, sniffs around and comes up to me.	I stroke it and throw a stick.	It fetches the stick, stays with me and barks at the monster.
+126		shore	bed	Nothing, it stands there.	I crawl underneath it, or lie down to rest.	I get some strength back, unless the monster finds me first.
+127		street	bouncy castle	It stands there wobbling, held up by its air.	I jump in and bounce.	I bounce high, and the monster bounces off or pops it with a hiss.
+128		cliff	shark with legs	It walks around on its legs, snapping at everything, hungry.	I run away from the edge and past the monster.	It chases me on land, then bites the monster in the leg.
+129	2	shore	lion	It prowls, roars and stalks me as prey.	I back away slowly and get the monster between us.	It leaps at me or at the monster, whoever is closer.
+130	2	street	tame lion on a leash	It stands calmly beside me, with the leash hanging down.	I take the leash and run with it.	It trots along with me and roars at the monster to protect me.
+131		cliff	running fridge	It runs around on legs, its door flapping and bottles rattling.	I run after it and open the door.	Food falls out, I eat some, and it runs on, maybe over the edge.
+132	1	shore	winged ladder	It flaps its wings and hovers about in the air like a bird.	I grab a rung and hang on.	It flutters upwards with me, not quite where I want.
+133	1	street	domesticated winged ladder with saddle and reins	It stands quietly, its wings folded, saddled and waiting for me.	I get in the saddle and take the reins.	It takes off and I steer it over the roofs, away from the monster.
+134		cliff	shed full of tools	Nothing, it stands there with its door shut.	I open it and look for something useful.	I take an axe, a rope or a hammer and defend myself.
+135		shore	blue whale skeleton	Nothing, it lies there on the sand, enormous and white.	I run in between the ribs and hide.	The monster can hardly reach me through the bones, but may break them.
+136		street	flying whale	It floats slowly above the street, singing deeply and beating its tail.	I climb on a roof and jump onto its back.	It carries me calmly over the city, high above the monster.
+137		cliff	bulldozer	Nothing, it stands there, heavy, with its blade down.	I get in and drive it at the monster.	It pushes the monster back, or shoves rubble over the cliff.
+138		shore	monster truck	It stands there on its giant wheels, engine off or growling.	I climb in and floor it.	I bounce over everything and drive over the monster's foot.
+139		street	time machine	It stands there blinking and humming, waiting.	I get in and set it to ten minutes ago.	With a flash I am in another time, and the monster is not here yet.
+140		cliff	two headed snake	It slithers about, both heads hissing, sometimes pulling in different directions.	I keep my distance and let it go towards the monster.	Both heads bite at once, the monster or me if I am slow.
+141		shore	giraffe	It stands there, looks about from high up and walks slowly on its long legs.	I climb up its neck.	I sit high up and it strolls off with me, or gallops when frightened.
+142		street	bus full of clowns	The bus hoots, the doors open and clowns pour out without end.	I run in among the clowns.	They throw cream pies at the monster and it does not know who to chase.
+143	30	cliff	walking house	It walks around on its legs wherever it likes, creaking, with its shutters flapping.	I run after it and jump in at the door.	It carries me along inside it, but decides the way itself.
+144	30	shore	obedient walking house	It stands on its legs and waits for me to say something.	I go in and tell it to walk away from the monster.	It strides off with me at the window and turns where I say.
+145		street	trampoline	Nothing, it stands there.	I run and jump on it.	I shoot up high, perhaps onto a roof out of reach.
+146	7	cliff	wolf	It growls, circles and bares its teeth, looking for prey.	I back off and wave my arms, away from the edge.	It attacks me, or howls and runs when the monster comes.
+147	7	shore	friendly wolf that follows me	It wags its tail, sits down by me and looks at me.	I stroke it and run on along the beach.	It keeps up beside me and bites the monster when I am in danger.
+148		street	roller coaster	The train of cars waits, or runs rattling round the track.	I jump into the front car and pull the bar down.	I race up and through loops over the street, past the monster's nose.
+149		cliff	armored van	Nothing, it stands there, locked and heavy.	I get in, lock the doors and drive off.	The monster hits it, but the armour holds and I drive on.
+150		shore	abandoned hospital	It stands there dark, a door creaks, and there are odd noises inside.	I go in and look for a hiding place and medicine.	I find bandages, but something else seems to be in there too.
+151		street	cow	It stands there, chews and moos.	I try to get on, or push it at the monster.	It plods a few steps, and the monster would rather eat it than me.
+152		cliff	statue of me made of gold	Nothing, it stands there gleaming and looks like me.	I hide and let the monster think that it is me.	The monster attacks the statue, and I slip away.
+153	5	shore	giant octopus	It rises in the water and feels over the beach with its long arms.	I run back from the water so the monster is nearer.	It grabs the monster and pulls it into the sea, or grabs me.
+154	5	street	trained giant octopus that carries me	It waits on its arms in the street and holds one out to me.	I step onto the arm and say where to go.	It sets me on its head and crawls off quickly over cars and walls.
+155		cliff	toilet	Nothing, it stands there.	I flush it out of curiosity.	It gurgles, maybe squirts, and otherwise only serves to hide behind.
+156		shore	ambulance	It stands there with its blue lights flashing.	I get treated in the back, then drive it.	I am healthy again and race off with the siren on.
+157	19	street	bull	It snorts, scrapes with its hoof and charges at whatever moves.	I step aside so that it runs at the monster.	It rams the monster's leg with its horns and then turns round for me.
+158	19	cliff	angry bull that listens to nobody	It rages about, charges at everyone and does not stop.	I jump aside just before the edge.	It rushes past me over the cliff, or straight into the monster.
+159		shore	rocket	It stands there upright, steaming a bit, ready to launch.	I climb in and press the start button.	It counts down, thunders upwards and I see the city get small.
+160		street	horse made of glass	It stands there glittering, or walks with clinking steps.	I climb on very carefully.	It carries me a little way, but shatters if the monster hits it.
+161		cliff	exploding watermelon	It ticks or hisses, and blows up after a few seconds.	I throw it at the monster quickly.	It bursts with a bang, and red pulp and pips fly everywhere.
+162		shore	castle made of ice cream	It stands there and slowly melts in the sun.	I run in and lick the wall.	It hides me for a short time, then collapses on the monster in a cold mush.
+163		street	fat orange cat	It lies there, yawns and hardly moves.	I pick it up, though it is heavy.	It purrs loudly and lets itself be carried, but slows me down.
+164	25	cliff	vacuum cleaner	Nothing, it stands there switched off.	I switch it on and point the hose at the monster.	It howls and sucks up dust and small things, maybe the monster's tail.
+165	25	shore	possessed vacuum cleaner	It switches itself on, howls and chases about, sucking up everything.	I run from it and jump onto something high.	It swallows sand, shells and my shoe, then goes for the monster.
+166		street	singing cactus	It sings loudly and sways to its song.	I sing along and set it down in the monster's path.	The monster listens, comes closer and pricks itself on it.
+167		cliff	pizza	Nothing, it lies there steaming.	I eat a slice and throw another like a frisbee.	I get strength back, and the monster catches the other slice.
+168		shore	volcano	It smokes, rumbles and then spits lava and rocks.	I run along the water, as far from it as I can.	Lava flows down to the sea, hissing, and burns the monster.
+169		street	ufo	It hovers humming over the street with its lights circling.	I stand under it and wave.	A beam pulls me up, or takes the monster away instead.
+170		cliff	umbrella	Nothing, it lies there, and the wind may roll it along.	I open it and jump off the cliff holding it.	I hope to float down gently, though it may turn inside out.
+171		shore	sleigh pulled by huskies	The huskies bark, jump and pull at their lines, wanting to go.	I stand on the sleigh and shout "go".	They race off along the sand with me, quick and joyful.
+172		street	penguin	It waddles about and quacks, a little lost.	I pick it up and run with it.	It flaps its wings at me, and the monster would like to eat it.
+173		cliff	magic door	It stands there alone in its frame, glowing at the edges.	I open it and walk through.	I come out in quite another place, and shut it behind me.
+174		shore	backpack	Nothing, it lies there.	I open it, look inside and put it on.	I find something useful and can carry more things now.
+175	18	street	gorilla	It beats its chest, roars and walks about, better left alone.	I keep still and do not look it in the eye.	It takes the monster for a rival and attacks it, or chases me.
+176	18	cliff	gorilla that is my bodyguard	It places itself in front of me and watches the monster.	I stay close behind it.	It throws itself at the monster as soon as that comes near me.
+177		shore	snowman	It stands there and slowly melts in the sun.	I pull off its head or carrot and throw it.	The snow hits the monster, and soon there is only a puddle.
+178		street	chocolate cake	Nothing, it stands there.	I eat a big piece.	I get health back, and throw the rest in the monster's face.
+179		cliff	black stretch limousine	Nothing, it stands there, long and shiny.	I get in the front and drive it.	It is fast on the straight, but too long to turn near the edge.
+180		shore	big yellow excavator	Nothing, it stands there with its arm lowered.	I climb in the cab and work the arm.	I dig a pit for the monster, or hit it with the bucket.
+181		street	jetpack	Nothing, it lies or stands there.	I strap it on and press the button.	Flames shoot out and I fly up over the roofs, away from the monster.
+182		cliff	giant mouse trap	Nothing, it lies there tensed, with its cheese.	I lure the monster over it without stepping on it myself.	It snaps shut on the monster's foot with a huge bang, and it howls.
+183		shore	flying pig	It flies about on its little wings, grunting happily.	I jump and hold on to its legs.	It carries me a bit over the water, puffing and low.
+184		street	castle	It stands there with its towers and an open gate.	I run in and pull the drawbridge up.	The monster must break the walls first, and I watch from the tower.
+185	20	cliff	train	It stands on a bit of track, or steams along it by itself.	I jump on board.	It takes me along the rails, and I hope that they do not end here.
+186	20	shore	train i can drive myself	It stands waiting, with the driver's cab open.	I get in the cab and push the lever.	It gets going with a whistle, and I choose when to speed up and brake.
+187		street	hot air balloon	It stands there swaying, filled with air, pulling gently upwards.	I climb in the basket and turn up the flame.	It rises slowly, I hope quickly enough, and drifts away on the wind.
+188		cliff	fire truck	It stands there, its blue lights perhaps flashing.	I take the hose and spray the monster.	The strong jet drives it back, or I extend the ladder and climb.
+189		shore	swimming pool	Nothing, the water glitters and ripples.	I jump in and dive.	I swim and hold my breath while the monster looks for me.
+190		street	bed with rocket engines	It stands there with its engines smoking slightly.	I lie down on it, hold on and light the engines.	It roars down the street like a rocket, hardly steerable, but fast.
+191		cliff	house on wheels	It stands there, or starts rolling if the ground slopes.	I go in and look for a steering wheel.	I drive off with my whole house, swaying along the cliff.
+192		shore	bridge	Nothing, it stands there reaching out over the water.	I run across it.	I get to the other side, and it breaks under the monster.
+193		street	rainbow slide	Nothing, it stands there in all its colours.	I climb up the steps and slide down.	I whoosh down fast and land running, a good way further on.
+194	14	cliff	eagle	It spreads its wings and circles above the cliff, screeching.	I watch it and hold out my arm.	It perhaps lands briefly, then goes off hunting and leaves me here.
+195	14	shore	giant eagle i can ride	It sits there, huge, bends down and waits for me to get on.	I climb onto its neck and hold its feathers.	It takes off with me and flies where I steer it.
+196		street	giant hamster	It sniffs around, stuffs its cheeks and scampers about, knocking things over.	I hide in its fur or climb on.	It runs off with me, or the monster meets something as big as itself.
+197	28	cliff	crane	Nothing, it stands there with its hook hanging.	I climb up, or hang on to the hook.	I am high above the monster, but the crane sways.
+198	28	shore	crane with controls for me	Nothing, it stands there until somebody moves the levers.	I sit at the controls and swing the hook at the monster.	I hook the monster, lift it up and drop it into the sea.
+199	16	street	tractor	Nothing, it stands there with its engine off.	I climb up and drive off.	It chugs along slowly but strongly, pushing cars out of the way.
+200	16	cliff	self driving tractor	It starts up by itself and drives along with nobody at the wheel.	I run after it and climb up on the seat.	It takes me along on its own course and stops before the edge, I hope.
