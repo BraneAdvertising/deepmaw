@@ -15,7 +15,7 @@ public sealed partial class Maker
     public bool Near(Body from, Whom whom, out V at, out float size)
     {
         at = default; size = 0; float best = whom == Whom.Food ? 20 : 60; best *= best; bool found = false; void Look(V p, float s) { V d = p - from.At; float l = d.X * d.X + d.Z * d.Z; if (l < best) { best = l; found = true; at0 = p; size0 = s; } }
-        if (whom == Whom.Maker) { foreach (var p in Game.People) if (p.Here && Doings.Find(p.No)?.On != from) Look(new V(p.X, p.Y, p.Z), 0.4f); } else if (whom == Whom.Foe) { foreach (var q in Moods) if (!q.Off && !q.Trapped && q.Hunter.M.Alive) Look(new V(q.Hunter.M.X, q.Hunter.M.Y, q.Hunter.M.Z), 0.7f * q.Hunter.M.R); } else foreach (var m in All) if (m.Body != from && !m.Body.Gone && m.Sense.Food > 0.05f && !m.Sense.Lives) Look(m.Body.At, 0.2f);
+        if (whom == Whom.Maker) { if (Owner(from) is { } mine && Doings.Find(mine.No)?.On != from) Look(new V(mine.X, mine.Y, mine.Z), 0.4f); if (!found) foreach (var p in Game.People) if (p.Here && Doings.Find(p.No)?.On != from) Look(new V(p.X, p.Y, p.Z), 0.4f); } else if (whom == Whom.Foe) { foreach (var q in Moods) if (!q.Off && !q.Trapped && q.Hunter.M.Alive) Look(new V(q.Hunter.M.X, q.Hunter.M.Y, q.Hunter.M.Z), 0.7f * q.Hunter.M.R); } else foreach (var m in All) if (m.Body != from && !m.Body.Gone && m.Sense.Food > 0.05f && !m.Sense.Lives) Look(m.Body.At, 0.2f);
         at = at0; size = size0; return found;
     } V at0; float size0;
 

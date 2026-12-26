@@ -43,6 +43,7 @@ public sealed class Body
         V c = Centre; float dx = x - c.X, dz = z - c.Z; if (dx * dx + dz * dz > Reach * Reach) return float.NaN; float lo = -Reach, hi = Reach; if (!Cut(Turn.Right, Half.X) || !Cut(Turn.Up, Half.Y) || !Cut(Turn.Ahead, Half.Z)) return float.NaN; return c.Y + hi;
         bool Cut(V axis, float h) { float s = axis.X * dx + axis.Z * dz, d = axis.Y; if (MathF.Abs(d) < 1e-5f) return MathF.Abs(s) <= h; float u = (-h - s) / d, v = (h - s) / d; if (u > v) (u, v) = (v, u); lo = MathF.Max(lo, u); hi = MathF.Min(hi, v); return lo <= hi; }
     }
+    internal void Ready() => broke = 0;
     public void Wake() { if (Rests) up = 0; Rests = false; Still = 0; }
     /// <summary>A push at a point of the world: newton seconds.</summary>
     public void Push(V at, V push) { Wake(); V r = at - At; Speed += push * (1 / Weight); Spin += Turned(V.Cross(r, push * (1 / Weight))); }
@@ -60,7 +61,7 @@ public readonly record struct Knock(int Id, int Other, V At, float Speed);
 /// <summary>All made things of a world and how they move: they fall, tip over, roll on their wheels, stand on one another, come apart where their joints give way. The same on every PC for the same calls in the same order; no dice.</summary>
 public sealed class Bodies
 {
-    public const float Gravity = 13, Slop = 0.01f; const int Rounds = 10; readonly IGround ground; public readonly List<Body> All = new(); public readonly List<Knock> Knocks = new(); int next; readonly List<Meet> meets = new(); /// <summary>No more than this many; the oldest that lies still goes.</summary>
+    public const float Gravity = 13, Slop = 0.01f; const int Rounds = 10; readonly IGround ground; public readonly List<Body> All = new(); public readonly List<Knock> Knocks = new(); int next; /* another PC gives the same numbers */ internal int Next { set => next = value; } /* what came apart, for that PC; kept only if somebody asks for it */ public List<(int Id, int First, V Own, float Force)> Broken; readonly List<Meet> meets = new(); /// <summary>No more than this many; the oldest that lies still goes.</summary>
     public int Most = 48;
     struct Meet { public Body A, B; public V At, Normal; public float Deep, Sum; public int Order; }
     public Bodies(IGround g) { ground = g; }
@@ -134,7 +135,12 @@ public sealed class Bodies
     /// <summary>A blow of so many newtons at a point of the world. If joints give way it comes apart: the pieces that are large enough go on by themselves. How many there are now (1: it held).</summary>
     public int Strike(Body b, V at, float force, V push = default)
     {
-        if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; V own = b.Turn.Own(at - b.At + b.Turn.Way(b.Thing.Balance)); var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; b.broke = 0.4f; b.Gone = b.Broke = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
+        return Shatter(b, b.Turn.Own(at - b.At + b.Turn.Way(b.Thing.Balance)), force, push);
+    }
+    /// <summary>The same with the point in the numbers of the thing.</summary>
+    internal int Shatter(Body b, V own, float force, V push)
+    {
+        if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; Broken?.Add((b.Id, next, own, force)); b.broke = 0.4f; b.Gone = b.Broke = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
         foreach (var part in l)
         {
             var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; q.At = stand.Place(t.Balance); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);

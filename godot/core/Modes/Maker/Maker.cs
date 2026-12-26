@@ -20,7 +20,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>What was made of the last words, and what was guessed (Phrase.Note).</summary>
     public Phrase Understood; public float Charge = Full; public int Count; public readonly Dictionary<string, int> Used = new(StringComparer.Ordinal);
     /// <summary>A thing as the monsters see it.</summary>
-    public sealed class Made { /* it came apart: its pieces go on */ public bool Broken => Body.Broke; public float Age; public Body Body; public Sense Sense; public string Word; public float Heat, /* seconds it burns on */ Burn, Shocks, Eaten; public float Told = -99; internal float chewed; internal int cut, calls; internal int gave; internal float bites; /* seconds since a person threw it */ public float Thrown; }
+    public sealed class Made { /* who made it: the number of a person, -1: a thing did */ public int By = -1; /* all that was typed */ public string Text; /* it came apart: its pieces go on */ public bool Broken => Body.Broke; public float Age; public Body Body; public Sense Sense; public string Word; public float Heat, /* seconds it burns on */ Burn, Shocks, Eaten; public float Told = -99; internal float chewed; internal int cut, calls; internal int gave; internal float bites; /* seconds since a person threw it */ public float Thrown; }
     /// <summary>What goes on in one of them.</summary>
     public sealed class Mood { public Survival.Hunter Hunter; public float Nerve = 1, Stuck, Slid, Barred, Bash, Struck, Gaze; public bool Off, Trapped; public float Leaves; internal readonly float[] knows = new float[16]; internal readonly Dictionary<string, float> words = new(StringComparer.Ordinal); internal Made at, show; internal float sat, shock, burnt, tripped; }
     public readonly List<Mood> Moods = new(); readonly ICover cover; readonly List<(string Word, float At)> last = new(); readonly Combat.Brawl fight;
@@ -36,12 +36,12 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>What was typed, as a thing. Who says glue, honey or oil here means it on the ground, not in its pot.</summary>
     public static Phrase Meant(string text) { string q = text.Trim().ToLowerInvariant(); int cut = q.LastIndexOf(' '); return Phrase.Of(q.Length > 0 && Recipes.Knows(q[(cut + 1)..] + " puddle") ? q + " puddle" : text); }
     /// <summary>What a thing costs: the more it weighs and the stronger what it does; the same word again within a minute and a half costs two thirds more each time.</summary>
-    public float Price(Thing t, string word) { var s = Sense.Of(t); float p = 5 + 3.4f * MathF.Cbrt(t.Weight) + 1.5f * t.Size.Length + 9 * s.Fire + 14 * s.Current + 9 * s.Slip + 13 * s.Stick + 8 * s.Loud + 3 * s.Bright + (s.Fierce ? 8 : 0) + 12 * MathF.Max(0, s.Danger) + 6 * MathF.Max(0, s.Might) + 5 * MathF.Max(0, s.Pace) + 10 * s.Poison + (s.Flies ? 5 : 0) + 11 * MathF.Min(2, t.Deeds?.Count ?? 0) /* what does something for one */; int again = 0; foreach (var (q, at) in last) if (q == word && World.Time - at < 90) again++; return p * MathF.Pow(1.67f, again); }
+    public float Price(Thing t, string word, Person by = null) { var s = Sense.Of(t); float p = 5 + 3.4f * MathF.Cbrt(t.Weight) + 1.5f * t.Size.Length + 9 * s.Fire + 14 * s.Current + 9 * s.Slip + 13 * s.Stick + 8 * s.Loud + 3 * s.Bright + (s.Fierce ? 8 : 0) + 12 * MathF.Max(0, s.Danger) + 6 * MathF.Max(0, s.Might) + 5 * MathF.Max(0, s.Pace) + 10 * s.Poison + (s.Flies ? 5 : 0) + 11 * MathF.Min(2, t.Deeds?.Count ?? 0) /* what does something for one */; int again = 0; foreach (var (q, at) in Said(by)) if (q == word && World.Time - at < 90) again++; return p * MathF.Pow(1.67f, again); }
     /// <summary>Makes a thing with its foot at a place, if there is charge for it and it is near enough to the person.</summary>
     public Refused Make(Person by, string word, float x, float y, float z, float yaw, out Made made, Phrase meant = null, Thing ready = null)
     {
-        made = null; Understood = meant ?? Meant(word); word = Understood.Recipe; /* another colour is not another idea */ if (word == null) return Refused.Word; var t = ready != null && ready.Seed == Seed ? ready : Understood.Make(Seed); /* the one that was shown before is the one that comes: worked out beside the picture */ if (t.Size.Length > Largest) return Refused.Size; float price = Price(t, word); if (price > Charge) return Refused.Charge; float dx = x - by.X, dz = z - by.Z; if (dx * dx + dz * dz > Reach * Reach) return Refused.Far; float g = Floor(x, y + 0.5f, z); y = MathF.Max(g, MathF.Min(y, World.Island.HeightAt(x, z) + High)); if (g > by.Y + High) return Refused.Far; if (cover.Solid(x, y + 0.3f, z) || World.Island.HeightAt(x, z) < 0.2f) return Refused.Place;
-        Charge -= price; Count++; Used[word] = Used.GetValueOrDefault(word) + 1; last.Add((word, World.Time)); if (last.Count > 24) last.RemoveAt(0); made = Take(Things.Put(t, new V(x, y + 0.02f, z), yaw), word); made.Age = Understood.Age; return Refused.None;
+        made = null; string typed = word; uint seed = SeedOf(by); Understood = meant ?? Meant(word); word = Understood.Recipe; /* another colour is not another idea */ if (word == null) return Refused.Word; var t = ready != null && ready.Seed == seed ? ready : Understood.Make(seed); /* the one that was shown before is the one that comes: worked out beside the picture */ if (t.Size.Length > Largest) return Refused.Size; float price = Price(t, word, by); if (price > ChargeOf(by)) return Refused.Charge; float dx = x - by.X, dz = z - by.Z; if (dx * dx + dz * dz > Reach * Reach) return Refused.Far; float g = Floor(x, y + 0.5f, z); y = MathF.Max(g, MathF.Min(y, World.Island.HeightAt(x, z) + High)); if (g > by.Y + High) return Refused.Far; if (cover.Solid(x, y + 0.3f, z) || World.Island.HeightAt(x, z) < 0.2f) return Refused.Place;
+        Charges(by, ChargeOf(by) - price); if (Game.Follows) { Asks?.Invoke(by, typed, new V(x, y, z), yaw); return Refused.None; } Count++; Used[word] = Used.GetValueOrDefault(word) + 1; var said = Said(by); said.Add((word, World.Time)); if (said.Count > 24) said.RemoveAt(0); made = Take(Things.Put(t, new V(x, y + 0.02f, z), yaw), word); made.Age = Understood.Age; made.By = by.No; made.Text = typed; Of(by).Made++; return Refused.None;
     }
     /// <summary>A place so far ahead that her own body does not hide: aside to the right, where the eye looks past her, or to the left if there is no room.</summary>
     public V Beside(Person by, float ux, float uz, float go) { foreach (float side in Sides) { float x = by.X + ux * go - uz * side, z = by.Z + uz * go + ux * side; if (!cover.Solid(x, by.Y + 1, z) && !cover.Blocks(by.X, by.Y + 1.4f, by.Z, x, by.Y + 1.4f, z) && World.Island.HeightAt(x, z) > 0.3f) return new(x, by.Y, z); } return new(by.X + ux * go, by.Y, by.Z + uz * go); } static readonly float[] Sides = { 2.4f, -2.4f, 1.2f };
@@ -56,7 +56,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
         }
         V o = eye + way * 16; return o;
     }
-    Made Take(Body b, string word) { var s = Sense.Of(b.Thing); if (b.Piece) s = s with { Current = 0, Loud = 0, Fire = s.Burns ? 0.6f * s.Fire : 0, Lives = false, Fierce = false, Flies = false, Poison = 0, Food = 0 }; b.Grip = s.Slip > 0.3f ? 0.4f : s.Stick > 0.3f ? 1.4f : 1; var m = new Made { Body = b, Sense = s, Word = word, Burn = s.Fire > 0 ? b.Piece ? 6 : 40 : 0, Shocks = MathF.Ceiling(3 * s.Current), Eaten = b.Piece ? World.Time + 1 : 0 }; /* its own splinters are no second blow */ All.Add(m); return m; }
+    Made Take(Body b, string word) { var s = Sense.Of(b.Thing); if (b.Piece) s = s with { Current = 0, Loud = 0, Fire = s.Burns ? 0.6f * s.Fire : 0, Lives = false, Fierce = false, Flies = false, Poison = 0, Food = 0 }; b.Grip = s.Slip > 0.3f ? 0.4f : s.Stick > 0.3f ? 1.4f : 1; var m = new Made { Body = b, Sense = s, Word = word, Burn = s.Fire > 0 ? b.Piece ? 6 : 40 : 0, Shocks = MathF.Ceiling(3 * s.Current), Eaten = b.Piece ? World.Time + 1 : 0 }; /* its own splinters are no second blow */ if (Shared && !b.Piece) { foreach (var o in All) if (o.Body.Thing == b.Thing) m.Text = o.Text; /* a copy */ Came.Add(m); } All.Add(m); return m; }
     Made Of(int id) { foreach (var m in All) if (m.Body.Id == id) return m; return null; }
 
     // ---------------------------------------------------------------- the world the things lie in, and what the person and the monsters see of it
@@ -76,7 +76,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     // ---------------------------------------------------------------- one step
     public void Step(World w, float dt)
     {
-        if (Game.Ending != Ending.None) { Things.Step(dt); Hands(dt); return; } Charge = MathF.Min(Full, Charge + Refill * dt); Doings.Step(dt); Told(); Things.Step(dt); Hands(dt);
+        if (Game.Ending != Ending.None) { Things.Step(dt); Hands(dt); return; } Refills(dt); Doings.Step(dt); Told(); Things.Step(dt); Hands(dt);
         for (int i = 0; i < Things.All.Count; i++) { var b = Things.All[i]; if (b.Piece && !b.Gone && b.Age < 0.03f && Of(b.Id) == null) Take(b, b.Thing.Name); }
         foreach (var k in Things.Knocks) if (Of(k.Id) is { } m && !m.Body.Gone && !m.Sense.Lives && k.Speed > 5 && k.Other < 0) Things.Strike(m.Body, k.At, Act.Blow(m.Body.Weight, k.Speed, m.Sense.Hard));
         for (int i = All.Count - 1; i >= 0; i--) { var m = All[i]; if (m.Body.Gone) { All.RemoveAt(i); continue; } Live(m, dt); }
@@ -120,7 +120,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
         foreach (var m in All)
         {
             var b = m.Body; if (b.Gone) continue; V c = b.Centre; float dx = c.X - a.X, dz = c.Z - a.Z, far = r + b.Reach; bool foot = b.Foot < a.Y + 0.5f * a.R;
-            if (b.Rests && !down && MathF.Abs(b.Foot - a.Y) < 0.5f * a.R && (m.Sense.Low && m.Sense.Fire <= 0 || b.Top - a.Y < 0.85f * a.R && m.Sense.Hard > 0.3f) && q.words.GetValueOrDefault(m.Word) > 0.9f) Round(a, dx, dz, b.Reach);
+            if (!h.Played && b.Rests && !down && MathF.Abs(b.Foot - a.Y) < 0.5f * a.R && (m.Sense.Low && m.Sense.Fire <= 0 || b.Top - a.Y < 0.85f * a.R && m.Sense.Hard > 0.3f) && q.words.GetValueOrDefault(m.Word) > 0.9f) Round(a, dx, dz, b.Reach);
             if (m.Sense.Fire > 0) Heat(q, m, MathF.Sqrt(dx * dx + dz * dz) - r, dt);
             if (dx * dx + dz * dz > far * far || b.Foot > a.Y + tall || b.Top < a.Y - 0.5f) continue; V axis = new(a.X, Math.Clamp(c.Y, a.Y, a.Y + tall), a.Z), near = b.Nearest(axis, out bool inside); float ex = near.X - a.X, ez = near.Z - a.Z, e = MathF.Sqrt(ex * ex + ez * ez); if (e > r && !inside) continue; float t = b.Weight / 1000;
             if (e < 1e-3f) { ex = MathF.Sin(a.Yaw); ez = MathF.Cos(a.Yaw); e = 1e-3f; } else { ex /= e; ez /= e; }
@@ -159,7 +159,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>It will not go nearer to a fire than it must, and one that touches it hurts.</summary>
     void Heat(Mood q, Made m, float d, float dt)
     {
-        var a = q.Hunter.M; float fire = m.Sense.Fire * Fresh(q, Effect.Fire, m.Word), keep = 1 + 4.5f * fire + 0.4f * a.R; if (d > keep || a.Downed > 0) return; float dx = a.X - m.Body.At.X, dz = a.Z - m.Body.At.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, k = MathF.Min(1, 1.6f * (1 - d / keep)) * MathF.Min(1, 2 * fire); float into = -(a.In.MoveX * dx + a.In.MoveZ * dz) / l; if (into > 0) { a.In.MoveX += dx / l * into * k * 1.25f; a.In.MoveZ += dz / l * into * k * 1.25f; }
+        var a = q.Hunter.M; float fire = m.Sense.Fire * Fresh(q, Effect.Fire, m.Word), keep = 1 + 4.5f * fire + 0.4f * a.R; if (d > keep || a.Downed > 0) return; float dx = a.X - m.Body.At.X, dz = a.Z - m.Body.At.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, k = MathF.Min(1, 1.6f * (1 - d / keep)) * MathF.Min(1, 2 * fire); float into = -(a.In.MoveX * dx + a.In.MoveZ * dz) / l; if (into > 0 && !q.Hunter.Played) { a.In.MoveX += dx / l * into * k * 1.25f; a.In.MoveZ += dz / l * into * k * 1.25f; }
         if (q.burnt <= 0 && d < 0.5f * keep) { q.burnt = 2; float p = Feel(q, Effect.Fire, m, m.Sense.Fire * (d < 0.4f ? 1 : 0.55f), 0.24f); if (d < 0.4f && p > 0.3f) fight.Stagger(a.Id, 0.4f); }
     }
     /// <summary>A meal: it stops for it, and it does it good.</summary>
@@ -171,6 +171,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
         Mood q = null; foreach (var m in Moods) if (m.Hunter == h) q = m; var a = h.M; if (q == null) return false; if (q.Trapped) { a.RootedFor = 0.2f; a.In = default; a.In.MoveX = 0.05f * MathF.Sin(World.Time); return true; }
         if (q.Off) { float c = MathF.Atan2(a.Z, a.X); Forage.Head(a, MathF.Cos(c) * 5000, MathF.Sin(c) * 5000); a.In.Run = true; h.Way.Bend(World, a); return true; }
         if (a.Downed > 0 || fight[a.Id] is { Stun: > 0 } || q.Stuck > 0) { a.In.MoveX = a.In.MoveZ = 0; if (h.State is Hunt.Chase) h.T -= 0.5f * dt; return true; }
+        if (h.Played) { q.Gaze = 0; return false; } /* a player looks where it likes */
         if (q.Gaze > 0) { q.Gaze -= dt; if (q.show is { Body.Gone: false } s) { V c = s.Body.Centre; Forage.Head(a, c.X, c.Z); a.In.MoveX *= 0.03f; a.In.MoveZ *= 0.03f; a.In.Run = false; if (h.State is Hunt.Chase) h.T -= 0.5f * dt; return true; } q.Gaze = 0; }
         if (Game.Open && World.Tick % 15 == (a.Id & 7)) Smell(q); return false;
     }

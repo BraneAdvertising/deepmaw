@@ -19,6 +19,8 @@ public sealed class GuestSession
     public Refusal Why { get; private set; }
     public int Seat { get; private set; } = -1;
     public int Actor { get; private set; } = -1;
+    /// <summary>another body is mine from now on (maker or monster, in the lobby)</summary>
+    public void Become(int actor) { if ((uint)actor >= NetConst.MaxActors || actor == Actor) return; Actor = actor; _any = false; if (_newest >= 0 && (_scratch.Present >> actor & 1) != 0) { ActorState t = _scratch.A[actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; } _ex = _ey = _ez = _gx = _gy = _gz = 0; }
     public byte[] Match { get; private set; } = Array.Empty<byte>();
     public int Tick { get; private set; }
     /// <summary>tests: another build of the game</summary>
@@ -70,7 +72,7 @@ public sealed class GuestSession
     {
         Tick++; _sinceHeard++; if (_sinceHeard > Patience) { State = GuestState.Lost; return; }
         if (_sinceHeard > NetConst.Rate) Input = new PlayerInput { AimYaw = Input.AimYaw }; /* no word for a second: the host has let go of the body long ago, so it does not run on here either, to be pulled back afterwards */ int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
-        if (Tick % NetConst.InputEvery == 0) SendInput(); int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
+        if (Tick % NetConst.InputEvery == 0) SendInput(); while (_sim.Wants(out var wish)) { var w = new BitWriter(_out); w.U((uint)Msg.Wish, 8); byte[] t = System.Text.Encoding.UTF8.GetBytes(wish.text); int n = Math.Min(t.Length, 400); w.U((uint)n, 9); for (int i = 0; i < n; i++) w.U(t[i], 8); foreach (float v in new[] { wish.x, wish.y, wish.z, wish.yaw }) w.U(unchecked((uint)BitConverter.SingleToInt32Bits(v)), 32); Send(_out.AsSpan(0, w.Bytes), true); } int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
     }
 
     private void SendInput()
@@ -88,7 +90,7 @@ public sealed class GuestSession
     {
         if (!Busy && !_awake && State == GuestState.Playing) { _awake = true; var c = new BitWriter(_out); c.U((uint)Msg.Awake, 8); Send(_out.AsSpan(0, c.Bytes), true); }
         if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
-        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); w.U(Home, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
+        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species & 3, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); w.U(Home, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
         for (int most = 2000; most > 0 && _net.Poll(_buf, out _, out int len, out NetSignal sig); most--)
         {
             if (sig == NetSignal.Connected) continue; if (sig == NetSignal.Gone) { if (State is GuestState.Playing or GuestState.Connecting) State = GuestState.Lost; continue; }
