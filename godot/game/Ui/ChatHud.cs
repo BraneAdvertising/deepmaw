@@ -22,12 +22,14 @@ public sealed class ChatWords
     public bool Raised;
     /// <summary>A match as a monster: the frenzy stands over this corner, there is room for three rows.</summary>
     public bool Tight;
+    /// <summary>Lobby or last page: the lines stand over the page, two rows on a dark ground.</summary>
+    public bool Page;
 }
 
 /// <summary>Lines and signs of the talk, low on the left: who speaks, over it the last lines, while typing the field under them. Over whoever speaks and stands in the picture a small sign. Quiet: with nobody speaking and nothing written there is nothing.</summary>
 public partial class ChatHud : Control
 {
-    public ChatWords V = new(); public const float Fades = 8; public const int Most = 5, Open = 8; static int Room(ChatWords v) => v.Tight ? 3 : v.Typing ? Open : Most; bool drew;
+    public ChatWords V = new(); public const float Fades = 8; public const int Most = 5, Open = 8; static int Room(ChatWords v) => v.Page && !v.Typing ? 2 : v.Tight || v.Page ? 3 : v.Typing ? Open : Most; bool drew;
     public override void _Ready() { SetAnchorsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; }
     public override void _Process(double dt) { bool some = V.Typing || V.Mic || V.Wheel || V.Voices.Count > 0 || V.Lines.Count > 0; if (some || drew) QueueRedraw(); drew = some; }
     static float K(Vector2 z) => Mathf.Clamp(Mathf.Min(z.X / 980, z.Y / 530), 0.4f, 1);
@@ -41,7 +43,7 @@ public partial class ChatHud : Control
         DrawColoredPolygon(new[] { at + new Vector2(-0.6f, -0.2f) * r, at + new Vector2(-0.35f, -0.2f) * r, at + new Vector2(-0.02f, -0.48f) * r, at + new Vector2(-0.02f, 0.48f) * r, at + new Vector2(-0.35f, 0.2f) * r, at + new Vector2(-0.6f, 0.2f) * r }, c); foreach (float q in new[] { 0.3f, 0.58f }) DrawArc(at, q * r, -0.75f, 0.75f, 10, c, w);
     }
     /// <summary>Down to here from the foot of the picture the corner belongs to the talk.</summary>
-    public static Rect2 At(Vector2 z, ChatWords v) { float k = K(z), h = (v.Typing ? 40 : 32) * k + Room(v) * 1.4f * Px(k), low = z.Y - (v.Raised ? 64 : 18) * k; return new Rect2(20 * k, low - h, Mathf.Clamp(z.X / 2 - 272 * k, 150 * k, 420 * k) /* the powers stand beside it */, h); }
+    public static Rect2 At(Vector2 z, ChatWords v) { float k = K(z), h = (v.Typing ? 40 : 32) * k + Room(v) * 1.4f * Px(k), low = z.Y - (v.Page ? 10 : v.Raised ? 64 : 18) * k; return new Rect2(20 * k, low - h, Mathf.Clamp(z.X / 2 - 272 * k, 150 * k, 420 * k) /* the powers stand beside it */, h); }
     public override void _Draw()
     {
         var z = GetViewportRect().Size; float k = K(z); var box = At(z, V); float x = box.Position.X, y = box.End.Y; int px = Px(k);
@@ -53,7 +55,7 @@ public partial class ChatHud : Control
             float at = x; void Chip(string s, bool radio, bool mine) { float w = Wide(s, px, 700) + 36 * k; if (at + w > 0.45f * z.X && at > x) return; DrawStyleBox(UiStyle.Box(UiStyle.Night, 4), new Rect2(at, y - 26 * k, w, 26 * k)); if (mine) DrawCircle(new Vector2(at + 13 * k, y - 13 * k), 5 * k, UiStyle.Red); else Sign(new Vector2(at + 14 * k, y - 13 * k), 11 * k, radio, UiStyle.Lure); DrawString(UiStyle.Font(700), new Vector2(at + 28 * k, y - 13 * k + 0.36f * px), s, HorizontalAlignment.Left, -1, px, UiStyle.Bone); at += w + 6 * k; }
             if (V.Mic) Chip("You", false, true); foreach (var q in V.Voices) Chip(q.Who, q.Radio, false); y -= 32 * k;
         }
-        int most = Room(V), shown = 0; for (int i = V.Lines.Count - 1; i >= 0 && shown < most; i--)
+        int most = Room(V), shown = 0; if (V.Page && (V.Typing || V.Lines.Count > 0 && V.Lines[^1].Age < Fades)) DrawStyleBox(UiStyle.Box(UiStyle.Night with { A = 0.94f }, 4), new Rect2(x - 10 * k, y - (most + 0.1f) * 1.4f * px, box.Size.X + 20 * k, (most + 0.45f) * 1.4f * px)); for (int i = V.Lines.Count - 1; i >= 0 && shown < most; i--)
         {
             var l = V.Lines[i]; float a = V.Typing ? 1 : Mathf.Clamp(Fades - l.Age, 0, 1); if (a <= 0) break; string who = l.Who.Length == 0 ? "" : l.Who + (l.Team ? " (team)" : "") + ":  "; var rows = Rows(l.Text, px, box.Size.X, Wide(who, px, 800)); if (shown > 0 && shown + rows.Count > most) break;
             for (int r = rows.Count - 1; r >= 0; r--, shown++) { float from = x; if (r == 0 && who.Length > 0) { Say(x, y, who, px, 800, new Color(l.Team ? UiStyle.Lure : UiStyle.Gold, a)); from += Wide(who, px, 800); } Say(from, y, rows[r], px, 600, new Color(who.Length > 0 ? UiStyle.Bone : UiStyle.Dim, a)); y -= 1.4f * px; }
