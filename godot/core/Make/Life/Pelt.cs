@@ -93,12 +93,23 @@ public sealed class Pelt
             for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) { Edge(a * sy + b * sz, a * sy + b * sz + sx, new(0, a, b), V.Right); Edge(a * sx + b * sz, a * sx + b * sz + sy, new(a, 0, b), V.Up); Edge(a * sx + b * sy, a * sx + b * sy + sz, new(a, b, 0), V.Ahead); }
             V q = g.Lo + (new V(i, j, k) + sum * (1f / n)) * g.H, p = Warp(q); float e = 0.3f * (Warp(q + new V(0.7f * g.H, 0, 0)) - Warp(q - new V(0.7f * g.H, 0, 0))).Length, r = 6 * e; int c = Some(p, r, every, every.Length, some), cc = SomeCuts(p, r, cAll, cAll.Length, cSome);
             V Slope(V at, float w) { float a = Field(at + new V(w, -w, -w), some, c, cSome, cc), b = Field(at + new V(-w, -w, w), some, c, cSome, cc), d = Field(at + new V(-w, w, -w), some, c, cSome, cc), f = Field(at + new V(w, w, w), some, c, cSome, cc); return new V(a - b - d + f, -a - b + d + f, -a + b - d + f) * (0.25f / w); }
-            V n0 = Slope(p, 0.5f * e); float off = Field(p, some, c, cSome, cc) / MathF.Max(0.3f, n0.Length); p -= n0.Unit * Math.Clamp(off, -1.6f * e, 1.6f * e); V nn = Slope(p, 0.6f * e).Unit; id[o] = Point(m, p, nn, some, c);
+            float G(int d, int u, int v) => g.F[o + d] - g.F[o] + g.F[o + d + u] - g.F[o + u] + g.F[o + d + v] - g.F[o + v] + g.F[o + d + u + v] - g.F[o + u + v]; V n0 = new V(G(sx, sy, sz), G(sy, sx, sz), G(sz, sx, sy)).Unit; /* which way it slopes the net knows already */ p -= n0 * Math.Clamp(Field(p, some, c, cSome, cc), -1.6f * e, 1.6f * e); V nn = Slope(p, 0.6f * e).Unit; id[o] = Point(m, p, nn, some, c);
         }
+        float Looks(int a, int b, int c) { V f = V.Cross(m.At[c] - m.At[a], m.At[b] - m.At[a]); float l = f.Length; if (l < 1e-12f) return 0; return V.Dot(f, m.Normal[a] + m.Normal[b] + m.Normal[c]) / (3 * l); }   // how well a face agrees with the way its corners look
         for (int k = 1; k + 1 < g.Nz; k++) for (int j = 1; j + 1 < g.Ny; j++) for (int i = 1; i + 1 < g.Nx; i++)
         {
-            int o = k * sz + j * sy + i; bool a = g.F[o] < 0; void Face(int to, int u, int v) { if (a == g.F[o + to] < 0) return; int p = id[o - u - v], q = id[o - v], r = id[o], s = id[o - u]; if (!a) (q, s) = (s, q); if ((m.At[p] - m.At[r]).Length < (m.At[q] - m.At[s]).Length) { m.Three(p, r, q); m.Three(p, s, r); } else { m.Three(p, s, q); m.Three(q, s, r); } }
+            int o = k * sz + j * sy + i; bool a = g.F[o] < 0; void Face(int to, int u, int v) { if (a == g.F[o + to] < 0) return; int p = id[o - u - v], q = id[o - v], r = id[o], s = id[o - u]; if (!a) (q, s) = (s, q); float x = MathF.Min(Looks(p, r, q), Looks(p, s, r)), y = MathF.Min(Looks(p, s, q), Looks(q, s, r)); if (MathF.Min(x, y) > 0.8f ? (m.At[p] - m.At[r]).Length < (m.At[q] - m.At[s]).Length : x > y) { m.Three(p, r, q); m.Three(p, s, r); } else { m.Three(p, s, q); m.Three(q, s, r); } }
             Face(sx, sy, sz); Face(sy, sz, sx); Face(sz, sx, sy);
+        }
+        for (int turn = 0; turn < 3; turn++)
+        {   // where a fold is finer than the net a point may have been pulled past its neighbour: such points go to the middle between their neighbours
+            var bad = new HashSet<int>(); for (int i = 0; i < m.Index.Count; i += 3) if (Looks(m.Index[i], m.Index[i + 1], m.Index[i + 2]) < 0.08f) for (int k = 0; k < 3; k++) bad.Add(m.Index[i + k]); if (bad.Count == 0) break;
+            var sum = new Dictionary<int, (V At, V Way, int N)>(); for (int i = 0; i < m.Index.Count; i += 3) for (int k = 0; k < 3; k++) { int a = m.Index[i + k]; if (!bad.Contains(a)) continue; var (v, w, n) = sum.GetValueOrDefault(a); foreach (int o in new[] { m.Index[i + (k + 1) % 3], m.Index[i + (k + 2) % 3] }) { v += m.At[o]; w += m.Normal[o]; n++; } sum[a] = (v, w, n); }
+            foreach (var (a, (v, w, n)) in sum) { m.At[a] = V.Mix(m.At[a], v * (1f / n), 0.7f); if (w.Length > 1e-6f) m.Normal[a] = (m.Normal[a] + w.Unit).Unit; }
+        }
+        {   // what still disagrees is lit as it stands
+            var bad = new Dictionary<int, V>(); for (int i = 0; i < m.Index.Count; i += 3) if (Looks(m.Index[i], m.Index[i + 1], m.Index[i + 2]) < 0.15f) for (int k = 0; k < 3; k++) bad[m.Index[i + k]] = V.Zero;
+            if (bad.Count > 0) { for (int i = 0; i < m.Index.Count; i += 3) { int a = m.Index[i], b = m.Index[i + 1], c = m.Index[i + 2]; if (!bad.ContainsKey(a) && !bad.ContainsKey(b) && !bad.ContainsKey(c)) continue; V f = V.Cross(m.At[c] - m.At[a], m.At[b] - m.At[a]); f = f.Unit; foreach (int o in new[] { a, b, c }) if (bad.TryGetValue(o, out V sum)) bad[o] = sum + f; } foreach (var (a, f) in bad) if (f.Length > 1e-6f) m.Normal[a] = f.Unit; }
         }
         return m;
     }
@@ -130,9 +141,9 @@ public sealed class Pelt
                 int o = m.At.Count; uint was = m.Tint; for (int i = 0; i < steps; i++)
                 {
                     float t = i / (float)steps, w = wide * (0.55f + 1.35f * t) * MathF.Sqrt(1 - t) * (t > 0.7f ? 0.9f : 1), thick = 0.42f * w; V p = At(t), d = (At(MathF.Min(1, t + 0.05f)) - At(MathF.Max(0, t - 0.05f))).Unit, u = (over - d * V.Dot(over, d)).Unit, s = V.Cross(d, u); m.Tint = Coat.Blend(root, tip, t);
-                    m.Point(p + s * w, (s * 0.8f + u * 0.6f).Unit); m.Point(p + u * thick, u); m.Point(p - s * w, (u * 0.6f - s * 0.8f).Unit); m.Point(p - u * (0.5f * thick), -u);
+                    m.Point(p + s * w, (s * 0.95f + u * 0.3f).Unit); m.Point(p + u * thick, u); m.Point(p - s * w, (u * 0.3f - s * 0.95f).Unit); m.Point(p - u * (0.5f * thick), -u);
                 }
-                m.Tint = tip; int end = m.Point(At(1), (over * 0.5f + (At(1) - At(0.9f)).Unit).Unit); for (int i = 0; i < steps; i++) for (int j = 0; j < 4; j++) { int a = o + i * 4 + j, b = o + i * 4 + (j + 1) % 4; if (i + 1 == steps) { m.Three(a, b, end); continue; } m.Three(a, b, b + 4); m.Three(a, b + 4, a + 4); } m.Tint = was;
+                m.Tint = tip; m.Three(o, o + 2, o + 1); m.Three(o, o + 3, o + 2); int end = m.Point(At(1), (over * 0.5f + (At(1) - At(0.9f)).Unit).Unit); for (int i = 0; i < steps; i++) for (int j = 0; j < 4; j++) { int a = o + i * 4 + j, b = o + i * 4 + (j + 1) % 4; if (i + 1 == steps) { m.Three(a, b, end); continue; } m.Three(a, b, b + 4); m.Three(a, b + 4, a + 4); } m.Tint = was;
             }
         }
         public override (V, V) Bounds => (half, middle);

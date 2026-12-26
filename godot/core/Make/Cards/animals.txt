@@ -1258,3 +1258,42 @@ pegasus
   coat.2: none
   coat.3: none
   coat.4: none
+
+dragon
+  is a: tale animal
+  built by: four-legged
+  size: high 2.4 3.6 | kg 900 2600 | pace 1.0 2.2 | source nobody has weighed one
+  marks: horns, wings of skin, long tail with a blade, scales, spines along the back
+  skin: one | toes 4 | claw 1 | brow 1.7 | cheek 1 | muscle 1.2 | nostril 0.24 | ribs 0.3
+  made of: scale
+  vary: 0.05
+  gait: gait | flex 0.18 | lift 0.12 | nod 0.02
+  coat.1: back 2f5a34 | second 1c3822 | belly c0a468 | ends 26482a | pattern stripes | size 0.42 | share 0.4 | hair 0.02
+  coat.2: back 7a2018 | second 451210 | belly c89a5c | ends 5a1814 | pattern stripes | size 0.42 | share 0.4 | hair 0.02
+  coat.3: back 34456c | second 1e2a48 | belly a8a48c | ends 2a3858 | pattern stripes | size 0.42 | share 0.4 | hair 0.02
+  coat.jaw: back belly | pattern plain
+  root: chest
+  nods: neck, upper neck, head
+  body: chain | cuts 3 6 8 | root 1 | neck 6 | sides 20 | fine 4 | names rump, chest, neck, upper neck | slices
+    -0.95 1.30 -0.92 1.02 0.12  -0.85 1.42 -0.80 0.88 0.21  -0.55 1.48 -0.50 0.84 0.27  -0.10 1.46 -0.08 0.76 0.31  0.35 1.50 0.38 0.72 0.33  0.65 1.58 0.72 0.80 0.29
+    0.85 1.72 1.00 1.02 0.22  1.02 1.95 1.20 1.42 0.165  1.12 2.22 1.32 1.82 0.14  1.24 2.48 1.46 2.14 0.125  1.40 2.66 1.60 2.36 0.12
+  head: chain | on upper neck | role head, bites | sides 16 | soft 0.1 | slices
+    1.38 2.70 1.50 2.34 0.11  1.50 2.80 1.56 2.33 0.185  1.68 2.79 1.66 2.34 0.20  1.86 2.65 1.84 2.36 0.145  2.06 2.57 2.04 2.36 0.112  2.22 2.56 2.20 2.36 0.105  2.31 2.49 2.28 2.37 0.065
+  jaw: fix | on head | role bites | coat jaw | sides 12 | at 0 2.34 1.55 | slices
+    1.52 2.38 1.54 2.22 0.15  1.70 2.33 1.72 2.17 0.155  1.90 2.28 1.90 2.15 0.118  2.08 2.25 2.08 2.15 0.088  2.18 2.23 2.17 2.17 0.05
+  teeth: teeth | on head | count 7 | step 0.062 | r 0.014 | gum 2.40 | mid 2.355 | tip 2.285 | edge 1.84 0.140  2.06 0.108  2.24 0.092
+  eyes: eyes | on head | at 2.25 1.02 | r 0.036 | colour d8a020
+  horn: spike | pair | on head | role stabs | of horn | colour 3a3028 | r 0.046 0.008 | sides 10 | line 0.10 2.74 1.56  0.155 2.92 1.38  0.185 3.12 1.12
+  cheek horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.028 0.005 | line 0.165 2.50 1.52  0.24 2.49 1.38  0.29 2.54 1.20
+  chin horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.020 0.004 | line 0.14 2.30 1.60  0.18 2.23 1.50  0.20 2.20 1.38
+  crest: crest | on body | count 16 | from -0.88 | step 0.142 | single 9 | r 0.040 | high 0.13 0.10 0.6
+  tail: chain | on rump | role swings | cuts 1 2 3 4 | sides 12 | slices
+    -0.86 1.41 -0.83 0.94 0.19  -1.25 1.27 -1.20 0.90 0.155  -1.70 1.00 -1.66 0.72 0.115  -2.20 0.72 -2.18 0.52 0.080  -2.70 0.55 -2.69 0.42 0.052  -3.15 0.60 -3.15 0.53 0.025
+  blade: spike | on tail 5 | role covers | of horn | colour 3a3028 | r 0.02 0.004 | most 0.13 | flat 0.16 | line 0 0.565 -3.08  0 0.62 -3.34  0 0.72 -3.62
+  fore: legs | on chest | rank 1 | off 0.25 | fold 1 | ends 0.6 | sides 12 | joints 0 0.5  2 0.35  4 0.5  5 0.5 | slices
+    1.15 0.86 0.44 0.10 0.20  0.90 0.90 0.46 0.13 0.25  0.70 0.80 0.48 0.11 0.26  0.50 0.72 0.53 0.08 0.26  0.28 0.70 0.55 0.068 0.26  0.15 0.71 0.54 0.068 0.26
+    0.10 0.78 0.54 0.085 0.26  0.05 0.88 0.54 0.105 0.26  0 0.88 0.55 0.095 0.26
+  hind: legs | on rump | rank 0 | off 0 | fold -1 | ends 0.6 | sides 12 | joints 0 0.5  2 0.75  4 0.35  6 0.5 | slices
+    1.20 -0.46 -0.90 0.12 0.18  0.95 -0.30 -0.96 0.16 0.24  0.74 -0.30 -0.90 0.13 0.26  0.53 -0.56 -0.93 0.09 0.25  0.35 -0.84 -1.05 0.066 0.24  0.22 -0.84 -1.0 0.066 0.24
+    0.12 -0.78 -0.97 0.075 0.24  0.06 -0.62 -0.97 0.105 0.24  0 -0.62 -0.95 0.095 0.24
+  wing: web | on chest | shoulder 0.20 1.42 0.42 | wrist 1.05 2.35 0.30 | r 0.055 | arch 0.12 | colour belly | tips 2.55 2.05 0.10  2.35 1.55 -0.62  1.60 1.22 -1.02  0.26 1.28 -0.62
