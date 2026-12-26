@@ -39,7 +39,7 @@ public sealed partial class Brawl
                 foreach (float at in Smashes) if (Now(at)) { float x = m.X + s * far, z = m.Z + c * far; w.Emit(EventKind.Quake, x, m.Y, z, 1.6f * m.R + 2, m.Id, o.Id); w.Emit(EventKind.Down, x, m.Y, z, o.R, o.Id, m.Id); if (Waves < waves.Length) waves[Waves++] = new Burst(x, m.Y, z, 1.6f * m.R + 2, m.Id, true); Drop(o, 0.02f * o.Mass, 2); }
                 if (u > 0.68f) up = MathF.Max(0, 1.6f * m.R - 0.5f * o.R) * Num.Smooth(0.68f, 0.78f, u); break;
             case Finish.Gnaw:
-                far = 0.95f * m.R + 0.2f * o.R; foreach (float at in Gnaws) if (Now(at)) { w.Emit(EventKind.Tear, o.X, o.Y + 0.6f * o.R, o.Z, o.R, o.Id, m.Id); Drop(o, 0.015f * o.Mass, 1); } break;
+                far = 0.95f * m.R + 0.2f * o.R; /* it lies on the ground, also where that is lower or higher than under the eater: on a slope it hung in the air */ if (o.Depth < 0.3f * o.R) up = Math.Clamp(w.Island.HeightAt(m.X + s * far, m.Z + c * far) - m.Y, -0.8f * m.R, 0.8f * m.R); foreach (float at in Gnaws) if (Now(at)) { w.Emit(EventKind.Tear, o.X, o.Y + 0.6f * o.R, o.Z, o.R, o.Id, m.Id); Drop(o, 0.015f * o.Mass, 1); } break;
             case Finish.Harvest:
                 far = 1.15f * m.R + 0.5f * o.R; up = MathF.Max(0.15f * m.R, 1.5f * m.R - 0.7f * o.R) * Num.Smooth(0.08f, 0.32f, u); if (u > 0.35f && u < Bursts && (int)(u * 24) != (int)(before * 24)) w.Emit(EventKind.Hurt, o.X, o.Y + o.R, o.Z, 0.5f * o.R, o.Id, m.Id);
                 if (Now(Bursts)) w.Emit(EventKind.Boom, o.X, o.Y + o.R, o.Z, 0.7f * o.R, m.Id, o.Id); break;
