@@ -34,8 +34,8 @@ public sealed class Pelt
     /// <summary>A colour that fades out at its rim, under what is painted.</summary>
     public void Tone(V a, V b, float ra, float rb, uint colour) => tones.Add((a, b, ra, rb, colour));
     /// <summary>A line in the second colour of the coat, where the coat has a pattern: the marks of a tabby on brow and cheek.</summary>
-    public void Mark(V a, V b, float ra, float rb) => marks.Add((a, b, ra, rb));
-    readonly List<(V A, V B, float Ra, float Rb)> marks = new(); readonly List<(V A, V B, float Ra, float Rb, uint Colour)> tones = new();
+    public void Mark(V a, V b, float ra, float rb, V way) => marks.Add((a, b, ra, rb, way.Unit)); /* way: from where it is laid on */
+    readonly List<(V A, V B, float Ra, float Rb, V Way)> marks = new(); readonly List<(V A, V B, float Ra, float Rb, uint Colour)> tones = new();
     /// <summary>Round this place the net is so many times finer.</summary>
     public void Near(V at, float r, float fine) => near.Add((at, r, fine));
 
@@ -107,7 +107,7 @@ public sealed class Pelt
         {
             float s = lumps[tube].From + (lumps[tube].To - lumps[tube].From) * tt, along = f.Along(s), a = MathF.Atan2(tx, ty); var (one, two, mark) = c.Look(p, n, f.End0 + (f.End1 - f.End0) * along / MathF.Max(1e-6f, f.Length), along, a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Coat.Packed(two, mark);
         }
-        else m.Colour[id] = thing.Parts[bone].Colour; if (m.Print[id].U >= 0) foreach (var (a, b, ra, rb) in marks) { V ab = b - a; float t = Math.Clamp(V.Dot(p - a, ab) / MathF.Max(V.Dot(ab, ab), 1e-12f), 0, 1), r = ra + (rb - ra) * t; V v = p - a - ab * t; if (V.Dot(v, v) > 36 * r * r) continue; v -= n * (0.9f * V.Dot(v, n)); /* how deep it lies does not count */ float w = 0.5f - 0.5f * (v.Length - r) / r; if (w > m.Print[id].U) m.Print[id] = (MathF.Min(w, 1), m.Print[id].V); } foreach (var (a, b, ra, rb, colour) in tones) { float w = Math.Clamp(-Round(p, a, b, ra, rb) / (0.45f * ra), 0, 1); if (w > 0) { m.Colour[id] = Coat.Blend(m.Colour[id], colour, w); if (m.Print[id].U >= 0) m.Print[id] = (m.Print[id].U * (1 - w), m.Print[id].V); } } foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; if (m.Print[id].U >= 0) m.Print[id] = (0, m.Print[id].V); /* its second colour stays: between two points only the mark may change */ } return id;
+        else m.Colour[id] = thing.Parts[bone].Colour; if (m.Print[id].U >= 0) foreach (var (a, b, ra, rb, way) in marks) { V ab = b - a; float t = Math.Clamp(V.Dot(p - a, ab) / MathF.Max(V.Dot(ab, ab), 1e-12f), 0, 1), r = ra + (rb - ra) * t; V v = p - a - ab * t; if (V.Dot(v, v) > 64 * r * r || V.Dot(n, way) < 0) continue; v -= way * V.Dot(v, way); /* how deep it lies does not count */ float w = 0.5f - 0.5f * (v.Length - r) / r; if (w > m.Print[id].U) m.Print[id] = (MathF.Min(w, 1), m.Print[id].V); } foreach (var (a, b, ra, rb, colour) in tones) { float w = Math.Clamp(-Round(p, a, b, ra, rb) / (0.45f * ra), 0, 1); if (w > 0) { m.Colour[id] = Coat.Blend(m.Colour[id], colour, w); if (m.Print[id].U >= 0) m.Print[id] = (m.Print[id].U * (1 - w), m.Print[id].V); } } foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; if (m.Print[id].U >= 0) m.Print[id] = (0, m.Print[id].V); /* its second colour stays: between two points only the mark may change */ } return id;
     }
 
     /// <summary>A mass of locks, melted into each other where they lie close: a mane, the tail of a horse. One stiff part.</summary>

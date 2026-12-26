@@ -56,7 +56,7 @@ public static class Anatomy
     {
         float brow = card.Number("brow", 1), cheek = card.Number("cheek", 1); uint rim = 0x17110d; if (o.Looks.Count >= 2)
         {
-            V e0 = (o.Looks[0].At + o.Looks[1].At) * 0.5f; int last = head.Rings.Length - 1; V nose = head.Rings[last].Middle, t = (nose - e0).Unit; float r = o.Looks[0].R, wide = 0; foreach (var q in head.Rings) wide = MathF.Max(wide, q.Wide); float big = MathF.Max((nose - e0).Length, 1.6f * wide); p.Near(e0 + t * (0.38f * (nose - e0).Length), 1.75f * big, card.Number("fine", 2.3f));
+            V e0 = (o.Looks[0].At + o.Looks[1].At) * 0.5f; int last = head.Rings.Length - 1; V nose = head.Rings[last].Middle, t = (nose - e0).Unit; float r = o.Looks[0].R, wide = 0; foreach (var q in head.Rings) wide = MathF.Max(wide, q.Wide); float big = MathF.Max((nose - e0).Length, 1.6f * wide); p.Near(e0 + t * (0.38f * (nose - e0).Length), 1.75f * big, card.Number("fine", 3.2f));
             foreach (var (E, n0, R) in o.Looks)
             {
                 float s = MathF.Sign(E.X); V n = n0, up = (V.Up - n * V.Dot(V.Up, n)).Unit, fw = V.Cross(up, n).Unit; if (V.Dot(fw, t) < 0) fw = -fw; p.Cut(E + n * (0.95f * R), E + n * (0.95f * R), 1.05f * R, 1.05f * R, 0.55f * R);
@@ -70,8 +70,8 @@ public static class Anatomy
         if (o.Coat.Pattern == Pattern.Stripes && o.Looks.Count >= 2)
         {   // what every striped cat wears in its face: lines over the brow and back over the cheek
             var (E, n0, R) = o.Looks[0]; var (F, _, _) = o.Looks[1]; V m = (E + F) * 0.5f, half = E - m; float L = half.Length; V Lay(V p) { float best = 1e9f, at = 0; int turns = head.Rings.Length - 1; for (float s = 0; s < turns; s += 0.1f) { float d = MathF.Abs(head.Of(s).Middle.Z - p.Z); if (d < best) { best = d; at = s; } } var r = head.Of(at).Middle; float ang = MathF.Atan2(p.X, p.Y - r.Y); return head.At(at, ang); }
-            foreach (float x in new[] { 0f, 0.34f, -0.34f, 0.72f, -0.72f }) { V a = Lay(m + new V(x * 0.7f * L, 1.0f * L, 0.05f * L)), b = Lay(m + new V(x * 1.0f * L, 1.4f * L, -0.7f * L)), e = Lay(m + new V(x * 1.15f * L, 1.4f * L, -1.7f * L)); p.Mark(a, b, 0.10f * L, 0.12f * L); p.Mark(b, e, 0.12f * L, 0.14f * L); }
-            foreach (int k in new[] { 1, -1 }) for (int i = 0; i < 3; i++) { V a = Lay(m + new V(k * (1.35f + 0.1f * i) * L, -(0.05f + 0.42f * i) * L, -(0.55f + 0.1f * i) * L)), b = Lay(m + new V(k * 1.6f * L, -(0.12f + 0.5f * i) * L, -1.7f * L)); p.Mark(a, b, 0.09f * L, 0.14f * L); }
+            foreach (float x in new[] { 0f, 0.34f, -0.34f, 0.72f, -0.72f }) { V a = Lay(m + new V(x * 0.75f * L, 1.0f * L, (0.62f - 0.5f * MathF.Abs(x)) * L)), b = Lay(m + new V(x * 1.05f * L, 1.4f * L, -0.5f * L)), e = Lay(m + new V(x * 1.15f * L, 1.4f * L, -1.7f * L)); V w = V.Up + V.Ahead * 0.5f; p.Mark(a, b, 0.08f * L, 0.14f * L, w); p.Mark(b, e, 0.14f * L, 0.17f * L, w); }
+            foreach (int k in new[] { 1, -1 }) for (int i = 0; i < 3; i++) { V a = Lay(m + new V(k * (1.35f + 0.1f * i) * L, -(0.05f + 0.42f * i) * L, -(0.35f - 0.12f * i) * L)), b = Lay(m + new V(k * 1.6f * L, -(0.12f + 0.5f * i) * L, -1.7f * L)); p.Mark(a, b, 0.09f * L, 0.17f * L, new V(k, 0, 0.2f)); }
         }
         float muzzle = card.Number("muzzle", 0); if (muzzle > 0 && o.Noses.Count > 0 && o.Looks.Count >= 2)
         {   // two pads under the nose with the furrow between them, the chin, a broad bridge from between the eyes, and the line of the mouth

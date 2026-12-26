@@ -145,7 +145,7 @@ cat
     0.155 0.265 0.17 0.135 0.04  0.185 0.285 0.21 0.18 0.034  0.215 0.305 0.235 0.22 0.031
   head: chain | on upper neck | role head, bites | coat face | sides 20 | fine 5 | soft 0.02 | slices
     0.195 0.305 0.205 0.245 0.025  0.215 0.33 0.22 0.228 0.042  0.25 0.334 0.25 0.226 0.048  0.28 0.314 0.272 0.238 0.034  0.3 0.288 0.292 0.247 0.019  0.312 0.279 0.306 0.257 0.010
-  eyes: eyes | on head | at 2.75 0.80 | r 0.0090 | colour 7a8a28 | deep 0.55
+  eyes: eyes | on head | at 2.75 0.80 | r 0.0104 | colour 7a8a28 | deep 0.55
   ear: spike | pair | on head | role hears | r 0.0205 0.002 | most 0.002 | flat 0.40 | line 0.029 0.316 0.232  0.036 0.340 0.235  0.041 0.362 0.236
   nose: nub | on head | of nose | colour 8a5048 | size 0.0055 0.0045 0.006 | at 0 0.276 0.313
   tail: chain | on rump | role swings | cuts 1 2 3 4 | sides 8 | slices
