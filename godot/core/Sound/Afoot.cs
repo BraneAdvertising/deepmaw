@@ -27,11 +27,11 @@ public static class Afoot
 /// <summary>The fear of one who is hunted, 0..1. It jumps when one is seen, builds with the time in sight, full after some twelve seconds, and falls away over some eight when the sight is lost. metres counts only for the hunter, who sees its prey anyway; a person is never told by the music how near the monster is: pass Unknown.</summary>
 public struct Fear
 {
-    public const float Unknown = 40; public float Now { get; private set; } /* seconds seen without a break, and since then */ public float Seen { get; private set; } public float Lost { get; private set; }
-    /// <summary>True in the picture in which it begins: the strings jump in.</summary>
-    public bool Step(float dt, bool seen, float metres)
+    public const float Unknown = 40, Peace = 20; bool met; public float Now { get; private set; } /* seconds seen without a break, and since then */ public float Seen { get; private set; } public float Lost { get; private set; }
+    /// <summary>In the picture in which one is seen: 2 after twenty seconds of peace (or for the first time), the strings jump in; 1 after less, a soft swell; after a blink nothing. Otherwise 0.</summary>
+    public int Step(float dt, bool seen, float metres)
     {
-        float near = 1 - Num.Smooth(8, 90, metres); if (seen) { bool begins = Seen <= 0 && (Lost > 2.5f || Now < 0.05f); Seen += dt; Lost = 0; float top = 0.55f + 0.45f * MathF.Max(near, Num.Clamp01(Seen / 14)); Now = MathF.Min(MathF.Max(Now, 0.30f + 0.15f * near), top) ; Now = MathF.Min(top, Now + dt * (0.045f + 0.16f * near)); return begins; }
-        Seen = 0; Lost += dt; if (Lost > 0.8f) Now = MathF.Max(0, Now - dt / 8); return false;
+        float near = 1 - Num.Smooth(8, 90, metres); if (seen) { int begins = Seen > 0 ? 0 : !met || Lost >= Peace ? 2 : Lost > 2.5f ? 1 : 0; met = true; Seen += dt; Lost = 0; float top = 0.55f + 0.45f * MathF.Max(near, Num.Clamp01(Seen / 14)); Now = MathF.Min(MathF.Max(Now, 0.30f + 0.15f * near), top) ; Now = MathF.Min(top, Now + dt * (0.045f + 0.16f * near)); return begins; }
+        Seen = 0; Lost += dt; if (Lost > 0.8f) Now = MathF.Max(0, Now - dt / 8); return 0;
     }
 }

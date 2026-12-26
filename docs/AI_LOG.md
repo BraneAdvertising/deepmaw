@@ -9188,3 +9188,8 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - docs/art/port/anim55_turn.jpg: DEEPMAW and SKRITCH R 14, looked at by me: the body leans over the standing foot, the tail trails.
 - **Tests:** core not finished when this was pushed: 950 passed and 1 failed ("steps: DEEPMAW R 300 about"), mended after that; steps, joins and body then run again alone: 504 passed, 0 failed; same passed; the game builds before the last line was changed, not built again. Fight 4 FAIL, the same four as on join9 defd5643 (6dd6b8ea is not merged here). **Not run:** the rest of core and city on the last state.
 - **Not verified:** bites and rays begun in the middle of a turn, while the body stands up to 0.75 R beside its place in the rules; a moving film; the running game, a real card, online.
+
+
+## 2026-12-26 Port, sound lane (branch h33/audio): fewer stings in Hunted
+- **Goal (lead):** the full sting only after 20 s unseen, otherwise a short soft swell. **Changed:** core/Sound/Afoot.cs (Fear.Step says 2, 1 or 0), SoundHunted.cs, pack hunted (chase.swell, made by us), levels, test/sound.
+- **Measured:** the same round of three programs as before: 1 sting and 3 swells for each guest (5 stings before). **Tests:** test/sound 32 PASS. **Not verified:** by ear.
