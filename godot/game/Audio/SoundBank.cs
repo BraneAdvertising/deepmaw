@@ -42,7 +42,7 @@ public sealed class SoundBank
     public double MusicMilliseconds { get; private set; }
 
     static SoundBank kept; static System.Threading.Tasks.Task<SoundBank> coming; /// <summary>Reads them on another thread, behind the title.</summary>
-    public static void Begin() { if (kept == null) coming ??= System.Threading.Tasks.Task.Run(() => new SoundBank()); }
+    public static void Begin() { if (kept == null) coming ??= Crew.Run(() => new SoundBank()); }
     /// <summary>What Begin has read, once it is there; never waits.</summary>
     public static SoundBank Ready => kept ?? (coming is { IsCompletedSuccessfully: true } t ? kept = t.Result : null);
     /// <summary>The recordings stay in memory from the first match on; what a match made of them does not.</summary>
@@ -53,7 +53,7 @@ public sealed class SoundBank
     /// <summary>For the title, every picture: has the option been changed? The other music is read behind the picture; true once it is there.</summary>
     public bool Retuned()
     {
-        if (tuning == null) { if (NewMusic == Chosen) return false; bool q = tuningNew = Chosen; tuning = System.Threading.Tasks.Task.Run(() => Tunes(q)); return false; } if (!tuning.IsCompleted) return false;
+        if (tuning == null) { if (NewMusic == Chosen) return false; bool q = tuningNew = Chosen; tuning = Crew.Run(() => Tunes(q)); return false; } if (!tuning.IsCompleted) return false;
         var t = tuning; tuning = null; if (!t.IsCompletedSuccessfully || tuningNew != Chosen) return false; Tune(t.Result, tuningNew); return true;
     }
     Dictionary<string, List<Take>> Tunes(bool fresh) { var l = new Dictionary<string, List<Take>>(); foreach (var p in Packs.Music(fresh)) Read(p, l); return l; }
@@ -68,11 +68,11 @@ public sealed class SoundBank
     static void Read(string pack, Dictionary<string, List<Take>> takes) { try { Unpack(pack, takes); } catch (Exception e) { GD.PushError($"sound pack {pack} cannot be read to its end: {e.Message}"); } }
     static void Unpack(string pack, Dictionary<string, List<Take>> takes)
     {
-        if (!FileAccess.FileExists(Home + pack + ".json") || !FileAccess.FileExists(Home + pack + ".pak")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
+        if (Crew.Over) return; if (!FileAccess.FileExists(Home + pack + ".json") || !FileAccess.FileExists(Home + pack + ".pak")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
         var all = FileAccess.GetFileAsBytes(Home + pack + ".pak");
         foreach (var e in Json.ParseString(FileAccess.GetFileAsString(Home + pack + ".json")).AsGodotArray())
         {
-            var d = e.AsGodotDictionary(); string name = d["name"].AsString(); int at = d["at"].AsInt32(), len = d["len"].AsInt32(), colon = name.IndexOf(':'); if (colon > 0) name = name[..colon];
+            if (Crew.Over) return; var d = e.AsGodotDictionary(); string name = d["name"].AsString(); int at = d["at"].AsInt32(), len = d["len"].AsInt32(), colon = name.IndexOf(':'); if (colon > 0) name = name[..colon];
             var s = AudioStreamOggVorbis.LoadFromBuffer(all.AsSpan(at, len).ToArray()); if (s == null) { GD.PushWarning($"sound {name} cannot be read"); continue; }
             if (d.TryGetValue("loop", out var from)) { s.Loop = true; s.LoopOffset = from.AsDouble(); }
             if (d.TryGetValue("beats", out var beats)) { s.Loop = false; s.BeatCount = beats.AsInt32(); s.Bpm = d["bpm"].AsDouble(); }   /* a piece of music with its rest: played in a list */

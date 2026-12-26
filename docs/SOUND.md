@@ -286,6 +286,32 @@ Fight in town with falling houses (`--scene=town`, 60 s, before 4 runs, after 6;
 
 The bite into the rival did not get better: hit, ray and cry of the same blow lie over it, and 1 LU more on it changed nothing.
 
+### Near and far, ground and flesh, inside and outside
+
+Pack `around` (`around.py`), `SoundAround.cs`. The owner's sounds stay the first layer of everything; these lie round them.
+
+- **A house that falls** (more than 40 rooms): beside the crash its own timber and walls. Near by: the air it pushes, dust, and stones that patter down round the ear for some 3 s. From some 2 to 5 arms on instead a long low roll. At 60 ft, 1 / 3 / 6 / 10 arms away: -15.5 / -21.9 / -30.7 / -36.8 LUFS. At most one such stack in 2.2 s; without that limit they buried the steps (44 % instead of 33 %).
+- **Steps:** the ground gives back more or less of the weight: sand 0.68, shallow water 0.85, grass 0.9, rubble 1, street 1.12. From R 2.2 on the pavement breaks, from R 4 on windows near by tremble.
+- **Blows** meet plates (FERROX) or hide and flesh, harder when the one who strikes is larger.
+- **Bites:** cry, hit and ray of the same blow give way 5 dB for a quarter of a second. Bite into the rival buried 23 % of 81, before that change 49 % of 70 (in the last round 34 %).
+- **The beach** is heard from where it lies, near (within some 70 m) and far (420 m); the town from its side by one who stands outside.
+- **Swallowed:** for two seconds the hero hears heart and gurgling, and the world through the walls (highs 20 dB lower); then the picture is outside, and so is the ear. **Under water** shells and falling houses have sounds of their own.
+- All modes, 40 s each: nothing over -1.5 dBFS; chapters -20.1 to -23.6 LUFS, duel -17.1, Free Play -15.9 to -23.4, survival -25.8, space -22.1.
+
+### People who talk online: voice in the world and walkie-talkie
+
+Who hears whom, and by which way, is the host's word (docs/VOICE.md, online lane). How it sounds: `core/Sound/Speaking.cs` (no engine: both sounds, all noises worked out, no recordings) and `game/Audio/SoundSpeech.cs`.
+The line calls `sound.Speech`: `Hear(who, pcm, count, hz)`, `Place(who, mouth, reach, radio, muffled)` each picture, `Beside(who)`, `Ends(who)`, `Leaves(who)`; `Is(who)` tells the screen who speaks and by which way.
+
+- **Every voice comes out equally loud**, a whisper into a bad microphone too (30 dB apart before, under 1 dB after).
+- **In the world:** from its direction; -6 dB at a quarter of its reach, -10 at half, -13 at three quarters, nothing at the end. Behind a house -4 dB and dull (1500 Hz), under water with the ear 800 Hz, through the surface 650 Hz, out of a belly 600 Hz.
+- **Radio:** a ring of 0.42 s, only when it was silent for 12 s before; click and rush of the key at start and end; about 300 to 3400 Hz, squeezed and a little distorted; hiss, crackle and short fades grow with the distance and are at their worst 25 times as far away as the voice carries. The time the ring takes is made up for in the pauses.
+- **The rest steps back** while somebody is heard: world 6 dB and music 8 dB when it is calm, up to 14 and 13 in a loud battle (`SoundMix.Din`), roars 4 more. On top a hole in the world where speech lies (up to 11 dB from 500 to 4000 Hz, the bass stays) and up to 4 dB more of the consonants. Down in 0.1 s; it waits 0.7 s after a sentence and takes 2.5 s to come back, so that nothing pumps.
+- Buses: Speech and Radio, both into Voices (the player's volume for voices). One voice costs about 0.1 ms a picture, no garbage; 16 speakers at most.
+
+Measured with four free spoken lines (CC0, `tools/snd_src/free/say_*`, not in the game), by comparing band envelopes with the original (1 = untouched; a short version of STOI of our own, `tools/port/sound/speech.py`): voice in the world 0.99; radio 0.91 just out of reach, 0.88 at four times, 0.77 at 18 times the reach.
+In a real match, all other sound with it (`tools/port/sound/talk.sh`, then `heard.py`; a recording without voices scores 0.27 to 0.32 there): in town 0.76 to 0.84, beside a rival of the own size 0.80 to 0.84, beside two giants of R 60 in battle 0.72 to 0.78 (0.53 to 0.71 before the hole). The first numbers written here, 0.17 to 0.69, came from a ruler that did not follow the voice when it makes up for lost time. Sample: docs/art/port/sound_43_voice_and_radio.ogg.
+
 ### Any thing at all: by its stuff and size
 
 Pack `stuffs` (`stuff.py`), `core/Sound/Stuffed.cs`, `game/Audio/SoundStuff.cs`. No name of a thing is asked, only what it is made of and how many metres it is: glass, wood, metal, stone, soft, water, paper, plastic; each as a cup, a chair and a car (0.15, 0.9, 5 m), bent between them by speed. Gold is deeper than silver, china higher than clay. A stuff that nobody knows yet is sorted by its hardness, weight, metal and fire.
@@ -343,14 +369,13 @@ Two of 39 do not follow the size: middle-sized breaking glass lay higher than sm
 
 ### Animals made from words
 
-Pack `calls`, `Calls` in Stuffed.cs: 34 families. 36 of the 49 animals on the cards have a voice. It calls when it is made and every 11 to 29 s; larger than in nature it calls deeper. Only what is made of flesh: a golden lion is silent.
+Pack `calls`, `Calls` in Stuffed.cs. 44 of the 49 animals on the cards have a voice. It calls when it is made and every 11 to 29 s; larger than in nature it calls deeper. Only what is made of flesh: a golden lion is silent.
 
-- From the CC0 clips of FSD50K: horse, cow, pig, sheep, goat, dog, cat, lion, monkey, mouse, duck, goose, swan, hen, rooster, raven, pigeon, parrot, owl, frog, dinosaur.
-- From the National Park Service and NOAA, public domain by the word of their own pages: wolf, bear, deer, fawn, fox, crocodile, eagle, gull, whale, dolphin.
-- Relatives that share a voice: tiger and leopard the lion's, polar bear the grizzly's, boar the pig's, unicorn and pegasus the horse's, crocodile an alligator's, deer and fawn an elk's and its calf's. The monkey is a troop of howler monkeys, the dinosaur a growl through a paper tube.
-- Built from relatives, lower and slower: donkey and zebra from the horse, camel and dromedary from the cow. Nobody has heard whether they pass.
-- **Silent, no fitting free recording found:** elephant, penguin, panda, peacock, chimpanzee, gorilla, snake. **Hardly ever heard in nature:** giraffe, rabbit, shark, octopus, crab, spider.
-- Refused by their own descriptions: wolf howls and monkeys made by people, an owl that says "it's just me", a wooden frog, a hawk cut from somebody else's clip, a "rhinoceros" that is a French horn. The bear roar in store is a human growl and is not used for the bear. Wikimedia Commons was not used: it answered 429, and its robots.txt closes the search to programs.
+- **Themselves:** horse, cow, pig, sheep, goat, donkey, camel, dog, cat, lion, wolf, bear, fox, deer, fawn, elephant, chimpanzee, peacock, mouse, rabbit (it thumps), duck, goose, swan, hen, rooster, raven, pigeon, gull, eagle, parrot, owl, frog, whale, dolphin.
+- **Relatives:** tiger and leopard the lion, polar bear the grizzly, boar the pig, unicorn and pegasus the horse, dromedary the camel, crocodile an alligator, monkey howler monkeys, zebra short barks made from the horse, panda a goat (pandas bleat), penguin the donkey, higher (the jackass penguin has its name from that).
+- **Made here:** the gorilla beats its chest, the snake hisses (noise and nothing else), the dinosaur growls through a paper tube.
+- **Silent, as they are in nature:** giraffe, shark, octopus, crab, spider.
+- **Sources:** CC0 clips of FSD50K; National Park Service and NOAA (public domain); the film sound library of the University of Southern California on the Internet Archive (CC0 by the licence link of each page: https://archive.org/details/SSE_Library_ANIMALS and its sisters); one CC0 clip of Wikimedia Commons (elephant). That library is made of old film recordings; that nobody else has a claim on them is what the page says, not something that was checked.
 
 ### Sounds of deeds
 

@@ -12,6 +12,7 @@ State of 2026-12-24. Every clip with title, author, link and licence: `godot/LIC
 | stuffs | any thing by its stuff and size: glass, wood, metal, stone, soft, water, paper, plastic, each small, middle, big; breaks, falls, is struck, puts itself together, rolls | tools/port/sound/stuff.py stuffs | CC0 clips already listed below, and synthesis |
 | calls | voices of animals made from words, 31 families | tools/port/sound/stuff.py calls | CC0 clips, and public domain recordings of the National Park Service and NOAA |
 | deeds | single notes, syllables, ticks, wing beats, drums from which deeds are put together | tools/port/sound/deeds.py | synthesis, and CC0 clips already listed below |
+| around | a house that falls in layers near and far, pavement and windows under a giant, what a blow meets, two beaches, inside of a belly, blows under water | tools/port/sound/around.py | CC0 recordings listed below, and synthesis |
 | space | thin air, breath, a radio without a voice, bodies that are swallowed | tools/port/sound/free.py space | CC0 clips already listed below, and synthesis |
 | pieces | only with the option "New music": 27 pieces of music with their rests | tools/port/sound/music.py pieces | written and synthesised here |
 | voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |
@@ -143,6 +144,7 @@ Written by `tools/snd_src/proof.py`.
 | scream_w_2, scream_w_3 | Woman scream.wav | Vidrik | https://freesound.org/s/384213/ | CC0 1.0 |
 | call_goat_1 | S034_Goat_Bleeting_Mono.wav | Pól | https://freesound.org/s/385913/ | CC0 1.0 |
 | call_horse_1 | Horse neigh | felix.blume | https://freesound.org/s/385947/ | CC0 1.0 |
+| call_rabbit_1 | Rabbit Thump on Soil | kessir | https://freesound.org/s/386007/ | CC0 1.0 |
 | chain_drop | Steel - Chain drop | ldezem | https://freesound.org/s/386213/ | CC0 1.0 |
 | steel_drop | Steel - Combination drop short | ldezem | https://freesound.org/s/386218/ | CC0 1.0 |
 | fire_roar | Fire -massive no cracking.wav | Aegersum | https://freesound.org/s/387924/ | CC0 1.0 |
@@ -192,7 +194,7 @@ Written by `tools/snd_src/proof.py`.
 | anvil | Hammer hitting an anvil | draftcraft | https://freesound.org/s/434339/ | CC0 1.0 |
 <!-- /clips -->
 
-## Recordings of agencies of the United States
+## Recordings from elsewhere: agencies of the United States, USC on the Internet Archive, Wikimedia Commons
 
 Public domain by the word of the pages themselves, opened and read on 2026-12-26. The National Park Service and NOAA ask to be named; the credits do.
 
@@ -209,3 +211,22 @@ Public domain by the word of the pages themselves, opened and read on 2026-12-26
 | call_gull_1 | Western Gull | NPS | https://www.nps.gov/subjects/sound/sounds-western-gull.htm | public domain: "The files are in the public domain and may be downloaded" (NPS sound gallery) |
 | call_dolphin_1, call_dolphin_2 | Bottlenose dolphin | NOAA Fisheries, Passive Acoustics Group | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals | public domain: work of a federal agency; NOAA says of its content "Most of NOAA's information is in the public domain and CANNOT be copyrighted" and asks to be named |
 | call_whale_1, call_whale_2, call_whale_3, call_whale_4 | Humpback whale song | NOAA Fisheries, Passive Acoustics Group | https://www.fisheries.noaa.gov/national/science-data/sounds-ocean-mammals | public domain: work of a federal agency; NOAA says of its content "Most of NOAA's information is in the public domain and CANNOT be copyrighted" and asks to be named |
+| call_donkey_1 | Donkey braying | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_ANIMALS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| call_camel_1, call_camel_2, call_camel_3 | Camels grunt and call; birds in bg | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_ANIMALS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| call_chimp_1 | Chimpanzee Loud screams | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_ANIMALS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| call_chimp_2, call_chimp_3 | Chimpanzee whimper and scream | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_ANIMALS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| call_peacock_1, call_peacock_2 | Peacock calls | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_BIRDS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| call_elephant_1 | Elephant voice - trumpeting.ogg | Wikimedia Commons user தகவலுழவன் (name in Tamil script) | https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg | CC0 1.0, as the file page says ("Own work") |
+| fall_house_wood | Wooden building collapses quickly | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_DESTRUCTION | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| fall_wall_1, fall_wall_2 | Wall falls down from fire damage | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_DESTRUCTION | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| fall_beams | Mine tunnel collapsing; wooden beams | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_DESTRUCTION | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| fall_blow_1, fall_blow_2, fall_blow_3 | Several large buildings exploding | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_EXPLOSIONS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| fall_boulders | Boulders fall down mountain and crash explosively | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_NATURAL_DISASTER | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| fall_landslide | Landslide | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_NATURAL_DISASTER | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| fall_rocks | Rocks falling | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_NATURAL_DISASTER | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| fall_dirt | Falling rock & dirt debris | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_DIRT_SAND | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| stone_on_stone | Heavy stone falling onto stone | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_ROCKS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| heart_human | Human heartbeat | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_HUMAN | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| surf_near | Close up surf | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_WATER | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| surf_far | Surf; medium distance; loopable | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_WATER | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
+| blast_under | Underwater explosions; 3 takes | Sunset Editorial / USC, Craig Smith | https://archive.org/details/SSE_Library_EXPLOSIONS | CC0 1.0, as the licence link of the page says (https://creativecommons.org/publicdomain/zero/1.0/) |
