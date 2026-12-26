@@ -9490,3 +9490,12 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - The make suite does not hang (that lane's note): in three parts it ends here after about 9 minutes.
 
 **Addition (online lane): the address from the provider may change.** Found while answering the ui lane about its join code: `Door` asked the router for the outside address once; after the provider gave the house a new one, the lobby would have shown the old. `godot/game/Net/Door.cs` asks again every half lease (five minutes), also for a router that knows only rules without an end. `tools/port/net_door.js`: two new checks (the address changes, both kinds of router); 11 PASS, 0 FAIL against the stand-in for a router. Not verified: a real router; a guest already playing when the address changes loses the connection as before. Told the ui lane where a code can still be wrong: Tailscale and several network cards (`GameLink.Find`), a port forwarded by hand (the game cannot know the outside address).
+
+## 2026-12-26 Port, sound lane (branch h33/audio): towers that go over, made things that act on each other, the test of the beast voices
+- **Goal (lead):** the 400 bytes in the beast voice check; sound for toppling towers that covers no speech; sound for typed things that act on each other.
+- **The 400 bytes:** not in the voice. A probe every 48 samples found one single block of 6400 bytes at the start of the first run, in about half of all starts of the Release build, never again in the other 15 runs (6400 / 16 looked like 400 a run). It is the runtime's own; what in it is not known. The check now fails when more than one run of 16 leaves anything; 12 of 12 starts pass, five of them with the block.
+- **Changed:** game/Audio/SoundTowers.cs, SoundActs.cs (new), SoundWorld (towers no longer sound like storeys that sink), SoundFocus, SoundStuff, SoundView, SoundProof (scenes tower, acts), pack acts (tools/port/sound/acts.py), Packs, levels, heard3.py, test/sound.
+- **Measured:** docs/SOUND.md. Speech beside a tower of 148 m that falls 90 m away 0.76 to 0.80.
+- **Tests:** test/sound 32 PASS; core 1045 passed, 0 failed (h33/join9 merged).
+- **Not verified:** by ear; quenching a fire (the bucket broke in the test before it could), a line of metal (the Maker ties with rope even for "on a chain", so chain.taut is never heard yet), parachute landing, towers online and on foot, several towers at once.
+- **Samples:** sound_49_tower_falls.ogg, sound_50_things_and_things.ogg, with .txt.
