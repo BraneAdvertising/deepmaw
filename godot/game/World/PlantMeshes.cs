@@ -19,14 +19,13 @@ public sealed class PlantMeshes
         a[(int)Godot.Mesh.ArrayType.Custom0] = keep.SelectMany(i => new[] { p.Extra[i].X, p.Extra[i].Y, p.Extra[i].Z, p.Extra[i].W }).ToArray(); a[(int)Godot.Mesh.ArrayType.TexUV] = keep.Select(i => new Vector2(p.Step[i].Grow, p.Step[i].At)).ToArray(); a[(int)Godot.Mesh.ArrayType.Index] = ix;
         a[(int)Godot.Mesh.ArrayType.Custom1] = keep.SelectMany(i => new[] { p.Along[i].Way.X, p.Along[i].Way.Y, p.Along[i].Way.Z, p.Along[i].Out }).ToArray(); var m = new ArrayMesh(); m.Surface(Godot.Mesh.PrimitiveType.Triangles, a, null, null, (Godot.Mesh.ArrayFormat)((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift | (long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom1Shift)); return m;
     }
-    /// <summary>A plant of a dozen to thirty triangles for where it is lower than about a dozen points of the picture. 0 fir, 1 oak, 2 birch, 3 bush, 4 palm.</summary>
-    public static PlantMeshes Speck(int kind) => new(kind switch { 1 => Plant.Tree(Plant.OakTree, 2), 2 => Plant.Tree(Plant.BirchTree, 2), 3 => Plant.Bush(2), 4 => Plant.Palm(2), _ => Plant.Fir(2) });
-    /// <summary>With all branches, for those right before the camera; numbers as in Speck.</summary>
-    public static PlantMeshes Close(int kind) => new(kind switch { 1 => Plant.Tree(Plant.OakTree, -1), 2 => Plant.Tree(Plant.BirchTree, -1), 3 => Plant.Bush(-1), _ => Plant.Fir(-1) });
-    public static PlantMeshes Fir(bool far) => new(Plant.Fir(far ? 1 : 0));
-    public static PlantMeshes Oak(bool far) => new(Plant.Tree(Plant.OakTree, far ? 1 : 0));
-    public static PlantMeshes Birch(bool far) => new(Plant.Tree(Plant.BirchTree, far ? 1 : 0));
-    public static PlantMeshes Bush(bool far) => new(Plant.Bush(far ? 1 : 0));
+    /// <summary>kind: 0 fir, 1 oak, 2 birch, 3 bush, 4 tall oval tree, 5 tree like a vase. detail: -1 close by, 0 near, 1 afar, 2 a dozen to thirty triangles for the horizon.</summary>
+    public static PlantMeshes Of(int kind, int detail) => new(kind switch { 1 => Plant.Tree(Plant.OakTree, detail), 2 => Plant.Tree(Plant.BirchTree, detail), 3 => Plant.Bush(detail), 4 => Plant.Tree(Plant.OvalTree, detail), 5 => Plant.Tree(Plant.VaseTree, detail), _ => Plant.Fir(detail) });
+    public static PlantMeshes Speck(int kind) => kind == 4 ? new(Plant.Palm(2)) : Of(kind, 2);
+    public static PlantMeshes Fir(bool far) => Of(0, far ? 1 : 0);
+    public static PlantMeshes Oak(bool far) => Of(1, far ? 1 : 0);
+    public static PlantMeshes Birch(bool far) => Of(2, far ? 1 : 0);
+    public static PlantMeshes Bush(bool far) => Of(3, far ? 1 : 0);
     public static PlantMeshes Palm() => new(Plant.Palm(0));
     public static PlantMeshes Stump() => new(Plant.Stump());
 }
