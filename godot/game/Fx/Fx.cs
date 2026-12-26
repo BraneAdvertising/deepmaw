@@ -40,11 +40,11 @@ public partial class Fx : Node3D
         HouseView.Heavy = Gust; TreeExited += () => { if (HouseView.Heavy?.Target == this) HouseView.Heavy = null; };
         AddChild(Puffs); ((VisualInstance3D)Puffs).Layers = SmokeLayer; AddChild(Sparks); AddChild(Chunks); AddChild(Rubble); Rubble.Broke = Shatter; MakeDust(); MakeStains(); MakeStates(); for (int i = 0; i < rays.Length; i++) AddChild(rays[i] = new RayView()); for (int i = 0; i < lamps.Length; i++) { lamps[i].L = new OmniLight3D { LightVolumetricFogEnergy = 0, Visible = false, OmniAttenuation = 1.5f }; AddChild(lamps[i].L); }
         AddChild(glare = new OmniLight3D { LightSpecular = 0.25f, LightVolumetricFogEnergy = 0, Visible = false, OmniAttenuation = 0.9f, LightColor = new Color(1, 0.8f, 0.55f) });
-        MakePrints(); var scorch = Burn(); for (int i = 0; i < glows.Length; i++) AddChild(new Decal { TextureAlbedo = scorch, TextureEmission = glows[i], Visible = false });   /* keep every glow in the decal atlas: a new one there would stop the game */ for (int i = 0; i < marks.Length; i++) { var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = scorch, TextureEmission = glows[0], Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.2f, DistanceFadeEnabled = true, DistanceFadeBegin = 500, DistanceFadeLength = 200 }; AddChild(d); marks[i].D = d; }
+        MakePrints(); var scorch = soot = Burn(); Cut(); for (int i = 0; i < glows.Length; i++) AddChild(new Decal { TextureAlbedo = i == 5 ? cut : scorch, TextureEmission = glows[i], Visible = false });   /* keep every glow in the decal atlas: a new one there would stop the game */ for (int i = 0; i < marks.Length; i++) { var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = scorch, TextureEmission = glows[0], Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.2f, DistanceFadeEnabled = true, DistanceFadeBegin = 500, DistanceFadeLength = 200 }; AddChild(d); marks[i].D = d; }
     }
     /// <summary>A burnt patch with a ragged edge, and its glowing middle.</summary>
     /// <summary>What glows in burnt ground: 0 plain embers, then one for the ray of each monster.</summary>
-    readonly Texture2D[] glows = new Texture2D[5]; static readonly float[] Cool = { 0.35f, 0.3f, 0.55f, 0.14f, 0.3f };
+    readonly Texture2D[] glows = new Texture2D[6]; /* 5: the cut a ray draws */ Texture2D soot, cut; static readonly float[] Cool = { 0.35f, 0.3f, 0.55f, 0.14f, 0.3f, 0.22f };
     Texture2D Burn()
     {
         const int S = 256; var a = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); var g = new Image[5]; for (int i = 0; i < 5; i++) g[i] = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); var f = new FastNoiseLite { Seed = 3, Frequency = 0.02f, FractalOctaves = 5 };
@@ -56,6 +56,25 @@ public partial class Fx : Node3D
             for (int i = 1; i < 5; i++) { var c = Hue((Species)(i - 1)); float q = i switch { 1 => MathF.Max(h, 0.8f * vein), 2 => MathF.Pow(Num.Clamp01((0.34f - r + 0.3f * n) * 5), 1.5f), 3 => MathF.Max(h, vein), _ => MathF.Max(0.35f * h, vein) }; g[i].SetPixel(x, y, i == 3 ? new Color(q, q * q * 0.42f, q * q * q * 0.05f) : new Color(q * Num.Lerp(c.R * c.R, 1, 0.5f * q * q * q), q * Num.Lerp(c.G * c.G, 1, 0.5f * q * q * q), q * Num.Lerp(c.B * c.B, 1, 0.5f * q * q * q))); }
         }
         a.GenerateMipmaps(); for (int i = 0; i < 5; i++) { g[i].GenerateMipmaps(); glows[i] = ImageTexture.CreateFromImage(g[i]); } return ImageTexture.CreateFromImage(a);
+    }
+
+    /// <summary>What a ray leaves where it runs: a groove of molten ground with soot on both sides. Its length lies along the picture, and both ends run out.</summary>
+    void Cut()
+    {
+        const int W = 128, L = 256; var a = Image.CreateEmpty(W, L, false, Image.Format.Rgba8); var g = Image.CreateEmpty(W, L, false, Image.Format.Rgba8); var f = new FastNoiseLite { Seed = 21, Frequency = 0.035f, FractalOctaves = 4 };
+        for (int y = 0; y < L; y++) for (int x = 0; x < W; x++)
+        {
+            float u = (x - 63.5f) / 64, v = (y - 127.5f) / 128, n = f.GetNoise2D(x, y), n2 = f.GetNoise2D(2.6f * x + 300, 2.6f * y), ends = Num.Clamp01((1 - MathF.Abs(v)) * 9), r = MathF.Abs(u + 0.10f * f.GetNoise2D(0, 1.3f * y + 700)), dark = Num.Clamp01((0.62f - r + 0.6f * n) * 2.6f) * Num.Clamp01((1 - MathF.Abs(u)) * 7) * ends, hot = Num.Clamp01((0.20f - r + 0.16f * n2) * 8) * ends, crack = MathF.Max(0, 1 - 11 * MathF.Abs(n2)) * Num.Clamp01((0.5f - r) * 4) * ends; hot = MathF.Max(hot * (0.55f + 0.9f * MathF.Max(0, 0.5f + n2)), 0.45f * crack);
+            float rim = Num.Clamp01(1 - MathF.Abs(r - 0.26f) * 14) * 0.10f; a.SetPixel(x, y, new Color(0.022f + rim, 0.019f + 0.9f * rim, 0.017f + 0.8f * rim, 0.95f * dark)); hot = Num.Clamp01(hot); g.SetPixel(x, y, new Color(hot, hot * hot * 0.42f, hot * hot * hot * 0.10f));
+        }
+        a.GenerateMipmaps(); g.GenerateMipmaps(); cut = ImageTexture.CreateFromImage(a); glows[5] = ImageTexture.CreateFromImage(g);
+    }
+    struct Groove { public Vector3 From, End, N; public int Mark; public float Quiet; public bool On; } readonly Groove[] grooves = new Groove[4];
+    /// <summary>The ray runs over ground or wall: the groove grows with it, and a new one begins where it turns. One mark for each straight piece, or a sweep would use up all there are.</summary>
+    void Carve(int id, Vector3 at, Vector3 n, float w)
+    {
+        ref var q = ref grooves[id]; float step = at.DistanceTo(q.End); bool fresh = !q.On || q.Quiet > 0.25f || step > 9 * w || q.N.Dot(n) < 0.9f || marks[q.Mark].Glow != 5; if (!fresh) { var way = q.End - q.From; float l = way.Length(); if (l > 13 * w) { fresh = true; q.From = q.End; } else if (l > 0.8f * w) { var to = at - q.From; float off = (to - way * (to.Dot(way) / (l * l))).Length(); if (off > 0.4f * w || to.Dot(way) < 0.9f * l * l) { fresh = true; q.From = q.End; } } } else q.From = at;
+        q.Quiet = 0; q.N = n; q.End = at; if (fresh) { q.On = true; q.Mark = nextMark++ % marks.Length; } ref var m = ref marks[q.Mark]; var d = m.D; var y = n.Normalized(); var z = at - q.From; z -= y * z.Dot(y); float len = z.Length(); z = len > 0.05f ? z / len : (MathF.Abs(y.Y) > 0.9f ? Vector3.Back : Vector3.Up); m.Age = 0; m.Life = 80; m.Glow = 5; m.Hot = 9 * (1 - 0.55f * Night); d.TextureAlbedo = cut; d.TextureEmission = glows[5]; d.EmissionEnergy = m.Hot; d.Size = new Vector3(2.3f * w, MathF.Max(1.5f, w), len + 1.7f * w); d.Transform = new Transform3D(new Basis(y.Cross(z), y, z), (q.From + at) / 2); d.Visible = true;
     }
 
     // ---- the parts -------------------------------------------------------------------------------------------------
@@ -71,7 +90,7 @@ public partial class Fx : Node3D
     void Flash(Vector3 at, float s, float life, float heat, Pic pic = Pic.Glow) => Puffs.Add(new Puff { X = at.X, Y = at.Y, Z = at.Z, Life = life, S0 = s * 0.6f, S1 = s, Turn = U() * 6.28f, Heat = heat * Calm, Pic = pic, FadeOut = 0.05f, Soft = s, R = 1, G = 1, B = 1 });
     /// <summary>A burnt patch on what lies under the place; hot ones glow for a while. n is the way out of the surface.</summary>
     public void Scorch(Vector3 at, Vector3 n, float size, float life = 40, float hot = 0, int glow = 0)
-    { ref var m = ref marks[nextMark++ % marks.Length]; var d = m.D; m.Age = 0; m.Life = life; d.Size = new Vector3(2 * size, MathF.Max(1.5f, 0.7f * size), 2 * size); var y = n.Normalized(); var x = (MathF.Abs(y.Y) > 0.9f ? new Vector3(MathF.Cos(U() * 6), 0, MathF.Sin(U() * 6)) : Vector3.Up).Cross(y).Normalized(); d.Transform = new Transform3D(new Basis(x, y, x.Cross(y)), at); d.EmissionEnergy = hot; d.TextureEmission = glows[glow]; m.Glow = glow; m.Hot = hot; d.Visible = true; }
+    { ref var m = ref marks[nextMark++ % marks.Length]; var d = m.D; m.Age = 0; m.Life = life; d.Size = new Vector3(2 * size, MathF.Max(1.5f, 0.7f * size), 2 * size); var y = n.Normalized(); var x = (MathF.Abs(y.Y) > 0.9f ? new Vector3(MathF.Cos(U() * 6), 0, MathF.Sin(U() * 6)) : Vector3.Up).Cross(y).Normalized(); d.Transform = new Transform3D(new Basis(x, y, x.Cross(y)), at); d.TextureAlbedo = soot; d.EmissionEnergy = hot; d.TextureEmission = glows[glow]; m.Glow = glow; m.Hot = hot; d.Visible = true; }
 
     // ---- what the game asks for ------------------------------------------------------------------------------------
     float crowd;   // blasts of the last second
@@ -251,10 +270,12 @@ public partial class Fx : Node3D
     void Veil(Vector3 at, Vector3 v, float s0, float s1, float life, Color c, float a) => Puffs.Add(new Puff { X = at.X, Y = at.Y, Z = at.Z, Vx = v.X, Vy = 0.08f * s1, Vz = v.Z, Life = life, S0 = s0, S1 = s1, Tall = 0.55f, Turn = N() * 0.25f, R = c.R, G = c.G, B = c.B, A = a, Drag = 2.2f, FadeIn = 0.08f, FadeOut = 0.12f, Pic = Pic.Wisp, Start = U() * 32, Rate = 5, Soft = 0.8f * s1 });
 
     /// <summary>The heat ray for this frame. id: who breathes (0..3); n: the way out of the surface it stands on. Called every frame while it burns.</summary>
-    readonly float[] rayT = new float[4], rayFire = new float[4]; readonly Vector3[] rayLast = new Vector3[4];
+    readonly float[] shed = new float[4], rayT = new float[4], rayFire = new float[4]; readonly Vector3[] rayLast = new Vector3[4];
     public void RayAt(int id, Vector3 from, Vector3 dir, float len, float r, int level, Species who, RayHit hit, Vector3 n, float dt)
     {
         id &= 3; float w = Radius(r, level); var hue = Hue(who); var drop = Ember.Lerp(hue, who == Species.Deepmaw ? 0.35f : who == Species.Gormaul ? 0.2f : 0.75f); rays[id].Set(from, dir, len, w, level, hue, who); var at = from + dir * len; float sp = 6 * MathF.Sqrt(w), slow = Math.Clamp(MathF.Sqrt(w / 2.2f), 0.6f, 2.4f), g = Ground(at.X, at.Z);
+        rays[id].Ground = Ground; rays[id].Night = Night; grooves[id].Quiet += dt; if ((shed[id] -= dt) <= 0)   // the air it runs through boils off it and rises
+        { shed[id] = 0.05f / MathF.Max(0.4f, Amount); float k = R(0.05f, 1) * MathF.Min(len, rays[id].Reach); var p = from + dir * k + Vector3.Up * 0.6f * w; Smoke(p, dir * 2.5f * sp * U() + new Vector3(N() * 0.3f, R(0.5f, 1.2f), N() * 0.3f) * sp * 0.5f, 0.45f * w, R(1, 1.7f) * w, R(0.6f, 1.1f) * slow, White.Lerp(hue, 0.35f) * (1 - 0.75f * Night), 0.17f, 0.5f * sp, 0, Pic.Wisp, 0, 0.8f); if (who == Species.Deepmaw) Sparks.Add(p + new Vector3(N(), N() - 0.6f, N()) * 0.5f * w, dir * R(20, 45) * MathF.Sqrt(w) + new Vector3(N(), N(), N()) * sp * 0.7f, R(0.15f, 0.4f), R(0.02f, 0.05f) * MathF.Sqrt(w), hue, 7, 0, 1.5f, -1e9f, 0.05f); }
         if (who == Species.Gormaul && U() < 0.5f) { float k = U() * len; Sparks.Add(from + dir * k + new Vector3(N(), N(), N()) * 0.5f * w, dir * R(8, 22) + new Vector3(N(), N(), N()) * 3, R(0.6f, 1.4f), R(0.04f, 0.09f) * MathF.Sqrt(w), hue, 8, 14, 0.2f, Ground(from.X + dir.X * k, from.Z + dir.Z * k) + 0.05f, 0.05f); }   // molten lumps fall out of it
         if (who == Species.Skritch && U() < 0.6f) { float k = U() * len; Sparks.Add(from + dir * k, new Vector3(N(), N(), N()).Normalized() * R(5, 14) * MathF.Sqrt(w), R(0.08f, 0.2f), R(0.03f, 0.06f) * MathF.Sqrt(w), hue, 9, 0, 0, -1e9f, 0.07f); }   // sparks leap off it
         if (who == Species.Gormaul) Flash(from + dir * 0.2f * w, 1.5f * w, 0.05f, 0.12f); if (hit == RayHit.None) return; if ((rayT[id] -= dt) > 0) return; rayT[id] = 1 / 18f / MathF.Max(0.35f, Amount * (0.5f + 0.5f * Room)); var out1 = (n - dir * 0.6f).Normalized(); Vector3 a = MathF.Abs(n.Y) > 0.9f ? Vector3.Right : Vector3.Up, sx = a.Cross(n).Normalized(), sy = n.Cross(sx);
@@ -264,7 +285,7 @@ public partial class Fx : Node3D
         for (int i = Many(3); i > 0; i--) { var v = (out1 * R(0.4f, 1.2f) + sx * N() * 0.8f + sy * N() * 0.8f) * sp * R(0.7f, 1.8f); Sparks.Add(at + n * 0.3f * w, v, R(0.7f, 1.8f) * slow, R(0.02f, 0.07f) * MathF.Sqrt(w), drop, 10, 9.8f, 0.25f, g + 0.03f, 0.045f); }
         if (U() < 0.4f) Chunks.Add(at + n * 0.4f * w, (out1 + sx * N() + sy * N()) * sp * 0.7f, R(0.08f, 0.26f) * w, Grey, R(4, 7), g, 1.4f);
         if (U() < 0.42f * Thin) Smoke(at + n * 0.8f * w + (Vector3.Up * 0.5f + sx * N() * 0.6f) * w, n * sp * 0.25f + (sx * N() + sy * N()) * 0.35f * sp + Vector3.Up * R(1, 3.4f) * slow, 0.5f * w, R(1, 2) * w, R(2.4f, 4.8f) * slow, Dark * R(0.8f, 1.8f), 0.8f, 0.6f, 1.2f, U() < 0.55f ? Pic.Wisp : Pic.Billow, 0, 0.5f);   /* many smaller ones: large ones on one spot grow into one brown egg */
-        rayFire[id] -= 1 / 18f; float moved = at.DistanceTo(rayLast[id]); if (moved > 0.9f * w || rayFire[id] <= 0) { rayFire[id] = 0.7f; rayLast[id] = at; if (hit != RayHit.Body) { Scorch(at, n, 1.35f * w, 45, who == Species.Gormaul ? 6 : 5, 1 + (int)who); if (U() < 0.7f) Fire(at + n * 0.15f * w - (hit == RayHit.Wall ? Vector3.Up * 0.3f * w : Vector3.Zero), Math.Clamp(0.65f * w, 0.5f, 6), R(9, 18), U() < 0.3f ? 1 + (int)who : 0); } }
+        rayFire[id] -= 1 / 18f; if (hit != RayHit.Body) Carve(id, at, n, w); float moved = at.DistanceTo(rayLast[id]); if (moved > 2.2f * w || rayFire[id] <= 0) { rayFire[id] = 1.4f; rayLast[id] = at; if (hit != RayHit.Body) { Scorch(at, n, 1.35f * w, 45, who == Species.Gormaul ? 6 : 3, 1 + (int)who); if (U() < 0.8f) Fire(at + n * 0.15f * w - (hit == RayHit.Wall ? Vector3.Up * 0.3f * w : Vector3.Zero), Math.Clamp(0.65f * w, 0.5f, 6), R(9, 18), U() < 0.3f ? 1 + (int)who : 0); } }
     }
 
     // ---- every frame ----------------------------------------------------------------------------------------------
