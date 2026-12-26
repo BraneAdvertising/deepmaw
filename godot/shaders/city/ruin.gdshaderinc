@@ -19,18 +19,21 @@ varying float crushed; instance uniform float broken = 0.0;   // 0 whole, 1: it 
 #endif
 #if defined(WINDOW) || defined(FALLS)
 #include "res://shaders/look/grain.gdshaderinc"
-uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window in metres (game/City/HouseView.cs)
+uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window beside it in metres (game/City/HouseView.cs)
 #ifdef FALLS
 uniform float window = 0.0;   // one for all that falls
 #else
-instance uniform float window = 0.0;   // 0: shut, 1: open
+instance uniform float window = 0.0;   // 0: shut, 1: open, over 1: the whole house goes
 #endif
 // A tube from the eye to the hero is cut out of everything the house has. It opens and shuts like the iris of an eye, not in dots, and ends just before the hero, so that what is behind it stays.
 // How far from the middle of the tube a point is, 1 = at its edge; over 9: behind the end of the tube.
 float from_window(vec3 v, vec3 to, vec3 up, float whole) {   /* whole: the house stands between the two, not beside the hero */
-	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d); vec3 o = v - d * t;
-	if (max(house.x, house.y) < 2.6 * window_wide) { up = normalize(up - d * dot(up, d) + 1e-5); float over = max(0.0, dot(o, up)), go = whole; o -= up * over * go; o /= 1.0 + 0.45 * go * min(over / window_wide, 2.0); /* wider towards the top, so that no corner of the roof is left */ }   /* a tower hardly wider than the tube: its top would hang in the sky, so it goes too */
-	return t > far - 0.26 * window_wide ? 10.0 : length(o) / max(window_wide * window * mix(1.0, 0.55, smoothstep(far - 1.3 * window_wide, far - 0.26 * window_wide, t)), 0.001);   /* narrower close to the hero, or slits open in the wall beside it */
+	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d), off = length(v - d * t), u = clamp(t / max(far, 0.01), 0.02, 1.0);
+#ifdef FALLS
+	if (u < 0.55) return 0.0;   // what falls right before the lens is gone altogether
+#endif
+	if (window > 1.0) return off / (window_wide * window);   // a house right before the eye: the opening runs on over all of it
+	return u > 1.0 - 0.3 * window_wide / max(far, 0.01) ? 10.0 : off / max(window_wide * window * u, 0.001);   // as large in the picture as the monster, however near the wall is: no porthole
 }
 #endif
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
@@ -114,7 +117,7 @@ void fragment() {
 		float seam = near2 - near1 + 0.10 * (noise(mp * 2.7) - 0.5), open = 0.085 * broken * smoothstep(0.2, 0.6, noise(mp * 0.33 + 5.0));   /* not every seam opens, or it looks like a giraffe */ if (seam < open * (0.6 + 0.8 * grit)) { if (broken > 0.35 && !IN_SHADOW_PASS) discard; col *= 0.12; } col *= mix(1.0, smoothstep(open, open + 0.10, seam) * 0.25 + 0.75, broken); spec *= 1.0 - 0.7 * broken; if (k == 0 && nr.b < 0.35) { col *= 1.0 - 0.8 * broken; nr.b = mix(nr.b, 0.9, broken); } }
 	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, mix(vec3(0.30, 0.268, 0.228), vec3(0.31, 0.15, 0.10), smoothstep(0.45, 0.6, noise(mp * 0.8 + 3.0)) * step(0.35, h1(seed * 53.0))) * (0.4 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
 #endif
-	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; { vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn); EMISSION += street_light(ALBEDO, wn, AO); }
+	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = mix(mix(0.65, 0.14, smoothstep(6.0, 45.0, length(VERTEX))) /* joints of bricks are a centimetre deep, not a hand */, 1.0, smoothstep(0.45, 0.6, spec)); ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; { vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn); EMISSION += street_light(ALBEDO, wn, AO); }
 #ifdef MASK
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
@@ -122,8 +125,8 @@ void fragment() {
 	if (window > 0.0 && (window_wide < 32.0 || (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > window_to.y - 0.087 * window_wide)) {   /* a giant (R 14 and more) is hidden only by what is higher than its thighs: houses that fall at its feet are to be seen */
 		vec3 to = (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; float whole = smoothstep(0.86, 0.76, dot((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz, to) / max(dot(to, to), 0.01)); bool room = k >= 2 && k <= 7 || k == 12; float e;
 		if (room) {   /* rooms go by whole storeys and a little before the front, so that no shards of them hang at the rim; what is left of them is dull and does not catch the eye */
-			float y = mp.y - 0.1 * ln.y, dy = (floor(y / 3.5) + 0.5) * 3.5 - mp.y; e = from_window(VERTEX + up * dy, to, up, whole) / 1.15; float dull = window * smoothstep(3.0, 1.5, min(e, 2.9)); ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.6, 0.58), 0.8 * dull); }
-		else { e = from_window(VERTEX, to, up, whole); float rim = smoothstep(1.09, 1.0, e); ALBEDO *= 1.0 - 0.4 * rim; EMISSION *= 1.0 - rim; }
+			float y = mp.y - 0.1 * ln.y, dy = (floor(y / 3.5) + 0.5) * 3.5 - mp.y; e = from_window(VERTEX + up * dy, to, up, whole) / 1.15; float dull = min(window, 1.0) * smoothstep(3.0, 1.5, min(e, 2.9)); ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.6, 0.58), 0.8 * dull); }
+		else { e = from_window(VERTEX, to, up, whole); float rim = smoothstep(1.2, 1.0, e); ALBEDO *= 1.0 - 0.3 * rim; }
 		if (k >= 2 && k <= 7 || k == 12) EMISSION += ALBEDO * 0.22 * window * (1.0 - 0.9 * look_wet.z);   /* a little light from outside, or a cut house is a black box */
 		bool away = false;
 #ifdef WINDOW
@@ -131,7 +134,7 @@ void fragment() {
 			vec2 q = abs(mp.xz) - 0.5 * house.xy; if (max(q.x, q.y) > 0.04) { float c = cos(house_turn * 1.5707963), s = sin(house_turn * 1.5707963); vec3 o = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz; vec2 eye = vec2(c * o.x - s * o.z, s * o.x + c * o.z);
 				away = q.x > q.y ? eye.x * sign(mp.x) < 0.5 * house.x : eye.y * sign(mp.z) < 0.5 * house.y; } }
 #endif
-		if (!IN_SHADOW_PASS && (away || e < 1.0 + 0.03 * (grain(FRAGCOORD.xy) - 0.5))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+		if (!IN_SHADOW_PASS && (away || e < 0.9 + 0.2 * grain(FRAGCOORD.xy))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
 	}
 #endif
 #ifdef FALLS

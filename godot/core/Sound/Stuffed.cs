@@ -40,7 +40,7 @@ public static class Stuffed
     public static float Turns(float metres, float speed) { int i = Nearest(metres); float turn = 0.22f * MathF.Pow(0.95f / 0.22f, 0.5f * i), a = speed / (MathF.PI * MathF.Max(0.01f, metres)); return speed < 0.12f * MathF.Sqrt(9.8f * MathF.Max(0.01f, metres)) ? 0 : Math.Clamp(a * turn, 0.55f, 1.8f); }
 }
 
-/// <summary>The voice of an animal made from a word: one for each family that has a fitting free recording. Everything else is silent rather than wrong: no elephant, ape, panda, peacock, penguin or snake was to be had; donkey, zebra and camel are built from horse and cow, and some are mute in nature: giraffe, rabbit, shark, octopus, crab, spider (docs/SOUND.md).</summary>
+/// <summary>The voice of an animal made from a word: one for each family that has a fitting free recording. Everything else is silent rather than wrong: giraffe, shark, octopus, crab and spider are as good as mute in nature (docs/SOUND.md).</summary>
 public static class Calls
 {
     /// <summary>What the player said, where the thing is only a stand-in for it (a goose is a white duck), then the recipe. Null: silent. metres: how large such an animal is in nature, from nose to tail.</summary>
@@ -48,15 +48,15 @@ public static class Calls
     /// <summary>"a big white goose" is a goose.</summary>
     static string Last(string said) { if (string.IsNullOrWhiteSpace(said)) return null; said = said.Trim().ToLowerInvariant(); int i = said.LastIndexOf(' '); return i < 0 ? said : said[(i + 1)..]; }
     /// <summary>Drawn as something else that has a voice, but not this one.</summary>
-    static bool Dumb(string w) => w is "hamster" or "gerbil" or "hyena" or "coyote" or "jackal" or "bison" or "buffalo" or "moose" or "gorilla" or "chimpanzee" or "orangutan";
+    static bool Dumb(string w) => w is "hamster" or "gerbil" or "hyena" or "coyote" or "jackal" or "bison" or "buffalo" or "moose" or "orangutan";
     static (string, float)? One(string w) => w switch
     {
-        "horse" or "pony" or "foal" or "stallion" or "mare" or "unicorn" or "pegasus" => ("call.horse", 2.4f), "donkey" or "mule" => ("call.donkey", 1.9f), "zebra" => ("call.zebra", 2.3f), "camel" or "dromedary" => ("call.camel", 3), "cow" or "bull" or "calf" or "ox" => ("call.cow", 2.4f), "pig" or "piglet" or "hog" or "boar" => ("call.pig", 1.4f), "sheep" or "lamb" or "ram" or "ewe" => ("call.sheep", 1.2f), "goat" => ("call.goat", 1.1f),
+        "horse" or "pony" or "foal" or "stallion" or "mare" or "unicorn" or "pegasus" => ("call.horse", 2.4f), "donkey" or "mule" => ("call.donkey", 1.9f), "zebra" => ("call.zebra", 2.3f), "camel" or "dromedary" => ("call.camel", 3), "elephant" => ("call.elephant", 5), "chimpanzee" or "chimp" => ("call.chimpanzee", 0.9f), "gorilla" => ("call.gorilla", 1.6f), "peacock" => ("call.peacock", 2), "panda" => ("call.panda", 1.6f), "penguin" => ("call.penguin", 0.7f), "snake" or "cobra" => ("call.snake", 1.4f), "rabbit" or "bunny" or "hare" => ("call.rabbit", 0.45f), "cow" or "bull" or "calf" or "ox" => ("call.cow", 2.4f), "pig" or "piglet" or "hog" or "boar" => ("call.pig", 1.4f), "sheep" or "lamb" or "ram" or "ewe" => ("call.sheep", 1.2f), "goat" => ("call.goat", 1.1f),
         "dog" or "puppy" or "hound" => ("call.dog", 1), "wolf" => ("call.wolf", 1.4f), "fox" => ("call.fox", 0.9f), "bear" or "grizzly" => ("call.bear", 2), "polar bear" => ("call.bear", 2), "deer" or "elk" or "stag" or "reindeer" => ("call.deer", 2.1f), "fawn" => ("call.fawn", 1.1f), "cat" or "kitten" or "kitty" => ("call.cat", 0.6f), "lion" or "lioness" or "tiger" or "leopard" or "jaguar" => ("call.lion", 2.2f), "monkey" => ("call.monkey", 0.7f), "mouse" or "rat" => ("call.mouse", 0.2f),
         "duck" or "duckling" => ("call.duck", 0.5f), "goose" => ("call.goose", 0.8f), "chicken" or "hen" => ("call.hen", 0.4f), "rooster" or "cock" or "cockerel" => ("call.rooster", 0.5f), "crow" or "raven" => ("call.raven", 0.5f), "pigeon" or "dove" => ("call.pigeon", 0.33f), "parrot" => ("call.parrot", 0.5f), "owl" => ("call.owl", 0.4f),
         "eagle" => ("call.eagle", 0.9f), "swan" => ("call.swan", 1.5f), "gull" or "seagull" => ("call.gull", 0.6f), "crocodile" or "alligator" => ("call.crocodile", 3.2f), "whale" => ("call.whale", 13), "dolphin" or "porpoise" => ("call.dolphin", 2.5f), "frog" or "toad" => ("call.frog", 0.1f), "dinosaur" => ("call.dinosaur", 8), _ => null,
     };
-    public static readonly string[] Families = { "horse", "donkey", "zebra", "camel", "cow", "pig", "sheep", "goat", "deer", "fawn", "bear", "fox", "crocodile", "whale", "dolphin", "eagle", "swan", "gull", "dog", "wolf", "cat", "lion", "monkey", "mouse", "duck", "goose", "hen", "rooster", "raven", "pigeon", "parrot", "owl", "frog", "dinosaur" };
+    public static readonly string[] Families = { "horse", "elephant", "chimpanzee", "gorilla", "peacock", "panda", "penguin", "snake", "rabbit", "donkey", "zebra", "camel", "cow", "pig", "sheep", "goat", "deer", "fawn", "bear", "fox", "crocodile", "whale", "dolphin", "eagle", "swan", "gull", "dog", "wolf", "cat", "lion", "monkey", "mouse", "duck", "goose", "hen", "rooster", "raven", "pigeon", "parrot", "owl", "frog", "dinosaur" };
     /// <summary>A mouse as large as a house squeaks deeper: the speed of its voice.</summary>
     public static float Speed(float natural, float metres) => Math.Clamp(MathF.Pow(natural / MathF.Max(0.01f, metres), 0.4f), 0.35f, 1.8f);
 }
