@@ -222,3 +222,4 @@ cup of coffee, coffee cup, mug of coffee: brown cup*
 hot chocolate, cocoa: brown cup*
 cat tree, scratching post: tree house*
 jelly, jello: red slime*
+driver, bus driver, taxi driver, truck driver, lorry driver, train driver, racing driver, pilot, conductor: person* with a hat

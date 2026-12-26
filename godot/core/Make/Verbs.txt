@@ -204,7 +204,7 @@ round up, herd: Chase Other
 repeat, copy: Sound Maker of=talk
 cross: Go
 knit, sew, weave: beat=2 reach=0.3
-sit down, sit, lie down, take a nap, go for a nap, have a nap, nap, go to sleep, fall asleep, snooze: Sleep
+lie down, take a nap, go for a nap, have a nap, nap, go to sleep, fall asleep, snooze: Sleep
 flip, toss: Throw Sky
 catch: Hold Other
 find, look for, search for, sniff out: Go Kind
@@ -225,7 +225,8 @@ do the dishes, do the washing, do the laundry, do the cleaning, do the housework
 let on, let in, let ride, let: Carry Other
 lift up, lift, hoist up, hold up: Carry Other
 stir, whisk: beat=1 sway=0.15 reach=0.5
-do homework, do paperwork, write, do sums, take notes: Paint Other of=letter
+do homework, do paperwork, write, do sums, take notes: Paint Nobody of=letter
 go, travel, journey: Go
 let out, let go, release, set free: Drop
 breathe: Blow Foe
+sit, sit down, crouch, perch: beat=0.2 bob=0.01
