@@ -8346,3 +8346,12 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - After these changes round 2 stands at 118 understood, 108 as expected, but now it is known too. A third list must measure the grammar.
 - **Not there yet:** nothing in the world reads Deeds; "until" is dropped; "does not" shows nothing; a "saw" the verb and a "saw" the tool are not told apart.
 - **Tests:** godot/test/make all passed, the game builds. Core and modes not run on this state.
+
+## 2026-12-26 (02:12 UTC) Port, story lane: a third blind list, with verbs
+- **Round 3** (docs/expect/round3.tsv, 120 fresh phrases, 100 with a verb): on 775c5c16 **58 understood, the right thing 98 times, a deed found in 56 of 100.** docs/expect/README.md keeps the first numbers of all lists.
+- **What it showed:** one unknown verb let the whole sentence leak into the search for the thing ("a boat which sinks and comes back up" was a box). Now a sentence behind a thing never swallows the thing; what is not read is said: "I do not know how to ...".
+- **Verbs.txt:** some 45 lines more, by class (voices, noises, what comes out, along the ground, done to somebody). VerbKin.txt 3,709 verbs. Whens: any "when i ..." is touched or told, sunset, midnight, "when the sun comes out"; hows before the verb ("slowly spinning").
+- **Parts:** antlers, moustache, oars, roller skates; upside-down; hairy; feather and staircase. Picture docs/art/port/make13_fitted.jpg, seen by me only.
+- After it 114 / 120 / 96 on the same list, which is known now.
+- **Not good yet:** many verbs share one deed (insult, whisper and count are all "talk"); "steal" is a pull, "dig" breaks the ground, "sink" dives; a clause may read as the wrong sense without anybody noticing, no judge has looked at that. Nothing in the world reads Deeds yet.
+- **Tests:** godot/test/make all passed, the game builds.

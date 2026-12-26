@@ -1,129 +1,380 @@
 # Nearest kin of verbs: row of Verbs.txt: words. Drawn by tools/make/verbkin.py from WordNet 3.1; do not edit by hand (Verbs.txt is for that). Princeton University's notice stands at the head of Kin.txt and in godot/LICENSES.md.
-accompany: attach to, attend, chaperon, chaperone, collocate with, come with, consort, construe with, convoy, cooccur with, escort, go with, squire, tag along
-attack: assail, assault, barrage, beleaguer, besiege, blackguard, blitz, bomb out, bust, cannonade, circumvent, clapperclaw, counterattack, counterstrike, curse, ebb, firebomb, hem in, infest, invade, lash out, letter bomb, nuke, overrun, pepper, raid, retaliate, revile, rubbish, scald, seal off, shell, strafe, strike back, stroke, surprise, teargas, torpedo, vilify, vitriol, vituperate
-avoid: avert, bypass, debar, deflect, dodge, eschew, evade, fend off, forefend, forfend, fudge, get around, get by, head off, hedge, keep off, obviate, quibble, shirk, shun, sidestep, skirt, stave off, stay off, ward off
+accompany: attach to, chaperon, chaperone, collocate with, come with, consort, construe with, convoy, cooccur with, escort, go with, squire, tag along
+amuse: convulse, disport, divert
+annoy: antagonise, antagonize, beset, chafe, chevvy, chevy, chivvy, chivy, crucify, devil, dun, eat into, frustrate, get at, get to, grate, gravel, hamstring, harass, harry, hassle, haze, irritate, nark, needle, peeve, persecute, plague, purge, rag, rankle, rile, ruffle, torment, vex
+answer: bridle, call back, counter, rejoin, reply, respond, retort, sass
+apologize: apologise, extenuate, mitigate, palliate, plead, rationalise, rationalize
+applaud: acclaim, bravo, hail, herald
+argue: altercate, argufy, bicker, brabble, brawl, challenge, contend, contest, dispute, expostulate, fall out, gainsay, niggle, oppose, pettifog, polemicise, polemicize, polemise, polemize, quarrel, reason, repugn, scrap, squabble, stickle, wrangle
+ask: action, allure, appeal, counterchallenge, declare oneself, direct, disallow, enjoin, forbid, impeach, impugn, litigate, mobilise, nix, oppugn, order, prohibit, proscribe, question, request, requisition, send back, send for, sue, summon, summons, tempt
+assist: abet
+attack: assail, assault, barrage, besiege, blackguard, blitz, bomb out, bust, cannonade, circumvent, counterattack, counterstrike, firebomb, hem in, infest, invade, lash out, letter bomb, nuke, overrun, pepper, raid, retaliate, revile, rubbish, scald, seal off, shell, strafe, strike back, teargas, torpedo, vilify, vitriol, vituperate
+avoid: avert, bypass, debar, deflect, dodge, eschew, evade, fend off, forefend, forfend, fudge, get around, head off, hedge, keep off, obviate, quibble, shirk, shun, sidestep, skirt, stave off, stay off, ward off
+bake: fire, ovenbake, shirr
+balance: cancel, compensate, complement, counterbalance, countervail, equilibrate, equilibrise, equilibrize, even off, even out, even up, offset, overcompensate
+beep: blare, claxon, toot, tootle
+beg: buttonhole, canvass, circularize, crave, implore, importune, insist, lobby, pray, solicit, supplicate
+bite: bite off, snap at
+bleat: baa, blat, blate
+blink: bat, blink away, nictate, nictitate, palpebrate
+bloom: blossom, burst forth, effloresce, flower
+blush: crimson, flush, redden
+bore: drill, spud, trepan
+bother: inconvenience oneself, trouble oneself
 bounce: bounce out, bound off, carom, kick back, rebound, resile, ricochet
 bow: accede, bow down, conge, congee, defer, give in
-build: cantilever, construct, corduroy, customise, customize, erect, frame up, groin, rebuild, reconstruct, revet, set up, wattle
+brag: bluster, boast, gasconade, tout, vaunt
+bray: comminute, mill, pestle, pulp
+breach: blunder, boob, break in, conflict, contravene, gap, go against, goof, infract, infringe, intrude, offend, run afoul, sin, transgress, trespass, violate
+bring: bring back, channel, ferry, impart, retransmit, run aground, strand, take back, transmit, tube, wash up, whisk
+build: cantilever, construct, corduroy, erect, frame up, groin, rebuild, reconstruct, revet, wattle
+bump: chance, encounter, find, knock
 burn: backfire, burn down, cremate, gutter, scorch, torch
 burp: belch, eruct
 burst: break open, stave, stave in
-carry: airlift, bring, bring back, bucket, channel, chariot, drive, ferry, lug, motor, piggyback, pipe in, porter, retransmit, run aground, take back, tote, transmit, transport, tube, whisk
-charm: becharm, bewitch, captivate, capture, enamor, enamour, enchant, entrance, fascinate, trance
+bury: entomb, inhume, inter
+buzz: bombilate, bombinate
+cackle: gaggle
+capture: recapture
+carry: airlift, bucket, chariot, lug, pipe in, porter, tote
+carve: character, chip at, chisel, engrave, hew, hew out, honeycomb, inscribe
+catapult: sling
+charge: accuse, arraign, asperse, assassinate, badmouth, bear down, besmirch, blame, calumniate, criminate, defame, denigrate, fault, incriminate, indict, libel, malign, recriminate, reproach, slander, smirch, sully, traduce, upbraid
+charm: becharm, bewitch, captivate, enamor, enamour, enchant, entrance, fascinate, trance
 chase: chase after, dog, give chase, go after, quest, tail, track
+chat: chaffer, chitchat, claver, confab, confabulate, jaw, jawbone, natter, schmoose, schmooze, shmoose, shmooze
+cheer: buck up, buoy up, embolden, hearten, lighten, lighten up, recreate, take heart
+chew: champ, chaw, chomp, manducate, masticate
+chirp: cheep, chirrup, chitter, peep, tweedle, twitter
+chuckle: chortle, laugh softly
 circle: circle around, circle round, circumambulate, circumnavigate, compass, loop, revolve around, troll
-clean: antisepticize, autoclave, bream, brush, chlorinate, disinfect, dry clean, dust, handwash, hoover, hygienise, hygienize, launder, machine wash, make clean, powerwash, preen, rinse off, sanitise, sanitize, scavenge, steam clean, sterilise, sterilize, stonewash, suds, vacuum, wash out, wash up
-climb: clamber, climb up, escalade, mountaineer, scramble, shin, shinny, skin, sputter, struggle
-collapse: buckle, cave in, fall in, fall over, flop, founder, give way, implode, slide down, slump
-comfort: abreact, allay, appease, assuage, calm, calm down, conciliate, console, ease, gentle, gruntle, lenify, lull, mollify, pacify, placate, quiet, quieten, reassure, solace, soothe, still, tranquilize, tranquillise, tranquillize
-cover: aluminise, aluminize, anodise, anodize, asphalt, babbitt, bathe, bedaub, beeswax, benight, beplaster, besmear, blacklead, blacktop, blanket, blindfold, blinker, block out, blood, board up, bonderise, bonderize, bread, brush on, butter, calcimine, canopy, canvas, capsulate, capsule, capsulise, capsulize, carpet, cement, cere, chrome, clap on, clapboard, coat, cobblestone, cocoon, coif, concrete, copper, cowl, crape, crepe, crumb, dab, daub, do up, dredge, electroplate, enclose, encrust, enfold, engulf, enrobe, enshroud, envelop, enwrap, feather, felt, flake, flour, foil, frost, gelatinize, glaze, gold plate, goldplate, grass, gravel, grease, grit, gum, hard surface, hood, ice, incrust, invaginate, jacket, laminate, lime, line, macadamise, macadamize, metal, metalize, metallize, mortar, mound over, mulch, nickel, oil, paper, parget, paste, patinate, patinise, patinize, pave, plank, plank over, plaster, plaster over, plate, platinize, porcelainize, putty, rebind, reface, refinish, reline, resurface, roof, rubber, rubberise, rubberize, sheathe, shellac, shellack, shingle, shrinkwrap, shroud, silver, silverplate, size, skimcoat, slam on, slap on, slather, smear, smother, sod, soot, sponge on, steel, stick on, straw, stucco, surface, surround, tar, tarmac, tessellate, thatch, tile, tin, turf, varnish, veneer, wallpaper, wax, white out, whiteout, wrap, wrap up, zinc
+clang: clangor
+clean: antisepticize, autoclave, bream, brush, chlorinate, disinfect, dry clean, handwash, hygienise, hygienize, launder, machine wash, make clean, powerwash, preen, rinse off, sanitise, sanitize, scavenge, steam clean, sterilise, sterilize, stonewash, suds, wash out
+climb: clamber, climb up, escalade, mountaineer, shin, shinny, skin, sputter, struggle
+cluck: clack
+collapse: buckle, cave in, fall in, fall over, flop, founder, give way, implode, slide down
+collect: accumulate, amass, archive, bale, beat up, chunk, compile, corral, drum up, farm, fund, fund raise, fundraise, hoard, lump, rally, roll up, run up, scrape up
+comfort: abreact, allay, appease, assuage, calm, calm down, conciliate, console, gentle, gruntle, lenify, lull, mollify, pacify, placate, quiet, quieten, reassure, solace, soothe, still, tranquilize, tranquillise, tranquillize
+commute: live out, sleep out
+complain: backbite, beef, bellyache, bemoan, bewail, bitch, deplore, gripe, grizzle, grouch, grumble, inveigh, kvetch, lament, nag, plain, protest, quetch, rail, repine, scold
+confuse: baffle, bedevil, befuddle, beggar, bewilder, confound, demoralize, discombobulate, disorient, disorientate, dumbfound, flummox, mix up, mystify, nonplus, perplex, puzzle, riddle, stupefy
+cook: can, concoct, cook up, deglaze, dehydrate, desiccate, dress out, escallop, flambe, lard, lyophilise, lyophilize, pickle, precook, prepare, put on, ready, refrigerate, whip up, whomp up
+copy: copy out, recopy
+count: add together, add up, census, enumerate, matter, miscount, numerate, press, recount, summate, tot, tot up, total, tote up
+cover: aluminise, aluminize, anodise, anodize, asphalt, babbitt, bathe, bedaub, beeswax, benight, beplaster, besmear, blacklead, blacktop, blanket, blindfold, blinker, block out, blood, board up, bonderise, bonderize, bread, brush on, butter, calcimine, canopy, canvas, capsulate, capsule, capsulise, capsulize, carpet, cement, chrome, clap on, clapboard, coat, cobblestone, coif, concrete, copper, cowl, crape, crepe, crumb, dab, daub, dredge, electroplate, enclose, encrust, enfold, engulf, enrobe, enshroud, envelop, enwrap, feather, felt, flake, flour, foil, frost, gelatinize, glaze, gold plate, goldplate, grease, grit, hard surface, hood, ice, invaginate, jacket, lime, line, macadamise, macadamize, metal, metalize, metallize, mortar, mound over, mulch, nickel, oil, paper, parget, paste, patinate, patinise, patinize, pave, plank, plank over, plaster, plaster over, plate, platinize, porcelainize, putty, rebind, reface, refinish, reline, roof, rubber, rubberise, rubberize, sheathe, shellac, shellack, shingle, shroud, silver, silverplate, size, skimcoat, slam on, slap on, slather, smear, smother, sod, soot, sponge on, steel, stick on, straw, surround, tar, tarmac, tessellate, thatch, tile, tin, turf, varnish, veneer, wallpaper, wax, white out, whiteout, zinc
+cower: fawn, grovel, huddle
+creep: formicate
+croak: abort, asphyxiate, buy it, conk, cronk, decease, die, drop dead, expire, famish, pass away, perish, pip out, pop off, predecease, snuff it, starve, succumb
+crouch: squinch, stoop
+crow: gloat, triumph
 crumble: crumple
-cure: bring around, dun, recuperate
+crush: keep down, oppress, quash, repress, subdue, subjugate, suppress
+cuddle: draw close, nestle, nuzzle, snuggle
+cure: bring around, recuperate
+curl up: curl
 curtsy: curtsey
-dance: bebop, bop, bump, cakewalk, charleston, chasse, clog, contra danse, contradance, contredanse, folk dance, foxtrot, glissade, heel, jig, jitterbug, jive, mambo, polka, quickstep, rhumba, rumba, samba, shag, skank, square dance
-defend: apologise, apologize, arrest, bulwark, extenuate, fend for, hold back, mitigate, palliate, plead, rationalise, rationalize, stick up
-distract: cark, disorder, disquiet, eat on, misgive, nag, perturb, trouble, unhinge, vex, worry
-dive: chute, duck, jackknife, nosedive, parachute, plunge, plunk, sky dive, skydive
+dance: bebop, bop, cakewalk, charleston, chasse, clog, contra danse, contradance, contredanse, folk dance, foxtrot, glissade, jig, jitterbug, jive, mambo, polka, quickstep, rhumba, rumba, samba, shag, skank, square dance
+dash: knock down, scoot, scud, smash
+decorate: adorn, applique, bard, barde, bead, beautify, bedeck, bedight, bedizen, begild, bejewel, bespangle, blazon, broider, caparison, colour, damascene, deck, dress ship, dress up, embellish, emblazon, embroider, enamel, engild, faggot, fagot, festoon, filet, fillet, fledge, foliate, fringe, garland, garnish, gild, grace, incrust, inlay, japan, jewel, lacquer, landscape, miniate, ornament, panel, redecorate, scallop, smock, stucco, tart up, tinsel, trim, vermiculate, wreathe
+defend: arrest, bulwark, fend for, hold back
+deliver: consign, drop off, misdeliver, speechify, subpoena, swear out, unload
+dig: cut into, delve, dig out, rootle, rout, shovel, spade, trowel
+dispense: administer, allocate, allot, apportion, appropriate, assign, bestow, certificate, deal out, dish out, distribute, dole out, earmark, insufflate, mete out, misdeal, parcel out, portion, ration out, reallocate, reallot, reapportion, reserve, set aside, shell out
+dissolve: fade away, fade out
+distract: cark, disorder, disquiet, eat on, misgive, perturb, unhinge, worry
+dive: chute, jackknife, nosedive, parachute, plunge, plunk, sky dive, skydive
 drag: bouse, bowse, cart, hale, haul, pull along, schlep, underrun
-duplicate: copy, geminate, parallel, recapitulate, reduplicate, repeat, replicate, twin
-eat: banquet, binge, bolt down, break bread, breakfast, brunch, consume, dig in, dine, dine in, dine out, down, eat in, eat out, eat up, englut, engorge, fare, feast, fress, garbage down, glut, gluttonise, gluttonize, gobble, gobble up, gorge, gormandise, gormandize, gourmandize, guttle, ingurgitate, junket, lunch, mess, nibble, nosh, overeat, overgorge, overindulge, peck, peck at, pick at, picnic, pig, pig out, pitch in, polish off, raven, ruminate, satiate, scarf out, shovel in, slurp, snack, tuck away, tuck in, victual, wash down, wolf, wolf down
-escape: break away, break loose, break out, elude, escape from, exfiltrate, get away, shake off, throw off
+dream: daydream, stargaze, woolgather
+drink: bar hop, belt down, bib, bolt down, booze, claret, down, drink down, drink up, fuddle, guggle, gurgle, guzzle, imbibe, inebriate, lap up, pour down, sip, souse, swill down, tank, tipple, wine
+drip: dribble
+drive: motor, test drive, tool
+drool: salivate
+drop: flump, flump down, plank down, plonk down, plop, plummet, plump, plump down
+drum: thrum
+duplicate: geminate, parallel, recapitulate, reduplicate, repeat, replicate, twin
+eat: binge, break bread, breakfast, brunch, consume, dig in, dine, dine in, dine out, eat in, eat out, eat up, englut, engorge, fare, feast, fress, garbage down, glut, gluttonise, gluttonize, gobble up, gorge, gormandise, gormandize, gourmandize, guttle, ingurgitate, lunch, mess, nosh, overeat, overgorge, overindulge, peck at, pick at, picnic, pig, pig out, pitch in, polish off, raven, ruminate, satiate, scarf out, shovel in, snack, tuck away, tuck in, victual, wash down, wolf, wolf down
+entertain: banquet, compere, emcee, flirt with, host, junket, think about, think of, toy with
+escape: break away, break loose, break out, elude, escape from, exfiltrate, get away, shake off
+evaporate: pervaporate, transpire, vaporise, vaporize
+exercise: exert, shamanise, shamanize
 expand: balloon, belly, belly out, blister, bloat, bush out, dispread, intumesce, puff out, swell up, tumefy, tumesce, vesicate
+explain: account for, clarify, clear up, commentate, crystalise, crystalize, crystallise, crystallize, deconstruct, demystify, describe, detail, dilate, disambiguate, elaborate, elucidate, expatiate, explicate, exposit, expound, flesh out, illustrate, instance, interpret, lucubrate, misinterpret, moralise, moralize, naturalize, particularise, particularize, rede, reinterpret, set forth, sort out, spell out
 explode: blow up, crump, detonate, dynamite, fulminate
 explore: beat about, cast about, cast around, cave, google, map, mapquest, pioneer, prospect, research, search, spelunk
+extinguish: black out, blow out, douse, quench, snuff out, stub
 fall apart: fray, frazzle, wear out
+fart: break wind
 feed: aliment, bottlefeed, breastfeed, corn, fodder, give suck, graze, lactate, malnourish, nourish, nutrify, overfeed, pasture, regurgitate, spoonfeed, suckle, swill, undernourish
-fight: bandy, battle, blitzkrieg, box, brave, brave out, chickenfight, combat, defy, dogfight, drive back, duel, fence, fend, feud, fight back, fight down, fight off, fistfight, get back, hold off, hold out, join battle, joust, mudwrestle, oppose, outbrave, parry, prizefight, put up, rebuff, recalcitrate, remain firm, repulse, resist, shadowbox, skirmish, spar, stand firm, stand up, take arms, tourney, tussle, wage, war, weather, withstand, wrestle
+fetch: bring in, retrieve
+fight: battle, blitzkrieg, box, brave, brave out, chickenfight, combat, defy, dogfight, drive back, duel, fence, fend, feud, fight back, fight down, fight off, fistfight, get back, hold out, join battle, joust, mudwrestle, outbrave, parry, prizefight, put up, rebuff, recalcitrate, remain firm, repulse, resist, shadowbox, skirmish, spar, stand firm, stand up, take arms, tourney, tussle, wage, war, weather, withstand, wrestle
+flap: luff, undulate
+flatten: calender, cog, flatten out, roll out, splat
 flee: abscond, absquatulate, decamp, defect, desert, elope, go off, hightail, levant, make off, rat, run off, take flight
-fling: pitch, sky, submarine, throw back, toss, toss back
+fling: pitch, sky, throw back, toss, toss back
+flirt: chat up, coquet, coquette, dally, philander, romance, toy, vamp
+float: be adrift, drift, stream, waft
+flutter: butterfly, dart, fleet, flicker, flit, flitter
+fly: fly on, poise, wing
 follow: dawdle, fall back, fall behind, lag, postdate, shadow, tailgate
+fool: befool, dissipate, fool away, fritter, fritter away, frivol away, gull
 freeze: glaciate, settle on, stop dead
-glow: fluoresce, flush
+gather: aggroup, assemble, berry, birdnest, blackberry, brigade, bunch, bunch together, bunch up, caucus, clam, club, clump, cluster, congregate, constellate, convene, converge, crowd, crowd together, cull, foregather, forgather, fort, fort up, gang, gang up, garner, glean, group, harvest, heap up, herd, hive, huddle together, jam, marshal, mass, mob, mobilize, mushroom, muster, muster up, nut, overcrowd, oyster, pearl, pick, pile, pile up, pull together, reap, reconvene, round up, snail, stack up, team, team up, throng, whelk
+giggle: titter
+give: afford, allow for, award, canker, drive home, grant, infect, open up, pension, pension off, yield
+glide: aquaplane, coast, freewheel, kite, plane, sailplane, skim, snake, snowboard
+glitter: gleam, glint, glisten, shimmer, spangle
+glow: fluoresce
+gnaw: eat at, erode, gnaw at, wear away
+gossip: bruit, rumor, rumour
 grab: brail, fish, flyfish, harpoon, intercept, net fish, nett, prawn, scollop, seine, shark, shrimp, trawl
-groove: dado, furrow, mill, rut
-grow: adolesce, age, amplify, augment, bald, bloom, blossom, blossom forth, blossom out, bourgeon, branch, bud, build up, burgeon, burgeon forth, come along, dedifferentiate, dote, effloresce, enlarge, evolve, find oneself, flourish, flower, germinate, go up, grow over, grow up, hypertrophy, incubate, lengthen, magnify, maturate, mature, mushroom, overgrow, progress, proliferate, ramify, rise, root, senesce, shape up, speciate, spike out, sprout, thrive, undergrow, unfold, work up
-guard: babysit, keep guard, patrol, police, shepherd, stand guard, stand sentinel, stand watch, ward
-guide: astrogate, channelise, channelize, conn, corner, crab, drydock, helm, maneuver, manoeuver, manoeuvre, navigate, park, pilot, pull over, sheer, stand out, starboard, steer, tree
+greet: bid, compliment, congratulate, felicitate, salaam, salute, say farewell, shake hands, usher out, welcome
+groove: dado, furrow, rut
+grow: adolesce, age, amplify, augment, bald, bourgeon, branch, bud, build up, burgeon, burgeon forth, come along, dedifferentiate, dote, enlarge, evolve, find oneself, flourish, germinate, grow over, grow up, hypertrophy, incubate, lengthen, magnify, maturate, mature, overgrow, progress, proliferate, ramify, root, senesce, shape up, speciate, spike out, sprout, thrive, undergrow, work up
+growl: rumble
+guard: keep guard, shepherd, stand guard, stand sentinel, stand watch, ward
+guide: astrogate, channelise, channelize, conn, corner, crab, drydock, helm, maneuver, manoeuver, manoeuvre, park, pilot, pull over, sheer, stand out, starboard, steer, tree
+gulp: quaff, swig
+gush: spirt, spurt
+hand out: divvy up, give out, pass out, portion out
 heal: granulate, scab, skin over
-hide: becloud, befog, bosom, bury, camouflage, cloak, cloud, conceal, cover up, disguise, dissemble, dissimulate, earth, fog, gloss over, harbour, haze over, hide out, hole up, hunker down, hush up, lie low, lurk, mask, masquerade, mist, obnubilate, obscure, obstruct, occult, secrete, skulk, sleek over, stow away, veil, whitewash
-hit: backhand, birdie, bogey, bunker, bunt, cannon, croquet, double birdie, double bogey, dribble, dunk, eagle, follow through, foul, foul out, ground out, hole, hole out, knuckle, loft, putt, racket, shank, single, slice, snick, volley, whang
-hold: carry on, conserve, continue, distance, eternize, hang in, hang on, housekeep, keep, keep on, keep up, maintain, mummify, obstinate, perpetuate, persevere, persist, preserve, pressurise, pressurize, prolong, restart, resume, stick with, sustain, uphold
+help: aid, alleviate, attend, attend to, avail, benefact, benefit, bootstrap, care, do good, expedite, facilitate, fag, fuss, garden, give care, help out, minister, mother, overprotect, subserve, succor, succour, valet, wait on
+hide: becloud, befog, bosom, camouflage, cloak, cloud, conceal, cover up, disguise, dissemble, dissimulate, earth, fog, gloss over, haze over, hide out, hole up, hush up, lie low, lurk, mask, masquerade, mist, obnubilate, obscure, obstruct, occult, secrete, skulk, sleek over, stow away, veil, whitewash
+hike: backpack, boost, hike up, tramp
+hiss: whoosh
+hit: backhand, birdie, bogey, bunker, bunt, cannon, croquet, double birdie, double bogey, dunk, eagle, follow through, foul, foul out, ground out, hole, hole out, knuckle, loft, putt, racket, shank, single, slice, snick, volley, whang
+hold: carry on, conserve, distance, eternize, hang in, hang on, housekeep, keep, keep on, keep up, maintain, mummify, obstinate, perpetuate, persevere, persist, preserve, pressurise, pressurize, prolong, restart, resume, stick with, sustain, uphold
 hop: skip
+hover: oscillate, shillyshally, vacillate
 howl: squall, ululate, wail, waul, wawl, wrawl, yammer, yaup, yawl, yowl
-hug: cuddle, embrace, interlock
-hum: buzz, pullulate, seethe, swarm, teem
-hunt: ambush, course, falcon, ferret, forage, fowl, foxhunt, grouse, hawk, hound, hunt down, jack, jacklight, poach, rabbit, scrounge, snipe, track down, turtle, whale
-hurl: bowl, catapult, dart, dash, hurtle, lunge, riposte, sling
+hug: embrace, interlock
+hum: pullulate, seethe, swarm, teem
+hunt: falcon, ferret, forage, fowl, foxhunt, grouse, hawk, hound, hunt down, jacklight, poach, rabbit, scrounge, snipe, track down, turtle, whale
+hurl: lunge, riposte
+hurry: festinate, hasten, look sharp, travel rapidly, zip
 hypnotize: hypnotise, mesmerise, mesmerize, spellbind
-ignite: blow out, catch fire, combust, conflagrate, enkindle, erupt, fire up, flare up, inflame, kindle, reignite, rekindle, take fire
+ignite: catch fire, combust, conflagrate, enkindle, erupt, fire up, flare up, inflame, kindle, reignite, rekindle, take fire
+imitate: ape, burlesque, caricature, conform to, emulate, follow suit, impersonate, mock, model, parody, pattern, scale, simulate, sovietise, sovietize, spoof, take after, travesty
+impress: agitate, alienate, amaze, astonish, astound, awaken, charge up, commove, disturb, flabbergast, hit home, hype up, ingrain, instill, jolt, pierce, pother, prepossess, psych up, sadden, smite, strike, strike dumb, strike home, surprise, sweep away, sweep off, touch, trouble, upset, weigh down, weigh on, wow, zap
+imprison: gaol, immure, incarcerate, jail, jug, put away, remand
+inflate: puff up, reflate, surge
+insult: affront, diss
+iron: iron out, mangle
+jingle: jangle
+jog: ramble, ramble on, square up
 juggle: beguile, hoodwink
 jump: boggle, bound, caper, capriole, curvet, galumph, jackrabbit, leapfrog, pronk, rear back, saltate, shy, ski jump, spring
 kick: dropkick, punt
+kiss: buss, snog
+knit: crochet, entwine, intertwine, noose, purl, purl stitch, rib
+knock over: bowl over, overturn, tip over, tump over, turn over
+lasso: rope
+laugh: bellylaugh, cachinnate, crack up, express joy, express mirth, guffaw, laugh loudly, snicker, snigger
+launch: blast off, establish, found, set up
 lead: beacon, hand, lead astray, misdirect, misguide, mislead, take, usher
+leak: leak out
+lick: clobber, cream, drub, lap, tongue
+lift: camp down, chin, chin up, cock up, elevate, fork, gather up, get up, heave up, heft, heft up, jack, jack up, kick up, leaven, levitate, lift up, pick up, pinnacle, pitchfork, prick up, raise, shoulder, trice, trice up, underlay, upheave, weigh anchor
 light up: floodlight, illume, illuminate, illumine, light, spotlight
-march: countermarch, debouch, file, frogmarch, goose step, march out
-mop: mop up, mow, pout, swab, swob, wipe up
+limp: gimp, hitch, hobble
+make: exaggerate, get, leave, overdo, overpraise, oversimplify, render
+march: countermarch, debouch, frogmarch, goose step, march out
+massage: knead, rub down
+meditate: bethink, chew over, cogitate, contemplate, equate, excogitate, factor in, factor out, introspect, liken, mull, mull over, muse, ponder, premeditate, reflect, speculate, study, think over, wonder
+melt: defrost, deice, deliquesce, dethaw, melt down, thaw, unfreeze, unthaw
+meow: mew
+mimic: mime
+moo: low
+mop: mop up, pout, swab, swob, wipe up
 mosh: slam, slam dance
+mow: scythe
 multiply: cube, double, manifold, quadruple, quintuple, redouble, square, triple
+mumble: gum, mussitate
+munch: crunch
+mutter: gnarl
 nap: catnap, doze, drowse, snooze
+neigh: nicker, whicker
+nudge: poke at, prod
+offer: proffer, tender
 orbit: orb, retrograde
+overflow: brim over, bubble over, geyser, run over, spill over, well over
+overtake: get by, overhaul, top
 paint: airbrush, bodypaint, crosshatch, distemper, fill in, fresco, grain, prime, repaint, shade, stipple, undercoat, watercolor, watercolour
 parade: promenade, troop
-pop: bug out, bulge, bulge out, pop out, protrude
-pounce: stoop, swoop
-protect: body guard, circumvallate, coinsure, cover for, fence in, immunise, immunize, look out, mothproof, overprotect, palisade, reinsure, safeguard, shield, stockade, wall
-pull: abduct, adduct, attract, draw in, introvert, intussuscept, jerk, pick off, pluck, pull back, pull in, pull off, tug, tweak, tweeze, winch, yank
+patrol: police
+peck: beak
+pet: canoodle, neck, smooch, spoon
+photograph: retake
+pinch: crimp, flute, goose, tweak
+plant: afforest, bed, checkrow, countersink, dibble, embed, engraft, forest, imbed, implant, nest, pot, reforest, replant, repot
+play: ace, ante, backstop, bandy, bet, bet on, bully off, cricket, dice, exit, face off, field, fullback, gage, gamble, game, golf, misplay, outbid, outcall, overbid, parlay, play out, quarterback, revoke, seesaw, shoot craps, shuttlecock, skittle, tee off, teetertotter, unblock, underbid, wager
+plow: deal, discourse, discuss, disk, handle, harrow, ridge, talk about, talk shop, theologise, theologize
+poke: horn in, jab, nose, pry
+polish: buff, burnish, civilise, civilize, cultivate, furbish, gloss, overrefine, refine, school, simonise, simonize, sleek, slick, smooth, smoothen, sophisticate
+pop: bug out, bulge, bulge out, protrude
+pop out: burst out
+pose: posture, ramp
+pounce: swoop
+pour: decant, effuse, pour out, spill out, transfuse
+practise: rehearse, scrimmage, walk through
+preach: advocate, evangelise, evangelize, preachify, prophesy, sermonise, sermonize
+prick: prickle, twinge
+print: gazette, misprint, publish, republish
+produce: aquatint, backcross, bear, benday, birth, breed, bring forth, calve, churn out, clap together, clap up, confect, crank out, crossbreed, cub, customise, customize, dummy, dummy up, etch, extrude, farrow, fingerprint, foal, fudge together, generate, gestate, give birth, grind out, have young, hybridise, hybridize, interbreed, kitten, lamb, laminate, lithograph, machine, manufacture, microcopy, mongrelise, mongrelize, output, overproduce, photocopy, photostat, play back, preassemble, prefabricate, proof, pulsate, pulse, pup, quadruplicate, redo, refashion, reforge, reissue, remake, remodel, replay, reprint, reproduce, silkscreen, slap together, smelt, sporulate, stencil, throw together, triplicate, turn out, underproduce, whelp, xerox
+protect: body guard, circumvallate, coinsure, cover for, fence in, immunise, immunize, look out, mothproof, palisade, reinsure, safeguard, shield, stockade, wall
+pull: abduct, adduct, attract, draw in, introvert, intussuscept, jerk, pluck, pull in, pull off, tug, tweeze, winch, yank
+purr: birr, whir, whirr, whiz, whizz
 pursue: engage, haunt, logroll, politick, prosecute
-push: beat back, boost up, force, force back, jab, jam, muscle into, mush, nudge, obtrude, poke, poke at, pound, prod, push aside, push away, push back, push out, push up, ram, ram down, repel, shoulder, stab, stuff, thrust, thrust out, toenail, topple, tumble
-rain: drizzle, mizzle, patter, rain buckets, rain down, sheet, shower down, sluice, sluice down, spatter, spit, sprinkle
-repair: bushel, coapt, cobble, compensate, conglutinate, cork, cork up, darn, doctor, furbish up, indemnify, mend, patch, patch up, plug, recompense, reheel, repoint, resole, revamp, sole, stop up, stopper, stopple, tampon, tinker, touch on, troubleshoot
+push: beat back, boost up, force, force back, muscle into, mush, obtrude, push aside, push away, push back, push out, push up, repel, stuff, thrust, thrust out
+put out: discommode, disoblige, distress, incommode, inconvenience, straiten
+race: barge, belt along, buck, bucket along, campaign, cannonball along, hie, hotfoot, pelt along, push forward, rip, rush along, shoot down, speed skate, tear, thrust ahead, whistlestop
+rain: drizzle, mizzle, patter, rain buckets, rain down, sheet, shower down, sluice, sluice down, spatter, sprinkle
+ram: pound, ram down, toenail
+rattle: crackle, crepitate, ruckle
+read: anagram, anagrammatise, anagrammatize, dip into, lipread, reread, skim over
+recite: count down, declaim, elocute, misspell, perorate, rattle down, rattle off, roll off, spell, spiel off
+relax: decompress, sit back, unbrace, vege out
+repair: bushel, coapt, cobble, conglutinate, cork, cork up, darn, doctor, furbish up, indemnify, mend, patch, patch up, plug, recompense, reheel, repoint, resole, revamp, sole, stop up, stopper, stopple, tampon, tinker, touch on, troubleshoot
+rescue: reprieve
+rest: queue, queue up, stand, stand back
+ring: bong, consonate, ding, dingdong, dong, echo, knell, peal, reecho, resound, reverberate, tintinnabulate
 roar: thunder, vroom, yawp
-rotate: drive in, revolve, wheel, wheel around
-run away: bunk, hightail it, lam, run, scarper, scat, skedaddle, turn tail
+rob: extort, fleece, gazump, gouge, hook, mug, overcharge, plume, soak, stick up, surcharge, wring
+roll: bowl, rim
+roll around: come around
+roll over: welter
+rot: biodegrade, decompose, gangrene, molder, moulder, necrose, sphacelate
+rotate: drive in, revolve, wheel
+run: hare, lope, romp, run bases, scamper, scurry, scuttle, skitter, streak
+run away: bunk, hightail it, lam, scarper, scat, skedaddle, turn tail
+save: accession, blacklist, chalk up, chronicle, cinematise, cinematize, clock in, clock on, clock up, document, economise, economize, empanel, enrol, enroll, file, file away, film, fine, husband, impanel, index, inventory, log, log up, manifest, matriculate, microfilm, muster in, notch, overwrite, prerecord, punch in, record, recruit, register, reshoot, retrench, ring up, salvage, salve, tape, tape record, ticket, unionise, unionize, videotape
+say: add, allege, animadvert, announce, answer for, append, aver, bawl out, bear witness, berate, boo, cast, censure, charter, chew out, chew up, chide, comment, condemn, contract, count out, covenant, criticise, criticize, declare, decree, demur, denounce, depone, depose, destine, disparage, doom, dress down, editorialise, editorialize, enact, enunciate, exclaim, fate, find fault, foredoom, guarantee, hallow, harsh on, have words, kibbitz, kibitz, lease, legislate, mention, misstate, nitpick, note, observe, ordain, pick apart, pledge, point out, preamble, predestine, preface, premise, present, proclaim, profess, prologise, prologize, prologuize, promise, promulgate, propose, proposition, put forward, quote, rebuke, recommend, reconsecrate, remark, rent, reprehend, reprimand, reproof, reprove, sanctify, sentence, slip in, sneak in, sound off, speak out, speak up, specify, state, stick in, stipulate, subvent, subvention, suggest, sum, sum up, summarise, summarize, swear off, tell, testify, toss in, trumpet, underwrite, vouch, vow, will, wisecrack
 scare: affright, alarm, appal, appall, awe, ballyrag, bluff, boss around, browbeat, buffalo, bully, bullyrag, consternate, cow, daunt, dismay, domineer, fright, frighten away, frighten off, hector, hold over, horrify, intimidate, overawe, pall, panic, push around, scare away, scare off, spook, terrify, terrorise, terrorize
-scream: caterwaul, cry, halloo, hollo, hurrah, pipe, pipe up, screak, screech, shout out, shriek, shrill, skreak, skreigh, squawk, whoop, yell
-shake: concuss, convulse, didder, fan, fluff up, jactitate, palpitate, plump up, rattle, shake up, sparge, succuss, thrash, thrash about, thresh, thresh about, tremor, winnow
-shine: coruscate, glare, luminesce, opalesce, resplend, scintillate, sparkle
+scratch: clapperclaw, rub, scrape, scratch up
+scream: caterwaul, halloo, hollo, hurrah, pipe, pipe up, shout out, shriek, shrill, skreigh, squawk, whoop, yell
+scribble: scrabble, scrawl
+scrub: holystone, scour, scrub up
+sculpt: grave, sculpture
+sell: auction, auction off, auctioneer, bootleg, deaccession, dispose, dump, fob off, foist off, negociate, palm off, prostitute, realise, redispose, remainder, resell, retail, sacrifice, scalp, sell off, sell short, streetwalk, syndicate, trade, undercut, underprice, undersell, wholesale
+serve: act as, caddie, caddy, function, officiate, prelude, staff
+sew: backstitch, baste, cast on, fell, finedraw, hem, hemstitch, overcast, oversew, pucker, quilt, resew, retick, sew together, stitch, tailor, tuck
+shake: concuss, didder, fan, fluff up, jactitate, palpitate, plump up, shake up, sparge, succuss, thrash, thrash about, thresh, thresh about, tremor, winnow
+share: communalise, communalize, double up, osculate, partake, pool
+shed: abscise, autotomise, autotomize, cast off, desquamate, exfoliate, exuviate, molt, moult, pour forth, slough, throw away, throw off
+shelter: barrack, billet, chamber, domiciliate, harbor, harbour, home, house, kennel, quarter, rehouse, stable, take in
+shine: glare, luminesce, opalesce, resplend
 shiver: shudder, throb
 shock: ball over, floor, galvanise, galvanize, startle, take aback
+shoot: flight, grass, gun down, kneecap, pick off, pip
 shout: bawl, bellow, holler, holler out
 shove: elbow, jostle, shoulder in
-shrink: atrophy, cringe, die back, die down, dry up, flinch, funk, quail, recoil, retract, shrink back, shrivel, shrivel up, squinch, wince, wither
-sing: belt, belt out, cantillate, carol, chant, chirp, choir, chorus, croon, descant, descant on, harmonise, harmonize, hymn, intonate, intone, madrigal, minstrel, psalm, quaver, sing along, singsong, solmizate, treble, trill, tweedle, vocalise, vocalize, warble, yodel
+shrink: atrophy, cringe, die back, die down, dry up, flinch, funk, quail, recoil, retract, shrink back, shrivel, shrivel up, wince, wither
+shuffle: scuff, scuffle, shamble
+sing: belt, belt out, cantillate, carol, chant, choir, chorus, croon, descant, descant on, harmonise, harmonize, hymn, intonate, madrigal, minstrel, psalm, quaver, sing along, singsong, solmizate, treble, trill, vocalise, vocalize, warble, yodel
+sink: bag, droop, drop down, drop open, fall open, flag, sag, sag down, slouch, slump, swag
+skate: figure skate, ice skate, roller skate, rollerblade, skateboard
+sketch: adumbrate, chalk out, outline
+ski: schuss, slalom, water ski, wedel
+slap: cuff, whomp
 sleep: aestivate, estivate, hibernate, kip, sleep in, sleep late, slumber
-smoke: fume, inhale, puff
+slide: skid, slew, slue, submarine
+slobber: drivel, slabber, slaver
+smack: reek, thwack
+smoke: inhale
+snarl: snap
+snatch: snatch up, swoop up
+sneak: mouse, pussyfoot
 snore: saw logs, saw wood
+soar: billow, hang glide, soar up, soar upwards
+sparkle: coruscate, scintillate
+speak: advise, arbitrate, babble, bandy about, bargain, bay, blab, blabber, blather, blether, blither, blubber out, blunder out, blurt, blurt out, broach, broker, collogue, confer, contraindicate, coo, counsel, debate, deliberate, dicker, dictate, dissuade, drone, drone on, enthuse, gabble, generalise, generalize, gibber, hammer out, hash out, inflect, intercede, intermediate, intone, liaise, lip off, mediate, misadvise, moderate, modulate, moot, mouth, murmur, negotiate, palaver, parley, phonate, piffle, powwow, prate, prattle, propound, rasp, rattle on, renegociate, renegotiate, rhapsodise, rhapsodize, sibilate, siss, sizz, slur, smatter, snivel, stammer, stutter, susurrate, talk of, talk over, talk terms, tattle, think twice, thrash out, tip off, tone, twaddle, urge, utter, verbalise, verbalize, yack, yack away, yap away
+speed: accelerate, brisk, brisk up, brisken, quicken, speed up
+spill: slop, splatter
 spin: centrifugate, centrifuge, gyrate, spin around, ultracentrifuge, whirligig
+spit out: spit, splutter
 split: balkanise, canton, carve up, dissever, format, initialise, initialize, lot, paragraph, parcel, sectionalise, sectionalize, sliver, splinter, split up, subdivide, triangulate, unitise, unitize
+spout: jabber, mouth off, rabbit on, rant, rave
 spray: atomise, atomize, shower, syringe
+squat: hunker, hunker down, scrunch, scrunch up
+squeak: screak, screech, skreak
+squeal: confess, fink
+squeeze: clench, mash, steamroller, telescope
 squirt: extravasate, spritz
+stab: bayonet, goad, knife, poniard
+stagger: careen, flounder, keel, lurch, reel
 stamp: date, date stamp, frank, handstamp, postmark, rubberstamp
+stand still: bog down, get stuck, mire
+stay: keep out, remain, sit tight, stay fresh, stay put, stay together, stick, stick together
+steal: burglarise, burglarize, burgle, cabbage, cop, crib, defalcate, embezzle, fiddle, filch, glom, heist, hustle, knock off, loot, malversate, misappropriate, nobble, peculate, pilfer, pirate, plagiarise, plagiarize, plunder, pocket, purloin, rip off, rustle, shoplift, slip, snarf, snitch, swipe, thieve, walk off
 steam: steamer
+sting: nettle, urticate
 stomp: stump
 stretch: stretch along
+stroke: caress, dandle, fondle, pat, paw
+stroll: saunter
+stumble: bumble, falter
+submerge: drown, overwhelm, submerse
+sunbathe: sun
+support: back up, bankroll, buy at, conduce, connive at, cosponsor, encourage, endorse, foster, frequent, further, grubstake, indorse, patronise, patronize, promote, second, see through, shop, shop at, sponsor, spur, subsidise, subsidize, undergird, wink at
+surf: browse, surfboard, windsurf
 swallow: bolt
-sway: brachiate, lash, nutate, swing, totter, weave
+sway: brachiate, lash, nutate, swing, totter
+swear: affirm, assert, assure, attest, avow, blaspheme, cuss, imprecate, swan
+sweat: perspire, sudate, swelter
 sweep: sail
-swell: puff up
-swim: backstroke, break water, breaststroke, buoy, fin, float, school, snorkel
-throw: bombard, chuck, defenestrate, egg, flap down, heave, jettison, lapidate, lob, pelt, prostrate, ridge, skitter, snowball, throw overboard
+swim: backstroke, break water, breaststroke, buoy, fin, snorkel
+tackle: harness, inspan, take on, undertake
+talk: bloviate, cheek, continue, converse, dissertate, dogmatise, dogmatize, hold forth, interview, monologuise, monologuize, orate, pontificate, proceed, segue, soliloquise, soliloquize, spiel, talk down, talk turkey
+taste: savor, savour
+teach: beat in, brainwash, catechise, catechize, coach, condition, drill in, edify, educate, enlighten, hammer in, housebreak, inculcate, indoctrinate, infuse, instruct, lecture, mentor, reinforce, retrain, revolutionise, reward, train, tutor, unteach
+tease: badger, bait, banter, beleaguer, bug, chaff, cod, flout, gibe, jeer, jolly, josh, kid, pester, razz, scoff, tantalise, tantalize, taunt, twit
+think: abstract, admire, apotheose, apotheosise, apotheosize, believe, conceive, consider, deem, deify, disesteem, disrespect, envy, esteem, favor, glamorize, glamourise, guess, honor, honour, hypostatise, hypostatize, idealise, idealize, imagine, include, know as, look on, look upon, opine, prize, reckon, recognise, reconsider, regard, regard as, reify, relativise, relativize, repute, respect, rethink, reverence, romanticise, romanticize, rubricate, saint, suppose, suspect, take for, treasure, value, venerate, view, view as
+throw: bombard, chuck, defenestrate, egg, flap down, heave, jettison, lapidate, lob, pelt, prostrate, snowball, throw overboard
+tick: ticktack, ticktock
 tickle: thrill, titillate, vellicate
+tidy: clean house, clean up, houseclean, neaten, square away, tidy up
+tie up: chain up, faggot up, tie down, truss
+tiptoe: tippytoe
 trail: drop back, drop behind, get behind, hang back
-transform: cold work, coldwork, destalinise, destalinize, disk, harrow, hoe, make over, overwork, plow, retread, rework, sorcerise, sorcerize, stalinise, stalinize, till, transmute, transubstantiate, work on
+trample: treadle
+transform: cold work, coldwork, destalinise, destalinize, hoe, make over, overwork, retread, rework, sorcerise, sorcerize, stalinise, stalinize, till, transmute, transubstantiate, work on
+translate: diagonalise, diagonalize, latinize, metricise, metricize, mistranslate, retranslate
+transport: advect, airfreight, bus, carry over, freight, lighter, raft, refloat, sledge, teleport, tide, truck, wheel around, wheelbarrow
+trap: ensnare, entrap, gin, pin down, snare, trammel
+travel: abseil, accost, advance, alight, angle, approach, ascend, automobile, avalanche, back, back down, back off, back out, backpedal, backtrack, beetle, betake oneself, bicycle, bike, boat, bobsled, boomerang, break through, breeze, bubble up, cab, canoe, canter, caravan, career, cascade, cascade down, chandelle, circuit, circulate, claw, climb down, close in, cocoon, come, come down, come near, come on, come up, constitutionalize, course, crash, creep up, crisscross, cross, cruise, cut across, cut back, cut through, cycle, cycle on, derail, descend, dismount, dogsled, double back, draw away, draw back, draw near, drive up, ease, ebb, ebb away, ebb down, ebb off, ebb out, edge, edge in, edge up, elapse, emanate, encroach, err, fall, flash back, flock, flow out, fly by, ford, fumble, get about, get over, ghost, glide by, go around, go by, go down, go forward, go home, go on, go past, go under, go up, head, head home, heel, hitchhike, hurtle, impinge, inch, island hop, itinerate, jaywalk, jounce, journey, joyride, kayak, lance, locomote, luge, march on, meander, motorbike, motorboat, motorcycle, move, move around, move back, move on, move through, move up, muscle, navigate, near, outflank, outride, overfly, overstep, pan, pass, pass across, pass by, pass on, pass over, pass through, pedal, piggyback, plough on, precess, press on, prolapse, propagate, pull away, pull back, push on, rachet up, rack, rappel, ratchet, ratchet down, recede, resort, resurface, retire, retrace, retreat, return, revisit, ride, ride herd, ride horseback, rise, rise up, rocket, roll down, rope down, round, row, run by, scend, scramble, shack, shuttle, sift, skyrocket, sled, sleigh, slice into, slice through, slide by, slip away, slip by, sneak up, snowmobile, snowshoe, squeak by, squeak through, step, step on, stooge, string along, surface, surpass, swap, swash, taxi, thread, thumb, toboggan, tool around, tour, tram, transit, travel along, travel by, travel purposefully, traverse, tread, tread on, trek, trundle, turn back, unhorse, unicycle, uplift, uprise, visit, voyage, well, wend, whine, whish, whisk by, wind, withdraw, yacht, zip by
 tremble: quake, quiver
-twinkle: blink, flash, flick, flicker, wink, winkle
+trick: fob, fox, play tricks, snooker
+trip: trip up
+trot: clip
+tumble: keel over
+tweet: twirp
+twinkle: flick, wink, winkle
 twirl: birl, swirl, twiddle
-vanish: absent, blow over, bob under, dematerialise, dematerialize, desorb, die off, die out, evanesce, fall away, fall off, fleet, go away, skip town
+type: backspace, typecast, typewrite
+unfold: blossom forth, blossom out
+unroll: unfurl, unwind, wind off
+vacuum: hoover
+vanish: absent, blow over, bob under, dematerialise, dematerialize, desorb, die off, die out, evanesce, fall away, fall off, go away, skip town
 vault: hurdle, overleap
-vibrate: judder, librate, oscillate, shimmy
+vibrate: judder, librate, shimmy
 waddle: coggle, dodder, toddle
-walk: amble, ambulate, backpack, bumble, careen, clomp, clump, cock, creep, falter, flounce, flounder, foot, footslog, gimp, hike, hitch, hobble, hoof, hoof it, keel, leg it, limp, lollop, lumber, lurch, mince, mosey, mouse, pace, pad, perambulate, plod, prance, prowl, puddle, pussyfoot, reel, ruffle, sashay, saunter, scuff, scuffle, shamble, shlep, shuffle, sleepwalk, slink, slog, slop, slosh, slouch, sneak, somnambulate, spacewalk, splash, splosh, squish, stagger, stride, stroll, strut, stumble, swag, swagger, tippytoe, tiptoe, tittup, toe, traipse, tramp, tramp down, trample, tread, tread down, treadle, trot, trudge, wade, walk about, walk around
+waggle: wamble
+wait: ambuscade, ambush, bushwhack, delay, dillydally, hesitate, hold off, pause, postpone, probate, procrastinate, prorogue, put off, put over, remit, respite, scruple, scupper, set back, shelve, stall, stand by, stick about, stick around, table, waylay
+walk: amble, ambulate, clomp, cock, flounce, foot, footslog, hoof, hoof it, leg it, lollop, lumber, mince, mosey, pace, pad, perambulate, plod, prance, prowl, puddle, sashay, shlep, sleepwalk, slink, slog, slosh, somnambulate, spacewalk, splash, splosh, squish, stride, strut, swagger, tittup, toe, traipse, tramp down, tread down, trudge, wade, walk about, walk around
 waltz: waltz around
-wander: drift, gad, gallivant, maunder, play around, ramble, range, rove, stray, swan, vagabond
-wash: elute, gargle, lave, rinse, scrub, scrub up, shampoo, sponge down
+wander: gad, gallivant, maunder, play around, range, rove, stray, vagabond
+warn: admonish, alert, caution, discourage, forewarn, monish, previse, threaten
+wash: elute, gargle, lave, rinse, shampoo, sponge down
+watch over: invigilate, proctor, watch
 water: hose, hose down, irrigate, perfuse, suffuse
 wave: beckon
-wiggle: jiggle, joggle, wag, waggle
+weave: braid, brocade, interweave, inweave, lace, net, plait, pleach, raddle, ruddle, tissue, twill, web
+weep: blub, blubber, mewl, pule, sniffle, snuffle, whimper
+whack: wallop, wham, whop
+wiggle: jiggle, joggle
 wobble: tilt
+wrap: ball, cere, cheese, clew, clue, coil, do up, reel off, shrinkwrap, spool, twine, unreel, wrap up
 wriggle: twist, worm, wrench, writhe
+write: amend, annotate, apostrophise, apostrophize, author, braille, cite, compose, dash down, dash off, decipher, decode, decrypt, draft, dramatise, dramatize, elegise, elegize, fling off, footnote, ghostwrite, handwrite, indite, jot, jot down, latinise, lyric, make out, metrify, notate, pen, poetise, poetize, profile, reference, relyric, revise, rewrite, romanise, romanize, scratch off, script, set down, sign, sonnet, spondaise, spondaize, style, subscribe, toss off, transcribe, transliterate, verse, versify, write about, write copy, write down, write in, write of, write off, write on, write out, write up
 yawn: gape, yaw
+zigzag: crank
+zoom: whizz along, zoom along

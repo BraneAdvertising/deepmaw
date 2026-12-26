@@ -142,7 +142,7 @@ hedgehog: porcupine > big hedgehog
 crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile
 turtle: tortoise, sea turtle, terrapin
 frog: toad > brown frog, tree frog
-snail: slug
+snail: ~caterpillar > green snail, slug
 spider: tarantula > big spider, black widow
 duck: mallard, drake, goose > white duck
 duckling: rubber duck > yellow plastic duckling, chick > small yellow duckling, baby duck, ducky
@@ -278,7 +278,7 @@ coin: gold coin, money, penny > copper coin
 gold bar: gold bars, gold, ingot, bullion
 trophy: cup winner, prize, award
 book: novel, dictionary, bible, spell book, diary, ~magazine
-hat: cap, fedora, cowboy hat > brown hat
+hat: ~wizard hat, ~chef hat, ~cowboy hat, cap, fedora, cowboy hat > brown hat
 top hat: magician's hat, cylinder hat
 shoe: shoes, sneaker, trainer, running shoe, slipper
 boot: boots, wellington, rubber boot, welly

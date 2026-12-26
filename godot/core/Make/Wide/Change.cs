@@ -119,6 +119,7 @@ public sealed partial record Wish
     {
         var parts = b.Thing.Parts; V lo = body.Low, s = body.Size, mid = body.Mid; float edge = MathF.Max(1e-3f, 0.05f * s.Length), H = MathF.Max(1e-3f, s.Y), wide = MathF.Max(s.X, s.Z); Func<V, V> map = null;
                 if (Form == "melted") { float k = 7 / wide; map = p => { float t = Math.Clamp((p.Y - lo.Y) / H, 0, 1), out_ = 1 + 0.5f * (1 - t) * (1 - t), sag = 0.24f + 0.16f * Wave(P(p.X, 0, p.Z), k); return P(mid.X + (p.X - mid.X) * out_ + 0.1f * H * t * t, lo.Y + H * t * (1 - sag * (0.4f + 0.6f * t)), mid.Z + (p.Z - mid.Z) * out_ + 0.03f * wide * Sin(4 * t) * t); }; }
+        if (Form == "upside-down") { Turn(parts, mid, 0, 0, Pi); b.Thing.Alive = null; return; }
         if (map != null) foreach (var p in parts) Shaped(p, new Bent(p.Shape, p.Pose, map, edge));
         if (Form == "melted") { var now = new Body(parts); var line = new (float, float)[12]; for (int i = 0; i < 12; i++) { float a = i * Tau / 12, r = b.Dice.Range(0.52f, 0.72f); line[i] = (mid.X + r * now.Size.X * Cos(a), -mid.Z + r * now.Size.Z * Sin(a)); } float h = 0.025f * s.Length; var q = b.Put("melt", parts[Largest(parts)].Stuff.Name, new Slab(Wide.Loop(6, line), h, h * 0.45f), Pose.To(P(0, now.Low.Y + h / 2, 0), 0, -Pi / 2), main); q.Colour = Shade(main, 0.74f); /* a shade darker, or the thing is lost in it */ }
         if (Form == "inflated") foreach (var p in parts)

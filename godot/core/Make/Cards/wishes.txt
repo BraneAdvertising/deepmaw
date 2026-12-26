@@ -502,3 +502,24 @@ remote control
   tip: ball | of plastic | r 0.007 | at 0 0.24 -0.1 | colour e02018
   button: turn | of plastic | profile 0.008 0 0.008 0.006 0 0.007 | at -0.018 0.049 0.035 | row 3 0.018 0 0 | sides 14 | colour f0c020
   lamp: ball | of light | r 0.006 | at 0 0.051 -0.015 | glow 0.8 | colour 40e050
+
+feather
+  is a: thing
+  words: quill, plume, feathers
+  built by: assembled
+  colour: f4f2ea/4a8ad0/d84a5a
+  shaft: pipe | of horn | line 0 0 0 0.004 0.1 0.004 0 0.2 0.008 -0.014 0.29 0 | r 0.003 | end 0.0008 | soft 3 | sides 7 | colour f0e8d0
+  vane: slab | of feather | line 0.002 0.05 0.03 0.08 0.036 0.16 0.022 0.24 -0.012 0.295 -0.004 0.2 0.004 0.12 | soft 3 | thick 0.002 | at 0 0 0.005 | colour main
+  vane 2: slab | of feather | line 0.002 0.05 0.004 0.12 -0.004 0.2 -0.013 0.29 -0.036 0.23 -0.034 0.14 -0.022 0.08 | soft 3 | thick 0.002 | at 0 0 0.005 | colour main*0.88
+
+staircase
+  is a: building
+  words: stairs, stairway, steps, flight of stairs
+  built by: assembled
+  use: climb
+  colour: a8784a/d8d4c8
+  step: box | of plank | size 1.2 0.2 0.3 | at 0 0 1.35 | row 10 0 0.2 -0.3 | colour main
+  side: slab | of plank | line 1.52 0 1.52 0.2 -1.5 2.2 -1.5 0 | thick 0.06 | side | at 0.62 0 0 | mirror x | colour main*0.8
+  post: bar | of wood | from 0.56 0.2 1.35 | to 0.56 1.1 1.35 | r 0.025 | row 10 0 0.2 -0.3
+  post 2: bar | of wood | from -0.56 0.2 1.35 | to -0.56 1.1 1.35 | r 0.025 | row 10 0 0.2 -0.3
+  rail: bar | of wood | from 0.56 1.05 1.45 | to 0.56 2.95 -1.4 | r 0.04 | mirror x
