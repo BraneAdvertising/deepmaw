@@ -42,8 +42,11 @@ void sky() {
 		vec4 c = mix(calm(dome_a, dome_uv(back(d, look_sky.y))), calm(dome_b, dome_uv(back(d, look_sky.z))), look_sky.x); c *= c; c.g *= 2.0;
 		c.a *= over; col = mix(col, lit * 0.8, c.a); open *= 1.0 - 0.5 * c.a;
 		float f = smoothstep(0.0, haze, h); vec3 L = shade * c.r + (lit + sun_col * pow(s, 6.0) * 0.5) * c.g + city * c.b * (1.0 - 0.6 * max(h, 0.0)); L = mix(mix(hz * c.b, L, 0.3), L, f); float a = c.b * smoothstep(0.0, 0.04, h) * over; L *= smoothstep(0.0, 0.04, h) * over;
+		if (closed > 0.02 && h > 0.0) {   /* rain clouds were one grey ceiling: a lower layer of torn rolls hangs under it, dark below, and one brighter gap stays open where the sun would be */
+			vec2 p = d.xz / (h + 0.14) * 0.075 + wind * look_sky.w * 0.0016; vec4 r1 = textureLod(shape_tex, vec3(p.x, 0.31, p.y), 0.0), r2 = textureLod(shape_tex, vec3(p.y * 2.7 + r1.g * 0.18, 0.63, p.x * 2.7 - r1.b * 0.18), 1.0); float roll = smoothstep(0.52, 0.92, r1.r * 0.62 + r2.r * 0.38 - 0.10 * (1.0 - r2.g)), belly = smoothstep(0.25, 0.75, r1.g * 0.5 + r2.b * 0.5), k = closed * smoothstep(0.0, 0.10, h);
+			float gap = pow(max(dot(normalize(d.xz + 1e-5), normalize(sun_dir.xz + 1e-5)) * 0.5 + 0.5, 0.0), 5.0) * exp(-abs(h - 0.13) * 9.0) * (1.0 - 0.75 * roll); L *= mix(1.0, mix(1.35, 0.42 + 0.35 * belly, roll), k); L += (lit * 1.3 + hz * 0.5) * gap * k * a; }
 		col = col * (1.0 - a) + L; open *= 1.0 - a;
-		if (look_flash.z > 0.002) { float fa = max(dot(d, normalize(vec3(look_flash.x, 0.32, look_flash.y))), 0.0); col += vec3(0.62, 0.70, 1.0) * look_flash.z * c.b * (0.9 * pow(fa, 26.0) + 0.3 * pow(fa, 5.0) + 0.04) * (0.2 + 1.2 * smoothstep(0.1, 0.8, c.r)) * smoothstep(0.0, 0.12, h); }
+		if (look_flash.z > 0.002) { float fa = max(dot(d, normalize(vec3(look_flash.x, 0.32, look_flash.y))), 0.0); col += vec3(0.62, 0.70, 1.0) * look_flash.z * c.b * (0.9 * pow(fa, 26.0) + 0.3 * pow(fa, 5.0) + 0.04) * (0.2 + 1.2 * smoothstep(0.1, 0.8, c.r)) * mix(1.0, 0.35 + 1.9 * textureLod(shape_tex, vec3(d.x, 0.2, d.z) / (h + 0.14) * vec3(0.12, 1.0, 0.12), 1.0).g, closed) /* from within: thick places stay dark before it */ * smoothstep(0.0, 0.12, h); }
 		col += sun_col * pow(s, 26.0) * 0.8 * open * (1.0 - open);
 	}
 	COLOR = col + far * open * open;
