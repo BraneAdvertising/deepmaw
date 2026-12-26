@@ -1408,7 +1408,7 @@ koala
   like: bear
   size: high 0.35 0.7 | kg 5 20 | pace 0.3 0.8 | source own knowledge
   marks: big round fluffy ears, large black nose, grey, hardly a tail
-  tall: 0.23
+  tall: 0.255
   head.big: 1.25
   head.snout: 0.7
   legs.thick: 1.15
@@ -1506,7 +1506,7 @@ buffalo
   size: high 1.4 2.1 | kg 450 1200 | pace 0.9 1.7 | source own knowledge
   marks: huge shoulders, shaggy dark front, short curved horns
   words: bison, water buffalo, ~yak, ~wildebeest, ~musk ox
-  tall: 1.36
+  tall: 1.42
   trunk.deep: 1.12
   trunk.wide: 1.1
   neck.thick: 1.5

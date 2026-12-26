@@ -84,7 +84,7 @@ broccoli: 0.185 3360 0 narrow
 broom: 1.42 5368 0 narrow
 bubbles: 0.48 3200 0 narrow
 bucket: 0.315 1592 0 narrow
-buffalo: 2.754 11040 3 narrow
+buffalo: 2.875 11040 3 narrow
 bull: 2.575 8986 0 narrow
 bulldozer: 4.33 4932 1 wide
 bunk bed: 2.04 1896 4 narrow
@@ -336,7 +336,7 @@ king: 1.875 9006 0 narrow
 kiosk: 2.86 1204 8 wide
 kite: 1.337 560 0 narrow
 knight: 2.021 8628 0 narrow
-koala: 0.569 10748 0 narrow
+koala: 0.631 10748 0 narrow
 ladder: 1.921 628 0 narrow
 ladle: 0.306 1124 0 narrow
 ladybird: 0.01 9124 0 narrow
