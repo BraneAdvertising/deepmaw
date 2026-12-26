@@ -9865,3 +9865,7 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - "Waiting for the others, 2 of 3" while one is missing: now that one's name.
 Houses on ARM with the mended rubble (step 30): 89 of 89 lines as on Intel, no FAIL.
 Not verified yet: the second run of the evening (it runs now), other net_pages on this state, pictures.
+
+## 2026-12-26 (12:55 UTC) Port, lead session: broken handles, an evening with friends
+- **Joined, not checked as a whole:** speed 9b2b9692 (a monster's file is kept until loading is over; under stress 652 broken handles in each start before, 0 in 4 starts after, a long run is going), online 0e7fd3a8 with ui in it (another mode without leaving, a rematch by itself, who comes late waits at the door; the Mac asks for the microphone; the wheel of words as a ring round a clear middle).
+- **Usage:** 64 % of the week, 47 % of five hours at 12:49 UTC.
