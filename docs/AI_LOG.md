@@ -8917,3 +8917,10 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 **Tests:** build 0 errors. 21 films of the round: 20 exit 0, `continent` exit 134 (abort while quitting, after the script). camtown.sh 10 of 10 exit 0. test/perf: no FAIL. test/sound: no FAIL. modes maker 24: table in POLISH.md. Films of long matches: 6, all exit 0.
 **Wrong and taken back:** "FERROX hangs over his shadow" (05:45 UTC) came from pictures too small; enlarged and by the numbers his standing foot is on the ground. "Goal done but its star dark" (story 2) was the page still lighting its stars.
 **Not verified:** point 3 of LONG_MATCHES by a person; Together, story from chapter 3 on; a real card. **Commits:** 35730204 and the one with this entry.
+## 2026-12-26 (07:20 UTC) Port, speed lane: what the night had made slower
+- Goal (lead): longest steps, garbage, start of a match, memory, free play at six sizes, fights of four, Maker with 40 things against e67c4d37; mend or name the lane; Low for weak computers; nothing may look worse.
+- Commits: f8d3e3d0 (whales), 556879cf (Maker), fdcc2fa1 (Look/Breath.cs, small collections), 05aaba4e and 4e5815c8 (measuring scene: four, maker), 93ede5fa (boats, proof), e20084d8 (list of sagging houses), budget.sh, the sea on Low. Numbers: docs/PORT_SPEED.md, first section on 2026-12-26.
+- The three commits joined before they were tested: boats (771151f0) 234,000 left out, 0 would have been seen; head lamps (91870502) the same picture point for point; display texts (84b8e782) look right in Free Play and Feast at the start, the clock itself was not on either picture.
+- Tests: same all passed; core 977 passed; scale all passed; modes 2 FAIL, both already on 86fd1320 (Normal duels 57 / 52 / 31 %, doubling 1.66 at R 16).
+- Not verified: anything on a real card or a player's processor; the lighter sea in motion; how long collections took on a PC with another cache; the story with Breath was only started (chapter 1, no error).
+- Open: 16 late programs in chapter deep; chapters isles, world, solar, horizon; Survival.
