@@ -26,6 +26,8 @@ var boat = f.Make(seed: 7);
 
 - `Words.cs`: names and other names (`Wide/Names.txt`, by hand), plurals, compounds, adjectives, numbers; nouns without a recipe go to their nearest kin (`Wide/Kin.txt`, drawn from WordNet by tools/make/kin.py); slips of the finger. It never fails, and `Note` says what was guessed. No weapons: they give a flower.
 - `Wide/`: makers by family (seats, cases, turned vessels, cars, hulls, houses, beasts, birds, fish ...) and the recipes that use them. A new name for a thing is a word in Names.txt ("puppy > small dog"); a new thing of a known family is mostly one line of numbers.
+- `Wide/Tidy.cs` comes first: how people begin ("can i have a"), slips in little words and nouns, "but its friendly", "fire breathing". `Wide/Likes.txt`: a noun that is another thing with something to it, said as a player would ("apple tree: tree* full of apples"): the cheapest way to a new noun. `Wide/Real.txt`: words of the language, which are never taken for a slip of another (WordNet, from its counted texts).
+- `Deed` (Verbs.txt, Told.cs): Verb, About, Object, When, Moves; and Word (the word of the table: "tickle" for a hold), Of (the object as it was said: "tiny golden eggs"), Whom (done to that kind while Object is what comes out: "turns a frog into a cake"), At and Prep (where: "off" a "table"; At may also be a word of scenery that is no recipe: street, water, roof of the world as it is). `Wish.Nots`: what it was told not to do.
 - `Wide/Wish.cs`: adjectives work on the finished parts of any recipe; a recipe need not know of them. Tyres, lamps and windows keep their stuff.
 - `Wide/Forms.cs`: more shapes: Blob (soft bodies), Loft (rings), Slab (outlines), Many (one small shape many times), Stretched.
 - `Wide/Adjectives.txt`: the adjectives that are kept, few and strong, the words that lead to them (~ : something else, the player is told), and those that cannot be done yet. One stays only if it changes what a thing does or is seen at the size of a thumb.
@@ -84,3 +86,27 @@ if (o.Poll(now)) medley.Put(0, o.Goods, a, 1, true, o.Since(now)); // every pict
 ```
 
 **Things as cards** (`Cards/things.txt`, builder `Wide/Assembled.cs`): a new thing of plain shapes needs no code. Write a card (the grammar is at the head of the file), build, run `MakeTest each "<name>"` and `MakeTest workshop "<name>" 3`, look at it on the sheet.
+
+## One call for everything a phrase asks for (Wide/Party.cs, Wide/Plain.cs)
+
+```csharp
+var party = Party.Of("two dogs chasing a cat", seed);                                       // beside the picture: some ms for each thing
+foreach (var m in party.Members) Put(m.Thing, spot + Turned(m.At), turn + m.Turn);           // three things, side by side, metres from the spot
+foreach (var e in party.Errands) Start(e.Who, e.Deed, e.Whom, e.Brings);                     // Members[Who] does Deed to Members[Whom] (-1: see Deed.About); Brings.Make(seed) is what comes out, flies or is brought
+```
+
+`party.Note`: at most a few words on what was not understood, or empty. `party.Plain`: all that was understood ("a dog; it sings when you come near"). `Phrase.Make` alone makes only the first thing.
+
+## What things do by themselves, and for whoever holds them (core/Things/Nature.cs; docs/USES.md)
+
+```csharp
+var bodies = new Bodies(ground); var doings = new Doings(bodies, ground, scene);   // scene: water, and where maker, foe and food are
+var ladder = bodies.Put(Words.Understand("winged ladder").Make(7), foot, turn);    // each step: doings.Step(dt); bodies.Step(dt);
+if (doings.Reach(hands, 1.2f, out var on, out var place, g => g == Grasp.Hang)) doings.Take(who, 70, on, place);
+var r = doings.Find(who);  // r.At, r.Speed: where they are carried; r.Ahead, r.Turn, r.Up: what they ask; heard only if r.Steers
+V speed = doings.Let(who);
+```
+
+- `Nature.Of(thing)`: Manner (Lies, Does, Wills, Waits), what it Can, its Rein (who is in charge), Lift in kilograms, Pace, and the places where one can hang, stand, sit, go in, or take it into the hands.
+- Words set `Thing.Rein` and `Thing.Does`; everything else follows from the parts.
+- `Ongoing` (doings.Of(body)): Beat of the wings, Strains, After (whom it goes for): for picture and sound.

@@ -10,7 +10,7 @@ bool before_monster(vec3 v, vec2 pixel) {
 // 0: before the monster itself, 1: beside or behind it. For what falls from houses and for its dust: nobody may lose sight of the monster in it.
 float beside_monster(vec3 v) { if (kaiju_arm <= 0.0) return 1.0; vec3 q = v / kaiju_arm; float depth = -q.z; return max(smoothstep(0.17, 0.32, length(q.xy * vec2(0.8, 1.0)) / max(depth, 0.1)), smoothstep(0.76, 0.92, depth)); }
 // Dust before the monster and about it: 0 there, 1 beside or behind it. Many puffs lie over each other, so little of each may stay.
-float dust_veil(vec3 v) { if (kaiju_arm <= 0.0) return 1.0; vec3 q = v / kaiju_arm; float depth = -q.z; return max(smoothstep(0.17, 0.36, length(q.xy * vec2(0.8, 1.0)) / max(depth, 0.1)), smoothstep(1.0, 1.25, depth)); }
+float dust_veil(vec3 v) { if (kaiju_arm <= 0.0) return 1.0; vec3 q = v / kaiju_arm; float depth = -q.z, d = max(depth, 0.1), wide = 1.15 + 0.75 * smoothstep(-0.16, 0.0, q.y / d); /* its feet may stand in dust, its body and head not */ return max(smoothstep(0.17 * wide, 0.36 * wide, length(q.xy * vec2(0.8, 1.0)) / d), smoothstep(1.05, 1.35, depth)); }
 // Falling parts: before the monster a sixth of them stays, so that one still sees them fall; what is nearer to the lens than a third of the way goes altogether.
 bool before_falling(vec3 v, vec2 pixel) {
 #ifdef NOFADE

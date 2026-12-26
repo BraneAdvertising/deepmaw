@@ -1,0 +1,525 @@
+# Things that were asked for by name in docs/expect/round1.tsv and that nobody had made; built by "assembled": the grammar stands at the head of things.txt. Sizes from memory.
+
+swimming pool
+  is a: building
+  words: pool, paddling pool, lido
+  built by: assembled
+  use: holds
+  rim: box | of tile | size 6.4 0.5 0.5 | at 0 0 5.2 | mirror z | colour e8e4d8
+  rim 2: box | of tile | size 0.5 0.5 10.9 | at 3.2 0 0 | mirror x | colour e8e4d8
+  floor: box | of tile | size 6.2 0.08 10.4 | at 0 0 0 | colour 3aa8d0
+  water: box | of water | size 5.9 0.32 9.9 | at 0 0.08 0 | colour 5ac8e8
+  ladder: pipe | of steel | line 2.6 0.2 3.2 2.6 1.25 3.2 3.1 1.25 3.2 3.1 0.48 3.2 | r 0.03 | soft 2
+  ladder 2: pipe | of steel | line 2.6 0.2 3.8 2.6 1.25 3.8 3.1 1.25 3.8 3.1 0.48 3.8 | r 0.03 | soft 2
+  step: bar | of steel | from 2.6 0.45 3.2 | to 2.6 0.45 3.8 | r 0.03
+  ring: turn | of rubber | profile 0.3 0 0.5 0 0.52 0.12 0.5 0.2 0.3 0.2 0.28 0.1 0.3 0 | at -1.2 0.38 1.5 | colour f0503a | loose
+  duck: ball | of rubber | r 0.2 | squash 1.3 | at 1 0.5 -1.5 | colour f8d020 | loose
+  duck head: ball | of rubber | r 0.13 | at 1 0.76 -1.34 | colour f8d020 | on duck
+  beak: turn | of plastic | profile 0.05 0 0 0.12 | at 1 0.75 -1.24 | tip 90 | sides 10 | colour f07818 | on duck head
+
+bunker
+  is a: building
+  words: shelter, underground shelter, air raid shelter, bomb shelter
+  built by: assembled
+  use: holds, opens
+  colour: 8a8c86
+  hall: slab | of concrete | line -2.6 0 2.6 0 2.4 1.6 1.4 2.5 -1.4 2.5 -2.4 1.6 | thick 5 | at 0 0 0 | bevel 0.12
+  earth: soft | of soil | bones -2.2 1.32 -1.6 2.2 1.32 -1.6 1.25 1.25 -1.6 1.9 -1 1.6 1.9 -1 0.95 0.95 | fine 30 | colour 5a8a3a
+  porch: box | of concrete | size 2.2 2.3 0.7 | at 0 0 2.7
+  door: box | of steel | size 1.4 1.95 0.12 | at 0 0.05 3.06 | colour 4a5a4a
+  wheel: turn | of steel | profile 0.2 -0.03 0.25 0 0.2 0.03 0.17 0 0.2 -0.03 | at 0 1.05 3.2 | tip 90 | colour b8bcc0
+  spoke: bar | of steel | from -0.19 1.05 3.2 | to 0.19 1.05 3.2 | r 0.022
+  hub: bar | of steel | from 0 1.05 3.1 | to 0 1.05 3.22 | r 0.04
+  bolt: turn | of steel | profile 0.06 0 0.05 0.04 0 0.05 | at 0.58 0.35 3.12 | tip 90 | sides 10 | mirror x
+  bolt 2: turn | of steel | profile 0.06 0 0.05 0.04 0 0.05 | at 0.58 1.7 3.12 | tip 90 | sides 10 | mirror x
+  slit: box | of paint | size 0.9 0.2 0.1 | at 1.85 1.2 2.5 | mirror x | colour 141614
+  pipe: pipe | of steel | line 1.2 2.4 -0.4 1.2 3.4 -0.4 1.2 3.55 -0.1 1.2 3.4 0.1 | r 0.12 | soft 3
+
+island
+  is a: place
+  words: desert island, tropical island
+  built by: assembled
+  use: climb
+  sand: turn | of soil | profile 5 0 4.6 0.35 3 0.8 1.2 1.05 0 1.1 | soft 3 | sides 36 | squash 1.2 | colour f0d890
+  sea: turn | of water | profile 6.3 0 6.2 0.18 0 0.18 | sides 40 | squash 1.2 | colour 4ac0dc
+  trunk: pipe | of wood | line 0.4 0.9 0 0.8 2.4 0 1.5 3.8 0 2.4 4.9 0 | r 0.2 | end 0.13 | soft 4 | colour a07848
+  leaf: pipe | of leaf | line 2.4 4.9 0 3.2 5.45 0 4.1 5.1 0 4.6 4.3 0 | r 0.26 | end 0.03 | flat 0.25 | soft 4 | colour 3a9a3a
+  leaf 2: pipe | of leaf | line 2.4 4.9 0 1.7 5.5 0 0.8 5.3 0 0.3 4.6 0 | r 0.26 | end 0.03 | flat 0.25 | soft 4 | colour 48a840
+  leaf 3: pipe | of leaf | line 2.4 4.9 0 2.6 5.5 0.7 2.7 5.2 1.6 2.8 4.4 2.1 | r 0.26 | end 0.03 | flat 0.25 | soft 4 | mirror z | colour 3a9a3a
+  leaf 4: pipe | of leaf | line 2.4 4.9 0 1.9 5.45 0.6 1.3 5.1 1.3 1 4.3 1.7 | r 0.24 | end 0.03 | flat 0.25 | soft 4 | mirror z | colour 48a840
+  coconut: ball | of fruit | r 0.16 | at 2.35 4.7 0.2 | mirror z | colour 5a3a20
+  trunk 2: pipe | of wood | line -1.2 0.9 -0.8 -1.5 2 -0.9 -2 3.1 -1 | r 0.17 | end 0.11 | soft 4 | colour a07848
+  leaf 5: pipe | of leaf | line -2 3.1 -1 -2.7 3.6 -1 -3.4 3.2 -1 -3.7 2.5 -1 | r 0.22 | end 0.03 | flat 0.25 | soft 4 | colour 3a9a3a
+  leaf 6: pipe | of leaf | line -2 3.1 -1 -1.4 3.6 -1 -0.8 3.3 -1 -0.5 2.7 -1 | r 0.22 | end 0.03 | flat 0.25 | soft 4 | colour 48a840
+  leaf 7: pipe | of leaf | line -2 3.1 -1 -2 3.6 -0.3 -2.1 3.3 0.5 -2.1 2.6 0.9 | r 0.22 | end 0.03 | flat 0.25 | soft 4 | colour 3a9a3a
+  leaf 8: pipe | of leaf | line -2 3.1 -1 -2 3.6 -1.7 -2.1 3.3 -2.5 -2.1 2.6 -2.9 | r 0.22 | end 0.03 | flat 0.25 | soft 4 | colour 48a840
+  chest: box | of plank | size 0.8 0.45 0.5 | at -0.6 0.95 1.6 | yaw 20 | colour 8a5228
+  lid: box | of gold | size 0.84 0.1 0.54 | at -0.6 1.4 1.6 | yaw 20
+
+jetpack
+  is a: machine
+  words: jet pack, rocket pack, rocket backpack
+  built by: assembled
+  colour: c8ccd0/e0a418/c8281c
+  tank: turn | of paint | profile 0.07 0 0.1 0.05 0.1 0.42 0.07 0.53 0 0.58 | soft 2 | at 0.12 0.16 0 | mirror x | colour main
+  tip: turn | of paint | profile 0.072 0.525 0.05 0.565 0 0.6 | soft 2 | at 0.12 0.155 0 | mirror x | colour c8281c
+  band: turn | of steel | profile 0.1 0 0.104 0.005 0.104 0.03 0.1 0.035 | at 0.12 0.46 0 | mirror x
+  band 2: turn | of steel | profile 0.1 0 0.104 0.005 0.104 0.03 0.1 0.035 | at 0.12 0.26 0 | mirror x
+  nozzle: turn | of steel | profile 0.095 0 0.09 0 0.05 0.09 0.05 0.12 0.06 0.12 | at 0.12 0.06 0 | mirror x | colour 5a5e64
+  back: box | of leather | size 0.2 0.44 0.06 | at 0 0.2 0.07 | bevel 0.02 | colour 2a2624
+  middle: box | of paint | size 0.1 0.34 0.12 | at 0 0.26 -0.01 | colour 3a3f46
+  strap: pipe | of leather | line 0.08 0.62 0.08 0.11 0.66 0.2 0.12 0.45 0.31 0.1 0.24 0.12 | r 0.018 | soft 4 | mirror x | colour 2a2624
+  arm handle: pipe | of steel | line 0.2 0.28 0.02 0.27 0.28 0.1 0.27 0.29 0.32 | r 0.014 | soft 2 | mirror x
+  grip: bar | of rubber | from 0.27 0.28 0.3 | to 0.27 0.38 0.31 | r 0.02 | mirror x | colour 1a1a1c
+  button: ball | of plastic | r 0.016 | at 0.27 0.385 0.31 | mirror x | colour e02018
+
+volcano
+  is a: place
+  words: vulcano, lava mountain
+  built by: assembled
+  use: lights
+  cone: turn | of stone | profile 9 0 7.2 1.4 4.6 4 2.9 7 2.4 8.4 1.7 8.5 1.4 7.6 0 7.4 | soft 3 | sides 30 | colour 3e302a
+  lava: turn | of light | profile 1.6 7.5 1.75 8 0 8.1 | sides 24 | colour ff6a18 | glow 0.2
+  stream: pipe | of light | line 0.4 8.4 2 0.8 7 2.9 0.5 4.8 4.2 1.2 2.6 6.1 1 0.5 8.6 | r 0.42 | end 0.6 | flat 0.4 | soft 4 | colour ff5a10 | glow 0.12
+  stream 2: pipe | of light | line -1.8 8.3 0.8 -2.8 6.6 1 -4 4.4 1.8 -5.4 2.7 2 | r 0.34 | end 0.4 | flat 0.4 | soft 4 | colour ff7a18 | glow 0.12
+  stream 3: pipe | of light | line 1.9 8.3 -0.4 3 6.4 -0.8 4.4 4 -0.4 6.2 2 -0.8 | r 0.34 | end 0.4 | flat 0.4 | soft 4 | colour ff5a10 | glow 0.12
+  smoke: soft | of wool | bones 0 8.7 0 0.6 10.4 0 0.8 1.3 0.6 10.4 0 -0.3 12.2 0.3 1.3 1.7 -0.3 12.2 0.3 1.2 14 0 1.6 2.1 | fine 30 | colour 8a8886
+  blob: ball | of light | r 0.28 | at 1.8 9.8 0.8 | colour ff7a18 | glow 0.2
+  blob 2: ball | of light | r 0.22 | at -1.8 10.4 0.5 | colour ffa030 | glow 0.2
+  blob 3: ball | of light | r 0.2 | at 0.9 9.6 1.9 | colour ffa030 | glow 0.2
+
+flashlight
+  is a: lamp
+  words: electric torch, pocket lamp
+  built by: assembled
+  use: lights
+  colour: 2a2c30/c8281c/2f5fa8
+  tube handle: bar | of paint | from 0 0.03 -0.14 | to 0 0.03 0.04 | r 0.019 | sides 18 | colour main
+  head: turn | of paint | profile 0.019 0 0.034 0.045 0.036 0.07 0.033 0.07 | at 0 0.036 0.03 | tip 90 | sides 24 | colour main
+  mirror: turn | of light | profile 0.032 0 0.031 0.004 0 0.008 | at 0 0.036 0.095 | tip 90 | sides 24 | colour fff6c8 | glow 1
+  ring: turn | of steel | profile 0.02 0 0.021 0.002 0.021 0.008 0.02 0.01 | at 0 0.03 -0.12 | tip 90 | row 3 0 0 0.02
+  button: box | of rubber | size 0.012 0.008 0.026 | at 0 0.047 -0.01 | colour e03020
+  end: turn | of paint | profile 0.021 0 0.021 0.012 0 0.014 | at 0 0.03 -0.14 | tip -90 | colour main*0.7
+
+mouse trap
+  is a: tool
+  words: mousetrap, trap, rat trap
+  built by: assembled
+  board: box | of plank | size 0.055 0.012 0.12 | at 0 0 0 | colour d8b078
+  bow: pipe | of steel | line -0.022 0.014 0 -0.022 0.015 -0.045 0 0.015 -0.052 0.022 0.015 -0.045 0.022 0.014 0 | r 0.0016 | sides 6
+  coil: pipe | of steel | line -0.02 0.014 0.004 -0.018 0.02 0 -0.016 0.014 -0.004 -0.014 0.013 0.002 -0.012 0.02 0 -0.01 0.014 -0.004 -0.008 0.013 0.002 -0.006 0.02 0 -0.004 0.014 -0.004 | r 0.0012 | soft 3 | sides 5 | mirror x | springs 1
+  axle: bar | of steel | from -0.024 0.015 0 | to 0.024 0.015 0 | r 0.0014 | sides 6
+  plate: box | of brass | size 0.02 0.002 0.022 | at 0 0.0135 0.03
+  pin: bar | of steel | from 0 0.017 -0.05 | to 0 0.017 0.028 | r 0.001 | sides 5
+  cheese: slab | of cheese | line 0 0 0.018 0 0.018 0.012 | thick 0.012 | at -0.009 0.0155 0.032 | colour f8c830
+
+elevator
+  is a: machine
+  words: lift, glass elevator, glass lift
+  built by: assembled
+  use: opens, holds
+  base: box | of steel | size 1.8 0.18 1.8 | at 0 0 0 | colour 4a4e54
+  floor: box | of plank | size 1.6 0.08 1.6 | at 0 0.18 0 | colour 8a6a48
+  mast: box | of steel | size 0.12 5.6 0.12 | at 0.84 0.18 -0.84 | mirror x | colour c8a040
+  mast 2: box | of steel | size 0.12 5.6 0.12 | at 0.84 0.18 0.84 | mirror x | colour c8a040
+  beam: box | of steel | size 1.8 0.16 0.14 | at 0 5.7 0.84 | mirror z | colour c8a040
+  beam 2: box | of steel | size 0.14 0.16 1.8 | at 0.84 5.7 0 | mirror x | colour c8a040
+  cabin: box | of glass | size 1.5 2.3 1.5 | at 0 0.26 0 | wall 0.02 | clear | colour d0ecf4
+  roof: box | of steel | size 1.6 0.12 1.6 | at 0 2.55 0 | colour c8a040
+  door: box | of glass | size 0.62 2 0.04 | at 0.6 0.32 0.79 | mirror x | clear | colour a8dcec
+  rope: bar | of steel | from 0 2.6 0 | to 0 5.7 0 | r 0.03
+  wheel: turn | of steel | profile 0.3 -0.05 0.3 0.05 0 0.05 | at 0 5.75 0 | roll 90
+  cross: box | of steel | size 0.16 0.14 1.8 | at 0 5.72 0 | colour c8a040
+  panel: box | of brass | size 0.2 0.4 0.05 | at 0.66 1.2 -0.7
+  button: ball | of light | r 0.03 | at 0.66 1.32 -0.67 | row 3 0 0.09 0 | glow 0.7 | sides 10 | colour ffb040
+
+time machine
+  is a: machine
+  words: time travel machine
+  built by: assembled
+  use: opens, holds
+  foot: turn | of steel | profile 1.1 0 1.1 0.12 0.9 0.3 0 0.3 | sides 32 | colour 5a5e64
+  egg: turn | of brass | profile 0.8 0.3 1 0.9 0.98 1.7 0.7 2.4 0 2.75 | soft 4 | sides 32 | colour c89040
+  door: turn | of glass | profile 0.62 0 0.58 0.05 0 0.12 | squash 1.35 | at 0 1.35 0.86 | tip 90 | colour 3ab8e0
+  frame: turn | of steel | profile 0.62 0 0.7 0 0.7 0.09 0.62 0.09 0.62 0 | squash 1.35 | at 0 1.35 0.84 | tip 90 | colour 8a4a20
+  ring: turn | of brass | profile 1.35 0 1.42 0.04 1.35 0.08 1.28 0.04 1.35 0 | at 0 1.5 0 | tip 18 | sides 40 | colour e0b050
+  ring 2: turn | of brass | profile 1.35 0 1.42 0.04 1.35 0.08 1.28 0.04 1.35 0 | at 0 1.5 0 | roll 70 | sides 40 | colour e0b050
+  strut: bar | of brass | from -1.36 1.5 0 | to 1.36 1.5 0 | r 0.035
+  clock: turn | of paint | profile 0.34 0 0.34 0.06 0 0.06 | at 0 2.45 0.42 | tip 62 | colour f8f2e0
+  hand: box | of paint | size 0.03 0.25 0.02 | at 0 2.48 0.49 | tip -28 | roll 35 | colour 1a1a1c
+  hand 2: box | of paint | size 0.03 0.18 0.02 | at 0 2.48 0.49 | tip -28 | roll -75 | colour 1a1a1c
+  coil: turn | of copper | profile 0.12 0 0.2 0.04 0.12 0.08 | at 0 2.72 0 | row 4 0 0.075 0
+  spark: ball | of light | r 0.13 | at 0 3.2 0 | glow 1 | colour a0e8ff
+  lever: bar | of steel | from 0.95 0.9 0.35 | to 1.25 1.4 0.55 | r 0.03
+  knob: ball | of plastic | r 0.07 | at 1.26 1.44 0.56 | colour e02018
+  lamp: ball | of light | r 0.05 | at 0 0.24 1 | ring 12 | glow 0.8 | sides 10 | colour ffd050
+
+swarm of bees
+  is a: animal
+  words: swarm, bee swarm, bees
+  built by: assembled
+  cloud: soft | of fur | bones -0.1 1.35 0 0.12 1.5 0.05 0.16 0.14 | fine 24 | colour 5a3a10
+  bee: ball | of fur | sides 10 | r 0.05 | squash 1.5 | at 0.25 1.15 0 | ring 6 | colour f0b818
+  bee 2: ball | of fur | sides 10 | r 0.05 | squash 1.5 | at 0.42 1.42 0.1 | ring 9 | colour f0b818
+  bee 3: ball | of fur | sides 10 | r 0.05 | squash 1.5 | at 0.27 1.72 0.05 | ring 6 | colour f0b818
+  bee 4: ball | of fur | sides 10 | r 0.05 | squash 1.5 | at 0.6 1.6 -0.1 | ring 7 | colour f0b818
+  bee 5: ball | of fur | sides 10 | r 0.05 | squash 1.5 | at 0.55 1.2 0.2 | ring 7 | colour f0b818
+  band: ball | of fur | sides 10 | r 0.052 | squash 0.4 | at 0.25 1.15 0 | ring 6 | colour 1c1408
+  band 2: ball | of fur | sides 10 | r 0.052 | squash 0.4 | at 0.42 1.42 0.1 | ring 9 | colour 1c1408
+  band 3: ball | of fur | sides 10 | r 0.052 | squash 0.4 | at 0.27 1.72 0.05 | ring 6 | colour 1c1408
+  band 4: ball | of fur | sides 10 | r 0.052 | squash 0.4 | at 0.6 1.6 -0.1 | ring 7 | colour 1c1408
+  band 5: ball | of fur | sides 10 | r 0.052 | squash 0.4 | at 0.55 1.2 0.2 | ring 7 | colour 1c1408
+  wing: slab | of glass | line 0 0 0.05 0.03 0.06 0.08 0.01 0.07 | thick 0.004 | at 0.42 1.47 0.1 | ring 9 | mirror x | colour e8f4fc
+  wing 2: slab | of glass | line 0 0 0.05 0.03 0.06 0.08 0.01 0.07 | thick 0.004 | at 0.6 1.65 -0.1 | ring 7 | mirror x | colour e8f4fc
+  wing 3: slab | of glass | line 0 0 0.05 0.03 0.06 0.08 0.01 0.07 | thick 0.004 | at 0.55 1.25 0.2 | ring 7 | mirror x | colour e8f4fc
+
+first aid kit
+  is a: medicine
+  words: first-aid kit, medkit, med kit, medical kit, kit, health pack, medicine
+  built by: assembled
+  use: opens, holds
+  colour: f4f4f0/c8201c
+  box: box | of plastic | size 0.34 0.24 0.12 | at 0 0 0 | bevel 0.025 | colour main
+  seam: box | of plastic | size 0.344 0.244 0.008 | at 0 -0.002 0 | colour b8bcc0 | bevel 0.02
+  disc: turn | of paint | profile 0.08 0 0.08 0.003 0 0.003 | at 0 0.12 0.06 | tip 90 | sides 30 | colour ffffff
+  cross: box | of paint | size 0.11 0.036 0.006 | at 0 0.102 0.064 | colour d81818 | bevel 0
+  cross 2: box | of paint | size 0.036 0.11 0.006 | at 0 0.065 0.064 | colour d81818 | bevel 0
+  handle: pipe | of plastic | line -0.06 0.23 0 -0.055 0.285 0 0.055 0.285 0 0.06 0.23 0 | r 0.01 | soft 2 | colour 3a3f46
+  latch: box | of steel | size 0.03 0.022 0.03 | at 0.11 0.232 0 | mirror x
+
+skeleton
+  is a: figure
+  words: skeletons, bones, human skeleton
+  built by: assembled
+  skull: ball | of horn | r 0.105 | high 1.05 | squash 1.2 | at 0 1.62 0 | colour f4f0e2
+  jaw: box | of horn | size 0.1 0.055 0.1 | at 0 1.49 0.045 | bevel 0.02 | colour f4f0e2
+  socket: ball | of paint | r 0.03 | squash 0.5 | at 0.042 1.635 0.108 | mirror x | sides 14 | colour 141210
+  nose: slab | of paint | line -0.012 0 0.012 0 0 0.03 | thick 0.01 | at 0 1.575 0.124 | colour 141210
+  tooth: box | of horn | size 0.012 0.018 0.008 | at -0.0325 1.525 0.098 | row 6 0.013 0 0 | colour ffffff
+  spine: ball | of horn | r 0.028 | high 0.8 | sides 10 | at 0 0.98 -0.02 | row 12 0 0.043 0 | colour f4f0e2
+  rib: pipe | of horn | line 0 1.18 -0.03 0.12 1.2 -0.03 0.15 1.17 0.05 0.08 1.14 0.12 0 1.15 0.12 | r 0.01 | soft 3 | sides 6 | row 5 0 0.05 0 | colour f4f0e2
+  rib 2: pipe | of horn | line 0 1.18 -0.03 -0.12 1.2 -0.03 -0.15 1.17 0.05 -0.08 1.14 0.12 0 1.15 0.12 | r 0.01 | soft 3 | sides 6 | row 5 0 0.05 0 | colour f4f0e2
+  breast: bar | of horn | from 0 1.14 0.12 | to 0 1.38 0.11 | r 0.018 | sides 8 | colour f4f0e2
+  shoulder: bar | of horn | from 0 1.43 0 | to 0.2 1.43 0 | r 0.016 | mirror x | sides 8 | colour f4f0e2
+  hip: soft | of horn | bones -0.1 0.96 0 0.1 0.96 0 0.05 0.05 -0.11 0.93 0 -0.05 0.87 0.03 0.045 0.03 0.11 0.93 0 0.05 0.87 0.03 0.045 0.03 | fine 22 | colour f4f0e2
+  arm: bar | of horn | from 0.2 1.42 0 | to 0.33 1.16 0.02 | r 0.018 | mirror x | sides 8 | colour f4f0e2
+  fore arm: bar | of horn | from 0.33 1.16 0.02 | to 0.42 1.38 0.12 | r 0.015 | mirror x | sides 8 | colour f4f0e2
+  finger: bar | of horn | from 0.42 1.38 0.12 | to 0.4 1.5 0.13 | r 0.007 | mirror x | sides 6 | colour f4f0e2
+  finger 2: bar | of horn | from 0.42 1.38 0.12 | to 0.44 1.51 0.15 | r 0.007 | mirror x | sides 6 | colour f4f0e2
+  finger 3: bar | of horn | from 0.42 1.38 0.12 | to 0.49 1.48 0.15 | r 0.007 | mirror x | sides 6 | colour f4f0e2
+  joint: ball | of horn | r 0.028 | sides 10 | at 0.33 1.16 0.02 | mirror x | colour f4f0e2
+  leg: bar | of horn | from 0.1 0.9 0.01 | to 0.13 0.48 0.04 | r 0.024 | mirror x | sides 8 | colour f4f0e2
+  knee: ball | of horn | r 0.036 | sides 10 | at 0.13 0.48 0.04 | mirror x | colour f4f0e2
+  shin: bar | of horn | from 0.13 0.48 0.04 | to 0.12 0.05 -0.01 | r 0.019 | mirror x | sides 8 | colour f4f0e2
+  foot: soft | of horn | bones 0.12 0.035 -0.03 0.13 0.025 0.15 0.033 0.024 | fine 16 | mirror x | colour f4f0e2
+
+whale skeleton
+  is a: figure
+  words: blue whale skeleton, dinosaur skeleton, giant skeleton, whale bones
+  built by: assembled
+  colour: f0ead8
+  skull: soft | of horn | bones 0 1.2 5.5 0 1 8.4 0.75 0.3 | fine 30 | colour main
+  jaw: pipe | of horn | line 0.5 1 5.4 1.1 0.55 6.6 0.8 0.4 8 0.15 0.4 9 | r 0.17 | soft 4 | mirror x | colour main
+  spine: ball | of horn | sides 10 | r 0.26 | at 0 1.9 4.6 | row 22 0 -0.05 -0.55 | colour main
+  crest: box | of horn | size 0.07 0.5 0.18 | at 0 2 4.6 | row 18 0 -0.05 -0.55 | colour main
+  rib: pipe | of horn | line 0 1.9 4.4 1.1 1.95 4.4 1.7 1.1 4.3 1.35 0.12 4.2 | r 0.09 | end 0.05 | soft 4 | sides 7 | row 9 0 -0.03 -0.62 | colour main
+  rib 2: pipe | of horn | line 0 1.9 4.4 -1.1 1.95 4.4 -1.7 1.1 4.3 -1.35 0.12 4.2 | r 0.09 | end 0.05 | soft 4 | sides 7 | row 9 0 -0.03 -0.62 | colour main
+  arm: pipe | of horn | line 1.2 1.3 4.6 2 0.7 4.4 2.9 0.12 3.6 | r 0.13 | end 0.07 | soft 3 | mirror x | colour main
+  tail: slab | of horn | line 0 0 1.5 -0.7 1.3 0.1 0.2 0.5 -0.2 0.5 -1.3 0.1 -1.5 -0.7 | soft 2 | thick 0.12 | lies | at 0 0.72 -7.4 | colour main
+
+tunnel
+  is a: building
+  words: secret tunnel, cave, secret passage, mine
+  built by: assembled
+  use: holds
+  hill: soft | of soil | bones -1.6 1.6 -1.8 1.6 1.6 -1.8 1.5 1.5 0 2 -1.2 0 1.7 -3 1.45 1.2 | fine 30 | colour 5a9a3c
+  arch: pipe | of stone | line -1.05 0 0.6 -1.05 1.3 0.6 -0.65 2.05 0.6 0 2.3 0.6 0.65 2.05 0.6 1.05 1.3 0.6 1.05 0 0.6 | r 0.24 | soft 3 | colour a8a498
+  dark: slab | of paint | line -1.05 0 1.05 0 1.05 1.3 0.65 2.05 0 2.3 -0.65 2.05 -1.05 1.3 | soft 2 | thick 1.6 | at 0 0 -0.1 | colour 0c0a08
+  step: box | of stone | size 2 0.14 0.6 | at 0 0 0.9 | colour b8b4a8
+  lantern: box | of light | size 0.16 0.26 0.16 | at 1.5 1.45 0.62 | mirror x | glow 0.8 | colour ffc050
+  hook: bar | of iron | from 0.8 1.8 0.6 | to 1.5 1.75 0.62 | r 0.025 | mirror x
+  bush: ball | of leaf | sides 14 | r 0.4 | at 1.5 0.38 0.5 | mirror x | colour 3f8a3a
+
+chicken nugget
+  is a: food
+  words: nugget, nuggets, chicken nuggets
+  built by: assembled
+  use: eat
+  nugget: soft | of bread | bones -0.018 0.014 0 0.016 0.014 0.004 0.016 0.014 0.006 0.014 -0.012 0.008 0.014 0.01 0.012 0.01 | fine 28 | colour d8963c
+
+meatball
+  is a: food
+  words: meat ball, meatballs
+  built by: assembled
+  use: eat
+  ball: soft | of bread | bones -0.006 0.03 0 0.006 0.031 0.003 0.029 0.028 0.004 0.038 -0.006 0 0.028 0.008 0.02 0.022 | fine 28 | colour 7a4224
+  sauce: soft | of fruit | bones 0 0.056 0 0.008 0.055 0.006 0.014 0.01 0.008 0.055 0.01 0.02 0.04 0.022 0.008 0.005 -0.012 0.053 0.006 -0.018 0.04 0.021 0.008 0.004 | fine 20 | colour c02818
+
+cloak
+  is a: cloth
+  words: cape, invisibility cloak, cloaks, robe
+  built by: assembled
+  colour: 4a2a7a/7a1f2a/1f3a5a
+  pole: bar | of wood | from 0 0.1 0 | to 0 1.62 0 | r 0.02 | colour 8a5a30
+  foot: turn | of wood | profile 0.2 0 0.18 0.03 0.05 0.06 0.03 0.12 | colour 8a5a30
+  hanger: pipe | of wood | line -0.22 1.42 0 0 1.52 0 0.22 1.42 0 | r 0.02 | soft 3 | colour 8a5a30
+  cloth: turn | of cloth | profile 0.4 0.2 0.37 0.24 0.3 0.9 0.23 1.35 0.09 1.5 | soft 3 | sides 26 | squash 0.7 | colour main
+  hood: turn | of cloth | profile 0.12 0 0.15 0.1 0.1 0.24 0 0.3 | soft 3 | at 0 1.46 -0.03 | colour main*0.85
+  dark: ball | of paint | r 0.09 | high 1.1 | squash 0.5 | at 0 1.58 0.085 | colour 0e0a14
+  clasp: ball | of gold | r 0.028 | at 0 1.45 0.105
+  star: slab | of gold | line 0.05 0 0.018 0.013 0.015 0.047 -0.007 0.022 -0.04 0.029 -0.022 0 -0.04 -0.029 -0.007 -0.022 0.015 -0.047 0.018 -0.013 | thick 0.006 | at 0.1 0.95 0.19 | tip -8
+  star 2: slab | of gold | line 0.05 0 0.018 0.013 0.015 0.047 -0.007 0.022 -0.04 0.029 -0.022 0 -0.04 -0.029 -0.007 -0.022 0.015 -0.047 0.018 -0.013 | thick 0.006 | at -0.12 0.6 0.225 | tip -8
+
+fireworks
+  is a: toy
+  words: firework, firecracker, sparkler, party rocket
+  built by: assembled
+  colour: c8281c/2f6fc0/7a2f9a
+  stand: box | of plank | size 0.42 0.06 0.16 | at 0 0 0 | colour a8783c
+  stick: bar | of wood | from -0.14 0.03 0 | to -0.14 0.45 0 | r 0.007 | row 3 0.14 0 0 | colour d8b070
+  tube: turn | of card | profile 0.032 0 0.032 0.2 0 0.2 | at -0.14 0.3 0.03 | row 3 0.14 0 0 | colour main
+  tip: turn | of card | profile 0.042 0 0 0.1 | at -0.14 0.5 0.03 | row 3 0.14 0 0 | colour f0c020
+  band: turn | of paper | profile 0.033 0 0.033 0.03 0.032 0.03 | at -0.14 0.35 0.03 | row 3 0.14 0 0 | colour f8f4e8
+  band 2: turn | of paper | profile 0.033 0 0.033 0.03 0.032 0.03 | at -0.14 0.43 0.03 | row 3 0.14 0 0 | colour f8f4e8
+  fuse: pipe | of rope | line -0.14 0.31 0.03 -0.13 0.25 0.06 -0.15 0.2 0.08 | r 0.004 | soft 3 | sides 6 | row 3 0.14 0 0
+
+teacup ride
+  is a: machine
+  words: spinning teacups, tea cup ride, teacups, tilt a whirl
+  built by: assembled
+  use: ride
+  floor: turn | of plank | profile 4 0 4.1 0.1 4.1 0.3 0 0.32 | sides 40 | colour e8a0b8
+  disc: turn | of paint | profile 1 0.3 1 0.36 0 0.37 | sides 28 | colour f8f0e0
+  cup: turn | of plastic | profile 0.6 0 0.85 0.2 1 0.8 1.1 0.95 | soft 2 | hollow 0.06 | sides 28 | at 0 0.31 2.6 | ring 3 | colour 5ab8d8
+  cup 2: turn | of plastic | profile 0.6 0 0.85 0.2 1 0.8 1.1 0.95 | soft 2 | hollow 0.06 | sides 28 | at 2.25 0.31 1.3 | ring 3 | colour f0c040
+  handle: pipe | of plastic | line 0.95 0.95 2.6 1.45 1 2.6 1.4 0.6 2.6 0.85 0.55 2.6 | r 0.08 | soft 4 | ring 3 | colour 5ab8d8
+  handle 2: pipe | of plastic | line 2.7 0.95 2.1 2.95 1 2.55 2.9 0.6 2.5 2.65 0.55 2.05 | r 0.08 | soft 4 | ring 3 | colour f0c040
+  wheel: turn | of steel | profile 0.04 0 0.04 0.75 0.3 0.78 0.3 0.83 0 0.84 | at 0 0.4 2.6 | ring 3 | sides 20
+  wheel 2: turn | of steel | profile 0.04 0 0.04 0.75 0.3 0.78 0.3 0.83 0 0.84 | at 2.25 0.4 1.3 | ring 3 | sides 20
+  pot: turn | of plastic | profile 0.4 0 0.75 0.4 0.7 0.9 0.35 1.15 0 1.2 | soft 3 | at 0 0.36 0 | colour f8f0e8
+  lid: ball | of plastic | r 0.13 | at 0 1.65 0 | colour d84a6a
+  spout: pipe | of plastic | line 0.6 0.8 0 1 1 0 1.15 1.45 0 | r 0.13 | end 0.08 | soft 3 | colour f8f0e8
+  bow: pipe | of plastic | line -0.6 1.2 0 -1.1 1.25 0 -1.05 0.75 0 -0.65 0.7 0 | r 0.07 | soft 4 | colour f8f0e8
+
+rubber duck
+  is a: toy
+  words: rubber ducky, bath duck, toy duck
+  built by: assembled
+  colour: f8d020
+  body: soft | of rubber | bones 0 0.035 0.01 0 0.035 -0.02 0.036 0.036 0 0.045 -0.03 0 0.065 -0.055 0.022 0.01 | fine 36 | springs 0.4 | noise 0.5 | colour main | wall 0.002
+  head: ball | of rubber | r 0.027 | at 0 0.088 0.02 | colour main | wall 0.002
+  beak: soft | of plastic | bones -0.006 0.084 0.045 0.006 0.084 0.045 0.007 0.007 0 0.083 0.05 0 0.084 0.057 0.007 0.005 | fine 16 | colour f07818
+  eye: ball | of eye | r 0.005 | sides 10 | at 0.012 0.096 0.042 | mirror x
+  wing: ball | of rubber | r 0.02 | high 0.8 | squash 1.3 | at 0.03 0.042 -0.01 | mirror x | colour main
+
+rainbow slide
+  is a: toy
+  words: rainbow, slide of a rainbow
+  built by: assembled
+  use: climb
+  band: pipe | of plastic | line -0.6 3 -2 -0.6 2.9 -1.3 -0.6 1.9 0.3 -0.6 0.7 2 -0.6 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour e03028
+  band 2: pipe | of plastic | line -0.4 3 -2 -0.4 2.9 -1.3 -0.4 1.9 0.3 -0.4 0.7 2 -0.4 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour f08020
+  band 3: pipe | of plastic | line -0.2 3 -2 -0.2 2.9 -1.3 -0.2 1.9 0.3 -0.2 0.7 2 -0.2 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour f4d020
+  band 4: pipe | of plastic | line 0 3 -2 0 2.9 -1.3 0 1.9 0.3 0 0.7 2 0 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour 38a848
+  band 5: pipe | of plastic | line 0.2 3 -2 0.2 2.9 -1.3 0.2 1.9 0.3 0.2 0.7 2 0.2 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour 2a80d8
+  band 6: pipe | of plastic | line 0.4 3 -2 0.4 2.9 -1.3 0.4 1.9 0.3 0.4 0.7 2 0.4 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour 5a40b8
+  band 7: pipe | of plastic | line 0.6 3 -2 0.6 2.9 -1.3 0.6 1.9 0.3 0.6 0.7 2 0.6 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour a040b0
+  tie: bar | of plastic | from -0.65 0.32 3 | to 0.65 0.32 3 | r 0.06 | colour ffffff
+  tie 2: bar | of plastic | from -0.65 2.85 -1.6 | to 0.65 2.85 -1.6 | r 0.08 | colour ffffff
+  cloud: soft | of wool | bones -0.7 0.3 3.4 0.7 0.3 3.4 0.3 0.3 -0.3 0.5 3.5 0.3 0.5 3.5 0.3 0.28 | fine 26 | colour ffffff
+  leg: bar | of paint | from 0.62 2.92 -1.75 | to 0.7 0 -2.1 | r 0.06 | mirror x | colour f8f4f0
+  step: box | of plastic | size 1.35 0.07 0.25 | at 0 0.4 -2.12 | row 6 0 0.42 0.03 | colour f8f4f0
+
+pile of money
+  is a: treasure
+  words: money, cash, banknotes, bank notes, dollars, heap of money
+  built by: assembled
+  bundle: box | of paper | size 0.16 0.05 0.075 | at -0.17 0 0 | row 3 0.17 0 0 | colour 7ab07a | loose
+  bundle 2: box | of paper | size 0.16 0.05 0.075 | at -0.09 0 0.085 | row 2 0.175 0 0 | colour 86bc84 | loose
+  bundle 3: box | of paper | size 0.16 0.05 0.075 | at -0.085 0.05 0.03 | row 2 0.17 0 0 | yaw 8 | colour 7ab07a
+  bundle 4: box | of paper | size 0.16 0.05 0.075 | at 0 0.1 0.03 | yaw -14 | colour 86bc84
+  band: box | of paper | size 0.035 0.052 0.078 | at -0.17 0 0 | row 3 0.17 0 0 | colour f4f0e0
+  band 2: box | of paper | size 0.035 0.052 0.078 | at -0.09 0 0.085 | row 2 0.175 0 0 | colour f4f0e0
+  band 3: box | of paper | size 0.035 0.052 0.078 | at -0.085 0.05 0.03 | row 2 0.17 0 0 | yaw 8 | colour f4f0e0
+  band 4: box | of paper | size 0.035 0.052 0.078 | at 0 0.1 0.03 | yaw -14 | colour f4f0e0
+  coin: turn | of gold | profile 0.016 0 0.016 0.004 0 0.004 | at 0.12 0 0.15 | row 5 -0.004 0.004 0.002 | sides 18
+  coin 2: turn | of gold | profile 0.016 0 0.016 0.004 0 0.004 | at -0.14 0 0.16 | row 3 0.03 0 0.006 | sides 18 | loose
+
+backpack
+  is a: container
+  words: rucksack, school bag, schoolbag, knapsack
+  built by: assembled
+  use: opens, holds
+  colour: c84a2a/2f5fa8/3f7a4a
+  bag: soft | of cloth | bones -0.07 0.12 0 0.07 0.12 0 0.11 0.11 -0.06 0.32 0 0.06 0.32 0 0.1 0.1 | fine 30 | colour main
+  pocket: soft | of cloth | bones -0.05 0.12 0.1 0.05 0.12 0.1 0.065 0.065 | fine 22 | colour main*0.8
+  flap: ball | of cloth | r 0.155 | high 0.45 | at 0 0.38 0.01 | colour main*0.85
+  zip: pipe | of steel | line -0.09 0.165 0.13 0 0.185 0.155 0.09 0.165 0.13 | r 0.004 | soft 3 | sides 6
+  strap: pipe | of cloth | line 0.07 0.4 -0.08 0.09 0.36 -0.17 0.09 0.2 -0.18 0.08 0.06 -0.08 | r 0.016 | soft 4 | mirror x | colour 2a2624
+  handle: pipe | of cloth | line -0.03 0.44 -0.02 0 0.49 -0.02 0.03 0.44 -0.02 | r 0.01 | soft 3 | colour 2a2624
+  buckle: box | of brass | size 0.03 0.04 0.012 | at 0 0.28 0.1
+
+swordfish
+  is a: fish
+  words: sword fish, marlin
+  built by: assembled
+  body: soft | of scale | bones 0 0.35 0.7 0 0.35 -0.2 0.2 0.22 0 0.35 -0.2 0 0.36 -1.1 0.22 0.05 | fine 34 | colour 3a5a8a
+  belly: soft | of scale | bones 0 0.29 0.65 0 0.28 -0.6 0.17 0.12 | fine 26 | colour d8e0e8
+  sword: turn | of horn | profile 0.07 0 0.03 0.4 0 0.95 | at 0 0.37 0.82 | tip 90 | colour 4a4e5a
+  fin: slab | of scale | line 0.35 0 0.05 0.42 -0.12 0.36 -0.15 0 | soft 2 | thick 0.03 | side | at 0 0.5 0.1 | yaw 180 | colour 2a4470
+  tail: slab | of scale | line 0 0 0.35 0.5 0.12 0.06 0.12 -0.06 0.35 -0.5 | soft 1 | thick 0.04 | side | at 0 0.36 -1 | yaw 180 | colour 2a4470
+  side fin: slab | of scale | line 0 -0.08 0.35 -0.25 0.3 -0.05 0 0.1 | thick 0.02 | lies | at 0.15 0.25 0.35 | mirror x | colour 2a4470
+  eye: ball | of eye | r 0.035 | at 0.15 0.4 0.66 | mirror x
+
+tornado
+  is a: weather
+  words: twister, whirlwind, cyclone, hurricane
+  built by: assembled
+  funnel: turn | of wool | profile 0.25 0 0.35 1 0.8 2.6 1.6 4.6 3 6.6 4.2 7.4 | soft 3 | sides 28 | colour 9a9ea6
+  band: pipe | of wool | line 0.45 0.5 0 0 0.7 0.5 -0.55 0.9 0 0 1.1 -0.6 0.65 1.3 0 0 1.5 0.7 -0.75 1.8 0 0 2.1 -0.85 0.95 2.4 0 0 2.8 1.1 -1.25 3.2 0 0 3.6 -1.4 1.6 4 0 0 4.5 1.8 -2.1 5 0 0 5.5 -2.4 2.7 6 0 | r 0.16 | soft 3 | sides 7 | colour c8ccd4
+  dust: ball | of wool | sides 12 | r 0.45 | high 0.7 | at 0.7 0.3 0 | ring 7 | colour b0a088
+  cloud: ball | of wool | sides 16 | r 1.6 | high 0.5 | at 2.9 7.4 0 | ring 7 | colour 7a7e88
+  plank: box | of plank | size 0.9 0.06 0.2 | at 1.5 2.9 0.6 | yaw 40 | tip 25 | colour a8743c
+  leaf: box | of paper | size 0.3 0.02 0.3 | at -1.3 2.2 0.7 | yaw 20 | roll 40 | colour f4f0e0
+  hat: turn | of cloth | profile 0.3 0 0.3 0.03 0.16 0.05 0.15 0.22 0 0.24 | at -1.9 4 0.8 | tip 35 | colour 2a2a2e
+
+hole
+  is a: place
+  words: manhole, pit, bottomless pit, hole in the ground, well shaft
+  built by: assembled
+  use: holds
+  rim: turn | of concrete | profile 0.42 0 0.7 0 0.66 0.07 0.42 0.09 0.42 0 | sides 34 | colour 8a8c8e
+  dark: turn | of paint | profile 0.42 0.01 0.42 0.05 0 0.05 | sides 34 | colour 050506
+  step: pipe | of iron | line -0.14 0.05 0.4 -0.14 0.14 0.36 0.14 0.14 0.36 0.14 0.05 0.4 | r 0.016 | sides 6
+  lid: turn | of iron | profile 0.4 0 0.41 0.02 0.4 0.05 0 0.05 | at 0.78 0.06 0.35 | roll 6 | sides 32 | colour 4a4e54
+  bump: turn | of iron | profile 0.05 0 0.045 0.012 0 0.014 | at 0.95 0.09 0.35 | sides 10 | on lid
+  bump 2: turn | of iron | profile 0.05 0 0.045 0.012 0 0.014 | at 0.62 0.125 0.2 | sides 10 | on lid
+  cone: turn | of plastic | profile 0.13 0 0.13 0.02 0.09 0.03 0.02 0.42 0 0.43 | at -0.78 0 0.2 | colour f07018
+  band: turn | of paint | profile 0.066 0 0.055 0.07 | at -0.78 0.19 0.2 | colour f8f8f4 | on cone
+
+wasp nest
+  is a: nest
+  words: wasps nest, hornet nest, hornets nest, bee nest
+  built by: assembled
+  branch: pipe | of wood | line -0.6 1.62 0 -0.1 1.55 0 0.5 1.6 0.05 | r 0.04 | soft 3 | colour 6a4a30
+  trunk: bar | of wood | from -0.55 0 0 | to -0.6 1.9 0 | r 0.08 | colour 6a4a30
+  nest: turn | of paper | profile 0.05 0 0.14 0.08 0.2 0.25 0.17 0.42 0.06 0.52 0 0.54 | soft 3 | at 0 1.02 0 | colour c8b48a
+  band: turn | of paper | profile 0.19 0 0.206 0.02 0.19 0.04 | at 0 1.22 0 | colour 9a8460
+  band 2: turn | of paper | profile 0.145 0 0.165 0.02 0.16 0.04 | at 0 1.12 0 | colour 9a8460
+  hole: ball | of paint | r 0.04 | squash 0.5 | at 0.02 1.18 0.17 | colour 14100a
+  wasp: ball | of fur | sides 10 | r 0.025 | squash 1.7 | at 0.3 1.15 0.05 | ring 6 | colour f0c010
+  stripe: ball | of fur | sides 10 | r 0.0265 | squash 0.4 | at 0.3 1.15 0.05 | ring 6 | colour 141008
+  wasp 2: ball | of fur | sides 10 | r 0.025 | squash 1.7 | at 0.36 1.35 -0.05 | ring 5 | colour f0c010
+
+zeppelin
+  is a: aircraft
+  words: airship, blimp, dirigible
+  built by: assembled
+  use: ride
+  colour: c8ccd2/d84a3a/e0b040
+  hull: turn | of cloth | profile 0 0 1.3 0.9 2.6 3.5 3 8 2.6 13 1.4 17 0.3 19 0 19.2 | soft 4 | sides 28 | at 0 5 9.6 | tip -90 | wall 0.01 | colour main
+  stripe: turn | of paint | profile 3 0 3.04 0.1 3.04 0.8 3 0.9 | sides 28 | at 0 5 2.2 | tip -90 | colour f8f4ea
+  fin: slab | of cloth | line 0 0 2.2 0 2.6 2.2 1 2.4 | thick 0.16 | side | at 0 6 -5.6 | yaw 180 | colour main*0.8
+  fin 2: slab | of cloth | line 0 0 2.2 0 2.6 -2.2 1 -2.4 | thick 0.16 | side | at 0 4 -5.6 | yaw 180 | colour main*0.8
+  fin 3: slab | of cloth | line 0.8 -9 3.4 -8.6 3.2 -6.4 0.8 -5.8 | thick 0.16 | lies | at 0 5 0 | mirror x | colour main*0.8
+  cabin: box | of plank | size 1.4 1.3 4.4 | at 0 0.9 1.6 | bevel 0.25 | colour 8a5228
+  window: box | of glass | size 1.44 0.45 0.55 | at 0 1.5 0.3 | row 4 0 0 0.85 | colour a8dcec
+  strut: bar | of steel | from 0.5 2.1 3 | to 0.8 2.6 3.2 | r 0.06 | mirror x
+  strut 2: bar | of steel | from 0.5 2.1 0.2 | to 0.8 2.6 0 | r 0.06 | mirror x
+  motor: turn | of steel | profile 0.12 0 0.3 0.2 0.3 0.9 0 1.1 | at 1.7 1.6 0.4 | tip -90 | mirror x
+  arm: bar | of steel | from 0.65 1.6 0.1 | to 1.6 1.6 0.1 | r 0.07 | mirror x
+  propeller: box | of wood | size 0.16 1.7 0.05 | at 1.7 0.75 -0.78 | mirror x | colour b8743c
+  ladder: bar | of rope | from 0.15 0.95 3.4 | to 0.15 0 3.6 | r 0.03 | mirror x
+  rung: bar | of wood | from -0.17 0.2 3.56 | to 0.17 0.2 3.56 | r 0.03 | row 3 0 0.28 -0.06
+
+big button
+  is a: machine
+  words: button, red button, panic button, big red button
+  built by: assembled
+  colour: d81818
+  box: box | of steel | size 0.5 0.22 0.5 | at 0 0 0 | bevel 0.03 | colour f0b818
+  stripe: box | of paint | size 0.51 0.05 0.08 | at 0 0.085 -0.18 | row 3 0 0 0.18 | colour 1a1a1c
+  ring: turn | of steel | profile 0.18 0 0.2 0 0.19 0.05 0.17 0.05 0.17 0 | at 0 0.22 0 | sides 32
+  button knob: turn | of plastic | profile 0.165 0 0.165 0.07 0.12 0.11 0 0.125 | soft 2 | at 0 0.22 0 | sides 32 | colour main | springs 0.3
+
+slime
+  is a: creature
+  words: goo, jelly blob, blob, ooze, slime monster
+  built by: assembled
+  colour: 6ad04a/b060d8/4ab8e0
+  body: soft | of rubber | bones -0.12 0.2 0 0.12 0.2 0 0.26 0.26 0 0.32 -0.02 0 0.42 -0.02 0.2 0.12 -0.3 0.06 0.1 0.3 0.06 0.05 0.1 0.09 | fine 34 | springs 0.8 | grips 0.7 | colour main
+  puddle: turn | of rubber | profile 0.5 0 0.47 0.03 0 0.05 | sides 24 | colour main*0.85
+  eye: ball | of eye | r 0.045 | at 0.09 0.36 0.2 | mirror x
+  smile: pipe | of paint | line -0.08 0.25 0.255 -0.03 0.22 0.268 0.03 0.22 0.268 0.08 0.25 0.255 | r 0.009 | soft 3 | sides 6 | colour 1c2a14
+  drop: ball | of rubber | r 0.05 | high 0.7 | at 0.55 0.03 0.2 | colour main
+  drop 2: ball | of rubber | r 0.035 | high 0.7 | at -0.5 0.025 0.35 | colour main
+
+mountain
+  is a: place
+  words: hill, peak, alps, mount
+  built by: assembled
+  use: climb
+  peak: turn | of stone | profile 11 0 8.5 2.2 6 5.4 3.6 9 1.6 12.4 0 14.6 | sides 9 | colour 6a6e72
+  side: turn | of stone | profile 7 0 5 2.4 3 5.2 1.2 8 0 9.4 | sides 8 | at 6.5 0 2 | yaw 20 | colour 7a7e80
+  side 2: turn | of stone | profile 6 0 4.4 2 2.4 4.6 0 7 | sides 7 | at -6 0 3 | colour 62666a
+  snow: turn | of snow | profile 3.2 9.7 2.7 10.9 1.7 12.6 0.05 14.9 0 14.95 | sides 9 | colour ffffff
+  snow 2: turn | of snow | profile 1.75 7 1.3 8.1 0.05 9.7 0 9.75 | sides 8 | at 6.5 0 2 | yaw 20 | colour ffffff
+  tree: turn | of leaf | profile 0.7 0 0 2 | sides 8 | at 6.5 1.9 6.6 | row 3 -2.4 -0.35 0.7 | colour 2a6a3a
+  tree 2: turn | of leaf | profile 0.6 0 0 1.7 | sides 8 | at -5 1.6 7.5 | row 3 1.6 -0.1 0.5 | colour 34784a
+
+beanstalk
+  is a: plant
+  words: bean stalk, magic beanstalk, giant beanstalk, vine
+  built by: assembled
+  use: climb
+  stalk: pipe | of leaf | line 0 0 0 0.35 1.2 0.2 -0.3 2.6 0.1 0.3 4 -0.2 -0.25 5.5 0.1 0.2 7 0.1 0 8.4 0 | r 0.24 | end 0.08 | soft 5 | colour 4a9a34
+  stalk 2: pipe | of leaf | line 0.2 0 0.1 -0.35 1.2 -0.1 0.35 2.6 0 -0.3 4 0.2 0.3 5.5 -0.1 -0.15 7 0 0.1 8 0.1 | r 0.17 | end 0.05 | soft 5 | colour 3a8428
+  leaf: slab | of leaf | line 0 -0.05 0.5 -0.35 1.15 0 0.5 0.35 0 0.05 | soft 3 | thick 0.05 | lies | at 0.2 1.4 0 | roll 18 | row 4 0 1.6 0 | colour 5ab83e
+  leaf 2: slab | of leaf | line 0 -0.05 -0.5 -0.35 -1.15 0 -0.5 0.35 0 0.05 | soft 3 | thick 0.05 | lies | at -0.2 2.2 0 | roll -18 | row 4 0 1.6 0 | colour 4aa834
+  pod: pipe | of fruit | line 0.3 2.7 0.3 0.45 2.4 0.45 0.4 1.95 0.5 | r 0.09 | end 0.03 | soft 3 | colour 8ad048
+  pod 2: pipe | of fruit | line -0.3 4.4 0.3 -0.45 4.1 0.45 -0.4 3.65 0.5 | r 0.09 | end 0.03 | soft 3 | colour 8ad048
+  curl: pipe | of leaf | line 0.1 7.9 0 0.5 8.5 0.1 0.35 8.9 0.1 0.1 8.7 0.1 0.25 8.5 0.1 | r 0.05 | soft 4 | colour 5ab83e
+  earth: turn | of soil | profile 0.8 0 0.6 0.14 0 0.2 | colour 5a3e26
+
+bean
+  is a: food
+  words: beans, magic beans, jumping bean
+  built by: assembled
+  use: eat
+  colour: 8a3a24/3f8a3a/d8b060
+  bean: soft | of fruit | bones -0.006 0.008 0 0 0.0075 0.003 0.0075 0.0075 0 0.0075 0.003 0.007 0.008 0 0.0075 0.007 | fine 26 | colour main
+  bean 2: soft | of fruit | bones 0.016 0.008 -0.012 0.022 0.0075 -0.008 0.0072 0.0072 0.022 0.0075 -0.008 0.028 0.008 -0.012 0.0072 0.0068 | fine 22 | colour main*0.8 | loose
+  bean 3: soft | of fruit | bones -0.022 0.008 -0.014 -0.016 0.0075 -0.011 0.0072 0.0072 -0.016 0.0075 -0.011 -0.01 0.008 -0.015 0.0072 0.0068 | fine 22 | colour main*1.2 | loose
+
+remote control
+  is a: machine
+  words: remote, controller, tv remote, control box
+  built by: assembled
+  box: box | of plastic | size 0.2 0.05 0.12 | at 0 0 0 | bevel 0.015 | colour 26282c
+  stick handle: bar | of steel | from 0.055 0.045 0.01 | to 0.06 0.085 0.015 | r 0.005 | mirror x
+  knob: ball | of plastic | r 0.013 | at 0.06 0.09 0.016 | mirror x | colour e02018
+  aerial: bar | of steel | from 0 0.03 -0.05 | to 0 0.24 -0.1 | r 0.003
+  tip: ball | of plastic | r 0.007 | at 0 0.24 -0.1 | colour e02018
+  button: turn | of plastic | profile 0.008 0 0.008 0.006 0 0.007 | at -0.018 0.049 0.035 | row 3 0.018 0 0 | sides 14 | colour f0c020
+  lamp: ball | of light | r 0.006 | at 0 0.051 -0.015 | glow 0.8 | colour 40e050
+
+feather
+  is a: thing
+  words: quill, plume, feathers
+  built by: assembled
+  colour: f4f2ea/4a8ad0/d84a5a
+  shaft: pipe | of horn | line 0 0 0 0.004 0.1 0.004 0 0.2 0.008 -0.014 0.29 0 | r 0.003 | end 0.0008 | soft 3 | sides 7 | colour f0e8d0
+  vane: slab | of feather | line 0.002 0.05 0.03 0.08 0.036 0.16 0.022 0.24 -0.012 0.295 -0.004 0.2 0.004 0.12 | soft 3 | thick 0.002 | at 0 0 0.005 | colour main
+  vane 2: slab | of feather | line 0.002 0.05 0.004 0.12 -0.004 0.2 -0.013 0.29 -0.036 0.23 -0.034 0.14 -0.022 0.08 | soft 3 | thick 0.002 | at 0 0 0.005 | colour main*0.88
+
+staircase
+  is a: building
+  words: stairs, stairway, steps, flight of stairs
+  built by: assembled
+  use: climb
+  colour: a8784a/d8d4c8
+  step: box | of plank | size 1.2 0.2 0.3 | at 0 0 1.35 | row 10 0 0.2 -0.3 | colour main
+  side: slab | of plank | line 1.52 0 1.52 0.2 -1.5 2.2 -1.5 0 | thick 0.06 | side | at 0.62 0 0 | mirror x | colour main*0.8
+  post: bar | of wood | from 0.56 0.2 1.35 | to 0.56 1.1 1.35 | r 0.025 | row 10 0 0.2 -0.3
+  post 2: bar | of wood | from -0.56 0.2 1.35 | to -0.56 1.1 1.35 | r 0.025 | row 10 0 0.2 -0.3
+  rail: bar | of wood | from 0.56 1.05 1.45 | to 0.56 2.95 -1.4 | r 0.04 | mirror x

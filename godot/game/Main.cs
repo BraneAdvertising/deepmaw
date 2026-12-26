@@ -98,7 +98,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        if (sound != null) sound.Silent = warm; if (warm) return; if (reel == null) { Play(delta); return; } if (hold-- > 0) return; hold = 1; reel.Take(); reel.Step(d => Play(d));
+        sound?.Covered(warm); if (warm) return; if (reel == null) { Play(delta); return; } if (hold-- > 0) return; hold = 1; reel.Take(); reel.Step(d => Play(d));
     }
     /* a film of moves (game/Scale/Reel.cs) */ Reel reel; int hold = 14; /* first every quality level is drawn once (Quality.Warm): that is no part of a film */ public float Start => Setup.StartR; public KaijuView Body => hero; public ChaseCamera Eye => camera; public void HuntOnce(ref Command k) { Player.In = k; Hunt(); k = Player.In; }
     readonly System.Collections.Generic.List<SimEvent> tread = new();

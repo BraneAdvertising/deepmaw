@@ -136,13 +136,13 @@ fox: red fox, vixen, arctic fox > white fox
 deer: stag, reindeer, elk > big deer, moose > huge deer, antelope, gazelle, doe, fawn > small deer, buck
 rabbit: bunny, hare, easter bunny
 mouse: rat > big mouse, hamster, gerbil
-squirrel: chipmunk > small squirrel
+squirrel: ~beaver > fat brown squirrel, chipmunk > small squirrel
 monkey: ape, chimpanzee, chimp, gorilla > huge black monkey, baboon, orangutan > big orange monkey
 hedgehog: porcupine > big hedgehog
-crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile
+crocodile: alligator, croc, lizard > small crocodile, gecko > tiny crocodile, ~chameleon > tiny crocodile
 turtle: tortoise, sea turtle, terrapin
 frog: toad > brown frog, tree frog
-snail: slug
+snail: ~caterpillar > green snail, slug
 spider: tarantula > big spider, black widow
 duck: mallard, drake, goose > white duck
 duckling: rubber duck > yellow plastic duckling, chick > small yellow duckling, baby duck, ducky
@@ -237,7 +237,7 @@ trumpet: horn, bugle, trombone, saxophone, tuba
 flute: recorder, ~clarinet, pipe
 xylophone: glockenspiel, marimba
 harp: lyre > small harp
-robot: android, droid, tin robot, machine
+robot: butler, robot butler, android, cyborg, android, droid, tin robot, machine
 television: tv, flat screen, telly, tv set, screen, monitor
 old television: retro tv, old tv
 computer: laptop, notebook, pc
@@ -278,7 +278,7 @@ coin: gold coin, money, penny > copper coin
 gold bar: gold bars, gold, ingot, bullion
 trophy: cup winner, prize, award
 book: novel, dictionary, bible, spell book, diary, ~magazine
-hat: cap, fedora, cowboy hat > brown hat
+hat: ~wizard hat, ~chef hat, ~cowboy hat, cap, fedora, cowboy hat > brown hat
 top hat: magician's hat, cylinder hat
 shoe: shoes, sneaker, trainer, running shoe, slipper
 boot: boots, wellington, rubber boot, welly
@@ -296,7 +296,7 @@ tree: oak, oak tree, apple tree, beech, maple, chestnut, elm, linden
 birch: birch tree
 skull: skeleton, death's head
 bone: dog bone, dinosaur bone, fossil
-person: man, woman, boy > small person, girl > small person, child > small person, human, people, king, queen, wizard, witch, pirate, soldier, farmer, doctor, teacher, baby > tiny person, giant > gigantic person, dwarf > small person
+person: ~clown, grandma > old person, granny > old person, grandpa > old person, mum, mom, mother, dad, father, brother, sister, uncle, aunt, lady, guy, gentleman, policeman, policewoman, police officer, bodyguard, waiter, waitress, photographer, fisherman, fireman, firefighter, knight, princess, prince, lifeguard, chef, sailor, builder, teacher, nurse, thief, ninja, viking, cowboy, acrobat, ballerina, baby > small person, zombie > rotten green person, mummy > white old person, man, woman, boy > small person, girl > small person, child > small person, human, people, king, queen, wizard, witch, pirate, soldier, farmer, doctor, teacher, baby > tiny person, giant > gigantic person, dwarf > small person
 ghost: spirit, phantom, spook
 dragon: wyvern, ~monster, baby dragon > small dragon
 horse: pegasus > winged horse

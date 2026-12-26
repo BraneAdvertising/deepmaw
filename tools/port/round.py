@@ -22,6 +22,17 @@ def pairs(out, keep):
             L = Image.open(f'{old}/{n}.jpg'); B = Image.new('RGB', (max(S.width, L.width), S.height + L.height + 6), 'red'); B.paste(S, (0, 0)); B.paste(L, (0, S.height + 6)); B.save(f'{out}/pairs/{n}.jpg', quality=82)
         else: os.system(f"cp '{new}' '{out}/pairs/{n}.jpg'")
         if keep: os.system(f"cp '{new}' '{old}/{n}.jpg'")
-    print('sheets in', out + '/pairs')
+    print('sheets in', out + '/pairs'); one(out, state)
+def one(out, state):
+    """The whole round on one sheet: six pictures of each film, evenly taken, and the numbers."""
+    from PIL import Image, ImageDraw
+    order = [l.split('|')[0].strip() for l in open('tools/port/round.txt') if '|' in l and l[0] != '#']; F = [(n, sorted(glob.glob(f'{out}/{n}/*.jpg'), key=os.path.getmtime)) for n in order]; F = [f for f in F if f[1]]
+    w, h = 300, 169; text = open(out + '/numbers.txt').read().splitlines() if os.path.exists(out + '/numbers.txt') else []; S = Image.new('RGB', (6 * w + 110, 24 + len(F) * (h + 3) + 13 * len(text) + 10)); D = ImageDraw.Draw(S); D.text((4, 6), 'Round of ' + state, fill='yellow'); y = 24
+    for n, fs in F:
+        log = open(f'{out}/{n}/log.txt').read(); D.text((4, y + 4), n + ('' if 'exit 0' in log else '\nENDED BADLY'), fill='yellow' if 'exit 0' in log else 'red')
+        for i in range(min(6, len(fs))): S.paste(Image.open(fs[round(i * (len(fs) - 1) / max(1, min(6, len(fs)) - 1))]).convert('RGB').resize((w, h), Image.LANCZOS), (110 + i * w, y))
+        y += h + 3
+    for l in text: D.text((4, y), l, fill='white'); y += 13
+    S.save(out + '/round.jpg', quality=80); print('one sheet:', out + '/round.jpg')
 if len(sys.argv) < 3: sys.exit(__doc__)
 feet(sys.argv[2]) if sys.argv[1] == 'feet' else pairs(sys.argv[2], 'keep' in sys.argv[3:])
