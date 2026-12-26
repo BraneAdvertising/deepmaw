@@ -76,7 +76,8 @@ public sealed class House
     /// <summary>Where the last hit came from; what falls free falls away from it.</summary>
     public float HitX, HitZ;
     /// <summary>Something large ran into it: a storey that has lost some of its rooms gives way round the hole (Statics.Weak), once for each such blow. It follows from the rooms that went in one blow, so an online guest knows it by itself.</summary>
-    public bool Hard => Blow > 0; /* the rooms of the largest such blow */ public int Blow; public void Calm() => Blow = 0; public void Shaken(int rooms) { if (rooms >= 14 || rooms >= 5 && rooms > 0.15f * Whole) Blow = Math.Max(Blow, rooms); }
+    /* a house of up to three storeys and 150 rooms: who takes four rooms out of it in one step is a giant to it */ public bool Low => Ny <= 3 && Whole <= 150;
+    public bool Hard => Blow > 0; /* the rooms of the largest such blow */ public int Blow; public void Calm() => Blow = 0; public void Shaken(int rooms) { if (rooms >= 14 || rooms >= 5 && rooms > 0.15f * Whole || Low && rooms >= 4 && rooms > 0.04f * Whole) Blow = Math.Max(Blow, rooms); }
     /// <summary>Online: the rooms as the host has them.</summary>
     public void Become(int k, bool there) { if (Cells[k] != 0 == there) return; Cells[k] = (byte)(there ? 1 : 0); Count += there ? 1 : -1; Version++; }
     public bool Take(int k) { if (Cells[k] == 0) return false; Cells[k] = 0; Count--; Version++; return true; }

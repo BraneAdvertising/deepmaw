@@ -344,7 +344,7 @@ public partial class Fx : Node3D
             var at = new Vector3(e.X, e.Y, e.Z);
             switch (e.Kind)
             {
-                case EventKind.Step: if (e.Y > 0.2f) Foot(at, e.Size, w); Trod(e, w); break;
+                case EventKind.Step: if (e.Y > 0.2f) { Foot(at, e.Size, w); Shock(at, e.Size); } Trod(e, w); break;
                 case EventKind.Land: if (e.Y > 0.2f && e.Size > 0.8f) Ring(at, 0.6f * e.Size, 1.5f * MathF.Sqrt(e.Size) + 0.6f * e.Size, 0.3f * e.Size, Tan, 12, 0.6f, 1.2f + 0.3f * MathF.Sqrt(e.Size)); break;
                 // Break: the city raises the dust of its houses itself (game/City/HouseView.cs)
                 case EventKind.Shot:
