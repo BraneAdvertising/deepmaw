@@ -92,6 +92,6 @@ public static class Words
     public static string Of(Goal g) => g switch
     {
         Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without going down", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.QuarterOfTheIsland => "Eat a quarter of the island", Goal.HalfTheIsland => "Eat half the island", Goal.FiveEvents => "Win five events",
-        Goal.AllOfIt => "Eat all of the island", Goal.LastOrLargest => "Be the last or the largest", Goal.SwallowAll => "Swallow every rival", Goal.Outlast => "Outlast the clock", Goal.Helicopter => "Reach the helicopter", Goal.OneChaseAtMost => "One chase at most", _ => "",
+        Goal.AllOfIt => "Eat all of the island", Goal.LastOrLargest => "Be the last or the largest", Goal.SwallowAll => "Swallow every rival", Goal.Outlast => "Outlast the clock", Goal.Helicopter => "Reach the helicopter", Goal.OneChaseAtMost => "One chase at most", Goal.Quickly => $"Win within {(int)Stars.MakerFast / 60}:{(int)Stars.MakerFast % 60:00}", Goal.FewThings => $"Win with {Stars.MakerFew} things at most", Goal.ManyWays => $"Win and do {Stars.MakerWays} different things to it", _ => "",
     };
 }

@@ -19,6 +19,7 @@ if (args.Length > 0 && args[0] == "trace")   // one duel, twice a second from th
 if (args.Length > 1 && args[0] == "deeds") { DeedWatch.Run(args[1].Split(",")); return 0; }
 if (args.Length > 1 && args[0] == "cost") { MakerCost.Run(args[1].Split(",")); return 0; }
 if (args.Length > 1 && args[0] == "watch") { BeastWatch.Run(args[1]); return 0; }
+if (args.Length > 0 && args[0] == "marks") { MakerMarks.Run(args.Length > 1 ? int.Parse(args[1]) : 6); return 0; }
 if (args.Length > 2 && args[0] == "scene") { SceneSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
 if (args.Length > 2 && args[0] == "rides") { RideSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
 if (args.Length > 1 && args[0] == "parts") { SeatList.Parts(args[1]); return 0; }
@@ -54,6 +55,7 @@ if (mode == "maker") { MakerTable.Table(args.Length > 1 ? int.Parse(args[1]) : 2
 if (mode == "night") { MakerTable.Trace(uint.Parse(args[1]), Enum.Parse<Way>(args[2]), 0.6f, args.Length > 3 ? args[3] : null); return 0; }
 if (mode == "hands") { int wrong = 0; HandChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "seats") { int wrong = 0; SeatChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
+if (mode == "stars") { int wrong = 0; MarkChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "things") { int wrong = 0; ThingChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "signs") { Pace.Signs(true); return 0; }
@@ -120,7 +122,7 @@ int bad = 0; if (mode == "")
         int cars = 0, ate = 0; for (uint k = 1; k <= 20; k++) { var w = new World(k); Scatter.Fill(w); var u = Setup.Duel(k); u.Powers = 0; u.Rivals[0].Powers = 0; var g = new Match(w, u, new Brawl()); while (g.Elapsed < 30) { w.Step(); w.Events.Clear(); } var q = g.Minds[0].M.Powers; if (q.Level(Power.Dash) > 0) cars++; if (q.Level(Power.Dash) > 0 && q.Have(Power.Dash) < 3) ate++; }
         Check("a rival that starts with nothing hunts what earns it the dash, and earns it only by eating", cars >= 16 && ate == 0, $"{cars} of 20 within 30 s, {ate} without the meals");
     }
-    ProgressChecks.Run(Check);
+    ProgressChecks.Run(Check); MarkChecks.Run(Check);
     Pace.Checks(Check);
     Console.WriteLine(bad == 0 ? "all passed" : $"{bad} FAILED");
 }
