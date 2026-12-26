@@ -17,6 +17,7 @@ if (mode == "duelfit") { Duels.Fit(num > 0 ? num : 40); return 0; }
 if (mode == "character") { Character.Print(); return 0; }
 if (mode == "ray") { RayChecks.Run(Check); return bad; }
 if (mode == "beats") { Beats.Print(); Beats.Run(Check); return bad; }
+if (mode == "still") { Still.Print(); return 0; }
 if (mode == "feel") { Feel.Print(); return 0; }
 if (mode == "third") { foreach (int from in new[] { 0, 1000 }) { var r = Crowd.Free(40, 500, Level.Normal, from); Console.WriteLine($"rivals fight each other {r.Rivals / r.Opened:P1}"); } return 0; }
 if (mode == "company") { Crowd.Run(Check); return bad; }

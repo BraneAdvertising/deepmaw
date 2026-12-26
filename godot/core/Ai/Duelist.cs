@@ -4,7 +4,7 @@ using static Deepmaw.Core.Combat.Tuning;
 
 namespace Deepmaw.Core.Ai;
 
-public enum Mood : byte { Approach, Stare, Circle, Watch, Tell, Rush, Recover, Trade, Finish, Back, Evade, Ray, Steal }
+public enum Mood : byte { Approach, Stare, Circle, Watch, Tell, Rush, Recover, Trade, Finish, Back, Evade, Ray, Steal, Part }
 
 /// <summary>How a computer rival fights somebody of its own size (web: js/duel.js). Modes say who and when; this says how, through nothing but the commands a player has.
 /// It sees only what its foe STARTS (a bite drawn back, a sweep, a ray), and answers after Skill.Read seconds: rightly with the chance Skill.Dodge, or it is baited.
@@ -16,12 +16,14 @@ public sealed class Duelist
     /// <summary>How much sooner it comes back at a person than at another computer (share of Skill.Rest).</summary>
     public static float HumanRest = 0.2f;
     public Mood Mood { get; private set; }
-    float t, until, rest, turn = 1, heading, crowd, seenAt = -1, ringK = 1, lastGap, closing, rayFor, stuck, trade, hurry = 1; bool punished; bool seen, wasMine, wasHeld, tired, stared, landed, charge, turnNow = true, early, wary, waits; /* what a person can see of its wit, counted for the tests */ public int Openings, Punished, Early, Waited, IntoGuard, Rushes, Broke; int loot = -1; float lootAt; readonly int[] near = new int[48];
+    float t, until, rest, turn = 1, heading, crowd, seenAt = -1, ringK = 1, lastGap, closing, rayFor, stuck, trade, hurry = 1; bool punished; bool seen, wasMine, wasHeld, tired, stared, landed, charge, turnNow = true, early, wary, waits; /* what a person can see of its wit, counted for the tests */ public int Openings, Punished, Early, Waited, Parted, IntoGuard, Rushes, Broke; int loot = -1; float lootAt; readonly int[] near = new int[48];
 
     public void Begin() { Set(Mood.Approach); rest = 0; crowd = 0; seen = wasMine = wasHeld = tired = false; seenAt = -1; lastGap = -1; turnNow = true; }
     /// <summary>For films and checks: what it does next (0 a leap, 1 its ray, 2 a sweep).</summary>
     public void Order(int what, Fighter a) { if (what == 0) { charge = true; wary = false; a.M.Powers.SetLevel(Power.Dash, 1); Set(Mood.Tell, a.Style.Tell * (0.6f + a.Skill.Wind) * SizeTime(a.M.R)); } else if (what == 1) { a.Heat = 1; a.HeatLock = 0; Set(Mood.Ray, 2); } else swing = true; }
-    bool swing;
+    bool swing, parted;
+    /// <summary>Below this health a rival breaks off once, gets room and comes back; from PartAgain on it may do so again. Seconds it runs, reaches it wants between the two.</summary>
+    public const float PartAt = 0.35f, PartAgain = 0.6f, PartTime = 2.4f, PartFar = 2.6f;
     void Set(Mood m, float length = 0) { Mood = m; t = 0; until = length; }
 
     public void Step(World w, Brawl g, Fighter a, Fighter v, float dt)
@@ -36,8 +38,9 @@ public sealed class Duelist
         if (wasHeld) { wasHeld = false; if (w.Rng.Chance(0.5f)) Attack(w, a, true); else Out(w, a); }
         if (swing) { swing = false; c.Sweep = true; return; }
         if (a.SweepT >= 0) return;
+        /* badly hurt: out of there once, and then back in, with a warning. */ if (a.Health > PartAgain) parted = false; else if (!parted && a.Health < PartAt && a.Down <= 0 && v.Down <= 0 && !a.Busy && d < 1.6f * reach) { parted = true; Parted++; Set(Mood.Part, PartTime * SizeTime(m.R)); if (g.CanDash(a)) { float b = at + MathF.PI + 0.4f * turn; c.Dash = true; c.MoveX = MathF.Sin(b); c.MoveZ = MathF.Cos(b); m.GuardYaw = float.NaN; return; } }
         crowd = d < 0.95f * reach ? crowd + dt : MathF.Max(0, crowd - 1.5f * dt);
-        Sense(w, g, a, v, d, reach, dt);
+        if (Mood != Mood.Part) Sense(w, g, a, v, d, reach, dt);
         if (v.Down > 0 && Mood != Mood.Finish) Set(Mood.Finish); else if (v.Down <= 0 && Mood == Mood.Finish) Out(w, a);
 
         /* a foe that runs away is run down: no circling, no guard, straight after it, and the jaws as soon as they reach */
@@ -76,6 +79,7 @@ public sealed class Duelist
                 guard = false; run = d > 1.5f * reach ? 1 : 0; pace = d < 0.62f * (m.R + o.R) * 1.1f ? 0.1f : 1; if (!turnNow) { pace = d < 1.6f * reach ? 0 : 1; break; } if (v.Fall <= 0 && d < 0.9f * reach && off < 0.7f && a.Rest <= 0) c.Bite = true; break;
             case Mood.Back:
                 want = at + MathF.PI + 0.35f * turn; guard = !a.Style.Turns || d < 0.9f * reach; pace = a.Style.BackPace; if (a.Style.Turns) run = 1; if (t > until || d > 1.35f * ring) { if (rest <= 0 && d < 1.3f * ring && w.Rng.Chance(0.4f)) Choose(w, g, a, v, d, reach, off); else Ring(w, a); } break;
+            case Mood.Part: want = at + MathF.PI + 0.4f * turn; run = 1; guard = false; if (t > until || d > PartFar * reach) { rest = 0; if (d < 1.2f * PartFar * reach) Attack(w, a, false); else Set(Mood.Approach); } break;
             case Mood.Evade: want = at + turn * (MathF.PI / 2 + 0.75f); run = 1; pace = 1; if (t > until) { if (d < 1.15f * reach && (v.Phase == Phase.Recoil || v.Missed || v.SweepT >= 0) && !v.Sweeping) Attack(w, a, true); else Ring(w, a); } break;
             case Mood.Ray:
                 pace = 0; { float tell = 0.55f * (0.6f + a.Skill.Wind) * SizeTime(m.R) + 0.15f; if (t < tell) { a.Warns = Num.Clamp01(t / tell); a.Coming = Coming.Ray; until += dt; if (d < 0.85f * reach) Set(Mood.Watch, 0.2f); break; } } /* it draws breath, and one sees it */ if (!g.CanFire(a) && a.RayTime <= 0 || t > until || d < 0.85f * reach || off > 1.2f) { rayFor = w.Rng.Range(8, 13) / (0.7f + a.Style.Ray) * (m.Species == Species.Ferrox ? 0.5f : 1); Set(Mood.Watch, 0.2f); break; }

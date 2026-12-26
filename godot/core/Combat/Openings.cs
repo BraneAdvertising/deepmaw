@@ -19,6 +19,8 @@ public sealed partial class Brawl
     static bool Meets(Fighter a) => a.SweepT >= SweepMeets * a.SweepWind && a.SweepT < a.SweepWind + a.SweepTurn;
     static bool Fires(Fighter a) => a.RayTime > 0 || a.Warns > 0 && a.Coming == Coming.Ray;
     static void Lays(Fighter v) => v.Bare = MathF.Max(v.Bare, 0.1f);
+    /// <summary>From R 6 to 45 a hold and a shoving match last three quarters as long as their weight would ask: there the two stood chest to chest for up to 2 s with nothing new to see. Who is held needs fewer pulls in the same measure. Only where a person fights: among computers it made SKRITCH win 64 of 100.</summary>
+    const float Brisk = 0.75f; static float Briskly(Fighter a, Fighter v, float r) => a.Computer && v.Computer ? 1 : Num.Lerp(1, Brisk, Num.Smooth(3, 7, r) * (1 - Num.Smooth(22, 45, r)));
     /// <summary>Getting up: seconds of fury and what a hit is then worth; how far around it (radii) the others are thrown back, how hard, how long they are dazed.</summary>
     public static float FuryTime = 7, FuryShare = 1.25f, RiseFar = 2.6f, RisePush = 6, RiseDaze = 0.7f;
     /// <summary>Health after the first fall; after later ones Tuning.UpHealth.</summary>
