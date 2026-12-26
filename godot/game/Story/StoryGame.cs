@@ -97,6 +97,7 @@ public partial class StoryGame : Node3D
 
     public override void _Process(double delta)
     {
+        if (Stands && !Warming) Breath.Step();
         if (warming) return; ui.Pause.Cheats?.Keep();
         float dt = dir != null ? 1 / 30f : (float)delta; if (dir != null) { if (settle > 0) { if (--settle == 0) Shoot(); return; } if (marks.Count == 0) return; while (!Due()) Tick(dt, true); settle = 4; }
         /* together the chapter goes on by the host's clock: titles must not stand longer on a slow PC, whose picture time the engine cuts at an eighth of a second */ ulong now = Time.GetTicksUsec(); real = lastPic == 0 ? dt : MathF.Min((now - lastPic) / 1e6f, 10); lastPic = now; Tick(dt, false);
