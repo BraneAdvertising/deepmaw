@@ -9743,3 +9743,14 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **b5289942 (= port/next), long tests:** story 80/0, fight 105/0, modes 91/0, scale 28/0, perf 18/0, net_test 900/4; the four are again the story for two, "world", seed 9. The mend of the fight lane is joined after it.
 - **Camera (pc lane), fixed set, one fresh judge:** 6.5 (before 5.5); dives 4.5 to 6.5, town at R 20 5. The eye at a meal is on h33/pc and waits for the lane's word.
 - **Joined:** ui 0152f2d4. Gate starts on this state.
+
+## 2026-12-26 (12:35 UTC) Port, words lane: second half of the most wished things, orders, round 17
+- **Goal (lead):** the 100 to 150 most wished things we lack, each batch checked by a blind reader, then list A again with new wishes. This is the second batch.
+- **Things** (`Cards/often.txt`, 35; `Cards/animals.txt`, goose and hamster): wheel, coil of wire, thread, knot, plank, bicycle pump, dog collar, drain, hoop, magic wand, river, field, library, fire station, village, kitchen, party table, ice cream van, moat with its castle, dentist chair, dumbbell, treadmill, golf club, snowboard, game controller, gramophone, crystal ball, lipstick, wig, avocado, onion, chilli, peanut, jelly, toast.
+- **Orders** (`Wide/Orders.cs`, new): "make me fly", "make him sneeze" bring a wand whose deed does it. The world has to act on these deeds; whether it does is not verified.
+- **Seats** (`Limits.MostSeats(recipe, asked)`): a car wished with seven seats gets seven. "banana car" is a car made of banana.
+- **A fault of my own, mended before the push:** since a village is a thing, "a girl riding a giant snail through the town" gave a village. The way a rider takes is no thing ridden now (`Tidy.cs`).
+- **Round 17, fresh list A, blind judge: 71 right, 7 wrong before; 77 right, 5 wrong after.** 80 is not reached. The commonest miss (11 of 23) is a known word answered by something wider: moose as a deer, camper van as a van. Details in docs/expect/README.md.
+- **Blind reader:** 29 of 37 right at the first guess, 33 after corrections. Not: coil of wire, library, wig, goose. Hamster, chilli and peanut are found but badly made (3 to 4 of 10).
+- **Tests before joining h33/join9:** the quick library run (`MakeTest nature`) without a FAIL, old lists 117/120, 100/100, 118/120, 198/200 as before; mean 0.38 ms a wish. The full runs of library, core and modes on the joined state follow below as a line of their own.
+- **Not verified:** how the new things sound and play, two PCs giving the same thing, the look of the avocado after its last small shift. Clothes on animals still lie beside.
