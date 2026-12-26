@@ -60,11 +60,23 @@ public sealed partial class Brawl
     // ---------------------------------------------------------------- four ways to use the same key
     /// <summary>Seconds after which a player's string of blows starts again from the first.</summary>
     const float StringGap = 4;
-    /// <summary>What a player's key does this time: GORMAUL strikes, strikes and throws; FERROX punches and then closes its press; the other two bite. (Rivals choose by Style.Blows.)</summary>
-    bool Strikes(Fighter a)
+    /// <summary>What a player's key does this time: GORMAUL strikes, strikes and throws; FERROX punches and then closes its press; SKRITCH claws from the front and bites from the flank; DEEPMAW bites. (Rivals choose by Style.Blows.)</summary>
+    /// <summary>Checks of the bite from the front switch SKRITCH's claws off.</summary>
+    public bool Claws = true;
+    bool Strikes(Fighter a, Fighter v)
     {
-        if (a.M.Species is not (Species.Gormaul or Species.Ferrox) || !(a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false))) return false; return a.M.Species == Species.Gormaul ? a.String % 3 < 2 : a.String % 2 == 0;
+        if (!(a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false))) return false; return a.M.Species switch { Species.Gormaul => a.String % 3 < 2, Species.Ferrox => a.String % 2 == 0, /* claws in the face, teeth in the flank */ Species.Skritch => Claws && Flank(a, v) <= 1, _ => false };
     }
+    /// <summary>DEEPMAW has somebody in its jaws and its player presses the key again with a way to the side or back: it tears its head round and flings the other one there, instead of holding on and feeding. From FlingFrom of the hold on; pressing forward and hammering the key changes nothing.</summary>
+    public const float FlingFrom = 0.3f, FlingShare = 0.75f;
+    bool Flings(Fighter a)
+    {
+        if (a.Computer || a.M.Species != Species.Deepmaw || a.Attack != Attack.Chomp || a.Phase != Phase.Hold || a.Torn || a.T < FlingFrom * a.Hold || f[a.Victim] is not { } v || !v.M.Alive || v.Down > 0) return false;
+        var m = a.M; float x = m.In.MoveX, z = m.In.MoveZ, l = MathF.Sqrt(x * x + z * z), dx = v.M.X - m.X, dz = v.M.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (l < 0.3f || (x * dx + z * dz) / (l * d) > 0.5f || m.R < 0.7f * v.M.R) return false;
+        Tear(a, v, FlingShare); if (v.M.Alive && v.Down <= 0) { Throw(a, v, x / l, z / l); Flung[m.Id & 63]++; } return true;
+    }
+    /// <summary>How often each of them has flung somebody.</summary>
+    public readonly int[] Flung = new int[64];
     /// <summary>SKRITCH bites short and hard from the side or from behind: that much more than from the front.</summary>
     public const float FlankShare = 1.4f, SkritchHold = 0.75f;
     static float Flank(Fighter a, Fighter v) { if (a.M.Species != Species.Skritch) return 1; float dx = a.M.X - v.M.X, dz = a.M.Z - v.M.Z; return MathF.Cos(Num.AngDiff(v.M.Yaw, MathF.Atan2(dx, dz))) < 0.4f ? FlankShare : 1; }
