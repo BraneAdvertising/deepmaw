@@ -44,7 +44,7 @@ public sealed partial class SoundSpeech : Node
         {
             var l = p.Line;
             {
-                float d = p.Known ? at.DistanceTo(p.Mouth) : 0, way = d / p.Reach; l.Radio = p.Radio; if (p.Kind is { } k && !Plain) { p.Beast ??= new BeastVoice(); p.Beast.Kind = k; p.Beast.R = p.R; p.Beast.Metres = d; l.Beast = p.Beast; } else l.Beast = null; l.Poor = Speaking.Poor(d, p.Reach);
+                float d = p.Known ? at.DistanceTo(p.Mouth) : 0, way = d / p.Reach; l.Radio = p.Radio; if (p.Kind is { } k && !Plain) { p.Beast ??= new BeastVoice(); p.Beast.Kind = k; p.Beast.R = p.R; p.Beast.Metres = d; p.Beast.Din = 0.5f + 0.5f * view.Mix.Din; /* a match is never quiet */ l.Beast = p.Beast; } else l.Beast = null; l.Poor = Speaking.Poor(d, p.Reach);
                 if (!l.Radio) { if (l.Talking && (p.LookAt -= dt) <= 0) { p.LookAt = 0.15f; p.Walls = p.Known && way < 1 && view.Walled(p.Mouth, at) ? 1 : 0; } Air(l, way, p); } else if (view.Around.Under || p.Known && view.Wet(p.Mouth)) l.Poor = MathF.Min(1, l.Poor + 0.25f);
             }
             most = MathF.Max(most, l.Heard); Play(p, dt);
