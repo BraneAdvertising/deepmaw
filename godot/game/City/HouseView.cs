@@ -31,7 +31,13 @@ public partial class HouseView : Node3D
     }
     Shadows Region(House h) { var f = Foot(h); var key = (h.Id < Here, (int)MathF.Round(f.X / 1500), (int)MathF.Round(f.Z / 1500)); if (!regions.TryGetValue(key, out var s)) { regions[key] = s = new Shadows { Node = Put(h), At = f }; s.Node.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; } s.Of.Add(h.Id); return s; }
     static Vector3 V(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
-    readonly List<Job> held = new(); const int Resting = 10;
+    readonly List<Job> held = new(), waiting = new(); const int Resting = 10; float drew;
+    /// <summary>The next mesh for the picture. Every third one is a lump of a mass that is about to break or lies already: behind all others they came seconds late, and a tower lay there as one clean box.</summary>
+    bool Next(int turn, out Job j)
+    {
+        while (lumps.TryDequeue(out j)) waiting.Add(j); int best = -1; float most = -1; for (int i = 0; i < waiting.Count; i++) { var f = waiting[i].Piece.Fall; float now = f.Landed ? 3 : f.Angle; if (now > most) { most = now; best = i; } }
+        if (best >= 0 && (most > 0.4f && turn % 3 != 0 || done.IsEmpty)) { j = waiting[best]; waiting.RemoveAt(best); return true; } return done.TryDequeue(out j);
+    }
     readonly Breaking breaking; readonly ShaderMaterial skin; readonly Func<int, Vector4> look; readonly Dictionary<int, Drawn> drawn = new(); readonly List<Piece> pieces = new(); readonly HashSet<int> seen = new(); readonly ConcurrentQueue<Job> done = new(), lumps = new(); /* the lumps of what falls wait until houses and whole masses are in the picture: else a house stood beside its own fall */ readonly Stack<Job> idle = new(), idlePieces = new();
     /// <summary>Called when a house is first drawn here: whoever drew it whole takes it out of its picture.</summary>
     public Action<int> Took; /* a giant's blow: the effects raise a cloud as large as goes with it */ public static Action<Blow, float> Heavy;
@@ -128,7 +134,7 @@ public partial class HouseView : Node3D
         foreach (var f in breaking.Falls) if (seen.Add(f.Id)) { var h = breaking.Houses[f.House]; if (f.Rooms.Length > 13 && !f.Only && !Fx.TellsFalls) dust.Puff(f.MidX, f.HingeY, f.MidZ, Math.Clamp(f.Rooms.Length / 8, 6, 60), f.Wide * 0.65f, f.Wide * 0.35f, 0.5f, 2 + f.Wide * 0.14f, 5, time, 0.7f); if (!drawn.TryGetValue(h.Id, out var d)) drawn[h.Id] = d = new Drawn(); var p = new Piece { Fall = f, House = h }; pieces.Add(p); d.Lumps += Ask(h, p) - 1; d.Pieces++; }
         foreach (var (id, h) in breaking.Houses) { if (!drawn.TryGetValue(id, out var d)) drawn[id] = d = new Drawn(); if (d.Busy || d.Version == h.Version || time < d.Next && !wait || atWork >= Most && !wait) continue; atWork++; d.Busy = true; d.Next = time + 0.1f; Ask(h); }
         if (wait) while (Waiting()) System.Threading.Thread.Sleep(1);
-        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); for (int most = wait ? 1000 : 3; most > 0 && (done.TryDequeue(out var j) || lumps.TryDequeue(out j)); most--)
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int turn = 0; /* 180 a second, however many pictures there are */ int many = Math.Clamp((int)MathF.Round((time - drew) * 180), 3, 12); drew = time; for (int most = wait ? 1000 : many; most > 0 && Next(turn++, out var j); most--)
         {
             var d = drawn[j.House.Id];
             if (j.Piece != null) { if (j.Lump == null) d.Pieces--; else d.Lumps--; if (!j.Piece.Fall.Landed || j.Piece.Rest < 0 || pieces.Contains(j.Piece)) { var n = Put(j.House); n.Mesh = j.Made; { var f = j.Piece.Fall; bool sinks = f.Sinks; float zone = f.Only ? Math.Clamp(0.12f * f.Tall + 0.12f * f.Wide, 1.5f, 6) : sinks ? Math.Clamp(0.13f * f.Tall + 0.10f * f.Wide, 2.5f, 9) : f.Tower ? Math.Clamp(0.25f * f.Wide, 3, 8) /* the foot of the heap is ground up, no whole block stands on a corner */ : 2.2f; n.SetInstanceShaderParameter(Names.Of("pile"), new Vector4(f.Ground, zone, sinks ? f.MidX : f.MidX + f.DirX * 0.5f * f.Tall, sinks ? f.MidZ : f.MidZ + f.DirZ * 0.5f * f.Tall)); } if (j.Piece.Fall.Only) n.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; if (j.Lump == null) j.Piece.Node = n; else { n.Visible = false; j.Lump.Node = n; j.Piece.Ready++; } } }
@@ -147,7 +153,7 @@ public partial class HouseView : Node3D
         d.Numbers = m.Points * 3; d.Corners = m.Corners; d.Pos = Lent<float>.Take(Step(Math.Max(d.Numbers, 192), 192)); d.Index = Lent<int>.Take(Step(Math.Max(d.Corners, 192), 192)); Array.Copy(m.Pos, d.Pos, d.Numbers); Array.Copy(m.Index, d.Index, d.Corners);
     }
     /* so many houses at once: each holds 0.4 MB and more while it is worked on, and more than there are cores only wait for each other. The others follow a picture or two later */ const int Most = 8; int atWork;
-    bool Waiting() { int busy = 0; foreach (var d in drawn.Values) busy += (d.Busy ? 1 : 0) + d.Pieces + d.Lumps; return done.Count + lumps.Count < busy; }
+    bool Waiting() { int busy = 0; foreach (var d in drawn.Values) busy += (d.Busy ? 1 : 0) + d.Pieces + d.Lumps; return done.Count + lumps.Count + waiting.Count < busy; }
     void Pose(Piece p, float blend)
     {
         if (p.Node == null) return; var f = p.Fall; float a = Num.Lerp(f.PrevAngle, f.Angle, blend), drop = Num.Lerp(f.PrevDrop, f.Drop, blend), since = p.Rest < 0 ? 0 : breakingTime - p.Rest, gone = MathF.Max(0, breakingTime - f.GoneAt) * 2; if (f.Landed) { a = f.Angle; drop = f.Drop; }
@@ -155,7 +161,7 @@ public partial class HouseView : Node3D
         if (f.Time < f.Hold) t.Origin += new Vector3(MathF.Sin(f.Time * 61), 0, MathF.Cos(f.Time * 53)) * 0.05f * (f.Time / f.Hold);
         float apart = Math.Clamp((f.Time + since - f.Hold) / (f.Tower ? 2.6f : 0.55f), 0, 1); if (apart != p.Broken) { p.Broken = apart; p.Node.SetInstanceShaderParameter(Names.Of("broken"), apart); foreach (var l in p.Lumps) l.Node?.SetInstanceShaderParameter(Names.Of("broken"), apart); }
         if (!p.Apart && p.Lumps.Length > 0 && p.Ready == p.Lumps.Length && (a > (f.Tower ? 0.8f : 0.3f) || f.Drop > (f.Tower ? 12 : f.Straight ? 0.05f : 3) || f.Landed)) { p.Apart = true; float low = 1e9f, high = -1e9f; foreach (var l in p.Lumps) { low = MathF.Min(low, l.Mid.Y); high = MathF.Max(high, l.Mid.Y); } if (f.Straight) foreach (var l in p.Lumps) l.Late = 0.30f * (l.Mid.Y - low) / MathF.Max(high - low, 3) + 0.05f * l.Is.Turn; /* one floor gives way, the ones above follow */ p.Node.Visible = false; foreach (var l in p.Lumps) l.Node.Visible = true; }
-        if (!p.Apart) { if (f.Landed) t.Origin -= new Vector3(0, (f.Sinks || f.Only ? 0 : MathF.Min(1.6f, f.Wide * 0.08f)) + gone, 0); p.Node.Transform = t; return; }
+        if (!p.Apart) { if (f.Landed) t.Origin -= new Vector3(0, (f.Sinks || f.Only ? 0 : f.Tower ? 0.65f * f.Wide * MathF.Min(since / 1.6f, 1) /* its lumps are not here yet: it goes down into the heap all the same */ : MathF.Min(1.6f, f.Wide * 0.08f)) + gone, 0); p.Node.Transform = t; return; }
         // in the air the lumps work loose; on the ground each finds its own rest, half sunk into the pile, in about a second
         float k = Math.Clamp(since / 0.9f, 0, 1); k *= k * (3 - 2 * k); float loose = MathF.Min(MathF.Max(0, a - (f.Tower ? 0.8f : 0.3f)), 1) * 0.16f + (f.Straight ? 0.7f * MathF.Min(drop / 7, 1) : 0); /* what drops tumbles as it goes */
         if (k >= 1 && !p.Still) { p.Still = true; float most = 0; foreach (var l in p.Lumps) most = MathF.Max(most, l.Half.X * l.Half.Y * l.Half.Z); foreach (var l in p.Lumps) if (l.Half.X * l.Half.Y * l.Half.Z < most * 0.5f) l.Node.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }   // in the pile only the big ones throw a shadow: every shadow is up to four more draw calls

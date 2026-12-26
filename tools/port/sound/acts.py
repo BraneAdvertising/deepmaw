@@ -1,0 +1,35 @@
+"""Pack acts: python3 -I tools/port/sound/acts.py    needs numpy, ffmpeg.   -> godot/assets/sound/acts.pak + .json
+   towers (game/Audio/SoundTowers.cs): tower.strain.<size> the frame while it leans; tower.roar a loop, all of it on its way down; tower.slam.<size> its length strikes the street; tower.settle:<t> what still gives way, seconds later
+   things that act on each other: chain.taut, rope.taut, line.snap; magnet.clank.<size>, magnet.hum (loop); cage.land.<size>, cage.rattle.<size>; chute.open, chute.flutter (loop); pop, quench, glue, slip
+   Only CC0 and public domain masters of tools/snd_src/free (snd/LICENSES.md) and sounds worked out here."""
+import os, sys, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from free import *
+P = Pack('acts'); rng = np.random.default_rng(2612); C = lambda n, a, l, r=1.0, d=99.0: unit(rate(cut(n, a, l), r))[:int(d * SR)]; shape = lambda x, pts: x * np.interp(np.linspace(0, 1, len(x)), *zip(*pts)); T = lambda d: np.arange(int(d * SR)) / SR
+def scrape(d, f0, f1, tight):
+    """steel that gives way: a slow stick and slip that lets the beam ring at its own notes"""
+    t = T(d); f = f0 * (f1 / f0) ** (t / d) * (1 + .25 * np.interp(t, np.linspace(0, d, int(d * 5) + 2), rng.standard_normal(int(d * 5) + 2))); p = np.cumsum(np.maximum(3, f)) / SR; hits = np.diff(np.floor(p), prepend=0) > 0; x = hits * rng.uniform(.3, 1, len(t)); y = np.zeros(len(t)); m = 1 << int(np.ceil(np.log2(2 * len(t)))); X = np.fft.rfft(x, m)
+    for k, g in ((1, 1), (1.47, .8), (2.09, .7), (2.96, .5), (4.3, .35)): r = np.sin(2 * np.pi * tight * k * t) * np.exp(-t / (.12 / np.sqrt(k))); y += g * np.fft.irfft(X * np.fft.rfft(r, m), m)[:len(t)]
+    return unit(y)
+for s, B in enumerate(BIG):
+    d = lerp(1.0, 3.4, B); P.add(f'tower.strain.{s}', shape(mix([(0, 1, scrape(d, geo(26, 9, B), geo(60, 34, B), geo(330, 96, B))), (0, .8, C('metal_groan_gate', 0, 3.4, geo(1.1, .42, B), d)), (.3 * d, .5, C('fall_beams', 6, 3, geo(1, .55, B), .7 * d)), (.5 * d, .35, unit(knocks(rng, B, 5 + int(8 * B), .5 * d)))]), [(0, .25), (.5, .7), (.9, 1), (1, .2)]))
+    d = lerp(1.8, 7.5, B); f = geo(1.2, .42, B); sub = unit(np.sin(2 * np.pi * np.cumsum(geo(70, 30, B) + geo(60, 30, B) * np.exp(-T(d) / .09)) / SR)) * decay(d, d / 4.5, .004)
+    P.add(f'tower.slam.{s}', shape(mix([(0, 1, sub), (0, .9, C(f'fall_blow_{1 + s % 3}', 0, 5, f, d)), (.03, .8, C('fall_wall_1', 0, 4.5, f, d)), (.10 * d, .7, C('fall_house_wood', .2, 4.8, .8 * f, .8 * d)), (.12, .5, unit(knocks(rng, B, 10 + int(40 * B), .7 * d))), (.05, .35, C('glass_shatter', 0, .9, geo(1.1, .7, B)))]), [(0, 1), (.4, .8), (1, 0)]))
+    P.add(f'magnet.clank.{s}', mix([(0, 1, C('steel_drop', 0, .75, geo(1.35, .45, B))), (0, .8, ring(lerp(.3, 1.9, B), geo(980, 150, B), [(1, 1, geo(.06, .35, B)), (1.58, .8, geo(.05, .3, B)), (2.76, .5, .06), (4.1, .3, .03)])), (0, .5 * B, unit(thump(rng, B, .4)))]))
+    d = lerp(.5, 2.6, B); P.add(f'cage.land.{s}', mix([(0, 1, unit(thump(rng, B, .6))), (0, .9, ring(d, geo(720, 118, B), [(1, 1, d / 4), (1.19, .8, d / 5), (1.56, .7, d / 6), (2.45, .5, d / 9), (3.3, .3, d / 12)])), (0, .6, C('steel_drop', 0, .75, geo(1.1, .5, B)))] + [(.05 + .07 * i * (1 + B), .5 * .7 ** i, C('steel_drop', 0, .5, geo(1.4, .7, B) * rng.uniform(.9, 1.1))) for i in range(4)]))
+    P.add(f'cage.rattle.{s}', mix([(lerp(.06, .13, B) * i + .02 * rng.random(), rng.uniform(.5, 1), mix([(0, 1, ring(.35 + .4 * B, geo(760, 170, B) * rng.uniform(.94, 1.07), [(1, 1, .09), (1.19, .8, .07), (2.45, .5, .04)])), (0, .5, C('steel_drop', 0, .4, geo(1.5, .75, B)))])) for i in range(5)]))
+L = 9.0; n = int(L * SR); roar = mix([(0, 1, unit(np.resize(C('fall_landslide', 1, 16, .8), n))), (0, .8, unit(np.resize(C('fall_boulders', 6, 40, .7), n))), (0, .55, unit(np.resize(np.concatenate([scrape(4.6, 40, 70, 88), scrape(4.6, 60, 30, 104)]), n))), (0, .6, unit(band(noise(rng, L), 35, 260))), (0, .35, unit(band(noise(rng, L), 500, 3000)) * (.6 + .4 * np.sin(2 * np.pi * T(L) * 3 / L)))])[:n]; P.add('tower.roar', circle(even(roar, 700), .8), 0)
+for t in range(3):
+    d = 8.0; out = [(0, .45, shape(C('fall_rocks', 3 + 12 * t, d), [(0, 1), (1, .1)])), (0, .35, shape(unit(band(noise(rng, d), 300, 3500)), [(0, .8), (.3, .35), (1, 0)]))]
+    for i in range(6): at = d * (i + rng.random()) / 7; out.append((at, .8 * (1 - .8 * at / d), (scrape(rng.uniform(.5, 1.3), 14, 40, rng.uniform(110, 240)) if i % 2 else C('fall_beams', rng.uniform(1, 20), 1.1, rng.uniform(.6, .9)))))
+    P.add(f'tower.settle:{t}', shape(mix(out)[:int(d * SR)], [(0, .9), (.7, .7), (1, 0)]))
+for t in range(3): P.add(f'chain.taut:{t}', mix([(.035 * i + .01 * rng.random(), .4 + .1 * i, C('chain_drop', .05 * i, .3, rng.uniform(1.0, 1.4))) for i in range(5)] + [(.19, 1, ring(1.1, 340 * (1 + .1 * t), [(1, 1, .16), (2.32, .7, .1), (3.9, .4, .05)])), (.19, .7, C('steel_drop', 0, .5, .9))]))
+for t in range(3): P.add(f'rope.taut:{t}', mix([(0, .7, band(scrape(.45, 30, 95, 420 + 60 * t), 200, 2600)), (.36, 1, ring(.6, 82 * (1 + .12 * t), [(1, 1, .13), (2.01, .7, .09), (3.02, .5, .06), (4.05, .35, .04)])), (.36, .4, unit(band(noise(rng, .2), 400, 3000)) * decay(.2, .02))]))
+for t in range(2): P.add(f'line.snap:{t}', mix([(0, 1, unit(band(noise(rng, .25), 900, 9000)) * decay(.25, .012, .0005)), (.004, .7, ring(.5, 170 * (1 + .2 * t), [(1, 1, .06), (2.7, .5, .03)])), (.03, .55, unit(band(noise(rng, .5), 700, 4200)) * np.sin(np.pi * np.minimum(1, T(.5) / .35)) ** 2 * (T(.5) < .35))]))
+q = T(4); P.add('magnet.hum', circle(sum(np.sin(2 * np.pi * 50 * k * q) / k for k in (1, 2, 3, 4, 6, 8, 12)) * (.85 + .15 * np.sin(2 * np.pi * .5 * q)) + .05 * unit(band(noise(rng, 4), 900, 4000)), .3), 0)
+sail = src('harbour_sails'); P.add('chute.open', mix([(0, .5, unit(band(noise(rng, .5), 300, 2500)) * np.linspace(0, 1, int(.5 * SR)) ** 2), (.44, 1, unit(thump(rng, .3, 1.4))), (.45, .8, unit(band(noise(rng, .35), 150, 2800)) * decay(.35, .05, .003)), (.6, .4, C('harbour_sails', 3, 1.5, 1.2))]))
+P.add('chute.flutter', circle(even(band(sail[int(2 * SR):int(12 * SR)], 90, 5000), 900) + .5 * unit(band(noise(rng, 10), 150, 900))[:int(10 * SR)], .8), 0)
+for t in range(2): P.add(f'pop:{t}', mix([(0, 1, unit(band(noise(rng, .12), 500, 9000)) * decay(.12, .006, .0003)), (0, .9, ring(.18, 260 * (1 + .25 * t), [(1, 1, .02), (2.1, .5, .012)]))]))
+for t in range(2): d = 1.8; P.add(f'quench:{t}', unit(band(noise(rng, d), 1800, 11000)) * decay(d, .45, .02) * (.7 + .3 * np.abs(np.interp(T(d), np.linspace(0, d, 60), rng.standard_normal(60)))) + .4 * unit(band(noise(rng, d), 200, 900)) * decay(d, .2))
+for t in range(2): P.add(f'glue:{t}', mix([(.05 * i, .6 + .1 * i, ring(.09, 240 + 90 * i + 40 * t, [(1, 1, .02), (1.9, .5, .012)])) for i in range(6)] + [(0, .6, unit(band(noise(rng, .4), 250, 1600)) * np.sin(np.pi * T(.4) / .4))]))
+d = .5; P.add('slip', ring(.01, 500, [(1, 0, 1)]) if False else unit(band(noise(rng, d), 700, 5000) * np.sin(np.pi * T(d) / d) ** 2) + .5 * np.sin(2 * np.pi * np.cumsum(np.linspace(500, 1500, int(d * SR))) / SR) * np.sin(np.pi * T(d) / d) ** 2)
+P.save()
