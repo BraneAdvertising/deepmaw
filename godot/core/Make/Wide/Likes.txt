@@ -100,8 +100,8 @@ keyboard, computer keyboard: computer*
 computer mouse: small remote control*
 match, matchstick: small torch*
 comet, asteroid, meteor, meteorite, shooting star: burning rock*
-smoke, steam, fog, mist: grey cloud*
-rain, rain cloud: dark cloud*
+smoke, steam: grey cloud*
+rain cloud: dark cloud*
 icicle: ice cactus*
 mole, shrew: small black mouse*
 lemur: small monkey*
@@ -228,3 +228,17 @@ moat: round pond*
 flying carpet, magic carpet: flying rug*
 nightcap, bonnet, beanie, beret, sombrero, bobble hat: hat*
 marshmallow: white pillow*
+# what happens to a place and is no thing: a cloud, a sun or a light that brings it. Which kind of weather it is stands in Sky.cs, for whoever makes the sky
+rain, rainstorm, downpour, drizzle, rainfall, monsoon, cloudburst, rain shower, heavy rain, rainy day: big grey cloud* that pours water
+snowstorm, blizzard, snowfall, heavy snow, snow shower: huge white cloud* that pours snow
+hailstorm, hail: big grey cloud* that throws ice
+thunderstorm, thunder storm, storm, thunder, lightning storm, stormy weather: huge black cloud* that throws lightning
+fog, mist, haze, foggy weather: huge flat white cloud*
+sandstorm, dust storm, duststorm: huge flat yellow cloud* that blows sand
+gale, windstorm, strong wind, breeze, gust, gust of wind, wind: white cloud* that blows air
+hurricane, cyclone, typhoon, twister, whirlwind: huge tornado*
+aurora, aurora borealis, northern lights, northern light, southern lights, polar lights: huge wide green glowing cloud*
+sunrise, dawn, sunset, dusk: huge glowing sun*
+heatwave, heat wave, sunshine, sunny day, summer day: huge burning sun*
+eclipse, solar eclipse: huge black sun*
+starry night, starry sky, meteor shower, shooting stars, falling stars: 12 glowing star*

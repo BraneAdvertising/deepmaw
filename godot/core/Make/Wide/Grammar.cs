@@ -74,6 +74,26 @@ static class Grammar
         while (i < t.Count && (t[i].K & Is.Adverb) != 0 && (t[i].K & Is.Verb) == 0) i++; if (i >= t.Count) return false; var w = t[i]; if ((w.K & Is.Aux) != 0 && w.W != "to") return true; if ((w.K & Is.Verb) == 0 || (w.K & (Is.Det | Is.Pronoun | Is.Prep)) != 0) return false; if (w.Ing) return !Words.Name(w.W); bool fits = plural ? !w.Third : w.Third || !w.Plural && !w.Past && (w.K & Is.Noun) == 0; return fits && Verbal(t, i, plural || !w.Third, true);
     }
 
+    /// <summary>Several actors in one wish: "a dog chasing a cat and a mouse riding a horse", "two cats playing cards while a dog watches", "a baker throws bread to a duck and the duck dances". Each with what it does, to be read by itself; null: only one. What the later ones say of an earlier one ("the duck") is put together again by who it is (Words.Join).</summary>
+    internal static List<string> Actors(string text)
+    {
+        var w = text.Split(' ', StringSplitOptions.RemoveEmptyEntries); if (w.Length < 6 || w.Length > 60) return null; var t = new List<Word>(w.Length); foreach (string q in w) t.Add(Lex(q)); string Say(int a, int b) { string s = ""; for (int i = a; i < b; i++) s += (s == "" ? "" : " ") + t[i].W; return s; }
+        int first = Phrase(t, 0, out bool plural, true); if (first == 0 || first >= t.Count - 2 || !Words.Ends(Say(0, first)) || (t[0].K & Is.Pronoun) != 0) return null; string head = t[first - 1].W; bool Acts(int i, bool many) => i < t.Count && (t[i].Ing && !Words.Name(t[i].W) && Told.Known(t[i].W) || (t[i].K & (Is.Prep | Is.Det | Is.Pronoun | Is.Joint | Is.Sub | Is.Rel)) == 0 && Told.Known(t[i].W) && (many ? !t[i].Third && !t[i].Ing && (t[i].K & Is.Verb) != 0 : t[i].Third && t[i].W.EndsWith('s')));
+        bool Sits(int i) => i < t.Count && t[i].W is "on" or "wearing"; List<string> parts = null; int from = 0; string pre = ""; bool acts = Acts(first, plural) || (t[first].K & Is.Rel) != 0, sits = Sits(first);
+        void Cut(int to, int next, string lead) { parts ??= new(); string q = pre + Say(from, to); if (parts.Count > 0) q = back.Replace(" " + q + " ", " on the " + head + " ").Trim(); parts.Add(q); from = next; pre = lead; }
+        for (int i = first + 1; i < t.Count - 1; i++)
+        {
+            bool rel = (t[i].K & Is.Rel) != 0 && t[i].W is "that" or "who" or "which"; if (rel)
+            {   /* about the one spoken of last: "a gorilla who catches them" */
+                int k = i - 1; while (k > from && (t[k - 1].K & Is.Det) == 0 && (t[k - 1].K & (Is.Prep | Is.Joint | Is.Rel)) == 0 && !t[k - 1].Ing && !(t[k - 1].Third && Told.Known(t[k - 1].W))) k--; if (k > from && (t[k - 1].K & Is.Det) != 0) k--; if (k <= from + 1 || (t[k].K & Is.Det) == 0 || t[k - 1].W is "with" or "of" or "like" or "as" or "than" or "in" || k == from || Phrase(t, k, out bool many) != i || !Words.Ends(Say(k, i)) || !Acts(i + 1, many)) continue; if (parts == null && !acts || !Words.Goes(Words.Single(t[i - 1].W)) && Words.Goes(Words.Single(head)) && (t[k - 1].K & Is.Joint) == 0) continue; /* a tortoise carrying a tray that walks: the tortoise walks */ Cut((t[k - 1].K & Is.Joint) != 0 ? k - 1 : i, i, Say(k, i) + " "); continue;
+            }
+            bool joint = t[i].W is "and" or "while" or "whilst" or "but"; if (!joint) continue; int n = i + 1; int e = Phrase(t, n, out bool several); if (e <= n || !Words.Ends(Say(n, e)) || (t[n].K & Is.Pronoun) != 0 || same.Contains(t[n].W) || t[n].W is "i" or "you" or "we" or "everyone" or "everybody" or "people" or "someone" || (t[n].K & (Is.Det | Is.Whole)) == 0 && !several && t[n].W is not ("his" or "her" or "its")) continue;
+            bool verb = Acts(e, several); if (!(verb && (acts || t[i].W != "and") || sits && Sits(e))) continue; Cut(t[i - 1].W == "," ? i - 1 : i, n, ""); if (verb && !t[e].Ing) { pre = Say(n, e) + " that "; from = e; } i = e;
+        }
+        if (parts == null) return null; Cut(t.Count, t.Count, ""); return parts.Count > Limits.Kinds ? null : parts;
+    }
+    static readonly System.Text.RegularExpressions.Regex back = new(" on (?:its|his|her|their) (?:back|head|shoulders?|belly|nose|tail) ", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     /// <summary>Null: no thing at the head, or nothing that this grammar can cut.</summary>
     internal static Cut Read(string text)
     {
