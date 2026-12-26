@@ -8794,6 +8794,14 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 
 **Tests on 22882316:** city 50, same 24, sound 23, fight 104, story 79, net 786, net_fights 84, net_giants 84, net_houses 60, quality 22, core 983, perf 18, scale 28: 0 failed. modes 84 passed 2 FAILED, make 127 passed 5 FAILED (above). I did not run these two on 86fd1320 alone; `same` still gives the stored sums and my changes touch only Survival and the Maker, so the two in modes cannot be mine; make was not touched.
 **Commits:** fe942bdc, 235352c3, 22882316.
+
+## 2026-12-26 (07:09 UTC) Port, speed lane: what the night had made slower
+- Goal (lead): longest steps, garbage, start of a match, memory, free play at six sizes, fights of four, Maker with 40 things against e67c4d37; mend or name the lane; Low for weak computers; nothing may look worse.
+- Commits: f8d3e3d0 (whales), 556879cf (Maker), fdcc2fa1 (Look/Breath.cs, small collections), 05aaba4e and 4e5815c8 (measuring scene: four, maker), 93ede5fa (boats, proof), e20084d8 (list of sagging houses), budget.sh, the sea on Low. Numbers: docs/PORT_SPEED.md, first section on 2026-12-26.
+- The three commits joined before they were tested: boats (771151f0) 234,000 left out, 0 would have been seen; head lamps (91870502) the same picture point for point; display texts (84b8e782) look right in Free Play and Feast at the start, the clock itself was not on either picture.
+- Tests: same all passed; core 977 passed; scale all passed; modes 2 FAIL, both already on 86fd1320 (Normal duels 57 / 52 / 31 %, doubling 1.66 at R 16).
+- Not verified: anything on a real card or a player's processor; the lighter sea in motion; how long collections took on a PC with another cache; the story with Breath was only started (chapter 1, no error).
+- Open: 16 late programs in chapter deep; chapters isles, world, solar, horizon; Survival.
 ## 2026-12-26 05:35 UTC (h33/late): the hero's tail without dots; far sizes, second pass finished
 
 - **Tail** (`kaiju_skin.gdshader`, sheet `docs/art/port/tail_dots.jpg`, same pictures before and after): in the film I took it was no dissolving at the lens but glitter: wet hide is nearly a mirror, and each scale of a few points shone alone. Where scales are small in the picture their relief is read coarser and the shine is wider, for all monsters with this shader. The cut at the lens is now a clean edge as well (`kaiju_lens.gdshaderinc`), and a rival before the hero gets a clean oval opening. Films, Medium, seed 6, R 4 at 22:00 and R 8 at 17:00, ten pictures each: no dots.
