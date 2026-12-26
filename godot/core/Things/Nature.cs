@@ -69,6 +69,8 @@ public interface IScene
     float Water(float x, float z);
     /// <summary>The nearest of a kind for this thing, if there is one near enough to matter.</summary>
     bool Near(Body from, Whom whom, out V at, out float size);
+    /// <summary>Is it night?</summary>
+    bool Dark => false;
 }
 
 /// <summary>Somebody who hangs on a thing, stands or sits on it, is in it, or has it in the hands.</summary>
@@ -83,7 +85,7 @@ public sealed class Rider
 public sealed class Ongoing { public Body Body; public Nature Nature; public float Breath = 40 /* seconds it can still fly with all it has */, Beat /* turns of its wings, for the picture and the sound */, Next, Yaw, Share /* what it can lift by what it must */; public bool On = true, Strains; public Whom? After; }
 
 /// <summary>Things live: they rise, roll, hop, go after somebody, carry whoever holds on, obey whoever holds the reins. Call Step before Bodies.Step. The same on every PC for the same calls; no dice.</summary>
-public sealed class Doings
+public sealed partial class Doings
 {
     readonly Bodies bodies; readonly IGround ground; readonly IScene scene; public readonly Dictionary<int, Ongoing> All = new(); public readonly List<Rider> Riders = new(); readonly List<int> gone = new();
     public Doings(Bodies b, IGround g, IScene s) { bodies = b; ground = g; scene = s; }
@@ -101,14 +103,15 @@ public sealed class Doings
 
     public void Step(float dt)
     {
-        for (int i = Riders.Count - 1; i >= 0; i--) if (Riders[i].On.Gone) Riders.RemoveAt(i); foreach (var b in bodies.All) if (!b.Gone && !b.Piece) Live(Of(b), dt); gone.Clear(); foreach (var (id, d) in All) if (d.Body.Gone) gone.Add(id); foreach (int id in gone) All.Remove(id);
+        Out.Clear();         for (int i = Riders.Count - 1; i >= 0; i--) if (Riders[i].On.Gone) Riders.RemoveAt(i); for (int i = 0, n = bodies.All.Count; i < n && i < bodies.All.Count; i++) if (bodies.All[i] is { Gone: false, Piece: false } b) Live(Of(b), dt); /* one that breaks here adds its pieces */ gone.Clear(); foreach (var (id, d) in All) if (d.Body.Gone) gone.Add(id); foreach (int id in gone) All.Remove(id);
     }
 
     void Live(Ongoing d, float dt)
     {
         var b = d.Body; var n = d.Nature; if (b.Age < 0.6f) return; float load = 0; Rider hand = null; foreach (var r in Riders) if (r.On == b) { if (r.Hold.How == Grasp.Take) return; /* it is in somebody's hands */ load += r.Weight; r.Steers = n.Steered && r.Hold.How != Grasp.Hang; if (r.Steers) hand ??= r; }
         float ahead = 0, turn = 0, up = 0; bool goes = false; d.After = null;
-        if (n.Manner == Manner.Waits || hand != null && n.Steered) { if (hand == null) { if ((n.Rein & Rein.Leash) == 0 || !scene.Near(b, Whom.Maker, out V m, out _)) { if (n.Manner == Manner.Waits) { d.Share = 0; return; } } else { d.After = Whom.Maker; goes = Toward(m, 2.5f, out ahead, out turn); } } else { ahead = hand.Ahead; turn = hand.Turn; up = hand.Up; goes = true; } }
+        if (hand == null && Does(d, dt, out ahead, out turn, out up)) goes = true;   /* what the words told it to do comes before what it would do (Deeds.cs) */
+        else if (n.Manner == Manner.Waits || hand != null && n.Steered) { if (hand == null) { if ((n.Rein & Rein.Leash) == 0 || !scene.Near(b, Whom.Maker, out V m, out _)) { if (n.Manner == Manner.Waits) { d.Share = 0; return; } } else { d.After = Whom.Maker; goes = Toward(m, 2.5f, out ahead, out turn); } } else { ahead = hand.Ahead; turn = hand.Turn; up = hand.Up; goes = true; } }
         else if (n.Manner == Manner.Wills) goes = Will(out ahead, out turn, out up);
         else if (n.Manner == Manner.Does) { goes = d.On; ahead = 0.35f; turn = 0.25f; up = 1; }
         if (!goes) { if ((n.Can & Can.Walk) != 0) b.Grip = 1; return; } V at = b.Centre; float floor = ground.Floor(at.X, b.Foot + 0.3f, at.Z), over = b.Foot - floor; bool stands = over < 0.12f; float all = b.Weight + load;
