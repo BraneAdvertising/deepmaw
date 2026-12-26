@@ -40,7 +40,7 @@ public partial class FightDemo : Node3D
         if (act == "blow" && list[row].EndsWith(":2") && va?.Mover != null) va.Mover.Strokes = 2;   /* ":2": the blow with both fists */
         var f = b[0]; var g = b[1]; switch (act)
         {
-            case "sweep": a.In.Sweep = true; break; case "dash": a.In.Dash = true; break; case "stomp": a.In.Stomp = true; break; case "throw": f.Chomps = Tuning.ThrowEvery - 1; a.In.Bite = true; break; case "quick": g.NoHold = 1; a.In.Bite = true; break;
+            case "sweep": a.In.Sweep = true; break; case "dash": a.In.Dash = true; break; case "stomp": a.In.Stomp = true; break; case "throw": f.Chomps = Tuning.ThrowEvery - 1; f.String = 2; f.BitAt = w.Time; a.In.Bite = true; break; case "hold": f.String = 5; f.BitAt = w.Time; a.In.Bite = true; break; case "quick": g.NoHold = 1; a.In.Bite = true; break;
             case "down": g.Health = 0.02f; a.In.Bite = true; break; case "seize": b.Seize(0, 1); break; case "finish": g.Down = 4; g.FallTime = 0.5f; b.Seize(0, 1); break; case "ray": break; case "lying": g.Down = 5; g.FallTime = 0.5f; a.In.Bite = true; break; default: a.In.Bite = true; break;
         }
     }

@@ -314,7 +314,7 @@ rubber duck
 
 rainbow slide
   is a: toy
-  words: rainbow, slide of a rainbow
+  words: slide of a rainbow
   built by: assembled
   use: climb
   band: pipe | of plastic | line -0.6 3 -2 -0.6 2.9 -1.3 -0.6 1.9 0.3 -0.6 0.7 2 -0.6 0.35 3.2 | r 0.11 | flat 0.5 | soft 4 | slips 0.8 | colour e03028
@@ -373,7 +373,7 @@ swordfish
 
 tornado
   is a: weather
-  words: twister, whirlwind, cyclone, hurricane
+  words: twister, whirlwind, cyclone, ~hurricane
   built by: assembled
   funnel: turn | of wool | profile 0.25 0 0.35 1 0.8 2.6 1.6 4.6 3 6.6 4.2 7.4 | soft 3 | sides 28 | colour 9a9ea6
   band: pipe | of wool | line 0.45 0.5 0 0 0.7 0.5 -0.55 0.9 0 0 1.1 -0.6 0.65 1.3 0 0 1.5 0.7 -0.75 1.8 0 0 2.1 -0.85 0.95 2.4 0 0 2.8 1.1 -1.25 3.2 0 0 3.6 -1.4 1.6 4 0 0 4.5 1.8 -2.1 5 0 0 5.5 -2.4 2.7 6 0 | r 0.16 | soft 3 | sides 7 | colour c8ccd4
@@ -385,7 +385,7 @@ tornado
 
 hole
   is a: place
-  words: manhole, pit, bottomless pit, hole in the ground, well shaft
+  words: pit, bottomless pit, hole in the ground, well shaft
   built by: assembled
   use: holds
   rim: turn | of concrete | profile 0.42 0 0.7 0 0.66 0.07 0.42 0.09 0.42 0 | sides 34 | colour 8a8c8e
@@ -493,7 +493,7 @@ bean
 
 remote control
   is a: machine
-  words: remote, controller, tv remote, control box
+  words: remote, tv remote, control box
   built by: assembled
   box: box | of plastic | size 0.2 0.05 0.12 | at 0 0 0 | bevel 0.015 | colour 26282c
   stick handle: bar | of steel | from 0.055 0.045 0.01 | to 0.06 0.085 0.015 | r 0.005 | mirror x

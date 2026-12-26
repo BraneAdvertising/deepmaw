@@ -1,0 +1,1187 @@
+# The things that fresh readers wished for most often and that we did not have (docs/expect/w1..w4.tsv). How a card is written: things.txt.
+
+# ---- music
+saxophone
+  is a: instrument
+  words: sax, alto saxophone, tenor saxophone
+  built by: assembled
+  use: holds
+  colour: e0ac38
+  tube: pipe | of brass | line 0 0.72 0.02 0 0.6 0 0 0.35 0 0 0.12 0 0 0.05 0.05 0 0.06 0.12 0 0.14 0.15 | r 0.022 | soft 5 | colour main
+  bell: turn | of brass | profile 0.026 0 0.032 0.08 0.045 0.17 0.075 0.24 0.095 0.26 | at 0 0.13 0.15 | tip 12 | open | hollow 0.003 | sides 28 | colour main | noise 1
+  neck: pipe | of brass | line 0 0.72 0.02 0 0.78 0 0 0.79 -0.07 0 0.75 -0.13 | r 0.012 | soft 4 | colour main
+  mouthpiece: bar | of plastic | from 0 0.755 -0.12 | to 0 0.72 -0.19 | r 0.013 | colour 16161a
+  key: turn | of brass | profile 0.016 0 0.016 0.006 0 0.009 | at 0 0.2 0.02 | tip 90 | row 6 0 0.075 0 | colour f4e0a0
+  rod: bar | of steel | from 0.026 0.16 0.012 | to 0.026 0.62 0.012 | r 0.004 | colour f0e8d0
+
+bagpipes
+  is a: instrument
+  words: bagpipe, scottish bagpipes, pipes of scotland
+  built by: assembled
+  use: holds
+  colour: 8a2030/2a5a3a/2a4080
+  bag: ball | of cloth | r 0.17 | high 0.8 | at 0 0.24 0 | squash 1.35 | colour main | noise 1 | springs 0.4
+  drone: bar | of wood | from 0.05 0.32 -0.06 | to 0.1 1.0 -0.2 | r 0.016 | colour 1c1412
+  drone 2: bar | of wood | from 0 0.33 -0.02 | to 0.02 0.78 -0.1 | r 0.014 | colour 1c1412
+  drone 3: bar | of wood | from -0.05 0.32 -0.04 | to -0.08 0.76 -0.14 | r 0.014 | colour 1c1412
+  tip: ball | of horn | r 0.026 | at 0.1 1.0 -0.2 | colour f4eede
+  tip 2: ball | of horn | r 0.024 | at 0.02 0.78 -0.1 | colour f4eede
+  tip 3: ball | of horn | r 0.024 | at -0.08 0.76 -0.14 | colour f4eede
+  chanter: bar | of wood | from 0 0.16 0.17 | to 0 -0.02 0.36 | r 0.014 | end 0.024 | colour 1c1412
+  blowpipe: bar | of wood | from 0.03 0.32 0.1 | to 0.06 0.56 0.22 | r 0.01 | colour 1c1412
+  tassel: bar | of wool | from 0.1 0.94 -0.19 | to 0.03 0.7 -0.05 | r 0.007 | colour e0b030
+
+tuba
+  is a: instrument
+  words: sousaphone, euphonium
+  built by: assembled
+  use: holds
+  colour: e0ac38
+  bell: turn | of brass | profile 0.035 0 0.05 0.25 0.085 0.45 0.16 0.58 0.23 0.62 | at 0.1 0.38 0 | open | hollow 0.004 | sides 32 | colour main | noise 1
+  loop: pipe | of brass | line 0.1 0.4 0 0.1 0.14 0 0 0.05 0 -0.13 0.1 0 -0.16 0.3 0 -0.12 0.55 0 0 0.6 0 0.03 0.45 0 | r 0.035 | soft 5 | colour main
+  loop 2: pipe | of brass | line -0.02 0.2 0.05 -0.08 0.3 0.05 -0.06 0.46 0.05 0.03 0.48 0.05 0.05 0.32 0.05 0 0.2 0.05 | r 0.016 | soft 5 | colour main
+  valve: turn | of brass | profile 0.022 0 0.022 0.16 0 0.16 | at -0.05 0.26 0.07 | row 3 0.05 0 0 | colour f4e0a0
+  button: bar | of steel | from -0.05 0.42 0.07 | to -0.05 0.46 0.07 | r 0.007 | row 3 0.05 0 0
+  mouthpiece: bar | of silver | from -0.16 0.6 0.03 | to -0.22 0.68 0.08 | r 0.012 | end 0.02
+
+trombone
+  is a: instrument
+  words: slide trombone
+  built by: assembled
+  use: holds
+  colour: e0ac38
+  bell: turn | of brass | profile 0.012 0 0.016 0.12 0.035 0.24 0.09 0.33 0.105 0.34 | at 0.05 0.14 0.12 | tip 90 | open | hollow 0.003 | sides 28 | colour main | noise 1
+  slide: pipe | of brass | line -0.02 0.14 -0.5 -0.02 0.14 0.7 -0.02 0.06 0.76 -0.02 0.02 0.7 -0.02 0.02 -0.2 | r 0.009 | soft 3 | colour f0e0b0
+  bow: pipe | of brass | line 0.05 0.14 0.14 0.05 0.14 -0.42 0.02 0.1 -0.52 -0.02 0.03 -0.4 -0.02 0.02 -0.15 | r 0.011 | soft 4 | colour main
+  brace: bar | of brass | from -0.02 0.02 -0.05 | to -0.02 0.14 -0.05 | r 0.006 | row 2 0 0 0.16 | colour main
+  mouthpiece: bar | of silver | from -0.02 0.14 -0.5 | to -0.02 0.14 -0.57 | r 0.01 | end 0.016
+
+banjo
+  is a: instrument
+  words: ukulele banjo
+  built by: assembled
+  use: holds
+  drum: turn | of wood | profile 0.15 0 0.155 0.02 0.155 0.07 0.15 0.08 | at 0 0.16 0 | tip 90 | sides 32 | colour 6a3a20
+  head 2: turn | of paper | profile 0.146 0 0.146 0.006 0 0.006 | at 0 0.16 0.09 | tip 90 | sides 32 | colour f8f4ea | noise 1
+  rim: turn | of steel | profile 0.158 0 0.158 0.01 0.146 0.012 | at 0 0.16 0.076 | tip 90 | sides 32
+  neck: bar | of wood | from 0 0.3 0.06 | to 0 0.86 0.05 | r 0.02 | colour 4a2614
+  head: box | of wood | size 0.075 0.14 0.022 | at 0 0.84 0.045 | bevel 0.008 | colour 2a1810
+  peg: ball | of horn | r 0.012 | at 0.05 0.88 0.05 | row 2 0 0.06 0 | mirror x | colour f0ead8
+  string: bar | of steel | from -0.018 0.1 0.098 | to -0.012 0.9 0.075 | r 0.0015 | row 4 0.012 0 0
+  bridge: box | of wood | size 0.07 0.012 0.014 | at 0 0.1 0.088 | colour c09058
+
+double bass
+  is a: instrument
+  words: contrabass, upright bass, bass fiddle, ~cello > small double bass
+  built by: assembled
+  colour: 8a4420/6a3018
+  body: slab | of wood | line -0.3 0.2 -0.2 0.12 0.2 0.12 0.3 0.2 0.31 0.4 0.2 0.58 0.22 0.78 0.16 0.95 0.05 1.02 -0.05 1.02 -0.16 0.95 -0.22 0.78 -0.2 0.58 -0.31 0.4 | thick 0.18 | soft | colour main | noise 1
+  hole: box | of wood | size 0.018 0.16 0.006 | at 0.1 0.52 0.092 | mirror x | colour 140c08
+  neck: bar | of wood | from 0 0.95 0.07 | to 0 1.72 0.03 | r 0.024 | colour 241410
+  scroll: turn | of wood | profile 0.035 -0.03 0.045 0 0.035 0.03 | at 0 1.76 0.02 | roll 90 | colour main
+  peg: bar | of wood | from -0.08 1.64 0.03 | to 0.08 1.64 0.03 | r 0.009 | row 2 0 0.07 0 | colour 241410
+  string: bar | of steel | from -0.03 0.3 0.13 | to -0.015 1.7 0.06 | r 0.0022 | row 4 0.016 0 0
+  bridge: box | of wood | size 0.12 0.09 0.02 | at 0 0.4 0.1 | colour d8b080
+  spike: bar | of steel | from 0 0 0 | to 0 0.14 0 | r 0.008
+
+didgeridoo
+  is a: instrument
+  built by: assembled
+  use: holds
+  pipe: pipe | of wood | line 0 0.62 -0.7 0 0.5 -0.35 0 0.3 0.05 0 0.12 0.4 0 0.07 0.62 | r 0.036 | soft 5 | sides 16 | colour 7a4422 | noise 1
+  bell: turn | of wood | profile 0.034 0 0.05 0.12 0.062 0.2 | open | hollow 0.012 | at 0 0.09 0.55 | tip 102 | sides 20 | colour 6a3818
+  band: ball | of paint | r 0.0385 | high 0.9 | at 0 0.5 -0.35 | colour f0e4c8
+  band 2: ball | of paint | r 0.0385 | high 0.9 | at 0 0.4 -0.14 | colour d8a030
+  band 3: ball | of paint | r 0.0385 | high 0.9 | at 0 0.3 0.05 | colour f0e4c8
+  band 4: ball | of paint | r 0.0385 | high 0.9 | at 0 0.2 0.24 | colour c84828
+  wax: turn | of wax | profile 0.028 0 0.032 0.02 | open | hollow 0.008 | at 0 0.61 -0.685 | tip -72 | colour c89048
+  rest: bar | of wood | from -0.12 0 0.32 | to 0.03 0.2 0.36 | r 0.01 | mirror x | colour 4a2c18
+
+# ---- workshop and office
+drill
+  is a: tool
+  words: power drill, cordless drill, electric drill, electric screwdriver, power tool, ~belt sander, ~sander
+  built by: assembled
+  use: holds
+  colour: e0b020/2a6ab0/c83020
+  body: turn | of plastic | profile 0.03 0 0.034 0.02 0.034 0.13 0.026 0.17 | soft 2 | at 0 0.2 -0.09 | tip 90 | colour main | noise 0.9
+  chuck: turn | of steel | profile 0.022 0 0.022 0.02 0.01 0.05 | at 0 0.2 0.08 | tip 90 | colour 2a2c30
+  bit: bar | of steel | from 0 0.2 0.12 | to 0 0.2 0.22 | r 0.004
+  grip: box | of rubber | size 0.036 0.14 0.05 | at 0 0.05 -0.05 | tip -8 | bevel 0.012 | colour 1c1e22
+  battery: box | of plastic | size 0.06 0.05 0.11 | at 0 0 -0.045 | bevel 0.01 | colour 26282c
+  trigger: box | of plastic | size 0.014 0.032 0.014 | at 0 0.145 -0.02 | colour c02818
+
+stapler
+  is a: tool
+  words: office stapler, staple machine
+  built by: assembled
+  use: holds
+  colour: c8281c/2a5ab0/1c1e22
+  base: box | of paint | size 0.036 0.008 0.17 | at 0 0 0 | bevel 0.003 | colour 2a2c30
+  plate: box | of steel | size 0.024 0.003 0.03 | at 0 0.008 0.065
+  arm: box | of paint | size 0.032 0.028 0.165 | at 0 0.022 0 | tip 9 | bevel 0.01 | colour main | springs 0.3
+  rail: box | of steel | size 0.02 0.01 0.15 | at 0 0.014 0.002 | tip 9
+  hinge: bar | of steel | from -0.02 0.02 -0.072 | to 0.02 0.02 -0.072 | r 0.008
+
+paperclip
+  is a: thing
+  words: paper clip, paper clips
+  built by: assembled
+  wire: pipe | of steel | line -0.004 0.0006 0.01 -0.004 0.0006 -0.009 0 0.0006 -0.0125 0.004 0.0006 -0.009 0.004 0.0006 0.013 0 0.0006 0.017 -0.0065 0.0006 0.013 -0.0065 0.0006 -0.012 -0.001 0.0006 -0.018 0.0065 0.0006 -0.013 0.0065 0.0006 0.008 | r 0.0006 | soft 5 | colour d0d4d8
+
+hole punch
+  is a: tool
+  words: paper punch, hole puncher
+  built by: assembled
+  use: holds
+  colour: 2a2c30/c8281c
+  base: box | of steel | size 0.13 0.012 0.1 | at 0 0 0 | bevel 0.004 | colour 3a3e44
+  arch: box | of steel | size 0.12 0.035 0.03 | at 0 0.012 0.02 | bevel 0.005 | colour 9aa0a6
+  pin: turn | of steel | profile 0.006 0 0.006 0.05 0 0.05 | at 0.04 0.012 0.02 | mirror x
+  lever: box | of paint | size 0.12 0.014 0.13 | at 0 0.06 -0.01 | tip -16 | bevel 0.005 | colour main | springs 0.4
+
+projector
+  is a: machine
+  words: overhead projector, film projector, movie projector, beamer
+  built by: assembled
+  body: box | of plastic | size 0.34 0.11 0.27 | at 0 0.02 0 | bevel 0.02 | colour e8eaec
+  lens: turn | of steel | profile 0.045 0 0.045 0.03 0.036 0.035 | at 0.08 0.075 0.13 | tip 90 | colour 1c1e22
+  glass: turn | of light | profile 0.034 0 0.02 0.008 0 0.01 | at 0.08 0.075 0.16 | tip 90 | glow 1 | colour f8f4d8
+  vent: box | of plastic | size 0.09 0.006 0.004 | at -0.08 0.05 0.135 | row 5 0 0.014 0 | colour 5a6066
+  button: turn | of plastic | profile 0.008 0 0.008 0.004 0 0.005 | at -0.1 0.13 -0.03 | row 4 0.03 0 0 | colour 4a5058
+  foot: turn | of rubber | profile 0.012 0 0.012 0.022 | at 0.14 0 0.1 | mirror xz | colour 16161a
+
+paper shredder
+  is a: machine
+  words: shredder, document shredder
+  built by: assembled
+  use: holds
+  bin: box | of plastic | size 0.36 0.42 0.25 | at 0 0 0 | bevel 0.02 | colour 3a3e44
+  window: box | of glass | size 0.2 0.16 0.006 | at 0 0.12 0.124 | colour b8c4cc
+  head: box | of plastic | size 0.39 0.13 0.28 | at 0 0.42 0 | bevel 0.025 | colour 1c1e22 | noise 0.9
+  slot: box | of steel | size 0.26 0.006 0.016 | at 0 0.548 0 | colour 8a9096
+  sheet: box | of paper | size 0.21 0.16 0.003 | at 0 0.55 0 | tip 4 | colour fbfbf8
+  strip: box | of paper | size 0.007 0.16 0.002 | at -0.08 0.2 0.12 | row 9 0.02 0 0 | colour f4f4f0
+
+spirit level
+  is a: tool
+  words: bubble level
+  built by: assembled
+  use: holds
+  bar: box | of aluminium | size 0.6 0.055 0.024 | at 0 0 0 | bevel 0.003 | colour e8b818
+  end: box | of rubber | size 0.012 0.058 0.027 | at 0.303 0 0 | mirror x | colour 1c1e22
+  vial: bar | of glass | from -0.035 0.044 0 | to 0.035 0.044 0 | r 0.013 | glow 0.3 | colour b8f050
+  bubble: ball | of light | r 0.007 | at 0.004 0.05 0.008 | colour f4ffd8
+  hole: turn | of plastic | profile 0.02 0 0.02 0.001 | at 0.2 0.028 0.012 | tip 90 | mirror x | colour 1c1e22
+
+vise
+  is a: tool
+  words: vice, bench vise, bench vice
+  built by: assembled
+  colour: 2a5a9a/3a6a4a
+  base: turn | of iron | profile 0.09 0 0.09 0.02 0.06 0.05 0.06 0.08 | at 0 0 -0.04 | colour main
+  jaw: box | of iron | size 0.15 0.09 0.06 | at 0 0.08 -0.03 | bevel 0.01 | colour main
+  jaw 2: box | of iron | size 0.15 0.11 0.045 | at 0 0.06 0.07 | bevel 0.01 | colour main
+  plate: box | of steel | size 0.14 0.03 0.008 | at 0 0.14 0.003 | row 2 0 0 0.042
+  screw: bar | of steel | from 0 0.1 0.08 | to 0 0.1 0.2 | r 0.014
+  handle: bar | of steel | from -0.1 0.1 0.19 | to 0.1 0.1 0.19 | r 0.007
+  knob: ball | of steel | r 0.012 | at 0.1 0.1 0.19 | mirror x
+
+sawhorse
+  is a: frame
+  words: saw horse, trestle
+  built by: assembled
+  use: sit
+  beam: box | of plank | size 1.0 0.09 0.09 | at 0 0.66 0 | colour d0a060
+  leg: bar | of plank | from 0.4 0.7 0.03 | to 0.46 0 0.26 | r 0.028 | mirror xz | colour b88848
+  brace: box | of plank | size 0.02 0.09 0.34 | at 0.43 0.3 0 | mirror x | colour b88848
+
+hedge trimmer
+  is a: tool
+  words: hedge cutter, ~strimmer, ~leaf blower
+  built by: assembled
+  use: holds
+  colour: e06a18/2a7a3a
+  body: box | of plastic | size 0.13 0.14 0.26 | at 0 0 -0.3 | bevel 0.03 | colour main | noise 1
+  blade: box | of steel | size 0.06 0.006 0.62 | at 0 0.05 0.13
+  tooth: box | of steel | size 0.1 0.005 0.012 | at 0 0.058 -0.14 | row 14 0 0 0.043
+  grip: pipe | of rubber | line 0.09 0.05 -0.2 0.09 0.24 -0.2 -0.09 0.24 -0.2 -0.09 0.05 -0.2 | r 0.012 | soft 4 | colour 1c1e22
+  grip 2: pipe | of rubber | line 0 0.12 -0.24 0 0.2 -0.32 0 0.17 -0.42 0 0.08 -0.42 | r 0.015 | soft 4 | colour 1c1e22
+
+# ---- kitchen
+ladle
+  is a: tool
+  words: soup ladle, soup spoon
+  built by: assembled
+  use: holds
+  bowl: turn | of steel | profile 0.012 0 0.035 0.008 0.046 0.032 0.047 0.04 | soft 2 | at 0 0 0 | hollow 0.002 | sides 28
+  handle: pipe | of steel | line 0 0.038 -0.045 0 0.12 -0.06 0 0.28 -0.05 0 0.3 -0.07 0 0.285 -0.085 | r 0.005 | soft 4
+
+potato peeler
+  is a: tool
+  words: peeler, vegetable peeler, ~garlic press, ~tin opener, ~can opener, ~bottle opener, ~corkscrew
+  built by: assembled
+  use: holds
+  colour: c8281c/2a7a3a
+  grip: bar | of plastic | from 0 0.01 -0.1 | to 0 0.01 0 | r 0.011 | colour main
+  fork: pipe | of steel | line -0.024 0.01 0.07 -0.024 0.01 0.02 0 0.01 0 0.024 0.01 0.02 0.024 0.01 0.07 | r 0.004 | soft 4
+  blade: box | of steel | size 0.046 0.002 0.012 | at 0 0.01 0.066 | tip 20
+
+pepper mill
+  is a: tool
+  words: pepper grinder, salt mill, salt grinder
+  built by: assembled
+  use: holds
+  body: turn | of wood | profile 0.03 0 0.031 0.02 0.022 0.06 0.02 0.1 0.028 0.14 0.024 0.155 | soft 3 | at 0 0 0 | sides 28 | colour 6a3a1e
+  head: turn | of wood | profile 0.022 0 0.03 0.015 0.026 0.045 0 0.055 | soft 3 | at 0 0.158 0 | sides 28 | colour 6a3a1e
+  knob: ball | of steel | r 0.008 | at 0 0.217 0
+
+waffle iron
+  is a: machine
+  words: waffle maker, ~sandwich toaster, ~panini press, ~sandwich maker
+  built by: assembled
+  use: opens, holds
+  base: turn | of steel | profile 0.11 0 0.12 0.01 0.12 0.045 0.11 0.05 | at 0 0.01 0 | sides 32 | colour 2a2c30
+  waffle: turn | of plastic | profile 0.1 0 0.105 0.008 0.1 0.016 0 0.016 | at 0 0.06 0 | sides 28 | colour d89a48
+  line: box | of plastic | size 0.16 0.022 0.016 | at 0 0.06 -0.054 | row 4 0 0 0.036 | colour b87830
+  hinge: box | of steel | size 0.1 0.09 0.03 | at 0 0.03 -0.12 | colour 3a3e44
+  lid: turn | of steel | profile 0.12 0 0.12 0.03 0.1 0.045 0 0.05 | at 0 0.13 -0.09 | tip -52 | sides 32 | colour d0d4d8
+  handle: box | of plastic | size 0.05 0.018 0.08 | at 0 0.025 0.15 | bevel 0.006 | colour 16161a
+
+# ---- to eat in the hand
+samosa
+  is a: snack
+  words: samosas, pakora, empanada, pasty, ~spring roll, ~dumpling, ~dumplings, ~gyoza, ~pierogi, ~ravioli
+  built by: assembled
+  use: eat
+  crust: slab | of bread | line -0.052 0 0.052 0 0.006 0.074 -0.006 0.074 | thick 0.034 | at 0 0.004 0.02 | tip -14 | soft | bevel 0.013 | colour d09440
+  seam: pipe | of bread | line -0.05 0.008 0.038 -0.02 0.004 0.042 0.02 0.004 0.042 0.05 0.008 0.038 | r 0.005 | soft 5 | colour b87830
+  crust 2: slab | of bread | line -0.052 0 0.052 0 0.006 0.074 -0.006 0.074 | thick 0.034 | at 0.05 0.004 -0.03 | yaw 50 | tip -10 | soft | bevel 0.013 | colour c88838
+
+baklava
+  is a: snack
+  words: turkish delight
+  built by: assembled
+  use: eat
+  layer: box | of bread | size 0.06 0.004 0.06 | at 0 0 0 | yaw 45 | row 6 0 0.0065 0 | bevel 0.0015 | colour d8a048
+  honey: box | of honey | size 0.058 0.0025 0.058 | at 0 0.004 0 | yaw 45 | row 5 0 0.0065 0 | colour a86418
+  nut: ball | of fruit | r 0.005 | at 0 0.039 0 | ring 5 | colour 8ab040
+
+bowl of noodles
+  is a: food
+  words: ramen, bowl of ramen, noodle soup, noodles, noodle, pho
+  built by: assembled
+  use: eat, holds
+  bowl: turn | of china | profile 0.045 0 0.05 0.01 0.085 0.04 0.1 0.075 | soft 3 | at 0 0 0 | hollow 0.004 | sides 36 | colour c8281c
+  broth: turn | of water | profile 0.09 0 0 0.001 | at 0 0.058 0 | sides 32 | colour c07828
+  noodle: pipe | of bread | line -0.06 0.06 0.02 -0.02 0.066 -0.03 0.03 0.064 0.03 0.06 0.06 -0.02 0.02 0.066 -0.055 -0.04 0.064 -0.04 -0.05 0.066 0.04 0.02 0.064 0.06 | r 0.0045 | soft 6 | colour f0d488
+  noodle 2: pipe | of bread | line -0.05 0.063 -0.02 0 0.068 0.03 0.05 0.066 0.01 0.03 0.064 -0.03 -0.03 0.068 0 -0.02 0.064 0.055 | r 0.0045 | soft 6 | colour e8c878
+  egg: ball | of peel | r 0.02 | high 0.6 | at 0.04 0.07 0.035 | colour fbf8ee
+  yolk: ball | of fruit | r 0.011 | high 0.5 | at 0.04 0.079 0.035 | colour f0a020
+  leaf: box | of leaf | size 0.03 0.002 0.012 | at -0.045 0.07 0.035 | yaw 30 | colour 3a8a3a
+  stick: bar | of wood | from -0.02 0.083 -0.13 | to 0.0 0.086 0.12 | r 0.003 | row 2 0.02 0 0 | colour 8a4a24
+
+poppadom
+  is a: snack
+  words: poppadoms, papadum, tortilla, flatbread, ~naan, ~chapati, ~crisp, ~crisps, ~nachos, ~tortilla chips
+  built by: assembled
+  use: eat
+  disc: turn | of bread | profile 0 0.006 0.045 0 0.08 0.006 0.09 0.011 0.0895 0.013 0.079 0.008 0.045 0.002 0 0.008 | at 0 0 0 | sides 26 | colour f0cc78
+  blister: ball | of bread | r 0.006 | high 0.4 | at 0 0.03 0.05 | ring 9 | colour c88a38
+  disc 2: turn | of bread | profile 0 0.006 0.045 0 0.08 0.007 0.088 0.013 0.0875 0.015 0.079 0.009 0.045 0.002 0 0.008 | at 0.012 0.014 0.008 | sides 26 | tip 6 | colour e8bc60
+  disc 3: turn | of bread | profile 0 0.006 0.045 0 0.08 0.006 0.09 0.01 0.0895 0.012 0.079 0.008 0.045 0.002 0 0.008 | at -0.006 0.02 -0.006 | sides 26 | roll 3 | colour f0cc78
+
+# ---- in the street and on the field
+rainbow
+  is a: wonder
+  words: rainbows, a rainbow, double rainbow
+  built by: assembled
+  use: climb
+  red: pipe | of wax | line -9 0 0 -8.3 4.2 0 -5.4 7.6 0 0 9 0 5.4 7.6 0 8.3 4.2 0 9 0 0 | r 0.34 | soft 8 | flat 0.6 | colour e83028
+  orange: pipe | of wax | line -8.4 0 0 -7.75 3.9 0 -5 7.1 0 0 8.4 0 5 7.1 0 7.75 3.9 0 8.4 0 0 | r 0.34 | soft 8 | flat 0.6 | colour f08a20
+  yellow: pipe | of wax | line -7.8 0 0 -7.2 3.6 0 -4.65 6.6 0 0 7.8 0 4.65 6.6 0 7.2 3.6 0 7.8 0 0 | r 0.34 | soft 8 | flat 0.6 | colour f4dc30
+  green: pipe | of wax | line -7.2 0 0 -6.65 3.35 0 -4.3 6.1 0 0 7.2 0 4.3 6.1 0 6.65 3.35 0 7.2 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 38b048
+  blue: pipe | of wax | line -6.6 0 0 -6.1 3.05 0 -3.95 5.6 0 0 6.6 0 3.95 5.6 0 6.1 3.05 0 6.6 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 2f70d8
+  violet: pipe | of wax | line -6 0 0 -5.55 2.8 0 -3.6 5.1 0 0 6 0 3.6 5.1 0 5.55 2.8 0 6 0 0 | r 0.34 | soft 8 | flat 0.6 | colour 7a3ab8
+
+concrete mixer
+  is a: vehicle
+  words: cement mixer, cement truck, concrete truck, mixer truck, mixer lorry
+  built by: assembled
+  use: ride, rolls
+  colour: e07020/2a7a4a/f0f0ec
+  frame: box | of steel | size 0.9 0.25 6.6 | at 0 0.75 -0.3 | colour 2a2c30
+  cab: box | of paint | size 2.3 1.9 1.8 | at 0 0.8 2.5 | bevel 0.12 | colour main
+  screen: box | of glass | size 2.0 0.8 0.06 | at 0 1.7 3.39 | colour 1c2a34
+  window: box | of glass | size 0.05 0.7 1.0 | at 1.14 1.75 2.6 | mirror x | colour 1c2a34
+  bumper: box | of steel | size 2.3 0.3 0.2 | at 0 0.6 3.4 | colour 3a3e44
+  lamp: ball | of light | r 0.12 | at 0.85 1.05 3.38 | mirror x | glow 0.6 | colour fff4d0
+  drum: turn | of steel | profile 0.5 0 1.05 0.7 1.15 1.8 0.95 2.9 0.42 3.9 | at 0 1.75 1.3 | tip -76 | sides 28 | colour f0f0ec
+  stripe: turn | of paint | profile 1.12 0 1.16 0.02 1.17 0.3 1.14 0.32 | at 0 2.07 0.0 | tip -76 | sides 28 | colour main
+  chute: slab | of steel | line -0.3 0 0.3 0 0.22 0.9 -0.22 0.9 | thick 0.06 | at 0 1.2 -3.4 | tip 40 | colour main
+  wheel: wheel | of rubber | colour 1c1d20 | r 0.5 | wide 0.32 | at 0.95 0.5 2.4 | mirror x
+  wheel 2: wheel | of rubber | colour 1c1d20 | r 0.5 | wide 0.5 | at 0.9 0.5 -1.3 | mirror x
+  wheel 3: wheel | of rubber | colour 1c1d20 | r 0.5 | wide 0.5 | at 0.9 0.5 -2.45 | mirror x
+
+tow truck
+  is a: vehicle
+  words: breakdown truck, recovery truck, wrecker
+  built by: assembled
+  from: pickup
+  use: ride, rolls
+  tower: bar | of steel | from 0.45 0.8 -0.9 | to 0.08 1.95 -1.7 | r 0.05 | mirror x | colour e0a818
+  boom: bar | of steel | from 0 1.0 -0.6 | to 0 2.1 -2.7 | r 0.07 | colour e0a818
+  rope: bar | of rope | from 0 2.05 -2.68 | to 0 1.0 -2.7 | r 0.015
+  hook: pipe | of steel | line 0 1.02 -2.7 0 0.9 -2.7 0 0.82 -2.62 0 0.88 -2.55 | r 0.025 | soft 4
+  lamp: ball | of light | r 0.09 | at 0.25 1.9 0.3 | mirror x | glow 1 | colour f0a020
+
+tuk tuk
+  is a: vehicle
+  words: tuktuk, tuk-tuk, auto rickshaw, rickshaw, bajaj
+  built by: assembled
+  use: ride, sit, rolls
+  colour: 2a8a4a/e0b020/2a6ab0
+  floor: box | of paint | size 1.25 0.12 2.3 | at 0 0.3 -0.1 | bevel 0.03 | colour main
+  nose: box | of paint | size 0.8 0.75 0.3 | at 0 0.4 1.02 | tip -12 | bevel 0.1 | colour main
+  screen: box | of glass | size 0.95 0.6 0.03 | at 0 1.1 0.92 | tip -14 | colour b8d8e4
+  side: box | of paint | size 0.05 0.5 1.1 | at 0.6 0.4 -0.6 | mirror x | colour main
+  back: box | of paint | size 1.25 0.8 0.08 | at 0 0.4 -1.2 | bevel 0.03 | colour main
+  seat: box | of leather | size 1.1 0.14 0.45 | at 0 0.66 -0.85 | bevel 0.04 | colour 6a2420
+  rest: box | of leather | size 1.1 0.45 0.1 | at 0 0.78 -1.08 | bevel 0.04 | colour 6a2420
+  seat 2: box | of leather | size 0.5 0.12 0.32 | at 0 0.66 0.2 | bevel 0.04 | colour 1c1e22
+  box: box | of paint | size 0.4 0.3 0.3 | at 0 0.4 0.2 | colour main
+  post: bar | of steel | from 0.55 0.8 -1.18 | to 0.55 1.75 -1.1 | r 0.022 | mirror x
+  post 2: bar | of steel | from 0.48 1.0 0.95 | to 0.5 1.75 0.72 | r 0.022 | mirror x
+  roof: box | of cloth | size 1.3 0.08 2.05 | at 0 1.73 -0.2 | bevel 0.04 | colour e8b820
+  handle: bar | of steel | from -0.3 1.02 0.68 | to 0.3 1.02 0.68 | r 0.016
+  lamp: ball | of light | r 0.09 | at 0 0.85 1.16 | glow 0.6 | colour fff4d0
+  wheel: wheel | of rubber | colour 1c1d20 | r 0.24 | wide 0.12 | at 0 0.24 1.0
+  wheel 2: wheel | of rubber | colour 1c1d20 | r 0.24 | wide 0.14 | at 0.56 0.24 -0.8 | mirror x
+
+combine harvester
+  is a: vehicle
+  words: combine, harvester, combine harvesters
+  built by: assembled
+  use: ride, rolls
+  colour: d8b018/2a7a3a/c83020
+  body: box | of paint | size 2.6 2.0 4.6 | at 0 1.1 -1.0 | bevel 0.15 | colour main
+  tank: box | of paint | size 2.4 0.6 2.0 | at 0 3.1 -0.9 | taper 1.15 | colour main*0.85
+  cab: box | of glass | size 1.8 1.4 1.3 | at 0 2.1 1.7 | bevel 0.08 | colour 243440
+  roof: box | of paint | size 2.0 0.16 1.6 | at 0 3.5 1.7 | bevel 0.05 | colour f0f0ec
+  neck: box | of paint | size 1.4 0.8 1.6 | at 0 0.8 2.3 | tip 18 | colour main*0.8
+  head: box | of steel | size 5.2 0.75 0.7 | at 0 0.25 3.2 | bevel 0.05 | colour main
+  knife: box | of steel | size 5.2 0.05 0.35 | at 0 0.2 3.7
+  reel: bar | of steel | from -2.5 0.95 3.8 | to 2.5 0.95 3.8 | r 0.04 | colour c83020
+  bat: box | of plank | size 5.0 0.03 0.12 | at 0 1.4 3.8 | colour c83020
+  bat 2: box | of plank | size 5.0 0.03 0.12 | at 0 0.5 3.8 | colour c83020
+  bat 3: box | of plank | size 5.0 0.12 0.03 | at 0 0.9 4.25 | colour c83020
+  bat 4: box | of plank | size 5.0 0.12 0.03 | at 0 0.9 3.35 | colour c83020
+  spoke: bar | of steel | from 1.2 0.5 3.8 | to 1.2 1.4 3.8 | r 0.02 | mirror x
+  pipe: bar | of paint | from 1.2 3.4 -0.5 | to 2.9 3.7 -2.2 | r 0.14 | colour main
+  wheel: wheel | of rubber | colour 1c1d20 | r 0.85 | wide 0.6 | at 1.45 0.85 1.0 | mirror x
+  wheel 2: wheel | of rubber | colour 1c1d20 | r 0.5 | wide 0.35 | at 1.1 0.5 -2.6 | mirror x
+
+grain silo
+  is a: building
+  words: silo, silos, grain store
+  built by: assembled
+  use: climb
+  drum: turn | of zinc | profile 1.8 0 1.8 6.5 1.85 6.55 0.35 8.0 0.3 8.2 0 8.2 | sides 28 | colour c4ccd2
+  ring: turn | of zinc | profile 1.84 0 1.84 0.06 | at 0 0.9 0 | sides 28 | row 6 0 1 0 | colour 9aa4ac
+  rail: bar | of steel | from 0.2 0 1.86 | to 0.2 6.6 1.86 | r 0.025 | mirror x
+  step: bar | of steel | from -0.2 0.3 1.86 | to 0.2 0.3 1.86 | r 0.016 | row 16 0 0.39 0
+  door: box | of steel | size 0.8 1.4 0.06 | at -0.9 0.1 1.6 | yaw -29 | colour 5a6a74
+
+cable car
+  is a: vehicle
+  words: gondola lift, ski lift, chairlift, aerial tramway, ropeway
+  built by: assembled
+  use: sit, ride
+  colour: c8281c/2a6ab0/e0a818
+  cabin: box | of paint | size 1.7 0.9 2.2 | at 0 0.1 0 | bevel 0.15 | colour main
+  glass: box | of glass | size 1.6 0.85 2.1 | at 0 1.0 0 | bevel 0.06 | colour a8ccd8
+  roof: box | of paint | size 1.75 0.14 2.25 | at 0 1.85 0 | bevel 0.07 | colour main
+  arm: pipe | of steel | line 0 1.95 0 0 2.4 0.35 0 3.0 0.35 0 3.35 0 | r 0.06 | soft 4 | colour 3a3e44
+  wheel: turn | of steel | profile 0.13 -0.05 0.16 -0.05 0.12 0 0.16 0.05 0.13 0.05 | at 0 3.38 -0.25 | roll 90 | row 2 0 0 0.5 | colour 2a2c30
+  cable: bar | of steel | from 0 3.55 -4 | to 0 3.55 4 | r 0.03 | colour 4a5058
+
+speed bump
+  is a: thing
+  words: sleeping policeman, speed hump, road hump
+  built by: assembled
+  bump: slab | of rubber | line -0.25 0 0.25 0 0.17 0.055 0 0.075 -0.17 0.055 | thick 3 | yaw 90 | colour 26282c
+  stripe: slab | of paint | line -0.252 0.001 0.252 0.001 0.171 0.057 0 0.077 -0.171 0.057 | thick 0.4 | yaw 90 | at -1.2 0 0 | row 4 0.8 0 0 | colour f0c020
+
+zebra crossing
+  is a: place
+  words: pedestrian crossing, crosswalk, crossing
+  built by: assembled
+  stripe: box | of paint | size 0.5 0.012 3 | at -2.5 0 0 | row 6 1 0 0 | bevel 0 | colour f4f4f0
+  post: bar | of paint | from -3.3 0 1.6 | to -3.3 2.4 1.6 | r 0.04 | colour f4f4f0
+  band: bar | of paint | from -3.3 0.3 1.6 | to -3.3 0.6 1.6 | r 0.042 | row 4 0 0.6 0 | colour 16181c
+  lamp: ball | of light | r 0.16 | at -3.3 2.5 1.6 | glow 0.3 | colour f0a020
+  post 2: bar | of paint | from 3.3 0 -1.6 | to 3.3 2.4 -1.6 | r 0.04 | colour f4f4f0
+  band 2: bar | of paint | from 3.3 0.3 -1.6 | to 3.3 0.6 -1.6 | r 0.042 | row 4 0 0.6 0 | colour 16181c
+  lamp 2: ball | of light | r 0.16 | at 3.3 2.5 -1.6 | glow 0.3 | colour f0a020
+
+hospital
+  is a: building
+  words: ~clinic, infirmary, medical centre
+  built by: assembled
+  house: box | of concrete | size 14 9 8 | at 0 0 0 | colour f0eee8
+  wing: box | of concrete | size 6 6 10 | at 8 0 0 | colour e4e0d8
+  glass: box | of glass | size 1.3 1.3 0.06 | at -5.8 2 4.02 | row 6 2 0 0 | colour 3a5a6c
+  glass 2: box | of glass | size 1.3 1.3 0.06 | at -5.8 4.6 4.02 | row 6 2 0 0 | colour 3a5a6c
+  glass 3: box | of glass | size 1.3 1.3 0.06 | at 6.2 3.4 5.02 | row 3 1.8 0 0 | colour 3a5a6c
+  door: box | of glass | size 2.4 2.2 0.1 | at 8 0 5 | colour 5a8aa0
+  porch: box | of paint | size 4 0.2 2 | at 8 2.5 5.8 | colour c8281c
+  cross: box | of paint | size 0.6 2 0.12 | at -1 6.6 4.05 | colour e02820
+  cross 2: box | of paint | size 2 0.6 0.13 | at -1 7.3 4.05 | colour e02820
+
+school
+  is a: building
+  words: schoolhouse, primary school, high school, college, university, kindergarten
+  built by: assembled
+  house: box | of brick | size 12 5 6 | at 0 0 0 | colour b0583c
+  roof: slab | of tile | line -3.4 0 3.4 0 0 2.2 | thick 12.6 | yaw 90 | at 0 5 0 | colour 5a4038
+  tower: box | of brick | size 2.6 7.6 2.6 | at 0 0 2.4 | colour b0583c
+  cap: turn | of tile | profile 2.1 0 0 1.8 | sides 4 | yaw 45 | at 0 7.6 2.4 | colour 5a4038
+  clock: turn | of paint | profile 0.6 0 0.6 0.05 0 0.06 | at 0 6.4 3.7 | tip 90 | sides 28 | colour f8f6ee
+  hand: box | of paint | size 0.05 0.42 0.02 | at 0 6.4 3.78 | colour 16181c
+  hand 2: box | of paint | size 0.3 0.05 0.02 | at 0.13 6.38 3.78 | colour 16181c
+  door: box | of wood | size 1.5 2.3 0.1 | at 0 0 3.7 | colour 2a5a3a
+  window: box | of glass | size 1.1 1.4 0.08 | at 2.3 1 3 | row 3 1.6 0 0 | mirror x | colour 9ac8d8
+  window 2: box | of glass | size 1.1 1.2 0.08 | at 2.3 3.2 3 | row 3 1.6 0 0 | mirror x | colour 9ac8d8
+
+chicken coop
+  is a: building
+  words: hen house, henhouse, coop, hutch, rabbit hutch
+  built by: assembled
+  use: holds, opens
+  colour: b03828/4a7a5a
+  hut: box | of plank | size 1.5 0.9 1.0 | at 0 0.5 0 | colour main
+  roof: slab | of plank | line -0.72 0 0.72 0 0 0.45 | thick 1.7 | yaw 90 | at 0 1.4 0 | colour 5a4a40
+  leg: box | of plank | size 0.08 0.5 0.08 | at 0.68 0 0.42 | mirror xz | colour 6a4a30
+  hole: box | of plank | size 0.32 0.4 0.03 | at -0.3 0.52 0.5 | colour 140e0a
+  ramp: box | of plank | size 0.3 0.03 0.95 | at -0.3 0.22 0.88 | tip 32 | colour a87844
+  rung: box | of plank | size 0.3 0.03 0.03 | at -0.3 0.13 1.16 | row 5 0 0.09 -0.145 | colour 7a5430
+  window: box | of glass | size 0.35 0.3 0.03 | at 0.35 0.85 0.5 | colour e8d890
+  straw: ball | of straw | r 0.14 | high 0.4 | at -0.3 0.52 0.42 | colour e0c060
+
+water cooler
+  is a: machine
+  words: water dispenser, drinks cooler
+  built by: assembled
+  use: holds
+  body: box | of plastic | size 0.32 0.95 0.32 | at 0 0 0 | bevel 0.03 | colour f0f2f4
+  niche: box | of plastic | size 0.22 0.22 0.02 | at 0 0.66 0.155 | colour 5a6470
+  tap: box | of plastic | size 0.03 0.05 0.05 | at 0.05 0.79 0.185 | colour c82820
+  tap 2: box | of plastic | size 0.03 0.05 0.05 | at -0.05 0.79 0.185 | colour 2a6ad0
+  bottle: turn | of glass | profile 0.05 0 0.06 0.05 0.135 0.1 0.135 0.38 0.12 0.4 0 0.4 | soft 2 | at 0 0.95 0 | sides 28 | clear 0.4 | colour 7ab8e8
+
+# ---- sport and play
+pogo stick
+  is a: toy
+  words: pogo, pogo-stick
+  built by: assembled
+  use: ride
+  colour: c8281c/2a6ab0/e0a818
+  rod: bar | of steel | from 0 0.05 0 | to 0 0.3 0 | r 0.018
+  spring: pipe | of steel | line 0.04 0.1 0 0 0.115 0.04 -0.04 0.13 0 0 0.145 -0.04 0.04 0.16 0 0 0.175 0.04 -0.04 0.19 0 0 0.205 -0.04 0.04 0.22 0 0 0.235 0.04 -0.04 0.25 0 0 0.265 -0.04 0.04 0.28 0 | r 0.007 | soft 3 | springs 1
+  tube: bar | of paint | from 0 0.28 0 | to 0 1.1 0 | r 0.028 | colour main
+  bar: bar | of paint | from -0.22 1.1 0 | to 0.22 1.1 0 | r 0.018 | colour main
+  grip: bar | of rubber | from 0.12 1.1 0 | to 0.24 1.1 0 | r 0.024 | mirror x | colour 16181c
+  step: box | of rubber | size 0.13 0.025 0.09 | at 0.1 0.3 0 | mirror x | colour 16181c
+  foot: ball | of rubber | r 0.032 | at 0 0.03 0 | springs 0.8 | colour 16181c
+
+pommel horse
+  is a: toy
+  words: vaulting horse, gym horse
+  built by: assembled
+  use: sit
+  body: box | of leather | size 0.36 0.3 1.6 | at 0 0.85 0 | bevel 0.1 | colour b07840
+  handle: pipe | of wood | line -0.12 1.14 0.22 -0.12 1.27 0.22 0.12 1.27 0.22 0.12 1.14 0.22 | r 0.017 | soft 4 | mirror z | colour e8d0a0
+  post: bar | of steel | from 0.05 0.9 0.4 | to 0.32 0 0.75 | r 0.03 | mirror xz | colour 3a3e44
+
+shuttlecock
+  is a: toy
+  words: badminton shuttlecock, badminton birdie, birdie
+  built by: assembled
+  use: holds
+  cork: ball | of wood | r 0.014 | at 0 0.012 0 | colour e8d8b8
+  band: turn | of paint | profile 0.014 0 0.0145 0.006 | at 0 0.014 0 | colour c82820
+  feather: slab | of feather | line -0.003 0 0.003 0 0.012 0.055 0 0.064 -0.012 0.055 | thick 0.001 | at 0 0.018 0.012 | tip 20 | ring 12 | colour fafaf6
+  thread: turn | of rope | profile 0.0235 0 0.024 0.002 | at 0 0.045 0 | colour d8d8d0
+
+curling stone
+  is a: toy
+  words: curling
+  built by: assembled
+  colour: c8281c/e0b020
+  stone: turn | of stone | profile 0.07 0 0.13 0.03 0.143 0.06 0.13 0.09 0.06 0.114 0 0.114 | soft 3 | sides 32 | colour 8a9098 | slips 0.9
+  band: turn | of stone | profile 0.1435 0 0.1435 0.018 | at 0 0.051 0 | sides 32 | colour c8ccd2
+  handle: pipe | of plastic | line 0 0.11 -0.03 0 0.15 -0.03 0 0.165 0.01 0 0.165 0.09 | r 0.013 | soft 4 | colour main
+  plate: turn | of plastic | profile 0.05 0 0.045 0.01 0 0.012 | at 0 0.112 0 | colour main
+
+fishing rod
+  is a: tool
+  words: fishing pole, fishing line, rod
+  built by: assembled
+  use: holds
+  rod: bar | of plastic | from 0 0.05 0 | to 0 1.9 1.4 | r 0.013 | end 0.003 | colour 2a2c30
+  grip: bar | of wood | from 0 0.05 0 | to 0 0.35 0.227 | r 0.018 | colour d8a868
+  reel: turn | of steel | profile 0.045 -0.025 0.03 -0.015 0.03 0.015 0.045 0.025 | at 0 0.36 0.32 | roll 90 | colour c0c8d0
+  crank: pipe | of steel | line 0.02 0.36 0.32 0.06 0.36 0.32 0.06 0.3 0.34 0.09 0.3 0.34 | r 0.006 | soft 3
+  line: bar | of rope | from 0 1.9 1.4 | to 0 0.35 1.5 | r 0.0025 | colour f0f0f0
+  float: ball | of plastic | r 0.03 | at 0 0.35 1.5 | colour e02820
+  hook: pipe | of steel | line 0 0.32 1.5 0 0.18 1.5 0 0.14 1.53 0 0.18 1.56 | r 0.004 | soft 4
+
+hamster ball
+  is a: toy
+  words: zorb, zorb ball, zorbing ball, giant hamster ball
+  built by: assembled
+  use: holds, rolls
+  shell: ball | of glass | r 0.9 | at 0 0.9 0 | clear 0.7 | colour b8e4f4 | loose | springs 0.3
+  ring: turn | of plastic | open | profile 0.9 -0.03 0.915 -0.03 0.915 0.03 0.9 0.03 0.9 -0.03 | at 0 0.9 0 | roll 90 | sides 36 | colour e03080
+  ring 2: turn | of plastic | open | profile 0.9 -0.03 0.915 -0.03 0.915 0.03 0.9 0.03 0.9 -0.03 | at 0 0.9 0 | sides 36 | colour e03080
+
+water slide
+  is a: toy
+  words: waterslide, flume, log flume, water park
+  built by: assembled
+  use: climb
+  chute: pipe | of plastic | line 0 4.2 -1.5 0 3.9 -0.2 1.6 3.2 1.2 2.6 2.5 0 1.4 1.9 -1.2 0 1.4 0 0.2 0.8 1.8 0 0.35 3.4 | r 0.5 | flat 0.25 | soft 8 | sides 14 | slips 0.95 | colour 2f90e0
+  water: pipe | of water | line 0 4.3 -1.5 0 4.0 -0.2 1.6 3.3 1.2 2.6 2.6 0 1.4 2.0 -1.2 0 1.5 0 0.2 0.9 1.8 0 0.45 3.4 | r 0.3 | flat 0.15 | soft 8 | sides 10 | colour a8e4f8
+  tower: bar | of zinc | from 0.5 0 -2.4 | to 0.5 5.1 -2.4 | r 0.05 | mirror x
+  tower 2: bar | of zinc | from 0.5 0 -1.4 | to 0.5 5.1 -1.4 | r 0.05 | mirror x
+  deck: box | of plank | size 1.1 0.08 1.2 | at 0 4.1 -1.9 | colour c09058
+  step: box | of plank | size 0.9 0.05 0.2 | at 0 0.3 -4.6 | row 11 0 0.36 0.2 | colour c09058
+  post: bar | of zinc | from 2.5 0 0.3 | to 2.5 2.5 0.1 | r 0.06
+  post 2: bar | of zinc | from 0.1 0 0 | to 0.1 1.3 0 | r 0.06
+  pool: turn | of plastic | profile 1.6 0 1.7 0.05 1.7 0.4 1.55 0.4 1.55 0.12 | at 0 0 4.4 | sides 28 | colour 2f90e0
+  pool water: turn | of water | profile 1.55 0 0 0.01 | at 0 0.3 4.4 | sides 28 | colour 7ac8f0
+
+stethoscope
+  is a: tool
+  words: doctor's stethoscope
+  built by: assembled
+  use: holds
+  colour: 1c1e22/2a5ab0/8a2030
+  tube: pipe | of rubber | line 0.09 0.4 0 0.1 0.25 0 0.03 0.14 0 -0.03 0.1 0 -0.1 0.2 0 -0.09 0.4 0 | r 0.008 | soft 5 | colour main
+  hose: pipe | of rubber | line 0 0.115 0 0.02 0.04 0.03 0.1 0.012 0.08 0.18 0.012 0.03 | r 0.008 | soft 5 | colour main
+  ear: pipe | of steel | line 0.09 0.4 0 0.085 0.5 0 0.02 0.54 0 | r 0.005 | soft 4 | mirror x
+  bud: ball | of rubber | r 0.011 | at 0.018 0.54 0 | mirror x | colour e8e8e8
+  disc: turn | of steel | profile 0.026 0 0.028 0.008 0.018 0.016 0 0.018 | at 0.2 0 0.02 | sides 28
+
+x-ray machine
+  is a: machine
+  words: xray machine, x ray machine, x-ray, xray
+  built by: assembled
+  bed: box | of plastic | size 0.75 0.1 2.0 | at 0 0.72 0 | bevel 0.04 | colour e8ecf0
+  foot: box | of plastic | size 0.5 0.72 0.7 | at 0 0 0 | bevel 0.05 | colour c4ccd4
+  pillar: box | of steel | size 0.2 2.1 0.22 | at -0.75 0 0 | bevel 0.03 | colour d8dee4
+  arm: box | of steel | size 0.85 0.12 0.14 | at -0.35 1.8 0 | colour d8dee4
+  head: box | of plastic | size 0.34 0.26 0.34 | at 0 1.68 0 | bevel 0.05 | colour f4f6f8
+  cone: turn | of steel | profile 0.13 0 0.08 0.14 | at 0 1.54 0 | colour 3a4048
+  beam: turn | of light | profile 0.24 0 0.09 0.7 | at 0 0.83 0 | glow 0.2 | clear 0.6 | colour 50e0b0
+  screen: box | of light | size 0.5 0.62 0.03 | at 0.75 1.1 -0.6 | colour 12303c
+  stand: bar | of steel | from 0.75 0 -0.6 | to 0.75 1.1 -0.6 | r 0.025
+  rib: pipe | of light | line -0.15 0 0 -0.12 0.04 0 0 0.05 0 0.12 0.04 0 0.15 0 0 | r 0.01 | at 0.75 1.2 -0.575 | row 5 0 0.08 0 | glow 0.3 | colour a8e8f8
+  spine: bar | of light | from 0.75 1.16 -0.575 | to 0.75 1.64 -0.575 | r 0.013 | glow 0.3 | colour a8e8f8
+
+saddle
+  is a: thing
+  words: horse saddle, saddles
+  built by: assembled
+  use: sit
+  colour: 6a3418/3a2014
+  seat: pipe | of leather | line 0 0.44 -0.27 0 0.33 -0.16 0 0.28 0 0 0.32 0.14 0 0.4 0.22 | r 0.16 | flat 0.22 | soft 6 | sides 18 | colour main
+  flap: slab | of leather | line -0.18 0 0.18 0 0.2 0.32 -0.16 0.32 | thick 0.025 | yaw 90 | roll 12 | at 0.17 0.02 0 | soft | mirror x | colour main
+  horn: bar | of leather | from 0 0.38 0.2 | to 0 0.5 0.25 | r 0.02 | end 0.03 | colour main
+  strap: box | of leather | size 0.012 0.3 0.03 | at 0.22 -0.1 0.02 | mirror x | colour 2a1810
+  stirrup: pipe | of steel | line 0.22 -0.1 0.02 0.22 -0.13 0.08 0.22 -0.22 0.08 0.22 -0.22 -0.04 0.22 -0.13 -0.04 0.22 -0.1 0.02 | r 0.008 | soft 2 | mirror x
+
+lava lamp
+  is a: lamp
+  words: lava lamps
+  built by: assembled
+  use: lights
+  colour: e03060/40b0e0/f08020
+  base: turn | of aluminium | profile 0.07 0 0.045 0.09 0.05 0.1 | sides 28
+  glass: turn | of glass | profile 0.045 0 0.06 0.06 0.03 0.26 | at 0 0.1 0 | sides 28 | clear 0.6 | glow 0.3 | colour main
+  blob: ball | of light | r 0.03 | high 1.3 | at 0 0.15 0 | glow 1 | colour main
+  blob 2: ball | of light | r 0.018 | at 0.01 0.23 0 | glow 1 | colour main
+  blob 3: ball | of light | r 0.012 | at -0.006 0.3 0 | glow 1 | colour main
+  cap: turn | of aluminium | profile 0.031 0 0.022 0.05 0 0.052 | at 0 0.36 0 | sides 28
+
+plunger
+  is a: tool
+  words: toilet plunger, sink plunger
+  built by: assembled
+  use: holds
+  cup: turn | of rubber | profile 0.075 0 0.075 0.02 0.055 0.06 0.02 0.08 0 0.08 | soft 2 | sides 28 | colour b83020 | grips 1
+  stick: bar | of wood | from 0 0.07 0 | to 0 0.6 0 | r 0.011 | colour e0b878
+
+mop
+  is a: tool
+  words: mops, floor mop, mop and bucket
+  built by: assembled
+  use: holds
+  stick: bar | of wood | from 0 0.12 0 | to 0 1.4 -0.1 | r 0.012 | colour 2a6ab0
+  clamp: box | of plastic | size 0.12 0.05 0.05 | at 0 0.13 0 | bevel 0.01 | colour c82820
+  strand: pipe | of rope | line 0.02 0.15 0.02 0.06 0.08 0.05 0.12 0.012 0.1 | r 0.012 | soft 4 | ring 10 | colour f0ece0
+
+coconut
+  is a: fruit
+  words: coconuts, half a coconut
+  built by: assembled
+  use: eat
+  nut: ball | of straw | r 0.065 | high 1.06 | at 0 0.068 0 | colour 5a3a20
+  hair: ball | of straw | r 0.02 | high 1.4 | at 0 0.135 0 | colour 8a6438
+  eye: ball | of wood | r 0.008 | at 0 0.105 0.05 | row 2 0.02 0 0 | colour 1c100a
+  eye 2: ball | of wood | r 0.009 | at 0.01 0.088 0.06 | colour 1c100a
+
+cupcake
+  is a: food
+  words: muffin, fairy cake, cup cake, cupcakes, muffins
+  built by: assembled
+  use: eat
+  colour: f0a0c0/a0d8f0/f4e8c0
+  case: turn | of paper | profile 0.024 0 0.034 0.04 | sides 24 | colour e8e0f0
+  cake: turn | of cake | profile 0.033 0 0.036 0.008 0.02 0.02 0 0.022 | at 0 0.036 0 | sides 24 | colour c89048
+  cream: turn | of cream | profile 0.034 0 0.036 0.008 0.028 0.014 0.029 0.022 0.02 0.028 0.02 0.034 0.008 0.044 0 0.046 | at 0 0.045 0 | sides 24 | colour main
+  cherry: ball | of fruit | r 0.01 | at 0 0.096 0 | colour c81828
+
+milkshake
+  is a: drink
+  words: smoothie, bubble tea, iced coffee, slushie, milk shake
+  built by: assembled
+  use: holds, eat
+  colour: f0a8c0/e8d0a0/c89868
+  cup: turn | of glass | profile 0.028 0 0.04 0.15 | sides 28 | clear 0.6 | colour e8f0f4
+  shake: turn | of cream | profile 0.026 0 0.0375 0.135 0 0.136 | at 0 0.004 0 | sides 28 | colour main
+  foam: ball | of cream | r 0.034 | high 0.8 | at 0 0.155 0 | colour fcf8f0
+  straw: bar | of paper | from 0.004 0.12 0 | to 0.03 0.25 0 | r 0.004 | colour c82840
+  cherry: ball | of fruit | r 0.009 | at -0.01 0.188 0 | colour c81828
+
+kebab
+  is a: food
+  words: doner, doner kebab, shawarma, gyros, wrap, falafel wrap, ~burrito, ~falafel, ~enchilada
+  built by: assembled
+  use: eat
+  bread: turn | of bread | profile 0.022 0 0.04 0.06 0.05 0.12 | open | hollow 0.005 | sides 24 | colour e0b878
+  paper: turn | of paper | profile 0.02 0 0.041 0.07 | open | hollow 0.001 | sides 24 | colour f4f4f0
+  meat: ball | of meat | r 0.017 | at 0.02 0.125 0.01 | ring 5 | colour 8a5230
+  salad: ball | of leaf | r 0.016 | high 0.7 | at 0.012 0.135 -0.02 | ring 4 | colour 5aa040
+  tomato: ball | of fruit | r 0.012 | at 0 0.142 0.012 | row 2 0.018 0 0 | colour d83020
+
+# ---- second half: parts and stuff one asks for by itself
+wheel
+  is a: thing
+  words: wheels, wagon wheel, cart wheel, car wheel, tyre, tire, tyres
+  built by: assembled
+  use: rolls
+  tyre: turn | of rubber | profile 0.2 -0.09 0.29 -0.09 0.32 -0.05 0.32 0.05 0.29 0.09 0.2 0.09 0.2 -0.09 | open | at 0 0.32 0 | roll 90 | sides 36 | colour 1c1d20
+  rim: turn | of steel | profile 0.17 -0.07 0.21 -0.08 0.21 0.08 0.17 0.07 0.17 -0.07 | open | at 0 0.32 0 | roll 90 | sides 36 | colour c4c8cc
+  hub: turn | of steel | profile 0.05 -0.06 0.05 0.06 0 0.07 | at 0 0.32 0 | roll 90 | colour 9aa0a6
+  spoke: box | of steel | size 0.05 0.16 0.035 | at 0 0.36 0 | colour c4c8cc
+  spoke 2: box | of steel | size 0.05 0.16 0.035 | at 0 0.12 0 | colour c4c8cc
+  spoke 3: box | of steel | size 0.05 0.035 0.36 | at 0 0.303 0 | colour c4c8cc
+
+coil of wire
+  is a: thing
+  words: wire, wires, cable, barbed wire, extension cord, hose, garden hose, electric cable
+  built by: assembled
+  use: holds
+  colour: d8702a/1c1e22/2a7a3a
+  coil: pipe | of plastic | line 0.2 0.03 0 0 0.03 0.2 -0.2 0.03 0 0 0.03 -0.2 0.2 0.06 0 0 0.06 0.2 -0.2 0.06 0 0 0.06 -0.2 0.2 0.09 0 0 0.09 0.2 -0.2 0.09 0 0 0.09 -0.2 0.2 0.12 0 0.24 0.06 0.12 0.34 0.02 0.2 | r 0.018 | soft 4 | colour main
+  tie: box | of plastic | size 0.05 0.14 0.05 | at -0.2 0 0 | bevel 0.01 | colour f0f0ec
+
+spool of thread
+  is a: thing
+  words: thread, sewing thread, reel of cotton, cotton reel, bobbin, ball of string, string, yarn, ball of wool
+  built by: assembled
+  use: holds, rolls
+  colour: c8281c/2a6ab0/2a8a4a/e0b020
+  foot: turn | of wood | profile 0.02 0 0.02 0.006 0.012 0.009 | colour e0b878
+  yarn: turn | of wool | profile 0.013 0 0.017 0.004 0.017 0.034 0.013 0.038 | at 0 0.008 0 | sides 26 | colour main
+  head: turn | of wood | profile 0.012 0 0.02 0.003 0.02 0.009 0 0.009 | at 0 0.045 0 | colour e0b878
+  end: pipe | of wool | line 0.017 0.03 0 0.03 0.015 0.01 0.035 0.001 0.025 0.05 0.001 0.02 | r 0.0008 | soft 4 | colour main
+
+knot
+  is a: thing
+  words: knots, knotted rope, rope knot, bow knot
+  built by: assembled
+  use: holds
+  rope: pipe | of rope | line -0.4 0.03 0.05 -0.16 0.05 0.02 0.04 0.12 0.09 0.11 0.2 0 0 0.24 -0.08 -0.1 0.17 -0.02 -0.04 0.07 0.08 0.1 0.09 0.02 0.08 0.17 -0.09 -0.05 0.13 -0.1 0.05 0.05 -0.03 0.2 0.05 0.02 0.42 0.03 -0.04 | r 0.032 | soft 6 | sides 12 | colour d8b070
+
+plank
+  is a: thing
+  words: board, wooden board, boards, wood board, floorboard, planks
+  built by: assembled
+  use: holds
+  board: box | of plank | size 0.24 0.03 1.8 | at 0 0 0 | bevel 0.004 | colour c8965a
+  knot: turn | of wood | profile 0.02 0 0.02 0.001 0 0.001 | at 0.05 0.03 0.3 | squash 1.5 | colour 7a4a24
+  knot 2: turn | of wood | profile 0.015 0 0.015 0.001 0 0.001 | at -0.06 0.03 -0.5 | squash 1.4 | colour 7a4a24
+  nail: ball | of steel | r 0.006 | at 0.08 0.031 0.84 | mirror xz
+
+bicycle pump
+  is a: tool
+  words: pump, air pump, bike pump, foot pump, tyre pump
+  built by: assembled
+  use: holds
+  colour: 2a6ab0/c8281c
+  foot: box | of steel | size 0.26 0.015 0.07 | at 0 0 0 | bevel 0.005 | colour 3a3e44
+  tube: bar | of paint | from 0 0.015 0 | to 0 0.48 0 | r 0.026 | colour main | noise 0.6
+  rod: bar | of steel | from 0 0.48 0 | to 0 0.66 0 | r 0.007
+  grip: bar | of wood | from -0.12 0.67 0 | to 0.12 0.67 0 | r 0.016 | colour 2a1c14
+  hose: pipe | of rubber | line 0.02 0.06 0.02 0.12 0.05 0.08 0.2 0.2 0.05 0.14 0.34 0.02 0.04 0.38 0.03 | r 0.008 | soft 5 | colour 1c1e22
+  gauge: turn | of steel | profile 0.035 0 0.035 0.02 0 0.022 | at 0 0.07 0.025 | tip 90 | colour f4f4f0
+
+dog collar
+  is a: clothing
+  words: collar, collars, dog tag
+  built by: assembled
+  use: holds
+  colour: c8281c/2a6ab0/2a8a4a
+  band: turn | of leather | profile 0.082 0 0.086 0 0.086 0.024 0.082 0.024 0.082 0 | open | sides 36 | colour main
+  stud: ball | of steel | r 0.004 | at 0 0.012 0.087 | ring 14 | colour d8dce0
+  buckle: pipe | of steel | line -0.014 0.0 -0.09 0.014 0.0 -0.09 0.014 0.026 -0.09 -0.014 0.026 -0.09 | r 0.0025 | closed
+  tag: turn | of gold | profile 0.014 0 0.014 0.002 0 0.002 | at 0 -0.014 0.088 | tip 90 | colour e8b830
+
+drain
+  is a: thing
+  words: drain cover, manhole, manhole cover, storm drain, gully, plughole
+  built by: assembled
+  ring: turn | of iron | profile 0.33 0 0.4 0 0.4 0.03 0.33 0.03 0.33 0 | open | sides 36 | colour 4a4e54
+  bar: box | of iron | size 0.03 0.022 0.62 | at -0.24 0.002 0 | row 9 0.06 0 0 | colour 5a5e64
+  cross: box | of iron | size 0.64 0.022 0.03 | at 0 0.004 0 | colour 5a5e64
+  dark: turn | of stone | profile 0.32 0 0 0.001 | at 0 0.001 0 | colour 0c0d10
+
+hoop
+  is a: toy
+  words: circle, hula hoop, hula-hoop, circles, hoops, big ring
+  built by: assembled
+  use: holds, rolls
+  colour: e03080/2a90e0/40b050/f0a020
+  ring: pipe | of plastic | line 0.450 0.02 0.000 0.435 0.02 0.116 0.390 0.02 0.225 0.318 0.02 0.318 0.225 0.02 0.390 0.116 0.02 0.435 0.000 0.02 0.450 -0.116 0.02 0.435 -0.225 0.02 0.390 -0.318 0.02 0.318 -0.390 0.02 0.225 -0.435 0.02 0.116 -0.450 0.02 0.000 -0.435 0.02 -0.116 -0.390 0.02 -0.225 -0.318 0.02 -0.318 -0.225 0.02 -0.390 -0.116 0.02 -0.435 -0.000 0.02 -0.450 0.116 0.02 -0.435 0.225 0.02 -0.390 0.318 0.02 -0.318 0.390 0.02 -0.225 0.435 0.02 -0.116 | r 0.017 | closed | colour main
+  stripe: ball | of plastic | r 0.02 | at 0 0.02 0.45 | ring 12 | colour f8f8f4
+
+magic wand
+  is a: tool
+  words: wand, fairy wand, wizard wand, wizard's wand, magic stick
+  built by: assembled
+  use: holds, lights
+  stick: bar | of wood | from 0 0.012 -0.2 | to 0 0.012 0.14 | r 0.012 | end 0.008 | colour 241812
+  tip: bar | of paint | from 0 0.012 0.14 | to 0 0.012 0.18 | r 0.0085 | colour f8f4e8
+  star: slab | of light | line 0 0.06 -0.015 0.02 -0.057 0.018 -0.024 -0.008 -0.035 -0.049 0 -0.026 0.035 -0.049 0.024 -0.008 0.057 0.018 0.015 0.02 | thick 0.014 | at 0 0.015 0.21 | glow 0.6 | colour f8d030
+  ring: turn | of gold | profile 0.0125 0 0.0125 0.012 | at 0 0.012 -0.06 | tip 90
+
+# ---- places and buildings
+river
+  is a: place
+  words: stream, brook, creek, canal, rivers
+  built by: assembled
+  use: holds
+  bank: slab | of soil | line -3 0 3 0 2.6 0.35 2.1 0.35 1.7 0.12 -1.7 0.12 -2.1 0.35 -2.6 0.35 | thick 14 | colour 5a8a3a
+  water: box | of water | size 3.7 0.12 13.9 | at 0 0.12 0 | bevel 0 | colour 3a8ac0 | slips 0.8
+  wave: pipe | of water | line -0.8 0.24 -6 -0.2 0.245 -3 -0.9 0.24 0 -0.3 0.245 3 -0.8 0.24 6 | r 0.05 | soft 5 | flat 0.3 | colour a8daf0
+  wave 2: pipe | of water | line 0.7 0.24 -5 1.1 0.245 -2 0.5 0.24 1.5 1.0 0.245 5 | r 0.05 | soft 5 | flat 0.3 | colour a8daf0
+  stone: ball | of stone | r 0.35 | high 0.6 | at 1.2 0.2 2.6 | colour 8a8c88
+  stone 2: ball | of stone | r 0.25 | high 0.6 | at -1.1 0.2 -2 | colour 7a7c78
+  reed: bar | of leaf | from 2.0 0.3 -4 | to 2.1 1.2 -4 | r 0.02 | row 5 0.05 0 0.22 | colour 4a7a2a
+  reed 2: bar | of leaf | from -2.0 0.3 1.2 | to -2.1 1.1 1.2 | r 0.02 | row 5 0.03 0 0.2 | colour 4a7a2a
+
+field
+  is a: place
+  words: wheat field, corn field, field of wheat, fields, farmland, crop field
+  built by: assembled
+  soil: box | of soil | size 8 0.12 6 | at 0 0 0 | bevel 0 | colour 7a5a34
+  green: slab | of leaf | line -0.14 0 0.14 0 0.1 0.6 -0.1 0.6 | thick 5.6 | at -3.6 0.1 0 | row 13 0.6 0 0 | colour 6a9a38
+  ears: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 -2.6 | row 13 0.6 0 0 | colour e0b840
+  ears 2: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 -1.95 | row 13 0.6 0 0 | colour e0b840
+  ears 3: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 -1.3 | row 13 0.6 0 0 | colour e0b840
+  ears 4: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 -0.65 | row 13 0.6 0 0 | colour e0b840
+  ears 5: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 0 | row 13 0.6 0 0 | colour e0b840
+  ears 6: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 0.65 | row 13 0.6 0 0 | colour e0b840
+  ears 7: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 1.3 | row 13 0.6 0 0 | colour e0b840
+  ears 8: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 1.95 | row 13 0.6 0 0 | colour e0b840
+  ears 9: ball | of straw | r 0.13 | high 1.9 | at -3.6 0.85 2.6 | row 13 0.6 0 0 | colour e0b840
+  fence: bar | of plank | from 4 0 2.9 | to 4 1 2.9 | r 0.05 | row 5 0 0 -1.45 | mirror x | colour 8a6a44
+  rail: bar | of plank | from 4 0.8 3 | to 4 0.8 -3 | r 0.035 | mirror x | colour 8a6a44
+
+library
+  is a: building
+  words: libraries, bookshop, museum, town hall, city hall, courthouse, bank building, opera house
+  built by: assembled
+  base: box | of stone | size 13 0.7 9 | at 0 0 0 | colour d8d0bc
+  step: box | of stone | size 7 0.23 0.5 | at 0 0 5.5 | row 3 0 0.23 -0.42 | colour e0d8c4
+  hall: box | of stone | size 11.4 5 6.6 | at 0 0.7 -0.8 | colour e8e0cc
+  column: turn | of marble | profile 0.42 0 0.42 0.15 0.33 0.25 0.29 4.5 0.42 4.75 0.42 5 0 5 | at -4.6 0.7 3.6 | row 6 1.84 0 0 | sides 20 | colour f0ead8
+  beam: box | of stone | size 11.8 0.7 8.6 | at 0 5.7 -0.05 | colour e8e0cc
+  gable: slab | of stone | line -5.9 0 5.9 0 0 2.2 | thick 8.4 | at 0 6.4 0 | colour ded6c0
+  door: box | of wood | size 1.8 3 0.12 | at 0 0.7 2.52 | colour 5a3418
+  window: box | of glass | size 1.1 2.2 0.08 | at 2.6 1.9 2.5 | mirror x | colour 4a6a7c
+  book: box | of paper | size 1.5 0.5 0.1 | at 0.78 7.0 4.24 | roll 8 | mirror x | colour b83828
+
+fire station
+  is a: building
+  words: ~police station, garage, car garage, ~petrol station, ~gas station, ~bus station, ~train station
+  built by: assembled
+  house: box | of brick | size 11 5 8 | at 0 0 0 | colour b8402c
+  roof: box | of concrete | size 11.4 0.3 8.4 | at 0 5 0 | colour d8d4cc
+  gate: box | of paint | size 2.8 3.2 0.1 | at -3.5 0 4 | row 3 3.5 0 0 | colour f0ece4
+  glass: box | of glass | size 2.2 0.5 0.06 | at -3.5 2.2 4.06 | row 3 3.5 0 0 | colour 3a5a6c
+  tower: box | of brick | size 2.2 8.5 2.2 | at 4.2 0 -2.5 | colour b8402c
+  cap: turn | of tile | profile 1.8 0 0 1.4 | sides 4 | yaw 45 | at 4.2 8.5 -2.5 | colour 4a4e54
+  bell: turn | of brass | profile 0.3 0 0.24 0.1 0.18 0.32 0 0.4 | at 0 4.2 4.25 | colour e0b030 | noise 0.8
+  lamp: ball | of light | r 0.18 | at 1.75 3.7 4.1 | mirror x | glow 0.5 | colour e03020
+
+village
+  is a: place
+  words: town, small town, hamlet, villages, towns, neighbourhood, row of houses
+  built by: assembled
+  green: turn | of soil | profile 9 0 0 0.1 | sides 30 | colour 6a9a48
+  house: box | of plaster | size 3 2.4 2.6 | at -4.5 0.05 1 | yaw 20 | colour f0e4cc
+  roof: slab | of tile | line -1.9 0 1.9 0 0 1.5 | thick 3 | at -4.5 2.45 1 | yaw 20 | colour a84a30
+  house 2: box | of plaster | size 2.6 2.8 2.6 | at 0.4 0.05 -4.4 | colour e8c8a8
+  roof 2: slab | of tile | line -1.7 0 1.7 0 0 1.4 | thick 3 | at 0.4 2.85 -4.4 | colour 6a4a3c
+  house 3: box | of plaster | size 3 2.2 2.6 | at 4.6 0.05 0.6 | yaw -25 | colour d8e0e4
+  roof 3: slab | of tile | line -1.9 0 1.9 0 0 1.4 | thick 3 | at 4.6 2.25 0.6 | yaw -25 | colour a84a30
+  door: box | of wood | size 0.8 1.6 0.1 | at 0.4 0.05 -3.08 | colour 2a5a3a
+  door 2: box | of wood | size 0.8 1.5 0.1 | at -4.05 0.05 2.25 | yaw 20 | colour 5a3418
+  door 3: box | of wood | size 0.8 1.5 0.1 | at 4.05 0.05 1.8 | yaw -25 | colour 2a4a7a
+  church: box | of stone | size 1.6 5 1.6 | at -3.2 0.05 -4.6 | colour d8d0bc
+  spire: turn | of tile | profile 1.25 0 0 3.2 | sides 4 | yaw 45 | at -3.2 5.05 -4.6 | colour 4a5a64
+  tree: ball | of leaf | r 0.9 | at 2.6 1.9 3.8 | colour 4a8a38
+  trunk: bar | of wood | from 2.6 0 3.8 | to 2.6 1.4 3.8 | r 0.14
+  well: turn | of stone | profile 0.6 0 0.6 0.7 0.45 0.7 0.45 0.2 | sides 20 | at 0 0.05 1.5 | colour a8a49a
+
+kitchen
+  is a: place
+  words: kitchen unit, kitchen counter, kitchens, kitchenette
+  built by: assembled
+  use: opens, holds
+  counter: box | of wood | size 2.6 0.86 0.6 | at 0 0 0 | colour e8e4d8
+  top: box | of stone | size 2.66 0.05 0.66 | at 0 0.86 0.01 | colour 4a4e54
+  door: box | of wood | size 0.58 0.66 0.02 | at -0.98 0.12 0.31 | row 4 0.65 0 0 | colour 6a9aa8
+  knob: ball | of steel | r 0.016 | at -0.76 0.62 0.33 | row 4 0.65 0 0
+  hob: box | of glass | size 0.55 0.012 0.45 | at 0.8 0.91 0 | colour 16181c
+  ring: turn | of light | profile 0.08 0 0.06 0.002 | at 0.68 0.922 0.08 | glow 0.5 | colour f05020
+  pot: turn | of steel | profile 0.1 0 0.11 0.02 0.11 0.13 0.1 0.13 0.1 0.03 | at 0.93 0.922 -0.08 | sides 26
+  sink: box | of steel | size 0.5 0.012 0.4 | at -0.6 0.908 0.02 | colour c8ccd0
+  tap: pipe | of steel | line -0.6 0.91 -0.2 -0.6 1.15 -0.2 -0.6 1.2 -0.12 -0.6 1.1 -0.04 | r 0.013 | soft 4
+  wall: box | of wood | size 2.6 0.6 0.34 | at 0 1.5 -0.13 | colour 6a9aa8
+  back: box | of tile | size 2.6 0.6 0.03 | at 0 0.9 -0.31 | colour f4f0e4
+
+party table
+  is a: table
+  words: party, birthday party, parties, buffet, feast, banquet, tea party
+  built by: assembled
+  use: eat
+  cloth: box | of cloth | size 2 0.74 0.9 | at 0 0 0 | bevel 0.02 | colour f4f0f4
+  edge: box | of cloth | size 2.04 0.12 0.94 | at 0 0.66 0 | colour e04080
+  cake: turn | of cake | profile 0.18 0 0.18 0.12 0.12 0.12 0.12 0.22 0 0.22 | at 0 0.78 0 | sides 28 | colour f8c8d8
+  candle: bar | of wax | from 0 0.97 0.07 | to 0 1.09 0.07 | r 0.021 | ring 6 | colour 3a8ae0
+  flame: ball | of light | r 0.017 | high 1.6 | at 0 1.11 0.07 | ring 6 | glow 1 | colour f8c040
+  plate: turn | of china | profile 0.05 0 0.1 0.012 | at -0.75 0.78 0.26 | row 4 0.5 0 0 | colour fafaf6
+  cup: turn | of paper | profile 0.025 0 0.034 0.09 | at -0.6 0.78 -0.28 | row 4 0.4 0 0 | colour f0c030
+  string: bar | of rope | from 0.95 0.74 -0.4 | to 1.1 1.9 -0.45 | r 0.003 | mirror x
+  balloon: ball | of rubber | r 0.17 | high 1.2 | at 1.1 2.05 -0.45 | mirror x | springs 0.7 | colour e03040
+  string 2: bar | of rope | from 0.93 0.74 -0.38 | to 0.8 2.2 -0.4 | r 0.003 | mirror x
+  balloon 2: ball | of rubber | r 0.17 | high 1.2 | at 0.8 2.35 -0.4 | mirror x | springs 0.7 | colour 3a90e0
+
+ice cream van
+  is a: vehicle
+  words: ice cream truck, ice cream vans, ice-cream van, food truck, burger van, food van
+  built by: assembled
+  use: ride, opens, rolls
+  body: box | of paint | size 1.9 1.7 3.0 | at 0 0.45 -0.5 | bevel 0.1 | colour f8c8dc
+  belt: box | of paint | size 1.93 0.25 3.03 | at 0 0.8 -0.5 | colour f8f4ec
+  nose: box | of paint | size 1.8 0.75 0.9 | at 0 0.45 1.35 | bevel 0.12 | colour f8c8dc
+  screen: box | of glass | size 1.65 0.7 0.05 | at 0 1.25 1.15 | tip -22 | colour 2a3a44
+  hatch: box | of glass | size 0.05 0.65 1.4 | at 0.95 1.15 -0.6 | colour 2a3a44
+  shelf: box | of steel | size 0.25 0.03 1.5 | at 1.05 1.12 -0.6
+  awning: box | of cloth | size 0.6 0.03 1.5 | at 1.2 1.88 -0.6 | roll -18 | colour e04060
+  cone: turn | of cake | profile 0.02 0 0.2 0.6 | at 0 2.15 -0.5 | sides 20 | colour d8a050
+  ice: ball | of cream | r 0.24 | at 0 2.88 -0.5 | colour f8e8c8
+  ice 2: ball | of cream | r 0.17 | at 0 3.15 -0.5 | colour f0a0b8
+  cherry: ball | of fruit | r 0.06 | at 0 3.34 -0.5 | colour c81828
+  lamp: ball | of light | r 0.09 | at 0.65 0.85 1.78 | mirror x | glow 0.5 | colour fff4d0
+  horn: turn | of brass | profile 0.03 0 0.04 0.1 0.09 0.18 | at 0.5 2.2 0.6 | tip 90 | open | noise 1 | colour e0b030
+  wheel: wheel | of rubber | colour 1c1d20 | r 0.33 | wide 0.2 | at 0.85 0.33 1.2 | mirror x
+  wheel 2: wheel | of rubber | colour 1c1d20 | r 0.33 | wide 0.2 | at 0.85 0.33 -1.3 | mirror x
+
+moat
+  is a: place
+  words: castle moat, ring of water
+  built by: assembled
+  use: holds
+  bank: turn | of soil | profile 7 0 8 0.5 8.8 0.5 9.6 0 7 0 | open | sides 36 | colour 5a8a3a
+  water: turn | of water | profile 5.4 0 7.4 0 7.4 0.28 5.4 0.28 5.4 0 | open | sides 36 | colour 3a8ac0 | slips 0.8
+  inner: turn | of stone | profile 4.8 0 5.4 0 5.4 0.55 4.8 0.55 4.8 0 | open | sides 36 | colour b0a890
+  bridge: box | of plank | size 1.6 0.14 4.4 | at 0 0.5 6.9 | colour 8a6038
+  keep: box | of stone | size 4.6 3.4 4.6 | at 0 0 0 | bevel 0.05 | colour c0b8a4
+  gate: box | of plank | size 1.3 1.9 0.12 | at 0 0 2.33 | colour 6a4426
+  tower: turn | of stone | profile 0.9 0 0.9 4.6 1.05 4.6 1.05 5.2 0 5.2 | at 2.3 0 2.3 | sides 14 | mirror x | colour b0a890
+  tower 2: turn | of stone | profile 0.9 0 0.9 4.6 1.05 4.6 1.05 5.2 0 5.2 | at 2.3 0 -2.3 | sides 14 | mirror x | colour b0a890
+  roof: turn | of clay | profile 1.15 5.2 0 6.8 | at 2.3 0 2.3 | sides 14 | mirror x | colour a04838
+  roof 2: turn | of clay | profile 1.15 5.2 0 6.8 | at 2.3 0 -2.3 | sides 14 | mirror x | colour a04838
+
+# ---- to sit, to play, to wear
+dentist chair
+  is a: chair
+  words: dentist's chair, dentists chair, barber chair, barber's chair, salon chair
+  built by: assembled
+  use: sit
+  colour: 3a9ab0/c04858
+  foot: turn | of steel | profile 0.34 0 0.34 0.04 0.08 0.08 0.07 0.45 | sides 28 | colour d8dce0
+  seat: box | of leather | size 0.58 0.14 0.62 | at 0 0.45 0 | bevel 0.05 | colour main
+  back: box | of leather | size 0.56 0.13 0.85 | at 0 0.78 -0.57 | tip 48 | bevel 0.05 | colour main
+  head: box | of leather | size 0.3 0.1 0.26 | at 0 1.17 -0.93 | tip 48 | bevel 0.04 | colour main
+  leg: box | of leather | size 0.5 0.11 0.7 | at 0 0.32 0.6 | tip 22 | bevel 0.04 | colour main
+  arm: box | of plastic | size 0.07 0.05 0.42 | at 0.34 0.68 -0.05 | mirror x | bevel 0.02 | colour f0f2f4
+  stay: bar | of steel | from 0.33 0.5 -0.05 | to 0.34 0.69 -0.05 | r 0.018 | mirror x
+  pole: pipe | of steel | line -0.42 0.1 -0.3 -0.5 1.2 -0.3 -0.3 1.75 -0.1 0 1.72 0.15 | r 0.02 | soft 4
+  lamp: turn | of light | profile 0.13 0 0.1 0.05 0 0.07 | at 0 1.64 0.15 | glow 0.7 | colour fff8e0
+  tray: box | of steel | size 0.32 0.02 0.22 | at -0.45 0.85 0.1
+
+dumbbell
+  is a: toy
+  words: dumbbells, weights, ~barbell, kettlebell, gym weights
+  built by: assembled
+  use: holds
+  bar: bar | of steel | from -0.1 0.07 0 | to 0.1 0.07 0 | r 0.015
+  disc: turn | of iron | profile 0.06 0 0.072 0.008 0.072 0.05 0.06 0.058 0 0.058 | at 0.075 0.07 0 | roll -90 | sides 8 | colour 26282c
+  disc 2: turn | of iron | profile 0.06 0 0.072 0.008 0.072 0.05 0.06 0.058 0 0.058 | at -0.075 0.07 0 | roll 90 | sides 8 | colour 26282c
+
+treadmill
+  is a: machine
+  words: running machine, ~exercise bike, gym machine
+  built by: assembled
+  use: climb
+  deck: box | of plastic | size 0.75 0.16 1.7 | at 0 0 0 | bevel 0.03 | colour 3a3e44
+  belt: box | of rubber | size 0.5 0.012 1.5 | at 0 0.16 0.02 | colour 121316 | slips 0.8
+  post: bar | of steel | from 0.33 0.1 0.6 | to 0.33 1.25 0.78 | r 0.03 | mirror x
+  panel: box | of plastic | size 0.72 0.28 0.08 | at 0 1.2 0.78 | tip -30 | bevel 0.03 | colour 26282c
+  screen: box | of light | size 0.3 0.14 0.01 | at 0 1.28 0.72 | tip -30 | glow 0.3 | colour 50c0e0
+  rail: bar | of rubber | from 0.33 1.05 0.75 | to 0.33 0.98 0.25 | r 0.022 | mirror x | colour 16181c
+
+golf club
+  is a: tool
+  words: golf clubs, golf putter, putter, ~hockey stick, ice hockey stick, ~cricket bat, lacrosse stick
+  built by: assembled
+  use: holds
+  shaft: bar | of steel | from 0 0.05 0 | to 0 1.05 -0.25 | r 0.007
+  grip: bar | of rubber | from 0 0.8 -0.1875 | to 0 1.06 -0.2525 | r 0.013 | colour 1c1e22
+  head: soft | of steel | bones 0 0.03 0 0.09 0.028 0.02 0.026 0.034 | fine 26 | colour 3a3e44
+
+snowboard
+  is a: toy
+  words: skis, ski, pair of skis, snow board, ~wakeboard
+  built by: assembled
+  use: ride
+  colour: e03080/2a90e0/40b050
+  board: pipe | of lacquer | line 0 0.1 0.8 0 0.02 0.62 0 0.012 0 0 0.02 -0.62 0 0.1 -0.8 | r 0.14 | flat 0.07 | soft 6 | sides 14 | slips 0.95 | colour main
+  binding: box | of plastic | size 0.2 0.05 0.13 | at 0 0.02 0.24 | mirror z | bevel 0.02 | colour 1c1e22
+  strap: pipe | of plastic | line -0.1 0.06 0.24 0 0.13 0.24 0.1 0.06 0.24 | r 0.012 | soft 4 | mirror z | colour f0f0ec
+
+game controller
+  is a: device
+  words: controller, gamepad, ~joystick, game pad, games console, console, video game
+  built by: assembled
+  use: holds
+  colour: 26282c/f0f2f4/2a6ab0
+  body: box | of plastic | size 0.11 0.028 0.06 | at 0 0.008 0 | bevel 0.013 | colour main
+  grip: soft | of plastic | bones 0.045 0.02 0 0.062 0.012 0.05 0.022 0.015 | fine 24 | mirror x | colour main
+  stick: turn | of rubber | profile 0.005 0 0.005 0.008 0.0095 0.012 0 0.013 | at 0.022 0.034 0.014 | mirror x | colour 3a3e44
+  cross: box | of rubber | size 0.022 0.006 0.007 | at -0.038 0.034 -0.008 | colour 5a6066
+  cross 2: box | of rubber | size 0.007 0.006 0.022 | at -0.038 0.034 -0.008 | colour 5a6066
+  button: turn | of plastic | profile 0.004 0 0.004 0.005 0 0.0055 | at 0.038 0.035 -0.017 | colour e8c030
+  button 2: turn | of plastic | profile 0.004 0 0.004 0.005 0 0.0055 | at 0.038 0.035 0.001 | colour 40b050
+  button 3: turn | of plastic | profile 0.004 0 0.004 0.005 0 0.0055 | at 0.047 0.035 -0.008 | colour e04030
+  button 4: turn | of plastic | profile 0.004 0 0.004 0.005 0 0.0055 | at 0.029 0.035 -0.008 | colour 3a80e0
+
+gramophone
+  is a: machine
+  words: record player, phonograph, vinyl player, turntable, old record player
+  built by: assembled
+  box: box | of wood | size 0.4 0.16 0.4 | at 0 0 0 | bevel 0.015 | colour 6a3a1c
+  plate: turn | of plastic | profile 0.15 0 0.15 0.008 0 0.009 | at 0 0.165 0.02 | sides 32 | colour 121316 | noise 0.8
+  label: turn | of paper | profile 0.05 0 0 0.001 | at 0 0.174 0.02 | sides 24 | colour c83828
+  arm: pipe | of brass | line -0.16 0.16 -0.15 -0.16 0.25 -0.15 -0.12 0.24 -0.04 -0.06 0.19 0.05 | r 0.008 | soft 4
+  horn: turn | of brass | profile 0.02 0 0.035 0.15 0.08 0.3 0.2 0.42 0.27 0.44 | at -0.14 0.28 -0.18 | tip 48 | open | hollow 0.004 | sides 28 | colour e0ac38 | noise 1
+  neck: pipe | of brass | line -0.16 0.16 -0.16 -0.18 0.24 -0.2 -0.14 0.3 -0.18 | r 0.018 | soft 4 | colour e0ac38
+  crank: pipe | of steel | line 0.2 0.08 0 0.26 0.08 0 0.26 0.15 0 0.31 0.15 0 | r 0.008 | soft 2
+
+crystal ball
+  is a: thing
+  words: fortune teller ball, magic ball, crystal orb, magic orb
+  built by: assembled
+  use: holds, lights
+  foot: turn | of brass | profile 0.09 0 0.08 0.02 0.04 0.04 0.06 0.07 | sides 28 | colour d8a030
+  ball: ball | of glass | r 0.11 | at 0 0.165 0 | clear 0.35 | colour a878e8
+  mist: ball | of light | r 0.04 | high 0.7 | at 0.01 0.155 0.01 | glow 0.2 | colour e0c0ff
+
+lipstick
+  is a: thing
+  words: lipsticks, lip stick, make up, makeup, ~nail polish
+  built by: assembled
+  use: holds
+  colour: c81838/e04878/8a1838
+  case: turn | of lacquer | profile 0.01 0 0.01 0.035 | sides 24 | colour 16181c
+  sleeve: turn | of gold | profile 0.0085 0 0.0085 0.018 | at 0 0.035 0 | sides 24 | colour e0b040
+  stick: turn | of wax | profile 0.007 0 0.007 0.016 0.004 0.024 0 0.026 | at 0 0.052 0 | sides 20 | colour main
+
+wig
+  is a: clothing
+  words: wigs, clown wig, toupee, hairpiece
+  built by: assembled
+  use: holds
+  colour: e87820/d8b050/3a2418/e04098
+  cap: ball | of hair | r 0.13 | high 0.8 | at 0 0.12 0 | colour main
+  curl: ball | of hair | r 0.045 | at 0 0.12 0.11 | ring 9 | colour main
+  curl 2: ball | of hair | r 0.045 | at 0 0.19 0.07 | ring 6 | colour main
+  curl 3: ball | of hair | r 0.045 | at 0.0 0.06 0.12 | ring 9 | colour main
+  curl 4: ball | of hair | r 0.045 | at 0 0.225 0 | colour main
+
+# ---- more food
+avocado
+  is a: fruit
+  words: avocados, half an avocado, guacamole
+  built by: assembled
+  use: eat
+  skin: slab | of peel | line -0.014 -0.05 0.014 -0.05 0.026 -0.027 0.036 0.005 0.034 0.034 0.018 0.049 -0.018 0.049 -0.034 0.034 -0.036 0.005 -0.026 -0.027 | thick 0.026 | lies | soft | bevel 0.011 | at 0 0.013 0 | colour 2a4a20
+  flesh: slab | of fruit | line -0.011 -0.045 0.011 -0.045 0.022 -0.025 0.032 0.005 0.03 0.031 0.015 0.045 -0.015 0.045 -0.03 0.031 -0.032 0.005 -0.022 -0.025 | thick 0.004 | lies | soft | at 0 0.0368 0 | colour d8e080
+  stone: ball | of wood | r 0.017 | high 0.8 | at 0 0.036 -0.014 | colour 7a4420
+
+onion
+  is a: vegetable
+  words: onions, ~garlic, garlic clove, shallot, ~leek, beetroot, turnip, radish
+  built by: assembled
+  use: eat
+  bulb: turn | of peel | profile 0.006 0 0.03 0.012 0.041 0.032 0.034 0.054 0.014 0.068 0.006 0.085 0.004 0.092 0 0.092 | soft 3 | sides 26 | colour d89850
+  root: bar | of straw | from 0 0.004 0.004 | to 0 -0.004 0.012 | r 0.0012 | ring 6 | colour e8d8b0
+
+chilli
+  is a: vegetable
+  words: chilli pepper, chili, chili pepper, chillies, chilies, hot pepper, jalapeno, pepper, bell pepper
+  built by: assembled
+  use: eat
+  colour: d02018/c81c14/b81810
+  pod: soft | of peel | bones 0 0.0135 -0.04 0 0.013 0 0.0125 0.0115 0 0.013 0 0.004 0.011 0.035 0.0115 0.0085 0.004 0.011 0.035 0.015 0.008 0.07 0.0085 0.004 0.015 0.008 0.07 0.026 0.004 0.1 0.004 0.0022 | melt 0.4 | fine 60 | colour main
+  cap: turn | of leaf | profile 0.0115 0 0.0085 0.004 0.003 0.006 0 0.006 | sides 12 | at 0 0.0135 -0.046 | tip -90 | colour 3a7a28
+  stem: pipe | of leaf | line 0 0.0135 -0.05 0 0.017 -0.062 0 0.027 -0.072 | r 0.0028 | soft 3 | colour 3a7a28
+
+peanut
+  is a: snack
+  words: peanuts, nut, nuts, monkey nut, almond, walnut, cashew, pistachio
+  built by: assembled
+  use: eat
+  shell: turn | of straw | profile 0 0 0.0045 0.001 0.0078 0.005 0.0088 0.009 0.0082 0.0135 0.0064 0.018 0.0066 0.021 0.0088 0.0265 0.0095 0.031 0.0086 0.0355 0.005 0.039 0 0.0402 | soft 2 | sides 20 | at 0 0.0095 -0.02 | tip 90 | colour d8a860
+
+jelly
+  is a: food
+  words: jello, wobbly jelly, pudding, blancmange, panna cotta, flan, creme caramel
+  built by: assembled
+  use: eat
+  colour: d82848/40b050/f08a20
+  plate: turn | of china | profile 0.06 0 0.11 0.012 0.112 0.015 0.06 0.006 0 0.006 | sides 32 | colour fafaf6
+  body: turn | of rubber | profile 0.085 0 0.08 0.02 0.074 0.022 0.066 0.05 0.06 0.052 0.05 0.078 0.03 0.085 0 0.085 | at 0 0.01 0 | sides 12 | springs 0.9 | colour main
+  cream: ball | of cream | r 0.018 | high 0.8 | at 0 0.103 0 | colour fcf8f0
+
+toast
+  is a: food
+  words: slice of toast, slices of toast, beans on toast, cheese on toast, french toast
+  built by: assembled
+  use: eat
+  slice: slab | of bread | line -0.05 0 0.05 0 0.052 0.06 0.06 0.075 0.052 0.1 0.03 0.108 -0.03 0.108 -0.052 0.1 -0.06 0.075 -0.052 0.06 | thick 0.016 | lies | soft | at 0 0.008 -0.05 | colour a8642c
+  crumb: slab | of bread | line -0.042 0.008 0.042 0.008 0.044 0.06 0.05 0.076 0.044 0.092 0.026 0.099 -0.026 0.099 -0.044 0.092 -0.05 0.076 -0.044 0.06 | thick 0.004 | lies | soft | at 0 0.0175 -0.05 | colour f0c878
+  butter: box | of cream | size 0.026 0.006 0.026 | at 0.004 0.02 -0.1 | yaw 20 | bevel 0.003 | colour f8e078
+
+pirate ship
+  is a: ship
+  words: pirate boat, pirate ships, ghost ship
+  built by: assembled
+  use: ride, holds
+  colour: 2a2422
+  from: sailing ship
+  skull: ball | of horn | r 1.15 | high 1.0 | squash 0.35 | at 0 8.4 2.3 | colour f4f0e2
+  jaw: box | of horn | size 1.1 0.7 0.35 | at 0 7.2 2.3 | bevel 0.1 | colour f4f0e2
+  socket: ball | of rubber | r 0.3 | squash 0.5 | at 0.45 8.6 2.68 | mirror x | colour 0c0c0e
+  crossbone: bar | of horn | from -1.8 6.8 2.1 | to 1.8 10.4 2.1 | r 0.14 | colour f4f0e2
+  crossbone 2: bar | of horn | from 1.8 6.8 2.1 | to -1.8 10.4 2.1 | r 0.14 | colour f4f0e2
+  jolly flag: box | of cloth | size 0.08 2.2 3.4 | at 0 18.2 -2.1 | colour 0e0e10
+  flag skull: ball | of horn | r 0.6 | squash 1 | at 0 18.8 -2.1 | colour f4f0e2
+
+camper van
+  is a: vehicle
+  words: camper, campervan, camper vans, motorhome, motor home, rv, caravan van
+  built by: assembled
+  use: ride, opens, rolls
+  colour: 3a9ab0/e07838/6a9a4a
+  body: box | of paint | size 1.9 0.75 4.4 | at 0 0.42 0 | bevel 0.16 | colour main
+  top: box | of paint | size 1.86 0.95 4.3 | at 0 1.1 -0.05 | bevel 0.2 | colour f6f2e6
+  line: box | of paint | size 1.94 0.07 4.44 | at 0 1.13 0 | bevel 0.02 | colour f6f2e6
+  screen: box | of glass | size 1.5 0.55 0.06 | at 0 1.3 2.09 | colour 2a3a44
+  pane: box | of glass | size 0.05 0.48 0.75 | at 0.93 1.33 1.2 | row 3 0 0 -1.15 | mirror x | colour 2a3a44
+  curtain: box | of cloth | size 0.03 0.44 0.16 | at 0.965 1.35 0.32 | row 2 0 0 -1.15 | mirror x | colour e8a0a8
+  tent: slab | of cloth | line -1.5 0 1.3 0 1.3 0.12 -1.5 0.95 | thick 1.5 | side | at 0 2.04 -0.1 | colour e0a83a
+  lid: box | of paint | size 1.6 0.07 3.0 | at 0 2.5 0 | tip 17 | bevel 0.03 | colour f6f2e6
+  awning: box | of cloth | size 1.5 0.04 2.0 | at 1.65 1.86 -0.5 | roll -9 | colour e07838
+  stay: bar | of steel | from 2.32 0 0.42 | to 2.32 1.76 0.42 | r 0.022 | row 2 0 0 -1.85
+  lamp: ball | of light | r 0.12 | at 0.68 0.72 2.17 | mirror x | glow 0.5 | colour fff4d0
+  badge: turn | of steel | profile 0 0 0.16 0 0.16 0.03 0 0.03 | at 0 0.8 2.19 | tip 90 | colour f6f2e6
+  bumper: box | of steel | size 1.8 0.14 0.12 | at 0 0.38 2.22 | bevel 0.03
+  wheel: wheel | of rubber | colour 1c1d20 | r 0.34 | wide 0.2 | at 0.85 0.34 1.4 | mirror x
+  wheel 2: wheel | of rubber | colour 1c1d20 | r 0.34 | wide 0.2 | at 0.85 0.34 -1.35 | mirror x
+
+bakery
+  is a: building
+  words: bakeries, baker's shop, bakers shop, bakery shop, bread shop, cake shop, patisserie, boulangerie
+  built by: assembled
+  colour: c88a3a
+  from: shop
+  loaf: ball | of bread | r 0.75 | high 0.5 | squash 0.45 | at -0.3 4.35 2.6 | colour d8944a
+  loaf 2: ball | of bread | r 0.75 | high 0.5 | squash 0.45 | at 0.5 4.35 2.6 | colour d8944a
+  cut: bar | of cake | from -0.6 4.6 2.95 | to -0.3 5.05 2.75 | r 0.05 | row 4 0.42 0 0 | colour f6e0b0
+  bun: ball | of bread | r 0.17 | high 0.7 | at -2.3 1.02 2.62 | row 5 0.45 0 0 | colour d08a40
+  stick: bar | of bread | from -2.4 0.5 2.9 | to -2.45 1.2 2.85 | r 0.055 | row 4 0.14 0 0 | colour d8a050
+
+nun
+  is a: person
+  words: nuns, abbess, mother superior
+  built by: assembled
+  colour: 1c1c20
+  from: person
+  robe: turn | of cloth | profile 0.34 0.04 0.3 0.4 0.2 0.95 0.19 1.2 0.2 1.36 0.1 1.48 0.07 1.5 | sides 24 | squash 0.8 | colour 1c1c20
+  bib: turn | of cloth | profile 0.17 1.33 0.16 1.4 0.08 1.5 | sides 20 | squash 1.05 | at 0 0 0.02 | colour f8f6f0
+  veil: slab | of cloth | line -0.1 0.38 0.1 0.38 0.14 0.25 0.24 -0.35 -0.24 -0.35 -0.14 0.25 | thick 0.06 | at 0 1.32 -0.13 | colour 141418
+  hood: ball | of cloth | r 0.135 | high 1.0 | at 0 1.62 -0.055 | colour 141418
+  band: slab | of cloth | line -0.1 0 0.1 0 0.09 0.05 -0.09 0.05 | thick 0.05 | at 0 1.69 0.075 | colour f8f6f0
+  bead: bar | of wood | from 0.05 1.0 0.18 | to 0.05 0.7 0.23 | r 0.008 | colour 6a4426
+
+rice cooker
+  is a: kitchen machine
+  words: rice cookers, rice maker, slow cooker, pressure cooker
+  built by: assembled
+  use: opens, holds
+  body: turn | of paint | profile 0.1 0 0.14 0.02 0.155 0.09 0.15 0.19 0 0.19 | sides 32 | colour f6f4f0
+  ring: turn | of steel | profile 0.15 0.185 0.157 0.19 0.157 0.205 0.15 0.21 | sides 32
+  lid: turn | of paint | profile 0.152 0.205 0.14 0.24 0.08 0.262 0 0.266 | sides 32 | colour f6f4f0
+  vent: turn | of plastic | profile 0.02 0.26 0.018 0.275 0 0.275 | at 0 0 -0.06 | colour 3a3c42
+  handle: pipe | of plastic | line -0.16 0.15 0 -0.13 0.33 0 0.13 0.33 0 0.16 0.15 0 | r 0.01 | soft 4 | colour 3a3c42
+  panel: box | of plastic | size 0.09 0.08 0.02 | at 0 0.06 0.145 | bevel 0.006 | colour 3a3c42
+  switch: box | of plastic | size 0.035 0.018 0.012 | at 0 0.075 0.157 | colour e8e4dc
+  light: ball | of light | r 0.006 | at 0 0.12 0.156 | glow 0.8 | colour ff6030
+  rice: ball | of cream | r 0.05 | high 0.45 | at 0.26 0.06 0.06 | colour fcfaf4
+  bowl: turn | of china | profile 0.028 0 0.03 0.012 0.062 0.06 0.058 0.062 0.026 0.018 0 0.018 | at 0.26 0 0.06 | sides 24 | colour 3a6ab0
+
+mango
+  is a: fruit
+  words: mangos, mangoes, papaya
+  built by: assembled
+  use: eat
+  flesh: ball | of peel | r 0.045 | high 1.3 | squash 0.82 | at 0 0.0585 0 | colour f0a828
+  cheek: ball | of peel | r 0.041 | high 1.28 | squash 0.8 | at 0.007 0.063 0.003 | colour e0603a
+  stalk: bar | of wood | from 0.002 0.108 0 | to 0.006 0.128 0 | r 0.003 | colour 5a4024

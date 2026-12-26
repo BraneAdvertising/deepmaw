@@ -23,7 +23,7 @@ public sealed class Duelist
 
     public void Step(World w, Brawl g, Fighter a, Fighter v, float dt)
     {
-        var m = a.M; var o = v.M; ref var c = ref m.In; float run = 0; c.Bite = c.Sweep = c.Breath = c.Jump = c.Guard = c.Dash = c.Stomp = c.Atomic = false; c.Run = false; c.MoveX = c.MoveZ = 0; a.Braced = false; if (!o.Alive) { m.GuardYaw = float.NaN; return; }
+        var m = a.M; var o = v.M; ref var c = ref m.In; float run = 0; c.Bite = c.Sweep = c.Breath = c.Jump = c.Guard = c.Dash = c.Stomp = c.Atomic = false; c.Run = false; c.MoveX = c.MoveZ = 0; a.Braced = false; a.Warns = 0; /* held or thrown it announces nothing: the warning stood there for four seconds */ if (!o.Alive) { m.GuardYaw = float.NaN; return; }
         o.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, at = MathF.Atan2(dx, dz), reach = Reach(m.R, o.R), ring = a.Style.Ring * reach * ringK, off = MathF.Abs(Num.AngDiff(m.Yaw, at)); t += dt; rest -= dt; rayFor -= dt; hurry = v.Computer ? 1 : HumanRest; if (lastGap < 0) lastGap = d; closing = Num.Damp(closing, (lastGap - d) / dt, 6, dt); lastGap = d;
         if (a.Holder >= 0 || a.Lock >= 0) { m.GuardYaw = float.NaN; wasHeld |= a.Holder >= 0; return; }
         if (!a.Able || a.Parts.Headless) { tired = true; m.GuardYaw = float.NaN; return; }
@@ -99,9 +99,9 @@ public sealed class Duelist
         return loot >= 0;
     }
     /// <summary>Against a person it circles and watches shorter: a Normal rival came four times in a whole duel.</summary>
-    public static float Press = 0.6f; static float Haste(World w, Fighter a) => a.Foe >= 0 && w.Monsters[a.Foe].IsPlayer ? Press : 1;
+    public static float Press = 0.42f; static float Haste(World w, Fighter a) => a.Foe >= 0 && w.Monsters[a.Foe].IsPlayer ? Press : 1;
     void Ring(World w, Fighter a) { ringK = w.Rng.Range(0.92f, 1.12f); if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Circle, w.Rng.Range(a.Style.CircleMin, a.Style.CircleMax) * MathF.Sqrt(a.Skill.Rest) * Haste(w, a)); }
-    void Out(World w, Fighter a) { if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Back, a.Style.BackTime * w.Rng.Range(0.8f, 1.3f)); rest = a.Skill.Rest * hurry * w.Rng.Range(0.5f, 1.3f); }
+    void Out(World w, Fighter a) { if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Back, a.Style.BackTime * w.Rng.Range(0.8f, 1.3f)); rest = a.Skill.Rest * hurry * w.Rng.Range(0.5f, 1.3f) * MathF.Sqrt(Haste(w, a)); }
     void Attack(World w, Fighter a, bool snap)
     {
         heading = a.M.Yaw; Rushes++; waits = false; bool person = a.Foe >= 0 && w.Monsters[a.Foe].IsPlayer; early = person && w.Rng.Chance(0.55f * (1 - a.Skill.Wit)); wary = person && w.Rng.Chance(a.Skill.Wit);
@@ -116,7 +116,7 @@ public sealed class Duelist
         if (rest > 0) { if (Mood == Mood.Circle && w.Rng.Chance(0.45f)) Set(Mood.Watch, Haste(w, a) * w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax) * a.Skill.Rest); else Ring(w, a); return; }
         if (rayFor <= 0 && off < 0.6f && d > 1.15f * reach && d < 0.85f * RayLength(a.M.R, a.RayLevel) && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance(a.Style.Ray)) { Set(Mood.Ray, w.Rng.Range(1.3f, 2.4f)); return; }
         if (d < 1.05f * reach && g.CanSweep(a) && w.Rng.Chance(0.45f * a.Style.Sweep)) { a.M.In.Sweep = true; rest = 0.5f; Ring(w, a); return; }
-        bool weary = v.Health < 0.4f || v.Stun > 0 || v.Phase == Phase.Recoil && v.Attack != Combat.Attack.None; if (weary || w.Rng.Chance(0.35f + 0.6f * a.Skill.Aggression)) Attack(w, a, !w.Rng.Chance(a.Style.Lunge)); else if (w.Rng.Chance(0.5f)) Set(Mood.Watch, Haste(w, a) * w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a);
+        bool weary = v.Health < 0.4f || v.Stun > 0 || v.Phase == Phase.Recoil && v.Attack != Combat.Attack.None; if (weary || w.Rng.Chance(0.35f + 0.6f * a.Skill.Aggression + (Haste(w, a) < 1 ? 0.3f : 0) /* six seconds went by in which it walked round a person and did nothing */)) Attack(w, a, !w.Rng.Chance(a.Style.Lunge)); else if (w.Rng.Chance(0.5f)) Set(Mood.Watch, Haste(w, a) * w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a);
     }
     void After(World w, Fighter a, Fighter v, float d, float reach)
     {

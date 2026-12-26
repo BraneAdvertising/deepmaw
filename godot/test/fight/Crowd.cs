@@ -4,11 +4,11 @@ static class Crowd
 {
     public sealed class Sum { public float Time, Opened, Hero, Any, Rivals, Three, HeroTwo, Both, Quiet; public int Glory, Joined, Quarrels, Left, Eaten, Blows, Struck, Thirds, Won, Seized, Matches; public float[] Attack = new float[4]; public void Add(Sum o) { Time += o.Time; Opened += o.Opened; Hero += o.Hero; Joined += o.Joined; Glory += o.Glory; Quarrels += o.Quarrels; Left += o.Left; Eaten += o.Eaten; Any += o.Any; Rivals += o.Rivals; Three += o.Three; HeroTwo += o.HeroTwo; Both += o.Both; Blows += o.Blows; Struck += o.Struck; Thirds += o.Thirds; Won += o.Won; Seized += o.Seized; Matches += o.Matches; } }
     static bool Busy(Fighter a) => a.Attack != Attack.None && a.Phase != Phase.Recoil || a.SweepT >= 0 || a.DashT > 0 || a.Stomping || a.Beam.Lit;
-    public static Sum Free(int n, float most = 600, Level level = Level.Normal)
+    public static Sum Free(int n, float most = 600, Level level = Level.Normal, int from = 0)
     {
         var all = new Sum(); Parallel.For(1, n + 1, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
-            uint seed = (uint)i; var s = Setup.Free(seed, 3, level); var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = new HumanPilot(g, seed); var q = new Sum { Matches = 1 }; var P = g.Hero;
+            uint seed = (uint)(i + from); var s = Setup.Free(seed, 3, level); var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = new HumanPilot(g, seed); var q = new Sum { Matches = 1 }; var P = g.Hero;
             while (g.Ending == Ending.None && w.Time < most)
             {
                 p.Step(w); w.Step(); int k = w.Monsters.Count; bool any = false, riv = false; int on = 0, busy = 0; for (int j = 0; j < k; j++) if (b[j] is { } a && a.M.Alive && a.Foe >= 0 && w.Monsters[a.Foe].Alive) { float d = MathF.Sqrt(MathF.Pow(a.M.X - w.Monsters[a.Foe].X, 2) + MathF.Pow(a.M.Z - w.Monsters[a.Foe].Z, 2)); if (d > 8 * MathF.Max(a.M.R, w.Monsters[a.Foe].R)) continue; any = true; if (a.Foe != P.Id) riv = true; else { on++; if (Busy(a)) busy++; } }
@@ -33,7 +33,7 @@ static class Crowd
     }
     public static void Run(Action<string, bool, string> Check)
     {
-        var nrm = Guarded(Level.Normal, 48); var hrd = Guarded(Level.Hard, 48); var brt = Guarded(Level.Brutal, 48); Check("wit: the better the level, the more often it waits for the guard to drop", hrd.waits > 1.5f * nrm.waits && brt.waits > hrd.waits && hrd.into < nrm.into, $"waits in {nrm.waits:P0} / {hrd.waits:P0} / {brt.waits:P0} of its attacks on Normal, Hard, Brutal; into the guard {nrm.into:P0} / {hrd.into:P0} / {brt.into:P0} of its hits, hits {nrm.used:F0} / {hrd.used:F0} / {brt.used:F0}");
+        /* the heavy bite means to hit a guard: here only the quick ones count */ Brawl.FierceOften = Brawl.FierceGuarded = 0; var nrm = Guarded(Level.Normal, 48); var hrd = Guarded(Level.Hard, 48); var brt = Guarded(Level.Brutal, 48); Brawl.FierceOften = 0.22f; Brawl.FierceGuarded = 0.55f; Check("wit: the better the level, the more often it waits for the guard to drop", hrd.waits > 1.5f * nrm.waits && brt.waits > hrd.waits && hrd.into < nrm.into, $"waits in {nrm.waits:P0} / {hrd.waits:P0} / {brt.waits:P0} of its attacks on Normal, Hard, Brutal; into the guard {nrm.into:P0} / {hrd.into:P0} / {brt.into:P0} of its hits, hits {nrm.used:F0} / {hrd.used:F0} / {brt.used:F0}");
         var one = Gang(1, 32); var two = Gang(2, 32); var three = Gang(3, 32);
         Check("company: two or three on one take turns", two.both < 0.06f && three.both < 0.06f, $"strike at once {two.both:P0} and {three.both:P0} of the time");
         Check("company: more of them are more dangerous, but not twice as much", two.len < one.len && three.len < one.len && three.len > 0.5f * one.len, $"one that stands still is down after {one.len:F0} / {two.len:F0} / {three.len:F0} s against one, two, three");

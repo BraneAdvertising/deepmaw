@@ -23,6 +23,7 @@ boot_splash/show_image=false
 [audio]
 
 buses/default_bus_layout="res://game/buses.tres"
+driver/enable_input=true
 
 [debug]
 
@@ -56,6 +57,10 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 [shader_globals]
 
 kaiju_mid={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+kaiju_meal={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
@@ -107,6 +112,10 @@ look_body_side={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+look_body_day={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 look_lure={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
@@ -151,6 +160,14 @@ look_small={
 "type": "float",
 "value": 0.0
 }
+look_lamps={
+"type": "sampler2D",
+"value": ""
+}
+look_lamps_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 look_heights={
 "type": "sampler2D",
 "value": ""
@@ -163,13 +180,37 @@ look_clouds={
 "type": "sampler2D",
 "value": "res://assets/sky/cloud_map.png"
 }
+look_bank1={
+"type": "sampler2D",
+"value": ""
+}
+look_bank2={
+"type": "sampler2D",
+"value": ""
+}
+look_bank={
+"type": "float",
+"value": 0.0
+}
 look_drops={
 "type": "sampler2D",
 "value": "res://assets/sky/drops.png"
 }
+town_hurt={
+"type": "sampler2D",
+"value": ""
+}
+town_hurt_on={
+"type": "float",
+"value": 0.0
+}
 look_open={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
+}
+ground_ring={
+"type": "vec4",
+"value": Vector4(0, 99, 5, 0.2)
 }
 look_wet={
 "type": "vec4",

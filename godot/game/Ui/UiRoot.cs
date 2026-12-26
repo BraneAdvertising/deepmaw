@@ -16,7 +16,7 @@ public partial class UiRoot : CanvasLayer
     public bool Busy { get => busy; set { busy = value; Hud.Visible = !value && Playing && !Pause.Visible; if (!value) Away(); } }
     /// <summary>The player went to another window while it was loading: the match waits for him behind the menu.</summary>
     void Away() { if (Playing && looked && OwnsWindow && DisplayServer.GetName() != "headless" && !GetWindow().HasFocus()) SetPaused(true); } bool busy;
-    public PartyScreen Party { get; private set; }
+    public PartyScreen Party { get; private set; } public FriendsScreen Friends { get; private set; }
     /// <summary>Set for a match with other people: the menu opens, the game goes on. Line stands in that menu.</summary>
     public bool Live; public string LiveLine = "";
     public bool Playing { get; private set; } [Export] public bool OwnsWindow = true;
@@ -24,7 +24,7 @@ public partial class UiRoot : CanvasLayer
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; Layer = 10; UiSettings.Load(); UiSettings.Apply(GetWindow(), OwnsWindow && !placed); placed |= OwnsWindow; /* the window is put in its place once, not at every chapter */ Input.JoyConnectionChanged += Joy; GetWindow().SizeChanged += Fit; UiSettings.Changed += OnChanged;
-        MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); Party = this.Add(new PartyScreen { Visible = false }); MoveChild(Party, Pause.GetIndex()); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
+        MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); Party = this.Add(new PartyScreen { Visible = false }); MoveChild(Party, Pause.GetIndex()); Friends = this.Add(new FriendsScreen { Visible = false }); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
         Title.Start = m => Start?.Invoke(m); Title.Quit = () => { Quit?.Invoke(); QuitGuard.Now(GetTree()); }; Pause.Resume = () => SetPaused(false); Pause.Restart = () => { SetPaused(false); Restarted?.Invoke(); }; Pause.Quit = () => { SetPaused(false); ShowTitle(); ToTitle?.Invoke(); }; End.Again = () => { End.Visible = false; Restarted?.Invoke(); }; End.Menu = () => { ShowTitle(); ToTitle?.Invoke(); };
         ShowTitle();
     }
@@ -46,7 +46,8 @@ public partial class UiRoot : CanvasLayer
     {
         if (!Playing || Busy || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Hud.Visible = !on; Subs.Hold = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
     }
-    public override void _Process(double dt) { float k = Hud.Scale.X; Subs.K = k; Subs.Lift = -k * Mathf.Max(208, Hud.Coach.Now.Length > 0 && Hud.Coach.AnchorTop > 0.5f ? 150 + Hud.Coach.Size.Y : 0); Subs.Beside = Hud.GoalsWide * k; { var r = Subs.GetRect(); Hud.Said = Subs.Visible ? new Rect2(r.Position / k, r.Size / k) : default; } Subs.Below = Hud.Visible && Hud.S.Goals.Count > 0 && Hud.Calm.Shows(Calm.Part.Goals) ? k * (176 + 40 + 24 * Hud.S.Goals.Count) : 0; if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
+    int spoken = -1; float lift = 34, free;
+    public override void _Process(double dt) { float k = Hud.Scale.X; Subs.K = k; Hud.Speaking = Subs.Visible; if (Subs.Visible) { /* at the lower edge, out of the monster's way; over the powers while some of them are shown, and then until the line is over */ if (Subs.Spoken != spoken) { spoken = Subs.Spoken; lift = 34; } float up = Mathf.Max(34, Hud.Taken() + 10); if (up >= lift) { lift = up; free = 0; } else if ((free += (float)dt) > 0.5f) lift = UiSettings.LessMotion ? up : Mathf.MoveToward(lift, up, 500 * (float)dt); if (Hud.Coach.Now.Length > 0 && Hud.Coach.AnchorTop > 0.5f) lift = Mathf.Max(lift, 150 + Hud.Coach.Size.Y); } Subs.Lift = -k * lift; Subs.Between = lift < 206 ? 2 * (k * Hud.MapLeft - Hud.GetViewportRect().Size.X / 2) - 24 : 1e9f; Subs.Beside = Hud.GoalsWide * k; { var r = Subs.GetRect(); Hud.Said = Subs.Visible ? new Rect2(r.Position / k, r.Size / k) : default; } Subs.Below = Hud.Visible && Hud.S.Goals.Count > 0 && Hud.Calm.Shows(Calm.Part.Goals) ? k * (176 + 40 + 24 * Hud.S.Goals.Count) : 0; if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
     public override void _Input(InputEvent e) { UiSettings.Saw(e); if (Stage.Preparing && (e is InputEventKey or InputEventJoypadButton)) GetViewport().SetInputAsHandled(); /* the page stops the mouse only: Escape would let the match run behind it */ if (Visible && InputMap.HasAction("mute") && e.IsActionPressed("mute") && GetViewport().GuiGetFocusOwner() is not LineEdit) UiSettings.Mute(!UiSettings.Muted); }
     public override void _UnhandledInput(InputEvent e)
     {

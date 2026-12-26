@@ -10,7 +10,7 @@ clown
   hair: ball | of wool | r 0.085 | at 0.1 1.7 -0.03 | mirror x | colour e86a18
   hat: turn | of cloth | profile 0.075 0 0 0.2 | at 0 1.78 -0.02 | colour 3a6ad8
   pompom: ball | of wool | r 0.03 | at 0 1.985 -0.02 | colour f0f0f0
-  collar: turn | of cloth | profile 0.07 0 0.2 0.02 0.2 0.035 0.07 0.05 | at 0 1.47 0 | colour f4f0e8
+  collar: turn | of cloth | profile 0.058 0.010 0.110 -0.012 0.150 -0.030 0.158 -0.022 0.116 0.006 0.150 0.000 0.156 0.009 0.112 0.030 0.140 0.032 0.144 0.041 0.100 0.052 0.062 0.052 | at 0 1.468 -0.005 | squash 0.85 | colour f4f0e8
   shoe: ball | of leather | r 0.08 | high 0.8 | at 0.12 0.05 0.17 | mirror x | colour c81c1c
   button: ball | of plastic | r 0.022 | at 0 1.12 0.135 | row 3 0 0.1 0.004 | colour d81818
 
@@ -23,6 +23,8 @@ chef
   band: turn | of cloth | profile 0.1 0 0.1 0.09 | at 0 1.75 -0.02 | colour f6f4f0
   hat: ball | of cloth | r 0.14 | high 0.65 | at 0 1.9 -0.02 | colour f6f4f0
   scarf: turn | of cloth | profile 0.065 0 0.085 0.02 0.065 0.05 | at 0 1.475 0.01 | colour c82020
+  button: ball | of plastic | r 0.011 | at 0.034 1.08 0.108 | row 5 0 0.068 0.001 | mirror x | colour 2a2c30
+  apron: slab | of cloth | line -0.15 1.035 0.15 1.035 0.17 0.56 -0.17 0.56 | thick 0.008 | at 0 0 0.122 | colour ffffff
   spoon: bar | of wood | from 0.25 0.72 0.04 | to 0.25 1.1 0.1 | r 0.01
   spoon bowl: ball | of wood | r 0.035 | high 1.4 | at 0.25 1.12 0.105
 
@@ -78,7 +80,7 @@ angel
 
 fairy
   is a: person
-  words: pixie, tooth fairy, sprite, fairy godmother
+  words: ~pixie, tooth fairy, sprite, fairy godmother
   built by: assembled
   colour: e88ac0/8ad0a8/a88ae8
   from: person | size 0.3
@@ -89,7 +91,7 @@ fairy
 
 elf
   is a: person
-  words: christmas elf, ~goblin, ~imp, leprechaun, santa's helper, ~hobbit, dwarf man
+  words: christmas elf, ~goblin, ~imp, ~leprechaun, santa's helper, ~hobbit, dwarf man
   built by: assembled
   colour: 2f8a3a
   from: person | size 0.62 | stretch 1.1 1 1.1
@@ -174,7 +176,7 @@ doctor
 
 butler
   is a: person
-  words: waiter, waitress, maid, servant, footman, concierge
+  words: waiter, waitress, maid, servant, ~footman, concierge
   built by: assembled
   colour: 1c1c20
   from: person
@@ -237,7 +239,7 @@ newspaper
 
 shirt
   is a: clothing
-  words: t-shirt, tshirt, jumper, sweater, hoodie, jacket, coat, pyjamas, pajamas, raincoat, blouse, pullover, cardigan, vest
+  words: t-shirt, tshirt, jumper, ~sweater, hoodie, jacket, ~coat, ~pyjamas, ~pajamas, raincoat, blouse, pullover, ~cardigan, ~vest
   built by: assembled
   colour: d83a30/2a6ac8/3a9a4a/e8b020
   body: slab | of cloth | line -0.25 0 0.25 0 0.25 0.42 0.42 0.3 0.52 0.42 0.27 0.66 0.1 0.7 0 0.66 -0.1 0.7 -0.27 0.66 -0.52 0.42 -0.42 0.3 -0.25 0.42 | thick 0.05 | at 0 0.01 0 | soft 1
@@ -255,7 +257,7 @@ trousers
 
 dress
   is a: clothing
-  words: skirt, gown, ball gown, wedding dress, tutu
+  words: ~skirt, gown, ball gown, ~wedding dress, tutu
   built by: assembled
   colour: d83a7a/6a3ac8/2a9ab0
   skirt: turn | of cloth | profile 0.36 0 0.25 0.35 0.12 0.75 0.16 1.05 0.15 1.1 | soft 3
@@ -323,7 +325,7 @@ mask
 
 french fries
   is a: food
-  words: fries, chips, crisps, bag of chips, fish and chips
+  words: fries, chips, bag of chips, fish and chips
   built by: assembled
   use: eat
   colour: d02420
@@ -333,7 +335,7 @@ french fries
 
 drink
   is a: food
-  words: juice, orange juice, milkshake, smoothie, lemonade, soda, cola, cocktail, cold drink, apple juice, glass of water, water, squash, iced tea
+  words: juice, orange juice, lemonade, soda, cola, cocktail, cold drink, apple juice, glass of water, water, squash, iced tea
   built by: assembled
   colour: f0a020/e85a70/f0d840
   glass: turn | of glass | profile 0.03 0 0.04 0.14 0.038 0.14 0.028 0.006 0 0.006 | clear | colour e8f4f8
@@ -353,7 +355,7 @@ beer
 
 butter
   is a: food
-  words: margarine, tofu
+  words: margarine, ~tofu
   built by: assembled
   use: eat
   plate: turn | of china | profile 0.05 0 0.09 0.008 0.092 0.012 0 0.008 | colour f4f4f0
@@ -374,7 +376,7 @@ salad
 
 potato
   is a: food
-  words: sweet potato, onion, ~garlic, turnip, ~coconut, ~kiwi, ~nut, ~peanut, ~hazelnut, truffle, yam
+  words: ~sweet potato, ~kiwi, ~hazelnut, truffle, yam
   built by: assembled
   use: eat
   colour: b8905a/a87840
@@ -384,7 +386,7 @@ potato
 
 cucumber
   is a: food
-  words: courgette, zucchini, pickle, gherkin, ~pea, ~pea pod, ~pepper, ~bell pepper, ~aubergine, ~eggplant, ~avocado, ~celery, ~leek
+  words: courgette, zucchini, pickle, gherkin, ~pea, ~pea pod, ~aubergine, ~eggplant, ~celery
   built by: assembled
   use: eat
   colour: 3a7a2c
@@ -394,7 +396,7 @@ cucumber
 
 broccoli
   is a: food
-  words: brocoli, sprout, brussels sprout
+  words: brocoli, sprout, ~brussels sprout
   built by: assembled
   use: eat
   stalk: pipe | of leaf | line 0 0 0 0 0.09 0 | r 0.022 | colour 9ac060
@@ -404,7 +406,7 @@ broccoli
 
 bacon
   is a: food
-  words: ham
+  words: ~ham
   built by: assembled
   use: eat
   rasher: pipe | of meat | line 0 0.008 -0.12 0 0.018 -0.06 0 0.006 0 0 0.018 0.06 0 0.008 0.12 | r 0.02 | flat 0.2 | soft 3 | row 3 0.05 0 0 | colour b83c30
@@ -412,7 +414,7 @@ bacon
 
 stick
   is a: thing
-  words: branch, twig, walking stick, cane, wand, magic wand, pole, ~conductor's baton
+  words: branch, twig, walking stick, cane, pole, ~conductor's baton
   built by: assembled
   stick: pipe | of wood | line -0.4 0.015 0 -0.1 0.03 0.02 0.15 0.018 -0.01 0.42 0.02 0.02 | r 0.014 | end 0.008 | soft 3 | sides 8 | colour 7a5634
   twig: pipe | of wood | line 0.1 0.022 0 0.18 0.05 0.08 0.24 0.07 0.1 | r 0.007 | end 0.003 | soft 3 | sides 6 | colour 7a5634
@@ -494,7 +496,7 @@ picture
 
 window
   is a: building
-  words: window frame, stained glass window
+  words: window frame, ~stained glass window
   built by: assembled
   frame: box | of plank | size 1.2 0.07 0.1 | at 0 0 0 | colour f4f2ec
   frame 2: box | of plank | size 1.2 0.07 0.1 | at 0 1.33 0 | colour f4f2ec
@@ -521,7 +523,7 @@ coffee machine
 
 shop
   is a: building
-  words: bakery, store, supermarket, sweet shop, candy shop, cafe, coffee shop, restaurant, pizzeria, grocery, toy shop, pet shop, corner shop, butcher shop, ice cream shop, bar, pub, ~post office, hairdresser, flower shop, book shop, bookshop, ~cinema
+  words: store, ~supermarket, ~sweet shop, ~candy shop, ~cafe, ~coffee shop, ~restaurant, ~pizzeria, ~grocery, ~toy shop, ~pet shop, corner shop, ~butcher shop, ~ice cream shop, ~bar, ~pub, ~post office, ~hairdresser, ~flower shop, ~book shop, ~cinema
   built by: assembled
   colour: d8605a/4a8ab0/6a9a5a
   walls: box | of brick | size 6 3.6 5 | at 0 0 0 | colour f0e4cc
@@ -564,7 +566,7 @@ hot tub
 
 pond
   is a: thing
-  words: lake, puddle of water, duck pond, mud, mud puddle, swamp, ~river, stream, ~sea, ~ocean, lagoon
+  words: lake, puddle of water, duck pond, mud, mud puddle, swamp, ~sea, ~ocean, lagoon
   built by: assembled
   bed: turn | of stone | profile 2.15 0 2 0.025 0 0.025 | squash 0.72 | sides 26 | colour a89c80
   water: turn | of water | profile 1.9 0 1.85 0.03 0 0.05 | at 0 0.02 0 | squash 0.7 | sides 26 | colour 4a9ac0
@@ -644,7 +646,7 @@ headphones
 
 roller skate
   is a: toy
-  words: rollerblade, rollerskate, inline skate, ~ice skate, skate, ~ski, ~skis, roller skates, rollerblades
+  words: rollerblade, rollerskate, inline skate, ~ice skate, skate, roller skates, rollerblades
   built by: assembled
   colour: f4f2ee/e85a9a/3a9ad0
   boot: soft | of leather | bones 0 0.17 -0.05 0 0.33 -0.06 0.055 0.05 0 0.15 -0.05 0 0.13 0.1 0.055 0.045 | fine 40 | colour main
@@ -655,7 +657,7 @@ roller skate
 
 frisbee
   is a: toy
-  words: flying disc, disc, ~hula hoop, ~hoop
+  words: flying disc, disc
   built by: assembled
   colour: e8483a/3a9ae0/f0c030
   disc: turn | of plastic | profile 0.125 0 0.14 0.012 0.125 0.028 0 0.034 0 0.03 0.12 0.022 0.128 0.012 0.122 0 | soft 2
@@ -710,7 +712,7 @@ calculator
 
 ant
   is a: animal
-  words: ants, beetle, cockroach, termite, ~bug, ~insect, stag beetle, ~scorpion
+  words: ants, ~beetle, ~cockroach, ~termite, ~bug, ~insect, stag beetle, ~scorpion
   built by: assembled
   colour: 2a1c18/8a2c1c
   tail: ball | of chitin | r 0.0045 | high 0.85 | at 0 0.006 -0.0075 | colour main
@@ -752,7 +754,7 @@ king
   colour: 8a1c3a/3a2a8a
   from: person
   cloak: slab | of cloth | line -0.2 1.42 0.2 1.42 0.36 0.05 -0.36 0.05 | thick 0.03 | at 0 0 -0.17 | colour c81c2c
-  collar: turn | of wool | profile 0.08 0 0.22 0.02 0.22 0.06 0.08 0.07 | at 0 1.42 -0.01 | squash 0.8 | colour f8f6f0
+  collar: turn | of wool | profile 0.060 0.030 0.100 -0.020 0.145 -0.052 0.176 -0.058 0.190 -0.036 0.176 -0.006 0.140 0.018 0.100 0.052 0.068 0.066 | at 0 1.445 -0.012 | squash 0.72 | colour f8f6f0
   crown: turn | of gold | profile 0.088 0 0.1 0.075 | at 0 1.765 -0.01
   point: turn | of gold | profile 0.02 0 0 0.05 | at 0.092 1.83 -0.01 | row 1 0 0 0
   point 2: turn | of gold | profile 0.02 0 0 0.05 | at -0.092 1.83 -0.01
@@ -776,7 +778,7 @@ knight
 
 monster
   is a: creature
-  words: beast, furry monster, cookie monster, sea monster, cyclops, troll, ogre, golem, gremlin, boogeyman, bogeyman, creature, orc, minotaur, gargoyle, yeti > big white monster, bigfoot > big brown monster, sasquatch > big brown monster, snow monster > big white monster
+  words: beast, furry monster, cookie monster, ~sea monster, ~cyclops, ~troll, ogre, ~golem, gremlin, boogeyman, bogeyman, creature, orc, ~minotaur, gargoyle, ~yeti > big white monster, ~bigfoot > big brown monster, ~sasquatch > big brown monster, ~snow monster > big white monster
   built by: assembled
   colour: 7a4ac8/3a9ad0/5ab04a/d8783a
   body: soft | of fur | bones -0.1 0.55 0 0.1 0.55 0 0.42 0.42 0 0.95 0 0 1.15 0.02 0.4 0.33 | fine 60 | colour main
@@ -851,7 +853,7 @@ maze
 
 pie
   is a: food
-  words: apple pie, tart, cherry pie, pumpkin pie, quiche, cheesecake, meat pie
+  words: apple pie, ~tart, cherry pie, pumpkin pie, ~quiche, ~cheesecake, meat pie
   built by: assembled
   use: eat
   dish: turn | of steel | profile 0.1 0 0.13 0.035 0.135 0.036 0.1 0.004 0 0.004

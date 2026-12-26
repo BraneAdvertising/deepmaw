@@ -35,7 +35,7 @@ public sealed partial class Mind
     /// <summary>Somebody else is already at it. Two against one is no fight: in 30 of 48 Free Play matches a newcomer had both rivals on it at once while they left each other alone.</summary>
     bool Taken(Monster o) { foreach (var q in g.Minds) if (q != this && q.M.Alive && q.foe == o.Id && q.Wish is (Wish.Fight or Wish.LastStand or Wish.Seek or Wish.Lurk)) return true; return false; }
     /// <summary>In the wide world nobody who was swallowed comes back, so a rival has to be able to save itself: chased by somebody who could swallow it, it is for Dart seconds a third faster than that one, and out of sight. Not again within Gather seconds: who follows it up catches it.</summary>
-    const float Dart = 8, Gather = 45, QuarrelCut = 3, QuarrelGap = 35, Faster = 1.35f, /* health at which it breaks off a fight with the player: whoever is felled is eaten, and gone */ Careful = 0.5f; float dart, gathered; bool outcast;
+    const float Dart = 8, Gather = 45, QuarrelCut = 3, QuarrelGap = 55, Faster = 1.35f, /* health at which it breaks off a fight with the player: whoever is felled is eaten, and gone */ Careful = 0.5f; float dart, gathered; bool outcast;
     /// <summary>A beginner gets a breath: below R Beginner a rival that has been at grips with the player for Patience seconds, and nobody has won, lets go for a moment and stays near, where it can be found. Larger ones fight it out: letting go there made the match half as long again.</summary>
     const float Beginner = 50, Patience = 28, LetGoFor = 8, Stalemate = 60 /* above that size: two that are equals fought for ten minutes, neither ate nor won (growth up to 12 times the web's time); it swims off to another island and leaves the player alone for a minute */; float clash, leaving = -1;
     bool Weary(float t)
@@ -68,7 +68,7 @@ public sealed partial class Mind
     /// <summary>In the wide world a chase has an end: who has run for so many seconds gets slower until it has rested as long. At the same pace a hero followed one for forty minutes across the open sea.</summary>
     const float Breath = 9, Tired = 0.78f, Spent = 0.6f; float winded;
     float peace; /// <summary>In the wide world: it has felled the player and is content, goes back to its meals and leaves this one alone for a while, unless it is bitten.</summary>
-    internal void Content() { peace = g.Elapsed + 40 * (1.35f - Skill.Aggression); if (foe == g.Hero.Id && Wish is Wish.Fight or Wish.Seek or Wish.Lurk) { Become(Wish.Eat); Pause(g.World); } }
+    internal void Content() { peace = g.Elapsed + 40 * (1.35f - Skill.Aggression); if (foe >= 0 && (foe == g.Hero.Id || g.World.Monsters[foe].IsPlayer) && Wish is Wish.Fight or Wish.Seek or Wish.Lurk) { Become(Wish.Eat); Pause(g.World); } }
     bool diving; float surface; public int Dives;
     /// <summary>Is the sea a way out? The coast has to be near and not behind the one it runs from.</summary>
     bool SeaNear(World w, Monster from)

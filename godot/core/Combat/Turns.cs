@@ -7,7 +7,7 @@ namespace Deepmaw.Core.Combat;
 public sealed partial class Brawl
 {
     /// <summary>Longest turn in seconds, and the break before the next one comes.</summary>
-    public const float TurnMost = 5, TurnBreak = 0.4f;
+    public const float TurnMost = 5, TurnBreak = 0.1f;
     readonly int[] turnOf = NoTurns(); readonly float[] turnAt = new float[64];
     static int[] NoTurns() { var a = new int[64]; Array.Fill(a, -1); return a; }
 

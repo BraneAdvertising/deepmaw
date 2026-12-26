@@ -18,7 +18,9 @@ public partial class SkyShare : Node
     }
     public override void _ExitTree() { if (now == this) now = null; if (on) RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), Vector4.Zero); }
     static SkyShare now; /// <summary>How much sky there is over a place: 1 in the open.</summary>
-    public static float At(Vector3 p) => now is { on: true } s ? s.map.Share(p.X, p.Y, p.Z) : 1;
+    public static float At(Vector3 p, float reach = 26) => now is { on: true } s ? s.map.Share(p.X, p.Y, p.Z, reach) : 1;
+    /// <summary>Stands this body in the shade of houses, 0..1?</summary>
+    public static float Shaded(Vector3 p, float r, Vector3 sun) => now is { on: true } s ? s.map.Shaded(p.X, p.Y, p.Z, r, sun.X, sun.Y, sun.Z) : 0;
     long Count() { long n = w.Town.Opened.Count; for (int i = 0; i < w.Town.Here; i++) if (w.Town.Buildings[i].Down > 0) n += 100000; foreach (var h in w.Town.Opened.Values) n += h.Version / 8 * 1000003L; return n; }
     void Boxes() { map.Clear(); var t = w.Town; for (int i = 0; i < t.Here; i++) { var b = t.Buildings[i]; if (b.Down > 0) continue; float high = b.H; if (t.Opened.TryGetValue(i, out var h) && h.Whole > 0) high *= (float)h.Count / h.Whole; map.Box(b.X - b.W / 2, b.Z - b.D / 2, b.X + b.W / 2, b.Z + b.D / 2, high); } }
     Image Make() { Boxes(); return Finish(); }
@@ -27,6 +29,6 @@ public partial class SkyShare : Node
     {
         if (!on) return; if (work is { IsCompleted: true }) { if (work.IsCompletedSuccessfully) pic.Update(work.Result); work.Result?.Dispose(); work = null; }
         if ((wait -= (float)delta) > 0 || work != null) return; wait = 0.5f; bool there = w.Isles == null || w.Isles.HomeThere; if (!there) { on = false; RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), Vector4.Zero); return; }
-        long n = Count(); if (n == was) return; was = n; Boxes(); work = Task.Run(Finish);
+        long n = Count(); if (n == was) return; was = n; Boxes(); work = Crew.Run(Finish);
     }
 }

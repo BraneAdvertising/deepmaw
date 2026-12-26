@@ -19,6 +19,7 @@ uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 #include "under.gdshaderinc"
 #include "../look/shade.gdshaderinc"
 #include "../look/ball.gdshaderinc"
+#include "../look/banks.gdshaderinc"
 varying vec3 wp;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 // Bodies that fell into the water or leapt out of it: x, z, radius, second of it (radius 0: none). First a hole, then the water that closes over it stands up, and rings run out.
@@ -129,12 +130,14 @@ void fragment() {
 	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);
 	float lip = s < 110.0 && s > 1.0 ? shore_glow(s, shore.y, along(p)) : 0.0;   // light through the thin top of a wave
 	vec3 tone = murk * (1.0 - keep) + vec3(0.02, 0.16, 0.13) * lip * 0.5; if (spectrum && sea_only > 0.0) { float top = clamp(at.y * 0.55 + 0.55 * tops + 0.18, 0.0, 1.4), into = pow(max(0.0, dot(-Vw, normalize(sea_sun.xyz * vec3(1.0, 0.35, 1.0) + vec3(1e-4)))), 3.0), lean = 0.5 + 0.5 * dot(Vw, Ns); tone += vec3(0.010, 0.115, 0.095) * sea_only * sea_sun.w * top * (0.95 * into * (1.0 - 0.6 * lean) + 0.16 * lean * lean) * exp(-far * 0.0022); }   // the sun shines through the upper part of a wave that stands between it and the eye
+	vec2 pack = vec2(0.0); { float bk = bank_at(p, CAMERA_POSITION_WORLD.y); pack = ice_at(p, bk, CAMERA_POSITION_WORLD.y); if (bk > 0.0) tone = mix(tone, bank_tone(bk), min(1.0, 1.6 * bk)); }   /* islands that lie together stand on one bank */
 	tone = mix(tone, vec3(0.10, 0.36, 0.36) * (0.35 + 0.65 * sea_sun.w), 0.55 * milk); seen *= 1.0 - 0.6 * milk;   // full of fine bubbles: lighter and dense, under and round the white
 	ALBEDO = mix(tone * (1.0 - fres), vec3(0.80, 0.83, 0.84) * (0.72 + 0.28 * t2.y), foam);
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
 	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); SPECULAR *= 1.0 - 0.5 * big * smoothstep(60.0, 6.0, by); ROUGHNESS = mix(max(max(dull, 0.40 * big), mix(0.045, 0.34, sqrt(melt))), 0.85, foam); METALLIC = 0.0;
 	if (mirror_steps > 0 && foam < 0.9) { vec3 go = reflect(-Vw, normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.35))); go = normalize(vec3(go.x, max(go.y, 0.02), go.z)); float dice = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		vec4 m = shore_mirror(at + vec3(0.0, 0.05, 0.0), ball_turn(go, wp, 1.0), 0.3 + 0.015 * far, 60.0 + 4.0 * far, dice, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX); m.w *= film * (1.0 - foam); EMISSION += m.rgb * fres * m.w; SPECULAR *= 1.0 - m.w; }
+	if (pack.x > 0.0) { float k = pack.x * (1.0 - 0.85 * foam); ALBEDO = mix(ALBEDO, ice_tone(pack.y), k); EMISSION *= 1.0 - k; ROUGHNESS = mix(ROUGHNESS, 0.82, k); SPECULAR = mix(SPECULAR, 0.25, k); }
 	{ float dim = 1.0 - 0.45 * gloom * (1.0 - foam); ALBEDO *= dim; EMISSION *= dim; SPECULAR *= mix(1.0, 0.6, gloom); }
 	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
 	{ float cs = cloud_shade_sea(p, CAMERA_POSITION_WORLD.y); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)

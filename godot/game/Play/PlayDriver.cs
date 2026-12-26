@@ -72,9 +72,23 @@ public partial class PlayDriver : Node
         Hold(Key.Shift, c.Run || c.Dash); Hold(MouseButton.Left, c.Bite); Hold(MouseButton.Right, c.Breath); Hold(Key.G, c.Guard); Hold(Key.E, c.Sweep); Hold(Key.Space, c.Stomp);
         Shots(w.Time, $"R {P.R:F2} at {P.X:F0},{P.Z:F0} eaten {P.Eaten} health {w.Match.Brawl.Health(P.Id):F2} does {human.Now} wedged {human.Wedged}");
     }
+    /* what somebody types who has never made anything: letter by letter, a new thing every twenty seconds or when a monster is near */
+    static readonly string[] Tries = { "piano", "wall", "a big dog", "trampoline", "dragon", "unicorn with laser eyes", "banana skin", "helicopter", "rocket", "a very sad clown" }; int tried, letter = -1; float typeAt = 6;
+    static void Letter(Key k, char c) { foreach (bool on in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Unicode = on ? c : 0, Pressed = on }); }
+    bool Making_(SurvivalGame g, float dt)
+    {
+        if (g.Maker == null || g.Game.Ending != Ending.None) return false; if (letter < 0 && ((typeAt -= dt) > 0 || !g.Game.Person.Here)) return false; string s = Tries[tried % Tries.Length]; if (letter < 0) { LetGo(); Letter(Key.T, 't'); letter = 0; typeAt = 0.2f; return true; }
+        if ((typeAt -= dt) > 0) return true; typeAt = 0.12f; if (letter < s.Length) { char c = s[letter++]; Letter(c == ' ' ? Key.Space : Key.A + (c - 'a'), c); if (letter == s.Length) typeAt = 0.8f; return true; } if (letter == s.Length) { letter++; Take($"typed_{tried}"); return true; } Letter(Key.Enter, '\0'); Say($"typed {s}, made so far {g.Maker.Count}, charge {g.Maker.Charge:F0}"); tried++; letter = -1; typeAt = 18; return true;
+    }
+    /// <summary>--end=off, caught, rescued, late: brings a night on foot to that end after eight seconds, to look at its page. Off and caught need the maker.</summary>
+    static void Bring(SurvivalGame g, string how)
+    {
+        var G = g.Game; var p = G.Person; if (g.Maker is { } k) { foreach (var q in k.Moods) if (how == "off") q.Nerve = 0; else if (how == "caught") { q.Nerve = 0.3f; q.Trapped = true; } return; }
+        p.Safe = 5; if (G.Rescue < 0) G.Elapsed = MathF.Max(G.Elapsed, G.Setup.Length - 1); else if (how == "rescued") { p.X = G.LandX; p.Z = G.LandZ; }
+    }
     void OnFoot(SurvivalGame g, float dt)
     {
-        if (g.Game == null || g.World.Time <= 0 && !g.IsProcessing()) return; menuT = 0; var cam = Find<ChaseCamera>(g); var p = g.Game.Person; runner ??= new Runner(g.Game, skill, seed); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; p.WantUse = p.WantFlare = p.WantDive = false;
+        if (g.Game == null || g.World.Time <= 0 && !g.IsProcessing()) return; menuT = 0; if (Main.Arg("end") is string how && g.World.Time > 8) Bring(g, how); if (Making_(g, dt)) { if (drawing == 0) See(false); return; } var cam = Find<ChaseCamera>(g); var p = g.Game.Person; runner ??= new Runner(g.Game, skill, seed); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; p.WantUse = p.WantFlare = p.WantDive = false;
         if (x * x + z * z > 0.01f) Turn(cam, MathF.Atan2(x, z), dt); Walk(cam, x, z); Hold(Key.Shift, run); Hold(Key.C, low); Hold(Key.E, use); Hold(Key.Q, flare); Hold(Key.Space, dive); Shots(g.World.Time, $"at {p.X:F0},{p.Z:F0} breath {p.Stamina:F2} chases {g.Game.Chases} searches {g.Game.Searches}");
     }
     void Tale(StoryGame g, float dt)
@@ -86,13 +100,14 @@ public partial class PlayDriver : Node
     }
     // ---- together: another program on this or another computer
     bool netSeen; string page = ""; double pageT, bitT, wanderT; float wander; Rng dice = new(5); readonly int[] near = new int[2048]; int prey = -1; double preyT;
+    /* --press="Play the monster": what is pressed in the lobby before anything else */ bool lobbied; string press = Main.Arg("press")?.Replace('_', ' ');
     void Online(Deepmaw.Game.Net.OnlineGame g, float dt)
     {
         if (!netSeen) { netSeen = true; Say($"online: {(g.Go == "host" ? "opens a match" : "joins " + g.Go)}"); } See(false); pageT += dt; var ui = Find<UiRoot>(this); string now = $"{g.Rules?.Stage} seated {g.Rules?.Seated} title {ui?.Title.Visible} says '{ui?.Title.TogetherLine}'"; if (now != page) { page = now; pageT = 0; Say($"{clockT:F1} s  {now}"); if (ui is { Party.Visible: true }) shotDue = true; }
         if (shotDue && pageT > 1) { shotDue = false; Take(g.Rules?.Stage.ToString() ?? "wait"); return; }
-        if (ui is { Party.Visible: true } && !(g.Tale != null && g.Rules?.Stage == Deepmaw.Net.PartyPhase.Play) /* the page stays marked visible behind the story's own screen */) { LetGo(); if (g.Rules?.Stage == Deepmaw.Net.PartyPhase.Over) { if (pageT > 6) Finish("the result page"); return; } if (pageT > 2.5) foreach (var word in new[] { "Begin", "I am ready" }) if (Button_(ui.Party, word) is { Disabled: false } b) { pageT = 0; Click(b); return; } return; }
-        if (g.Rules?.Stage != Deepmaw.Net.PartyPhase.Play) { LetGo(); return; } started += dt; var w = g.World;
-        if (g.Walk is { } foot) { var p = foot.Me; if (runner == null) runner = new Runner(foot.Game, skill, seed + (g.Go == "host" ? 0u : 9u), p); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; var eye = Find<ChaseCamera>(foot); if (x * x + z * z > 0.01f) Turn(eye, MathF.Atan2(x, z), dt); Walk(eye, x, z); Hold(Key.Shift, run); Hold(Key.C, low); Hold(Key.E, use); Hold(Key.Q, flare); Hold(Key.Space, dive); var o = foot.Game.People; Shots(started, $"on foot at {p.X:F0},{p.Z:F0} down {p.Down} of {o.Count}, other {(o.Count > 1 ? $"{o[p == o[0] ? 1 : 0].X:F0},{o[p == o[0] ? 1 : 0].Z:F0}" : "-")} chases {foot.Game.Chases}"); return; }
+        if (ui is { Party.Visible: true } && !(g.Tale != null && g.Rules?.Stage == Deepmaw.Net.PartyPhase.Play) /* the page stays marked visible behind the story's own screen */) { LetGo(); if (g.Rules?.Stage == Deepmaw.Net.PartyPhase.Over) { if (pageT > 6) Finish("the result page"); return; } if (pageT > 2.5) foreach (var word in new[] { press ?? "Start", "Start", "Start now", "I am ready" }) if (Button_(ui.Party, word) is { Disabled: false } b) { if (!lobbied) { lobbied = true; pageT = 0.5; Take("lobby"); return; } pageT = 0; if (word == press) press = null; Click(b); shotDue = true; return; } return; }
+        if (g.Rules?.Stage != Deepmaw.Net.PartyPhase.Play) { LetGo(); return; } if (started == 0) Say("plays: can move now"); started += dt; var w = g.World;
+        if (g.Walk is { } foot) { if (Making_(foot, dt)) return; var p = foot.Me; if (runner == null) runner = new Runner(foot.Game, skill, seed + (g.Go == "host" ? 0u : 9u), p); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; var eye = Find<ChaseCamera>(foot); if (x * x + z * z > 0.01f) Turn(eye, MathF.Atan2(x, z), dt); Walk(eye, x, z); Hold(Key.Shift, run); Hold(Key.C, low); Hold(Key.E, use); Hold(Key.Q, flare); Hold(Key.Space, dive); var o = foot.Game.People; Shots(started, $"on foot at {p.X:F0},{p.Z:F0} down {p.Down} of {o.Count}, other {(o.Count > 1 ? $"{o[p == o[0] ? 1 : 0].X:F0},{o[p == o[0] ? 1 : 0].Z:F0}" : "-")} chases {foot.Game.Chases}"); return; }
         if (g.Tale is { Run: { } r } tg)
         {
             if (tg.Warming) return; if (r.Act is Act.Won or Act.Lost) { LetGo(); See(false); if ((waited += dt) > 2.5) { if (over == "") { over = "end"; Take("end"); } else Finish($"chapter {r.Chapter.N} {r.Act} after {r.Seconds:F0} s of play"); } return; }
@@ -110,13 +125,19 @@ public partial class PlayDriver : Node
     double started; bool shotDue; double endAt;
     double sceneNext; int chapters = (int)Main.ArgF("chapters", 1);
     /// <summary>A picture when it is time; otherwise nothing is drawn, so that minutes of play take less.</summary>
+    /* the line of help and the living: how long it stood, how often it lay on a body, how long the longest stood at a time */ double helped, longest, stood, lastT; int onBody, noted, spoke, lines; string lineNow = "";
+    void Help(double t)
+    {
+        double dt = Math.Clamp(t - lastT, 0, 0.5); lastT = t; UiRoot shown = null; void Shown(Node n) { if (shown != null) return; if (n is UiRoot { Playing: true, Visible: true } u && u.Hud.IsVisibleInTree()) { shown = u; return; } foreach (var c in n.GetChildren()) Shown(c); } Shown(this); /* a chapter has an interface of its own */ if (shown?.Hud is not { } h) return; h.Bodies.Look(h); if (shown.Subs.Visible && h.Bodies.Touches(h.Said, 0)) spoke++; if (h.Worded is { } w && h.Bodies.Touches(w, 0)) noted++; if (h.Coach.Shown) { helped += dt; if (h.Coach.Now != lineNow) { lineNow = h.Coach.Now; lines++; stood = 0; Say($"help '{lineNow}' at {t:F0} s, {h.Coach.GetRect()}"); } longest = Math.Max(longest, stood += dt); if (h.Bodies.Touches(h.Coach.GetRect(), 0)) onBody++; } else if (h.Coach.Now == "") lineNow = "";
+    }
     void Shots(double t, string what)
     {
+        Help(t); if (t >= most && !done_) Say($"help: {lines} lines, {helped:F0} s in all, the longest {longest:F1} s; on a body in {onBody} pictures, the big words in {noted}, what is said in {spoke}");
         if (t >= most) { Take("last"); LetGo(); done_ = true; return; } if (t < next) { See(false); return; } next = t < 2 ? (t < 0.5 ? 2 : every) : next + every; Say($"{t,5:F0} s  {what}"); Take($"{t:000}");
     }
     bool done_;
     /// <summary>The window's picture is worked out or not; the engine's frames go on either way (with RenderLoopEnabled off their memory is never given back).</summary>
-    bool sees = true; void See(bool on) { if (on == sees) return; sees = on; RenderingServer.ViewportSetUpdateMode(GetViewport().GetViewportRid(), on ? RenderingServer.ViewportUpdateMode.Always : RenderingServer.ViewportUpdateMode.Disabled); }
+    bool sees = true; static readonly bool drawn = Main.Arg("film") != null; /* every picture is drawn, for a film */ void See(bool on) { on |= drawn; if (on == sees) return; sees = on; RenderingServer.ViewportSetUpdateMode(GetViewport().GetViewportRid(), on ? RenderingServer.ViewportUpdateMode.Always : RenderingServer.ViewportUpdateMode.Disabled); }
     void Take(string name) { label = $"{n++:00}_{name}"; See(true); drawing = 6; }
     void Save() { DirAccess.MakeDirRecursiveAbsolute(dir); GetViewport().GetTexture().GetImage().SaveJpg($"{dir}/{label}.jpg", 0.88f); Say($"picture {label}"); if (done_) Finish("the time is up"); }
     void Say(string s) => GD.Print("PLAY " + s);

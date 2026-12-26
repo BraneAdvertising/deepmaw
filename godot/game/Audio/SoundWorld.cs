@@ -24,8 +24,8 @@ public partial class SoundView
             }
         if (Houses != null)
         {
-            foreach (var f in Houses.Falls) if (falls.Contains(f)) Sinking(f); else { falls.Add(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX, f.MidY, f.MidZ), f.Rooms.Length, false); }
-            for (int i = falls.Count - 1; i >= 0; i--) { var f = falls[i]; if (!f.Landed && Houses.Falls.Contains(f)) continue; falls.RemoveAt(i); Strikes(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX + 0.5f * f.DirX * f.Tall, f.Ground, f.MidZ + 0.5f * f.DirZ * f.Tall), f.Rooms.Length, true); }
+            foreach (var f in Houses.Falls) if (falls.Contains(f)) { if (f.Tower) Leans(f); else Sinking(f); } else { falls.Add(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX, f.MidY, f.MidZ), f.Rooms.Length, false); }
+            for (int i = falls.Count - 1; i >= 0; i--) { var f = falls[i]; if (!f.Landed && Houses.Falls.Contains(f)) continue; falls.RemoveAt(i); Strikes(f); Lies(f); if (f.Rooms.Length >= 10 && !f.Only) Collapse(new Vector3(f.MidX + 0.5f * f.DirX * f.Tall, f.Ground, f.MidZ + 0.5f * f.DirZ * f.Tall), f.Rooms.Length, true); }
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
         if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
@@ -126,12 +126,12 @@ public partial class SoundView
                 case EventKind.Unlock: if (m == hero) Say(unlock); break;
                 // the fight: in Hurt, Tear, Down, Up and Free the actor is the one it happens to; everywhere else the one who does it
                 case EventKind.Bite: Play(o != null ? chomp : bite, at, r); break;
-                case EventKind.Blow: Play(hit, at, r); Hurt(o, 0.9f); break;
+                case EventKind.Blow: Play(hit, at, r); Meets(m, o, at); Hurt(o, 0.9f); break;
                 case EventKind.Hurt: if (o != null) { if (!Again(hurtAt, m, 0.2f)) Play(tear, at, r, 0.6f); else if (now - cried[(m?.Id ?? 0) & 63] < 1.5f) break; Hurt(m); } else if (now - cried[(m?.Id ?? 0) & 63] > 2.2f) Hurt(m, 0.8f); break;   /* no attacker: a shell, whose blast is heard anyway */
                 case EventKind.Tear: Play(tear, at, r); if (m?.Species == Species.Ferrox) Play(plate, at, r); else Play(bones, at, r); if (!Again(torn, m, 0.8f)) cried[(m?.Id ?? 0) & 63] = -9; else if (now - cried[(m?.Id ?? 0) & 63] < 1.3f) break; Hurt(m, 1.1f); break;
                 case EventKind.Clash: if (m?.Species == Species.Ferrox || o?.Species == Species.Ferrox) Play(clunk, at, e.Size); Play(chomp, at, e.Size); Play(hit, at, e.Size); if (m?.Species == Species.Ferrox || o?.Species == Species.Ferrox) Play(plate, at, e.Size); break;
                 case EventKind.Down: if (m is { Carried: true }) { Play(down, at, r); Hurt(m); } /* struck on the ground by who has it in its hands: it lay beaten already */ else if (m != null) { Play(down, at, r); cried[m.Id & 63] = now + 2; Play(dying[(int)m.Species], V(m), r, 0.8f); if (m.Depth > 0.3f * r) Play(r > 6 ? bigsplash : splash, at, r); Boast(o, 5); } break;
-                case EventKind.Counter: Play(hit, at, r, 1.1f); Play(bones, at, r); Hurt(o, 1.2f); break;
+                case EventKind.Counter: Play(hit, at, r, 1.1f); Meets(m, o, at, 1.1f); Play(bones, at, r); Hurt(o, 1.2f); break;
                 case EventKind.Up: if (m != null) { Play(m.Species == Species.Ferrox ? riseIron : rise, at, r); Play(getup, at, r, 0.45f); Roar(m) /* furious: core/Combat/Openings.cs */; if (m.Species == Species.Ferrox) Play(servo, at, r); Play(muttering[(int)m.Species], at, r); } break;
                 case EventKind.Sweep: Play(whirl, at, r); break;
                 case EventKind.Throw: Play(whoosh, at, r); Play(grab, at, r, 0.7f); break;
@@ -143,7 +143,7 @@ public partial class SoundView
                 case EventKind.Fizzle: Play(steam, at, r); break;
                 case EventKind.Break: Broken(e, at); break;
                 case EventKind.Boom: if (o is { Carried: true } && m?.Species == Species.Ferrox) { Play(burst, at, r); break; } if (e.Target >= 0 && Food(e.Target) is FoodKind.Car or FoodKind.Truck or FoodKind.Police) { Play(carBurst, at, hero?.R ?? 1); Ablaze(at, 22, e.Size); break; } Play(e.Size > 6 ? blast : e.Size > 2.5f ? explode : boom, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.08f * e.Size, 0.4f, 1.1f)); break;
-                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); if (o.Species != Species.Deepmaw) Play(eat[(int)o.Species], at, o.R); if (world.Match is not { Ending: not Core.Modes.Ending.None }) Roar(o); /* the last one roars when it has swallowed */ if (o == hero) Score.Triumph(); } break;
+                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { if (m == hero) Swallowed(); Play(swallow, at, o.R); if (o.Species != Species.Deepmaw) Play(eat[(int)o.Species], at, o.R); if (world.Match is not { Ending: not Core.Modes.Ending.None }) Roar(o); /* the last one roars when it has swallowed */ if (o == hero) Score.Triumph(); } break;
             }
         }
     }
@@ -158,7 +158,7 @@ public partial class SoundView
         {
             case EventKind.Siren: if (Abyss == null) raid = now; break;   /* in chapter 7 it is the machine that has seen somebody (Boats) */
             case EventKind.Shot: if (e.Size > 1.2f) Missile(at); else Gun(at); break;
-            case EventKind.Impact: Play(e.Size > 4 ? explode : boom, at, e.Size, 0.8f); break;
+            case EventKind.Impact: if (Around.Under) Play(underBlast, at, e.Size, 0.9f); else Play(e.Size > 4 ? explode : boom, at, e.Size, 0.8f); break;
             case EventKind.Wreck: if (Swallows(e)) break; Play(explode, at, MathF.Max(2, e.Size)); Play(steel, at, MathF.Max(2, e.Size), 0.8f); Ablaze(at, 18, e.Size); break;
             case EventKind.Rifle: Play(pistol, at, 1, 0.9f); break;
             default: Hunter(e, at); break;

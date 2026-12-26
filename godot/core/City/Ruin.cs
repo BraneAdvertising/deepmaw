@@ -50,7 +50,7 @@ public sealed class Ruin
         rough = true; h = house; own = Kind.Of(house.Shape); c = cells; m = into; piece = false; m.Clear(); ox = -h.Xs[h.Nx] / 2; oy = 0; oz = -h.Zs[h.Nz] / 2; tall = house.Shape == 3 ? h.Ys[h.Ny] + 2.6f : h.Ys[h.Ny];
         for (int y = 0, k = 0; y < h.Ny; y++) for (int z = 0; z < h.Nz; z++) for (int x = 0; x < h.Nx; x++, k++)
                 {
-                    if (c[k] == 0) continue; float x0 = X(x), x1 = X(x + 1), y0 = Yy(y), y1 = Yy(y + 1), z0 = Z(z), z1 = Z(z + 1);
+                    if (c[k] == 0) continue; float x0 = X(x), x1 = X(x + 1), y0 = Yy(y), y1 = Yy(y + 1) - (On(x, y + 1, z) ? 0 : 0.9f) /* below what is drawn: from far off a roof lay in its own shadow and turned black at the first bite */, z0 = Z(z), z1 = Z(z + 1);
                     if (!In(x + 1, y, z)) Both(0, x1, z0, y0, z1, y1); if (!In(x - 1, y, z)) Both(0, x0, z0, y0, z1, y1); if (!In(x, y, z + 1)) Both(2, z1, x0, y0, x1, y1); if (!In(x, y, z - 1)) Both(2, z0, x0, y0, x1, y1);
                     if (h.Shape == 3 && !In(x, y + 1, z)) Top(x, y, z); else Both(1, y1, x0, z0, x1, z1);
                 }
@@ -133,7 +133,7 @@ public sealed class Ruin
     void Panel(int axis, int x, int y, int z, int far, bool outer, bool inside, float paintBack)
     {
         int ax = axis == 0 ? 0 : 1, az = axis == 0 ? 1 : 0; bool torn = false; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) torn |= Lost(x + a * ax, y + b, z + a * az);
-        int n = torn ? Fine : 1; float len = axis == 0 ? Z(z + 1) - Z(z) : X(x + 1) - X(x), s = far == 1 ? 1 : -1, plane = axis == 0 ? X(x + far) : Z(z + far), back = plane - s * Wall, u0 = axis == 0 ? Z(z) : X(x), v0 = Yy(y), hy = Yy(y + 1) - v0; Face front = h.Shape == 2 && y == 0 && x >= WestWing && z >= NorthWing ? Face.Trim : Face.Front; if (!outer) { plane += Wall / 2; back = plane - s * Wall; }
+        int n = torn ? Fine : 1; float len = axis == 0 ? Z(z + 1) - Z(z) : X(x + 1) - X(x), s = far == 1 ? 1 : -1, plane = axis == 0 ? X(x + far) : Z(z + far), back = plane - s * Wall, u0 = axis == 0 ? Z(z) : X(x), v0 = Yy(y), hy = Yy(y + 1) - v0 - (outer ? 0 : Under(x, y, z)); Face front = h.Shape == 2 && y == 0 && x >= WestWing && z >= NorthWing ? Face.Trim : Face.Front; if (!outer) { plane += Wall / 2; back = plane - s * Wall; }
         Span<float> gu = stackalloc float[(Fine + 1) * (Fine + 1)], gv = stackalloc float[(Fine + 1) * (Fine + 1)];
         for (int j = 0; j <= n; j++) for (int i = 0; i <= n; i++)
             {
@@ -166,9 +166,11 @@ public sealed class Ruin
     }
     static void Put(Span<float> p, int i, float u, float v, int axis, float plane) { p[i * 3] = axis == 0 ? plane : u; p[i * 3 + 1] = v; p[i * 3 + 2] = axis == 0 ? u : plane; }
     static void Four(Span<float> p, Span<float> gu, Span<float> gv, int a, int b, int c, int d, int axis, float plane) { Put(p, 0, gu[a], gv[a], axis, plane); Put(p, 1, gu[b], gv[b], axis, plane); Put(p, 2, gu[c], gv[c], axis, plane); Put(p, 3, gu[d], gv[d], axis, plane); }
+    /// <summary>A flat roof lies 0.3 m below the top of its storey: walls between rooms end under it, or their heads draw a white grid on the roof.</summary>
+    float Under(int x, int y, int z) => h.Shape != 3 && !In(x, y + 1, z) ? 0.3f + Slab * 0.5f : 0;
     void Doorway(int axis, int x, int y, int z, int far, float paint, float paintBack)
     {
-        float len = axis == 0 ? Z(z + 1) - Z(z) : X(x + 1) - X(x), s = far == 1 ? 1 : -1, mid = axis == 0 ? X(x + far) : Z(z + far), u0 = axis == 0 ? Z(z) : X(x), v0 = Yy(y), v1 = Yy(y + 1), a = u0 + len * 0.32f, b = u0 + len * 0.64f, top = v0 + MathF.Min(2.25f, (v1 - v0) * 0.78f);
+        float len = axis == 0 ? Z(z + 1) - Z(z) : X(x + 1) - X(x), s = far == 1 ? 1 : -1, mid = axis == 0 ? X(x + far) : Z(z + far), u0 = axis == 0 ? Z(z) : X(x), v0 = Yy(y), v1 = Yy(y + 1) - Under(x, y, z), a = u0 + len * 0.32f, b = u0 + len * 0.64f, top = v0 + MathF.Min(2.25f, (v1 - v0) * 0.78f);
         for (int q = 0; q < 2; q++) { float pl = mid + (q == 0 ? s : -s) * Wall / 2, d = q == 0 ? s : -s, pt = q == 0 ? paintBack : paint; Rect(axis, pl, u0, a, v0, v1, d, Face.Plaster, pt); Rect(axis, pl, b, u0 + len, v0, v1, d, Face.Plaster, pt); Rect(axis, pl, a, b, top, v1, d, Face.Plaster, pt); }
         Span<float> p = stackalloc float[12]; for (int q = 0; q < 2; q++) { float u = q == 0 ? a : b; Put(p, 0, u, v0, axis, mid - Wall / 2); Put(p, 1, u, v0, axis, mid + Wall / 2); Put(p, 2, u, top, axis, mid + Wall / 2); Put(p, 3, u, top, axis, mid - Wall / 2); float d = q == 0 ? 1 : -1; Quad(p, axis == 0 ? 0 : d, 0, axis == 0 ? d : 0, Face.Plaster, 0.5f); }
         Put(p, 0, a, top, axis, mid - Wall / 2); Put(p, 1, b, top, axis, mid - Wall / 2); Put(p, 2, b, top, axis, mid + Wall / 2); Put(p, 3, a, top, axis, mid + Wall / 2); Quad(p, 0, -1, 0, Face.Plaster, 0.5f);

@@ -30,7 +30,7 @@ public sealed partial class Mover
     float leapT = 9, vault, vaultU; /* the leap: 0 to 1 in the air, to 1.45 the landing; how far the legs are off the ground; the rules only slide it along */
     void Vault(Monster m, Fighter f, float r, float dt)
     {
-        vault = 0; float whole = Tuning.DashTime * Tuning.SizeTime(r); if (!Gnaws || f == null || m.Air || Swim > 0.3f || lying > 0) { leapT = 9; return; }
+        vault = 0; float whole = f?.DashFor ?? 1; if (!Gnaws || f == null || m.Air || Swim > 0.3f || lying > 0) { leapT = 9; return; }
         if (f.DashT > 0) leapT = Num.Clamp01(1 - f.DashT / whole); else if (leapT < 1) leapT = 1; else if (leapT < 9) leapT += dt / whole; if (leapT > 1.45f) { leapT = 9; return; } vaultU = MathF.Min(1, leapT); vault = Num.Smooth(0.03f, 0.16f, leapT) * (1 - Num.Smooth(1, 1.12f, leapT));
     }
     bool Slams => Strokes % 3 == 0 && mine != null && mine.Parts.ArmLeft(true) && mine.Parts.ArmLeft(false);
@@ -42,9 +42,9 @@ public sealed partial class Mover
     /// <summary>A bite without a hold: the quick one, one that missed, one that let go before the piece came off.</summary>
     static bool Short(Fighter f) => f.Attack == Attack.Quick || f.Missed || f.Phase == Phase.Recoil && !f.Torn;
     /// <summary>Where in its clip an attack is: the rules' phases, stretched.</summary>
-    static float Clock(Fighter f) => f.Phase switch
+    float Clock(Fighter f) => f.Phase switch
     {
-        Phase.Reach => f.T < f.Wind ? ClipsDeepmawFight.Wound * f.T / MathF.Max(1e-3f, f.Wind) : Num.Lerp(ClipsDeepmawFight.Wound, ClipsDeepmawFight.Struck, Num.Clamp01((f.T - f.Wind) / MathF.Max(1e-3f, f.Contact - f.Wind))),
+        Phase.Reach => f.T < f.Wind ? ClipsDeepmawFight.Wound * MathF.Min(1, f.T / MathF.Max(1e-3f, Looming(f) ? Draws(f) : f.Wind)) : Num.Lerp(ClipsDeepmawFight.Wound, ClipsDeepmawFight.Struck, Num.Clamp01((f.T - f.Wind) / MathF.Max(1e-3f, f.Contact - f.Wind))),
         Phase.Hold => Num.Lerp(ClipsDeepmawFight.Struck, ClipsDeepmawFight.Held, f.PhaseU), _ => Num.Lerp(ClipsDeepmawFight.Held, 1, f.PhaseU),
     };
     /// <summary>One row of a clip added on; mirrored, the arms change places as well.</summary>
@@ -57,12 +57,12 @@ public sealed partial class Mover
     void Taken(Monster m, Fighter f, float ahead, float left)
     {
         float by = MathF.Abs(ahead) + MathF.Abs(left); if (by < 0.05f) { (ahead, left) = f.HurtPart switch { Part.ArmL or Part.LegL => (0, -1), Part.ArmR or Part.LegR => (0, 1), Part.Tail => (1, 0), _ => (-1f, 0f) }; }
-        bool beside = MathF.Abs(left) > 0.9f * MathF.Abs(ahead); taken = suffers[(int)Species][beside ? 1 : ahead < 0 ? 0 : 2]; takenSide = beside ? left < 0 ? 1 : -1 : rng.Chance(0.5f) ? 1 : -1; takenT = 0; takenK = Math.Clamp(0.4f + 0.9f * f.HurtForce, 0.45f, 1.25f);
+        bool beside = MathF.Abs(left) > 0.9f * MathF.Abs(ahead); taken = suffers[(int)Species][beside ? 1 : ahead < 0 ? 0 : 2]; takenSide = beside ? left < 0 ? 1 : -1 : rng.Chance(0.5f) ? 1 : -1; takenT = 0.09f * Num.Smooth(2.5f, 7, Scale) /* already bent in the picture that stands still; a small one is over in a moment anyway, and fists would miss it */; takenK = Math.Clamp(0.55f + 0.88f * f.HurtForce, 0.65f, 1.3f) /* 0.4 and 0.45 to 1.25: who was hit hardly answered */;
     }
     /// <summary>Once a picture, on top of what the walk's clips say (in the units of the clips).</summary>
     void Blows(Monster m, Fighter f, float dt)
     {
-        raiseL = raiseR = outL = outR = bendL = bendR = 0; winds = Punches && f is { Attack: Attack.Blow, Phase: Phase.Reach or Phase.Recoil } || Fists && f is { Attack: Attack.Chomp or Attack.Quick }; Vault(m, f, Scale, dt); if (!FightClips) return; if (Punches && (takenT < 1 || fallState != 0)) winds = true; float slow = 0.45f + 0.55f * soft; short[] now = null; float at = 0, side = 1;
+        raiseL = raiseR = outL = outR = bendL = bendR = 0; winds = Punches && f is { Attack: Attack.Blow, Phase: Phase.Reach or Phase.Recoil } || Fists && f is { Attack: Attack.Chomp or Attack.Quick } || Gnaws && loom > 0; Vault(m, f, Scale, dt); if (!FightClips) return; if (Punches && (takenT < 1 || fallState != 0)) winds = true; float slow = 0.45f + 0.55f * soft; short[] now = null; float at = 0, side = 1;
         if (fallState == 1 && f is not { Flying: true }) { now = suffers[(int)Species][3]; at = fallP < 1 ? 0.7f * fallP : 0.7f + 0.3f * Num.Clamp01(layFor * slow / 0.9f); side = fallSide; }
         else if (fallState == 2) { now = suffers[(int)Species][4]; at = riseU; side = fallSide; }
         else if (Fists) { if (f is { Attack: Attack.Blow }) { now = Slams ? ClipsGormaulFight.Slam : ClipsGormaulFight.Hook; at = Clock(f); side = strikeSide; } else if (f is { Attack: Attack.Quick or Attack.Chomp }) { now = Short(f) ? ClipsGormaulFight.Nip : ClipsGormaulFight.Maul; at = Clock(f); side = (f.Chomps & 1) == 0 ? 1 : -1; } }

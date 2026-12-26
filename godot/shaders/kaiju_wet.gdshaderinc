@@ -16,3 +16,12 @@ void soak(inout vec3 c, inout float rough, inout float metal, vec2 uv, float muc
 	if (runs.x > 0.0 && sea > 0.0) {   // clear water in many thin runlets that wander and break off: it shines, it is not paint (wide it lay there in white bands)
 		float across = (beside.x + beside.y * 0.7) * 34.0; vec2 p = vec2(across + 1.6 * wet_n(vec2(across * 0.25, high * 5.0)), high * 3.2 + runs.y * 3.4); float s = smoothstep(0.60, 0.78, wet_n(p) * 0.6 + wet_n(p * vec2(2.7, 1.9) + 3.0) * 0.4) * sea * sqrt(runs.x); c = mix(c, c * 0.8 + vec3(0.10, 0.125, 0.135), 0.55 * s); rough = mix(rough, 0.05, s); metal *= 1.0 - s; }
 }
+
+/* Rain that bursts on his back: short bright points, each lives a tenth of a second, and a thin mist where it falls thickest. wp: place in the world, up: how far the hide faces the sky, away: metres from the lens (a point stays some pixels wide) */
+vec3 body_drops(vec3 wp, float up, float away) {
+	if (look_wet.x < 0.02 || up < 0.05) return vec3(0.0); float c = max(0.05, 0.011 * away); vec2 q = wp.xz / c, i = floor(q), f = fract(q) - 0.5; float t = floor(look_wet.w * 11.0), r = fract(sin(dot(i + t * vec2(0.37, 0.71), vec2(127.1, 311.7))) * 43758.5453);
+	float hit = step(1.0 - 0.10 * look_wet.x, r) * smoothstep(0.34, 0.10, length(f)); return vec3(0.75, 0.86, 1.0) * up * look_wet.x * (0.16 * hit + 0.002); }
+/* Water that runs off him: beads on their way down the flanks, each with a thin trail. m: place in the model (across, up, along), up: how far the hide faces the sky */
+vec3 body_beads(vec3 m, float up, float away, float big) {
+	if (look_wet.x < 0.02) return vec3(0.0); float side = smoothstep(0.75, 0.35, abs(up)) * smoothstep(14.0, 7.0, away / big); if (side <= 0.0) return vec3(0.0); float u = (m.z + 0.35 * m.x) * 8.0 + 0.30 * sin(m.y * 5.0), c = floor(u), r = fract(sin(c * 127.1) * 43758.5453), x = fract(u) - 0.5 - 0.5 * (r - 0.5);
+	float y = fract(m.y * 0.9 + look_wet.w * (0.35 + 0.35 * r) + r * 7.0), bead = smoothstep(0.11, 0.03, length(vec2(x, (y - 0.04) * 4.0))), trail = smoothstep(0.075, 0.015, abs(x)) * smoothstep(0.42, 0.04, y) * step(0.03, y); return vec3(0.62, 0.78, 1.0) * side * min(1.0, 1.4 * look_wet.x) * step(0.45, fract(r * 31.7)) * (0.55 * bead + 0.16 * trail); }

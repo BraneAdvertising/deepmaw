@@ -155,7 +155,7 @@ public sealed partial class Army : ISystem
     {
         v.PrevX = v.X; v.PrevY = v.Y; v.PrevZ = v.Z; v.Age += dt; v.Recoil = MathF.Max(0, v.Recoil - dt / 1.1f); if (v.Falling >= 0) { Sink(id, v, dt); return; }
         if (v.Food >= 0 && !w.Food.Alive[v.Food]) { v.Live = false; Lost++; return; }   // eaten or trodden flat: the monster has told of it already
-        if (Wounded(id, v, dt)) return; var m = Threat(v); int was = v.Target; v.Target = m?.Id ?? -1; if (m == null) v.Sees = false; else if (was < 0) v.Delay = v.Age < 1 ? v.Delay : r.Range(1, 3); v.Delay -= dt; v.Reload -= dt;
+        if (Wounded(id, v, dt)) return; var m = Threat(v); int was = v.Target; v.Target = m?.Id ?? -1; if (m == null) v.Sees = false; else if (was < 0) v.Delay = v.Age < 1 ? v.Delay : r.Range(1, 3); v.Delay -= dt; v.Reload -= dt; if (m != null && Grips(m)) v.Reload = MathF.Max(v.Reload, 0.6f);
         if (m != null && (v.Look -= dt) <= 0) { v.Look = 0.25f; float eye = v.Y + (v.Flies ? 1 : 2.2f); v.Sees = cover == null || !cover.Blocks(v.X, eye, v.Z, m.X, m.ChestY, m.Z) || !cover.Blocks(v.X, eye, v.Z, m.X, m.Y + 2 * m.R, m.Z); }
         if (v.Kind == Unit.Jet) Jet(id, v, m, dt); else if (v.Flies) Hover(id, v, m, dt); else Roll(id, v, m, dt);
     }
@@ -196,6 +196,11 @@ public sealed partial class Army : ISystem
     }
 
     // ---------------------------------------------------------------- shots
+    /// <summary>In a duel the army looks on while the two are at each other: its shells burst on them in the same moment as the blows, and nobody saw any more what had struck whom.</summary>
+    bool Grips(Monster m)
+    {
+        if (!brawl.Duel || !brawl.Open) return false; foreach (var o in w.Monsters) if (o != m && o.Alive && (o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z) < 6.25f * (o.R + m.R) * (o.R + m.R)) return true; return false;
+    }
     void Fire(int id, Vehicle v, Monster m, bool rocket)
     {
         int k = Array.FindIndex(Shots, static s => !s.Live); if (k < 0) return; float a = v.Yaw + v.Turret, up = v.Gun, far = v.Kind == Unit.Tank ? 4.8f : v.Kind == Unit.Launcher ? 3 : 0.8f; ref var q = ref Shots[k]; float s = MathF.Sin(a), c = MathF.Cos(a);

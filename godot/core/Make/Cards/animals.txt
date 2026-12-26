@@ -2,12 +2,15 @@
 # How to write one like another: like, tall (height of the back over the forelegs) or scale, then trunk.long, trunk.deep, trunk.wide, neck.long, neck.thick, neck.tilt (degrees, down), head.big, head.snout, head.tilt,
 # head.wide, legs.long, legs.thick, foot.big, tail.tilt, wing.long, wing.wide, tail.long, tail.thick, ear.long, ear.thick ...; 1 is as drawn. "tail/colour: 111111" changes one field of a line that was handed down. "mane: none" takes it away.
 # size: height and weight of grown ones from and to, and their own pace in metres a second, for the checks. Where no source is named the numbers are own knowledge, not looked up.
+# skin: one lays a closed skin over all pieces of the main stuff (Life/Pelt.cs), with muscles, lids and toes by rule (Life/Anatomy.cs). Dials, 1 is usual, 0 is none: muscle, ribs, brow, cheek, toes (how many), claw, chin; muzzle and snout (pads, furrow and mouth, needs a part named nose), nostril (for a snout without one), pale and mask (colours of the muzzle, of a bare face), fine (how much finer the net is on the face).
+# Fins, wings, ears, feathers and whatever is of another stuff keep their own shapes. A body that is one smooth spindle (penguin, whale) is better without it.
 
 horse
   is a: hoofed animal
   built by: four-legged
   size: high 2.0 2.7 | kg 380 750 | pace 1.3 2.0 | source own knowledge
   marks: mane, long face, hoofs
+  skin: one | ribs 0.5 | cheek 1.2 | brow 0.8 | muscle 1.1 | nostril 0.26
   made of: fur
   vary: 0.05
   coat.1: back 5f3a24 | second 5f3a24 | belly 553421 | ends 1b1613 | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
@@ -46,6 +49,7 @@ cow
   built by: four-legged
   size: high 1.5 2.0 | kg 450 950 | pace 1.0 1.8 | source own knowledge
   marks: patches, udder, horns
+  skin: one | ribs 0.4 | cheek 0.8 | brow 0.8
   made of: fur
   vary: 0.05
   gait: gait | nod 0.05
@@ -106,9 +110,9 @@ dog
     0.685 0.71 0.675 0.68 0.016
   jaw: fix | on head | role bites | at 0 0.66 0.51 | slices
     0.5 0.68 0.51 0.625 0.05  0.58 0.672 0.58 0.628 0.038  0.65 0.672 0.64 0.64 0.026  0.665 0.67 0.66 0.655 0.012
-  nose: fix | on head | of hide | colour 120f0e | at 0 0.72 0.7 | slices
+  nose: fix | on head | of nose | colour 120f0e | at 0 0.72 0.7 | slices
     0.66 0.743 0.665 0.71 0.012  0.685 0.74 0.682 0.708 0.017  0.696 0.727 0.69 0.713 0.008
-  eyes: eyes | on head | at 2.55 0.82 | r 0.0165 | colour 1a0f08
+  eyes: eyes | on head | at 2.55 0.82 | r 0.0142 | colour 1a0f08
   ear: spike | pair | on head | role hears | r 0.022 0.012 | most 0.016 | flat 0.4 | line 0.055 0.8 0.46  0.088 0.755 0.475  0.082 0.68 0.49
   tail: chain | on rump | role swings | cuts 1 2 3 | sides 8 | slices
     -0.34 0.565 -0.335 0.51 0.024  -0.42 0.565 -0.415 0.51 0.026  -0.497 0.598 -0.523 0.547 0.024  -0.583 0.665 -0.607 0.635 0.017  -0.642 0.735 -0.653 0.722 0.006
@@ -124,6 +128,7 @@ dog
   form.shoulder: 0.18
   form.hock: 0.06
   bridge: bridge | on head | from 1.9 | to 5.2 | r 0.030 0.018 | high 0.009
+  skin: one | toes 4 | muzzle 0.62 | snout 1.9 | chin 0
 
 cat
   is a: cat family
@@ -136,17 +141,17 @@ cat
   coat.1: back 7a6a56 | second 463a2f | belly b8a890 | ends 8a7a66 | pattern stripes | size 0.05 | share 0.42 | hair 0.008
   coat.2: back b8783c | second 86481c | belly d9b48a | ends d2a878 | pattern stripes | size 0.05 | share 0.42 | hair 0.008
   coat.3: back 7c7a78 | second 55524f | belly aeaaa6 | ends 918e8a | pattern stripes | size 0.05 | share 0.42 | hair 0.008
-  coat.face: size 0.022 | share 0.2
+  coat.face: size 0.022 | share 0
   root: chest
   nods: neck, upper neck, head
   body: chain | cuts 3 6 7 | root 1 | neck 6 | sides 20 | fine 5 | names rump, chest, neck, upper neck | slices
     -0.205 0.225 -0.2 0.175 0.015  -0.19 0.245 -0.175 0.145 0.038  -0.135 0.262 -0.125 0.13 0.047  -0.05 0.258 -0.045 0.12 0.048  0.04 0.248 0.04 0.115 0.048  0.11 0.255 0.115 0.115 0.046
     0.155 0.265 0.17 0.135 0.04  0.185 0.285 0.21 0.18 0.034  0.215 0.305 0.235 0.22 0.031
   head: chain | on upper neck | role head, bites | coat face | sides 20 | fine 5 | soft 0.02 | slices
-    0.195 0.305 0.205 0.245 0.025  0.215 0.33 0.22 0.228 0.042  0.25 0.334 0.25 0.226 0.048  0.28 0.315 0.275 0.235 0.04  0.3 0.287 0.295 0.243 0.026  0.312 0.277 0.306 0.253 0.014
-  eyes: eyes | on head | at 2.75 0.80 | r 0.0098 | colour 7a8a28 | deep 0.55
-  ear: spike | pair | on head | role hears | r 0.0175 0.002 | most 0.001 | flat 0.45 | line 0.03 0.318 0.232  0.036 0.345 0.234  0.04 0.374 0.236
-  nose: nub | on head | of hide | colour 9a5a50 | size 0.0055 0.0045 0.006 | at 0 0.274 0.311
+    0.195 0.305 0.205 0.245 0.025  0.215 0.33 0.22 0.228 0.042  0.25 0.334 0.25 0.226 0.048  0.28 0.314 0.272 0.238 0.034  0.3 0.288 0.292 0.247 0.019  0.312 0.279 0.306 0.257 0.010
+  eyes: eyes | on head | at 2.75 0.80 | r 0.0104 | colour 7a8a28 | deep 0.55
+  ear: spike | pair | on head | role hears | r 0.0205 0.002 | most 0.002 | flat 0.40 | line 0.029 0.316 0.232  0.036 0.340 0.235  0.041 0.362 0.236
+  nose: nub | on head | of nose | colour 8a5048 | size 0.0055 0.0045 0.006 | at 0 0.276 0.313
   tail: chain | on rump | role swings | cuts 1 2 3 4 | sides 8 | slices
     -0.195 0.238 -0.19 0.212 0.012  -0.245 0.238 -0.24 0.212 0.013  -0.32 0.235 -0.31 0.21 0.013  -0.366 0.268 -0.385 0.248 0.013  -0.392 0.332 -0.416 0.322 0.012  -0.392 0.385 -0.405 0.383 0.006
   fore: legs | on chest | rank 1 | off 0.25 | fold 1 | ends 0.5 | sides 10 | joints 0 0.5  2 0.35  4 0.5  5 0.5 | slices
@@ -162,6 +167,7 @@ cat
   form.hock: 0.10
   mouth: mouth | on head | from 3.6 1.95 | to 4.8 2.45 | r 0.0011
   bridge: bridge | on head | from 2.3 | to 4.6 | r 0.010 0.006 | high 0.003
+  skin: one | toes 4 | claw 0.3 | muzzle 1.05 | snout 0.35 | pale d8c8b4
   whisker pad: ball | pair | on head | colour belly | r 0.0105 | at 0.0085 0.2635 0.299
 
 elephant
@@ -169,6 +175,7 @@ elephant
   built by: four-legged
   size: high 3.0 4.0 | kg 4000 9500 | pace 1.0 2.4 | source own knowledge
   marks: trunk, great ears, tusks
+  skin: one | muscle 0.6 | brow 1 | cheek 0.8
   made of: hide
   vary: 0.06
   gait: gait | runs no | nod 0.03 | lift 0.06 | fold 0.75 | pace 0.25
@@ -206,6 +213,7 @@ giraffe
   built by: four-legged
   size: high 4.3 5.8 | kg 700 1700 | pace 1.2 2.6 | source own knowledge
   marks: very long neck, brown fields with pale seams
+  skin: one | muscle 1 | brow 0.8 | nostril 0.2
   made of: fur
   vary: 0.05
   gait: gait | nod 0.07 | pace 0.75 | lift 0.08
@@ -244,6 +252,7 @@ crocodile
   built by: sprawling
   size: high 0.4 0.9 | kg 180 600 | pace 0.3 1.0 | source own knowledge
   marks: long flat snout with teeth, spines along the back, low belly
+  skin: one | brow 1.2 | cheek 0
   made of: scale
   vary: 0.12
   gait: gait | runs no | wave 0.11 | nod 0.01 | lift 0.22 | fold 0.5
@@ -316,6 +325,7 @@ eagle
   built by: bird
   size: high 0.55 0.8 | kg 3 7 | pace 9 17 | source own knowledge
   marks: broad wings with fingers, hooked yellow beak, white head and tail
+  skin: one | muscle 0.4 | brow 1.2 | cheek 0.3
   made of: feather
   vary: 0.06
   gait: gait | runs no | nod 0 | lift 0.2 | fold 0.8
@@ -424,15 +434,16 @@ lion
   head.snout: 1.5
   legs.thick: 0.98
   foot.big: 1.15
-  ear.long: 0.55
+  ear/r: 0.0165 0.0105
+  ear.long: 0.42
   coat.1: back c49a5c | second b08648 | belly dcc49a | ends c8a068 | mane 5a3018 | mane2 82501f | pattern plain | size 0.3 | share 0 | hair 0.008
   coat.2: back b88a50 | second a07840 | belly d4b88a | ends bc945c | mane 3c2416 | mane2 5e3a1e | pattern plain | size 0.3 | share 0 | hair 0.008
   coat.3: none
   eyes/colour: b07a20
-  nose/size: 0.0115 0.008 0.010
+  nose/size: 0.0100 0.0070 0.0085
   nose/colour: 3a2622
-  mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 25 | at 0 0.274 0.236 | r 0.048 | long 0.090 | thick 0.0120 | step 0.20 | rows 4
-  under mane: ball | on upper neck | of hair | colour 4e2a16 | r 0.068 | at 0 0.262 0.192
+  mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 20 | at 0 0.274 0.236 | r 0.048 | long 0.105 | thick 0.0165 | step 0.19 | rows 4
+  skin: one | toes 4 | claw 0.3 | muzzle 1.25 | snout 0.7 | pale dcc8a0 | brow 1.3
   tuft: spike | on tail 5 | of hair | colour mane | r 0.007 0.004 | most 0.016 | line 0 0.345 -0.403  0 0.38 -0.398  0 0.42 -0.392
   tail.thick: 0.7
   tail.tilt: 75
@@ -492,7 +503,7 @@ donkey
   like: horse
   size: high 1.4 2.0 | kg 130 320 | pace 1.0 1.8 | source own knowledge
   marks: very long ears, grey, white muzzle
-  words: mule > big donkey, ass
+  words: ~mule > big donkey, ass
   tall: 1.12
   neck.long: 0.85
   neck.thick: 1.0
@@ -617,6 +628,7 @@ sheep
 duck
   is a: water bird
   like: eagle
+  skin: one | muscle 0.3 | brow 0.25 | cheek 0.3
   size: high 0.3 0.55 | kg 0.6 2.0 | pace 12 26 | source own knowledge
   marks: broad flat yellow beak, green head, low boat-like body
   words: mallard, drake
@@ -816,6 +828,7 @@ rabbit
 monkey
   is a: ape family
   like: cat
+  skin: one | toes 5 | claw 0 | brow 1.2 | cheek 0.4 | muzzle 1.35 | snout 0.4 | mask d8a884
   size: high 0.4 0.75 | kg 4 16 | pace 0.6 1.2 | source own knowledge
   marks: bare pale face, round ears at the sides, long limbs, long curled tail
   tall: 0.42
@@ -833,11 +846,10 @@ monkey
   coat.2: back 4a3a30 | second 3a2c24 | belly 8a725c | ends 33261e | pattern shades | size 0.06 | share 0.3 | hair 0.01
   coat.3: none
   eyes/colour: 1c0e08
-  eyes/r: 0.006
-  eyes/at: 3.3 0.62
-  face: ball | on head | of hide | colour d8a884 | r 0.034 | at 0 0.272 0.280
-  muzzle: ball | on head | of hide | colour d8a884 | r 0.021 | at 0 0.254 0.312
-  nose: none
+  eyes/r: 0.0078
+  eyes/at: 2.95 0.60
+  nose/colour: 4a2e26
+  nose/size: 0.0062 0.0036 0.0042
   ear: spike | pair | on head | role hears | of hide | colour d09c78 | flat 0.45 | r 0.012 0.006 | most 0.006 | line 0.043 0.285 0.24  0.055 0.290 0.236  0.066 0.294 0.232
 
 goat
@@ -869,7 +881,7 @@ deer
   like: goat
   size: high 1.2 2.1 | kg 55 230 | pace 0.9 1.8 | source own knowledge
   marks: branched antlers, slender legs, reddish brown
-  words: stag, doe, elk > big deer
+  words: stag, doe, ~elk > big deer
   tall: 1.05
   legs.long: 1.18
   legs.thick: 0.66
@@ -917,6 +929,7 @@ frog
   size: high 0.05 0.13 | kg 0.02 0.5 | pace 0.05 0.4 | source own knowledge
   marks: eyes on top of a wide head, folded long hind legs, green
   words: toad, tadpole > small frog
+  skin: one | brow 0.6 | cheek 0
   made of: hide
   vary: 0.12
   gait: gait | runs no | wave 0.02 | nod 0 | lift 0.3 | fold 0.5
@@ -962,7 +975,7 @@ octopus
   size: high 0.3 0.75 | kg 2 25 | pace 0.2 1.0 | source own knowledge
   scale: 0.92
   marks: eight long arms, great soft head with eyes
-  words: squid, kraken > colossal octopus
+  words: ~squid, kraken > colossal octopus
   made of: hide
   vary: 0.08
   gait: gait | wave 0.02
@@ -984,6 +997,7 @@ dinosaur
   scale: 0.95
   marks: huge head with great teeth, tiny arms, level body and long tail
   words: tyrannosaurus, tyrannosaurus rex, t-rex, t rex, trex, allosaurus, dino, raptor > small dinosaur
+  skin: one | brow 1.4 | cheek 0.8 | nostril 0.16
   made of: scale
   vary: 0.06
   gait: gait | runs no | nod 0.02 | lift 0.10 | fold 0.7 | waddle 0.03 | wave 0.05
@@ -1017,7 +1031,7 @@ boar
   like: pig
   size: high 0.65 1.2 | kg 50 260 | pace 0.7 1.5 | source own knowledge
   marks: tusks, bristles standing along the back, long dark head, high shoulders
-  words: wild boar, wild pig, warthog
+  words: wild boar, wild pig, ~warthog
   tall: 0.8
   legs.long: 0.78
   legs.thick: 0.8
@@ -1081,9 +1095,8 @@ chimpanzee
   tail: none
   coat.1: back 1e1a18 | second 141110 | belly 3a322c | ends 1a1614 | pattern shades | size 0.08 | share 0.3 | hair 0.02
   coat.2: none
-  face/colour: a88468
-  muzzle/colour: b48e70
-  muzzle/r: 0.025
+  skin/mask: b08a6c
+  skin/brow: 1.6
   ear/colour: 9a7458
   ear/r: 0.017 0.010
 
@@ -1099,8 +1112,8 @@ gorilla
   neck.thick: 1.3
   head.big: 0.95
   coat.1: back 24211f | second 6a6866 | belly 2a2624 | ends 171413 | pattern plain | size 0.2 | share 0 | hair 0.03
-  face/colour: 2c2624
-  muzzle/colour: 342c2a
+  skin/mask: 4a423e
+  skin/brow: 2.0
   ear/colour: 2c2624
   ear/r: 0.009 0.006
 
@@ -1245,3 +1258,334 @@ pegasus
   coat.2: none
   coat.3: none
   coat.4: none
+
+dragon
+  is a: tale animal
+  built by: four-legged
+  size: high 2.4 3.6 | kg 900 2600 | pace 1.0 2.2 | source nobody has weighed one
+  marks: horns, wings of skin, long tail with a blade, scales, spines along the back
+  skin: one | toes 4 | claw 1 | brow 1.7 | cheek 1 | muscle 1.2 | nostril 0.24 | ribs 0.3
+  made of: scale
+  vary: 0.05
+  gait: gait | flex 0.18 | lift 0.12 | nod 0.02
+  coat.1: back 2f5a34 | second 1c3822 | belly c0a468 | ends 26482a | pattern stripes | size 0.42 | share 0.4 | hair 0.02
+  coat.2: back 7a2018 | second 451210 | belly c89a5c | ends 5a1814 | pattern stripes | size 0.42 | share 0.4 | hair 0.02
+  coat.3: back 34456c | second 1e2a48 | belly a8a48c | ends 2a3858 | pattern stripes | size 0.42 | share 0.4 | hair 0.02
+  coat.jaw: back belly | pattern plain
+  root: chest
+  nods: neck, upper neck, head
+  body: chain | cuts 3 6 8 | root 1 | neck 6 | sides 20 | fine 4 | names rump, chest, neck, upper neck | slices
+    -0.95 1.30 -0.92 1.02 0.12  -0.85 1.42 -0.80 0.88 0.21  -0.55 1.48 -0.50 0.84 0.27  -0.10 1.46 -0.08 0.76 0.31  0.35 1.50 0.38 0.72 0.33  0.65 1.58 0.72 0.80 0.29
+    0.85 1.72 1.00 1.02 0.22  1.02 1.95 1.20 1.42 0.165  1.12 2.22 1.32 1.82 0.14  1.24 2.48 1.46 2.14 0.125  1.40 2.66 1.60 2.36 0.12
+  head: chain | on upper neck | role head, bites | sides 16 | soft 0.1 | slices
+    1.38 2.70 1.50 2.34 0.11  1.50 2.80 1.56 2.33 0.185  1.68 2.79 1.66 2.34 0.20  1.86 2.65 1.84 2.36 0.145  2.06 2.57 2.04 2.36 0.112  2.22 2.56 2.20 2.36 0.105  2.31 2.49 2.28 2.37 0.065
+  jaw: fix | on head | role bites | coat jaw | sides 12 | at 0 2.34 1.55 | slices
+    1.52 2.38 1.54 2.22 0.15  1.70 2.33 1.72 2.17 0.155  1.90 2.28 1.90 2.15 0.118  2.08 2.25 2.08 2.15 0.088  2.18 2.23 2.17 2.17 0.05
+  teeth: teeth | on head | count 7 | step 0.062 | r 0.014 | gum 2.40 | mid 2.355 | tip 2.285 | edge 1.84 0.140  2.06 0.108  2.24 0.092
+  eyes: eyes | on head | at 2.25 1.02 | r 0.036 | colour d8a020
+  horn: spike | pair | on head | role stabs | of horn | colour 3a3028 | r 0.046 0.008 | sides 10 | line 0.10 2.74 1.56  0.155 2.92 1.38  0.185 3.12 1.12
+  ear: spike | pair | on head | role hears | r 0.030 0.004 | most 0.022 | flat 0.35 | line 0.150 2.62 1.50  0.215 2.66 1.38  0.260 2.72 1.22
+  cheek horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.028 0.005 | line 0.165 2.50 1.52  0.24 2.49 1.38  0.29 2.54 1.20
+  chin horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.020 0.004 | line 0.14 2.30 1.60  0.18 2.23 1.50  0.20 2.20 1.38
+  crest: crest | on body | count 16 | from -0.88 | step 0.142 | single 9 | r 0.040 | high 0.13 0.10 0.6
+  tail: chain | on rump | role swings | cuts 1 2 3 4 | sides 12 | slices
+    -0.86 1.41 -0.83 0.94 0.19  -1.25 1.27 -1.20 0.90 0.155  -1.70 1.00 -1.66 0.72 0.115  -2.20 0.72 -2.18 0.52 0.080  -2.70 0.55 -2.69 0.42 0.052  -3.15 0.60 -3.15 0.53 0.025
+  blade: spike | on tail 5 | role covers | of horn | colour 3a3028 | r 0.02 0.004 | most 0.13 | flat 0.16 | line 0 0.565 -3.08  0 0.62 -3.34  0 0.72 -3.62
+  fore: legs | on chest | rank 1 | off 0.25 | fold 1 | ends 0.6 | sides 12 | joints 0 0.5  2 0.35  4 0.5  5 0.5 | slices
+    1.15 0.86 0.44 0.10 0.20  0.90 0.90 0.46 0.13 0.25  0.70 0.80 0.48 0.11 0.26  0.50 0.72 0.53 0.08 0.26  0.28 0.70 0.55 0.068 0.26  0.15 0.71 0.54 0.068 0.26
+    0.10 0.78 0.54 0.085 0.26  0.05 0.88 0.54 0.105 0.26  0 0.88 0.55 0.095 0.26
+  hind: legs | on rump | rank 0 | off 0 | fold -1 | ends 0.6 | sides 12 | joints 0 0.5  2 0.75  4 0.35  6 0.5 | slices
+    1.20 -0.46 -0.90 0.12 0.18  0.95 -0.30 -0.96 0.16 0.24  0.74 -0.30 -0.90 0.13 0.26  0.53 -0.56 -0.93 0.09 0.25  0.35 -0.84 -1.05 0.066 0.24  0.22 -0.84 -1.0 0.066 0.24
+    0.12 -0.78 -0.97 0.075 0.24  0.06 -0.62 -0.97 0.105 0.24  0 -0.62 -0.95 0.095 0.24
+  wing: web | on chest | shoulder 0.20 1.42 0.42 | wrist 1.05 2.35 0.30 | r 0.055 | arch 0.12 | colour belly | tips 2.55 2.05 0.10  2.35 1.55 -0.62  1.60 1.22 -1.02  0.26 1.28 -0.62
+
+# ---- wished for most often by fresh readers and missing until now (docs/expect/w1..w4.tsv)
+kangaroo
+  is a: mammal
+  like: dinosaur
+  size: high 1.2 2.2 | kg 25 95 | pace 0.7 2.4 | source own knowledge
+  scale: 0.205
+  marks: upright, long feet, thick tail on the ground, long ears, small arms
+  words: ~wallaby > small kangaroo, roo, joey > tiny kangaroo
+  made of: fur
+  skin: one | brow 0.3 | cheek 0.5 | muscle 0.8 | nostril 0.1
+  coat.1: back a87848 | second 8a5e38 | belly e0c8a4 | ends 5a4030 | pattern shades | size 0.4 | share 0.25 | hair 0.03
+  coat.2: back 8a8078 | second 6e645c | belly d4ccc0 | ends 4a423c | pattern shades | size 0.4 | share 0.25 | hair 0.03
+  trunk.wide: 0.8
+  trunk.deep: 1
+  neck.thick: 0.9
+  legs.long: 0.82
+  foot.big: 1.5
+  body/slices: -6.0 0.35 -6.0 0.2 0.05  -4.8 0.62 -4.8 0.25 0.16  -3.7 1.0 -3.6 0.45 0.26  -2.6 1.65 -2.4 0.85 0.36  -1.5 2.45 -1.1 1.4 0.5  -0.7 3.3 0.3 1.7 0.78  0.1 4.1 1.0 2.4 0.72  0.7 4.8 1.5 3.4 0.55  1.05 5.3 1.75 4.2 0.38  1.3 5.8 1.85 4.95 0.27  1.5 6.2 2.05 5.5 0.24
+  head/slices: 1.4 6.3 1.7 5.6 0.2  1.7 6.65 1.85 5.6 0.34  2.2 6.65 2.2 5.6 0.34  2.75 6.25 2.6 5.55 0.22  3.2 5.95 3.05 5.5 0.17  3.42 5.8 3.3 5.5 0.13  3.5 5.7 3.42 5.55 0.07
+  jaw: none
+  teeth: none
+  brow: none
+  eyes/r: 0.09
+  eyes/colour: 1c0e08
+  nose: ball | on head | of hide | colour 1c1410 | r 0.1 | at 0 5.74 3.46
+  ear: spike | pair | on head | role hears | r 0.16 0.04 | most 0.06 | flat 0.45 | line 0.2 6.55 1.8  0.32 7.2 1.72  0.36 7.8 1.8
+  arm/r: 0.13 0.08
+  arm/line: 0.40 4.2 1.35  0.56 3.5 1.65  0.44 3.15 2.25
+  finger: none
+
+sloth
+  is a: mammal
+  like: bear
+  size: high 0.3 0.75 | kg 4 24 | pace 0.1 0.8 | source own knowledge; the pace follows from the legs, a real one is far slower
+  marks: shaggy, long arms, pale face with a dark band over the eyes, long claws
+  tall: 0.36
+  legs.long: 0.8
+  legs.thick: 0.95
+  foot.big: 0.8
+  neck.long: 0.9
+  head.big: 0.85
+  head.snout: 0.55
+  coat.1: back 5e5038 | second 4a3e2a | belly 6a5c44 | ends 4e4230 | pattern shades | size 0.08 | share 0.4 | hair 0.05
+  coat.2: none
+  eyes/colour: 140c08
+  ear: ball | pair | on head | role hears | of fur | colour 6a5a40 | r 0.012 | at 0.05 0.3 0.235
+  face: none
+  nose: ball | on head | of hide | colour 2a1c18 | r 0.011 | at 0 0.272 0.345
+  band: ball | pair | on head | of fur | colour 4a3620 | r 0.0095 | at 0.031 0.29 0.284
+  head/coat: face
+  coat.face: back 7e6a4c | belly c0a880 | ends b09870 | pattern plain
+  trunk.long: 0.8
+  gait: gait | runs no | lift 0.05
+
+otter
+  is a: mammal
+  like: cat
+  size: high 0.2 0.45 | kg 4 18 | pace 0.4 1.0 | source own knowledge
+  marks: long low body, short legs, thick tapering tail, pale throat, blunt whiskered muzzle
+  words: otters, ~beaver, ~weasel, ~stoat, ~mink, ~ferret, ~marten, ~polecat, ~mongoose
+  tall: 0.198
+  trunk.long: 1.12
+  trunk.wide: 1.1
+  legs.long: 0.55
+  legs.thick: 1.15
+  foot.big: 1.3
+  neck.thick: 1.35
+  neck.tilt: -6
+  head.big: 1
+  tail.thick: 2.4
+  tail.long: 0.75
+  tail.tilt: 40
+  ear.long: 0.45
+  coat.1: back 6a4a30 | second 543822 | belly d0b898 | ends 4a3220 | pattern shades | size 0.08 | share 0.2 | hair 0.01
+  coat.2: none
+  coat.3: none
+  eyes/colour: 140c08
+  eyes/at: 2.7 0.95
+  eyes/r: 0.006
+  head.snout: 0.9
+
+raccoon
+  is a: mammal
+  like: fox
+  size: high 0.3 0.6 | kg 4 16 | pace 0.5 1.0 | source own knowledge
+  marks: black mask round the eyes, ringed bushy tail, grey, hunched
+  words: racoon, trash panda, ~badger, ~skunk
+  tall: 0.32
+  legs.long: 0.9
+  trunk.wide: 1.15
+  trunk.deep: 1.12
+  ear.long: 0.55
+  head.big: 1.15
+  head.snout: 0.75
+  coat.1: back 6a625a | second 4a423c | belly a8a094 | ends 1c1614 | pattern shades | size 0.1 | share 0.35 | hair 0.02
+  tail/ends: 0 0.5
+  mask: ball | pair | on head | of fur | colour 141110 | r 0.026 | at 0.042 0.768 0.512
+  ring: none
+  eyes/colour: 140c08
+  tail tip: none
+  legs.thick: 1
+  ear.thick: 1.3
+  neck.long: 0.75
+  trunk.long: 0.82
+
+koala
+  is a: mammal
+  like: bear
+  size: high 0.35 0.7 | kg 5 20 | pace 0.3 0.8 | source own knowledge
+  marks: big round fluffy ears, large black nose, grey, hardly a tail
+  tall: 0.275
+  head.big: 1.25
+  head.snout: 0.7
+  legs.thick: 1.15
+  coat.1: back 6e6c6e | second 5c5a5c | belly bab6b2 | ends 565254 | pattern shades | size 0.08 | share 0.2 | hair 0.03
+  coat.2: none
+  eyes/colour: 140c08
+  ear: ball | pair | on head | role hears | of fur | colour 7c787a | r 0.021 | at 0.04 0.312 0.232
+  nose: ball | on head | of hide | colour 16100e | r 0.014 | at 0 0.268 0.33
+  legs.long: 0.62
+  trunk.long: 0.72
+  trunk.wide: 1.05
+
+capybara
+  is a: mammal
+  like: pig
+  size: high 0.4 0.7 | kg 30 80 | pace 0.5 1.1 | source own knowledge
+  marks: barrel body, blunt square muzzle, tiny ears, no tail, brown
+  words: ~guinea pig > small capybara, ~wombat, ~groundhog, ~marmot, ~tapir > big capybara
+  tall: 0.445
+  made of: fur
+  legs.long: 0.6
+  legs.thick: 0.85
+  head.big: 1.1
+  head.snout: 0.72
+  coat.1: back 6a4428 | second 573620 | belly 7a5838 | ends 432c1c | pattern shades | size 0.1 | share 0.3 | hair 0.03
+  muzzle: none
+  ear/line: 0.085 1.52 1.18  0.105 1.57 1.18  0.11 1.6 1.2
+  ear/r: 0.032 0.012
+  ear/colour: 5a3e28
+  tail: none
+  eyes/colour: 140c08
+  neck.tilt: -14
+  trunk.wide: 1.1
+  neck.thick: 1.5
+
+alpaca
+  is a: hoofed animal
+  like: sheep
+  size: high 1.2 2.0 | kg 45 170 | pace 0.8 1.6 | source own knowledge
+  marks: long upright neck, woolly body, upright ears, tuft on the head
+  words: alpacas, vicuna
+  tall: 0.95
+  neck.long: 1.9
+  neck.thick: 0.85
+  neck.tilt: -52
+  legs.long: 1.05
+  head.big: 0.8
+  coat.1: back e4d8c4 | second d4c6ae | belly e4d8c4 | ends c8b89c | pattern shades | size 0.12 | share 0.3 | hair 0.05
+  coat.2: back 8a5e3c | second 744c30 | belly 8a5e3c | ends 6a4830 | pattern shades | size 0.12 | share 0.3 | hair 0.05
+  coat.face: back e8dcc8 | belly e8dcc8 | ends d8c8b0 | pattern plain
+  ear/line: 0.06 1.56 1.2  0.075 1.68 1.19  0.07 1.78 1.21
+  ear/colour: d8c8b0
+
+meerkat
+  is a: mammal
+  like: cat
+  size: high 0.15 0.4 | kg 1 5 | pace 0.4 1.0 | source own knowledge
+  marks: slim, dark rings round the eyes, thin tail, pointed muzzle
+  words: meerkats, ~lemur
+  tall: 0.2
+  trunk.wide: 0.8
+  trunk.deep: 0.85
+  legs.long: 0.8
+  neck.long: 1.25
+  neck.tilt: -22
+  head.snout: 1.35
+  head.big: 0.95
+  ear.long: 0.4
+  tail.thick: 0.8
+  coat.1: back c8a070 | second 9a7448 | belly ecdcc0 | ends 5a4028 | pattern stripes | size 0.05 | share 0.25 | hair 0.008
+  coat.2: none
+  coat.3: none
+  eyes/colour: 140c08
+
+hyena
+  is a: dog family
+  like: wolf
+  size: high 0.7 1.1 | kg 25 80 | pace 0.8 1.5 | source own knowledge
+  marks: high shoulders, sloping back, spots, round ears
+  words: hyenas, african wild dog, ~jackal
+  tall: 0.74
+  trunk.wide: 1
+  neck.thick: 1.35
+  neck.long: 1.1
+  head.big: 1.1
+  head.snout: 0.95
+  ear.long: 0.8
+  coat.1: back b09468 | second 4a3826 | belly c4ac84 | ends 4a3a2a | pattern spots | size 0.07 | share 0.35 | hair 0.02
+  coat.2: none
+  form.withers: 0.18
+
+buffalo
+  is a: hoofed animal
+  like: cow
+  size: high 1.4 2.1 | kg 450 1200 | pace 0.9 1.7 | source own knowledge
+  marks: huge shoulders, shaggy dark front, short curved horns
+  words: ~bison, ~water buffalo, ~yak, ~wildebeest, ~musk ox
+  tall: 1.44
+  trunk.deep: 1.12
+  trunk.wide: 1.1
+  neck.thick: 1.5
+  neck.long: 0.8
+  neck.tilt: 14
+  head.big: 1.15
+  legs.long: 0.85
+  udder: none
+  coat.1: back 4a3222 | second 36241a | belly 3a281c | ends 1c1410 | pattern shades | size 0.2 | share 0.4 | hair 0.05
+  coat.2: none
+  coat.3: none
+  form.withers: 0.22
+
+goose
+  is a: water bird
+  like: swan
+  size: high 0.55 1.05 | kg 2.5 8 | pace 12 26 | source own knowledge
+  marks: white or grey, shorter thicker neck than a swan, orange bill and feet
+  words: geese, gander, gosling > tiny goose, canada goose
+  tall: 0.5
+  neck.long: 0.6
+  neck.thick: 1.25
+  legs.thick: 1.8
+  leg/shank: e07a28
+  toes/colour: e07a28
+  knob: none
+
+hamster
+  is a: mammal
+  like: rabbit
+  size: high 0.05 0.13 | kg 0.05 0.35 | pace 0.1 0.6 | source own knowledge
+  marks: round, golden and white, small round ears, full cheeks, stub of a tail
+  words: hamsters, ~gerbil, ~chinchilla
+  tall: 0.049
+  trunk.wide: 1.45
+  trunk.deep: 1.15
+  trunk.long: 0.78
+  legs.long: 0.7
+  neck.thick: 1.5
+  neck.long: 0.7
+  head.big: 1.15
+  coat.1: back d09848 | second b8803a | belly f8f0e0 | ends f0dcc0 | pattern shades | size 0.03 | share 0.25 | hair 0.004
+  coat.2: none
+  coat.3: none
+  head.snout: 0.7
+  nose/size: 0.0085 0.0070 0.0090
+  ear: ball | pair | on head | role hears | of fur | colour e0b080 | r 0.0135 | squash 0.5 | at 0.03 0.327 0.236
+  eyes/at: 2.7 0.85
+  eyes/r: 0.0078
+
+llama
+  is a: hoofed animal
+  like: alpaca
+  size: high 1.5 2.4 | kg 90 260 | pace 0.9 1.8 | source own knowledge
+  marks: longer neck and face than an alpaca, banana ears, less wool on the head
+  words: llamas, lama, lamas, guanaco
+  tall: 1.22
+  head.big: 0.95
+  head.snout: 1.2
+  coat.1: back a8744a | second f0e8dc | belly f0e8dc | ends f0e8dc | pattern fields | size 0.4 | share 0.4 | hair 0.035
+
+moose
+  is a: hoofed animal
+  like: deer
+  size: high 2.0 3.4 | kg 270 750 | pace 1.0 2.4 | source own knowledge
+  marks: broad flat antlers, long hanging nose, high shoulders, dark brown
+  words: mooses, european elk
+  tall: 1.63
+  legs.long: 1.1
+  legs.thick: 0.8
+  trunk.deep: 0.95
+  neck.long: 0.85
+  neck.thick: 1.15
+  neck.tilt: -5
+  head.big: 1.1
+  head.snout: 1.12
+  coat.1: back 4a3222 | second 3a261a | belly 5a4230 | ends 8a7460 | pattern shades | size 0.3 | share 0.25 | hair 0.012
+  horn: spike | pair | on head | role stabs | of horn | colour b89c74 | flat 0.3 | r 0.04 0.2 | line 0.05 1.60 1.20  0.28 1.70 1.16  0.50 1.86 1.12  0.68 2.06 1.08
+  tine: spike | pair | on horn | role stabs | of horn | colour b89c74 | flat 1 | r 0.026 0.006 | line 0.30 1.72 1.18  0.36 1.76 1.32  0.38 1.88 1.44
+  middle tine: spike | pair | on horn | role stabs | of horn | colour b89c74 | flat 1 | r 0.026 0.006 | line 0.50 1.90 1.12  0.50 2.10 1.16  0.48 2.26 1.18
+  upper tine: spike | pair | on horn | role stabs | of horn | colour b89c74 | flat 1 | r 0.026 0.006 | line 0.68 2.04 1.08  0.82 2.14 1.10  0.92 2.30 1.12

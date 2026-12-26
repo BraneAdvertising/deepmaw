@@ -1,0 +1,4 @@
+A person on foot is hunted by a monster of R 6 (about 14 m tall). Only its steps come from recordings already in the game; the music is worked out by us (tools/port/sound/hunted.py).
+ 0 s  unseen, it comes from 220 m to 90 m: only its steps, further and further to be heard, next to no music
+14 s  seen: strings jump in, a drone and short bows, the heart; it comes to 26 m, the tension grows with the time in sight, not with nearness
+30 s  lost: the tension falls away over some eight seconds, it goes off again

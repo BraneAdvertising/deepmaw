@@ -41,7 +41,7 @@ public partial class Fx
     /// <summary>What flies when a thing is broken: chips, shards, sparks and dust of each part near the blow, by what it is made of. The pieces themselves are Break, or the game's.</summary>
     public void Splinters(Making.Thing t, Transform3D place, Vector3 at, float force = 1, Broken how = null)
     {
-        Tell(t, place, at, force, how); var own = place.AffineInverse() * at; float size = MathF.Max(0.2f, t.Size.Length) * place.Basis.Scale.X, wide = 0.45f * MathF.Max(0.2f, t.Size.Length), sum = 0; var share = new float[t.Parts.Count]; for (int i = 0; i < share.Length; i++) { var p = t.Parts[i]; var c = p.Pose.Place(p.Middle); float d = new Vector3(c.X, c.Y, c.Z).DistanceTo(own) / wide; share[i] = MathF.Pow(p.Half.Length, 1.2f) / (1 + d * d); if (how != null) share[i] *= Num.Clamp01(1.4f * how.Felt[i] - 0.2f) * (Broken.Of(p.Stuff) == Gives.Bursts ? 3 : 1); sum += share[i]; }
+        long c0 = Clock(); Tell(t, place, at, force, how); Part("noise", c0); var own = place.AffineInverse() * at; float size = MathF.Max(0.2f, t.Size.Length) * place.Basis.Scale.X, wide = 0.45f * MathF.Max(0.2f, t.Size.Length), sum = 0; var share = new float[t.Parts.Count]; for (int i = 0; i < share.Length; i++) { var p = t.Parts[i]; var c = p.Pose.Place(p.Middle); float d = new Vector3(c.X, c.Y, c.Z).DistanceTo(own) / wide; share[i] = MathF.Pow(p.Half.Length, 1.2f) / (1 + d * d); if (how != null) share[i] *= Num.Clamp01(1.4f * how.Felt[i] - 0.2f) * (Broken.Of(p.Stuff) == Gives.Bursts ? 3 : 1); sum += share[i]; }
         float all = Math.Clamp(26 + 26 * size, 26, 130) * (0.35f + 0.65f * Num.Clamp01(force)), fast = 1.9f * MathF.Pow(size, 0.25f) * (0.5f + force), unit = 0.028f * MathF.Pow(size, 0.55f); if (sum < 1e-6f) return; int clouds = Many(7);
         for (int i = 0; i < share.Length; i++)
         {
@@ -65,12 +65,13 @@ public partial class Fx
     int looks;
     void Fall(float dt)
     {
-        looks++; Wreck fresh = null; Crush(dt);
+        looks++; Wreck fresh = null; long c0 = Clock(); Crush(dt); Part("trodden", c0);
         if (broken.TryDequeue(out var w))   // one in every picture
         {
+            c0 = Clock();
             if (wrecks.Count >= MostBroken) Away(0); bool there = GodotObject.IsInstanceValid(w.From) && w.From.IsInsideTree(); Ailing ill = null; if (there) { foreach (var q in ailing) if (q.Node == w.From) ill = q; w.From.Visible = false; }
             if (w.Raw != null) { AddChild(w.Node = new MeshInstance3D { Mesh = Shown.Build(w.Raw, Shown.Skin), GlobalTransform = w.Place, Layers = 1 }); float far = 60 / MathF.Max(0.001f, w.Place.Basis.Scale.X); w.Parts = new Moved.One(w.Node, Math.Min(Moved.Most, w.Broken.Pieces.Count), new Aabb(Vector3.One * -far, Vector3.One * 2 * far)); w.Raw = null; wrecks.Add(w); if (ill != null) { var u = w.Tumble; float turn = w.Place.Basis.Scale.X; Inherit(ill, w.Node, w.Parts, w.Broken, (k, own) => { ref var b = ref u.Bodies[k]; return new Vector3(b.At.X, b.At.Y, b.At.Z) + new Basis(new Quaternion(b.Q.X, b.Q.Y, b.Q.Z, b.Q.W)) * ((own - Of(w.Broken.Pieces[k].Middle)) * turn); }); } } if (there) Clear(w.From);
-            if (w.Node == null) Splinters(w.Thing, w.Place, w.At, w.Force, w.Broken); else { w.Chips = true; fresh = w; }
+            if (w.Node == null) Splinters(w.Thing, w.Place, w.At, w.Force, w.Broken); else { w.Chips = true; fresh = w; } Part("broken thing", c0);
         }
         for (int i = 0; i < wrecks.Count; i++) if (wrecks[i] is { Chips: true } c && c != fresh) { c.Chips = false; Splinters(c.Thing, c.Place, c.At, c.Force, c.Broken); break; }   /* one picture later, so that no picture has both */
         for (int i = wrecks.Count - 1; i >= 0; i--)
@@ -129,7 +130,7 @@ public partial class Fx
     void MakeShine()
     {
         const int S = 64; var img = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float u = (x + 0.5f) / S * 2 - 1, w = (y + 0.5f) / S * 2 - 1, r2 = u * u + w * w, k = Num.Clamp01(1 - r2) * (1 / (1 + 7 * r2)); k *= Num.Clamp01(1 - r2); img.SetPixel(x, y, new Color(k, 0.58f * k, 0.26f * k, 1)); }
-        img.GenerateMipmaps(); var tex = ImageTexture.CreateFromImage(img); for (int i = 0; i < shines.Length; i++) AddChild(shines[i] = new Decal { TextureEmission = tex, AlbedoMix = 0, CullMask = ~Bodies & 0xfffff, Visible = false, UpperFade = 0.3f, LowerFade = 0.3f, NormalFade = 0.25f });
+        img.GenerateMipmaps(); var tex = ImageTexture.CreateFromImage(img); for (int i = 0; i < shines.Length; i++) AddChild(shines[i] = Glow()); for (int i = 0; i < hearths.Length; i++) AddChild(hearths[i] = Glow()); Decal Glow() => new() { TextureEmission = tex, AlbedoMix = 0, CullMask = ~Bodies & 0xfffff, Visible = false, UpperFade = 0.3f, LowerFade = 0.3f, NormalFade = 0.25f };
     }
     /// <summary>How bright its fire is and where its heart is, now and then; the warm patch on the ground and the warm sides follow slowly, so that nothing flashes.</summary>
     void Warm(Ailing b, int i, Transform3D place, float scale, float size, float dt)

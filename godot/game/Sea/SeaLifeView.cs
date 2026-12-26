@@ -20,6 +20,8 @@ public partial class SeaLifeView : Node3D
     public void Light(Vector3? lamp, float reach, float day) { thrown.Lamp = lamp; thrown.Reach = reach; thrown.Day = day; }
     public SeaLifeView() { }
     public SeaLifeView(World world, Splashes blows = null) { w = world; splash = blows; blown = new bool[w.Life?.All.Count ?? 0]; }
+    /// <summary>Everything that lives there is built now and not when it comes near.</summary>
+    public void All() { cast?.All(); reef?.All(); }
     public override void _Ready()
     {
         if (w?.Life == null) return; var r = new Rng(91); for (int i = 0; i < PerShoal; i++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0.04f, 1)); spot[i] = new Vector3(a, d, r.Range(-0.55f, 0.55f) * MathF.Sqrt(1 - 0.8f * d * d)); }

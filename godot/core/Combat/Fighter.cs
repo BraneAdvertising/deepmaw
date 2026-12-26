@@ -24,7 +24,7 @@ public sealed class Fighter
     /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>
     public float Warns;
     /// <summary>Seconds it stands open after a miss or a bite into a guard; seconds of fury after getting up (Openings.cs). Counter: the attack under way is an answer into an opening. String: how many blows of a player's string so far.</summary>
-    public float Bare, Fury; internal bool Counter; public int String;
+    public float Bare, Fury; /* the bite under way is the heavy one a guard does not hold (Openings.cs) */ public bool Fierce; internal bool closed; internal bool Counter; public int String;
     /// <summary>The last hard hit, for the picture: how many so far, where it struck, how hard (1 = a full bite), and the way it pushed. Not for rays, which burn all the time.</summary>
     public int Hurts; public Part HurtPart; public float HurtForce, HurtDx, HurtDz;
     /// <summary>Held, and quick hands can still get out: more than SeizeHope taps a second nobody does, and then the screen does not ask for them. hold: how long the jaws stay shut.</summary>
@@ -38,7 +38,7 @@ public sealed class Fighter
     public bool Flying; public float Prone; /* how it ends a beaten one, while Attack is Seize */ public Finish Finish; internal float finishAt; internal int freedFrom = -1; internal float freedAt = -99, seizeAt; public int ThrownBy = -1;
 
     // powers
-    public int RayLevel => M.Powers.Level(Power.Ray); public int SweepLevel => M.Powers.Level(Power.Sweep); public int DashLevel => M.Powers.Level(Power.Dash); public float DashT, Scorched;
+    public int RayLevel => M.Powers.Level(Power.Ray); public int SweepLevel => M.Powers.Level(Power.Sweep); public int DashLevel => M.Powers.Level(Power.Dash); public float DashT, Scorched; /* how long the leap under way lasts */ public float DashFor = 0.3f;
     /// <summary>In the air for a stomp; seconds into the charge of the Atomic Breath (-1: none).</summary>
     public bool Stomping; public float Charge = -1; public float Heat = 1, HeatLock, RayTime, AimYaw, AimPitch, RayRest; public Beam Beam;
     /// <summary>0: no sweep; otherwise how far the tail has gone round (0..1 over wind-up, turn and follow-through), and the seconds of the three.</summary>

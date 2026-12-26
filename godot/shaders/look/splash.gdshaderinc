@@ -1,0 +1,4 @@
+// RAIN THAT BURSTS on what lies flat under it: roofs, cars. Declare look_wet before. p: metres on the surface, up: how far it faces the sky, away: metres from the lens, flat_: 0 seen from above .. 1 along the surface. Bright points that live a tenth of a second, and the low mist of all the small ones, seen where one looks along the roof
+float lk_burst(vec2 p, float up, float away, float flat_) {
+	if (look_wet.x < 0.02 || up < 0.6 || away > 90.0) return 0.0; float c = max(0.07, 0.011 * away); vec2 q = p / c, i = floor(q), f = fract(q) - 0.5; float r = fract(sin(dot(i + floor(look_wet.w * 11.0) * vec2(0.37, 0.71), vec2(127.1, 311.7))) * 43758.5453);
+	return look_wet.x * smoothstep(90.0, 45.0, away) * (0.22 * step(1.0 - 0.09 * look_wet.x, r) * smoothstep(0.36, 0.10, length(f)) + 0.10 * pow(flat_, 5.0)); }

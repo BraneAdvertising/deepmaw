@@ -19,13 +19,15 @@ public sealed class Body
     /// <summary>The centre of its weight, how it is turned about that (only the axes count), and how it moves: metres and radians a second.</summary>
     public V At, Speed, Spin; public Pose Turn = Pose.Origin; /* one step before, for the picture */ public V Was; public Pose WasTurn = Pose.Origin;
     /// <summary>A box round it: half its size, and its middle seen from the centre of weight.</summary>
-    public V Half, Middle; /* in somebody's hands: whoever holds it moves it, and it meets nothing */ public bool Held; public bool Rests, Gone, Piece, /* gone because it came apart */ Broke; public float Still, Age, Whole = 1; internal float broke, up; internal bool wheels;
+    public V Half, Middle; /* in somebody's hands: whoever holds it moves it, and it meets nothing */ public bool Held; /* it stands in or on that one, at this place of it, and goes where it goes */ public Body On; public Pose Seat; /* times as large as its thing was made */ public float Size = 1; public bool Rests, Gone, Piece, /* gone because it came apart */ Broke; public float Still, Age, Whole = 1; internal float broke, up; internal bool wheels;
     /// <summary>How little it holds on to the ground: 1 as things do, 0 like ice.</summary>
     public float Grip = 1;
     public float Reach { get; internal set; }
     public V Centre => At + Turn.Way(Middle);
     /// <summary>Where its foot is: the pose in which Thing.Draw belongs. t: 0 one step ago, 1 now.</summary>
-    public Pose Stand => Turn with { At = At - Turn.Way(Thing.Balance) };
+    public Pose Stand => Turn with { At = At - Turn.Way(Thing.Balance * Size) };
+    /// <summary>Larger or smaller, with its foot where it is.</summary>
+    public void Grow(float k) { float foot = Foot; Size *= k; Half *= k; Middle *= k; Reach *= k; Weight *= k * k * k; At += new V(0, foot - Foot, 0); Wake(); }
     /// <summary>Highest and lowest point.</summary>
     public float Top => Centre.Y + Tall; public float Foot => Centre.Y - Tall; float Tall => MathF.Abs(Turn.Right.Y) * Half.X + MathF.Abs(Turn.Up.Y) * Half.Y + MathF.Abs(Turn.Ahead.Y) * Half.Z;
     public V Own(V world) { V d = world - Centre; return new(V.Dot(d, Turn.Right), V.Dot(d, Turn.Up), V.Dot(d, Turn.Ahead)); }
@@ -43,6 +45,7 @@ public sealed class Body
         V c = Centre; float dx = x - c.X, dz = z - c.Z; if (dx * dx + dz * dz > Reach * Reach) return float.NaN; float lo = -Reach, hi = Reach; if (!Cut(Turn.Right, Half.X) || !Cut(Turn.Up, Half.Y) || !Cut(Turn.Ahead, Half.Z)) return float.NaN; return c.Y + hi;
         bool Cut(V axis, float h) { float s = axis.X * dx + axis.Z * dz, d = axis.Y; if (MathF.Abs(d) < 1e-5f) return MathF.Abs(s) <= h; float u = (-h - s) / d, v = (h - s) / d; if (u > v) (u, v) = (v, u); lo = MathF.Max(lo, u); hi = MathF.Min(hi, v); return lo <= hi; }
     }
+    internal void Ready() => broke = 0;
     public void Wake() { if (Rests) up = 0; Rests = false; Still = 0; }
     /// <summary>A push at a point of the world: newton seconds.</summary>
     public void Push(V at, V push) { Wake(); V r = at - At; Speed += push * (1 / Weight); Spin += Turned(V.Cross(r, push * (1 / Weight))); }
@@ -51,6 +54,8 @@ public sealed class Body
     {
         float x = Half.X * Half.X, y = Half.Y * Half.Y, z = Half.Z * Half.Z, least = 0.01f; float a = V.Dot(t, Turn.Right) * 3 / MathF.Max(least, y + z), b = V.Dot(t, Turn.Up) * 3 / MathF.Max(least, x + z), c = V.Dot(t, Turn.Ahead) * 3 / MathF.Max(least, x + y); return Turn.Right * a + Turn.Up * b + Turn.Ahead * c;
     }
+    /// <summary>The same thing in another list of bodies, as it is now: for a PC that works out beforehand where the one it steers will be.</summary>
+    internal void Like(Body o) { Id = o.Id; Weight = o.Weight; Half = o.Half; Middle = o.Middle; Reach = o.Reach; Size = o.Size; Grip = o.Grip; Rests = o.Rests; Still = o.Still; Age = o.Age; At = Was = o.At; Speed = o.Speed; Spin = o.Spin; Turn = WasTurn = o.Turn; }
     internal V At_(V r) => Speed + V.Cross(Spin, r);
 }
 
@@ -60,7 +65,7 @@ public readonly record struct Knock(int Id, int Other, V At, float Speed);
 /// <summary>All made things of a world and how they move: they fall, tip over, roll on their wheels, stand on one another, come apart where their joints give way. The same on every PC for the same calls in the same order; no dice.</summary>
 public sealed class Bodies
 {
-    public const float Gravity = 13, Slop = 0.01f; const int Rounds = 10; readonly IGround ground; public readonly List<Body> All = new(); public readonly List<Knock> Knocks = new(); int next; readonly List<Meet> meets = new(); /// <summary>No more than this many; the oldest that lies still goes.</summary>
+    public const float Gravity = 13, Slop = 0.01f; const int Rounds = 10; readonly IGround ground; public readonly List<Body> All = new(); public readonly List<Knock> Knocks = new(); int next; /* another PC gives the same numbers */ internal int Next { set => next = value; } /* what came apart, for that PC; kept only if somebody asks for it */ public List<(int Id, int First, V Own, float Force)> Broken; readonly List<Meet> meets = new(); /// <summary>No more than this many; the oldest that lies still goes.</summary>
     public int Most = 48;
     struct Meet { public Body A, B; public V At, Normal; public float Deep, Sum; public int Order; }
     public Bodies(IGround g) { ground = g; }
@@ -87,6 +92,12 @@ public sealed class Bodies
         {
             if (b.Rests || b.Held) continue; b.Spin *= 1 - 0.6f * dt; b.up += dt; float lull = MathF.Min(0.6f, 0.2f + 0.06f * b.up); /* thin pieces on each other tremble; after some seconds that counts as lying */ bool quiet = b.Speed.Length < lull && b.Spin.Length < 1.5f * lull; b.Still = quiet ? b.Still + dt : 0; if (b.Still > 0.4f) { b.Rests = true; b.Speed = b.Spin = V.Zero; }
         }
+        Carried();
+    }
+    /// <summary>What stands in or on another goes where that one goes (a guest's PC calls this alone).</summary>
+    internal void Carried()
+    {
+        foreach (var b in All) if (b.On is { } o) { if (o.Gone || b.Gone) { b.On = null; b.Held = false; b.Speed = o.Speed; b.Wake(); continue; } var st = o.Stand; b.Speed = o.At_(b.At - o.At); b.Turn = new(o.Turn.Way(b.Seat.Right), o.Turn.Way(b.Seat.Up), o.Turn.Way(b.Seat.Ahead), V.Zero); b.At = st.Place(b.Seat.At * o.Size) + b.Turn.Way(b.Thing.Balance * b.Size); }
     }
     static Pose Spun(Pose p, V w)
     {
@@ -134,10 +145,15 @@ public sealed class Bodies
     /// <summary>A blow of so many newtons at a point of the world. If joints give way it comes apart: the pieces that are large enough go on by themselves. How many there are now (1: it held).</summary>
     public int Strike(Body b, V at, float force, V push = default)
     {
-        if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; V own = b.Turn.Own(at - b.At + b.Turn.Way(b.Thing.Balance)); var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; b.broke = 0.4f; b.Gone = b.Broke = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
+        V own = at - b.At; if (b.Size != 1) own *= 1 / b.Size; return Shatter(b, b.Turn.Own(own + b.Turn.Way(b.Thing.Balance)), force, push);
+    }
+    /// <summary>The same with the point in the numbers of the thing.</summary>
+    internal int Shatter(Body b, V own, float force, V push)
+    {
+        if (b.Gone || b.broke > 0 || b.Thing.Parts.Count < 2) return 1; var l = b.Thing.Break(own, force); if (l.Count < 2) return 1; Broken?.Add((b.Id, next, own, force)); b.broke = 0.4f; b.Gone = b.Broke = true; float Of(List<int> p) { float w = 0; foreach (int i in p) w += b.Thing.Parts[i].Weight; return w; } l.Sort((p, q) => Of(q).CompareTo(Of(p)) is not 0 and int c ? c : p[0] - q[0]); int n = 0; var stand = b.Stand;
         foreach (var part in l)
         {
-            var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; q.At = stand.Place(t.Balance); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);
+            var t = b.Thing.Take(part); if (t.Weight < 0.3f && t.Size.Length < 0.35f || n >= 8) continue; n++; var q = Put(t, V.Zero, 0); q.Turn = b.Turn; if (b.Size != 1) q.Grow(b.Size); /* what was made smaller falls into smaller pieces */ q.At = stand.Place(b.Size == 1 ? t.Balance : t.Balance * b.Size); q.Was = q.At; q.WasTurn = q.Turn; q.Piece = true; q.broke = 0.8f; V r = q.At - b.At; q.Speed = b.At_(r) + push * (1 / MathF.Max(1, b.Weight)) + r.Unit * 1.2f; q.Spin = b.Spin + new V(r.Z, 0, -r.X);
         }
         return Math.Max(2, n);
     }

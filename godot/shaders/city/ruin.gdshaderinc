@@ -17,20 +17,23 @@ instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, hei
 instance uniform vec4 pile = vec4(0.0); // a falling mass meets the ground: height of the ground, how thick the heap is (0: it does not fall), the middle of the heap x, z
 varying float crushed; instance uniform float broken = 0.0;   // 0 whole, 1: it has come apart on its way down
 #endif
-#if defined(WINDOW) || defined(FALLS)
+#if defined(WINDOW) || defined(FALLS) || defined(HEAP)
 #include "res://shaders/look/grain.gdshaderinc"
-uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window in metres (game/City/HouseView.cs)
-#ifdef FALLS
-uniform float window = 0.0;   // one for all that falls
+uniform vec3 window_to; uniform float window_wide = 1.0;   // the middle of the hero in the world, and the half width of the window beside it in metres (game/City/HouseView.cs)
+#if defined(FALLS) || defined(HEAP)
+uniform float window = 0.0;   // one for all that falls or lies in heaps
 #else
-instance uniform float window = 0.0;   // 0: shut, 1: open
+instance uniform float window = 0.0;   // 0: shut, 1: open, over 1: the whole house goes
 #endif
 // A tube from the eye to the hero is cut out of everything the house has. It opens and shuts like the iris of an eye, not in dots, and ends just before the hero, so that what is behind it stays.
 // How far from the middle of the tube a point is, 1 = at its edge; over 9: behind the end of the tube.
 float from_window(vec3 v, vec3 to, vec3 up, float whole) {   /* whole: the house stands between the two, not beside the hero */
-	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d); vec3 o = v - d * t;
-	if (max(house.x, house.y) < 2.6 * window_wide) { up = normalize(up - d * dot(up, d) + 1e-5); float over = max(0.0, dot(o, up)), go = whole; o -= up * over * go; o /= 1.0 + 0.45 * go * min(over / window_wide, 2.0); /* wider towards the top, so that no corner of the roof is left */ }   /* a tower hardly wider than the tube: its top would hang in the sky, so it goes too */
-	return t > far - 0.26 * window_wide ? 10.0 : length(o) / max(window_wide * window * mix(1.0, 0.55, smoothstep(far - 1.3 * window_wide, far - 0.26 * window_wide, t)), 0.001);   /* narrower close to the hero, or slits open in the wall beside it */
+	float far = length(to); vec3 d = to / max(far, 0.01); float t = dot(v, d), off = length(v - d * t), u = clamp(t / max(far, 0.01), 0.02, 1.0);
+#ifdef FALLS
+	if (u < 0.55) return 0.0;   // what falls right before the lens is gone altogether
+#endif
+	if (window > 1.0) return off / (window_wide * window);   // a house right before the eye: the opening runs on over all of it
+	return u > 1.0 - 0.3 * window_wide / max(far, 0.01) ? 10.0 : off / max(window_wide * window * u, 0.001);   // as large in the picture as the monster, however near the wall is: no porthole
 }
 #endif
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
@@ -59,6 +62,7 @@ void vertex() {
 	VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
 #ifdef FALLS
+	float torn_ = min(broken, 1.0);   /* from 1 to 2, once it lies: what is left of a crown comes down as well */
 	if (crushed > 0.25) { vec3 q = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)) + 1e-9); q *= dot(q, VERTEX) > 0.0 ? -1.0 : 1.0; NORMAL = normalize(mix(NORMAL, q, smoothstep(0.25, 0.5, crushed))); }
 #endif
 	float shade = what.w > 1.5 ? what.w - 2.0 : what.w; bool lamp_on = what.w > 1.5;   /* the lamp of the room is on */
@@ -67,7 +71,11 @@ void fragment() {
 	if (k == 0) {
 #include "res://shaders/city/front.gdshaderinc"
 	}
-	else if (k == 1) { vec3 uv = vec3(mp.xz / 7.0 + seed, 0.0); float rk = h1(seed * 41.0); vec3 g = texture(ground_col, uv).rgb; g = mix(vec3(dot(g, vec3(0.33))), g, 0.5); col = g * (rk < 0.4 ? vec3(1.1) : rk < 0.7 ? vec3(2.1, 2.05, 1.95) : rk < 0.88 ? vec3(3.4) : vec3(1.5, 1.05, 0.85)); col *= 0.75 + 0.35 * h2(floor(mp.xz / vec2(3.1, 1.6)) + seed); nr = texture(ground_nrm, uv).rgb; }
+	else if (k == 1) { vec3 uv = vec3(mp.xz / 7.0 + seed, 0.0); float rk = h1(seed * 41.0); vec3 g = texture(ground_col, uv).rgb; g = mix(vec3(dot(g, vec3(0.33))), g, 0.5); col = g * (rk < 0.4 ? vec3(1.1) : rk < 0.7 ? vec3(2.1, 2.05, 1.95) : rk < 0.88 ? vec3(3.4) : vec3(1.5, 1.05, 0.85)); col *= 0.75 + 0.35 * h2(floor(mp.xz / vec2(3.1, 1.6)) + seed); nr = texture(ground_nrm, uv).rgb;
+#ifndef FALLS
+		if (town_hurt_on > 0.5) hurt_roof((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, mp.y, seed, dist, col, nr);
+#endif
+	}
 	else if (k == 2) { vec3 uv = vec3(u / 2.6, -mp.y / 2.6, 3.0); vec3 t = texture(wall_col, uv).rgb; col = PAINT[int(shade * 8.99)] * mix(1.0, dot(t, vec3(0.33)) * 1.9, 0.5); nr = texture(wall_nrm, uv).rgb; float yy = mod(mp.y - 0.14, 3.0); col = mix(col, vec3(0.6, 0.58, 0.53), step(yy, 0.12)); }
 	else if (k == 3) { vec2 p = mp.zx; float row = floor(p.y / 0.14), x = p.x / 1.7 + h1(row) * 3.0, id = h2(vec2(floor(x), row)), w = fwidth(p.y) / 0.14; float gap = smoothstep(0.0, 0.06 + w, fract(p.y / 0.14)) * smoothstep(0.0, 0.008 + fwidth(x), fract(x)); col = mix(vec3(0.24, 0.135, 0.07), vec3(0.46, 0.29, 0.16), id) * (0.8 + 0.35 * noise(vec3(p.x * 2.5, p.y * 40.0, 1.0))) * mix(0.35, 1.0, mix(gap, 0.85, clamp(w, 0.0, 1.0))); nr = vec3(0.5, 0.5, 0.45); }
 	else if (k == 4) { col = vec3(0.66, 0.65, 0.61) * (0.85 + 0.2 * grit); }
@@ -99,8 +107,8 @@ void fragment() {
 	if (sagging > 0.02) { float way = abs(noise(mp * 0.55 + seed * 17.0) + 0.35 * noise(mp * 1.9) - 0.67), run = smoothstep(0.02, 0.5, sagging); col *= mix(1.0, 0.12, run * (1.0 - smoothstep(0.012, 0.03 + 0.03 * sagging, way))); }   /* cracks run from the middle outwards */
 #endif
 	if (lamp_on) lit += col * WARM * (0.45 + 0.75 * fract(mp.y / 3.5));
-	if (k >= 2 && k <= 4 || k == 7 || k == 11) { float dust = smoothstep(0.35, 0.85, noise(mp * 0.9) * 0.7 + grit * 0.5 + (ln.y > 0.5 ? 0.12 : 0.0)); col = mix(col, vec3(0.38, 0.355, 0.31), dust * (k == 11 ? 0.65 : 0.4 + 0.35 * step(0.5, ln.y))); nr.b = mix(nr.b, 0.95, dust); }
-	if (k == 11) col *= 0.78;   /* a heap in the sun was as white as plaster */
+	if (k >= 2 && k <= 4 || k == 7 || k == 11) { float dust = smoothstep(0.35, 0.85, noise(mp * 0.9) * 0.7 + grit * 0.5 + (ln.y > 0.5 ? 0.12 : 0.0)); col = mix(col, vec3(0.38, 0.355, 0.31), dust * (k == 11 ? 0.4 : 0.4 + 0.35 * step(0.5, ln.y))); nr.b = mix(nr.b, 0.95, dust); }
+	if (k == 11) col *= mix(0.78, 0.5, smoothstep(120.0, 420.0, dist));   /* a heap in the sun was as white as plaster */
 	/* soot, and edges that still glow */
 	float so = clamp(what.y * 1.5 - 0.1 + (grit - 0.5) * 0.5 * step(0.02, what.y), 0.0, 1.0); so = so * so * (3.0 - 2.0 * so); col = mix(col, vec3(0.018, 0.016, 0.015), so * 0.92); nr.b = mix(nr.b, 0.95, so); spec = mix(spec, 0.2, so); lit *= 1.0 - so;
 	float heat = what.z > 0.0 ? exp(-(match_time - what.z) / 1.8) * smoothstep(0.3, 0.75, grit + (k == 5 || k == 6 ? 0.35 : 0.0)) : 0.0; EMISSION = vec3(3.2, 0.62, 0.06) * pow(heat, 1.6) * 3.0 + vec3(3.0, 2.2, 0.9) * pow(heat, 6.0) * 3.0;
@@ -109,28 +117,45 @@ void fragment() {
 	if (k < 2 || k >= 8) metal *= 1.0 - lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8 * (1.0 - so), col, nr.b, spec);
 #ifdef FALLS
 	if (k < 2 || k == 5 || k >= 8 && k <= 10) { float g = dot(col, vec3(0.3, 0.6, 0.1)); col = mix(col, vec3(g), 0.3) * mix(0.62, 0.9, grit); col = mix(col, vec3(0.30, 0.27, 0.23), 0.55 * smoothstep(0.35, 0.7, noise(mp * 0.55) * 0.75 + grit * 0.3)); spec *= 0.6; nr.b = mix(nr.b, 0.95, 0.5); }   /* fronts and roofs that come down are cracked and powdered: clean white slabs weighed nothing */
-	if (broken > 0.02) {   /* what falls does not come down as one clean front: cracks open between blocks of two to three metres, the panes are gone */
-		vec3 q = mp / vec3(2.6, 2.1, 2.6) + 0.35 * vec3(noise(mp * 0.8), noise(mp * 0.8 + 9.0), noise(mp * 0.8 + 21.0)), id = floor(q); float near1 = 9.0, near2 = 9.0; for (int i = 0; i < 27; i++) { vec3 o = vec3(float(i % 3), float(i / 3 % 3), float(i / 9)) - 1.0, c = id + o; vec3 at = c + 0.15 + 0.7 * vec3(h2(c.xy + c.z * 7.0), h2(c.yz + c.x * 5.0 + 3.0), h2(c.zx + c.y * 9.0 + 8.0)); float l = length(at - q); if (l < near1) { near2 = near1; near1 = l; } else near2 = min(near2, l); }
-		float seam = near2 - near1 + 0.10 * (noise(mp * 2.7) - 0.5), open = 0.085 * broken * smoothstep(0.2, 0.6, noise(mp * 0.33 + 5.0));   /* not every seam opens, or it looks like a giraffe */ if (seam < open * (0.6 + 0.8 * grit)) { if (broken > 0.35 && !IN_SHADOW_PASS) discard; col *= 0.12; } col *= mix(1.0, smoothstep(open, open + 0.10, seam) * 0.25 + 0.75, broken); spec *= 1.0 - 0.7 * broken; if (k == 0 && nr.b < 0.35) { col *= 1.0 - 0.8 * broken; nr.b = mix(nr.b, 0.9, broken); } }
-	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, vec3(0.30, 0.268, 0.228) * (0.45 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
+	if (k == 1 && torn_ > 0.0) {   /* a flat roof is gravel on felt: it tears, slides off and shows the pale deck */
+		float peel = noise(vec3(mp.xz * 0.22, seed * 40.0)) * 0.65 + noise(vec3(mp.xz * 0.9, 7.0)) * 0.35, gone = smoothstep(0.62 - 0.22 * torn_, 0.66 - 0.22 * torn_, peel); vec3 gravel = vec3(0.23, 0.215, 0.195) * (0.6 + 0.8 * h2(floor(mp.xz * 9.0))) * (0.75 + 0.5 * grit), deck = vec3(0.40, 0.38, 0.35) * (0.6 + 0.6 * grit);
+		col = mix(col, mix(gravel, deck, gone), smoothstep(0.0, 0.25, torn_)); col *= 1.0 - 0.6 * torn_ * (1.0 - smoothstep(0.0, 0.05, abs(peel - (0.64 - 0.22 * torn_)))); nr.b = 0.95; }
+	if (k == 12 && torn_ > 0.05) {   /* a crown or porch of glass: the panes burst into shards and rain down, the bars buckle and break; under it lies the torn roof */
+		bool pane = int(shade * 32.0) == 7; vec3 j = mp + 0.5 * vec3(noise(mp * 1.7), noise(mp * 1.7 + 5.0), noise(mp * 1.7 + 11.0)), c = floor(j / vec3(1.3, 1.1, 1.3)); float left = 0.6 * h2(c.xz + c.y * 5.3) + 0.4 * noise(mp * 0.3 + 2.0);
+		if (!IN_SHADOW_PASS && left < (pane ? 0.95 : 0.55) * smoothstep(0.05, 0.75, torn_) + max(broken - 1.0, 0.0)) discard; if (pane) { col = mix(col, vec3(0.36, 0.40, 0.41) * (0.6 + 0.6 * grit), 0.75 * torn_); nr.b = mix(nr.b, 0.6, torn_); } }
+	if (torn_ > 0.3 && !IN_SHADOW_PASS && house.z > 20.0) {   /* the edges of a tower crumble: no straight line is left where two faces meet */
+		vec3 to = vec3(0.5 * house.x - abs(mp.x), 0.5 * house.y - abs(mp.z), house.z - mp.y); float a = min(to.x, min(to.y, to.z)), b = max(min(to.x, to.y), min(max(to.x, to.y), to.z)), bite = noise(mp * 0.38 + 3.0) * 0.7 + noise(mp * 1.3) * 0.3; if (a < 0.6 && b < 5.5 * (torn_ - 0.3) * smoothstep(0.35, 0.75, bite)) discard; }
+	if (torn_ > 0.02) {   /* what falls breaks into blocks of five to eight metres along straight edges. Each block has a tone and a tilt of its own, and that parts them, not a net of black gaps: that looked like dried mud */
+		vec3 q = mp / vec3(6.4, 5.2, 6.4), id = floor(q), n1 = vec3(0.0), n2 = vec3(0.0); float l1 = 9.0, l2 = 9.0; for (int i = 0; i < 27; i++) { vec3 o = vec3(float(i % 3), float(i / 3 % 3), float(i / 9)) - 1.0, c = id + o; vec3 at = c + 0.12 + 0.76 * vec3(h2(c.xy + c.z * 7.0), h2(c.yz + c.x * 5.0 + 3.0), h2(c.zx + c.y * 9.0 + 8.0)); float l = length(at - q); if (l < l1) { l2 = l1; n2 = n1; l1 = l; n1 = at; } else if (l < l2) { l2 = l; n2 = at; } }
+		float edge = 5.8 * (l2 * l2 - l1 * l1) / max(2.0 * length(n2 - n1), 0.05), chip = edge - 0.10 * step(0.45, h2(floor(vec2(u, mp.y + mp.x * step(0.5, abs(ln.y))) * 2.3))) - 0.05 * grit;   /* metres to the break; its rim is chipped, not wavy */
+		float dice = h2(n1.xy * 13.0 + n1.z * 7.0), pair = h2((n1.xy + n2.xy) * 5.0 + (n1.z + n2.z) * 3.0); bool side_ = abs(ln.y) < 0.5; col *= mix(1.0, 0.72 + 0.56 * dice, torn_); nr.rg += (vec2(dice, h1(dice * 91.0)) - 0.5) * 0.55 * torn_;
+		if (k == 0) {   /* a front */
+			if (nr.b < 0.35 || spec > 0.7) { col = mix(col, vec3(0.022, 0.022, 0.024) + vec3(0.10, 0.095, 0.085) * step(0.86, fract(mp.y / 3.5)), 0.92 * torn_); nr.b = mix(nr.b, 0.9, torn_); }   /* its panes are holes, with the floor above to be seen */
+			float bare = step(h1(dice * 47.0), 0.36) * smoothstep(0.35, 0.8, torn_) * step(0.12, edge); if (bare > 0.0) {   /* some blocks have lost the front: floors, walls between the rooms, brick */
+				float y_ = fract(mp.y / 3.5) * 3.5, x_ = fract(u / 5.3 + dice) * 5.3, slab = step(y_, 0.34), wall_ = step(x_, 0.22); vec3 room = PAINT[int(h2(floor(vec2(u / 5.3 + dice, mp.y / 3.5))) * 8.99)] * (0.16 + 0.22 * smoothstep(3.4, 0.4, y_)) * (0.7 + 0.5 * grit);
+				vec3 c_ = mix(room, vec3(0.44, 0.42, 0.38) * (0.7 + 0.5 * grit), max(slab, wall_)); c_ = mix(c_, vec3(0.20, 0.09, 0.05), slab * step(abs(y_ - 0.17), 0.045) * step(0.5, fract(u * 1.7)));   /* steel in the broken edge of the floor */ col = mix(col, c_, bare); nr = mix(nr, vec3(0.5, 0.5, 0.95), bare); } }
+		else if (k == 1 && dice > 0.62) { vec2 g_ = abs(fract(mp.xz / 0.62) - 0.5) * 0.62; float bar = 1.0 - smoothstep(0.02, 0.02 + fwidth(mp.x) + fwidth(mp.z), min(g_.x, g_.y)); col = mix(col, mix(vec3(0.40, 0.38, 0.35) * (0.65 + 0.5 * grit), vec3(0.22, 0.10, 0.055), bar * smoothstep(1.6, 0.4, edge) * smoothstep(90.0, 30.0, dist)), torn_); }   /* the deck without its roof, steel at the rim */
+		float rim = smoothstep(0.55, 0.1, chip) * torn_; col = mix(col, vec3(0.46, 0.435, 0.39) * (0.6 + 0.6 * grit), 0.38 * rim * step(0.35, pair)); if (chip < (k == 1 ? 0.07 : 0.16) * torn_ * step(0.55, pair)) { if (torn_ > 0.35 && pair > 0.88 /* the others show the dark inside: with the sky in every break a wall was lace */ && k != 1 && k != 10 && side_ && !IN_SHADOW_PASS) discard; col *= k == 1 ? 0.5 : 0.28; }   /* a fresh pale edge; only every second break stands open */ spec *= 1.0 - 0.7 * torn_; nr.b = mix(nr.b, 0.92, 0.6 * torn_); }
+	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, mix(vec3(0.30, 0.268, 0.228), vec3(0.31, 0.15, 0.10), smoothstep(0.45, 0.6, noise(mp * 0.8 + 3.0)) * step(0.35, h1(seed * 53.0))) * (0.4 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
 #endif
-	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; { vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn); EMISSION += street_light(ALBEDO, wn, AO); }
+	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = mix(mix(0.65, 0.14, smoothstep(6.0, 45.0, length(VERTEX))) /* joints of bricks are a centimetre deep, not a hand */, 1.0, smoothstep(0.45, 0.6, spec)); ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; { vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn); EMISSION += street_light(ALBEDO, wn, AO); }
 #ifdef MASK
 	ALBEDO = vec3(0.0); EMISSION = vec3(9.0, 0.0, 9.0); SPECULAR = 0.0;   /* to count what falling parts cover (--mask=1) */
 #endif
-#if defined(WINDOW) || defined(FALLS)
-	if (window > 0.0) {
+#if defined(WINDOW) || defined(FALLS) || defined(HEAP)
+	if (window > 0.0 && (window_wide < 32.0 || (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > window_to.y - 0.087 * window_wide)) {   /* a giant (R 14 and more) is hidden only by what is higher than its thighs: houses that fall at its feet are to be seen */
 		vec3 to = (VIEW_MATRIX * vec4(window_to, 1.0)).xyz, up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; float whole = smoothstep(0.86, 0.76, dot((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz, to) / max(dot(to, to), 0.01)); bool room = k >= 2 && k <= 7 || k == 12; float e;
 		if (room) {   /* rooms go by whole storeys and a little before the front, so that no shards of them hang at the rim; what is left of them is dull and does not catch the eye */
-			float y = mp.y - 0.1 * ln.y, dy = (floor(y / 3.5) + 0.5) * 3.5 - mp.y; e = from_window(VERTEX + up * dy, to, up, whole) / 1.15; float dull = window * smoothstep(3.0, 1.5, min(e, 2.9)); ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.6, 0.58), 0.8 * dull); }
-		else { e = from_window(VERTEX, to, up, whole); float rim = smoothstep(1.09, 1.0, e); ALBEDO *= 1.0 - 0.4 * rim; EMISSION *= 1.0 - rim; }
+			float y = mp.y - 0.1 * ln.y, dy = (floor(y / 3.5) + 0.5) * 3.5 - mp.y; e = from_window(VERTEX + up * dy, to, up, whole) / 1.15; float dull = min(window, 1.0) * smoothstep(3.0, 1.5, min(e, 2.9)); ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.6, 0.1))) * vec3(0.62, 0.6, 0.58), 0.8 * dull); }
+		else { e = from_window(VERTEX, to, up, whole); float rim = smoothstep(1.2, 1.0, e); ALBEDO *= 1.0 - 0.3 * rim; }
+		if (k >= 2 && k <= 7 || k == 12) EMISSION += ALBEDO * 0.22 * window * (1.0 - 0.9 * look_wet.z);   /* a little light from outside, or a cut house is a black box */
 		bool away = false;
 #ifdef WINDOW
 		if (window > 0.3) {   /* a balcony on the far side: its wall is drawn from outside only, and it would hang in the air */
 			vec2 q = abs(mp.xz) - 0.5 * house.xy; if (max(q.x, q.y) > 0.04) { float c = cos(house_turn * 1.5707963), s = sin(house_turn * 1.5707963); vec3 o = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz; vec2 eye = vec2(c * o.x - s * o.z, s * o.x + c * o.z);
 				away = q.x > q.y ? eye.x * sign(mp.x) < 0.5 * house.x : eye.y * sign(mp.z) < 0.5 * house.y; } }
 #endif
-		if (!IN_SHADOW_PASS && (away || e < 1.0 + 0.03 * (grain(FRAGCOORD.xy) - 0.5))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
+		if (!IN_SHADOW_PASS && (away || e < 0.9 + 0.2 * grain(FRAGCOORD.xy))) discard;   /* last of all: cut away earlier, the points beside it lose the slopes that the pictures are read by, and shine white */
 	}
 #endif
 #ifdef FALLS
