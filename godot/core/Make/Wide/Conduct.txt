@@ -41,3 +41,7 @@ as-free: free
 @dragon: fly walk mood angry
 @crow, parrot, pigeon, songbird, flamingo, bee, butterfly: fly walk mood lively
 @fish, goldfish, clownfish: swim mood lively
+@skeleton: walk mood lively
+@swordfish: swim mood lively
+@swarm of bees: soar mood angry
+@jetpack: soar steer
