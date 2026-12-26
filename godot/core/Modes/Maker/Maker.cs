@@ -36,7 +36,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>What was typed, as a thing. Who says glue, honey or oil here means it on the ground, not in its pot.</summary>
     public static Phrase Meant(string text) { string q = text.Trim().ToLowerInvariant(); int cut = q.LastIndexOf(' '); return Phrase.Of(q.Length > 0 && Recipes.Knows(q[(cut + 1)..] + " puddle") ? q + " puddle" : text); }
     /// <summary>What a thing costs: the more it weighs and the stronger what it does; the same word again within a minute and a half costs two thirds more each time.</summary>
-    public float Price(Thing t, string word) { var s = Sense.Of(t); float p = 5 + 3.4f * MathF.Cbrt(t.Weight) + 1.5f * t.Size.Length + 9 * s.Fire + 14 * s.Current + 13 * s.Slip + 21 * s.Stick + 12 * s.Loud + (s.Food > 0.3f && !s.Lives ? 5 : 0) + (s.Hard > 0.5f && t.Size.X * t.Size.Y > 4 && !s.Lives ? 7 : 0) + 3 * s.Bright + (s.Fierce ? 8 : 0) + 12 * MathF.Max(0, s.Danger) + 6 * MathF.Max(0, s.Might) + 5 * MathF.Max(0, s.Pace) + 10 * s.Poison + (s.Flies ? 5 : 0) + 11 * MathF.Min(2, t.Deeds?.Count ?? 0) /* what does something for one */; int again = 0; foreach (var (q, at) in last) if (q == word && World.Time - at < 90) again++; return p * MathF.Pow(1.67f, again); }
+    public float Price(Thing t, string word) { var s = Sense.Of(t); float p = 5 + 3.4f * MathF.Cbrt(t.Weight) + 1.5f * t.Size.Length + 9 * s.Fire + 14 * s.Current + 13 * s.Slip + 21 * s.Stick + 12 * s.Loud + (s.Food > 0.3f && !s.Lives ? 5 : 0) + (s.Hard > 0.5f && t.Size.X * t.Size.Y > 4 && !s.Lives ? 9 : 0) + 3 * s.Bright + (s.Fierce ? 8 : 0) + 12 * MathF.Max(0, s.Danger) + 6 * MathF.Max(0, s.Might) + 5 * MathF.Max(0, s.Pace) + 10 * s.Poison + (s.Flies ? 5 : 0) + 11 * MathF.Min(2, t.Deeds?.Count ?? 0) /* what does something for one */; int again = 0; foreach (var (q, at) in last) if (q == word && World.Time - at < 90) again++; return p * MathF.Pow(1.67f, again); }
     /// <summary>Everything that a request asks for (Plan.cs); some milliseconds for each thing.</summary>
     public Plan Planned(string text) => Plan.Of(text, Seed, Moods.Count > 0 ? Moods[0].Hunter.M.R : 2.2f);
     /// <summary>A whole request: the first thing, a third for every other; never more than nearly all there is.</summary>
@@ -107,7 +107,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>It looks up and goes to see what is ringing or shining there.</summary>
     void Draw(Mood q, Made m, float call)
     {
-        var h = q.Hunter; float d = Dist(h.M, m.Body.Centre); if (q.Off || q.Trapped || d > 25 + 110 * call || !Game.Open) return; float k = Fresh(q, Effect.Draw, m.Word); if (k < 0.3f || h.State == Hunt.Chase && (Dist(h.M, new V(Game.People[h.Prey].X, 0, Game.People[h.Prey].Z)) < 9 + 1.5f * h.M.R || k * call < 0.45f)) return; Knows(q, Effect.Draw, m.Word, 0.9f, 0.45f); Deeds.Add(new(World.Time, h.M.Id, Effect.Draw, m.Word, k * call)); Game.Lure(h, m.Body.Centre.X, m.Body.Centre.Z, 3 + 5 * k * call); q.at = null;
+        var h = q.Hunter; float d = Dist(h.M, m.Body.Centre); if (q.Off || q.Trapped || d > 25 + 110 * call || !Game.Open) return; float k = Fresh(q, Effect.Draw, m.Word); if (k < 0.3f || h.State == Hunt.Chase && (Dist(h.M, new V(Game.People[h.Prey].X, 0, Game.People[h.Prey].Z)) < 9 + 1.5f * h.M.R || k * call < 0.45f)) return; Knows(q, Effect.Draw, m.Word, 0.9f, 0.45f); Deeds.Add(new(World.Time, h.M.Id, Effect.Draw, m.Word, k * call)); Game.Lure(h, m.Body.Centre.X, m.Body.Centre.Z, 2.5f + 4 * k * call); q.at = null;
     }
 
     /// <summary>What it is after it has reached (core/Things/Nature.cs moves it): it bites the monster, which turns to it and swallows it in the end; a wild one runs its own maker down.</summary>
@@ -142,7 +142,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
             // something comes at it: from above, or rolling
             float rel = -b.Speed.Y, side = -(b.Speed.X * ex + b.Speed.Z * ez), hit = MathF.Max(b.Foot > a.Y + 0.3f * a.R ? rel : 0, side); if (hit > Falls && b.Age > 0.05f && World.Time - m.Eaten > 0.5f)
             {
-                m.Eaten = World.Time; float p = 7.5f * t * hit / MathF.Pow(tons, 0.667f) * (0.55f + 0.45f * m.Sense.Hard); if (m.Thrown > 0) p = MathF.Max(p, (0.14f + 0.17f * MathF.Cbrt(b.Weight)) * (0.45f + 0.55f * m.Sense.Hard) * hit / 11); /* thrown at its head: more than its weight alone */ if (p > 0.06f)
+                m.Eaten = World.Time; float p = 7.5f * t * hit / MathF.Pow(tons, 0.667f) * (0.55f + 0.45f * m.Sense.Hard); if (m.Thrown > 0) p = MathF.Max(p, (0.21f + 0.19f * MathF.Cbrt(b.Weight)) * (0.45f + 0.55f * m.Sense.Hard) * hit / 11); /* thrown at its head: more than its weight alone */ if (p > 0.06f)
                 {
                     p = Feel(q, Effect.Crush, m, MathF.Min(1.6f, p), 0.23f); World.Emit(EventKind.Blow, near.X, near.Y, near.Z, MathF.Max(0.3f, MathF.Cbrt(t)), a.Id, a.Id); if (p > 0.62f) fight.Topple(a.Id, 1.2f * p, -ex, -ez); else if (p > 0.18f || m.Thrown > 0 && p > 0.08f) fight.Stagger(a.Id, 0.4f + 1.4f * p); if (m.Thrown > 0 && h.State is Hunt.Chase) h.T -= 14 * p; /* hit in the face it sooner gives up the hunt */ if (h.State is Hunt.Chase or Hunt.Stare && p > 0.4f) Game.Forget(h);
                 }
@@ -191,6 +191,6 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     void Smell(Mood q)
     {
         var h = q.Hunter; if (h.State is Hunt.Lured or Hunt.Stare) return; Made best = null; float bv = 0; foreach (var m in All) if (m.Sense.Food > 0.05f && m.calls < 2 && !m.Body.Gone) { float d = Dist(h.M, m.Body.Centre), k = Fresh(q, Effect.Lure, m.Word), v = MathF.Min(1, 0.35f + 0.12f * MathF.Sqrt(m.Sense.Food)) * k / (1 + d / 14); if (d < 45 && v > bv) { bv = v; best = m; } }
-        if (best == null || bv < 0.08f) return; if (h.State == Hunt.Chase) { var p = Game.People[h.Prey]; float d = Dist(h.M, new V(p.X, 0, p.Z)); if (bv < 0.75f / (1 + d / 6)) return; } best.calls++; Knows(q, Effect.Lure, best.Word, 0.6f); /* twice, then it has seen that it cannot get there */ Game.Lure(h, best.Body.Centre.X, best.Body.Centre.Z, 5);
+        if (best == null || bv < 0.08f) return; if (h.State == Hunt.Chase) { var p = Game.People[h.Prey]; float d = Dist(h.M, new V(p.X, 0, p.Z)); if (bv < 0.75f / (1 + d / 6)) return; } best.calls++; Knows(q, Effect.Lure, best.Word, 1.1f); /* twice, then it has seen that it cannot get there */ Game.Lure(h, best.Body.Centre.X, best.Body.Centre.Z, 4);
     }
 }

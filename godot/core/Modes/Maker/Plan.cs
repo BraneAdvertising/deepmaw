@@ -55,7 +55,7 @@ public sealed class Plan
     // ---------------------------------------------------------------- a thing as large as the street allows
     static Phrase Sized(Phrase f, float k) => f with { Wish = (f.Wish ?? new Making.Wish()) with { Size = (f.Wish?.Size ?? 1) * k } };
     /// <summary>What is said without a size is large enough to be seen across a street: a pizza as wide as an arm is long, a brick a little larger than life. "Tiny" and "small" stay as they are.</summary>
-    const float Seen = 0.75f; static float Larger(Phrase f, Thing t) { float l = t.Size.Length; if (l >= Seen || (f.Wish?.Size ?? 1) < 0.99f || l < 1e-3f) return 1; return MathF.Min(MathF.Min(3, Seen / l), MathF.Cbrt(MathF.Max(1, 9 / MathF.Max(0.01f, t.Weight)))); }
+    const float Seen = 0.75f; static float Larger(Phrase f, Thing t) { float l = t.Size.Length; if (l >= Seen || (f.Wish?.Size ?? 1) < 0.99f || l < 1e-3f) return 1; return MathF.Min(MathF.Min(3, Seen / l), MathF.Cbrt(MathF.Max(1, 4 / MathF.Max(0.01f, t.Weight)))); }
     Thing Make(ref Phrase f, float most = Maker.Largest) { var t = f.Make(seed + (uint)Seats.Count); if (Larger(f, t) is > 1.05f and var more) { f = Sized(f, more); t = f.Make(seed + (uint)Seats.Count); } for (int i = 0; i < 3 && t.Size.Length > most; i++) { f = Sized(f, 0.96f * most / t.Size.Length); t = f.Make(seed + (uint)Seats.Count); if (Seats.Count == 0) Shrunk = true; } return t; } /// <summary>It came smaller than it was meant: there is no room for more.</summary>
     public bool Shrunk;
     static bool Knows(string q, out Phrase f) { f = Maker.Meant(q); return f.Recipe != null; }

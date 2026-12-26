@@ -29,3 +29,15 @@ One blind agent writes the wishes; a second one, which has never seen the first 
 - **The goal of 75 % on a fresh list is not met: 65 %.** 40 wishes are few: one more or less is 2.5 points, and two judges do not mark alike.
 - The judge reads words. That the thing looks right, or that the world does the deed, is not in these numbers. Later lists repeat favourites (washing machine, lighthouse, my nan); the mended marks after round 4 were not judged again.
 - What is still half: conditions the world cannot know (when it boils, when they are rude), one part in another colour (a pink mane), so many legs, several persons who each do something, "with a spinning light".
+
+## What happens in play (play1, play2: modes lane, 2026-12-26)
+
+A blind writer names requests and what one expects to SEE in twenty seconds; `ModesTest tale FILE` plays each with the monster 22 m away and tells the facts; a blind judge marks right, half or wrong. `--wishes=FILE` in the game takes a picture of each.
+
+| list | when | right | half | wrong |
+|---|---|---|---|---|
+| play1, 60 | before anything was changed | **26 (43 %)** | 19 | 15 |
+| play1 | after mending with it in sight, the same judge, not told which was which | 40 (67 %) | 17 | 3 |
+| play2, 40, new writer | fresh, after play1 | **24 (60 %)** | 10 | 6 |
+
+play2 was mended for afterwards (tied, perched, under, pulled, "in the air") and not judged again. Two lists of different length by two writers: the step from 43 to 60 is a hint and no proof.
