@@ -9738,3 +9738,11 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 ## 2026-12-26 (12:22 UTC) Port, lead session: Windows with a Mac, first proof
 - **Joined:** online, newest commit after b61d812f. net_test as an ARM program (emulated) against Intel: houses, fights, Hunted, maker, story, endings, sizes, 32 phrases, no line differs; one weak place mended (lumps of a fallen house). The houses on ARM after that mend were still running when written. What only a real Mac can show: docs/PORT.md.
 - **Corrections of 2 to 3 bodies when hit:** glide over about 0.3 s, no jump in the picture (at most 0.24 bodies a step, on the host itself 0.40); nothing changed, now a check.
+
+## 2026-12-26 - Core lane (branch h33/pc): dives, shore, a street that tells of steps, and the fixed set judged again
+
+**Goal (lead):** dives, R 17 along the shore, the shaking told by things of the street, then the fixed set with a fresh judge.
+**Dives (2787ff9b):** `Camera/ChaseCamera.cs`: the eye goes under with the monster, stands lower and looks up; nearer in the haze. **Shore:** the swimmer's nearer eye is part of the fight framing (`Fight.Far`), limited like everything else: as a zoom it pumped 24 % a second. fightarm 3 PASS after it.
+**Steps (69c9163f):** `shaders/look/tread.gdshaderinc` in lamp posts, signals, signs, cars, trees, puddles; `core/Play/Quake.cs` (Tells, Arrived), `Modes/SurvivalGame.cs`. all_shaders 0 errors, programs PASS at Low. Cost at Low NOT measured (no timings here); movement seen only in stills.
+**Fixed set (`tools/port/camfilm.sh`, state 69c9163f), new blind judge: 6.5 (before: 5.5).** Streets 6/6.5/5/7, walls 7.5/6.5/6.5/7.5, duels 7/8/7/7.5, dives 5.5/5/4.5/6.5 (R 0.5/8/20/400). One judge a round: a point is near the noise between two judges.
+**What it still names, in order:** tail cut by the frame (R 20, R 400), interface over the monster, opponent behind the player's body, monster small or murky at the surface, dust and fire over it, houses before it at R 20.

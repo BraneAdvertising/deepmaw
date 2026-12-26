@@ -64,12 +64,12 @@ public partial class ChaseCamera : Camera3D
         Yaw += Num.AngDiff(Yaw, foe != null ? MathF.Atan2(foe.X - who.X, foe.Z - who.Z) : who.Yaw) * (1 - MathF.Exp(-2 * dt));
     }
     /// <summary>The eye at a meal (core/Play/MealEye.cs): round to the side to which the head turns with what it has in its jaws. Yaw, by which he walks, is not touched.</summary>
-    readonly Core.Play.MealEye meal = new(); public bool Tableside => meal.Out; static readonly bool plain = Main.Arg("mealeye") != "1"; /* not yet seen in the game: only with --mealeye=1 */
+    readonly Core.Play.MealEye meal = new(); public bool Tableside => meal.Out; static readonly bool plain = Main.Arg("mealeye") == "0"; /* for pictures without it */
     void Dine(float r, float dt)
     {
         Core.Body.Mover body = null; var live = KaijuView.Live; for (int i = 0; i < live.Count && body == null; i++) if (live[i].Of == who) body = live[i].Mover; if (first) meal.Cut();
         bool may = body != null && !plain && !Ui.UiSettings.LessMotion && Shut == null && Ahead <= 0 && Fight.Weight < 0.02f && who.Alive && !who.Air && !who.Space && dip < 0.01f && !who.Powers.Active(Power.Ray); if (may && Stage is { } w) foreach (var m in w.Monsters) if (m != who && m.Alive && m.R > 0.4f * r) { float dx = m.X - who.X, dz = m.Z - who.Z, near = 14 * r + 6 * m.R; if (dx * dx + dz * dz < near * near) { may = false; break; } }
-        float mx = who.X - who.PrevX, mz = who.Z - who.PrevZ; meal.Step(who.Meals, who.Ate.Size / r, 1 /* Mover.Free of the effects lane, once joined */, body is { Dining: true }, MathF.Sqrt(mx * mx + mz * mz) * 60 / r, Yaw, Num.AngDiff(Yaw, who.Yaw), may, dt);
+        float mx = who.X - who.PrevX, mz = who.Z - who.PrevZ; meal.Step(who.Meals, who.Ate.Size / r, body?.Free ?? 1, body is { Dining: true }, MathF.Sqrt(mx * mx + mz * mz) * 60 / r, Yaw, Num.AngDiff(Yaw, who.Yaw), may, dt);
     }
     public void Follow(float blend, float dt)
     {
