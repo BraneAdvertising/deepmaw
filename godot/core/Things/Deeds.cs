@@ -13,10 +13,12 @@ public sealed partial class Doings
 
     static readonly Deed Wind = new(Verb.Blow, About.Foe);
     /// <summary>Is it the time for it?</summary>
-    bool Now(Ongoing d, Deed w) => w.When switch
+    bool Now(Ongoing d, Deed w) => d.Touch > 0 && (w.Verb is Verb.Move or Verb.Sound or Verb.Shine) && (w.When is When.Touched or When.Told or When.Hurt) || w.When switch
     {
-        When.Touched or When.Told => Riders.Exists(r => r.On == d.Body) || Met(d.Body), When.Near => scene.Near(d.Body, Whom.Maker, out V a, out _) && (a - d.Body.At).Length < 7 || scene.Near(d.Body, Whom.Foe, out V f, out float s) && (f - d.Body.At).Length < 9 + s, When.Hurt => d.Body.Whole < 1 || Met(d.Body), When.Night => scene.Dark, When.Day => !scene.Dark, When.Wet => scene.Water(d.Body.At.X, d.Body.At.Z) is var u && !float.IsNaN(u) && d.Body.Foot < u, When.Once => d.Body.Age < 3, When.Now_and_then => (d.Body.Age + 3 * d.Body.Id) % 8 < 3, _ => true
+        When.Touched or When.Told => Riders.Exists(r => r.On == d.Body) || Met(d.Body), When.Near => scene.Near(d.Body, Whom.Maker, out V a, out _) && (a - d.Body.At).Length < 7 || scene.Near(d.Body, Whom.Foe, out V f, out float s) && (f - d.Body.At).Length < 9 + s, When.Hurt => d.Body.Whole < 1 || Met(d.Body), When.Night => scene.Dark, When.Day => !scene.Dark, When.Wet => scene.Water(d.Body.At.X, d.Body.At.Z) is var u && !float.IsNaN(u) && d.Body.Foot < u, When.Once => d.Body.Age < 6, When.Now_and_then => d.Body.Age % 12 < 4 /* as Dancer.Of has it */, _ => true
     };
+    /// <summary>Whose hour it is: told once a step, for the sound and the picture as well.</summary>
+    void Hours(Ongoing d, float dt) { d.Acts = 0; if (d.Body.Thing.Deeds is not { Count: > 0 } l) return; d.Touch = Met(d.Body) || Riders.Exists(r => r.On == d.Body) ? 5 : d.Touch - dt; for (int i = 0; i < l.Count && i < 64; i++) if (Now(d, l[i])) d.Acts |= 1ul << i; }
     bool Met(Body b) { foreach (var k in bodies.Knocks) if (k.Id == b.Id && k.Speed > 1.5f && k.Other >= 0) return true; return false; }
     /// <summary>Whom or what it is about: a place, how large that is, and the thing if it is one.</summary>
     bool Target(Body b, Deed w, out V at, out float size, out Body thing)
@@ -31,10 +33,11 @@ public sealed partial class Doings
     /// <summary>All deeds of a thing for this step. True: one of them moves it, and says how.</summary>
     bool Does(Ongoing d, float dt, out float ahead, out float turn, out float up)
     {
-        ahead = turn = 0; up = 0.4f; var b = d.Body; var all = b.Thing.Deeds; if ((d.Nature.Can & Can.Blow) != 0 && (all == null || !all.Exists(static w => w.Verb == Verb.Blow)) && Again(b, -1, 0.25f)) Out.Add(new(Wind, b, b.Centre, b.Turn.Ahead, null)); /* a fan blows without being told */ if (all == null || all.Count == 0) return false; bool moves = false; for (int i = 0; i < all.Count; i++)
+        ahead = turn = 0; up = 0.4f; bool dances = false; var b = d.Body; var all = b.Thing.Deeds; if ((d.Nature.Can & Can.Blow) != 0 && (all == null || !all.Exists(static w => w.Verb == Verb.Blow)) && Again(b, -1, 0.25f)) Out.Add(new(Wind, b, b.Centre, b.Turn.Ahead, null)); /* a fan blows without being told */ if (all == null || all.Count == 0) return false; bool moves = false; for (int i = 0; i < all.Count; i++)
         {
             var w = all[i]; if (!Now(d, w)) continue; float a = 0, t = 0; bool goes = false; switch (w.Verb)
             {
+                case Verb.Move: dances = true; if (Again(b, i, 0.5f)) Out.Add(new(w, b, b.Centre, b.Turn.Ahead, null)); break;   /* it stays where it is and dances (core/Make/Life/Dancer.cs); all there may see it */
                 case Verb.Go: a = 0.6f; t = 0.3f * MathF.Sin(0.4f * b.Age + b.Id); goes = true; break;
                 case Verb.Follow or Verb.Lead or Verb.Flee or Verb.Chase or Verb.Circle or Verb.Guard or Verb.Leap or Verb.Climb or Verb.Dive:
                     if (!Target(b, w, out V to, out float size, out _)) break; if (w.Verb == Verb.Flee) { if ((to - b.At).Length > 30) break; to = b.At * 2 - to; size = 0; } else if (w.Verb == Verb.Circle) { V o = b.At - to; float r = 3.5f + size + b.Half.Z, g = MathF.Atan2(o.X, o.Z) + 0.7f; to += new V(MathF.Sin(g) * r, 0, MathF.Cos(g) * r); size = 0; } else if (w.Verb is Verb.Guard or Verb.Lead && scene.Near(b, Whom.Foe, out V foe, out _)) { V way = (foe - to) with { Y = 0 }; to += way.Unit * (w.Verb == Verb.Guard ? 3.5f : -5); size = 0; }
@@ -47,7 +50,7 @@ public sealed partial class Doings
             }
             if (goes && !moves) { moves = true; ahead = a; turn = t; if (((V)b.At).Y < 0) up = 1; }
         }
-        if (moves && ((d.Nature.Can & (Can.Fly | Can.Roll | Can.Walk)) == 0) && ((d.Nature.Can & Can.Swim) == 0 || float.IsNaN(scene.Water(b.At.X, b.At.Z)))) d.Nature.Can |= Can.Hop; return moves;   // what has no feet hops
+        if (moves && ((d.Nature.Can & (Can.Fly | Can.Roll | Can.Walk)) == 0) && ((d.Nature.Can & Can.Swim) == 0 || float.IsNaN(scene.Water(b.At.X, b.At.Z)))) d.Nature.Can |= Can.Hop; return moves || dances;   // what has no feet hops
     }
     bool Again(Body b, int i, float gap) { if (next.TryGetValue((b.Id, i), out float at) && b.Age < at) return false; next[(b.Id, i)] = b.Age + gap; return true; }
     static bool Toward(Ongoing d, V to, float near, out float a, out float t) { var b = d.Body; float dx = to.X - b.At.X, dz = to.Z - b.At.Z, yaw = (d.Nature.Can & (Can.Roll | Can.Walk)) != 0 ? MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z) : d.Yaw, off = MathF.Atan2(dx, dz) - yaw; off -= MathF.Tau * MathF.Round(off / MathF.Tau); t = Math.Clamp(2 * off, -2, 2); float far = MathF.Sqrt(dx * dx + dz * dz) - near; a = far <= 0 ? 0 : Math.Clamp(far / (0.6f * MathF.Max(1, d.Nature.Pace)), 0.15f, MathF.Abs(off) > 1 ? 0.2f : 1); return a > 0; }
