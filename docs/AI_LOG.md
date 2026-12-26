@@ -9743,3 +9743,15 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **b5289942 (= port/next), long tests:** story 80/0, fight 105/0, modes 91/0, scale 28/0, perf 18/0, net_test 900/4; the four are again the story for two, "world", seed 9. The mend of the fight lane is joined after it.
 - **Camera (pc lane), fixed set, one fresh judge:** 6.5 (before 5.5); dives 4.5 to 6.5, town at R 20 5. The eye at a meal is on h33/pc and waits for the lane's word.
 - **Joined:** ui 0152f2d4. Gate starts on this state.
+
+
+## 2026-12-26 - Effects lane, step 37 (branch h33/fx): the hand's way, the swallow, prey a little larger
+
+**Goal (lead):** the hand of GORMAUL and FERROX goes round the outside of the body on the side the player sees, prey standing out of it on both sides; the swallow reads in a still; prey up to 1.4 times as large while it is held; no toss. Merged first: join9.
+**Changed (picture only):** `core/Body/Mover.Eat.cs`: the path of the hand (`Grab`), the prey's long side level while it is held up and slanting across the jaws after that, `Morsel.Big` (1.4 while held), chin up and jaw shut at the gulp, head and trunk turned farther to the side; it goes INTO the mouth with every bite instead of shrinking before it. `Mover.Swallow.cs`: the swelling in the throat half as thick again and a third longer. `CrowdView.cs`: draws `Big`. `FxBites.cs` `Leftover` (told by `KaijuView.Gulped`): a wheel and crumbs fall from the lips.
+**For the lane that moves the eye:** the side is `Mover.Free` of the player's monster: +1 its own left, -1 its right; it is fixed from the first bite to the gulp (`Mover.Dining`).
+**One blind reader (R 1.5 a person / R 8 a car):** DEEPMAW 5 / 6, SKRITCH 4 / 4, GORMAUL 5 / 6, FERROX 4 / 4 (the round before: 4 / 5, 6 / 5, 4 / 6, 4 / 5). 8 is NOT reached. His common fault, "it is scaled down before the snout, not eaten", was mended after him (goes into the mouth, nearly whole size): filmed with DEEPMAW, SKRITCH and GORMAUL at R 8, NOT judged again.
+**Sheet:** `docs/art/port/fx_step37_meals.jpg`, a row each: car at R 8 DEEPMAW, SKRITCH, GORMAUL (last state), FERROX (state of the reader); person at R 1.5 the same four (state of the reader).
+**Tests on df6733a5:** build 0 errors, city 50, fight 105, core 1071 passed, loose PASS.
+**Open:** FERROX's shoulder still hides the intake; the prey lies ON fist and claw, no finger closes round it; GORMAUL at R 1.5 takes a person unseen behind his body.
+**Not verified:** the throat's swelling in a still of its own, eating while walking, animals in the mouth from R 6 on, movement by eye, a real card.
