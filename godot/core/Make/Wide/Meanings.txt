@@ -122,3 +122,21 @@ circus: shine 0.4, mood 0.4
 monster, monstrous: size 0.35, strength 0.6, danger 0.15
 curious, nosy, playful: mood 0.4, courage 0.3
 hot, boiling, scorching: magic 0, danger 0.12
+# after the fresh lists: how people call animals and persons
+royal, regal, kingly, elegant, ornate, decorated, stylish, handsome, glamorous, dapper, fashionable: shine 0.7, courage 0.3
+graceful, dainty: weight -0.4, shine 0.3, strength -0.2
+rude, bossy, impatient, sassy, stroppy: mood -0.4, courage 0.4
+talkative, gossipy, boisterous, rowdy: noise 0.6, mood 0.3
+excited, thrilled, overexcited, giddy: speed 0.6, mood 0.7
+confused, bewildered, puzzled, forgetful, absent-minded, lost, homeless, muddled: speed -0.4, courage -0.4
+patient, modest, sensible, thoughtful: speed -0.3, mood 0.4
+vain, show-off, boastful, smug: courage 0.5, shine 0.5
+useless, hopeless, pathetic: strength -0.6
+stupid, daft, dim, dopey: speed -0.4, mood 0.3
+cosy, cozy, comfy, comfortable, snug: mood 0.4
+secret, hidden: noise -0.6
+thirsty, peckish: strength -0.3, mood -0.2
+warm, toasty: mood 0.5
+delicious, tasty, yummy, scrumptious: mood 0.5, shine 0.3
+whiffy, pongy: mood -0.4, danger 0.2
+pregnant: weight 0.5, speed -0.4
