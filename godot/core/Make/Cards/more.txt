@@ -376,7 +376,7 @@ salad
 
 potato
   is a: food
-  words: sweet potato, onion, ~garlic, turnip, ~kiwi, ~nut, ~peanut, ~hazelnut, truffle, yam
+  words: sweet potato, ~kiwi, ~hazelnut, truffle, yam
   built by: assembled
   use: eat
   colour: b8905a/a87840
@@ -386,7 +386,7 @@ potato
 
 cucumber
   is a: food
-  words: courgette, zucchini, pickle, gherkin, ~pea, ~pea pod, ~pepper, ~bell pepper, ~aubergine, ~eggplant, ~avocado, ~celery, ~leek
+  words: courgette, zucchini, pickle, gherkin, ~pea, ~pea pod, ~aubergine, ~eggplant, ~celery
   built by: assembled
   use: eat
   colour: 3a7a2c
@@ -414,7 +414,7 @@ bacon
 
 stick
   is a: thing
-  words: branch, twig, walking stick, cane, wand, magic wand, pole, ~conductor's baton
+  words: branch, twig, walking stick, cane, pole, ~conductor's baton
   built by: assembled
   stick: pipe | of wood | line -0.4 0.015 0 -0.1 0.03 0.02 0.15 0.018 -0.01 0.42 0.02 0.02 | r 0.014 | end 0.008 | soft 3 | sides 8 | colour 7a5634
   twig: pipe | of wood | line 0.1 0.022 0 0.18 0.05 0.08 0.24 0.07 0.1 | r 0.007 | end 0.003 | soft 3 | sides 6 | colour 7a5634
@@ -523,7 +523,7 @@ coffee machine
 
 shop
   is a: building
-  words: bakery, store, supermarket, sweet shop, candy shop, cafe, coffee shop, restaurant, pizzeria, grocery, toy shop, pet shop, corner shop, butcher shop, ice cream shop, bar, pub, ~post office, hairdresser, flower shop, book shop, bookshop, ~cinema
+  words: bakery, store, supermarket, sweet shop, candy shop, cafe, coffee shop, restaurant, pizzeria, grocery, toy shop, pet shop, corner shop, butcher shop, ice cream shop, bar, pub, ~post office, hairdresser, flower shop, book shop, ~cinema
   built by: assembled
   colour: d8605a/4a8ab0/6a9a5a
   walls: box | of brick | size 6 3.6 5 | at 0 0 0 | colour f0e4cc
@@ -566,7 +566,7 @@ hot tub
 
 pond
   is a: thing
-  words: lake, puddle of water, duck pond, mud, mud puddle, swamp, ~river, stream, ~sea, ~ocean, lagoon
+  words: lake, puddle of water, duck pond, mud, mud puddle, swamp, ~sea, ~ocean, lagoon
   built by: assembled
   bed: turn | of stone | profile 2.15 0 2 0.025 0 0.025 | squash 0.72 | sides 26 | colour a89c80
   water: turn | of water | profile 1.9 0 1.85 0.03 0 0.05 | at 0 0.02 0 | squash 0.7 | sides 26 | colour 4a9ac0
@@ -646,7 +646,7 @@ headphones
 
 roller skate
   is a: toy
-  words: rollerblade, rollerskate, inline skate, ~ice skate, skate, ~ski, ~skis, roller skates, rollerblades
+  words: rollerblade, rollerskate, inline skate, ~ice skate, skate, roller skates, rollerblades
   built by: assembled
   colour: f4f2ee/e85a9a/3a9ad0
   boot: soft | of leather | bones 0 0.17 -0.05 0 0.33 -0.06 0.055 0.05 0 0.15 -0.05 0 0.13 0.1 0.055 0.045 | fine 40 | colour main
@@ -657,7 +657,7 @@ roller skate
 
 frisbee
   is a: toy
-  words: flying disc, disc, ~hula hoop, ~hoop
+  words: flying disc, disc
   built by: assembled
   colour: e8483a/3a9ae0/f0c030
   disc: turn | of plastic | profile 0.125 0 0.14 0.012 0.125 0.028 0 0.034 0 0.03 0.12 0.022 0.128 0.012 0.122 0 | soft 2

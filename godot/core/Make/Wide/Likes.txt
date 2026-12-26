@@ -22,13 +22,12 @@ rock band, band: four person* with a guitar
 choir: five singing person*
 t-rex, trex, t rex, tyrannosaurus, tyrannosaurus rex: big dinosaur*
 triceratops, stegosaurus, diplodocus, brontosaurus: big dinosaur*
-bin lorry, bin truck, garbage truck, rubbish truck, dustbin lorry, food truck, delivery truck, lorry: truck*
-ice cream van, ice cream truck: van* with an ice cream
+bin lorry, bin truck, garbage truck, rubbish truck, dustbin lorry, delivery truck, lorry: truck*
 sheepdog, corgi, bulldog, terrier, collie, husky, guard dog, sausage dog, pug, spaniel, poodle, labrador, golden retriever: dog*
 race car, racing car, convertible, go kart, go-kart: fast sports car*
 curry, stew, porridge, custard, yoghurt, broth, gravy: soup*
 coffee: brown cup*
-hamster, gerbil, chinchilla: small fat mouse*
+chinchilla: small fat mouse*
 werewolf: big angry wolf*
 griffin, gryphon: lion* with wings
 phoenix: burning eagle*
@@ -50,7 +49,6 @@ ferry, cruise ship: big ship*
 rubbish, trash, garbage, litter: bin*
 space rocket, spaceship, space ship: rocket*
 roof, rooftop: house*
-kitchen: cooker*
 butcher: chef*
 plumber, builder, mechanic, engineer, miner, footballer, football player, hockey player: person* with a hat
 boss, manager, teacher, neighbour, neighbor, referee, coach, lawyer, tourist, monk, friend, husband, wife, gardener, farmer: person*
@@ -63,31 +61,29 @@ garden, flower bed: ten flower*
 playground: slide* with a swing
 park: tree* with a bench
 zoo: cage* with a lion
-police station, fire station, petrol station, gas station, station, train station, bus station, bathroom: shop*
+station, bathroom: shop*
 airport: tower* with a plane
 harbour, harbor, port: ship* with a crane
 escalator, moving stairs: metal staircase*
 sugar, sugar cube: small white dice*
 gum, chewing gum, bubble gum: lollipop*
-snack, feast, picnic: picnic table* with a sandwich
+snack, picnic: picnic table* with a sandwich
 lasagne, lasagna: big sandwich*
-snowboard: surfboard*
 tennis ball: small green ball*
 golf ball: small white ball*
-baseball bat, cricket bat: stick*
+baseball bat: stick*
 baseball, cricket ball: small ball*
 jetski, jet ski: small motorboat*
 quad, quad bike: motorcycle*
 monorail, bullet train, tram, metro, underground train: fast train*
 golf cart, bumper car, dodgem: small car*
 pliers, tongs, monkey wrench: spanner*
-hose, garden hose: green rope*
 iron: small heavy steel boat*
 cushion, sponge, pincushion: small pillow*
 handbag, purse, wallet, briefcase: small suitcase*
-record player, stereo, boombox, cd player: radio*
+stereo, boombox, cd player: radio*
 air conditioner, ventilator: fan*
-game console, games console, monitor: television*
+game console, monitor: television*
 keyboard, computer keyboard: computer*
 computer mouse: small remote control*
 match, matchstick: small torch*
@@ -108,8 +104,7 @@ thermometer: test tube*
 eraser, rubber: small pink soap*
 scales, scale: seesaw*
 brownie: small chocolate cake*
-wig: black feather*
-field, meadow, lawn: ten flower*
+meadow, lawn: ten flower*
 nan, nana, nanny, gran, grandad, granddad, gramps, grandparent, grampa, old lady, old man: old person*
 pa, daddy, mommy, mummy dear, cousin, stranger, spy, detective, judge, prisoner, shepherd, blacksmith, barber, librarian, artist, painter, poet, writer, model, hippie, punk, nun, priest, pope, mayor, president, teenager, tailor, hairdresser: person*
 sis, bro, niece, nephew, schoolboy, schoolgirl: small person*
@@ -121,7 +116,7 @@ lollipop lady: person* with a lollipop
 dj, rapper, singer, opera singer: singing person*
 popstar, pop star, rockstar, rock star, guitarist: person* with a guitar
 drummer: person* with a drum kit
-library, museum, town hall, hotel, motel, block of flats, flat, apartment, apartment block, office, office block: big house*
+hotel, motel, block of flats, flat, apartment, apartment block, office, office block: big house*
 prison, jail, dungeon: stone tower*
 gym, arcade, casino, laundromat, bowling alley: shop*
 circus, big top, circus tent, marquee: big striped tent*
@@ -171,9 +166,7 @@ board game: chessboard*
 space hopper: big orange ball*
 water balloon: blue balloon*
 fighter jet, private jet: airliner*
-exercise bike: bicycle*
-treadmill: long table*
-dumbbell, barbell, weight, kettlebell: small heavy steel ball*
+weight: small heavy steel ball*
 running track, racetrack, race track: long rug*
 bauble, marble: small shiny ball*
 fairy lights, christmas lights: five light bulb*
@@ -207,7 +200,6 @@ hot chocolate, cocoa: brown cup*
 cat tree, scratching post: tree house*
 driver, bus driver, taxi driver, truck driver, lorry driver, train driver, racing driver, pilot, conductor: person* with a hat
 firefly, glow worm, lightning bug: small glowing bee*
-moat: round pond*
 flying carpet, magic carpet: flying rug*
 nightcap, bonnet, beanie, beret, sombrero, bobble hat: hat*
 marshmallow: white pillow*
@@ -225,3 +217,5 @@ sunrise, dawn, sunset, dusk: huge glowing sun*
 heatwave, heat wave, sunshine, sunny day, summer day: huge burning sun*
 eclipse, solar eclipse: huge black sun*
 starry night, starry sky, meteor shower, shooting stars, falling stars: 12 glowing star*
+steam train, steam locomotive: steam engine*
+poop, poo, dog poo, dog poop, pile of poop, turd: brown ice cream*
