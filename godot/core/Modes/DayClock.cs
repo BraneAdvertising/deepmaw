@@ -8,6 +8,15 @@ public static class DayClock
     static readonly (float From, float Pace)[] Day = { (0, 40), (5.2f, 160), (5.95f, 300), (6.7f, 75), (17.3f, 800), (18.05f, 160), (18.8f, 40) };
     public static bool Passes(ModeKind kind) => kind is ModeKind.Free or ModeKind.Feast;
     static float End(int i) => i + 1 < Day.Length ? Day[i + 1].From : 24;
+    /// <summary>From R 200 to 14,000 one whole day passes with the growth of a giant, whatever the clock says: the way over the islands takes five minutes, and all of them lay in the same golden dusk.
+    /// Hours to add for a hero of this size, 0 to 24, for a match whose own clock stands at the hour h. The dark hours take a fifth of the way.</summary>
+    public static float Grown(float h, float r)
+    {
+        const float dusk = 19, dawn = 5.4f, dark = 24 - dusk + dawn; float k = MathF.Log(r / 200) / MathF.Log(70); if (k <= 0) return 0; if (k >= 1) return 24;
+        static float Way(float t) /* 0 at dusk; how much of the way lies before t hours after it */ => t < dark ? 0.2f * t / dark : 0.2f + 0.8f * (t - dark) / (24 - dark);
+        static float Hours(float w) => w < 0.2f ? w / 0.2f * dark : dark + (w - 0.2f) / 0.8f * (24 - dark);
+        float from = ((h - dusk) % 24 + 24) % 24, w = Way(from) + k; return w < 1 ? Hours(w) - from : 24 + Hours(w - 1) - from;
+    }
     /// <summary>The clock time, 0 to 24, so many seconds after a match that began at the hour start.</summary>
     public static float At(float start, float seconds)
     {

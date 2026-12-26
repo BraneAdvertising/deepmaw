@@ -56,6 +56,8 @@ public sealed class Herds
     {
         var (x, y, z, h) = At(i, time); var (x1, y1, z1, _) = At(i, time + 0.12f); float dx = x1 - x, dy = y1 - y, dz = z1 - z, d = MathF.Sqrt(dx * dx + dz * dz); return (x, y, z, d < 1e-5f ? 0 : MathF.Atan2(dx, dz), Math.Clamp(MathF.Atan2(dy, d + 0.12f * All[i].Size), -0.8f, 0.8f), h);
     }
+    bool left; /// <summary>The Earth is let go: what swims and blows there is no food any more (their numbers lie behind those of the sky, which Skies.Step leaves alone; a thousand whales hung in space).</summary>
+    public void Leave() { if (left) return; left = true; foreach (var a in All) if (a.Food >= 0) w.Food.Remove(a.Food); foreach (var c in Storms) if (c.Food >= 0) w.Food.Remove(c.Food); }
     /// <summary>What of each whale never changes, side by side, so that all of them can be asked at once.</summary>
     void Ready()
     {

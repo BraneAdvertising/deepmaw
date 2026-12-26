@@ -8871,3 +8871,14 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Tests, this state:** same 24, net_houses 64, net_giants 84, city 50, core 977, scale 28, perf 18 passed; Breaking at most 0.053 ms a step; modes 85 passed, 1 FAILED: "on the meadow this test player wins most Normal duels" 57 / 52 / 31 %; see the next line. net_houses failed once beside other tests (behind the picture in 2.4 %, limit 2) and passed alone.
 - **Open:** at R 4 the rubble is a flat carpet, a higher heap is wanted; at R 20 some torn houses stand as roofless boxes; at R 60 hardly a tower is seen to fall; neighbours keep no lasting damage (cracks, lost windows).
 - **Not tested:** real card, High, Low, night, snow; programs.sh; the last change of the sliver rule was not filmed.
+
+## 2026-12-26 07:55 UTC (h33/late): cyclones, tail in the sun, chapter 12, the dull stretch R 200 to 13,000 (first step)
+
+- **Tail beige in a low sun:** my wide shine carried too much light; now weaker (`kaiju_skin.gdshader`), sheet `tail_sun.jpg`. Filmed: DEEPMAW R 8 17:00, R 1.5 07:00, R 60 12:00, FERROX R 8 17:00.
+- **Cyclones** (web: t2_cyclone): 34, food kind 23, R 3,800 to 14,000, drift and can be swallowed (`Herds.cs`, `scale/cyclone.gdshader`, `StirView`). Islets and mountains of the first two seas nearly twice as high in the picture. Sheet `far_sizes3.jpg`.
+- **Dull stretch:** in Free Play one whole day passes with growth from R 200 to 14,000 (`DayClock.Grown`, `Main`): dusk, short night, dawn, noon, evening. Islands take the colours of their region (desert, jungle, autumn, black rock, ice in the north; `isle.gdshaderinc`). Row before/after, same script: `far_row.jpg`, upper two rows before.
+- **Chapter 12, "three planets and the Sun":** sign and test player went to the Sun as soon as it fitted, past the third planet, and the Sun ends the chapter. Now to a planet first (`Heavens.Due`). 12 of 12 seeds eat 3 or 4 and win, before 7 of 8.
+- **Own fault mended:** whales and cyclones stayed as food after the Earth was let go (their numbers lie behind those of the sky).
+- **Tests:** SeaChecks, test/scale, test/same passed after the last change; full godot/test before it 1,004 passed, 1 failed (Maker words, "pink mane", not mine). pacecheck all PASS on 3bd3b946 plus mine.
+- **Not verified:** regions other than desert in a picture; the day online (only Free Play and Feast on one PC have it); the swallowing of a cyclone in a picture; whole test/story, modes and net_test; programs.sh after the regions; cost; no blind judge.
+- **Open, from the lead's list:** a next goal in sight, cities and ice as places, R above 13,000 (points 2 to 4).

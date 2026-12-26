@@ -263,7 +263,7 @@ public sealed class StoryRun : ISystem
     /// <summary>Where the next open goal is to be found, for the map and the test player; false: anywhere.</summary>
     public bool Next(out float x, out float z, Monster me = null)
     {
-        me ??= Hero; x = z = 0; if (Heavens is { Last: false, SunEaten: false } sky && me.R >= sky.ForSun) { (x, z) = sky.Sun; return true; } if (Hospital is { Seen: false } h) { x = h.Lot.X; z = h.Lot.Z; return true; }
+        me ??= Hero; x = z = 0; if (Heavens is { Last: false, SunEaten: false } sky && me.R >= sky.ForSun) { (x, z) = sky.Due(me, Had(0)); return true; } if (Hospital is { Seen: false } h) { x = h.Lot.X; z = h.Lot.Z; return true; }
         if (Chapter.Id == "spawn" && Shore.Big >= 0 && !Shore.Hunted && !Shore.Escaped && Others(2)) { x = World.Food.X[Shore.Big]; z = World.Food.Z[Shore.Big]; return true; }   /* it waits off the beach, and nobody gets away from what he has not met */
         if (Cordon is { } k) { if (!Met(0)) { var b = k.Nearest(me.X, me.Z, true); if (b != null) { x = b.X; z = b.Z; return true; } } for (int i = 0; i < counts.Length; i++) if (Chapter.Goals[i].Id == "out" && !Met(i)) { (x, z) = k.Exit; return true; } }
         if (Abyss is { } sea && !Met(0)) { int f0 = sea.Prey(me.X, me.Z, true); if (f0 >= 0) { x = World.Food.X[f0]; z = World.Food.Z[f0]; return true; } }
