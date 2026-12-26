@@ -8984,3 +8984,11 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 **Checks:** build 0 errors; `tools/port/loose.sh` PASS; six films on Low without errors, all effects together 0.09 to 0.19 ms on average, 0.39 ms at most (software card). First version was too strong and looked like a box at R 4 and 12 by day: strength about halved, edge made round.
 
 **Not verified:** the movement and the 0.3 s fading by eye (single pictures only); a wall in front (people in front do cover it, a wall goes through the same depth test); the sight job on High after the last change; a real card; a real online round; no blind judge.
+
+## 2026-12-26 Port, fight lane (h33/fight): the four red fight checks mended at the cause
+- **FERROX 68 %, 84 % against SKRITCH:** the heavier leap from R 4 on (0acf4cfb, asked for in PORT_MEASURES gap 7). SKRITCH and GORMAUL live by the leap, and computers step out of the way of a slow one. Among computers it is quick again; wherever a person fights it stays heavy. The stronger push after a bite and a blow (it parts the two) also counts only with a person, and only against one: among computers a third of FERROX's fights with SKRITCH had no end.
+- **"tearing free":** it always worked (the line "0 more times" is the good number). Red was the speed of who gets loose: 19.7 radii a second, limit 15, because of the stronger push. Now 14.6.
+- **company, 47 / 46 / 47 s:** who was thrown out of the reach of the next one lived longer. Push as before with two or more on one, and 0.1 instead of 0.4 s between two turns: 44 / 40 / 42 s.
+- **Tests:** fight 104 passed, 0 failed (species 44 to 53 %, pairs 48 to 56 %). My run of it at 0acf4cfb had died for want of memory and I had pushed all the same; that was my mistake.
+- **Also new since then:** a sign on the rival itself (game/Ui/FightSign.cs), SKRITCH claws in front and bites the flank, DEEPMAW flings what it holds, the eye rises at the end of a fight, FERROX stands up on his jets for his meal in the sea (NOT seen yet: the film showed only bites), rivals pause less against a person. Levels by `modes rates 250` just before the last factor: Easy 87, Normal 72, Hard 54, Brutal 34 of 100; the factor was then raised by about an eighth, not measured again.
+- **Not tested yet on this state:** modes, same, net_fights, net_giants (running), core, story, the long net set.
