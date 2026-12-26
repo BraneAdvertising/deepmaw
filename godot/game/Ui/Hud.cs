@@ -184,7 +184,12 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     void LayNotice(float dt)
     {
         if (S.Notice.Length == 0) { Worded = null; worded = ""; return; } moved += dt; string now = S.Notice + S.NoticeSub; bool other = now.Length != worded.Length && !(now.Length < 40 && worded.Length > 0 && now[^Mathf.Min(6, now.Length)..] == worded[^Mathf.Min(6, worded.Length)..]) /* seconds that run down are the same words */ || worded.Length == 0; worded = now; Bodies.Look(this); if (!other && Worded is { } at && (moved < 0.12f || Clear(at, 4))) return;
-        var size = new Vector2(Mathf.Max(Notice.Wide(S.Notice, 32, 900), Notice.Wide(S.NoticeSub, 16, 700)) + 20, S.NoticeSub.Length > 0 ? 62 : 44); moved = 0; var place = Room4(size, new Vector2(Size.X / 2, 150), 10, out _) ?? Room4(size, new Vector2(Size.X / 2, 150), 0, out _) ?? new Rect2(Size.X / 2 - size.X / 2, 122, size); Worded = place; var mid = place.GetCenter().X; Notice.AnchorLeft = Notice.AnchorRight = 0; Notice.OffsetLeft = mid - 400; Notice.OffsetRight = mid + 400; Notice.OffsetTop = place.Position.Y - 4; Notice.OffsetBottom = Notice.OffsetTop + 90;
+        var size = new Vector2(Mathf.Max(Notice.Wide(S.Notice, 32, 900), Notice.Wide(S.NoticeSub, 16, 700)) + 20, S.NoticeSub.Length > 0 ? 62 : 44); moved = 0; var place = Room4(size, new Vector2(Size.X / 2, 150), 10, out _) ?? Room4(size, new Vector2(Size.X / 2, 150), 0, out _) ?? Least(size); Worded = place; var mid = place.GetCenter().X; Notice.AnchorLeft = Notice.AnchorRight = 0; Notice.OffsetLeft = mid - 400; Notice.OffsetRight = mid + 400; Notice.OffsetTop = place.Position.Y - 4; Notice.OffsetBottom = Notice.OffsetTop + 90;
+    }
+    /// <summary>No place is free: the one where least of the living lies under the words, near the top if there is a choice.</summary>
+    Rect2 Least(Vector2 size)
+    {
+        var best = new Rect2(Size.X / 2 - size.X / 2, 122, size); float least = Bodies.Covers(best); for (float y = 98; y <= Size.Y - size.Y - 14; y += 22) for (float x = 16; x <= Size.X - size.X - 16; x += 30) { var r = new Rect2(x, y, size); bool free = true; for (int i = 0; i < fixed_ && i < panels.Count && free; i++) free = !panels[i].Intersects(r); if (!free) continue; float c = Bodies.Covers(r) + 0.02f * y; if (c < least) { least = c; best = r; } } return best;
     }
     /// <summary>How high the card of one rival is with its gap.</summary>
     protected virtual float CardHigh => 66;
