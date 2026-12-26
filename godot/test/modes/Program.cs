@@ -20,6 +20,7 @@ if (args.Length > 1 && args[0] == "deeds") { DeedWatch.Run(args[1].Split(",")); 
 if (args.Length > 1 && args[0] == "cost") { MakerCost.Run(args[1].Split(",")); return 0; }
 if (args.Length > 1 && args[0] == "watch") { BeastWatch.Run(args[1]); return 0; }
 if (args.Length > 2 && args[0] == "scene") { SceneSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
+if (args.Length > 1 && args[0] == "sixty") { Sixty.List(args[1]); return 0; }
 if (args.Length > 1 && args[0] == "meaning") { MakerWords.List(args[1].Split(",")); return 0; }
 var T = Stopwatch.StartNew(); string mode = args.Length > 0 ? args[0] : ""; int n = args.Length > 1 ? int.Parse(args[1]) : 200;
 if (mode == "duel") { foreach (Level l in Enum.GetValues<Level>()) foreach (float k in new[] { 0.3f, 0.6f, 0.85f }) Console.WriteLine($"{l,-7} skill {k}: {Line(Many(n, s => Setup.Duel(s, (Species)(1 + s % 3), l), k))}"); foreach (Species q in Enum.GetValues<Species>()) Console.WriteLine($"Normal 0.3 against {q}: {Line(Many(n, s => Setup.Duel(s, q), 0.3f))}"); }
