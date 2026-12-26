@@ -54,6 +54,7 @@ if (mode == "maker") { MakerTable.Table(args.Length > 1 ? int.Parse(args[1]) : 2
 if (mode == "night") { MakerTable.Trace(uint.Parse(args[1]), Enum.Parse<Way>(args[2]), 0.6f, args.Length > 3 ? args[3] : null); return 0; }
 if (mode == "hands") { int wrong = 0; HandChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "seats") { int wrong = 0; SeatChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
+if (mode == "phrases") { int wrong = 0; PhraseChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); Console.Out.Flush(); Environment.Exit(wrong); }
 if (mode == "things") { int wrong = 0; ThingChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "signs") { Pace.Signs(true); return 0; }
