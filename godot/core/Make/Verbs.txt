@@ -139,3 +139,53 @@ knit, sew, weave, write, scribble, sketch, type, carve, sculpt, decorate, print,
 teach, help, assist, support, massage, kiss, cuddle, stroke, pet: Heal Maker
 change colour, change color, turn blue, turn red, turn invisible, blush: Become
 copy, imitate, mimic: Copy
+# by hand: what the dictionary sends to the wrong relative, of the 380 commonest
+smash, destroy, break, wreck, ruin, demolish, tear, tear apart, shatter, cut, saw, chop: Break Other nod=0.5 beat=1.2
+crash, knock: Push Other nod=0.4 beat=0.8
+fall, fall down, fall over, faint, die, slip: tip=1 beat=0.4 squash=0.2
+lie down, lie: tip=0.7 beat=0.2 bob=0.02
+lean, tilt: tip=0.25 beat=0.3
+turn, turn around: turn=0.5
+twist: turn=0.5 sway=0.3 beat=1.8
+skip: beat=2 hop=0.3 go=0.9
+whine, sigh, cough, sniff, snap, clear its throat, clack: Sound of=call nod=0.12 beat=1
+blame, describe, suggest, promise, order, pray, welcome, spell, scold, give advice, tell: Sound of=talk nod=0.08 beat=1.5
+smile, grin, wink, stare, look, gaze, watch, spy, sniff at: nod=0.12 beat=0.5
+shrug, sneer: bob=0.08 beat=0.6
+kneel: tip=0.1 squash=0.5 beat=0.2
+pick up, pick, raise, take, hold up: Carry Maker
+steer, drive around, ride, ride around, cycle, return, come back, move, visit, come: Go go=1.2
+wipe, rinse, bathe, wash itself, shave: Clean Itself nod=0.15 beat=1.5
+boil, simmer, stink, smell: Give of=smoke
+bubble: Give of=bubbles
+flood, flow, wet: Pour of=water
+mix, stir, fry, prepare: Drop Now_and_then of=food turn=0.2
+pass, throw away: Throw Other
+arrest, jail, hook, tie, tie down: Hold Foe
+keep, own, collect coins: Carry Itself
+love, adore: Follow Maker bob=0.05 beat=2
+hate, dislike, bully: Chase Maker
+tap, tap its foot: beat=3 step=0.3 bob=0.01
+work, mend, plug: Build Other nod=0.2 beat=2
+sail: Go Water go=0.8 sway=0.1
+hang, dangle: sway=0.2 beat=0.4
+search, look for, hunt for, investigate: Go go=0.6 nod=0.3
+box, battle, wrestle: Hit Foe reach=0.8 beat=2.4
+light, light itself: Shine
+record, film, take pictures, take photos: Paint Other
+appear: Vanish Now_and_then
+marry, please: Heal Maker
+buy, shop, trade: Go go=0.6
+# from the list verbs1
+stop, block, hold back, keep away, keep out: Guard Maker
+open, unlock, open up: Open Itself
+hatch: Become
+turn into, change into, become: Become
+erupt: Blow Now_and_then of=fire
+suck, suck up, attract, inhale: Pull Other
+get bigger, get longer, get taller, get larger, get huge, get stronger, get fat, get longer and longer: Grow
+get smaller, get tiny, get shorter, get thinner: Shrink
+direct, direct traffic, conduct, point: reach=0.8 beat=0.8
+go round, go around, go round and round, go in circles, run around, drive around in circles: Circle Maker
+fall asleep: Sleep
+come back, come back up: Go go=1

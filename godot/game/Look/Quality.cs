@@ -31,6 +31,7 @@ public partial class Quality : Node
     //   SSIL (bounce light of the picture) changes at most 2 % of the pixels by more than 8 of 255 and costs 5 to 16 %: off. SSR shows on wet ground only: WantSsr. SDFGI darkens the ground of a street, costs 20 % and more,
     //   and builds 17 programs when it is switched on (6 s here): off, and never to be switched in play.
     //   FSR 2 makes the engine build most programs a second time (movement of points): Medium 10.4 GB and 120 s to load, without it 6.0 GB and 70 s (software driver, docs/PORT_SPEED.md). High and Ultra keep it.
+    //   Shadows of 8192 points cost Ultra 18 % (software card, two rounds in turn) and cannot be told from 4096 in the street: 4096.
     public static readonly LookLevel[] Levels =
     {
         new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f)
@@ -38,7 +39,7 @@ public partial class Quality : Node
         new("medium", Viewport.Scaling3DModeEnum.Bilinear, 0.55f, 0.75f, 4096, 360, false, true, false, false, false, true, false, 1.5f, true, 0.6f, 0.7f, 0.65f)
             { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0, Monsters = 2048 },
         new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
-        new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
+        new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 4096, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
             { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, Mirror = 26, MirrorSteps = 64, SeaMirror = 32 },
     };
     /// <summary>The level at work. Other views read their distances here and listen to Changed.</summary>

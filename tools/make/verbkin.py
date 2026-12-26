@@ -31,7 +31,7 @@ for bad in ('rock', 'wave', 'step', 'pop', 'cover', 'charm', 'shock', 'fix', 'dr
 no = set('screw jazz around fool around cheat on cuckold practice bundling suck blow stalk abuse bomb gas rape molest ejaculate'.split()) | {'jazz around','fool around','cheat on','practice bundling','balkanize','carpet bomb'}
 kin = {}
 for w, senses in index.items():
-    if w in rows or w in no or not re.fullmatch(r"[a-z][a-z ]{2,22}", w) or w.count(' ') > 1: continue
+    if w in rows or w in no or not re.fullmatch(r"[a-z][a-z ]{2,22}", w) or ' ' in w: continue   # phrasal verbs mean something else too often (wink at: tolerate)
     best = None
     for i, s in enumerate(senses[:4]):
         seen, line = {s}, [s]
