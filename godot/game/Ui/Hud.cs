@@ -109,22 +109,22 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         if (q.Told) b.Say("Something has you from below", w / 2, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225), 22, 900, new Color("ffb3a6"), 0, 0.75f);
     }
     // ------------------------------------------------------------------ a person on foot
-    static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Leap"), ("run", "Sprint"), ("dive", "Crouch") };
+    static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Leap"), ("run", "Sprint"), ("dive", "Crouch"), ("make", "Make") };
     static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2);
     void DrawFoot(Block b)
     {
-        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody sees you", Safe) };
+        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("Seen. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody sees you", Safe) };
         b.Box(new Rect2(0, 8, 300, 80), Dark); b.Disc(new Vector2(24, 34), 7, col); b.Say(word, 42, 40, 17, 850, Colors.White); b.Say("Energy", 18, 70, 13, 700, UiStyle.Dim); b.Rect(74, 61, 208, 9, new Color(UiStyle.Bone, 0.16f)); b.Rect(74, 61, 208 * f.Stamina, 9, f.Winded ? Danger : f.Stamina < 0.3f ? UiStyle.Amber : UiStyle.Bone);
     }
     /// <summary>With Few set: a flare while it hunts and there is one, the sprint while it sees, the crouch while it looks for you or you do it; Use stands at the thing or in the prompt.</summary>
-    static bool Needed(HudState.Walker f, int i) => !f.Spelling && (!f.Few || UiSettings.ShowAll || i switch { /* Use: the prompt at the thing shows its key already */ 1 => f.Danger > 0 && f.Flares > 0, 2 => f.Danger == 2 && !f.Maker, 3 => f.Danger == 2 || f.Sprint, 4 => f.Danger == 1 || f.Crouch, _ => false });
+    static bool Needed(HudState.Walker f, int i) => !f.Spelling && (!f.Few || UiSettings.ShowAll || i switch { /* Use: the prompt at the thing shows its key already */ 1 => f.Danger > 0 && f.Flares > 0, 2 => f.Danger == 2 && !f.Maker, 3 => f.Danger == 2 || f.Sprint, 4 => f.Danger == 1 || f.Crouch, 5 => f.Maker, _ => false });
     void DrawTools(Block b)
     {
-        const float s = 74, gap = 16; var f = S.Foot; int shown = 0; for (int i = 0; i < 5; i++) if (Needed(f, i)) shown++; float x = b.Size.X / 2 - (shown * s + (shown - 1) * gap) / 2; for (int i = 0; i < 5; i++)
+        const float s = 74, gap = 16; var f = S.Foot; int shown = 0; for (int i = 0; i < Tools.Length; i++) if (Needed(f, i)) shown++; float x = b.Size.X / 2 - (shown * s + (shown - 1) * gap) / 2; for (int i = 0; i < Tools.Length; i++)
         {
             if (!Needed(f, i)) continue;
             var (act, name) = Tools[i]; bool on = i switch { 0 => f.Use.Length > 0, 1 => f.Flares > 0, 2 => !f.Dive, 3 => !f.Winded, _ => true }, now = i == 3 && f.Sprint || i == 4 && f.Crouch || i == 0 && f.Use.Length > 0; b.Box(new Rect2(x, 46, s, 52), now ? Lit : Dark); b.Say(name, x + s / 2, 82, 15, 800, on ? Colors.White : new Color(UiStyle.Bone, 0.38f), 0);
-            var k = UiSettings.Label(act); Glyph.Draw(b, k, x + s / 2 - Glyph.Wide(k, 13) / 2, 47, 13); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
+            var k = i != 5 ? UiSettings.Label(act) : UiSettings.PadInUse ? UiSettings.Label("guard") : "T"; Glyph.Draw(b, k, x + s / 2 - Glyph.Wide(k, 13) / 2, 47, 13); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
         }
     }
     /// <summary>What the hands have to do now, big and in the middle: tap to get out of the jaws, tap to win the shoving.</summary>
