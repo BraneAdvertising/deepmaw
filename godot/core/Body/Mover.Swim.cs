@@ -11,7 +11,7 @@ public sealed partial class Mover
     readonly record struct Water(float Beat, float Ride, float Young, float Keel, float Way, float Idle, float Bank, float Lie, float NeckUp, float Level, float Stand = 0.95f, float Roll = 0, float Heave = 0);
     static readonly Water[] water =
     {
-        /* level under the surface as a crocodile (the web's body hung down behind) */ new(0.5f, 1.33f, 0.1f, 0.4f, 0.3f, 0.16f, 0.42f, 0, 56, 0, Roll: 0.17f, Heave: 0.035f), new(0.42f, 0.5f, -0.1f, 0, -0.07f, -0.02f, 0.3f, 1.4f, 0, 0, Roll: 0.07f, Heave: 0.03f),
+        /* level under the surface as a crocodile (the web's body hung down behind) */ new(0.5f, 1.17f, 0.08f, 0.4f, 0.3f, 0.16f, 0.42f, 0, 56, 0, Roll: 0.17f, Heave: 0.035f), new(0.42f, 0.40f, -0.08f, 0, -0.07f, -0.02f, 0.3f, 1.4f, 0, 0, Roll: 0.07f, Heave: 0.03f),
         new(0.56f, 1.36f, 0, 0.3f, -0.07f, -0.17f, 0.3f, 0, 24, 0, 0.8f, Roll: 0.26f, Heave: 0.06f), new(1.05f, 0.94f, -0.05f, 0.1f, -0.05f, -0.15f, 0.36f, 0, 27, 4, 0.45f, Roll: 0.08f, Heave: 0.01f),
     };
     /// <summary>The wave: sideways way of hips and tail tip (radii), how it grows, waves along the body, tail raised at its root and per bone (radians).</summary>

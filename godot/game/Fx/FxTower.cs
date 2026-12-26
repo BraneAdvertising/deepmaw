@@ -138,7 +138,7 @@ public partial class Fx
         }
     }
     /// <summary>A splinter of glass: it flashes as it falls.</summary>
-    void Pane(Vector3 at, Vector3 v, float floor) { Panes++; Sparks.Add(at, v, R(1.2f, 2.6f), R(0.08f, 0.2f), Glint, R(2.5f, 7) * (1 - 0.93f * Night) /* glass only gives back what light there is */, 9.8f, 0.35f, floor + 0.04f, 0.012f, R(9, 26)); }
+    void Pane(Vector3 at, Vector3 v, float floor) { Panes++; Sparks.Add(at, v, R(1.2f, 2.6f), R(0.05f, 0.13f), Glint, R(1, 3) * (1 - 0.93f * Night) /* glass only gives back what light there is */, 9.8f, 0.35f, floor + 0.04f, 0.012f, R(9, 26)); }
 
     void Land(Topple t)
     {
@@ -190,8 +190,8 @@ public partial class Fx
             q.Speed *= 0.86f; x = q.X; z = q.Z;
         }
         q.X = x; q.Z = z; q.Gone += step; if (q.Gone < 1.75f * q.Size) return true; q.Gone = 0; if (Ground(x, z) < 0.05f) return false; var way = new Vector3(q.Dx, 0, q.Dz); float s0 = q.Size * (0.8f + 0.5f * Num.Clamp01(1 - q.Speed / 20));
-        float late = Num.Clamp01(1.35f - q.Speed / 12); bool veil = U() < 0.25f + 0.75f * late;   /* where the front runs out it is only thin veils: thick puffs there would stand in the street as single balls */
-        Smoke(new Vector3(x + N(), Ground(x, z) + 0.55f * s0, z + N()), way * q.Speed * 0.75f + Vector3.Up * R(0.6f, 2), 0.85f * s0, R(1.4f, 1.95f) * s0, R(3.8f, 6) * (1 - 0.3f * late), Tan * R(0.8f, 1.12f), 0.95f - 0.5f * late, 0.02f, 0, veil ? Pic.Wisp : U() < 0.75f ? Pic.Billow : Pic.Rough, 0, 0.8f);
+        float late = Num.Clamp01(1.35f - q.Speed / 12); bool veil = U() < MathF.Max(0.25f + 0.75f * late, q.Size < 4 ? 0.7f : 0);   /* where the front runs out it is only thin veils: thick puffs there would stand in the street as single balls */
+        Smoke(new Vector3(x + N(), Ground(x, z) + 0.55f * s0, z + N()), way * q.Speed * 0.75f + Vector3.Up * R(0.6f, 2), 0.85f * s0, R(1.4f, 1.95f) * s0, R(3.8f, 6) * (1 - 0.3f * late), Tan * R(0.8f, 1.12f), (0.95f - 0.5f * late) * (q.Size < 4 ? 0.65f : 1), 0.02f, 0, veil ? Pic.Wisp : U() < 0.75f ? Pic.Billow : Pic.Rough, 0, 0.8f);
         if (U() < 0.5f) Chunks.Add(new Vector3(x, Ground(x, z) + 1, z), way * q.Speed + new Vector3(N() * 3, R(1, 5), N() * 3), R(0.06f, 0.25f), Tan * R(0.6f, 1), R(3, 6), Ground(x, z), 0, 0, 0.6f); return true;
     }
     bool Wall(float x, float y, float z) => w0.Town != null && w0.Town.Solid(x, y, z);

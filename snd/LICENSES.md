@@ -177,6 +177,10 @@ The owner's recordings in snd/ are not in this list. They are supplied by the ow
 | tools/snd_src/free/call_dog_3.ogg | 01_Barking b dog.wav | 14FPanskaZummer_Jakub | https://freesound.org/s/418156/ | 10.3 to 11.2 s, high-pass 120 Hz, +18 dB, 48 kHz | the same |
 | tools/snd_src/free/call_swan_1.ogg | sangsvan-short.aiff | soundatADM | https://freesound.org/s/223697/ | 4.1 to 4.9 s, high-pass 300 Hz, +3 dB, 48 kHz | swan (whooper swans) |
 | tools/snd_src/free/call_swan_2.ogg | sangsvan-short.aiff | soundatADM | https://freesound.org/s/223697/ | 6.1 to 8.0 s, high-pass 300 Hz, +3 dB, 48 kHz | the same |
+| tools/snd_src/free/say_1.ogg | Assemble an away team | Fynixx | https://freesound.org/s/400734/ | 0 to 3.2 s, high-pass 70 Hz, +2 dB, 48 kHz | test only, not in the game: a voice on the line |
+| tools/snd_src/free/say_2.ogg | New home in the stars | Fynixx | https://freesound.org/s/400727/ | 0 to 3.6 s, high-pass 70 Hz, +2 dB, 48 kHz | the same |
+| tools/snd_src/free/say_3.ogg | Limits of science and technology | Fynixx | https://freesound.org/s/400726/ | 0 to 4.7 s, high-pass 70 Hz, -0 dB, 48 kHz | the same |
+| tools/snd_src/free/say_4.ogg | Conquer the stars | Fynixx | https://freesound.org/s/400733/ | 0 to 4.4 s, high-pass 70 Hz, -0 dB, 48 kHz | the same |
 
 ## Recordings from elsewhere, each with its page
 

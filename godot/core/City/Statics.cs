@@ -86,7 +86,7 @@ public static class Statics
         var c = h.Cells; int n = c.Length, L = h.Layer, nx = h.Nx, nz = h.Nz; if (weak == null || weak.Length < n) weak = new byte[n * 2]; var w = weak; Array.Clear(w, 0, n); foreach (int k in outRooms) w[k] = 1; bool emptied = h.Count < Emptied * h.Whole;   /* the house has lost what held its walls together: rows one room thick do not stand above the ground floor, and what lies on them comes too */
         for (int y = 1; y < h.Ny; y++) for (int z = 0, k = y * L; z < nz; z++) for (int x = 0; x < nx; x++, k++)
                 {
-                    if (c[k] == 0 || w[k] != 0) continue; if (Carried(k)) { if (emptied && (Alone(k, x, nx, 1) || Alone(k, z, nz, nx))) { w[k] = 2; outRooms.Add(k); } continue; }
+                    if (c[k] == 0 || w[k] != 0) continue; if (Carried(k)) { if ((emptied || y >= 4 /* a sliver of a tower stood for seconds like a plank */) && (Alone(k, x, nx, 1) || Alone(k, z, nz, nx))) { w[k] = 2; outRooms.Add(k); } continue; }
                     int a = Way(k, -1, x), b = Way(k, 1, nx - 1 - x), e = Way(k, -nx, z), f = Way(k, nx, nz - 1 - z); if (a == 1 || b == 1 || e == 1 || f == 1) continue;
                     int beam = 2; for (int j = k + L; j < n && c[j] != 0 && beam < 9; j += L) beam++; for (int j = k - L; j >= 0 && c[j] != 0; j -= L) beam++; /* of a low house over a tunnel only the roof is left: it spans two rooms, not three */
                     if (a > 0 && b > 0 && a + b - 1 <= Math.Min(beam, Math.Max(2, nx / 2)) || e > 0 && f > 0 && e + f - 1 <= Math.Min(beam, Math.Max(2, nz / 2))) continue; w[k] = 2; outRooms.Add(k);
