@@ -10144,3 +10144,7 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - Joined: modes c8de847c, fx 979f5cb5, fight 0c3596dd (all others as above). Sums as stored, build 0 errors.
 - Version 11's long tests so far: story 80/0, fight 105/0, scale 27/1: "the two seas are made quickly 468 ms". Builds of the join ran on the same machine at that moment; to be repeated alone.
 - NOT run yet on this join: gate, long tests, programs.
+
+## 2026-12-26 14:27 UTC: version 11, long tests
+
+- modes 91/0, net_test 910/0. scale 27/1 (time, to be repeated alone). net_pages duel, feast, silent, hostleaves: 15 PASS, 1 FAIL: "the guest reads that the line was lost". Not a fault of the game: 55eee416 changed the sentence to "Lost connection to the host. These are the last known results.", the check still looked for the old one. Check mended here; NOT run again yet.
