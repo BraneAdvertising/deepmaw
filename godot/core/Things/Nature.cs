@@ -16,7 +16,7 @@ public enum Manner : byte { Lies, Does, Wills, Waits }
 public enum Grasp : byte { Hang, Stand, Sit, Enter, Take }
 
 /// <param name="At">in the numbers of the thing (Thing.Draw): where the hands are if one hangs, otherwise the feet or the seat</param>
-public readonly record struct Place(Grasp How, V At, int Part, Post Post = Post.Along);
+public readonly record struct Place(Grasp How, V At, int Part, Post Post = Post.Along, /* one sits on a floor: no room for legs to hang down */ bool Flat = false);
 
 /// <summary>What a thing is by itself, from its parts and the words before it, never from its name.</summary>
 public sealed partial class Nature
