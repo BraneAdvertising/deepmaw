@@ -6,6 +6,27 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## State of 2026-12-26, morning: a night of new things (86fd1320 against e67c4d37)
+Free Play 200 s, seed 7, High, without a window, one run each, before this morning's mends, old > new:
+| R | middle picture ms | 99 % | over 8 ms, of 12,000 | garbage KB/s |
+|---|---|---|---|---|
+| 0.6 | 2.15 > 2.09 | 3.33 > 3.68 | 3 > 8 | 153 > 185 |
+| 4 | 2.43 > 2.65 | 3.97 > 4.74 | 15 > 20 | 255 > 284 |
+| 8 | 2.32 > 2.59 | 5.39 > 5.47 | 17 > 22 | 273 > 311 |
+| 60 | 1.65 > 1.93 | 5.16 > 6.42 | 12 > 67 | 713 > 702 |
+| 300 | 1.46 > 1.68 | 4.50 > 4.52 | 39 > 48 | 1038 > 1154 |
+| 3,000 | 0.76 > 1.02 | 4.55 > 4.74 | 15 > 31 | 1148 > 1202 |
+| four in one fight, R 6 (120 s) | 2.38 > 2.55 | 3.76 > 3.73 | 7 > 6 of 7,200 | 238 > 227 |
+| four in one fight, R 60 (120 s) | 2.68 > 2.04 | 4.74 > 5.35 | 14 > 11 of 7,200 | 349 > 395 |
+
+- **The longest pictures were collections, and my tests had hidden how long.** They ran with `DOTNET_GCgen0size=0x2000000`; the shipped game has .NET's own setting, which here lets 40 to 50 MB of live meshes gather and then stands still for 47 to 65 ms every half minute. `Look/Breath.cs` collects every 8 MB while somebody plays: 2 to 6 ms. Longest picture at R 8 65 > 9 ms (twice). **Measure without that variable from now on.**
+- **Maker, 40 things** (`match.tscn -- --mode=maker --things=40`): the rules built a whole camp fire four times a second for a dragon's breath (Told.What). Pictures over 8 ms 58 > 15 of 3,600, longest 52 > 17 ms, garbage of the rules 3,150 > 80 KB/s.
+- **Whale herds** (e4ddb998) in the rules: Isles.Step R 300 0.045 > 0.103, mended to 0.079; R 3,000 0.045 > 0.143, mended to 0.110. The rest is the moving of 230 to 420 whales near a giant.
+- **Falling houses:** town and houses 0.19 > 0.28 ms at R 8, garbage 77 > 125 KB/s: more floors come down. Left.
+- **Memory, programs, start of a match:** level. R 8, 320 x 180, software card: Low 6.1 > 6.2 GB and 379 programs, High 11.5 > 11.8 GB and 587 > 589, none built in play. Maker on High 10.3 GB, 458 programs, none in play.
+- **Low:** the sea was a quarter of all triangles; it has a net of its own now. Street R 3 839 > 751 thousand triangles, over the town 948 > 817 thousand.
+- **Trap:** `budget.sh` built without the optimiser and left that build behind; `dotnet build -p:Optimize=true` afterwards does not build anew. Numbers were 2.4 times too high. The script is mended; with other scripts use `-t:Rebuild`.
+
 ## Memory: variants of shaders (2026-12-25, night)
 Free Play, R 8, software card, whole program, one run each. Version 10 (caa5791c) takes the same as h33/join9 (de6e8808): 13.57 GB with 693 programs, and 13.38 GB at 663, killed while loading. The join is not the cause.
 **Who holds it** (join9, High, 13.5 GB; `tools/port/who.c` samples one allocation in about 256 KB with its call stack, 9.6 GB of the 13.5 were caught): about 6.9 GB the software driver's own copies of the shaders, which no player has; about 2.5 GB the engine itself, outside its own count of 459 MB. By its source (4.8, rendering_device_driver_vulkan.cpp, `respv_stage_shaders`) Godot keeps a parsed copy of every variant of every such shader on any Vulkan card, so players very probably have this one. It goes with **shader files x variants**, not with programs.

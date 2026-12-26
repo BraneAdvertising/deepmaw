@@ -22,7 +22,7 @@ public static class Speaking
 struct Sieve
 {
     float a, b, g, k, d; public void Set(float hz, float damp = 1.414f) { g = MathF.Tan(MathF.PI * MathF.Min(hz, 0.45f * Speaking.Hz) / Speaking.Hz); k = damp; d = 1 / (1 + g * (g + k)); }
-    float band; public float Low(float x) { float h = (x - (g + k) * a - b) * d; float v = g * h + a; a = v + g * h; band = v; float l = g * v + b; b = l + g * v; return l; }
+    float band; /* what passes in the middle, after Low */ public readonly float Mid => band * k; public float Low(float x) { float h = (x - (g + k) * a - b) * d; float v = g * h + a; a = v + g * h; band = v; float l = g * v + b; b = l + g * v; return l; }
     public float High(float x) { float l = Low(x); return x - k * band - l; }
 }
 
@@ -31,7 +31,7 @@ public sealed class SpeechLine
 {
     const int Hz = Speaking.Hz, Size = 4 * Hz, Soon = Hz * 30 / 1000, Bit = Hz / 100; const float Silence = 0.3f, Target = 0.12f /* -18 dBFS */;
     /// <summary>What the scene says each picture; the line glides to it.</summary>
-    public float Loud = 1, Cut = 11000, Poor; public bool Radio;
+    public float Loud = 1, Cut = 11000, Poor; public bool Radio; /* a monster speaks like one; null: plain */ public BeastVoice Beast; /* how loud the listener wants this one, 0 to 2 */ public float Volume = 1;
     /// <summary>Somebody is speaking right now, and may be heard (plain: 0..1, radio: 1).</summary>
     public bool Talking { get; private set; } /* tests */ public string State => FormattableString.Invariant($"loud {loud:F2} want {Loud:F2} cut {cut:F0} gain {gain:F2} waits {Waits:F3}"); public float Heard => !Talking ? 0 : onAir ? 1 : loud; public bool OnAir => onAir;
     /// <summary>For tests: seconds of speech that wait, transmissions so far, ring-ins.</summary>
@@ -68,7 +68,7 @@ public sealed class SpeechLine
         int n = plain.Length; sinceCall += (float)n / Hz; if (onAir && Talking) sinceCall = 0; if (Talking) quiet += (float)n / Hz;
         if (Talking && Radio != onAir) { onAir = Radio; if (onAir) { Call(); } else { close = Close; loud = 0; } }   /* they walked out of hearing in the middle of a word, or back into it */
         if (Talking && !begun) { if (wrote - read >= Soon || ended || quiet > 0.1f) begun = true; }
-        if (!Talking && close <= 0 && loud <= 0) { plain.Clear(); radio.Clear(); return false; }
+        if (!Talking && close <= 0 && loud <= 0 && Beast is not { Rings: true }) { plain.Clear(); radio.Clear(); return false; }
         for (int i = 0; i < n; i++)
         {
             if (turn++ % 48 == 0) Turn(); float v = 0; bool speaks = false;
@@ -86,8 +86,8 @@ public sealed class SpeechLine
                 }
             }
             /* the voice in the world */
-            float to = Talking && !onAir ? Loud : 0; loud += (to - loud) * (to > loud ? 0.0004f : 0.0007f); if (to == 0 && loud < 1e-4f) loud = 0; plain[i] = loud > 0 ? dull.Low(v) * loud * (onAir ? 0 : 1) : 0;
-            radio[i] = onAir && Talking || close > 0 ? Set(speaks && onAir ? v : 0) : 0;
+            if (Beast != null && !onAir) v = Beast.Step(v); float to = (Talking || Beast is { Rings: true }) && !onAir ? Loud * Volume : 0; loud += (to - loud) * (to > loud ? 0.0004f : 0.0007f); if (to == 0 && loud < 1e-4f) loud = 0; plain[i] = loud > 0 ? dull.Low(v) * loud * (onAir ? 0 : 1) : 0;
+            radio[i] = onAir && Talking || close > 0 ? Set(speaks && onAir ? v : 0) * Volume : 0;
         }
         return true;
     }
