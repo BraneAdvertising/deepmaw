@@ -93,7 +93,7 @@ public sealed class Plant
         for (int i = 0; i < n; i++)
         {
             var q = l[i].S; var g = Div(q.P - mid, new V(r, ry, r)); float gl = MathF.Max(0.05f, g.Length); var d = Unit(g * (0.9f / gl) * new V(1, flat, 1) + q.Way * (three ? 0.3f : 0.1f) + new V(0, 0.15f, 0)); if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } way = q.Way; hangs = q.Out; float tone = dice.Next();
-            var k = Hex(greens[q.Id % greens.Length]) * ((three ? (0.26f + 0.72f * MathF.Min(1, gl * gl)) * (0.74f + 0.26f * Math.Clamp((g.Y + 0.8f) / 1.2f, 0, 1)) : (0.6f + 0.4f * MathF.Min(1, gl)) * (0.22f + 0.95f * under[i])) * (0.9f + 0.1f * tone + 0.1f * dice.Next())); float h = q.H * big, kind = leaf + 0.01f * q.Id;
+            var k = Hex(greens[q.Id % greens.Length]) * ((three ? (0.26f + 0.72f * MathF.Min(1, gl * gl)) * (0.74f + 0.26f * Math.Clamp((g.Y + 0.8f) / 1.2f, 0, 1)) : (0.7f + 0.3f * MathF.Min(1, gl)) * (0.46f + 0.68f * under[i])) * (0.9f + 0.1f * tone + 0.1f * dice.Next())); float h = q.H * big, kind = leaf + 0.01f * q.Id;
             if (!three) { Card(q.P, d, h, k, kind); continue; }
             var a = Unit(V.Cross(MathF.Abs(d.Y) > 0.9f ? V.Right : V.Up, d)); var b = V.Cross(d, a); void P(float u, float w) => Add(q.P + (a * u + b * w) * h, d, k, kind, h, u, w); P(-1.3f, -1); P(1.3f, -1); P(0, 1.1f);
         }
