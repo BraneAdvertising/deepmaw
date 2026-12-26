@@ -18,7 +18,7 @@ public sealed partial class Crowd
     }
     sbyte[] turnWay = Array.Empty<sbyte>(), turnFrom = Array.Empty<sbyte>(); float[] turnAt = Array.Empty<float>();
     /// <summary>Cars that took another street at a crossing, for the tests.</summary>
-    public int Corners { get; private set; }
+    public int Corners { get; private set; } public byte[] Turns = Array.Empty<byte>(); /* each car's own count, so that the host tells its guests of a turn first of all */
     /// <summary>Before a crossing: with rubble on the road beyond it, or no room there for a good while, a driver looks into the cross street and takes it if it is free.</summary>
     void Elsewhere(World w, int i, bool ax, float at, float d, float mid, float wide, float half)
     {
@@ -32,7 +32,7 @@ public sealed partial class Crowd
     /// <summary>In the middle of the crossing it turns into the lane it has chosen. True: it has.</summary>
     bool Corner(int i)
     {
-        if (cd[i] != turnFrom[i]) { turnWay[i] = 0; return false; } if ((turnAt[i] - s[i]) * cd[i] > 0.4f) return false; bool ax = alongX[i]; float was = s[i], half = Half(CarKind[i]); if (Full(i, !ax, laneNow[i], turnWay[i], turnAt[i], -half - 4, half + 3, 99)) { turnWay[i] = 0; return false; } /* somebody is there: straight on, and round before the heap */ s[i] = laneNow[i]; laneNow[i] = was; lane[i] = turnAt[i]; alongX[i] = !ax; cd[i] = turnWay[i]; turnWay[i] = 0; jam[i] = 0; Corners++; Put(i); return true;
+        if (cd[i] != turnFrom[i]) { turnWay[i] = 0; return false; } if ((turnAt[i] - s[i]) * cd[i] > 0.4f) return false; bool ax = alongX[i]; float was = s[i], half = Half(CarKind[i]); if (Full(i, !ax, laneNow[i], turnWay[i], turnAt[i], -half - 4, half + 3, 99)) { turnWay[i] = 0; return false; } /* somebody is there: straight on, and round before the heap */ s[i] = laneNow[i]; laneNow[i] = was; lane[i] = turnAt[i]; alongX[i] = !ax; cd[i] = turnWay[i]; turnWay[i] = 0; jam[i] = 0; Corners++; Turns[i]++; Put(i); return true;
     }
     /// <summary>A car without a driver rolls out and stands. When no monster has been within 160 m for half a minute somebody drives it away.</summary>
     void Leave(World w, int i, float dt)
