@@ -9,4 +9,4 @@ float bank_at(vec2 p, float eye) {
 	if (inner < 1.0) v += (1.0 - inner) * (textureLod(look_bank2, p / 2.0e6 + 0.5, 0.0).r + 0.42 * (textureLod(look_clouds, p / 71e3, 5.0).r - 0.5));
 	float fine = textureLod(look_clouds, p / (inner > 0.5 ? 1900.0 : 23e3), 4.0).g - 0.5; v *= 1.0 + 0.55 * fine;   /* channels and sand bars, or it is one flat colour */
 	return smoothstep(0.24, 1.05, v) * smoothstep(900.0, 3000.0, eye) * look_bank; }
-vec3 bank_tone(float b) { return mix(vec3(0.006, 0.062, 0.082), vec3(0.020, 0.150, 0.150), smoothstep(0.2, 1.0, b)); }
+vec3 bank_tone(float b) { return mix(vec3(0.006, 0.062, 0.082), vec3(0.012, 0.098, 0.106), smoothstep(0.2, 1.0, b)); }
