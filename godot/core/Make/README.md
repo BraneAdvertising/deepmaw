@@ -97,6 +97,12 @@ foreach (var e in party.Errands) Start(e.Who, e.Deed, e.Whom, e.Brings);        
 
 `party.Note`: at most a few words on what was not understood, or empty. `party.Plain`: all that was understood ("a dog; it sings when you come near"). `Phrase.Make` alone makes only the first thing.
 
+## From a sentence to clauses (Wide/Tidy.cs, Grammar.cs, Cue.cs, Feature.cs, Told.cs)
+In this order: **Tidy** puts slips right and turns whole ways of speaking into one form (`Ways`: "until they laugh", "X but he is a Y", "smoke coming out of", "small enough to", "driven by"; Likes.txt: a fairy is a tiny glowing person with wings). **Grammar** cuts the sentence with a small lexicon of parts of speech (Real.txt: n, v, a, r; made by tools/make/speech.py) into the thing, its clauses with whom each speaks of, and what stands beside it. **Cue** reads a condition as who and what. **Feature** reads parts: "a pink mane", "two heads". **Told** makes the deeds. What none of them can use is said in Note.
+- Deed also has Word, Of, Whom, At, Prep, Until, Times, Like, Part, Cue. Cue is a recipe with When.Meets; "~verb" is what the maker or the thing itself does; "=clause" is something the world cannot sense. The world acts on When, and on Cue with Meets; Whom, At, Until, Times, Like and Part are only said in Plain so far.
+- A sentence is put right at most twice (Words.Understand, turns): a note that came back each time once made it call itself without end.
+- How well it does on wishes nobody has seen: docs/expect/README.md.
+
 ## What things do by themselves, and for whoever holds them (core/Things/Nature.cs; docs/USES.md)
 
 ```csharp
