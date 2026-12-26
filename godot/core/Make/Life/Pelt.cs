@@ -45,8 +45,8 @@ public sealed class Pelt
     static float One(in Lump l, V p, out float t, out float x, out float y)
     {
         if (!l.Tube) { V ab = l.M1 - l.M0; float ll = V.Dot(ab, ab); t = Math.Clamp(V.Dot(p - l.M0, ab) / ll, 0, 1); x = y = 0; return (p - l.M0 - ab * t).Length - (l.A0 + (l.A1 - l.A0) * t); }
-        V o = p - l.Mid; float out2 = V.Dot(o, o); if (out2 > l.Reach * l.Reach) { t = 0.5f; x = y = 0; return MathF.Sqrt(out2) - 0.7f * l.Reach; }   // behind a sharp bend the planes of its two ends cross, and there the reckoning below would call far places inside
-        float d0 = V.Dot(p - l.M0, l.N0), d1 = V.Dot(l.M1 - p, l.N1), sum = d0 + d1; t = sum > 1e-6f ? d0 / sum : 0.5f; float z = 0; if (t < 0) { z = -d0; t = 0; } else if (t > 1) { z = -d1; t = 1; }
+        float d0 = V.Dot(p - l.M0, l.N0), d1 = V.Dot(l.M1 - p, l.N1), sum = d0 + d1; if (sum < 0.02f * l.Reach) { V o = p - l.Mid; float far = o.Length; if (far > 0.8f * l.Reach) { t = 0.5f; x = y = 0; return far - 0.5f * l.Reach; } }   /* behind a sharp bend the planes of its two ends cross, and there the reckoning below would call far places inside */
+        t = sum > 1e-6f ? d0 / sum : 0.5f; float z = 0; if (t < 0) { z = -d0; t = 0; } else if (t > 1) { z = -d1; t = 1; }
         V m = l.M0 + (l.M1 - l.M0) * t, u = l.U0 + (l.U1 - l.U0) * t, s = l.S0 + (l.S1 - l.S0) * t, v = p - m; y = V.Dot(v, u); x = V.Dot(v, s); float ry = y > 0 ? l.A0 + (l.A1 - l.A0) * t : l.B0 + (l.B1 - l.B0) * t, rx = l.W0 + (l.W1 - l.W0) * t, a = x / rx, b = y / ry, c = z / l.Cap, q = MathF.Sqrt(a * a + b * b + c * c); x = a; y = b; if (q < 1e-4f) return -MathF.Min(rx, ry);
         a /= rx; b /= ry; c /= l.Cap; return q * (q - 1) / MathF.Max(MathF.Sqrt(a * a + b * b + c * c), 1e-9f);
     }

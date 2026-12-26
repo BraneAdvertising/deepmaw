@@ -626,6 +626,7 @@ sheep
 duck
   is a: water bird
   like: eagle
+  skin: one | muscle 0.3 | brow 0.25 | cheek 0.3
   size: high 0.3 0.55 | kg 0.6 2.0 | pace 12 26 | source own knowledge
   marks: broad flat yellow beak, green head, low boat-like body
   words: mallard, drake
@@ -825,6 +826,7 @@ rabbit
 monkey
   is a: ape family
   like: cat
+  skin: one | toes 5 | claw 0 | brow 1.2 | cheek 0.4 | muzzle 1.35 | snout 0.4 | mask d8a884
   size: high 0.4 0.75 | kg 4 16 | pace 0.6 1.2 | source own knowledge
   marks: bare pale face, round ears at the sides, long limbs, long curled tail
   tall: 0.42
@@ -842,11 +844,10 @@ monkey
   coat.2: back 4a3a30 | second 3a2c24 | belly 8a725c | ends 33261e | pattern shades | size 0.06 | share 0.3 | hair 0.01
   coat.3: none
   eyes/colour: 1c0e08
-  eyes/r: 0.006
-  eyes/at: 3.3 0.62
-  face: ball | on head | of hide | colour d8a884 | r 0.034 | at 0 0.272 0.280
-  muzzle: ball | on head | of hide | colour d8a884 | r 0.021 | at 0 0.254 0.312
-  nose: none
+  eyes/r: 0.0078
+  eyes/at: 2.95 0.60
+  nose/colour: 4a2e26
+  nose/size: 0.0062 0.0036 0.0042
   ear: spike | pair | on head | role hears | of hide | colour d09c78 | flat 0.45 | r 0.012 0.006 | most 0.006 | line 0.043 0.285 0.24  0.055 0.290 0.236  0.066 0.294 0.232
 
 goat
@@ -1092,9 +1093,8 @@ chimpanzee
   tail: none
   coat.1: back 1e1a18 | second 141110 | belly 3a322c | ends 1a1614 | pattern shades | size 0.08 | share 0.3 | hair 0.02
   coat.2: none
-  face/colour: a88468
-  muzzle/colour: b48e70
-  muzzle/r: 0.025
+  skin/mask: b08a6c
+  skin/brow: 1.6
   ear/colour: 9a7458
   ear/r: 0.017 0.010
 
@@ -1110,8 +1110,8 @@ gorilla
   neck.thick: 1.3
   head.big: 0.95
   coat.1: back 24211f | second 6a6866 | belly 2a2624 | ends 171413 | pattern plain | size 0.2 | share 0 | hair 0.03
-  face/colour: 2c2624
-  muzzle/colour: 342c2a
+  skin/mask: 4a423e
+  skin/brow: 2.0
   ear/colour: 2c2624
   ear/r: 0.009 0.006
 
