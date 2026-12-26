@@ -8717,3 +8717,32 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
+
+## 2026-12-26 Port, test lane (h33/qa on h33/join9 86fd1320): stability, 197 hours of test play, the quit crash proved and mended
+
+**Goal (lead):** ten hours of test players over all modes, the Maker included; tonight's joined changes (e67c4d37..86fd1320) read for real bugs; the quit crash: a proof, or "not reproducible".
+
+**1. The quit crash is proved, and was two crashes.**
+- *Falling houses* (what 8fd26e74 guards): with the mesh workers slowed by 20 or 100 ms and the guard switched off, `demo/city.tscn` quit in the middle of a falling house ended with exit 139 in 19 of 20 runs; with the guard 0 of 20. So the guess was right and the mend holds. (The slowing was only in a scratch copy.)
+- *The first half second* (new, no trick needed): the game closed within its first 60 pictures ended with 139 in 22 of 60 starts, because the recordings were still being read on another thread. The guard did not cover that. Now `Crew.Run` waits for everything beside the picture that makes sounds, images or meshes: SoundBank, SeaTiles, SeaSpectrum, SkyShare, IslesView. After: 0 of 60.
+- Quit in the middle of 60 matches (free from R 0.4 to 400, duel, feast, survival, maker): 60 of 60 exit 0.
+- All of it headless on Linux. Not verified: a window, Windows, Mac, the packed game.
+
+**2. Test play.** New: `measure -- hours <first> <step> <minutes>`, tells only faults (`ONLY=maker` for one mode). 197 hours of play, 1,621 matches, rules without the engine: duel, feast, free from R 0.2, later stages, Survival, Maker with all ten ways to play and 40 odd wishes. No crash of the game, no number that is none, nobody under the ground, no step over 0.4 s, every match ended. (17 maker matches of these were broken off by my own tool, which gave one way to play no word.) Most hours were played before the last mends; the last 80 with all but the flare.
+- In the engine without a window: 150 minutes over 13 matches from R 0.4 to 2.3e8, 8 Maker and 3 Survival nights: no error, no trend in memory. Not in that: a real card.
+- Reported and left: a hero of R 900 in a duel stood for 30 s in the shallows. The menu ends at R 20.
+
+**3. Found and mended** (each failed before, passes now; godot/test/FreeChecks.cs, 6 checks)
+- Maker: whoever was let down in the sea, let go inside a wall, or had a thing fall on her could never move again (core/Modes/Survival.cs, Walk).
+- Maker: a caught or beaten monster came back for a car alarm or a flare and hunted again (Survival.cs, Lure).
+- Maker: something heavier than 12 kg in the hands was a wall for whoever carried it (Maker.cs, Solid).
+- Maker's panel: an error in every picture in a window under about 143 points high (MakerPanel.cs).
+
+**4. For other lanes**
+- fight: "wins most Normal duels, more on Easy, fewer on Hard": 57 / 52 / 31 %. DuelEdge was changed in this range and, as its log says, not measured again.
+- modes or core: a good player needs 1.66 times the web's time at R 16 (limit 1.5).
+- build: make, 5 of 132 fail: two time limits (three parts ran at once), a foot in the horse's backflip, the snake leaves its place, the cost of a dance step.
+- No clear bug by reading in Statics, Openings, Herds, HouseView, StirView, Deeds. Not read closely: core/Make (words, cards), shaders, sound recipes.
+
+**Tests on 22882316:** city 50, same 24, sound 23, fight 104, story 79, net 786, net_fights 84, net_giants 84, net_houses 60, quality 22, core 983, perf 18, scale 28: 0 failed. modes 84 passed 2 FAILED, make 127 passed 5 FAILED (above). I did not run these two on 86fd1320 alone; `same` still gives the stored sums and my changes touch only Survival and the Maker, so the two in modes cannot be mine; make was not touched.
+**Commits:** fe942bdc, 235352c3, 22882316.
