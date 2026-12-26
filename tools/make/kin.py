@@ -66,10 +66,10 @@ for l in open(D + '/index.sense'):
 out = collections.defaultdict(list)
 for w, ss in senses.items():
     n = w.replace('_', ' ')
-    if not re.fullmatch(r"[a-z]{3,}( [a-z]{2,})?", n) or n in have: continue
+    if not re.fullmatch(r"[a-z]{3,}( [a-z]{2,})?", n) or n in have or n in ('six', 'four', 'two', 'three', 'five', 'seven', 'eight', 'nine', 'ten', 'one'): continue
     for k, s in enumerate(ss[:2]):   # the second meaning only if the first is no thing we know
         r = climb(s)
-        if r and r[1] == 'person' and (n not in real or n == 'self' or often[w]['1'] < 2 or often[w]['1'] <= often[w]['2'] + often[w]['3'] + often[w]['5'] + often[w]['4']): r = None   # forty thousand trades and characters: only those one meets in a text
+        if r and r[1] == 'person' and not (k == 0 and ' ' not in n and re.search(r'(er|or|ist|man|woman|ian|eer|nun|monk)$', n) and often[w]['1'] >= often[w]['2']) and (n not in real or n == 'self' or often[w]['1'] < 2 or often[w]['1'] <= often[w]['2'] + often[w]['3'] + often[w]['5'] + often[w]['4']): r = None   # forty thousand trades and characters: only those one meets in a text
         if r and r[2] and (k > 0 and often[w]['1'] > 3 or often[w]['2'] + often[w]['3'] + often[w]['5'] >= max(1, often[w]['1'])): r = None
         if r: out[r[1].strip()].append(n); break
 notice = [l[2:].strip().split(' ', 1)[-1] if re.match(r'^\s+\d+ ', l) else l.strip() for l in open(D + '/data.noun') if l.startswith('  ')]

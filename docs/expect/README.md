@@ -48,3 +48,15 @@ Three rounds before the grammar: 178 of 300 (59 %). Three after it: 168 of 300 (
 - **So the list is what differs.** In round 14 short wishes were 18 of 34, middle ones 20 of 37, long ones **0 of 29**. Long ones there are scenes: three actors, each with a deed, tied by "while", "until", "so that".
 - **What this says about the way we go:** a rule written for a missed sentence mends that sentence and hardly any that nobody has seen. More rules of this kind will not bring 80 %. What would have to be there for long wishes is several actors in one wish, each with its own deeds, place and condition. The short misses are mostly things that do not exist yet (snowstorm, fog, northern lights, bagpipes, sauna, hammock) or two known things joined in a way of their own (tornado of socks, frog of tin that is wound up).
 
+## From round 15 on: two lists
+
+**A** (100): what people really type, 1 to 8 words. The goal is there: 80 % right, under 5 % wrong. **B** (40): long and odd wishes. Files: a15.tsv, b15.tsv the wishes; _first the code before (5905ebb0), _new the code after (bea1d8aa: nouns by class, weather, several actors); _judged both marks and the reason, one blind judge, lines shuffled.
+
+| list | code before | code after | answers that changed |
+|---|---|---|---|
+| A, 100 | **65** right, 22 half, 13 wrong | **65**, 22, 13 | 1 |
+| B, 40 | 0 right, 33 half, 7 wrong | 1, 32, 7 | 9 |
+
+- **The goal is not reached, and the new means did not move list A.** They do what they were made for (docs in core/Make, checks in test/make), but few of these wishes needed them.
+- **What A misses, counted by me from the reasons of the 35 lines, so roughly:** about 15 are things that do not exist and get a stand-in (otter, stapler, saxophone, samosa, stethoscope, pogo stick, tuk tuk, combine harvester, x-ray machine, concrete mixer, kangaroo, sloth, bagpipes, coconut, a rainbow that is no slide); 3 are the limit of twelve; about 10 are faults of reading (sunglasses "in", glow in the dark, six juggling monks, jelly read as jolly); the rest is mixed.
+- So on short wishes more **things** help more than more grammar. The faults of reading in this list were mended afterwards; that is not measured on unseen wishes.

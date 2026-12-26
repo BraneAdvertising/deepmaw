@@ -16,7 +16,7 @@ public sealed record Phrase(string Recipe, Wish Wish, float Age, float Style, in
     public string Limit { get; init; } /// <summary>How many were asked for, if that is more than came; 0: as many as asked.</summary>
     public int Asked { get; init; }
     /// <summary>The request is weather or a time of day and nothing else ("a big snowstorm", "make it rain"): it happens to the place. The thing of the phrase is only what brings it for as long as the sky does not.</summary>
-    public Sky Sky { get; init; }
+    public SkyKind Sky { get; init; }
     public Thing Make(uint seed) { var t = Recipes.Make(Recipe, seed, Age, Style, Wish); if (Deeds != null) t.Deeds ??= Deeds; return t; }
     /// <summary>As Words.Understand, and the ways of moving that stand before the thing with it, as long as the words themselves do not know them (Verbs.Before).</summary>
     public static Phrase Of(string text) { var deeds = new List<Deed>(); string bare = Verbs.Before(text, deeds); if (deeds.Count == 0) return Words.Understand(text); var own = Words.Understand(text); return own.Deeds != null || own.Wish?.Deeds != null /* the words know them themselves (Wide/Told.cs) */ || own.Recipe == null && bare == "" ? own : Words.Understand(bare) with { Deeds = deeds }; }
@@ -104,7 +104,7 @@ public static class Words
     static readonly Dictionary<string, float> length = new(); static float Long(string recipe) { lock (gate) { if (!length.TryGetValue(recipe, out float l)) length[recipe] = l = MathF.Max(0.01f, Recipes.Make(recipe, 1).Size.Length); return l; } }
 
     /// <summary>Understands a phrase. Never fails: whatever is typed gives a thing, and the note says what was guessed.</summary>
-    public static Phrase Understand(string text) { Fill(); text = Limits.Read((text ?? "").Trim().ToLowerInvariant(), out var ask); var f = Limits.Hold(Understand(text, 0), ask); return Skies.Of(text) is var sky && sky != Sky.None ? f with { Sky = sky } : f; }
+    public static Phrase Understand(string text) { Fill(); text = Limits.Read((text ?? "").Trim().ToLowerInvariant(), out var ask); var f = Limits.Hold(Understand(text, 0), ask); return Skies.Of(text) is var sky && sky != SkyKind.None ? f with { Sky = sky } : f; }
     /// <param name="turns">how often these words were put right already: after the second time what is left is taken as it stands, so that no sentence can go round for ever</param>
     static Phrase Understand(string text, int turns)
     {
@@ -178,6 +178,11 @@ public static class Words
     /// <summary>All that is to stand beside it, one after another, each kind once.</summary>
     static Phrase Mates(List<string> l) { Phrase next = null; for (int i = l.Count - 1; i >= 0; i--) { bool twice = false; for (int k = 0; k < i; k++) twice |= Known1(l[k]) == Known1(l[i]); if (twice || Understand(l[i]) is not { Recipe: not null, Sure: true } m) continue; next = m with { Wish = m.Wish with { Company = next } }; } return next; }
     /// <summary>A person of a trade is named: "octopus chef" is then an octopus with a hat.</summary>
+    static readonly HashSet<string> worn = new() { "shirt", "dress", "cloak", "trousers", "shoe", "glasses", "hat", "top hat", "helmet", "scarf", "glove", "sock", "mask", "crown" };
+    /// <summary>Something one wears: "a snowman in sunglasses" has them on, it does not stand in them.</summary>
+    internal static bool Worn(string q) => Known1(q) is { } n && worn.Contains(n);
+    /// <summary>What a compound of two words is, if the dictionary has it as one: a fishing boat is a boat and fishes nothing.</summary>
+    internal static string Compound(string q) => names.ContainsKey(q) ? null : kin.GetValueOrDefault(q) ?? kin.GetValueOrDefault(Single(q));
     internal static bool Human(string q) => names.TryGetValue(q, out string n) && n == "person" || kin.GetValueOrDefault(q) == "person";
     internal static bool Trades(string q) => names.TryGetValue(q, out string n) ? Trade(n) || Trade(Split(n)[^1]) : kin.GetValueOrDefault(q) == "person";
     static bool Trade(string recipe) => recipe is "person" || Cards.Find(recipe)?.Text("is a") == "person";
