@@ -8,8 +8,13 @@ namespace Making;
 /// <param name="Recipe">the thing to make; null: nothing was said</param> <param name="Count">"two apples"</param> <param name="Sure">the thing itself was known by name; otherwise it is the nearest one</param> <param name="Note">what to tell the player when something was not understood, or empty</param>
 public sealed record Phrase(string Recipe, Wish Wish, float Age, float Style, int Count, bool Sure, string Note)
 {
-    public Thing Make(uint seed) => Recipes.Make(Recipe, seed, Age, Style, Wish); /// <summary>All that was understood, in plain words (Wide/Plain.cs). Everything that belongs to the phrase, with places: Party.Of (Wide/Party.cs).</summary>
+    /// <summary>All that was understood, in plain words (Wide/Plain.cs). Everything that belongs to the phrase, with places: Party.Of (Wide/Party.cs).</summary>
     public string Plain => Making.Plain.Say(this);
+    /// <summary>What it was told to do (docs/VERBS.md); null: nothing.</summary>
+    public List<Deed> Deeds { get; init; }
+    public Thing Make(uint seed) { var t = Recipes.Make(Recipe, seed, Age, Style, Wish); if (Deeds != null) t.Deeds ??= Deeds; return t; }
+    /// <summary>As Words.Understand, and the ways of moving that stand before the thing with it, as long as the words themselves do not know them (Verbs.Before).</summary>
+    public static Phrase Of(string text) { var deeds = new List<Deed>(); string bare = Verbs.Before(text, deeds); if (deeds.Count == 0) return Words.Understand(text); var own = Words.Understand(text); return own.Deeds != null || own.Wish?.Deeds != null /* the words know them themselves (Wide/Told.cs) */ || own.Recipe == null && bare == "" ? own : Words.Understand(bare) with { Deeds = deeds }; }
 }
 
 /// <summary>From words to things, without a service and without a language model: names, other names, plurals, compounds; adjectives for size, shape, material, colour, age and light; for words nobody has made a recipe for, the nearest kin (Kin.txt, drawn from WordNet: a wombat is a mammal like a bear), and against slips of the finger the word that looks most like it.</summary>

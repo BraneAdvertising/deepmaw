@@ -36,7 +36,7 @@ public sealed class SeaWake
     {
         Array.Clear(arm); for (int i = 0; i < Marks; i++)
         {
-            if (mk[i] <= 0) continue; age[i] += dt; float life = 3f + 2.2f * MathF.Sqrt(mr[i]), k = mk[i] * 0.95f * (1 - age[i] / life); if (k <= 0.03f) { mk[i] = 0; continue; } blank = false;
+            if (mk[i] <= 0) continue; age[i] += dt; float life = 3f + 2.2f * MathF.Sqrt(mr[i]), k = mk[i] * 0.70f * (0.55f + 0.45f * MathF.Sin(i * 2.4f) * MathF.Sin(i * 0.37f)) /* never one unbroken line */ * (1 - age[i] / life); if (k <= 0.03f) { mk[i] = 0; continue; } blank = false;
             float x = mx[i] + ox[i] * age[i], z = mz[i] + oz[i] * age[i], r = MathF.Max(1.6f * Cell, mr[i] * (0.2f + 0.1f * age[i] / life)); int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell); if (Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) continue;
             for (int b = -n; b <= n; b++) for (int a = -n; a <= n; a++) { float dx = (ix + a) * Cell - x, dz = (iz + b) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + b) * S + W(ix + a); arm[q] = MathF.Max(arm[q], k * (1 - d * d)); }
         }
@@ -70,6 +70,7 @@ public sealed class SeaWake
     void Wash(Core.Body.Mover mv, int limb, float r, float s, float c, float pace) { var w = mv.ToWorld(mv.Pose.P[mv.Rig.Limbs[limb].End]); for (int k = 0; k < 3; k++) { float back = (0.25f + 0.45f * k) * r, off = (U() - 0.5f) * 0.22f * r; Patch(w.X - s * back + c * off, w.Z - c * back - s * off, MathF.Max(1.6f * Cell, (0.24f + 0.07f * k) * r), MathF.Min(0.95f, 0.45f + 0.6f * pace)); } }
     public void Body(Monster m)
     {
+        if (m.Species == Species.Ferrox && !m.Air && tick > 0) foreach (var v in KaijuView.Live) if (v.Of == m && v.Visible && v.Mover is { Treads: > 0.15f } up) for (int k = Math.Min(24, (int)(150 * tick + U())); k > 0; k--) { float a = U() * MathF.Tau, o = (0.35f + 0.95f * U()) * m.R; Patch(m.X + MathF.Cos(a) * o, m.Z + MathF.Sin(a) * o, MathF.Max(1.6f * Cell, (0.26f + 0.22f * U()) * m.R), 0.95f * up.Treads); }   // his screws under him hold him up: the water boils round him
         if (m.Air || m.Depth < 0.15f * m.R) return; float pace = Num.Smooth(0.03f, 0.45f, m.SpeedNow / MathF.Sqrt(9.81f * m.R)) * Num.Clamp01(m.Depth / m.R); if (pace < 0.02f) return; Drop(m, pace);
         Strokes(m, pace);
         float x = m.X - MathF.Sin(m.Yaw) * 0.9f * m.R, z = m.Z - MathF.Cos(m.Yaw) * 0.9f * m.R, r = 0.62f * m.R; int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell);

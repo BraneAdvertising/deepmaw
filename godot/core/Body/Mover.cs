@@ -42,7 +42,7 @@ public sealed partial class Mover
         }
         px = x; py = y; pz = z; Yaw = yaw; Scale = r; { float now = MathF.Sqrt(m.Vx * m.Vx + m.Vz * m.Vz) / r; bool stops = !jump && m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ < 0.01f; brakes = Num.Damp(brakes, stops && now > 0.01f ? Motion.Footing.Braking(paceWas, now, dt) : 0, stops ? 40 : 60, dt); if (stops && now <= 0.01f) brakes = MathF.Max(brakes, 1); paceWas = now; }
         float pace = MathF.Max(0.3f, m.Speed / r), vm = MathF.Sqrt(m.Vx * m.Vx + m.Vz * m.Vz) / r, amp = Num.Clamp01(vm / pace); bool walking = !m.Air && amp > 0.08f;
-        Float(m, vm, r, dt); walking &= Swim < 0.7f; walk = Num.Damp(walk, m.Air ? 0 : amp * (1 - Swim), 8, dt); idle = walking || m.Air ? 0 : idle + dt;
+        Float(m, fight, vm, r, dt); walking &= Swim < 0.7f; walk = Num.Damp(walk, m.Air ? 0 : amp * (1 - Swim), 8, dt); idle = walking || m.Air ? 0 : idle + dt;
         effort = Num.Damp(effort, m.In.Run && walking ? 1 : 0.35f * walk, walk > 0.5f ? 0.5f : 0.12f, dt);
 
         // ---- the clock of the steps is that of the rules (Monster.Stride), so that sound and dust fall together with the feet
