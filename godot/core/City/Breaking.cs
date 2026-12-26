@@ -283,9 +283,9 @@ public sealed class Breaking : ISystem
 
     void Land(Fall f)
     {
-        if (f.Only) { f.Landed = true; if (Landed.Count < 64) Landed.Add(f); f.GoneAt = world.Time + 9; return; }
+        if (f.Only) { f.Landed = true; if (Landed.Count < 512) Landed.Add(f); f.GoneAt = world.Time + 9; return; }
         // a mass that toppled strikes along its whole length, one that sank or dropped only where it stood
-        f.Landed = true; if (Landed.Count < 64) Landed.Add(f); f.GoneAt = world.Time + LieFor; if (f.Lumps.Length > 0) { Lump.Settle(Houses[f.House], f); Lying.RemoveAll(q => world.Time > q.GoneAt); if (Lying.Count >= Piles) { Lying[0].GoneAt = world.Time; Lying.RemoveAt(0); } Lying.Add(f); } float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall, r = Math.Clamp(f.Wide * 0.5f, 3, 18), x0 = f.HingeX + f.DirX * lies * 0.3f, z0 = f.HingeZ + f.DirZ * lies * 0.3f, x1 = f.HingeX + f.DirX * lies * 0.95f, z1 = f.HingeZ + f.DirZ * lies * 0.95f, x = (x0 + x1) / 2, z = (z0 + z1) / 2, g = world.Island.HeightAt(x, z);
+        f.Landed = true; if (Landed.Count < 512) Landed.Add(f); f.GoneAt = world.Time + LieFor; if (f.Lumps.Length > 0) { Lump.Settle(Houses[f.House], f); Lying.RemoveAll(q => world.Time > q.GoneAt); if (Lying.Count >= Piles) { Lying[0].GoneAt = world.Time; Lying.RemoveAt(0); } Lying.Add(f); } float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall, r = Math.Clamp(f.Wide * 0.5f, 3, 18), x0 = f.HingeX + f.DirX * lies * 0.3f, z0 = f.HingeZ + f.DirZ * lies * 0.3f, x1 = f.HingeX + f.DirX * lies * 0.95f, z1 = f.HingeZ + f.DirZ * lies * 0.95f, x = (x0 + x1) / 2, z = (z0 + z1) / 2, g = world.Island.HeightAt(x, z);
         if (f.Sinks) { x0 = x1 = x = f.MidX; z0 = z1 = z = f.MidZ; r = Math.Clamp(f.Wide * 0.7f, 3, 22); }
         bool paid = f.Felled && f.By >= 0; /* the heap is the same on every computer, the meal the host's */ if (paid && !Follows && f.By < world.Monsters.Count && world.Monsters[f.By].Alive) { var m = world.Monsters[f.By]; float fed = Share * f.Rooms.Length * RoomMass * Rich(m); Fed += fed; Eaten += Share * f.Rooms.Length * RoomMass; m.Gain(fed * Feeds, Growth.LateBonus(m.R)); }
         Heap(x0, z0, x1, z1, r, f.Rooms.Length, paid ? 1 - Share : 1); if (Follows) return;   // the ground is the same on every computer; what the landing wrecks is told by the host and heaped in Strike

@@ -9717,6 +9717,17 @@ Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below.
 - **Pictures:** docs/art/port/tower_falls.mp4, tower_top_before_after.jpg, heap_before_after.jpg.
 - **Next:** lasting damage on neighbours.
 - Added to part 52: food against a1a360d1, one walk of 20 s each: deep one, robot and ape -1.9 to +5.1 %; SKRITCH more: +16 % at R 2.5, +11 % at R 5, +3 % at R 8, +6 % at R 14, 0 at R 30 and 60. Cause not looked into, nothing tuned; the modes tests (who wins) were not run.
+
+## 2026-12-26 (12:47 UTC) Port, buildings lane, part 53: the neighbours of a fall keep the marks
+- Goal (lead, job 3 of the morning): lasting damage on neighbours.
+- **New:** game/City/HurtMap.cs, a map of the first town (4 m to the point, 456 x 456, two bytes): how badly a place has suffered and up to which height. Every mass of 14 rooms and more that lands writes into it along its line, every step of a giant (R 7 and more) a little. It stays for the match.
+- **Drawing** (shaders/city/front_head.gdshaderinc hurt_wall, called at the end of front.gdshaderinc, so whole and torn houses look alike): on the side that looks at the fall panes are gone, with the edges of the floors behind them; cracks; plaster off, brick walls lose stones; soot, dust from below. Two shader globals in project.godot (town_hurt, town_hurt_on; 0 skips all of it).
+- **Only a picture:** core is untouched, no sums, nothing online. Each computer paints from the falls it sees: who joins late sees walls unhurt.
+- **Judge** (blind, six stills): neighbours without 3, with 5; scene 5 and 6. The lower scene of the version without was missing from the judge's picture (my film was not finished), so only the brick house was compared. Changed after that and NOT judged again: wider and higher reach, more dust, soot, brick loses stones instead of plaster.
+- **Not in it:** roofs; far islands; shots, explosions and the ray (only falls and steps write); marks on trees, lamps, streets.
+- **Tests:** build 0 errors, 101 shaders compile, loose PASS. Films without errors. The rules are those of f8909994. Tests on those rules run beside my films: story 80 passed; net and modes were stopped by the time limit of 1500 s (394 and 81 passed, no check failed), so NOT complete; they are run again alone.
+- **Not verified:** what it costs on a real card (one look into the map for each point of a front, more only where there is damage), Low, night, snow, rain, the change from one match to the next by eye.
+- **Films:** --marks=0 shows the same town without the marks. Sheet: docs/art/port/marks_before_after.jpg.
 ## 2026-12-26 12:05 UTC, h33/ui: words in the story, on foot and above 400 m; the ready friend
 - **Goal (lead):** hints and big words never over the hero in the story, on foot and above 400 m; settle the ready page of the lobby.
 - **Lobby, ready friend:** in the place of "I am ready" stands a quiet plate "You are ready. Ana starts." (`PartyScreen.Rest`): it keeps the light, and a second click or Enter does nothing. "Wait for me" beside it takes it back. The same on the result page ("Waiting for the others, 1 of 2"). A friend's match in the list on the page Together is now the bright button ("Join Ana, 1 of 2 are here") and Host the quiet one; the number is kept up to date.
@@ -9999,3 +10010,22 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 **Sheet:** `docs/art/port/fx_step42_low_pit.jpg`: above before, below now.
 **Checks:** build 0 errors, loose PASS. No shader changed since all_shaders PASS (step 41). Core, fight, city NOT run: no rule touched.
 **Not verified:** pits beside walls on the higher levels, two stomps after each other on Low, a guest online (the pit follows the one the camera belongs to), no reader.
+## 2026-12-26 (13:22 UTC) Port, buildings lane, part 54: nothing hangs in the air any more
+- Goal (lead, 11:13): in the tower film the domed top of the brick house stood in the air for about three seconds.
+- **True, and not only there:** a mass that topples turns about the edge it stood on; nobody asked whether that stump was still there. A giant walking through ten towns: at worst 1.0 to 3.3 s without anything of its house touching the mass, 14 to 25 m up.
+- **Mended** (core/City/Breaking.cs, Rests): from the moment nothing of its house touches it from below or the side, it drops as it goes on turning; a tower cut off at once waits 0.3 s, not 1.1. Now at worst 0.4 to 0.7 s in the ten towns.
+- **New check** in city: "no falling mass stays in the air with nothing under it", towns 1, 3 and 6, limit 1.2 s (the lead allowed 1.8). It judges the rules' masses with their real support, not pixels: a mass that leans on ANOTHER house or on rubble counts as hanging, so it is on the strict side. `CityTest hangs` prints it for ten towns.
+- **Drawing:** the bars of a burst glass crown stood still in the air over the heap; once the mass lies they go too.
+- h33/join9 88524967 merged, sums stored anew.
+- **Tests, merged state:** same 26, city 51, net_houses 70, net_giants 84 passed, 0 failed; 102 shaders compile. fight, core, perf, scale, modes and net not finished when this was written; the end stands below.
+- **Not verified:** the domed top itself in a film: the match runs another way now and it does not fall in these 12 s.
+- **Films:** docs/art/port/tower_falls.mp4 (12 s, this state; a second tower brings the hotel down), tower_before_now.mp4 (above the state of this morning, 3990fd7b, below now).
+- Added to part 54: the run on its rules has ended: fight 105, core 1071, perf 18, scale 28 passed, 0 failed (scale alone: its red one in part 53 was the load of the films).
+
+## 2026-12-26 (13:50 UTC) Port, buildings lane, part 55: no more dried mud; marks from shots, rays and on roofs
+- Goal (lead, 12:49): (1) the grey slabs that look like cracked mud; (2) marks from shots and rays, then roofs; late joiners if it costs nothing.
+- **(1)** shaders/city/ruin.gdshaderinc: what falls breaks into blocks of 5 to 8 m along straight edges, each with a tone and a tilt of its own, instead of an even net of wavy cells with black gaps; panes are holes with the floor above behind them; a third of the blocks has lost its front (floors, painted rooms, steel in the edge); some of the roof has lost its felt. Blind judge, same six moments: falling masses 4 to 6, heap 4 to 5, scene 5 to 6. After that: breaks show the dark inside and not the sky (walls were lace), panes on neighbours less flat; not judged again.
+- **(2)** HurtMap has a third number, soot: blows and rays that break rooms out of a house blacken what is round the hole; flat roofs get stones, dust, torn felt and soot where what came down was as high as they are. A shell that breaks nothing leaves no mark. Neither soot nor roofs were looked at in a picture of their own.
+- **Late joiners:** what I wrote in part 53 was wrong. They work through all falls and so paint the same marks; only steps and blows from before they came may be missing. New check in net_houses: everybody sees the same masses come down (98 of 98; first 91, the list of landed masses was cut off at 64, now 512).
+- **Tests:** same 26, city 51, net_houses 74 (4 new), net_giants 84 passed, 0 failed; 102 shaders compile. modes and net (the long one): NOT finished on any state of today after f33276dd; they run next.
+- **Not verified:** cost of the longer shader on a real card, night, snow, Low.
