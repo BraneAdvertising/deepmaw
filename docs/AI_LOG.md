@@ -10265,3 +10265,10 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Open, seen by me:** on the typed person at some metres the mouth line and brows are still partly buried in the coarser skin (one of three showed half a mouth); green eyes on dark skin there (the town's shader makes them brown, typed people do not have that); eyes still stare; hair like a cap.
 - **Tests on this state:** make (rest) 100 PASS, all passed; city ALL GOOD; same all passed; loose PASS. An earlier make run beside other work failed its time limit (clown 138 ms); alone it passed twice. Not run: core (1045/0 before the faces), modes, fight, story, net_test, programs, the other part of make; no real card.
 - **Pictures:** docs/art/port/city68_street_faces.jpg (above before, below now; other people in the row), city69_street_flight.jpg.
+
+## 2026-12-26 14:50 UTC: the last lanes before the week's limit
+
+- a05ca45f: make 39/9/100, core 1080 passed and 4 failed ("acts in the water": the dive of the sea lane turned joints up to 18.2 degrees a 60th of a second, limit 12); not pushed to port/next. Its long tests were stopped on purpose, to run once on the state below.
+- Joined: sea cc2df3a3 (calmer dive: body checks 323 passed, 0 failed), modes 9109b118 (box on wheels), story 6b716317, fx 59585749, nature 639911a8, anim f7737b00 (sheet of wind-ups, looked at: each blow is told by the outline), city 0a92f165 (faces). Sums stored, shaders 104 odd 0. Still missing: ultra (contact shade, cheaper trees).
+- Known and open: a street tree inside a crater stands at road height; a typed person's mouth and brows partly buried at some distances; "make me big" and "make me invisible" do nothing to the player; hamster 3 of 10; library check "under 100 ms" red under load.
+- Now: gate, long tests, programs.
