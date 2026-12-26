@@ -129,8 +129,8 @@ public partial class HouseView : Node3D
         dust.Time(time); foreach (var b in breaking.Blows) { float s = MathF.Cbrt(b.Rooms) * 1.5f, giant = Math.Clamp(breaking.SizeOf(b.By) / 25, 1, 5); if (giant > 1.6f && b.Rooms >= 12) Heavy?.Invoke(b, giant); if (b.Kind != BlowKind.Ray) dust.Puff(b.X, b.Y, b.Z, Math.Min(4 + b.Rooms / 6, 16), s, s * 0.8f, 1, (1.5f + s * 0.8f) * MathF.Sqrt(giant), 2.6f, time); else dust.Puff(b.X, b.Y, b.Z, 2, s, 1, 2, 1.4f + s * 0.4f, 1.8f, time); }
         foreach (var f in breaking.Landed) if (!f.Only && f.Rooms.Length >= 14)
             {   /* along the line where it came down, wider than it lies: the houses on both sides */
-                float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall, side = Math.Clamp(f.Wide * 0.85f + 13, 16, 44), hard = Math.Clamp(0.35f + 0.09f * MathF.Sqrt(f.Rooms.Length) * 0.5f, 0.4f, 0.95f), high = Math.Clamp(f.Tall * (f.Sinks ? 0.6f : 0.45f) + 6, 9, 70); int spots = 1 + (int)(lies / 10);
-                for (int i = 0; i < spots; i++) { float u = spots == 1 ? 0.5f * lies : lies * (0.15f + 0.85f * i / (spots - 1)); hurt.Add((f.Sinks ? f.MidX : f.HingeX) + f.DirX * u, (f.Sinks ? f.MidZ : f.HingeZ) + f.DirZ * u, side, hard, high); }
+                float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall, side = Math.Clamp(f.Wide * 0.85f + 13, 16, 44), hard = Math.Clamp(0.35f + 0.09f * MathF.Sqrt(f.Rooms.Length) * 0.5f, 0.4f, 0.95f), high = Math.Clamp(0.6f * f.Tall + 6, 9, 70); int spots = 1 + (int)(lies / 10);
+                for (int i = 0; i < spots; i++) { float u = spots == 1 ? 0.5f * lies : lies * (0.15f + 0.85f * i / (spots - 1)); hurt.Add((f.Sinks ? f.MidX : f.HingeX) + f.DirX * u, (f.Sinks ? f.MidZ : f.HingeZ) + f.DirZ * u, side, hard, f.Sinks ? high : Math.Clamp((f.HingeY - f.Ground) + f.Tall * (0.95f - 0.7f * u / MathF.Max(lies, 1)) + 5, 9, 120)); } /* near its foot it passed high over the roofs, at its end it struck low */
             }
         foreach (var b in breaking.Blows) if (b.Kind != BlowKind.Bite && b.Kind != BlowKind.Fall)
             {   /* shells, blasts and rays: smaller, and black. The hole itself is the rules' */
