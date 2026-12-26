@@ -8,6 +8,7 @@ horse
   built by: four-legged
   size: high 2.0 2.7 | kg 380 750 | pace 1.3 2.0 | source own knowledge
   marks: mane, long face, hoofs
+  skin: one | ribs 0.5 | cheek 1.2 | brow 0.8 | muscle 1.1 | nostril 0.26
   made of: fur
   vary: 0.05
   coat.1: back 5f3a24 | second 5f3a24 | belly 553421 | ends 1b1613 | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
@@ -46,6 +47,7 @@ cow
   built by: four-legged
   size: high 1.5 2.0 | kg 450 950 | pace 1.0 1.8 | source own knowledge
   marks: patches, udder, horns
+  skin: one | ribs 0.4 | cheek 0.8 | brow 0.8
   made of: fur
   vary: 0.05
   gait: gait | nod 0.05
@@ -171,6 +173,7 @@ elephant
   built by: four-legged
   size: high 3.0 4.0 | kg 4000 9500 | pace 1.0 2.4 | source own knowledge
   marks: trunk, great ears, tusks
+  skin: one | muscle 0.6 | brow 1 | cheek 0.8
   made of: hide
   vary: 0.06
   gait: gait | runs no | nod 0.03 | lift 0.06 | fold 0.75 | pace 0.25
@@ -208,6 +211,7 @@ giraffe
   built by: four-legged
   size: high 4.3 5.8 | kg 700 1700 | pace 1.2 2.6 | source own knowledge
   marks: very long neck, brown fields with pale seams
+  skin: one | muscle 1 | brow 0.8 | nostril 0.2
   made of: fur
   vary: 0.05
   gait: gait | nod 0.07 | pace 0.75 | lift 0.08
@@ -246,6 +250,7 @@ crocodile
   built by: sprawling
   size: high 0.4 0.9 | kg 180 600 | pace 0.3 1.0 | source own knowledge
   marks: long flat snout with teeth, spines along the back, low belly
+  skin: one | brow 1.2 | cheek 0
   made of: scale
   vary: 0.12
   gait: gait | runs no | wave 0.11 | nod 0.01 | lift 0.22 | fold 0.5
@@ -318,6 +323,7 @@ eagle
   built by: bird
   size: high 0.55 0.8 | kg 3 7 | pace 9 17 | source own knowledge
   marks: broad wings with fingers, hooked yellow beak, white head and tail
+  skin: one | muscle 0.4 | brow 1.2 | cheek 0.3
   made of: feather
   vary: 0.06
   gait: gait | runs no | nod 0 | lift 0.2 | fold 0.8
@@ -354,6 +360,7 @@ penguin
   built by: two-legged
   size: high 0.95 1.3 | kg 20 48 | pace 0.3 1.0 | source own knowledge
   marks: upright, black back and white front, flippers
+  skin: one | muscle 0 | brow 0.4 | cheek 0.4
   made of: plume
   vary: 0.05
   gait: gait | runs no | waddle 0.16 | nod 0 | lift 0.1 | fold 0.5
@@ -387,6 +394,7 @@ whale
   built by: fish-shaped
   size: high 2.3 4.2 | kg 22000 48000 | pace 1.2 3.5 | source own knowledge
   marks: great head with furrowed throat, long flippers, flat tail
+  skin: one | muscle 0 | brow 0.3 | cheek 0
   made of: hide
   vary: 0.05
   gait: gait | wave 0.1
@@ -920,6 +928,7 @@ frog
   size: high 0.05 0.13 | kg 0.02 0.5 | pace 0.05 0.4 | source own knowledge
   marks: eyes on top of a wide head, folded long hind legs, green
   words: toad, tadpole > small frog
+  skin: one | brow 0.6 | cheek 0
   made of: hide
   vary: 0.12
   gait: gait | runs no | wave 0.02 | nod 0 | lift 0.3 | fold 0.5
@@ -987,6 +996,7 @@ dinosaur
   scale: 0.95
   marks: huge head with great teeth, tiny arms, level body and long tail
   words: tyrannosaurus, tyrannosaurus rex, t-rex, t rex, trex, allosaurus, dino, raptor > small dinosaur
+  skin: one | brow 1.4 | cheek 0.8 | nostril 0.16
   made of: scale
   vary: 0.06
   gait: gait | runs no | nod 0.02 | lift 0.10 | fold 0.7 | waddle 0.03 | wave 0.05

@@ -82,6 +82,10 @@ public static class Anatomy
             if (pale != 0) { foreach (int k in new[] { 1, -1 }) p.Tone(At(0.55f * k, -0.72f, -0.5f), At(0.75f * k, -0.8f, -1.0f - 0.6f * lng), 0.95f * q, 0.8f * q, pale); p.Tone(At(0, -1.6f, -0.7f), At(0, -1.9f, -2.2f), 0.75f * q, 0.8f * q, pale); foreach (var (E, n, R) in o.Looks) p.Tone(E - V.Up * (0.9f * R), E - V.Up * (1.3f * R), 1.0f * R, 0.9f * R, pale); }
         }
         else foreach (var (line, r) in o.Lips) for (int i = 0; i + 1 < line.Length; i++) { p.Cut(line[i], line[i + 1], 1.5f * r, 1.5f * r, 1.6f * r); p.Paint(line[i], line[i + 1], 2.4f * r, 2.4f * r, 0x1c1210); }
+        if (card.Number("nostril", 0) is > 0 and var open)
+        {   // two holes in the end of the snout, long and slanting, with a rim that stands up a little
+            int last = head.Rings.Length - 1; float s = MathF.Max(0, last - card.Number("nostril back", 0.7f)), w = head.Of(s).Wide * open; foreach (int k in new[] { 1, -1 }) { V a = head.At(s, k * 0.75f), n = head.Normal(s, k * 0.75f), b = head.At(MathF.Max(0, s - 0.35f), k * 1.05f); V d = (b - a).Unit * (1.3f * w); p.Group(0.8f * w); p.Capsule(a - n * (0.5f * w) + d * 0.5f, a - n * (0.5f * w) - d * 0.3f, 1.1f * w, 1.1f * w, on); p.Cut(a + d * 0.4f + n * (0.35f * w), a - d * 0.3f + n * (0.35f * w), 0.45f * w, 0.6f * w, 0.35f * w); p.Paint(a + d * 0.4f + n * (0.1f * w), a - d * 0.3f + n * (0.1f * w), 0.55f * w, 0.7f * w, 0x120c0a); }
+        }
         foreach (int i in o.Noses)
         {   // nostrils: the nose itself is a piece of its own, wet and dark; the skin draws up to it
             var q = o.B.Thing.Parts[i]; V mid = q.Pose.Place(q.Middle); float w = q.Half.X; p.Cut(mid - V.Up * (0.9f * q.Half.Y) + V.Ahead * (1.0f * q.Half.Z), mid - V.Up * (q.Half.Y + 1.5f * w) + V.Ahead * (0.3f * q.Half.Z), 0.14f * w, 0.12f * w, 0.35f * w);

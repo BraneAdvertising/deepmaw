@@ -18,6 +18,7 @@ public sealed class Pelt
 
     // ---- what it is made of
     /// <summary>What follows belongs together. k: over how many metres it runs into what was there before.</summary>
+    public static int Lost; /* points that found no bone near them: for the tests, always 0 */
     public void Group(float k) { group = groups++; melt.Add(MathF.Max(k, 1e-5f)); }
     public void Tube(Flesh f, int first, int last, int bone, int fine = 2)
     {
@@ -44,6 +45,7 @@ public sealed class Pelt
     static float One(in Lump l, V p, out float t, out float x, out float y)
     {
         if (!l.Tube) { V ab = l.M1 - l.M0; float ll = V.Dot(ab, ab); t = Math.Clamp(V.Dot(p - l.M0, ab) / ll, 0, 1); x = y = 0; return (p - l.M0 - ab * t).Length - (l.A0 + (l.A1 - l.A0) * t); }
+        V o = p - l.Mid; float out2 = V.Dot(o, o); if (out2 > l.Reach * l.Reach) { t = 0.5f; x = y = 0; return MathF.Sqrt(out2) - 0.7f * l.Reach; }   // behind a sharp bend the planes of its two ends cross, and there the reckoning below would call far places inside
         float d0 = V.Dot(p - l.M0, l.N0), d1 = V.Dot(l.M1 - p, l.N1), sum = d0 + d1; t = sum > 1e-6f ? d0 / sum : 0.5f; float z = 0; if (t < 0) { z = -d0; t = 0; } else if (t > 1) { z = -d1; t = 1; }
         V m = l.M0 + (l.M1 - l.M0) * t, u = l.U0 + (l.U1 - l.U0) * t, s = l.S0 + (l.S1 - l.S0) * t, v = p - m; y = V.Dot(v, u); x = V.Dot(v, s); float ry = y > 0 ? l.A0 + (l.A1 - l.A0) * t : l.B0 + (l.B1 - l.B0) * t, rx = l.W0 + (l.W1 - l.W0) * t, a = x / rx, b = y / ry, c = z / l.Cap, q = MathF.Sqrt(a * a + b * b + c * c); x = a; y = b; if (q < 1e-4f) return -MathF.Min(rx, ry);
         a /= rx; b /= ry; c /= l.Cap; return q * (q - 1) / MathF.Max(MathF.Sqrt(a * a + b * b + c * c), 1e-9f);
@@ -103,7 +105,7 @@ public sealed class Pelt
     int Point(Mesh m, V p, V n, int[] some, int count)
     {
         float best = 1e9f, tubeBest = 1e9f; uint tint = 0; int bone = -1, tube = -1; float tt = 0, tx = 0, ty = 0; for (int i = 0; i < count; i++) { ref readonly var l = ref lumps[some[i]]; float d = One(l, p, out float t, out float x, out float y); if (d < best) { best = d; bone = l.Bone; tint = l.Tint; } if (l.Tube && d < tubeBest) { tubeBest = d; tube = some[i]; tt = t; tx = x; ty = y; } }
-        int id = m.Point(p, n); if (thing == null) { m.Colour[id] = tint; return id; } m.Of[id] = bone; m.Part[id] = (byte)Math.Min(255, bone); if (tube >= 0 && lumps[tube].Of is { Coat: Coat c } f)
+        if (bone < 0) { Lost++; float least = 1e9f; foreach (var l in lumps) { float d = (p - l.Mid).Length - l.Reach; if (!(d >= least)) { least = d; bone = l.Bone; tint = l.Tint; } } } int id = m.Point(p, n); if (thing == null) { m.Colour[id] = tint; return id; } m.Of[id] = bone; m.Part[id] = (byte)Math.Min(255, bone); if (tube >= 0 && lumps[tube].Of is { Coat: Coat c } f)
         {
             float s = lumps[tube].From + (lumps[tube].To - lumps[tube].From) * tt, along = f.Along(s), a = MathF.Atan2(tx, ty); var (one, two, mark) = c.Look(p, n, f.End0 + (f.End1 - f.End0) * along / MathF.Max(1e-6f, f.Length), along, a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Coat.Packed(two, mark);
         }
