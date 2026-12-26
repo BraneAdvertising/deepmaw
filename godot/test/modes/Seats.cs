@@ -1,0 +1,3 @@
+using System; using System.Linq; using Making; using Nature = Making.Nature;
+/// <summary>Where one can hold on, sit, go in: what core/Things/Nature.cs finds, for a list of things.</summary>
+static class SeatList { public static void Run(string words) { Words.Fill(); foreach (string q in words.Split(',')) { var f = Words.Understand(q); var t = f.Make(3); var n = Nature.Of(t); Console.WriteLine($"{q}: {t.Size.X:F1} x {t.Size.Y:F1} x {t.Size.Z:F1}, {t.Weight:F0} kg, {n.Manner} {n.Can} {n.Rein} lift {n.Lift:F0} use {t.Use}\n   {n.Places.Count(h => h.How != Grasp.Take)} places: {string.Join("  ", n.Places.Select(h => $"{(h.Post == Post.Helm ? "HELM " : "")}{h.How}({h.At.X:F1} {h.At.Y:F1} {h.At.Z:F1})"))}"); } } }

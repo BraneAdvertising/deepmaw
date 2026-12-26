@@ -63,7 +63,10 @@ public partial class Fx
     /// <summary>What a giant tears open with one step or bite goes up as a cloud about a third as high as itself (web: Fx.dust of the bite, up to 30 m), at most seven a second.</summary>
     void Gust(Blow b, float giant)
     {
-        if (gust > 0) return; gust = 0.14f; float size = giant * (3.2f + 0.45f * MathF.Cbrt(b.Rooms)), y = MathF.Max(b.Y, Ground(b.X, b.Z) + 0.4f * size); for (int k = Many(3 + MathF.Min(4, b.Rooms / 60f)); k > 0; k--) Smoke(new Vector3(b.X + N() * size, y + N() * 0.4f * size, b.Z + N() * size), new Vector3(N(), R(0.1f, 0.8f), N()) * 2.2f * giant, 0.7f * size, R(1.3f, 2) * size, R(2.6f, 4.6f), new Color(0.50f, 0.42f, 0.33f) * R(0.65f, 1), 0.6f, 0, 0, U() < 0.35f ? Pic.Rough : Pic.Billow, 0, 1);
+        if (gust > 0) return; gust = 0.12f; float size = giant * (3.6f + 0.6f * MathF.Cbrt(b.Rooms)), low = Ground(b.X, b.Z) + 0.3f * size, y = MathF.Max(MathF.Min(b.Y, low + size), low), wide = giant * 10; for (int k = Many(4 + 1.5f * giant + MathF.Min(5, b.Rooms / 50f)); k > 0; k--)
+        {   /* it wells up out of the street on every side of the body and rolls outwards; darker below */
+            float a = U() * Num.Tau, u = U(); var way = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = new Vector3(b.X, y, b.Z) + way * wide * R(0.4f, 1.3f); p.Y = MathF.Max(y, Ground(p.X, p.Z) + 0.3f * size) + 0.7f * u * size; Smoke(p, way * R(3, 9) * MathF.Sqrt(giant) + Vector3.Up * R(1, 5) * giant, 0.6f * size, R(1.3f, 2.1f) * size, R(3.5f, 6.5f), new Color(0.50f, 0.42f, 0.33f) * R(0.55f + 0.2f * u, 1), 0.8f, 0, 0, U() < 0.4f ? Pic.Rough : Pic.Billow, 0.2f * u, 0.8f);
+        }
     }
     float gust, creak;
     /// <summary>Before it goes: mortar trickles out of the break and small stones jump off.</summary>
@@ -86,7 +89,21 @@ public partial class Fx
     /// <summary>A piece of the wall that tips away from the house, out of the height it stood at.</summary>
     void Slab(Vector3 at, float wide, Fall f, float hard)
     {
-        float a = U() * Num.Tau; var way = (new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) + 0.7f * new Vector3(f.DirX, 0, f.DirZ)).Normalized(); var p = at + way * wide * R(0.7f, 1.05f); p.Y = Ground(p.X, p.Z) + R(0.15f, 0.5f) * MathF.Min(f.Tall, 16); Heavy(p, way * R(0.25f, 0.6f) * hard + Vector3.Up * R(-1, 3), R(1, 2.4f) * Math.Clamp(f.Wide / 10, 0.8f, 1.7f));
+        float a = U() * Num.Tau; var way = (new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) + 0.7f * new Vector3(f.DirX, 0, f.DirZ)).Normalized(); var p = at + way * wide * R(0.7f, 1.05f); p.Y = Ground(p.X, p.Z) + R(0.15f, 0.5f) * MathF.Min(f.Tall, 16); Heavy(p, way * R(0.25f, 0.6f) * hard + Vector3.Up * R(-1, 3), R(1, 2.4f) * Math.Clamp(f.Wide / 10, 0.8f, 1.7f) * MathF.Sqrt(w0.Monsters.Count > 0 ? Math.Clamp(w0.Monsters[0].R / 12, 1, 4) : 1));
+    }
+    readonly int[] shaken = new int[24];
+    /// <summary>A giant sets its foot down: the ground kicks, dust runs along the street, and the houses about it lose panes and tiles on the side that looks at the foot, the nearer the more.</summary>
+    void Shock(Vector3 at, float r)
+    {
+        if (r < 7 || r > 260 || w0?.Town is not { } streets) return; float k = Num.Smooth(7, 20, r), reach = 1.9f * r; int n = Math.Min(shaken.Length, streets.Near(at.X, at.Z, MathF.Min(reach, 90), shaken)); for (int i = 0, told = 0; i < n && told < 6; i++)
+        {
+            var h = streets.Buildings[shaken[i]]; if (h.Down > 0) continue; float dx = at.X - h.X, dz = at.Z - h.Z, gx = MathF.Max(0, MathF.Abs(dx) - h.W / 2), gz = MathF.Max(0, MathF.Abs(dz) - h.D / 2), far = MathF.Sqrt(gx * gx + gz * gz); if (far > reach || far < 0.2f * r) continue; told++;
+            var way = gx > gz ? new Vector3(MathF.Sign(dx), 0, 0) : new Vector3(0, 0, MathF.Sign(dz)); float near1 = (1 - far / reach) * k, half = way.X != 0 ? h.D / 2 : h.W / 2, top = MathF.Min(h.H, 1.6f * r); var side = new Vector3(way.Z, 0, way.X); var face = new Vector3(h.X, h.Y, h.Z) + new Vector3(way.X * (h.W / 2 + 0.3f), 0, way.Z * (h.D / 2 + 0.3f)); float g = Ground(face.X, face.Z), s = MathF.Min(2, MathF.Sqrt(r / 10));
+            for (int q = Many(1 + 4 * near1); q > 0; q--) { var p = face + side * half * 0.9f * N() + Vector3.Up * R(0.3f, 1) * top; for (int j = Many(3 * near1 + 1); j > 0; j--) Pane(p + side * N(), way * R(1, 4) + new Vector3(N(), R(-1, 1), N()), g); }
+            for (int q = Many(1 + 6 * near1); q > 0; q--) { var p = face + side * half * N() + Vector3.Up * top; Chunks.Add(p, way * R(0.5f, 3) + new Vector3(N(), R(0, 2), N()), R(0.12f, 0.4f) * s, Tan * R(0.45f, 0.95f), R(6, 10), g, 0, 0, R(0.3f, 1)); }
+            Smoke(face + side * half * 0.7f * N() + Vector3.Up * 0.9f * top, way * R(0.5f, 2) + Vector3.Down, 0.8f * s, R(2, 3.6f) * s, R(1.4f, 2.4f), Tan * R(0.7f, 1), 0.35f * near1 + 0.1f, -1.5f, 0, Pic.Wisp, 0, 0.9f);
+        }
+        if (r < 12) return; float a0 = U() * Num.Tau; for (int i = 0; i < 5 && rollers.Count < 44; i++) { float a = a0 + (i + 0.6f * U()) * Num.Tau / 5; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); rollers.Add(new Roller { X = at.X + d.X * 0.35f * r, Z = at.Z + d.Z * 0.35f * r, Dx = d.X, Dz = d.Z, Speed = 2.6f * MathF.Sqrt(r) * R(0.8f, 1.2f), Size = Math.Clamp(0.11f * r, 1.2f, 14) * R(0.8f, 1.2f), Left = R(1.4f, 2.4f) }); }
     }
     void Turn(Topple t, float dt)
     {

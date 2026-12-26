@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace Deepmaw.Core;
 
@@ -23,7 +24,7 @@ public sealed class Herds
     public const float Long = 2.9f, Pace = 0.22f;
     public readonly record struct Whale(float X, float Z, float A, float B, float Turn, float Phase, float Beat, float Size, float Side, float Back, int Food);
     public readonly List<Whale> All = new(); public readonly List<Fire> Fires = new(); public readonly List<Cyclone> Storms = new(); public int Count { get; private set; }
-    readonly World w;
+    readonly World w; float[] turnC = Array.Empty<float>(), turnS = Array.Empty<float>(), four = Array.Empty<float>(); bool[] close = Array.Empty<bool>(); bool row;
     public Herds(World world) => w = world;
     /// <summary>One herd: its middle, the half axes of its round, the size of the largest.</summary>
     public void Add(float x, float z, float way, float size, Rng r, bool open)
@@ -36,13 +37,13 @@ public sealed class Herds
         }
     }
     public void Storm(float x, float z, float s, Rng r, bool open) { float way = s * r.Range(1.5f, 4), beat = (r.Chance(0.5f) ? 1 : -1) * 0.10f * s / way; Storms.Add(new Cyclone(x, z, way, r.Range(0, Num.Tau), beat, s, open ? w.Food.Add(Cyclone.Kind, x, 0, z, 0, s, 0.05f) : -1)); }
-    static (float, float) Round(in Whale a, float t) { float u = a.A * MathF.Cos(t), v = a.B * MathF.Sin(t), c = MathF.Cos(a.Turn), s = MathF.Sin(a.Turn); return (a.X + u * c + v * s, a.Z + v * c - u * s); }
+    (float, float) Round(int i, in Whale a, float t) { float u = a.A * MathF.Cos(t), v = a.B * MathF.Sin(t), c = turnC[i], s = turnS[i]; return (a.X + u * c + v * s, a.Z + v * c - u * s); }
     static float Lot(int i, int salt) => ((uint)(i * 73856093 ^ salt * 19349663) * 2654435761u >> 8) / 16777216f;
     /// <summary>One jump in every so many seconds: how high, 0 to 1.</summary>
     static float Leap(int i, float time, float every, float lasts) { float t = (time + Lot(i, 7) * every) % every; return t >= lasts ? 0 : 4 * t / lasts * (1 - t / lasts); }
     (float x, float y, float z, float haste) At(int i, float time)
     {
-        var a = All[i]; float t = a.Phase + a.Beat * time; var (x, z) = Round(a, t); var (x1, z1) = Round(a, t + 0.02f * MathF.Sign(a.Beat)); float dx = x1 - x, dz = z1 - z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-6f; dx /= l; dz /= l; x += dz * a.Side - dx * a.Back; z += -dx * a.Side - dz * a.Back; float haste = 0;
+        if (turnC.Length != All.Count) Ready(); ref readonly var a = ref System.Runtime.InteropServices.CollectionsMarshal.AsSpan(All)[i]; float t = a.Phase + a.Beat * time; var (x, z) = Round(i, a, t); var (x1, z1) = Round(i, a, t + 0.02f * MathF.Sign(a.Beat)); float dx = x1 - x, dz = z1 - z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-6f; dx /= l; dz /= l; x += dz * a.Side - dx * a.Back; z += -dx * a.Side - dz * a.Back; float haste = 0;
         for (int k = 0; k < w.Monsters.Count; k++)
         {
             var m = w.Monsters[k]; if (!m.Alive || m.R < 0.25f * a.Size) continue; float ex = x - m.X, ez = z - m.Z, d = MathF.Sqrt(ex * ex + ez * ez), fear = 4.5f * m.R + 2 * a.Size; if (d >= fear) continue;
@@ -55,14 +56,27 @@ public sealed class Herds
     {
         var (x, y, z, h) = At(i, time); var (x1, y1, z1, _) = At(i, time + 0.12f); float dx = x1 - x, dy = y1 - y, dz = z1 - z, d = MathF.Sqrt(dx * dx + dz * dz); return (x, y, z, d < 1e-5f ? 0 : MathF.Atan2(dx, dz), Math.Clamp(MathF.Atan2(dy, d + 0.12f * All[i].Size), -0.8f, 0.8f), h);
     }
-    /// <summary>Called by Isles.Step. Those far from every monster are only moved now and then.</summary>
+    /// <summary>What of each whale never changes, side by side, so that all of them can be asked at once.</summary>
+    void Ready()
+    {
+        int n = All.Count; turnC = new float[n]; turnS = new float[n]; four = new float[n]; close = new bool[n]; row = n > 0 && All[0].Food >= 0; for (int i = 0; i < n; i++) { var a = All[i]; turnC[i] = MathF.Cos(a.Turn); turnS[i] = MathF.Sin(a.Turn); four[i] = 4 * a.Size; row &= a.Food == All[0].Food + i; }
+    }
+    /// <summary>Called by Isles.Step. Those far from every monster are only moved now and then. (There are a thousand: eight at a time are held against each monster, with the same sums as one by one, so every PC finds the same.)</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     public void Step(float time, long tick)
     {
         if (tick % 6 == 0) foreach (var c in Storms) if (c.Food >= 0 && w.Food.Alive[c.Food]) { var (x, z) = c.At(time); w.Food.Move(c.Food, x, 0, z, 0); }
-        for (int i = 0; i < All.Count; i++)
+        int n = All.Count; if (n == 0) return; if (turnC.Length != n) Ready(); if (All[0].Food < 0) return; var f = w.Food; Array.Clear(close);
+        for (int k = 0; k < w.Monsters.Count; k++)
         {
-            var a = All[i]; if (a.Food < 0 || !w.Food.Alive[a.Food]) continue; bool near = (tick + i) % 40 == 0; for (int k = 0; k < w.Monsters.Count && !near; k++) { var m = w.Monsters[k]; float dx = w.Food.X[a.Food] - m.X, dz = w.Food.Z[a.Food] - m.Z, d = 9 * m.R + 4 * a.Size; near = m.Alive && dx * dx + dz * dz < d * d; }
-            if (near) { var p = Place(i, time); w.Food.Move(a.Food, p.X, p.Y, p.Z, p.Yaw); }
+            var m = w.Monsters[k]; if (!m.Alive) continue; float nine = 9 * m.R; int i = 0;
+            if (row)
+            {
+                var X = f.X.AsSpan(All[0].Food, n); var Z = f.Z.AsSpan(All[0].Food, n); int W = Vector<float>.Count; var mx = new Vector<float>(m.X); var mz = new Vector<float>(m.Z); var r9 = new Vector<float>(nine);
+                for (; i <= n - W; i += W) { var dx = new Vector<float>(X[i..]) - mx; var dz = new Vector<float>(Z[i..]) - mz; var d = r9 + new Vector<float>(four, i); var hit = Vector.LessThan(dx * dx + dz * dz, d * d); if (hit != Vector<int>.Zero) for (int j = 0; j < W; j++) if (hit[j] != 0) close[i + j] = true; }
+            }
+            for (; i < n; i++) { int e = All[i].Food; float dx = f.X[e] - m.X, dz = f.Z[e] - m.Z, d = nine + four[i]; if (dx * dx + dz * dz < d * d) close[i] = true; }
         }
+        for (int i = 0; i < n; i++) if (close[i] || (tick + i) % 40 == 0) { int e = All[i].Food; if (!f.Alive[e]) continue; var p = Place(i, time); f.Move(e, p.X, p.Y, p.Z, p.Yaw); }
     }
 }

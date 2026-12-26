@@ -23,7 +23,7 @@ A = {
  'house': 'house dwelling building', 'cottage': 'cottage', 'hut': 'hovel cabin shed', 'barn': 'farm_building', 'church': 'place_of_worship', 'tower': 'tower', 'castle': 'castle fortress palace', 'lighthouse': 'beacon#3', 'skyscraper': 'skyscraper', 'tent': 'tent', 'temple': 'temple', 'windmill': 'mill',
  'hammer': 'hammer hand_tool', 'screwdriver': 'screwdriver', 'spanner': 'wrench#3', 'saw': 'saw#2', 'spade': 'shovel', 'rake': 'rake#3', 'broom': 'cleaning_implement', 'paint brush': 'brush#2', 'ladder': 'ladder', 'scissors': 'shears', 'spoon': 'spoon cutlery tableware', 'fork': 'fork', 'key': 'key', 'umbrella': 'umbrella', 'anchor': 'anchor', 'pencil': 'writing_implement', 'compass': 'navigational_instrument', 'magnifying glass': 'lens#3', 'bell': 'bell', 'dice': 'die',
  'guitar': 'guitar stringed_instrument', 'violin': 'bowed_stringed_instrument', 'drum': 'drum percussion_instrument', 'piano': 'keyboard_instrument', 'trumpet': 'wind_instrument', 'flute': 'woodwind', 'xylophone': 'marimba', 'harp': 'harp', 'robot': 'automaton', 'computer': 'computer', 'television': 'display#6 monitor#4', 'phone': 'telephone', 'camera': 'camera', 'clock': 'timepiece', 'watch': 'watch', 'washing machine': 'home_appliance', 'cooker': 'stove', 'fridge': 'refrigerator', 'radio': 'radio_receiver receiver', 'telescope': 'telescope', 'globe': 'planet', 'lawn mower': 'lawn_mower', 'sewing machine': 'textile_machine', 'crane': 'lifting_device',
- 'ball': 'ball sports_equipment', 'teddy bear': 'plaything', 'statue': 'sculpture', 'star': 'star', 'rock': 'rock mineral', 'crown': 'crown#4', 'ring': 'jewelry', 'jewel': 'jewel', 'coin': 'coin', 'trophy': 'trophy', 'book': 'book publication', 'hat': 'hat headdress', 'shoe': 'shoe footwear', 'boot': 'boot', 'glasses': 'spectacles', 'flag': 'flag', 'flower': 'flower', 'cactus': 'cactus', 'tree': 'tree', 'fir': 'conifer', 'palm tree': 'palm#3', 'bush': 'shrub', 'flowers in a pot': 'houseplant vascular_plant', 'bone': 'bone', 'skull': 'skull', 'unicorn': 'imaginary_being', 'street lamp': 'streetlight', 'traffic sign': 'signboard',
+ 'person': 'person', 'ball': 'ball sports_equipment', 'teddy bear': 'plaything', 'statue': 'sculpture', 'star': 'star', 'rock': 'rock mineral', 'crown': 'crown#4', 'ring': 'jewelry', 'jewel': 'jewel', 'coin': 'coin', 'trophy': 'trophy', 'book': 'book publication', 'hat': 'hat headdress', 'shoe': 'shoe footwear', 'boot': 'boot', 'glasses': 'spectacles', 'flag': 'flag', 'flower': 'flower', 'cactus': 'cactus', 'tree': 'tree', 'fir': 'conifer', 'palm tree': 'palm#3', 'bush': 'shrub', 'flowers in a pot': 'houseplant vascular_plant', 'bone': 'bone', 'skull': 'skull', 'unicorn': 'imaginary_being', 'street lamp': 'streetlight', 'traffic sign': 'signboard',
  'mouse ': '', 'weapon': 'weapon ammunition explosive_device military_vehicle projectile missile#2 rocket gun'}
 anchor = {}; missing = []
 for r, words in A.items():
@@ -34,7 +34,7 @@ for r, words in A.items():
         anchor.setdefault(s[0], r)
 if '-v' in sys.argv: print('missing', missing)
 # meanings that are not wanted even though they hang under an anchor
-stop = {senses[w][0] for w in ('person', 'body_part', 'plant_part', 'food_grain') if w in senses}
+stop = {senses[w][0] for w in ('body_part', 'plant_part', 'food_grain') if w in senses}
 physical = {s for w in ('object', 'food', 'living_thing') for s in senses[w][:2]}
 def climb(s, cache={}):
     if s in cache: return cache[s]
@@ -50,12 +50,19 @@ have = set()
 for l in open(WIDE + 'Names.txt'):
     if l.startswith('#'): continue
     n, _, rest = l.partition(':'); have.add(n.strip()); have.update(x.split('>')[0].strip() for x in rest.split(','))
+real = {w for l in open(WIDE + 'Real.txt') if l[0] != '#' for w in l.partition(':')[2].split()}   # words that occur in the counted texts
+for l in open(WIDE + 'Likes.txt'):
+    if l[0] != '#': have.update(x.strip() for x in l.split(':')[0].split(','))
+often = collections.defaultdict(collections.Counter)   # how often as noun (1), verb, adjective
+for l in open(D + '/index.sense'):
+    f = l.split(); w, _, k = f[0].partition('%'); often[w][k[0]] += int(f[3])
 out = collections.defaultdict(list)
 for w, ss in senses.items():
     n = w.replace('_', ' ')
     if not re.fullmatch(r"[a-z]{3,}( [a-z]{2,})?", n) or n in have: continue
     for k, s in enumerate(ss[:2]):   # the second meaning only if the first is no thing we know
         r = climb(s)
+        if r and r[1] == 'person' and (n not in real or n == 'self' or often[w]['1'] < 2 or often[w]['1'] <= often[w]['2'] + often[w]['3'] + often[w]['5'] + often[w]['4']): r = None   # forty thousand trades and characters: only those one meets in a text
         if r: out[r[1].strip()].append(n); break
 notice = [l[2:].strip().split(' ', 1)[-1] if re.match(r'^\s+\d+ ', l) else l.strip() for l in open(D + '/data.noun') if l.startswith('  ')]
 with open(WIDE + 'Kin.txt', 'w') as f:
