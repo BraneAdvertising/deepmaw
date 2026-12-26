@@ -19,7 +19,7 @@ public abstract partial class Hud : Control
         Deep = Put(DrawBelow, Vector2.Zero, Vector2.Zero, 0, 0); Deep.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Marks = Put(DrawMarks, Vector2.Zero, Vector2.Zero, 0, 0); Marks.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Frenzy = Put(DrawFrenzy, new(24, -190), new(230, 80), 0, 1);
         Fight = Put(DrawFight, new(-230, 34), new(460, 84), 0.5f, 0.5f); Prompt = Put(DrawPrompt, new(-300, -196), new(600, 44), 0.5f, 1); var dark = this.Add(new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore, Visible = false, Name = "Dark" }); dark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MoveChild(dark, 0); under = dark;
         Me = Put(b => { if (S.Foot != null) DrawFoot(b); else { DrawMe(b); if (S.Lost.Length > 0) b.Say(S.Lost, 120, 124, 14, 800, UiStyle.Amber, -1, 0.6f); } }, new(24, 22), new(400, 130), 0, 0); Goals = Put(DrawGoals, new(24, 176), new(290, 320), 0, 0); Top = Put(DrawTop, new(-140, 0), new(280, 100), 0.5f, 0); Foes = Put(DrawFoes, new(-274, 22), new(250, 320), 1, 0);
-        Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(b => { if (S.Foot != null) DrawTools(b); }, new(-240, -128), new(480, 118), 0.5f, 1); for (int i = 0; i < 5; i++) { int n = i; claw[n] = Put(b => { if (S.Foot != null) return; only = n; DrawClaws(b); only = -1; }, new(-240, -128), new(480, 118), 0.5f, 1); } Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
+        Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(b => { if (S.Foot != null) DrawTools(b); }, new(-240, -128), new(480, 118), 0.5f, 1); for (int i = 0; i < 5; i++) { int n = i; claw[n] = Put(b => { if (S.Foot != null) return; only = n; DrawClaws(b); only = -1; }, new(-240, -128), new(480, 118), 0.5f, 1); } behind = this.Add(new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false, Name = "Behind", Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/ui/behind.gdshader") } }); Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
         Coach = this.Add(new Coach { Name = "Coach" }); UiSettings.Changed += OnChanged;
     }
     /// <summary>The panels need this much room; in a smaller window (or with larger words than fit) the whole HUD is drawn smaller instead of one panel over the other.</summary>
@@ -73,7 +73,7 @@ public abstract partial class Hud : Control
     public override void _Process(double dt)
     {
         float seen = Modulate.A, want = Still ? 0 : 1; if (seen != want) Modulate = new Color(1, 1, 1, Still && !UiSettings.LessMotion ? Mathf.MoveToward(seen, 0, (float)dt / 0.7f) : want); Fit(); if (IsVisibleInTree()) { Calm.Tick((float)dt); Quiet((float)dt); if (Calm.Moving) foreach (var b in claw) b.QueueRedraw(); Yield((float)dt); }
-        if (IsVisibleInTree()) LaySigns((float)dt); /* the words need to know the free places too */ if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; Marks.QueueRedraw(); }   // they move with the camera
+        if (IsVisibleInTree()) LaySigns((float)dt); /* the words need to know the free places too */ if (S.Marks.Count > 0 || marked || S.Foot?.HideAt != null) { marked = S.Marks.Count > 0 || S.Foot?.HideAt != null; Marks.QueueRedraw(); }   // they move with the camera
         { var q = S.Below; bool now = S.Foot == null && (q.On > 0 || q.Bite > 0 || q.Told); if (now || deep) { deep = now; Deep.QueueRedraw(); } }
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
         if (S.Held && Fight != null) { if (S.Share > share + 0.01f) flash = 1; share = S.Share; flash = Mathf.MoveToward(flash, 0, (float)dt * 7); Fight.QueueRedraw(); } else { share = 0; flash = 0; }   /* every frame while it is held: each tap must be seen at once */
@@ -83,11 +83,11 @@ public abstract partial class Hud : Control
     /// <summary>A number that changes when a block has to be drawn again.</summary>
     int Key(Block b)
     {
-        var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Few); h.Add(f.Maker); h.Add(f.AtThing); h.Add(f.Spelling); h.Add(f.Out); h.Add(f.Early); h.Add(f.Beast); h.Add(f.Bites); h.Add(f.Left); h.Add(f.Dive); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
+        var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Few); h.Add(f.Maker); h.Add(f.AtThing); h.Add(f.Spelling); h.Add(f.Out); h.Add(f.Early); h.Add(f.Beast); h.Add(f.Bites); h.Add(f.Left); h.Add(f.Dive); h.Add(f.Drives); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
 static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) * 700);   /* a change of a thousandth is drawn anew, at every size: centimetres no longer fit an int beyond the Earth */
         if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add(Size(S.HeightM)); h.Add(S.Eats); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); h.Add(S.Lost); }
         else if (b == Fight) { h.Add(S.Held); h.Add(S.Hope); h.Add(S.Shove); h.Add((int)(S.Share * 100)); }
-        else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add((int)(S.World * 500)); }
+        else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add(S.Task); h.Add((int)(S.World * 500)); }
         else if (b == Foes) foreach (var r in S.Rivals) { h.Add(Calm.Lists(r)); h.Add(r.Name); h.Add((int)(r.Health * 100)); h.Add(Size(r.HeightM)); h.Add((int)(r.Ratio * 50)); h.Add(r.Dead); h.Add(r.Truce); h.Add(r.Word); h.Add(r.Alarm); }
         else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add((int)(p.Heat * 40)); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); h.Add(Calm.All); h.Add(Calm.In(System.Array.IndexOf(S.Powers, p)) > 0); h.Add(Calm.Under(p)); }
         else if (b == Goals) { h.Add(S.GoalsTitle); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } }
@@ -123,7 +123,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         if (q.Told) b.Say("Something has you from below", w / 2, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225), 22, 900, new Color("ffb3a6"), 0, 0.75f);
     }
     // ------------------------------------------------------------------ a person on foot
-    static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Leap"), ("run", "Sprint"), ("dive", "Crouch"), ("make", "Make"), ("bite", "Bite") };
+    static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Leap"), ("run", "Sprint"), ("dive", "Crouch"), ("make", "Make"), ("bite", "Bite"), ("guard", "Look back") };
     static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2);
     void DrawFoot(Block b)
     {
@@ -131,13 +131,13 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         b.Box(new Rect2(0, 8, 300, 80), Dark); b.Disc(new Vector2(24, 34), 7, col); b.Say(word, 42, 40, 17, 850, Colors.White); b.Say("Energy", 18, 70, 13, 700, UiStyle.Dim); b.Rect(74, 61, 208, 9, new Color(UiStyle.Bone, 0.16f)); b.Rect(74, 61, 208 * f.Stamina, 9, f.Winded ? Danger : f.Stamina < 0.3f ? UiStyle.Amber : UiStyle.Bone);
     }
     /// <summary>With Few set: a flare while it hunts and there is one, the sprint while it sees, the crouch while it looks for you or you do it; Use stands at the thing or in the prompt.</summary>
-    static bool Needed(HudState.Walker f, int i) => !f.Spelling && !f.Out && (i < 5 && !f.Beast && (!f.Few || UiSettings.ShowAll) || i switch { /* Use: the prompt at the thing shows its key already */ 1 => f.Danger > 0, 2 => f.Danger == 2 && !f.Maker, 3 => f.Danger == 2 || f.Sprint || f.Beast, 4 => f.Danger == 1 || f.Crouch, 5 => f.Maker, 6 => f.Beast, _ => false });
+    static bool Needed(HudState.Walker f, int i) => !f.Spelling && !f.Out && (i < 5 && !f.Beast && (!f.Few || UiSettings.ShowAll) || i switch { /* Use: the prompt at the thing shows its key already */ 1 => f.Danger > 0, 2 => f.Danger == 2 && !f.Maker, 3 => f.Danger == 2 || f.Sprint || f.Beast, 4 => f.Danger == 1 || f.Crouch, 5 => f.Maker, 6 => f.Beast, 7 => f.Drives, _ => false });
     void DrawTools(Block b)
     {
         const float s = 74, gap = 16; var f = S.Foot; int shown = 0; for (int i = 0; i < Tools.Length; i++) if (Needed(f, i)) shown++; float x = b.Size.X / 2 - (shown * s + (shown - 1) * gap) / 2; for (int i = 0; i < Tools.Length; i++)
         {
             if (!Needed(f, i)) continue;
-            var (act, name) = Tools[i]; bool on = i switch { 0 => f.Use.Length > 0, 1 => f.Flares > 0, 2 => !f.Dive, 3 => !f.Winded, 6 => f.Bites, _ => true }, now = i == 3 && f.Sprint || i == 4 && f.Crouch || i == 0 && f.Use.Length > 0; b.Box(new Rect2(x, 46, s, 52), now ? Lit : Dark); b.Say(name, x + s / 2, 82, 15, 800, on ? Colors.White : new Color(UiStyle.Bone, 0.38f), 0);
+            var (act, name) = Tools[i]; int wide = name.Length > 8 ? 12 : 15; bool on = i switch { 0 => f.Use.Length > 0, 1 => f.Flares > 0, 2 => !f.Dive, 3 => !f.Winded, 6 => f.Bites, _ => true }, now = i == 3 && f.Sprint || i == 4 && f.Crouch || i == 0 && f.Use.Length > 0; b.Box(new Rect2(x, 46, s, 52), now ? Lit : Dark); b.Say(name, x + s / 2, 82, wide, 800, on ? Colors.White : new Color(UiStyle.Bone, 0.38f), 0);
             var k = i != 5 ? UiSettings.Label(act) : UiSettings.PadInUse ? UiSettings.Label("guard") : "T"; Glyph.Draw(b, k, x + s / 2 - Glyph.Wide(k, 13) / 2, 47, 13); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
         }
     }
@@ -168,7 +168,12 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     /// <summary>The signs over the world and at the edge of the picture.</summary>
     public readonly SignBoard Board = new(); readonly System.Collections.Generic.List<Rect2> panels = new();
     static readonly bool shows = Main.Arg("outline") != null; /* for looking at it: the circles words keep away from */
-    void DrawMarks(Block b) { Board.Draw(b, SpeciesColour); if (shows) foreach (var (p, q) in Bodies.Spots) b.Arc(p, q, 0, Mathf.Tau, UiStyle.Red, 1); }
+    /// <summary>At the thing that hides: an eye with a line through it, and two words.</summary>
+    static void DrawHide(Block b, Vector2 at)
+    {
+        const string t = "Hides you"; float w = b.Wide(t, 14, 800) + 46; b.Box(new Rect2(at.X - w / 2, at.Y - 15, w, 30), UiStyle.Box(UiStyle.Night, 15)); var o = new Vector2(at.X - w / 2 + 20, at.Y); var lid = new Vector2[18]; for (int i = 0; i < 9; i++) { float u = i / 8f; lid[i] = o + new Vector2(-9 + 18 * u, -6 * Mathf.Sin(Mathf.Pi * u)); lid[17 - i] = o + new Vector2(-9 + 18 * u, 6 * Mathf.Sin(Mathf.Pi * u)); } b.DrawPolyline(lid, UiStyle.Bone, 1.8f, true); b.DrawCircle(o, 2.8f, UiStyle.Bone, true, -1, true); b.DrawLine(o + new Vector2(-8, 8), o + new Vector2(8, -8), Safe, 2.6f, true); b.Say(t, o.X + 15, at.Y + 5, 14, 800, Colors.White);
+    }
+    void DrawMarks(Block b) { if (S.Foot?.HideAt is { } hide) DrawHide(b, hide); Board.Draw(b, SpeciesColour); if (shows) foreach (var (p, q) in Bodies.Spots) b.Arc(p, q, 0, Mathf.Tau, UiStyle.Red, 1); }
     /// <summary>Where the panels, the lines and the arc from below are now: no sign stands on them.</summary>
     void LaySigns(float dt)
     {
@@ -176,14 +181,16 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         if (S.Goals.Count > 0 && Calm.Shows(Calm.Part.Goals)) P.Add(new Rect2(16, 170, GoalsWide + 14, 54 + 24 * S.Goals.Count)); P.Add(new Rect2(w - 212, h - 212, 212, 212)); P.Add(new Rect2(w / 2 - 248, h - 134, 496, 134)); if (S.Mult > 1 && Calm.Shows(Calm.Part.Frenzy)) P.Add(new Rect2(18, h - 194, 240, 84));
         if (S.Foot is { Maker: true }) P.Add(new Rect2(w / 2 - 280, 110, 560, 76)); /* the maker's field and its lines */ if (S.Foot is { Use.Length: > 0 }) P.Add(new Rect2(w / 2 - 200, h - 196, 400, 46)); if (S.Shove || S.Held && S.Hope) P.Add(new Rect2(w / 2 - 232, h / 2 + 32, 464, 88)); if (Said.Size.X > 0) P.Add(Said);
         var q = S.Below; if (S.Foot == null && (q.On > 0.01f || q.Bite > 0.01f)) { if (q.Under || q.Bite > 0) P.Add(new Rect2(0.39f * w - 14, q.Y * h, 0.22f * w + 28, 0.075f * h + 50)); else { var g = Ring(w, h); var c = new Vector2(w / 2 + Mathf.Cos(q.Angle) * (g.X + 10), 0.46f * h + Mathf.Sin(q.Angle) * (g.Y + 10)); float half = 0.2f + 0.3f * q.Near, rx = 26 + half * g.X * Mathf.Abs(Mathf.Sin(q.Angle)), ry = 26 + half * g.Y * Mathf.Abs(Mathf.Cos(q.Angle)); P.Add(new Rect2(c.X - rx, c.Y - ry, 2 * rx, 2 * ry)); } } if (q.Told) P.Add(new Rect2(w / 2 - 175, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225) - 24, 350, 34));
-        fixed_ = P.Count; LayNotice(dt); if (Worded is { } big) P.Add(big); if (Coach is { Shown: true }) P.Add(Coach.GetRect()); if (S.Person is { } runner) P.Add(runner.Grow(6));   /* the signs give way to the line of help; it looks for a place among the others */
+        fixed_ = P.Count; LayNotice(dt); Back(); if (Worded is { } big) P.Add(big); if (Coach is { Shown: true }) P.Add(Coach.GetRect()); if (S.Person is { } runner) P.Add(runner.Grow(6)); if (S.Foot?.HideAt is { } hides) P.Add(new Rect2(hides - new Vector2(70, 18), new Vector2(140, 36)));   /* the signs give way to the line of help; it looks for a place among the others */
         bool low = h < 560; Board.Lay(S, Size, low ? 104 : 132, low ? 160 : 170, P, dt);
     }
+    /* under the big words: dark only where the world behind them is bright (shaders/ui/behind.gdshader) */ ColorRect behind;
+    void Back() { if (Worded is not { } r || !behind.Visible) return; r = r.GrowIndividual(26, 8, 26, 12); behind.Position = r.Position; behind.Size = r.Size; ((ShaderMaterial)behind.Material).SetShaderParameter("place", new Vector4(r.Position.X / Size.X, r.Position.Y / Size.Y, r.End.X / Size.X, r.End.Y / Size.Y)); }
     /// <summary>Where the big words stand now, or null. They look for a place beside the living as the line of help does; in a picture that is full of them they stand under the clock, for they are short and soon gone.</summary>
     public Rect2? Worded { get; private set; } string worded = ""; float moved;
     void LayNotice(float dt)
     {
-        if (S.Notice.Length == 0) { Worded = null; worded = ""; return; } moved += dt; string now = S.Notice + S.NoticeSub; bool other = now.Length != worded.Length && !(now.Length < 40 && worded.Length > 0 && now[^Mathf.Min(6, now.Length)..] == worded[^Mathf.Min(6, worded.Length)..]) /* seconds that run down are the same words */ || worded.Length == 0; worded = now; Bodies.Look(this); if (!other && Worded is { } at && (moved < 0.12f || Clear(at, 4))) return;
+        behind.Visible = S.Notice.Length > 0; if (S.Notice.Length == 0) { Worded = null; worded = ""; return; } moved += dt; string now = S.Notice + S.NoticeSub; bool other = now.Length != worded.Length && !(now.Length < 40 && worded.Length > 0 && now[^Mathf.Min(6, now.Length)..] == worded[^Mathf.Min(6, worded.Length)..]) /* seconds that run down are the same words */ || worded.Length == 0; worded = now; Bodies.Look(this); if (!other && Worded is { } at && (moved < 0.12f || Clear(at, 4))) return;
         var size = new Vector2(Mathf.Max(Notice.Wide(S.Notice, 32, 900), Notice.Wide(S.NoticeSub, 16, 700)) + 20, S.NoticeSub.Length > 0 ? 62 : 44); moved = 0; var place = Room4(size, new Vector2(Size.X / 2, 150), 10, out _) ?? Room4(size, new Vector2(Size.X / 2, 150), 0, out _) ?? Least(size); Worded = place; var mid = place.GetCenter().X; Notice.AnchorLeft = Notice.AnchorRight = 0; Notice.OffsetLeft = mid - 400; Notice.OffsetRight = mid + 400; Notice.OffsetTop = place.Position.Y - 4; Notice.OffsetBottom = Notice.OffsetTop + 90;
     }
     /// <summary>No place is free: the one where least of the living lies under the words, near the top if there is a choice.</summary>

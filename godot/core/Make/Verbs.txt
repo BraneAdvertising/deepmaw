@@ -266,3 +266,4 @@ tuck in, tuck up, wrap up: Hold Maker
 do the washing up, do the dishes, do the washing: Clean Ground
 pop up, spring up, jump out, leap out, jump up: jump
 blow bubbles, breathe bubbles: Blow of=bubbles
+poop, poo: Drop Now_and_then

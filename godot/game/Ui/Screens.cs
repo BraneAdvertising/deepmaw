@@ -119,13 +119,13 @@ public partial class TitleScreen : ColumnScreen
     }
     /// <summary>Is this match in the list of those found in the house? Then it is open, however long it takes to answer.</summary>
     public bool Listed(string to) { if (finder != null) foreach (var m in finder.Matches.Values) if ($"{m.Address}:{m.Port}" == to) return true; return false; }
-    public void RefreshPage() => Refresh();
+    double looked; public void RefreshPage() => Refresh();
     void Join(string to) { TogetherSays("Connecting\u2026"); Together?.Invoke(to, friendHero, null); }
     public override void _Process(double dt)
     {
         if (finder == null) return; bool here = IsInstanceValid(found) && found.IsInsideTree() && !found.IsQueuedForDeletion(); if (!here || !Visible) { finder.Dispose(); finder = null; if (!here) LeftTogether?.Invoke(); return; }
-        finder.Update(dt); string now = "0"; bool open = false; foreach (var m in finder.Matches.Values) { now += $"{m}"; open |= m.Players < m.Seats; } if (now == shown) return; shown = now; if (IsInstanceValid(hosts)) if (open) Quiet(hosts); else Bright(hosts); /* a friend's match is there: that is what one came for */ bool had = false; foreach (var n in found.GetChildren()) had |= n is Button { } q && q.HasFocus(); foreach (var n in found.GetChildren()) { found.RemoveChild(n); n.QueueFree(); } if (finder.Matches.Count == 0) { found.Add(UiStyle.Text("Looking for matches\u2026", 15, 600, new Color(UiStyle.Bone, 0.7f))); return; }
-        foreach (var m in finder.Matches.Values) { bool full = m.Players >= m.Seats; var b = found.Add(new Button { Text = full ? $"{m.Name}'s match is full" : $"Join {m.Name}, {m.Players} of {m.Seats} are here", CustomMinimumSize = new Vector2(0, 48), Disabled = full }); if (!full) { Bright(b); if (had) { had = false; b.CallDeferred(Control.MethodName.GrabFocus); } } b.Pressed += () => Join($"{m.Address}:{m.Port}"); }
+        finder.Update(dt); if (finder.Matches.Count > 0) looked = 0; else looked += dt; bool late = looked > 8; string now = late ? "1" : "0"; bool open = false; foreach (var m in finder.Matches.Values) { now += $"{m}"; open |= m.Players < m.Seats && !m.Running; } if (now == shown) return; shown = now; if (IsInstanceValid(hosts)) if (open) Quiet(hosts); else Bright(hosts); /* a friend's match is there: that is what one came for */ bool had = false; foreach (var n in found.GetChildren()) had |= n is Button { } q && q.HasFocus(); foreach (var n in found.GetChildren()) { found.RemoveChild(n); n.QueueFree(); } if (finder.Matches.Count == 0) { found.Add(UiStyle.Text(late ? "No match in this house yet, still looking\u2026 Your friend opens one with \"Host a match\". Or type the code." + (OS.GetName() == "macOS" ? " On a Mac, DEEPMAW must be allowed under System Settings, Privacy & Security, Local Network." : "") : "Looking for matches\u2026", 15, 600, new Color(UiStyle.Bone, 0.7f), late)); return; }
+        foreach (var m in finder.Matches.Values) { bool full = m.Players >= m.Seats; var b = found.Add(new Button { Text = full ? $"{m.Name}'s match is full" : m.Running ? $"{m.Name}'s match is running: wait for the next one" : $"Join {m.Name}, {m.Players} of {m.Seats} are here", CustomMinimumSize = new Vector2(0, 48), Disabled = full }); if (!full && !m.Running) { Bright(b); if (had) { had = false; b.CallDeferred(Control.MethodName.GrabFocus); } } b.Pressed += () => Join($"{m.Address}:{m.Port}"); }
     }
     /// <summary>The choices of a mode, as they were left the last time.</summary>
     Choices Pick(ModeKind mode, bool makes = false) { int at = makes ? 4 : (int)mode; if (!picks.TryGetValue(at, out var m)) { picks[at] = m = new Choices(mode, null, makes); m.Read(UiSettings.Picked[at]); } return m; }
@@ -229,7 +229,12 @@ public partial class PauseScreen : ColumnScreen
 public sealed class EndResult { public string Title = "Victory", Line = ""; public bool Won = true; public float HeightM; public int Eaten; public string Time = ""; public List<(string, string)> More = new(); public string Score = ""; public bool Best; public int Stars; public List<(string Text, bool Done)> Goals = new();
     /// <summary>Who it was, for the portrait, and what went into it.</summary>
     public string Species = "", Form = ""; public List<(string What, int N)> Ate = new();
-    public void Hero(Core.Monster m, string form) { Species = m.Species.ToString().ToLower(); Form = form; string[] w = { "people", "animals", "vehicles", "trees", "army", "storeys", "islands", "worlds", "other things" }; for (int i = 0; i < w.Length; i++) if (m.Powers.Menu[i] > 0) Ate.Add((w[i], m.Powers.Menu[i])); }
+    public void Hero(Core.Monster m, string form) { Species = m.Species.ToString().ToLower(); Form = form; string[] w = { "people", "animals", "vehicles", "trees", "army", "storeys", "islands", "worlds", "other things" }; for (int i = 0; i < w.Length; i++) if (m.Powers.Menu[i] > 0) Ate.Add((w[i], m.Powers.Menu[i])); Agree(); }
+    /// <summary>The parts add up to the things eaten: storeys are no things and stand with the buildings, and what no part knows are other things.</summary>
+    public void Agree()
+    {
+        int at = Ate.FindIndex(static q => q.What == "storeys"); if (at >= 0) { More.Add(("Storeys eaten", $"{Ate[at].N:N0}")); Ate.RemoveAt(at); } int sum = 0; foreach (var (_, n) in Ate) sum += n; if (sum > Eaten) Eaten = sum; else if (sum < Eaten) { int o = Ate.FindIndex(static q => q.What == "other things"); if (o >= 0) Ate[o] = ("other things", Ate[o].N + Eaten - sum); else Ate.Add(("other things", Eaten - sum)); }
+    }
     /// <summary>The three big numbers; null = height, things eaten, time.</summary>
     public (string, string)[] Big;
     /// <summary>What this match brought that is new, in one line.</summary>

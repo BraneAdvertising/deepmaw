@@ -12,6 +12,7 @@ public static class Hollow
     {
         public readonly List<Vector3> At, Normal; public readonly List<Color> Colour; public readonly List<float> C0, C1; public readonly List<Vector2> Grain, Print; public readonly List<byte> Part;
         public Points(MakeView.Raw r) { At = new(r.At); Normal = new(r.Normal); Colour = new(r.Colour); C0 = new(r.C0); C1 = new(r.C1); Grain = new(r.Grain); Print = new(r.Print); Part = new(r.Part); }
+        public MakeView.Raw Whole(MakeView.Raw r, List<int> solid, List<int> glass) => new() { At = At.ToArray(), Normal = Normal.ToArray(), Colour = Colour.ToArray(), C0 = C0.ToArray(), C1 = C1.ToArray(), Grain = Grain.ToArray(), Print = Print.ToArray(), Part = Part.ToArray(), Of = r.Of, Row = r.Row, Solid = solid.ToArray(), Glass = glass.ToArray() };
         /// <summary>A point between two others.</summary>
         public int Between(int a, int b, float t)
         {
@@ -27,7 +28,32 @@ public static class Hollow
             int part = (int)r.C0[4 * r.Solid[i] + 1]; byte k = part < kind.Length ? kind[part] : (byte)0; if (k != 1) { var to = k == 2 ? glass : solid; for (int j = 0; j < 3; j++) to.Add(r.Solid[i + j]); continue; }
             tri.Clear(); for (int j = 0; j < 3; j++) tri.Add(r.Solid[i + j]); foreach (var room in rooms) foreach (var h in room.Holes) { next.Clear(); for (int j = 0; j < tri.Count; j += 3) Cut(p, tri[j], tri[j + 1], tri[j + 2], h, next); (tri, next) = (next, tri); } solid.AddRange(tri);
         }
-        return new MakeView.Raw { At = p.At.ToArray(), Normal = p.Normal.ToArray(), Colour = p.Colour.ToArray(), C0 = p.C0.ToArray(), C1 = p.C1.ToArray(), Grain = p.Grain.ToArray(), Print = p.Print.ToArray(), Part = p.Part.ToArray(), Of = r.Of, Row = r.Row, Solid = solid.ToArray(), Glass = glass.ToArray() };
+        return p.Whole(r, solid, glass);
+    }
+    /// <summary>Upright bars have points only at their ends. Cut across at so many heights they can bend.</summary>
+    public static MakeView.Raw Fine(MakeView.Raw r, Making.Thing t, int cuts)
+    {
+        var p = new Points(r); var tri = new List<int>(r.Solid); for (int k = 1; k <= cuts; k++)
+        {
+            float y = t.Low.Y + t.Size.Y * k / (cuts + 1f); var next = new List<int>(tri.Count * 5 / 4); var above = new List<int>(4); var below = new List<int>(4); var mid = new Dictionary<(int, int), int>(); for (int i = 0; i < tri.Count; i += 3)
+            {
+                int hi = 0; for (int j = 0; j < 3; j++) if (p.At[tri[i + j]].Y > y) hi++; if (hi is 0 or 3) { next.Add(tri[i]); next.Add(tri[i + 1]); next.Add(tri[i + 2]); continue; }
+                above.Clear(); below.Clear(); for (int j = 0; j < 3; j++) { int u = tri[i + j], v = tri[i + (j + 1) % 3]; bool up = p.At[u].Y > y; (up ? above : below).Add(u); if (up == p.At[v].Y > y) continue; var edge = u < v ? (u, v) : (v, u); if (!mid.TryGetValue(edge, out int m)) mid[edge] = m = p.Between(edge.Item1, edge.Item2, (y - p.At[edge.Item1].Y) / (p.At[edge.Item2].Y - p.At[edge.Item1].Y)); above.Add(m); below.Add(m); }
+                foreach (var l in new[] { above, below }) for (int j = 1; j + 1 < l.Count; j++) { next.Add(l[0]); next.Add(l[j]); next.Add(l[j + 1]); }
+            }
+            tri = next;
+        }
+        return p.Whole(r, tri, new List<int>(r.Glass));
+    }
+    /// <summary>The same with every point moved outward by the blows near it: nothing at floor and roof, most at the height of the blow, up to a fifth of the width; the later blows go deeper.</summary>
+    public static MakeView.Raw Bowed(MakeView.Raw r, Making.Thing t, V[] blows)
+    {
+        var at = (Vector3[])r.At.Clone(); V mid = (t.Low + t.High) * 0.5f; float hx = t.Size.X / 2, hz = t.Size.Z / 2, tall = t.Size.Y, most = 0.42f * MathF.Min(hx, hz); for (int i = 0; i < at.Length; i++)
+        {
+            float x = (at[i].X - mid.X) / hx, z = (at[i].Z - mid.Z) / hz, h = Math.Clamp((at[i].Y - t.Low.Y) / tall, 0, 1), l = MathF.Sqrt(x * x + z * z); if (l < 0.5f) continue; float ends = MathF.Sin(MathF.PI * h), push = 0; if (ends < 0.16f) continue; for (int k = 0; k < blows.Length; k++) { float near = (x * blows[k].X + z * blows[k].Z) / l; if (near < 0.5f) continue; float d = (h - blows[k].Y) / 0.32f; push += (0.07f + 0.012f * k) * MathF.Pow((near - 0.5f) * 2, 1.5f) * MathF.Exp(-d * d); }
+            if (push <= 0) continue; push = MathF.Min(most, push * 2.2f * MathF.Min(hx, hz)) * MathF.Min(1, 1.6f * ends); at[i] += new Vector3(x / l, 0, z / l) * push;
+        }
+        return new MakeView.Raw { At = at, Normal = r.Normal, Colour = r.Colour, C0 = r.C0, C1 = r.C1, Grain = r.Grain, Print = r.Print, Part = r.Part, Of = r.Of, Row = r.Row, Solid = r.Solid, Glass = r.Glass };
     }
     static readonly List<int> poly = new(), inside = new(), outside = new();
     /// <summary>What of a face lies outside of the box goes to "to".</summary>

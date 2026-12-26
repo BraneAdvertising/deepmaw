@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// <summary>What floats in the water while the lens is under it: specks that drift by, bubbles from the mouths of the monsters, sand stirred up by their feet. Two draw calls; nothing is allocated while it runs.</summary>
 public partial class Drift : Node3D
 {
-    const int Max = 420, Specks = 700; readonly World w; readonly Vector3[] at = new Vector3[Max], go = new Vector3[Max]; readonly float[] life = new float[Max], full = new float[Max], size = new float[Max]; readonly bool[] sand = new bool[Max]; readonly float[] data = new float[Max * 16];
+    const int Max = 420, Specks = 700; readonly World w; readonly Vector3[] at = new Vector3[Max], go = new Vector3[Max]; readonly float[] life = new float[Max], full = new float[Max], size = new float[Max]; readonly bool[] sand = new bool[Max], red = new bool[Max]; readonly float[] data = new float[Max * 16];
     MultiMeshInstance3D pieces, specks; ShaderMaterial speckMat; int next, seen; float breath; readonly Rng r = new(11); readonly int[] foot = new int[16];
     public int Alive { get; private set; }
     public Drift() { }
@@ -23,13 +23,16 @@ public partial class Drift : Node3D
         m = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/sea/{shader}.gdshader"), RenderPriority = order };
         return new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = n, VisibleInstanceCount = 0 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = Herd.Wide };
     }
-    void Put(Vector3 p, Vector3 v, float s, float t, bool isSand) { int i = next; next = (next + 1) % Max; at[i] = p; go[i] = v; size[i] = s; life[i] = full[i] = t; sand[i] = isSand; }
+    void Put(Vector3 p, Vector3 v, float s, float t, bool isSand) { int i = next; next = (next + 1) % Max; at[i] = p; go[i] = v; size[i] = s; life[i] = full[i] = t; sand[i] = isSand; red[i] = false; }
     float Any(float a) => r.Range(-a, a);
 
     /// <summary>Air out of a mouth: a cluster, few large ones and many small.</summary>
     public void Bubbles(Vector3 p, float big, int count) { for (int i = 0; i < count; i++) { float s = 0.06f * big * (0.45f + 1.8f * MathF.Pow(r.Next(), 3)); Put(p + new Vector3(Any(0.18f), Any(0.12f), Any(0.18f)) * big, new Vector3(Any(0.3f), 0.2f, Any(0.3f)) * MathF.Sqrt(big), s, 12, false); } }
     /// <summary>Sand thrown up from the bed: it billows outwards, hangs and sinks.</summary>
     public void Silt(Vector3 p, float big, int count) { for (int i = 0; i < count; i++) { float a = r.Range(0, Num.Tau), k = r.Range(0.3f, 1) * MathF.Sqrt(big); Put(p + new Vector3(MathF.Cos(a) * 0.45f, 0.22f, MathF.Sin(a) * 0.45f) * big, new Vector3(MathF.Cos(a) * k, r.Range(0.25f, 0.8f) * k, MathF.Sin(a) * k), r.Range(0.5f, 0.95f) * big, r.Range(2.5f, 4.5f) * MathF.Sqrt(MathF.Max(1, big)), true); } }
+
+    /// <summary>What a bite leaves in the water: a dark cloud that spreads and thins out.</summary>
+    public void Cloud(Vector3 p, float big, int count) { for (int i = 0; i < count; i++) { Put(p + new Vector3(Any(0.35f), Any(0.3f), Any(0.35f)) * big, new Vector3(Any(0.6f), Any(0.4f), Any(0.6f)) * MathF.Sqrt(big), r.Range(0.35f, 0.7f) * big, r.Range(2.2f, 3.8f) * MathF.Sqrt(MathF.Max(1, big)), true); red[(next + Max - 1) % Max] = true; } }
 
     /// <summary>A reef head that is bitten off or stamped on goes up in sand, chips and the air that sat in its holes.</summary>
     public void Apply(System.Collections.Generic.List<SimEvent> events, ReefView reef) { foreach (var e in events) if (reef != null && reef.Apply(e)) { var p = new Vector3(e.X, e.Y + 0.2f * e.Size, e.Z); Silt(p, 1.3f * e.Size, 16); Bubbles(p, e.Size, 12); } }
@@ -47,7 +50,7 @@ public partial class Drift : Node3D
                 float up = Math.Clamp(3.2f * MathF.Sqrt(size[i]), 0.25f, 3), t = (full[i] - life[i]) * 7 + i; go[i] = new Vector3(Num.Damp(go[i].X, 0.22f * MathF.Sin(t), 4, dt), Num.Damp(go[i].Y, up, 5, dt), Num.Damp(go[i].Z, 0.22f * MathF.Cos(t * 0.9f), 4, dt)); if (at[i].Y > level - 0.1f) { life[i] = 0; continue; }
             }
             at[i] += go[i] * dt; float s = sand[i] ? size[i] * (0.6f + 1.9f * MathF.Sqrt(age)) : size[i] * (1 + 0.5f * age); int o = n++ * 16;
-            data[o] = s; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = at[i].X; data[o + 4] = 0; data[o + 5] = s; data[o + 6] = 0; data[o + 7] = at[i].Y; data[o + 8] = 0; data[o + 9] = 0; data[o + 10] = s; data[o + 11] = at[i].Z; data[o + 12] = age; data[o + 13] = i * 0.618f % 1; data[o + 14] = sand[i] ? 1 : 0; data[o + 15] = 0;
+            data[o] = s; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = at[i].X; data[o + 4] = 0; data[o + 5] = s; data[o + 6] = 0; data[o + 7] = at[i].Y; data[o + 8] = 0; data[o + 9] = 0; data[o + 10] = s; data[o + 11] = at[i].Z; data[o + 12] = age; data[o + 13] = i * 0.618f % 1; data[o + 14] = red[i] ? 2 : sand[i] ? 1 : 0; data[o + 15] = 0;
         }
         Alive = n; pieces.Multimesh.VisibleInstanceCount = n; if (n > 0 && under) RenderingServer.MultimeshSetBuffer(pieces.Multimesh.GetRid(), data);
     }

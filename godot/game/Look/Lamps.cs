@@ -52,7 +52,15 @@ public partial class Lamps : Node3D
             var part = new Node3D { Position = new Vector3(key.Item1 * 200 + 100, 0, key.Item2 * 200 + 100) }; AddChild(part); var lit = new Node3D { Visible = false }; part.AddChild(lit); pools.Add(lit); MultiMesh poles = Many(part, pole, l.Count, false, 420), heads = Many(part, bulb, l.Count, false, 900), light = Many(lit, glow, l.Count, false, 1500); foreach (var c in lit.GetChildren()) if (c is GeometryInstance3D v) { v.Layers = Fx.Bodies; v.ExtraCullMargin = 60; } /* as in HeadLamps */
             for (int i = 0; i < l.Count; i++) { own[l[i]] = (poles, heads, light, i, part.Position); Set(l[i], true); }
         }
+        eaten = Many(this, pole, 12, false); eaten.VisibleInstanceCount = 0; eaten.CustomAabb = Herd.Wide;
         for (int i = 0; i < 64; i++) { var l = new SpotLight3D { LightColor = new Color(1, .74f, .43f), SpotRange = 18, SpotAngle = 84, SpotAngleAttenuation = .45f, SpotAttenuation = 1.0f /* wide enough for the walls beside it and for a monster that walks past */, ShadowEnabled = false, RotationDegrees = new Vector3(-90, 0, 0), Visible = false, LightSpecular = .6f, LightVolumetricFogEnergy = 2 }; real.Add(l); AddChild(l); }
+    }
+    MultiMesh eaten; readonly float[] held = new float[12 * 12]; readonly float[] one = new float[12]; /* which food is a post of these */ public Func<int, bool> Post;
+    /// <summary>Posts in the hands and jaws (core/Body/Mover.Eat.cs), held by the middle, their light out.</summary>
+    public void Dine()
+    {
+        int n = 0; if (Post != null) foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int m = 0; m < eater.Morsels && n < 12; m++) { ref readonly var e = ref eater.Prey(m); if (e.Kind != (byte)Core.FoodKind.Lamp || !Post(e.Food)) continue; CrowdView.Held(one, e, 1, 0.5f * Height); Array.Copy(one, 0, held, 12 * n++, 12); }
+        if (n > 0) RenderingServer.MultimeshSetBuffer(eaten.GetRid(), held); if (n > 0 || eaten.VisibleInstanceCount > 0) eaten.VisibleInstanceCount = n;
     }
     /// <summary>k: 0 day .. 1 night.</summary>
     public void Follow(Vector3 eye, float k, float dt)

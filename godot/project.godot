@@ -60,6 +60,10 @@ kaiju_mid={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+kaiju_meal={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 kaiju_arm={
 "type": "float",
 "value": 0.0
@@ -191,6 +195,14 @@ look_bank={
 look_drops={
 "type": "sampler2D",
 "value": "res://assets/sky/drops.png"
+}
+town_hurt={
+"type": "sampler2D",
+"value": ""
+}
+town_hurt_on={
+"type": "float",
+"value": 0.0
 }
 look_open={
 "type": "vec4",

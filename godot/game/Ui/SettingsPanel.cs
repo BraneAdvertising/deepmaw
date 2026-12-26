@@ -71,7 +71,7 @@ public partial class SettingsPanel : VBoxContainer
         Slide("Friends' voices", 0, 1, 0.05f, UiSettings.Friends, Pc, v => UiSettings.Friends = v, "sound"); Toggle("Friends far away", "Over the radio", "Plain voices", UiSettings.PlainVoices, v => UiSettings.PlainVoices = v, "sound");
     }
     MicMeter meter; Label told; bool silent;
-    void Tell() { if (told != null) told.Text = !UiSettings.Chat ? "Voice and text are off." : UiSettings.Mic == "off" ? "The microphone is off." : silent ? "No sound from this microphone. Try another one, or allow the game to use it in your system settings." : (UiSettings.Mic == "push" ? $"In a match, hold {UiSettings.KeyName("talk")} ({UiSettings.PadName(UiSettings.PadOf("talk"))} on a gamepad) to talk. " : "") + "Say something: the bar should move."; }
+    void Tell() { if (told != null) told.Text = !UiSettings.Chat ? "Voice and text are off." : UiSettings.Mic == "off" ? "The microphone is off." : silent ? "No sound from this microphone. Try another one, or allow the game to use it" + (OS.GetName() == "macOS" ? ": System Settings, Privacy & Security, Microphone." : " in your system settings.") : (UiSettings.Mic == "push" ? $"In a match, hold {UiSettings.KeyName("talk")} ({UiSettings.PadName(UiSettings.PadOf("talk"))} on a gamepad) to talk. " : "") + "Say something: the bar should move."; }
     void Controls()
     {
         Slide("Look speed", 0.25f, 2.5f, 0.05f, UiSettings.LookSpeed, Pc, v => UiSettings.LookSpeed = v, "look"); Toggle("Invert look", "Off", "On", UiSettings.InvertLook, v => UiSettings.InvertLook = v, "look"); Toggle("Vibration", "Off", "On", UiSettings.Vibration, v => UiSettings.Vibration = v, "vibration");

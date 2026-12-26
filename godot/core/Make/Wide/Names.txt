@@ -19,7 +19,7 @@ wardrobe: closet, armoire
 cupboard: cabinet, sideboard, dresser
 chest of drawers: drawers, commode, drawer
 nightstand: bedside table, night table
-bookcase: bookshelf, library
+bookcase: bookshelf
 shelf: shelves, rack
 floor lamp: lamp, standing lamp, light
 table lamp: desk lamp, bedside lamp
@@ -97,7 +97,7 @@ submarine: u-boat, sub
 house: home, villa, mansion > huge house, manor > huge house, family house, farmhouse, bungalow > flat house, dollhouse > tiny house, doll house > tiny house, hotel > huge house
 cottage: country cottage, thatched cottage
 hut: log cabin, cabin, shed, shack, lodge, chalet
-barn: stable, farm, cowshed, garage
+barn: stable, farm, cowshed
 church: chapel > small church, cathedral > huge church, abbey, monastery
 tower: watchtower, keep, turret, wizard's tower, wizard tower
 castle: fortress, fort, citadel, palace
@@ -109,7 +109,7 @@ windmill: mill
 wind turbine: wind wheel
 pyramid: step pyramid
 well: wishing well, water well
-temple: greek temple, shrine > small temple, parthenon, museum, bank, courthouse
+temple: greek temple, shrine > small temple, parthenon, bank
 dog house: doghouse, kennel
 dog: hound, puppy > small dog, pup > small dog, doggy, labrador, retriever, golden retriever, beagle, poodle > white dog, terrier, dachshund > long flat dog
 cat: kitty, kitten > small cat, tomcat, pussycat, tabby
@@ -135,7 +135,7 @@ wolf: husky, coyote
 fox: red fox, vixen, arctic fox > white fox
 deer: stag, reindeer, elk > big deer, moose > huge deer, antelope, gazelle, doe, fawn > small deer, buck
 rabbit: bunny, hare, easter bunny
-mouse: rat > big mouse, hamster, gerbil
+mouse: rat > big mouse
 squirrel: chipmunk > small squirrel
 monkey: ape, chimpanzee, chimp, gorilla > huge black monkey, baboon, orangutan > big orange monkey
 hedgehog: porcupine > big hedgehog
@@ -144,7 +144,7 @@ turtle: tortoise, sea turtle, terrapin
 frog: toad > brown frog, tree frog
 snail: ~caterpillar > green snail, slug
 spider: tarantula > big spider, black widow
-duck: mallard, drake, goose > white duck
+duck: mallard, drake
 duckling: rubber duck > yellow plastic duckling, chick > small yellow duckling, baby duck, ducky
 chicken: hen
 rooster: cock, cockerel
@@ -176,7 +176,7 @@ jellyfish: jelly fish, medusa
 seal: sea lion, walrus
 shell: seashell, clam, oyster, mussel, scallop
 apple
-pear: avocado > green pear
+pear: conference pear, williams pear
 orange: tangerine, mandarin, clementine, grapefruit, peach, apricot
 lemon: lime > green lemon, mango
 banana: bananas, plantain
@@ -186,11 +186,11 @@ grapes: grape, bunch of grapes, raisin
 watermelon: melon, water melon
 pineapple: ananas
 tomato: red pepper
-carrot: parsnip > white carrot, radish
+carrot: parsnip > white carrot
 pumpkin: squash, gourd, jack-o'-lantern > glowing pumpkin, halloween pumpkin
 mushroom: toadstool, fly agaric, champignon > white mushroom
 corn: maize, corn on the cob, sweetcorn
-bread: loaf, loaf of bread, toast
+bread: loaf, loaf of bread
 baguette: french bread, bread stick
 croissant: pastry
 cheese: piece of cheese, cheese wheel, swiss cheese, cheddar
@@ -344,7 +344,7 @@ log: tree trunk, trunk of a tree, timber, wooden log
 mattress: air mattress
 pillow: head pillow
 trampoline: bouncer
-rope: coil of rope, cord, lasso, string > thin rope
+rope: coil of rope, cord, lasso
 disco ball: mirror ball, glitter ball
 steak: meat, piece of meat, raw meat, beef steak, beef, pork chop
 church bell: bell, big bell, bell tower bell

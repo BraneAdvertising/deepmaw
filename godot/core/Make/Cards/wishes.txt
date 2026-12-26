@@ -385,7 +385,7 @@ tornado
 
 hole
   is a: place
-  words: manhole, pit, bottomless pit, hole in the ground, well shaft
+  words: pit, bottomless pit, hole in the ground, well shaft
   built by: assembled
   use: holds
   rim: turn | of concrete | profile 0.42 0 0.7 0 0.66 0.07 0.42 0.09 0.42 0 | sides 34 | colour 8a8c8e
@@ -444,7 +444,7 @@ big button
 
 slime
   is a: creature
-  words: goo, jelly, jello, jelly blob, blob, ooze, slime monster
+  words: goo, jelly blob, blob, ooze, slime monster
   built by: assembled
   colour: 6ad04a/b060d8/4ab8e0
   body: soft | of rubber | bones -0.12 0.2 0 0.12 0.2 0 0.26 0.26 0 0.32 -0.02 0 0.42 -0.02 0.2 0.12 -0.3 0.06 0.1 0.3 0.06 0.05 0.1 0.09 | fine 34 | springs 0.8 | grips 0.7 | colour main
@@ -493,7 +493,7 @@ bean
 
 remote control
   is a: machine
-  words: remote, controller, tv remote, control box
+  words: remote, tv remote, control box
   built by: assembled
   box: box | of plastic | size 0.2 0.05 0.12 | at 0 0 0 | bevel 0.015 | colour 26282c
   stick handle: bar | of steel | from 0.055 0.045 0.01 | to 0.06 0.085 0.015 | r 0.005 | mirror x
