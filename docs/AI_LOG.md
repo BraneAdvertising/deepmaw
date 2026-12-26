@@ -9396,3 +9396,13 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Decided:** DEEPMAW is blue at every size and hour (`Blue` in KaijuModel.cs, 0 brings the green young one back); open for the owner. Friends join by a short code made from the address, no outside service (ui and online lanes).
 - **Not joined:** h33/modes 8d989d88 (still on 86fd1320), h33/city (cost while typing not measured).
 - Not verified: this joined state as a whole (gate starts next), anything drawn on a real card, by ear, on a Mac.
+
+## 2026-12-26 Port, fight lane (h33/fight): the feel of a fight, rounds one and two with a blind judge
+- **Marks (one new judge a round, stills 0.25 s apart, no sound; half a point means little):** before 4.5, after round one 5. Reading the rival 4 to 6, decisions 4 to 5, the finish 3 to 6, blows land 5 and 5, four ways of fighting 6 and 5. The aim of 9 is far off.
+- **Round one:** sign on the rival (FightSign.cs), the end of a fight in the picture and without words, what to do with a beaten one in words ("Finish it: walk into it" or "still too big to swallow"), DEEPMAW flings, SKRITCH claws, rivals pause less.
+- **Round two (not judged yet):** a rival has two bites against a person: the quick one a guard holds, and a heavy one, drawn back longer, that goes through a guard (broken ring, "step aside"), more often against who always guards. "Watch out" stood for four seconds over a rival that was held or thrown: gone. Who is hit answers more. For SKRITCH's meal the eye stays low. Guests get the heavy bite too (Act bit 27).
+- **FERROX's meal in the sea** seen on film: he rises on his jets, the prey over his shoulder, docs/art/port/fight_ferrox_sea.jpg. The jets point backwards, not down.
+- **Easy was as hard as Normal** (67 and 66 of 100): now 83, 66, 46, 25.
+- **Rivals fighting each other** had crept to 40 to 42 % (three samples of 40 matches): longer pause after a quarrel (55 instead of 35 s): 40 %, still close to the limit of 42.
+- **Tests:** fight all passed (one new: two bites, two answers), net_fights 84, blows 26, grip 2 passed; modes 86 passed just before the longer pause after a quarrel. Not run: core, story, same, the long net set, a real card, by hand, by ear.
+- **Pictures:** docs/art/port/fight9_Aa.jpg, fight9_Ae.jpg (after round one).
