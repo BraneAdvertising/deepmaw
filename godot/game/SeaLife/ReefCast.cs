@@ -21,6 +21,8 @@ public partial class ReefCast : Node3D
     public ReefCast() { }
     public ReefCast(World world) { w = world; foreach (var t in Things) all += t.Share; }
     public override void _Ready() { if (w?.Reef != null) Build(0); }
+    /// <summary>All kinds at once, while a chapter loads that dives among them (story, chapter 7): built when they came near, the first dive waited for twelve programs.</summary>
+    public void All() { if (w?.Reef != null) for (int k = 0; k < Things.Length; k++) if (node[k * 3] == null) Build(k); }
     void Late(int k) => SwimLog.Do(Things[k].Kind, () => { Build(k); return 0; });
     void Build(int k)
     {
