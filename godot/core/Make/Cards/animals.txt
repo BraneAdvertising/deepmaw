@@ -124,6 +124,7 @@ dog
   form.shoulder: 0.18
   form.hock: 0.06
   bridge: bridge | on head | from 1.9 | to 5.2 | r 0.030 0.018 | high 0.009
+  sculpted: pieces | head dog head | eye 0.0335 0.7512 0.5585 0.0122 | iris 2a1609 | drops eyes, nose, bridge, jaw
 
 cat
   is a: cat family
@@ -432,6 +433,7 @@ lion
   nose/size: 0.0115 0.008 0.010
   nose/colour: 3a2622
   mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 25 | at 0 0.274 0.236 | r 0.048 | long 0.090 | thick 0.0120 | step 0.20 | rows 4
+  sculpted: pieces | head lion head | eye 0.0212 0.2928 0.2822 0.0068 | iris c08a28 | dark 2a1a14 | pale cdb284 | drops eyes, nose, bridge, mouth, whisker pad
   under mane: ball | on upper neck | of hair | colour 4e2a16 | r 0.068 | at 0 0.262 0.192
   tuft: spike | on tail 5 | of hair | colour mane | r 0.007 0.004 | most 0.016 | line 0 0.345 -0.403  0 0.38 -0.398  0 0.42 -0.392
   tail.thick: 0.7
