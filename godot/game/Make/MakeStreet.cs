@@ -49,7 +49,6 @@ public partial class MakeStreet : Node3D
         else
         {
             if (how == "walk") { beast = Animals.Make(word, o.Seed, o.Age); t = beast.Thing; mover = new Mover(beast) { Deep = beast.Way == Way.Swim ? 0 : beast.Thing.Size.Length }; float v = Gait.Cruise(beast); for (int i = 0; i < 240; i++) mover.Step(1 / 60f, v, 0, (x, z) => 0); stride = MathF.Max(0.2f, beast.Way switch { Way.Fly => 1 / MathF.Max(0.5f, Gait.Flap(t.Weight, beast.Span, Gait.Area(beast))), Way.Swim => 1 / MathF.Max(0.05f, Gait.Stroke(v, beast.Length)), Way.Slither => beast.Length * 0.6f / v, _ => Gait.Stride(v, beast.Hip) / v }); }
-            else if (how == "pieces") { Making.Life.Outline.Pieces = true; t = Animals.Make(word, o.Seed, age = o.Age).Thing; Making.Life.Outline.Pieces = false; }
             else { t = how == "say" ? MakeWord.Thing(word, o.Seed, out age) : Making.Recipes.Make(word, o.Seed, age = o.Age, o.Style); if (how == "broken") MakeControls.Break(t, o.Seed * 7 + 3); }
             box = new Aabb(new(t.Low.X, t.Low.Y, t.Low.Z), new(t.Size.X, t.Size.Y, t.Size.Z));
         }

@@ -12,8 +12,6 @@
   </PropertyGroup>
   <!-- cards of the maker: Make/Cards/<topic>.txt (Make/Cards.cs) -->
   <ItemGroup><EmbeddedResource Include="Make/Cards/*.txt" LogicalName="Making.%(Filename).txt" /></ItemGroup>
-  <!-- sculpted pieces, own work: tools/make/pieces/sculpt.py -->
-  <ItemGroup><EmbeddedResource Include="Make/Pieces/*.piece" LogicalName="Making.%(Filename).piece" /></ItemGroup>
   <!-- the words of things made on the fly (Make/Words.cs) -->
   <ItemGroup><EmbeddedResource Include="Make/Wide/Names.txt" LogicalName="Making.Names.txt" /><EmbeddedResource Include="Make/Verbs.txt" LogicalName="Making.Verbs.txt" /><EmbeddedResource Include="Make/Wide/VerbKin.txt" LogicalName="Making.VerbKin.txt" /><EmbeddedResource Include="Make/Wide/Kin.txt" LogicalName="Making.Kin.txt" /><EmbeddedResource Include="Make/Wide/Adjectives.txt" LogicalName="Making.Adjectives.txt" /><EmbeddedResource Include="Make/Wide/Meanings.txt" LogicalName="Making.Meanings.txt" /><EmbeddedResource Include="Make/Wide/Conduct.txt" LogicalName="Making.Conduct.txt" /></ItemGroup>
   <!-- Two games play together when their core comes from the same sources (core/Net/NetTypes.cs, NetConst.Build). The number of the finished file is no use for that: it is another one for Windows, for the Mac and for every folder it is built in. -->
