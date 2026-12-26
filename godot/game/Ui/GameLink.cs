@@ -205,25 +205,35 @@ public partial class GameLink : Node
     /// <summary>How friends get in, in the host's lobby: the code, and in plain words where it works. The outside address is only known after the button was pressed, and only from the own router.</summary>
     (string code, string note) Way()
     {
-        int own = Deepmaw.Game.Net.PeerTransport.DefaultPort; var d = net.Door; string home = Address(), port = $"UDP port {net.Port}"; if (d is { State: Deepmaw.Game.Net.Door.Is.Open } && Deepmaw.Net.JoinCode.Of(d.Outside, net.Port, own) is { Length: > 0 } far) return (far, (copied ? "Copied. Paste it into a message. " : "Your friend types this code, wherever that is. ") + "In this house the match shows up in your friend's list.");
-        string near = Deepmaw.Net.JoinCode.Of(home, net.Port, own); if (near == "") return ("", "This computer is in no network. Connect it, then open the match again."); return (near, (copied ? "Copied. " : "") + "This code works in this house only. " + (d?.State switch
+        int own = Deepmaw.Game.Net.PeerTransport.DefaultPort; var d = net.Door; var me = Ways(); string Code(string a) => Deepmaw.Net.JoinCode.Of(a, net.Port, own); string port = $"UDP port {net.Port}", done = copied ? "Copied. Paste it into a message. " : ""; const string list = "In this house the match shows up in your friend's list."; string byHand = "Or let a friend host.";
+        if (d is { State: Deepmaw.Game.Net.Door.Is.Open } && Code(d.Outside) is { Length: > 0 } far) return (far, (done == "" ? "Your friend types this code, wherever that is. " : done) + list);
+        string near = Code(me.Home), tail = Code(me.Tail); if (near == "" && tail == "") return ("", "This computer is in no network. Connect it, then open the match again."); if (me.Open) return (near, done + "This computer has no router before it: the code works from anywhere, if its firewall lets the game in.");
+        string no = d?.State switch
         {
             Deepmaw.Game.Net.Door.Is.Asking => "Asking your router for the way in from outside\u2026",
-            Deepmaw.Game.Net.Door.Is.Shared => "Friends elsewhere cannot get in: your internet provider shares one address between homes. Let a friend host, or install Tailscale (free) on both computers.",
-            Deepmaw.Game.Net.Door.Is.Refused => $"Friends elsewhere cannot get in: your router said no. Allow UPnP in its settings, or forward {port} to {home}. Or let a friend host.",
-            Deepmaw.Game.Net.Door.Is.Silent => $"Friends elsewhere cannot get in: no router answers. Switch on UPnP in its settings, or forward {port} to {home}. Or let a friend host.",
-            _ => "The game knows only your address at home. For friends elsewhere press \"Invite over the internet\"."
-        }));
+            Deepmaw.Game.Net.Door.Is.Shared => "Your internet provider shares one address between homes, so no code of yours works outside. Let a friend host" + (tail == "" ? ", or install Tailscale (free) on both computers." : "."),
+            Deepmaw.Game.Net.Door.Is.Refused => $"Your router said no. Allow UPnP in its settings. {byHand}",
+            Deepmaw.Game.Net.Door.Is.Silent => $"No router answers. Switch on UPnP in its settings. {byHand}",
+            Deepmaw.Game.Net.Door.Is.Taken => "Another computer in this house already has the way in from outside. Close the match there, or join it.",
+            _ => ""
+        };
+        if (d?.State is Deepmaw.Game.Net.Door.Is.Refused or Deepmaw.Game.Net.Door.Is.Silent) no += $" If you forwarded {port} to {me.Home} yourself, no code can know that: send the internet address your router shows, with :{net.Port} behind it.";
+        if (tail != "" && (near == "" || no != "" && d.State != Deepmaw.Game.Net.Door.Is.Asking)) return (tail, done + "This code works for friends in your Tailscale network only. " + list + (no == "" ? "" : " " + no)); /* the way that is left */
+        return (near, done + "This code works in this house only. " + (no != "" ? "Friends elsewhere cannot get in with it. " + no : "For friends elsewhere press \"Invite over the internet\"." + (tail == "" ? "" : $" Friends in your Tailscale network type {tail}.")));
     }
     void Copy() { DisplayServer.ClipboardSet(Way().code); copied = true; }
     (string, bool, Action)? Elsewhere()
     {
-        var d = net.Door; if (d is { State: Deepmaw.Game.Net.Door.Is.Open }) return null;
+        var d = net.Door; if (d is { State: Deepmaw.Game.Net.Door.Is.Open } || d == null && Ways().Open) return null;
         return ("Invite over the internet", d is not { State: Deepmaw.Game.Net.Door.Is.Asking }, () => { copied = false; net.OpenDoor(); });
     }
-    /// <summary>This computer's address in the house. For friends elsewhere it is not enough (docs/PORT_ONLINE.md).</summary>
-    static string addr; static ulong addrAt; /* the lobby writes it in every picture */ static string Address() { if (addr == null || Godot.Time.GetTicksMsec() - addrAt > 2000) { addr = Find(); addrAt = Godot.Time.GetTicksMsec(); } return addr; }
-    static string Find() { foreach (var a in IP.GetLocalAddresses()) if (a.StartsWith("192.168.") || a.StartsWith("10.") || a.StartsWith("172.") && a.Split('.') is { Length: 4 } q && int.TryParse(q[1], out int n) && n is >= 16 and < 32) return a; foreach (var a in IP.GetLocalAddresses()) if (a.Split('.').Length == 4 && !a.Contains(':') && !a.StartsWith("127.") && !a.StartsWith("169.254.") && a != "0.0.0.0") return a; /* a computer that stands in the net without a router */ return ""; }
+    /// <summary>This computer's addresses, looked up every two seconds (the lobby writes them in every picture). Which one friends can use: core/Net/HomeNet.cs.</summary>
+    static Deepmaw.Net.HomeNet.Ways ways; static ulong waysAt; static bool looked; static string Address() => Ways().Home; static Deepmaw.Net.HomeNet.Ways Ways()
+    {
+        if (looked && Godot.Time.GetTicksMsec() - waysAt <= 2000) return ways; looked = true; waysAt = Godot.Time.GetTicksMsec(); var l = new System.Collections.Generic.List<(string, string)>(); foreach (var c in IP.GetLocalInterfaces()) foreach (var a in c["addresses"].AsStringArray()) l.Add(($"{c["friendly"].AsString()} {c["name"].AsString()}", a)); if (Main.Arg("card") is { } more) l.Add((more.Split(':')[0], more.Split(':')[^1])); /* for a look at the page: --card=Tailscale:100.101.102.103 */ string route = "";
+        try { /* nothing is sent: the system only says which card it would take */ using var s = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp); s.Connect(new System.Net.IPEndPoint(new System.Net.IPAddress(new byte[] { 192, 0, 2, 1 }), 9)); route = (s.LocalEndPoint as System.Net.IPEndPoint)?.Address.ToString() ?? ""; } catch (Exception) { /* no way out */ }
+        return ways = Deepmaw.Net.HomeNet.Pick(l, route);
+    }
 
     // ------------------------------------------------------------------ Survival: a person on foot
     void OnFoot()
