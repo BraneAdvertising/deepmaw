@@ -9308,3 +9308,8 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **SKRITCH half round, worst drag:** R 5 1.23 / 0.08, R 6 0.70 / 0.06, R 7 0.19 / 0.12; R 14 still 0.34. Weakest now: GORMAUL R 7, 0.40.
 - **Tail sooner:** hangs back in a quarter turn at R 8 32 degrees, R 14 36 (DEEPMAW), 31 and 45 (SKRITCH); at R 14 it was 24 and 22, no more than idle wagging.
 - **Tests:** aside, body, joins, tail and steps on this state 511 passed, 0 failed; same good (sums stored anew); the game builds. The full set ran on ebdea622, before tail and SKRITCH, and was not finished at this entry. **Not done:** the film for the owner.
+
+## 2026-12-26 (09:29 UTC) Port, movement lane (branch h33/anim): houses at R 100 and up, the film
+- **"Houses break only where SKRITCH touches them"** was red through my lean over the planted foot (R 120: 0.062 R, limit 0.05; without it 0.027). The rules pose the body only every few steps, so their lean differs a little from the one on the screen. The lean now fades out from R 60 to R 90 (b45b6e3d): 0.027 at R 120, 0.028 at R 100, 0.030 at R 80. **Price:** from R 90 on giants drag a foot in a half turn as before.
+- **Tests:** city all good, aside, body, joins and steps 509 passed, 0 failed, same passed. The full set on ebdea622: core, fight and same without a FAIL, city with that one. Core and fight have not run on the last state.
+- **Film:** docs/art/port/anim56_turn_street.mp4, 17 s, DEEPMAW R 14 among the houses, the player's own camera, the same keys: first with the movement of 89f6553a, then as it is now. Seen by me as twenty pictures: the tail comes later and swings wider; feet are often behind dust and houses, so the lean and the planted foot are hard to see in it.
