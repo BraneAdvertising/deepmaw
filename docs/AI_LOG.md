@@ -8304,3 +8304,7 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **Open:** NO mark after: the second judge did not run, the last films were stopped part of the way and not looked at. At R 20 the title at the start of a match crossed the monster at 0.9 R, therefore 0.72 R; not checked. The eye stays above the water in most dives at R 20 and 100. Tail cut off in duels; dust at R 20.
 - **Not tested** after these changes: fightarm, towneye, houseeye, the test programs, programs.sh (no new program, but a new global), fire and aim by eye, story, online, a real card. ModesTest not run here.
 - The last state builds without errors.
+
+## 2026-12-26: core lane (h33/pc), addition to the entry before, read after the stop
+- **Open, and against what I did last:** the lead finds the window in houses too large and its rim too clean (destruction_before_after.jpg): smaller, just round the body, rim dissolved in grain, eye rather higher or aside when that keeps the house away. My last step made it WIDER (`Wide` 1.7 to 2.3 in HouseWindows.cs) with a softer dark rim, because the blind judge disliked the round hole and the wall left standing. Not changed any more. The numbers to turn: `Wide`; the rim and `0.03 * (grain - 0.5)` at the end of ruin.gdshaderinc. A wide rim of grain was what the play lane had called a pattern of dots: a short band is the middle way.
+- `in_lens` (rivals before the lens, asked by the late lane): not touched by me, free for them.
