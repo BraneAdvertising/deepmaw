@@ -18,7 +18,7 @@ public class Scene
         {
             string w = words[Next]; typed++; Text = w[..Math.Min(w.Length, Math.Max(0, typed - 3) / 2)]; Place = Where(p, m, w); n = ++slow % 5 < 4 ? 1 : 0; if (typed > 3 + 2 * w.Length + 5) { Open = false; Text = ""; if (Maker.Make(p, w, Place.X, Place.Y, Place.Z, MathF.Atan2(m.X - p.X, m.Z - p.Z), out made) == Refused.None) Next++; rest = 1.1f; if (made != null && (Maker.Doings.Of(made.Body).Nature is { } nat) && ((nat.Can & Can.Fly) != 0 && !made.Sense.Lives || nat.Steered && nat.Manner == Manner.Waits || made.Body.Weight <= Making.Nature.Hands && !made.Sense.Low && !made.Sense.Lives)) { mount = made; since = 0; got = false; } }
         }
-        else if (mount != null) { } else if (Next < words.Length && (rest -= 1 / 15f) <= 0 && Maker.Charge + 2 > Cost(words[Next]) && p.Here && m.Downed <= 0 && d < near && h.State is Hunt.Chase or Hunt.Stare or Hunt.Search or Hunt.Lured && (d < 8 || !Maker.Blocks(p.X, p.Y + 1.6f, p.Z, m.X, m.Y + 1.6f * m.R, m.Z))) { Open = true; typed = 0; }
+        else if (mount != null) { } else if (Next < words.Length && (rest -= 1 / 15f) <= 0 && !Maker.Busy && Maker.Charge + 2 > Cost(words[Next]) && p.Here && m.Downed <= 0 && d < near && h.State is Hunt.Chase or Hunt.Stare or Hunt.Search or Hunt.Lured && (d < 8 || !Maker.Blocks(p.X, p.Y + 1.6f, p.Z, m.X, m.Y + 1.6f * m.R, m.Z))) { Open = true; typed = 0; }
         for (int i = 0; i < n; i++) { if (mount != null) Mount(p, m); else { Look = null; Legs(p, m, d); } step(); }
     }
     /// <summary>She goes for what she has made: runs after it, jumps, grabs on; is carried, or steers it over the monster; and gets off.</summary>

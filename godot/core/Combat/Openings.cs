@@ -16,7 +16,7 @@ public sealed partial class Brawl
     /// <summary>Health after the first fall; after later ones Tuning.UpHealth.</summary>
     public static float FirstUp = 0.7f;
     /// <summary>Duel only, a computer against a person: what its hits are multiplied by on each level (Match sets Edge from it), and what those of the person are by hero, so that four ways to play are worth the same. Fitted with `test/fight -- duelfit`.</summary>
-    public static readonly float[] DuelEdge = { 1.9f, 1.6f, 1.03f, 1.12f }, HeroEdge = { 0.46f, 1.03f, 0.82f, 1.13f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1.05f, 0.98f, 1.32f }; public float Edge = 1; public bool Duel;
+    public static readonly float[] DuelEdge = { 1.55f, 1.6f, 1.05f, 1.15f }, HeroEdge = { 0.46f, 1.03f, 0.82f, 1.13f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1.05f, 0.98f, 1.32f }; public float Edge = 1; public bool Duel;
     /// <summary>Duel only: the bigger the two are, the longer a hold locks the one who was hit first, so the same rival won 17 of 100 at R 1 and 72 at R 20. At R 1, 8, 20, 100 and beyond.</summary>
     static float SizeEdge(float r) { float x = MathF.Log2(MathF.Max(1, r)); return x < 3 ? Num.Lerp(1.52f, 0.95f, x / 3) : x < 4.32f ? Num.Lerp(0.97f, 0.7f, (x - 3) / 1.32f) : Num.Lerp(0.7f, 1.12f, Num.Clamp01((x - 4.32f) / 2.32f)); }
     /// <summary>Duel only: from the fourth minute on every hit counts for more, up to that much in the seventh: it is fought out, not waited out.</summary>
@@ -43,6 +43,10 @@ public sealed partial class Brawl
             if (o.Attack != Attack.None && o.Victim == m.Id) End(o); o.StunFree = 0; Daze(o, RiseDaze); float k = RisePush * MathF.Min(m.R, o.M.R) * Heft(m.R / o.M.R) / Growth.Inertia(o.M.R); o.M.KnockX += dx / d * k; o.M.KnockZ += dz / d * k;
         }
     }
+
+    /// <summary>Against a person a rival bites in two ways. The quick bite: a guard throws it off. The heavy one, drawn back longer: it goes through a guard, only a step aside or a blow into its wind-up helps. Who stands behind his guard all the time gets more of these. Before, every warning had the same answer.</summary>
+    public static float FierceOften = 0.22f, FierceGuarded = 0.55f; public const float FierceMore = 0.45f, FierceShare = 1.25f;
+    bool Gathers(Fighter a, Fighter v) => a.Computer && !v.Computer && v.Down <= 0 && w.Rng.Chance(v.Braced ? FierceGuarded : FierceOften);
 
     /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give nothing.</summary>
     static float ForEyes(Fighter a, Fighter v) => !a.Computer || v.Computer ? 0 : a.Skill.Wit < 0.5f ? 0.08f * (1 - 0.8f * Num.Smooth(14, 45, a.M.R)) /* a giant is slow enough */ : 0;

@@ -18,6 +18,8 @@ public static class Rewards
         return won;
     }
     public static List<Reward> Of(Profile p, Survival g) { var won = new List<Reward>(); if (g.Ending != Ending.None && !g.World.Cheated) Count(p, ModeKind.Survival, g.Ending == Ending.Won, Stars.Of(g), 0, 0, 0, won); return won; }
+    /// <summary>A night with the maker, alone: its own stars and its own best time, nothing of it counts for Survival.</summary>
+    public static List<Reward> Of(Profile p, Maker k) { var won = new List<Reward>(); if (k.Game.Ending == Ending.None || k.World.Cheated) return won; bool win = Stars.Beaten(k); Count(p.Maker, win, Stars.Of(k), 0, win ? k.Game.Elapsed : 0, 0, won); return won; }
 
     /// <summary>A chapter is won: the next one opens, and the hero enters it as it is now.</summary>
     public static List<Reward> Finish(Profile p, string chapter, Life life)
@@ -28,9 +30,10 @@ public static class Rewards
     /// <summary>Chapters and what was carried through them are forgotten; medals, records and monsters stay.</summary>
     public static void NewStory(Profile p) { p.Done.Clear(); p.Enter.Clear(); p.Check = null; p.SeenIntro = false; }
 
-    static void Count(Profile p, ModeKind k, bool win, Star[] stars, double score, double time, double tall, List<Reward> won)
+    static void Count(Profile p, ModeKind k, bool win, Star[] stars, double score, double time, double tall, List<Reward> won) => Count(p.Of(k), win, stars, score, time, tall, won);
+    static void Count(ModeRecord r, bool win, Star[] stars, double score, double time, double tall, List<Reward> won)
     {
-        var r = p.Of(k); bool first = r.Played == 0; r.Played++; if (win) r.Won++; int n = 0; foreach (var s in stars) if (s.Done) { n++; Medal(r, s.Goal, won); }
+        bool first = r.Played == 0; r.Played++; if (win) r.Won++; int n = 0; foreach (var s in stars) if (s.Done) { n++; Medal(r, s.Goal, won); }
         /* the first match of a mode is a record in everything: that is no news */
         if (n > r.Stars) { r.Stars = n; won.Add(new(Gain.BestStars, n)); } if (score > r.Score) { r.Score = score; if (!first) won.Add(new(Gain.BestScore, score)); }
         if (time > 0 && (r.Fastest <= 0 || time < r.Fastest)) { bool had = r.Fastest > 0; r.Fastest = time; if (had) won.Add(new(Gain.FastestWin, time)); } if (tall > r.Tallest) { r.Tallest = tall; if (!first) won.Add(new(Gain.Tallest, tall)); }

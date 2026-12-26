@@ -45,6 +45,8 @@ public partial class SeaCast : Node3D
         }
         g.QueueFree();
     }
+    /// <summary>All shoals at once, while a chapter loads that dives among them.</summary>
+    public void All() { for (int k = 0; k < Sorts.Length; k++) if (node[k * 3] == null) School(k); }
     /// <summary>Where the light of the nightgape hangs in this picture; null: none is there.</summary>
     public Vector3? Lure; public float LureSize = 1;
     void Late(int sort) => SwimLog.Do(Sorts[sort].Kind, () => { School(sort); return 0; }); Body Fresh(string kind) => SwimLog.Do(kind, () => Make(kind));   // apart, or every fish of every picture would leave garbage

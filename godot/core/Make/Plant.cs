@@ -31,10 +31,10 @@ public sealed class Plant
         public int Sides2 { get; init; } = 6; public int Sprays { get; init; } = 5; public float Weep { get; init; }
         public int Speck { get; init; } = 9; public float Tall { get; init; } = 7.3f;
     }
-    public static readonly Numbers OakTree = new(5, 1, 5.1f, 0.30f, 0.12f, 0.5f, 7, 1.75f, 0.85f, 1.12f, 0.45f, 0.05f, 103, 48, 1, 0, 0x4d4a44, 0x2c3a22, new uint[] { 0x586b39, 0x4c6133, 0x63743f, 0x465a31 }) { Core = 0 };
+    public static readonly Numbers OakTree = new(5, 1, 5.1f, 0.30f, 0.12f, 0.5f, 7, 1.75f, 0.85f, 1.12f, 0.45f, 0.05f, 210, 84, 1, 0, 0x4d4a44, 0x2c3a22, new uint[] { 0x586b39, 0x4c6133, 0x63743f, 0x465a31 }) { Core = 0 };
     /// <summary>Height on the screen, in points, down to which the meshes 0 (Close, detail -1), 1 (Near, detail 0) and 2 (Mid, detail 1) are used.</summary>
     public const float Close = 300, Near = 80, Mid = 24;
-    public static readonly Numbers BirchTree = new(3, 1, 3.7f, 0.085f, 0.03f, 0.42f, 8, 0.72f, 0.75f, 0.52f, 0.75f, 0.16f, 70, 30, 1.5f, 0.2f, 0xb4b1a8, 0x4a5a2c, new uint[] { 0x74854a, 0x687c43, 0x808e50 }) { Speck = 7, Tall = 4.3f, Core = 0, Sides = 5, LimbSides = 0, Gnarl = 0.1f, Big = 1.1f, Sides2 = 5, Sprays = 4, Weep = 0.75f };
+    public static readonly Numbers BirchTree = new(3, 1, 3.7f, 0.085f, 0.03f, 0.42f, 8, 0.72f, 0.75f, 0.52f, 0.75f, 0.16f, 130, 48, 1.5f, 0.2f, 0xb4b1a8, 0x4a5a2c, new uint[] { 0x74854a, 0x687c43, 0x808e50 }) { Speck = 7, Tall = 4.3f, Core = 0, Sides = 5, LimbSides = 3, Gnarl = 0.1f, Big = 1.1f, Sides2 = 5, Sprays = 4, Weep = 0.75f };
 
     const float Tau = 2 * MathF.PI; static float Lerp(float a, float b, float t) => a + (b - a) * t;
     struct Throw { uint s; public Throw(uint x) { s = x; } public float Next() { s = s * 1664525 + 1013904223; return s / 4294967296f; } public float Way() => 2 * Next() - 1; }
@@ -73,7 +73,7 @@ public sealed class Plant
         var d = Unit(b - a); var x = Unit(V.Cross(d, MathF.Abs(d.Y) > 0.9f ? V.Right : V.Up)); var z = V.Cross(x, d); float turn = r.Next() * Tau;
         for (int i = 0; i < sides + (ends ? 1 : 0); i++)
         {
-            bool tip = i == sides; float t = tip ? 1 : Lerp(0.28f, 1, (i + r.Next()) / sides), w = turn + i * 2.39996f; var from = V.Mix(a, b, t); float o = Lerp(o0, o1, t), l = len * (tip ? 1 : Lerp(0.95f, 0.7f, t)) * (0.75f + 0.45f * r.Next());
+            bool tip = i == sides; float t = tip ? 1 : Lerp(0.28f, 1, (i + r.Next()) / sides), w = turn + i * 2.39996f; var from = V.Mix(a, b, t); float o = Lerp(o0, o1, t), l = len * (tip ? 1 : Lerp(0.95f, 0.7f, t)) * (0.55f + 0.95f * r.Next() * r.Next() + 0.25f * r.Next());
             var go = tip ? Unit(d + new V(0.25f * r.Way(), 0.2f * r.Next() - 0.3f * hang, 0.25f * r.Way())) : Unit(d * (0.5f + 0.4f * r.Next()) + (x * MathF.Cos(w) + z * MathF.Sin(w)) * 0.95f + new V(0, 0.28f - 0.6f * hang, 0)); var end = from + go * l;
             if (thick > 0) { hangs = o; Tube(from, end, thick * (1 - 0.4f * t), 0.25f * thick, wood, 3, bark, 0.75f, 0.5f, o, o, id); }
             var side = Unit(V.Cross(go, MathF.Abs(go.Y) > 0.9f ? V.Right : V.Up));
@@ -87,8 +87,8 @@ public sealed class Plant
         l.Sort((a, b) => a.Turn != b.Turn ? a.Turn.CompareTo(b.Turn) : a.Rank.CompareTo(b.Rank)); int n = Math.Min(l.Count, cards); float big = MathF.Sqrt(l.Count / (float)n), wider = next > 0 ? MathF.Sqrt(n / (float)Math.Min(n, next)) : 1;
         for (int i = 0; i < n; i++)
         {
-            var q = l[i].S; var g = Div(q.P - mid, new V(r, ry, r)); float gl = MathF.Max(0.05f, g.Length); var d = Unit(g * (0.8f / gl) * new V(1, flat, 1) + q.Way * 0.3f + new V(0, 0.15f, 0)); if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } way = q.Way; hangs = q.Out; float tone = dice.Next();
-            var k = Hex(greens[q.Id % greens.Length]) * ((0.4f + 0.55f * MathF.Min(1, gl * gl)) * (0.72f + 0.28f * Math.Clamp((g.Y + 0.8f) / 1.2f, 0, 1)) * (0.9f + 0.1f * tone + 0.1f * dice.Next())); float h = q.H * big, kind = leaf + 0.01f * q.Id;
+            var q = l[i].S; var g = Div(q.P - mid, new V(r, ry, r)); float gl = MathF.Max(0.05f, g.Length); var d = Unit(g * (0.9f / gl) * new V(1, flat, 1) + q.Way * (three ? 0.3f : 0.1f) + new V(0, 0.15f, 0)); if (next > 0) { grow = i < next ? wider : 0; stepAt = at; } way = q.Way; hangs = q.Out; float tone = dice.Next();
+            var k = Hex(greens[q.Id % greens.Length]) * ((0.42f + 0.52f * MathF.Min(1, gl * gl)) * (0.72f + 0.28f * Math.Clamp((g.Y + 0.8f) / 1.2f, 0, 1)) * (0.9f + 0.1f * tone + 0.1f * dice.Next())); float h = q.H * big, kind = leaf + 0.01f * q.Id;
             if (!three) { Card(q.P, d, h, k, kind); continue; }
             var a = Unit(V.Cross(MathF.Abs(d.Y) > 0.9f ? V.Right : V.Up, d)); var b = V.Cross(d, a); void P(float u, float w) => Add(q.P + (a * u + b * w) * h, d, k, kind, h, u, w); P(-1.3f, -1); P(1.3f, -1); P(0, 1.1f);
         }
@@ -106,7 +106,7 @@ public sealed class Plant
         var m = new Plant(); var r = new Throw(q.Seed * 7919 + 17); var wood = Hex(q.Wood); float age = Math.Clamp(q.Age, 0.2f, 1.5f), foot = q.Foot * MathF.Min(1, 0.45f + 0.55f * age);
         const int S = 3; Span<V> stem = stackalloc V[S + 1]; Span<float> thick = stackalloc float[S + 1]; float wx = 0, wz = 0; stem[0] = V.Zero; thick[0] = foot; for (int i = 1; i <= S; i++) { wx += q.Gnarl * r.Way(); wz += q.Gnarl * r.Way(); stem[i] = stem[i - 1] + new V(wx, 1, wz) * (q.Trunk / S); thick[i] = Lerp(foot, q.Tip, i / (float)S); }
         if (detail <= 0) { for (int i = 0; i < S; i++) m.Tube(stem[i], stem[i + 1], thick[i], thick[i + 1], wood, q.Sides, q.Bark); m.Tube(new V(0, -0.05f * foot, 0), stem[1] * (foot * 1.8f / stem[1].Y), foot * 1.65f, foot * 0.98f, wood, q.Sides, q.Bark); } else { int w = detail == 1 ? 4 : 3; m.Tube(stem[0], stem[S], thick[0], thick[S], wood, w, q.Bark); }
-        for (int i = 0; i < S; i++) m.Limbs.Add(new(stem[i], stem[i + 1], thick[i], thick[i + 1], 0)); var tufts = m.Tufts; int limbs = Math.Max(3, (int)(q.Limbs * MathF.Min(1, 0.4f + 0.6f * age) + 0.5f)); float turn = r.Next() * Tau; var own = new Throw(q.Seed * 104729 + 5); /* dice of its own: the limbs of a thing that falls and weighs stay where they were */ float half = 0.36f * q.Clump * q.Big;
+        for (int i = 0; i < S; i++) m.Limbs.Add(new(stem[i], stem[i + 1], thick[i], thick[i + 1], 0)); var tufts = m.Tufts; int limbs = Math.Max(3, (int)(q.Limbs * MathF.Min(1, 0.4f + 0.6f * age) + 0.5f)); float turn = r.Next() * Tau; var own = new Throw(q.Seed * 104729 + 5); /* dice of its own: the limbs of a thing that falls and weighs stay where they were */ float half = 0.33f * q.Clump * q.Big;
         for (int i = 0; i < limbs; i++)
         {
             float t = (i + 0.5f) / limbs, along = q.Fork + (0.97f - q.Fork) * t, a = turn + i * 2.39996f + 0.5f * r.Way(), at = along * S; int s = Math.Min(S - 1, (int)at); var from = V.Mix(stem[s], stem[s + 1], at - s); float len = q.Reach * (1 - q.Slim * t) * (0.8f + 0.4f * r.Next()), up = q.Rise * (0.45f + 1.1f * t);
@@ -128,7 +128,7 @@ public sealed class Plant
     {
         var m = new Plant(); var r = new Throw(7 * 6007 + 11); var tufts = new List<Tuft>(); const float R = 0.86f, Y = 0.5f, Ry = 0.62f; for (int i = 0; i < 7; i++) { float u = 0.9f - 1.05f * (i + 0.5f) / 7, a = i * 2.39996f + r.Next() * 0.9f, h = MathF.Sqrt(MathF.Max(0, 1 - u * u)), q = 0.5f + 0.24f * r.Next(); tufts.Add(new Tuft(new V(MathF.Cos(a) * h * R * q, Y + u * Ry * (0.52f + 0.2f * r.Next()), MathF.Sin(a) * h * R * q), R * 0.48f * (0.75f + 0.5f * r.Next()), i)); }
         var own = new Throw(4711); var wood = Hex(0x55493c); foreach (var t in tufts) { var foot = new V(0.12f * t.P.X, 0, 0.12f * t.P.Z); if (detail < 0) { m.hangs = 1; m.Tube(foot, t.P, 0.022f, 0.012f, wood, 3, 0, 0.8f, 0.7f, 0, 1, t.Id); } m.Ramify(ref own, V.Mix(foot, t.P, 0.45f), t.P, 0.45f, 1, t.Id, 4, 4, 0.8f * t.R, 0.165f, 0.2f, detail < 0 ? 0.008f : 0, wood, 0); }
-        if (detail < 2) m.Heart(new V(0, Y, 0), R * 0.34f, Ry * 0.31f, Hex(0x35472a), 5, 3); m.Foliage(7, new V(0, 0.42f, 0), R, 0.75f, Hedge, detail < 0 ? 9999 : detail == 0 ? 58 : detail == 1 ? 15 : 7, 1.5f, detail < 0 ? 58 : detail == 0 ? 15 : detail == 1 ? 7 : 0, At(detail) / 1.3f); return m;
+        if (detail < 2) m.Heart(new V(0, Y, 0), R * 0.34f, Ry * 0.31f, Hex(0x35472a), 5, 3); m.Foliage(7, new V(0, 0.42f, 0), R, 0.75f, Hedge, detail < 0 ? 9999 : detail == 0 ? 90 : detail == 1 ? 24 : 7, 1.5f, detail < 0 ? 90 : detail == 0 ? 24 : detail == 1 ? 7 : 0, At(detail) / 1.3f); return m;
     }
     static readonly uint[] Needle = { 0x3f5637, 0x374f36, 0x496039 }; static readonly V[] Fronds = { Hex(0x5f7a34), Hex(0x4f6a2e), Hex(0x72883f) };
     /// <summary>A fir, 10.4 m: whorls of boughs that hang below and rise above, a dark heart, a leader on top.</summary>

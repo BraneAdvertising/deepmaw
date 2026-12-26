@@ -23,12 +23,17 @@ public partial class NightDemo : Node3D
     {
         var ci = System.Globalization.CultureInfo.InvariantCulture; RenderingServer.RenderLoopEnabled = false; string to = Main.Arg("out", "read"); var only = Main.Arg("only")?.Split(','); foreach (string size in Main.Arg("sizes", "0.6,4,20,100").Split(','))
         {
-            float r = float.Parse(size, ci); foreach (var (name, hour, sky) in new[] { ("shade", 9f, "clear"), ("noon", 12f, "clear"), ("dusk", 17.9f, "clear"), ("night", 23f, "clear"), ("snow", 13f, "snow"), ("rain", 14f, "rain"), ("under", 13f, "clear") })
+            float r = float.Parse(size, ci); foreach (var (name, hour, sky) in new[] { ("shade", 9f, "clear"), ("noon", 12f, "clear"), ("dusk", 17.9f, "clear"), ("night", 23f, "clear"), ("wetnight", 22f, "rain"), ("snow", 13f, "snow"), ("rain", 14f, "rain"), ("under", 13f, "clear") })
             {
                 if (only != null && Array.IndexOf(only, name) < 0) continue; below = name == "under"; ready = false; float x = r < 10 ? 3 : 0, z = r < 10 ? -86 : r < 50 ? 270 : 430, y; if (below) { x = 700; z = 0; while (x < 9000 && w.Island.HeightAt(x, 0) > -6 * r - 8) x += 40; y = -3.2f * r - 4; } else y = w.Island.HeightAt(x, z);
                 for (int i = 0; i < 4; i++) { if (body[i] != null) body[i].QueueFree(); float yaw = below ? 2 : MathF.PI + .35f; who[i] = new Monster((Species)i, x, z, r, yaw) { Y = y }; who[i].PrevX = x; who[i].PrevZ = z; who[i].PrevY = y; who[i].PrevYaw = yaw; if (below) who[i].Depth = 6 * r + 8; AddChild(body[i] = new KaijuView(who[i], w)); Look.Edge(body[i]); }
                 float to_ = below ? 2 : MathF.PI, arm = 5.2f * r + 1.2f; var aim = new Vector3(x, y + 1.3f * r, z); var back = new Vector3(-MathF.Sin(to_), .25f, -MathF.Cos(to_)).Normalized(); cam.Near = .04f * r; cam.Far = 20000; cam.Fov = 55; cam.LookAtFromPosition(aim + back * arm, aim); if (eye == null) AddChild(eye = new Camera3D()); eye.Fov = 55; eye.Near = cam.Near; eye.Far = cam.Far; eye.GlobalTransform = cam.GlobalTransform; eye.MakeCurrent();   /* the player's own stands beside its line of sight */
                 stage.Look.Hour = hour; stage.Look.Now = LookWeather.Of(sky); stage.Look.Dry(stage.Look.Now); UnderWater.Forget(); ready = true; alone = 0; RenderingServer.RenderLoopEnabled = false; await Wait(30); stage.Look.Whole(); RenderingServer.RenderLoopEnabled = true; await Wait(5);
+                if (Main.Arg("cost") != null)   // what a picture of this place costs: --cost=60 pictures, the hero alone in it, after 10 to warm up; the sharpness is held still. On a software card the whole time is drawing
+                {
+                    var v = GetViewport(); alone = 0; float sharp = Main.ArgF("sharp", .75f); await Wait(10); int n = (int)Main.ArgF("cost", 60); var ms = new System.Collections.Generic.List<double>(); ulong was = Time.GetTicksUsec(); for (int i = 0; i < n; i++) { v.Scaling3DScale = sharp; await Wait(1); ulong now = Time.GetTicksUsec(); ms.Add((now - was) / 1000.0); was = now; }
+                    ms.Sort(); GD.Print(FormattableString.Invariant($"COST {size} {name} median {ms[n / 2]:F1} ms, middle half {ms[n / 4]:F1} to {ms[n * 3 / 4]:F1}, sharp {v.Scaling3DScale:F2}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}")); continue;
+                }
                 for (alone = 0; alone < 4; alone++) { string f = $"{to}_{size}_{name}_{alone}"; await Wait(2); await Save(f + ".png"); stage.Look.Mask = true; await Wait(1); await Save(f + "_mask.png"); stage.Look.Mask = false; } GD.Print($"SHOT {size} {name}");
             }
         }

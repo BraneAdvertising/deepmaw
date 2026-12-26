@@ -1,6 +1,6 @@
 """Pack hunted: python3 -I tools/port/sound/hunted.py    needs numpy, ffmpeg.   -> godot/assets/sound/hunted.pak + .json
    The tension of Survival with a player as the monster (game/Audio/SoundHunted.cs). All worked out here, no recordings.
-   chase.sting:<t>   strings that jump in when one is seen;  chase.low a drone, chase.pulse short bows in eighths, chase.high a trembling cluster: loops of the same length and pulse, laid over each other as the tension grows
+   chase.sting:<t>   strings that jump in when one is seen after 20 s of peace or more, chase.swell:<t> softly when it was less;  chase.low a drone, chase.pulse short bows in eighths, chase.high a trembling cluster: loops of the same length and pulse, laid over each other as the tension grows
    prey.low, prey.drum   the same for the player who is the monster: low brass and a slow drum;  prey.scent:<t>   somebody comes into view"""
 import os, sys, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from free import *
@@ -20,6 +20,8 @@ slow = lambda d, a=.4: (lambda t: np.minimum(1, np.minimum(t, d - t) / a))(T(d))
 for t, (ns, up) in enumerate([((74, 75, 80, 86), 1), ((71, 77, 78, 84), 1), ((69, 75, 76, 87), 2)]):
     d = 2.6; q = T(d); stab = sum(bows(n, d, 6, 5200, .35) for n in ns); trem = .72 + .28 * np.sign(np.sin(2 * np.pi * 13 * q)); e = np.minimum(1, q / .004) * (.35 + .65 * np.exp(-q / .35)) * np.interp(q, [0, 1.7, d], [1, .55, 0]); low = sum(bows(n, d, 5, 1500, .2) for n in (38, 39)) * np.exp(-q / .8)
     hit = unit(band(noise(rng, d), 28, 170)) * np.exp(-q / .28); P.add(f'chase.sting:{t}', hall(mix([(0, 1, unit(stab * e * (trem if t else 1))), (0, .8, unit(low)), (0, .8, hit)]), 1.8, .4))
+# seen again soon after: no blow, only a breath of strings that swells and is gone
+for t, ns in enumerate(((62, 63, 69), (60, 65, 66))): d = 1.7; q = T(d); P.add(f'chase.swell:{t}', hall(sum(bows(n, d, 6, 1900, .06) for n in ns) * np.interp(q, [0, .85, d], [0, 1, 0]) ** 1.6, 1.4, .4))
 d = 16 * BEAT + .8; q = T(d)
 low = (bows(26, d, 5, 420, .02) + .8 * bows(27, d, 4, 380, .02) * (.5 + .5 * np.sin(2 * np.pi * q / (8 * BEAT))) + .6 * np.sin(2 * np.pi * hz(26) * q)) * slow(d); P.add('chase.low', circle(np.pad(low, (0, 10))[:N + int(.6 * SR)], .5), 0)
 # eighths, two against the bar now and then, a half tone that rubs
