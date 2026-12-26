@@ -72,7 +72,7 @@ def stuffs():
     P.save()
 FAMILY = dict(horse=['call_horse_1', 'call_horse_2'], cow=['call_cow_1', 'call_cow_2', 'call_cow_3', 'call_cow_4'], pig=['call_pig_1', 'call_pig_2'], goat=['call_goat_1', 'call_goat_2', 'call_goat_3'], duck=['call_duck_1', 'call_duck_2'], goose=['call_goose_1'], owl=['call_owl_1', 'call_owl_2', 'call_owl_3'], frog=['call_frog_1'],
   cat=['call_cat_1', 'call_cat_2', 'call_cat_3'], hen=['call_hen_1', 'call_hen_2'], raven=['call_raven_1'], pigeon=['call_pigeon_1', 'call_pigeon_2'], mouse=['call_mouse_1', 'call_mouse_2'], parrot=['call_parrot_1', 'call_parrot_2'], dog=['call_dog_1', 'call_dog_2', 'call_dog_3'],
-  lion=['beast_lion_lament_1', 'beast_lion_lament_3', 'beast_lion_fight_1'], monkey=['ape_howler_chorus'], wolf=['dog_shepherd'], rooster=['farm_rooster_1', 'farm_rooster_2'], dinosaur=['dragon_tube_1', 'dragon_tube_2'])
+  lion=['beast_lion_lament_1', 'beast_lion_lament_3', 'beast_lion_fight_1'], monkey=['ape_howler_chorus'], wolf=['call_wolf_1', 'call_wolf_2'], bear=['call_bear_1', 'call_bear_2', 'call_bear_3'], deer=['call_deer_1', 'call_deer_2'], fawn=['call_fawn_1', 'call_fawn_2', 'call_fawn_3'], fox=['call_fox_1', 'call_fox_2', 'call_fox_3'], crocodile=['call_crocodile_1', 'call_crocodile_2'], eagle=['call_eagle_1'], gull=['call_gull_1'], dolphin=['call_dolphin_1', 'call_dolphin_2'], whale=['call_whale_1', 'call_whale_2', 'call_whale_3', 'call_whale_4'], swan=['call_swan_1', 'call_swan_2'], rooster=['farm_rooster_1', 'farm_rooster_2'], dinosaur=['dragon_tube_1', 'dragon_tube_2'])
 def calls():
     P = Pack('calls'); sh = src('farm_sheep')
     for f, l in FAMILY.items():
