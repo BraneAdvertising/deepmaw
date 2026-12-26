@@ -110,3 +110,18 @@ V speed = doings.Let(who);
 - `Nature.Of(thing)`: Manner (Lies, Does, Wills, Waits), what it Can, its Rein (who is in charge), Lift in kilograms, Pace, and the places where one can hang, stand, sit, go in, or take it into the hands.
 - Words set `Thing.Rein` and `Thing.Does`; everything else follows from the parts.
 - `Ongoing` (doings.Of(body)): Beat of the wings, Strains, After (whom it goes for): for picture and sound.
+
+## Places for more than one, and who is at the helm (core/Things/Places.cs)
+
+A made thing says itself how many it carries. `doings.Of(body).Nature.Places[i]`: `How` (Sit, Enter, Stand, Hang, Take), `At` (in the numbers of the thing), `Post` (Helm or Along). The helm, if there is one, is number 0 (`Nature.Helm`, else -1). The list is the same on every computer that made the thing from the same words and seed.
+
+```csharp
+int i = doings.Free(body, from);            // the helm if it is free and the thing obeys, else the nearest free place; -1: full
+var r = doings.Board(who, 70, body, i);      // who >= 0: a person. null: somebody is there. Board(thing, body, i): a made thing takes the place (its name: Doings.Name(thing) = -1 - Id)
+doings.Move(who, place); doings.HandOver(from, to); V speed = doings.Let(who);          // change the place; the helm to another; leave
+doings.At(body, i); doings.Helm(body); doings.Riding(who); doings.Holding(who); doings.Aboard(body);   // a person can ride and hold a thing at once
+```
+
+- **State to send:** for each `doings.Riders`: Who, On.Id, Place, and Ahead, Turn, Up of the one with `Steers`. Everything else follows. Where a rider is: `r.At`, how fast: `r.Speed`.
+- `Thing.Seats` ("for three", "with one seat") and `Thing.Driverless` are set by `Plan.Of(words, seed, beast)` (core/Modes/Maker/Plan.cs), which every computer has to use for a request; `beast` is the monster's R and only counts for things put over it.
+- Nobody at the helm: a car rolls out, a carpet glides down, what lives or is wild goes its own way with everybody on it. Load slows (`Burden`) and keeps wings from lifting.

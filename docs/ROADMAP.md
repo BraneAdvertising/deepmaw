@@ -41,3 +41,6 @@ Typed things against monsters, a kind of Survival; plan in docs/TOOLKIT.md. Step
 
 ## After DEEPMAW
 What we build is meant to serve later games: docs/TOOLKIT.md. The first piece, things made from recipes, already serves this one.
+
+## Every playable version from 11 on (owner, Dec 26): Windows and Mac together
+Built from the same commit, same protocol number, and Windows with Mac in one match is a must. Before a package goes out: godot/test/same and the things of the Maker (same phrase and seed, same thing) also for arm64 under qemu, bit for bit; mac_check.py; new libraries (voice) for Windows, Intel Mac and Apple Mac or not at all. Open until a person has done it: the first start on a real Mac, and one full match between the two. Without notarization (paid Apple account) the player has to allow the first start by hand.

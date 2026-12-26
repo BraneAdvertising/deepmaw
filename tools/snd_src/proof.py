@@ -3,7 +3,7 @@
 import json, os, re, sys, zipfile
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); z = zipfile.ZipFile(sys.argv[1]); D = {}
 for s in ('dev', 'eval'): D.update(json.loads(z.read(f'FSD50K.metadata/{s}_clips_info_FSD50K.json')))
-src = open(os.path.join(R, 'tools/port/sound/free.py')).read() + open(os.path.join(R, 'tools/port/sound/stuff.py')).read() + open(os.path.join(R, 'tools/port/sound/bake.js')).read(); use = {}
+src = open(os.path.join(R, 'tools/port/sound/free.py')).read() + open(os.path.join(R, 'tools/port/sound/stuff.py')).read() + open(os.path.join(R, 'tools/port/sound/around.py')).read() + open(os.path.join(R, 'tools/port/sound/bake.js')).read(); use = {}
 for l in open(os.path.join(R, 'snd/LICENSES.md')):
     m = re.match(r'\| tools/snd_src/free/(\w+)\.ogg \| (.*?) \| (.*?) \| https://freesound.org/s/(\d+)/', l)
     if m and (re.search(r"['\"]%s['\"]" % m[1], src) or m[1].startswith(('dog_rage', 'farm_rooster'))): use.setdefault(m[4], []).append(m[1])
