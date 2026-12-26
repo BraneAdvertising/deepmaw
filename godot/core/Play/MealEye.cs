@@ -7,7 +7,7 @@ namespace Deepmaw.Core.Play;
 public sealed class MealEye
 {
     /// <summary>How far round, how much nearer, standing and walking slowly; from which share of the monster's size a meal counts (a car at R 8, a person at R 1.5, not a person at R 8), up to which one is drawn in the jaws; seconds from its end until the next one may do so (about 9 from one to the next).</summary>
-    public const float Round = 0.92f, Near = 0.33f, Walking = 0.52f, NearWalking = 0.12f, Least = 0.2f, Most = 1.3f, Pause = 6; const float There = 0.9f, Back = 2, Slow = 1.4f, Stands = 0.35f, Still = 0.12f;
+    public const float Round = 0.92f, Near = 0.33f, Walking = 0.52f, NearWalking = 0.12f, Least = 0.17f, Most = 1.3f, Pause = 6; const float There = 0.9f, Back = 2, Slow = 1.4f, Stands = 0.35f, Still = 0.12f;
     /// <summary>Radians to add to the way the eye looks; share of the distance.</summary>
     public float Swing => -side * Num.Lerp(Walking, Round, bold) * Ease(k); public float Zoom => 1 - Num.Lerp(NearWalking, Near, bold) * Ease(k); /* how far the mouth is to be in the middle, 0 to 1 */ public float Middle => bold * Ease(k); public bool Out => left > 0; public int Times { get; private set; }
     const float Longest = 3.5f, After = 0.2f, Stay = 1.7f /* DEEPMAW swallows in a second: there and back at once was a wobble */; float k, bold, stood, left, rest, fresh, turned = 9, was = float.NaN; int meals = -1, side = 1, last = -1, same; static float Ease(float t) => t * t * (3 - 2 * t);
