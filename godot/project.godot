@@ -156,6 +156,14 @@ look_small={
 "type": "float",
 "value": 0.0
 }
+look_lamps={
+"type": "sampler2D",
+"value": ""
+}
+look_lamps_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 look_heights={
 "type": "sampler2D",
 "value": ""
@@ -187,6 +195,10 @@ look_drops={
 look_open={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
+}
+ground_ring={
+"type": "vec4",
+"value": Vector4(0, 99, 5, 0.2)
 }
 look_wet={
 "type": "vec4",

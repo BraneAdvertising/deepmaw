@@ -22,7 +22,9 @@ public static class Tuning
     public const float BiteGap = 0.35f, BlowPower = 0.8f;
     public const float Brace = 0.55f;
     /// <summary>Radii a second at which the other one is thrown back when a piece comes off, and by a blow with the arm; it slides about a third of that far.</summary>
-    public static float TearPush = 4.6f /* the two come apart after every blow, so that a new round begins, and do not stand in each other */, TearStun = 0.28f, BlowPush = 5.2f;
+    public static float TearPush = 3.2f, TearStun = 0.12f, BlowPush = 4.4f;
+    /// <summary>In a fight with a person: the two come apart after every blow, so that a new round begins, and do not stand in each other. Among computers it made FERROX, who fights from afar, win two of three, and a third of the fights had no end.</summary>
+    public static float PartPush = 4.6f, PartStun = 0.28f, PartBlow = 5.2f;
     /// <summary>How long a player's jaws are drawn back (a Normal rival: 0.3): it starts at once, but biting without a thought is answered.</summary>
     public static float PlayerWind = 0.3f;
     // the heat ray: levels 1 to 3 differ in width most of all (the owner's wish: level 1 thin, level 3 thick)

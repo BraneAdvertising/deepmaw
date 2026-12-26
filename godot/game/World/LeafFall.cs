@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// <summary>Leaves and splinters of falling trees: eight trees at a time, 150 pieces each, all made at the start; the oldest gives way. PlantsView calls it. Dust is the effects lane's.</summary>
 public partial class LeafFall : Node3D
 {
-    const int Pieces = 150, Bursts = 8; readonly MultiMeshInstance3D[] b = new MultiMeshInstance3D[Bursts]; readonly float[] age = new float[Bursts]; int next; float dice; ShaderMaterial mat;
+    const int Pieces = 340, Bursts = 8; readonly MultiMeshInstance3D[] b = new MultiMeshInstance3D[Bursts]; readonly float[] age = new float[Bursts]; int next; float dice; ShaderMaterial mat;
     public override void _Ready()
     {
         mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/leaffall.gdshader") }; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new QuadMesh { Size = Vector2.One, Material = mat }, InstanceCount = Pieces }; for (int i = 0; i < Pieces; i++) mm.SetInstanceTransform(i, Transform3D.Identity);

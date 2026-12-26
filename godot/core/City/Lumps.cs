@@ -19,7 +19,7 @@ public sealed class Lump
     /// <summary>Every room goes to the nearest of a few seeds, and some of those on the seams are crushed.</summary>
     public static Lump[] Of(House h, Fall f)
     {
-        int rooms = f.Rooms.Length; if (rooms < Least) return Array.Empty<Lump>(); int n = Math.Clamp(2 + rooms / 12, 2, Most); var foot = Foot(h); var seeds = new Vector3[n]; var lo = new Vector3[n]; var hi = new Vector3[n]; var has = new List<int>[n];
+        int rooms = f.Rooms.Length; if (rooms < Least) return Array.Empty<Lump>(); int n = Math.Clamp(2 + rooms / 12, 2, f.Tower ? 20 : Most); var foot = Foot(h); var seeds = new Vector3[n]; var lo = new Vector3[n]; var hi = new Vector3[n]; var has = new List<int>[n];
         for (int i = 0; i < n; i++) { seeds[i] = Middle(h, f.Rooms[Math.Min(rooms - 1, (int)((i + h.Hash(f.Id, i, 21)) / n * rooms))], foot); lo[i] = new(1e6f); hi[i] = new(-1e6f); has[i] = new(rooms / n + 8); }
         var half = new Vector3(h.Cx, h.Cy, h.Cz) * 0.5f; foreach (int k in f.Rooms)
         {
@@ -37,7 +37,7 @@ public sealed class Lump
         foreach (var l in f.Lumps)
         {
             var q = Quaternion.CreateFromAxisAngle(l.Axis, l.Turn) * turn; Vector3 ax = Vector3.Transform(Vector3.UnitX, q) * l.Half.X, ay = Vector3.Transform(Vector3.UnitY, q) * l.Half.Y, az = Vector3.Transform(Vector3.UnitZ, q) * l.Half.Z; float e = MathF.Abs(ax.Y) + MathF.Abs(ay.Y) + MathF.Abs(az.Y);
-            var at = At(l.Mid); var off = at - heart; l.Rest = new(at.X + off.X * 0.14f, MathF.Max(f.Ground + e * 0.15f, MathF.Min(at.Y, f.Ground + MathF.Max(e * 0.35f, (at.Y - f.Ground) * 0.3f))), at.Z + off.Z * 0.14f);
+            var at = At(l.Mid); var off = at - heart; l.Rest = new(at.X + off.X * 0.14f, MathF.Max(f.Ground + e * 0.15f, MathF.Min(at.Y, f.Ground + (f.Tower ? MathF.Max(e * 0.18f, (at.Y - f.Ground) * 0.2f) : MathF.Max(e * 0.35f, (at.Y - f.Ground) * 0.3f)))), at.Z + off.Z * 0.14f);
             l.Wide = 0.5f * ((MathF.Abs(ax.X) + MathF.Abs(ay.X) + MathF.Abs(az.X)) + (MathF.Abs(ax.Z) + MathF.Abs(ay.Z) + MathF.Abs(az.Z))) * 0.7f; l.Top = l.Rest.Y + e * 0.75f;
         }
     }

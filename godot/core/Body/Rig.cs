@@ -89,4 +89,4 @@ public struct Spring
 }
 
 /// <summary>What the feet stand on.</summary>
-public interface IGround { float HeightAt(float x, float z, float y); }
+public interface IGround { float HeightAt(float x, float z, float y); /* pushes a body that would stand there out of the walls, as the rules do */ void Keep(ref float x, ref float z) { } }
