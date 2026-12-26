@@ -10,7 +10,8 @@ State of 2026-12-24. Every clip with title, author, link and licence: `godot/LIC
 | more | helicopter and tank between teeth, the squid's hold, the last blow of a fight, beach guests, sails, headlines, islands that go under | tools/port/sound/free.py more | CC0 clips and synthesis |
 | street | things of the street that break and land, bushes, crushed and burning cars, prey cut off at the lips and its way down the throat, getting up, water that runs off, storeys and slabs, breath and weight of one that stands, FERROX's stamping, the tail of a blow; loops: fire, hydrant | tools/port/sound/street.py | CC0 clips already listed below, and synthesis |
 | stuffs | any thing by its stuff and size: glass, wood, metal, stone, soft, water, paper, plastic, each small, middle, big; breaks, falls, is struck, puts itself together, rolls | tools/port/sound/stuff.py stuffs | CC0 clips already listed below, and synthesis |
-| calls | voices of animals made from words, 21 families | tools/port/sound/stuff.py calls | CC0 clips, 33 new cuts from 23 clips, and 7 clips already listed |
+| calls | voices of animals made from words, 31 families | tools/port/sound/stuff.py calls | CC0 clips, and public domain recordings of the National Park Service and NOAA |
+| deeds | single notes, syllables, ticks, wing beats, drums from which deeds are put together | tools/port/sound/deeds.py | synthesis, and CC0 clips already listed below |
 | space | thin air, breath, a radio without a voice, bodies that are swallowed | tools/port/sound/free.py space | CC0 clips already listed below, and synthesis |
 | pieces | only with the option "New music": 27 pieces of music with their rests | tools/port/sound/music.py pieces | written and synthesised here |
 | voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |

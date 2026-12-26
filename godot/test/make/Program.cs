@@ -14,8 +14,6 @@ if (args.Length > 2 && args[0] == "dance") return Dance.Run(args);
 if (args.Length > 0 && args[0] == "same") { foreach (string n in Making.Life.Animals.Names) for (uint s = 1; s <= 20; s++) Console.WriteLine($"{n} {s} {LifeChecks.Same(n, s):x16}"); return 0; }
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 if (args.Length > 0 && args[0] == "dances") { DanceChecks.Run(Check); return bad > 0 ? 1 : 0; }
-if (args.Length > 0 && args[0] == "nature") { NatureChecks.Run(Check); return bad > 0 ? 1 : 0; }
-NatureChecks.Run(Check);
 if (args.Length > 0 && args[0] == "nature") { NatureChecks.Run(Check);ExpectChecks.Run(Check); return bad > 0 ? 1 : 0; }
 NatureChecks.Run(Check);ExpectChecks.Run(Check);
 Mesh Draw(Shape s, int level = 0) { var m = new Mesh(); m.Begin(Pose.Origin, 0xffffff, 0, 0, 0); s.Draw(m, level); return m; }

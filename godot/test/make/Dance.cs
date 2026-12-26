@@ -44,18 +44,19 @@ static class DanceChecks
         {
             var (name, t) = x; var d = new Dancer(t); int n = t.Parts.Count; var last = new V[n]; var speed = new V[n]; float size = t.Size.Length; var was = new (V, bool)[d.FootCount]; bool any = false; string from = "still"; for (int k = 0; k < deeds.Length + 1; k++)
             {
-                var m = k < deeds.Length ? deeds[k] : default; string deed = Verbs.All.FirstOrDefault(v => v.Value.Moves == m && v.Value.Verb == Verb.Move).Key ?? "still"; float low = 1e9f; for (int i = 0; i < 200; i++)
+                var m = k < deeds.Length ? deeds[k] : default; string deed = Verbs.All.FirstOrDefault(v => v.Value.Moves == m && v.Value.Verb == Verb.Move).Key ?? "still"; float low = 1e9f; int long_ = m.Phrase > 0 ? 620 : 200; /* a dance to the end of its score */ for (int i = 0; i < long_; i++)
                 {
-                    d.Step(dt, m); float least = 1e9f; for (int j = 0; j < n; j++)
+                    float old = d.Turned; d.Step(dt, m); float spun = MathF.IEEERemainder(d.Turned - old, MathF.Tau) / (MathF.Tau * dt); /* turns a second: from a half on it spins on its toes */ float least = 1e9f; for (int j = 0; j < n; j++)
                     {
                         var p = t.Parts[j]; V c = d.Now[j].Place(p.Pose.Place(p.Middle)); if (!float.IsFinite(c.X + c.Y + c.Z)) { finite = false; return; } if (any) { V v = (c - last[j]) * (1 / size), a = v - speed[j]; float g = a.Length; if (g > jump && i > 1) lock (gate) if (g > jump) { jump = g; jumpAt = $"{name} {from} > {deed}, {p.Name}, {i / 60f:F2} s"; } speed[j] = v; } last[j] = c; least = MathF.Min(least, c.Y); if (p.Half.Length > 0.06f * size && c.Y < -deep * size) lock (gate) if (-c.Y / size > deep) { deep = -c.Y / size; deepAt = $"{name} {deed}, {p.Name}"; }
                         float o = MathF.Sqrt(c.X * c.X + c.Z * c.Z) / size; if (o > away) lock (gate) if (o > away) { away = o; awayAt = $"{name} {deed}"; }
                     }
-                    any = true; low = MathF.Min(low, least); for (int j = 0; j < was.Length; j++) { var (_, down) = d.FootOf(j); V at = d.SoleOf(j); if (down && was[j].Item2 && MathF.Abs(m.Turn) < 0.5f && i > 60) { V q = at - was[j].Item1; float g = MathF.Sqrt(q.X * q.X + q.Z * q.Z) / size; if (g > slide) lock (gate) if (g > slide) { slide = g; slideAt = $"{name} {deed} foot {j}"; } } was[j] = (at, down); }
+                    any = true; low = MathF.Min(low, least); for (int j = 0; j < was.Length; j++) { var (_, down) = d.FootOf(j); V at = d.SoleOf(j); if (down && was[j].Item2 && MathF.Abs(spun) < 0.5f && i > 60) { V q = at - was[j].Item1; float g = MathF.Sqrt(q.X * q.X + q.Z * q.Z) / size; if (g > slide) lock (gate) if (g > slide) { slide = g; slideAt = $"{name} {deed} foot {j}"; } } was[j] = (at, down); }
                 }
                 from = deed;
             }
         });
+        { string odd = ""; foreach (var (w, d) in Verbs.All) if (d.Moves.Phrase > 0) { var sc = Verbs.Scores[d.Moves.Phrase]; if (sc.Length < 3 || sc.Parts.Count < 2 || d.Moves.Toward(default, 0.2f).Phrase == 0) odd += w + " "; } var ba = Dance.Show.Of("ballet"); var q = Verbs.Scores[ba.Phrase]; bool rises = false, leaps = false, left = false, right = false; for (float b = 0; b < 2 * q.Length; b += 0.5f) { var m = q.At(ba, b); rises |= m.Bob < 0; leaps |= m.Hop > 0; left |= m.Turn < 0; right |= m.Turn > 0; } Check("dance: a dance has a score of several parts, and goes the other way round after it", odd == "" && rises && leaps && left && right && Verbs.Faults.Count == 0, odd + string.Join("; ", Verbs.Faults)); }
         Check("dance: everything stays a number", finite, $"{bodies.Length} bodies, {deeds.Length} ways of moving, one into the next"); Check("dance: no part jumps, not from one deed into the next either", jump < 0.35f, $"most {jump:F3} of the size in a picture ({jumpAt})"); Check("dance: a foot that stands stays where it is", slide < 0.02f, $"most {slide:F5} ({slideAt})"); Check("dance: nothing sinks into the ground", deep < 0.04f, $"{deep:F3} of the size ({deepAt})"); Check("dance: it stays about its place", away < 2.2f, $"{away:F2} sizes ({awayAt})");
         // two at once
         Verbs.Find("tap dance", out var tap); Verbs.Find("wave", out var wave); Verbs.Find("nod", out var nod); Check("dance: two ways side by side when they need different limbs", Dancer.Side(new Moves(2, Step: 0.5f), nod.Moves) && !Dancer.Side(wave.Moves, new Moves(1, Reach: 0.4f)), "stepping and nodding go together, two ways of waving do not");
