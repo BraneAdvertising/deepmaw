@@ -24,7 +24,7 @@ public partial class HouseView
     bool Through(Vector3 q) { foreach (var c in cuts.Values) if (c.Open > 0.5f) { var b = world.Town.Buildings[c.Id]; if (MathF.Abs(q.X - b.X) <= b.W / 2 + 0.1f && MathF.Abs(q.Z - b.Z) <= b.D / 2 + 0.1f) return true; } return false; }
     /// <summary>For checks: so many windows are open, and the most there ever were at once.</summary>
     public static int Windows => now?.open ?? 0; public static int MostWindows => now?.mostOpen ?? 0; int open, mostOpen, cutMade; float fallen; int cutSlow, cutTimes; double cutWorst, cutAll;
-    const int Many = 6; const float Fade = 0.25f; public const float Wide = 1.7f; readonly (int id, float d)[] best = new (int, float)[Many]; readonly int[] near = new int[64]; readonly HashSet<int> met = new(); readonly List<int> old = new();
+    const int Many = 8; const float Fade = 0.25f; public const float Wide = 1.7f; readonly (int id, float d)[] best = new (int, float)[Many]; readonly int[] near = new int[64]; readonly HashSet<int> met = new(); readonly List<int> old = new();
 
     /// <summary>Once per picture, after Draw. eye: where the picture is taken from, hero: the middle of the one it follows, r its size; on: false while another camera is at work.</summary>
     public void Look(Vector3 eye, Vector3 hero, float r, float dt, bool on, bool wait = false)
@@ -35,9 +35,9 @@ public partial class HouseView
                 var q = eye + way * ((1 - 0.4f * r / far) * (i / 16f)); int k = t.Near(q.X, q.Z, 2.6f * r, near); for (int j = 0; j < k; j++) if (met.Add(near[j]))
                     {
                         int id = near[j]; var b = t.Buildings[id]; if (b.Y + b.H < 0.5f) continue; float d = 1e9f; for (int s = i; s <= 16; s++) { var p = eye + way * ((1 - 0.4f * r / far) * (s / 16f)); float x = MathF.Max(0, MathF.Abs(p.X - b.X) - b.W / 2), z = MathF.Max(0, MathF.Abs(p.Z - b.Z) - b.D / 2), y = MathF.Max(0, MathF.Max(p.Y - b.Y - b.H, b.Y - p.Y)); d = MathF.Min(d, MathF.Sqrt(x * x + y * y + z * z)); }
-                        d /= r; if (d > 2.6f) continue; bool torn = Torn(id, out _); if (!cuts.TryGetValue(id, out var c)) { if (torn && d > 0.85f) continue; cuts[id] = c = new Cut { Id = id }; } c.Used = breakingTime;
+                        d /= r; if (d > 2.6f) continue; bool torn = Torn(id, out _); if (!cuts.TryGetValue(id, out var c)) { if (torn && d > 1.2f) continue; cuts[id] = c = new Cut { Id = id }; } c.Used = breakingTime;
                         if (!torn && !c.Asked && cutAsked < 4) { c.Asked = true; cutAsked++; var job = cutIdle.Count > 0 ? cutIdle.Pop() : new Room1(); job.Id = id; job.Is = b; Masons.Do(() => { try { var h = new House(job.Id, job.Is); job.Ruin.Build(h, h.Cells, job.Mesh, false); job.Made = Hand(job.Mesh); } catch (Exception e) { GD.PrintErr($"ERROR window of house {job.Id}: {e}"); job.Made = new ArrayMesh(); } cutDone.Enqueue(job); }); }
-                        if (d > (c.Open > 0 ? 1.05f : 0.85f)) continue; int at = n; while (at > 0 && best[at - 1].d > d) { if (at < Many) best[at] = best[at - 1]; at--; } if (at < Many) { best[at] = (id, d); if (n < Many) n++; }
+                        if (d > (c.Open > 0 ? 1.45f : 1.2f) /* before the wall comes between the two: it takes a moment to open */) continue; int at = n; while (at > 0 && best[at - 1].d > d) { if (at < Many) best[at] = best[at - 1]; at--; } if (at < Many) { best[at] = (id, d); if (n < Many) n++; }
                     }
             }
         for (int i = 0; i < n; i++) cuts[best[i].id].Wanted = true; if (wait) while (cutDone.Count < cutAsked) System.Threading.Thread.Sleep(1);
@@ -51,6 +51,7 @@ public partial class HouseView
             if (c.Shown || c.Torn) { c.Open = wait && c.Wanted ? 1 : Mathf.MoveToward(c.Open, c.Wanted ? 1 : 0, dt / Fade); float u = c.Open * c.Open * (3 - 2 * c.Open); if (c.Torn) { d.Node.SetInstanceShaderParameter(Names.Of("window"), u); d.Plain.SetInstanceShaderParameter(Names.Of("window"), u); } else c.Node.SetInstanceShaderParameter(Names.Of("window"), u); if (c.Open > 0) open++; }
             if (!c.Wanted && c.Open <= 0) { if (c.Torn) { Dress(d, false); c.Torn = false; } if (c.Shown) { c.Node.Visible = c.Shown = false; Cutter?.Invoke(c.Id, false); } if (breakingTime - c.Used > 12 && (!c.Asked || c.Mesh != null)) old.Add(c.Id); }
         }
+        float most = 0; foreach (var c in cuts.Values) if (c.Shown || c.Torn) most = MathF.Max(most, c.Open); RenderingServer.GlobalShaderParameterSet(Names.Of("look_open"), new Vector4((eye.X + hero.X) / 2, (eye.Z + hero.Z) / 2, MathF.Max(1.3f * far, 1), most));
         foreach (int id in old) { var c = cuts[id]; if (c.Node != null && !c.Shown) c.Node.QueueFree(); c.Mesh?.Dispose(); cuts.Remove(id); }
         mostOpen = Math.Max(mostOpen, open); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds; cutWorst = Math.Max(cutWorst, ms); cutAll += ms; cutTimes++; if (ms > 2) { cutSlow++; if (Main.Arg("windows") != null) GD.Print($"WINDOWS {ms:F1} ms at {breakingTime:F2} s, {open} open"); }
     }

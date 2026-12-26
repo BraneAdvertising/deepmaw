@@ -8,7 +8,7 @@ Port: h33/join9 (00aadca7) of 2026-12-25, DEEPMAW, measured with the rules alone
 |---|---|---|---|---|---|
 | 1 | **From R 11 on people were trodden flat instead of eaten.** 60 s through the town at R 20 | 599 eaten | 0, now 207 | core/Monster/Monster.cs (took the bare size of a thing, not the measure the web compares) | mended |
 | 2 | **Growth stalls in the isles**: R 256 to 512; 1024 to 2048; 2048 to 4096 | 69; 52; 52 s | 140; 83; 298 s (?) | core/Monster/Growth.cs, core/Scale/Ladder.cs; often a rival is near | open, modes lane |
-| 3 | **The eye is closer** at every size | 10.5 R small, 8.5, 7.2, 6.6, 6.2 R at R 2, 4, 8, 20 | 9.8; 7.55, 6.18, 5.49, 5.07 R | core/Play/EyeArm.cs | open, h33/pc |
+| 3 | **The eye is closer** at every size | 10.5 R small, 8.5, 7.2, 6.6, 6.2 R at R 2, 4, 8, 20 | 9.8; 7.55, 6.18, 5.49, 5.07 R | core/Play/EyeArm.cs | **closed, h33/pc:** 10.6, 8.5, 7.2, 6.55, 6.16 R settled |
 | 4 | **People notice a large hero too late** (middle distance when they start to run) | 82 m at R 8, 228 m at R 20 | 51 and 91, now 86 and 200 m | core/Street/Mind.cs, Alarms | mended |
 | 5 | **A small hero turned sluggishly**: half turn at R 0.3 to 2 | 0.38 to 0.40 s | 0.62, now 0.42 s | core/Monster/Monster.cs, Walk | mended |
 | 6 | **A hatchling swims and dives half as fast**: R 0.6 on top; dived | 13.4; 27 R/s | 6.8; 6.5 R/s | core/Monster/Monster.cs, Wet and Cruise. On purpose: chapter 1 is balanced on it | open, needs a decision; story |
