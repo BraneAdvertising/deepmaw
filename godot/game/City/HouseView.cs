@@ -22,8 +22,8 @@ public partial class HouseView : Node3D
     {
         foreach (var s in regions.Values)
         {
-            if (s.Made != null) { s.Node.Mesh = s.Made; s.Made.Dispose(); s.Made = null; s.Busy = false; foreach (var (a, b) in s.Old) { Lent<float>.Back(a); Lent<int>.Back(b); } s.Old.Clear(); foreach (var (id, v) in s.Has) { var d = drawn[id]; d.Joined = v; if (d.Version == v) d.Shade.Visible = false; } }
-            if (s.Busy) continue; bool news = false; foreach (int id in s.Of) { var d = drawn[id]; news |= d.Joined != d.Version && time - d.Since > (wait ? 0 : Quiet); } if (!news) continue;
+            if (s.Made != null) { s.Node.Mesh = s.Made; s.Made.Dispose(); s.Made = null; s.Busy = false; foreach (var (a, b) in s.Old) { Lent<float>.Back(a); Lent<int>.Back(b); } s.Old.Clear(); foreach (int id in s.Of) drawn[id].Joined = -1; foreach (var (id, v) in s.Has) { var d = drawn[id]; d.Joined = v; if (d.Version == v) d.Shade.Visible = false; } }
+            if (s.Busy) continue; bool news = false; foreach (int id in s.Of) { var d = drawn[id]; news |= d.Joined != d.Version && (d.Joined >= 0 /* it has changed: the old shadow of a house that has fallen made a black pit of its floor */ || time - d.Since > (wait ? 0 : Quiet)); } if (!news) continue;
             s.Busy = true; var l = s.Parts; l.Clear(); s.Has.Clear(); foreach (int id in s.Of) { var d = drawn[id]; if (d.Joined != d.Version && time - d.Since <= (wait ? 0 : Quiet)) continue; l.Add((d.Shade.Position - s.At, d.Pos, d.Numbers, d.Index, d.Corners)); s.Has.Add((id, d.Version)); }
             void Join() { var m = s.All; m.Clear(); foreach (var (at, pos, numbers, index, corners) in l) { int p0 = m.Points; for (int i = 0; i < numbers; i += 3) m.Add(pos[i] + at.X, pos[i + 1] + at.Y, pos[i + 2] + at.Z, 0, 1, 0, Face.Plaster, 0, 0, 0); for (int i = 0; i < corners; i += 3) m.Tri(p0 + index[i], p0 + index[i + 1], p0 + index[i + 2]); } s.Made = Hand(m); }
             if (wait) Join(); else Masons.Do(() => { try { Join(); } catch (Exception e) { GD.PrintErr($"ERROR shadows of torn houses: {e}"); s.Made = new ArrayMesh(); } });
