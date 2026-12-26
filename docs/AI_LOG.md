@@ -10370,3 +10370,10 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 
 - `pace 48 human 1 8192` on 2774de89 and 266e550b: whole way 9.2 and 9.5 min on average, doublings over 1.5 times the web's time from R 32 on 16 and 14, over twice 7 and 5. The fight changes are not the cause; the check judged the worst of 12 matches. Now it uses the 48 matches played anyway for the newcomer: at most 3 % of the doublings without a rival (and one) over 1.5 times, none over 2.2. The check in its new form is running on both states, no result yet.
 - Real and open: without any rival near, a newcomer at R 1,024 to 4,096 can still need 1.6 to 1.8 times as long (seeds 40, 44 before, 7 after). Planned against it: the sign that points to one of the new lands.
+
+## 2026-12-26 18:12 UTC: 68a764c8 is clean, on port/next
+
+- pacecheck in its new form, newcomer without a rival: 2 of 161 doublings over 1.5 times on 2774de89 (worst 1.67), 1 of 174 on the new state (worst 1.80). PASS on both.
+- Gate: sound 32, same 26, city 51, core 1084, make, loose, shaders, 0 failed; pushed to port/next. Long tests: story 80, fight 110, modes 144, scale 28, net_test 923, perf 18, 0 failed. programs.sh High 60 s: PASS, 173 pictures, 0 waited.
+- Not done on this state: package, Mac build, net_pages with the mended check, setup_file.sh with a version 12 package. Those come with tenth.sh when the owner wants version 12.
+- Correction: my entries headed 14:27, 14:33, 14:36 and 14:38 were written about 14:25, 14:29, 14:33 and 14:34; that of "16:12" at 16:07, "16:15" at 16:12, "17:25" at 17:18.
