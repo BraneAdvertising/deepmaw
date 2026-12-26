@@ -75,8 +75,12 @@ public sealed class House
     public (float X, float Y, float Z) Middle(int k) { int y = k / Layer, r = k - y * Layer; int i = r % Nx, j = r / Nx; return (X0 + (Xs[i] + Xs[i + 1]) / 2, Y0 + (Ys[y] + Ys[y + 1]) / 2, Z0 + (Zs[j] + Zs[j + 1]) / 2); }
     /// <summary>Where the last hit came from; what falls free falls away from it.</summary>
     public float HitX, HitZ;
+    /// <summary>Where it was struck first: the side it is pushed from (Breaking.Start, towers).</summary>
+    public float PushX = float.NaN, PushZ; public void From(float x, float z) { HitX = x; HitZ = z; if (float.IsNaN(PushX)) { PushX = x; PushZ = z; } }
     /// <summary>Something large ran into it: a storey that has lost some of its rooms gives way round the hole (Statics.Weak), once for each such blow. It follows from the rooms that went in one blow, so an online guest knows it by itself.</summary>
     /* a house of up to three storeys and 150 rooms: who takes four rooms out of it in one step is a giant to it */ public bool Low => Ny <= 3 && Whole <= 150;
+    /* taller than one and a half times its longer side, and seven storeys or more: struck at the foot it goes over as a whole (Breaking.Start) */ public bool Tower => Ny >= 7 && Ys[Ny] > 1.5f * MathF.Max(Xs[Nx], Zs[Nz]);
+    /* a falling tower has struck it (Breaking.Second) */ public bool Toppled;
     public bool Hard => Blow > 0; /* the rooms of the largest such blow */ public int Blow; public void Calm() => Blow = 0; public void Shaken(int rooms) { if (rooms >= 14 || rooms >= 5 && rooms > 0.15f * Whole || Low && rooms >= 4 && rooms > 0.04f * Whole) Blow = Math.Max(Blow, rooms); }
     /// <summary>Online: the rooms as the host has them.</summary>
     public void Become(int k, bool there) { if (Cells[k] != 0 == there) return; Cells[k] = (byte)(there ? 1 : 0); Count += there ? 1 : -1; Version++; }
