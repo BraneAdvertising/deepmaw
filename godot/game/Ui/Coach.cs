@@ -13,7 +13,7 @@ public partial class Coach : RichLine
     record Step(string Id, Func<Coach, string> Say, Func<Coach, bool> Done = null, Func<Coach, bool> When = null, float Secs = 9, bool Now = false, bool? Foot = false);   // Foot: true = only as a person, false = only as a monster, null = both
     static readonly Step[] Steps =
     {
-        new("seen", c => $"*It has seen you.* Get behind a house. {K(UiSettings.Label("atomic"))} throws a flare it runs to.", When: c => c.hud.S.Foot is { Danger: 2 }, Secs: 8, Now: true, Foot: true),
+        new("seen", c => "*It has seen you.* Get behind a house." + (c.hud.S.Foot is { Flares: > 0 } ? $" {K(UiSettings.Label("atomic"))} throws a flare it runs to." : ""), When: c => c.hud.S.Foot is { Danger: 2 }, Secs: 8, Now: true, Foot: true),
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
         new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
         /* the first minute: walk, look, eat, run, bite. Everything after that waits until the thing itself is there */
@@ -24,7 +24,7 @@ public partial class Coach : RichLine
         new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1, c => c.BigNear),
         new("guard", _ => K(UiSettings.Label("guard")) + " Hold to guard: *step back or aside without turning your back.*", c => Input.IsActionPressed("guard"), c => c.Near(_ => true) && c.known.Contains("bite")),
         new("counter", _ => $"*It missed.* {K(UiSettings.Label("bite"))} now: a blow into an opening hits harder.", When: c => c.Open, Secs: 5, Now: true),
-        new("prize", _ => "A glowing core has landed: follow the *gold sign* and eat it before your rivals do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
+        new("prize", c => "A glowing core has landed: follow the *gold sign* and eat it" + (c.hud.S.Rivals.Exists(static r => !r.Dead) ? " before your rivals do." : ". You grow faster for a while."), When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
         new("bounty", _ => "The *star* marks a tired rival. Knock it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
         new("chased", _ => "They chase you while they *see* you. Hide behind buildings or dive until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
         new("islands", c => $"*{c.Land} are food now.* Follow the *white sign* out to sea and swim into one.", When: c => c.Islands && c.hud.S.HeightM < 700 /* news for who has just outgrown the town, not for who comes by a jump */ && c.Marked(HudState.MarkKind.Food), Secs: 9, Now: true),
@@ -69,7 +69,7 @@ public partial class Coach : RichLine
     public override void _Process(double dt) => Tick(dt);
     public void Tick(double dt)
     {
-        if (hud.S.Held || hud.S.Shove || hud.S.Below.Told) Modulate = new Color(1, 1, 1, 0); /* at once: nothing shines through what the hands have to do now */ else { /* one sentence at a time: while the big words stand the line waits */ bool hush = !hud.Calm.All && hud.S.Notice.Length > 0; Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null && !hush ? 1 : 0, (float)dt * (hush ? 8 : 4))); if (hush) { Named(); return; } } if (known.Count >= Steps.Length && cur == null) return; if (Busy || !UiSettings.Hints) { if (cur != null) Close(1); return; }
+        if (hud.S.Held || hud.S.Shove || hud.S.Below.Told) Modulate = new Color(1, 1, 1, 0); /* at once: nothing shines through what the hands have to do now */ else { /* one sentence at a time: while the big words stand the line waits */ bool hush = (!hud.Calm.All || hud.S.Foot != null) && hud.S.Notice.Length > 0; Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null && !hush ? 1 : 0, (float)dt * (hush ? 8 : 4))); if (hush) { Named(); return; } } if (known.Count >= Steps.Length && cur == null) return; if (Busy || !UiSettings.Hints) { if (cur != null) Close(1); return; }
         swum = Swimming ? swum + (float)dt : 0; if (Input.IsActionPressed("run") && Input.GetVector("left", "right", "forward", "back").Length() > 0.3f) Ran += (float)dt;
         calm = Grips || hud.S.Held || hud.S.Shove || hud.S.Below.On > 0 || hud.S.Below.Told /* no lessons while something comes for it */ ? 3 : calm - (float)dt; if (calm > 0 && cur is { Now: false }) Close(0.6);
         bool foot = hud.S.Foot != null; int place = foot ? 1 : hud.Calm.All ? 0 : 2; if (place != at) { at = place; AnchorTop = AnchorBottom = place > 0 ? 0 : 1; OffsetTop = OffsetBottom = place switch { 0 => -142, 1 => 290, _ => 142 }; } /* where the big words stand, over the hero, never on him */ Named();   /* on foot the person and what it can use stand where the line is otherwise */ foreach (var s in Steps) if ((s.Foot ?? foot) == foot && s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);

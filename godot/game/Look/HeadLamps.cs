@@ -12,7 +12,7 @@ public partial class HeadLamps : Node3D
     public HeadLamps(World world) { w = world; }
     public override void _Ready()
     {
-        var card = new PlaneMesh { Size = new Vector2(Wide, Long), CenterOffset = new Vector3(0, 0, Long / 2), Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/beam.gdshader"), RenderPriority = 1 } }; float h = w.Island.Half;
+        var ground = new PlaneMesh { Size = new Vector2(Wide, Long), CenterOffset = new Vector3(0, 0, Long / 2), Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/beam.gdshader"), RenderPriority = 1 } }; var card = Streaks.With(ground, 0.36f, (new(-.62f, .7f, 0), new(1, .92f, .78f), Vector3.Back), (new(.62f, .7f, 0), new(1, .92f, .78f), Vector3.Back), (new(-.62f, .8f, -4.3f), new(1, .06f, .03f), Vector3.Forward), (new(.62f, .8f, -4.3f), new(1, .06f, .03f), Vector3.Forward)); float h = w.Island.Half;
         many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = card, InstanceCount = Math.Max(1, w.Crowd.Cars), VisibleInstanceCount = 0, CustomAabb = new Aabb(new(-h, -5, -h), new(2 * h, 80, 2 * h)) }; all = new float[12 * many.InstanceCount]; AddChild(new MultiMeshInstance3D { Multimesh = many, Layers = Fx.Bodies /* no burnt ground and no dust is painted on light: pale dust made it a white sheet */, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-h, -5, -h), new(2 * h, 80, 2 * h)) });
     }
     /// <summary>on: how far the lamps are lit, 0..1 (Look.LampLight).</summary>

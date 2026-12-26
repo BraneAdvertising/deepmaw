@@ -40,6 +40,7 @@ float dome(vec2 p) {
 	if (dot(rise_go.xy, rise_go.xy) > 0.5) { q.x *= q.x > 0.0 ? 1.15 : 0.42; q.y *= 0.72; return rise.z * rise.w * 0.85 * (exp(-0.9 * dot(q, q)) - 0.16 * exp(-2.0 * (q.x - 1.9) * (q.x - 1.9) - 0.5 * q.y * q.y)); }   // pushed: steep before, long behind, a hollow in front of it
 	return rise.z * rise.w * (0.85 * exp(-0.75 * r2) - 0.10 * exp(-1.6 * (sqrt(r2) - 2.3) * (sqrt(r2) - 2.3))); }
 // Whoever swims: x, z, radius, how hard it pushes 0..1; and the way it goes (game/Sea/SeaView.cs, Hulls). A hill before the breast, a hollow along the flanks, two crests that run off to the sides, and the swell that follows.
+uniform float mesh_fine = 1.0;   // how much farther the fine rings of the mesh reach under a giant (SeaView.Rings)
 uniform vec4 hulls[3]; uniform vec4 hulls_go[3]; uniform int hulls_n = 0;
 float sq(float x) { return x * x; }
 vec2 hull(vec2 p) {   // x height, y where it breaks
@@ -48,7 +49,7 @@ vec2 hull(vec2 p) {   // x height, y where it breaks
 		o.x += k.z * k.w * (0.34 * front + 0.24 * arms - 0.13 * sink + 0.12 * swell); o.y = max(o.y, k.w * max(front * smoothstep(1.2, 1.55, a), 0.66 * arms * smoothstep(2.8, 0.4, d) * smoothstep(line - 0.5 * w, line, s) /* the crests break only near the breast, and in tufts */)); }
 	return o; }
 void vertex() {
-	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
+	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 * mesh_fine ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
 	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
 	if (rise.w > 0.0) { o.y += dome(o.xz); u.y += dome(u.xz); v.y += dome(v.xz); }
 	if (hulls_n > 0) { o.y += hull(o.xz).x; u.y += hull(u.xz).x; v.y += hull(v.xz).x; }
@@ -80,6 +81,8 @@ void fragment() {
 		dull = 0.20 * smoothstep(0.12, 0.015, px1);   /* near the lens the slopes too small to draw widen the mirror (the thought of LEAN mapping, Olano and Baker 2010), else each facet showed either sky or depth, in patches cut with scissors; full measure would be 0.37, but the engine's blurred sky holds the dark below the horizon too */
 		sl = (a.xy + b.xy * exp(-far * 0.012) + 0.75 * c.xy) * puff + ((r3.xy - 0.5) * 0.30 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.22) * calm; folded = max(a.z, 0.85 * c.z) * mix(0.75, 1.15, gale) * (0.55 + 0.9 * r3.z); tops = a.w + c.w; }
 	N = normalize(N + vec3(-sl.x, 0.0, -sl.y) * mix(0.45, 1.0, flat_far));
+	if (hulls_n > 0) { float R = hulls[0].z, e = 0.05 * R, h0 = hull(p).x; N = normalize(N + 0.85 * smoothstep(12.0, 60.0, R) * vec3(h0 - hull(p + vec2(e, 0.0)).x, 0.0, h0 - hull(p + vec2(0.0, e)).x) / e); }   // the crests of a giant are drawn by their light too
+	{ float R = body.z, k = smoothstep(30.0, 200.0, R) * exp(-far / (90.0 * R)); if (k > 0.01) { vec2 a = texture(ripples, p / (1.9 * R) + w * time * 0.006).xy - 0.5, b = texture(ripples, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / (0.62 * R) - w * time * 0.012).xy - 0.5; N = normalize(N - k * vec3(0.34 * a.x + 0.26 * b.x, 0.0, 0.34 * a.y + 0.26 * b.y)); } }   // round a giant a swell of his own measure, or he swims in a smooth pond
 	vec3 face = cross(dFdx(wp), dFdy(wp)); if (face.y < 0.0) face = -face;   // the wave itself says which side one sees: its ripples, asked at a flat angle, said now this, now that, in patches with hard edges
 	if (eye_wet && dot(CAMERA_POSITION_WORLD - wp, face) < 0.0) {   // seen from below (under.gdshaderinc)
 		vec3 eye = CAMERA_POSITION_WORLD, v = normalize(wp - eye); vec3 r5 = texture(ripples, mat2(vec2(0.5, 0.866), vec2(-0.866, 0.5)) * p / 2.3 + w * time * 0.16).xyz, r6 = texture(ripples, p.yx / 0.83 - w * time * 0.31).xyz; vec2 fine = ((r2.xy - 0.5) * 1.1 + (r1.xy - 0.5) * 0.7) * exp(-far * 0.03) + (r5.xy - 0.5) * 0.75 * exp(-far * 0.07) + (r6.xy - 0.5) * 0.45 * exp(-far * 0.2) /* right over the lens the large ones alone leave smooth patches */; vec3 n = normalize(N + vec3(-fine.x, 0.0, -fine.y)), go = refract(v, -n, 1.33);
@@ -94,7 +97,7 @@ void fragment() {
 	vec3 bed = behind(SCREEN_UV, INV_PROJECTION_MATRIX); float thick = max(0.0, VERTEX.z - bed.z); vec2 uv = SCREEN_UV + (VIEW_MATRIX * vec4(N.x, 0.0, N.z, 0.0)).xy * vec2(1.0, -1.0) * 0.06 * clamp(thick, 0.0, 1.5) / max(1.0, far * 0.12);
 	vec3 bed2 = behind(uv, INV_PROJECTION_MATRIX); if (bed2.z > VERTEX.z) { uv = SCREEN_UV; bed2 = bed; } float path = length(bed2 - VERTEX), under_it = at.y - (INV_VIEW_MATRIX * vec4(bed, 1.0)).y, deep = max(under_it, 0.25 * path * smoothstep(0.05, -0.05, under_it)), under2 = at.y - (INV_VIEW_MATRIX * vec4(bed2, 1.0)).y, deep2 = max(under2, 0.25 * path * smoothstep(0.05, -0.05, under2));   // seen from low down a wave has the sky or the land behind it, higher than itself: then its thickness counts, or it would be glass
 	vec3 keep = exp(-path * vec3(0.42, 0.085, 0.07) - 0.06 * path * smoothstep(40.0, 4.0, s));   // red goes first; stirred sand near the beach
-	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep2 * 0.22));   // the depth at the bent look: with the straight one a body under water showed twice
+	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep2 * 0.22) * smoothstep(300.0, 110.0, s)) /* a body just under the surface out at sea is no sand bank: there it lit up as a pale green patch */;   // the depth at the bent look: with the straight one a body under water showed twice
 	// foam: born where the wave falls, left behind it, eaten up from its thin places
 	float fo = shore_foam(s, shore.y, along(p), shore.w, deep);
 	float px = length(fwidth(p)), sea_only = smoothstep(60.0, 120.0, s), sharp = mix(0.215, 0.135, gale) /* passed by under 1 % of a fair sea, a tenth of a storm */, torn = 0.10 * (r1.z - 0.5) + 0.10 * (r2.z - 0.5) * exp(-far * 0.01) + 0.05 * (r3.z - 0.5) + 0.10 * (texture(foam_tile, p / 31.0).x - 0.5);   // a crest breaks where waves crowd together, in a ragged strip; behind it the foam thins out into lace
@@ -113,12 +116,12 @@ void fragment() {
 	if (rise.w > 0.0) { vec2 q = on_rise(p); float r = length(q); if (r < 4.5) {   // the hill itself is dark clear water; white only where it breaks, drawn out by the flow and left behind in the water, never a net over it
 		bool go = dot(rise_go.xy, rise_go.xy) > 0.5; vec2 way = vec2(q.y, q.x + rise_go.z), bent = way + 0.55 * (vec2(texture(ripples, way * 0.31).z, texture(ripples, way.yx * 0.27 + 0.5).z) - 0.5), k = go ? vec2(bent.x * 0.62, bent.y * 0.30) : vec2(atan(q.y, q.x) * 1.9, r * 0.22 - time * 0.5 / sqrt(rise.z));
 		float n = 0.42 * texture(ripples, k).z + 0.33 * texture(ripples, k * vec2(2.7, 2.1) + 0.4).z + 0.25 * texture(ripples, k * vec2(6.9, 5.3) + 0.7).z, where = go ? max(smoothstep(0.40, 0.95, q.x) * smoothstep(1.75, 1.15, q.x) * smoothstep(1.7, 0.5, abs(q.y)), 0.55 * smoothstep(0.35, 0.0, abs(abs(q.y) - 0.95 - 0.16 * max(0.0, 0.6 - q.x))) * smoothstep(1.0, 0.2, q.x) * smoothstep(-4.3, -1.0, q.x)) : 0.7 * smoothstep(0.8, 1.3, r) * smoothstep(2.3, 1.5, r);
-		float fine = texture(foam_tile, p / 3.1).x; girdle = max(girdle, smoothstep(0.15, 0.55, rise.w) * where * smoothstep(0.50, 0.68, n + 0.34 * (fine - 0.5) + 0.09 * where) * 0.85); } }
+		ch = max(ch, 0.8 * smoothstep(0.15, 0.55, rise.w) * where * smoothstep(0.36, 0.74, n + 0.09 * where)); } }
 	if (plunged) ch = max(ch, 0.9 * hole(p).y);
-	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) { vec2 k = texture(wake, p / wake_at.z).rg; ch = max(ch, max(k.x, 0.8 * k.y) * smoothstep(0.49, 0.42, max(wq.x, wq.y))); }
+	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) { float R = max(body.z, 0.4); vec2 bent = p + R * (0.95 * (vec2(texture(ripples, p / (2.3 * R)).z, texture(ripples, p.yx / (2.3 * R) + 0.4).z) - 0.5) + 0.35 * (vec2(texture(ripples, p / (0.6 * R)).z, texture(ripples, p.yx / (0.6 * R) + 0.7).z) - 0.5)); /* the churned lane frays out at its edges */ vec2 k = texture(wake, bent / wake_at.z).rg; ch = max(ch, max(k.x, 0.8 * k.y) * smoothstep(0.49, 0.42, max(wq.x, wq.y))); }
 	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = max(smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo), girdle), milk = 0.0;
 	if (ch > 0.01) { vec2 q = drift / max(body.z, 0.4); float n = 0.34 * texture(ripples, q * 0.61 + time * 0.012).z + 0.29 * texture(ripples, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * q * 1.7 - time * 0.02).z + 0.21 * texture(ripples, q.yx * 4.9 + 0.3).z + 0.16 * texture(ripples, q * 13.7 + 0.6).z, k = min(ch, 1.0), m = clamp(0.5 + 1.9 * (n - 0.5) + 0.30 * (pat - 0.5), 0.0, 1.0);
-		foam = max(foam, smoothstep(1.02 - 0.88 * k, 1.72 - 0.95 * k, m) * mix(0.5, 0.92, k)); milk = k * (0.45 + 0.55 * m); }
+		foam = max(foam, smoothstep(1.02 - 0.88 * k, 1.72 - 0.95 * k, m) * mix(0.5, 0.92, k)); milk = smoothstep(0.05, 0.9, k) * (0.45 + 0.55 * m); }
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
 	float fres = 0.02 + 0.98 * pow(max(0.0, 1.0 - nv), 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
 	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);

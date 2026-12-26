@@ -53,9 +53,15 @@ public sealed class QualityPicker
     }
     /// <summary>The highest level that is tried at all.</summary>
     public int Most { get; private set; } = 3; public void Limit(int most) { Most = most; Level = Math.Min(Level, most); }
-    /// <summary>Which level fits into the memory. gb: the computer's memory; shared: the graphics card has none of its own (Macs, most laptops); packed: the card reads packed pictures (BC7). High holds about 1.2 GB on the card in a fight, unpacked pictures are four times as large.
-    /// A card with little memory of its own is not seen: the engine does not tell.</summary>
-    public static int Fits(double gb, bool shared, bool packed) => !packed ? gb < 12 ? 0 : 1 : !shared || gb <= 0 ? 3 : gb < 10 ? 1 : gb < 14 ? 2 : 3;
+    /// <summary>Which level fits into the memory. gb: the computer's memory; shared: the graphics card has none of its own (Macs, most laptops); packed: the card reads packed pictures (BC7). High holds about 1.2 GB on the card in a fight, unpacked pictures are four times as large. In main memory High and Ultra take about 4 GB, Low and Medium about 2 (docs/PORT_SPEED.md): they are for PCs sold with 16 GB, which report a little less.
+    /// card: GB of the graphics card's own memory, 0: not known.</summary>
+    public static int Fits(double gb, bool shared, bool packed, double card = 0)
+    {
+        int most = !packed ? gb < 12 ? 0 : 1 : gb <= 0 ? 3 : gb < 6 ? 0 : gb < MainGb ? 1 : 3; if (!shared && card > 0) most = Math.Min(most, card < 1.8 ? 0 : card < CardGb ? 1 : 3); return most;
+    }
+    public const double MainGb = 14, CardGb = 3.7;
+    /// <summary>One honest line for who picks High or Ultra by hand on a PC that is small for it; empty: it fits. Nothing is forbidden.</summary>
+    public static string Small(int level, double gb, bool shared, double card) => level < 2 ? "" : gb > 0 && gb < MainGb ? $" This PC has {gb:0} GB of memory; this level is made for 16." : !shared && card > 0 && card < CardGb ? $" This graphics card has {card:0.#} GB; this level is made for 4 or more." : "";
     /// <summary>No graphics card worth the name: nothing to try.</summary>
     public void Weak() { Level = 0; Done = true; }
     public static float Middle(float[] a, int n) { if (n == 0) return 0; var s = a.AsSpan(0, n).ToArray(); Array.Sort(s); return s[n / 2]; }

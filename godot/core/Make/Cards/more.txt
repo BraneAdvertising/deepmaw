@@ -323,7 +323,7 @@ mask
 
 french fries
   is a: food
-  words: fries, chips, crisps, bag of chips, fish and chips
+  words: fries, chips, bag of chips, fish and chips
   built by: assembled
   use: eat
   colour: d02420
@@ -333,7 +333,7 @@ french fries
 
 drink
   is a: food
-  words: juice, orange juice, milkshake, smoothie, lemonade, soda, cola, cocktail, cold drink, apple juice, glass of water, water, squash, iced tea
+  words: juice, orange juice, lemonade, soda, cola, cocktail, cold drink, apple juice, glass of water, water, squash, iced tea
   built by: assembled
   colour: f0a020/e85a70/f0d840
   glass: turn | of glass | profile 0.03 0 0.04 0.14 0.038 0.14 0.028 0.006 0 0.006 | clear | colour e8f4f8
@@ -374,7 +374,7 @@ salad
 
 potato
   is a: food
-  words: sweet potato, onion, ~garlic, turnip, ~coconut, ~kiwi, ~nut, ~peanut, ~hazelnut, truffle, yam
+  words: sweet potato, onion, ~garlic, turnip, ~kiwi, ~nut, ~peanut, ~hazelnut, truffle, yam
   built by: assembled
   use: eat
   colour: b8905a/a87840

@@ -28,7 +28,7 @@ public class Scene
         if (r == null) { Look = b.Centre; if (got) { if (!p.Air) { mount = null; rest = 1; } return; } float dx = b.At.X - p.X, dz = b.At.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (since < 0.8f) return; if (Maker.Offer(p, out var on, out _, out _) && on == b && (b.Foot > p.Y + 1.6f || Maker.Doings.Of(b).Nature.Steered || (Maker.Doings.Of(b).Nature.Can & Can.Fly) == 0)) { p.WantUse = true; got = true; Did += Maker.Meant(mount.Word).Recipe + " "; since = 12.01f; return; } if (d > 0.5f) { p.MoveX = dx / d; p.MoveZ = dz / d; p.WantSprint = d > 3; } if (d < 2.2f && b.Foot > p.Y + 1.9f && !p.Air) p.WantJump = true; return; }
         Look = null; float t = since - 12; if (r.Hold.How == Grasp.Take) { p.AimYaw = MathF.Atan2(m.X - p.X, m.Z - p.Z); p.AimPitch = 0.1f; if (t > 1.2f) { p.WantThrow = true; mount = null; rest = 2; } return; } if (r.Steers) { float dx = m.X - p.X, dz = m.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; bool past = t > 7; p.MoveX = dx / d; p.MoveZ = dz / d; if (d < 6 || past) { p.MoveX = r.On.Turn.Ahead.X; p.MoveZ = r.On.Turn.Ahead.Z; } p.WantSprint = p.Y < m.Y + 2.8f * m.R + 1.5f && !past; p.WantCrouch = past && p.Y > g + 1; if (past && p.Y < g + 1.6f || t > 11) p.WantUse = true; } else { float ax = p.X - m.X, az = p.Z - m.Z; if (t > 9 && ax * ax + az * az > 49 || t > 15) p.WantUse = true; }
     }
-    protected float Cost(string word) { var f = Maker.Meant(word); return Maker.Price(f.Make(Maker.Seed), f.Recipe); }
+    protected float Cost(string word) => Maker.Price(Plan.Of(word, Maker.Seed));
     /// <summary>Away from it, straight if there is room: so it comes over what lies between.</summary>
     void Legs(Person p, Monster m, float d)
     {
@@ -36,6 +36,6 @@ public class Scene
     } static readonly float[] Turns = { 0, 0.4f, -0.4f, 0.9f, -0.9f, 1.5f, -1.5f };
     protected V Where(Person p, Monster m, string word)
     {
-        var s = Sense.Of(Maker.Meant(word).Make(Maker.Seed)); float dx = m.X - p.X, dz = m.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (s.Lives || s.Flies || (Maker.Meant(word).Make(1).Deeds?.Count ?? 0) > 0) { V f = Maker.Beside(p, dx / d, dz / d, MathF.Min(0.45f * d, 6)); return f with { Y = Maker.Floor(f.X, p.Y + 1, f.Z) }; } return Maker.Aimed(p, new V(p.X, p.Y + 1.7f, p.Z), new V(dx, m.Y + 1.1f * m.R - p.Y - 1.7f, dz), s, out _);
+        var t = Plan.Of(word, Maker.Seed).Thing ?? Maker.Meant(word).Make(Maker.Seed); var s = Sense.Of(t); float dx = m.X - p.X, dz = m.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (s.Lives || s.Flies || (t.Deeds?.Count ?? 0) > 0 || t.Size.Length > 2.5f) { V f = Maker.Beside(p, dx / d, dz / d, MathF.Min(0.45f * d, 6)); return f with { Y = Maker.Floor(f.X, p.Y + 1, f.Z) }; } return Maker.Aimed(p, new V(p.X, p.Y + 1.7f, p.Z), new V(dx, m.Y + 1.1f * m.R - p.Y - 1.7f, dz), s, out _);
     }
 }
