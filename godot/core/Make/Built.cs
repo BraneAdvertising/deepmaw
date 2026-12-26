@@ -30,7 +30,7 @@ public static class Built
     static bool Bare(Stuff s) => s.Food || s.Name is "leaf" or "fruit" or "soil" or "water" or "light" or "snow" or "straw" or "hair" or "eye" or "horn" or "chitin" or "jewel" or "rope" or "wax" or "cream" or "paper" or "ice";   // nobody put these together
     public static Seam Between(Part child, Part parent, float thin)
     {
-        Stuff a = child.Stuff, b = parent.Stuff; if (child.Joint.Kind != Hold.Fast || Bare(a) || Bare(b)) return Seam.Shade; if (Soft(a) || Soft(b)) return Soft(a) && Soft(b) ? Seam.Stitches : Seam.Shade; if (a.Name == "glass" || b.Name == "glass") return Seam.Seal; if (Laid(a) && Laid(b)) return Seam.Mortar;
+        Stuff a = child.Stuff, b = parent.Stuff; if (child.Joint.Kind != Hold.Fast || Bare(a) || Bare(b)) return Seam.Shade; if (Soft(a) || Soft(b)) return Soft(a) && Soft(b) ? Seam.Stitches : Seam.Shade; if (a.Name == "glass" || b.Name == "glass") return MathF.Max(child.Half.X, MathF.Max(child.Half.Y, child.Half.Z)) < 0.1f ? Seam.Shade /* a dial, a touch pad: set in, no strip of rubber */ : Seam.Seal; if (Laid(a) && Laid(b)) return Seam.Mortar;
         if (Metal(a) && Metal(b)) return thin < 0.012f && child.Mark == 0 ? Seam.Screws : Seam.Weld; if (Wood(a) && Wood(b)) return thin < 0.05f ? Seam.Dowels : Seam.Shade; return thin < 0.05f && child.Mark == 0 ? Seam.Screws : Seam.Shade;
     }
 

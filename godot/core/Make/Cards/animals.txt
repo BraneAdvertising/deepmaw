@@ -10,8 +10,8 @@ horse
   marks: mane, long face, hoofs
   made of: fur
   vary: 0.05
-  coat.1: back 6b3a1e | second 6b3a1e | belly 5e341c | ends 17120f | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
-  coat.2: back 8a4b25 | second 8a4b25 | belly 7c4623 | ends 7a4524 | mane 9a6a3c | pattern plain | size 0.4 | share 0 | hair 0.005
+  coat.1: back 5f3a24 | second 5f3a24 | belly 553421 | ends 1b1613 | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
+  coat.2: back 75482c | second 75482c | belly 80563a | ends 4a3122 | mane 9a7048 | pattern plain | size 0.4 | share 0 | hair 0.005
   coat.3: back 9a9791 | second 6d6b68 | belly 8d8a84 | ends 3a3836 | mane 18120f | pattern shades | size 0.12 | share 0.35 | hair 0.005
   coat.4: back 2a201a | second 2a201a | belly 241c17 | ends 14100e | mane 18120f | pattern plain | size 0.4 | share 0 | hair 0.005
   neck.thick: 1.12
@@ -90,7 +90,7 @@ dog
   coat.1: back b98a4e | second b98a4e | belly d2b07c | ends c79c62 | pattern plain | size 0.2 | share 0 | hair 0.012
   coat.2: back 1d1917 | second 1d1917 | belly 241f1c | ends 1d1917 | pattern plain | size 0.2 | share 0 | hair 0.012
   coat.3: back 5a3620 | second 5a3620 | belly 65402a | ends 5a3620 | pattern plain | size 0.2 | share 0 | hair 0.012
-  coat.4: back 2a211b | second 9a6b3c | belly a87a48 | ends a87a48 | pattern fields | size 0.22 | share 0.4 | hair 0.015
+  coat.4: back 2a231f | second 85623f | belly 9a7650 | ends 9a7650 | pattern fields | size 0.22 | share 0.4 | hair 0.015
   trunk.deep: 0.93
   trunk.wide: 0.92
   ear.long: 1.2
@@ -430,7 +430,7 @@ lion
   eyes/colour: b07a20
   nose/size: 0.0115 0.008 0.010
   nose/colour: 3a2622
-  mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 27 | at 0 0.276 0.224 | r 0.047 | long 0.070 | thick 0.0115 | step 0.22 | rows 4
+  mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 27 | at 0 0.274 0.236 | r 0.048 | long 0.078 | thick 0.0125 | step 0.22 | rows 4
   tuft: spike | on tail 5 | of hair | colour mane | r 0.007 0.004 | most 0.016 | line 0 0.345 -0.403  0 0.38 -0.398  0 0.42 -0.392
   tail.thick: 0.7
   tail.tilt: 75
@@ -679,7 +679,7 @@ shark
   like: whale
   size: high 0.8 1.9 | kg 180 900 | pace 0.8 2.2 | source own knowledge
   marks: upright pointed fin on the back, upright tail, white belly
-  made of: scale
+  made of: chitin
   gait: gait | wave 0.10 | tail sideways
   trunk.wide: 0.9
   long: 3.9

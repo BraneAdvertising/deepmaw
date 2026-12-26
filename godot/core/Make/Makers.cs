@@ -85,7 +85,8 @@ public sealed class Pipe : Shape
 {
     readonly V[] path; readonly float[] r; readonly int sides; readonly bool ring; /// <summary>Its points and how thick it is there.</summary>
     internal V[] Path => path; internal float[] Thick => r; internal bool Ring => ring;
-    readonly float flat; readonly V half, middle;
+    readonly float flat; readonly V half, middle; /// <summary>Laid like a rope: every corner carries how many turns along (of 256) and where round it lies, for the drawing.</summary>
+    public bool Laid;
     /// <param name="ring">the end meets the beginning</param> <param name="flat">height across as a share of the width: a strap, a rail</param>
     public Pipe(V[] path, float radius, int sides = 10, bool ring = false, float flat = 1, float end = -1)
     {
@@ -108,12 +109,12 @@ public sealed class Pipe : Shape
     {
         var q = new List<V>(path); var w = new List<float>(r); if (level > 0 && !ring) { var both = new List<(V At, float R)>(); for (int i = 0; i < q.Count; i++) both.Add((q[i], r[i])); both = Fewer(both, a => a.At, (level == 1 ? 0.02f : 0.07f) * half.Length); q.Clear(); w.Clear(); foreach (var a in both) { q.Add(a.At); w.Add(a.R); } } else if (level > 0) for (int i = q.Count - 1; i > 0 && q.Count > 8; i -= 2) { q.RemoveAt(i); w.RemoveAt(i); }
         int n = level == 0 ? sides : level == 1 ? Math.Max(4, sides / 2) : 3, k = q.Count; V Dir(int i) => ring ? (q[(i + 1) % k] - q[(i + k - 1) % k]).Unit : (q[Math.Min(k - 1, i + 1)] - q[Math.Max(0, i - 1)]).Unit;
-        V t0 = Dir(0), side = MathF.Abs(t0.Y) > 0.9f ? V.Cross(t0, V.Ahead).Unit : V.Cross(V.Up, t0).Unit; int rings = ring ? k + 1 : k; var last = new int[n + 1]; var now = new int[n + 1]; V tl = t0, pl = q[0];
+        V t0 = Dir(0), side = MathF.Abs(t0.Y) > 0.9f ? V.Cross(t0, V.Ahead).Unit : V.Cross(V.Up, t0).Unit; int rings = ring ? k + 1 : k; var last = new int[n + 1]; var now = new int[n + 1]; V tl = t0, pl = q[0]; float along = 0;
         for (int i = 0; i < rings; i++)
         {
-            V at = q[i % k], t = Dir(i % k); if (i > 0) { V v1 = at - pl; float c1 = V.Dot(v1, v1); if (c1 > 1e-12f) { V sl = side - v1 * (2 / c1 * V.Dot(v1, side)), tt = tl - v1 * (2 / c1 * V.Dot(v1, tl)), v2 = t - tt; float c2 = V.Dot(v2, v2); side = c2 > 1e-12f ? sl - v2 * (2 / c2 * V.Dot(v2, sl)) : sl; } }
+            V at = q[i % k], t = Dir(i % k); if (i > 0) { along += (at - pl).Length / MathF.Max(1e-4f, 6 * w[i % k] * 256); V v1 = at - pl; float c1 = V.Dot(v1, v1); if (c1 > 1e-12f) { V sl = side - v1 * (2 / c1 * V.Dot(v1, side)), tt = tl - v1 * (2 / c1 * V.Dot(v1, tl)), v2 = t - tt; float c2 = V.Dot(v2, v2); side = c2 > 1e-12f ? sl - v2 * (2 / c2 * V.Dot(v2, sl)) : sl; } }
             tl = t; pl = at; V up = V.Cross(t, side); float bend = 1; if (i > 0 && i < k - 1 || ring) { float c = V.Dot((at - q[(i % k + k - 1) % k]).Unit, t); bend = 1 / MathF.Max(0.6f, c); }
-            for (int s = 0; s <= n; s++) { float a = s * MathF.Tau / n, c = MathF.Cos(a), z = MathF.Sin(a); now[s] = m.Point(at + (side * c + up * (z * flat)) * (w[i % k] * bend), (side * (c * flat) + up * z).Unit); }
+            for (int s = 0; s <= n; s++) { float a = s * MathF.Tau / n, c = MathF.Cos(a), z = MathF.Sin(a); now[s] = m.Point(at + (side * c + up * (z * flat)) * (w[i % k] * bend), (side * (c * flat) + up * z).Unit); if (Laid) m.Print[^1] = (MathF.Min(1, along), s / (float)n); }
             if (i > 0) for (int s = 0; s < n; s++) m.Four(last[s], now[s], now[s + 1], last[s + 1]); (last, now) = (now, last);
             if (!ring && (i == 0 || i == k - 1)) { V face = i == 0 ? -t : t; int mid = m.Point(at, face), first = m.At.Count; for (int s = 0; s <= n; s++) { float a = s * MathF.Tau / n; m.Point(at + (side * MathF.Cos(a) + up * (MathF.Sin(a) * flat)) * (w[i] * bend), face); } for (int s = 0; s < n; s++) if (i == 0) m.Three(mid, first + s, first + s + 1); else m.Three(mid, first + s + 1, first + s); }
         }
