@@ -38,7 +38,8 @@ public partial class Coach : RichLine
         new("ray", _ => "The ray gets hot: *let it cool* before its bar is empty.", When: c => c.hud.S.Powers[4].Level > 0 && c.hud.S.Powers[4].Heat < 0.6f, Secs: 7),
         new("hide", _ => "They only chase what they *see*. Keep houses between you and them.", When: c => c.Did.Walked > 3, Secs: 8, Foot: true),
         new("use", c => "Cars and manholes help: *a car alarm draws them away, a manhole gets you away.*", When: c => c.hud.S.Foot is { Use.Length: > 0 }, Secs: 9, Foot: true),
-        new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later. A wall with a light at its foot hides you", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
+        new("cover", _ => "*The light on the ground:* what stands there hides you while you crouch.", When: c => c.hud.S.Foot is { Hides: true, Crouch: true }, Secs: 7, Now: true, Foot: true),
+        new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
         new("power", c => $"Eat {Food(c.Power()).ToLower()} to unlock *{c.Power()?.Name}*", When: c => c.known.Contains("eat") && c.Town && c.Power() != null),
     };
     /// <summary>Longest time a line stands, and how long one that was not followed stays away.</summary>

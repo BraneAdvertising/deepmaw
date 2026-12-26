@@ -58,8 +58,11 @@ public partial class HouseView : Node3D
     MoundView mounds;
     /// <summary>What stands or lies on the first island: goes into the mouth with it. Ruins on other islands stay. Here: the first house that is not on the first island.</summary>
     public readonly Node3D Home = new() { Name = "Home" }; public int Here = int.MaxValue;
-    public override void _Ready() { if (world != null) now = this; AddChild(dust); AddChild(Home); Home.AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, heaped)); }
-    public override void _ExitTree() { if (now == this) { now = null; RenderingServer.GlobalShaderParameterSet(Names.Of("look_open"), Vector4.Zero); } foreach (var c in cuts.Values) c.Mesh?.Dispose(); if (cutMade > 0 && (Main.Arg("play") ?? Main.Arg("go")) != null) GD.Print($"READY windows: {cutMade} houses made ready, at most {mostOpen} open at once, {cutAll / cutTimes:F3} ms a picture, {cutSlow} over 2 ms, worst {cutWorst:F1} ms"); if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
+    public override void _Ready() { if (world != null) now = marked = this; AddChild(dust); AddChild(Home); Home.AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, heaped)); }
+    public override void _ExitTree() { if (marked == this) marked = null; hurt.Free(); if (now == this) { now = null; RenderingServer.GlobalShaderParameterSet(Names.Of("look_open"), Vector4.Zero); } foreach (var c in cuts.Values) c.Mesh?.Dispose(); if (cutMade > 0 && (Main.Arg("play") ?? Main.Arg("go")) != null) GD.Print($"READY windows: {cutMade} houses made ready, at most {mostOpen} open at once, {cutAll / cutTimes:F3} ms a picture, {cutSlow} over 2 ms, worst {cutWorst:F1} ms"); if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
+    readonly HurtMap hurt = new(); static HouseView marked; /* the marks on the houses that still stand */
+    /// <summary>A giant's step or a blow shakes the houses round it: they keep the marks.</summary>
+    public static void Mark(float x, float z, float r, float strength, float high) => marked?.hurt.Add(x, z, r, strength, high);
     MoundView[] farMounds;
     void FarMounds(bool wait) { var m = breaking.Mounds; farMounds ??= new MoundView[m.Lands]; for (int i = 0; i < m.Lands; i++) if (m.Far(i) is { } f) { if (farMounds[i] == null) AddChild(farMounds[i] = new MoundView(f, breaking.GroundAt, heaped)); farMounds[i].Draw(wait); } }
     MeshInstance3D sample, sampleFalls, sampleCut;
@@ -124,6 +127,12 @@ public partial class HouseView : Node3D
     {
         breakingTime = time; skin.SetShaderParameter(Names.Of("match_time"), time); falling.SetShaderParameter(Names.Of("match_time"), time); heaped.SetShaderParameter(Names.Of("match_time"), time); mounds.Draw(wait); if (breaking.Mounds.Fields > 0) FarMounds(wait);
         dust.Time(time); foreach (var b in breaking.Blows) { float s = MathF.Cbrt(b.Rooms) * 1.5f, giant = Math.Clamp(breaking.SizeOf(b.By) / 25, 1, 5); if (giant > 1.6f && b.Rooms >= 12) Heavy?.Invoke(b, giant); if (b.Kind != BlowKind.Ray) dust.Puff(b.X, b.Y, b.Z, Math.Min(4 + b.Rooms / 6, 16), s, s * 0.8f, 1, (1.5f + s * 0.8f) * MathF.Sqrt(giant), 2.6f, time); else dust.Puff(b.X, b.Y, b.Z, 2, s, 1, 2, 1.4f + s * 0.4f, 1.8f, time); }
+        foreach (var f in breaking.Landed) if (!f.Only && f.Rooms.Length >= 14)
+            {   /* along the line where it came down, wider than it lies: the houses on both sides */
+                float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall, side = Math.Clamp(f.Wide * 0.85f + 13, 16, 44), hard = Math.Clamp(0.35f + 0.09f * MathF.Sqrt(f.Rooms.Length) * 0.5f, 0.4f, 0.95f), high = Math.Clamp(f.Tall * (f.Sinks ? 0.6f : 0.45f) + 6, 9, 70); int spots = 1 + (int)(lies / 10);
+                for (int i = 0; i < spots; i++) { float u = spots == 1 ? 0.5f * lies : lies * (0.15f + 0.85f * i / (spots - 1)); hurt.Add((f.Sinks ? f.MidX : f.HingeX) + f.DirX * u, (f.Sinks ? f.MidZ : f.HingeZ) + f.DirZ * u, side, hard, high); }
+            }
+        hurt.Draw(time, wait);
         foreach (var f in breaking.Landed) { if (f.Rooms.Length >= Fx.Told && Fx.TellsFalls) continue; /* Fx/FxTower.cs */ float s = MathF.Min(f.Wide * 0.7f, 24), reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.55f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach; int n = Math.Clamp(f.Rooms.Length / 5, 5, 110); dust.Puff(x, f.Ground, z, n, s, 4 + s * 0.9f, 1.5f, 3 + s * 0.45f, 8, time, 0.5f); dust.Puff(x, f.Ground + s * 0.3f, z, n / 2, s * 0.8f, 2, 3 + f.Tall * 0.12f, 3 + s * 0.5f, 9, time, 0.8f); }
         foreach (var (id, s) in breaking.Sags)
         {
