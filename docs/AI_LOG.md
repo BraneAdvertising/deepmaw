@@ -9084,3 +9084,11 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Not verified:** by ear; Hunted in the game itself (it is on h33/online only; calls sent to that lane); a real microphone, a real line; whether a guest hears far steps; GORMAUL in a match 0.55 to 0.57 in two of three lines, under the mark of 0.6.
 - **Open:** the hook SurvivalGame.Ground.Arrived of the pc lane (rattle) is not used, my windows rattle by core/Sound/Afoot.cs at the same delay.
 - **Samples:** sound_44 (voice beside giants), 45 (six monsters), 46 (a hunt), 47 (steps far and near) in docs/art/port, 45 to 47 with .txt.
+
+## 2026-12-26 08:00 UTC (h33/late): the end without signs, Mars as a goal, the pace of a good player at R 512
+
+- **Finale in Free Play:** no bar, keys or map from 0.4 s on (`GameLink`), and the page comes 0.7 s after the end, it was 3.6 s of black (`Main.Closing`). Sheet `end_clean.jpg` (first picture: the page). About 2.7 s of black are left: 2 in the rules (`Finale.Falls` to `Over`) and these 0.7. Online and Story untouched.
+- **"Mars 33 AU":** a planet below 0.012 of the mouth is no goal any more (`Skies.Next`).
+- **Regions** seen in a picture: desert, jungle, dark rock; autumn and ice not yet.
+- **"A good player doubles in at most 1.5 times the web's time", 1.64 at R 512: not mended.** 24 seeds from R 256, skill 0.6: e43d2c60 has a middle of 22 s for R 512 to 1,024 without a rival eaten, this state 24 s (web 67). Runs are either quick or one long fight (up to 268 s, a rival near 75 to 96 %, digesting 6 to 9 %); a rival was eaten in 7 of 24 before and 11 of 24 now, which may be chance. With 12 matches the middle falls on one side or the other. Food is not short. The middle over all runs, which the check takes, was not worked out for the 24, and pacecheck was not run again on this state.
+- **Tests:** test/scale all passed, test/same 0 FAIL, Lead and Telling checks passed. Not run on this state: whole godot/test, modes, story, net_test, programs.sh.
