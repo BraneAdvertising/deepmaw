@@ -50,7 +50,8 @@ public partial class Look : Node3D
     /// <summary>Daylight 0..1, for the sea.</summary>
     public float Day => MathF.Max(0.04f, MathF.Sin((Hour - 6) / 12 * MathF.PI) * (1 - .85f * Now.Dark * Now.Dark) /* closed clouds: no net of light on the bed */);
     /// <summary>The hero in this picture, for what surrounds its feet.</summary>
-    public void Feet(Core.Monster hero, float blend) { if (lamps != null && LampLight > 0 && seconds - counted > .3f) { counted = seconds; lit = lamps.Near(hero.X, hero.Z, 45 + 4 * hero.R); } mist.Follow(hero, Tone, MathF.Min(1, .7f * Now.Rain + Now.Fog), blend, Warming); }
+    public void Feet(Core.Monster hero, float blend) { size = hero.R; if (seconds - looked > .12f) { looked = seconds; hides = clearDay > 0 ? SkyShare.Shaded(new Vector3(hero.X, hero.Y + 1.2f * hero.R, hero.Z), .8f * hero.R, SunDir) : 0; closed = Mathf.SmoothStep(.01f, .06f, 1 - SkyShare.At(new Vector3(hero.X, hero.Y + 1.2f * hero.R, hero.Z), 80)); } if (lamps != null && LampLight > 0 && seconds - counted > .3f) { counted = seconds; lit = lamps.Near(hero.X, hero.Z, 45 + 4 * hero.R); } mist.Follow(hero, Tone, MathF.Min(1, .7f * Now.Rain + Now.Fog), blend, Warming); }
+    float size = 1, closed, /* houses round the hero, 0..1 */ hides, shaded, looked = -9;   /* the hero stands in the shade of houses, 0..1 */
     float lit = 1, near = 1, counted = -9;   /* street lamps round the hero: on a dark beach a body lit as in the street looked pasted on */
     /// <summary>While everything is drawn once behind the dark sheet: also what is seen only later.</summary>
     public bool Warming;
@@ -88,6 +89,8 @@ public partial class Look : Node3D
         if (last > first) GD.Print($"BUILT {last - first} more programs at the end of loading, {Time.GetTicksMsec() - from} ms");
     }
     float Cover() => Mathf.Lerp(0.44f, 1, Mathf.SmoothStep(0, 0.55f, Now.Dark));
+    /// <summary>For pictures: the clouds of this weather at once.</summary>
+    public void Whole() { dome.Cover = Cover(); dome.Heavy = Now.Dark * Now.Dark; dome.Sun = SunDir; dome.Fill(); }
     void Pictures() { sky.SetShaderParameter(Names.Of("dome_a"), dome.A); sky.SetShaderParameter(Names.Of("dome_b"), dome.B); }
     Vector3 star = Vector3.Up; float toStar, high;
     /// <summary>For whoever outgrows the Earth (game/Scale): where the sun stands that can be swallowed, and how far the light has turned to it, 0..1. Above the air there is no haze, and what light the sky gave comes from the ball and the stars.</summary>
@@ -128,19 +131,21 @@ public partial class Look : Node3D
     public void Strike(float side = float.NaN, float km = 1) { boltNext = 0; wantSide = side; wantKm = km; }
     float wantSide = float.NaN, wantKm;
     /// <summary>For the test scene: the monsters as a flat mask. Old: the night as it was before, to compare.</summary>
-    public bool Mask; public static bool Old = Main.Arg("oldlight") != null; Vector4 bs, bl, bd, was; /* set by game/Sea/GlowView.cs */ public static Vector4 Lure; public static float LurePower;
+    public bool Mask; public static bool Old = Main.Arg("oldlight") != null; Vector4 bs, bl, bd, was, bday; static readonly float DayBody = Main.ArgF("daybody", 1.3f), DaySheen = Main.ArgF("daysheen", .15f), NightRim = Main.ArgF("nightrim", .40f), NightTop = Main.ArgF("nighttop", 6.5f), NightLow = Main.ArgF("nightlow", .6f), DuskBody = Main.ArgF("duskbody", 1.1f), NightBig = Main.ArgF("nightbig", 4.6f), DeepBig = Main.ArgF("deepbig", 1.5f), DeepRed = Main.ArgF("deepred", 1.6f); /* set by game/Sea/GlowView.cs */ public static Vector4 Lure; public static float LurePower;
     /// <summary>What sky, bright clouds over the town and the wet street throw onto the monsters at night (shaders/look/body.gdshaderinc).</summary>
     void Bodies()
     {
         float d = Now.Dark, k = Old ? 0 : MathF.Max(Tone.Night, .30f * Mathf.SmoothStep(.7f, 1, d)), town = LampLight * k * near; FootShade.Need = Old || UnderWater.Deep >= 0 || high > 0 ? 0 : .8f * MathF.Max(Tone.Night, .7f * Mathf.SmoothStep(.55f, 1, d)); var a = new Vector3(.62f, .78f, 1) * (.72f + .28f * near) * (.19f * (1 - d) + WetBody * d) + new Vector3(1, .74f, .50f) * .035f * d * town / MathF.Max(k, .01f);
         var low = (new Vector3(.62f, .78f, 1) * .05f + new Vector3(1, .66f, .36f) * (.05f + .050f * Wet) * LampLight * near); var s = new Vector2(SunDir.X, SunDir.Z).Normalized();
-        a *= k; low *= k; float rim = .22f; if (high > 0) { a += new Vector3(.24f, .28f, .36f) * high * (1 + 1.8f * toStar); low += new Vector3(.12f, .20f, .34f) * high * (1 + .5f * toStar) /* the blue ball below, until it is left behind */; rim = Mathf.Lerp(rim, .45f, high); } /* above the air: stars and the ball; a body was black there wherever the sun did not reach */
-        var x = new Vector4(a.X, a.Y, a.Z, Mask ? 1 : 0); var y = new Vector4(low.X, low.Y, low.Z, rim); var z = new Vector4(s.X, s.Y, Old ? 0 : .8f * Wet, 0);
+        a *= k; low *= k; float rim = .22f, own = 0; if (high > 0) { a += new Vector3(.24f, .28f, .36f) * high * (1 + 1.8f * toStar); low += new Vector3(.12f, .20f, .34f) * high * (1 + .5f * toStar) /* the blue ball below, until it is left behind */; rim = Mathf.Lerp(rim, .45f, high); } if (!Old) { float dim = k * (1 - high), big = Mathf.SmoothStep(25, 90, size); a *= Mathf.Lerp(1, NightBig, big * dim); own = NightTop * dim * (1 - big); low *= Mathf.Lerp(1, NightLow, dim * (1 - big)); /* a back stands before dark walls, legs before the lit street: light from above, little from below. From high up fields and roofs lie as bright as a body */ rim = Mathf.Lerp(rim, NightRim / Mathf.Lerp(1, NightBig * .5f, big), dim); } /* above the air: stars and the ball; a body was black there wherever the sun did not reach */
+        var x = new Vector4(a.X, a.Y, a.Z, Mask ? 1 : 0); var y = new Vector4(low.X, low.Y, low.Z, rim); var z = new Vector4(s.X, s.Y, Old ? 0 : .8f * Wet, own);
         if (UnderWater.Deep is >= 0 and var down && !Old)   // under water: light from above, a rim, the lure. The layer over the picture (sea/under_dim) takes the light of day out of everything with the depth; what a body gives itself is lifted by just that share
         {
             float K(float least, float fade) => 1 / Mathf.Lerp(least, 1, MathF.Exp(-down * fade)); var up = new Vector3(K(.03f, .040f), K(.07f, .021f), K(.12f, .015f));
-            x = new Vector4(1.5f * up.X, 2.1f * up.Y, 1.9f * up.Z, x.W); y = new Vector4(.05f * up.X, .16f * up.Y, .22f * up.Z, .34f); z.W = 1.6f * LurePower * up.Y;
+            float far = 1 + DeepBig * Mathf.SmoothStep(4, 20, size); /* a large one is seen through more water */ x = new Vector4(1.8f * up.X * far * (1 + DeepRed * (far - 1)) /* the water takes the red first: without more of it a body is of the water's own colour */, 2.1f * up.Y * far, 1.8f * up.Z * far, x.W); y = new Vector4(.05f * up.X, .16f * up.Y, .22f * up.Z, .34f); z.W = 1.6f * LurePower * up.Y;
         }
+        /* by day: whoever stands in the shade of houses is lit by the open sky over the street and by what the sunlit walls opposite send back, as trees and people are; dark hides swallowed it. In the sun and in the open nothing: there a dark body stands out by itself */
+        var day = Vector4.Zero; float late = DuskBody * (1 - Tone.Night) * (1 - Now.Dark) * (1 - high) * (1 - clearDay) * closed;   /* the sun has gone from the street, the sky not yet */ if (UnderWater.Deep < 0 && !Old && clearDay + late > 0) { float g = DayBody * clearDay * shaded; day = new Vector4(.80f * g, .95f * g, 1.05f * g, DaySheen); if (late > 0) day += new Vector4(.95f, .90f, 1.05f, 0) * late; day.W = DaySheen * clearDay * shaded; } if (day != bday) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_day"), bday = day);
         var lure = UnderWater.Deep >= 0 && !Old ? Lure : default; if (lure != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_lure"), was = lure);
         if (x != bs) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), bs = x); if (y != bl) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_street"), bl = y); if (z != bd) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_side"), bd = z);
     }
@@ -161,7 +166,7 @@ public partial class Look : Node3D
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
         Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), MathF.Max(1.9f * low, .7f * high)); edge.LightColor = cold.Lerp(warm, low * (1 - high)); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
         { /* the eye gets used to a dark street, in about a second */ var e = GetViewport().GetCamera3D(); float want = 1 + Eyes * clearDay * (e == null ? 0 : 1 - SkyShare.At(e.GlobalPosition)); eyes = first || eyes <= 0 ? want : Mathf.Lerp(eyes, want, 1 - MathF.Exp(-1.6f * dt)); if (MathF.Abs(eyes - seen) > .002f) { seen = eyes; env.TonemapExposure = shot * eyes; } }
-        near = Mathf.MoveToward(near, lit, dt * .7f); Bodies();
+        near = Mathf.MoveToward(near, lit, dt * .7f); shaded = Mathf.Lerp(shaded, hides, 1 - MathF.Exp(-3 * dt)); Bodies();
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
         var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt, lamps, LampLight); bolt.Follow(cam, Now.Rain); float high1 = Ball.High((cam as ChaseCamera)?.Steady.Y ?? cam?.GlobalPosition.Y ?? 0); beyond.Follow(high1, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, high1, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
