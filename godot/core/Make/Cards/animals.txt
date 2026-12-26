@@ -1303,7 +1303,7 @@ kangaroo
   is a: mammal
   like: dinosaur
   size: high 1.2 2.2 | kg 25 95 | pace 0.7 2.4 | source own knowledge
-  scale: 0.29
+  scale: 0.205
   marks: upright, long feet, thick tail on the ground, long ears, small arms
   words: wallaby > small kangaroo, roo, joey > tiny kangaroo
   made of: fur
@@ -1326,14 +1326,14 @@ kangaroo
   ear: spike | pair | on head | role hears | r 0.16 0.04 | most 0.06 | flat 0.45 | line 0.2 6.55 1.8  0.32 7.2 1.72  0.36 7.8 1.8
   arm/r: 0.13 0.08
   arm/line: 0.40 4.2 1.35  0.56 3.5 1.65  0.44 3.15 2.25
-  finger/line: 0.44 3.16 2.22  0.42 3.06 2.4  0.4 2.94 2.46
+  finger: none
 
 sloth
   is a: mammal
   like: bear
-  size: high 0.35 0.75 | kg 4 24 | pace 0.1 0.5 | source own knowledge
+  size: high 0.3 0.75 | kg 4 24 | pace 0.1 0.8 | source own knowledge; the pace follows from the legs, a real one is far slower
   marks: shaggy, long arms, pale face with a dark band over the eyes, long claws
-  tall: 0.44
+  tall: 0.36
   legs.long: 0.8
   legs.thick: 0.95
   foot.big: 0.8
@@ -1343,13 +1343,14 @@ sloth
   coat.1: back 5e5038 | second 4a3e2a | belly 6a5c44 | ends 4e4230 | pattern shades | size 0.08 | share 0.4 | hair 0.05
   coat.2: none
   eyes/colour: 140c08
-  ear: none
+  ear: ball | pair | on head | role hears | of fur | colour 6a5a40 | r 0.012 | at 0.05 0.3 0.235
   face: none
   nose: ball | on head | of hide | colour 2a1c18 | r 0.011 | at 0 0.272 0.345
   band: ball | pair | on head | of fur | colour 4a3620 | r 0.0095 | at 0.031 0.29 0.284
   head/coat: face
   coat.face: back 7e6a4c | belly c0a880 | ends b09870 | pattern plain
   trunk.long: 0.8
+  gait: gait | runs no | lift 0.05
 
 otter
   is a: mammal
@@ -1357,7 +1358,7 @@ otter
   size: high 0.2 0.45 | kg 4 18 | pace 0.4 1.0 | source own knowledge
   marks: long low body, short legs, thick tapering tail, pale throat, blunt whiskered muzzle
   words: otters, ~beaver, ~weasel, ~stoat, ~mink, ~ferret, ~marten, ~polecat, ~mongoose
-  tall: 0.22
+  tall: 0.198
   trunk.long: 1.12
   trunk.wide: 1.1
   legs.long: 0.55
@@ -1383,7 +1384,7 @@ raccoon
   like: fox
   size: high 0.3 0.6 | kg 4 16 | pace 0.5 1.0 | source own knowledge
   marks: black mask round the eyes, ringed bushy tail, grey, hunched
-  words: racoon, trash panda, ~red panda, ~badger, ~skunk
+  words: racoon, trash panda, ~badger, ~skunk
   tall: 0.32
   legs.long: 0.9
   trunk.wide: 1.15
@@ -1407,7 +1408,7 @@ koala
   like: bear
   size: high 0.35 0.7 | kg 5 20 | pace 0.3 0.8 | source own knowledge
   marks: big round fluffy ears, large black nose, grey, hardly a tail
-  tall: 0.42
+  tall: 0.23
   head.big: 1.25
   head.snout: 0.7
   legs.thick: 1.15
@@ -1416,7 +1417,7 @@ koala
   eyes/colour: 140c08
   ear: ball | pair | on head | role hears | of fur | colour 7c787a | r 0.021 | at 0.04 0.312 0.232
   nose: ball | on head | of hide | colour 16100e | r 0.014 | at 0 0.268 0.33
-  legs.long: 0.5
+  legs.long: 0.62
   trunk.long: 0.72
   trunk.wide: 1.05
 
@@ -1426,7 +1427,7 @@ capybara
   size: high 0.4 0.7 | kg 30 80 | pace 0.5 1.1 | source own knowledge
   marks: barrel body, blunt square muzzle, tiny ears, no tail, brown
   words: ~guinea pig > small capybara, ~wombat, ~groundhog, ~marmot, ~tapir > big capybara
-  tall: 0.5
+  tall: 0.445
   made of: fur
   legs.long: 0.6
   legs.thick: 0.85
@@ -1471,8 +1472,8 @@ meerkat
   trunk.wide: 0.8
   trunk.deep: 0.85
   legs.long: 0.8
-  neck.long: 1.5
-  neck.tilt: -45
+  neck.long: 1.25
+  neck.tilt: -22
   head.snout: 1.35
   head.big: 0.95
   ear.long: 0.4
@@ -1488,7 +1489,7 @@ hyena
   size: high 0.7 1.1 | kg 25 80 | pace 0.8 1.5 | source own knowledge
   marks: high shoulders, sloping back, spots, round ears
   words: hyenas, african wild dog, ~jackal
-  tall: 0.78
+  tall: 0.74
   trunk.wide: 1
   neck.thick: 1.35
   neck.long: 1.1
@@ -1497,7 +1498,7 @@ hyena
   ear.long: 0.8
   coat.1: back b09468 | second 4a3826 | belly c4ac84 | ends 4a3a2a | pattern spots | size 0.07 | share 0.35 | hair 0.02
   coat.2: none
-  form.withers: 0.24
+  form.withers: 0.18
 
 buffalo
   is a: hoofed animal
@@ -1505,7 +1506,7 @@ buffalo
   size: high 1.4 2.1 | kg 450 1200 | pace 0.9 1.7 | source own knowledge
   marks: huge shoulders, shaggy dark front, short curved horns
   words: bison, water buffalo, ~yak, ~wildebeest, ~musk ox
-  tall: 1.12
+  tall: 1.36
   trunk.deep: 1.12
   trunk.wide: 1.1
   neck.thick: 1.5
