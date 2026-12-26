@@ -8717,3 +8717,11 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
+
+## 2026-12-26 05:20 UTC, h33/ui: the maker's screen answers while one types, and works with a gamepad
+- **Goal (lead):** interface to 8, job 1: unknown words marked, what was understood in plain words, short suggestions, last phrases by arrow key, all with a controller.
+- **core/Modes/Maker/Typed.cs (new):** which typed words the answer calls not understood; the sentence of what will stand there (empty when it is just what was typed); offers: the word being typed (things and describing words), and for a thing that stands already how it could go on ("with wings", "that follows me"). LetterBoard: letters for a gamepad.
+- **game/Modes/MakerPanel.cs (modes lane's file, input touched on the lead's order):** arrow up/down through the last 8 phrases, down again to what was being typed; gamepad: LB opens the line with the letters, stick or cross walks, A types, X deletes, Y space, RB takes the first offer, LB the phrase before, RT makes it, B closes. RB outside the line is the wheel as before. A half-typed word shows no thing, no price, no complaint.
+- **game/Ui/MakerHud.cs, Hud.cs, HudState.cs, GameLink.cs, SurvivalGame.cs, UiSettings.cs:** drawing of it; the keys at the foot give way to the letters.
+- **Tests:** test Typed 19 passed, 0 failed (60 offers all understood); interface demo 116 PASS, 0 FAIL (before the last small change: half words); tour maker in the real game with --pad after it: all ok (wheel, then "o" + RB + RT makes an ox); with keys before it: all ok up to the title (cut off by my time limit before the last line). test/modes: still running at this entry. Pictures: docs/art/port/maker_words.jpg.
+- **Not verified:** a real gamepad in a hand (only sent events), a gamepad whose guard button was changed, two makers over the net.
