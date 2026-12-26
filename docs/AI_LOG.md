@@ -8854,3 +8854,15 @@ In round 2 the bite film showed no hit at all (staging). After round 3 I changed
 
 ### Effects lane (2026-12-26): h33/join9 (8954128d) merged into h33/fx after step 30
 Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one film of the ray in the real game: no errors, effects 0.39 ms mean, 0.87 longest. No other tests on the merge.
+
+## 2026-12-26 - Effects lane, step 31 (branch h33/fx): the glow round a person in the monster's sight
+
+**Goal (lead):** online Survival with one player as the monster: a just perceivable red warmth round a human player in direct sight, stronger the longer the sight holds, gone within 0.3 s, never through walls, a quiet sign for the one aimed at; at R 1, 4, 12, on Low, day, night, in a crowd; at most three.
+
+**The call:** `Fx.Sighted(int person, Vector3 foot, float strength, bool locked, float tall = 1.75f)`, in every picture for everybody in sight. `person` = any number that stays the same; whoever is not named any more cools down in 0.3 s. If more than three are named, the strongest stay, the locked one first. WHO is in sight, and that strength grows with time, is the online lane's half: nothing calls it in the game yet.
+
+**Files:** `godot/game/Fx/FxSighted.cs` (new: three leaves, warmed up at loading), `godot/shaders/fx/sighted.gdshader` (new: stands slightly behind the person, tested against depth, no light, no interface; far away the rim keeps 1.3 % of the picture's height), `Fx.cs` (two calls), `FxGame.cs` (strip `--what=sight`), sheet `docs/art/port/fx_step31_sighted.jpg` (Low quality; each picture has an enlarged piece; two at full strength, one of them locked, the third at half). No borrowed work.
+
+**Checks:** build 0 errors; `tools/port/loose.sh` PASS; six films on Low without errors, all effects together 0.09 to 0.19 ms on average, 0.39 ms at most (software card). First version was too strong and looked like a box at R 4 and 12 by day: strength about halved, edge made round.
+
+**Not verified:** the movement and the 0.3 s fading by eye (single pictures only); a wall in front (people in front do cover it, a wall goes through the same depth test); the sight job on High after the last change; a real card; a real online round; no blind judge.
