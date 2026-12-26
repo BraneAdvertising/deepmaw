@@ -1,7 +1,7 @@
 # what each kind measures: longest side in metres, triangles from close by, places to sit, narrow (one behind the other) or wide. Written by: MakeTest sizes godot/core/Make/Wide/Sizes.txt; read by Limits.cs
 abacus: 0.41 4832 0 narrow
 accordion: 0.517 2288 0 narrow
-airliner: 36.7 8528 20 wide
+airliner: 36.7 8528 24 wide
 alarm clock: 0.174 3416 0 narrow
 alien: 1.446 6020 0 narrow
 alpaca: 1.729 10776 0 narrow
@@ -158,7 +158,7 @@ comb: 0.18 1576 0 narrow
 combine harvester: 7.565 1604 20 wide
 compass: 0.1 1056 0 narrow
 computer: 0.33 3316 0 narrow
-concrete mixer: 7.1 3276 15 wide
+concrete mixer: 7.1 3276 2 wide
 cone: 0.52 524 0 narrow
 confetti: 0.4 2284 0 narrow
 cooker: 0.847 1656 1 narrow
@@ -236,7 +236,7 @@ ferris wheel: 11.45 2884 24 wide
 field: 8.1 9089 0 wide
 filing cabinet: 1.32 572 0 narrow
 fir: 2.7 8914 0 wide
-fire engine: 7.582 10058 20 wide
+fire engine: 7.582 10058 2 wide
 fire extinguisher: 0.528 1212 0 narrow
 fire station: 12.446 1564 0 wide
 firefighter: 1.884 11872 0 narrow
@@ -301,7 +301,7 @@ gumball machine: 0.48 6208 0 narrow
 hair dryer: 0.241 976 0 narrow
 hammer: 0.327 876 0 narrow
 hammock: 3.33 2848 1 narrow
-hamster: 0.121 10960 0 narrow
+hamster: 0.122 10964 0 narrow
 hamster ball: 1.83 1096 0 wide
 hand bell: 0.178 2140 0 narrow
 hand cart: 1.868 2992 1 narrow
@@ -373,7 +373,7 @@ library: 13 1944 0 wide
 light bulb: 0.113 1968 0 narrow
 lighthouse: 21.9 3790 0 wide
 lightning: 1.5 52 0 narrow
-limousine: 8.347 9062 12 wide
+limousine: 8.347 9062 14 wide
 lion: 2.653 11298 1 narrow
 lipstick: 0.078 312 0 narrow
 lobster: 0.521 9000 0 narrow
@@ -466,7 +466,7 @@ pillow: 0.642 6668 1 narrow
 pineapple: 0.31 7836 0 narrow
 ping pong table: 2.74 964 0 wide
 pizza: 0.317 6568 0 narrow
-plane: 10.5 8196 20 wide
+plane: 10.5 8196 4 wide
 planet: 1.9 1080 0 wide
 plank: 1.8 2284 0 narrow
 planter: 1.22 5616 1 wide
@@ -543,7 +543,7 @@ saxophone: 0.78 2000 0 narrow
 scarecrow: 1.8 6124 0 wide
 scarf: 0.694 368 0 narrow
 school: 12.6 888 0 wide
-school bus: 8.647 8660 18 wide
+school bus: 8.647 8660 24 wide
 scissors: 0.212 1128 0 narrow
 scooter: 1.816 4372 2 narrow
 screwdriver: 0.233 456 0 narrow
@@ -554,7 +554,7 @@ shark: 4.151 3476 1 wide
 sheep: 1.405 10668 0 narrow
 shelf: 1.63 396 1 narrow
 shell: 0.091 2908 0 narrow
-ship: 65.91 6454 20 wide
+ship: 65.91 6454 24 wide
 shirt: 1.04 284 0 narrow
 shoe: 0.275 5424 0 narrow
 shoe rack: 0.89 2936 1 narrow
@@ -607,7 +607,7 @@ starfish: 0.212 5904 0 narrow
 station wagon: 4.897 8836 6 wide
 statue: 2.778 9124 0 wide
 steak: 0.231 1092 0 narrow
-steam engine: 7.597 10585 15 wide
+steam engine: 7.597 10585 2 wide
 stethoscope: 0.551 2408 0 narrow
 stick: 0.823 336 0 narrow
 stool: 0.489 400 1 narrow
@@ -676,7 +676,7 @@ trolley: 1.104 4228 1 narrow
 trombone: 1.387 1280 0 narrow
 trophy: 0.25 4620 0 narrow
 trousers: 1.01 140 0 narrow
-truck: 7.325 9496 20 wide
+truck: 7.325 9496 2 wide
 trumpet: 0.573 2272 0 narrow
 tuba: 0.987 2280 0 narrow
 tuk tuk: 2.5 1924 4 wide
@@ -730,4 +730,4 @@ xylophone: 0.472 1744 0 narrow
 yoyo: 0.122 840 0 narrow
 zebra: 2.116 10960 1 narrow
 zebra crossing: 6.92 1512 0 wide
-zeppelin: 19.225 2836 8 wide
+zeppelin: 19.225 2836 6 wide
