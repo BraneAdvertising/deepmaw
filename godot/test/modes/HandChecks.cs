@@ -17,3 +17,15 @@ static class HandChecks
         { var (g, w, p, m) = Night(); var c = Put(g, "car", 3.4f); Step(g, w, 60); p.MoveX = 1; Step(g, w, 25); p.MoveX = 0; bool ok = g.Offer(p, out _, out _, out string word); p.WantUse = true; float x0 = p.X; m.X = m.PrevX = p.X + 34; m.Z = m.PrevZ = p.Z; m.Y = m.PrevY = w.Island.HeightAt(m.X, m.Z); float fast = 0; Step(g, w, 60 * 6, () => { p.MoveX = 1; p.MoveZ = Math.Clamp((m.Z - p.Z) * 0.1f, -0.5f, 0.5f); fast = MathF.Max(fast, c.Body.Speed.Length); if (!g.Deeds.Any(d => d.What == Effect.Crush)) { m.X = m.PrevX = x0 + 34; m.Vx = 0; } }); check("a car is driven into the monster", word == "Drive" && fast > 6 && g.Deeds.Any(d => d.What == Effect.Crush && d.Power > 0.3f), $"\"{word}\", {fast:F0} m/s, went {p.X - x0:F0} m, {string.Join(" ", g.Deeds.Take(4).Select(d => $"{d.What} {d.Power:F2}"))}, falls {w.Fights[m.Id].Falls}"); }
     }
 }
+/// <summary>What a phrase with a deed does in the street in so many seconds, beside one that lacks the deed: how it moves about the person and the monster, and what the monster feels.</summary>
+static class DeedWatch
+{
+    public static void Run(string[] phrases)
+    {
+        foreach (var q in phrases)
+        {
+            var f = Maker.Meant(q); var s = Setup.Making(5); var w = new World(new MatchSetup { Seed = 5, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = new Maker(w, s); g.Game.Settle(w.Town, 5); g.Game.Elapsed = 5; var p = g.Game.Person; p.Z -= 4.5f; var m = g.Moods[0].Hunter.M; void Hold() { m.X = m.PrevX = p.X + 14; m.Z = m.PrevZ = p.Z; m.Vx = m.Vz = 0; p.Safe = 9; } Hold(); m.Y = m.PrevY = w.Island.HeightAt(m.X, m.Z); g.Make(p, q, p.X + 4, p.Y, p.Z, MathF.PI / 2, out var made); if (made == null) { Console.WriteLine($"{q}: not made"); continue; } float dp = 0, dm = 0, went = 0; int n = 0; V was = made.Body.At; for (int t = 0; t < 60 * 20; t++) { Hold(); w.Step(); w.Events.Clear(); if (made.Body.Gone) break; went += (made.Body.At - was).Length; was = made.Body.At; if (t > 600) { n++; dp += (made.Body.At - new V(p.X, p.Y, p.Z)).Length; dm += (made.Body.At - new V(m.X, m.Y, m.Z)).Length; } }
+            var d = g.Doings.Of(made.Body); Console.WriteLine($"{q}: {f.Recipe}, {string.Join(" + ", (made.Body.Thing.Deeds ?? new()).Select(x => $"{x.Verb}({x.About}{(x.Object != null ? " " + x.Object : "")}{(x.When != When.Always ? " " + x.When : "")})"))}; {d.Nature.Manner} {d.Nature.Can}; {(made.Body.Gone ? "gone" : $"went {went:F0} m, {dp / Math.Max(1, n):F0} m from her, {dm / Math.Max(1, n):F0} m from it")}; {g.All.Count} things; {string.Join(" ", g.Deeds.GroupBy(x => x.What).Select(x => $"{x.Key} x{x.Count()} {x.Max(y => y.Power):F2}"))}");
+        }
+    }
+}

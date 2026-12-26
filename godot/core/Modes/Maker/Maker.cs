@@ -6,7 +6,7 @@ namespace Deepmaw.Core.Modes;
 using Body = Making.Body; using Thing = Making.Thing;
 
 /// <summary>What a thing did to a monster.</summary>
-public enum Effect : byte { Crush, Trip, Slide, Hold, Fire, Shock, Lure, Draw, Block, /* by an animal */ Bite, /* it ate something bad */ Sick }
+public enum Effect : byte { Crush, Trip, Slide, Hold, Fire, Shock, Lure, Draw, Block, /* by an animal */ Bite, /* it ate something bad */ Sick, /* frightened, blown about, held in arms: by a thing that was told to (Deeds) */ Scare, Push }
 /// <summary>One of them, for the screen, the sound and the table: when, which hunter, by what thing, how strong (after getting used to it).</summary>
 public readonly record struct Felt(float At, int Who, Effect What, string Word, float Power);
 public enum Refused : byte { None, Word, Size, Charge, Place, Far }
@@ -20,7 +20,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     /// <summary>What was made of the last words, and what was guessed (Phrase.Note).</summary>
     public Phrase Understood; public float Charge = Full; public int Count; public readonly Dictionary<string, int> Used = new(StringComparer.Ordinal);
     /// <summary>A thing as the monsters see it.</summary>
-    public sealed class Made { /* it came apart: its pieces go on */ public bool Broken => Body.Broke; public float Age; public Body Body; public Sense Sense; public string Word; public float Heat, /* seconds it burns on */ Burn, Shocks, Eaten; public float Told = -99; internal float chewed; internal int cut, calls; internal float bites; /* seconds since a person threw it */ public float Thrown; }
+    public sealed class Made { /* it came apart: its pieces go on */ public bool Broken => Body.Broke; public float Age; public Body Body; public Sense Sense; public string Word; public float Heat, /* seconds it burns on */ Burn, Shocks, Eaten; public float Told = -99; internal float chewed; internal int cut, calls; internal int gave; internal float bites; /* seconds since a person threw it */ public float Thrown; }
     /// <summary>What goes on in one of them.</summary>
     public sealed class Mood { public Survival.Hunter Hunter; public float Nerve = 1, Stuck, Slid, Barred, Bash, Struck; public bool Off, Trapped; public float Leaves; internal readonly float[] knows = new float[16]; internal readonly Dictionary<string, float> words = new(StringComparer.Ordinal); internal Made at; internal float sat, shock, burnt, tripped; }
     public readonly List<Mood> Moods = new(); readonly ICover cover; readonly List<(string Word, float At)> last = new(); readonly Combat.Brawl fight;
@@ -74,7 +74,7 @@ public sealed partial class Maker : ISystem, IGround, ICover, IScene
     // ---------------------------------------------------------------- one step
     public void Step(World w, float dt)
     {
-        if (Game.Ending != Ending.None) { Things.Step(dt); Hands(dt); return; } Charge = MathF.Min(Full, Charge + Refill * dt); Doings.Step(dt); Things.Step(dt); Hands(dt);
+        if (Game.Ending != Ending.None) { Things.Step(dt); Hands(dt); return; } Charge = MathF.Min(Full, Charge + Refill * dt); Doings.Step(dt); Told(); Things.Step(dt); Hands(dt);
         for (int i = 0; i < Things.All.Count; i++) { var b = Things.All[i]; if (b.Piece && !b.Gone && b.Age < 0.03f && Of(b.Id) == null) Take(b, b.Thing.Name); }
         foreach (var k in Things.Knocks) if (Of(k.Id) is { } m && !m.Body.Gone && !m.Sense.Lives && k.Speed > 5 && k.Other < 0) Things.Strike(m.Body, k.At, Act.Blow(m.Body.Weight, k.Speed, m.Sense.Hard));
         for (int i = All.Count - 1; i >= 0; i--) { var m = All[i]; if (m.Body.Gone) { All.RemoveAt(i); continue; } Live(m, dt); }
