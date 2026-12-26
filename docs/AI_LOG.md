@@ -9755,3 +9755,15 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 **Tests on df6733a5:** build 0 errors, city 50, fight 105, core 1071 passed, loose PASS.
 **Open:** FERROX's shoulder still hides the intake; the prey lies ON fist and claw, no finger closes round it; GORMAUL at R 1.5 takes a person unseen behind his body.
 **Not verified:** the throat's swelling in a still of its own, eating while walking, animals in the mouth from R 6 on, movement by eye, a real card.
+
+## 2026-12-26 - Effects lane, step 38 (branch h33/fx): plates of the ground stand up out of a stomp
+
+**Goal (lead):** slabs that stand up out of a stomp, one thing with the breaking ground. Merged first: join9 024e4960 (raised heaps, hollow vehicles).
+**Changed, all only drawn (as the buildings lane advised: no rule, no sums, Mounds.cs and Breaking.cs not touched):**
+- `godot/game/Fx/FxSlabs.cs`, `shaders/fx/slab.gdshader` (new): up to 38 plates a stomp (22 below R 3, fewer on Low), hinged at their outer edge, steep near the foot, flatter at the rim; they run outwards, stand 20 to 28 s and sink. One draw call, never more than 160, the oldest give way; road or turf on top, broken stone at the sides. Not in water, not in houses. Cars and people go through them: the rules know nothing of them, and online each PC throws its own.
+- `FxPowers.cs`: the mark under the foot is a dark torn pit, the cracks are narrower and glow half as much, the flash of light is halved, one low ring of dust starts at the foot.
+- The slabs in `MoundView.cs` were not taken over: they are built into the mesh of a heap and cannot move.
+**One blind reader, BEFORE the pit, the narrower cracks and the ring of dust:** GORMAUL by day 6, SKRITCH R 2 4, DEEPMAW by night 5, FERROX R 14 on Low 3; "nowhere do I see the street sink". Changed after that, NOT judged again. The street still does not really sink, it only looks dark there.
+**Sheet:** `docs/art/port/fx_step38_slabs.jpg`: row 1 before, row 2 now (GORMAUL R 6), row 3 SKRITCH R 2 and DEEPMAW R 6 by night (state of the reader), FERROX R 14 on Low (now).
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (before the pit, no shader changed since). Core, fight, city NOT run: no rule touched. Effects 0.18 to 0.29 ms on average; longest picture 1.4 to 1.8 ms at R 2 and 6, but 3.3 to 4.0 ms at R 14 on Low; it was 3.4 before I spread the plates over more pictures, cause not found (houses break there as well).
+**Not verified:** on grass, sand, snow and slopes, two stomps on one spot, movement by eye, a real card.
