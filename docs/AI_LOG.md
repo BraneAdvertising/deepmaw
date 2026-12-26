@@ -10136,3 +10136,11 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Fourth blind judge on whole duels (on 9a6a949f): 5** (blows land 5, reading 6, decisions 5, four ways 5, finish 5). The row is 4.5, 5, 6, 5: one judge strays by about a mark, so rounds three and four cannot be told apart, and the bite that is felt, the rim and the snap have NOT raised the mark for a whole duel. The film of SKRITCH's end was cut off by the time limit after 15 pictures (counted as "no finish" by the judge).
 - **What the four judges agree on:** in the middle of a fight the two stand chest to chest too long, and the ring tells what the body should. Both need held poses of the big wind-ups and shorter holds at R 8 to 20; more effects will not do it.
 - **Not run on 9a6a949f:** the full set (before the rim: fight 105, net_fights 84; modes 91 and net 898 on e8f99e49), a night scene of the rim, cost of the rim.
+
+## 2026-12-26 14:10 UTC: second join
+
+(The entry above headed 14:12 was written at 14:03 UTC.)
+
+- Joined: modes c8de847c, fx 979f5cb5, fight 0c3596dd (all others as above). Sums as stored, build 0 errors.
+- Version 11's long tests so far: story 80/0, fight 105/0, scale 27/1: "the two seas are made quickly 468 ms". Builds of the join ran on the same machine at that moment; to be repeated alone.
+- NOT run yet on this join: gate, long tests, programs.
