@@ -86,7 +86,7 @@ The organic injury control `wound_open` raises modeled torn edges and underlying
 
 The [growth lineup](checks/growth.jpg) frames each form individually. The full archive also includes [portraits of all 16 forms](checks/stages.jpg) and [chase camera views](checks/chase.jpg). The comparisons of [faces](checks/texture_comparison.jpg), [backs](checks/back_comparison.jpg) and [the Abyssal Titan](checks/deepmaw_f3_surfaces.jpg) use earlier builds as baselines. Both surface detail and geometry have changed since those captures.
 
-- Deepmaw starts with pale green flank bars. These break up into flecks as the hide darkens. (In the Godot port he is shown dark blue at every size since 26 December 2026, the pale bars stay; decision of the lead session, open for the owner: `Blue` in godot/game/Kaiju/KaijuModel.cs, 0 = the painted green.) Scales, sensory pits along the lip and healed rake marks catch the light.
+- Deepmaw starts with pale green flank bars. These break up into flecks as the hide darkens. Scales, sensory pits along the lip and healed rake marks catch the light.
 - Ferrox starts in light primer with a construction stripe. Later marks shift through grey-green paint to gunmetal, rust and scorched enamel, with inset panels, weld beads, countersunk fasteners and oil streaks.
 - Gormaul's first dark glassy crust gives way to iron stains, ash, chipped basalt and fine cracks that brighten under charge. The nose and jaw retain softer, wrinkled skin.
 - Skritch loses patches of pale underfur as the hide becomes more diseased. Fine painted hairs follow the modeled tufts around the sores. Veined ears and sacs contrast with the bare rings on the tail.
