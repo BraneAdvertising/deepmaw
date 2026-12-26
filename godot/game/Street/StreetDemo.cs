@@ -69,7 +69,21 @@ public partial class StreetDemo : Node3D
         if (Main.Arg("guests") != null && stage.Crowd is { OtherPeople.Count: 0 } cv) Guests(cv);
         if (Main.Arg("find") is string who && frames < 3) Find(who); if (Main.Arg("cars") != null) Fleet(); if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
     }
-    bool busy; Gate door;
+    /// <summary>--dancers="monkey:ballet;chair:tango": things from words (docs/VERBS.md) dance on the street before the camera, in rows of four, all made about as tall as --tall=1.7; --near how far, --gap how far apart, --deep between the rows. With --series.</summary>
+    void Dancers(float dt)
+    {
+        if (Main.Arg("dancers") is not string all) return; if (dancers == null)
+        {
+            dancers = new(); var l = all.Split(';'); var f = -cam.GlobalBasis.Z with { Y = 0 }; f = f.Normalized(); var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 6), gap = Main.ArgF("gap", 2.2f), deep = Main.ArgF("deep", 2.5f), tall = Main.ArgF("tall", 1.7f); for (int i = 0; i < l.Length; i++)
+            {
+                var q = l[i].Split(':'); var ph = Making.Words.Understand(q[0]); var t = Making.Recipes.Make(ph.Recipe, 1, wish: ph.Wish); if (!Making.Verbs.Find(q[1], out var deed)) { GD.PrintErr("no such verb ", q[1]); continue; } int back = i / 4; var p = eye + f * (far + back * deep) + r * ((i % 4 - 1.5f) * gap + (back % 2) * 0.5f * gap); p.Y = w.Island.HeightAt(p.X, p.Z); float big = tall / MathF.Max(t.Size.Y, 0.7f * MathF.Max(t.Size.X, t.Size.Z));
+                var place = new Node3D { Position = p, Rotation = new(0, MathF.Atan2(-f.X, -f.Z) + 0.35f, 0), Scale = Vector3.One * big }; var node = new MeshInstance3D(); place.AddChild(node); AddChild(place); var walks = Walker.Of(node, t, dances: true); walks.Moves = deed.Moves; dancers.Add(walks);
+            }
+        }
+        /* nobody drives or walks through them */ { var c = w.Crowd; var mid = eye - cam.GlobalBasis.Z * 9; bool Near(float x, float z) => (x - mid.X) * (x - mid.X) + (z - mid.Z) * (z - mid.Z) < 15 * 15; for (int i = 0; i < c.Cars; i++) if (Near(c.Cx[i], c.Cz[i])) w.Food.Alive[c.CarFood[i]] = false; for (int i = 0; i < c.People; i++) if (Near(c.X[i], c.Z[i]) && Near(c.X[i], c.Z[i] - 5)) w.Food.Alive[c.PersonFood[i]] = false; }
+        foreach (var d in dancers) d.Show(Transform3D.Identity, dt);
+    }
+    System.Collections.Generic.List<Walker> dancers; bool busy; Gate door;
     /// <summary>--series=6 --every=0.2: so many pictures one after the other from the running world, shot_0.png and on. With --monster and no --eye the game's own camera follows it (--yaw). --hit: at the first picture the house with most people inside is struck, seen from the street before it.</summary>
     async void Series()
     {
@@ -81,7 +95,7 @@ public partial class StreetDemo : Node3D
         int n = (int)Main.ArgF("series", 6), settle = 10; for (int k = -settle; k < n; k++)
         {
             if (k == 0 && Main.Arg("hit") != null) { var b = w.Town.Buildings[door.House]; float x = door.X - 3 * MathF.Sin(door.Yaw), z = door.Z - 3 * MathF.Cos(door.Yaw); w.Breaking.Strike(BlowKind.Blow, x, b.Y + 10, z, x, b.Y + 10, z, 4, 0); }
-            if (k > 0 || Main.Arg("hit") == null) for (int i = 0; i < (k < 0 ? 2 : (int)(every * 60)); i++) { Step(); if (i + 1 < (int)(every * 60)) { stage.Apply(w.Events); w.Events.Clear(); } }
+            if (k > 0 || Main.Arg("hit") == null) for (int i = 0; i < (k < 0 ? 2 : (int)(every * 60)); i++) { Step(); Dancers(1 / 60f); if (i + 1 < (int)(every * 60)) { stage.Apply(w.Events); w.Events.Clear(); } }
             float dt = k < 0 ? 1 / 30f : every; if (Main.Arg("eye") == null && Main.Arg("hit") == null) { cam.Yaw = Main.ArgF("yaw", 0); for (int i = 0; i < 6; i++) cam.Follow(1, dt / 6); } body?.Draw(1, dt); stage.Apply(w.Events); w.Events.Clear(); for (int i = 0; i < 3; i++) { stage.Draw(1, cam, hero, i == 0 ? dt : 0.001f); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); }
             if (k >= 0) GetViewport().GetTexture().GetImage().SavePng(shot.Replace(".png", $"_{k}.png"));
         }
