@@ -82,14 +82,14 @@ public partial class Fx
     /// <summary>No patches any more.</summary>
     public void Dry() { for (int i = 0; i < patches.Length; i++) patches[i].D.Visible = false; }
     /// <summary>A current that leaps from one place to another.</summary>
-    public void Leap(Vector3 from, Vector3 to, float strength = 1)
+    public void Leap(Vector3 from, Vector3 to, float strength = 1, Color? colour = null)
     {
         var way = to - from; float l = way.Length(); if (l < 0.01f) return; var side = way.Cross(Vector3.Up); side = side.LengthSquared() < 1e-6f ? Vector3.Right : side.Normalized(); var up = side.Cross(way / l); float w = 0.006f * MathF.Sqrt(MathF.Max(0.25f, l)) * (0.6f + strength), hold = Calm < 1 ? 0.25f : 0.07f;
         /* halved again and again, each time with half the shift: large bends and small ones, as lightning has them */ int n = l > 1.2f ? 16 : 8; Span<Vector3> p = stackalloc Vector3[n + 1]; p[0] = from; p[n] = to; float off = 0.15f * l; for (int step = n; step > 1; step /= 2, off *= 0.55f) for (int k = step / 2; k < n; k += step) p[k] = (p[k - step / 2] + p[k + step / 2]) / 2 + (side * N() + up * N()) * off;
-        for (int k = 1; k <= n; k++) { Bolt(p[k - 1], p[k], w, hold); if (k < n - 2 && U() < 0.13f) { var q = p[k] + (way / l * R(0.05f, 0.14f) + side * N() * 0.12f + up * N() * 0.12f) * l; Bolt(p[k], q, 0.5f * w, hold); Bolt(q, q + (way / l * 0.06f + side * N() * 0.07f + up * N() * 0.07f) * l, 0.3f * w, hold); } }
-        for (int i = Many(3); i > 0; i--) Sparks.Add(to, new Vector3(N(), U(), N()) * 2.2f * MathF.Sqrt(l), R(0.15f, 0.5f), 0.4f * w, new Color(0.6f, 0.85f, 1), 6 * Calm, 9.8f, 0.5f, Ground(to.X, to.Z) + 0.02f, 0.03f);
+        for (int k = 1; k <= n; k++) { Bolt(p[k - 1], p[k], w, hold, colour); if (k < n - 2 && U() < 0.13f) { var q = p[k] + (way / l * R(0.05f, 0.14f) + side * N() * 0.12f + up * N() * 0.12f) * l; Bolt(p[k], q, 0.5f * w, hold, colour); Bolt(q, q + (way / l * 0.06f + side * N() * 0.07f + up * N() * 0.07f) * l, 0.3f * w, hold, colour); } }
+        for (int i = Many(3); i > 0; i--) Sparks.Add(to, new Vector3(N(), U(), N()) * 2.2f * MathF.Sqrt(l), R(0.15f, 0.5f), 0.4f * w, colour ?? new Color(0.6f, 0.85f, 1), 6 * Calm, 9.8f, 0.5f, Ground(to.X, to.Z) + 0.02f, 0.03f);
     }
-    void Bolt(Vector3 a, Vector3 b, float w, float hold) { const float slow = 0.001f; /* a streak is as long as its way in Long seconds: here it hardly moves and is only long */ Sparks.Add((a + b) / 2, (b - a) * slow, hold, w, new Color(0.62f, 0.84f, 1), 16 * MathF.Max(Calm, 0.25f), 0, 0, -1e9f, 1 / slow); Sparks.Add((a + b) / 2, (b - a) * slow, hold, 4.5f * w, new Color(0.16f, 0.36f, 1), 1.6f * MathF.Max(Calm, 0.25f), 0, 0, -1e9f, 1 / slow); }
+    void Bolt(Vector3 a, Vector3 b, float w, float hold, Color? colour = null) { var c0 = colour is { } k ? k.Lerp(Colors.White, 0.55f) : new Color(0.62f, 0.84f, 1); var c1 = colour is { } k1 ? k1 * k1 : new Color(0.16f, 0.36f, 1); const float slow = 0.001f; /* a streak is as long as its way in Long seconds: here it hardly moves and is only long */ Sparks.Add((a + b) / 2, (b - a) * slow, hold, w, c0, 16 * MathF.Max(Calm, 0.25f), 0, 0, -1e9f, 1 / slow); Sparks.Add((a + b) / 2, (b - a) * slow, hold, 4.5f * w, c1, 1.6f * MathF.Max(Calm, 0.25f), 0, 0, -1e9f, 1 / slow); }
     // ---- inside -----------------------------------------------------------------------------------------------------
     static void Skins(Node n, List<GeometryInstance3D> into) { if (n is MeshInstance3D or MultiMeshInstance3D) into.Add((GeometryInstance3D)n); foreach (var c in n.GetChildren()) Skins(c, into); }
     Ailing Take(Node3D node, Making.Thing thing, Func<Transform3D> place, Func<int, Vector3> live)

@@ -11,11 +11,16 @@ public sealed partial class Maker
     readonly System.Collections.Generic.Dictionary<string, Phrase> objects = new(StringComparer.Ordinal);
     /// <summary>The object of a deed as a thing: fire, water, bubbles, eggs.</summary>
     Sense What(string name, out Making.Thing t) { t = null; if (string.IsNullOrEmpty(name)) return default; if (!objects.TryGetValue(name, out var f)) objects[name] = f = Meant(name == "ice" ? "block of ice" : name == "fire" ? "camp fire" : name == "current" || name == "electricity" ? "battery" : name); if (f.Recipe == null) return default; t = f.Make(1); return Sense.Of(t); }
+    /// <summary>For the picture (game/Fx/FxDeeds.cs): every deed when it is done, with its object and what that is like.</summary>
+    public Action<Done, Making.Thing, Sense> Seen; readonly System.Collections.Generic.Dictionary<string, (Making.Thing, Sense)> looks = new(StringComparer.Ordinal);
+    void Shows(in Done o) { if (Seen != null) { string of = o.Deed.Object ?? ""; if (!looks.TryGetValue(of, out var k)) { var w0 = What(of, out var t0); looks[of] = k = (t0, w0); } /* made once for each word: making it costs a millisecond or more */ Seen(o, k.Item1, k.Item2); } }
+    /// <summary>What a thing goes on doing by itself every second or so: another PC works out when; the others are told (core/Net/MakeNet.cs).</summary>
+    static bool Steady(Verb v) => v is Verb.Blow or Verb.Shine or Verb.Sound or Verb.Give or Verb.Pour or Verb.Drop or Verb.Move; internal readonly System.Collections.Generic.List<Done> Dones = new();
     void Told()
     {
         foreach (var o in Doings.Out)
         {
-            var m = Of(o.By.Id); if (m == null) continue; float much = Math.Clamp(o.Deed.Much <= 0 ? 1 : o.Deed.Much, 0.2f, 2), size = Math.Clamp(0.5f + 0.25f * MathF.Cbrt(o.By.Weight), 0.5f, 2.2f); Mood q = null; float near = 1e9f; foreach (var x in Moods) if (!x.Off && !x.Trapped && x.Hunter.M.Alive && Dist(x.Hunter.M, o.At) is var d && d < near) { near = d; q = x; } if (q != null) near -= 0.7f * q.Hunter.M.R; bool foe = o.To == null && near < 2.8f + o.By.Reach;
+            var m = Of(o.By.Id); if (m == null) continue; Shows(o); if (Shared && !Steady(o.Deed.Verb)) Dones.Add(o); float much = Math.Clamp(o.Deed.Much <= 0 ? 1 : o.Deed.Much, 0.2f, 2), size = Math.Clamp(0.5f + 0.25f * MathF.Cbrt(o.By.Weight), 0.5f, 2.2f); Mood q = null; float near = 1e9f; foreach (var x in Moods) if (!x.Off && !x.Trapped && x.Hunter.M.Alive && Dist(x.Hunter.M, o.At) is var d && d < near) { near = d; q = x; } if (q != null) near -= 0.7f * q.Hunter.M.R; bool foe = o.To == null && near < 2.8f + o.By.Reach;
             switch (o.Deed.Verb)
             {
                 case Verb.Shine: m.Sense.Bright = MathF.Max(m.Sense.Bright, 0.6f * much); break;

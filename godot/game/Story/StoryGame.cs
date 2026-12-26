@@ -16,7 +16,7 @@ public partial class StoryGame : Node3D
     Monster Me => Mine?.Invoke() ?? hero; KaijuView mate; Label3D tag; KaijuView Own => mate != null && Me != hero ? mate : body; float Pace => Linked != null ? 1 : Run.Slow;
     /// <summary>Online: what the keys say.</summary>
     /// <summary>What the player has set for looking about; GameLink does the same for the matches.</summary>
-    void Hands(string _) { if (!IsInstanceValid(chase) || !IsInstanceValid(controls)) return; chase.Fov = UiSettings.Fov - 7; controls.MouseSpeed = 0.0026f * UiSettings.LookSpeed; controls.StickSpeed = 2.6f * UiSettings.LookSpeed; controls.InvertY = UiSettings.InvertLook; }
+    void Hands(string _) { if (!IsInstanceValid(chase) || !IsInstanceValid(controls)) return; chase.Fov = ChaseCamera.Lens(UiSettings.Fov); controls.MouseSpeed = 0.0026f * UiSettings.LookSpeed; controls.StickSpeed = 2.6f * UiSettings.LookSpeed; controls.InvertY = UiSettings.InvertLook; }
     public override void _ExitTree() => UiSettings.Changed -= Hands;
     /// <summary>For checks: how the chapter's camera and hands stand.</summary>
     public (float Fov, float Mouse, bool Invert, float Clock) Felt => (chase.Fov, controls.MouseSpeed, controls.InvertY, world.Time + (Run.Scene?.T ?? 0));
