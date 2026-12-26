@@ -10148,3 +10148,14 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 ## 2026-12-26 14:27 UTC: version 11, long tests
 
 - modes 91/0, net_test 910/0. scale 27/1 (time, to be repeated alone). net_pages duel, feast, silent, hostleaves: 15 PASS, 1 FAIL: "the guest reads that the line was lost". Not a fault of the game: 55eee416 changed the sentence to "Lost connection to the host. These are the last known results.", the check still looked for the old one. Check mended here; NOT run again yet.
+
+## 2026-12-26 (late lane): the coast and the ice mended, feet measured, one run from R 1,000
+- **Goal (lead):** DEEPMAW seemed to float over the fields; the forest a flat round patch; clay-brown rock and a loose tile in the ice; how long until a player sees and stands on a land of the second sea. Picture: `docs/art/port/land_mended.jpg`.
+- **Feet:** the drawn land and the rules' ground are the same: 0.000 R apart at the 64 and 160 mesh points within 2 R of a hero standing at R 3,000 and 4,700; lowest joint -0.007 and 0.019 R from the ground, and the shadow meets the foot. The floating look came from the running stride seen from above. No game code changed for this. `godot/game/Scale/Strip.cs`: `--look=city` prints FEET, DRAWN and MESH lines, `--stand=1` makes him stand.
+- **Woods** (`godot/shaders/scale/woods.gdshader`): cut by the same parcels as the fields, thinner to the rim, no round edge, 1.5 to 2.4 times as high, crowns catch light.
+- **Ice** (`godot/shaders/scale/isle.gdshaderinc`): every island of the second sea beyond z -160 km is snow and dark rock; the loose tile beside a cliff is no longer drawn.
+- **Found on the way** (`godot/shaders/scale/cyclone.gdshader`): a cyclone seen from inside covered the picture with hard white stripes; close to the eye it now thins to a haze.
+- **Run from R 1,000** (new mode `dotnet run -c Release --project godot/test/scale -- lands`; 12 seeds, pilot 0.6, 3 rivals, at most 420 s; "in sight" = the land's radius is over a quarter of the way to its coast): in sight at once in 6 of 12, else after 11 to 137 s. Stands on it in 8 of 12, after 90 to 273 s, median about 173 s, at R 3,300 to 12,800; 4 of 12 never. The nearest land begins 91 to 367 km off. Over the 90 s asked for. What would have to move: the inner limit of the lands in `Isles.Wild` (`inner = 1.3 * core`), or the sign that leads the player (`Lead`) pointing to a land. No rule changed.
+- **Tests:** all_shaders PASS, test/scale all passed, test/same 0 FAIL, SeaChecks 21 passed 0 failed.
+- **Not verified:** the woods from close by, High and Low, the cost of these changes, a real card, programs.sh on this state, whole godot/test, modes, story.
+- **Open:** a cyclone at middle distance (about 3 of its sizes) still shows streaks; the snow close by looks a little like pressed foil; the 6 % at Medium stays for a real card.
