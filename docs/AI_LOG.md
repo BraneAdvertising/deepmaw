@@ -8450,3 +8450,4 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Tests:** test/sound 21 PASS (5 new). Core 968 passed, 0 failed (built before this step, with the animals). test/make: two time limits failed with core beside it; alone: FAIL  from the word to what is seen from close by under 50 ms (the best of its runs)  11.1 ms on average over all runs, slowest thing 173.7 (drinking fountain) FAIL  word to three meshes under 50 ms  34.35 ms on average, at most 127.3 (fawn); 6263, 1774, 711 triangles on average 2 FAILED .
 - **Not verified:** nothing heard by an ear; whether the synthetic voices are pleasant; deeds that wait for something (nobody calls Performs for them yet).
 - **Open:** Deed should carry its word (the story lane has it on its branch): until then "moos", "claps", "creaks" only call.
+- **Afterwards:** the two time limits of test/make fail in e67c4d37 without this work as well (drinking fountain 166.6 ms, fawn 124.1).
