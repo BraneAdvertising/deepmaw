@@ -1,15 +1,15 @@
 # words, other words : deed, who it is about, when, and how it moves (docs/VERBS.md). A word already read above can be a start: "tango: dance beat=1.2 ..."
 # ---- ways to move: only numbers
-dance, boogie, groove: beat=2 bob=0.06 sway=0.22 step=0.45 reach=0.55 turn=0.04 rear=0.6
-breakdance, break dance, breakdancer: beat=1.6 tip=0.75 turn=0.6 reach=1 snap=0.35
+dance, boogie, groove: beat=2 bob=0.06 sway=0.22 step=0.45 reach=0.55 turn=0.04 rear=0.6 | 4 | 3 reach=1 sway=0.3 bob=0.09 | 1 turn=0.6
+breakdance, break dance, breakdancer: beat=1.6 tip=0.75 turn=0.6 reach=1 snap=0.35 | 3 tip=0 turn=0 rear=1 step=0.5 sway=0.2 reach=0.6 | 4 turn=1.3 | 3 tip=1 turn=0 beat=0.02 reach=0.7 off=0.5
 headspin: beat=1 tip=1 turn=1.8 reach=0.5
-waltz: dance beat=1.5 bob=0.09 sway=0.16 turn=0.3 go=0.6 reach=0.35 step=0.2
-ballet, pirouette: dance beat=0.8 bob=0.03 sway=0.05 turn=0.8 reach=1 step=0.6 snap=0 rear=1
-tap dance, tapdance, river dance: dance beat=5 bob=0.03 sway=0.03 reach=0.15 step=0.95 turn=0
-hula, belly dance: dance beat=1.6 bob=0 sway=0.45 step=0.05 reach=0.6 turn=0
-disco: dance beat=2 reach=0.9 snap=0.5 sway=0.3
-robot dance: dance beat=1.6 snap=1 sway=0.3 nod=0.2 reach=0.7
-tango: dance beat=1.1 snap=0.7 go=0.9 sway=0.12 nod=0.1 step=0.25
+waltz: dance beat=1.8 bob=0.09 sway=0.16 turn=0.3 go=0.45 reach=0.35 step=0.2 rear=1 | 1 bob=0.12 step=0.35 | 2 bob=-0.05 step=0.1
+ballet, pirouette: dance beat=1 bob=-0.08 sway=0.03 turn=0 reach=1 step=0 snap=0 rear=1 off=0 | 2 reach=1 | 3 turn=1.1 step=0.3 | 1 bob=0.1 reach=0.3 | 2 hop=0.35 go=1.2 off=0.5
+tap dance, tapdance, river dance: dance beat=6 bob=0 sway=0 reach=0.12 step=-0.35 turn=0 rear=1 off=0 | 9 | 3 beat=3 step=-0.5 | 9 | 3 beat=0.02 step=0 reach=0.5
+hula, belly dance: dance beat=1.3 bob=0 sway=-0.45 step=0 reach=0.5 turn=0 rear=1 | 8 | 4 reach=0.9 off=0 | 4 turn=0.15
+disco: dance beat=2 reach=0.9 snap=0.5 sway=0.3 | 4 | 2 step=0 reach=1 snap=0.9 off=1 | 2 turn=0.5
+robot dance: dance beat=1.6 snap=1 sway=0.07 nod=0.15 reach=0.8 step=0 bob=0 rear=1 | 3 | 1 turn=0.25 | 2 nod=0.45 reach=0.2 | 2 reach=1 off=0
+tango: dance beat=1.1 snap=0.7 go=0.9 sway=0.12 nod=0.1 step=0.25 | 3 | 1 turn=0.3 go=0 step=0.3 snap=0.3
 twerk: dance beat=4 nod=0.25 sway=0.05 reach=0.1 rear=0
 headbang, mosh: beat=2.6 nod=0.7 bob=0.05 off=0
 conga, march, parade: beat=1.9 step=0.7 go=0.8 bob=0.05
