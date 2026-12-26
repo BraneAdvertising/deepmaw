@@ -284,6 +284,8 @@ Fight in town with falling houses (`--scene=town`, 60 s, before 4 runs, after 6;
 | hit | 31 % of 26 | 23 % of 35 |
 | tearing | 65 % of 26 | 36 % of 44 |
 
+**Own steps, counted anew (26 December).** The table above flatters the steps: the ruler credited everything else with 9 dB of stepping back, whether it did or not, and left out the ground and the crack that belong to the footfall. One picture after the foot lands, with what has really stepped back: 86 % of 98 buried before, 30 % of 99 now (R 12, 20, 32, 60, `tools/port/sound/buried.py`; the same R gives the same fight). For a quarter of a second rubble, engines and sirens give way 6 dB to the hero's foot, and it lands 2.6 dB heavier in the thick of a fight. What still lies over it are bites, hits and the rival's cries, as it should be. Price: bite into the rival buried 32 % of 75 instead of 21 % of 70.
+
 The bite into the rival did not get better: hit, ray and cry of the same blow lie over it, and 1 LU more on it changed nothing.
 
 ### Near and far, ground and flesh, inside and outside
