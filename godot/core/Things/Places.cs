@@ -34,7 +34,7 @@ public sealed partial class Nature
     static void Grid(List<Place> l, Part p, Grasp how, float y, float share, Thing t) { var (hx, hz) = Flat(p); Fill(l, p.Pose.Place(p.Middle), new V(share * hx, 0, share * hz), how, y, p == null ? 0 : t.Parts.IndexOf(p)); }
     static void Fill(List<Place> l, V mid, V half, Grasp how, float y, int part, float wide = Wide, float deep = Deep, int most = Most)
     {
-        int cx = Math.Max(1, (int)(2 * half.X / wide + 0.12f)), cz = Math.Max(1, (int)(2 * half.Z / deep + 0.12f)); /* along the longer side of a bench one sits next to the other */ if (half.Z < 0.42f) cz = 1; else if (half.X < 0.42f && how == Grasp.Sit) { cx = 1; cz = Math.Max(1, (int)(2 * half.Z / 0.65f)); } while (cx * cz > most) { if (cz > cx) cz--; else cx--; }
+        /* clamped before they are multiplied: with a side of kilometres the product ran over and the list filled the memory */ int cx = Math.Clamp((int)(2 * half.X / wide + 0.12f), 1, most), cz = Math.Clamp((int)(2 * half.Z / deep + 0.12f), 1, most); /* along the longer side of a bench one sits next to the other */ if (half.Z < 0.42f) cz = 1; else if (half.X < 0.42f && how == Grasp.Sit) { cx = 1; cz = Math.Clamp((int)(2 * half.Z / 0.65f), 1, most); } while (cx * cz > most) { if (cz > cx) cz--; else cx--; }
         for (int k = 0; k < cz; k++) for (int i = 0; i < cx; i++) l.Add(new(how, new V(mid.X + (i + 0.5f - 0.5f * cx) * 2 * half.X / cx, y, mid.Z - (k + 0.5f - 0.5f * cz) * 2 * half.Z / cz), part));
     }
     /// <summary>Upper side of what carries the body there, looked for within so many metres.</summary>

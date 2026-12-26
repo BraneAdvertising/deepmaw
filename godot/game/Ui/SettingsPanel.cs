@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Deepmaw.Ui;
 
-/// <summary>The one settings panel, used by the title screen and the pause menu: four short pages. LB / RB (or Q / E while it is open) turn the page.</summary>
+/// <summary>The one settings panel, used by the title screen and the pause menu: five short pages. LB / RB (or Q / E while it is open) turn the page.</summary>
 public partial class SettingsPanel : VBoxContainer
 {
     public Action<string> Page; readonly List<(Button b, ScrollContainer p)> pages = new(); VBoxContainer page; string waiting; Button waitB; Label note; GridContainer keyGrid; Choice monitors; int at;
@@ -13,7 +13,7 @@ public partial class SettingsPanel : VBoxContainer
     public override void _Ready()
     {
         SizeFlagsVertical = SizeFlags.ExpandFill; AddThemeConstantOverride("separation", 14); var tabs = this.Add(new HBoxContainer()); tabs.AddThemeConstantOverride("separation", 22); var bg = new ButtonGroup();
-        foreach (var (n, build) in new (string, Action)[] { ("Picture", Picture), ("Sound", Sound), ("Controls", Controls), ("Game", GamePage) })
+        foreach (var (n, build) in new (string, Action)[] { ("Picture", Picture), ("Sound", Sound), ("Controls", Controls), ("Game", GamePage), ("Voice", VoicePage) })
         {
             var b = tabs.Add(new Button { Text = n, ToggleMode = true, ButtonGroup = bg, Name = "tab_" + n }); var none = UiStyle.Box(Colors.Transparent, 0, null, 0, 0, 6); var on = UiStyle.Box(Colors.Transparent, 0, null, 0, 0, 6); on.BorderColor = UiStyle.Bone; on.BorderWidthBottom = 3; var hov = UiStyle.Box(Colors.Transparent, 0, null, 0, 0, 6); hov.BorderColor = UiStyle.Lure; hov.BorderWidthBottom = 3;
             b.AddThemeStyleboxOverride("normal", none); b.AddThemeStyleboxOverride("pressed", on); b.AddThemeStyleboxOverride("hover_pressed", on); b.AddThemeStyleboxOverride("hover", hov); b.AddThemeColorOverride("font_pressed_color", Colors.White); b.AddThemeColorOverride("font_hover_pressed_color", Colors.White); b.AddThemeColorOverride("font_color", UiStyle.Dim); b.AddThemeFontOverride("font", UiStyle.Font(800)); b.AddThemeFontSizeOverride("font_size", 17);
@@ -48,7 +48,7 @@ public partial class SettingsPanel : VBoxContainer
     // ------------------------------------------------------------------ pages
     void Picture()
     {
-        Pick("Graphics", new[] { ("low", "Low"), ("medium", "Medium"), ("high", "High"), ("ultra", "Ultra") }, UiSettings.Quality, v => { UiSettings.Quality = v; note.Text = Notes[v]; }, "quality"); var ind = page.Add(new MarginContainer()); ind.AddThemeConstantOverride("margin_left", 144); ind.AddThemeConstantOverride("margin_top", -8); note = ind.Add(UiStyle.Text(Notes.GetValueOrDefault(UiSettings.Quality, ""), 13, 600, UiStyle.Dim, true));
+        Pick("Graphics", new[] { ("low", "Low"), ("medium", "Medium"), ("high", "High"), ("ultra", "Ultra") }, UiSettings.Quality, v => { UiSettings.Quality = v; note.Text = Notes[v] + Deepmaw.Quality.Small(v); }, "quality"); var ind = page.Add(new MarginContainer()); ind.AddThemeConstantOverride("margin_left", 144); ind.AddThemeConstantOverride("margin_top", -8); note = ind.Add(UiStyle.Text(Notes.GetValueOrDefault(UiSettings.Quality, "") + Deepmaw.Quality.Small(UiSettings.Quality), 13, 600, UiStyle.Dim, true));
         Pick("Window", new[] { ("full", "Full screen"), ("window", "Window") }, UiSettings.Window, v => UiSettings.Window = v, "window");
         int n = DisplayServer.GetName() == "headless" ? 1 : DisplayServer.GetScreenCount(); if (n > 1) { var o = new (string, string)[Mathf.Min(n, 4)]; for (int i = 0; i < o.Length; i++) o[i] = ($"{i}", $"{i + 1}"); monitors = Pick("Monitor", o, $"{(UiSettings.Monitor < 0 ? DisplayServer.GetPrimaryScreen() : UiSettings.Monitor)}", v => UiSettings.Monitor = int.Parse(v), "monitor"); }
         Pick("Frame limit", new[] { ("0", "None"), ("30", "30"), ("60", "60"), ("120", "120") }, $"{UiSettings.Cap}", v => UiSettings.Cap = int.Parse(v), "cap"); Slide("Field of view", 50, 80, 1, UiSettings.Fov, v => $"{v:0}\u00b0", v => UiSettings.Fov = v, "fov");
@@ -58,10 +58,20 @@ public partial class SettingsPanel : VBoxContainer
     void Sound()
     {
         Slide("Volume", 0, 1, 0.05f, UiSettings.Volume, Pc, v => UiSettings.Volume = v, "sound"); Slide("Music", 0, 1, 0.05f, UiSettings.Music, Pc, v => UiSettings.Music = v, "sound"); Slide("Effects", 0, 1, 0.05f, UiSettings.Effects, Pc, v => UiSettings.Effects = v, "sound"); Slide("Voices", 0, 1, 0.05f, UiSettings.Voices, Pc, v => UiSettings.Voices = v, "sound");
-        Toggle("Voice and text online", "Off", "On", UiSettings.Chat, v => UiSettings.Chat = v, "sound"); Pick("Microphone", new[] { ("off", "Off"), ("push", $"Hold {UiSettings.KeyName("talk")}"), ("open", "Always on") }, UiSettings.Mic, v => UiSettings.Mic = v, "sound"); Slide("Friends' voices", 0, 1, 0.05f, UiSettings.Friends, Pc, v => UiSettings.Friends = v, "sound");
         if (UiSettings.HasNewMusic) Toggle("Soundtrack", "Original", "New", UiSettings.NewMusic, v => UiSettings.NewMusic = v, "sound");
         Pick("Subtitles", new[] { ("0", "Off"), ("0.85", "Small"), ("1", "Normal"), ("1.35", "Large") }, UiSettings.Subtitles < 0.5f ? "0" : UiSettings.Subtitles < 0.95f ? "0.85" : UiSettings.Subtitles > 1.1f ? "1.35" : "1", v => UiSettings.Subtitles = Num(v), "subtitles"); Pick("Behind them", new[] { ("0", "Nothing"), ("0.76", "Dark"), ("1", "Black") }, UiSettings.SubField < 0.3f ? "0" : UiSettings.SubField > 0.9f ? "1" : "0.76", v => UiSettings.SubField = Num(v), "subtitles");
     }
+    /// <summary>Talking with friends in a match online. Every change counts at once.</summary>
+    void VoicePage()
+    {
+        page.Add(UiStyle.Text("Talk and write to friends in a match online. The microphone stays off until you switch it on here. Nothing is recorded.", 14, 600, UiStyle.Dim, true));
+        Toggle("Voice and text", "Off", "On", UiSettings.Chat, v => { UiSettings.Chat = v; Tell(); }, "sound"); Pick("Microphone", new[] { ("off", "Off"), ("push", $"Hold {UiSettings.Label("talk")}"), ("open", "Always on") }, UiSettings.Mic, v => { UiSettings.Mic = v; Tell(); }, "sound");
+        var which = Row("Which one").Add(new Button { Name = "mic_name", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0, 38) }); void Names() => which.Text = UiSettings.MicName.Length == 0 ? "The one of the system" : UiSettings.MicName; Names(); which.Pressed += () => { var all = new List<string> { "" }; foreach (string d in AudioServer.GetInputDeviceList()) if (d != "Default") all.Add(d); UiSettings.Set("sound", () => UiSettings.MicName = all[(all.IndexOf(UiSettings.MicName) + 1) % all.Count], GetWindow()); Names(); };
+        meter = Row("Your voice").Add(new MicMeter { Name = "meter" }); told = page.Add(UiStyle.Text("", 13, 600, UiStyle.Dim, true)); told.Name = "mic_told"; Tell();
+        Slide("Friends' voices", 0, 1, 0.05f, UiSettings.Friends, Pc, v => UiSettings.Friends = v, "sound"); Toggle("Friends far away", "Over the radio", "Plain voices", UiSettings.PlainVoices, v => UiSettings.PlainVoices = v, "sound");
+    }
+    MicMeter meter; Label told; bool silent;
+    void Tell() { if (told != null) told.Text = !UiSettings.Chat ? "Voice and text are off." : UiSettings.Mic == "off" ? "The microphone is off." : silent ? "Nothing is heard from it. Is it the right one, and may the game use it?" : "Speak: the bar has to move."; }
     void Controls()
     {
         Slide("Look speed", 0.25f, 2.5f, 0.05f, UiSettings.LookSpeed, Pc, v => UiSettings.LookSpeed = v, "look"); Toggle("Invert look", "Off", "On", UiSettings.InvertLook, v => UiSettings.InvertLook = v, "look"); Toggle("Vibration", "Off", "On", UiSettings.Vibration, v => UiSettings.Vibration = v, "vibration");
@@ -75,7 +85,7 @@ public partial class SettingsPanel : VBoxContainer
     void DrawKeys() { if (keyGrid == null) return; foreach (var a in UiSettings.Actions) { bool none = UiSettings.PadInUse && a.Pad == JoyButton.Invalid; var b = keyGrid.GetNode<Button>("key_" + a.Id); b.Visible = !none; if (!none) CapOf(a.Id).Set(UiSettings.PadInUse ? UiSettings.Label(a.Id) : UiSettings.KeyName(a.Id)); } }
     void Wait(string id, Button b) { waiting = id; waitB = b; since = Time.GetTicksMsec(); CapOf(id).Set("", UiSettings.PadInUse ? "Press a button" : "Press a key"); }
     void Done() { waiting = null; DrawKeys(); if (IsInstanceValid(waitB) && waitB.Visible) waitB.GrabFocus(); }
-    ulong since; public override void _Process(double dt) { if (waiting != null && Time.GetTicksMsec() - since > 6000) Done(); }   // whoever changes their mind waits a moment: every button can be the answer
+    ulong since; public override void _Process(double dt) { if (meter != null && meter.Silent != silent) { silent = meter.Silent; Tell(); } if (waiting != null && Time.GetTicksMsec() - since > 6000) Done(); }   // whoever changes their mind waits a moment: every button can be the answer
     void GamePage()
     {
         Pick("Units", new[] { ("0", "Metric"), ("1", "Imperial") }, UiSettings.Imperial ? "1" : "0", v => UiSettings.Imperial = v == "1", "units"); Toggle("Color-blind", "Off", "On", UiSettings.ColourBlind, v => UiSettings.ColourBlind = v, "colours"); Slide("Camera shake", 0, 1, 0.1f, UiSettings.Shake, Pc, v => UiSettings.Shake = v, "shake"); Pick("Motion", new[] { ("0", "Full"), ("1", "Less") }, UiSettings.LessMotion ? "1" : "0", v => UiSettings.LessMotion = v == "1", "motion"); Toggle("Flashing", "Off", "On", UiSettings.Flashing, v => UiSettings.Flashing = v, "flashing"); Toggle("Hints", "Off", "On", UiSettings.Hints, v => UiSettings.Hints = v, "hints"); Toggle("Show everything", "Off", "On", UiSettings.ShowAll, v => UiSettings.ShowAll = v, "show_all"); Toggle("Gore", "Off", "Soft", UiSettings.Gore, v => UiSettings.Gore = v, "gore");

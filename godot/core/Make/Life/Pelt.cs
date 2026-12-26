@@ -45,8 +45,8 @@ public sealed class Pelt
     static float One(in Lump l, V p, out float t, out float x, out float y)
     {
         if (!l.Tube) { V ab = l.M1 - l.M0; float ll = V.Dot(ab, ab); t = Math.Clamp(V.Dot(p - l.M0, ab) / ll, 0, 1); x = y = 0; return (p - l.M0 - ab * t).Length - (l.A0 + (l.A1 - l.A0) * t); }
-        V o = p - l.Mid; float out2 = V.Dot(o, o); if (out2 > l.Reach * l.Reach) { t = 0.5f; x = y = 0; return MathF.Sqrt(out2) - 0.7f * l.Reach; }   // behind a sharp bend the planes of its two ends cross, and there the reckoning below would call far places inside
-        float d0 = V.Dot(p - l.M0, l.N0), d1 = V.Dot(l.M1 - p, l.N1), sum = d0 + d1; t = sum > 1e-6f ? d0 / sum : 0.5f; float z = 0; if (t < 0) { z = -d0; t = 0; } else if (t > 1) { z = -d1; t = 1; }
+        float d0 = V.Dot(p - l.M0, l.N0), d1 = V.Dot(l.M1 - p, l.N1), sum = d0 + d1; if (sum < 0.02f * l.Reach) { V o = p - l.Mid; float far = o.Length; if (far > 0.8f * l.Reach) { t = 0.5f; x = y = 0; return far - 0.5f * l.Reach; } }   /* behind a sharp bend the planes of its two ends cross, and there the reckoning below would call far places inside */
+        t = sum > 1e-6f ? d0 / sum : 0.5f; float z = 0; if (t < 0) { z = -d0; t = 0; } else if (t > 1) { z = -d1; t = 1; }
         V m = l.M0 + (l.M1 - l.M0) * t, u = l.U0 + (l.U1 - l.U0) * t, s = l.S0 + (l.S1 - l.S0) * t, v = p - m; y = V.Dot(v, u); x = V.Dot(v, s); float ry = y > 0 ? l.A0 + (l.A1 - l.A0) * t : l.B0 + (l.B1 - l.B0) * t, rx = l.W0 + (l.W1 - l.W0) * t, a = x / rx, b = y / ry, c = z / l.Cap, q = MathF.Sqrt(a * a + b * b + c * c); x = a; y = b; if (q < 1e-4f) return -MathF.Min(rx, ry);
         a /= rx; b /= ry; c /= l.Cap; return q * (q - 1) / MathF.Max(MathF.Sqrt(a * a + b * b + c * c), 1e-9f);
     }
@@ -85,13 +85,17 @@ public sealed class Pelt
     Mesh Grow(int target)
     {
         lumps = all.ToArray(); Array.Sort(lumps, static (a, b) => a.Group.CompareTo(b.Group)); V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; foreach (var l in lumps) { lo = V.Least(lo, l.Mid - new V(l.Reach, l.Reach, l.Reach)); hi = V.Most(hi, l.Mid + new V(l.Reach, l.Reach, l.Reach)); }
-        float h = (hi - lo).Length / 40; var g = Sample(h); for (int k = 0; k < 3; k++) { float miss = 2f * g.Cells / target; if (miss < 1.0f && miss > 0.86f) break; h *= MathF.Sqrt(miss * 1.06f); g = Sample(h); }
+        float h = (hi - lo).Length / 48; var g = Sample(h); for (int k = 0; k < 3; k++) { float miss = 2f * g.Cells / target; if (miss < 1.03f && miss > 0.82f) break; h *= MathF.Sqrt(miss * 1.09f); g = Sample(h); }
         var m = new Mesh(); m.Begin(Pose.Origin, 0, 0, 0, 0); var id = new int[g.F.Length]; int sx = 1, sy = g.Nx, sz = g.Nx * g.Ny; int[] every = new int[lumps.Length], some = new int[lumps.Length], cAll = new int[cuts.Count], cSome = new int[cuts.Count]; for (int i = 0; i < every.Length; i++) every[i] = i; for (int i = 0; i < cAll.Length; i++) cAll[i] = i;
+        var blocks = new Dictionary<int, (int[], int[])>(); const int Side = 12; (int[], int[]) Here(int i, int j, int k)
+        {   // what lies near a block of the net, sought once for all its points
+            int x = i / Side, y = j / Side, z = k / Side, id2 = (z * 1024 + y) * 1024 + x; if (blocks.TryGetValue(id2, out var l)) return l; V q = g.Lo + new V(x + 0.5f, y + 0.5f, z + 0.5f) * (Side * g.H), m0 = Warp(q); float r = 0; for (int n = 0; n < 8; n++) r = MathF.Max(r, (Warp(g.Lo + new V(x + (n & 1), y + (n >> 1 & 1), z + (n >> 2)) * (Side * g.H)) - m0).Length); r = 1.15f * r + 5 * g.H; int a = Some(m0, r, every, every.Length, some), b = SomeCuts(m0, r, cAll, cAll.Length, cSome); return blocks[id2] = (some[..a], cSome[..b]);
+        }
         for (int k = 0; k + 1 < g.Nz; k++) for (int j = 0; j + 1 < g.Ny; j++) for (int i = 0; i + 1 < g.Nx; i++)
         {
             int o = k * sz + j * sy + i, s = Inside(g, o); if (s == 0 || s == 255) continue; V sum = V.Zero; int n = 0; void Edge(int a, int b, V at, V way) { float fa = g.F[o + a], fb = g.F[o + b]; if (fa < 0 == fb < 0) return; sum += at + way * (fa / (fa - fb)); n++; }
             for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) { Edge(a * sy + b * sz, a * sy + b * sz + sx, new(0, a, b), V.Right); Edge(a * sx + b * sz, a * sx + b * sz + sy, new(a, 0, b), V.Up); Edge(a * sx + b * sy, a * sx + b * sy + sz, new(a, b, 0), V.Ahead); }
-            V q = g.Lo + (new V(i, j, k) + sum * (1f / n)) * g.H, p = Warp(q); float e = 0.3f * (Warp(q + new V(0.7f * g.H, 0, 0)) - Warp(q - new V(0.7f * g.H, 0, 0))).Length, r = 6 * e; int c = Some(p, r, every, every.Length, some), cc = SomeCuts(p, r, cAll, cAll.Length, cSome);
+            V q = g.Lo + (new V(i, j, k) + sum * (1f / n)) * g.H, p = Warp(q); float e = 0.3f * (Warp(q + new V(0.7f * g.H, 0, 0)) - Warp(q - new V(0.7f * g.H, 0, 0))).Length, r = 6 * e; var (hereL, hereC) = Here(i, j, k); int c = Some(p, r, hereL, hereL.Length, some), cc = SomeCuts(p, r, hereC, hereC.Length, cSome);
             V Slope(V at, float w) { float a = Field(at + new V(w, -w, -w), some, c, cSome, cc), b = Field(at + new V(-w, -w, w), some, c, cSome, cc), d = Field(at + new V(-w, w, -w), some, c, cSome, cc), f = Field(at + new V(w, w, w), some, c, cSome, cc); return new V(a - b - d + f, -a - b + d + f, -a + b - d + f) * (0.25f / w); }
             float G(int d, int u, int v) => g.F[o + d] - g.F[o] + g.F[o + d + u] - g.F[o + u] + g.F[o + d + v] - g.F[o + v] + g.F[o + d + u + v] - g.F[o + u + v]; V n0 = new V(G(sx, sy, sz), G(sy, sx, sz), G(sz, sx, sy)).Unit; /* which way it slopes the net knows already */ p -= n0 * Math.Clamp(Field(p, some, c, cSome, cc), -1.6f * e, 1.6f * e); V nn = Slope(p, 0.6f * e).Unit; id[o] = Point(m, p, nn, some, c);
         }
@@ -100,6 +104,10 @@ public sealed class Pelt
         {
             int o = k * sz + j * sy + i; bool a = g.F[o] < 0; void Face(int to, int u, int v) { if (a == g.F[o + to] < 0) return; int p = id[o - u - v], q = id[o - v], r = id[o], s = id[o - u]; if (!a) (q, s) = (s, q); float x = MathF.Min(Looks(p, r, q), Looks(p, s, r)), y = MathF.Min(Looks(p, s, q), Looks(q, s, r)); if (MathF.Min(x, y) > 0.8f ? (m.At[p] - m.At[r]).Length < (m.At[q] - m.At[s]).Length : x > y) { m.Three(p, r, q); m.Three(p, s, r); } else { m.Three(p, s, q); m.Three(q, s, r); } }
             Face(sx, sy, sz); Face(sy, sz, sx); Face(sz, sx, sy);
+        }
+        if (thing != null) for (int turn = 0; turn < 2; turn++) for (int i = 0; i < m.Index.Count; i += 3) for (int k = 0; k < 3; k++)
+        {   // where two coats meet: the packed second colour must be the same at all corners of a face, or the picture mixes it into every colour there is
+            int a = m.Index[i + k], b = m.Index[i + (k + 1) % 3]; var (u, v) = m.Print[a]; var (u1, v1) = m.Print[b]; if (v == v1 || u < 0 && u1 < 0) continue; if (u < u1 && u < 0.5f) m.Print[a] = (0, v1); else if (u1 < 0.5f) m.Print[b] = (0, v);
         }
         for (int turn = 0; turn < 3; turn++)
         {   // where a fold is finer than the net a point may have been pulled past its neighbour: such points go to the middle between their neighbours
@@ -116,11 +124,11 @@ public sealed class Pelt
     int Point(Mesh m, V p, V n, int[] some, int count)
     {
         float best = 1e9f, tubeBest = 1e9f; uint tint = 0; int bone = -1, tube = -1; float tt = 0, tx = 0, ty = 0; for (int i = 0; i < count; i++) { ref readonly var l = ref lumps[some[i]]; float d = One(l, p, out float t, out float x, out float y); if (d < best) { best = d; bone = l.Bone; tint = l.Tint; } if (l.Tube && d < tubeBest) { tubeBest = d; tube = some[i]; tt = t; tx = x; ty = y; } }
-        if (bone < 0) { Lost++; float least = 1e9f; foreach (var l in lumps) { float d = (p - l.Mid).Length - l.Reach; if (!(d >= least)) { least = d; bone = l.Bone; tint = l.Tint; } } } int id = m.Point(p, n); if (thing == null) { m.Colour[id] = tint; return id; } m.Of[id] = bone; m.Part[id] = (byte)Math.Min(255, bone); if (tube >= 0 && lumps[tube].Of is { Coat: Coat c } f)
+        if (bone < 0) { Lost++; float least = 1e9f; foreach (var l in lumps) { float d = (p - l.Mid).Length - l.Reach; if (!(d >= least)) { least = d; bone = l.Bone; tint = l.Tint; } } } int id = m.Point(p, n); if (thing == null) m.Colour[id] = tint; else m.Of[id] = bone; if (thing != null) m.Part[id] = (byte)Math.Min(255, bone); if (thing != null && tube >= 0 && lumps[tube].Of is { Coat: Coat c } f)
         {
             float s = lumps[tube].From + (lumps[tube].To - lumps[tube].From) * tt, along = f.Along(s), a = MathF.Atan2(tx, ty); var (one, two, mark) = c.Look(p, n, f.End0 + (f.End1 - f.End0) * along / MathF.Max(1e-6f, f.Length), along, a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Coat.Packed(two, mark);
         }
-        else m.Colour[id] = thing.Parts[bone].Colour; if (m.Print[id].U >= 0) foreach (var (a, b, ra, rb, way) in marks) { V ab = b - a; float t = Math.Clamp(V.Dot(p - a, ab) / MathF.Max(V.Dot(ab, ab), 1e-12f), 0, 1), r = ra + (rb - ra) * t; V v = p - a - ab * t; if (V.Dot(v, v) > 64 * r * r || V.Dot(n, way) < 0) continue; v -= way * V.Dot(v, way); /* how deep it lies does not count */ float w = 0.5f - 0.5f * (v.Length - r) / r; if (w > m.Print[id].U) m.Print[id] = (MathF.Min(w, 1), m.Print[id].V); } foreach (var (a, b, ra, rb, colour) in tones) { float w = Math.Clamp(-Round(p, a, b, ra, rb) / (0.45f * ra), 0, 1); if (w > 0) { m.Colour[id] = Coat.Blend(m.Colour[id], colour, w); if (m.Print[id].U >= 0) m.Print[id] = (m.Print[id].U * (1 - w), m.Print[id].V); } } foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; if (m.Print[id].U >= 0) m.Print[id] = (0, m.Print[id].V); /* its second colour stays: between two points only the mark may change */ } return id;
+        else if (thing != null) m.Colour[id] = thing.Parts[bone].Colour; if (m.Print[id].U >= 0) foreach (var (a, b, ra, rb, way) in marks) { V ab = b - a; float t = Math.Clamp(V.Dot(p - a, ab) / MathF.Max(V.Dot(ab, ab), 1e-12f), 0, 1), r = ra + (rb - ra) * t; V v = p - a - ab * t; if (V.Dot(v, v) > 64 * r * r || V.Dot(n, way) < 0) continue; v -= way * V.Dot(v, way); /* how deep it lies does not count */ float w = 0.5f - 0.5f * (v.Length - r) / r; if (w > m.Print[id].U) m.Print[id] = (MathF.Min(w, 1), m.Print[id].V); } foreach (var (a, b, ra, rb, colour) in tones) { float w = Math.Clamp(-Round(p, a, b, ra, rb) / (0.45f * ra), 0, 1); if (w > 0) { m.Colour[id] = Coat.Blend(m.Colour[id], colour, w); if (m.Print[id].U >= 0) m.Print[id] = (m.Print[id].U * (1 - w), m.Print[id].V); } } foreach (var (a, b, ra, rb, colour) in paint) if (Round(p, a, b, ra, rb) < 0) { m.Colour[id] = colour; if (m.Print[id].U >= 0) m.Print[id] = (0, m.Print[id].V); /* its second colour stays: between two points only the mark may change */ } return id;
     }
 
     /// <summary>A mass of locks, melted into each other where they lie close: a mane, the tail of a horse. One stiff part.</summary>
@@ -146,8 +154,12 @@ public sealed class Pelt
                 m.Tint = tip; m.Three(o, o + 2, o + 1); m.Three(o, o + 3, o + 2); int end = m.Point(At(1), (over * 0.5f + (At(1) - At(0.9f)).Unit).Unit); for (int i = 0; i < steps; i++) for (int j = 0; j < 4; j++) { int a = o + i * 4 + j, b = o + i * 4 + (j + 1) % 4; if (i + 1 == steps) { m.Three(a, b, end); continue; } m.Three(a, b, b + 4); m.Three(a, b + 4, a + 4); } m.Tint = was;
             }
         }
+        /// <summary>The field itself, for whoever builds more than locks: a face, a sleeve, a shoe. Then it needs Fit at the end.</summary>
+        public Pelt Skin => own;
+        /// <summary>How much room it takes, but nothing outside this box.</summary>
+        public Locks Fit(V least, V largest) { foreach (var l in own.all) { V e = new(l.Reach, l.Reach, l.Reach); if (!l.Tube) { float r = MathF.Max(l.A0, l.A1); e = new(r, r, r); lo = V.Least(lo, V.Least(l.M0, l.M1) - e); hi = V.Most(hi, V.Most(l.M0, l.M1) + e); } else { lo = V.Least(lo, l.Mid - e); hi = V.Most(hi, l.Mid + e); } } lo = V.Most(lo, least); hi = V.Least(hi, largest); half = (hi - lo) * 0.5f; middle = (hi + lo) * 0.5f; return this; }
         public override (V, V) Bounds => (half, middle);
-        public override void Draw(Mesh m, int level) { Mesh q; lock (own) q = made[level] ??= own.Grow(most[level]); uint was = m.Tint; int o = m.At.Count; for (int i = 0; i < q.At.Count; i++) { m.Tint = q.Colour[i]; m.Point(q.At[i], q.Normal[i]); } m.Tint = was; for (int i = 0; i < q.Index.Count; i += 3) m.Three(o + q.Index[i], o + q.Index[i + 1], o + q.Index[i + 2]); Lay(m, level); }
+        public override void Draw(Mesh m, int level) { Mesh q; lock (own) q = made[level] ??= own.Grow(most[level]); uint was = m.Tint; int o = m.At.Count; for (int i = 0; i < q.At.Count; i++) { m.Tint = q.Colour[i] == 0 ? was : q.Colour[i]; m.Point(q.At[i], q.Normal[i]); } m.Tint = was; for (int i = 0; i < q.Index.Count; i += 3) m.Three(o + q.Index[i], o + q.Index[i + 1], o + q.Index[i + 2]); Lay(m, level); }
     }
 
     // ---- for the picture
@@ -179,9 +191,9 @@ public sealed class Pelt
     {
         var by = new Dictionary<Flesh, List<(Flesh.Cut, int)>>(); var order = new List<Flesh>(); var balls = new List<int>(); for (int i = 0; i < thing.Parts.Count; i++)
         {
-            var p = thing.Parts[i]; if (p.Stuff.Name != stuff || (b.Roles[i] & (Role.Hears | Role.CutsAir)) != 0 || b.Roles[i] == Role.Bites) continue; if (p.Shape is Flesh.Cut c) { if (p.Name is "lock" or "claw" or "lips") continue; if (!by.TryGetValue(c.Of, out var l)) { by[c.Of] = l = new(); order.Add(c.Of); } l.Add((c, i)); } else if (p.Shape is Turned && p.Pose.At != V.Zero) balls.Add(i);
+            var p = thing.Parts[i]; if (p.Stuff.Name != stuff || (b.Roles[i] & (Role.Hears | Role.CutsAir | Role.CutsWater)) != 0 /* ears, wings and fins are thinner than the net is fine */ || b.Roles[i] == Role.Bites) continue; if (p.Shape is Flesh.Cut c) { if (p.Name is "lock" or "claw" or "lips" or "feather" or "tail feather" or "eye spot") continue; if (!by.TryGetValue(c.Of, out var l)) { by[c.Of] = l = new(); order.Add(c.Of); } l.Add((c, i)); } else if (p.Shape is Turned && p.Pose.At != V.Zero) balls.Add(i);
         }
-        foreach (var f in order) { float r = 1e9f; foreach (var (c, _) in by[f]) for (int k = c.From; k <= c.To; k++) if (k > 0 && k < f.Rings.Length - 1 || f.Rings.Length < 3) r = MathF.Min(r, MathF.Min(f.Rings[k].Wide, 0.5f * (f.Rings[k].A - f.Rings[k].B).Length)); Group(soft * r); foreach (var (c, i) in by[f]) { Tube(f, c.From, c.To, i); Covers.Add(i); bones.Add(i); } }
+        foreach (var f in order) { float r = 1e9f; foreach (var (c, _) in by[f]) for (int k = c.From; k <= c.To; k++) if (k > 0 && k < f.Rings.Length - 1 || f.Rings.Length < 3) r = MathF.Min(r, MathF.Min(f.Rings[k].Wide, 0.5f * (f.Rings[k].A - f.Rings[k].B).Length)); Group(soft * r); foreach (var (c, i) in by[f]) { Tube(f, c.From, c.To, i, order.Count > 14 && f.Rings.Length < 6 ? 1 : 2); Covers.Add(i); bones.Add(i); } }
         foreach (int i in balls) { var p = thing.Parts[i]; Group(0.7f * p.Half.X); Capsule(p.Pose.At, p.Pose.At, p.Half.X, p.Half.X, i); Covers.Add(i); if (p.Colour != b.Coat.Back) Paint(p.Pose.At, p.Pose.At, 1.12f * p.Half.X, 1.12f * p.Half.X, p.Colour); } return Covers.Count > 0;
     }
 }

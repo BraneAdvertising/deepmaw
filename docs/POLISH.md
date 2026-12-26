@@ -2,6 +2,20 @@
 
 Newest state on top. Marks 1 to 10: 10 = as good as the best of its kind, 7 = nobody complains, 5 = works but looks unfinished, 3 = a reason for a bad review. The marks are one player's judgement; the basis is named, films are in docs/art/port/round.
 
+## h33/join9 defd5643, played 2026-12-26, 07:25 to 08:30 UTC (third round), on a STRICTER measure
+
+Same scenes, same way of filming as on 86fd1320, so the two compare. **Both columns are on the stricter measure;** the marks in the section below stay as they were given.
+**Why my marks were too high.** Three lanes had blind judges (one reader each, pictures only): camera 5.5, screen in play 6, end pages 6, text entry 7. I had measured whether a fault was gone (no jumps, hero never hidden, locked keys gone) and gave the mark for that. They asked whether the picture is good: hero behind hints and powers, always the same flat view from behind, lost under water, a hard round hole in the wall, two warnings at once. That is the question of a buyer. So from now on: 7 needs "good to look at in most pictures", not "no fault found"; 8 needs that I would show it in a trailer. An area without a blind judge moved by my own second look at the old films only.
+
+| Area | 86fd1320 | now | What costs most points now | Basis | Lane |
+|---|---|---|---|---|---|
+| Trees | 5 | **7** | firs still dark on one side; crowns are few round lumps | [strip](art/port/round/trees.jpg): the crown goes over with the trunk, nothing hangs in the air; earth and flowers in the grass | nature |
+| Destruction | 6 | **6.5** | at R 8 dust hides the hero altogether for about 0.7 s and half of him for twice that; at R 4 a piece of wall still hangs above for about 0.7 s; under a fallen house the ground is a flat black field | [R 4](art/port/round/town4.jpg), [R 8](art/port/round/town8.jpg): walls break into rubble with rooms behind them, slivers fall | build |
+| Camera | 6 | **6.5** | in town still from straight behind; at R 8 one picture of roof, one through a hole in a facade | same strips; hero stands a little aside and free, he is lit and blue now, the shade no longer swallows him. Numbers not measured again | pc |
+| Water | 6 | **7** | the open sea round him is empty; body still level | [strip](art/port/round/swim4.jpg): head up, tail beats, a bow wave with foam. Judged at R 4 only | sea |
+
+Other areas follow in this section.
+
 ## h33/join9 86fd1320, played 2026-12-26, 04:55 to 06:20 UTC (second round, all areas)
 
 21 films of the round (`tools/port/round.sh`), three of the Maker mode, 40 fresh wishes, numbers as before. Medium, 768 x 432 (Maker 960 x 540), software card. **Not judged:** a real card, 1080p, how it sounds to an ear, the feel in the hand, story, Together.

@@ -64,13 +64,13 @@ public static class Words
     }
     public static string Next(Match m)
     {
-        if (m.Setup.Kind == ModeKind.Feast) return m.Ending == Ending.Won || m.Devoured >= 0.5f ? "" : m.Devoured < 0.25f ? "Whole houses fill the island's share fastest. Stay in the streets once you can eat them." : "Clear one part of the town after the other. The white sign points to what is left."; if (m.Ending != Ending.Lost || !m.Hero.Alive && m.Finale != null) return "";
+        if (m.Setup.Kind == ModeKind.Feast) return m.Ending == Ending.Won || m.Devoured >= Stars.Much ? "" : m.Devoured < Stars.Some ? "Whole houses fill the island's share fastest. Stay in the streets once you can eat them." : "Clear one part of the town after the other. The white sign points to what is left."; if (m.Ending != Ending.Lost || !m.Hero.Alive && m.Finale != null) return "";
         if (m.Hero.Alive) return "Go for the events: a glowing core or a bounty makes you grow faster for a while."; return m.Falls[m.Hero.Id] > 0 ? $"Hold {UiSettings.Label("guard")} when it strikes, and bite when it misses." : "Keep away while it is bigger, and eat in another part of the town.";
     }
     /// <summary>Survival: the news as the person hears it.</summary>
     public static (string big, string small) Of(News n, Monster who) => n switch
     {
-        News.Spotted => (Seen, $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
+        News.Spotted => (Seen, $"Get behind a house before {(who != null ? Name(who.Species) : "it")} comes"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
     };
     /// <summary>The same with friends: whose news it is.</summary>
     public static (string big, string small) Together(Notice q, World w, int me, System.Func<int, string> called)
@@ -84,14 +84,14 @@ public static class Words
     /// <summary>What a match brought, as one line; medals are marked at their goals instead. A score is named where it stands.</summary>
     public static string Of(System.Collections.Generic.List<Reward> news)
     {
-        var l = new System.Collections.Generic.List<string>(); foreach (var q in news) { string t = q.Gain switch { Gain.BestStars => q.Value > 1 ? $"most stars so far: {q.Value:0}" : "your first star here", Gain.FastestWin => $"your fastest win: {(int)q.Value / 60}:{(int)q.Value % 60:00}", Gain.Tallest => $"your tallest yet: {UiSettings.Length((float)q.Value)}", Gain.Species => $"the first {Name(q.Species)} you beat", Gain.Chapter when StoryMap.Find(q.Chapter) is { Ready: true } c => $"chapter {c.N} is open", _ => "" }; if (t.Length > 0) l.Add(t); }
-        return l.Count == 0 ? "" : "New: " + string.Join(", ", l);
+        var l = new System.Collections.Generic.List<string>(); foreach (var q in news) { string t = q.Gain switch { Gain.BestStars => q.Value > 1 ? $"{q.Value:0} stars, your most here" : "your first star here", Gain.FastestWin => $"your fastest win, {(int)q.Value / 60}:{(int)q.Value % 60:00}", Gain.Tallest => $"your tallest yet, {UiSettings.Length((float)q.Value)}", Gain.Species => $"{Name(q.Species)} beaten for the first time", Gain.Chapter when StoryMap.Find(q.Chapter) is { Ready: true } c => $"chapter {c.N} is open", _ => "" }; if (t.Length > 0) l.Add(t); }
+        return l.Count == 0 ? "" : "New: " + string.Join("; ", l);
     }
     public static string Of(Hunt h, bool open) => h switch { Hunt.Search => "Searching for you", Hunt.Lured => "Lured away", Hunt.Stare => "Has seen you", Hunt.Chase => "Hunting you", _ => open ? "On the prowl" : "Feeding" };
     public static string Of(SpotKind k) => k switch { SpotKind.Car => "Set off the car alarm", SpotKind.RescueCar => "Take a flare", _ => "Climb down the manhole" };
     public static string Of(Goal g) => g switch
     {
-        Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without going down", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.QuarterOfTheIsland => "Eat a quarter of the island", Goal.HalfTheIsland => "Eat half the island", Goal.FiveEvents => "Win five events",
+        Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without going down", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.SomeOfTheIsland => $"Eat {Stars.Some * 100:0}% of the island", Goal.MuchOfTheIsland => $"Eat {Stars.Much * 100:0}% of the island", Goal.FiveEvents => "Win five events",
         Goal.AllOfIt => "Eat all of the island", Goal.LastOrLargest => "Be the last or the largest", Goal.SwallowAll => "Swallow every rival", Goal.Outlast => "Outlast the clock", Goal.Helicopter => "Reach the helicopter", Goal.OneChaseAtMost => "One chase at most", _ => "",
     };
 }
