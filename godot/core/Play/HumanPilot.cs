@@ -89,6 +89,7 @@ public sealed class HumanPilot
         /* a claw goes up: seen after a while, or not at all */
         bool wind = g.Brawl.Winding(o.Id) && d < 1.4f * theirs; if (wind && !wound) { react = rnd.Range(0.25f, 0.5f); if (rnd.Chance(0.4f)) { react = 9; } } if (!wind && wound && react > 0) Missed++; wound = wind;
         if (wind && react > 0 && (react -= dt) <= 0) { if (rnd.Chance(0.65f)) { guard = rnd.Range(0.5f, 0.9f); Guards++; } else { answer = 0.5f; Steps++; if (rnd.Chance(0.5f)) side = -side; } }
+        /* it keeps up its guard, or keeps away, until the blow has come: half a second and back in was right into the jaws of a big one */ if (wind && guard > 0) guard = MathF.Max(guard, 0.12f); if (wind && answer > 0) answer = MathF.Max(answer, 0.12f);
         if ((guard -= dt) > 0) { P.In.Guard = true; return true; }
         if ((answer -= dt) > 0) { Head(P, at + MathF.PI - 0.9f * side); P.In.Run = P.In.Guard = true; return true; } /* as the game teaches it: guard held, a step back and aside without turning its back */
         /* the other one has struck past it or into its guard: it has learned that this is the moment, and takes it three times in five; a guard held against it is answered with a leap */
