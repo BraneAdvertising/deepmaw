@@ -1461,17 +1461,171 @@
      "c": 1
     },
     {
-     "t": "FSD50K, the collection through which the free sounds were found (selection and labels, none of it is in the game)",
-     "a": "E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra",
-     "l": "CC BY 4.0",
-     "u": "https://zenodo.org/records/4060432"
-    },
-    {
      "t": "Glass smash under boot (+ footsteps)",
      "a": "peridactyloptrix",
      "l": "CC0 1.0",
      "u": "https://freesound.org/s/208696/",
      "c": 1
+    },
+    {
+     "t": "F-35C Liftoff and Fly-by",
+     "a": "qubodup",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/162408/",
+     "c": 1
+    },
+    {
+     "t": "Ambience EXT night beach waves strong wind distant.flac",
+     "a": "corkob",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/392663/",
+     "c": 1
+    },
+    {
+     "t": "Rabbit Thump on Soil",
+     "a": "kessir",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/386007/",
+     "c": 1
+    },
+    {
+     "t": "Donkey braying",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_ANIMALS",
+     "c": 1
+    },
+    {
+     "t": "Camels grunt and call; birds in bg",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_ANIMALS",
+     "c": 1
+    },
+    {
+     "t": "Chimpanzee Loud screams",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_ANIMALS",
+     "c": 1
+    },
+    {
+     "t": "Chimpanzee whimper and scream",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_ANIMALS",
+     "c": 1
+    },
+    {
+     "t": "Peacock calls",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_BIRDS",
+     "c": 1
+    },
+    {
+     "t": "Elephant voice - trumpeting.ogg",
+     "a": "Wikimedia Commons user தகவலுழவன் (name in Tamil script)",
+     "l": "CC0 1.0",
+     "u": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
+     "c": 1
+    },
+    {
+     "t": "Wooden building collapses quickly",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_DESTRUCTION",
+     "c": 1
+    },
+    {
+     "t": "Wall falls down from fire damage",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_DESTRUCTION",
+     "c": 1
+    },
+    {
+     "t": "Mine tunnel collapsing; wooden beams",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_DESTRUCTION",
+     "c": 1
+    },
+    {
+     "t": "Several large buildings exploding",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_EXPLOSIONS",
+     "c": 1
+    },
+    {
+     "t": "Boulders fall down mountain and crash explosively",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_NATURAL_DISASTER",
+     "c": 1
+    },
+    {
+     "t": "Landslide",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_NATURAL_DISASTER",
+     "c": 1
+    },
+    {
+     "t": "Rocks falling",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_NATURAL_DISASTER",
+     "c": 1
+    },
+    {
+     "t": "Falling rock & dirt debris",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_DIRT_SAND",
+     "c": 1
+    },
+    {
+     "t": "Heavy stone falling onto stone",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_ROCKS",
+     "c": 1
+    },
+    {
+     "t": "Human heartbeat",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_HUMAN",
+     "c": 1
+    },
+    {
+     "t": "Close up surf",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_WATER",
+     "c": 1
+    },
+    {
+     "t": "Surf; medium distance; loopable",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_WATER",
+     "c": 1
+    },
+    {
+     "t": "Underwater explosions; 3 takes",
+     "a": "Sunset Editorial / USC, Craig Smith",
+     "l": "CC0 1.0",
+     "u": "https://archive.org/details/SSE_Library_EXPLOSIONS",
+     "c": 1
+    },
+    {
+     "t": "FSD50K, the collection through which the free sounds were found (selection and labels, none of it is in the game)",
+     "a": "E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra",
+     "l": "CC BY 4.0",
+     "u": "https://zenodo.org/records/4060432"
     }
    ]
   },
