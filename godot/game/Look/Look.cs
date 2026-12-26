@@ -131,7 +131,7 @@ public partial class Look : Node3D
     public void Strike(float side = float.NaN, float km = 1) { boltNext = 0; wantSide = side; wantKm = km; }
     float wantSide = float.NaN, wantKm;
     /// <summary>For the test scene: the monsters as a flat mask. Old: the night as it was before, to compare.</summary>
-    public bool Mask; public static bool Old = Main.Arg("oldlight") != null; Vector4 bs, bl, bd, was, bday; static readonly float DayBody = Main.ArgF("daybody", 1.3f), DaySheen = Main.ArgF("daysheen", .15f), NightRim = Main.ArgF("nightrim", .40f), NightTop = Main.ArgF("nighttop", 6.5f), NightLow = Main.ArgF("nightlow", .6f), DuskBody = Main.ArgF("duskbody", 1.1f), NightBig = Main.ArgF("nightbig", 4.6f), DeepBig = Main.ArgF("deepbig", 1.5f), DeepRed = Main.ArgF("deepred", 1.6f); /* set by game/Sea/GlowView.cs */ public static Vector4 Lure; public static float LurePower;
+    public bool Mask; public static bool Old = Main.Arg("oldlight") != null; Vector4 bs, bl, bd, was, bday; static readonly float DayBody = Main.ArgF("daybody", 1.3f), DaySheen = Main.ArgF("daysheen", .15f), NightRim = Main.ArgF("nightrim", .40f), NightTop = Main.ArgF("nighttop", 9f), NightLow = Main.ArgF("nightlow", .6f), DuskBody = Main.ArgF("duskbody", 1.1f), NightBig = Main.ArgF("nightbig", 4.6f), DeepBig = Main.ArgF("deepbig", 1.5f), DeepRed = Main.ArgF("deepred", 1.6f); /* set by game/Sea/GlowView.cs */ public static Vector4 Lure; public static float LurePower;
     /// <summary>What sky, bright clouds over the town and the wet street throw onto the monsters at night (shaders/look/body.gdshaderinc).</summary>
     void Bodies()
     {
