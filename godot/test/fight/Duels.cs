@@ -11,7 +11,7 @@ static class Duels
     }
     public static One Play(uint seed, Species hero, Species foe, float r, Level level, Func<Match, HumanPilot> mind = null)
     {
-        var s = Setup.Duel(seed, foe, level); s.Hero = hero; s.StartR = r; var w = new World(new MatchSetup { Seed = seed, StartR = r, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = mind?.Invoke(g) ?? new HumanPilot(g, seed); var P = g.Hero; var Q = g.Minds[0].M; var o = new One { Hero = hero, Foe = foe, R = r };
+        var s = Setup.Duel(seed, foe, level); s.Hero = hero; s.StartR = r; if (Environment.GetEnvironmentVariable("NOARMY") != null) s.Army = false; var w = new World(new MatchSetup { Seed = seed, StartR = r, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = mind?.Invoke(g) ?? new HumanPilot(g, seed); var P = g.Hero; var Q = g.Minds[0].M; var o = new One { Hero = hero, Foe = foe, R = r };
         int up2 = 0; float rayWas = 0, lastH0 = 1, lastH1 = 1; int lead = 0; float first = -1; var open = new List<(Answer a, float at, float had, float gave)>(); bool wind = false, hit = false; Answer now = Answer.None; float windAt = 0; float Dealt(int i) { float x = 0; for (int k = 0; k < 11; k++) x += b.Dealt[i, k]; return x; }
         while (g.Ending == Ending.None && w.Time < 700)
         {

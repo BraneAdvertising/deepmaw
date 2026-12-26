@@ -12,7 +12,7 @@ public static class Tuning
     public const float RivalsHealth = 0.7f;
     public const float MaxHit = 0.6f, RegenDelay = 3, Regen = 0.03f, EatHeal = 1.6f, EatHealMost = 0.05f, EatHot = 0.2f;
     /// <summary>What is left of healing (time and food) while a foe that fights it is within HuntedNear body lengths: running away helps once it has been shaken off, not before.</summary>
-    public static float Hunted = 0.2f, HuntedNear = 18;
+    public static float Hunted = 0.03f, HuntedNear = 30;
     public const float LimpBelow = 0.35f, LimpSlow = 0.18f;
     // knock-down
     public const float DownTime = 2.6f, UpHealth = 0.45f, UpSafe = 1.5f, Shed = 0.12f, ShedKeep = 0.7f, Finisher = 3;
