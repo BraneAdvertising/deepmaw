@@ -11,7 +11,7 @@ namespace Deepmaw;
 public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float Min, float Max, int ShadowSize, float ShadowFar, bool FourSplits, bool Ssao, bool Ssil, bool Ssr, bool Sdfgi, bool Glow, bool Air, float Lod, bool Fxaa, float Near, float Things, float Trees)
 {
     public float ShadowArm { get; init; } = 22;
-    /// <summary>Steps by which panes and cars look for the houses they mirror (shaders/look/mirror.gdshaderinc); 0: a made-up row of houses.</summary>
+    /// <summary>Steps by which panes and cars look for the houses they mirror (shaders/look/mirror.gdshaderinc); 0: a made-up row of houses; below 0: the same for panes, and wet streets look at the map of heights.</summary>
     public int Mirror { get; init; } = 0;
     /// <summary>Tufts of grass along one side of the meadow round the camera, 1 = High.</summary>
     public float Grass { get; init; } = 1;
@@ -37,7 +37,7 @@ public partial class Quality : Node
         new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f)
             { ShadowArm = 14, Grass = 0.5f, Road = 0, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0, Monsters = 2048 },
         new("medium", Viewport.Scaling3DModeEnum.Bilinear, 0.55f, 0.75f, 4096, 360, false, true, false, false, false, true, false, 1.5f, true, 0.6f, 0.7f, 0.65f)
-            { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0, Monsters = 2048 },
+            { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, Mirror = -1, MirrorSteps = 0, Monsters = 2048 },
         new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
         new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 4096, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
             { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, Mirror = 26, MirrorSteps = 64, SeaMirror = 32 },
