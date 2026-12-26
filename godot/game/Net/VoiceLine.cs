@@ -12,16 +12,16 @@ using Godot;
 namespace Deepmaw.Game.Net;
 
 /// <summary>VOICE AND TEXT on this PC (docs/VOICE.md; who hears whom: core/Net/VoiceNet.cs): microphone, codec, one loudspeaker for each friend, the lines of text. The microphone is opened only while the player has it switched on. Nothing is kept.
-/// The radio sound here is a plain one (narrow band, squeezed); the sound lane makes the real one on the bus "Chat_radio".</summary>
+/// How a voice sounds, near, over the radio, under water, is the sound lane's (game/Audio/SoundSpeech.cs); while no world can be heard yet, nobody is.</summary>
 public sealed partial class VoiceLine : Node
 {
-    public Action<byte[]> Send = _ => { }; public Func<bool, string, bool> Say = (_, _) => false; public Func<Queue<Spoken>?> Heard = () => null; public Func<Queue<Deepmaw.Net.Line>?> Read = () => null; /* a name by seat; where that one's voice comes from, null: nowhere to be seen */ public Func<int, string> Name_ = s => $"Player {s + 1}"; public Func<int, Vector3?> Place = _ => null; public Func<bool> Making = () => false;
+    public Action<byte[]> Send = _ => { }; public Func<bool, string, bool> Say = (_, _) => false; public Func<Queue<Spoken>?> Heard = () => null; public Func<Queue<Deepmaw.Net.Line>?> Read = () => null; /* a name by seat; where that one's voice comes from, null: nowhere to be seen */ public Func<int, string> Name_ = s => $"Player {s + 1}"; public Func<int, Vector3?> Place = _ => null; public Func<bool> Making = () => false; public Func<Sounds.SoundSpeech?> Sound = () => null; /* how far a friend can be heard in the air, in metres */ public Func<int, float> Reach = _ => 30;
     /// <summary>A line of text is being typed: no key is a deed meanwhile.</summary>
     public static bool Typing { get; private set; }
     public bool Speaks { get; private set; } /* this player's own voice goes out now */ public int Out, In, Gaps; /* tests */ const int Rate = 48000, Piece = 960; public const int Shown = 5; const float Fades = 8;
 
-    sealed class Friend { public readonly Pieces Pieces = new(); public readonly IOpusDecoder Reads = OpusCodecFactory.CreateDecoder(Rate, 1); public AudioStreamPlayer3D Player = null!; public AudioStreamGeneratorPlayback? Into; public Ear Ear; public float Since = 9; public bool Mute; public float Loud = 1; }
-    readonly Dictionary<int, Friend> friends = new(); readonly List<(string Text, float Age)> lines = new(); readonly short[] pcm = new short[Piece]; readonly Vector2[] air = new Vector2[Piece]; double clock; string text = ""; bool team; Label? board;
+    sealed class Friend { public readonly Pieces Pieces = new(); public readonly IOpusDecoder Reads = OpusCodecFactory.CreateDecoder(Rate, 1); public bool On; public Ear Ear; public float Since = 9; public bool Mute; public float Loud = 1; }
+    readonly Dictionary<int, Friend> friends = new(); readonly List<(string Text, float Age)> lines = new(); readonly short[] pcm = new short[Piece]; readonly float[] air = new float[Piece]; double clock; string text = ""; bool team; Label? board;
     AudioStreamPlayer? mic; AudioEffectCapture? takes; readonly List<float> held = new(); double at; ulong opened; readonly BlockingCollection<short[]> raw = new(32); readonly ConcurrentQueue<byte[]> done = new(); Thread? coder; readonly bool fake = Main.Arg("speak") != null; double fakes;
 
     /// <summary>How loud a friend is for this player, 0 to 2, and silence for one.</summary>
@@ -31,7 +31,7 @@ public sealed partial class VoiceLine : Node
 
     public override void _Ready()
     {
-        ProcessMode = ProcessModeEnum.Always; ProcessPriority = -20; Bus("Chat", "Master"); Bus("Chat_near", "Chat"); Bus("Chat_shut", "Chat", new AudioEffectLowPassFilter { CutoffHz = 700 }); Bus("Chat_belly", "Chat", new AudioEffectLowPassFilter { CutoffHz = 420 }); Bus("Chat_radio", "Chat", new AudioEffectHighPassFilter { CutoffHz = 420 }, new AudioEffectCompressor { Threshold = -24, Ratio = 6, Gain = 6 }, new AudioEffectDistortion { Mode = AudioEffectDistortion.ModeEnum.Overdrive, Drive = 0.25f }, new AudioEffectLowPassFilter { CutoffHz = 3200 });
+        ProcessMode = ProcessModeEnum.Always; ProcessPriority = -20; 
         var over = new CanvasLayer { Layer = 7 }; AddChild(over); over.AddChild(board = new Label { MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Bottom, LabelSettings = new LabelSettings { FontSize = 18, OutlineSize = 6, OutlineColor = new Color(0, 0, 0, 0.8f), Font = UiStyle.Font(600) } }); board.SetAnchorsPreset(Control.LayoutPreset.BottomLeft); board.GrowVertical = Control.GrowDirection.Begin; board.Position = new Vector2(24, -170);
         coder = new Thread(Codes) { IsBackground = true, Name = "voice" }; coder.Start();
     }
@@ -58,23 +58,23 @@ public sealed partial class VoiceLine : Node
 
     public override void _Process(double dt)
     {
-        bool on = UiSettings.Chat; if (!on || UiSettings.Mic == "off") Close(); else Open(); Speaks = on && !Typing && (fake || UiSettings.Mic switch { "open" => true, "push" => InputMap.HasAction("talk") && Input.IsActionPressed("talk"), _ => false });
+        bool on = UiSettings.Chat; if (!on || UiSettings.Mic == "off") Close(); else Open(); Speaks = on && !Typing && (fake || UiSettings.Mic switch { "open" => true, "push" => InputMap.HasAction("talk") && Input.IsActionPressed("talk") && !(MakerPanel.Writes && UiSettings.PadInUse) /* the cross walks over the letters */, _ => false });
         if (mic != null) Takes(Speaks); if (fake && Speaks) { for (fakes += dt; fakes >= 0.02; fakes -= 0.02) { var p = new short[Piece]; for (int i = 0; i < Piece; i++) p[i] = (short)(8000 * Math.Sin(i * 2 * Math.PI * 200 / Rate)); raw.TryAdd(p); } }
         while (done.TryDequeue(out var d)) { if (!on) continue; Out++; Send(d); }
         if (Heard() is { } h) while (h.TryDequeue(out var q)) { if (!on) continue; In++; var f = Of(q.From); f.Pieces.Put(q); }
         if (Read() is { } r) while (r.TryDequeue(out var l)) if (on) { lines.Add(($"{(l.Team ? "[Team] " : "")}{Name_(l.From)}: {l.Text}", 0)); if (lines.Count > 20) lines.RemoveAt(0); PartyScreen.Read($"text: {lines[^1].Text}"); }
-        clock += Math.Min(dt, 0.2); while (clock >= 0.02) { clock -= 0.02; foreach (var f in friends.Values) Plays(f); } foreach (var (s, f) in friends) { f.Since += (float)dt; if (f.Ear.How is Hearing.Near or Hearing.Belly && Place(s) is { } at3) f.Player.GlobalPosition = at3; } Shows((float)dt);
+        clock += Math.Min(dt, 0.2); while (clock >= 0.02) { clock -= 0.02; foreach (var (s, f) in friends) Plays(s, f); } foreach (var (s, f) in friends) { f.Since += (float)dt; if (Sound() is not { } w) continue; if (f.Ear.How is Hearing.Near or Hearing.Radio or Hearing.Belly && Place(s) is { } mouth) w.Place(s, mouth, Reach(s), f.Ear.How == Hearing.Radio, f.Ear.How == Hearing.Belly ? 1 : 0); else w.Beside(s); } Shows((float)dt);
     }
 
     // ---------------------------------------------------------------- the friends
     Friend Of(int seat)
     {
-        if (friends.TryGetValue(seat, out var f)) return f; f = friends[seat] = new(); AddChild(f.Player = new AudioStreamPlayer3D { Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = 0.12f }, Bus = "Chat_near", AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.Disabled, AttenuationFilterDb = 0, MaxDistance = 0 }); f.Player.Play(); f.Into = f.Player.GetStreamPlayback() as AudioStreamGeneratorPlayback; return f;
+        if (!friends.TryGetValue(seat, out var f)) friends[seat] = f = new(); return f;
     }
-    void Plays(Friend f)
+    void Plays(int seat, Friend f)
     {
-        if (!f.Pieces.Take(out var piece)) return; int n; try { if (piece is { } p) { f.Ear = p.Ear; f.Since = 0; n = f.Reads.Decode(p.Data, pcm, Piece, false); } else { Gaps++; n = f.Reads.Decode(ReadOnlySpan<byte>.Empty, pcm, Piece, false); } } catch (OpusException) { return; } /* a broken piece is a gap */ if (f.Into == null || !f.Into.CanPushBuffer(Piece)) return;
-        string bus = f.Ear.How switch { Hearing.Radio => "Chat_radio", Hearing.Belly => "Chat_belly", _ => f.Ear.Muffled ? "Chat_shut" : "Chat_near" }; if (f.Player.Bus != bus) f.Player.Bus = bus; f.Player.PanningStrength = f.Ear.How is Hearing.Near or Hearing.Belly ? 1 : 0; float k = (f.Mute ? 0 : f.Loud) * UiSettings.Friends * (f.Ear.How == Hearing.Radio ? 0.5f + 0.5f * f.Ear.Level : f.Ear.Level) / 32768f; for (int i = 0; i < Piece; i++) { float v = i < n ? pcm[i] * k : 0; air[i] = new Vector2(v, v); } f.Into.PushBuffer(air);
+        if (!f.Pieces.Take(out var piece)) { if (f.On) { f.On = false; Sound()?.Ends(seat); } return; } int n; try { if (piece is { } p) { f.Ear = p.Ear; f.Since = 0; n = f.Reads.Decode(p.Data, pcm, Piece, false); } else { Gaps++; n = f.Reads.Decode(ReadOnlySpan<byte>.Empty, pcm, Piece, false); } } catch (OpusException) { return; } /* a broken piece is a gap */ if (f.Mute || Sound() is not { } w) return; f.On = true;
+        float k = f.Loud * UiSettings.Friends / 32768f; for (int i = 0; i < n; i++) air[i] = pcm[i] * k; w.Hear(seat, air, n, Rate);
     }
 
     // ---------------------------------------------------------------- text
