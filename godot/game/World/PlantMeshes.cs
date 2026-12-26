@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Making;
@@ -12,10 +13,10 @@ public sealed class PlantMeshes
     public int Triangles => p.Triangles;
     public ArrayMesh Mesh()
     {
-        int all = p.Points.Count; var at = new Dictionary<(V, V, V, (float, float, float, float), (float, float), (V, float)), int>(all); var ix = new int[all]; var keep = new List<int>(all);
+        int all = p.Points.Count; float high = 0; foreach (var q in p.Points) high = MathF.Max(high, q.Y); high = MathF.Min(1, high / 16); var at = new Dictionary<(V, V, V, (float, float, float, float), (float, float), (V, float)), int>(all); var ix = new int[all]; var keep = new List<int>(all);
         for (int i = 0; i < all; i++) { var key = (p.Points[i], p.Normals[i], p.Colours[i], p.Extra[i], p.Step[i], p.Along[i]); if (!at.TryGetValue(key, out int j)) { at[key] = j = keep.Count; keep.Add(i); } ix[i] = j; }
         static Vector3 At(V v) => new(v.X, v.Y, v.Z);
-        var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = keep.Select(i => At(p.Points[i])).ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = keep.Select(i => At(p.Normals[i])).ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = keep.Select(i => new Color(p.Colours[i].X, p.Colours[i].Y, p.Colours[i].Z)).ToArray();
+        var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = keep.Select(i => At(p.Points[i])).ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = keep.Select(i => At(p.Normals[i])).ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = keep.Select(i => new Color(p.Colours[i].X, p.Colours[i].Y, p.Colours[i].Z, high)).ToArray();
         a[(int)Godot.Mesh.ArrayType.Custom0] = keep.SelectMany(i => new[] { p.Extra[i].X, p.Extra[i].Y, p.Extra[i].Z, p.Extra[i].W }).ToArray(); a[(int)Godot.Mesh.ArrayType.TexUV] = keep.Select(i => new Vector2(p.Step[i].Grow, p.Step[i].At)).ToArray(); a[(int)Godot.Mesh.ArrayType.Index] = ix;
         a[(int)Godot.Mesh.ArrayType.Custom1] = keep.SelectMany(i => new[] { p.Along[i].Way.X, p.Along[i].Way.Y, p.Along[i].Way.Z, p.Along[i].Out }).ToArray(); var m = new ArrayMesh(); m.Surface(Godot.Mesh.PrimitiveType.Triangles, a, null, null, (Godot.Mesh.ArrayFormat)((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift | (long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom1Shift)); return m;
     }
