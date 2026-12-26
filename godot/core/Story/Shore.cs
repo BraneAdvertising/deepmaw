@@ -129,7 +129,7 @@ public sealed class ShoreLife : ISystem
     public int Big { get; private set; } = -1; public float BigFor { get; private set; } public const float BigStays = 26; bool bigGone;
     public bool Escaped => bigGone;
     /// <summary>It has been after somebody who was in water deep enough for it, and close. Until then it stays about: who only stands on the beach has got away from nothing.</summary>
-    public bool Hunted { get; private set; } float faced;
+    public bool Hunted { get; private set; } float faced, obeyed;
     /// <summary>a guest: the host has sent it</summary>
     internal void Sent(float x, float z, float yaw, float size) { if (Big >= 0) return; Big = Put(Shore.IndexOf("tuna"), x, 0, z, yaw, size, Habit.Swim, 0, true); BigFor = 0; }
     /// <summary>a guest: it has swum since it was sent; so many seconds later it is here</summary>
@@ -142,7 +142,7 @@ public sealed class ShoreLife : ISystem
     /// <summary>It does nothing but come for the hero, a little faster than it swims, in turns: a rush, a circle. Where it is shallower than its belly it turns off.</summary>
     void Hunt(int i, int f, float dx, float dz, float d, float dt, int who)
     {
-        var F = w.Food; var m = who == 1 ? Friend : Hero; /* two together: the nearer one */ if (!Hunted) BigFor = MathF.Min(BigFor, BigStays - 14); BigFor += dt; float x = F.X[f], z = F.Z[f], sp = 1.18f * m.Speed, dir = MathF.Atan2(dx, dz), depth = -w.Island.HeightAt(m.X, m.Z); bool safe = depth < Shallow, over = BigFor > BigStays; if (!safe && !Safe && d < 12 && (faced += dt) > 1.2f) Hunted = true; if (over) { bigGone = true; if (!Follows) F.Remove(f); return; }
+        var F = w.Food; var m = who == 1 ? Friend : Hero; /* two together: the nearer one */ if (!Hunted) BigFor = MathF.Min(BigFor, BigStays - 14); BigFor += dt; float x = F.X[f], z = F.Z[f], sp = 1.18f * m.Speed, dir = MathF.Atan2(dx, dz), depth = -w.Island.HeightAt(m.X, m.Z); bool safe = depth < Shallow, over = BigFor > BigStays; if (!safe && !Safe && d < 12 && (faced += dt) > 1.2f) Hunted = true; /* whoever does as he is told and waits in the shallows has met it too: then it circles for a while and gives up. Before, it waited for ever */ if (!Hunted && safe && !Safe && depth > 0.05f && d < 60 && (obeyed += dt) > 7) Hunted = true; if (over) { bigGone = true; if (!Follows) F.Remove(f); return; }
         if (!Hunted && safe)
         {   /* nobody in deep water yet: it goes up and down off the beach, abreast of the hero */
             float at = MathF.Atan2(m.Z, m.X), off = w.Island.CoastAt(at) + 20 + 4 * MathF.Sin(0.4f * BigFor + 0.5f * w.Time), gx = MathF.Cos(at) * off - x, gz = MathF.Sin(at) * off - z, g = MathF.Sqrt(gx * gx + gz * gz); dir = MathF.Atan2(gx, gz); if (g < 6) sp *= 0.5f; else if (g > 40) sp *= 1.8f;

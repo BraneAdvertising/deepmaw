@@ -360,7 +360,6 @@ penguin
   built by: two-legged
   size: high 0.95 1.3 | kg 20 48 | pace 0.3 1.0 | source own knowledge
   marks: upright, black back and white front, flippers
-  skin: one | muscle 0 | brow 0.4 | cheek 0.4
   made of: plume
   vary: 0.05
   gait: gait | runs no | waddle 0.16 | nod 0 | lift 0.1 | fold 0.5
@@ -394,7 +393,6 @@ whale
   built by: fish-shaped
   size: high 2.3 4.2 | kg 22000 48000 | pace 1.2 3.5 | source own knowledge
   marks: great head with furrowed throat, long flippers, flat tail
-  skin: one | muscle 0 | brow 0.3 | cheek 0
   made of: hide
   vary: 0.05
   gait: gait | wave 0.1
@@ -628,6 +626,7 @@ sheep
 duck
   is a: water bird
   like: eagle
+  skin: one | muscle 0.3 | brow 0.25 | cheek 0.3
   size: high 0.3 0.55 | kg 0.6 2.0 | pace 12 26 | source own knowledge
   marks: broad flat yellow beak, green head, low boat-like body
   words: mallard, drake
@@ -827,6 +826,7 @@ rabbit
 monkey
   is a: ape family
   like: cat
+  skin: one | toes 5 | claw 0 | brow 1.2 | cheek 0.4 | muzzle 1.35 | snout 0.4 | mask d8a884
   size: high 0.4 0.75 | kg 4 16 | pace 0.6 1.2 | source own knowledge
   marks: bare pale face, round ears at the sides, long limbs, long curled tail
   tall: 0.42
@@ -844,11 +844,10 @@ monkey
   coat.2: back 4a3a30 | second 3a2c24 | belly 8a725c | ends 33261e | pattern shades | size 0.06 | share 0.3 | hair 0.01
   coat.3: none
   eyes/colour: 1c0e08
-  eyes/r: 0.006
-  eyes/at: 3.3 0.62
-  face: ball | on head | of hide | colour d8a884 | r 0.034 | at 0 0.272 0.280
-  muzzle: ball | on head | of hide | colour d8a884 | r 0.021 | at 0 0.254 0.312
-  nose: none
+  eyes/r: 0.0078
+  eyes/at: 2.95 0.60
+  nose/colour: 4a2e26
+  nose/size: 0.0062 0.0036 0.0042
   ear: spike | pair | on head | role hears | of hide | colour d09c78 | flat 0.45 | r 0.012 0.006 | most 0.006 | line 0.043 0.285 0.24  0.055 0.290 0.236  0.066 0.294 0.232
 
 goat
@@ -1094,9 +1093,8 @@ chimpanzee
   tail: none
   coat.1: back 1e1a18 | second 141110 | belly 3a322c | ends 1a1614 | pattern shades | size 0.08 | share 0.3 | hair 0.02
   coat.2: none
-  face/colour: a88468
-  muzzle/colour: b48e70
-  muzzle/r: 0.025
+  skin/mask: b08a6c
+  skin/brow: 1.6
   ear/colour: 9a7458
   ear/r: 0.017 0.010
 
@@ -1112,8 +1110,8 @@ gorilla
   neck.thick: 1.3
   head.big: 0.95
   coat.1: back 24211f | second 6a6866 | belly 2a2624 | ends 171413 | pattern plain | size 0.2 | share 0 | hair 0.03
-  face/colour: 2c2624
-  muzzle/colour: 342c2a
+  skin/mask: 4a423e
+  skin/brow: 2.0
   ear/colour: 2c2624
   ear/r: 0.009 0.006
 
@@ -1284,6 +1282,7 @@ dragon
   teeth: teeth | on head | count 7 | step 0.062 | r 0.014 | gum 2.40 | mid 2.355 | tip 2.285 | edge 1.84 0.140  2.06 0.108  2.24 0.092
   eyes: eyes | on head | at 2.25 1.02 | r 0.036 | colour d8a020
   horn: spike | pair | on head | role stabs | of horn | colour 3a3028 | r 0.046 0.008 | sides 10 | line 0.10 2.74 1.56  0.155 2.92 1.38  0.185 3.12 1.12
+  ear: spike | pair | on head | role hears | r 0.030 0.004 | most 0.022 | flat 0.35 | line 0.150 2.62 1.50  0.215 2.66 1.38  0.260 2.72 1.22
   cheek horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.028 0.005 | line 0.165 2.50 1.52  0.24 2.49 1.38  0.29 2.54 1.20
   chin horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.020 0.004 | line 0.14 2.30 1.60  0.18 2.23 1.50  0.20 2.20 1.38
   crest: crest | on body | count 16 | from -0.88 | step 0.142 | single 9 | r 0.040 | high 0.13 0.10 0.6

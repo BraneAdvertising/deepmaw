@@ -26,6 +26,8 @@ public sealed partial class Mover
     }
     /// <summary>For pictures: one place of the skin by its number, where it is in this pose, and which way it faces. False: this body has no skin on record.</summary>
     public bool Skin(int number, out Vector3 at, out Vector3 way) { at = way = default; if (Hide == null || Scale <= 0) return false; SkinPoint(number % hide.Count, out at, out way); return true; }
+    /// <summary>The place of the other one's skin between the teeth while they hold it, else -1; and where a place of the own skin is now, in the space of the model: for marks that stay (game/Kaiju/KaijuView.cs).</summary>
+    public int Biting => latched ? jaws : -1; public Vector3 Spot(int i) { if (Hide == null || Scale <= 0) return default; SkinPoint(i % hide.Count, out var at, out _); return ToModel(at); }
     /// <summary>All points of the skin in the world; worked out once a picture, and only for those in a grip.</summary>
     bool Feel() { if (Hide == null || Scale <= 0) return false; if (skinTime == time && skinRoot == Root) return true; skinTime = time; skinRoot = Root; for (int i = 0; i < hide.Count; i++) SkinPoint(i, out skinAt[i], out skinOut[i]); return true; }
     bool Under(int bone, int of) { for (; bone >= 0; bone = Rig.Parent[bone]) if (bone == of) return true; return false; }

@@ -31,10 +31,18 @@ public sealed partial class Mover
     /// <summary>From when on the hands (tongue, jaws) have it, and when it is at the mouth.</summary>
     (float has, float there) When => Species switch { Species.Ferrox => (0.24f, 0.56f), Species.Gormaul => (0.26f, 0.6f), Species.Skritch => (0.14f, 0.36f), _ => (0.15f, 0.36f) };
 
+    float nipT = 9, nipSlow = 1, nipSide, nipLow; Vector3 nipAt; const float NipShut = 0.15f, NipLong = 0.85f;
+    /// <summary>A bite out of something too large for one mouthful (rules: EventKind.Nibble): it goes down on it, the teeth meet, it hauls and shakes, and the head comes up with what it has. Returns the seconds until the teeth meet.</summary>
+    public float Snap(Vector3 at) { if (nipT < 0.35f) return 0; nipT = 0; nipAt = at; nipSide = -nipSide >= 0 ? 1 : -1; return NipShut / MathF.Max(0.2f, nipSlow); }
+    void Nip(bool busy, float slow, float dt)
+    {
+        nipSlow = slow; if (nipT >= NipLong) return; nipT += dt * slow; if (busy) { nipT = 9; return; } var to = ToModel(nipAt); float t = nipT, aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z)), -0.6f, 0.6f), low = Num.Clamp01((1.9f - to.Y) / 1.6f) * (1 - Swim), down = Num.Smooth(0, 0.12f, t) * (1 - Num.Smooth(0.46f, 0.72f, t)), gape = Num.Smooth(0, 0.08f, t) * (1 - Num.Smooth(0.11f, NipShut, t)), haul = Num.Smooth(NipShut, 0.24f, t) * (1 - Num.Smooth(0.5f, 0.62f, t)), up = Bell(0.5f, NipLong, t), shake = haul * MathF.Sin((t - NipShut) * 34) * nipSide;
+        act.Bow += 0.42f * down * low - 0.16f * haul - 0.12f * up; act.Crouch += 0.16f * down * low; act.NeckX += 0.45f * down * low - 0.2f * haul - 0.42f * up; act.NeckY += 0.8f * aside * down + 0.42f * shake; act.Twist += 0.12f * shake; act.Side += 0.06f * shake; act.Jaw += 1.05f * gape + 0.1f * haul + 0.45f * Bell(0.56f, 0.78f, t); act.Forward += 0.16f * down - 0.12f * haul; act.ArmsUp += 0.25f * haul; act.Tail -= 0.05f * shake;
+    }
     void Feed(Monster m, Fighter f, float r, float slow, float dt)
     {
         if (fresh || meals < 0) { meals = m.Meals; Morsels = 0; }
-        bool busy = lying > 0 || roarT >= 0 || m.Air || f != null && (f.Attack != Attack.None || f.RayTime > 0 || f.Holder >= 0 || f.Stun > 0 || f.Braced || f.SweepT >= 0 || f.Down > 0); float whole = LongOf;
+        bool busy = lying > 0 || roarT >= 0 || m.Air || f != null && (f.Attack != Attack.None || f.RayTime > 0 || f.Holder >= 0 || f.Stun > 0 || f.Braced || f.SweepT >= 0 || f.Down > 0); float whole = LongOf; Nip(busy, slow, dt);
         for (int i = Morsels - 1; i >= 0; i--) { ref var o = ref morsels[i]; o.Rush |= busy; o.T += dt * slow * (o.Rush ? 2.6f : 1); if (o.T >= whole) { morsels[i] = morsels[--Morsels]; morsels[Morsels] = default; } }
         if (m.Meals != meals)
         {

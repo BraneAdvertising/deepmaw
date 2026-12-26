@@ -14,7 +14,7 @@ public sealed class BeastVoice
     /// <summary>Seconds until the town answers: later the larger the body and the farther away it stands.</summary>
     public static float Answer(float r, float metres) => Math.Clamp(0.16f + 0.42f * Giant(r) + metres / 900f, 0.16f, 1.05f);
 
-    public Species Kind; public float R = 1, Metres; float ln, first = 1; int turn, tail;
+    public Species Kind; public float R = 1, Metres; /* how loud it is round the listener, 0 to 1: then the words come before the character */ public float Din; float din; float ln, first = 1; int turn, tail;
     readonly float[] ring = new float[Ring], town = new float[Room]; int w, tw; double head = 200, was; int fading; float p = 1, giant, clean;
     /* vocoder of the robot */ readonly Sieve[] hear = new Sieve[Bands], say = new Sieve[Bands]; readonly float[] env = new float[Bands]; float saw; readonly float[] comb = new float[256]; int cw;
     Sieve keepLow, keepHigh, weight, weight2, thin, body, mouth, air, hush; float gurgle, gurgleTo, wob, growl, growlHz = 34, follow, echoA, echoB; uint dice = 0x1234567;
@@ -36,7 +36,7 @@ public sealed class BeastVoice
     }
     void Turn()
     {
-        float to = MathF.Log(Math.Clamp(R, 1e-3f, 1e9f)); ln = first > 0 ? to : ln + (to - ln) * 0.004f; first = 0; float r = MathF.Exp(ln); p = Pitch(Kind, r); giant = Giant(r); clean = Kind switch { Species.Ferrox => 0.62f, Species.Skritch => 0.85f, Species.Gormaul => 0.80f, _ => 0.70f } + 0.35f * giant;
+        float to = MathF.Log(Math.Clamp(R, 1e-3f, 1e9f)); ln = first > 0 ? to : ln + (to - ln) * 0.004f; first = 0; float r = MathF.Exp(ln); p = Pitch(Kind, r); giant = Giant(r); clean = Kind switch { Species.Ferrox => 0.62f, Species.Skritch => 0.85f, Species.Gormaul => 0.80f, _ => 0.70f } + 0.35f * giant; din += (Din - din) * 0.003f; clean *= 1 + (Kind == Species.Gormaul ? 2.4f : 1.3f) * din;
         weight.Set(210 - 90 * giant); weight2.Set(38, 1.2f); thin.Set(Kind == Species.Skritch ? 480 * p : 45); body.Set((Kind == Species.Gormaul ? 230 : 330) * p, 0.5f); air.Set(2400);
         wob += 48f / Hz; if ((gurgle += (gurgleTo - gurgle) * 0.045f) is var g && MathF.Abs(g - gurgleTo) < 0.05f) gurgleTo = 0.5f + 0.5f * Noise(); mouth.Set((280 + 900 * gurgle) * MathF.Sqrt(p), 0.22f); growlHz += (30 + 16 * Noise() * 0.5f + 10 * (1 - giant) - growlHz) * 0.05f;
         float s = Answer(r, Metres) * Hz; echoA = echoA == 0 ? s : echoA + Math.Clamp(s - echoA, -2, 2); echoB = echoA * 1.43f;
@@ -58,7 +58,7 @@ public sealed class BeastVoice
             default:   /* the deep one: a mouth full of water, bubbles open and close it */
                 mouth.Low(y); float flow = At(Math.Max(30, 150 + 90 * MathF.Sin(wob * 21) * (0.4f + 0.6f * gurgle))); v = 0.72f * y + mouth.Mid * 0.55f + 0.28f * flow * (0.3f + gurgle); v *= 0.80f + 0.28f * gurgle; break;
         }
-        /* weight below, more of it the larger: what is under 200 Hz, driven so that small loudspeakers have something of it too */ float low = weight2.High(weight.Low(v)); v += MathF.Tanh(low * (1.5f + 3 * giant)) * 0.55f * giant; v = v * (1 - 0.18f * giant) + plain * clean;
+        /* weight below, more of it the larger: what is under 200 Hz, driven so that small loudspeakers have something of it too */ float low = weight2.High(weight.Low(v)); v += MathF.Tanh(low * (1.5f + 3 * giant)) * 0.55f * giant; v = v * (1 - 0.18f * giant) * (1 - (Kind == Species.Gormaul ? 0.62f : 0.5f) * din) + plain * clean;
         /* the town answers a giant, dull and late */ float back = 0, big = Num.Smooth(0.25f, 0.85f, giant); town[tw] = v; if (++tw >= Room) tw = 0; if (MathF.Abs(v) > 2e-3f) tail = Room; else if (tail > 0) tail--; if (big > 0) back = hush.Low(0.42f * Town(echoA) + 0.26f * Town(echoB)) * big;
         v = v * 0.86f + back; return MathF.Abs(v) < 0.6f ? v : MathF.CopySign(0.6f + 0.38f * MathF.Tanh((MathF.Abs(v) - 0.6f) / 0.38f), v);
     }

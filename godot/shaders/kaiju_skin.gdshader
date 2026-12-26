@@ -6,6 +6,7 @@ uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic; uniform
 uniform sampler2D hurt_skin : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D hurt_relief : hint_normal, filter_linear_mipmap_anisotropic; uniform sampler2D when : hint_default_black, filter_linear_mipmap;
 uniform float bump = 0.89; uniform float glow = 1.0; uniform vec3 colour : source_color = vec3(0.2, 0.9, 1.0); uniform float machine = 0.0;
 uniform vec3 blood_dark = vec3(0.2, 0.008, 0.008); uniform vec3 blood_pale = vec3(0.46, 0.05, 0.035); uniform vec3 blood_fat = vec3(0.62, 0.42, 0.30); uniform float repaint = 0.0; // core/Body/Blood.cs; the pictures of the wounds are painted red, repaint 1 gives them the colour of who is hurt
+uniform vec4 teeth_at[3]; uniform vec3 teeth_on = vec3(0.0); // marks of a bite (KaijuView.Marks): place in the model and one over the reach; how fresh
 uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
@@ -28,10 +29,17 @@ void fragment() {
 		c = mix(c * (1.0 - 0.6 * edge), h, open); n = mix(n, texture(hurt_relief, UV).rgb, open); o.g = mix(o.g, 0.34, 0.8 * meat); o.b = mix(o.b, 0.0, meat); e *= 1.0 - open;
 		e += machine * edge * vec3(2.2, 0.5, 0.08); // torn plate still glows at its edge
 	}
+	if (teeth_on.x + teeth_on.y + teeth_on.z > 0.0) for (int i = 0; i < 3; i++) if (teeth_on[i] > 0.0) {
+		vec3 q = (vec3(beside.x, high, beside.y) - teeth_at[i].xyz) * teeth_at[i].w; float d = length(q); if (d > 1.4) continue; float rough_ = w.r - 0.5 + 0.6 * (o.r - 0.6); // the hide tears along its own folds
+		float a_ = atan(q.y, q.x + q.z), row = 0.5 + 0.5 * cos(a_ * 9.0), holes = smoothstep(0.25, 0.75, row) * smoothstep(0.17, 0.08, abs(d - 0.86 + 0.08 * rough_)) * smoothstep(0.10, 0.45, abs(sin(a_))) /* an upper and a lower row, open at the corners of the mouth */, torn = smoothstep(0.62, 0.40, d + 0.45 * rough_), bruise = smoothstep(1.4, 0.5, d) * 0.45;
+		float on = teeth_on[i], wound = max(holes, torn) * on; vec3 raw = mix(mix(blood_dark * 0.16, blood_dark * 0.62, smoothstep(-0.25, 0.45, rough_) * torn) /* dark as the owner wants blood: brighter it glowed in the sun */, vec3(0.012, 0.013, 0.015), machine);
+		c = mix(c * (1.0 - bruise * on), raw, wound); o.g = mix(o.g, 0.42, 0.8 * wound); o.b = mix(o.b, 0.0, wound); e *= 1.0 - wound; e += machine * on * smoothstep(0.03, 0.0, abs(d + 0.45 * rough_ - 0.56)) * vec3(0.7, 0.16, 0.03);
+	}
 	if (charge > 0.0) { float lit = smoothstep(0.0, 0.12, charge * 1.12 - w.g); float veins = w.b * w.b * mix(0.45, 1.0, smoothstep(0.15, 0.5, dot(c, vec3(0.6)))); e = e * (1.0 + 1.8 * charge) + colour * colour * veins * lit * 1.7; }
 	if (street_share < 1.0) e += body_fire(e, textureLod(light, UV, 4.5).rgb) * (1.0 - hurt * 0.5);
-	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine);
+	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine); float below = sunk((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y, c, o.g, o.b);
 	if (look_snow.x > 0.0) { float s_ = 0.5; o.b *= 1.0 - lk_snow(beside * 3.0, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.50 * (1.0 - water.x), c, o.g, s_); }   // it lies on backs and shoulders
 	space_form(c, o.g, o.b, e, UV, w, NORMAL, VIEW);
-	ALBEDO = c; ROUGHNESS = max(body_wet(o.g), 0.46 * small); METALLIC = o.b; SPECULAR = mix(0.5, 0.14, small * (1.0 - o.b));   /* the wide shine carries less light: in a low sun the whole flank turned beige and lost its blue */ AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = deep_; EMISSION = e * glow + body_light(VERTEX, c, n, deep_, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
+	ALBEDO = c; ROUGHNESS = mix(max(body_wet(o.g), 0.46 * small), 0.92, below); METALLIC = o.b; SPECULAR = mix(mix(0.5, 0.14, small * (1.0 - o.b)), 0.12, below);   /* the wide shine carries less light: in a low sun the whole flank turned beige and lost its blue */ AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = deep_; EMISSION = e * glow + (1.0 - 0.8 * below) * body_light(VERTEX, c, n, deep_, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
+	EMISSION += body_drops((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, length(VERTEX));
 }

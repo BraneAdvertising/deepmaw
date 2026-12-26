@@ -6,7 +6,7 @@ namespace Deepmaw.Core.Modes;
 using Body = Making.Body; using Thing = Making.Thing;
 
 /// <summary>What two things did to each other, for the picture, the sound and the tests.</summary>
-public enum Met : byte { /* it caught fire */ Lit, /* a fire went out */ Quenched, Melted, /* current met water or a machine */ Shorted, Popped, /* iron flew to a magnet */ Stuck, /* one hunts the other; caught it */ Hunts, Tumbles, Fears, /* went to pieces under it */ Smashed, Squashed, Caged, Slipped, Glued, Tied, Snapped, Eaten, Carried, Jolted, /* thrown off by the monster */ Shaken }
+public enum Met : byte { /* it caught fire */ Lit, /* a fire went out */ Quenched, Melted, /* current met water or a machine */ Shorted, Popped, /* iron flew to a magnet */ Stuck, /* one hunts the other; caught it */ Hunts, Tumbles, Fears, /* went to pieces under it */ Smashed, Squashed, Caged, Slipped, Glued, Tied, Snapped, Eaten, Carried, Jolted, /* thrown off by the monster */ Shaken, /* the cars of the town fly to a magnet */ Drawn }
 public readonly record struct Meeting(float At, Met What, Body By, Body To, V Where);
 
 /// <summary>THINGS AND THINGS: what happens where two made things come near each other. Every rule asks what they are made of, how heavy and hard they are, whether they live, hunt, burn, conduct or stick; none asks for a name. (docs/USES.md)</summary>
@@ -67,7 +67,7 @@ public sealed partial class Maker
     /// <summary>Iron and the magnet go to each other, the lighter one faster; there they stay.</summary>
     void Pull(Made m, float dt)
     {
-        var a = m.Body; float reach = Of(a).Pulls, force = 26 * a.Weight + 900 * MathF.Cbrt(a.Weight); foreach (var o in All)
+        var a = m.Body; if (Of(a).Pulls > 9 && World.Tick % 12 == 0 && World.Crowd is { } c && c.Drawn(a.Centre.X, a.Centre.Z, Of(a).Pulls, MathF.Cbrt(a.Weight)) && World.Time - m.told > 3) { m.told = World.Time; Tell(Met.Drawn, a, a, a.Centre); } float reach = Of(a).Pulls, force = 26 * a.Weight + 900 * MathF.Cbrt(a.Weight); foreach (var o in All)
         {
             var b = o.Body; if (b == a || b.Gone || b.Held || a.On == b || Of(b).Iron < 0.12f || Of(b).Pulls > reach) continue; V d = a.Centre - b.Centre; float l = d.Length, gap = l - 0.6f * (a.Reach + b.Reach); if (gap > reach) continue; if (gap < 0.12f || (a.Nearest(b.Centre, out _) - b.Nearest(a.Centre, out _)).Length < 0.12f)
             {   /* the lighter hangs on the heavier */ var (small, big) = a.Weight < b.Weight ? (a, b) : (b, a); if (small.Weight < 0.7f * big.Weight || small.Thing.Alive == null) { V at = big.Stand.Own(small.Stand.At) * (1 / big.Size); float turn = MathF.Atan2(small.Turn.Ahead.X, small.Turn.Ahead.Z) - MathF.Atan2(big.Turn.Ahead.X, big.Turn.Ahead.Z); Seat(small, big, at, turn); Tell(Met.Stuck, a, b, small.Centre); if (small == a) return; } continue;
@@ -85,9 +85,10 @@ public sealed partial class Maker
     // ---------------------------------------------------------------- tied together
     public sealed class Tie { public Body A, B; public Thing Line; public float Long, Age; public bool Gone; public V Ends(Body b) => b.Centre with { Y = MathF.Min(b.Top - 0.05f, b.Foot + 0.75f) }; public V From => Ends(A); public V To => Ends(B); }
     public readonly List<Tie> Ties = new();
+    bool Goes(Body b) => Doings.Of(b).Nature is var n && (n.Manner == Manner.Wills || Doings.Helm(b) != null);
     void Tied(Tie t, float dt)
     {
-        t.Age += dt; if (t.A.Gone || t.B.Gone) { t.Gone = true; return; } V d = t.To - t.From; float l = d.Length; if (l > t.Long) { V u = d * (1 / l); float wa = t.A.Held ? 0 : 1 / t.A.Weight, wb = t.B.Held ? 0 : 1 / t.B.Weight; if (wa + wb > 0) { float apart = V.Dot(t.B.Speed - t.A.Speed, u), j = (apart + MathF.Min(3, 2.5f * (l - t.Long))) / (wa + wb); if (j > 0) { if (j * wa > 0.02f) t.A.Wake(); if (j * wb > 0.02f) t.B.Wake(); t.A.Speed += u * (j * wa); t.B.Speed -= u * (j * wb); } } }
+        t.Age += dt; if (t.A.Gone || t.B.Gone) { t.Gone = true; return; } V d = t.To - t.From; float l = d.Length; if (l > t.Long) { V u = d * (1 / l); /* who goes by itself drags what is much heavier: this is a cartoon */ bool pa = Goes(t.A), pb = Goes(t.B); float wa = t.A.Held ? 0 : 1 / (pb && !pa ? MathF.Min(t.A.Weight, 1.5f * t.B.Weight) : t.A.Weight), wb = t.B.Held ? 0 : 1 / (pa && !pb ? MathF.Min(t.B.Weight, 1.5f * t.A.Weight) : t.B.Weight); if (pa && !pb) t.B.Grip = MathF.Min(t.B.Grip, 0.25f); if (pb && !pa) t.A.Grip = MathF.Min(t.A.Grip, 0.25f); if (pa != pb && l - t.Long > 0.02f) { var (load, sign) = pa ? (t.B, -1f) : (t.A, 1f); if (!load.Held) { V go = u * (sign * MathF.Min(2.6f * dt, 0.5f * (l - t.Long))); load.Wake(); load.At += go with { Y = 0 }; /* and it turns its nose into the rope */ float yaw = MathF.Atan2(sign * u.X, sign * u.Z) - MathF.Atan2(load.Turn.Ahead.X, load.Turn.Ahead.Z); yaw -= MathF.Tau * MathF.Round(yaw / MathF.Tau); if (load.Turn.Up.Y > 0.7f) load.Spin = load.Spin with { Y = 1.5f * yaw }; } } if (wa + wb > 0) { float apart = V.Dot(t.B.Speed - t.A.Speed, u), j = (apart + MathF.Min(3, 2.5f * (l - t.Long))) / (wa + wb); if (j > 0) { if (j * wa > 0.02f) t.A.Wake(); if (j * wb > 0.02f) t.B.Wake(); t.A.Speed += u * (j * wa); t.B.Speed -= u * (j * wb); } } }
         /* whoever runs into it falls over it, if what it is tied to holds */ foreach (var q in Moods)
         {
             var a = q.Hunter.M; if (q.Off || q.Trapped || !a.Alive || a.Downed > 0 || q.tripped > 0) continue; V p = t.From, e = t.To; float ex = e.X - p.X, ez = e.Z - p.Z, s = Num.Clamp01(((a.X - p.X) * ex + (a.Z - p.Z) * ez) / MathF.Max(1e-3f, ex * ex + ez * ez)), dx = p.X + s * ex - a.X, dz = p.Z + s * ez - a.Z, y = p.Y + s * (e.Y - p.Y); if (dx * dx + dz * dz > 0.36f * a.R * a.R || y > a.Y + 1.2f * a.R || y < a.Y || a.SpeedNow < 2) continue;
@@ -110,6 +111,7 @@ public sealed partial class Maker
     }
     void Caged(Mood q, float dt)
     {
+        if (q.cage == null) foreach (var o in All) if (o.Over && !o.Body.Gone && !o.Body.Held && o.Body.Age < 2 && o.Body.Foot > q.Hunter.M.Y + 0.3f * q.Hunter.M.R) { var w = q.Hunter.M; V mid = o.Body.Centre; o.Body.At += new V(Math.Clamp(w.X - mid.X, -9 * dt, 9 * dt), 0, Math.Clamp(w.Z - mid.Z, -9 * dt, 9 * dt)); } /* asked for over it: it comes down on it and not beside */
         if (q.cage is not { } m) return; var a = q.Hunter.M; var b = m.Body; float low = MathF.Max(a.Y, b.Foot - 12 * dt); b.Was = b.At; b.WasTurn = b.Turn; b.Turn = Pose.To(V.Zero, a.Yaw); V c = b.Turn.Way(b.Middle); b.At = new V(a.X - c.X, low + b.Half.Y - c.Y, a.Z - c.Z); b.Speed = V.Zero; if (q.Stuck > 0 || q.Trapped || b.Gone) return; q.cage = null; b.Held = false; m.Eaten = World.Time; b.Wake(); if (Things.Strike(b, b.Centre, 1e6f, new V(0, 3 * b.Weight, 0)) < 2) b.Gone = true;
     }
 }

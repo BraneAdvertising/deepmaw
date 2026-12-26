@@ -30,13 +30,17 @@ public sealed class Profile
     public Species Hero = Core.Species.Deepmaw;
     JsonObject rest = new();
 
+    /// <summary>The nights with the maker: a game of its own beside Survival, with a record of its own.</summary>
+    public readonly ModeRecord Maker = new();
+    static JsonObject Text(ModeRecord r) => new() { ["played"] = r.Played, ["won"] = r.Won, ["stars"] = r.Stars, ["score"] = Fin(r.Score), ["fastest"] = Fin(r.Fastest), ["tallest"] = Fin(r.Tallest), ["medals"] = Names(r.Medals) };
+    static void Read(ModeRecord r, JsonObject m) { r.Played = Int(m["played"]); r.Won = Math.Min(Int(m["won"]), r.Played); r.Stars = Math.Min(3, Int(m["stars"])); r.Score = Num(m["score"]); r.Fastest = Num(m["fastest"]); r.Tallest = Num(m["tallest"]); foreach (var g in Many<Goal>(m["medals"])) r.Medals.Add(g); }
     public ModeRecord Of(ModeKind k) { if (!Modes.TryGetValue(k, out var r)) Modes[k] = r = new(); return r; }
 
     // ------------------------------------------------------------------ text
     public string ToText()
     {
         var o = (JsonObject)rest.DeepClone(); o["version"] = Math.Max(Version, Int(o["version"])); o["hero"] = Hero.ToString(); o["species"] = Names(Species);
-        var modes = Sub(o, "modes"); foreach (var (k, r) in Modes) modes[k.ToString()] = new JsonObject { ["played"] = r.Played, ["won"] = r.Won, ["stars"] = r.Stars, ["score"] = Fin(r.Score), ["fastest"] = Fin(r.Fastest), ["tallest"] = Fin(r.Tallest), ["medals"] = Names(r.Medals) };
+        var modes = Sub(o, "modes"); foreach (var (k, r) in Modes) modes[k.ToString()] = Text(r); if (Maker.Played > 0) modes["Maker"] = Text(Maker);
         var vs = Sub(o, "rivals"); foreach (var s in Enum.GetValues<Species>()) vs[s.ToString()] = new JsonObject { ["beat"] = Beat[(int)s], ["lost"] = LostTo[(int)s] };
         var st = Sub(o, "story"); st["seen"] = SeenIntro; st["level"] = StoryLevel.ToString(); st["done"] = Names(Done); var at = new JsonObject(); st["enter"] = at;
         foreach (var (id, l) in Enter) at[id] = Text(l);
@@ -49,10 +53,8 @@ public sealed class Profile
     {
         var p = new Profile(); if (Parse(text) is not { } o) return p; p.rest = o;
         p.Hero = One(o["hero"], Core.Species.Deepmaw); foreach (var s in Many<Species>(o["species"])) p.Species.Add(s); if (!p.Species.Contains(p.Hero)) p.Hero = Core.Species.Deepmaw;
-        if (o["modes"] is JsonObject modes) foreach (var k in Enum.GetValues<ModeKind>()) if (modes[k.ToString()] is JsonObject m)
-            {
-                var r = p.Of(k); r.Played = Int(m["played"]); r.Won = Math.Min(Int(m["won"]), r.Played); r.Stars = Math.Min(3, Int(m["stars"])); r.Score = Num(m["score"]); r.Fastest = Num(m["fastest"]); r.Tallest = Num(m["tallest"]); foreach (var g in Many<Goal>(m["medals"])) r.Medals.Add(g);
-            }
+        if (o["modes"] is JsonObject modes) foreach (var k in Enum.GetValues<ModeKind>()) if (modes[k.ToString()] is JsonObject m) Read(p.Of(k), m);
+        if (o["modes"] is JsonObject own_ && own_["Maker"] is JsonObject made) Read(p.Maker, made);
         if (o["rivals"] is JsonObject vs) foreach (var s in Enum.GetValues<Species>()) if (vs[s.ToString()] is JsonObject v) { p.Beat[(int)s] = Int(v["beat"]); p.LostTo[(int)s] = Int(v["lost"]); }
         if (o["story"] is JsonObject st)
         {

@@ -7,7 +7,9 @@ public sealed class Mood
 {
     public float Heat; float fight, hold;
     /// <summary>A blow was heard: weight 0.05 (a shell) .. 0.5 (somebody goes down), gain at the ear. A brawl on the horizon does not count.</summary>
-    public void Blow(float weight, float gain) { if (gain > 0.35f) fight = MathF.Min(1.25f, fight + weight * gain); }
+    /// <summary>What strikes near by leaves it cold: one who hides from a player must not hear from the music how near it is.</summary>
+    public bool Cold;
+    public void Blow(float weight, float gain) { if (Cold) return; if (gain > 0.35f) fight = MathF.Min(1.25f, fight + weight * gain); }
     /// <summary>danger: 0..1, how near and how many hunters; boss: something much bigger, or a chapter's boss, is close.</summary>
     public void Step(float dt, float danger, bool boss, bool alive = true)
     {
