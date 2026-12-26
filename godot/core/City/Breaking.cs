@@ -48,7 +48,7 @@ public sealed class Breaking : ISystem
     public readonly Dictionary<int, House> Houses = new();
     public readonly List<Fall> Falls = new(); public readonly Mounds Mounds = new();
     /// <summary>Piles that lie there with their big lumps: at most Piles, each for LieFor seconds.</summary>
-    public readonly List<Fall> Lying = new(); const int Piles = 8; const float LieFor = 70;
+    public readonly List<Fall> Lying = new(); const int Piles = 16; const float LieFor = 150;
     public float GroundAt(float x, float z) => world.Island.HeightAt(x, z);
     /// <summary>Falls that landed and blows since the picture last looked; the picture clears them.</summary>
     public readonly List<Blow> Blows = new(64); public readonly List<Fall> Landed = new(8);
