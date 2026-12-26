@@ -9131,3 +9131,19 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Seen:** Medium all; Low and High in a storm once before the last two changes; Ultra not in the new weather. High and Ultra keep the mirror of the picture they had.
 - **Not verified:** cost of all of this in ms on any card (no budget run), programs.sh, core and mode tests after the merge (only shaders and game/Look changed here), torn houses with the new windows (never looked at), snow, changing weather, a real card. I would next try the mirror of the picture (SSR) at few steps on Medium, measured on a real card first.
 - **Pink town in "BEFORE DEEPMAW R 20 NIGHT" (look_20_read.jpg), 08:00 UTC:** the first picture after the measuring scene jumped from 17.9 h to 23 h. The light the sky gives is taken anew over several frames (Sky.ProcessMode Incremental); that picture still had the light of dusk. Measured: same place in the town 157/123/119, the next picture a moment later 79/74/80; in a later run with the same jump (c4) the first is 79/72/76. In play the clock of the day moves in small steps (Main.cs, DayClock); the only jump found is the warm-up tour (Stage.cs, 22 h and rain, then back), behind the loading sheet, which stays at least 250 ms longer. So by reading the code a player should not see it; not tried in a real start on a real card. Nothing changed.
+## 2026-12-26 Port, sound lane (branch h33/audio): the music of Hunted never tells the distance; GORMAUL clearer
+- **Goal (lead):** GORMAUL's words over 0.6 in the middle; strings, heart and cluster follow the time in sight, not nearness; nothing while unseen.
+- **Changed:** BeastVoice (more of the clean band in noise for GORMAUL), Afoot.cs (Fear.Unknown), SoundHunted, SoundView (no danger for the score while one is hunted by a player), SoundOwner (the heart of Lives is silent then), SoundTread (--away), test/sound.
+- **Measured:** GORMAUL R 60 in town 0.60, 0.61, 0.65 (one run). Two hunts, one four times as far away: tension, heat, step-back and loudness of every layer the same in 98 of 98 half seconds.
+- **Guests and far steps:** read only (h33/online, WorldSim.Show and PORT_ONLINE.md): places of all bodies go to every PC and the guest makes the steps itself, so they should be heard; not run.
+- **Tests:** test/sound 32 PASS; core not run again since 1014 passed.
+- **Not verified:** a whole round of Hunted: the calls sound.Hunted / Hunts are not on h33/online yet (73c91598); by ear.
+
+## 2026-12-26 Port, sound lane (branch h33/audio): a whole round of Hunted by the rulers
+- **How:** h33/online e5690942 and h33/audio merged in a throwaway copy (not pushed), three programs, one the monster by turn; there only, its test pilot was made to seek people, stay 9 s and go off for 14 s, never bite, and each program printed tension, heat and layers twice a second.
+- **Found and mended here:** (1) the hunter begins at R 1.2, just at the bound from which my law on foot counted a monster; now from R 0.8. (2) What the monster smashed near by still heated the score, 0.65 for one who was not seen: a hint of distance. Mood.Cold: while hunted by a player nothing heats it.
+- **After that, one round:** people seen for 24 and 21 half seconds, strings five times each; not seen and calm for 102 and 145 half seconds, down to 30 m, no strings, no heart, heat 0 all the time (in the round before, silent at 8 m as well). No errors. The guests heard the monster's steps from where it began, 200 m and more away, by the log.
+- **Worth knowing:** one's own running (-29 to -33 LUFS) covers far steps of a small hunter (-54 in the middle over the round): one has to stand still to hear it.
+- **Tests:** test/sound: see the commit; core not run again since 1014 passed.
+- **Not verified:** by ear; with people; five stings in ninety seconds may be too many.
+- **Sample:** docs/art/port/sound_48_hunted_real_round.ogg, a guest in that round, 62 s.

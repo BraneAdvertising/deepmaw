@@ -45,7 +45,7 @@ public partial class SoundView
     public void Lives(bool alive, bool hunted, float away, bool winded, bool running)
     {
         if (hit == null) return; if (!alive) { if (sting is { Playing: true } && lastSting != "breath") stingOut = MathF.Max(stingOut, 0.01f); return; } float near = hunted ? Math.Clamp(1 - away / 60, 0.45f, 1) : away < 45 ? 0.5f * (1 - away / 45) : 0;
-        if (near > 0.02f) Hold("heart", 1, -29 + Mathf.LinearToDb(near), null, 1, 0.82f + 0.5f * near, "Air"); if (winded) Hold("pant.out", 0, -31); else if (running && hunted) Hold("pant.run", 0, -34);
+        if (near > 0.02f && !Blind) Hold("heart", 1, -29 + Mathf.LinearToDb(near), null, 1, 0.82f + 0.5f * near, "Air"); if (winded) Hold("pant.out", 0, -31); else if (running && hunted) Hold("pant.run", 0, -34);
     }
     /// <summary>How many dB the score steps back under a sting.</summary>
     float Under => sting is { Playing: true } && under > 0 && stingOut == 0 ? 14 : 0; float underNow;
