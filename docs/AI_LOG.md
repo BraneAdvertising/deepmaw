@@ -10159,3 +10159,11 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - **Tests:** all_shaders PASS, test/scale all passed, test/same 0 FAIL, SeaChecks 21 passed 0 failed.
 - **Not verified:** the woods from close by, High and Low, the cost of these changes, a real card, programs.sh on this state, whole godot/test, modes, story.
 - **Open:** a cyclone at middle distance (about 3 of its sizes) still shows streaks; the snow close by looks a little like pressed foil; the 6 % at Medium stays for a real card.
+- Added to part 55: films from the player's own camera, state 9868c50f: docs/art/port/tower_player_r8.mp4 (11 s) and tower_player_r20.mp4 (8 s). At R 8 a tower comes apart overhead; at R 20 it breaks in the air and falls away behind the monster: its landing and heap are hidden by the houses in front.
+- Added to part 55 (14:15 UTC): modes 91 passed and net 914 passed, 0 failed, run alone on 79c4b9a8. The Normal duels on the meadow, red since before this work, pass with 84 / 65 / 49 % (merged base, not mine). fight, core, perf, scale ran on e3eb7883, story on f8909994; since then only the picture and the length of the list of landed masses have changed after e3eb7883; nothing hanging in the air (ac6530b0) came after story.
+
+## 2026-12-26 (14:25 UTC) Port, buildings lane, part 56: soot and roof marks looked at
+- Goal (lead, 14:15): one picture each of the soot and of the marks on a flat roof, from the player's camera; mend what looks wrong. Sheet: docs/art/port/marks_soot_roofs.jpg.
+- **Soot:** right, nothing changed. Black and ragged round the hole only.
+- **Roofs:** were clean even beside a fallen tower. Marks reached up to 0.45 of the tower's height everywhere; now nearly its full height at its foot, falling to a quarter at its end (HouseView). So glass towers beside a fall are blown out much higher than before. Roof marks themselves stronger (front_head.gdshaderinc, hurt_roof): dust, some stones of 1 to 3 m. From high up they are still modest.
+- **Tests:** build 0 errors, all shaders compile, loose PASS. Only the picture changed; no rule tests run again. Not judged by anybody else, no cost measured on a card.
