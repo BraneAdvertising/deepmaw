@@ -37,6 +37,7 @@ public sealed class Thing
     public string Name; public uint Seed; public readonly List<Part> Parts = new(); public Use Use; /// <summary>Its bones, legs and gait, if it lives (Life/Beast.cs).</summary>
     public Life.Beast Alive;
     /// <summary>A living body: its points carry the pattern of the coat, and its pieces share their rims; both would be lost if points were taken away as from other things.</summary>
+    bool Shaped => Grown || Parts.Exists(static p => p.Shape is Life.Pelt.Locks); /* its shapes count their triangles themselves */
     public bool Grown; /// <summary>One closed skin over its bones, instead of the single pieces (Life/Pelt.cs).</summary>
     public Life.Pelt Pelt;
     /// <summary>The colour by which one would call it, if the recipe names it; otherwise that of its largest part. A wish for another colour changes this one.</summary>
@@ -68,7 +69,7 @@ public sealed class Thing
     public Mesh Draw(int level, int only = -1)
     {
         /* the limits of the workshop: 4,000 triangles in the middle, 1,200 far away. What is too much for the reducer (many small parts) goes by size */
-        float least = level == 1 ? 0.008f : 0.03f; var m = Drawn(level, only, least); if (level > 0 && only < 0 && !Grown) for (int i = 0; i < 5 && m.Triangles > (level == 1 ? 4000 : 1200); i++) m = Drawn(level, only, least *= 1.6f); return m;
+        float least = level == 1 ? 0.008f : 0.03f; var m = Drawn(level, only, least); if (level > 0 && only < 0 && !Shaped) for (int i = 0; i < 5 && m.Triangles > (level == 1 ? 4000 : 1200); i++) m = Drawn(level, only, least *= 1.6f); return m;
     }
     /// <param name="plain">it has so many parts that the small ones are drawn as from afar</param>
     Mesh Drawn(int level, int only, float least, bool plain = false)
@@ -78,7 +79,7 @@ public sealed class Thing
             for (int k = from; k < m.At.Count; k++) { V a = p.Pose.Own(m.At[k]), n = m.Normal[k]; n = new(MathF.Abs(V.Dot(n, p.Pose.Right)), MathF.Abs(V.Dot(n, p.Pose.Up)), MathF.Abs(V.Dot(n, p.Pose.Ahead))); int x = (l + 1) % 3, y = (l + 2) % 3; bool end = Axis(n, l) > Axis(n, x) && Axis(n, l) > Axis(n, y); m.Grain.Add(end ? (Axis(a, x) * 0.15f + shift, Axis(a, y) + other) : (Axis(a, l) + shift, (Axis(n, x) > Axis(n, y) ? Axis(a, y) : Axis(a, x)) + other)); }
         }
         if (skin != null) { starts.Add(m.Index.Count); skin.Draw(m, this, level, Math.Max(level == 0 ? 5000 : level == 1 ? 1500 : 420, (level == 0 ? 11500 : level == 1 ? 3150 : 1150) - m.Triangles)); while (m.Grain.Count < m.At.Count) m.Grain.Add((0, 0)); }
-        int most = Grown ? level == 1 ? 3200 : 1200 : level == 0 ? 9000 : level == 1 ? 1600 : 800, all = m.Triangles; if (all <= most || Grown && level == 0) return m; if (all > 1.7f * most && !plain && (Parts.Count > 40 || Parts.Exists(static p => p.Shape is Many))) return Drawn(level, only, least, true); int small = 0; if (Grown) for (int k = 0; k < starts.Count; k++) { int n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - starts[k]; if (n < 3 * 60) small += n / 3; } /* they stay as they are: the others give for them */ float share = MathF.Max(0.1f, (most - small) / (float)Math.Max(1, all - small)), off = Size.Length * (level == 0 ? 0.004f : level == 1 ? 0.012f : 0.04f);   // whoever made too much: the heavy parts give up what one does not see
+        int most = Shaped ? level == 1 ? 3200 : 1200 : level == 0 ? 9000 : level == 1 ? 1600 : 800, all = m.Triangles; if (all <= most || Shaped && level == 0) return m; if (all > 1.7f * most && !plain && (Parts.Count > 40 || Parts.Exists(static p => p.Shape is Many))) return Drawn(level, only, least, true); int small = 0; if (Shaped) for (int k = 0; k < starts.Count; k++) { int n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - starts[k]; if (n < 3 * 60) small += n / 3; } /* they stay as they are: the others give for them */ float share = MathF.Max(0.1f, (most - small) / (float)Math.Max(1, all - small)), off = Size.Length * (level == 0 ? 0.004f : level == 1 ? 0.012f : 0.04f);   // whoever made too much: the heavy parts give up what one does not see
         for (int k = starts.Count - 1; k >= 0; k--) { int first = starts[k], n = (k + 1 < starts.Count ? starts[k + 1] : m.Index.Count) - first; if (n < 3 * 60) continue; var tail = m.Index.GetRange(first + n, m.Index.Count - first - n); m.Index.RemoveRange(first + n, tail.Count); Lighter.Reduce(m, first, Math.Max(40, (int)(n / 3 * share)), off); m.Index.AddRange(tail); }
         return m.Swept();
     }

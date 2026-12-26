@@ -1284,6 +1284,7 @@ dragon
   teeth: teeth | on head | count 7 | step 0.062 | r 0.014 | gum 2.40 | mid 2.355 | tip 2.285 | edge 1.84 0.140  2.06 0.108  2.24 0.092
   eyes: eyes | on head | at 2.25 1.02 | r 0.036 | colour d8a020
   horn: spike | pair | on head | role stabs | of horn | colour 3a3028 | r 0.046 0.008 | sides 10 | line 0.10 2.74 1.56  0.155 2.92 1.38  0.185 3.12 1.12
+  ear: spike | pair | on head | role hears | r 0.030 0.004 | most 0.022 | flat 0.35 | line 0.150 2.62 1.50  0.215 2.66 1.38  0.260 2.72 1.22
   cheek horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.028 0.005 | line 0.165 2.50 1.52  0.24 2.49 1.38  0.29 2.54 1.20
   chin horn: spike | pair | on head | role covers | of horn | colour 3a3028 | r 0.020 0.004 | line 0.14 2.30 1.60  0.18 2.23 1.50  0.20 2.20 1.38
   crest: crest | on body | count 16 | from -0.88 | step 0.142 | single 9 | r 0.040 | high 0.13 0.10 0.6

@@ -193,7 +193,7 @@ public sealed class Outline
             o.Spike("thumb", "horn", arm, new[] { w, w + new V(0.02f * s, 0.10f, 0.10f) * o.K, w + new V(0, 0.10f, 0.22f) * o.K }, 0.45f * r, 0.08f * r, Role.Stabs, 0x2a231c); V Rib(V e, float v) => V.Mix(w, e, v) + new V(0, 4 * arch * v * (1 - v), 0); for (int i = 0; i < n; i++)
             {
                 V e = At(t, i); if (i + 1 < n) o.Spike("finger", o.Beast.Thing.Parts[0].Stuff.Name, arm, new[] { w, Rib(e, 0.33f), Rib(e, 0.67f), e }, 0.62f * r, 0.16f * r, Role.CutsAir, null, 1, null, -1, 8); if (i + 1 >= n) continue; V d = At(t, i + 1); bool last = i + 2 == n; V Inner(float v) => last ? (v < 0.5f ? V.Mix(w, mid, v * 2) : V.Mix(mid, d, v * 2 - 1)) : Rib(d, v);
-                o.Fix("web", "hide", new Shell(Shell.Grid(8, 9, (q, v) => { float u = s > 0 ? q : 1 - q; V p = V.Mix(Rib(e, v), Inner(v), u); float bow = MathF.Sin(u * MathF.PI); return p + (w - p) * (0.20f * bow * v * v) - new V(0, 0.45f * arch * bow * MathF.Sin(MathF.Min(1, v * 1.2f) * MathF.PI * 0.8f), 0); }), 0.10f * r, true), arm, w, Role.CutsAir, tint);
+                o.Fix("web", "hide", new Shell(Shell.Grid(8, 9, (q, v) => { float u = s > 0 ? q : 1 - q; V p = V.Mix(Rib(e, v), Inner(v), u); float bow = MathF.Sin(u * MathF.PI); return p + (w - p) * (0.20f * bow * v * v) - new V(0, 0.45f * arch * bow * MathF.Sin(MathF.Min(1, v * 1.2f) * MathF.PI * 0.8f), 0); }), 0.10f * r), arm, w, Role.CutsAir, tint);
             }
         }
     }
