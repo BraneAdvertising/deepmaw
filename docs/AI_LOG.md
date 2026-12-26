@@ -8261,3 +8261,20 @@ Pushed and finished: the entry before this. **Not begun:** the maker's mode, who
 - **Conflict:** only godot/test/WebChecks.cs (and this log). Take join9's line for the steps (limit 1.4 x web) and this branch's lines for the rest.
 - **Results on that merge:** net_fights 80, net_houses 60, scale 27 passed, 0 failed; the game project builds. FAILED, cause not looked for: core 1 of 940, "the traffic still flows after three minutes" (104 of 484 cars stood after a rampage); modes 1 of 86, "Free Play: monsters meet, ambushes and stars happen" (won 93 %, ambush 0.03); fight 1 of 103, "rivals fight each other" 45 % (limit 42; it wanders, see before).
 - Not known whether the first two come from join9 alone or from both together. All three passed on this branch before the merge. The wider reach and the stalemate rule are the first suspects on this side.
+## 2026-12-25 (23:15 UTC) Port, speed lane: garbage, first-use stalls, perf test, memory (WORK IN PROGRESS)
+- Who: speed lane with Claude Code. Branch h33/speed. Goal (lead): measure join9 again, mend the worst rises, no drawing program built in play, then review points; from 22:11 on: why the drawn game takes 13 GB.
+- Commits: 554c1345, 4e80f57d, 9d4f9d85, ac34b2a4, 3479c0ab, 2c7a1ddd, 6dd029a3 (`--lateprograms`), 3f28efcd and 5d9b3559 (perf test loads as the game does), 49159ac3 (memory).
+- **Memory:** cause and numbers in docs/PORT_SPEED.md, "Memory: variants of shaders". One line in street/person.gdshader made the engine build 28 variants of every shader instead of 8. Low 10.1 > 5.8 GB, loading 157 > 82 s. New: godot/test/ShaderChecks.cs, tools/port/who.c and who.py (who holds the memory).
+- **Perf test:** the step of 12 to 17 ms at R 0.4 and the one of 9 to 12 ms at R 8, 106.5 s were .NET translating in a cold test program. The game translates and rehearses while it loads; the test does so now. No rule changed. My first word to the lead that the second one was real was wrong.
+- **Programs built in play:** 9 of 13 chapters run (spawn, beach, wanted, mercy, cordon, fort, deep, fission, titans): none, except deep: 16 surface programs in one picture 95 s after loading. OPEN, cause not found.
+- Tests: godot/test 872 passed, 0 failed; the new check fails with the old line put back; perf PASS twice; same: all as stored.
+- **NOT TO BE JOINED YET:** 84b8e782 (display texts), 91870502 (head lamps), 771151f0 (boats). They compile, but were not run, measured or checked for popping.
+- Not verified: memory and first-use stalls on a real PC; chapters isles, world, solar, horizon and Survival; programs.sh at R 1 (deepmaw) and R 20 (ferrox).
+- Next: FSR 2 per level as a proposal (runs are going); later: fewer shader files, deep, the chapters left, review points.
+
+## 2026-12-25 (23:42 UTC) Port, speed lane: memory by level, FSR 2 as a proposal
+- Goal (lead): FSR 2 per level measured and proposed, one message, then rest. Changed: docs only (PORT_SPEED.md, docs/art/port/speed_fsr2_levels.jpg). No level was changed.
+- Result: without FSR 2 Medium takes 6.0 GB instead of 10.4 and loads in 70 s instead of 120; High 6.4 instead of 11.1. The engine's own part on High 2.8 > 0.9 GB. Proposal: Medium without, High and Ultra with it; the lead decides.
+- Measured with one run each on h33/join9 plus the mend 49159ac3 and a switch `--nofsr2` that is not in the repo.
+- Not verified: a real PC, shimmer in motion without FSR 2, "deep" and Ultra at R 8.
+- Open as in the entry before, among them the three commits not to be joined yet: 84b8e782, 91870502, 771151f0.
