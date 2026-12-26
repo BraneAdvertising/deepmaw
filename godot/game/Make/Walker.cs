@@ -16,9 +16,9 @@ public sealed class Walker
 {
     public readonly Mover Mover; readonly MeshInstance3D node; Rid bones; readonly Pose[] last; readonly float reach; bool hung;
     Walker(MeshInstance3D node, Beast b) { this.node = node; Mover = new Mover(b); last = new Pose[Mover.Now.Length]; Array.Fill(last, Pose.Origin); reach = b.Thing.Size.Length + b.Span; node.TreeExiting += End; }
-    public static Walker Of(MeshInstance3D node, Making.Thing t, float age = 0)
+    public static Walker Of(MeshInstance3D node, Making.Thing t, float age = 0, ArrayMesh ready = null)
     {
-        if (t.Alive == null) return null; node.Mesh = MakeView.Build(MakeView.Work(t, 0, age, bones: true)); return new Walker(node, t.Alive);
+        if (t.Alive == null) return null; node.Mesh = ready ?? MakeView.Build(MakeView.Work(t, 0, age, bones: true)); return new Walker(node, t.Alive);
     }
     public void Show(Transform3D at, float dt, bool stands = true)
     {

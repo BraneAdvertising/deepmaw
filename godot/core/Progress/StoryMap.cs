@@ -29,7 +29,7 @@ public static class StoryMap
         new("spawn", 1, 1, "SPAWN", "Something new is in the water.", 0.07f, 0.86f)
         {
             Since = "",
-            Aim = "Eat what is smaller than you.", Tip = "Touch things half your size to eat them. Crabs pinch, jellyfish sting, big fish bite.",
+            Aim = "Eat what is smaller than you.", Tip = "Touch small things to eat them. Crabs pinch, jellyfish sting, big fish bite.",
             After = "The crabs will remember you.",
             Goals = new ChapterGoal[] { new("sea", "Eat sea creatures", Count: 25), new("size", "Grow to {height}", HeightM: 0.7015), new("escape", "Get away from the big fish") },
             EnterM = 0.23, LeastM = 0.23, MostM = 0.23, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "day", Ready = true,
