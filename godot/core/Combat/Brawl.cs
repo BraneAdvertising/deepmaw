@@ -100,7 +100,7 @@ public sealed partial class Brawl : IBrawl
         if (a.Attack != Attack.None) held *= a.Phase == Phase.Hold ? 0.12f : a.Phase == Phase.Reach ? a.Attack == Attack.Blow ? 0.2f : 0.35f : Num.Lerp(0.3f, 1, a.PhaseU);
         m.MoveK = a.Parts.Move * limp * held * (a.Scorched > 0 ? RaySlow : 1); m.TurnK = a.Parts.Turn * (a.Attack != Attack.None && a.Phase == Phase.Hold ? 0.3f : 1);
         if (!(a.Down <= 0 && a.Stun <= 0 && a.Prone <= 0) || a.Parts.Headless || a.Lock >= 0) m.RootedFor = MathF.Max(m.RootedFor, 0.05f);
-        if (!a.Computer) m.GuardYaw = m.In.Guard ? m.In.AimYaw : float.NaN;   // guard held: it faces where the player looks and its feet go anywhere
+        m.Nimble = !a.Computer; if (!a.Computer) m.GuardYaw = m.In.Guard ? m.In.AimYaw : a.Attack == Attack.None ? Shies(m.Id, m.X, m.Z, m.In.MoveX, m.In.MoveZ) : float.NaN;   // guard held: it faces where the player looks and its feet go anywhere
     }
 
     bool Calm(Monster m) { for (int i = 0; i < n; i++) if (f[i] is { } o && o.M.Alive /* one that lies there counts as well: the winner ate itself well beside it, and every fall wiped out its wounds */ && (o.Foe == m.Id || f[m.Id].Foe == o.M.Id && !o.Computer /* a player marks nobody as its foe: a rival at grips with one healed five times as fast as the player did */)) { float dx = o.M.X - m.X, dz = o.M.Z - m.Z, r = HuntedNear * m.R; if (dx * dx + dz * dz < r * r) return false; } return true; }
@@ -156,6 +156,7 @@ public sealed partial class Brawl : IBrawl
         if (a.Phase == Phase.Reach)
         {
             float to = Num.AngDiff(m.Yaw, ang); m.Yaw += to * (1 - MathF.Exp(-(a.T < a.Wind ? 5 : 2.5f) * dt)); m.GuardYaw = m.Yaw;
+            if (a.T < a.Wind && !v.Computer) a.Lunge = MathF.Min(a.Lunge, MathF.Max(0, d - Touch(m, v.M)) + 0.1f * m.R);   /* a person that runs in while the claw goes up and then steps back: the leap reaches as far as it stood nearest, not as far as it stood at first; before, nobody got away who was running, and in a duel one mostly is */
             if (a.T >= a.Wind) { float left = MathF.Max(dt, a.Contact - a.T), go = Math.Clamp((d - Touch(m, v.M)) * dt / left, -2 * m.R * dt, MathF.Min(MathF.Max(0, a.Lunge), 9 * m.R * dt)); a.Lunge -= MathF.Max(0, go); Shift(m, dx / d * go, dz / d * go); }   /* it throws itself at the place where the other one was: whoever runs is not followed */
             if (a.T < a.Contact) return; Eyes?.Invoke(m.Id, true); v.M.Toward(m.X, m.Z, out dx, out dz, Under(m, v.M)); d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
             if (d > Touch(m, v.M) + 0.25f * m.R + 0.1f * v.M.R || MathF.Abs(v.M.Y - m.Y) > 2 * MathF.Max(m.R, v.M.R) /* it dived away */ || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.25f || v.Safe > 0 && v.Down <= 0) { a.Missed = true; w.Emit(EventKind.Miss, m.X, m.ChestY, m.Z, m.R, m.Id, v.M.Id); Eyes?.Invoke(m.Id, false); Back(a); Opens(a, a.Recoil); return; }

@@ -16,9 +16,9 @@ public sealed partial class Brawl
     /// <summary>Health after the first fall; after later ones Tuning.UpHealth.</summary>
     public static float FirstUp = 0.7f;
     /// <summary>Duel only, a computer against a person: what its hits are multiplied by on each level (Match sets Edge from it), and what those of the person are by hero, so that four ways to play are worth the same. Fitted with `test/fight -- duelfit`.</summary>
-    public static readonly float[] DuelEdge = { 1.56f, 1.68f, 1.08f, 1.045f }, HeroEdge = { 0.52f, 1.01f, 0.82f, 1.07f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1, 0.98f, 1.38f }; public float Edge = 1; public bool Duel;
+    public static readonly float[] DuelEdge = { 1.7f, 1.87f, 1.2f, 1.15f }, HeroEdge = { 0.49f, 1.05f, 0.82f, 1.05f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1.05f, 0.98f, 1.32f }; public float Edge = 1; public bool Duel;
     /// <summary>Duel only: the bigger the two are, the longer a hold locks the one who was hit first, so the same rival won 17 of 100 at R 1 and 72 at R 20. At R 1, 8, 20, 100 and beyond.</summary>
-    static float SizeEdge(float r) { float x = MathF.Log2(MathF.Max(1, r)); return x < 3 ? Num.Lerp(1.5f, 0.93f, x / 3) : x < 4.32f ? Num.Lerp(0.95f, 0.72f, (x - 3) / 1.32f) : Num.Lerp(0.72f, 0.87f, Num.Clamp01((x - 4.32f) / 2.32f)); }
+    static float SizeEdge(float r) { float x = MathF.Log2(MathF.Max(1, r)); return x < 3 ? Num.Lerp(1.72f, 0.93f, x / 3) : x < 4.32f ? Num.Lerp(0.95f, 0.66f, (x - 3) / 1.32f) : Num.Lerp(0.66f, 1.05f, Num.Clamp01((x - 4.32f) / 2.32f)); }
     /// <summary>Duel only: from the fourth minute on every hit counts for more, up to that much in the seventh: it is fought out, not waited out.</summary>
     const float LateShare = 0.7f;
     /// <summary>A leap into a guard breaks it: dazed that long.</summary>
@@ -46,6 +46,16 @@ public sealed partial class Brawl
 
     /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give nothing.</summary>
     static float ForEyes(Fighter a, Fighter v) => !a.Computer || v.Computer ? 0 : a.Skill.Wit < 0.5f ? 0.08f * (1 - 0.8f * Num.Smooth(14, 45, a.M.R)) /* a giant is slow enough */ : 0;
+
+    /// <summary>A blow is being drawn back at this player and it walks away or aside: it steps without turning its back, as with the guard held. Before, whoever just pressed "away" had to turn round first and was bitten from R 4 on, however quick it was. Where it faces then, or NaN.</summary>
+    public float Shies(int id, float x, float z, float mx, float mz)
+    {
+        if (mx * mx + mz * mz < 0.04f) return float.NaN; for (int i = 0; i < n; i++)
+        {
+            var o = f[i]; if (o == null || i == id || !o.M.Alive || o.Attack is Attack.None or Attack.Seize || o.Phase != Phase.Reach || o.Victim != id) continue; float dx = o.M.X - x, dz = o.M.Z - z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if ((mx * dx + mz * dz) / (d * MathF.Sqrt(mx * mx + mz * mz)) < 0.35f) return MathF.Atan2(dx, dz);
+        }
+        return float.NaN;
+    }
 
     // ---------------------------------------------------------------- four ways to use the same key
     /// <summary>Seconds after which a player's string of blows starts again from the first.</summary>
