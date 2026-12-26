@@ -32,7 +32,7 @@ public partial class Fx
         for (int i = rollers.Count - 1; i >= 0; i--) { var r = rollers[i]; if (Roll(ref r, dt)) rollers[i] = r; else { rollers[i] = rollers[^1]; rollers.RemoveAt(rollers.Count - 1); } }
     }
     /// <summary>Masses of Told rooms and more that come down on themselves, or were broken loose by a body: as floor meets floor the air between them has to go somewhere, so dust shoots out low all round the foot for as long as it falls; slabs of the walls tip outwards and stay. The size of the clouds goes with the size of the hero: at R 100 a house is small in the picture.</summary>
-    sealed class Squeezed { public Fall F; public float Next, Out; public bool Down; } readonly List<Squeezed> feet = new(48); readonly HashSet<int> known = new();
+    sealed class Squeezed { public Fall F; public float Next, Out, Shed; public bool Down; } readonly List<Squeezed> feet = new(48); readonly HashSet<int> known = new();
     void Feet(float dt)
     {
         gust -= dt;
@@ -46,12 +46,16 @@ public partial class Fx
                 float lies = f.Sinks ? 0 : 0.5f * MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall; var at = new Vector3(f.MidX + f.DirX * lies, f.Ground, f.MidZ + f.DirZ * lies); if (!q.Down) { q.Down = true; q.Out = f.Only ? 0.25f : 0.7f; if (!f.Only && f.Rooms.Length < Big) Front(at, wide, f.Rooms.Length, hero); for (int k = Many(f.Only ? 1 + f.Rooms.Length / 30 : 2 + f.Rooms.Length / 14); k > 0; k--) Slab(at, wide, f, hard); Tremor?.Invoke(at, MathF.Min(0.3f, f.Rooms.Length / 500f)); if (hero > 1.6f && f.Rooms.Length >= 20) for (int k = Many(2 + MathF.Min(7, f.Rooms.Length / 35f)); k > 0; k--) { /* a giant looks down on roofs: only what rises above them tells it of the fall */ float u = U(), size = (3.2f + 1.6f * MathF.Min(1, f.Rooms.Length / 200f)) * hero; Smoke(at + new Vector3(N() * wide, (0.3f + u) * size, N() * wide), new Vector3(N() * 3, (3 + 5 * u) * stays, N() * 3), 0.8f * size, R(1.5f, 2.3f) * size, R(4.5f, 8), Tan * R(0.8f, 1.12f), 0.85f, 0.1f, 0, U() < 0.3f ? Pic.Rough : Pic.Billow, 0.5f * u, 0.4f); } }
                 if ((q.Out -= dt) < 0) { feet.RemoveAt(i); continue; }
             }
-            else if (low > 6 || f.Falling < 3 && !(f.Angle > 0.25f)) continue;   // still in the air
+            else
+            {
+                if ((q.Shed -= dt) <= 0 && f.Time > f.Hold) { q.Shed = 0.08f; for (int k = Many(2 + MathF.Min(3, f.Rooms.Length / 40f)); k > 0; k--) { /* bricks and lumps come off the mass on its way down: they show how fast it falls */ float a = U() * Num.Tau; var way = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = new Vector3(f.MidX, f.HingeY - f.Drop + U() * f.Tall, f.MidZ) + way * wide * R(0.8f, 1.1f); float g = Ground(p.X, p.Z); if (p.Y > g + 0.5f) Chunks.Add(p, way * R(1, 5) + Vector3.Down * 0.6f * f.Falling, R(0.25f, 0.8f) * hero, Tan * R(0.4f, 0.95f), R(6, 10), g, 0, 0, R(0.3f, 1)); } }
+                if (low > 6 || f.Falling < 3 && !(f.Angle > 0.25f)) continue;   // still in the air
+            }
             if ((q.Next -= dt) > 0) continue; q.Next = 0.09f / MathF.Max(0.4f, Room) * (f.Only ? 1.6f : 1);
             for (int k = Many(f.Only ? 1.5f : 4); k > 0; k--)
             {
                 float a = U() * Num.Tau, c = MathF.Cos(a), s = MathF.Sin(a), out1 = wide * R(0.75f, 1.1f); var way = new Vector3(c, 0, s); var p = new Vector3(f.MidX + c * out1, 0, f.MidZ + s * out1); p.Y = Ground(p.X, p.Z) + 0.35f * big; if (p.Y < 0.4f * big) continue;
-                Smoke(p, way * R(0.5f, 1.1f) * hard * stays + Vector3.Up * R(0.3f, 1.8f) * hero, 0.8f * big, R(1.7f, 2.6f) * big, R(2.4f, 4.6f) * stays, Tan * R(0.78f, 1.1f), 0.85f, -0.1f, 0, U() < 0.45f ? Pic.Wisp : Pic.Billow, 0, 1.1f);
+                Smoke(p, way * R(0.5f, 1.1f) * hard * stays + Vector3.Up * R(0.3f, 1.8f) * hero, 0.8f * big, R(1.7f, 2.6f) * big, R(2.4f, 4.6f) * stays, Tan * R(0.62f, 0.95f), hero > 1.6f ? 0.5f : 0.75f, -0.1f, 0, U() < (hero > 1.6f ? 0.7f : 0.45f) ? Pic.Wisp : Pic.Billow, 0, 1.1f);
                 if (U() < 0.5f) Chunks.Add(p, way * R(3, 10) + Vector3.Up * R(2, 8), R(0.2f, 0.7f) * hero, Tan * R(0.5f, 1), R(5, 9), Ground(p.X, p.Z), 0, 0, R(0.35f, 1));
             }
         }
@@ -59,7 +63,7 @@ public partial class Fx
     /// <summary>What a giant tears open with one step or bite goes up as a cloud about a third as high as itself (web: Fx.dust of the bite, up to 30 m), at most seven a second.</summary>
     void Gust(Blow b, float giant)
     {
-        if (gust > 0) return; gust = 0.14f; float size = giant * (3.2f + 0.45f * MathF.Cbrt(b.Rooms)), y = MathF.Max(b.Y, Ground(b.X, b.Z) + 0.4f * size); for (int k = Many(3 + MathF.Min(4, b.Rooms / 60f)); k > 0; k--) Smoke(new Vector3(b.X + N() * size, y + N() * 0.4f * size, b.Z + N() * size), new Vector3(N(), R(0.1f, 0.8f), N()) * 2.2f * giant, 0.7f * size, R(1.3f, 2) * size, R(2.6f, 4.6f), new Color(0.50f, 0.42f, 0.33f) * R(0.75f, 1.1f), 0.88f, 0, 0, U() < 0.35f ? Pic.Rough : Pic.Billow, 0, 1);
+        if (gust > 0) return; gust = 0.14f; float size = giant * (3.2f + 0.45f * MathF.Cbrt(b.Rooms)), y = MathF.Max(b.Y, Ground(b.X, b.Z) + 0.4f * size); for (int k = Many(3 + MathF.Min(4, b.Rooms / 60f)); k > 0; k--) Smoke(new Vector3(b.X + N() * size, y + N() * 0.4f * size, b.Z + N() * size), new Vector3(N(), R(0.1f, 0.8f), N()) * 2.2f * giant, 0.7f * size, R(1.3f, 2) * size, R(2.6f, 4.6f), new Color(0.50f, 0.42f, 0.33f) * R(0.65f, 1), 0.6f, 0, 0, U() < 0.35f ? Pic.Rough : Pic.Billow, 0, 1);
     }
     float gust, creak;
     /// <summary>Before it goes: mortar trickles out of the break and small stones jump off.</summary>

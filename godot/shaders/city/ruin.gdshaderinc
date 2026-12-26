@@ -85,8 +85,9 @@ void fragment() {
 			col = mix(col, vec3(g), 0.45) * (0.5 + 0.35 * grit); col = mix(col, under, bare); col *= 1.0 + 0.5 * lip; nr = mix(nr, vec3(0.5, 0.5, 0.95), bare); }
 		else if (k == 3 || k == 7) { float gone = step(0.62, big + 0.25 * h2(floor(mp.zx / vec2(1.7, 0.14)))); col = mix(mix(col, vec3(g), 0.4) * 0.6, vec3(0.035, 0.03, 0.026), gone * 0.85); }
 		else { col = mix(col, vec3(g), 0.5) * 0.6; }
-		float top = fract((mp.y - 0.05) / 3.5); col *= mix(1.0, 0.72, smoothstep(0.6, 1.0, top) * step(abs(ln.y), 0.5)); col *= mix(0.92, 0.42, smoothstep(0.5, 7.0, deep)); spec = min(spec, 0.3); metal *= 0.4;
+		float top = fract((mp.y - 0.05) / 3.5); col *= mix(1.0, 0.72, smoothstep(0.6, 1.0, top) * step(abs(ln.y), 0.5)); col *= mix(1.05, 0.62, smoothstep(1.0, 9.0, deep)); spec = min(spec, 0.3); metal *= 0.4;
 	}
+	if (k == 5) col = min(col * 1.3, vec3(0.62));   /* the broken edge of a floor or a wall is fresh and pale: it draws the storeys */
 	if (lamp_on) lit += col * WARM * (0.45 + 0.75 * fract(mp.y / 3.5));
 	if (k >= 2 && k <= 4 || k == 7 || k == 11) { float dust = smoothstep(0.35, 0.85, noise(mp * 0.9) * 0.7 + grit * 0.5 + (ln.y > 0.5 ? 0.12 : 0.0)); col = mix(col, vec3(0.38, 0.355, 0.31), dust * (k == 11 ? 0.65 : 0.4 + 0.35 * step(0.5, ln.y))); nr.b = mix(nr.b, 0.95, dust); }
 	/* soot, and edges that still glow */
