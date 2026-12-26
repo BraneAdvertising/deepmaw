@@ -1,0 +1,3 @@
+#!/bin/bash
+# What a picture costs at a still place, for comparing two states of the look on the software card: bash tools/port/lookcost.sh [--only=wetnight,storm --sizes=4 --cost=60 --streaks=0 --lampmap=0]   (Q=medium, SIZE=960x540). Compare in turns (A B A B): the machine is not steady
+cd "$(dirname "$0")/../.."; . ~/.dmport/env.sh; timeout ${LIMIT:-400} xvfb-run -a "$GODOT" --path godot --audio-driver Dummy --fixed-fps 12 res://demo/night.tscn -- --read --out=/tmp/lookcost_$$ --quality=${Q:-medium} --size=${SIZE:-960x540} --hide=CrowdView --sizes=4 --only=wetnight --cost=60 "$@" 2>&1 | grep -E "^COST|SHADER ERROR|xception"
