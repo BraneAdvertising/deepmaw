@@ -33,6 +33,20 @@ varying vec3 wp; varying vec4 what; instance uniform float lifted = 0.0;
 float hash(vec2 p) { p = fract(p * vec2(0.1234, 0.3456)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 #ifndef BITES
+/* THE LANDS OF THE NEXT SEA under the feet of a giant of 2 to 8 km: fields with hedges, rivers, roads and the suburbs round a city, in metres. px: metres of a point of the picture; urban: 0..1; glow: lamps at night */
+vec3 country(vec2 p, vec3 col, float px, float urban, float wild, inout float rough, out float glow) {
+	glow = 0.0; float sway = noise(p / 2600.0) - 0.5; vec2 bent = p + 520.0 * vec2(sway, -0.8 * sway);
+	/* fields: strips in parcels, each parcel turned its own way */
+	vec2 big = floor(bent / 1900.0); float way = floor(hash(big + 3.0) * 4.0) * 0.7854 + 0.3, cs = cos(way), sn = sin(way); vec2 q = vec2(cs * bent.x + sn * bent.y, cs * bent.y - sn * bent.x) / vec2(230.0, 540.0); vec2 id = floor(q), f = abs(fract(q) - 0.5); float crop = hash(id + big * 7.0), seen = 1.0 - smoothstep(60.0, 190.0, px);
+	vec3 field = crop < 0.30 ? vec3(0.150, 0.170, 0.045) : crop < 0.52 ? vec3(0.250, 0.200, 0.075) : crop < 0.70 ? vec3(0.075, 0.125, 0.032) : crop < 0.86 ? vec3(0.130, 0.090, 0.052) : vec3(0.290, 0.245, 0.060); field *= 0.85 + 0.3 * hash(id * 1.7 + 9.0);
+	float hedge = max(smoothstep(0.5 - (9.0 + px) / 230.0, 0.5, f.x), smoothstep(0.5 - (9.0 + px) / 540.0, 0.5, f.y)); field = mix(field, vec3(0.030, 0.055, 0.020), 0.75 * hedge * (1.0 - smoothstep(20.0, 90.0, px)));
+	float tilled = smoothstep(0.32, 0.44, noise(p / 5200.0 + 12.0)) * (1.0 - wild); col = mix(col, mix(vec3(0.150, 0.150, 0.055), field, seen), 0.92 * tilled);
+	/* suburbs: blocks of roofs between streets, denser towards the city */
+	if (urban > 0.01) { vec2 b = bent / 165.0, bi = floor(b), bf = abs(fract(b) - 0.5); float built = smoothstep(0.10, 0.45, urban + 0.35 * (hash(bi) - 0.5)), street = smoothstep(0.5 - (13.0 + 0.7 * px) / 165.0, 0.5 - 4.0 / 165.0, max(bf.x, bf.y)); vec2 h = b * 5.0; float house = step(0.42, hash(floor(h) + 2.0)) * (1.0 - smoothstep(14.0, 40.0, px));
+		vec3 roof = mix(vec3(0.230, 0.105, 0.070), vec3(0.260, 0.245, 0.225), hash(floor(h) + 5.0)), lot = mix(mix(vec3(0.085, 0.110, 0.050), roof, 0.45), mix(vec3(0.075, 0.110, 0.045), roof, 1.0), house); lot = mix(lot, roof, 0.5 * urban); col = mix(col, mix(lot, vec3(0.105, 0.103, 0.100), street), built); rough = mix(rough, 0.85, built); glow += built * (0.10 + 0.55 * street + 0.40 * step(0.72, hash(floor(h) + 8.0))); }
+	/* roads from place to place, and a river now and then */
+	float lane = noise(p / 7800.0 + 5.0) - 0.5, steep = 1e-3; if (abs(lane) < 0.03 + 3e-4 * px) steep = length(vec2(noise((p + vec2(60.0, 0.0)) / 7800.0 + 5.0), noise((p + vec2(0.0, 60.0)) / 7800.0 + 5.0)) - lane - 0.5) / 60.0; else lane = 9.0; float road = abs(lane) / max(steep, 3e-6) /* by its slope: where the pattern is flat a road was half a kilometre wide */, wide = 16.0 + 0.6 * px, on_road = (1.0 - smoothstep(wide * 0.6, wide, road)) * min(1.0, 24.0 / wide); col = mix(col, vec3(0.19, 0.18, 0.165), 0.9 * on_road); glow += 0.6 * on_road;
+	float stream = noise(p / 14500.0 + 27.0) - 0.52; if (abs(stream) > 0.09 + 2e-4 * px) return col; stream = abs(stream + 0.05 * (noise(p / 1500.0) - 0.5)) * 14500.0 / 2.6; float wet = 1.0 - smoothstep(70.0, 95.0 + px, stream); col = mix(mix(col, vec3(0.030, 0.070, 0.022), 0.7 * (1.0 - smoothstep(95.0, 260.0 + px, stream))), vec3(0.016, 0.060, 0.075), wet); rough = mix(rough, 0.18, wet); glow *= 1.0 - wet; return col; }
 float crest(vec2 p) { float a = 1.0 - abs(noise(p + 3.7) * 2.0 - 1.0), b = 1.0 - abs(noise(p * 2.7 + 11.0) * 2.0 - 1.0); return a * a * 0.62 + b * b * 0.38; }
 /* more than 0 on land, below on the shelf; 1 is about its radius. The middle is where the rules have it */
 float shore(vec2 p, float n, float detail) {
@@ -124,7 +138,7 @@ void fragment() {
 #ifndef BITES
 	bool shelf = false; vec3 bare = vec3(0.0); float root = 0.0;
 	if (islet > 0.0) {
-		vec2 p = isl_at.xz; float fly = step(0.0001, own_seed), px = length(fwidth(p)), s = shore(p, islet, 1.0 - smoothstep(0.02, 0.10, px)), up = isl_at.y, near_ = 1.0 - smoothstep(0.03, 0.12, px); vec2 o = vec2(fract(islet * 0.713), fract(islet * 0.291)) * 60.0;
+		vec2 p = isl_at.xz; float fly = step(0.0001, own_seed), px = length(fwidth(p)), s = shore(p, islet, 1.0 - smoothstep(0.02, 0.10, px)), up = isl_at.y; if (s < 0.09 && fly < 0.5 && up > 0.03) s = 0.09; /* a steep coast on a coarse mesh: the shallows climbed the cliff as triangles */ float near_ = 1.0 - smoothstep(0.03, 0.12, px); vec2 o = vec2(fract(islet * 0.713), fract(islet * 0.291)) * 60.0;
 		if (fly > 0.5 && what.g > 0.01) root = 1.0; else if (s < (fly > 0.5 ? -0.03 : -0.30)) discard;
 		float wet_ = fract(islet * 0.437), stony = fract(islet * 0.613), w1 = noise(p * 3.1 + o.yx + 9.0) * 0.6 + noise(p * 8.7 + o) * 0.4, ridge = 1.0 - abs(noise(p * 2.6 + vec2(fract(islet * 0.531), fract(islet * 0.177)) * 40.0) * 2.0 - 1.0), grain = mix(0.5, noise(p * 41.0 + o), near_);
 		vec3 fields = mix(vec3(0.080, 0.105, 0.034), vec3(0.205, 0.160, 0.078), smoothstep(0.25, 0.85, 1.0 - wet_ + 0.5 * (w1 - 0.5))) * mix(0.8, 1.2, grain), trees = mix(vec3(0.014, 0.036, 0.012), vec3(0.042, 0.074, 0.024), grain * 0.6 + w1 * 0.4), stone = mix(vec3(0.060, 0.048, 0.039), vec3(0.225, 0.185, 0.148), ridge * ridge * 0.8 + 0.3 * grain);
@@ -147,6 +161,10 @@ void fragment() {
 			dress(fields, trees, stone, dry_, c); vec3 seen = mix(trees, fields, smoothstep(0.26, 0.40, r + 0.25 * (b - 0.5))); seen = mix(seen, stone, smoothstep(0.52, 0.70, r + 0.35 * wp.y / rise + 0.2 * (b - 0.5)) * in_); col = mix(col, seen, 0.88 * high * (1.0 - smoothstep(0.55, 0.85, wp.y / rise)));
 			inland += 26.0 * high * smoothstep(0.40, 0.62, noise(p * 3.1 + 5.0)); if (bank > 0.5) { col = vec3(0.020, 0.130, 0.135); inland = 100.0; } } }   /* sand lies in some bays only */
 #endif
+#ifndef BITES
+	float lamps = 0.0, laid = 0.95; if (islet <= 0.0 && unit > 1.5 && unit < 100.0 && region != 5) { float px = length(fwidth(wp.xz)) * 0.7, near_by = 1.0 - smoothstep(130.0, 420.0, px), slope_ = smoothstep(0.90, 0.985, n.y), low = 1.0 - smoothstep(0.30, 0.55, wp.y / rise);
+		if (near_by > 0.01) { float urban = 1.0 - what.a; vec3 c_ = country(wp.xz, col, px, urban, region == 1 || region == 4 ? 0.75 : 0.0, laid, lamps); float k = near_by * max(slope_ * low, smoothstep(0.05, 0.35, urban)) * smoothstep(3.0, 12.0, inland); col = mix(col, c_, k); lamps *= k; laid = mix(0.95, laid, k); } }
+#endif
 	if (unit < 1.5 && far < 420.0) {   // turf from close by: tufts, darker clumps and dry tips; from afar it was one smooth green
 		float near_by = 1.0 - smoothstep(120.0, 420.0, far), hair = 1.0 - smoothstep(20.0, 80.0, far); vec2 go = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at; float clump = noise(go / 5.3 + 3.0), tuft = noise(go / 1.3 + 17.0 + clump), blade = noise(at / 0.31 + 3.0 * tuft) * 0.5 + noise(go.yx / 0.13 + 5.0) * 0.5; vec3 turf = col * mix(vec3(0.36, 0.52, 0.38), vec3(0.78, 0.74, 0.6), smoothstep(0.25, 0.75, clump * 0.55 + tuft * 0.45)) * mix(1.0, mix(0.55, 1.4, blade), hair); col = mix(col, turf, near_by * smoothstep(0.72, 0.9, n.y)); }
 	if (unit > 100.0) sand = mix(sand, col, smoothstep(4000.0, 25000.0, length(fwidth(wp.xz))));   /* a beach narrower than a point of the picture is not seen */
@@ -160,6 +178,9 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, s, share); ROUGHNESS = mix(ROUGHNESS, rough, share); SPECULAR = mix(SPECULAR, gloss * smoothstep(-0.12, 0.0, wp.y), share); NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + vec3(-sl.x, 0.0, -sl.y)), 0.0)).xyz); }
 #ifndef BITES
 	if (islet > 0.0) { ALBEDO = col; ROUGHNESS = shelf ? 0.35 : 0.92; SPECULAR = shelf ? 0.4 : 0.25; if (root > 0.5) EMISSION = vec3(1.0, 0.24, 0.03) * 2.2 * smoothstep(0.5, 1.0, what.g) * smoothstep(0.55, 0.92, 1.0 - abs(noise(isl_at.xz * 14.0 + islet) * 2.0 - 1.0)); }
+#endif
+#ifndef BITES
+	if (laid < 0.94) { ROUGHNESS = min(ROUGHNESS, laid); SPECULAR = 0.4; } if (lamps > 0.0) EMISSION += vec3(1.0, 0.62, 0.28) * lamps * look_wet.z * 0.55;
 #endif
 	if (plan_n > 0) { vec3 s = ALBEDO; float r = ROUGHNESS, k = streets(wp.xz - home_at, smoothstep(0.88, 0.94, n.y), inland, b, c, s, r); ALBEDO = s; ROUGHNESS = r;
 		/* at night from far off: lamps and windows are smaller than a point there, their light lies over the town in spots */
