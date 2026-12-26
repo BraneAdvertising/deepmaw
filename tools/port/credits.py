@@ -7,7 +7,7 @@ def cells(l): return [c.strip().replace('`', '') for c in l.strip().strip('|').s
 def latin(t):   # the game's font has no Japanese and no pictures; every such title has its English name beside it
     t = ''.join(c for c in t if ord(c) < 0x250 or 0x1e00 <= ord(c) < 0x2070); return re.sub(r'\s+', ' ', t).strip()
 def licence(t):
-    known = (('CC BY 4', 'CC BY 4.0'), ('CC-BY 4', 'CC BY 4.0'), ('CC0', 'CC0 1.0'), ('own work', ''), ('SIL Open', 'SIL Open Font License 1.1'), ('fdlibm', 'fdlibm notice'), ('MIT', 'MIT'), ('BSD', 'BSD'), ('Apache', 'Apache 2.0'), ('zlib', 'zlib')); found = [(t.index(k), v) for k, v in known if k in t]; return min(found)[1] if found else None   # what stands first is the licence, the rest is remarks
+    known = (('CC BY 4', 'CC BY 4.0'), ('CC-BY 4', 'CC BY 4.0'), ('CC0', 'CC0 1.0'), ('public domain: ', 'Public domain'), ('own work', ''), ('SIL Open', 'SIL Open Font License 1.1'), ('fdlibm', 'fdlibm notice'), ('MIT', 'MIT'), ('BSD', 'BSD'), ('Apache', 'Apache 2.0'), ('zlib', 'zlib')); found = [(t.index(k), v) for k, v in known if k in t]; return min(found)[1] if found else None   # what stands first is the licence, the rest is remarks
 parts = {k: [] for k in ('Sea animals and plants', 'Pictures, models and surfaces', 'Sounds', 'Programs and fonts', 'Made for this game', 'Also in the game')}; seen = {}; open_ = []; sea = False
 for l in read('godot/LICENSES.md').split('\n'):
     if l.startswith('<!-- sea life'): sea = True

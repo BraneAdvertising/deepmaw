@@ -10,6 +10,8 @@ namespace Deepmaw;
 public sealed class FightView
 {
     /// <summary>Added to the yaw of the picture; the point it looks at, from the hero's own; how much longer the arm is.</summary>
+    /// <summary>Who is being fought and how much the view is about the two, 0 to 1: walls give way before both (World/Stage.cs).</summary>
+    public Monster Other => weight > 0.05f ? foe : null; public float Weight => weight;
     /// <summary>Does it choose the side with fewer walls?</summary>
     public bool Walls = true;
     public float Swing { get; private set; } public Vector3 Shift { get; private set; } public float Far { get; private set; } = 1; /* the end of a fight, 0 to 1: KnockOut.cs */ public float Close; /* a heavy hit pushes the eye the way it struck, metres */ public Vector3 Punch;

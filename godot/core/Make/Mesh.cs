@@ -20,7 +20,7 @@ public sealed class Mesh
     public void Three(int a, int b, int c) { if (a == b || b == c || a == c) return; Index.Add(a); Index.Add(b); Index.Add(c); }
     public void Four(int a, int b, int c, int d) { Three(a, b, c); Three(a, c, d); }
     /// <summary>For a picture that does not draw the patterns of coats itself: they are put into the colours of the points, as fine as those lie.</summary>
-    public Mesh Baked() { for (int i = 0; i < At.Count; i++) if (Mark[i] == 0 && Print[i].U >= 0) { Colour[i] = Life.Coat.Baked(Colour[i], Print[i]); Print[i] = (-1, -1); } return this; }
+    public Mesh Baked() { for (int i = 0; i < At.Count; i++) if (Mark[i] == 0 && Print[i].U >= 0 && Stuffs.All[Look[i]].Name != "rope") { Colour[i] = Life.Coat.Baked(Colour[i], Print[i]); Print[i] = (-1, -1); } return this; }
     /// <summary>Without the points nobody uses.</summary>
     public Mesh Swept()
     {

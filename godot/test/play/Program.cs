@@ -10,6 +10,8 @@ if (mode == "weak") { Weak(n); return; }
 if (mode == "survival") { Foot(n); return; }
 if (mode == "claws") { var k = new int[8, 5]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); int lamps = 0, total = w.Food.Count; for (int j = 0; j < total; j++) if (w.Food.Kind[j] == (byte)FoodKind.Lamp) lamps++; var g = w.Match = new Match(w, s, new Brawl(), w.Town); var b = new HumanPilot(g, s.Seed); var at = new float[5]; while (g.Ending == Ending.None) { b.Step(w); w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Unlock && e.Actor == 0 && at[e.Target] == 0) at[e.Target] = w.Time; w.Events.Clear(); } lock (Console.Out) Console.WriteLine($"seed {i + 1}: lamps in the world {lamps} of {total} things; " + string.Join("  ", Enumerable.Range(0, 5).Select(q => $"{(Power)q} level {g.Hero.Powers.Level((Power)q)} meals {g.Hero.Powers.Have((Power)q)} first at {(at[q] > 0 ? $"{at[q]:F0} s" : "never")}"))); }); return; }
 if (mode == "clumsy") { Clumsy(n); return; }
+if (mode == "firstclumsy") { FirstClumsy(n); return; }
+if (mode == "first") { First(n, one > 0); return; }
 if (mode == "camera") { Eye(n); return; }
 if (mode == "hunters") { Stuck(n); return; }
 if (mode == "loose") { int away = 0, wild = 0; float far = 0; for (uint i = 1; i <= n; i++) { float d = Loose(1.5f, i); if (d < 0) continue; away++; far = MathF.Max(far, d); if (d > 60) wild++; } Console.WriteLine($"tore itself out of the jaws {away} of {n} times; two seconds later more than 60 m away: {wild}, farthest {far:F0} m"); return; }
@@ -36,6 +38,38 @@ Out Run(uint seed, bool trace)
     if (w.Time - last > o.Gap) { o.Gap = w.Time - last; o.GapAt = w.Time; }
     o.Seized = seized; o.Freed = freed; o.Line = $"{seed,3} {g.Ending,-5} {g.Elapsed,5:F0} s  R {P.R:F1} peak {P.PeakR:F1} [{string.Join(' ', sizes)}] eaten {P.Eaten} first {o.First:F0}s hunger {o.Gap:F0}s@{o.GapAt:F0} world {100 * g.Devoured:F0}% kills {g.Kills[P.Id]} | falls {g.Falls[P.Id]} seized {seized} free {freed} hurt {hurt} guard {p.Guards} step {p.Steps} unseen {p.Missed} taps {p.Taps} | wedged {p.Wedged} ({o.Wedge:F0}s) unlocks {unlock} | " + string.Join(' ', Enum.GetNames<HumanPilot.Doing>().Select((k, i) => $"{k} {100 * time[i] / w.Time:F0}")) + " | " + string.Join(' ', g.Minds.Select(q => $"{q.M.Species}{(q.M.Alive ? "" : "+")} {q.M.R:F1}"));
     return o;
+}
+
+// the first four minutes of who knows nothing (HumanPilot.Lost), Free Play as the menu makes it: first bite, first growth he feels (a tenth taller), first power, the longest time without a meal, without food in sight, without anything new
+void First(int n, bool say)
+{
+    var a = new (float bite, float grow, float power, float hunger, float blind, float dull, float sea, float r, string what)[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+    {
+        uint seed = (uint)i + 1; var set = new Choices(ModeKind.Free).Make(seed); var s = set.Rules; var w = new World(set); Populate.Town(w); w.Isles ??= new Isles(w, s.Far); var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var P = g.Hero; var b = new HumanPilot(g, seed) { Lost = true, Sign = Environment.GetEnvironmentVariable("SIGN") == "0" ? null : new Lead() };
+        float bite = -1, grow = -1, power = -1, hunger = 0, blind = 0, dull = 0, fed = 0, saw = 0, news = 0, sea = 0, r0 = P.R, step = P.R, hungerAt = 0, blindAt = 0; int ate = 0, heard = 0; var kinds = new HashSet<byte>(); string what = ""; var look = new int[256];
+        while (w.Time < 240 && P.Alive && g.Ending == Ending.None)
+        {
+            b.Step(w); w.Step(); float t = w.Time; bool fresh = false; foreach (var e in w.Events) { if (e.Kind == EventKind.Eat && e.Actor == P.Id && e.Target >= 0 && e.Target < w.Food.Count) fresh |= kinds.Add(w.Food.Kind[e.Target]); if (e.Kind == EventKind.Unlock && e.Actor == P.Id) { fresh = true; if (power < 0) power = t; what += $" {(Power)e.Target}@{t:F0}"; } } w.Events.Clear();
+            if (P.Eaten > ate) { if (bite < 0) bite = t; if (t - fed > hunger) { hunger = t - fed; hungerAt = t; } fed = t; ate = P.Eaten; } if (grow < 0 && P.R > 1.1f * r0) grow = t; if (P.R > 1.25f * step) { step = P.R; fresh = true; } while (heard < g.Notices.Count) { heard++; fresh = true; } if (fresh) { dull = MathF.Max(dull, t - news); news = t; }
+            if (w.Tick % 15 == 0) { if (P.Depth > 1.2f * P.R) sea += 15 * World.Dt; bool food = false; int m = w.Food.Near(P.X, P.Z, 20 + 12 * P.R, look, 0.12f * P.R); for (int k = 0; k < m && !food; k++) { int f = look[k]; food = w.Food.Alive[f] && !w.Food.Hidden[f] && !w.Food.Sunken(f, P.R) && w.Food.Want(f) <= P.MaxFood; } if (food) saw = t; else if (t - saw > blind) { blind = t - saw; blindAt = t; } }
+        }
+        dull = MathF.Max(dull, w.Time - news); if (w.Time - fed > hunger) { hunger = w.Time - fed; hungerAt = w.Time; } a[i] = (bite, grow, power < 0 ? 999 : power, hunger, blind, dull, sea, P.R, $"hungry till {hungerAt:F0}, blind till {blindAt:F0}, cars {P.Powers.Have(Power.Dash)} lamps {P.Powers.Have(Power.Ray)} alive {P.Powers.Have(Power.Atomic)} rubble {P.Powers.Have(Power.Stomp)};{what}");
+    });
+    for (int i = 0; i < n; i++) { var q = a[i]; Console.WriteLine($"{i + 1,3} bite {q.bite,4:F1}  grown {q.grow,4:F0}  power {q.power,4:F0}  hunger {q.hunger,3:F0}  no food near {q.blind,3:F0}  nothing new {q.dull,3:F0}  at sea {q.sea,3:F0} s  R {q.r:F1} | {q.what}"); }
+    string M(Func<(float bite, float grow, float power, float hunger, float blind, float dull, float sea, float r, string what), float> f) { var v = a.Select(f).OrderBy(x => x).ToArray(); return $"{v[v.Length / 2]:F1} (worst {v[^1]:F1})"; } Console.WriteLine($"== first bite {M(q => q.bite)}, grown {M(q => q.grow)}, power {M(q => q.power)}, hunger {M(q => q.hunger)}, no food near {M(q => q.blind)}, nothing new {M(q => q.dull)}; R after 240 s {M(q => q.r)}");
+}
+
+// the same for the clumsy player, whom the web version plays as well (tools/test/first.js): no rivals, he walks only, does not look at signs and never goes farther than 120 m
+void FirstClumsy(int n)
+{
+    var a = new (float bite, float grow, float power, float hunger, float blind, float dull, float r)[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
+    {
+        uint seed = (uint)i + 1; var c = new Choices(ModeKind.Free); c["rivals"] = 0; var set = c.Make(seed); var w = new World(set); Populate.Town(w); w.Isles ??= new Isles(w, set.Rules.Far); var g = w.Match = new Match(w, set.Rules, new Brawl(), w.Town); var P = g.Hero; var b = new ClumsyPilot(P, seed); float bite = -1, grow = -1, power = 999, hunger = 0, fed = 0, blind = 0, saw = 0, dull = 0, news = 0, r0 = P.R, step = P.R; int ate = 0; var kinds = new HashSet<byte>(); var look = new int[256];
+        while (w.Time < 240) { b.Step(w); w.Step(); float t = w.Time; bool fresh = false; foreach (var e in w.Events) { if (e.Kind == EventKind.Eat && e.Actor == P.Id && e.Target >= 0 && e.Target < w.Food.Count) fresh |= kinds.Add(w.Food.Kind[e.Target]); if (e.Kind == EventKind.Unlock && e.Actor == P.Id) { fresh = true; power = MathF.Min(power, t); } } w.Events.Clear(); if (P.Eaten > ate) { if (bite < 0) bite = t; hunger = MathF.Max(hunger, t - fed); fed = t; ate = P.Eaten; } if (grow < 0 && P.R > 1.1f * r0) grow = t; if (P.R > 1.25f * step) { step = P.R; fresh = true; } if (fresh) { dull = MathF.Max(dull, t - news); news = t; }
+            if (w.Tick % 15 == 0) { bool food = false; int m = w.Food.Near(P.X, P.Z, 20 + 12 * P.R, look, 0.12f * P.R); for (int k = 0; k < m && !food; k++) { int f = look[k]; food = w.Food.Alive[f] && !w.Food.Hidden[f] && !w.Food.Sunken(f, P.R) && w.Food.Want(f) <= P.MaxFood; } if (food) saw = t; else blind = MathF.Max(blind, t - saw); } }
+        a[i] = (bite, grow, power, MathF.Max(hunger, w.Time - fed), blind, MathF.Max(dull, w.Time - news), P.R);
+    });
+    string M(Func<(float bite, float grow, float power, float hunger, float blind, float dull, float r), float> f) { var v = a.Select(f).OrderBy(x => x).ToArray(); return $"{v[v.Length / 2]:F1} (worst {v[^1]:F1})"; } Console.WriteLine($"== PORT clumsy: bite {M(q => q.bite)}, grow {M(q => q.grow)}, power {M(q => q.power)}, hunger {M(q => q.hunger)}, blind {M(q => q.blind)}, dull {M(q => q.dull)}, r {M(q => q.r)}");
 }
 
 // meals a minute of a clumsy player who only walks, its size held: compare with tools/test/clumsy.js (the web version)

@@ -1,15 +1,15 @@
 # words, other words : deed, who it is about, when, and how it moves (docs/VERBS.md). A word already read above can be a start: "tango: dance beat=1.2 ..."
 # ---- ways to move: only numbers
-dance, boogie, groove: beat=2 bob=0.06 sway=0.22 step=0.35 reach=0.5 turn=0.08 rear=0.6
-breakdance, break dance, breakdancer: beat=2.6 tip=1 turn=1.1 reach=1 snap=0.7 bob=0.05
-headspin: breakdance turn=1.8 reach=0.6 snap=0
-waltz: dance beat=1.5 bob=0.09 sway=0.16 turn=0.33 go=0.5 snap=0 step=0.2
-ballet, pirouette: dance beat=0.8 bob=0.03 sway=0.05 turn=0.8 reach=1 step=0.6 snap=0 rear=1
-tap dance, tapdance, river dance: dance beat=5 bob=0.02 sway=0.02 reach=0.05 step=0.5 turn=0
-hula, belly dance: dance beat=1.6 bob=0 sway=0.45 step=0.05 reach=0.6 turn=0
-disco: dance beat=2 reach=0.9 snap=0.5 sway=0.3
-robot dance: dance beat=1.6 snap=1 sway=0.3 nod=0.2 reach=0.7
-tango: dance beat=1.1 snap=0.7 go=0.9 sway=0.12 nod=0.1 step=0.25
+dance, boogie, groove: beat=2 bob=0.06 sway=0.22 step=0.45 reach=0.55 turn=0.04 rear=0.6 | 4 | 3 reach=1 sway=0.3 bob=0.09 | 1 turn=0.6
+breakdance, break dance, breakdancer: beat=1.6 tip=0.75 turn=0.6 reach=1 snap=0.35 | 3 tip=0 turn=0 rear=1 step=0.5 sway=0.2 reach=0.6 | 4 turn=1.3 | 3 tip=1 turn=0 beat=0.02 reach=0.7 off=0.5
+headspin: beat=1 tip=1 turn=1.8 reach=0.5
+waltz: dance beat=1.5 bob=0.09 sway=0.16 turn=0.3 go=0.45 reach=0.35 step=0.2 rear=1 | 1 bob=0.12 step=0.35 | 2 bob=-0.05 step=0.1
+ballet, pirouette: dance beat=1 bob=-0.08 sway=0.03 turn=0 reach=1 step=0 snap=0 rear=1 off=0 | 2 reach=1 | 3 turn=1.1 step=0.3 | 1 bob=0.1 reach=0.3 | 2 hop=0.35 go=1.2 off=0.5
+tap dance, tapdance, river dance: dance beat=6 bob=0 sway=0 reach=0.12 step=-0.35 turn=0 rear=1 off=0 | 9 | 3 beat=3 step=-0.5 | 9 | 3 beat=0.02 step=0 reach=0.5
+hula, belly dance: dance beat=1.3 bob=0 sway=-0.45 step=0 reach=0.5 turn=0 rear=1 | 8 | 4 reach=0.9 off=0 | 4 turn=0.15
+disco: dance beat=2 reach=0.9 snap=0.5 sway=0.3 | 4 | 2 step=0 reach=1 snap=0.9 off=1 | 2 turn=0.5
+robot dance: dance beat=1.6 snap=1 sway=0.07 nod=0.15 reach=0.8 step=0 bob=0 rear=1 | 3 | 1 turn=0.25 | 2 nod=0.45 reach=0.2 | 2 reach=1 off=0
+tango: dance beat=1.1 snap=0.7 go=0.7 sway=0.12 nod=0.1 step=0.25 | 3 | 1 turn=0.3 go=0 step=0.3 snap=0.3
 twerk: dance beat=4 nod=0.25 sway=0.05 reach=0.1 rear=0
 headbang, mosh: beat=2.6 nod=0.7 bob=0.05 off=0
 conga, march, parade: beat=1.9 step=0.7 go=0.8 bob=0.05
@@ -17,7 +17,7 @@ limbo: beat=0.8 tip=0.35 go=0.3 sway=0.1
 sway, rock: beat=0.5 sway=0.25
 nod: beat=1.2 nod=0.3
 wave: beat=1.8 reach=0.9 off=0
-shiver, tremble, shake, vibrate: beat=9 sway=0.03 bob=0.01 snap=0.5
+shiver, tremble, shake, vibrate: beat=11 sway=0.12 bob=0.02
 wobble, waddle: beat=1.6 sway=0.3 go=0.4 step=0.2
 spin, twirl, whirl, rotate: turn=1
 bounce: beat=1.4 hop=0.6 squash=0.5
@@ -26,10 +26,10 @@ jump: beat=0.7 hop=1.2 squash=0.2
 wriggle, squirm, wiggle: beat=2.5 sway=0.35 squash=0.3
 stretch, yawn: beat=0.25 squash=0.6 reach=0.8 off=0
 bow, curtsy: beat=0.4 nod=0.8
-moonwalk: beat=1.4 step=0.15 go=-0.7
+moonwalk: beat=1.4 step=0.15 go=-0.8 sway=0.06 rear=0.8
 swim, paddle: beat=1.2 sway=0.2 reach=0.8 go=0.6
 stomp, stamp: beat=1 step=0.9 bob=0.05 snap=0.6
-backflip, somersault, cartwheel: beat=0.6 hop=1 tip=1 go=0.4
+backflip, somersault, cartwheel: beat=0.6 hop=1 tip=1
 juggle: beat=2 reach=0.6 of=balls
 # ---- goes somewhere
 follow, trail, accompany: Follow Maker
@@ -92,11 +92,13 @@ drive: Go go=1.5
 laugh, giggle, chuckle, cackle: Sound of=laugh bob=0.05 beat=4
 cry, weep, sob: Sound of=cry nod=0.1 beat=1.2
 talk, speak, chat, chatter, gossip, complain, argue, tell stories, tell jokes: Sound of=talk nod=0.08 beat=1.5
-ring, tick, chime, beep, honk, hoot: Sound of=bell
+ring, chime, hoot: Sound of=bell
+tick: Sound of=tick
+beep, honk: Sound of=horn
 fart: Blow Now_and_then of=air
 leak, drip, drool: Pour of=water
 melt: Shrink
-cook, bake, make food, make pizza, serve food: Drop Now_and_then of=food
+cook, bake, make food, serve food: Drop Now_and_then of=food
 play: beat=1.8 hop=0.2 go=0.6
 stand still, stay, wait: beat=0.3 bob=0.01
 # voices and noises of all sorts
@@ -123,7 +125,7 @@ deflate, dissolve, evaporate, rot, wilt: Shrink
 nibble, munch, chew, gnaw, bite into, lick, taste, drink, gulp, slurp: Eat Kind nod=0.25 beat=2.5
 balance, pose, meditate, sunbathe, relax, rest, wait for, dream, think: beat=0.3 bob=0.02
 flap, clap wings, wag, waggle, wiggle its tail: beat=3 reach=0.6 sway=0.08
-exercise, do push ups, do yoga, work out, box alone, practise, stretch out: beat=1 bob=0.2 nod=0.2
+exercise, do push ups, do yoga, work out, box alone, practise, stretch out: beat=1 bob=0.08 nod=0.2
 # done to somebody or something
 fetch, bring, collect, gather, deliver to, lift, hoist, transport: Carry Maker
 steal, rob, snatch, grab: Pull Other
@@ -159,7 +161,7 @@ wipe, rinse, bathe, wash itself, shave: Clean Itself nod=0.15 beat=1.5
 boil, simmer, stink, smell: Give of=smoke
 bubble: Give of=bubbles
 flood, flow, wet: Pour of=water
-mix, stir, fry, prepare: Drop Now_and_then of=food turn=0.2
+mix, fry, prepare: Drop Now_and_then of=food turn=0.2
 pass, throw away: Throw Other
 arrest, jail, hook, tie, tie down: Hold Foe
 keep, own, collect coins: Carry Itself
@@ -189,3 +191,50 @@ direct, direct traffic, conduct, point: reach=0.8 beat=0.8
 go round, go around, go round and round, go in circles, run around, drive around in circles: Circle Maker
 fall asleep: Sleep
 come back, come back up: Go go=1
+# round 4: verbs of two words, and those whose kin led astray
+go up-and-down, bob up-and-down, rise and fall: beat=0.4 hop=0.8
+go round-and-round, spin round-and-round, fly round-and-round, go in circles, drive in circles: Circle
+go round, go around: Go go=0.8
+melt, dissolve: Shrink
+come alive, come to life, get up, wake up: Wake go=0.4
+hand, hand over, pass, give away, give out, hand round, pass round: Drop Now_and_then
+put, place, set down, put down, put back: Carry
+leave, leave behind, scatter, sprinkle: Drop Ground Now_and_then
+fetch, collect, pick up, gather, bring back, tidy away: Carry Maker
+stop, stay, stand still, wait: beat=0.2 bob=0.01
+round up, herd: Chase Other
+repeat, copy: Sound Maker of=talk
+cross: Go
+knit, sew, weave: beat=2 reach=0.3
+lie down, take a nap, go for a nap, have a nap, nap, go to sleep, fall asleep, snooze: Sleep
+flip, toss: Throw Sky
+catch: Hold Other
+find, look for, search for, sniff out: Go Kind
+tidy up, tidy, sweep up, clean up, mop: Clean Ground
+shut, close: Open
+stretch: beat=0.5 nod=0.2 reach=1
+land, touch down: Go Ground
+light up, light itself, glow: Shine
+turn on, switch on: Shine Told
+hover: bob=0.05 beat=0.5
+comb, brush, brush hair, brush teeth, comb hair, wash itself, groom, preen: Clean Itself beat=1.5 nod=0.1
+change colour, change color, change colours, change shape: Become Itself
+launch, blast off, lift off: Go Sky
+do a backflip, backflip, somersault, do a flip, do a somersault, do backflips, do somersaults, do flips, do cartwheels, cartwheel, do a cartwheel: beat=0.7 hop=0.6 tip=1 turn=0.2
+do a handstand, do a headstand, do tricks: beat=1 tip=1 reach=0.4
+do a dance, do the splits, do yoga, do ballet: dance
+do the dishes, do the washing, do the laundry, do the cleaning, do the housework, do chores: Clean Ground
+let on, let in, let ride, let: Carry Other
+lift up, lift, hoist up, hold up: Carry Other
+stir, whisk: beat=1 sway=0.15 reach=0.5
+do homework, do paperwork, write, do sums, take notes: Paint Nobody of=letter
+go, travel, journey: Go
+let out, let go, release, set free: Drop
+breathe: Blow Foe
+sit, sit down, crouch, perch: beat=0.2 bob=0.01
+blow, puff air: Blow of=air
+blow away, blow over, blow off: Blow Foe of=air
+blow up, go off: Burst
+bang, thump, pound, smash, stomp on, stamp on, ram, bash: Hit Foe
+shut out: Guard Maker
+sweep away, wipe away, brush away, shove away, wash away: Push Foe

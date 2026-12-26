@@ -51,11 +51,11 @@ public partial class Fx
                 if ((q.Shed -= dt) <= 0 && f.Time > f.Hold) { q.Shed = 0.08f; for (int k = Many(2 + MathF.Min(3, f.Rooms.Length / 40f)); k > 0; k--) { /* bricks and lumps come off the mass on its way down: they show how fast it falls */ float a = U() * Num.Tau; var way = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = new Vector3(f.MidX, f.HingeY - f.Drop + U() * f.Tall, f.MidZ) + way * wide * R(0.8f, 1.1f); float g = Ground(p.X, p.Z); if (p.Y > g + 0.5f) Chunks.Add(p, way * R(1, 5) + Vector3.Down * 0.6f * f.Falling, R(0.25f, 0.8f) * hero, Tan * R(0.4f, 0.95f), R(6, 10), g, 0, 0, R(0.3f, 1)); } }
                 if (low > 6 || f.Falling < 3 && !(f.Angle > 0.25f)) continue;   // still in the air
             }
-            if ((q.Next -= dt) > 0) continue; q.Next = 0.09f / MathF.Max(0.4f, Room) * (f.Only ? 1.6f : 1);
+            if ((q.Next -= dt) > 0) continue; q.Next = 0.09f / MathF.Max(0.4f, Room) * (f.Only ? 1.6f : 1) * (hero > 1.6f ? 1.5f : 1);
             for (int k = Many(f.Only ? 1.5f : 4); k > 0; k--)
             {
                 float a = U() * Num.Tau, c = MathF.Cos(a), s = MathF.Sin(a), out1 = wide * R(0.75f, 1.1f); var way = new Vector3(c, 0, s); var p = new Vector3(f.MidX + c * out1, 0, f.MidZ + s * out1); p.Y = Ground(p.X, p.Z) + 0.35f * big; if (p.Y < 0.4f * big) continue;
-                Smoke(p, way * R(0.5f, 1.1f) * hard * stays + Vector3.Up * R(0.3f, 1.8f) * hero, 0.8f * big, R(1.7f, 2.6f) * big, R(2.4f, 4.6f) * stays, Tan * R(0.62f, 0.95f), hero > 1.6f ? 0.5f : 0.75f, -0.1f, 0, U() < (hero > 1.6f ? 0.7f : 0.45f) ? Pic.Wisp : Pic.Billow, 0, 1.1f);
+                Smoke(p, way * R(0.5f, 1.1f) * hard * stays + Vector3.Up * R(0.3f, 1.8f) * hero, 0.8f * big, R(1.7f, 2.6f) * big, R(2.4f, 4.6f) * stays, Tan * (hero > 1.6f ? R(0.45f, 0.8f) : R(0.62f, 0.95f)), hero > 1.6f ? 0.42f : 0.75f, -0.1f, 0, U() < (hero > 1.6f ? 0.7f : 0.45f) ? Pic.Wisp : Pic.Billow, 0, 1.1f);
                 if (U() < 0.5f) Chunks.Add(p, way * R(3, 10) + Vector3.Up * R(2, 8), R(0.2f, 0.7f) * hero, Tan * R(0.5f, 1), R(5, 9), Ground(p.X, p.Z), 0, 0, R(0.35f, 1));
             }
         }
@@ -69,7 +69,7 @@ public partial class Fx
     /// <summary>Before it goes: mortar trickles out of the break and small stones jump off.</summary>
     void Creak(House h)
     {
-        float y = h.Y0 + R(0.15f, 0.6f) * h.Ny * h.Cy; var p = new Vector3(h.HitX + N() * 4, y, h.HitZ + N() * 4); float g = Ground(p.X, p.Z); if (p.Y < g + 0.5f) return;
+        if (!town.Sags.TryGetValue(h.Id, out var s)) return; float a = U() * Num.Tau, r = s.Wide * R(0.2f, 1); var p = new Vector3(h.X0 + s.X + MathF.Cos(a) * r, h.Y0 + s.Y + 0.1f, h.Z0 + s.Z + MathF.Sin(a) * r); float g = Ground(p.X, p.Z); if (p.Y < g + 0.5f) return;
         Smoke(p, new Vector3(N(), -R(1, 3), N()), 0.35f, R(0.8f, 1.5f), R(0.5f, 0.9f), Tan * R(0.75f, 1), 0.6f, -2, 0, Pic.Wisp, 0, 0.8f); for (int k = Many(2); k > 0; k--) Chunks.Add(p, new Vector3(N() * 3, R(0, 3), N() * 3), R(0.08f, 0.3f), Tan * R(0.5f, 1), R(2, 4), g, 0, 0, R(0.3f, 1));
     }
     /// <summary>It lets go: light things fly at once, out of the break; the heavy ones come down with the mass (Slab, Heavy in Feet).</summary>

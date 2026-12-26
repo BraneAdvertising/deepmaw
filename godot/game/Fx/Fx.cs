@@ -163,6 +163,22 @@ public partial class Fx : Node3D
         at.Y = MathF.Max(at.Y, 0); float up = 6.5f * MathF.Sqrt(s); for (int i = Many(7); i > 0; i--) { float k = U(); Puffs.Add(new Puff { X = at.X + N() * 0.25f * s, Y = 0.2f * s, Z = at.Z + N() * 0.25f * s, Vx = N() * 0.6f, Vy = up * (0.45f + 0.75f * k), Vz = N() * 0.6f, Life = R(1.2f, 1.9f) * MathF.Sqrt(s / 2), S0 = 0.28f * s, S1 = (0.95f - 0.4f * k) * s, Tall = 1.6f, Turn = N() * 0.15f, R = 0.9f, G = 0.94f, B = 0.96f, A = 0.9f, Lift = -7, Drag = 0.6f, FadeIn = 0.03f, FadeOut = 0.35f, Pic = k > 0.5f ? Pic.Wisp : Pic.Billow, Start = U() * 32, Rate = 5, Soft = 0.4f * s }); }
         for (int i = Many(3); i > 0; i--) { var d = new Vector3(N(), 0, N()); Smoke(at + d * 0.5f * s, d * 2 + Vector3.Up, 0.4f * s, R(0.9f, 1.3f) * s, R(1, 1.8f), White, 0.7f, -0.5f, 0, Pic.Billow, 0, 1.4f); }
     }
+    /// <summary>One puff of a mountain that burns: thin and pale while it sleeps (heat 0), a dark column with fire at its foot when it breaks out (1). s: radius of its island.</summary>
+    public void Crater(Vector3 at, float s, float heat)
+    {
+        var p = at + new Vector3(N(), 0, N()) * 0.04f * s; Smoke(p, new Vector3(0.05f * s + N() * 0.02f * s, Num.Lerp(0.10f, 0.56f, heat) * s * R(0.8f, 1.2f), 0.03f * s + N() * 0.02f * s), Num.Lerp(0.07f, 0.13f, heat) * s, Num.Lerp(0.26f, 0.80f, heat) * s * R(0.8f, 1.2f), Num.Lerp(7, 9, heat), (Grey * 3.2f).Lerp(Dark * R(1.2f, 2.2f), MathF.Min(1, 1.6f * heat)), Num.Lerp(0.42f, 0.92f, heat), 0, 0.5f * heat, U() < 0.3f ? Pic.Wisp : Pic.Billow, 0, 0.28f); if (heat < 0.25f) return;
+        float high = R(0.12f, 0.26f) * s * heat; Puffs.Add(new Puff { X = p.X, Y = p.Y + 0.6f * high, Z = p.Z, Vy = 0.8f * high, Life = R(0.8f, 1.4f), S0 = 0.5f * high, S1 = 0.8f * high, Tall = 2, Turn = N() * 0.12f, A = 0.12f, R = 0.05f, G = 0.045f, B = 0.04f, Heat = 1.3f, Pic = U() < 0.65f ? Pic.Flame : Pic.Lick, FadeIn = 0.2f, FadeOut = 0.5f, Start = U() * 64, Rate = 14, Soft = 0.3f * high });
+        for (int i = Many(3); i > 0; i--) Sparks.Add(p, new Vector3(N() * 0.22f, R(0.35f, 0.75f), N() * 0.22f) * s, R(1.4f, 2.6f), 0.006f * s, Ember, 6, 0.32f * s, 0.1f, -1e9f, 0.05f);
+    }
+    /// <summary>The breath of a giant whale: up fast, a thin fan, gone within three seconds (Plume stands for seventeen at that size, while the whale is long elsewhere).</summary>
+    public void Spout(Vector3 at, float s) { for (int i = Many(5); i > 0; i--) { float k = U(); Smoke(at, new Vector3(N() * 0.10f, 0.55f + 0.7f * k, N() * 0.10f) * s, 0.10f * s, (0.30f + 0.22f * k) * s, R(1.6f, 2.8f), White, 0.55f, -0.35f * s, 0, Pic.Wisp, 0.12f * i, 0.8f); } }
+    /// <summary>A glowing rock it throws out; where that comes down in the sea a white column stands up.</summary>
+    public void Bomb(Vector3 at, float s)
+    {
+        float a = U() * Num.Tau, out_ = R(0.35f, 0.8f) * s, up = R(0.55f, 0.85f) * s, g = 0.42f * s, t = 2 * up / g; var v = new Vector3(MathF.Cos(a) * out_, up, MathF.Sin(a) * out_); Sparks.Add(at, v, t, 0.020f * s, Ember, 8, g, 0, -1e9f, 0.04f);
+        for (int k = 1; k < 5; k++) { float q = 0.16f * k * t; Smoke(at + v * q + Vector3.Down * 0.5f * g * q * q, Vector3.Zero, 0.018f * s, 0.085f * s, R(1.4f, 2.2f), Dark * 1.6f, 0.5f, 0, 0.5f, Pic.Wisp, q, 0.3f); }
+        var fall = at + new Vector3(v.X, 0, v.Z) * t; if (Ground(fall.X, fall.Z) < 0) Smoke(new Vector3(fall.X, 0.05f * s, fall.Z), Vector3.Up * 0.05f * s, 0.05f * s, 0.15f * s, 2.2f, White, 0.8f, 0, 0, Pic.Billow, t, 0.6f);
+    }
     /// <summary>White steam, for example where the ray meets water (the water itself is Sea/Splashes).</summary>
     public void Steam(Vector3 at, float s) { for (int i = Many(2); i > 0; i--) Smoke(at + new Vector3(N(), 0.2f * U(), N()) * 0.7f * s, new Vector3(N() * s, R(1.5f, 3.4f) * MathF.Sqrt(s), N() * s), 0.6f * s, R(1.6f, 2.8f) * s, R(1.8f, 3.6f), White, 0.6f, 0.8f, 0, U() < 0.5f ? Pic.Wisp : Pic.Billow, 0, 1); }
     /// <summary>Gun flash and the puff that a gun leaves; size is the bore times about 20.</summary>
@@ -298,7 +314,7 @@ public partial class Fx : Node3D
                 case EventKind.Quake: if (Dry(e.X, e.Z)) /* on the sea it throws water: Sea/Splashes.cs */ Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;
                 case EventKind.Down: if (e.Y > 0.2f && e.Size > 0.8f) { Ring(at, 0.9f * e.Size, 1.8f * MathF.Sqrt(e.Size) + 0.7f * e.Size, 0.34f * e.Size, Tan, 16, 0.65f, 1.4f + 0.3f * MathF.Sqrt(e.Size)); } break;   // a whole body strikes the ground
                 case EventKind.Up: if (e.Y > 0.2f && e.Size > 0.8f) Ring(at, 0.8f * e.Size, 2.4f * MathF.Sqrt(e.Size) + 1.2f * e.Size, 0.3f * e.Size, Tan, 18, 0.6f, 1.4f + 0.3f * MathF.Sqrt(e.Size)); break;   // it throws the others back
-                case EventKind.Fell: { float tall = (e.Size < 1 ? 1.4f /* a bush */ : 3.2f) * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, 0.9f * MathF.Sqrt(tall / 7))); break; }   // the crown reaches the ground later
+                case EventKind.Fell: { float tall = (e.Size < 1 ? 1.4f /* a bush */ : 3.2f) * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, PlantsView.FallTime(tall, PlantsView.Push(w, e)))); break; }   // the crown reaches the ground later
                 case EventKind.Dash: Foot(at, 1.6f * e.Size); break;
                 case EventKind.Boom: if (w.Crowd is { Cars: > 0 } c && e.Target >= c.CarFood[0] && e.Target < c.CarFood[0] + c.Cars) { Boom(at, e.Size * Grown(w, e.Actor, -1)); Fire(at, 0.4f * e.Size, 25); } /* a car: the wreck burns on */ else Boom(at, Math.Max(0.4f, e.Size)); break;
             }

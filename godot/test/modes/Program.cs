@@ -16,6 +16,7 @@ if (args.Length > 0 && args[0] == "trace")   // one duel, twice a second from th
     uint seed = args.Length > 1 ? uint.Parse(args[1]) : 3; var s = Setup.Duel(seed, (Species)(1 + seed % 3), args.Length > 2 ? Enum.Parse<Level>(args[2]) : Level.Normal); var w = new World(seed); Scatter.Fill(w); var sp = new Brawl(); var g = new Match(w, s, sp, new BlockTown(w.Island)); var p = new Pilot(g, 0.3f, seed); float hurt = 0;
     while (g.Ending == Ending.None) { p.Step(w); w.Step(); w.Events.Clear(); var a = g.Hero; var b = g.Minds[0].M; float dx = a.X - b.X, dz = a.Z - b.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (sp.Health(0) < 1 || sp.Health(1) < 1) hurt += World.Dt; if (hurt > 0 && w.Tick % 30 == 0) Console.WriteLine($"{g.Elapsed:F1} {g.Minds[0].Wish,-9} {d / Tuning.Reach(b.R, a.R),5:F2} reach  hero R {a.R:F2} hp {sp.Health(0):F2} v {a.SpeedNow,4:F1}{(a.In.Run ? " runs" : "")}{(sp.Down(0) ? " DOWN" : "")}  rival R {b.R:F2} hp {sp.Health(1):F2} v {b.SpeedNow,4:F1}{(sp.Down(1) ? " DOWN" : "")}  {sp.Say(1)}  hits {sp.Hits[0]}:{sp.Hits[1]}"); } Console.WriteLine(g.Ending); return 0;
 }
+if (args.Length > 1 && args[0] == "deeds") { DeedWatch.Run(args[1].Split(",")); return 0; }
 if (args.Length > 1 && args[0] == "cost") { MakerCost.Run(args[1].Split(",")); return 0; }
 if (args.Length > 1 && args[0] == "watch") { BeastWatch.Run(args[1]); return 0; }
 if (args.Length > 2 && args[0] == "scene") { SceneSearch.Run(int.Parse(args[1]), args[2].Split(","), args.Contains("tell")); return 0; }
@@ -45,6 +46,7 @@ if (mode == "keys") { string e = Space.Keys(out string t); Console.WriteLine($"{
 if (mode == "space") { var o = new string[n]; Parallel.For(0, n, i => o[i] = Space.Run((uint)i + 1, args.Length > 2 ? float.Parse(args[2]) : 0.6f)); Console.WriteLine(Space.Census(1) + "\n" + string.Join("\n", o)); return 0; }
 if (mode == "maker") { MakerTable.Table(args.Length > 1 ? int.Parse(args[1]) : 24, args.Length > 2 ? float.Parse(args[2]) : 0.6f, args.Contains("words") || args.Length > 3, args.Length > 3 && args[3] != "words" ? args[3] : null); return 0; }
 if (mode == "night") { MakerTable.Trace(uint.Parse(args[1]), Enum.Parse<Way>(args[2]), 0.6f, args.Length > 3 ? args[3] : null); return 0; }
+if (mode == "hands") { int wrong = 0; HandChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "things") { int wrong = 0; ThingChecks.Run((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "pacecheck") { int wrong = 0; Pace.Checks((a, ok, i) => { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {a}  {i}"); if (!ok) wrong++; }); return wrong; }
 if (mode == "signs") { Pace.Signs(true); return 0; }
