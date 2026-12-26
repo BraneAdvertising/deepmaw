@@ -1506,7 +1506,7 @@ buffalo
   size: high 1.4 2.1 | kg 450 1200 | pace 0.9 1.7 | source own knowledge
   marks: huge shoulders, shaggy dark front, short curved horns
   words: bison, water buffalo, ~yak, ~wildebeest, ~musk ox
-  tall: 1.42
+  tall: 1.44
   trunk.deep: 1.12
   trunk.wide: 1.1
   neck.thick: 1.5

@@ -84,7 +84,7 @@ broccoli: 0.185 3360 0 narrow
 broom: 1.42 5368 0 narrow
 bubbles: 0.48 3200 0 narrow
 bucket: 0.315 1592 0 narrow
-buffalo: 2.875 11040 3 narrow
+buffalo: 2.916 11040 3 narrow
 bull: 2.575 8986 0 narrow
 bulldozer: 4.33 4932 1 wide
 bunk bed: 2.04 1896 4 narrow
