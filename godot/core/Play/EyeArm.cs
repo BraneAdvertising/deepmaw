@@ -13,7 +13,9 @@ public sealed class EyeArm
     /// <summary>Without the walls; with them.</summary>
     public float Arm => Base * More * Key; public float Full => Arm * Room; float calm; bool begun;
     /* the distances of the web version as they are while one plays: 10.5, 8.5, 7.2, 6.6, 6.2, 6 R at R 1, 2, 4, 8, 20, 300 (docs/PORT_MEASURES.md, gap 3) */
-    public static float Frame(float r) => 5.9f * r + 5.2f * Growth.Small(r);
+    public static float Frame(float r) => Tele * (5.9f * r + 5.2f * Growth.Small(r));
+    /// <summary>The eye sees 44 degrees and not 55 as the web version, and stands farther off by so much that the monster is as large in the picture: with the wide angle the towers at the edge leaned by up to 18 degrees.</summary>
+    public const float Tele = 1.28f;
     /// <summary>The next Step begins anew, without a way there.</summary>
     public void Cut() => begun = false;
     /// <param name="r">radius of the hero</param><param name="zoom">the player's own</param><param name="more">what fights and leaps ask for, 1 = nothing</param>

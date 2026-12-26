@@ -29,7 +29,7 @@ grandfather clock: longcase clock, pendulum clock
 bottle: water bottle, soda bottle, flask
 wine bottle: wine, champagne, bottle of wine
 milk bottle: milk, bottle of milk
-jar: jam, jam jar, honey > orange jar, marmalade > orange jar, jelly
+jar: jam, jam jar, honey > orange jar, marmalade > orange jar
 vase: urn, amphora
 flower pot: plant pot, clay pot, flowerpot
 cup: mug, coffee, cup of coffee, coffee cup, cocoa
@@ -193,7 +193,7 @@ corn: maize, corn on the cob, sweetcorn
 bread: loaf, loaf of bread, toast
 baguette: french bread, bread stick
 croissant: pastry
-cheese: piece of cheese, swiss cheese, cheddar
+cheese: piece of cheese, cheese wheel, swiss cheese, cheddar
 egg: easter egg > pink egg, chicken egg, dinosaur egg > huge egg
 fried egg: omelette, sunny side up
 burger: hamburger, cheeseburger
@@ -237,7 +237,7 @@ trumpet: horn, bugle, trombone, saxophone, tuba
 flute: recorder, ~clarinet, pipe
 xylophone: glockenspiel, marimba
 harp: lyre > small harp
-robot: butler, robot butler, android, cyborg, android, droid, tin robot, machine
+robot: butler, robot butler > hatted robot, android, cyborg, android, droid, tin robot, machine
 television: tv, flat screen, telly, tv set, screen, monitor
 old television: retro tv, old tv
 computer: laptop, notebook, pc

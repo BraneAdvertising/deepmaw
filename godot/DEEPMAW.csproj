@@ -14,5 +14,7 @@
     <!-- core and test are projects of their own; speedtest is a Godot project of its own -->
     <Compile Remove="core/**;test/**;speedtest/**;out/**" />
     <ProjectReference Include="core/Core.csproj" />
+    <!-- Opus, the codec of the voices, in plain C#; BSD, three clauses (docs/VOICE.md) -->
+    <PackageReference Include="Concentus" Version="2.2.2" />
   </ItemGroup>
 </Project>
