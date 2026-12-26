@@ -13,7 +13,7 @@
   <!-- cards of the maker: Make/Cards/<topic>.txt (Make/Cards.cs) -->
   <ItemGroup><EmbeddedResource Include="Make/Cards/*.txt" LogicalName="Making.%(Filename).txt" /></ItemGroup>
   <!-- the words of things made on the fly (Make/Words.cs) -->
-  <ItemGroup><EmbeddedResource Include="Make/Wide/Names.txt" LogicalName="Making.Names.txt" /><EmbeddedResource Include="Make/Wide/Kin.txt" LogicalName="Making.Kin.txt" /><EmbeddedResource Include="Make/Wide/Adjectives.txt" LogicalName="Making.Adjectives.txt" /><EmbeddedResource Include="Make/Wide/Meanings.txt" LogicalName="Making.Meanings.txt" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Make/Wide/Names.txt" LogicalName="Making.Names.txt" /><EmbeddedResource Include="Make/Verbs.txt" LogicalName="Making.Verbs.txt" /><EmbeddedResource Include="Make/Wide/Kin.txt" LogicalName="Making.Kin.txt" /><EmbeddedResource Include="Make/Wide/Adjectives.txt" LogicalName="Making.Adjectives.txt" /><EmbeddedResource Include="Make/Wide/Meanings.txt" LogicalName="Making.Meanings.txt" /></ItemGroup>
   <!-- Two games play together when their core comes from the same sources (core/Net/NetTypes.cs, NetConst.Build). The number of the finished file is no use for that: it is another one for Windows, for the Mac and for every folder it is built in. -->
   <UsingTask TaskName="SourcePrint" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup><Root ParameterType="System.String" Required="true" /><Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" /><Target ParameterType="System.String" Required="true" /></ParameterGroup>
