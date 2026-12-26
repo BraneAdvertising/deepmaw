@@ -8436,3 +8436,9 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Check:** tools/port/sound/start.sh, R 1, 8, 40, 300: loudest 0.4 s in each of the first three seconds after the sheet, at least -36 LUFS. Now PASS 4 of 4: R 1 -21.3 -20.9 -21.5, R 8 -19.5 -20.1 -19.1, R 40 -23.2 -16.7 -15.4, R 300 -18.4 -17.8 -16.9. Before, by the same clock: R 40 about -45, -29, -19; R 300 -57, -26, -18.
 - **Not verified:** with a window. Two tries at drawing in software did not get to the match in 140 s. The 9 to 14 s of the play lane are longer than the 5 to 7 I could make (3 of them behind the sheet); the rest is probably the longer loading with a window. It should be measured again there.
 - **Tests:** test/sound 16 PASS; build 0 errors.
+
+## 2026-12-26 (02:47 UTC) Port, sound lane (branch h33/audio): voices for 13 more animals
+- **Changed:** 32 of 49 animals have a voice (19 before): bear, polar bear, boar, crocodile, deer, fawn, dolphin, eagle, fox, pegasus, unicorn, swan, whale; the wolf howls itself now (it was a shepherd dog), a gull is a gull. 25 cuts: 23 from 12 recordings of the National Park Service and NOAA (public domain, read on their pages), 2 from one CC0 clip. tools/snd_src/build.py (table G), stuff.py, Stuffed.cs, credits.py (knows "Public domain"), snd/LICENSES.md, godot/LICENSES.md, PORT_SOUND.md, credits.json.
+- **Measured:** each cut: 0.33 to 3.9 s, peak near -1 dBFS, no flat tops, nothing silent; the lone wolf is cut before a car drives into the recording; the dolphin has noise 19 to 22 dB under it. In the game, four metres away, as large as in nature: -17.6 to -38.5 LUFS.
+- **Terms:** three recordings name MSU Acoustic Atlas beside the Park Service; used are two of them (wolves), because the page says of all its files that they are in the public domain. Permission of the university was not asked.
+- **Tests:** test/sound 16 PASS. **Not verified:** by ear; core after this change (runs now).
