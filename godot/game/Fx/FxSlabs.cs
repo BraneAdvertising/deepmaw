@@ -19,14 +19,14 @@ public partial class Fx
         AddChild(plates = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new BoxMesh { Size = new Vector3(2, 2, 2) }, InstanceCount = Slabs, VisibleInstanceCount = 1 }, MaterialOverride = m, CustomAabb = new Aabb(-50000, -400, -50000, 100000, 800, 100000) }); plates.Multimesh.SetInstanceTransform(0, new Transform3D(Basis.FromScale(Vector3.One * 1e-3f), new Vector3(0, -390, 0)));
     }
     /// <summary>reach: how far the rules let the stomp go. foot: nothing stands up nearer than this, the monster is there.</summary>
-    void Upheave(Vector3 at, float reach, float foot, bool heavy)
+    void Upheave(Vector3 at, float reach, float foot, bool heavy, bool sunk)
     {
         if (reach < 2 || w0 is not { } w) return; int n = Many(heavy ? 38 : 22); float turn = U() * Num.Tau;
         for (int i = 0; i < n; i++)
         {
             bool inner = i < n * 0.45f; int k = inner ? i : i - (int)MathF.Ceiling(n * 0.45f), of = Math.Max(1, inner ? (int)MathF.Ceiling(n * 0.45f) : n - (int)MathF.Ceiling(n * 0.45f)); float a = turn + (inner ? 0 : 0.4f) + (k + R(-0.28f, 0.28f)) / of * Num.Tau, far = inner ? MathF.Max(foot, R(0.24f, 0.38f) * reach) : MathF.Max(1.4f * foot, R(0.42f, 0.80f) * reach), size = (inner ? R(0.030f, 0.062f) : R(0.018f, 0.050f)) * reach * (U() < 0.15f ? 1.35f : 1);
-            var out1 = new Vector3(MathF.Sin(a), 0, MathF.Cos(a)); var hinge = at + out1 * (far + size); if (!Dry(hinge.X, hinge.Z) || !Dry(at.X + out1.X * far, at.Z + out1.Z * far)) continue; hinge.Y = Ground(hinge.X, hinge.Z); if (w.Town is { } town1 && town1.Solid(hinge.X, hinge.Y + 1, hinge.Z)) continue;
-            ref var q = ref slabs[nextSlab++ % Slabs]; q = new Petal { On = true, Hinge = hinge, Out = out1, Wide = size * R(0.8f, 1.9f), Long = size, Thick = Math.Clamp(0.20f * size, 0.08f, 0.9f), Tip = inner ? R(0.35f, 0.95f) : R(0.12f, 0.5f), Spin = N() * 0.6f, Age = -0.20f * far / reach - 0.04f * U() /* it runs outwards, and not all is done in one picture */, Life = R(20, 28), Seed = U() * 60, Road = w.Town?.Paved(hinge.X, hinge.Z) == true ? 1 : 0 };
+            var out1 = new Vector3(MathF.Sin(a), 0, MathF.Cos(a)); bool leans = sunk && inner; var hinge = at + out1 * (leans ? far : far + size); if (!Dry(hinge.X, hinge.Z) || !Dry(at.X + out1.X * far, at.Z + out1.Z * far)) continue; hinge.Y = Ground(hinge.X, hinge.Z); if (w.Town is { } town1 && town1.Solid(hinge.X, hinge.Y + 1, hinge.Z)) continue;
+            ref var q = ref slabs[nextSlab++ % Slabs]; q = new Petal { On = true, Hinge = hinge, Out = leans ? -out1 : out1 /* on the rim of the hole: the outer edge comes up, it leans in */, Wide = size * R(0.8f, 1.9f), Long = size, Thick = Math.Clamp(0.20f * size, 0.08f, 0.9f), Tip = leans ? R(0.18f, 0.55f) : inner ? R(0.35f, 0.95f) : R(0.12f, 0.5f), Spin = N() * 0.6f, Age = -0.20f * far / reach - 0.04f * U() /* it runs outwards, and not all is done in one picture */, Life = R(20, 28), Seed = U() * 60, Road = w.Town?.Paved(hinge.X, hinge.Z) == true ? 1 : 0 };
         }
     }
     void StandSlabs(float dt)

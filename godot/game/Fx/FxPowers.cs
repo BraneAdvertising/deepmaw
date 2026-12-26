@@ -42,7 +42,7 @@ public partial class Fx
     }
     void Arcs(float dt)
     {
-        Bursts(); StandSlabs(dt);
+        long c0 = Clock(); Bursts(); Part("bursts", c0); c0 = Clock(); StandSlabs(dt); KeepPits(dt); Part("slabs", c0);
         for (int i = 0; i < arcs.Length; i++) { ref var a = ref arcs[i]; if (arcWarm > 0) { a.Node.Visible = true; a.Node.Transform = new Transform3D(Basis.FromScale(Vector3.One * 1e-4f), lens + gaze * 3); continue; } if (!a.Node.Visible) continue; a.Left -= 3.5f * dt; if (a.Left <= 0) { a.Node.Visible = false; continue; } a.Mat.SetShaderParameter(Names.Of("power"), MathF.Min(1, 1.25f * a.Left)); a.Mat.SetShaderParameter(Names.Of("t"), glowT); } if (arcWarm > 0 && --arcWarm == 0) foreach (var a in arcs) a.Node.Visible = false;
     }
     /// <summary>A little of what a monster is made of, given off at a place. way: where it goes, already with its speed; s: size in metres.</summary>
@@ -101,8 +101,11 @@ public partial class Fx
     void Stomped(Monster m, Vector3 at, float reach)
     {
         float r = m.R, q = MathF.Sqrt(r); var hue = Hue(m.Species); Crack(at, 0.75f * reach, Glowing(m.Species), 6); Light(at + Vector3.Up * r, 2.2f * reach, hue, 2.4f, 0.4f, true); { int m0 = Many(14); float b0 = U() * 6.28f; for (int i = 0; i < m0; i++) { float b = b0 + i * Num.Tau / m0; var d = new Vector3(MathF.Cos(b), 0, MathF.Sin(b)); Veil(at + d * 0.9f * r + Vector3.Up * 0.12f * r, d * 3.2f * q, 0.6f * r, R(1.3f, 1.8f) * r, R(1.2f, 2), Tan, 0.8f); } } /* one low ring of dust, from the foot on */ Shake?.Invoke(at, Num.Clamp01(r / 20));
-        Upheave(at, reach, 0.75f * r, m.R > 3); bursts.Add((m, at, reach, U() * 6.28f, 2));
+        { long c0 = Clock(); float wide = MathF.Max(1.35f * r, 0.42f * reach); bool sinks = Sink(at with { Y = Ground(at.X, at.Z) }, r, wide); Upheave(at, reach, sinks ? 0.72f * wide : 0.75f * r, m.R > 3, sinks); Part("ground", c0); } bursts.Add((m, at, reach, U() * 6.28f, 2));
     }
+    static readonly bool parts = Main.Arg("parts") != null; static double made, paused; static double Paused() => GC.GetTotalPauseDuration().TotalMilliseconds; static double Compiled() => System.Runtime.JitInfo.GetCompilationTime(true).TotalMilliseconds; static long Clock() { if (!parts) return 0; made = Compiled(); paused = Paused(); return System.Diagnostics.Stopwatch.GetTimestamp(); }
+    /// <summary>--parts=1: tells what of the effects took longer than half a thousandth in one picture, and how much of it went into compiling methods that ran for the first time (since the last Clock()).</summary>
+    static void Part(string what, long since) { if (parts && System.Diagnostics.Stopwatch.GetElapsedTime(since).TotalMilliseconds is > 0.5 and var ms) GD.Print($"PART {what} {ms:F2} ms, compiling {Compiled() - made:F2}, clearing memory {Paused() - paused:F2}"); }
     void Erupt(Monster m, Vector3 at, float reach, float a0, int part)
     {
         float r = m.R, q = MathF.Sqrt(r); var hue = Hue(m.Species); int n = Many(12); for (int i = part; i < n; i += 2) { float a = a0 + i * Num.Tau / n; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var p = at + d * R(0.35f, 0.9f) * reach; p.Y = Ground(p.X, p.Z) + 0.1f * r; Essence(m.Species, p, d * 1.5f * q + Vector3.Up * R(2, 4) * q, 0.45f * r); if (m.Species == Species.Skritch && i % 2 == 0) { var e = at + d.Rotated(Vector3.Up, 0.3f * N()) * reach; e.Y = Ground(e.X, e.Z) + 0.05f; Leap(at + d * 0.5f * r, e, MathF.Min(4, 1 + 0.3f * r), hue); } }

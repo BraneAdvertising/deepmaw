@@ -9787,3 +9787,19 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 **Sheet:** `docs/art/port/fx_step38_slabs.jpg`: row 1 before, row 2 now (GORMAUL R 6), row 3 SKRITCH R 2 and DEEPMAW R 6 by night (state of the reader), FERROX R 14 on Low (now).
 **Checks:** build 0 errors, loose PASS, all_shaders PASS (before the pit, no shader changed since). Core, fight, city NOT run: no rule touched. Effects 0.18 to 0.29 ms on average; longest picture 1.4 to 1.8 ms at R 2 and 6, but 3.3 to 4.0 ms at R 14 on Low; it was 3.4 before I spread the plates over more pictures, cause not found (houses break there as well).
 **Not verified:** on grass, sand, snow and slopes, two stomps on one spot, movement by eye, a real card.
+
+## 2026-12-26 - Effects lane, step 39 (branch h33/fx): the ground sinks under a stomp, and the slow picture
+
+**Goal (lead):** ground that really sinks, up to 8 pits, no rule; and no picture above 1.5 ms at R 14 on Low.
+**Changed, only drawn:**
+- `godot/game/Fx/FxPits.cs`, `shaders/fx/pit.gdshader` (new): a bowl 0.18 R deep with a broken edge, a raised rim, shallower under the one who stands there; it fills with rubble from 17 to 25 s and is gone at 28 s. Only on level, paved, dry ground without a house; not on Low (there the picture of step 38).
+- **Not built as ordered:** the ground and road shaders have no list of pits and discard nothing. A flat box is drawn over bare road only (read from the depth picture) and follows the line of sight into the bowl. Reason: the street pays nothing while there is no pit; feet, cars and plates stay in front by themselves. The price: the feet are not lowered, and nothing in the pit throws a shadow into it of its own.
+- `FxSlabs.cs`, `FxPowers.cs`: the inner plates stand on the rim and lean in.
+- `Fx.cs`, `FxPowers.cs`: `--parts=1` prints which part of the effects took over 0.5 ms, and how much of that was compiling or clearing memory.
+**The slow picture was not the slabs.** It was .NET compiling methods when the first house falls: 2.32 of 2.43 ms. The film scene did not wait for the translation beforehand that a match does; now it does (`FxGame.cs`). Even with it 1.84 ms were left, because `Beforehand` left out lists and tables of the game's own structs. `game/Look/Beforehand.cs` (another lane's file, serves everybody) now prepares those too; the sort and the turning of a tower are played once at loading (`FxBites.cs`).
+**Longest picture of the effects, FERROX R 14 on Low:** 3.99 / 3.53 / 4.75 / 2.74 ms before; 2.80 with the translation; 2.09, 1.92 and at last 1.46 ms (one film; 0.42 ms of it still compiling). Average 0.41 ms. Others: GORMAUL R 6 0.89, DEEPMAW R 6 night 0.41, SKRITCH R 2 0.39 ms.
+**One blind reader, slabs and pit together:** GORMAUL R 6 6, SKRITCH R 2 3, DEEPMAW R 6 night 7 ("a real bowl"), FERROX R 14 on Low 2 (no pit there by order). Before: 6, 4, 5, 3. Worst: the cracks look like ink, soft and wavy; plates look laid on top. Changed after that, NOT judged again: the edge drops like a wall and is dark at its foot, depth 0.17 to 0.18 R.
+**Sheet:** `docs/art/port/fx_step39_pits.jpg`: GORMAUL R 6; DEEPMAW night (before the steeper edge); SKRITCH R 2; FERROX R 14 Low; GORMAUL at 22 s, filling, and at 29 s, gone (both before the steeper edge).
+**Checks:** build 0 errors, loose PASS, all_shaders PASS (103, odd 0). Core, fight, city NOT run: no rule touched.
+**Not verified:** a real card (what the pit costs it), how much longer the translation at loading takes now, two stomps on one spot, somebody else walking through a pit, movement by eye.
+**Open:** thin, sharp, angular cracks in place of the soft ones; it would help Low most.
