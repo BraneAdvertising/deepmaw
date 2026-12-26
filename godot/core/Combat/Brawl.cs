@@ -319,7 +319,7 @@ public sealed partial class Brawl : IBrawl
     void StartSweep(Fighter a)
     {
         if (!CanSweep(a)) return; float r = a.M.R, t = Math.Clamp(0.62f * MathF.Pow(MathF.Max(1, r) / 4, 0.42f) * (a.M.Species == Species.Gormaul ? 1.05f : a.M.Species == Species.Skritch ? 0.88f : 1), 0.42f, 2.2f);
-        a.SweepT = 0; a.SweepWind = 0.6f * t; a.SweepTurn = t; a.SweepEnd = 0.8f * t; a.sweepHit = 0; a.SweepLeft = w.Rng.Chance(0.5f); a.M.Powers.Use(Power.Sweep); w.Emit(EventKind.Sweep, a.M.X, a.M.Y, a.M.Z, r, a.M.Id);
+        a.SweepT = 0; a.SweepWind = 0.6f * t; a.SweepTurn = t; a.SweepEnd = 0.8f * t; a.sweepHit = 0; a.met = -1; a.SweepLeft = w.Rng.Chance(0.5f); a.M.Powers.Use(Power.Sweep); w.Emit(EventKind.Sweep, a.M.X, a.M.Y, a.M.Z, r, a.M.Id);
     }
     /// <summary>The tail starts behind the body and goes once round; whoever it passes is struck at that moment, once.</summary>
     void Sweep(Fighter a, float dt)
@@ -331,9 +331,19 @@ public sealed partial class Brawl : IBrawl
         {
             var v = f[i]; if (v == null || v == a || !v.M.Alive || Mates(a, v) || (a.sweepHit & 1 << i) != 0) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > SweepReach(m, v.M) || MathF.Abs(v.M.Y - m.Y) > 1.6f * m.R) continue;
             float at = Num.AngDiff(m.Yaw + MathF.PI, MathF.Atan2(dx, dz)) * (a.SweepLeft ? 1 : -1); at = (at + Num.Tau) % Num.Tau; if (gone < at) continue; a.sweepHit |= 1 << i;
-            float share = (SweepDamage + SweepPerLevel * a.SweepLevel) * a.Might * (v.Braced ? Brace : 1); if (v.Safe > 0) continue; Hits[m.Id & 63]++; if (v.Holder == m.Id) End(a); a.Counter = Answers(a, v);
-            how = Move.Sweep; Damage(a, v, share * MathF.Min(m.Mass, v.M.Mass * CapMass), v.Braced ? 0 : 0.4f, SweepPush, dx / d, dz / d); a.Counter = false; w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id);
+            if (v.Safe > 0) continue; if (v.Holder == m.Id) End(a); Lash(a, v, dx / d, dz / d);
         }
+    }
+    /// <summary>It leaps at one that swings: it runs up against the body, staggers, and the tail is still to come. The hit is the tail's, in the moment one sees it.</summary>
+    void Stalls(Fighter a, Fighter v, float dx, float dz)
+    {
+        float left = v.SweepWind + v.SweepTurn - v.SweepT; a.DashT = 0; a.M.KnockX = -0.6f * dx * a.M.R; a.M.KnockZ = -0.6f * dz * a.M.R; a.StunFree = 0; a.Stun = MathF.Max(a.Stun, left); a.Bare = MathF.Max(a.Bare, left); v.met = a.M.Id; if (a.Attack != Attack.None) End(a); Felt(v, a, 0.03f, -dx, -dz);
+    }
+    /// <summary>The tail (or the fists) meets a body; one that comes leaping runs right into it.</summary>
+    void Lash(Fighter a, Fighter v, float dx, float dz)
+    {
+        var m = a.M; float share = (SweepDamage + SweepPerLevel * a.SweepLevel) * a.Might * (v.Braced ? Brace : 1); if (v.DashT > 0 && Beats(a, v)) { Lays(v); v.DashT = 0; v.M.KnockX = v.M.KnockZ = 0; a.met = v.M.Id; } if (a.met == v.M.Id) share *= LashShare; a.met = -1; Hits[m.Id & 63]++; a.Counter = Answers(a, v);
+        how = Move.Sweep; Damage(a, v, share * MathF.Min(m.Mass, v.M.Mass * CapMass), v.Braced ? 0 : 0.4f, SweepPush, dx, dz); a.Counter = false; w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id);
     }
 
     // ---------------------------------------------------------------- the dash
@@ -349,6 +359,7 @@ public sealed partial class Brawl : IBrawl
         for (int i = 0; i < n; i++)
         {
             var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0 || Mates(a, v)) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > 0.72f * (m.R + v.M.R) || (dx * m.KnockX + dz * m.KnockZ) / (d * kl) < 0.6f) continue;
+            if (Beats(a, v)) { if (Meets(v) && (v.sweepHit & 1 << (m.Id & 31)) == 0) { Stalls(a, v, dx / d, dz / d); return; } if (Fires(v)) Lays(v); }
             a.DashT = 0; m.KnockX *= 0.2f; m.KnockZ *= 0.2f; Hits[m.Id & 63]++; a.Counter = Answers(a, v); bool breaks = v.Braced && m.R > 0.6f * v.M.R; if (breaks) { v.Braced = false; v.StunFree = 0; v.M.In.Guard = false; } how = Move.Ram; Hurt(a, v, RamShare, breaks ? RamDaze : 0.35f, RamPush, dx / d, dz / d); w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
         }
     }
@@ -400,6 +411,7 @@ public sealed partial class Brawl : IBrawl
         float dx = s * cp, dz = c * cp, full = RayLength(m.R, level), len = full * RayAim.Far; float open = Clear(b.X, b.Y, b.Z, dx, dy, dz, len); b.Wall = open < len; len = open; float land = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); if (land < len) { len = land; b.Wall = false; } Fighter v = null;
         for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive && !Mates(a, o)) { float t = MathF.Min(Meet(ref b, dx, dy, dz, o.M, 0), Meet(ref b, dx, dy, dz, o.M, o.M.Behind)); if (t < len) { len = t; v = o; b.Wall = false; } }
         b.Length = len; b.ToX = b.X + dx * len; b.ToY = b.Y + dy * len; b.ToZ = b.Z + dz * len; if (v == null) return; b.Hit = v.M.Id; if (!Open || v.Safe > 0) return; v.Scorched = 0.25f;
+        if (v.SweepT >= 0 && v.SweepT < v.SweepWind + v.SweepTurn && Beats(a, v)) { Lays(v); v.SweepT = -1; how = Move.Blast; a.Counter = Answers(a, v); Hurt(a, v, BurnShare, CounterDaze, 2, dx, dz); a.Counter = false; if (v.Down > 0) return; }
         how = Move.Ray; Damage(a, v, RayDamage[level - 1] * RayPvp * MathF.Min(m.Mass, v.M.Mass * CapMass) * a.Might * (v.Braced && MathF.Cos(Num.AngDiff(v.M.Yaw, MathF.Atan2(-dx, -dz))) > 0.3f ? RayGuard : v.Braced ? Brace : 1) * RayFade(len / full) * RayNear(a, len * cp / Reach(m.R, v.M.R)) * dt, 0, 0.9f * dt, dx, dz);
         if (len < full && v.Down <= 0 && v.Parts.Burn(PartAt(v.M, b.ToX, b.ToY, b.ToZ), RayBurnLimb * (0.75f + 0.25f * level) * MathF.Min(2, m.R / v.M.R) * dt)) w.Emit(EventKind.Tear, b.ToX, b.ToY, b.ToZ, v.M.R, v.M.Id, m.Id);
     }

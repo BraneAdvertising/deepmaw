@@ -32,6 +32,7 @@ Pictures: docs/art/port/duel_r1.jpg, duel_r8.jpg, duel_r20.jpg, duel_r100.jpg (t
 3. **Four ways to use the same key.** GORMAUL punches, punches, throws. FERROX punches, then presses. SKRITCH hits 1.4 times as hard from the side or from behind. DEEPMAW holds and feeds: its bite heals it.
 4. **Answers.** Who misses, or bites into a guard, stands open for a moment: it staggers, the screen says "Open: strike now", and the blow into it counts 1.6 times and dazes. Walking away from a raised claw is now a step back without turning round. Who is running in at that moment brakes twice as hard, and the rival leaps only as far as the player stood nearest. Reaction that still gets away: standing 0.4 s; running in 0.3 s up to R 8 and 0.4 s from R 20 (before this rule 0.2 s).
 5. **More than the bite.** A leap breaks a guard; a sweep that hits nobody opens the one who swept.
+6. **Each big move beats one that can be seen coming** (only where a person fights; computers among themselves keep the old rules). A **sweep** beats a **leap**: the leaper crouches and backs away first, runs up against the body, staggers, and the tail hits it. A **leap** beats a **ray** (the breath is drawn with the head far back) and a guard. A **ray** beats a **sweep** (whoever swings stands still for some two seconds). Each counts as an answer into an opening: 1.6 times, dazed. The sign on the rival shows the key that beats it while that key is ready. The same holds the other way round, for the rival. `test/fight -- beats`.
 
 ## The lead's questions
 
