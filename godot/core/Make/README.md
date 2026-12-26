@@ -84,3 +84,17 @@ if (o.Poll(now)) medley.Put(0, o.Goods, a, 1, true, o.Since(now)); // every pict
 ```
 
 **Things as cards** (`Cards/things.txt`, builder `Wide/Assembled.cs`): a new thing of plain shapes needs no code. Write a card (the grammar is at the head of the file), build, run `MakeTest each "<name>"` and `MakeTest workshop "<name>" 3`, look at it on the sheet.
+
+## What things do by themselves, and for whoever holds them (core/Things/Nature.cs; docs/USES.md)
+
+```csharp
+var bodies = new Bodies(ground); var doings = new Doings(bodies, ground, scene);   // scene: water, and where maker, foe and food are
+var ladder = bodies.Put(Words.Understand("winged ladder").Make(7), foot, turn);    // each step: doings.Step(dt); bodies.Step(dt);
+if (doings.Reach(hands, 1.2f, out var on, out var place, g => g == Grasp.Hang)) doings.Take(who, 70, on, place);
+var r = doings.Find(who);  // r.At, r.Speed: where they are carried; r.Ahead, r.Turn, r.Up: what they ask; heard only if r.Steers
+V speed = doings.Let(who);
+```
+
+- `Nature.Of(thing)`: Manner (Lies, Does, Wills, Waits), what it Can, its Rein (who is in charge), Lift in kilograms, Pace, and the places where one can hang, stand, sit, go in, or take it into the hands.
+- Words set `Thing.Rein` and `Thing.Does`; everything else follows from the parts.
+- `Ongoing` (doings.Of(body)): Beat of the wings, Strains, After (whom it goes for): for picture and sound.
