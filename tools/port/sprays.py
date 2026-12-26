@@ -61,4 +61,4 @@ def fir(seed):
     a = np.asarray(mask, float) / 255; g = np.asarray(light, float) / 255 * a; g = np.asarray(Image.fromarray(g.astype('float32'), 'F').resize((BIG, BIG), Image.BOX)) / np.maximum(m, .05); return finish(m, np.where(m > .05, g, .44), f(each))
 if __name__ == '__main__':
     old = np.asarray(Image.open(OUT).convert('RGB')); new = np.zeros((512, 3072, 3), 'uint8'); new[:, :1536] = old[:, :1536]
-    new[:, 1536:2048] = spray(leaves('LeafSet016', 3, 2, [0, 1, 3, 4, 5]), .15, 3, 4, .85, .42); new[:, 2048:2560] = spray(leaves('LeafSet024', 3, 3, [0, 1, 2, 3, 4, 5]), .115, 8, 5, .8, .44); new[:, 2560:] = fir(4); Image.fromarray(new).save(OUT, optimize=True)
+    new[:, 1536:2048] = spray(leaves('LeafSet016', 3, 2, [0, 1, 3, 4, 5]), .092, 3, 6, .85, .46); new[:, 2048:2560] = spray(leaves('LeafSet024', 3, 3, [0, 1, 2, 3, 4, 5]), .074, 8, 7, .8, .46); new[:, 2560:] = fir(4); Image.fromarray(new).save(OUT, optimize=True)

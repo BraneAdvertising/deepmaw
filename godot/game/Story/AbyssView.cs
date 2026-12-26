@@ -10,7 +10,7 @@ public partial class AbyssView : Node3D
     public AbyssView() { }
     public AbyssView(World world, Abyss abyss, SeaView water, Splashes splash)
     {
-        w = world; a = abyss; sea = water; AddChild(proto = new KaijuView(a.Proto, w)); AddChild(corals = new ReefView(w)); AddChild(drift = new Drift(w)); AddChild(life = new SeaLifeView(w, splash)); AddChild(wrecks = new WreckView(w)); AddChild(glow = new GlowView(w.Island));
+        w = world; a = abyss; sea = water; AddChild(proto = new KaijuView(a.Proto, w)); AddChild(corals = new ReefView(w)); AddChild(drift = new Drift(w)); AddChild(life = new SeaLifeView(w, splash)); AddChild(wrecks = new WreckView(w)); AddChild(glow = new GlowView(w.Island)); /* --without=corals|drift|life|wrecks|glow: to find by elimination what a picture waits for */ switch (Main.Arg("without")) { case "corals": corals.Visible = false; break; case "drift": drift.Visible = false; break; case "life": life.Visible = false; break; case "wrecks": wrecks.Visible = false; break; case "glow": glow.Visible = false; break; }
         for (int i = 0; i < ring.Length; i++) { paint[i] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/story/sonar.gdshader") }; AddChild(ring[i] = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 1, BottomRadius = 1, Height = 1, RadialSegments = 96, Rings = 0, CapTop = false, CapBottom = false }, MaterialOverride = paint[i], CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-1, -1, -1, 2, 2, 2) }); }
     }
     public void Apply(List<SimEvent> events) { drift.Apply(events, corals); life.Apply(events, drift); wrecks.Apply(events, drift); }

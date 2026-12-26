@@ -26,6 +26,8 @@ public partial class KaijuView : Node3D
         return (up, low);
     }
     public Monster Whose => m;
+    /// <summary>Every joint of the body that is shown, in the world: from them the interface knows where in the picture it stands (game/Ui/Outline.cs).</summary>
+    public void Joints(List<Vector3> to) { if (shown < 0 || !IsVisibleInTree() || !bodies[shown].Node.Visible) return; var b = bodies[shown].Bones; var t = b.GlobalTransform; for (int i = b.GetBoneCount() - 1; i >= 0; i--) to.Add(t * b.GetBoneGlobalPose(i).Origin); }
     /// <summary>On the Earth as it is drawn, a ball (core/Body/RoundGround.cs).</summary>
     void Stand() { var (at, q) = round.Place(new System.Numerics.Vector3(placed.X, placed.Y, placed.Z)); Transform = new Transform3D(new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)) * plain, new Vector3(at.X, at.Y, at.Z)); }
     FootShade foot; readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
@@ -85,19 +87,20 @@ public partial class KaijuView : Node3D
         owed += dt; if (!m.IsPlayer && enter == null && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); Stand(); (lastX, lastY, lastZ) = (nx, ny, nz); return; }
         dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Fights is { } b ? b[m.Id] : null;
         if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Bites(o.Mover, m, f, o.Fighter);   /* the jaws go to the place they bite, and who is bitten knows it (core/Body/Mover.Grip.cs) */
-        { KaijuView by = null; if (Fighter is { Holder: >= 0 } g) foreach (var o in live) if (o.m.Id == g.Holder && o.Fighter != null) by = o; mv.Bitten(by?.Mover, Fighter, by?.Fighter); }
+        { KaijuView by = null; if (Fighter is { Holder: >= 0 } g) foreach (var o in live) if (o.m.Id == g.Holder && o.Fighter != null) by = o; mv.Bitten(by?.Mover, Fighter, by?.Fighter); if (by?.Mover is { Biting: >= 0 } bites && by.Fighter is { Torn: false }) Mark(bites.Biting, bites.Scale / Mathf.Max(0.01f, r)); else marking = -1; }
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
         if (mv.Sea == null && World() is World wet) mv.Sea = (x, z) => wet.Sea.Height(x, z, wet.Time);
+        if (m.IsPlayer && !mv.Dining && GetViewport().GetCamera3D() is { } lens0) { var here = new Vector3(nx, ny + r, nz); if (!lens0.IsPositionBehind(here)) { float right = lens0.UnprojectPosition(here).X < 0.5f * GetViewport().GetVisibleRect().Size.X ? 1 : -1; var way = lens0.GlobalBasis.X * right; mv.Free = way.X * Mathf.Cos(m.Yaw) - way.Z * Mathf.Sin(m.Yaw) >= 0 ? 1 : -1; } }   /* where there is more room beside it in the picture */
         mv.Droop = sulk; round.Flat = ground; round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); mv.Rolls = round.Rolls; mv.Update(who, round, nx, ny, nz, who.PrevYaw + Num.AngDiff(who.PrevYaw, who.Yaw) * blend, r, dt, Fighter); if (enter != null && mv.Landed != 0) Trod?.Invoke(m, new Vector3(nx, ny, nz));
         float left = Left(out var mouth); if (mv.Carried > 0) { left = 1; mouth = null; } var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
         plain = new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left); if (mv.Carried > 0) { var (q, p) = (mv.CarryTurn, mv.CarryAt); plain = new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)).Scaled(Vector3.One * r); root = new Vector3(p.X, p.Y, p.Z); } placed = root; Stand(); if (foot == null) AddChild(foot = new FootShade(m)); foot.Follow(new Vector3(nx, ny, nz), mv.Yaw, FootShade.Need > 0 ? ground.HeightAt(nx, nz, ny + 0.2f * r) : ny);
-        var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); Throat(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
+        var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); Throat(it, mv); Marks(it, mv, dt); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }
         if (mv.Shrunk != null || it.Down) { it.Down = mv.Shrunk != null; for (int i = 0; i < turn.Length; i++) body.SetBonePoseScale(i, Vector3.One * (mv.Shrunk?[i] ?? 1)); }   /* going down a throat (core/Body/Mover.Swallow.cs) */
         if (mv.Lick != 1 || it.Licks) { it.Licks = mv.Lick != 1; if (it.Tongue == -2) it.Tongue = body.FindBone("tongue_1"); if (it.Tongue >= 0) body.SetBonePoseScale(it.Tongue, new Vector3(1, 1, mv.Lick)); }
         if (mv.Chews != chews) { chews = mv.Chews; var q = mv.ChewAt; Chewed?.Invoke(m, new Vector3(q.X, q.Y, q.Z), mv.ChewSize, (FoodKind)mv.ChewKind); }
-        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0 || rises, m.SpeedNow / r, m.In.Run, dt);
+        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0 || rises, m.SpeedNow / r, m.In.Run, dt, m.R >= Ladder.Stages[4].From);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
     /// <summary>Who lies beaten in deep water floats on it: flat on its back at the depth of a swimmer it was out of sight, and nobody saw it end. For the picture only; the rules keep it where it was.</summary>
@@ -152,6 +155,14 @@ public partial class KaijuView : Node3D
         bool on = mv.Wobble > 0.001f && level == 0; if (!on && !soft) return; soft = on; for (int i = 0; i < Mover.Softs; i++) { var a = mv.SoftAt[i]; var y = mv.SoftBy[i]; var z = mv.SoftLate[i]; softAt[i] = new(a.X, a.Y, a.Z, a.W); softBy[i] = new(y.X, y.Y, y.Z, y.W); softLate[i] = new(z.X, z.Y, z.Z, z.W); }
         using Variant at = softAt, by = softBy, late = softLate; /* wrapped once for all materials and let go at once: left to the finalizers these were nine tenths of all handles of a match */
         void Give(ShaderMaterial h) { h.SetShaderParameter(Names.Of("fleshy"), on ? 1f : 0f); if (!on) return; h.SetShaderParameter(Names.Of("flesh_at"), at); h.SetShaderParameter(Names.Of("flesh_by"), by); h.SetShaderParameter(Names.Of("flesh_late"), late); } foreach (var h in b.Hides) Give(h); if (b.Plain.TryGetValue("fur", out var fur)) Give(fur);
+    }
+    /// <summary>Where teeth have closed on it: at most three, the oldest gives way. Each follows its place of the skin and heals in a minute and a half.</summary>
+    readonly (int Spot, float Size, float Age, int Form)[] marks = new (int, float, float, int)[3]; readonly Vector4[] markAt = new Vector4[3]; Vector3 markOn; int marking = -1, nextMark; bool marked;
+    void Mark(int spot, float size) { if (marking >= 0) return; marking = nextMark++ % 3; marks[marking] = (spot, Mathf.Clamp(0.30f * size, 0.10f, 0.55f), 0.001f, shown); }
+    void Marks(Body b, Mover mv, float dt)
+    {
+        bool any = false; for (int i = 0; i < 3; i++) { ref var q = ref marks[i]; if (q.Age <= 0) { markOn[i] = 0; continue; } q.Age += dt; if (q.Age > 90 || q.Form != shown || !m.Alive) { q.Age = 0; markOn[i] = 0; continue; } any = true; var p = mv.Spot(q.Spot); markAt[i] = new(p.X, p.Y, p.Z, 1 / q.Size); markOn[i] = Num.Smooth(0, 0.12f, q.Age) * (1 - Num.Smooth(50, 90, q.Age)); }
+        if (!any && !marked || level > 1 && any == marked) return; marked = any; using Variant at = markAt; foreach (var h in b.Hides) { h.SetShaderParameter(Names.Of("teeth_on"), markOn); if (any) h.SetShaderParameter(Names.Of("teeth_at"), at); }
     }
     bool cut, swells;
     /// <summary>Cut off at the lips of the one that swallows it; the swelling in the throat of the one that swallows (shaders/kaiju_swallow.gdshaderinc).</summary>

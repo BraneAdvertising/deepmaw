@@ -284,7 +284,7 @@ Fight in town with falling houses (`--scene=town`, 60 s, before 4 runs, after 6;
 | hit | 31 % of 26 | 23 % of 35 |
 | tearing | 65 % of 26 | 36 % of 44 |
 
-**Own steps, counted anew (26 December).** The table above flatters the steps: the ruler credited everything else with 9 dB of stepping back, whether it did or not, and left out the ground and the crack that belong to the footfall. One picture after the foot lands, with what has really stepped back: 86 % of 98 buried before, 30 % of 99 now (R 12, 20, 32, 60, `tools/port/sound/buried.py`; the same R gives the same fight). For a quarter of a second rubble, engines and sirens give way 6 dB to the hero's foot, and it lands 2.6 dB heavier in the thick of a fight. What still lies over it are bites, hits and the rival's cries, as it should be. Price: bite into the rival buried 32 % of 75 instead of 21 % of 70.
+**Own steps, counted anew (26 December).** The table above flatters the steps: the ruler credited everything else with 9 dB of stepping back, whether it did or not, and left out the ground and the crack that belong to the footfall. One picture after the foot lands, with what has really stepped back: 86 % of 98 buried before, 30 % of 99 now (R 12, 20, 32, 60, `tools/port/sound/buried.py`; the same R gives the same fight). For a quarter of a second rubble, engines and sirens give way 6 dB to the hero's foot, and it lands 2.6 dB heavier in the thick of a fight. What still lies over it are bites, hits and the rival's cries, as it should be. A bite in turn comes before the step: ground, crack and foot give way 7 dB to it. With that: bite into the rival buried 19 % of 70 (21 % before all this), own steps 38 % of 98.
 
 The bite into the rival did not get better: hit, ray and cry of the same blow lie over it, and 1 LU more on it changed nothing.
 
@@ -319,8 +319,29 @@ In a real match, all other sound with it (`tools/port/sound/talk.sh`, then `hear
 `sound.Speech.Beast(who, species, R)`, null for a person; `SoundSpeech.Plain` turns it off for this listener; the speaker never hears it. Worked out live in `core/Sound/BeastVoice.cs`, no recordings.
 - **Size:** pitch and formants together, smooth: DEEPMAW 1.17 times the natural pitch at R 0.2, 0.90 at 1, 0.58 at 20, 0.51 at 100. The larger, the more weight under 200 Hz. From about R 5 the town answers, dull and late (0.3 s to 1 s, later the larger and farther).
 - **Species:** FERROX is a vocoder of 13 bands on a buzz, then a pipe of steel; DEEPMAW a mouth full of water that opens and closes; GORMAUL cords that beat unevenly and a chest; SKRITCH no chest, much scratch.
-- **Words:** a band of the plain voice (900 to 3900 Hz) stays in, more of it the larger the monster. Likeness to the original as above (`speech.py`): FERROX R 4 0.69, SKRITCH R 0.4 0.65, DEEPMAW R 1 / 20 / 100 0.83 / 0.65 / 0.65, GORMAUL R 20 0.64. In a match with all its noise, near: 0.45 to 0.58; beside a battle of giants 0.52 to 0.57 (without a voice 0.3).
+- **Words:** a band of the plain voice (900 to 3900 Hz) stays in, more of it the larger the monster. Likeness to the original as above (`speech.py`): FERROX R 4 0.69, SKRITCH R 0.4 0.65, DEEPMAW R 1 / 20 / 100 0.83 / 0.65 / 0.65, GORMAUL R 20 0.64. In a match the words come before the character (`Din`): near 0.60 to 0.65 for a giant GORMAUL in town, 0.64 to 0.65 for DEEPMAW and 0.66 to 0.72 for FERROX beside a battle of giants (0.45 to 0.58 before; without a voice 0.3).
 - 10 to 12 ms late, 0.65 ms a picture for one voice at most. Sample: docs/art/port/sound_45_monster_voices.ogg with its order in the .txt (`tools/port/sound/beasts.sh`).
+
+### One on foot, and the monster that hunts
+
+Whoever is a person gets no dot, no arrow and no distance: the ear has to tell. `core/Sound/Afoot.cs` counts in metres. Here (under 30 m): everything. Next street (30 to 150 m): the body of the step, and the windows beside one rattle on its side. Far: a dull thud, late, and the streets answer. Roars and falling houses follow the same law. It comes at the moment at which the ground shakes (the pc lane's core/Play/Quake.cs uses the same delay). Left and right are parted by up to 16 dB on foot (5 before).
+Measured (`tools/port/sound/tread.py`):
+
+    R   2 at   20 m:  -26.7 dBFS,   126 Hz, after 0.03 s, its side +16.0 dB, after 0.45 s still -10.9 dB
+    R   2 at   60 m:  -40.4 dBFS,    76 Hz, after 0.12 s, its side +16.0 dB, after 0.45 s still  -8.2 dB
+    R   2 at  200 m:  -46.5 dBFS,   100 Hz, after 0.61 s, its side  +6.1 dB, after 0.45 s still  -0.7 dB
+    R   2 at  600 m:  -56.0 dBFS,   114 Hz, after 0.96 s, its side  +4.6 dB, after 0.45 s still  -0.0 dB
+    R   6 at   20 m:  -19.5 dBFS,   157 Hz, after 0.07 s, its side +16.0 dB, after 0.45 s still  -7.6 dB
+    R   6 at   60 m:  -30.0 dBFS,   323 Hz, after 0.04 s, its side +15.9 dB, after 0.45 s still  -8.4 dB
+    R   6 at  200 m:  -36.8 dBFS,    93 Hz, after 0.42 s, its side +13.1 dB, after 0.45 s still  -0.2 dB
+    R   6 at  600 m:  -47.7 dBFS,   117 Hz, after 0.53 s, its side  +5.3 dB, after 0.45 s still  -0.2 dB
+    R  14 at   20 m:  -18.4 dBFS,   141 Hz, after 0.00 s, its side +15.9 dB, after 0.45 s still  -8.1 dB
+    R  14 at   60 m:  -24.8 dBFS,   178 Hz, after 0.00 s, its side +16.0 dB, after 0.45 s still  -9.4 dB
+    R  14 at  200 m:  -30.7 dBFS,    86 Hz, after 0.02 s, its side +15.9 dB, after 0.45 s still  -4.7 dB
+    R  14 at  600 m:  -38.1 dBFS,    95 Hz, after 0.91 s, its side  +5.5 dB, after 0.45 s still  -0.1 dB
+
+**Hunted** (Survival with a player as the monster), `game/Audio/SoundHunted.cs`, each picture: `sound.Hunted(seen, metres, alive)` for a person, `sound.Hunts(glow, metres)` for the monster's player. While nobody is seen the score steps back 14 dB and the steps lead. Seen: strings jump in; a drone, short bows and a trembling cluster come one after the other as the fear grows with the time in sight alone (`Fear`), the heart with them; about eight seconds after the sight is lost it is gone; the full sting comes the first time and after 20 s of peace or more, sooner only a soft swell, after a blink nothing. **The music never tells how near it is:** it does not use the distance, the score hears no danger, the old heart of `Lives` is silent. Checked: two hunts that differ only in distance (`--scene=tread --hunt --away=1` and `4`) have the same music, line for line, 98 half seconds. In a real round of three programs one who is not seen hears no strings and no heart, 8 m from the monster too, and what it smashes does not heat the score (`Mood.Cold`). The monster's player gets low brass, a slow drum, and a short call when somebody comes into view. All of it made by us (pack hunted, 0.4 MB).
+Samples: docs/art/port/sound_46_hunted.ogg, sound_47_steps_far_near.ogg, each with its .txt.
 
 ### Any thing at all: by its stuff and size
 

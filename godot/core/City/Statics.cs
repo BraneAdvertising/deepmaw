@@ -53,7 +53,7 @@ public static class Statics
         {
             int L0 = h.Layer, round = Round + h.Blow / 25 /* a giant's kick shakes the whole house */, w = h.Nx, nh = h.Nz; Room(h.Cells.Length); for (int y = 0; y < h.Ny; y++)
             {
-                int was = 0, lost = 0, y0 = y * L0; for (int k = 0; k < L0; k++) if (h.Was[y0 + k] != 0) { was++; if (h.Cells[y0 + k] == 0) lost++; } if (was == 0 || lost < (h.Low ? 0.01f : Gives) * was) continue; if (h.Low) round = Far - 1; /* nothing of it stays beside a giant's foot */ int from = y <= Crushed || 3 * y <= h.Ny ? 0 : y0; /* what little stands under it is crushed by what comes down; a tower struck high up keeps its stump */
+                int was = 0, lost = 0, y0 = y * L0; for (int k = 0; k < L0; k++) if (h.Was[y0 + k] != 0) { was++; if (h.Cells[y0 + k] == 0) lost++; } if (was == 0 || lost < (h.Low ? 0.01f : Gives) * was) continue; if (h.Low || h.Tower) round = Far - 1; /* nothing of it stays beside a giant's foot */ int from = y <= Crushed || 3 * y <= h.Ny ? 0 : y0; /* what little stands under it is crushed by what comes down; a tower struck high up keeps its stump */
                 var near = dist; for (int k = 0; k < L0; k++) near[k] = h.Was[y0 + k] != 0 && h.Cells[y0 + k] == 0 ? (byte)0 : Far;
                 for (int z = 0, k = 0; z < nh; z++) for (int x = 0; x < w; x++, k++) { if (x > 0) near[k] = (byte)Math.Min(near[k], near[k - 1] + 1); if (z > 0) near[k] = (byte)Math.Min(near[k], near[k - w] + 1); }
                 for (int z = nh - 1, k = L0 - 1; z >= 0; z--) for (int x = w - 1; x >= 0; x--, k--) { if (x < w - 1) near[k] = (byte)Math.Min(near[k], near[k + 1] + 1); if (z < nh - 1) near[k] = (byte)Math.Min(near[k], near[k + w] + 1); }
