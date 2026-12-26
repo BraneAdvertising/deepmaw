@@ -7,8 +7,8 @@ namespace Deepmaw.Core;
 /// </summary>
 public sealed class Finale
 {
-    /// <summary>Seconds: it catches fire, it bursts, the hole is there, the hole has everything, black.</summary>
-    public const float Star = 7, Burst = 9.5f, Falls = 21, Over = 23;
+    /// <summary>Seconds: it catches fire, it bursts, the hole is there, the hole has everything, the page (black is full at that moment: two more seconds of it were an empty screen).</summary>
+    public const float Star = 7, Burst = 9.5f, Falls = 21, Over = 21.6f;
     public readonly Monster Who; public float T { get; private set; } readonly Skies skies; readonly World world; readonly float from;
     public Finale(World w, Monster who) { world = w; Who = who; skies = w.Isles.Skies; from = 2.5f * who.R; }
     /// <summary>0 to 1 while the body turns into a star.</summary>
