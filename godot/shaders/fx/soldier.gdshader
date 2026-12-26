@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "../look/ball.gdshaderinc"
+#include "../look/sky_share.gdshaderinc"
 // A soldier: the police figure of the street (game/Street/PeopleSet.cs, its movements, the function `bones` is theirs) in camouflage, with helmet, vest and pack that hang on the same bones, and a rifle.
 // The rifle (part 7) is not skinned: it lies in the right hand and points where the man looks, up by the pitch. INSTANCE_CUSTOM as in street/person, but w = own number (0..0.98) + step of the pitch (0..96, 1/40 rad, 48 is level).
 uniform sampler2DArray moves : filter_nearest, repeat_disable; uniform int figure = 0; uniform bool rough = false; uniform vec3 hand; // where the right hand is in the resting pose
@@ -36,5 +37,5 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 void fragment() {
 	vec3 c = tone * shade; float r = 0.88; bool cloth = part > 0.5 && part < 2.5 || part > 5.5 && part < 6.5 || part > 7.5;
 	if (cloth) { float a = n3(at * vec3(9.0, 7.0, 9.0)), b = n3(at * vec3(15.0, 12.0, 15.0) + 9.0); c *= a > 0.58 ? vec3(0.42, 0.50, 0.42) : b > 0.6 ? vec3(1.75, 1.6, 1.45) : vec3(1.0); }
-	if (part > 6.5 && part < 7.5) r = 0.42; float wet = look_wet.y; c *= mix(1.0, cloth ? 0.62 : 0.85, wet); ALBEDO = c; ROUGHNESS = mix(r, r * 0.6, wet); SPECULAR = 0.35; METALLIC = part > 6.5 && part < 7.5 ? 0.4 : 0.0;
+	if (part > 6.5 && part < 7.5) r = 0.42; float wet = look_wet.y; c *= mix(1.0, cloth ? 0.62 : 0.85, wet); ALBEDO = c; ROUGHNESS = mix(r, r * 0.6, wet); SPECULAR = 0.35; METALLIC = part > 6.5 && part < 7.5 ? 0.4 : 0.0; EMISSION = small_light(ALBEDO);
 }
