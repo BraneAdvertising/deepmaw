@@ -8,7 +8,7 @@ namespace Deepmaw.Core.Modes;
 /// Everything is by the rules of a match; only the words and when to say them are given. A frame is a fifteenth of a second; while a word is being typed time runs at a fifth.</summary>
 public sealed class Scene
 {
-    public readonly Maker Maker; readonly string[] words; public int Next { get; private set; } public string Text { get; private set; } = ""; public bool Open { get; private set; } public V Place { get; private set; } int typed, slow; bool called; float rest; readonly float near;
+    public readonly Maker Maker; readonly string[] words; public int Next { get; private set; } public string Text { get; private set; } = ""; public bool Open { get; private set; } public V Place { get; private set; } /* where the eye should look, or null: at the monster */ public V? Look { get; private set; } Maker.Made mount; bool got; float since; /* what she did with it */ public string Did { get; private set; } = ""; int typed, slow; bool called; float rest; readonly float near;
     public Scene(Maker m, string[] words, float near = 26) { Maker = m; this.words = words; this.near = near; }
     /// <summary>One frame: calls step for each step of the world (none to four). made: what has just appeared.</summary>
     public void Frame(Action step, out Maker.Made made)
@@ -16,10 +16,17 @@ public sealed class Scene
         made = null; if (Next == 0 && !Open && Maker.Game.Open && !called) { called = true; Maker.Game.Scent(); } var p = Maker.Game.Person; var h = Maker.Game.Hunters[0]; var m = h.M; float d = MathF.Sqrt((m.X - p.X) * (m.X - p.X) + (m.Z - p.Z) * (m.Z - p.Z)); int n = 4;
         if (Open)
         {
-            string w = words[Next]; typed++; Text = w[..Math.Min(w.Length, Math.Max(0, typed - 3) / 2)]; Place = Where(p, m, w); n = ++slow % 5 < 4 ? 1 : 0; if (typed > 3 + 2 * w.Length + 5) { Open = false; Text = ""; if (Maker.Make(p, w, Place.X, Place.Y, Place.Z, MathF.Atan2(m.X - p.X, m.Z - p.Z), out made) == Refused.None) Next++; rest = 1.1f; }
+            string w = words[Next]; typed++; Text = w[..Math.Min(w.Length, Math.Max(0, typed - 3) / 2)]; Place = Where(p, m, w); n = ++slow % 5 < 4 ? 1 : 0; if (typed > 3 + 2 * w.Length + 5) { Open = false; Text = ""; if (Maker.Make(p, w, Place.X, Place.Y, Place.Z, MathF.Atan2(m.X - p.X, m.Z - p.Z), out made) == Refused.None) Next++; rest = 1.1f; if (made != null && (Maker.Doings.Of(made.Body).Nature is { } nat) && ((nat.Can & Can.Fly) != 0 && !made.Sense.Lives || nat.Steered && nat.Manner == Manner.Waits || made.Body.Weight <= Making.Nature.Hands && !made.Sense.Low && !made.Sense.Lives)) { mount = made; since = 0; got = false; } }
         }
-        else if (Next < words.Length && (rest -= 1 / 15f) <= 0 && Maker.Charge + 2 > Cost(words[Next]) && p.Here && m.Downed <= 0 && d < near && h.State is Hunt.Chase or Hunt.Stare or Hunt.Search or Hunt.Lured && (d < 8 || !Maker.Blocks(p.X, p.Y + 1.6f, p.Z, m.X, m.Y + 1.6f * m.R, m.Z))) { Open = true; typed = 0; }
-        for (int i = 0; i < n; i++) { Legs(p, m, d); step(); }
+        else if (mount != null) { } else if (Next < words.Length && (rest -= 1 / 15f) <= 0 && Maker.Charge + 2 > Cost(words[Next]) && p.Here && m.Downed <= 0 && d < near && h.State is Hunt.Chase or Hunt.Stare or Hunt.Search or Hunt.Lured && (d < 8 || !Maker.Blocks(p.X, p.Y + 1.6f, p.Z, m.X, m.Y + 1.6f * m.R, m.Z))) { Open = true; typed = 0; }
+        for (int i = 0; i < n; i++) { if (mount != null) Mount(p, m); else { Look = null; Legs(p, m, d); } step(); }
+    }
+    /// <summary>She goes for what she has made: runs after it, jumps, grabs on; is carried, or steers it over the monster; and gets off.</summary>
+    void Mount(Person p, Monster m)
+    {
+        var b = mount.Body; since += World.Dt; p.MoveX = p.MoveZ = 0; p.WantSprint = p.WantCrouch = false; var r = Maker.Doings.Find(p.No); if (b.Gone || since > 30 || r == null && since > 12) { mount = null; return; } float g = Maker.World.Island.HeightAt(p.X, p.Z);
+        if (r == null) { Look = b.Centre; if (got) { if (!p.Air) { mount = null; rest = 1; } return; } float dx = b.At.X - p.X, dz = b.At.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (since < 0.8f) return; if (Maker.Offer(p, out var on, out _, out _) && on == b && (b.Foot > p.Y + 1.6f || Maker.Doings.Of(b).Nature.Steered || (Maker.Doings.Of(b).Nature.Can & Can.Fly) == 0)) { p.WantUse = true; got = true; Did += Maker.Meant(mount.Word).Recipe + " "; since = 12.01f; return; } if (d > 0.5f) { p.MoveX = dx / d; p.MoveZ = dz / d; p.WantSprint = d > 3; } if (d < 2.2f && b.Foot > p.Y + 1.9f && !p.Air) p.WantJump = true; return; }
+        Look = null; float t = since - 12; if (r.Hold.How == Grasp.Take) { p.AimYaw = MathF.Atan2(m.X - p.X, m.Z - p.Z); p.AimPitch = 0.1f; if (t > 1.2f) { p.WantThrow = true; mount = null; rest = 2; } return; } if (r.Steers) { float dx = m.X - p.X, dz = m.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; bool past = t > 7; p.MoveX = dx / d; p.MoveZ = dz / d; if (d < 6 || past) { p.MoveX = r.On.Turn.Ahead.X; p.MoveZ = r.On.Turn.Ahead.Z; } p.WantSprint = p.Y < m.Y + 2.8f * m.R + 1.5f && !past; p.WantCrouch = past && p.Y > g + 1; if (past && p.Y < g + 1.6f || t > 11) p.WantUse = true; } else { float ax = p.X - m.X, az = p.Z - m.Z; if (t > 9 && ax * ax + az * az > 49 || t > 15) p.WantUse = true; }
     }
     float Cost(string word) { var f = Maker.Meant(word); return Maker.Price(f.Make(Maker.Seed), f.Recipe); }
     /// <summary>Away from it, straight if there is room: so it comes over what lies between.</summary>
