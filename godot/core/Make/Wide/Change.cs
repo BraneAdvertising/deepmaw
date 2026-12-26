@@ -71,6 +71,8 @@ public sealed partial record Wish
     /// <summary>What it stands on, what lies in it or on top, what stands beside it: phrases of their own, with their own wishes.</summary>
     public Phrase On { get; init; } public Phrase Full { get; init; } public Phrase With { get; init; }
     /// <summary>Does this wish need more than other sizes, stuffs and colours?</summary>
+    /// <summary>"Made of spaghetti": of what that thing is mostly made, in its colour.</summary>
+    public string MadeOf { get; init; }
     bool More => Dials != null || Rust > 0.5f || Form != null || Mood != null || Broken || Legs || Spikes || Hat || Burning || Frozen || Wet || Electric || Sticky || Slippery || Old || On != null || Full != null || With != null || Pattern != null || Wings || Wheels || Angry || Gear != null || Conduct != null || Rider != null || Pull != null || Features != null;
 
     const float Pi = MathF.PI, Tau = MathF.Tau; static float Sin(float a) => MathF.Sin(a); static float Cos(float a) => MathF.Cos(a); static V P(float x, float y, float z) => new(x, y, z);

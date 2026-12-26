@@ -242,3 +242,10 @@ love, like, adore, be friends with, get along with, care about: Follow Kind
 hate, dislike, can not stand: Chase Kind
 sound, make a noise, make noise, make a sound: Sound of=call
 speak, talk like: Sound of=talk
+come on, go on, switch itself on: Shine
+go down: beat=0.4 bob=-0.1 squash=0.2
+cover: Pour Other
+argue, quarrel, bicker, have an argument, have a fight: Sound of=talk nod=0.2 beat=2.4 reach=0.4
+go away, leave again, go home: Go
+get bigger, get larger, grow bigger: Grow
+change back, turn back, turn back into, change back into: Become Other
