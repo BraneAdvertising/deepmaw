@@ -9,6 +9,8 @@ public sealed class Mesh
     public readonly List<V> At = new(), Normal = new(); public readonly List<uint> Colour = new(); public readonly List<byte> Look = new(), Mark = new(), Part = new(); public readonly List<int> Index = new(), Of = new(); /* Of: the whole number of the part; Part the same in 8 bits, 255 for all above */
     /// <summary>Print: where on a printed face a point lies, 0 to 1 from the left and from the top, -1: nowhere. On a part without a mark: the pattern of its coat (Life/Coat.Packed). Grain: metres along and across the fibre of the material, other for every part.</summary>
     public readonly List<(float U, float V)> Print = new(), Grain = new();
+    /// <summary>Some of it is one skin over many bones (Life/Pelt.cs): its points ask that skin which bones move them.</summary>
+    public bool Pelted;
     public int Triangles => Index.Count / 3;
     Pose pose = Pose.Origin; uint colour; byte look, mark, part; int whole;
     /// <summary>What the following points belong to.</summary>
@@ -24,7 +26,7 @@ public sealed class Mesh
     /// <summary>Without the points nobody uses.</summary>
     public Mesh Swept()
     {
-        var to = new int[At.Count]; Array.Fill(to, -1); var m = new Mesh(); foreach (int i in Index) { if (to[i] < 0) { to[i] = m.At.Count; m.At.Add(At[i]); m.Normal.Add(Normal[i]); m.Colour.Add(Colour[i]); m.Look.Add(Look[i]); m.Mark.Add(Mark[i]); m.Part.Add(Part[i]); m.Of.Add(Of[i]); m.Print.Add(Print[i]); if (Grain.Count == At.Count) m.Grain.Add(Grain[i]); } m.Index.Add(to[i]); } return m;
+        var to = new int[At.Count]; Array.Fill(to, -1); var m = new Mesh { Pelted = Pelted }; foreach (int i in Index) { if (to[i] < 0) { to[i] = m.At.Count; m.At.Add(At[i]); m.Normal.Add(Normal[i]); m.Colour.Add(Colour[i]); m.Look.Add(Look[i]); m.Mark.Add(Mark[i]); m.Part.Add(Part[i]); m.Of.Add(Of[i]); m.Print.Add(Print[i]); if (Grain.Count == At.Count) m.Grain.Add(Grain[i]); } m.Index.Add(to[i]); } return m;
     }
     /// <summary>Volume inside, if it is closed (cubic metres), and the surface (square metres). from: first index.</summary>
     public (float Volume, float Surface) Measure(int from = 0)

@@ -22,7 +22,7 @@ public static class Tuning
     public const float BiteGap = 0.35f, BlowPower = 0.8f;
     public const float Brace = 0.55f;
     /// <summary>Radii a second at which the other one is thrown back when a piece comes off, and by a blow with the arm; it slides about a third of that far.</summary>
-    public static float TearPush = 3.2f, BlowPush = 4.4f;
+    public static float TearPush = 4.6f /* the two come apart after every blow, so that a new round begins, and do not stand in each other */, TearStun = 0.28f, BlowPush = 5.2f;
     /// <summary>How long a player's jaws are drawn back (a Normal rival: 0.3): it starts at once, but biting without a thought is answered.</summary>
     public static float PlayerWind = 0.3f;
     // the heat ray: levels 1 to 3 differ in width most of all (the owner's wish: level 1 thin, level 3 thick)
@@ -33,7 +33,9 @@ public static class Tuning
     // the dash: a leap along the ground that rams what it meets
     public const float DashFar = 2.8f, DashTime = 0.45f, RamShare = 0.5f, RamPush = 6;
     /// <summary>Radii a second during the leap: the same all the way, so that it still hits hard at the end.</summary>
-    public static float DashSpeed(float r) => DashFar / (DashTime * SizeTime(r));
+    public static float DashSpeed(float r) => DashFar / DashLast(r);
+    /// <summary>Seconds of a leap: a small one darts, from R 4 on it comes like something heavy (docs/PORT_MEASURES.md, 7: at R 8 it had 70 m/s, the web 37), the same way in nearly twice the time, so that one can still step aside.</summary>
+    public static float DashLast(float r) => DashTime * SizeTime(r) * Num.Lerp(1, 1.75f, Num.Smooth(1.5f, 4, r));
     /// <summary>From how far a leap still reaches somebody.</summary>
     public static float DashReach(float ra, float rv) => (DashFar - 0.5f) * ra + 0.72f * (ra + rv);
     /// <summary>A guard held towards the bite: the jaws slip off. What gets through, and how much longer the biter stands there open. Whoever is this much bigger bites through it; a throw always does.</summary>

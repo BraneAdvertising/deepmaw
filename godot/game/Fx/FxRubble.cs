@@ -11,7 +11,7 @@ public partial class Fx
     /// <summary>The pieces that stay. A list of their own, so that the many small ones never push them out.</summary>
     public readonly Chunks Rubble = new(420);
     static readonly Color[] Stones = { new(0.42f, 0.38f, 0.34f), new(0.50f, 0.47f, 0.43f), new(0.36f, 0.24f, 0.19f), new(0.28f, 0.28f, 0.29f) };
-    void Heavy(Vector3 at, Vector3 v, float size) { if (Rubble.Count < 330) Rubble.Add(at, v, size, Stones[(int)(U() * 3.99f)] * R(0.75f, 1.1f), R(70, 110), Ground(at.X, at.Z), 0, 0, R(0.45f, 0.9f), true); }
+    void Heavy(Vector3 at, Vector3 v, float size) { if (Rubble.Count < 330) Rubble.Add(at, v, size, Stones[(int)(U() * 3.99f)] * R(0.75f, 1.1f), R(70, 110), Ground(at.X, at.Z), 0, 0, R(0.28f, 0.7f), true, R(1, 1.7f)); }
     void Shatter(Vector3 at, Vector3 v, float size, Color c)
     {
         float hard = Math.Clamp(-v.Y, 5, 22), g = Ground(at.X, at.Z); if (g < 0.02f) return;   // in the sea nothing lies on top

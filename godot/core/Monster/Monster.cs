@@ -41,6 +41,8 @@ public sealed partial class Monster
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
     public Frenzy Frenzy;
+    /// <summary>Where the last foot came down, and how many have: what the ground suffers from it is worked out in core/City/Breaking.cs, Tread.</summary>
+    public float TrodX, TrodZ; public int Steps;
     int lastFoot; float turning; /* online: part of the state a guest guesses from */ public float Turning { get => turning; set => turning = value; } readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
@@ -116,7 +118,7 @@ public sealed partial class Monster
         if (foot != lastFoot)
         {
             lastFoot = foot; if (Depth > 1.25f * R) return; /* a swimmer treads on nothing */ float side = (foot & 1) == 0 ? 0.35f : -0.35f, c = MathF.Cos(Yaw), s = MathF.Sin(Yaw);
-            w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
+            TrodX = X + c * side * R + s * 0.4f * R; TrodZ = Z - s * side * R + c * 0.4f * R; Steps++; w.Emit(EventKind.Step, TrodX, Y, TrodZ, R, Id);
         }
     }
     /// <summary>Seconds it has lived in this match (0 on the PC of a guest).</summary>

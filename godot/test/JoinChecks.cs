@@ -29,12 +29,27 @@ static class JoinChecks
             }
             Check($"joins: {sp.ToString().ToUpper()} R {r}, {act}", pop < snap && far < drag, $"most a joint changes its speed in a 60th of a second {pop:F0} degrees (limit {snap:F0}; {who}), a standing foot is dragged {far:F2} R at worst ({drag:F2})");
         }
+        foreach (var sp in Enum.GetValues<Species>()) { float far = 0, at = 0; foreach (float r in new[] { 0.6f, 1, 2, 4 }) { float d = Starts(root, sp, r); if (d > far) { far = d; at = r; } } Check($"joins: {sp.ToString().ToUpper()} sets off without dragging a foot, R 0.6 to 4", far < 0.3f, $"a standing foot is dragged {far:F2} R at worst, at R {at} (0.3)"); }
         foreach (var sp in Enum.GetValues<Species>())
         {
             { var a = Leaps(root, sp, 2); var b = Leaps(root, sp, 60); Check($"joins: {sp.ToString().ToUpper()} gathers itself before a leap, a giant longer and deeper", a.stays > 0.08f && a.gathers > 0.03f && b.stays > 1.5f * a.stays && b.gathers > 1.5f * a.gathers, $"R 2 its feet stay for {a.stays:F2} s and the hips go down {a.gathers:F2} R, R 60 {b.stays:F2} s and {b.gathers:F2} R"); }
             var small = Lands(root, sp, 2); var big = Lands(root, sp, 100); Check($"joins: {sp.ToString().ToUpper()} lands heavier and slower the larger it is", big.dip > 1.4f * small.dip && big.at > 4 * small.at, $"R 2 goes down {small.dip:F2} R, lowest after {small.at:F2} s; R 100 {big.dip:F2} R, {big.at:F2} s");
             if (sp is Species.Deepmaw or Species.Ferrox) { float a = Hangs(root, sp, 4, 1.05f), b = Hangs(root, sp, 4, 2.1f), c = Hangs(root, sp, 1, 1.05f); float d = MathF.Max(Hangs(root, sp, 4, MathF.PI - 0.001f), Hangs(root, sp, 4, 0.001f - MathF.PI)); Check($"joins: {sp.ToString().ToUpper()} does not hang in the air when it starts off to one side", MathF.Max(MathF.Max(a, d), MathF.Max(b, c)) < 0.36f, $"no foot down for {a:F2} s at R 4 and 60 degrees, {b:F2} s at 120, {d:F2} s at a half turn either way, {c:F2} s at R 1"); }
         }
+    }
+    /// <summary>It stands, then walks straight ahead: how far a foot that stands is dragged in the first second and a half (R), the worst of five moments to begin.</summary>
+    static float Starts(string root, Species sp, float r)
+    {
+        var rig = BodyChecks.Load($"{root}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); float far = 0; for (int go = 240; go < 290; go += 11)
+        {
+            var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new BodyChecks.Plane { H = (_, _) => Island.Plate }; var foot = new Vector3?[4];
+            for (int i = 0; i < go + 100; i++)
+            {
+                m.In = default; if (i >= go) m.In.MoveZ = 1; m.Step(w, World.Dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt);
+                for (int k = 0; k < 4; k++) { var l = rig.Limbs[k]; if (!l.Walks) continue; if (i < go || !mv.Planted(k)) { foot[k] = null; continue; } var p = mv.ToWorld(mv.Pose.P[l.End] + Vector3.Transform(l.Fore ? new(0, (sp == Species.Gormaul ? 0.046f : 0) - l.Home.Y, 0) : l.Ball, mv.Pose.Q[l.End])); if (foot[k] is { } was) far = MathF.Max(far, new Vector2(p.X - was.X, p.Z - was.Z).Length() / r); else foot[k] = p; }
+            }
+        }
+        return far;
     }
     /// <summary>Seconds without a foot on the ground, the longest stretch, of a start that goes off to one side.</summary>
     static float Hangs(string root, Species sp, float r, float side)
