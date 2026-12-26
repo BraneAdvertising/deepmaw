@@ -8,12 +8,13 @@ using Body = Making.Body;
 public sealed partial class Maker
 {
     public bool Dark => World.Setup.Hour is < 6 or > 20;
-    readonly System.Collections.Generic.Dictionary<string, Sense> objects = new(StringComparer.Ordinal);
+    readonly System.Collections.Generic.Dictionary<string, (Sense Is, Making.Thing Thing)> objects = new(StringComparer.Ordinal);
     /// <summary>The object of a deed as a thing: fire, water, bubbles, eggs. Worked out once for each word: a dragon asks four times a second what fire is, and a whole camp fire was built for every answer (10 ms).</summary>
-    Sense What(string name)
+    Sense What(string name) => What(name, out _);
+    Sense What(string name, out Making.Thing thing)
     {
-        if (string.IsNullOrEmpty(name)) return default; if (objects.TryGetValue(name, out var known)) return known;
-        var f = Meant(name == "ice" ? "block of ice" : name == "fire" ? "camp fire" : name == "current" || name == "electricity" ? "battery" : name); return objects[name] = f.Recipe == null ? default : Sense.Of(f.Make(1));
+        thing = null; if (string.IsNullOrEmpty(name)) return default; if (objects.TryGetValue(name, out var known)) { thing = known.Thing; return known.Is; }
+        var f = Meant(name == "ice" ? "block of ice" : name == "fire" ? "camp fire" : name == "current" || name == "electricity" ? "battery" : name); if (f.Recipe != null) thing = f.Make(1); objects[name] = known = (thing == null ? default : Sense.Of(thing), thing); return known.Is;
     }
     /// <summary>For the picture (game/Fx/FxDeeds.cs): every deed when it is done, with its object and what that is like.</summary>
     public Action<Done, Making.Thing, Sense> Seen; readonly System.Collections.Generic.Dictionary<string, (Making.Thing, Sense)> looks = new(StringComparer.Ordinal);
