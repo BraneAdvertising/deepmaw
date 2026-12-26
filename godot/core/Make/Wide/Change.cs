@@ -71,7 +71,7 @@ public sealed partial record Wish
     /// <summary>What it stands on, what lies in it or on top, what stands beside it: phrases of their own, with their own wishes.</summary>
     public Phrase On { get; init; } public Phrase Full { get; init; } public Phrase With { get; init; }
     /// <summary>Does this wish need more than other sizes, stuffs and colours?</summary>
-    bool More => Dials != null || Rust > 0.5f || Form != null || Mood != null || Broken || Legs || Spikes || Hat || Burning || Frozen || Wet || Electric || Sticky || Slippery || Old || On != null || Full != null || With != null || Pattern != null || Wings || Wheels || Angry || Gear != null || Conduct != null || Rider != null || Pull != null;
+    bool More => Dials != null || Rust > 0.5f || Form != null || Mood != null || Broken || Legs || Spikes || Hat || Burning || Frozen || Wet || Electric || Sticky || Slippery || Old || On != null || Full != null || With != null || Pattern != null || Wings || Wheels || Angry || Gear != null || Conduct != null || Rider != null || Pull != null || Features != null;
 
     const float Pi = MathF.PI, Tau = MathF.Tau; static float Sin(float a) => MathF.Sin(a); static float Cos(float a) => MathF.Cos(a); static V P(float x, float y, float z) => new(x, y, z);
     /// <summary>The thing as it stands now, for whoever fastens something to it.</summary>
@@ -201,7 +201,7 @@ public sealed partial record Wish
     }
     void Wing(Bench b, Body body)
     {
-        float L = 0.55f * body.Long; float y = body.Low.Y + 0.68f * body.Size.Y, z = body.Mid.Z - 0.02f * body.Size.Z; foreach (int x in new[] { -1, 1 })
+        float L = 0.55f * body.Long * Math.Clamp(Of("wings"), 0.35f, 2); float y = body.Low.Y + 0.68f * body.Size.Y, z = body.Mid.Z - 0.02f * body.Size.Z; foreach (int x in new[] { -1, 1 })
         {
             V root = body.Side(P(x, 0, 0), body.Mid.X, y, z); V way = P(x * Cos(0.45f), Sin(0.45f), 0), back = -V.Ahead, up = V.Cross(way, back) * x; if (up.Y < 0) up = -up; var arm = b.Put("wing arm", "feather", new Pipe(new[] { root - way * (0.05f * L), root + way * (0.35f * L) + V.Ahead * (0.1f * L), root + way * (0.72f * L) + V.Ahead * (0.03f * L) }, 0.05f * L, 10, end: 0.025f * L), Pose.Origin, 0xf2efe6); b.On(arm);
             for (int row = 0; row < 3; row++) { int n = row == 0 ? 9 : 7; for (int i = 0; i < n; i++) { float t = i / (n - 1f), a = Pi / 2 * (1 - t) * 0.98f + 0.06f, l = L * (row == 0 ? 0.38f + 0.3f * t : row == 1 ? 0.27f + 0.17f * t : 0.17f + 0.08f * t), w = l * (row == 0 ? 0.14f : 0.18f); V dir = (way * Cos(a) + back * Sin(a)).Unit, from = root + way * (0.7f * L * t) + V.Ahead * ((0.09f - 0.08f * t) * L) + up * ((0.012f + 0.013f * row) * L), n2 = V.Cross(dir, V.Cross(up, dir)).Unit, side = V.Cross(dir, n2); var pose = new Pose(side, dir, V.Cross(side, dir), from); b.Put("feather", "feather", new Slab(new[] { (-0.35f * w, 0f), (0.35f * w, 0f), (w, 0.45f * l), (0.85f * w, 0.8f * l), (0.3f * w, l), (-0.3f * w, l), (-0.85f * w, 0.8f * l), (-w, 0.45f * l) }, 0.011f * L, 0.003f * L), pose, row == 0 ? 0xe2ddd0u : row == 1 ? 0xf0ede4u : 0xfaf8f2u); } }

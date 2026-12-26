@@ -212,15 +212,15 @@ catch: Hold Other
 find, look for, search for, sniff out: Go Kind
 tidy up, tidy, sweep up, clean up, mop: Clean Ground
 shut, close: Open
-stretch: beat=0.5 nod=0.2 reach=1
+
 land, touch down: Go Ground
 light up, light itself, glow: Shine
 turn on, switch on: Shine Told
-hover: bob=0.05 beat=0.5
+
 comb, brush, brush hair, brush teeth, comb hair, wash itself, groom, preen: Clean Itself beat=1.5 nod=0.1
 change colour, change color, change colours, change shape: Become Itself
 launch, blast off, lift off: Go Sky
-do a backflip, backflip, somersault, do a flip, do a somersault, do backflips, do somersaults, do flips, do cartwheels, cartwheel, do a cartwheel: beat=0.7 hop=0.6 tip=1 turn=0.2
+do a backflip, do a flip, do a somersault, do backflips, do somersaults, do flips: backflip
 do a handstand, do a headstand, do tricks: beat=1 tip=1 reach=0.4
 do a dance, do the splits, do yoga, do ballet: dance
 do the dishes, do the washing, do the laundry, do the cleaning, do the housework, do chores: Clean Ground
@@ -231,10 +231,14 @@ do homework, do paperwork, write, do sums, take notes: Paint Nobody of=letter
 go, travel, journey: Go
 let out, let go, release, set free: Drop
 breathe: Blow Foe
-sit, sit down, crouch, perch: beat=0.2 bob=0.01
+sit, sit down, perch: beat=0.2 bob=0.01
 blow, puff air: Blow of=air
 blow away, blow over, blow off: Blow Foe of=air
 blow up, go off: Burst
 bang, thump, pound, smash, stomp on, stamp on, ram, bash: Hit Foe
 shut out: Guard Maker
 sweep away, wipe away, brush away, shove away, wash away: Push Foe
+love, like, adore, be friends with, get along with, care about: Follow Kind
+hate, dislike, can not stand: Chase Kind
+sound, make a noise, make noise, make a sound: Sound of=call
+speak, talk like: Sound of=talk
