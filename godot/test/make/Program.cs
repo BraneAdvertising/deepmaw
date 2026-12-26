@@ -8,14 +8,16 @@ if (args.Length > 0 && args[0] == "each")
 }
 string Root(string p) { foreach (string from in new[] { AppContext.BaseDirectory, System.IO.Directory.GetCurrentDirectory() }) for (string d = from; d != null; d = System.IO.Path.GetDirectoryName(d)) if (System.IO.Directory.Exists(System.IO.Path.Combine(d, p))) return System.IO.Path.Combine(d, p); return p; }
 if (args.Length > 0 && args[0] == "names") { Street.Fill(); foreach (string n in Recipes.Names) Console.WriteLine(n); return 0; }
+if (args.Length > 1 && args[0] == "sizes") { Words.Fill(); var l = new List<string> { "# what each kind measures: longest side in metres, triangles from close by, places to sit, narrow (one behind the other) or wide. Written by: MakeTest sizes godot/core/Make/Wide/Sizes.txt; read by Limits.cs" }; foreach (string n in Recipes.Names.OrderBy(static q => q, StringComparer.Ordinal)) { var (m, t, s, thin) = SizeOf(n); l.Add(System.FormattableString.Invariant($"{n}: {m:0.###} {t} {s} {(thin ? "narrow" : "wide")}")); } System.IO.File.WriteAllLines(args[1], l); return 0; }
+static (float Metres, int Triangles, int Seats, bool Narrow) SizeOf(string n) { var t = Recipes.Make(n, 1); return (MathF.Max(0.01f, MathF.Max(t.Size.Y, MathF.Max(t.Size.X, t.Size.Z))), t.Draw(0).Triangles, Nature.Of(t).Places.FindAll(static h => h.How is Grasp.Sit or Grasp.Enter).Count, t.Size.X < 1.1f); }
 if (args.Length > 0 && args[0] == "workshop") return Workshop.Run(args);
 if (args.Length > 2 && args[0] == "film") return Film.Run(args);
 if (args.Length > 2 && args[0] == "dance") return Dance.Run(args);
 if (args.Length > 0 && args[0] == "same") { foreach (string n in Making.Life.Animals.Names) for (uint s = 1; s <= 20; s++) Console.WriteLine($"{n} {s} {LifeChecks.Same(n, s):x16}"); return 0; }
 int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 if (args.Length > 0 && args[0] == "dances") { DanceChecks.Run(Check); return bad > 0 ? 1 : 0; }
-if (args.Length > 0 && args[0] == "nature") { NatureChecks.Run(Check);ExpectChecks.Run(Check); return bad > 0 ? 1 : 0; }
-NatureChecks.Run(Check);ExpectChecks.Run(Check);
+if (args.Length > 0 && args[0] == "nature") { NatureChecks.Run(Check);ExpectChecks.Run(Check);LimitChecks.Run(Check); return bad > 0 ? 1 : 0; }
+NatureChecks.Run(Check);ExpectChecks.Run(Check);LimitChecks.Run(Check);
 Mesh Draw(Shape s, int level = 0) { var m = new Mesh(); m.Begin(Pose.Origin, 0xffffff, 0, 0, 0); s.Draw(m, level); return m; }
 // every triangle must look the way its points shine; a closed shape has every edge twice, once each way
 (int Wrong, int Open) Sound(Mesh m, bool leaves = false) { int leaf = Stuffs.Of("leaf").Look; int wrong = 0; var e = new Dictionary<(V, V), int>(); V K(V v) => new(MathF.Round(v.X * 1e4f), MathF.Round(v.Y * 1e4f), MathF.Round(v.Z * 1e4f)); for (int i = 0; i < m.Index.Count; i += 3) { int a = m.Index[i], b = m.Index[i + 1], c = m.Index[i + 2]; V n = V.Cross(m.At[c] - m.At[a], m.At[b] - m.At[a]), s = m.Normal[a] + m.Normal[b] + m.Normal[c]; if (!(leaves && m.Look[a] == leaf /* blades are seen from both sides and shine like the bush */) && n.Length > 1e-10f && V.Dot(n, s) < 0) wrong++; foreach (var (p, q) in new[] { (a, b), (b, c), (c, a) }) { var x = K(m.At[p]); var y = K(m.At[q]); if (x == y) continue; e[(x, y)] = e.GetValueOrDefault((x, y)) + 1; } } int open = e.Count(q => e.GetValueOrDefault((q.Key.Item2, q.Key.Item1)) != q.Value); return (wrong, open); }

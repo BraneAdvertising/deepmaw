@@ -103,6 +103,14 @@ In this order: **Tidy** puts slips right and turns whole ways of speaking into o
 - A sentence is put right at most twice (Words.Understand, turns): a note that came back each time once made it call itself without end.
 - How well it does on wishes nobody has seen: docs/expect/README.md.
 
+## How much one may ask for (Wide/Limits.cs, Wide/Sizes.txt)
+**Limits** is the only place that reads numbers (digits, words, dozen, million, "a ton of", endless, "and fifty more", "500 metres tall", "ten times bigger", "for forty people", "as big as the moon") and the only table of what is allowed. Every lane takes its numbers from there.
+- A phrase may cost `Limits.Phrase` (12). A thing costs 1 up to 1.2 m and 8000 triangles, more in proportion: twelve penguins, three elephants, two buses. What is in it, on it, with it and beside it shares the same 12. `Limits.Most(recipe, size, left)` says how many, `Limits.Cost(thing)` what one costs.
+- Parts: heads up to 5, arms up to 8, what lives keeps its own legs and wings. Seats: `Limits.MostSeats(recipe)`: its own places if it has three or more, else 4 on something narrow, 8 on something wide; `Wish.Seats` goes to `Thing.Seats`. Size: 12 times its own, at most 120 m.
+- Nothing is refused. The line ("Two buses. 50 would not fit.") is in `Phrase.Note` and alone in `Phrase.Limit`, so it can be shown while one types.
+- `Purse` counts what stands in the world: 40 for one player, 120 for the match. `Add` names the things that have to go, the one nobody used for longest first; `Use` when somebody holds, rides or hits it; `Remove` when it is gone. Nobody calls it yet: that is for whoever puts the things into the world.
+- Sizes.txt is written by `MakeTest sizes godot/core/Make/Wide/Sizes.txt`. A new recipe, or one that changed by more than a quarter, needs it run again; the check "Sizes.txt fits the things" says so.
+
 ## What things do by themselves, and for whoever holds them (core/Things/Nature.cs; docs/USES.md)
 
 ```csharp

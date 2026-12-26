@@ -61,7 +61,7 @@
 61	a parrot that repeats what i say	a parrot; it repeats to you	
 62	a windmill that turns in the wind	a windmill; it turns	
 63	a ghost that hides behind doors	a ghost; it hides behind a door	
-64	a tiny house on chicken legs	a tiny house on 3 chicken legs	
+64	a tiny house on chicken legs	a tiny house with legs	The legs are its own kind, not those of a chicken.
 65	a coffee machine that never runs out	a coffee machine; it does not run out	
 66	a skeleton playing the drums	a skeleton; it plays with drums	
 67	a big bowl of spaghetti with a meatball rolling off	a big bowl with wheels, in it or on it a spaghetti, together with a meatball; it rolls	
@@ -87,7 +87,7 @@
 87	a crane that picks up the nearest car and puts it gently on top of a building	a crane; it carries a car; it puts a car on a house	
 88	a plant that eats flies and burps after and grows a bit bigger every time	a fern; it eats a small bee; it blows air now and then; it grows larger now and then	
 89	a school bus wich turns into a submarine when it goes in the water and has fish looking in	a school bus; it turns into a submarine when wet; it searches	
-90	a brass band that marches down the street playing happy music and gets louder near me	4 persons, together with a trumpet; they walk; they march down the street; they play music; they turn louder	
+90	a brass band that marches down the street playing happy music and gets louder near me	4 people, together with a trumpet; they walk; they march down the street; they play music; they turn louder	
 91	a giant that picks up trees and uses them to brush his teeth then goes for a nap	a giant person; it carries trees; it cleans itself; it sleeps	
 92	a sheepdog that rounds up all the sheep and puts them in the pen before it gets dark	a dog; it chases sheep; it puts sheep in the pen by day; beside it stands sheep	
 93	a vending machine that walks up to thirsty people and gives them a cold drink for free	a vending machine with legs; it walks; it goes to others; it makes a cold drink that comes out to others now and then	Vending machine, but not "for free".
