@@ -84,7 +84,7 @@ public partial class FxGame : Node3D
         var a = main.World.Match.Army; var p = main.Player; float Far(Vehicle q) => MathF.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z));
         switch (scene)
         {
-            case "duel": { if (main.World.Match.Brawl is not Brawl d) return false; string wait = Main.Arg("wait", "ray"); if (wait == "tear") { if (main.Effects.Sprays > 0) place = main.Effects.Sprayed; return main.Effects.Sprays > 0; } foreach (var q in main.World.Monsters) if (d[q.Id] is { } k && (wait == "ray" ? k.Beam.Lit && k.Beam.Hit >= 0 : k.BitAt > main.World.Time - 0.04f)) return true; return false; }
+            case "duel": { if (main.World.Match.Brawl is not Brawl d) return false; string wait = Main.Arg("wait", "ray"); if (wait == "hit") { place = main.Effects.StruckAt; return main.Effects.Struck > 1; } if (wait == "tear") { if (main.Effects.Sprays > 0) place = main.Effects.Sprayed; return main.Effects.Sprays > 0; } foreach (var q in main.World.Monsters) if (d[q.Id] is { } k && (wait == "ray" ? k.Beam.Lit && k.Beam.Hit >= 0 : k.BitAt > main.World.Time - 0.04f)) return true; return false; }
             case "brawl": return asked;
             case "gulp": return asked && !main.World.Monsters[1].Alive;
             case "wade": { foreach (var q in main.World.Breaking.Falls) if (q.Rooms.Length >= 60 && main.World.Time > Main.ArgF("from", 0)) { GD.Print($"READY fall of {q.Rooms.Length} rooms at {main.World.Time:F1} s"); return true; } return false; }
