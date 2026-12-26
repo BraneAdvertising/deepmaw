@@ -8717,3 +8717,8 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
+
+## 2026-12-26, port, online lane (branch h33/online), step 20: the big fish and the clock
+- Goal (lead session): the big fish strays up to 9.7 m between host and guest; the clocks drift apart.
+- **The fish.** It turns tightly round the hero and rests after a bite. A guest left `Wound` before it had noted that rest (`mercy`), so its fish bit again sooner and went the other way round; and it was seldom set right, because the friend is far from it. The guest notes the rest now, and the host tells of the fish often, wherever the friend is (Shore.cs, StoryNet.cs). net_test story spawn, average / most, metres: seeds 1 to 9 without 7: 0.06 to 0.27 / 0.7 to 1.6; with the newsreel seed 1 0.78 / 2.9 before, 0.18 / 0.7 now, seeds 2 to 4 0.07 to 0.12 / 1.1.
+- **The clock.** The host added 1/60 s in every step, a guest multiplies: 3 s apart after 34 minutes. The host counts as well now, online only (WorldSim.Step), so the stored sums of single matches stay. New check `net_test clock`, in the whole test: 0.24 ms at most in an hour.
