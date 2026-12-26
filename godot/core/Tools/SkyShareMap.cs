@@ -36,6 +36,12 @@ public sealed class SkyShareMap
         }
         return hit / 5f;
     }
+    /// <summary>The same for something small, asked once and with longer steps: for hundreds of things in each picture.</summary>
+    public bool Dark(float x, float y, float z, float sx, float sy, float sz)
+    {
+        float flat = MathF.Sqrt(sx * sx + sz * sz), k = N / Side; if (sy <= 0.02f || flat < 0.05f) return false; float dx = sx / flat * k, dz = sz / flat * k, rise = sy / flat, a = (x - X) * k + N * 0.5f, b = (z - Z) * k + N * 0.5f;
+        for (float s = 4; s < 200; s += 5) { int i = (int)MathF.Floor(a + dx * s), j = (int)MathF.Floor(b + dz * s); if (i < 0 || j < 0 || i >= N || j >= N) return false; float o = over[j * N + i]; if (o > 2 && ground[j * N + i] + o > y + s * rise) return true; } return false;
+    }
     /// <summary>Writes Halves: two numbers of 16 bits for each square, for the card.</summary>
     public void Pack() { for (int k = 0; k < over.Length; k++) { BitConverter.TryWriteBytes(Halves.AsSpan(k * 4), (Half)over[k]); BitConverter.TryWriteBytes(Halves.AsSpan(k * 4 + 2), (Half)ground[k]); } }
 }

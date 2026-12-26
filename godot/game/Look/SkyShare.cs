@@ -44,6 +44,8 @@ public partial class SkyShare : Node
     public override void _ExitTree() { if (now == this) now = null; if (on) RenderingServer.GlobalShaderParameterSet(Names.Of("look_walls_at"), Vector4.Zero); if (on) RenderingServer.GlobalShaderParameterSet(Names.Of("look_heights_at"), Vector4.Zero); }
     static SkyShare now; /// <summary>How much sky there is over a place: 1 in the open.</summary>
     public static float At(Vector3 p, float reach = 26) => now is { on: true } s ? s.map.Share(p.X, p.Y, p.Z, reach) : 1;
+    /// <summary>Lies this small thing in the shade of a house?</summary>
+    public static bool Dark(float x, float y, float z, Vector3 sun) => now is { on: true } s && s.map.Dark(x, y, z, sun.X, sun.Y, sun.Z);
     /// <summary>Stands this body in the shade of houses, 0..1?</summary>
     public static float Shaded(Vector3 p, float r, Vector3 sun) => now is { on: true } s ? s.map.Shaded(p.X, p.Y, p.Z, r, sun.X, sun.Y, sun.Z) : 0;
     long Count() { long n = w.Town.Opened.Count; for (int i = 0; i < w.Town.Here; i++) if (w.Town.Buildings[i].Down > 0) n += 100000; foreach (var h in w.Town.Opened.Values) n += h.Version / 8 * 1000003L; return n; }
