@@ -39,6 +39,7 @@ horse
   hind: legs | on rump | rank 0 | off 0 | fold -1 | hoof 2a2622 9 | joints 0 0.5  2 0.72  4 0.4  7 0.5 | slices
     1.4 -0.36 -0.7 0.1 0.12  1.18 -0.27 -0.8 0.125 0.145  0.97 -0.27 -0.76 0.105 0.15  0.77 -0.42 -0.74 0.07 0.145  0.57 -0.61 -0.775 0.044 0.14  0.48 -0.625 -0.745 0.038 0.14
     0.33 -0.63 -0.695 0.03 0.14  0.18 -0.6 -0.685 0.037 0.14  0.1 -0.565 -0.64 0.034 0.14  0.075 -0.54 -0.64 0.05 0.14  0 -0.49 -0.645 0.064 0.14
+  mouth: mouth | on head | from 3.9 1.95 | to 5.7 2.3 | r 0.0045
 
 cow
   is a: hoofed animal
@@ -106,7 +107,7 @@ dog
     0.5 0.68 0.51 0.625 0.05  0.58 0.672 0.58 0.628 0.038  0.65 0.672 0.64 0.64 0.026  0.665 0.67 0.66 0.655 0.012
   nose: fix | on head | of hide | colour 120f0e | at 0 0.72 0.7 | slices
     0.66 0.743 0.665 0.71 0.012  0.685 0.74 0.682 0.708 0.017  0.696 0.727 0.69 0.713 0.008
-  eyes: eyes | on head | at 2.6 0.85 | r 0.012 | colour 1a0f08
+  eyes: eyes | on head | at 2.55 0.82 | r 0.0165 | colour 1a0f08
   ear: spike | pair | on head | role hears | r 0.022 0.012 | most 0.016 | flat 0.4 | line 0.055 0.8 0.46  0.088 0.755 0.475  0.082 0.68 0.49
   tail: chain | on rump | role swings | cuts 1 2 3 | sides 8 | slices
     -0.34 0.565 -0.335 0.51 0.024  -0.42 0.565 -0.415 0.51 0.026  -0.497 0.598 -0.523 0.547 0.024  -0.583 0.665 -0.607 0.635 0.017  -0.642 0.735 -0.653 0.722 0.006
@@ -116,6 +117,12 @@ dog
   hind: legs | on rump | rank 0 | off 0 | fold -1 | ends 0.6 | sides 10 | joints 0 0.5  2 0.72  4 0.35  6 0.5 | slices
     0.51 -0.1784 -0.3016 0.0352 0.055  0.42 -0.1282 -0.3218 0.044 0.072  0.33 -0.1317 -0.3033 0.0352 0.075  0.24 -0.2222 -0.3278 0.0229 0.072  0.165 -0.3192 -0.3808 0.015 0.07  0.1 -0.3227 -0.3623 0.0141 0.07
     0.055 -0.305 -0.355 0.018 0.07  0.024 -0.255 -0.35 0.028 0.07  0 -0.255 -0.345 0.027 0.07
+  form.breast: 0.10
+  form.tuck: 0.16
+  form.haunch: 0.26
+  form.shoulder: 0.18
+  form.hock: 0.06
+  bridge: bridge | on head | from 1.9 | to 5.2 | r 0.030 0.018 | high 0.009
 
 cat
   is a: cat family
@@ -136,9 +143,9 @@ cat
     0.155 0.265 0.17 0.135 0.04  0.185 0.285 0.21 0.18 0.034  0.215 0.305 0.235 0.22 0.031
   head: chain | on upper neck | role head, bites | coat face | sides 20 | fine 5 | soft 0.02 | slices
     0.195 0.305 0.205 0.245 0.025  0.215 0.33 0.22 0.228 0.042  0.25 0.334 0.25 0.226 0.048  0.28 0.315 0.275 0.235 0.04  0.3 0.287 0.295 0.243 0.026  0.312 0.277 0.306 0.253 0.014
-  eyes: eyes | on head | at 3.15 0.72 | r 0.0075 | colour 5a5a20 | deep 0.75
+  eyes: eyes | on head | at 2.75 0.80 | r 0.0098 | colour 7a8a28 | deep 0.55
   ear: spike | pair | on head | role hears | r 0.0175 0.002 | most 0.001 | flat 0.45 | line 0.03 0.318 0.232  0.036 0.345 0.234  0.04 0.374 0.236
-  nose: box | on head | of hide | colour 9a5a50 | size 0.008 0.006 0.006 | at 0 0.274 0.311
+  nose: nub | on head | of hide | colour 9a5a50 | size 0.0055 0.0045 0.006 | at 0 0.274 0.311
   tail: chain | on rump | role swings | cuts 1 2 3 4 | sides 8 | slices
     -0.195 0.238 -0.19 0.212 0.012  -0.245 0.238 -0.24 0.212 0.013  -0.32 0.235 -0.31 0.21 0.013  -0.366 0.268 -0.385 0.248 0.013  -0.392 0.332 -0.416 0.322 0.012  -0.392 0.385 -0.405 0.383 0.006
   fore: legs | on chest | rank 1 | off 0.25 | fold 1 | ends 0.5 | sides 10 | joints 0 0.5  2 0.35  4 0.5  5 0.5 | slices
@@ -147,6 +154,14 @@ cat
   hind: legs | on rump | rank 0 | off 0 | fold -1 | ends 0.5 | sides 10 | joints 0 0.5  2 0.75  4 0.35  6 0.5 | slices
     0.225 -0.095 -0.165 0.018 0.026  0.18 -0.065 -0.18 0.023 0.034  0.14 -0.065 -0.17 0.019 0.036  0.1 -0.112 -0.175 0.013 0.034  0.065 -0.162 -0.198 0.009 0.032  0.04 -0.163 -0.187 0.009 0.032
     0.022 -0.153 -0.182 0.01 0.032  0.01 -0.125 -0.182 0.014 0.032  0 -0.125 -0.18 0.013 0.032
+  form.breast: 0.10
+  form.tuck: 0.14
+  form.haunch: 0.22
+  form.shoulder: 0.15
+  form.hock: 0.10
+  mouth: mouth | on head | from 3.6 1.95 | to 4.8 2.45 | r 0.0011
+  bridge: bridge | on head | from 2.3 | to 4.6 | r 0.010 0.006 | high 0.003
+  whisker pad: ball | pair | on head | colour belly | r 0.0105 | at 0.0085 0.2635 0.299
 
 elephant
   is a: mammal
@@ -409,16 +424,22 @@ lion
   legs.thick: 0.98
   foot.big: 1.15
   ear.long: 0.55
-  coat.1: back c49a5c | second b08648 | belly dcc49a | ends c8a068 | mane 6a3a1c | pattern plain | size 0.3 | share 0 | hair 0.008
-  coat.2: back b88a50 | second a07840 | belly d4b88a | ends bc945c | mane 3c2416 | pattern plain | size 0.3 | share 0 | hair 0.008
+  coat.1: back c49a5c | second b08648 | belly dcc49a | ends c8a068 | mane 5a3018 | mane2 82501f | pattern plain | size 0.3 | share 0 | hair 0.008
+  coat.2: back b88a50 | second a07840 | belly d4b88a | ends bc945c | mane 3c2416 | mane2 5e3a1e | pattern plain | size 0.3 | share 0 | hair 0.008
   coat.3: none
-  eyes/colour: 8a6a20
-  nose/size: 0.018 0.011 0.012
+  eyes/colour: b07a20
+  nose/size: 0.0115 0.008 0.010
   nose/colour: 3a2622
-  mane: ruff | on upper neck | of hair | colour mane | count 26 | at 0 0.278 0.212 | r 0.052 | long 0.034 | thick 0.019 | lean -0.35 | rows 4
+  mane: ruff | on upper neck | of hair | colour mane | second mane2 | count 27 | at 0 0.276 0.224 | r 0.047 | long 0.070 | thick 0.0115 | step 0.22 | rows 4
   tuft: spike | on tail 5 | of hair | colour mane | r 0.007 0.004 | most 0.016 | line 0 0.345 -0.403  0 0.38 -0.398  0 0.42 -0.392
   tail.thick: 0.7
   tail.tilt: 75
+  form.withers: 0.10
+  form.breast: 0.16
+  form.tuck: 0.20
+  form.haunch: 0.30
+  form.shoulder: 0.25
+  form.hock: 0.12
 
 tiger
   is a: big cat
@@ -432,6 +453,7 @@ tiger
   tail.thick: 1.0
   coat.1: back c8702a | second 17120e | belly eee4d2 | ends d08a48 | pattern stripes | size 0.052 | share 0.46 | hair 0.008
   coat.2: none
+  mouth/r: 0.0013
 
 leopard
   is a: big cat
@@ -506,6 +528,8 @@ wolf
   ear/most: 0.002
   tail: chain | on rump | role swings | cuts 1 2 3 | sides 10 | slices
     -0.34 0.565 -0.335 0.51 0.024  -0.42 0.54 -0.40 0.465 0.034  -0.50 0.46 -0.45 0.38 0.042  -0.54 0.34 -0.47 0.28 0.040  -0.53 0.22 -0.50 0.20 0.010
+  form.breast: 0.14
+  form.withers: 0.06
 
 fox
   is a: dog family
@@ -578,11 +602,15 @@ sheep
   horn: none
   udder: none
   muzzle: none
-  body/bumps: 0.045 0.10
+  body/bumps: 0.045 0.14
   body/sides: 34
   body/fine: 8
   tail.long: 0.35
   tail.thick: 1.6
+  ear/line: 0.075 1.52 1.205  0.15 1.49 1.19  0.21 1.40 1.19
+  ear/r: 0.026 0.014
+  ear/most: 0.022
+  ear/colour: 2a2420
 
 duck
   is a: water bird
@@ -705,8 +733,9 @@ bear
   trunk.deep: 0.96
   trunk.wide: 0.88
   trunk.long: 0.88
-  neck.long: 0.85
-  neck.thick: 1.05
+  neck.long: 1.05
+  neck.thick: 1.18
+  neck.tilt: -4
   head.big: 0.84
   head.snout: 1.7
   legs.thick: 1.08
@@ -721,6 +750,11 @@ bear
   ear/line: 0.030 0.318 0.232  0.038 0.338 0.232  0.043 0.352 0.232
   ear/r: 0.014 0.008
   ear/most: 0.004
+  form.withers: 0.20
+  form.tuck: 0.04
+  form.hock: 0.05
+  form.haunch: 0.22
+  eyes/r: 0.0075
 
 polar bear
   is a: bear family
@@ -993,6 +1027,8 @@ boar
   bristles: fix | on chest | role covers | of hair | colour 1c1612 | sides 6 | fine 3 | at 0 1.42 0.2 | slices -0.40 1.42 -0.38 1.36 0.03  -0.1 1.45 -0.08 1.32 0.05  0.25 1.48 0.26 1.32 0.055  0.50 1.52 0.53 1.36 0.05
   neck bristles: fix | on neck | role covers | of hair | colour 1c1612 | sides 6 | fine 3 | at 0 1.42 0.7 | slices 0.52 1.56 0.55 1.38 0.04  0.68 1.53 0.74 1.36 0.04  0.84 1.52 0.88 1.40 0.03
   tail: spike | on rump | role swings | r 0.02 0.008 | line 0 1.36 -0.98  0 1.20 -1.08  0 0.98 -1.10
+  ear/r: 0.045 0.006
+  ear/most: 0.004
 
 dromedary
   is a: hoofed animal
