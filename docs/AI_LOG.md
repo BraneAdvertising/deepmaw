@@ -9387,3 +9387,12 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 
 **Next:** the signs of a far giant for people on foot (core lane, h33/pc b1135c67: puddles, dust, leaves, cars), SKRITCH's meal in sight, slabs out of a stomp.
 - **09:20 UTC, merged h33/join9 dfd375a3; a fault of 9f29ebd2 mended:** the change of hue ran after wounds and blood and would have turned his green blood blue; now it touches the clean hide alone. Looked at: wounded at health 0.15, R 1.2, blue hide, wounds the same as with `--blueyoung=0`. Hide check after the merge at R 0.8 and 4, noon and night rain: 8 passed, 0 failed. Take this state, not 9f29ebd2.
+
+## 2026-12-26 (09:26 UTC) Port, lead session: two gates that stopped a fault, sixteen joins
+- **6531a85c NOT passed:** online houses 3 FAIL (guests saw cars that had turned up to 420 m away; from 3990fd7b, which I had joined before the build lane's net_houses had run), a direct AddSurfaceFromArrays in Look/Streaks.cs (mended), city 1 FAIL. The gate now runs `net_test houses` BEFORE it pushes port/next; before, that part ran only afterwards.
+- **dfd375a3 NOT passed:** city 49/1, "houses break only where SKRITCH touches them" 0.062 R at R 120, limit 0.05. Found by running that test on both sides of a join: 72ccbbad 0.027, 588aa3a2 (movement joined) 0.062. Mended by the movement lane, b45b6e3d: the lean onto the planted foot fades out from R 60 to 90; price: above R 90 a foot drags in a half turn as before. Everything else of dfd375a3 passed: core 1036, sound 32, same 24, shaders 101, loose; godot/test/make 32/0, 9/0, 97/2 (dragon web level 2, peacock over budget; mended on h33/city, not joined).
+- **Long tests on dfd375a3 so far:** story 80/0, fight 104/0; modes and net_test running without a failure, perf not yet.
+- **Joined since e335ac45:** build (cars go round fallen towers, their street goes over the line, net version 30), story (55 most wished things, 10 land animals), ultra (vehicles, fronts), sea, pc; now anim b45b6e3d, fx 46b13fbd (meals in the player's sight), sky 9e9b31da, speed (whale drawn while loading), ui 3c2fe726.
+- **Decided:** DEEPMAW is blue at every size and hour (`Blue` in KaijuModel.cs, 0 brings the green young one back); open for the owner. Friends join by a short code made from the address, no outside service (ui and online lanes).
+- **Not joined:** h33/modes 8d989d88 (still on 86fd1320), h33/city (cost while typing not measured).
+- Not verified: this joined state as a whole (gate starts next), anything drawn on a real card, by ear, on a Mac.
