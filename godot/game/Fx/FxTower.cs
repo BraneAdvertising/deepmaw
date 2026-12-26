@@ -138,7 +138,7 @@ public partial class Fx
         }
     }
     /// <summary>A splinter of glass: it flashes as it falls.</summary>
-    void Pane(Vector3 at, Vector3 v, float floor) { Panes++; Sparks.Add(at, v, R(1.2f, 2.6f), R(0.08f, 0.2f), Glint, R(2.5f, 7) * (1 - 0.93f * Night) /* glass only gives back what light there is */, 9.8f, 0.35f, floor + 0.04f, 0.012f, R(9, 26)); }
+    void Pane(Vector3 at, Vector3 v, float floor) { Panes++; Sparks.Add(at, v, R(1.2f, 2.6f), R(0.05f, 0.13f), Glint, R(1, 3) * (1 - 0.93f * Night) /* glass only gives back what light there is */, 9.8f, 0.35f, floor + 0.04f, 0.012f, R(9, 26)); }
 
     void Land(Topple t)
     {
