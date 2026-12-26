@@ -44,7 +44,7 @@ public partial class MakeStreet : Node3D
     (float, float)? spot; readonly Dictionary<int, (float, float)> open = new();
     void Place()
     {
-        var o = orders[at]; int cut = o.Word.IndexOf(':'); string how = cut < 0 ? "" : o.Word[..cut], word = o.Word[(cut + 1)..]; known?.QueueFree(); known = null; thing.Mesh = null; beast = null; Aabb box; Making.Thing t = null;
+        var o = orders[at]; int cut = o.Word.IndexOf(':'); string how = cut < 0 ? "" : o.Word[..cut], word = o.Word[(cut + 1)..]; known?.QueueFree(); known = null; thing.Mesh = null; beast = null; Aabb box; Making.Thing t = null; if (how == "town") { AsItStands(word, o.Seed); return; }
         if (how == "known") { var d = new GltfDocument(); var st = new GltfState(); string f = Path.Combine(System.Environment.GetEnvironmentVariable("HOME"), ".dmport/known", word, word + ".gltf"); if (d.AppendFromFile(f, st) != Error.Ok) { GD.Print("ERROR cannot read " + f); return; } known = (Node3D)d.GenerateScene(st); AddChild(known); foreach (var extra in known.GetChildren().OfType<Node3D>().Skip(1).ToArray()) { known.RemoveChild(extra); extra.QueueFree(); } if (known.GetChildCount() == 1 && known.GetChild(0) is Node3D one) one.Position = Vector3.Zero; box = new Aabb(); bool first = true; foreach (var q in known.FindChildren("*", "MeshInstance3D", true, false)) { var m = (MeshInstance3D)q; var b = known.GlobalTransform.AffineInverse() * m.GlobalTransform * m.GetAabb(); box = first ? b : box.Merge(b); first = false; } }
         else
         {
@@ -60,6 +60,22 @@ public partial class MakeStreet : Node3D
         level = size / far > 0.12f ? 0 : 1; /* as the game itself does it: by how large it is on the picture (Medley) */ if (t != null && beast == null) thing.Mesh = MakeStudio.Shape(t, age, level, how == "flat", how == "say" || !MakeStudio.OfStreet.Contains(word)); moment = 0; if (beast != null) { strip = Image.CreateEmpty(4 * W / 2, H, false, Image.Format.Rgb8); Move(0); }
     }
     int level; float age;
+    /// <summary>One of the things the town itself has put there, seen as it stands, by somebody on foot: a car by the name of its kind (CarShapes.Names), a tree, a house front, or what the pavement has (Thing).</summary>
+    void AsItStands(string what, uint seed)
+    {
+        figure.Visible = false; var all = new List<(float X, float Y, float Z, float Yaw, float Size, float High)>(); int car = Array.IndexOf(CarShapes.Names, what); var c = w.Crowd;
+        if (car >= 0) { for (int i = 0; i < c.Cars; i++) if (c.CarKind[i] == car && c.Cx[i] < 5000) all.Add((c.Cx[i], c.Cy[i], c.Cz[i], c.Cyaw[i], 2 * Core.Crowd.Half((byte)car), 0.8f)); }
+        else if (what == "tree") foreach (var q in w.Town.Trees) all.Add((q.X, q.Y, q.Z, 0, 6.5f, 2.9f)); else if (what == "house front") foreach (var h in w.Town.Buildings) { if (h.H < 30 && h.H > 7) foreach (int k in new[] { -1, 1 }) all.Add((h.X + k * h.W / 2, h.Y, h.Z, k * MathF.PI / 2, 9, 3.2f)); }
+        else foreach (var q in w.Furniture.All) if (q.What.ToString() == what) { var (size, high) = what switch { "Signal" => (5.5f, 2.7f), "Shelter" or "Kiosk" or "Stall" => (4.6f, 1.3f), "Covered" => (4.6f, 0.75f), "Sign" or "StreetName" or "BusStop" => (3.2f, 1.6f), "Phone" or "Column" => (3.4f, 1.35f), "Parasol" => (3.4f, 1.2f), "Barrier" or "Fence" or "Boards" or "Cart" or "HandCart" or "Dumpster" or "Bench" or "Rack" => (2.7f, 0.6f), "Vending" => (2.6f, 0.95f), "Trolley" or "Meter" or "Letterbox" or "PowerBox" or "NewsBox" => (2.0f, 0.65f), "Table" => (2.4f, 0.6f), _ => (1.5f, 0.5f) }; all.Add((q.X, q.Y, q.Z, q.Yaw, size, high)); }
+        if (all.Count == 0) { GD.Print("ERROR nothing of this kind in the town: " + what); return; } int first = (int)(seed % (uint)all.Count);
+        for (int n = 0; n < all.Count; n++)
+        {
+            var q = all[(first + n) % all.Count]; float far = MathF.Max(2.2f, 1.75f * q.Size), a = q.Yaw + (seed % 2 == 0 ? 0.65f : -0.65f); if (Shaded(q.X + 1.2f * MathF.Sin(q.Yaw), q.Z + 1.2f * MathF.Cos(q.Yaw)) && n < all.Count - 1) continue; float ex = q.X + far * MathF.Sin(a), ez = q.Z + far * MathF.Cos(a); bool shut = false; for (float k = 0.25f; k <= 1.05f; k += 0.05f) { float x = Mathf.Lerp(q.X, ex, k), z = Mathf.Lerp(q.Z, ez, k); foreach (var h in w.Town.Buildings) if (MathF.Abs(x - h.X) < h.W / 2 + 0.3f && MathF.Abs(z - h.Z) < h.D / 2 + 0.3f) shut = true; } foreach (var r in w.Town.Trees) if (MathF.Abs(r.X - ex) + MathF.Abs(r.Z - ez) < 2.5f) shut = true; if (shut && n < all.Count - 1) continue;
+            for (int i = 0; i < c.People; i++) if (Near(c.X[i], c.Z[i], 1)) c.X[i] = 9000; for (int i = 0; i < c.Cars; i++) if (Near(c.Cx[i], c.Cz[i], 3.4f) && (car < 0 || MathF.Abs(c.Cx[i] - q.X) + MathF.Abs(c.Cz[i] - q.Z) > 0.5f)) c.Cx[i] = 9000;
+            bool Near(float x, float z, float room) { for (float k = 0; k <= 1; k += 0.1f) if (MathF.Abs(Mathf.Lerp(q.X, ex, k) - x) < room && MathF.Abs(Mathf.Lerp(q.Z, ez, k) - z) < room) return true; return false; }
+            cam.LookAtFromPosition(new(ex, MathF.Max(w.Island.HeightAt(ex, ez), q.Y) + 1.65f, ez), new(q.X, q.Y + q.High, q.Z)); return;
+        }
+    }
     /// <summary>The animal as its bones stand now, held in the middle of the picture.</summary>
     void Move(float seconds)
     {
