@@ -9504,3 +9504,4 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Seen by the judges, not mine:** leaves of a felled tree hang in the air, its whole shadow stays.
 - **Pictures:** docs/art/port/tower_falls.mp4, tower_top_before_after.jpg, heap_before_after.jpg.
 - **Next:** lasting damage on neighbours.
+- Added to part 52: food against a1a360d1, one walk of 20 s each: deep one, robot and ape -1.9 to +5.1 %; SKRITCH more: +16 % at R 2.5, +11 % at R 5, +3 % at R 8, +6 % at R 14, 0 at R 30 and 60. Cause not looked into, nothing tuned; the modes tests (who wins) were not run.
