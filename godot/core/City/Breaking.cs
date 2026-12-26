@@ -113,7 +113,9 @@ public sealed class Breaking : ISystem
     {
         Shown(); if (w.Isles?.Skies is { Out: true }) return; /* no house is left */ if (!Follows) Dig(); if (!Follows) foreach (var m in w.Monsters) if (m.Alive && m.R >= BiteR && town.Near(m.X, m.Z, Body.Bodies.Reach * m.R + 1, near) > 0) w.Bodies.Of(m, w.Fights?[m.Id]); /* every step, or its feet would not stand where one sees them */ if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; bites++; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive && (w.Monsters[i].R < 10 || (bites + i & 1) == 0)) Bite(w.Monsters[i]); Shown(); /* a big body covers less of its own length in that time: ten times a second is enough, and half the words online */ }
         if (!Follows) Tread(); judged = w.Tick; for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
-        for (int i = 0, let = 1; i < court.Count && let > 0; i++) { var v = court[i]; if (v.Due > w.Tick) continue; v.Work.Wait(); court.RemoveAt(i--); let--; Sentence(v); idle.Push(v); }
+        /* first one whose notice is over: in the queue behind all others half a tower that could not hold stood for 2.7 s when a giant had struck thirty houses. Then one of the others, two if many wait: up to four come in with every step */
+        for (int i = 0; i < court.Count; i++) if (court[i].Go && court[i].Due <= w.Tick) { Close(i); break; }
+        for (int i = 0, let = court.Count > 10 ? 2 : 1; i < court.Count && let > 0; i++) if (court[i].Due <= w.Tick) { Close(i--); let--; }
         for (int i = strained.Count - 1; i >= 0; i--)
         {
             var s = strained[i]; if ((s.Time -= dt) > 0 || InCourt(s.House)) { strained[i] = s; continue; }
@@ -132,6 +134,7 @@ public sealed class Breaking : ISystem
             float k = Num.Smooth(Weighty, 45, m.R), r = m.R * Num.Lerp(0.2f, 0.42f, k), high = m.Y + 0.6f * r; Strike(BlowKind.Fall, m.TrodX, high, m.TrodZ, m.TrodX + (m.X - m.TrodX) * 0.8f * k, high, m.TrodZ + (m.Z - m.TrodZ) * 0.8f * k /* and inwards, to under the body */, r, i, 700);
         }
     }
+    void Close(int i) { var v = court[i]; v.Work.Wait(); court.RemoveAt(i); Sentence(v); idle.Push(v); }
     void Again(House h, int by) { if (h.Count > 0 && waiting.Add(h.Id)) judge.Enqueue((h.Id, by)); }
 
     /// <summary>What one room feeds, by species and size (R 2.5, 5, 8, 14, 30, 60). The body clears a narrower lane than the two balls did that struck before it, a slim one more so than one that walks on its fists:

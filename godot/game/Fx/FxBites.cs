@@ -105,7 +105,7 @@ public static class Tugs
         var m = new Transform3D(new Basis(new Vector3(a[0], a[4], a[8]), new Vector3(a[1], a[5], a[9]), new Vector3(a[2], a[6], a[10])), new Vector3(a[3], a[7], a[11])); float yaw = q.By?.Yaw ?? 0; var left = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * q.Side;
         if (q.By != null && q.Mouth is { } mouth && q.Size < 1.25f * q.By.R)   /* it holds it crosswise, above its shoulder, on the side one can see */
         {
-            float r = q.By.R, small = 1 - Num.Smooth(0.3f, 0.7f, q.Size / r); var beside = mouth + left * (0.45f + 0.35f * q.Size / r + 0.06f * shake) * r + Vector3.Up * (Num.Lerp(0.15f, 0.55f, small) * r - (small > 0.5f ? 0.8f : 0.3f)); var flat = m.Basis.Column2 with { Y = 0 }; float turn = flat.LengthSquared() > 1e-6f ? flat.SignedAngleTo(left, Vector3.Up) : 0; if (turn > MathF.PI / 2) turn -= MathF.PI; else if (turn < -MathF.PI / 2) turn += MathF.PI;
+            float r = q.By.R, small = 1 - Num.Smooth(0.3f, 0.7f, q.Size / r); var beside = mouth + left * (0.62f + 0.35f * q.Size / r + 0.06f * shake) * r + Vector3.Up * (Num.Lerp(0.15f, 0.55f, small) * r - (small > 0.5f ? 0.8f : 0.3f)); var flat = m.Basis.Column2 with { Y = 0 }; float turn = flat.LengthSquared() > 1e-6f ? flat.SignedAngleTo(left, Vector3.Up) : 0; if (turn > MathF.PI / 2) turn -= MathF.PI; else if (turn < -MathF.PI / 2) turn += MathF.PI;
             var ahead = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); m = new Transform3D(new Basis(ahead, (0.22f * q.Side + 0.22f * shake) * on) * new Basis(Vector3.Up, turn * on) * m.Basis, m.Origin.Lerp(beside, on) + Vector3.Up * drop * r);
         }
         else
