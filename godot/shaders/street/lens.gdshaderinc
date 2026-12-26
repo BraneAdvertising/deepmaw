@@ -4,6 +4,8 @@
 global uniform float kaiju_arm;
 global uniform vec4 kaiju_mid;   // where the monster stands beside the middle of the picture, xy for each metre of depth
 const float TELE = 1.28;   // EyeArm.Tele: a point of the picture lies so much nearer to the middle, measured in arms
+/* the same as a soft number, for what is not thinned out in grain (the shade under a car that is itself half gone): 0 gone, 1 there */
+float lens_there(vec3 v) { if (kaiju_arm <= 0.0) return 1.0; vec3 q = v / kaiju_arm; float depth = -q.z; q.xy = (q.xy - kaiju_mid.xy * depth) * TELE; return depth > 0.9 ? 1.0 : min(smoothstep(0.55, 1.0, length(v) / min(0.95 * kaiju_arm, 5.5)), max(smoothstep(0.27, 0.36, length(q.xy * vec2(0.8, 1.0))), smoothstep(0.72, 0.9, depth))); }
 bool before_monster(vec3 v, vec2 pixel) {
 	if (kaiju_arm <= 0.0) return false; vec3 q = v / kaiju_arm; float depth = -q.z; q.xy = (q.xy - kaiju_mid.xy * depth) * TELE; if (depth > 0.9) return false;
 	float there = min(smoothstep(0.55, 1.0, length(v) / min(0.95 * kaiju_arm, 5.5)), max(smoothstep(0.27, 0.36, length(q.xy * vec2(0.8, 1.0))), smoothstep(0.72, 0.9, depth)));

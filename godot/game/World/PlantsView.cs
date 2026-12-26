@@ -23,9 +23,9 @@ public partial class PlantsView : Node3D
     public override void _Ready()
     {
         leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter(Names.Of("leaves"), GD.Load<Texture2D>("res://assets/plants/leaves.png"));
-        var close = new Mesh[4]; var fine = new Mesh[4]; var plain = new Mesh[4]; Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
-        for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; var c = PlantMeshes.Close(k).Mesh(); c.SurfaceSetMaterial(0, leaf); close[k] = c; down[k] = Many(c, true); }
-        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { close[k], fine[k], plain[k], Speck(k) }, new[] { Making.Plant.Close, Making.Plant.Near, Making.Plant.Mid, k == 3 ? 5 : 1.6f }, new[] { 64, 320, many, many }, many, true, plain[k]) { ShadowFrom = 16 }; } { var b = PlantMeshes.Stump().Mesh(); b.SurfaceSetMaterial(0, leaf); stump = Many(b, true, 600); } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
+        var shade_ = new Mesh[4]; var close = new Mesh[4]; var fine = new Mesh[4]; var plain = new Mesh[4]; Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
+        for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; { var s_ = PlantMeshes.Shade(k)?.Mesh(); s_?.SurfaceSetMaterial(0, leaf); shade_[k] = s_ ?? b; } var c = PlantMeshes.Close(k).Mesh(); c.SurfaceSetMaterial(0, leaf); close[k] = c; down[k] = Many(c, true); }
+        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { close[k], fine[k], plain[k], Speck(k) }, new[] { Making.Plant.Close, Making.Plant.Near, Making.Plant.Mid, k == 3 ? 5 : 1.6f }, new[] { 64, 320, many, many }, many, true, shade_[k]) { ShadowFrom = 16 }; } { var b = PlantMeshes.Stump().Mesh(); b.SurfaceSetMaterial(0, leaf); stump = Many(b, true, 600); } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
     }
     ArrayMesh Speck(int k) { var m = PlantMeshes.Speck(k).Mesh(); m.SurfaceSetMaterial(0, leaf); return m; }
     MultiMesh Many(Mesh m, bool shadow, int room = 64) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = room, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
@@ -51,9 +51,16 @@ public partial class PlantsView : Node3D
     {
         var f = w.Food; float fine = Quality.Now.Trees; foreach (var h in herd) h.Begin(cam, fine, shadow); leaf.SetShaderParameter(Names.Of("focal"), herd[0].Focal); var keep = buf;
         if (still.Length < tree.Count * Stride) { int was = still.Length / Stride; Array.Resize(ref still, (tree.Count + 200) * Stride); Array.Resize(ref laid, tree.Count + 200); } buf = still; for (; ready < tree.Count; ready++) Lay(ready);
-        for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (!f.Alive[i] || (busy.Count > 0 && busy.Contains(i))) continue; int k = sort[j]; if (f.Felled[i] != laid[j] || f.Left[i] < 1 && still[j * Stride + 17] != 1 - f.Left[i]) { Lay(j); herd[k].Changed(own[j]); } herd[k].Put(own[j], ScaleOf(i, k), still, j * Stride, false); }
+        for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (!f.Alive[i] || (busy.Count > 0 && busy.Contains(i))) continue; int k = sort[j]; if (f.Felled[i] != laid[j] || f.Left[i] < 1 && still[j * Stride + 17] != 1 - f.Left[i]) { Lay(j); herd[k].Changed(own[j]); } if (herd[k].Put(own[j], ScaleOf(i, k), still, j * Stride, false) && !laid[j]) Foot(i, k); }
         buf = keep; foreach (var h in herd) h.End();
     }
+    /// <summary>The shade a tree stands in: a wide faint one under its crown, a dark one round the stem.</summary>
+    void Foot(int i, int k)
+    {
+        var f = w.Food; float h = ScaleOf(i, k) * tall[k], x = f.X[i], z = f.Z[i], y = f.Y[i]; if (!Feet.Near(x, y, z, .4f * h)) return; if (!slopes.TryGetValue(i, out var n)) { float e = .3f * h; slopes[i] = n = (w.Island.HeightAt(x + e, z) - w.Island.HeightAt(x - e, z), w.Island.HeightAt(x, z + e) - w.Island.HeightAt(x, z - e)); n = slopes[i] = (n.X / (2 * e), n.Z / (2 * e)); }
+        float r = h * (k == 3 ? .75f : k == 1 ? .42f : k == 0 ? .26f : .28f), left = f.Left[i]; Feet.Put(x, y, z, 0, r, r, 0, (k == 3 ? .8f : .58f) * left, n.X, n.Z); if (k != 3) Feet.Put(x, y, z, 0, .12f * h, .12f * h, 0, .5f, n.X, n.Z);
+    }
+    readonly Dictionary<int, (float X, float Z)> slopes = new();
     float[] still = Array.Empty<float>(); bool[] laid = Array.Empty<bool>(); int ready; readonly List<int> own = new(); readonly int[] kinds = new int[4];
     /// <summary>The numbers of a tree that stands or lies still, worked out once.</summary>
     void Lay(int j)

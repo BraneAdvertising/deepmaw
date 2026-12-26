@@ -46,6 +46,12 @@ public partial class FurnitureView : Node3D
         g.Free(); return r;
     }
     static float Half(Thing t) => t switch { Thing.Signal => 3, Thing.Shelter => 2, Thing.Covered => 2.2f, Thing.Net => .8f, _ => 1 };
+    /// <summary>The shade a thing stands in, by its outline on the ground: half its width and depth.</summary>
+    static void Stands(in Furniture.Item q)
+    {
+        var (b, l) = q.What switch { Thing.Shelter => (1.0f, 2.0f), Thing.Covered => (.95f, 2.2f), Thing.Bench => (.85f, .35f), Thing.Kiosk => (1.1f, 1.1f), Thing.Stall => (1.2f, .8f), Thing.Dumpster => (.9f, .6f), Thing.Planter => (.6f, .6f), Thing.Table => (.5f, .5f), Thing.Vending or Thing.Phone or Thing.Column => (.5f, .5f), Thing.Towel or Thing.Net or Thing.Parasol => (0, 0), Thing.Sign or Thing.StreetName or Thing.BusStop or Thing.Bollard or Thing.Meter or Thing.Signal => (.08f, .08f), _ => (.28f, .28f) };
+        if (b > 0) Feet.Put(q.X, q.Y, q.Z, q.Yaw, b + .28f, l + .28f, .48f, b < .1f ? .6f : .8f);
+    }
     void Show(int i, float[] a, bool moves) { if (which[i] >= 0) made.Put(i, goods[which[i]], a, 1, moves); else herds[(int)f.All[i].What].Put(i, 1, a, 0, moves); }
     /// <summary>The kinds that come out of recipes (core/Street/Made.cs): their numbers are worked out side by side, then the engine gets the meshes. One surface program for all of them.</summary>
     void Makes(Aabb all)
@@ -70,7 +76,7 @@ public partial class FurnitureView : Node3D
             var q = f.Runs[r]; var h = herds[(int)(q.High ? Thing.Boards : Thing.Fence)]; if (f.BrokenOf[r] == 0) { h.Put(r, .5f * q.Len, runs[r], 0, false); continue; }
             for (int i = q.First; i < q.First + q.Count; i++) { bool moves = !f.Alive[i] && !still[i]; if (moves) Fallen(i, f.All[i]); h.Put(runs.Length + i - f.Panels, 1, put[i], 0, moves); }
         }
-        for (int i = 0; i < f.Panels; i++) { var q = f.All[i]; if (f.Eaten(i)) { if (put[i][13] < 3) { put[i][13] = 3; if (q.What == Thing.Hydrant) open.Add(i); } continue; } if (!f.Alive[i]) { bool moves = !still[i]; if (moves) { if (put[i][13] < 3 && q.What == Thing.Hydrant) open.Add(i); Fallen(i, q); } Show(i, put[i], moves); continue; } bool light = q.What == Thing.Signal; if (light) put[i][13] = Crowd.Light(w.Time, q.CrossX, q.CrossZ, q.AlongX); Show(i, put[i], light); }
+        for (int i = 0; i < f.Panels; i++) { var q = f.All[i]; if (f.Eaten(i)) { if (put[i][13] < 3) { put[i][13] = 3; if (q.What == Thing.Hydrant) open.Add(i); } continue; } if (!f.Alive[i]) { bool moves = !still[i]; if (moves) { if (put[i][13] < 3 && q.What == Thing.Hydrant) open.Add(i); Fallen(i, q); } Show(i, put[i], moves); continue; } bool light = q.What == Thing.Signal; if (light) put[i][13] = Crowd.Light(w.Time, q.CrossX, q.CrossZ, q.AlongX); Show(i, put[i], light); Stands(q); }
         foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) { ref readonly var e = ref eater.Prey(j); int i = f.Of(e.Food); if (i < 0) continue; var one = made.One; CrowdView.Held(one, e, 1, .5f * Furniture.Tall(f.All[i].What)); one[12] = put[i][12]; one[13] = 3; one[14] = 0; one[15] = put[i][15]; Show(i, one, true); }   // in the jaws or the hands
         foreach (var h in herds) h?.End(); made.End();
         // where hydrants were torn off the water stands for three quarters of a minute

@@ -42,14 +42,14 @@ public partial class CrowdView
     {
         for (int i = 0; i < OtherPeople.Count && i < Guest.People; i++)
         {
-            var g = OtherPeople[i]; if (!g.Seen) continue; var h = people[g.Kind]; var a = h.One; Place(a, g.At); a[12] = g.Now; a[13] = g.Other; a[14] = g.Share; a[15] = g.Own; int id = c.People + i; bool near = h.Put(id, 1); var f = farPeople[PeopleSet.Group(g.Kind)]; System.Array.Copy(a, f.One, 16); f.One[13] = g.Kind; f.One[14] = 1; f.Put(id, 1, near);
+            var g = OtherPeople[i]; if (!g.Seen) continue; var h = people[g.Kind]; var a = h.One; Place(a, g.At); a[12] = g.Now; a[13] = g.Other; a[14] = g.Share; a[15] = g.Own; int id = c.People + i; bool near = h.Put(id, 1); var f = farPeople[PeopleSet.Group(g.Kind)]; System.Array.Copy(a, f.One, 16); f.One[13] = g.Kind; f.One[14] = 1; f.Put(id, 1, near); float under = w.Island.HeightAt(a[3], a[11]), over = a[7] - under; if (over is > -.5f and < 1.2f) Feet.Put(a[3], under, a[11], 0, .7f, .7f, 0, .80f * (1 - System.MathF.Max(0, over) / 1.2f));
         }
     }
     void DrawOtherCars(Vector3 eye, float far)
     {
         for (int i = 0; i < OtherCars.Count && i < Guest.Cars; i++)
         {
-            var g = OtherCars[i]; if (!g.Seen || (g.At.Origin - eye).LengthSquared() > far) continue; var h = cars[g.Kind]; var a = h.One; Place(a, g.At); a[12] = g.Own; a[13] = 0.45f; a[14] = g.Driven ? 0 : 2 + 0.99f * g.Rings; a[15] = CarShapes.Coat[g.Kind] + (g.Kind >= 7 && g.Rings > 0 ? 0.5f : 0); int id = c.Cars + i; bool near = h.Put(id, 1); var (shape, len) = CarShapes.Far[g.Kind]; var f = farCars[shape]; System.Array.Copy(a, f.One, 16); f.One[2] *= len; f.One[6] *= len; f.One[10] *= len; f.Put(id, 1, near);
+            var g = OtherCars[i]; if (!g.Seen || (g.At.Origin - eye).LengthSquared() > far) continue; var h = cars[g.Kind]; var a = h.One; Place(a, g.At); a[12] = g.Own; a[13] = 0.45f; a[14] = g.Driven ? 0 : 2 + 0.99f * g.Rings; a[15] = CarShapes.Coat[g.Kind] + (g.Kind >= 7 && g.Rings > 0 ? 0.5f : 0); int id = c.Cars + i; bool near = h.Put(id, 1); var (shape, len) = CarShapes.Far[g.Kind]; var f = farCars[shape]; System.Array.Copy(a, f.One, 16); f.One[2] *= len; f.One[6] *= len; f.One[10] *= len; f.Put(id, 1, near); float under = w.Island.HeightAt(a[3], a[11]), over = a[7] - under; if (over is > -.5f and < 1.5f) CarFoot(g.Kind, a[3], under, a[11], System.MathF.Atan2(a[2], a[10]), 1 - System.MathF.Max(0, over) / 1.5f);
         }
     }
 }

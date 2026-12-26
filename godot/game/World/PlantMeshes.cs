@@ -23,6 +23,7 @@ public sealed class PlantMeshes
     public static PlantMeshes Speck(int kind) => new(kind switch { 1 => Plant.Tree(Plant.OakTree, 2), 2 => Plant.Tree(Plant.BirchTree, 2), 3 => Plant.Bush(2), 4 => Plant.Palm(2), _ => Plant.Fir(2) });
     /// <summary>With all branches, for those right before the camera; numbers as in Speck.</summary>
     public static PlantMeshes Close(int kind) => new(kind switch { 1 => Plant.Tree(Plant.OakTree, -1), 2 => Plant.Tree(Plant.BirchTree, -1), 3 => Plant.Bush(-1), _ => Plant.Fir(-1) });
+    public static PlantMeshes Shade(int kind) => kind switch { 1 => new(Plant.Tree(Plant.OakTree, 1, 40)), 2 => new(Plant.Tree(Plant.BirchTree, 1, 26)), _ => null };
     public static PlantMeshes Fir(bool far) => new(Plant.Fir(far ? 1 : 0));
     public static PlantMeshes Oak(bool far) => new(Plant.Tree(Plant.OakTree, far ? 1 : 0));
     public static PlantMeshes Birch(bool far) => new(Plant.Tree(Plant.BirchTree, far ? 1 : 0));

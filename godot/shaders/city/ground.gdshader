@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "res://shaders/look/sky_share.gdshaderinc"
+#include "res://shaders/look/contact.gdshaderinc"
 #include "res://shaders/look/mirror.gdshaderinc"
 #include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
@@ -116,9 +117,9 @@ void fragment() {
 	ivec2 q = ivec2(wp.x < 0.0 ? 7 - int(col) : 8 + int(col), int(row) + 11); float here = block_at(q); bool blvd = bx < 0.0, road_z = blvd || fx > 88.0, road_x = fz < 8.0 || fz > 64.0; int out_x = wp.x < 0.0 ? -1 : 1, near_z = fz < 36.0 ? -1 : 1;
 	float town = here; if (road_x) town = max(town, block_at(q + ivec2(0, near_z))); if (road_z) { ivec2 o = q + ivec2(blvd ? 0 : out_x, 0); if (blvd) o.x = 15 - q.x; town = max(town, block_at(o)); if (road_x) town = max(town, block_at(o + ivec2(0, near_z))); }
 	vec3 c = vec3(0.3), n = vec3(0.5, 0.5, 0.9); float wear = n2(wp.xz * 0.09) * 0.6 + n2(wp.xz * 0.6) * 0.4, slope = 1.0 - wn.y, dist = length(VERTEX);
-	float low = 0.0; if (town > 0.1) {
+	float low = 0.0, kerb_ = 1.0; if (town > 0.1) {
 		vec2 cell = vec2(fx, fz - 8.0); float edge = min(min(cell.x + (col < 0.5 ? 8.0 : 0.0), 88.0 - cell.x), min(cell.y, 56.0 - cell.y)) /* beside the boulevard the pavement goes on for 8 m */, curb = !road_z && !road_x ? edge : blvd && !road_x ? ax - 14.0 : -1.0; if (blvd && !road_x) edge = ax - 14.0;
-		if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else carriageway(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
+		{ float down_ = curb >= 0.0 ? 9.0 : blvd && !road_x ? 14.0 - ax : road_z && !road_x ? 8.0 - abs(fx - 96.0) : road_x && !road_z ? 8.0 - min(fz, 72.0 - fz) : 9.0; kerb_ = 1.0 - look_walls_at.w * (0.42 * exp(-max(down_, 0.0) * 5.0) + 0.08 * exp(-max(down_, 0.0) * 1.3)); }   /* the gutter lies under its kerb */ if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else carriageway(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
 	} else {
 		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, 3.0, 1.0, g, gn); lay(2.0, 9.0, smoothstep(20.0, 80.0, dist), g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.205, 0.37, 0.215), mix(c, vec3(dot(c, vec3(0.33))), 0.6) * vec3(0.56, 0.54, 0.47) /* grey-brown earth and stone: it was orange */, steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02)); c = mix(c, vec3(0.118, 0.155, 0.068) * (0.55 + 0.5 * n2(wp.xz * 0.021 + 5.0) + 0.35 * n2(wp.xz * 0.19) + 0.25 * n2(wp.xz * vec2(1.1, 0.7)) + (road > 0 ? 0.55 * (n2(wp.xz * 0.47 + 70.0) * n2(wp.xz * 1.7 + 33.0) - 0.25) * (1.0 - smoothstep(140.0, 320.0, dist)) : 0.0)), 0.75 * (1.0 - steep) * smoothstep(12.0, 42.0, dist));   /* far off, where no blades stand any more, the ground has their colour */ c = mix(turf(wp.xz, dist, c, 1.0), c, steep);
 		if (road > 0 && steep > 0.0 && dist < 260.0) {   // a bank near by: ivy that hangs over the stone, turf on its ledges
@@ -138,5 +139,5 @@ void fragment() {
 		vec3 way_ = normalize(wp - CAMERA_POSITION_WORLD), up_ = normalize(vec3(-m.x * 0.35, 1.0, m.y * 0.35)); float flat_ = 1.0 - clamp(-dot(way_, up_), 0.0, 1.0), F = 0.07 + 0.80 * pow(flat_, 4.0); vec3 r_ = reflect(way_, up_); r_.y = max(r_.y, 0.03); vec4 o_ = lk_wet_street(wp, r_, look_wet.z);
 		float k = smoothstep(0.05, 0.6, look_wet.y) * (1.0 - dry) * smoothstep(160.0, 90.0, dist); seen_ = o_.rgb * F * k * 1.5; gloss *= 1.0 - 0.50 * o_.a * k; }
 	c = mix(c, before, dry); ALBEDO = c * (1.0 - 0.75 * cloud_shade(wp.xz) * (1.0 - dry)); NORMAL_MAP = vec3(n.rg, sqrt(max(0.0, 1.0 - dot(m, m))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = smoothstep(500.0, 30.0, dist); ROUGHNESS = clamp(n.b, 0.05, 1.0);
-	AO = sky_share(wp, vec3(0.0, 1.0, 0.0)); EMISSION += seen_ + street_light(ALBEDO, vec3(0.0, 1.0, 0.0), AO); AO *= mix(1.0, AO, 0.6); SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
+	AO = sky_share(wp, vec3(0.0, 1.0, 0.0)); EMISSION += seen_ + street_light(ALBEDO, vec3(0.0, 1.0, 0.0), AO); AO *= mix(1.0, AO, 0.6); { float foot_ = dist < 420.0 ? mix(wall_foot(wp.xz) * kerb_, 1.0, smoothstep(260.0, 420.0, dist)) : 1.0; AO *= foot_; EMISSION *= mix(1.0, foot_, 0.5); } /* where walls and kerbs stand on it */ SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }
