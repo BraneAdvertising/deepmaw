@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;   // through the hole of a bite one sees the inside
 #include "res://shaders/look/sky_share.gdshaderinc"
+#include "res://shaders/look/mirror.gdshaderinc"
 #include "res://shaders/look/snow.gdshaderinc"
 #include "../look/ball.gdshaderinc"
 #include "lens.gdshaderinc"
@@ -34,4 +35,7 @@ void fragment() {
 	if (rim > 0.0) { c = mix(c, vec3(0.5, 0.48, 0.45), rim * 0.9); r = mix(r, 0.45, rim); m = mix(m, 0.8, rim); CLEARCOAT *= 1.0 - rim; EMISSION *= 1.0 - rim; } if (!FRONT_FACING) { c = vec3(0.028); r = 0.9; m = 0.0; CLEARCOAT = 0.0; EMISSION = vec3(0.0); }   // bare metal at the edge, dark inside
 	if (look_snow.x > 0.0 && p != 4 && p != 5 && p != 8) { float k_ = lk_snow(lp.xz * 2.0 + inst.x * 40.0, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, live > 0.5 ? 0.62 : 0.9, c, r, s); m *= 1.0 - k_; CLEARCOAT *= 1.0 - k_; }
 	ALBEDO = c; ROUGHNESS = r * mix(1.0, 0.7, look_wet.y); METALLIC = m; SPECULAR = s; AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, vec3(0.0));
+	if (look_mirror > 0.5 && FRONT_FACING && (p == 0 || p == 7 || p == 1) && -VERTEX.z < 90.0) {   // Ultra: paint and panes mirror the houses along the street
+		vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, look = normalize(at - CAMERA_POSITION_WORLD), wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), go = reflect(look, wn); float nv = clamp(-dot(look, wn), 0.0, 1.0), F = (p == 1 ? 0.22 : 0.09) + (p == 1 ? 0.78 : 0.7) * pow(1.0 - nv, 4.0);
+		F *= smoothstep(90.0, 60.0, -VERTEX.z) * (1.0 - min(1.0, crack)) * (1.0 - smoothstep(0.35, 0.6, r)); vec4 m_ = lk_mirror(at, go, 1.0, 0.0015, look_wet.z); EMISSION += m_.rgb * F * m_.a; if (p == 1) { METALLIC = max(METALLIC, 0.45 * F * (1.0 - m_.a)); ALBEDO = mix(ALBEDO, vec3(0.6, 0.7, 0.78), 0.6 * F * (1.0 - m_.a)); } SPECULAR *= 1.0 - 0.8 * m_.a * F; }
 }
