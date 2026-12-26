@@ -1,0 +1,201 @@
+id	pair	phrase	alone	first	then
+1		parachute	L	wear	glide
+2		ancient stone statue	L	push	hit
+3		chicken	R	throw	fool
+4		dancing skeleton	D	lure	fool
+5		bicycle	L	ride	away
+6		underground shelter	L	enter	safe
+7		piano	L	use	fool
+8		three legged chair	D	sit	break
+9		kraken	H	lure	fight
+10	23	crocodile	H	shun	fight
+11	23	well behaved crocodile	W	ride	away
+12		luxury yacht	L	ride	away
+13	17	boat	L	enter	break
+14	17	ghost ship with nobody at the wheel	M	board	adrift
+15		giant fan on a truck	L	switch	hit
+16		tent	L	enter	safe
+17		money	M	take	gain
+18		cheese	L	eat	heal
+19	12	robot	R	order	fight
+20	12	robot butler that does what i say	W	order	away
+21		lighthouse	D	enter	safe
+22	11	shopping cart	L	ride	adrift
+23	11	runaway shopping cart	M	catch	adrift
+24	10	broomstick	L	ride	fly
+25	10	broomstick with a mind of its own	M	catch	adrift
+26		first aid kit	L	use	heal
+27		very long ladder	L	climb	high
+28		island with palm trees	L	climb	safe
+29		house on top of a turtle	M	enter	adrift
+30		old pirate ship	L	use	hit
+31		giant banana peel	L	lure	fool
+32		swimming pool full of jelly	D	jump	bounce
+33		secret tunnel	L	enter	safe
+34		really tall skyscraper	L	enter	high
+35	4	wild horse	R	catch	adrift
+36	4	horse that comes when i whistle	W	order	away
+37		baby dinosaur	C	order	company
+38	24	flying carpet	W	ride	fly
+39	24	disobedient flying carpet	M	catch	adrift
+40		huge fishing net	L	throw	fool
+41		dog on a surfboard	D	push	slide
+42		sword fish	R	take	hit
+43	9	helicopter	L	ride	fly
+44	9	remote controlled helicopter	L	switch	fool
+45		evil garden gnome	H	shun	fool
+46		invisible car	L	ride	away
+47		red sports car	L	ride	away
+48		airplane	L	ride	fly
+49		house	L	enter	safe
+50	15	shark	H	push	swim
+51	15	shark wearing a harness	R	catch	away
+52		wooden raft	L	take	break
+53		cheap plastic chair	L	sit	break
+54		glass elevator	W	switch	high
+55		cow on a skateboard	M	push	hit
+56		unicorn	W	ride	away
+57	13	elephant	R	ride	fight
+58	13	circus elephant with a rider	R	order	away
+59		talking tree	D	talk	talk
+60		chariot pulled by giant chickens	W	ride	away
+61		giant rubber duck	L	push	fool
+62	29	cat	R	take	company
+63	29	cat that ignores everyone	R	pet	nothing
+64		small yellow submarine	L	enter	safe
+65		skateboard	L	ride	away
+66		boat with a trampoline on deck	L	jump	bounce
+67		submarine	L	enter	safe
+68		colossal robot crab	H	hide	fight
+69		steel wall	L	hide	safe
+70		cat with a top hat	R	take	fool
+71		rolling giant meatball	M	shun	hit
+72		sandwich with everything on it	L	eat	heal
+73		invisible cloak	L	wear	safe
+74		carriage pulled by snails	M	ride	break
+75	8	bus	L	ride	hit
+76	8	bus with a driver who takes me anywhere	W	order	away
+77	6	dragon	H	shun	fight
+78	6	my loyal pet dragon	C	ride	fly
+79		tower made of pancakes	D	climb	hit
+80	21	swarm of bees	H	lure	fight
+81	21	swarm of bees under my command	W	order	fight
+82		frozen chicken nugget	L	throw	fool
+83		wooden treehouse	L	climb	safe
+84		spinning teacup ride	D	enter	spin
+85		sofa	L	hide	break
+86		giant baby	R	shun	fool
+87		hamburger	L	eat	heal
+88		ladder	L	climb	high
+89		pink fluffy unicorn	R	ride	away
+90	26	whale	R	ride	adrift
+91	26	whale with a captain on top	D	order	break
+92		piano on fire	D	push	hit
+93		motorcycle	L	ride	away
+94		rope	L	use	fool
+95		bunker	L	enter	safe
+96		car with wings	L	ride	fly
+97		bathtub full of spaghetti	L	push	fool
+98		suitcase full of money	L	open	gain
+99		glowing mushroom	D	eat	change
+100		enormous spider	H	shun	fight
+101		electric scooter	L	ride	away
+102	22	t-rex	H	shun	fight
+103	22	t-rex with a seat on its back and a steering wheel	W	ride	fight
+104		tree	L	climb	safe
+105		burger with legs	M	catch	fool
+106		bridge made of cheese	L	climb	break
+107	3	car	L	ride	away
+108	3	haunted car	M	enter	adrift
+109		helicopter with a rope ladder	M	catch	adrift
+110		ice cream	D	eat	heal
+111		banana	L	eat	heal
+112		fast speedboat	L	ride	break
+113		tiny elephant	R	take	company
+114		flashlight	L	switch	fool
+115		massive pineapple	L	hide	hit
+116		golden toilet	L	sit	nothing
+117		huge teddy bear	L	hide	fool
+118		truck full of fireworks	L	use	hit
+119		super strong magnet	D	use	hit
+120		bouncing tomato	M	catch	bounce
+121		angry goose	H	lure	fight
+122		penguin with sunglasses	R	pet	company
+123	27	ostrich	R	catch	away
+124	27	racing ostrich with bridle	W	ride	away
+125		dog	C	pet	company
+126		bed	L	sit	heal
+127		bouncy castle	D	jump	bounce
+128		shark with legs	H	shun	fight
+129	2	lion	H	shun	fight
+130	2	tame lion on a leash	W	take	fight
+131		running fridge	M	catch	gain
+132	1	winged ladder	M	catch	adrift
+133	1	domesticated winged ladder with saddle and reins	W	ride	fly
+134		shed full of tools	L	open	gain
+135		blue whale skeleton	L	hide	safe
+136		flying whale	M	climb	adrift
+137		bulldozer	L	ride	hit
+138		monster truck	L	ride	hit
+139		time machine	W	use	travel
+140		two headed snake	H	shun	fight
+141		giraffe	R	climb	adrift
+142		bus full of clowns	D	hide	fight
+143	30	walking house	M	catch	adrift
+144	30	obedient walking house	W	enter	away
+145		trampoline	L	jump	bounce
+146	7	wolf	H	shun	fight
+147	7	friendly wolf that follows me	C	pet	fight
+148		roller coaster	W	ride	away
+149		armored van	L	ride	safe
+150		abandoned hospital	D	enter	gain
+151		cow	R	ride	break
+152		statue of me made of gold	L	hide	fool
+153	5	giant octopus	H	lure	fight
+154	5	trained giant octopus that carries me	W	ride	away
+155		toilet	L	switch	nothing
+156		ambulance	D	ride	away
+157	19	bull	H	shun	fight
+158	19	angry bull that listens to nobody	H	shun	hit
+159		rocket	W	ride	fly
+160		horse made of glass	L	ride	break
+161		exploding watermelon	D	throw	hit
+162		castle made of ice cream	D	enter	safe
+163		fat orange cat	L	take	company
+164	25	vacuum cleaner	L	switch	hit
+165	25	possessed vacuum cleaner	M	shun	fight
+166		singing cactus	D	lure	hit
+167		pizza	L	eat	heal
+168		volcano	D	shun	hit
+169		ufo	M	wait	adrift
+170		umbrella	L	wear	glide
+171		sleigh pulled by huskies	W	ride	away
+172		penguin	R	take	fool
+173		magic door	D	enter	travel
+174		backpack	L	wear	gain
+175	18	gorilla	H	shun	fight
+176	18	gorilla that is my bodyguard	C	hide	fight
+177		snowman	D	throw	hit
+178		chocolate cake	L	eat	heal
+179		black stretch limousine	L	ride	away
+180		big yellow excavator	L	ride	hit
+181		jetpack	L	wear	fly
+182		giant mouse trap	L	lure	hit
+183		flying pig	M	catch	adrift
+184		castle	L	enter	safe
+185	20	train	M	board	adrift
+186	20	train i can drive myself	W	ride	away
+187		hot air balloon	M	board	adrift
+188		fire truck	D	use	hit
+189		swimming pool	L	enter	safe
+190		bed with rocket engines	W	ride	away
+191		house on wheels	L	enter	away
+192		bridge	L	climb	away
+193		rainbow slide	L	climb	slide
+194	14	eagle	M	wait	nothing
+195	14	giant eagle i can ride	W	ride	fly
+196		giant hamster	R	climb	adrift
+197	28	crane	L	climb	high
+198	28	crane with controls for me	L	ride	hit
+199	16	tractor	L	ride	hit
+200	16	self driving tractor	M	catch	adrift
