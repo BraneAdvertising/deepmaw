@@ -83,8 +83,8 @@ public sealed partial class Mover
             }
             default:
             {
-                float toss = 0.5f * Bell(there + 0.02f, there + 0.24f, t) + Bell(0.68f, 0.95f, t), gape = Num.Smooth(0, 0.08f, t) * (1 - Num.Smooth(0.35f, 0.42f, t)); lash = Num.Smooth(0.03f, has, t) * (1 - Num.Smooth(has + 0.02f, there + 0.03f, t)) * k; lashTo = to; bool pops = t > 0.82f && t - dt * slow <= 0.82f; float keeps = Num.Smooth(there, there + 0.06f, t) * (1 - Num.Smooth(0.74f, 0.82f, t));
-                act.Bow += (0.34f * down * low - 0.14f * toss) * w; act.NeckX += 0.4f * down * low * k - 0.62f * toss * w; act.NeckY += 0.9f * aside * (down + 0.4f * lash) * k; act.Forward += 0.08f * down * k; act.Jaw += (1.0f * gape + 0.42f * keeps + 0.3f * Bell(0.68f, 0.82f, t)) * k; act.ArmsUp += 0.35f * toss * w; act.Tail += 0.03f * toss * w; act.NeckY += 0.12f * keeps * MathF.Sin(t * 40) * k; if (pops) Gulped(e.Share); break;
+                float toss = 0.5f * Bell(there + 0.02f, there + 0.20f, t) + Bell(0.68f, 0.95f, t), gape = Num.Smooth(0, 0.08f, t) * (1 - Num.Smooth(0.35f, 0.42f, t)); lash = Num.Smooth(0.03f, has, t) * (1 - Num.Smooth(has + 0.02f, there + 0.03f, t)) * k; lashTo = to; bool pops = t > 0.82f && t - dt * slow <= 0.82f; float keeps = Num.Smooth(there, there + 0.06f, t) * (1 - Num.Smooth(0.74f, 0.82f, t));
+                act.Bow += (0.34f * down * low - 0.14f * toss) * w; act.NeckX += 0.4f * down * low * k - 0.62f * toss * w - 0.35f * Bell(0.56f, 0.72f, t) * k; act.NeckY += 0.9f * aside * (down + 0.4f * lash) * k; act.Forward += 0.08f * down * k; act.Jaw += (1.0f * gape + 0.42f * keeps + 0.35f * Bell(0.54f, 0.64f, t) + 0.35f * Bell(0.68f, 0.82f, t)) * k; act.ArmsUp += 0.35f * toss * w; act.Tail += 0.03f * toss * w; act.NeckY += 0.12f * keeps * MathF.Sin(t * 40) * k; if (pops || t > 0.64f && t - dt * slow <= 0.64f) Gulped(e.Share); break;
             }
         }
     }
@@ -138,15 +138,15 @@ public sealed partial class Mover
         {
             ref var e = ref morsels[i]; float t = e.T, on = Num.Smooth(0.6f * has, has, t), was = e.Left; bool lead = i == Lead(); var held = mouth;
             /* what is left of it: swallowed at once, ground away, two bites, many small ones */
-            e.Left = Species switch { Species.Ferrox => 1 - Num.Clamp01((t - there - Waits) / (whole - 0.12f - there - Waits)), Species.Gormaul => Later(there, t) < 0.7f ? 1 : Later(there, t) < 1.12f ? 0.52f : 0, Species.Skritch => t < there + Waits ? 1 : MathF.Max(0, 1 - 0.2f * MathF.Floor((t - there - Waits) / 0.15f + 1)), _ => 1 - Num.Smooth(0.78f, 0.85f, t) };
+            e.Left = Species switch { Species.Ferrox => 1 - Num.Clamp01((t - there - Waits) / (whole - 0.12f - there - Waits)), Species.Gormaul => Later(there, t) < 0.7f ? 1 : Later(there, t) < 1.12f ? 0.52f : 0, Species.Skritch => t < there + Waits ? 1 : MathF.Max(0, 1 - 0.2f * MathF.Floor((t - there - Waits) / 0.15f + 1)), _ => 1 - 0.45f * Num.Smooth(0.60f, 0.66f, t) - 0.55f * Num.Smooth(0.78f, 0.85f, t) /* two gulps, each shorter by what is gone */ };
             if (lead && Species is Species.Ferrox or Species.Gormaul) { Vector3 sum = default; int n = 0; if (act.HandLeft > 0) { sum += PalmAt(Rig.Limbs[2]); n++; } if (act.HandRight > 0) { sum += PalmAt(Rig.Limbs[3]); n++; } if (n > 0) held = Vector3.Lerp(sum / n, mouth, 0.85f * (1 - e.Left)); }
             else if (Species == Species.Deepmaw && lead && lash > 0.01f) held = Vector3.Lerp(mouth, tip, Num.Smooth(0, 0.2f, lash));
             else if (Species == Species.Skritch) held += Vector3.Transform(new Vector3(0, -0.02f, 0.05f), head);
             float still_ = 1 - Swim, tiny = 1 - Num.Smooth(0.25f, 0.5f, e.Share);
             if (Species is Species.Gormaul or Species.Ferrox) held += new Vector3(Free * 0.2f * e.Share, Species == Species.Gormaul ? 0.10f + 0.12f * tiny : -0.10f, 0) * Shown(there, t) * still_;   /* in the grip, not on its knuckles */
             else
-            {   /* between the teeth, crosswise, sticking out in front; something small is let go once, hardly above the snout, and caught */
-                held += Vector3.Transform(new Vector3(0, 0, 0.04f + 0.22f * e.Share), head) * Num.Smooth(there, there + 0.12f, t); float toss = tiny * still_ * Bell(there + 0.10f, there + 0.34f, t); held += new Vector3(Free * 0.12f, 0.55f, 0.05f) * toss;
+            {   /* between the teeth, crosswise, sticking out in front, from the grip to the gulp; thrown up it looked weightless (two readers) */
+                held += Vector3.Transform(new Vector3(0, 0, 0.04f + 0.22f * e.Share), head) * Num.Smooth(there, there + 0.12f, t);
             }
             e.At = Vector3.Lerp(e.From, ToWorld(held), on); float kick = on * e.Left, p = e.T * 21 + e.Food;
             e.Turn = Quaternion.Normalize(Quaternion.Slerp(Quaternion.CreateFromAxisAngle(Vector3.UnitY, e.Yaw), world * head * Pose.Euler(0.24f * kick * MathF.Sin(1.3f * p), e.Side * 1.1f + 0.15f * kick * MathF.Sin(0.7f * p), e.Side * 1.35f + 0.28f * kick * MathF.Sin(p)), on));
