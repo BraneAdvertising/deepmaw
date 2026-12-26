@@ -26,7 +26,8 @@ public partial class SurvivalGame : Node3D
     readonly List<Figure> figures = new();
     readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); Town town; ChaseCamera aim; Stage stage; SeaView sea; UnderWater under; Node3D heli, rotor; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; Sounds.SoundView sound; float stepAt; int rang; string shot; float shotAfter;
     /// <summary>The mode in which the person makes things (core/Modes/Maker); null in the other one. hand: plays it by itself, for pictures.</summary>
-    public Maker Maker { get; private set; } /* how far the eye has gone back because she is on something, 0 to 1 */ float out_; MakerView made; MakerPanel panel; public bool Spelling => panel is { Spelling: true }; MakerPilot hand; bool Alone => runner != null || hand != null;
+    public Maker Maker { get; private set; } /* how far the eye has gone back because she is on something, 0 to 1 */ float out_; MakerView made; MakerPanel panel; /// <summary>The end page stands now: nothing of the maker's own words behind it.</summary>
+    public void Hush() { if (panel != null) panel.Visible = false; } public bool Spelling => panel is { Spelling: true }; MakerPilot hand; bool Alone => runner != null || hand != null;
     /// <summary>--film=folder [--from=20 --after=40]: a picture every fifteenth of a second of the match.</summary>
     readonly string film = Main.Arg("film"); int frame;
     float over, flareLeft, alarmLeft, arm = 4.4f;
