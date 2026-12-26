@@ -49,7 +49,7 @@ public sealed partial class Mover
         if (m.Meals != meals)
         {
             meals = m.Meals; ref readonly var a = ref m.Ate; float q = a.Size / r; int last = Lead();
-            if (!busy && q is >= 0.06f and <= 1.3f && Morsels < MostMorsels && (last < 0 || morsels[last].T > 0.45f * whole))
+            if (!busy && q is >= 0.06f and <= 1.3f && Morsels < MostMorsels && (last < 0 || morsels[last].T > 0.45f * whole || q > 1.6f * morsels[last].Share /* a car is not left out for the crumb before it: at R 8 no big meal was seen in a street full of people */))
             {
                 for (int i = 0; i < Morsels; i++) morsels[i].Rush = true; var p = ToModel(new(a.X, a.Y, a.Z)); float side = MathF.Abs(p.X) < 0.5f ? Free : p.X; /* what lies before it is taken with the hand one can see */ if (f != null && !f.Parts.ArmLeft(side > 0)) side = -side;
                 morsels[Morsels++] = new Morsel { Food = a.Food, Kind = a.Kind, Size = a.Size, Yaw = a.Yaw, Share = q, From = new(a.X, a.Y + 0.6f * a.Size, a.Z), Left = 1, Side = side > 0 ? 1 : -1, Both = q > 0.45f || Species == Species.Skritch, Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, a.Yaw), At = new(a.X, a.Y + 0.6f * a.Size, a.Z) };
@@ -59,6 +59,7 @@ public sealed partial class Mover
         ref var e = ref morsels[n]; float t = e.T, w = eat * Math.Clamp(e.Share / 0.3f, 0.4f, 1) * (1 - 0.6f * Swim), k = eat; var to = ToModel(e.From); float low = Num.Clamp01((1.7f - to.Y) / 1.6f) * (1 - Swim), aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z - Pose.P[Rig.Neck1].Z)), -0.6f, 0.6f); var (has, there) = When;
         float down = Num.Smooth(0, 0.8f * has, t) * (1 - Num.Smooth(has, there, t)), lift = Num.Smooth(has, there, t), off = 1 - Num.Smooth(whole - 0.35f, whole, t);
         bool shows = Species != Species.Deepmaw; { float show = (shows ? Shown(there, t) : Bell(there - 0.06f, there + 0.30f, t)) * k * (1 - Swim); act.NeckY += (shows ? 0.5f : 0.38f) * Free * show; act.NeckX -= (shows ? 0.3f : 0.16f) * show; lifted = Species switch { Species.Ferrox => new Vector3(Free * 0.75f, 0.85f, -0.05f), Species.Gormaul => new Vector3(Free * 0.85f, 0.80f, 0), _ => default } * show; /* who eats with his hands holds it up there first */ }
+        if (Species != Species.Deepmaw) { float end = Species == Species.Ferrox ? whole - 0.16f : whole - 0.12f, gulp = Bell(end - 0.22f, end + 0.10f, t) * k * (1 - Swim); act.NeckX -= 0.45f * gulp; act.Jaw += 0.35f * Bell(end - 0.22f, end - 0.04f, t) * k; if (t >= end && t - dt * slow < end) swallow = 0; }   /* head up, and down it goes */
         float t0 = t; if (shows) t = Later(there, t); /* the mouth waits until it has been seen */
         switch (Species)
         {
@@ -138,7 +139,7 @@ public sealed partial class Mover
             if (lead && Species is Species.Ferrox or Species.Gormaul) { Vector3 sum = default; int n = 0; if (act.HandLeft > 0) { sum += PalmAt(Rig.Limbs[2]); n++; } if (act.HandRight > 0) { sum += PalmAt(Rig.Limbs[3]); n++; } if (n > 0) held = Vector3.Lerp(sum / n, mouth, 0.85f * (1 - e.Left)); }
             else if (Species == Species.Deepmaw && lead && lash > 0.01f) held = Vector3.Lerp(mouth, tip, Num.Smooth(0, 0.2f, lash));
             else if (Species == Species.Skritch) held += Vector3.Transform(new Vector3(0, -0.02f, 0.05f), head);
-            if (Species == Species.Gormaul) held += new Vector3(0, 0.22f, 0) * Shown(there, t) * (1 - Swim); /* it sticks out of the fist */
+            if (Species == Species.Gormaul) held += new Vector3(Free * 0.25f * e.Share, 0.22f + 0.45f * e.Share, 0) * Shown(there, t) * (1 - Swim); /* it sticks out of the fist */
             if (Species == Species.Skritch) { float show = Bell(there - 0.06f, there + 0.36f, t) * (1 - Swim); held = Vector3.Lerp(held, Pose.P[Rig.Head] + new Vector3(Free * 0.55f, 0.95f, 0.1f), show); }   /* flicked up past its ears */
             if (Species == Species.Deepmaw) { /* up out of the shadow of its own back and to the side the lens sees: small ones are flicked high and caught, larger ones swung there across the jaws */ float show = Bell(there + 0.02f, there + 0.32f, t) * (1 - Swim) /* once it is there: with the pull of the tongue it was a jump */, tiny = 1 - Num.Smooth(0.25f, 0.5f, e.Share); held += new Vector3(Free * Num.Lerp(0.62f, 0.45f, tiny), Num.Lerp(0.35f, 1.0f, tiny), Num.Lerp(-0.1f, -0.25f, tiny)) * show; }
             e.At = Vector3.Lerp(e.From, ToWorld(held), on); float kick = on * e.Left, p = e.T * 21 + e.Food;
