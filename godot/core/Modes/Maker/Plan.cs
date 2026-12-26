@@ -15,7 +15,7 @@ public sealed class Plan
     public Phrase First; public readonly List<Seat> Seats = new(); public string Note = ""; public Thing Thing => Seats.Count > 0 ? Seats[0].Thing : null; /// <summary>The first two seats are tied to each other by this; the thing is one metre long.</summary>
     public Thing Rope; /// <summary>It starts so many metres up in the air.</summary>
     public float High; /// <summary>It is to come down over the monster, large enough for it.</summary>
-    public bool Over; public const int Most = 10; readonly uint seed; public uint Seed => seed; Plan(uint s) => seed = s;
+    public bool Over; public const int Most = Making.Limits.Things; /* what the phrase has cost so far */ float spent; readonly uint seed; public uint Seed => seed; Plan(uint s) => seed = s;
 
     float room = Maker.Largest; enum Order { Crowd, Row, Pile, Ring }
     static readonly Dictionary<string, (Order How, int Count)> groups = new(StringComparer.Ordinal)
@@ -37,7 +37,7 @@ public sealed class Plan
         if (nobody.IsMatch(q)) { alone = true; q = nobody.Replace(q, ""); } if (helm.Match(q) is { Success: true } h) { driver = h.Groups[2].Success ? h.Groups[2].Value : h.Groups[3].Value; q = h.Groups[1].Value; } if (tandem.IsMatch(q)) { seats = 2; q = tandem.Replace(q, "bicycle"); }
         if (seaterN.Match(q) is { Success: true } s) { seats = Number(s.Groups[1].Value); q = s.Index + s.Length >= q.Length ? q[..s.Index] + "car" : seaterN.Replace(q, ""); } foreach (var r in new[] { seatsN, forN }) if (r.Match(q) is { Success: true } m) { seats = Number(m.Groups[1].Value); q = q[..m.Index]; } return q.Trim();
     }
-    void Fit(Thing t) { if (seats > 0) { int room = Making.Nature.Of(t).Places.FindAll(static h => h.How is Grasp.Sit or Grasp.Enter).Count, most = Math.Max(room, Math.Min(seats, t.Size.X < 1.1f ? 4 : 8)); if (seats > most) Note = $"{most} is all it can carry."; t.Seats = Math.Min(seats, most); } t.Driverless = alone; }
+    void Fit(Thing t) { if (seats > 0) { int room = Making.Nature.Of(t).Places.FindAll(static h => h.How is Grasp.Sit or Grasp.Enter).Count, most = Math.Max(room, Math.Min(seats, First?.Recipe is { } kind ? Making.Limits.MostSeats(kind) : t.Size.X < 1.1f ? Making.Limits.SeatsNarrow : Making.Limits.Seats)); if (seats > most) Note = $"{most} is all it can carry."; t.Seats = Math.Min(seats, most); } t.Driverless = alone; }
     /// <summary>They take their places on the first thing: the helm only if they were told to.</summary>
     void Aboard(Phrase b, int n, bool drives) { var t = Seats[0].Thing; var l = Making.Nature.Of(t).Places; for (int i = 0; i < l.Count && n > 0 && Seats.Count < Most + 2; i++) { if (l[i].How is Grasp.Take or Grasp.Hang && Seats.Count > 1 || l[i].How == Grasp.Take || l[i].Post == Post.Helm != drives || Seats.Exists(s => s.Place == i)) continue; var s = Make(ref b, MathF.Max(0.6f, 0.6f * t.Size.Length)); Seats.Add(new(b, s, l[i].At, 0, 0, -1, i)); n--; } }
 
@@ -78,7 +78,7 @@ public sealed class Plan
     }
     void Stand(Phrase p, int n, Order how)
     {
-        int first = Seats.Count; float y = 0, z = 0, x = 0; for (int i = 0; i < n; i++)
+        int first = Seats.Count; if (p.Recipe != null) { float size = p.Wish?.Size ?? 1; n = Math.Max(1, Math.Min(n, Making.Limits.Most(p.Recipe, size, MathF.Max(0, Making.Limits.Phrase - spent)))); spent += n * Making.Limits.Cost(p.Recipe, size); } float y = 0, z = 0, x = 0; for (int i = 0; i < n; i++)
         {
             var t = Make(ref p, n > 1 ? Maker.Largest / MathF.Sqrt(MathF.Min(n, 4)) : room); if (first == 0 && i == 0) First = p with { Wish = (p.Wish ?? new Making.Wish()) }; float w = t.Size.X, l = t.Size.Z, r = 0.5f * MathF.Max(w, l) + (n > 1 ? 0.22f : 0.12f); V at; float turn = 0;
             switch (how)
@@ -98,7 +98,7 @@ public sealed class Plan
     {
         string end = null; if (lined.Match(q) is { Success: true } l) { end = l.Groups[1].Value is "circle" or "ring" ? "circle" : "row"; q = q[..l.Index]; } if (Whole(q) && end == null) return false; string word = end, adj = ""; if (group.Match(q) is { Success: true } g && groups.ContainsKey(g.Groups[2].Value)) { word = end ?? g.Groups[2].Value; adj = g.Groups[1].Value; q = g.Groups[3].Value; } else if (suffix.Match(q) is { Success: true } s && !s.Groups[1].Value.EndsWith("ing")) { word = s.Groups[2].Value; q = s.Groups[1].Value; } else if (end == null) return false;
         if (q.StartsWith("a ")) q = q[2..]; if (!groups.TryGetValue(word, out var how)) return false; if (!Knows(q, out var f)) return false; int n = f.Count > 1 && Rx.IsMatch(q, @"^(two|three|four|five|six|seven|eight|nine|ten|\d+) ") ? f.Count : how.Count; if (adj.Contains("small") || adj.Contains("little")) n = Math.Max(3, n / 2); if (adj.Contains("huge") || adj.Contains("large") || adj.Contains("big") || adj.Contains("whole")) n += 3;
-        Stand(f, Math.Min(Most, n), how.How); First = First with { Count = Math.Min(Most, n) }; return true;
+        Stand(f, Math.Min(Most, n), how.How); First = First with { Count = Seats.Count }; return true;
     }
     /// <summary>It is one thing by that name: a pair of glasses, a chest of drawers, a glass of water.</summary>
     static bool Whole(string q) => q.Contains(" of ") && Maker.Meant(q) is { Recipe: { } r, Sure: true, Count: 1, Note: "" } && (r.Contains(" of ") || !groups.ContainsKey(group.Match(q).Groups[2].Value));
@@ -142,7 +142,7 @@ public sealed class Plan
     /// <summary>"Two canoes tied together with rope", "a goat chained to a piano".</summary>
     bool Bound(string q)
     {
-        Phrase a, b; string line = "rope"; if (together.Match(q) is { Success: true } m) { if (m.Groups[2].Success) line = m.Groups[2].Value; if (m.Groups[1].Value.Split(" and ") is { Length: 2 } two) { if (!Knows(two[0], out a) || !Knows(two[1], out b)) return false; } else { if (!Knows(m.Groups[1].Value, out a)) return false; b = a; } } else if (tiedTo.Match(q) is { Success: true } t) { if (t.Groups[3].Success) line = t.Groups[3].Value; if (!Knows(t.Groups[1].Value, out a) || !Knows(t.Groups[2].Value, out b)) return false; } else return false;
+        Phrase a, b; string line = Kind(q); if (together.Match(q) is { Success: true } m) { if (m.Groups[2].Success) line = m.Groups[2].Value; if (m.Groups[1].Value.Split(" and ") is { Length: 2 } two) { if (!Knows(two[0], out a) || !Knows(two[1], out b)) return false; } else { if (!Knows(m.Groups[1].Value, out a)) return false; b = a; } } else if (tiedTo.Match(q) is { Success: true } t) { if (t.Groups[3].Success) line = t.Groups[3].Value; if (!Knows(t.Groups[1].Value, out a) || !Knows(t.Groups[2].Value, out b)) return false; } else return false;
         if (!a.Sure || !b.Sure) return false; a = a with { Count = 1 }; b = b with { Count = 1 }; var s = Make(ref a, 7); Seats.Add(new(a, s, V.Zero, 0)); var u = Make(ref b, 7); Seats.Add(new(b, u, V.Zero, 0)); float gap = 0.5f * (s.Size.X + u.Size.X) + 1.6f; Seats[0] = Seats[0] with { At = new V(-0.5f * gap, 0, 0) }; Seats[1] = Seats[1] with { At = new V(0.5f * gap, 0, 0) }; First = a; Rope = Line(line, seed); return true;
     }
     static readonly Regex posed = Rx.Of(@"^(.+?) (?:(?:that is |which is )?(?:perched|sitting|seated|standing|balanced|balancing|lying|resting|nesting|leaning|coiled|wrapped|curled|hiding|sheltering|waiting|parked|placed|stuck|sleeping)(?: up)? )?(on top of|on|in|under|underneath|beneath|below|against|next to|beside|around|behind) (?:an? |the |its |their )?(.+)$");
@@ -156,6 +156,8 @@ public sealed class Plan
     }
     /// <summary>The upper side of what stands in the middle of it.</summary>
     static float Top(Thing g) { float y = g.Low.Y; V m = (g.Low + g.High) * 0.5f; foreach (var (pose, h, _) in g.Solid()) if (MathF.Abs(pose.At.X - m.X) < MathF.Max(h.X, 0.15f * g.Size.X) + 0.02f && MathF.Abs(pose.At.Z - m.Z) < MathF.Max(h.Z, 0.15f * g.Size.Z) + 0.02f) y = MathF.Max(y, pose.At.Y + MathF.Abs(pose.Right.Y) * h.X + MathF.Abs(pose.Up.Y) * h.Y + MathF.Abs(pose.Ahead.Y) * h.Z); return y; }
+    /// <summary>What ties them, from the words: a chain when a chain is said ("on a chain", "with an iron chain", "chained to"), a cable, a wire; else a rope, for handcuffs too.</summary>
+    public static string Kind(string words) { foreach (string w in (words ?? "").ToLowerInvariant().Split(' ', '-', ',')) if (w is "chain" or "chains" or "chained") return "chain"; else if (w is "cable" or "cables") return "cable"; else if (w is "wire" or "wires") return "wire"; return "rope"; }
     /// <summary>A metre of rope or chain along Z, for whoever is tied.</summary>
     public static Thing Line(string kind, uint seed) { bool metal = kind is "chain" or "cable" or "wire" or "tripwire"; var b = new Bench(kind, seed, 0.2f, 0.5f); float r = kind == "chain" ? 0.05f : metal ? 0.02f : 0.035f; for (int i = 0; i < 3; i++) { var w = new V[13]; for (int k = 0; k < 13; k++) { float a = MathF.Tau * (k / 6f + i / 3f); w[k] = new V(0.6f * r * MathF.Cos(a), 0.6f * r * MathF.Sin(a), k / 12f - 0.5f); } b.Pipe("strand", metal ? "steel" : "rope", w, 0.62f * r, sides: 6); } b.Thing.Finish(); return b.Thing; }
     bool Above(string q, float beast)
