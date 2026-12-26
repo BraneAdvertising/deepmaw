@@ -11,6 +11,8 @@ namespace Deepmaw;
 public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float Min, float Max, int ShadowSize, float ShadowFar, bool FourSplits, bool Ssao, bool Ssil, bool Ssr, bool Sdfgi, bool Glow, bool Air, float Lod, bool Fxaa, float Near, float Things, float Trees)
 {
     public float ShadowArm { get; init; } = 22;
+    /// <summary>Steps by which panes and cars look for the houses they mirror (shaders/look/mirror.gdshaderinc); 0: a made-up row of houses.</summary>
+    public int Mirror { get; init; } = 0;
     /// <summary>Tufts of grass along one side of the meadow round the camera, 1 = High.</summary>
     public float Grass { get; init; } = 1;
     /// <summary>The ground of the town (shaders/city/ground.gdshader): 0 plain asphalt with its paint, 1 with patches, drains and covers, 2 everything.</summary>
@@ -37,7 +39,7 @@ public partial class Quality : Node
             { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0, Monsters = 2048 },
         new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
         new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
-            { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, MirrorSteps = 64, SeaMirror = 32 },
+            { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, Mirror = 26, MirrorSteps = 64, SeaMirror = 32 },
     };
     /// <summary>The level at work. Other views read their distances here and listen to Changed.</summary>
     public static LookLevel Now { get; private set; } = Levels[2]; public static event Action Changed;
@@ -97,7 +99,7 @@ public partial class Quality : Node
     public void Set(LookLevel l)
     {
         Now = l; told = Offer = false; Budget(); gov.Range(l.Min, l.Max); var v = GetViewport(); v.Scaling3DMode = l.Up; v.FsrSharpness = 0.3f; v.ScreenSpaceAA = l.Fxaa ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled; v.MeshLodThreshold = l.Lod; v.Scaling3DScale = gov.Scale;
-        RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); fitted = null; Refresh(); Changed?.Invoke();
+        RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); fitted = null; Refresh(); RenderingServer.GlobalShaderParameterSet(Names.Of("look_mirror"), Main.ArgF("mirror", l.Mirror)); Changed?.Invoke();
     }
     /// <summary>Sun and air of the running world; called again by whoever puts a new sun or a new Environment into the scene.</summary>
     DirectionalLight3D fitted;

@@ -57,7 +57,7 @@ public partial class TownView : Node3D
             if (Kind.Of(b.Shape) is { } k)
             {
                 float kx = b.W / k.W, kz = b.D / k.D; foreach (var q in k.Blocks) Add(q.X0 * kx, q.Z0 * kz, q.X1 * kx, q.Z1 * kz, q.Y0, q.Y1);
-                foreach (var q in k.Stands) if (q.Far && q.SX > 4 && q.SY > 3 && q.SZ > 4) { bool cross = (q.Turn & 1) == 1; float t = q.SY > 2 * q.SX ? 0.18f : 0.32f, x = t * (cross ? q.SZ : q.SX), z = t * (cross ? q.SX : q.SZ); Add(q.X * kx - x, q.Z * kz - z, q.X * kx + x, q.Z * kz + z, q.Y, q.Y + 0.7f * q.SY); }   // domes, spires, slopes: a slimmer block of most of their height
+                foreach (var q in k.Stands) if (q.Far && q.SX > 4 && q.SY > 3 && q.SZ > 4) { bool cross = (q.Turn & 1) == 1, slim = q.SY > 2 * q.SX; float wx = cross ? q.SZ : q.SX, wz = cross ? q.SX : q.SZ; void In(float t, float y0, float y1) => Add(q.X * kx - t * wx, q.Z * kz - t * wz, q.X * kx + t * wx, q.Z * kz + t * wz, q.Y + y0 * q.SY, q.Y + y1 * q.SY); In(slim ? .17f : .25f, 0, .45f); In(slim ? .07f : .13f, .45f, slim ? .78f : .7f); }   // domes, spires, slopes: two blocks, one on the other, that stay inside them with their corners too: one alone came through the slope and drew stripes of shadow on it
             }
             else if (b.Shape == 1) { Add(-w, -d, w, d, 0, 0.42f * h); Add(-0.76f * w, -0.76f * d, 0.76f * w, 0.76f * d, 0.42f * h, 0.8f * h); Add(-0.5f * w, -0.5f * d, 0.5f * w, 0.5f * d, 0.8f * h, h); }
             else if (b.Shape == 2) { Add(-w, -d, 0.1f * w, d, 0, h); Add(0.1f * w, -d, w, 0.04f * d, 0, 0.72f * h); }

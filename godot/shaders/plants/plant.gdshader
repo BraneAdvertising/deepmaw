@@ -11,6 +11,7 @@ uniform vec4 hero = vec4(0.0, -1000.0, 0.0, 1.0);   // the player's place and ra
 uniform vec4 watched = vec4(0.0, -1000.0, 0.0, 1.0);   // middle and radius of what the camera follows: nothing may hide it
 #include "res://shaders/street/lens.gdshaderinc"
 #include "gust.gdshaderinc"
+global uniform vec4 look_bounce;   // light that street and walls send back (sky_share.gdshaderinc)
 global uniform vec4 look_wet;   // rain now, how wet (game/Look/Look.cs)
 varying flat float kind;
 varying vec2 leaf;
@@ -57,6 +58,6 @@ void fragment() {
 		NORMAL = normalize(NORMAL + (needle ? 0.25 : 0.55) * vec3(own, t.g - 0.5, 0.0)); BACKLIGHT = col * (needle ? vec3(0.22, 0.24, 0.16) : vec3(0.62, 0.66, 0.26));   /* light comes through a leaf, yellower than it is thrown back */ }
 	else if (kind < 0.5) { if (kind > 0.35 || torn < (FRONT_FACING ? 0.1 + 0.16 * noise(op * vec3(19.0, 0.0, 19.0)) : 0.7)) { float f_ = noise(op * vec3(38.0, 2.5, 38.0)); col = mix(col, vec3(0.56, 0.4, 0.2), kind > 0.35 ? 0.0 : 0.9) * (0.7 + 0.5 * f_); } if (kind < 0.1) { float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); } else if (kind < 0.35) { float bark = noise(op * vec3(9.0, 34.0, 9.0)) * noise(op * vec3(3.0, 5.0, 3.0) + 7.0); col *= mix(1.1, 0.2, smoothstep(0.3, 0.42, bark)); } }
 	if (look_snow.x > 0.0) { float r_ = ROUGHNESS, p_ = SPECULAR, k_ = lk_snow((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz * 2.0, 0.25 + 0.75 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.8, col, r_, p_); BACKLIGHT *= 1.0 - k_; }
-	float lw = look_wet.y; ALBEDO = col * (1.0 - 0.32 * lw) * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); ROUGHNESS = mix(ROUGHNESS, kind < 0.5 ? 0.45 : 0.55, lw); SPECULAR = mix(SPECULAR, kind < 0.5 ? 0.4 : 0.2, lw);
+	float lw = look_wet.y; ALBEDO = col * (1.0 - 0.32 * lw) * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); ROUGHNESS = mix(ROUGHNESS, kind < 0.5 ? 0.45 : 0.55, lw); SPECULAR = mix(SPECULAR, kind < 0.5 ? 0.4 : 0.2, lw); { float b_ = dot(look_bounce.rgb, vec3(0.3, 0.6, 0.1)); bool leaf_ = kind > 0.9 && kind < 2.1; EMISSION = ALBEDO * b_ * (leaf_ ? vec3(1.38, 1.55, 1.15) : vec3(1.0)); }   /* a crown in the shade is lit from all sides, through its leaves too; the engine lights it by the open sky alone, and it was nearly black */
 	if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && !(kind > 0.9 && kind < 2.1) && watched.y > -500.0 && (before_monster(VERTEX, FRAGCOORD.xy) || in_the_way(VERTEX, (VIEW_MATRIX * vec4(watched.xyz, 1.0)).xyz, FRAGCOORD.xy))) discard;   /* last of all: the slopes that the pictures are read by stay right */
 }
