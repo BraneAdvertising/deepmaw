@@ -9880,3 +9880,6 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 - **Not better:** GORMAUL holds SKRITCH (its throw) from behind GORMAUL's shoulder: one sees SKRITCH's head over it now, but the bodies still cover each other. That is the side the camera takes, not the pose.
 - **Not verified:** no blind judge has seen it; not seen in motion in the game, only stills; held ones lying on the ground were not photographed.
 - **Commit:** 2abd2c98.
+
+## 2026-12-26 (12:57 UTC) Port, lead session: who holds whom
+- **Joined:** anim, newest (the held one throws neck and head back, the holder keeps its breast off; sums the same; core 1056/0, fight 105/0, city 50/0 on the lane). Seen by me on anim57_hold: clear for DEEPMAW, FERROX, SKRITCH; GORMAUL still covers SKRITCH from the fight camera's side, that is the eye's side, for the fight lane.
