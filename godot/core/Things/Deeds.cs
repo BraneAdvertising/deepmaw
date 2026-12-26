@@ -59,7 +59,7 @@ public sealed partial class Doings
         }
         if (moves && ((d.Nature.Can & (Can.Fly | Can.Roll | Can.Walk)) == 0) && ((d.Nature.Can & Can.Swim) == 0 || float.IsNaN(scene.Water(b.At.X, b.At.Z)))) d.Nature.Can |= Can.Hop; return moves || dances;   // what has no feet hops
     }
-    internal /// <summary>What it carries on its back, or null.</summary>
+    /// <summary>What it carries on its back, or null.</summary>
     public Body Load(Body b) { foreach (var o in bodies.All) if (o.On == b && !o.Gone) return o; return null; }
     bool Again(Body b, int i, float gap) { if (next.TryGetValue((b.Id, i), out float at) && b.Age < at) return false; next[(b.Id, i)] = b.Age + gap; return true; }
     static bool Toward(Ongoing d, V to, float near, out float a, out float t) { var b = d.Body; float dx = to.X - b.At.X, dz = to.Z - b.At.Z, yaw = (d.Nature.Can & (Can.Roll | Can.Walk)) != 0 ? MathF.Atan2(b.Turn.Ahead.X, b.Turn.Ahead.Z) : d.Yaw, off = MathF.Atan2(dx, dz) - yaw; off -= MathF.Tau * MathF.Round(off / MathF.Tau); t = Math.Clamp(2 * off, -2, 2); float far = MathF.Sqrt(dx * dx + dz * dz) - near; a = far <= 0 ? 0 : Math.Clamp(far / (0.6f * MathF.Max(1, d.Nature.Pace)), 0.15f, MathF.Abs(off) > 1 ? 0.2f : 1); return a > 0; }
