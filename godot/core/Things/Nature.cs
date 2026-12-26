@@ -107,6 +107,8 @@ public sealed partial class Doings
         Out.Clear();         for (int i = Riders.Count - 1; i >= 0; i--) if (Riders[i].On.Gone || Riders[i].Who < 0 && bodies.Find(-1 - Riders[i].Who) is not { Gone: false }) { var r = Riders[i]; Riders.RemoveAt(i); if (r.Who < 0 && bodies.Find(-1 - r.Who) is { } b) { b.On = null; b.Held = false; b.Wake(); } } for (int i = 0, n = bodies.All.Count; i < n && i < bodies.All.Count; i++) if (bodies.All[i] is { Gone: false, Piece: false } b) Live(Of(b), dt); /* one that breaks here adds its pieces */ gone.Clear(); foreach (var (id, d) in All) if (d.Body.Gone) gone.Add(id); foreach (int id in gone) All.Remove(id);
     }
 
+    /// <summary>One alone, for a PC that works out beforehand where the one it steers will be.</summary>
+    internal void One(Body b, float dt) { Out.Clear(); Live(Of(b), dt); }
     void Live(Ongoing d, float dt)
     {
         var b = d.Body; var n = d.Nature; if (b.Age < 0.6f) return; float load = 0; Rider hand = null; Hours(d, dt); if ((d.Off -= dt) > 0) { d.Acts = 0; return; } d.Fear -= dt; if (b.Held && b.On != null) { Does(d, dt, out _, out _, out _); d.After = null; return; } foreach (var r in Riders) if (r.On == b) { if (r.Hold.How == Grasp.Take) return; /* it is in somebody's hands */ load += r.Weight; r.Steers = n.Steered && r.Place == n.Helm && !b.Thing.Driverless; if (r.Steers) { hand = r; if (r.Who < 0) Drives(r, dt); } }

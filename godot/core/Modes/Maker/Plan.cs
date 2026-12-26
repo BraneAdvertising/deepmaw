@@ -14,7 +14,7 @@ public sealed class Plan
 {
     public Phrase First; public readonly List<Seat> Seats = new(); public string Note = ""; public Thing Thing => Seats.Count > 0 ? Seats[0].Thing : null; /// <summary>The first two seats are tied to each other by this; the thing is one metre long.</summary>
     public Thing Rope; /// <summary>It is to come down over the monster, large enough for it.</summary>
-    public bool Over; public const int Most = 10; readonly uint seed; Plan(uint s) => seed = s;
+    public bool Over; public const int Most = 10; readonly uint seed; public uint Seed => seed; Plan(uint s) => seed = s;
 
     enum Order { Crowd, Row, Pile, Ring }
     static readonly Dictionary<string, (Order How, int Count)> groups = new(StringComparer.Ordinal)
