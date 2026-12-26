@@ -9820,3 +9820,12 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Tests, merged state:** same 26, city 51, net_houses 70, net_giants 84 passed, 0 failed; 102 shaders compile. fight, core, perf, scale, modes and net not finished when this was written; the end stands below.
 - **Not verified:** the domed top itself in a film: the match runs another way now and it does not fall in these 12 s.
 - **Films:** docs/art/port/tower_falls.mp4 (12 s, this state; a second tower brings the hotel down), tower_before_now.mp4 (above the state of this morning, 3990fd7b, below now).
+- Added to part 54: the run on its rules has ended: fight 105, core 1071, perf 18, scale 28 passed, 0 failed (scale alone: its red one in part 53 was the load of the films).
+
+## 2026-12-26 (13:50 UTC) Port, buildings lane, part 55: no more dried mud; marks from shots, rays and on roofs
+- Goal (lead, 12:49): (1) the grey slabs that look like cracked mud; (2) marks from shots and rays, then roofs; late joiners if it costs nothing.
+- **(1)** shaders/city/ruin.gdshaderinc: what falls breaks into blocks of 5 to 8 m along straight edges, each with a tone and a tilt of its own, instead of an even net of wavy cells with black gaps; panes are holes with the floor above behind them; a third of the blocks has lost its front (floors, painted rooms, steel in the edge); some of the roof has lost its felt. Blind judge, same six moments: falling masses 4 to 6, heap 4 to 5, scene 5 to 6. After that: breaks show the dark inside and not the sky (walls were lace), panes on neighbours less flat; not judged again.
+- **(2)** HurtMap has a third number, soot: blows and rays that break rooms out of a house blacken what is round the hole; flat roofs get stones, dust, torn felt and soot where what came down was as high as they are. A shell that breaks nothing leaves no mark. Neither soot nor roofs were looked at in a picture of their own.
+- **Late joiners:** what I wrote in part 53 was wrong. They work through all falls and so paint the same marks; only steps and blows from before they came may be missing. New check in net_houses: everybody sees the same masses come down (98 of 98; first 91, the list of landed masses was cut off at 64, now 512).
+- **Tests:** same 26, city 51, net_houses 74 (4 new), net_giants 84 passed, 0 failed; 102 shaders compile. modes and net (the long one): NOT finished on any state of today after f33276dd; they run next.
+- **Not verified:** cost of the longer shader on a real card, night, snow, Low.

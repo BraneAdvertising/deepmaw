@@ -132,6 +132,10 @@ public partial class HouseView : Node3D
                 float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall, side = Math.Clamp(f.Wide * 0.85f + 13, 16, 44), hard = Math.Clamp(0.35f + 0.09f * MathF.Sqrt(f.Rooms.Length) * 0.5f, 0.4f, 0.95f), high = Math.Clamp(f.Tall * (f.Sinks ? 0.6f : 0.45f) + 6, 9, 70); int spots = 1 + (int)(lies / 10);
                 for (int i = 0; i < spots; i++) { float u = spots == 1 ? 0.5f * lies : lies * (0.15f + 0.85f * i / (spots - 1)); hurt.Add((f.Sinks ? f.MidX : f.HingeX) + f.DirX * u, (f.Sinks ? f.MidZ : f.HingeZ) + f.DirZ * u, side, hard, high); }
             }
+        foreach (var b in breaking.Blows) if (b.Kind != BlowKind.Bite && b.Kind != BlowKind.Fall)
+            {   /* shells, blasts and rays: smaller, and black. The hole itself is the rules' */
+                float up = b.Y - breaking.GroundAt(b.X, b.Z); hurt.Add(b.X, b.Z, Math.Clamp(2.4f * b.Radius + 5, 8, 40), b.Kind == BlowKind.Ray ? 0.3f : 0.55f, Math.Clamp(up + 2.5f * b.Radius + 3, 6, 120), b.Kind == BlowKind.Ray ? 0.5f : 0.75f);
+            }
         hurt.Draw(time, wait);
         foreach (var f in breaking.Landed) { if (f.Rooms.Length >= Fx.Told && Fx.TellsFalls) continue; /* Fx/FxTower.cs */ float s = MathF.Min(f.Wide * 0.7f, 24), reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.55f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach; int n = Math.Clamp(f.Rooms.Length / 5, 5, 110); dust.Puff(x, f.Ground, z, n, s, 4 + s * 0.9f, 1.5f, 3 + s * 0.45f, 8, time, 0.5f); dust.Puff(x, f.Ground + s * 0.3f, z, n / 2, s * 0.8f, 2, 3 + f.Tall * 0.12f, 3 + s * 0.5f, 9, time, 0.8f); }
         foreach (var (id, s) in breaking.Sags)
