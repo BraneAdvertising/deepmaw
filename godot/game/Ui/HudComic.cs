@@ -47,6 +47,7 @@ public partial class HudComic : Hud
     {
         const float s = 62, gap = 30; bool all = Calm.All; for (int n = 0; n < 5; n++)
         {
+            if (only >= 0 && n != only) continue;
             var p = S.Powers[n]; if (Calm.In(n) <= 0) continue; var (x, down) = Slot(b, n, s, gap); b.DrawSetTransform(new Vector2(0, down)); string under = all ? "" : Calm.Under(p);
             bool lk = p.Level == 0; var box = new Rect2(x, 10, s, s); b.Box(box.Grow(5), UiStyle.Box(Coach?.Pointed == p.Id ? UiStyle.Lure : Edge, 20)); b.Box(box.Grow(2.5f), UiStyle.Box(p.Ready ? new Color("38f0ff") : Rim, 17)); b.Box(box, UiStyle.Box(lk ? Paper.Darkened(Small ? 0.2f : 0) : Paper, 15)); b.Icon(p.Id, box.GetCenter(), 36, lk ? new Color(Soft, 0.6f) : p.Cooldown > 0 ? new Color(Soft, 0.3f) /* the number stands on it */ : p.Id == "atomic" ? new Color(Small ? "6d8a00" : "d8ff3a") : Small ? new Color("17a3c0") : new Color("38f0ff"));
             if (!lk && p.Cooldown > 0) { b.Pie(box.Grow(-2), p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.6f)); b.Ink($"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 51, 24, 900, Colors.White, new Color("070403"), 8, 0); }

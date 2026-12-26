@@ -51,7 +51,7 @@ public partial class UiDemo : Node
     static ChatWords Chat(int page)
     {
         var v = new ChatWords { Teams = page is 1 or 2, Team = page is 1 or 2, Phrases = Deepmaw.Game.Net.VoiceLine.Phrases, Raised = page == 3, Tight = page < 3 }; v.Lines.Add(new("Bo", "I am at the harbour", false, 5)); v.Lines.Add(new("Cy", "It is right behind you", true, 3)); v.Lines.Add(new("Bo", "Look out!", false, 1));
-        if (page == 0) { v.Voices.Add(new("Bo", false, new Vector2(620, 300))); v.Voices.Add(new("Cy", true, null)); v.Mic = true; } if (page == 1) { v.Typing = true; v.Text = "meet me at the bridge"; } if (page == 2) { v.Wheel = true; v.Pick = 4; } if (page == 3) v.Lines.Add(new("Bartholomew", "a line as long as it may be, a hundred and twenty letters, and it has to go on under itself without leaving its own corner", false, 0)); return v;
+        if (page == 0) { v.Voices.Add(new("Bo", false, new Vector2(620, 300))); v.Voices.Add(new("Cy", true, null)); v.Mic = true; } if (page == 1) { v.Typing = true; v.Team = false; v.Warn = "The monster reads this"; v.Text = "meet me at the bridge"; } if (page == 2) { v.Wheel = true; v.Pick = 4; } if (page == 3) v.Lines.Add(new("Bartholomew", "a line as long as it may be, a hundred and twenty letters, and it has to go on under itself without leaving its own corner", false, 0)); return v;
     }
     Deepmaw.Game.Net.VoiceLine Talking() { var l = new Deepmaw.Game.Net.VoiceLine { Others = () => new() { (1, "Bo"), (2, "Cy"), (3, "Bartholomew") }, Name_ = s => s switch { 1 => "Bo", 2 => "Cy", _ => "Bartholomew" } }; AddChild(l); return l; }
     /// <summary>The talk with friends: its corner is free, who hides is not in it, silence for one, the wheel and the typed line with a gamepad and with keys.</summary>

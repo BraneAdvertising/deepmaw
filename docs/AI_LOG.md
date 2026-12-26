@@ -9347,3 +9347,13 @@ Goal (lead): round bodies, wheel arches, gaps, lamps with depth, glass one sees 
 - **City: 49 passed, 1 FAILED:** "houses break only where SKRITCH touches them", 0.062 R at R 120, limit 0.05. 6531a85c without this mend gives the same failure with the same number: it came in with the join, not looked into.
 - **Core of part 50** (3990fd7b): 1008 passed, 0 failed; perf 18, scale 28, net_giants 84 passed there.
 - **Not finished when pushed:** core on the merged state; net (898 checks passed, 0 failed so far). Not run: story, modes, make, fight, perf, scale. No picture of a turning car.
+
+## 2026-12-26 10:04 UTC, h33/ui: nothing over the hero
+- **Goal (lead):** hints never over hero or foe, 6 s at most, gone when done, back once, never two; menu whole at 768x432; the row of powers and captions off the hero.
+- **game/Ui/Outline.cs (new):** a circle for every joint of every monster on show, and the person on foot, in the units of the HUD. Hints (Coach) and the big words look for the free place nearest to the middle under the clock, broad, in two rows or narrow; no place: no hint. A hint stands 6 s at most, goes when the deed is done, comes back once after a minute; waits while big words stand.
+- **Found on the way:** the list of taken places was only renewed while signs were in the picture.
+- **Powers:** each steps back alone while a body is behind it and nothing about it changes; used, ready again, stronger: there for a moment. With "show all" on they stay.
+- **Smallest window (768x432):** title, Hunt, How to play and the end page stood partly outside (Play again was not to be seen); now whole. The page check has this size and the Hunt page too.
+- **Measured** (Free Play as a newcomer, the outline as measure, --outline draws it): 768x432, 300 s: 12 hints, longest 6.2 s, on a body in 4 pictures of about 18000; 1600x900, 300 s: 16 hints, 6.1 s, 6 pictures. Big words 365 and 88 pictures; after a faster check 55 in 170 s at 768x432 (no free place, or just walked into). Looked at the pictures: no hint on a body.
+- **Text line in Hunted:** writing to all says "The monster reads this".
+- **Tests:** interface demo all PASS. **Not verified:** R under 2.5 m and over 400 m, story chapters, on foot (the person is taken as a column), 1600x900 with the powers stepping back. Pictures: docs/art/port/hints_free.jpg.
