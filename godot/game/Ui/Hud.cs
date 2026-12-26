@@ -34,8 +34,14 @@ public abstract partial class Hud : Control
     public string Tangled() { string bad = ""; foreach (var b in new[] { Me, Top, Foes, Map, Claws, claw[0], claw[1], claw[2], claw[3], claw[4], Goals, Notice, Frenzy, Prompt, Fight }) for (int i = 0; i < b.Written.Count; i++) for (int j = 0; j < i; j++) if (b.Written[i].At.Grow(-1).Intersects(b.Written[j].At.Grow(-1))) bad += $"\"{b.Written[i].Text}\" on \"{b.Written[j].Text}\"; "; return bad; }
     /// <summary>The panels that show something now, by name and place.</summary>
     public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { var all = new System.Collections.Generic.List<Rect2>(); foreach (var c in claw) if (c.Drawn.Count > 0 && c.Modulate.A > 0.05f) foreach (var r in c.Drawn) all.Add(new Rect2(c.Position + r.Position, r.Size)); if (all.Count > 0) yield return ("powers", all.ToArray()); foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Visible && b.Drawn.Count > 0 && b.Modulate.A > 0.05f) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Shown) yield return ("coach", new[] { Coach.GetRect() }); }
-    /// <summary>Nothing stands in the lower middle: words may.</summary>
-    public bool LowFree() { if (!Visible) return true; var r = new Rect2(Size.X / 2 - 300, Size.Y - 200, 600, 200); foreach (var (n, all) in Covered()) if (n != "map") foreach (var q in all) if (q.Intersects(r)) return false; return true; }
+    /// <summary>Somebody speaks: powers about which nothing happens leave their place to the words.</summary>
+    public bool Speaking; readonly bool[] loud = new bool[5];
+    /// <summary>How far up from the lower edge the lower middle is taken: by nothing, by the powers that stay, by the line over them.</summary>
+    public float Taken()
+    {
+        float up = 0; if (!Visible) return 0; void One(Rect2 q) { if (q.End.X > Size.X / 2 - 300 && q.Position.X < Size.X / 2 + 300 && q.Position.Y > Size.Y - 200) up = Mathf.Max(up, Size.Y - q.Position.Y); }
+        foreach (var (n, all) in Covered()) if (n != "map" && (n != "powers" || S.Foot != null)) foreach (var q in all) One(q); if (S.Foot == null) for (int n = 0; n < 5; n++) if (loud[n]) foreach (var r in claw[n].Drawn) One(new Rect2(claw[n].Position + r.Position, r.Size)); return up;
+    }
     /// <summary>Where the map begins, from the left; without a map the edge.</summary>
     public float MapLeft => Map.Visible && Map.Drawn.Count > 0 ? Map.Position.X : Size.X - 24;
     /* the list of goals steps back while a body is behind it, unless something in it has just changed */ float goalsStill, goalsOff; int goalsWere;
@@ -191,7 +197,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         {
             var p = S.Powers[n]; int now = System.HashCode.Combine(p.Level, p.Ready, p.Active, p.Cooldown > 0, p.Heat < 0.97f); still[n] += dt; if (now != state[n]) { bool more = state[n] == 0 || p.Level != level[n]; level[n] = p.Level; state[n] = now; still[n] = more ? -3 : 0; }
             if (look) { var (x, _) = Slot(claw[n], n, 62, 30); off[n] = Bodies.Touches(new Rect2(claw[n].Position + new Vector2(x - 8, 2), new Vector2(78, 112)), 0) ? 0 : off[n] + 0.1f; }
-            bool on = still[n] < 1.6f || off[n] > 0.35f || p.Active || UiSettings.ShowAll || Coach?.Pointed == p.Id || Calm.Named == p.Id; float a = claw[n].Modulate.A, to = on ? 1 : 0; if (a != to) claw[n].Modulate = new Color(1, 1, 1, UiSettings.LessMotion ? to : Mathf.MoveToward(a, to, dt * (on ? 8 : 3)));
+            loud[n] = still[n] < 1.6f || p.Active || UiSettings.ShowAll || Coach?.Pointed == p.Id || Calm.Named == p.Id; bool on = loud[n] || off[n] > 0.35f && !Speaking; float a = claw[n].Modulate.A, to = on ? 1 : 0; if (a != to) claw[n].Modulate = new Color(1, 1, 1, UiSettings.LessMotion ? to : Mathf.MoveToward(a, to, dt * (on || Speaking ? 8 : 3)));
         }
     }
     readonly int[] level = new int[5];
