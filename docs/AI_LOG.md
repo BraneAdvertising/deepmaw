@@ -9068,3 +9068,9 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Not verified:** anything in the engine (all of this ran without pictures; the game builds, 0 errors), two real PCs, how the Feast stars feel; a lone half of a letter pair typed into VoiceLine or MakerPanel may throw (read, not tried).
 - **Open:** phrases of seconds block that player's next wish; things with a number over 4095 are not sent to guests (highest seen: 182).
 - **Commits:** d3ec6921, 9b123b1c, f4241882, bdf26912, c88820cf, 227e0d93 (reverted by 22f405d9), bb86ac1d.
+
+## 2026-12-26 (08:20 UTC) Port, test lane (h33/qa): gate on bb86ac1d as far as it had come, and 9.6 hours over the net
+- **Rough evenings** on the core of bdf26912: 140 evenings, 329 matches, 9.6 h of play, 705 returns after a cut, 9,058 wishes, 1,278 times somebody put on a shared thing: no real fault. The one FAULT line is the test's own (a body in the lobby, not placed yet; mended in c88820cf, not run again).
+- **Gate, bb86ac1d, 08:17 UTC, other programs beside it:** city 50, fight 104, modes_phrases 8, same 24, sound 32 pass. modes 85 and 1 FAIL ("Free Play: monsters meet, ambushes and stars happen": won 98 %, revenge 0.00). make 136 and 4 FAIL: the dragon twice (open wings, no ears; known, city lane), two of time (slowest 377.7 and 137.1 ms, limit 100; perhaps the load, not repeated alone).
+- **Not finished then:** story, net, net_fights, net_giants, net_houses, scale, perf, core, quality. Nothing is claimed about them. After the gate only a check in test/story was changed back (22f405d9).
+- **Correction** to the entry before and to my message to the lead: the monster's player thrown out on return was seen in 9 of about 33 evenings of all modes, not "nearly every evening" and not "8 of about 40".
