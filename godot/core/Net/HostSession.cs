@@ -78,6 +78,7 @@ public sealed class HostSession
         for (int s = 1; s < _seats; s++)
         {
             Guest g = _g[s]; if (!g.In) { if (g.GoneAt >= 0 && Tick - g.GoneAt > 60 * NetConst.Rate) { g.Token = 0; g.GoneAt = -1; } continue; }
+            if (g.Awake && Tick - g.LastHeard == 2 * NetConst.Rate) _sim.Silent(g.Seat);
             if (Tick - g.LastHeard > (g.Awake ? Patience : NetConst.BuildTicks)) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
             SendEvents(g); if ((Tick + s) % NetConst.SnapEvery == 0 || _sim.Urgent) SendSnap(g);   // not all guests in the same tick
         }

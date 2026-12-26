@@ -36,14 +36,14 @@ public sealed partial class WorldSim
     {
         Survival g = Foot!; Person? p = null; foreach (Person q in g.People) if (_walk[q.No] == -2 - seat) p = q; if (p == null) { p = g.People.Count == 1 && _walk[0] == -1 ? g.Person : g.Join(); } _walk[p.No] = seat; p.Gone = false; TakePerson(p); PutPerson(p, _a[OnFoot + p.No]); Sat(seat, OnFoot + p.No); return OnFoot + p.No;
     }
-    private void FootLeave(int seat) { foreach (Person p in Foot!.People) if (_walk[p.No] == seat) { _walk[p.No] = -2 - seat; p.MoveX = p.MoveZ = 0; p.WantSprint = p.WantCrouch = p.Holds = false; } }
+    private void FootLeave(int seat) { foreach (Person p in Foot!.People) if (_walk[p.No] == seat) { _walk[p.No] = -2 - seat; if (_host) Craft?.Lost(p); p.MoveX = p.MoveZ = 0; p.WantSprint = p.WantCrouch = p.Holds = false; } }
     private void FootInputs(ReadOnlySpan<PlayerInput> inputs)
     {
         foreach (Person p in Foot!.People)
         {
             int s = _walk[p.No]; if (s < 0 || s >= inputs.Length) continue; PlayerInput q = inputs[s]; Voted(s, (q.Buttons & Yes) != 0); if (Frozen) { q.MoveX = q.MoveZ = 0; q.Buttons = 0; } Wish(p, q, _keys[p.No]); Crafts(p, q, _keys[p.No]);
             bool Press(int key, int k) { bool now = (q.Buttons & key) != 0 && (_keys[p.No] & key) == 0 && _tick - _pressed[p.No, k] > 18; if (now) _pressed[p.No, k] = _tick; return now; }   // a lost packet must not make two flares of one key
-            p.WantUse = Press(Sweep, 0); p.WantFlare = Press(Atomic, 1); p.Holds = (q.Buttons & Sweep) != 0; _keys[p.No] = q.Buttons;
+            if (Craft != null && Press(Guard, 0)) Craft.HandsOver(p); p.WantUse = Press(Sweep, 0); p.WantFlare = Press(Atomic, 1); p.Holds = (q.Buttons & Sweep) != 0; _keys[p.No] = q.Buttons;
         }
     }
     /// <summary>What a key means on foot: run, crouch (the key that dives), jump or bite to throw oneself aside. The rest is not guessed.</summary>
@@ -67,7 +67,7 @@ public sealed partial class WorldSim
         ref ActorState a = ref _a[OnFoot + p.No]; int tick = _tick; bool was = (a.Act & 1) != 0; a.X = Q(p.X); a.Y = Q(p.Y); a.Z = Q(p.Z); a.VX = Q(p.Vx); a.VY = 0; a.VZ = Q(p.Vz); a.Yaw = Turn16(p.Yaw); a.AimYaw = Turn16(p.FlareYaw); a.Size = (int)(Person.BodyR * NetConst.SizeUnit); a.Species = Walker; a.Seat = _walk[p.No] >= 0 ? _walk[p.No] : -1;
         a.Flags = p.Alive ? (int)ActorFlags.Alive : 0; a.Turning = (int)MathF.Round(p.Crouch * 1000); a.Food = (int)MathF.Round(p.Stamina * 20000); a.Heat = Clock(p.Winded); a.Rooted = Clock(p.DiveLeft); a.Depth = Clock(p.DiveWait); a.MoveK = Clock(p.Under); a.Sunk = Clock(p.Safe); a.GuardYaw = Clock(p.LidWait); a.Speedy = p.Flares; a.FallEnd = Clock(p.Bleed); a.StunEnd = (int)MathF.Round(p.Help * 1000); a.Eaten = p.Helped; a.Falls = p.Falls;
         a.Act = (p.Down ? 1 : 0) | (p.Aboard ? 2 : 0) | (p.Gone ? 4 : 0) | (p.Holds ? 8 : 0) | _keys[p.No] << 8; if (p.Alive) a.Health = 1000; else if (a.Health >= 0) a.Health = -tick; if (p.Down != was) { if (p.Down) a.DownAt = tick; else a.DownEnd = tick; }
-        if (Craft != null) { a.VY = Q(p.Vy); if (p.Air) a.Flags |= (int)ActorFlags.Air; a.KnockX = Q(p.From); a.KnockZ = (int)(Craft.ChargeOf(p) * 100); a.AimPitch = (int)(p.AimPitch * 1000); var r = Craft.Doings.Find(p.No); a.Stride = r == null ? 0 : r.On.Id + 1; a.Heavy = r == null ? 0 : Craft.Doings.Of(r.On).Nature.Holds.IndexOf(r.Hold) + 1; }
+        if (Craft != null) { a.VY = Q(p.Vy); if (p.Air) a.Flags |= (int)ActorFlags.Air; a.KnockX = Q(p.From); a.KnockZ = (int)(Craft.ChargeOf(p) * 100); a.AimPitch = (int)(p.AimPitch * 1000); a.Stride = Placed(Craft.Doings.Riding(p.No)); a.Heavy = Placed(Craft.Doings.Holding(p.No)); }
     }
     private static int Clock(float s) => Math.Max(0, (int)MathF.Round(s * NetConst.Rate));
     private static void PutPerson(Person p, in ActorState a)
@@ -96,7 +96,7 @@ public sealed partial class WorldSim
     private readonly List<WorldEvent> _foot = new(); private Person? _self;
     private void PredictPerson(ref ActorState s, in PlayerInput input, int tick)
     {
-        Person p = _self ??= new Person(); if (Craft != null && Own >= OnFoot) p.No = Own - OnFoot; int events = World.Events.Count; PutPerson(p, s); int held = s.Act >> 8; Wish(p, input, held); if (Craft != null) { Crafts(p, input, held); p.WantThrow = false; } /* throwing is the host's word */ long shown = World.Tick; World.At(tick); if (p.Alive && !p.Aboard) Foot!.Walk(p, World.Dt); World.At(shown); if (Craft != null) { World.Events.RemoveRange(events, World.Events.Count - events); s.VY = Q(p.Vy); s.Flags = p.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air; s.KnockX = Q(p.From); }
+        Person p = _self ??= new Person(); if (Craft != null && Own >= OnFoot) p.No = Own - OnFoot; int events = World.Events.Count; PutPerson(p, s); int held = s.Act >> 8; Wish(p, input, held); if (Craft != null) { Crafts(p, input, held); p.WantThrow = false; } /* throwing is the host's word */ long shown = World.Tick; World.At(tick); bool helm = Craft != null && Helm(p, tick); if (Craft != null) Craft.Off = s.Stride == 0; if (Craft != null && s.Stride != 0 && !helm) { /* along on something: it goes on as it went */ p.X += p.Vx * World.Dt; p.Y += p.Vy * World.Dt; p.Z += p.Vz * World.Dt; } else if (p.Alive && !p.Aboard) Foot!.Walk(p, World.Dt); if (Craft != null) Craft.Off = false; if (helm) Helmed(tick); World.At(shown); if (Craft != null) { World.Events.RemoveRange(events, World.Events.Count - events); s.VY = Q(p.Vy); s.Flags = p.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air; s.KnockX = Q(p.From); }
         s.X = Q(p.X); s.Y = Q(p.Y); s.Z = Q(p.Z); s.VX = Q(p.Vx); s.VZ = Q(p.Vz); s.Yaw = Turn16(p.Yaw); s.AimYaw = Turn16(p.FlareYaw); s.Turning = (int)MathF.Round(p.Crouch * 1000); s.Food = (int)MathF.Round(p.Stamina * 20000); s.Heat = Clock(p.Winded); s.Rooted = Clock(p.DiveLeft); s.Depth = Clock(p.DiveWait); s.MoveK = Clock(p.Under); s.Sunk = Clock(p.Safe); s.GuardYaw = Clock(p.LidWait); s.Act = s.Act & 247 | ((input.Buttons & Sweep) != 0 ? 8 : 0) | input.Buttons << 8;
     }
     private static void PersonBetween(ref ActorState a, in ActorState q, double view) { if (q.DownAt <= view && q.DownEnd <= view || q.DownAt == a.DownAt && q.DownEnd == a.DownEnd) { a.Act = q.Act; a.DownAt = q.DownAt; a.DownEnd = q.DownEnd; } if ((q.Flags & (int)ActorFlags.Alive) == 0 && -q.Health <= view) { a.Flags = q.Flags; a.Health = q.Health; } }
@@ -107,7 +107,7 @@ public sealed partial class WorldSim
             ActorState a; float x, y, z; bool own = OnFoot + i == s.Actor, there = own; if (own) a = s.Own(out x, out y, out z); else there = s.Seen(OnFoot + i, out a, out x, out y, out z); if (!there || a.Species != Walker) continue; while (g.People.Count <= i) g.People.Add(new Person { No = g.People.Count }); Person p = g.People[i]; float ox = p.X, oz = p.Z; int help = p.No; PutPerson(p, a); p.X = x; p.Y = y; p.Z = z; _walk[i] = a.Seat;
             if (own && s.Seen(OnFoot + i, out ActorState t, out _, out _, out _)) { p.Down = (t.Act & 1) != 0; p.Aboard = (t.Act & 2) != 0; p.Alive = (t.Flags & (int)ActorFlags.Alive) != 0; p.Bleed = t.FallEnd / (float)NetConst.Rate; p.Help = t.StunEnd * 0.001f; p.Flares = t.Speedy; if (Craft != null) { a.Stride = t.Stride; a.Heavy = t.Heavy; Craft.Charges(p, t.KnockZ / 100f); } }   // what happens to me is shown when it is shown on the others
             float way = MathF.Abs(p.X - ox) + MathF.Abs(p.Z - oz); if (way < 5) p.Moved += way; if (own) { p.WantCrouch = (s.Input.Buttons & Down) != 0; p.WantSprint = (s.Input.Buttons & Run) != 0; }
-            if (Craft != null) { Craft.Holds(p, a.Stride - 1, a.Heavy - 1); p.AimPitch = a.AimPitch * 0.001f; p.AimYaw = p.FlareYaw; }
+            if (Craft != null) { Rides(p, a.Stride, a.Heavy, s.ViewTick); p.AimPitch = a.AimPitch * 0.001f; p.AimYaw = p.FlareYaw; }
         }
         double view = s.ViewTick; for (int i = 0; i < _foot.Count; i++) { WorldEvent e = _foot[i]; if (e.B > view) continue; _foot.RemoveAt(i--); Shown1(e, view); }
         if (Stage == PartyPhase.Play) { float t = (float)Math.Max(0, (view - _startTick) / NetConst.Rate); if (g.Rescue >= 0) g.Rescue = MathF.Max(0, Survival.RescueTime - (float)(view - _landTick) / NetConst.Rate); g.Elapsed = t; g.Waits = false; foreach (Person p in g.People) if (p.Here) foreach (Survival.Hunter h in g.Hunters) g.Nearest = MathF.Min(g.Nearest, MathF.Sqrt((h.M.X - p.X) * (h.M.X - p.X) + (h.M.Z - p.Z) * (h.M.Z - p.Z))); }
