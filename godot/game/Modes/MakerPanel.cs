@@ -14,7 +14,9 @@ namespace Deepmaw;
 public partial class MakerPanel : Control
 {
     public Maker Maker; public Func<Person> Me; /* online: this player is one of the monsters and makes nothing; the match has not begun; why the host said no, and when */ public Func<bool> Away = () => false; public Func<(Refused Why, float At)> Denied; float denied; bool Rests => Away() || Maker.Shared && Maker.Game.Waits; public Camera3D Eye; public const float Slow = 0.2f;
-    public bool Typing { get; private set; } public bool Wheel { get; private set; } public bool Open => Typing || Wheel; string text = ""; List<string> offers = new(); readonly List<string> last = new(); string[] ring = Array.Empty<string>(); int pick = -1; Vector2 aim; string say = ""; float sayFor, refused; int heard; readonly List<(string T, float Age, Monster M, bool Good)> floats = new(); MeshInstance3D mark; float price; Phrase phrase; Sense sense; bool gamepad;
+    /// <summary>Somebody types a thing just now, wherever: the text line stays closed.</summary>
+    public static bool Writes { get; private set; } public override void _ExitTree() => Writes = false;
+    bool typing; public bool Typing { get => typing; private set { typing = value; Writes = value; } } public bool Wheel { get; private set; } public bool Open => Typing || Wheel; string text = ""; List<string> offers = new(); readonly List<string> last = new(); string[] ring = Array.Empty<string>(); int pick = -1; Vector2 aim; string say = ""; float sayFor, refused; int heard; readonly List<(string T, float Age, Monster M, bool Good)> floats = new(); MeshInstance3D mark; float price; Phrase phrase; Sense sense; bool gamepad;
     static readonly string[] Ideas = { "piano", "oil", "camp fire", "wall", "glue", "battery", "meat", "anvil", "siren", "car", "net", "boulder", "banana skin", "cow", "generator", "crate" };
     public override void _Ready()
     {
@@ -68,7 +70,7 @@ public partial class MakerPanel : Control
     void Say(string s) { if (string.IsNullOrEmpty(s)) return; say = s; sayFor = 3.5f; }
     public override void _Input(InputEvent e)
     {
-        if (Maker.Game.Ending != Ending.None || GetTree().Paused || Rests) return; if (e is InputEventJoypadButton) gamepad = true; if (e is InputEventKey or InputEventMouseButton) gamepad = false;
+        if (Maker.Game.Ending != Ending.None || GetTree().Paused || Rests || Deepmaw.Game.Net.VoiceLine.Typing) return; if (e is InputEventJoypadButton) gamepad = true; if (e is InputEventKey or InputEventMouseButton) gamepad = false;
         if (Typing && keys && e is InputEventJoypadButton j) { GetViewport().SetInputAsHandled(); if (j.Pressed && !leave) Pad(j.ButtonIndex); else if (leave && !j.Pressed && j.ButtonIndex is JoyButton.A or JoyButton.B) { leave = false; Finish(); } /* on letting go: the same button is a leap or a grip in the street */ return; }
         if (Typing && keys && e is InputEventJoypadMotion { Axis: JoyAxis.TriggerRight, AxisValue: > 0.6f }) { GetViewport().SetInputAsHandled(); Finish(); return; }
         if (!Open && e is InputEventJoypadButton { Pressed: true } g && (int)g.ButtonIndex == UiSettings.PadOf("guard")) { Begin(true); GetViewport().SetInputAsHandled(); return; }

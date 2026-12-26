@@ -96,7 +96,9 @@ public sealed partial class Doings
     {
         on = null; hold = default; float best = far * far; foreach (var b in bodies.All) { if (b.Gone || (b.Centre - hands).Length > b.Reach + far) continue; var st = b.Stand; foreach (var h in Of(b).Nature.Holds) { if (may != null && !may(h.How)) continue; V d = st.Place(h.At) - hands; float l = V.Dot(d, d); if (l < best) { best = l; on = b; hold = h; } } } return on != null;
     }
-    public Rider Take(int who, float weight, Body on, Place hold) { Drop(who, hold.How == Grasp.Take); var l = Of(on).Nature.Places; int k = l.FindIndex(p => p.How == hold.How && (p.At - hold.At).Length < 1e-3f); var r = new Rider { Who = who, Weight = weight, On = on, Hold = hold, Place = k }; Riders.Add(r); on.Wake(); return r; }
+    /// <summary>Whoever has the place at the helm of a thing that can be steered steers it; a thing that sits there (Who below 0) does not, it is only carried.</summary>
+    public void Helms(Rider r) { var n = Of(r.On).Nature; r.Steers = r.Who >= 0 && n.Steered && r.Place >= 0 && r.Place == n.Helm && !r.On.Thing.Driverless; }
+    public Rider Take(int who, float weight, Body on, Place hold) { Drop(who, hold.How == Grasp.Take); var l = Of(on).Nature.Places; int k = l.FindIndex(p => p.How == hold.How && (p.At - hold.At).Length < 1e-3f); var r = new Rider { Who = who, Weight = weight, On = on, Hold = hold, Place = k }; Helms(r); Riders.Add(r); on.Wake(); return r; }
     /// <summary>Lets go; gives the speed they leave with.</summary>
     public V Let(int who) => Drop(who, Riding(who) == null);
     public V Release(int who) => Drop(who, true);

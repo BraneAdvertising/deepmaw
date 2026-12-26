@@ -80,7 +80,7 @@ public sealed class SpeechLine
                     {
                         float t = (float)(read - at); v = ring[at % Size] * (1 - t) + ring[(at + 1) % Size] * t; read += stretch; speaks = true;
                         /* the ring-in made the voice late: what waits is made up for in the pauses, and a little by speaking faster */
-                        float waits = (float)(wrote - read); stretch = waits > 0.16f * Hz ? 1.035f : 1; long b = (long)read / Bit; if (b != piece) { piece = b; if (!still[b % still.Length]) held = 0; else if (++held > 6 && waits > 0.09f * Hz) read = (b + 1) * Bit; }
+                        float waits = (float)(wrote - read); stretch = waits > 0.16f * Hz ? 1.035f + 0.03f * Num.Smooth(0.25f, 0.6f, waits / Hz) : 1; long b = (long)read / Bit; if (b != piece) { piece = b; if (!still[b % still.Length]) held = 0; else if (++held > (waits > 0.35f * Hz ? 2 : 6) && waits > 0.09f * Hz) read = (b + 1) * Bit; }
                     }
                     else if (ended || quiet > Silence) { Talking = false; begun = false; if (onAir) close = Close; }
                 }

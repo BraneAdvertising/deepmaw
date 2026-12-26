@@ -104,6 +104,8 @@ public sealed class Outline
     /// <summary>The bridge of the nose: a ridge on the head from between the eyes to the nose.</summary>
     void Bridge(Fields f) { var sk = flesh[f.Text("on")]; float a = f.Number("from", 1), e = MathF.Min(f.Number("to", 3), sk.Rings.Length - 1.001f), k = o.K * head.Big; var w = f.Numbers("r"); var g = new (V, float, float, float)[5]; for (int i = 0; i < 5; i++) { float t = i / 4f, at = a + (e - a) * t, r = (w[0] + (w[1] - w[0]) * t) * k, thin = i == 0 ? 0.3f : 1; g[i] = (sk.At(at, 0), f.Number("high", 0.004f) * k * thin, r, r * thin); } o.Fix("bridge", c.Text("made of", "fur"), new Flesh(Body.Tube(V.Up, g), V.Right, 10, 2) { Coat = Other(c.Fields(f.Text("on"))) ?? o.Coat }.Piece(0, 4), On(f), g[0].Item1, Role.Covers); }
 
+    /// <summary>So many pairs of legs more than it has.</summary>
+    int Extra { get { if (b.Wish?.Features != null && c.Has("fore") && c.Has("hind")) foreach (var q in b.Wish.Features) if (q.Part is "legs" or "feet" && q.Count > 4) return Math.Clamp(q.Count / 2 - 2, 0, Limits.Parts / 2 - 2); return 0; } }
     void Legs(string key, Fields f)
     {
         var n = f.Numbers("slices"); var j = f.Numbers("joints"); var at = new (int, float)[4]; for (int i = 0; i < 4; i++) at[i] = ((int)j[i * 2], j[i * 2 + 1]); var hoof = f.Text("hoof").Split(gap, StringSplitOptions.RemoveEmptyEntries); float meat = c.Number(key == "hind" ? "form.haunch" : "form.shoulder", 0), hock = key == "hind" ? c.Number("form.hock", 0) * n[0] : 0; if (meat != 0 || hock != 0)
@@ -114,7 +116,11 @@ public sealed class Outline
         {
             float hipZ = (n[1] + n[2]) / 2, up = (n[0] + shift) / n[0], ankle = n[at[3].Item1 * 5]; for (int i = 0; i < n.Length; i += 5) { float m = (n[i + 1] + n[i + 2]) / 2, t = legs.Thick * (n[i] < ankle ? foot : 1); n[i + 1] = m + (n[i + 1] - m) * t + hipZ * (trunk.Long - 1); n[i + 2] = m + (n[i + 2] - m) * t + hipZ * (trunk.Long - 1); n[i] *= up; n[i + 3] *= t; n[i + 4] *= trunk.Wide; }
         }
-        o.Legs(f.Text("name", key), On(f), n, at, f.Number("fold", 1), (int)f.Number("rank", 0), f.Number("off", 0), f.Number("ends", 1), (int)f.Number("sides", 12), hoof.Length > 0 ? Tint(hoof[0]) : null, hoof.Length > 0 ? (int)Card.Number(hoof[1]) : 0, Other(f));
+        int more = Extra; if (more > 0 && key == "hind" && c.Has("fore"))
+        {   /* "a dog with twelve legs": more pairs between the hind ones and the fore ones, each a real leg that walks in its turn */
+            var g = c.Fields("fore"); var s = g.Numbers("slices"); float z0 = (n[1] + n[2]) / 2, z1 = (s[1] + s[2]) / 2 * trunk.Long; for (int i = 1; i <= more; i++) { float t = i / (more + 1f); var l = (float[])n.Clone(); for (int k = 0; k < l.Length; k += 5) { l[k + 1] += (z1 - z0) * t; l[k + 2] += (z1 - z0) * t; l[k + 4] *= 0.94f; } o.Legs("middle " + i, On(t < 0.5f ? f : g), l, at, f.Number("fold", 1), i, (f.Number("off", 0) + 0.37f * i) % 1, f.Number("ends", 1), (int)f.Number("sides", 12), hoof.Length > 0 ? Tint(hoof[0]) : null, hoof.Length > 0 ? (int)Card.Number(hoof[1]) : 0, Other(f)); }
+        }
+        o.Legs(f.Text("name", key), On(f), n, at, f.Number("fold", 1), (int)f.Number("rank", 0) + (key == "fore" ? more : 0), f.Number("off", 0), f.Number("ends", 1), (int)f.Number("sides", 12), hoof.Length > 0 ? Tint(hoof[0]) : null, hoof.Length > 0 ? (int)Card.Number(hoof[1]) : 0, Other(f));
         if (f.Has("shank")) for (int i = o.Beast.Legs.Count - 2; i < o.Beast.Legs.Count; i++) for (int k = 2; k < 4; k++) b.Thing.Parts[o.Beast.Legs[i].Bones[k]].Colour = Tint(f.Text("shank"));
     }
     void Stalk(string key, Fields f) { foreach (float s in new[] { 1f, -1f }) { var n = f.Numbers("line"); var p = new V[5]; for (int i = 0; i < 5; i++) p[i] = Real(At(n, i, s, '-')); var t = f.Numbers("thick"); float k = f.Number("stout", 1) * o.K; var th = new (int, float, float)[t.Length / 3]; for (int i = 0; i < th.Length; i++) th[i] = ((int)t[i * 3], t[i * 3 + 1], t[i * 3 + 2] * k * legs.Thick); o.Stalk((s > 0 ? "left " : "right ") + f.Text("name", key), On(f, s), p, th, (int)f.Number("rank", 0), s, (f.Number("off", 0) + (s > 0 ? 0.5f : 0)) % 1, f.Number("ends", 1), (int)f.Number("sides", 8)); } }

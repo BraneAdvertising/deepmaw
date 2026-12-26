@@ -35,6 +35,7 @@ if (args.Length > 0 && args[0] == "fission") { Core(); return bad == 0 ? 0 : 1; 
 /* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), args.Contains("film"), args.Length > 3 && args[3] != "film" ? 0.03 : 0.15, args.Length > 3 && args[3] != "film" ? float.Parse(args[3]) : 0); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "make") { Make(args.Length > 1 ? args[1] : ""); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "plans") { Plans.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "voices") { Voices.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "rides") { Ride(args.Length > 1 ? args[1] : ""); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "prints") { Makes.Same(); return 0; }
 if (args.Length > 0 && args[0] == "clock") { Clock(); return bad == 0 ? 0 : 1; }
@@ -48,7 +49,7 @@ Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Ready(); Clock(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Lands.Run((c, t, v) => Ok(c, t, v)); Lands.Left((c, t, v) => Ok(c, t, v)); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Make(""); Ride(""); Plans.Run((c, t, v) => Ok(c, t, v)); Tale(); Wanted(); Mercy(); Ring(); Base(); Under(); Core(); Three(); Seas(); Beyond(); Cards.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
+Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Ready(); Clock(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Lands.Run((c, t, v) => Ok(c, t, v)); Lands.Left((c, t, v) => Ok(c, t, v)); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Make(""); Ride(""); Plans.Run((c, t, v) => Ok(c, t, v)); Voices.Run((c, t, v) => Ok(c, t, v)); Tale(); Wanted(); Mercy(); Ring(); Base(); Under(); Core(); Three(); Seas(); Beyond(); Cards.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 12, false, 0.03, 30); }
