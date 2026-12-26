@@ -5,13 +5,22 @@
 #include "../street/lens.gdshaderinc"
 #include "../look/snow.gdshaderinc"
 #include "skins.gdshaderinc"
+#include "../look/thin.gdshaderinc"
+
+vec3 widen(vec3 at, vec3 q, vec3 half_, vec3 a, vec3 b, vec3 c, vec3 eye, mat4 pr, vec2 vp, out float kept_) {   /* metres to add; only for what is long and thin: screws would become grains */
+	float far = distance(at, eye), long_ = max(half_.x, max(half_.y, half_.z)); vec3 m = vec3(0.0); kept_ = 1.0; if (long_ < 0.12 || float(half_.x * 7.0 < long_) + float(half_.y * 7.0 < long_) + float(half_.z * 7.0 < long_) < 1.5 /* a board is no post */) return m; for (int i = 0; i < 3; i++) { float h = max(half_[i], 0.002); if (h * 7.0 > long_) continue; float e = thin_more(h, far, pr, vp); if (e <= 0.0 || e * 4.0 > long_) continue; kept_ = min(kept_, h / (h + e)); m += (i == 0 ? a : i == 1 ? b : c) * clamp(q[i] / h, -1.0, 1.0) * e; } return m; }
 uniform highp sampler2DArray rows : filter_nearest, repeat_disable;
 uniform sampler2D stuffs : filter_nearest;   // game/Make/Depot.cs: for each stuff roughness, metal, kind of surface, strength | layer of the pictures, how often in a metre, relief, what lies under its skin (0 the same, 1 iron, 2 wood, 3 pale)
 uniform sampler2DArray stuff_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2DArray stuff_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D prints : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 global uniform vec4 look_wet;   // rain, how wet, lamps lit, seconds
 varying flat ivec4 who; /* row of the thing, its part, stuff, mark */ varying flat vec4 has; /* age, a number of its own, glow, charred */ varying flat vec4 body; /* half sizes of the part, its form */
-varying flat float rusted; /* 0 to 1: asked for as rusty */ varying flat float showy; /* 1: somebody asked for this stuff by name: its pattern grows with the thing, so that one sees it from afar */ varying flat vec4 whole; varying flat float big; /* how much finer the spots are on a small thing */ varying vec3 tint; varying vec3 lp; varying vec3 own; varying vec3 on; varying vec3 ln; varying flat vec3 wn0; varying flat vec3 wn1; varying flat vec3 wn2; varying vec3 wp; varying vec4 uvs;
+varying flat vec4 few;   // four single numbers in one: a program has room for 32 only
+#define rusted few.x
+#define showy few.y
+#define big few.z
+#define kept few.w
+ /* 0 to 1: asked for as rusty */  /* 1: somebody asked for this stuff by name: its pattern grows with the thing, so that one sees it from afar */ varying flat vec4 whole;  /* how much finer the spots are on a small thing */ varying vec3 tint; varying vec3 lp; varying vec3 own; varying vec3 on; varying vec3 ln; varying flat vec3 wn0; varying flat vec3 wn1; varying flat vec3 wn2; varying vec3 wp; varying vec4 uvs;
 vec4 cell(int i) { return texelFetch(rows, ivec3(i & 255, (i >> 8) & 255, i >> 16), 0); }
 float hash(float p) { return fract(sin(p * 91.17 + 3.1) * 43758.5453); }
 float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -21,13 +30,13 @@ mat3 about(vec3 a, float r) { float c = cos(r), s = sin(r), k = 1.0 - c; return 
 #ifdef PLAIN
 // An ordinary mesh (game/Make/MakeView.cs): one thing, some of its parts or a shard of one. CUSTOM0: stuff / 255, part, how charred, how much it glows; CUSTOM1: the place in the whole thing, and that of its row.
 void vertex() {
-	int base = int(CUSTOM1.w), pa = base + int(cell(base + 1).x) + 8 * int(CUSTOM0.y); vec4 h0 = cell(base), h1 = cell(base + 1), h2 = cell(base + 2), r0 = cell(pa), r1 = cell(pa + 1), r2 = cell(pa + 2), k4 = cell(pa + 4); body = cell(pa + 3); vec3 at = CUSTOM1.xyz, n = NORMAL;
+	kept = 1.0; int base = int(CUSTOM1.w), pa = base + int(cell(base + 1).x) + 8 * int(CUSTOM0.y); vec4 h0 = cell(base), h1 = cell(base + 1), h2 = cell(base + 2), r0 = cell(pa), r1 = cell(pa + 1), r2 = cell(pa + 2), k4 = cell(pa + 4); body = cell(pa + 3); vec3 at = CUSTOM1.xyz, n = NORMAL;
 	tint = pow(COLOR.rgb, vec3(2.2)); uvs = vec4(UV, UV2); who = ivec4(base, pa, int(k4.x + 0.5), int(k4.y + 0.5)); has = vec4(h1.z, h1.w, CUSTOM0.w, CUSTOM0.z); lp = at; ln = n; big = clamp(1.4 / h0.w, 1.0, 14.0); whole = vec4(h0.xyz, h0.w); showy = mod(h2.w + 0.5, 2.0) > 1.0 ? 1.0 : 0.0; rusted = floor(h2.w * 0.5 + 0.01) * 0.1; own = vec3(dot(r0.xyz, at) + r0.w, dot(r1.xyz, at) + r1.w, dot(r2.xyz, at) + r2.w); on = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n)); wn0 = normalize(MODEL_MATRIX[0].xyz); wn1 = normalize(MODEL_MATRIX[1].xyz); wn2 = normalize(MODEL_MATRIX[2].xyz); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; VERTEX = bend(VERTEX, MODEL_MATRIX);
 }
 #else
 void vertex() {
 	int base = int(COLOR.r + 0.5); vec4 h0 = cell(base), h1 = cell(base + 1), h2 = cell(base + 2), b = cell(base + int(h2.x + COLOR.g + 0.5)); int v = VERTEX_ID; float since = COLOR.b, burnt = COLOR.a;
-	if (v >= int(b.y) * 3) { VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0); who = ivec4(0); has = vec4(0.0); body = vec4(1.0); tint = lp = own = on = ln = wp = vec3(0.0); uvs = vec4(0.0); big = 1.0; whole = vec4(1.0); showy = 0.0; rusted = 0.0; wn0 = wn1 = wn2 = vec3(0.0); }
+	if (v >= int(b.y) * 3) { VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0); who = ivec4(0); has = vec4(0.0); body = vec4(1.0); tint = lp = own = on = ln = wp = vec3(0.0); uvs = vec4(0.0); big = 1.0; whole = vec4(1.0); showy = 0.0; rusted = 0.0; wn0 = wn1 = wn2 = vec3(0.0); kept = 1.0; }
 	else {
 		vec4 four = cell(base + int(b.x) + v / 4); int c = int(four[v & 3] + 0.5); vec4 p0 = cell(base + int(b.z) + 2 * c), p1 = cell(base + int(b.z) + 2 * c + 1); ivec3 q = ivec3(p0.xyz) /* whole numbers up to 2^24: adding a half would round them wrongly */; int part = (q.x >> 16) | ((q.y >> 16) << 8);
 		vec3 at = vec3(q & ivec3(65535)) * (h0.w / 65535.0) + h0.xyz; int nn = int(p0.w); vec2 o = vec2(float(nn & 4095), float(nn >> 12)) / 4095.0 * 2.0 - 1.0; vec3 n = vec3(o.x, 1.0 - abs(o.x) - abs(o.y), o.y); if (n.y < 0.0) n.xz = (1.0 - abs(n.zx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0); n = normalize(n);
@@ -42,6 +51,7 @@ void vertex() {
 			float ground = MODEL_MATRIX[3].y + 3.0 - INSTANCE_CUSTOM.y, t = INSTANCE_CUSTOM.w, go = 1.0 - exp(-3.2 * t), a = hash(g + has.y * 57.0) * TAU, far = (0.35 + 1.5 * hash(g * 1.7 + has.y)) * hurt * (0.5 + k5.w); mat3 r = mat3(MODEL_MATRIX); vec3 mid = (MODEL_MATRIX * vec4(k5.xyz, 1.0)).xyz, rest = mid + vec3(cos(a), 0.0, sin(a)) * far * go; float hop = 0.5 * hurt * k5.w;
 			rest.y = max(ground + 0.05, mid.y + 3.0 * hop * t - 4.9 * t * t); mat3 spin = about(normalize(vec3(hash(g + 2.0) - 0.5, 0.2, hash(g + 5.0) - 0.5)), (hash(g + has.y) - 0.5) * 5.0 * min(1.0, t * 1.6)); vec3 w = rest + spin * (r * (VERTEX - k5.xyz)); w.y = max(w.y, ground + 0.01); mat3 inv = inverse(r); VERTEX = inv * (w - MODEL_MATRIX[3].xyz); NORMAL = normalize(inv * (spin * (r * NORMAL))); }
 		else if (hurt > 0.05 && who.z <= 4 && who.z != 1) { vec3 f = floor(VERTEX * 5.0), w = vec3(hash3(f + 1.0), hash3(f + 5.0), hash3(f + 9.0)) - 0.5; VERTEX += w * 0.1 * hurt; }   // sheet metal is dented
+		{ float k_; vec3 eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; VERTEX += widen(VERTEX, own, body.xyz, r0.xyz, r1.xyz, r2.xyz, eye, PROJECTION_MATRIX, VIEWPORT_SIZE, k_); kept = k_; }
 		wn0 = normalize(MODEL_MATRIX[0].xyz); wn1 = normalize(MODEL_MATRIX[1].xyz); wn2 = normalize(MODEL_MATRIX[2].xyz); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; VERTEX = bend(VERTEX, MODEL_MATRIX);
 	}
 }
@@ -154,7 +164,7 @@ void fragment() {
 	if (m > 0.5) EMISSION += c * mirror(reflect(-eye, worldN).y, r) * 0.42 * day * m; if (kind == 8 || kind == 21 || kind == 22) EMISSION += (0.35 * mirror(reflect(-eye, worldN).y, 0.02) * mix(0.15, 1.0, pow(1.0 - face, 2.0)) + (kind == 22 ? 3.0 * pow(max(0.0, dot(worldN, normalize(vec3(0.4, 0.8, 0.45)))), 24.0) : 0.0)) * day * mix(vec3(1.0), c, 0.3); if (rim > 0.0) EMISSION += (c + 0.04) * rim * pow(1.0 - face, 2.5) * day;
 	if (kind == 15) EMISSION = max(EMISSION, tint * mix(0.12, 3.2, look_wet.z)); if (has.z > 0.0) { vec3 gl = tint / max(max(tint.r, max(tint.g, tint.b)), 0.04); gl = mix(vec3(1.0, 0.72, 0.22), gl, 0.45); EMISSION += gl * has.z * (3.5 + 9.0 * pow(1.0 - face, 1.2)); c *= 0.3; } c = mix(c, vec3(0.015), has.w); r = mix(r, 0.95, has.w);
 	float drinks = kind >= 3 && kind <= 6 || kind == 13 || kind == 16 || kind == 17 || kind == 19 || kind == 24 || kind == 30 ? 0.55 : 0.92; c *= mix(1.0, drinks, look_wet.y); if (look_snow.x > 0.0 && kind != 8 && kind != 15) { m *= 1.0 - lk_snow(wp.xz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.9, c, r, sp); }
-	ALBEDO = min(c, vec3(showy > 0.5 ? 0.7 : 0.9)) /* in full sun white must keep room for its pattern */; ROUGHNESS = clamp(r * mix(1.0, 0.55, look_wet.y), 0.04, 1.0); METALLIC = m; SPECULAR = sp;
+	ALBEDO = thin_tone(min(c, vec3(showy > 0.5 ? 0.7 : 0.9)), kept) /* in full sun white must keep room for its pattern */; ROUGHNESS = clamp(r * mix(1.0, 0.55, look_wet.y), 0.04, 1.0); METALLIC = m; SPECULAR = sp;
 #ifdef CLEAR
 	ALPHA = clamp(max(clear, max(seamA, pow(1.0 - face, 2.2) * 0.95)), 0.0, 1.0);
 #endif
