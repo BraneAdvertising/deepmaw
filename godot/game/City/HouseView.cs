@@ -22,8 +22,8 @@ public partial class HouseView : Node3D
     {
         foreach (var s in regions.Values)
         {
-            if (s.Made != null) { s.Node.Mesh = s.Made; s.Made.Dispose(); s.Made = null; s.Busy = false; foreach (var (a, b) in s.Old) { Lent<float>.Back(a); Lent<int>.Back(b); } s.Old.Clear(); foreach (var (id, v) in s.Has) { var d = drawn[id]; d.Joined = v; if (d.Version == v) d.Shade.Visible = false; } }
-            if (s.Busy) continue; bool news = false; foreach (int id in s.Of) { var d = drawn[id]; news |= d.Joined != d.Version && time - d.Since > (wait ? 0 : Quiet); } if (!news) continue;
+            if (s.Made != null) { s.Node.Mesh = s.Made; s.Made.Dispose(); s.Made = null; s.Busy = false; foreach (var (a, b) in s.Old) { Lent<float>.Back(a); Lent<int>.Back(b); } s.Old.Clear(); foreach (int id in s.Of) drawn[id].Joined = -1; foreach (var (id, v) in s.Has) { var d = drawn[id]; d.Joined = v; if (d.Version == v) d.Shade.Visible = false; } }
+            if (s.Busy) continue; bool news = false; foreach (int id in s.Of) { var d = drawn[id]; news |= d.Joined != d.Version && (d.Joined >= 0 /* it has changed: the old shadow of a house that has fallen made a black pit of its floor */ || time - d.Since > (wait ? 0 : Quiet)); } if (!news) continue;
             s.Busy = true; var l = s.Parts; l.Clear(); s.Has.Clear(); foreach (int id in s.Of) { var d = drawn[id]; if (d.Joined != d.Version && time - d.Since <= (wait ? 0 : Quiet)) continue; l.Add((d.Shade.Position - s.At, d.Pos, d.Numbers, d.Index, d.Corners)); s.Has.Add((id, d.Version)); }
             void Join() { var m = s.All; m.Clear(); foreach (var (at, pos, numbers, index, corners) in l) { int p0 = m.Points; for (int i = 0; i < numbers; i += 3) m.Add(pos[i] + at.X, pos[i + 1] + at.Y, pos[i + 2] + at.Z, 0, 1, 0, Face.Plaster, 0, 0, 0); for (int i = 0; i < corners; i += 3) m.Tri(p0 + index[i], p0 + index[i + 1], p0 + index[i + 2]); } s.Made = Hand(m); }
             if (wait) Join(); else Masons.Do(() => { try { Join(); } catch (Exception e) { GD.PrintErr($"ERROR shadows of torn houses: {e}"); s.Made = new ArrayMesh(); } });
@@ -121,7 +121,7 @@ public partial class HouseView : Node3D
         foreach (var f in breaking.Landed) { if (f.Rooms.Length >= Fx.Told && Fx.TellsFalls) continue; /* Fx/FxTower.cs */ float s = MathF.Min(f.Wide * 0.7f, 24), reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.55f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach; int n = Math.Clamp(f.Rooms.Length / 5, 5, 110); dust.Puff(x, f.Ground, z, n, s, 4 + s * 0.9f, 1.5f, 3 + s * 0.45f, 8, time, 0.5f); dust.Puff(x, f.Ground + s * 0.3f, z, n / 2, s * 0.8f, 2, 3 + f.Tall * 0.12f, 3 + s * 0.5f, 9, time, 0.8f); }
         foreach (var (id, s) in breaking.Sags)
         {
-            if (!drawn.TryGetValue(id, out var d) || d.Node == null) continue; float go = Math.Clamp((time - s.Since) / MathF.Max(s.Lasts, 0.1f), 0, 1); bool over = time > s.Since + s.Lasts + 0.6f || time < s.Since - 1; if (over) { go = 0; breaking.Sags.Remove(id); } var h = breaking.Houses[id];
+            bool over = time > s.Since + s.Lasts + 0.6f || time < s.Since - 1; if (!drawn.TryGetValue(id, out var d) || d.Node == null) { if (over) breaking.Sags.Remove(id); /* or those nobody saw stay in the list for the whole match */ continue; } float go = Math.Clamp((time - s.Since) / MathF.Max(s.Lasts, 0.1f), 0, 1); if (over) { go = 0; breaking.Sags.Remove(id); } var h = breaking.Houses[id];
             var at = new Vector4(s.X - h.Xs[h.Nx] / 2, s.Z - h.Zs[h.Nz] / 2, s.Wide, s.Y); if (d.Sagged != d.Version && go >= 1) go = 0; if (go < 1) d.Sagged = d.Version; /* a new picture of the house: what sagged is gone from it */ foreach (var n in new[] { d.Node, d.Plain }) { n.SetInstanceShaderParameter(Names.Of("sag"), at); n.SetInstanceShaderParameter(Names.Of("sag_go"), go * go); }
         }
         breaking.Blows.Clear(); breaking.Landed.Clear();

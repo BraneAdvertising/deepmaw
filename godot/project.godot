@@ -23,6 +23,7 @@ boot_splash/show_image=false
 [audio]
 
 buses/default_bus_layout="res://game/buses.tres"
+driver/enable_input=true
 
 [debug]
 
@@ -104,6 +105,10 @@ look_body_street={
 "value": Vector4(0, 0, 0, 0)
 }
 look_body_side={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+look_body_day={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }

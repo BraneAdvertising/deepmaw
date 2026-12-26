@@ -79,6 +79,7 @@ public static class Stuffs
         new("peel",        900, 0.03f,   25, false, false, true,  0xe8c028, 0.45f, 0.0f),
         new("hull",       2700, 0.60f, 4000, false, true,  false, 0xffffff, 0.35f, 0.0f, 0.0015f),   // painted sheets riveted to one another: aircraft, trucks, ships
         new("lacquer",     650, 0.35f,  900, true,  false, false, 0x0c0b0b, 0.16f, 0.0f),   // wood under many coats: pianos
+        new("nose",       1000, 0.12f,  260, false, false, true,  0x17120f, 0.20f, 0.0f),   // wet and grained
     };
     static readonly Dictionary<string, Stuff> names = new();
     /// <summary>0 to 1: how badly a foot finds hold on it; how fast it holds a foot.</summary>

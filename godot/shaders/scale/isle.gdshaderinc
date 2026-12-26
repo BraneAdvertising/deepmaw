@@ -37,7 +37,7 @@ float shore(vec2 p, float n, float detail) {
 	return 0.86 + 0.12 * young - d + rough * (1.0 - young) * smoothstep(1.34, 0.85, out_) - 0.5 * smoothstep(1.05, 1.34, out_); }
 float height_of(vec2 p, float n) {
 	float s = shore(p, n, 0.0); if (s <= 0.0) return 0.35 * s; vec2 o = vec2(fract(n * 0.531), fract(n * 0.177)) * 40.0; float ridge = 1.0 - abs(noise(p * 2.6 + o) * 2.0 - 1.0), hill = noise(p * 5.2 + o.yx);
-	return smoothstep(0.0, 0.34, s) * (0.05 + 0.17 * ridge * ridge * mix(0.35, 1.3, fract(n * 0.919)) + 0.05 * hill) + 0.004; }
+	return (unit < 100.0 ? 1.8 : 1.0) /* from above, true heights read as a map */ * smoothstep(0.0, 0.34, s) * (0.05 + 0.17 * ridge * ridge * mix(0.35, 1.3, fract(n * 0.919)) + 0.05 * hill) + 0.004; }
 #endif
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (lifted > 0.0) wp = VERTEX + vec3(home_at.x, 0.0, home_at.y); what = COLOR;
@@ -45,6 +45,9 @@ void vertex() {
 	islet = max(own_seed, INSTANCE_CUSTOM.x); young = own_seed > 0.0 ? 0.0 : INSTANCE_CUSTOM.y; isl_at = vec3(0.0);
 	if (islet > 0.0) { isl_at = VERTEX; if (own_seed <= 0.0 || COLOR.g < 0.01) { vec2 p = VERTEX.xz; float e = 0.06; vec3 hs; for (int k = 0; k < 3; k++) hs[k] = height_of(p + vec2(k == 1 ? e : 0.0, k == 2 ? e : 0.0), islet); float h = hs.x; NORMAL = normalize(vec3(h - hs.y, e, h - hs.z)); isl_at.y = h; bool high = own_seed <= 0.0 && CAMERA_POSITION_WORLD.y > 72e3;   /* from there the sea is one solid skin (far_sea): the shelf lies on it as colour */
 		float big = length(MODEL_MATRIX[0].xyz); VERTEX.y = high ? max(h, 0.0) + 60.0 / big : own_seed > 0.0 ? max(h, 0.0) : length(p) > 1.4 ? VERTEX.y : mix(h, VERTEX.y, young); } wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+#endif
+#ifndef BITES
+	if (islet <= 0.0 && unit < 1.5 && lifted <= 0.0 && VERTEX.y > 14.0) { float k = 1.0 + 0.9 * smoothstep(2400.0, 5200.0, CAMERA_POSITION_WORLD.y); VERTEX.y = 14.0 + (VERTEX.y - 14.0) * k; NORMAL = normalize(vec3(NORMAL.x * k, NORMAL.y, NORMAL.z * k)); }   /* mountains nearly twice as high once the trees are gone */
 #endif
 #ifdef BITES
 	if (loose > 0.5) { wp = vec3(from.xy + VERTEX.xz * from.z, VERTEX.y * from.z).xzy; on_land = (wp.xz - of_land) / (2.0 * land_half) + 0.5; }   /* it carries its own piece of the map */

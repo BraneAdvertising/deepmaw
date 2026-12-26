@@ -24,6 +24,7 @@ public sealed class Flesh
         float lo = MathF.Min(b.Wide, c.Wide), hi = MathF.Max(b.Wide, c.Wide), wide = a.Wide * ka + b.Wide * kb + c.Wide * kc + d.Wide * kd; return new(a.A * ka + b.A * kb + c.A * kc + d.A * kd, a.B * ka + b.B * kb + c.B * kc + d.B * kd, Math.Clamp(wide, 0.92f * lo, 1.08f * hi), b.Low + (c.Low - b.Low) * t);
     }
     V Side(in Ring r) { V u = r.A - r.B; float l = V.Dot(u, u); return l < 1e-12f ? side : (side - u * (V.Dot(side, u) / l)).Unit; }
+    internal V Across(in Ring r) => Side(r);
     /// <summary>A place on the skin: s along, a round (0 at end A, a quarter turn towards the side).</summary>
     public V At(float s, float a) { var r = Of(s); return On(r, Side(r), a); }
     static V On(in Ring r, V side, float a) { float c = MathF.Cos(a), z = MathF.Sin(a); V mid = V.Mix(r.B, r.A, r.Low); return mid + ((c > 0 ? r.A : r.B) - mid) * MathF.Abs(c) + side * (r.Wide * z); }
@@ -45,7 +46,7 @@ public sealed class Flesh
     /// <summary>A shape cut from a body: a wish for another colour reaches the coat through it.</summary>
     internal sealed class Cut : Shape
     {
-        internal Flesh Of => f; internal Cut Dyed(Flesh other) => new(other, from, to) { Wall = Wall };
+        internal Flesh Of => f; internal Cut Dyed(Flesh other) => new(other, from, to) { Wall = Wall }; internal int From => from; internal int To => to;
         readonly Flesh f; readonly int from, to; readonly V half, middle;
         public Cut(Flesh f, int from, int to) { this.f = f; this.from = from; this.to = to; V lo = new(1e9f, 1e9f, 1e9f), hi = -lo; for (int k = 0; k <= 2 * (to - from); k++) for (int i = 0; i < 12; i++) { V p = f.At(from + 0.5f * k, i * MathF.Tau / 12); lo = V.Least(lo, p); hi = V.Most(hi, p); } half = (hi - lo) * 0.5f; middle = (hi + lo) * 0.5f; }
         public override (V, V) Bounds => (half, middle);
