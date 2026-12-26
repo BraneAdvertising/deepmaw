@@ -16,7 +16,7 @@ public partial class UiRoot : CanvasLayer
     public bool Busy { get => busy; set { busy = value; Hud.Visible = !value && Playing && !Pause.Visible; if (!value) Away(); } }
     /// <summary>The player went to another window while it was loading: the match waits for him behind the menu.</summary>
     void Away() { if (Playing && looked && OwnsWindow && DisplayServer.GetName() != "headless" && !GetWindow().HasFocus()) SetPaused(true); } bool busy;
-    public PartyScreen Party { get; private set; }
+    public PartyScreen Party { get; private set; } public FriendsScreen Friends { get; private set; }
     /// <summary>Set for a match with other people: the menu opens, the game goes on. Line stands in that menu.</summary>
     public bool Live; public string LiveLine = "";
     public bool Playing { get; private set; } [Export] public bool OwnsWindow = true;
@@ -24,7 +24,7 @@ public partial class UiRoot : CanvasLayer
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; Layer = 10; UiSettings.Load(); UiSettings.Apply(GetWindow(), OwnsWindow && !placed); placed |= OwnsWindow; /* the window is put in its place once, not at every chapter */ Input.JoyConnectionChanged += Joy; GetWindow().SizeChanged += Fit; UiSettings.Changed += OnChanged;
-        MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); Party = this.Add(new PartyScreen { Visible = false }); MoveChild(Party, Pause.GetIndex()); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
+        MakeHud(); Subs = this.Add(new Subtitles { Theme = UiStyle.Theme() }); Title = this.Add(new TitleScreen()); Pause = this.Add(new PauseScreen { Visible = false }); End = this.Add(new EndScreen { Visible = false }); Party = this.Add(new PartyScreen { Visible = false }); MoveChild(Party, Pause.GetIndex()); Friends = this.Add(new FriendsScreen { Visible = false }); fps = this.Add(UiStyle.Text("", 13, 700, UiStyle.Dim)); fps.AnchorTop = fps.AnchorBottom = 1; fps.OffsetTop = -22; fps.OffsetLeft = 8; fps.Visible = UiSettings.ShowFps;
         Title.Start = m => Start?.Invoke(m); Title.Quit = () => { Quit?.Invoke(); QuitGuard.Now(GetTree()); }; Pause.Resume = () => SetPaused(false); Pause.Restart = () => { SetPaused(false); Restarted?.Invoke(); }; Pause.Quit = () => { SetPaused(false); ShowTitle(); ToTitle?.Invoke(); }; End.Again = () => { End.Visible = false; Restarted?.Invoke(); }; End.Menu = () => { ShowTitle(); ToTitle?.Invoke(); };
         ShowTitle();
     }
