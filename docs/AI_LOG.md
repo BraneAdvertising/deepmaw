@@ -7697,6 +7697,33 @@ None is better in tilts without hiding the hero more: **ChaseCamera.cs not chang
 **Open:** burning things throw no light on what stands round them (no more lamps allowed). Wood that is only "hot" looks painted red. A dent or a piece that flies off by `stuff.gdshader` (INSTANCE_CUSTOM) is not followed by the coat: call Clear when a thing breaks. The demo's car, piano and tree are recipes for the picture only.
 **Not verified:** motion, a real card, the option against flashing by eye, a state on a monster that moves in a match.
 **Picture:** `docs/art/port/fx_states.jpg` (`SCENE=res://demo/states.tscn`): chair, car, piano, tree, monster; burning, frozen, wet, charged, hot, smoking, ground (goo and film in turns), breaking; last row by night.
+## 2026-12-25, port, city lane (branch h33/city), things from recipes, part 2: in the streets
+
+## 2026-12-25, port, city lane (branch h33/city), things by name: matter and shape, part 1 (docs/THINGS.md)
+
+- Goal (from the lead): roles of parts and sockets; missing shapes; detail from construction with one surface program for all; things that build themselves; many different things in few draw calls.
+- **Roles and sockets** (`core/Make/Jobs.cs`): guessed for every part from joint, place, stuff and name, `Bench.Does` overrides; agreed with the story lane. Weakness: a name the word list does not know gives no role.
+- **Seams** (`Built.cs`), **row of numbers** (`Pack.cs`), **lighter meshes** (`Lighter.cs`, quadrics of Garland and Heckbert, own code), **carved bodies with sharp edges** (`Carved.cs`, dual contouring after Ju and others, own code; new recipe "drinking fountain"). Soft bodies were there already (story lane's `Blob`); its grid is 0.65 as fine now (`Wide/Forms.cs`, one line), because 41,000 triangles for a ball took 100 ms to make lighter.
+- **One drawing program** (`shaders/make/all.gdshaderinc`, `game/Make/Depot.cs`, `Medley.cs`): triangles are looked up in a float picture, 96 to a bundle, so different things share a draw call. Edge wear, flaking paint, welds, screws, dowels, stitches, dirt in corners, rust that runs down: worked out in the program from the row, no picture per thing.
+- **Builds itself** (`Order.cs`): the parts fly to their places, carriers first; a worker makes the coarse level, then the full one.
+- Streets use it (`FurnitureView.cs`): the pavement costs 18 to 20 draw calls instead of 47 to 66 in the three places measured (budget 30).
+- `make_surfaces.py`: the surface pictures were blocky (lossy slopes, amplified colour noise); slopes lossless now, stuff pictures 8 MB each on the card instead of 2.
+- The scene demo/make.tscn had been taken over by the workshop's studio in a join; the rows have `demo/make_rows.tscn`.
+
+| measure of THINGS.md | now |
+|---|---|
+| 300 different things in view | 296 seen: 2 draw calls (solid, glass), 223,000 triangles; shadows were off at that distance and come on top, one call for each ring |
+| word to coarse thing | in the next picture (7 words, slow software drawing: 37 to 166 ms) |
+| word to full detail | make test 41 ms at most; in the running picture 37 to 190 ms here |
+| memory per kind | **199 KB on average, the plan wants under 100** |
+
+- Pictures: docs/art/port/city43_hall.jpg, city43_detail_before_after.jpg (ten things, old above new), city43_builds_itself.jpg. My view of the before/after: better, but not strikingly so at this distance. No photographs were laid beside.
+- **Tests:** godot/test 875 passed, 0 failed; make all passed (new: roles, sockets, seams, the row gives back its mesh, a carved hole, a lighter ball); city ALL GOOD; fight, same all passed; loose pass; programs.sh 25 s RESULT PASS (0 of 73 pictures waited). modes and net_test not run on this state.
+- **Memory:** the whole game takes 13 GB while loading in the software driver of this machine, and once the kernel killed it. Not from this program: with a two-line stand-in for it the figure is the same (13.3 GB). Which part of the merged state it is, is not known.
+- Not verified: a real graphics card (float pictures read in the vertex stage are ordinary there, the speed is not measured); in motion; budget.sh at R 0.8 (stopped, see memory).
+- Open: worst street things of the judges (bag, boxes, letterbox slot, polygon wheels, parts in the air), draw calls of the town houses, `shaders/make/thing.gdshader` still beside this program.
+  People go down far more often than on the web at every size. On the web most meals from R 2 on are furniture inside houses; here rooms may feed without the event that is counted (not checked), so the meals from R 2 on cannot be compared. Nothing changed: who may eat people is a decision of the owner's points 3 and 4 and the lead's
+- Not verified: in motion; on a real graphics card; the same sums on another processor; the web's town at R 6 beside the port.
 
 ## 2026-12-25 (19:28 to 20:50 UTC) Port, story lane (branch h33/story), now "words": from a typed word to a thing
 - **Asked (lead):** a dictionary that turns "a tiny old red wooden boat" into a thing, offline; makers by family; a scene in which one types; an honest look at sixty; the worst ten mended.
@@ -8141,3 +8168,16 @@ Only this log and three generated .uid files were in conflict (theirs kept). Bui
 - **Tests:** core on 098283f3+cards (the push before this one): 936 passed, 0 failed. On this state godot/test/make all passed, the game builds. Workshop's tool on the 141 cards, 3 seeds: one fault left (a pane of the factory "9 cm in the air"; by the picture it sits in its saw roof, so I take it for a false alarm, not proven); hints remain. **Not verified:** core and modes on this state, sizes against real ones (no lines in sizes.tsv), adjectives and faces on the new cards, a blind judge.
 - **Correction to the entry above:** "on" stands on 14 lines, the 156 cards have 2,743 parts together. Not every one of the new words was unknown before: some (loveseat, limousine, station wagon, cot) were shown as a like thing in another size.
 - **Resting from here, asked by the lead.** Core and modes were begun on 9812b3d7 and stopped by me unfinished; the lead runs them after the join. **What remains:** 306 recipes still in code (they work, nothing presses); low marks open: scissors, tablespoon, desk chair, sports car, sun, box; bean bag and the three like cars; real sizes for the new things in tools/make/sizes.tsv; adjectives over 50 ms; blind judging of make8 and make9.
+## 2026-12-25 (23:30 UTC), port, city lane (branch h33/city), things by name: materials one recognises at a glance
+
+- Goal (from the lead): the blind judges saw the adjective in 32 % of the pairs; every stuff to be recognised at the size of a thumb, in the one drawing program, without a picture for each; goal 80 %.
+- **Marks grow with the thing.** When a stuff was asked for by name (`Thing.Showy`, set in `Wide/Wish.cs`), its pattern is a share of the thing's length instead of its real size; tables and walls that simply are of wood keep the real size.
+- `matter()` in `shaders/make/all.gdshaderinc`: wood (rings in three dimensions, so cut ends show circles), marble veins, cracked stone, bricks, sand ripples, glass, crystal and diamond facets, ice with cracks and frost, snow, metals with a mirror of their own and patina, brushed steel, rust in patches, clay rings, porcelain painted in blue, knitted wool, leather with a seam, patched cloth, straw, ruled paper, cardboard with tape, rubber tread, bread, cheese, chocolate, glow with a halo.
+- New stuffs crystal, diamond, sand; other colours for the metals, clay, straw, rubber. A rusty wooden thing is made of iron; plastic animals and furniture take toy colours. `core/Make/Tufted.cs`: blades of hair or straw stand out of furry and straw things (not of animals).
+- **One program:** `MakeView` (words' room, sheets, workshop, the judge's street) uses it through `plain.gdshader`; `thing.gdshader` is gone. The sea lane's skins (`skins.gdshaderinc`) are kinds 41 to 47 in it. Still on the old `stuff.gdshader`: the effects lane's flying pieces (`Fx/FxParts.cs`, `FxStates.cs`, `StatesDemo.cs`).
+- `Thing.Draw`: small parts of things with very many parts are drawn a level rougher when the thing is far over its limit.
+- **Pictures:** docs/art/port/city44_materials.jpg (33 stuffs on horse, chair, ball), city44_materials_street.jpg (31 pairs in the street of the judge, order as in the first sheet without concrete and bread).
+- **By my own eye, which does not count:** good are wood, marble, brick, stone, sand, ice, gold, copper, porcelain, wool, paper, cheese, chocolate, glow. Doubtful: diamond beside crystal, straw and brass on small things, rubber (black), silver beside steel, cardboard. **The blind judges have not seen it.**
+- **Tests:** godot/test 929 passed, 0 failed; make, same all passed; city ALL GOOD; loose pass. programs.sh at Low, 15 s: RESULT PASS (0 of 45 pictures waited). **At High it was killed twice for lack of memory (15 GB), so "no program built during play" is not verified at High on this state.** Before this change the loading took 13.3 GB with and without my program; whether the longer program adds to it was not measured. fight, modes, net_test, budget not run.
+- Not verified: a real graphics card and the time this program takes for each pixel; in motion (patterns lie still on the thing, except on animals that move their mesh).
+- Next: the judges' worst street things; draw calls of the town houses (161 at R 0.8).

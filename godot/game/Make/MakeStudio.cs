@@ -27,7 +27,7 @@ public partial class MakeStudio : Node3D
     /// <summary>A thing as the game draws it; flat: its coarsest shape in one plain colour, on purpose poor (a control for the judge of quality).</summary>
     /// <summary>Things of the street are drawn as the street draws them (Shown), all else as the game draws what is typed (MakeView). They are two different surfaces.</summary>
     public static readonly HashSet<string> OfStreet = new();
-    static ArrayMesh Built(Making.Thing t, float age, int level, bool flat, bool typed) { if (typed && !flat) return MakeView.Of(t, level, age); var m = Shown.Build(Shown.Work(t, age)[flat ? 2 : level], Shown.Skin); if (flat) { uint c = t.Parts.MaxBy(p => p.Weight).Colour; m.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c), Roughness = 0.8f }); } return m; }
+    static ArrayMesh Built(Making.Thing t, float age, int level, bool flat, bool typed) { if (typed && !flat) return MakeView.Of(t, level, age); var m = MakeView.Of(t, flat ? 2 : level, age); if (flat) { uint c = t.Parts.MaxBy(p => p.Weight).Colour; m.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = Color.Color8((byte)(c >> 16), (byte)(c >> 8), (byte)c), Roughness = 0.8f }); } return m; }
     bool Next()
     {
         if (++at >= orders.Count) return false; var o = orders[at]; bool broken = o.Word.StartsWith("broken:"); var t = Recipes.Make(broken ? o.Word[7..] : o.Word, o.Seed, o.Age, o.Style); if (broken) MakeControls.Break(t, o.Seed * 7 + 3);

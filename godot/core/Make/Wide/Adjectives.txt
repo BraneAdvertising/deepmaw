@@ -15,7 +15,7 @@ fat: thick, chubby, plump, stout, bulky, obese, pudgy, chunky
 thin: skinny, slim, slender, narrow, lanky, lean
 # stuff
 wooden: wood, oaken, oak, pine, ~wicker, ~bamboo
-stone: rocky, ~concrete, ~brick, granite, ~sand
+stone: rocky, ~concrete, ~brick, granite
 metal: metallic, steel, iron, ~tin, ~copper, ~brass, ~bronze, ~silver, ~silvery, ~aluminium, ~aluminum, chrome
 golden: gold, gilded
 glass: glassy
@@ -25,7 +25,8 @@ paper: ~cardboard, papery, origami
 woollen: wool, woolen, woolly, knitted, ~cloth, ~fabric, ~leather, ~furry, ~fluffy, ~fur, felt, ~velvet, ~silk
 marble: marbled
 clay: ~ceramic, ~china, ~porcelain, earthen, terracotta
-crystal: diamond, jewelled, jeweled, ~gemstone
+sand: sandy
+crystal: jewelled, jeweled, ~gemstone
 chocolate: 
 cheese: cheesy
 # states

@@ -13,7 +13,7 @@ public static class Animals
     /// <summary>The same thing standing as it stands in life, for one who wants to look at it and not to move it: a bird has its wings folded. It has no bones any more.</summary>
     public static Thing Still(Thing t)
     {
-        if (t.Alive is not { } b || b.Wheel > 0) return t; var mv = new Mover(b) { Deep = b.Middle }; if (b.Way == Way.Slither) mv.Coil(); else for (int i = 0; i < 90; i++) mv.Step(1 / 60f, 0, 0, static (x, z) => 0); var o = new Thing { Name = t.Name, Seed = t.Seed, Use = t.Use, Main = t.Main, Settle = true, Grown = true };
+        if (t.Alive is not { } b || b.Wheel > 0) return t; var mv = new Mover(b) { Deep = b.Middle }; if (b.Way == Way.Slither) mv.Coil(); else for (int i = 0; i < 90; i++) mv.Step(1 / 60f, 0, 0, static (x, z) => 0); var o = new Thing { Name = t.Name, Seed = t.Seed, Use = t.Use, Main = t.Main, Settle = true, Grown = true, Showy = t.Showy, Rust = t.Rust };
         for (int i = 0; i < t.Parts.Count; i++) { var p = t.Parts[i]; o.Parts.Add(new Part { Name = p.Name, Stuff = p.Stuff, Shape = new Held(p, i, b, mv.Now), Pose = Pose.Origin, Colour = p.Colour, Mark = p.Mark, Parent = p.Parent, Joint = p.Joint with { At = mv.Now[i].Place(b.Joint[i]) }, Glow = p.Glow, Clear = p.Clear, Detail = p.Detail, Jobs = p.Jobs }); } o.Finish(); return o;
     }
     /// <summary>A part as its bones hold it.</summary>
