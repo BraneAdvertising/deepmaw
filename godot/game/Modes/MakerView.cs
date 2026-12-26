@@ -10,7 +10,7 @@ namespace Deepmaw;
 /// <summary>Draws what the person of the maker's mode has made (core/Modes/Maker): the mesh of the recipe where the rules say the thing is; fire, current, slippery and sticky ground by the states of Fx (game/Fx/FxStates.cs).</summary>
 public partial class MakerView : Node3D
 {
-    sealed class One { public MeshInstance3D Mesh; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public Limbs Moves; public float Born, Shocks; /* with people inside: without its panes, so that one sees them */ public ArrayMesh Shut, Bare; public bool Manned; public bool Lit, Wet; }
+    sealed class One { public MeshInstance3D Mesh, Cabin; /* the limbs of a living thing (game/Make/Walker.cs) */ public Walker Walks; public Limbs Moves; public float Born, Shocks; /* with people inside: without its panes, so that one sees them */ public ArrayMesh Shut, Bare; public bool Manned; public bool Lit, Wet; }
     public Maker Maker; public Fx Fx; readonly Dictionary<Maker.Made, One> shown = new(); readonly List<Maker.Made> gone = new();
     public override void _Ready() { Depot.Reserve(Depot.Pages); MakeView.Skin(); MakeView.Clear(); }
     static Vector3? Snout(Core.Monster who) { foreach (var v in KaijuView.Live) if (v.Of == who && v.Mover is { Scale: > 0 } mv) { var p = mv.MouthAt; return new Vector3(p.X, p.Y, p.Z); } return null; }
@@ -58,10 +58,12 @@ public partial class MakerView : Node3D
     {
         for (; met < Maker.Meetings.Count; met++) { var q = Maker.Meetings[met]; if (Maker.World.Time - q.At > 0.5f) continue; var at = To(q.Where); switch (q.What) { case Core.Modes.Met.Quenched: Fx.Steam(at, 0.8f); break; case Core.Modes.Met.Shorted: case Core.Modes.Met.Jolted: Fx.Leap(To(q.By.Centre), at + Vector3.Up * 0.4f, 1); Fx.Trail(at, 0.5f); break; case Core.Modes.Met.Popped: Fx.GiveOff(Fx.Gift.Glitter, at, Vector3.Up, 1, 0.2f, 0); break; case Core.Modes.Met.Tumbles: case Core.Modes.Met.Squashed: Fx.Dust(at, 0.7f, Vector3.Up); break; case Core.Modes.Met.Stuck: Fx.GiveOff(Fx.Gift.Light, at, Vector3.Up, 1, 0.1f, 0); break; } }
     }
-    /// <summary>The panes of a made car are as good as closed; once somebody sits behind them they are let down.</summary>
+    /// <summary>From far a car is closed; once somebody sits in it, it is hollow: the shell is open where its panes are, the panes are clear, and there are seats, a floor, a board and a wheel (core/Things/Rooms.cs).</summary>
     void Panes(Body b, One o)
     {
-        if (b.Piece || o.Walks != null || o.Moves is { Any: true } && false) return; bool now = false; foreach (var r in Maker.Doings.Riders) now |= r.On == b && r.Hold.How == Grasp.Enter; if (now == o.Manned || o.Born < 0.9f) return; o.Manned = now; if (now && o.Bare == null) { var keep = new HashSet<int>(); bool any = false; for (int i = 0; i < b.Thing.Parts.Count; i++) if (b.Thing.Parts[i].Name.Contains("window")) any = true; else keep.Add(i); if (!any) return; o.Shut = o.Mesh.Mesh as ArrayMesh; o.Bare = MakeView.Build(MakeView.Work(b.Thing, 0, 0, only: keep)); } if (o.Bare != null) o.Mesh.Mesh = now ? o.Bare : o.Shut;
+        if (b.Piece || o.Walks != null) return; bool now = false; foreach (var r in Maker.Doings.Riders) now |= r.On == b && r.Hold.How == Grasp.Enter; if (now == o.Manned || o.Born < 0.9f) return; o.Manned = now;
+        if (now && o.Bare == null) { var rooms = Room.Of(b.Thing); if (rooms.Count == 0) return; o.Shut = o.Mesh.Mesh as ArrayMesh; o.Bare = MakeView.Build(Hollow.Open(MakeView.Work(b.Thing, 0), b.Thing, rooms)); o.Mesh.AddChild(o.Cabin = new MeshInstance3D { Mesh = MakeView.Of(Room.Fitted(b.Thing, rooms), 0) }); }
+        if (o.Bare != null) { o.Mesh.Mesh = now ? o.Bare : o.Shut; o.Cabin.Visible = now; }
     }
     readonly Dictionary<Maker.Tie, MeshInstance3D> lines = new(); readonly List<Maker.Tie> loose = new();
     /// <summary>Ropes and chains between two things: a metre of it, drawn as long as they are apart.</summary>
