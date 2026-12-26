@@ -164,9 +164,16 @@ public partial class OnlineGame : Node3D
         ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
         if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
     }
+    /// <summary>talking with the friends: one for the whole meeting, over all matches</summary>
+    public VoiceLine? Voice { get; private set; }
+    private void Voices()
+    {
+        if (Voice != null || Rules == null) return; AddChild(Voice = new VoiceLine { Send = d => { if (_h != null) _h.Speak(d); else _g?.Speak(d); }, Say = (team, s) => _h != null ? _h.Say(team, s) : _g?.Say(team, s) ?? false, Heard = () => _h != null ? _h.Heard : _g?.Heard, Read = () => _h != null ? _h.Read : _g?.Read, Making = () => Walk?.Maker != null,
+            Name_ = s => Rules is { } q && (uint)s < (uint)q.Names.Length && q.Names[s] is { Length: > 0 } n ? n : $"Player {s + 1}", Place = s => Rules is { } q && (uint)s < (uint)q.Roster.Length ? q.Roster[s].Actor is var a && a >= WorldSim.OnFoot ? q.Foot is { } f && a - WorldSim.OnFoot < f.People.Count && f.People[a - WorldSim.OnFoot] is var p ? new Vector3(p.X, p.Y + 1.6f, p.Z) : null : a >= 0 && a < _w.Monsters.Count && _w.Monsters[a] is var m ? new Vector3(m.X, m.Y + 0.9f * Growth.ModelHeight * m.R, m.Z) : null : null });
+    }
     private void Play(float dt)
     {
-        if (Walk != null) _in = WorldSim.Pack(Walk.Wish()); else if (Tale != null) _in = Tale.Warming ? default : WorldSim.Pack(Tale.Wish()); else if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (Idle || _warming || _sim?.Story?.Match?.Finale != null) _in = default; if (_bot) Bot(); if (_t0 > _quiet) _in = default; if (Rules is { } q) { if (_auto) Automatic(q, dt); if (q.Frozen) _in = default; if (Yes && q.Stage is PartyPhase.Lobby or PartyPhase.Over && Yes) _in.Buttons |= WorldSim.Yes; if (_h != null && q.Stage == PartyPhase.Over && q.AllYes) { Rematch(); return; } }
+        Voices(); if (Walk != null) _in = WorldSim.Pack(Walk.Wish()); else if (Tale != null) _in = Tale.Warming ? default : WorldSim.Pack(Tale.Wish()); else if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (Idle || VoiceLine.Typing || _warming || _sim?.Story?.Match?.Finale != null) _in = default; if (_bot) Bot(); if (_t0 > _quiet) _in = default; if (Rules is { } q) { if (_auto) Automatic(q, dt); if (q.Frozen) _in = default; if (Yes && q.Stage is PartyPhase.Lobby or PartyPhase.Over && Yes) _in.Buttons |= WorldSim.Yes; if (_h != null && q.Stage == PartyPhase.Over && q.AllYes) { Rematch(); return; } }
         int patience = Rules is { Stage: PartyPhase.Lobby or PartyPhase.Over } ? NetConst.LobbyTicks : NetConst.LostTicks * (int)Main.ArgF("calm", 1) /* tests: a software card takes ten seconds for a picture */; if (_h != null) _h.Patience = patience; else if (_g != null) _g.Patience = patience;
         if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt, 15); for (int i = 0; i < n; i++) { _h.Closed = _sim.Shut; Walk?.Keep(); _h.Step(); if (_stroll && _h.Tick % 10 == 0) Vehicles(_h.Tick); if (_fight) _book.Look(_sim, _h.Tick); if (_stroll && _h.Tick % 30 == 0) _towns[_h.Tick] = _sim.TownHash(); } }
         else if (_g != null)

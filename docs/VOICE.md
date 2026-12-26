@@ -1,6 +1,6 @@
 # Voice and text between players: the plan
 
-State (online lane, 2026-12-26): the core is built and tested (core/Net/VoiceNet.cs, net_test `voices`): who hears whom, relaying, limits, buffer, text. Microphone, loudspeaker, settings, signs and the radio sound are not.
+State (online lane, 2026-12-26): works between three real programs with a made tone and typed text (net_pages.js `talk`). Built: core/Net/VoiceNet.cs (who hears whom, limits, buffer, text), game/Net/VoiceLine.cs (microphone, codec, loudspeakers, lines, who speaks), settings Sound: Voice and text online, Microphone, Friends' voices; key V to talk. **Not there yet:** the real radio sound and the ring-in (audio lane, bus "Chat_radio"), buttons for mute and volume of one friend (`VoiceLine.Mute`, `Loud`), a gamepad wheel for the phrases (`Phrases`, `Phrase`), push to talk on a gamepad, the switch "the monster does not hear people" (`WorldSim.Overheard`). **Never tried:** a real microphone, a real ear, and what a Mac needs to allow the microphone (a line in the package, build lane).
 
 **Codec.** Opus through Concentus 2.2.x (NuGet): Opus written in plain C#, one file of 398 KB, the same on Windows, Mac and Linux, no native part to sign or load. Licence read in the package: BSD, three clauses; its text goes into our credits. The Godot extensions found (TwoVoip, LiveKit) bring native files for each system, and for TwoVoip one page says MIT and another AGPL. Mono, 24 kbit/s, pieces of 20 ms. Measured here (2.1 GHz): 0.8 ms to code and 0.25 ms to read a piece of 20 ms, single pieces up to 16 ms: coding goes to a thread of its own.
 
@@ -19,7 +19,7 @@ State (online lane, 2026-12-26): the core is built and tested (core/Net/VoiceNet
 
 **Switches.** Microphone off until the player turns it on; push to talk, open microphone as a choice; a sign over whoever speaks and at the edge of the screen; volume and mute for each player; one switch for everything. Nothing is recorded or stored, by anybody.
 
-**Text.** Enter opens a line, Tab changes between all and team; 120 letters, five lines in ten seconds at most; lines fade after 8 s, the last 20 on demand. In the Maker Enter and T belong to the things, so there it is Y. Gamepad: a wheel of eight phrases (Here! Help! Wait. Get on. Look out! Yes. No. Thanks!). Team lines go only to the team.
+**Text.** Enter opens a line, Tab changes between all and team; 120 letters, five lines in ten seconds at most; lines fade after 8 s, the last 20 on demand. In the Maker Enter and T belong to the things, so there, and on pages with a lit button, it is Y. Gamepad: a wheel of eight phrases (Here! Help! Wait. Get on. Look out! Yes. No. Thanks!). Team lines go only to the team.
 
 **Who builds what.** Online lane: core/Net/VoiceNet.cs (rules of hearing, limits, buffer), text, microphone and playing, tests. Audio lane: radio filter (300 to 3400 Hz, squeezed, crackle that grows with distance, click at start and end), ring-in, muffling. UI lane: settings page, signs, text line.
 
