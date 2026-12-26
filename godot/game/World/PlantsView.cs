@@ -13,7 +13,7 @@ public partial class PlantsView : Node3D
     readonly World w; readonly List<int> tree = new(); readonly List<byte> sort = new(); readonly Herd[] herd = new Herd[4]; readonly MultiMesh[] down = new MultiMesh[4]; readonly float[] tall = { 10.4f, 7.3f, 4.3f, 1.3f }; float[] buf = new float[1 << 14];
     readonly List<(int i, int k, float t, float dx, float dz, bool stays, float push)> falling = new(); readonly HashSet<int> busy = new(); RocksView rocks; LeafFall leaves; Blown blown; static readonly Color[] Lost = { new(0.10f, 0.17f, 0.09f), new(0.24f, 0.33f, 0.11f), new(0.42f, 0.46f, 0.17f), new(0.20f, 0.30f, 0.11f) }; ShaderMaterial leaf; readonly ShaderMaterial[] grass = new ShaderMaterial[2];
     int seen;
-    void Shed(int i, int k, float dx, float dz, float push = 0) { float h = ScaleOf(i, k) * tall[k]; leaves.Shed(new Vector3(w.Food.X[i], w.Food.Y[i], w.Food.Z[i]), h, dx, dz, k == 3 ? 0 : 0.9f * MathF.Sqrt(h / 7) / (1 + 0.36f * push), Lost[k]); }
+    void Shed(int i, int k, float dx, float dz, float push = 0) { float h = ScaleOf(i, k) * tall[k]; leaves.Shed(new Vector3(w.Food.X[i], w.Food.Y[i], w.Food.Z[i]), h, dx, dz, k == 3 ? 0 : 0.9f * MathF.Sqrt(h / 7) / (1 + 0.26f * push), Lost[k]); }
     public PlantsView() { }
     /// <param name="lawns">GrassMap.Of of this world, begun earlier</param>
     public PlantsView(World world, Task<float[]> lawns = null) { w = world; this.lawns = lawns; } Task<float[]> lawns;
@@ -70,8 +70,8 @@ public partial class PlantsView : Node3D
     }
     /// <summary>Seconds until the crown of a tree of this height is down.</summary>
     /// <summary>Share of a fall in which the stem still holds and bows, before it breaks.</summary>
-    const float Bends = 0.24f;
-    public static float FallTime(float high, float push) => 0.9f * MathF.Sqrt(high / 7) / (1 + 0.36f * push);
+    const float Bends = 0.32f;
+    public static float FallTime(float high, float push) => 0.9f * MathF.Sqrt(high / 7) / (1 + 0.26f * push);
     /// <summary>What is left standing of a broken tree, until the end of the match.</summary>
     void Stump(int i, int k)
     {
