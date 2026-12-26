@@ -181,7 +181,8 @@ public sealed class HostSession
         var w = new BitWriter(_out); w.U((uint)Msg.Snap, 8); w.U((uint)Tick, 32); w.U((uint)(basis == null ? 0 : Tick - basis.Tick), 8);
         w.Bool(g.Newest >= 0); w.U((uint)g.Seq, 16); w.U((uint)(Math.Clamp((long)g.Newest - Tick, -32000, 32000) + 32768), 16); w.U((uint)g.Missing & 255, 8); w.VarU((uint)_log.Count);   // which of the guest's packets came last and how many ticks early it was: it sets its clock by this, and by how many were missing
         Snapshot.Write(ref w, _now, basis, held, g.First, NetConst.MaxPacket * 8 - 9, out int cut); g.First = cut >= 0 ? cut : 0;
-        Again(ref w, g); _sim.Extra(g.Seat, ref w, NetConst.MaxPacket * 8 - 1); if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
+        int rest = Again(ref w, g); _sim.Extra(g.Seat, ref w, NetConst.MaxPacket * 8 - 1); if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
+        /* what did not fit goes beside it, just as unasked: the packet that is sure to come is a whole round trip late when it is lost, and everything behind it waits */ for (int packets = 0; packets < 2 && rest < g.EventsSent; packets++) { w = new BitWriter(_out); w.U((uint)Msg.Event, 8); rest += Changes(ref w, rest, (NetConst.MaxPacket - 70) * 8); Send(g.Peer, _out.AsSpan(0, w.Bytes), false); }
     }
 
     private void SendEvents(Guest g)
@@ -192,9 +193,9 @@ public sealed class HostSession
         }
     }
     /// <summary>The changes of the last moments once more with every snapshot: a lost packet is made good 50 ms later, not a round trip later (houses must break in time with the picture).</summary>
-    private void Again(ref BitWriter w, Guest g)
+    private int Again(ref BitWriter w, Guest g)
     {
-        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 400 /* a giant in the town makes a hundred in ten steps; what does not fit comes with the packets of its own */ && w.Bits < (NetConst.MaxPacket - 420) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
+        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 400 /* a giant in the town makes a hundred in ten steps; what does not fit comes with the packets of its own */ && w.Bits < (NetConst.MaxPacket - 420) * 8; w.Bool(some); if (some) return from + Changes(ref w, from, w.Bits + 300 * 8); return g.EventsSent - from < 400 ? from : g.EventsSent; /* who comes late gets the past by the sure way alone */
     }
     private int Changes(ref BitWriter w, int from, int bits)
     {

@@ -114,6 +114,8 @@ public partial class TitleScreen : ColumnScreen
         if (P.Kind != Deepmaw.Net.PartyKind.Story) { if (P.More?.Mode != P.Mode) P.More = new Choices(P.Mode, () => { var plain = new Deepmaw.Net.PartySetup { Kind = P.Kind, Rivals = P.Rivals, Players = P.Players }.Fit(); return new MatchSetup { Rules = plain.Plain() }; }); if (Array.Exists(P.More.Options, o => o.Online)) { var more = Body.Add(new Button { Name = "customize", Text = P.More.Count_ > 0 ? "Customize  \u203a   your own rules are on" : "Customize  \u203a", CustomMinimumSize = new Vector2(0, 44), Alignment = HorizontalAlignment.Left }); more.Pressed += () => Customize(P.More, PartyScreen.Name(P.Kind), true, P.Kind is Deepmaw.Net.PartyKind.Free or Deepmaw.Net.PartyKind.Last ? P.Rivals : 0); } }
         var go = Body.Add(Main("OPEN THE MATCH", "open")); status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false; go.Pressed += () => { TogetherSays("Opening the match\u2026"); Together?.Invoke("host", friendHero, P); };
     }
+    /// <summary>Is this match in the list of those found in the house? Then it is open, however long it takes to answer.</summary>
+    public bool Listed(string to) { if (finder != null) foreach (var m in finder.Matches.Values) if ($"{m.Address}:{m.Port}" == to) return true; return false; }
     public void RefreshPage() => Refresh();
     void Join(string to) { TogetherSays("Connecting\u2026"); Together?.Invoke(to, friendHero, null); }
     public override void _Process(double dt)
