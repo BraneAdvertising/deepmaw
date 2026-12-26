@@ -369,7 +369,7 @@ Pack `calls`, `Calls` in Stuffed.cs: 34 families. 36 of the 49 animals on the ca
 | dance | a quiet drum on the beats of the body, by the score the dancer reads (Moves.Phrase): silent while it holds still, strong after that and where a leap lands; every second beat above 3.1 a second; waltz in three | Beat and score, step, hop |
 | eat, clean, build | chewing, brushing, hammering | size, stuff |
 
-For whoever moves things: `sound.Performs(key, no, thing, deed, place, dt, word, name)` in every picture in which it does it. `Behaves(key, thing, place, dt, age, name)` does it for all deeds that go on always; Survival's maker mode and the word room use that, so a deed that waits (when I come near, at night, when touched) is silent there until the modes lane calls Performs. The word comes from Deed.Word, so a chair that moos has the voice of a cow.
+For whoever moves things: `sound.Performs(key, no, thing, deed, place, dt, word, name)` in every picture in which it does it. `Behaves(key, thing, place, dt, age, name)` does it for all deeds that go on always; Survival's maker mode and the word room use that, so a deed that waits (when I come near, at night, when touched) is silent there until the modes lane calls Performs. `word` is needed for "moo", "clap", "creak": Deed.Word carries it, the word of Verbs.txt it came from; Behaves hands it over.
 Listen: `--scene=stuff --deeds [--say="a singing whale|..."]`, sample `sound_41_deeds.ogg`.
 
 ### Off the Earth

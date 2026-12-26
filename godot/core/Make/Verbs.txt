@@ -125,7 +125,7 @@ deflate, dissolve, evaporate, rot, wilt: Shrink
 nibble, munch, chew, gnaw, bite into, lick, taste, drink, gulp, slurp: Eat Kind nod=0.25 beat=2.5
 balance, pose, meditate, sunbathe, relax, rest, wait for, dream, think: beat=0.3 bob=0.02
 flap, clap wings, wag, waggle, wiggle its tail: beat=3 reach=0.6 sway=0.08
-exercise, do push ups, do yoga, work out, box alone, practise, stretch out: beat=1 bob=0.2 nod=0.2
+exercise, do push ups, do yoga, work out, box alone, practise, stretch out: beat=1 bob=0.08 nod=0.2
 # done to somebody or something
 fetch, bring, collect, gather, deliver to, lift, hoist, transport: Carry Maker
 steal, rob, snatch, grab: Pull Other
@@ -192,7 +192,7 @@ go round, go around, go round and round, go in circles, run around, drive around
 fall asleep: Sleep
 come back, come back up: Go go=1
 # round 4: verbs of two words, and those whose kin led astray
-go up-and-down, bob up-and-down, rise and fall: beat=0.4 bob=0.6
+go up-and-down, bob up-and-down, rise and fall: beat=0.4 hop=0.8
 go round-and-round, spin round-and-round, fly round-and-round, go in circles, drive in circles: Circle
 go round, go around: Go go=0.8
 melt, dissolve: Shrink
@@ -232,3 +232,9 @@ go, travel, journey: Go
 let out, let go, release, set free: Drop
 breathe: Blow Foe
 sit, sit down, crouch, perch: beat=0.2 bob=0.01
+blow, puff air: Blow of=air
+blow away, blow over, blow off: Blow Foe of=air
+blow up, go off: Burst
+bang, thump, pound, smash, stomp on, stamp on, ram, bash: Hit Foe
+shut out: Guard Maker
+sweep away, wipe away, brush away, shove away, wash away: Push Foe

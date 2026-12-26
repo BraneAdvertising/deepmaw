@@ -81,7 +81,7 @@ public partial class SoundView
     /// <summary>All that a thing does by itself, for one who does not know better when it does it: its deeds that go on always, and one that was made asleep snores. age: seconds since it was made.</summary>
     public void Behaves(int key, Making.Thing t, Vector3 at, float dt, float age = 9, string name = null)
     {
-        bool sleeps = false; if (t.Deeds is { } l) for (int i = 0; i < l.Count; i++) { sleeps |= l[i].Verb == Verb.Sleep; if (l[i].When is When.Always or When.Now_and_then || l[i].When == When.Once && age < 3) Performs(key, i, t, l[i], at, dt, null, name); } if (!sleeps && t.Mood == "sleeping") Performs(key, 99, t, slumber, at, dt, "snore", name);
+        bool sleeps = false; if (t.Deeds is { } l) for (int i = 0; i < l.Count; i++) { sleeps |= l[i].Verb == Verb.Sleep; if (l[i].When is When.Always or When.Now_and_then || l[i].When == When.Once && age < 3) Performs(key, i, t, l[i], at, dt, l[i].Word, name); } if (!sleeps && t.Mood == "sleeping") Performs(key, 99, t, slumber, at, dt, "snore", name);
     }
     Cue Piece(string name) { if (!stuffCues.TryGetValue(name, out var c)) stuffCues[name] = c = Bank.Cue(name, Kin.Body, 2, 1.1f, -1 /* two notes at once */); return c; }
     void Rests() { if (doers.Count == 0) return; idle.Clear(); foreach (var (k, d) in doers) if (d.Seen < now - 3) idle.Add(k); foreach (var k in idle) doers.Remove(k); }
