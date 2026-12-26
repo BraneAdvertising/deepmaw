@@ -45,7 +45,7 @@ public sealed partial class Brawl
     }
 
     /// <summary>Against a person a rival bites in two ways. The quick bite: a guard throws it off. The heavy one, drawn back longer: it goes through a guard, only a step aside or a blow into its wind-up helps. Who stands behind his guard all the time gets more of these. Before, every warning had the same answer.</summary>
-    public static float FierceOften = 0.22f, FierceGuarded = 0.55f; public const float FierceMore = 0.45f, FierceShare = 1.25f;
+    public static float FierceOften = 0.22f, FierceGuarded = 0.55f; public const float FierceMore = 0.45f, FierceShare = 1.25f, /* of a bite, when the jaws close */ Closing = 0.2f;
     bool Gathers(Fighter a, Fighter v) => a.Computer && !v.Computer && v.Down <= 0 && w.Rng.Chance(v.Braced ? FierceGuarded : FierceOften);
 
     /// <summary>Seconds a rival shows its blow longer to a person: to see a claw go up, to understand it and to choose takes 0.3 to 0.45 s, and up to R 14 whoever took 0.4 was bitten all the same. The better ones give nothing.</summary>

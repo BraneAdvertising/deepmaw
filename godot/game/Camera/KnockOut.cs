@@ -19,13 +19,13 @@ public sealed class KnockOut
     readonly int[] falls = new int[64]; World world; Fighter who; float since = -1, fall; bool heavy;
 
     /// <summary>A heavy hit of the hero or against it: the world stands for three to six pictures, the eye is pushed along and the ground jolts. How many so far.</summary>
-    public int Stops { get; private set; } public Vector3 Punch { get; private set; } readonly int[] hits = new int[64]; float stop;
+    public int Stops { get; private set; } public Vector3 Punch { get; private set; } readonly int[] hits = new int[64], answers = new int[64]; float stop;
     void Hits(World w, Brawl b, Monster hero, float dt, Action<float> jolt)
     {
         stop -= dt; Punch *= MathF.Exp(-9 * dt); foreach (var m in w.Monsters)
         {
             if (b[m.Id] is not { } f || hits[m.Id & 63] == f.Hurts) continue; hits[m.Id & 63] = f.Hurts; float k = f.HurtForce; if (k < 0.3f || m != hero && f.HurtBy != hero.Id || !Near(m, hero)) continue;
-            Stops++; stop = 0.04f + 0.06f * k; jolt?.Invoke((m == hero ? 1.6f : 1.1f) * k); if (!Ui.UiSettings.LessMotion) Punch = new Vector3(f.HurtDx, -0.2f, f.HurtDz) * (m == hero ? 0.7f : 0.45f) * k * hero.R;
+            Stops++; bool answer = b.Counters[f.HurtBy & 63] != answers[f.HurtBy & 63]; answers[f.HurtBy & 63] = b.Counters[f.HurtBy & 63]; stop = answer ? 0.17f : 0.02f + 0.1f * k; /* three to seven pictures, ten for a blow into an opening: light, heavy and well placed feel different (4 to 6 before) */ jolt?.Invoke((m == hero ? 1.6f : 1.1f) * k); if (!Ui.UiSettings.LessMotion) Punch = new Vector3(f.HurtDx, -0.2f, f.HurtDz) * (m == hero ? 0.7f : 0.45f) * k * hero.R;
         }
     }
     /// <summary>Once in every picture, before the world goes on. Returns Scale.</summary>
