@@ -65,18 +65,9 @@ public sealed class Herds
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
     public void Step(float time, long tick)
     {
-<<<<<<< ours
-||||||| base
-<<<<<<<<< Temporary merge branch 1
-=======
         if (tick % 6 == 0) foreach (var c in Storms) if (c.Food >= 0 && w.Food.Alive[c.Food]) { var (x, z) = c.At(time); w.Food.Move(c.Food, x, 0, z, 0); }
->>>>>>> theirs
         int n = All.Count; if (n == 0) return; if (turnC.Length != n) Ready(); if (All[0].Food < 0) return; var f = w.Food; Array.Clear(close);
-        if (tick % 6 == 0) foreach (var c in Storms) if (c.Food >= 0 && w.Food.Alive[c.Food]) { var (x, z) = c.At(time); w.Food.Move(c.Food, x, 0, z, 0); }
-        for (int i = 0; i < All.Count; i++)
-=======
         for (int k = 0; k < w.Monsters.Count; k++)
->>>>>>> theirs
         {
             var m = w.Monsters[k]; if (!m.Alive) continue; float nine = 9 * m.R; int i = 0;
             if (row)
