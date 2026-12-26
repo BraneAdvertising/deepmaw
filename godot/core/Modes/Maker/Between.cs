@@ -98,7 +98,7 @@ public sealed partial class Maker
     /// <summary>A rope that comes to lie by two things ties them: the coil itself is used up.</summary>
     void Knot(Made m)
     {
-        if (m.Body.Age is < 0.5f or > 6 || m.Body.Held || m.Word != "rope" || Ties.Count > 6) return; Body a = null, b = null; float da = 3, db = 9; foreach (var o in All) if (o != m && !o.Body.Gone && !o.Body.Piece && !o.Body.Held && o.Body.Weight > 5) { float d = (o.Body.Nearest(m.Body.Centre, out _) - m.Body.Centre).Length; if (d < da) { b = a; db = da; a = o.Body; da = d; } else if (d < db) { b = o.Body; db = d; } } if (a == null || b == null) return; Bind(a, b, Plan.Line("rope", Seed)); m.Body.Gone = true;
+        if (m.Body.Age is < 0.5f or > 6 || m.Body.Held || m.Word != "rope" || Ties.Count > 6) return; Body a = null, b = null; float da = 3, db = 9; foreach (var o in All) if (o != m && !o.Body.Gone && !o.Body.Piece && !o.Body.Held && o.Body.Weight > 5) { float d = (o.Body.Nearest(m.Body.Centre, out _) - m.Body.Centre).Length; if (d < da) { b = a; db = da; a = o.Body; da = d; } else if (d < db) { b = o.Body; db = d; } } if (a == null || b == null) return; Bind(a, b, Plan.Line(Plan.Kind(m.Text), Seed)); m.Body.Gone = true;
     }
     public void Bind(Body a, Body b, Thing line) { var t = new Tie { A = a, B = b, Line = line }; t.Long = MathF.Max(1.5f, (t.To - t.From).Length + 0.15f); Ties.Add(t); Tell(Met.Tied, a, b, (t.From + t.To) * 0.5f); }
 

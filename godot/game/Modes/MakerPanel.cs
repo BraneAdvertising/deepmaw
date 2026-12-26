@@ -40,7 +40,9 @@ public partial class MakerPanel : Control
     readonly LetterBoard board = new(); public bool Spelling => Typing; public bool Hushed; bool keys, leave; int past = -1; string draft = ""; float walk; Vector2I step;
     void Back(int by) { int to = Mathf.Clamp(past + by, -1, last.Count - 1); if (to == past) return; if (past < 0) draft = text; past = to; text = to < 0 ? draft : last[to]; Changed(); }
     /// <summary>A word is only half there and could still become one it knows: nothing to show or to complain of yet.</summary>
-    bool Half => Typing && directed == null && text != "" && !text.EndsWith(' ') && answer is { F.Sure: false } && offers.Exists(o => o.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+    bool Half => Typing && directed == null && text != "" && !text.EndsWith(' ') && answer is { } said && (said.F?.Sure == false && offers.Exists(o => o.StartsWith(text, StringComparison.OrdinalIgnoreCase)) || Begun(said.F?.Recipe));
+    /// <summary>The last word is only begun ("curt", "church be"): somebody who is typing "curtain" is not shown a cart.</summary>
+    bool Begun(string recipe) { string last = text[(text.LastIndexOf(' ') + 1)..]; return last.Length > 0 && Array.IndexOf((recipe ?? "").Split(' '), last.ToLowerInvariant()) < 0 && offers.Exists(o => { string w = o[(o.LastIndexOf(' ') + 1)..]; return w.Length > last.Length && w.StartsWith(last, StringComparison.OrdinalIgnoreCase); }); }
     void Changed() { Offer(); Read(text, true); }
     void Put(string s) { if (text.Length + s.Length > 90) return; text += s; past = -1; Changed(); }
     void Rub(bool all) { text = all || text.Length == 0 ? "" : text[..^1]; past = -1; Changed(); }
