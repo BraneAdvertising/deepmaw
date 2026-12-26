@@ -9632,3 +9632,8 @@ New `godot/test/EyeChecks.cs`, 13 PASS in the real town: 60 cars (crouching hidd
 Results for step 29: `all.sh modes` 91 passed, `same` 24 passed; core see below. Not verified: anything on a real Mac.
 
 **Step 29, completed:** `all.sh core` 1068 passed, `modes` 91, `same` 24 (state of f6010eee). `godot/test/EyeChecks.cs` has three more checks: a harbour lorry, kiosks (4 places), trunks from 28 cm radius (30 places): 16 PASS. Army vehicles still have none.
+
+## 2026-12-26 (11:52 UTC) Port, lead session: long tests on 09c59c89, next join
+- **Long tests on 09c59c89 (= port/next):** story 80/0, fight 105/0, modes 91/0, scale 28/0, perf 18/0, net_test 894/4. The four are one match, story for two "world" seed 9, lost after 158 s (known, with the fight lane). Strict programs.sh: PASS, 0 pictures waited for new programs, 18 specialized builds after loading, on the software card.
+- **Joined, gate starts on it:** online b61d812f (sight checks for lorry, kiosk, trunk; rubble comes to rest by the core's own arithmetic, for Windows with a Mac), ui 35336452 (lobby settled), fx ee64caa0 (prey in the teeth, two gulps, jets under water; the lane is still filming it).
+- **Typed people:** fresh reader, before and after: person close 3.05 to 4.60, all four figures 3.11 to 4.06.
