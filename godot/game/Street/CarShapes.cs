@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Deepmaw;
@@ -19,17 +20,17 @@ public static class CarShapes
     sealed class Spec
     {
         /// <summary>Cross sections from back to front: z, half width, sill, belt line, roof, half width of the roof.</summary>
-        public float[][] At; public (float A, float B)[] Panes = Array.Empty<(float, float)>(); public (float Top, float Foot) Front, Back; public float[] Wheels; public float Wheel = 0.33f, LampY = 0.64f, LampH = 0.075f, Bed; public float[] Doors = Array.Empty<float>(); public (float Lo, float Hi, int Tone)[] Bands = Array.Empty<(float, float, int)>(); public bool Boxy; public int Twin;
+        public float[][] At; public (float A, float B)[] Panes = Array.Empty<(float, float)>(); public (float Top, float Foot) Front, Back; public float[] Wheels; public float Wheel = 0.33f, LampY = 0.68f, LampH = 0.075f, Bed; public float[] Doors = Array.Empty<float>(); public (float Lo, float Hi, int Tone)[] Bands = Array.Empty<(float, float, int)>(); public bool Boxy; public int Twin;
     }
     static Spec Of(int kind)
     {
         float[] S(float z, float w, float y0, float yb, float yr, float wr) => new[] { z, w, y0, yb, yr, wr };
-        var saloon = new Spec { At = new[] { S(-2.3f, .78f, .4f, .86f, .87f, .62f), S(-2.2f, .87f, .26f, 1.0f, 1.03f, .7f), S(-1.6f, .9f, .19f, 1.02f, 1.07f, .72f), S(-.85f, .91f, .19f, 1.0f, 1.42f, .58f), S(-.1f, .915f, .19f, .97f, 1.46f, .6f), S(.42f, .91f, .19f, .95f, 1.41f, .58f), S(1.18f, .905f, .19f, .92f, .97f, .72f), S(1.9f, .88f, .2f, .84f, .88f, .68f), S(2.2f, .82f, .24f, .72f, .75f, .62f), S(2.3f, .73f, .32f, .64f, .65f, .55f) }, Panes = new[] { (-1.25f, -.2f), (-.1f, .95f) }, Front = (.45f, 1.17f), Back = (-.88f, -1.58f), Wheels = new[] { -1.4f, 1.4f }, Doors = new[] { -.98f, -.14f, .88f } };
+        var saloon = new Spec { At = new[] { S(-2.3f, .76f, .36f, .9f, .92f, .62f), S(-2.24f, .83f, .28f, .98f, 1.02f, .68f), S(-2.08f, .88f, .24f, 1.02f, 1.07f, .71f), S(-1.6f, .9f, .19f, 1.02f, 1.07f, .72f), S(-.85f, .91f, .19f, 1.0f, 1.42f, .58f), S(-.1f, .915f, .19f, .97f, 1.46f, .6f), S(.42f, .91f, .19f, .97f, 1.42f, .58f), S(1.18f, .905f, .19f, .95f, 1.0f, .74f), S(1.75f, .89f, .2f, .9f, .955f, .72f), S(2.12f, .85f, .22f, .82f, .875f, .67f), S(2.25f, .8f, .26f, .74f, .785f, .62f), S(2.32f, .72f, .31f, .66f, .69f, .56f) }, Panes = new[] { (-1.25f, -.2f), (-.1f, .95f) }, Front = (.45f, 1.17f), Back = (-.88f, -1.58f), Wheels = new[] { -1.4f, 1.4f }, Doors = new[] { -.98f, -.14f, .88f } };
         switch (kind)
         {
             case 1: return Van();
             case 2: return new Spec { At = new[] { S(-6, 1.17f, .42f, 1.2f, 2.86f, 1.02f), S(-5.85f, 1.25f, .33f, 1.2f, 3.0f, 1.1f), S(5.6f, 1.25f, .33f, 1.2f, 3.02f, 1.1f), S(5.92f, 1.2f, .36f, 1.12f, 2.9f, 1.06f), S(6, 1.12f, .4f, 1.05f, 2.8f, 1.0f) }, Panes = new[] { (-5.4f, -4.0f), (-3.92f, -2.5f), (-2.42f, -1.0f), (-.92f, .5f), (.58f, 2.0f), (2.08f, 3.5f), (3.58f, 4.5f), (4.62f, 5.6f) }, Wheels = new[] { -3.4f, 3.7f }, Wheel = .48f, LampY = .72f, Doors = new[] { -.3f, .5f, 1.3f, 4.55f, 5.3f }, Boxy = true, Bands = new[] { (.98f, 1.1f, 3) } };
-            case 3: return new Spec { At = new[] { S(-2.0f, .74f, .4f, .9f, 1.02f, .58f), S(-1.92f, .84f, .24f, .98f, 1.2f, .6f), S(-1.6f, .87f, .19f, .98f, 1.44f, .56f), S(-.5f, .88f, .19f, .96f, 1.5f, .6f), S(.35f, .88f, .19f, .94f, 1.46f, .57f), S(1.15f, .87f, .19f, .92f, .98f, .7f), S(1.7f, .85f, .2f, .84f, .88f, .66f), S(1.95f, .78f, .25f, .7f, .73f, .58f), S(2.03f, .7f, .32f, .62f, .63f, .5f) }, Panes = new[] { (-1.45f, -.4f), (-.3f, .9f) }, Front = (.38f, 1.14f), Back = (-1.62f, -1.99f), Wheels = new[] { -1.28f, 1.25f }, Doors = new[] { -.34f, .8f } };
+            case 3: return new Spec { At = new[] { S(-2.0f, .74f, .4f, .9f, 1.02f, .58f), S(-1.92f, .84f, .24f, .98f, 1.2f, .6f), S(-1.6f, .87f, .19f, .98f, 1.44f, .56f), S(-.5f, .88f, .19f, .96f, 1.5f, .6f), S(.35f, .88f, .19f, .96f, 1.47f, .57f), S(1.15f, .87f, .19f, .95f, 1.01f, .72f), S(1.6f, .86f, .2f, .9f, .955f, .7f), S(1.88f, .81f, .23f, .81f, .86f, .64f), S(1.99f, .75f, .27f, .73f, .77f, .58f), S(2.05f, .67f, .32f, .65f, .68f, .52f) }, Panes = new[] { (-1.45f, -.4f), (-.3f, .9f) }, Front = (.38f, 1.14f), Back = (-1.62f, -1.99f), Wheels = new[] { -1.28f, 1.25f }, Doors = new[] { -.34f, .8f } };
             case 4: return new Spec { At = new[] { S(-2.3f, .82f, .5f, 1.08f, 1.3f, .64f), S(-2.22f, .92f, .34f, 1.14f, 1.5f, .68f), S(-1.95f, .95f, .28f, 1.14f, 1.72f, .68f), S(-.3f, .96f, .27f, 1.12f, 1.78f, .7f), S(.45f, .96f, .27f, 1.1f, 1.72f, .68f), S(1.12f, .95f, .27f, 1.08f, 1.14f, .8f), S(1.95f, .93f, .29f, 1.02f, 1.07f, .78f), S(2.25f, .88f, .34f, .9f, .94f, .72f), S(2.34f, .8f, .42f, .8f, .82f, .64f) }, Panes = new[] { (-2.0f, -1.2f), (-1.1f, -.2f), (-.1f, .95f) }, Front = (.48f, 1.1f), Back = (-1.97f, -2.28f), Wheels = new[] { -1.4f, 1.42f }, Wheel = .39f, LampY = .82f, Doors = new[] { -1.12f, -.14f, .86f } };
             case 5: return new Spec { At = new[] { S(-2.7f, .86f, .52f, 1.06f, 1.065f, .8f), S(-2.62f, .94f, .4f, 1.1f, 1.105f, .86f), S(-.62f, .95f, .3f, 1.1f, 1.105f, .86f), S(-.6f, .95f, .3f, 1.1f, 1.6f, .68f), S(-.5f, .95f, .3f, 1.1f, 1.76f, .68f), S(.5f, .95f, .3f, 1.08f, 1.74f, .68f), S(1.2f, .95f, .3f, 1.05f, 1.12f, .8f), S(2.2f, .93f, .32f, 1.0f, 1.05f, .78f), S(2.55f, .88f, .38f, .88f, .92f, .72f), S(2.64f, .8f, .46f, .78f, .8f, .64f) }, Panes = new[] { (-.42f, .1f), (.2f, 1.0f) }, Front = (.53f, 1.18f), Back = (-.5f, -.6f), Wheels = new[] { -1.72f, 1.66f }, Wheel = .4f, LampY = .8f, Doors = new[] { -.45f, .15f, .92f }, Bed = -.66f };
             case 6: return saloon;
@@ -64,9 +65,11 @@ public static class CarShapes
     /// <summary>far: 0 near by, 1 across the street, 2 far away and for the shadow.</summary>
     public static ArrayMesh Make(int kind, Material mat, int far)
     {
-        var c = Of(kind); var skin = new Skin(); float[][] st = c.At; float z0 = st[0][0], z1 = st[^1][0]; int nA = far == 0 ? 9 : far == 1 ? 4 : 1, nB = far == 0 ? 7 : far == 1 ? 3 : 1, nC = far == 0 ? 5 : 1, rows = nA + nB + nC; float step = far == 0 ? (c.Boxy ? 0.16f : 0.09f) : far == 1 ? 0.45f : 9;
-        float[] Raw(float z) { int i = 0; while (i + 2 < st.Length && st[i + 1][0] < z) i++; float t = Mathf.Clamp((z - st[i][0]) / (st[i + 1][0] - st[i][0]), 0, 1); var r = new float[6]; for (int k = 0; k < 6; k++) r[k] = Mathf.Lerp(st[i][k], st[i + 1][k], t); return r; }
-        float[] Cut(float z) { var r = Raw(z); if (far == 2 || c.Bed != 0 && MathF.Abs(z - c.Bed) < 0.25f) return r; float d = MathF.Min(0.07f, MathF.Min(z - z0, z1 - z)); var a = Raw(z - d); var b = Raw(z + d); for (int k = 1; k < 6; k++) r[k] = (a[k] + b[k] + 2 * r[k]) / 4; return r; }
+        var c = Of(kind); var skin = new Skin(); float[][] st = c.At; float z0 = st[0][0], z1 = st[^1][0]; int nA = far == 0 ? 11 : far == 1 ? 5 : 1, nB = far == 0 ? 7 : far == 1 ? 3 : 1, nC = far == 0 ? 6 : far == 1 ? 2 : 1, rows = nA + nB + nC; float step = far == 0 ? (c.Boxy ? 0.16f : 0.085f) : far == 1 ? 0.30f : 9;
+        // between the given sections every line runs as a curve that never swings beyond them (monotone cubic): with straight pieces the outline had a corner at each
+        float Lean(int i, int k) { float S(int j) => (st[j + 1][k] - st[j][k]) / (st[j + 1][0] - st[j][0]); if (i == 0) return S(0); if (i == st.Length - 1) return S(i - 1); float a = S(i - 1), b = S(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); }
+        float[] Raw(float z) { int i = 0; while (i + 2 < st.Length && st[i + 1][0] < z) i++; float h = st[i + 1][0] - st[i][0], t = Mathf.Clamp((z - st[i][0]) / h, 0, 1); var r = new float[6]; r[0] = Mathf.Lerp(st[i][0], st[i + 1][0], t); for (int k = 1; k < 6; k++) r[k] = far == 2 ? Mathf.Lerp(st[i][k], st[i + 1][k], t) : (2 * t * t * t - 3 * t * t + 1) * st[i][k] + (t * t * t - 2 * t * t + t) * h * Lean(i, k) + (3 * t * t - 2 * t * t * t) * st[i + 1][k] + (t * t * t - t * t) * h * Lean(i + 1, k); return r; }
+        float[] Cut(float z) { var r = Raw(z); if (far == 2) { r[1] -= 0.03f; r[3] -= 0.07f; r[4] -= 0.07f; r[5] -= 0.03f; /* it throws the shadow of the finer ones: where it came through them their paint was full of scales */ } if (far == 2 || c.Bed != 0 && MathF.Abs(z - c.Bed) < 0.25f) return r; float d = MathF.Min(0.07f, MathF.Min(z - z0, z1 - z)); var a = Raw(z - d); var b = Raw(z + d); for (int k = 1; k < 6; k++) r[k] = (a[k] + b[k] + 2 * r[k]) / 4; return r; }
         // where along the car the sections lie: at every given one, at the window posts, and between them as finely as asked
         var zs = new SortedSet<float>(); foreach (var q in st) zs.Add(q[0]); if (far < 2) { foreach (var (a, b) in c.Panes) { zs.Add(a); zs.Add(b); } if (!c.Boxy) { zs.Add(c.Front.Top); zs.Add(c.Front.Foot); zs.Add(c.Back.Top); zs.Add(c.Back.Foot); } zs.Add(z1 - 0.26f); zs.Add(z0 + 0.2f); } zs.RemoveWhere(q => q < z0 || q > z1);
         var line = new List<float>(); float last = float.NaN; foreach (float z in zs) { if (!float.IsNaN(last)) { if (z - last < 0.012f) continue; int k = Math.Max(1, (int)MathF.Ceiling((z - last) / step)); for (int i = 1; i < k; i++) line.Add(last + (z - last) * i / k); } line.Add(z); last = z; }
@@ -88,8 +91,8 @@ public static class CarShapes
                     if (far < 2 && r == 0) part = 3; foreach (var (lo, hi, t) in c.Bands) if (far < 2 && y > lo - Over && y < hi + Over) { part = 7; tone = t; }
                     if (far < 2 && !c.Boxy | z1 - z < 0.2f && z > z1 - 0.26f && MathF.Abs(y - c.LampY) < c.LampH + Over) { part = 4; tone = c.LampY; } if (far < 2 && z < z0 + 0.2f && MathF.Abs(y - c.LampY - 0.13f) < c.LampH + Over) { part = 5; tone = c.LampY + 0.13f; }
                 }
-                else if (r < nA + nB) { if (cab > 0.16f && (far == 2 ? !(c.Boxy && c.Panes.Length < 5) : Pane(z) && b > 0.08f && b < 0.93f)) part = 1; else if (far < 2 && !c.Boxy && c.Front.Foot > 0 && c.Panes[^1].B < z && z < c.Front.Foot && cab > 0.03f) part = 1; /* the corner between the last window and the windscreen */ }
-                else if (!c.Boxy || c.Front.Foot > 0) { if (far == 2 ? cab is > 0.12f and < 0.36f : (z > c.Front.Top && z < c.Front.Foot && c.Front.Foot > 0 || z < c.Back.Top && z > c.Back.Foot && c.Back.Top < 0) && cab > 0.03f) part = 1; }
+                else if (r < nA + nB) { if (cab > 0.16f && (far == 2 ? !(c.Boxy && c.Panes.Length < 5) : Pane(z) && b > 0.08f && b < 0.93f)) { part = 1; tone = cut[i][3]; } else if (far < 2 && !c.Boxy && c.Front.Foot > 0 && c.Panes[^1].B < z && z < c.Front.Foot && cab > 0.03f) { part = 1; tone = cut[i][3]; } /* the corner between the last window and the windscreen */ }
+                else if (!c.Boxy || c.Front.Foot > 0) { if (far == 2 ? cab is > 0.12f and < 0.36f : (z > c.Front.Top && z < c.Front.Foot && c.Front.Foot > 0 || z < c.Back.Top && z > c.Back.Foot && c.Back.Top < 0) && cab > 0.03f) { part = 1; tone = cut[i][3]; } }
                 for (int side = 1; side >= -1; side -= 2)
                 {
                     Vector3 p0 = At(i, r, side), p1 = At(i, r + 1, side), p2 = At(i + 1, r + 1, side), p3 = At(i + 1, r, side); if (far < 2 && r < nA)
@@ -101,15 +104,15 @@ public static class CarShapes
                 }
             }
         // front and back: the same rows carried across, a little rounded
-        int cols = far == 0 ? 14 : far == 1 ? 6 : 1; for (int e = 0; e < 2; e++)
+        int cols = far == 0 ? 16 : far == 1 ? 8 : 1; float round = c.Boxy ? 0.05f : 0.085f; for (int e = 0; e < 2; e++)
         {
-            int i = e == 0 ? 0 : n - 1; float s = e == 0 ? -1 : 1, w = cut[i][1]; Vector3 F(int r, int k) { float u = -1 + 2f * k / cols; return new(g[i, r].X * u, g[i, r].Y, line[i] + s * 0.05f * (1 - u * u) * (far < 2 ? 1 : 0)); }
+            int i = e == 0 ? 0 : n - 1; float s = e == 0 ? -1 : 1, w = cut[i][1]; Vector3 F(int r, int k) { float u = -1 + 2f * k / cols; return new(g[i, r].X * u, g[i, r].Y, line[i] + s * round * (1 - u * u) * (far < 2 ? 1 : 0)); }
             for (int r = 0; r < rows; r++) for (int k = 0; k < cols; k++)
                 {
                     Vector3 a = F(r, k), b = F(r + 1, k), q = F(r + 1, k + 1), d = F(r, k + 1); var m = (a + b + q + d) / 4; float x = MathF.Abs(m.X) / w, part = 0, tone = 0, top = cut[i][4]; if (r < nA) foreach (var (lo, hi, t) in c.Bands) if (far < 2 && m.Y > lo - Over && m.Y < hi + Over) { part = 7; tone = t; }
                     if (r < nA && m.Y < cut[i][2] + 0.1f) part = 3; bool tall = top - cut[i][3] > 0.6f;
-                    if (e == 1) { if (tall && m.Y > cut[i][3] + 0.04f && m.Y < top - (kind == 2 ? 0.42f : 0.2f) && x < 0.93f) part = 1; else if (kind == 2 && m.Y >= top - 0.42f && m.Y < top - 0.12f && x < 0.7f) part = 9; else if (MathF.Abs(m.Y - c.LampY) < c.LampH + Over && x > 0.58f) { part = 4; tone = c.LampY; } else if (m.Y > c.LampY - 0.2f && m.Y < c.LampY + 0.05f && x < 0.52f) part = 3; }
-                    else { if (tall && m.Y > cut[i][3] + 0.1f && m.Y < top - 0.35f && x is < 0.85f and > 0.06f) part = 1; else if (MathF.Abs(m.Y - c.LampY - 0.13f) < c.LampH + Over && x > (c.Boxy ? 0.8f : 0.62f)) { part = 5; tone = c.LampY + 0.13f; } }
+                    if (e == 1) { if (tall && m.Y > cut[i][3] + 0.04f && m.Y < top - (kind == 2 ? 0.42f : 0.2f) && x < 0.93f) { part = 1; tone = cut[i][3]; } else if (kind == 2 && m.Y >= top - 0.42f && m.Y < top - 0.12f && x < 0.7f) part = 9; else if (MathF.Abs(m.Y - c.LampY) < c.LampH + Over && x > 0.58f) { part = 4; tone = c.LampY; } else if (m.Y > c.LampY - 0.2f && m.Y < c.LampY + 0.05f && x < 0.52f) part = 3; }
+                    else { if (tall && m.Y > cut[i][3] + 0.1f && m.Y < top - 0.35f && x is < 0.85f and > 0.06f) { part = 1; tone = cut[i][3]; } else if (MathF.Abs(m.Y - c.LampY - 0.13f) < c.LampH + Over && x > (c.Boxy ? 0.8f : 0.62f)) { part = 5; tone = c.LampY + 0.13f; } }
                     if (s > 0) skin.Quad(a, b, q, d, part, tone); else skin.Quad(d, q, b, a, part, tone);
                 }
         }
@@ -118,7 +121,7 @@ public static class CarShapes
 
     static void Wheels(Spec c, Skin skin, int far)
     {
-        int n = far == 0 ? 22 : far == 1 ? 10 : 6; float R = c.Wheel, wide = R * 0.62f; foreach (float z in c.Wheels) for (int side = 1; side >= -1; side -= 2)
+        int n = far == 0 ? 28 : far == 1 ? 12 : 6; float R = c.Wheel, wide = R * 0.62f; foreach (float z in c.Wheels) for (int side = 1; side >= -1; side -= 2)
             {
                 float w = 0; foreach (var q in c.At) w = MathF.Max(w, q[1]); w = (w - 0.03f) * side; Vector3 P(float a, float r, float x) => new(w + side * x, R + MathF.Cos(a) * r, z + MathF.Sin(a) * r);
                 void Q(Vector3 a, Vector3 b, Vector3 d, Vector3 e, float part) { if (side > 0) skin.Quad(a, b, d, e, part); else skin.Quad(e, d, b, a, part); }
@@ -142,8 +145,22 @@ public static class CarShapes
                     bool wheel = false; foreach (float wz in c.Wheels) wheel |= MathF.Abs(z - wz) < c.Wheel * 1.17f; var a = cut(z - 0.004f); var b = cut(z + 0.004f); for (int r = 1; r < nA; r++) { Vector2 p = point(a, r), q = point(a, r + 1); if (wheel && p.Y < c.Wheel * 2.2f) continue; Vector3 A = new((p.X + 0.002f) * side, p.Y, z - 0.005f), B = new((q.X + 0.002f) * side, q.Y, z - 0.005f), C = B + new Vector3(0, 0, 0.01f), D = A + new Vector3(0, 0, 0.01f); if (side > 0) skin.Quad(A, B, C, D, 3); else skin.Quad(D, C, B, A, 3); }
                     if (z > c.Doors[0] + 0.01f && !c.Boxy) { var h = cut(z - 0.7f); var q = point(h, nA - 1); skin.Box(new((q.X + 0.008f) * side, q.Y - 0.03f, z - 0.68f), new(0.012f, 0.012f, 0.075f), 3); }
                 }
+        // lips round the wheel arches, and the gaps of bonnet, boot and sills
+        Vector2 Flank(float z, float y) { var q = cut(z); return point(q, 0) is var foot && y <= foot.Y ? foot : Between(q, Mathf.Clamp((y - q[2]) / (q[3] - q[2]), 0, 1) * nA); } Vector2 Between(float[] q, float r) { int i = Math.Min((int)r, nA - 1); return point(q, i).Lerp(point(q, i + 1), r - i); }
+        void Line(List<Vector3> l, Vector3 across, Vector3 lift) { for (int i = 0; i + 1 < l.Count; i++) { Vector3 a = l[i] + lift, b = l[i + 1] + lift; bool turn = (b - a).Cross(across).Dot(lift) > 0; if (turn) skin.Quad(a - across, b - across, b + across, a + across, 3); else skin.Quad(a + across, b + across, b - across, a - across, 3); } }
+        foreach (float wz in c.Wheels) for (int side = 1; side >= -1; side -= 2)
+            {
+                int seg = far == 0 ? 18 : 8; float a0 = -1.55f, r = c.Wheel * 1.17f; Vector3 P(int i, float rr, float x) { float a = a0 - 2 * a0 * i / seg, y = c.Wheel + MathF.Cos(a) * rr, z = wz + MathF.Sin(a) * rr; return new((Flank(z, y).X + x) * side, MathF.Max(y, cut(z)[2] + 0.01f), z); }
+                for (int i = 0; i < seg; i++) { void Q(float r0, float x0, float r1, float x1) { Vector3 a = P(i, r0, x0), b = P(i, r1, x1), d = P(i + 1, r1, x1), e = P(i + 1, r0, x0); if (side > 0) skin.Quad(a, b, d, e, kind is 4 or 5 ? 3 : 0); else skin.Quad(e, d, b, a, kind is 4 or 5 ? 3 : 0); } Q(r + 0.055f, 0.0005f, r + 0.018f, 0.017f); Q(r + 0.018f, 0.017f, r - 0.006f, 0.012f); if (far == 0) Q(r - 0.006f, 0.012f, r - 0.012f, -0.05f); }
+            }
+        if (far == 0)
+        {
+            for (int side = 1; side >= -1; side -= 2) if (c.Doors.Length > 1 && !c.Boxy) { var l = new List<Vector3>(); for (int i = 0; i <= 14; i++) { float z = Mathf.Lerp(c.Doors[0], c.Doors[^1], i / 14f); if (c.Wheels.Any(w => MathF.Abs(z - w) < c.Wheel * 1.3f)) continue; float y = cut(z)[2] + 0.13f; l.Add(new(Flank(z, y).X * side, y, z)); } Line(l, new(0, 0.005f, 0), new(0.003f * side, 0, 0)); }
+            void Lid(float from, float to) { for (int side = 1; side >= -1; side -= 2) { var l = new List<Vector3>(); for (int i = 0; i <= 12; i++) { float z = Mathf.Lerp(from, to, i / 12f); var q = point(cut(z), nA + 7 + 1); l.Add(new(q.X * side, q.Y, z)); } Line(l, new(0.005f, 0, 0), new(0, 0.003f, 0)); var x = new List<Vector3>(); var e = cut(to); for (int r = nA + 8; r <= nA + 13; r++) { var q = point(e, r); x.Add(new(q.X * side, q.Y, to)); } Line(x, new(0, 0, 0.005f), new(0, 0.003f, 0)); } }
+            if (!c.Boxy && c.Front.Foot > 0) Lid(c.Front.Foot + 0.03f, z1 - 0.17f); if (kind is 0 or 6 or 7) Lid(c.Back.Foot - 0.03f, z0 + 0.12f);
+        }
         float mz = c.Front.Foot > 0 ? c.Front.Foot - 0.3f : z1 - 0.12f; var mc = cut(mz); for (int side = 1; side >= -1; side -= 2) { float big = kind is 2 or 9 ? 1.9f : 1; skin.Box(new((mc[1] + 0.07f) * side, mc[3] + 0.07f * big, mz), new(0.075f, 0.055f * big, 0.045f), kind is 2 or 9 ? 3 : 0); }
-        skin.Box(new(0, c.LampY - 0.25f, z1 + 0.055f), new(0.26f, 0.055f, 0.008f), 7, 7); skin.Box(new(0, c.LampY - 0.05f, z0 - 0.055f), new(0.26f, 0.055f, 0.008f), 7, 7);   // number plates
+        skin.Box(new(0, c.LampY - 0.25f, z1 + (c.Boxy ? 0.055f : 0.088f)), new(0.26f, 0.055f, 0.008f), 7, 7); skin.Box(new(0, c.LampY - 0.05f, z0 - (c.Boxy ? 0.055f : 0.088f)), new(0.26f, 0.055f, 0.008f), 7, 7);   // number plates
         float roof = cut(-0.1f)[4]; void Blue(float y, float z, float w) { skin.Box(new(0, y, z), new(0.09f, 0.03f, 0.09f), 3); skin.Box(new(-w * 0.55f, y + 0.02f, z), new(w * 0.42f, 0.05f, 0.1f), 8, 0); skin.Box(new(w * 0.55f, y + 0.02f, z), new(w * 0.42f, 0.05f, 0.1f), 8, 1); }
         switch (kind)
         {
