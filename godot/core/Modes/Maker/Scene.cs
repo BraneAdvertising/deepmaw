@@ -36,6 +36,6 @@ public sealed class Scene
     } static readonly float[] Turns = { 0, 0.4f, -0.4f, 0.9f, -0.9f, 1.5f, -1.5f };
     V Where(Person p, Monster m, string word)
     {
-        var s = Sense.Of(Maker.Meant(word).Make(Maker.Seed)); float dx = m.X - p.X, dz = m.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (s.Lives || s.Flies) { float on = MathF.Min(0.45f * d, 9); return new(p.X + dx / d * on, p.Y, p.Z + dz / d * on); } return Maker.Aimed(p, new V(p.X, p.Y + 1.7f, p.Z), new V(dx, m.Y + 1.1f * m.R - p.Y - 1.7f, dz), s, out _);
+        var s = Sense.Of(Maker.Meant(word).Make(Maker.Seed)); float dx = m.X - p.X, dz = m.Z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (s.Lives || s.Flies || (Maker.Meant(word).Make(1).Deeds?.Count ?? 0) > 0) { V f = Maker.Beside(p, dx / d, dz / d, MathF.Min(0.45f * d, 6)); return f with { Y = Maker.Floor(f.X, p.Y + 1, f.Z) }; } return Maker.Aimed(p, new V(p.X, p.Y + 1.7f, p.Z), new V(dx, m.Y + 1.1f * m.R - p.Y - 1.7f, dz), s, out _);
     }
 }
