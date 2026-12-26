@@ -51,7 +51,7 @@ public partial class Lamps : Node3D
             var part = new Node3D { Position = new Vector3(key.Item1 * 200 + 100, 0, key.Item2 * 200 + 100) }; AddChild(part); var lit = new Node3D { Visible = false }; part.AddChild(lit); pools.Add(lit); MultiMesh poles = Many(part, pole, l.Count, false, 420), heads = Many(part, bulb, l.Count, false, 900), light = Many(lit, glow, l.Count, false, 1500); foreach (var c in lit.GetChildren()) if (c is VisualInstance3D v) v.Layers = Fx.Bodies; /* as in HeadLamps */
             for (int i = 0; i < l.Count; i++) { own[l[i]] = (poles, heads, light, i, part.Position); Set(l[i], true); }
         }
-        for (int i = 0; i < 64; i++) { var l = new SpotLight3D { LightColor = new Color(1, .74f, .43f), SpotRange = 15, SpotAngle = 68, SpotAngleAttenuation = .7f, SpotAttenuation = 1.1f, ShadowEnabled = false, RotationDegrees = new Vector3(-90, 0, 0), Visible = false, LightSpecular = 1.5f, LightVolumetricFogEnergy = 2 }; real.Add(l); AddChild(l); }
+        for (int i = 0; i < 64; i++) { var l = new SpotLight3D { LightColor = new Color(1, .74f, .43f), SpotRange = 18, SpotAngle = 84, SpotAngleAttenuation = .45f, SpotAttenuation = 1.0f /* wide enough for the walls beside it and for a monster that walks past */, ShadowEnabled = false, RotationDegrees = new Vector3(-90, 0, 0), Visible = false, LightSpecular = 1.5f, LightVolumetricFogEnergy = 2 }; real.Add(l); AddChild(l); }
     }
     /// <summary>k: 0 day .. 1 night.</summary>
     public void Follow(Vector3 eye, float k, float dt)

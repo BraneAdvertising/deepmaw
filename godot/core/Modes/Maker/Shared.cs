@@ -56,7 +56,7 @@ public sealed partial class Maker
         var r = hand ? Doings.Holding(p.No) : Doings.Riding(p.No); var b = id < 0 ? null : Things.Find(id); if (b is { Gone: true }) b = null; if (r != null && r.On == b && r.Place == place) { Steer(r); return null; } var was = r?.On; if (r != null) { if (hand) { was.Held = false; Doings.Release(p.No); } else Doings.Let(p.No); }
         var l = b == null ? null : Doings.Of(b).Nature.Places; if (l == null || (uint)place >= (uint)l.Count || l[place].How == Grasp.Take != hand) return hand ? was : null; if (Doings.At(b, place) is { } old) Doings.Riders.Remove(old); r = Doings.Take(p.No, Heavy, b, l[place]); r.Place = place; if (hand) b.Held = true; Steer(r); return hand ? was : null;
     }
-    void Steer(Rider r) { var b = r.On; var n = Doings.Of(b).Nature; r.Steers = n.Steered && r.Place == n.Helm && !b.Thing.Driverless; }
+    void Steer(Rider r) => Doings.Helms(r);
     /// <summary>One thing sits, stands or lies on another now, or no longer does.</summary>
     public void Sits(int id, int on, V at, float turn, int place)
     {

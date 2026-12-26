@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Deepmaw.Core;
 using Deepmaw.Core.Sound;
 using Godot;
 
@@ -11,10 +12,10 @@ public sealed partial class SoundSpeech : Node
 {
     /// <summary>So many at most; who comes after them is not heard.</summary>
     public const int Most = 16;
-    sealed class Person { public readonly SpeechLine Line = new(); public AudioStreamPlayer3D World; public AudioStreamPlayer Set; public AudioStreamGeneratorPlayback ToWorld, ToSet; public Vector3 Mouth; public float Reach = 40, Walls, LookAt, Inside; public bool Radio, Known, Plays; public double Asleep; }
+    sealed class Person { public readonly SpeechLine Line = new(); public AudioStreamPlayer3D World; public AudioStreamPlayer Set; public AudioStreamGeneratorPlayback ToWorld, ToSet; public Vector3 Mouth; public float Reach = 40, Walls, LookAt, Inside; public bool Radio, Known, Plays; public Species? Kind; public float R = 1; public BeastVoice Beast; public double Asleep; }
     readonly Dictionary<int, Person> people = new(); readonly float[] plain = new float[4096], radio = new float[4096]; readonly Vector2[] pairs = new Vector2[4096]; readonly SoundView view;
     /// <summary>Somebody can be heard, 0..1: music and roars step back a little.</summary>
-    public float Now { get; private set; }
+    public float Now { get; private set; } float wait;
     public SoundSpeech(SoundView v) { view = v; Name = "Speech"; }
 
     /// <summary>Samples of one voice, -1..1, one channel, 8000 to 48000 a second, blocks of any length as they arrive.</summary>
@@ -23,10 +24,16 @@ public sealed partial class SoundSpeech : Node
     public void Place(int who, Vector3 mouth, float reach, bool radio, float muffled = 0) { if (Of(who) is { } p) { p.Mouth = mouth; p.Reach = MathF.Max(1e-3f, reach); p.Radio = radio; p.Inside = muffled; p.Known = true; } }
     /// <summary>Back to right beside the ear.</summary>
     public void Beside(int who) { if (people.TryGetValue(who, out var p)) { p.Known = p.Radio = false; p.Inside = 0; } }
+    /// <summary>This player is a monster: species and R in metres, whenever they change (each picture is fine; growing glides). null: a person.</summary>
+    public void Beast(int who, Species? kind, float r = 1) { if (Of(who) is { } p) { p.Kind = kind; p.R = r; } }
+    /// <summary>How loud this player wants that one, 0 to 2. (All voices are made equally loud first, so turning the samples up or down does nothing.)</summary>
+    public void Volume(int who, float to) { if (Of(who) is { } p) p.Line.Volume = Math.Clamp(to, 0, 2); }
+    /// <summary>The switch "plain voices": monsters speak like people.</summary>
+    public static bool Plain;
     public void Ends(int who) { if (people.TryGetValue(who, out var p)) p.Line.Ends(); }
     public void Leaves(int who) { if (people.Remove(who, out var p)) { p.World?.QueueFree(); p.Set?.QueueFree(); } }
     /// <summary>For the screen: does this person speak, and by radio?</summary>
-    public (bool Speaks, bool Radio) Is(int who) => people.TryGetValue(who, out var p) ? (p.Line.Talking, p.Line.OnAir) : default; public string State(int who) => people.TryGetValue(who, out var p) ? p.Line.State : "";
+    public (bool Speaks, bool Radio) Is(int who) => people.TryGetValue(who, out var p) ? (p.Line.Talking, p.Line.OnAir) : default; public string State(int who) => people.TryGetValue(who, out var p) ? p.Line.State + (p.Plays ? $" dry {p.ToWorld.GetSkips()} {p.ToSet.GetSkips()} free {p.ToWorld.GetFramesAvailable()} {p.ToSet.GetFramesAvailable()}" : "") : "";
     Person Of(int who) { if (people.TryGetValue(who, out var p)) return p; if (people.Count >= Most) return null; return people[who] = new Person(); }
 
     /// <summary>Once a picture, by SoundView. at: the listener's body (without one the ear).</summary>
@@ -37,12 +44,12 @@ public sealed partial class SoundSpeech : Node
         {
             var l = p.Line;
             {
-                float d = p.Known ? at.DistanceTo(p.Mouth) : 0, way = d / p.Reach; l.Radio = p.Radio; l.Poor = Speaking.Poor(d, p.Reach);
+                float d = p.Known ? at.DistanceTo(p.Mouth) : 0, way = d / p.Reach; l.Radio = p.Radio; if (p.Kind is { } k && !Plain) { p.Beast ??= new BeastVoice(); p.Beast.Kind = k; p.Beast.R = p.R; p.Beast.Metres = d; l.Beast = p.Beast; } else l.Beast = null; l.Poor = Speaking.Poor(d, p.Reach);
                 if (!l.Radio) { if (l.Talking && (p.LookAt -= dt) <= 0) { p.LookAt = 0.15f; p.Walls = p.Known && way < 1 && view.Walled(p.Mouth, at) ? 1 : 0; } Air(l, way, p); } else if (view.Around.Under || p.Known && view.Wet(p.Mouth)) l.Poor = MathF.Min(1, l.Poor + 0.25f);
             }
             most = MathF.Max(most, l.Heard); Play(p, dt);
         }
-        Now = Mathf.MoveToward(Now, MathF.Min(1, 3 * most), dt / (most > Now ? 0.15f : 0.8f));
+        /* down in a tenth of a second; between two sentences it waits, then it comes back so slowly that one hears no pumping */ float to = MathF.Min(1, 3 * most); wait = to >= Now - 0.02f ? 0.7f : wait - dt; if (to > Now) Now = MathF.Min(to, Now + dt / 0.1f); else if (wait <= 0) Now = MathF.Max(to, Now - dt / 2.5f);
     }
     void Air(SpeechLine l, float way, Person p)
     {

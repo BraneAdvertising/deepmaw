@@ -69,7 +69,7 @@ public abstract partial class Hud : Control
     /// <summary>A number that changes when a block has to be drawn again.</summary>
     int Key(Block b)
     {
-        var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Few); h.Add(f.AtThing); h.Add(f.Spelling); h.Add(f.Dive); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
+        var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Few); h.Add(f.Maker); h.Add(f.AtThing); h.Add(f.Spelling); h.Add(f.Dive); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
 static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) * 700);   /* a change of a thousandth is drawn anew, at every size: centimetres no longer fit an int beyond the Earth */
         if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add(Size(S.HeightM)); h.Add(S.Eats); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); h.Add(S.Lost); }
         else if (b == Fight) { h.Add(S.Held); h.Add(S.Hope); h.Add(S.Shove); h.Add((int)(S.Share * 100)); }
@@ -109,22 +109,22 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         if (q.Told) b.Say("Something has you from below", w / 2, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225), 22, 900, new Color("ffb3a6"), 0, 0.75f);
     }
     // ------------------------------------------------------------------ a person on foot
-    static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Leap"), ("run", "Sprint"), ("dive", "Crouch") };
+    static readonly (string act, string name)[] Tools = { ("sweep", "Use"), ("atomic", "Flare"), ("jump", "Leap"), ("run", "Sprint"), ("dive", "Crouch"), ("make", "Make") };
     static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2);
     void DrawFoot(Block b)
     {
-        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody sees you", Safe) };
+        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("Seen. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody sees you", Safe) };
         b.Box(new Rect2(0, 8, 300, 80), Dark); b.Disc(new Vector2(24, 34), 7, col); b.Say(word, 42, 40, 17, 850, Colors.White); b.Say("Energy", 18, 70, 13, 700, UiStyle.Dim); b.Rect(74, 61, 208, 9, new Color(UiStyle.Bone, 0.16f)); b.Rect(74, 61, 208 * f.Stamina, 9, f.Winded ? Danger : f.Stamina < 0.3f ? UiStyle.Amber : UiStyle.Bone);
     }
-    /// <summary>With Few set: a flare while it hunts and there is one, the sprint while it sees, the crouch while it looks for you or you do it; Use stands at the thing.</summary>
-    static bool Needed(HudState.Walker f, int i) => !f.Spelling && (!f.Few || UiSettings.ShowAll || i switch { 0 => f.Use.Length > 0 && !f.AtThing, 1 => f.Danger > 0 && f.Flares > 0, 3 => f.Danger == 2 || f.Sprint, 4 => f.Danger == 1 || f.Crouch, _ => false });
+    /// <summary>With Few set: a flare while it hunts and there is one, the sprint while it sees, the crouch while it looks for you or you do it; Use stands at the thing or in the prompt.</summary>
+    static bool Needed(HudState.Walker f, int i) => !f.Spelling && (!f.Few || UiSettings.ShowAll || i switch { /* Use: the prompt at the thing shows its key already */ 1 => f.Danger > 0 && f.Flares > 0, 2 => f.Danger == 2 && !f.Maker, 3 => f.Danger == 2 || f.Sprint, 4 => f.Danger == 1 || f.Crouch, 5 => f.Maker, _ => false });
     void DrawTools(Block b)
     {
-        const float s = 74, gap = 16; var f = S.Foot; int shown = 0; for (int i = 0; i < 5; i++) if (Needed(f, i)) shown++; float x = b.Size.X / 2 - (shown * s + (shown - 1) * gap) / 2; for (int i = 0; i < 5; i++)
+        const float s = 74, gap = 16; var f = S.Foot; int shown = 0; for (int i = 0; i < Tools.Length; i++) if (Needed(f, i)) shown++; float x = b.Size.X / 2 - (shown * s + (shown - 1) * gap) / 2; for (int i = 0; i < Tools.Length; i++)
         {
             if (!Needed(f, i)) continue;
             var (act, name) = Tools[i]; bool on = i switch { 0 => f.Use.Length > 0, 1 => f.Flares > 0, 2 => !f.Dive, 3 => !f.Winded, _ => true }, now = i == 3 && f.Sprint || i == 4 && f.Crouch || i == 0 && f.Use.Length > 0; b.Box(new Rect2(x, 46, s, 52), now ? Lit : Dark); b.Say(name, x + s / 2, 82, 15, 800, on ? Colors.White : new Color(UiStyle.Bone, 0.38f), 0);
-            var k = UiSettings.Label(act); Glyph.Draw(b, k, x + s / 2 - Glyph.Wide(k, 13) / 2, 47, 13); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
+            var k = i != 5 ? UiSettings.Label(act) : UiSettings.PadInUse ? UiSettings.Label("guard") : "T"; Glyph.Draw(b, k, x + s / 2 - Glyph.Wide(k, 13) / 2, 47, 13); if (i == 1) for (int q = 0; q < f.Flares; q++) b.Disc(new Vector2(x + s / 2 + (q - (f.Flares - 1) / 2f) * 11, 91), 3, UiStyle.Red); x += s + gap;
         }
     }
     /// <summary>What the hands have to do now, big and in the middle: tap to get out of the jaws, tap to win the shoving.</summary>
@@ -159,7 +159,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     {
         float w = Size.X, h = Size.Y; if (w < 400 || h < 300) { Board.Clear(); return; } var P = panels; P.Clear(); P.Add(new Rect2(16, 12, S.Foot != null ? 310 : 350, S.Lost.Length > 0 ? 138 : 120)); bool top = Calm.Shows(Calm.Part.Clock); int rows = Listed; if (top && S.Clock.Length > 0) P.Add(new Rect2(w / 2 - 125, 0, 250, 96)); else if (top && S.Mode.Length > 0) P.Add(new Rect2(w / 2 - 120, 0, 240, 40)); if (rows > 0) P.Add(new Rect2(w - 296, 14, 296, 66 * Mathf.Min(4, rows) + 6));
         if (S.Goals.Count > 0 && Calm.Shows(Calm.Part.Goals)) P.Add(new Rect2(16, 170, GoalsWide + 14, 54 + 24 * S.Goals.Count)); P.Add(new Rect2(w - 212, h - 212, 212, 212)); P.Add(new Rect2(w / 2 - 248, h - 134, 496, 134)); if (S.Mult > 1 && Calm.Shows(Calm.Part.Frenzy)) P.Add(new Rect2(18, h - 194, 240, 84)); if (S.Notice.Length > 0) P.Add(new Rect2(w / 2 - 260, 122, 520, S.NoticeSub.Length > 0 ? 64 : 42));
-        if (S.Foot is { Few: true }) P.Add(new Rect2(w / 2 - 280, 110, 560, 76)); /* the maker's field and its lines */ if (Coach is { Now.Length: > 0 }) P.Add(Coach.GetRect()); if (S.Foot is { Use.Length: > 0 }) P.Add(new Rect2(w / 2 - 200, h - 196, 400, 46)); if (S.Shove || S.Held && S.Hope) P.Add(new Rect2(w / 2 - 232, h / 2 + 32, 464, 88)); if (Said.Size.X > 0) P.Add(Said);
+        if (S.Foot is { Maker: true }) P.Add(new Rect2(w / 2 - 280, 110, 560, 76)); /* the maker's field and its lines */ if (Coach is { Now.Length: > 0 }) P.Add(Coach.GetRect()); if (S.Foot is { Use.Length: > 0 }) P.Add(new Rect2(w / 2 - 200, h - 196, 400, 46)); if (S.Shove || S.Held && S.Hope) P.Add(new Rect2(w / 2 - 232, h / 2 + 32, 464, 88)); if (Said.Size.X > 0) P.Add(Said);
         var q = S.Below; if (S.Foot == null && (q.On > 0.01f || q.Bite > 0.01f)) { if (q.Under || q.Bite > 0) P.Add(new Rect2(0.39f * w - 14, q.Y * h, 0.22f * w + 28, 0.075f * h + 50)); else { var g = Ring(w, h); var c = new Vector2(w / 2 + Mathf.Cos(q.Angle) * (g.X + 10), 0.46f * h + Mathf.Sin(q.Angle) * (g.Y + 10)); float half = 0.2f + 0.3f * q.Near, rx = 26 + half * g.X * Mathf.Abs(Mathf.Sin(q.Angle)), ry = 26 + half * g.Y * Mathf.Abs(Mathf.Cos(q.Angle)); P.Add(new Rect2(c.X - rx, c.Y - ry, 2 * rx, 2 * ry)); } } if (q.Told) P.Add(new Rect2(w / 2 - 175, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225) - 24, 350, 34));
         bool low = h < 560; Board.Lay(S, Size, low ? 104 : 132, low ? 160 : 170, P, dt);
     }

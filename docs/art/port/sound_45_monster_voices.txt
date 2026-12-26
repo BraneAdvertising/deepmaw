@@ -1,0 +1,7 @@
+The same line, said by six monsters (game/Audio, core/Sound/BeastVoice.cs); worked out live, no recordings but the line itself (CC0, snd/LICENSES.md, say_1).
+ 0.0 s  FERROX, R 4 (about 9 m tall)
+ 4.8 s  SKRITCH, R 0.4 (as high as a table)
+ 9.5 s  DEEPMAW, R 1 (a little taller than a person)
+14.3 s  DEEPMAW, R 20 (above the roofs; the town begins to answer)
+19.1 s  DEEPMAW, R 100 (above the towers; the town answers late)
+23.8 s  GORMAUL, R 20

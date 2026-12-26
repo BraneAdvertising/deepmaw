@@ -166,7 +166,7 @@ public partial class SoundView : Node3D
     /// <summary>The weight of the body, and on top what the foot lands on. In water over the ankles the splash is all there is.</summary>
     public void Footfall(Monster m, Vector3 at)
     {
-        if (m == null) return; float vol = m == hero ? 1 : 0.9f, wet = Seen(m).Depth / MathF.Max(0.05f, m.R); if (wet > 0.75f) { Play(wade, at, m.R); return; } if (wet < 0.06f && FirstFoot(m, at)) return;
+        if (m == null) return; float vol = m == hero ? noTread ? 1 : 1 + 0.35f * Mood.Heat /* 2.6 dB heavier in the thick of a fight */ : 0.9f, wet = Seen(m).Depth / MathF.Max(0.05f, m.R); if (wet > 0.75f) { Play(wade, at, m.R); return; } if (wet < 0.06f && FirstFoot(m, at)) return;
         var g = wet > 0.04f ? Ground.Shallow : GroundOf(at); var c = step[(int)m.Species]; Play(c, at, m.R, vol * Firm(g) * (1 - 0.6f * Num.Clamp01(wet / 0.75f)) * (m.In.Run ? 1.1f : 1)); if (m.Species == Species.Ferrox && wet < 0.4f) Play(stamp, at, m.R, vol * (m.In.Run ? 0.95f : 0.5f)); Play(ground[(int)g], at, m.R, vol); Heavy(g, at, m.R, vol);
     }
     Ground GroundOf(Vector3 at)
