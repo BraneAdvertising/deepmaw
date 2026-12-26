@@ -22,12 +22,12 @@ public sealed class Pelt
     public void Group(float k) { group = groups++; melt.Add(MathF.Max(k, 1e-5f)); }
     public void Tube(Flesh f, int first, int last, int bone, int fine = 2)
     {
-        int n = Math.Max(1, (last - first) * fine); for (int i = 0; i < n; i++)
+        for (int k = first; k < last; k++) { Ring u = f.Rings[k], v = f.Rings[k + 1]; float way = (v.Middle - u.Middle).Length, dr = MathF.Max(MathF.Abs(u.Wide - v.Wide), 0.5f * MathF.Abs((u.A - u.B).Length - (v.A - v.B).Length)), steep = dr / MathF.Max(way, 1e-5f); int n = fine < 2 ? 1 : steep < 0.7f ? fine : steep < 1.4f ? 2 * fine : 3 * fine; /* where a body closes quickly it needs more slices, or one sees them as rings */ for (int i = 0; i < n; i++)
         {
-            float a = first + (last - first) * i / (float)n, b = first + (last - first) * (i + 1) / (float)n; Ring p = f.Of(a), q = f.Of(b); V m0 = V.Mix(p.B, p.A, p.Low), m1 = V.Mix(q.B, q.A, q.Low), u0 = (p.A - p.B).Unit, u1 = (q.A - q.B).Unit, s0 = f.Across(p), s1 = f.Across(q), n0 = V.Cross(u0, s0), n1 = V.Cross(u1, s1), d = m1 - m0; if (V.Dot(n0, d) < 0) n0 = -n0; if (V.Dot(n1, d) < 0) n1 = -n1;
+            float a = k + i / (float)n, b = k + (i + 1) / (float)n; Ring p = f.Of(a), q = f.Of(b); V m0 = V.Mix(p.B, p.A, p.Low), m1 = V.Mix(q.B, q.A, q.Low), u0 = (p.A - p.B).Unit, u1 = (q.A - q.B).Unit, s0 = f.Across(p), s1 = f.Across(q), n0 = V.Cross(u0, s0), n1 = V.Cross(u1, s1), d = m1 - m0; if (V.Dot(n0, d) < 0) n0 = -n0; if (V.Dot(n1, d) < 0) n1 = -n1;
             float Least(float x) => MathF.Max(x, 1e-4f); var l = new Lump { M0 = m0, M1 = m1, U0 = u0, U1 = u1, S0 = s0, S1 = s1, N0 = n0, N1 = n1, A0 = Least((p.A - m0).Length), A1 = Least((q.A - m1).Length), B0 = Least((p.B - m0).Length), B1 = Least((q.B - m1).Length), W0 = Least(p.Wide), W1 = Least(q.Wide), Group = group, Bone = bone, Of = f, From = a, To = b, Tube = true };
             float big = MathF.Max(MathF.Max(l.A0, l.B0), MathF.Max(MathF.Max(l.A1, l.B1), MathF.Max(l.W0, l.W1))); l.Cap = 0.55f * MathF.Min(MathF.Min(l.W0, l.W1), 0.5f * MathF.Min(l.A0 + l.B0, l.A1 + l.B1)); l.Mid = (m0 + m1) * 0.5f; l.Reach = d.Length * 0.5f + big; all.Add(l);
-        }
+        } }
     }
     public void Capsule(V a, V b, float ra, float rb, int bone, uint tint = 0) { ra = MathF.Max(ra, 1e-4f); rb = MathF.Max(rb, 1e-4f); if (a == b) b = a + new V(0, 1e-4f, 0); all.Add(new Lump { M0 = a, M1 = b, A0 = ra, A1 = rb, Group = group, Bone = bone, Tint = tint, Mid = (a + b) * 0.5f, Reach = (a - b).Length * 0.5f + MathF.Max(ra, rb) }); }
     public void Cut(V a, V b, float ra, float rb, float k) => cuts.Add((a, b, ra, rb, MathF.Max(k, 1e-5f), group)); /* what comes later lies over it: lids over the socket */
@@ -45,14 +45,14 @@ public sealed class Pelt
     static float One(in Lump l, V p, out float t, out float x, out float y)
     {
         if (!l.Tube) { V ab = l.M1 - l.M0; float ll = V.Dot(ab, ab); t = Math.Clamp(V.Dot(p - l.M0, ab) / ll, 0, 1); x = y = 0; return (p - l.M0 - ab * t).Length - (l.A0 + (l.A1 - l.A0) * t); }
-        float d0 = V.Dot(p - l.M0, l.N0), d1 = V.Dot(l.M1 - p, l.N1), sum = d0 + d1; if (sum < 0.02f * l.Reach) { V o = p - l.Mid; float far = o.Length; if (far > 0.8f * l.Reach) { t = 0.5f; x = y = 0; return far - 0.5f * l.Reach; } }   /* behind a sharp bend the planes of its two ends cross, and there the reckoning below would call far places inside */
-        t = sum > 1e-6f ? d0 / sum : 0.5f; float z = 0; if (t < 0) { z = -d0; t = 0; } else if (t > 1) { z = -d1; t = 1; }
+        V o = p - l.Mid; float out2 = V.Dot(o, o); if (out2 > l.Reach * l.Reach) { t = 0.5f; x = y = 0; return MathF.Sqrt(out2) - 0.7f * l.Reach; }   // behind a sharp bend the planes of its two ends cross, and there the reckoning below would call far places inside
+        float d0 = V.Dot(p - l.M0, l.N0), d1 = V.Dot(l.M1 - p, l.N1), sum = d0 + d1; t = sum > 1e-6f ? d0 / sum : 0.5f; float z = 0; if (t < 0) { z = -d0; t = 0; } else if (t > 1) { z = -d1; t = 1; }
         V m = l.M0 + (l.M1 - l.M0) * t, u = l.U0 + (l.U1 - l.U0) * t, s = l.S0 + (l.S1 - l.S0) * t, v = p - m; y = V.Dot(v, u); x = V.Dot(v, s); float ry = y > 0 ? l.A0 + (l.A1 - l.A0) * t : l.B0 + (l.B1 - l.B0) * t, rx = l.W0 + (l.W1 - l.W0) * t, a = x / rx, b = y / ry, c = z / l.Cap, q = MathF.Sqrt(a * a + b * b + c * c); x = a; y = b; if (q < 1e-4f) return -MathF.Min(rx, ry);
         a /= rx; b /= ry; c /= l.Cap; return q * (q - 1) / MathF.Max(MathF.Sqrt(a * a + b * b + c * c), 1e-9f);
     }
     float Field(V p, int[] some, int count, int[] cut, int cutCount)
     {
-        float d = 1e9f; int i = 0, j = 0; void Dig(int before, ref float d) { for (; j < cutCount && cuts[cut[j]].After < before; j++) { var (a, b, ra, rb, k, _) = cuts[cut[j]]; if (d > 1e8f) continue; float e = -Round(p, a, b, ra, rb), h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Max(d, e) + h * h * k * 0.25f; } } while (i < count) { int g = lumps[some[i]].Group; if (cutCount > 0) Dig(g, ref d); float e = 1e9f; for (; i < count && lumps[some[i]].Group == g; i++) e = MathF.Min(e, One(lumps[some[i]], p, out _, out _, out _)); if (d > 1e8f) d = e; else { float k = melt[g], h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Min(d, e) - h * h * k * 0.25f; } }
+        float d = 1e9f; int i = 0, j = 0; void Dig(int before, ref float d) { for (; j < cutCount && cuts[cut[j]].After < before; j++) { var (a, b, ra, rb, k, _) = cuts[cut[j]]; if (d > 1e8f) continue; float e = -Round(p, a, b, ra, rb), h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Max(d, e) + h * h * k * 0.25f; } } while (i < count) { int g = lumps[some[i]].Group; if (cutCount > 0) Dig(g, ref d); float e = 1e9f; float reach = d + melt[g]; for (; i < count; i++) { ref readonly var l = ref lumps[some[i]]; if (l.Group != g) break; float lim = MathF.Min(e, reach); lim = (lim > 0 ? lim : 0) + l.Reach; V o = p - l.Mid; if (V.Dot(o, o) > lim * lim) continue; /* too far to change anything */ e = MathF.Min(e, One(l, p, out _, out _, out _)); } if (e > 1e8f) continue; if (d > 1e8f) d = e; else { float k = melt[g], h = MathF.Max(k - MathF.Abs(d - e), 0) / k; d = MathF.Min(d, e) - h * h * k * 0.25f; } }
         if (cutCount > 0) Dig(int.MaxValue, ref d); return d;
     }
     /// <summary>Which of all can matter within r of a place.</summary>
@@ -123,7 +123,7 @@ public sealed class Pelt
     }
     int Point(Mesh m, V p, V n, int[] some, int count)
     {
-        float best = 1e9f, tubeBest = 1e9f; uint tint = 0; int bone = -1, tube = -1; float tt = 0, tx = 0, ty = 0; for (int i = 0; i < count; i++) { ref readonly var l = ref lumps[some[i]]; float d = One(l, p, out float t, out float x, out float y); if (d < best) { best = d; bone = l.Bone; tint = l.Tint; } if (l.Tube && d < tubeBest) { tubeBest = d; tube = some[i]; tt = t; tx = x; ty = y; } }
+        float best = 1e9f, tubeBest = 1e9f; uint tint = 0; int bone = -1, tube = -1; float tt = 0, tx = 0, ty = 0; for (int i = 0; i < count; i++) { ref readonly var l = ref lumps[some[i]]; { float lim = MathF.Max(best, tubeBest); lim = (lim > 0 ? lim : 0) + l.Reach; V o = p - l.Mid; if (V.Dot(o, o) > lim * lim) continue; } float d = One(l, p, out float t, out float x, out float y); if (d < best) { best = d; bone = l.Bone; tint = l.Tint; } if (l.Tube && d < tubeBest) { tubeBest = d; tube = some[i]; tt = t; tx = x; ty = y; } }
         if (bone < 0) { Lost++; float least = 1e9f; foreach (var l in lumps) { float d = (p - l.Mid).Length - l.Reach; if (!(d >= least)) { least = d; bone = l.Bone; tint = l.Tint; } } } int id = m.Point(p, n); if (thing == null) m.Colour[id] = tint; else m.Of[id] = bone; if (thing != null) m.Part[id] = (byte)Math.Min(255, bone); if (thing != null && tube >= 0 && lumps[tube].Of is { Coat: Coat c } f)
         {
             float s = lumps[tube].From + (lumps[tube].To - lumps[tube].From) * tt, along = f.Along(s), a = MathF.Atan2(tx, ty); var (one, two, mark) = c.Look(p, n, f.End0 + (f.End1 - f.End0) * along / MathF.Max(1e-6f, f.Length), along, a); m.Colour[id] = one; if (c.Pattern is not (Pattern.Plain or Pattern.Shades)) m.Print[id] = Coat.Packed(two, mark);
