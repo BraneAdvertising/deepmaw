@@ -24,6 +24,9 @@ public partial class SoundView
     /// <summary>The picture tells when a big one breaks through the surface or breathes (Sea/SeaLifeView.Stir): sound and water at one moment.</summary>
     public SeaLifeView Swimmers { set { if (swimmers == value) return; if (swimmers != null) swimmers.Stirred -= Surfaced; swimmers = value; if (swimmers != null) swimmers.Stirred += Surfaced; } } SeaLifeView swimmers;
     void Surfaced(Vector3 at, float length, bool breath) { if (breath) Play(spout, at, 0.17f * length); else Play(length > 14 ? bigsplash : splash, at, 0.17f * length, 0.7f); }
+    /// <summary>Giant whales that fall back into the sea, mountains that break out (Scale/StirView.cs).</summary>
+    public StirView Giants { set { if (giants == value) return; if (giants != null && IsInstanceValid(giants)) giants.Struck -= Struck; giants = value; if (giants != null) giants.Struck += Struck; } } StirView giants;
+    void Struck(Vector3 at, float size, bool fire) { if (fire) { Play(quake, at, 0.6f * size, 1.1f); Play(bigsplash, at with { Y = 0 }, 0.4f * size, 0.5f); } else Play(bigsplash, at, size, 0.8f); }
     /// <summary>One of the hunters did something: seen first, about to come, has struck, is beaten.</summary>
     void Hunter(in SimEvent e, Vector3 at)
     {

@@ -7,12 +7,12 @@ float ring(float u, int cells, int key) { float x = u * float(cells), i = floor(
 uniform sampler2D isle_near : filter_nearest, repeat_disable;   // for each square the number of its coast, 0 none
 uniform sampler2D isle_info : filter_nearest, repeat_disable;   // two rows: x, z, radius, row of its waterline (-1: swallowed) and turn
 uniform sampler2D isle_line : filter_nearest, repeat_disable;
-uniform float isle_reach = 0.0;
+uniform float isle_reach = 0.0; uniform float isle_least = 0.0;   /* smaller ones have a coast of their own in the picture (scale/isle.gdshaderinc) and no breakers round the old one */
 const float ISLE_SQUARE = 80.0;
 bool beyond(vec2 p) { return isle_reach > 0.0 && max(abs(p.x), abs(p.y)) > half_size; }
 vec3 other_shore(vec2 p) {
 	if (max(abs(p.x), abs(p.y)) >= isle_reach) return vec3(1e5, 0.0, 0.0); vec2 c = texelFetch(isle_near, ivec2((p + isle_reach) / ISLE_SQUARE), 0).rg; int k = int(c.r * 255.0 + 0.5) + int(c.g * 255.0 + 0.5) * 256 - 1; if (k < 0) return vec3(1e5, 0.0, 0.0);
-	vec4 o = texelFetch(isle_info, ivec2(0, k), 0); if (o.w < 0.0) return vec3(1e5, 0.0, 0.0); float yaw = texelFetch(isle_info, ivec2(1, k), 0).r; vec2 q = p - o.xy; float a = atan(q.y, q.x), f = fract((a + yaw) / 6.28318531) * 512.0; int i = int(f), row = int(o.w + 0.5);
+	vec4 o = texelFetch(isle_info, ivec2(0, k), 0); if (o.w < 0.0 || o.z < isle_least) return vec3(1e5, 0.0, 0.0); float yaw = texelFetch(isle_info, ivec2(1, k), 0).r; vec2 q = p - o.xy; float a = atan(q.y, q.x), f = fract((a + yaw) / 6.28318531) * 512.0; int i = int(f), row = int(o.w + 0.5);
 	return vec3(length(q) - o.z * mix(texelFetch(isle_line, ivec2(i & 511, row), 0).r, texelFetch(isle_line, ivec2((i + 1) & 511, row), 0).r, f - float(i)), 0.5 * o.z / 560.0 * abs(a) / 3.14159265, 1.0); }
 float along(vec2 p) { if (beyond(p)) { vec3 o = other_shore(p); if (o.z > 0.0) return o.y; } return clamp(atan(p.y, p.x) / 6.28318531 + 0.5, 0.0, 0.999999); }
 float bend(vec2 p) { return 0.5 * sin(p.x * 0.031 + 1.3 * sin(p.y * 0.017)) + 0.35 * sin(p.y * 0.043 + 1.1 * sin(p.x * 0.023 + 2.0)) + 0.12 * sin((p.x + p.y) * 0.13); }
