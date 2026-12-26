@@ -8934,3 +8934,13 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - Mistakes of mine: 1c37ca26 was pushed with marks of a conflict in Herds.cs and did not build (mended a minute later, 3bd3b946); lanes were joined while a gate ran. The join script now refuses while checks run, and the script that commits refuses marks of a conflict.
 - After the gate: nature, qa, play, ui, pc, fight, speed, modes joined (d594cf96), built, NOT checked yet.
 - Not verified: any picture of the joined state seen by me; a real graphics card, microphone, ears, Mac, two real computers.
+- Added to part 48: the failing duel check fails on join9 86fd1320 without this work too, with the same numbers (57 / 52 / 31 %).
+
+## 2026-12-26 (07:12 UTC) Port, buildings lane, part 49: titans, the run that never ended
+- Goal (lead): "titans: nobody is ever stuck" red on join9 450d1a11, longest 1500 s; find why, no tuning, no looser check. Base: join9 d38ef397 merged.
+- **Seed 36, Normal** (not Hard). Tool: test/story -- hang <chapter> <each> [seed] [seconds between lines].
+- **Cause:** the chapter ends only when the hero stands at 35 % health or more (StoryRun.Calm). Hero 31 %, GORMAUL 11 %. Nobody heals while a foe is within 30 body lengths (Tuning.HuntedNear), 3400 m at R 114, but Titans.Leash turns the rival back at 1100 m from the middle: it cannot be shaken off. The hero waited at sea, the rival ran to and fro at its leash for 20 minutes. A person can get into this as well.
+- **Whose:** the trap is older; the footfall rule only led seed 36 into it: 48 runs on 08bcb99e (before that rule) none hung, 48 with it one.
+- **Mended:** Brawl.Shaken, no limit by default; Titans.Temper sets 900 m, which is 30 lengths at the size the chapter begins with.
+- **Results:** seed 36 won after 233 s; 48 runs (24 Normal, 24 Hard): none hangs, longest 317 s; Hard lost 1 of 24, before the mend 4, on 08bcb99e 2: healing out at sea makes Hard a little easier, or chance. Story 79 passed, 0 failed; same 24 passed.
+- **fight: 100 passed, 4 FAILED** (species: Ferrox 68 %, Gormaul 38 %; pairs: Ferrox-Skritch 84 %; company 47/46/47 s; grab: tearing free 0 times). Shaken is without limit there, so most likely from the merged base; join9 d38ef397 alone was NOT run.
