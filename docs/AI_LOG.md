@@ -8429,3 +8429,10 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 **Tests:** build 0 errors. godot/test/sound: the lines read all PASS. godot/test/perf: 17 PASS, 1 FAIL (free R 0.4, longest step 12.1 ms, asked 12). programs.sh free R 1.1, 200 s: RESULT PASS, 0 of 583 pictures waited. match.sh free:0.4 free:8 duel:5: numbers in POLISH.md. camtown.sh: 10 of 10 exit 0. Quitting, 20 short matches each: 0 crashes on e817ff4e, 0 on 8fd26e74. levels.sh: silent start at R 40 and 300 in 3 of 3 recordings each.
 **Trap:** programs.sh died with "Illegal instruction" until MESA_SHADER_CACHE_DIR pointed to a folder of this processor: the stored machine code came from another one.
 **Not verified:** round.sh from start to end in one go (its parts ran one by one); the mend for quitting; the cause of the silent start. **Commits:** 96222248 and the one with this entry.
+
+## 2026-12-26 (02:39 UTC) Port, sound lane (branch h33/audio): a match at R 40 or R 300 began nearly silent
+- **Cause:** while the loading sheet covers the picture the sound is switched off (up to 60 dB down). When the sheet went, it came back like after a film, 14 dB a second: 4.3 s from 60 dB. A small hero is ready sooner. Not the ear, not the limiter, not the music file (mus_big begins at full level).
+- **Changed:** SoundView.Covered (called by Main): back within a third of a second. After a film of the story it still comes back slowly.
+- **Check:** tools/port/sound/start.sh, R 1, 8, 40, 300: loudest 0.4 s in each of the first three seconds after the sheet, at least -36 LUFS. Now PASS 4 of 4: R 1 -21.3 -20.9 -21.5, R 8 -19.5 -20.1 -19.1, R 40 -23.2 -16.7 -15.4, R 300 -18.4 -17.8 -16.9. Before, by the same clock: R 40 about -45, -29, -19; R 300 -57, -26, -18.
+- **Not verified:** with a window. Two tries at drawing in software did not get to the match in 140 s. The 9 to 14 s of the play lane are longer than the 5 to 7 I could make (3 of them behind the sheet); the rest is probably the longer loading with a window. It should be measured again there.
+- **Tests:** test/sound 16 PASS; build 0 errors.
