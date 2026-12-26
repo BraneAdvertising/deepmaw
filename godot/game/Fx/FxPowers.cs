@@ -41,7 +41,7 @@ public partial class Fx
     }
     void Arcs(float dt)
     {
-        Bursts();
+        Bursts(); StandSlabs(dt);
         for (int i = 0; i < arcs.Length; i++) { ref var a = ref arcs[i]; if (arcWarm > 0) { a.Node.Visible = true; a.Node.Transform = new Transform3D(Basis.FromScale(Vector3.One * 1e-4f), lens + gaze * 3); continue; } if (!a.Node.Visible) continue; a.Left -= 3.5f * dt; if (a.Left <= 0) { a.Node.Visible = false; continue; } a.Mat.SetShaderParameter(Names.Of("power"), MathF.Min(1, 1.25f * a.Left)); a.Mat.SetShaderParameter(Names.Of("t"), glowT); } if (arcWarm > 0 && --arcWarm == 0) foreach (var a in arcs) a.Node.Visible = false;
     }
     /// <summary>A little of what a monster is made of, given off at a place. way: where it goes, already with its speed; s: size in metres.</summary>
@@ -100,7 +100,7 @@ public partial class Fx
     void Stomped(Monster m, Vector3 at, float reach)
     {
         float r = m.R, q = MathF.Sqrt(r); var hue = Hue(m.Species); Crack(at, 0.75f * reach, Glowing(m.Species), 13); Light(at + Vector3.Up * r, 3 * reach, hue, 5, 0.55f, true); Shake?.Invoke(at, Num.Clamp01(r / 20));
-        bursts.Add((m, at, reach, U() * 6.28f, 2));
+        Upheave(at, reach, 0.75f * r, m.R > 3); bursts.Add((m, at, reach, U() * 6.28f, 2));
     }
     void Erupt(Monster m, Vector3 at, float reach, float a0, int part)
     {
