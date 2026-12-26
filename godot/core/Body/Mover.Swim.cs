@@ -51,19 +51,20 @@ public sealed partial class Mover
         if (wading > 0) { act.Bow += 0.08f * wading * walk; if (!four) { act.ArmsUp += 0.35f * wading; act.ArmsOut += 0.3f * wading; act.Elbow += 0.3f * wading; } }   // the arms are kept out of the water
     }
     /// <summary>The height of the water at a place, waves and all; set by the view. Without it the sea is flat to the eye.</summary>
-    public Func<float, float, float> Sea; Spring heave, seaPitch, seaRoll; float speedWas;
+    public Func<float, float, float> Sea; Spring heave, seaPitch, seaRoll, seaFore, seaAft; /* how much more than the whole body its front and its tail tip with the wave that is under them */ float speedWas;
     /// <summary>From this size on no wave moves it (m); at places a billion metres out the sea has no height any more, and one such number took the whole body out of the picture.</summary>
     const float Calm = 20000;
     /// <summary>Afloat it is a hull: it rides the waves under its bow, stern and sides on slow springs, lifts its bow when it speeds up, dips it when it stops, leans out of a turn and bobs after a fall. In the picture only; the rules float it level.</summary>
     void Buoy(Monster m, float y, float r, float vm, float dt)
     {
-        float on = Swim * (1 - Dived); if (fresh || on < 0.01f || leaps) { if (fresh || on < 0.01f) heave = seaPitch = seaRoll = default; speedWas = vm; if (leaps) { heave.V = -1.1f; heave.X *= 0.9f; } return; }
-        float up = 0, tip = 0, roll = 0; if (Sea != null && r < Calm)
+        float on = Swim * (1 - Dived); if (fresh || on < 0.01f || leaps) { if (fresh || on < 0.01f) heave = seaPitch = seaRoll = seaFore = seaAft = default; speedWas = vm; if (leaps) { heave.V = -1.1f; heave.X *= 0.9f; } return; }
+        float up = 0, tip = 0, roll = 0, fore = 0, aft = 0; if (Sea != null && r < Calm)
         {
             float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), level = y + MathF.Min(m.Depth, 1.25f * r), x = px, z = pz, a = 1.3f * r, b = 0.7f * r, bow = Sea(x + s * a, z + c * a), stern = Sea(x - s * 2 * a, z - c * 2 * a), left = Sea(x + c * b, z - s * b), right = Sea(x - c * b, z + s * b);
-            up = Math.Clamp(((bow + stern + left + right) / 4 - level) / r, -0.3f, 0.3f); tip = Math.Clamp(-MathF.Atan((bow - stern) / (3 * a)), -0.3f, 0.3f); roll = Math.Clamp(MathF.Atan((left - right) / (2 * b)), -0.35f, 0.35f);
+            up = Math.Clamp(((bow + stern + left + right) / 4 - level) / r, -0.3f, 0.3f); tip = Math.Clamp(-MathF.Atan((bow - stern) / (3 * a)), -0.3f, 0.3f); roll = Math.Clamp(MathF.Atan((left - right) / (2 * b)), -0.35f, 0.35f); float mid = Sea(x, z), whole = -MathF.Atan((bow - stern) / (3 * a)); fore = Math.Clamp(-MathF.Atan((bow - mid) / a) - whole, -0.35f, 0.35f); aft = Math.Clamp(-MathF.Atan((mid - stern) / (2 * a)) - whole, -0.35f, 0.35f);
         }
         float gain = Math.Clamp(vm - speedWas, -1, 1), slow = MathF.Max(0.28f, soft); speedWas = vm; seaPitch.V -= 0.55f * gain; heave.V += 0.2f * gain; seaRoll.V += 0.15f * Math.Clamp(omega * vm, -2, 2) * dt * (C.Machine ? 1.4f : 1); if (thud > 0) heave.V -= 1.2f;
+        if (!C.Machine) { float loose = 2.2f /* more than the water itself: it must be seen */ / (1 + 0.02f * r); seaFore.Step(fore * loose, 6.5f * slow, 0.45f, dt); seaAft.Step(aft * loose, 3.8f * slow, 0.3f, dt); } /* flesh is no board: the front goes over the crest first, the tail follows late; armour of steel stays stiff */
         heave.Step(up, 5.5f * slow, 0.26f, dt); seaPitch.Step(tip, 4.6f * slow, 0.3f, dt); { float low = MathF.Max(tip, 0) + 0.06f, by = seaPitch.X - low; if (by > 0) { seaPitch.V -= 90 * slow * slow * by * dt; if (seaPitch.V > 0) seaPitch.V *= MathF.Exp(-9 * slow * dt); } } /* braking, above all where it runs aground, may press the bow down only a little: the head lies three lengths before the hips, and whoever breathes keeps it out */ seaRoll.Step(roll, 4.2f * slow, 0.24f, dt); heave.X = Math.Clamp(heave.X, -0.4f, 0.4f); seaRoll.X = Math.Clamp(seaRoll.X, -0.32f, 0.32f);
     }
     /// <summary>Where the feet of the model are when it floats: under the surface by its ride, but not in the bed.</summary>
@@ -104,6 +105,7 @@ public sealed partial class Mover
         }
         else { float up = Rad * W.NeckUp * (0.18f + 0.82f * afloat1) + 0.25f * Math.Clamp(-slant, -1, 1) * (1 - afloat1), level = (up - swimPitch) * afloat1 + Rad * W.Level;   /* under water the neck is stretched out and leads the way */ Bend(Rig.Neck1, -up * k); Bend(Rig.Neck2, 0.45f * level * k); Bend(Rig.Head, 0.55f * level * k); }
         if (wave[(int)Species].Tip > 0) SwimWave(true);
+        if (!C.Machine) { float f = seaFore.X * k * afloat1 * (four && Rig.Tail.Length == 0 ? 0.7f : 1); Bend(Rig.Spine1, 0.35f * f); Bend(Rig.Spine2, 0.35f * f); Bend(Rig.Chest, 0.3f * f); Bend(Rig.Neck1, -0.6f * f); /* the head stays steadier than the back */ }
     }
     /// <summary>The roll of the body with the stroke: toward the arm that pulls, or against the tail.</summary>
     float Lean => water[(int)Species].Roll * strength * MathF.Sin(Num.Tau * (Stroke + (Species == Species.Gormaul ? 0.10f : 0.25f))) * (leaps ? 0.2f : 1);
@@ -129,7 +131,7 @@ public sealed partial class Mover
         float dir = waveDir; var at = waveHips;
         for (int i = 0; i < n; i++)
         {
-            float z1 = Rig.At[tail[i]].Z, z2 = i + 1 < n ? Rig.At[tail[i + 1]].Z : z1 + Rig.Rest[tail[i]].Z, to = MathF.Atan2(Line(z1) - Line(z2), z1 - z2); P.Turn[tail[i]] = Quaternion.Slerp(P.Turn[tail[i]], Quaternion.CreateFromAxisAngle(Vector3.UnitX, i == 0 ? V.Root - swimPitch : V.Each), Swim); About(tail[i], to - dir, ref at); dir = to; if (clipBone != null && i < 10) P.Turn[tail[i]] *= Quaternion.Slerp(Quaternion.Identity, ClipOf(14 + i), Swim);
+            float z1 = Rig.At[tail[i]].Z, z2 = i + 1 < n ? Rig.At[tail[i + 1]].Z : z1 + Rig.Rest[tail[i]].Z, to = MathF.Atan2(Line(z1) - Line(z2), z1 - z2); P.Turn[tail[i]] = Quaternion.Slerp(P.Turn[tail[i]], Quaternion.CreateFromAxisAngle(Vector3.UnitX, i == 0 ? V.Root - swimPitch : V.Each), Swim); About(tail[i], to - dir, ref at); dir = to; if (clipBone != null && i < 10) P.Turn[tail[i]] *= Quaternion.Slerp(Quaternion.Identity, ClipOf(14 + i), Swim); Bend(tail[i], 1.3f * seaAft.X * Swim * (1 - Dived) / n);
         }
     }
     void About(int bone, float angle, ref Quaternion at) { var up = Vector3.Transform(Vector3.UnitY, Quaternion.Conjugate(at)); Pose.Turn[bone] = Quaternion.CreateFromAxisAngle(up, angle) * Pose.Turn[bone]; at *= Pose.Turn[bone]; }
