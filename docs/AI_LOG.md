@@ -8717,3 +8717,13 @@ Open: at R 10,000 the still picture has hardly changed (it had its coasts alread
 - **621fd83d:** gate: see port/next. test/make: 2 FAIL, horse backflip foot 0.0325, snake twerk drifts 2.65 sizes.
 - **Films for the owner** from 81de6c40, Medium, drawn in software. Seen in them: the tail near the camera dissolves into dots, worst at night.
 - **Not verified:** long tests after e67c4d37; a real card; by ear; two real computers.
+
+## 2026-12-26 (05:47 UTC) Port, sound lane (branch h33/audio): near and far, ground and flesh, inside and outside; 44 of 49 animals; two minutes to listen to
+- **Goal (lead):** sound from 6 to 8: steps by size and ground, blows, falling houses in layers, city and sea around one, swallowed and under water, the last 13 animals, the waiting deeds, loudness of everything; free sources read on their page; a two-minute sample.
+- **Changed:** game/Audio/SoundAround.cs (new), pack around (73 sounds, 2.2 MB, tools/port/sound/around.py), pack calls, SoundView, SoundWorld, SoundMix, SoundFocus, SoundLevels, SoundProof (scene eaten), SoundSizes stand plays whole events (house, foot.sand, blow.iron), levels.js, Stuffed.cs, Packs.cs, licence files, credits. The owner's music and effects were not touched: they stay the first layer.
+- **Waiting deeds** (near, touched, night, told): the modes lane had wired them already (Doings.Of(b).Acts); read, not run here.
+- **Sources:** 18 files of the USC film sound library on the Internet Archive (licence link CC0 on each page), one of Wikimedia Commons (CC0, own work), one more clip of FSD50K (CC0). The donkey made from a horse is gone, a real one brays. Old film recordings: other claims on them were not looked for.
+- **Measured** (docs/SOUND.md): house at 1/3/6/10 arms -15.5/-21.9/-30.7/-36.8 LUFS; sand 3 LU softer than street at 60 ft; four town fights of 60 s: bite into the rival buried 23 % (49 % before the change to SoundFocus), own steps 37 % (30 % in the last round: **a little worse**), peak never over -1.0 dBFS, at most 31 at once; 26 modes and chapters without an error, nothing over -1.5 dBFS (measured before the falls were thinned out). Belly: highs 20 dB lower for two seconds.
+- **Tests:** test/sound 23 PASS; core: 977 passed, 0 failed .
+- **Not verified:** by ear; blows under water in a match; the swallowed sound online; phones and real sound cards.
+- **Sample:** docs/art/port/sound_42_two_minutes.ogg, its list beside it (.txt), 1:53.
