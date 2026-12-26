@@ -9522,3 +9522,14 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - **Named most now:** clothes still without folds, the hard flat discs round the necks of king and clown, staffs and spoons beside the hand instead of in it.
 - **Tests:** test/make part "rest": all passed. Nothing else run on this state. Night, real card: not looked at.
 - **Picture:** docs/art/port/city62_typed_people_calm.jpg.
+
+## 2026-12-26 (12:38 UTC) Port, city lane (branch h33/city): the people of the town are dressed
+- **Goal (lead):** judges name the people of the street "dolls"; better at the distance one sees them, limits as they are.
+- **Cause found:** the teeth at every hem came from the strip that turns the cloth in: it ran back to the steps of the body instead of straight in from the smooth edge.
+- **Done:** tools/port/people.py: clean hems, looser cloth that no longer copies the muscles, collars, sleeves to the wrist, a wider coat, larger irises, corners of the mouth and brows a little up; people.bin and people_moves.bin written anew from the same CC0 bodies (the old script was run first and gave the old files bit for bit). shaders/street/person.gdshader (sewn): lapels, tie, buttons, strip, pockets, pouch, cords and the vest's silver bands drawn from the place on the body, no triangle more (still 9000 / 1700 / 420 wanted a figure). Adults only, as before.
+- **Blind marks, before > now,** one fresh reader, 7 views (3 m, 7 m, in the street): 3.07 > 4.17, better in all 7; the first half of the work alone with another reader 3.17 > 3.57. AFTER that round the sleeves were lengthened and made slimmer (named as the worst fault of the suit); no reader has seen this last state.
+- **Still named:** clothes without real folds, puffy shoulders, black clothes without form, faces of the women mannish.
+- **Tests** before the last change of sleeves (only the mesh file changed after): city ALL GOOD, same all passed, loose PASS, programs.sh Low PASS (none of 73 pictures waited). Not run: core, modes, make.
+- **Not done of the first order:** more builds and ages, idle life (weight on one leg, phone, bag, looking about) beyond what was there. **Not tested:** cost on a real card, Survival on foot at 2 m, the figures of the story that use other outfits.
+- **Seen:** at the height of a hero of R 4 the people are too small for any of this to show; at R 1 it does.
+- **Pictures:** docs/art/port/city63_street_people.jpg (above before, below now), city63b_street_people_last.jpg (last sleeves), city64_street_people_r1_r4.jpg (3 m and 9 m high, day and night, no monster in them).
