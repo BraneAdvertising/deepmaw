@@ -157,8 +157,8 @@ public partial class FxGame : Node3D
     async System.Threading.Tasks.Task Cost()
     {
         var with = new System.Collections.Generic.List<double>(); var without = new System.Collections.Generic.List<double>(); await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        for (int round = 0; round < 24; round++) { bool on = round % 4 is 0 or 3; /* with, without, without, with: a machine that grows slower hits both alike */ main.Effects.ShowStains(on || Main.Arg("cost") == "control"); for (int i = 0; i < 6; i++) { var c = System.Diagnostics.Stopwatch.StartNew(); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); if (i >= 2) (on ? with : without).Add(c.Elapsed.TotalMilliseconds); } }
-        with.Sort(); without.Sort(); GD.Print($"COST {main.Effects.StainsNow} stains: a picture takes {with[with.Count / 4]:F0} ms with them, {without[without.Count / 4]:F0} ms without (lower quarter of {with.Count}; medians {with[with.Count / 2]:F0} and {without[without.Count / 2]:F0})");
+        for (int round = 0; round < 24; round++) { bool on = round % 4 is 0 or 3; /* with, without, without, with: a machine that grows slower hits both alike */ if (Main.Arg("cost") == "pit") main.Effects.ShowPits(on); else main.Effects.ShowStains(on || Main.Arg("cost") == "control"); for (int i = 0; i < 6; i++) { var c = System.Diagnostics.Stopwatch.StartNew(); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); if (i >= 2) (on ? with : without).Add(c.Elapsed.TotalMilliseconds); } }
+        with.Sort(); without.Sort(); GD.Print($"COST {(Main.Arg("cost") == "pit" ? $"{main.Effects.PitsNow} pits" : $"{main.Effects.StainsNow} stains")}: a picture takes {with[with.Count / 4]:F1} ms with them, {without[without.Count / 4]:F1} ms without (lower quarter of {with.Count}; medians {with[with.Count / 2]:F1} and {without[without.Count / 2]:F1})");
     }
     async void Take()
     {

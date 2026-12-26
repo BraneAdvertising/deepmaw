@@ -9972,3 +9972,13 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 **Checks:** build 0 errors, loose PASS, all_shaders: see the last line. Core, fight, city NOT run: no rule touched. Longest picture of the effects 0.91 to 1.51 ms in five films (1.38 at R 14 on Low; 1.51 at R 2, once, a hair over the limit).
 **Not verified:** a real card, what the larger mark (512 instead of 256, and bumps) takes in loading and memory, stomps on grass and slopes.
 **all_shaders:** SHADERS 104 odd 0 PASS 
+
+## 2026-12-26 - Effects lane, step 42 (branch h33/fx): one pit on Low
+
+**Goal (lead):** on Low one pit, the player's newest; everything else there as it was; picture time at R 14 before and after.
+**Changed, only drawn:** `game/Fx/FxPits.cs` (Own, one on Low: a new one takes the place of the old at once, whose painted mark stays), `FxPowers.cs`, `World/Stage.cs` (says who plays). **On all levels:** up to 3 of the 8 places on the rim may now lie on a wall or a bed, else the pit of a giant never fits into a street. `FxGame.cs`: `--cost=pit` compares pictures with and without.
+**Picture time, FERROX R 14 on Low, 960x540, one film, software drawing:** 1101.8 ms with the pit, 1100.8 without (lower quarter of 48 each; medians 1131.5 and 1129.1), 0.1 %. A real card: not verified.
+**Correction to step 39:** "1.46 ms at most" does not always hold. Two films of the same scene now had one picture of 8.90 and 5.34 ms. In the second it was measured: 4.28 ms in Fx.Fall (things that break: Fall builds the mesh of the broken thing there and then), nothing of it compiling or clearing memory. Not the pit, not mended.
+**Sheet:** `docs/art/port/fx_step42_low_pit.jpg`: above before, below now.
+**Checks:** build 0 errors, loose PASS. No shader changed since all_shaders PASS (step 41). Core, fight, city NOT run: no rule touched.
+**Not verified:** pits beside walls on the higher levels, two stomps after each other on Low, a guest online (the pit follows the one the camera belongs to), no reader.
