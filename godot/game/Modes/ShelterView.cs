@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// <summary>A quiet light along the foot of every wall that hides the person who crouches beside it (core/Modes/Shelter.cs). Only for that player, only while crouching and only close by. It does not depend on the monsters.</summary>
 public partial class ShelterView : MeshInstance3D
 {
-    readonly Shelter.Foot[] feet = new Shelter.Foot[Shelter.Ways]; readonly Vector3[] outward = new Vector3[Shelter.Ways]; readonly ImmediateMesh strip = new(); float light, next; int found; static readonly Color Tone = new(0.25f, 0.75f, 0.9f);
+    readonly Shelter.Foot[] feet = new Shelter.Foot[Shelter.Ways]; readonly Vector3[] outward = new Vector3[Shelter.Ways]; readonly ImmediateMesh strip = new(); float light, next; int found; static readonly Color Tone = new(0.93f, 0.9f, 0.8f); /* no monster wears this colour */
     /// <summary>How many of the ways round end at a wall that hides, for tests.</summary>
     public int Found => light > 0 ? found : 0;
     public override void _Ready() { Mesh = strip; CastShadow = ShadowCastingSetting.Off; Visible = false; MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled, DisableFog = true }; }

@@ -11,7 +11,9 @@ public partial class CrowdView : Node3D
     /// <summary>From this size on the screen down a body of a hundred triangles is enough (points of a picture 1080 high).</summary>
     static readonly float FarBody = Main.ArgF("farbody", 26);
     /// <summary>Which figure a person is; on the beach nobody wears a suit.</summary>
-    int Who(int i) => i >= c.FirstDocker && c.FirstDocker > 0 ? i % 4 == 1 ? 1 : 3 : i < c.FirstGuest ? PeopleSet.Of(i) : Light[(i * 7 + i / 5) % Light.Length]; static readonly int[] Light = { 9, 8, 9, 5, 1, 10, 9, 11, 8, 10 };
+    /// <summary>Nobody in the street wears what somebody one plays wears.</summary>
+    int Who(int i) { int k = Who0(i); for (int n = 0; n < 3; n++) { bool taken = false; foreach (var g in OtherPeople) taken |= g.Kind == k; if (!taken) return k; k = Light[(i + 3 * n + 1) % Light.Length]; } return k; }
+    int Who0(int i) => i >= c.FirstDocker && c.FirstDocker > 0 ? i % 4 == 1 ? 1 : 3 : i < c.FirstGuest ? PeopleSet.Of(i) : Light[(i * 7 + i / 5) % Light.Length]; static readonly int[] Light = { 9, 8, 9, 5, 1, 10, 9, 11, 8, 10 };
     public CrowdView() { }
     public CrowdView(World world) { w = world; c = w.Crowd; food = w.Food; }
     public override void _Ready()

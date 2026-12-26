@@ -102,8 +102,30 @@ How it hangs together: `core/Sim/World.cs` holds everything of a match and steps
 - Signed ad hoc with rcodesign (free, MPL-2.0, only a tool), without Apple's hardened runtime, with the rights .NET needs. Not notarized: the player has to allow the first start in System Settings (pack/README-mac.txt).
 - The renderer is Metal on Apple's processors, Vulkan through MoltenVK on Intel's (the engine's own choice). The translated shaders are not in this file: translating for Metal needs Apple's tools, so the first start is longer.
 - Save folder: ~/Library/Application Support/DEEPMAW-game. Needs macOS 14: that is what .NET 10 supports; the libraries themselves would allow 13 (arm64) and 12 (Intel).
-- Together, Mac with Windows: the core has its own sine, power and so on and no fused multiply-add. godot/test/same for arm64 under qemu (one processor, TieredCompilation=0): all eight sums, up to 120 s of a duel, bit for bit the stored ones.
+- Together, Mac with Windows: the core has its own sine, power and so on and no fused multiply-add. godot/test/same for arm64 under qemu (one processor, TieredCompilation=0): all eight sums, up to 120 s of a duel, bit for bit the stored ones. More under "Windows with a Mac" below.
 - `tools/port/mac_check.py` checks structure, processors, signatures, seal, plist. Never started on a real Mac.
+
+## Windows with a Mac (ARM), one match
+No Mac was at hand. This is what the code, an emulated ARM processor and a processor without its special instructions tell.
+
+**What host and guest each work out for themselves and expect to be equal:** the island, the town, trees, street furniture and crowds from the seed; the falling of houses after the host's word of a blow (which rooms hold, what falls, heaps, where lumps lie); people and cars between two words of the host; the own body between two snapshots (only a guess, the host sets it right); a made thing from its words and seed; ships, weather and hour from the clock; islands and lands of the later sizes. The host compares the rooms of houses with a sum and sends the whole house when one differs. Everything else is the host's word.
+
+| Danger | State |
+|---|---|
+| Sine, power, logarithm of the system differ in the last bit between Windows, Linux and macOS | the core has its own (`core/MathF.cs`), worked out from + - * /; `godot/test/same` reads the finished core and fails if the system is asked |
+| Multiply and add in one step (ARM always can, old PCs cannot) | the compiler of .NET does not do it by itself; asking for it fails the same test |
+| `System.Numerics`: its turns take the system's sine, some of it multiplies and adds in one step | used for poses, scenes, pictures and the host's own touch. A guest used it in one place, the rest of the lumps of a fallen house: own arithmetic since step 30. A check in `same` guards it, checks in net_test houses and hunts see that a guest works out no pose |
+| Vectors of another width (`Sea/Herds.cs`) | only a comparison, the same result at any width |
+| Numbers out of range made whole | .NET 9 and later cuts them off alike everywhere |
+| Sorting equal keys, order of dictionaries, `Random` with a seed | managed code of the same .NET on every system; nothing in the rules uses the hash of a string |
+| Language and time zone of the PC | `InvariantGlobalization`; no date in the rules |
+| Upper and lower case in file names | the rules read no files, their texts lie inside the core |
+| Threads | results go to fixed places or are waited for at a fixed step |
+| Number of the build at the door (`NetConst.Build`) | from the text of the core's sources: the core built for osx-arm64 and for Linux carry the same. A Mac with the same version is let in |
+
+**Measured** (`tools/port/arm.sh`): net_test as an arm64 program under qemu against Intel, line for line, with all sums, corrections and metres: 32 phrases of the maker, houses (85 lines), fights of four (97), Hunted (22), the story's first chapters for two (49), the maker (37), modes and endings (99), sizes (3): no line differs. The same on Intel without AVX and FMA (houses, fights, Hunted) and without any special instruction (houses, fights, Hunted, sizes, story). Host and guests are both in these runs, so a mixed match has the same numbers on both sides. A switch that shifts results by one last bit was not built: the functions it would shift are the core's own and equal by definition, and the runs above are real other processors' results instead of made-up ones.
+
+**Not proven without a real Mac:** that the game starts there at all; that .NET on macOS makes the same code for ARM as on Linux (the same compiler, not tried); whether the engine sets the processor to treat the tiniest numbers as zero in the thread of the rules; the Mac's firewall and its question about the local network (without the permission the match list stays empty, and a code in the house may fail too); microphone and voices; UPnP from a Mac; speed.
 
 ## Community work first (the owner, 2026-12-24)
 

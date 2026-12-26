@@ -76,7 +76,7 @@ public sealed partial class Brawl : IBrawl
     {
         w = world; Waves = 0;
         for (int i = 0; i < n; i++) if (f[i] is { } a) if (a.M.Alive) Body(a, dt); else if (a.Attack != Attack.None || a.Holder >= 0 || a.Lock >= 0) LetGo(a);
-        bool back = (w.Tick & 1) != 0; /* they take turns in going first: the first in the list, online the host, won 53.3 of 100 even duels, now 50.2 (3000 each) */ for (int k = 0; k < n; k++) if (f[back ? n - 1 - k : k] is { } a && a.M.Alive) { int i = a.M.Id; Eyes?.Invoke(i, true); Want(a, dt); Eyes?.Invoke(i, false); }
+        Apart(dt); bool back = (w.Tick & 1) != 0; /* they take turns in going first: the first in the list, online the host, won 53.3 of 100 even duels, now 50.2 (3000 each) */ for (int k = 0; k < n; k++) if (f[back ? n - 1 - k : k] is { } a && a.M.Alive) { int i = a.M.Id; Eyes?.Invoke(i, true); Want(a, dt); Eyes?.Invoke(i, false); }
         for (int k = 0; k < n; k++) if (f[back ? n - 1 - k : k] is { } a && a.M.Alive)
             {
                 int i = a.M.Id;

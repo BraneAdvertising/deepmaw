@@ -61,6 +61,17 @@ public sealed partial class Brawl
         return float.NaN;
     }
 
+    /// <summary>In a fight with a person the two give each other room while neither strikes: they stood in each other up to 0.62 of both radii, in the picture one dark mass. A bite reaches from 1.2, so nobody loses his chance.</summary>
+    public const float RoomFar = 0.95f;
+    void Apart(float dt)
+    {
+        for (int i = 0; i < n; i++) for (int k = i + 1; k < n; k++)
+            {
+                if (f[i] is not { Able: true, Busy: false } a || f[k] is not { Able: true, Busy: false } b || a.Computer == b.Computer || !Open || a.DashT > 0 || b.DashT > 0 || Mates(a, b)) continue; var m = a.M; var o = b.M; if (m.Air || o.Air || m.R > 1.7f * o.R || o.R > 1.7f * m.R) continue;
+                float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, near = RoomFar - d / (m.R + o.R); if (near <= 0 || MathF.Abs(m.Y - o.Y) > MathF.Max(m.R, o.R)) continue; float go = MathF.Min(1, 6 * near) * 1.1f * MathF.Min(m.R, o.R) * dt, mine = o.Mass / (o.Mass + m.Mass); dx /= d; dz /= d; Shift(m, -dx * go * mine, -dz * go * mine); Shift(o, dx * go * (1 - mine), dz * go * (1 - mine));
+            }
+    }
+
     // ---------------------------------------------------------------- four ways to use the same key
     /// <summary>Seconds after which a player's string of blows starts again from the first.</summary>
     const float StringGap = 4;
