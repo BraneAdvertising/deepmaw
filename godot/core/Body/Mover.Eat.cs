@@ -51,14 +51,14 @@ public sealed partial class Mover
             meals = m.Meals; ref readonly var a = ref m.Ate; float q = a.Size / r; int last = Lead();
             if (!busy && q is >= 0.06f and <= 1.3f && Morsels < MostMorsels && (last < 0 || morsels[last].T > 0.45f * whole))
             {
-                for (int i = 0; i < Morsels; i++) morsels[i].Rush = true; var p = ToModel(new(a.X, a.Y, a.Z)); float side = p.X; if (f != null && !f.Parts.ArmLeft(side > 0)) side = -side;
+                for (int i = 0; i < Morsels; i++) morsels[i].Rush = true; var p = ToModel(new(a.X, a.Y, a.Z)); float side = MathF.Abs(p.X) < 0.5f ? Free : p.X; /* what lies before it is taken with the hand one can see */ if (f != null && !f.Parts.ArmLeft(side > 0)) side = -side;
                 morsels[Morsels++] = new Morsel { Food = a.Food, Kind = a.Kind, Size = a.Size, Yaw = a.Yaw, Share = q, From = new(a.X, a.Y + 0.6f * a.Size, a.Z), Left = 1, Side = side > 0 ? 1 : -1, Both = q > 0.45f || Species == Species.Skritch, Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, a.Yaw), At = new(a.X, a.Y + 0.6f * a.Size, a.Z) };
             }
         }
-        int n = Lead(); eat = Num.Damp(eat, n >= 0 && !busy ? 1 : 0, 16 * slow, dt); Grinding = 0; lash = sat = 0; washes = default; if (n < 0 || eat < 0.01f) return;
+        int n = Lead(); eat = Num.Damp(eat, n >= 0 && !busy ? 1 : 0, 16 * slow, dt); Grinding = 0; lash = sat = 0; washes = lifted = default; if (n < 0 || eat < 0.01f) return;
         ref var e = ref morsels[n]; float t = e.T, w = eat * Math.Clamp(e.Share / 0.3f, 0.4f, 1) * (1 - 0.6f * Swim), k = eat; var to = ToModel(e.From); float low = Num.Clamp01((1.7f - to.Y) / 1.6f) * (1 - Swim), aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z - Pose.P[Rig.Neck1].Z)), -0.6f, 0.6f); var (has, there) = When;
         float down = Num.Smooth(0, 0.8f * has, t) * (1 - Num.Smooth(has, there, t)), lift = Num.Smooth(has, there, t), off = 1 - Num.Smooth(whole - 0.35f, whole, t);
-        { float show = Bell(there - 0.06f, there + 0.30f, t) * k * (1 - Swim); act.NeckY += 0.38f * Free * show; act.NeckX -= 0.16f * show; }
+        { float show = Bell(there - 0.06f, there + 0.30f, t) * k * (1 - Swim); act.NeckY += 0.38f * Free * show; act.NeckX -= 0.16f * show; if (Species is Species.Ferrox or Species.Gormaul) lifted = new Vector3(Free * 0.55f, 0.75f, -0.05f) * show; else lifted = default; /* who eats with his hands holds it up there first */ }
         switch (Species)
         {
             case Species.Ferrox:
@@ -85,7 +85,7 @@ public sealed partial class Mover
             }
         }
     }
-    float lash, sat; Vector3 lashTo;
+    float lash, sat; Vector3 lashTo, lifted;
     /// <summary>SKRITCH sits up and lays its mouth on what its paws hold before its breast: arms that short do not reach up to a head that far ahead.</summary>
     void MouthToPaws() { if (sat < 0.02f) return; Rig.Limb a = Rig.Limbs[2], b = Rig.Limbs[3]; MouthTo(0.5f * (Pose.P[a.Upper] + Pose.P[b.Upper]) + new Vector3(0, -0.12f, 0.86f * a.Length), sat); }
     int Lead() { int n = -1; for (int i = 0; i < Morsels; i++) if (n < 0 || morsels[i].T < morsels[n].T) n = i; return n; }
@@ -104,7 +104,7 @@ public sealed partial class Mover
     Vector3 Grab(Rig.Limb l, Vector3 fist, ref Quaternion q)
     {
         float k = l.Left ? act.HandLeft : act.HandRight; if (k <= 0) return fist; float side = l.Left ? 1 : -1; bool two = act.HandLeft > 0 && act.HandRight > 0; var head = Pose.Q[Rig.Head];
-        q = Quaternion.Slerp(q, Pose.Q[Rig.Chest] * Pose.Euler(handTurn * handLift, 0, 0), k); Vector3 mouth = MouthModel + Vector3.Transform(new Vector3(two ? side * 0.16f : side * 0.05f, Species == Species.Skritch ? -0.06f : Species == Species.Gormaul ? -0.2f : -0.08f, Species == Species.Gormaul ? 0.16f : 0.1f) /* the ape's hand comes from below its lips: before them it hid the short face */ + washes, head), from = handTo + new Vector3(two ? side * 0.2f : 0, 0, 0);
+        q = Quaternion.Slerp(q, Pose.Q[Rig.Chest] * Pose.Euler(handTurn * handLift, 0, 0), k); Vector3 mouth = MouthModel + Vector3.Transform(new Vector3(two ? side * 0.16f : side * 0.05f, Species == Species.Skritch ? -0.06f : Species == Species.Gormaul ? -0.2f : -0.08f, Species == Species.Gormaul ? 0.16f : 0.1f) /* the ape's hand comes from below its lips: before them it hid the short face */ + washes, head) + lifted, from = handTo + new Vector3(two ? side * 0.2f : 0, 0, 0);
         var a = Pose.P[l.Upper]; var d = Vector3.Lerp(from, mouth, handLift) + Vector3.UnitZ * 0.12f * MathF.Sin(MathF.PI * handLift) - Vector3.Transform(Palm(l), q) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
     }
     Vector3 PalmAt(Rig.Limb l) => Pose.P[l.End] + Vector3.Transform(Palm(l), Pose.Q[l.End]);
@@ -135,7 +135,7 @@ public sealed partial class Mover
             if (lead && Species is Species.Ferrox or Species.Gormaul) { Vector3 sum = default; int n = 0; if (act.HandLeft > 0) { sum += PalmAt(Rig.Limbs[2]); n++; } if (act.HandRight > 0) { sum += PalmAt(Rig.Limbs[3]); n++; } if (n > 0) held = Vector3.Lerp(sum / n, mouth, 0.85f * (1 - e.Left)); }
             else if (Species == Species.Deepmaw && lead && lash > 0.01f) held = Vector3.Lerp(mouth, tip, Num.Smooth(0, 0.2f, lash));
             else if (Species == Species.Skritch) held += Vector3.Transform(new Vector3(0, -0.02f, 0.05f), head);
-            { /* up out of the shadow of its own back and to the side the lens sees: small ones are flicked high and caught, larger ones swung there across the jaws */ float show = Bell(there - 0.05f, there + 0.27f, t) * (1 - Swim), tiny = 1 - Num.Smooth(0.25f, 0.5f, e.Share); held += new Vector3(Free * Num.Lerp(0.62f, 0.45f, tiny), Num.Lerp(0.35f, 1.0f, tiny), Num.Lerp(-0.1f, -0.25f, tiny)) * show; }
+            if (Species is Species.Deepmaw or Species.Skritch) { /* up out of the shadow of its own back and to the side the lens sees: small ones are flicked high and caught, larger ones swung there across the jaws */ float show = Bell(there - 0.05f, there + 0.27f, t) * (1 - Swim), tiny = 1 - Num.Smooth(0.25f, 0.5f, e.Share); held += new Vector3(Free * Num.Lerp(0.62f, 0.45f, tiny), Num.Lerp(0.35f, 1.0f, tiny), Num.Lerp(-0.1f, -0.25f, tiny)) * show; }
             e.At = Vector3.Lerp(e.From, ToWorld(held), on); float kick = on * e.Left, p = e.T * 21 + e.Food;
             e.Turn = Quaternion.Normalize(Quaternion.Slerp(Quaternion.CreateFromAxisAngle(Vector3.UnitY, e.Yaw), world * head * Pose.Euler(0.24f * kick * MathF.Sin(1.3f * p), e.Side * 1.1f + 0.15f * kick * MathF.Sin(0.7f * p), e.Side * 1.35f + 0.28f * kick * MathF.Sin(p)), on));
             if (e.Left < was && (Species == Species.Ferrox ? (int)(e.Left * 8) != (int)(was * 8) : Species != Species.Deepmaw || e.Bites == 0)) { e.Bites++; Chews++; ChewAt = e.At; ChewSize = e.Size * was; ChewKind = e.Kind; }

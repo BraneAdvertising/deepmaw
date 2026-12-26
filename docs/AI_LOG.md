@@ -9113,3 +9113,19 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 
 **Not verified:** the cut in a wall (no film had a wall within reach), jets in the cosmos and in the sea under water (the sea film shows only foam from above), Low, a real card, movement by eye.
 **Open:** slabs that stand up out of a stomp, as one thing with the build lane's breaking ground.
+
+## 2026-12-26 - Effects lane, step 34 (branch h33/fx): meals the player can see
+
+**Goal (lead):** from the player's own camera the hero's back hid every meal. After the snap the head comes up to the side the lens has free, prey crosswise above the shoulder, one shake, the gulp; small prey flicked up and caught; not longer than now. Also the glow of a seen person wider at R 12.
+
+**Merged:** port/next b4637bbf (conflicts: this log, one line in KaijuView.cs, both sides kept). `tools/port/all_shaders.sh` after it: SHADERS 100 odd 0, PASS.
+
+**Changed (picture only, no rule):**
+- `core/Body/Mover.Eat.cs`: `Free` (which side the lens sees; KaijuView sets it from the camera, only for the player's own monster and never in the middle of a meal). DEEPMAW and SKRITCH: small prey goes up above the head and back, large prey across the jaws; FERROX and GORMAUL lift the HAND with the prey up there first, and take what lies before them with the hand one can see. A bite out of something large: 0.72 instead of 0.85 of the time, head up from the haul on, the throat moves.
+- `game/Fx/FxBites.cs` (`Tugs`): what is smaller than 1.25 R is carried crosswise beside the jaws, larger things are lifted at one end; 0.62 s instead of 1.05.
+- `game/Fx/FxSighted.cs`: least width of the glow 1.8 % of the picture's height instead of 1.3. NOT filmed again.
+- Sheet `docs/art/port/fx_step34_meals.jpg`, all from the player's camera, a row each: DEEPMAW R 4 person, R 4 car, R 2.4 car (too large to swallow); FERROX R 4 car; GORMAUL R 4 person; SKRITCH R 4 person.
+
+**Seen:** five of the six rows show the prey clearly. **SKRITCH does not:** it eats out of its paws before its breast, its own body hides them (open).
+**Not verified:** GORMAUL and FERROX with things too large to swallow after this change, a bus after it, eating while walking, the pads of two players on one screen, movement by eye, a real card. No blind judge.
+**Tests:** running when this was written; result in the next entry.
