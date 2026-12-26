@@ -37,6 +37,8 @@ public static class Limits
     /// <summary>So many of it at most in one phrase: twelve cups, three elephants, two buses. Left: what the phrase may still spend.</summary>
     public static int Most(string recipe, float size = 1, float left = Phrase) { float c = Cost(recipe, size); return Math.Clamp((int)(left / c + 0.01f), left < Phrase || c * Metre > 40 ? 1 : 2, Things); }
     /// <summary>So many can sit on it at most.</summary>
+    public static int MostSeats(string recipe, int asked) => asked <= Seats && Of(recipe, out var k) && !k.Narrow && k.Metres > 3 ? Math.Max(asked, MostSeats(recipe)) : MostSeats(recipe);
+    /// <summary>As above, for whoever does not say how many. A car has four; a seven-seater is a car somebody asked for by a number that exists, a hundred seats are not (give asked).</summary>
     public static int MostSeats(string recipe) => Of(recipe, out var k) ? k.Seats >= 3 ? k.Seats : k.Narrow ? SeatsNarrow : Seats : SeatsNarrow;
 
     // ---- reading
@@ -72,6 +74,7 @@ public static class Limits
     /// <summary>Every number of the request in one form. What says how many stays where it is, as digits; metres, "ten times bigger" and "for forty people" are taken out.</summary>
     internal static string Read(string text, out Ask ask)
     {
+        text = Rx.Replace(text, @"(\w)[- ]seater\b", "$1 seater"); if (text.EndsWith(" seater")) text += " car";
         ask = default; if ((text.Contains(" than ") || text.Contains(" as ") || text.Contains(" size of ")) && vast.Match(text) is { Success: true } v) { ask.Metres = 1e7f; ask.Said = "the " + v.Groups[1].Value; ask.Way = v.Value.Contains("tall") || v.Value.Contains("high") ? "tall" : v.Value.Contains("wide") ? "wide" : v.Value.Contains("long") ? "long" : "large"; text = text[..v.Index] + text[(v.Index + v.Length)..]; }
         bool look = false; foreach (char c in text) look |= char.IsAsciiDigit(c); var w = text.Split(' ', StringSplitOptions.RemoveEmptyEntries); for (int i = 0; i < w.Length && !look; i++) look = ones.ContainsKey(w[i]) || tens.ContainsKey(w[i]) || never.Contains(w[i]) || w[i] == "ton" || w[i].Contains('-') && w[i].Length > 9; if (!look) return text;
         var o = new List<string>(); int count = -1; for (int i = 0; i < w.Length; i++)
@@ -106,7 +109,7 @@ public static class Limits
         if (ask.Metres > 0) { float most = MathF.Min(Longest, own * Largest), want = Math.Clamp(ask.Metres, own * Smallest, most); w = w with { Size = want / own, Stretch = null }; if (ask.Metres > most * 1.01f) { float shown = ask.Foot > 0 ? want / ask.Foot : want; Say(Line($"{shown.ToString(shown < 10 ? "0.#" : "0", CultureInfo.InvariantCulture)} {(ask.Foot > 0 ? "feet" : "metres")} {ask.Way ?? "long"}", ask.Said)); } }
         if (ask.Times > 0) { float want = Math.Clamp(ask.Times, Smallest, Largest); w = w with { Size = want }; if (ask.Times > want * 1.01f) Say(Line($"It is {want:0} times as large", ask.Said)); }
         if (known && w.Size > 1 && own * w.Size > Longest) w = w with { Size = MathF.Max(1, Longest / own) };
-        if (ask.Seats > 0) { if (known && k.Seats > 0) { int most = MostSeats(f.Recipe), n = Math.Min(ask.Seats, most); w = w with { Seats = n }; if (n < ask.Seats) Say(Line($"{Words.A(f.Recipe)} for {Brief(n)}", ask.Said)); } else if (ask.Seats > 1 && !w.Wings) Say($"Nobody sits on {Words.A(f.Recipe)}, so it is one for all."); }
+        if (ask.Seats > 0) { if (known && k.Seats > 0) { int most = MostSeats(f.Recipe, ask.Seats), n = Math.Min(ask.Seats, most); w = w with { Seats = n }; if (n < ask.Seats) Say(Line($"{Words.A(f.Recipe)} for {Brief(n)}", ask.Said)); } else if (ask.Seats > 1 && !w.Wings) Say($"Nobody sits on {Words.A(f.Recipe)}, so it is one for all."); }
         int count = f.Count; Say(Fit(f.Recipe, w.Size, ref count, count)); float left = MathF.Max(0, Phrase - count * Cost(f.Recipe, w.Size));
         Phrase Some(Phrase p, bool inside) { if (p?.Recipe == null) return p; float cost = inside ? MathF.Max(0.5f, Of(p.Recipe, out var q) ? q.Triangles / Triangles : 1) : Cost(p.Recipe, p.Wish.Size), room = MathF.Max(left, 0) / count; int n = Math.Min(p.Count, Math.Clamp((int)(room / cost + 0.01f), left > 0 && inside ? 3 : 1, Things)); if (n < p.Count && p.Count <= 3) n = inside || count == 1 || count <= 3 && cost < 2.5f ? p.Count : n; int asked = Math.Max(p.Asked, n < p.Count ? p.Count : 0); if (asked > n && (asked > 3 || p.Asked > 0)) Say(Line($"{Brief(n)} {(n == 1 ? p.Recipe : Plural(p.Recipe))}{(count > 1 ? " each" : "")}", Brief(asked))); else if (p.Limit != null) Say(p.Limit); left -= count * n * cost; return n == p.Count ? p : p with { Count = n }; }
         w = w with { Full = Some(w.Full, true), With = Some(w.With, false), On = Some(w.On, false) };

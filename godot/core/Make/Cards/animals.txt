@@ -1520,3 +1520,34 @@ buffalo
   coat.2: none
   coat.3: none
   form.withers: 0.22
+
+goose
+  is a: water bird
+  like: swan
+  size: high 0.55 1.05 | kg 2.5 8 | pace 0.5 1.2 | source own knowledge
+  marks: white or grey, shorter thicker neck than a swan, orange bill and feet
+  words: geese, gander, gosling > tiny goose, canada goose
+  tall: 0.5
+  neck.long: 0.6
+  neck.thick: 1.25
+
+hamster
+  is a: mammal
+  like: rabbit
+  size: high 0.05 0.13 | kg 0.05 0.35 | pace 0.1 0.6 | source own knowledge
+  marks: round, golden and white, small round ears, full cheeks, stub of a tail
+  words: hamsters, gerbil, ~chinchilla
+  tall: 0.049
+  trunk.wide: 1.3
+  trunk.deep: 1.15
+  legs.long: 0.75
+  neck.thick: 1.5
+  neck.long: 0.8
+  head.big: 1.1
+  coat.1: back d09848 | second b8803a | belly f8f0e0 | ends f0dcc0 | pattern shades | size 0.03 | share 0.25 | hair 0.004
+  coat.2: none
+  coat.3: none
+  head.snout: 0.7
+  ear: ball | pair | on head | role hears | of fur | colour e0b080 | r 0.013 | at 0.03 0.333 0.236
+  eyes/at: 2.7 0.85
+  eyes/r: 0.007
