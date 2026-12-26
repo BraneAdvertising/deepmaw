@@ -3,6 +3,6 @@ c836f99c14ec554e ground
 88b78b23a555845d houses
 84695195ef61b7bd things
 0000000093011b67 list for a match
-ec841ad8f6649f63 match after 40 s, 28 houses hit
-813ff9105f79b2db match after 80 s, 60 houses hit
-02d348a656ce18bf match after 120 s, 96 houses hit
+bd06b6254770aa93 match after 40 s, 28 houses hit
+3bf214cf2b2f5106 match after 80 s, 61 houses hit
+2fa1b8cabade711f match after 120 s, 99 houses hit
