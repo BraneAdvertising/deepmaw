@@ -297,6 +297,7 @@ public partial class Fx : Node3D
                 case EventKind.Blast: Atomic(at, e.Size, e.Actor, w); break;
                 case EventKind.Quake: Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;
                 case EventKind.Down: if (e.Y > 0.2f && e.Size > 0.8f) { Ring(at, 0.9f * e.Size, 1.8f * MathF.Sqrt(e.Size) + 0.7f * e.Size, 0.34f * e.Size, Tan, 16, 0.65f, 1.4f + 0.3f * MathF.Sqrt(e.Size)); } break;   // a whole body strikes the ground
+                case EventKind.Up: if (e.Y > 0.2f && e.Size > 0.8f) Ring(at, 0.8f * e.Size, 2.4f * MathF.Sqrt(e.Size) + 1.2f * e.Size, 0.3f * e.Size, Tan, 18, 0.6f, 1.4f + 0.3f * MathF.Sqrt(e.Size)); break;   // it throws the others back
                 case EventKind.Fell: { float tall = (e.Size < 1 ? 1.4f /* a bush */ : 3.2f) * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, 0.9f * MathF.Sqrt(tall / 7))); break; }   // the crown reaches the ground later
                 case EventKind.Dash: Foot(at, 1.6f * e.Size); break;
                 case EventKind.Boom: if (w.Crowd is { Cars: > 0 } c && e.Target >= c.CarFood[0] && e.Target < c.CarFood[0] + c.Cars) { Boom(at, e.Size * Grown(w, e.Actor, -1)); Fire(at, 0.4f * e.Size, 25); } /* a car: the wreck burns on */ else Boom(at, Math.Max(0.4f, e.Size)); break;
