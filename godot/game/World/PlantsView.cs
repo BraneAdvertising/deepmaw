@@ -58,7 +58,7 @@ public partial class PlantsView : Node3D
     /// <summary>The numbers of a tree that stands or lies still, worked out once.</summary>
     void Lay(int j)
     {
-        var f = w.Food; int i = tree[j], k = sort[j]; var b = new Basis(Vector3.Up, f.Yaw[i]).Scaled(Vector3.One * ScaleOf(i, k)); if (laid[j] = f.Felled[i]) { float ax = MathF.Sin(f.FallYaw[i]), az = MathF.Cos(f.FallYaw[i]); b = new Basis(new Vector3(az, 0, -ax), Lay(i, k, ax, az)) * b; float at = Broke(i, k); Put(j * Stride, i, k, b, Hinge(i, k, b, at), 1, at); Stump(i, k); return; }
+        var f = w.Food; int i = tree[j], k = sort[j]; var b = new Basis(Vector3.Up, f.Yaw[i]).Scaled(Vector3.One * ScaleOf(i, k)); if (laid[j] = f.Felled[i]) { float ax = MathF.Sin(f.FallYaw[i]), az = MathF.Cos(f.FallYaw[i]); b = new Basis(new Vector3(az, 0, -ax), Lay(i, k, ax, az)) * b; float at = Broke(i, k); Put(j * Stride, i, k, b, Hinge(i, k, b, at), 1 + Flat(i), at); Stump(i, k); return; }
         Put(j * Stride, i, k, b, new Vector3(f.X[i], f.Y[i] - 0.05f, f.Z[i]));
     }
     /// <summary>Where the foot of the mesh is when the tree has turned about the place where it broke.</summary>
@@ -88,19 +88,32 @@ public partial class PlantsView : Node3D
         {
             if (e.Target < 0 || e.Kind is not (EventKind.Eat or EventKind.Crush or EventKind.Fell or EventKind.Shake or EventKind.Nibble) || e.Target >= w.Food.Count || (FoodKind)w.Food.Kind[e.Target] != FoodKind.Tree) continue; int j = tree.BinarySearch(e.Target); if (j < 0) continue;
             if (e.Kind is EventKind.Shake or EventKind.Nibble) { float ax = 0, az = 1; foreach (var m in w.Monsters) if (m.Id == e.Actor) { ax = e.X - m.X; az = e.Z - m.Z; } float al = MathF.Sqrt(ax * ax + az * az) + 1e-4f; leaves.Shed(new Vector3(e.X, e.Y, e.Z), ScaleOf(e.Target, sort[j]) * tall[sort[j]], ax / al, az / al, 0, Lost[sort[j]]); if (!w.Food.Felled[e.Target] && falling.Count < 48 && busy.Add(e.Target)) falling.Add((e.Target, sort[j], -Sway, ax / al, az / al, true, 0)); continue; } if (e.Kind != EventKind.Fell && busy.Remove(e.Target)) falling.RemoveAll(a => a.i == e.Target); if (e.Kind == EventKind.Eat || e.Kind != EventKind.Fell && falling.Count >= 48) continue;
-            if (e.Kind == EventKind.Fell) { if (!busy.Add(e.Target)) falling.RemoveAll(a => a.i == e.Target); /* it was still swaying from the blow that felled it: then it stood for 0.8 s and lay flat at once */ { float push = Push(w, e); falling.Add((e.Target, sort[j], 0, MathF.Sin(w.Food.FallYaw[e.Target]), MathF.Cos(w.Food.FallYaw[e.Target]), true, push)); Shed(e.Target, sort[j], MathF.Sin(w.Food.FallYaw[e.Target]), MathF.Cos(w.Food.FallYaw[e.Target]), push); } continue; } if (w.Food.Felled[e.Target]) continue;
+            if (e.Kind == EventKind.Fell) { if (!busy.Add(e.Target)) falling.RemoveAll(a => a.i == e.Target); /* it was still swaying from the blow that felled it: then it stood for 0.8 s and lay flat at once */ { float push = Push(w, e); if (sort[j] != 3) { if (lying.Count >= 64) lying.RemoveAt(0); lying.Add((e.Target, j, 0)); } falling.Add((e.Target, sort[j], 0, MathF.Sin(w.Food.FallYaw[e.Target]), MathF.Cos(w.Food.FallYaw[e.Target]), true, push)); Shed(e.Target, sort[j], MathF.Sin(w.Food.FallYaw[e.Target]), MathF.Cos(w.Food.FallYaw[e.Target]), push); } continue; } if (w.Food.Felled[e.Target]) continue;
             float dx = 0, dz = 1; foreach (var m in w.Monsters) if (m.Id == e.Actor) { dx = e.X - m.X + 0.6f * m.R * MathF.Sin(m.Yaw); dz = e.Z - m.Z + 0.6f * m.R * MathF.Cos(m.Yaw); } float l = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; float drive = Push(w, e); falling.Add((e.Target, sort[j], 0, dx / l, dz / l, false, drive)); Shed(e.Target, sort[j], dx / l, dz / l, drive);
         }
     }
     /// <summary>Seconds a tree shakes that was run against.</summary>
     const float Sway = 0.8f;
+    /// <summary>Felled trees that somebody may still tread on: how flat each lies, 0 to 1. It stays so.</summary>
+    readonly List<(int i, int j, float flat)> lying = new(); readonly Dictionary<int, float> flats = new(); float Flat(int i) => flats.TryGetValue(i, out float v) ? v : 0;
+    void Tread(float dt)
+    {
+        for (int n = lying.Count - 1; n >= 0; n--)
+        {
+            var (i, j, flat) = lying[n]; var f = w.Food; if (!f.Alive[i] || flat >= 1) { lying.RemoveAt(n); continue; } int k = sort[j]; float h = ScaleOf(i, k) * tall[k], dx = MathF.Sin(f.FallYaw[i]), dz = MathF.Cos(f.FallYaw[i]), to = 0;
+            bool falls = false; foreach (var a in falling) if (a.i == i) falls = a.t < 0.8f * FallTime(h, a.push); if (falls) continue;
+            foreach (var m in w.Monsters) { if (!m.Alive || m.Air) continue; float x = m.X - f.X[i], z = m.Z - f.Z[i], u = Math.Clamp(x * dx + z * dz, 0.3f * h, 0.95f * h); x -= u * dx; z -= u * dz; if (x * x + z * z < (0.9f * m.R + 0.18f * h) * (0.9f * m.R + 0.18f * h)) to = MathF.Max(to, Num.Smooth(0.08f, 0.22f, m.R / h)); }
+            if (to <= flat) continue; flat = MathF.Min(to, flat + 7 * dt); lying[n] = (i, j, flat); flats[i] = flat; if (!busy.Contains(i)) { Lay(j); herd[k].Changed(own[j]); }
+        }
+    }
     void Fall(float dt)
     {
+        if (lying.Count > 0 && dt > 0) Tread(dt);
         if (falling.Count == 0 && down[0].VisibleInstanceCount + down[1].VisibleInstanceCount + down[2].VisibleInstanceCount + down[3].VisibleInstanceCount == 0) return;
         for (int j = falling.Count - 1; j >= 0; j--) { var a = falling[j]; bool sways = a.t < 0; a.t += dt; if (sways && a.t >= 0 || a.t > (a.stays ? 3.5f : 9)) { falling.RemoveAt(j); busy.Remove(a.i); } else falling[j] = a; }
         for (int k = 0; k < 4; k++)
         {
-            int n = 0; foreach (var a in falling) { if (a.k != k) continue; float s = ScaleOf(a.i, k), h = s * tall[k], fall = FallTime(h, a.push), snap = k == 3 ? 0 : Bends * fall, q = Math.Clamp((a.t - snap) / (fall - snap), 0, 1), ang = Lay(a.i, k, a.dx, a.dz) * MathF.Pow(q, Num.Lerp(2, 1, 0.3f * MathF.Min(a.push, 3.3f))), sink = a.stays ? 0.05f : Num.Smooth(7, 9, a.t) * 0.35f * h; if (a.t < 0) { ang = 0.07f * MathF.Exp(-4 * (a.t + Sway)) * MathF.Sin(17 * (a.t + Sway)); sink = 0.05f; } if (a.t > fall) ang += 0.05f * MathF.Exp(-(a.t - fall) * 5) * MathF.Sin((a.t - fall) * 14); var b = new Basis(new Vector3(a.dz, 0, -a.dx), ang) * new Basis(Vector3.Up, w.Food.Yaw[a.i]).Scaled(Vector3.One * s); float at = a.t < snap ? 0 : Broke(a.i, k), bow = a.t < 0 || k == 3 ? 0 : a.t < snap ? MathF.Sin(0.5f * MathF.PI * a.t / snap) : MathF.Max(0, 1 - (a.t - snap) / (0.35f * fall)); int way = (int)(((MathF.Atan2(a.dz, a.dx) / MathF.Tau + 1) % 1) * 64); if (at > 0) Stump(a.i, k); Put(n++ * Stride, a.i, k, b, Hinge(a.i, k, b, at) - new Vector3(0, sink - 0.05f, 0), a.t < 0 ? 0 : bow > 0 ? -(1 + way + 0.99f * bow) : Num.Smooth(0.8f, 1.1f, a.t / fall), at); }
+            int n = 0; foreach (var a in falling) { if (a.k != k) continue; float s = ScaleOf(a.i, k), h = s * tall[k], fall = FallTime(h, a.push), snap = k == 3 ? 0 : Bends * fall, q = Math.Clamp((a.t - snap) / (fall - snap), 0, 1), ang = Lay(a.i, k, a.dx, a.dz) * MathF.Pow(q, Num.Lerp(2, 1, 0.3f * MathF.Min(a.push, 3.3f))), sink = a.stays ? 0.05f : Num.Smooth(7, 9, a.t) * 0.35f * h; if (a.t < 0) { ang = 0.07f * MathF.Exp(-4 * (a.t + Sway)) * MathF.Sin(17 * (a.t + Sway)); sink = 0.05f; } if (a.t > fall) ang += 0.05f * MathF.Exp(-(a.t - fall) * 5) * MathF.Sin((a.t - fall) * 14); var b = new Basis(new Vector3(a.dz, 0, -a.dx), ang) * new Basis(Vector3.Up, w.Food.Yaw[a.i]).Scaled(Vector3.One * s); float at = a.t < snap ? 0 : Broke(a.i, k), bow = a.t < 0 || k == 3 ? 0 : a.t < snap ? MathF.Sin(0.5f * MathF.PI * a.t / snap) : MathF.Max(0, 1 - (a.t - snap) / (0.35f * fall)); int way = (int)(((MathF.Atan2(a.dz, a.dx) / MathF.Tau + 1) % 1) * 64); if (at > 0) Stump(a.i, k); Put(n++ * Stride, a.i, k, b, Hinge(a.i, k, b, at) - new Vector3(0, sink - 0.05f, 0), a.t < 0 ? 0 : bow > 0 ? -(1 + way + 0.99f * bow) : a.t < fall ? Num.Smooth(0.75f, 1, a.t / fall) : 1 + MathF.Max(Flat(a.i), 0.5f * MathF.Exp(-4 * (a.t - fall)) * MathF.Abs(MathF.Cos(8 * (a.t - fall)))), at); }
             Fill(down[k], n);
         }
     }
