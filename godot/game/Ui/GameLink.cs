@@ -37,7 +37,7 @@ public partial class GameLink : Node
     /// <summary>The first pictures of the program are the most dangerous ones: until they are drawn the start counts as unfinished.</summary>
     async void First() { Safety.Loading(); for (int i = 0; i < 40; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (game is not { Loading: true }) Safety.Clear(); }
     public override void _Notification(int what) { if (what == NotificationWMCloseRequest) QuitGuard.Now(GetTree()); }
-    void Stop() { ui.Pause.Cheats = null; ui.Pause.Cut = null; if (net != null) { net.Leave(); net = null; if (foot != null) { foot = null; ui.Hud.S.Foot = null; } joined = false; ui.Live = false; } if (foot != null) { RemoveChild(foot); foot.QueueFree(); foot = null; ui.Hud.S.Foot = null; } if (game != null) { RemoveChild(game); game.QueueFree(); game = null; } back.Visible = true; back.Modulate = Colors.White; Input.MouseMode = Input.MouseModeEnum.Visible; }
+    void Stop() { ui.Hud.Still = false; ui.Pause.Cheats = null; ui.Pause.Cut = null; if (net != null) { net.Leave(); net = null; if (foot != null) { foot = null; ui.Hud.S.Foot = null; } joined = false; ui.Live = false; } if (foot != null) { RemoveChild(foot); foot.QueueFree(); foot = null; ui.Hud.S.Foot = null; } if (game != null) { RemoveChild(game); game.QueueFree(); game = null; } back.Visible = true; back.Modulate = Colors.White; Input.MouseMode = Input.MouseModeEnum.Visible; }
     bool played;
     void Begin()
     {
@@ -82,7 +82,7 @@ public partial class GameLink : Node
             r.Species = Id(m.Species); r.Name = net != null ? net.Who(m.Id) : Large(m.Species); r.HeightM = Growth.ModelHeight * m.R; r.Health = m.Alive ? Hp(M, m) : 0; r.Truce = M != null && !M.Open; r.Ratio = p.R / m.R; r.Dead = !m.Alive; float d = Mathf.Sqrt((m.X - p.X) * (m.X - p.X) + (m.Z - p.Z) * (m.Z - p.Z)); r.Near = d < 25 * Math.Max(m.R, p.R); r.Far = d / Math.Max(m.R, p.R); grips |= m.Alive && !r.Truce && d < 5 * (m.R + p.R); bool bites = (M?.Brawl as Core.Combat.Brawl ?? net?.Fight)?[m.Id] is { Winding: true } q2 && (q2.Foe == p.Id || q2.Victim == p.Id) && d < 6 * (m.R + p.R); bool bare = !bites && (M?.Brawl as Core.Combat.Brawl ?? net?.Fight)?[m.Id] is { Bare: > 0, Down: <= 0 } && d < 4 * (m.R + p.R); open |= bare; r.Word = bites ? "Attacks you now" : bare ? "Open: strike now" : ""; r.Alarm = bites ? 2 : bare ? 1 : 0; if (!bites && !bare && r.Near && M != null && M.Open && m.Alive && p.Alive) Company(r, m, p, M.Brawl as Core.Combat.Brawl);
         }
         if (s.Rivals.Count > n) s.Rivals.RemoveRange(n, s.Rivals.Count - n);
-        s.Friends = net != null; s.Chased = ui.Hud.Coach.Chased; ui.Hud.Coach.Grips = grips; ui.Hud.Coach.Open = open;
+        ui.Hud.Still = M?.Finale != null; s.Friends = net != null; s.Chased = ui.Hud.Coach.Chased; ui.Hud.Coach.Grips = grips; ui.Hud.Coach.Open = open;
         var H = M?.Happenings; string what = H?.Prize != null ? "Eat the glowing core" : H is { Bounty: >= 0 } ? $"Bring down {Words.Name(w.Monsters[H.Bounty].Species)}" : daring; s.Goals.Clear(); s.GoalsTitle = "";
         if (what.Length > 0) { s.GoalsTitle = "Event"; float left = H?.Prize?.Left ?? H?.Left ?? 0; goal.Text = what; goal.Count = Time(MathF.Max(0, left)); s.Goals.Add(goal); if (H?.Running is { } run) { part.Text = run.Kind == Dare.Eat ? $"{Math.Min(run.Now, run.Goal):0} of {run.Goal:0} eaten" : $"grown by {run.Now * 100:0}%"; part.Optional = true; s.Goals.Add(part); } }
         if (what.Length == 0 && M is { Wide: true, Alone: true }) { s.GoalsTitle = "You are alone"; goal.Text = "No rival is left. Eat your way up to the stars"; goal.Count = ""; s.Goals.Add(goal); }
@@ -231,7 +231,7 @@ public partial class GameLink : Node
     /// <summary>The panels for somebody on foot, alone or with friends.</summary>
     void Afoot(SurvivalGame f)
     {
-        foot = f; if (net == null) ui.Pause.Cheats = new(f.World, null, null, null, f.Game); back.Visible = false; notice = 0; heard = 0; say = saySub = ""; var s = ui.Hud.S; s.Foot = new(); s.Goals.Clear(); s.GoalsTitle = ""; s.Rivals.Clear(); s.Mult = 1; s.World = 0; map = Chart(foot.World.Island); yaw0 = foot.Yaw; walked = 0; UiSettings.Bind(); UiSettings.LetGo(); felt = 1; view.Reset(); { var q = ui.Hud.S; q.MapX = q.MapY = 0.5f; q.MapZoom = 1; q.HomeGone = false; q.Lands.Clear(); } Apply("start"); ui.ShowPlay();
+        ui.Hud.Still = false; foot = f; if (net == null) ui.Pause.Cheats = new(f.World, null, null, null, f.Game); back.Visible = false; notice = 0; heard = 0; say = saySub = ""; var s = ui.Hud.S; s.Foot = new(); s.Goals.Clear(); s.GoalsTitle = ""; s.Rivals.Clear(); s.Mult = 1; s.World = 0; map = Chart(foot.World.Island); yaw0 = foot.Yaw; walked = 0; UiSettings.Bind(); UiSettings.LetGo(); felt = 1; view.Reset(); { var q = ui.Hud.S; q.MapX = q.MapY = 0.5f; q.MapZoom = 1; q.HomeGone = false; q.Lands.Clear(); } Apply("start"); ui.ShowPlay();
     }
     float walked;
     /// <summary>The maker with friends, seen by whoever plays the monster: where they are, how many are left, how long it still has.</summary>

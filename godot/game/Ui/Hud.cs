@@ -42,6 +42,8 @@ public abstract partial class Hud : Control
         var b = new Block { Paint = draw, MouseFilter = MouseFilterEnum.Ignore, AnchorLeft = ax, AnchorRight = ax, AnchorTop = ay, AnchorBottom = ay, OffsetLeft = at.X, OffsetTop = at.Y, OffsetRight = at.X + size.X, OffsetBottom = at.Y + size.Y }; AddChild(b); return b;
     }
     /// <summary>A part that is not shown yet is not there; it comes in softly.</summary>
+    /// <summary>The last pictures of the universe: no health, no keys, no map, no hints over them. It goes softly and is back at once.</summary>
+    public bool Still;
     static void Fade(Block b, bool on, float dt) { float a = b.Modulate.A, to = on ? 1 : 0; if (a != to) b.Modulate = new Color(1, 1, 1, UiSettings.LessMotion || dt <= 0 ? to : Mathf.MoveToward(a, to, dt * 2.5f)); b.Visible = b.Modulate.A > 0; }
     /// <summary>What is shown now (Calm). dt 0: at once.</summary>
     public void Quiet(float dt) { Fade(Top, Calm.Shows(Calm.Part.Clock), dt); Fade(Frenzy, Calm.Shows(Calm.Part.Frenzy), dt); Fade(Goals, Calm.Shows(Calm.Part.Goals), dt); for (int i = S.Marks.Count - 1; i >= 0; i--) if (!Calm.Signs(S.Marks[i])) S.Marks.RemoveAt(i); }
@@ -58,7 +60,7 @@ public abstract partial class Hud : Control
     int Listed { get { int n = 0; foreach (var r in S.Rivals) if (Calm.Lists(r)) n++; return n; } }
     public override void _Process(double dt)
     {
-        Fit(); if (IsVisibleInTree()) { Calm.Tick((float)dt); Quiet((float)dt); if (Calm.Moving) Claws.QueueRedraw(); }
+        float seen = Modulate.A, want = Still ? 0 : 1; if (seen != want) Modulate = new Color(1, 1, 1, Still && !UiSettings.LessMotion ? Mathf.MoveToward(seen, 0, (float)dt / 0.7f) : want); Fit(); if (IsVisibleInTree()) { Calm.Tick((float)dt); Quiet((float)dt); if (Calm.Moving) Claws.QueueRedraw(); }
         if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; LaySigns((float)dt); Marks.QueueRedraw(); }   // they move with the camera
         { var q = S.Below; bool now = S.Foot == null && (q.On > 0 || q.Bite > 0 || q.Told); if (now || deep) { deep = now; Deep.QueueRedraw(); } }
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
