@@ -20,7 +20,7 @@ candy house, sweet house: gingerbread house*
 brass band, marching band, orchestra: four person* with a trumpet
 rock band, band: four person* with a guitar
 choir: five singing person*
-t-rex, trex, t rex, tyrannosaurus, tyrannosaurus rex: big angry dinosaur*
+t-rex, trex, t rex, tyrannosaurus, tyrannosaurus rex: big dinosaur*
 triceratops, stegosaurus, diplodocus, brontosaurus: big dinosaur*
 bin lorry, bin truck, garbage truck, rubbish truck, dustbin lorry, food truck, delivery truck, lorry: truck*
 ice cream van, ice cream truck: van* with an ice cream
@@ -221,5 +221,4 @@ solar system: planet* with a sun
 cup of coffee, coffee cup, mug of coffee: brown cup*
 hot chocolate, cocoa: brown cup*
 cat tree, scratching post: tree house*
-jelly, jello: red slime*
 driver, bus driver, taxi driver, truck driver, lorry driver, train driver, racing driver, pilot, conductor: person* with a hat
