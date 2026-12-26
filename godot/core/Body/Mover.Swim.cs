@@ -11,7 +11,7 @@ public sealed partial class Mover
     readonly record struct Water(float Beat, float Ride, float Young, float Keel, float Way, float Idle, float Bank, float Lie, float NeckUp, float Level, float Stand = 0.95f, float Roll = 0, float Heave = 0);
     static readonly Water[] water =
     {
-        /* level under the surface as a crocodile (the web's body hung down behind) */ new(0.5f, 1.17f, 0.08f, 0.4f, 0.3f, 0.16f, 0.42f, 0, 56, 0, Roll: 0.17f, Heave: 0.035f), new(0.42f, 0.40f, -0.08f, 0, -0.07f, -0.02f, 0.3f, 1.4f, 0, 0, Roll: 0.07f, Heave: 0.03f),
+        /* level under the surface as a crocodile (the web's body hung down behind) */ new(0.5f, 1.17f, 0.08f, 0.4f, 0.3f, 0.16f, 0.42f, 0, 56, 0, Roll: 0.17f, Heave: 0.035f), new(0.42f, 0.34f, -0.06f, 0, -0.10f, -0.02f, 0.34f, 1.4f, 0, 0, Roll: 0.15f, Heave: 0.05f),
         new(0.56f, 1.26f, 0, 0.3f, -0.07f, -0.17f, 0.3f, 0, 24, 0, 0.8f, Roll: 0.26f, Heave: 0.06f), new(1.05f, 0.94f, -0.05f, 0.1f, -0.05f, -0.15f, 0.36f, 0, 27, 4, 0.45f, Roll: 0.08f, Heave: 0.01f),
     };
     /// <summary>The wave: sideways way of hips and tail tip (radii), how it grows, waves along the body, tail raised at its root and per bone (radians).</summary>
@@ -95,7 +95,7 @@ public sealed partial class Mover
     /// <summary>Trunk, neck and hips in the water; the pose on foot is already there and gives way by Swim.</summary>
     void SwimTrunk()
     {
-        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k * (1 - Treads), at = (swimPitch * (1 - 0.6f * Dived) + slant + seaPitch.X * (1 - Dived) + (C.Machine ? 0.045f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
+        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k * (1 - Treads), at = (swimPitch * (1 - 0.6f * Dived) + slant + seaPitch.X * (1 - Dived) + (C.Machine ? 0.085f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
         P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (bank + seaRoll.X * (1 - Dived) + Lean) * k + rolls) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
         P.Hips.Y += W.Heave * strength * MathF.Sin(2 * Num.Tau * Stroke) * k; if (!C.Machine) Pose.Turn[Rig.Neck1] *= Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -0.75f * Lean * k);   // it rises with every push; the eyes stay level while the body rolls
         if (W.Lie > 0)
@@ -170,7 +170,7 @@ public sealed partial class Mover
     {
         float u = turns - MathF.Floor(turns);
         if (u < 0.52f) { float v = u / 0.52f, e = v * v * (3 - 2 * v); arm = 84 - 128 * e; raise = 4 + 8 * MathF.Sin(MathF.PI * v); elbow = 10 + 48 * MathF.Sin(MathF.PI * v); }
-        else { float v = (u - 0.52f) / 0.48f, e = v * v * (3 - 2 * v), up = MathF.Sin(MathF.PI * v); arm = -44 + 128 * e; raise = 4 + 86 * up * up; elbow = 10 + 58 * up * up; }
+        else { float v = (u - 0.52f) / 0.48f, e = v * v * (3 - 2 * v), up = MathF.Sin(MathF.PI * v); arm = -44 + 128 * e; raise = 4 + 66 * up * up; elbow = 10 + 88 * up * up; }
     }
     /// <summary>GORMAUL under water: both arms sweep out and back together, a glide, a frog's kick.</summary>
     static void Breast(float turns, out float arm, out float raise, out float elbow, out float hip, out float knee)

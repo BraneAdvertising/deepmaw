@@ -19,7 +19,7 @@ public sealed class SeaWake
         if (Math.Abs(nx - cx) >= S || Math.Abs(nz - cz) >= S) { Array.Clear(f); cx = nx; cz = nz; }
         while (cx != nx) { int g = Math.Sign(nx - cx), c = W(g > 0 ? cx + S / 2 : cx - S / 2 - 1); for (int j = 0; j < S; j++) f[j * S + c] = 0; cx += g; }
         while (cz != nz) { int g = Math.Sign(nz - cz), c = W(g > 0 ? cz + S / 2 : cz - S / 2 - 1); Array.Clear(f, c * S, S); cz += g; }
-        float k = MathF.Exp(-dt / (3f + 2.2f * MathF.Sqrt(r))); blank = true; for (int i = 0; i < f.Length; i++) { f[i] *= k; if (f[i] > 0.02f) blank = false; }
+        float k = MathF.Exp(-dt / (1.7f + 1.5f * MathF.Sqrt(r))); blank = true; for (int i = 0; i < f.Length; i++) { f[i] *= k; if (f[i] > 0.02f) blank = false; }
     }
     /* the arms: every body drops a mark at each shoulder a few times a second; the marks run outward with the wave they belong to and fade */
     const int Marks = 384; readonly float[] mx = new float[Marks], mz = new float[Marks], ox = new float[Marks], oz = new float[Marks], age = new float[Marks], mr = new float[Marks], mk = new float[Marks]; int nextMark; readonly System.Collections.Generic.Dictionary<int, (float x, float z)> last = new();
