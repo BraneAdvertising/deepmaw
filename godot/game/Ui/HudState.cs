@@ -28,6 +28,8 @@ public sealed class HudState
     /// <summary>Signs over the world: X, Y 0..1 on the screen; Off = outside it, then Angle points there. Moved for every picture.</summary>
     public readonly List<Mark> Marks = new(); public enum MarkKind { Prize, Bounty, Rival, Goal, Food } public struct Mark { public MarkKind Kind; public float X, Y, Angle; public bool Off; public string Species, Text; }
     /// <summary>Set while the player is a person on foot (Survival); the blocks show that person instead of a monster. Danger: 0 unseen, 1 searched for, 2 seen.</summary>
+    /// <summary>The person on foot in the picture, units of the HUD; null: none, or behind the lens.</summary>
+    public Godot.Rect2? Person;
     public Walker Foot; public sealed class Walker { public float Stamina = 1, LidWait, Under; public bool Winded, Sprint, Crouch, Dive; /* the maker's mode: only the keys that are of use now, and the deed stands at its thing (MakerHud) */ /* this player is the monster in a match against people: how many are left */ public bool Beast, Bites; public int Left; public bool Few, Maker, /* the hunt has not begun */ Early, /* this player is out and watches */ Out, AtThing, /* the board of letters stands where the keys stand */ Spelling; public int Flares, Danger; public string Use = ""; }
     /// <summary>A fight that needs the player's hands: Held = in a rival's jaws, Shove = shoving match. Share 0..1: how nearly free, or who is winning (0.5 = even). Lost: the parts that are gone, in words.</summary>
     public bool Held, Shove; public float Share; /* 1 to 0: the time left before it swallows */ public float Time = 1; /* false: far too big, no tapping helps, and nothing asks for it */ public bool Hope = true; public string Lost = "";

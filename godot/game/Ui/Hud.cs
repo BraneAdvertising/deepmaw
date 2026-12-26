@@ -33,7 +33,7 @@ public abstract partial class Hud : Control
     /// <summary>Two lines of one panel that lie over each other (larger words in a panel that could not grow).</summary>
     public string Tangled() { string bad = ""; foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) for (int i = 0; i < b.Written.Count; i++) for (int j = 0; j < i; j++) if (b.Written[i].At.Grow(-1).Intersects(b.Written[j].At.Grow(-1))) bad += $"\"{b.Written[i].Text}\" on \"{b.Written[j].Text}\"; "; return bad; }
     /// <summary>The panels that show something now, by name and place.</summary>
-    public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Visible && b.Drawn.Count > 0) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Now.Length > 0) yield return ("coach", new[] { Coach.GetRect() }); }
+    public System.Collections.Generic.IEnumerable<(string, Rect2[])> Covered() { foreach (var (n, b) in new[] { ("hero", Me), ("clock", Top), ("rivals", Foes), ("map", Map), ("powers", Claws), ("goals", Goals), ("notice", Notice), ("frenzy", Frenzy), ("prompt", Prompt), ("fight", Fight) }) if (b.Visible && b.Drawn.Count > 0) yield return (n, System.Array.ConvertAll(b.Drawn.ToArray(), r => new Rect2(b.Position + r.Position, r.Size))); if (Coach.Shown) yield return ("coach", new[] { Coach.GetRect() }); }
     ColorRect under; float dark;
     public override void _ExitTree() => UiSettings.Changed -= OnChanged;
     void OnChanged(string what) => Redraw();
@@ -61,7 +61,7 @@ public abstract partial class Hud : Control
     public override void _Process(double dt)
     {
         float seen = Modulate.A, want = Still ? 0 : 1; if (seen != want) Modulate = new Color(1, 1, 1, Still && !UiSettings.LessMotion ? Mathf.MoveToward(seen, 0, (float)dt / 0.7f) : want); Fit(); if (IsVisibleInTree()) { Calm.Tick((float)dt); Quiet((float)dt); if (Calm.Moving) Claws.QueueRedraw(); }
-        if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; LaySigns((float)dt); Marks.QueueRedraw(); }   // they move with the camera
+        if (IsVisibleInTree()) LaySigns((float)dt); /* the words need to know the free places too */ if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; Marks.QueueRedraw(); }   // they move with the camera
         { var q = S.Below; bool now = S.Foot == null && (q.On > 0 || q.Bite > 0 || q.Told); if (now || deep) { deep = now; Deep.QueueRedraw(); } }
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
         if (S.Held && Fight != null) { if (S.Share > share + 0.01f) flash = 1; share = S.Share; flash = Mathf.MoveToward(flash, 0, (float)dt * 7); Fight.QueueRedraw(); } else { share = 0; flash = 0; }   /* every frame while it is held: each tap must be seen at once */
@@ -155,15 +155,35 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
 
     /// <summary>The signs over the world and at the edge of the picture.</summary>
     public readonly SignBoard Board = new(); readonly System.Collections.Generic.List<Rect2> panels = new();
-    void DrawMarks(Block b) => Board.Draw(b, SpeciesColour);
+    static readonly bool shows = Main.Arg("outline") != null; /* for looking at it: the circles words keep away from */
+    void DrawMarks(Block b) { Board.Draw(b, SpeciesColour); if (shows) foreach (var (p, q) in Bodies.Spots) b.Arc(p, q, 0, Mathf.Tau, UiStyle.Red, 1); }
     /// <summary>Where the panels, the lines and the arc from below are now: no sign stands on them.</summary>
     void LaySigns(float dt)
     {
-        float w = Size.X, h = Size.Y; if (w < 400 || h < 300) { Board.Clear(); return; } var P = panels; P.Clear(); P.Add(new Rect2(16, 12, S.Foot != null ? 310 : 350, S.Lost.Length > 0 ? 138 : 120)); bool top = Calm.Shows(Calm.Part.Clock); int rows = Listed; if (top && S.Clock.Length > 0) P.Add(new Rect2(w / 2 - 125, 0, 250, 96)); else if (top && S.Mode.Length > 0) P.Add(new Rect2(w / 2 - 120, 0, 240, 40)); if (rows > 0) P.Add(new Rect2(w - 296, 14, 296, 66 * Mathf.Min(4, rows) + 6));
-        if (S.Goals.Count > 0 && Calm.Shows(Calm.Part.Goals)) P.Add(new Rect2(16, 170, GoalsWide + 14, 54 + 24 * S.Goals.Count)); P.Add(new Rect2(w - 212, h - 212, 212, 212)); P.Add(new Rect2(w / 2 - 248, h - 134, 496, 134)); if (S.Mult > 1 && Calm.Shows(Calm.Part.Frenzy)) P.Add(new Rect2(18, h - 194, 240, 84)); if (S.Notice.Length > 0) P.Add(new Rect2(w / 2 - 260, 122, 520, S.NoticeSub.Length > 0 ? 64 : 42));
-        if (S.Foot is { Maker: true }) P.Add(new Rect2(w / 2 - 280, 110, 560, 76)); /* the maker's field and its lines */ if (Coach is { Now.Length: > 0 }) P.Add(Coach.GetRect()); if (S.Foot is { Use.Length: > 0 }) P.Add(new Rect2(w / 2 - 200, h - 196, 400, 46)); if (S.Shove || S.Held && S.Hope) P.Add(new Rect2(w / 2 - 232, h / 2 + 32, 464, 88)); if (Said.Size.X > 0) P.Add(Said);
+        float w = Size.X, h = Size.Y; if (w < 400 || h < 300) { Board.Clear(); return; } var P = panels; P.Clear(); P.Add(new Rect2(16, 12, S.Foot != null ? 310 : 350, S.Lost.Length > 0 ? 138 : 120)); bool top = Calm.Shows(Calm.Part.Clock); int rows = Listed; if (top && S.Clock.Length > 0) P.Add(new Rect2(w / 2 - 125, 0, 250, 96)); else if (top && S.Mode.Length > 0) P.Add(new Rect2(w / 2 - 120, 0, 240, 40)); if (rows > 0) P.Add(new Rect2(w - 296, 14, 296, CardHigh * Mathf.Min(4, rows) + 6));
+        if (S.Goals.Count > 0 && Calm.Shows(Calm.Part.Goals)) P.Add(new Rect2(16, 170, GoalsWide + 14, 54 + 24 * S.Goals.Count)); P.Add(new Rect2(w - 212, h - 212, 212, 212)); P.Add(new Rect2(w / 2 - 248, h - 134, 496, 134)); if (S.Mult > 1 && Calm.Shows(Calm.Part.Frenzy)) P.Add(new Rect2(18, h - 194, 240, 84));
+        if (S.Foot is { Maker: true }) P.Add(new Rect2(w / 2 - 280, 110, 560, 76)); /* the maker's field and its lines */ if (S.Foot is { Use.Length: > 0 }) P.Add(new Rect2(w / 2 - 200, h - 196, 400, 46)); if (S.Shove || S.Held && S.Hope) P.Add(new Rect2(w / 2 - 232, h / 2 + 32, 464, 88)); if (Said.Size.X > 0) P.Add(Said);
         var q = S.Below; if (S.Foot == null && (q.On > 0.01f || q.Bite > 0.01f)) { if (q.Under || q.Bite > 0) P.Add(new Rect2(0.39f * w - 14, q.Y * h, 0.22f * w + 28, 0.075f * h + 50)); else { var g = Ring(w, h); var c = new Vector2(w / 2 + Mathf.Cos(q.Angle) * (g.X + 10), 0.46f * h + Mathf.Sin(q.Angle) * (g.Y + 10)); float half = 0.2f + 0.3f * q.Near, rx = 26 + half * g.X * Mathf.Abs(Mathf.Sin(q.Angle)), ry = 26 + half * g.Y * Mathf.Abs(Mathf.Cos(q.Angle)); P.Add(new Rect2(c.X - rx, c.Y - ry, 2 * rx, 2 * ry)); } } if (q.Told) P.Add(new Rect2(w / 2 - 175, Mathf.Clamp(q.Y * h + 0.075f * h + 46, 0, h - 225) - 24, 350, 34));
+        fixed_ = P.Count; LayNotice(dt); if (Worded is { } big) P.Add(big); if (Coach is { Shown: true }) P.Add(Coach.GetRect());   /* the signs give way to the line of help; it looks for a place among the others */
         bool low = h < 560; Board.Lay(S, Size, low ? 104 : 132, low ? 160 : 170, P, dt);
+    }
+    /// <summary>Where the big words stand now, or null. They look for a place beside the living as the line of help does; in a picture that is full of them they stand under the clock, for they are short and soon gone.</summary>
+    public Rect2? Worded { get; private set; } string worded = ""; float moved;
+    void LayNotice(float dt)
+    {
+        if (S.Notice.Length == 0) { Worded = null; worded = ""; return; } moved += dt; string now = S.Notice + S.NoticeSub; bool other = now.Length != worded.Length && !(now.Length < 40 && worded.Length > 0 && now[^Mathf.Min(6, now.Length)..] == worded[^Mathf.Min(6, worded.Length)..]) /* seconds that run down are the same words */ || worded.Length == 0; worded = now; Bodies.Look(this); if (!other && Worded is { } at && (moved < 0.4f || Clear(at, 4))) return;
+        var size = new Vector2(Mathf.Max(Notice.Wide(S.Notice, 32, 900), Notice.Wide(S.NoticeSub, 16, 700)) + 20, S.NoticeSub.Length > 0 ? 62 : 44); moved = 0; var place = Room4(size, new Vector2(Size.X / 2, 150), 10, out _) ?? new Rect2(Size.X / 2 - size.X / 2, 122, size); Worded = place; var mid = place.GetCenter().X; Notice.AnchorLeft = Notice.AnchorRight = 0; Notice.OffsetLeft = mid - 400; Notice.OffsetRight = mid + 400; Notice.OffsetTop = place.Position.Y - 4; Notice.OffsetBottom = Notice.OffsetTop + 90;
+    }
+    /// <summary>How high the card of one rival is with its gap.</summary>
+    protected virtual float CardHigh => 66;
+    int fixed_; /// <summary>Where the hero, the foes and the person stand in the picture now, worked out only while words look for a place.</summary>
+    public readonly Outline Bodies = new();
+    /// <summary>Free of every body by so much, and of every panel.</summary>
+    public bool Clear(Rect2 r, float off) { if (r.Position.X < 8 || r.End.X > Size.X - 8 || r.End.Y > Size.Y - 6) return false; for (int i = 0; i < fixed_ && i < panels.Count; i++) if (panels[i].Intersects(r)) return false; return !Bodies.Touches(r, off); }
+    /// <summary>The place for words of this size that is nearest to where one looks for them, or null: there is none.</summary>
+    public Rect2? Room4(Vector2 size, Vector2 like, float off, out float far)
+    {
+        Rect2? best = null; far = 1e9f; for (float y = 98; y <= Size.Y - size.Y - 14; y += 22) for (float x = 16; x <= Size.X - size.X - 16; x += 30) { var r = new Rect2(x, y, size); float d = (r.GetCenter() - like).Length(); if (d < far && Clear(r, off)) { far = d; best = r; } } return best;
     }
     /// <summary>Where a subtitle stands now (UiRoot), or nothing.</summary>
     public Rect2 Said;
