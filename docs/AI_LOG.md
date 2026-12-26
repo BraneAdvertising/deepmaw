@@ -9454,3 +9454,20 @@ On e920f652: city 50 passed; fight 104 passed (the four of step 32 are gone with
 - Not verified: the same on Low, Medium and Ultra; Together (OnlineGame does not wait for the corals either).
 - Chapter world run again (10:17 UTC): 0 programs in play in 462 s, 0 errors. Before the mend the whale came at 459.5 s; whether one came in this run was not checked. The cause is the same as in isles, where it is proven.
 - **After merging h33/join9 (10:35 UTC):** outline in night rain at R 0.8: GORMAUL 45, SKRITCH 41, FERROX 43 % lost (40, 36, 41 before the merge; colour distance 20, 19, 13, so nearly the same). So the aim of 41 and 34 is missed by 4 and 7 on the joined state. HIDE 8 passed, 0 failed. all_shaders.sh: 101, PASS. A storm at R 4 on Medium looked at.
+## 2026-12-26 10:04 UTC, h33/ui: nothing over the hero
+- **Goal (lead):** hints never over hero or foe, 6 s at most, gone when done, back once, never two; menu whole at 768x432; the row of powers and captions off the hero.
+- **game/Ui/Outline.cs (new):** a circle for every joint of every monster on show, and the person on foot, in the units of the HUD. Hints (Coach) and the big words look for the free place nearest to the middle under the clock, broad, in two rows or narrow; no place: no hint. A hint stands 6 s at most, goes when the deed is done, comes back once after a minute; waits while big words stand.
+- **Found on the way:** the list of taken places was only renewed while signs were in the picture.
+- **Powers:** each steps back alone while a body is behind it and nothing about it changes; used, ready again, stronger: there for a moment. With "show all" on they stay.
+- **Smallest window (768x432):** title, Hunt, How to play and the end page stood partly outside (Play again was not to be seen); now whole. The page check has this size and the Hunt page too.
+- **Measured** (Free Play as a newcomer, the outline as measure, --outline draws it): 768x432, 300 s: 12 hints, longest 6.2 s, on a body in 4 pictures of about 18000; 1600x900, 300 s: 16 hints, 6.1 s, 6 pictures. Big words 365 and 88 pictures; after a faster check 55 in 170 s at 768x432 (no free place, or just walked into). Looked at the pictures: no hint on a body.
+- **Text line in Hunted:** writing to all says "The monster reads this".
+- **Tests:** interface demo all PASS. **Not verified:** R under 2.5 m and over 400 m, story chapters, on foot (the person is taken as a column), 1600x900 with the powers stepping back. Pictures: docs/art/port/hints_free.jpg.
+
+## 2026-12-26 10:17 UTC, h33/ui: a short code to join a friend
+- **Goal (lead):** a code made from address and port, no service, large in the lobby with a copy button, a slip told at once, plain words when friends outside cannot get in.
+- **core/Net/JoinCode.cs (new):** 8 letters for the usual port, 12 for any other, groups of four, 24 signs none of which looks like another; the last is a check. It is the address written otherwise, no secret and nothing is asked or kept.
+- **Lobby:** code, "Copy the code", and where it works: at first only in this house (the game knows only the address at home); after "Invite over the internet" the router says the outside address and the code works from anywhere; if the router says no, does not answer, or the provider shares one address, it says that friends elsewhere cannot get in and what helps. **Together page:** one field for code or address.
+- **Also:** a full lobby at 768x432 had its buttons outside the window: now smaller as a whole. A computer without a private address (straight in the net) is found too.
+- **Tests:** test Code 6 passed (4000 addresses there and back; all 92000 single slips told; 3576 of 3834 swapped neighbours told); interface demo all PASS; net_pages code (new, two real programs) and feast all passed; net_door all passed.
+- **Not verified:** two real computers, a real router, typing the code with a gamepad, IPv6 (has no code, the address still works).
