@@ -9809,3 +9809,14 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Joined, not checked as a whole:** fx e8907581 (a stomp throws plates of the road; one reader 6, 4, 5, 3 before pit, cracks and dust were changed), ui (word menu next; judge: menus 7.5, friends 6.5, play 6.5, typing 5, end 7).
 - **Disk:** full at 12:39 UTC while long tests ran on 024e4960; freed 8 temporary folders of 24 and 25 December in /tmp, old screenshots of 17 December in the scratchpad and one leftover pack of git; repository checked, whole.
 - **Decided:** ground that really sinks under a stomp is drawn only (a list of up to 8 pits in the ground shaders and a bowl below), the rules stay flat.
+
+## 2026-12-26 (13:22 UTC) Port, buildings lane, part 54: nothing hangs in the air any more
+- Goal (lead, 11:13): in the tower film the domed top of the brick house stood in the air for about three seconds.
+- **True, and not only there:** a mass that topples turns about the edge it stood on; nobody asked whether that stump was still there. A giant walking through ten towns: at worst 1.0 to 3.3 s without anything of its house touching the mass, 14 to 25 m up.
+- **Mended** (core/City/Breaking.cs, Rests): from the moment nothing of its house touches it from below or the side, it drops as it goes on turning; a tower cut off at once waits 0.3 s, not 1.1. Now at worst 0.4 to 0.7 s in the ten towns.
+- **New check** in city: "no falling mass stays in the air with nothing under it", towns 1, 3 and 6, limit 1.2 s (the lead allowed 1.8). It judges the rules' masses with their real support, not pixels: a mass that leans on ANOTHER house or on rubble counts as hanging, so it is on the strict side. `CityTest hangs` prints it for ten towns.
+- **Drawing:** the bars of a burst glass crown stood still in the air over the heap; once the mass lies they go too.
+- h33/join9 88524967 merged, sums stored anew.
+- **Tests, merged state:** same 26, city 51, net_houses 70, net_giants 84 passed, 0 failed; 102 shaders compile. fight, core, perf, scale, modes and net not finished when this was written; the end stands below.
+- **Not verified:** the domed top itself in a film: the match runs another way now and it does not fall in these 12 s.
+- **Films:** docs/art/port/tower_falls.mp4 (12 s, this state; a second tower brings the hotel down), tower_before_now.mp4 (above the state of this morning, 3990fd7b, below now).
