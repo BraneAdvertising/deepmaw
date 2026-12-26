@@ -298,6 +298,20 @@ Pack `around` (`around.py`), `SoundAround.cs`. The owner's sounds stay the first
 - **Swallowed:** for two seconds the hero hears heart and gurgling, and the world through the walls (highs 20 dB lower); then the picture is outside, and so is the ear. **Under water** shells and falling houses have sounds of their own.
 - All modes, 40 s each: nothing over -1.5 dBFS; chapters -20.1 to -23.6 LUFS, duel -17.1, Free Play -15.9 to -23.4, survival -25.8, space -22.1.
 
+### People who talk online: voice in the world and walkie-talkie
+
+Who hears whom, and by which way, is the host's word (docs/VOICE.md, online lane). How it sounds: `core/Sound/Speaking.cs` (no engine: both sounds, all noises worked out, no recordings) and `game/Audio/SoundSpeech.cs`.
+The line calls `sound.Speech`: `Hear(who, pcm, count, hz)`, `Place(who, mouth, reach, radio, muffled)` each picture, `Beside(who)`, `Ends(who)`, `Leaves(who)`; `Is(who)` tells the screen who speaks and by which way.
+
+- **Every voice comes out equally loud**, a whisper into a bad microphone too (30 dB apart before, under 1 dB after).
+- **In the world:** from its direction; -6 dB at a quarter of its reach, -10 at half, -13 at three quarters, nothing at the end. Behind a house -4 dB and dull (1500 Hz), under water with the ear 800 Hz, through the surface 650 Hz, out of a belly 600 Hz.
+- **Radio:** a ring of 0.42 s, only when it was silent for 12 s before; click and rush of the key at start and end; about 300 to 3400 Hz, squeezed and a little distorted; hiss, crackle and short fades grow with the distance and are at their worst 25 times as far away as the voice carries. The time the ring takes is made up for in the pauses.
+- **The rest steps back** while somebody is heard: world 6 dB and music 8 dB when it is calm, up to 14 and 13 in a loud battle (`SoundMix.Din`), roars 4 more.
+- Buses: Speech and Radio, both into Voices (the player's volume for voices). One voice costs about 0.1 ms a picture, no garbage; 16 speakers at most.
+
+Measured with four free spoken lines (CC0, `tools/snd_src/free/say_*`, not in the game), by comparing band envelopes with the original (1 = untouched; a short version of STOI of our own, `tools/port/sound/speech.py`): voice in the world 0.99; radio 0.91 just out of reach, 0.88 at four times, 0.77 at 18 times the reach.
+In a real match, all other sound with it (`tools/port/sound/talk.sh`): in town 0.49 to 0.67, beside a rival of the own size 0.49 to 0.69. Beside a battle of two giants of R 60 only 0.17 to 0.48: the far line behind a house (0.17) is lost there. Sample: docs/art/port/sound_43_voice_and_radio.ogg.
+
 ### Any thing at all: by its stuff and size
 
 Pack `stuffs` (`stuff.py`), `core/Sound/Stuffed.cs`, `game/Audio/SoundStuff.cs`. No name of a thing is asked, only what it is made of and how many metres it is: glass, wood, metal, stone, soft, water, paper, plastic; each as a cup, a chair and a car (0.15, 0.9, 5 m), bent between them by speed. Gold is deeper than silver, china higher than clay. A stuff that nobody knows yet is sorted by its hardness, weight, metal and fire.

@@ -82,6 +82,7 @@ public partial class PlayDriver
             case "strip": if (film == null && actT == 0 | !filmed) { film = a[1]; gap = (int)F(a[3]); left = (int)F(a[2]) * gap + 9; count = 0; filmed = true; return false; } if (film != null) return false; filmed = false; break;
             case "roll": film = a[1]; gap = (int)F(a[3]); left = (int)F(a[2]) * gap + 9; count = 0; break;   /* films while the script goes on */
             case "shot": if (!filmed) { film = a[1]; gap = 1000; left = 10; count = 0; filmed = true; return false; } if (film != null) { if (left == 1) Frame(film); return false; } filmed = false; break;
+            case "weak": if (mark != null && w.Match?.Brawl is Brawl wb && wb[mark.Id] is { } wf) { wf.Health = 0.04f; wf.Falls = Math.Max(wf.Falls, 5); w.Match.Falls[mark.Id] = Math.Max(w.Match.Falls[mark.Id], 5); } break;   /* the first rival is at its end: the next hit fells it for good, to film how a fight finishes */
             case "end": End(); return false;
             default: Say("? " + acts[act]); break;
         }

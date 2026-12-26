@@ -108,6 +108,10 @@ look_body_side={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+look_body_day={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 look_lure={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
