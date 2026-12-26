@@ -12,7 +12,7 @@ public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float M
 {
     public float ShadowArm { get; init; } = 22;
     /// <summary>Steps by which panes and cars look for the houses they mirror (shaders/look/mirror.gdshaderinc); 0: a made-up row of houses.</summary>
-    public int Mirror { get; init; } = 0;
+    public float Mirror { get; init; } = 0;
     /// <summary>Tufts of grass along one side of the meadow round the camera, 1 = High.</summary>
     public float Grass { get; init; } = 1;
     /// <summary>The ground of the town (shaders/city/ground.gdshader): 0 plain asphalt with its paint, 1 with patches, drains and covers, 2 everything.</summary>
@@ -38,7 +38,7 @@ public partial class Quality : Node
             { ShadowArm = 14, Grass = 0.5f, Road = 0, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0, Monsters = 2048 },
         new("medium", Viewport.Scaling3DModeEnum.Bilinear, 0.55f, 0.75f, 4096, 360, false, true, false, false, false, true, false, 1.5f, true, 0.6f, 0.7f, 0.65f)
             { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0, Monsters = 2048 },
-        new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
+        new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1) { Mirror = .3f /* cars only */ },
         new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 4096, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
             { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, Mirror = 26, MirrorSteps = 64, SeaMirror = 32 },
     };
