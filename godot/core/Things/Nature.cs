@@ -96,9 +96,9 @@ public sealed partial class Doings
     {
         on = null; hold = default; float best = far * far; foreach (var b in bodies.All) { if (b.Gone || (b.Centre - hands).Length > b.Reach + far) continue; var st = b.Stand; foreach (var h in Of(b).Nature.Holds) { if (may != null && !may(h.How)) continue; V d = st.Place(h.At) - hands; float l = V.Dot(d, d); if (l < best) { best = l; on = b; hold = h; } } } return on != null;
     }
-    /// <summary>Whoever has the place at the helm of a thing that can be steered steers it; a thing that sits there (Who below 0) does not, it is only carried.</summary>
-    public void Helms(Rider r) { var n = Of(r.On).Nature; r.Steers = r.Who >= 0 && n.Steered && r.Place >= 0 && r.Place == n.Helm && !r.On.Thing.Driverless; }
-    public Rider Take(int who, float weight, Body on, Place hold) { Drop(who, hold.How == Grasp.Take); var l = Of(on).Nature.Places; int k = l.FindIndex(p => p.How == hold.How && (p.At - hold.At).Length < 1e-3f); var r = new Rider { Who = who, Weight = weight, On = on, Hold = hold, Place = k }; Helms(r); Riders.Add(r); on.Wake(); return r; }
+    /// <summary>Whoever has the place at the helm of a thing that can be steered steers it; a made one that sits there drives about by itself (Drives).</summary>
+    public void Helms(Rider r) { var n = Of(r.On).Nature; r.Steers = n.Steered && r.Place >= 0 && r.Place == n.Helm && !r.On.Thing.Driverless; }
+    public Rider Take(int who, float weight, Body on, Place hold) { Drop(who, hold.How == Grasp.Take); var l = Of(on).Nature.Places; int k = l.FindIndex(p => p.How == hold.How && (p.At - hold.At).Length < 1e-3f); var na = Of(on).Nature; if (hold.How != Grasp.Take && na.Helm == 0 && na.Steered && At(on, 0) == null && (k < 0 || l[k].How == l[0].How && Aboard(on) == 0)) k = 0; /* the first one gets the helm, whatever it took hold of */ var r = new Rider { Who = who, Weight = weight, On = on, Hold = hold, Place = k }; Helms(r); Riders.Add(r); on.Wake(); return r; }
     /// <summary>Lets go; gives the speed they leave with.</summary>
     public V Let(int who) => Drop(who, Riding(who) == null);
     public V Release(int who) => Drop(who, true);
