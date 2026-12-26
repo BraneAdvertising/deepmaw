@@ -18,6 +18,7 @@ if (args.Length > 0 && args[0] == "dives") { Scuffle(); Dives(); return bad == 0
 if (args.Length > 0 && args[0] == "forces") { Forces.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "leaps") { Leaps(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "worlds") { /* chapter 11 for two over many seeds */ uint k0 = args.Length > 1 ? uint.Parse(args[1]) : 1; for (uint k = k0; k < k0 + 10; k++) { Console.WriteLine($"seed {k}"); Tales.Run((c, t, v) => Ok(c, t, v), "world", k, false); } return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "later") { /* a chapter into which the friend comes after 40 s, over what is lost when: later world 9 1,2,3 */ foreach (string k in (args.Length > 3 ? args[3] : "1,2,3,4,5,6").Split(',')) { BadLine.Seed = int.Parse(k); Console.WriteLine($"line {k}"); Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), false, 0.03, 40); } return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "cards") { Cards.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "lands") { Lands.Run((c, t, v) => Ok(c, t, v)); Lands.Left((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
