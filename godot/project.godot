@@ -159,6 +159,18 @@ look_clouds={
 "type": "sampler2D",
 "value": "res://assets/sky/cloud_map.png"
 }
+look_bank1={
+"type": "sampler2D",
+"value": ""
+}
+look_bank2={
+"type": "sampler2D",
+"value": ""
+}
+look_bank={
+"type": "float",
+"value": 0.0
+}
 look_drops={
 "type": "sampler2D",
 "value": "res://assets/sky/drops.png"

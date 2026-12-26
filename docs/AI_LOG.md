@@ -8561,3 +8561,11 @@ Goal (lead): look of the town from 7 to 8. Picture: `docs/art/port/look_mirror.j
 - **Not run on this state:** whole modes suite, fight, story, core, scale, city, net_test, make, same. The fight suite showed 1 FAIL earlier this evening ("neither side has an advantage", 55 %), not looked into. **Remains:** the verbs named above as not done; Wish.Company (the mouse of "a cat chasing a mouse"); things that wait for one do not yet look like it; flying and throwing are below the wished 5 % for the test players.
 - **Commits:** f2ee78d3 and the one with these lines.
 - **Correction, run after the film on d62adcca:** whole modes suite 86 PASS, 0 FAIL; make 119 PASS, 0 FAIL; fight 103 PASS, 0 FAIL (the "neither side has an advantage" check passes now; its cause for failing earlier was not looked for). Still not run: story, core, scale, city, net_test, same.
+
+## 2026-12-26 (h33/late): far sizes, second pass, WIP, stopped early (limit on usage)
+
+- **Done:** h33/join9 (b7963d0c) merged, sums of test/same stored for the joined state (match sums as in join9). New `game/Scale/Banks.cs` and `look/banks.gdshaderinc`: light shallows round the islands of the first two seas join them into groups and chains (sea.gdshader, far_sea). Islets below 0.045 R are not drawn from R 700 on (first sea; picture only, they can still be eaten).
+- **WIP, built and imported without a shader error, look not judged:** storms with an eye in `cloud_field` (look/shade.gdshaderinc), no picture has shown one yet; the softer tone of the shallows; a rival between lens and hero gets a clean oval opening instead of dots (`kaiju_lens.gdshaderinc`; the pc lane was asked and had not answered).
+- **Seen:** one picture each at R 3,000 and 10,000 with the first, too bright shallows: islands read as groups, the picture at 10,000 is clearly changed.
+- **Not tested after this pass:** godot/test, test/scale, net_test, programs.sh (the shaders of sea, clouds and monsters changed), cost of shallows, storms and ground shading in pairs, blind mark, Low/Medium/Ultra.
+- **Open:** all of the above; if the storms or the opening look wrong, each is one block in its own file and can be taken out alone.
