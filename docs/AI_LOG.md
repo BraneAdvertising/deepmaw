@@ -8882,3 +8882,9 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Tests, this state:** same 24, net_houses 64, net_giants 84, city 50, core 977, scale 28, perf 18 passed; Breaking at most 0.053 ms a step; modes 85 passed, 1 FAILED: "on the meadow this test player wins most Normal duels" 57 / 52 / 31 %; see the next line. net_houses failed once beside other tests (behind the picture in 2.4 %, limit 2) and passed alone.
 - **Open:** at R 4 the rubble is a flat carpet, a higher heap is wanted; at R 20 some torn houses stand as roofless boxes; at R 60 hardly a tower is seen to fall; neighbours keep no lasting damage (cracks, lost windows).
 - **Not tested:** real card, High, Low, night, snow; programs.sh; the last change of the sliver rule was not filmed.
+
+## 2026-12-26 (07:20 UTC) Port, nature lane (branch h33/nature): the clump that hung in the air at R 1.5
+- **Goal (lead, from the play lane's film):** a clump of the crown hangs for about 0.9 s after the trunk is bitten through.
+- **Cause:** not the bite. The tree was a standing one before the camera: the cut-out took its stem and lower crown, the rule that lets clumps go with their stem left out the topmost one (its number is 0) and looked at one point of the stem only. Now every leaf, limb and stem above a cut-away piece goes too (four points of the stem). shaders/plants/plant.gdshader.
+- **Seen:** the play lane's film again (`ONLY=films bash tools/port/round.sh OUT trees`): no clump in the air in any picture; the tree before the camera goes as a whole, between two pictures. docs/art/port/nature3_no_clump.jpg, above 86fd1320, below now.
+- **Tests:** ShaderChecks and MakePlantChecks passed, no shader error in the film. Not run again: whole core, programs.sh. Not verified: other sizes, other angles, cost of the four points for each corner.
