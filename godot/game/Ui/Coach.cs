@@ -13,7 +13,7 @@ public partial class Coach : RichLine
     record Step(string Id, Func<Coach, string> Say, Func<Coach, bool> Done = null, Func<Coach, bool> When = null, float Secs = 9, bool Now = false, bool? Foot = false);   // Foot: true = only as a person, false = only as a monster, null = both
     static readonly Step[] Steps =
     {
-        new("seen", c => $"*It has seen you.* Get behind a house. {K(UiSettings.Label("atomic"))} throws a flare it runs to.", When: c => c.hud.S.Foot is { Danger: 2 }, Secs: 8, Now: true, Foot: true),
+        new("seen", c => "*It has seen you.* Get behind a house." + (c.hud.S.Foot is { Flares: > 0 } ? $" {K(UiSettings.Label("atomic"))} throws a flare it runs to." : ""), When: c => c.hud.S.Foot is { Danger: 2 }, Secs: 8, Now: true, Foot: true),
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
         new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
         /* the first minute: walk, look, eat, run, bite. Everything after that waits until the thing itself is there */
