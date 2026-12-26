@@ -58,7 +58,7 @@ public sealed partial class VoiceLine : Node
 
     public override void _Process(double dt)
     {
-        bool on = UiSettings.Chat; if (!on || UiSettings.Mic == "off") Close(); else Open(); Speaks = on && !Typing && (fake || UiSettings.Mic switch { "open" => true, "push" => InputMap.HasAction("talk") && Input.IsActionPressed("talk"), _ => false });
+        bool on = UiSettings.Chat; if (!on || UiSettings.Mic == "off") Close(); else Open(); Speaks = on && !Typing && (fake || UiSettings.Mic switch { "open" => true, "push" => InputMap.HasAction("talk") && Input.IsActionPressed("talk") && !(MakerPanel.Writes && UiSettings.PadInUse) /* the cross walks over the letters */, _ => false });
         if (mic != null) Takes(Speaks); if (fake && Speaks) { for (fakes += dt; fakes >= 0.02; fakes -= 0.02) { var p = new short[Piece]; for (int i = 0; i < Piece; i++) p[i] = (short)(8000 * Math.Sin(i * 2 * Math.PI * 200 / Rate)); raw.TryAdd(p); } }
         while (done.TryDequeue(out var d)) { if (!on) continue; Out++; Send(d); }
         if (Heard() is { } h) while (h.TryDequeue(out var q)) { if (!on) continue; In++; var f = Of(q.From); f.Pieces.Put(q); }

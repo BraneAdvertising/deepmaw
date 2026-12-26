@@ -56,7 +56,7 @@ public sealed class Pieces
 public sealed partial class WorldSim
 {
     /// <summary>people are heard by a monster somebody plays, and the other way round; the host can switch it off</summary>
-    public bool Overheard = true; private readonly bool[] _radio = new bool[16];
+    public bool Overheard => Party is not { Deaf: true }; private readonly bool[] _radio = new bool[16];
     private bool Stands(int actor, out V3 at, out float r, out bool under)
     {
         at = default; r = 0; under = false; if (actor >= OnFoot) { if (Foot == null || actor - OnFoot >= Foot.People.Count) return false; Person p = Foot.People[actor - OnFoot]; at = new(p.X, p.Y + 1.5f, p.Z); under = p.Under > 0; return p.Here; }
