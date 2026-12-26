@@ -335,7 +335,7 @@ public partial class Fx : Node3D
     }
     /// <summary>For pictures and tests: how many hits were drawn, and where the last one.</summary>
     public int Struck { get; private set; } public Vector3 StruckAt { get; private set; }
-    public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Heard(events, w, army); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
+    public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); long c0 = Clock(); Heard(events, w, army); Part("all that happened", c0); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
     void Heard(List<SimEvent> events, World w, Core.Combat.Army army)
     {
         long c1 = Clock(); Hits(w); Part("hits", c1); town = w.Breaking; if (w0 != w) { w0 = w; Puffs.Water = (x, z) => w.Island.HeightAt(x, z) < -0.3f; }
@@ -382,7 +382,7 @@ public partial class Fx : Node3D
     /// <summary>A hit on the water at (x, z): size in metres, strength. The sea sets it (Splashes.Burst).</summary>
     public Action<float, float, float, float> Water;
     /// <summary>The rays of all monsters, from what the fight says (Fighter.Beam).</summary>
-    public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Shine(w, fights, blend, dt); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
+    public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); long c0 = Clock(); Shine(w, fights, blend, dt); Part("rays", c0); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
     void Shine(World w, Core.Combat.Brawl fights, float blend, float dt)
     {
         if (fights == null) return; int id = 0;
@@ -422,15 +422,15 @@ public partial class Fx : Node3D
     public double CpuMs { get; private set; } public double Longest { get; private set; } double spent, sum; int seen; public double Average => sum / Math.Max(1, seen); public void Watch() { Longest = sum = 0; seen = 0; }
     public void Draw(Camera3D eye, float dt)
     {
-        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var e = eye.GlobalPosition; var look = -eye.GlobalBasis.Z; lens = e; gaze = look;
+        long cw = Clock(), t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var e = eye.GlobalPosition; var look = -eye.GlobalBasis.Z; lens = e; gaze = look;
         if (warm > 0) { warm--; var p = e + look * 3; Boom(new Vector3(p.X, Ground(p.X, p.Z), p.Z), 0.002f); if (blazes.Count == 0) Seat(p, 0.001f, 0.1f, -1, 3); /* their code is made now and not at the first blast and the first fire */ Flash(p, 0.001f, 0.1f, 0.01f); Sparks.Add(p, Vector3.Up * 0.01f, 0.1f, 0.0001f, Ember, 0.01f); Chunks.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f); Rubble.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f); for (int i = 0; i < 4; i++) rays[i].Set(p, look, 0.002f, 0.0002f, 1, Colors.Black, Species.Deepmaw); }   // everything is drawn once while the game still loads
         for (int i = trees.Count - 1; i >= 0; i--) { var q = trees[i]; q.In -= dt; if (q.In > 0) { trees[i] = q; continue; } trees.RemoveAt(i); Ring(q.At, 0.25f * q.Tall, 1.2f * MathF.Sqrt(q.Tall), 0.16f * q.Tall, Tan, 6, 0.4f, 1.6f); }
-        for (int i = blazes.Count - 1; i >= 0; i--) { var b = blazes[i]; Burn(ref b, dt); if (b.Left <= 0) { if (smoulders.Count < 24 && b.Age > 4) smoulders.Add((b.At, b.Size, R(25, 45), 0)); blazes[i] = blazes[^1]; blazes.RemoveAt(blazes.Count - 1); } else blazes[i] = b; } Glows(dt); Arcs(dt); Sights(eye, dt); Part("fires", t0); long c3 = Clock();
+        for (int i = blazes.Count - 1; i >= 0; i--) { var b = blazes[i]; Burn(ref b, dt); if (b.Left <= 0) { if (smoulders.Count < 24 && b.Age > 4) smoulders.Add((b.At, b.Size, R(25, 45), 0)); blazes[i] = blazes[^1]; blazes.RemoveAt(blazes.Count - 1); } else blazes[i] = b; } Glows(dt); Arcs(dt); Sights(eye, dt); Part("fires", cw); long c3 = Clock();
         Towers(dt); Part("towers", c3); c3 = Clock(); Grind(dt); Part("grinding", c3); c3 = Clock(); Wet(e, dt); Part("wet", c3); c3 = Clock(); Dwell(dt); Part("states", c3); c3 = Clock(); Fall(dt); Part("falling", c3); c3 = Clock(); Rise(dt); Part("rising", c3); c3 = Clock();
         for (int i = pillars.Count - 1; i >= 0; i--) { var q = pillars[i]; Rise(ref q, e, dt); if (q.Left <= 0) pillars.RemoveAt(i); else pillars[i] = q; }
         for (int i = 0; i < lamps.Length; i++) { ref var q = ref lamps[i]; if (q.T <= 0) { if (q.L.Visible) q.L.Visible = false; continue; } q.T -= dt; float u = Num.Clamp01(q.T / q.Life); q.L.Visible = true; q.L.LightEnergy = Energy(q.Power * u * u, q.L.OmniRange, 1.5f); }
         for (int i = 0; i < marks.Length; i++) { ref var m = ref marks[i]; if (!m.D.Visible) continue; m.Age += dt; if (m.Age > m.Life) { m.D.Visible = false; continue; } m.D.EmissionEnergy = m.Hot * MathF.Exp(-Cool[m.Glow] * m.Age); m.D.AlbedoMix = 1 - Num.Smooth(0.7f, 1, m.Age / m.Life); }
         glareT += dt; { float q = glareT / glareSlow, k = MathF.Exp(-2.4f * q) + 0.16f * MathF.Exp(-0.35f * q); glare.Visible = k * glarePower > 0.05f; glare.LightEnergy = Energy(glarePower * k, glare.OmniRange, 0.9f); glare.LightColor = new Color(1, 0.92f, 0.8f).Lerp(new Color(1, 0.42f, 0.14f), Num.Clamp01(q / 3)); } foreach (var c in clouds) c.Draw(Puffs, dt, Wind); Part("lights and marks", c3);
-        crowd = MathF.Max(0, crowd - 1.4f * dt); foreach (var r in rays) r.Draw(dt); long c2 = Clock(); Puffs.Draw(e, look, dt); Part("puffs", c2); c2 = Clock(); Sparks.Draw(dt); Chunks.Draw(dt); Part("sparks and pieces", c2); c2 = Clock(); Rubble.Draw(dt); Part("rubble", c2); c2 = Clock(); Settle(dt); Part("settle", c2); Stay(dt); Part("whole drawing", t0); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; CpuMs += (spent - CpuMs) * 0.1; Longest = Math.Max(Longest, spent); sum += spent; seen++; spent = 0;
+        crowd = MathF.Max(0, crowd - 1.4f * dt); foreach (var r in rays) r.Draw(dt); long c2 = Clock(); Puffs.Draw(e, look, dt); Part("puffs", c2); c2 = Clock(); Sparks.Draw(dt); Chunks.Draw(dt); Part("sparks and pieces", c2); c2 = Clock(); Rubble.Draw(dt); Part("rubble", c2); c2 = Clock(); Settle(dt); Part("settle", c2); Stay(dt); Part("whole drawing", cw); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; CpuMs += (spent - CpuMs) * 0.1; Longest = Math.Max(Longest, spent); sum += spent; seen++; spent = 0;
     }
 }

@@ -12,7 +12,7 @@ public sealed partial class Mover
     void Strike(Fighter f)
     {
         if (!striking) { striking = true; Strokes++; strikeSide = f.Parts.ArmLeft(true) && (strikeSide < 0 || !f.Parts.ArmLeft(false)) ? 1 : -1; } float s = strikeSide, b = 0, g;
-        if (f.Phase == Phase.Reach) { g = Num.Smooth(f.Wind, f.Contact, f.T); b = Num.Smooth(0, 0.85f * f.Wind, f.T) * (1 - g); } else g = f.Phase == Phase.Hold ? 1 : 1 - Num.Smooth(0, 1, f.PhaseU);
+        if (f.Phase == Phase.Reach) { g = Num.Smooth(f.Wind, f.Contact, f.T); b = Num.Smooth(0, (Species == Species.Skritch && Looms ? 0.72f : 0.85f) * f.Wind, f.T) * (1 - g); } else g = f.Phase == Phase.Hold ? 1 : 1 - Num.Smooth(0, 1, f.PhaseU);
         switch (Species)
         {
             case Species.Ferrox:

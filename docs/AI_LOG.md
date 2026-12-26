@@ -9805,6 +9805,19 @@ blow 0.82 / 2.00 / 2.50, seen at most 0.178; throw 1.44 / 1.89 / 2.08, 0.100; he
 - **Camera (pc lane), fixed set, one fresh judge:** 6.5 (before 5.5); dives 4.5 to 6.5, town at R 20 5. The eye at a meal is on h33/pc and waits for the lane's word.
 - **Joined:** ui 0152f2d4. Gate starts on this state.
 
+## 2026-12-26 (12:35 UTC) Port, words lane: second half of the most wished things, orders, round 17
+- **Goal (lead):** the 100 to 150 most wished things we lack, each batch checked by a blind reader, then list A again with new wishes. This is the second batch.
+- **Things** (`Cards/often.txt`, 35; `Cards/animals.txt`, goose and hamster): wheel, coil of wire, thread, knot, plank, bicycle pump, dog collar, drain, hoop, magic wand, river, field, library, fire station, village, kitchen, party table, ice cream van, moat with its castle, dentist chair, dumbbell, treadmill, golf club, snowboard, game controller, gramophone, crystal ball, lipstick, wig, avocado, onion, chilli, peanut, jelly, toast.
+- **Orders** (`Wide/Orders.cs`, new): "make me fly", "make him sneeze" bring a wand whose deed does it. The world has to act on these deeds; whether it does is not verified.
+- **Seats** (`Limits.MostSeats(recipe, asked)`): a car wished with seven seats gets seven. "banana car" is a car made of banana.
+- **A fault of my own, mended before the push:** since a village is a thing, "a girl riding a giant snail through the town" gave a village. The way a rider takes is no thing ridden now (`Tidy.cs`).
+- **Round 17, fresh list A, blind judge: 71 right, 7 wrong before; 77 right, 5 wrong after.** 80 is not reached. The commonest miss (11 of 23) is a known word answered by something wider: moose as a deer, camper van as a van. Details in docs/expect/README.md.
+- **Blind reader:** 29 of 37 right at the first guess, 33 after corrections. Not: coil of wire, library, wig, goose. Hamster, chilli and peanut are found but badly made (3 to 4 of 10).
+- **Tests before joining h33/join9:** the quick library run (`MakeTest nature`) without a FAIL, old lists 117/120, 100/100, 118/120, 198/200 as before; mean 0.38 ms a wish. The full runs of library, core and modes on the joined state follow below as a line of their own.
+- **Not verified:** how the new things sound and play, two PCs giving the same thing, the look of the avocado after its last small shift. Clothes on animals still lie beside.
+- Full runs on a clean export of 64189006 (h33/join9 8e0619cc joined): core 1071 passed, 0 failed; modes all passed; library 6 red. Two of them ("under 100 ms", 158 ms here) were red before too. **Four were mine:** "fly agaric" was read as an order to fly, the candles of the party table came off at a push, the hamster's nose had triangles turned inward, the goose had a wrong number for its pace in its card (it means flight for water birds: 12 to 26 like the duck). All four mended after it, also the avocado, whose flesh flickered into its skin after my last shift. The full run of the mended state follows as a line of its own.
+- Full run of fe416ab9: core 1071 passed, 0 failed; modes all passed; library 3 red: the two of "under 100 ms" (166 and 171 ms) and one still mine, an empty name left in Names.txt behind "pear" when the avocado got its own card. Mended in the next commit.
+- Full run of de7a63d5 on a clean export: core 1071 passed, 0 failed; modes all passed; library 2 red, both "under 100 ms" (182 and 178 ms, slowest: koala), red before this work too. **The commit to join is de7a63d5.** Newer joins of h33/join9 (from 024e4960 on) are not in it.
 ## 2026-12-26 - Core lane (branch h33/pc): dives, shore, a street that tells of steps, and the fixed set judged again
 
 **Goal (lead):** dives, R 17 along the shore, the shaking told by things of the street, then the fixed set with a fresh judge.
@@ -9979,6 +9992,24 @@ Not verified yet: the second run of the evening (it runs now), other net_pages o
 - **The owner wants to play today** ("Yes I'm eager to test today"). Version 11 = this state (join9 after 37a41e14): full gate now, then the package for Windows and Mac with all long checks. Work of the lanes goes on but not into version 11, only repairs.
 - README for both: joining by code, Hunted, talking (Settings, Voice; V; Enter), Maker.
 
+## 2026-12-26 (14:35 UTC) Port, nature lane (branch h33/nature): the tree whose leaves hang and whose shadow stays; leaf tones
+- **Goal (lead, from the building lane's judges):** at the corner 14,-155, R 4.5, leaves hang in the air and the whole shadow stays after a tree is felled.
+- **Two causes.** (1) Tread wrote a trodden tree into the wrong buffer: my fault, mended by the lead in join9. (2) The tree in that picture had not been felled at all: it stood between camera and monster and was cut away for the eye alone, leaf by leaf, while its shadow was still thrown.
+- **Now** (plants/plant.gdshader, PlantsView, PlantMeshes) it is asked once for the whole tree whether its stem hides the monster, in the shadow passes too (`lens`: where the player's camera is; the height of the mesh stands in COLOR.a). Leaves go first, then the stem in grain, and the shadow with them. This also replaces the four questions for each corner of this morning.
+- **Leaf tones:** three in one crown (bluish, plain, young yellowish), mixed from the greens of its neighbours, worked out when the mesh is made. Not judged by a blind reader.
+- **Seen:** that corner at 14 h, High and Low: the pit empty, no leaves, no shadow. Film R 4.5 along the row 16.5,-180 to -133 from two sides, and R 1.5 in the park: the tree goes down whole, its shadow with it, nothing stays in the air. The first tries still left one single spray hanging; since the leaves go before the stem not seen again there. **Doubtful:** at the left edge of the park picture (-285,-100, R 1) a clump of leaves without a branch, probably of a tree outside the picture; not cleared up.
+- **Tests:** core 1081 passed, 0 failed; programs.sh PASS (High, 30 s). **Cost** (High, --costof=PlantsView, two rounds in turn against b11de376): R 8 92 > 100 ms, R 20 136 > 123 ms, of about 600: within the noise, no more can be said.
+- **Not verified:** burnt and thrown trees (not filmed; a burnt one goes the same way as a crushed one, read in the code only), Medium and Ultra, test/same after this step (no core rule changed, only the colours of the plant maker), night, a real card.
+- Picture: docs/art/port/nature6_whole_tree.jpg (top left the fault, top right the same corner now, below the fall). Commits 74653f2e, 22572745 and the one with this entry.
+## 2026-12-26 (14:10 UTC) Port, words lane: narrower words, orders that lift the player, four badly made things
+- **Goal (lead, 13:56):** a known narrower word is never answered by its wider one without saying so; then hamster, chilli, peanut, the goose's legs; one check that the world acts on "make me fly"; is the koala slow alone. h33/join9 cf01552c merged.
+- **Narrower words:** about 140 words in Names.txt and the cards carry the mark for "another thing, only the nearest there is" now (walrus: "Nearest to walrus: a seal."), picked by hand from a list drawn with WordNet; trades shown as a plain person say so too (`Tidy.Trade`). Chosen by hand means that some are surely missing: "hotel" still gives a big house without a word.
+- **New things:** moose, llama, pirate ship, camper van, bakery, nun, rice cooker, mango and mango tree; kids are small people; "ice skating" no longer makes penguins of ice. The walrus is left to the sea lane.
+- **"make me fly": the world did NOT act on it.** The wand's touch works on the monster only (Told.cs: `if (!foe) break`). Now the order brings a flying carpet the player rides. New check in SeatChecks: a computer player makes it by these words, gets on, steers and rises (72.9 m at most in 25 s; the run or jump key has to be held). **Other orders for the player ("make me big", "make me invisible") still give a wand that does nothing to the player**: that needs the modes lane.
+- **Koala alone:** made and drawn near by itself, best of 25: 60 ms (make 2, draw 58), mean 80; horse 48, dog 48, cat 54. Load average of the machine was 1.3 with nothing else of mine running, four cores. So this step alone is under 100 ms; the check, which measured 158 to 182 ms, does more (word, near and far meshes, bones) and runs many at once. Not measured: the check's whole path for the koala alone. The limit is unchanged.
+- **Remade:** chilli (one body with a point), peanut (one shell), goose (thicker orange legs, no knob), hamster (shorter, bigger head).
+- **Round 18, blind:** 81 right, 1 wrong before; 85 right, 1 wrong after. The list was easier than round 17 (see docs/expect/README.md). Blind reader: 12 of 12 named; hamster 3 of 10, still not good.
+- **Not verified:** sound and play of the new things, two PCs. The full test run of c60780ac follows as a line of its own.
 ## 2026-12-26, h33/ui, after the last judge: hidden monsters, the sign at cover, sums that agree (not for version 11)
 - **Goal (lead):** a monster inside the picture but behind a house gets its sign, the nearer before the far one (alone in Survival and Maker; Hunted stays without); a small sign at the thing that hides; parts on the end page that add up.
 - **Hidden monster** (`GameLink.Hidden`, `SignBoard`, `HudState.Mark.Behind/Near`): a house between the eye and both head and body; a third of a second of patience against blinking. One that is seen has no sign, as before. With friends nothing changed.
@@ -10137,3 +10168,107 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 - The GitHub project is still public: this session may not change repository settings; the owner has the steps.
 - Joined after version 11: ui 4ca73402, fx 1fb2c4bc, build 9868c50f, modes 993ffb03, online 52f404a8 (README: ours kept), story 8b870cb5, sea 5aadbe35, pc db927a46, nature 74653f2e (its own mark says "do not join yet"; the lane finishes it), fight 9a6a949f, late edd0cfc8 (the hero seems to float over the new fields in its picture; sent back), city 50894731. Not joined: ultra ba45bd68, same lines as nature; the lane merges.
 - Checked on the join: build 0 errors, shaders 104 odd 0, sums stored. NOT run yet: gate, long tests, programs.
+- **Fourth blind judge on whole duels (on 9a6a949f): 5** (blows land 5, reading 6, decisions 5, four ways 5, finish 5). The row is 4.5, 5, 6, 5: one judge strays by about a mark, so rounds three and four cannot be told apart, and the bite that is felt, the rim and the snap have NOT raised the mark for a whole duel. The film of SKRITCH's end was cut off by the time limit after 15 pictures (counted as "no finish" by the judge).
+- **What the four judges agree on:** in the middle of a fight the two stand chest to chest too long, and the ring tells what the body should. Both need held poses of the big wind-ups and shorter holds at R 8 to 20; more effects will not do it.
+- **Not run on 9a6a949f:** the full set (before the rim: fight 105, net_fights 84; modes 91 and net 898 on e8f99e49), a night scene of the rim, cost of the rim.
+
+## 2026-12-26 14:10 UTC: second join
+
+(The entry above headed 14:12 was written at 14:03 UTC.)
+
+- Joined: modes c8de847c, fx 979f5cb5, fight 0c3596dd (all others as above). Sums as stored, build 0 errors.
+- Version 11's long tests so far: story 80/0, fight 105/0, scale 27/1: "the two seas are made quickly 468 ms". Builds of the join ran on the same machine at that moment; to be repeated alone.
+- NOT run yet on this join: gate, long tests, programs.
+
+## 2026-12-26 14:27 UTC: version 11, long tests
+
+- modes 91/0, net_test 910/0. scale 27/1 (time, to be repeated alone). net_pages duel, feast, silent, hostleaves: 15 PASS, 1 FAIL: "the guest reads that the line was lost". Not a fault of the game: 55eee416 changed the sentence to "Lost connection to the host. These are the last known results.", the check still looked for the old one. Check mended here; NOT run again yet.
+
+## 2026-12-26 (late lane): the coast and the ice mended, feet measured, one run from R 1,000
+- **Goal (lead):** DEEPMAW seemed to float over the fields; the forest a flat round patch; clay-brown rock and a loose tile in the ice; how long until a player sees and stands on a land of the second sea. Picture: `docs/art/port/land_mended.jpg`.
+- **Feet:** the drawn land and the rules' ground are the same: 0.000 R apart at the 64 and 160 mesh points within 2 R of a hero standing at R 3,000 and 4,700; lowest joint -0.007 and 0.019 R from the ground, and the shadow meets the foot. The floating look came from the running stride seen from above. No game code changed for this. `godot/game/Scale/Strip.cs`: `--look=city` prints FEET, DRAWN and MESH lines, `--stand=1` makes him stand.
+- **Woods** (`godot/shaders/scale/woods.gdshader`): cut by the same parcels as the fields, thinner to the rim, no round edge, 1.5 to 2.4 times as high, crowns catch light.
+- **Ice** (`godot/shaders/scale/isle.gdshaderinc`): every island of the second sea beyond z -160 km is snow and dark rock; the loose tile beside a cliff is no longer drawn.
+- **Found on the way** (`godot/shaders/scale/cyclone.gdshader`): a cyclone seen from inside covered the picture with hard white stripes; close to the eye it now thins to a haze.
+- **Run from R 1,000** (new mode `dotnet run -c Release --project godot/test/scale -- lands`; 12 seeds, pilot 0.6, 3 rivals, at most 420 s; "in sight" = the land's radius is over a quarter of the way to its coast): in sight at once in 6 of 12, else after 11 to 137 s. Stands on it in 8 of 12, after 90 to 273 s, median about 173 s, at R 3,300 to 12,800; 4 of 12 never. The nearest land begins 91 to 367 km off. Over the 90 s asked for. What would have to move: the inner limit of the lands in `Isles.Wild` (`inner = 1.3 * core`), or the sign that leads the player (`Lead`) pointing to a land. No rule changed.
+- **Tests:** all_shaders PASS, test/scale all passed, test/same 0 FAIL, SeaChecks 21 passed 0 failed.
+- **Not verified:** the woods from close by, High and Low, the cost of these changes, a real card, programs.sh on this state, whole godot/test, modes, story.
+- **Open:** a cyclone at middle distance (about 3 of its sizes) still shows streaks; the snow close by looks a little like pressed foil; the 6 % at Medium stays for a real card.
+- Added to part 55: films from the player's own camera, state 9868c50f: docs/art/port/tower_player_r8.mp4 (11 s) and tower_player_r20.mp4 (8 s). At R 8 a tower comes apart overhead; at R 20 it breaks in the air and falls away behind the monster: its landing and heap are hidden by the houses in front.
+- Added to part 55 (14:15 UTC): modes 91 passed and net 914 passed, 0 failed, run alone on 79c4b9a8. The Normal duels on the meadow, red since before this work, pass with 84 / 65 / 49 % (merged base, not mine). fight, core, perf, scale ran on e3eb7883, story on f8909994; since then only the picture and the length of the list of landed masses have changed after e3eb7883; nothing hanging in the air (ac6530b0) came after story.
+
+## 2026-12-26 (14:25 UTC) Port, buildings lane, part 56: soot and roof marks looked at
+- Goal (lead, 14:15): one picture each of the soot and of the marks on a flat roof, from the player's camera; mend what looks wrong. Sheet: docs/art/port/marks_soot_roofs.jpg.
+- **Soot:** right, nothing changed. Black and ragged round the hole only.
+- **Roofs:** were clean even beside a fallen tower. Marks reached up to 0.45 of the tower's height everywhere; now nearly its full height at its foot, falling to a quarter at its end (HouseView). So glass towers beside a fall are blown out much higher than before. Roof marks themselves stronger (front_head.gdshaderinc, hurt_roof): dust, some stones of 1 to 3 m. From high up they are still modest.
+- **Tests:** build 0 errors, all shaders compile, loose PASS. Only the picture changed; no rule tests run again. Not judged by anybody else, no cost measured on a card.
+
+## 2026-12-26 14:33 UTC: late and build once more
+
+- Joined: late d170d762 (woods along parcels, snow and dark rock, the hero stands on the fields; looked at in docs/art/port/land_mended.jpg: good), build's marks on roofs beside a fall. Build 0 errors. Sums, gate, long tests, programs NOT run yet on this state.
+- Decided, not begun: from R 1,000 a computer player needs 90 to 273 s (median 173 s) to stand on the new land and in 4 of 12 worlds does not reach it in 420 s. The sign that points the way shall point to such a land when none is in sight; the world itself stays as it is.
+- Open there: snow close by looks like crumpled foil; streaks of a cyclone at middle distance.
+
+## 2026-12-26 14:36 UTC: version 11 has passed everything; trees joined
+
+- Version 11 (67aa9a0b), rest of the tests: perf 18/0, packed self-test PASS (free, story, survival), scale alone 28/0 ("the two seas are made quickly" 186 ms alone, 468 ms while other builds ran). So: story 80, fight 105, modes 91, net_test 910, scale 28, perf 18, all 0 failed; net_pages 15 of 16, the one failure was the check's old sentence.
+- Joined: nature 1ddab362 (a tree that hides the monster makes way as a whole, three leaf tones). Sums stored, shaders checked. Gate, long tests and programs start now.
+## 2026-12-26 (14:20 UTC) Port, words lane: no clock decides what a phrase becomes
+- **Goal (lead, 14:05):** "degrees of danger" failed under load in the modes lane; a time limit in the word reading may let a slow computer make another thing of a phrase than a fast one.
+- **The fault was mine:** every pattern had a limit of 50 ms by the clock (Rx.cs), and a phrase that ran into it became a box. That this was the cause of "degrees of danger" is likely, not proven: I did not make it fail here.
+- **Changed:** the limit is gone, with both places that caught it (Words.Understand, Plan.Of). The search through godot/core found no other time limit or clock in the word reading. What bounds the work now is the same everywhere: at most 240 letters are read, sentences are put right at most twice, and no pattern may be slow on a row of that length.
+- **Checks (LimitChecks):** (1) 500 phrases, idle and then with 16 busy threads and twelve readers at once on four cores: the same name, number, words and note, and for a part of them the same parts, weight, danger and size to the last digit. (2) No pattern has a time limit (207). (3) Every pattern on 40 nasty rows of up to 240 letters: worst 8.5 ms. That is a trial, not a proof.
+- The full run of c60780ac was stopped by me (this change came first); up to then the library had one red, "under 100 ms" (184 ms, koala). h33/join9 of 14:15 merged.
+- Full run of e0eae2b7 (four parts side by side): library 2 red: "under 100 ms" (372 ms, elf, on a machine kept busy by the other parts) and the weights of my llama (78 to 108 kg, allowed 90 to 260) and moose (up to 757, allowed 750); both sizes mended in the next commit, not the limits. Modes 1 red, "a box with wheels ... cardboard box on wheels 0.2 x 0.6 m", the same on plain h33/join9 d2d1090c. Core 1077 passed, 4 failed, all "acts in the water" (DEEPMAW R 4, FERROX R 4, SKRITCH R 4 and 50).
+
+## 2026-12-26 14:38 UTC: speed, fight, anim, words
+
+- Joined: speed d9fd9d24 (a grove's MultiMesh held until its node has it; proof by 40 starts still running in the lane; version 11 does not have this), fight fd80096e, anim 5712467c (one big wind-up each), story 4c21c520. Sums stored, shaders checked. Now gate, long tests, programs.
+
+## 2026-12-26 (14:45 UTC) Port, modes lane (h33/modes): "cardboard box on wheels" is one to sit in again
+- **Cause:** the words lane made "wheel" a thing of its own; so my rule "one thing on another" (Plan.Posed) took "a box on wheels" for a box that stands on a wheel. **Mended** on my side: "on wheels", "on four wheels", "on castors", "on rollers" are parts of the thing. The check is unchanged.
+- **Tests after merging h33/join9 of 14:44:** the maker's four parts (between, seats, hands, things) without a FAIL; both projects build. NOT run: the whole modes suite, core, make, net_test and all others.
+- **For after the break (from the lead, not begun):** "make me big" and "make me invisible" bring a wand that does nothing to the player.
+- Full run of 4c21c520 on a clean export: library 1 red ("under 100 ms", 283 ms, angel, other tests running beside it), modes 1 red (cardboard box on wheels) and core 1077 passed, 4 failed ("acts in the water"). The last two groups are the same on plain h33/join9 d2d1090c. **The commit to join is 4c21c520.** Resting now (the week's limit).
+
+## 2026-12-26 - Effects lane, step 43 (branch h33/fx): the slow pictures of step 42 explained, a giant's pit beside walls
+
+**Goal (lead):** no mesh of a broken thing built on the spot in Fx.Fall; look at a giant's pit beside a wall on High.
+**Correction to step 42, my mistake:** no such mesh is built in a match. Nothing in the game calls Fx.Break (only the test scene StatesDemo). I had read the cause off the code and not measured it. So nothing was moved to another thread.
+**What it was:** in Fx.Fall only the chips of trodden street things run. In ten more films of the same scene (FERROX R 14, Low) the slow picture came in some and not in others, each time in another part. `--parts=1` now also says how long the thread was ready but had no core (Linux, /proc/thread-self/schedstat): "trodden" 3.78 ms, of it 3.57 waiting; "sparks and pieces" 4.28 ms, of it 3.98 waiting. The software drawing of the films takes all cores. Longest pictures of the last five films: 5.03, 2.20, 1.71, 1.66, 7.47 ms.
+**NOT explained:** one picture in the fifth film, "towers" 6.76 ms, no compiling, no memory, no waiting shown. Without `--parts=1` a film is a little faster: measuring itself costs.
+**So:** the limit of 1.5 ms cannot be proved or refuted on this machine; it needs a real PC.
+**Changed:** `FxPowers.cs`, `Fx.cs`, `FxParts.cs`: only the measuring (every part its own start, from 1 ms on). Nothing drawn differently.
+**Pit beside walls on High (own eyes, GORMAUL R 10, FERROX R 14, two films):** walls hide it properly, no holes in houses. Fault: a street tree inside the rim stays at the height of the road, over the bowl.
+**Sheet:** `docs/art/port/fx_step43_pit_walls.jpg`.
+**Checks:** build 0 errors, loose PASS. No shader and no rule changed; all_shaders, core, fight, city NOT run.
+## 2026-12-26 (14:41 UTC) Port, nature lane: READY TO JOIN, the tree that makes way (h33/nature)
+- On 1ddab362 (newest join9 merged, no code changed since): film R 4.5 along the trees 16.5,-180 to -133 at 14 h in the sun: they go down with him, bare pits remain, nothing hangs, no shadow stays, no tree beside him comes or goes. programs.sh High, 30 s: PASS, 0 pictures waited for new programs, 0 built in play but 6 specializations (as before). This takes back the "do not join yet" of 74653f2e and 22572745.
+- **For whoever joins h33/ultra (ba45bd68, not in here):** it changes the same lines. Its "tests only for trees near the line" belong to the four questions for each corner, which are gone; keep the block with `there_` from here. Its own shadow mesh must get the height in COLOR.a (PlantMeshes.Mesh does that for every mesh) and the CUSTOM1 of the sprays. Its card counts go with the limits in MakePlantChecks. Its soft shade under each standing tree does not know `there_`: it may stay under a tree that has made way. Not tried together.
+
+## 2026-12-26 (14:39 UTC) Port, movement lane (h33/anim): one big held wind-up for each monster
+- **Goal (lead):** four judges of whole duels: the ring on the ground tells what the body should. One wind-up pose each for the heaviest close blow, readable as a dark outline, held for the warning time the rules give. No rule, no time changed. h33/join9 b10152ce merged first.
+- **New, core/Body/Mover.Loom.cs:** DEEPMAW before its big bite is a drawn bow, breast up, head back, mouth open; GORMAUL before the slam with both fists (every third blow) stands up with both over its head; FERROX before its punch turns away, one arm far back; SKRITCH before its rake stands up, claws over its head. It gets there in the first 45 % of the warning (SKRITCH about 65 to 70 %), stands still, and is gone when the blow lands. Under 0.45 s of warning the pose gets smaller. It fades out in the water. The clip's own wind-up (Mover.Blows.cs) is drawn in the same shorter time.
+- **Only to be seen:** the bodies the rules ask (Outline.cs) keep the old pose (Looms = false). So while one winds up, a raised arm can be drawn in a house wall the rules do not count.
+- **Measured (new test/LoomChecks.cs, R 2, 8, 20):** farthest joint at least 2.0 R from where it stands; in the last third of the warning no joint but the tail's moves more than 0.12 R; nothing left at contact.
+- **Tests on 5712467c:** core 1080 passed, 4 FAILED; fight 105/0; city 51/0; same all passed without storing.
+- **The four that failed are not from this work:** "body: ... acts in the water" (DEEPMAW R 4, FERROX R 4, SKRITCH R 4 and 50; 12.1 to 18.2 degrees a step, limit 12). The same numbers with the new pose off. With the two numbers of 5aadbe35 (sea lane, Mover.Swim.cs, the head goes first in a dive: 1.8 and 4.2) set back to 1 and 3.2 all pass, SKRITCH R 4 with 11.5. Left as it is, for the sea lane.
+- **Picture:** docs/art/port/anim58_windup.jpg, standing beside wind-up, in colour and as an outline, from about 78 m at R 8 (kaiju demo, not a match). KaijuDemo has --outline=1 and --strokes=N for it.
+- **Weak:** GORMAUL's fists and head make one thick column from the side; its other two blows (hooks) and its throw have no such pose. A player's own wind-up is short, about a third of a second at R 8 for a blow.
+- **Not verified:** no blind reader has seen the outlines (this session may not start one); not seen in a running duel, nor from the front, nor in the motion of a real match.
+- **Commit:** 5712467c.
+## 2026-12-26 (14:42 UTC) Port, city lane (branch h33/city): faces with form, and the run seen in motion
+- **Goal (lead):** nose, lids, brow with form for the town and typed people alike, no more triangles; look once at a fleeing crowd.
+- **Done:** core/Make/Life/Figure.cs: a brow that stands out, a nose with bridge, wings and nostrils, both lids, lips, soft darker tones where the face lies deeper. heads.bin and the people of the town made anew from it. First figure 8772 / 1643 / 365 triangles (before 8770 / 1643 / 365).
+- **Blind marks, before (folds) > now,** one fresh reader, 7 views: 4.00 > 4.19, better in 6, equal in 1: a small gain. "No nose" is no longer said, "ringed, smudged, staring eyes" was new. The rings were then taken out (lower lid and tones lighter); NO reader has seen that last state. The old pictures were taken before the walk was changed, so poses differ too.
+- **Flight in motion** (30 pictures over 3 s, monster R 7, Low, looked at as single pictures side by side): reads as a sprint, long strides, a cycle in about 0.6 s, arms up in panic. Run cycle stays 3.2 m.
+- **Open, seen by me:** on the typed person at some metres the mouth line and brows are still partly buried in the coarser skin (one of three showed half a mouth); green eyes on dark skin there (the town's shader makes them brown, typed people do not have that); eyes still stare; hair like a cap.
+- **Tests on this state:** make (rest) 100 PASS, all passed; city ALL GOOD; same all passed; loose PASS. An earlier make run beside other work failed its time limit (clown 138 ms); alone it passed twice. Not run: core (1045/0 before the faces), modes, fight, story, net_test, programs, the other part of make; no real card.
+- **Pictures:** docs/art/port/city68_street_faces.jpg (above before, below now; other people in the row), city69_street_flight.jpg.
+
+## 2026-12-26 14:50 UTC: the last lanes before the week's limit
+
+- a05ca45f: make 39/9/100, core 1080 passed and 4 failed ("acts in the water": the dive of the sea lane turned joints up to 18.2 degrees a 60th of a second, limit 12); not pushed to port/next. Its long tests were stopped on purpose, to run once on the state below.
+- Joined: sea cc2df3a3 (calmer dive: body checks 323 passed, 0 failed), modes 9109b118 (box on wheels), story 6b716317, fx 59585749, nature 639911a8, anim f7737b00 (sheet of wind-ups, looked at: each blow is told by the outline), city 0a92f165 (faces). Sums stored, shaders 104 odd 0. Still missing: ultra (contact shade, cheaper trees).
+- Known and open: a street tree inside a crater stands at road height; a typed person's mouth and brows partly buried at some distances; "make me big" and "make me invisible" do nothing to the player; hamster 3 of 10; library check "under 100 ms" red under load.
+- Now: gate, long tests, programs.

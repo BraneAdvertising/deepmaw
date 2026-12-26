@@ -22,6 +22,7 @@ bacon: 0.249 1560 0 narrow
 bag: 0.591 558 0 narrow
 bagpipes: 1.063 2320 0 narrow
 baguette: 0.576 3152 0 narrow
+bakery: 6.4 5248 1 wide
 baklava: 0.085 3084 0 narrow
 ball: 0.222 5120 0 narrow
 balloon: 1.585 2046 0 narrow
@@ -108,6 +109,7 @@ calculator: 0.15 792 0 narrow
 camel: 3.123 10696 3 narrow
 camera: 0.199 1700 0 narrow
 camp fire: 1.132 9047 0 wide
+camper van: 4.51 2936 8 wide
 can: 0.113 560 0 narrow
 candle: 0.199 1344 0 narrow
 candy cane: 0.169 1820 0 narrow
@@ -135,7 +137,7 @@ chicken: 0.789 10936 0 narrow
 chicken coop: 2.019 1112 0 wide
 chicken leg: 0.175 3958 0 narrow
 chicken nugget: 0.064 1528 0 narrow
-chilli: 0.172 712 0 narrow
+chilli: 0.176 1712 0 narrow
 chimney: 3.21 1532 0 wide
 chimpanzee: 0.968 10856 0 narrow
 chocolate: 0.163 1188 0 narrow
@@ -145,7 +147,7 @@ church bell: 1.989 3100 0 wide
 cloak: 1.76 2568 0 narrow
 clock: 0.34 2112 0 narrow
 cloud: 3.473 8144 0 wide
-clown: 2.029 11875 0 narrow
+clown: 2.029 11869 0 narrow
 clownfish: 0.116 8988 0 narrow
 coat rack: 1.865 6000 0 narrow
 coconut: 0.164 2600 0 narrow
@@ -288,7 +290,7 @@ goat: 1.111 10812 0 narrow
 gold bar: 0.246 264 0 narrow
 goldfish: 0.152 9018 0 narrow
 golf club: 1.067 1128 0 narrow
-goose: 1.809 10856 0 wide
+goose: 1.809 10800 0 wide
 gorilla: 1.231 10676 1 narrow
 grain silo: 8.2 1716 8 wide
 gramophone: 0.775 1360 0 narrow
@@ -301,7 +303,7 @@ gumball machine: 0.48 6208 0 narrow
 hair dryer: 0.241 976 0 narrow
 hammer: 0.327 876 0 narrow
 hammock: 3.33 2848 1 narrow
-hamster: 0.122 10964 0 narrow
+hamster: 0.126 10904 0 narrow
 hamster ball: 1.83 1096 0 wide
 hand bell: 0.178 2140 0 narrow
 hand cart: 1.868 2992 1 narrow
@@ -351,7 +353,7 @@ kebab: 0.154 6200 0 narrow
 ketchup: 0.206 1980 0 narrow
 kettle: 0.282 2128 0 narrow
 key: 0.092 692 0 narrow
-king: 1.881 11874 0 narrow
+king: 1.881 11878 0 narrow
 kiosk: 2.86 1204 8 wide
 kitchen: 2.66 3120 0 wide
 kite: 1.337 560 0 narrow
@@ -376,6 +378,7 @@ lightning: 1.5 52 0 narrow
 limousine: 8.347 9062 14 wide
 lion: 2.653 11298 1 narrow
 lipstick: 0.078 312 0 narrow
+llama: 2.262 11416 1 narrow
 lobster: 0.521 9000 0 narrow
 log: 2.02 2732 0 narrow
 lollipop: 0.196 1728 0 narrow
@@ -385,6 +388,7 @@ magic wand: 0.417 236 0 narrow
 magician: 2.184 11886 0 narrow
 magnet: 0.259 392 0 narrow
 magnifying glass: 0.21 1392 0 narrow
+mango: 0.129 1080 0 narrow
 mask: 0.44 2024 0 narrow
 mattress: 2.002 2504 2 wide
 maze: 8 484 0 wide
@@ -403,6 +407,7 @@ moat: 19.2 1556 0 wide
 monkey: 0.84 11244 0 narrow
 monster: 1.735 9168 0 wide
 moon: 0.254 380 0 narrow
+moose: 2.645 11088 2 wide
 mop: 1.398 1884 0 narrow
 mosque: 12.675 3776 8 wide
 motorboat: 5.736 1594 8 wide
@@ -419,6 +424,7 @@ net: 2.27 6956 0 wide
 news box: 1.25 288 0 narrow
 newspaper: 0.4 792 0 narrow
 nightstand: 0.55 544 1 narrow
+nun: 1.805 11876 0 narrow
 oak: 6.651 1736 0 wide
 octopus: 0.884 5244 0 narrow
 office chair: 1.165 1620 1 narrow
@@ -443,7 +449,7 @@ parking meter: 1.415 384 0 narrow
 parrot: 0.57 5764 0 narrow
 party table: 2.554 6552 0 wide
 peacock: 1.799 11236 0 wide
-peanut: 0.036 1560 0 narrow
+peanut: 0.04 840 0 narrow
 pear: 0.126 1804 0 narrow
 pegasus: 6.569 10856 2 wide
 pencil: 0.158 260 0 narrow
@@ -465,6 +471,7 @@ pile of money: 0.5 1280 0 narrow
 pillow: 0.642 6668 1 narrow
 pineapple: 0.31 7836 0 narrow
 ping pong table: 2.74 964 0 wide
+pirate ship: 29.955 8994 20 wide
 pizza: 0.317 6568 0 narrow
 plane: 10.5 8196 4 wide
 planet: 1.9 1080 0 wide
@@ -510,6 +517,7 @@ rainbow slide: 6.045 3680 0 wide
 rake: 1.502 1172 0 narrow
 remote control: 0.247 2412 0 narrow
 rhino: 3.892 9014 0 wide
+rice cooker: 0.493 2412 0 narrow
 ring: 0.027 996 0 narrow
 river: 14 2252 0 wide
 robot: 1.304 6312 0 narrow

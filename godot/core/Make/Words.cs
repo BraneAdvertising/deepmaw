@@ -107,8 +107,7 @@ public static class Words
     public static Phrase Understand(string text)
     {
         Fill(); string whole = (text ?? "").Trim().ToLowerInvariant(); text = Rx.Short(whole);
-        try { string read = Orders.Read(text.TrimEnd('.', '!', '?', ' '), out _) ?? text; read = Limits.Read(read, out var ask); var f = Limits.Hold(Understand(read, 0), ask); if (Skies.Of(read) is var sky && sky != SkyKind.None) f = f with { Sky = sky }; return text.Length < whole.Length ? f with { Sure = false, Note = (f.Note + " That was long: I read the beginning.").Trim() } : f; }
-        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return new("box", new Wish(), 0.2f, 0.5f, 1, false, "That was too tangled for me. Say it more simply?"); }
+        string read = Orders.Read(text.TrimEnd('.', '!', '?', ' '), out _) ?? text; read = Limits.Read(read, out var ask); var f = Limits.Hold(Understand(read, 0), ask); if (Skies.Of(read) is var sky && sky != SkyKind.None) f = f with { Sky = sky }; return text.Length < whole.Length ? f with { Sure = false, Note = (f.Note + " That was long: I read the beginning.").Trim() } : f;
     }
     /// <param name="turns">how often these words were put right already: after the second time what is left is taken as it stands, so that no sentence can go round for ever</param>
     static Phrase Understand(string text, int turns)
