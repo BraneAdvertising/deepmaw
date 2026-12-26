@@ -84,9 +84,14 @@ public partial class Quality : Node
         if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); empty = new EmptyGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
         string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
         var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
-        pick = new QualityPicker(); { double gb = OS.GetMemoryInfo()["physical"].AsInt64() / 1073741824.0; bool shared = OS.HasFeature("macos") || RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.IntegratedGpu, packed = OS.HasFeature("bptc"); pick.Limit(QualityPicker.Fits(gb, shared, packed)); GD.Print($"QUALITY at most {Levels[pick.Most].Id}: {gb:F0} GB, card {(shared ? "shares it" : "has its own")}, packed pictures {packed}"); }
+        pick = new QualityPicker(); { var (gb, shared, card) = Pc; bool packed = OS.HasFeature("bptc"); pick.Limit(QualityPicker.Fits(gb, shared, packed, card)); GD.Print(FormattableString.Invariant($"QUALITY at most {Levels[pick.Most].Id}: {gb:F0} GB, card {(shared ? "shares it" : card > 0 ? $"has its own, {card:F1} GB" : "has its own, size not known")}, packed pictures {packed}")); }
         if (RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu && Main.Arg("trial") == null) { pick.Weak(); Picked(); } else Try(); Warm();
     }
+    static (double Gb, bool Shared, double Card)? pc;
+    /// <summary>Main memory in GB, whether the graphics card shares it, and the card's own memory (0: not known).</summary>
+    public static (double Gb, bool Shared, double Card) Pc => pc ??= (OS.GetMemoryInfo()["physical"].AsInt64() / 1073741824.0, OS.HasFeature("macos") || RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.IntegratedGpu, CardMemory.Gb(RenderingServer.GetVideoAdapterName()));
+    /// <summary>What the settings say beside a level that is large for this PC.</summary>
+    public static string Small(string id) { var (gb, shared, card) = Pc; return QualityPicker.Small(Array.FindIndex(Levels, l => l.Id == id), gb, shared, card); }
     public override void _ExitTree() { guard.Free(); empty.Free(); UiSettings.Changed -= OnSetting; if (It == this) It = null; }
     void OnSetting(string what)
     {
