@@ -129,7 +129,7 @@ public partial class Fx
     void MakeShine()
     {
         const int S = 64; var img = Image.CreateEmpty(S, S, false, Image.Format.Rgba8); for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float u = (x + 0.5f) / S * 2 - 1, w = (y + 0.5f) / S * 2 - 1, r2 = u * u + w * w, k = Num.Clamp01(1 - r2) * (1 / (1 + 7 * r2)); k *= Num.Clamp01(1 - r2); img.SetPixel(x, y, new Color(k, 0.58f * k, 0.26f * k, 1)); }
-        img.GenerateMipmaps(); var tex = ImageTexture.CreateFromImage(img); for (int i = 0; i < shines.Length; i++) AddChild(shines[i] = new Decal { TextureEmission = tex, AlbedoMix = 0, CullMask = ~Bodies & 0xfffff, Visible = false, UpperFade = 0.3f, LowerFade = 0.3f, NormalFade = 0.25f });
+        img.GenerateMipmaps(); var tex = ImageTexture.CreateFromImage(img); for (int i = 0; i < shines.Length; i++) AddChild(shines[i] = Glow()); for (int i = 0; i < hearths.Length; i++) AddChild(hearths[i] = Glow()); Decal Glow() => new() { TextureEmission = tex, AlbedoMix = 0, CullMask = ~Bodies & 0xfffff, Visible = false, UpperFade = 0.3f, LowerFade = 0.3f, NormalFade = 0.25f };
     }
     /// <summary>How bright its fire is and where its heart is, now and then; the warm patch on the ground and the warm sides follow slowly, so that nothing flashes.</summary>
     void Warm(Ailing b, int i, Transform3D place, float scale, float size, float dt)

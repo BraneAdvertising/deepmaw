@@ -9,7 +9,9 @@ namespace Deepmaw;
 public partial class ChaseCamera : Camera3D
 {
     Monster who; readonly RandomNumberGenerator rnd = new();
-    public float Yaw, Pitch = 0.24f, Zoom = 1; readonly Core.Play.EyeArm hold = new(); float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; /* how much of the arm the walls leave, 0 to 1 */ public float Room => room; public Vector2 Turned => new(swing, lift); public Monster Who => who;
+    /// <summary>The angle of view for what is set as "Field of view" (62 without a word). See EyeArm.Tele.</summary>
+    public static float Lens(float set) => set - 18;
+    public float Yaw, Pitch = 0.2f, Zoom = 1; readonly Core.Play.EyeArm hold = new(); float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; /* how much of the arm the walls leave, 0 to 1 */ public float Room => room; public Vector2 Turned => new(swing, lift); public Monster Who => who;
     /// <summary>0..1: it stands before the one it follows instead of behind (entrance, end of a match); steering is not touched. Round: which way it goes there, 1 or -1.</summary>
     public float Ahead, Round = 1; Vector3 target; bool first = true;
     /// <summary>Set by scenes other than Main (online).</summary>
@@ -38,7 +40,7 @@ public partial class ChaseCamera : Camera3D
     public void Cut() => first = true;
     /// <summary>How often something of the sea has bitten the one it follows.</summary>
     public int Mauls { get; private set; }
-    public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = 55; ProcessPriority = 10; }
+    public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = Lens(62); ProcessPriority = 10; }
 
     public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), 0f);
     public void Apply(List<SimEvent> events)
@@ -96,7 +98,7 @@ public partial class ChaseCamera : Camera3D
         /* in good time and softly, by where it will be in a third of a second and with room to spare; at once only when it would stand in the wall now */
         if (!start && (town != null || Shut != null)) slide = slide.MoveToward(Out(0.7f, new Vector3(who.Vx, 0, who.Vz) * 0.35f), 5 * r * dt); slide = Out(0.25f, Vector3.Zero);
         pos += slide;
-        /* it looks a little under the middle of the monster, so that that stands above the hints and the row of powers instead of behind them; not while it aims, for the ray ends in the middle of the picture */ swims = Num.Damp(swims, who.Sunk > 0.6f * r && !who.Hidden ? 1 : 0, 2, start ? 10 : dt); /* swimming, only the head is out: that stands high enough */ up = Num.Damp(up, Ahead > 0.01f ? 0 : 1, 3, start ? 10 : dt); var under = Vector3.Down * (0.9f - 0.35f * Fight.Weight) * r * up * (1 - 0.95f * swims); /* and past its shoulder: from straight behind, its back hid what it goes for */ { float s = 0.8f * r * up * (1 - aside) * (1 - Fight.Weight); var past = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)) * s; pos += past; under += past; if (dip < 0.01f && loose < 0.01f) pos.Y = Math.Max(pos.Y, Math.Max((Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), 0) + 0.5f * over); }
+        /* it looks a little under the middle of the monster, so that that stands above the hints and the row of powers instead of behind them; not while it aims, for the ray ends in the middle of the picture */ swims = Num.Damp(swims, who.Sunk > 0.6f * r && !who.Hidden ? 1 : 0, 2, start ? 10 : dt); /* swimming, only the head is out: that stands high enough */ up = Num.Damp(up, Ahead > 0.01f ? 0 : 1, 3, start ? 10 : dt); var under = Vector3.Down * (0.35f - 0.1f * Fight.Weight) * r * up * (1 - 0.95f * swims); /* and past its shoulder: from straight behind, its back hid what it goes for */ { float s = 0.8f * r * up * (1 - aside) * (1 - Fight.Weight); var past = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)) * s; pos += past; under += past; if (dip < 0.01f && loose < 0.01f) pos.Y = Math.Max(pos.Y, Math.Max((Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z), 0) + 0.5f * over); }
         Eye = pos; var at = (target + look + under).Lerp(pos - Way(Yaw, Pitch) * arm, aside * (1 - Ahead)); /* breathing fire it looks exactly along Yaw and Pitch */
         shake = Num.Damp(shake, 0, 6, dt); jar = jar.Lerp(new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm, 1 - MathF.Exp(-20 * dt)); pos += jar;   /* softly, and the point it looks at goes along (below): shaking the eye alone swung the whole view, 81 of 1080 points at R 300 */
         RenderingServer.GlobalShaderParameterSet(Names.Of("kaiju_arm"), Current ? arm : 0f);   /* who stands in the lens thins out: shaders/kaiju_lens.gdshaderinc */

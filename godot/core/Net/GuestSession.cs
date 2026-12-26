@@ -19,6 +19,8 @@ public sealed class GuestSession
     public Refusal Why { get; private set; }
     public int Seat { get; private set; } = -1;
     public int Actor { get; private set; } = -1;
+    /// <summary>another body is mine from now on (maker or monster, in the lobby)</summary>
+    public void Become(int actor) { if ((uint)actor >= NetConst.MaxActors || actor == Actor) return; Actor = actor; _any = false; if (_newest >= 0 && (_scratch.Present >> actor & 1) != 0) { ActorState t = _scratch.A[actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; } _ex = _ey = _ez = _gx = _gy = _gz = 0; }
     public byte[] Match { get; private set; } = Array.Empty<byte>();
     public int Tick { get; private set; }
     /// <summary>tests: another build of the game</summary>
@@ -70,7 +72,7 @@ public sealed class GuestSession
     {
         Tick++; _sinceHeard++; if (_sinceHeard > Patience) { State = GuestState.Lost; return; }
         if (_sinceHeard > NetConst.Rate) Input = new PlayerInput { AimYaw = Input.AimYaw }; /* no word for a second: the host has let go of the body long ago, so it does not run on here either, to be pulled back afterwards */ int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
-        if (Tick % NetConst.InputEvery == 0) SendInput(); int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
+        if (Tick % NetConst.InputEvery == 0) SendInput(); while (_sim.Wants(out var wish)) { var w = new BitWriter(_out); w.U((uint)Msg.Wish, 8); byte[] t = System.Text.Encoding.UTF8.GetBytes(wish.text); int n = Math.Min(t.Length, 400); w.U((uint)n, 9); for (int i = 0; i < n; i++) w.U(t[i], 8); foreach (float v in new[] { wish.x, wish.y, wish.z, wish.yaw }) w.U(unchecked((uint)BitConverter.SingleToInt32Bits(v)), 32); Send(_out.AsSpan(0, w.Bytes), true); } int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
     }
 
     private void SendInput()
@@ -88,7 +90,7 @@ public sealed class GuestSession
     {
         if (!Busy && !_awake && State == GuestState.Playing) { _awake = true; var c = new BitWriter(_out); c.U((uint)Msg.Awake, 8); Send(_out.AsSpan(0, c.Bytes), true); }
         if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
-        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); w.U(Home, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
+        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species & 3, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); w.U(Home, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
         for (int most = 2000; most > 0 && _net.Poll(_buf, out _, out int len, out NetSignal sig); most--)
         {
             if (sig == NetSignal.Connected) continue; if (sig == NetSignal.Gone) { if (State is GuestState.Playing or GuestState.Connecting) State = GuestState.Lost; continue; }
@@ -133,7 +135,7 @@ public sealed class GuestSession
     {
         if (Actor < 0 || (_scratch.Present >> Actor & 1) == 0) return; ActorState truth = _scratch.A[Actor]; if (first) { for (int i = 0; i < Ring; i++) _pred[i] = truth; if (Tick <= tick) return; }
         if (Tick <= tick || Tick - tick >= Ring) { _pred[Tick % Ring] = truth; return; }
-        ActorState mine = _pred[tick % Ring], before = _pred[Tick % Ring]; _pred[tick % Ring] = truth; bool off = mine.X != truth.X || mine.Y != truth.Y || mine.Z != truth.Z; for (int f = 3; f < ActorState.Fields && !off; f++) off = mine[f] != truth[f]; if (!off) return;
+        ActorState mine = _pred[tick % Ring], before = _pred[Tick % Ring]; _pred[tick % Ring] = truth; bool off = mine.X != truth.X || mine.Y != truth.Y || mine.Z != truth.Z; for (int f = 3; f < ActorState.Fields && !off; f++) off = mine[f] != truth[f]; off |= _sim.Again; if (!off) return;
         for (int t = tick + 1; t <= Tick; t++) { ActorState s = _pred[(t - 1) % Ring]; _sim.PredictOwn(ref s, _in[t % Ring], t); _pred[t % Ring] = s; }
         ref ActorState now = ref _pred[Tick % Ring]; float dx = NetConst.At(before.X) - NetConst.At(now.X), dy = NetConst.At(before.Y) - NetConst.At(now.Y), dz = NetConst.At(before.Z) - NetConst.At(now.Z), d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (first || d <= 0) return; if (((mine.Flags ^ truth.Flags) & (int)ActorFlags.Alive) != 0) { _ex = _ey = _ez = _gx = _gy = _gz = 0; return; }   // swallowed, or back at the beach
         if (d > 0.01f + 0.01f * NetConst.Big(now.Size)) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, NetConst.Big(now.Size)); LargestShare = Math.Max(LargestShare, d / R); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = _gx = _gy = _gz = 0;   // far off: simply be there
@@ -144,6 +146,8 @@ public sealed class GuestSession
     private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor < 0 || _newest < 0) return; ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; float dx = NetConst.At(_shown.X) - NetConst.At(t.X), dy = NetConst.At(_shown.Y) - NetConst.At(t.Y), dz = NetConst.At(_shown.Z) - NetConst.At(t.Z); if (_any && ((_shown.Flags ^ t.Flags) & (int)ActorFlags.Alive) == 0 && MathF.Sqrt(dx * dx + dy * dy + dz * dz) < 8 * NetConst.Big(t.Size) + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = _gx = _gy = _gz = 0; }   // a glide here too
 
     /// <summary>my own body now, with what is left of a correction laid over it (metres of the tier)</summary>
+    /// <summary>how far the next step has come, 0 to 1</summary>
+    public float Part => (float)Math.Min(1, _frac);
     public ActorState Own(out float x, out float y, out float z) { ActorState a = _pred[Tick % Ring]; _shown = a; _any = true; float t = (float)Math.Min(1, _frac) / NetConst.Rate;   // between two steps it goes on: a 144 Hz picture must not see 60 steps
         x = NetConst.At(a.X) + NetConst.At(a.VX) * t + _ex; y = NetConst.At(a.Y) + NetConst.At(a.VY) * t + _ey; z = NetConst.At(a.Z) + NetConst.At(a.VZ) * t + _ez; return a; }
 
