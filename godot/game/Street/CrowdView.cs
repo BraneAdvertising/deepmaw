@@ -11,7 +11,9 @@ public partial class CrowdView : Node3D
     /// <summary>From this size on the screen down a body of a hundred triangles is enough (points of a picture 1080 high).</summary>
     static readonly float FarBody = Main.ArgF("farbody", 26);
     /// <summary>Which figure a person is; on the beach nobody wears a suit.</summary>
-    int Who(int i) => i >= c.FirstDocker && c.FirstDocker > 0 ? i % 4 == 1 ? 1 : 3 : i < c.FirstGuest ? PeopleSet.Of(i) : Light[(i * 7 + i / 5) % Light.Length]; static readonly int[] Light = { 9, 8, 9, 5, 1, 10, 9, 11, 8, 10 };
+    /// <summary>Nobody in the street wears what somebody one plays wears.</summary>
+    int Who(int i) { int k = Who0(i); for (int n = 0; n < 3; n++) { bool taken = false; foreach (var g in OtherPeople) taken |= g.Kind == k; if (!taken) return k; k = Light[(i + 3 * n + 1) % Light.Length]; } return k; }
+    int Who0(int i) => i >= c.FirstDocker && c.FirstDocker > 0 ? i % 4 == 1 ? 1 : 3 : i < c.FirstGuest ? PeopleSet.Of(i) : Light[(i * 7 + i / 5) % Light.Length]; static readonly int[] Light = { 9, 8, 9, 5, 1, 10, 9, 11, 8, 10 };
     public CrowdView() { }
     public CrowdView(World world) { w = world; c = w.Crowd; food = w.Food; }
     public override void _Ready()
@@ -35,7 +37,7 @@ public partial class CrowdView : Node3D
     /// <summary>In the jaws or the hands of a monster (core/Body/Mover.Eat.cs): where the pose has it, turned and as large as what is left of it. mid: how high its middle is.</summary>
     internal static void Held(float[] a, in Deepmaw.Core.Body.Morsel e, float size, float mid)
     {
-        var b = new Basis(new Quaternion(e.Turn.X, e.Turn.Y, e.Turn.Z, e.Turn.W)).Scaled(Vector3.One * size * MathF.Max(0.02f, MathF.Pow(e.Left, 0.6f)) * MathF.Min(1, 0.8f / e.Share)); var o = new Vector3(e.At.X, e.At.Y, e.At.Z) - b * new Vector3(0, mid / size, 0);
+        var b = new Basis(new Quaternion(e.Turn.X, e.Turn.Y, e.Turn.Z, e.Turn.W)).Scaled(Vector3.One * size * MathF.Max(0.02f, MathF.Pow(e.Left, 0.6f)) * MathF.Min(1, 0.8f / e.Share) * MathF.Max(1, e.Big)); var o = new Vector3(e.At.X, e.At.Y, e.At.Z) - b * new Vector3(0, mid / size, 0);
         a[0] = b.X.X; a[1] = b.Y.X; a[2] = b.Z.X; a[3] = o.X; a[4] = b.X.Y; a[5] = b.Y.Y; a[6] = b.Z.Y; a[7] = o.Y; a[8] = b.X.Z; a[9] = b.Y.Z; a[10] = b.Z.Z; a[11] = o.Z;
     }
     static float Coat(int e) => (e & 1) == 0 ? 0.05f : 0.42f;

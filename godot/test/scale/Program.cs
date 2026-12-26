@@ -37,6 +37,18 @@ if (args.Length > 0 && args[0] == "match")
         rows[i] = $"{i + 1}: {w.Time:F0} s {g.Ending} R {m.R / 1000:F0}k eaten {ate} (islets {kinds[17]}, lands {kinds[18]}, pieces {kinds.Skip(50).Take(5).Sum()}, patches {kinds[21] + kinds[22]}) first land {land0:F0} s at {landR * 0.0023f:F0} km tall, longest step pilot {mostP:F1} rules {mostW:F1} ms, empty stomach {hungryT:F0} s, rival near {hold:F0} s, lying {down:F0} s, flesh lost {lost / Growth.MassOf(1.18e6f):F2} of the goal; deaths {deaths} falls {g.Falls[0]} | {s}";
     }); foreach (var r in rows) Console.WriteLine(r); return 0;
 }
+if (args.Length > 0 && args[0] == "lands")
+{   // a test player from R 1,000 on in a real match: how long until a land of the next sea is in sight, and until he stands on it
+    var rows = new string[12]; Parallel.For(0, 12, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i =>
+    {
+        var u = Deepmaw.Core.Modes.Setup.Free((uint)i + 1, 3); u.StartR = 1000; var w = new World(new MatchSetup { Seed = (uint)i + 1, StartR = 1000, Rules = u }); Scatter.Fill(w); w.Isles = new Isles(w, true); var g = w.Match = new Deepmaw.Core.Modes.Match(w, u, new Deepmaw.Core.Combat.Brawl()); var p = new Deepmaw.Core.Modes.Pilot(g, 0.6f, (uint)i + 1); var m = w.Monsters[0]; float see = -1, stand = -1, seeR = 0, standR = 0, near0 = 1e9f, on = 0, gap = 0;
+        while (w.Time < 420 && stand < 0 | w.Time < stand + 30 && w.Time < 420 && g.Ending == Deepmaw.Core.Modes.Ending.None)
+        {
+            p.Step(w); w.Step(); w.Events.Clear(); if (w.Tick % 10 != 0) continue; float best = 1e9f; foreach (var o in w.Isles.All) { if (o.Unit is < 2 or > 100 || !w.Isles.There(o.Food)) continue; float dx = m.X - o.X, dz = m.Z - o.Z, d = MathF.Sqrt(dx * dx + dz * dz); best = MathF.Min(best, d - o.R0); if (see < 0 && o.R0 > 0.25f * (d - o.R0)) { see = w.Time; seeR = m.R; } if (o.Inland(dx, dz) > 0) { on += 10 * World.Dt; gap = MathF.Max(gap, m.Air ? 0 : MathF.Abs(m.Y - w.Isles.HeightAt(m.X, m.Z)) / m.R); if (stand < 0) { stand = w.Time; standR = m.R; } } } if (near0 > 1e8f) near0 = best;
+        }
+        rows[i] = $"seed {i + 1}: nearest at the start {near0 / 1000:F0} km; large in sight after {see:F0} s at R {seeR:F0}, stands on it after {stand:F0} s at R {standR:F0}, {on:F0} s on land, feet off the ground by {gap:F2} R at most; ended {g.Ending} at R {m.R:F0}";
+    }); foreach (var r in rows) Console.WriteLine(r); return 0;
+}
 if (args.Length > 0 && args[0] == "stir") { Stir(6, 10000); return 0; }
 (int slices, int herd, int any) Stir(int seeds, float to)
 {   // R 300 to 10,000 in slices of ten seconds: in how many is there something that reacts or is a real meal
@@ -67,7 +79,7 @@ if (args.Length > 0 && args[0] == "grow") { float r0 = args.Length > 1 ? float.P
     var i1 = w.Isles; bool dry = i1.All.All(o => w.Island.HeightAt(o.X, o.Z) > 0), apart = true; foreach (var a in i1.All) foreach (var b in i1.All) if (a != b && a.Unit == b.Unit && MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)) < 1.3f * (a.R0 + b.R0)) apart = false;
     Check("islands stand above the water and apart from each other", dry && apart && i1.All.Count > 70, $"{i1.All.Count} islands, {i1.Islets.Count} islets, {i1.Patches.Count} forests and cities on lands, {i1.Ships.Length} ships, {i1.All.Sum(o => o.Blocks.Count)} blocks of houses, nearest {i1.All.Min(o => MathF.Sqrt(o.X * o.X + o.Z * o.Z)) / 1000:F1} km away");
     ulong print = 14695981039346656037; void Mix(float q) => print = (print ^ BitConverter.SingleToUInt32Bits(q)) * 1099511628211; for (int i = 0; i < f.Count; i++) { Mix(f.X[i]); Mix(f.Y[i]); Mix(f.Z[i]); Mix(f.Size[i]); } foreach (var o in i1.All) foreach (float h in o.H) Mix(h);
-    Check("this computer makes the same world as every other one", print == 0x99D464C1079700EAUL, $"fingerprint {print:X16} of seed 5");   // change the number only together with the rules that make the world
+    Check("this computer makes the same world as every other one", print == 0xA67D0B82227814C6UL, $"fingerprint {print:X16} of seed 5");   // change the number only together with the rules that make the world
     var v = Sea(5, 100); bool same = v.Food.Count == f.Count; for (int i = 0; same && i < f.Count; i++) same = v.Food.X[i] == f.X[i] && v.Food.Size[i] == f.Size[i] && v.Food.Z[i] == f.Z[i]; for (int i = 0; same && i < i1.All.Count; i++) same = i1.All[i].H.AsSpan().SequenceEqual(v.Isles.All[i].H); Check("the same seed gives the same sea", same, "");
     var plain = new World(5); Scatter.Fill(plain); var shut = Sea(5, 100, false); Check("closed, the islands are a view only: not one more thing to eat, the first island unchanged", shut.Food.Count == plain.Food.Count && shut.Island.H.AsSpan().SequenceEqual(plain.Island.H) && shut.Island.HeightAt(shut.Isles.All[0].X, shut.Isles.All[0].Z) > 0, "");
 }

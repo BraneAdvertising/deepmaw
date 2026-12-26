@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using Deepmaw.Net;
 
@@ -31,6 +32,16 @@ var r = new Random(3); foreach (var (name, lo, hi) in new[] { ("Sin", -2000f, 20
     using var s = File.OpenRead(asm.Location); using var pe = new PEReader(s); var m = pe.GetMetadataReader(); var found = new List<string>(); string[] no = { "Sin", "Cos", "Tan", "SinCos", "SinPi", "CosPi", "Asin", "Acos", "Atan", "Atan2", "Sinh", "Cosh", "Tanh", "Exp", "Exp2", "ExpM1", "Log", "Log2", "Log10", "Pow", "Cbrt", "Hypot", "FusedMultiplyAdd", "ReciprocalEstimate", "ReciprocalSqrtEstimate", "MultiplyAddEstimate" };
     foreach (var h in m.MemberReferences) { var q = m.GetMemberReference(h); if (q.Parent.Kind != HandleKind.TypeReference) continue; var t = m.GetTypeReference((TypeReferenceHandle)q.Parent); string type = m.GetString(t.Name), space = m.GetString(t.Namespace), name = m.GetString(q.Name); if (space == "System" && type is "MathF" or "Math" or "Single" or "Double" && no.Contains(name)) found.Add(type + "." + name); if (space.StartsWith("System.Runtime.Intrinsics")) found.Add(space + "." + type); }
     Ok(found.Count == 0, "core asks no system for a sine, a power or a fused multiply", string.Join(" ", found.Distinct()));
+}
+
+// 2b. what a guest works out for itself does not ask the vectors of .NET for more than + and - either: their turns take the system's sine, and some of them add and multiply in one step where the processor can (another last bit on a Mac or an old PC)
+{
+    /* these are only asked on the host, or for the picture: poses of bodies, camera of the scenes, what a limb touches, how a thing is packed */ string[] free = { "Deepmaw.Core.Body.", "Deepmaw.Core.Motion.", "Deepmaw.Core.Tumble." /* splinters in the picture */, "Deepmaw.Core.Story.Places", "Deepmaw.Core.Story.Scene", "Deepmaw.Core.Blocks." /* pictures */ }, methods = { "Deepmaw.Core.Breaking.Press", "Deepmaw.Core.Crowd.Tread" }, exact = { "get_Zero", "get_One", "get_UnitX", "get_UnitY", "get_UnitZ", "get_Identity", ".ctor", "op_Addition", "op_Subtraction", "op_Multiply", "op_Division", "op_UnaryNegation", "op_Equality", "op_Inequality", "Min", "Max", "Abs", "Cross", "get_Item", "set_Item", "Add", "Subtract", "Negate", "LessThan", "get_Count", "op_Implicit" };
+    using var s = File.OpenRead(asm.Location); using var pe = new PEReader(s); var m = pe.GetMetadataReader(); var risky = new Dictionary<int, string>(); for (int i = 1; i <= m.MemberReferences.Count; i++) { var q = m.GetMemberReference(MetadataTokens.MemberReferenceHandle(i)); if (q.Parent.Kind != HandleKind.TypeReference) continue; var t = m.GetTypeReference((TypeReferenceHandle)q.Parent); string type = m.GetString(t.Name), name = m.GetString(q.Name); if (m.GetString(t.Namespace) == "System.Numerics" && (type is "Vector2" or "Vector3" or "Vector4" ? !exact.Contains(name) : type is "Quaternion" or "Matrix4x4" or "Matrix3x2" or "Plane" && name is not (".ctor" or "get_Identity"))) risky[0x0A000000 | i] = type + "." + name; }
+    var bad2 = new SortedSet<string>(StringComparer.Ordinal); int calls = 0; string Full(TypeDefinition t) { string n = m.GetString(t.Name); return t.GetDeclaringType().IsNil ? m.GetString(t.Namespace) + "." + n : Full(m.GetTypeDefinition(t.GetDeclaringType())) + "+" + n; }
+    foreach (var h in m.MethodDefinitions) { var d = m.GetMethodDefinition(h); if (d.RelativeVirtualAddress == 0) continue; string at = Full(m.GetTypeDefinition(d.GetDeclaringType())) + "." + m.GetString(d.Name).Replace("<", "").Split('>')[0]; var il = pe.GetMethodBody(d.RelativeVirtualAddress).GetILBytes(); for (int i = 0; i + 4 < il.Length; i++) if (il[i] is 0x28 or 0x6F && risky.TryGetValue(BitConverter.ToInt32(il, i + 1), out string what)) { calls++; if (!free.Any(at.StartsWith) && !methods.Any(at.StartsWith)) bad2.Add(at + " asks " + what); } }
+    Ok(bad2.Count == 0 && calls > 100, "only poses, scenes and the host's touch ask .NET's vectors for turns and lengths", $"{calls} calls; {string.Join("; ", bad2)}");
+    var lumps = asm.GetType("Deepmaw.Core.Lump"); var turn = lumps.GetMethod("Turned", BindingFlags.NonPublic | BindingFlags.Static); double off = 0; for (int i = 0; i < 5000; i++) { float R() => r.NextSingle() * 2 - 1; var a = System.Numerics.Vector3.Normalize(new(R(), R(), R())); var v = 20 * new System.Numerics.Vector3(R(), R(), R()); float g = 3 * R(); off = Math.Max(off, (((System.Numerics.Vector3)turn.Invoke(null, new object[] { v, a, g })) - System.Numerics.Vector3.Transform(v, System.Numerics.Quaternion.CreateFromAxisAngle(a, g))).Length()); } Ok(off < 1e-4, "the lumps' own turning is the same turning", $"at most {off:0.0e+0} m off in 20");
 }
 
 // 3. the sums. After a wanted change of the rules: run with "store"

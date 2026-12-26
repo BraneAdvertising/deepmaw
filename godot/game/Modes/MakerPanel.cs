@@ -9,7 +9,7 @@ using Making;
 
 namespace Deepmaw;
 
-/// <summary>The maker in the player's hand: a line to type a thing into (Enter or T; the left shoulder button of a gamepad, with a board of letters), offers while typing (Tab takes the first), the last phrases with the arrow keys, a wheel of the last and of proposed things (right mouse button, F, or the right shoulder button of a gamepad), the charge, and the nerve of the monster.
+/// <summary>The maker in the player's hand: a line to type a thing into (Enter or T; the left shoulder button of a gamepad, with a board of letters), offers while typing (Tab takes the first), the last phrases with the arrow keys, a wheel of the last and of proposed things (hold the right mouse button, F, or the right shoulder button of a gamepad; point with mouse, stick or 1 to 8; let go: it is made, in the middle or with Escape or B nothing is), the charge, and the nerve of the monster.
 /// While the line or the wheel is open time runs at a fifth.</summary>
 public partial class MakerPanel : Control
 {
@@ -40,10 +40,12 @@ public partial class MakerPanel : Control
     public void Direct(bool open, string so, V place, string made) { directed = place; if (open != Typing) { Typing = open; if (open) { Got(null); asked++; } } if (open && so != text) { text = so; Read(so, true); } if (made != null) { Made = Maker.World.Time; caption = made; captionFor = 2.2f; } } V? directed;
     public void Begin(bool pad = false) { if (Open || Rests || !Me().Here || Me().Under > 0) return; Typing = true; keys = pad; board.Home(); past = -1; text = draft = ""; offers.Clear(); Offer(); Read(""); }
     /// <summary>The board of letters for a gamepad; and the last phrases: past counts back from the newest, -1 is what was being typed.</summary>
-    readonly LetterBoard board = new(); public bool Spelling => Typing; public bool Hushed; bool keys, leave; int past = -1; string draft = ""; float walk; Vector2I step;
+    readonly LetterBoard board = new(); public bool Spelling => Open; /* closing: 1 = make what is pointed at, 2 = leave; done when the button comes up, or the same press would be a grip or a throw in the street. shut: the wheel stays away until its own button is let go */ int closing; InputEvent closes; bool shut; public bool Hushed; bool keys, leave; int past = -1; string draft = ""; float walk; Vector2I step;
     void Back(int by) { int to = Mathf.Clamp(past + by, -1, last.Count - 1); if (to == past) return; if (past < 0) draft = text; past = to; text = to < 0 ? draft : last[to]; Changed(); }
     /// <summary>A word is only half there and could still become one it knows: nothing to show or to complain of yet.</summary>
-    bool Half => Typing && directed == null && text != "" && !text.EndsWith(' ') && answer is { F.Sure: false } && offers.Exists(o => o.StartsWith(text, StringComparison.OrdinalIgnoreCase));
+    bool Half => Typing && directed == null && text != "" && !text.EndsWith(' ') && answer is { } said && (said.F?.Sure == false && offers.Exists(o => o.StartsWith(text, StringComparison.OrdinalIgnoreCase)) || Begun(said.F?.Recipe));
+    /// <summary>The last word is only begun ("curt", "church be"): somebody who is typing "curtain" is not shown a cart.</summary>
+    bool Begun(string recipe) { string last = text[(text.LastIndexOf(' ') + 1)..]; return last.Length > 0 && Array.IndexOf((recipe ?? "").Split(' '), last.ToLowerInvariant()) < 0 && offers.Exists(o => { string w = o[(o.LastIndexOf(' ') + 1)..]; return w.Length > last.Length && w.StartsWith(last, StringComparison.OrdinalIgnoreCase); }); }
     void Changed() { Offer(); Read(text, true); }
     void Put(string s) { if (text.Length + s.Length > 90) return; text += s; past = -1; Changed(); }
     void Rub(bool all) { text = all || text.Length == 0 ? "" : text[..^1]; past = -1; Changed(); }
@@ -83,18 +85,28 @@ public partial class MakerPanel : Control
         }
         if (Typing && e is InputEventKey) { GetViewport().SetInputAsHandled(); return; }
         if (!Open && e is InputEventKey { Pressed: true, Echo: false } o && (o.Keycode is Key.Enter or Key.KpEnter || o.PhysicalKeycode == Key.T)) { Begin(); GetViewport().SetInputAsHandled(); return; }
+        if (Wheel && closing == 0 && e.IsPressed() && !e.IsEcho())
+        {
+            if (e is InputEventKey n && n.PhysicalKeycode is >= Key.Key1 and <= Key.Key8) { int at = (int)(n.PhysicalKeycode - Key.Key1); if (at < ring.Length) aim = Vector2.FromAngle(Mathf.Tau * at / ring.Length - Mathf.Pi / 2); GetViewport().SetInputAsHandled(); return; }
+            closing = e is InputEventMouseButton { ButtonIndex: MouseButton.Left } or InputEventKey { Keycode: Key.Enter or Key.KpEnter } or InputEventJoypadButton { ButtonIndex: JoyButton.A } ? 1 : e is InputEventKey { Keycode: Key.Escape } or InputEventJoypadButton { ButtonIndex: JoyButton.B } ? 2 : 0; if (closing > 0) { closes = e; GetViewport().SetInputAsHandled(); return; }
+        }
+        if (Wheel && closing > 0 && !e.IsPressed() && e.IsMatch(closes)) { GetViewport().SetInputAsHandled(); Shut(closing == 1); shut = true; return; }
         if (Wheel && e is InputEventMouseMotion m) { aim += m.Relative * 0.02f; if (aim.Length() > 1) aim = aim.Normalized(); GetViewport().SetInputAsHandled(); }
     }
+    /// <summary>What the wheel points at, or "".</summary>
+    public string Pointed => Wheel && pick >= 0 && pick < ring.Length ? ring[pick] : "";
+    /// <summary>The wheel goes; make: what it points at comes.</summary>
+    void Shut(bool make) { Wheel = false; closing = 0; if (make && pick >= 0 && pick < ring.Length) Do(ring[pick]); }
     public void Draw(float dt)
     {
         if (Rests) Typing = Wheel = false; if (Denied?.Invoke() is { } word && word.At != denied) { denied = word.At; if (denied > 0) { refused = 0.5f; captionFor = 0; Say(No(word.Why, last.Count > 0 ? last[0] : "that")); } }
-        bool hold = !Rests && !Typing && InputMap.HasAction("breath") && UiSettings.Held("breath") && Me().Here && Maker.Game.Ending == Ending.None; if (hold && !Wheel) { Wheel = true; aim = Vector2.Zero; pick = -1; ring = last.Take(4).Concat(Fresh(8)).Distinct().Take(8).ToArray(); }
-        else if (!hold && Wheel) { Wheel = false; if (pick >= 0 && pick < ring.Length) Do(ring[pick]); }
+        bool hold = !Rests && !Typing && InputMap.HasAction("breath") && UiSettings.Held("breath") && Me().Here && Maker.Game.Ending == Ending.None; if (!hold) shut = false; if (hold && !Wheel && !shut) { Wheel = true; closing = 0; aim = Vector2.Zero; pick = -1; ring = last.Take(4).Concat(Fresh(8)).Distinct().Take(8).ToArray(); }
+        else if (!hold && Wheel) Shut(closing != 2);
         if (Typing && keys) Walk((float)GetProcessDeltaTime()); if (told is { } q && q.No == asked) { told = null; answer = q; offers = q.Near.Count > 0 || q.Text.Trim() != "" ? q.Near : offers; }
-        if (Wheel) { if (gamepad) { var s = new Vector2(Input.GetJoyAxis(0, JoyAxis.RightX), Input.GetJoyAxis(0, JoyAxis.RightY)); if (s.Length() > 0.5f) aim = s; } int now = aim.Length() < 0.35f ? pick : Mathf.PosMod(Mathf.RoundToInt((aim.Angle() + Mathf.Pi / 2) / Mathf.Tau * ring.Length), ring.Length); if (now != pick) { pick = now; if (pick >= 0) Read(ring[pick]); } }
+        if (Wheel) { if (gamepad) { var s = new Vector2(Input.GetJoyAxis(0, JoyAxis.RightX), Input.GetJoyAxis(0, JoyAxis.RightY)); if (s.Length() > 0.5f) aim = s; } int now = aim.Length() < 0.35f ? -1 /* back in the middle: nothing */ : Mathf.PosMod(Mathf.RoundToInt((aim.Angle() + Mathf.Pi / 2) / Mathf.Tau * ring.Length), ring.Length); if (now != pick) { pick = now; if (pick >= 0) Read(ring[pick]); } }
         if (box is { } b && b.No == asked) { box = null; Got(b); if (wants != null) Do(wants); } if (Maker.LineAt > lined) { lined = Maker.LineAt; Say(Maker.Line); } captionFor -= dt; sayFor -= dt; refused -= dt; while (heard < Maker.Deeds.Count) { var d = Maker.Deeds[heard++]; if (!nerve && !known0 && d.Power >= 0.15f && d.What is not (Effect.Draw or Effect.Lure or Effect.Watch)) { nerve = true; Say("The bar over it is its nerve. Empty: it runs away. Orange: glue or a net can catch it"); sayFor = 6; } if (Maker.World.Time - d.At < 1) floats.Add((d.Power < 0.15f && d.What is not (Effect.Draw or Effect.Lure) ? "It knows that already" : d.What switch { Effect.Crush => d.Power > 0.62f ? "Down it goes" : "Hit", Effect.Trip => "Tripped", Effect.Slide => "Slipped", Effect.Hold => d.Word == "caught" ? "Caught!" : "Stuck", Effect.Fire => "Burnt", Effect.Shock => "Shocked", Effect.Lure => "It eats", Effect.Draw => "It looks up", Effect.Bite => "Bitten", Effect.Sick => "It feels sick", Effect.Scare => "It is afraid", Effect.Push => "Pushed", Effect.Watch => "It stops and stares", _ => "Breaks through" }, 0, Maker.World.Monsters[d.Who], d.Power >= 0.15f)); }
         for (int i = floats.Count - 1; i >= 0; i--) { var f = floats[i]; f.Age += dt; floats[i] = f; if (f.Age > 1.6f) floats.RemoveAt(i); } if (floats.Count > 1) floats.RemoveRange(0, floats.Count - 1);   /* one line at a time */
-        bool show = Open && shape != null && !Half; mark.Visible = false; ghost.Visible = show;   /* the thing itself shows the place */ if (show) { V p = directed ?? Place(out _); float s = Mathf.Clamp(0.75f * shape.Size.Length, 0.5f, 3), ground = Maker.Floor(p.X, p.Y, p.Z); mark.Position = new Vector3(p.X, ground + 0.08f, p.Z); var me = Me(); ghost.Transform = new Transform3D(new Basis(Vector3.Up, MathF.Atan2(p.X - me.X, p.Z - me.Z)), new Vector3(p.X, p.Y + 0.02f, p.Z)); mark.Scale = Vector3.One * s * (1 + 0.06f * Mathf.Sin(Maker.World.Time * 30)); } QueueRedraw();
+        bool show = Open && shape != null && !Half && (!Wheel || pick >= 0); mark.Visible = false; ghost.Visible = show;   /* the thing itself shows the place */ if (show) { V p = directed ?? Place(out _); float s = Mathf.Clamp(0.75f * shape.Size.Length, 0.5f, 3), ground = Maker.Floor(p.X, p.Y, p.Z); mark.Position = new Vector3(p.X, ground + 0.08f, p.Z); var me = Me(); ghost.Transform = new Transform3D(new Basis(Vector3.Up, MathF.Atan2(p.X - me.X, p.Z - me.Z)), new Vector3(p.X, p.Y + 0.02f, p.Z)); mark.Scale = Vector3.One * s * (1 + 0.06f * Mathf.Sin(Maker.World.Time * 30)); } QueueRedraw();
     }
     void Write(Vector2 at, string s, int size, Color c, HorizontalAlignment how = HorizontalAlignment.Left, int weight = 600) { var f = UiStyle.Font(weight); float w = f.GetStringSize(s, HorizontalAlignment.Left, -1, size).X; if (how == HorizontalAlignment.Center) at.X -= w / 2; else if (how == HorizontalAlignment.Right) at.X -= w; DrawString(f, at + new Vector2(0, 1.5f), s, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.7f)); DrawString(f, at, s, HorizontalAlignment.Left, -1, size, c); }
     readonly MakerWords words = new(); bool nerve; readonly bool known0 = Known(); /* the first night on this computer: one word more about how it is won */ float lastCharge = -1; bool known = Known(); /* who has made something on this computer needs no lesson */ static bool Known() { var c = new ConfigFile(); c.Load("user://coach.cfg"); return (bool)c.GetValue("coach", "maker", false); }

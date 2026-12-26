@@ -17,7 +17,7 @@ public partial class HudQuiet : Hud
     protected override void DrawTop(Block b)
     {
         bool clock = S.Clock.Length > 0; float m = b.Size.X / 2; if (!clock) { if (S.Mode.Length > 0) { float w = b.Wide(S.Mode, 13, 700) + 32; b.Box(new Rect2(m - w / 2, -4, w, 32), Plate); b.Say(S.Mode, m, 19, 13, 700, UiStyle.Dim, 0); } return; }
-        b.Box(new Rect2(m - 100, -4, 200, 82), Plate); b.Say(S.Mode, m, 18, 13, 700, UiStyle.Dim, 0); b.Say(S.Clock, m, 48, 30, 900, Colors.White, 0); b.Rect(m - 84, 56, 168, 4, new Color(UiStyle.Bone, 0.16f)); b.Rect(m - 84, 56, 168 * S.World, 4, UiStyle.Bone); b.Say(S.Progress, m, 73, b.Fits(S.Progress, 11, 600, 188), 600, UiStyle.Dim, 0);
+        b.Box(new Rect2(m - 100, -4, 200, 82), Plate); b.Say(S.Mode, m, 18, 13, 700, UiStyle.Dim, 0); b.Say(S.Clock, m, 48, 30, 900, Colors.White, 0); b.Rect(m - 84, 56, 168, 4, new Color(UiStyle.Bone, 0.16f)); b.Rect(m - 84, 56, 168 * S.World, 4, UiStyle.Bone); b.Say(S.Progress, m, 73, b.Fits(S.Progress, S.Task ? 14 : 12, S.Task ? 800 : 650, 188), S.Task ? 800 : 650, S.Task ? UiStyle.Gold : new Color(UiStyle.Bone, 0.8f), 0);
     }
     /// <summary>Where a rival's panel begins: further left when name and size need more room than there is ("3.2 million km").</summary>
     public static float FoeLeft(Block b, string name, string size) => Mathf.Min(18, b.Size.X - 64 - b.Wide(size, 16, 900) - 14 - b.Wide(name, 14, 800) - 12);

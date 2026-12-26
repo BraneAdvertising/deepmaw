@@ -18,6 +18,18 @@ public static class Makes
         ulong h = 14695981039346656037; void F(float v) => h = (h ^ (uint)BitConverter.SingleToInt32Bits(v)) * 1099511628211; void V(Making.V v) { F(v.X); F(v.Y); F(v.Z); } V(t.Size); V(t.Balance); F(t.Weight); F(t.Danger); F(t.Speed); h = (h ^ (ulong)t.Use) * 1099511628211; h = (h ^ (ulong)(t.Deeds?.Count ?? 0)) * 1099511628211;
         foreach (var p in t.Parts) { V(p.Pose.At); V(p.Pose.Right); V(p.Pose.Up); V(p.Half); V(p.Middle); F(p.Weight); h = (h ^ p.Colour) * 1099511628211; h = (h ^ (ulong)p.Jobs) * 1099511628211; h = (h ^ (uint)p.Parent) * 1099511628211; } return h;
     }
+    /// <summary>A cage over the monster: the guest has as many blows against its bars as the host, and it breaks there too.</summary>
+    public static void Cage(Action<bool, string, string> ok)
+    {
+        Console.WriteLine("-- a cage for two; 150 to 180 ms each way, 3 % lost"); var L = new BadLine { Delay = 0.15, Jitter = 0.03, Loss = 0.03 }; var set = new PartySetup { Kind = PartyKind.Make, Players = 2, Rivals = 1, Length = 100, Seed = 7 }.Fit(); var got = PartySetup.Read(set.Write())!; World hw = set.Build(); var hs = new WorldSim(hw, true, null, set); var H = new HostSession(L.Host, hs, 2, 0, set.Write()); hs.Waiting = H.Waiting; H.Card(WorldSim.MakerCard, "Ana"); var gs = new WorldSim(got.Build(), false, null, got); var g = new GuestSession(L.Guest(), gs, 1, 6); bool carded = false, broke = false; Maker.Made? cage = null; int there = 0, late = 0; float since = 0;
+        for (int i = 0; i < 90 * 60; i++)
+        {
+            L.Now += 1 / 60.0; if (g.State == GuestState.Playing && !carded) { carded = true; g.Card(WorldSim.MakerCard, "Bea"); } if (hs.Stage == PartyPhase.Lobby && hs.Seated == 2 && i > 150) hs.Start(); H.Step(); hw.Events.Clear(); g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); gs.World.Events.Clear(); } if (hs.Stage != PartyPhase.Play || hs.Craft == null) continue; foreach (var q in hs.Foot!.People) q.Safe = 9; since += 1 / 60f;
+            if (cage == null && since > 6) { var p = hs.Foot.People[0]; var m = hs.Foot.Hunters[0].M; m.X = m.PrevX = p.X + 14; m.Z = m.PrevZ = p.Z; m.Y = m.PrevY = hw.Island.HeightAt(m.X, m.Z); hs.Foot.Elapsed = Math.Max(hs.Foot.Elapsed, 40); hs.Craft.Make(p, "a cage over the monster", m.X, m.Y, m.Z, 0, out cage); }
+            if (cage == null || gs.Craft == null) continue; foreach (var m in gs.Craft.All) if (m.Body.Id == cage.Body.Id) { there = Math.Max(there, m.Bends.Count); if (!cage.Body.Gone) late = Math.Max(late, cage.Bends.Count - m.Bends.Count); } if (cage.Body.Gone && (since += 0) > 0 && gs.Craft.All.TrueForAll(m => m.Body.Id != cage.Body.Id)) { broke = true; break; }
+        }
+        ok(cage != null && cage.Bends.Count >= 3 && there >= cage.Bends.Count - 1 && broke, "the guest sees the bars bow as often as the host, and the cage break", $"{cage?.Bends.Count} blows, {there} there, at most {late} behind");
+    }
     /// <summary>roles by seat, seat 0 is the host: m a maker, b a player's monster; monsters: how many there are, those nobody plays are the computer's</summary>
     public static void Run(Action<bool, string, string> ok, string roles, int monsters, uint seed, double delay = 0.15, double loss = 0.03, float length = 100)
     {

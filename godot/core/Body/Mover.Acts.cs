@@ -93,6 +93,7 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
         if (Plays && f.Attack is (Attack.Chomp or Attack.Quick or Attack.Blow) || Punches && f.Attack == Attack.Blow || (Gnaws || Punches) && f.Attack is (Attack.Chomp or Attack.Quick)) { float grip = f.Attack == Attack.Blow ? 0 : act.Grip; act = before; act.Grip = grip; }   /* the clips act (Mover.Blows.cs) */
+        Loom(f, dt);
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
         if (f.RayTime > 0)
         {
@@ -101,7 +102,7 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         if (f.Lock < 0) lockUp = 0; Leap(m, f, r); HandsUp();
         if (f.DashT > 0 && !Gnaws) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }
         if (f.Flying) { act.ArmsUp += 0.8f + 0.5f * MathF.Sin(time * 9); act.ArmsOut += 0.6f; act.Jaw += 0.6f; act.FreeLeft = act.FreeRight = 1; }
-        if (Species is Species.Deepmaw or Species.Skritch) { var still = act; Spin(m, f, r, dt); if (Plays) act = still; } else if (f.SweepT >= 0) Swing(f);
+        if (Species is Species.Deepmaw or Species.Skritch) { var still = act; Spin(m, f, r, dt); if (Plays) act = still; } else if (f.SweepT >= 0) Swing(f); else crane = 0;
         act.Side += 0.14f * (lost[4] - lost[3]);   // it leans over the leg it has left
     }
 
@@ -136,9 +137,18 @@ int hurtsSeen; Part struck; float struckT = 9, struckK;
         else { float k = 1 - Num.Smooth(0, 0.8f, (x - w - t) / f.SweepEnd); turn = Num.Tau + 0.16f * Bell(0, 1, (x - w - t) / f.SweepEnd); act.Crouch += 0.15f * k; act.Twist += side * 0.12f * k; }
         spin = side * turn;
     }
+    /// <summary>FERROX is a machine: the legs stand braced and the whole upper body goes once round on the hip like a crane, one arm stretched out low. It winds up the other way until the arm points back, is where the rules have the blow all the way round (Brawl.Sweep), runs on to the front, stops hard and rocks back.</summary>
+    void Crane(Fighter f)
+    {
+        float side = f.SweepLeft ? 1 : -1, w = f.SweepWind, t = f.SweepTurn, x = f.SweepT, quarter = Num.Tau / 4, u = Num.Clamp01((x - w) / t), e = Num.Clamp01((x - w - t) / f.SweepEnd), up = Num.Smooth(0, 0.8f * w, x) * (1 - Num.Smooth(0.3f, 1, e)), brake = Num.Lerp(0.95f, 0.45f, Num.Smooth(2.5f, 9, Scale)) /* a small one has a quarter of a second for it all */, stop = Num.Clamp01(e / brake);
+        crane = side * (x < w ? -quarter * Num.Smooth(0, 0.92f * w, x) : x < w + t ? -quarter + Num.Tau * u * u * (3 - 2 * u) : Num.Tau - quarter * MathF.Pow(1 - stop, 1.5f) + 0.14f * MathF.Exp(-7 * MathF.Max(0, e - brake)) * MathF.Sin(MathF.Max(0, e - brake) * 16)); if (e >= 1) crane = 0;
+        act.ArmLeftOnly = -side; act.ArmsOut += 1.12f * up; act.ArmsUp += 0.1f * up; act.Crouch += 0.34f * up; act.Side += side * 0.16f * Bell(0, 1, u); act.Bow += 0.1f * up;
+    }
+    float crane;
     /// <summary>GORMAUL and FERROX have no tail for it: up on the hind legs, both arms out, the trunk swung from one side to the other and back.</summary>
     void Swing(Fighter f)
     {
+        if (C.Machine) { Crane(f); return; }
         float low = watches ? Num.Clamp01((1.35f - (watched.Y - Root.Y) / Scale) / 0.8f) : 0; /* a small one before it: the arms go lower and the back bends */ float side = f.SweepLeft ? 1 : -1, w = f.SweepWind, t = f.SweepTurn, x = f.SweepT, up = Num.Smooth(0, w, x) * (1 - Num.Smooth(w + t, w + t + f.SweepEnd, x)), u = Num.Clamp01((x - w) / t), way = x < w ? -Num.Smooth(0, w, x) : -MathF.Cos(MathF.PI * u * u * (3 - 2 * u));
         act.Twist += side * 0.75f * way * up; spin = side * 0.55f * way * up; act.ArmsOut += 1.3f * up; act.ArmsUp += (0.9f - 0.75f * low) * up; act.ArmsOut -= 0.45f * low * up; act.Bow += 0.4f * low * up; act.Crouch += 0.16f * low * up; act.Rear += four ? (0.62f - 0.4f * low) * up : 0; act.FreeLeft = act.FreeRight = up; act.Bow += 0.12f * up; act.NeckY += side * 0.4f * way * up; act.Jaw += 0.5f * up; act.Crouch += 0.08f * up;
     }

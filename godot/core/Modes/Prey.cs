@@ -11,12 +11,12 @@ public sealed class Prey
     public int Locked { get; private set; } = -1; bool pressed;
     public Prey(Survival g, Survival.Hunter h) { game = g; Hunter = h; }
     public static float Glow(float seen) => Num.Clamp01(seen / Comes);
-    /// <summary>Is this person on the monster's screen, with nothing between? Head, chest or feet: any one that is free counts. In a manhole, or crouching in the water, nobody is seen.</summary>
+    /// <summary>Is this person on the monster's screen, with nothing between (Sight.Open)? In a manhole, or crouching in the water, nobody is seen.</summary>
     public bool Sight(Person p)
     {
         var m = Hunter.M; if (!p.Here || !m.Alive || p.Under > 0 || p.Crouch > 0.5f && game.World.Island.HeightAt(p.X, p.Z) < 0.2f) return false; float dx = p.X - m.X, dz = p.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > Far) return false;
         /* the eye of its player stands behind it and a little above */ float yaw = m.In.AimYaw, back = 5 * m.R, ex = m.X - MathF.Sin(yaw) * back, ez = m.Z - MathF.Cos(yaw) * back, fx = p.X - ex, fz = p.Z - ez, along = fx * MathF.Sin(yaw) + fz * MathF.Cos(yaw), aside = MathF.Abs(fx * MathF.Cos(yaw) - fz * MathF.Sin(yaw)); if (along < 0.5f * m.R || aside > MathF.Tan(Wide) * along) return false;
-        float head = m.Y + 1.9f * m.R, tall = 1.6f - 0.65f * p.Crouch; for (int k = 0; k < 3; k++) if (!game.Cover.Blocks(m.X, head, m.Z, p.X, p.Y + (k switch { 0 => tall, 1 => 0.65f * tall, _ => 0.2f }), p.Z)) return true; return false;
+        return game.Sight.Open(m, p);
     }
     float Reach => Aims * (Hunter.M.R + 0.8f);
     public void Step(float dt, bool next)

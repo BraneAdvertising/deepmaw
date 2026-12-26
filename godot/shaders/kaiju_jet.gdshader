@@ -13,5 +13,6 @@ void fragment() {
 		float w = mix(0.62, 0.16, pow(y, 0.75)), r2 = dot(p.xz, p.xz) / (w * w), tongue = 1.0 + 0.10 * sin(beat * 23.0 + atan(p.x, p.z) * 3.0), out_ = pow(max(1.0 - y * tongue, 0.0), 1.5), knots = mix(0.78 + 0.22 * sin(y * 22.0 - beat * 38.0), 1.0, wet);
 		sum += colour * exp(-2.6 * r2) * out_ * 1.5 + heart * exp(-9.0 * r2) * out_ * out_ * knots * mix(3.4, 1.1, wet);
 	}
-	ALBEDO = sum * len * min(power, 2.2);
+	/* a screw throws torn foam: threads that run down the stream; the water between takes some of it */ float foam = 0.55 + 0.45 * sin(at.x * 9.0 + 5.0 * sin(at.y * 7.0 - beat * 19.0)) * sin(at.z * 8.0 + 4.0 * sin(at.y * 9.0 - beat * 23.0));
+	ALBEDO = sum * len * min(power, 2.2) * mix(1.0, 0.75 * foam, wet) * mix(1.0, exp(-0.012 * length(VERTEX)), wet);
 }

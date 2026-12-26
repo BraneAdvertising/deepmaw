@@ -46,6 +46,6 @@ float shore_foam(float s, float q, float u, float lip, float deep) {
 		int j = int(floor(q + 0.5)) - i; float x = q - float(j); if (x < -0.12) continue; Wave w = wave_at(s, x, j, u); float age = max(x, 0.0) * PERIOD;
 		float c = x < 0.0 ? smoothstep(-0.088, -0.050, x) /* down to the foot of the front */ : mix(exp(-age / 1.1), 0.62 * exp(-age / 5.0), smoothstep(0.0, 1.6, age)); fo = max(fo, w.broken * c * (1.02 + 0.3 * gale)); fo = max(fo, w.plunge * smoothstep(0.9, 1.1, w.k) * smoothstep(0.9, 1.0, w.p) * 0.8); }
 	fo = max(fo, lip * 0.75 * smoothstep(0.5, 1.0, lip)); fo *= smoothstep(-0.02, 0.05, deep);
-	float f = fract(q), fresh = (1.0 - smoothstep(0.1, 0.55, f)) * smoothstep(0.0, 0.14, f); return max(fo, (1.0 - smoothstep(0.004, 0.02 + 0.05 * fresh, deep)) * step(s, 14.0) * mix(0.42, 0.72, fresh)); }   // the edge of the wash: white while it runs up, threads while it drains
+	float f = fract(q), fresh = (1.0 - smoothstep(0.1, 0.55, f)) * smoothstep(0.0, 0.03, f) + smoothstep(0.80, 0.96, f); return max(fo, (1.0 - smoothstep(0.004, 0.02 + 0.17 * fresh, deep)) * step(s, 14.0) * mix(0.42, 0.88, min(fresh, 1.0))); }   // the edge of the wash: white while it runs up, threads while it drains
 // light that comes through the thin top of a wave that stands up, 0..1
 float shore_glow(float s, float q, float u) { int j = int(floor(q + 0.5)); float x = q - float(j); Wave w = wave_at(s, x, j, u); return smoothstep(0.35, 0.95, w.p) * smoothstep(0.55, 0.95, w.k) * (1.0 - 0.8 * w.broken) * (x < 0.02 ? 1.0 : 0.35); }

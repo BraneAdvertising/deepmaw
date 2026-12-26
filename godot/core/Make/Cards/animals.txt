@@ -503,7 +503,7 @@ donkey
   like: horse
   size: high 1.4 2.0 | kg 130 320 | pace 1.0 1.8 | source own knowledge
   marks: very long ears, grey, white muzzle
-  words: mule > big donkey, ass
+  words: ~mule > big donkey, ass
   tall: 1.12
   neck.long: 0.85
   neck.thick: 1.0
@@ -881,7 +881,7 @@ deer
   like: goat
   size: high 1.2 2.1 | kg 55 230 | pace 0.9 1.8 | source own knowledge
   marks: branched antlers, slender legs, reddish brown
-  words: stag, doe, elk > big deer
+  words: stag, doe, ~elk > big deer
   tall: 1.05
   legs.long: 1.18
   legs.thick: 0.66
@@ -975,7 +975,7 @@ octopus
   size: high 0.3 0.75 | kg 2 25 | pace 0.2 1.0 | source own knowledge
   scale: 0.92
   marks: eight long arms, great soft head with eyes
-  words: squid, kraken > colossal octopus
+  words: ~squid, kraken > colossal octopus
   made of: hide
   vary: 0.08
   gait: gait | wave 0.02
@@ -1031,7 +1031,7 @@ boar
   like: pig
   size: high 0.65 1.2 | kg 50 260 | pace 0.7 1.5 | source own knowledge
   marks: tusks, bristles standing along the back, long dark head, high shoulders
-  words: wild boar, wild pig, warthog
+  words: wild boar, wild pig, ~warthog
   tall: 0.8
   legs.long: 0.78
   legs.thick: 0.8
@@ -1306,7 +1306,7 @@ kangaroo
   size: high 1.2 2.2 | kg 25 95 | pace 0.7 2.4 | source own knowledge
   scale: 0.205
   marks: upright, long feet, thick tail on the ground, long ears, small arms
-  words: wallaby > small kangaroo, roo, joey > tiny kangaroo
+  words: ~wallaby > small kangaroo, roo, joey > tiny kangaroo
   made of: fur
   skin: one | brow 0.3 | cheek 0.5 | muscle 0.8 | nostril 0.1
   coat.1: back a87848 | second 8a5e38 | belly e0c8a4 | ends 5a4030 | pattern shades | size 0.4 | share 0.25 | hair 0.03
@@ -1450,7 +1450,7 @@ alpaca
   like: sheep
   size: high 1.2 2.0 | kg 45 170 | pace 0.8 1.6 | source own knowledge
   marks: long upright neck, woolly body, upright ears, tuft on the head
-  words: llama > big alpaca, alpacas, llamas, vicuna
+  words: alpacas, vicuna
   tall: 0.95
   neck.long: 1.9
   neck.thick: 0.85
@@ -1506,7 +1506,7 @@ buffalo
   like: cow
   size: high 1.4 2.1 | kg 450 1200 | pace 0.9 1.7 | source own knowledge
   marks: huge shoulders, shaggy dark front, short curved horns
-  words: bison, water buffalo, ~yak, ~wildebeest, ~musk ox
+  words: ~bison, ~water buffalo, ~yak, ~wildebeest, ~musk ox
   tall: 1.44
   trunk.deep: 1.12
   trunk.wide: 1.1
@@ -1520,3 +1520,72 @@ buffalo
   coat.2: none
   coat.3: none
   form.withers: 0.22
+
+goose
+  is a: water bird
+  like: swan
+  size: high 0.55 1.05 | kg 2.5 8 | pace 12 26 | source own knowledge
+  marks: white or grey, shorter thicker neck than a swan, orange bill and feet
+  words: geese, gander, gosling > tiny goose, canada goose
+  tall: 0.5
+  neck.long: 0.6
+  neck.thick: 1.25
+  legs.thick: 1.8
+  leg/shank: e07a28
+  toes/colour: e07a28
+  knob: none
+
+hamster
+  is a: mammal
+  like: rabbit
+  size: high 0.05 0.13 | kg 0.05 0.35 | pace 0.1 0.6 | source own knowledge
+  marks: round, golden and white, small round ears, full cheeks, stub of a tail
+  words: hamsters, ~gerbil, ~chinchilla
+  tall: 0.049
+  trunk.wide: 1.45
+  trunk.deep: 1.15
+  trunk.long: 0.78
+  legs.long: 0.7
+  neck.thick: 1.5
+  neck.long: 0.7
+  head.big: 1.15
+  coat.1: back d09848 | second b8803a | belly f8f0e0 | ends f0dcc0 | pattern shades | size 0.03 | share 0.25 | hair 0.004
+  coat.2: none
+  coat.3: none
+  head.snout: 0.7
+  nose/size: 0.0085 0.0070 0.0090
+  ear: ball | pair | on head | role hears | of fur | colour e0b080 | r 0.0135 | squash 0.5 | at 0.03 0.327 0.236
+  eyes/at: 2.7 0.85
+  eyes/r: 0.0078
+
+llama
+  is a: hoofed animal
+  like: alpaca
+  size: high 1.5 2.4 | kg 90 260 | pace 0.9 1.8 | source own knowledge
+  marks: longer neck and face than an alpaca, banana ears, less wool on the head
+  words: llamas, lama, lamas, guanaco
+  tall: 1.22
+  head.big: 0.95
+  head.snout: 1.2
+  coat.1: back a8744a | second f0e8dc | belly f0e8dc | ends f0e8dc | pattern fields | size 0.4 | share 0.4 | hair 0.035
+
+moose
+  is a: hoofed animal
+  like: deer
+  size: high 2.0 3.4 | kg 270 750 | pace 1.0 2.4 | source own knowledge
+  marks: broad flat antlers, long hanging nose, high shoulders, dark brown
+  words: mooses, european elk
+  tall: 1.63
+  legs.long: 1.1
+  legs.thick: 0.8
+  trunk.deep: 0.95
+  neck.long: 0.85
+  neck.thick: 1.15
+  neck.tilt: -5
+  head.big: 1.1
+  head.snout: 1.12
+  coat.1: back 4a3222 | second 3a261a | belly 5a4230 | ends 8a7460 | pattern shades | size 0.3 | share 0.25 | hair 0.012
+  horn: spike | pair | on head | role stabs | of horn | colour b89c74 | flat 0.3 | r 0.04 0.2 | line 0.05 1.60 1.20  0.28 1.70 1.16  0.50 1.86 1.12  0.68 2.06 1.08
+  tine: spike | pair | on horn | role stabs | of horn | colour b89c74 | flat 1 | r 0.026 0.006 | line 0.30 1.72 1.18  0.36 1.76 1.32  0.38 1.88 1.44
+  middle tine: spike | pair | on horn | role stabs | of horn | colour b89c74 | flat 1 | r 0.026 0.006 | line 0.50 1.90 1.12  0.50 2.10 1.16  0.48 2.26 1.18
+  upper tine: spike | pair | on horn | role stabs | of horn | colour b89c74 | flat 1 | r 0.026 0.006 | line 0.68 2.04 1.08  0.82 2.14 1.10  0.92 2.30 1.12

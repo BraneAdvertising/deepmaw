@@ -38,7 +38,8 @@ public partial class Coach : RichLine
         new("ray", _ => "The ray gets hot: *let it cool* before its bar is empty.", When: c => c.hud.S.Powers[4].Level > 0 && c.hud.S.Powers[4].Heat < 0.6f, Secs: 7),
         new("hide", _ => "They only chase what they *see*. Keep houses between you and them.", When: c => c.Did.Walked > 3, Secs: 8, Foot: true),
         new("use", c => "Cars and manholes help: *a car alarm draws them away, a manhole gets you away.*", When: c => c.hud.S.Foot is { Use.Length: > 0 }, Secs: 9, Foot: true),
-        new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later. A wall with a light at its foot hides you", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
+        new("cover", _ => "*The light on the ground:* what stands there hides you while you crouch.", When: c => c.hud.S.Foot is { Hides: true, Crouch: true }, Secs: 7, Now: true, Foot: true),
+        new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
         new("power", c => $"Eat {Food(c.Power()).ToLower()} to unlock *{c.Power()?.Name}*", When: c => c.known.Contains("eat") && c.Town && c.Power() != null),
     };
     /// <summary>Longest time a line stands, and how long one that was not followed stays away.</summary>
@@ -87,7 +88,7 @@ public partial class Coach : RichLine
         bool foot = hud.S.Foot != null; clock += dt; Named();   /* on foot the person and what it can use stand where the line is otherwise */ foreach (var s in Steps) if ((s.Foot ?? foot) == foot && s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);
         if (cur != null) { t += dt; if (cur.Now && cur.Done == null && t > 1.5 && !cur.When(this)) { Close(0.6); return; } /* a warning whose reason is gone is wrong */ bool ok = cur.Done != null && cur.Done(this); if (ok && t > 0.2) { Learn(cur.Id); Close(2); return; } /* done: it goes at once */ gone = cur.Done != null && cur.When != null && !cur.When(this) ? gone + (float)dt : 0; if (gone > 1.2f) { gone = 0; Close(1); return; } /* the place for it is behind us, "leap out of the sea" on a meadow: it comes back when there is reason again */ if (t > Math.Min(Most, cur.Secs)) { if (cur.Done == null) Learn(cur.Id); Close(3); return; } /* six seconds are enough to read it; not followed, it comes back once, a good while later */ }
         else if ((gap -= dt) > 0) return;
-        Step next = null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && !known.Contains(s.Id) && !(again.TryGetValue(s.Id, out double from) && clock < from && s != cur) && (cur == null || s == cur || s.Now) && (calm <= 0 || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
+        bool waits = cur == null && (hud.Speaking || hud.S.Notice.Length > 0); /* one lesson at a time: somebody speaks, or there is news. A warning does not wait */ Step next = null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && !known.Contains(s.Id) && !(again.TryGetValue(s.Id, out double from) && clock < from && s != cur) && (cur == null || s == cur || s.Now) && (calm <= 0 && !waits || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
         if (next == null) return; if (next != cur) { if (cur != null) Close(0); cur = next; t = 0; } var say = next.Say(this) + "   " + K(UiSettings.Label("skip")) + " skip"; Lay(say, (float)dt); Pointed = next.Id == "power" ? fed?.Id : null;
     }
 }

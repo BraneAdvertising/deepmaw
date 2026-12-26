@@ -11,10 +11,10 @@ public partial class StirView : Node3D
     sealed class Body { public SeaAnimal It; public string Kind; public int Seen; } readonly Dictionary<int, Body> on = new(); readonly Dictionary<string, Stack<Body>> spare = new(); readonly List<int> gone = new(); int frame;
     readonly int[] best = new int[Most]; readonly float[] key = new float[Most]; readonly bool[] air; readonly float[] blow;
     readonly int[] fire = new int[Burning]; readonly float[] near = new float[Burning]; readonly float[] heat, puff, bomb;
-    const int Seen = 3; readonly MeshInstance3D[] storm = new MeshInstance3D[Seen]; readonly int[] which = new int[Seen]; readonly float[] off = new float[Seen]; ShaderMaterial cloud; float turned; int eaten = -1; float gone_ = 1; Monster by;
+    /* Low and Medium: rougher discs, fewer of everything */ readonly bool lean = Quality.Now.Trees < 0.9f; const int Seen = 5; readonly MeshInstance3D[] storm = new MeshInstance3D[Seen]; readonly int[] which = new int[Seen]; readonly float[] off = new float[Seen]; ShaderMaterial cloud; float turned; int eaten = -1; float gone_ = 1; Monster by;
     public override void _Ready()
     {
-        const int A = 96, R = 26; var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); st.SetNormal(Vector3.Up); st.AddVertex(Vector3.Zero); for (int r = 1; r <= R; r++) for (int a = 0; a < A; a++) { float d = MathF.Pow((float)r / R, 1.35f), th = a * MathF.Tau / A; st.SetNormal(Vector3.Up); st.AddVertex(new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d)); }
+        int A = lean ? 64 : 112, R = lean ? 22 : 36; var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); st.SetNormal(Vector3.Up); st.AddVertex(Vector3.Zero); for (int r = 1; r <= R; r++) for (int a = 0; a < A; a++) { float d = MathF.Pow((float)r / R, 1.35f), th = a * MathF.Tau / A; st.SetNormal(Vector3.Up); st.AddVertex(new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d)); }
         for (int a = 0; a < A; a++) { int b = (a + 1) % A; st.AddIndex(0); st.AddIndex(1 + a); st.AddIndex(1 + b); for (int r = 0; r + 1 < R; r++) { int o = 1 + r * A, p = o + A; st.AddIndex(o + a); st.AddIndex(p + a); st.AddIndex(p + b); st.AddIndex(o + a); st.AddIndex(p + b); st.AddIndex(o + b); } }
         cloud = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/cyclone.gdshader"), RenderPriority = 21 /* over the clouds */ }; var m = st.Commit(); m.SurfaceSetMaterial(0, cloud);
         for (int i = 0; i < Seen; i++) { AddChild(storm[i] = new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Scale = Vector3.One * 1e-3f, Position = Vector3.Down * 5 }); RenderingServer.InstanceSetIgnoreCulling(storm[i].GetInstance(), true); which[i] = -1; }   // drawn once while the game loads, for its program
@@ -23,12 +23,12 @@ public partial class StirView : Node3D
         GD.Print($"READY a giant whale to be drawn once: {clock.ElapsedMilliseconds} ms");
     }
     SeaAnimal sample;
-    /// <summary>The three cyclones nearest in their own widths; the one that is swallowed winds up and goes down the throat.</summary>
-    void Storms(Vector3 eye, float hero, float dt)
+    /// <summary>The five cyclones in the picture that are nearest in their own widths (those behind the eye took the places once, and the one before the hero was not drawn); the one that is swallowed winds up and goes down the throat.</summary>
+    void Storms(Vector3 eye, Vector3 to, float hero, float dt)
     {
-        if (EmptyGuard.Loading) return; turned += dt; cloud.SetShaderParameter(Names.Of("turn"), 0.10f * turned); int n = 0; if (hero > 900) for (int i = 0; i < h.Storms.Count; i++)
+        if (EmptyGuard.Loading) return; int few = lean ? 3 : Seen; turned += dt; cloud.SetShaderParameter(Names.Of("turn"), 0.10f * turned); int n = 0; if (hero > 900) for (int i = 0; i < h.Storms.Count; i++)
         {
-            var c = h.Storms[i]; bool going = i == eaten && gone_ < 1; if (!going && !w.Isles.There(c.Food)) continue; var (x, z) = c.At(w.Time); float d = going ? 0 : new Vector2(x - eye.X, z - eye.Z).Length() / c.Size; if (d > 60 || n == Seen && d >= off[n - 1]) continue; int k = n < Seen ? n++ : Seen - 1; while (k > 0 && off[k - 1] > d) { off[k] = off[k - 1]; which[k] = which[k - 1]; k--; } off[k] = d; which[k] = i;
+            var c = h.Storms[i]; bool going = i == eaten && gone_ < 1; if (!going && !w.Isles.There(c.Food)) continue; var (x, z) = c.At(w.Time); float d = going ? 0 : new Vector2(x - eye.X, z - eye.Z).Length() / c.Size; if (!going) { float ex = x - eye.X, ez = z - eye.Z, wide_ = Cyclone.Wide * c.Size; if (ex * to.X - eye.Y * to.Y + ez * to.Z < 0.30f * MathF.Sqrt(ex * ex + ez * ez + eye.Y * eye.Y) - 1.1f * wide_) continue; } if (d > 60 || n == few && d >= off[n - 1]) continue; int k = n < few ? n++ : few - 1; while (k > 0 && off[k - 1] > d) { off[k] = off[k - 1]; which[k] = which[k - 1]; k--; } off[k] = d; which[k] = i;
         }
         for (int k = 0; k < Seen; k++)
         {
@@ -51,7 +51,7 @@ public partial class StirView : Node3D
     public void Follow(Camera3D cam, float hero, float dt)
     {
         if (sample != null && w.Time > 0.5f) { sample.QueueFree(); sample = null; } /* the match has begun */
-        splash?.Sea?.Least(hero > 1000 ? 1e9f : hero > 260 ? 460 : 0); frame++; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; if (hero > 60) { Whales(eye, to, hero, dt); Fires(eye, dt); } Storms(eye, hero, dt);
+        splash?.Sea?.Least(hero > 1000 ? 1e9f : hero > 260 ? 460 : 0); frame++; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; if (hero > 60) { Whales(eye, to, hero, dt); Fires(eye, dt); } Storms(eye, to, hero, dt);
         for (int k = gulps.Count - 1; k >= 0; k--)
         {
             var g = gulps[k]; g.T += dt / 0.8f; gulps[k] = g; if (g.T >= 1) { gulps.RemoveAt(k); continue; } var m = g.To; float up = g.T * g.T * (3 - 2 * g.T); var mouth = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.7f * m.R, m.Y + 1.7f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.7f * m.R); Put(g.Whale, g.From.Lerp(mouth, up) + Vector3.Up * MathF.Sin(g.T * MathF.PI) * 0.4f * m.R, g.Yaw, 0.9f * MathF.Sin(g.T * MathF.PI), 1 - 0.75f * up * up, 1);
@@ -62,8 +62,8 @@ public partial class StirView : Node3D
     {
         int n = 0; for (int i = 0; i < h.All.Count; i++)
         {   // the six that look largest
-            var a = h.All[i]; if (a.Size < 0.12f * hero || a.Food >= 0 && !w.Food.Alive[a.Food]) continue; float x = a.Food >= 0 ? w.Food.X[a.Food] : a.X, z = a.Food >= 0 ? w.Food.Z[a.Food] : a.Z, dx = x - eye.X, dz = z - eye.Z, d = MathF.Sqrt(dx * dx + dz * dz + eye.Y * eye.Y); if (d > 75 * a.Size + 4 * a.A || (dx * to.X - eye.Y * to.Y + dz * to.Z) < 0.35f * d - 4 * a.Size) continue;
-            float q = d / a.Size; if (n == Most && q >= key[n - 1]) continue; int k = n < Most ? n++ : Most - 1; while (k > 0 && key[k - 1] > q) { key[k] = key[k - 1]; best[k] = best[k - 1]; k--; } key[k] = q; best[k] = i;
+            var a = h.All[i]; if (a.Size < 0.12f * hero || a.Food >= 0 && !w.Food.Alive[a.Food]) continue; float x = a.Food >= 0 ? w.Food.X[a.Food] : a.X, z = a.Food >= 0 ? w.Food.Z[a.Food] : a.Z, dx = x - eye.X, dz = z - eye.Z, d = MathF.Sqrt(dx * dx + dz * dz + eye.Y * eye.Y); if (d > (lean ? 42 : 75) * a.Size + (lean ? 0 : 4 * a.A) /* what one cannot make out is not drawn */ || (dx * to.X - eye.Y * to.Y + dz * to.Z) < 0.35f * d - 4 * a.Size) continue;
+            float q = d / a.Size; int most = lean ? 4 : Most; if (n == most && q >= key[n - 1]) continue; int k = n < most ? n++ : most - 1; while (k > 0 && key[k - 1] > q) { key[k] = key[k - 1]; best[k] = best[k - 1]; k--; } key[k] = q; best[k] = i;
         }
         for (int k = 0; k < n; k++)
         {
@@ -82,15 +82,15 @@ public partial class StirView : Node3D
     static void Rest(Body b, bool rest) { b.It.Visible = !rest; if (b.It.Player is { } p) p.ProcessMode = rest ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit; }
     void Fires(Vector3 eye, float dt)
     {
-        float near_ = 0; foreach (var m in w.Monsters) if (m.IsPlayer) near_ = m.R; int n = 0; for (int i = 0; i < h.Fires.Count; i++)
+        float near_ = 0; foreach (var m in w.Monsters) if (m.IsPlayer) near_ = m.R; int burn = lean ? 5 : Burning, n = 0; for (int i = 0; i < h.Fires.Count; i++)
         {
             var f = h.Fires[i]; bool there = w.Isles.There(f.Food), wakes = false; if (there) foreach (var m in w.Monsters) wakes |= m.Alive && f.Wakes(m.X, m.Z, m.R); if (wakes && heat[i] <= 0) Struck?.Invoke(new Vector3(f.X, f.Y, f.Z), f.Size, true); heat[i] = there ? Num.Clamp01(heat[i] + dt * (wakes ? 0.6f : -0.09f)) : 0;
-            if (!there) continue; float d = eye.DistanceTo(new Vector3(f.X, f.Y, f.Z)) / f.Size; if (d > 40) continue; if (f.Cone) { if (near_ > 5 * f.Size) continue; d *= 0.15f; } d *= 1 - 0.7f * heat[i]; /* one that has broken out keeps its smoke */ if (n == Burning && d >= near[n - 1]) continue; int k = n < Burning ? n++ : Burning - 1; while (k > 0 && near[k - 1] > d) { near[k] = near[k - 1]; fire[k] = fire[k - 1]; k--; } near[k] = d; fire[k] = i;
+            if (!there) continue; float d = eye.DistanceTo(new Vector3(f.X, f.Y, f.Z)) / f.Size; if (d > 40) continue; if (f.Cone) { if (near_ > 5 * f.Size) continue; d *= 0.15f; } d *= 1 - 0.7f * heat[i]; /* one that has broken out keeps its smoke */ if (n == burn && d >= near[n - 1]) continue; int k = n < burn ? n++ : burn - 1; while (k > 0 && near[k - 1] > d) { near[k] = near[k - 1]; fire[k] = fire[k - 1]; k--; } near[k] = d; fire[k] = i;
         }
         Awake = 0; if (fx == null) return; for (int k = 0; k < n; k++)
         {
             int i = fire[k]; var f = h.Fires[i]; float hot = f.Cone ? MathF.Max(heat[i], 0.5f) /* the chain burns all the time: it is what one steers for */ : heat[i], s = MathF.Min(f.Size, 9000); var at = new Vector3(f.X, f.Y, f.Z); if (hot > 0.05f) Awake++;
-            if ((puff[i] -= dt) <= 0) { puff[i] = Num.Lerp(1.0f, 0.21f, hot); fx.Crater(at, s, hot); }
+            if ((puff[i] -= dt) <= 0) { puff[i] = Num.Lerp(1.0f, 0.21f, hot) * (lean ? 1.6f : 1) * (f.Size * (lean ? 7 : 16) < eye.DistanceTo(at) ? 2.6f : 1) /* far off a column is a few large puffs */; fx.Crater(at, s, hot); }
             if (hot > 0.3f && near[k] < 14 && (bomb[i] -= dt) <= 0) { bomb[i] = dice.RandfRange(0.15f, 0.5f); fx.Bomb(at, s); }
         }
     }

@@ -107,8 +107,7 @@ public static class Words
     public static Phrase Understand(string text)
     {
         Fill(); string whole = (text ?? "").Trim().ToLowerInvariant(); text = Rx.Short(whole);
-        try { string read = Limits.Read(text, out var ask); var f = Limits.Hold(Understand(read, 0), ask); if (Skies.Of(read) is var sky && sky != SkyKind.None) f = f with { Sky = sky }; return text.Length < whole.Length ? f with { Sure = false, Note = (f.Note + " That was long: I read the beginning.").Trim() } : f; }
-        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return new("box", new Wish(), 0.2f, 0.5f, 1, false, "That was too tangled for me. Say it more simply?"); }
+        string read = Orders.Read(text.TrimEnd('.', '!', '?', ' '), out _) ?? text; read = Limits.Read(read, out var ask); var f = Limits.Hold(Understand(read, 0), ask); if (Skies.Of(read) is var sky && sky != SkyKind.None) f = f with { Sky = sky }; return text.Length < whole.Length ? f with { Sure = false, Note = (f.Note + " That was long: I read the beginning.").Trim() } : f;
     }
     /// <param name="turns">how often these words were put right already: after the second time what is left is taken as it stands, so that no sentence can go round for ever</param>
     static Phrase Understand(string text, int turns)
@@ -183,6 +182,9 @@ public static class Words
     /// <summary>All that is to stand beside it, one after another, each kind once.</summary>
     static Phrase Mates(List<string> l) { Phrase next = null; for (int i = l.Count - 1; i >= 0; i--) { bool twice = false; for (int k = 0; k < i; k++) twice |= Known1(l[k]) == Known1(l[i]); if (twice || Understand(l[i]) is not { Recipe: not null, Sure: true } m) continue; next = m with { Wish = m.Wish with { Company = next } }; } return next; }
     /// <summary>A person of a trade is named: "octopus chef" is then an octopus with a hat.</summary>
+    static readonly HashSet<string> edible = new() { "fruit", "food", "snack", "vegetable", "drink" };
+    /// <summary>Something to eat, or a plant: before another thing it says what that is made of ("a banana car", "a pumpkin carriage").</summary>
+    internal static bool Edible(string q) => names.ContainsKey(q) && Known1(q) is { } n && (edible.Contains(Cards.Find(n)?.Text("is a") ?? "") || n is "banana" or "strawberry" or "carrot" or "pumpkin" or "apple" or "orange" or "lemon" or "watermelon" or "pineapple" or "pear" or "tomato" or "cherry" or "grapes" or "mushroom" or "corn" or "cake" or "biscuit" or "doughnut" or "pizza" or "burger" or "bread" or "potato" or "egg" or "flower" or "leaf" or "popcorn" or "pretzel" or "waffle" or "pancakes" or "sandwich" or "sushi" or "lollipop" or "ice cream" or "cucumber" or "broccoli");
     static readonly HashSet<string> worn = new() { "shirt", "dress", "cloak", "trousers", "shoe", "glasses", "hat", "top hat", "helmet", "scarf", "glove", "sock", "mask", "crown" };
     /// <summary>Something one wears: "a snowman in sunglasses" has them on, it does not stand in them.</summary>
     internal static bool Worn(string q) => Known1(q) is { } n && worn.Contains(n);

@@ -10,7 +10,7 @@ float giant() { return max(1.0, sea_tint.w / 75.0); }
 /* light that comes from direction v when nothing stands there; deep: metres the lens lies under the surface, much: 0..1 how much water lies that way */
 vec3 water_light(vec3 v, float deep, float much, vec3 eye) {
 	deep /= giant(); eye /= giant();
-	vec3 even = sea_tint.rgb * exp(-deep * vec3(0.055, 0.022, 0.012)), up = (even * 1.5 + vec3(0.05, 0.16, 0.17) * exp(-deep * 0.03) * (0.15 + sea_sun.w)), down = even * vec3(0.12, 0.26, 0.42);
+	vec3 even = sea_tint.rgb * exp(-deep * vec3(0.055, 0.016, 0.009)), up = (even * 1.5 + vec3(0.05, 0.16, 0.17) * exp(-deep * 0.03) * (0.15 + sea_sun.w)), down = even * vec3(0.20, 0.42, 0.56);
 	vec3 c = mix(even, up, smoothstep(0.0, 0.95, v.y)); c = mix(c, down, smoothstep(0.08, -0.7, v.y)); float s = max(dot(v, sea_sun.xyz), 0.0), power = sea_sun.w * exp(-deep * 0.03) * (1.0 - 0.7 * sea_gale); c += up * power * (0.35 * pow(s, 5.0) + 0.7 * pow(s, 30.0));
 	if (power > 0.02) {   // shafts stand round the direction of the sun and wander with the lens and the waves
 		vec3 a = normalize(cross(sea_sun.xyz, vec3(0.0, 0.0, 1.0))), b = cross(sea_sun.xyz, a); float t = sea_time, an = atan(dot(v, b), dot(v, a) + 1e-6) + 3.2, o = dot(eye, a) * 0.05, q = dot(eye, b) * 0.05;

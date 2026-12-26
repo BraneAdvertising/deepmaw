@@ -38,9 +38,9 @@ public partial class Fx : Node3D
     public override void _Ready()
     {
         HouseView.Heavy = Gust; TreeExited += () => { if (HouseView.Heavy?.Target == this) HouseView.Heavy = null; };
-        AddChild(Puffs); ((VisualInstance3D)Puffs).Layers = SmokeLayer; AddChild(Sparks); AddChild(Chunks); AddChild(Rubble); Rubble.Broke = Shatter; MakeDust(); MakeStains(); MakeStates(); MakeArcs(); MakeBites(); MakeSights(); for (int i = 0; i < rays.Length; i++) AddChild(rays[i] = new RayView()); for (int i = 0; i < lamps.Length; i++) { lamps[i].L = new OmniLight3D { LightVolumetricFogEnergy = 0, Visible = false, OmniAttenuation = 1.5f }; AddChild(lamps[i].L); }
+        AddChild(Puffs); ((VisualInstance3D)Puffs).Layers = SmokeLayer; AddChild(Sparks); AddChild(Chunks); AddChild(Rubble); Rubble.Broke = Shatter; MakeDust(); MakeStains(); MakeStates(); MakeArcs(); MakeBites(); MakeSlabs(); MakePits(); MakeSights(); for (int i = 0; i < rays.Length; i++) AddChild(rays[i] = new RayView()); for (int i = 0; i < lamps.Length; i++) { lamps[i].L = new OmniLight3D { LightVolumetricFogEnergy = 0, Visible = false, OmniAttenuation = 1.5f }; AddChild(lamps[i].L); }
         AddChild(glare = new OmniLight3D { LightSpecular = 0.25f, LightVolumetricFogEnergy = 0, Visible = false, OmniAttenuation = 0.9f, LightColor = new Color(1, 0.8f, 0.55f) });
-        MakePrints(); var scorch = soot = Burn(); Cut(); Rift(); for (int i = 0; i < glows.Length; i++) AddChild(new Decal { TextureAlbedo = i is 5 or 7 ? cut : i == 6 ? rift : scorch, TextureEmission = glows[i], Visible = false });   /* keep every glow in the decal atlas: a new one there would stop the game */ for (int i = 0; i < marks.Length; i++) { var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = scorch, TextureEmission = glows[0], Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.2f, DistanceFadeEnabled = true, DistanceFadeBegin = 500, DistanceFadeLength = 200 }; AddChild(d); marks[i].D = d; }
+        MakePrints(); var scorch = soot = Burn(); Cut(); Rift(); for (int i = 0; i < glows.Length; i++) AddChild(new Decal { TextureAlbedo = i is 5 or 7 ? cut : i == 6 ? rift : scorch, TextureEmission = glows[i], TextureNormal = i == 6 ? riftBumps : null, Visible = false });   /* keep every glow in the decal atlas: a new one there would stop the game */ for (int i = 0; i < marks.Length; i++) { var d = new Decal { CullMask = ~Bodies & 0xfffff, TextureAlbedo = scorch, TextureEmission = glows[0], Visible = false, UpperFade = 0.4f, LowerFade = 0.4f, NormalFade = 0.2f, DistanceFadeEnabled = true, DistanceFadeBegin = 500, DistanceFadeLength = 200 }; AddChild(d); marks[i].D = d; }
     }
     /// <summary>A burnt patch with a ragged edge, and its glowing middle.</summary>
     /// <summary>What glows in burnt ground: 0 plain embers, then one for the ray of each monster.</summary>
@@ -74,7 +74,7 @@ public partial class Fx : Node3D
     void Carve(int id, Vector3 at, Vector3 n, float w, int look = 5, Color? hue = null, float heat = 9)
     {
         ref var q = ref grooves[id]; float step = at.DistanceTo(q.End); bool fresh = !q.On || q.Quiet > 0.25f || step > 9 * w || q.N.Dot(n) < 0.9f || marks[q.Mark].Glow != look; if (!fresh) { var way = q.End - q.From; float l = way.Length(); if (l > (look == 7 ? 6 : 13) * w) { fresh = true; q.From = q.End; } else if (l > 0.8f * w) { var to = at - q.From; float off = (to - way * (to.Dot(way) / (l * l))).Length(); if (off > 0.4f * w || to.Dot(way) < 0.9f * l * l) { fresh = true; q.From = q.End; } } } else q.From = at;
-        q.Quiet = 0; q.N = n; q.End = at; if (fresh) { q.On = true; q.Mark = nextMark++ % marks.Length; } ref var m = ref marks[q.Mark]; var d = m.D; var y = n.Normalized(); var z = at - q.From; z -= y * z.Dot(y); float len = z.Length(); z = len > 0.05f ? z / len : (MathF.Abs(y.Y) > 0.9f ? Vector3.Back : Vector3.Up); m.Age = 0; m.Life = 80; m.Glow = look; m.Hot = heat * (1 - 0.55f * Night); d.TextureAlbedo = cut; d.Modulate = hue ?? Colors.White; d.TextureEmission = glows[look]; d.EmissionEnergy = m.Hot; d.Size = new Vector3(3.8f * w, MathF.Max(1.5f, w), len + 2.4f * w); d.Transform = new Transform3D(new Basis(y.Cross(z), y, z), (q.From + at) / 2); d.Visible = true;
+        q.Quiet = 0; q.N = n; q.End = at; if (fresh) { q.On = true; q.Mark = nextMark++ % marks.Length; } ref var m = ref marks[q.Mark]; var d = m.D; var y = n.Normalized(); var z = at - q.From; z -= y * z.Dot(y); float len = z.Length(); z = len > 0.05f ? z / len : (MathF.Abs(y.Y) > 0.9f ? Vector3.Back : Vector3.Up); m.Age = 0; m.Life = 80; m.Glow = look; m.Hot = heat * (1 - 0.55f * Night); d.TextureAlbedo = cut; d.TextureNormal = null; d.Modulate = hue ?? Colors.White; d.TextureEmission = glows[look]; d.EmissionEnergy = m.Hot; d.Size = new Vector3(3.8f * w, MathF.Max(1.5f, w), len + 2.4f * w); d.Transform = new Transform3D(new Basis(y.Cross(z), y, z), (q.From + at) / 2); d.Visible = true;
     }
 
     // ---- the parts -------------------------------------------------------------------------------------------------
@@ -90,7 +90,7 @@ public partial class Fx : Node3D
     void Flash(Vector3 at, float s, float life, float heat, Pic pic = Pic.Glow) => Puffs.Add(new Puff { X = at.X, Y = at.Y, Z = at.Z, Life = life, S0 = s * 0.6f, S1 = s, Turn = U() * 6.28f, Heat = heat * Calm, Pic = pic, FadeOut = 0.05f, Soft = s, R = 1, G = 1, B = 1 });
     /// <summary>A burnt patch on what lies under the place; hot ones glow for a while. n is the way out of the surface.</summary>
     public void Scorch(Vector3 at, Vector3 n, float size, float life = 40, float hot = 0, int glow = 0)
-    { ref var m = ref marks[nextMark++ % marks.Length]; var d = m.D; m.Age = 0; m.Life = life; d.Size = new Vector3(2 * size, MathF.Max(1.5f, 0.7f * size), 2 * size); var y = n.Normalized(); var x = (MathF.Abs(y.Y) > 0.9f ? new Vector3(MathF.Cos(U() * 6), 0, MathF.Sin(U() * 6)) : Vector3.Up).Cross(y).Normalized(); d.Transform = new Transform3D(new Basis(x, y, x.Cross(y)), at); d.TextureAlbedo = soot; d.Modulate = Colors.White; d.EmissionEnergy = hot; d.TextureEmission = glows[glow]; m.Glow = glow; m.Hot = hot; d.Visible = true; }
+    { ref var m = ref marks[nextMark++ % marks.Length]; var d = m.D; m.Age = 0; m.Life = life; d.Size = new Vector3(2 * size, MathF.Max(1.5f, 0.7f * size), 2 * size); var y = n.Normalized(); var x = (MathF.Abs(y.Y) > 0.9f ? new Vector3(MathF.Cos(U() * 6), 0, MathF.Sin(U() * 6)) : Vector3.Up).Cross(y).Normalized(); d.Transform = new Transform3D(new Basis(x, y, x.Cross(y)), at); d.TextureAlbedo = soot; d.TextureNormal = null; d.Modulate = Colors.White; d.EmissionEnergy = hot; d.TextureEmission = glows[glow]; m.Glow = glow; m.Hot = hot; d.Visible = true; }
 
     // ---- what the game asks for ------------------------------------------------------------------------------------
     float crowd;   // blasts of the last second
@@ -323,7 +323,7 @@ public partial class Fx : Node3D
             var way = new Vector3(f.HurtDx, 0, f.HurtDz); var at = new Vector3(m.X + c * side * r + s * ahead * r, m.Y + up * r, m.Z - s * side * r + c * ahead * r) - way * 0.45f * r; bool metal = m.Species == Species.Ferrox; Struck++;
             bool bitten = b[f.HurtBy]?.Attack is Core.Combat.Attack.Chomp or Core.Combat.Attack.Quick or Core.Combat.Attack.Throw or Core.Combat.Attack.Seize; if (bitten && (uint)f.HurtBy < (uint)w.Monsters.Count && MouthOf(w.Monsters[f.HurtBy]) is { } teeth && teeth.DistanceTo(at) < 1.6f * r) at = teeth; /* it comes off between the teeth, not in the middle of the part */ StruckAt = at; Dust(at, (bitten ? 0.4f : 0.75f) * size, way * 1.6f, (metal ? Grey * 1.4f : Tan * 0.62f)); if (!bitten) Dust(at + new Vector3(0, -0.3f * r, 0), 0.4f * size, new Vector3(-way.Z, 0.4f, way.X), Tan * 0.5f); 
             {   /* the blow itself, for the eye: a star of light, drops, and short lines that burst away from the place, along the blow more than against it. As hard as it was */
-                float t = 0.13f + 0.03f * MathF.Sqrt(r); if (!bitten) { Flash(at, (0.55f + 0.6f * k) * r, 0.10f, 1.0f); Flash(at, 0.3f * r, 0.07f, 2.5f); } else Torn(at, way, r, k, metal, Core.Body.Blood.Of(m.Species)); /* flesh that tears gives no star of light */
+                float t = 0.13f + 0.03f * MathF.Sqrt(r); if (!bitten) { Flash(at - way * 0.2f * r, (0.65f + 0.8f * k) * r, 0.11f + 0.05f * k, 1.7f, Pic.Star); Flash(at, 0.3f * r, 0.07f, 2.5f); /* by day the faint glow of a tenth of a second was not seen at all */ } else Torn(at, way, r, k, metal, Core.Body.Blood.Of(m.Species)); /* flesh that tears gives no star of light */
                 { var b0 = metal ? Ember : new Color(0.85f, 0.83f, 0.76f); for (int i = Many(18 + 22 * k); i > 0; i--) { var d = (-way * 0.7f + new Vector3(N(), 0.25f + 0.9f * U(), N())).Normalized(); Sparks.Add(at + d * 0.15f * r, d * R(1.6f, 4.2f) * MathF.Sqrt(r) * (0.7f + k), R(0.5f, 1.1f) * MathF.Sqrt(MathF.Max(1, r)) * 0.6f, R(0.018f, 0.045f) * r * 0.6f, b0, metal ? 8 : 1.5f, 9.8f, 0.3f, Ground(at.X, at.Z) + 0.03f, 0.05f); } }   // spit and chips; the blood is Spray's, and dark by the owner's word (core/Body/Blood.cs)
                 var tint = f.HurtBy >= 0 && f.HurtBy < w.Monsters.Count ? Hue(w.Monsters[f.HurtBy].Species).Lerp(Colors.White, 0.5f) : new Color(1, 0.9f, 0.7f); if (!bitten) for (int i = Many(5 + 14 * k); i > 0; i--) { var d = (new Vector3(N(), N(), N()).Normalized() + way * 0.7f).Normalized(); Sparks.Add(at + d * 0.25f * r, d * R(0.7f, 1.5f) * (0.6f + k) * r / t, t * R(0.7f, 1.2f), 0.014f * r, tint, 6 * MathF.Max(0.3f, Calm), 0, 2, -1e9f, 0.045f); }
                 { float g = Ground(m.X, m.Z); if (m.Y - g < 0.3f * r) for (int i = Many(6 + 5 * k); i > 0; i--) { float a = U() * 6.28f; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); Veil(new Vector3(m.X, g + 0.12f * r, m.Z) + d * 0.6f * r, d * (0.8f + k) * MathF.Sqrt(r) * 1.3f, 0.3f * r, R(0.7f, 1.2f) * r, R(1, 1.9f), Tan, 0.4f); } } /* it is shaken out from under its feet */
@@ -335,11 +335,14 @@ public partial class Fx : Node3D
     }
     /// <summary>For pictures and tests: how many hits were drawn, and where the last one.</summary>
     public int Struck { get; private set; } public Vector3 StruckAt { get; private set; }
-    public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Heard(events, w, army); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
+    public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); long c0 = Clock(); Heard(events, w, army); Part("all that happened", c0); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
     void Heard(List<SimEvent> events, World w, Core.Combat.Army army)
     {
-        Hits(w); town = w.Breaking; if (w0 != w) { w0 = w; Puffs.Water = (x, z) => w.Island.HeightAt(x, z) < -0.3f; }
-        foreach (var e in events)
+        long c1 = Clock(); Hits(w); Part("hits", c1); town = w.Breaking; if (w0 != w) { w0 = w; Puffs.Water = (x, z) => w.Island.HeightAt(x, z) < -0.3f; }
+        foreach (var e in events) { long c = Clock(); One(e, w, army); Part(e.Kind.ToString(), c); }
+    }
+    void One(in SimEvent e, World w, Core.Combat.Army army)
+    {
         {
             var at = new Vector3(e.X, e.Y, e.Z);
             switch (e.Kind)
@@ -379,7 +382,7 @@ public partial class Fx : Node3D
     /// <summary>A hit on the water at (x, z): size in metres, strength. The sea sets it (Splashes.Burst).</summary>
     public Action<float, float, float, float> Water;
     /// <summary>The rays of all monsters, from what the fight says (Fighter.Beam).</summary>
-    public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Shine(w, fights, blend, dt); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
+    public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); long c0 = Clock(); Shine(w, fights, blend, dt); Part("rays", c0); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; }
     void Shine(World w, Core.Combat.Brawl fights, float blend, float dt)
     {
         if (fights == null) return; int id = 0;
@@ -419,15 +422,15 @@ public partial class Fx : Node3D
     public double CpuMs { get; private set; } public double Longest { get; private set; } double spent, sum; int seen; public double Average => sum / Math.Max(1, seen); public void Watch() { Longest = sum = 0; seen = 0; }
     public void Draw(Camera3D eye, float dt)
     {
-        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var e = eye.GlobalPosition; var look = -eye.GlobalBasis.Z; lens = e; gaze = look;
+        long cw = Clock(), t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var e = eye.GlobalPosition; var look = -eye.GlobalBasis.Z; lens = e; gaze = look;
         if (warm > 0) { warm--; var p = e + look * 3; Boom(new Vector3(p.X, Ground(p.X, p.Z), p.Z), 0.002f); if (blazes.Count == 0) Seat(p, 0.001f, 0.1f, -1, 3); /* their code is made now and not at the first blast and the first fire */ Flash(p, 0.001f, 0.1f, 0.01f); Sparks.Add(p, Vector3.Up * 0.01f, 0.1f, 0.0001f, Ember, 0.01f); Chunks.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f); Rubble.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f); for (int i = 0; i < 4; i++) rays[i].Set(p, look, 0.002f, 0.0002f, 1, Colors.Black, Species.Deepmaw); }   // everything is drawn once while the game still loads
         for (int i = trees.Count - 1; i >= 0; i--) { var q = trees[i]; q.In -= dt; if (q.In > 0) { trees[i] = q; continue; } trees.RemoveAt(i); Ring(q.At, 0.25f * q.Tall, 1.2f * MathF.Sqrt(q.Tall), 0.16f * q.Tall, Tan, 6, 0.4f, 1.6f); }
-        for (int i = blazes.Count - 1; i >= 0; i--) { var b = blazes[i]; Burn(ref b, dt); if (b.Left <= 0) { if (smoulders.Count < 24 && b.Age > 4) smoulders.Add((b.At, b.Size, R(25, 45), 0)); blazes[i] = blazes[^1]; blazes.RemoveAt(blazes.Count - 1); } else blazes[i] = b; } Glows(dt); Arcs(dt); Sights(eye, dt);
-        Towers(dt); Grind(dt); Wet(e, dt); Dwell(dt); Fall(dt); Rise(dt);
+        for (int i = blazes.Count - 1; i >= 0; i--) { var b = blazes[i]; Burn(ref b, dt); if (b.Left <= 0) { if (smoulders.Count < 24 && b.Age > 4) smoulders.Add((b.At, b.Size, R(25, 45), 0)); blazes[i] = blazes[^1]; blazes.RemoveAt(blazes.Count - 1); } else blazes[i] = b; } Glows(dt); Arcs(dt); Sights(eye, dt); Part("fires", cw); long c3 = Clock();
+        Towers(dt); Part("towers", c3); c3 = Clock(); Grind(dt); Part("grinding", c3); c3 = Clock(); Wet(e, dt); Part("wet", c3); c3 = Clock(); Dwell(dt); Part("states", c3); c3 = Clock(); Fall(dt); Part("falling", c3); c3 = Clock(); Rise(dt); Part("rising", c3); c3 = Clock();
         for (int i = pillars.Count - 1; i >= 0; i--) { var q = pillars[i]; Rise(ref q, e, dt); if (q.Left <= 0) pillars.RemoveAt(i); else pillars[i] = q; }
         for (int i = 0; i < lamps.Length; i++) { ref var q = ref lamps[i]; if (q.T <= 0) { if (q.L.Visible) q.L.Visible = false; continue; } q.T -= dt; float u = Num.Clamp01(q.T / q.Life); q.L.Visible = true; q.L.LightEnergy = Energy(q.Power * u * u, q.L.OmniRange, 1.5f); }
         for (int i = 0; i < marks.Length; i++) { ref var m = ref marks[i]; if (!m.D.Visible) continue; m.Age += dt; if (m.Age > m.Life) { m.D.Visible = false; continue; } m.D.EmissionEnergy = m.Hot * MathF.Exp(-Cool[m.Glow] * m.Age); m.D.AlbedoMix = 1 - Num.Smooth(0.7f, 1, m.Age / m.Life); }
-        glareT += dt; { float q = glareT / glareSlow, k = MathF.Exp(-2.4f * q) + 0.16f * MathF.Exp(-0.35f * q); glare.Visible = k * glarePower > 0.05f; glare.LightEnergy = Energy(glarePower * k, glare.OmniRange, 0.9f); glare.LightColor = new Color(1, 0.92f, 0.8f).Lerp(new Color(1, 0.42f, 0.14f), Num.Clamp01(q / 3)); } foreach (var c in clouds) c.Draw(Puffs, dt, Wind);
-        crowd = MathF.Max(0, crowd - 1.4f * dt); foreach (var r in rays) r.Draw(dt); Puffs.Draw(e, look, dt); Sparks.Draw(dt); Chunks.Draw(dt); Rubble.Draw(dt); Settle(dt); Stay(dt); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; CpuMs += (spent - CpuMs) * 0.1; Longest = Math.Max(Longest, spent); sum += spent; seen++; spent = 0;
+        glareT += dt; { float q = glareT / glareSlow, k = MathF.Exp(-2.4f * q) + 0.16f * MathF.Exp(-0.35f * q); glare.Visible = k * glarePower > 0.05f; glare.LightEnergy = Energy(glarePower * k, glare.OmniRange, 0.9f); glare.LightColor = new Color(1, 0.92f, 0.8f).Lerp(new Color(1, 0.42f, 0.14f), Num.Clamp01(q / 3)); } foreach (var c in clouds) c.Draw(Puffs, dt, Wind); Part("lights and marks", c3);
+        crowd = MathF.Max(0, crowd - 1.4f * dt); foreach (var r in rays) r.Draw(dt); long c2 = Clock(); Puffs.Draw(e, look, dt); Part("puffs", c2); c2 = Clock(); Sparks.Draw(dt); Chunks.Draw(dt); Part("sparks and pieces", c2); c2 = Clock(); Rubble.Draw(dt); Part("rubble", c2); c2 = Clock(); Settle(dt); Part("settle", c2); Stay(dt); Part("whole drawing", cw); spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; CpuMs += (spent - CpuMs) * 0.1; Longest = Math.Max(Longest, spent); sum += spent; seen++; spent = 0;
     }
 }

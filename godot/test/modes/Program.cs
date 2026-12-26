@@ -128,6 +128,7 @@ int bad = 0; if (mode == "")
     }
     ProgressChecks.Run(Check); MarkChecks.Run(Check);
     Pace.Checks(Check);
+    /* the maker's parts, also to be had alone: between, seats, hands, things */ BetweenChecks.Run(Check); SeatChecks.Run(Check); HandChecks.Run(Check); ThingChecks.Run(Check);
     Console.WriteLine(bad == 0 ? "all passed" : $"{bad} FAILED");
 }
 Console.WriteLine($"{T.Elapsed.TotalSeconds:F1} s"); return bad;
