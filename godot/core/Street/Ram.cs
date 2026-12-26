@@ -18,5 +18,10 @@ public sealed partial class Crowd
         }
         return keeps;
     }
+    /// <summary>A strong magnet: the cars round it slide and leap to it. True: one moved.</summary>
+    public bool Drawn(float x, float z, float reach, float strength)
+    {
+        bool any = false; for (int i = 0; i < Cars; i++) { float dx = x - Cx[i], dz = z - Cz[i], d = MathF.Sqrt(dx * dx + dz * dz); if (d > reach || !food.Alive[CarFood[i]] || d < 1.5f + Half(CarKind[i])) continue; float v = MathF.Min(13, strength * (1.25f - d / reach)) / MathF.Sqrt(Weight(CarKind[i])); if (v < 1.5f) continue; Hit(i, dx / d * v, d > 5 ? 0.45f * v : 0.4f, dz / d * v, false); any = true; } return any;
+    }
     readonly System.Collections.Generic.Dictionary<int, float> rammed = new(); float time; internal void Clocked(float now) => time = now;
 }

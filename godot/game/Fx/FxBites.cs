@@ -94,18 +94,22 @@ public partial class Fx
 /// <summary>What gives way between teeth: a car is lifted at the bitten end, wrung and dropped again. Only drawn; the rules know nothing of it (CrowdView asks).</summary>
 public static class Tugs
 {
-    const float Long = 1.05f; struct Tug { public float T, K, Size, Side; public Vector3 Way; public Monster By; public Vector3? Mouth; } static readonly System.Collections.Generic.Dictionary<int, Tug> now = new(); static readonly System.Collections.Generic.List<int> keys = new(); static int turn; public static bool Any => now.Count > 0;
-    public static void Add(int food, Vector3 way, float k, float size, Monster by) { if (now.Count < 16) now[food] = new Tug { Way = way, K = k, Size = size, By = by, Side = (turn++ & 1) == 0 ? 1 : -1 }; }
+    const float Long = 0.62f; struct Tug { public float T, K, Size, Side; public Vector3 Way; public Monster By; public Vector3? Mouth; } static readonly System.Collections.Generic.Dictionary<int, Tug> now = new(); static readonly System.Collections.Generic.List<int> keys = new(); public static bool Any => now.Count > 0;
+    public static void Add(int food, Vector3 way, float k, float size, Monster by) { if (now.Count < 16) now[food] = new Tug { Way = way, K = k, Size = size, By = by, Side = Clear(by) }; }
+    static float Clear(Monster by) { foreach (var v in KaijuView.Live) if (v.Of == by && v.Mover is { } mv) return mv.Free; return 1; }
     public static void Step(float dt, Func<Monster, Vector3?> mouth) { if (now.Count == 0) return; keys.Clear(); keys.AddRange(now.Keys); foreach (int k in keys) { var q = now[k]; q.T += dt; if (q.T > Long) { now.Remove(k); continue; } if (q.By != null) q.Mouth = mouth(q.By); now[k] = q; } }
     /// <summary>Moves the first twelve numbers (three rows of a transform) of a thing that is pulled at. A car goes up at the bitten end and round to the side, out from behind the biter; something small hangs from the jaws, beside the head, and is shaken.</summary>
     public static void Pull(int food, float[] a)
     {
-        if (!now.TryGetValue(food, out var q)) return; float t = q.T, on = Num.Smooth(0, 0.12f, t) * (1 - Num.Smooth(0.62f, 0.84f, t)), up = Num.Smooth(0.18f, 0.5f, t), drop = t > 0.84f ? 0.05f * MathF.Sin((t - 0.84f) / (Long - 0.84f) * MathF.PI) : 0, shake = on * MathF.Sin(t * 34);
-        var m = new Transform3D(new Basis(new Vector3(a[0], a[4], a[8]), new Vector3(a[1], a[5], a[9]), new Vector3(a[2], a[6], a[10])), new Vector3(a[3], a[7], a[11])); var axis = q.Way.Cross(Vector3.Up).Normalized();
-        if (q.By != null && q.Mouth is { } mouth && q.Size < 0.55f * q.By.R)
-        { var beside = mouth + axis * q.Side * (0.95f + 0.15f * shake) * q.By.R + Vector3.Up * (0.15f * q.By.R - 0.5f); var swing = new Basis(q.Way, q.Side * on * (0.9f + 0.5f * shake)); m = new Transform3D(swing * m.Basis, m.Origin.Lerp(beside, on)); }
+        if (!now.TryGetValue(food, out var q)) return; float t = q.T, on = Num.Smooth(0, 0.13f, t) * (1 - Num.Smooth(0.40f, 0.54f, t)), drop = t > 0.54f ? 0.05f * MathF.Sin((t - 0.54f) / (Long - 0.54f) * MathF.PI) : 0, shake = on * MathF.Sin(t * 36);
+        var m = new Transform3D(new Basis(new Vector3(a[0], a[4], a[8]), new Vector3(a[1], a[5], a[9]), new Vector3(a[2], a[6], a[10])), new Vector3(a[3], a[7], a[11])); float yaw = q.By?.Yaw ?? 0; var left = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * q.Side;
+        if (q.By != null && q.Mouth is { } mouth && q.Size < 1.25f * q.By.R)   /* it holds it crosswise, above its shoulder, on the side one can see */
+        {
+            float r = q.By.R, small = 1 - Num.Smooth(0.3f, 0.7f, q.Size / r); var beside = mouth + left * (0.45f + 0.35f * q.Size / r + 0.06f * shake) * r + Vector3.Up * (Num.Lerp(0.15f, 0.55f, small) * r - (small > 0.5f ? 0.8f : 0.3f)); var flat = m.Basis.Column2 with { Y = 0 }; float turn = flat.LengthSquared() > 1e-6f ? flat.SignedAngleTo(left, Vector3.Up) : 0; if (turn > MathF.PI / 2) turn -= MathF.PI; else if (turn < -MathF.PI / 2) turn += MathF.PI;
+            var ahead = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); m = new Transform3D(new Basis(ahead, (0.22f * q.Side + 0.22f * shake) * on) * new Basis(Vector3.Up, turn * on) * m.Basis, m.Origin.Lerp(beside, on) + Vector3.Up * drop * r);
+        }
         else
-        { float lift = q.K * ((0.26f + 0.36f * up) * on + 0.05f * shake + drop); var far = m.Origin - q.Way * 0.8f * q.Size; var spin = new Basis(axis, lift) * new Basis(Vector3.Up, q.K * (0.55f * q.Side * on * up + 0.08f * shake)); m = new Transform3D(spin * m.Basis, far + spin * (m.Origin - far) + (q.Way * 0.08f * q.Size + axis * q.Side * 0.75f * q.Size * up) * q.K * on); }
+        { var axis = q.Way.Cross(Vector3.Up).Normalized(); float lift = q.K * (0.62f * on + 0.05f * shake + drop); var far = m.Origin - q.Way * 0.8f * q.Size; var spin = new Basis(axis, lift) * new Basis(Vector3.Up, q.K * (0.55f * on * MathF.Sign(axis.Dot(left) + 1e-4f) + 0.08f * shake)); m = new Transform3D(spin * m.Basis, far + spin * (m.Origin - far) + (q.Way * 0.08f * q.Size + left * 0.75f * q.Size) * q.K * on); }
         a[0] = m.Basis.X.X; a[4] = m.Basis.X.Y; a[8] = m.Basis.X.Z; a[1] = m.Basis.Y.X; a[5] = m.Basis.Y.Y; a[9] = m.Basis.Y.Z; a[2] = m.Basis.Z.X; a[6] = m.Basis.Z.Y; a[10] = m.Basis.Z.Z; a[3] = m.Origin.X; a[7] = m.Origin.Y; a[11] = m.Origin.Z;
     }
 }

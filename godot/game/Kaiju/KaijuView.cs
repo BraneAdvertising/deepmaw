@@ -88,6 +88,7 @@ public partial class KaijuView : Node3D
         { KaijuView by = null; if (Fighter is { Holder: >= 0 } g) foreach (var o in live) if (o.m.Id == g.Holder && o.Fighter != null) by = o; mv.Bitten(by?.Mover, Fighter, by?.Fighter); if (by?.Mover is { Biting: >= 0 } bites && by.Fighter is { Torn: false }) Mark(bites.Biting, bites.Scale / Mathf.Max(0.01f, r)); else marking = -1; }
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
         if (mv.Sea == null && World() is World wet) mv.Sea = (x, z) => wet.Sea.Height(x, z, wet.Time);
+        if (m.IsPlayer && !mv.Dining && GetViewport().GetCamera3D() is { } lens0) { var here = new Vector3(nx, ny + r, nz); if (!lens0.IsPositionBehind(here)) { float right = lens0.UnprojectPosition(here).X < 0.5f * GetViewport().GetVisibleRect().Size.X ? 1 : -1; var way = lens0.GlobalBasis.X * right; mv.Free = way.X * Mathf.Cos(m.Yaw) - way.Z * Mathf.Sin(m.Yaw) >= 0 ? 1 : -1; } }   /* where there is more room beside it in the picture */
         mv.Droop = sulk; round.Flat = ground; round.Set(Ball.K, Ball.Held, Ball.At.X, Ball.At.Y, nx, nz, r); mv.Rolls = round.Rolls; mv.Update(who, round, nx, ny, nz, who.PrevYaw + Num.AngDiff(who.PrevYaw, who.Yaw) * blend, r, dt, Fighter); if (enter != null && mv.Landed != 0) Trod?.Invoke(m, new Vector3(nx, ny, nz));
         float left = Left(out var mouth); if (mv.Carried > 0) { left = 1; mouth = null; } var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
         plain = new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left); if (mv.Carried > 0) { var (q, p) = (mv.CarryTurn, mv.CarryAt); plain = new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)).Scaled(Vector3.One * r); root = new Vector3(p.X, p.Y, p.Z); } placed = root; Stand(); if (foot == null) AddChild(foot = new FootShade(m)); foot.Follow(new Vector3(nx, ny, nz), mv.Yaw, FootShade.Need > 0 ? ground.HeightAt(nx, nz, ny + 0.2f * r) : ny);
@@ -97,15 +98,18 @@ public partial class KaijuView : Node3D
         if (mv.Shrunk != null || it.Down) { it.Down = mv.Shrunk != null; for (int i = 0; i < turn.Length; i++) body.SetBonePoseScale(i, Vector3.One * (mv.Shrunk?[i] ?? 1)); }   /* going down a throat (core/Body/Mover.Swallow.cs) */
         if (mv.Lick != 1 || it.Licks) { it.Licks = mv.Lick != 1; if (it.Tongue == -2) it.Tongue = body.FindBone("tongue_1"); if (it.Tongue >= 0) body.SetBonePoseScale(it.Tongue, new Vector3(1, 1, mv.Lick)); }
         if (mv.Chews != chews) { chews = mv.Chews; var q = mv.ChewAt; Chewed?.Invoke(m, new Vector3(q.X, q.Y, q.Z), mv.ChewSize, (FoodKind)mv.ChewKind); }
-        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, m.In.Run, dt, m.R >= Ladder.Stages[4].From);
+        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0 || rises, m.SpeedNow / r, m.In.Run, dt, m.R >= Ladder.Stages[4].From);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
     /// <summary>Who lies beaten in deep water floats on it: flat on its back at the depth of a swimmer it was out of sight, and nobody saw it end. For the picture only; the rules keep it where it was.</summary>
     float Buoy(float y, float r, float dt)
     {
-        bool lies = enter == null && m.Alive && m.Depth > 1.2f * r && m.Depth < 1e8f && Fighter is { } f && (f.Down > 0 || f.Holder >= 0 && World()?.Fights?[f.Holder] is { Finish: Finish.Gnaw or Finish.Harvest }); float to = lies ? Mathf.Clamp(-0.42f * r - y, 0, 0.9f * r) : 0; return buoy = to == 0 && buoy < 0.002f * r ? 0 : Num.Damp(buoy, to, 5, dt);
+        bool lies = enter == null && m.Alive && m.Depth > 1.2f * r && m.Depth < 1e8f && Fighter is { } f && (f.Down > 0 || f.Holder >= 0 && World()?.Fights?[f.Holder] is { Finish: Finish.Gnaw or Finish.Harvest }); float to = lies ? Mathf.Clamp(-0.42f * r - y, 0, 0.9f * r) : 0;
+        /* FERROX holds his prey at the length of his arm, and swimming the arm was under water: he stands up on his jets for it, and what he holds comes with him */ rises = false; if (enter == null && m.Alive && Fighter is { } own) { if (Burns(own)) { rises = true; to = 0.8f * r; } else if (own.Holder >= 0 && World()?.Fights?[own.Holder] is { } holder && Burns(holder)) to = 0.8f * holder.M.R; }
+        return buoy = to == 0 && buoy < 0.002f * r ? 0 : Num.Damp(buoy, to, 5, dt);
     }
-    float buoy;
+    static bool Burns(Fighter f) => f.Attack == Attack.Seize && f.Phase == Phase.Hold && f.Finish == Finish.Harvest && f.M.Depth > 1.2f * f.M.R && f.M.Depth < 1e8f;
+    float buoy; bool rises;
     /// <summary>In the jaws of somebody it gets less and less (fight lane, core/Combat/Finishers.cs).</summary>
     float Left(out Vector3? mouth)
     {

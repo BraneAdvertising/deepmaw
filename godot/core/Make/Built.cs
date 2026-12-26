@@ -39,7 +39,7 @@ public static class Built
         var o = new List<Meet>(); var parts = t.Parts; var frames = new Frame[parts.Count]; for (int i = 0; i < frames.Length; i++) frames[i] = Of(parts[i]);
         for (int i = 0; i < parts.Count; i++)
         {
-            var p = parts[i]; if (p.Parent < 0 || p.Shape is Leaves) continue; var q = parts[p.Parent]; if (q.Shape is Leaves) continue; Frame a = frames[i], b = frames[p.Parent];
+            var p = parts[i]; if (p.Parent < 0 || p.Shape is Leaves) continue; var q = parts[p.Parent]; if (q.Shape is Leaves || p.Shape is Life.Pelt.Locks || q.Shape is Life.Pelt.Locks /* grown or worn, not put together: no seam runs where their boxes meet */) continue; Frame a = frames[i], b = frames[p.Parent];
             if (p.Shape is Pipe { Ring: false } k && k.Path.Length > 2)
             {   // a bent pipe sits with that end which is nearer
                 V s = p.Pose.Place(k.Path[0]), e = p.Pose.Place(k.Path[^1]), own = b.Pose.Own(s), other = b.Pose.Own(e); float Off(V v) => MathF.Max(MathF.Abs(v.X) - b.Half.X, MathF.Max(MathF.Abs(v.Y) - b.Half.Y, MathF.Abs(v.Z) - b.Half.Z)); bool first = Off(own) <= Off(other); V at = first ? s : e, d = (first ? p.Pose.Place(k.Path[1]) - s : p.Pose.Place(k.Path[^2]) - e).Unit; float r = first ? k.Thick[0] : k.Thick[^1];

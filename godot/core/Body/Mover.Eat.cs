@@ -31,13 +31,15 @@ public sealed partial class Mover
     /// <summary>From when on the hands (tongue, jaws) have it, and when it is at the mouth.</summary>
     (float has, float there) When => Species switch { Species.Ferrox => (0.24f, 0.56f), Species.Gormaul => (0.26f, 0.6f), Species.Skritch => (0.14f, 0.36f), _ => (0.15f, 0.36f) };
 
-    float nipT = 9, nipSlow = 1, nipSide, nipLow; Vector3 nipAt; const float NipShut = 0.15f, NipLong = 0.85f;
+    float nipT = 9, nipSlow = 1, nipSide, nipLow; Vector3 nipAt; const float NipShut = 0.12f, NipLong = 0.72f;
+    /// <summary>The side of the head on which the lens has a clear view, 1 its left, -1 its right (KaijuView sets it from the camera): there it shows what it has in its jaws, or its own back would hide every meal. Only the picture.</summary>
+    public float Free = 1; public bool Dining => Morsels > 0 || nipT < NipLong;
     /// <summary>A bite out of something too large for one mouthful (rules: EventKind.Nibble): it goes down on it, the teeth meet, it hauls and shakes, and the head comes up with what it has. Returns the seconds until the teeth meet.</summary>
     public float Snap(Vector3 at) { if (nipT < 0.35f) return 0; nipT = 0; nipAt = at; nipSide = -nipSide >= 0 ? 1 : -1; return NipShut / MathF.Max(0.2f, nipSlow); }
     void Nip(bool busy, float slow, float dt)
     {
-        nipSlow = slow; if (nipT >= NipLong) return; nipT += dt * slow; if (busy) { nipT = 9; return; } var to = ToModel(nipAt); float t = nipT, aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z)), -0.6f, 0.6f), low = Num.Clamp01((1.9f - to.Y) / 1.6f) * (1 - Swim), down = Num.Smooth(0, 0.12f, t) * (1 - Num.Smooth(0.46f, 0.72f, t)), gape = Num.Smooth(0, 0.08f, t) * (1 - Num.Smooth(0.11f, NipShut, t)), haul = Num.Smooth(NipShut, 0.24f, t) * (1 - Num.Smooth(0.5f, 0.62f, t)), up = Bell(0.5f, NipLong, t), shake = haul * MathF.Sin((t - NipShut) * 34) * nipSide;
-        act.Bow += 0.42f * down * low - 0.16f * haul - 0.12f * up; act.Crouch += 0.16f * down * low; act.NeckX += 0.45f * down * low - 0.2f * haul - 0.42f * up; act.NeckY += 0.8f * aside * down + 0.42f * shake; act.Twist += 0.12f * shake; act.Side += 0.06f * shake; act.Jaw += 1.05f * gape + 0.1f * haul + 0.45f * Bell(0.56f, 0.78f, t); act.Forward += 0.16f * down - 0.12f * haul; act.ArmsUp += 0.25f * haul; act.Tail -= 0.05f * shake;
+        nipSlow = slow; if (nipT >= NipLong) return; nipT += dt * slow; if (busy) { nipT = 9; return; } var to = ToModel(nipAt); float t = nipT, aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z)), -0.6f, 0.6f), low = Num.Clamp01((1.9f - to.Y) / 1.6f) * (1 - Swim), down = Num.Smooth(0, 0.10f, t) * (1 - Num.Smooth(NipShut + 0.02f, 0.27f, t)), gape = Num.Smooth(0, 0.07f, t) * (1 - Num.Smooth(0.09f, NipShut, t)), haul = Num.Smooth(NipShut, 0.26f, t) * (1 - Num.Smooth(0.5f, 0.62f, t)), up = Bell(0.5f, NipLong, t), shake = haul * MathF.Sin((t - NipShut) * 34) * nipSide;
+        act.Bow += 0.42f * down * low - 0.30f * haul - 0.12f * up; act.Crouch += 0.16f * down * low; act.NeckX += 0.45f * down * low - 0.42f * haul - 0.42f * up; act.NeckY += 0.8f * aside * down + 0.62f * Free * haul + 0.26f * shake; if (t > 0.6f && t - dt * slow <= 0.6f) swallow = 0; /* the gulp goes down the throat */ act.Twist += 0.12f * shake; act.Side += 0.06f * shake; act.Jaw += 1.05f * gape + 0.1f * haul + 0.45f * Bell(0.56f, 0.78f, t); act.Forward += 0.16f * down - 0.12f * haul; act.ArmsUp += 0.25f * haul; act.Tail -= 0.05f * shake;
     }
     void Feed(Monster m, Fighter f, float r, float slow, float dt)
     {
@@ -56,6 +58,7 @@ public sealed partial class Mover
         int n = Lead(); eat = Num.Damp(eat, n >= 0 && !busy ? 1 : 0, 16 * slow, dt); Grinding = 0; lash = sat = 0; washes = default; if (n < 0 || eat < 0.01f) return;
         ref var e = ref morsels[n]; float t = e.T, w = eat * Math.Clamp(e.Share / 0.3f, 0.4f, 1) * (1 - 0.6f * Swim), k = eat; var to = ToModel(e.From); float low = Num.Clamp01((1.7f - to.Y) / 1.6f) * (1 - Swim), aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z - Pose.P[Rig.Neck1].Z)), -0.6f, 0.6f); var (has, there) = When;
         float down = Num.Smooth(0, 0.8f * has, t) * (1 - Num.Smooth(has, there, t)), lift = Num.Smooth(has, there, t), off = 1 - Num.Smooth(whole - 0.35f, whole, t);
+        { float show = Bell(there - 0.06f, there + 0.30f, t) * k * (1 - Swim); act.NeckY += 0.38f * Free * show; act.NeckX -= 0.16f * show; }
         switch (Species)
         {
             case Species.Ferrox:
@@ -128,10 +131,11 @@ public sealed partial class Mover
         {
             ref var e = ref morsels[i]; float t = e.T, on = Num.Smooth(0.6f * has, has, t), was = e.Left; bool lead = i == Lead(); var held = mouth;
             /* what is left of it: swallowed at once, ground away, two bites, many small ones */
-            e.Left = Species switch { Species.Ferrox => 1 - Num.Clamp01((t - there) / (whole - 0.3f - there)), Species.Gormaul => t < 0.7f ? 1 : t < 1.12f ? 0.52f : 0, Species.Skritch => t < there ? 1 : MathF.Max(0, 1 - 0.17f * MathF.Floor((t - there) / 0.15f + 1)), _ => 1 - Num.Smooth(there - 0.02f, there + 0.1f, t) };
+            e.Left = Species switch { Species.Ferrox => 1 - Num.Clamp01((t - there) / (whole - 0.3f - there)), Species.Gormaul => t < 0.7f ? 1 : t < 1.12f ? 0.52f : 0, Species.Skritch => t < there ? 1 : MathF.Max(0, 1 - 0.17f * MathF.Floor((t - there) / 0.15f + 1)), _ => 1 - Num.Smooth(0.60f, 0.68f, t) };
             if (lead && Species is Species.Ferrox or Species.Gormaul) { Vector3 sum = default; int n = 0; if (act.HandLeft > 0) { sum += PalmAt(Rig.Limbs[2]); n++; } if (act.HandRight > 0) { sum += PalmAt(Rig.Limbs[3]); n++; } if (n > 0) held = Vector3.Lerp(sum / n, mouth, 0.85f * (1 - e.Left)); }
             else if (Species == Species.Deepmaw && lead && lash > 0.01f) held = Vector3.Lerp(mouth, tip, Num.Smooth(0, 0.2f, lash));
             else if (Species == Species.Skritch) held += Vector3.Transform(new Vector3(0, -0.02f, 0.05f), head);
+            { /* up out of the shadow of its own back and to the side the lens sees: small ones are flicked high and caught, larger ones swung there across the jaws */ float show = Bell(there - 0.05f, there + 0.27f, t) * (1 - Swim), tiny = 1 - Num.Smooth(0.25f, 0.5f, e.Share); held += new Vector3(Free * Num.Lerp(0.62f, 0.45f, tiny), Num.Lerp(0.35f, 1.0f, tiny), Num.Lerp(-0.1f, -0.25f, tiny)) * show; }
             e.At = Vector3.Lerp(e.From, ToWorld(held), on); float kick = on * e.Left, p = e.T * 21 + e.Food;
             e.Turn = Quaternion.Normalize(Quaternion.Slerp(Quaternion.CreateFromAxisAngle(Vector3.UnitY, e.Yaw), world * head * Pose.Euler(0.24f * kick * MathF.Sin(1.3f * p), e.Side * 1.1f + 0.15f * kick * MathF.Sin(0.7f * p), e.Side * 1.35f + 0.28f * kick * MathF.Sin(p)), on));
             if (e.Left < was && (Species == Species.Ferrox ? (int)(e.Left * 8) != (int)(was * 8) : Species != Species.Deepmaw || e.Bites == 0)) { e.Bites++; Chews++; ChewAt = e.At; ChewSize = e.Size * was; ChewKind = e.Kind; }

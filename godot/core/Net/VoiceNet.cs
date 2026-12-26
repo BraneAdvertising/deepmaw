@@ -22,6 +22,8 @@ public static class Talk
     public const int Largest = 160 /* bytes of a piece */, PerSecond = 60, Letters = 120, Lines = 5, Within = 10; public const float RadioFrom = 28, RadioUntil = 22, Clear = 18, Gone = 30, Inside = 2;
     /// <summary>So far a monster is heard by another: by the size of the larger one.</summary>
     public static float Reach(float ra, float rb) => MathF.Max(40, 60 * MathF.Max(ra, rb));
+    /// <summary>The same between any two; people: their size does not count.</summary>
+    public static float Reach(bool pa, bool pb, float ra, float rb) => pa && pb ? Gone : pa != pb ? Gone + 4 * MathF.Max(pa ? 0 : ra, pb ? 0 : rb) : Reach(ra, rb);
     /// <summary>1 near by, 0 at the end of the reach; clear: up to there nothing is lost.</summary>
     public static float Level(float d, float clear, float reach) { float u = Num.Clamp01((reach - d) / MathF.Max(1e-3f, reach - clear)); return u * u; }
     /// <summary>What can be read, no line breaks, nothing that turns the writing round.</summary>
@@ -54,7 +56,7 @@ public sealed class Pieces
 public sealed partial class WorldSim
 {
     /// <summary>people are heard by a monster somebody plays, and the other way round; the host can switch it off</summary>
-    public bool Overheard = true; private readonly bool[] _radio = new bool[16];
+    public bool Overheard => Party is not { Deaf: true }; private readonly bool[] _radio = new bool[16];
     private bool Stands(int actor, out V3 at, out float r, out bool under)
     {
         at = default; r = 0; under = false; if (actor >= OnFoot) { if (Foot == null || actor - OnFoot >= Foot.People.Count) return false; Person p = Foot.People[actor - OnFoot]; at = new(p.X, p.Y + 1.5f, p.Z); under = p.Under > 0; return p.Here; }
@@ -70,8 +72,8 @@ public sealed partial class WorldSim
         if (!speaks) { if (!listens) return new(Hearing.Plain, 1, false); /* those who are out are among themselves */ if (OutSince(f.Actor) is >= 0 and int since && _tick - since < Talk.Inside * NetConst.Rate) { float l = Talk.Level(d, Talk.Clear, MathF.Max(Talk.Gone, Talk.Reach(ra, rb) / 2)); return l > 0 ? new(Hearing.Belly, l, true) : default; } return default; }
         if (!listens) return new(Hearing.Near, 1, false); /* whoever is out watches and hears the living */ bool pa = f.Actor >= OnFoot, pb = t.Actor >= OnFoot, shut = ua || ub || ra < 6 && rb < 6 && World.Town is { } town && d < 200 && town.Blocks(a.X, a.Y, a.Z, b.X, b.Y, b.Z);
         if (pa && pb) { ref bool radio = ref _radio[from * 4 + to]; radio = d > (radio ? Talk.RadioUntil : Talk.RadioFrom); float near = Talk.Level(d, Talk.Clear, Talk.Gone); return radio ? new(Hearing.Radio, Num.Clamp01(1 - d / 600), false) : new(Hearing.Near, near, shut); }
-        if (pa != pb && !Overheard) return default; float reach = pa != pb ? Talk.Gone + 4 * MathF.Max(ra, rb) : Talk.Reach(ra, rb), level = Talk.Level(d, 0.45f * reach, reach); return level > 0 ? new(Hearing.Near, level, shut) : default;
+        if (pa != pb && !Overheard) return default; float reach = Talk.Reach(pa, pb, ra, rb), level = Talk.Level(d, 0.45f * reach, reach); return level > 0 ? new(Hearing.Near, level, shut) : default;
     }
     /// <summary>the same side: all on foot, or all who play the monsters in the maker's mode; elsewhere every monster is for itself and a line for the team goes to all</summary>
-    public bool Mates(int from, int to) => Craft == null || (Roster[from].Actor >= OnFoot) == (Roster[to].Actor >= OnFoot);
+    public bool Mates(int from, int to) => !Roles || (Roster[from].Actor >= OnFoot) == (Roster[to].Actor >= OnFoot);
 }

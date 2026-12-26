@@ -31,7 +31,7 @@ public static class UiSettings
     {
         new("forward", "Forward", Key.W, Alt: Key.Up), new("back", "Back", Key.S, Alt: Key.Down), new("left", "Left", Key.A, Alt: Key.Left), new("right", "Right", Key.D, Alt: Key.Right),
         new("bite", "Bite", Key.J, JoyButton.X, MouseButton.Left), new("breath", "Heat Ray", Key.F, JoyButton.RightShoulder, MouseButton.Right), new("atomic", "Atomic Breath", Key.Q, JoyButton.Y), new("sweep", "Tail Sweep", Key.E, JoyButton.B),
-        new("run", "Dash", Key.Shift, JoyButton.LeftStick), new("jump", "Stomp / rise", Key.Space, JoyButton.A), new("guard", "Guard", Key.G, JoyButton.LeftShoulder), new("dive", "Dive / sink", Key.C, JoyButton.RightStick), new("pause", "Pause", Key.P, JoyButton.Start), new("mute", "Mute", Key.M), new("talk", "Talk to friends", Key.V), new("skip", "Skip a hint", Key.Tab, JoyButton.Back),
+        new("run", "Dash", Key.Shift, JoyButton.LeftStick), new("jump", "Stomp / rise", Key.Space, JoyButton.A), new("guard", "Guard", Key.G, JoyButton.LeftShoulder), new("dive", "Dive / sink", Key.C, JoyButton.RightStick), new("pause", "Pause", Key.P, JoyButton.Start), new("mute", "Mute", Key.M), new("talk", "Talk to friends", Key.V, JoyButton.DpadLeft), new("skip", "Skip a hint", Key.Tab, JoyButton.Back),
     };
     /// <summary>The action behind a power of the HUD.</summary>
     public static string ActionOf(string power) => power switch { "ray" => "breath", "dash" => "run", "stomp" => "jump", _ => power };
