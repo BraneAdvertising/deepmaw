@@ -20,12 +20,13 @@ void fragment() {
 	/* few points of the picture for a scale: then each wet scale shone alone, and the tail before the lens was a heap of white and grey dots, worst at night. Its relief and folds are read coarser there and its shine is wider */
 	vec2 ux = dFdx(UV) * 2048.0, uy = dFdy(UV) * 2048.0; float small = smoothstep(0.7, 3.2, sqrt(max(dot(ux, ux), dot(uy, uy)))), deep_ = bump * mix(1.0, 0.55, small);
 	vec3 c = texture(skin, UV, 0.5 * small).rgb, o = texture(orm, UV, 1.6 * small).rgb, n = texture(relief, UV, 1.6 * small).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
+	vec3 painted = c; if (blue_young > 0.0) c = body_blue(c);   /* the clean hide alone, before wounds and blood: his blood is green */
 	if (hurt > 0.0) {
 		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open) * smoothstep(0.02, 0.10, w.r); // whole hide (order 0) has no edge
-		vec3 h = texture(hurt_skin, UV).rgb; float fresh = repaint * smoothstep(0.012, 0.05, length(h - c)); /* only what the wound has changed: not the mouth and not a reddish hide */ float meat = (1.0 - machine) * open * smoothstep(0.02, 0.12, h.r - max(h.g, h.b) * 0.9);
+		vec3 h = texture(hurt_skin, UV).rgb; float fresh = repaint * smoothstep(0.012, 0.05, length(h - painted)); /* only what the wound has changed: not the mouth and not a reddish hide */ float meat = (1.0 - machine) * open * smoothstep(0.02, 0.12, h.r - max(h.g, h.b) * 0.9);
 		float red = smoothstep(0.10, 0.35, (h.r - max(h.g, h.b)) / (h.r + 0.01)) /* the dark rims of a wound as well */, pale = smoothstep(0.12, 0.45, h.g); vec3 raw = mix(mix(blood_dark, blood_pale, smoothstep(0.03, 0.5, h.r)), blood_fat * 0.55, 0.75 * pale);
 		float wire = machine * smoothstep(0.0, 0.08, h.b - h.r); // blue wires and dark tears of the robot: soaked in oil
-		h = mix(h * mix(vec3(1.0), vec3(0.40, 0.17, 0.17), meat), raw, fresh * max((1.0 - machine) * red, wire)); // raw meat is darker than the picture, and wet
+		h = mix(body_blue(h) * mix(vec3(1.0), vec3(0.40, 0.17, 0.17), meat), raw, fresh * max((1.0 - machine) * red, wire)); // raw meat is darker than the picture, and wet
 		c = mix(c * (1.0 - 0.6 * edge), h, open); n = mix(n, texture(hurt_relief, UV).rgb, open); o.g = mix(o.g, 0.34, 0.8 * meat); o.b = mix(o.b, 0.0, meat); e *= 1.0 - open;
 		e += machine * edge * vec3(2.2, 0.5, 0.08); // torn plate still glows at its edge
 	}
@@ -40,7 +41,6 @@ void fragment() {
 	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine); float below = sunk((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y, c, o.g, o.b);
 	if (look_snow.x > 0.0) { float s_ = 0.5; o.b *= 1.0 - lk_snow(beside * 3.0, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.50 * (1.0 - water.x), c, o.g, s_); }   // it lies on backs and shoulders
 	space_form(c, o.g, o.b, e, UV, w, NORMAL, VIEW);
-	if (look_wet.z > 0.0) { c = body_night(c, look_wet.z); SPECULAR = 0.5 * (1.0 - 0.6 * look_wet.z) /* lamps lay as white paint on a wet back */; }
-	ALBEDO = c; ROUGHNESS = mix(max(body_wet(o.g), 0.46 * small), 0.92, below); METALLIC = o.b; SPECULAR = mix(mix(0.5, 0.14, small * (1.0 - o.b)), 0.12, below);   /* the wide shine carries less light: in a low sun the whole flank turned beige and lost its blue */ AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = deep_; EMISSION = e * glow + (1.0 - 0.55 * below) * body_light(VERTEX, c, n, deep_, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
-	EMISSION += body_drops((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, length(VERTEX));
+	ALBEDO = c; ROUGHNESS = mix(max(body_wet(o.g), 0.46 * small), 0.92, below); METALLIC = o.b; SPECULAR = mix(mix(0.5, 0.14, small * (1.0 - o.b)), 0.12, below) * (1.0 - 0.6 * look_wet.z) /* lamps lay as white paint on a wet back */;   /* the wide shine carries less light: in a low sun the whole flank turned beige and lost its blue */ AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = deep_; EMISSION = e * glow + (1.0 - 0.55 * below) * body_light(VERTEX, c, n, deep_, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX) * mix(0.55, 1.0, smoothstep(0.10, 0.50, o.r)); /* less light of the sky deep in a fold */
+	EMISSION += body_drops((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, length(VERTEX)) + body_beads(vec3(beside.x, high, beside.y), (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, length(VERTEX), length(MODEL_MATRIX[1].xyz));
 }

@@ -15,6 +15,6 @@ public static class Streaks
     {
         var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, ground.GetMeshArrays()); m.SurfaceSetMaterial(0, ground.Material); var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var a in new[] { 1f, 0f }) foreach (var (at, c, way) in lights) foreach (var uv in new[] { new Vector2(0, 0), new(1, 0), new(1, 1), new(0, 0), new(1, 1), new(0, 1) }) { st.SetColor(new Color(c, a)); st.SetNormal(way); st.SetUV(uv); st.AddVertex(at); }
-        st.Commit(m); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/streak.gdshader"), RenderPriority = 1 }; mat.SetShaderParameter(Names.Of("power"), power); all.Add(mat); was = -1; m.SurfaceSetMaterial(1, mat); return m;
+        if (Main.ArgF("streaks", 1) <= 0) return m; st.Commit(m); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/streak.gdshader"), RenderPriority = 1 }; mat.SetShaderParameter(Names.Of("power"), power); all.Add(mat); was = -1; m.SurfaceSetMaterial(1, mat); return m;
     }
 }

@@ -12,6 +12,7 @@ public partial class Lamps : Node3D
     public void Heads(Vector4[] to) { var l = Away ?? all; for (int i = 0; i < to.Length; i++) { if (i >= near.Count || near[i].i >= l.Count) { to[i] = default; continue; } var (at, yaw) = l[near[i].i]; to[i] = new Vector4(at.X + MathF.Sin(yaw) * Reach, at.Y + Height, at.Z + MathF.Cos(yaw) * Reach, 1); } }
     /// <summary>How well the street lamps light a place, 0 none .. 1 a street; far: metres they count from.</summary>
     public float Near(float x, float z, float far) { float n = 0; for (int i = 0; i < all.Count && n < 3; i++) { float dx = all[i].at.X - x, dz = all[i].at.Z - z, d = (dx * dx + dz * dz) / (far * far); if (d < 1 && (i >= gone.Length || !gone[i])) n += 1.5f * (1 - d); } return MathF.Min(1, n / 3); }
+    LampMap map; public override void _ExitTree() => map?.End();
     public Lamps() { all = new(); }
     public Lamps(List<(Vector3, float)> places) { all = places; }
     /// <summary>One lamp every 24 m on both sides of the streets of an island (a grid of blocks), turned to the road.</summary>
@@ -56,8 +57,9 @@ public partial class Lamps : Node3D
     /// <summary>k: 0 day .. 1 night.</summary>
     public void Follow(Vector3 eye, float k, float dt)
     {
-        if (Stands != null && (look -= dt) <= 0) { look = .1f; for (int i = 0; i < gone.Length; i++) if (gone[i] == Stands(i)) { gone[i] = !gone[i]; Set(i, !gone[i]); if (!gone[i]) down[i] = false; tilt.RemoveAll(q => q.i == i); } else if (!gone[i] && !down[i] && Lies != null && Lies(i) is var to && !float.IsNaN(to)) { down[i] = true; tilt.Add((i, 0, to)); } }
+        if (Stands != null && (look -= dt) <= 0) { look = .1f; for (int i = 0; i < gone.Length; i++) if (gone[i] == Stands(i)) { gone[i] = !gone[i]; map?.Changed(); Set(i, !gone[i]); if (!gone[i]) down[i] = false; tilt.RemoveAll(q => q.i == i); } else if (!gone[i] && !down[i] && Lies != null && Lies(i) is var to && !float.IsNaN(to)) { down[i] = true; tilt.Add((i, 0, to)); } }
         for (int j = tilt.Count - 1; j >= 0; j--) { var (i, t, to) = tilt[j]; t += dt; float q = MathF.Min(1, t / 0.75f); Tilt(i, 1.53f * q * q, to); if (q >= 1) tilt.RemoveAt(j); else tilt[j] = (i, t, to); }
+        if (k > .01f) { if (map == null && this.all.Count > 0) map = new LampMap(this.all, gone); map?.Step(gone, dt); }
         if (MathF.Abs(k - on) > .004f) { on = k; head.SetShaderParameter(Names.Of("power"), 9 * k); pool.SetShaderParameter(Names.Of("power"), .15f * k); foreach (var p in pools) p.Visible = k > .01f; }
         if ((wait -= dt) > 0) return; wait = .15f; near.Clear(); int standing = 0; var all = Away ?? this.all; if (k > .01f) for (int i = 0; i < all.Count; i++) if (Away != null || !gone[i] && !down[i]) { standing++; float d = all[i].at.DistanceSquaredTo(eye); if (d < 110 * 110) near.Add((d, i)); } /* no real light stands farther off, so only these need an order */ near.Sort(); float far = standing <= Lights ? 60 : Lights == 0 ? 0 : near.Count > Lights ? MathF.Sqrt(near[Lights].d) : 110; pool.SetShaderParameter(Names.Of("real"), far);
         for (int i = 0; i < real.Count; i++) { bool v = i < Lights && i < near.Count && near[i].d < far * far; real[i].Visible = v; if (!v) continue; var (at, yaw) = all[near[i].i]; real[i].Position = at + new Vector3(MathF.Sin(yaw) * Reach, Height - .1f, MathF.Cos(yaw) * Reach); real[i].LightEnergy = 5.5f * k * (1 - Mathf.SmoothStep(far * .65f, far * .95f, MathF.Sqrt(near[i].d))); }

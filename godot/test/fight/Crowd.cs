@@ -4,11 +4,11 @@ static class Crowd
 {
     public sealed class Sum { public float Time, Opened, Hero, Any, Rivals, Three, HeroTwo, Both, Quiet; public int Glory, Joined, Quarrels, Left, Eaten, Blows, Struck, Thirds, Won, Seized, Matches; public float[] Attack = new float[4]; public void Add(Sum o) { Time += o.Time; Opened += o.Opened; Hero += o.Hero; Joined += o.Joined; Glory += o.Glory; Quarrels += o.Quarrels; Left += o.Left; Eaten += o.Eaten; Any += o.Any; Rivals += o.Rivals; Three += o.Three; HeroTwo += o.HeroTwo; Both += o.Both; Blows += o.Blows; Struck += o.Struck; Thirds += o.Thirds; Won += o.Won; Seized += o.Seized; Matches += o.Matches; } }
     static bool Busy(Fighter a) => a.Attack != Attack.None && a.Phase != Phase.Recoil || a.SweepT >= 0 || a.DashT > 0 || a.Stomping || a.Beam.Lit;
-    public static Sum Free(int n, float most = 600, Level level = Level.Normal)
+    public static Sum Free(int n, float most = 600, Level level = Level.Normal, int from = 0)
     {
         var all = new Sum(); Parallel.For(1, n + 1, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
-            uint seed = (uint)i; var s = Setup.Free(seed, 3, level); var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = new HumanPilot(g, seed); var q = new Sum { Matches = 1 }; var P = g.Hero;
+            uint seed = (uint)(i + from); var s = Setup.Free(seed, 3, level); var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var b = new Brawl(); var g = w.Match = new Match(w, s, b, w.Town); var p = new HumanPilot(g, seed); var q = new Sum { Matches = 1 }; var P = g.Hero;
             while (g.Ending == Ending.None && w.Time < most)
             {
                 p.Step(w); w.Step(); int k = w.Monsters.Count; bool any = false, riv = false; int on = 0, busy = 0; for (int j = 0; j < k; j++) if (b[j] is { } a && a.M.Alive && a.Foe >= 0 && w.Monsters[a.Foe].Alive) { float d = MathF.Sqrt(MathF.Pow(a.M.X - w.Monsters[a.Foe].X, 2) + MathF.Pow(a.M.Z - w.Monsters[a.Foe].Z, 2)); if (d > 8 * MathF.Max(a.M.R, w.Monsters[a.Foe].R)) continue; any = true; if (a.Foe != P.Id) riv = true; else { on++; if (Busy(a)) busy++; } }
