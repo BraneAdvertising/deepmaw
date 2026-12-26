@@ -15,14 +15,14 @@ public partial class SoundView
     /// <summary>seen: is this person in plain sight of the monster. metres is not used on purpose: strings, heart and cluster follow the time in sight alone, for the music must not tell how near it is; that is for the steps. When this is asked, Chased is not needed; Lives brings the breath, its heart is silent here (it told the distance).</summary>
     public void Hunted(bool seen, float metres, bool alive = true)
     {
-        asked = preyed = frame; quietTo = 14; if (!alive) { fear = default; return; } if (fear.Step(MathF.Min(0.1f, (float)GetProcessDeltaTime()), seen, Fear.Unknown)) Sound1("chase.sting", -17, 3, stings++);
+        asked = preyed = frame; quietTo = 14; if (!alive) { fear = default; return; } switch (fear.Step(MathF.Min(0.1f, (float)GetProcessDeltaTime()), seen, Fear.Unknown)) { case 2: Sound1("chase.sting", -17, 3, stings++); break; case 1: Sound1("chase.swell", -25, 0, stings++); break; }
         Layers3("chase", fear.Now, -31, -26, -30);
         if (fear.Now > 0.03f) Hold("heart", 1, -30 + 5 * fear.Now + Mathf.LinearToDb(MathF.Min(1, 3 * fear.Now)), null, 1, 0.85f + 0.55f * fear.Now, "Air");
     }
     /// <summary>For the monster's player: the best glow on the screen, 0..1, and how far away that one is.</summary>
     public void Hunts(float glow, float metres)
     {
-        asked = frame; quietTo = 5; if (prey.Step(MathF.Min(0.1f, (float)GetProcessDeltaTime()), glow > 0.5f, metres) && now - scented > 6) { scented = now; Sound1("prey.scent", -22, 2, stings++); }
+        asked = frame; quietTo = 5; if (prey.Step(MathF.Min(0.1f, (float)GetProcessDeltaTime()), glow > 0.5f, metres) > 0 && now - scented > 6) { scented = now; Sound1("prey.scent", -22, 2, stings++); }
         float a = MathF.Max(0.12f, prey.Now); Hold("prey.low", 0, -35 + 6 * a, null, 1, 1, "Air"); Hold("prey.drum", 0, prey.Now < 0.25f ? -64 : -32 + 8 * prey.Now, null, 1, 1, "Air");
     }
     /// <summary>A person is hunted by a player: nothing in the music may follow the distance.</summary>

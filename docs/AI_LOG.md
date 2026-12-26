@@ -9011,3 +9011,7 @@ Only this log was in conflict, both sides kept. Build 0 errors, loose PASS, one 
 - **Tests:** test/sound: see the commit; core not run again since 1014 passed.
 - **Not verified:** by ear; with people; five stings in ninety seconds may be too many.
 - **Sample:** docs/art/port/sound_48_hunted_real_round.ogg, a guest in that round, 62 s.
+
+## 2026-12-26 Port, sound lane (branch h33/audio): fewer stings in Hunted
+- **Goal (lead):** the full sting only after 20 s unseen, otherwise a short soft swell. **Changed:** core/Sound/Afoot.cs (Fear.Step says 2, 1 or 0), SoundHunted.cs, pack hunted (chase.swell, made by us), levels, test/sound.
+- **Measured:** the same round of three programs as before: 1 sting and 3 swells for each guest (5 stings before). **Tests:** test/sound 32 PASS. **Not verified:** by ear.
