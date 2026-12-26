@@ -327,18 +327,18 @@ In a real match, all other sound with it (`tools/port/sound/talk.sh`, then `hear
 Whoever is a person gets no dot, no arrow and no distance: the ear has to tell. `core/Sound/Afoot.cs` counts in metres. Here (under 30 m): everything. Next street (30 to 150 m): the body of the step, and the windows beside one rattle on its side. Far: a dull thud, late, and the streets answer. Roars and falling houses follow the same law. It comes at the moment at which the ground shakes (the pc lane's core/Play/Quake.cs uses the same delay). Left and right are parted by up to 16 dB on foot (5 before).
 Measured (`tools/port/sound/tread.py`):
 
-    R   2 at   20 m:  -26.7 dBFS,   126 Hz, after 0.09 s, its side +16.0 dB, after 0.45 s still  -9.3 dB
-    R   2 at   60 m:  -40.4 dBFS,    76 Hz, after 0.17 s, its side +16.0 dB, after 0.45 s still  -7.1 dB
-    R   2 at  200 m:  -46.0 dBFS,   102 Hz, after 0.62 s, its side  +6.1 dB, after 0.45 s still  -0.7 dB
-    R   2 at  600 m:  -55.3 dBFS,   100 Hz, after 0.94 s, its side  +4.6 dB, after 0.45 s still  -0.0 dB
-    R   6 at   20 m:  -19.3 dBFS,   157 Hz, after 0.03 s, its side +16.0 dB, after 0.45 s still  -8.6 dB
-    R   6 at   60 m:  -30.0 dBFS,   301 Hz, after 0.01 s, its side +15.9 dB, after 0.45 s still  -9.5 dB
-    R   6 at  200 m:  -36.9 dBFS,    93 Hz, after 0.33 s, its side +13.3 dB, after 0.45 s still  -1.2 dB
-    R   6 at  600 m:  -44.3 dBFS,   117 Hz, after 0.97 s, its side  +5.3 dB, after 0.45 s still  -0.1 dB
-    R  14 at   20 m:  -19.7 dBFS,   144 Hz, after 0.00 s, its side  +8.4 dB, after 0.45 s still  -6.5 dB
-    R  14 at   60 m:  -27.4 dBFS,   165 Hz, after 0.00 s, its side  -0.4 dB, after 0.45 s still  -2.4 dB
-    R  14 at  200 m:  -33.8 dBFS,    86 Hz, after 0.00 s, its side +12.7 dB, after 0.45 s still  -4.9 dB
-    R  14 at  600 m:  -37.9 dBFS,    86 Hz, after 0.67 s, its side  +5.5 dB, after 0.45 s still  -0.0 dB
+    R   2 at   20 m:  -26.7 dBFS,   126 Hz, after 0.03 s, its side +16.0 dB, after 0.45 s still -10.9 dB
+    R   2 at   60 m:  -40.4 dBFS,    76 Hz, after 0.12 s, its side +16.0 dB, after 0.45 s still  -8.2 dB
+    R   2 at  200 m:  -46.5 dBFS,   100 Hz, after 0.61 s, its side  +6.1 dB, after 0.45 s still  -0.7 dB
+    R   2 at  600 m:  -56.0 dBFS,   114 Hz, after 0.96 s, its side  +4.6 dB, after 0.45 s still  -0.0 dB
+    R   6 at   20 m:  -19.5 dBFS,   157 Hz, after 0.07 s, its side +16.0 dB, after 0.45 s still  -7.6 dB
+    R   6 at   60 m:  -30.0 dBFS,   323 Hz, after 0.04 s, its side +15.9 dB, after 0.45 s still  -8.4 dB
+    R   6 at  200 m:  -36.8 dBFS,    93 Hz, after 0.42 s, its side +13.1 dB, after 0.45 s still  -0.2 dB
+    R   6 at  600 m:  -47.7 dBFS,   117 Hz, after 0.53 s, its side  +5.3 dB, after 0.45 s still  -0.2 dB
+    R  14 at   20 m:  -18.4 dBFS,   141 Hz, after 0.00 s, its side +15.9 dB, after 0.45 s still  -8.1 dB
+    R  14 at   60 m:  -24.8 dBFS,   178 Hz, after 0.00 s, its side +16.0 dB, after 0.45 s still  -9.4 dB
+    R  14 at  200 m:  -30.7 dBFS,    86 Hz, after 0.02 s, its side +15.9 dB, after 0.45 s still  -4.7 dB
+    R  14 at  600 m:  -38.1 dBFS,    95 Hz, after 0.91 s, its side  +5.5 dB, after 0.45 s still  -0.1 dB
 
 **Hunted** (Survival with a player as the monster), `game/Audio/SoundHunted.cs`, each picture: `sound.Hunted(seen, metres, alive)` for a person, `sound.Hunts(glow, metres)` for the monster's player. While nobody is seen the score steps back 14 dB and the steps lead. Seen: strings jump in; a drone, short bows and a trembling cluster come one after the other as the fear grows (nearer and longer seen = more, `Fear`), the heart with them; about eight seconds after the sight is lost it is gone; a blink of half a second starts no second sting. The monster's player gets low brass, a slow drum, and a short call when somebody comes into view. All of it made by us (pack hunted, 0.4 MB).
 Samples: docs/art/port/sound_46_hunted.ogg, sound_47_steps_far_near.ogg, each with its .txt.

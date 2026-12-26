@@ -6,7 +6,7 @@ if len(sys.argv) < 3: subprocess.run(['bash', '-c', '. ~/.dmport/env.sh; cd "$0/
 w = wave.open(D + '/tread.wav'); sr = w.getframerate(); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32768; log = open(D + '/tread.log', errors='replace').read(); L = [tuple(map(float, m)) for m in re.findall(r'^TREAD (\S+) (\S+) (\S+) (\S+)', log, re.M)]
 def env(x): n = int(.01 * sr); return np.sqrt((x[:len(x) // n * n].reshape(-1, n) ** 2).mean(1))
 # the recording begins a little before or after the clock of the scene, and without a sound card it runs a little slow: fitted to the loudest steps
-E = env(a.mean(1)); best = max(((sum(np.log(E[int(100 * (o + k * t)):int(100 * (o + k * t)) + 12].max() + 1e-5) - np.log(E[max(0, int(100 * (o + k * t)) - 12):int(100 * (o + k * t))].max() + 1e-5) for r, d, s, t in L if d == 20 and 100 * (o + k * t) + 12 < len(E)), o, k) for o in np.arange(-1.5, 1.5, .02) for k in np.arange(.9, 1.011, .005)))
+E = env(a.mean(1)); best = max(((sum(np.log(E[int(100 * (o + k * t)):int(100 * (o + k * t)) + 12].max() + 1e-5) - np.log(E[max(0, int(100 * (o + k * t)) - 12):int(100 * (o + k * t))].max() + 1e-5) for r, d, s, t in L if d <= 60 and 100 * (o + k * t) + 12 < len(E)), o, k) for o in np.arange(-1.5, 1.5, .02) for k in np.arange(.95, 1.006, .001)))
 _, o, k = best; print(f'clock: {o:+.2f} s, x {k:.3f}'); T = {}
 for r, d, s, t in L:
     i = int((o + k * t) * sr); x = a[i:i + int(1.5 * sr)]

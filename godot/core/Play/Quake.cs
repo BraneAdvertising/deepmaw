@@ -15,7 +15,7 @@ public sealed class Quake
     public static float Swings(float r, float d) => Math.Clamp(9 * MathF.Pow(2 / r, 0.6f), 1.8f, 9) * (1 - 0.3f * Num.Smooth(60, 500, d));
     public static float Lasts(float r, float d) => Math.Clamp(0.10f * MathF.Pow(r / 2, 0.65f), 0.08f, 0.9f) * (1 + 0.5f * Num.Smooth(60, 500, d));
     /// <summary>Seconds after the step in which the push arrives: the delay with which the same step is heard (game/Audio/SoundView.cs, Play). arm: the yardstick of the ear on foot, of: the size it hears with.</summary>
-    public static float Arrives(float r, float d, float arm, float of) { float u = d / (MathF.Max(0.1f, arm) * MathF.Sqrt(Math.Clamp(r / of, 1, 1000))); return MathF.Min(1.2f, Math.Clamp(0.035f * (u - 4), 0, 0.45f) * (0.6f + 4.5f * Hearing.Of(r))); }
+    public static float Arrives(float r, float d, float arm, float of) => Afoot.Late(r, d, arm, of);   /* one function for ear and ground */
 
     struct Push { public float At, Hard, Turn, Fade, Side; } readonly Push[] all = new Push[24]; int next; float now;
     /// <summary>Metres the eye goes down, radians it nods and rolls.</summary>
