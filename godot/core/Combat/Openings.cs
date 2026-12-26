@@ -16,7 +16,7 @@ public sealed partial class Brawl
     /// <summary>Health after the first fall; after later ones Tuning.UpHealth.</summary>
     public static float FirstUp = 0.7f;
     /// <summary>Duel only, a computer against a person: what its hits are multiplied by on each level (Match sets Edge from it), and what those of the person are by hero, so that four ways to play are worth the same. Fitted with `test/fight -- duelfit`.</summary>
-    public static readonly float[] DuelEdge = { 2.1f, 1.88f, 1.25f, 1.17f }, HeroEdge = { 0.49f, 1.05f, 0.82f, 1.05f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1.05f, 0.98f, 1.32f }; public float Edge = 1; public bool Duel;
+    public static readonly float[] DuelEdge = { 2.5f, 1.97f, 1.36f, 1.39f }, HeroEdge = { 0.49f, 1.05f, 0.82f, 1.05f }, /* of a rival by its species */ RivalEdge = { 0.8f, 1.05f, 0.98f, 1.32f }; public float Edge = 1; public bool Duel;
     /// <summary>Duel only: the bigger the two are, the longer a hold locks the one who was hit first, so the same rival won 17 of 100 at R 1 and 72 at R 20. At R 1, 8, 20, 100 and beyond.</summary>
     static float SizeEdge(float r) { float x = MathF.Log2(MathF.Max(1, r)); return x < 3 ? Num.Lerp(1.72f, 0.93f, x / 3) : x < 4.32f ? Num.Lerp(0.95f, 0.66f, (x - 3) / 1.32f) : Num.Lerp(0.66f, 1.05f, Num.Clamp01((x - 4.32f) / 2.32f)); }
     /// <summary>Duel only: from the fourth minute on every hit counts for more, up to that much in the seventh: it is fought out, not waited out.</summary>

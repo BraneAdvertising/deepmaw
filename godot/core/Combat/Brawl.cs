@@ -296,7 +296,7 @@ public sealed partial class Brawl : IBrawl
     void Clash(Fighter a, Fighter v)
     {
         var m = a.M; var o = v.M; float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; End(a); End(v); how = Move.Clash; Hurt(a, v, ClashShare, 0, 0, 0, 0); Hurt(v, a, ClashShare, 0, 0, 0, 0); w.Emit(EventKind.Clash, 0.5f * (m.X + o.X), m.ChestY, 0.5f * (m.Z + o.Z), MathF.Max(m.R, o.R), m.Id, o.Id);
-        if (a.Down > 0 || v.Down > 0 || m.R > 1.7f * o.R || o.R > 1.7f * m.R) return; a.Lock = o.Id; v.Lock = m.Id; a.LockT = v.LockT = 0; a.LockEnd = v.LockEnd = (1.1f + 1.1f * Big(MathF.Max(m.R, o.R))) * w.Rng.Range(0.85f, 1.2f); a.LockPush = v.LockPush = 0; a.Pulls = v.Pulls = 0; a.FreeAt = w.Rng.Range(-0.25f, 0.25f);
+        if (a.Down > 0 || v.Down > 0 || m.R > 1.7f * o.R || o.R > 1.7f * m.R) return; a.Lock = o.Id; v.Lock = m.Id; a.LockT = v.LockT = 0; a.LockEnd = v.LockEnd = (1.1f + 1.1f * Big(MathF.Max(m.R, o.R))) * w.Rng.Range(0.85f, 1.2f); a.LockPush = v.LockPush = 0; a.Pulls = v.Pulls = 0; a.FreeAt = v.FreeAt = w.Rng.Range(-0.25f, 0.25f); /* for both: Shove reads that of the first in the list, whoever began; before, a clash begun by the second was decided by an old clock */
     }
     /// <summary>The heavier one walks the other back; whoever pushes harder (taps) can turn it round.</summary>
     void Shove(Fighter a, Fighter b, float dt)
