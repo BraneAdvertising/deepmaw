@@ -237,7 +237,7 @@ trumpet: horn, bugle, trombone, saxophone, tuba
 flute: recorder, ~clarinet, pipe
 xylophone: glockenspiel, marimba
 harp: lyre > small harp
-robot: butler, robot butler, android, cyborg, android, droid, tin robot, machine
+robot: butler, robot butler > hatted robot, android, cyborg, android, droid, tin robot, machine
 television: tv, flat screen, telly, tv set, screen, monitor
 old television: retro tv, old tv
 computer: laptop, notebook, pc
