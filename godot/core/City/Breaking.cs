@@ -186,7 +186,7 @@ public sealed class Breaking : ISystem
     }
     void Take(House h, int x0, int z0 /* where the limb was, whole metres from the corner of the house */, List<int> took, int who)
     {
-        int k = took.Count; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; foreach (int q in took) { var (x, y, z) = h.Middle(q); sx += x; sy += y; sz += z; } h.From(h.X0 + x0, h.Z0 + z0); Hit(h, BlowKind.Bite, sx / k, sy / k, sz / k, MathF.Cbrt(k) * House.Room * 0.6f, k, who); if (k >= Shove) { group.Clear(); group.AddRange(took); Shoved(h, who); }
+        int k = took.Count; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; foreach (int q in took) { var (x, y, z) = h.Middle(q); sx += x; sy += y; sz += z; } { float mx = Even(sx / k), mz = Even(sz / k); float much = Even(k * Mounds.PerRoom * Left); Mounds.Add(mx, mz, mx, mz, Even(MathF.Max(6, Mounds.Foot(much))), much); if (!Follows) Crumbs += much; } /* what a body breaks out of a house lies there too: until then only what fell left rubble */ h.From(h.X0 + x0, h.Z0 + z0); Hit(h, BlowKind.Bite, sx / k, sy / k, sz / k, MathF.Cbrt(k) * House.Room * 0.6f, k, who); if (k >= Shove) { group.Clear(); group.AddRange(took); Shoved(h, who); }
     }
 
     /// <summary>A large body does not eat what it runs into in one go, it breaks it loose (web: js/breakup.js, loose): from Shove rooms on what one step takes out of a house is seen to fall as well. For the eye, the ear and the dust only.</summary>
@@ -194,6 +194,10 @@ public sealed class Breaking : ISystem
     {
         int now = 0; foreach (var f in Falls) if (f.Only) now++; if (now < Shoves && group.Count >= Shove + now /* the more there are, the larger: a street of small houses would take the places of the tower */) Start(h, who, true, true);
     }
+    /// <summary>The share of a room's rubble that stays where a body broke the room out.</summary>
+    const float Left = 0.45f;
+    /// <summary>Cubic metres of it so far, for the tests.</summary>
+    public double Crumbs { get; private set; }
     const int Shove = 5, Shoves = 36; int shoved;
 
     bool InCourt(int id) { foreach (var v in court) if (v.House.Id == id) return true; return false; }
@@ -285,10 +289,10 @@ public sealed class Breaking : ISystem
     const float Share = 0.15f;
     void Heap(float x0, float z0, float x1, float z1, float r, int rooms, float feeds = 1)
     {
-        if (rooms <= 0) return; int n = feeds < 1 ? Math.Clamp(rooms / 24, 1, 20) /* what a large body ran down lies in larger pieces: small ones are crumbs to it, and each is a word online */ : Math.Clamp(rooms / 10, 1, 40); float each = rooms * RoomMass / n, size = Growth.RadiusOf(each * 0.5f), wide = Even(Math.Clamp(r * 0.85f, 4, 15)), part = Even(rooms * Mounds.PerRoom * feeds / n); var g = new Rng(unchecked((uint)((int)(Even(x0) * 64) * 73856093 ^ (int)(Even(z1) * 64) * 19349663 ^ rooms * 83492791))); if (!Follows) Rubble += rooms * RoomMass * feeds;
+        if (rooms <= 0) return; int n = feeds < 1 ? Math.Clamp(rooms / 24, 1, 20) /* what a large body ran down lies in larger pieces: small ones are crumbs to it, and each is a word online */ : Math.Clamp(rooms / 10, 1, 40); float each = rooms * RoomMass / n, size = Growth.RadiusOf(each * 0.5f), part = Even(rooms * Mounds.PerRoom * feeds / n), wide = Even(MathF.Max(Math.Clamp(r * 0.68f, 4, 13), Mounds.Foot(part))); var g = new Rng(unchecked((uint)((int)(Even(x0) * 64) * 73856093 ^ (int)(Even(z1) * 64) * 19349663 ^ rooms * 83492791))); if (!Follows) Rubble += rooms * RoomMass * feeds;
         for (int i = 0; i < n; i++)
         {
-            float a = g.Next() * Num.Tau, d = MathF.Sqrt(g.Next()) * r * 1.1f, u = g.Next(), x = Even(x0 + (x1 - x0) * u + MathF.Cos(a) * d), z = Even(z0 + (z1 - z0) * u + MathF.Sin(a) * d); Mounds.Add(x, z, x, z, wide, part); if (Follows) continue;
+            float a = g.Next() * Num.Tau, d = MathF.Sqrt(g.Next()) * r * 0.85f /* a heap, not a carpet */, u = g.Next(), x = Even(x0 + (x1 - x0) * u + MathF.Cos(a) * d), z = Even(z0 + (z1 - z0) * u + MathF.Sin(a) * d); Mounds.Add(x, z, x, z, wide, part); if (Follows) continue;
             int e = world.Food.Add(FoodKind.Debris, x, world.Island.HeightAt(x, z), z, a, size); world.Food.Mass[e] = each * Feeds * feeds; pieces.Add((e, x, z, wide, part));
         }
     }
