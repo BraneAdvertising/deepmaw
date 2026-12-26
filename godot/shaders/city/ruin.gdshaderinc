@@ -99,7 +99,7 @@ void fragment() {
 	if (sagging > 0.02) { float way = abs(noise(mp * 0.55 + seed * 17.0) + 0.35 * noise(mp * 1.9) - 0.67), run = smoothstep(0.02, 0.5, sagging); col *= mix(1.0, 0.12, run * (1.0 - smoothstep(0.012, 0.03 + 0.03 * sagging, way))); }   /* cracks run from the middle outwards */
 #endif
 	if (lamp_on) lit += col * WARM * (0.45 + 0.75 * fract(mp.y / 3.5));
-	if (k >= 2 && k <= 4 || k == 7 || k == 11) { float dust = smoothstep(0.35, 0.85, noise(mp * 0.9) * 0.7 + grit * 0.5 + (ln.y > 0.5 ? 0.12 : 0.0)); col = mix(col, vec3(0.38, 0.355, 0.31), dust * (k == 11 ? 0.65 : 0.4 + 0.35 * step(0.5, ln.y))); nr.b = mix(nr.b, 0.95, dust); }
+	if (k >= 2 && k <= 4 || k == 7 || k == 11) { float dust = smoothstep(0.35, 0.85, noise(mp * 0.9) * 0.7 + grit * 0.5 + (ln.y > 0.5 ? 0.12 : 0.0)); col = mix(col, vec3(0.38, 0.355, 0.31), dust * (k == 11 ? 0.4 : 0.4 + 0.35 * step(0.5, ln.y))); nr.b = mix(nr.b, 0.95, dust); }
 	if (k == 11) col *= 0.78;   /* a heap in the sun was as white as plaster */
 	/* soot, and edges that still glow */
 	float so = clamp(what.y * 1.5 - 0.1 + (grit - 0.5) * 0.5 * step(0.02, what.y), 0.0, 1.0); so = so * so * (3.0 - 2.0 * so); col = mix(col, vec3(0.018, 0.016, 0.015), so * 0.92); nr.b = mix(nr.b, 0.95, so); spec = mix(spec, 0.2, so); lit *= 1.0 - so;
@@ -112,7 +112,7 @@ void fragment() {
 	if (broken > 0.02) {   /* what falls does not come down as one clean front: cracks open between blocks of two to three metres, the panes are gone */
 		vec3 q = mp / vec3(2.6, 2.1, 2.6) + 0.35 * vec3(noise(mp * 0.8), noise(mp * 0.8 + 9.0), noise(mp * 0.8 + 21.0)), id = floor(q); float near1 = 9.0, near2 = 9.0; for (int i = 0; i < 27; i++) { vec3 o = vec3(float(i % 3), float(i / 3 % 3), float(i / 9)) - 1.0, c = id + o; vec3 at = c + 0.15 + 0.7 * vec3(h2(c.xy + c.z * 7.0), h2(c.yz + c.x * 5.0 + 3.0), h2(c.zx + c.y * 9.0 + 8.0)); float l = length(at - q); if (l < near1) { near2 = near1; near1 = l; } else near2 = min(near2, l); }
 		float seam = near2 - near1 + 0.10 * (noise(mp * 2.7) - 0.5), open = 0.085 * broken * smoothstep(0.2, 0.6, noise(mp * 0.33 + 5.0));   /* not every seam opens, or it looks like a giraffe */ if (seam < open * (0.6 + 0.8 * grit)) { if (broken > 0.35 && !IN_SHADOW_PASS) discard; col *= 0.12; } col *= mix(1.0, smoothstep(open, open + 0.10, seam) * 0.25 + 0.75, broken); spec *= 1.0 - 0.7 * broken; if (k == 0 && nr.b < 0.35) { col *= 1.0 - 0.8 * broken; nr.b = mix(nr.b, 0.9, broken); } }
-	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, vec3(0.30, 0.268, 0.228) * (0.45 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
+	if (crushed > 0.02) { float g = smoothstep(0.05, 0.75, crushed); col = mix(col, mix(vec3(0.30, 0.268, 0.228), vec3(0.31, 0.15, 0.10), smoothstep(0.45, 0.6, noise(mp * 0.8 + 3.0)) * step(0.35, h1(seed * 53.0))) * (0.4 + 0.95 * grit), g * (0.55 + 0.35 * noise(mp * 0.7))); nr.b = mix(nr.b, 0.95, g); metal *= 1.0 - g; spec = mix(spec, 0.3, g); }   /* ground up and full of dust */
 #endif
 	ALBEDO = col; vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec; { vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); AO = sky_share((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn); EMISSION += street_light(ALBEDO, wn, AO); }
 #ifdef MASK
