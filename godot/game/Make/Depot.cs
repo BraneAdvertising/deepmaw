@@ -17,7 +17,14 @@ public static class Depot
     public static int Room => Page * Pages;
     public static int Used { get { int n = Page * Pages; foreach (var g in free.Values) n -= g; return n; } }
     static Image Blank(float[] f) { var b = new byte[Page * 16]; if (f != null) Buffer.BlockCopy(f, 0, b, 0, b.Length); return Image.CreateFromData(Side, Side, false, Image.Format.Rgbaf, b); }
-    static Texture2DArray Rows { get { if (rows != null) return rows; var a = new Godot.Collections.Array<Image>(); for (int i = 0; i < Pages; i++) a.Add(Blank(null)); rows = new Texture2DArray(); rows.CreateFromImages(a); return rows; } }
+/* the picture has as many pages as are needed, in steps of Step: all 64 are 64 MB on the card, and a match of Free Play fills 12 */
+    static readonly int Step = Math.Max(1, (int)Main.ArgF("depot", 16)); static int layers;
+    static Texture2DArray Rows { get { if (rows == null) Reserve(1); return rows; } }
+    /// <summary>Room for so many pages. While a match loads, by who will make many things (Maker); growing later copies all that is there, some milliseconds.</summary>
+    public static void Reserve(int most)
+    {
+        most = Math.Min(Pages, (most + Step - 1) / Step * Step); if (most <= layers) return; layers = most; var a = new Godot.Collections.Array<Image>(); for (int i = 0; i < layers; i++) { a.Add(Blank(pages[i])); news[i] = false; } rows ??= new Texture2DArray(); rows.CreateFromImages(a);
+    }
     /// <summary>Puts a thing in, main thread; the card gets it with the next Send. null: no room.</summary>
     public static Goods Add(Packed p, string name = null)
     {
@@ -33,14 +40,14 @@ public static class Depot
         if (g == null || g.From < 0) return; int at = g.From, n = g.Length; g.From = -1; foreach (var (a, l) in free) { if (a + l == at) { free.Remove(a); at = a; n += l; break; } if (a > at) break; } if (free.TryGetValue(at + n, out int next)) { free.Remove(at + n); n += next; } free[at] = n;
     }
     /// <summary>Hands what is new to the card: at most so many pages now, a megabyte each. True: all of it is there.</summary>
-    public static bool Send(int most = Pages) { var t = Rows; for (int i = 0; i < Pages; i++) if (news[i]) { if (most-- <= 0) return false; t.UpdateLayer(Blank(pages[i]), i); news[i] = false; } return true; }
+    public static bool Send(int most = Pages) { int top = 0; for (int i = 0; i < Pages; i++) if (news[i]) top = i + 1; Reserve(top); var t = Rows; for (int i = 0; i < Pages; i++) if (news[i]) { if (most-- <= 0) return false; t.UpdateLayer(Blank(pages[i]), i); news[i] = false; } return true; }
 
     /// <summary>What the drawing program knows of each stuff: which kind of surface it has (matter() in all.gdshaderinc), how strong its marks are, its picture, what comes out where it is worn, and what the air makes of it (colour, how much).</summary>
     static (int Kind, float Strength, int Layer, float Often, float Relief, int Under, uint Patina, float Much) Look(string s) => s switch
     {
         "steel" => (1, 1, 3, 0.9f, 0.25f, 1, 0, 0), "zinc" => (1, 0, 3, 0.9f, 0.25f, 0, 0, 0), "aluminium" => (1, 0, 3, 0.9f, 0.2f, 0, 0, 0), "iron" => (2, 0, 3, 0.9f, 0.35f, 1, 0, 0), "paint" => (2, 0, -1, 1, 0, 1, 0, 0),
         "gold" => (1, 0, 3, 0.9f, 0.05f, 0, 0, 0), "silver" => (1, 0, 3, 0.9f, 0.05f, 0, 0x2a2826, 0), "copper" => (1, 0, 3, 0.9f, 0.1f, 0, 0x4fa58c, 1), "brass" => (1, 0, 3, 0.9f, 0.1f, 0, 0x5a4a1c, 0.5f), "bronze" => (1, 0, 3, 0.9f, 0.1f, 0, 0x3f7a66, 0.35f),
-        "wood" => (3, 0, 0, 1.35f, 0.8f, 3, 0, 0), "plank" => (4, 0, 0, 1.35f, 0.6f, 2, 0, 0), "cloth" => (5, 0, 1, 3, 0.5f, 0, 0, 0), "wool" => (42, 0, -1, 1, 0, 0, 0, 0), "stone" => (6, 1, 2, 0.8f, 0.8f, 3, 0, 0), "concrete" => (6, 0.4f, 2, 0.8f, 0.8f, 3, 0, 0), "plaster" => (6, 0.12f, 2, 0.8f, 0.6f, 3, 0, 0), "tile" => (37, 0.2f, 2, 0.8f, 0.8f, 3, 0, 0), "nose" => (38, 0, -1, 1, 0, 0, 0, 0), "eye" => (36, 0, -1, 1, 0, 0, 0, 0), "soil" => (6, 0.6f, 2, 0.8f, 0.8f, 0, 0, 0),
+        "wood" => (3, 0, 0, 1.35f, 0.8f, 3, 0, 0), "plank" => (4, 0, 0, 1.35f, 0.6f, 2, 0, 0), "cloth" => (5, 0, 1, 3, 0.5f, 0, 0, 0), "wool" => (42, 0, -1, 1, 0, 0, 0, 0), "stone" => (6, 1, 2, 0.8f, 0.8f, 3, 0, 0), "concrete" => (6, 0.4f, 2, 0.8f, 0.8f, 3, 0, 0), "plaster" => (6, 0.12f, 2, 0.8f, 0.6f, 3, 0, 0), "tile" => (37, 0.2f, 2, 0.8f, 0.8f, 3, 0, 0), "nose" => (38, 0, -1, 1, 0, 0, 0, 0), "skin" => (39, 0, -1, 1, 0, 0, 0, 0), "eye" => (36, 0, -1, 1, 0, 0, 0, 0), "soil" => (6, 0.6f, 2, 0.8f, 0.8f, 0, 0, 0),
         "clay" => (17, 0, 2, 0.8f, 0.5f, 3, 0, 0), "china" => (18, 0, -1, 1, 0, 3, 0, 0), "snow" => (23, 0, -1, 1, 0, 0, 0, 0), "sand" => (24, 0, -1, 1, 0, 0, 0, 0), "rubber" => (7, 0, 4, 2.5f, 0.6f, 0, 0, 0), "leather" => (20, 0, 4, 2.5f, 0.5f, 3, 0, 0), "hide" => (46, 0, -1, 1, 0, 0, 0, 0), "chitin" => (47, 0, -1, 1, 0, 0, 0, 0) /* 41 to 47: the sea lane's skins, shaders/make/skins.gdshaderinc */, "plastic" => (31, 0, -1, 1, 0, 0, 0, 0),
         "glass" or "water" => (8, 0, -1, 1, 0, 0, 0, 0), "ice" => (21, 0, -1, 1, 0, 0, 0, 0), "diamond" => (22, 1, -1, 1, 0, 0, 0, 0), "crystal" or "jewel" => (22, 0, -1, 1, 0, 0, 0, 0), "brick" => (9, 1, 2, 0.8f, 0.5f, 3, 0, 0), "fur" => (41, 0, -1, 1, 0, 0, 0, 0), "hair" => (10, 0.5f, -1, 1, 0, 0, 0, 0), "plume" => (44, 0, -1, 1, 0, 0, 0, 0), "feather" => (43, 0, -1, 1, 0, 0, 0, 0), "scale" => (45, 0, -1, 1, 0, 0, 0, 0),
         "bread" => (11, 1, -1, 1, 0, 0, 0, 0), "cake" => (11, 0.4f, -1, 1, 0, 0, 0, 0), "meat" => (27, 0, -1, 1, 0, 0, 0, 0), "cheese" => (28, 0, -1, 1, 0, 0, 0, 0), "chocolate" => (29, 0, -1, 1, 0, 0, 0, 0), "marble" => (12, 1, -1, 1, 0, 3, 0, 0), "rope" => (35, 0.5f, -1, 1, 0, 0, 0, 0), "straw" => (13, 0.5f, -1, 1, 0, 0, 0, 0), "hull" => (33, 0, -1, 1, 0, 1, 0, 0), "lacquer" => (31, 0, -1, 1, 0, 2, 0, 0), "leaf" => (34, 0, -1, 1, 0, 0, 0, 0), "fruit" => (14, 0, -1, 1, 0, 0, 0, 0), "light" => (15, 0, -1, 1, 0, 0, 0, 0),

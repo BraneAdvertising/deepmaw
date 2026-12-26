@@ -95,6 +95,14 @@ public sealed class Isles : ISystem
         var r = new Rng(home.Seed * 4099 + 19); int seas = All.FindIndex(o => o.Unit > 1), last = All.FindIndex(o => o.Unit > 100);
         void Lay(Net net, int first, int count, float from, float to, float s0, float s1, float w0 = 2.2f, float w1 = 3.6f) { float was = core; core = net == near ? 1.5f * home.Half : 1.03f * Reach; for (int t = 0, n = 0; t < 6000 && n < count; t++) { float a = r.Range(0, Num.Tau), k = r.Range(0, 1), d = MathF.Sqrt(Num.Lerp(from * from, to * to, k)), s = s0 * MathF.Pow(s1 / s0, 0.6f * k + r.Range(0, 0.4f)), way = s * r.Range(w0, w1), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (!Free(x, z, way + s, first) || !Clear(net, x, z, way + 0.6f * s)) continue; n++; Herds.Add(x, z, way, s, r, open); } core = was; }
         Lay(near, 0, 46, 2.5f * home.Half, 0.45f * Reach, 90, 330); Lay(near, 0, 40, 0.40f * Reach, 0.95f * Reach, 160, 480); Lay(near, 0, 34, 0.12f * Reach, 0.97f * Reach, 480, 1100, 0.7f, 1.1f); /* the largest of the first sea turn in narrow rounds between its islets */ Lay(far, seas, 44, 1.1f * Reach, 3.2f * Reach, 450, 2600); Lay(far, seas, 60, 3 * Reach, 12 * Reach, 1400, 5800); Lay(far, seas, 46, 1.2f * Reach, 9 * Reach, 2600, 8200, 0.7f, 1.1f);
+        /* five burning cones in an arc off the first island, each larger than the last: what a giant of 600 m sees and goes for, and eats one after the other from R 250 to 620 */
+        float laid = core; core = 1.2f * home.Half; for (int t = 0; t < 9000 && Herds.Chain.Count == 0; t++)
+        {
+            float a = r.Range(0, Num.Tau), d = home.Half + 1800 + t * 1.6f + r.Range(0, 2500) /* as near as there is room */, turn = (r.Chance(0.5f) ? 1 : -1) * 1.15f; var at = new (float x, float z, float s)[5]; bool ok = true; float x = MathF.Cos(a) * d, z = MathF.Sin(a) * d, way = a + turn;
+            for (int k = 0; k < 5; k++) { float s = 300 * MathF.Pow(1.25f, k); at[k] = (x, z, s); ok &= Free(x, z, s, 0) && Clear(near, x, z, s); way -= 0.24f * turn; x += MathF.Cos(way) * 3.1f * s; z += MathF.Sin(way) * 3.1f * s; }
+            if (!ok) continue; foreach (var (cx, cz, s) in at) { Herds.Chain.Add(Islets.Count); Put(near, cx, cz, s, r, 0.6f, 1); Herds.Fires.Add(new Fire(cx, 0.95f * s, cz, s, Islets[^1].Food, true)); }
+        }
+        core = laid;
         /* cyclones, the smaller ones nearer: the first can be swallowed at R 2,500, the largest at 13,000; none starts in another */
         for (int t = 0, n = 0; t < 4000 && n < 34; t++) { float k = (n + r.Range(0, 1)) / 34, d = Reach * (1.3f + 9 * k * k), a = r.Range(0, Num.Tau), s = 3200 * MathF.Pow(5, 0.7f * k + r.Range(0, 0.3f)), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (Herds.Storms.Exists(c => Far(c.X - x, c.Z - z) < 4 * (c.Size + s))) continue; n++; Herds.Storm(x, z, s, r, open); }
         for (int i = 0, n = 0; i < last; i++) { var o = All[i]; if (o.Town || n++ % 3 != 0) continue; int top = 0; for (int k = 0; k < o.H.Length; k++) if (o.H[k] > o.H[top]) top = k; Herds.Fires.Add(new Fire(o.X - o.Half + top % o.N * o.Cell, o.H[top], o.Z - o.Half + top / o.N * o.Cell, o.R0, o.Food)); }
@@ -203,7 +211,7 @@ public sealed class Isles : ISystem
     /// <summary>An island that is swallowed takes along what stood on it.</summary>
     public void Step(World w, float dt)
     {
-        if (!Open) return; Skies.Step(w); if (Skies.Out) return; Sail(w.Time); Herds.Step(w.Time, w.Tick);
+        if (!Open) return; Skies.Step(w); if (Skies.Out) { Herds.Leave(); return; } Sail(w.Time); Herds.Step(w.Time, w.Tick);
         for (int i = 0; i < All.Count; i++) if (!taken[i] && !There(All[i].Food)) { taken[i] = true; if (All[i].Blocks.Count > 0) w.Town?.FarSunk(i, w.Time); foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); All[i].Bites?.Clear(); } else if (!taken[i]) All[i].Bites?.Step(patch);
         w.Town?.FarStep(w.Time, Follows);
         if (!homeTaken && HomeThere && w.Tick % 30 == 0) foreach (var m in w.Monsters) if (m.Alive && m.R > 20 * home.R0) { food.Remove(Home); break; }   // somebody grew past it without coming back for it: a dot beside a toe, and all who live there no longer matter

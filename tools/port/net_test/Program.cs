@@ -8,6 +8,9 @@ using Deepmaw.NetTest;
 if (args.Length > 0 && args[0] == "proxy") return Proxy.Run(args);
 int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.WriteLine((c ? "PASS " : "FAIL ") + t + (v == "" ? "" : "  " + v)); }
 
+if (args.Length > 0 && args[0] == "rough") return Rough.Evenings(args.Length > 1 ? int.Parse(args[1]) : 1, args.Length > 2 ? int.Parse(args[2]) : 10, args.Length > 3 ? int.Parse(args[3]) : 1);
+if (args.Length > 0 && args[0] == "phrases") return Rough.Phrases(args.Length > 1 ? int.Parse(args[1]) : 1, args.Length > 2 ? int.Parse(args[2]) : 20000);
+if (args.Length > 0 && args[0] == "opus") return Rough.Opus(args.Length > 1 ? int.Parse(args[1]) : 400000);
 if (args.Length > 0 && args[0] == "fights") { Fight(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "leaping") { /* own body in a fight, over many lines: leaping [how many] [R] */ int n = args.Length > 1 ? int.Parse(args[1]) : 30; float r = args.Length > 2 ? float.Parse(args[2]) : 14; for (int k = 1; k <= n; k++) { BadLine.Seed = k; Fights.Run((c, t, v) => { if (t.Contains("leaps")) Ok(c, t + ", line " + k, v); }, r, 0.15, 0.03, 0.03); } return bad; }
 if (args.Length > 0 && args[0] == "giants") { for (int k = 1; k <= 12; k++) { BadLine.Seed = k * 7; Giants(); } return bad; }

@@ -30,7 +30,7 @@ public partial class SoundView
     /// <summary>Under a giant the pavement breaks and the windows round about tremble.</summary>
     void Heavy(Ground g, Vector3 at, float r, float vol)
     {
-        if (g is not (Ground.Street or Ground.Wet) || r < 2.2f) return; float w = Num.Smooth(2.2f, 9, r); Play(crackGround, at, r, vol * (0.35f + 0.65f * w)); if (Around.Town > 0.15f && r > 4 && GD.Randf() < 0.6f) { float a = GD.Randf() * MathF.Tau; Play(panes, at + 1.6f * r * new Vector3(MathF.Cos(a), 0.6f, MathF.Sin(a)), r, vol * Num.Smooth(4, 12, r)); }
+        if (g is not (Ground.Street or Ground.Wet) || r < 2.2f) return; float w = Num.Smooth(2.2f, 9, r); Play(crackGround, at, r, vol * (0.35f + 0.65f * w)); if (!OnFoot /* SoundHunted.cs */ && Around.Town > 0.15f && r > 4 && GD.Randf() < 0.6f) { float a = GD.Randf() * MathF.Tau; Play(panes, at + 1.6f * r * new Vector3(MathF.Cos(a), 0.6f, MathF.Sin(a)), r, vol * Num.Smooth(4, 12, r)); }
     }
 
     // ---- a blow ----

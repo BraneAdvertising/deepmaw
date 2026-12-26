@@ -12,7 +12,7 @@ declare -A PROJ ARGS; NAMES=()
 add() { NAMES+=("$1"); PROJ[$1]=$2; ARGS[$1]=$3; }
 for p in $(find godot/test tools/port/*_test -name '*.csproj' -not -path '*/obj/*' -not -path '*/bin/*' | sort); do d=$(dirname $p); n=$(basename $d); [ "$d" = godot/test ] && n=core; n=${n%_test}; add $n $p ""
   # a program that has more checks behind a word: a part for each
-  if [ $n = net ]; then for a in fights giants houses; do grep -q "args\[0\] == \"$a\"" $d/Program.cs && add net_$a $p $a; done; fi; done
+  if [ $n = net ]; then for a in fights giants houses; do grep -q "args\[0\] == \"$a\"" $d/Program.cs && add net_$a $p $a; done; fi; [ $n = modes ] && add modes_phrases $p phrases; done
 [ "$1" = list ] && { printf '%s\n' "${NAMES[@]}"; exit 0; }
 if [ $# -gt 0 ]; then for w in "$@"; do [ -n "${PROJ[$w]}" ] || { echo "FAIL  no part called $w (bash tools/port/all.sh list)"; exit 2; }; done; NAMES=("$@"); else k=(); for w in "${NAMES[@]}"; do [ "$w" = play ] || [ "$w" = measure ] || k+=("$w"); done; NAMES=("${k[@]}"); fi
 S0=$SECONDS

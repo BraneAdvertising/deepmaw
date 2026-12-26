@@ -163,7 +163,7 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 28, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 30, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     /// <summary>Different for every build of the game: two files that are not the same do not play together, even if nobody thought of the number above. The same source gives the same one.</summary>
     public static readonly uint Build = SourcePrint.Number; /* made while building, from the text of all sources of the core (Core.csproj): the same for Windows, Linux and the Mac */
     public const int SnapEvery = 3;         // 20 snapshots a second

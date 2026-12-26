@@ -103,7 +103,7 @@ All of you are makers, or some are makers and others play the monsters (chosen i
 - Checked by net_test `make`, `rides`, `plans` (150 to 180 ms each way, 3 % lost) and `net_pages.js maker` (three real programs, typed through the real line).
 
 ## Hunted: Survival with a player as the monster (core/Modes/Prey.cs, core/Net/PreyNet.cs, game/Modes/HuntView.cs)
-Host a match, Survival, Who is the monster: One of us (`PartySetup.Hunted`). Somebody offers in the lobby, else it goes by turns (`Turn`), the next one in each round. 360 s, 30 s before it may bite, then the helicopter.
+Host a match, Survival, Who is the monster: One of us (`PartySetup.Hunted`). Somebody offers in the lobby, else it goes by turns (`Turn`), the next one in each round. 360 s, 30 s before it may bite, then the helicopter. The host chooses its size (`Bulk`): R 1.2, 4 or 14; it at most doubles in a round.
 - **Seen** (`Prey.Sight`, host alone, each step): within 120 m, on the screen of the monster's player (a cone from behind the monster along its view), and a free line from its head to the head, chest or feet of the person; not in a manhole, not crouching in the water. Any house wall counts as shut, shop windows too: the town does not know glass. Glow full after 0.4 s in sight, gone at once.
 - **Aim**: among those who glow fully within four times the reach of the bite; the use key goes to the next one. A held person can be bitten to every side; otherwise only before the jaws.
 - **Who is told**: glow and aim only the monster's seat (`Glows`, `Locks`), "you are seen" only that person (`Spotted`). The places of all bodies go to every PC as in every match, for picture and sound: a changed game could read them.

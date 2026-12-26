@@ -56,11 +56,11 @@ public sealed partial class WorldSim
         now.M.Species = (Species)(kind & 3); Mounts(now, seat);
     }
     private sealed class Order { public int Seat; public string Text = ""; public V At; public float Yaw; public Plan? Ready; public Task? Work; public uint Seed; }
-    private readonly List<Order> _orders = new(); private readonly int[] _askedAt = { -99, -99, -99, -99 };
+    private readonly List<Order> _orders = new(); private readonly int[] _askedAt = { -99, -99, -99, -99 }, _noAt = { -99, -99, -99, -99 };
     /// <summary>host: a guest has typed something</summary>
     public void Wish(int seat, string text, float x, float y, float z, float yaw)
     {
-        if (Craft == null || Stage != PartyPhase.Play || (uint)seat >= 4 || _walk[seat] != seat || !(MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) + MathF.Abs(yaw) < 1e6f)) return; if (_tick - _askedAt[seat] < 12 || _orders.Exists(q => q.Seat == seat)) { No(seat, Refused.None); return; } _askedAt[seat] = _tick; text = CleanPhrase(text); if (text.Length == 0) return;
+        if (Craft == null || Stage != PartyPhase.Play || (uint)seat >= 4 || _walk[seat] != seat || !(MathF.Abs(x) + MathF.Abs(y) + MathF.Abs(z) + MathF.Abs(yaw) < 1e6f)) return; if (_tick - _askedAt[seat] < 12 || _orders.Exists(q => q.Seat == seat)) { /* said once in that time: every answer stays in the list that all guests get */ if (_tick - _noAt[seat] >= 12) { _noAt[seat] = _tick; No(seat, Refused.None); } return; } _askedAt[seat] = _tick; text = CleanPhrase(text); if (text.Length == 0) return;
         var o = new Order { Seat = seat, Text = text, At = new V(x, y, z), Yaw = yaw, Seed = Craft.SeedOf(Foot!.People[seat]) }; float beast = Craft.Moods.Count > 0 ? Craft.Moods[0].Hunter.M.R : 2.2f; void Do() => o.Ready = Plan.Of(o.Text, o.Seed, beast); if (Beside) o.Work = Task.Run(Do); else Do(); _orders.Add(o);
     }
     private void No(int seat, Refused why) => _new.Add(new WorldEvent { Kind = PMake, A = (int)It.No, B = _tick, C = seat, D = (int)why });
@@ -129,7 +129,9 @@ public sealed partial class WorldSim
     private static Pose Turned(float x, float y, float z, float w) { float l = 1 / MathF.Sqrt(x * x + y * y + z * z + w * w + 1e-12f); x *= l; y *= l; z *= l; w *= l; return new Pose(new V(1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)), new V(2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)), new V(2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)), V.Zero); }
 
     // ---- guest
-    private readonly Dictionary<int, Laid[]> _laid = new(); private readonly List<WorldEvent> _waits = new(); private readonly Dictionary<int, byte[]> _texts = new(); private sealed class Coming { public string Text = ""; public Plan? Plan; public bool Late; public string? Word; public float Age; public Making.Thing? Thing; public Task? Work; public int Left; } private readonly Dictionary<int, Coming> _coming = new();
+    private readonly Dictionary<int, Laid[]> _laid = new(); private readonly List<WorldEvent> _waits = new(); /// <summary>guest: how many changes wait for their moment</summary>
+    public int Queued => _waits.Count;
+    private readonly Dictionary<int, byte[]> _texts = new(); private sealed class Coming { public string Text = ""; public Plan? Plan; public bool Late; public string? Word; public float Age; public Making.Thing? Thing; public Task? Work; public int Left; } private readonly Dictionary<int, Coming> _coming = new();
     private readonly (int tick, float nerve, bool off, bool held, bool stuck)[] _moods = new (int, float, bool, bool, bool)[4];
     private void TakeThings(ref BitReader r, int tick)
     {

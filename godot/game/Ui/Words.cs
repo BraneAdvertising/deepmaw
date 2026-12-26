@@ -64,7 +64,7 @@ public static class Words
     }
     public static string Next(Match m)
     {
-        if (m.Setup.Kind == ModeKind.Feast) return m.Ending == Ending.Won || m.Devoured >= 0.5f ? "" : m.Devoured < 0.25f ? "Whole houses fill the island's share fastest. Stay in the streets once you can eat them." : "Clear one part of the town after the other. The white sign points to what is left."; if (m.Ending != Ending.Lost || !m.Hero.Alive && m.Finale != null) return "";
+        if (m.Setup.Kind == ModeKind.Feast) return m.Ending == Ending.Won || m.Devoured >= Stars.Much ? "" : m.Devoured < Stars.Some ? "Whole houses fill the island's share fastest. Stay in the streets once you can eat them." : "Clear one part of the town after the other. The white sign points to what is left."; if (m.Ending != Ending.Lost || !m.Hero.Alive && m.Finale != null) return "";
         if (m.Hero.Alive) return "Go for the events: a glowing core or a bounty makes you grow faster for a while."; return m.Falls[m.Hero.Id] > 0 ? $"Hold {UiSettings.Label("guard")} when it strikes, and bite when it misses." : "Keep away while it is bigger, and eat in another part of the town.";
     }
     /// <summary>Survival: the news as the person hears it.</summary>
@@ -91,7 +91,7 @@ public static class Words
     public static string Of(SpotKind k) => k switch { SpotKind.Car => "Set off the car alarm", SpotKind.RescueCar => "Take a flare", _ => "Climb down the manhole" };
     public static string Of(Goal g) => g switch
     {
-        Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without going down", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.QuarterOfTheIsland => "Eat a quarter of the island", Goal.HalfTheIsland => "Eat half the island", Goal.FiveEvents => "Win five events",
+        Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without going down", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.SomeOfTheIsland => $"Eat {Stars.Some * 100:0}% of the island", Goal.MuchOfTheIsland => $"Eat {Stars.Much * 100:0}% of the island", Goal.FiveEvents => "Win five events",
         Goal.AllOfIt => "Eat all of the island", Goal.LastOrLargest => "Be the last or the largest", Goal.SwallowAll => "Swallow every rival", Goal.Outlast => "Outlast the clock", Goal.Helicopter => "Reach the helicopter", Goal.OneChaseAtMost => "One chase at most", Goal.Quickly => $"Win within {(int)Stars.MakerFast / 60}:{(int)Stars.MakerFast % 60:00}", Goal.FewThings => $"Win with {Stars.MakerFew} things at most", Goal.ManyWays => $"Win and do {Stars.MakerWays} different things to it", _ => "",
     };
 }
