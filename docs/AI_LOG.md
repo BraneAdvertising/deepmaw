@@ -10224,3 +10224,8 @@ Not verified: real PCs, a real Mac, a real microphone, pictures of this evening.
 ## 2026-12-26 14:38 UTC: speed, fight, anim, words
 
 - Joined: speed d9fd9d24 (a grove's MultiMesh held until its node has it; proof by 40 starts still running in the lane; version 11 does not have this), fight fd80096e, anim 5712467c (one big wind-up each), story 4c21c520. Sums stored, shaders checked. Now gate, long tests, programs.
+
+## 2026-12-26 (14:45 UTC) Port, modes lane (h33/modes): "cardboard box on wheels" is one to sit in again
+- **Cause:** the words lane made "wheel" a thing of its own; so my rule "one thing on another" (Plan.Posed) took "a box on wheels" for a box that stands on a wheel. **Mended** on my side: "on wheels", "on four wheels", "on castors", "on rollers" are parts of the thing. The check is unchanged.
+- **Tests after merging h33/join9 of 14:44:** the maker's four parts (between, seats, hands, things) without a FAIL; both projects build. NOT run: the whole modes suite, core, make, net_test and all others.
+- **For after the break (from the lead, not begun):** "make me big" and "make me invisible" bring a wand that does nothing to the player.
